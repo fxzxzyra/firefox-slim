@@ -6,6 +6,9 @@
 {%- for lib in root.libraries() %}
 {{ lib.ifdef_start() }}
 {%- for scaffolding_call in lib.scaffolding_calls %}
+{%- if let Some(cpp_ifdef) = scaffolding_call.cpp_ifdef %}
+#ifdef {{ cpp_ifdef }}
+{%- endif %}
 {%- match scaffolding_call.ffi_func.async_data %}
 {%- when None %}
 class {{ scaffolding_call.handler_class_name() }} : public UniffiSyncCallHandler {
@@ -124,6 +127,10 @@ public:
 };
 {%- endmatch %}
 
+
+{%- if scaffolding_call.cpp_ifdef.is_some() %}
+#endif
+{%- endif %}
 {%- endfor %}
 {{ lib.ifdef_end() }}
 {%- endfor %}
@@ -133,12 +140,19 @@ UniquePtr<UniffiSyncCallHandler> GetSyncCallHandler(uint64_t aId) {
   {%- for lib in root.libraries() %}
 {{ lib.ifdef_start() }}
     {%- for call in lib.scaffolding_calls %}
+{%- if let Some(cpp_ifdef) = call.cpp_ifdef %}
+#ifdef {{ cpp_ifdef }}
+{%- endif %}
     {%- if !call.is_async() %}
     case {{ call.id }}: {
       return std::make_unique<{{ call.handler_class_name() }}>();
     }
     {%- endif %}
-    {%- endfor %}
+
+{%- if call.cpp_ifdef.is_some() %}
+#endif
+{%- endif %}
+{%- endfor %}
 {{ lib.ifdef_end() }}
     {%- endfor %}
 
@@ -152,12 +166,19 @@ UniquePtr<UniffiAsyncCallHandler> GetAsyncCallHandler(uint64_t aId) {
     {%- for lib in root.libraries() %}
 {{ lib.ifdef_start() }}
     {%- for call in lib.scaffolding_calls %}
+{%- if let Some(cpp_ifdef) = call.cpp_ifdef %}
+#ifdef {{ cpp_ifdef }}
+{%- endif %}
     {%- if call.is_async() %}
     case {{ call.id }}: {
       return std::make_unique<{{ call.handler_class_name() }}>();
     }
     {%- endif %}
-    {%- endfor %}
+
+{%- if call.cpp_ifdef.is_some() %}
+#endif
+{%- endif %}
+{%- endfor %}
 {{ lib.ifdef_end() }}
     {%- endfor %}
 

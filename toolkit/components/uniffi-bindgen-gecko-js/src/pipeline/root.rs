@@ -92,6 +92,11 @@ impl RootBuilder {
                     let id = context.pointer_id(int.self_type.id)?;
                     let type_id = int.self_type.id;
                     pointer_types.push(PointerType {
+                        cpp_ifdef: int
+                            .self_type
+                            .cpp_ifdef
+                            .clone()
+                            .or_else(|| namespace.cpp_ifdef.clone()),
                         id,
                         name: format!("kPointerType{id}"),
                         ffi_value_class: format!("FfiValueObjectHandle{type_id}"),
@@ -131,46 +136,59 @@ impl RootBuilder {
                     _ => None,
                 })
                 .collect();
-            lib.namespaces.try_visit(|callable: &Callable| {
-                // Callback interface methods don't have scaffolding functions associated with them
-                if matches!(callable.kind, CallableKind::VTableMethod { .. }) {
-                    return Ok(());
-                }
-                if !seen.insert(callable.id) {
-                    return Ok(());
-                }
-
-                let ffi_func = *ffi_func_map.get(&callable.ffi_func.0).ok_or_else(|| {
-                    anyhow!(
-                        "`populate_scaffolding_calls`: failed to find ffi function: {}",
-                        callable.ffi_func.0,
-                    )
-                })?;
-
-                let mut arguments = match &callable.kind {
-                    CallableKind::Method { self_type, .. } => {
-                        let ty = self_type.clone();
-                        vec![Argument {
-                            name: "uniffi_ptr".to_string(),
-                            ffi_value_class: ffi_types::ffi_value_class(&ty)?,
-                            ty,
-                            by_ref: true,
-                            optional: false,
-                            default: None,
-                        }]
+            for namespace in &lib.namespaces {
+                namespace.try_visit(|callable: &Callable| {
+                    // Callback interface methods don't have scaffolding functions associated with them
+                    if matches!(callable.kind, CallableKind::VTableMethod { .. }) {
+                        return Ok(());
                     }
-                    _ => vec![],
-                };
-                arguments.extend(callable.arguments.clone());
+                    if !seen.insert(callable.id) {
+                        return Ok(());
+                    }
 
-                calls.push(ScaffoldingCall {
-                    id: context.map_callable_id(callable.id),
-                    ffi_func: ffi_func.clone(),
-                    arguments,
-                    return_ty: callable.return_type.clone(),
-                });
-                Ok(())
-            })?;
+                    let ffi_func = *ffi_func_map.get(&callable.ffi_func.0).ok_or_else(|| {
+                        anyhow!(
+                            "`populate_scaffolding_calls`: failed to find ffi function: {}",
+                            callable.ffi_func.0,
+                        )
+                    })?;
+
+                    let mut arguments = match &callable.kind {
+                        CallableKind::Method { self_type, .. } => {
+                            let ty = self_type.clone();
+                            vec![Argument {
+                                name: "uniffi_ptr".to_string(),
+                                ffi_value_class: ffi_types::ffi_value_class(&ty)?,
+                                ty,
+                                by_ref: true,
+                                optional: false,
+                                default: None,
+                            }]
+                        }
+                        _ => vec![],
+                    };
+                    arguments.extend(callable.arguments.clone());
+
+                    calls.push(ScaffoldingCall {
+                        cpp_ifdef: callable
+                            .cpp_ifdef
+                            .clone()
+                            .or_else(|| match &callable.kind {
+                                CallableKind::Method { self_type, .. }
+                                | CallableKind::Constructor { self_type, .. } => {
+                                    self_type.cpp_ifdef.clone()
+                                }
+                                _ => None,
+                            })
+                            .or_else(|| namespace.cpp_ifdef.clone()),
+                        id: context.map_callable_id(callable.id),
+                        ffi_func: ffi_func.clone(),
+                        arguments,
+                        return_ty: callable.return_type.clone(),
+                    });
+                    Ok(())
+                })?;
+            }
             calls.sort_by_key(|c| c.id);
             lib.scaffolding_calls = calls;
         }
@@ -180,27 +198,39 @@ impl RootBuilder {
     fn populate_callback_interfaces(&mut self, context: &Context) -> Result<()> {
         for lib in self.libs_mut() {
             let mut callback_interfaces = vec![];
-            lib.namespaces.try_visit(|cbi: &CallbackInterface| {
-                callback_interfaces.push(callback_interfaces::cpp_callback_interface(
-                    &cbi.name,
-                    &cbi.self_type,
-                    &cbi.vtable,
-                    context,
-                )?);
-                Ok(())
-            })?;
-
-            lib.namespaces.try_visit(|int: &Interface| {
-                if let Some(vtable) = &int.vtable {
+            for namespace in &lib.namespaces {
+                namespace.try_visit(|cbi: &CallbackInterface| {
                     callback_interfaces.push(callback_interfaces::cpp_callback_interface(
-                        &int.name,
-                        &int.self_type,
-                        vtable,
+                        &cbi.name,
+                        &cbi.self_type,
+                        &cbi.vtable,
                         context,
+                        cbi.self_type
+                            .cpp_ifdef
+                            .clone()
+                            .or_else(|| namespace.cpp_ifdef.clone()),
                     )?);
-                }
-                Ok(())
-            })?;
+                    Ok(())
+                })?;
+            }
+
+            for namespace in &lib.namespaces {
+                namespace.try_visit(|int: &Interface| {
+                    if let Some(vtable) = &int.vtable {
+                        callback_interfaces.push(callback_interfaces::cpp_callback_interface(
+                            &int.name,
+                            &int.self_type,
+                            vtable,
+                            context,
+                            int.self_type
+                                .cpp_ifdef
+                                .clone()
+                                .or_else(|| namespace.cpp_ifdef.clone()),
+                        )?);
+                    }
+                    Ok(())
+                })?;
+            }
             lib.callback_interfaces = callback_interfaces;
         }
         Ok(())

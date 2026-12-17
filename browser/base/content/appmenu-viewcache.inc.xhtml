@@ -21,9 +21,11 @@
         </box>
       </toolbarbutton>
 
+#ifdef MOZ_BROWSER_MESSAGING
       <toolbaritem id="appMenu-menu-message"
                    closemenu="none">
       </toolbaritem>
+#endif
       <toolbaritem id="appMenu-fxa-status2"
                    closemenu="none"
                    class="subviewbutton toolbaritem-combined-buttons">
@@ -96,6 +98,7 @@
                      data-l10n-id="appmenuitem-new-window"
                      key="key_newNavigator"
                      command="cmd_newNavigator"/>
+#ifdef MOZ_ML
       <toolbarbutton id="appMenu-new-ai-window-button"
                      class="subviewbutton"
                      command="Tools:AIWindow"
@@ -109,6 +112,8 @@
                      class="subviewbutton"
                      data-l10n-id="appmenuitem-new-classic-window"
                      command="Tools:ClassicWindow"/>
+
+#endif
       <toolbarbutton id="appMenu-new-private-window-button2"
                      class="subviewbutton"
                      data-l10n-id="appmenuitem-new-private-window"
@@ -131,19 +136,23 @@
                      closemenu="none"
                      hidden="true"
                      />
+#ifdef MOZ_ML
       <toolbarbutton id="appMenu-chats-history-button"
                      class="subviewbutton"
                      data-l10n-id="menu-history-chats"
                      command="Tools:ChatsHistory"/>
+#endif
       <toolbarbutton id="appMenu-downloads-button"
                      class="subviewbutton"
                      data-l10n-id="appmenuitem-downloads"
                      key="key_openDownloads"
                      command="Tools:Downloads"/>
+#ifdef MOZ_PASSWORD_MANAGER
       <toolbarbutton id="appMenu-passwords-button"
                      class="subviewbutton"
                      data-l10n-id="appmenuitem-passwords"
                      />
+#endif
       <toolbarbutton id="appMenu-extensions-themes-button"
                      class="subviewbutton"
                      data-l10n-id="appmenuitem-extensions-and-themes"
@@ -168,10 +177,12 @@
                      data-l10n-id="appmenuitem-save-page"
                      key="key_savePage"
                      command="Browser:SavePage"/>
+#ifdef MOZ_ML
       <toolbarbutton id="appMenu-translate-button"
                      class="subviewbutton"
                      data-l10n-id="appmenuitem-translate"
                      command="cmd_translate"/>
+#endif
       <toolbarbutton id="appMenu-find-button2"
                      class="subviewbutton"
                      data-l10n-id="appmenuitem-find-in-page"
@@ -281,10 +292,12 @@
                    key="showAllHistoryKb"
                    command="Browser:ShowAllHistory"
                    />
+#ifdef MOZ_SERVICES_SYNC
     <html:sync-promo id="PanelUI-history-sync-promo"
                      promo-type="history"
                      closemenu="none"
                      hidden="true"/>
+#endif
   </panelview>
 
   <panelview id="PanelUI-profiles"
@@ -355,10 +368,12 @@
                    class="subviewbutton panel-subview-footer-button"
                    command="Browser:ShowAllBookmarks"
                    />
+#ifdef MOZ_SERVICES_SYNC
     <html:sync-promo id="PanelUI-bookmarks-sync-promo"
                      promo-type="bookmarks"
                      closemenu="none"
                      hidden="true"/>
+#endif
   </panelview>
 
   <panelview id="PanelUI-profiler"
@@ -493,14 +508,18 @@
                      class="subviewbutton"
                      data-l10n-id="appmenu-customizetoolbar"
                      command="cmd_CustomizeToolbars"/>
+#ifdef MOZ_ML
       <toolbarbutton id="appmenu-abouttranslations-button"
                      class="subviewbutton"
                      data-l10n-id="appmenu-abouttranslations"
                      command="cmd_openAboutTranslations"/>
+#endif
+#ifdef MOZ_PDFJS
       <toolbarbutton id="appmenu-edit-pdf-button"
                      class="subviewbutton"
                      data-l10n-id="appmenu-edit-pdf"
                      command="cmd_editPDF"/>
+#endif
       <toolbarseparator/>
       <html:h2 id="appmenu-developer-tools"
           data-l10n-id="appmenu-developer-tools-subheader"
@@ -767,10 +786,12 @@
       <vbox id="PanelUI-fxa-menu-profile-buttons" hidden="true"/>
       <toolbarseparator id="PanelUI-fxa-menu-profiles-separator" hidden="true"/>
       <label id="PanelUI-fxa-menu-secure-sync-header" crop="end" class="subview-subheader" data-l10n-id="appmenu-secure-sync-header" hidden="true"/>
+#if defined(MOZ_MORE_FROM_MOZILLA) || defined(MOZ_FIREFOX_RELAY)
       <!-- updateCTAPanel will control if we show this panel -->
       <vbox id="PanelUI-fxa-cta-menu" hidden="true">
         <toolbarseparator id="PanelUI-fxa-menu-privacy-tools-separator" hidden="true"/>
         <label crop="end" class="subview-subheader" data-l10n-id="appmenu-other-protection-header3" />
+#ifdef MOZ_MORE_FROM_MOZILLA
         <toolbarbutton id="PanelUI-fxa-menu-monitor-button" class="fxa-cta-button subviewbutton subviewbutton-iconic">
           <hbox align="center">
             <image class="PanelUI-fxa-menu-monitor-button ctaMenuLogo" role="presentation" />
@@ -780,6 +801,8 @@
             </vbox>
           </hbox>
         </toolbarbutton>
+#endif
+#ifdef MOZ_FIREFOX_RELAY
         <toolbarbutton id="PanelUI-fxa-menu-relay-button" class="fxa-cta-button subviewbutton subviewbutton-iconic">
           <hbox align="center">
             <image class="PanelUI-fxa-menu-relay-button ctaMenuLogo" role="presentation" />
@@ -789,6 +812,8 @@
             </vbox>
           </hbox>
         </toolbarbutton>
+#endif
+#ifdef MOZ_MORE_FROM_MOZILLA
         <toolbarbutton id="PanelUI-fxa-menu-vpn-button" class="fxa-cta-button subviewbutton subviewbutton-iconic">
           <hbox align="center">
             <image class="PanelUI-fxa-menu-vpn-button ctaMenuLogo" role="presentation" />
@@ -798,7 +823,9 @@
             </vbox>
           </hbox>
         </toolbarbutton>
+#endif
       </vbox>
+#endif
     </vbox>
   </panelview>
 
@@ -1039,6 +1066,7 @@
 #include ../../components/remotecontrol/content/remoteControlPanel.inc.xhtml
 #endif
 
+#ifdef MOZ_CONTENT_ANALYSIS
   <panelview id="content-analysis-panel" class="PanelUI-subView" role="document" mainview-with-header="true">
     <vbox id="content-analysis-panel-container" role="alertdialog" aria-labelledby="content-analysis-header">
       <hbox class="panel-header">
@@ -1053,6 +1081,8 @@
     </vbox>
   </panelview>
 
+#endif
+#ifdef MOZ_FXA
   <panelview id="PanelUI-ipprotection"
              class="PanelUI-subView"
              mainview-with-header="true"
@@ -1095,6 +1125,8 @@
     <vbox id="PanelUI-ipprotection-locations-content" class="panel-subview-body"/>
   </panelview>
 
+#endif
+#ifdef MOZ_ML
   <panelview id="ai-window-toggle-view" class="PanelUI-subView">
     <vbox class="panel-subview-body">
       <toolbarbutton id="ai-window-switch-classic"
@@ -1131,6 +1163,7 @@
     </vbox>
   </panelview>
 
+#endif
   <panelview id="appMenu-tabGroupsListView" class="PanelUI-subView">
     <vbox class="panel-subview-body">
       <html:tab-groups-list/>

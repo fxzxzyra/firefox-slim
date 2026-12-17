@@ -253,9 +253,11 @@
       <menuitem id="context-sendaudio"
                 data-l10n-id="main-context-menu-audio-email"
                 />
+#ifdef XP_MACOSX
       <menuitem id="context-imagetext"
                 data-l10n-id="main-context-menu-image-copy-text"
                 />
+#endif
       <menuitem id="context-viewimageinfo"
                 hidden="true"
                 data-l10n-id="main-context-menu-image-info"
@@ -280,6 +282,7 @@
       <menuitem id="context-savepage"
                 data-l10n-id="main-context-menu-page-save"
                 />
+#ifdef MOZ_PASSWORD_MANAGER
       <menu id="fill-login" hidden="true">
         <menupopup id="fill-login-popup" />
       </menu>
@@ -287,15 +290,18 @@
                 data-l10n-id="main-context-menu-suggest-strong-password"
                 hidden="true"
                 />
+#ifdef MOZ_FIREFOX_RELAY
       <menuitem id="use-relay-mask"
                 data-l10n-id="main-context-menu-use-relay-mask"
                 hidden="true"
                 />
+#endif
       <menuitem id="manage-saved-logins"
                 data-l10n-id="main-context-menu-manage-passwords"
                 hidden="true"
                 />
       <menuseparator id="passwordmgr-items-separator"/>
+#endif
       <menuitem id="context-undo"
                 data-l10n-id="text-action-undo"
                 command="cmd_undo"
@@ -328,10 +334,12 @@
                 data-l10n-id="text-action-select-all"
                 command="cmd_selectAll"
                 intended-duplicate-accesskey="spell-add-dictionaries-main"/>
+#ifdef MOZ_PDFJS
       <menuitem id="context-pdfjs-comment-selection"
                 data-l10n-id="text-action-comment-selection-2"/>
       <menuitem id="context-pdfjs-highlight-selection"
                 data-l10n-id="text-action-highlight-selection-2"/>
+#endif
       <menuitem id="context-reveal-password"
                 type="checkbox"
                 data-l10n-id="main-context-menu-reveal-password"/>
@@ -351,6 +359,7 @@
                 />
       <menuseparator id="context-sep-highlights"/>
 
+#ifdef MOZ_PDFJS
       <menuitem id="context-pdfjs-undo"
                 data-l10n-id="text-action-undo"/>
       <menuitem id="context-pdfjs-redo"
@@ -381,6 +390,7 @@
                 data-l10n-id="main-context-menu-pdfjs-save-page"/>
       <menuseparator id="context-sep-pdfjs-save-page"/>
 
+#endif
       <menuitem id="context-take-screenshot"
                 data-l10n-id="main-context-menu-take-screenshot"/>
       <menuitem id="context-use-mini-window"

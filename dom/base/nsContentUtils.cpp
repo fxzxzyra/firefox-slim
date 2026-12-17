@@ -8726,9 +8726,16 @@ bool nsContentUtils::AllowXULXBLForPrincipal(nsIPrincipal* aPrincipal) {
   return xpc::IsInAutomation() && IsSitePermAllow(aPrincipal, "allowXULXBL"_ns);
 }
 
-bool nsContentUtils::IsPDFJSEnabled() { return !StaticPrefs::pdfjs_disabled(); }
+bool nsContentUtils::IsPDFJSEnabled() {
+#ifdef MOZ_PDFJS
+  return !StaticPrefs::pdfjs_disabled();
+#else
+  return false;
+#endif
+}
 
 bool nsContentUtils::IsPDFJS(nsIPrincipal* aPrincipal) {
+#ifdef MOZ_PDFJS
   if (!aPrincipal || !aPrincipal->SchemeIs("resource")) {
     return false;
   }
@@ -8736,6 +8743,9 @@ bool nsContentUtils::IsPDFJS(nsIPrincipal* aPrincipal) {
   nsresult rv = aPrincipal->GetOriginNoSuffix(originNoSuffix);
   NS_ENSURE_SUCCESS(rv, false);
   return originNoSuffix.Equals("resource://pdf.js"_ns);
+#else
+  return false;
+#endif
 }
 
 bool nsContentUtils::IsSystemOrPDFJS(JSContext* aCx, JSObject*) {
@@ -12994,6 +13004,7 @@ uint32_t nsContentUtils::HtmlObjectContentTypeForMIMEType(
     return nsIObjectLoadingContent::TYPE_DOCUMENT;
   }
 
+#ifdef MOZ_PDFJS
   // Faking support of the PDF content as a document for EMBED tags when the
   // internal PDF viewer or the embedded PDF fallback is enabled.
   if (aMIMEType.LowerCaseEqualsLiteral(APPLICATION_PDF) &&
@@ -13003,6 +13014,8 @@ uint32_t nsContentUtils::HtmlObjectContentTypeForMIMEType(
     return aIsSandboxed ? nsIObjectLoadingContent::TYPE_FALLBACK
                         : nsIObjectLoadingContent::TYPE_DOCUMENT;
   }
+
+#endif
 
   if (HtmlObjectContentSupportsDocument(aMIMEType)) {
     return nsIObjectLoadingContent::TYPE_DOCUMENT;

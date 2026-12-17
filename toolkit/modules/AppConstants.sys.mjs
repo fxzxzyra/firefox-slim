@@ -38,6 +38,63 @@ export var AppConstants = Object.freeze({
 
   MOZ_DEV_EDITION: @MOZ_DEV_EDITION_BOOL@,
 
+  MOZ_CONTENT_ANALYSIS: @MOZ_CONTENT_ANALYSIS_BOOL@,
+
+  MOZ_PASSWORD_MANAGER:
+#ifdef MOZ_PASSWORD_MANAGER
+    true,
+#else
+    false,
+#endif
+
+  MOZ_ADDON_RECOMMENDATIONS:
+#ifdef MOZ_ADDON_RECOMMENDATIONS
+    true,
+#else
+    false,
+#endif
+
+  MOZ_BROWSER_MESSAGING:
+#ifdef MOZ_BROWSER_MESSAGING
+    true,
+#else
+    false,
+#endif
+
+  MOZ_MORE_FROM_MOZILLA:
+#ifdef MOZ_MORE_FROM_MOZILLA
+    true,
+#else
+    false,
+#endif
+
+  MOZ_NEWTAB:
+#ifdef MOZ_NEWTAB
+    true,
+#else
+    false,
+#endif
+  MOZ_ML: @MOZ_ML_BOOL@,
+
+  MOZ_FORM_AUTOFILL:
+#ifdef MOZ_FORM_AUTOFILL
+    true,
+#else
+    false,
+#endif
+
+  MOZ_PDFJS: @MOZ_PDFJS_BOOL@,
+
+  MOZ_FXA: @MOZ_FXA_BOOL@,
+
+  MOZ_FIREFOX_RELAY: @MOZ_FIREFOX_RELAY_BOOL@,
+
+  MOZ_UITOUR: @MOZ_UITOUR_BOOL@,
+
+  MOZ_PAGEDATA: @MOZ_PAGEDATA_BOOL@,
+
+  MOZ_REFERRALS: @MOZ_REFERRALS_BOOL@,
+
   MOZ_SERVICES_SYNC: @MOZ_SERVICES_SYNC_BOOL@,
 
   MOZ_DATA_REPORTING: @MOZ_DATA_REPORTING_BOOL@,

@@ -521,9 +521,13 @@ nsPluginArray* Navigator::GetPlugins(ErrorResult& aRv) {
 }
 
 bool Navigator::PdfViewerEnabled() {
+#ifdef MOZ_PDFJS
   return !StaticPrefs::pdfjs_disabled() ||
          nsContentUtils::ShouldResistFingerprinting(GetDocShell(),
                                                     RFPTarget::PdfjsSpoof);
+#else
+  return false;
+#endif
 }
 
 Permissions* Navigator::GetPermissions(ErrorResult& aRv) {

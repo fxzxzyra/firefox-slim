@@ -194,7 +194,7 @@ customElements.define(
       return this.domainsSet?.size;
     }
 
-    #isFullDomainsListEntryIndex(idx) {
+#literal     #isFullDomainsListEntryIndex(idx) {
       if (!this.hasFullDomainsList) {
         return false;
       }
@@ -353,7 +353,7 @@ customElements.define(
       }
     }
 
-    #createFullDomainsListFragment(msg) {
+#literal     #createFullDomainsListFragment(msg) {
       const HTML_NS = "http://www.w3.org/1999/xhtml";
       const doc = this.ownerDocument;
       const label = doc.createXULElement("label");
@@ -379,7 +379,7 @@ customElements.define(
       return fragment;
     }
 
-    #clearChildElements() {
+#literal     #clearChildElements() {
       const {
         textEl,
         introEl,
@@ -418,7 +418,7 @@ customElements.define(
       }
     }
 
-    #createUserScriptsPermissionItems(userScriptsPermissionMessage) {
+#literal     #createUserScriptsPermissionItems(userScriptsPermissionMessage) {
       let checkboxEl = this.ownerDocument.createElement("moz-checkbox");
       checkboxEl.label = userScriptsPermissionMessage;
       checkboxEl.checked = false;
@@ -439,7 +439,7 @@ customElements.define(
       return { checkboxEl, warningEl };
     }
 
-    #setAllowButtonEnabled(allowed) {
+#literal     #setAllowButtonEnabled(allowed) {
       let disabled = !allowed;
       // "mainactiondisabled" mirrors the "disabled" boolean attribute of the
       // "Allow" button.
@@ -459,7 +459,7 @@ customElements.define(
       this.toggleAttribute("invalidselection", disabled);
     }
 
-    #createPrivateBrowsingCheckbox() {
+#literal     #createPrivateBrowsingCheckbox() {
       const { grantPrivateBrowsingAllowed } =
         this.notification.options.customElementOptions;
 
@@ -481,7 +481,7 @@ customElements.define(
       return checkboxEl;
     }
 
-    #createTechnicalAndInteractionDataCheckbox() {
+#literal     #createTechnicalAndInteractionDataCheckbox() {
       const { grantTechnicalAndInteractionDataCollection } =
         this.notification.options.customElementOptions;
 
@@ -740,7 +740,7 @@ customElements.define(
 );
 
 class BrowserActionWidgetObserver {
-  #connected = false;
+#literal   #connected = false;
   /**
    * @param {string} addonId The ID of the extension
    * @param {function()} onButtonAreaChanged Callback that is called whenever
@@ -820,7 +820,7 @@ customElements.define(
   class MozAddonInstalledNotification extends customElements.get(
     "popupnotification"
   ) {
-    #browserActionWidgetObserver;
+#literal     #browserActionWidgetObserver;
     connectedCallback() {
       this.descriptionEl = this.querySelector("#addon-install-description");
       this.pinExtensionEl = this.querySelector(
@@ -924,7 +924,7 @@ customElements.define(
       );
     }
 
-    #renderPinToolbarButtonCheckbox() {
+#literal     #renderPinToolbarButtonCheckbox() {
       // If the extension has a browser action, show the checkbox to allow the
       // user to customize its location. Hide by default until we know for
       // certain that the conditions have been met.
@@ -951,7 +951,7 @@ customElements.define(
       this.pinExtensionEl.hidden = false;
     }
 
-    #handlePinnedCheckboxStateChange() {
+#literal     #handlePinnedCheckboxStateChange() {
       if (!this.#browserActionWidgetObserver.hasBrowserActionUI()) {
         // Unexpected. #renderPinToolbarButtonCheckbox() should have hidden
         // the checkbox if there is no widget.
@@ -2505,6 +2505,7 @@ var gUnifiedExtensions = {
               "unified-extensions-empty-content-explain-extensions-onboarding2",
           });
 
+#ifdef MOZ_ADDON_RECOMMENDATIONS
           // Without the discovery pane there is nowhere to send the user, so
           // keep the "Manage Extensions" button instead.
           if (
@@ -2524,6 +2525,7 @@ var gUnifiedExtensions = {
           // Insert before toolbarseparator, to make it easier to hide the
           // toolbarseparator and manageExtensionsButton with CSS.
           manageExtensionsButton.previousElementSibling.before(discoverButton);
+#endif
         }
       });
     }
@@ -2587,9 +2589,11 @@ var gUnifiedExtensions = {
     while (list.lastChild) {
       list.lastChild.remove();
     }
+#ifdef MOZ_ADDON_RECOMMENDATIONS
     panelview
       .querySelector("#unified-extensions-discover-extensions")
       ?.remove();
+#endif
 
     // If temporary access was granted, (maybe) clear attention indicator.
     requestAnimationFrame(() => this.updateAttention());
@@ -3286,6 +3290,7 @@ var gUnifiedExtensions = {
     return emptyStateBox;
   },
 
+#ifdef MOZ_ADDON_RECOMMENDATIONS
   _createDiscoverButton() {
     const discoverButton = document.createElement("moz-button");
     discoverButton.id = "unified-extensions-discover-extensions";
@@ -3304,6 +3309,8 @@ var gUnifiedExtensions = {
 
     return discoverButton;
   },
+#endif
+
 
   _shouldShowQuarantinedNotification() {
     const { currentURI, selectedTab } = window.gBrowser;

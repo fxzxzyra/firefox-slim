@@ -16,10 +16,12 @@
   skin/classic/browser/tab-list-tree.css                       (../shared/tab-list-tree.css)
   skin/classic/browser/addon-notification.css                  (../shared/addon-notification.css)
   skin/classic/browser/autocomplete.css                        (../shared/autocomplete.css)
+#ifdef MOZ_ML
   skin/classic/browser/aiWindowSidebar.css                     (../shared/aiWindowSidebar.css)
+#endif
   skin/classic/browser/blockedSite.css                         (../shared/blockedSite.css)
   skin/classic/browser/browser-colors.css                      (../shared/browser-colors.css)
-  skin/classic/browser/browser-shared.css                      (../shared/browser-shared.css)
+* skin/classic/browser/browser-shared.css                      (../shared/browser-shared.css)
   skin/classic/browser/formautofill-notification.css           (../shared/formautofill-notification.css)
   skin/classic/browser/identity-credential-notification.css    (../shared/identity-credential-notification.css)
   skin/classic/browser/menupanel.css                           (../shared/menupanel.css)
@@ -29,9 +31,11 @@
   skin/classic/browser/setDesktopBackground.css                (../shared/setDesktopBackground.css)
   skin/classic/browser/sharePanel.css                          (../shared/sharePanel.css)
   skin/classic/browser/sidebar.css                             (../shared/sidebar.css)
+#ifdef MOZ_ML
   skin/classic/browser/smartbar.css                            (../shared/smartbar.css)
   skin/classic/browser/smartwindowGroupTabs.css                (../shared/smartwindowGroupTabs.css)
   skin/classic/browser/smartwindowMonitor.css                  (../shared/smartwindowMonitor.css)
+#endif
   skin/classic/browser/toolbarbuttons.css                      (../shared/toolbarbuttons.css)
   skin/classic/browser/toolbarbutton-icons.css                 (../shared/toolbarbutton-icons.css)
   skin/classic/browser/urlbar/badge-bookmark.svg               (../shared/urlbar/icons/badge-bookmark.svg)
@@ -71,7 +75,9 @@
   skin/classic/browser/urlbar/view-nova.css                    (../shared/urlbar/view-nova.css)
   skin/classic/browser/urlbar/view-proton.css                  (../shared/urlbar/view-proton.css)
   skin/classic/browser/urlbar.css                              (../shared/urlbar.css)
+#ifdef MOZ_UITOUR
   skin/classic/browser/UITour.css                              (../shared/UITour.css)
+#endif
   skin/classic/browser/webRTC-indicator.css                    (../shared/webRTC-indicator.css)
   skin/classic/browser/webRTC-menubar-indicator.css            (../shared/webRTC-menubar-indicator.css)
   skin/classic/browser/addons/addon-install-blocked.svg        (../shared/addons/addon-install-blocked.svg)
@@ -89,7 +95,7 @@
   skin/classic/browser/controlcenter/tracking-protection.svg   (../shared/controlcenter/tracking-protection.svg)
   skin/classic/browser/controlcenter/hero-message-background.svg   (../shared/controlcenter/hero-message-background.svg)
   skin/classic/browser/customizableui/customizeMode.css        (../shared/customizableui/customizeMode.css)
-  skin/classic/browser/customizableui/panelUI-shared.css       (../shared/customizableui/panelUI-shared.css)
+* skin/classic/browser/customizableui/panelUI-shared.css       (../shared/customizableui/panelUI-shared.css)
 
   skin/classic/browser/customizableui/empty-overflow-panel.png     (../shared/customizableui/empty-overflow-panel.png)
   skin/classic/browser/customizableui/empty-overflow-panel@2x.png  (../shared/customizableui/empty-overflow-panel@2x.png)
@@ -175,17 +181,27 @@
   skin/classic/browser/preferences/fox-ai.svg                  (../shared/preferences/fox-ai.svg)
   skin/classic/browser/preferences/fxaPairDevice.css           (../shared/preferences/fxaPairDevice.css)
   skin/classic/browser/preferences/ios-menu.svg                (../shared/preferences/ios-menu.svg)
+#ifdef MOZ_MORE_FROM_MOZILLA
   skin/classic/browser/preferences/monitor-logo.svg            (../shared/preferences/monitor-logo.svg)
+#endif
   skin/classic/browser/preferences/mozilla-logo.svg            (../shared/preferences/mozilla-logo.svg)
-  skin/classic/browser/preferences/preferences.css             (../shared/preferences/preferences.css)
+* skin/classic/browser/preferences/preferences.css             (../shared/preferences/preferences.css)
   skin/classic/browser/preferences/applications.css            (../shared/preferences/applications.css)
   skin/classic/browser/preferences/privacy.css                 (../shared/preferences/privacy.css)
+#ifdef MOZ_MORE_FROM_MOZILLA
+#ifdef MOZ_FIREFOX_RELAY
   skin/classic/browser/preferences/relay-logo.svg              (../shared/preferences/relay-logo.svg)
+#endif
+#endif
   skin/classic/browser/preferences/search-arrow-indicator.svg  (../shared/preferences/search-arrow-indicator.svg)
+#ifdef MOZ_MORE_FROM_MOZILLA
   skin/classic/browser/preferences/vpn-logo.svg                (../shared/preferences/vpn-logo.svg)
+#endif
   skin/classic/browser/preferences/search.css                  (../shared/preferences/search.css)
   skin/classic/browser/preferences/siteDataSettings.css        (../shared/preferences/siteDataSettings.css)
+#ifdef MOZ_ML
   skin/classic/browser/translations/panel.css                  (../shared/translations/panel.css)
+#endif
   skin/classic/browser/fxa/fxa-spinner.svg                     (../shared/fxa/fxa-spinner.svg)
   skin/classic/browser/fxa/sync-illustration.svg               (../shared/fxa/sync-illustration.svg)
   skin/classic/browser/fxa/sync-illustration-issue.svg         (../shared/fxa/sync-illustration-issue.svg)
@@ -194,9 +210,11 @@
   skin/classic/browser/fxa/sync-promo-connectdevice.svg        (../shared/fxa/sync-promo-connectdevice.svg)
   skin/classic/browser/fxa/sync-promo-bookmarks.svg            (../shared/fxa/sync-promo-bookmarks.svg)
   skin/classic/browser/fxa/send-to-device.svg                  (../shared/fxa/send-to-device.svg)
+#ifdef MOZ_MORE_FROM_MOZILLA
   skin/classic/browser/preferences/mdn-logo.svg                (../shared/preferences/mdn-logo.svg)
   skin/classic/browser/preferences/thunderbird-color-16.svg    (../shared/preferences/thunderbird-color-16.svg)
   skin/classic/browser/preferences/mozilla-16.svg              (../shared/preferences/mozilla-16.svg)
+#endif
 
   skin/classic/browser/fxa/avatar.svg                          (../shared/fxa/avatar.svg)
   skin/classic/browser/fxa/avatar-color.svg                    (../shared/fxa/avatar-color.svg)
@@ -207,7 +225,9 @@
   skin/classic/browser/fxa/circle.svg                          (../shared/fxa/circle.svg)
   skin/classic/browser/fxa/sync-devices.svg                    (../shared/fxa/sync-devices.svg)
   skin/classic/browser/fxa/send.svg                            (../shared/fxa/send.svg)
+#ifdef MOZ_MORE_FROM_MOZILLA
   skin/classic/browser/fxa/monitor.svg                         (../shared/fxa/monitor.svg)
+#endif
 
   skin/classic/browser/add-circle-fill.svg            (../shared/icons/add-circle-fill.svg)
   skin/classic/browser/back.svg                       (../shared/icons/back.svg)

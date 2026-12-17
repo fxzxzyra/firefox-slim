@@ -1798,7 +1798,10 @@ class _SessionStore {
       this.#windows[this.#windowIds.get(aWindow)].isMiniWindow = true;
     }
 
-    if (lazy.AIWindow.isAIWindowActiveAndEnabled(aWindow)) {
+    if (
+      AppConstants.MOZ_ML &&
+      lazy.AIWindow.isAIWindowActiveAndEnabled(aWindow)
+    ) {
       this.#windows[this.#windowIds.get(aWindow)].isAIWindow = true;
     }
 
@@ -5490,9 +5493,9 @@ class _SessionStore {
       // window.
       let windowToUse = windows[lastSessionWindowID];
       let lastWindowIsAIWindow =
-        lastWindow && lazy.AIWindow.isAIWindowActive(lastWindow);
+        lastWindow && (AppConstants.MOZ_ML && lazy.AIWindow.isAIWindowActive(lastWindow));
       let thisWindowIsAIWindow =
-        !!winState.isAIWindow && lazy.AIWindow.isAIWindowEnabled();
+        !!winState.isAIWindow && (AppConstants.MOZ_ML && lazy.AIWindow.isAIWindowEnabled());
       if (
         !windowToUse &&
         canUseLastWindow &&
@@ -5810,7 +5813,10 @@ class _SessionStore {
     if (startupPref == 1) {
       homePages = homePages.concat(lazy.HomePage.get(aWindow).split("|"));
     }
-    if (lazy.AIWindow.isAIWindowActiveAndEnabled(aWindow)) {
+    if (
+      AppConstants.MOZ_ML &&
+      lazy.AIWindow.isAIWindowActiveAndEnabled(aWindow)
+    ) {
       homePages.push(lazy.AIWindow.initialStartupURL);
     }
 
@@ -5863,7 +5869,7 @@ class _SessionStore {
       winData.workspaceID = workspaceID;
     }
 
-    winData.isAIWindow = lazy.AIWindow.isAIWindowActive(aWindow);
+    winData.isAIWindow = AppConstants.MOZ_ML && lazy.AIWindow.isAIWindowActive(aWindow);
   }
 
   /**
@@ -7116,14 +7122,17 @@ class _SessionStore {
     const isNewDefaultStartupWindow =
       aOptions.firstWindow &&
       !lazy.SessionStartup.willRestore() &&
-      lazy.AIWindow.shouldOpenAsSmartWindow();
+      (AppConstants.MOZ_ML && lazy.AIWindow.shouldOpenAsSmartWindow());
     const shouldBeAIWindow =
       isNewDefaultStartupWindow ||
-      (!!aWinData.isAIWindow && lazy.AIWindow.isAIWindowEnabled());
+      (!!aWinData.isAIWindow && (AppConstants.MOZ_ML && lazy.AIWindow.isAIWindowEnabled()));
 
     const trigger = aOptions.trigger ?? "open_browser";
 
-    if (lazy.AIWindow.isAIWindowActive(aWindow) !== shouldBeAIWindow) {
+    if (
+      AppConstants.MOZ_ML &&
+      lazy.AIWindow.isAIWindowActive(aWindow) !== shouldBeAIWindow
+    ) {
       lazy.AIWindow.toggleAIWindow(aWindow, shouldBeAIWindow, trigger);
     } else if (shouldBeAIWindow) {
       lazy.AIWindow.recordOpenWindowTelemetry(trigger);
@@ -7579,7 +7588,7 @@ class _SessionStore {
     // A window CANNOT be both a Private Window and an AI Window
     if (winState.isPrivate) {
       features.push("private");
-    } else if (winState.isAIWindow) {
+    } else if (AppConstants.MOZ_ML && winState.isAIWindow) {
       let tab = winState.tabs[winState.selected - 1];
       let restoreSessionURL = "";
       if (tab.entries.length) {

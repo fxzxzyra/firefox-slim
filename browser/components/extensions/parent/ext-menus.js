@@ -956,6 +956,7 @@ class MenuItem {
   }
 }
 
+#ifdef MOZ_PLACES_LIBRARY
 // windowTracker only looks as browser windows, but we're also interested in
 // the Library window.  Helper for menuTracker below.
 const libraryTracker = {
@@ -1024,6 +1025,8 @@ const libraryTracker = {
   },
 };
 
+#endif
+
 // While any extensions are active, this Tracker registers to observe/listen
 // for menu events from both Tools and context menus, both content and chrome.
 const menuTracker = {
@@ -1040,7 +1043,9 @@ const menuTracker = {
       this.onWindowOpen(window);
     }
     windowTracker.addOpenListener(this.onWindowOpen);
+#ifdef MOZ_PLACES_LIBRARY
     libraryTracker.init(this.onLibraryOpen);
+#endif
   },
 
   unregister() {
@@ -1049,7 +1054,9 @@ const menuTracker = {
       this.cleanupWindow(window);
     }
     windowTracker.removeOpenListener(this.onWindowOpen);
+#ifdef MOZ_PLACES_LIBRARY
     libraryTracker.uninit(this.cleanupLibrary);
+#endif
   },
 
   observe(subject) {
@@ -1134,6 +1141,7 @@ const menuTracker = {
     }
   },
 
+#ifdef MOZ_PLACES_LIBRARY
   onLibraryOpen(window) {
     const menu = window.document.getElementById("placesContext");
     menu.addEventListener("popupshowing", menuTracker.onBookmarksContextMenu);
@@ -1146,6 +1154,8 @@ const menuTracker = {
       menuTracker.onBookmarksContextMenu
     );
   },
+
+#endif
 
   handleEvent(event) {
     const menu = event.target;

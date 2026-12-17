@@ -98,14 +98,20 @@ Preferences.addAll([
   { id: "browser.ml.chat.shortcuts", type: "bool" },
 
   // CFR
+#ifdef MOZ_BROWSER_MESSAGING
   {
     id: "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons",
     type: "bool",
   },
+#endif
+
+#ifdef MOZ_BROWSER_MESSAGING
   {
     id: "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features",
     type: "bool",
   },
+#endif
+
 
   // Browser layout
   { id: "sidebar.verticalTabs", type: "bool" },
@@ -254,6 +260,7 @@ Preferences.addSetting({
   id: "tabGroups",
   pref: "browser.tabs.groups.enabled",
 });
+#ifdef MOZ_ML
 Preferences.addSetting({
   id: "smartTabGroups",
   pref: "browser.tabs.groups.smart.enabled",
@@ -281,6 +288,7 @@ Preferences.addSetting({
     );
   },
 });
+#endif
 Preferences.addSetting({
   id: "tabGroupDragToCreate",
   pref: "browser.tabs.dragDrop.createGroup.enabled",
@@ -444,6 +452,7 @@ Preferences.addSetting({
   pref: "accessibility.typeaheadfind",
 });
 
+#ifdef MOZ_ML
 Preferences.addSetting({
   id: "linkPreviewEnabled",
   pref: "browser.ml.linkPreview.enabled",
@@ -461,7 +470,7 @@ Preferences.addSetting({
   pref: "browser.ml.linkPreview.optin",
   // LinkPreview.canShowKeyPoints depends on the global genai pref.
   // @ts-ignore bug 1996860
-  visible: () => lazy.LinkPreview.canShowKeyPoints,
+  visible: () => lazy.AppConstants.MOZ_ML && lazy.LinkPreview.canShowKeyPoints,
 });
 Preferences.addSetting({
   id: "linkPreviewLongPress",
@@ -563,6 +572,8 @@ Preferences.addSetting({
   },
 });
 
+#endif
+
 // Keyboard shortcuts settings
 Preferences.addSetting({
   id: "keyboardCustomkeysLinkTabs",
@@ -646,14 +657,20 @@ Preferences.addSetting({
 });
 
 // Recommendations settings
+#ifdef MOZ_BROWSER_MESSAGING
 Preferences.addSetting({
   id: "cfrRecommendations",
   pref: "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons",
 });
+#endif
+
+#ifdef MOZ_BROWSER_MESSAGING
 Preferences.addSetting({
   id: "cfrRecommendations-features",
   pref: "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features",
 });
+#endif
+
 
 // Browser layout settings
 Preferences.addSetting({
@@ -741,10 +758,12 @@ SettingGroupManager.registerGroups({
             id: "tabPreviewShowThumbnails",
             l10nId: "settings-tabs-show-image-in-preview",
           },
+#ifdef MOZ_ML
           {
             id: "tabGroupSuggestions",
             l10nId: "settings-tabs-show-group-and-tab-suggestions",
           },
+#endif
           {
             id: "tabGroupDragToCreate",
             l10nId: "settings-tabs-drag-to-create-tab-groups",
@@ -799,6 +818,7 @@ SettingGroupManager.registerGroups({
     items: [
       { id: "useCursorNavigation", l10nId: "browsing-use-cursor-navigation" },
       { id: "searchStartTyping", l10nId: "browsing-search-on-start-typing" },
+#ifdef MOZ_ML
       {
         id: "linkPreviewEnabled",
         l10nId: "link-preview-settings-enable",
@@ -830,6 +850,7 @@ SettingGroupManager.registerGroups({
           },
         ],
       },
+#endif
     ],
   },
   keyboardShortcuts: {
@@ -887,25 +908,34 @@ SettingGroupManager.registerGroups({
       },
     ],
   },
+#ifdef MOZ_BROWSER_MESSAGING
   recommendations: {
     l10nId: "recommendations-group",
     headingLevel: 2,
     iconSrc: "chrome://browser/skin/lightning-bolt.svg",
     items: [
+#ifdef MOZ_BROWSER_MESSAGING
       {
         id: "cfrRecommendations",
         l10nId: "browsing-cfr-recommendations",
         supportPage: "extensionrecommendations",
         subcategory: "cfraddons",
       },
+#endif
+
+#ifdef MOZ_BROWSER_MESSAGING
       {
         id: "cfrRecommendations-features",
         l10nId: "browsing-cfr-features",
         supportPage: "extensionrecommendations",
         subcategory: "cfrfeatures",
       },
+#endif
+
     ],
   },
+#endif
+
   // Bug 2028609: the following sections are needed to ensure settings keep
   // working in legacy views, and can be removed when the pref is flipped
   drm: {
@@ -937,18 +967,25 @@ SettingGroupManager.registerGroups({
           },
         ],
       },
+#ifdef MOZ_BROWSER_MESSAGING
       {
         id: "cfrRecommendations",
         l10nId: "browsing-cfr-recommendations",
         supportPage: "extensionrecommendations",
         subcategory: "cfraddons",
       },
+#endif
+
+#ifdef MOZ_BROWSER_MESSAGING
       {
         id: "cfrRecommendations-features",
         l10nId: "browsing-cfr-features",
         supportPage: "extensionrecommendations",
         subcategory: "cfrfeatures",
       },
+#endif
+
+#ifdef MOZ_ML
       {
         id: "linkPreviewEnabled",
         l10nId: "link-preview-settings-enable",
@@ -980,6 +1017,7 @@ SettingGroupManager.registerGroups({
           },
         ],
       },
+#endif
     ],
   },
 });

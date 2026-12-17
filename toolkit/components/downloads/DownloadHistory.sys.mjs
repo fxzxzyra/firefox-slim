@@ -531,6 +531,7 @@ class HistoryDownload {
     await this.refresh();
   }
 
+#ifdef MOZ_CONTENT_ANALYSIS
   /**
    * This method mimicks the "respondToContentAnalysisWarnWithBlock"
    * method of session downloads.
@@ -541,6 +542,7 @@ class HistoryDownload {
     // is closed), so just do nothing.
     console.warn("attempted to block via Content Analysis a history download");
   }
+#endif
 }
 
 /**

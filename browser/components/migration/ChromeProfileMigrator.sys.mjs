@@ -105,7 +105,7 @@ export class ChromeProfileMigrator extends MigratorBase {
    *
    * @type {Map<string, string>}
    */
-  #dataPathRemappings = new Map();
+#literal   #dataPathRemappings = new Map();
 
   /**
    * True once the user has selected a folder in the file picker opened by
@@ -114,9 +114,9 @@ export class ChromeProfileMigrator extends MigratorBase {
    *
    * @type {boolean}
    */
-  #hasUserSelectedDataFolder = false;
+#literal   #hasUserSelectedDataFolder = false;
 
-  #shouldAvoidReadingData() {
+#literal   #shouldAvoidReadingData() {
     return (
       !this.#hasUserSelectedDataFolder &&
       MigratorBase.needsFolderSelectionToReadData()
@@ -289,12 +289,18 @@ export class ChromeProfileMigrator extends MigratorBase {
           GetFormdataResource(profileFolder),
           GetExtensionsResource(aProfile.id, this.constructor.key),
         ];
+#if defined(MOZ_PASSWORD_MANAGER) || defined(MOZ_FORM_AUTOFILL)
         if (lazy.ChromeMigrationUtils.supportsLoginsForPlatform) {
           possibleResourcePromises.push(
+#ifdef MOZ_PASSWORD_MANAGER
             this._GetPasswordsResource(profileFolder),
+#endif
+#ifdef MOZ_FORM_AUTOFILL
             this._GetPaymentMethodsResource(profileFolder, this.constructor.key)
+#endif
           );
         }
+#endif
 
         // Some of these Promises might reject due to things like database
         // corruptions. We absorb those rejections here and filter them
@@ -407,6 +413,7 @@ export class ChromeProfileMigrator extends MigratorBase {
     return this.__sourceProfiles;
   }
 
+#ifdef MOZ_PASSWORD_MANAGER
   async _GetPasswordsResource(aProfileFolder) {
     let loginPath = PathUtils.join(aProfileFolder, "Login Data");
     if (!(await IOUtils.exists(loginPath))) {
@@ -583,6 +590,9 @@ export class ChromeProfileMigrator extends MigratorBase {
       },
     };
   }
+#endif
+
+#ifdef MOZ_FORM_AUTOFILL
   async _GetPaymentMethodsResource(aProfileFolder, aBrowserKey = "chrome") {
     if (
       !Services.prefs.getBoolPref(
@@ -703,6 +713,8 @@ export class ChromeProfileMigrator extends MigratorBase {
       },
     };
   }
+#endif
+
 }
 
 async function GetBookmarksResource(aProfileFolder, aBrowserKey) {

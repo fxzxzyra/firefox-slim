@@ -14,11 +14,14 @@ import { Logic } from "resource://gre/modules/LoginManager.shared.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = {};
+#ifdef MOZ_CREDENTIAL_STORAGE
 ChromeUtils.defineESModuleGetters(lazy, {
   OSKeyStore: "resource://gre/modules/OSKeyStore.sys.mjs",
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   NewPasswordModel: "resource://gre/modules/shared/NewPasswordModel.sys.mjs",
 });
+#endif
+
 
 export class ParentAutocompleteOption {
   image;
@@ -39,6 +42,7 @@ export class ParentAutocompleteOption {
 /**
  * A helper class to deal with CSV import rows.
  */
+#ifdef MOZ_PASSWORD_MANAGER
 class ImportRowProcessor {
   uniqueLoginIdentifiers = new Set();
   originToRows = new Map();
@@ -383,29 +387,48 @@ class ImportRowProcessor {
     return this.summary;
   }
 }
+#endif
 
+
+#ifdef MOZ_CREDENTIAL_STORAGE
 const OS_AUTH_FOR_PASSWORDS_BOOL_PREF =
   "signon.management.page.os-auth.locked.enabled";
+#endif
+
 
 // Removed by bug 2067167. Nesting depth of requestReauth() calls holding the
 // internal key token logged out; a counter and not a boolean because
 // token.login() spins a nested event loop a second requestReauth() can run in.
+#ifdef MOZ_CREDENTIAL_STORAGE
 let gPrimaryPasswordReauthDepth = 0;
+#endif
+
 
 /**
  * Contains functions shared by different Login Manager components.
  */
 export const LoginHelper = {
-  debug: null,
+  debug: Services.prefs.getBoolPref("signon.debug", false),
+#ifdef MOZ_CREDENTIAL_STORAGE
+  // Removed by bug 2067167, with gPrimaryPasswordReauthDepth. True while
+  // requestReauth() has the token logged out and is prompting, so logins
+  // storage can decline to prompt on top of it.
+  get primaryPasswordReauthInProgress() {
+    return gPrimaryPasswordReauthDepth > 0;
+  },
+#endif
+
+#ifdef MOZ_PASSWORD_MANAGER
   enabled: null,
-  storageEnabled: null,
   formlessCaptureEnabled: null,
   formRemovalCaptureEnabled: null,
   generationAvailable: null,
   generationConfidenceThreshold: null,
   generationEnabled: null,
+#ifdef MOZ_PASSWORD_RULES
   improvedPasswordRulesEnabled: null,
   improvedPasswordRulesCollection: "password-rules",
+#endif
   includeOtherSubdomainsInLookup: null,
   insecureAutofill: null,
   privateBrowsingCaptureEnabled: null,
@@ -422,24 +445,21 @@ export const LoginHelper = {
   captureInputChanges: null,
   OS_AUTH_FOR_PASSWORDS_BOOL_PREF,
 
-  // Removed by bug 2067167, with gPrimaryPasswordReauthDepth. True while
-  // requestReauth() has the token logged out and is prompting, so logins
-  // storage can decline to prompt on top of it.
-  get primaryPasswordReauthInProgress() {
-    return gPrimaryPasswordReauthDepth > 0;
-  },
+
 
   init() {
     // Watch for pref changes to update cached pref values.
     Services.prefs.addObserver("signon.", () => this.updateSignonPrefs());
     this.updateSignonPrefs();
 
+#ifdef MOZ_FIREFOX_RELAY
     // Watch for FXA Logout to reset signon.firefoxRelay to 'available'
     // Using hard-coded value for FxAccountsCommon.ONLOGOUT_NOTIFICATION because
     // importing FxAccountsCommon here caused hard-to-diagnose crash.
     Services.obs.addObserver(() => {
       Services.prefs.clearUserPref("signon.firefoxRelay.feature");
     }, "fxaccounts:onlogout");
+#endif
   },
 
   updateSignonPrefs() {
@@ -453,10 +473,6 @@ export const LoginHelper = {
     this.debug = Services.prefs.getBoolPref("signon.debug");
     this.enabled = Services.prefs.getBoolPref("signon.rememberSignons");
     Glean.pwmgr.savingEnabled.set(this.enabled);
-    this.storageEnabled = Services.prefs.getBoolPref(
-      "signon.storeSignons",
-      true
-    );
     this.formlessCaptureEnabled = Services.prefs.getBoolPref(
       "signon.formlessCapture.enabled"
     );
@@ -469,9 +485,11 @@ export const LoginHelper = {
     this.generationEnabled = Services.prefs.getBoolPref(
       "signon.generation.enabled"
     );
+#ifdef MOZ_PASSWORD_RULES
     this.improvedPasswordRulesEnabled = Services.prefs.getBoolPref(
       "signon.improvedPasswordRules.enabled"
     );
+#endif
     this.insecureAutofill = Services.prefs.getBoolPref(
       "signon.autofillForms.http"
     );
@@ -542,6 +560,8 @@ export const LoginHelper = {
       false
     );
   },
+#endif
+
 
   createLogger(aLogPrefix) {
     let getMaxLogLevel = () => {
@@ -573,6 +593,7 @@ export const LoginHelper = {
    *
    * @throws String with English message in case validation failed.
    */
+#ifdef MOZ_PASSWORD_MANAGER
   checkOriginValue(aOrigin) {
     // Nulls are invalid, as they don't round-trip well.  Newlines are also
     // invalid for any field stored as plaintext, and an origin made of a
@@ -684,6 +705,8 @@ export const LoginHelper = {
     }
     return aURL;
   },
+#endif
+
 
   /**
    * Get the parts of the URL we want for identification.
@@ -693,6 +716,7 @@ export const LoginHelper = {
     return Logic.getLoginOrigin(uriString, allowJS);
   },
 
+#ifdef MOZ_PASSWORD_MANAGER
   getFormActionOrigin(form) {
     return Logic.getFormActionOrigin(form);
   },
@@ -1278,6 +1302,8 @@ export const LoginHelper = {
     // the browser window showing about:logins to the foreground.
     browser.documentGlobal.focus();
   },
+#endif
+
 
   /**
    * Checks if a field type is password compatible.
@@ -1291,6 +1317,7 @@ export const LoginHelper = {
    * @returns {boolean} true if the field can
    *                    be treated as a password input
    */
+#ifdef MOZ_CREDENTIAL_STORAGE
   isPasswordFieldType(element, { ignoreConnect = false } = {}) {
     return Logic.isPasswordFieldType(element, { ignoreConnect });
   },
@@ -1426,6 +1453,8 @@ export const LoginHelper = {
 
     return false;
   },
+#endif
+
 
   /**
    * For each login, add the login to the password manager if a similar one
@@ -1434,6 +1463,7 @@ export const LoginHelper = {
    * @param {object[]} loginDatas - For each login, the data that needs to be added.
    * @returns {object[]} An entry for each processed row containing how the row was processed and the login data.
    */
+#ifdef MOZ_PASSWORD_MANAGER
   async maybeImportLogins(loginDatas) {
     // by setting this flag we ensure no events are submitted
     this.importing = true;
@@ -1538,10 +1568,13 @@ export const LoginHelper = {
     }
     return logins;
   },
+#endif
+
 
   /**
    * Returns true if the user has a primary password set and false otherwise.
    */
+#ifdef MOZ_CREDENTIAL_STORAGE
   isPrimaryPasswordSet() {
     let token = Cc["@mozilla.org/security/internalkeytoken;1"].createInstance(
       Ci.nsIPKCS11Token
@@ -1737,6 +1770,7 @@ export const LoginHelper = {
 
       // If a primary password prompt is already open, just exit early and return false.
       // The user can re-trigger it after responding to the already open dialog.
+#ifdef MOZ_PASSWORD_MANAGER
       if (Services.logins.uiBusy) {
         isAuthorized = false;
         return {
@@ -1744,6 +1778,8 @@ export const LoginHelper = {
           telemetryEvent,
         };
       }
+
+#endif
 
       try {
         // Log in again, which prompts for the primary password.
@@ -1794,10 +1830,13 @@ export const LoginHelper = {
     }
     Glean.pwmgr[name].record(extra);
   },
+#endif
+
 
   /**
    * Send a notification when stored data is changed.
    */
+#ifdef MOZ_PASSWORD_MANAGER
   notifyStorageChanged(changeType, data) {
     // do not emit individual events during csv import
     if (this.importing) {
@@ -1854,6 +1893,8 @@ export const LoginHelper = {
       data: guidSupportsString,
     });
   },
+#endif
+
 
   /**
    * Determine the <browser> that a prompt should be shown on.
@@ -1894,6 +1935,7 @@ export const LoginHelper = {
 
     return browser;
   },
+
 };
 
 ChromeUtils.defineLazyGetter(lazy, "log", () => {
@@ -1904,14 +1946,18 @@ ChromeUtils.defineLazyGetter(lazy, "log", () => {
   return LoginHelper.createLogger(`LoginHelper.${processName}`);
 });
 
+#ifdef MOZ_PASSWORD_MANAGER
 LoginHelper.init();
+#endif
 
+
+#ifdef MOZ_FIREFOX_RELAY
 export class OptInFeature {
   implementation;
-  #offered;
-  #enabled;
-  #disabled;
-  #pref;
+#literal   #offered;
+#literal   #enabled;
+#literal   #disabled;
+#literal   #pref;
 
   static PREF_AVAILABLE_VALUE = "available";
   static PREF_OFFERED_VALUE = "offered";
@@ -1974,11 +2020,11 @@ export class OptInFeature {
     this.#markAs(OptInFeature.PREF_DISABLED_VALUE);
   }
 
-  #markAs(value) {
+#literal   #markAs(value) {
     Services.prefs.setStringPref(this.#pref, value);
   }
 
-  #updateImplementation() {
+#literal   #updateImplementation() {
     switch (this.implementationPref) {
       case OptInFeature.PREF_ENABLED_VALUE:
         this.implementation = new this.#enabled();
@@ -1994,3 +2040,5 @@ export class OptInFeature {
     }
   }
 }
+
+#endif

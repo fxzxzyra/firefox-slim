@@ -62,6 +62,7 @@ run-if = [
 ]
 
 ["test_PasswordRulesManager_generatePassword.js"]
+skip-if = ["!password_rules"]
 
 ["test_context_menu.js"]
 skip-if = [

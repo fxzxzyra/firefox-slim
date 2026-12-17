@@ -2,9 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import LockwiseCard from "./lockwise-card.mjs";
-import MonitorCard from "./monitor-card.mjs";
-import VPNCard from "./vpn-card.mjs";
 
 let cbCategory = RPMGetStringPref("browser.contentblocking.category");
 document.sendTelemetryEvent = (eventName, value = "") => {
@@ -28,7 +25,7 @@ if (searchParams.has("entrypoint")) {
   searchParamsChanged = true;
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   if (searchParamsChanged) {
     let newURL = protocol + pathname;
     let params = searchParams.toString();
@@ -387,30 +384,40 @@ document.addEventListener("DOMContentLoaded", () => {
     to: todayInMs,
   }).then(createGraph);
 
-  let exitIcon = document.querySelector("#mobile-hanger .exit-icon");
-  // hide the mobile promotion and keep hidden with a pref.
-  exitIcon.addEventListener("click", () => {
-    RPMSetPref("browser.contentblocking.report.show_mobile_app", false);
-    document.getElementById("mobile-hanger").classList.add("hidden");
-  });
+#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA) && defined(MOZ_PASSWORD_MANAGER)
+  const showMobileApp = RPMGetBoolPref(
+    "browser.contentblocking.report.show_mobile_app"
+  );
+  if (showMobileApp) {
+    let exitIcon = document.querySelector("#mobile-hanger .exit-icon");
+    // hide the mobile promotion and keep hidden with a pref.
+    exitIcon.addEventListener("click", () => {
+      RPMSetPref("browser.contentblocking.report.show_mobile_app", false);
+      document.getElementById("mobile-hanger").classList.add("hidden");
+    });
 
-  let androidMobileAppLink = document.getElementById(
-    "android-mobile-inline-link"
-  );
-  androidMobileAppLink.href = RPMGetStringPref(
-    "browser.contentblocking.report.mobile-android.url"
-  );
-  androidMobileAppLink.addEventListener("click", () => {
-    document.sendTelemetryEvent("clickMobileAppLink", "android");
-  });
-  let iosMobileAppLink = document.getElementById("ios-mobile-inline-link");
-  iosMobileAppLink.href = RPMGetStringPref(
-    "browser.contentblocking.report.mobile-ios.url"
-  );
-  iosMobileAppLink.addEventListener("click", () => {
-    document.sendTelemetryEvent("clickMobileAppLink", "ios");
-  });
+    let androidMobileAppLink = document.getElementById(
+      "android-mobile-inline-link"
+    );
+    androidMobileAppLink.href = RPMGetStringPref(
+      "browser.contentblocking.report.mobile-android.url"
+    );
+    androidMobileAppLink.addEventListener("click", () => {
+      document.sendTelemetryEvent("clickMobileAppLink", "android");
+    });
+    let iosMobileAppLink = document.getElementById("ios-mobile-inline-link");
+    iosMobileAppLink.href = RPMGetStringPref(
+      "browser.contentblocking.report.mobile-ios.url"
+    );
+    iosMobileAppLink.addEventListener("click", () => {
+      document.sendTelemetryEvent("clickMobileAppLink", "ios");
+    });
+  } else {
+    document.getElementById("mobile-hanger").remove();
+  }
+#endif
 
+#ifdef MOZ_PASSWORD_MANAGER
   let lockwiseEnabled = RPMGetBoolPref(
     "browser.contentblocking.report.lockwise.enabled",
     true
@@ -418,39 +425,46 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let lockwiseCard;
   if (lockwiseEnabled) {
+    const { default: LockwiseCard } = await import("./lockwise-card.mjs");
     const lockwiseUI = document.querySelector(".lockwise-card");
     lockwiseUI.classList.remove("hidden");
     lockwiseUI.classList.add("loading");
 
     lockwiseCard = new LockwiseCard(document);
     lockwiseCard.init();
+  } else {
+    document.querySelector(".lockwise-card").remove();
   }
 
-  RPMSendQuery("FetchUserLoginsData", {}).then(data => {
-    if (lockwiseCard) {
-      // Once data for the user is retrieved, display the lockwise card.
-      lockwiseCard.buildContent(data);
-    }
+  if (lockwiseEnabled
+#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA) && defined(MOZ_PASSWORD_MANAGER)
+      || showMobileApp
+#endif
+  ) {
+    RPMSendQuery("FetchUserLoginsData", {}).then(data => {
+      if (lockwiseCard) {
+        // Once data for the user is retrieved, display the lockwise card.
+        lockwiseCard.buildContent(data);
+      }
 
-    if (
-      RPMGetBoolPref("browser.contentblocking.report.show_mobile_app") &&
-      !data.mobileDeviceConnected
-    ) {
-      document
-        .getElementById("mobile-hanger")
-        .classList.toggle("hidden", false);
-    }
-  });
+#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA) && defined(MOZ_PASSWORD_MANAGER)
+      if (showMobileApp && !data.mobileDeviceConnected) {
+        document
+          .getElementById("mobile-hanger")
+          .classList.toggle("hidden", false);
+      }
+#endif
+    });
+  }
 
-  // For tests
-  const lockwiseUI = document.querySelector(".lockwise-card");
-  lockwiseUI.dataset.enabled = lockwiseEnabled;
-
+#endif
+#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
   let monitorEnabled = RPMGetBoolPref(
     "browser.contentblocking.report.monitor.enabled",
     true
   );
   if (monitorEnabled) {
+    const { default: MonitorCard } = await import("./monitor-card.mjs");
     // Show the Monitor card.
     const monitorUI = document.querySelector(".card.monitor-card.hidden");
     monitorUI.classList.remove("hidden");
@@ -458,12 +472,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const monitorCard = new MonitorCard(document);
     monitorCard.init();
+  } else {
+    document.querySelector(".monitor-card").remove();
   }
 
-  // For tests
-  const monitorUI = document.querySelector(".monitor-card");
-  monitorUI.dataset.enabled = monitorEnabled;
-
+#endif
   const privacyMetricsEnabled = RPMGetBoolPref(
     "browser.contentblocking.report.privacy_metrics.enabled",
     false
@@ -472,12 +485,15 @@ document.addEventListener("DOMContentLoaded", () => {
     document.querySelector("privacy-metrics-card").classList.remove("hidden");
   }
 
+#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
   const VPNEnabled = RPMGetBoolPref("browser.vpn_promo.enabled", true);
   if (VPNEnabled) {
+    const { default: VPNCard } = await import("./vpn-card.mjs");
     const vpnCard = new VPNCard(document);
     vpnCard.init();
+  } else {
+    document.querySelector(".vpn-card").remove();
+    document.querySelector(".vpn-banner").remove();
   }
-  // For tests
-  const vpnUI = document.querySelector(".vpn-card");
-  vpnUI.dataset.enabled = VPNEnabled;
+#endif
 });

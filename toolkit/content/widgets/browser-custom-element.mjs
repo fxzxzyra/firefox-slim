@@ -22,7 +22,9 @@ let lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
+#ifdef MOZ_CONTENT_ANALYSIS
   ContentAnalysisUtils: "resource://gre/modules/ContentAnalysisUtils.sys.mjs",
+#endif
   Finder: "resource://gre/modules/Finder.sys.mjs",
   FinderParent: "resource://gre/modules/FinderParent.sys.mjs",
   PopupAndRedirectBlocker:
@@ -191,6 +193,7 @@ export class MozBrowser extends MozElements.MozElementMixin(XULFrameElement) {
     this.addEventListener(
       "drop",
       event => {
+#ifdef MOZ_CONTENT_ANALYSIS
         const contentAnalysis = Cc["@mozilla.org/contentanalysis;1"].getService(
           Ci.nsIContentAnalysis
         );
@@ -260,6 +263,7 @@ export class MozBrowser extends MozElements.MozElementMixin(XULFrameElement) {
           }
         }
 
+#endif
         // No need to handle "drop" in e10s, since nsDocShellTreeOwner.cpp in the child process
         // handles that case using "@mozilla.org/content/dropped-link-handler;1" service.
         if (

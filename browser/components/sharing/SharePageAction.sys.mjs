@@ -22,9 +22,11 @@ const OS_SHARE_BUTTON_ID = "share-panel-os-share";
 const MAIL_SHARE_BUTTON_ID = "share-panel-mail";
 const SCREENSHOTS_BUTTON_ID = "share-panel-screenshot";
 const QR_CODE_BUTTON_ID = "share-panel-qr-code";
+#ifdef MOZ_FXA
 const DEVICE_SHARE_BUTTON_ID = "share-panel-send-to-device";
 const CONNECT_DEVICE_BUTTON_ID = "share-panel-connect-device";
 const DEVICE_HELP_BUTTON_ID = "share-panel-device-help";
+#endif
 
 function shouldButtonBeVisible(buttonId, isShareable) {
   switch (buttonId) {
@@ -38,8 +40,10 @@ function shouldButtonBeVisible(buttonId, isShareable) {
       return AppConstants.platform === "linux" && isShareable;
     }
     case COPY_LINK_BUTTON_ID:
-    case QR_CODE_BUTTON_ID:
-    case DEVICE_SHARE_BUTTON_ID: {
+#ifdef MOZ_FXA
+    case DEVICE_SHARE_BUTTON_ID:
+#endif
+    case QR_CODE_BUTTON_ID: {
       return isShareable;
     }
   }
@@ -141,6 +145,7 @@ class SharePageActionClass {
     let panel = event.currentTarget;
     let hintL10nId;
 
+#ifdef MOZ_FXA
     if (event.target.classList.contains("share-panel-device")) {
       this.#saveAction(event.target.documentGlobal, "send-to-device");
 
@@ -149,6 +154,7 @@ class SharePageActionClass {
       return;
     }
 
+#endif
     let action = event.target.id.replace("share-panel-", "");
 
     switch (event.target.id) {
@@ -176,6 +182,7 @@ class SharePageActionClass {
         lazy.SharingUtils.sendEmail(panel);
         break;
       }
+#ifdef MOZ_FXA
       case DEVICE_SHARE_BUTTON_ID: {
         if (this.#showDeviceView(panel, event)) {
           return;
@@ -191,6 +198,7 @@ class SharePageActionClass {
         event.target.documentGlobal.gSync.openSendTabHelp();
         break;
       }
+#endif
       default: {
         return;
       }
@@ -308,14 +316,19 @@ class SharePageActionClass {
       window.gBrowser.selectedBrowser
     );
 
+#ifdef MOZ_FXA
     this.#updateSendToDeviceButton(window);
-    if (window.gSync.sendTabConfiguredAndLoading) {
+    if (
+      AppConstants.MOZ_SERVICES_SYNC &&
+      window.gSync.sendTabConfiguredAndLoading
+    ) {
       window.gSync.ensureFxaDevices().then(() => {
         if (!window.closed) {
           this.#updateSendToDeviceButton(window);
         }
       });
     }
+#endif
 
     lazy.PanelMultiView.openPopup(panel, button, {
       position: "bottomright topright",
@@ -323,6 +336,7 @@ class SharePageActionClass {
     });
   }
 
+#ifdef MOZ_FXA
   /**
    * Updates the label, subview arrow and disabled state of the send to device
    * button based on whether any device targets are available. The button is
@@ -332,6 +346,10 @@ class SharePageActionClass {
    */
   #updateSendToDeviceButton(window) {
     let button = window.document.getElementById("share-panel-send-to-device");
+    if (!AppConstants.MOZ_SERVICES_SYNC) {
+      button.hidden = true;
+      return;
+    }
     let hasTargets = !!window.gSync.getSendTabTargets().length;
     window.document.l10n.setAttributes(
       button,
@@ -419,6 +437,7 @@ class SharePageActionClass {
     );
   }
 
+#endif
   /**
    * Turns the panel template into DOM the first time it is needed.
    *

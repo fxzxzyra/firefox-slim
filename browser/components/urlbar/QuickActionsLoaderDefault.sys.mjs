@@ -74,7 +74,11 @@ const DEFAULT_ACTIONS = {
     l10nCommands: ["quickactions-cmd-addons3"],
     icon: "chrome://mozapps/skin/extensions/category-extensions.svg",
     label: "quickactions-addons",
+#ifdef MOZ_ADDON_RECOMMENDATIONS
     onPick: openAddonsUrl("addons://discover/"),
+#else
+    onPick: openAddonsUrl("addons://list/extension"),
+#endif
   },
   bookmarks: {
     l10nCommands: ["quickactions-cmd-bookmarks", "quickactions-bookmarks2"],
@@ -120,12 +124,14 @@ const DEFAULT_ACTIONS = {
     label: "quickactions-downloads2",
     onPick: openUrlFun("about:downloads"),
   },
+#ifdef MOZ_PDFJS
   editpdf: {
     l10nCommands: ["quickactions-cmd-editpdf"],
     icon: "chrome://global/skin/icons/pdf.svg",
     label: "quickactions-editpdf",
     onPick: openUrlFun("about:pdf"),
   },
+#endif
   extensions: {
     l10nCommands: ["quickactions-cmd-extensions2"],
     icon: "chrome://mozapps/skin/extensions/category-extensions.svg",
@@ -190,12 +196,15 @@ const DEFAULT_ACTIONS = {
       controller.browserWindow.top.PlacesCommandHook.showPlacesOrganizer();
     },
   },
+#ifdef MOZ_PASSWORD_MANAGER
   logins: {
     l10nCommands: ["quickactions-cmd-logins"],
     icon: "chrome://browser/skin/login.svg",
     label: "quickactions-logins2",
     onPick: openUrlFun("about:logins"),
   },
+#endif
+
   mute: {
     l10nCommands: ["quickactions-cmd-mute"],
     label: "quickactions-mute",
@@ -297,6 +306,7 @@ const DEFAULT_ACTIONS = {
     label: "quickactions-translate",
     isUnsupported: () => {
       return !(
+        AppConstants.MOZ_ML &&
         lazy.TranslationsParent.AIFeature.isEnabled &&
         Services.prefs.getBoolPref(
           "browser.translations.quickAction.enabled",

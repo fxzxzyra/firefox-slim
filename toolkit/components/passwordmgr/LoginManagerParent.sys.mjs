@@ -20,19 +20,24 @@ ChromeUtils.defineLazyGetter(lazy, "LoginRelatedRealmsParent", () => {
   return new LoginRelatedRealmsParent();
 });
 
+#ifdef MOZ_PASSWORD_RULES
 ChromeUtils.defineLazyGetter(lazy, "PasswordRulesManager", () => {
   const { PasswordRulesManagerParent } = ChromeUtils.importESModule(
     "resource://gre/modules/PasswordRulesManager.sys.mjs"
   );
   return new PasswordRulesManagerParent();
 });
+#endif
 
 ChromeUtils.defineESModuleGetters(lazy, {
   AutocompleteRemoveRecord:
     "resource://gre/modules/AutocompleteRemoveRecord.sys.mjs",
   ChromeMigrationUtils:
     "moz-src:///browser/components/migration/ChromeMigrationUtils.sys.mjs",
+#ifdef MOZ_FIREFOX_RELAY
   FirefoxRelay: "resource://gre/modules/FirefoxRelay.sys.mjs",
+#endif
+
   LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
   MigrationUtils:
     "moz-src:///browser/components/migration/MigrationUtils.sys.mjs",
@@ -43,7 +48,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
 });
 
 ChromeUtils.defineLazyGetter(lazy, "SmartFormFillAutocomplete", () => {
-  if (AppConstants.MOZ_BUILD_APP != "browser") {
+  if (!AppConstants.MOZ_ML || AppConstants.MOZ_BUILD_APP != "browser") {
     return undefined;
   }
 
@@ -248,7 +253,7 @@ export class LoginManagerParent extends JSWindowActorParent {
     return browsingContext.embedderElement;
   }
 
-  #origin = null;
+#literal   #origin = null;
   get origin() {
     if (!this.#origin) {
       this.#origin = lazy.LoginHelper.getLoginOrigin(
@@ -409,12 +414,12 @@ export class LoginManagerParent extends JSWindowActorParent {
     return undefined;
   }
 
-  #onUpdateDoorhangerSuggestions(possibleValues) {
+#literal   #onUpdateDoorhangerSuggestions(possibleValues) {
     this.possibleValues.usernames = possibleValues.usernames;
     this.possibleValues.passwords = possibleValues.passwords;
   }
 
-  #onFormSubmit() {
+#literal   #onFormSubmit() {
     Services.obs.notifyObservers(
       null,
       "passwordmgr-form-submission-detected",
@@ -422,7 +427,7 @@ export class LoginManagerParent extends JSWindowActorParent {
     );
   }
 
-  #onPasswordEditedOrGenerated(data) {
+#literal   #onPasswordEditedOrGenerated(data) {
     lazy.log("#onPasswordEditedOrGenerated: Received PasswordManager.");
     if (gListenerForTests) {
       lazy.log("#onPasswordEditedOrGenerated: Calling gListenerForTests.");
@@ -434,7 +439,7 @@ export class LoginManagerParent extends JSWindowActorParent {
     this._onPasswordEditedOrGenerated(browser, this.origin, data);
   }
 
-  #onIgnorePasswordEdit() {
+#literal   #onIgnorePasswordEdit() {
     lazy.log("#onIgnorePasswordEdit: Received PasswordManager.");
     if (gListenerForTests) {
       lazy.log("#onIgnorePasswordEdit: Calling gListenerForTests.");
@@ -444,7 +449,7 @@ export class LoginManagerParent extends JSWindowActorParent {
     }
   }
 
-  #onShowDoorhanger(data) {
+#literal   #onShowDoorhanger(data) {
     const browser = this.getRootBrowser();
     // Read before awaiting: the actor may be destroyed by the time the doorhanger resolves.
     const browsingContext = this.browsingContext;
@@ -460,7 +465,7 @@ export class LoginManagerParent extends JSWindowActorParent {
     }
   }
 
-  #onOpenImportableLearnMore() {
+#literal   #onOpenImportableLearnMore() {
     const window = this.getRootBrowser().documentGlobal;
     window.openTrustedLinkIn(
       Services.urlFormatter.formatURLPref("app.support.baseURL") +
@@ -511,7 +516,7 @@ export class LoginManagerParent extends JSWindowActorParent {
     }
   }
 
-  #onOpenPreferences(hostname, entryPoint, loginGuid) {
+#literal   #onOpenPreferences(hostname, entryPoint, loginGuid) {
     const window = this.getRootBrowser().documentGlobal;
     lazy.LoginHelper.openPasswordManager(window, {
       filterString: hostname,
@@ -520,7 +525,7 @@ export class LoginManagerParent extends JSWindowActorParent {
     });
   }
 
-  #onFormProcessed(formid, autofillResult) {
+#literal   #onFormProcessed(formid, autofillResult) {
     const topActor =
       this.browsingContext.currentWindowGlobal.getActor("LoginManager");
     topActor.sendAsyncMessage("PasswordManager:formProcessed", { formid });
@@ -535,15 +540,19 @@ export class LoginManagerParent extends JSWindowActorParent {
     }
   }
 
+#ifdef MOZ_FIREFOX_RELAY
   async #offerRelayIntegration(origin) {
     const browser = lazy.LoginHelper.getBrowserForPrompt(this.getRootBrowser());
     return lazy.FirefoxRelay.offerRelayIntegration(browser, origin);
   }
+#endif
 
+#ifdef MOZ_FIREFOX_RELAY
   async #generateRelayUsername(origin) {
     const browser = lazy.LoginHelper.getBrowserForPrompt(this.getRootBrowser());
     return lazy.FirefoxRelay.generateUsername(browser, origin);
   }
+#endif
 
   async #promptForAuthenticator(selection) {
     const browser = lazy.LoginHelper.getBrowserForPrompt(this.getRootBrowser());
@@ -839,6 +848,7 @@ export class LoginManagerParent extends JSWindowActorParent {
 
     let autocompleteItems = [];
 
+#ifdef MOZ_FIREFOX_RELAY
     if (!hasBeenTypePassword) {
       autocompleteItems.push(
         ...(await lazy.FirefoxRelay.autocompleteItemsAsync({
@@ -848,6 +858,7 @@ export class LoginManagerParent extends JSWindowActorParent {
         }))
       );
     }
+#endif
 
     const browsingContext = this.getBrowsingContextToUse();
     if (lazy.SmartFormFillAutocomplete && browsingContext) {
@@ -938,12 +949,15 @@ export class LoginManagerParent extends JSWindowActorParent {
        */
       storageGUID: null,
     };
+#ifdef MOZ_PASSWORD_RULES
     if (lazy.LoginHelper.improvedPasswordRulesEnabled) {
       generatedPW.value = await lazy.PasswordRulesManager.generatePassword(
         browsingContext.currentWindowGlobal.documentURI,
         { inputMaxLength }
       );
-    } else {
+    } else
+#endif
+    {
       generatedPW.value = lazy.PasswordGenerator.generatePassword({
         inputMaxLength,
       });
@@ -1000,7 +1014,7 @@ export class LoginManagerParent extends JSWindowActorParent {
   }
 
   // Look for an existing login that matches the form login.
-  #findSameLogin(logins, formLogin) {
+#literal   #findSameLogin(logins, formLogin) {
     return logins.find(login => {
       let same;
 
@@ -1057,10 +1071,6 @@ export class LoginManagerParent extends JSWindowActorParent {
     }
 
     // If password storage is disabled, bail out.
-    if (!lazy.LoginHelper.storageEnabled) {
-      return;
-    }
-
     if (!Services.logins.getLoginSavingEnabled(formOrigin)) {
       lazy.log(
         `Form submission ignored because saving is disabled for origin: ${formOrigin}.`
@@ -1242,10 +1252,6 @@ export class LoginManagerParent extends JSWindowActorParent {
     );
 
     // If password storage is disabled, bail out.
-    if (!lazy.LoginHelper.storageEnabled) {
-      return;
-    }
-
     if (!Services.logins.getLoginSavingEnabled(formOrigin)) {
       // No UI should be shown to offer generation in this case but a user may
       // disable saving for the site after already filling one and they may then
@@ -1598,7 +1604,7 @@ export class LoginManagerParent extends JSWindowActorParent {
 
   // The dropdown is torn down when the reauthentication or confirmation prompt
   // takes focus, so bring it back once the flow is over.
-  #reopenAutocompletePopup() {
+#literal   #reopenAutocompletePopup() {
     if (!this.manager || this.manager.isClosed) {
       return;
     }
@@ -1718,6 +1724,7 @@ export class LoginManagerParent extends JSWindowActorParent {
         break;
       }
 
+#ifdef MOZ_FIREFOX_RELAY
       case "PasswordManager:offerRelayIntegration": {
         Glean.relayIntegration.clickedOfferRelay.record({
           value: data.telemetry.flowId,
@@ -1729,7 +1736,9 @@ export class LoginManagerParent extends JSWindowActorParent {
         }
         break;
       }
+#endif
 
+#ifdef MOZ_FIREFOX_RELAY
       case "PasswordManager:generateRelayUsername": {
         Glean.relayIntegration.clickedFillUsername.record({
           value: data.telemetry.flowId,
@@ -1741,6 +1750,7 @@ export class LoginManagerParent extends JSWindowActorParent {
         }
         break;
       }
+#endif
 
       case "PasswordManager:promptForAuthenticator": {
         return this.#promptForAuthenticator(data.selection);

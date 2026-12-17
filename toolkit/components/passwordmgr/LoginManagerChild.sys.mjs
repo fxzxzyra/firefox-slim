@@ -49,7 +49,10 @@ ChromeUtils.defineESModuleGetters(lazy, {
   ContentDOMReference: "resource://gre/modules/ContentDOMReference.sys.mjs",
   DeferredTask: "resource://gre/modules/DeferredTask.sys.mjs",
   FormLikeFactory: "resource://gre/modules/FormLikeFactory.sys.mjs",
+#ifdef MOZ_FIREFOX_RELAY
   FormScenarios: "resource://gre/modules/FormScenarios.sys.mjs",
+#endif
+
   FORM_SUBMISSION_REASON: "resource://gre/actors/FormHandlerChild.sys.mjs",
   InsecurePasswordUtils: "resource://gre/modules/InsecurePasswordUtils.sys.mjs",
   LoginAutoCompleteResult: "resource://gre/modules/LoginAutoComplete.sys.mjs",
@@ -412,9 +415,9 @@ export class LoginFormState {
   /**
    * Caches the results of the username heuristics
    */
-  #cachedIsInferredUsernameField = new WeakMap();
-  #cachedIsInferredEmailField = new WeakMap();
-  #cachedIsInferredLoginForm = new WeakMap();
+#literal   #cachedIsInferredUsernameField = new WeakMap();
+#literal   #cachedIsInferredEmailField = new WeakMap();
+#literal   #cachedIsInferredLoginForm = new WeakMap();
 
   /**
    * Records the mock username field when its associated form is submitted.
@@ -429,7 +432,7 @@ export class LoginFormState {
   captureLoginTimeStamp = 0;
 
   // Scenarios detected on this page
-  #scenariosByRoot = new WeakMap();
+#literal   #scenariosByRoot = new WeakMap();
 
   getScenario(inputElement) {
     const formLikeRoot = lazy.FormLikeFactory.findRootForField(inputElement);
@@ -501,7 +504,7 @@ export class LoginFormState {
    * @param {Element} element the form to check.
    * @returns {boolean} True if the element is likely a login form
    */
-  #isProbablyAUsernameLoginForm(formElement, inputElement) {
+#literal   #isProbablyAUsernameLoginForm(formElement, inputElement) {
     let result = this.#cachedIsInferredLoginForm.get(formElement);
     if (result === undefined) {
       // We should revisit these rules after we collect more positive or negative
@@ -544,7 +547,7 @@ export class LoginFormState {
    * @returns {boolean} whether the username and password fields still have the
    *                    last-filled values, if previously filled.
    */
-  #isLoginAlreadyFilled(aUsernameField) {
+#literal   #isLoginAlreadyFilled(aUsernameField) {
     let formLikeRoot = lazy.FormLikeFactory.findRootForField(aUsernameField);
     // Look for the existing LoginForm.
     let existingLoginForm =
@@ -695,7 +698,7 @@ export class LoginFormState {
    *
    * @param {HTMLInputElement} focusedField
    */
-  #onUsernameFocus(focusedField) {
+#literal   #onUsernameFocus(focusedField) {
     if (
       !focusedField.mozIsTextField(true) ||
       focusedField.hasBeenTypePassword ||
@@ -1340,7 +1343,7 @@ export class LoginManagerChild extends JSWindowActorChild {
    *
    * @type {WeakMap}
    */
-  #deferredPasswordAddedTasksByRootElement = new WeakMap();
+#literal   #deferredPasswordAddedTasksByRootElement = new WeakMap();
 
   /**
    * WeakMap of a document to the array of callbacks to execute when the document becomes visible and loaded.
@@ -1350,25 +1353,25 @@ export class LoginManagerChild extends JSWindowActorChild {
    *
    * @type {WeakMap}
    */
-  #pendingTaskByDocument = new WeakMap();
+#literal   #pendingTaskByDocument = new WeakMap();
 
   /**
    * Maps all DOM content documents in this content process, including those in
    * frames, to the current state used by the Login Manager.
    */
-  #loginFormStateByDocument = new WeakMap();
+#literal   #loginFormStateByDocument = new WeakMap();
 
   /**
    * Set of fields where the user specifically requested password generation
    * (from the context menu) even if we wouldn't offer it on this field by default.
    */
-  #fieldsWithPasswordGenerationForcedOn = new WeakSet();
+#literal   #fieldsWithPasswordGenerationForcedOn = new WeakSet();
 
   /**
    * Tracks whether the web progress listener that listens for the
    * restoring of documents from the bfcache is already added
    */
-  #isListeningForDocumentRestoring = false;
+#literal   #isListeningForDocumentRestoring = false;
 
   static forWindow(window) {
     return window.windowGlobalChild?.getActor("LoginManager");
@@ -1413,17 +1416,20 @@ export class LoginManagerChild extends JSWindowActorChild {
         this.filledWithGeneratedPassword(controlledElement);
         break;
       }
+#ifdef MOZ_FIREFOX_RELAY
       case "PasswordManager:FillRelayUsername": {
         const { controlledElement } = lazy.gFormFillService;
         this.fillRelayUsername(controlledElement, msg.data);
         break;
       }
+#endif
+
     }
 
     return undefined;
   }
 
-  #onUseGeneratedPassword(inputElementIdentifier) {
+#literal   #onUseGeneratedPassword(inputElementIdentifier) {
     let inputElement = lazy.ContentDOMReference.resolve(inputElementIdentifier);
     if (!inputElement) {
       lazy.log("Could not resolve inputElementIdentifier to a living element.");
@@ -1537,7 +1543,7 @@ export class LoginManagerChild extends JSWindowActorChild {
    * Set up web progress listener that listens for the restoring of a document
    * from the  bfcache in order to refill the previously autofilled login fields
    */
-  #ensureDocumentRestoredListenerRegistered() {
+#literal   #ensureDocumentRestoredListenerRegistered() {
     if (this.#isListeningForDocumentRestoring) {
       // The web progress listener is already set up
       return;
@@ -1570,7 +1576,7 @@ export class LoginManagerChild extends JSWindowActorChild {
    * form or formless login fields in case they are removed from DOM
    * before we are able to capture them.
    */
-  #onPrepareFormSubmission() {
+#literal   #onPrepareFormSubmission() {
     let docState = this.stateForDocument(this.document);
     let weakModificationsRootElements =
       ChromeUtils.nondeterministicGetWeakMapKeys(
@@ -1614,7 +1620,7 @@ export class LoginManagerChild extends JSWindowActorChild {
    *
    * @param {HTMLElement} element form or password input field that was removed from the DOM
    */
-  #onDOMElementRemoved(element) {
+#literal   #onDOMElementRemoved(element) {
     if (!lazy.LoginHelper.formRemovalCaptureEnabled) {
       return;
     }
@@ -1649,7 +1655,7 @@ export class LoginManagerChild extends JSWindowActorChild {
    * @param {string} reason heuristic that detected the form submission
    *                        (see FormHandlerChild.FORM_SUBMISSION_REASON)
    */
-  #onFormSubmission(form, reason) {
+#literal   #onFormSubmission(form, reason) {
     switch (reason) {
       case lazy.FORM_SUBMISSION_REASON.PAGE_NAVIGATION:
         this._onPageNavigation();
@@ -1668,7 +1674,7 @@ export class LoginManagerChild extends JSWindowActorChild {
     }
   }
 
-  #runPendingTasksByDocument(document) {
+#literal   #runPendingTasksByDocument(document) {
     const tasks = this.#pendingTaskByDocument.get(document) ?? [];
     tasks.forEach(task => task());
     this.#pendingTaskByDocument.delete(document);
@@ -1686,7 +1692,7 @@ export class LoginManagerChild extends JSWindowActorChild {
    * @param {Document} document The document whose visibility and load state are monitored.
    * @param {Function} fn The task function to defer until the document is ready and visible.
    */
-  #handleEventOnceReady(event, document, fn) {
+#literal   #handleEventOnceReady(event, document, fn) {
     lazy.log(
       `Defer handling event, document.visibilityState: ${document.visibilityState}, ` +
         `readyState: ${document.readyState}, defer handling ${event.type}.`
@@ -1773,7 +1779,7 @@ export class LoginManagerChild extends JSWindowActorChild {
     }
   }
 
-  #getIsPrimaryPasswordSet() {
+#literal   #getIsPrimaryPasswordSet() {
     return Services.cpmm.sharedData.get("isPrimaryPasswordSet");
   }
 
@@ -1781,13 +1787,13 @@ export class LoginManagerChild extends JSWindowActorChild {
    * This function is used to determine if the document is ready for processing DOM events
    * to fetch logins and fill forms. Currently, we wait until the document is visible
    */
-  #isReadyForAutofill(document) {
+#literal   #isReadyForAutofill(document) {
     return (
       document.visibilityState == "visible" && document.readyState == "complete"
     );
   }
 
-  #onDOMFormHasPassword(event) {
+#literal   #onDOMFormHasPassword(event) {
     if (!event.isTrusted) {
       return;
     }
@@ -1819,12 +1825,12 @@ export class LoginManagerChild extends JSWindowActorChild {
     );
   }
 
-  #processDOMFormHasPasswordEvent(form) {
+#literal   #processDOMFormHasPasswordEvent(form) {
     const formLike = lazy.LoginFormFactory.createFromForm(form);
     this.#fetchLoginsFromParentAndFillForm(formLike);
   }
 
-  #onDOMPossibleUsernameInputAdded(event) {
+#literal   #onDOMPossibleUsernameInputAdded(event) {
     if (!event.isTrusted) {
       return;
     }
@@ -1862,7 +1868,7 @@ export class LoginManagerChild extends JSWindowActorChild {
     );
   }
 
-  #processDOMPossibleUsernameInputAddedEvent(target) {
+#literal   #processDOMPossibleUsernameInputAddedEvent(target) {
     let formLike;
     if (HTMLFormElement.isInstance(target)) {
       formLike = lazy.LoginFormFactory.createFromForm(target);
@@ -1895,7 +1901,7 @@ export class LoginManagerChild extends JSWindowActorChild {
     Glean.pwmgr.isUsernameOnlyForm[usernameField ? "true" : "false"].add();
   }
 
-  #onDOMInputPasswordAdded(event) {
+#literal   #onDOMInputPasswordAdded(event) {
     if (!event.isTrusted) {
       return;
     }
@@ -1927,7 +1933,7 @@ export class LoginManagerChild extends JSWindowActorChild {
     );
   }
 
-  #processDOMInputPasswordAddedEvent(pwField) {
+#literal   #processDOMInputPasswordAddedEvent(pwField) {
     const formLike = lazy.LoginFormFactory.createFromField(pwField);
 
     let deferredTask = this.#deferredPasswordAddedTasksByRootElement.get(
@@ -1980,7 +1986,7 @@ export class LoginManagerChild extends JSWindowActorChild {
    *
    * @param {LoginForm} form to fetch the logins for then try autofill.
    */
-  #fetchLoginsFromParentAndFillForm(form) {
+#literal   #fetchLoginsFromParentAndFillForm(form) {
     if (!lazy.LoginHelper.enabled) {
       return;
     }
@@ -2597,9 +2603,11 @@ export class LoginManagerChild extends JSWindowActorChild {
   /**
    * Fill the relay generated username to a username field.
    */
+#ifdef MOZ_FIREFOX_RELAY
   fillRelayUsername(usernameField, value) {
     usernameField.setUserInput(value);
   }
+#endif
 
   /**
    * Notify the parent that we are ignoring the password edit
@@ -2765,10 +2773,13 @@ export class LoginManagerChild extends JSWindowActorChild {
 
     if (usernameField) {
       const isSignUpForm =
+#ifdef MOZ_FIREFOX_RELAY
         lazy.FormScenarios.detect({
           input: usernameField,
           formRoot: form.rootElement,
-        }).signUpForm ?? passwordACFieldName == "new-password";
+        }).signUpForm ??
+#endif
+        passwordACFieldName == "new-password";
 
       if (isSignUpForm) {
         scenario = new SignUpFormScenario(usernameField, passwordField);
@@ -3129,7 +3140,7 @@ export class LoginManagerChild extends JSWindowActorChild {
     return docState.getScenario(inputElement);
   }
 
-  #interestedInputs = [];
+#literal   #interestedInputs = [];
 
   markAsAutoCompletableField(input) {
     this.#interestedInputs.push(input);
@@ -3166,9 +3177,11 @@ export class LoginManagerChild extends JSWindowActorChild {
       isProbablyANewPasswordField = Logic.isProbablyANewPasswordField(input);
     }
 
+#ifdef MOZ_FIREFOX_RELAY
     const scenarioName = lazy.FormScenarios.detect({ input }).signUpForm
       ? "SignUpFormScenario"
       : "";
+#endif
 
     const r = {
       formOrigin,
@@ -3178,14 +3191,16 @@ export class LoginManagerChild extends JSWindowActorChild {
       hasBeenTypePassword,
       inputType: input.type,
       isProbablyANewPasswordField,
+#ifdef MOZ_FIREFOX_RELAY
       scenarioName,
+#endif
       inputMaxLength: input.maxLength,
       isWebAuthn: this.#isWebAuthnCredentials(autocompleteInfo),
     };
     return r;
   }
 
-  #searchStartTimeMS = null;
+#literal   #searchStartTimeMS = null;
 
   /**
    * Ask the provider whether it might have autocomplete entry to show
@@ -3293,7 +3308,7 @@ export class LoginManagerChild extends JSWindowActorChild {
    * @returns whether the non-autofill credential type (https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#non-autofill-credential-type)
    * of the input field is "webauthn"
    */
-  #isWebAuthnCredentials(autocompleteInfo) {
+#literal   #isWebAuthnCredentials(autocompleteInfo) {
     return autocompleteInfo.credentialType == "webauthn";
   }
 }

@@ -7,7 +7,9 @@
 #include "mozilla/BasePrincipal.h"
 #include "mozilla/BasicEvents.h"
 #include "mozilla/CheckedInt.h"
+#ifdef MOZ_CONTENT_ANALYSIS
 #include "mozilla/ClipboardContentAnalysisChild.h"
+#endif
 #include "mozilla/ClipboardReadRequestChild.h"
 #include "mozilla/Span.h"
 #include "mozilla/SpinEventLoopUntil.h"
@@ -36,7 +38,9 @@
 #include "nsError.h"
 #include "nsIClipboard.h"
 #include "nsIContent.h"
+#ifdef MOZ_CONTENT_ANALYSIS
 #include "nsIContentAnalysis.h"
+#endif
 #include "nsIDragService.h"
 #include "nsIObjectInputStream.h"
 #include "nsIObjectOutputStream.h"
@@ -749,6 +753,7 @@ already_AddRefed<DataTransfer> DataTransfer::MozCloneForEvent(
   return dt.forget();
 }
 
+#ifdef MOZ_CONTENT_ANALYSIS
 namespace {
 nsresult GetClipboardDataSnapshotWithContentAnalysisSync(
     const nsTArray<nsCString>& aFormats,
@@ -798,6 +803,7 @@ nsresult GetClipboardDataSnapshotWithContentAnalysisSync(
 }
 }  // namespace
 
+#endif
 void DataTransfer::GetExternalClipboardFormats(const bool& aPlainTextOnly,
                                                nsTArray<nsCString>& aResult) {
   // NOTE: When you change this method, you may need to change
@@ -824,18 +830,23 @@ void DataTransfer::GetExternalClipboardFormats(const bool& aPlainTextOnly,
   }
 
   nsresult rv = NS_ERROR_FAILURE;
+#ifdef MOZ_CONTENT_ANALYSIS
   // If we're in the parent process already this content is exempt from
   // content analysis (i.e. pasting into the URL bar)
   bool doContentAnalysis = MOZ_UNLIKELY(nsIContentAnalysis::MightBeActive()) &&
                            XRE_IsContentProcess();
 
+#endif
   nsCOMPtr<nsIClipboardDataSnapshot> clipboardDataSnapshot;
   if (aPlainTextOnly) {
     AutoTArray<nsCString, 1> formats{nsLiteralCString(kTextMime)};
+#ifdef MOZ_CONTENT_ANALYSIS
     if (doContentAnalysis) {
       rv = GetClipboardDataSnapshotWithContentAnalysisSync(
           formats, *mClipboardType, wc, getter_AddRefs(clipboardDataSnapshot));
-    } else {
+    } else
+#endif
+    {
       rv = clipboard->GetDataSnapshotSync(
           formats, *mClipboardType, wc, getter_AddRefs(clipboardDataSnapshot));
     }
@@ -856,10 +867,13 @@ void DataTransfer::GetExternalClipboardFormats(const bool& aPlainTextOnly,
     formats.AppendElement(kGIFImageMime);
     formats.AppendElement(kMozTextInternal);
 
+#ifdef MOZ_CONTENT_ANALYSIS
     if (doContentAnalysis) {
       rv = GetClipboardDataSnapshotWithContentAnalysisSync(
           formats, *mClipboardType, wc, getter_AddRefs(clipboardDataSnapshot));
-    } else {
+    } else
+#endif
+    {
       rv = clipboard->GetDataSnapshotSync(
           formats, *mClipboardType, wc, getter_AddRefs(clipboardDataSnapshot));
     }

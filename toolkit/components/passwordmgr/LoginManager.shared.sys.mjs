@@ -7,7 +7,9 @@
  */
 
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
+#if defined(MOZ_PASSWORD_MANAGER) || defined(MOZ_FORM_AUTOFILL) || defined(MOZ_FIREFOX_RELAY)
 import { NewPasswordModel } from "resource://gre/modules/shared/NewPasswordModel.sys.mjs";
+#endif
 
 class Logic {
   static inputTypeIsCompatibleWithUsername(input) {
@@ -178,6 +180,7 @@ class Logic {
 
   static #cachedNewPasswordScore = new WeakMap();
 
+#if defined(MOZ_PASSWORD_MANAGER) || defined(MOZ_FORM_AUTOFILL) || defined(MOZ_FIREFOX_RELAY)
   static isProbablyANewPasswordField(inputElement) {
     const autocompleteInfo = inputElement.getAutocompleteInfo();
     if (autocompleteInfo.fieldName === "new-password") {
@@ -200,6 +203,8 @@ class Logic {
     this.#cachedNewPasswordScore.set(inputElement, score);
     return score >= Logic.newPasswordFieldFathomThreshold;
   }
+#endif
+
 
   static findConfirmationField(passwordField, formFactory) {
     const form = formFactory.createFromField(passwordField);
@@ -255,6 +260,7 @@ class Logic {
     return confirmPasswordInput;
   }
 
+#ifdef MOZ_PASSWORD_RULES
   /**
    * Transforms the parsed rules returned from PasswordRulesParser into a Map for easier access.
    * The returned Map could have the following keys: "allowed", "required", "maxlength", "minlength", and "max-consecutive"
@@ -294,8 +300,10 @@ class Logic {
     }
     return map;
   }
+#endif
 }
 
+#if defined(MOZ_PASSWORD_MANAGER) || defined(MOZ_FORM_AUTOFILL) || defined(MOZ_FIREFOX_RELAY)
 XPCOMUtils.defineLazyPreferenceGetter(
   Logic,
   "newPasswordFieldFathomThreshold",
@@ -304,5 +312,7 @@ XPCOMUtils.defineLazyPreferenceGetter(
   null,
   pref => parseFloat(pref)
 );
+
+#endif
 
 export { Logic };

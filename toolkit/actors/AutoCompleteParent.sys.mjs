@@ -500,10 +500,12 @@ export class AutoCompleteParent extends JSWindowActorParent {
    * @param {object[]} results - Non-empty array of autocomplete results.
    */
   _maybeRecordTelemetryEvents(results, inputElementIdentifier = null) {
+#ifdef MOZ_PASSWORD_MANAGER
     let actor =
       this.browsingContext.currentWindowGlobal.getActor("LoginManager");
     actor.maybeRecordPasswordGenerationShownTelemetryEvent(results);
 
+#endif
     if (!inputElementIdentifier) {
       return;
     }
@@ -786,10 +788,16 @@ export class AutoCompleteParent extends JSWindowActorParent {
   // allowing FormAutofill to safely support single email fields without
   // manual exclusions.
   #AUTOCOMPLETE_PROVIDERS = [
+#ifdef MOZ_PASSWORD_MANAGER
     "LoginManager",
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     "FormAutofill",
+#endif
     "FormHistory",
+#if defined(MOZ_ML) && defined(MOZ_FORM_AUTOFILL)
     "SmartFormFill",
+#endif
   ];
 
   /**
@@ -833,10 +841,18 @@ export class AutoCompleteParent extends JSWindowActorParent {
   // to process a given message.
   #getActorByMessagePrefix(message) {
     const prefixToActor = [
+#ifdef MOZ_PASSWORD_MANAGER
       { prefix: "PasswordManager", actor: "LoginManager" },
+#else
+      { prefix: "PasswordManager", actor: "FormHistory" },
+#endif
+#ifdef MOZ_FORM_AUTOFILL
       { prefix: "FormAutofill", actor: "FormAutofill" },
+#endif
       { prefix: "FormHistory", actor: "FormHistory" },
+#if defined(MOZ_ML) && defined(MOZ_FORM_AUTOFILL)
       { prefix: "SmartFormFill", actor: "SmartFormFill" },
+#endif
     ];
 
     const name = prefixToActor.find(x => message.startsWith(x.prefix))?.actor;

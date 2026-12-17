@@ -18,28 +18,35 @@ harness = false
 [dependencies]
 uniffi = { workspace = true }
 
-ads-client = "0.1"
-autofill = { version = "0.1", features = ["keydb"] }
+ads-client = { version = "0.1", optional = true }
+autofill = { version = "0.1", features = ["keydb"], optional = true }
 fxcontainers = "0.1"
-context_id = "0.1"
+context_id = { version = "0.1", optional = true }
 filter_adult = "0.1"
-tabs = "0.1"
+tabs = { version = "0.1", optional = true }
 search = "0.1"
-suggest = "0.1"
-relevancy = "0.1"
-webext-storage = "0.1"
+suggest = { version = "0.1", optional = true }
+relevancy = { version = "0.1", optional = true }
+webext-storage = { version = "0.1", default-features = false }
 error-support = { version = "0.1" }
 tracing-support = "0.1"
-logins = { version = "0.1", features = ["keydb", "allow_empty_passwords", "ignore_form_action_origin_validation_errors", "perform_additional_origin_fixups", "fixup_invalid_guids"] }
-init_rust_components = { version = "0.1", features = ["keydb"] }
-breach-alerts = { version = "0.1" }
-db-crypto = { version = "0.1", features = ["keydb"] }
+logins = { version = "0.1", features = ["keydb", "allow_empty_passwords", "ignore_form_action_origin_validation_errors", "perform_additional_origin_fixups", "fixup_invalid_guids"], optional = true }
+init_rust_components = { version = "0.1", features = ["keydb"], optional = true }
+breach-alerts = { version = "0.1", optional = true }
+db-crypto = { version = "0.1", features = ["keydb"], optional = true }
 
 rc_crypto = { path = "../../../../third_party/application-services/components/support/rc_crypto", optional = true }
 
 mozilla-central-workspace-hack = { version = "0.1", features = ["gkrust-uniffi-components"], optional = true }
 
 [features]
+credential_storage = ["dep:db-crypto", "dep:init_rust_components"]
+password_manager = ["dep:breach-alerts", "dep:logins", "credential_storage"]
+form_autofill = ["dep:autofill", "credential_storage"]
+ads = ["dep:ads-client", "contextual_services"]
+contextual_services = ["dep:context_id"]
+quicksuggest = ["dep:relevancy", "dep:suggest", "contextual_services"]
+sync = ["dep:tabs", "webext-storage/sync"]
 # Should we depend on xpcom crates?
 xpcom = []
 mozbuild = ["dep:rc_crypto"]

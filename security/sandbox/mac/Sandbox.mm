@@ -22,7 +22,9 @@
 #include "SandboxPolicyContent.h"
 #include "SandboxPolicyGMP.h"
 #include "SandboxPolicyGPU.h"
-#include "SandboxPolicyHWInference.h"
+#ifdef MOZ_ML
+#  include "SandboxPolicyHWInference.h"
+#endif
 #include "SandboxPolicyRDD.h"
 #include "SandboxPolicyUtility.h"
 #if defined(MOZ_PROFILE_GENERATE)
@@ -303,8 +305,11 @@ bool StartMacSandbox(MacSandboxInfo const& aInfo, std::string& aErrorMessage) {
   std::string userCacheDir;
   std::string bundleIDCacheDir;
 
-  if (aInfo.type == MacSandboxType_Utility &&
-      aInfo.utilityKind != ipc::SandboxingKind::HW_INFERENCE) {
+  if (aInfo.type == MacSandboxType_Utility
+#ifdef MOZ_ML
+      && aInfo.utilityKind != ipc::SandboxingKind::HW_INFERENCE
+#endif
+  ) {
     profile = const_cast<char*>(SandboxPolicyUtility);
 
     switch (aInfo.utilityKind) {
@@ -484,6 +489,7 @@ bool StartMacSandbox(MacSandboxInfo const& aInfo, std::string& aErrorMessage) {
     params.push_back("ALLOW_REMOTE_APPLE_IMAGEIO");
     params.push_back(getenv("MOZ_BLOCK_REMOTE_APPLE_IMAGEIO") ? "FALSE"
                                                               : "TRUE");
+#ifdef MOZ_ML
   } else if (aInfo.type == MacSandboxType_Utility &&
              aInfo.utilityKind == ipc::SandboxingKind::HW_INFERENCE) {
     profile = const_cast<char*>(SandboxPolicyHWInference);
@@ -516,6 +522,7 @@ bool StartMacSandbox(MacSandboxInfo const& aInfo, std::string& aErrorMessage) {
     bundleIDCacheDir.append("/" MOZ_CHILD_PROCESS_BUNDLEID);
     params.push_back("BUNDLE_ID_CACHE_DIR");
     params.push_back(bundleIDCacheDir.c_str());
+#endif
   } else {
     char* msg = nullptr;
     asprintf(&msg, "Unexpected sandbox type %u", aInfo.type);

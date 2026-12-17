@@ -24,8 +24,6 @@ MOZ_SRC_FILES += [
     "GroupsList.sys.mjs",
     "NewTabPagePreloading.sys.mjs",
     "OpenInTabsUtils.sys.mjs",
-    "SmartTabGrouping.sys.mjs",
-    "Tabbrowser.sys.mjs",
     "TabGroupsToolbarButton.sys.mjs",
     "TabMetrics.sys.mjs",
     "TabsList.sys.mjs",
@@ -46,3 +44,8 @@ BROWSER_CHROME_MANIFESTS += [
 ]
 
 XPCSHELL_TESTS_MANIFESTS += ["test/xpcshell/smarttabgrouping/xpcshell.toml"]
+
+if CONFIG["MOZ_ML"]:
+    MOZ_SRC_FILES += ["SmartTabGrouping.sys.mjs"]
+
+OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.tabbrowser += ["Tabbrowser.sys.mjs"]

@@ -2,6 +2,57 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+option("--disable-contentanalysis", help="Do not build enterprise content analysis")
+moz_content_analysis = depends("--enable-contentanalysis")(lambda value: bool(value))
+set_config("MOZ_CONTENT_ANALYSIS", moz_content_analysis)
+set_define("MOZ_CONTENT_ANALYSIS", True, when=moz_content_analysis)
+
+option("--disable-addon-recommendations", help="Do not build add-on discovery and recommendations")
+moz_addon_recommendations = depends("--enable-addon-recommendations")(lambda value: bool(value))
+set_config("MOZ_ADDON_RECOMMENDATIONS", moz_addon_recommendations)
+set_define("MOZ_ADDON_RECOMMENDATIONS", True, when=moz_addon_recommendations)
+
+option("--disable-form-autofill", help="Do not build personal-data form autofill")
+moz_form_autofill = depends("--enable-form-autofill")(lambda value: bool(value))
+set_config("MOZ_FORM_AUTOFILL", moz_form_autofill)
+set_define("MOZ_FORM_AUTOFILL", True, when=moz_form_autofill)
+
+# Browser machine learning and on-device inference.
+option("--disable-ml", help="Do not build browser machine learning features")
+moz_ml = depends("--enable-ml")(lambda value: bool(value))
+set_config("MOZ_ML", moz_ml)
+set_define("MOZ_ML", True, when=moz_ml)
+
+imply_option("--enable-pdfjs", False, reason="--disable-ml", when=~moz_ml)
+option("--disable-pdfjs", help="Do not build the built-in PDF viewer")
+moz_pdfjs = depends("--enable-pdfjs")(lambda value: bool(value))
+set_config("MOZ_PDFJS", moz_pdfjs)
+set_define("MOZ_PDFJS", True, when=moz_pdfjs)
+
+option("--disable-password-manager", help="Do not build the built-in password manager")
+moz_password_manager = depends("--enable-password-manager")(lambda value: bool(value))
+set_config("MOZ_PASSWORD_MANAGER", moz_password_manager)
+set_define("MOZ_PASSWORD_MANAGER", True, when=moz_password_manager)
+
+@depends(moz_password_manager, moz_form_autofill)
+def moz_credential_storage(password_manager, form_autofill):
+    return password_manager or form_autofill
+
+set_config("MOZ_CREDENTIAL_STORAGE", moz_credential_storage)
+set_define("MOZ_CREDENTIAL_STORAGE", True, when=moz_credential_storage)
+
+imply_option("--enable-firefox-relay", False, reason="--disable-password-manager", when=~moz_password_manager)
+option("--disable-firefox-relay", help="Do not build Firefox Relay email masks")
+moz_firefox_relay = depends("--enable-firefox-relay")(lambda value: bool(value))
+set_config("MOZ_FIREFOX_RELAY", moz_firefox_relay)
+set_define("MOZ_FIREFOX_RELAY", True, when=moz_firefox_relay)
+
+imply_option("--enable-password-rules", False, reason="--disable-password-manager", when=~moz_password_manager)
+option("--disable-password-rules", help="Do not build site-specific password generation rules")
+moz_password_rules = depends("--enable-password-rules")(lambda value: bool(value))
+set_config("MOZ_PASSWORD_RULES", moz_password_rules)
+set_define("MOZ_PASSWORD_RULES", True, when=moz_password_rules)
+
 # App-specific project settings
 
 
@@ -1144,14 +1195,14 @@ def enable_minify_pdfjs_default(is_android, debug, is_nightly):
     return is_android and not debug and not is_nightly
 
 
-option(
-    name="--enable-minify-pdfjs",
-    help="Enable minification of PDF.js JavaScript files during packaging",
-    default=enable_minify_pdfjs_default,
-)
+with only_when(moz_pdfjs):
+    option(
+        name="--enable-minify-pdfjs",
+        help="Enable minification of PDF.js JavaScript files during packaging",
+        default=enable_minify_pdfjs_default,
+    )
 
-
-set_config("MOZ_PACKAGER_MINIFY_PDFJS", True, when="--enable-minify-pdfjs")
+    set_config("MOZ_PACKAGER_MINIFY_PDFJS", True, when="--enable-minify-pdfjs")
 
 
 @depends(toolkit)
@@ -1179,7 +1230,11 @@ project_flag(
     set_as_define=True,
 )
 
-project_flag("MOZ_SERVICES_SYNC", help="Build Sync Services if required")
+project_flag(
+    "MOZ_SERVICES_SYNC",
+    help="Build Sync Services if required",
+    set_as_define=True,
+)
 
 project_flag(
     "MOZ_GECKOVIEW_HISTORY",
@@ -4602,7 +4657,7 @@ def onnxruntime_task_name(target):
     return f"onnxruntime-{target}"
 
 
-with only_when(~artifact_builds):
+with only_when(~artifact_builds & moz_ml):
     option(
         "--with-onnx-runtime",
         nargs="?",
@@ -4650,7 +4705,7 @@ with only_when(~artifact_builds):
     set_config("ONNX_RUNTIME", onnx_runtime_path)
     set_define("ONNX_RUNTIME", onnx_runtime_path)
 
-with only_when(artifact_builds):
+with only_when(artifact_builds & moz_ml):
 
     @depends(onnxruntime_task_name, build_environment.topsrcdir)
     @imports(_from="__builtin__", _import="open")

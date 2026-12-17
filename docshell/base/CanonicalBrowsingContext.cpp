@@ -6,7 +6,9 @@
 
 #include <algorithm>
 
+#ifdef MOZ_CONTENT_ANALYSIS
 #include "ContentAnalysis.h"
+#endif
 #include "ErrorList.h"
 #include "SessionHistoryEntry.h"
 #include "mozilla/CheckedInt.h"
@@ -56,7 +58,9 @@
 #include "nsFrameLoader.h"
 #include "nsFrameLoaderOwner.h"
 #include "nsGlobalWindowOuter.h"
+#ifdef MOZ_CONTENT_ANALYSIS
 #include "nsIContentAnalysis.h"
+#endif
 #include "nsIWebBrowserChrome.h"
 #include "nsIXULRuntime.h"
 #include "nsAboutProtocolUtils.h"
@@ -1018,6 +1022,7 @@ already_AddRefed<Promise> CanonicalBrowsingContext::PrintJS(
 
 RefPtr<PrintPromise> CanonicalBrowsingContext::Print(
     nsIPrintSettings* aPrintSettings) {
+#ifdef MOZ_CONTENT_ANALYSIS
   bool needContentAnalysis = false;
   nsCOMPtr<nsIContentAnalysis> contentAnalysis =
       mozilla::components::nsIContentAnalysis::Service();
@@ -1060,6 +1065,7 @@ RefPtr<PrintPromise> CanonicalBrowsingContext::Print(
             });
     return done;
   }
+#endif
   return PrintWithNoContentAnalysis(aPrintSettings, false, nullptr);
 }
 

@@ -1080,7 +1080,7 @@ export var Sanitizer = {
 // Clear chat conversations if AI Window is enabled.
 // (ChatStore uses milliseconds.)
 async function clearChatConversations(range, progress) {
-  if (!lazy.AIWindow.isEnabled) {
+  if (!AppConstants.MOZ_ML || !lazy.AIWindow.isEnabled) {
     return;
   }
   progress.step = "clearing Smart Window chat conversations";

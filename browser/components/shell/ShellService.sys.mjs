@@ -9,7 +9,10 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
+#ifdef MOZ_BROWSER_MESSAGING
   ASRouter: "resource:///modules/asrouter/ASRouter.sys.mjs",
+#endif
+
   ScheduledTask: "resource://gre/modules/ScheduledTask.sys.mjs",
   Subprocess: "resource://gre/modules/Subprocess.sys.mjs",
   WindowsSetDefaultRedirect:
@@ -461,7 +464,9 @@ let ShellServiceInternal = {
     }
   },
 
+#ifdef MOZ_BROWSER_MESSAGING
   async _maybeShowSetDefaultGuidanceNotification() {
+
     if (
       lazy.NimbusFeatures.shellService.getVariable(
         "setDefaultGuidanceNotifications"
@@ -477,6 +482,8 @@ let ShellServiceInternal = {
       });
     }
   },
+#endif
+
 
   // override nsIShellService.setDefaultBrowser() on the ShellService proxy.
   async setDefaultBrowser(forAllUsers) {
@@ -506,7 +513,10 @@ let ShellServiceInternal = {
     }
 
     this.shellService.setDefaultBrowser(forAllUsers);
+#ifdef MOZ_BROWSER_MESSAGING
     this._maybeShowSetDefaultGuidanceNotification();
+#endif
+
   },
 
   async setAsDefault() {
@@ -862,6 +872,9 @@ let ShellServiceInternal = {
    * @returns {boolean}
    */
   get canSetAsDefaultPDFHandler() {
+    if (!AppConstants.MOZ_PDFJS) {
+      return false;
+    }
     if (AppConstants.platform == "win") {
       return true;
     }

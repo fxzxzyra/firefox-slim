@@ -2,6 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -521,7 +523,9 @@ export let ContentSearch = {
     // It's possible that this is a handoff from about:home / about:newtab, in
     // which case we want to include the newtab_session_id in our call to
     // urlBar.handoff.
-    let newtabSessionId = lazy.AboutNewTab.getVisitId(browser);
+    let newtabSessionId = AppConstants.MOZ_NEWTAB
+      ? lazy.AboutNewTab.getVisitId(browser)
+      : null;
 
     if (!text) {
       urlBar.setHiddenFocus();

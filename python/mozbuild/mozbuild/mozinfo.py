@@ -78,6 +78,11 @@ def build_dict(config, env=os.environ):
     d["pgo"] = substs.get("MOZ_PGO") == "1"
     d["crashreporter"] = bool(substs.get("MOZ_CRASHREPORTER"))
     d["normandy"] = substs.get("MOZ_NORMANDY") == "1"
+    d["firefox_relay"] = bool(substs.get("MOZ_FIREFOX_RELAY"))
+    d["password_manager"] = bool(substs.get("MOZ_PASSWORD_MANAGER"))
+    d["more_from_mozilla"] = bool(substs.get("MOZ_MORE_FROM_MOZILLA"))
+    d["mozilla_accounts"] = bool(substs.get("MOZ_FXA"))
+    d["password_rules"] = bool(substs.get("MOZ_PASSWORD_RULES"))
     d["datareporting"] = bool(substs.get("MOZ_DATA_REPORTING"))
     d["healthreport"] = substs.get("MOZ_SERVICES_HEALTHREPORT") == "1"
     d["sync"] = substs.get("MOZ_SERVICES_SYNC") == "1"

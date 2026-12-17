@@ -59,7 +59,7 @@ export class UrlbarProviderTopSites extends UrlbarProvider {
 
   static get PRIORITY() {
     // Top sites are prioritized over the UrlbarProviderPlaces provider.
-    return 1;
+    return UrlbarUtils.ZERO_PREFIX_PRIORITY;
   }
 
   /**

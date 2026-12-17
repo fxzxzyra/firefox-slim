@@ -7,23 +7,34 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
+#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
+#endif
+#if defined(MOZ_PASSWORD_MANAGER) && defined(MOZ_FXA)
   FXA_PWDMGR_HOST: "resource://gre/modules/FxAccountsCommon.sys.mjs",
   FXA_PWDMGR_REALM: "resource://gre/modules/FxAccountsCommon.sys.mjs",
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
   LoginBreaches:
     "moz-src:///browser/components/aboutlogins/LoginBreaches.sys.mjs",
+#endif
+
+#ifdef MOZ_PASSWORD_MANAGER
   LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
+#endif
   PrivacyMetricsService:
     "moz-src:///browser/components/protections/PrivacyMetricsService.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
 });
 
+#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
 ChromeUtils.defineLazyGetter(lazy, "fxAccounts", () => {
   return ChromeUtils.importESModule(
     "resource://gre/modules/FxAccounts.sys.mjs"
   ).getFxAccountsSingleton();
 });
 
+#endif
 XPCOMUtils.defineLazyServiceGetter(
   lazy,
   "TrackingDBService",
@@ -42,6 +53,7 @@ let idToTextMap = new Map([
   [Ci.nsITrackingDBService.SOCIAL_ID, "social"],
 ]);
 
+#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
 const MONITOR_API_ENDPOINT = Services.urlFormatter.formatURLPref(
   "browser.contentblocking.report.endpoint_url"
 );
@@ -67,8 +79,13 @@ const MONITOR_RESPONSE_PROPS = [
   "passwordsResolved",
 ];
 
+#endif
+#if defined(MOZ_PASSWORD_MANAGER) || defined(MOZ_MORE_FROM_MOZILLA)
 let gTestOverride = null;
+#endif
+#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
 let monitorResponse = null;
+#endif
 let entrypoint = "direct";
 
 export class AboutProtectionsParent extends JSWindowActorParent {
@@ -77,9 +94,12 @@ export class AboutProtectionsParent extends JSWindowActorParent {
   }
 
   // Some tests wish to override certain functions with ones that mostly do nothing.
+#if defined(MOZ_PASSWORD_MANAGER) || defined(MOZ_MORE_FROM_MOZILLA)
   static setTestOverride(callback) {
     gTestOverride = callback;
   }
+#endif
+
 
   /**
    * Fetches and validates data from the Monitor endpoint. If successful, then return
@@ -87,6 +107,7 @@ export class AboutProtectionsParent extends JSWindowActorParent {
    *
    * @return valid data from endpoint.
    */
+#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
   async fetchUserBreachStats(token) {
     if (monitorResponse && monitorResponse.timestamp) {
       var timeDiff = Date.now() - monitorResponse.timestamp;
@@ -146,17 +167,21 @@ export class AboutProtectionsParent extends JSWindowActorParent {
     }
     return monitorResponse;
   }
+#endif
+
 
   /**
    * Retrieves login data for the user.
    *
    * @return {{numLogins: number, potentiallyBreachedLogins: number, mobileDeviceConnected: boolean }}
    */
+#ifdef MOZ_PASSWORD_MANAGER
   async getLoginData() {
     if (gTestOverride && "getLoginData" in gTestOverride) {
       return gTestOverride.getLoginData();
     }
 
+#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
     try {
       if (await lazy.fxAccounts.getSignedInUser()) {
         await lazy.fxAccounts.device.refreshDeviceList();
@@ -165,13 +190,15 @@ export class AboutProtectionsParent extends JSWindowActorParent {
       console.error("There was an error fetching login data: ", e.message);
     }
 
-    const userFacingLogins =
-      (await Services.logins.countLoginsAsync("", "", "")) -
-      (await Services.logins.countLoginsAsync(
-        lazy.FXA_PWDMGR_HOST,
-        null,
-        lazy.FXA_PWDMGR_REALM
-      ));
+#endif
+    let userFacingLogins = await Services.logins.countLoginsAsync("", "", "");
+#ifdef MOZ_FXA
+    userFacingLogins -= await Services.logins.countLoginsAsync(
+      lazy.FXA_PWDMGR_HOST,
+      null,
+      lazy.FXA_PWDMGR_REALM
+    );
+#endif
 
     let potentiallyBreachedLogins = null;
     // Get the stats for number of potentially breached Lockwise passwords
@@ -182,20 +209,28 @@ export class AboutProtectionsParent extends JSWindowActorParent {
         await lazy.LoginBreaches.getPotentialBreachesByLoginGUID(logins);
     }
 
-    let mobileDeviceConnected =
+#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
+    const mobileDeviceConnected =
       lazy.fxAccounts.device.recentDeviceList &&
       lazy.fxAccounts.device.recentDeviceList.filter(
         device => device.type == "mobile"
       ).length;
+
+
+#endif
 
     return {
       numLogins: userFacingLogins,
       potentiallyBreachedLogins: potentiallyBreachedLogins
         ? potentiallyBreachedLogins.size
         : 0,
+#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
       mobileDeviceConnected,
+#endif
     };
   }
+#endif
+
 
   /**
    * @typedef {object} ProtectionsMonitorData
@@ -211,6 +246,7 @@ export class AboutProtectionsParent extends JSWindowActorParent {
    *
    * @return {ProtectionsMonitorData}
    */
+#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
   async getMonitorData() {
     if (gTestOverride && "getMonitorData" in gTestOverride) {
       monitorResponse = gTestOverride.getMonitorData();
@@ -270,7 +306,10 @@ export class AboutProtectionsParent extends JSWindowActorParent {
       error: !!monitorData.errorMessage,
     };
   }
+#endif
 
+
+#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
   async getMonitorScopedOAuthToken() {
     let token = null;
 
@@ -285,7 +324,10 @@ export class AboutProtectionsParent extends JSWindowActorParent {
 
     return token;
   }
+#endif
 
+
+#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
   async VPNSubStatus() {
     // For testing, set vpn sub status manually
     if (gTestOverride && "vpnOverrides" in gTestOverride) {
@@ -305,23 +347,30 @@ export class AboutProtectionsParent extends JSWindowActorParent {
     }
     return subscriptions.some(sub => sub.subscriptionId == VPN_SUB_ID);
   }
+#endif
+
 
   async receiveMessage(aMessage) {
     let win = this.browsingContext.top.embedderElement.documentGlobal;
     switch (aMessage.name) {
+#ifdef MOZ_PASSWORD_MANAGER
       case "OpenAboutLogins":
         lazy.LoginHelper.openPasswordManager(win, {
           entryPoint: "Aboutprotections",
         });
         break;
+#endif
+
       case "OpenContentBlockingPreferences":
         win.openPreferences("privacy-trackingprotection", {
           origin: "about-protections",
         });
         break;
+#ifdef MOZ_FXA
       case "OpenSyncPreferences":
         win.openTrustedLinkIn("about:preferences#sync", "tab");
         break;
+#endif
       case "FetchContentBlockingEvents": {
         let dataToSend = {};
         let displayNames = new Services.intl.DisplayNames(undefined, {
@@ -370,16 +419,23 @@ export class AboutProtectionsParent extends JSWindowActorParent {
         return dataToSend;
       }
 
+#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
       case "FetchMonitorData":
         return this.getMonitorData();
+#endif
 
+#ifdef MOZ_PASSWORD_MANAGER
       case "FetchUserLoginsData":
         return this.getLoginData();
+#endif
 
+
+#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
       case "ClearMonitorCache":
         monitorResponse = null;
         break;
 
+#endif
       case "RecordEntryPoint":
         entrypoint = aMessage.data.entrypoint;
         break;
@@ -387,12 +443,14 @@ export class AboutProtectionsParent extends JSWindowActorParent {
       case "FetchEntryPoint":
         return entrypoint;
 
+#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
       case "FetchVPNSubStatus":
         return this.VPNSubStatus();
 
       case "FetchShowVPNCard":
         return lazy.BrowserUtils.shouldShowVPNPromo();
 
+#endif
       case "FetchPrivacyMetrics":
         if (lazy.PrivateBrowsingUtils.isWindowPrivate(win)) {
           return { isPrivate: true };

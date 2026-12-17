@@ -21,7 +21,10 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///browser/components/migration/FirefoxProfileMigrator.sys.mjs",
   InternalTestingProfileMigrator:
     "moz-src:///browser/components/migration/InternalTestingProfileMigrator.sys.mjs",
+#ifdef MOZ_PASSWORD_MANAGER
   LoginCSVImport: "resource://gre/modules/LoginCSVImport.sys.mjs",
+#endif
+
   MigrationWizardConstants:
     "chrome://browser/content/migration/migration-wizard-constants.mjs",
   PasswordFileMigrator:
@@ -151,11 +154,14 @@ export class MigrationWizardParent extends JSWindowActorParent {
         );
       }
 
+#ifdef MOZ_PASSWORD_MANAGER
       case "SelectManualPasswordFile": {
         return this.#selectManualPasswordFile(
           this.browsingContext.topChromeWindow
         );
       }
+#endif
+
 
       case "RecordEvent": {
         this.#recordEvent(message.data.type, message.data.args);
@@ -201,7 +207,7 @@ export class MigrationWizardParent extends JSWindowActorParent {
    * @param {object} args
    *   The data to pass to telemetry when the event is recorded.
    */
-  #recordEvent(type, args) {
+#literal   #recordEvent(type, args) {
     Glean.browserMigration[type + "Wizard"].record(args);
   }
 
@@ -306,6 +312,7 @@ export class MigrationWizardParent extends JSWindowActorParent {
    *   cannot be null. See nsIFilePicker.init for more details.
    * @returns {Promise<string|null>}
    */
+#ifdef MOZ_PASSWORD_MANAGER
   async #selectManualPasswordFile(window) {
     let fileMigrator = MigrationUtils.getFileMigrator(
       lazy.PasswordFileMigrator.key
@@ -338,6 +345,8 @@ export class MigrationWizardParent extends JSWindowActorParent {
 
     return path;
   }
+#endif
+
 
   /**
    * Calls into MigrationUtils to perform a migration given the parameters
@@ -395,6 +404,7 @@ export class MigrationWizardParent extends JSWindowActorParent {
       }
     }
 
+#ifdef MOZ_PASSWORD_MANAGER
     if (migrationDetails.manualPasswordFilePath) {
       // The caller supplied a password export file for another browser. We're
       // going to pretend that there was a PASSWORDS resource to represent the
@@ -455,6 +465,8 @@ export class MigrationWizardParent extends JSWindowActorParent {
         };
       }
     }
+#endif
+
 
     this.sendAsyncMessage("UpdateProgress", {
       key: migrationDetails.key,
@@ -603,7 +615,7 @@ export class MigrationWizardParent extends JSWindowActorParent {
    *   The number of migrated items, or undefined if they aren't counted for
    *   this resource type.
    */
-  #getImportedCount(resourceTypeStr) {
+#literal   #getImportedCount(resourceTypeStr) {
     let importedCountKey = {
       HISTORY: "history",
       FORMDATA: "formdata",
@@ -637,7 +649,7 @@ export class MigrationWizardParent extends JSWindowActorParent {
    *   The number of items that were migrated, or undefined if that is not
    *   known.
    */
-  #recordResourceMigrated(
+#literal   #recordResourceMigrated(
     migrator,
     entrypoint,
     resourceTypeStr,
@@ -799,7 +811,8 @@ export class MigrationWizardParent extends JSWindowActorParent {
           profileMigrationData & MigrationUtils.resourceTypes[resourceType] ||
           (MigrationUtils.resourceTypes[resourceType] ==
             MigrationUtils.resourceTypes.PASSWORDS &&
-            migrator.showsManualPasswordImport)
+            migrator.showsManualPasswordImport &&
+            AppConstants.MOZ_PASSWORD_MANAGER)
         ) {
           availableResourceTypes.push(resourceType);
         }
@@ -844,7 +857,7 @@ export class MigrationWizardParent extends JSWindowActorParent {
    * @returns {Promise<string>}
    *   The success string for the resource type after migration has completed.
    */
-  #getStringForImportQuantity(migratorKey, resourceTypeStr) {
+#literal   #getStringForImportQuantity(migratorKey, resourceTypeStr) {
     if (migratorKey == lazy.FirefoxProfileMigrator.key) {
       return "";
     }
@@ -935,7 +948,7 @@ export class MigrationWizardParent extends JSWindowActorParent {
    * @param {ChromeWindow} window
    *   The window requesting that about:addons opens.
    */
-  #openAboutAddons(window) {
+#literal   #openAboutAddons(window) {
     window.openTrustedLinkIn("about:addons", "tab", { inBackground: true });
   }
 
@@ -950,7 +963,7 @@ export class MigrationWizardParent extends JSWindowActorParent {
    * @param {string} where
    *   Where the URL will be opened. Defaults to current tab.
    */
-  #openURL(browser, url, where) {
+#literal   #openURL(browser, url, where) {
     let window = browser.documentGlobal;
     window.openLinkIn(
       Services.urlFormatter.formatURL(url),

@@ -4,7 +4,9 @@
 
 include protocol PBackgroundStarter;
 include protocol PBrowser;
+#ifdef MOZ_CONTENT_ANALYSIS
 include protocol PClipboardContentAnalysis;
+#endif
 include protocol PClipboardReadRequest;
 include protocol PClipboardWriteRequest;
 include protocol PCompositorManager;
@@ -41,9 +43,9 @@ include protocol PURLClassifierLocal;
 include protocol PURLClassifierLocalByName;
 include protocol PVRManager;
 include protocol PRemoteMediaManager;
-#if !defined(ANDROID) && defined(MOZ_WEBSPEECH)
+#if defined(MOZ_ML) && !defined(ANDROID) && defined(MOZ_WEBSPEECH)
 include protocol PSpeechRecognition;
-#endif  // !ANDROID && MOZ_WEBSPEECH
+#endif  // MOZ_ML && !ANDROID && MOZ_WEBSPEECH
 include protocol PRemoteWorkerDebuggerManager;
 include protocol PRemoteWorkerService;
 include protocol PProfiler;
@@ -1191,7 +1193,9 @@ parent:
 
     async CreateGMPService();
 
+#ifdef MOZ_CONTENT_ANALYSIS
     async CreateClipboardContentAnalysis(Endpoint<PClipboardContentAnalysisParent> aParentEndpoint);
+#endif
 
     async InitStreamFilter(uint64_t channelId, nsString addonId)
         returns (Endpoint<PStreamFilterChild> aEndpoint);
@@ -1224,7 +1228,7 @@ parent:
 
     async CreateAudioIPCConnection() returns (FileDescOrError fd);
 
-#ifndef ANDROID
+#if defined(MOZ_ML) && !defined(ANDROID)
     async AcquireHWInferenceProcess();
 #ifdef MOZ_WEBSPEECH
     async CreateSpeechRecognition(Endpoint<PSpeechRecognitionParent> endpoint);
@@ -1233,7 +1237,7 @@ parent:
     // One call per AcquireHWInferenceProcess. The process is shut down once
     // nothing holds it anymore.
     async ReleaseHWInferenceConnection();
-#endif  // !ANDROID
+#endif  // MOZ_ML && !ANDROID
 
     sync PURLClassifier(nullable nsIPrincipal principal)
         returns (bool success);

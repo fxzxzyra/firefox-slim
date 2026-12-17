@@ -395,6 +395,7 @@ class SharingUtilsCls {
     }
   }
 
+#ifdef MOZ_FXA
   openPairingFlow(window) {
     window.gSync.openPairDevice(null, "share-panel");
   }
@@ -426,6 +427,7 @@ class SharingUtilsCls {
     );
   }
 
+#endif
   shareOnWindows(node) {
     let { urlToShare, titleToShare } = this.getLinkToShare(node);
     if (!urlToShare) {

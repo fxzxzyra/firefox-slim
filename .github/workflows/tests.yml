@@ -1,0 +1,40 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  firefox-tests:
+    name: Flatpak build and Firefox tests
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
+      options: --privileged
+      volumes:
+        - /var/lib/flatpak
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build and test
+        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          manifest-path: build-aux/org.mozilla.firefox.json
+          build-bundle: false
+          run-tests: true
+          keep-build-dirs: true
+
+      - name: Save reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: firefox-test-reports-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            .flatpak-builder/build/firefox*/*tests.log
+            .flatpak-builder/build/firefox*/obj/config.log
+          include-hidden-files: true

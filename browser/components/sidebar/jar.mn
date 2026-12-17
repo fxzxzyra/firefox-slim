@@ -3,16 +3,16 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 browser.jar:
-    content/browser/sidebar/browser-sidebar.js
+*   content/browser/sidebar/browser-sidebar.js
     content/browser/sidebar/sidebar-bookmark-list.css
     content/browser/sidebar/sidebar-bookmark-list.mjs
     content/browser/sidebar/sidebar-bookmarks.html
     content/browser/sidebar/sidebar-bookmarks.mjs
     content/browser/sidebar/sidebar-customize.css
     content/browser/sidebar/sidebar-customize.html
-    content/browser/sidebar/sidebar-customize.mjs
+*   content/browser/sidebar/sidebar-customize.mjs
     content/browser/sidebar/sidebar-main.css
-    content/browser/sidebar/sidebar-main.mjs
+*   content/browser/sidebar/sidebar-main.mjs
     content/browser/sidebar/sidebar-history.css
     content/browser/sidebar/sidebar-history.html
     content/browser/sidebar/sidebar-history.mjs

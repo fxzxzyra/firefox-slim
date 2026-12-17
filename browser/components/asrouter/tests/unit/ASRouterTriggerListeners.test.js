@@ -326,7 +326,7 @@ describe("ASRouterTriggerListeners", () => {
     });
   });
 
-  describe("captivePortal", () => {
+  (captivePortalLoginListener ? describe : describe.skip)("captivePortal", () => {
     describe("observe", () => {
       it("should not call the trigger handler if _shouldShowCaptivePortalVPNPromo returns false", () => {
         sandbox

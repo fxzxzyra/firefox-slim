@@ -61,3 +61,5 @@ run-if = [
 ]
 
 ["test_startupTelemetry_launchOnLoginState.js"]
+
+["test_downstream_features.js"]

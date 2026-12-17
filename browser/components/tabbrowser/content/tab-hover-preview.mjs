@@ -2,6 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+var { AppConstants } = ChromeUtils.importESModule(
+  "resource://gre/modules/AppConstants.sys.mjs"
+);
 var { XPCOMUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"
 );
@@ -597,7 +600,8 @@ class TabPanel extends HoverPanel {
   }
 
   get #displaySponsorProtection() {
-    return lazy.SponsorProtection.debugEnabled &&
+    return AppConstants.MOZ_NEWTAB &&
+      lazy.SponsorProtection.debugEnabled &&
       lazy.SponsorProtection.isProtectedBrowser(this.#tab?.linkedBrowser)
       ? "[S]"
       : "";

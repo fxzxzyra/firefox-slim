@@ -178,7 +178,9 @@
 @BINPATH@/@DLL_PREFIX@gkcodecs@DLL_SUFFIX@
 @BINPATH@/@DLL_PREFIX@mozavutil@DLL_SUFFIX@
 @BINPATH@/@DLL_PREFIX@mozavcodec@DLL_SUFFIX@
+#ifdef MOZ_ML
 @BINPATH@/@DLL_PREFIX@mozinference@DLL_SUFFIX@
+#endif
 
 ; [Components]
 #ifdef ACCESSIBILITY
@@ -244,10 +246,12 @@
 @RESPATH@/browser/chrome/devtools.manifest
 @RESPATH@/browser/@PREF_DIR@/debugger.js
 
+#ifdef MOZ_PDFJS
 ; PdfJs
 @RESPATH@/chrome/pdfjs.manifest
 @RESPATH@/chrome/pdfjs/*
 @RESPATH@/defaults/pref/PdfJsDefaultPrefs.js
+#endif
 
 ; shell icons
 #ifdef XP_UNIX

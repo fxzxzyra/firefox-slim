@@ -65,6 +65,7 @@ pub fn cpp_callback_interface(
     self_type: &TypeNode,
     vtable: &VTable,
     context: &Context,
+    cpp_ifdef: Option<String>,
 ) -> Result<CppCallbackInterface> {
     let id = context.callback_interface_id(self_type.id)?;
     let ffi_value_class = match &self_type.ty {
@@ -75,6 +76,7 @@ pub fn cpp_callback_interface(
     };
 
     Ok(CppCallbackInterface {
+        cpp_ifdef,
         id,
         name: interface_name.to_string(),
         ffi_value_class,

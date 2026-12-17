@@ -117,6 +117,7 @@
       </popupnotificationcontent>
     </popupnotification>
 
+#ifdef MOZ_PASSWORD_MANAGER
     <html:link rel="stylesheet" href="chrome://browser/content/passwordmgr/login-doorhanger-username-field.css"/>
     <popupnotification id="password-notification" hidden="true">
       <popupnotificationcontent orient="vertical">
@@ -135,6 +136,7 @@
       </popupnotificationcontent>
     </popupnotification>
 
+#endif
     <popupnotification id="addon-progress-notification" is="addon-progress-notification" hidden="true">
       <popupnotificationcontent orient="vertical">
         <html:progress id="addon-progress-notification-progressmeter" max="100"/>
@@ -259,6 +261,7 @@
       </popupnotificationcontent>
     </popupnotification>
 
+#ifdef MOZ_FIREFOX_RELAY
     <popupnotification id="relay-integration-offer-notification" hidden="true">
       <popupnotificationcontent orient="vertical">
         <html:div>
@@ -274,7 +277,9 @@
         </html:div>
       </popupnotificationcontent>
     </popupnotification>
+#endif
 
+#ifdef MOZ_FIREFOX_RELAY
     <popupnotification id="fxa-and-relay-integration-offer-with-domain-and-value-prop-notification" hidden="true">
       <popupnotificationcontent orient="vertical">
         <html:div>
@@ -286,7 +291,9 @@
         </html:div>
       </popupnotificationcontent>
     </popupnotification>
+#endif
 
+#ifdef MOZ_FIREFOX_RELAY
     <popupnotification id="relay-integration-reuse-masks-notification" hidden="true">
       <popupnotificationcontent orient="vertical">
         <html:div>
@@ -295,6 +302,7 @@
         </html:div>
       </popupnotificationcontent>
     </popupnotification>
+#endif
 
     <template id="firefox-relay-header-with-domain-and-value-prop">
       <html:div class="relay-integration-header-variation">

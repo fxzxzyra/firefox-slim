@@ -4,3 +4,8 @@
 
 toolkit.jar:
   content/global/win.xhtml               (win.xhtml)
+
+#ifndef MOZ_ML
+  content/global/ml/NLPUtils.sys.mjs  (../components/ml/content/nlp/Utils.sys.mjs)
+  content/global/ml/StopWords.sys.mjs (../components/ml/content/nlp/StopWords.sys.mjs)
+#endif

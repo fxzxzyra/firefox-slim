@@ -8,7 +8,9 @@ import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
+#ifdef MOZ_PDFJS
   PDFJS_VERSION: "resource://pdf.js/PdfJsVersion.sys.mjs",
+#endif
   PlacesDBUtils: "resource://gre/modules/PlacesDBUtils.sys.mjs",
 });
 
@@ -941,6 +943,7 @@ var dataProviders = {
     });
   },
 
+#ifdef MOZ_PDFJS
   pdfjs: function pdfjs(done) {
     done({
       version: lazy.PDFJS_VERSION,
@@ -954,6 +957,7 @@ var dataProviders = {
       ),
     });
   },
+#endif
 
   libraryVersions: function libraryVersions(done) {
     let data = {};
@@ -998,6 +1002,7 @@ var dataProviders = {
     });
   },
 
+#ifdef MOZ_CONTENT_ANALYSIS
   contentAnalysis: async function contentAnalysis(done) {
     const contentAnalysis = Cc["@mozilla.org/contentanalysis;1"].getService(
       Ci.nsIContentAnalysis
@@ -1015,6 +1020,7 @@ var dataProviders = {
       requestCount: info.requestCount,
     });
   },
+#endif
 
   async normandy(done) {
     if (!AppConstants.MOZ_NORMANDY) {

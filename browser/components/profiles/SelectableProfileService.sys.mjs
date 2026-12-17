@@ -366,7 +366,9 @@ class SelectableProfileServiceClass extends EventEmitter {
   static permanentSharedPrefs = [
     "app.shield.optoutstudies.enabled",
     "browser.crashReports.unsubmittedCheck.autoSubmit2",
-    "browser.discovery.enabled",
+    ...(AppConstants.MOZ_ADDON_RECOMMENDATIONS
+      ? ["browser.discovery.enabled"]
+      : []),
     "browser.shell.checkDefaultBrowser",
     // Profiles on one install share a taskbar button, so whether the custom
     // icon feature works is a property of the install, not of the profile.

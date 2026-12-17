@@ -969,7 +969,10 @@ async function prepareContentForReact(content) {
   }
 
   // Remove Firefox Accounts related UI and prevent related metrics.
-  if (!Services.prefs.getBoolPref("identity.fxaccounts.enabled", false)) {
+  if (
+    !AppConstants.MOZ_FXA ||
+    !Services.prefs.getBoolPref("identity.fxaccounts.enabled", false)
+  ) {
     delete content.screens?.find(
       screen =>
         screen.content?.secondary_button_top?.action?.type ===

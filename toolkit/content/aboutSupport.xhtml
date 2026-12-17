@@ -767,6 +767,7 @@
       </table>
 
       <!-- - - - - - - - - - - - - - - - - - - - - -->
+#ifdef MOZ_PDFJS
       <h2 class="major-section" id="pdfjs" data-l10n-id="pdfjs-title"/>
 
       <table>
@@ -794,6 +795,7 @@
         </tbody>
       </table>
 
+#endif
       <!-- - - - - - - - - - - - - - - - - - - - - -->
       <h2 class="major-section" id="library-version" data-l10n-id="library-version-title"/>
 
@@ -960,7 +962,7 @@
       </table>
 #endif
 
-#ifndef ANDROID
+#ifdef MOZ_CONTENT_ANALYSIS
       <!-- - - - - - - - - - - - - - - - - - - - - -->
 
       <h2 class="major-section" id="content-analysis" data-l10n-id="content-analysis-title"/>

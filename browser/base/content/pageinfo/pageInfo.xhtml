@@ -27,13 +27,13 @@
 
     <html:link rel="localization" href="browser/pageInfo.ftl"/>
   </linkset>
-  #ifdef XP_MACOSX
-  #include ../macWindow.inc.xhtml
-  #else
+#literal   #ifdef XP_MACOSX
+#literal   #include ../macWindow.inc.xhtml
+#literal   #else
   <script src="chrome://global/content/globalOverlay.js"/>
   <script src="chrome://global/content/editMenuOverlay.js"/>
   <script src="chrome://browser/content/utilityOverlay.js"/>
-  #endif
+#literal   #endif
   <script src="chrome://global/content/contentAreaUtils.js"/>
   <script src="chrome://global/content/treeUtils.js"/>
   <script src="chrome://browser/content/pageinfo/pageInfo.js"/>
@@ -365,6 +365,7 @@
             </td>
           </tr>
           <!-- Passwords -->
+#ifdef MOZ_PASSWORD_MANAGER
           <tr>
             <th>
               <xul:label control="security-privacy-passwords-value" data-l10n-id="security-view-privacy-passwords-value"/>
@@ -378,6 +379,7 @@
               </div>
             </td>
           </tr>
+#endif
         </table>
       </groupbox>
 

@@ -156,7 +156,9 @@ const PREFERENCES_PANES = [
   "paneGeneral",
   "paneHome",
   "paneLanguages",
+#ifdef MOZ_MORE_FROM_MOZILLA
   "paneMoreFromMozilla",
+#endif
   "panePasswordsAutofill",
   "panePermissionsData",
   "panePrivacy",

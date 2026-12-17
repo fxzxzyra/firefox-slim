@@ -511,6 +511,7 @@ export var ChromeMigrationUtils = {
    * Returns an array of chromium browser ids that have importable logins.
    */
   _importableLoginsCache: null,
+#ifdef MOZ_PASSWORD_MANAGER
   async getImportableLogins(formOrigin) {
     // Only provide importable if we actually support importing.
     if (!this.supportsLoginsForPlatform) {
@@ -578,4 +579,6 @@ export var ChromeMigrationUtils = {
     }
     return this._importableLoginsCache.get(formOrigin);
   },
+#endif
+
 };

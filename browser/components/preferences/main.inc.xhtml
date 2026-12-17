@@ -5,7 +5,9 @@
 <!-- General panel -->
 
 <script src="chrome://browser/content/preferences/main.js"/>
+#ifdef MOZ_ML
 <script src="chrome://browser/content/preferences/translations.js"/>
+#endif
 
 #ifdef MOZ_UPDATER
   <script src="chrome://browser/content/aboutDialog-appUpdater.js"/>
@@ -101,6 +103,7 @@
             data-l10n-args='{"localeName": "und"}'
             preference="intl.regional_prefs.use_os_locales"/>
 
+#ifdef MOZ_ML
   <!-- This Translations UI is the pre-settings-redesign UI and should be removed
        when getting ready for the settings redesign to fully ship. -->
   <vbox id="translationsGroup" data-srd-groupid="translations" hidden="true" data-subcategory="translations">
@@ -126,10 +129,13 @@
       <description id="translations-manage-error" hidden="true"></description>
     </vbox>
   </vbox>
+#endif
 </groupbox>
 
+#ifdef MOZ_ML
 <!-- This Translations UI is compatible with the settings redesign -->
 <html:setting-group data-category="paneGeneral" groupid="translations" data-srd-migrated="" hidden="true"/>
+#endif
 
 <html:setting-group data-category="paneGeneral" groupid="spellCheck" data-srd-migrated="" hidden="true"/>
 

@@ -19,7 +19,6 @@ EXTRA_JS_MODULES.addons += [
 if CONFIG["MOZ_WIDGET_TOOLKIT"] != "android":
     EXTRA_JS_MODULES.addons += [
         "GMPProvider.sys.mjs",
-        "ModelHubProvider.sys.mjs",
         ## TODO consider extending it to mobile builds too (See Bug 1790084).
         "SitePermsAddonProvider.sys.mjs",
     ]
@@ -28,3 +27,6 @@ TESTING_JS_MODULES += [
     "AboutAddonsTestUtils.sys.mjs",
     "AddonTestUtils.sys.mjs",
 ]
+
+if CONFIG["MOZ_ML"] and CONFIG["MOZ_WIDGET_TOOLKIT"] != "android":
+    EXTRA_JS_MODULES.addons += ["ModelHubProvider.sys.mjs"]

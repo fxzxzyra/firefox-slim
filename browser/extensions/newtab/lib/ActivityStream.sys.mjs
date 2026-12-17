@@ -3122,6 +3122,9 @@ export class ActivityStream {
 
     // Update the pref config of those with dynamic values
     for (const pref of PREFS_CONFIG.keys()) {
+      if (Services.prefs.prefIsLocked(ACTIVITY_STREAM_PREF_BRANCH + pref)) {
+        continue;
+      }
       // Only need to process dynamic prefs
       const prefConfig = PREFS_CONFIG.get(pref);
       if (!prefConfig.getValue) {

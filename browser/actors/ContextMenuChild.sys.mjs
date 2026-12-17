@@ -10,7 +10,10 @@ ChromeUtils.defineESModuleGetters(lazy, {
   InlineSpellCheckerContent:
     "resource://gre/modules/InlineSpellCheckerContent.sys.mjs",
   LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
+#ifdef MOZ_PASSWORD_MANAGER
   LoginManagerChild: "resource://gre/modules/LoginManagerChild.sys.mjs",
+#endif
+
   SelectionUtils: "resource://gre/modules/SelectionUtils.sys.mjs",
   SpellCheckHelper: "resource://gre/modules/InlineSpellChecker.sys.mjs",
 });
@@ -167,6 +170,7 @@ export class ContextMenuChild extends JSWindowActorChild {
         break;
       }
 
+#ifdef MOZ_FIREFOX_RELAY
       case "ContextMenu:UseRelayMask": {
         const input = lazy.ContentDOMReference.resolve(
           message.data.targetIdentifier
@@ -174,6 +178,7 @@ export class ContextMenuChild extends JSWindowActorChild {
         input.setUserInput(message.data.emailMask);
         break;
       }
+#endif
 
       case "ContextMenu:ReloadImage": {
         let image = lazy.ContentDOMReference.resolve(
@@ -587,10 +592,12 @@ export class ContextMenuChild extends JSWindowActorChild {
       baseURI,
     } = doc;
     docLocation = docLocation && docLocation.spec;
+#ifdef MOZ_PASSWORD_MANAGER
     const loginManagerChild = lazy.LoginManagerChild.forWindow(doc.defaultView);
     const docState = loginManagerChild.stateForDocument(doc);
     const loginFillInfo = docState.getFieldContext(aEvent.composedTarget);
 
+#endif
     let disableSetDesktopBackground = null;
 
     // Media related cache info parent needs for saving
@@ -695,7 +702,9 @@ export class ContextMenuChild extends JSWindowActorChild {
       editFlags,
       contentType,
       docLocation,
+#ifdef MOZ_PASSWORD_MANAGER
       loginFillInfo,
+#endif
       selectionInfo,
       contentDisposition,
       disableSetDesktopBackground,
@@ -1113,12 +1122,15 @@ export class ContextMenuChild extends JSWindowActorChild {
       context.onEditable = (editFlags & lazy.SpellCheckHelper.EDITABLE) !== 0;
       context.onPassword = (editFlags & lazy.SpellCheckHelper.PASSWORD) !== 0;
 
+#ifdef MOZ_FIREFOX_RELAY
       context.showRelay =
         HTMLInputElement.isInstance(context.target) &&
         !context.target.disabled &&
         !context.target.readOnly &&
         (lazy.LoginHelper.isInferredEmailField(context.target) ||
           lazy.LoginHelper.isInferredUsernameField(context.target));
+#endif
+
       context.isDesignMode =
         (editFlags & lazy.SpellCheckHelper.CONTENTEDITABLE) !== 0;
       context.passwordRevealed =

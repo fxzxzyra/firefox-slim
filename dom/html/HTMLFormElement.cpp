@@ -155,6 +155,7 @@ NS_IMPL_ISUPPORTS_CYCLE_COLLECTION_INHERITED_0(HTMLFormElement,
                                                nsGenericHTMLElement)
 
 // EventTarget
+#ifdef MOZ_PASSWORD_MANAGER
 void HTMLFormElement::AsyncEventRunning(AsyncEventDispatcher* aEvent) {
   if (aEvent->mEventType == u"DOMFormHasPassword"_ns) {
     mHasPendingPasswordEvent = false;
@@ -162,6 +163,7 @@ void HTMLFormElement::AsyncEventRunning(AsyncEventDispatcher* aEvent) {
     mHasPendingPossibleUsernameEvent = false;
   }
 }
+#endif
 
 nsDOMTokenList* HTMLFormElement::RelList() {
   if (!mRelList) {

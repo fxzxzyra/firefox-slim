@@ -111,15 +111,21 @@ h2 {
   line-height: initial;
   min-height: initial;
 }
+%if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
+
 
 #vpn-banner-link {
   grid-area: 1 / 6 / 1 / -1;
 }
 
+
+
 .new-banner .wrapper div:nth-child(1) {
   grid-area: 1 / 1 / 1 / 6;
   padding-inline-end: 15px;
 }
+%endif
+
 
 .lockwise-card.has-logins .wrapper div:nth-child(1) {
   grid-area: 1 / 1 / 1 / 6;
@@ -138,11 +144,15 @@ h2 {
 .card.has-logins .wrapper div:nth-child(1) {
   grid-area: 1 / 1 / 1 / -1;
 }
+%if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
+
 
 .vpn-card.subscribed .wrapper div:nth-child(1) {
   padding-inline-end: 29px;
   grid-area: 1 / 1 / 1 / 7;
 }
+%endif
+
 
 /* We want to hide certain components depending on its state. */
 .no-logins .monitor-scanned-wrapper,
@@ -185,16 +195,22 @@ a.hidden,
   margin: 0 auto;
   z-index: 1;
 }
+%if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
+
 
 .vpn-card .icon {
   width: var(--size-image-medium);
   height: var(--size-image-medium);
 }
 
+
+
 .new-banner .icon {
   width: 50px;
   height: 50px;
 }
+%endif
+
 
 @media (prefers-color-scheme: dark) {
   :root {
@@ -617,11 +633,15 @@ label[for="tab-cryptominer"]:hover ~ #highlight-hover {
   background-color: var(--cryptominer-color);
   grid-area: cryptominer;
 }
+%if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
+
 
 #mobile-hanger {
   grid-column: 1;
   grid-row: 3;
 }
+%endif
+
 
 .etp-card {
   margin-top: 31px;
@@ -695,18 +715,26 @@ label[for="tab-cryptominer"]:hover ~ #highlight-hover {
   grid-area: 2 / 5 / 2 / 7;
   margin-inline-end: 15px;
 }
+%if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
+
 
 .vpn-card.subscribed #get-vpn-link {
   display: none;
 }
 
+
+
 .vpn-card:not(.subscribed) .content.subscribed {
   display: none;
 }
 
+
+
 .vpn-card.subscribed .content:not(.subscribed) {
   display: none;
 }
+
+
 
 /* Monitor card */
 .monitor-info-wrapper {
@@ -716,11 +744,15 @@ label[for="tab-cryptominer"]:hover ~ #highlight-hover {
   grid-column-end: 7;
 }
 
+
+
 .monitor-scanned-wrapper {
   margin-block-start: 24px;
   font-size: 0.85em;
   display: block;
 }
+
+
 
 .monitor-breaches-wrapper {
   display: grid;
@@ -729,6 +761,8 @@ label[for="tab-cryptominer"]:hover ~ #highlight-hover {
   margin-bottom: 24px;
 }
 
+
+
 .monitor-partial-breaches-wrapper {
   display: grid;
   grid-area: 2 / 1 / 2 / 8;
@@ -736,11 +770,15 @@ label[for="tab-cryptominer"]:hover ~ #highlight-hover {
   margin-block: 24px;
 }
 
+
+
 .monitor-partial-breaches-header {
   grid-area: 1 / 1 / 1 / 7;
   margin-inline-end: 15px;
   margin-block: 6px;
 }
+
+
 
 #monitor-partial-breaches-percentage {
   font-size: 0.93em;
@@ -748,6 +786,8 @@ label[for="tab-cryptominer"]:hover ~ #highlight-hover {
   color: var(--text-color-deemphasized);
   float: inline-end;
 }
+
+
 
 .progress-bar {
   grid-area: 2 / 1 / 2 / 7;
@@ -760,15 +800,21 @@ label[for="tab-cryptominer"]:hover ~ #highlight-hover {
   direction: rtl;
 }
 
+
+
 .progress-bar:dir(rtl) {
   direction: ltr;
   background: linear-gradient(-45deg, #0250bb 0%, #9059ff 100%);
 }
 
+
+
 .progress-bar::-moz-progress-bar {
   background: white;
   border-radius: 0 var(--border-radius-small) var(--border-radius-small) 0;
 }
+
+
 
 .monitor-partial-breaches-motivation-text {
   grid-template-columns: repeat(7, 1fr);
@@ -777,17 +823,23 @@ label[for="tab-cryptominer"]:hover ~ #highlight-hover {
   display: grid;
 }
 
+
+
 .monitor-partial-breaches-motivation-wrapper {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   grid-area: 2 / 1 / 2 / 8;
 }
 
+
+
 #monitor-partial-breaches-motivation-title {
   font-weight: var(--font-weight-bold);
   grid-area: 1 / 1 / 1 / 7;
   margin-inline-end: 15px;
 }
+
+
 
 #monitor-breaches-description,
 #monitor-partial-breaches-motivation-desc {
@@ -796,10 +848,14 @@ label[for="tab-cryptominer"]:hover ~ #highlight-hover {
   margin-inline-end: 15px;
 }
 
+
+
 .monitor-breaches-header {
   margin-top: 30px;
   grid-area: 1 / 1 / 1 / 8;
 }
+
+
 
 .monitor-breaches-description-wrapper {
   display: grid;
@@ -807,25 +863,35 @@ label[for="tab-cryptominer"]:hover ~ #highlight-hover {
   grid-area: 2 / 1 / 2 / 8;
 }
 
+
+
 #monitor-partial-breaches-icon,
 #monitor-breaches-icon {
   vertical-align: middle;
   margin-inline-end: 2px;
 }
 
+
+
 #monitor-partial-breaches-title {
   font-size: 0.93em;
 }
 
+
+
 #monitor-breaches-title {
   font-weight: var(--font-weight-bold);
 }
+
+
 
 #monitor-breaches-title,
 #monitor-partial-breaches-title,
 #monitor-partial-breaches-motivation-title {
   cursor: default;
 }
+
+
 
 .monitor-partial-breaches-link-wrapper,
 .monitor-breaches-link-wrapper {
@@ -837,6 +903,8 @@ label[for="tab-cryptominer"]:hover ~ #highlight-hover {
   display: flex;
 }
 
+
+
 #monitor-breaches-link,
 #monitor-partial-breaches-link {
   color: inherit;
@@ -845,6 +913,8 @@ label[for="tab-cryptominer"]:hover ~ #highlight-hover {
   width: 157.267px;
   padding: 9px;
 }
+%endif
+
 
 .lockwise-card #lockwise-header-content > a,
 .monitor-card #monitor-header-content > a {
@@ -852,6 +922,8 @@ label[for="tab-cryptominer"]:hover ~ #highlight-hover {
   margin-block-start: 5px;
   width: max-content;
 }
+%if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
+
 
 .monitor-card.has-logins #monitor-body-content {
   display: grid;
@@ -859,10 +931,14 @@ label[for="tab-cryptominer"]:hover ~ #highlight-hover {
   align-items: center;
 }
 
+
+
 .monitor-card .card-body {
   padding-top: 0;
   border-block-start: none;
 }
+
+
 
 .monitor-block {
   display: flex;
@@ -872,67 +948,97 @@ label[for="tab-cryptominer"]:hover ~ #highlight-hover {
   margin-inline-end: 15px;
 }
 
+
+
 .monitor-block a {
   outline: none;
   color: #ffffff;
   padding: 19px 0;
 }
 
+
+
 .monitor-block a:hover {
   text-decoration: none;
   color: #ffffff;
 }
+
+
 
 .email {
   background: linear-gradient(162.33deg, #ab71ff 0%, #9059ff 100%);
   grid-column: 1;
 }
 
+
+
 .email:hover {
   background: linear-gradient(162.33deg, #7d43d1 0%, #7740e6 100%);
 }
+
+
 
 .email:dir(rtl) {
   background: linear-gradient(197.67deg, #ab71ff 0%, #9059ff 100%);
 }
 
+
+
 .email:dir(rtl):hover {
   background: linear-gradient(197.67deg, #7d43d1 0%, #7740e6 100%);
 }
+
+
 
 .breaches {
   background: linear-gradient(162.33deg, #9059ff 0%, #7542e5 100%);
   grid-column: 2;
 }
 
+
+
 .breaches:hover {
   background: linear-gradient(162.33deg, #7740e6 0%, #4714b7 100%);
 }
+
+
 
 .breaches:dir(rtl) {
   background: linear-gradient(197.67deg, #9059ff 0%, #7542e5 100%);
 }
 
+
+
 .breaches:dir(rtl):hover {
   background: linear-gradient(197.67deg, #7740e6 0%, #4714b7 100%);
 }
+
+
 
 .passwords {
   background: linear-gradient(162.33deg, #7542e5 0%, #592acb 100%);
   grid-column: 3;
 }
 
+
+
 .passwords:hover {
   background: linear-gradient(162.33deg, #4714b7 0%, #2b009d 100%);
 }
+
+
 
 .passwords:dir(rtl) {
   background: linear-gradient(197.67deg, #7542e5 0%, #592acb 100%);
 }
 
+
+
 .passwords:dir(rtl):hover {
   background: linear-gradient(197.67deg, #4714b7 0%, #2b009d 100%);
 }
+
+
 
 .monitor-stat {
   display: flex;
@@ -944,9 +1050,13 @@ label[for="tab-cryptominer"]:hover ~ #highlight-hover {
   flex-wrap: wrap;
 }
 
+
+
 .monitor-icon {
   margin-inline-end: 3px;
 }
+
+
 
 .icon-med {
   width: 24px;
@@ -959,12 +1069,16 @@ label[for="tab-cryptominer"]:hover ~ #highlight-hover {
   vertical-align: middle;
 }
 
+
+
 .info-text {
   font-size: 0.75em;
   line-height: 13px;
   margin: 0 10px;
   display: inline-block;
 }
+
+
 
 .number-of-breaches.block {
   font-size: 1.45em;
@@ -974,6 +1088,8 @@ label[for="tab-cryptominer"]:hover ~ #highlight-hover {
   width: 70px;
   height: 48px;
 }
+%endif
+
 
 #manage-protections,
 #sign-up-for-monitor-link,
@@ -1078,11 +1194,15 @@ label[for="tab-cryptominer"]:hover ~ #highlight-hover {
     opacity: 0.02;
   }
 }
+%if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
+
 
 .new-banner {
   width: 100%;
   background: var(--feature-banner-color);
 }
+
+
 
 .banner-wrapper {
   width: 763px;
@@ -1094,12 +1214,16 @@ label[for="tab-cryptominer"]:hover ~ #highlight-hover {
   padding: 12px var(--card-padding);
 }
 
+
+
 .new-banner .banner-title {
   margin: 0;
   line-height: 1.25;
   cursor: default;
   font-size: inherit;
 }
+
+
 
 .new-banner .content {
   margin-block: 5px 0;
@@ -1108,24 +1232,35 @@ label[for="tab-cryptominer"]:hover ~ #highlight-hover {
   color: var(--text-color-deemphasized);
 }
 
+
+
 .new-banner .exit-icon {
   top: auto;
   inset-inline-end: 30px;
 }
+
+
 
 .vpn-card .title-wrapper {
   display: grid;
   grid-template-columns: 24px auto;
 }
 
+
+
 .vpn-card:not(.subscribed) .card-title {
   grid-area: 1 / 1 / 1 / -1;
 }
+
+
 
 .vpn-card.subscribed .card-title {
   margin-inline-start: 3px;
 }
 
+
+
 .vpn-card:not(.subscribed) #check-icon {
   display: none;
 }
+%endif

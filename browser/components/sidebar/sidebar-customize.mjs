@@ -21,7 +21,9 @@ const l10nMap = new Map([
   ["viewTabsSidebar", "sidebar-menu-synced-tabs-label"],
   ["viewBookmarksSidebar", "sidebar-menu-bookmarks-label"],
   ["viewOpenTabsSidebar", "sidebar-menu-open-tabs-label"],
+#ifdef MOZ_PASSWORD_MANAGER
   ["viewCPMSidebar", "sidebar-menu-contextual-password-manager-label"],
+#endif
   ["viewResourceMonitorSidebar", "sidebar-menu-resource-monitor-label"],
 ]);
 const VISIBILITY_SETTING_PREF = "sidebar.visibility";
@@ -86,7 +88,7 @@ export class SidebarCustomize extends SidebarPage {
     this.boundObserve = (...args) => this.observe(...args);
   }
 
-  #prefValues = {};
+#literal   #prefValues = {};
 
   static properties = {
     visibility: { type: String },
@@ -363,7 +365,7 @@ export class SidebarCustomize extends SidebarPage {
     `;
   }
 
-  #handleVisibilityChange(e) {
+#literal   #handleVisibilityChange(e) {
     e.stopPropagation();
     this.visibility = e.target.checked ? "hide-sidebar" : "always-show";
     Services.prefs.setStringPref(
@@ -375,7 +377,7 @@ export class SidebarCustomize extends SidebarPage {
     });
   }
 
-  #handleOpenToolsFromSidebarChange(e) {
+#literal   #handleOpenToolsFromSidebarChange(e) {
     e.stopPropagation();
     // Checked: tools open from the launcher (the horizontal-tabs default).
     // Unchecked: the launcher is replaced by the panel switcher dropdown.
@@ -386,7 +388,7 @@ export class SidebarCustomize extends SidebarPage {
     });
   }
 
-  #toggleExpandOnHover(e) {
+#literal   #toggleExpandOnHover(e) {
     e.stopPropagation();
     if (e.target.checked) {
       Services.prefs.setStringPref("sidebar.visibility", "expand-on-hover");
@@ -398,12 +400,12 @@ export class SidebarCustomize extends SidebarPage {
     }
   }
 
-  #toggleHoverPreview(e) {
+#literal   #toggleHoverPreview(e) {
     e.stopPropagation();
     Services.prefs.setBoolPref(HOVER_PREVIEW_PREF, e.target.checked);
   }
 
-  #handleTabDirectionChange({ target: { checked } }) {
+#literal   #handleTabDirectionChange({ target: { checked } }) {
     const verticalTabsEnabled = checked;
     Services.prefs.setBoolPref(TAB_DIRECTION_SETTING_PREF, verticalTabsEnabled);
     Glean.sidebarCustomize.tabsLayout.record({

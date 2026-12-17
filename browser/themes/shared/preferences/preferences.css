@@ -1120,6 +1120,7 @@ richlistitem .text-link:hover {
   margin-inline-start: 6px;
 }
 
+%ifdef MOZ_MORE_FROM_MOZILLA
 /* This is an HTML div (not XUL hbox), so it needs explicit display:flex for
    horizontal icon+title layout. */
 #moreFromMozillaCategory-header {
@@ -1185,9 +1186,11 @@ richlistitem .text-link:hover {
     background-image: url("chrome://browser/skin/preferences/monitor-logo.svg");
   }
 
+%ifdef MOZ_FIREFOX_RELAY
   #firefox-relay {
     background-image: url("chrome://browser/skin/preferences/relay-logo.svg");
   }
+%endif
 
   #mdn {
     background-image: url("chrome://browser/skin/preferences/mdn-logo.svg");
@@ -1273,6 +1276,8 @@ richlistitem .text-link:hover {
     color: #fbfbfe;
   }
 }
+
+%endif
 
 #webAppearanceGroup .description-deemphasized {
   margin-block-end: var(--space-large);

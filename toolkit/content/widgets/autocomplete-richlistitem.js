@@ -7,9 +7,12 @@
 // This is loaded into all XUL windows. Wrap in a block to prevent
 // leaking to window scope.
 {
+#ifdef MOZ_PASSWORD_MANAGER
   const { LoginHelper } = ChromeUtils.importESModule(
     "resource://gre/modules/LoginHelper.sys.mjs"
   );
+#endif
+
 
   MozElements.MozAutocompleteRichlistitem = class MozAutocompleteRichlistitem extends (
     MozElements.MozRichlistitem
@@ -513,6 +516,7 @@
     [Ci.nsIDOMXULSelectControlItemElement]
   );
 
+#ifdef MOZ_PASSWORD_MANAGER
   class MozAutocompleteRichlistitemInsecureWarning
     extends MozElements.MozAutocompleteRichlistitem
   {
@@ -582,10 +586,16 @@
     `;
     }
   }
+#endif
 
+
+#ifdef MOZ_PASSWORD_MANAGER
   class MozAutocompleteRichlistitemLoginsFooter
     extends MozElements.MozAutocompleteRichlistitem {}
+#endif
 
+
+#ifdef MOZ_PASSWORD_MANAGER
   class MozAutocompleteImportableLearnMoreRichlistitem
     extends MozElements.MozAutocompleteRichlistitem
   {
@@ -618,6 +628,8 @@
     // Override to avoid clearing out fluent description.
     _setUpDescription() {}
   }
+#endif
+
 
   class MozAutocompleteTwoLineRichlistitem extends MozElements.MozRichlistitem {
     connectedCallback() {
@@ -683,6 +695,7 @@
     handleOverUnderflow() {}
   }
 
+#ifdef MOZ_PASSWORD_MANAGER
   class MozAutocompleteLoginRichlistitem extends MozAutocompleteTwoLineRichlistitem {
     connectedCallback() {
       super.connectedCallback();
@@ -704,6 +717,8 @@
       };
     }
   }
+#endif
+
 
   // This type has an action that is triggered when activated. The comment
   // for that result should contain a fillMessageName which is the message to send.
@@ -756,6 +771,7 @@
     }
   }
 
+#ifdef MOZ_PASSWORD_MANAGER
   class MozAutocompleteGeneratedPasswordRichlistitem extends MozAutocompleteTwoLineRichlistitem {
     constructor() {
       super();
@@ -804,7 +820,10 @@
       super._adjustAcItem();
     }
   }
+#endif
 
+
+#ifdef MOZ_PASSWORD_MANAGER
   class MozAutocompleteImportableLoginsRichlistitem extends MozAutocompleteTwoLineRichlistitem {
     constructor() {
       super();
@@ -846,6 +865,8 @@
       );
     }
   }
+#endif
+
 
   customElements.define(
     "autocomplete-richlistitem",
@@ -855,6 +876,7 @@
     }
   );
 
+#ifdef MOZ_PASSWORD_MANAGER
   customElements.define(
     "autocomplete-richlistitem-insecure-warning",
     MozAutocompleteRichlistitemInsecureWarning,
@@ -862,7 +884,10 @@
       extends: "richlistitem",
     }
   );
+#endif
 
+
+#ifdef MOZ_PASSWORD_MANAGER
   customElements.define(
     "autocomplete-richlistitem-logins-footer",
     MozAutocompleteRichlistitemLoginsFooter,
@@ -870,6 +895,8 @@
       extends: "richlistitem",
     }
   );
+#endif
+
 
   customElements.define(
     "autocomplete-two-line-richlistitem",
@@ -887,6 +914,7 @@
     }
   );
 
+#ifdef MOZ_PASSWORD_MANAGER
   customElements.define(
     "autocomplete-login-richlistitem",
     MozAutocompleteLoginRichlistitem,
@@ -894,6 +922,8 @@
       extends: "richlistitem",
     }
   );
+#endif
+
 
   customElements.define(
     "autocomplete-action-richlistitem",
@@ -903,6 +933,7 @@
     }
   );
 
+#ifdef MOZ_PASSWORD_MANAGER
   customElements.define(
     "autocomplete-generated-password-richlistitem",
     MozAutocompleteGeneratedPasswordRichlistitem,
@@ -910,7 +941,10 @@
       extends: "richlistitem",
     }
   );
+#endif
 
+
+#ifdef MOZ_PASSWORD_MANAGER
   customElements.define(
     "autocomplete-importable-learn-more-richlistitem",
     MozAutocompleteImportableLearnMoreRichlistitem,
@@ -918,7 +952,10 @@
       extends: "richlistitem",
     }
   );
+#endif
 
+
+#ifdef MOZ_PASSWORD_MANAGER
   customElements.define(
     "autocomplete-importable-logins-richlistitem",
     MozAutocompleteImportableLoginsRichlistitem,
@@ -926,4 +963,6 @@
       extends: "richlistitem",
     }
   );
+#endif
+
 }

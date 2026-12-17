@@ -25,10 +25,6 @@ MOZ_SRC_FILES += [
     "actors/AISmartBarParent.sys.mjs",
     "actors/AITabChild.sys.mjs",
     "actors/AITabParent.sys.mjs",
-    "actors/SmartFormFillChild.sys.mjs",
-    "actors/SmartFormFillParent.sys.mjs",
-    "actors/SmartFormFillReviewChild.sys.mjs",
-    "actors/SmartFormFillReviewParent.sys.mjs",
     "actors/SmartWindowTasksChild.sys.mjs",
     "actors/SmartWindowTasksParent.sys.mjs",
     "modules/A2UI.mjs",
@@ -62,12 +58,6 @@ MOZ_SRC_FILES += [
     "modules/MonitorPanel.sys.mjs",
     "modules/MonitorUIUtils.sys.mjs",
     "modules/ResumeActivity.sys.mjs",
-    "modules/SmartFormFillAutocomplete.sys.mjs",
-    "modules/SmartFormFillController.sys.mjs",
-    "modules/SmartFormFillDocument.sys.mjs",
-    "modules/SmartFormFillReviewSession.sys.mjs",
-    "modules/SmartFormFillTelemetry.sys.mjs",
-    "modules/SmartFormFillUtils.sys.mjs",
     "modules/SmartWindowTelemetry.sys.mjs",
     "modules/SQLiteStoreBase.sys.mjs",
     "modules/TabManagementService.sys.mjs",
@@ -87,3 +77,17 @@ EXTRA_COMPONENTS += [
 ]
 
 JAR_MANIFESTS += ["jar.mn"]
+
+if CONFIG["MOZ_FORM_AUTOFILL"]:
+    MOZ_SRC_FILES += [
+        "actors/SmartFormFillChild.sys.mjs",
+        "actors/SmartFormFillParent.sys.mjs",
+        "actors/SmartFormFillReviewChild.sys.mjs",
+        "actors/SmartFormFillReviewParent.sys.mjs",
+        "modules/SmartFormFillAutocomplete.sys.mjs",
+        "modules/SmartFormFillController.sys.mjs",
+        "modules/SmartFormFillDocument.sys.mjs",
+        "modules/SmartFormFillReviewSession.sys.mjs",
+        "modules/SmartFormFillTelemetry.sys.mjs",
+        "modules/SmartFormFillUtils.sys.mjs",
+    ]

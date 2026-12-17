@@ -41,9 +41,12 @@ pref("extensions.getAddons.get.url", "https://services.addons.mozilla.org/api/v4
 pref("extensions.getAddons.search.browseURL", "https://addons.mozilla.org/%LOCALE%/firefox/search?q=%TERMS%&platform=%OS%&appver=%VERSION%");
 pref("extensions.getAddons.link.url", "https://addons.mozilla.org/%LOCALE%/firefox/");
 pref("extensions.getAddons.langpacks.url", "https://services.addons.mozilla.org/api/v4/addons/language-tools/?app=firefox&type=language&appversion=%VERSION%");
+#ifdef MOZ_ADDON_RECOMMENDATIONS
 pref("extensions.getAddons.discovery.api_url", "https://services.addons.mozilla.org/api/v4/discovery/?lang=%LOCALE%&edition=%DISTRIBUTION%");
+#endif
 pref("extensions.getAddons.browserMappings.url", "https://services.addons.mozilla.org/api/v5/addons/browser-mappings/?browser=%BROWSER%");
 
+#ifdef MOZ_ADDON_RECOMMENDATIONS
 // The URL for the privacy policy related to recommended extensions.
 pref("extensions.recommendations.privacyPolicyUrl", "https://www.mozilla.org/privacy/firefox/?utm_source=firefox-browser&utm_medium=firefox-browser&utm_content=privacy-policy-link#addons");
 // The URL for Firefox Color, recommended on the theme page in about:addons.
@@ -51,6 +54,7 @@ pref("extensions.recommendations.privacyPolicyUrl", "https://www.mozilla.org/pri
 // consider removing it along with cleaning up about:addons parts conditioned
 // on the browser.nova.enabled pref.
 pref("extensions.recommendations.themeRecommendationUrl", "https://color.firefox.com/?utm_source=firefox-browser&utm_medium=firefox-browser&utm_content=theme-footer-link");
+#endif
 
 pref("extensions.update.autoUpdateDefault", true);
 
@@ -65,7 +69,6 @@ pref("extensions.autoDisableScopes", 15);
 pref("extensions.startupScanScopes", 0);
 
 pref("extensions.geckoProfiler.acceptedExtensionIds", "geckoprofiler@mozilla.com,quantum-foxfooding@mozilla.com,raptor@mozilla.org");
-
 
 pref("extensions.webextensions.remote", true);
 
@@ -334,11 +337,15 @@ pref("browser.shell.setDefaultPDFHandler.useOpenWith", true);
 pref("browser.shell.setDefaultPDFHandler.attemptWaitTimeMs", 30000);
 #endif
 
-
 // 0 = blank, 1 = home (browser.startup.homepage), 2 = last visited page, 3 = resume previous browser session
 // The behavior of option 3 is detailed at: http://wiki.mozilla.org/Session_Restore
 pref("browser.startup.page",                1);
+#ifdef MOZ_NEWTAB
 pref("browser.startup.homepage",            "about:home");
+#else
+pref("browser.startup.homepage", "about:blank");
+pref("browser.newtabpage.enabled", false);
+#endif
 pref("browser.startup.homepage.abouthome_cache.enabled", true);
 pref("browser.startup.homepage.abouthome_cache.loglevel", "Warn");
 
@@ -952,7 +959,6 @@ pref("browser.download.alwaysOpenInSystemViewerContextMenuItem", true);
 // viewable internally.
 pref("browser.download.viewableInternally.enabledTypes", "xml,svg,webp,avif,jxl");
 
-
 // This controls whether the button is automatically shown/hidden depending
 // on whether there are downloads to show.
 pref("browser.download.autohideButton", true);
@@ -1044,7 +1050,9 @@ pref("browser.highlightToSearch.callout.seen", false);
 pref("browser.spin_cursor_while_busy", false);
 
 // Enable display of contextual-password-manager option in browser sidebar
+#ifdef MOZ_PASSWORD_MANAGER
 pref("browser.contextual-password-manager.enabled", true);
+#endif
 
 // Whether the user has opted-in to recommended settings for data features.
 pref("browser.dataFeatureRecommendations.enabled", false);
@@ -1538,7 +1546,9 @@ pref("accessibility.typeaheadfind.flashBar", 1);
 // Whether we had to hide the "Firefox Labs" section because it would be empty.
 pref("browser.preferences.experimental.hidden", false);
 // Whether we show the "More from Mozilla" section.
+#ifdef MOZ_MORE_FROM_MOZILLA
 pref("browser.preferences.moreFromMozilla", true);
+#endif
 // Whether we show the "AI Controls" pane.
 pref("browser.preferences.aiControls", true);
 // Whether to show unavailable AI controls regardless of region/locale
@@ -1666,7 +1676,6 @@ pref("places.loglevel", "Error");
 
 // Whether or not diacritics must match in history text searches.
 pref("places.search.matchDiacritics", false);
-
 
 // Enables alternative frecency calculation for origins.
 pref("places.frecency.origins.alternative.featureGate", false);
@@ -1960,10 +1969,12 @@ pref("prompts.defaultModalType", 3);
 // Whether to use the discrete Top Sites component.
 pref("browser.topsites.component.enabled", false);
 
+#ifdef MOZ_NEWTAB
 pref("browser.topsites.useRemoteSetting", true);
 // Fetch sponsored Top Sites from Mozilla Tiles Service (Contile)
 pref("browser.topsites.contile.enabled", true);
 pref("browser.topsites.contile.endpoint", "https://contile.services.mozilla.com/v1/tiles");
+#endif
 
 // Activates preloading of the new tab url.
 pref("browser.newtab.preload", true);
@@ -2364,7 +2375,7 @@ pref("sidebar.expandOnHover", true);
 pref("sidebar.old-sidebar.has-used", false);
 pref("sidebar.new-sidebar.has-used", false);
 pref("sidebar.history.sortOption", "date");
-#ifdef NIGHTLY_BUILD
+#if defined(NIGHTLY_BUILD) || !defined(MOZ_PLACES_LIBRARY)
 pref("sidebar.updatedBookmarks.enabled", true);
 #else
 pref("sidebar.updatedBookmarks.enabled", false);
@@ -2379,10 +2390,12 @@ pref("sidebar.notification.badge.aichat", false);
 // Adds the contextual password manager to the launcher for existing sidebar
 // users, as long as browser.contextual-password-manager.enabled is true.
 // See browser/components/sidebar/docs/index.md.
+#ifdef MOZ_PASSWORD_MANAGER
 pref(
   "sidebar.newTool.migration.passwords",
   '{"visibilityPref":"browser.contextual-password-manager.enabled"}'
 );
+#endif
 
 pref("browser.resourceMonitor.enabled", false);
 // Registers the Resource Monitor for sidebar new-tool migration. When
@@ -2505,7 +2518,6 @@ pref("browser.smartwindow.agent.monitorAnnouncement", false);
 // being met, and after this many days in total. Zero disables the rule.
 pref("browser.smartwindow.agent.expiry.noMatchDays", 60);
 pref("browser.smartwindow.agent.expiry.maxAgeDays", 90);
-
 
 // Smart Window: Exa search endpoint, used by the search_the_web agentic flow (bug 2037948)
 pref("browser.smartwindow.searchQuery.endpointURL", "https://mlpa-prod-prod-mozilla.freetls.fastly.net/v1/search");
@@ -2806,50 +2818,90 @@ pref("browser.contentblocking.report.lockwise.enabled", true);
 
 // Disable rotections report's Monitor card by default. The new Monitor API does
 // not support this feature as of now. See Bug 1815751.
+#ifdef MOZ_MORE_FROM_MOZILLA
 pref("browser.contentblocking.report.monitor.enabled", false);
+#endif
 
 // Disable Protections report's Privacy Metrics card.
 pref("browser.contentblocking.report.privacy_metrics.enabled", false);
 
 // Disable the mobile promotion by default.
+#ifdef MOZ_MORE_FROM_MOZILLA
 pref("browser.contentblocking.report.show_mobile_app", true);
+#endif
 
 // Locales in which Send to Device emails are supported
 // The most recent list of supported locales can be found at https://github.com/mozilla/bedrock/blob/6a08c876f65924651554decc57b849c00874b4e7/bedrock/settings/base.py#L963
 pref("browser.send_to_device_locales", "de,en-GB,en-US,es-AR,es-CL,es-ES,es-MX,fr,id,pl,pt-BR,ru,zh-TW");
 
 // Avoid advertising in certain regions. Comma separated string of two letter ISO 3166-1 country codes.
+#ifdef MOZ_MORE_FROM_MOZILLA
 pref("browser.vpn_promo.disallowed_regions", "ae,by,cn,cu,iq,ir,kp,om,ru,sd,sy,tm,tr");
+#endif
 
 // Default to enabling VPN promo messages to be shown when specified and allowed
+#ifdef MOZ_MORE_FROM_MOZILLA
 pref("browser.vpn_promo.enabled", true);
+#endif
 // Only show vpn card to certain regions. Comma separated string of two letter ISO 3166-1 country codes.
 // The most recent list of supported countries can be found at https://support.mozilla.org/en-US/kb/mozilla-vpn-countries-available-subscribe
 // The full lists of supported country codes can also be found at https://github.com/mozilla/bedrock/search?q=VPN_COUNTRY_CODES and https://github.com/mozilla/bedrock/search?q=VPN_MOBILE_SUB_COUNTRY_CODES
+#ifdef MOZ_MORE_FROM_MOZILLA
 pref("browser.contentblocking.report.vpn_regions", "as,at,au,bd,be,bg,br,ca,ch,cl,co,cy,cz,de,dk,ee,eg,es,fi,fr,gb,gg,gr,hr,hu,id,ie,im,in,io,it,je,ke,kr,lt,lu,lv,ma,mp,mt,mx,my,ng,nl,no,nz,pl,pr,pt,ro,sa,se,sg,si,sk,sn,th,tr,tw,ua,ug,uk,um,us,vg,vi,vn,za");
+#endif
 
 // Default to enabling pin promos to be shown where allowed.
 pref("browser.promo.pin.enabled", true);
 
 // Default to enabling Relay promos to be shown where allowed.
+#ifdef MOZ_FIREFOX_RELAY
 pref("browser.promo.relay.enabled", true);
+#endif
 
+#ifdef MOZ_MORE_FROM_MOZILLA
 pref("browser.contentblocking.report.hide_vpn_banner", false);
+#endif
+#ifdef MOZ_MORE_FROM_MOZILLA
 pref("browser.contentblocking.report.vpn_sub_id", "sub_HrfCZF7VPHzZkA");
+#endif
 
+#ifdef MOZ_MORE_FROM_MOZILLA
 pref("browser.contentblocking.report.monitor.url", "https://monitor.firefox.com/?entrypoint=protection_report_monitor&utm_source=about-protections");
+#endif
+#ifdef MOZ_MORE_FROM_MOZILLA
 pref("browser.contentblocking.report.monitor.how_it_works.url", "https://monitor.firefox.com/about");
+#endif
+#ifdef MOZ_MORE_FROM_MOZILLA
 pref("browser.contentblocking.report.monitor.sign_in_url", "https://monitor.firefox.com/oauth/init?entrypoint=protection_report_monitor&utm_source=about-protections&email=");
+#endif
+#ifdef MOZ_MORE_FROM_MOZILLA
 pref("browser.contentblocking.report.monitor.preferences_url", "https://monitor.firefox.com/user/preferences");
+#endif
+#ifdef MOZ_MORE_FROM_MOZILLA
 pref("browser.contentblocking.report.monitor.home_page_url", "https://monitor.firefox.com/user/dashboard");
+#endif
 pref("browser.contentblocking.report.manage_devices.url", "https://accounts.firefox.com/settings/clients");
+#ifdef MOZ_MORE_FROM_MOZILLA
 pref("browser.contentblocking.report.endpoint_url", "https://monitor.firefox.com/user/breach-stats?includeResolved=true");
+#endif
+#ifdef MOZ_MORE_FROM_MOZILLA
 pref("browser.contentblocking.report.mobile-ios.url", "https://apps.apple.com/app/firefox-private-safe-browser/id989804926");
+#endif
+#ifdef MOZ_MORE_FROM_MOZILLA
 pref("browser.contentblocking.report.mobile-android.url", "https://play.google.com/store/apps/details?id=org.mozilla.firefox&referrer=utm_source%3Dprotection_report%26utm_content%3Dmobile_promotion");
+#endif
+#ifdef MOZ_MORE_FROM_MOZILLA
 pref("browser.contentblocking.report.vpn.url", "https://vpn.mozilla.org/?utm_source=firefox-browser&utm_medium=firefox-browser&utm_campaign=about-protections-card");
+#endif
+#ifdef MOZ_MORE_FROM_MOZILLA
 pref("browser.contentblocking.report.vpn-promo.url", "https://vpn.mozilla.org/?utm_source=firefox-browser&utm_medium=firefox-browser&utm_campaign=about-protections-top-promo");
+#endif
+#ifdef MOZ_MORE_FROM_MOZILLA
 pref("browser.contentblocking.report.vpn-android.url", "https://play.google.com/store/apps/details?id=org.mozilla.firefox.vpn&referrer=utm_source%3Dfirefox-browser%26utm_medium%3Dfirefox-browser%26utm_campaign%3Dabout-protections-mobile-vpn%26anid%3D--");
+#endif
+#ifdef MOZ_MORE_FROM_MOZILLA
 pref("browser.contentblocking.report.vpn-ios.url", "https://apps.apple.com/us/app/firefox-private-network-vpn/id1489407738");
+#endif
 
 // Protection Report's SUMO urls
 pref("browser.contentblocking.report.lockwise.how_it_works.url", "https://support.mozilla.org/1/firefox/%VERSION%/%OS%/%LOCALE%/password-manager-report");
@@ -3037,13 +3089,15 @@ pref("browser.migrate.preferences-entrypoint.enabled", true);
 // "offered"        - we have offered feature to user and they have not yet made a decision.
 // "enabled"        - user opted in to the feature.
 // "disabled"       - user opted out of the feature.
+#ifdef MOZ_FIREFOX_RELAY
 pref("signon.firefoxRelay.feature", "available");
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 pref("signon.management.page.breach-alerts.enabled", true);
 pref("signon.management.page.vulnerable-passwords.enabled", true);
 pref("signon.management.page.sort", "name");
 
 pref("signon.management.page.os-auth.locked.enabled", false);
-pref("extensions.formautofill.creditCards.os-auth.locked.enabled", false);
 
 // The utm_creative value is appended within the code (specific to the location on
 // where it is clicked). Be sure that if these two prefs are updated, that
@@ -3055,6 +3109,11 @@ pref("signon.relatedRealms.enabled", false);
 pref("signon.showAutoCompleteFooter", true);
 pref("signon.showAutoCompleteImport", "import");
 pref("signon.suggestImportCount", 3);
+
+#endif
+#ifdef MOZ_FORM_AUTOFILL
+pref("extensions.formautofill.creditCards.os-auth.locked.enabled", false);
+#endif
 
 // Whether the autocomplete dropdown lets users remove saved records
 // (logins, credit cards, and addresses) directly from the panel.
@@ -3169,7 +3228,9 @@ pref("app.normandy.onsync_skew_sec", 600);
 #endif
 
 // Enable personalized extension recommendations
+#ifdef MOZ_ADDON_RECOMMENDATIONS
 pref("browser.discovery.enabled", true);
+#endif
 
 pref("browser.engagement.recent_visited_origins.expiry", 86400); // 24 * 60 * 60 (24 hours in seconds)
 pref("browser.engagement.downloads-button.has-used", false);
@@ -3223,9 +3284,13 @@ pref("identity.fxaccounts.toolbar.defaultVisible", true);
 // Prefs to control Firefox Account panels that shows call to actions
 // for other supported Mozilla products
 pref("identity.fxaccounts.toolbar.pxiToolbarEnabled", true);
+#ifdef MOZ_MORE_FROM_MOZILLA
 pref("identity.fxaccounts.toolbar.pxiToolbarEnabled.monitorEnabled", true);
+#endif
 pref("identity.fxaccounts.toolbar.pxiToolbarEnabled.relayEnabled", true);
+#ifdef MOZ_MORE_FROM_MOZILLA
 pref("identity.fxaccounts.toolbar.pxiToolbarEnabled.vpnEnabled", true);
+#endif
 
 // Prefs to control Mozilla account panels that shows an updated flow
 // for users who don't have sync enabled
@@ -3940,4 +4005,26 @@ pref("distribution.mozillaonline.ignore", true);
 
 #ifdef XP_MACOSX
   pref("browser.macAppMenu.setAsDefaultShown", false);
+#endif
+
+pref("browser.shell.checkDefaultBrowser", false, locked);
+
+// Pinning promotions.
+pref("browser.promo.pin.enabled", false, locked);
+
+// Preserve standard form metadata for WebExtensions.
+pref("dom.forms.autocomplete.formautofill", true);
+// Disable the browser's encrypted DNS feature, retaining the system resolver.
+pref("network.trr.mode", 5, locked);
+pref("doh-rollout.enabled", false, locked);
+pref("doh-rollout.trrRace.enabled", false, locked);
+
+
+#if defined(MOZ_WIDGET_GTK)
+// Request camera access through the desktop portal and PipeWire.
+pref("media.webrtc.camera.allow-pipewire", true);
+// Import decoded video frames into Canvas2D without a CPU readback.
+pref("gfx.canvas.remote.use-draw-image-fast-path-dmabuf", true);
+// Use the host native-messaging proxy in sandboxed desktop environments.
+pref("widget.use-xdg-desktop-portal.native-messaging-proxy", 2);
 #endif

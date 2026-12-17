@@ -2,6 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+
 /**
  * This module exports the UrlbarUtils singleton, which contains constants and
  * helper functions that are useful to all components of the urlbar.
@@ -79,6 +81,9 @@ function parseOriginParts(url) {
 }
 
 export var UrlbarUtils = {
+  // Shared ranking for Top Sites, trending searches and zero-prefix suggestions.
+  ZERO_PREFIX_PRIORITY: 1,
+
   /**
    * Returns the payload schema for the given type of result.
    *
@@ -1351,8 +1356,8 @@ export var UrlbarUtils = {
     let urlbar = window.gURLBar;
     // Check if we're in an AI window with immersive view (no address bar visible)
     if (
-      lazy.AIWindow.isAIWindowActive(window) &&
-      lazy.AIWindow.shouldUseImmersiveView(window.gBrowser.currentURI)
+      (AppConstants.MOZ_ML && lazy.AIWindow.isAIWindowActive(window)) &&
+      (AppConstants.MOZ_ML && lazy.AIWindow.shouldUseImmersiveView(window.gBrowser.currentURI))
     ) {
       let smartbar = lazy.AIWindow.getSmartbarForWindow(window);
       if (smartbar) {

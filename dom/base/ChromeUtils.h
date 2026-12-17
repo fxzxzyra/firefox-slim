@@ -333,9 +333,11 @@ class ChromeUtils {
   static already_AddRefed<Promise> CollectScrollingData(GlobalObject& aGlobal,
                                                         ErrorResult& aRv);
 
+#ifdef MOZ_FORM_AUTOFILL
   static void GetFormAutofillConfidences(
       GlobalObject& aGlobal, const Sequence<OwningNonNull<Element>>& aElements,
       nsTArray<FormAutofillConfidences>& aResults, ErrorResult& aRv);
+#endif
 
   static bool IsDarkBackground(GlobalObject&, Element&);
 

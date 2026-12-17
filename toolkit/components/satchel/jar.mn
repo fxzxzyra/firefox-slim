@@ -3,6 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 toolkit.jar:
+#ifdef MOZ_PASSWORD_MANAGER
   content/global/megalist/megalist.css        (megalist/content/megalist.css)
   content/global/megalist/megalist-agent.css  (megalist/content/megalist-agent.css)
   content/global/megalist/megalist.html       (megalist/content/megalist.html)
@@ -16,5 +17,6 @@ toolkit.jar:
   content/global/megalist/components/notification-message-bar/notification-message-bar.mjs    (megalist/content/components/notification-message-bar/notification-message-bar.mjs)
   content/global/megalist/icons/cpm-fox-illustration.svg    (megalist/content/icons/cpm-fox-illustration.svg)
   content/global/megalist/components/virtual-passwords-list/virtual-passwords-list.mjs    (megalist/content/components/virtual-passwords-list/virtual-passwords-list.mjs)
+#endif
   content/global/autocomplete-row-item/autocomplete-row-item.mjs    (autocomplete-row-item/autocomplete-row-item.mjs)
   content/global/autocomplete-row-item/autocomplete-row-item.css    (autocomplete-row-item/autocomplete-row-item.css)

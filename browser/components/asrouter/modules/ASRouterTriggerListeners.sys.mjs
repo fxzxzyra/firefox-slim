@@ -198,7 +198,9 @@ export const ASRouterTriggerListeners = new Map([
         "datareporting.policy.dataSubmissionEnabled",
         "app.shield.optoutstudies.enabled",
         "browser.crashReports.unsubmittedCheck.autoSubmit2",
+#ifdef MOZ_ADDON_RECOMMENDATIONS
         "browser.discovery.enabled",
+#endif
       ],
       _lastValues: null,
 
@@ -1167,6 +1169,7 @@ export const ASRouterTriggerListeners = new Map([
     },
   ],
 
+#ifdef MOZ_MORE_FROM_MOZILLA
   [
     "captivePortalLogin",
     {
@@ -1215,6 +1218,7 @@ export const ASRouterTriggerListeners = new Map([
     },
   ],
 
+#endif
   [
     "preferenceObserver",
     {

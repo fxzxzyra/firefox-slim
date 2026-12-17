@@ -32,14 +32,10 @@ TESTING_JS_MODULES += [
 MOZ_SRC_FILES += [
     "AboutHttpsOnlyErrorChild.sys.mjs",
     "AboutHttpsOnlyErrorParent.sys.mjs",
-    "AboutPDFChild.sys.mjs",
-    "AboutPDFParent.sys.mjs",
     "AboutRestrictedChild.sys.mjs",
     "AboutRestrictedParent.sys.mjs",
     "AudioPlaybackChild.sys.mjs",
     "AudioPlaybackParent.sys.mjs",
-    "AutoCompleteChild.sys.mjs",
-    "AutoCompleteParent.sys.mjs",
     "AutoplayChild.sys.mjs",
     "AutoplayParent.sys.mjs",
     "AutoScrollChild.sys.mjs",
@@ -83,6 +79,8 @@ MOZ_SRC_FILES += [
     "ViewSourcePageParent.sys.mjs",
 ]
 
+OBJDIR_PP_FILES["dist/bin/moz-src"].toolkit.actors += ["AutoCompleteChild.sys.mjs"]
+
 if CONFIG["MOZ_WIDGET_TOOLKIT"] != "android":
     MOZ_SRC_FILES += [
         "WebChannelChild.sys.mjs",
@@ -97,3 +95,8 @@ MOZ_SRC_FILES += [
     "InputPickerChildCommon.sys.mjs",
     "InputPickerParentCommon.sys.mjs",
 ]
+
+if CONFIG["MOZ_PDFJS"]:
+    MOZ_SRC_FILES += ["AboutPDFChild.sys.mjs", "AboutPDFParent.sys.mjs"]
+
+OBJDIR_PP_FILES["dist/bin/moz-src"].toolkit.actors += ["AutoCompleteParent.sys.mjs"]

@@ -19,7 +19,9 @@ async function task_setup() {
   await Services.logins.removeAllUserFacingLoginsAsync();
   LoginTestUtils.resetGeneratedPasswordsCache();
   await cleanupPasswordNotifications();
-  await LoginTestUtils.remoteSettings.setupImprovedPasswordRules();
+  if (LoginHelper.improvedPasswordRulesEnabled) {
+    await LoginTestUtils.remoteSettings.setupImprovedPasswordRules();
+  }
 }
 
 async function setup_withOneLogin(username = "username", password = "pass1") {

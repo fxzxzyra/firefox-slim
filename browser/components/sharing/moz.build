@@ -7,15 +7,17 @@ BROWSER_CHROME_MANIFESTS += ["tests/browser/browser.toml"]
 
 JAR_MANIFESTS += ["jar.mn"]
 
-MOZ_SRC_FILES += [
-    "ContentSharingUtils.sys.mjs",
-    "SharePageAction.sys.mjs",
-    "SharingUtils.sys.mjs",
-]
-
 TESTING_JS_MODULES += [
     "tests/browser/ContentSharingMockServer.sys.mjs",
 ]
 
 with Files("**"):
     BUG_COMPONENT = ("Firefox", "Sharing")
+
+OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.sharing += [
+    "SharePageAction.sys.mjs",
+    "SharingUtils.sys.mjs",
+]
+
+if CONFIG["MOZ_FXA"]:
+    MOZ_SRC_FILES += ["ContentSharingUtils.sys.mjs"]

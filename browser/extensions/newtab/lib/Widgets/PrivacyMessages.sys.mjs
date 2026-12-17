@@ -75,6 +75,8 @@
  * keys off `category`/`icon`/`countSource`, never the id.
  */
 
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+
 export const CATEGORY = {
   EMPTY: "empty",
   INFO: "info",
@@ -383,33 +385,37 @@ export const PRIVACY_MESSAGES = [
     feature: "private-window",
     cta: CTA_PRIVATE_WINDOW,
   },
-  {
-    // Relay: email mask for sign-ups
-    id: "newtab-privacy-message-promo-relay-1",
-    category: CATEGORY.PROMO,
-    icon: "star",
-    countSource: "none",
-    feature: "relay",
-    cta: ctaAttributedUrl(RELAY, "use-email-mask-global"),
-  },
-  {
-    // Relay: protect real address from spam
-    id: "newtab-privacy-message-promo-relay-2",
-    category: CATEGORY.PROMO,
-    icon: "star",
-    countSource: "none",
-    feature: "relay",
-    cta: ctaAttributedUrl(RELAY, "protect-your-inbox-global"),
-  },
-  {
-    // Relay: 50 free email masks
-    id: "newtab-privacy-message-promo-relay-3",
-    category: CATEGORY.PROMO,
-    icon: "star",
-    countSource: "none",
-    feature: "relay",
-    cta: ctaAttributedUrl(RELAY, "50-free-email-mask-global"),
-  },
+  ...(AppConstants.MOZ_FIREFOX_RELAY
+    ? [
+        {
+          // Relay: email mask for sign-ups
+          id: "newtab-privacy-message-promo-relay-1",
+          category: CATEGORY.PROMO,
+          icon: "star",
+          countSource: "none",
+          feature: "relay",
+          cta: ctaAttributedUrl(RELAY, "use-email-mask-global"),
+        },
+        {
+          // Relay: protect real address from spam
+          id: "newtab-privacy-message-promo-relay-2",
+          category: CATEGORY.PROMO,
+          icon: "star",
+          countSource: "none",
+          feature: "relay",
+          cta: ctaAttributedUrl(RELAY, "protect-your-inbox-global"),
+        },
+        {
+          // Relay: 50 free email masks
+          id: "newtab-privacy-message-promo-relay-3",
+          category: CATEGORY.PROMO,
+          icon: "star",
+          countSource: "none",
+          feature: "relay",
+          cta: ctaAttributedUrl(RELAY, "50-free-email-mask-global"),
+        },
+      ]
+    : []),
 ];
 
 function startOfUTCDay(ms) {

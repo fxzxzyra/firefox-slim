@@ -6,11 +6,17 @@ import { BackupResource } from "moz-src:///browser/components/backup/resources/B
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+#ifdef MOZ_BROWSER_MESSAGING
   ASRouterStorage: "resource:///modules/asrouter/ASRouterStorage.sys.mjs",
+#endif
+
   ProfileAge: "resource://gre/modules/ProfileAge.sys.mjs",
 });
 
+#ifdef MOZ_BROWSER_MESSAGING
 const SNIPPETS_TABLE_NAME = "snippets";
+#endif
+
 const FILES_FOR_BACKUP = [
   "enumerate_devices.txt",
   "protections.sqlite",
@@ -51,6 +57,7 @@ export class MiscDataBackupResource extends BackupResource {
     // Instead, we'll manually export any IndexedDB data we need to backup
     // to a separate JSON file.
 
+#ifdef MOZ_BROWSER_MESSAGING
     // The first IndexedDB database we want to back up is the ASRouter
     // one - specifically, the "snippets" table, as this contains information
     // on ASRouter impressions, blocked messages, message group impressions,
@@ -69,6 +76,7 @@ export class MiscDataBackupResource extends BackupResource {
     );
     await IOUtils.writeJSON(snippetsBackupFile, snippetsObj);
 
+#endif
     return null;
   }
 
@@ -83,6 +91,7 @@ export class MiscDataBackupResource extends BackupResource {
     let profileAge = await lazy.ProfileAge(destProfilePath);
     await profileAge.recordRecoveredFromBackup();
 
+#ifdef MOZ_BROWSER_MESSAGING
     // The activity-stream-snippets data will need to be written during the
     // postRecovery phase, so we'll stash the path to the JSON file in the
     // post recovery entry.
@@ -91,8 +100,12 @@ export class MiscDataBackupResource extends BackupResource {
       "activity-stream-snippets.json"
     );
     return { snippetsBackupFile };
+#else
+    return null;
+#endif
   }
 
+#ifdef MOZ_BROWSER_MESSAGING
   async postRecovery(postRecoveryEntry) {
     let { snippetsBackupFile } = postRecoveryEntry;
 
@@ -112,6 +125,8 @@ export class MiscDataBackupResource extends BackupResource {
       await snippetsTable.set(key, value);
     }
   }
+#endif
+
 
   async measure(profilePath = PathUtils.profileDir) {
     let fullSize = 0;

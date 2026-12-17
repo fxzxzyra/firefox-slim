@@ -244,6 +244,7 @@ export class FirefoxProfileMigrator extends MigratorBase {
       "cookies.sqlite",
       "cookies.sqlite-wal",
     ]);
+#ifdef MOZ_PASSWORD_MANAGER
     let passwords = {
       name: "passwords", // name is used only by tests.
       type: types.PASSWORDS,
@@ -282,21 +283,32 @@ export class FirefoxProfileMigrator extends MigratorBase {
         aCallback(true);
       },
     };
+#endif
+
     let formData = {
       type: types.FORMDATA,
       migrate: async aCallback => {
         try {
+#ifdef MOZ_FORM_AUTOFILL
           let autofillDbCopied = false;
+#endif
+
           for (let fileName of [
             "formhistory.sqlite",
+#ifdef MOZ_FORM_AUTOFILL
             "autofill-profiles.json",
             "autofill.db",
             "autofill.db-wal",
+#endif
+
           ]) {
             let file = this._getFileObject(sourceProfileDir, fileName);
             if (file) {
               file.copyTo(currentProfileDir, "");
+#ifdef MOZ_FORM_AUTOFILL
               autofillDbCopied ||= fileName == "autofill.db";
+#endif
+
             }
           }
 
@@ -306,6 +318,7 @@ export class FirefoxProfileMigrator extends MigratorBase {
           // the stale JSON into it, which would wipe it. Without autofill.db
           // the active state would point the new profile at an empty store.
           // Keep in sync with RUST_MIGRATIONS in FormAutofillStorage.sys.mjs.
+#ifdef MOZ_FORM_AUTOFILL
           let oldRawPrefs = autofillDbCopied ? await readOldPrefs() : null;
           let savePrefsNeeded = false;
           for (let pref of [
@@ -325,6 +338,8 @@ export class FirefoxProfileMigrator extends MigratorBase {
           if (savePrefsNeeded) {
             savePrefs();
           }
+#endif
+
         } catch (e) {
           console.error(e);
           aCallback(false);
@@ -574,7 +589,9 @@ export class FirefoxProfileMigrator extends MigratorBase {
     return [
       places,
       cookies,
+#ifdef MOZ_PASSWORD_MANAGER
       passwords,
+#endif
       formData,
       dictionary,
       bookmarksBackups,

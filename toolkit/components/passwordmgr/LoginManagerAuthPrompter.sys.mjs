@@ -8,6 +8,11 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = {};
 
+ChromeUtils.defineESModuleGetters(lazy, {
+  LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
+});
+
+#ifdef MOZ_PASSWORD_MANAGER
 XPCOMUtils.defineLazyServiceGetter(
   lazy,
   "gPrompterService",
@@ -17,15 +22,13 @@ XPCOMUtils.defineLazyServiceGetter(
 
 /* eslint-disable block-scoped-var, no-var */
 
-ChromeUtils.defineESModuleGetters(lazy, {
-  LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
-});
-
 const LoginInfo = Components.Constructor(
   "@mozilla.org/login-manager/loginInfo;1",
   "nsILoginInfo",
   "init"
 );
+
+#endif
 
 /**
  * A helper module to prevent modal auth prompt abuse.
@@ -89,15 +92,19 @@ XPCOMUtils.defineLazyPreferenceGetter(
  * Invoked by [toolkit/components/prompts/src/Prompter.sys.mjs]
  */
 export function LoginManagerAuthPromptFactory() {
+#ifdef MOZ_PASSWORD_MANAGER
   Services.obs.addObserver(this, "passwordmgr-crypto-login", true);
+#endif
 }
 
 LoginManagerAuthPromptFactory.prototype = {
   classID: Components.ID("{749e62f4-60ae-4569-a8a2-de78b649660e}"),
   QueryInterface: ChromeUtils.generateQI([
     "nsIPromptFactory",
+#ifdef MOZ_PASSWORD_MANAGER
     "nsIObserver",
     "nsISupportsWeakReference",
+#endif
   ]),
 
   // Tracks pending auth prompts per top level browser and hash key.
@@ -105,13 +112,18 @@ LoginManagerAuthPromptFactory.prototype = {
   // This enables us to consolidate auth prompts with the same browser and
   // hashkey (level, origin, realm).
   _pendingPrompts: new WeakMap(),
+#ifdef MOZ_PASSWORD_MANAGER
   _pendingSavePrompts: new WeakMap(),
+#endif
+
   // We use a separate bucket for when we don't have a browser.
   // _noBrowser -> hashkey -> prompt
   _noBrowser: {},
   // Promise used to defer prompts if the password manager isn't ready when
   // they're called.
+#ifdef MOZ_PASSWORD_MANAGER
   _uiBusyPromise: null,
+
   _uiBusyResolve: null,
 
   observe(_subject, topic, _data) {
@@ -121,6 +133,7 @@ LoginManagerAuthPromptFactory.prototype = {
       this._uiBusyResolve?.();
     }
   },
+#endif
 
   getPrompt(aWindow, aIID) {
     var prompt = new LoginManagerAuthPrompter().QueryInterface(aIID);
@@ -141,6 +154,7 @@ LoginManagerAuthPromptFactory.prototype = {
     return this._pendingPrompts.get(browser)?.get(hashKey);
   },
 
+#ifdef MOZ_PASSWORD_MANAGER
   _dismissPendingSavePrompt(browser) {
     this._pendingSavePrompts.get(browser)?.dismiss();
     this._pendingSavePrompts.delete(browser);
@@ -149,6 +163,7 @@ LoginManagerAuthPromptFactory.prototype = {
   _setPendingSavePrompt(browser, prompt) {
     this._pendingSavePrompts.set(browser, prompt);
   },
+#endif
 
   _setPendingPrompt(prompt, hashKey) {
     let browser = prompt.prompter.browser || this._noBrowser;
@@ -172,6 +187,7 @@ LoginManagerAuthPromptFactory.prototype = {
     }
   },
 
+#ifdef MOZ_PASSWORD_MANAGER
   async _waitForLoginsUI(prompt) {
     await this._uiBusyPromise;
 
@@ -209,12 +225,15 @@ LoginManagerAuthPromptFactory.prototype = {
     });
     await this._uiBusyPromise;
   },
+#endif
 
   async _doAsyncPrompt(prompt, hashKey) {
     this._setPendingPrompt(prompt, hashKey);
 
     // UI might be busy due to the primary password dialog. Wait for it to close.
+#ifdef MOZ_PASSWORD_MANAGER
     await this._waitForLoginsUI(prompt);
+#endif
 
     let ok = false;
     let promptAborted = false;
@@ -318,6 +337,7 @@ LoginManagerAuthPrompter.prototype = {
   },
 
   // Whether we are in private browsing mode
+#ifdef MOZ_PASSWORD_MANAGER
   get _inPrivateBrowsing() {
     if (this._chromeWindow) {
       return PrivateBrowsingUtils.isWindowPrivate(this._chromeWindow);
@@ -337,6 +357,7 @@ LoginManagerAuthPrompter.prototype = {
     }
     return lazy.LoginHelper.privateBrowsingCaptureEnabled;
   },
+#endif
 
   /* ---------- nsIAuthPrompt prompts ---------- */
 
@@ -401,6 +422,7 @@ LoginManagerAuthPrompter.prototype = {
       );
     }
 
+#ifdef MOZ_PASSWORD_MANAGER
     let foundLogins = null;
     let canRememberLogin = false;
     var selectedLogin = null;
@@ -446,6 +468,8 @@ LoginManagerAuthPrompter.prototype = {
     }
 
     let autofilled = !!aPassword.value;
+#endif
+
     var ok = Services.prompt.promptUsernameAndPassword(
       this._chromeWindow,
       aDialogTitle,
@@ -454,6 +478,7 @@ LoginManagerAuthPrompter.prototype = {
       aPassword
     );
 
+#ifdef MOZ_PASSWORD_MANAGER
     if (!ok || !canRememberLogin) {
       return {
         ok,
@@ -503,6 +528,8 @@ LoginManagerAuthPrompter.prototype = {
       );
     }
 
+#endif
+
     return {
       ok,
       username: aUsername.value,
@@ -540,6 +567,7 @@ LoginManagerAuthPrompter.prototype = {
       );
     }
 
+#ifdef MOZ_PASSWORD_MANAGER
     var [origin, realm, username] = this._getRealmInfo(aPasswordRealm);
 
     username = decodeURIComponent(username);
@@ -575,6 +603,8 @@ LoginManagerAuthPrompter.prototype = {
       }
     }
 
+#endif
+
     var ok = Services.prompt.promptPassword(
       this._chromeWindow,
       aDialogTitle,
@@ -582,6 +612,7 @@ LoginManagerAuthPrompter.prototype = {
       aPassword
     );
 
+#ifdef MOZ_PASSWORD_MANAGER
     if (ok && canRememberLogin && aPassword.value) {
       let newLogin = new LoginInfo(
         origin,
@@ -595,6 +626,8 @@ LoginManagerAuthPrompter.prototype = {
 
       await Services.logins.addLoginAsync(newLogin);
     }
+
+#endif
 
     // returning the provided password
     return {
@@ -617,6 +650,7 @@ LoginManagerAuthPrompter.prototype = {
    * arguments to let callers know the login can't be saved because we don't
    * know whether it's http or https.
    */
+#ifdef MOZ_PASSWORD_MANAGER
   _getRealmInfo(aRealmString) {
     var httpRealm = /^.+ \(.+\)$/;
     if (httpRealm.test(aRealmString)) {
@@ -634,15 +668,19 @@ LoginManagerAuthPrompter.prototype = {
 
     return [formattedOrigin, formattedOrigin + pathname, uri.username];
   },
+#endif
 
   async promptAuthInternal(aChannel, aLevel, aAuthInfo) {
+#ifdef MOZ_PASSWORD_MANAGER
     var selectedLogin = null;
     var epicfail = false;
-    var canAutologin = false;
     var foundLogins;
     let autofilled = false;
+#endif
     let origin, httpRealm;
+    var ok = false;
 
+#ifdef MOZ_PASSWORD_MANAGER
     try {
       // If the user submits a login but it fails, we need to remove the
       // notification prompt that was displayed. Conveniently, the user will
@@ -688,7 +726,7 @@ LoginManagerAuthPrompter.prototype = {
           !PrivateBrowsingUtils.permanentPrivateBrowsing
         ) {
           this.log("Autologin enabled, skipping auth prompt.");
-          canAutologin = true;
+          ok = true;
         }
       }
 
@@ -702,7 +740,13 @@ LoginManagerAuthPrompter.prototype = {
       console.error("LoginManagerAuthPrompter: Epic fail in promptAuth:", e);
     }
 
-    var ok = canAutologin;
+#else
+    ({ displayHost: origin, realm: httpRealm } = PromptUtils.getAuthTarget(
+      aChannel,
+      aAuthInfo
+    ));
+#endif
+
     let browser = this._browser;
     let baseDomain;
 
@@ -752,6 +796,7 @@ LoginManagerAuthPrompter.prototype = {
       PromptAbuseHelper.resetPromptAbuseCounter(baseDomain, browser);
     }
 
+#ifdef MOZ_PASSWORD_MANAGER
     if (!ok || !canRememberLogin || epicfail) {
       return ok;
     }
@@ -801,6 +846,8 @@ LoginManagerAuthPrompter.prototype = {
     } catch (e) {
       console.error("LoginManagerAuthPrompter: Fail2 in promptAuth:", e);
     }
+
+#endif
 
     return ok;
   },
@@ -904,6 +951,7 @@ LoginManagerAuthPrompter.prototype = {
 
   /* ---------- Internal Methods ---------- */
 
+#ifdef MOZ_PASSWORD_MANAGER
   async _updateLogin(login, aNewLogin) {
     var now = Date.now();
     var propBag = Cc["@mozilla.org/hash-property-bag;1"].createInstance(
@@ -923,6 +971,7 @@ LoginManagerAuthPrompter.prototype = {
     // both a use and a save/update. See bug 1640096.
     await Services.logins.modifyLoginAsync(login, propBag);
   },
+#endif
 
   /**
    * Given a content DOM window, returns the chrome window and browser it's in.
@@ -946,6 +995,7 @@ LoginManagerAuthPrompter.prototype = {
    * is the same as some other existing login. So, pick a login with a
    * matching username, or return null.
    */
+#ifdef MOZ_PASSWORD_MANAGER
   _repickSelectedLogin(foundLogins, username) {
     for (var i = 0; i < foundLogins.length; i++) {
       if (foundLogins[i].username == username) {
@@ -954,6 +1004,7 @@ LoginManagerAuthPrompter.prototype = {
     }
     return null;
   },
+#endif
 
   /**
    * Can be called as:

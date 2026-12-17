@@ -37,6 +37,7 @@ export class QuickActionsLoaderMessaging {
    * Replaces the registered actions with those of the matching messages.
    */
   static async load() {
+
     await lazy.ASRouter.waitForInitialized;
     let messages = await lazy.ASRouter.handleMessageRequest(
       /** @type {any} */ ({ template: "urlbar_action", returnAll: true })

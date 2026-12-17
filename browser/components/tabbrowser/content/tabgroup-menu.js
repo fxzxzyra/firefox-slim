@@ -13,23 +13,15 @@
   const { TabStateFlusher } = ChromeUtils.importESModule(
     "moz-src:///browser/components/sessionstore/TabStateFlusher.sys.mjs"
   );
-  const { ContentSharingUtils } = ChromeUtils.importESModule(
-    "moz-src:///browser/components/sharing/ContentSharingUtils.sys.mjs"
-  );
   const lazy = {};
   ChromeUtils.defineESModuleGetters(lazy, {
+    ContentSharingUtils:
+      "moz-src:///browser/components/sharing/ContentSharingUtils.sys.mjs",
     AIWindow:
       "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
     AIWindowMenu:
       "moz-src:///browser/components/aiwindow/ui/modules/AIWindowMenu.sys.mjs",
   });
-
-  ChromeUtils.importESModule(
-    "chrome://browser/content/genai/content/model-optin.mjs",
-    {
-      global: "current",
-    }
-  );
 
   class MozTabbrowserTabGroupMenu extends MozXULElement {
     static COLORS = [
@@ -361,6 +353,7 @@
     #suggestionsOptin;
     #suggestionsRunToken;
 
+#ifdef MOZ_ML
     constructor() {
       super();
       XPCOMUtils.defineLazyPreferenceGetter(
@@ -395,6 +388,7 @@
         this.#onSmartTabGroupsPrefChange.bind(this)
       );
     }
+#endif
 
     connectedCallback() {
       if (this._initialized) {
@@ -537,7 +531,7 @@
       });
 
       this.#commandButtons.shareTabGroup.addEventListener("command", () => {
-        ContentSharingUtils.handleShareTabGroup(this.activeGroup);
+        lazy.ContentSharingUtils.handleShareTabGroup(this.activeGroup);
         this.close();
       });
 
@@ -559,6 +553,7 @@
 
     get smartTabGroupsEnabled() {
       return (
+        AppConstants.MOZ_ML &&
         Services.locale.appLocaleAsBCP47.startsWith("en") &&
         this.smartTabGroupsUserEnabled &&
         this.smartTabGroupsFeatureConfigEnabled &&
@@ -569,6 +564,7 @@
 
     get smartTabGroupsPrefEnabled() {
       return (
+        AppConstants.MOZ_ML &&
         this.smartTabGroupsUserEnabled &&
         this.smartTabGroupsFeatureConfigEnabled &&
         this.smartTabGroupsOptin
@@ -673,6 +669,10 @@
       if (!this.smartTabGroupsEnabled || this.#smartTabGroupsInitiated) {
         return;
       }
+      ChromeUtils.importESModule(
+        "chrome://browser/content/genai/content/model-optin.mjs",
+        { global: "current" }
+      );
       const { SmartTabGroupingManager } = ChromeUtils.importESModule(
         "moz-src:///browser/components/tabbrowser/SmartTabGrouping.sys.mjs"
       );
@@ -1029,12 +1029,12 @@
       }
 
       this.#commandButtons.shareTabGroup.hidden =
-        !ContentSharingUtils.isEnabled;
+        !AppConstants.MOZ_FXA || !lazy.ContentSharingUtils.isEnabled;
       this.#commandButtons.createAITab.hidden =
-        !lazy.AIWindowMenu.canShowAITabMenu(
+        !(AppConstants.MOZ_ML && lazy.AIWindowMenu.canShowAITabMenu(
           window,
           this.activeGroup?.tabs.map(tab => tab.linkedBrowser.currentURI) ?? []
-        );
+        ));
     }
 
     on_popuphidden() {

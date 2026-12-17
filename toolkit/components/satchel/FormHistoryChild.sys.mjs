@@ -10,7 +10,10 @@ ChromeUtils.defineESModuleGetters(lazy, {
   FormHistory: "resource://gre/modules/FormHistory.sys.mjs",
   FormHistoryAutoCompleteResult:
     "resource://gre/modules/FormHistoryAutoComplete.sys.mjs",
+#ifdef MOZ_FIREFOX_RELAY
   FormScenarios: "resource://gre/modules/FormScenarios.sys.mjs",
+#endif
+
   adaptExternalAutocompleteItem: "resource://gre/modules/FillHelpers.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
 });
@@ -45,7 +48,7 @@ export class FormHistoryChild extends JSWindowActorChild {
     }
   }
 
-  #repopulateAutocompletePopup() {
+#literal   #repopulateAutocompletePopup() {
     const input = lazy.gFormFillService.QueryInterface(Ci.nsIAutoCompleteInput);
     if (!input.popupOpen) {
       return;
@@ -70,7 +73,7 @@ export class FormHistoryChild extends JSWindowActorChild {
     return input.name || input.id;
   }
 
-  #onDOMFormBeforeSubmit(form) {
+#literal   #onDOMFormBeforeSubmit(form) {
     if (
       !lazy.gEnabled ||
       lazy.PrivateBrowsingUtils.isContentWindowPrivate(form.documentGlobal)
@@ -103,9 +106,12 @@ export class FormHistoryChild extends JSWindowActorChild {
 
       // Bug 1780571, Bug 394612: If Login Manager marked this input, don't save it.
       // The login manager will deal with remembering it.
+#ifdef MOZ_PASSWORD_MANAGER
       if (this.manager.getActor("LoginManager")?.isLoginManagerField(input)) {
         continue;
       }
+#endif
+
 
       // Don't save values when @autocomplete is "off" or has a sensitive field name.
       const autocompleteInfo = input.getAutocompleteInfo();
@@ -164,11 +170,23 @@ export class FormHistoryChild extends JSWindowActorChild {
    */
   getAutoCompleteSearchOption(input) {
     const inputName = FormHistoryChild.getInputName(input);
+#ifdef MOZ_FIREFOX_RELAY
     const scenarioName = lazy.FormScenarios.detect({ input }).signUpForm
       ? "SignUpFormScenario"
       : "";
+#endif
 
-    return { inputName, inputType: input.type, scenarioName };
+    return {
+      inputName,
+      inputType: input.type,
+#ifndef MOZ_PASSWORD_MANAGER
+      isWebAuthn: input.getAutocompleteInfo?.()?.credentialType === "webauthn",
+      hasBeenTypePassword: input.hasBeenTypePassword,
+#endif
+#ifdef MOZ_FIREFOX_RELAY
+      scenarioName,
+#endif
+    };
   }
 
   /**
@@ -179,6 +197,11 @@ export class FormHistoryChild extends JSWindowActorChild {
    * @returns {boolean} true if we shold search for autocomplete entries
    */
   shouldSearchForAutoComplete(input) {
+#ifndef MOZ_PASSWORD_MANAGER
+    if (input.getAutocompleteInfo?.()?.credentialType === "webauthn") {
+      return true;
+    }
+#endif
     if (!lazy.gEnabled) {
       return false;
     }
@@ -240,7 +263,7 @@ export class FormHistoryChild extends JSWindowActorChild {
     return acResult;
   }
 
-  #isTextControl(input) {
+#literal   #isTextControl(input) {
     return [
       "text",
       "email",

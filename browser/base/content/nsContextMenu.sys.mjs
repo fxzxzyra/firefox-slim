@@ -20,8 +20,11 @@ ChromeUtils.defineESModuleGetters(lazy, {
   GenAI: "moz-src:///browser/components/genai/GenAI.sys.mjs",
   LinkPreview: "moz-src:///browser/components/genai/LinkPreview.sys.mjs",
   LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
+#ifdef MOZ_PASSWORD_MANAGER
   LoginManagerContextMenu:
     "resource://gre/modules/LoginManagerContextMenu.sys.mjs",
+#endif
+
   NetUtil: "resource://gre/modules/NetUtil.sys.mjs",
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
@@ -41,7 +44,9 @@ ChromeUtils.defineESModuleGetters(lazy, {
 
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+#ifdef MOZ_PDFJS
 import { PdfJsContextMenu } from "resource://pdf.js/PdfJsContextMenu.sys.mjs";
+#endif
 
 ChromeUtils.defineLazyGetter(lazy, "ReferrerInfo", () =>
   Components.Constructor(
@@ -122,7 +127,7 @@ export class nsContextMenu {
    *
    * @type {Promise<{sourceLanguage: string, targetLanguage: string}>}
    */
-  #translationsLangPairPromise;
+#literal   #translationsLangPairPromise;
 
   /**
    * Cancels the login lookup for this menu once the menu is gone, so that a
@@ -131,7 +136,7 @@ export class nsContextMenu {
    *
    * @type {?AbortController}
    */
-  #passwordItemsAbortController = null;
+#literal   #passwordItemsAbortController = null;
 
   /**
    * Settles once the asynchronous part of the password manager items has been
@@ -139,7 +144,7 @@ export class nsContextMenu {
    *
    * @type {Promise<void>}
    */
-  #passwordItemsReady = Promise.resolve();
+#literal   #passwordItemsReady = Promise.resolve();
 
   constructor(aXulMenu, aIsShift) {
     this.window = aXulMenu.documentGlobal;
@@ -355,7 +360,9 @@ export class nsContextMenu {
     this.hasTextFragments = context.hasTextFragments;
     this.textFragmentURL = null;
 
+#ifdef MOZ_PDFJS
     this.pdfjsContextMenu = new PdfJsContextMenu(this, context);
+#endif
   } // setContext
 
   hiding(aXulMenu) {
@@ -370,6 +377,7 @@ export class nsContextMenu {
     this.window.InlineSpellCheckerUI.clearSuggestionsFromMenu();
     this.window.InlineSpellCheckerUI.clearDictionaryListFromMenu();
     this.window.InlineSpellCheckerUI.uninit();
+#ifdef MOZ_PASSWORD_MANAGER
     if (
       Cu.isESModuleLoaded(
         "resource://gre/modules/LoginManagerContextMenu.sys.mjs"
@@ -377,6 +385,8 @@ export class nsContextMenu {
     ) {
       lazy.LoginManagerContextMenu.clearLoginsFromMenu(this.document);
     }
+#endif
+
 
     // This handler self-deletes, only run it if it is still there:
     if (this._onPopupHiding) {
@@ -396,12 +406,17 @@ export class nsContextMenu {
     this.initClipboardItems();
     this.initMediaPlayerItems();
     this.initLeaveDOMFullScreenItems();
+#ifdef MOZ_PASSWORD_MANAGER
     this.initPasswordManagerItems();
+#endif
+
     this.initViewSourceItems();
     this.initScreenshotItem();
     this.initPasswordControlItems();
     this.initTextFragmentItems();
+#ifdef MOZ_PDFJS
     this.pdfjsContextMenu.initItems();
+#endif
 
     this.showHideSeparators(aXulMenu);
     if (!aXulMenu.showHideSeparators) {
@@ -528,7 +543,7 @@ export class nsContextMenu {
       "browser.tabs.splitView.enabled"
     );
     let currentTabInSplitView = !!window.gBrowser?.selectedTab?.splitview;
-    let showSmartWindow = lazy.AIWindow.isAIWindowEnabled();
+    let showSmartWindow = AppConstants.MOZ_ML && lazy.AIWindow.isAIWindowEnabled();
     this.showItem("context-openlink", shouldShow && !isWindowPrivate);
     this.showItem(
       "context-openlinkprivate",
@@ -547,7 +562,7 @@ export class nsContextMenu {
     this.showItem("context-openlinkincurrent", this.onPlainTextLink);
     this.showItem(
       "context-previewlink",
-      lazy.LinkPreview.shouldShowContextMenu(this)
+      (AppConstants.MOZ_ML && lazy.LinkPreview.shouldShowContextMenu(this))
     );
     let isHiddenTab = !!window.gBrowser?.getTabForBrowser(this.browser)?.hidden;
     let isPinnedTab = !!window.gBrowser?.getTabForBrowser(this.browser)?.pinned;
@@ -937,17 +952,21 @@ export class nsContextMenu {
       "context-turn-on-highlight-menu",
       this.isTextSelected &&
         !this.onTextInput &&
-        lazy.GenAI.canTurnOnSelectionMenu(this.window)
+        (AppConstants.MOZ_ML && lazy.GenAI.canTurnOnSelectionMenu(this.window))
     );
-    lazy.GenAI.buildAskChatMenu(document.getElementById("context-ask-chat"), {
-      browser: this.browser,
-      selectionInfo: this.selectionInfo,
-      showItem: this.showItem.bind(this),
-      source: "page",
-    });
+    if (AppConstants.MOZ_ML) {
+      lazy.GenAI.buildAskChatMenu(document.getElementById("context-ask-chat"), {
+        browser: this.browser,
+        selectionInfo: this.selectionInfo,
+        showItem: this.showItem.bind(this),
+        source: "page",
+      });
+    } else {
+      this.showItem("context-ask-chat", false);
+    }
     this.showItem(
       "context-create-aitab",
-      lazy.AIWindowMenu.canShowAITabMenu(this.window, [this.browser.currentURI])
+      (AppConstants.MOZ_ML && lazy.AIWindowMenu.canShowAITabMenu(this.window, [this.browser.currentURI]))
     );
 
     // srcdoc cannot be opened separately due to concerns about web
@@ -1209,6 +1228,7 @@ export class nsContextMenu {
     }
   }
 
+#ifdef MOZ_PASSWORD_MANAGER
   initPasswordManagerItems() {
     let { document } = this;
     let showUseSavedLogin = false;
@@ -1270,13 +1290,17 @@ export class nsContextMenu {
       );
     } finally {
       const documentURI = this.contentData?.documentURIObject;
+#ifdef MOZ_FIREFOX_RELAY
       const showRelay =
         this.contentData?.context.showRelay &&
         lazy.LoginHelper.getLoginOrigin(documentURI?.spec);
+#endif
 
       this.showItem("fill-login", showUseSavedLogin);
       this.showItem("fill-login-generated-password", showGenerate);
+#ifdef MOZ_FIREFOX_RELAY
       this.showItem("use-relay-mask", showRelay);
+#endif
       this.showItem("manage-saved-logins", showManage);
       this.setItemAttr(
         "fill-login-generated-password",
@@ -1286,12 +1310,17 @@ export class nsContextMenu {
       this.setItemAttr(
         "passwordmgr-items-separator",
         "ensureHidden",
-        showUseSavedLogin || showGenerate || showManage || showRelay
+        showUseSavedLogin || showGenerate || showManage
+#ifdef MOZ_FIREFOX_RELAY
+          || showRelay
+#endif
           ? null
           : true
       );
     }
   }
+#endif
+
 
   /**
    * Settles once the password manager items are done being filled in, which
@@ -1312,6 +1341,7 @@ export class nsContextMenu {
    * @param {AbortSignal} signal
    *        Signalled when the menu these items were looked up for is gone.
    */
+#ifdef MOZ_PASSWORD_MANAGER
   async updatePasswordManagerSubMenuItems(document, formOrigin, signal) {
     const fragment = await lazy.LoginManagerContextMenu.addLoginsToMenu(
       this.targetIdentifier,
@@ -1332,9 +1362,12 @@ export class nsContextMenu {
 
     this.setItemAttr("passwordmgr-items-separator", "ensureHidden", null);
   }
+#endif
+
 
   initSyncItems() {
-    this.syncItemsShown = this.window.gSync.updateContentContextMenu(this);
+    this.syncItemsShown =
+      AppConstants.MOZ_SERVICES_SYNC && this.window.gSync.updateContentContextMenu(this);
   }
 
   initViewSourceItems() {
@@ -1451,22 +1484,31 @@ export class nsContextMenu {
     this.actor.toggleRevealPassword(this.targetIdentifier);
   }
 
+#ifdef MOZ_PASSWORD_MANAGER
   openPasswordManager() {
     lazy.LoginHelper.openPasswordManager(this.window, {
       entryPoint: "Contextmenu",
     });
   }
+#endif
 
+
+#ifdef MOZ_FIREFOX_RELAY
   useRelayMask() {
     const documentURI = this.contentData?.documentURIObject;
     const aOrigin = lazy.LoginHelper.getLoginOrigin(documentURI?.spec);
     this.actor.useRelayMask(this.targetIdentifier, aOrigin);
   }
+#endif
 
+#ifdef MOZ_PASSWORD_MANAGER
   useGeneratedPassword() {
     lazy.LoginManagerContextMenu.useGeneratedPassword(this.targetIdentifier);
   }
+#endif
 
+
+#ifdef MOZ_PASSWORD_MANAGER
   isLoginForm() {
     let loginFillInfo = this.contentData?.loginFillInfo;
     let documentURI = this.contentData?.documentURIObject;
@@ -1480,6 +1522,8 @@ export class nsContextMenu {
       this.browser.contentPrincipal.spec != "resource://pdf.js/web/viewer.html"
     );
   }
+#endif
+
 
   inspectNode() {
     return lazy.DevToolsShim.inspectNode(
@@ -2498,7 +2542,7 @@ export class nsContextMenu {
    *
    * @returns {boolean}
    */
-  #canStripParams(uri = this.linkURI) {
+#literal   #canStripParams(uri = this.linkURI) {
     if (!uri) {
       return false;
     }
@@ -2555,7 +2599,9 @@ export class nsContextMenu {
     return (
       this.onTextInput &&
       this.onSearchField &&
+#ifdef MOZ_PASSWORD_MANAGER
       !this.isLoginForm() &&
+#endif
       (uri.schemeIs("http") || uri.schemeIs("https")) &&
       Services.policies.isAllowed("installSearchEngine")
     );
@@ -2766,7 +2812,7 @@ export class nsContextMenu {
    *
    * @returns {string} The text to translate.
    */
-  #getTextToTranslate() {
+#literal   #getTextToTranslate() {
     if (this.isTextSelected) {
       // If there is an active selection, we will always offer to translate.
       return this.selectionInfo.fullText.trim();
@@ -2801,7 +2847,8 @@ export class nsContextMenu {
     const translateSelectionItem = this.document.getElementById(
       "context-translate-selection"
     );
-    const translationsEnabled = lazy.TranslationsParent.AIFeature.isEnabled;
+    const translationsEnabled =
+      AppConstants.MOZ_ML && lazy.TranslationsParent.AIFeature.isEnabled;
     const selectTranslationsEnabled = Services.prefs.getBoolPref(
       "browser.translations.select.enable"
     );
@@ -2917,7 +2964,7 @@ export class nsContextMenu {
     }
   }
 
-  #updateSearchMenuitem({
+#literal   #updateSearchMenuitem({
     menuitem,
     isContextRelevant,
     searchTerms,

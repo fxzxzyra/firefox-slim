@@ -1678,13 +1678,17 @@ class HTMLInputElement final : public TextControlElement,
    * Call MaybeDispatchPasswordEvent or MaybeDispatchUsernameEvent
    * in order to dispatch LoginManager events.
    */
+#ifdef MOZ_PASSWORD_MANAGER
   void MaybeDispatchLoginManagerEvents(HTMLFormElement* aForm);
+#endif
 
   /**
    * Fire an event when the password input field is removed from the DOM tree.
    * This is now only used by the password manager and formautofill.
    */
+#ifdef MOZ_CREDENTIAL_STORAGE
   void MaybeFireInputPasswordRemoved();
+#endif
 
   /**
    * Checks if aDateTimeInputType should be supported.

@@ -19,7 +19,9 @@
 #include "mozilla/BackgroundHangMonitor.h"
 #include "mozilla/BasePrincipal.h"
 #include "mozilla/ClearOnShutdown.h"
+#ifdef MOZ_CONTENT_ANALYSIS
 #include "mozilla/ClipboardContentAnalysisChild.h"
+#endif
 #include "mozilla/ClipboardReadRequestChild.h"
 #include "mozilla/Components.h"
 #include "mozilla/FOGIPC.h"

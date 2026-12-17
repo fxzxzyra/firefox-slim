@@ -171,15 +171,24 @@ document.addEventListener(
         case "context-savepage":
           gContextMenu.savePageAs();
           break;
+#ifdef MOZ_PASSWORD_MANAGER
         case "fill-login-generated-password":
           gContextMenu.useGeneratedPassword();
           break;
+#endif
+
+#ifdef MOZ_FIREFOX_RELAY
         case "use-relay-mask":
           gContextMenu.useRelayMask();
           break;
+#endif
+
+#ifdef MOZ_PASSWORD_MANAGER
         case "manage-saved-logins":
           gContextMenu.openPasswordManager();
           break;
+#endif
+
         case "context-reveal-password":
           gContextMenu.toggleRevealPassword();
           break;
@@ -283,7 +292,7 @@ document.addEventListener(
           gContextMenu.removeAllTextFragments();
           break;
       }
-      if (event.target.id.startsWith("context-pdfjs-")) {
+      if (AppConstants.MOZ_PDFJS && event.target.id.startsWith("context-pdfjs-")) {
         gContextMenu.pdfjsContextMenu.cmd(event.target.id);
       }
     });
@@ -346,7 +355,7 @@ document.addEventListener(
         updateEditUIVisibility();
       }
       // Reset Send Tab exposure tracking when context menu closes
-      gSync._resetSendTabExposureTracking();
+      window.gSync?._resetSendTabExposureTracking();
     });
 
     // The command events bubble up to the popup element.

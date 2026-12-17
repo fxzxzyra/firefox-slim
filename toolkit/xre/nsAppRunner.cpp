@@ -351,7 +351,9 @@ bool gIsGtest = false;
 bool gKioskMode = false;
 int gKioskMonitor = -1;
 
+#ifdef MOZ_CONTENT_ANALYSIS
 bool gAllowContentAnalysisArgPresent = false;
+#endif
 
 constinit nsString gAbsoluteArgv0Path;
 
@@ -4778,7 +4780,7 @@ int XREMain::XRE_mainInit(bool* aExitFlag) {
     gKioskMonitor = atoi(kioskMonitorNumber);
   }
 
-#if defined(NIGHTLY_BUILD)
+#if defined(NIGHTLY_BUILD) && defined(MOZ_CONTENT_ANALYSIS)
   if (XRE_IsParentProcess()) {
     gAllowContentAnalysisArgPresent =
         CheckArg("allow-content-analysis", nullptr, CheckArgFlag::None) ==

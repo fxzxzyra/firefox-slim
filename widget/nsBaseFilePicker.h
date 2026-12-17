@@ -97,6 +97,7 @@ class nsBaseFilePicker : public nsIFilePicker {
   // about: page) are also excluded.
   bool IsContentInitiated() const;
 
+#ifdef MOZ_CONTENT_ANALYSIS
   using ContentAnalysisPromise =
       mozilla::MozPromise<nsCOMArray<nsIFile>, nsresult, true>;
 
@@ -110,6 +111,7 @@ class nsBaseFilePicker : public nsIFilePicker {
   RefPtr<ContentAnalysisPromise> CheckContentAnalysis(
       nsCOMArray<nsIFile>&& aFiles);
 
+#endif
   bool mAddToRecentDocs = true;
   nsCOMPtr<nsIFile> mDisplayDirectory;
   nsString mDisplaySpecialDirectory;

@@ -745,7 +745,19 @@ class PDFHandlerInfoWrapper extends InternalHandlerInfoWrapper {
   }
 
   get preventInternalViewing() {
-    return Services.prefs.getBoolPref("pdfjs.disabled");
+    return !AppConstants.MOZ_PDFJS || Services.prefs.getBoolPref("pdfjs.disabled");
+  }
+
+  get alwaysAskBeforeHandling() {
+    return (
+      (this.preventInternalViewing &&
+        this.preferredAction === Ci.nsIHandlerInfo.handleInternally) ||
+      super.alwaysAskBeforeHandling
+    );
+  }
+
+  set alwaysAskBeforeHandling(value) {
+    super.alwaysAskBeforeHandling = value;
   }
 
   // PDF is always shown in the list, but the 'show internally' option is

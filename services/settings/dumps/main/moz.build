@@ -5,16 +5,25 @@
 if CONFIG["MOZ_BUILD_APP"] == "browser":
     # These collections are only referenced from browser/
     FINAL_TARGET_FILES.defaults.settings.main += [
-        "ai-window-prompts.json",
         "language-dictionaries.json",
-        "newtab-section-layouts.json",
-        "newtab-sections-ordering.json",
-        "newtab-wallpapers-v2.json",
         "search-telemetry-v2.json",
-        "sites-classification.json",
-        "top-sites.json",
-        "urlbar-persisted-search-terms.json"
-   ]
+        "urlbar-persisted-search-terms.json",
+    ]
+
+    if CONFIG["MOZ_ML"]:
+        FINAL_TARGET_FILES.defaults.settings.main += ["ai-window-prompts.json"]
+
+    if CONFIG["MOZ_NEWTAB"]:
+        FINAL_TARGET_FILES.defaults.settings.main += [
+            "newtab-section-layouts.json",
+            "newtab-sections-ordering.json",
+            "newtab-wallpapers-v2.json",
+            "sites-classification.json",
+            "top-sites.json",
+        ]
+
+    if CONFIG["MOZ_PASSWORD_MANAGER"]:
+        FINAL_TARGET_FILES.defaults.settings.main += ["websites-with-shared-credential-backends.json"]
 
 # These collections are referenced in toolkit/ or other core code, however
 # Android/iOS don't use/want the dumps.
@@ -26,22 +35,22 @@ if not CONFIG["MOZ_BUILD_APP"].startswith("mobile/"):
         "example.json",
         "hijack-blocklists.json",
         "moz-essential-domain-fallbacks.json",
-        "password-rules.json",
         "search-config-icons.json",
         "search-config-v2.json",
         "search-config-v3.json",
         "search-default-override-allowlist.json",
-        "translations-models.json",
-        "translations-wasm.json",
         "url-classifier-skip-urls.json",
         "url-parser-default-unknown-schemes-interventions.json",
-        "websites-with-shared-credential-backends.json",
     ]
 
-# These collections are referenced in toolkit/ or other core code.
-FINAL_TARGET_FILES.defaults.settings.main += [
-    "password-recipes.json",
-]
+    if CONFIG["MOZ_ML"]:
+        FINAL_TARGET_FILES.defaults.settings.main += [
+            "translations-models.json",
+            "translations-wasm.json",
+        ]
+
+    if CONFIG["MOZ_PASSWORD_RULES"]:
+        FINAL_TARGET_FILES.defaults.settings.main += ["password-rules.json"]
 
 # These search config icons only apply to desktop.
 if CONFIG["MOZ_BUILD_APP"] == "browser":
@@ -141,3 +150,6 @@ if CONFIG["MOZ_BUILD_APP"] == "browser":
         "search-config-icons/fed4f021-ff3e-942a-010e-afa43fda2136",
         "search-config-icons/fed4f021-ff3e-942a-010e-afa43fda2136.meta.json",
     ]
+
+if CONFIG["MOZ_PASSWORD_MANAGER"]:
+    FINAL_TARGET_FILES.defaults.settings.main += ["password-recipes.json"]

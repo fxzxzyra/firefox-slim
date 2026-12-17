@@ -9,6 +9,8 @@
 // newtab extension still get homepage configuration UI. The `home`
 // group (Firefox Home content) stays in newtab.
 
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
 import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
 import { createDefaultBrowserConfig } from "chrome://browser/content/preferences/config/default-browser.mjs";
@@ -27,7 +29,10 @@ ChromeUtils.defineESModuleGetters(lazy, {
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
 });
 
-const DEFAULT_HOMEPAGE_URL = "about:home";
+const DEFAULT_HOMEPAGE_URL = AppConstants.MOZ_NEWTAB
+  ? "about:home"
+  : "about:blank";
+const DEFAULT_HOMEPAGE_OPTION = AppConstants.MOZ_NEWTAB ? "home" : "blank";
 const HOMEPAGE_OVERRIDE_KEY = "homepage_override";
 const URL_OVERRIDES_TYPE = "url_overrides";
 const NEW_TAB_KEY = "newTabURL";
@@ -239,7 +244,7 @@ function setupHomepageGroup(prefWindow) {
         }
         switch (prefVal) {
           case DEFAULT_HOMEPAGE_URL:
-            return "home";
+            return DEFAULT_HOMEPAGE_OPTION;
           case BLANK_HOMEPAGE_URL:
             return "blank";
           // Custom value can be any string so leaving it as default value to catch
@@ -297,7 +302,11 @@ function setupHomepageGroup(prefWindow) {
       getControlConfig(config) {
         // `config` is retained across renders, so filter back to the
         // static builtins before reattaching the current extension entries.
-        let builtinValues = new Set(["home", "blank", "custom"]);
+        let builtinValues = new Set(
+          AppConstants.MOZ_NEWTAB
+            ? ["home", "blank", "custom"]
+            : ["blank", "custom"]
+        );
         let builtinOptions = config.options.filter(o =>
           builtinValues.has(o.value)
         );
@@ -432,7 +441,7 @@ function setupHomepageGroup(prefWindow) {
       if (activeId) {
         return activeId;
       }
-      return prefVal ? "home" : "blank";
+      return AppConstants.MOZ_NEWTAB && prefVal ? "home" : "blank";
     },
     set(inputVal) {
       if (inputVal === "home" || inputVal === "blank") {
@@ -470,7 +479,9 @@ function setupHomepageGroup(prefWindow) {
     getControlConfig(config) {
       // `config` is retained across renders, so filter back to the
       // static builtins before reattaching the current extension entries.
-      let builtinValues = new Set(["home", "blank"]);
+      let builtinValues = new Set(
+        AppConstants.MOZ_NEWTAB ? ["home", "blank"] : ["blank"]
+      );
       let builtinOptions = config.options.filter(o =>
         builtinValues.has(o.value)
       );
@@ -488,14 +499,15 @@ function setupHomepageGroup(prefWindow) {
     deps: ["homepageNewWindows", "homepageNewTabs"],
     disabled: ({ homepageNewWindows, homepageNewTabs }) => {
       return (
-        homepageNewWindows.value === "home" && homepageNewTabs.value === "home"
+        homepageNewWindows.value === DEFAULT_HOMEPAGE_OPTION &&
+        homepageNewTabs.value === DEFAULT_HOMEPAGE_OPTION
       );
     },
     onUserClick: (e, { homepageNewWindows, homepageNewTabs }) => {
       e.preventDefault();
 
-      homepageNewWindows.value = "home";
-      homepageNewTabs.value = "home";
+      homepageNewWindows.value = DEFAULT_HOMEPAGE_OPTION;
+      homepageNewTabs.value = DEFAULT_HOMEPAGE_OPTION;
     },
   });
 
@@ -512,10 +524,14 @@ function setupHomepageGroup(prefWindow) {
         control: "moz-select",
         l10nId: "home-homepage-new-windows",
         options: [
-          {
-            value: "home",
-            l10nId: "home-mode-choice-default-fx",
-          },
+          ...(AppConstants.MOZ_NEWTAB
+            ? [
+                {
+                  value: "home",
+                  l10nId: "home-mode-choice-default-fx",
+                },
+              ]
+            : []),
           { value: "blank", l10nId: "home-mode-choice-blank" },
           { value: "custom", l10nId: "home-mode-choice-custom" },
         ],
@@ -532,10 +548,14 @@ function setupHomepageGroup(prefWindow) {
         control: "moz-select",
         l10nId: "home-homepage-new-tabs",
         options: [
-          {
-            value: "home",
-            l10nId: "home-mode-choice-default-fx",
-          },
+          ...(AppConstants.MOZ_NEWTAB
+            ? [
+                {
+                  value: "home",
+                  l10nId: "home-mode-choice-default-fx",
+                },
+              ]
+            : []),
           { value: "blank", l10nId: "home-mode-choice-blank" },
         ],
       },

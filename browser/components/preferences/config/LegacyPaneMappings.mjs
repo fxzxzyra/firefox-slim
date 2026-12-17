@@ -9,6 +9,11 @@
 // convention, so they mix camelCase ("dnsOverHttps") and kebab-case
 // ("migrate-autoclose"). When adding an entry, use the anchor ID form
 // from the legacy caller verbatim.
+const { AppConstants } = ChromeUtils.importESModule(
+  "resource://gre/modules/AppConstants.sys.mjs"
+);
+const accountCategory = AppConstants.MOZ_FXA ? "sync" : "general";
+
 export const LEGACY_PANE_MAPPINGS = new Map([
   ["privacy-permissions", { category: "permissionsData" }],
 
@@ -22,7 +27,7 @@ export const LEGACY_PANE_MAPPINGS = new Map([
   ["privacy-doh", { category: "privacy", subcategory: "dnsOverHttps" }],
   ["search-firefoxSuggest", { category: "search", subcategory: "locationBar" }],
 
-  ["general", { category: "sync" }],
+  ["general", { category: accountCategory }],
   ["general-layout", { category: "appearance", subcategory: "layout" }],
   [
     "general-update-box-group",
@@ -45,14 +50,14 @@ export const LEGACY_PANE_MAPPINGS = new Map([
     { category: "tabsBrowsing", subcategory: "highlight-to-search" },
   ],
 
-  ["general-migrate", { category: "sync", subcategory: "migrate" }],
+  ["general-migrate", { category: accountCategory, subcategory: "migrate" }],
   [
     "general-migrate-autoclose",
-    { category: "sync", subcategory: "migrate-autoclose" },
+    { category: accountCategory, subcategory: "migrate-autoclose" },
   ],
   [
     "general-importBrowserData",
-    { category: "sync", subcategory: "importBrowserData" },
+    { category: accountCategory, subcategory: "importBrowserData" },
   ],
 
   ["general-drm", { category: "tabsBrowsing", subcategory: "drm" }],

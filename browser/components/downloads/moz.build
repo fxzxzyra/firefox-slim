@@ -8,7 +8,6 @@ with Files("*"):
 JAR_MANIFESTS += ["jar.mn"]
 
 MOZ_SRC_FILES += [
-    "DownloadsCommon.sys.mjs",
     "DownloadSpamProtection.sys.mjs",
     "DownloadsTaskbar.sys.mjs",
     "DownloadsViewableInternally.sys.mjs",
@@ -26,3 +25,7 @@ with Files("**"):
 XPCSHELL_TESTS_MANIFESTS += ["test/unit/xpcshell.toml"]
 BROWSER_CHROME_MANIFESTS += ["test/browser/browser.toml"]
 MOCHITEST_CHROME_MANIFESTS += ["test/chrome/chrome.toml"]
+
+OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.downloads += [
+    "DownloadsCommon.sys.mjs",
+]

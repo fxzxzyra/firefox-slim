@@ -24,7 +24,10 @@ const lazy = XPCOMUtils.declareLazy({
   DownloadUtils: "resource://gre/modules/DownloadUtils.sys.mjs",
   ExtensionSettingsStore:
     "resource://gre/modules/ExtensionSettingsStore.sys.mjs",
+#ifdef MOZ_FIREFOX_RELAY
   FirefoxRelay: "resource://gre/modules/FirefoxRelay.sys.mjs",
+#endif
+
   Management: "resource://gre/modules/Extension.sys.mjs",
   PrivacyMetricsService:
     "moz-src:///browser/components/protections/PrivacyMetricsService.sys.mjs",
@@ -309,6 +312,22 @@ export class PrivacySettingHelpers {
   }
 }
 
+const PASSWORD_SAVING_ENABLED = lazy.AppConstants.MOZ_PASSWORD_MANAGER;
+
+#ifdef MOZ_FIREFOX_RELAY
+const RELAY_INTEGRATION_ENABLED =
+  PASSWORD_SAVING_ENABLED &&
+  Services.prefs.getStringPref("signon.firefoxRelay.feature", "disabled") !=
+    "disabled";
+#endif
+
+if (PASSWORD_SAVING_ENABLED) {
+  ChromeUtils.importESModule(
+    "chrome://browser/content/preferences/config/passwords-autofill.mjs",
+    { global: "current" }
+  );
+}
+
 const SECURITY_PRIVACY_STATUS_CARD_ENABLED =
   Services.prefs.getBoolPref("browser.settings-redesign.enabled", false) ||
   Services.prefs.getBoolPref(
@@ -500,10 +519,14 @@ if (SECURITY_PRIVACY_STATUS_CARD_ENABLED) {
       id: "browser.preferences.config_warning.warningThirdPartyCookies.dismissed",
       type: "bool",
     },
-    {
-      id: "browser.preferences.config_warning.warningPasswordManager.dismissed",
-      type: "bool",
-    },
+    ...(PASSWORD_SAVING_ENABLED
+      ? [
+          {
+            id: "browser.preferences.config_warning.warningPasswordManager.dismissed",
+            type: "bool",
+          },
+        ]
+      : []),
     {
       id: "browser.preferences.config_warning.warningPopupBlocker.dismissed",
       type: "bool",
@@ -681,11 +704,17 @@ SettingGroupManager.registerGroups({
           "search-l10n-ids": "global-privacy-control-search",
         },
       },
-      {
-        id: "relayIntegration",
-        l10nId: "preferences-privacy-relay-available",
-        supportPage: "firefox-relay-integration",
-      },
+#ifdef MOZ_FIREFOX_RELAY
+      ...(RELAY_INTEGRATION_ENABLED
+        ? [
+            {
+              id: "relayIntegration",
+              l10nId: "preferences-privacy-relay-available",
+              supportPage: "firefox-relay-integration",
+            },
+          ]
+        : []),
+#endif
       {
         id: "dntRemoval",
         l10nId: "do-not-track-removal3",
@@ -1512,6 +1541,7 @@ SettingGroupManager.registerGroups({
       },
     ],
   },
+#ifdef MOZ_FXA
   ipprotection: {
     subcategory: "vpn",
     l10nId: "ip-protection-description-1",
@@ -1623,6 +1653,8 @@ SettingGroupManager.registerGroups({
       },
     ],
   },
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
   privacyPanel: {
     iconSrc: "chrome://devtools/skin/images/globe.svg",
     l10nId: "privacy-panel-settings-header",
@@ -1635,6 +1667,8 @@ SettingGroupManager.registerGroups({
       },
     ],
   },
+#endif
+
 });
 
 Preferences.addSetting({
@@ -1642,11 +1676,15 @@ Preferences.addSetting({
   pref: "browser.urlbar.trustPanel.featureGate",
 });
 
+#ifdef MOZ_PASSWORD_MANAGER
 Preferences.addSetting({
   id: "trustPanelBreachAlertsFeatureGate",
   pref: "browser.urlbar.trustPanel.breachAlerts.featureGate",
 });
+#endif
 
+
+#ifdef MOZ_PASSWORD_MANAGER
 Preferences.addSetting({
   id: "trustPanelBreachAlertsMain",
   pref: "browser.urlbar.trustPanel.breachAlerts",
@@ -1654,6 +1692,8 @@ Preferences.addSetting({
   visible: ({ trustPanelFeatureGate, trustPanelBreachAlertsFeatureGate }) =>
     trustPanelFeatureGate.value && trustPanelBreachAlertsFeatureGate.value,
 });
+#endif
+
 
 /**
  * This class is used to create Settings that are used to warn the user about
@@ -1850,17 +1890,19 @@ if (SECURITY_PRIVACY_STATUS_CARD_ENABLED) {
     )
   );
 
-  Preferences.addSetting(
-    new WarningSettingConfig(
-      "warningPasswordManager",
-      {
-        enabled: "signon.rememberSignons",
-      },
-      ({ enabled }) => !enabled.value && !enabled.locked,
-      true,
-      "services.passwordSavingEnabled"
-    )
-  );
+  if (PASSWORD_SAVING_ENABLED) {
+    Preferences.addSetting(
+      new WarningSettingConfig(
+        "warningPasswordManager",
+        {
+          enabled: "signon.rememberSignons",
+        },
+        ({ enabled }) => !enabled.value && !enabled.locked,
+        true,
+        "services.passwordSavingEnabled"
+      )
+    );
+  }
 
   Preferences.addSetting(
     new WarningSettingConfig(
@@ -1934,10 +1976,14 @@ if (SECURITY_PRIVACY_STATUS_CARD_ENABLED) {
       l10nId: "security-privacy-issue-warning-third-party-cookies",
       id: "warningThirdPartyCookies",
     },
-    {
-      l10nId: "security-privacy-issue-warning-password-manager",
-      id: "warningPasswordManager",
-    },
+    ...(PASSWORD_SAVING_ENABLED
+      ? [
+          {
+            l10nId: "security-privacy-issue-warning-password-manager",
+            id: "warningPasswordManager",
+          },
+        ]
+      : []),
     {
       l10nId: "security-privacy-issue-warning-popup-blocker",
       id: "warningPopupBlocker",
@@ -2099,7 +2145,7 @@ if (SECURITY_PRIVACY_STATUS_CARD_ENABLED) {
     },
   });
 }
-
+#ifdef MOZ_FXA
 Preferences.addSetting({
   id: "ipProtectionVisible",
   pref: "browser.ipProtection.enabled",
@@ -2536,42 +2582,47 @@ Preferences.addSetting({
     !ipProtectionSubscribedToVpn.value &&
     !ipProtectionUpgradeNotAvailable.value,
 });
-
+#endif
 Preferences.addSetting({
   id: "gpcEnabled",
   pref: "privacy.globalprivacycontrol.enabled",
 });
-Preferences.addSetting({
-  id: "relayFeature",
-  pref: "signon.firefoxRelay.feature",
-});
-Preferences.addSetting({
-  id: "relayIntegration",
-  deps: ["savePasswords", "relayFeature"],
-  visible: () => {
-    return lazy.FirefoxRelay.isAvailable;
-  },
-  disabled: ({ savePasswords, relayFeature }) => {
-    return !savePasswords.value || relayFeature.pref.locked;
-  },
-  get() {
-    return lazy.FirefoxRelay.isAvailable && !lazy.FirefoxRelay.isDisabled;
-  },
-  set(checked) {
-    if (checked) {
-      lazy.FirefoxRelay.markAsAvailable();
-    } else {
-      lazy.FirefoxRelay.markAsDisabled();
-    }
-  },
-  onUserChange(checked) {
-    if (checked) {
-      Glean.relayIntegration.enabledPrefChange.record();
-    } else {
-      Glean.relayIntegration.disabledPrefChange.record();
-    }
-  },
-});
+#ifdef MOZ_FIREFOX_RELAY
+if (RELAY_INTEGRATION_ENABLED) {
+  Preferences.addSetting({
+    id: "relayFeature",
+    pref: "signon.firefoxRelay.feature",
+  });
+  Preferences.addSetting({
+    id: "relayIntegration",
+    deps: ["savePasswords", "relayFeature"],
+    visible: () => {
+      return lazy.FirefoxRelay.isAvailable;
+    },
+    disabled: ({ savePasswords, relayFeature }) => {
+      return !savePasswords.value || relayFeature.pref.locked;
+    },
+    get() {
+      return lazy.FirefoxRelay.isAvailable && !lazy.FirefoxRelay.isDisabled;
+    },
+    set(checked) {
+      if (checked) {
+        lazy.FirefoxRelay.markAsAvailable();
+      } else {
+        lazy.FirefoxRelay.markAsDisabled();
+      }
+    },
+    onUserChange(checked) {
+      if (checked) {
+        Glean.relayIntegration.enabledPrefChange.record();
+      } else {
+        Glean.relayIntegration.disabledPrefChange.record();
+      }
+    },
+  });
+}
+#endif
+
 Preferences.addSetting({
   id: "dntHeaderEnabled",
   pref: "privacy.donottrackheader.enabled",

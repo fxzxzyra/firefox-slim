@@ -54,14 +54,26 @@ var { PrivateBrowsingUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/PrivateBrowsingUtils.sys.mjs"
 );
 
-var { Weave } = ChromeUtils.importESModule(
-  "resource://services-sync/main.sys.mjs"
-);
+if (AppConstants.MOZ_SERVICES_SYNC) {
+  var { Weave } = ChromeUtils.importESModule(
+    "resource://services-sync/main.sys.mjs"
+  );
+}
 
-var { FxAccounts, getFxAccountsSingleton } = ChromeUtils.importESModule(
-  "resource://gre/modules/FxAccounts.sys.mjs"
+if (AppConstants.MOZ_FXA) {
+  var { FxAccounts, getFxAccountsSingleton } = ChromeUtils.importESModule(
+    "resource://gre/modules/FxAccounts.sys.mjs"
+  );
+  var fxAccounts = getFxAccountsSingleton();
+}
+
+#ifdef MOZ_MORE_FROM_MOZILLA
+XPCOMUtils.defineLazyScriptGetter(
+  this,
+  "gMoreFromMozillaPane",
+  "chrome://browser/content/preferences/moreFromMozilla.js"
 );
-var fxAccounts = getFxAccountsSingleton();
+#endif
 
 var TAB_SESSION_ID = crypto.randomUUID();
 
@@ -104,7 +116,10 @@ ChromeUtils.defineESModuleGetters(this, {
   ExtensionSettingsStore:
     "resource://gre/modules/ExtensionSettingsStore.sys.mjs",
   FileUtils: "resource://gre/modules/FileUtils.sys.mjs",
+#ifdef MOZ_FIREFOX_RELAY
   FirefoxRelay: "resource://gre/modules/FirefoxRelay.sys.mjs",
+#endif
+
   HomePage: "resource:///modules/HomePage.sys.mjs",
   LangPackMatcher: "moz-src:///intl/locale/LangPackMatcher.sys.mjs",
   LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
@@ -247,13 +262,33 @@ var focusHistory = new FocusHistory();
  */
 var gCurrentHistoryEntryId = null;
 
+const PANE_FEATURES = Object.freeze({
+#ifdef MOZ_MORE_FROM_MOZILLA
+  moreFromMozilla: Services.prefs.getBoolPref(
+    "browser.preferences.moreFromMozilla",
+    true
+  ),
+#endif
+
+  manageAddresses: AppConstants.MOZ_FORM_AUTOFILL,
+  managePayments: AppConstants.MOZ_FORM_AUTOFILL,
+  managePersonalInfo: AppConstants.MOZ_FORM_AUTOFILL,
+  passwordsAutofill:
+    AppConstants.MOZ_PASSWORD_MANAGER ||
+    AppConstants.MOZ_FORM_AUTOFILL,
+  dnsOverHttps: !(
+    Services.prefs.prefIsLocked("network.trr.mode") &&
+    Services.prefs.getIntPref("network.trr.mode", 0) == 5
+  ),
+});
+
 /**
  * Register initial config-based setting panes here. If you need to register a
  * pane elsewhere, use {@link SettingPaneManager['registerPane']}.
  *
  * @type {Record<string, SettingPaneConfig>}
  */
-const CONFIG_PANES = Object.freeze({
+const CONFIG_PANES = {
   about: {
     l10nId: "about-firefox-header",
     iconSrc: "chrome://browser/skin/sidebar/firefox.svg",
@@ -287,6 +322,7 @@ const CONFIG_PANES = Object.freeze({
     iconSrc: "chrome://global/skin/icons/eye.svg",
     visible: () => srdSectionPrefs.all,
   },
+#ifdef MOZ_ML
   ai: {
     l10nId: "preferences-ai-controls-header3",
     iconSrc: "chrome://global/skin/icons/highlights.svg",
@@ -295,6 +331,7 @@ const CONFIG_PANES = Object.freeze({
     visible: () =>
       Services.prefs.getBoolPref("browser.preferences.aiControls", false),
   },
+#endif
   downloads: {
     l10nId: "pane-downloads3",
     iconSrc: "chrome://browser/skin/downloads/downloads.svg",
@@ -309,7 +346,7 @@ const CONFIG_PANES = Object.freeze({
     groupIds: [
       "httpsOnly",
       "networkProxy",
-      "privacyPanel",
+      ...(AppConstants.MOZ_PASSWORD_MANAGER ? ["privacyPanel"] : []),
       "browsingProtection",
       "certificates",
     ],
@@ -353,7 +390,12 @@ const CONFIG_PANES = Object.freeze({
   home: {
     l10nId: "home-section",
     iconSrc: "chrome://browser/skin/home.svg",
-    groupIds: ["defaultBrowserHome", "startupHome", "homepage", "home"],
+    groupIds: [
+      "defaultBrowserHome",
+      "startupHome",
+      "homepage",
+      ...(AppConstants.MOZ_NEWTAB ? ["home"] : []),
+    ],
     module: "chrome://browser/content/preferences/config/home-startup.mjs",
   },
   languages: {
@@ -362,7 +404,7 @@ const CONFIG_PANES = Object.freeze({
     groupIds: [
       "browserLanguage",
       "websiteLanguage",
-      "translations",
+      ...(AppConstants.MOZ_ML ? ["translations"] : []),
       "spellCheck",
     ],
     module: "chrome://browser/content/preferences/config/languages.mjs",
@@ -384,6 +426,7 @@ const CONFIG_PANES = Object.freeze({
     module:
       "chrome://browser/content/preferences/config/passwords-autofill.mjs",
   },
+#ifdef MOZ_ML
   manageMemories: {
     parent: "personalizeSmartWindow",
     l10nId: "ai-window-manage-memories-header",
@@ -391,6 +434,7 @@ const CONFIG_PANES = Object.freeze({
     module: "chrome://browser/content/preferences/config/aiFeatures.mjs",
     supportPage: "smart-window-memories",
   },
+#endif
   managePayments: {
     parent: "passwordsAutofill",
     l10nId: "autofill-payment-methods-manage-payments-title",
@@ -400,7 +444,8 @@ const CONFIG_PANES = Object.freeze({
       "chrome://browser/content/preferences/config/passwords-autofill.mjs",
   },
   profiles: {
-    parent: srdSectionEnabled("sync") ? "sync" : "general",
+    parent:
+      AppConstants.MOZ_FXA && srdSectionEnabled("sync") ? "sync" : "general",
     l10nId: "preferences-profiles-group-header",
     groupIds: ["profilePane"],
   },
@@ -425,6 +470,7 @@ const CONFIG_PANES = Object.freeze({
         : [],
     module: "chrome://browser/content/preferences/config/notifications.mjs",
   },
+#ifdef MOZ_ML
   personalizeSmartWindow: {
     parent: "ai",
     l10nId: "ai-window-personalize-header",
@@ -433,10 +479,18 @@ const CONFIG_PANES = Object.freeze({
     groupIds: ["assistantDefaultGroup", "assistantModelGroup", "memoriesGroup"],
     module: "chrome://browser/content/preferences/config/aiFeatures.mjs",
   },
+#endif
   passwordsAutofill: {
     l10nId: "preferences-passwords-autofill-header",
     iconSrc: "chrome://browser/skin/login.svg",
-    groupIds: ["passwords", "payments", "addresses", "personalInfo"],
+    groupIds: [
+      ...(AppConstants.MOZ_PASSWORD_MANAGER
+        ? ["passwords"]
+        : []),
+      ...(PANE_FEATURES.manageAddresses
+        ? ["payments", "addresses", "personalInfo"]
+        : []),
+    ],
     module:
       "chrome://browser/content/preferences/config/passwords-autofill.mjs",
     visible: () => srdSectionEnabled("passwordsAutofill"),
@@ -448,11 +502,11 @@ const CONFIG_PANES = Object.freeze({
       "securityPrivacyStatus",
       "securityPrivacyWarnings",
       "etpStatus",
-      "ipprotection",
+      ...(AppConstants.MOZ_FXA ? ["ipprotection"] : []),
       "cookiesAndSiteData2",
       "history2",
       "nonTechnicalPrivacy2",
-      "dnsOverHttps",
+      ...(PANE_FEATURES.dnsOverHttps ? ["dnsOverHttps"] : []),
       "connectionLink",
     ],
     module: "chrome://browser/content/preferences/config/privacy.mjs",
@@ -471,6 +525,7 @@ const CONFIG_PANES = Object.freeze({
     module: "chrome://browser/content/preferences/config/search.mjs",
     replaces: "search",
   },
+#ifdef MOZ_FXA
   sync: {
     l10nId: "account-sync-section",
     iconSrc: "chrome://browser/skin/fxa/avatar-empty.svg",
@@ -482,11 +537,13 @@ const CONFIG_PANES = Object.freeze({
       "importBrowserData",
       "profiles",
       "backup",
-      "referrals",
+      ...(AppConstants.MOZ_REFERRALS ? ["referrals"] : []),
     ],
     module: "chrome://browser/content/preferences/config/account-sync.mjs",
     replaces: "sync",
   },
+#endif
+#ifdef MOZ_MORE_FROM_MOZILLA
   moreFromMozilla: {
     l10nId: "more-from-moz-page-header",
     iconSrc: "chrome://browser/skin/preferences/mozilla-16.svg",
@@ -495,6 +552,8 @@ const CONFIG_PANES = Object.freeze({
     visible: () => NimbusFeatures.moreFromMozilla.getVariable("enabled"),
     replaces: "moreFromMozilla",
   },
+#endif
+
   tabsBrowsing: {
     l10nId: "tabs-browsing-section",
     groupIds: [
@@ -510,6 +569,7 @@ const CONFIG_PANES = Object.freeze({
     module: "chrome://browser/content/preferences/config/tabs-browsing.mjs",
     visible: () => srdSectionEnabled("tabsBrowsing"),
   },
+#ifdef MOZ_ML
   translations: {
     parent: srdSectionEnabled("languages") ? "languages" : "general",
     l10nId: "settings-translations-subpage-header",
@@ -521,19 +581,36 @@ const CONFIG_PANES = Object.freeze({
     module: "chrome://browser/content/preferences/config/translations.mjs",
     visible: () => srdSectionEnabled("translations"),
   },
+#endif
+#ifdef MOZ_FXA
   vpnSiteRules: {
     parent: "privacy",
     l10nId: "ip-protection-site-rules-header-1",
     groupIds: ["vpnSiteRules"],
     replaces: "privacy",
   },
+#endif
   containers: {
     parent: srdSectionEnabled("tabsBrowsing") ? "tabsBrowsing" : "general",
     l10nId: "containers-section-header2",
     groupIds: ["containers", "siteContainers"],
     module: "chrome://browser/content/preferences/config/containers.mjs",
   },
-});
+};
+
+if (!AppConstants.MOZ_FXA) {
+  CONFIG_PANES.general = {
+    l10nId: "pane-general-title",
+    groupIds: ["defaultBrowserSync", "importBrowserData", "profiles", "backup"],
+    module: "chrome://browser/content/preferences/config/general.mjs",
+  };
+}
+for (const [id, enabled] of Object.entries(PANE_FEATURES)) {
+  if (!enabled) {
+    delete CONFIG_PANES[id];
+  }
+}
+Object.freeze(CONFIG_PANES);
 
 var gLastCategory = { category: undefined, subcategory: undefined };
 const gXULDOMParser = new DOMParser();
@@ -599,7 +676,7 @@ function init_all() {
   // immediately when recipes are expected to be available, before
   // firefoxLabs.mjs loads on first navigation. The module itself updates
   // this cache when features are (un)available.
-  if (ExperimentAPI.labsEnabled) {
+  if (PANE_FEATURES.experimental && ExperimentAPI.labsEnabled) {
     document.getElementById("category-experimental").hidden =
       Services.prefs.getBoolPref(
         "browser.preferences.experimental.hidden",
@@ -610,17 +687,29 @@ function init_all() {
   // The Sync category needs to be the last of the "real" categories
   // registered and initialized since many tests wait for the
   // "sync-pane-loaded" observer notification before starting the test.
-  let accountsEnabled = Services.prefs.getBoolPref(
-    "identity.fxaccounts.enabled"
-  );
-  let categorySync = document.getElementById("category-sync");
-  if (redesignEnabled) {
-    categorySync.setAttribute("data-l10n-id", "pane-account-sync-title2");
-    categorySync.iconSrc = "chrome://browser/skin/fxa/avatar-empty.svg";
-    categorySync.hidden = false;
-  } else if (accountsEnabled) {
-    categorySync.hidden = false;
-    register_module("paneSync", gSyncPane);
+  if (AppConstants.MOZ_FXA) {
+    let accountsEnabled = Services.prefs.getBoolPref(
+      "identity.fxaccounts.enabled"
+    );
+    let categorySync = document.getElementById("category-sync");
+    if (redesignEnabled) {
+      categorySync.setAttribute("data-l10n-id", "pane-account-sync-title2");
+      categorySync.iconSrc = "chrome://browser/skin/fxa/avatar-empty.svg";
+      categorySync.hidden = false;
+    } else if (accountsEnabled) {
+      categorySync.hidden = false;
+      register_module("paneSync", gSyncPane);
+    }
+  } else {
+    document.getElementById("category-general").hidden = false;
+  }
+  for (const node of document.querySelectorAll("#categories [view]")) {
+    const id = internalPrefCategoryNameToFriendlyName(
+      node.getAttribute("view")
+    );
+    if (PANE_FEATURES[id] === false) {
+      node.remove();
+    }
   }
   register_module("paneSearchResults", gSearchResultsPane);
   for (let [id, config] of Object.entries(CONFIG_PANES)) {
@@ -652,7 +741,8 @@ function init_all() {
         module: "chrome://browser/content/preferences/config/browser-icon.mjs",
       });
     }
-  } else {
+#ifdef MOZ_MORE_FROM_MOZILLA
+  } else if (PANE_FEATURES.moreFromMozilla) {
     NimbusFeatures.moreFromMozilla.recordExposureEvent({ once: true });
     if (NimbusFeatures.moreFromMozilla.getVariable("enabled")) {
       document.getElementById("category-more-from-mozilla").hidden = false;
@@ -660,6 +750,7 @@ function init_all() {
         NimbusFeatures.moreFromMozilla.getVariable("template");
       register_module("paneMoreFromMozilla", gMoreFromMozillaPane);
     }
+#endif
   }
 
   gSearchResultsPane.init();
@@ -760,10 +851,11 @@ async function gotoPref(
 ) {
   let redesignEnabled = srdSectionPrefs.all;
   let categories = document.getElementById("categories");
-  const kDefaultCategoryInternalName = redesignEnabled
+  const useSyncDefault = redesignEnabled && AppConstants.MOZ_FXA;
+  const kDefaultCategoryInternalName = useSyncDefault
     ? "paneSync"
     : "paneGeneral";
-  const kDefaultCategory = redesignEnabled ? "sync" : "general";
+  const kDefaultCategory = useSyncDefault ? "sync" : "general";
   let hash = document.location.hash;
   let category = aCategory || hash.substring(1) || kDefaultCategoryInternalName;
 

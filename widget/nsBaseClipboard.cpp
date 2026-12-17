@@ -4,7 +4,9 @@
 
 #include "nsBaseClipboard.h"
 
+#ifdef MOZ_CONTENT_ANALYSIS
 #include "ContentAnalysis.h"
+#endif
 #include "mozilla/AutoRestore.h"
 #include "mozilla/Components.h"
 #include "mozilla/ErrorResult.h"
@@ -92,6 +94,7 @@ class UserConfirmationRequest final
           (mRequestingWindowContext && aRequestingWindowContext))) {
       return false;
     }
+#ifdef MOZ_CONTENT_ANALYSIS
     // Only check requesting window contexts if content analysis is active
     nsCOMPtr<nsIContentAnalysis> contentAnalysis =
         mozilla::components::nsIContentAnalysis::Service();
@@ -105,6 +108,9 @@ class UserConfirmationRequest final
       return true;
     }
     return mRequestingWindowContext->Id() == aRequestingWindowContext->Id();
+#else
+    return true;
+#endif
   }
 
   nsIClipboard::ClipboardType ClipboardType() const { return mClipboardType; }
@@ -356,10 +362,12 @@ nsBaseClipboard::~nsBaseClipboard() {
       request = nullptr;
     }
   }
+#ifdef MOZ_CONTENT_ANALYSIS
   if (mPendingCopy) {
     mPendingCopy->Complete(NS_ERROR_ABORT);
     mPendingCopy = nullptr;
   }
+#endif
 }
 
 NS_IMPL_ISUPPORTS(nsBaseClipboard, nsIClipboard)
@@ -387,6 +395,7 @@ void nsBaseClipboard::SetDataWithCompletion(
               /* aCheckContentAnalysis */ true, std::move(aCompletion));
 }
 
+#ifdef MOZ_CONTENT_ANALYSIS
 bool nsBaseClipboard::NeedsCopyContentAnalysis(
     nsITransferable* aTransferable, ClipboardType aWhichClipboard,
     mozilla::dom::WindowContext* aWindowContext) {
@@ -499,6 +508,7 @@ void nsBaseClipboard::OnCopyContentAnalysisResult(ClipboardType aWhichClipboard,
               [pendingCopy](nsresult aRv) { pendingCopy->Complete(aRv); });
 }
 
+#endif
 nsresult nsBaseClipboard::SetDataImpl(
     nsITransferable* aTransferable, nsIClipboardOwner* aOwner,
     ClipboardType aWhichClipboard, mozilla::dom::WindowContext* aWindowContext,
@@ -555,7 +565,9 @@ nsresult nsBaseClipboard::SetDataImpl(
 
   // Actually changing the clipboard supersedes any copy still awaiting a
   // verdict for it.
+#ifdef MOZ_CONTENT_ANALYSIS
   CancelPendingCopy(aWhichClipboard, NS_ERROR_ABORT);
+#endif
 
   // Ask Content Analysis whether web content is permitted to copy this data.
   // The check is asynchronous on this (the parent's main) thread, as the agent
@@ -563,6 +575,7 @@ nsresult nsBaseClipboard::SetDataImpl(
   // Copies from content processes are nonetheless synchronous from the page's
   // point of view: the content process blocks in a sync IPC call that
   // ClipboardContentAnalysisParent only answers once aCompletion has run.
+#ifdef MOZ_CONTENT_ANALYSIS
   if (aCheckContentAnalysis &&
       NeedsCopyContentAnalysis(aTransferable, aWhichClipboard,
                                aWindowContext)) {
@@ -586,6 +599,7 @@ nsresult nsBaseClipboard::SetDataImpl(
                                           aTransferable, callback);
     return NS_OK;
   }
+#endif
 
   clipboardCache->Clear();
 
@@ -699,6 +713,7 @@ NS_IMETHODIMP nsBaseClipboard::GetDataIfSmallerThanNative(
       mozilla::StaticPrefs::widget_clipboard_use_cached_data_enabled()) {
     if (NS_SUCCEEDED(
             GetDataFromClipboardCache(aTransferable, aWhichClipboard))) {
+#ifdef MOZ_CONTENT_ANALYSIS
       if (!mozilla::contentanalysis::ContentAnalysis::
               CheckClipboardContentAnalysisSync(
                   this, aWindowContext->Canonical(), aTransferable,
@@ -706,6 +721,7 @@ NS_IMETHODIMP nsBaseClipboard::GetDataIfSmallerThanNative(
         aTransferable->ClearAllData();
         return NS_ERROR_CONTENT_BLOCKED;
       }
+#endif
       return NS_OK;
     }
   }
@@ -741,12 +757,14 @@ NS_IMETHODIMP nsBaseClipboard::GetDataIfSmallerThanNative(
     return NS_ERROR_CLIPBOARD_TOO_BIG;
   }
 
+#ifdef MOZ_CONTENT_ANALYSIS
   if (!mozilla::contentanalysis::ContentAnalysis::
           CheckClipboardContentAnalysisSync(this, aWindowContext->Canonical(),
                                             aTransferable, aWhichClipboard)) {
     aTransferable->ClearAllData();
     return NS_ERROR_CONTENT_BLOCKED;
   }
+#endif
 
   return NS_OK;
 }
@@ -1070,7 +1088,9 @@ NS_IMETHODIMP nsBaseClipboard::EmptyClipboard(ClipboardType aWhichClipboard) {
 
   // Emptying the clipboard supersedes any copy still awaiting a verdict, so
   // that a late "allow" doesn't repopulate what we just cleared.
+#ifdef MOZ_CONTENT_ANALYSIS
   CancelPendingCopy(aWhichClipboard, NS_ERROR_ABORT);
+#endif
 
   {
     mozilla::AutoRestore<bool> mutating(mMutatingNativeClipboard);
@@ -1503,6 +1523,7 @@ NS_IMETHODIMP nsBaseClipboard::ClipboardDataSnapshot::GetData(
 
   MOZ_ASSERT(mClipboard);
 
+#ifdef MOZ_CONTENT_ANALYSIS
   auto contentAnalysisCallback =
       mozilla::MakeRefPtr<mozilla::contentanalysis::ContentAnalysisCallback>(
           [transferable = nsCOMPtr{aTransferable},
@@ -1515,6 +1536,7 @@ NS_IMETHODIMP nsBaseClipboard::ClipboardDataSnapshot::GetData(
             }
           });
 
+#endif
   if (mFromCache) {
     const auto* clipboardCache =
         mClipboard->GetClipboardCacheIfValid(mClipboardType);
@@ -1524,11 +1546,15 @@ NS_IMETHODIMP nsBaseClipboard::ClipboardDataSnapshot::GetData(
     MOZ_DIAGNOSTIC_ASSERT(clipboardCache->GetSequenceNumber() ==
                           mSequenceNumber);
     if (NS_SUCCEEDED(clipboardCache->GetData(aTransferable))) {
+#ifdef MOZ_CONTENT_ANALYSIS
       mozilla::contentanalysis::ContentAnalysis::CheckClipboardContentAnalysis(
           mClipboard,
           mRequestingWindowContext ? mRequestingWindowContext->Canonical()
                                    : nullptr,
           aTransferable, mClipboardType, contentAnalysisCallback);
+#else
+      aCallback->OnComplete(NS_OK);
+#endif
       return NS_OK;
     }
 
@@ -1540,10 +1566,12 @@ NS_IMETHODIMP nsBaseClipboard::ClipboardDataSnapshot::GetData(
   // valid after we get the result.
   GetDataInternal(
       std::move(flavors), 0, aTransferable,
-      [callback = nsCOMPtr{aCallback}, self = RefPtr{this},
-       transferable = nsCOMPtr{aTransferable},
-       contentAnalysisCallback =
-           std::move(contentAnalysisCallback)](nsresult aResult) mutable {
+      [callback = nsCOMPtr{aCallback}, self = RefPtr{this}
+#ifdef MOZ_CONTENT_ANALYSIS
+       , transferable = nsCOMPtr{aTransferable},
+       contentAnalysisCallback = std::move(contentAnalysisCallback)
+#endif
+      ](nsresult aResult) mutable {
         if (NS_FAILED(aResult)) {
           callback->OnComplete(aResult);
           return;
@@ -1554,6 +1582,7 @@ NS_IMETHODIMP nsBaseClipboard::ClipboardDataSnapshot::GetData(
           callback->OnComplete(NS_ERROR_NOT_AVAILABLE);
           return;
         }
+#ifdef MOZ_CONTENT_ANALYSIS
         mozilla::contentanalysis::ContentAnalysis::
             CheckClipboardContentAnalysis(
                 self->mClipboard,
@@ -1561,6 +1590,9 @@ NS_IMETHODIMP nsBaseClipboard::ClipboardDataSnapshot::GetData(
                     ? self->mRequestingWindowContext->Canonical()
                     : nullptr,
                 transferable, self->mClipboardType, contentAnalysisCallback);
+#else
+        callback->OnComplete(NS_OK);
+#endif
       });
   return NS_OK;
 }
@@ -1601,6 +1633,7 @@ NS_IMETHODIMP nsBaseClipboard::ClipboardDataSnapshot::GetDataSync(
     MOZ_DIAGNOSTIC_ASSERT(clipboardCache->GetSequenceNumber() ==
                           mSequenceNumber);
     if (NS_SUCCEEDED(clipboardCache->GetData(aTransferable))) {
+#ifdef MOZ_CONTENT_ANALYSIS
       bool shouldAllowContent = mozilla::contentanalysis::ContentAnalysis::
           CheckClipboardContentAnalysisSync(
               mClipboard,
@@ -1612,6 +1645,9 @@ NS_IMETHODIMP nsBaseClipboard::ClipboardDataSnapshot::GetDataSync(
       }
       aTransferable->ClearAllData();
       return NS_ERROR_CONTENT_BLOCKED;
+#else
+      return NS_OK;
+#endif
     }
 
     // At this point we can't satisfy the request from cache data so let's look
@@ -1632,6 +1668,7 @@ NS_IMETHODIMP nsBaseClipboard::ClipboardDataSnapshot::GetDataSync(
     }
   }
 
+#ifdef MOZ_CONTENT_ANALYSIS
   bool shouldAllowContent = mozilla::contentanalysis::ContentAnalysis::
       CheckClipboardContentAnalysisSync(
           mClipboard,
@@ -1643,6 +1680,9 @@ NS_IMETHODIMP nsBaseClipboard::ClipboardDataSnapshot::GetDataSync(
   }
   aTransferable->ClearAllData();
   return NS_ERROR_CONTENT_BLOCKED;
+#else
+  return NS_OK;
+#endif
 }
 
 bool nsBaseClipboard::ClipboardDataSnapshot::IsValid() {

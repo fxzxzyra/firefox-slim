@@ -32,8 +32,6 @@ if CONFIG["OS_ARCH"] == "WINNT":
     ]
 
 EXTRA_JS_MODULES += [
-    "DownloadCore.sys.mjs",
-    "DownloadIntegration.sys.mjs",
     "DownloadLegacy.sys.mjs",
     "DownloadList.sys.mjs",
     "DownloadPaths.sys.mjs",
@@ -47,7 +45,7 @@ XPCOM_MANIFESTS += [
 ]
 
 if CONFIG["MOZ_PLACES"]:
-    EXTRA_JS_MODULES += [
+    EXTRA_PP_JS_MODULES += [
         "DownloadHistory.sys.mjs",
     ]
 
@@ -59,3 +57,5 @@ with Files("**"):
 SOURCE_HEADERS += [
     "DownloadPlatform.h",
 ]
+
+EXTRA_PP_JS_MODULES += ["DownloadCore.sys.mjs", "DownloadIntegration.sys.mjs"]

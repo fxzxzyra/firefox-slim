@@ -5,7 +5,9 @@
 
 #include "nsBaseFilePicker.h"
 
+#ifdef MOZ_CONTENT_ANALYSIS
 #include "ContentAnalysis.h"
+#endif
 #include "WidgetUtils.h"
 #include "mozilla/BasePrincipal.h"
 #include "mozilla/Components.h"
@@ -462,6 +464,7 @@ bool nsBaseFilePicker::IsPickerInputProtected() const {
              mozilla::StaticPrefs::security_notification_enable_delay());
 }
 
+#ifdef MOZ_CONTENT_ANALYSIS
 bool nsBaseFilePicker::ShouldRunContentAnalysis() const {
   if (mMode == nsIFilePicker::modeSave || !mBrowsingContext ||
       mBrowsingContext->IsChrome() ||
@@ -497,6 +500,7 @@ nsBaseFilePicker::CheckContentAnalysis(nsCOMArray<nsIFile>&& aFiles) {
       nsIContentAnalysisRequest::Reason::eFilePickerDialog);
 }
 
+#endif
 nsresult nsBaseFilePicker::ResolveSpecialDirectory(
     const nsAString& aSpecialDirectory) {
   // Only perform special-directory name resolution in the parent process.

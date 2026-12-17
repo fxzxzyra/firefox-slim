@@ -30,7 +30,9 @@ ChromeUtils.defineESModuleGetters(lazy, {
   HomePage: "resource:///modules/HomePage.sys.mjs",
   ProxyPolicies: "resource:///modules/policies/ProxyPolicies.sys.mjs",
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
+#ifdef MOZ_QUICKSUGGEST
   QuickSuggest: "moz-src:///browser/components/urlbar/QuickSuggest.sys.mjs",
+#endif
   ContextualIdentityService:
     "moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs",
   EphemeralContainerWatcher:
@@ -427,6 +429,7 @@ export var Policies = {
     },
   },
 
+#ifdef MOZ_FORM_AUTOFILL
   AutofillAddressEnabled: {
     onBeforeAddons(manager, param) {
       lazy.PoliciesUtils.setAndLockPref(
@@ -435,7 +438,10 @@ export var Policies = {
       );
     },
   },
+#endif
 
+
+#ifdef MOZ_FORM_AUTOFILL
   AutofillCreditCardEnabled: {
     onBeforeAddons(manager, param) {
       lazy.PoliciesUtils.setAndLockPref(
@@ -444,6 +450,8 @@ export var Policies = {
       );
     },
   },
+#endif
+
 
   AutoLaunchProtocolsFromOrigins: {
     onBeforeAddons(manager, param) {
@@ -754,6 +762,7 @@ export var Policies = {
     // Queried directly by ContextualIdentityService.sys.mjs
   },
 
+#ifdef MOZ_CONTENT_ANALYSIS
   ContentAnalysis: {
     onBeforeAddons(manager, param) {
       // For security reasons, all of the Content Analysis related prefs should be locked in
@@ -930,6 +939,7 @@ export var Policies = {
       );
     },
   },
+#endif
 
   Cookies: {
     onBeforeUIStartup(manager, param) {
@@ -1137,6 +1147,7 @@ export var Policies = {
     },
   },
 
+#ifdef MOZ_PDFJS
   DisableBuiltinPDFViewer: {
     onBeforeAddons(manager, param) {
       const policies = Services.policies.getActivePolicies();
@@ -1177,6 +1188,7 @@ export var Policies = {
       );
     },
   },
+#endif
 
   DisabledCiphers: {
     onBeforeAddons(manager, param) {
@@ -1349,6 +1361,7 @@ export var Policies = {
     },
   },
 
+#ifdef MOZ_PASSWORD_MANAGER
   DisablePasswordReveal: {
     onBeforeUIStartup(manager, param) {
       if (param) {
@@ -1360,6 +1373,8 @@ export var Policies = {
       }
     },
   },
+#endif
+
 
   DisablePrivateBrowsing: {
     onBeforeAddons(manager, param) {
@@ -1560,6 +1575,13 @@ export var Policies = {
 
   DNSOverHTTPS: {
     onBeforeAddons(manager, param) {
+      if (
+        Services.prefs.prefIsLocked("network.trr.mode") &&
+        Services.prefs.getIntPref("network.trr.mode", 0) ==
+          Ci.nsIDNSService.MODE_TRROFF
+      ) {
+        return;
+      }
       if ("Enabled" in param) {
         let mode = param.Enabled ? 2 : 5;
         // Fallback only matters if DOH is enabled.
@@ -1841,15 +1863,19 @@ export var Policies = {
         ) {
           blockAllExtensions = true;
           // Turn off discovery pane in about:addons
+#ifdef MOZ_ADDON_RECOMMENDATIONS
           lazy.PoliciesUtils.setAndLockPref(
             "extensions.getAddons.showPane",
             false
           );
+#endif
           // Turn off recommendations
+#ifdef MOZ_ADDON_RECOMMENDATIONS
           lazy.PoliciesUtils.setAndLockPref(
             "extensions.htmlaboutaddons.recommendations.enabled",
             false
           );
+#endif
           manager.disallowFeature("installTemporaryAddon");
         }
         if ("restricted_domains" in extensionSettings["*"]) {
@@ -2134,6 +2160,7 @@ export var Policies = {
     },
   },
 
+#ifdef MOZ_QUICKSUGGEST
   FirefoxSuggest: {
     onBeforeAddons(manager, param) {
       (async () => {
@@ -2163,6 +2190,8 @@ export var Policies = {
       })();
     },
   },
+
+#endif
 
   GenerativeAI: {
     onBeforeAddons(manager, param) {
@@ -2439,14 +2468,18 @@ export var Policies = {
             "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features",
             false
           );
+#ifdef MOZ_ADDON_RECOMMENDATIONS
           lazy.PoliciesUtils.setAndLockPref(
             "extensions.getAddons.showPane",
             false
           );
+#endif
+#ifdef MOZ_ADDON_RECOMMENDATIONS
           lazy.PoliciesUtils.setAndLockPref(
             "extensions.htmlaboutaddons.recommendations.enabled",
             false
           );
+#endif
           manager.disallowFeature("xpinstall");
         }
       }
@@ -2606,6 +2639,7 @@ export var Policies = {
     },
   },
 
+#ifdef MOZ_PASSWORD_MANAGER
   OfferToSaveLogins: {
     onBeforeUIStartup(manager, param) {
       lazy.PoliciesUtils.setAndLockPref("signon.rememberSignons", param);
@@ -2615,7 +2649,10 @@ export var Policies = {
       );
     },
   },
+#endif
 
+
+#ifdef MOZ_PASSWORD_MANAGER
   OfferToSaveLoginsDefault: {
     onBeforeUIStartup(manager, param) {
       const policies = Services.policies.getActivePolicies();
@@ -2628,6 +2665,8 @@ export var Policies = {
       }
     },
   },
+#endif
+
 
   OverrideFirstRunPage: {
     onProfileAfterChange(manager, param) {
@@ -2648,6 +2687,7 @@ export var Policies = {
     },
   },
 
+#ifdef MOZ_PASSWORD_MANAGER
   PasswordManagerEnabled: {
     onBeforeUIStartup(manager, param) {
       if (!param) {
@@ -2664,13 +2704,19 @@ export var Policies = {
       lazy.PoliciesUtils.setAndLockPref("signon.rememberSignons", param);
     },
   },
+#endif
 
+
+#ifdef MOZ_PASSWORD_MANAGER
   PasswordManagerExceptions: {
     onBeforeUIStartup(manager, param) {
       lazy.addAllowDenyPermissions("login-saving", null, param);
     },
   },
+#endif
 
+
+#ifdef MOZ_PDFJS
   PDFjs: {
     onBeforeAddons(manager, param) {
       if ("Enabled" in param) {
@@ -2684,6 +2730,7 @@ export var Policies = {
       }
     },
   },
+#endif
 
   Permissions: {
     onBeforeUIStartup(manager, param) {
@@ -3088,6 +3135,7 @@ export var Policies = {
     },
   },
 
+#if defined(MOZ_UPDATER) && defined(MOZ_BROWSER_MESSAGING)
   RelaunchRequired: {
     onBeforeUIStartup(_manager, param) {
       let notificationPeriodHours = 24;
@@ -3123,6 +3171,8 @@ export var Policies = {
       );
     },
   },
+#endif
+
 
   RequestedLocales: {
     onBeforeAddons(manager, param) {
@@ -3921,6 +3971,7 @@ export var Policies = {
           param.Locked
         );
       }
+#ifdef MOZ_MORE_FROM_MOZILLA
       if ("MoreFromMozilla" in param) {
         lazy.PoliciesUtils.setDefaultPref(
           "browser.preferences.moreFromMozilla",
@@ -3928,6 +3979,7 @@ export var Policies = {
           param.Locked
         );
       }
+#endif
       if ("FirefoxLabs" in param && !param.FirefoxLabs) {
         manager.disallowFeature("FirefoxLabs");
       }

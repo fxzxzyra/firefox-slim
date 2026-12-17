@@ -264,12 +264,15 @@ XPCOMUtils.defineLazyServiceGetter(
   Ci.nsIUserIdleService
 );
 
+#ifdef MOZ_FORM_AUTOFILL
 XPCOMUtils.defineLazyServiceGetter(
   lazy,
   "nativeOSKeyStore",
   "@mozilla.org/security/oskeystore;1",
   Ci.nsIOSKeyStore
 );
+#endif
+
 
 /**
  * A class that wraps a multipart/mixed stream converter instance, and streams
@@ -282,7 +285,7 @@ XPCOMUtils.defineLazyServiceGetter(
  * indicate the end of a (potentially encrypted and) base64 encoded block.
  */
 class BinaryReadableStream {
-  #channel = null;
+#literal   #channel = null;
 
   /**
    * Constructs a BinaryReadableStream.
@@ -440,8 +443,8 @@ class BinaryReadableStream {
  * until we see those breaks - only decoding once we have a full block.
  */
 export class DecoderDecryptorTransformer {
-  #buffer = "";
-  #decryptor = null;
+#literal   #buffer = "";
+#literal   #decryptor = null;
 
   /**
    * Constructs the DecoderDecryptorTransformer.
@@ -555,7 +558,7 @@ export class FileWriterStream {
   /**
    * @type {ArchiveDecryptor}
    */
-  #decryptor = null;
+#literal   #decryptor = null;
 
   /**
    * Constructor for FileWriterStream.
@@ -651,7 +654,7 @@ export class BackupService extends EventTarget {
    *
    * @type {Map<string, BackupResource>}
    */
-  #resources = new Map();
+#literal   #resources = new Map();
 
   /**
    * The name of the backup folder. Should be localized.
@@ -1253,9 +1256,12 @@ export class BackupService extends EventTarget {
    *
    * @type {string}
    */
+#ifdef MOZ_FORM_AUTOFILL
   static get RECOVERY_OSKEYSTORE_LABEL() {
     return AppConstants.MOZ_APP_BASENAME + " Backup Recovery Storage";
   }
+#endif
+
 
   /**
    * The name of the exclusive Web Lock that will be requested and held when
@@ -3015,12 +3021,15 @@ export class BackupService extends EventTarget {
           );
     }
 
+#ifdef MOZ_FORM_AUTOFILL
     if (decryptor) {
       await lazy.nativeOSKeyStore.asyncRecoverSecret(
         BackupService.RECOVERY_OSKEYSTORE_LABEL,
         decryptor.OSKeyStoreSecret
       );
     }
+#endif
+
 
     return { isEncrypted };
   }
@@ -3129,7 +3138,9 @@ export class BackupService extends EventTarget {
       buildID: AppConstants.MOZ_BUILDID,
       profileName,
       deviceName: Services.sysinfo.get("device") || Services.dns.myHostName,
-      machineName: lazy.fxAccounts.device.getLocalName(),
+      machineName: AppConstants.MOZ_FXA
+        ? lazy.fxAccounts.device.getLocalName()
+        : Services.dns.myHostName,
       osName: Services.sysinfo.getProperty("name"),
       osVersion: Services.sysinfo.getProperty("version"),
       osBuildNumber: (() => {
@@ -3152,8 +3163,8 @@ export class BackupService extends EventTarget {
       isSelectableProfile: !!lazy.SelectableProfileService.currentProfile,
     };
 
-    let fxaState = lazy.UIState.get();
-    if (fxaState.status == lazy.UIState.STATUS_SIGNED_IN) {
+    let fxaState = AppConstants.MOZ_SERVICES_SYNC ? lazy.UIState.get() : null;
+    if (fxaState && fxaState.status == lazy.UIState.STATUS_SIGNED_IN) {
       meta.accountID = fxaState.uid;
       meta.accountEmail = fxaState.email;
     }
@@ -3284,7 +3295,10 @@ export class BackupService extends EventTarget {
         lazy.logConsole.warn("Could not remove ", RECOVERY_FILE_DEST_PATH);
       }
 
-      try {
+#ifdef MOZ_FORM_AUTOFILL
+      try
+#endif
+      {
         // We're using a try/finally here to clean up the temporary OSKeyStore.
         // We need to make sure that cleanup occurs _after_ the recovery has
         // either fully succeeded, or fully failed. We await the return value
@@ -3384,7 +3398,9 @@ export class BackupService extends EventTarget {
         }
 
         return newProfile;
-      } finally {
+      }
+#ifdef MOZ_FORM_AUTOFILL
+      finally {
         // If we had decrypted a backup, we would have created the temporary
         // recovery OSKeyStore row with the label
         // BackupService.RECOVERY_OSKEYSTORE_LABEL, which we will now delete,
@@ -3400,6 +3416,7 @@ export class BackupService extends EventTarget {
           );
         }
       }
+#endif
     } catch (ex) {
       let restoreStep = ex.resourceKey
         ? "RECOVER_RESOURCE:" + ex.resourceKey
@@ -4635,7 +4652,7 @@ export class BackupService extends EventTarget {
    * @see BackupService.initBackupScheduler()
    * @type {Function}
    */
-  #observer = null;
+#literal   #observer = null;
 
   /**
    * True if the backup scheduler system has been initted via
@@ -4706,7 +4723,10 @@ export class BackupService extends EventTarget {
     lazy.AddonManager.addAddonListener(this);
 
     Services.obs.addObserver(this.#observer, "passwordmgr-storage-changed");
+#ifdef MOZ_FORM_AUTOFILL
     Services.obs.addObserver(this.#observer, "formautofill-storage-changed");
+#endif
+
     Services.obs.addObserver(this.#observer, "sanitizer-sanitization-complete");
     Services.obs.addObserver(this.#observer, "perm-changed");
     Services.obs.addObserver(this.#observer, "cookie-changed");
@@ -4740,7 +4760,10 @@ export class BackupService extends EventTarget {
     lazy.AddonManager.removeAddonListener(this);
 
     Services.obs.removeObserver(this.#observer, "passwordmgr-storage-changed");
+#ifdef MOZ_FORM_AUTOFILL
     Services.obs.removeObserver(this.#observer, "formautofill-storage-changed");
+#endif
+
     Services.obs.removeObserver(
       this.#observer,
       "sanitizer-sanitization-complete"
@@ -4790,6 +4813,7 @@ export class BackupService extends EventTarget {
         }
         break;
       }
+#ifdef MOZ_FORM_AUTOFILL
       case "formautofill-storage-changed": {
         if (
           data == "remove" &&
@@ -4800,6 +4824,8 @@ export class BackupService extends EventTarget {
         }
         break;
       }
+#endif
+
       case "newtab-linkBlocked":
       // Intentional fall-through
       case "sanitizer-sanitization-complete": {

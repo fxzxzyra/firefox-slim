@@ -235,12 +235,15 @@ var security = {
   /**
    * Open the login manager window
    */
+#ifdef MOZ_PASSWORD_MANAGER
   viewPasswords() {
     LoginHelper.openPasswordManager(window, {
       filterString: this.windowInfo.hostName,
       entryPoint: "Pageinfo",
     });
   },
+#endif
+
 };
 
 async function securityOnLoad(uri, windowInfo, browsingContext) {
@@ -321,6 +324,7 @@ async function securityOnLoad(uri, windowInfo, browsingContext) {
     document.getElementById("security-privacy-sitedata-row").hidden = true;
   }
 
+#ifdef MOZ_PASSWORD_MANAGER
   if (await realmHasPasswords(uri)) {
     document.l10n.setAttributes(
       document.getElementById("security-privacy-passwords-value"),
@@ -332,6 +336,8 @@ async function securityOnLoad(uri, windowInfo, browsingContext) {
       "saved-passwords-no"
     );
   }
+#endif
+
 
   document.l10n.setAttributes(
     document.getElementById("security-privacy-history-value"),
@@ -426,9 +432,12 @@ function setText(id, value) {
  * Return true iff realm (proto://host:port) (extracted from uri) has
  * saved passwords
  */
+#ifdef MOZ_PASSWORD_MANAGER
 async function realmHasPasswords(uri) {
   return (await Services.logins.countLoginsAsync(uri.prePath, "", "")) > 0;
 }
+#endif
+
 
 /**
  * Return the number of previous visits recorded for host before today.

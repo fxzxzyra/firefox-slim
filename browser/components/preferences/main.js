@@ -50,8 +50,6 @@ ChromeUtils.defineESModuleGetters(this, {
   TranslationsParent: "resource://gre/actors/TranslationsParent.sys.mjs",
   TranslationsUtils:
     "chrome://global/content/translations/TranslationsUtils.mjs",
-  FormAutofillPreferences:
-    "resource://autofill/FormAutofillPreferences.sys.mjs",
 });
 
 importIntoWindow(
@@ -67,8 +65,6 @@ importIntoWindow(
 
 // Constants & Enumeration Values
 const TYPE_PDF = "application/pdf";
-
-const PREF_PDFJS_DISABLED = "pdfjs.disabled";
 
 // Pref for when containers is being controlled
 const PREF_CONTAINERS_EXTENSION = "privacy.userContext.extension";
@@ -87,7 +83,7 @@ const APP_ICON_ATTR_NAME = "appHandlerIcon";
 
 const OPEN_EXTERNAL_LINK_NEXT_TO_ACTIVE_TAB_VALUE =
   Ci.nsIBrowserDOMWindow.OPEN_NEWTAB_AFTER_CURRENT;
-
+#ifdef MOZ_ML
 /**
  * @param {Setting} featureSetting
  * @param {Setting} defaultSetting
@@ -98,11 +94,11 @@ function canShowAiFeature(featureSetting, defaultSetting) {
     !(featureSetting.value == "default" && defaultSetting.value == "blocked")
   );
 }
-
+#endif
 Preferences.addAll([
   // Startup
   { id: "browser.privatebrowsing.autostart", type: "bool" },
-
+#ifdef MOZ_ML
   // AI Controls, these pref values can affect settings on the main pane and
   // have base Settings here
   { id: "browser.ai.control.default", type: "string" },
@@ -114,7 +110,7 @@ Preferences.addAll([
   { id: "browser.ai.control.sidebarChatbot", type: "string" },
   { id: "browser.ai.control.smartWindow", type: "string" },
   { id: "browser.ml.chat.provider", type: "string" },
-
+#endif
   // Update
   { id: "browser.preferences.advanced.selectedTabIndex", type: "int" },
   { id: "browser.search.update", type: "bool" },
@@ -138,6 +134,7 @@ Preferences.addSetting({
   },
 });
 Preferences.addSetting({ id: "containersPlaceholder" });
+#ifdef MOZ_ML
 Preferences.addSetting({
   id: "legacyTranslationsVisible",
   deps: ["aiControlDefault", "aiControlTranslations"],
@@ -145,7 +142,7 @@ Preferences.addSetting({
     !Services.prefs.getBoolPref("browser.settings-redesign.enabled", false) &&
     canShowAiFeature(aiControlTranslations, aiControlDefault),
 });
-
+#endif
 Preferences.addSetting({
   id: "connectionSettings",
   onUserClick: () => gMainPane.showConnections(),
@@ -155,7 +152,7 @@ Preferences.addSetting({
     allowControl: true,
   },
 });
-
+#ifdef MOZ_ML
 // AI Control pref settings
 Preferences.addSetting({
   id: "aiControlDefault",
@@ -189,11 +186,22 @@ Preferences.addSetting({
   id: "chatbotProvider",
   pref: "browser.ml.chat.provider",
 });
-
+#endif
 /**
  * @param {string} id - ID of {@link SettingGroup} custom element.
+ * @param {boolean} enabled - Whether the feature can initialize its settings.
  */
-function initSettingGroup(id) {
+function initSettingGroup(id, enabled = true) {
+  if (!enabled) {
+    for (const element of document.querySelectorAll(
+      `[data-srd-groupid="${id}"], setting-group[groupid="${id}"]`
+    )) {
+      element.hidden = true;
+      element.removeAttribute("data-category");
+      element.setAttribute("data-hidden-from-search", "true");
+    }
+    return;
+  }
   /** @type {SettingGroup[]} */
   let groups = document.querySelectorAll(`setting-group[groupid=${id}]`);
   let config;
@@ -276,8 +284,9 @@ var gMainPane = {
     if (Services.prefs.getBoolPref("intl.multilingual.enabled")) {
       gMainPane.initPrimaryBrowserLanguageUI();
     }
-
+#ifdef MOZ_ML
     gMainPane.initTranslations();
+#endif
 
     // Initialize settings groups from the config object.
     initSettingGroup("browserLayout");
@@ -292,7 +301,9 @@ var gMainPane = {
     initSettingGroup("keyboardAndScrolling");
     initSettingGroup("motionAndLink");
     initSettingGroup("updates");
+#ifdef MOZ_ML
     initSettingGroup("translations");
+#endif
     initSettingGroup("spellCheck");
     initSettingGroup("performance");
     initSettingGroup("defaultBrowser");
@@ -374,7 +385,7 @@ var gMainPane = {
    */
 
   async onGetStarted() {
-    if (!AppConstants.MOZ_DEV_EDITION) {
+    if (!AppConstants.MOZ_FXA || !AppConstants.MOZ_DEV_EDITION) {
       return;
     }
     const win = Services.wm.getMostRecentWindow("navigator:browser");
@@ -408,7 +419,7 @@ var gMainPane = {
     button.disabled = !preference.value;
     return undefined;
   },
-
+#ifdef MOZ_ML
   /**
    * Initialize the translations view.
    */
@@ -838,7 +849,7 @@ var gMainPane = {
       }
     );
   },
-
+#endif
   initPrimaryBrowserLanguageUI() {
     // This will register the "command" listener.
     let menulist = document.getElementById("primaryBrowserLocale");
@@ -1118,13 +1129,13 @@ var gMainPane = {
       checkbox.hidden = false;
     }
   },
-
+#ifdef MOZ_ML
   showTranslationsSettings() {
     gSubDialog.open(
       "chrome://browser/content/preferences/dialogs/translations.xhtml"
     );
   },
-
+#endif
   // NETWORK
   /**
    * Displays a dialog in which proxy settings may be changed.
@@ -1212,12 +1223,13 @@ var gMainPane = {
 
   destroy() {
     window.removeEventListener("unload", this);
-
+#ifdef MOZ_ML
     // Clean up the TranslationsView instance if it exists
     if (this._translationsView) {
       this._translationsView.destroy();
       this._translationsView = null;
     }
+#endif
   },
 
   // nsISupports

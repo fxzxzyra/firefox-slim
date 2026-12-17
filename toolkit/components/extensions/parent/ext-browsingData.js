@@ -253,6 +253,7 @@ const clearLocalStorage = async function (options) {
   }
 };
 
+#ifdef MOZ_PASSWORD_MANAGER
 const clearPasswords = async function (options) {
   let yieldCounter = 0;
 
@@ -268,6 +269,8 @@ const clearPasswords = async function (options) {
     }
   }
 };
+#endif
+
 
 const clearServiceWorkers = options => {
   if (!options.hostnames) {
@@ -306,8 +309,11 @@ class BrowsingDataImpl {
         return clearIndexedDB(options);
       case "localStorage":
         return clearLocalStorage(options);
+#ifdef MOZ_PASSWORD_MANAGER
       case "passwords":
         return clearPasswords(options);
+#endif
+
       case "pluginData":
         this.extension?.logger.warn(
           "pluginData has been deprecated (along with Flash plugin support)"

@@ -1450,6 +1450,7 @@ var snapshotFormatters = {
     $("remote-debugging-url").textContent = data.url;
   },
 
+#ifdef MOZ_CONTENT_ANALYSIS
   contentAnalysis(data) {
     if (AppConstants.platform == "android") {
       return;
@@ -1463,6 +1464,7 @@ var snapshotFormatters = {
       $("content-analysis-request-count").textContent = data.requestCount;
     }
   },
+#endif
 
   accessibility(data) {
     $("a11y-activated").textContent = data.isActive;
@@ -1483,6 +1485,7 @@ var snapshotFormatters = {
     $("startup-cache-wrote-to-disk-cache").textContent = data.WroteToDiskCache;
   },
 
+#ifdef MOZ_PDFJS
   pdfjs(data) {
     $("pdfjs-version-box").textContent = data.version;
     $("pdfjs-enabled-box").textContent = data.enabled;
@@ -1492,6 +1495,7 @@ var snapshotFormatters = {
     $("pdfjs-open-attachments-inline-box").textContent =
       data.openPdfAttachmentsInline;
   },
+#endif
 
   libraryVersions(data) {
     let trs = [

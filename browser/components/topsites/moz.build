@@ -5,7 +5,6 @@
 EXTRA_JS_MODULES.topsites += [
     "constants.mjs",
     "TippyTopProvider.sys.mjs",
-    "TopSites.sys.mjs",
 ]
 
 XPCSHELL_TESTS_MANIFESTS += ["test/unit/xpcshell.toml"]
@@ -14,3 +13,5 @@ with Files("**"):
     BUG_COMPONENT = ("Firefox", "Top Sites")
 
 JAR_MANIFESTS += ["jar.mn"]
+
+EXTRA_PP_JS_MODULES.topsites += ["TopSites.sys.mjs"]

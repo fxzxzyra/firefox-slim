@@ -422,6 +422,7 @@
       }
     },
 
+#ifdef MOZ_FORM_AUTOFILL
     "AutofillAddressEnabled": {
       "type": "boolean",
       "x-category": "Password manager",
@@ -435,6 +436,8 @@
       "examples": [false]
     },
 
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     "AutofillCreditCardEnabled": {
       "type": "boolean",
       "x-category": "Password manager",
@@ -448,6 +451,7 @@
       "examples": [false]
     },
 
+#endif
     "AutoLaunchProtocolsFromOrigins": {
       "type": "array",
       "x-category": "Network security",
@@ -805,6 +809,7 @@
       }
     },
 
+#ifdef MOZ_CONTENT_ANALYSIS
     "ContentAnalysis": {
       "type": "object",
       "x-category": "Cloud reporting",
@@ -969,6 +974,7 @@
         }
       }
     },
+#endif
 
     "Cookies": {
       "type": "object",
@@ -1229,6 +1235,7 @@
       "examples": [true]
     },
 
+#ifdef MOZ_PDFJS
     "DisableBuiltinPDFViewer": {
       "type": "boolean",
       "x-category": "Printing",
@@ -1241,6 +1248,7 @@
       "description": "Disable the built in PDF viewer.",
       "examples": [true]
     },
+#endif
 
     "DisabledCiphers": {
       "type": "object",
@@ -1543,6 +1551,7 @@
       "examples": [true]
     },
 
+#ifdef MOZ_PASSWORD_MANAGER
     "DisablePasswordReveal": {
       "type": "boolean",
       "x-category": "Password manager",
@@ -1555,6 +1564,8 @@
       "description": "Do not allow passwords to be shown in saved logins.",
       "examples": [true]
     },
+#endif
+
 
     "DisablePocket": {
       "type": "boolean",
@@ -2462,6 +2473,7 @@
       }
     },
 
+#ifdef MOZ_QUICKSUGGEST
     "FirefoxSuggest": {
       "type": "object",
       "x-category": "Search",
@@ -2510,6 +2522,7 @@
         }
       }
     },
+#endif
 
     "GenerativeAI": {
       "type": "object",
@@ -3096,6 +3109,7 @@
       "examples": [true]
     },
 
+#ifdef MOZ_PASSWORD_MANAGER
     "OfferToSaveLogins": {
       "type": "boolean",
       "x-category": "Password manager",
@@ -3108,7 +3122,10 @@
       "description": "Control whether or not Firefox offers to save passwords.",
       "examples": [false]
     },
+#endif
 
+
+#ifdef MOZ_PASSWORD_MANAGER
     "OfferToSaveLoginsDefault": {
       "type": "boolean",
       "x-category": "Password manager",
@@ -3121,6 +3138,8 @@
       "description": "Sets the default value of 'signon.rememberSignons' without locking it.",
       "examples": [false]
     },
+#endif
+
 
     "OverrideFirstRunPage": {
       "type": "string",
@@ -3149,6 +3168,7 @@
       "$ref": "#/definitions/urlOrEmpty"
     },
 
+#ifdef MOZ_PASSWORD_MANAGER
     "PasswordManagerEnabled": {
       "type": "boolean",
       "x-category": "Password manager",
@@ -3165,7 +3185,10 @@
       "description": "Enable or disable saving passwords to the password manager. If disabled, Passwords (about:logins) is also blocked.",
       "examples": [false]
     },
+#endif
 
+
+#ifdef MOZ_PASSWORD_MANAGER
     "PasswordManagerExceptions": {
       "type": "array",
       "x-category": "Password manager",
@@ -3179,7 +3202,10 @@
       "examples": [["https://example.org", "https://example.edu"]],
       "items": { "$ref": "#/definitions/origin" }
     },
+#endif
 
+
+#ifdef MOZ_PDFJS
     "PDFjs": {
       "type": "object",
       "x-category": "Printing",
@@ -3205,6 +3231,7 @@
         }
       }
     },
+#endif
 
     "Permissions": {
       "type": "object",
@@ -3799,6 +3826,7 @@
       }
     },
 
+#if defined(MOZ_UPDATER) && defined(MOZ_BROWSER_MESSAGING)
     "RelaunchRequired": {
       "type": "object",
       "x-category": "Miscellaneous",
@@ -3836,6 +3864,7 @@
       }
     },
 
+#endif
     "RequestedLocales": {
       "type": ["string", "array"],
       "x-category": "Miscellaneous",
@@ -4344,7 +4373,9 @@
           "FeatureRecommendations": false,
           "UrlbarInterventions": false,
           "SkipOnboarding": true,
+#ifdef MOZ_MORE_FROM_MOZILLA
           "MoreFromMozilla": true,
+#endif
           "FirefoxLabs": false,
           "Locked": true
         }
@@ -4365,9 +4396,11 @@
         "SkipOnboarding": {
           "type": "boolean"
         },
+#ifdef MOZ_MORE_FROM_MOZILLA
         "MoreFromMozilla": {
           "type": "boolean"
         },
+#endif
         "FirefoxLabs": {
           "type": "boolean"
         },

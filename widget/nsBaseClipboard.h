@@ -175,6 +175,7 @@ class nsBaseClipboard : public nsIClipboard {
   static bool IsValidFlavor(const nsACString& aFlavor);
 
  private:
+#ifdef MOZ_CONTENT_ANALYSIS
   // A copy waiting on a content analysis verdict before it may touch the
   // clipboard.  A newer write replaces the entry, which makes the older
   // check's completion a no-op, so the write issued last always wins
@@ -209,6 +210,7 @@ class nsBaseClipboard : public nsIClipboard {
     SetDataCompletion mCompletion;
   };
 
+#endif
   // aCheckContentAnalysis is false for the internal commit that runs once a
   // content analysis check has already allowed the copy, and for writing the
   // blocked-copy placeholder.
@@ -218,6 +220,7 @@ class nsBaseClipboard : public nsIClipboard {
                        bool aCheckContentAnalysis,
                        SetDataCompletion&& aCompletion = nullptr);
 
+#ifdef MOZ_CONTENT_ANALYSIS
   // Whether this write has to wait for a content analysis copy verdict.
   bool NeedsCopyContentAnalysis(nsITransferable* aTransferable,
                                 ClipboardType aWhichClipboard,
@@ -235,6 +238,7 @@ class nsBaseClipboard : public nsIClipboard {
   // aReason.  No-op if there isn't one.
   void CancelPendingCopy(ClipboardType aClipboardType, nsresult aReason);
 
+#endif
   void RejectPendingAsyncSetDataRequestIfAny(ClipboardType aClipboardType);
 
   class AsyncSetClipboardData final : public nsIAsyncSetClipboardData {
@@ -391,7 +395,9 @@ class nsBaseClipboard : public nsIClipboard {
 
   // Copies awaiting a content analysis verdict. Only the
   // global clipboard is ever analyzed.
+#ifdef MOZ_CONTENT_ANALYSIS
   RefPtr<PendingCopy> mPendingCopy;
+#endif
   const mozilla::dom::ClipboardCapabilities mClipboardCaps;
   bool mIgnoreEmptyNotification = false;
 

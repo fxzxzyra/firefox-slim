@@ -146,6 +146,13 @@ export const DoHController = {
   _heuristicsAreEnabled: false,
 
   async init() {
+    if (
+      Services.prefs.getIntPref("network.trr.mode", 0) ==
+      Ci.nsIDNSService.MODE_TRROFF
+    ) {
+      return;
+    }
+
     await lazy.DoHConfigController.initComplete;
 
     Services.obs.addObserver(this, lazy.DoHConfigController.kConfigUpdateTopic);

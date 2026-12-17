@@ -976,6 +976,7 @@ void nsFilePicker::DoneCommon(ResultCode aResult,
     }
   }
 
+#ifdef MOZ_CONTENT_ANALYSIS
   if (aResult != nsIFilePicker::returnCancel && ShouldRunContentAnalysis()) {
     CheckContentAnalysis(GetSelectedFilesOrFolder())
         ->Then(
@@ -1016,12 +1017,14 @@ void nsFilePicker::DoneCommon(ResultCode aResult,
             });
     return;
   }
+#endif
 
   if (aCallback) {
     aCallback->Done(aResult);
   }
 }
 
+#ifdef MOZ_CONTENT_ANALYSIS
 nsCOMArray<nsIFile> nsFilePicker::GetSelectedFilesOrFolder() {
   nsCOMArray<nsIFile> files;
   if (mMode == nsIFilePicker::modeOpenMultiple) {
@@ -1040,6 +1043,7 @@ nsCOMArray<nsIFile> nsFilePicker::GetSelectedFilesOrFolder() {
   }
   return files;
 }
+#endif
 
 void nsFilePicker::ClearSelection() {
   mFiles.Clear();

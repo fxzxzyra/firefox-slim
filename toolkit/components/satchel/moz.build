@@ -25,9 +25,8 @@ LOCAL_INCLUDES += [
 
 JAR_MANIFESTS += ["jar.mn"]
 
-DIRS += [
-    "megalist",
-]
+if CONFIG["MOZ_PASSWORD_MANAGER"]:
+    DIRS += ["megalist"]
 
 EXTRA_JS_MODULES += [
     "AutocompleteRemoveRecord.sys.mjs",
@@ -35,11 +34,7 @@ EXTRA_JS_MODULES += [
     "FormHistory.sys.mjs",
     "FormHistoryAutoComplete.sys.mjs",
     "FormHistoryStartup.sys.mjs",
-    "FormScenarios.sys.mjs",
-    "integrations/FirefoxRelay.sys.mjs",
-    "integrations/FirefoxRelayUtils.sys.mjs",
     "integrations/WebAuthnFeature.sys.mjs",
-    "SignUpFormRuleset.sys.mjs",
 ]
 
 XPCOM_MANIFESTS += [
@@ -52,15 +47,26 @@ TESTING_JS_MODULES += [
 
 include("/ipc/chromium/chromium-config.mozbuild")
 
-FINAL_TARGET_FILES.actors += [
-    "FormHandlerChild.sys.mjs",
-    "FormHandlerParent.sys.mjs",
-    "FormHistoryChild.sys.mjs",
-    "FormHistoryParent.sys.mjs",
-]
+if CONFIG["MOZ_CREDENTIAL_STORAGE"]:
+    FINAL_TARGET_FILES.actors += [
+        "FormHandlerChild.sys.mjs",
+        "FormHandlerParent.sys.mjs",
+    ]
+
+FINAL_TARGET_PP_FILES.actors += ["FormHistoryChild.sys.mjs"]
+
+FINAL_TARGET_PP_FILES.actors += ["FormHistoryParent.sys.mjs"]
 
 FINAL_LIBRARY = "xul"
 
 SOURCE_HEADERS += [
     "nsFormFillController.h",
 ]
+
+if CONFIG["MOZ_FIREFOX_RELAY"]:
+    EXTRA_JS_MODULES += [
+        "FormScenarios.sys.mjs",
+        "integrations/FirefoxRelay.sys.mjs",
+        "integrations/FirefoxRelayUtils.sys.mjs",
+        "SignUpFormRuleset.sys.mjs",
+    ]

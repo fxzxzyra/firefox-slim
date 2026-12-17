@@ -3,6 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+#ifdef MOZ_NEWTAB
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = {};
@@ -19,14 +20,23 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "resource://gre/modules/TelemetryReportingPolicy.sys.mjs",
 });
 
-const ABOUT_URL = "about:newtab";
+#endif
+const ABOUT_URL =
+#ifdef MOZ_NEWTAB
+  "about:newtab";
+#else
+  "about:blank";
+#endif
+#ifdef MOZ_NEWTAB
 const PREF_ACTIVITY_STREAM_DEBUG = "browser.newtabpage.activity-stream.debug";
 // AboutHomeStartupCache needs us in "quit-application", so stay alive longer.
 // TODO: We could better have a shared async shutdown blocker?
 const TOPIC_APP_QUIT = "profile-before-change";
 const TRAINHOP_NIMBUS_FEATURE = "newtabTrainhop";
 
+#endif
 export const AboutNewTab = {
+#ifdef MOZ_NEWTAB
   QueryInterface: ChromeUtils.generateQI([
     "nsIObserver",
     "nsISupportsWeakReference",
@@ -35,8 +45,10 @@ export const AboutNewTab = {
   // AboutNewTab
   initialized: false,
 
+#endif
   willNotifyUser: false,
 
+#ifdef MOZ_NEWTAB
   _activityStreamEnabled: false,
   activityStream: null,
   activityStreamDebug: false,
@@ -45,9 +57,11 @@ export const AboutNewTab = {
 
   _cachedTopSites: null,
 
+#endif
   _newTabURL: ABOUT_URL,
   _newTabURLOverridden: false,
 
+#ifdef MOZ_NEWTAB
   /**
    * init - Initializes an instance of Activity Stream if one doesn't exist already.
    */
@@ -141,6 +155,7 @@ export const AboutNewTab = {
     return true;
   },
 
+#endif
   get newTabURL() {
     return this._newTabURL;
   },
@@ -155,7 +170,9 @@ export const AboutNewTab = {
       newTabURL = "about:blank";
     }
 
+#ifdef MOZ_NEWTAB
     this.toggleActivityStream(false);
+#endif
     this._newTabURL = newTabURL;
     this._newTabURLOverridden = true;
     this.notifyChange();
@@ -165,14 +182,18 @@ export const AboutNewTab = {
     return this._newTabURLOverridden;
   },
 
+#ifdef MOZ_NEWTAB
   get activityStreamEnabled() {
     return this._activityStreamEnabled;
   },
+#endif
 
   resetNewTabURL() {
     this._newTabURLOverridden = false;
     this._newTabURL = ABOUT_URL;
+#ifdef MOZ_NEWTAB
     this.toggleActivityStream(true, true);
+#endif
     this.notifyChange();
   },
 
@@ -180,6 +201,7 @@ export const AboutNewTab = {
     Services.obs.notifyObservers(null, "newtab-url-changed", this._newTabURL);
   },
 
+#ifdef MOZ_NEWTAB
   /**
    * onBrowserReady - Continues the initialization of Activity Stream after browser is ready.
    */
@@ -362,4 +384,6 @@ export const AboutNewTab = {
       }
     }
   },
+#endif
+
 };

@@ -49,6 +49,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
   ChatConversation:
     "moz-src:///browser/components/aiwindow/ui/modules/ChatConversation.sys.mjs",
   AboutNewTab: "resource:///modules/AboutNewTab.sys.mjs",
+  AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
+  NewTabUtils: "resource://gre/modules/NewTabUtils.sys.mjs",
   URILoadingHelper: "resource:///modules/URILoadingHelper.sys.mjs",
   MEMORIES_FLAG_SOURCE:
     "moz-src:///browser/components/aiwindow/ui/modules/ChatEnums.sys.mjs",
@@ -1642,10 +1644,12 @@ export class AIWindow extends MozLitElement {
     }
   }
 
-  #loadTopSites() {
+  async #loadTopSites() {
     let sites = [];
     try {
-      sites = lazy.AboutNewTab.getTopSites();
+      sites = lazy.AppConstants.MOZ_NEWTAB
+        ? lazy.AboutNewTab.getTopSites()
+        : await lazy.NewTabUtils.activityStreamLinks.getTopSites();
     } catch (e) {
       lazy.log.error("[TopSites] Failed to load top sites:", e);
     }

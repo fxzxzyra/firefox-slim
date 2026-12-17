@@ -34,9 +34,15 @@ browser.jar:
    content/browser/preferences/dialogs/siteDataSettings.js
 *  content/browser/preferences/dialogs/siteDataRemoveSelected.xhtml
    content/browser/preferences/dialogs/siteDataRemoveSelected.js
+#ifdef MOZ_FXA
    content/browser/preferences/dialogs/syncChooseWhatToSync.xhtml
    content/browser/preferences/dialogs/syncChooseWhatToSync.js
+#endif
+#ifdef MOZ_ML
    content/browser/preferences/dialogs/translations.xhtml
+#endif
+#ifdef MOZ_FXA
    content/browser/preferences/dialogs/vpnSiteRule.xhtml
    content/browser/preferences/dialogs/vpnSiteRule.js
    content/browser/preferences/dialogs/vpnSiteRule.css
+#endif

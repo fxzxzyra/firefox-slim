@@ -764,9 +764,11 @@ Download.prototype = {
       return this._promiseUnblock;
     }
 
+#ifdef MOZ_CONTENT_ANALYSIS
     if (this.error?.becauseBlockedByContentAnalysis) {
       this.respondToContentAnalysisWarnWithAllow();
     }
+#endif
 
     if (!this.hasBlockedData) {
       return Promise.reject(
@@ -795,6 +797,7 @@ Download.prototype = {
     return this._promiseUnblock;
   },
 
+#ifdef MOZ_CONTENT_ANALYSIS
   /**
    * Indicates that the download should be allowed. Will do nothing
    * if content analysis was not used.
@@ -833,6 +836,8 @@ Download.prototype = {
     }
   },
 
+#endif
+
   /**
    * Confirms that a blocked download should be cleaned up.
    *
@@ -869,9 +874,11 @@ Download.prototype = {
     }
 
     this._promiseConfirmBlock = (async () => {
+#ifdef MOZ_CONTENT_ANALYSIS
       if (this.error?.becauseBlockedByContentAnalysis) {
         await this.respondToContentAnalysisWarnWithBlock();
       }
+#endif
       // This call never throws exceptions. If the removal fails, the blocked
       // data remains stored on disk in the ".part" file.
       await this.saver.removeData();
@@ -2830,7 +2837,9 @@ DownloadCopySaver.prototype = {
    */
   async _checkReputationAndMove(aSetPropertiesFn) {
     const REPUTATION_CHECK = 0;
+#ifdef MOZ_CONTENT_ANALYSIS
     const CONTENT_ANALYSIS_CHECK = 1;
+#endif
     /**
      * Maps nsIApplicationReputationService verdicts with the DownloadError ones.
      */
@@ -2845,6 +2854,7 @@ DownloadCopySaver.prototype = {
         DownloadError.BLOCK_VERDICT_MALWARE,
     };
 
+#ifdef MOZ_CONTENT_ANALYSIS
     let checkContentAnalysis = download => {
       // Start an asynchronous content analysis check.
       return lazy.DownloadIntegration.shouldBlockForContentAnalysis(
@@ -2854,6 +2864,8 @@ DownloadCopySaver.prototype = {
         return result;
       });
     };
+
+#endif
 
     let checkReputation = download => {
       // Start an asynchronous reputation check.
@@ -2865,6 +2877,7 @@ DownloadCopySaver.prototype = {
       });
     };
 
+#ifdef MOZ_CONTENT_ANALYSIS
     let hasMostRestrictiveResult = ([
       reputationResult,
       contentAnalysisResult,
@@ -2894,10 +2907,13 @@ DownloadCopySaver.prototype = {
         : contentAnalysisResult;
     };
 
+#endif
+
     let download = this.download;
     let targetPath = this.download.target.path;
     let partFilePath = this.download.target.partFilePath;
 
+#ifdef MOZ_CONTENT_ANALYSIS
     let reputationPromise = checkReputation(download);
     let caPromise = checkContentAnalysis(download);
 
@@ -2905,6 +2921,9 @@ DownloadCopySaver.prototype = {
       reputationPromise,
       caPromise,
     ]).then(hasMostRestrictiveResult);
+#else
+    let permissionResult = await checkReputation(download);
+#endif
 
     let downloadErrorVerdict = kVerdictMap[permissionResult.verdict] || "";
     permissionResult.verdict = downloadErrorVerdict;
@@ -2922,6 +2941,7 @@ DownloadCopySaver.prototype = {
       // download did not use a partial file path, meaning it
       // currently has its final filename, or if it was blocked by
       // content analysis.
+#ifdef MOZ_CONTENT_ANALYSIS
       let neverRemoveData = false;
       let alwaysRemoveData = false;
       if (permissionResult.check === CONTENT_ANALYSIS_CHECK) {
@@ -2936,6 +2956,10 @@ DownloadCopySaver.prototype = {
         (alwaysRemoveData ||
           !lazy.DownloadIntegration.shouldKeepBlockedData() ||
           !partFilePath);
+#else
+      let removeData =
+        !lazy.DownloadIntegration.shouldKeepBlockedData() || !partFilePath;
+#endif
       if (removeData) {
         await this.removeData(!partFilePath);
       } else {
@@ -2949,6 +2973,7 @@ DownloadCopySaver.prototype = {
           becauseBlockedByReputationCheck: true,
           reputationCheckVerdict: downloadErrorVerdict,
         });
+#ifdef MOZ_CONTENT_ANALYSIS
       } else {
         throw new DownloadError({
           becauseBlockedByContentAnalysis: true,
@@ -2958,6 +2983,7 @@ DownloadCopySaver.prototype = {
           contentAnalysisWarnRequestToken:
             permissionResult.contentAnalysisWarnRequestToken,
         });
+#endif
       }
     }
 

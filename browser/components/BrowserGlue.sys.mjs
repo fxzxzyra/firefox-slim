@@ -9,11 +9,23 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   AboutHomeStartupCache: "resource:///modules/AboutHomeStartupCache.sys.mjs",
+#ifdef MOZ_BROWSER_MESSAGING
   AWToolbarButton: "resource:///modules/aboutwelcome/AWToolbarUtils.sys.mjs",
+#endif
+
+#ifdef MOZ_BROWSER_MESSAGING
   ASRouter: "resource:///modules/asrouter/ASRouter.sys.mjs",
+#endif
+
+#ifdef MOZ_BROWSER_MESSAGING
   ASRouterDefaultConfig:
     "resource:///modules/asrouter/ASRouterDefaultConfig.sys.mjs",
+#endif
+
+#ifdef MOZ_BROWSER_MESSAGING
   ASRouterNewTabHook: "resource:///modules/asrouter/ASRouterNewTabHook.sys.mjs",
+#endif
+
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
   BackupService: "moz-src:///browser/components/backup/BackupService.sys.mjs",
   BrowserSearchTelemetry:
@@ -34,23 +46,35 @@ ChromeUtils.defineESModuleGetters(lazy, {
   DownloadsViewableInternally:
     "moz-src:///browser/components/downloads/DownloadsViewableInternally.sys.mjs",
   ExtensionsUI: "resource:///modules/ExtensionsUI.sys.mjs",
+#ifdef MOZ_FORM_AUTOFILL
   FormAutofillUtils: "resource://gre/modules/shared/FormAutofillUtils.sys.mjs",
+#endif
+
   Interactions: "moz-src:///browser/components/places/Interactions.sys.mjs",
+#ifdef MOZ_PASSWORD_MANAGER
   LoginBreaches:
     "moz-src:///browser/components/aboutlogins/LoginBreaches.sys.mjs",
+#endif
+
   LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
   MigrationUtils:
     "moz-src:///browser/components/migration/MigrationUtils.sys.mjs",
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
+#ifdef MOZ_BROWSER_MESSAGING
   OnboardingMessageProvider:
     "resource:///modules/asrouter/OnboardingMessageProvider.sys.mjs",
+#endif
+
   PageDataService:
     "moz-src:///browser/components/pagedata/PageDataService.sys.mjs",
   PdfJs: "resource://pdf.js/PdfJs.sys.mjs",
   PlacesBrowserStartup:
     "moz-src:///browser/components/places/PlacesBrowserStartup.sys.mjs",
+#ifdef MOZ_BROWSER_MESSAGING
   PreonboardingSplash:
     "resource:///modules/asrouter/PreonboardingSplash.sys.mjs",
+#endif
+
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   ProfileDataUpgrader:
     "moz-src:///browser/components/ProfileDataUpgrader.sys.mjs",
@@ -65,9 +89,15 @@ ChromeUtils.defineESModuleGetters(lazy, {
   SessionStartup:
     "moz-src:///browser/components/sessionstore/SessionStartup.sys.mjs",
   ShortcutUtils: "resource://gre/modules/ShortcutUtils.sys.mjs",
+#ifdef MOZ_BROWSER_MESSAGING
   SpecialMessageActions:
     "resource://messaging-system/lib/SpecialMessageActions.sys.mjs",
+#endif
+
+#ifdef MOZ_BROWSER_MESSAGING
   Spotlight: "resource:///modules/asrouter/Spotlight.sys.mjs",
+#endif
+
   StartupOSIntegration:
     "moz-src:///browser/components/shell/StartupOSIntegration.sys.mjs",
   TelemetryReportingPolicy:
@@ -110,11 +140,13 @@ if (AppConstants.ENABLE_WEBDRIVER) {
 
 const PREF_PDFJS_ISDEFAULT_CACHE_STATE = "pdfjs.enabledCache.state";
 
-ChromeUtils.defineLazyGetter(
-  lazy,
-  "WeaveService",
-  () => Cc["@mozilla.org/weave/service;1"].getService().wrappedJSObject
-);
+if (AppConstants.MOZ_SERVICES_SYNC) {
+  ChromeUtils.defineLazyGetter(
+    lazy,
+    "WeaveService",
+    () => Cc["@mozilla.org/weave/service;1"].getService().wrappedJSObject
+  );
+}
 
 if (AppConstants.MOZ_CRASHREPORTER) {
   ChromeUtils.defineESModuleGetters(lazy, {
@@ -168,6 +200,7 @@ export function BrowserGlue() {
   this._init();
 }
 
+#ifdef MOZ_PASSWORD_MANAGER
 BrowserGlue.prototype = {
   _saveSession: false,
   _isNewProfile: undefined,
@@ -320,7 +353,9 @@ BrowserGlue.prototype = {
         // parent only: configure default prefs, set up pref observers, register
         // pdf content handler, and initializes parent side message manager
         // shim for privileged api access.
-        lazy.PdfJs.init(this._isNewProfile);
+        if (AppConstants.MOZ_PDFJS) {
+          lazy.PdfJs.init(this._isNewProfile);
+        }
 
         // Allow certain viewable internally types to be opened from downloads.
         lazy.DownloadsViewableInternally.register();
@@ -374,7 +409,9 @@ BrowserGlue.prototype = {
     // AboutHomeStartupCache might write to the cache during
     // quit-application-granted, so we defer uninitialization
     // until here.
-    lazy.AboutHomeStartupCache.uninit();
+    if (AppConstants.MOZ_NEWTAB) {
+      lazy.AboutHomeStartupCache.uninit();
+    }
 
     if (this._lateTasksIdleObserver) {
       this._userIdleService.removeIdleObserver(
@@ -413,12 +450,18 @@ BrowserGlue.prototype = {
     // handle any UI migration
     this._migrateUI();
 
-    if (!Services.prefs.prefHasUserValue(PREF_PDFJS_ISDEFAULT_CACHE_STATE)) {
+    if (
+      AppConstants.MOZ_PDFJS &&
+      !Services.prefs.prefHasUserValue(PREF_PDFJS_ISDEFAULT_CACHE_STATE)
+    ) {
       lazy.PdfJs.checkIsDefault(this._isNewProfile);
     }
 
     if (!AppConstants.NIGHTLY_BUILD && this._isNewProfile) {
+#ifdef MOZ_FORM_AUTOFILL
       lazy.FormAutofillUtils.setOSAuthEnabled(false);
+#endif
+
       lazy.LoginHelper.setOSAuthEnabled(false);
     }
 
@@ -733,7 +776,10 @@ BrowserGlue.prototype = {
     this._checkForOldBuildUpdates();
 
     // Check if Sync is configured
-    if (Services.prefs.prefHasUserValue("services.sync.username")) {
+    if (
+      AppConstants.MOZ_SERVICES_SYNC &&
+      Services.prefs.prefHasUserValue("services.sync.username")
+    ) {
       lazy.WeaveService.init();
     }
 
@@ -806,12 +852,17 @@ BrowserGlue.prototype = {
     }
     this._windowsWereRestored = true;
 
+#ifdef MOZ_BROWSER_MESSAGING
     lazy.PreonboardingSplash.maybeShowStartupSplash();
+#endif
+
     lazy.BrowserUsageTelemetry.init();
     lazy.SearchSERPTelemetry.init();
 
     lazy.Interactions.init();
-    lazy.PageDataService.init();
+    if (AppConstants.MOZ_PAGEDATA) {
+      lazy.PageDataService.init();
+    }
     lazy.ExtensionsUI.init();
 
     let signingRequired;
@@ -974,6 +1025,7 @@ BrowserGlue.prototype = {
       // after startup.  If the data is required before this runs, for example
       // because a restored page contains a password field, it will be loaded on
       // the main thread, and this initialization request will be ignored.
+#ifdef MOZ_PASSWORD_MANAGER
       {
         name: "Services.logins",
         task: () => {
@@ -985,14 +1037,19 @@ BrowserGlue.prototype = {
         },
         timeout: 3000,
       },
+#endif
+
 
       // Add breach alerts pref observer reasonably early so the pref flip works
+#ifdef MOZ_PASSWORD_MANAGER
       {
         name: "_addBreachAlertsPrefObserver",
         task: () => {
           this._addBreachAlertsPrefObserver();
         },
       },
+#endif
+
 
       {
         name: "BrowserGlue._maybeShowDefaultBrowserPrompt",
@@ -1040,6 +1097,13 @@ BrowserGlue.prototype = {
       {
         name: "doh-rollout.trrRacer.run",
         task: () => {
+          if (
+            Services.prefs.getIntPref("network.trr.mode", 0) ==
+            Ci.nsIDNSService.MODE_TRROFF
+          ) {
+            return;
+          }
+
           let enabledPref = "doh-rollout.trrRace.enabled";
           let completePref = "doh-rollout.trrRace.complete";
 
@@ -1066,6 +1130,7 @@ BrowserGlue.prototype = {
       },
 
       // Add the setup button if this is the first startup
+#ifdef MOZ_BROWSER_MESSAGING
       {
         name: "AWToolbarButton.SetupButton",
         task: async () => {
@@ -1080,13 +1145,18 @@ BrowserGlue.prototype = {
           }
         },
       },
+#endif
 
+
+#ifdef MOZ_BROWSER_MESSAGING
       {
         name: "ASRouterNewTabHook.createInstance",
         task: () => {
           lazy.ASRouterNewTabHook.createInstance(lazy.ASRouterDefaultConfig());
         },
       },
+#endif
+
 
       {
         name: "BackgroundUpdate",
@@ -1114,6 +1184,7 @@ BrowserGlue.prototype = {
       },
 
       // Login detection service is used in fission to identify high value sites.
+#ifdef MOZ_PASSWORD_MANAGER
       {
         name: "LoginDetection.init",
         task: () => {
@@ -1123,10 +1194,13 @@ BrowserGlue.prototype = {
           loginDetection.init();
         },
       },
+#endif
+
 
       // Schedule a sync (if enabled) after we've loaded
       {
         name: "WeaveService",
+        condition: AppConstants.MOZ_SERVICES_SYNC,
         task: async () => {
           if (lazy.WeaveService.enabled) {
             await lazy.WeaveService.whenLoaded();
@@ -1262,6 +1336,7 @@ BrowserGlue.prototype = {
     });
   },
 
+#ifdef MOZ_PASSWORD_MANAGER
   _addBreachesSyncHandler() {
     if (
       Services.prefs.getBoolPref(
@@ -1272,7 +1347,10 @@ BrowserGlue.prototype = {
       lazy.LoginBreaches.subscribeToBreachUpdates();
     }
   },
+#endif
 
+
+#ifdef MOZ_PASSWORD_MANAGER
   _addBreachAlertsPrefObserver() {
     const BREACH_ALERTS_PREF = "signon.management.page.breach-alerts.enabled";
     const clearVulnerablePasswordsIfBreachAlertsDisabled = async function () {
@@ -1286,6 +1364,8 @@ BrowserGlue.prototype = {
       clearVulnerablePasswordsIfBreachAlertsDisabled
     );
   },
+#endif
+
 
   _quitSource: "unknown",
   _registerQuitSource(source) {
@@ -1499,6 +1579,7 @@ BrowserGlue.prototype = {
     }
   },
 
+#ifdef MOZ_BROWSER_MESSAGING
   async _showUpgradeDialog() {
     const data = await lazy.OnboardingMessageProvider.getUpgradeMessage();
     const { gBrowser } = lazy.BrowserWindowTracker.getTopWindow({
@@ -1537,7 +1618,10 @@ BrowserGlue.prototype = {
 
     gBrowser.selectedTab = tab;
   },
+#endif
 
+
+#ifdef MOZ_BROWSER_MESSAGING
   async _showSetToDefaultSpotlight(message, browser) {
     let shown;
     try {
@@ -1571,6 +1655,8 @@ BrowserGlue.prototype = {
       /* Don't break if telemetry is acting up. */
     }
   },
+#endif
+
 
   async _maybeShowDefaultBrowserPrompt() {
     // Ensuring the user is notified arranges the following ordering.  Highest
@@ -1579,6 +1665,7 @@ BrowserGlue.prototype = {
     // request and is limited in various ways, e.g., major upgrades.
     await lazy.TelemetryReportingPolicy.ensureUserIsNotified();
 
+#ifdef MOZ_BROWSER_MESSAGING
     const dialogVersion = 106;
     const dialogVersionPref = "browser.startup.upgradeDialog.version";
     const dialogReason = await (async () => {
@@ -1620,6 +1707,7 @@ BrowserGlue.prototype = {
       return;
     }
 
+#endif
     const willPrompt = await lazy.DefaultBrowserCheck.willCheckDefaultBrowser(
       /* isStartupCheck */ true
     );
@@ -1634,6 +1722,7 @@ BrowserGlue.prototype = {
       await setToDefaultFeature.ready();
       await setToDefaultFeature.recordExposureEvent();
 
+#ifdef MOZ_BROWSER_MESSAGING
       const { showSpotlightPrompt, message } =
         setToDefaultFeature.getAllVariables();
 
@@ -1657,8 +1746,11 @@ BrowserGlue.prototype = {
 
       // Intentionally don't await the returned user's response promise.
       lazy.DefaultBrowserCheck.prompt(win);
+#endif
+
     }
 
+#ifdef MOZ_BROWSER_MESSAGING
     await lazy.ASRouter.waitForInitialized;
     await lazy.ASRouter.sendTriggerMessage({
       browser: lazy.BrowserWindowTracker.getTopWindow({
@@ -1668,6 +1760,8 @@ BrowserGlue.prototype = {
       id: "defaultBrowserCheck",
       context: { willShowDefaultPrompt: willPrompt, source: "startup" },
     });
+#endif
+
   },
 
   /**
@@ -1692,3 +1786,4 @@ BrowserGlue.prototype = {
     "nsISupportsWeakReference",
   ]),
 };
+#endif

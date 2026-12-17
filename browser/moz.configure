@@ -2,12 +2,67 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+option("--disable-browser-messaging", help="Do not build browser campaigns and onboarding")
+moz_browser_messaging = depends("--enable-browser-messaging")(lambda value: bool(value))
+set_config("MOZ_BROWSER_MESSAGING", moz_browser_messaging)
+set_define("MOZ_BROWSER_MESSAGING", True, when=moz_browser_messaging)
+
+option("--disable-mozilla-accounts", help="Do not build Mozilla Accounts or Sync")
+moz_fxa = depends("--enable-mozilla-accounts")(lambda value: bool(value))
+set_config("MOZ_FXA", moz_fxa)
+set_define("MOZ_FXA", True, when=moz_fxa)
+imply_option("--enable-password-manager", True, reason="Mozilla Accounts secure storage", when=moz_fxa)
+
+option("--disable-uitour", help="Do not build browser product tours")
+moz_uitour = depends("--enable-uitour")(lambda value: bool(value))
+set_config("MOZ_UITOUR", moz_uitour)
+set_define("MOZ_UITOUR", True, when=moz_uitour)
+
+option("--disable-browser-referrals", help="Do not build Firefox referral campaigns")
+moz_referrals = depends("--enable-browser-referrals")(lambda value: bool(value))
+set_config("MOZ_REFERRALS", moz_referrals)
+set_define("MOZ_REFERRALS", True, when=moz_referrals)
+
+option("--disable-pagedata", help="Do not build background structured page data collection")
+moz_pagedata = depends("--enable-pagedata")(lambda value: bool(value))
+set_config("MOZ_PAGEDATA", moz_pagedata)
+set_define("MOZ_PAGEDATA", True, when=moz_pagedata)
+
+option("--disable-newtab", help="Do not build the Firefox Home and New Tab pages")
+moz_newtab = depends("--enable-newtab")(lambda value: bool(value))
+set_config("MOZ_NEWTAB", moz_newtab)
+set_define("MOZ_NEWTAB", True, when=moz_newtab)
+
+option("--disable-quicksuggest", help="Do not build Firefox Suggest recommendations")
+moz_quicksuggest = depends("--enable-quicksuggest")(lambda value: bool(value))
+set_config("MOZ_QUICKSUGGEST", moz_quicksuggest)
+set_define("MOZ_QUICKSUGGEST", True, when=moz_quicksuggest)
+
+@depends(moz_newtab, moz_quicksuggest)
+def moz_contextual_services(newtab, quicksuggest):
+    return newtab or quicksuggest
+
+set_config("MOZ_CONTEXTUAL_SERVICES", moz_contextual_services)
+set_define("MOZ_CONTEXTUAL_SERVICES", True, when=moz_contextual_services)
+
+option("--disable-places-library", help="Do not build the Places Library window")
+moz_places_library = depends("--enable-places-library")(lambda value: bool(value))
+set_config("MOZ_PLACES_LIBRARY", moz_places_library)
+set_define("MOZ_PLACES_LIBRARY", True, when=moz_places_library)
+
+option("--disable-more-from-mozilla", help="Do not build Mozilla product promotions")
+moz_more_from_mozilla = depends("--enable-more-from-mozilla")(lambda value: bool(value))
+set_config("MOZ_MORE_FROM_MOZILLA", moz_more_from_mozilla)
+set_define("MOZ_MORE_FROM_MOZILLA", True, when=moz_more_from_mozilla)
+
 imply_option("MOZ_PLACES", True)
 imply_option("MOZ_SERVICES_HEALTHREPORT", True)
-imply_option("MOZ_SERVICES_SYNC", True)
+imply_option("MOZ_SERVICES_SYNC", moz_fxa)
 imply_option("MOZ_DEDICATED_PROFILES", True)
 imply_option("MOZ_BLOCK_PROFILE_DOWNGRADE", True)
-imply_option("MOZ_NORMANDY", True)
+option("--disable-normandy", help="Do not build the Normandy recipe runner")
+moz_normandy = depends("--enable-normandy")(lambda value: bool(value))
+imply_option("MOZ_NORMANDY", moz_normandy)
 imply_option("MOZ_PROFILE_MIGRATOR", True)
 
 
@@ -52,6 +107,15 @@ def requires_stub_installer(
 imply_option("MOZ_STUB_INSTALLER", True, when=requires_stub_installer)
 
 include("../toolkit/moz.configure")
+
+imply_option("--enable-firefox-relay", False, reason="--disable-mozilla-accounts", when=~moz_fxa)
+
+# These optional frontends use the shared messaging/onboarding implementation.
+@depends(moz_ml, moz_fxa, moz_newtab, moz_uitour)
+def browser_messaging_required(ml, accounts, newtab, uitour):
+    return ml or accounts or newtab or uitour
+
+imply_option("--enable-browser-messaging", True, when=browser_messaging_required)
 
 
 @depends("--enable-maintenance-service", when=target_is_windows)

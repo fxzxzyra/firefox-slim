@@ -8,6 +8,7 @@
  * inconsistency.
  */
 
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = {};
@@ -156,7 +157,7 @@ export let DownloadsViewableInternally = {
       // pdfjs.disabled isn't checked here because PdfJs's own _becomeHandler
       // and _unbecomeHandler manage the handler if the pref is set, and there
       // is an explicit check in nsUnknownContentTypeDialog.shouldShowInternalHandlerOption
-      available: true,
+      available: AppConstants.MOZ_PDFJS,
       managedElsewhere: true,
     },
   ],

@@ -20,8 +20,6 @@ const lazy = XPCOMUtils.declareLazy({
   SearchSuggestionController:
     "moz-src:///toolkit/components/search/SearchSuggestionController.sys.mjs",
   UrlbarPrefs: "moz-src:///browser/components/urlbar/UrlbarPrefs.sys.mjs",
-  UrlbarProviderTopSites:
-    "moz-src:///browser/components/urlbar/UrlbarProviderTopSites.sys.mjs",
   UrlbarResult: "chrome://browser/content/urlbar/UrlbarResult.mjs",
   UrlbarShared: "chrome://browser/content/urlbar/UrlbarShared.mjs",
   UrlbarSearchUtils:
@@ -320,7 +318,7 @@ export class UrlbarProviderSearchSuggestions extends UrlbarProvider {
    */
   getPriority(queryContext) {
     if (this.#shouldFetchTrending(queryContext)) {
-      return lazy.UrlbarProviderTopSites.PRIORITY;
+      return UrlbarUtils.ZERO_PREFIX_PRIORITY;
     }
     return 0;
   }

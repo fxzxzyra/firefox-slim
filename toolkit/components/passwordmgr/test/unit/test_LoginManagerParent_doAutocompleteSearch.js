@@ -26,7 +26,9 @@ add_setup(async () => {
   Services.prefs.setBoolPref("signon.generation.available", true);
   Services.prefs.setBoolPref("signon.generation.enabled", true);
 
-  await LoginTestUtils.remoteSettings.setupImprovedPasswordRules();
+  if (LoginHelper.improvedPasswordRulesEnabled) {
+    await LoginTestUtils.remoteSettings.setupImprovedPasswordRules();
+  }
 
   sinon
     .stub(LoginManagerParent._browsingContextGlobal, "get")

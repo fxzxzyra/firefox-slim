@@ -37,6 +37,7 @@
       type="module"
       src="chrome://browser/content/private-browsing-mask-intro.mjs"
     ></script>
+#ifdef MOZ_BROWSER_MESSAGING
     <script
       type="module"
       src="chrome://global/content/elements/moz-promo.mjs"
@@ -45,6 +46,7 @@
       type="module"
       src="chrome://global/content/elements/moz-button.mjs"
     ></script>
+#endif
   </head>
 
   <body>
@@ -118,16 +120,19 @@
             data-l10n-id="about-private-browsing-felt-privacy-v1-info-link"
             target="_blank"
           ></a>
+#ifdef MOZ_BROWSER_MESSAGING
           <a
             id="private-window-basics"
             href="#"
             data-l10n-id="about-private-browsing-private-window-basics-link"
             hidden
           ></a>
+#endif
         </div>
       </div>
     </div>
 
+#ifdef MOZ_BROWSER_MESSAGING
     <div class="promo" hidden>
       <div class="promo-image-large">
         <img src="" alt="" role="presentation" />
@@ -165,5 +170,6 @@
         </moz-button>
       </moz-promo>
     </div>
+#endif
   </body>
 </html>

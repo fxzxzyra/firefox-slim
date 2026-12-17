@@ -79,9 +79,13 @@ void nsMimeTypeArray::GetSupportedNames(nsTArray<nsString>& retval) {
 }
 
 bool nsMimeTypeArray::ForceNoPlugins() {
+#ifdef MOZ_PDFJS
   return StaticPrefs::pdfjs_disabled() &&
          !nsContentUtils::ShouldResistFingerprinting(
              mWindow ? mWindow->GetDocShell() : nullptr, RFPTarget::PdfjsSpoof);
+#else
+  return true;
+#endif
 }
 
 NS_IMPL_CYCLE_COLLECTION_WRAPPERCACHE(nsMimeType, mPluginElement)

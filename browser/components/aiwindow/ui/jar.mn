@@ -63,6 +63,7 @@ browser.jar:
   content/browser/aiwindow/firstrun.css                             (content/firstrun.css)
   content/browser/aiwindow/firstrun.js                              (content/firstrun.js)
   content/browser/aiwindow/smartwindow-init.mjs                     (content/smartwindow-init.mjs)
+#ifdef MOZ_FORM_AUTOFILL
   content/browser/aiwindow/smartformfill-tab-select.html            (content/smartformfill-tab-select.html)
   content/browser/aiwindow/smartformfill-tab-select.mjs             (content/smartformfill-tab-select.mjs)
   content/browser/aiwindow/smartformfill-tab-select.css             (content/smartformfill-tab-select.css)
@@ -75,6 +76,7 @@ browser.jar:
   content/browser/aiwindow/components/ai-sff-tab-selector.css       (components/ai-sff-tab-selector/ai-sff-tab-selector.css)
   content/browser/aiwindow/components/ai-sff-form-review.mjs        (components/ai-sff-form-review/ai-sff-form-review.mjs)
   content/browser/aiwindow/components/ai-sff-form-review.css        (components/ai-sff-form-review/ai-sff-form-review.css)
+#endif
   content/browser/aiwindow/components/applied-memories-button.mjs   (components/ai-chat-content/chat-assistant-footer/applied-memories-button.mjs)
   content/browser/aiwindow/components/applied-memories-button.css   (components/ai-chat-content/chat-assistant-footer/applied-memories-button.css)
   content/browser/aiwindow/components/assistant-message-footer.mjs  (components/ai-chat-content/chat-assistant-footer/assistant-message-footer.mjs)
@@ -87,7 +89,9 @@ browser.jar:
   content/browser/aiwindow/modules/AITabUtils.mjs                   (modules/AITabUtils.mjs)
   content/browser/aiwindow/modules/ChatMarkdownParser.mjs           (modules/ChatMarkdownParser.mjs)
   content/browser/aiwindow/modules/ClientErrorTelemetry.mjs         (modules/ClientErrorTelemetry.mjs)
+#ifdef MOZ_FORM_AUTOFILL
   content/browser/aiwindow/modules/SmartFormFillConstants.mjs       (modules/SmartFormFillConstants.mjs)
+#endif
   content/browser/aiwindow/modules/TrustedInternalURLs.mjs          (modules/TrustedInternalURLs.mjs)
   content/browser/aiwindow/components/SmartwindowOverflowRow.mjs    (components/smartwindow-overflow-row/SmartwindowOverflowRow.mjs)
   content/browser/aiwindow/components/smartwindow-overflow-row.css  (components/smartwindow-overflow-row/smartwindow-overflow-row.css)

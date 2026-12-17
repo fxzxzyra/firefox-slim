@@ -816,9 +816,9 @@ void SetUtilitySandbox(int aBroker, ipc::SandboxingKind aKind) {
   UniquePtr<sandbox::bpf_dsl::Policy> policy;
   switch (aKind) {
     case ipc::SandboxingKind::GENERIC_UTILITY:
-#ifndef ANDROID
+#if defined(MOZ_ML) && !defined(ANDROID)
     case ipc::SandboxingKind::HW_INFERENCE:
-#endif  // !ANDROID
+#endif  // MOZ_ML && !ANDROID
       policy = GetUtilitySandboxPolicy(sBroker);
       break;
 

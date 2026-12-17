@@ -102,15 +102,21 @@ document.addEventListener(
         case "menu_HelpPopup_reportPhishingErrortoolmenu":
           gSafeBrowsing.reportFalseDeceptiveSite();
           break;
+#ifdef MOZ_BROWSER_MESSAGING
         case "helpSwitchDevice":
           openSwitchingDevicesPage();
           break;
+#endif
+
         case "aboutName":
           openAboutDialog();
           break;
         case "menu_referralsPage":
           // Ensure the referrals pref is enabled
-          if (Services.prefs.getBoolPref("browser.referrals.enabled")) {
+          if (
+            AppConstants.MOZ_REFERRALS &&
+            Services.prefs.getBoolPref("browser.referrals.enabled")
+          ) {
             openReferralsPage();
           }
           break;
@@ -207,7 +213,9 @@ document.addEventListener(
             new HistoryMenu(event);
           }
 
-          AIWindow.appMenu(event, window);
+          if (AppConstants.MOZ_ML) {
+            AIWindow.appMenu(event, window);
+          }
           break;
         case "historyUndoPopup":
           document

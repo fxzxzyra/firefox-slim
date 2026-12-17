@@ -5,6 +5,7 @@
 "use strict";
 
 ChromeUtils.defineESModuleGetters(this, {
+  AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
   AboutNewTab: "resource:///modules/AboutNewTab.sys.mjs",
   NewTabUtils: "resource://gre/modules/NewTabUtils.sys.mjs",
   getSearchProvider:
@@ -24,6 +25,7 @@ this.topSites = class extends ExtensionAPI {
           // We fallback to newtab = false behavior if the user disabled their
           // Top Sites feed.
           let getNewtabSites =
+            AppConstants.MOZ_NEWTAB &&
             options.newtab &&
             Services.prefs.getBoolPref(TOPSITES_FEED_PREF, false);
           let links = getNewtabSites

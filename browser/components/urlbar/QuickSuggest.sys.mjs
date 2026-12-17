@@ -2,6 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
@@ -281,8 +283,12 @@ const FEATURES = {
     "moz-src:///browser/components/urlbar/private/SportsSuggestions.sys.mjs",
   SuggestBackendMerino:
     "moz-src:///browser/components/urlbar/private/SuggestBackendMerino.sys.mjs",
-  SuggestBackendMl:
-    "moz-src:///browser/components/urlbar/private/SuggestBackendMl.sys.mjs",
+  ...(AppConstants.MOZ_ML
+    ? {
+        SuggestBackendMl:
+          "moz-src:///browser/components/urlbar/private/SuggestBackendMl.sys.mjs",
+      }
+    : {}),
   SuggestBackendRust:
     "moz-src:///browser/components/urlbar/private/SuggestBackendRust.sys.mjs",
   TemporalSuggestions:

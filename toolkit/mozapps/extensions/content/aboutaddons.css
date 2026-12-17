@@ -202,8 +202,12 @@ addon-list[type="theme"] addon-card .addon-description {
   flex-direction: column;
 }
 
+%ifdef MOZ_ADDON_RECOMMENDATIONS
 #main > addon-list > section,
 #main > recommended-extensions-section {
+%else
+#main > addon-list > section {
+%endif
   display: flex;
   flex-direction: column;
 }
@@ -497,6 +501,7 @@ addon-card:not([expanded]) .addon-description {
   align-self: center;
 }
 
+%ifdef MOZ_ADDON_RECOMMENDATIONS
 /* Recommended add-ons on list views */
 .recommended-heading {
   margin-bottom: var(--space-medium);
@@ -565,6 +570,7 @@ recommended-addon-card .addon-description:not(:empty) {
 .theme-recommendation {
   text-align: start;
 }
+%endif
 
 addon-details {
   color: var(--text-color-deemphasized);
@@ -866,18 +872,24 @@ addon-list[type="theme"] > moz-card {
   max-width: var(--page-main-content-width);
 }
 
+%ifdef MOZ_ADDON_RECOMMENDATIONS
 :is(addon-list[type="theme"], recommended-themes-section > moz-card) .card {
+%else
+addon-list[type="theme"] .card {
+%endif
   --card-border: var(--border-width) solid var(--border-color);
   --card-box-shadow: none;
   --card-box-shadow-hover: none;
 }
 
+%ifdef MOZ_ADDON_RECOMMENDATIONS
 recommended-themes-section > moz-card {
   margin-block-end: var(--space-large);
   /* Remove padding at the block start of the moz-card,
    * visible when the accordion moz-card header is hovered */
   --card-cover-image-padding: 0;
 }
+%endif
 
 /* Position the badged dot in the top-end (right in ltr, left in rtl)
  * corner of the badged category icon. */
@@ -900,10 +912,12 @@ recommended-themes-section > moz-card {
 }
 
 @media -moz-pref("browser.nova.enabled") {
+%ifdef MOZ_ADDON_RECOMMENDATIONS
   [is="recommended-footer"] > .amo-link-container,
   [is="recommended-extensions-footer"] > .amo-link-container,
   [is="recommended-themes-footer"] > .amo-link-container,
   [is="recommended-themes-footer"] > .theme-recommendation,
+%endif
   #empty-addons-message {
     display: none;
   }
@@ -912,6 +926,7 @@ recommended-themes-section > moz-card {
     display: none;
   }
 
+%ifdef MOZ_ADDON_RECOMMENDATIONS
   [is="recommended-themes-footer"] > addons-promo {
     /* themes cards in the themes listview have a card-wide theme preview
      * instead of a left aligned icon as the extensions cards in the
@@ -920,4 +935,5 @@ recommended-themes-section > moz-card {
      * name in the theme cards right above it. */
     --addons-promo-text-padding-inline: 0;
   }
+%endif
 }

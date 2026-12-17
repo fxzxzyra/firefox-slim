@@ -21,18 +21,18 @@ XPIDL_SOURCES += [
 XPIDL_MODULE = "migration"
 
 MOZ_SRC_FILES += [
-    "ChromeMigrationUtils.sys.mjs",
-    "ChromeProfileMigrator.sys.mjs",
-    "FileMigrators.sys.mjs",
-    "FirefoxProfileMigrator.sys.mjs",
     "FirefoxSelectableProfileMigrator.sys.mjs",
     "InternalTestingProfileMigrator.sys.mjs",
-    "MigrationUtils.sys.mjs",
     "MigrationWizardChild.sys.mjs",
-    "MigrationWizardParent.sys.mjs",
     "MigratorBase.sys.mjs",
     "ProfileMigrator.sys.mjs",
 ]
+
+OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.migration += ["MigrationWizardParent.sys.mjs"]
+
+OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.migration += ["ChromeMigrationUtils.sys.mjs"]
+
+OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.migration += ["FileMigrators.sys.mjs"]
 
 if CONFIG["OS_ARCH"] == "WINNT":
     UNIFIED_SOURCES += [
@@ -74,3 +74,9 @@ FINAL_LIBRARY = "browsercomps"
 
 with Files("**"):
     BUG_COMPONENT = ("Firefox", "Migration")
+
+OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.migration += [
+    "ChromeProfileMigrator.sys.mjs",
+    "FirefoxProfileMigrator.sys.mjs",
+    "MigrationUtils.sys.mjs",
+]

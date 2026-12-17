@@ -25,6 +25,7 @@
 #include "nsHostResolver.h"
 #include "nsHttpChannel.h"
 #include "nsHttpHandler.h"
+#include "nsIDNSService.h"
 #include "nsIHttpChannel.h"
 #include "nsIHttpChannelInternal.h"
 #include "nsIIOService.h"
@@ -213,6 +214,10 @@ bool TRR::MaybeBlockRequest() {
 }
 
 nsresult TRR::SendHTTPRequest() {
+  if (StaticPrefs::network_trr_mode() == nsIDNSService::MODE_TRROFF) {
+    return NS_ERROR_NOT_AVAILABLE;
+  }
+
   // This is essentially the "run" method - created from nsHostResolver
   if (mCancelled) {
     return NS_ERROR_FAILURE;

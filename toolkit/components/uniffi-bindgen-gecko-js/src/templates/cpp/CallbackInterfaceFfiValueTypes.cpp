@@ -10,6 +10,9 @@
 {{ lib.ifdef_start() }}
 
 {%- for cbi in lib.callback_interfaces %}
+{%- if let Some(cpp_ifdef) = cbi.cpp_ifdef %}
+#ifdef {{ cpp_ifdef }}
+{%- endif %}
 {%- if let Some(ffi_value_class) = cbi.ffi_value_class %}
 
 // Forward declare the free function, which is defined later on in `CallbackInterfaces.cpp`
@@ -72,6 +75,10 @@ class {{ ffi_value_class }} {
   }
 };
 
+{%- endif %}
+
+{%- if cbi.cpp_ifdef.is_some() %}
+#endif
 {%- endif %}
 {%- endfor %}
 {{ lib.ifdef_end() }}

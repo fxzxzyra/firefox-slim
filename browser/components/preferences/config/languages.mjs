@@ -2,6 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+const { AppConstants } = ChromeUtils.importESModule(
+  "resource://gre/modules/AppConstants.sys.mjs"
+);
+
 import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
 
@@ -218,6 +222,9 @@ function makeBrowserLanguageOption({ code, label }) {
 }
 class BrowserLanguagesSetting extends Preferences.AsyncSetting {
   static id = "browserLanguages";
+
+  // @ts-expect-error Arrays aren't typed currently.
+  defaultValue = [];
 
   multilingualEnabled = Preferences.getSetting("multilingualEnabled");
 
@@ -828,13 +835,15 @@ Preferences.addSetting(
   })
 );
 
-Preferences.addSetting({
-  id: "offerTranslations",
-  pref: "browser.translations.automaticallyPopup",
-  deps: ["aiControlDefault", "aiControlTranslations"],
-  visible: ({ aiControlDefault, aiControlTranslations }) =>
-    canShowAiFeature(aiControlTranslations, aiControlDefault),
-});
+if (AppConstants.MOZ_ML) {
+  Preferences.addSetting({
+    id: "offerTranslations",
+    pref: "browser.translations.automaticallyPopup",
+    deps: ["aiControlDefault", "aiControlTranslations"],
+    visible: ({ aiControlDefault, aiControlTranslations }) =>
+      canShowAiFeature(aiControlTranslations, aiControlDefault),
+  });
+}
 
 Preferences.addSetting({
   id: "checkSpelling",
@@ -851,16 +860,18 @@ Preferences.addSetting({
   id: "spellCheckPromo",
 });
 
-Preferences.addSetting({
-  id: "translationsManageButton",
-  deps: ["aiControlDefault", "aiControlTranslations"],
-  onUserClick(e) {
-    e.preventDefault();
-    gotoPref("paneTranslations");
-  },
-  visible: ({ aiControlDefault, aiControlTranslations }) =>
-    canShowAiFeature(aiControlTranslations, aiControlDefault),
-});
+if (AppConstants.MOZ_ML) {
+  Preferences.addSetting({
+    id: "translationsManageButton",
+    deps: ["aiControlDefault", "aiControlTranslations"],
+    onUserClick(e) {
+      e.preventDefault();
+      gotoPref("paneTranslations");
+    },
+    visible: ({ aiControlDefault, aiControlTranslations }) =>
+      canShowAiFeature(aiControlTranslations, aiControlDefault),
+  });
+}
 
 SettingGroupManager.registerGroups({
   browserLanguage: {
@@ -950,26 +961,30 @@ SettingGroupManager.registerGroups({
       },
     ],
   },
-  translations: {
-    inProgress: true,
-    subcategory: "translations",
-    l10nId: "settings-translations-header",
-    iconSrc: "chrome://browser/skin/translations.svg",
-    supportPage: "website-translation",
-    headingLevel: 2,
-    items: [
-      {
-        id: "offerTranslations",
-        l10nId: "settings-translations-offer-to-translate-label",
-      },
-      {
-        id: "translationsManageButton",
-        loadPane: "translations",
-        l10nId: "settings-translations-more-settings-button",
-        control: "moz-box-button",
-      },
-    ],
-  },
+  ...(AppConstants.MOZ_ML
+    ? {
+        translations: {
+          inProgress: true,
+          subcategory: "translations",
+          l10nId: "settings-translations-header",
+          iconSrc: "chrome://browser/skin/translations.svg",
+          supportPage: "website-translation",
+          headingLevel: 2,
+          items: [
+            {
+              id: "offerTranslations",
+              l10nId: "settings-translations-offer-to-translate-label",
+            },
+            {
+              id: "translationsManageButton",
+              loadPane: "translations",
+              l10nId: "settings-translations-more-settings-button",
+              control: "moz-box-button",
+            },
+          ],
+        },
+      }
+    : {}),
   spellCheck: {
     l10nId: "settings-spellcheck-header",
     iconSrc: "chrome://global/skin/icons/check.svg",

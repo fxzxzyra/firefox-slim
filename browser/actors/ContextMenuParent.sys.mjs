@@ -8,7 +8,10 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   E10SUtils: "resource://gre/modules/E10SUtils.sys.mjs",
+#ifdef MOZ_FIREFOX_RELAY
   FirefoxRelay: "resource://gre/modules/FirefoxRelay.sys.mjs",
+#endif
+
   WebNavigationFrames: "resource://gre/modules/WebNavigationFrames.sys.mjs",
 });
 
@@ -34,7 +37,9 @@ export class ContextMenuParent extends JSWindowActorParent {
       win = topBrowser.documentGlobal;
     }
 
+#ifdef MOZ_FIREFOX_RELAY
     message.data.context.showRelay &&= lazy.FirefoxRelay.isEnabled;
+#endif
 
     this.#openContextMenu(message.data, win, browser);
   }
@@ -67,6 +72,7 @@ export class ContextMenuParent extends JSWindowActorParent {
     });
   }
 
+#ifdef MOZ_FIREFOX_RELAY
   async useRelayMask(targetIdentifier, origin) {
     if (!origin) {
       return;
@@ -82,6 +88,7 @@ export class ContextMenuParent extends JSWindowActorParent {
       });
     }
   }
+#endif
 
   reloadImage(targetIdentifier) {
     this.sendAsyncMessage("ContextMenu:ReloadImage", { targetIdentifier });
@@ -148,7 +155,7 @@ export class ContextMenuParent extends JSWindowActorParent {
    * @param {Browser} browser
    *   The browser the context menu is being opened for.
    */
-  #openContextMenu(data, win, browser) {
+#literal   #openContextMenu(data, win, browser) {
     if (lazy.BrowserHandler.kiosk) {
       // Don't display context menus in kiosk mode
       return;
@@ -199,7 +206,10 @@ export class ContextMenuParent extends JSWindowActorParent {
       frameBrowsingContext: wgp.browsingContext,
       selectionInfo: data.selectionInfo,
       disableSetDesktopBackground: data.disableSetDesktopBackground,
+#ifdef MOZ_FIREFOX_RELAY
       showRelay: data.showRelay,
+#endif
+
       loginFillInfo: data.loginFillInfo,
       userContextId: wgp.browsingContext.originAttributes.userContextId,
       webExtContextData: data.webExtContextData,

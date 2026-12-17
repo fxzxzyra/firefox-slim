@@ -12,8 +12,10 @@ var { AppConstants } = ChromeUtils.importESModule(
 // lazy module getters
 
 ChromeUtils.defineESModuleGetters(this, {
+#ifdef MOZ_ML
   AIWindow:
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
+#endif
   AMTelemetry: "resource://gre/modules/AddonManager.sys.mjs",
   AboutNewTab: "resource:///modules/AboutNewTab.sys.mjs",
   AboutReaderParent: "resource:///actors/AboutReaderParent.sys.mjs",
@@ -25,10 +27,14 @@ ChromeUtils.defineESModuleGetters(this, {
   BrowserUsageTelemetry: "resource:///modules/BrowserUsageTelemetry.sys.mjs",
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   Color: "resource://gre/modules/Color.sys.mjs",
+#ifdef MOZ_CONTENT_ANALYSIS
   ContentAnalysis:
     "moz-src:///browser/components/contentanalysis/content/ContentAnalysis.sys.mjs",
+#endif
+#ifdef MOZ_FXA
   ContentSharingUtils:
     "moz-src:///browser/components/sharing/ContentSharingUtils.sys.mjs",
+#endif
   ContextualIdentityService:
     "moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs",
   CustomizableUI:
@@ -44,7 +50,10 @@ ChromeUtils.defineESModuleGetters(this, {
   LightweightThemeConsumer:
     "resource://gre/modules/LightweightThemeConsumer.sys.mjs",
   LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
+#ifdef MOZ_PASSWORD_MANAGER
   LoginManagerParent: "resource://gre/modules/LoginManagerParent.sys.mjs",
+#endif
+
   MigrationUtils:
     "moz-src:///browser/components/migration/MigrationUtils.sys.mjs",
   NetUtil: "resource://gre/modules/NetUtil.sys.mjs",
@@ -101,8 +110,10 @@ ChromeUtils.defineESModuleGetters(this, {
   SubDialogManager: "resource://gre/modules/SubDialog.sys.mjs",
   TabCrashHandler: "resource:///modules/ContentCrashHandlers.sys.mjs",
   Tabbrowser: "moz-src:///browser/components/tabbrowser/Tabbrowser.sys.mjs",
+#ifdef MOZ_FXA
   TabsSetupFlowManager:
     "resource:///modules/firefox-view-tabs-setup-manager.sys.mjs",
+#endif
   TaskbarTabsChrome:
     "moz-src:///browser/components/taskbartabs/TaskbarTabsChrome.sys.mjs",
   TelemetryEnvironment: "resource://gre/modules/TelemetryEnvironment.sys.mjs",
@@ -246,11 +257,13 @@ XPCOMUtils.defineLazyScriptGetter(
   "gSafeBrowsing",
   "chrome://browser/content/browser-safebrowsing.js"
 );
-XPCOMUtils.defineLazyScriptGetter(
-  this,
-  "gSync",
-  "chrome://browser/content/browser-sync.js"
-);
+if (AppConstants.MOZ_FXA) {
+  XPCOMUtils.defineLazyScriptGetter(
+    this,
+    "gSync",
+    "chrome://browser/content/browser-sync.js"
+  );
+}
 XPCOMUtils.defineLazyScriptGetter(
   this,
   "gBrowserThumbnails",
@@ -643,6 +656,7 @@ customElements.setElementCreationCallback("webrtc-preview", () => {
   );
 });
 
+#ifdef MOZ_SERVICES_SYNC
 customElements.setElementCreationCallback("sync-promo", () => {
   ChromeUtils.importESModule(
     "chrome://browser/content/customizableui/sync-promo.mjs",
@@ -650,6 +664,9 @@ customElements.setElementCreationCallback("sync-promo", () => {
   );
 });
 
+#endif
+
+#ifdef MOZ_PASSWORD_MANAGER
 customElements.setElementCreationCallback(
   "login-doorhanger-username-field",
   () => {
@@ -659,7 +676,10 @@ customElements.setElementCreationCallback(
     );
   }
 );
+#endif
 
+
+#ifdef MOZ_ML
 // The "Tasks" panel (Smart Window) renders its content with this custom
 // element, which pulls in agent-monitor-item for the create form.
 customElements.setElementCreationCallback("agent-monitor-panel", () => {
@@ -682,6 +702,8 @@ for (const smartwindowGroupTabsTag of [
     );
   });
 }
+
+#endif
 
 var gBrowser;
 var gContextMenu = null; // nsContextMenu instance
@@ -833,7 +855,7 @@ var gNavigatorBundle = {
 function updateFxaToolbarMenu(enable, isInitialUpdate = false) {
   // We only show the Firefox Account toolbar menu if the feature is enabled and
   // if sync is enabled.
-  const syncEnabled = Services.prefs.getBoolPref(
+  const syncEnabled = AppConstants.MOZ_FXA && Services.prefs.getBoolPref(
     "identity.fxaccounts.enabled",
     false
   );
@@ -1934,6 +1956,10 @@ let gFileMenu = {
     }
     PrintUtils.updatePrintSetupMenuHiddenState();
 
+    if (!AppConstants.MOZ_ML) {
+      return;
+    }
+
     const aiWindowMenu = event.target.querySelector("#menu_newAIWindow");
     const classicWindowMenu = event.target.querySelector(
       "#menu_newClassicWindow"
@@ -2346,7 +2372,9 @@ var XULBrowserWindow = {
     // If we've actually changed document, update the toolbar visibility.
     if (!isSameDocument) {
       updateBookmarkToolbarVisibility();
-      AIWindow.updateImmersiveView(gBrowser.currentURI, window);
+      if (AppConstants.MOZ_ML) {
+        AIWindow.updateImmersiveView(gBrowser.currentURI, window);
+      }
     }
 
     let closeOpenPanels = selector => {
@@ -2466,6 +2494,7 @@ var XULBrowserWindow = {
     }
 
     if (
+      AppConstants.MOZ_ML &&
       TranslationsParent.isFullPageTranslationsRestrictedForPage(
         gBrowser.selectedBrowser
       )
@@ -2476,6 +2505,7 @@ var XULBrowserWindow = {
     }
 
     const shouldShowTranslationsMenuItems =
+      AppConstants.MOZ_ML &&
       TranslationsParent.AIFeature.isEnabled &&
       TranslationsParent.getIsTranslationsEngineSupported();
 
@@ -3905,7 +3935,10 @@ function CanCloseWindow() {
 // Guards against dispatching the lastWindowClose trigger a second time if
 // the user attempts to close this window again while a message from a
 // previous attempt is still pending via WindowIsClosing.
+#ifdef MOZ_BROWSER_MESSAGING
 let gLastWindowCloseTriggerHandled = false;
+#endif
+
 
 function WindowIsClosing(event) {
   let source;
@@ -3924,12 +3957,14 @@ function WindowIsClosing(event) {
     return false;
   }
 
+#ifdef MOZ_BROWSER_MESSAGING
   // Dismiss Spotlight before permitUnload triggers beforeunload dialogs.
   const { Spotlight } = ChromeUtils.importESModule(
     "resource:///modules/asrouter/Spotlight.sys.mjs"
   );
   Spotlight.close(window);
 
+#endif
   // In theory we should exit here and the Window's internal Close
   // method should trigger canClose on BrowserDOMWindow. However, by
   // that point it's too late to be able to show a prompt for
@@ -3943,6 +3978,7 @@ function WindowIsClosing(event) {
   // prompt even when it's not actually shown.
   window.skipNextCanClose = true;
 
+#ifdef MOZ_BROWSER_MESSAGING
   let isLastWindow = !Array.from(browserWindows()).some(
     w => !w.closed && w != window
   );
@@ -4022,6 +4058,7 @@ function WindowIsClosing(event) {
     return false;
   }
 
+#endif
   return true;
 }
 
@@ -5239,7 +5276,7 @@ var FirefoxViewHandler = {
     }
   },
   _closeDeviceConnectedTab() {
-    if (!TabsSetupFlowManager.didFxaTabOpen) {
+    if (!AppConstants.MOZ_FXA || !TabsSetupFlowManager.didFxaTabOpen) {
       return;
     }
     // close the tab left behind after a user pairs a device and
@@ -5266,7 +5303,7 @@ var FirefoxViewHandler = {
     TabsSetupFlowManager.didFxaTabOpen = false;
   },
   _onTabForegrounded() {
-    if (this.tab?.selected) {
+    if (AppConstants.MOZ_SERVICES_SYNC && this.tab?.selected) {
       this.SyncedTabs.syncTabs();
     }
   },

@@ -5,14 +5,17 @@
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
+#ifdef MOZ_NEWTAB
   AboutHomeStartupCacheChild:
     "resource:///modules/AboutNewTabRedirector.sys.mjs",
+#endif
   WebRTCChild: "resource:///actors/WebRTCChild.sys.mjs",
 });
 
 export class BrowserProcessChild extends JSProcessActorChild {
   receiveMessage(message) {
     switch (message.name) {
+#ifdef MOZ_NEWTAB
       case "AboutHomeStartupCache:InputStreams": {
         let { pageInputStream, scriptInputStream } = message.data;
         lazy.AboutHomeStartupCacheChild.init(
@@ -21,6 +24,7 @@ export class BrowserProcessChild extends JSProcessActorChild {
         );
         break;
       }
+#endif
     }
   }
 

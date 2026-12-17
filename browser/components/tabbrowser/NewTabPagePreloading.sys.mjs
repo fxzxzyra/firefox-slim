@@ -2,6 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+
 /*
  * This module is in charge of preloading 'new tab' pages for use when
  * the user opens a new tab.
@@ -32,6 +34,7 @@ export let NewTabPagePreloading = {
 
   get enabled() {
     return (
+      AppConstants.MOZ_NEWTAB &&
       this.prefEnabled &&
       this.newTabEnabled &&
       !lazy.AboutNewTab.newTabURLOverridden
@@ -64,13 +67,13 @@ export let NewTabPagePreloading = {
    */
   _adoptBrowserFromOtherWindow(window) {
     let winPrivate = lazy.PrivateBrowsingUtils.isWindowPrivate(window);
-    let winAIWindow = lazy.AIWindow.isAIWindowActive(window);
+    let winAIWindow = AppConstants.MOZ_ML && lazy.AIWindow.isAIWindowActive(window);
     // Grab the least-recently-focused window with a preloaded browser:
     let oldWin = lazy.BrowserWindowTracker.orderedWindows
       .filter(w => {
         return (
           winPrivate == lazy.PrivateBrowsingUtils.isWindowPrivate(w) &&
-          winAIWindow == lazy.AIWindow.isAIWindowActive(w) &&
+          winAIWindow == (AppConstants.MOZ_ML && lazy.AIWindow.isAIWindowActive(w)) &&
           w.gBrowser &&
           w.gBrowser.preloadedBrowser
         );
@@ -108,12 +111,12 @@ export let NewTabPagePreloading = {
 
     // Don't bother creating a preload browser if we're not in the top set of windows:
     let windowPrivate = lazy.PrivateBrowsingUtils.isWindowPrivate(window);
-    let windowAIWindow = lazy.AIWindow.isAIWindowActive(window);
+    let windowAIWindow = AppConstants.MOZ_ML && lazy.AIWindow.isAIWindowActive(window);
     let countKey = windowPrivate ? "private" : "normal";
     let topWindows = lazy.BrowserWindowTracker.orderedWindows.filter(
       w =>
         lazy.PrivateBrowsingUtils.isWindowPrivate(w) == windowPrivate &&
-        lazy.AIWindow.isAIWindowActive(w) == windowAIWindow
+        (AppConstants.MOZ_ML && lazy.AIWindow.isAIWindowActive(w)) == windowAIWindow
     );
     if (topWindows.indexOf(window) >= this.MAX_COUNT) {
       return;

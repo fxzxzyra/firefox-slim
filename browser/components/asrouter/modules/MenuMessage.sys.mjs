@@ -2,6 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -78,6 +80,7 @@ export const MenuMessage = {
   shouldSuppressForSignedIn(message) {
     const type = message?.content?.messageType;
     const isSignedIn =
+      AppConstants.MOZ_SERVICES_SYNC &&
       lazy.UIState.get().status === lazy.UIState.STATUS_SIGNED_IN;
 
     // If not signed in, no need to suppress

@@ -98,7 +98,6 @@ EXTRA_JS_MODULES += [
     "app/TelemetryControllerContent.sys.mjs",
     "app/TelemetryControllerParent.sys.mjs",
     "app/TelemetryEnvironment.sys.mjs",
-    "app/TelemetryReportingPolicy.sys.mjs",
     "app/TelemetryScheduler.sys.mjs",
     "app/TelemetrySend.sys.mjs",
     "app/TelemetryStorage.sys.mjs",
@@ -247,3 +246,5 @@ GeneratedFile(
 
 with Files("**"):
     BUG_COMPONENT = ("Toolkit", "Telemetry")
+
+EXTRA_PP_JS_MODULES += ["app/TelemetryReportingPolicy.sys.mjs"]

@@ -49,7 +49,10 @@ ChromeUtils.defineESModuleGetters(lazy, {
   FormAutofillPrompter: "resource://autofill/FormAutofillPrompter.sys.mjs",
   MIGRATION_SAFE_POINT_TOPIC: "resource://autofill/FormAutofillStorage.sys.mjs",
   PassportRecord: "resource://gre/modules/shared/PassportRecord.sys.mjs",
+#ifdef MOZ_FIREFOX_RELAY
   FirefoxRelay: "resource://gre/modules/FirefoxRelay.sys.mjs",
+#endif
+
   LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
 });
 
@@ -73,7 +76,7 @@ let gLastPrimaryPasswordCancelled = Number.NEGATIVE_INFINITY;
 
 // TODO Bug 2064859 - refactor this out as external provider
 ChromeUtils.defineLazyGetter(lazy, "SmartFormFillAutocomplete", () => {
-  if (AppConstants.MOZ_BUILD_APP != "browser") {
+  if (!AppConstants.MOZ_ML || AppConstants.MOZ_BUILD_APP != "browser") {
     return undefined;
   }
 
@@ -903,11 +906,15 @@ export class FormAutofillParent extends JSWindowActorParent {
     }
 
     let records;
-    if (Services.logins.isLoggedIn) {
+    const token = Cc["@mozilla.org/security/internalkeytoken;1"].createInstance(
+      Ci.nsIPKCS11Token
+    );
+    const isLoggedIn = !token.hasPassword || token.isLoggedIn;
+    if (isLoggedIn) {
       gLastPrimaryPasswordCancelled = Number.NEGATIVE_INFINITY;
     }
     if (
-      !Services.logins.isLoggedIn &&
+      !isLoggedIn &&
       Date.now() - gLastPrimaryPasswordCancelled < lazy.repromptTimeout
     ) {
       records = [];
@@ -1221,7 +1228,14 @@ export class FormAutofillParent extends JSWindowActorParent {
    *         `allFieldNames` is an array containing all the matched field name found in this section.
    */
   async searchAutoCompleteEntries(searchString, options) {
-    const { fieldName, elementId, inputType, scenarioName } = options;
+    const {
+      fieldName,
+      elementId,
+      inputType,
+#ifdef MOZ_FIREFOX_RELAY
+      scenarioName,
+#endif
+    } = options;
 
     const section = this.getSectionByElementId(elementId);
     if (!section.isValidSection() || !section.isEnabled()) {
@@ -1233,11 +1247,13 @@ export class FormAutofillParent extends JSWindowActorParent {
       return null;
     }
 
+#ifdef MOZ_FIREFOX_RELAY
     const relayPromise = lazy.FirefoxRelay.autocompleteItemsAsync({
       origin: this.formOrigin,
       scenarioName,
       hasInput: !!searchString?.length,
     });
+#endif
 
     const smartFormFillPromise =
       lazy.SmartFormFillAutocomplete?.autocompleteItemsAsync({
@@ -1253,12 +1269,25 @@ export class FormAutofillParent extends JSWindowActorParent {
       fieldName,
     });
 
-    const [records, relayEntries, smartFormFillEntries] = await Promise.all([
+    const [
+      records,
+#ifdef MOZ_FIREFOX_RELAY
+      relayEntries,
+#endif
+      smartFormFillEntries,
+    ] = await Promise.all([
       recordsPromise,
+#ifdef MOZ_FIREFOX_RELAY
       relayPromise,
+#endif
       smartFormFillPromise,
     ]);
-    const externalEntries = [...relayEntries, ...smartFormFillEntries];
+    const externalEntries = [
+#ifdef MOZ_FIREFOX_RELAY
+      ...relayEntries,
+#endif
+      ...smartFormFillEntries,
+    ];
 
     // Sort addresses by timeLastUsed for showing the lastest used address at top.
     records.sort((a, b) => b.timeLastUsed - a.timeLastUsed);
@@ -1268,7 +1297,7 @@ export class FormAutofillParent extends JSWindowActorParent {
 
   // The dropdown is torn down when the reauthentication or confirmation prompt
   // takes focus, so bring it back once the flow is over.
-  #reopenAutocompletePopup() {
+#literal   #reopenAutocompletePopup() {
     if (!this.manager || this.manager.isClosed) {
       return;
     }
@@ -1422,7 +1451,7 @@ export class FormAutofillParent extends JSWindowActorParent {
 
   // Credit card number and security code will only be filled when they are
   // same-origin with the frame that triggers the autofilling.
-  #FIELDS_FILLED_WHEN_SAME_ORIGIN = ["cc-number", "cc-csc"];
+#literal   #FIELDS_FILLED_WHEN_SAME_ORIGIN = ["cc-number", "cc-csc"];
 
   /**
    * Determines whether a field is eligible for autofill based on its origin.
@@ -1782,7 +1811,7 @@ export class FormAutofillParent extends JSWindowActorParent {
     return allSections;
   }
 
-  #getTemporaryRecordForTab(collectionName) {
+#literal   #getTemporaryRecordForTab(collectionName) {
     // The temporary record is stored in the top-level actor. Reached through
     // manager, which is null once the window has gone away, where
     // browsingContext throws instead: getRecords() awaits before calling this,

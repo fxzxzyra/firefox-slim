@@ -35,3 +35,6 @@ EXPORTS.mozilla.uniffi += [
 MOZ_SRC_FILES += [
     "js/UniFFI.sys.mjs",
 ]
+
+if CONFIG["MOZ_SERVICES_SYNC"]:
+    DEFINES["MOZ_SERVICES_SYNC"] = True

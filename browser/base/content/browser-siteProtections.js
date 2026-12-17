@@ -7,8 +7,6 @@ ChromeUtils.defineESModuleGetters(this, {
     "resource://gre/modules/ContentBlockingAllowList.sys.mjs",
   ReportBrokenSite:
     "moz-src:///browser/components/reportbrokensite/ReportBrokenSite.sys.mjs",
-  SpecialMessageActions:
-    "resource://messaging-system/lib/SpecialMessageActions.sys.mjs",
 });
 
 XPCOMUtils.defineLazyServiceGetter(
@@ -2801,16 +2799,7 @@ var gProtectionsHandler = {
       console.error(e);
       url = message.content.cta_url;
     }
-    SpecialMessageActions.handleAction(
-      {
-        type: message.content.cta_type,
-        data: {
-          args: url,
-          where: message.content.cta_where || "tabshifted",
-        },
-      },
-      window.gBrowser.selectedBrowser
-    );
+    openTrustedLinkIn(url, message.content.cta_where || "tabshifted");
 
     // Only send telemetry for non private browsing windows
     if (!PrivateBrowsingUtils.isWindowPrivate(window)) {
@@ -2855,7 +2844,6 @@ var gProtectionsHandler = {
         cta_url: `${Services.urlFormatter.formatURLPref(
           "app.support.baseURL"
         )}etp-promotions?as=u&utm_source=inproduct`,
-        cta_type: "OPEN_URL",
       },
     };
 

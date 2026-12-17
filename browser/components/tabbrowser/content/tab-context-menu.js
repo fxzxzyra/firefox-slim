@@ -901,7 +901,11 @@ var TabContextMenu = {
     // (#context_askChat); the alt layout shows only a flat "Summarize Page" item
     // (#context_askChatSummarize). Hide whichever one this layout doesn't use so
     // a pref toggle reverses cleanly.
-    if (!this._altTabContextMenu) {
+    if (!AppConstants.MOZ_ML) {
+      document.getElementById("context_askChat").hidden = true;
+      document.getElementById("context_askChatSummarize").hidden = true;
+      document.getElementById("context_aiSeparator").hidden = true;
+    } else if (!this._altTabContextMenu) {
       document.getElementById("context_askChatSummarize").hidden = true;
       TabContextMenu.GenAI.buildTabMenu(
         document.getElementById("context_askChat"),
@@ -920,10 +924,10 @@ var TabContextMenu = {
     }
 
     document.getElementById("context_createAITab").hidden =
-      !TabContextMenu.AIWindowMenu.canShowAITabMenu(
+      !(AppConstants.MOZ_ML && TabContextMenu.AIWindowMenu.canShowAITabMenu(
         window,
         this.contextTabs.map(tab => tab.linkedBrowser.currentURI)
-      );
+      ));
 
     // Move Tab items
     let contextMoveTabOptions = document.getElementById(
@@ -1103,7 +1107,9 @@ var TabContextMenu = {
     );
 
     const hideContentSharing =
-      !this.multiselected || !ContentSharingUtils.isEnabled;
+      !AppConstants.MOZ_FXA ||
+      !this.multiselected ||
+      !ContentSharingUtils.isEnabled;
     contentSharingShareTabs.hidden = hideContentSharing;
     document.getElementById("context_shareSelectedTabsSeparator").hidden =
       hideContentSharing;
@@ -1150,7 +1156,9 @@ var TabContextMenu = {
     let selectAllTabs = document.getElementById("context_selectAllTabs");
     selectAllTabs.disabled = gBrowser.allTabsSelected();
 
-    gSync.updateTabContextMenu(aPopupMenu, this.contextTab);
+    if (AppConstants.MOZ_SERVICES_SYNC) {
+      gSync.updateTabContextMenu(aPopupMenu, this.contextTab);
+    }
     if (this._altTabContextMenu) {
       // gSync sets #context_sendTabToDevice's label dynamically (device / mobile
       // / count), so the static data-alt-l10n-id mechanism can't own it; apply

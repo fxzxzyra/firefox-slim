@@ -757,7 +757,8 @@ document.addEventListener(
           // Only show "Share Group" when content sharing is enabled.
           event.target.querySelector(
             "#open-tab-group-context-menu_share"
-          ).hidden = !lazy.ContentSharingUtils.isEnabled;
+          ).hidden =
+            !AppConstants.MOZ_FXA || !lazy.ContentSharingUtils.isEnabled;
         }
       });
 
@@ -780,7 +781,7 @@ document.addEventListener(
           break;
         case "tabContextMenu":
           // Reset Send Tab exposure tracking when tab context menu closes
-          gSync._resetSendTabExposureTracking();
+          window.gSync?._resetSendTabExposureTracking();
           break;
       }
     });

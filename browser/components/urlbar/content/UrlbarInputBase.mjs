@@ -2,6 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+
 import { SearchModeSwitcher } from "chrome://browser/content/urlbar/SearchModeSwitcher.mjs";
 import { UrlbarChildController } from "chrome://browser/content/urlbar/UrlbarChildController.mjs";
 import { UrlbarEventBufferer } from "chrome://browser/content/urlbar/UrlbarEventBufferer.mjs";
@@ -95,7 +97,10 @@ const lazy = XPCOMUtils?.declareLazy({
   ExtensionUtils: "resource://gre/modules/ExtensionUtils.sys.mjs",
   handleBounceEventTrigger:
     "moz-src:///browser/components/urlbar/UrlbarParentController.sys.mjs",
+#ifdef MOZ_QUICKSUGGEST
   QuickSuggest: "moz-src:///browser/components/urlbar/QuickSuggest.sys.mjs",
+#endif
+
   ReaderMode: "moz-src:///toolkit/components/reader/ReaderMode.sys.mjs",
   SharingUtils: "moz-src:///browser/components/sharing/SharingUtils.sys.mjs",
   SearchUIUtils: "moz-src:///browser/components/search/SearchUIUtils.sys.mjs",
@@ -857,7 +862,8 @@ ${
     if (this.isPrivate) {
       return "private";
     }
-    return lazy?.AIWindow.isAIWindowActive(this.browserWindow)
+    return AppConstants.MOZ_ML &&
+      lazy.AIWindow.isAIWindowActive(this.browserWindow)
       ? "smartwindow"
       : "classic";
   }
@@ -2141,6 +2147,7 @@ ${
           opensInPrivateWindow: result.payload.inPrivateWindow,
         });
 
+#ifdef MOZ_QUICKSUGGEST
         if (
           this.#isAddressbar &&
           !actionDetails.isFormHistory &&
@@ -2175,6 +2182,8 @@ ${
             }
           }
         }
+#endif
+
         break;
       }
       case UrlbarShared.RESULT_TYPE.TIP: {

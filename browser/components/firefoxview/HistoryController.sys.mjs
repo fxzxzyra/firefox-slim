@@ -73,6 +73,7 @@ export class HistoryController {
    * @param {object} [options]
    * @param {string} [options.sortOption]
    * @param {number} [options.searchResultsLimit]
+   * @param {number} [options.daysOld]
    * @param {string} [options.component]
    */
   constructor(
@@ -80,6 +81,7 @@ export class HistoryController {
     {
       sortOption = "date",
       searchResultsLimit = 300,
+      daysOld = 60,
       component = "firefoxview",
     } = {}
   ) {
@@ -87,6 +89,7 @@ export class HistoryController {
     this.searchQuery = "";
     this.sortOption = sortOption;
     this.searchResultsLimit = searchResultsLimit;
+    this.daysOld = daysOld;
     this.component = HISTORY_MAP_L10N_IDS[component]
       ? component
       : "firefoxview";
@@ -583,7 +586,7 @@ export class HistoryController {
 
   async #fetchHistory() {
     return this.placesQuery.getHistory({
-      daysOld: 60,
+      daysOld: this.daysOld,
       limit: -1,
       sortBy: this.sortOption,
     });

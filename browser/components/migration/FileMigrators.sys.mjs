@@ -7,7 +7,10 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   BookmarkHTMLUtils: "resource://gre/modules/BookmarkHTMLUtils.sys.mjs",
   BookmarkJSONUtils: "resource://gre/modules/BookmarkJSONUtils.sys.mjs",
+#ifdef MOZ_PASSWORD_MANAGER
   LoginCSVImport: "resource://gre/modules/LoginCSVImport.sys.mjs",
+#endif
+
   MigrationWizardConstants:
     "chrome://browser/content/migration/migration-wizard-constants.mjs",
 });
@@ -150,6 +153,7 @@ export class FileMigratorBase {
  * files are more common, so this is what we show as the file type for
  * the display name, but this FileMigrator accepts both.
  */
+#ifdef MOZ_PASSWORD_MANAGER
 export class PasswordFileMigrator extends FileMigratorBase {
   static get key() {
     return "file-password-csv";
@@ -163,9 +167,7 @@ export class PasswordFileMigrator extends FileMigratorBase {
     return "chrome://branding/content/document.ico";
   }
 
-  get enabled() {
-    return true;
-  }
+
 
   get displayedResourceTypes() {
     return [
@@ -251,6 +253,8 @@ export class PasswordFileMigrator extends FileMigratorBase {
     }
   }
 }
+#endif
+
 
 /**
  * A file migrator for importing bookmarks from a HTML or JSON file.

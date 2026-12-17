@@ -81,13 +81,14 @@ LICENSES["apple"].notice = """
 <p>This license applies to parts of the code in:</p>
 """
 
-LICENSES += ["apple-password-rules-parser"]
-LICENSES["apple-password-rules-parser"].title = "Apple Password Rules Parser License"
-LICENSES["apple-password-rules-parser"].text = "apple-password-rules-parser.txt"
-LICENSES["apple-password-rules-parser"].spdx = "MIT"
-LICENSES["apple-password-rules-parser"].notice = """
-<p>This license applies to the file <code>toolkit/components/passwordmgr/shared/PasswordRulesParser.sys.mjs</code>.</p>
-"""
+if CONFIG["MOZ_PASSWORD_RULES"]:
+    LICENSES += ["apple-password-rules-parser"]
+    LICENSES["apple-password-rules-parser"].title = "Apple Password Rules Parser License"
+    LICENSES["apple-password-rules-parser"].text = "apple-password-rules-parser.txt"
+    LICENSES["apple-password-rules-parser"].spdx = "MIT"
+    LICENSES["apple-password-rules-parser"].notice = """
+    <p>This license applies to the file <code>toolkit/components/passwordmgr/shared/PasswordRulesParser.sys.mjs</code>.</p>
+    """
 
 LICENSES += ["arm"]
 LICENSES["arm"].title = "ARM License"

@@ -8,6 +8,7 @@
 #include "mozilla/ErrorResult.h"
 #include "mozilla/EventListenerManager.h"
 #include "mozilla/TextControlElement.h"
+#include "mozilla/dom/AutocompleteInfoBinding.h"
 #include "mozilla/dom/Document.h"
 #include "mozilla/dom/Element.h"
 #include "mozilla/dom/Event.h"  // for Event
@@ -47,6 +48,18 @@ using mozilla::ErrorResult;
 using mozilla::LogLevel;
 
 static mozilla::LazyLogModule sLogger("satchel");
+
+#ifndef MOZ_PASSWORD_MANAGER
+static bool IsWebAuthnInput(Element* aElement) {
+  auto* input = HTMLInputElement::FromNodeOrNull(aElement);
+  if (!input) {
+    return false;
+  }
+  Nullable<AutocompleteInfo> info;
+  input->GetAutocompleteInfo(info);
+  return !info.IsNull() && info.Value().mCredentialType.EqualsLiteral("webauthn");
+}
+#endif
 
 NS_IMPL_CYCLE_COLLECTION(nsFormFillController, mController, mFocusedPopup,
                          mLastListener, mFocusListeners, mFocusPendingPromise)
@@ -888,7 +901,11 @@ nsresult nsFormFillController::HandleFocus(Element* aElement) {
 
   // If we have not seen a right click yet, just show the popup.
   if (mControlledElement) {
-    if (HasBeenTypePassword(mControlledElement)) {
+    if (HasBeenTypePassword(mControlledElement)
+#ifndef MOZ_PASSWORD_MANAGER
+        || IsWebAuthnInput(mControlledElement)
+#endif
+    ) {
       if (mLastRightClickTimeStamp.IsNull()) {
         mPasswordPopupAutomaticallyOpened = true;
         shouldShowPopup = true;

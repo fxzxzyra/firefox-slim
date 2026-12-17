@@ -4295,6 +4295,8 @@ void CheckForBrokenChromeURL(nsILoadInfo* aLoadInfo, nsIURI* aURI) {
     return;
   }
 
+  printf_stderr("Missing chrome or resource URL: %s\n", spec.get());
+
   if (xpc::IsInAutomation()) {
 #ifdef DEBUG
     if (NS_IsMainThread()) {
@@ -4303,8 +4305,6 @@ void CheckForBrokenChromeURL(nsILoadInfo* aLoadInfo, nsIURI* aURI) {
     }
 #endif
     MOZ_CRASH_UNSAFE_PRINTF("Missing chrome or resource URLs: %s", spec.get());
-  } else {
-    printf_stderr("Missing chrome or resource URL: %s\n", spec.get());
   }
 }
 

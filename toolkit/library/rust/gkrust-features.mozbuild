@@ -39,9 +39,6 @@ if (
 if CONFIG["MOZ_MEMORY"]:
     gkrust_features += ["moz_memory"]
 
-if CONFIG["MOZ_PLACES"]:
-    gkrust_features += ["moz_places"]
-
 if CONFIG["MOZ_GECKO_PROFILER_PARSE_ELF"]:
     gkrust_features += ["gecko_profiler_parse_elf"]
 
@@ -97,6 +94,24 @@ if CONFIG["ENABLE_TESTS"]:
 
 # Tell noise it is being built in Gecko.
 gkrust_features += ["noise_xpcom"]
+
+if CONFIG["MOZ_PDFJS"]:
+    gkrust_features += ["pdfjs"]
+
+if CONFIG["MOZ_NEWTAB"]:
+    gkrust_features += ["newtab"]
+
+if CONFIG["MOZ_SERVICES_SYNC"]:
+    gkrust_features += ["services_sync"]
+
+if CONFIG["MOZ_QUICKSUGGEST"]:
+    gkrust_features += ["quicksuggest"]
+
+if CONFIG["MOZ_FORM_AUTOFILL"]:
+    gkrust_features += ["form_autofill"]
+
+if CONFIG["MOZ_PASSWORD_MANAGER"]:
+    gkrust_features += ["password_manager"]
 
 # This must remain last.
 gkrust_features = ["gkrust-shared/%s" % f for f in gkrust_features]

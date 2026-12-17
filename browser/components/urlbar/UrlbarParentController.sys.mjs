@@ -2,6 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 /**
@@ -20,7 +22,10 @@ const lazy = XPCOMUtils.declareLazy({
   AboutNewTab: "resource:///modules/AboutNewTab.sys.mjs",
   AppProvidedConfigEngine:
     "moz-src:///toolkit/components/search/ConfigSearchEngine.sys.mjs",
+#ifdef MOZ_BROWSER_MESSAGING
   ASRouter: "resource:///modules/asrouter/ASRouter.sys.mjs",
+#endif
+
   ConfigSearchEngine:
     "moz-src:///toolkit/components/search/ConfigSearchEngine.sys.mjs",
   BrowserSearchTelemetry:
@@ -110,7 +115,7 @@ export class UrlbarParentController {
    *
    * @type {UrlbarChildControllerProxy | UrlbarChildController}
    */
-  #child = null;
+#literal   #child = null;
 
   /**
    * The associated UrlbarParent actor.
@@ -118,13 +123,13 @@ export class UrlbarParentController {
    *
    * @type {?UrlbarParent}
    */
-  #actor = null;
+#literal   #actor = null;
 
   // Whether the controller serves the address bar.
-  #isAddressbar = false;
+#literal   #isAddressbar = false;
 
   /** @type {BrowserWindow} */
-  #browserWindow;
+#literal   #browserWindow;
 
   /**
    * Initialises the controller from standalone data; the live input/view are
@@ -163,7 +168,9 @@ export class UrlbarParentController {
       manager || lazy.ProvidersManager.getInstanceForSap(this.sapName);
 
     this.engagementEvent = new TelemetryEvent(this);
-    lazy.UrlbarProviderTopSites.addTopSitesListener(this.#topSitesListener);
+    if (AppConstants.MOZ_NEWTAB) {
+      lazy.UrlbarProviderTopSites.addTopSitesListener(this.#topSitesListener);
+    }
     Services.obs.addObserver(this, "intl:app-locales-changed", true);
   }
 
@@ -588,7 +595,7 @@ export class UrlbarParentController {
    *   The search data, the browser where the search is loading and, if known,
    *   the submission that is being loaded.
    */
-  #recordSearch({
+#literal   #recordSearch({
     browser,
     engineId,
     query,
@@ -619,11 +626,12 @@ export class UrlbarParentController {
       );
     }
 
-    if (this.sapName == "newtab_searchbar") {
+    if (AppConstants.MOZ_NEWTAB && this.sapName == "newtab_searchbar") {
       let newtabBrowser = this.#actor.browsingContext.top.embedderElement;
       details.newtabSessionId = lazy.AboutNewTab.getVisitId(newtabBrowser);
     }
 
+#ifdef MOZ_BROWSER_MESSAGING
     lazy.ASRouter.sendTriggerMessage({
       browser,
       id: "onSearch",
@@ -633,6 +641,8 @@ export class UrlbarParentController {
         isOneOff: details.isOneOff,
       },
     });
+#endif
+
 
     lazy.BrowserSearchTelemetry.recordSearch(
       browser,
@@ -661,7 +671,7 @@ export class UrlbarParentController {
    * @returns {() => void}
    *   Removes the listener, for when the load fails before opening the tab.
    */
-  #recordSearchInOpenedTab(searchData) {
+#literal   #recordSearchInOpenedTab(searchData) {
     let { tabContainer } = this.browserWindow.gBrowser;
     let listener = tabEvent => {
       this.#recordSearch({
@@ -689,7 +699,7 @@ export class UrlbarParentController {
    * @param {?SearchSubmissionData} [search.submission]
    *   The submission being loaded.
    */
-  #openTrustedLinkAndRecordSearch(
+#literal   #openTrustedLinkAndRecordSearch(
     url,
     where,
     params,
@@ -1277,7 +1287,7 @@ export class UrlbarParentController {
    * @param {string} [loadData.userTypedValue]
    *   The value to record as the browser's typed value, for a `current` load.
    */
-  #prepareAddressbarLoad({ browser, url, where, params, userTypedValue }) {
+#literal   #prepareAddressbarLoad({ browser, url, where, params, userTypedValue }) {
     if (where == "current") {
       browser.userTypedValue = userTypedValue;
     }
@@ -1405,9 +1415,9 @@ export class UrlbarParentController {
     }
   }
 
-  #engineStoreInitStarted = false;
+#literal   #engineStoreInitStarted = false;
 
-  #engineObserverRegistered = false;
+#literal   #engineObserverRegistered = false;
 
   /**
    * Tears down the controller's process-wide registrations, so nothing reaches
@@ -1473,7 +1483,7 @@ export class UrlbarParentController {
     this.#engineObserverRegistered = true;
   }
 
-  #topSitesListener = () => {
+#literal   #topSitesListener = () => {
     this.view.clearTopSitesCache();
   };
 
@@ -1505,7 +1515,7 @@ export class UrlbarParentController {
    * @param {{wrappedJSObject: SearchEngine}} subject
    * @param {string} data
    */
-  #onSearchEngineModified(subject, data) {
+#literal   #onSearchEngineModified(subject, data) {
     let engine = subject.wrappedJSObject;
     let sortedEngines = lazy.SearchService.visibleEngines;
     let index = sortedEngines.findIndex(e => e == engine);
@@ -1898,7 +1908,7 @@ export class TelemetryEvent {
    * @param {Event} event
    * @param {ActionDetails} details
    */
-  #internalRecord(event, details) {
+#literal   #internalRecord(event, details) {
     let snapshot = lazy.UrlbarTelemetryUtils.collectSnapshot(
       event,
       details,
@@ -1960,7 +1970,7 @@ export class TelemetryEvent {
    *   The sap value for urlbar.* telemetry or null if the browser window
    *   already started closing. In that case, no telemetry should be recorded.
    */
-  #searchSourceToSap(searchSource) {
+#literal   #searchSourceToSap(searchSource) {
     if (searchSource === "urlbar_handoff") {
       return "handoff";
     }
@@ -2097,12 +2107,15 @@ export class TelemetryEvent {
    * @param {string} sap
    *   The already-resolved search access point.
    */
-  #fillAndRecord(built, sap) {
+#literal   #fillAndRecord(built, sap) {
     let { metric, eventInfo } = built;
     eventInfo.sap = sap;
     eventInfo.search_engine_default_id =
       lazy.SearchService.defaultEngine.telemetryId;
-    if (metric === "engagement" || metric === "abandonment") {
+    if (
+      AppConstants.MOZ_ML &&
+      (metric === "engagement" || metric === "abandonment")
+    ) {
       eventInfo.available_semantic_sources =
         this.#getAvailableSemanticSources().join();
     }
@@ -2122,7 +2135,7 @@ export class TelemetryEvent {
    * typed string parses as a URL per URIFixup. Local search modes have no search
    * heuristic result and are therefore excluded.
    */
-  #maybeRecordSearchModeUrlLikeQuery() {
+#literal   #maybeRecordSearchModeUrlLikeQuery() {
     let { queryContext } = this._controller._lastQueryContextWrapper || {};
     let heuristicResult = queryContext?.heuristicResult;
     if (
@@ -2196,7 +2209,7 @@ export class TelemetryEvent {
    *   made at engagement time omits it, so the sap resolves from `searchSource`
    *   here.
    */
-  #recordSearchEngagementTelemetry(
+#literal   #recordSearchEngagementTelemetry(
     method,
     startEventInfo,
     {
@@ -2279,7 +2292,7 @@ export class TelemetryEvent {
    * @returns {{ chatId: string, intent: string, model: string } | null}
    *   Telemetry for the smartbar.
    */
-  #getOptionalSmartbarTelemetry() {
+#literal   #getOptionalSmartbarTelemetry() {
     if (this._controller.sapName != "smartbar") {
       return null;
     }
@@ -2294,7 +2307,7 @@ export class TelemetryEvent {
    * @returns {Array<string>} Array of found sources, will contain just "none"
    *   if no sources were found.
    */
-  #getAvailableSemanticSources() {
+#literal   #getAvailableSemanticSources() {
     let sources = [];
     try {
       const semanticManager =
@@ -2329,7 +2342,7 @@ export class TelemetryEvent {
    * @returns {Array<{resultType: string, keyword: ?string, terminal: boolean}>}
    *   The resolved exposures (empty when none were queued).
    */
-  #resolveExposureList(queryContext, visibleResults) {
+#literal   #resolveExposureList(queryContext, visibleResults) {
     let exposures = this.#exposures;
     this.#exposures = [];
     this.#tentativeExposures = [];
@@ -2360,7 +2373,7 @@ export class TelemetryEvent {
    * @param {string} sap
    *   The search access point.
    */
-  #recordExposureList(list, sap) {
+#literal   #recordExposureList(list, sap) {
     let terminalByType = new Map();
     let keywordExposureRecorded = false;
     for (let { resultType, keyword, terminal } of list) {
@@ -2463,7 +2476,7 @@ export class TelemetryEvent {
     }
   }
 
-  #addExposureInternal(result, queryContext) {
+#literal   #addExposureInternal(result, queryContext) {
     // If we haven't added an exposure for this result, add it now. The view can
     // add exposures for the same results again and again due to the nature of
     // its update process, but we should record at most one exposure per result.
@@ -2507,7 +2520,7 @@ export class TelemetryEvent {
    * instead of the pref. That way, the metric will record the variable value
    * when the variable is defined and the pref value otherwise.
    */
-  #PING_PREFS = {
+#literal   #PING_PREFS = {
     maxRichResults: Glean.urlbar.prefMaxResults,
     quickSuggestOnlineAvailable: Glean.urlbar.prefSuggestOnlineAvailable,
     "quicksuggest.online.enabled": Glean.urlbar.prefSuggestOnlineEnabled,
@@ -2516,13 +2529,13 @@ export class TelemetryEvent {
     "suggest.topsites": Glean.urlbar.prefSuggestTopsites,
   };
 
-  #readPingPrefs() {
+#literal   #readPingPrefs() {
     for (const p of Object.keys(this.#PING_PREFS)) {
       this.#recordPref(p);
     }
   }
 
-  #recordPref(pref) {
+#literal   #recordPref(pref) {
     const metric = this.#PING_PREFS[pref];
     if (metric) {
       metric.set(lazy.UrlbarPrefs.get(pref));
@@ -2548,9 +2561,9 @@ export class TelemetryEvent {
   }
 
   // Used to avoid re-entering `record()`.
-  #handlingRecord = false;
+#literal   #handlingRecord = false;
 
-  #previousSearchWordsSet = null;
+#literal   #previousSearchWordsSet = null;
 
   // These properties are used to record exposure telemetry. For general info on
   // exposures, see [1]. For keyword exposures, see [2] and [3]. Here's a
@@ -2586,9 +2599,9 @@ export class TelemetryEvent {
   // [1] https://dictionary.telemetry.mozilla.org/apps/firefox_desktop/metrics/urlbar_exposure
   // [2] https://dictionary.telemetry.mozilla.org/apps/firefox_desktop/pings/urlbar-keyword-exposure
   // [3] https://dictionary.telemetry.mozilla.org/apps/firefox_desktop/metrics/urlbar_keyword_exposure
-  #exposures = [];
-  #tentativeExposures = [];
-  #exposureResults = new WeakSet();
+#literal   #exposures = [];
+#literal   #tentativeExposures = [];
+#literal   #exposureResults = new WeakSet();
 
   /**
    * Start tracking a potential disable suggest event after the user has seen a
@@ -2737,7 +2750,7 @@ export class TelemetryEvent {
    *   The sap resolved when the engagement happened. A bounce never resolves
    *   its own.
    */
-  #recordBounce(snapshot, viewTime, sap) {
+#literal   #recordBounce(snapshot, viewTime, sap) {
     this.#recordSearchEngagementTelemetry("bounce", snapshot.startEventInfo, {
       engagementSap: sap,
       action: snapshot.action,

@@ -2,7 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+#ifdef MOZ_BROWSER_MESSAGING
 import { ASRouter } from "resource:///modules/asrouter/ASRouter.sys.mjs";
+#endif
 import { BrowserUtils } from "resource://gre/modules/BrowserUtils.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
@@ -24,9 +26,15 @@ XPCOMUtils.defineLazyPreferenceGetter(
 
 ChromeUtils.defineESModuleGetters(lazy, {
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
+#ifdef MOZ_BROWSER_MESSAGING
   SpecialMessageActions:
     "resource://messaging-system/lib/SpecialMessageActions.sys.mjs",
+#endif
+
+#ifdef MOZ_BROWSER_MESSAGING
   Spotlight: "resource:///modules/asrouter/Spotlight.sys.mjs",
+#endif
+
 });
 
 // We only show the private search banner once per browser session.
@@ -158,13 +166,20 @@ export class AboutPrivateBrowsingParent extends JSWindowActorParent {
           BrowserUtils.PromoType[aMessage.data.type]
         );
       }
+#ifdef MOZ_BROWSER_MESSAGING
       case "SpecialMessageActionDispatch": {
         lazy.SpecialMessageActions.handleAction(aMessage.data, browser);
         break;
       }
+#endif
+
+#ifdef MOZ_BROWSER_MESSAGING
       case "IsPromoBlocked": {
         return !ASRouter.isUnblockedMessage(aMessage.data);
       }
+#endif
+
+#ifdef MOZ_BROWSER_MESSAGING
       case "TRIGGER_MESSAGING_EVENT": {
         return (async () => {
           await ASRouter.waitForInitialized;
@@ -179,6 +194,8 @@ export class AboutPrivateBrowsingParent extends JSWindowActorParent {
           }
         })();
       }
+#endif
+
     }
 
     return undefined;

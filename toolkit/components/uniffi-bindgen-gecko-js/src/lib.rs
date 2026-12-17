@@ -84,6 +84,12 @@ struct PipelineArgs {
 /// Configuration for a single Component
 #[derive(Clone, Default, Debug, Deserialize, Serialize, Node)]
 pub struct Config {
+    /// C++ build flag controlling this component; callable IDs remain unchanged.
+    #[serde(default)]
+    pub cpp_ifdef: Option<String>,
+    /// Optional types and callables inside a shared component.
+    #[serde(default)]
+    pub cpp_ifdefs: IndexMap<String, String>,
     #[serde(default)]
     pub async_wrappers: IndexMap<String, ConcurrencyMode>,
     #[serde(default)]

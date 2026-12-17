@@ -10,8 +10,10 @@ support-files = [
 ["browser_privacy_metrics_card.js"]
 
 ["browser_protections_lockwise.js"]
+skip-if = ["!password_manager"]
 
 ["browser_protections_monitor.js"]
+skip-if = ["!more_from_mozilla || !mozilla_accounts"]
 
 ["browser_protections_report_ui.js"]
 
@@ -21,3 +23,4 @@ skip-if = [
 ]
 
 ["browser_protections_vpn.js"]
+skip-if = ["!more_from_mozilla || !mozilla_accounts"]

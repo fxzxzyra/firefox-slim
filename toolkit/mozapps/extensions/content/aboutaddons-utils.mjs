@@ -16,12 +16,16 @@ const { AddonSettings } = ChromeUtils.importESModule(
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+#ifdef MOZ_ADDON_RECOMMENDATIONS
   AddonRepository: "resource://gre/modules/addons/AddonRepository.sys.mjs",
+#endif
   AbuseReporter: "resource://gre/modules/AbuseReporter.sys.mjs",
   AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
   // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
   BuiltInThemes: "resource:///modules/BuiltInThemes.sys.mjs",
+#ifdef MOZ_ADDON_RECOMMENDATIONS
   ClientID: "resource://gre/modules/ClientID.sys.mjs",
+#endif
   Extension: "resource://gre/modules/Extension.sys.mjs",
   ExtensionPermissions: "resource://gre/modules/ExtensionPermissions.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
@@ -33,12 +37,14 @@ XPCOMUtils.defineLazyPreferenceGetter(
   "extensions.abuseReport.enabled",
   false
 );
+#ifdef MOZ_ADDON_RECOMMENDATIONS
 XPCOMUtils.defineLazyPreferenceGetter(
   lazy,
   "XPINSTALL_ENABLED",
   "xpinstall.enabled",
   true
 );
+#endif
 // When this pref is set and the add-on is already installed, we use the
 // "update" flow instead of the "install" (over) flow in `about:addons`.
 XPCOMUtils.defineLazyPreferenceGetter(
@@ -69,12 +75,16 @@ export const PERMISSION_MASKS = {
   "change-privatebrowsing": AddonManager.PERM_CAN_CHANGE_PRIVATEBROWSING_ACCESS,
 };
 
+#ifdef MOZ_ADDON_RECOMMENDATIONS
 export const PREF_DISCOVER_ENABLED = "extensions.getAddons.showPane";
+#endif
 export const PREF_UI_LASTCATEGORY = "extensions.ui.lastCategory";
+#ifdef MOZ_ADDON_RECOMMENDATIONS
 export const PREF_DISCOVERY_API_URL = "extensions.getAddons.discovery.api_url";
 export const PREF_RECOMMENDATION_ENABLED = "browser.discovery.enabled";
 export const PREF_TELEMETRY_ENABLED =
   "datareporting.healthreport.uploadEnabled";
+#endif
 export const PRIVATE_BROWSING_PERM_NAME = "internal:privateBrowsingAllowed";
 
 export const INLINE_OPTIONS_ENABLED = Services.prefs.getBoolPref(
@@ -87,6 +97,7 @@ export const OPTIONS_TYPE_MAP = {
     : "tab",
 };
 
+#ifdef MOZ_ADDON_RECOMMENDATIONS
 export function isDiscoverEnabled() {
   try {
     if (!Services.prefs.getBoolPref(PREF_DISCOVER_ENABLED)) {
@@ -100,6 +111,7 @@ export function isDiscoverEnabled() {
 
   return true;
 }
+#endif
 
 export function isBrowserNovaEnabled() {
   return lazy.BROWSER_NOVA_ENABLED;
@@ -833,6 +845,7 @@ export function formatUTMParams(contentAttribute, url) {
   return parsedUrl.href;
 }
 
+#ifdef MOZ_ADDON_RECOMMENDATIONS
 // A wrapper around an item from the "results" array from AMO's discovery API.
 // See https://addons-server.readthedocs.io/en/latest/topics/api/discovery.html
 export class DiscoAddonWrapper {
@@ -947,6 +960,7 @@ export var DiscoveryAPI = {
     return results.map(details => new DiscoAddonWrapper(details));
   },
 };
+#endif
 
 /**
  * @param {string} [path] Optional path to append to the base AMO URL.

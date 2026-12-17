@@ -12,10 +12,16 @@ import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
+#ifdef MOZ_BROWSER_MESSAGING
   ASRouter: "resource:///modules/asrouter/ASRouter.sys.mjs",
+#endif
+
   BackupService: "moz-src:///browser/components/backup/BackupService.sys.mjs",
   EveryWindow: "resource:///modules/EveryWindow.sys.mjs",
+#ifdef MOZ_FORM_AUTOFILL
   formAutofillStorage: "resource://autofill/FormAutofillStorage.sys.mjs",
+#endif
+
   LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
   PlacesDBUtils: "resource://gre/modules/PlacesDBUtils.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
@@ -175,8 +181,9 @@ export class ProfilesParent extends JSWindowActorParent {
         let tabCount = lazy.EveryWindow.readyWindows
           .flatMap(win => win.gBrowser.openTabs.length)
           .reduce((total, current) => total + current);
-        let loginCount = (await lazy.LoginHelper.getAllUserFacingLogins())
-          .length;
+        let loginCount = AppConstants.MOZ_PASSWORD_MANAGER
+          ? (await lazy.LoginHelper.getAllUserFacingLogins()).length
+          : 0;
 
         let db = await lazy.PlacesUtils.promiseDBConnection();
         let bookmarksQuery = `SELECT count(*) FROM moz_bookmarks b
@@ -198,12 +205,14 @@ export class ProfilesParent extends JSWindowActorParent {
         let cookieCount = Services.cookies.cookies.length;
         let historyCount = visitCount + cookieCount;
 
+#ifdef MOZ_FORM_AUTOFILL
         await lazy.formAutofillStorage.initialize();
         const [addresses, creditCards] = await Promise.all([
           lazy.formAutofillStorage.addresses.getAll(),
           lazy.formAutofillStorage.creditCards.getAll(),
         ]);
         let autofillCount = addresses.length + creditCards.length;
+#endif
 
         return {
           profile: profileObj,
@@ -211,7 +220,10 @@ export class ProfilesParent extends JSWindowActorParent {
           tabCount,
           bookmarkCount,
           historyCount,
+#ifdef MOZ_FORM_AUTOFILL
           autofillCount,
+#endif
+
           loginCount,
         };
       }
@@ -273,7 +285,10 @@ export class ProfilesParent extends JSWindowActorParent {
         }
         gBrowser.removeTab(this.tab);
         // Send a trigger to ASRouter on new profile creation
-        if (source === "about:newprofile") {
+#ifdef MOZ_BROWSER_MESSAGING
+        if (
+          source === "about:newprofile"
+        ) {
           await lazy.ASRouter.waitForInitialized;
           const browser = gBrowser.selectedBrowser;
           await lazy.ASRouter.sendTriggerMessage({
@@ -281,6 +296,8 @@ export class ProfilesParent extends JSWindowActorParent {
             id: "selectableProfileCreated",
           });
         }
+#endif
+
 
         break;
       }

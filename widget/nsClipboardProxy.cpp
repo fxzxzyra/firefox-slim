@@ -8,7 +8,9 @@
 #  include "mozilla/a11y/Compatibility.h"
 #endif
 #include "PermissionMessageUtils.h"
+#ifdef MOZ_CONTENT_ANALYSIS
 #include "mozilla/ClipboardContentAnalysisChild.h"
+#endif
 #include "mozilla/ClipboardReadRequestChild.h"
 #include "mozilla/ClipboardWriteRequestChild.h"
 #include "mozilla/Components.h"
@@ -22,7 +24,9 @@
 #include "nsCOMPtr.h"
 #include "nsComponentManagerUtils.h"
 #include "nsContentUtils.h"
+#ifdef MOZ_CONTENT_ANALYSIS
 #include "nsIContentAnalysis.h"
+#endif
 #include "nsISupportsPrimitives.h"
 #include "nsITransferable.h"
 #include "nsXULAppAPI.h"
@@ -52,6 +56,7 @@ nsClipboardProxy::SetData(nsITransferable* aTransferable,
   // avoid deleting the selection for a blocked cut. These conditions mirror
   // nsBaseClipboard::NeedsCopyContentAnalysis so that copies the parent
   // wouldn't analyze anyway don't pay for a sync round trip.
+#ifdef MOZ_CONTENT_ANALYSIS
   if (MOZ_UNLIKELY(nsIContentAnalysis::MightBeActive()) &&
       aWhichClipboard == nsIClipboard::kGlobalClipboard && aWindowContext &&
       mozilla::StaticPrefs::
@@ -73,6 +78,7 @@ nsClipboardProxy::SetData(nsITransferable* aTransferable,
     return rv;
   }
 
+#endif
   ContentChild::GetSingleton()->SendSetClipboard(
       std::move(ipcTransferable), aWhichClipboard, aWindowContext);
   return NS_OK;
@@ -114,6 +120,7 @@ nsClipboardProxy::GetData(nsITransferable* aTransferable,
   }
 
   IPCTransferableDataOrError transferableOrError;
+#ifdef MOZ_CONTENT_ANALYSIS
   if (MOZ_UNLIKELY(nsIContentAnalysis::MightBeActive())) {
     RefPtr<ClipboardContentAnalysisChild> contentAnalysis =
         ClipboardContentAnalysisChild::GetOrCreate();
@@ -125,7 +132,9 @@ nsClipboardProxy::GetData(nsITransferable* aTransferable,
                                            &transferableOrError)) {
       return NS_ERROR_FAILURE;
     }
-  } else {
+  } else
+#endif
+  {
     if (!ContentChild::GetSingleton()->SendGetClipboard(
             types, aWhichClipboard, aWindowContext, &transferableOrError)) {
       return NS_ERROR_FAILURE;
@@ -195,6 +204,7 @@ nsClipboardProxy::GetDataIfSmallerThan(
   nsTArray<nsCString> types;
   aTransferable->FlavorsTransferableCanImport(types);
 
+#ifdef MOZ_CONTENT_ANALYSIS
   if (MOZ_UNLIKELY(nsIContentAnalysis::MightBeActive())) {
     RefPtr<ClipboardContentAnalysisChild> child =
         ClipboardContentAnalysisChild::GetOrCreate();
@@ -206,7 +216,9 @@ nsClipboardProxy::GetDataIfSmallerThan(
         std::move(types), aThreshold, aWhichClipboard,
         aWindowContext->InnerWindowId(), std::move(resolver),
         std::move(rejecter));
-  } else {
+  } else
+#endif
+  {
     auto* child = ContentChild::GetSingleton();
     child->SendGetClipboardDataIfSmallerThan(
         std::move(types), aThreshold, aWhichClipboard, aWindowContext,
@@ -451,6 +463,7 @@ NS_IMETHODIMP nsClipboardProxy::GetDataSnapshotSync(
                       aWhichClipboard);
     return NS_ERROR_FAILURE;
   }
+#ifdef MOZ_CONTENT_ANALYSIS
   if (MOZ_UNLIKELY(nsIContentAnalysis::MightBeActive())) {
     // If Content Analysis is active we want to fetch all the clipboard data
     // up front since we need to analyze it anyway.
@@ -482,6 +495,8 @@ NS_IMETHODIMP nsClipboardProxy::GetDataSnapshotSync(
     snapshot.forget(_retval);
     return NS_OK;
   }
+
+#endif
   ClipboardReadRequestOrError requestOrError;
   ContentChild* contentChild = ContentChild::GetSingleton();
   contentChild->SendGetClipboardDataSnapshotSync(

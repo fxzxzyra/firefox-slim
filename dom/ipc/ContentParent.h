@@ -367,8 +367,10 @@ class ContentParent final : public PContentParent,
   // been updated and so full reflows are in order.
   static void NotifyUpdatedFonts(bool aFullRebuild);
 
+#ifdef MOZ_CONTENT_ANALYSIS
   mozilla::ipc::IPCResult RecvCreateClipboardContentAnalysis(
       Endpoint<PClipboardContentAnalysisParent>&& aParentEndpoint);
+#endif
   mozilla::ipc::IPCResult RecvCreateGMPService();
 
   NS_DECL_CYCLE_COLLECTION_CLASS_AMBIGUOUS(ContentParent, nsIObserver)
@@ -1124,7 +1126,7 @@ class ContentParent final : public PContentParent,
   mozilla::ipc::IPCResult RecvCreateAudioIPCConnection(
       CreateAudioIPCConnectionResolver&& aResolver);
 
-#ifndef ANDROID
+#if defined(MOZ_ML) && !defined(ANDROID)
   // Points mHWInferenceKeepAlive at the live HWInference process, launching it
   // if it is gone. Leaves it null once the restart budget is spent.
   void EnsureHWInferenceConnection();
@@ -1137,7 +1139,7 @@ class ContentParent final : public PContentParent,
 #  endif
 
   mozilla::ipc::IPCResult RecvReleaseHWInferenceConnection();
-#endif  // !ANDROID
+#endif  // MOZ_ML && !ANDROID
 
   already_AddRefed<extensions::PExtensionsParent> AllocPExtensionsParent();
 
@@ -1533,11 +1535,11 @@ class ContentParent final : public PContentParent,
   // they're attached to.
   const RefPtr<ThreadsafeContentParentHandle> mThreadsafeHandle;
 
-#ifndef ANDROID
+#if defined(MOZ_ML) && !defined(ANDROID)
   // One keep-alive held for as long as this process has a connection.
   uint32_t mHWInferenceConnections = 0;
   RefPtr<mozilla::ipc::UtilityProcessKeepAlive> mHWInferenceKeepAlive;
-#endif  // !ANDROID
+#endif  // MOZ_ML && !ANDROID
 
   // The process starts in the LAUNCHING state, and transitions to
   // ALIVE once it can accept IPC messages.  It remains ALIVE only
@@ -1583,8 +1585,10 @@ class ContentParent final : public PContentParent,
   // True if we already created a GMP service.
   uint8_t mGMPCreated : 1;
   // True if we already created the
+#ifdef MOZ_CONTENT_ANALYSIS
   // ClipboardContentAnalysis actor
   uint8_t mClipboardContentAnalysisCreated : 1;
+#endif
 
   bool mWasA11yEverActivated : 1 = false;
 
@@ -1675,7 +1679,9 @@ class ContentParent final : public PContentParent,
   bool mIsSignaledImpendingShutdown = false;
   bool mIsNotifiedShutdownSuccess = false;
 
+#ifdef MOZ_CONTENT_ANALYSIS
   nsCOMPtr<nsIThread> mClipboardContentAnalysisThread;
+#endif
 
 #ifdef MOZ_WMF_CDM
   RefPtr<nsIOriginsListLoadCallback> mOriginsListCallback;

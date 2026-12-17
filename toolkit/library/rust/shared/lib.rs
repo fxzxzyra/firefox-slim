@@ -13,7 +13,7 @@ extern crate audioipc2_server;
 extern crate authrs_bridge;
 #[cfg(feature = "bitsdownload")]
 extern crate bitsdownload;
-#[cfg(feature = "moz_places")]
+#[cfg(feature = "services_sync")]
 extern crate bookmark_sync;
 extern crate buildid_reader_ffi;
 extern crate cascade_bloom_filter;
@@ -96,6 +96,7 @@ extern crate fluent_fallback;
 extern crate l10nregistry_ffi;
 extern crate localization_ffi;
 
+#[cfg(feature = "pdfjs")]
 extern crate pdf_trust_anchors;
 extern crate qwac_trust_anchors;
 extern crate trust_anchors;

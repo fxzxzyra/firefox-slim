@@ -931,8 +931,13 @@ export var BrowserUtils = {
    */
   PromoType: {
     DEFAULT: 0, // invalid
+#ifdef MOZ_MORE_FROM_MOZILLA
     VPN: 1,
+#endif
+#ifdef MOZ_FIREFOX_RELAY
     RELAY: 2,
+#endif
+
     PIN: 4,
   },
 
@@ -953,9 +958,13 @@ export var BrowserUtils = {
    */
   shouldShowPromo(promoType) {
     switch (promoType) {
+#ifdef MOZ_MORE_FROM_MOZILLA
       case this.PromoType.VPN:
+#endif
       case this.PromoType.PIN:
+#ifdef MOZ_FIREFOX_RELAY
       case this.PromoType.RELAY:
+#endif
         break;
       default:
         throw new Error("Unknown promo type: ", promoType);
@@ -1004,9 +1013,12 @@ export var BrowserUtils = {
   /**
    * @deprecated in favor of shouldShowPromo
    */
+#ifdef MOZ_MORE_FROM_MOZILLA
   shouldShowVPNPromo() {
     return this.shouldShowPromo(this.PromoType.VPN);
   },
+#endif
+
 
   // Return true if Send to Device emails are supported for user's locale
   sendToDeviceEmailsSupported() {
@@ -1021,6 +1033,7 @@ export var BrowserUtils = {
  * getters for specified string set preferences.
  */
 let PromoInfo = {
+#ifdef MOZ_MORE_FROM_MOZILLA
   [BrowserUtils.PromoType.VPN]: {
     enabledPref: "browser.vpn_promo.enabled",
     lazyStringSetPrefs: {
@@ -1051,11 +1064,13 @@ let PromoInfo = {
       "tr",
     ],
   },
+#endif
   [BrowserUtils.PromoType.PIN]: {
     enabledPref: "browser.promo.pin.enabled",
     lazyStringSetPrefs: {},
     illegalRegions: [],
   },
+#ifdef MOZ_FIREFOX_RELAY
   [BrowserUtils.PromoType.RELAY]: {
     enabledPref: "browser.promo.relay.enabled",
     lazyStringSetPrefs: {},
@@ -1074,6 +1089,8 @@ let PromoInfo = {
         "identity.sync.tokenserver.uri",
       ].every(pref => !Services.prefs.prefHasUserValue(pref)),
   },
+#endif
+
 };
 
 /*

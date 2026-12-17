@@ -24,7 +24,10 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "resource://gre/modules/shared/FormAutofillHandler.sys.mjs",
   FormAutofillUtils: "resource://gre/modules/shared/FormAutofillUtils.sys.mjs",
   FormLikeFactory: "resource://gre/modules/FormLikeFactory.sys.mjs",
+#ifdef MOZ_FIREFOX_RELAY
   FormScenarios: "resource://gre/modules/FormScenarios.sys.mjs",
+#endif
+
   FormStateManager: "resource://gre/modules/shared/FormStateManager.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   FORM_SUBMISSION_REASON: "resource://gre/actors/FormHandlerChild.sys.mjs",
@@ -52,27 +55,27 @@ export class FormAutofillChild extends JSWindowActorChild {
    * Keep track of autofill handlers that are waiting for the parent process
    * to send back the identified result.
    */
-  #handlerWaitingForDetectedComplete = new Map();
+#literal   #handlerWaitingForDetectedComplete = new Map();
 
   /**
    * Keep track of handler that are waiting for the
    * notification to re-fill fields after a form change
    */
-  #handlerWaitingForFillOnFormChangeComplete = new Set();
+#literal   #handlerWaitingForFillOnFormChangeComplete = new Set();
 
   /**
    * Inputs whose dropdown was withheld for an unrecognized autocomplete value
    * since they were last focused, so that telemetry records it once per focus.
    */
-  #dropdownSuppressedInputs = new WeakSet();
+#literal   #dropdownSuppressedInputs = new WeakSet();
 
   /**
    * Number of times the dropdown was withheld per form handler, recorded as a
    * total when the form is submitted or the page is left.
    */
-  #dropdownSuppressedCounts = new Map();
+#literal   #dropdownSuppressedCounts = new Map();
 
-  #isListeningForPageHideToRecordSuppressedTotals = false;
+#literal   #isListeningForPageHideToRecordSuppressedTotals = false;
 
   /**
    * Keep track of handler that are waiting for the parent process
@@ -80,7 +83,7 @@ export class FormAutofillChild extends JSWindowActorChild {
    * to prevent the field update heuristics from changing the detected field
    * details while the form submission heuristics is trying to capture them.
    */
-  #handlerWaitingForFormSubmissionComplete = new Set();
+#literal   #handlerWaitingForFormSubmissionComplete = new Set();
 
   constructor() {
     super();
@@ -1128,7 +1131,7 @@ export class FormAutofillChild extends JSWindowActorChild {
     return fieldDetails;
   }
 
-  #markAsAutofillField(fieldDetail) {
+#literal   #markAsAutofillField(fieldDetail) {
     const element = fieldDetail.element;
 
     // Since Form Autofill popup is only for input element, any non-Input
@@ -1157,14 +1160,19 @@ export class FormAutofillChild extends JSWindowActorChild {
       .getFormHandler(input)
       ?.getFieldDetailByElement(input);
 
+#ifdef MOZ_FIREFOX_RELAY
     const scenarioName = lazy.FormScenarios.detect({ input }).signUpForm
       ? "SignUpFormScenario"
       : "";
+#endif
+
     return {
       fieldName: fieldDetail?.fieldName,
       elementId: fieldDetail?.elementId,
       inputType: input.type,
+#ifdef MOZ_FIREFOX_RELAY
       scenarioName,
+#endif
     };
   }
 
@@ -1231,7 +1239,7 @@ export class FormAutofillChild extends JSWindowActorChild {
     return true;
   }
 
-  #recordDropdownSuppressedTotal(handler) {
+#literal   #recordDropdownSuppressedTotal(handler) {
     const count = this.#dropdownSuppressedCounts.get(handler);
     if (!count) {
       return;
@@ -1240,7 +1248,7 @@ export class FormAutofillChild extends JSWindowActorChild {
     Glean.formautofill.dropdownSuppressedTotal.record({ count });
   }
 
-  #listenForPageHideToRecordSuppressedTotals() {
+#literal   #listenForPageHideToRecordSuppressedTotals() {
     if (this.#isListeningForPageHideToRecordSuppressedTotals) {
       return;
     }
@@ -1302,7 +1310,7 @@ export class FormAutofillChild extends JSWindowActorChild {
     return acResult;
   }
 
-  #getHandlerByElementId(elementId) {
+#literal   #getHandlerByElementId(elementId) {
     const element = lazy.FormAutofillUtils.getElementByIdentifier(elementId);
     return this._fieldDetailsManager.getFormHandler(element);
   }

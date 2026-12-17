@@ -22,11 +22,13 @@ interface WebExtStorageApiError {
     QuotaError(QuotaReason reason);
 };
 
+#ifdef SYNC
 dictionary SyncedExtensionChange {
     string ext_id;
     string changes;
 };
 
+#endif
 dictionary StorageValueChange {
     string key;
     JsonValue? old_value;
@@ -62,13 +64,16 @@ interface WebExtStorageStore {
     [Throws=WebExtStorageApiError]
     StorageChanges clear([ByRef] string ext_id);
 
+#ifdef SYNC
     [Self=ByArc]
     WebExtStorageBridgedEngine bridged_engine();
 
     [Throws=WebExtStorageApiError]
     sequence<SyncedExtensionChange> get_synced_changes();
+#endif
 };
 
+#ifdef SYNC
 // Note the canonical docs for this are in https://github.com/mozilla/application-services/blob/main/components/sync15/src/engine/bridged_engine.rs
 // NOTE: all timestamps here are milliseconds.
 interface WebExtStorageBridgedEngine {
@@ -108,3 +113,4 @@ interface WebExtStorageBridgedEngine {
     [Throws=WebExtStorageApiError]
     void wipe();
 };
+#endif

@@ -14,11 +14,13 @@
 
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
+#ifdef MOZ_NEWTAB
 import {
   AboutNewTabComponentRegistry,
   BaseAboutNewTabComponentRegistrant,
 } from "moz-src:///browser/components/newtab/AboutNewTabComponents.sys.mjs";
 
+#endif
 const lazy = XPCOMUtils.declareLazy({
   BrowserSearchTelemetry:
     "moz-src:///browser/components/search/BrowserSearchTelemetry.sys.mjs",
@@ -553,6 +555,7 @@ export var SearchUIUtils = {
   },
 };
 
+#ifdef MOZ_NEWTAB
 /**
  * A registrant that adds the handoff search bar to about:newtab / about:home.
  * It stands down while the urlbar's `newtabFeatureGate` Nimbus variable is
@@ -620,3 +623,4 @@ export class SearchNewTabComponentsRegistrant extends BaseAboutNewTabComponentRe
     ];
   }
 }
+#endif

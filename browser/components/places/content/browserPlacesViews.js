@@ -781,6 +781,7 @@ class PlacesViewBase {
     // Share Folder should be visible if there is at least one uri and the feature is enabled.
     if (
       numURINodes > 0 &&
+      AppConstants.MOZ_FXA &&
       ContentSharingUtils.isEnabled &&
       !aPopup._endOptShareFolder
     ) {
@@ -803,7 +804,7 @@ class PlacesViewBase {
       aPopup.appendChild(aPopup._endOptShareFolder);
     } else if (
       aPopup._endOptShareFolder &&
-      (!ContentSharingUtils.isEnabled || !numURINodes)
+      (!AppConstants.MOZ_FXA || !ContentSharingUtils.isEnabled || !numURINodes)
     ) {
       aPopup.removeChild(aPopup._endOptShareFolder);
       aPopup._endOptShareFolder = null;

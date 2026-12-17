@@ -142,9 +142,12 @@ const MIGRATOR_MODULES = Object.freeze({
 });
 
 const FILE_MIGRATOR_MODULES = Object.freeze({
+#ifdef MOZ_PASSWORD_MANAGER
   PasswordFileMigrator: {
     moduleURI: "moz-src:///browser/components/migration/FileMigrators.sys.mjs",
   },
+#endif
+
   BookmarksFileMigrator: {
     moduleURI: "moz-src:///browser/components/migration/FileMigrators.sys.mjs",
   },
@@ -829,7 +832,7 @@ class MigrationUtils {
    *
    * @type {string|null}
    */
-  #pendingPreferencesEntrypoint = null;
+#literal   #pendingPreferencesEntrypoint = null;
 
   /**
    * Returns and clears the entrypoint stored by showMigrationWizard when it
@@ -918,6 +921,7 @@ class MigrationUtils {
     });
   }
 
+#ifdef MOZ_PASSWORD_MANAGER
   async insertLoginsWrapper(logins) {
     let inserted = await lazy.LoginHelper.maybeImportLogins(logins);
     this._importQuantities.logins += inserted.filter(
@@ -933,6 +937,8 @@ class MigrationUtils {
       }
     }
   }
+#endif
+
 
   /**
    * Called by MigrationWizardParent during a migration to indicate that a
@@ -1000,6 +1006,7 @@ class MigrationUtils {
     }
   }
 
+#ifdef MOZ_FORM_AUTOFILL
   async insertCreditCardsWrapper(cards) {
     let { formAutofillStorage } = ChromeUtils.importESModule(
       "resource://autofill/FormAutofillStorage.sys.mjs"
@@ -1015,6 +1022,8 @@ class MigrationUtils {
       }
     }
   }
+#endif
+
 
   async insertFormHistoryWrapper(addOps) {
     await lazy.FormHistory.update(addOps);
@@ -1115,7 +1124,7 @@ class MigrationUtils {
     return this.#postProcessUndoData(undoData);
   }
 
-  #updateHistoryUndo(pageInfos) {
+#literal   #updateHistoryUndo(pageInfos) {
     let visits = gUndoData.get("visits");
     let visitMap = new Map(visits.map(v => [v.url, v]));
     for (let pageInfo of pageInfos) {
@@ -1177,7 +1186,7 @@ class MigrationUtils {
    * @readonly
    * @enum {string}
    */
-  #MIGRATION_ENTRYPOINTS_ENUM = Object.freeze({
+#literal   #MIGRATION_ENTRYPOINTS_ENUM = Object.freeze({
     /** The entrypoint was not supplied */
     UNKNOWN: "unknown",
 
@@ -1233,7 +1242,7 @@ class MigrationUtils {
    * @readonly
    * @enum {number}
    */
-  #SOURCE_NAME_TO_ID_MAPPING_ENUM = Object.freeze({
+#literal   #SOURCE_NAME_TO_ID_MAPPING_ENUM = Object.freeze({
     nothing: 1,
     firefox: 2,
     edge: 3,

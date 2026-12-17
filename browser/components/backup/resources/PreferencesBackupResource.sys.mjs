@@ -43,7 +43,9 @@ export class PreferencesBackupResource extends BackupResource {
 
   static get dataCollectionPrefs() {
     return [
-      "browser.discovery.enabled",
+      ...(AppConstants.MOZ_ADDON_RECOMMENDATIONS
+        ? ["browser.discovery.enabled"]
+        : []),
       "app.shield.optoutstudies.enabled",
       "datareporting.healthreport.uploadEnabled",
       "datareporting.usage.uploadEnabled",

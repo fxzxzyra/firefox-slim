@@ -290,24 +290,33 @@ var gBrowserInit = {
   },
 
   onLoad() {
+    if (!AppConstants.MOZ_FXA) {
+      document.documentElement.setAttribute("fxadisabled", "true");
+      document.documentElement.setAttribute("fxastatus", "not_configured");
+      for (const item of document.querySelectorAll(".sync-ui-item")) {
+        item.hidden = true;
+      }
+    }
     gBrowser.addEventListener("DOMUpdateBlockedPopups", e =>
       PopupAndRedirectBlockerObserver.handleEvent(e)
     );
     gBrowser.addEventListener("DOMUpdateBlockedRedirect", e =>
       PopupAndRedirectBlockerObserver.handleEvent(e)
     );
-    gBrowser.addEventListener(
-      "TranslationsParent:LanguageState",
-      FullPageTranslationsPanel
-    );
-    gBrowser.addEventListener(
-      "TranslationsParent:OfferTranslation",
-      FullPageTranslationsPanel
-    );
-    gBrowser.tabContainer.addEventListener("TabSelect", () => {
-      FullPageTranslationsPanel.onLocationChange(gBrowser.selectedBrowser);
-    });
-    gBrowser.addTabsProgressListener(FullPageTranslationsPanel);
+    if (AppConstants.MOZ_ML) {
+      gBrowser.addEventListener(
+        "TranslationsParent:LanguageState",
+        FullPageTranslationsPanel
+      );
+      gBrowser.addEventListener(
+        "TranslationsParent:OfferTranslation",
+        FullPageTranslationsPanel
+      );
+      gBrowser.tabContainer.addEventListener("TabSelect", () => {
+        FullPageTranslationsPanel.onLocationChange(gBrowser.selectedBrowser);
+      });
+      gBrowser.addTabsProgressListener(FullPageTranslationsPanel);
+    }
 
     window.addEventListener("AppCommand", HandleAppCommandEvent, true);
 
@@ -508,7 +517,9 @@ var gBrowserInit = {
     Services.obs.addObserver(gXPInstallObserver, "addon-install-confirmation");
     Services.obs.addObserver(gKeywordURIFixup, "keyword-uri-fixup");
     Services.obs.addObserver(gLocaleChangeObserver, "intl:app-locales-changed");
-    TranslationsParent.ensurePrefObservers();
+    if (AppConstants.MOZ_ML) {
+      TranslationsParent.ensurePrefObservers();
+    }
     Services.obs.addObserver(
       this._translationsEnabledStateObserver,
       "translations:enabled-state-changed"
@@ -742,7 +753,9 @@ var gBrowserInit = {
       document.documentElement.setAttribute("sessionrestored", "true");
     });
 
-    Referrals.maybeLockPref();
+    if (AppConstants.MOZ_REFERRALS) {
+      Referrals.maybeLockPref();
+    }
 
     this.delayedStartupFinished = true;
     _resolveDelayedStartup();
@@ -1019,7 +1032,9 @@ var gBrowserInit = {
 
       // If the given URI is different from the homepage, we want to load it.
       if (uri != defaultArgs) {
-        AboutNewTab.noteNonDefaultStartup();
+        if (AppConstants.MOZ_NEWTAB) {
+          AboutNewTab.noteNonDefaultStartup();
+        }
 
         if (uri instanceof Ci.nsIArray) {
           // Transform the nsIArray of nsISupportsString's into a JS Array of
@@ -1076,9 +1091,11 @@ var gBrowserInit = {
     } catch (ex) {}
 
     // Bug 1952900 to allow switching to unload category without leaking
-    ChromeUtils.importESModule(
-      "moz-src:///browser/components/genai/LinkPreview.sys.mjs"
-    ).LinkPreview.teardown(window);
+    if (AppConstants.MOZ_ML) {
+      ChromeUtils.importESModule(
+        "moz-src:///browser/components/genai/LinkPreview.sys.mjs"
+      ).LinkPreview.teardown(window);
+    }
 
     BrowserUtils.callModulesFromCategory(
       { categoryName: "browser-window-unload", jsGlobal: globalThis },

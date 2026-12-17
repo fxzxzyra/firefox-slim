@@ -6,6 +6,7 @@ use crate::api::{self, StorageChanges};
 use crate::db::{StorageDb, ThreadSafeStorageDb};
 use crate::error::*;
 use crate::migration::{migrate, MigrationInfo};
+#[cfg(feature = "sync")]
 use crate::sync;
 use std::path::Path;
 use std::sync::Arc;
@@ -149,6 +150,7 @@ impl WebExtStorageStore {
     /// and can be used to notify observers of the StorageArea of the changes
     /// that were applied.
     /// The result is a Vec of already JSON stringified changes.
+    #[cfg(feature = "sync")]
     pub fn get_synced_changes(&self) -> Result<Vec<sync::SyncedExtensionChange>> {
         let db = self.db.lock();
         sync::get_synced_changes(&db)

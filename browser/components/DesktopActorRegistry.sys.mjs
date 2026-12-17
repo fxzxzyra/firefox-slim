@@ -2,6 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { ActorManagerParent } from "resource://gre/modules/ActorManagerParent.sys.mjs";
 
 const lazy = {};
@@ -79,6 +80,7 @@ let JSPROCESSACTORS = {
  * available at https://firefox-source-docs.mozilla.org/dom/ipc/jsactors.html
  */
 let JSWINDOWACTORS = {
+#ifdef MOZ_PASSWORD_MANAGER
   Megalist: {
     parent: {
       esModuleURI: "resource://gre/actors/MegalistParent.sys.mjs",
@@ -95,7 +97,10 @@ let JSWINDOWACTORS = {
     enablePreference: "browser.contextual-password-manager.enabled",
     remoteTypes: ["parent"],
   },
+#endif
 
+
+#ifdef MOZ_PASSWORD_MANAGER
   AboutLogins: {
     parent: {
       esModuleURI:
@@ -129,7 +134,10 @@ let JSWINDOWACTORS = {
     allFrames: true,
     remoteTypes: ["privilegedabout"],
   },
+#endif
 
+
+#ifdef MOZ_BROWSER_MESSAGING
   AboutMessagePreview: {
     parent: {
       esModuleURI: "resource:///actors/AboutMessagePreviewParent.sys.mjs",
@@ -145,6 +153,8 @@ let JSWINDOWACTORS = {
     enablePreference:
       "browser.newtabpage.activity-stream.asrouter.devtoolsEnabled",
   },
+#endif
+
 
   AboutPrivateBrowsing: {
     parent: {
@@ -211,6 +221,7 @@ let JSWINDOWACTORS = {
     remoteTypes: ["parent"],
   },
 
+#ifdef MOZ_BROWSER_MESSAGING
   AboutWelcome: {
     parent: {
       esModuleURI: "resource:///actors/AboutWelcomeParent.sys.mjs",
@@ -230,7 +241,10 @@ let JSWINDOWACTORS = {
     // Remove this preference check when we turn on separate about:welcome for all users.
     enablePreference: "browser.aboutwelcome.enabled",
   },
+#endif
 
+
+#ifdef MOZ_ML
   AIChatContent: {
     parent: {
       esModuleURI:
@@ -343,6 +357,7 @@ let JSWINDOWACTORS = {
     remoteTypes: ["privilegedabout"],
     enablePreference: "browser.smartwindow.enabled",
   },
+#endif
 
   BackupUI: {
     parent: {
@@ -618,6 +633,7 @@ let JSWINDOWACTORS = {
     safeForUntrustedWebProcess: true,
   },
 
+#ifdef MOZ_ML
   GenAI: {
     parent: {
       esModuleURI: "moz-src:///browser/components/genai/GenAIParent.sys.mjs",
@@ -674,6 +690,7 @@ let JSWINDOWACTORS = {
     },
     safeForUntrustedWebProcess: true,
   },
+#endif
 
   LightweightTheme: {
     child: {
@@ -730,6 +747,7 @@ let JSWINDOWACTORS = {
     safeForUntrustedWebProcess: true,
   },
 
+#ifdef MOZ_ML
   LinkPreview: {
     parent: {
       esModuleURI:
@@ -757,6 +775,7 @@ let JSWINDOWACTORS = {
     enablePreference: "browser.ml.pageAssist.enabled",
     safeForUntrustedWebProcess: true,
   },
+#endif
 
   PageInfo: {
     child: {
@@ -790,6 +809,7 @@ let JSWINDOWACTORS = {
     safeForUntrustedWebProcess: true,
   },
 
+#ifdef MOZ_PDFJS
   PdfJs: {
     parent: {
       esModuleURI: "resource://pdf.js/PdfJsParent.sys.mjs",
@@ -800,6 +820,7 @@ let JSWINDOWACTORS = {
     allFrames: true,
     safeForUntrustedWebProcess: true,
   },
+#endif
 
   // GMP crash reporting
   Plugin: {
@@ -968,6 +989,7 @@ let JSWINDOWACTORS = {
     remoteTypes: ["privilegedabout"],
   },
 
+#if defined(MOZ_ML) && defined(MOZ_FORM_AUTOFILL)
   SmartFormFill: {
     parent: {
       esModuleURI:
@@ -1036,6 +1058,7 @@ let JSWINDOWACTORS = {
     remoteTypes: ["privilegedabout"],
     enablePreference: "browser.smartwindow.smartformfill.enabled",
   },
+#endif
 
   SpeechDispatcher: {
     parent: {
@@ -1052,6 +1075,7 @@ let JSWINDOWACTORS = {
     safeForUntrustedWebProcess: true,
   },
 
+#ifdef MOZ_BROWSER_MESSAGING
   ASRouter: {
     parent: {
       esModuleURI: "resource:///actors/ASRouterParent.sys.mjs",
@@ -1073,6 +1097,8 @@ let JSWINDOWACTORS = {
     ],
     remoteTypes: ["privilegedabout"],
   },
+#endif
+
 
   SwitchDocumentDirection: {
     child: {
@@ -1084,6 +1110,11 @@ let JSWINDOWACTORS = {
   },
 
   UITour: {
+    onAddActor(register) {
+      if (AppConstants.MOZ_UITOUR) {
+        register();
+      }
+    },
     parent: {
       esModuleURI: "moz-src:///browser/components/uitour/UITourParent.sys.mjs",
     },

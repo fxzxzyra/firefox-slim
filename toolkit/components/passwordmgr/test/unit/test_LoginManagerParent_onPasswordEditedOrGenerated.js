@@ -175,7 +175,9 @@ add_setup(async () => {
   // Force the feature to be enabled.
   Services.prefs.setBoolPref("signon.generation.available", true);
   Services.prefs.setBoolPref("signon.generation.enabled", true);
-  await LoginTestUtils.remoteSettings.setupImprovedPasswordRules();
+  if (LoginHelper.improvedPasswordRulesEnabled) {
+    await LoginTestUtils.remoteSettings.setupImprovedPasswordRules();
+  }
 });
 
 add_task(async function test_onPasswordEditedOrGenerated_generatedPassword() {

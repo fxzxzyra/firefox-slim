@@ -16,9 +16,10 @@ TEST_DIRS += ["tests"]
 
 EXTRA_JS_MODULES.policies += [
     "EphemeralContainerWatcher.sys.mjs",
-    "Policies.sys.mjs",
 ]
 
 FINAL_LIBRARY = "browsercomps"
 
 JAR_MANIFESTS += ["jar.mn"]
+
+EXTRA_PP_JS_MODULES.policies += ["Policies.sys.mjs"]

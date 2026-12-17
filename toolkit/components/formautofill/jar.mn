@@ -4,7 +4,21 @@
 
 toolkit.jar:
 % resource autofill %res/autofill/
-  res/autofill/ (./*.sys.mjs)
+  res/autofill/AutofillStorageMigrator.sys.mjs (./AutofillStorageMigrator.sys.mjs)
+  res/autofill/FormAutofill.ios.sys.mjs (./FormAutofill.ios.sys.mjs)
+  res/autofill/FormAutofill.sys.mjs (./FormAutofill.sys.mjs)
+  res/autofill/FormAutofillChild.ios.sys.mjs (./FormAutofillChild.ios.sys.mjs)
+* res/autofill/FormAutofillChild.sys.mjs (./FormAutofillChild.sys.mjs)
+  res/autofill/FormAutofillContent.sys.mjs (./FormAutofillContent.sys.mjs)
+* res/autofill/FormAutofillParent.sys.mjs (./FormAutofillParent.sys.mjs)
+  res/autofill/FormAutofillPreferences.sys.mjs (./FormAutofillPreferences.sys.mjs)
+  res/autofill/FormAutofillStorageBase.sys.mjs (./FormAutofillStorageBase.sys.mjs)
+  res/autofill/FormAutofillSync.sys.mjs (./FormAutofillSync.sys.mjs)
+  res/autofill/ProfileAutoCompleteResult.sys.mjs (./ProfileAutoCompleteResult.sys.mjs)
+  res/autofill/RustAutofillAdapterBase.sys.mjs (./RustAutofillAdapterBase.sys.mjs)
+  res/autofill/RustAutofillAddressStorage.sys.mjs (./RustAutofillAddressStorage.sys.mjs)
+  res/autofill/RustAutofillCreditCardStorage.sys.mjs (./RustAutofillCreditCardStorage.sys.mjs)
+  res/autofill/RustAutofillStore.sys.mjs (./RustAutofillStore.sys.mjs)
   res/autofill/phonenumberutils/ (./phonenumberutils/*.sys.mjs)
   res/autofill/addressmetadata/ (./addressmetadata/*)
   res/autofill/content/ (./content/*)

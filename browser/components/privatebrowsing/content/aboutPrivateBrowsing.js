@@ -8,6 +8,7 @@
  * @param {Array<[HTMLElement, string]>} items An array of [element, value] where value is
  *                                       a fluent id starting with "fluent:" or plain text
  */
+#ifdef MOZ_BROWSER_MESSAGING
 function translateElements(items) {
   items.forEach(([element, value]) => {
     // Skip empty text or elements
@@ -384,6 +385,7 @@ function showDevToolsMessage(msg) {
   RPMRemoveMessageListener(SHOW_DEVTOOLS_MESSAGE, showDevToolsMessage);
 }
 
+#endif
 document.addEventListener("DOMContentLoaded", function () {
   // check the url to see if we're rendering a devtools message
   if (document.location.toString().includes("debug")) {
@@ -427,6 +429,7 @@ document.addEventListener("DOMContentLoaded", function () {
     document.getElementById("info-body").hidden = true;
     document.getElementById("private-browsing-myths").hidden = true;
 
+#ifdef MOZ_BROWSER_MESSAGING
     const basicsLink = document.getElementById("private-window-basics");
     basicsLink.hidden = false;
     basicsLink.addEventListener("click", async e => {
@@ -437,6 +440,7 @@ document.addEventListener("DOMContentLoaded", function () {
         id: "privateWindowBasicsLinkClick",
       });
     });
+#endif
   } else if (isNovaEnabled) {
     // For nova.enabled only: use nova strings
     document.getElementById("info-title").hidden = true;
@@ -481,7 +485,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
   // We don't do this setup until now, because we don't want to record any impressions until we're
   // sure we're actually running a private window, not just about:privatebrowsing in a normal window.
+#ifdef MOZ_BROWSER_MESSAGING
   setupMessageConfig();
+#endif
+
 
   // Set up the private search banner.
   const privateSearchBanner = document.getElementById("search-banner");

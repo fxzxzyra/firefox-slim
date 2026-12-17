@@ -1456,7 +1456,9 @@ add_task(async function test_experiment_ui_state_unconfigured() {
     enabledItems: [
       "PanelUI-fxa-cta-menu",
       "PanelUI-fxa-menu-monitor-button",
-      "PanelUI-fxa-menu-relay-button",
+      ...(AppConstants.MOZ_FIREFOX_RELAY
+        ? ["PanelUI-fxa-menu-relay-button"]
+        : []),
       "PanelUI-fxa-menu-vpn-button",
     ],
     disabledItems: [],
@@ -1518,7 +1520,9 @@ add_task(async function test_experiment_ui_state_signedin() {
       "PanelUI-fxa-menu-account-signout-button",
       "PanelUI-fxa-cta-menu",
       "PanelUI-fxa-menu-monitor-button",
-      "PanelUI-fxa-menu-relay-button",
+      ...(AppConstants.MOZ_FIREFOX_RELAY
+        ? ["PanelUI-fxa-menu-relay-button"]
+        : []),
       "PanelUI-fxa-menu-vpn-button",
     ],
     disabledItems: [],
@@ -1582,7 +1586,7 @@ add_task(async function test_new_sync_setup_ui() {
 // When a privacy tool is already in use by the account, it stays under the
 // "Privacy tools" header (there is no longer a separate "My services" section)
 // but shows an action-oriented title and no description.
-add_task(async function test_ui_privacy_tools_in_use_signedin() {
+add_task({ skip_if: () => !AppConstants.MOZ_FIREFOX_RELAY }, async function test_ui_privacy_tools_in_use_signedin() {
   await BrowserTestUtils.openNewForegroundTab(gBrowser, "https://example.com/");
 
   Services.prefs.setBoolPref(
@@ -1616,7 +1620,9 @@ add_task(async function test_ui_privacy_tools_in_use_signedin() {
   // account, and stub the network fetch so our injected client list is not
   // clobbered.
   sandbox.stub(UIState, "get").returns(state);
-  sandbox.stub(gSync, "fetchListOfOAuthClients").resolves(true);
+  if (AppConstants.MOZ_MORE_FROM_MOZILLA || AppConstants.MOZ_FIREFOX_RELAY) {
+    sandbox.stub(gSync, "fetchListOfOAuthClients").resolves(true);
+  }
 
   gSync.updateAllUI(state);
 
@@ -1640,14 +1646,18 @@ add_task(async function test_ui_privacy_tools_in_use_signedin() {
       "PanelUI-fxa-menu-account-signout-button",
       "PanelUI-fxa-cta-menu",
       "PanelUI-fxa-menu-monitor-button",
-      "PanelUI-fxa-menu-relay-button",
+      ...(AppConstants.MOZ_FIREFOX_RELAY
+        ? ["PanelUI-fxa-menu-relay-button"]
+        : []),
       "PanelUI-fxa-menu-vpn-button",
     ],
     disabledItems: [],
     hiddenItems: [],
     visibleItems: [
       // The in-use tool stays visible under "Privacy tools".
-      "PanelUI-fxa-menu-relay-button",
+      ...(AppConstants.MOZ_FIREFOX_RELAY
+        ? ["PanelUI-fxa-menu-relay-button"]
+        : []),
     ],
   });
 
@@ -1731,7 +1741,9 @@ add_task(async function test_ui_privacy_tools_all_in_use_signedin() {
 
   const sandbox = sinon.createSandbox();
   sandbox.stub(UIState, "get").returns(state);
-  sandbox.stub(gSync, "fetchListOfOAuthClients").resolves(true);
+  if (AppConstants.MOZ_MORE_FROM_MOZILLA || AppConstants.MOZ_FIREFOX_RELAY) {
+    sandbox.stub(gSync, "fetchListOfOAuthClients").resolves(true);
+  }
 
   gSync.updateAllUI(state);
 
@@ -1750,14 +1762,18 @@ add_task(async function test_ui_privacy_tools_all_in_use_signedin() {
     enabledItems: [
       "PanelUI-fxa-cta-menu",
       "PanelUI-fxa-menu-monitor-button",
-      "PanelUI-fxa-menu-relay-button",
+      ...(AppConstants.MOZ_FIREFOX_RELAY
+        ? ["PanelUI-fxa-menu-relay-button"]
+        : []),
       "PanelUI-fxa-menu-vpn-button",
     ],
     disabledItems: [],
     hiddenItems: [],
     visibleItems: [
       "PanelUI-fxa-menu-monitor-button",
-      "PanelUI-fxa-menu-relay-button",
+      ...(AppConstants.MOZ_FIREFOX_RELAY
+        ? ["PanelUI-fxa-menu-relay-button"]
+        : []),
       "PanelUI-fxa-menu-vpn-button",
     ],
   });
@@ -1767,10 +1783,14 @@ add_task(async function test_ui_privacy_tools_all_in_use_signedin() {
       buttonId: "PanelUI-fxa-menu-monitor-button",
       titleId: "appmenuitem-monitor-title-signed-in",
     },
-    {
-      buttonId: "PanelUI-fxa-menu-relay-button",
-      titleId: "appmenuitem-relay-title-signed-in",
-    },
+    ...(AppConstants.MOZ_FIREFOX_RELAY
+      ? [
+          {
+            buttonId: "PanelUI-fxa-menu-relay-button",
+            titleId: "appmenuitem-relay-title-signed-in",
+          },
+        ]
+      : []),
     {
       buttonId: "PanelUI-fxa-menu-vpn-button",
       titleId: "appmenuitem-vpn-title-signed-in1",

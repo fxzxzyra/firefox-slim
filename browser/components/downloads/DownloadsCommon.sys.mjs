@@ -331,8 +331,10 @@ export var DownloadsCommon = {
       // confirmBlock handles telemetry, content analysis response,
       // file removal, and sets `deleted`.
       await download.confirmBlock();
+#ifdef MOZ_CONTENT_ANALYSIS
     } else if (download.error?.becauseBlockedByContentAnalysis) {
       await download.respondToContentAnalysisWarnWithBlock();
+#endif
     }
     await download.finalize(true);
   },
@@ -361,9 +363,11 @@ export var DownloadsCommon = {
       await list.remove(download);
     }
     await download.manuallyRemoveData();
+#ifdef MOZ_CONTENT_ANALYSIS
     if (download.error?.becauseBlockedByContentAnalysis) {
       await download.respondToContentAnalysisWarnWithBlock();
     }
+#endif
     if (clearHistoryOnDelete < 2) {
       lazy.DownloadHistory.updateMetaData(download).catch(console.error);
     }

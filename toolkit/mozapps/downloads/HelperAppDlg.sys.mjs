@@ -1422,6 +1422,7 @@ export class nsUnknownContentTypeDialog {
             browsingContext.currentWindowGlobal.documentURI
           )
         ) &&
+        AppConstants.MOZ_PDFJS &&
         !Services.prefs.getBoolPref("pdfjs.disabled", true) &&
         Services.prefs.getBoolPref(
           "browser.helperApps.showOpenOptionForPdfJS",

@@ -686,6 +686,7 @@ void nsFilePicker::ClearFiles() {
   mFiles.Clear();
 }
 
+#ifdef MOZ_CONTENT_ANALYSIS
 nsCOMArray<nsIFile> nsFilePicker::GetSelectedFilesOrFolder() {
   nsCOMArray<nsIFile> files;
   if (mMode == modeGetFolder || !mUnicodeFile.IsEmpty()) {
@@ -699,6 +700,7 @@ nsCOMArray<nsIFile> nsFilePicker::GetSelectedFilesOrFolder() {
   }
   return files;
 }
+#endif
 
 ///////////////////////////////////////////////////////////////////////////////
 // nsIFilePicker impl.
@@ -758,6 +760,7 @@ nsresult nsFilePicker::Open(nsIFilePickerShownCallback* aCallback) {
           }
         }
 
+#ifdef MOZ_CONTENT_ANALYSIS
         if (self->ShouldRunContentAnalysis()) {
           auto contentAnalysisPromise =
               self->CheckContentAnalysis(self->GetSelectedFilesOrFolder());
@@ -788,6 +791,7 @@ nsresult nsFilePicker::Open(nsIFilePickerShownCallback* aCallback) {
               });
           return;
         }
+#endif
 
         callback->Done(retValue);
       },

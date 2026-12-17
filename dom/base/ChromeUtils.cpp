@@ -31,7 +31,9 @@
 #include "mozilla/CycleCollectedJSRuntime.h"
 #include "mozilla/ErrorNames.h"
 #include "mozilla/EventStateManager.h"
+#ifdef MOZ_FORM_AUTOFILL
 #include "mozilla/FormAutofillNative.h"
+#endif
 #include "mozilla/IntentionalCrash.h"
 #include "mozilla/KeySystemConfig.h"
 #include "mozilla/PerfStats.h"
@@ -2705,6 +2707,7 @@ already_AddRefed<Promise> ChromeUtils::CollectScrollingData(
   return promise.forget();
 }
 
+#ifdef MOZ_FORM_AUTOFILL
 /* static */
 void ChromeUtils::GetFormAutofillConfidences(
     GlobalObject& aGlobal, const Sequence<OwningNonNull<Element>>& aElements,
@@ -2712,6 +2715,7 @@ void ChromeUtils::GetFormAutofillConfidences(
   FormAutofillNative::GetFormAutofillConfidences(aGlobal, aElements, aResults,
                                                  aRv);
 }
+#endif
 
 bool ChromeUtils::IsDarkBackground(GlobalObject&, Element& aElement) {
   nsIFrame* f = aElement.GetPrimaryFrame(FlushType::Frames);

@@ -1353,6 +1353,7 @@ extern "C" {
 // Define pointer types
 
 
+#ifdef MOZ_NEWTAB
 const static mozilla::uniffi::UniFFIPointerType kPointerType0 {
   "ads_client::MozAdsClient"_ns,
   uniffi_ads_client_fn_clone_mozadsclient,
@@ -1432,7 +1433,9 @@ class FfiValueObjectHandle49 {
     FreeHandle();
   }
 };
+#endif
 
+#ifdef MOZ_NEWTAB
 const static mozilla::uniffi::UniFFIPointerType kPointerType1 {
   "ads_client::MozAdsClientBuilder"_ns,
   uniffi_ads_client_fn_clone_mozadsclientbuilder,
@@ -1512,7 +1515,9 @@ class FfiValueObjectHandle51 {
     FreeHandle();
   }
 };
+#endif
 
+#ifdef MOZ_FORM_AUTOFILL
 const static mozilla::uniffi::UniFFIPointerType kPointerType2 {
   "autofill::AddressesBridgedEngine"_ns,
   uniffi_autofill_fn_clone_addressesbridgedengine,
@@ -1592,7 +1597,9 @@ class FfiValueObjectHandle83 {
     FreeHandle();
   }
 };
+#endif
 
+#ifdef MOZ_FORM_AUTOFILL
 const static mozilla::uniffi::UniFFIPointerType kPointerType3 {
   "autofill::CreditCardsBridgedEngine"_ns,
   uniffi_autofill_fn_clone_creditcardsbridgedengine,
@@ -1672,7 +1679,9 @@ class FfiValueObjectHandle84 {
     FreeHandle();
   }
 };
+#endif
 
+#ifdef MOZ_FORM_AUTOFILL
 const static mozilla::uniffi::UniFFIPointerType kPointerType4 {
   "autofill::Store"_ns,
   uniffi_autofill_fn_clone_store,
@@ -1752,7 +1761,9 @@ class FfiValueObjectHandle56 {
     FreeHandle();
   }
 };
+#endif
 
+#ifdef MOZ_PASSWORD_MANAGER
 const static mozilla::uniffi::UniFFIPointerType kPointerType5 {
   "breach_alerts::BreachAlertsStore"_ns,
   uniffi_breach_alerts_fn_clone_breachalertsstore,
@@ -1832,7 +1843,9 @@ class FfiValueObjectHandle845 {
     FreeHandle();
   }
 };
+#endif
 
+#ifdef MOZ_CONTEXTUAL_SERVICES
 const static mozilla::uniffi::UniFFIPointerType kPointerType6 {
   "context_id::ContextIdComponent"_ns,
   uniffi_context_id_fn_clone_contextidcomponent,
@@ -1912,7 +1925,9 @@ class FfiValueObjectHandle1055 {
     FreeHandle();
   }
 };
+#endif
 
+#ifdef MOZ_CREDENTIAL_STORAGE
 const static mozilla::uniffi::UniFFIPointerType kPointerType7 {
   "db_crypto::EncryptorDecryptor"_ns,
   uniffi_db_crypto_fn_clone_encryptordecryptor,
@@ -2026,7 +2041,9 @@ class FfiValueObjectHandle64 {
     FreeHandle();
   }
 };
+#endif
 
+#ifdef MOZ_CREDENTIAL_STORAGE
 const static mozilla::uniffi::UniFFIPointerType kPointerType8 {
   "db_crypto::KeyManager"_ns,
   uniffi_db_crypto_fn_clone_keymanager,
@@ -2140,7 +2157,9 @@ class FfiValueObjectHandle97 {
     FreeHandle();
   }
 };
+#endif
 
+#ifdef MOZ_CREDENTIAL_STORAGE
 const static mozilla::uniffi::UniFFIPointerType kPointerType9 {
   "db_crypto::ManagedEncryptorDecryptor"_ns,
   uniffi_db_crypto_fn_clone_managedencryptordecryptor,
@@ -2220,7 +2239,9 @@ class FfiValueObjectHandle1264 {
     FreeHandle();
   }
 };
+#endif
 
+#ifdef MOZ_CREDENTIAL_STORAGE
 const static mozilla::uniffi::UniFFIPointerType kPointerType10 {
   "db_crypto::NssKeyManager"_ns,
   uniffi_db_crypto_fn_clone_nsskeymanager,
@@ -2300,7 +2321,9 @@ class FfiValueObjectHandle1265 {
     FreeHandle();
   }
 };
+#endif
 
+#ifdef MOZ_CREDENTIAL_STORAGE
 const static mozilla::uniffi::UniFFIPointerType kPointerType11 {
   "db_crypto::PrimaryPasswordAuthenticator"_ns,
   uniffi_db_crypto_fn_clone_primarypasswordauthenticator,
@@ -2414,7 +2437,9 @@ class FfiValueObjectHandle55 {
     FreeHandle();
   }
 };
+#endif
 
+#ifdef MOZ_CREDENTIAL_STORAGE
 const static mozilla::uniffi::UniFFIPointerType kPointerType12 {
   "db_crypto::StaticKeyManager"_ns,
   uniffi_db_crypto_fn_clone_statickeymanager,
@@ -2494,6 +2519,7 @@ class FfiValueObjectHandle1266 {
     FreeHandle();
   }
 };
+#endif
 
 const static mozilla::uniffi::UniFFIPointerType kPointerType13 {
   "filter_adult::FilterAdultComponent"_ns,
@@ -2655,6 +2681,7 @@ class FfiValueObjectHandle1889 {
   }
 };
 
+#ifdef MOZ_PASSWORD_MANAGER
 const static mozilla::uniffi::UniFFIPointerType kPointerType15 {
   "logins::LoginsBridgedEngine"_ns,
   uniffi_logins_fn_clone_loginsbridgedengine,
@@ -2734,7 +2761,9 @@ class FfiValueObjectHandle132 {
     FreeHandle();
   }
 };
+#endif
 
+#ifdef MOZ_PASSWORD_MANAGER
 const static mozilla::uniffi::UniFFIPointerType kPointerType16 {
   "logins::LoginStore"_ns,
   uniffi_logins_fn_clone_loginstore,
@@ -2814,7 +2843,9 @@ class FfiValueObjectHandle122 {
     FreeHandle();
   }
 };
+#endif
 
+#ifdef MOZ_QUICKSUGGEST
 const static mozilla::uniffi::UniFFIPointerType kPointerType17 {
   "relevancy::RelevancyStore"_ns,
   uniffi_relevancy_fn_clone_relevancystore,
@@ -2894,6 +2925,7 @@ class FfiValueObjectHandle2506 {
     FreeHandle();
   }
 };
+#endif
 
 const static mozilla::uniffi::UniFFIPointerType kPointerType18 {
   "remote_settings::RemoteSettingsClient"_ns,
@@ -3135,6 +3167,7 @@ class FfiValueObjectHandle2899 {
   }
 };
 
+#ifdef MOZ_QUICKSUGGEST
 const static mozilla::uniffi::UniFFIPointerType kPointerType21 {
   "suggest::SuggestStore"_ns,
   uniffi_suggest_fn_clone_suggeststore,
@@ -3214,7 +3247,9 @@ class FfiValueObjectHandle235 {
     FreeHandle();
   }
 };
+#endif
 
+#ifdef MOZ_QUICKSUGGEST
 const static mozilla::uniffi::UniFFIPointerType kPointerType22 {
   "suggest::SuggestStoreBuilder"_ns,
   uniffi_suggest_fn_clone_suggeststorebuilder,
@@ -3294,7 +3329,9 @@ class FfiValueObjectHandle236 {
     FreeHandle();
   }
 };
+#endif
 
+#ifdef MOZ_SERVICES_SYNC
 const static mozilla::uniffi::UniFFIPointerType kPointerType23 {
   "tabs::RemoteCommandStore"_ns,
   uniffi_tabs_fn_clone_remotecommandstore,
@@ -3374,7 +3411,9 @@ class FfiValueObjectHandle254 {
     FreeHandle();
   }
 };
+#endif
 
+#ifdef MOZ_SERVICES_SYNC
 const static mozilla::uniffi::UniFFIPointerType kPointerType24 {
   "tabs::TabsBridgedEngine"_ns,
   uniffi_tabs_fn_clone_tabsbridgedengine,
@@ -3454,7 +3493,9 @@ class FfiValueObjectHandle251 {
     FreeHandle();
   }
 };
+#endif
 
+#ifdef MOZ_SERVICES_SYNC
 const static mozilla::uniffi::UniFFIPointerType kPointerType25 {
   "tabs::TabsStore"_ns,
   uniffi_tabs_fn_clone_tabsstore,
@@ -3534,6 +3575,7 @@ class FfiValueObjectHandle3498 {
     FreeHandle();
   }
 };
+#endif
 
 const static mozilla::uniffi::UniFFIPointerType kPointerType26 {
   "viaduct::Backend"_ns,
@@ -3649,6 +3691,7 @@ class FfiValueObjectHandle267 {
   }
 };
 
+#ifdef MOZ_SERVICES_SYNC
 const static mozilla::uniffi::UniFFIPointerType kPointerType27 {
   "webextstorage::WebExtStorageBridgedEngine"_ns,
   uniffi_webext_storage_fn_clone_webextstoragebridgedengine,
@@ -3728,6 +3771,7 @@ class FfiValueObjectHandle280 {
     FreeHandle();
   }
 };
+#endif
 
 const static mozilla::uniffi::UniFFIPointerType kPointerType28 {
   "webextstorage::WebExtStorageStore"_ns,
@@ -4284,58 +4328,84 @@ Maybe<already_AddRefed<UniFFIPointer>> ReadPointer(const GlobalObject& aGlobal, 
   const UniFFIPointerType* type;
   switch (aId) {
 
+#ifdef MOZ_NEWTAB
     case 0: {
       type = &kPointerType0;
       break;
     }
+#endif
+#ifdef MOZ_NEWTAB
     case 1: {
       type = &kPointerType1;
       break;
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 2: {
       type = &kPointerType2;
       break;
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 3: {
       type = &kPointerType3;
       break;
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 4: {
       type = &kPointerType4;
       break;
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 5: {
       type = &kPointerType5;
       break;
     }
+#endif
+#ifdef MOZ_CONTEXTUAL_SERVICES
     case 6: {
       type = &kPointerType6;
       break;
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 7: {
       type = &kPointerType7;
       break;
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 8: {
       type = &kPointerType8;
       break;
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 9: {
       type = &kPointerType9;
       break;
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 10: {
       type = &kPointerType10;
       break;
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 11: {
       type = &kPointerType11;
       break;
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 12: {
       type = &kPointerType12;
       break;
     }
+#endif
     case 13: {
       type = &kPointerType13;
       break;
@@ -4344,18 +4414,24 @@ Maybe<already_AddRefed<UniFFIPointer>> ReadPointer(const GlobalObject& aGlobal, 
       type = &kPointerType14;
       break;
     }
+#ifdef MOZ_PASSWORD_MANAGER
     case 15: {
       type = &kPointerType15;
       break;
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 16: {
       type = &kPointerType16;
       break;
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 17: {
       type = &kPointerType17;
       break;
     }
+#endif
     case 18: {
       type = &kPointerType18;
       break;
@@ -4368,34 +4444,46 @@ Maybe<already_AddRefed<UniFFIPointer>> ReadPointer(const GlobalObject& aGlobal, 
       type = &kPointerType20;
       break;
     }
+#ifdef MOZ_QUICKSUGGEST
     case 21: {
       type = &kPointerType21;
       break;
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 22: {
       type = &kPointerType22;
       break;
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 23: {
       type = &kPointerType23;
       break;
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 24: {
       type = &kPointerType24;
       break;
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 25: {
       type = &kPointerType25;
       break;
     }
+#endif
     case 26: {
       type = &kPointerType26;
       break;
     }
+#ifdef MOZ_SERVICES_SYNC
     case 27: {
       type = &kPointerType27;
       break;
     }
+#endif
     case 28: {
       type = &kPointerType28;
       break;
@@ -4433,58 +4521,84 @@ bool WritePointer(const GlobalObject& aGlobal, uint64_t aId, const UniFFIPointer
   const UniFFIPointerType* type;
   switch (aId) {
 
+#ifdef MOZ_NEWTAB
     case 0: {
       type = &kPointerType0;
       break;
     }
+#endif
+#ifdef MOZ_NEWTAB
     case 1: {
       type = &kPointerType1;
       break;
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 2: {
       type = &kPointerType2;
       break;
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 3: {
       type = &kPointerType3;
       break;
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 4: {
       type = &kPointerType4;
       break;
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 5: {
       type = &kPointerType5;
       break;
     }
+#endif
+#ifdef MOZ_CONTEXTUAL_SERVICES
     case 6: {
       type = &kPointerType6;
       break;
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 7: {
       type = &kPointerType7;
       break;
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 8: {
       type = &kPointerType8;
       break;
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 9: {
       type = &kPointerType9;
       break;
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 10: {
       type = &kPointerType10;
       break;
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 11: {
       type = &kPointerType11;
       break;
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 12: {
       type = &kPointerType12;
       break;
     }
+#endif
     case 13: {
       type = &kPointerType13;
       break;
@@ -4493,18 +4607,24 @@ bool WritePointer(const GlobalObject& aGlobal, uint64_t aId, const UniFFIPointer
       type = &kPointerType14;
       break;
     }
+#ifdef MOZ_PASSWORD_MANAGER
     case 15: {
       type = &kPointerType15;
       break;
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 16: {
       type = &kPointerType16;
       break;
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 17: {
       type = &kPointerType17;
       break;
     }
+#endif
     case 18: {
       type = &kPointerType18;
       break;
@@ -4517,34 +4637,46 @@ bool WritePointer(const GlobalObject& aGlobal, uint64_t aId, const UniFFIPointer
       type = &kPointerType20;
       break;
     }
+#ifdef MOZ_QUICKSUGGEST
     case 21: {
       type = &kPointerType21;
       break;
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 22: {
       type = &kPointerType22;
       break;
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 23: {
       type = &kPointerType23;
       break;
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 24: {
       type = &kPointerType24;
       break;
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 25: {
       type = &kPointerType25;
       break;
     }
+#endif
     case 26: {
       type = &kPointerType26;
       break;
     }
+#ifdef MOZ_SERVICES_SYNC
     case 27: {
       type = &kPointerType27;
       break;
     }
+#endif
     case 28: {
       type = &kPointerType28;
       break;
@@ -4588,6 +4720,7 @@ bool WritePointer(const GlobalObject& aGlobal, uint64_t aId, const UniFFIPointer
 // These need to come first so they're defined for the scaffolding call code
 
 
+#ifdef MOZ_NEWTAB
 // Forward declare the free function, which is defined later on in `CallbackInterfaces.cpp`
 extern "C" void callback_free_0(uint64_t uniffiHandle);
 
@@ -4647,7 +4780,9 @@ class FfiValueObjectHandle53 {
     ReleaseHandleIfSet();
   }
 };
+#endif
 
+#ifdef MOZ_CONTEXTUAL_SERVICES
 // Forward declare the free function, which is defined later on in `CallbackInterfaces.cpp`
 extern "C" void callback_free_1(uint64_t uniffiHandle);
 
@@ -4707,6 +4842,7 @@ class FfiValueObjectHandle94 {
     ReleaseHandleIfSet();
   }
 };
+#endif
 
 // Forward declare the free function, which is defined later on in `CallbackInterfaces.cpp`
 extern "C" void callback_free_5(uint64_t uniffiHandle);
@@ -5016,6 +5152,7 @@ class FfiValueObjectHandle309 {
 
 // Define scaffolding call classes for each combination of return/argument types
 
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler0 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -5043,6 +5180,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler1 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -5086,6 +5225,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler2 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -5129,6 +5270,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
 class ScaffoldingCallHandler3 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -5178,6 +5321,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
 class ScaffoldingCallHandler4 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -5221,6 +5366,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
 class ScaffoldingCallHandler5 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -5248,6 +5395,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
 class ScaffoldingCallHandler6 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -5285,6 +5434,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
 class ScaffoldingCallHandler7 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -5322,6 +5473,7 @@ public:
     );
   }
 };
+#endif
 class ScaffoldingCallHandler8 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -5833,6 +5985,7 @@ public:
     );
   }
 };
+#ifdef MOZ_CREDENTIAL_STORAGE
 class ScaffoldingCallHandler23 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -5862,6 +6015,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler24 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -5905,6 +6060,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler25 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -5948,6 +6105,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler26 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -5991,6 +6150,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler27 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -6034,6 +6195,7 @@ public:
     );
   }
 };
+#endif
 class ScaffoldingCallHandler28 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -6330,6 +6492,7 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#ifdef MOZ_NEWTAB
 class ScaffoldingCallHandler38 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -6359,6 +6522,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_NEWTAB
 class ScaffoldingCallHandler39 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -6400,6 +6565,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_NEWTAB
 class ScaffoldingCallHandler40 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -6441,6 +6608,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_NEWTAB
 class ScaffoldingCallHandler41 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -6488,6 +6657,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_NEWTAB
 class ScaffoldingCallHandler42 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -6537,6 +6708,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_NEWTAB
 class ScaffoldingCallHandler43 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -6586,6 +6759,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_NEWTAB
 class ScaffoldingCallHandler44 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -6635,6 +6810,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_NEWTAB
 class ScaffoldingCallHandler45 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -6684,6 +6861,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_NEWTAB
 class ScaffoldingCallHandler46 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -6713,6 +6892,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_NEWTAB
 class ScaffoldingCallHandler47 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -6740,6 +6921,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_NEWTAB
 class ScaffoldingCallHandler48 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -6777,6 +6960,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_NEWTAB
 class ScaffoldingCallHandler49 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -6820,6 +7005,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_NEWTAB
 class ScaffoldingCallHandler50 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -6863,6 +7050,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_NEWTAB
 class ScaffoldingCallHandler51 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -6906,6 +7095,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler52 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -6949,6 +7140,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler53 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -6992,6 +7185,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler54 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -7029,6 +7224,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler55 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -7058,6 +7255,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler56 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -7095,6 +7294,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler57 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -7136,6 +7337,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler58 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -7171,6 +7374,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler59 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -7200,6 +7405,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler60 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -7237,6 +7444,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler61 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -7266,6 +7475,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler62 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -7295,6 +7506,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler63 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -7338,6 +7551,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler64 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -7381,6 +7596,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler65 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -7418,6 +7635,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler66 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -7447,6 +7666,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler67 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -7484,6 +7705,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler68 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -7525,6 +7748,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler69 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -7560,6 +7785,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler70 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -7589,6 +7816,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler71 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -7626,6 +7855,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler72 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -7655,6 +7886,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler73 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -7684,6 +7917,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler74 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -7727,6 +7962,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler75 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -7770,6 +8007,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler76 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -7813,6 +8052,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler77 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -7856,6 +8097,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler78 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -7899,6 +8142,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler79 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -7942,6 +8187,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler80 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -7985,6 +8232,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler81 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -8028,6 +8277,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler82 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -8071,6 +8322,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler83 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -8114,6 +8367,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler84 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -8151,6 +8406,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler85 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -8188,6 +8445,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler86 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -8225,6 +8484,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler87 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -8262,6 +8523,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler88 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -8299,6 +8562,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler89 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -8342,6 +8607,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler90 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -8371,6 +8638,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler91 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -8400,6 +8669,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler92 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -8443,6 +8714,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler93 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -8486,6 +8759,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler94 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -8529,6 +8804,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler95 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -8566,6 +8843,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler96 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -8603,6 +8882,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler97 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -8640,6 +8921,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler98 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -8683,6 +8966,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler99 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -8726,6 +9011,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler100 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -8763,6 +9050,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler101 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -8792,6 +9081,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler102 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -8821,6 +9112,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler103 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -8850,6 +9143,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler104 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -8887,6 +9182,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler105 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -8916,6 +9213,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler106 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -8951,6 +9250,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler107 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -8986,6 +9287,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler108 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -9021,6 +9324,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler109 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -9062,6 +9367,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler110 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -9097,6 +9404,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler111 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -9138,6 +9447,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler112 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -9173,6 +9484,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_FORM_AUTOFILL
 class ScaffoldingCallHandler113 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -9214,6 +9527,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler114 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -9251,6 +9566,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler115 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -9280,6 +9597,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler116 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -9315,6 +9634,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler117 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -9344,6 +9665,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler118 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -9387,6 +9710,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler119 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -9422,6 +9747,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_CONTEXTUAL_SERVICES
 class ScaffoldingCallHandler120 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -9477,6 +9804,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_CONTEXTUAL_SERVICES
 class ScaffoldingCallHandler121 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -9506,6 +9835,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_CONTEXTUAL_SERVICES
 class ScaffoldingCallHandler122 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -9549,6 +9880,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_CONTEXTUAL_SERVICES
 class ScaffoldingCallHandler123 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -9578,6 +9911,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
 class ScaffoldingCallHandler124 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -9621,6 +9956,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
 class ScaffoldingCallHandler125 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -9664,6 +10001,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
 class ScaffoldingCallHandler126 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -9701,6 +10040,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
 class ScaffoldingCallHandler127 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -9738,6 +10079,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
 class ScaffoldingCallHandler128 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -9781,6 +10124,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
 class ScaffoldingCallHandler129 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -9818,6 +10163,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
 class ScaffoldingCallHandler130 : public UniffiAsyncCallHandler {
 public:
   ScaffoldingCallHandler130() : UniffiAsyncCallHandler(
@@ -9859,6 +10206,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
 class ScaffoldingCallHandler131 : public UniffiAsyncCallHandler {
 public:
   ScaffoldingCallHandler131() : UniffiAsyncCallHandler(
@@ -9893,6 +10242,8 @@ public:
   void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
 class ScaffoldingCallHandler132 : public UniffiAsyncCallHandler {
 public:
   ScaffoldingCallHandler132() : UniffiAsyncCallHandler(
@@ -9927,6 +10278,8 @@ public:
   void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
 class ScaffoldingCallHandler133 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -9964,6 +10317,7 @@ public:
     );
   }
 };
+#endif
 class ScaffoldingCallHandler134 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -10882,6 +11236,7 @@ public:
     );
   }
 };
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler156 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -10925,6 +11280,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler157 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -10968,6 +11325,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler158 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -11011,6 +11370,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler159 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -11054,6 +11415,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler160 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -11097,6 +11460,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler161 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -11140,6 +11505,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler162 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -11183,6 +11550,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler163 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -11220,6 +11589,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler164 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -11257,6 +11628,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler165 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -11300,6 +11673,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler166 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -11343,6 +11718,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler167 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -11386,6 +11763,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler168 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -11423,6 +11802,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler169 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -11460,6 +11841,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler170 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -11503,6 +11886,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler171 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -11540,6 +11925,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler172 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -11583,6 +11970,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler173 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -11626,6 +12015,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler174 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -11669,6 +12060,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler175 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -11712,6 +12105,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler176 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -11755,6 +12150,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler177 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -11792,6 +12189,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler178 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -11835,6 +12234,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler179 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -11872,6 +12273,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler180 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -11909,6 +12312,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler181 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -11958,6 +12363,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler182 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -11993,6 +12400,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler183 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -12034,6 +12443,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler184 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -12069,6 +12480,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler185 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -12098,6 +12511,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler186 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -12127,6 +12542,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler187 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -12156,6 +12573,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler188 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -12191,6 +12610,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler189 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -12220,6 +12641,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler190 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -12255,6 +12678,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler191 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -12304,6 +12729,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler192 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -12333,6 +12760,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler193 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -12362,6 +12791,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler194 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -12405,6 +12836,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler195 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -12448,6 +12881,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler196 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -12485,6 +12920,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler197 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -12514,6 +12951,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler198 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -12543,6 +12982,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler199 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -12580,6 +13021,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler200 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -12621,6 +13064,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler201 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -12656,6 +13101,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler202 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -12685,6 +13132,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler203 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -12722,6 +13171,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler204 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -12751,6 +13202,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
 class ScaffoldingCallHandler205 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -12780,6 +13233,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler206 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -12823,6 +13278,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler207 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -12864,6 +13321,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler208 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -12913,6 +13372,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler209 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -12960,6 +13421,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler210 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -12989,6 +13452,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler211 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -13018,6 +13483,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler212 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -13067,6 +13534,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler213 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -13110,6 +13579,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler214 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -13139,6 +13610,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler215 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -13176,6 +13649,7 @@ public:
     );
   }
 };
+#endif
 class ScaffoldingCallHandler216 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -13955,6 +14429,7 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler237 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -13998,6 +14473,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler238 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -14035,6 +14512,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler239 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -14064,6 +14543,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler240 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -14093,6 +14574,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler241 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -14128,6 +14611,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler242 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -14163,6 +14648,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler243 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -14198,6 +14685,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler244 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -14241,6 +14730,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler245 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -14296,6 +14787,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler246 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -14333,6 +14826,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler247 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -14376,6 +14871,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler248 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -14419,6 +14916,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler249 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -14454,6 +14953,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler250 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -14497,6 +14998,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler251 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -14540,6 +15043,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler252 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -14583,6 +15088,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler253 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -14626,6 +15133,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler254 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -14653,6 +15162,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler255 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -14690,6 +15201,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler256 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -14733,6 +15246,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler257 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -14776,6 +15291,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler258 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -14825,6 +15342,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler259 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -14868,6 +15387,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler260 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -14911,6 +15432,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_QUICKSUGGEST
 class ScaffoldingCallHandler261 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -14954,6 +15477,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler262 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -15003,6 +15528,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler263 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -15058,6 +15585,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler264 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -15095,6 +15624,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler265 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -15144,6 +15675,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler266 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -15187,6 +15720,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler267 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -15230,6 +15765,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler268 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -15273,6 +15810,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler269 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -15310,6 +15849,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler270 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -15339,6 +15880,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler271 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -15368,6 +15911,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler272 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -15405,6 +15950,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler273 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -15440,6 +15987,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler274 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -15481,6 +16030,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler275 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -15516,6 +16067,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler276 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -15545,6 +16098,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler277 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -15582,6 +16137,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler278 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -15611,6 +16168,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler279 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -15640,6 +16199,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler280 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -15677,6 +16238,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler281 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -15714,6 +16277,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler282 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -15743,6 +16308,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler283 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -15780,6 +16347,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler284 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -15817,6 +16386,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler285 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -15846,6 +16417,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler286 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -15881,6 +16454,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler287 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -15916,6 +16491,7 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
 class ScaffoldingCallHandler288 : public UniffiAsyncCallHandler {
 public:
   ScaffoldingCallHandler288() : UniffiAsyncCallHandler(
@@ -15969,6 +16545,7 @@ public:
     );
   }
 };
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler289 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -16012,6 +16589,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler290 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -16055,6 +16634,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler291 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -16092,6 +16673,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler292 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -16121,6 +16704,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler293 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -16150,6 +16735,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler294 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -16187,6 +16774,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler295 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -16228,6 +16817,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler296 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -16263,6 +16854,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler297 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -16292,6 +16885,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler298 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -16329,6 +16924,8 @@ public:
     );
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler299 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -16358,6 +16955,8 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler300 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -16387,6 +16986,7 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
+#endif
 class ScaffoldingCallHandler301 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -16424,6 +17024,7 @@ public:
     );
   }
 };
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler302 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -16461,6 +17062,7 @@ public:
     );
   }
 };
+#endif
 class ScaffoldingCallHandler303 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -16674,6 +17276,7 @@ public:
     );
   }
 };
+#ifdef MOZ_SERVICES_SYNC
 class ScaffoldingCallHandler308 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -16711,6 +17314,7 @@ public:
     );
   }
 };
+#endif
 class ScaffoldingCallHandler309 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
@@ -20356,30 +20960,46 @@ public:
 UniquePtr<UniffiSyncCallHandler> GetSyncCallHandler(uint64_t aId) {
   switch (aId) {
 
+#ifdef MOZ_FORM_AUTOFILL
     case 0: {
       return std::make_unique<ScaffoldingCallHandler0>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 1: {
       return std::make_unique<ScaffoldingCallHandler1>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 2: {
       return std::make_unique<ScaffoldingCallHandler2>();
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 3: {
       return std::make_unique<ScaffoldingCallHandler3>();
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 4: {
       return std::make_unique<ScaffoldingCallHandler4>();
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 5: {
       return std::make_unique<ScaffoldingCallHandler5>();
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 6: {
       return std::make_unique<ScaffoldingCallHandler6>();
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 7: {
       return std::make_unique<ScaffoldingCallHandler7>();
     }
+#endif
     case 8: {
       return std::make_unique<ScaffoldingCallHandler8>();
     }
@@ -20425,21 +21045,31 @@ UniquePtr<UniffiSyncCallHandler> GetSyncCallHandler(uint64_t aId) {
     case 22: {
       return std::make_unique<ScaffoldingCallHandler22>();
     }
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 23: {
       return std::make_unique<ScaffoldingCallHandler23>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 24: {
       return std::make_unique<ScaffoldingCallHandler24>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 25: {
       return std::make_unique<ScaffoldingCallHandler25>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 26: {
       return std::make_unique<ScaffoldingCallHandler26>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 27: {
       return std::make_unique<ScaffoldingCallHandler27>();
     }
+#endif
     case 28: {
       return std::make_unique<ScaffoldingCallHandler28>();
     }
@@ -20467,285 +21097,471 @@ UniquePtr<UniffiSyncCallHandler> GetSyncCallHandler(uint64_t aId) {
     case 37: {
       return std::make_unique<ScaffoldingCallHandler37>();
     }
+#ifdef MOZ_NEWTAB
     case 38: {
       return std::make_unique<ScaffoldingCallHandler38>();
     }
+#endif
+#ifdef MOZ_NEWTAB
     case 39: {
       return std::make_unique<ScaffoldingCallHandler39>();
     }
+#endif
+#ifdef MOZ_NEWTAB
     case 40: {
       return std::make_unique<ScaffoldingCallHandler40>();
     }
+#endif
+#ifdef MOZ_NEWTAB
     case 41: {
       return std::make_unique<ScaffoldingCallHandler41>();
     }
+#endif
+#ifdef MOZ_NEWTAB
     case 42: {
       return std::make_unique<ScaffoldingCallHandler42>();
     }
+#endif
+#ifdef MOZ_NEWTAB
     case 43: {
       return std::make_unique<ScaffoldingCallHandler43>();
     }
+#endif
+#ifdef MOZ_NEWTAB
     case 44: {
       return std::make_unique<ScaffoldingCallHandler44>();
     }
+#endif
+#ifdef MOZ_NEWTAB
     case 45: {
       return std::make_unique<ScaffoldingCallHandler45>();
     }
+#endif
+#ifdef MOZ_NEWTAB
     case 46: {
       return std::make_unique<ScaffoldingCallHandler46>();
     }
+#endif
+#ifdef MOZ_NEWTAB
     case 47: {
       return std::make_unique<ScaffoldingCallHandler47>();
     }
+#endif
+#ifdef MOZ_NEWTAB
     case 48: {
       return std::make_unique<ScaffoldingCallHandler48>();
     }
+#endif
+#ifdef MOZ_NEWTAB
     case 49: {
       return std::make_unique<ScaffoldingCallHandler49>();
     }
+#endif
+#ifdef MOZ_NEWTAB
     case 50: {
       return std::make_unique<ScaffoldingCallHandler50>();
     }
+#endif
+#ifdef MOZ_NEWTAB
     case 51: {
       return std::make_unique<ScaffoldingCallHandler51>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 52: {
       return std::make_unique<ScaffoldingCallHandler52>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 53: {
       return std::make_unique<ScaffoldingCallHandler53>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 54: {
       return std::make_unique<ScaffoldingCallHandler54>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 55: {
       return std::make_unique<ScaffoldingCallHandler55>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 56: {
       return std::make_unique<ScaffoldingCallHandler56>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 57: {
       return std::make_unique<ScaffoldingCallHandler57>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 58: {
       return std::make_unique<ScaffoldingCallHandler58>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 59: {
       return std::make_unique<ScaffoldingCallHandler59>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 60: {
       return std::make_unique<ScaffoldingCallHandler60>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 61: {
       return std::make_unique<ScaffoldingCallHandler61>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 62: {
       return std::make_unique<ScaffoldingCallHandler62>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 63: {
       return std::make_unique<ScaffoldingCallHandler63>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 64: {
       return std::make_unique<ScaffoldingCallHandler64>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 65: {
       return std::make_unique<ScaffoldingCallHandler65>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 66: {
       return std::make_unique<ScaffoldingCallHandler66>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 67: {
       return std::make_unique<ScaffoldingCallHandler67>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 68: {
       return std::make_unique<ScaffoldingCallHandler68>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 69: {
       return std::make_unique<ScaffoldingCallHandler69>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 70: {
       return std::make_unique<ScaffoldingCallHandler70>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 71: {
       return std::make_unique<ScaffoldingCallHandler71>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 72: {
       return std::make_unique<ScaffoldingCallHandler72>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 73: {
       return std::make_unique<ScaffoldingCallHandler73>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 74: {
       return std::make_unique<ScaffoldingCallHandler74>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 75: {
       return std::make_unique<ScaffoldingCallHandler75>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 76: {
       return std::make_unique<ScaffoldingCallHandler76>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 77: {
       return std::make_unique<ScaffoldingCallHandler77>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 78: {
       return std::make_unique<ScaffoldingCallHandler78>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 79: {
       return std::make_unique<ScaffoldingCallHandler79>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 80: {
       return std::make_unique<ScaffoldingCallHandler80>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 81: {
       return std::make_unique<ScaffoldingCallHandler81>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 82: {
       return std::make_unique<ScaffoldingCallHandler82>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 83: {
       return std::make_unique<ScaffoldingCallHandler83>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 84: {
       return std::make_unique<ScaffoldingCallHandler84>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 85: {
       return std::make_unique<ScaffoldingCallHandler85>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 86: {
       return std::make_unique<ScaffoldingCallHandler86>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 87: {
       return std::make_unique<ScaffoldingCallHandler87>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 88: {
       return std::make_unique<ScaffoldingCallHandler88>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 89: {
       return std::make_unique<ScaffoldingCallHandler89>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 90: {
       return std::make_unique<ScaffoldingCallHandler90>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 91: {
       return std::make_unique<ScaffoldingCallHandler91>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 92: {
       return std::make_unique<ScaffoldingCallHandler92>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 93: {
       return std::make_unique<ScaffoldingCallHandler93>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 94: {
       return std::make_unique<ScaffoldingCallHandler94>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 95: {
       return std::make_unique<ScaffoldingCallHandler95>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 96: {
       return std::make_unique<ScaffoldingCallHandler96>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 97: {
       return std::make_unique<ScaffoldingCallHandler97>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 98: {
       return std::make_unique<ScaffoldingCallHandler98>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 99: {
       return std::make_unique<ScaffoldingCallHandler99>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 100: {
       return std::make_unique<ScaffoldingCallHandler100>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 101: {
       return std::make_unique<ScaffoldingCallHandler101>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 102: {
       return std::make_unique<ScaffoldingCallHandler102>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 103: {
       return std::make_unique<ScaffoldingCallHandler103>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 104: {
       return std::make_unique<ScaffoldingCallHandler104>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 105: {
       return std::make_unique<ScaffoldingCallHandler105>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 106: {
       return std::make_unique<ScaffoldingCallHandler106>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 107: {
       return std::make_unique<ScaffoldingCallHandler107>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 108: {
       return std::make_unique<ScaffoldingCallHandler108>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 109: {
       return std::make_unique<ScaffoldingCallHandler109>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 110: {
       return std::make_unique<ScaffoldingCallHandler110>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 111: {
       return std::make_unique<ScaffoldingCallHandler111>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 112: {
       return std::make_unique<ScaffoldingCallHandler112>();
     }
+#endif
+#ifdef MOZ_FORM_AUTOFILL
     case 113: {
       return std::make_unique<ScaffoldingCallHandler113>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 114: {
       return std::make_unique<ScaffoldingCallHandler114>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 115: {
       return std::make_unique<ScaffoldingCallHandler115>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 116: {
       return std::make_unique<ScaffoldingCallHandler116>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 117: {
       return std::make_unique<ScaffoldingCallHandler117>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 118: {
       return std::make_unique<ScaffoldingCallHandler118>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 119: {
       return std::make_unique<ScaffoldingCallHandler119>();
     }
+#endif
+#ifdef MOZ_CONTEXTUAL_SERVICES
     case 120: {
       return std::make_unique<ScaffoldingCallHandler120>();
     }
+#endif
+#ifdef MOZ_CONTEXTUAL_SERVICES
     case 121: {
       return std::make_unique<ScaffoldingCallHandler121>();
     }
+#endif
+#ifdef MOZ_CONTEXTUAL_SERVICES
     case 122: {
       return std::make_unique<ScaffoldingCallHandler122>();
     }
+#endif
+#ifdef MOZ_CONTEXTUAL_SERVICES
     case 123: {
       return std::make_unique<ScaffoldingCallHandler123>();
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 124: {
       return std::make_unique<ScaffoldingCallHandler124>();
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 125: {
       return std::make_unique<ScaffoldingCallHandler125>();
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 126: {
       return std::make_unique<ScaffoldingCallHandler126>();
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 127: {
       return std::make_unique<ScaffoldingCallHandler127>();
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 128: {
       return std::make_unique<ScaffoldingCallHandler128>();
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 129: {
       return std::make_unique<ScaffoldingCallHandler129>();
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 133: {
       return std::make_unique<ScaffoldingCallHandler133>();
     }
+#endif
     case 134: {
       return std::make_unique<ScaffoldingCallHandler134>();
     }
@@ -20812,186 +21628,306 @@ UniquePtr<UniffiSyncCallHandler> GetSyncCallHandler(uint64_t aId) {
     case 155: {
       return std::make_unique<ScaffoldingCallHandler155>();
     }
+#ifdef MOZ_PASSWORD_MANAGER
     case 156: {
       return std::make_unique<ScaffoldingCallHandler156>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 157: {
       return std::make_unique<ScaffoldingCallHandler157>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 158: {
       return std::make_unique<ScaffoldingCallHandler158>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 159: {
       return std::make_unique<ScaffoldingCallHandler159>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 160: {
       return std::make_unique<ScaffoldingCallHandler160>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 161: {
       return std::make_unique<ScaffoldingCallHandler161>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 162: {
       return std::make_unique<ScaffoldingCallHandler162>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 163: {
       return std::make_unique<ScaffoldingCallHandler163>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 164: {
       return std::make_unique<ScaffoldingCallHandler164>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 165: {
       return std::make_unique<ScaffoldingCallHandler165>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 166: {
       return std::make_unique<ScaffoldingCallHandler166>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 167: {
       return std::make_unique<ScaffoldingCallHandler167>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 168: {
       return std::make_unique<ScaffoldingCallHandler168>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 169: {
       return std::make_unique<ScaffoldingCallHandler169>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 170: {
       return std::make_unique<ScaffoldingCallHandler170>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 171: {
       return std::make_unique<ScaffoldingCallHandler171>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 172: {
       return std::make_unique<ScaffoldingCallHandler172>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 173: {
       return std::make_unique<ScaffoldingCallHandler173>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 174: {
       return std::make_unique<ScaffoldingCallHandler174>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 175: {
       return std::make_unique<ScaffoldingCallHandler175>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 176: {
       return std::make_unique<ScaffoldingCallHandler176>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 177: {
       return std::make_unique<ScaffoldingCallHandler177>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 178: {
       return std::make_unique<ScaffoldingCallHandler178>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 179: {
       return std::make_unique<ScaffoldingCallHandler179>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 180: {
       return std::make_unique<ScaffoldingCallHandler180>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 181: {
       return std::make_unique<ScaffoldingCallHandler181>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 182: {
       return std::make_unique<ScaffoldingCallHandler182>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 183: {
       return std::make_unique<ScaffoldingCallHandler183>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 184: {
       return std::make_unique<ScaffoldingCallHandler184>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 185: {
       return std::make_unique<ScaffoldingCallHandler185>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 186: {
       return std::make_unique<ScaffoldingCallHandler186>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 187: {
       return std::make_unique<ScaffoldingCallHandler187>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 188: {
       return std::make_unique<ScaffoldingCallHandler188>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 189: {
       return std::make_unique<ScaffoldingCallHandler189>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 190: {
       return std::make_unique<ScaffoldingCallHandler190>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 191: {
       return std::make_unique<ScaffoldingCallHandler191>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 192: {
       return std::make_unique<ScaffoldingCallHandler192>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 193: {
       return std::make_unique<ScaffoldingCallHandler193>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 194: {
       return std::make_unique<ScaffoldingCallHandler194>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 195: {
       return std::make_unique<ScaffoldingCallHandler195>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 196: {
       return std::make_unique<ScaffoldingCallHandler196>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 197: {
       return std::make_unique<ScaffoldingCallHandler197>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 198: {
       return std::make_unique<ScaffoldingCallHandler198>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 199: {
       return std::make_unique<ScaffoldingCallHandler199>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 200: {
       return std::make_unique<ScaffoldingCallHandler200>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 201: {
       return std::make_unique<ScaffoldingCallHandler201>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 202: {
       return std::make_unique<ScaffoldingCallHandler202>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 203: {
       return std::make_unique<ScaffoldingCallHandler203>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 204: {
       return std::make_unique<ScaffoldingCallHandler204>();
     }
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
     case 205: {
       return std::make_unique<ScaffoldingCallHandler205>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 206: {
       return std::make_unique<ScaffoldingCallHandler206>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 207: {
       return std::make_unique<ScaffoldingCallHandler207>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 208: {
       return std::make_unique<ScaffoldingCallHandler208>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 209: {
       return std::make_unique<ScaffoldingCallHandler209>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 210: {
       return std::make_unique<ScaffoldingCallHandler210>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 211: {
       return std::make_unique<ScaffoldingCallHandler211>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 212: {
       return std::make_unique<ScaffoldingCallHandler212>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 213: {
       return std::make_unique<ScaffoldingCallHandler213>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 214: {
       return std::make_unique<ScaffoldingCallHandler214>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 215: {
       return std::make_unique<ScaffoldingCallHandler215>();
     }
+#endif
     case 216: {
       return std::make_unique<ScaffoldingCallHandler216>();
     }
@@ -21055,201 +21991,329 @@ UniquePtr<UniffiSyncCallHandler> GetSyncCallHandler(uint64_t aId) {
     case 236: {
       return std::make_unique<ScaffoldingCallHandler236>();
     }
+#ifdef MOZ_QUICKSUGGEST
     case 237: {
       return std::make_unique<ScaffoldingCallHandler237>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 238: {
       return std::make_unique<ScaffoldingCallHandler238>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 239: {
       return std::make_unique<ScaffoldingCallHandler239>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 240: {
       return std::make_unique<ScaffoldingCallHandler240>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 241: {
       return std::make_unique<ScaffoldingCallHandler241>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 242: {
       return std::make_unique<ScaffoldingCallHandler242>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 243: {
       return std::make_unique<ScaffoldingCallHandler243>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 244: {
       return std::make_unique<ScaffoldingCallHandler244>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 245: {
       return std::make_unique<ScaffoldingCallHandler245>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 246: {
       return std::make_unique<ScaffoldingCallHandler246>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 247: {
       return std::make_unique<ScaffoldingCallHandler247>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 248: {
       return std::make_unique<ScaffoldingCallHandler248>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 249: {
       return std::make_unique<ScaffoldingCallHandler249>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 250: {
       return std::make_unique<ScaffoldingCallHandler250>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 251: {
       return std::make_unique<ScaffoldingCallHandler251>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 252: {
       return std::make_unique<ScaffoldingCallHandler252>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 253: {
       return std::make_unique<ScaffoldingCallHandler253>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 254: {
       return std::make_unique<ScaffoldingCallHandler254>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 255: {
       return std::make_unique<ScaffoldingCallHandler255>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 256: {
       return std::make_unique<ScaffoldingCallHandler256>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 257: {
       return std::make_unique<ScaffoldingCallHandler257>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 258: {
       return std::make_unique<ScaffoldingCallHandler258>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 259: {
       return std::make_unique<ScaffoldingCallHandler259>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 260: {
       return std::make_unique<ScaffoldingCallHandler260>();
     }
+#endif
+#ifdef MOZ_QUICKSUGGEST
     case 261: {
       return std::make_unique<ScaffoldingCallHandler261>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 262: {
       return std::make_unique<ScaffoldingCallHandler262>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 263: {
       return std::make_unique<ScaffoldingCallHandler263>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 264: {
       return std::make_unique<ScaffoldingCallHandler264>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 265: {
       return std::make_unique<ScaffoldingCallHandler265>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 266: {
       return std::make_unique<ScaffoldingCallHandler266>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 267: {
       return std::make_unique<ScaffoldingCallHandler267>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 268: {
       return std::make_unique<ScaffoldingCallHandler268>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 269: {
       return std::make_unique<ScaffoldingCallHandler269>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 270: {
       return std::make_unique<ScaffoldingCallHandler270>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 271: {
       return std::make_unique<ScaffoldingCallHandler271>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 272: {
       return std::make_unique<ScaffoldingCallHandler272>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 273: {
       return std::make_unique<ScaffoldingCallHandler273>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 274: {
       return std::make_unique<ScaffoldingCallHandler274>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 275: {
       return std::make_unique<ScaffoldingCallHandler275>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 276: {
       return std::make_unique<ScaffoldingCallHandler276>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 277: {
       return std::make_unique<ScaffoldingCallHandler277>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 278: {
       return std::make_unique<ScaffoldingCallHandler278>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 279: {
       return std::make_unique<ScaffoldingCallHandler279>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 280: {
       return std::make_unique<ScaffoldingCallHandler280>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 281: {
       return std::make_unique<ScaffoldingCallHandler281>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 282: {
       return std::make_unique<ScaffoldingCallHandler282>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 283: {
       return std::make_unique<ScaffoldingCallHandler283>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 284: {
       return std::make_unique<ScaffoldingCallHandler284>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 285: {
       return std::make_unique<ScaffoldingCallHandler285>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 286: {
       return std::make_unique<ScaffoldingCallHandler286>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 287: {
       return std::make_unique<ScaffoldingCallHandler287>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 289: {
       return std::make_unique<ScaffoldingCallHandler289>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 290: {
       return std::make_unique<ScaffoldingCallHandler290>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 291: {
       return std::make_unique<ScaffoldingCallHandler291>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 292: {
       return std::make_unique<ScaffoldingCallHandler292>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 293: {
       return std::make_unique<ScaffoldingCallHandler293>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 294: {
       return std::make_unique<ScaffoldingCallHandler294>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 295: {
       return std::make_unique<ScaffoldingCallHandler295>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 296: {
       return std::make_unique<ScaffoldingCallHandler296>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 297: {
       return std::make_unique<ScaffoldingCallHandler297>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 298: {
       return std::make_unique<ScaffoldingCallHandler298>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 299: {
       return std::make_unique<ScaffoldingCallHandler299>();
     }
+#endif
+#ifdef MOZ_SERVICES_SYNC
     case 300: {
       return std::make_unique<ScaffoldingCallHandler300>();
     }
+#endif
     case 301: {
       return std::make_unique<ScaffoldingCallHandler301>();
     }
+#ifdef MOZ_SERVICES_SYNC
     case 302: {
       return std::make_unique<ScaffoldingCallHandler302>();
     }
+#endif
     case 303: {
       return std::make_unique<ScaffoldingCallHandler303>();
     }
@@ -21265,9 +22329,11 @@ UniquePtr<UniffiSyncCallHandler> GetSyncCallHandler(uint64_t aId) {
     case 307: {
       return std::make_unique<ScaffoldingCallHandler307>();
     }
+#ifdef MOZ_SERVICES_SYNC
     case 308: {
       return std::make_unique<ScaffoldingCallHandler308>();
     }
+#endif
     case 309: {
       return std::make_unique<ScaffoldingCallHandler309>();
     }
@@ -21484,15 +22550,21 @@ UniquePtr<UniffiAsyncCallHandler> GetAsyncCallHandler(uint64_t aId) {
     case 36: {
       return std::make_unique<ScaffoldingCallHandler36>();
     }
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 130: {
       return std::make_unique<ScaffoldingCallHandler130>();
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 131: {
       return std::make_unique<ScaffoldingCallHandler131>();
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 132: {
       return std::make_unique<ScaffoldingCallHandler132>();
     }
+#endif
     case 288: {
       return std::make_unique<ScaffoldingCallHandler288>();
     }
@@ -21770,6 +22842,7 @@ public:
 
 // Callback interface method handlers, vtables, etc.
 
+#ifdef MOZ_NEWTAB
 static StaticRefPtr<dom::UniFFICallbackHandler> gUniffiCallbackHandler0;
 /**
  * Callback method handler subclass for callback_interface_method_0_0
@@ -22108,6 +23181,8 @@ static VTableCallbackInterfaceAdsClientMozAdsTelemetry kUniffiVtable0 {
   callback_interface_method_0_3,
   callback_interface_method_0_4,
 };
+#endif
+#ifdef MOZ_CONTEXTUAL_SERVICES
 static StaticRefPtr<dom::UniFFICallbackHandler> gUniffiCallbackHandler1;
 /**
  * Callback method handler subclass for callback_interface_method_1_0
@@ -22251,6 +23326,7 @@ static VTableCallbackInterfaceContextIdContextIdCallback kUniffiVtable1 {
   callback_interface_method_1_0,
   callback_interface_method_1_1,
 };
+#endif
 static StaticRefPtr<dom::UniFFICallbackHandler> gUniffiCallbackHandler5;
 /**
  * Callback method handler subclass for callback_interface_method_5_0
@@ -22399,6 +23475,7 @@ static VTableCallbackInterfaceTracingEventSink kUniffiVtable6 {
   callback_clone_6,
   callback_interface_method_6_0,
 };
+#ifdef MOZ_CREDENTIAL_STORAGE
 static StaticRefPtr<dom::UniFFICallbackHandler> gUniffiCallbackHandler2;
 /**
  * callback_interface_method_2_0 -- C function to handle the callback method
@@ -22522,6 +23599,8 @@ static VTableCallbackInterfaceDbCryptoEncryptorDecryptor kUniffiVtable2 {
   callback_interface_method_2_0,
   callback_interface_method_2_1,
 };
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
 static StaticRefPtr<dom::UniFFICallbackHandler> gUniffiCallbackHandler3;
 /**
  * callback_interface_method_3_0 -- C function to handle the callback method
@@ -22585,6 +23664,8 @@ static VTableCallbackInterfaceDbCryptoKeyManager kUniffiVtable3 {
   callback_clone_3,
   callback_interface_method_3_0,
 };
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
 static StaticRefPtr<dom::UniFFICallbackHandler> gUniffiCallbackHandler4;
 /**
  * Callback method handler subclass for callback_interface_method_4_0
@@ -22849,6 +23930,7 @@ static VTableCallbackInterfaceDbCryptoPrimaryPasswordAuthenticator kUniffiVtable
   callback_interface_method_4_1,
   callback_interface_method_4_2,
 };
+#endif
 static StaticRefPtr<dom::UniFFICallbackHandler> gUniffiCallbackHandler7;
 /**
  * Callback method handler subclass for callback_interface_method_7_0
@@ -24186,6 +25268,7 @@ static VTableCallbackInterfaceUniffiBindingsTestsTestTraitInterface kUniffiVtabl
 void RegisterCallbackHandler(uint64_t aInterfaceId, UniFFICallbackHandler& aCallbackHandler, ErrorResult& aError) {
   switch (aInterfaceId) {
 
+#ifdef MOZ_NEWTAB
     case 0: {
       if (gUniffiCallbackHandler0) {
         aError.ThrowUnknownError("[UniFFI] Callback handler already registered for MozAdsTelemetry"_ns);
@@ -24196,6 +25279,8 @@ void RegisterCallbackHandler(uint64_t aInterfaceId, UniFFICallbackHandler& aCall
       uniffi_ads_client_fn_init_callback_vtable_mozadstelemetry(&kUniffiVtable0);
       break;
     }
+#endif
+#ifdef MOZ_CONTEXTUAL_SERVICES
     case 1: {
       if (gUniffiCallbackHandler1) {
         aError.ThrowUnknownError("[UniFFI] Callback handler already registered for ContextIdCallback"_ns);
@@ -24206,6 +25291,7 @@ void RegisterCallbackHandler(uint64_t aInterfaceId, UniFFICallbackHandler& aCall
       uniffi_context_id_fn_init_callback_vtable_contextidcallback(&kUniffiVtable1);
       break;
     }
+#endif
     case 5: {
       if (gUniffiCallbackHandler5) {
         aError.ThrowUnknownError("[UniFFI] Callback handler already registered for ContainersCallback"_ns);
@@ -24226,6 +25312,7 @@ void RegisterCallbackHandler(uint64_t aInterfaceId, UniFFICallbackHandler& aCall
       uniffi_tracing_support_fn_init_callback_vtable_eventsink(&kUniffiVtable6);
       break;
     }
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 2: {
       if (gUniffiCallbackHandler2) {
         aError.ThrowUnknownError("[UniFFI] Callback handler already registered for EncryptorDecryptor"_ns);
@@ -24236,6 +25323,8 @@ void RegisterCallbackHandler(uint64_t aInterfaceId, UniFFICallbackHandler& aCall
       uniffi_db_crypto_fn_init_callback_vtable_encryptordecryptor(&kUniffiVtable2);
       break;
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 3: {
       if (gUniffiCallbackHandler3) {
         aError.ThrowUnknownError("[UniFFI] Callback handler already registered for KeyManager"_ns);
@@ -24246,6 +25335,8 @@ void RegisterCallbackHandler(uint64_t aInterfaceId, UniFFICallbackHandler& aCall
       uniffi_db_crypto_fn_init_callback_vtable_keymanager(&kUniffiVtable3);
       break;
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 4: {
       if (gUniffiCallbackHandler4) {
         aError.ThrowUnknownError("[UniFFI] Callback handler already registered for PrimaryPasswordAuthenticator"_ns);
@@ -24256,6 +25347,7 @@ void RegisterCallbackHandler(uint64_t aInterfaceId, UniFFICallbackHandler& aCall
       uniffi_db_crypto_fn_init_callback_vtable_primarypasswordauthenticator(&kUniffiVtable4);
       break;
     }
+#endif
     case 7: {
       if (gUniffiCallbackHandler7) {
         aError.ThrowUnknownError("[UniFFI] Callback handler already registered for Backend"_ns);
@@ -24329,6 +25421,7 @@ void RegisterCallbackHandler(uint64_t aInterfaceId, UniFFICallbackHandler& aCall
 void DeregisterCallbackHandler(uint64_t aInterfaceId, ErrorResult& aError) {
   switch (aInterfaceId) {
 
+#ifdef MOZ_NEWTAB
     case 0: {
       if (!gUniffiCallbackHandler0) {
         aError.ThrowUnknownError("[UniFFI] Callback handler not registered for MozAdsTelemetry"_ns);
@@ -24338,6 +25431,8 @@ void DeregisterCallbackHandler(uint64_t aInterfaceId, ErrorResult& aError) {
       gUniffiCallbackHandler0 = nullptr;
       break;
     }
+#endif
+#ifdef MOZ_CONTEXTUAL_SERVICES
     case 1: {
       if (!gUniffiCallbackHandler1) {
         aError.ThrowUnknownError("[UniFFI] Callback handler not registered for ContextIdCallback"_ns);
@@ -24347,6 +25442,7 @@ void DeregisterCallbackHandler(uint64_t aInterfaceId, ErrorResult& aError) {
       gUniffiCallbackHandler1 = nullptr;
       break;
     }
+#endif
     case 5: {
       if (!gUniffiCallbackHandler5) {
         aError.ThrowUnknownError("[UniFFI] Callback handler not registered for ContainersCallback"_ns);
@@ -24365,6 +25461,7 @@ void DeregisterCallbackHandler(uint64_t aInterfaceId, ErrorResult& aError) {
       gUniffiCallbackHandler6 = nullptr;
       break;
     }
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 2: {
       if (!gUniffiCallbackHandler2) {
         aError.ThrowUnknownError("[UniFFI] Callback handler not registered for EncryptorDecryptor"_ns);
@@ -24374,6 +25471,8 @@ void DeregisterCallbackHandler(uint64_t aInterfaceId, ErrorResult& aError) {
       gUniffiCallbackHandler2 = nullptr;
       break;
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 3: {
       if (!gUniffiCallbackHandler3) {
         aError.ThrowUnknownError("[UniFFI] Callback handler not registered for KeyManager"_ns);
@@ -24383,6 +25482,8 @@ void DeregisterCallbackHandler(uint64_t aInterfaceId, ErrorResult& aError) {
       gUniffiCallbackHandler3 = nullptr;
       break;
     }
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     case 4: {
       if (!gUniffiCallbackHandler4) {
         aError.ThrowUnknownError("[UniFFI] Callback handler not registered for PrimaryPasswordAuthenticator"_ns);
@@ -24392,6 +25493,7 @@ void DeregisterCallbackHandler(uint64_t aInterfaceId, ErrorResult& aError) {
       gUniffiCallbackHandler4 = nullptr;
       break;
     }
+#endif
     case 7: {
       if (!gUniffiCallbackHandler7) {
         aError.ThrowUnknownError("[UniFFI] Callback handler not registered for Backend"_ns);

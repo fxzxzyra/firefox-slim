@@ -1781,6 +1781,7 @@ const BASE_MESSAGES = () => [
     targeting:
       "doesAppNeedPrivatePin && !'browser.privateWindowRedesign.enabled'|preferenceValue",
   },
+#ifdef MOZ_FIREFOX_RELAY
   {
     id: "PB_NEWTAB_RELAY_PROMO",
     template: "pb_newtab",
@@ -1819,6 +1820,8 @@ const BASE_MESSAGES = () => [
     targeting:
       "'browser.privateWindowRedesign.enabled'|preferenceValue && 'signon.firefoxRelay.feature'|preferenceValue != 'enabled' && 'signon.firefoxRelay.feature'|preferenceValue != 'disabled'",
   },
+#endif
+
   {
     id: "PRIVATE_WINDOW_BASICS_SPOTLIGHT",
     template: "spotlight",

@@ -102,7 +102,9 @@ class nsFilePicker final : public nsBaseWinFilePicker {
       const nsString& aInitialDir);
 
   void ClearFiles();
+#ifdef MOZ_CONTENT_ANALYSIS
   nsCOMArray<nsIFile> GetSelectedFilesOrFolder();
+#endif
 
  protected:
   void RememberLastUsedDirectory();

@@ -117,10 +117,8 @@ if CONFIG["MOZ_WIDGET_TOOLKIT"] == "cocoa":
     ]
 
 EXTRA_JS_MODULES += [
-    "AboutNewTab.sys.mjs",
     "BrowserDOMWindow.sys.mjs",
     "BrowserUIUtils.sys.mjs",
-    "BrowserUsageTelemetry.sys.mjs",
     "BrowserWindowTracker.sys.mjs",
     "ContentCrashHandlers.sys.mjs",
     "Dedupe.sys.mjs",
@@ -133,7 +131,6 @@ EXTRA_JS_MODULES += [
     "LaterRun.sys.mjs",
     "LinksCache.sys.mjs",
     "MenuSectionLayout.sys.mjs",
-    "PageActions.sys.mjs",
     "PermissionPromptTargeting.sys.mjs",
     "PermissionUI.sys.mjs",
     "PopupAndRedirectBlockerObserver.sys.mjs",
@@ -144,7 +141,6 @@ EXTRA_JS_MODULES += [
     "SiteDataManager.sys.mjs",
     "SitePermissions.sys.mjs",
     "TransientPrefs.sys.mjs",
-    "UpdatePolicyEnforcer.sys.mjs",
     "URILoadingHelper.sys.mjs",
     "webrtcUI.sys.mjs",
     "ZoomUI.sys.mjs",
@@ -152,7 +148,6 @@ EXTRA_JS_MODULES += [
 
 MOZ_SRC_FILES += [
     "CanvasPermissionPromptHelper.sys.mjs",
-    "ContextId.sys.mjs",
     "ObserverForwarder.sys.mjs",
     "PrivateBrowsingUI.sys.mjs",
     "SerialDeviceSharingHelper.sys.mjs",
@@ -170,3 +165,15 @@ if CONFIG["MOZ_WIDGET_TOOLKIT"] == "windows":
         "BackgroundTask_install.sys.mjs",
         "BackgroundTask_uninstall.sys.mjs",
     ]
+
+EXTRA_PP_JS_MODULES += ["AboutNewTab.sys.mjs"]
+
+if CONFIG["MOZ_CONTEXTUAL_SERVICES"]:
+    MOZ_SRC_FILES += ["ContextId.sys.mjs"]
+
+EXTRA_PP_JS_MODULES += ["PageActions.sys.mjs"]
+
+if CONFIG["MOZ_UPDATER"] and CONFIG["MOZ_BROWSER_MESSAGING"]:
+    EXTRA_JS_MODULES += ["UpdatePolicyEnforcer.sys.mjs"]
+
+EXTRA_PP_JS_MODULES += ["BrowserUsageTelemetry.sys.mjs"]

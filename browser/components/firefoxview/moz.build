@@ -8,8 +8,13 @@ with Files("**"):
     BUG_COMPONENT = ("Firefox", "Firefox View")
 
 EXTRA_JS_MODULES += [
-    "*.sys.mjs",
+    "HistoryController.sys.mjs",
+    "OpenTabs.sys.mjs",
+    "OpenTabsController.sys.mjs",
 ]
+
+if CONFIG["MOZ_ML"]:
+    EXTRA_JS_MODULES += ["ChatsController.sys.mjs"]
 
 TESTING_JS_MODULES += [
     "tests/browser/FirefoxViewTestUtils.sys.mjs",
@@ -18,3 +23,10 @@ TESTING_JS_MODULES += [
 BROWSER_CHROME_MANIFESTS += ["tests/browser/browser.toml"]
 
 MOCHITEST_CHROME_MANIFESTS += ["tests/chrome/chrome.toml"]
+
+if CONFIG["MOZ_SERVICES_SYNC"]:
+    EXTRA_JS_MODULES += [
+        "firefox-view-synced-tabs-error-handler.sys.mjs",
+        "firefox-view-tabs-setup-manager.sys.mjs",
+        "SyncedTabsController.sys.mjs",
+    ]

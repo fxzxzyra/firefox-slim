@@ -44,10 +44,19 @@ const { PlacesUtils } = ChromeUtils.importESModule(
 );
 
 // eslint-disable-next-line mozilla/use-static-import
+#ifdef MOZ_FIREFOX_RELAY
 const { FirefoxRelay, RELAY_PROFILE_CACHE_INTERVAL } =
   ChromeUtils.importESModule("resource://gre/modules/FirefoxRelay.sys.mjs");
+#endif
 
 const lazy = {};
+
+ChromeUtils.defineLazyGetter(lazy, "log", () => {
+  const { Logger } = ChromeUtils.importESModule(
+    "resource://messaging-system/lib/Logger.sys.mjs"
+  );
+  return new Logger("ASRouterTargeting");
+});
 
 const PUSH_SERVICE_SYS_MJS = "moz-src:///dom/push/PushService.sys.mjs";
 const WEB_PUSH_SUBSCRIPTION_COUNT_PREF =
@@ -64,9 +73,15 @@ ChromeUtils.defineESModuleGetters(lazy, {
   AboutNewTab: "resource:///modules/AboutNewTab.sys.mjs",
   AppProvidedConfigEngine:
     "moz-src:///toolkit/components/search/ConfigSearchEngine.sys.mjs",
+#ifdef MOZ_BROWSER_MESSAGING
   ASRouter: "resource:///modules/asrouter/ASRouter.sys.mjs",
+#endif
+
+#ifdef MOZ_BROWSER_MESSAGING
   ASRouterPreferences:
     "resource:///modules/asrouter/ASRouterPreferences.sys.mjs",
+#endif
+
   AttributionCode:
     "moz-src:///browser/components/attribution/AttributionCode.sys.mjs",
   AutoTabGroupingSuggestions:
@@ -80,8 +95,11 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
   ExperimentAPI: "resource://nimbus/ExperimentAPI.sys.mjs",
   ExtensionUtils: "resource://gre/modules/ExtensionUtils.sys.mjs",
+#ifdef MOZ_BROWSER_MESSAGING
   FeatureCalloutBroker:
     "resource:///modules/asrouter/FeatureCalloutBroker.sys.mjs",
+#endif
+
   FormHistory: "resource://gre/modules/FormHistory.sys.mjs",
   HomePage: "resource:///modules/HomePage.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
@@ -390,7 +408,7 @@ function CheckBrowserNeedsUpdate(
       );
       let result = await check.result;
       if (!result.succeeded) {
-        lazy.ASRouterPreferences.console.error(
+        lazy.log.error(
           "CheckBrowserNeedsUpdate failed :>> ",
           result.request
         );
@@ -561,6 +579,7 @@ export const QueryCache = {
         },
       }
     ),
+#ifdef MOZ_FIREFOX_RELAY
     relayProfileInfo: new CachedTargetingGetter(
       "getRelayProfileInfo",
       null,
@@ -571,6 +590,8 @@ export const QueryCache = {
         },
       }
     ),
+#endif
+
     crashData: new CachedTargetingGetter(
       "getCrashData",
       null,
@@ -722,6 +743,7 @@ function parseAboutPageURL(url) {
  * @returns {Promise<number>} The number of matched records.
  * @see FormAutofillParent._getRecords
  */
+#ifdef MOZ_FORM_AUTOFILL
 async function getAutofillRecords(data) {
   let actor;
   try {
@@ -739,6 +761,7 @@ async function getAutofillRecords(data) {
   let records = await actor?.getRecords(data);
   return records?.length ?? 0;
 }
+#endif
 
 // Attribution data can be encoded multiple times so we need this function to
 // get a cleartext value.
@@ -845,12 +868,13 @@ const TargetingGetters = {
     return Services.prefs.prefHasUserValue(FXA_USERNAME_PREF);
   },
   get isFxAEnabled() {
-    return lazy.isFxAEnabled;
+    return AppConstants.MOZ_FXA && lazy.isFxAEnabled;
   },
   get isFxASignedIn() {
     return new Promise(resolve => {
-      if (!lazy.isFxAEnabled) {
+      if (!AppConstants.MOZ_FXA || !lazy.isFxAEnabled) {
         resolve(false);
+        return;
       }
       if (Services.prefs.getStringPref(FXA_USERNAME_PREF, "")) {
         resolve(true);
@@ -862,7 +886,7 @@ const TargetingGetters = {
     });
   },
   get isFxASignedInMozilla() {
-    if (!lazy.isFxAEnabled) {
+    if (!AppConstants.MOZ_FXA || !lazy.isFxAEnabled) {
       return Promise.resolve(false);
     }
     return lazy.fxAccounts.getSignedInUser().then(
@@ -1011,12 +1035,15 @@ const TargetingGetters = {
         : {}
     );
   },
+#ifdef MOZ_BROWSER_MESSAGING
   get providerCohorts() {
     return lazy.ASRouterPreferences.providers.reduce((prev, current) => {
       prev[current.id] = current.cohort || "";
       return prev;
     }, {});
   },
+#endif
+
   get totalBookmarksCount() {
     return QueryCache.queries.TotalBookmarksCount.get();
   },
@@ -1143,19 +1170,28 @@ const TargetingGetters = {
         )
       : [];
   },
+#ifdef MOZ_FIREFOX_RELAY
   get relayProfileInfo() {
     return QueryCache.getters.relayProfileInfo.get();
   },
+#endif
+
+#ifdef MOZ_FIREFOX_RELAY
   get relayEmailMasksCount() {
     return QueryCache.getters.relayProfileInfo
       .get()
       .then(info => info?.masksCount || 0);
   },
+#endif
+
+#ifdef MOZ_FIREFOX_RELAY
   get isRelayFreeTier() {
     return QueryCache.getters.relayProfileInfo
       .get()
       .then(info => info !== null && !info.has_premium);
   },
+#endif
+
   get platformName() {
     return AppConstants.platform;
   },
@@ -1195,11 +1231,13 @@ const TargetingGetters = {
     return {
       isWebExt,
       isCustomUrl,
-      isDefault: lazy.AboutNewTab.activityStreamEnabled,
+      isDefault:
+        AppConstants.MOZ_NEWTAB && lazy.AboutNewTab.activityStreamEnabled,
       url: urls[0].url,
       host: urls[0].host,
     };
   },
+#ifdef MOZ_BROWSER_MESSAGING
   get activeNotifications() {
     let bts = Cc["@mozilla.org/backgroundtasks;1"]?.getService(
       Ci.nsIBackgroundTasks
@@ -1249,6 +1287,7 @@ const TargetingGetters = {
     }
     return false;
   },
+#endif
 
   get isMajorUpgrade() {
     return lazy.BrowserHandler.majorUpgrade;
@@ -1434,13 +1473,17 @@ const TargetingGetters = {
     return QueryCache.getters.mailtoHandlerHost.get();
   },
 
+#ifdef MOZ_FORM_AUTOFILL
   get creditCardsSaved() {
     return getAutofillRecords({ collectionName: "creditCards" });
   },
+#endif
 
+#ifdef MOZ_FORM_AUTOFILL
   get addressesSaved() {
     return getAutofillRecords({ collectionName: "addresses" });
   },
+#endif
 
   /**
    * Has the user ever used the Migration Wizard to migrate bookmarks?
@@ -1499,7 +1542,9 @@ const TargetingGetters = {
    * @return {string}
    */
   get newtabAddonVersion() {
-    return lazy.AboutNewTabResourceMapping.addonVersion;
+    return AppConstants.MOZ_NEWTAB
+      ? lazy.AboutNewTabResourceMapping.addonVersion
+      : null;
   },
 
   /**
@@ -1717,23 +1762,29 @@ const TargetingGetters = {
   // matching against the INITIAL_STATE defaults. previousSessionEnd will
   // return 0 instead to be consistent with the quantity type assertion in the
   // Nimbus targeting context recorder.
+#ifdef MOZ_BROWSER_MESSAGING
   get previousSessionEnd() {
     return lazy.ASRouter.initialized
       ? lazy.ASRouter.state.previousSessionEnd
       : 0;
   },
+#endif
 
+#ifdef MOZ_BROWSER_MESSAGING
   get messageImpressions() {
     return lazy.ASRouter.initialized
       ? lazy.ASRouter.state.messageImpressions
       : undefined;
   },
+#endif
 
+#ifdef MOZ_BROWSER_MESSAGING
   get screenImpressions() {
     return lazy.ASRouter.initialized
       ? lazy.ASRouter.state.screenImpressions
       : undefined;
   },
+#endif
 
   // This is implemented as a targeting attribute because it is needed for
   // background task messages, which don't share preferences with the main
@@ -1786,7 +1837,7 @@ const TargetingGetters = {
       const hasUpdated = lazy.ExperimentAPI._rsLoader?._hasUpdatedOnce ?? false;
       return hasUpdated;
     } catch (e) {
-      lazy.ASRouterPreferences.console.error(
+      lazy.log.error(
         "nimbusExperimentsLoaded check failed",
         e
       );
@@ -2076,7 +2127,7 @@ export const ASRouterTargeting = {
    * @returns
    */
   async checkMessageTargeting(message, targetingContext, onError, shouldCache) {
-    lazy.ASRouterPreferences.console.debug(
+    lazy.log.debug(
       "in checkMessageTargeting, arguments = ",
       Array.from(arguments) // eslint-disable-line prefer-rest-params
     );
@@ -2159,7 +2210,7 @@ export const ASRouterTargeting = {
     returnAll = false,
   }) {
     const sortedMessages = getSortedMessages(messages, { ordered });
-    lazy.ASRouterPreferences.console.debug(
+    lazy.log.debug(
       "in findMatchingMessage, sortedMessages = ",
       sortedMessages
     );

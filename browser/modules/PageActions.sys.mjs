@@ -6,7 +6,10 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   AsyncShutdown: "resource://gre/modules/AsyncShutdown.sys.mjs",
+#ifdef MOZ_BROWSER_MESSAGING
   ASRouter: "resource:///modules/asrouter/ASRouter.sys.mjs",
+#endif
+
   BinarySearch: "resource://gre/modules/BinarySearch.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
@@ -435,7 +438,9 @@ export var PageActions = {
    *
    * @param {Element} buttonNode The page action button node.
    */
+#ifdef MOZ_BROWSER_MESSAGING
   sendPlacedInUrlbarTrigger(buttonNode) {
+
     lazy.setTimeout(async () => {
       await lazy.ASRouter.waitForInitialized;
       let win = buttonNode?.documentGlobal;
@@ -462,6 +467,8 @@ export var PageActions = {
       await lazy.ASRouter.sendTriggerMessage(trigger);
     }, 500);
   },
+#endif
+
 
   // This keeps track of all actions, even those that are not currently
   // registered because they have been removed, so long as

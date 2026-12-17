@@ -275,7 +275,7 @@ XPCOMUtils.defineLazyPreferenceGetter(
   "browser.ipProtection.enabled",
   false,
   (_pref, _oldVal, newVal) => {
-    if (!newVal) {
+    if (!AppConstants.MOZ_FXA || !newVal) {
       return;
     }
     let navbarPlacements = gAreas
@@ -372,8 +372,8 @@ var CustomizableUIInternal = {
       "spring",
       "downloads-button",
       AppConstants.MOZ_DEV_EDITION ? "developer-button" : null,
-      lazy.ippEnabled ? "ipprotection-button" : null,
-      "fxa-toolbar-menu-button",
+      AppConstants.MOZ_FXA && lazy.ippEnabled ? "ipprotection-button" : null,
+      AppConstants.MOZ_FXA ? "fxa-toolbar-menu-button" : null,
       lazy.resetPBMToolbarButtonEnabled ? "reset-pbm-toolbar-button" : null,
       lazy.fireButtonEnabled ? "fire-button" : null,
     ].filter(name => name);
@@ -769,7 +769,7 @@ var CustomizableUIInternal = {
     }
 
     // Add the FxA toolbar menu as the right most button item
-    if (currentVersion < 16) {
+    if (AppConstants.MOZ_FXA && currentVersion < 16) {
       let navbarPlacements = gSavedState.placements[CustomizableUI.AREA_NAVBAR];
       // Place the menu item as the first item to the left of the hamburger menu
       if (navbarPlacements) {

@@ -1179,7 +1179,7 @@ SandboxBrokerPolicyFactory::GetUtilityProcessPolicy(int aPid) {
   return policy;
 }
 
-#ifndef ANDROID
+#if defined(MOZ_ML) && !defined(ANDROID)
 /* static */
 UniquePtr<SandboxBroker::Policy>
 SandboxBrokerPolicyFactory::GetHWInferencePolicy(int aPid) {
@@ -1249,6 +1249,6 @@ SandboxBrokerPolicyFactory::GetHWInferencePolicy(int aPid) {
 
   return policy;
 }
-#endif  // !ANDROID
+#endif  // MOZ_ML && !ANDROID
 
 }  // namespace mozilla

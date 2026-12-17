@@ -81,7 +81,9 @@
   skin/classic/global/icons/color-picker-20.svg               (../../shared/icons/color-picker-20.svg)
   skin/classic/global/icons/columnpicker.svg               (../../shared/icons/columnpicker.svg)
   skin/classic/global/icons/comment-24.svg                 (../../shared/icons/comment-24.svg)
+#ifdef MOZ_CONTENT_ANALYSIS
   skin/classic/global/icons/content-analysis.svg           (../../shared/icons/content-analysis.svg)
+#endif
   skin/classic/global/icons/defaultFavicon.svg             (../../shared/icons/defaultFavicon.svg)
   skin/classic/global/icons/delete.svg                     (../../shared/icons/delete.svg)
   skin/classic/global/icons/developer.svg                  (../../shared/icons/developer.svg)

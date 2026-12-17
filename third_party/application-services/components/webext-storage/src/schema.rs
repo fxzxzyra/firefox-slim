@@ -2,14 +2,18 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+#[cfg(feature = "sync")]
 use crate::db::sql_fns;
-use crate::error::{debug, Result};
+use crate::error::debug;
+#[cfg(any(feature = "sync", test))]
+use crate::error::Result;
 use rusqlite::{Connection, Transaction};
 use sql_support::open_database::{
     ConnectionInitializer as MigrationLogic, Error as MigrationError, Result as MigrationResult,
 };
 
 const CREATE_SCHEMA_SQL: &str = include_str!("../sql/create_schema.sql");
+#[cfg(feature = "sync")]
 const CREATE_SYNC_TEMP_TABLES_SQL: &str = include_str!("../sql/create_sync_temp_tables.sql");
 
 pub struct WebExtMigrationLogin;
@@ -28,6 +32,7 @@ impl MigrationLogic for WebExtMigrationLogin {
             PRAGMA foreign_keys = ON;
         ";
         conn.execute_batch(initial_pragmas)?;
+        #[cfg(feature = "sync")]
         define_functions(conn)?;
         conn.set_prepared_statement_cache_capacity(128);
         Ok(())
@@ -47,6 +52,7 @@ impl MigrationLogic for WebExtMigrationLogin {
     }
 }
 
+#[cfg(feature = "sync")]
 fn define_functions(c: &Connection) -> MigrationResult<()> {
     use rusqlite::functions::FunctionFlags;
     c.create_scalar_function(
@@ -75,6 +81,7 @@ fn upgrade_from_1(db: &Connection) -> MigrationResult<()> {
 // Note that we expect this to be called before and after a sync - before to
 // ensure we are syncing with a clean state, after to be good memory citizens
 // given the temp tables are in memory.
+#[cfg(feature = "sync")]
 pub fn create_empty_sync_temp_tables(db: &Connection) -> Result<()> {
     debug!("Initializing sync temp tables");
     db.execute_batch(CREATE_SYNC_TEMP_TABLES_SQL)?;
@@ -100,6 +107,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "sync")]
     fn test_create_empty_sync_temp_tables_twice() {
         let db = new_mem_db();
         let conn = db.get_connection().expect("should retrieve connection");

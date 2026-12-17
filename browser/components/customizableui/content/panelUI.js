@@ -9,8 +9,14 @@ ChromeUtils.importESModule(
 
 ChromeUtils.defineESModuleGetters(this, {
   AppMenuNotifications: "resource://gre/modules/AppMenuNotifications.sys.mjs",
+#ifdef MOZ_BROWSER_MESSAGING
   ASRouter: "resource:///modules/asrouter/ASRouter.sys.mjs",
+#endif
+
+#ifdef MOZ_BROWSER_MESSAGING
   MenuMessage: "resource:///modules/asrouter/MenuMessage.sys.mjs",
+#endif
+
   NewTabUtils: "resource://gre/modules/NewTabUtils.sys.mjs",
   PanelMultiView:
     "moz-src:///browser/components/customizableui/PanelMultiView.sys.mjs",
@@ -360,6 +366,7 @@ const PanelUI = {
         return;
       }
 
+#ifdef MOZ_BROWSER_MESSAGING
       if (ASRouter.initialized) {
         await ASRouter.sendTriggerMessage({
           browser: gBrowser.selectedBrowser,
@@ -368,6 +375,7 @@ const PanelUI = {
         });
       }
 
+#endif
       let domEvent = null;
       if (aEvent && aEvent.type != "command") {
         domEvent = aEvent;
@@ -442,7 +450,10 @@ const PanelUI = {
         this._updatePanelButton(aEvent.target);
         if (aEvent.type == "popuphidden") {
           CustomizableUI.removePanelCloseListeners(this.panel);
+#ifdef MOZ_BROWSER_MESSAGING
           MenuMessage.hideAppMenuMessage(gBrowser.selectedBrowser);
+#endif
+
         }
         break;
       case "mousedown":
@@ -513,9 +524,12 @@ const PanelUI = {
       case "appMenu-tab-groups-button":
         this.showSubView("appMenu-tabGroupsListView", target);
         break;
+#ifdef MOZ_PASSWORD_MANAGER
       case "appMenu-passwords-button":
         LoginHelper.openPasswordManager(window, { entryPoint: "Mainmenu" });
         break;
+#endif
+
       case "appMenu-fullscreen-button2":
         // Note that we're custom-handling the hiding of the panel to make
         // sure it disappears before entering fullscreen. Otherwise it can
@@ -807,6 +821,13 @@ const PanelUI = {
 
   _onMainViewShow(event) {
     let panelview = event.target;
+
+    if (!AppConstants.MOZ_FXA) {
+      for (const item of panelview.querySelectorAll(".sync-ui-item")) {
+        item.hidden = true;
+      }
+    }
+#ifdef MOZ_BROWSER_MESSAGING
     let messageId = panelview.getAttribute(
       MenuMessage.SHOWING_FXA_MENU_MESSAGE_ATTR
     );
@@ -819,6 +840,7 @@ const PanelUI = {
       let message = ASRouter.getMessageById(messageId);
       ASRouter.addImpression(message);
     }
+#endif
     updateZoomUI(gBrowser.selectedBrowser);
   },
 
@@ -1230,12 +1252,16 @@ const PanelUI = {
   },
 
   _showAIMenuItem() {
+    if (!AppConstants.MOZ_ML) {
+      return;
+    }
     const isAIWindowActive = document.documentElement.hasAttribute("ai-window");
     const isBlocked =
       (this.AIControlSmartWindow === "default" &&
         this.AIControlDefault === "blocked") ||
       this.AIControlSmartWindow === "blocked";
-    const isSmartWindowAvailable = this.isAIWindowEnabled && !isBlocked;
+    const isSmartWindowAvailable =
+      AppConstants.MOZ_ML && this.isAIWindowEnabled && !isBlocked;
     const aiMenuItem = PanelMultiView.getViewNode(
       document,
       "appMenu-new-ai-window-button"
@@ -1272,7 +1298,7 @@ const PanelUI = {
       document,
       "appMenu-referrals-separator"
     );
-    const hidden = !this.referralsEnabled;
+    const hidden = !AppConstants.MOZ_REFERRALS || !this.referralsEnabled;
     button.hidden = hidden;
     separator.hidden = hidden;
   },

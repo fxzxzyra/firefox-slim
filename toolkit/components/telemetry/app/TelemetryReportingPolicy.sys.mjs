@@ -15,8 +15,11 @@ ChromeUtils.defineESModuleGetters(lazy, {
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
   TelemetrySend: "resource://gre/modules/TelemetrySend.sys.mjs",
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
+#ifdef MOZ_BROWSER_MESSAGING
   OnboardingMessageProvider:
     "resource:///modules/asrouter/OnboardingMessageProvider.sys.mjs",
+#endif
+
   WinTaskbarJumpList: "resource:///modules/WindowsJumpLists.sys.mjs",
 });
 
@@ -75,9 +78,12 @@ export var Policy = {
       null
     );
   },
+#ifdef MOZ_BROWSER_MESSAGING
   showModal: async data => {
     return TelemetryReportingPolicyImpl._showModal(data);
   },
+#endif
+
   delayedSetup: async () => TelemetryReportingPolicyImpl._delayedSetup(),
   // Windows and macOS are enabled through the default pref value in firefox.js
   // and don't need a runtime opt in. Otherwise, TOU is only supported on
@@ -263,11 +269,14 @@ export var TelemetryReportingPolicy = {
     return TelemetryReportingPolicyImpl.ensureUserIsNotified();
   },
 
+#ifdef MOZ_BROWSER_MESSAGING
   willShowTOUModal() {
     return TelemetryReportingPolicyImpl._shouldShowTOU({
       ignoreInProgress: true,
     });
   },
+#endif
+
 
   hasUserResolvedTermsOfUse() {
     return (
@@ -836,7 +845,12 @@ var TelemetryReportingPolicyImpl = {
       return false;
     }
 
-    return !this._shouldNotifyDataReportingPolicy() && !this._shouldShowTOU();
+    return (
+      !this._shouldNotifyDataReportingPolicy()
+#ifdef MOZ_BROWSER_MESSAGING
+      && !this._shouldShowTOU()
+#endif
+    );
   },
 
   isFirstRun() {
@@ -902,6 +916,7 @@ var TelemetryReportingPolicyImpl = {
   /**
    * Determine whether the user should be shown the terms of use.
    */
+#ifdef MOZ_BROWSER_MESSAGING
   _shouldShowTOU(opts = {}) {
     if (AppConstants.platform === "linux" && !Policy.isEligibleOnLinux()) {
       this._log.trace("_shouldShowTOU - Non-eligible Linux distribution.");
@@ -919,7 +934,10 @@ var TelemetryReportingPolicyImpl = {
       (typeof this._nimbusVariables === "object" &&
         Object.keys(this._nimbusVariables).length === 0)
     ) {
+#ifdef MOZ_BROWSER_MESSAGING
       this._configureFromNimbus();
+#endif
+
     }
 
     if (!this._nimbusVariables.enabled || !this._nimbusVariables.screens) {
@@ -962,6 +980,8 @@ var TelemetryReportingPolicyImpl = {
 
     return true;
   },
+#endif
+
 
   /**
    * Show the data choices infobar if needed.
@@ -1146,14 +1166,22 @@ var TelemetryReportingPolicyImpl = {
     // _during_ the Firefox process lifetime; right now, we only notify the user
     // at Firefox startup.
     this.updateTOUPrefsForLegacyUsers();
+#ifdef MOZ_BROWSER_MESSAGING
     this._configureFromNimbus();
+#endif
+
 
     if (this.isFirstRun()) {
       // We're performing the first run, flip firstRun preference for subsequent runs.
       Services.prefs.setBoolPref(TelemetryUtils.Preferences.FirstRun, false);
     }
 
-    if (!this._shouldShowTOU() && !this._shouldNotifyDataReportingPolicy()) {
+    if (
+#ifdef MOZ_BROWSER_MESSAGING
+      !this._shouldShowTOU() &&
+#endif
+      !this._shouldNotifyDataReportingPolicy()
+    ) {
       this._log.trace(
         `_delayedSetup: neither TOU or legacy data reporting policy will show, no further action required`
       );
@@ -1186,6 +1214,7 @@ var TelemetryReportingPolicyImpl = {
     // completes (see TelemetryReportingPolicyImpl.ensureUserIsNotified).
     Services.prefs.setBoolPref("telemetry.fog.init_on_shutdown", false);
 
+#ifdef MOZ_BROWSER_MESSAGING
     if (!this._shouldShowTOU()) {
       this._log.trace(`_waitForUserIsNotified: will not show TOU`);
     } else if (await this._requestAndAwaitUserResponseViaFxMS()) {
@@ -1196,6 +1225,7 @@ var TelemetryReportingPolicyImpl = {
       return;
     }
 
+#endif
     // If the user is in the legacy flow, they were not eligible for ToU.
     Services.obs.notifyObservers(
       null,
@@ -1283,6 +1313,7 @@ var TelemetryReportingPolicyImpl = {
    * Capture Nimbus configuration: record feature variables for future use and
    * set Gecko preferences based on values.
    */
+#ifdef MOZ_BROWSER_MESSAGING
   _configureFromNimbus() {
     if (AppConstants.MOZ_BUILD_APP != "browser") {
       // OnboardingMessageProvider is browser/ only
@@ -1345,7 +1376,10 @@ var TelemetryReportingPolicyImpl = {
       );
     }
   },
+#endif
 
+
+#ifdef MOZ_BROWSER_MESSAGING
   async _showModal(data) {
     const { BrowserWindowTracker } = ChromeUtils.importESModule(
       "resource:///modules/BrowserWindowTracker.sys.mjs"
@@ -1381,6 +1415,8 @@ var TelemetryReportingPolicyImpl = {
 
     return true;
   },
+#endif
+
 
   /**
    * Notify the user via the Firefox Messaging System (e.g., a modal dialog) and
@@ -1392,6 +1428,7 @@ var TelemetryReportingPolicyImpl = {
    * @return {Promise<boolean>} `true` if user was notified, `false` to fallback
    * to legacy tab/infobar notification.
    */
+#ifdef MOZ_BROWSER_MESSAGING
   async _requestAndAwaitUserResponseViaFxMS() {
     let p = lazy.BrowserUtils.promiseObserved("termsofuse:interacted");
 
@@ -1417,4 +1454,6 @@ var TelemetryReportingPolicyImpl = {
 
     return true;
   },
+#endif
+
 };

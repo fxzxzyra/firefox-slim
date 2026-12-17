@@ -28,12 +28,18 @@ XPCOMUtils.defineLazyServiceGetter(
 );
 
 ChromeUtils.defineESModuleGetters(lazy, {
+#ifdef MOZ_BROWSER_MESSAGING
   ASRouter:
     // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
     "resource:///modules/asrouter/ASRouter.sys.mjs",
+#endif
+
+#ifdef MOZ_BROWSER_MESSAGING
   ASRouterDefaultConfig:
     // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
     "resource:///modules/asrouter/ASRouterDefaultConfig.sys.mjs",
+#endif
+
 
   ExperimentAPI: "resource://nimbus/ExperimentAPI.sys.mjs",
 });
@@ -349,6 +355,7 @@ export var BackgroundTasksUtils = {
    * @param {object} defaultProfile - snapshot of Firefox Messaging System
    *                                  targeting from default browsing profile.
    */
+#ifdef MOZ_BROWSER_MESSAGING
   async enableFirefoxMessagingSystem(defaultProfile = {}) {
     function logArgs(tag, ...args) {
       lazy.log.debug(`FxMS invoked ${tag}: ${JSON.stringify(args)}`);
@@ -386,4 +393,6 @@ export var BackgroundTasksUtils = {
       "Triggered Firefox Messaging System with trigger id 'backgroundTask'"
     );
   },
+#endif
+
 };

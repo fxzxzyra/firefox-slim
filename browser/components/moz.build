@@ -23,13 +23,9 @@ with Files("controlcenter/**"):
 
 DIRS += [
     "about",
-    "aboutlogins",
-    "aboutwelcome",
-    "aiwindow",
     "asrouter",
     "attribution",
     "backup",
-    "contentanalysis",
     "contextualidentity",
     "controlcenter",
     "miniwindow",
@@ -39,17 +35,10 @@ DIRS += [
     "enterprisepolicies",
     "extensions",
     "firefoxview",
-    "genai",
-    "ipprotection",
-    "messagepreview",
     "migration",
     "mozcachedohttp",
-    "multilineeditor",
-    "newtab",
     "nimbus",
     "originattributes",
-    "pagedata",
-    "passwordmgr",
     "permissions",
     "pictureinpicture",
     "places",
@@ -59,7 +48,6 @@ DIRS += [
     "protections",
     "protocolhandler",
     "qrcode",
-    "referrals",
     "remotecontrol",
     "reportbrokensite",
     "resistfingerprinting",
@@ -69,18 +57,13 @@ DIRS += [
     "sharing",
     "shell",
     "sidebar",
-    "syncedtabs",
     "tabbrowser",
     "tabnotes",
     "tabunloader",
     "taskbartabs",
-    "textrecognition",
     "topsites",
-    "translations",
-    "uitour",
     "urlbar",
     "webrtc",
-    "widgets",
 ]
 
 DIRS += ["build"]
@@ -89,7 +72,7 @@ if CONFIG["MOZ_SELECTABLE_PROFILES"]:
     DIRS += ["profiles"]
 
 if CONFIG["MOZ_WIDGET_TOOLKIT"] == "cocoa":
-    DIRS += ["defaultlaunchonlogin", "touchbar"]
+    DIRS += ["defaultlaunchonlogin", "textrecognition", "touchbar"]
 elif CONFIG["MOZ_WIDGET_TOOLKIT"] == "windows":
     DIRS += [
         "defaultlaunchonlogin",
@@ -114,18 +97,12 @@ EXTRA_PP_COMPONENTS += [
 ]
 
 MOZ_SRC_FILES += [
-    "AccountsGlue.sys.mjs",
-    "BrowserContentHandler.sys.mjs",
-    "BrowserGlue.sys.mjs",
     "distribution.sys.mjs",
 ]
 
 MOZ_SRC_FILES += [
     "DefaultBrowserCheck.sys.mjs",
-    "DesktopActorRegistry.sys.mjs",
-    "ProfileDataUpgrader.sys.mjs",
     "ReinstallCheck.sys.mjs",
-    "StartupTelemetry.sys.mjs",
 ]
 
 if CONFIG["MOZ_DEBUG"] or CONFIG["MOZ_DEV_EDITION"] or CONFIG["NIGHTLY_BUILD"]:
@@ -146,3 +123,44 @@ if CONFIG["MOZ_UPDATER"]:
 MARIONETTE_MANIFESTS += ["tests/marionette/manifest.toml"]
 
 XPCSHELL_TESTS_MANIFESTS += ["tests/unit/xpcshell.toml"]
+
+if CONFIG["MOZ_ML"]:
+    DIRS += ["aiwindow", "genai", "multilineeditor", "translations", "widgets"]
+
+if CONFIG["MOZ_FXA"]:
+    DIRS += ["ipprotection", "syncedtabs"]
+    MOZ_SRC_FILES += ["AccountsGlue.sys.mjs"]
+
+if CONFIG["MOZ_UITOUR"]:
+    DIRS += ["uitour"]
+
+if CONFIG["MOZ_REFERRALS"]:
+    DIRS += ["referrals"]
+
+if CONFIG["MOZ_PAGEDATA"]:
+    DIRS += ["pagedata"]
+
+# moz-src resolves from dist/bin, independent of the browser DIST_SUBDIR.
+OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components += [
+    "BrowserGlue.sys.mjs",
+    "DesktopActorRegistry.sys.mjs",
+    "ProfileDataUpgrader.sys.mjs",
+    "StartupTelemetry.sys.mjs",
+]
+
+if CONFIG["MOZ_CONTENT_ANALYSIS"]:
+    DIRS += ["contentanalysis"]
+
+if CONFIG["MOZ_NEWTAB"]:
+    DIRS += ["newtab"]
+
+if CONFIG["MOZ_BROWSER_MESSAGING"]:
+    DIRS += ["aboutwelcome", "messagepreview"]
+
+OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components += ["BrowserContentHandler.sys.mjs"]
+
+if CONFIG["MOZ_PASSWORD_MANAGER"]:
+    DIRS += [
+        "aboutlogins",
+        "passwordmgr",
+    ]

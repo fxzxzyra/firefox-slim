@@ -14,7 +14,9 @@ const { AppConstants } = ChromeUtils.importESModule(
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
+#ifdef MOZ_CONTENT_ANALYSIS
   ContentAnalysisUtils: "resource://gre/modules/ContentAnalysisUtils.sys.mjs",
+#endif
 });
 
 // imported by adjustableTitle.js loaded in the same context:
@@ -153,6 +155,7 @@ function commonDialogOnLoad() {
   // If the icon hasn't loaded yet, size the window to the content again when
   // it does, as its layout can change.
   ui.infoIcon.addEventListener("load", () => window.sizeToContent());
+#ifdef MOZ_CONTENT_ANALYSIS
   if (args.owningBrowsingContext?.isContent) {
     lazy.ContentAnalysisUtils.setupContentAnalysisEventsForTextElement(
       ui.loginTextbox,
@@ -169,6 +172,8 @@ function commonDialogOnLoad() {
       args.owningBrowsingContext
     );
   }
+
+#endif
 
   window.getAttention();
 }

@@ -5,9 +5,13 @@
 /* import-globals-from browser-siteProtections.js */
 
 ChromeUtils.defineESModuleGetters(this, {
+#ifdef MOZ_PASSWORD_MANAGER
   BreachAlertStorage: "resource://gre/modules/BreachAlertStore.sys.mjs",
+
   BreachAlertsData:
     "moz-src:///toolkit/components/passwordmgr/BreachAlertsData.sys.mjs",
+#endif
+
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
   ContentBlockingAllowList:
     "resource://gre/modules/ContentBlockingAllowList.sys.mjs",
@@ -183,58 +187,65 @@ const SMARTBLOCK_EMBED_INFO = [
 ];
 
 class TrustPanel {
-  #state = null;
-  #secInfo = null;
+#literal   #state = null;
+#literal   #secInfo = null;
   /**
    * We read the OAuth clients attached to the user's FxA account to know if
    * they're a Mozilla Monitor user, and cache those in memory. When the user
    * logs out, we flip this boolean to indicate that list needs refreshing.
    */
-  #clearFxaOauthClientCache = false;
-  #breachAlertStoragePromise = null;
+#ifdef MOZ_FXA
+#literal   #clearFxaOauthClientCache = false;
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
+#literal   #breachAlertStoragePromise = null;
+#endif
+
   // False until the blocker check completes; while false a secure page shows the
   // neutral "scanning" shield rather than the check-mark.
-  #blockersChecked = false;
+#literal   #blockersChecked = false;
   // True while navigating within the same site, so the icon stays static.
-  #sameSiteNavigation = false;
+#literal   #sameSiteNavigation = false;
   /** True while navigating within the same tab, false when changing URLs due to switching tabs. */
-  #sameTabNavigation = false;
+#literal   #sameTabNavigation = false;
   // The tracker count's running tab switch animation, if any.
-  #trackerCountTabSwitchAnimation = null;
+#literal   #trackerCountTabSwitchAnimation = null;
 
   /**
    * If the document is using a qualified website authentication certificate
    * (QWAC), this may eventually be an nsIX509Cert corresponding to it.
    */
-  #qwac = null;
+#literal   #qwac = null;
 
-  #breachedStatus = null;
+#ifdef MOZ_PASSWORD_MANAGER
+#literal   #breachedStatus = null;
+#endif
 
   /**
    * Promise that will resolve when determining if the document is using a QWAC
    * has resolved.
    */
-  #qwacStatusPromise = null;
+#literal   #qwacStatusPromise = null;
 
-  #uri = null;
-  #uriHasHost = null;
-  #pageExtensionPolicy = null;
+#literal   #uri = null;
+#literal   #uriHasHost = null;
+#literal   #pageExtensionPolicy = null;
 
-  #lastEvent = null;
+#literal   #lastEvent = null;
 
   // The browser element that was active during the last updateIdentity() call.
   // Used to distinguish a real same-site navigation within one tab from a tab
   // switch to another tab on the same domain, so the tracker count from the
   // previous tab is not incorrectly inherited.
-  #lastBrowser = null;
+#literal   #lastBrowser = null;
 
-  #popupToggleDelayTimer = null;
-  #openingReason = OPENING_REASONS.UNKNOWN;
-  #smartblockEmbedTogglesShown = false;
-  #closingReason = null;
-  #shownAt = null;
+#literal   #popupToggleDelayTimer = null;
+#literal   #openingReason = OPENING_REASONS.UNKNOWN;
+#literal   #smartblockEmbedTogglesShown = false;
+#literal   #closingReason = null;
+#literal   #shownAt = null;
 
-  #blockers = {
+#literal   #blockers = {
     SocialTracking,
     ThirdPartyCookies,
     TrackingProtection,
@@ -242,7 +253,9 @@ class TrustPanel {
     Cryptomining,
   };
 
-  #breachAlertsData = new BreachAlertsData();
+#ifdef MOZ_PASSWORD_MANAGER
+#literal   #breachAlertsData = new BreachAlertsData();
+#endif
 
   init() {
     for (let blocker of Object.values(this.#blockers)) {
@@ -254,9 +267,12 @@ class TrustPanel {
     // Add an observer to listen to requests to open the protections panel
     Services.obs.addObserver(this, "smartblock:open-protections-panel");
 
+#ifdef MOZ_FXA
     // Add an observer to listen for FxAccounts logout to clear OAuth cache
     Services.obs.addObserver(this, "fxaccounts:onlogout");
+#endif
 
+#ifdef MOZ_PASSWORD_MANAGER
     customElements.whenDefined("breach-alert-panel").then(() => {
       const breachAlertElement = document.getElementById(
         "trustpanel-breach-alert-section"
@@ -271,6 +287,8 @@ class TrustPanel {
         });
       }
     });
+#endif
+
   }
 
   uninit() {
@@ -281,7 +299,9 @@ class TrustPanel {
     }
 
     Services.obs.removeObserver(this, "smartblock:open-protections-panel");
+#ifdef MOZ_FXA
     Services.obs.removeObserver(this, "fxaccounts:onlogout");
+#endif
   }
 
   get #popup() {
@@ -355,7 +375,7 @@ class TrustPanel {
     }
   }
 
-  #initializePopup() {
+#literal   #initializePopup() {
     if (!this.#popup) {
       let wrapper = document.getElementById("template-trustpanel-popup");
       wrapper.replaceWith(wrapper.content);
@@ -437,6 +457,7 @@ class TrustPanel {
       triggerEvent: opts.event,
     });
 
+#ifdef MOZ_PASSWORD_MANAGER
     const applicableBreaches = await this.#getApplicableBreaches(
       this.#asciiHost
     );
@@ -447,11 +468,18 @@ class TrustPanel {
           JSON.parse(gBrowser.selectedBrowser.getContentBlockingLog())
         ),
       ]);
+#else
+    const blockedTrackersCount = await this.#computeTrackerCount(
+      JSON.parse(gBrowser.selectedBrowser.getContentBlockingLog())
+    );
+#endif
     Glean.trustpanel.opened.record({
+#ifdef MOZ_PASSWORD_MANAGER
       breach_status: getBreachedStatus({
         breaches: applicableBreaches,
         hasMonitorAccountOrStoredPasswords,
       }),
+#endif
       opening_reason: this.#openingReason,
       trackers_blocked: blockedTrackersCount > 0,
       smartblock_embed_toggles_shown: this.#smartblockEmbedTogglesShown,
@@ -474,7 +502,7 @@ class TrustPanel {
    *
    * @returns {boolean}
    */
-  #isWebPage() {
+#literal   #isWebPage() {
     return (
       !!this.#uri && (this.#uri.schemeIs("http") || this.#uri.schemeIs("https"))
     );
@@ -489,7 +517,7 @@ class TrustPanel {
    * @param {nsIURI} b
    * @returns {boolean}
    */
-  #isSameSite(a, b) {
+#literal   #isSameSite(a, b) {
     const siteA = this.#siteKey(a);
     return !!siteA && siteA === this.#siteKey(b);
   }
@@ -501,7 +529,7 @@ class TrustPanel {
    * @param {nsIURI} uri
    * @returns {string|null} Null for URIs without a host (about:, file:, etc.).
    */
-  #siteKey(uri) {
+#literal   #siteKey(uri) {
     try {
       return uri?.host ? SiteDataManager.getBaseDomainFromHost(uri.host) : null;
     } catch (ex) {
@@ -611,7 +639,10 @@ class TrustPanel {
     this.#qwac = null;
     this.#qwacStatusPromise = null;
     this.#pageExtensionPolicy = WebExtensionPolicy.getByURI(uri);
+#ifdef MOZ_PASSWORD_MANAGER
     this.#breachedStatus = null;
+#endif
+
     // Don't show the "scanning" icon while navigating between different pages on the same site:
     if (this.#sameSiteNavigation) {
       this.#blockersChecked = true;
@@ -627,7 +658,9 @@ class TrustPanel {
     // "wrong" icon initially, and then redraw the icon again when the async calls complete
     // and we need to display the breach animation.
     // (This function will update the icon by itself when it resolves, so we don't have to await it here.)
+#ifdef MOZ_PASSWORD_MANAGER
     void this.#checkForBreaches(uri);
+#endif
 
     this.#updateToolbarTrackerCount();
     if (!this.#sameTabNavigation) {
@@ -636,6 +669,7 @@ class TrustPanel {
   }
 
   /** Asynchronous check for the current page's breached status, updating the address bar icon if the page was breached */
+#ifdef MOZ_PASSWORD_MANAGER
   async #checkForBreaches(uri) {
     const capturedUri = uri;
     const [applicableBreaches, hasMonitorAccountOrStoredPasswords] =
@@ -657,6 +691,7 @@ class TrustPanel {
       this.#updateUrlbarIcon();
     }
   }
+#endif
 
   /**
    * The trust icon may be hidden, in that case the identity box
@@ -664,7 +699,7 @@ class TrustPanel {
    *
    * @returns {DOMElement}
    */
-  #anchor() {
+#literal   #anchor() {
     let anchors = [
       document.getElementById("trust-icon-container"),
       document.getElementById("identity-icon-box"),
@@ -674,14 +709,17 @@ class TrustPanel {
     );
   }
 
-  #updateUrlbarIcon() {
+#literal   #updateUrlbarIcon() {
     let icon = document.getElementById("trust-icon-container");
     let targetClasses = new Set();
     targetClasses.add(this.#isSecurePage() ? "secure" : "insecure");
 
+#ifdef MOZ_PASSWORD_MANAGER
     if (this.#isSecurePage() && this.#breachedStatus === "breached") {
       targetClasses.add("breached");
     }
+#endif
+
     if (!this.#trackingProtectionEnabled) {
       targetClasses.add("inactive");
     }
@@ -710,12 +748,15 @@ class TrustPanel {
     }
 
     // A breach supersedes scanning: resolve so the shield doesn't mask it.
+#ifdef MOZ_PASSWORD_MANAGER
     if (targetClasses.has("breached")) {
       this.#blockersChecked = true;
     }
+#endif
 
     const browser = gBrowser.selectedBrowser;
     // Handle the breach animation guard (restart only on fresh URI).
+#ifdef MOZ_PASSWORD_MANAGER
     if (targetClasses.has("breached")) {
       if (browser.lastAnimatedBreachURI !== this.#uri?.spec) {
         // This is a fresh visit: trigger the animation.
@@ -732,6 +773,7 @@ class TrustPanel {
         targetClasses.add("breach-animating");
       }
     }
+#endif
 
     // Remove any class currently on the icon that's no longer wanted, then apply
     // the target set — keeping targetClasses the single source of truth with no
@@ -782,6 +824,7 @@ class TrustPanel {
     const graphicSection = document.getElementById(
       "trustpanel-graphic-section"
     );
+#ifdef MOZ_PASSWORD_MANAGER
     const breachAlertGraphicSection = document.getElementById(
       "trustpanel-breach-alert-section"
     );
@@ -806,6 +849,8 @@ class TrustPanel {
       graphicSection.hidden = false;
       breachAlertGraphicSection.hidden = true;
     }
+
+#endif
 
     if (this.#uri) {
       let favicon = await PlacesUtils.favicons.getFaviconForPage(this.#uri);
@@ -888,7 +933,7 @@ class TrustPanel {
     this.#updateBlockerView();
   }
 
-  #computeTrackerCount(log) {
+#literal   #computeTrackerCount(log) {
     const logEntriesToCount = Object.values(log).filter(
       entry =>
         typeof privacyMetricsStatsCategories[identifyType(entry)] !==
@@ -897,7 +942,7 @@ class TrustPanel {
     return logEntriesToCount.length;
   }
 
-  #updateToolbarTrackerCount() {
+#literal   #updateToolbarTrackerCount() {
     if (!this.#trackerCountEnabled) {
       return;
     }
@@ -935,7 +980,7 @@ class TrustPanel {
    *
    * @returns {number|null}
    */
-  #shownTrackerCountWidth() {
+#literal   #shownTrackerCountWidth() {
     let icon = document.getElementById("trust-icon-container");
     if (!icon.matches(".has-blocked-trackers:not(.breached, .insecure)")) {
       return null;
@@ -954,7 +999,7 @@ class TrustPanel {
    * @param {number|null} previousWidth
    *   The icon's width before switching tabs, if it showed a tracker count.
    */
-  #animateTrackerCountTabSwitch(previousWidth) {
+#literal   #animateTrackerCountTabSwitch(previousWidth) {
     let icon = document.getElementById("trust-icon-container");
     let hasCount = icon.matches(
       ".has-blocked-trackers:not(.breached, .insecure)"
@@ -1012,7 +1057,7 @@ class TrustPanel {
     }
   }
 
-  #updateBlockerView() {
+#literal   #updateBlockerView() {
     let blocked = [];
     let detected = [];
     for (let blocker of Object.values(this.#blockers)) {
@@ -1056,7 +1101,7 @@ class TrustPanel {
     window.BrowserCommands.pageInfo(null, "securityTab");
   }
 
-  #removeCertException() {
+#literal   #removeCertException() {
     let overrideService = Cc["@mozilla.org/security/certoverride;1"].getService(
       Ci.nsICertOverrideService
     );
@@ -1071,14 +1116,14 @@ class TrustPanel {
     PanelMultiView.hidePopup(this.#popup);
   }
 
-  #trackingProtectionStatus() {
+#literal   #trackingProtectionStatus() {
     if (!this.#isSecurePage()) {
       return "warning";
     }
     return this.#trackingProtectionEnabled ? "enabled" : "disabled";
   }
 
-  #updateSecurityInformationSubview() {
+#literal   #updateSecurityInformationSubview() {
     document.l10n.setAttributes(
       document.getElementById("trustpanel-securityInformationView"),
       "trustpanel-site-information-header",
@@ -1115,7 +1160,7 @@ class TrustPanel {
     document.getElementById("identity-popup-content-owner").textContent = owner;
   }
 
-  #openSecurityInformationSubview(event) {
+#literal   #openSecurityInformationSubview(event) {
     this.#updateSecurityInformationSubview();
     document
       .getElementById("trustpanel-popup-multiView")
@@ -1125,7 +1170,7 @@ class TrustPanel {
     });
   }
 
-  #openBlockerSubview(event) {
+#literal   #openBlockerSubview(event) {
     document.l10n.setAttributes(
       document.getElementById("trustpanel-blockerView"),
       "trustpanel-blocker-header",
@@ -1138,7 +1183,7 @@ class TrustPanel {
     Glean.trustpanel.trackerListOpened.record();
   }
 
-  #openBlockerDetailsSubview(event, blocker, blocking) {
+#literal   #openBlockerDetailsSubview(event, blocker, blocking) {
     const logs = this.#getTrackerLogs();
     let count = blocker.getBlockerCount(logs);
     let blockingKey = blocking ? "blocking" : "not-blocking";
@@ -1199,7 +1244,7 @@ class TrustPanel {
     Glean.trustpanel.clearCookiesOpened.record();
   }
 
-  #addButtons(section, blockers, blocking) {
+#literal   #addButtons(section, blockers, blocking) {
     let sectionElement = document.getElementById(section);
 
     if (!blockers.length) {
@@ -1237,6 +1282,7 @@ class TrustPanel {
     );
   }
 
+#ifdef MOZ_FXA
   async #hasMonitorAccount() {
     const state = UIState.get();
     if (state.status !== UIState.STATUS_SIGNED_IN) {
@@ -1259,7 +1305,9 @@ class TrustPanel {
       return false;
     }
   }
+#endif
 
+#ifdef MOZ_PASSWORD_MANAGER
   async #hasStoredPasswords() {
     try {
       const count = await Services.logins.countLoginsAsync("", "", "");
@@ -1272,9 +1320,13 @@ class TrustPanel {
 
   async #hasMonitorAccountOrStoredPasswords() {
     return (
-      (await this.#hasMonitorAccount()) || (await this.#hasStoredPasswords())
+#ifdef MOZ_FXA
+      (await this.#hasMonitorAccount()) ||
+#endif
+      (await this.#hasStoredPasswords())
     );
   }
+#endif
 
   async #isFirstVisit(host) {
     const revHost = host.split("").reverse().join("") + ".";
@@ -1292,7 +1344,7 @@ class TrustPanel {
     return rows.length === 0;
   }
 
-  #isSecurePage() {
+#literal   #isSecurePage() {
     if (this.#isInternalSecurePage) {
       return true;
     }
@@ -1324,19 +1376,19 @@ class TrustPanel {
     return false;
   }
 
-  #clearSiteData() {
+#literal   #clearSiteData() {
     let baseDomain = SiteDataManager.getBaseDomainFromHost(this.#uri.host);
     SiteDataManager.remove(baseDomain);
     Glean.trustpanel.clearCookiesConfirmed.record();
     this.#hidePopup(CLOSING_REASONS.SITE_DATA_CLEARED);
   }
 
-  #cancelClearSiteData() {
+#literal   #cancelClearSiteData() {
     Glean.trustpanel.clearCookiesCancelled.record();
     this.#hidePopup(CLOSING_REASONS.CLEAR_SITE_DATA_CANCELLED);
   }
 
-  #toggleTrackingProtection() {
+#literal   #toggleTrackingProtection() {
     if (this.#trackingProtectionEnabled) {
       ContentBlockingAllowList.add(window.gBrowser.selectedBrowser);
       Glean.securityUiProtectionspopup.clickEtpToggleOff.record();
@@ -1350,17 +1402,17 @@ class TrustPanel {
     window.BrowserCommands.reload();
   }
 
-  #isHttpsOnlyModeActive(isWindowPrivate) {
+#literal   #isHttpsOnlyModeActive(isWindowPrivate) {
     return httpsOnlyModeEnabled || (isWindowPrivate && httpsOnlyModeEnabledPBM);
   }
 
-  #isHttpsFirstModeActive(isWindowPrivate) {
+#literal   #isHttpsFirstModeActive(isWindowPrivate) {
     return (
       !this.#isHttpsOnlyModeActive(isWindowPrivate) &&
       (httpsFirstModeEnabled || (isWindowPrivate && httpsFirstModeEnabledPBM))
     );
   }
-  #isSchemelessHttpsFirstModeActive(isWindowPrivate) {
+#literal   #isSchemelessHttpsFirstModeActive(isWindowPrivate) {
     return (
       !this.#isHttpsOnlyModeActive(isWindowPrivate) &&
       !this.#isHttpsFirstModeActive(isWindowPrivate) &&
@@ -1371,7 +1423,7 @@ class TrustPanel {
    * Helper to parse out the important parts of _secInfo (of the SSL cert in
    * particular) for use in constructing identity UI strings
    */
-  #getIdentityData(cert = this.#secInfo.serverCert) {
+#literal   #getIdentityData(cert = this.#secInfo.serverCert) {
     var result = {};
 
     // Human readable name of Subject
@@ -1430,7 +1482,7 @@ class TrustPanel {
    * Can only be true for secure connections and where there isn't a
    * user-added error override.
    */
-  #hasCustomRoot() {
+#literal   #hasCustomRoot() {
     return (
       this.#isSecureConnection &&
       !this.#isCertUserOverridden &&
@@ -1445,7 +1497,7 @@ class TrustPanel {
    * Can only be true for secure connections and where there isn't a
    * user-added error override.
    */
-  #tlsKeyLoggingEnabled() {
+#literal   #tlsKeyLoggingEnabled() {
     return (
       Services.env.exists("SSLKEYLOGFILE") &&
       this.#isSecureConnection &&
@@ -1625,7 +1677,7 @@ class TrustPanel {
     return this.#qwacStatusPromise;
   }
 
-  #supplementalText() {
+#literal   #supplementalText() {
     let supplemental = "";
     let verifier = "";
     let owner = "";
@@ -1664,7 +1716,7 @@ class TrustPanel {
     return { supplemental, verifier, owner };
   }
 
-  #tooltipText() {
+#literal   #tooltipText() {
     let tooltip = "";
     let warnTextOnInsecure =
       insecureConnectionTextEnabled ||
@@ -1702,7 +1754,7 @@ class TrustPanel {
     return tooltip;
   }
 
-  #connectionState() {
+#literal   #connectionState() {
     // Determine connection security information.
     let connection = "not-secure";
     if (this.#isInternalSecurePage) {
@@ -1737,7 +1789,7 @@ class TrustPanel {
     return connection;
   }
 
-  #connectionLabel() {
+#literal   #connectionLabel() {
     if (this.#isAboutNetErrorPage) {
       return "identity-connection-failure";
     }
@@ -1747,7 +1799,7 @@ class TrustPanel {
     return "trustpanel-connection-label-insecure";
   }
 
-  #mixedContentState() {
+#literal   #mixedContentState() {
     let mixedcontent = [];
     if (this.#isMixedPassiveContentLoaded) {
       mixedcontent.push("passive-loaded");
@@ -1760,7 +1812,7 @@ class TrustPanel {
     return mixedcontent;
   }
 
-  #ciphersState() {
+#literal   #ciphersState() {
     // We have no specific flags for weak ciphers (yet). If a connection is
     // broken and we can't detect any mixed content loaded then it's a weak
     // cipher.
@@ -1774,7 +1826,7 @@ class TrustPanel {
     return "";
   }
 
-  #httpsOnlyState() {
+#literal   #httpsOnlyState() {
     // If HTTPS-Only Mode is enabled, check the permission status
     const privateBrowsingWindow = PrivateBrowsingUtils.isWindowPrivate(window);
     const isHttpsOnlyModeActive = this.#isHttpsOnlyModeActive(
@@ -1834,7 +1886,7 @@ class TrustPanel {
    * Values are the same as in #identity-popup-security-httpsonlymode-menulist,
    * -1 indicates a incompatible scheme on the current URI.
    */
-  #getHttpsOnlyPermission() {
+#literal   #getHttpsOnlyPermission() {
     let uri = gBrowser.currentURI;
     if (uri instanceof Ci.nsINestedURI) {
       uri = uri.QueryInterface(Ci.nsINestedURI).innermostURI;
@@ -1864,7 +1916,7 @@ class TrustPanel {
   /**
    * Sets/removes HTTPS-Only Mode exception and possibly reloads the page.
    */
-  #changeHttpsOnlyPermission() {
+#literal   #changeHttpsOnlyPermission() {
     // Get the new value from the menulist and the current value
     // Note: value and permission association is laid out
     //       in _getHttpsOnlyPermission
@@ -1959,7 +2011,7 @@ class TrustPanel {
    *
    * @returns {boolean} true if a smartblock compatible resource is blocked or shimmed, false otherwise
    */
-  #addSmartblockEmbedToggles() {
+#literal   #addSmartblockEmbedToggles() {
     if (!smartblockEmbedsEnabledPref) {
       // Do not insert toggles if feature is disabled.
       return false;
@@ -2049,7 +2101,7 @@ class TrustPanel {
     return true;
   }
 
-  #fetchSmartBlocked() {
+#literal   #fetchSmartBlocked() {
     let blocked = [];
     let contentBlockingLog = JSON.parse(
       gBrowser.selectedBrowser.getContentBlockingLog()
@@ -2091,11 +2143,13 @@ class TrustPanel {
       return;
     }
     switch (topic) {
+#ifdef MOZ_FXA
       case "fxaccounts:onlogout": {
         // Clear OAuth clients cache when user signs out
         this.#clearFxaOauthClientCache = true;
         break;
       }
+#endif
       case "smartblock:open-protections-panel": {
         if (gBrowser.selectedBrowser.browserId !== subject.browserId) {
           break;
@@ -2207,7 +2261,7 @@ class TrustPanel {
    *
    * @param {string} shimId - the id of the shim blocking the content
    */
-  #sendUnblockMessageToSmartblock(shimId) {
+#literal   #sendUnblockMessageToSmartblock(shimId) {
     Services.obs.notifyObservers(
       gBrowser.selectedTab,
       "smartblock:unblock-embed",
@@ -2220,7 +2274,7 @@ class TrustPanel {
    *
    * @param {string} shimId - the id of the shim blocking the content
    */
-  #sendReblockMessageToSmartblock(shimId) {
+#literal   #sendReblockMessageToSmartblock(shimId) {
     Services.obs.notifyObservers(
       gBrowser.selectedTab,
       "smartblock:reblock-embed",
@@ -2228,14 +2282,14 @@ class TrustPanel {
     );
   }
 
-  #resetToggleSecDelay() {
+#literal   #resetToggleSecDelay() {
     clearTimeout(this.#popupToggleDelayTimer);
     this.#popupToggleDelayTimer = setTimeout(() => {
       this.#enablePopupToggles();
     }, popupClickjackDelay);
   }
 
-  #disablePopupToggles() {
+#literal   #disablePopupToggles() {
     // Disables all toggles in the protections panel
     this.#popup.querySelectorAll("moz-toggle").forEach(toggle => {
       toggle.setAttribute("disabled", true);
@@ -2243,8 +2297,8 @@ class TrustPanel {
     });
   }
 
-  #resetToggleReference = this.#resetToggleSecDelay.bind(this);
-  #enablePopupToggles() {
+#literal   #resetToggleReference = this.#resetToggleSecDelay.bind(this);
+#literal   #enablePopupToggles() {
     // Enables all toggles in the protections panel
     this.#popup.querySelectorAll("moz-toggle").forEach(toggle => {
       if (
@@ -2257,7 +2311,7 @@ class TrustPanel {
     });
   }
 
-  #updateAttribute(elem, attr, value) {
+#literal   #updateAttribute(elem, attr, value) {
     if (value) {
       elem.setAttribute(attr, value);
     } else {
@@ -2265,6 +2319,7 @@ class TrustPanel {
     }
   }
 
+#ifdef MOZ_PASSWORD_MANAGER
   async #getBreachAlertStorage() {
     if (this.#breachAlertStoragePromise === null) {
       const initializeStorage = async () => {
@@ -2306,6 +2361,7 @@ class TrustPanel {
 
     return undismissedBreaches;
   }
+#endif
 
   /**
    * Store the content-blocking log of the document currently loaded in
@@ -2318,7 +2374,7 @@ class TrustPanel {
    *
    * @param {MozBrowser} browser
    */
-  #recordCurrentPageLog(browser) {
+#literal   #recordCurrentPageLog(browser) {
     if (!this.#trackerCountEnabled) {
       return;
     }
@@ -2341,7 +2397,7 @@ class TrustPanel {
     );
   }
 
-  #getCumulativeTrackerCount() {
+#literal   #getCumulativeTrackerCount() {
     if (!this.#uriHasHost) {
       return 0;
     }
@@ -2360,7 +2416,7 @@ class TrustPanel {
    *
    * @returns {object[]} Content-blocking logs for visited pages on the current site.
    */
-  #getTrackerLogs() {
+#literal   #getTrackerLogs() {
     const browser = gBrowser.selectedBrowser;
     if (!this.#trackerCountEnabled) {
       const log = browser.getContentBlockingLog();
@@ -2370,6 +2426,7 @@ class TrustPanel {
     return TrustPanelTrackerLogs.getLogs(browser);
   }
 
+#ifdef MOZ_PASSWORD_MANAGER
   async dismissBreachAlert(event) {
     const breachNames = event.detail.breachNames;
     if (!breachNames) {
@@ -2391,12 +2448,15 @@ class TrustPanel {
     this.#updateMainView();
     this.#updateUrlbarIcon();
   }
+#endif
+
 }
 
 /**
  * @param {{ Name: string, Domain: string, BreachDate: string, AddedDate: string }} breach
  * @returns boolean
  */
+#ifdef MOZ_PASSWORD_MANAGER
 function isRecentBreach(breach) {
   const currentDate = Temporal.Now.plainDateISO();
   // Although `breach.AddedDate` is an ISO8601 string,
@@ -2431,5 +2491,6 @@ function getBreachedStatus(inputData) {
 
   return "not-breached";
 }
+#endif
 
 var gTrustPanelHandler = new TrustPanel();

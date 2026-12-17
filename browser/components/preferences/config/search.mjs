@@ -16,7 +16,10 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///toolkit/components/search/ConfigSearchEngine.sys.mjs",
   CustomizableUI:
     "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
+#ifdef MOZ_QUICKSUGGEST
   QuickSuggest: "moz-src:///browser/components/urlbar/QuickSuggest.sys.mjs",
+#endif
+
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
   SearchUtils: "moz-src:///toolkit/components/search/SearchUtils.sys.mjs",
   UrlbarPrefs: "moz-src:///browser/components/urlbar/UrlbarPrefs.sys.mjs",
@@ -59,6 +62,7 @@ Preferences.addAll([
   { id: "browser.urlbar.suggest.engines", type: "bool" },
   { id: "browser.urlbar.quickactions.showPrefs", type: "bool" },
   { id: "browser.urlbar.suggest.quickactions", type: "bool" },
+#ifdef MOZ_QUICKSUGGEST
   { id: "browser.urlbar.quicksuggest.settingsUi", type: "int" },
   { id: "browser.urlbar.quicksuggest.enabled", type: "bool" },
   { id: "browser.urlbar.suggest.quicksuggest.all", type: "bool" },
@@ -66,6 +70,8 @@ Preferences.addAll([
   { id: "browser.urlbar.temporal.featureGate", type: "bool" },
   { id: "browser.urlbar.suggest.temporal.seasonal", type: "bool" },
   { id: "browser.urlbar.quicksuggest.online.enabled", type: "bool" },
+#endif
+
 ]);
 
 /**
@@ -440,6 +446,7 @@ Preferences.addSetting({
   },
 });
 
+#ifdef MOZ_QUICKSUGGEST
 Preferences.addSetting({
   id: "quickSuggestEnabledPref",
   pref: "browser.urlbar.quicksuggest.enabled",
@@ -458,13 +465,19 @@ Preferences.addSetting({
   },
 });
 
+#endif
+
 Preferences.addSetting({
   id: "locationBarGroupHeader",
+#ifdef MOZ_QUICKSUGGEST
   deps: [
     "quickSuggestEnabledPref",
     "quickSuggestSettingsUiPref",
     "nimbusListener",
   ],
+#endif
+
+#ifdef MOZ_QUICKSUGGEST
   getControlConfig(config) {
     let l10nId =
       lazy.UrlbarPrefs.get("quickSuggestEnabled") &&
@@ -476,6 +489,8 @@ Preferences.addSetting({
     /** @type {Partial<SettingControlConfig>} */
     return { ...config, l10nId };
   },
+#endif
+
 });
 
 Preferences.addSetting({
@@ -545,6 +560,7 @@ Preferences.addSetting({
   },
 });
 
+#ifdef MOZ_QUICKSUGGEST
 function determineSuggestionSettingsVisibility() {
   if (!lazy.UrlbarPrefs.get("quickSuggestEnabled")) {
     return false;
@@ -667,6 +683,8 @@ Preferences.addSetting({
   ],
   visible: determineSuggestionSettingsVisibility,
 });
+
+#endif
 
 /**
  * @type {?() => void}
@@ -1238,7 +1256,10 @@ SettingGroupManager.registerGroups({
       {
         id: "locationBarGroupHeader",
         l10nId: "addressbar-header-1",
+#ifdef MOZ_QUICKSUGGEST
         supportPage: "firefox-suggest",
+#endif
+
         control: "moz-fieldset",
         headingLevel: 2,
         items: [
@@ -1275,6 +1296,7 @@ SettingGroupManager.registerGroups({
             l10nId: "addressbar-locbar-quickactions-option",
             supportPage: "quick-actions-firefox-search-bar",
           },
+#ifdef MOZ_QUICKSUGGEST
           {
             id: "firefoxSuggestAll",
             l10nId: "addressbar-locbar-suggest-all-option-2",
@@ -1295,6 +1317,9 @@ SettingGroupManager.registerGroups({
               },
             ],
           },
+#endif
+
+#ifdef MOZ_QUICKSUGGEST
           {
             id: "dismissedSuggestionsDescription",
             l10nId: "addressbar-dismissed-suggestions-label-2",
@@ -1310,6 +1335,8 @@ SettingGroupManager.registerGroups({
               },
             ],
           },
+#endif
+
         ],
       },
     ],

@@ -34,7 +34,6 @@ EXTRA_JS_MODULES += [
     "ExtensionStorage.sys.mjs",
     "ExtensionStorageIDB.sys.mjs",
     "ExtensionStorageSync.sys.mjs",
-    "ExtensionStorageSyncKinto.sys.mjs",
     "ExtensionTaskScheduler.sys.mjs",
     "ExtensionTelemetry.sys.mjs",
     "ExtensionUserScripts.sys.mjs",
@@ -163,3 +162,6 @@ with Files("docs/**"):
     SCHEDULES.exclusive = ["docs"]
 
 include("/ipc/chromium/chromium-config.mozbuild")
+
+if CONFIG["MOZ_SERVICES_SYNC"]:
+    EXTRA_JS_MODULES += ["ExtensionStorageSyncKinto.sys.mjs"]

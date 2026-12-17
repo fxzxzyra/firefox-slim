@@ -466,6 +466,7 @@ export const CustomizableWidgets = [
       win.MailIntegration.sendLinkForBrowser(win.gBrowser.selectedBrowser);
     },
   },
+#ifdef MOZ_PASSWORD_MANAGER
   {
     id: "logins-button",
     l10nId: "toolbar-button-logins",
@@ -474,6 +475,8 @@ export const CustomizableWidgets = [
       lazy.LoginHelper.openPasswordManager(window, { entryPoint: "Toolbar" });
     },
   },
+#endif
+
 ];
 
 if (
@@ -524,7 +527,8 @@ if (
   });
 }
 
-if (Services.prefs.getBoolPref("identity.fxaccounts.enabled")) {
+if (AppConstants.MOZ_FXA &&
+    Services.prefs.getBoolPref("identity.fxaccounts.enabled")) {
   CustomizableWidgets.push({
     id: "sync-button",
     l10nId: "toolbar-button-synced-tabs",

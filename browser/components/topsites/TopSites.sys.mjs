@@ -21,7 +21,9 @@ ChromeUtils.defineESModuleGetters(lazy, {
   NetUtil: "resource://gre/modules/NetUtil.sys.mjs",
   NewTabUtils: "resource://gre/modules/NewTabUtils.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
+#ifdef MOZ_NEWTAB
   Region: "resource://gre/modules/Region.sys.mjs",
+#endif
   RemoteSettings: "resource://services-settings/remote-settings.sys.mjs",
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
 });
@@ -64,10 +66,14 @@ const SEARCH_FILTERS = [
   "duckduckgo",
 ];
 
+#ifdef MOZ_NEWTAB
 const REMOTE_SETTING_DEFAULTS_PREF = "browser.topsites.useRemoteSetting";
+#endif
 const DEFAULT_SITES_OVERRIDE_PREF =
   "browser.newtabpage.activity-stream.default.sites";
+#ifdef MOZ_NEWTAB
 const DEFAULT_SITES_EXPERIMENTS_PREF_BRANCH = "browser.topsites.experiment.";
+#endif
 
 function getShortHostnameForCurrentSearch() {
   const url = lazy.NewTabUtils.shortHostname(
@@ -85,7 +91,7 @@ class _TopSites {
    */
   #initPromise = null;
   #searchShortcuts = [];
-  #sites = [];
+#literal   #sites = [];
 
   constructor() {
     this._tippyTopProvider = new TippyTopProvider();
@@ -150,11 +156,17 @@ class _TopSites {
     }
     // If the feed was previously disabled PREFS_INITIAL_VALUES was never received
     Services.obs.addObserver(this, "browser-search-engine-modified");
+#ifdef MOZ_NEWTAB
     Services.obs.addObserver(this, "browser-region-updated");
+#endif
     Services.obs.addObserver(this, "newtab-linkBlocked");
+#ifdef MOZ_NEWTAB
     Services.prefs.addObserver(REMOTE_SETTING_DEFAULTS_PREF, this);
+#endif
     Services.prefs.addObserver(DEFAULT_SITES_OVERRIDE_PREF, this);
+#ifdef MOZ_NEWTAB
     Services.prefs.addObserver(DEFAULT_SITES_EXPERIMENTS_PREF_BRANCH, this);
+#endif
     Services.prefs.addObserver(NO_DEFAULT_SEARCH_TILE_PREF, this);
     Services.prefs.addObserver(SEARCH_SHORTCUTS_ENGINES, this);
     Services.prefs.addObserver(TOP_SITES_ROWS_PREF, this);
@@ -171,11 +183,17 @@ class _TopSites {
       return;
     }
     Services.obs.removeObserver(this, "browser-search-engine-modified");
+#ifdef MOZ_NEWTAB
     Services.obs.removeObserver(this, "browser-region-updated");
+#endif
     Services.obs.removeObserver(this, "newtab-linkBlocked");
+#ifdef MOZ_NEWTAB
     Services.prefs.removeObserver(REMOTE_SETTING_DEFAULTS_PREF, this);
+#endif
     Services.prefs.removeObserver(DEFAULT_SITES_OVERRIDE_PREF, this);
+#ifdef MOZ_NEWTAB
     Services.prefs.removeObserver(DEFAULT_SITES_EXPERIMENTS_PREF_BRANCH, this);
+#endif
     Services.prefs.removeObserver(NO_DEFAULT_SEARCH_TILE_PREF, this);
     Services.prefs.removeObserver(SEARCH_SHORTCUTS_ENGINES, this);
     Services.prefs.removeObserver(TOP_SITES_ROWS_PREF, this);
@@ -210,9 +228,11 @@ class _TopSites {
         }
         this.refresh({ broadcast: true });
         break;
+#ifdef MOZ_NEWTAB
       case "browser-region-updated":
         this._readDefaults();
         break;
+#endif
       case "newtab-linkBlocked":
         this.frecentCache.expire();
         this.pinnedCache.expire();
@@ -221,7 +241,9 @@ class _TopSites {
       case "nsPref:changed":
         switch (data) {
           case DEFAULT_SITES_OVERRIDE_PREF:
+#ifdef MOZ_NEWTAB
           case REMOTE_SETTING_DEFAULTS_PREF:
+#endif
             this._readDefaults();
             break;
           case NO_DEFAULT_SEARCH_TILE_PREF:
@@ -239,11 +261,13 @@ class _TopSites {
             }
             this.refresh();
             break;
+#ifdef MOZ_NEWTAB
           default:
             if (data.startsWith(DEFAULT_SITES_EXPERIMENTS_PREF_BRANCH)) {
               this._readDefaults();
             }
             break;
+#endif
         }
         break;
     }
@@ -335,11 +359,14 @@ class _TopSites {
    * _readDefaults - sets DEFAULT_TOP_SITES
    */
   async _readDefaults({ isStartup = false } = {}) {
+#ifdef MOZ_NEWTAB
     this._useRemoteSetting = false;
 
     if (!Services.prefs.getBoolPref(REMOTE_SETTING_DEFAULTS_PREF)) {
+#endif
       let sites = Services.prefs.getStringPref(DEFAULT_SITES_OVERRIDE_PREF, "");
       await this.refreshDefaults(sites, { isStartup });
+#ifdef MOZ_NEWTAB
       return;
     }
 
@@ -382,6 +409,7 @@ class _TopSites {
     }
 
     await this.refresh({ isStartup });
+#endif
   }
 
   async refreshDefaults(sites, { isStartup = false } = {}) {
@@ -403,6 +431,7 @@ class _TopSites {
     await this.refresh({ isStartup });
   }
 
+#ifdef MOZ_NEWTAB
   async _getRemoteConfig(firstTime = true) {
     if (!this._remoteConfig) {
       this._remoteConfig = await lazy.RemoteSettings("top-sites");
@@ -487,6 +516,7 @@ class _TopSites {
 
     return result;
   }
+#endif
 
   /**
    * shouldFilterSearchTile - is default filtering enabled and does a given hostname match the user's default search engine?
@@ -522,9 +552,13 @@ class _TopSites {
         .filter(s => s); // Filter out empty strings
       const newInsertedShortcuts = [];
 
-      let shouldPin = this._useRemoteSetting
-        ? DEFAULT_TOP_SITES.filter(s => s.searchTopSite).map(s => s.hostname)
-        : Services.prefs.getStringPref(SEARCH_SHORTCUTS_ENGINES, "").split(",");
+      let shouldPin =
+#ifdef MOZ_NEWTAB
+        this._useRemoteSetting
+          ? DEFAULT_TOP_SITES.filter(s => s.searchTopSite).map(s => s.hostname)
+          :
+#endif
+        Services.prefs.getStringPref(SEARCH_SHORTCUTS_ENGINES, "").split(",");
       shouldPin = shouldPin
         .map(getSearchProvider)
         .filter(s => s && s.shortURL !== this._currentSearchHostname);

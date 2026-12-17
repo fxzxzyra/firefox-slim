@@ -1587,10 +1587,12 @@ void HTMLInputElement::BeforeSetForm(HTMLFormElement* aForm, bool aBindToTree) {
     RemoveFromRadioGroup();
   }
 
+#ifdef MOZ_PASSWORD_MANAGER
   // Dispatch event when <input> @form is set
   if (!aBindToTree) {
     MaybeDispatchLoginManagerEvents(aForm);
   }
+#endif
 }
 
 void HTMLInputElement::AfterClearForm(bool aUnbindOrDelete) {
@@ -4561,7 +4563,9 @@ nsresult HTMLInputElement::BindToTree(BindContext& aContext, nsINode& aParent) {
     SetupShadowTree(/* aNotify = */ false);
   }
 
+#ifdef MOZ_PASSWORD_MANAGER
   MaybeDispatchLoginManagerEvents(mForm);
+#endif
 
   return rv;
 }
@@ -4608,6 +4612,7 @@ ShadowRoot* HTMLInputElement::CreateShadowTreeFromLayoutIfNeeded() {
   return GetShadowRoot();
 }
 
+#ifdef MOZ_PASSWORD_MANAGER
 void HTMLInputElement::MaybeDispatchLoginManagerEvents(HTMLFormElement* aForm) {
   // Don't dispatch the event if the <input> is disconnected
   // or belongs to a disconnected form
@@ -4670,11 +4675,14 @@ void HTMLInputElement::MaybeDispatchLoginManagerEvents(HTMLFormElement* aForm) {
       target, eventType, CanBubble::eYes, ChromeOnlyDispatch::eYes);
   dispatcher->PostDOMEvent();
 }
+#endif
 
 void HTMLInputElement::UnbindFromTree(UnbindContext& aContext) {
+#ifdef MOZ_CREDENTIAL_STORAGE
   if (mType == FormControlType::InputPassword) {
     MaybeFireInputPasswordRemoved();
   }
+#endif
 
   // If we have a form and are unbound from it,
   // nsGenericHTMLFormControlElementWithState::UnbindFromTree() will unset the
@@ -4942,7 +4950,9 @@ void HTMLInputElement::HandleTypeChange(FormControlType aNewType,
     }
   }
 
+#ifdef MOZ_PASSWORD_MANAGER
   MaybeDispatchLoginManagerEvents(mForm);
+#endif
 
   if (IsInComposedDoc()) {
     if (mDoneCreating) {
@@ -7667,6 +7677,7 @@ already_AddRefed<NodeList> HTMLInputElement::GetLabelsInternal() {
   return nsGenericHTMLElement::LabelsInternal();
 }
 
+#ifdef MOZ_CREDENTIAL_STORAGE
 void HTMLInputElement::MaybeFireInputPasswordRemoved() {
   // We want this event to be fired only when the password field is removed
   // from the DOM tree, not when it is released (ex, tab is closed). So don't
@@ -7688,6 +7699,7 @@ void HTMLInputElement::MaybeFireInputPasswordRemoved() {
       *this, u"DOMInputPasswordRemoved"_ns, CanBubble::eNo,
       ChromeOnlyDispatch::eYes);
 }
+#endif
 
 void HTMLInputElement::UpdateRadioGroupState() {
   VisitGroup([](HTMLInputElement* aRadio) {

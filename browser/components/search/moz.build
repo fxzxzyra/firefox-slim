@@ -7,7 +7,6 @@ MOZ_SRC_FILES += [
     "OpenSearchManager.sys.mjs",
     "SearchOneOffs.sys.mjs",
     "SearchSERPTelemetry.sys.mjs",
-    "SearchUIUtils.sys.mjs",
     "SERPCategorization.sys.mjs",
 ]
 
@@ -33,3 +32,5 @@ SPHINX_TREES["/browser/search"] = "docs"
 
 with Files("**"):
     BUG_COMPONENT = ("Firefox", "Search")
+
+OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.search += ["SearchUIUtils.sys.mjs"]

@@ -96,9 +96,13 @@ void nsPluginArray::GetSupportedNames(nsTArray<nsString>& aRetval) {
 }
 
 bool nsPluginArray::ForceNoPlugins() {
+#ifdef MOZ_PDFJS
   return StaticPrefs::pdfjs_disabled() &&
          !nsContentUtils::ShouldResistFingerprinting(
              mWindow ? mWindow->GetDocShell() : nullptr, RFPTarget::PdfjsSpoof);
+#else
+  return true;
+#endif
 }
 
 NS_IMPL_CYCLE_COLLECTING_ADDREF(nsPluginArray)

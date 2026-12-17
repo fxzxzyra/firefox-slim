@@ -88,6 +88,7 @@ pub enum Error {
     #[error("The storage database has been closed")]
     DatabaseConnectionClosed,
 
+    #[cfg(feature = "sync")]
     #[error("Sync Error: {0}")]
     SyncError(String),
 }

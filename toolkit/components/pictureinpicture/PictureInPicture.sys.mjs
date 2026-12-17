@@ -14,10 +14,16 @@ XPCOMUtils.defineLazyServiceGetters(lazy, {
 });
 
 ChromeUtils.defineESModuleGetters(lazy, {
+#ifdef MOZ_BROWSER_MESSAGING
   ASRouter:
     // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
     "resource:///modules/asrouter/ASRouter.sys.mjs",
+#endif
+
+#ifdef MOZ_BROWSER_MESSAGING
   PageActions: "resource:///modules/PageActions.sys.mjs",
+#endif
+
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
 });
 
@@ -784,7 +790,10 @@ export var PictureInPicture = {
       (totalPipDisabled > 0 && lazy.RESPECT_PIP_DISABLED)
     ) {
       pipToggle.hidden = false;
+#ifdef MOZ_BROWSER_MESSAGING
       lazy.PageActions.sendPlacedInUrlbarTrigger(pipToggle);
+#endif
+
     } else {
       pipToggle.hidden = true;
     }
@@ -822,6 +831,7 @@ export var PictureInPicture = {
         return;
       } else if (pipCount === 1) {
         let eventExtraKeys = {};
+#ifdef MOZ_BROWSER_MESSAGING
         if (
           !Services.prefs.getBoolPref(TOGGLE_HAS_USED_PREF) &&
           lazy.ASRouter.initialized
@@ -849,6 +859,8 @@ export var PictureInPicture = {
             }
           }
         }
+#endif
+
         let actor = windowGlobal.getActor("PictureInPictureToggle");
         actor.sendAsyncMessage("PictureInPicture:UrlbarToggle", eventExtraKeys);
         return;

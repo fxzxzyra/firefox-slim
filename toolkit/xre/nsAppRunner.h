@@ -59,7 +59,9 @@ extern bool gIsGtest;
 
 extern bool gKioskMode;
 extern int gKioskMonitor;
+#ifdef MOZ_CONTENT_ANALYSIS
 extern bool gAllowContentAnalysisArgPresent;
+#endif
 
 namespace mozilla {
 nsresult AppInfoConstructor(const nsID& aIID, void** aResult);

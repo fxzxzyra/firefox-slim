@@ -29,7 +29,9 @@ let JSPROCESSACTORS = {
   // Runs the content-analysis DLP WebAssembly module in the privilegedabout
   // process. The module is compiled there under a non-system principal
   // because the parent process forbids wasm/eval regardless of principal.
+#ifdef MOZ_CONTENT_ANALYSIS
   ContentAnalysisWasm: {
+    enablePreference: "browser.contentanalysis.enabled",
     remoteTypes: ["privilegedabout"],
     parent: {
       esModuleURI: "resource://gre/modules/ContentAnalysisWasmParent.sys.mjs",
@@ -39,6 +41,7 @@ let JSPROCESSACTORS = {
     },
   },
 
+#endif
   ContentPrefs: {
     parent: {
       esModuleURI: "resource://gre/modules/ContentPrefServiceParent.sys.mjs",
@@ -64,6 +67,7 @@ let JSPROCESSACTORS = {
     },
   },
 
+#ifdef MOZ_ML
   // A single process (shared with translations) that manages machine learning engines.
   MLEngine: {
     remoteTypes: ["inference"],
@@ -78,6 +82,7 @@ let JSPROCESSACTORS = {
     enablePreference: "browser.ml.enable",
   },
 
+#endif
   ProcessConduits: {
     // "parent" remoteTypes is currently needed to support MV3 background service workers
     // also when extensions.webextensions.remote is set to false.
@@ -94,6 +99,7 @@ let JSPROCESSACTORS = {
     enablePreference: "extensions.backgroundServiceWorker.enabled",
   },
 
+#ifdef MOZ_ML
   // A single process (shared with MLEngine) that controls all of the translations.
   TranslationsEngine: {
     remoteTypes: ["inference"],
@@ -105,6 +111,8 @@ let JSPROCESSACTORS = {
     },
     enablePreference: "browser.translations.enable",
   },
+#endif
+
 };
 
 /**
@@ -393,6 +401,7 @@ let JSWINDOWACTORS = {
     safeForUntrustedWebProcess: true,
   },
 
+#ifdef MOZ_CREDENTIAL_STORAGE
   FormHandler: {
     parent: {
       esModuleURI: "resource://gre/actors/FormHandlerParent.sys.mjs",
@@ -407,6 +416,8 @@ let JSWINDOWACTORS = {
     allFrames: true,
     safeForUntrustedWebProcess: true,
   },
+#endif
+
 
   InlineSpellChecker: {
     parent: {
@@ -434,6 +445,7 @@ let JSWINDOWACTORS = {
     safeForUntrustedWebProcess: true,
   },
 
+#ifdef MOZ_PASSWORD_MANAGER
   LoginManager: {
     parent: {
       esModuleURI: "resource://gre/modules/LoginManagerParent.sys.mjs",
@@ -458,6 +470,8 @@ let JSWINDOWACTORS = {
     ],
     safeForUntrustedWebProcess: true,
   },
+#endif
+
 
   ManifestMessages: {
     child: {
@@ -493,6 +507,7 @@ let JSWINDOWACTORS = {
     safeForUntrustedWebProcess: true,
   },
 
+#ifdef MOZ_ML
   PageExtractor: {
     parent: {
       esModuleURI: "resource://gre/actors/PageExtractorParent.sys.mjs",
@@ -512,6 +527,7 @@ let JSWINDOWACTORS = {
     messageManagerGroups: ["browsers", "headless-browsers"],
     safeForUntrustedWebProcess: true,
   },
+#endif
 
   PopupAndRedirectBlocking: {
     parent: {
@@ -621,6 +637,7 @@ let JSWINDOWACTORS = {
     safeForUntrustedWebProcess: true,
   },
 
+#ifdef MOZ_ML
   // Determines if a page can be translated, and coordinates communication with the
   // translations engine.
   Translations: {
@@ -650,6 +667,7 @@ let JSWINDOWACTORS = {
     safeForUntrustedWebProcess: true,
   },
 
+#endif
   UAWidgets: {
     child: {
       esModuleURI: "moz-src:///toolkit/actors/UAWidgetsChild.sys.mjs",
@@ -685,7 +703,10 @@ let JSWINDOWACTORS = {
  * Note that turning on page data collection for snapshots currently disables
  * collection of generic page info for normal history entries. See bug 1740234.
  */
-if (!Services.prefs.getBoolPref("browser.pagedata.enabled", false)) {
+if (
+  !AppConstants.MOZ_PAGEDATA ||
+  !Services.prefs.getBoolPref("browser.pagedata.enabled", false)
+) {
   JSWINDOWACTORS.ContentMeta = {
     parent: {
       esModuleURI: "moz-src:///toolkit/actors/ContentMetaParent.sys.mjs",
@@ -800,6 +821,7 @@ if (AppConstants.platform != "android") {
     safeForUntrustedWebProcess: true,
   };
 
+#ifdef MOZ_PDFJS
   JSWINDOWACTORS.AboutPDF = {
     parent: {
       esModuleURI: "moz-src:///toolkit/actors/AboutPDFParent.sys.mjs",
@@ -813,7 +835,9 @@ if (AppConstants.platform != "android") {
     matches: ["about:pdf", "about:pdf?*", "about:pdf#*"],
     remoteTypes: ["privilegedabout"],
   };
+#endif
 
+#ifdef MOZ_ML
   JSWINDOWACTORS.AboutTranslations = {
     parent: {
       esModuleURI: "resource://gre/actors/AboutTranslationsParent.sys.mjs",
@@ -829,6 +853,7 @@ if (AppConstants.platform != "android") {
     matches: ["about:translations"],
     remoteTypes: ["privilegedabout"],
   };
+#endif
 
   JSWINDOWACTORS.ColorPicker = {
     parent: {

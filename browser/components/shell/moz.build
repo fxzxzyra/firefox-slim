@@ -137,7 +137,6 @@ if SOURCES:
 MOZ_SRC_FILES += [
     "HeadlessShell.sys.mjs",
     "ScreenshotChild.sys.mjs",
-    "ShellService.sys.mjs",
     "WindowsSetDefaultRedirect.sys.mjs",
 ]
 
@@ -164,3 +163,5 @@ with Files("docs/**"):
 
 with Files("**"):
     BUG_COMPONENT = ("Firefox", "Shell Integration")
+
+OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.shell += ["ShellService.sys.mjs"]

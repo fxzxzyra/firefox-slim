@@ -1,4 +1,7 @@
 {%- for type_def in type_definitions %}
+{% if let Some(flag) = type_def.cpp_ifdef() %}
+#ifdef {{ flag }}
+{% endif %}
 {% match type_def %}
 
 {%- when TypeDefinition::Simple(type_node) %}
@@ -43,5 +46,8 @@
 {#- TODO implement the other types #}
 
 {%- endmatch %}
+{% if type_def.cpp_ifdef().is_some() %}
+#endif
+{% endif %}
 
 {%- endfor %}

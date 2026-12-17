@@ -16,6 +16,11 @@
 #include "mozilla/widget/ThemeChangeKind.h"
 #include "nsIClipboard.h"
 #include "nsIWidget.h"
+#include "nsTHashSet.h"
+
+namespace mozilla::widget {
+using StringHashSet = nsTHashSet<nsString>;
+}  // namespace mozilla::widget
 
 namespace IPC {
 

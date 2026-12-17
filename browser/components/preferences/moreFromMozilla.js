@@ -137,6 +137,7 @@ var gMoreFromMozillaPane = {
       products.push(vpn);
     }
 
+#ifdef MOZ_FIREFOX_RELAY
     if (BrowserUtils.shouldShowPromo(BrowserUtils.PromoType.RELAY)) {
       const relay = {
         id: "firefox-relay",
@@ -151,6 +152,7 @@ var gMoreFromMozillaPane = {
       };
       products.push(relay);
     }
+#endif
 
     products.push({
       id: "mdn",

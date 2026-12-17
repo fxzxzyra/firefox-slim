@@ -51,7 +51,6 @@ DIRS += [
     "grid",
     "html",
     "jsurl",
-    "onnx",
     "mathml",
     "media",
     "midi",
@@ -126,3 +125,6 @@ LICENSED_UNDER += ["chromium"]
 LICENSED_UNDER["chromium"].paths = [
     "plugins",
 ]
+
+if CONFIG["MOZ_ML"]:
+    DIRS += ["onnx"]

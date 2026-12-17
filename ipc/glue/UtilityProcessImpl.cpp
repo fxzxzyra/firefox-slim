@@ -11,7 +11,9 @@
 
 #if defined(XP_WIN) && defined(MOZ_SANDBOX)
 #  include "mozilla/CpuInfo.h"
-#  include "mozilla/llama/LlamaRuntimeLinker.h"
+#  ifdef MOZ_ML
+#    include "mozilla/llama/LlamaRuntimeLinker.h"
+#  endif
 #  include "mozilla/sandboxTarget.h"
 #  include "WMF.h"
 #  include "WMFDecoderModule.h"
@@ -106,9 +108,11 @@ bool UtilityProcessImpl::Init(int aArgc, char* aArgv[]) {
     UtilityMediaServiceParent::WMFPreloadForSandbox();
   }
 
+#  ifdef MOZ_ML
   if (*sandboxingKind == SandboxingKind::HW_INFERENCE) {
     mozilla::llama::LlamaRuntimeLinker::Init();
   }
+#  endif
 
   // Go for it
   mozilla::SandboxTarget::Instance()->StartSandbox();

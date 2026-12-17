@@ -275,6 +275,7 @@ FormAutofillUtils = {
    */
   get isMLAutofillEnabled() {
     return (
+      AppConstants.MOZ_ML &&
       AppConstants.platform !== "android" && FormAutofillUtils.enableMLAutofill
     );
   },

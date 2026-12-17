@@ -64,10 +64,12 @@ dictionary InteractionData {
  * Confidence value of credit card fields. This is used by the native
  * Fathom Credit Card model to return the score to JS.
  */
+#ifdef MOZ_FORM_AUTOFILL
 dictionary FormAutofillConfidences {
   double ccNumber = 0;
   double ccName = 0;
 };
+#endif
 
 enum ResourceCacheType {
   "stylesheet",
@@ -922,8 +924,10 @@ partial namespace ChromeUtils {
   [NewObject]
   Promise<InteractionData> collectScrollingData();
 
+#ifdef MOZ_FORM_AUTOFILL
   [Throws]
   sequence<FormAutofillConfidences> getFormAutofillConfidences(sequence<Element> elements);
+#endif
 
   /**
    * Returns whether the background of the element is dark.

@@ -24,8 +24,6 @@ const lazy = XPCOMUtils.declareLazy({
   SearchStaticData:
     "moz-src:///toolkit/components/search/SearchStaticData.sys.mjs",
   UrlbarPrefs: "moz-src:///browser/components/urlbar/UrlbarPrefs.sys.mjs",
-  UrlbarProviderTopSites:
-    "moz-src:///browser/components/urlbar/UrlbarProviderTopSites.sys.mjs",
   UrlbarResult: "chrome://browser/content/urlbar/UrlbarResult.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
   cfrFeaturesUserPref: {
@@ -119,7 +117,7 @@ export class UrlbarProviderSearchTips extends UrlbarProvider {
 
   static get PRIORITY() {
     // Search tips are prioritized over the Places and top sites providers.
-    return lazy.UrlbarProviderTopSites.PRIORITY + 1;
+    return UrlbarUtils.ZERO_PREFIX_PRIORITY + 1;
   }
 
   /**

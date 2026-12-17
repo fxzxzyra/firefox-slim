@@ -2,6 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+
 /**
  * This module exports a component used to register search providers and manage
  * the connection between such providers and a UrlbarParentController.
@@ -85,6 +87,7 @@ var localProviderModules = [
   },
   {
     name: "UrlbarProviderAiChat",
+    enabled: AppConstants.MOZ_ML,
     module: "moz-src:///browser/components/urlbar/UrlbarProviderAiChat.sys.mjs",
     supportedSAPs: ["smartbar", "urlbar"],
   },
@@ -135,12 +138,15 @@ var localProviderModules = [
       "moz-src:///browser/components/urlbar/UrlbarProviderPrivateSearch.sys.mjs",
     supportedSAPs: ["searchbar", "urlbar"],
   },
+#ifdef MOZ_QUICKSUGGEST
   {
     name: "UrlbarProviderQuickSuggest",
     module:
       "moz-src:///browser/components/urlbar/UrlbarProviderQuickSuggest.sys.mjs",
     supportedSAPs: ["newtab_searchbar", "smartbar", "urlbar"],
   },
+#endif
+
   {
     name: "UrlbarProviderRecentSearches",
     module:
@@ -149,6 +155,7 @@ var localProviderModules = [
   },
   {
     name: "UrlbarProviderRemoteTabs",
+    enabled: AppConstants.MOZ_SERVICES_SYNC,
     module:
       "moz-src:///browser/components/urlbar/UrlbarProviderRemoteTabs.sys.mjs",
     supportedSAPs: ["smartbar", "urlbar"],
@@ -179,6 +186,7 @@ var localProviderModules = [
   },
   {
     name: "UrlbarProviderSemanticHistorySearch",
+    enabled: AppConstants.MOZ_ML,
     module:
       "moz-src:///browser/components/urlbar/UrlbarProviderSemanticHistorySearch.sys.mjs",
     supportedSAPs: ["smartbar", "urlbar"],
@@ -197,6 +205,7 @@ var localProviderModules = [
   },
   {
     name: "UrlbarProviderTopSites",
+    enabled: AppConstants.MOZ_NEWTAB,
     module:
       "moz-src:///browser/components/urlbar/UrlbarProviderTopSites.sys.mjs",
     supportedSAPs: ["urlbar"],
@@ -271,7 +280,7 @@ export class ProvidersManager {
     };
 
     for (let providerInfo of localProviderModules.filter(info =>
-      info.supportedSAPs.includes(sapName)
+      info.enabled !== false && info.supportedSAPs.includes(sapName)
     )) {
       let { [providerInfo.name]: providerClass } = ChromeUtils.importESModule(
         providerInfo.module

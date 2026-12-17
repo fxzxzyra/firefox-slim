@@ -41,12 +41,15 @@
         <toolbarbutton id="share-panel-qr-code"
                         class="subviewbutton subviewbutton-iconic"
                         data-l10n-id="share-panel-qr-code-2"/>
+#ifdef MOZ_FXA
         <toolbarbutton id="share-panel-send-to-device"
                         class="subviewbutton subviewbutton-iconic"
                         data-l10n-id="share-panel-send-to-device"/>
+#endif
       </vbox>
     </panelview>
 
+#ifdef MOZ_FXA
     <panelview id="share-panel-deviceView"
                class="PanelUI-subView"
                aria-labelledby="share-panel-deviceView-heading"
@@ -60,6 +63,7 @@
       <toolbarseparator/>
       <vbox id="share-panel-deviceView-body" class="panel-subview-body"/>
     </panelview>
+#endif
   </panelmultiview>
 </panel>
 </html:template>

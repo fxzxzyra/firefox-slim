@@ -101,7 +101,7 @@ async function clearProtectionsEvents() {
   Services.fog.testResetFOG();
 }
 
-add_task(async function checkTelemetryLoadEvents() {
+add_task({ skip_if: () => !AppConstants.MOZ_MORE_FROM_MOZILLA || !AppConstants.MOZ_FXA || !AppConstants.MOZ_PASSWORD_MANAGER }, async function checkTelemetryLoadEvents() {
   await SpecialPowers.pushPrefEnv({
     set: [
       ["browser.contentblocking.database.enabled", false],
@@ -139,7 +139,7 @@ let addArbitraryTimeout = async () => {
   await new Promise(c => setTimeout(c, 2000));
 };
 
-add_task(async function checkTelemetryClickEvents() {
+add_task({ skip_if: () => !AppConstants.MOZ_MORE_FROM_MOZILLA || !AppConstants.MOZ_FXA || !AppConstants.MOZ_PASSWORD_MANAGER }, async function checkTelemetryClickEvents() {
   await SpecialPowers.pushPrefEnv({
     set: [
       ["browser.contentblocking.database.enabled", true],
@@ -610,7 +610,7 @@ add_task(async function test_save_telemetry() {
 
 // Test that telemetry is sent if entrypoint param is included,
 // and test that it is recorded as default if entrypoint param is not properly included
-add_task(async function checkTelemetryLoadEventForEntrypoint() {
+add_task({ skip_if: () => !AppConstants.MOZ_MORE_FROM_MOZILLA || !AppConstants.MOZ_FXA || !AppConstants.MOZ_PASSWORD_MANAGER }, async function checkTelemetryLoadEventForEntrypoint() {
   await SpecialPowers.pushPrefEnv({
     set: [
       ["browser.contentblocking.database.enabled", false],
@@ -657,7 +657,7 @@ add_task(async function checkTelemetryLoadEventForEntrypoint() {
 
 // This test is skipping due to failures on try, it passes locally.
 // Test that telemetry is sent from the vpn card
-add_task(async function checkTelemetryClickEventsVPN() {
+add_task({ skip_if: () => !AppConstants.MOZ_MORE_FROM_MOZILLA || !AppConstants.MOZ_FXA || !AppConstants.MOZ_PASSWORD_MANAGER }, async function checkTelemetryClickEventsVPN() {
   if (Services.sysinfo.getProperty("name") != "Windows_NT") {
     ok(true, "User is on an unsupported platform, the vpn card will not show");
     return;
@@ -773,7 +773,7 @@ add_task(async function checkTelemetryClickEventsVPN() {
 
 // This test is skipping due to failures on try, it passes locally.
 // Test that telemetry is sent from the vpn banner
-add_task(async function checkTelemetryEventsVPNBanner() {
+add_task({ skip_if: () => !AppConstants.MOZ_MORE_FROM_MOZILLA || !AppConstants.MOZ_FXA || !AppConstants.MOZ_PASSWORD_MANAGER }, async function checkTelemetryEventsVPNBanner() {
   if (Services.sysinfo.getProperty("name") != "Windows_NT") {
     ok(true, "User is on an unsupported platform, the vpn card will not show");
     return;

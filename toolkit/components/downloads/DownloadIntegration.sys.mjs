@@ -17,7 +17,9 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   AsyncShutdown: "resource://gre/modules/AsyncShutdown.sys.mjs",
+#ifdef MOZ_CONTENT_ANALYSIS
   ContentAnalysisUtils: "resource://gre/modules/ContentAnalysisUtils.sys.mjs",
+#endif
   DeferredTask: "resource://gre/modules/DeferredTask.sys.mjs",
   DownloadSpamProtection:
     "moz-src:///browser/components/downloads/DownloadSpamProtection.sys.mjs",
@@ -506,6 +508,7 @@ export var DownloadIntegration = {
     });
   },
 
+#ifdef MOZ_CONTENT_ANALYSIS
   getContentAnalysisService() {
     // Do not use a lazy service getter for this, because tests set up different mocks,
     // so if multiple tests run that call into this we can end up calling into an old mock.
@@ -678,6 +681,8 @@ export var DownloadIntegration = {
       DownloadObserver._contentAnalysisInProgressDownloads.delete(download);
     }
   },
+
+#endif
 
   /**
    * Performs platform-specific operations when a download is done.

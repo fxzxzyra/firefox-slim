@@ -326,6 +326,7 @@ export class FfiConverterTypeStorageChanges extends FfiConverterArrayBuffer {
 /**
  * SyncedExtensionChange
  */
+#ifdef MOZ_SERVICES_SYNC
 export class SyncedExtensionChange {
     constructor(
         {
@@ -369,8 +370,11 @@ export class SyncedExtensionChange {
         )
     }
 }
+#endif
+
 
 // Export the FFIConverter object to make external types work.
+#ifdef MOZ_SERVICES_SYNC
 export class FfiConverterTypeSyncedExtensionChange extends FfiConverterArrayBuffer {
     static read(dataStream) {
         return new SyncedExtensionChange({
@@ -413,6 +417,8 @@ export class FfiConverterTypeSyncedExtensionChange extends FfiConverterArrayBuff
         }
     }
 }
+#endif
+
 
 /**
  * QuotaReason
@@ -682,6 +688,7 @@ export class FfiConverterOptionalString extends FfiConverterArrayBuffer {
 /**
  * WebExtStorageBridgedEngineInterface
  */
+#ifdef MOZ_SERVICES_SYNC
 export class WebExtStorageBridgedEngineInterface {
     /**
      * apply
@@ -772,10 +779,13 @@ export class WebExtStorageBridgedEngineInterface {
     }
 
 }
+#endif
+
 
 /**
  * WebExtStorageBridgedEngine
  */
+#ifdef MOZ_SERVICES_SYNC
 export class WebExtStorageBridgedEngine extends WebExtStorageBridgedEngineInterface {
     // Use `init` to instantiate this class.
     // DO NOT USE THIS CONSTRUCTOR DIRECTLY
@@ -1009,8 +1019,11 @@ export class WebExtStorageBridgedEngine extends WebExtStorageBridgedEngineInterf
     }
 
 }
+#endif
+
 
 // Export the FFIConverter object to make external types work.
+#ifdef MOZ_SERVICES_SYNC
 export class FfiConverterTypeWebExtStorageBridgedEngine extends FfiConverter {
     static lift(value) {
         const opts = {};
@@ -1043,10 +1056,13 @@ export class FfiConverterTypeWebExtStorageBridgedEngine extends FfiConverter {
         return 8;
     }
 }
+#endif
+
 
 
 
 // Export the FFIConverter object to make external types work.
+#ifdef MOZ_SERVICES_SYNC
 export class FfiConverterSequenceTypeSyncedExtensionChange extends FfiConverterArrayBuffer {
     static read(dataStream) {
         const len = dataStream.readInt32();
@@ -1089,6 +1105,8 @@ export class FfiConverterSequenceTypeSyncedExtensionChange extends FfiConverterA
         })
     }
 }
+#endif
+
 
 /**
  * WebExtStorageStoreInterface
@@ -1098,9 +1116,12 @@ export class WebExtStorageStoreInterface {
      * bridgedEngine
      * @returns {Promise<WebExtStorageBridgedEngine>}}
      */
+#ifdef MOZ_SERVICES_SYNC
     async bridgedEngine() {
       throw Error("bridgedEngine not implemented");
     }
+#endif
+
     /**
      * clear
      * @param {string} extId
@@ -1151,9 +1172,12 @@ export class WebExtStorageStoreInterface {
      * getSyncedChanges
      * @returns {Promise<Array.<SyncedExtensionChange>>}}
      */
+#ifdef MOZ_SERVICES_SYNC
     async getSyncedChanges() {
       throw Error("getSyncedChanges not implemented");
     }
+#endif
+
     /**
      * remove
      * @param {string} extId
@@ -1220,6 +1244,7 @@ export class WebExtStorageStore extends WebExtStorageStoreInterface {
      * bridgedEngine
      * @returns {Promise<WebExtStorageBridgedEngine>}}
      */
+#ifdef MOZ_SERVICES_SYNC
     async bridgedEngine() {
        
         const result = await UniFFIScaffolding.callAsyncWrapper(
@@ -1232,6 +1257,8 @@ export class WebExtStorageStore extends WebExtStorageStoreInterface {
             null,
         )
     }
+#endif
+
 
     /**
      * clear
@@ -1345,6 +1372,7 @@ export class WebExtStorageStore extends WebExtStorageStoreInterface {
      * getSyncedChanges
      * @returns {Promise<Array.<SyncedExtensionChange>>}}
      */
+#ifdef MOZ_SERVICES_SYNC
     async getSyncedChanges() {
        
         const result = await UniFFIScaffolding.callAsyncWrapper(
@@ -1357,6 +1385,8 @@ export class WebExtStorageStore extends WebExtStorageStoreInterface {
             FfiConverterTypeWebExtStorageApiError.lift.bind(FfiConverterTypeWebExtStorageApiError),
         )
     }
+#endif
+
 
     /**
      * remove

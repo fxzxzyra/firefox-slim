@@ -83,6 +83,9 @@ public:
 {{ lib.ifdef_start() }}
 
 {%- for cbi in lib.callback_interfaces %}
+{%- if let Some(cpp_ifdef) = cbi.cpp_ifdef %}
+#ifdef {{ cpp_ifdef }}
+{%- endif %}
 static StaticRefPtr<dom::UniFFICallbackHandler> {{ cbi.handler_var }};
 
 {%- for meth in cbi.methods %}
@@ -355,6 +358,10 @@ static {{ cbi.vtable_struct_type.type_name }} {{ cbi.vtable_var }} {
   {%- endfor %}
 };
 
+
+{%- if cbi.cpp_ifdef.is_some() %}
+#endif
+{%- endif %}
 {%- endfor %}
 {{ lib.ifdef_end() }}
 {%- endfor %}
@@ -365,6 +372,9 @@ void RegisterCallbackHandler(uint64_t aInterfaceId, UniFFICallbackHandler& aCall
 {{ lib.ifdef_start() }}
 
     {%- for cbi in lib.callback_interfaces %}
+{%- if let Some(cpp_ifdef) = cbi.cpp_ifdef %}
+#ifdef {{ cpp_ifdef }}
+{%- endif %}
     case {{ cbi.id }}: {
       if ({{ cbi.handler_var }}) {
         aError.ThrowUnknownError("[UniFFI] Callback handler already registered for {{ cbi.name }}"_ns);
@@ -377,7 +387,11 @@ void RegisterCallbackHandler(uint64_t aInterfaceId, UniFFICallbackHandler& aCall
     }
 
 
-    {%- endfor %}
+
+{%- if cbi.cpp_ifdef.is_some() %}
+#endif
+{%- endif %}
+{%- endfor %}
 {{ lib.ifdef_end() }}
     {%- endfor %}
 
@@ -393,6 +407,9 @@ void DeregisterCallbackHandler(uint64_t aInterfaceId, ErrorResult& aError) {
 {{ lib.ifdef_start() }}
 
     {%- for cbi in lib.callback_interfaces %}
+{%- if let Some(cpp_ifdef) = cbi.cpp_ifdef %}
+#ifdef {{ cpp_ifdef }}
+{%- endif %}
     case {{ cbi.id }}: {
       if (!{{ cbi.handler_var }}) {
         aError.ThrowUnknownError("[UniFFI] Callback handler not registered for {{ cbi.name }}"_ns);
@@ -404,7 +421,11 @@ void DeregisterCallbackHandler(uint64_t aInterfaceId, ErrorResult& aError) {
     }
 
 
-    {%- endfor %}
+
+{%- if cbi.cpp_ifdef.is_some() %}
+#endif
+{%- endif %}
+{%- endfor %}
 {{ lib.ifdef_end() }}
     {%- endfor %}
 

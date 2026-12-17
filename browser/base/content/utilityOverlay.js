@@ -67,7 +67,7 @@ Object.defineProperty(this, "BROWSER_NEW_TAB_URL", {
         return "about:privatebrowsing";
       }
     }
-    if (AIWindow.isAIWindowActive(window)) {
+    if (AppConstants.MOZ_ML && AIWindow.isAIWindowActive(window)) {
       return AIWindow.newTabURL;
     }
     return AboutNewTab.newTabURL;
@@ -432,7 +432,9 @@ function openAboutDialog() {
 }
 
 function openReferralsPage() {
-  Referrals.openReferralsTab(window, "help_menu");
+  if (AppConstants.MOZ_REFERRALS) {
+    Referrals.openReferralsTab(window, "help_menu");
+  }
 }
 
 async function openPreferences(paneID, extraArgs) {
@@ -538,6 +540,7 @@ function openFeedbackPage() {
 /**
  * Appends UTM parameters to then opens the SUMO URL for device migration.
  */
+#ifdef MOZ_BROWSER_MESSAGING
 function openSwitchingDevicesPage() {
   let url = getHelpLinkURL("switching-devices");
   let parsedUrl = new URL(url);
@@ -547,6 +550,8 @@ function openSwitchingDevicesPage() {
   parsedUrl.searchParams.set("utm_campaign", "migration");
   openTrustedLinkIn(parsedUrl.href, "tab");
 }
+#endif
+
 
 function buildHelpMenu() {
   document.getElementById("feedbackPage").disabled =
@@ -559,6 +564,7 @@ function buildHelpMenu() {
     !Services.policies.isAllowed("aboutSupport");
 
   document.getElementById("menu_referralsPage").hidden =
+    !AppConstants.MOZ_REFERRALS ||
     !Services.prefs.getBoolPref("browser.referrals.enabled");
 
   let supportMenu = Services.policies.getSupportMenu();

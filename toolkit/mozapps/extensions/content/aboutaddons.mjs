@@ -27,12 +27,14 @@ ChromeUtils.defineESModuleGetters(lazy, {
   recordDetailsViewTelemetry: "chrome://global/content/ml/Utils.sys.mjs",
 });
 
+#ifdef MOZ_ADDON_RECOMMENDATIONS
 XPCOMUtils.defineLazyPreferenceGetter(
   lazy,
   "LIST_RECOMMENDATIONS_ENABLED",
   "extensions.htmlaboutaddons.recommendations.enabled",
   false
 );
+#endif
 
 const DISABLED_THEMES_EXPANDED_PREF =
   "extensions.htmlaboutaddons.themes-listview.disabled-themes-expanded";
@@ -108,6 +110,7 @@ gViewController.defineView("list", async type => {
   list.setSections(sections);
   frag.appendChild(list);
 
+#ifdef MOZ_ADDON_RECOMMENDATIONS
   // Show recommendations for themes and extensions.
   if (
     lazy.LIST_RECOMMENDATIONS_ENABLED &&
@@ -123,6 +126,7 @@ gViewController.defineView("list", async type => {
     recommendations.render();
     frag.appendChild(recommendations);
   }
+#endif
 
   await list.render();
 
@@ -204,12 +208,14 @@ gViewController.defineView("updates", async param => {
   return list;
 });
 
+#ifdef MOZ_ADDON_RECOMMENDATIONS
 gViewController.defineView("discover", async () => {
   let discopane = document.createElement("discovery-pane");
   discopane.render();
   await document.l10n.translateFragment(discopane);
   return discopane;
 });
+#endif
 
 gViewController.defineView("shortcuts", async extensionId => {
   // Force the extension category to be selected, in the case of a reload,

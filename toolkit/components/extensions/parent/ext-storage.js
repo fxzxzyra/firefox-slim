@@ -5,6 +5,7 @@
 "use strict";
 
 ChromeUtils.defineESModuleGetters(this, {
+  AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
   AddonManagerPrivate: "resource://gre/modules/AddonManager.sys.mjs",
   ExtensionStorage: "resource://gre/modules/ExtensionStorage.sys.mjs",
   ExtensionStorageIDB: "resource://gre/modules/ExtensionStorageIDB.sys.mjs",
@@ -17,7 +18,10 @@ var { ignoreEvent } = ExtensionCommon;
 
 ChromeUtils.defineLazyGetter(this, "extensionStorageSync", () => {
   // TODO bug 1637465: Remove Kinto-based implementation.
-  if (Services.prefs.getBoolPref("webextensions.storage.sync.kinto")) {
+  if (
+    AppConstants.MOZ_SERVICES_SYNC &&
+    Services.prefs.getBoolPref("webextensions.storage.sync.kinto")
+  ) {
     const { extensionStorageSyncKinto } = ChromeUtils.importESModule(
       "resource://gre/modules/ExtensionStorageSyncKinto.sys.mjs"
     );

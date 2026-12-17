@@ -22,7 +22,6 @@ EXTRA_JS_MODULES.shared += [
     "shared/FieldScanner.sys.mjs",
     "shared/FormAutofillHandler.sys.mjs",
     "shared/FormAutofillHeuristics.sys.mjs",
-    "shared/FormAutofillML.sys.mjs",
     "shared/FormAutofillNameUtils.sys.mjs",
     "shared/FormAutofillSection.sys.mjs",
     "shared/FormAutofillUtils.sys.mjs",
@@ -48,3 +47,6 @@ LICENSED_UNDER["chromium"].paths = [
     "shared/FormAutofillHeuristics.sys.mjs",
     "shared/FormAutofillNameUtils.sys.mjs",
 ]
+
+if CONFIG["MOZ_ML"]:
+    EXTRA_JS_MODULES.shared += ["shared/FormAutofillML.sys.mjs"]

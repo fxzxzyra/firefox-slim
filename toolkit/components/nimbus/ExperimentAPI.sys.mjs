@@ -520,7 +520,9 @@ export const ExperimentAPI = new (class {
   }
 
   get aiFeaturesEnabled() {
-    return this.#prefValues.aiFeaturesEnabled === "available";
+    return (
+      AppConstants.MOZ_ML && this.#prefValues.aiFeaturesEnabled === "available"
+    );
   }
 
   /**

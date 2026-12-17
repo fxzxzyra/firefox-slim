@@ -76,6 +76,7 @@ pub struct BuiltinTypes {
 #[map_node(namespaces::map_namespace)]
 #[template(path = "js/Module.sys.mjs", escape = "none")]
 pub struct Namespace {
+    pub cpp_ifdef: Option<String>,
     pub name: String,
     pub docstring: Option<String>,
     pub functions: Vec<Function>,
@@ -273,6 +274,7 @@ pub struct ObjectTraitImpl {
 // A `PointerType` const to define in the C++ code
 #[derive(Debug, Clone, Node)]
 pub struct PointerType {
+    pub cpp_ifdef: Option<String>,
     pub id: u64,
     pub name: String,
     pub label: String,
@@ -291,6 +293,7 @@ pub struct PointerTypeTraitInterfaceInfo {
 // A Scaffolding call implemented in the C++ code
 #[derive(Debug, Clone, Node)]
 pub struct ScaffoldingCall {
+    pub cpp_ifdef: Option<String>,
     pub id: u64,
     pub ffi_func: FfiFunction,
     pub arguments: Vec<Argument>,
@@ -300,6 +303,7 @@ pub struct ScaffoldingCall {
 // Used to generate the C++ callback interface code
 #[derive(Debug, Clone, Node)]
 pub struct CppCallbackInterface {
+    pub cpp_ifdef: Option<String>,
     pub id: u64,
     pub name: String,
     /// C++ class that handles:
@@ -408,6 +412,7 @@ pub struct VTableMethod {
 #[map_node(from(general::Callable))]
 #[map_node(callables::map_callable)]
 pub struct Callable {
+    pub cpp_ifdef: Option<String>,
     pub id: u64,
     pub name: String,
     pub async_data: Option<AsyncData>,
@@ -501,7 +506,9 @@ pub enum Literal {
 
 #[derive(Debug, Clone, MapNode, Node, Eq, PartialEq, Hash)]
 #[map_node(from(general::TypeNode))]
+#[map_node(types::map_type_node)]
 pub struct TypeNode {
+    pub cpp_ifdef: Option<String>,
     pub id: u64,
     pub ty: Type,
     pub canonical_name: String,

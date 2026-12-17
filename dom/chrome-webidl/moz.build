@@ -52,7 +52,6 @@ WEBIDL_FILES = [
     "ClonedErrorHolder.webidl",
     "CollectorLogAnalyzer.webidl",
     "ConsoleInstance.webidl",
-    "ContentAnalysis.webidl",
     "CSSAppearanceBaseRule.webidl",
     "CSSCustomPropertyRegisteredEvent.webidl",
     "DebuggerNotification.webidl",
@@ -134,7 +133,7 @@ if CONFIG["MOZ_BUILD_APP"] != "mobile/android":
         "UniFFI.webidl",
     ]
 
-if CONFIG["MOZ_WIDGET_TOOLKIT"] != "android":
+if CONFIG["MOZ_ML"] and CONFIG["MOZ_WIDGET_TOOLKIT"] != "android":
     WEBIDL_FILES += [
         "HWInference.webidl",
         "TextGenerator.webidl",
@@ -155,3 +154,6 @@ if CONFIG["MOZ_WEBRTC"]:
     WEBIDL_FILES += [
         "WebrtcGlobalInformation.webidl",
     ]
+
+if CONFIG["MOZ_CONTENT_ANALYSIS"]:
+    WEBIDL_FILES += ["ContentAnalysis.webidl"]

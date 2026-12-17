@@ -26,18 +26,25 @@ MOZ_SRC_FILES += [
     "ArchiveUtils.sys.mjs",
     "BackupError.mjs",
     "BackupResources.sys.mjs",
-    "BackupService.sys.mjs",
     "MeasurementUtils.sys.mjs",
     "resources/AddonsBackupResource.sys.mjs",
     "resources/BackupResource.sys.mjs",
     "resources/BookmarksBackupResource.sys.mjs",
     "resources/CookiesBackupResource.sys.mjs",
-    "resources/CredentialsAndSecurityBackupResource.sys.mjs",
     "resources/FormHistoryBackupResource.sys.mjs",
-    "resources/MiscDataBackupResource.sys.mjs",
     "resources/PlacesBackupResource.sys.mjs",
     "resources/PreferencesBackupResource.sys.mjs",
     "resources/SelectableProfileBackupResource.sys.mjs",
     "resources/SessionStoreBackupResource.sys.mjs",
     "resources/SiteSettingsBackupResource.sys.mjs",
 ]
+
+OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.backup += [
+    "BackupService.sys.mjs",
+]
+
+OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.backup.resources += [
+    "resources/CredentialsAndSecurityBackupResource.sys.mjs",
+]
+
+OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.backup.resources += ["resources/MiscDataBackupResource.sys.mjs"]

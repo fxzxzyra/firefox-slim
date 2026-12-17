@@ -64,6 +64,7 @@ export class AboutNewTabParent extends JSWindowActorParent {
   async receiveMessage(message) {
     switch (message.name) {
       case "AboutNewTabVisible":
+
         {
           const browsingContext = this.browsingContext;
           // for all of the await's within this switch

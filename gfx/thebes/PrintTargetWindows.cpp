@@ -14,7 +14,9 @@
 #include "mozilla/gfx/HelpersSkia.h"
 #include "mozilla/gfx/InlineTranslator.h"
 #include "nsCoord.h"
+#ifdef MOZ_CONTENT_ANALYSIS
 #include "nsIContentAnalysis.h"
+#endif
 #include "nsIWidget.h"
 #include "nsIWindowMediator.h"
 #include "nsPIDOMWindow.h"
@@ -143,6 +145,7 @@ nsresult PrintTargetWindows::BeginPrinting(const nsAString& aTitle,
   // printer wants to pop up a dialog window (to get a file name to save to, for
   // example). Setting the foreground window to any browser window seems to work
   // around this. See bug 1980225.
+#ifdef MOZ_CONTENT_ANALYSIS
   if (nsIContentAnalysis::MightBeActive() &&
       StaticPrefs::browser_contentanalysis_print_set_foreground_window()) {
     nsCOMPtr<nsIWindowMediator> winMediator =
@@ -168,6 +171,7 @@ nsresult PrintTargetWindows::BeginPrinting(const nsAString& aTitle,
       }
     }
   }
+#endif
   // If the user selected Microsoft Print to PDF or XPS Document Printer, then
   // the following StartDoc call will put up a dialog window to prompt the
   // user to provide the name and location of the file to be saved.  A zero or

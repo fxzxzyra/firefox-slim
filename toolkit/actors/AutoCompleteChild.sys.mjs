@@ -197,7 +197,7 @@ export class AutoCompleteChild extends JSWindowActorChild {
   }
 
   // Store the input to interested autocomplete providers mapping
-  #providersByInput = new WeakMap();
+#literal   #providersByInput = new WeakMap();
 
   // This functions returns the interested providers that have called
   // `markAsAutoCompletableField` for the given input and also the hard-coded
@@ -205,11 +205,14 @@ export class AutoCompleteChild extends JSWindowActorChild {
   providersByInput(input) {
     const providers = new Set(this.#providersByInput.get(input));
 
+#ifdef MOZ_PASSWORD_MANAGER
     if (input.hasBeenTypePassword) {
       providers.add(
         input.documentGlobal.windowGlobalChild.getActor("LoginManager")
       );
-    } else {
+    } else
+#endif
+    {
       // The current design is that FormHistory doesn't call `markAsAutoCompletable`
       // for every eligilbe input. Instead, when FormFillController receives a focus event,
       // it would control the <input> if the <input> is eligible to show form history.
@@ -256,7 +259,7 @@ export class AutoCompleteChild extends JSWindowActorChild {
   // Record the current ongoing search request. This is used by stopSearch
   // to prevent notifying the autocomplete controller after receiving search request
   // results that were issued prior to the call to stop the search.
-  #ongoingSearches = new Set();
+#literal   #ongoingSearches = new Set();
 
   async startSearch(searchString, input, listener) {
     // For all the autocomplete entry providers that previsouly marked

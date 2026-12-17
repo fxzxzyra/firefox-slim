@@ -211,6 +211,7 @@ support-files = [
 https_first_disabled = true
 
 ["browser_isProbablyASignUpForm.js"]
+skip-if = ["!firefox_relay"]
 support-files = ["form_signup_detection.html"]
 
 ["browser_localip_frame.js"]
@@ -245,15 +246,19 @@ skip-if = [
 ]
 
 ["browser_relay_signup_flow.js"]
+skip-if = ["!firefox_relay"]
 support-files = ["browser_relay_utils.js"]
 
 ["browser_relay_signup_flow_showToAllBrowsers.js"]
+skip-if = ["!firefox_relay"]
 support-files = ["browser_relay_utils.js"]
 
 ["browser_relay_telemetry.js"]
+skip-if = ["!firefox_relay"]
 support-files = ["browser_relay_utils.js"]
 
 ["browser_relay_use.js"]
+skip-if = ["!firefox_relay"]
 support-files = ["browser_relay_utils.js"]
 
 ["browser_rust_storage_primary_password.js"]
@@ -262,6 +267,7 @@ skip-if = [
 ]
 
 ["browser_telemetry_SignUpFormRuleset.js"]
+skip-if = ["!firefox_relay"]
 
 ["browser_test_changeContentInputValue.js"]
 

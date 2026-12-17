@@ -18,15 +18,21 @@ ChromeUtils.defineESModuleGetters(lazy, {
   FirstStartup: "resource://gre/modules/FirstStartup.sys.mjs",
   HeadlessShell: "moz-src:///browser/components/shell/HeadlessShell.sys.mjs",
   HomePage: "resource:///modules/HomePage.sys.mjs",
+#ifdef MOZ_BROWSER_MESSAGING
   LaterRun: "resource:///modules/LaterRun.sys.mjs",
+#endif
+
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   SearchUIUtils: "moz-src:///browser/components/search/SearchUIUtils.sys.mjs",
   SessionStartup:
     "moz-src:///browser/components/sessionstore/SessionStartup.sys.mjs",
   ShellService: "moz-src:///browser/components/shell/ShellService.sys.mjs",
+#ifdef MOZ_BROWSER_MESSAGING
   SpecialMessageActions:
     "resource://messaging-system/lib/SpecialMessageActions.sys.mjs",
+#endif
+
 });
 
 /**
@@ -46,6 +52,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
  */
 function canOpenAsSmartWindow(forcePrivate = false) {
   return (
+    AppConstants.MOZ_ML &&
     !forcePrivate &&
     lazy.AIWindow.shouldOpenAsSmartWindow() &&
     lazy.AuthProvider.hasToUConsent
@@ -777,7 +784,11 @@ nsBrowserContentHandler.prototype = {
   // For the startup version of this function, please use getFirstWindowArgs().
   // See Bug 1642039 for more information.
   getNewWindowArgs(skipStartPage = false) {
+#ifdef MOZ_BROWSER_MESSAGING
     var page = lazy.LaterRun.getURL();
+#else
+    var page = "";
+#endif
     if (page == "about:blank") {
       page = "";
     }
@@ -865,6 +876,7 @@ nsBrowserContentHandler.prototype = {
           case OVERRIDE_NEW_PROFILE:
             // New profile.
             gFirstRunProfile = true;
+#ifdef MOZ_BROWSER_MESSAGING
             overridePage = Services.urlFormatter.formatURLPref(
               "startup.homepage_welcome_url"
             );
@@ -873,6 +885,8 @@ nsBrowserContentHandler.prototype = {
             );
             // Turn on 'later run' pages for new profiles.
             lazy.LaterRun.enable(lazy.LaterRun.ENABLE_REASON_NEW_PROFILE);
+
+#endif
             break;
           case OVERRIDE_NEW_MSTONE: {
             // Check whether we will restore a session. If we will, we assume
@@ -883,6 +897,7 @@ nsBrowserContentHandler.prototype = {
             willRestoreSession =
               lazy.SessionStartup.isAutomaticRestoreEnabled();
 
+#ifdef MOZ_BROWSER_MESSAGING
             overridePage = Services.urlFormatter.formatURLPref(
               "startup.homepage_override_url"
             );
@@ -1005,8 +1020,10 @@ nsBrowserContentHandler.prototype = {
               }
 
               lazy.LaterRun.enable(lazy.LaterRun.ENABLE_REASON_UPDATE_APPLIED);
+
             }
 
+#endif
             // Send the update ping to signal that the update was successful.
             // Only do this if the update is installed right now.
             // The following code is ran asynchronously, but we won't await on it
@@ -1035,7 +1052,10 @@ nsBrowserContentHandler.prototype = {
               { fetchState: () => ({ progress }) }
             );
 
+#ifdef MOZ_BROWSER_MESSAGING
             overridePage = overridePage.replace("%OLD_VERSION%", old_mstone);
+#endif
+
             break;
           }
           case OVERRIDE_NEW_BUILD_ID: {
@@ -1053,7 +1073,10 @@ nsBrowserContentHandler.prototype = {
               Glean.update.previousBuildId.set(old_buildId);
               GleanPings.update.submit("success");
 
+#ifdef MOZ_BROWSER_MESSAGING
               lazy.LaterRun.enable(lazy.LaterRun.ENABLE_REASON_UPDATE_APPLIED);
+#endif
+
             }
             break;
           }
@@ -1111,9 +1134,13 @@ nsBrowserContentHandler.prototype = {
       }
     }
 
+#ifdef MOZ_BROWSER_MESSAGING
     if (!additionalPage) {
       additionalPage = lazy.LaterRun.getURL() || "";
+
     }
+#endif
+
 
     if (additionalPage && additionalPage != "about:blank") {
       if (overridePage) {
@@ -1664,6 +1691,7 @@ nsDefaultCommandLineHandler.prototype = {
     // modified to populate `opaqueRelaunchData` or the Messaging System
     // modified to use the callback directly, we will need to revisit
     // this assumption.
+#ifdef MOZ_BROWSER_MESSAGING
     if (opaqueRelaunchData && winForAction) {
       // Without dispatch, `OPEN_URL` with `where: "tab"` does not work on relaunch.
       Services.tm.dispatchToMainThread(() => {
@@ -1673,6 +1701,8 @@ nsDefaultCommandLineHandler.prototype = {
         );
       });
     }
+#endif
+
   },
 
   /* nsICommandLineHandler */

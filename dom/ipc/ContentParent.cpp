@@ -36,7 +36,9 @@
 #include "mozilla/BasePrincipal.h"
 #include "mozilla/Casting.h"
 #include "mozilla/ClearOnShutdown.h"
+#ifdef MOZ_CONTENT_ANALYSIS
 #include "mozilla/ClipboardContentAnalysisParent.h"
+#endif
 #include "mozilla/ClipboardReadRequestParent.h"
 #include "mozilla/ClipboardWriteRequestParent.h"
 #include "mozilla/CmdLineAndEnvUtils.h"
@@ -154,13 +156,13 @@
 #include "mozilla/glean/IpcMetrics.h"
 #include "mozilla/glean/PFOGTransport.h"
 #include "mozilla/hal_sandbox/PHalParent.h"
-#ifndef ANDROID
+#if defined(MOZ_ML) && !defined(ANDROID)
 #  include "mozilla/hwinference/HWInferenceParent.h"
 #  include "mozilla/hwinference/HWInferenceProcess.h"
 #  ifdef MOZ_WEBSPEECH
 #    include "mozilla/hwinference/PSpeechRecognitionChild.h"
 #  endif
-#endif  // !ANDROID
+#endif  // MOZ_ML && !ANDROID
 #include "mozilla/intl/L10nRegistry.h"
 #include "mozilla/intl/LocaleService.h"
 #include "mozilla/intl/OSPreferences.h"
@@ -224,7 +226,9 @@
 #include "nsIBrowserDOMWindow.h"
 #include "nsICaptivePortalService.h"
 #include "nsIClipboard.h"
+#ifdef MOZ_CONTENT_ANALYSIS
 #include "nsIContentAnalysis.h"
+#endif
 #include "nsIContentSecurityPolicy.h"
 #include "nsICookie.h"
 #include "nsICookieNotification.h"
@@ -1142,6 +1146,7 @@ static nsIDocShell* GetOpenerDocShellHelper(Element* aFrameElement) {
   return docShell;
 }
 
+#ifdef MOZ_CONTENT_ANALYSIS
 mozilla::ipc::IPCResult ContentParent::RecvCreateClipboardContentAnalysis(
     Endpoint<PClipboardContentAnalysisParent>&& aParentEndpoint) {
   if (mClipboardContentAnalysisCreated) {
@@ -1174,6 +1179,7 @@ mozilla::ipc::IPCResult ContentParent::RecvCreateClipboardContentAnalysis(
   return IPC_OK();
 }
 
+#endif
 mozilla::ipc::IPCResult ContentParent::RecvCreateGMPService() {
   Endpoint<PGMPServiceParent> parent;
   Endpoint<PGMPServiceChild> child;
@@ -1916,11 +1922,11 @@ void ContentParent::ActorDestroy(ActorDestroyReason why) {
     fss->Forget(ChildID());
   }
 
-#ifndef ANDROID
+#if defined(MOZ_ML) && !defined(ANDROID)
   // A process that dies never sends its ReleaseHWInferenceConnection.
   mHWInferenceConnections = 0;
   mHWInferenceKeepAlive = nullptr;
-#endif  // !ANDROID
+#endif  // MOZ_ML && !ANDROID
 
   if (why == NormalShutdown && !mCalledClose) {
     // If we shut down normally but haven't called Close, assume somebody
@@ -2613,7 +2619,9 @@ ContentParent::ContentParent(const RemoteType& aRemoteType)
       mIsInputPriorityEventEnabled(false),
       mIsInPool(false),
       mGMPCreated(false),
+#ifdef MOZ_CONTENT_ANALYSIS
       mClipboardContentAnalysisCreated(false),
+#endif
 #ifdef MOZ_DIAGNOSTIC_ASSERT_ENABLED
       mBlockShutdownCalled(false),
 #endif
@@ -5212,7 +5220,7 @@ mozilla::ipc::IPCResult ContentParent::RecvCreateAudioIPCConnection(
   return IPC_OK();
 }
 
-#ifndef ANDROID
+#if defined(MOZ_ML) && !defined(ANDROID)
 void ContentParent::EnsureHWInferenceConnection() {
   // Re-acquiring unconditionally: a no-op when the process and its actor are
   // up, and what recovers when either went away under us.
@@ -5259,7 +5267,7 @@ mozilla::ipc::IPCResult ContentParent::RecvReleaseHWInferenceConnection() {
   }
   return IPC_OK();
 }
-#endif  // !ANDROID
+#endif  // MOZ_ML && !ANDROID
 
 already_AddRefed<extensions::PExtensionsParent>
 ContentParent::AllocPExtensionsParent() {

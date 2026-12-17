@@ -2511,9 +2511,14 @@ export class _ASRouter {
 
     let message = null;
     const PromoInfo = {
+#ifdef MOZ_MORE_FROM_MOZILLA
       VPN: { enabledPref: "browser.vpn_promo.enabled" },
+#endif
       PIN: { enabledPref: "browser.promo.pin.enabled" },
+#ifdef MOZ_FIREFOX_RELAY
       RELAY: { enabledPref: "browser.promo.relay.enabled" },
+#endif
+
     };
     await this.loadMessagesFromAllProviders();
 
@@ -2533,9 +2538,14 @@ export class _ASRouter {
         m =>
           !(
             m.template === "pb_newtab" &&
-            !Services.prefs.getBoolPref(
-              PromoInfo[m.content?.promoType]?.enabledPref,
-              true
+            (
+#ifndef MOZ_MORE_FROM_MOZILLA
+              m.content?.promoType === "VPN" ||
+#endif
+              !Services.prefs.getBoolPref(
+                PromoInfo[m.content?.promoType]?.enabledPref,
+                true
+              )
             )
           )
       ),

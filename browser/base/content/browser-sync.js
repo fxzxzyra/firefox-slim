@@ -3,10 +3,14 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 const {
+#ifdef MOZ_MORE_FROM_MOZILLA
   FX_MONITOR_OAUTH_CLIENT_ID,
+#endif
   FX_RELAY_OAUTH_CLIENT_ID,
   SCOPE_APP_SYNC,
+#ifdef MOZ_MORE_FROM_MOZILLA
   VPN_OAUTH_CLIENT_ID,
+#endif
 } = ChromeUtils.importESModule(
   "resource://gre/modules/FxAccountsCommon.sys.mjs"
 );
@@ -42,20 +46,34 @@ const APP_MENU_SIGN_IN_PROMO_DISMISSED_PREF =
 
 // Campaign params shared by every product CTA in the Mozilla account toolbar
 // panel. The per-variant utm_content is added by gSync._ctaURL.
+#if defined(MOZ_MORE_FROM_MOZILLA) || defined(MOZ_FIREFOX_RELAY)
 const FXA_CTA_UTM_PARAMS = {
   utm_medium: "referral",
   utm_source: "firefox-desktop",
   utm_campaign: "toolbar",
 };
+#endif
 
 // Locales are intentionally omitted: all three sites redirect to the visitor's
 // locale, and hardcoding one would send non-English users to English pages.
+#ifdef MOZ_MORE_FROM_MOZILLA
 const MONITOR_NEW_USER_URL = "https://monitor.mozilla.org/";
+#endif
+#ifdef MOZ_MORE_FROM_MOZILLA
 const MONITOR_EXISTING_USER_URL = "https://monitor.mozilla.org/user/dashboard/";
+#endif
+#ifdef MOZ_FIREFOX_RELAY
 const RELAY_NEW_USER_URL = "https://relay.firefox.com/";
+#endif
+#ifdef MOZ_FIREFOX_RELAY
 const RELAY_EXISTING_USER_URL = "https://relay.firefox.com/accounts/profile/";
+#endif
+#ifdef MOZ_MORE_FROM_MOZILLA
 const VPN_NEW_USER_URL = "https://www.mozilla.org/products/vpn/";
+#endif
+#ifdef MOZ_MORE_FROM_MOZILLA
 const VPN_EXISTING_USER_URL = "https://www.mozilla.org/products/vpn/download/";
+#endif
 
 this.SyncedTabsPanelList = class SyncedTabsPanelList {
   static sRemoteTabsDeckIndices = {
@@ -1574,7 +1592,9 @@ var gSync = {
     // to show some different text to the user
     if (this.FXA_CTA_MENU_ENABLED) {
       this.updateFxAPanel(UIState.get());
+#if defined(MOZ_MORE_FROM_MOZILLA) || defined(MOZ_FIREFOX_RELAY)
       this.updateCTAPanel();
+#endif
     }
 
     const avatarIconVariant =
@@ -1982,15 +2002,22 @@ var gSync = {
       case "PanelUI-fxa-menu-account-signout-button":
         this.disconnect();
         break;
+#ifdef MOZ_MORE_FROM_MOZILLA
       case "PanelUI-fxa-menu-monitor-button":
         this.openMonitorLink(button);
         break;
+#endif
+#ifdef MOZ_FIREFOX_RELAY
       case "PanelUI-fxa-menu-relay-button":
         this.openRelayLink(button);
         break;
+#endif
+
+#ifdef MOZ_MORE_FROM_MOZILLA
       case "PanelUI-fxa-menu-vpn-button":
         this.openVPNLink(button);
         break;
+#endif
       case "PanelUI-fxa-menu-sendtab-sign-in-button":
         this.signInToSync(button);
         break;
@@ -2042,7 +2069,9 @@ var gSync = {
     this.updateSyncStatus(state);
     this.updateFxAPanel(state);
     this.ensureFxaDevices();
+#if defined(MOZ_MORE_FROM_MOZILLA) || defined(MOZ_FIREFOX_RELAY)
     this.fetchListOfOAuthClients();
+#endif
   },
 
   // Ensure we have *something* in `fxAccounts.device.recentDeviceList` as some
@@ -2093,6 +2122,7 @@ var gSync = {
    *
    * @returns {Promise<boolean>} - Resolves to true if successful, false otherwise.
    */
+#if defined(MOZ_MORE_FROM_MOZILLA) || defined(MOZ_FIREFOX_RELAY)
   async fetchListOfOAuthClients() {
     if (!this.isSignedIn) {
       console.info("Skipping fetching other attached clients");
@@ -2106,6 +2136,8 @@ var gSync = {
       return false;
     }
   },
+#endif
+
 
   async toggleAccountPanel(anchor = null, aEvent) {
     // Don't show the panel if the window is in customization mode.
@@ -2157,24 +2189,22 @@ var gSync = {
         return;
       }
 
-      // If we're signed out but have the PXI pref enabled
-      // we should show the PXI panel instead of taking the user
-      // straight to FxA sign-in
+      this.updateFxAPanel(UIState.get());
+#if defined(MOZ_MORE_FROM_MOZILLA) || defined(MOZ_FIREFOX_RELAY)
       if (this.FXA_CTA_MENU_ENABLED) {
-        this.updateFxAPanel(UIState.get());
         this.updateCTAPanel(anchor);
-        PanelUI.showSubView("PanelUI-fxa", anchor, aEvent);
-      } else {
-        this.updateFxAPanel(UIState.get());
-        PanelUI.showSubView("PanelUI-fxa", anchor, aEvent);
       }
+#endif
+      PanelUI.showSubView("PanelUI-fxa", anchor, aEvent);
       return;
     }
     // If the user is signed in and we have the PXI pref enabled then add
     // the pxi panel to the existing toolbar
+#if defined(MOZ_MORE_FROM_MOZILLA) || defined(MOZ_FIREFOX_RELAY)
     if (this.FXA_CTA_MENU_ENABLED) {
       this.updateCTAPanel(anchor);
     }
+#endif
 
     if (!gFxaToolbarAccessed) {
       Services.prefs.setBoolPref("identity.fxaccounts.toolbar.accessed", true);
@@ -3993,10 +4023,14 @@ var gSync = {
    *  @returns {boolean}
    *   Returns true/false whether the current account has the associated client
    */
+#if defined(MOZ_MORE_FROM_MOZILLA) || defined(MOZ_FIREFOX_RELAY)
   hasClientForId(clientId) {
     return this._attachedClients?.some(c => !!c.id && c.id === clientId);
   },
+#endif
 
+
+#if defined(MOZ_MORE_FROM_MOZILLA) || defined(MOZ_FIREFOX_RELAY)
   updateCTAPanel(anchor) {
     const mainPanelEl = PanelMultiView.getViewNode(
       document,
@@ -4017,6 +4051,7 @@ var gSync = {
       return;
     }
 
+#ifdef MOZ_MORE_FROM_MOZILLA
     // Monitor checks
     let monitorPanelEl = PanelMultiView.getViewNode(
       document,
@@ -4036,6 +4071,8 @@ var gSync = {
       descriptionId: "appmenuitem-monitor-description2",
     });
 
+#endif
+#ifdef MOZ_FIREFOX_RELAY
     // Relay checks
     let relayPanelEl = PanelMultiView.getViewNode(
       document,
@@ -4057,6 +4094,9 @@ var gSync = {
       descriptionId: "appmenuitem-relay-description2",
     });
 
+
+#endif
+#ifdef MOZ_MORE_FROM_MOZILLA
     // VPN checks
     let VpnPanelEl = PanelMultiView.getViewNode(
       document,
@@ -4077,6 +4117,7 @@ var gSync = {
       descriptionId: "appmenuitem-vpn-description5",
     });
 
+#endif
     let privacyToolsSeparatorEl = PanelMultiView.getViewNode(
       document,
       "PanelUI-fxa-menu-privacy-tools-separator"
@@ -4085,6 +4126,8 @@ var gSync = {
 
     mainPanelEl.hidden = false;
   },
+#endif
+
 
   /**
    * Updates the title and description of a privacy tools CTA button depending
@@ -4104,6 +4147,7 @@ var gSync = {
    * @param {string} options.descriptionId
    *   Fluent id for the default (promo) description.
    */
+#if defined(MOZ_MORE_FROM_MOZILLA) || defined(MOZ_FIREFOX_RELAY)
   updateCTAButtonStrings(
     buttonEl,
     { inUse, titleId, inUseTitleId, descriptionId }
@@ -4116,7 +4160,10 @@ var gSync = {
       document.l10n.setAttributes(descriptionEl, descriptionId);
     }
   },
+#endif
 
+
+#ifdef MOZ_MORE_FROM_MOZILLA
   openMonitorLink(sourceElement) {
     this.emitFxaToolbarTelemetry("monitor_cta", sourceElement);
     this.openCtaLink(
@@ -4125,7 +4172,10 @@ var gSync = {
       this._ctaURL(MONITOR_EXISTING_USER_URL, "existing-user-global")
     );
   },
+#endif
 
+
+#ifdef MOZ_FIREFOX_RELAY
   openRelayLink(sourceElement) {
     this.emitFxaToolbarTelemetry("relay_cta", sourceElement);
     this.openCtaLink(
@@ -4134,7 +4184,9 @@ var gSync = {
       this._ctaURL(RELAY_EXISTING_USER_URL, "existing-user-global")
     );
   },
+#endif
 
+#ifdef MOZ_MORE_FROM_MOZILLA
   openVPNLink(sourceElement) {
     this.emitFxaToolbarTelemetry("vpn_cta", sourceElement);
     this.openCtaLink(
@@ -4143,6 +4195,8 @@ var gSync = {
       this._ctaURL(VPN_EXISTING_USER_URL, "existing-user-global")
     );
   },
+#endif
+
 
   /**
    * Builds a product CTA URL, attaching the shared campaign params plus a
@@ -4153,6 +4207,7 @@ var gSync = {
    *   Identifies which CTA variant the user saw, e.g. "new-user-global".
    * @returns {URL}
    */
+#if defined(MOZ_MORE_FROM_MOZILLA) || defined(MOZ_FIREFOX_RELAY)
   _ctaURL(baseUrl, utmContent) {
     const url = new URL(baseUrl);
     for (const [key, value] of Object.entries(FXA_CTA_UTM_PARAMS)) {
@@ -4161,6 +4216,8 @@ var gSync = {
     url.searchParams.set("utm_content", utmContent);
     return url;
   },
+#endif
+
 
   /**
    * Opens a product CTA, deep-linking users who already have the service
@@ -4172,6 +4229,7 @@ var gSync = {
    * @param {URL} defaultUrl
    * @param {URL} signedInUrl
    */
+#if defined(MOZ_MORE_FROM_MOZILLA) || defined(MOZ_FIREFOX_RELAY)
   openCtaLink(clientId, defaultUrl, signedInUrl) {
     const url =
       this.isSignedIn && this.hasClientForId(clientId)
@@ -4181,6 +4239,8 @@ var gSync = {
     this.openLink(url);
     PanelUI.hide();
   },
+#endif
+
 
   /**
    * Returns any experimental copy that we want to try for FxA sign-in CTAs in

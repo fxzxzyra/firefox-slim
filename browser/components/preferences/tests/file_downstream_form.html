@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Extension form filling</title>
+<form>
+  <input name="email" type="email" autocomplete="email">
+  <input name="address" autocomplete="street-address">
+  <input name="card" autocomplete="cc-number">
+  <input name="username" autocomplete="username">
+  <input name="password" type="password" autocomplete="current-password">
+</form>
+<script>
+  document.addEventListener("input", event => {
+    event.target.dataset.receivedInput = "true";
+  });
+</script>

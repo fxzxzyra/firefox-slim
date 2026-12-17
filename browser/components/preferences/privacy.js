@@ -14,10 +14,17 @@ const { PRIVACY_SEGMENTATION_PREF } = ChromeUtils.importESModule(
   "chrome://browser/content/preferences/config/permissions-data.mjs",
   { global: "current" }
 );
-const { PasswordSettingHelpers } = ChromeUtils.importESModule(
-  "chrome://browser/content/preferences/config/passwords-autofill.mjs",
-  { global: "current" }
+#ifdef MOZ_PASSWORD_MANAGER
+ChromeUtils.defineLazyGetter(
+  this,
+  "PasswordSettingHelpers",
+  () =>
+    ChromeUtils.importESModule(
+      "chrome://browser/content/preferences/config/passwords-autofill.mjs",
+      { global: "current" }
+    ).PasswordSettingHelpers
 );
+#endif
 const { PrivacySettingHelpers } = ChromeUtils.importESModule(
   "chrome://browser/content/preferences/config/privacy.mjs",
   { global: "current" }
@@ -537,6 +544,9 @@ var gPrivacyPane = {
    * Init DoH corresponding prefs
    */
   initDoH() {
+    if (!PANE_FEATURES.dnsOverHttps) {
+      return;
+    }
     setEventListener("dohDefaultArrow", "command", this.toggleExpansion);
     setEventListener("dohEnabledArrow", "command", this.toggleExpansion);
     setEventListener("dohStrictArrow", "command", this.toggleExpansion);
@@ -600,6 +610,7 @@ var gPrivacyPane = {
     }
   },
 
+#ifdef MOZ_PASSWORD_MANAGER
   initWebAuthn() {
     document.getElementById("openWindowsPasskeySettings").hidden =
       !Services.prefs.getBoolPref(
@@ -607,6 +618,8 @@ var gPrivacyPane = {
         true
       );
   },
+#endif
+
 
   /**
    * Sets up the UI for the number of days of history to keep, and updates the
@@ -622,14 +635,19 @@ var gPrivacyPane = {
     initSettingGroup("cookiesAndSiteData");
     initSettingGroup("cookiesAndSiteData2");
     initSettingGroup("certificates");
-    initSettingGroup("ipprotection");
+    if (AppConstants.MOZ_FXA) {
+      initSettingGroup("ipprotection");
+    }
     initSettingGroup("history");
     initSettingGroup("history2");
     initSettingGroup("permissions");
     initSettingGroup("dataCollection");
+#ifdef MOZ_PASSWORD_MANAGER
     initSettingGroup("privacyPanel");
-    initSettingGroup("dnsOverHttps");
-    initSettingGroup("dnsOverHttpsAdvanced");
+#endif
+
+    initSettingGroup("dnsOverHttps", PANE_FEATURES.dnsOverHttps);
+    initSettingGroup("dnsOverHttpsAdvanced", PANE_FEATURES.dnsOverHttps);
     initSettingGroup("etpStatus");
     initSettingGroup("etpBanner");
     initSettingGroup("etpAdvanced");
@@ -689,6 +707,9 @@ var gPrivacyPane = {
       "command",
       gPrivacyPane.showDoHExceptions
     );
+    this._pane = document.getElementById("panePrivacy");
+
+#ifdef MOZ_PASSWORD_MANAGER
     setEventListener(
       "passwordExceptions",
       "command",
@@ -706,17 +727,16 @@ var gPrivacyPane = {
     );
     setEventListener("showPasswords", "command", gPrivacyPane.showPasswords);
 
-    this._pane = document.getElementById("panePrivacy");
-
     this._initPasswordGenerationUI();
+#ifdef MOZ_FIREFOX_RELAY
     this._initRelayIntegrationUI();
+#endif
     this._initMasterPasswordUI();
     this._initOSAuthentication();
-
-    // Init passwords settings group
     initSettingGroup("passwords");
 
     this.initListenersForExtensionControllingPasswordManager();
+#endif
 
     setSyncFromPrefListener("contentBlockingBlockCookiesCheckbox", () =>
       this.readBlockCookies()
@@ -731,14 +751,19 @@ var gPrivacyPane = {
       this.writeBlockCookiesFrom()
     );
 
+#ifdef MOZ_PASSWORD_MANAGER
     setSyncFromPrefListener("savePasswords", () => this.readSavePasswords());
+#endif
 
     this.initPrivacySegmentation();
 
+#ifdef MOZ_PASSWORD_MANAGER
     let signonBundle = document.getElementById("signonBundle");
     appendSearchKeywords("showPasswords", [
       signonBundle.getString("loginsDescriptionAll2"),
     ]);
+
+#endif
 
     setEventListener(
       "contentBlockingBaselineExceptionsStrict",
@@ -766,7 +791,10 @@ var gPrivacyPane = {
 
     this.initDoH();
 
+#ifdef MOZ_PASSWORD_MANAGER
     this.initWebAuthn();
+#endif
+
 
     // Notify observers that the UI is now ready
     Services.obs.notifyObservers(window, "privacy-pane-loaded");
@@ -1670,6 +1698,7 @@ var gPrivacyPane = {
 
   // POP-UPS
 
+#ifdef MOZ_PASSWORD_MANAGER
   /**
    * Displays a dialog in which the user can view and modify the list of sites
    * where passwords are never saved.
@@ -1726,6 +1755,7 @@ var gPrivacyPane = {
     document.getElementById("generatePasswordsBox").hidden = !prefValue;
   },
 
+#ifdef MOZ_FIREFOX_RELAY
   toggleRelayIntegration() {
     const checkbox = document.getElementById("relayIntegration");
     if (checkbox.checked) {
@@ -1736,14 +1766,18 @@ var gPrivacyPane = {
       Glean.relayIntegration.disabledPrefChange.record();
     }
   },
+#endif
 
+#ifdef MOZ_FIREFOX_RELAY
   _updateRelayIntegrationUI() {
     document.getElementById("relayIntegrationBox").hidden =
       !FirefoxRelay.isAvailable;
     document.getElementById("relayIntegration").checked =
       FirefoxRelay.isAvailable && !FirefoxRelay.isDisabled;
   },
+#endif
 
+#ifdef MOZ_FIREFOX_RELAY
   _initRelayIntegrationUI() {
     document
       .getElementById("relayIntegrationLearnMoreLink")
@@ -1761,6 +1795,7 @@ var gPrivacyPane = {
 
     this._updateRelayIntegrationUI();
   },
+#endif
 
   async _toggleOSAuth() {
     let osReauthCheckbox = document.getElementById("osReauthCheckbox");
@@ -1840,8 +1875,10 @@ var gPrivacyPane = {
     document.getElementById("passwordExceptions").disabled = !prefValue;
     document.getElementById("generatePasswords").disabled = !prefValue;
     document.getElementById("passwordAutofillCheckbox").disabled = !prefValue;
+#ifdef MOZ_FIREFOX_RELAY
     document.getElementById("relayIntegration").disabled =
       !prefValue || Services.prefs.prefIsLocked("signon.firefoxRelay.feature");
+#endif
     // don't override pref value in UI
     return undefined;
   },
@@ -1871,6 +1908,8 @@ var gPrivacyPane = {
       this._passwordManagerCheckbox
     );
   },
+
+#endif
 
   /**
    * Displays the exceptions lists for add-on installation warnings.

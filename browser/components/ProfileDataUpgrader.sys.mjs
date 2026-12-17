@@ -8,7 +8,10 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
+#ifdef MOZ_FORM_AUTOFILL
   FormAutofillUtils: "resource://gre/modules/shared/FormAutofillUtils.sys.mjs",
+#endif
+
   FirefoxBridgeExtensionUtils:
     "resource:///modules/FirefoxBridgeExtensionUtils.sys.mjs",
   LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
@@ -707,11 +710,15 @@ export let ProfileDataUpgrader = {
       }
     }
 
+#ifdef MOZ_CREDENTIAL_STORAGE
     let hasRun146Migration = false;
+#endif
+#ifdef MOZ_CREDENTIAL_STORAGE
     if (existingDataVersion < 147) {
       // Directly copy old os auth pref values prior to 147 to the new boolean
       // pref for OS auth (UI migration 156). Previously, this migration version
       // migrated the old OS auth pref values to an encrypted string pref.
+#ifdef MOZ_FORM_AUTOFILL
       const prevOsAuthForCc = !Services.prefs.getBoolPref(
         "signon.management.page.os-auth.enabled",
         false
@@ -720,6 +727,7 @@ export let ProfileDataUpgrader = {
         "extensions.formautofill.creditCards.os-auth.locked.enabled";
       Services.prefs.setBoolPref(newOSAuthNameForCc, prevOsAuthForCc);
       Services.prefs.lockPref(newOSAuthNameForCc);
+#endif
 
       const prevOsAuthForPw = !Services.prefs.getBoolPref(
         "extensions.formautofill.reauth.enabled",
@@ -734,6 +742,8 @@ export let ProfileDataUpgrader = {
       Services.prefs.clearUserPref("extensions.formautofill.reauth.enabled");
       Services.prefs.clearUserPref("signon.management.page.os-auth.enabled");
     }
+#endif
+
 
     if (existingDataVersion < 148) {
       // The Firefox Translations addon is now a built-in Firefox feature.
@@ -860,6 +870,7 @@ export let ProfileDataUpgrader = {
       }
     }
 
+#ifdef MOZ_CREDENTIAL_STORAGE
     if (existingDataVersion < 157) {
       // We've changed the 147 migration to copy the old OS auth pref values of
       // that version to the new locked boolean prefs instead, so no need to
@@ -871,17 +882,25 @@ export let ProfileDataUpgrader = {
         // This treats any non-empty-string value as "turned off", irrespective of
         // whether it correctly decrypts to the correct value, because we cannot do
         // the decryption if the primary password has not yet been provided.
+#ifdef MOZ_FORM_AUTOFILL
         const prevOsAuthForCc = !Services.prefs.getStringPref(
           "extensions.formautofill.creditCards.reauth.optout",
           ""
         );
+#endif
+
         const prevOsAuthForPw = !Services.prefs.getStringPref(
           "signon.management.page.os-auth.optout",
           ""
         );
 
+#ifdef MOZ_PASSWORD_MANAGER
         lazy.LoginHelper.setOSAuthEnabled(prevOsAuthForPw);
+#endif
+
+#ifdef MOZ_FORM_AUTOFILL
         lazy.FormAutofillUtils.setOSAuthEnabled(prevOsAuthForCc);
+#endif
 
         Services.prefs.clearUserPref(
           "extensions.formautofill.creditCards.reauth.optout"
@@ -889,15 +908,26 @@ export let ProfileDataUpgrader = {
         Services.prefs.clearUserPref("signon.management.page.os-auth.optout");
       }
     }
+#endif
+
 
     // Nightly users who have run the migration for 157 will have had OS auth
     // set to true for everyone who has migrated and there's no way to retrieve
     // the old OS auth pref value because it was cleared in the previous
     // migration. So we force the pref to false. See bug 1974217.
+#ifdef MOZ_CREDENTIAL_STORAGE
     if (AppConstants.NIGHTLY_BUILD && existingDataVersion === 158) {
+#ifdef MOZ_PASSWORD_MANAGER
       lazy.LoginHelper.setOSAuthEnabled(false);
+#endif
+
+#ifdef MOZ_FORM_AUTOFILL
       lazy.FormAutofillUtils.setOSAuthEnabled(false);
+#endif
+
     }
+#endif
+
 
     if (existingDataVersion < 159) {
       // Bug 1979014 / bug 1980398 - autohide attribute becomes a real boolean attribute.
@@ -917,11 +947,14 @@ export let ProfileDataUpgrader = {
       }
     }
 
+#ifdef MOZ_PASSWORD_MANAGER
     if (existingDataVersion < 160) {
       // Force all logins to be re-encrypted to make use of more modern crypto.
       // This pref is checked in the initialization of the LoginManagerStorage.
       Services.prefs.setBoolPref("signon.reencryptionNeeded", true);
     }
+#endif
+
 
     if (existingDataVersion < 164) {
       const { PREF_BOOL, PREF_INT, PREF_STRING } = Services.prefs;
@@ -1017,10 +1050,13 @@ export let ProfileDataUpgrader = {
     }
 
     // 170 and 171 were updated to 175 to retrigger the migrations of the Rusts store.
+#ifdef MOZ_PASSWORD_MANAGER
     if (existingDataVersion < 175) {
       // Force all logins to be re-migrated to the rust store.
       Services.prefs.setBoolPref("signon.rustMirror.migrationNeeded", true);
     }
+#endif
+
 
     if (existingDataVersion < 176) {
       // Bug 1767271: cookie ALLOW permissions used to exempt sites from

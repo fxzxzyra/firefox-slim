@@ -190,7 +190,7 @@ var gSanitizePromptDialog = {
     this.showLoadingSpinners();
 
     // Update history labels to include chat conversations if Smart Window is enabled.
-    if (lazy.AIWindow.isEnabled) {
+    if (AppConstants.MOZ_ML && lazy.AIWindow.isEnabled) {
       for (let checkbox of document.querySelectorAll(
         "#browsingHistoryAndDownloads"
       )) {

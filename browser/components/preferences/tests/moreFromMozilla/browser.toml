@@ -13,5 +13,6 @@ tags = "os_integration"
 ["browser_moreFromMozilla_monitor.js"]
 
 ["browser_moreFromMozilla_relay.js"]
+skip-if = ["!firefox_relay"]
 
 ["browser_moreFromMozilla_vpn.js"]

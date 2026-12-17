@@ -2,6 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
@@ -164,7 +166,9 @@ export const ATTRIBUTE_TRANSFORMS = Object.freeze({
     "windowsBuildNumber",
     "windowsVersion"
   ),
-  previousSessionEnd: typeAssertions.quantity,
+  ...(AppConstants.MOZ_BROWSER_MESSAGING
+    ? { previousSessionEnd: typeAssertions.quantity }
+    : {}),
   primaryResolution: pick("height", "width"),
   profileAgeCreated: typeAssertions.quantity,
   profileGroupProfileCount: typeAssertions.quantity,

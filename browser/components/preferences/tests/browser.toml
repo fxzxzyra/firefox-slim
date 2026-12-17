@@ -118,3 +118,6 @@ run-if = [
 run-if = [
   "os == 'win' && msix",
 ]
+
+["browser_downstream_features.js"]
+support-files = ["file_downstream_form.html"]

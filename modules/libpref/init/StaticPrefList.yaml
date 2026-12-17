@@ -1292,6 +1292,7 @@
 #endif
   mirror: always
 
+#ifdef MOZ_CONTENT_ANALYSIS
 # DLP agent name, for display in the browser
 - name: browser.contentanalysis.agent_name
   type: String
@@ -1504,6 +1505,8 @@
   type: bool
   value: true
   mirror: always
+
+#endif
 
 # Content blocking for Enhanced Tracking Protection
 - name: browser.contentblocking.database.enabled

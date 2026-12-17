@@ -227,6 +227,14 @@ export const DoHConfigController = {
   },
 
   async init() {
+    if (
+      Services.prefs.getIntPref("network.trr.mode", 0) ==
+      Ci.nsIDNSService.MODE_TRROFF
+    ) {
+      this._resolveInitComplete();
+      return;
+    }
+
     await this.loadRegion();
 
     Services.prefs.addObserver(`${kGlobalPrefBranch}.`, this, true);

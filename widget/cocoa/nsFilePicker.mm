@@ -601,6 +601,7 @@ void nsFilePicker::PresentFolderPanel(nsIFilePickerShownCallback* aCallback) {
 
 void nsFilePicker::FinishOpenOrFolderPanel(
     nsIFilePickerShownCallback* aCallback, ResultCode aResult) {
+#ifdef MOZ_CONTENT_ANALYSIS
   if (aResult == returnCancel || !ShouldRunContentAnalysis()) {
     InvokeFilePickerCallbackDeferred(aCallback, aResult);
     return;
@@ -633,6 +634,10 @@ void nsFilePicker::FinishOpenOrFolderPanel(
                   }
                 });
       }));
+#endif
+#ifndef MOZ_CONTENT_ANALYSIS
+  InvokeFilePickerCallbackDeferred(aCallback, aResult);
+#endif
 }
 
 void nsFilePicker::PresentSavePanel(nsIFilePickerShownCallback* aCallback) {

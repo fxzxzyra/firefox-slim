@@ -141,6 +141,7 @@ impl AsRef<SqlInterruptHandle> for ThreadSafeStorageDb {
     }
 }
 
+#[cfg(feature = "sync")]
 pub(crate) mod sql_fns {
     use rusqlite::{functions::Context, Result};
     use sync_guid::Guid as SyncGuid;

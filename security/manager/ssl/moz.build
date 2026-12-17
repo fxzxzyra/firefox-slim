@@ -2,7 +2,12 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-DIRS += ["abridged_certs", "pdf_trust_anchors", "qwac_trust_anchors"]
+DIRS += ["abridged_certs", "qwac_trust_anchors"]
+
+if CONFIG["MOZ_PDFJS"]:
+    DIRS += ["pdf_trust_anchors"]
+    UNIFIED_SOURCES += ["PDFSignatureVerification.cpp", "PDFTrustDomain.cpp"]
+    SOURCE_HEADERS += ["PDFTrustDomain.h"]
 
 TEST_DIRS += ["tests"]
 
@@ -120,8 +125,6 @@ UNIFIED_SOURCES += [
     "NSSSocketControl.cpp",
     "nsTLSSocketProvider.cpp",
     "OSKeyStore.cpp",
-    "PDFSignatureVerification.cpp",
-    "PDFTrustDomain.cpp",
     "PKCS11Module.cpp",
     "PKCS11ModuleDB.cpp",
     "PKCS11Slot.cpp",
@@ -160,7 +163,6 @@ SOURCE_HEADERS += [
     "NSSSocketControl.h",
     "OSKeyStore.h",
     "OSReauthenticator.h",
-    "PDFTrustDomain.h",
     "PKCS11Module.h",
     "PKCS11ModuleDB.h",
     "PKCS11Slot.h",

@@ -119,10 +119,9 @@ function init() {
 
   // contributeDescReferrals contains the Share Firefox link, so we
   // toggle which description based on the referrals config flag
-  let referralsEnabled = Services.prefs.getBoolPref(
-    "browser.referrals.enabled",
-    false
-  );
+  let referralsEnabled =
+    AppConstants.MOZ_REFERRALS &&
+    Services.prefs.getBoolPref("browser.referrals.enabled", false);
   document.getElementById("contributeDesc").hidden = referralsEnabled;
   let contributeDescReferrals = document.getElementById(
     "contributeDescReferrals"

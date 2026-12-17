@@ -1066,6 +1066,7 @@ export var PlacesUIUtils = {
 
   shouldShowTabsFromOtherComputersMenuitem() {
     let weaveOK =
+      AppConstants.MOZ_SERVICES_SYNC &&
       lazy.Weave.Status.checkSetup() != lazy.CLIENT_NOT_CONFIGURED &&
       lazy.Weave.Svc.PrefBranch.getCharPref("firstSync", "") != "notReady";
     return weaveOK;
@@ -1389,7 +1390,7 @@ export var PlacesUIUtils = {
 
     if (
       item.hasAttribute("hide-if-content-sharing-disabled") &&
-      !lazy.ContentSharingUtils.isEnabled
+      (!AppConstants.MOZ_FXA || !lazy.ContentSharingUtils.isEnabled)
     ) {
       return true;
     }

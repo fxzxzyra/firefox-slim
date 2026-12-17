@@ -345,7 +345,9 @@ export const BrowserWindowTracker = {
       fission = undefined,
     } = options;
 
-    args = lazy.AIWindow.handleAIWindowOptions(options);
+    if (AppConstants.MOZ_ML) {
+      args = lazy.AIWindow.handleAIWindowOptions(options);
+    }
 
     let windowFeatures = "chrome,dialog=no";
     if (all) {

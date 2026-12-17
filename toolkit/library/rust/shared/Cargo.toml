@@ -92,7 +92,7 @@ data_storage = { path = "../../../../security/manager/ssl/data_storage" }
 lockstore_ffi = { path = "../../../../security/lockstore/lockstore_ffi" }
 mls_gk = { path = "../../../../security/mls/mls_gk" }
 noise = { path = "../../../../security/manager/ssl/noise" }
-pdf-trust-anchors = { path = "../../../../security/manager/ssl/pdf_trust_anchors" }
+pdf-trust-anchors = { path = "../../../../security/manager/ssl/pdf_trust_anchors", optional = true }
 qwac-trust-anchors = { path = "../../../../security/manager/ssl/qwac_trust_anchors" }
 trust-anchors = { path = "../../../../security/manager/ssl/trust_anchors" }
 signature_cache = { path = "../../../../security/certverifier/signature_cache" }
@@ -141,9 +141,10 @@ osclientcerts = { path = "../../../../security/manager/ssl/osclientcerts" }
 gkrust-uniffi-components = { path = "../../../components/uniffi-bindgen-gecko-js/components/", features = ["xpcom", "mozbuild"] }
 remotecerts = {  path = "../../../../security/manager/ssl/remotecerts" }
 uniffi-bindgen-gecko-js-test-fixtures = { path = "../../../components/uniffi-bindgen-gecko-js/test-fixtures/", optional = true }
-viaduct = "0.1"
+# Gecko UniFFI bindings expose the OHTTP API independently of optional consumers.
+viaduct = { version = "0.1", features = ["ohttp"] }
 viaduct-necko = { path = "../../../../services/application-services/components/viaduct-necko" }
-webext-storage = "0.1"
+webext-storage = { version = "0.1", default-features = false }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 backgroundtaskregistrar = { path = "../../../../toolkit/components/taskscheduler/rust", optional = true }
@@ -152,6 +153,12 @@ widget_windows = { path = "../../../../widget/windows/rust" }
 shell_windows = { path = "../../../../browser/components/shell/rust/shell_windows", optional = true }
 
 [features]
+password_manager = ["gkrust-uniffi-components/password_manager"]
+form_autofill = ["gkrust-uniffi-components/form_autofill"]
+newtab = ["gkrust-uniffi-components/ads"]
+quicksuggest = ["gkrust-uniffi-components/quicksuggest"]
+services_sync = ["gkrust-uniffi-components/sync", "dep:bookmark_sync"]
+pdfjs = ["dep:pdf-trust-anchors"]
 default = []
 moz_memory = ["mozglue-static/moz_memory"]
 cubeb-remoting = ["cubeb-sys", "audioipc2-client", "audioipc2-server"]
@@ -160,7 +167,6 @@ cubeb_pulse_rust = ["cubeb-sys", "cubeb-pulse"]
 gecko_debug = ["geckoservo/gecko_debug", "nsstring/gecko_debug"]
 gecko_refcount_logging = ["geckoservo/gecko_refcount_logging", "xpcom/gecko_refcount_logging"]
 simd-accel = ["encoding_glue/simd-accel", "jsrust_shared/simd-accel"]
-moz_places = ["bookmark_sync"]
 spidermonkey_rust = []
 gecko_profiler_parse_elf = ["profiler_helper/parse_elf"]
 libfuzzer = ["authrs_bridge/fuzzing"]

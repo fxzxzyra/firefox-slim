@@ -1,0 +1,122 @@
+{
+  "app-id": "org.mozilla.firefox",
+  "runtime": "org.gnome.Platform",
+  "runtime-version": "51",
+  "sdk": "org.gnome.Sdk",
+  "sdk-extensions": [
+    "org.freedesktop.Sdk.Extension.llvm22",
+    "org.freedesktop.Sdk.Extension.rust-stable",
+    "org.freedesktop.Sdk.Extension.node24"
+  ],
+  "command": "firefox",
+  "finish-args": [
+    "--share=ipc",
+    "--share=network",
+    "--socket=pulseaudio",
+    "--socket=wayland",
+    "--socket=fallback-x11",
+    "--socket=cups",
+    "--socket=pcsc",
+    "--device=all",
+    "--persist=.mozilla",
+    "--filesystem=xdg-download:rw",
+    "--filesystem=/run/udev:ro",
+    "--filesystem=xdg-run/speech-dispatcher:ro",
+    "--talk-name=org.a11y.Bus",
+    "--talk-name=org.freedesktop.NativeMessagingProxy",
+    "--own-name=org.mozilla.firefox.*",
+    "--own-name=org.mpris.MediaPlayer2.firefox.*"
+  ],
+  "build-options": {
+    "append-path": "/usr/lib/sdk/llvm22/bin:/usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/node24/bin",
+    "env": {
+      "CC": "clang",
+      "CXX": "clang++"
+    }
+  },
+  "cleanup": [
+    "/lib/firefox/removed-files",
+    "/include",
+    "/lib/pkgconfig",
+    "/share/doc",
+    "/share/man",
+    "*.a",
+    "*.la"
+  ],
+  "modules": [
+    {
+      "name": "firefox",
+      "buildsystem": "simple",
+      "build-options": {
+        "cxxflags": "-fno-exceptions",
+        "env": {
+          "MOZBUILD_STATE_PATH": "/run/build/firefox/.mozbuild",
+          "MACH_BUILD_PYTHON_NATIVE_PACKAGE_SOURCE": "none"
+        }
+      },
+      "build-commands": [
+        "cp build-aux/mozconfig .mozconfig",
+        "chmod +x build-tools/cbindgen",
+        "./mach build",
+        "./mach install",
+        "install -Dm644 /app/lib/firefox/browser/chrome/icons/default/default128.png /app/share/icons/hicolor/128x128/apps/org.mozilla.firefox.png",
+        "install -Dm644 build-aux/org.mozilla.firefox.desktop /app/share/applications/org.mozilla.firefox.desktop",
+        "install -Dm644 build-aux/org.mozilla.firefox.metainfo.xml /app/share/metainfo/org.mozilla.firefox.metainfo.xml"
+      ],
+      "test-commands": [
+        "./mach xpcshell-test --log-raw=/run/build/firefox/xpcshell-tests.log --sequential browser/components/tests/unit/test_downstream_features.js",
+        "MOZ_LOG=PageMessages:5 ./mach mochitest --log-raw=/run/build/firefox/browser-tests.log --headless --setpref=remote.log.level=Trace browser/components/preferences/tests/browser_downstream_features.js"
+      ],
+      "sources": [
+        {
+          "type": "dir",
+          "path": "..",
+          "skip": [
+            ".git",
+            ".flatpak-builder",
+            "build-dir",
+            "repo"
+          ]
+        },
+        {
+          "type": "file",
+          "url": "https://github.com/mozilla/cbindgen/releases/download/0.29.4/cbindgen-ubuntu22.04",
+          "sha256": "27ac237e2ad3ffaffc8ecce0c03e3caa1d1b09e691906c3cb0967367ff6d783d",
+          "only-arches": [
+            "x86_64"
+          ],
+          "dest": "build-tools",
+          "dest-filename": "cbindgen"
+        },
+        {
+          "type": "file",
+          "url": "https://github.com/mozilla/cbindgen/releases/download/0.29.4/cbindgen-ubuntu22.04-aarch64",
+          "sha256": "1838dfc7ddfb7e941556505fa6eebc5c28553eb03118980262c760594e240bdb",
+          "only-arches": [
+            "aarch64"
+          ],
+          "dest": "build-tools",
+          "dest-filename": "cbindgen"
+        },
+        {
+          "type": "archive",
+          "url": "https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/wasi-sdk-34.0-x86_64-linux.tar.gz",
+          "sha256": "b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4",
+          "only-arches": [
+            "x86_64"
+          ],
+          "dest": "wasi-sdk"
+        },
+        {
+          "type": "archive",
+          "url": "https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/wasi-sdk-34.0-arm64-linux.tar.gz",
+          "sha256": "f7e243dff54d60bcc576e94d6166b69f410f2500ae4a9ceef34315be10e77971",
+          "only-arches": [
+            "aarch64"
+          ],
+          "dest": "wasi-sdk"
+        }
+      ]
+    }
+  ]
+}

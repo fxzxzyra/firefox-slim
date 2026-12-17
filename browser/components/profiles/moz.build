@@ -11,7 +11,6 @@ JAR_MANIFESTS += ["jar.mn"]
 
 FINAL_TARGET_FILES.actors += [
     "ProfilesChild.sys.mjs",
-    "ProfilesParent.sys.mjs",
 ]
 
 EXTRA_JS_MODULES.profiles += [
@@ -25,3 +24,5 @@ XPCOM_MANIFESTS += [
 
 with Files("**"):
     BUG_COMPONENT = ("Toolkit", "Startup and Profile System")
+
+FINAL_TARGET_PP_FILES.actors += ["ProfilesParent.sys.mjs"]

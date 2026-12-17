@@ -5,7 +5,9 @@
 <!-- Privacy panel -->
 
 <script src="chrome://browser/content/preferences/privacy.js"/>
+#ifdef MOZ_PASSWORD_MANAGER
 <stringbundle id="signonBundle" src="chrome://passwordmgr/locale/passwordmgr.properties"/>
+#endif
 <html:template id="template-panePrivacy">
 <hbox id="browserPrivacyCategory"
       class="subcategory"
@@ -397,13 +399,16 @@
 <html:setting-group id="nonTechnicalPrivacyGroup" groupid="nonTechnicalPrivacy" data-category="panePrivacy" hidden="true" data-srd-groupid="nonTechnicalPrivacy2"/>
 <html:setting-group groupid="nonTechnicalPrivacy2" data-category="panePrivacy" hidden="true" data-srd-migrated=""/>
 
+#ifdef MOZ_FXA
 <!-- Firefox VPN - IP Protection -->
 <html:setting-group groupid="ipprotection" data-category="panePrivacy" data-subcategory="vpn" hidden="true" data-srd-migrated=""></html:setting-group>
+#endif
 
 <html:setting-group groupid="cookiesAndSiteData" data-category="panePrivacy" hidden="true" data-srd-groupid="cookiesAndSiteData2"/>
 <html:setting-group groupid="cookiesAndSiteData2" data-category="panePrivacy" hidden="true" data-srd-migrated="" />
 
 <!-- Passwords -->
+#ifdef MOZ_PASSWORD_MANAGER
 <groupbox id="passwordsGroup" orient="vertical" data-category="panePrivacy" data-subcategory="logins" hidden="true" data-srd-groupid="passwords" data-srd-migrated="">
   <label><html:h2 data-l10n-id="pane-privacy-passwords-header" data-l10n-attrs="searchkeywords"/></label>
 
@@ -458,6 +463,7 @@
                 preference="pref.privacy.disable_button.view_passwords"/>
       </vbox>
     </hbox>
+#ifdef MOZ_FIREFOX_RELAY
     <hbox class="indent" id="relayIntegrationBox" flex="1" align="center">
       <checkbox id="relayIntegration"
                 class="tail-with-learn-more"
@@ -467,6 +473,7 @@
               class="learnMore"
               data-l10n-id="relay-integration-learn-more-link"/>
     </hbox>
+#endif
     <hbox class="indent" id="breachAlertsBox" flex="1" align="center">
       <checkbox id="breachAlerts"
                 class="tail-with-learn-more"
@@ -532,8 +539,11 @@
   <label id="fips-title" hidden="true" data-l10n-id="forms-primary-pw-fips-title"></label>
   <label id="fips-desc" hidden="true" data-l10n-id="forms-master-pw-fips-desc"></label>
 </groupbox>
+#endif
 
+#ifdef MOZ_PASSWORD_MANAGER
 <html:setting-group groupid="passwords" hidden="true" data-category="panePrivacy" data-srd-migrated=""/>
+#endif
 
 <html:setting-group data-category="panePrivacy" data-subcategory="payment-methods-autofill credit-card-autofill" groupid="payments" data-group="formAutofill" hidden="true" data-srd-migrated="" />
 <html:setting-group data-category="panePrivacy" data-subcategory="addresses-autofill address-autofill" groupid="addresses" data-group="formAutofill" hidden="true" data-srd-migrated="" />

@@ -2,10 +2,12 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+#ifdef MOZ_ML
 ChromeUtils.defineESModuleGetters(this, {
   AIWindowUI:
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindowUI.sys.mjs",
 });
+#endif
 
 document.addEventListener(
   "DOMContentLoaded",
@@ -96,9 +98,12 @@ document.addEventListener(
           break;
 
         default:
+#ifdef MOZ_CONTENT_ANALYSIS
           if (element.classList.contains("content-analysis-indicator")) {
             ContentAnalysis.showPanel(element, PanelUI);
-          } else if (
+          } else
+#endif
+          if (
             element.classList.contains("private-browsing-indicator-button")
           ) {
             let panel = document.getElementById("private-browsing-info-panel");
@@ -128,15 +133,19 @@ document.addEventListener(
     });
 
     function onMouseDown(event) {
-      let element = event.target.closest(`
-        #firefox-view-button,
-        #alltabs-button,
-        #pageActionButton,
-        #downloads-button,
-        #fxa-toolbar-menu-button,
-        #unified-extensions-button,
-        #library-button
-        `);
+      let element = event.target.closest(
+        [
+          "#firefox-view-button",
+          "#alltabs-button",
+          "#pageActionButton",
+          "#downloads-button",
+#ifdef MOZ_FXA
+          "#fxa-toolbar-menu-button",
+#endif
+          "#unified-extensions-button",
+          "#library-button",
+        ].join(",")
+      );
       if (!element) {
         return;
       }
@@ -158,9 +167,11 @@ document.addEventListener(
           DownloadsIndicatorView.onCommand(event);
           break;
 
+#ifdef MOZ_FXA
         case "fxa-toolbar-menu-button":
           gSync.toggleAccountPanel(element, event);
           break;
+#endif
 
         case "unified-extensions-button":
           gUnifiedExtensions.togglePanel(event);
@@ -202,29 +213,35 @@ document.addEventListener(
     function onClick(event) {
       const isLeftClick = event.button === 0;
 
-      let element = event.target.closest(`
-        #vertical-tabs-newtab-button,
-        #tabs-newtab-button,
-        #new-tab-button,
-        #back-button,
-        #forward-button,
-        #reload-button ,
-        #reader-mode-button,
-        #picture-in-picture-button,
-        #urlbar-zoom-button,
-        #star-button-box,
-        #personal-toolbar-empty-description,
-        #home-button,
-        #PlacesToolbar,
-        #BMB_bookmarksPopup,
-        #trust-icon-container,
-        #tracking-protection-icon-container,
-        #identity-icon-box,
-        #identity-permission-box,
-        #translations-button,
-        #split-view-button,
-        #smartwindow-ask-button
-        `);
+      let element = event.target.closest(
+        [
+          "#vertical-tabs-newtab-button",
+          "#tabs-newtab-button",
+          "#new-tab-button",
+          "#back-button",
+          "#forward-button",
+          "#reload-button",
+          "#reader-mode-button",
+          "#picture-in-picture-button",
+          "#urlbar-zoom-button",
+          "#star-button-box",
+          "#personal-toolbar-empty-description",
+          "#home-button",
+          "#PlacesToolbar",
+          "#BMB_bookmarksPopup",
+          "#trust-icon-container",
+          "#tracking-protection-icon-container",
+          "#identity-icon-box",
+          "#identity-permission-box",
+#ifdef MOZ_ML
+          "#translations-button",
+#endif
+#ifdef MOZ_ML
+          "#smartwindow-ask-button",
+#endif
+          "#split-view-button",
+        ].join(",")
+      );
       if (!element) {
         return;
       }
@@ -308,9 +325,11 @@ document.addEventListener(
           PageProxyClickHandler(event);
           break;
 
+#ifdef MOZ_ML
         case "translations-button":
           FullPageTranslationsPanel.open(event);
           break;
+#endif
 
         case "split-view-button":
           if (isLeftClick) {
@@ -318,11 +337,13 @@ document.addEventListener(
           }
           break;
 
+#ifdef MOZ_ML
         case "smartwindow-ask-button":
           if (isLeftClick) {
             AIWindowUI.toggleSidebar(window);
           }
           break;
+#endif
 
         default:
           throw new Error(`Missing case for #${element.id}`);
@@ -337,28 +358,38 @@ document.addEventListener(
     function onKeyPress(event) {
       const isLikeLeftClick = event.key === "Enter" || event.key === " ";
 
-      let element = event.target.closest(`
-        #reader-mode-button,
-        #picture-in-picture-button,
-        #urlbar-zoom-button,
-        #star-button-box,
-        #personal-toolbar-empty-description,
-        #home-button,
-        #tracking-protection-icon-container,
-        #trust-icon-container,
-        #identity-icon-box,
-        #identity-permission-box,
-        #translations-button,
-        #alltabs-button,
-        #pageActionButton,
-        #downloads-button,
-        #fxa-toolbar-menu-button,
-        #unified-extensions-button,
-        #library-button,
-        #ipprotection-button,
-        #split-view-button,
-        #smartwindow-ask-button
-      `);
+      let element = event.target.closest(
+        [
+          "#reader-mode-button",
+          "#picture-in-picture-button",
+          "#urlbar-zoom-button",
+          "#star-button-box",
+          "#personal-toolbar-empty-description",
+          "#home-button",
+          "#tracking-protection-icon-container",
+          "#trust-icon-container",
+          "#identity-icon-box",
+          "#identity-permission-box",
+#ifdef MOZ_ML
+          "#translations-button",
+#endif
+          "#alltabs-button",
+          "#pageActionButton",
+          "#downloads-button",
+#ifdef MOZ_FXA
+          "#fxa-toolbar-menu-button",
+#endif
+          "#unified-extensions-button",
+          "#library-button",
+#ifdef MOZ_FXA
+          "#ipprotection-button",
+#endif
+#ifdef MOZ_ML
+          "#smartwindow-ask-button",
+#endif
+          "#split-view-button",
+        ].join(",")
+      );
       if (!element) {
         return;
       }
@@ -419,9 +450,11 @@ document.addEventListener(
           gPermissionPanel.handleIdentityButtonEvent(event);
           break;
 
+#ifdef MOZ_ML
         case "translations-button":
           FullPageTranslationsPanel.open(event);
           break;
+#endif
 
         case "alltabs-button":
           gTabsPanel.showAllTabsPanel(event, "alltabs-button");
@@ -435,9 +468,11 @@ document.addEventListener(
           DownloadsIndicatorView.onCommand(event);
           break;
 
+#ifdef MOZ_FXA
         case "fxa-toolbar-menu-button":
           gSync.toggleAccountPanel(element, event);
           break;
+#endif
 
         case "unified-extensions-button":
           gUnifiedExtensions.togglePanel(event);
@@ -447,9 +482,11 @@ document.addEventListener(
           PanelUI.showSubView("appMenu-libraryView", element, event);
           break;
 
+#ifdef MOZ_FXA
         case "ipprotection-button":
           PanelUI.showSubView("PanelUI-ipprotection", element, event);
           break;
+#endif
 
         case "split-view-button":
           if (isLikeLeftClick) {
@@ -457,11 +494,13 @@ document.addEventListener(
           }
           break;
 
+#ifdef MOZ_ML
         case "smartwindow-ask-button":
           if (isLikeLeftClick) {
             AIWindowUI.toggleSidebar(window);
           }
           break;
+#endif
 
         default:
           throw new Error(`Missing case for #${element.id}`);

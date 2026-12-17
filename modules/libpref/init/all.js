@@ -422,7 +422,6 @@ pref("gfx.webrender.batched-texture-uploads", false);
 pref("gfx.webrender.draw-calls-for-texture-copy", false);
 #endif
 
-
 pref("accessibility.warn_on_browsewithcaret", true);
 
 pref("accessibility.browsewithcaret_shortcut.enabled", true);
@@ -2957,6 +2956,8 @@ pref("font.size.monospace.x-math", 13);
 
 #endif
 
+pref("signon.debug", false);
+#if defined(MOZ_PASSWORD_MANAGER) || defined(MOZ_FORM_AUTOFILL) || defined(MOZ_FIREFOX_RELAY)
 // Login Manager prefs
 pref("signon.rememberSignons",              true);
 pref("signon.autofillForms",                true);
@@ -2967,7 +2968,9 @@ pref("signon.capture.inputChanges.enabled", true);
 pref("signon.formlessCapture.enabled",      true);
 pref("signon.formRemovalCapture.enabled",   true);
 pref("signon.generation.available",               true);
+#ifdef MOZ_PASSWORD_RULES
 pref("signon.improvedPasswordRules.enabled", true);
+#endif
 pref("signon.backup.enabled",               true);
 pref("signon.generation.confidenceThreshold",     "0.75");
 pref("signon.generation.enabled",                 true);
@@ -2976,7 +2979,6 @@ pref("signon.privateBrowsingCapture.enabled",     true);
 pref("signon.storeWhenAutocompleteOff",     true);
 pref("signon.userInputRequiredToCapture.enabled", true);
 pref("signon.usernameOnlyForm.lookupThreshold",  5);
-pref("signon.debug",                        false);
 pref("signon.recipes.path", "resource://app/defaults/settings/main/password-recipes.json");
 pref("signon.recipes.remoteRecipes.enabled", true);
 pref("signon.relatedRealms.enabled", false);
@@ -2985,12 +2987,14 @@ pref("signon.includeOtherSubdomainsInLookup",     true);
 // This temporarily prevents the primary password to reprompt for autocomplete.
 pref("signon.masterPasswordReprompt.timeout_ms", 900000); // 15 Minutes
 pref("signon.showAutoCompleteFooter",             false);
+#ifdef MOZ_FIREFOX_RELAY
 pref("signon.firefoxRelay.base_url", "https://relay.firefox.com/api/v1/");
 pref("signon.firefoxRelay.learn_more_url", "https://support.mozilla.org/1/firefox/%VERSION%/%OS%/%LOCALE%/firefox-relay-integration");
 pref("signon.firefoxRelay.manage_url", "https://relay.firefox.com/accounts/profile/?utm_medium=firefox-desktop&utm_source=modal&utm_campaign=limit&utm_content=manage-masks-global");
 pref("signon.firefoxRelay.terms_of_service_url", "https://www.mozilla.org/%LOCALE%/about/legal/terms/subscription-services/");
 pref("signon.firefoxRelay.privacy_policy_url", "https://www.mozilla.org/%LOCALE%/privacy/subscription-services/");
 pref("signon.signupDetection.confidenceThreshold",     "0.75");
+#endif
 
 // Logins Rust storage backend is enabled by default
 #if MOZ_UPDATE_CHANNEL != release && MOZ_UPDATE_CHANNEL != esr
@@ -3011,6 +3015,8 @@ pref("signon.storage.rust.restoreAttemptsVersion", 0);
 pref("signon.storage.rust.restoreVersion", 0);
 pref("signon.storage.rust.restoreTargetVersion", 1);
 pref("signon.storage.rust.primaryPasswordDeferrals", 0);
+
+#endif
 
 // Satchel (Form Manager) prefs
 pref("browser.formfill.debug",            false);
@@ -3126,7 +3132,9 @@ pref("extensions.webextensions.ExtensionStorageIDB.enabled", true);
 // Whether to allow the inline options browser in HTML about:addons page.
 pref("extensions.htmlaboutaddons.inline-options.enabled", true);
 // Show recommendations on the extension and theme list views.
+#ifdef MOZ_ADDON_RECOMMENDATIONS
 pref("extensions.htmlaboutaddons.recommendations.enabled", true);
+#endif
 
 // Whether the Nova Themes picker should be enabled in the about:addons page.
 // (disabled by default here, so that other applications embedding Gecko
@@ -3135,9 +3143,13 @@ pref("extensions.htmlaboutaddons.recommendations.enabled", true);
 pref("browser.aboutaddons.novaThemesPickerEnabled", false);
 
 // The URL for the privacy policy related to recommended add-ons.
+#ifdef MOZ_ADDON_RECOMMENDATIONS
 pref("extensions.recommendations.privacyPolicyUrl", "");
+#endif
 // The URL for a recommended theme, shown on the theme page in about:addons.
+#ifdef MOZ_ADDON_RECOMMENDATIONS
 pref("extensions.recommendations.themeRecommendationUrl", "");
+#endif
 
 // Add-on content security policies.
 pref("extensions.webextensions.base-content-security-policy", "script-src 'self' https://* http://localhost:* http://127.0.0.1:* moz-extension: blob: filesystem: 'unsafe-eval' 'wasm-unsafe-eval' 'unsafe-inline';");

@@ -26,13 +26,17 @@ const PRODUCTS = [
     newUserURL: `https://monitor.mozilla.org/?${NEW_USER}`,
     existingUserURL: `https://monitor.mozilla.org/user/dashboard/?${EXISTING_USER}`,
   },
-  {
-    name: "relay",
-    method: "openRelayLink",
-    clientId: FX_RELAY_OAUTH_CLIENT_ID,
-    newUserURL: `https://relay.firefox.com/?${NEW_USER}`,
-    existingUserURL: `https://relay.firefox.com/accounts/profile/?${EXISTING_USER}`,
-  },
+  ...(AppConstants.MOZ_FIREFOX_RELAY
+    ? [
+        {
+          name: "relay",
+          method: "openRelayLink",
+          clientId: FX_RELAY_OAUTH_CLIENT_ID,
+          newUserURL: `https://relay.firefox.com/?${NEW_USER}`,
+          existingUserURL: `https://relay.firefox.com/accounts/profile/?${EXISTING_USER}`,
+        },
+      ]
+    : []),
   {
     name: "vpn",
     method: "openVPNLink",
@@ -40,7 +44,7 @@ const PRODUCTS = [
     newUserURL: `https://www.mozilla.org/products/vpn/?${NEW_USER}`,
     existingUserURL: `https://www.mozilla.org/products/vpn/download/?${EXISTING_USER}`,
   },
-];
+].filter(product => product.name === "relay" || AppConstants.MOZ_MORE_FROM_MOZILLA);
 
 /**
  * Invokes a product CTA with a stubbed account state and returns the URL that

@@ -2,7 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+
 /** @import {Store} from "resource://newtab/lib/Store.sys.mjs" */
+
 
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
@@ -12,7 +15,9 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///browser/components/protections/PrivacyMetricsService.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
   UIState: "resource://services-sync/UIState.sys.mjs",
-  FirefoxRelay: "resource://gre/modules/FirefoxRelay.sys.mjs",
+  ...(AppConstants.MOZ_FIREFOX_RELAY
+    ? { FirefoxRelay: "resource://gre/modules/FirefoxRelay.sys.mjs" }
+    : {}),
   ProfileAge: "resource://gre/modules/ProfileAge.sys.mjs",
   SpecialMessageActions:
     "resource://messaging-system/lib/SpecialMessageActions.sys.mjs",
@@ -224,18 +229,22 @@ export class PrivacyFeed {
   async getFeatureFlags() {
     let signedIn = false;
     let hasLogins = false;
-    let relayMasks = false;
     try {
-      signedIn = lazy.UIState.get().status === lazy.UIState.STATUS_SIGNED_IN;
+      signedIn = AppConstants.MOZ_SERVICES_SYNC &&
+        lazy.UIState.get().status === lazy.UIState.STATUS_SIGNED_IN;
     } catch (e) {}
     try {
       hasLogins = (await Services.logins.countLoginsAsync("", "", "")) > 0;
     } catch (e) {}
-    try {
-      const profile = await lazy.FirefoxRelay.getRelayProfileInfo();
-      relayMasks = (profile?.masksCount || 0) > 0;
-    } catch (e) {}
-    return { signedIn, hasLogins, relayMasks };
+    const features = { signedIn, hasLogins };
+    if (AppConstants.MOZ_FIREFOX_RELAY) {
+      features.relayMasks = false;
+      try {
+        const profile = await lazy.FirefoxRelay.getRelayProfileInfo();
+        features.relayMasks = (profile?.masksCount || 0) > 0;
+      } catch (e) {}
+    }
+    return features;
   }
 
   getProfileCreatedMs() {

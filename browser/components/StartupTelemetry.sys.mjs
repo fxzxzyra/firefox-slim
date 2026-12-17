@@ -8,7 +8,10 @@ let lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserInitState: "moz-src:///browser/components/BrowserGlue.sys.mjs",
   BrowserUsageTelemetry: "resource:///modules/BrowserUsageTelemetry.sys.mjs",
+#ifdef MOZ_FORM_AUTOFILL
   FormAutofillUtils: "resource://gre/modules/shared/FormAutofillUtils.sys.mjs",
+#endif
+
   LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
   OsEnvironment: "resource://gre/modules/OsEnvironment.sys.mjs",
@@ -72,7 +75,9 @@ export let StartupTelemetry = {
       () => this.dataSanitization(),
       () => this.pipEnabled(),
       () => this.sslKeylogFile(),
+#ifdef MOZ_CREDENTIAL_STORAGE
       () => this.osAuthEnabled(),
+#endif
       () => this.startupConditions(),
       () => this.httpsOnlyState(),
       () => this.globalPrivacyControl(),
@@ -512,13 +517,27 @@ export let StartupTelemetry = {
     Glean.sslkeylogging.enabled.set(Services.env.exists("SSLKEYLOGFILE"));
   },
 
+#ifdef MOZ_CREDENTIAL_STORAGE
   osAuthEnabled() {
+#ifdef MOZ_FORM_AUTOFILL
     const osAuthForCc = lazy.FormAutofillUtils.getOSAuthEnabled();
-    const osAuthForPw = lazy.LoginHelper.getOSAuthEnabled();
+#endif
 
+#ifdef MOZ_PASSWORD_MANAGER
+    const osAuthForPw = lazy.LoginHelper.getOSAuthEnabled();
+#endif
+
+#ifdef MOZ_FORM_AUTOFILL
     Glean.formautofill.osAuthEnabled.set(osAuthForCc);
+#endif
+
+#ifdef MOZ_PASSWORD_MANAGER
     Glean.pwmgr.osAuthEnabled.set(osAuthForPw);
+#endif
+
   },
+#endif
+
 
   primaryPasswordEnabled() {
     let token = Cc["@mozilla.org/security/internalkeytoken;1"].createInstance(

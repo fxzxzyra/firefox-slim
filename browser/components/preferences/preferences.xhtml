@@ -38,13 +38,17 @@
   <link rel="stylesheet" href="chrome://browser/content/preferences/widgets/setting-group.css" />
   <link rel="stylesheet" href="chrome://browser/content/preferences/widgets/setting-pane.css" />
   <link rel="stylesheet" href="chrome://browser/content/preferences/widgets/setting-control.css" />
+#ifdef MOZ_FXA
   <link rel="stylesheet" href="chrome://browser/content/ipprotection/vpn-site-rules-list.css" />
+#endif
 
   <link rel="localization" href="branding/brand.ftl"/>
   <link rel="localization" href="browser/browser.ftl"/>
     <!-- Used by fontbuilder.js -->
   <link rel="localization" href="browser/preferences/fonts.ftl"/>
+#ifdef MOZ_MORE_FROM_MOZILLA
   <link rel="localization" href="browser/preferences/moreFromMozilla.ftl"/>
+#endif
   <link rel="localization" href="browser/preferences/preferences.ftl"/>
   <link rel="localization" href="toolkit/branding/brandings.ftl"/>
   <link rel="localization" href="toolkit/firefoxlabs/features.ftl"/>
@@ -97,12 +101,16 @@
   <script type="module" src="chrome://browser/content/preferences/widgets/security-privacy-card.mjs"></script>
   <script type="module" src="chrome://global/content/elements/moz-input-color.mjs"></script>
   <script type="module" src="chrome://browser/content/usercontext/container-select.mjs"></script>
+#ifdef MOZ_FXA
   <script type="module" src="chrome://browser/content/preferences/widgets/sync-device-name.mjs"></script>
   <script type="module" src="chrome://browser/content/preferences/widgets/sync-engines-list.mjs"></script>
+#endif
   <script type="module" src="chrome://browser/content/preferences/widgets/update-information.mjs"></script>
   <script type="module" src="chrome://browser/content/preferences/widgets/update-state.mjs"></script>
+#ifdef MOZ_FXA
   <script type="module" src="chrome://browser/content/ipprotection/bandwidth-usage.mjs"></script>
   <script type="module" src="chrome://browser/content/ipprotection/vpn-site-rules-list.mjs"></script>
+#endif
 </head>
 
 <html:body xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
@@ -121,12 +129,14 @@
         iconsrc="chrome://browser/skin/preferences/category-general.svg"
         data-l10n-id="pane-general-title">
       </html:moz-page-nav-button>
+#ifdef MOZ_FXA
       <html:moz-page-nav-button id="category-sync"
         hidden="true"
         view="paneSync"
         iconsrc="chrome://browser/skin/preferences/category-sync.svg"
         data-l10n-id="pane-sync-title3">
       </html:moz-page-nav-button>
+#endif
       <html:moz-page-nav-button id="category-home"
         view="paneHome"
         iconsrc="chrome://browser/skin/home.svg"
@@ -173,11 +183,13 @@
         iconsrc="chrome://browser/skin/translations.svg"
         data-l10n-id="pane-languages-title2">
       </html:moz-page-nav-button>
+#ifdef MOZ_ML
       <html:moz-page-nav-button id="category-ai-features"
         view="paneAi"
         iconsrc="chrome://global/skin/icons/highlights.svg"
         data-l10n-id="pane-ai-controls-title2">
       </html:moz-page-nav-button>
+#endif
       <html:moz-page-nav-button id="category-permissions-data"
         view="panePermissionsData"
         iconsrc="chrome://browser/skin/permissions.svg"
@@ -194,18 +206,22 @@
         iconsrc="chrome://browser/skin/sidebar/firefox.svg"
         data-l10n-id="pane-about-firefox-title">
       </html:moz-page-nav-button>
+#ifdef MOZ_MORE_FROM_MOZILLA
       <html:moz-page-nav-button id="category-more-from-mozilla"
         hidden="true"
         view="paneMoreFromMozilla"
         iconsrc="chrome://browser/skin/preferences/mozilla-16.svg"
         data-l10n-id="more-from-moz-title2">
       </html:moz-page-nav-button>
+#endif
 
       <!-- Hidden sub-page entries (CSS display:none via .hidden-category).
            These keep gotoPref() routing working for sub-pages that are
            navigated to from within other panes. -->
       <html:moz-page-nav-button class="hidden-category" view="paneProfiles"/>
+#ifdef MOZ_ML
       <html:moz-page-nav-button class="hidden-category" view="paneTranslations"/>
+#endif
 
       <!-- Footer links -->
       <html:moz-page-nav-button id="addonsButton"
@@ -255,8 +271,12 @@
 #include main.inc.xhtml
 #include search.inc.xhtml
 #include privacy.inc.xhtml
+#ifdef MOZ_FXA
 #include sync.inc.xhtml
+#endif
+#ifdef MOZ_MORE_FROM_MOZILLA
 #include moreFromMozilla.inc.xhtml
+#endif
         </vbox>
       </vbox>
     </vbox>

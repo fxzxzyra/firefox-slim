@@ -1812,8 +1812,10 @@ bool SandboxBroker::SetSecurityLevelForUtilityProcess(
 #endif
     case mozilla::ipc::SandboxingKind::WINDOWS_UTILS:
       return BuildUtilitySandbox(config, WindowsUtilitySandboxProps());
+#ifdef MOZ_ML
     case mozilla::ipc::SandboxingKind::HW_INFERENCE:
       return BuildUtilitySandbox(config, GenericUtilitySandboxProps());
+#endif
     default:
       MOZ_ASSERT_UNREACHABLE("Unknown sandboxing value");
       return false;

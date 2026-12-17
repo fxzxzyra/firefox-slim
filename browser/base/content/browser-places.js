@@ -557,6 +557,7 @@ var PlacesCommandHook = {
    *                      AllBookmarks, History, Downloads.
    */
   showPlacesOrganizer(item) {
+#ifdef MOZ_PLACES_LIBRARY
     var organizer = Services.wm.getMostRecentWindow("Places:Organizer");
     // Due to bug 528706, getMostRecentWindow can return closed windows.
     if (!organizer || organizer.closed) {
@@ -571,6 +572,19 @@ var PlacesCommandHook = {
       organizer.PlacesOrganizer.selectLeftPaneContainerByHierarchy(item);
       organizer.focus();
     }
+#else
+    switch (item) {
+      case "History":
+        FirefoxViewHandler.openTab("history");
+        break;
+      case "Downloads":
+        openTrustedLinkIn("about:downloads", "tab");
+        break;
+      default:
+        SidebarController.show("viewBookmarksSidebar");
+        break;
+    }
+#endif
   },
 
   async searchBookmarks() {
@@ -721,7 +735,9 @@ class HistoryMenu extends PlacesMenu {
     // we stash in a data-action attribute for the command handler. When it
     // applies we hide the synced-tabs menuitem, so only one is ever visible.
     if (this.remoteTabsPromo) {
-      const promoState = gSync.getSyncPromoState(["tabs"]);
+      const promoState = AppConstants.MOZ_SERVICES_SYNC
+        ? gSync.getSyncPromoState(["tabs"])
+        : null;
       if (promoState) {
         this.remoteTabsPromo.dataset.action = promoState;
         this.remoteTabsPromo.hidden = false;
@@ -877,8 +893,8 @@ var BookmarksEventHandler = {
         Glean.browserEngagement.bookmarksToolbarBookmarkOpened.add(1);
         if (
           gBookmarksToolbarVisibility == "newtab" &&
-          AIWindow.isAIWindowActive(window) &&
-          AIWindow.isAIWindowNewTabPage(gBrowser.currentURI)
+          (AppConstants.MOZ_ML && AIWindow.isAIWindowActive(window)) &&
+          (AppConstants.MOZ_ML && AIWindow.isAIWindowNewTabPage(gBrowser.currentURI))
         ) {
           Glean.smartWindow.bookmarkbar.opened.add(1);
         }
@@ -1569,7 +1585,7 @@ var BookmarkingUI = {
     return (
       newTabURLs.some(newTabUriString =>
         this._newTabURI(newTabUriString)?.equalsExceptRef(uri)
-      ) || AIWindow.isAIWindowNewTabPage(uri)
+      ) || (AppConstants.MOZ_ML && AIWindow.isAIWindowNewTabPage(uri))
     );
   },
 
@@ -2055,7 +2071,9 @@ var BookmarkingUI = {
       return;
     }
 
-    var promoState = gSync.getSyncPromoState(["bookmarks"]);
+    var promoState = AppConstants.MOZ_SERVICES_SYNC
+      ? gSync.getSyncPromoState(["bookmarks"])
+      : null;
     var remoteTabsPromo = document.getElementById("bookmarksRemoteTabsPromo");
 
     remoteTabsPromo.dataset.action = promoState;

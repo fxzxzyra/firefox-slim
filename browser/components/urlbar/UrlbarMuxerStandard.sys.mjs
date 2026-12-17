@@ -13,11 +13,17 @@ import {
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
+#ifdef MOZ_QUICKSUGGEST
   QuickSuggest: "moz-src:///browser/components/urlbar/QuickSuggest.sys.mjs",
+#endif
+
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
   UrlbarPrefs: "moz-src:///browser/components/urlbar/UrlbarPrefs.sys.mjs",
+#ifdef MOZ_QUICKSUGGEST
   UrlbarProviderQuickSuggest:
     "moz-src:///browser/components/urlbar/UrlbarProviderQuickSuggest.sys.mjs",
+#endif
+
   UrlbarSearchUtils:
     "moz-src:///browser/components/urlbar/UrlbarSearchUtils.sys.mjs",
   UrlbarShared: "chrome://browser/content/urlbar/UrlbarShared.mjs",
@@ -827,6 +833,7 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
     }
 
     // Typically the first visible Suggest result is always added.
+#ifdef MOZ_QUICKSUGGEST
     if (result.providerName == lazy.UrlbarProviderQuickSuggest.name) {
       if (result.isHiddenExposure) {
         // Always allow hidden exposure Suggest results.
@@ -874,6 +881,8 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
 
       return true;
     }
+#endif
+
 
     // Discard semantic-history results that dupe a non-semantic result for the
     // same page. The non-semantic result is preferred, so the surviving result
@@ -1134,6 +1143,7 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
     }
 
     // Discard history results that dupe the quick suggest result.
+#ifdef MOZ_QUICKSUGGEST
     if (
       state.quickSuggestResult &&
       !result.heuristic &&
@@ -1145,6 +1155,8 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
     ) {
       return false;
     }
+#endif
+
 
     // Discard history results whose URLs were originally sponsored. We use the
     // presence of a partner's URL search param to detect these. The param is
@@ -1313,7 +1325,9 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
       let topPrefixData = state.strippedUrlToTopPrefixAndTitle.get(strippedUrl);
       let topPrefixRank = topPrefixData ? topPrefixData.rank : -1;
       if (
-        topPrefixRank < prefixRank ||
+        topPrefixRank < prefixRank
+#ifdef MOZ_QUICKSUGGEST
+        ||
         // If a quick suggest result has the same stripped URL and prefix rank
         // as another result, store the quick suggest as the top rank so we
         // discard the other during deduping. That happens after the user picks
@@ -1321,6 +1335,7 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
         // history result and the quick suggest may match a query.
         (topPrefixRank == prefixRank &&
           result.providerName == lazy.UrlbarProviderQuickSuggest.name)
+#endif
       ) {
         // strippedUrl => { prefix, title, rank, providerName }
         state.strippedUrlToTopPrefixAndTitle.set(strippedUrl, {
@@ -1379,6 +1394,7 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
       state.canShowTailSuggestions = false;
     }
 
+#ifdef MOZ_QUICKSUGGEST
     if (
       result.providerName == lazy.UrlbarProviderQuickSuggest.name &&
       !["important_dates", "temporal"].includes(
@@ -1387,6 +1403,8 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
     ) {
       state.quickSuggestResult ??= result;
     }
+#endif
+
 
     state.hasUnitConversionResult ||=
       result.providerName == "UrlbarProviderUnitConversion";
@@ -1532,6 +1550,7 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
       }
 
       if (a.providerName === b.providerName) {
+#ifdef MOZ_QUICKSUGGEST
         if (a.providerName === lazy.UrlbarProviderQuickSuggest.name) {
           // The important dates suggestion should be before the other suggestion.
           let aIsDate =
@@ -1540,6 +1559,8 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
             b.payload.suggestionObject?.suggestionType === "important_dates";
           return Number(aIsDate) - Number(bIsDate);
         }
+#endif
+
 
         return 0;
       }
@@ -1559,12 +1580,18 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
       ) {
         return -1;
       }
+#ifdef MOZ_QUICKSUGGEST
       if (a.providerName === lazy.UrlbarProviderQuickSuggest.name) {
         return 1;
       }
+#endif
+
+#ifdef MOZ_QUICKSUGGEST
       if (b.providerName === lazy.UrlbarProviderQuickSuggest.name) {
         return -1;
       }
+#endif
+
 
       return 0;
     });

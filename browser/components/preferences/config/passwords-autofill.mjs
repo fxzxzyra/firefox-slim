@@ -11,13 +11,14 @@ const XPCOMUtils = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"
 ).XPCOMUtils;
 
+#ifdef MOZ_FORM_AUTOFILL
 const FormAutofill = ChromeUtils.importESModule(
   "resource://autofill/FormAutofill.sys.mjs"
 ).FormAutofill;
-
 const FormAutofillUtils = ChromeUtils.importESModule(
   "resource://gre/modules/shared/FormAutofillUtils.sys.mjs"
 ).FormAutofillUtils;
+#endif
 
 const { AppConstants } = ChromeUtils.importESModule(
   "resource://gre/modules/AppConstants.sys.mjs"
@@ -26,12 +27,18 @@ const { AppConstants } = ChromeUtils.importESModule(
 const lazy = XPCOMUtils.declareLazy({
   AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
   OSKeyStore: "resource://gre/modules/OSKeyStore.sys.mjs",
+#ifdef MOZ_PASSWORD_MANAGER
   LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
+#endif
+
+#ifdef MOZ_FORM_AUTOFILL
   FormAutofillPreferences:
     "resource://autofill/FormAutofillPreferences.sys.mjs",
   AutofillDataTypes: "resource://gre/modules/shared/AutofillDataTypes.sys.mjs",
+#endif
 });
 
+#ifdef MOZ_PASSWORD_MANAGER
 ChromeUtils.defineLazyGetter(lazy, "AboutLoginsL10n", () => {
   return new Localization(["branding/brand.ftl", "browser/aboutLogins.ftl"]);
 });
@@ -170,7 +177,9 @@ export class PasswordSettingHelpers {
     }
   }
 }
+#endif
 
+#ifdef MOZ_FORM_AUTOFILL
 const MANAGE_ADDRESSES_URL =
   "chrome://formautofill/content/manageAddresses.xhtml";
 const MANAGE_CREDITCARDS_URL =
@@ -269,9 +278,11 @@ const FORM_AUTOFILL_CONFIG = {
     ],
   },
 };
+#endif
 
 Preferences.addAll([
   // Credit cards and addresses
+#ifdef MOZ_FORM_AUTOFILL
   { id: ENABLED_AUTOFILL_ADDRESSES_PREF, type: "bool" },
   { id: ENABLED_AUTOFILL_CREDITCARDS_PREF, type: "bool" },
   { id: ENABLED_AUTOFILL_CREDITCARDS_CVV_PREF, type: "bool" },
@@ -282,18 +293,24 @@ Preferences.addAll([
     id: "extensions.formautofill.creditCards.os-auth.locked.enabled",
     type: "bool",
   },
+#endif
 
   // Windows SSO
   { id: "network.http.windows-sso.enabled", type: "bool" },
 
   // Passwords
+#ifdef MOZ_PASSWORD_MANAGER
   { id: "signon.rememberSignons", type: "bool" },
   { id: "signon.generation.enabled", type: "bool" },
   { id: "signon.autofillForms", type: "bool" },
   { id: "signon.management.page.breach-alerts.enabled", type: "bool" },
+#endif
+#ifdef MOZ_FIREFOX_RELAY
   { id: "signon.firefoxRelay.feature", type: "string" },
+#endif
 ]);
 
+#ifdef MOZ_FORM_AUTOFILL
 Preferences.addSetting({
   id: "saveAndFillAddresses",
   pref: ENABLED_AUTOFILL_ADDRESSES_PREF,
@@ -731,161 +748,171 @@ Preferences.addSetting(
   }
 );
 
-Preferences.addSetting({
-  id: "savePasswords",
-  pref: "signon.rememberSignons",
-  controllingExtensionInfo: {
-    storeId: "services.passwordSavingEnabled",
-    l10nId: "extension-controlling-password-saving",
-  },
-});
 
-Preferences.addSetting({
-  id: "managePasswordExceptions",
-  disabled: () =>
-    Services.prefs.prefIsLocked(
-      "pref.privacy.disable_button.view_passwords_exceptions"
-    ),
-  onUserClick: () => {
-    PasswordSettingHelpers.showPasswordExceptions();
-  },
-});
+#endif
+#ifdef MOZ_PASSWORD_MANAGER
+if (AppConstants.MOZ_PASSWORD_MANAGER) {
+  Preferences.addSetting({
+    id: "savePasswords",
+    pref: "signon.rememberSignons",
+    controllingExtensionInfo: {
+      storeId: "services.passwordSavingEnabled",
+      l10nId: "extension-controlling-password-saving",
+    },
+  });
 
-Preferences.addSetting({
-  id: "fillUsernameAndPasswords",
-  pref: "signon.autofillForms",
-});
+  Preferences.addSetting({
+    id: "managePasswordExceptions",
+    disabled: () =>
+      Services.prefs.prefIsLocked(
+        "pref.privacy.disable_button.view_passwords_exceptions"
+      ),
+    onUserClick: () => {
+      PasswordSettingHelpers.showPasswordExceptions();
+    },
+  });
 
-Preferences.addSetting({
-  id: "suggestStrongPasswords",
-  pref: "signon.generation.enabled",
-  visible: () => Services.prefs.getBoolPref("signon.generation.available"),
-});
+  Preferences.addSetting({
+    id: "fillUsernameAndPasswords",
+    pref: "signon.autofillForms",
+  });
 
-Preferences.addSetting({
-  id: "requireOSAuthForPasswords",
-  visible: () => lazy.OSKeyStore.canReauth(),
-  get: () => lazy.LoginHelper.getOSAuthEnabled(),
-  async set(checked) {
-    const [messageText, captionText] = await Promise.all([
-      lazy.AboutLoginsL10n.formatValue("about-logins-os-auth-dialog-message"),
-      lazy.AboutLoginsL10n.formatValue("about-logins-os-auth-dialog-caption"),
-    ]);
+  Preferences.addSetting({
+    id: "suggestStrongPasswords",
+    pref: "signon.generation.enabled",
+    visible: () => Services.prefs.getBoolPref("signon.generation.available"),
+  });
 
-    await lazy.LoginHelper.trySetOSAuthEnabled(
-      window,
-      checked,
-      messageText,
-      captionText
-    );
+  Preferences.addSetting({
+    id: "requireOSAuthForPasswords",
+    visible: () => lazy.OSKeyStore.canReauth(),
+    get: () => lazy.LoginHelper.getOSAuthEnabled(),
+    async set(checked) {
+      const [messageText, captionText] = await Promise.all([
+        lazy.AboutLoginsL10n.formatValue("about-logins-os-auth-dialog-message"),
+        lazy.AboutLoginsL10n.formatValue("about-logins-os-auth-dialog-caption"),
+      ]);
 
-    // Trigger change event to keep checkbox UI in sync with pref value
-    Services.obs.notifyObservers(null, "PasswordsOSAuthEnabledChange");
-  },
-  setup: emitChange => {
-    Services.obs.addObserver(emitChange, "PasswordsOSAuthEnabledChange");
-    return () =>
-      Services.obs.removeObserver(emitChange, "PasswordsOSAuthEnabledChange");
-  },
-});
+      await lazy.LoginHelper.trySetOSAuthEnabled(
+        window,
+        checked,
+        messageText,
+        captionText
+      );
 
-Preferences.addSetting({
-  id: "allowWindowSSO",
-  pref: "network.http.windows-sso.enabled",
-  visible: () => AppConstants.platform === "win",
-});
+      // Trigger change event to keep checkbox UI in sync with pref value
+      Services.obs.notifyObservers(null, "PasswordsOSAuthEnabledChange");
+    },
+    setup: emitChange => {
+      Services.obs.addObserver(emitChange, "PasswordsOSAuthEnabledChange");
+      return () =>
+        Services.obs.removeObserver(emitChange, "PasswordsOSAuthEnabledChange");
+    },
+  });
 
-Preferences.addSetting({
-  id: "manageSavedPasswords",
-  onUserClick: () => {
-    PasswordSettingHelpers.showPasswords();
-  },
-  visible: () => {
-    let policy = Services.policies.getActivePolicies();
-    return (
-      policy?.PasswordManagerEnabled !== false &&
-      !Services.prefs.prefIsLocked("pref.privacy.disable_button.view_passwords")
-    );
-  },
-});
+  Preferences.addSetting({
+    id: "allowWindowSSO",
+    pref: "network.http.windows-sso.enabled",
+    visible: () => AppConstants.platform === "win",
+  });
 
-Preferences.addSetting({
-  id: "additionalProtectionsGroup",
-});
+  Preferences.addSetting({
+    id: "manageSavedPasswords",
+    onUserClick: () => {
+      PasswordSettingHelpers.showPasswords();
+    },
+    visible: () => {
+      let policy = Services.policies.getActivePolicies();
+      return (
+        policy?.PasswordManagerEnabled !== false &&
+        !Services.prefs.prefIsLocked(
+          "pref.privacy.disable_button.view_passwords"
+        )
+      );
+    },
+  });
 
-Preferences.addSetting({
-  id: "primaryPasswordNotSet",
-  setup(emitChange) {
-    const topic = "passwordmgr-primary-pw-changed";
-    Services.obs.addObserver(emitChange, topic);
-    return () => Services.obs.removeObserver(emitChange, topic);
-  },
-  visible: () => {
-    return !lazy.LoginHelper.isPrimaryPasswordSet();
-  },
-});
+  Preferences.addSetting({
+    id: "additionalProtectionsGroup",
+  });
 
-Preferences.addSetting({
-  id: "usePrimaryPassword",
-  deps: ["primaryPasswordNotSet"],
-});
+  Preferences.addSetting({
+    id: "primaryPasswordNotSet",
+    setup(emitChange) {
+      const topic = "passwordmgr-primary-pw-changed";
+      Services.obs.addObserver(emitChange, topic);
+      return () => Services.obs.removeObserver(emitChange, topic);
+    },
+    visible: () => {
+      return !lazy.LoginHelper.isPrimaryPasswordSet();
+    },
+  });
 
-Preferences.addSetting({
-  id: "addPrimaryPassword",
-  deps: ["primaryPasswordNotSet"],
-  onUserClick: () => {
-    PasswordSettingHelpers.changeMasterPassword();
-  },
-  disabled: () => {
-    return !Services.policies.isAllowed("createMasterPassword");
-  },
-});
+  Preferences.addSetting({
+    id: "usePrimaryPassword",
+    deps: ["primaryPasswordNotSet"],
+  });
 
-Preferences.addSetting({
-  id: "primaryPasswordSet",
-  setup(emitChange) {
-    const topic = "passwordmgr-primary-pw-changed";
-    Services.obs.addObserver(emitChange, topic);
-    return () => Services.obs.removeObserver(emitChange, topic);
-  },
-  visible: () => {
-    return lazy.LoginHelper.isPrimaryPasswordSet();
-  },
-});
+  Preferences.addSetting({
+    id: "addPrimaryPassword",
+    deps: ["primaryPasswordNotSet"],
+    onUserClick: () => {
+      PasswordSettingHelpers.changeMasterPassword();
+    },
+    disabled: () => {
+      return !Services.policies.isAllowed("createMasterPassword");
+    },
+  });
 
-Preferences.addSetting({
-  id: "statusPrimaryPassword",
-  deps: ["primaryPasswordSet"],
-  onUserClick: e => {
-    if (e.target.localName == "moz-button") {
-      PasswordSettingHelpers._removeMasterPassword();
-    }
-  },
-  getControlConfig(config) {
-    const button = config.options?.find(
-      o => o.key === "turnOffPrimaryPassword"
-    );
-    if (button && !Services.policies.isAllowed("removeMasterPassword")) {
-      button.controlAttrs = { ...button.controlAttrs, disabled: "" };
-    }
-    return config;
-  },
-});
+  Preferences.addSetting({
+    id: "primaryPasswordSet",
+    setup(emitChange) {
+      const topic = "passwordmgr-primary-pw-changed";
+      Services.obs.addObserver(emitChange, topic);
+      return () => Services.obs.removeObserver(emitChange, topic);
+    },
+    visible: () => {
+      return lazy.LoginHelper.isPrimaryPasswordSet();
+    },
+  });
 
-Preferences.addSetting({
-  id: "changePrimaryPassword",
-  deps: ["primaryPasswordSet"],
-  onUserClick: () => {
-    PasswordSettingHelpers.changeMasterPassword();
-  },
-});
+  Preferences.addSetting({
+    id: "statusPrimaryPassword",
+    deps: ["primaryPasswordSet"],
+    onUserClick: e => {
+      if (e.target.localName == "moz-button") {
+        PasswordSettingHelpers._removeMasterPassword();
+      }
+    },
+    getControlConfig(config) {
+      const button = config.options?.find(
+        o => o.key === "turnOffPrimaryPassword"
+      );
+      if (button && !Services.policies.isAllowed("removeMasterPassword")) {
+        button.controlAttrs = { ...button.controlAttrs, disabled: "" };
+      }
+      return config;
+    },
+  });
 
-Preferences.addSetting({
-  id: "breachAlerts",
-  pref: "signon.management.page.breach-alerts.enabled",
-});
+  Preferences.addSetting({
+    id: "changePrimaryPassword",
+    deps: ["primaryPasswordSet"],
+    onUserClick: () => {
+      PasswordSettingHelpers.changeMasterPassword();
+    },
+  });
 
-SettingGroupManager.registerGroups({
+  Preferences.addSetting({
+    id: "breachAlerts",
+    pref: "signon.management.page.breach-alerts.enabled",
+  });
+}
+
+#endif
+
+const groups = {
+#ifdef MOZ_PASSWORD_MANAGER
   passwords: {
     inProgress: false,
     id: "passwordsGroup",
@@ -1013,6 +1040,9 @@ SettingGroupManager.registerGroups({
       },
     ],
   },
+#endif
+
+#ifdef MOZ_FORM_AUTOFILL
   managePayments: {
     items: [
       {
@@ -1061,6 +1091,18 @@ SettingGroupManager.registerGroups({
       },
     ],
   },
-});
+#endif
+
+};
+for (const [id, config] of Object.entries(groups)) {
+  const enabled =
+    id != "passwords" || AppConstants.MOZ_PASSWORD_MANAGER;
+  if (enabled) {
+    SettingGroupManager.registerGroup(id, config);
+  }
+}
+#ifdef MOZ_FORM_AUTOFILL
 SettingGroupManager.registerGroups(FORM_AUTOFILL_CONFIG);
+#endif
+
 Services.obs.notifyObservers(window, "passwordsAutofill-pane-loaded");

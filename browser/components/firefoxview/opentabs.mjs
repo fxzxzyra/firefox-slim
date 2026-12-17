@@ -2,6 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+
 import {
   classMap,
   html,
@@ -27,8 +29,11 @@ ChromeUtils.defineESModuleGetters(lazy, {
   OpenTabsController: "resource:///modules/OpenTabsController.sys.mjs",
   getTabsTargetForWindow: "resource:///modules/OpenTabs.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
+#ifdef MOZ_BROWSER_MESSAGING
   SpecialMessageActions:
     "resource://messaging-system/lib/SpecialMessageActions.sys.mjs",
+#endif
+
   TabMetrics: "moz-src:///browser/components/tabbrowser/TabMetrics.sys.mjs",
 });
 
@@ -1001,12 +1006,12 @@ class OpenTabsContextMenu extends MozLitElement {
 
   sendTabTemplate() {
     var sendTabPanel = null;
-    let gSync = this.ownerViewPage.getWindow().gSync;
 
     // Ensure send tab is not displayed when FxA is disabled, particularly for Enterprise.
-    if (!lazy.FXA_ENABLED) {
+    if (!AppConstants.MOZ_SERVICES_SYNC || !lazy.FXA_ENABLED) {
       return sendTabPanel;
     }
+    let gSync = this.ownerViewPage.getWindow().gSync;
 
     switch (true) {
       case gSync.isUnverified:

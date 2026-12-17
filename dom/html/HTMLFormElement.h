@@ -49,6 +49,7 @@ class HTMLFormElement final : public nsGenericHTMLElement {
     return aElement == mDefaultSubmitElement;
   }
 
+#ifdef MOZ_PASSWORD_MANAGER
   // EventTarget
   void AsyncEventRunning(AsyncEventDispatcher* aEvent) override;
 
@@ -57,6 +58,7 @@ class HTMLFormElement final : public nsGenericHTMLElement {
   /** Whether we already dispatched a DOMPossibleUsernameInputAdded event or not
    */
   bool mHasPendingPossibleUsernameEvent = false;
+#endif
 
   // nsIContent
   bool ParseAttribute(int32_t aNamespaceID, nsAtom* aAttribute,

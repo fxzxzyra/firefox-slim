@@ -96,6 +96,7 @@ function getProducts() {
     });
   }
 
+#ifdef MOZ_FIREFOX_RELAY
   if (lazy.BrowserUtils.shouldShowPromo(lazy.BrowserUtils.PromoType.RELAY)) {
     products.push({
       id: "firefox-relay",
@@ -108,6 +109,7 @@ function getProducts() {
       },
     });
   }
+#endif
 
   products.push(
     {
