@@ -3166,33 +3166,10 @@ confvar(
 )
 
 
-with only_when(target_is_android):
-    confvar(
-        env="ANDROID_APPEND_USERNAME_TO_PACKAGE_NAME",
-        set_as_config=False,
-        help="Append username to app display and android name",
-    )
-
-    with only_when("ANDROID_APPEND_USERNAME_TO_PACKAGE_NAME"):
-        option(env="USER", nargs=1, help="System user name")
-
-        @depends("USER")
-        def mangled_username(user):
-            if user:
-                return user[0].replace("-", "_")
-            else:
-                return "unknown"
-
-
-@depends("MOZ_APP_DISPLAYNAME", mangled_username)
-def moz_app_displayname(value, username):
-    if not value:
-        return
-
-    if username:
-        return f"{value[0]} {username}"
-
-    return value[0]
+@depends("MOZ_APP_DISPLAYNAME")
+def moz_app_displayname(value):
+    if value:
+        return value[0]
 
 
 set_define("MOZ_APP_UA_VERSION", depends(milestone.app_version)(lambda v: f'"{v}"'))
@@ -3242,16 +3219,9 @@ set_config("MOZ_APP_REMOTINGNAME", moz_app_remotingname)
 
 # Child Process Name for IPC
 # ==============================================================
-@depends(toolkit, bin_suffix(target))
-def moz_child_process_name(toolkit, bin_suffix):
-    if toolkit != "android":
-        return f"plugin-container{bin_suffix}"
-    else:
-        # We want to let Android unpack the file at install time, but it only
-        # does so if the file is named libsomething.so. The lib/ path is also
-        # required because the unpacked file will be under the lib/ subdirectory
-        # and will need to be executed from that path.
-        return "libplugin-container.so"
+@depends(bin_suffix(target))
+def moz_child_process_name(bin_suffix):
+    return f"plugin-container{bin_suffix}"
 
 
 set_config("MOZ_CHILD_PROCESS_NAME", moz_child_process_name)
