@@ -100,7 +100,6 @@ extern crate gkrust_uniffi_components;
 #[cfg(all(feature = "uniffi_fixtures", not(target_os = "android")))]
 extern crate uniffi_bindgen_gecko_js_test_fixtures;
 
-extern crate viaduct;
 extern crate viaduct_necko;
 
 extern crate gecko_logger;

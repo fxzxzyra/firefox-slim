@@ -23,7 +23,6 @@ pub static GLOBAL_SETTINGS: Lazy<RwLock<Settings>> = Lazy::new(|| {
 ///
 /// This is what's used when no user-agent is set in the `ClientSettings` and no `user-agent`
 /// header is set in the Request.
-#[uniffi::export]
 pub fn set_global_default_user_agent(user_agent: String) {
     let mut settings = GLOBAL_SETTINGS.write();
     settings.default_user_agent = Some(user_agent);
@@ -96,5 +95,4 @@ mod tests {
         );
         assert!(validate_request(&localhost_request_ipv6).is_ok());
     }
-
 }

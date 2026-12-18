@@ -21,22 +21,6 @@ impl Client {
         Self { settings }
     }
 
-    /// Create a client that uses OHTTP with the specified channel for all requests
-    #[cfg(feature = "ohttp")]
-    pub fn with_ohttp_channel(
-        channel: &str,
-        settings: ClientSettings,
-    ) -> Result<Self, crate::ViaductError> {
-        if !crate::ohttp::is_ohttp_channel_configured(channel) {
-            return Err(crate::ViaductError::OhttpChannelNotConfigured(
-                channel.to_string(),
-            ));
-        }
-        let mut client_settings = settings;
-        client_settings.ohttp_channel = Some(channel.to_string());
-        Ok(Self::new(client_settings))
-    }
-
     fn set_user_agent(&self, request: &mut Request) -> Result<()> {
         if let Some(user_agent) = &self.settings.user_agent {
             request.headers.insert_if_missing(USER_AGENT, user_agent)?;
@@ -48,18 +32,6 @@ impl Client {
         validate_request(&request)?;
         self.set_user_agent(&mut request)?;
 
-        // Check if this client should use OHTTP for all requests
-        #[cfg(feature = "ohttp")]
-        if let Some(channel) = &self.settings.ohttp_channel {
-            crate::debug!(
-                "Client configured for OHTTP channel '{}', processing request via OHTTP",
-                channel
-            );
-            return crate::ohttp::process_ohttp_request(request, channel, self.settings.clone())
-                .await;
-        }
-
-        // For non-OHTTP requests, use the normal backend
         crate::debug!("Processing request via standard backend");
         get_backend()?
             .send_request(request, self.settings.clone())
@@ -71,23 +43,17 @@ impl Client {
     }
 }
 
-#[derive(Debug, uniffi::Record, Clone)]
+#[derive(Debug, Clone)]
 #[repr(C)]
 pub struct ClientSettings {
     /// Timeout for the entire request in ms (0 indicates no timeout).
-    #[uniffi(default = 60_000)]
     pub timeout: u32,
     /// Maximum amount of redirects to follow (0 means redirects are not allowed)
-    #[uniffi(default = 10)]
     pub redirect_limit: u32,
-    /// OHTTP channel to use for all requests (if any)
-    #[cfg(feature = "ohttp")]
-    pub ohttp_channel: Option<String>,
     /// Client default user-agent.
     ///
     /// This overrides the global default user-agent and is used when no `User-agent` header is set
     /// directly in the Request.
-    #[uniffi(default = None)]
     pub user_agent: Option<String>,
 }
 
@@ -106,8 +72,6 @@ impl Default for ClientSettings {
             timeout: 60000,
             redirect_limit: 10,
             user_agent: None,
-            #[cfg(feature = "ohttp")]
-            ohttp_channel: None,
         }
     }
 }

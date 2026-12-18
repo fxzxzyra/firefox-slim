@@ -133,8 +133,6 @@ sitecategories = { path = "../../../components/sitecategories" }
 gkrust-uniffi-components = { path = "../../../components/uniffi-bindgen-gecko-js/components/", features = ["xpcom", "mozbuild"] }
 remotecerts = {  path = "../../../../security/manager/ssl/remotecerts" }
 uniffi-bindgen-gecko-js-test-fixtures = { path = "../../../components/uniffi-bindgen-gecko-js/test-fixtures/", optional = true }
-# Gecko UniFFI bindings expose the OHTTP API independently of optional consumers.
-viaduct = { version = "0.1", features = ["ohttp"] }
 viaduct-necko = { path = "../../../../services/application-services/components/viaduct-necko" }
 webext-storage = "0.1"
 

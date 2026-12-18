@@ -606,10 +606,6 @@ criteria = "safe-to-deploy"
 version = "0.4.4"
 criteria = "safe-to-deploy"
 
-[[exemptions.ffi-support]]
-version = "0.4.4"
-criteria = "safe-to-deploy"
-
 [[exemptions.float-cmp]]
 version = "0.6.0"
 criteria = "safe-to-deploy"

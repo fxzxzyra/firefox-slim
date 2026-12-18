@@ -1,12 +1,8 @@
 # Viaduct
 
-`Viaduct` initialization is required for all platforms and for multiple components. The [README](https://github.com/mozilla/application-services/blob/main/components/viaduct/README.md) explains the component in more detail.
+Viaduct sends application-services HTTP requests through the browser network stack.
+`libxul` initializes the `viaduct-necko` backend during startup, so consumers do not
+need to register a backend. Requests must use HTTPS or a loopback address.
 
-Firefox Desktop, Firefox Android, and Firefox iOS all already initialize viaduct. You only need to
-take action if you want to use the Rust components on a new application.
-
-There are 3 different options to use `viaduct`:
-
-* Any `libxul` based can ignore initialization, since it's handled by `libxul`.
-* Using the reqwest backend, which uses the `reqwest` library and a `reqwest`-managed thread.
-* Implementing a native backend like `viaduct-necko` does (<https://searchfox.org/firefox-main/source/services/application-services/components/viaduct-necko>).
+See the [component README](../../../third_party/application-services/components/viaduct/README.md)
+for the shared Rust interface.

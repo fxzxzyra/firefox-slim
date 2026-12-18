@@ -8,7 +8,6 @@ MOZ_SRC_FILES += [
     "generated/RustRemoteSettings.sys.mjs",
     "generated/RustSearch.sys.mjs",
     "generated/RustTracing.sys.mjs",
-    "generated/RustViaduct.sys.mjs",
     "generated/RustWebextstorage.sys.mjs",
 ]
 

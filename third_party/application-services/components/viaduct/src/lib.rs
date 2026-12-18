@@ -5,12 +5,6 @@
 #![allow(unknown_lints)]
 #![warn(rust_2018_idioms)]
 
-// Force linking to `rusqlite` even though we don't use it directly.
-// See `Cargo.toml` for why this is needed.
-#[cfg(feature = "ohttp")]
-#[allow(unused_extern_crates)]
-extern crate rusqlite;
-
 use url::Url;
 #[macro_use]
 mod headers;
@@ -18,10 +12,6 @@ mod headers;
 mod backend;
 mod client;
 pub mod error;
-#[cfg(feature = "ohttp")]
-pub mod ohttp;
-#[cfg(feature = "ohttp")]
-mod ohttp_client;
 pub mod settings;
 pub use error::*;
 // reexport logging helpers.
@@ -30,13 +20,11 @@ pub use error_support::{debug, error, info, trace, warn};
 pub use backend::{init_backend, Backend};
 pub use client::{Client, ClientSettings};
 pub use headers::{consts as header_names, Header, HeaderName, Headers, InvalidHeaderName};
-#[cfg(feature = "ohttp")]
-pub use ohttp::{clear_ohttp_channels, configure_ohttp_channel, list_ohttp_channels, OhttpConfig};
 pub use settings::GLOBAL_SETTINGS;
 
 /// HTTP Methods.
 
-#[derive(Clone, Debug, Copy, PartialEq, PartialOrd, Eq, Ord, Hash, uniffi::Enum)]
+#[derive(Clone, Debug, Copy, PartialEq, PartialOrd, Eq, Ord, Hash)]
 #[repr(u8)]
 pub enum Method {
     Get,
@@ -73,10 +61,10 @@ impl std::fmt::Display for Method {
 }
 
 #[must_use = "`Request`'s \"builder\" functions take by move, not by `&mut self`"]
-#[derive(Clone, uniffi::Record)]
+#[derive(Clone)]
 pub struct Request {
     pub method: Method,
-    pub url: ViaductUrl,
+    pub url: Url,
     pub headers: Headers,
     pub body: Option<Vec<u8>>,
 }
@@ -255,12 +243,12 @@ impl std::fmt::Debug for Request {
 }
 
 /// A response from the server.
-#[derive(Clone, uniffi::Record)]
+#[derive(Clone)]
 pub struct Response {
     /// The method used to request this response.
     pub request_method: Method,
     /// The URL of this response.
-    pub url: ViaductUrl,
+    pub url: Url,
     /// The HTTP Status code of this response.
     pub status: u16,
     /// The headers returned with this response.
@@ -412,55 +400,4 @@ pub mod status_codes {
 
 pub fn parse_url(url: &str) -> Result<Url, ViaductError> {
     Ok(Url::parse(url)?)
-}
-
-// Rename `Url` to `ViaductUrl` to avoid name conflicts on Swift
-pub type ViaductUrl = Url;
-
-uniffi::custom_type!(ViaductUrl, String, {
-    remote,
-    try_lift: |val| Ok(ViaductUrl::parse(&val)?),
-    lower: |obj| obj.into(),
-});
-
-uniffi::custom_type!(Headers, std::collections::HashMap<String, String>, {
-    remote,
-    try_lift: |map| {
-        Ok(map.into_iter()
-            .map(|(name, value)| Header::new(name, value))
-            .collect::<Result<Vec<Header>>>()?
-            .into()
-        )
-    },
-    lower: |headers| headers.into(),
-});
-
-uniffi::setup_scaffolding!("viaduct");
-
-/// Send a request through an OHTTP channel.
-///
-/// This encrypts the request and routes it through the configured OHTTP
-/// relay/gateway for the specified channel.
-///
-/// # Arguments
-/// * `request` - The request to send
-/// * `channel` - The name of the OHTTP channel to use (e.g., "merino")
-///
-/// # Example (Kotlin)
-/// ```kotlin
-/// val response = sendOhttpRequest(
-///     Request(
-///         method = Method.GET,
-///         url = "https://example.com/api",
-///         headers = mapOf("Accept" to "application/json"),
-///         body = null
-///     ),
-///     "merino"
-/// )
-/// ```
-#[cfg(feature = "ohttp")]
-#[uniffi::export]
-pub async fn send_ohttp_request(request: Request, channel: String) -> Result<Response> {
-    let settings = crate::ClientSettings::default();
-    crate::ohttp::process_ohttp_request(request, &channel, settings).await
 }

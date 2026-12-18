@@ -1972,16 +1972,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e8c02a5121d4ea3eb16a80748c74f5549a5665e4c21333c6098f283870fbdea6"
 
 [[package]]
-name = "ffi-support"
-version = "0.4.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "27838c6815cfe9de2d3aeb145ffd19e565f577414b33f3bdbf42fe040e9e0ff6"
-dependencies = [
- "lazy_static",
- "log",
-]
-
-[[package]]
 name = "filter_adult"
 version = "0.1.0"
 dependencies = [
@@ -2692,7 +2682,6 @@ dependencies = [
  "url",
  "urlpattern",
  "urlpattern_glue",
- "viaduct",
  "viaduct-necko",
  "webext-storage",
  "webrender_bindings",
@@ -7904,18 +7893,13 @@ name = "viaduct"
 version = "0.1.0"
 dependencies = [
  "async-trait",
- "bhttp",
  "error-support",
- "ffi-support",
- "ohttp",
  "once_cell",
  "parking_lot",
  "pollster",
- "rusqlite 0.37.0",
  "serde",
  "serde_json",
  "thiserror 2.0.12",
- "uniffi",
  "url",
 ]
 

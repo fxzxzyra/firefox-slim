@@ -72,17 +72,12 @@ impl PingUploader for ViaductUploader {
             Err(ViaductUploaderError::Viaduct(ve)) => match ve {
                 NonTlsUrl
                 | UrlError(_)
-                | BackendAlreadyInitialized
-                | OhttpNotSupported
-                | OhttpChannelNotConfigured(_) => UploadResult::unrecoverable_failure(),
+                | BackendAlreadyInitialized => UploadResult::unrecoverable_failure(),
                 RequestHeaderError(_)
                 | BackendError(_)
                 | NetworkError(_)
                 | BackendNotInitialized
-                | SetBackendError
-                | OhttpConfigFetchFailed(_)
-                | OhttpRequestError(_)
-                | OhttpResponseError(_) => UploadResult::recoverable_failure(),
+                | SetBackendError => UploadResult::recoverable_failure(),
             },
             Err(
                 ViaductUploaderError::Bhttp(_)

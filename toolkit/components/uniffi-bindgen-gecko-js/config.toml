@@ -55,14 +55,6 @@ RemoteSettingsClient = "AsyncWrapped"
 "ApplicationErrorReporter.report_error" = "FireAndForget"
 "ApplicationErrorReporter.report_breadcrumb" = "FireAndForget"
 
-[viaduct.async_wrappers]
-"clear_ohttp_channels" = "Sync"
-"configure_default_ohttp_channels" = "Sync"
-"configure_ohttp_channel" = "Sync"
-"init_backend" = "Sync"
-"list_ohttp_channels" = "Sync"
-set_global_default_user_agent = "Sync"
-
 [webext_storage.async_wrappers]
 WebExtStorageBridgedEngine = "AsyncWrapped"
 WebExtStorageStore = "AsyncWrapped"

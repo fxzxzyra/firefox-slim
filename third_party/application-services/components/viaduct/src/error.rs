@@ -4,7 +4,7 @@
 
 pub type Result<T, E = ViaductError> = std::result::Result<T, E>;
 
-#[derive(Debug, thiserror::Error, uniffi::Error)]
+#[derive(Debug, thiserror::Error)]
 pub enum ViaductError {
     #[error("[no-sentry] Illegal characters in request header '{0}'")]
     RequestHeaderError(String),
@@ -31,21 +31,6 @@ pub enum ViaductError {
 
     #[error("[no-sentry] Validation error: URL does not use TLS protocol.")]
     NonTlsUrl,
-
-    #[error("OHTTP channel '{0}' is not configured")]
-    OhttpChannelNotConfigured(String),
-
-    #[error("Failed to fetch OHTTP config: {0}")]
-    OhttpConfigFetchFailed(String),
-
-    #[error("OHTTP request error: {0}")]
-    OhttpRequestError(String),
-
-    #[error("OHTTP response error: {0}")]
-    OhttpResponseError(String),
-
-    #[error("OHTTP support is not enabled in this build")]
-    OhttpNotSupported,
 }
 
 impl ViaductError {
@@ -87,13 +72,5 @@ impl<T, E: ToString> MapBackendError for std::result::Result<T, E> {
 
     fn map_backend_error(self) -> Result<T> {
         self.map_err(|e| ViaductError::BackendError(e.to_string()))
-    }
-}
-
-/// Implement From<UnexpectedUniFFICallbackError> so that unexpected errors when invoking backend
-/// callback interface methods get converted to `BackendError`.
-impl From<uniffi::UnexpectedUniFFICallbackError> for ViaductError {
-    fn from(error: uniffi::UnexpectedUniFFICallbackError) -> Self {
-        ViaductError::BackendError(error.to_string())
     }
 }
