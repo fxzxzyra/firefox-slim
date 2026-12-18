@@ -173,10 +173,6 @@
   skin/classic/browser/fxa/fxa-spinner.svg                     (../shared/fxa/fxa-spinner.svg)
   skin/classic/browser/fxa/sync-illustration.svg               (../shared/fxa/sync-illustration.svg)
   skin/classic/browser/fxa/sync-illustration-issue.svg         (../shared/fxa/sync-illustration-issue.svg)
-  skin/classic/browser/fxa/sync-promo-signin.svg               (../shared/fxa/sync-promo-signin.svg)
-  skin/classic/browser/fxa/sync-promo-turnonsync.svg           (../shared/fxa/sync-promo-turnonsync.svg)
-  skin/classic/browser/fxa/sync-promo-connectdevice.svg        (../shared/fxa/sync-promo-connectdevice.svg)
-  skin/classic/browser/fxa/sync-promo-bookmarks.svg            (../shared/fxa/sync-promo-bookmarks.svg)
   skin/classic/browser/fxa/send-to-device.svg                  (../shared/fxa/send-to-device.svg)
 
   skin/classic/browser/fxa/avatar.svg                          (../shared/fxa/avatar.svg)

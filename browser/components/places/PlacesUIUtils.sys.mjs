@@ -1062,12 +1062,6 @@ export var PlacesUIUtils = {
     }
   },
 
-  shouldShowTabsFromOtherComputersMenuitem() {
-    let weaveOK =
-      false;
-    return weaveOK;
-  },
-
   /**
    * Helpers for consumers of editBookmarkOverlay which don't have a node as their input.
    *
