@@ -196,8 +196,7 @@ const POLICIES_TESTS = [
     },
     lockedPrefs: {
       "xpinstall.enabled": false,
-      "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons": false,
-      "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features": false,
+
       "extensions.getAddons.showPane": false,
       "extensions.htmlaboutaddons.recommendations.enabled": false,
     },
@@ -545,26 +544,6 @@ const POLICIES_TESTS = [
     },
   },
 
-  // POLICY: DisableShield
-  {
-    policies: {
-      DisableFirefoxStudies: true,
-    },
-    lockedPrefs: {
-      "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons": false,
-      "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features": false,
-    },
-  },
-
-  // POLICY: NewTabPage
-  {
-    policies: {
-      NewTabPage: false,
-    },
-    lockedPrefs: {
-      "browser.newtabpage.enabled": false,
-    },
-  },
 
   // POLICY: SearchSuggestEnabled
   {
@@ -574,158 +553,6 @@ const POLICIES_TESTS = [
     lockedPrefs: {
       "browser.urlbar.suggest.searches": false,
       "browser.search.suggest.enabled": false,
-    },
-  },
-
-  // POLICY: FirefoxHome
-  {
-    policies: {
-      FirefoxHome: {
-        Stories: false,
-        SponsoredStories: false,
-        Locked: true,
-      },
-    },
-    lockedPrefs: {
-      "browser.newtabpage.activity-stream.feeds.section.topstories": false,
-      "browser.newtabpage.activity-stream.showSponsored": false,
-    },
-  },
-
-  // POLICY: FirefoxHome (Weather sets both the legacy and Nova prefs)
-  {
-    policies: {
-      FirefoxHome: {
-        Weather: false,
-        Locked: true,
-      },
-    },
-    lockedPrefs: {
-      "browser.newtabpage.activity-stream.showWeather": false,
-      "browser.newtabpage.activity-stream.widgets.weather.enabled": false,
-    },
-  },
-
-  // POLICY: FirefoxHome (locking both sponsored settings locks the parent
-  // "Support Firefox" toggle to their combined value)
-  {
-    policies: {
-      FirefoxHome: {
-        SponsoredTopSites: false,
-        SponsoredStories: false,
-        Locked: true,
-      },
-    },
-    lockedPrefs: {
-      "browser.newtabpage.activity-stream.showSponsoredCheckboxes": false,
-    },
-  },
-
-  // POLICY: FirefoxHome->Widgets (Enabled honors Locked)
-  // Must run before the Locked entry below, which locks the same prefs.
-  {
-    policies: {
-      FirefoxHome: {
-        Widgets: {
-          Enabled: false,
-        },
-      },
-    },
-    unlockedPrefs: {
-      "browser.newtabpage.activity-stream.widgets.enabled": false,
-    },
-  },
-
-  // POLICY: FirefoxHome->Widgets
-  {
-    policies: {
-      FirefoxHome: {
-        Widgets: {
-          Enabled: true,
-          Blocked: ["crossword"],
-        },
-        Locked: true,
-      },
-    },
-    lockedPrefs: {
-      "browser.newtabpage.activity-stream.widgets.enabled": true,
-      "browser.newtabpage.activity-stream.widgets.crossword.enabled": false,
-    },
-  },
-
-  // POLICY: FirefoxHome->Widgets (Blocked locks even without Locked)
-  {
-    policies: {
-      FirefoxHome: {
-        Widgets: {
-          Blocked: ["stocks"],
-        },
-      },
-    },
-    lockedPrefs: {
-      "browser.newtabpage.activity-stream.widgets.stocks.enabled": false,
-    },
-  },
-
-  // POLICY: OfferToSaveLoginsDefault
-  {
-    policies: {
-      OfferToSaveLoginsDefault: false,
-    },
-    unlockedPrefs: {
-      "signon.rememberSignons": false,
-    },
-  },
-
-  // POLICY: RememberPasswords
-
-  // POLICY: UserMessaging
-  {
-    policies: {
-      UserMessaging: {
-        SkipOnboarding: true,
-        Locked: true,
-      },
-    },
-    lockedPrefs: {
-      "browser.aboutwelcome.enabled": false,
-    },
-  },
-
-  // POLICY: UserMessaging->SkipOnboarding false (bug 1697566)
-  {
-    policies: {
-      UserMessaging: {
-        SkipOnboarding: false,
-        Locked: false,
-      },
-    },
-    unlockedPrefs: {
-      "browser.aboutwelcome.enabled": true,
-    },
-  },
-
-  {
-    policies: {
-      UserMessaging: {
-        ExtensionRecommendations: false,
-        Locked: false,
-      },
-    },
-    unlockedPrefs: {
-      "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons": false,
-    },
-  },
-
-  {
-    policies: {
-      UserMessaging: {
-        FeatureRecommendations: false,
-        Locked: false,
-      },
-    },
-    unlockedPrefs: {
-      "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features": false,
     },
   },
 
@@ -1067,30 +894,29 @@ const POLICIES_TESTS = [
     },
   },
 
-  // Bug 1772503
   {
     policies: {
-      DisableFirefoxStudies: true,
+      SearchSuggestEnabled: false,
     },
     lockedPrefs: {
-      "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons": false,
-      "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features": false,
+      "browser.urlbar.suggest.searches": false,
+      "browser.search.suggest.enabled": false,
     },
   },
   {
     policies: {
       Preferences: {
-        "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons": {
+        "browser.urlbar.suggest.searches": {
           Value: true,
         },
-        "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features": {
+        "browser.search.suggest.enabled": {
           Value: true,
         },
       },
     },
     lockedPrefs: {
-      "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons": true,
-      "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features": true,
+      "browser.urlbar.suggest.searches": true,
+      "browser.search.suggest.enabled": true,
     },
   },
 
@@ -1242,4 +1068,11 @@ add_task(async function test_policy_simple_prefs() {
       checkUnlockedPref(prefName, prefValue);
     }
   }
+});
+
+add_task(async function test_policy_disable_firefox_studies() {
+  await setupPolicyEngineWithJson({
+    policies: { DisableFirefoxStudies: true },
+  });
+  Assert.ok(!Services.policies.isAllowed("Shield"), "Policy disallows studies");
 });

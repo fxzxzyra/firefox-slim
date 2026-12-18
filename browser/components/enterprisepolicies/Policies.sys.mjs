@@ -816,14 +816,6 @@ export var Policies = {
     onBeforeAddons(manager, param) {
       if (param) {
         manager.disallowFeature("Shield");
-        lazy.PoliciesUtils.setAndLockPref(
-          "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons",
-          false
-        );
-        lazy.PoliciesUtils.setAndLockPref(
-          "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features",
-          false
-        );
       }
     },
   },
@@ -869,10 +861,6 @@ export var Policies = {
     onBeforeUIStartup(manager, param) {
       if (param) {
         manager.disallowFeature("profileImport");
-        lazy.PoliciesUtils.setAndLockPref(
-          "browser.newtabpage.activity-stream.migrationExpired",
-          true
-        );
       }
     },
   },
@@ -1678,14 +1666,7 @@ export var Policies = {
         lazy.PoliciesUtils.setAndLockPref("xpinstall.enabled", param.Default);
         if (!param.Default) {
           manager.disallowFeature("installTemporaryAddon");
-          lazy.PoliciesUtils.setAndLockPref(
-            "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons",
-            false
-          );
-          lazy.PoliciesUtils.setAndLockPref(
-            "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features",
-            false
-          );
+
           manager.disallowFeature("xpinstall");
         }
       }
@@ -1796,12 +1777,6 @@ export var Policies = {
         "network.dns.disablePrefetchFromHTTPS",
         !param
       );
-    },
-  },
-
-  NewTabPage: {
-    onBeforeAddons(manager, param) {
-      lazy.PoliciesUtils.setAndLockPref("browser.newtabpage.enabled", param);
     },
   },
 
@@ -2961,30 +2936,10 @@ export var Policies = {
 
   UserMessaging: {
     onBeforeAddons(manager, param) {
-      if ("ExtensionRecommendations" in param) {
-        lazy.PoliciesUtils.setDefaultPref(
-          "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons",
-          param.ExtensionRecommendations,
-          param.Locked
-        );
-      }
-      if ("FeatureRecommendations" in param) {
-        lazy.PoliciesUtils.setDefaultPref(
-          "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features",
-          param.FeatureRecommendations,
-          param.Locked
-        );
-      }
       if ("UrlbarInterventions" in param && !param.UrlbarInterventions) {
         manager.disallowFeature("urlbarinterventions");
       }
-      if ("SkipOnboarding" in param) {
-        lazy.PoliciesUtils.setDefaultPref(
-          "browser.aboutwelcome.enabled",
-          !param.SkipOnboarding,
-          param.Locked
-        );
-      }
+
       if ("FirefoxLabs" in param && !param.FirefoxLabs) {
         manager.disallowFeature("FirefoxLabs");
       }

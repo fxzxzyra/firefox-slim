@@ -709,7 +709,6 @@
       }
     },
 
-
     "DefaultDownloadDirectory": {
       "type": "string",
       "x-category": "Downloads",
@@ -1223,7 +1222,6 @@
         }
       ]
     },
-
 
     "DownloadDirectory": {
       "type": "string",
@@ -2140,19 +2138,6 @@
       },
       "x-restart-required": true,
       "description": "Enable or disable network prediction (DNS prefetching).",
-      "examples": [false]
-    },
-
-    "NewTabPage": {
-      "type": "boolean",
-      "x-category": "Startup",
-      "x-compatibility": {
-        "firefox": { "version_added": "68" },
-        "firefox_esr": { "version_added": "68" },
-        "firefox_enterprise": { "version_added": "149" }
-      },
-      "x-restart-required": true,
-      "description": "Enable or disable the New Tab page.",
       "examples": [false]
     },
 
@@ -3259,42 +3244,29 @@
       "type": "object",
       "x-category": "Miscellaneous",
       "x-compatibility": {
-        "firefox": { "version_added": "75" },
-        "firefox_esr": { "version_added": "68.7.0" },
-        "firefox_enterprise": { "version_added": false }
+        "firefox": {
+          "version_added": "75"
+        },
+        "firefox_esr": {
+          "version_added": "68.7.0"
+        },
+        "firefox_enterprise": {
+          "version_added": false
+        }
       },
       "x-restart-required": true,
       "description": "Prevent Firefox from messaging the user in certain situations.",
       "examples": [
         {
-          "ExtensionRecommendations": false,
-          "FeatureRecommendations": false,
           "UrlbarInterventions": false,
-          "SkipOnboarding": true,
-          "FirefoxLabs": false,
-          "Locked": true
+          "FirefoxLabs": false
         }
       ],
       "properties": {
-        "WhatsNew": {
-          "type": "boolean"
-        },
-        "ExtensionRecommendations": {
-          "type": "boolean"
-        },
-        "FeatureRecommendations": {
-          "type": "boolean"
-        },
         "UrlbarInterventions": {
           "type": "boolean"
         },
-        "SkipOnboarding": {
-          "type": "boolean"
-        },
         "FirefoxLabs": {
-          "type": "boolean"
-        },
-        "Locked": {
           "type": "boolean"
         }
       }
