@@ -4,7 +4,6 @@
 "use strict";
 
 ChromeUtils.defineESModuleGetters(this, {
-  AboutNewTab: "resource:///modules/AboutNewTab.sys.mjs",
   NewTabUtils: "resource://gre/modules/NewTabUtils.sys.mjs",
   TopSites: "resource:///modules/topsites/TopSites.sys.mjs",
 });
@@ -28,23 +27,19 @@ async function addTestVisits() {
     return sites && sites[0] && sites[0].url == "http://example.com/";
   });
 
+  let refreshed = TestUtils.topicObserved("topsites-refreshed");
   await PlacesUtils.bookmarks.insert({
     parentGuid: PlacesUtils.bookmarks.unfiledGuid,
     url: "https://www.youtube.com/",
     title: "YouTube",
   });
 
-  // Adding a bookmark will refresh the TopSites feed.
-  if (Services.prefs.getBoolPref("browser.topsites.component.enabled")) {
-    await TestUtils.topicObserved("topsites-refreshed");
-  }
+  // Adding a bookmark refreshes Top Sites.
+  await refreshed;
 }
 
 async function getTopSites() {
-  if (Services.prefs.getBoolPref("browser.topsites.component.enabled")) {
-    return await TopSites.getSites();
-  }
-  return AboutNewTab.getTopSites();
+  return TopSites.getSites();
 }
 
 async function checkDoesNotOpenOnFocus(win = window) {
@@ -508,14 +503,7 @@ add_task(async function topSitesBookmarksAndTabsDisabled() {
 });
 
 add_task(async function topSitesDisabled() {
-  // Disable Top Sites feed.
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.newtabpage.activity-stream.feeds.system.topsites", false]],
-  });
-  await checkDoesNotOpenOnFocus();
-  await SpecialPowers.popPrefEnv();
-
-  // Top Sites should also not be shown when Urlbar Top Sites are disabled.
+  // Top Sites should not be shown when Urlbar Top Sites are disabled.
   await SpecialPowers.pushPrefEnv({
     set: [["browser.urlbar.suggest.topsites", false]],
   });
@@ -600,7 +588,7 @@ add_task(async function tabSwitchBehavior() {
     "Waiting for Top Sites to settle after the previous test"
   );
 
-  let sites = AboutNewTab.getTopSites();
+  let sites = await TopSites.getSites();
   Assert.equal(
     sites.length,
     6,
@@ -640,7 +628,7 @@ add_task(async function tabSwitchBehavior() {
 
   await BrowserTestUtils.switchTab(gBrowser, aboutRobotsTab);
 
-  sites = AboutNewTab.getTopSites();
+  sites = await TopSites.getSites();
   Assert.equal(
     sites.length,
     6,

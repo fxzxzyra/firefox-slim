@@ -106,7 +106,7 @@ async function withHttpServer(
 }
 
 /**
- * Updates the Top Sites feed.
+ * Updates Top Sites.
  *
  * @param {Function} condition
  *   A callback that returns true after Top Sites are successfully updated.
@@ -114,46 +114,20 @@ async function withHttpServer(
  *   True if Top Sites search shortcuts should be enabled.
  */
 async function updateTopSites(condition, searchShortcuts = false) {
-  // Toggle the pref to clear the feed cache and force an update.
   await SpecialPowers.pushPrefEnv({
     set: [
-      [
-        "browser.newtabpage.activity-stream.discoverystream.endpointSpocsClear",
-        "",
-      ],
-      ["browser.newtabpage.activity-stream.feeds.system.topsites", false],
-      ["browser.newtabpage.activity-stream.feeds.system.topsites", true],
       [
         "browser.newtabpage.activity-stream.improvesearch.topSiteSearchShortcuts",
         searchShortcuts,
       ],
     ],
   });
-
-  if (Services.prefs.getBoolPref("browser.topsites.component.enabled")) {
-    // The previous way of updating Top Sites was to toggle the preference which
-    // removes the instance of the Top Sites Feed and re-creates it.
-    TopSites.uninit();
-    await TopSites.init();
-  }
-
-  // Wait for the feed to be updated.
-  await TestUtils.waitForCondition(async () => {
-    let sites;
-    if (Services.prefs.getBoolPref("browser.topsites.component.enabled")) {
-      sites = await TopSites.getSites();
-    } else {
-      sites = AboutNewTab.getTopSites();
-    }
-    return condition(sites);
-  }, "Waiting for top sites to be updated");
-
-  if (!Services.prefs.getBoolPref("browser.topsites.component.enabled")) {
-    let feed = AboutNewTab.activityStream?.store?.feeds.get(
-      "feeds.system.topsites"
-    );
-    await feed?._latestRefreshPromise;
-  }
+  TopSites.uninit();
+  await TopSites.init();
+  await TestUtils.waitForCondition(
+    async () => condition(await TopSites.getSites()),
+    "Waiting for top sites to be updated"
+  );
 }
 
 async function installPersistTestEngines(globalDefault = "Example") {

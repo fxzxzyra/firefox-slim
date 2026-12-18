@@ -4,7 +4,6 @@
 "use strict";
 
 ChromeUtils.defineESModuleGetters(this, {
-  AboutNewTab: "resource:///modules/AboutNewTab.sys.mjs",
   NewTabUtils: "resource://gre/modules/NewTabUtils.sys.mjs",
   TopSites: "resource:///modules/topsites/TopSites.sys.mjs",
 });
@@ -23,16 +22,15 @@ async function addTestVisits() {
     return sites && sites[0] && sites[0].url == "http://example.com/";
   });
 
+  let refreshed = TestUtils.topicObserved("topsites-refreshed");
   await PlacesUtils.bookmarks.insert({
     parentGuid: PlacesUtils.bookmarks.unfiledGuid,
     url: "https://www.youtube.com/",
     title: "YouTube",
   });
 
-  // Adding a bookmark will refresh the TopSites feed.
-  if (Services.prefs.getBoolPref("browser.topsites.component.enabled")) {
-    await TestUtils.topicObserved("topsites-refreshed");
-  }
+  // Adding a bookmark refreshes Top Sites.
+  await refreshed;
 }
 
 add_setup(async function () {
@@ -64,12 +62,7 @@ add_task(async function topSitesPrivateWindow() {
     private: true,
   });
   await addTestVisits();
-  let sites;
-  if (Services.prefs.getBoolPref("browser.topsites.component.enabled")) {
-    sites = await TopSites.getSites();
-  } else {
-    sites = AboutNewTab.getTopSites();
-  }
+  let sites = await TopSites.getSites();
   Assert.equal(
     sites.length,
     7,
@@ -127,12 +120,7 @@ add_task(async function topSitesTabSwitch() {
 
   // Wait for the expected number of Top sites.
   await updateTopSites(sites => sites?.length == 7);
-  let sites;
-  if (Services.prefs.getBoolPref("browser.topsites.component.enabled")) {
-    sites = await TopSites.getSites();
-  } else {
-    sites = AboutNewTab.getTopSites();
-  }
+  let sites = await TopSites.getSites();
   Assert.equal(
     sites.length,
     7,

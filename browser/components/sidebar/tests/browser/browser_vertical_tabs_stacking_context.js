@@ -7,15 +7,6 @@ const { TopSites } = ChromeUtils.importESModule(
   "resource:///modules/topsites/TopSites.sys.mjs"
 );
 
-// Mirrors UrlbarProviderTopSites, which reads the row from whichever
-// implementation is enabled.
-async function getTopSites() {
-  if (Services.prefs.getBoolPref("browser.topsites.component.enabled")) {
-    return TopSites.getSites();
-  }
-  return AboutNewTab.getTopSites();
-}
-
 /**
  * Check that when enabling vertical tabs, we can still receive a click on the urlbar results view
  */
@@ -37,7 +28,7 @@ add_task(async function test_click_urlbar_results() {
   // opens on an empty input once it has results, so wait for it before
   // clicking rather than racing the feed.
   await TestUtils.waitForCondition(
-    async () => (await getTopSites()).length,
+    async () => (await TopSites.getSites()).length,
     "Waiting for the Top Sites row to be populated"
   );
 

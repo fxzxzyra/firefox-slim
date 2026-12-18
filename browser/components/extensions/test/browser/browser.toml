@@ -102,8 +102,6 @@ support-files = ["head_devtools.js"]
 
 ["browser_ext_themes_validation.js"]
 
-["browser_ext_topSites.js"]
-
 ["browser_ext_user_events.js"]
 
 ["browser_ext_webNavigation_bookmark_transitions.js"]

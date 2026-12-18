@@ -137,18 +137,6 @@ const COMMON_PREFERENCES = new Map([
   // Disable all machine learning features by default
   ["browser.ml.enable", false],
 
-  // Disable CFR features for automated tests.
-  ["browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features", false],
-
-  // Do not initialize any activitystream features
-  ["browser.newtabpage.activity-stream.testing.shouldInitializeFeeds", false],
-
-  // Make sure Topsites doesn't hit the network to retrieve sponsored tiles.
-  ["browser.newtabpage.activity-stream.showSponsoredTopSites", false],
-
-  // Do not render or load any New Tab widget
-  ["browser.newtabpage.activity-stream.widgets.enabled", false],
-
   // Background thumbnails in particular cause grief, and disabling
   // thumbnails in general cannot hurt
   ["browser.pagethumbnails.capturing_disabled", true],

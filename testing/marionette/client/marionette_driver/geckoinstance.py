@@ -57,10 +57,6 @@ class GeckoInstance:
         "browser.discovery.enabled": False,
         # Make sure error page is not shown for blank pages with 4xx or 5xx response code
         "browser.http.blank_page_with_error_response.enabled": True,
-        # Disable CFR features for automated tests.
-        "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features": False,
-        # Don't pull sponsored Top Sites content from the network
-        "browser.newtabpage.activity-stream.showSponsoredTopSites": False,
         # Disable geolocation ping (#1)
         "browser.region.network.url": "",
         # Don't pull Top Sites content from the network
@@ -676,10 +672,6 @@ class DesktopInstance(GeckoInstance):
         "browser.EULA.override": True,
         # Disable all machine learning features by default
         "browser.ml.enable": False,
-        # Do not initialize any activitystream features
-        "browser.newtabpage.activity-stream.testing.shouldInitializeFeeds": False,
-        # Do not render or load any New Tab widget
-        "browser.newtabpage.activity-stream.widgets.enabled": False,
         # Background thumbnails in particular cause grief, and disabling thumbnails
         # in general can"t hurt - we re-enable them when tests need them
         "browser.pagethumbnails.capturing_disabled": True,
