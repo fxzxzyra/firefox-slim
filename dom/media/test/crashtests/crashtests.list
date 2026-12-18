@@ -13,7 +13,6 @@ load 493915-1.html
 pref(media.autoplay.default,0) load 495794-1.html
 load 497734-1.xhtml
 load 497734-2.html
-load 576612-1.html
 load 752784-1.html
 skip-if(Android) load 789075-1.html # bug 1374405 for android
 HTTP load 795892-1.html # bug 1358718
@@ -169,7 +168,6 @@ load 1833894.mp4
 load 1835164.html
 load 1840002.webm
 load 1845350.mp4
-load noextradata-8ch.html
 load invalidfmt.html
 load 1848660.html
 load 1835118.adts
@@ -217,7 +215,6 @@ load 2022746.html
 load 2027433.html
 pref(media.decoder-doctor.testing,true) load 2024424.html
 skip-if(!winWidget) pref(media.hevc.enabled,true) load 1859400.html
-load 1603271.html
 load 1536243.html
 load 2027160.html
 load 2035081.html

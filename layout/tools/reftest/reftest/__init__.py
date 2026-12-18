@@ -45,6 +45,7 @@ CONDITIONS_JS_TO_MP = {  # Manifestparser expression grammar
     "cocoaWidget": "(os == 'mac')",
     "appleSilicon": "(os == 'mac' && processor == 'aarch64')",
     "gtkWidget": "(os == 'linux')",
+    "pngApng": "png_apng",
     "isDebugBuild": "debug",
     "ThreadSanitizer": "tsan",
     "AddressSanitizer": "asan",
