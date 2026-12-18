@@ -22,7 +22,6 @@ fxcontainers = "0.1"
 filter_adult = "0.1"
 search = "0.1"
 webext-storage = "0.1"
-error-support = { version = "0.1" }
 tracing-support = "0.1"
 
 rc_crypto = { path = "../../../../third_party/application-services/components/support/rc_crypto", optional = true }

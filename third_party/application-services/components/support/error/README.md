@@ -69,8 +69,7 @@ automatically convert between `Result` and `ApiResult` using
 `GetErrorHandling`.  Note that this depends on having the `Result` type
 imported in your module with a `use` statement.
 
-See the `logins::errors` and `logins::store` modules for an example of how this
-all fits together.
+See the `webext_storage::error` module for an example of how this fits together.
 
 ## ⚠️  Personally Identifiable Information ⚠️
 

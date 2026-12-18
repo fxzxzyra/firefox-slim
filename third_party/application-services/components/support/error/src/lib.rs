@@ -59,9 +59,6 @@ pub use error_support_macros::handle_error;
 mod handling;
 pub use handling::{convert_log_report_error, ErrorHandling, ErrorReporting, GetErrorHandling};
 
-/// XXX - Most of this is now considered deprecated - only FxA uses it, and
-/// should be replaced with the facilities in the `handling` module.
-///
 /// Define a wrapper around the the provided ErrorKind type.
 /// See also `define_error` which is more likely to be what you want.
 #[macro_export]
@@ -184,5 +181,3 @@ macro_rules! define_error {
 pub mod glean_metrics {
     include!(concat!(env!("OUT_DIR"), "/glean_metrics.rs"));
 }
-
-uniffi::setup_scaffolding!("errorsupport");

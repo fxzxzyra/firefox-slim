@@ -1860,7 +1860,6 @@ dependencies = [
  "parking_lot",
  "tracing-subscriber",
  "tracing-support",
- "uniffi",
 ]
 
 [[package]]
@@ -2696,7 +2695,6 @@ dependencies = [
 name = "gkrust-uniffi-components"
 version = "0.1.0"
 dependencies = [
- "error-support",
  "filter_adult",
  "fxcontainers",
  "mozilla-central-workspace-hack",

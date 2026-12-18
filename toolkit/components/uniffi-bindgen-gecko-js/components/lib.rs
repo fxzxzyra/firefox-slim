@@ -7,7 +7,6 @@ mod reexport_appservices_uniffi_scaffolding {
     webext_storage::uniffi_reexport_scaffolding!();
     search::uniffi_reexport_scaffolding!();
     filter_adult::uniffi_reexport_scaffolding!();
-    error_support::uniffi_reexport_scaffolding!();
     tracing_support::uniffi_reexport_scaffolding!();
 }
 
