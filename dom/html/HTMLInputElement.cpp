@@ -27,7 +27,6 @@
 #include "mozilla/ServoCSSParser.h"
 #include "mozilla/ServoComputedData.h"
 #include "mozilla/StaticPrefs_dom.h"
-#include "mozilla/StaticPrefs_signon.h"
 #include "mozilla/TextControlState.h"
 #include "mozilla/TextEditor.h"
 #include "mozilla/TextEvents.h"

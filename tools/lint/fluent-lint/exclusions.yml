@@ -92,8 +92,6 @@ ID02:
     messages:
         # browser/aboutDialog.ftl
         - helpus
-        # browser/aboutLogins.ftl
-        - menu
         # browser/pageInfo.ftl
         - copy
         - perm-tab

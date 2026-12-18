@@ -581,8 +581,6 @@ pref("browser.highlightToSearch.callout.seen", false);
 // Spin the cursor while the page is loading
 pref("browser.spin_cursor_while_busy", false);
 
-// Enable display of contextual-password-manager option in browser sidebar
-
 // Whether the user has opted-in to recommended settings for data features.
 pref("browser.dataFeatureRecommendations.enabled", false);
 
@@ -1345,12 +1343,6 @@ pref("sidebar.openTabsPanel.collapsedWindows", "{}");
 pref("sidebar.openTabsPanel.sortOption", "tabStripOrder");
 pref("sidebar.openTabsPanel.hoverPreview.enabled", true);
 
-pref("sidebar.notification.badge.aichat", false);
-
-// Adds the contextual password manager to the launcher for existing sidebar
-// users, as long as browser.contextual-password-manager.enabled is true.
-// See browser/components/sidebar/docs/index.md.
-
 pref("browser.resourceMonitor.enabled", false);
 // Registers the Resource Monitor for sidebar new-tool migration. When
 // browser.resourceMonitor.enabled flips to true, the tool is auto-added
@@ -1359,14 +1351,6 @@ pref(
   "sidebar.newTool.migration.resourcemonitor",
   '{"visibilityPref":"browser.resourceMonitor.enabled"}'
 );
-
-pref("browser.widgets.generated.enabled", false);
-pref("browser.widgets.generated.loglevel", "Warn");
-pref("browser.widgets.generated.endpoint", "");
-pref("browser.widgets.generated.apiKey", "");
-pref("browser.widgets.generated.model", "");
-pref("browser.widgets.generated.maxTurns", 20);
-pref("browser.widgets.generated.localPrompt", false);
 
 // Block insecure active content on https pages
 pref("security.mixed_content.block_active_content", true);

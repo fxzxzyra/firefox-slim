@@ -40,7 +40,6 @@ MIRROR_TYPES = {
 WEAKER_EVENT_COMPATIBILITY_PROBES = [
     "intl.ui.browserLanguage#action",
     "slow_script_warning#shown",
-    "pwmgr#mgmt_interaction",
     "relay_integration#popup_option",
     "relay_integration#mask_panel",
     "security.ui.certerror#load",
@@ -50,8 +49,6 @@ WEAKER_EVENT_COMPATIBILITY_PROBES = [
 # Only included here are those with combinations of method+object that are unused.
 UNMIRRORED_EVENT_ALLOWLIST = [
     "intl.ui.browserLanguage#action",
-    "pwmgr#mgmt_interaction",
-    "pwmgr#open_management",
 ]
 
 # This import can error, but in that case we want the test to fail anyway.
