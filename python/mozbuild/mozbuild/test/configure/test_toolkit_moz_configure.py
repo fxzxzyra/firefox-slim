@@ -72,6 +72,14 @@ class TestToolkitMozConfigure(BaseConfigureTest):
             get_value_for(["--enable-application=browser", "--with-foo=foo bar"]),
         )
 
+    def test_eme_modules(self):
+        for args, expected in (([], ("widevine",)), (["--disable-eme"], [])):
+            with self.subTest(args=args):
+                sandbox = self.get_sandbox(
+                    {}, {}, ["--enable-application=browser", *args]
+                )
+                self.assertEqual(sandbox.get_config("MOZ_EME_MODULES"), expected)
+
     def test_developer_options(self, milestone="42.0a1"):
         def get_value(args=[], environ={}):
             sandbox = self.get_sandbox({}, {}, args, environ)
