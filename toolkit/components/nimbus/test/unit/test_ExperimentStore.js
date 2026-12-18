@@ -357,12 +357,12 @@ add_task(async function test_sync_access_before_init() {
 
   NimbusTestUtils.addEnrollmentForRecipe(
     NimbusTestUtils.factories.recipe.withFeatureConfig("foo", {
-      featureId: "newtab",
+      featureId: "testFeature",
     })
   );
 
   const prefValue = JSON.parse(
-    Services.prefs.getStringPref(`${SYNC_DATA_PREF_BRANCH}newtab`)
+    Services.prefs.getStringPref(`${SYNC_DATA_PREF_BRANCH}testFeature`)
   );
 
   Assert.ok(prefValue, "Parsed stored experiment");
@@ -372,7 +372,7 @@ add_task(async function test_sync_access_before_init() {
   const newStore = NimbusTestUtils.stubs.store();
 
   Assert.equal(
-    newStore.getExperimentForFeature("newtab").slug,
+    newStore.getExperimentForFeature("testFeature").slug,
     "foo",
     "Returns experiment from pref"
   );
@@ -434,7 +434,7 @@ add_task(async function test_sync_access_unenroll_2() {
 
   NimbusTestUtils.addEnrollmentForRecipe(
     NimbusTestUtils.factories.recipe.withFeatureConfig("foo", {
-      featureId: "newtab",
+      featureId: "testFeature",
     })
   );
   NimbusTestUtils.addEnrollmentForRecipe(
@@ -455,8 +455,8 @@ add_task(async function test_sync_access_unenroll_2() {
   store.deactivateEnrollment("bar");
 
   Assert.ok(
-    newStore.getExperimentForFeature("newtab").slug,
-    "Fetches experiment from pref cache even before init (newtab)"
+    newStore.getExperimentForFeature("testFeature").slug,
+    "Fetches experiment from pref cache even before init (testFeature)"
   );
   Assert.ok(
     !newStore.getExperimentForFeature("aboutwelcome")?.slug,
@@ -465,12 +465,12 @@ add_task(async function test_sync_access_unenroll_2() {
 
   store.deactivateEnrollment("foo");
   Assert.ok(
-    !newStore.getExperimentForFeature("newtab")?.slug,
+    !newStore.getExperimentForFeature("testFeature")?.slug,
     "Unenrolled from 2/2 experiments"
   );
 
   Assert.equal(
-    Services.prefs.getStringPref(`${SYNC_DATA_PREF_BRANCH}newtab`, "").length,
+    Services.prefs.getStringPref(`${SYNC_DATA_PREF_BRANCH}testFeature`, "").length,
     0,
     "Cleared pref 1"
   );

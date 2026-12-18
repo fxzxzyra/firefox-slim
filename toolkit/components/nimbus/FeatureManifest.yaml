@@ -633,33 +633,6 @@ diskCache:
         branch: user
         pref: browser.cache.disk.encryption.enabled
 
-newtab:
-  description: "The about:newtab page"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    Exposure is sent once per browsing session when the first newtab page loads
-    (either about:newtab or about:home).
-  isEarlyStartup: true
-  variables:
-    newTheme:
-      type: boolean
-      description: Enable the new theme
-    customizationMenuEnabled:
-      type: boolean
-      fallbackPref: browser.newtabpage.activity-stream.customizationMenu.enabled
-      description: Enable the customization panel inside of the newtab
-    prefsButtonIcon:
-      type: string
-      description: Icon url to use for the preferences button
-    topSitesContileEnabled:
-      type: boolean
-      fallbackPref: browser.topsites.contile.enabled
-      description: Enable the Contile integration for Sponsored Top Sites
-    topSitesUseAdditionalTilesFromContile:
-      type: boolean
-      description: Allow Contile to use additonal sponsored top sites
-
 sessionRestore:
   description: Session restore feature
   owner: sfoster@mozilla.com

@@ -399,28 +399,6 @@ function migrateRestorePrefFlipsBug2054546(migration) {
   }
 
   {
-    const originalEnrollment = experimentManager.store.get(
-      "hnt-nova-pref-flip-rollout-content-market-widget-exp-cohort"
-    );
-    if (originalEnrollment) {
-      if (originalEnrollment.active) {
-        unenrollForMigration(originalEnrollment);
-      }
-
-      const fixupEnrollment = lazy.ExperimentAPI.manager.store.get(
-        "hnt-nova-pref-flip-restore"
-      );
-      if (fixupEnrollment?.active) {
-        unenrollForMigration(fixupEnrollment);
-      }
-
-      Services.prefs.clearUserPref(
-        "browser.newtabpage.activity-stream.nova.enabled"
-      );
-    }
-  }
-
-  {
     // disabling-chips-for-v131 ended 2024-12-17 and thus will no longer be
     // stored in the enrollment history.
     const enrollment = experimentManager.store.get("restore-chips-133");

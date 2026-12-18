@@ -7137,7 +7137,6 @@ static const PrefListEntry sRestrictFromWebContentProcesses[] = {
 
     // Remove UUIDs
     PREF_LIST_ENTRY("app.normandy.user_id"),
-    PREF_LIST_ENTRY("browser.newtabpage.activity-stream.impressionId"),
     PREF_LIST_ENTRY("browser.pageActions.persistedActions"),
     PREF_LIST_ENTRY("dom.push.userAgentID"),
     PREF_LIST_ENTRY("extensions.webextensions.uuids"),
@@ -7151,7 +7150,6 @@ static const PrefListEntry sRestrictFromWebContentProcesses[] = {
         "browser.contentblocking.cfr-milestone.milestone-shown-time"),
     PREF_LIST_ENTRY("browser.contextual-services.contextId"),
     PREF_LIST_ENTRY("browser.laterrun.bookkeeping.profileCreationTime"),
-    PREF_LIST_ENTRY("browser.newtabpage.activity-stream.discoverystream."),
     PREF_LIST_ENTRY("browser.sessionstore.upgradeBackup.latestBuildID"),
     PREF_LIST_ENTRY("browser.shell.mostRecentDateSetAsDefault"),
     PREF_LIST_ENTRY("idle.lastDailyNotification"),

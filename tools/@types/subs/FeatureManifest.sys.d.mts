@@ -589,37 +589,6 @@ export const FeatureManifest: {
             };
         };
     };
-    newtab: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        isEarlyStartup: boolean;
-        variables: {
-            newTheme: {
-                type: string;
-                description: string;
-            };
-            customizationMenuEnabled: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            prefsButtonIcon: {
-                type: string;
-                description: string;
-            };
-            topSitesContileEnabled: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            topSitesUseAdditionalTilesFromContile: {
-                type: string;
-                description: string;
-            };
-        };
-    };
     sessionRestore: {
         description: string;
         owner: string;
