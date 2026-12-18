@@ -326,16 +326,6 @@ if (!AppConstants.RELEASE_OR_BETA) {
   );
 }
 
-if (AppConstants.platform != "win") {
-  // toolkit/mozapps/defaultagent/Notification.cpp
-  // toolkit/mozapps/defaultagent/ScheduledTask.cpp
-  // toolkit/mozapps/defaultagent/BackgroundTask_defaultagent.sys.mjs
-  // Bug 1854425 - referenced by default browser agent which is not detected
-  allowlist.push({
-    file: "resource://app/localization/en-US/browser/backgroundtasks/defaultagent.ftl",
-  });
-}
-
 if (AppConstants.platform == "android") {
   // The l10n build system can't package string files only for some platforms.
   // Referenced by aboutGlean.html

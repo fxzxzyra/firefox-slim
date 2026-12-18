@@ -62,36 +62,6 @@ interface nsIWindowsAlertsService extends nsIAlertsService {
   removeAllNotificationsForInstall(): void;
 }
 
-// https://searchfox.org/firefox-main/source/toolkit/mozapps/defaultagent/nsIDefaultAgent.idl
-
-interface nsIDefaultAgent extends nsISupports {
-  registerTask(aUniqueToken: string): void;
-  updateTask(aUniqueToken: string): void;
-  unregisterTask(aUniqueToken: string): void;
-  uninstall(aUniqueToken: string): void;
-  secondsSinceLastAppRun(): i64;
-  getDefaultBrowser(): string;
-  getReplacePreviousDefaultBrowser(aCurrentBrowser: string): string;
-  getDefaultPdfHandler(): string;
-  sendPing(aCurrentBrowser: string, aPreviousBrowser: string, aPdfHandler: string, aNotificationShown: string, aNotificationAction: string, daysSinceLastAppLaunch: u32, aIsTaskbarPinned: string): void;
-  setDefaultBrowserUserChoice(aAumid: string, aExtraFileExtensions: string[]): void;
-  setDefaultBrowserUserChoiceAsync(aAumid: string, aExtraFileExtensions: string[]): Promise<any>;
-  setDefaultExtensionHandlersUserChoice(aAumid: string, aFileExtensions: string[]): void;
-  agentDisabled(): boolean;
-}
-
-// https://searchfox.org/firefox-main/source/toolkit/mozapps/defaultagent/nsIWindowsMutex.idl
-
-interface nsIWindowsMutex extends nsISupports {
-  tryLock(): void;
-  isLocked(): boolean;
-  unlock(): void;
-}
-
-interface nsIWindowsMutexFactory extends nsISupports {
-  createMutex(aName: string): nsIWindowsMutex;
-}
-
 // https://searchfox.org/firefox-main/source/netwerk/socket/nsINamedPipeService.idl
 
 // https://searchfox.org/firefox-main/source/toolkit/components/taskscheduler/nsIWinTaskSchedulerService.idl
@@ -290,9 +260,6 @@ interface nsIXPCComponents_Interfaces {
   nsIAboutWindowsMessages: nsJSIID<nsIAboutWindowsMessages>;
   nsIWindowsAlertNotification: nsJSIID<nsIWindowsAlertNotification, typeof nsIWindowsAlertNotification_ImagePlacement>;
   nsIWindowsAlertsService: nsJSIID<nsIWindowsAlertsService>;
-  nsIDefaultAgent: nsJSIID<nsIDefaultAgent>;
-  nsIWindowsMutex: nsJSIID<nsIWindowsMutex>;
-  nsIWindowsMutexFactory: nsJSIID<nsIWindowsMutexFactory>;
   nsIWinTaskSchedulerService: nsJSIID<nsIWinTaskSchedulerService>;
   nsIJumpListBuilder: nsJSIID<nsIJumpListBuilder>;
   nsITaskbarOverlayIconController: nsJSIID<nsITaskbarOverlayIconController>;

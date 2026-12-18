@@ -194,23 +194,14 @@ extern void InstallSignalHandlers(const char* ProgramName);
 #define FILE_INVALIDATE_CACHES ".purgecaches"_ns
 #define FILE_STARTUP_INCOMPLETE u".startup-incomplete"_ns
 
-#if defined(MOZ_BLOCK_PROFILE_DOWNGRADE) || defined(MOZ_LAUNCHER_PROCESS) || \
-    defined(MOZ_DEFAULT_BROWSER_AGENT)
+#if defined(MOZ_BLOCK_PROFILE_DOWNGRADE) || defined(MOZ_LAUNCHER_PROCESS)
 static const char kPrefHealthReportUploadEnabled[] =
     "datareporting.healthreport.uploadEnabled";
 #endif  // defined(MOZ_BLOCK_PROFILE_DOWNGRADE) || defined(MOZ_LAUNCHER_PROCESS)
-        // || defined(MOZ_DEFAULT_BROWSER_AGENT)
 #ifdef MOZ_BLOCK_PROFILE_DOWNGRADE
 // Holds a hash of the machine ID. Never send this in telemetry.
 static const char kPrefMachineId[] = "toolkit.profiles.machineID";
 #endif
-#if defined(MOZ_DEFAULT_BROWSER_AGENT)
-static const char kPrefDefaultAgentEnabled[] = "default-browser-agent.enabled";
-
-static const char kPrefServicesSettingsServer[] = "services.settings.server";
-static const char kPrefSetDefaultBrowserUserChoicePref[] =
-    "browser.shell.setDefaultBrowserUserChoice";
-#endif  // defined(MOZ_DEFAULT_BROWSER_AGENT)
 
 constexpr nsLiteralCString kStartupTokenNames[] = {
     "XDG_ACTIVATION_TOKEN"_ns,

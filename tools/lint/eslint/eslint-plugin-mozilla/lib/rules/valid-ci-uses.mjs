@@ -15,12 +15,10 @@ import helpers from "../helpers.mjs";
 const platformSpecificInterfaces = new Map([
   ["nsIAboutThirdParty", "windows"],
   ["nsIAboutWindowsMessages", "windows"],
-  ["nsIDefaultAgent", "windows"],
   ["nsIJumpListBuilder", "windows"],
   ["nsITaskbarWindowPreview", "windows"],
   ["nsIWindowsAlertsService", "windows"],
   ["nsIWindowsAlertNotification", "windows"],
-  ["nsIWindowsMutexFactory", "windows"],
   ["nsIWinAppHelper", "windows"],
   ["nsIWinBackgroundTaskRegistrar", "windows"],
   ["nsIWinTaskbar", "windows"],

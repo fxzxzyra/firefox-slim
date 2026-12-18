@@ -94,7 +94,6 @@ export default [
       "toolkit/modules/GMPInstallManager.sys.mjs",
       "toolkit/modules/ProfileAge.sys.mjs",
       "toolkit/modules/tests/xpcshell/test_Log*.js",
-      "toolkit/mozapps/defaultagent/BackgroundTask_defaultagent.sys.mjs",
       "toolkit/mozapps/extensions/**",
       "toolkit/mozapps/update/**",
     ],
