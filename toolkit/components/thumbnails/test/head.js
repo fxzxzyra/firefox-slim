@@ -112,16 +112,6 @@ function removeThumbnail(aURL) {
   file.remove(false);
 }
 
-/**
- * Calls addVisits, and then forces the newtab module to repopulate its links.
- * See addVisits for parameter descriptions.
- */
-async function promiseAddVisitsAndRepopulateNewTabLinks(aPlaceInfo) {
-  await PlacesTestUtils.addVisits(makeURI(aPlaceInfo));
-  await new Promise(resolve => {
-    NewTabUtils.links.populateCache(resolve, true);
-  });
-}
 
 /**
  * Resolves a Promise when the thumbnail for a given URL has been found

@@ -1223,23 +1223,6 @@
     "n_values": 3,
     "description": "Whether the user is in safe mode (No, Yes, Forced)"
   },
-  "NEWTAB_PAGE_PINNED_SITES_COUNT": {
-    "record_in_processes": ["main", "content"],
-    "products": ["firefox", "fennec"],
-    "expires_in_version": "default",
-    "kind": "enumerated",
-    "n_values": 9,
-    "description": "Number of pinned sites on the new tab page."
-  },
-  "NEWTAB_PAGE_BLOCKED_SITES_COUNT": {
-    "record_in_processes": ["main", "content"],
-    "products": ["firefox", "fennec"],
-    "expires_in_version": "default",
-    "kind": "exponential",
-    "high": 100,
-    "n_buckets": 10,
-    "description": "Number of sites blocked from the new tab page."
-  },
   "MS_MESSAGE_REQUEST_TIME_MS": {
     "record_in_processes": ["main"],
     "products": ["firefox"],

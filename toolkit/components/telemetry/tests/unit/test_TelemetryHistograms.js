@@ -93,12 +93,12 @@ add_task(async function test_parameterChecks() {
 add_task(async function test_noSerialization() {
   // Instantiate the storage for this histogram and make sure it doesn't
   // get reflected into JS, as it has no interesting data in it.
-  Telemetry.getHistogramById("NEWTAB_PAGE_PINNED_SITES_COUNT");
+  Telemetry.getHistogramById("TELEMETRY_TEST_BOOLEAN");
   let histograms = Telemetry.getSnapshotForHistograms(
     "main",
     false /* clear */
   ).parent;
-  Assert.equal(false, "NEWTAB_PAGE_PINNED_SITES_COUNT" in histograms);
+  Assert.equal(false, "TELEMETRY_TEST_BOOLEAN" in histograms);
 });
 
 add_task(async function test_boolean_histogram() {

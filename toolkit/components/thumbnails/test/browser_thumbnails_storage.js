@@ -13,7 +13,7 @@ add_task(async function thumbnails_storage() {
   dontExpireThumbnailURLs([URL, URL_COPY]);
 
   await promiseClearHistory();
-  await promiseAddVisitsAndRepopulateNewTabLinks(URL);
+  await PlacesTestUtils.addVisits(makeURI(URL));
   await promiseCreateThumbnail();
 
   // Make sure Storage.copy() updates an existing file.
@@ -47,7 +47,7 @@ add_task(async function thumbnails_storage() {
   info("History is clear");
 
   info("Repopulating");
-  await promiseAddVisitsAndRepopulateNewTabLinks(URL);
+  await PlacesTestUtils.addVisits(makeURI(URL));
   await promiseCreateThumbnail();
 
   info("Clearing the last 10 minutes of browsing history");

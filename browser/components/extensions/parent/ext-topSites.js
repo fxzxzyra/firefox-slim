@@ -5,8 +5,6 @@
 "use strict";
 
 ChromeUtils.defineESModuleGetters(this, {
-  AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
-  AboutNewTab: "resource:///modules/AboutNewTab.sys.mjs",
   NewTabUtils: "resource://gre/modules/NewTabUtils.sys.mjs",
   getSearchProvider:
     "moz-src:///toolkit/components/search/SearchShortcuts.sys.mjs",
@@ -20,19 +18,14 @@ this.topSites = class extends ExtensionAPI {
     return {
       topSites: {
         get: async function (options) {
-          // We fallback to newtab = false behavior if the user disabled their
-          // Top Sites feed.
-          let getNewtabSites = false;
-          let links = getNewtabSites
-            ? AboutNewTab.getTopSites()
-            : await NewTabUtils.activityStreamLinks.getTopSites({
-                ignoreBlocked: options.includeBlocked,
-                onePerDomain: options.onePerDomain,
-                numItems: options.limit,
-                includeFavicon: options.includeFavicon,
-              });
+          let links = await NewTabUtils.activityStreamLinks.getTopSites({
+            ignoreBlocked: options.includeBlocked,
+            onePerDomain: options.onePerDomain,
+            numItems: options.limit,
+            includeFavicon: options.includeFavicon,
+          });
 
-          if (options.includePinned && !getNewtabSites) {
+          if (options.includePinned) {
             let pinnedLinks = NewTabUtils.pinnedLinks.links;
             if (options.includeFavicon) {
               pinnedLinks =
@@ -63,8 +56,7 @@ this.topSites = class extends ExtensionAPI {
           // Convert links to search shortcuts, if necessary.
           if (
             options.includeSearchShortcuts &&
-            Services.prefs.getBoolPref(SHORTCUTS_PREF, false) &&
-            !getNewtabSites
+            Services.prefs.getBoolPref(SHORTCUTS_PREF, false)
           ) {
             // Pinned shortcuts are already returned as searchTopSite links,
             // with a proper label and url. But certain non-pinned links may

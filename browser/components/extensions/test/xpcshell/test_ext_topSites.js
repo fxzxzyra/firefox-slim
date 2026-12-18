@@ -71,7 +71,6 @@ add_task(async function test_topSites() {
       visits: [],
     });
   }
-  NewTabUtils.init();
 
   // Insert a favicon to show that favicons are not returned by default.
   let faviconData = new Map();
@@ -164,7 +163,6 @@ add_task(async function test_topSites() {
     "limit 1 topSite"
   );
 
-  NewTabUtils.uninit();
   await extension.unload();
   await PlacesUtils.history.clear();
   Services.prefs.clearUserPref(SEARCH_SHORTCUTS_EXPERIMENT_PREF);
@@ -173,7 +171,7 @@ add_task(async function test_topSites() {
 // Test pinned likns and search shortcuts.
 add_task(async function test_topSites_complete() {
   Services.prefs.setBoolPref(SEARCH_SHORTCUTS_EXPERIMENT_PREF, true);
-  NewTabUtils.init();
+
   let time = new Date();
   let pinnedIndex = 0;
   let entries = [
@@ -324,7 +322,7 @@ add_task(async function test_topSites_complete() {
   );
 
   await extension.unload();
-  NewTabUtils.uninit();
+
   await PlacesUtils.history.clear();
   await PlacesUtils.bookmarks.eraseEverything();
   Services.prefs.clearUserPref(SEARCH_SHORTCUTS_EXPERIMENT_PREF);

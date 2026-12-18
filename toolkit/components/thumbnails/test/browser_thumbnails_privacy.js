@@ -53,7 +53,7 @@ async function checkCombinations(aCombinations, aResult) {
     });
 
     // Add the test page as a top link so it has a chance to be thumbnailed
-    await promiseAddVisitsAndRepopulateNewTabLinks(url);
+    await PlacesTestUtils.addVisits(makeURI(url));
 
     await BrowserTestUtils.withNewTab(
       {

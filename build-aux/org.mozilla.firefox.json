@@ -60,7 +60,7 @@
         "./mach install"
       ],
       "test-commands": [
-        "./mach xpcshell-test --log-raw=/run/build/firefox/xpcshell-tests.log --sequential browser/components/tests/unit/test_downstream_features.js",
+        "./mach xpcshell-test --log-raw=/run/build/firefox/xpcshell-tests.log --sequential browser/components/tests/unit/test_downstream_features.js toolkit/modules/tests/xpcshell/test_NewTabUtils.js browser/components/extensions/test/xpcshell/test_ext_topSites.js",
         "MOZ_LOG=PageMessages:5 ./mach mochitest --log-raw=/run/build/firefox/browser-tests.log --headless --setpref=remote.log.level=Trace browser/components/preferences/tests/browser_downstream_features.js"
       ],
       "sources": [
