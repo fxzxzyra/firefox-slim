@@ -1,7 +1,6 @@
-// A collection with a dump that's packaged on all builds where this test runs,
-// including on Android at mobile/android/installer/package-manifest.in
+// A collection with a dump packaged by Firefox Slim.
 const TEST_BUCKET = "main";
-const TEST_COLLECTION = "password-recipes";
+const TEST_COLLECTION = "language-dictionaries";
 
 let client;
 let DUMP_RECORDS;

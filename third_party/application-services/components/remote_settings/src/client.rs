@@ -98,9 +98,6 @@ impl<C: ApiClient> RemoteSettingsClient<C> {
         ("main", "search-config-v2"),
         ("main", "search-config-v3"),
         ("main", "search-telemetry-v2"),
-        ("main", "summarizer-models-config"),
-        ("main", "translations-models"),
-        ("main", "translations-wasm"),
     }
 
     // You have to specify
@@ -191,9 +188,6 @@ impl<C: ApiClient> RemoteSettingsClient<C> {
             "fe75ce3f-1545-400c-b28c-ad771054e69f",
             "fed4f021-ff3e-942a-010e-afa43fda2136",
         ],
-        ("main", "translations-wasm") => [
-            "4fd32605-9889-4dd9-9fc7-577ad1136746",
-        ]
     }
 }
 
