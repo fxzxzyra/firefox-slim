@@ -7,7 +7,7 @@ const ADDON_ID = "homepage-extension@tests.mozilla.org";
 
 add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
-    set: [["browser.startup.homepage", "about:home"]],
+    set: [["browser.startup.homepage", "about:blank"]],
   });
 });
 

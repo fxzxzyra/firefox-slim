@@ -48,7 +48,7 @@ add_task(async function test_uninstall_extension_reverts_dropdown() {
     () => nativeSelect.value !== ADDON_ID
   );
 
-  is(nativeSelect.value, "home", "Dropdown reverted to Firefox Home");
+  is(nativeSelect.value, "blank", "Dropdown reverted to the blank page");
 
   let setting = ExtensionSettingsStore.getSetting(
     URL_OVERRIDES_TYPE,
@@ -58,7 +58,7 @@ add_task(async function test_uninstall_extension_reverts_dropdown() {
 
   is(
     AboutNewTab.newTabURL,
-    "about:newtab",
+    "about:blank",
     "AboutNewTab.newTabURL reverted to default"
   );
 

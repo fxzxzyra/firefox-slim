@@ -3,12 +3,6 @@
 
 "use strict";
 
-add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [["identity.fxaccounts.account.device.name", ""]],
-  });
-});
-
 add_task(async function default_homepage_test() {
   await SpecialPowers.pushPrefEnv({
     set: [["browser.startup.page", 1]],
@@ -47,6 +41,6 @@ add_task(async function default_homepage_test() {
   await BrowserTestUtils.removeTab(tab);
 
   registerCleanupFunction(async () => {
-    defaults.setStringPref("browser.startup.homepage", "about:home");
+    defaults.setStringPref("browser.startup.homepage", "about:blank");
   });
 });

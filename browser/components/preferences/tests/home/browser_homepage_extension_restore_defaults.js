@@ -44,11 +44,11 @@ add_task(async function test_restore_defaults_deselects_extension() {
   );
   synthesizeClick(restoreControl.controlEl);
 
-  // Switching the dropdown from an extension back to Firefox Home doesn't
+  // Switching the dropdown from an extension back to the blank page doesn't
   // fire a DOM change we can watch for, so poll here.
   await TestUtils.waitForCondition(
-    () => tabsNativeSelect.value === "home",
-    "New tabs dropdown reset to Firefox Home"
+    () => tabsNativeSelect.value === "blank",
+    "New tabs dropdown reset to the blank page"
   );
 
   let setting = ExtensionSettingsStore.getSetting(

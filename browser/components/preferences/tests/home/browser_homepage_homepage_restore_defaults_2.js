@@ -4,47 +4,12 @@
 "use strict";
 
 const HOMEPAGE_PREF = "browser.startup.homepage";
-const NEWTAB_ENABLED_PREF = "browser.newtabpage.enabled";
-const DEFAULT_HOMEPAGE_URL = "about:home";
 
-add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [["identity.fxaccounts.account.device.name", ""]],
-  });
-});
-
-add_task(
-  async function test_restore_defaults_button_enabled_when_newtab_changed() {
-    await SpecialPowers.pushPrefEnv({
-      set: [
-        [HOMEPAGE_PREF, DEFAULT_HOMEPAGE_URL],
-        [NEWTAB_ENABLED_PREF, false],
-      ],
-    });
-
-    let { win, tab } = await openHomePreferences();
-
-    let restoreDefaultsControl = await settingControlRenders(
-      "homepageRestoreDefaults",
-      win
-    );
-    let button = restoreDefaultsControl.controlEl;
-
-    ok(
-      !button.disabled,
-      "Restore defaults button is enabled when new tab setting is changed"
-    );
-
-    await BrowserTestUtils.removeTab(tab);
-  }
-);
+const DEFAULT_HOMEPAGE_URL = "chrome://browser/content/blanktab.html";
 
 add_task(async function test_restore_defaults_button_resets_both_settings() {
   await SpecialPowers.pushPrefEnv({
-    set: [
-      [HOMEPAGE_PREF, "https://example.com"],
-      [NEWTAB_ENABLED_PREF, false],
-    ],
+    set: [[HOMEPAGE_PREF, "https://example.com"]],
   });
 
   let { win, tab } = await openHomePreferences();
@@ -60,9 +25,7 @@ add_task(async function test_restore_defaults_button_resets_both_settings() {
   button.click();
 
   await TestUtils.waitForCondition(
-    () =>
-      Services.prefs.getStringPref(HOMEPAGE_PREF) === DEFAULT_HOMEPAGE_URL &&
-      Services.prefs.getBoolPref(NEWTAB_ENABLED_PREF) === true,
+    () => Services.prefs.getStringPref(HOMEPAGE_PREF) === DEFAULT_HOMEPAGE_URL,
     "Wait for prefs to be reset to defaults"
   );
 
@@ -70,11 +33,6 @@ add_task(async function test_restore_defaults_button_resets_both_settings() {
     Services.prefs.getStringPref(HOMEPAGE_PREF),
     DEFAULT_HOMEPAGE_URL,
     "Homepage pref reset to default"
-  );
-  is(
-    Services.prefs.getBoolPref(NEWTAB_ENABLED_PREF),
-    true,
-    "New tab pref reset to default"
   );
 
   await TestUtils.waitForCondition(
@@ -96,8 +54,8 @@ add_task(async function test_restore_defaults_button_resets_both_settings() {
 
   is(
     nativeSelect.value,
-    "home",
-    "Homepage dropdown reset to 'home' after restore"
+    "blank",
+    "Homepage dropdown reset to 'blank' after restore"
   );
 
   let homepageNewTabsControl = await settingControlRenders(
@@ -109,8 +67,8 @@ add_task(async function test_restore_defaults_button_resets_both_settings() {
 
   is(
     newTabsNativeSelect.value,
-    "home",
-    "New tabs dropdown reset to 'home' after restore"
+    "blank",
+    "New tabs dropdown reset to 'blank' after restore"
   );
 
   await BrowserTestUtils.removeTab(tab);

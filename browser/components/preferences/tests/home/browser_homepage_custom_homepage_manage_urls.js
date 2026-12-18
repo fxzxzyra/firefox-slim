@@ -7,12 +7,6 @@ const HOMEPAGE_PREF = "browser.startup.homepage";
 const FIVE_URLS =
   "https://a.com|https://b.com|https://c.com|https://d.com|https://e.com";
 
-add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [["identity.fxaccounts.account.device.name", ""]],
-  });
-});
-
 add_task(async function test_custom_urls_listbox_accessible_name() {
   await SpecialPowers.pushPrefEnv({
     set: [[HOMEPAGE_PREF, FIVE_URLS]],

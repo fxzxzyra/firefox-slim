@@ -4,15 +4,9 @@
 "use strict";
 
 const HOMEPAGE_PREF = "browser.startup.homepage";
-const NEWTAB_ENABLED_PREF = "browser.newtabpage.enabled";
-const DEFAULT_HOMEPAGE_URL = "about:home";
-const BLANK_HOMEPAGE_URL = "chrome://browser/content/blanktab.html";
 
-add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [["identity.fxaccounts.account.device.name", ""]],
-  });
-});
+const DEFAULT_HOMEPAGE_URL = "about:blank";
+const BLANK_HOMEPAGE_URL = "chrome://browser/content/blanktab.html";
 
 add_task(async function test_homepage_section_visible() {
   let { win, doc, tab } = await openHomePreferences();
@@ -78,7 +72,7 @@ add_task(async function test_homepage_new_windows_dropdown() {
   let select = homepageNewWindowsControl.controlEl;
   let nativeSelect = select.inputEl;
 
-  is(nativeSelect.value, "home", "Dropdown value is 'home' for default URL");
+  is(nativeSelect.value, "blank", "Dropdown value is 'blank' for default URL");
 
   await changeMozSelectValue(select, "custom");
   is(
@@ -99,45 +93,16 @@ add_task(async function test_homepage_new_windows_dropdown() {
     "Selecting Blank writes the blank tab URL"
   );
 
-  await changeMozSelectValue(select, "home");
-  is(
-    Services.prefs.getStringPref(HOMEPAGE_PREF),
-    DEFAULT_HOMEPAGE_URL,
-    "Pref updated back to default URL"
-  );
-
   await BrowserTestUtils.removeTab(tab);
 });
 
 add_task(async function test_homepage_new_tabs_dropdown() {
-  await SpecialPowers.pushPrefEnv({
-    set: [[NEWTAB_ENABLED_PREF, true]],
-  });
-
   let { win, tab } = await openHomePreferences();
-
-  let homepageNewTabsControl = await settingControlRenders(
-    "homepageNewTabs",
-    win
-  );
-  let select = homepageNewTabsControl.controlEl;
-  let nativeSelect = select.inputEl;
-
-  is(nativeSelect.value, "home", "Dropdown value is 'home' when pref is true");
-
-  await changeMozSelectValue(select, "blank");
+  let control = await settingControlRenders("homepageNewTabs", win);
   is(
-    Services.prefs.getBoolPref(NEWTAB_ENABLED_PREF),
-    false,
-    "Pref updated to false"
+    control.controlEl.inputEl.value,
+    "blank",
+    "New tabs use the blank page by default"
   );
-
-  await changeMozSelectValue(select, "home");
-  is(
-    Services.prefs.getBoolPref(NEWTAB_ENABLED_PREF),
-    true,
-    "Pref updated back to true"
-  );
-
   await BrowserTestUtils.removeTab(tab);
 });

@@ -13,7 +13,7 @@ const ADDON_ID = "newtab-switchback@tests.mozilla.org";
 const URL_OVERRIDES_TYPE = "url_overrides";
 const NEW_TAB_KEY = "newTabURL";
 
-add_task(async function test_switch_from_extension_to_firefox_home() {
+add_task(async function test_switch_from_extension_to_blank() {
   let extension = ExtensionTestUtils.loadExtension({
     useAddonManager: "permanent",
     manifest: {
@@ -39,14 +39,9 @@ add_task(async function test_switch_from_extension_to_firefox_home() {
     () => nativeSelect.value === ADDON_ID
   );
 
-  await changeMozSelectValue(select, "home");
+  await changeMozSelectValue(select, "blank");
 
-  is(nativeSelect.value, "home", "Dropdown switched back to Firefox Home");
-  is(
-    Services.prefs.getBoolPref("browser.newtabpage.enabled"),
-    true,
-    "Pref is true after switching to Firefox Home"
-  );
+  is(nativeSelect.value, "blank", "Dropdown switched back to the blank page");
 
   let setting = ExtensionSettingsStore.getSetting(
     URL_OVERRIDES_TYPE,
@@ -59,7 +54,7 @@ add_task(async function test_switch_from_extension_to_firefox_home() {
 
   is(
     AboutNewTab.newTabURL,
-    "about:newtab",
+    "about:blank",
     "AboutNewTab.newTabURL reverted to default"
   );
 

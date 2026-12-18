@@ -45,7 +45,7 @@ add_task(async function test_disable_extension_reverts_dropdown() {
     () => nativeSelect.value !== ADDON_ID
   );
 
-  is(nativeSelect.value, "home", "Dropdown reverted to Firefox Home");
+  is(nativeSelect.value, "blank", "Dropdown reverted to the blank page");
 
   await extension.unload();
   BrowserTestUtils.removeTab(tab);

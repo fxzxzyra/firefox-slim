@@ -2,12 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// Registers the platform-side setting groups for about:preferences#home:
-// startupHome, homepage, customHomepage. The
-// homepage and customHomepage groups moved here from the newtab
-// extension as part of Bug 2048379 so downstream builds without the
-// newtab extension still get homepage configuration UI. The `home`
-// group (Firefox Home content) stays in newtab.
+// Homepage, new tab extension and startup settings.
 
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
 import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
@@ -58,10 +53,6 @@ const STARTUP_PREF_RESTORE_SESSION = 3;
  * browser.startup.homepage
  * - the user's home page, as a string; if the home page is a set of tabs,
  *   this will be those URLs separated by the pipe character "|"
- * browser.newtabpage.enabled
- * - determines that is shown on the user's new tab page.
- *   true = Activity Stream is shown,
- *   false = about:blank is shown
  */
 
 Preferences.addAll([
@@ -69,7 +60,6 @@ Preferences.addAll([
   { id: "pref.browser.homepage.disable_button.current_page", type: "bool" },
   { id: "pref.browser.homepage.disable_button.bookmark_page", type: "bool" },
   { id: "pref.browser.homepage.disable_button.restore_default", type: "bool" },
-  { id: "browser.newtabpage.enabled", type: "bool" },
 
   // Startup
   { id: "browser.startup.page", type: "int" },
@@ -164,7 +154,7 @@ function setupHomepageGroup(prefWindow) {
 
   // Extension APIs load on demand, and opening a settings page does not load
   // the ones that own the homepage and new tab overrides. Without this, the
-  // dropdowns can show Firefox Home while an extension is in control, and will
+  // dropdowns can show the blank page while an extension is in control, and will
   // not update when that extension is enabled or disabled.
   lazy.Management.asyncLoadSettingsModules().catch(e =>
     console.error("Failed to load extension settings modules", e)
@@ -254,7 +244,7 @@ function setupHomepageGroup(prefWindow) {
 
         // Deselection uses the low-level ExtensionSettingsStore API
         // because the pref is already being set by the return value.
-        if (["home", "blank", "custom"].includes(inputVal)) {
+        if (["blank", "custom"].includes(inputVal)) {
           let currentAddon = getActiveExtensionForSetting(
             PREF_SETTING_TYPE,
             HOMEPAGE_OVERRIDE_KEY
@@ -273,8 +263,6 @@ function setupHomepageGroup(prefWindow) {
         }
 
         switch (inputVal) {
-          case "home":
-            return DEFAULT_HOMEPAGE_URL;
           case "blank":
             return BLANK_HOMEPAGE_URL;
           case "custom":
@@ -349,8 +337,7 @@ function setupHomepageGroup(prefWindow) {
       let customURLsDescription;
 
       // Make sure we only show user-provided values for custom URLs rather than
-      // values we set in `browser.startup.homepage` for "Firefox Home",
-      // "Blank Page", or extension-controlled URLs.
+      // blank pages or extension-controlled URLs.
       let prefVal = homepageDisplayPref.value.trim();
       if ([DEFAULT_HOMEPAGE_URL, BLANK_HOMEPAGE_URL].includes(prefVal)) {
         customURLsDescription = null;
@@ -378,7 +365,6 @@ function setupHomepageGroup(prefWindow) {
   let newTabExtOptions = [];
   panelPrefs.addSetting({
     id: "homepageNewTabs",
-    pref: "browser.newtabpage.enabled",
     setup(onChange) {
       let refreshExtensions = async () => {
         newTabExtOptions = await getExtensionOptions(
@@ -432,7 +418,7 @@ function setupHomepageGroup(prefWindow) {
       return "blank";
     },
     set(inputVal) {
-      if (inputVal === "home" || inputVal === "blank") {
+      if (inputVal === "blank") {
         let currentAddon = getActiveExtensionForSetting(
           URL_OVERRIDES_TYPE,
           NEW_TAB_KEY
@@ -451,7 +437,7 @@ function setupHomepageGroup(prefWindow) {
             console.error("Failed to deselect new tab extension", e);
           }
         }
-        return inputVal === "home";
+        return;
       }
       try {
         lazy.ExtensionSettingsStore.select(
@@ -462,7 +448,6 @@ function setupHomepageGroup(prefWindow) {
       } catch (e) {
         console.error("Failed to select new tab extension", e);
       }
-      return true;
     },
     getControlConfig(config) {
       // `config` is retained across renders, so filter back to the
@@ -510,7 +495,6 @@ function setupHomepageGroup(prefWindow) {
         control: "moz-select",
         l10nId: "home-homepage-new-windows",
         options: [
-          ...[],
           { value: "blank", l10nId: "home-mode-choice-blank" },
           { value: "custom", l10nId: "home-mode-choice-custom" },
         ],
@@ -526,7 +510,7 @@ function setupHomepageGroup(prefWindow) {
         subcategory: "newtabOverride",
         control: "moz-select",
         l10nId: "home-homepage-new-tabs",
-        options: [...[], { value: "blank", l10nId: "home-mode-choice-blank" }],
+        options: [{ value: "blank", l10nId: "home-mode-choice-blank" }],
       },
       {
         id: "homepageRestoreDefaults",
@@ -715,7 +699,7 @@ function setupCustomHomepageGroup(prefWindow) {
       let type = "list";
 
       // Show a reorderable list of Custom URLs if the user has provided any.
-      // Make sure to exclude "Firefox Home", "Blank Page", and
+      // Make sure to exclude blank pages and
       // extension-controlled URLs that are also stored in the homepage pref.
       let currentPrefVal = homepageDisplayPref.value.trim();
       if (

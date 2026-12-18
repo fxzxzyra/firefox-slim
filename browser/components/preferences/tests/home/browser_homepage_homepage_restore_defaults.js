@@ -4,22 +4,13 @@
 "use strict";
 
 const HOMEPAGE_PREF = "browser.startup.homepage";
-const NEWTAB_ENABLED_PREF = "browser.newtabpage.enabled";
-const DEFAULT_HOMEPAGE_URL = "about:home";
 
-add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [["identity.fxaccounts.account.device.name", ""]],
-  });
-});
+const DEFAULT_HOMEPAGE_URL = "about:blank";
 
 add_task(
   async function test_restore_defaults_button_disabled_when_at_defaults() {
     await SpecialPowers.pushPrefEnv({
-      set: [
-        [HOMEPAGE_PREF, DEFAULT_HOMEPAGE_URL],
-        [NEWTAB_ENABLED_PREF, true],
-      ],
+      set: [[HOMEPAGE_PREF, DEFAULT_HOMEPAGE_URL]],
     });
 
     let { win, tab } = await openHomePreferences();
@@ -47,10 +38,7 @@ add_task(
 add_task(
   async function test_restore_defaults_button_enabled_when_homepage_changed() {
     await SpecialPowers.pushPrefEnv({
-      set: [
-        [HOMEPAGE_PREF, "https://example.com"],
-        [NEWTAB_ENABLED_PREF, true],
-      ],
+      set: [[HOMEPAGE_PREF, "https://example.com"]],
     });
 
     let { win, tab } = await openHomePreferences();

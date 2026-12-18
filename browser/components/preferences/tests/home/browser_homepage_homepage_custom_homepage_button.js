@@ -4,13 +4,7 @@
 "use strict";
 
 const HOMEPAGE_PREF = "browser.startup.homepage";
-const DEFAULT_HOMEPAGE_URL = "about:home";
-
-add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [["identity.fxaccounts.account.device.name", ""]],
-  });
-});
+const DEFAULT_HOMEPAGE_URL = "about:blank";
 
 add_task(async function test_custom_homepage_button_visibility() {
   await SpecialPowers.pushPrefEnv({

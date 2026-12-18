@@ -10,12 +10,12 @@ async function openHomePreferences() {
   await openPreferencesViaOpenPreferencesAPI("home", { leaveOpen: true });
   let doc = gBrowser.contentDocument;
   await TestUtils.waitForCondition(
-    () => doc.querySelector('setting-group[groupid="home"]'),
-    "Wait for the Firefox Home setting group to render"
+    () => doc.querySelector('setting-group[groupid="homepage"]'),
+    "Wait for the Homepage setting group to render"
   );
 
   // Wait for the setting-group web component to finish rendering
-  let homeGroup = doc.querySelector('setting-group[groupid="home"]');
+  let homeGroup = doc.querySelector('setting-group[groupid="homepage"]');
   if (homeGroup.updateComplete) {
     await homeGroup.updateComplete;
   }
@@ -86,7 +86,7 @@ async function waitForToggleState(toggle, expectedValue) {
  */
 
 /**
- * Clicks a moz-box-link in a Firefox Home setting; asserts the resulting
+ * Clicks a moz-box-link in a the blank page setting; asserts the resulting
  * openTrustedLinkIn call and that no extra tab opened.
  *
  * @param {object} params

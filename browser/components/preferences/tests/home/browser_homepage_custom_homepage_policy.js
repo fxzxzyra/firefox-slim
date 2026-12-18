@@ -5,12 +5,6 @@
 
 const HOMEPAGE_PREF = "browser.startup.homepage";
 
-add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [["identity.fxaccounts.account.device.name", ""]],
-  });
-});
-
 add_task(async function test_disable_buttons_via_policy() {
   await SpecialPowers.pushPrefEnv({
     set: [
