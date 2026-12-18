@@ -95,4 +95,4 @@ MOZ_SRC_FILES += [
 ]
 
 
-OBJDIR_PP_FILES["dist/bin/moz-src"].toolkit.actors += ["AutoCompleteParent.sys.mjs"]
+MOZ_SRC_FILES += ["AutoCompleteParent.sys.mjs"]

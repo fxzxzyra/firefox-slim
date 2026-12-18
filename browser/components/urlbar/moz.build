@@ -88,7 +88,7 @@ JAR_MANIFESTS += ["jar.mn"]
 
 
 
-OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.urlbar += [
+MOZ_SRC_FILES += [
     "UrlbarMuxerStandard.sys.mjs",
     "UrlbarProvidersManager.sys.mjs",
 ]
@@ -103,4 +103,4 @@ OBJDIR_FILES['dist/bin/moz-src'].browser.components.urlbar += [
 ]
 
 
-OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.urlbar += ["QuickActionsLoaderDefault.sys.mjs"]
+MOZ_SRC_FILES += ["QuickActionsLoaderDefault.sys.mjs"]

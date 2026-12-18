@@ -94,4 +94,4 @@ FINAL_TARGET_PP_FILES.defaults.backgroundtasks += [
 # For base::LaunchApp
 include("/ipc/chromium/chromium-config.mozbuild")
 
-EXTRA_PP_JS_MODULES += ["BackgroundTasksUtils.sys.mjs"]
+EXTRA_JS_MODULES += ["BackgroundTasksUtils.sys.mjs"]

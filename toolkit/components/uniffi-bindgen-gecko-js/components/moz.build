@@ -9,6 +9,7 @@ MOZ_SRC_FILES += [
     "generated/RustSearch.sys.mjs",
     "generated/RustTracing.sys.mjs",
     "generated/RustViaduct.sys.mjs",
+    "generated/RustWebextstorage.sys.mjs",
 ]
 
 uniffi_features = ["mozbuild"]
@@ -19,10 +20,6 @@ uniffi_features = ["mozbuild"]
 
 
 
-
-OBJDIR_PP_FILES["dist/bin/moz-src"].toolkit.components["uniffi-bindgen-gecko-js"].components.generated += [
-    "generated/RustWebextstorage.sys.mjs",
-]
 
 with Files("**"):
     BUG_COMPONENT = ("Toolkit", "UniFFI Bindings")

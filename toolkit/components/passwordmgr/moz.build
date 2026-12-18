@@ -16,7 +16,7 @@ XPIDL_SOURCES += [
 
 XPIDL_MODULE = "loginmgr"
 
-EXTRA_PP_JS_MODULES += [
+EXTRA_JS_MODULES += [
     "LoginHelper.sys.mjs",
     "LoginManagerAuthPrompter.sys.mjs",
 ]

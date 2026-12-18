@@ -142,10 +142,10 @@ MOZ_SRC_FILES += [
 ]
 
 
-EXTRA_PP_JS_MODULES += ["AboutNewTab.sys.mjs"]
+EXTRA_JS_MODULES += ["AboutNewTab.sys.mjs"]
 
 
-EXTRA_PP_JS_MODULES += ["PageActions.sys.mjs"]
+EXTRA_JS_MODULES += ["PageActions.sys.mjs"]
 
 
-EXTRA_PP_JS_MODULES += ["BrowserUsageTelemetry.sys.mjs"]
+EXTRA_JS_MODULES += ["BrowserUsageTelemetry.sys.mjs"]

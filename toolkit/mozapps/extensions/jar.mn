@@ -6,10 +6,10 @@ toolkit.jar:
 % content mozapps %content/mozapps/
 #ifndef MOZ_GECKOVIEW
   content/mozapps/extensions/OpenH264-license.txt               (content/OpenH264-license.txt)
-* content/mozapps/extensions/aboutaddons.html                   (content/aboutaddons.html)
-* content/mozapps/extensions/aboutaddons.mjs                    (content/aboutaddons.mjs)
-* content/mozapps/extensions/aboutaddons-utils.mjs              (content/aboutaddons-utils.mjs)
-* content/mozapps/extensions/aboutaddons.css                    (content/aboutaddons.css)
+  content/mozapps/extensions/aboutaddons.html                   (content/aboutaddons.html)
+  content/mozapps/extensions/aboutaddons.mjs                    (content/aboutaddons.mjs)
+  content/mozapps/extensions/aboutaddons-utils.mjs              (content/aboutaddons-utils.mjs)
+  content/mozapps/extensions/aboutaddons.css                    (content/aboutaddons.css)
   content/mozapps/extensions/abuse-reports.mjs                  (content/abuse-reports.mjs)
   content/mozapps/extensions/components                         (content/components/*.css)
   content/mozapps/extensions/components/aboutaddons-themes-mode.mjs (content/components/aboutaddons-themes-mode.mjs)
@@ -40,7 +40,7 @@ toolkit.jar:
   content/mozapps/extensions/components/theme-preview.mjs (content/components/theme-preview.mjs)
   content/mozapps/extensions/components/update-release-notes.mjs (content/components/update-release-notes.mjs)
   content/mozapps/extensions/shortcuts.css                      (content/shortcuts.css)
-* content/mozapps/extensions/view-controller.mjs                (content/view-controller.mjs)
+  content/mozapps/extensions/view-controller.mjs                (content/view-controller.mjs)
 
 % resource default-theme %content/mozapps/extensions/default-theme/
   content/mozapps/extensions/default-theme                      (default-theme/*.svg)

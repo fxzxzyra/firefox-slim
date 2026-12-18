@@ -5,6 +5,6 @@
 with Files("**"):
     BUG_COMPONENT = ("Firefox", "Messaging System")
 
-EXTRA_PP_JS_MODULES.asrouter += ["modules/ASRouterTargeting.sys.mjs"]
+EXTRA_JS_MODULES.asrouter += ["modules/ASRouterTargeting.sys.mjs"]
 
 XPCSHELL_TESTS_MANIFESTS += ["tests/xpcshell/xpcshell.toml"]

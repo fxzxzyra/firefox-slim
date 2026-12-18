@@ -22,9 +22,6 @@ toolkit.jar:
    content/global/aboutProfiles.xhtml
    content/global/aboutServiceWorkers.js
    content/global/aboutServiceWorkers.xhtml
-   content/global/aboutSyncLog.css               (/services/sync/content/aboutSyncLog.css)
-   content/global/aboutSyncLog.html              (/services/sync/content/aboutSyncLog.html)
-   content/global/aboutSyncLog.mjs               (/services/sync/content/aboutSyncLog.mjs)
    content/global/aboutwebrtc/aboutWebrtc.css   (aboutwebrtc/aboutWebrtc.css)
    content/global/aboutwebrtc/aboutWebrtc.mjs    (aboutwebrtc/aboutWebrtc.mjs)
    content/global/aboutwebrtc/graph.mjs    (aboutwebrtc/graph.mjs)
@@ -36,7 +33,7 @@ toolkit.jar:
    content/global/aboutRestricted/aboutRestricted.mjs (aboutRestricted/aboutRestricted.mjs)
    content/global/aboutRestricted/aboutRestricted.html (aboutRestricted/aboutRestricted.html)
    content/global/aboutRestricted/aboutRestricted.css (aboutRestricted/aboutRestricted.css)
-*  content/global/aboutSupport.js
+   content/global/aboutSupport.js
 *  content/global/aboutSupport.xhtml
 #ifndef MOZ_GLEAN_ANDROID
    content/global/aboutGlean.js
@@ -92,8 +89,8 @@ toolkit.jar:
    content/global/elements/auto-accesskey.mjs                 (widgets/auto-accesskey.mjs)
    content/global/elements/autocomplete-input.js              (widgets/autocomplete-input.js)
    content/global/elements/autocomplete-popup.js              (widgets/autocomplete-popup.js)
-*  content/global/elements/autocomplete-richlistitem.js       (widgets/autocomplete-richlistitem.js)
-*  content/global/elements/browser-custom-element.mjs         (widgets/browser-custom-element.mjs)
+   content/global/elements/autocomplete-richlistitem.js       (widgets/autocomplete-richlistitem.js)
+   content/global/elements/browser-custom-element.mjs         (widgets/browser-custom-element.mjs)
    content/global/elements/button.js           (widgets/button.js)
    content/global/elements/checkbox.js         (widgets/checkbox.js)
    content/global/elements/datetimebox.js      (widgets/datetimebox.js)

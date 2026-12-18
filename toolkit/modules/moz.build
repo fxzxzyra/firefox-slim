@@ -147,12 +147,16 @@ with Files("docs/**"):
 
 EXTRA_JS_MODULES += [
     "AboutPagesUtils.sys.mjs",
+    "ActorManagerParent.sys.mjs",
     "AppMenuNotifications.sys.mjs",
     "AppServicesTracing.sys.mjs",
+    "AsyncPrefs.sys.mjs",
     "BinarySearch.sys.mjs",
     "BrowserTelemetryUtils.sys.mjs",
+    "BrowserUtils.sys.mjs",
     "CanonicalJSON.sys.mjs",
     "CertUtils.sys.mjs",
+    "ClipboardContextMenu.sys.mjs",
     "Color.sys.mjs",
     "Console.sys.mjs",
     "ContentDOMReference.sys.mjs",
@@ -171,6 +175,9 @@ EXTRA_JS_MODULES += [
     "FirstStartup.sys.mjs",
     "FormLikeFactory.sys.mjs",
     "Geometry.sys.mjs",
+    "GMPExtractor.worker.js",
+    "GMPInstallManager.sys.mjs",
+    "GMPUtils.sys.mjs",
     "HiddenFrame.sys.mjs",
     "IgnoreLists.sys.mjs",
     "IndexedDB.sys.mjs",
@@ -181,6 +188,7 @@ EXTRA_JS_MODULES += [
     "JsonSchema.sys.mjs",
     "KeyboardLockUtils.sys.mjs",
     "KeywordUtils.sys.mjs",
+    "LightweightThemeConsumer.sys.mjs",
     "Log.sys.mjs",
     "LogManager.sys.mjs",
     "NewTabUtils.sys.mjs",
@@ -196,24 +204,23 @@ EXTRA_JS_MODULES += [
     "ProfileAge.sys.mjs",
     "ProfileKekPassword.sys.mjs",
     "Region.sys.mjs",
+    "RemotePageAccessManager.sys.mjs",
     "ResetProfile.sys.mjs",
     "RustSharedRemoteSettingsService.sys.mjs",
+    "ScheduledTask.sys.mjs",
     "SelectionUtils.sys.mjs",
     "ServiceRequest.sys.mjs",
     "ShortcutUtils.sys.mjs",
     "Sqlite.sys.mjs",
     "SubDialog.sys.mjs",
     "Timer.sys.mjs",
+    "Troubleshoot.sys.mjs",
     "UpdateUtils.sys.mjs",
     "URLKeywordAnalyzer.sys.mjs",
     "URLKeywordStopWords.sys.mjs",
     "UrlUtils.sys.mjs",
     "WebChannel.sys.mjs",
 ]
-
-EXTRA_PP_JS_MODULES += ["RemotePageAccessManager.sys.mjs"]
-
-EXTRA_PP_JS_MODULES += ["BrowserUtils.sys.mjs"]
 
 MOZ_SRC_FILES += [
     "ColorPickerPanel.sys.mjs",
@@ -238,24 +245,13 @@ EXTRA_JS_MODULES.sessionstore += [
 
 DEFINES["HAVE_SHELL_SERVICE_BOOL"] = "true"
 
-EXTRA_PP_JS_MODULES += [
-    "ActorManagerParent.sys.mjs",
-    "AppConstants.sys.mjs",
-    "Troubleshoot.sys.mjs",
-]
+EXTRA_PP_JS_MODULES += ["AppConstants.sys.mjs"]
+
 # `AppConstants.sys.mjs` does `#include @TOPOBJDIR@/source-repo.h` and
 # `#include @TOPOBJDIR@/buildid.h`. The preprocessor opens those at
 # build time so they must exist before the preprocess step runs.
 PP_FILES_EXTRA_DEPS += ["!/buildid.h", "!/source-repo.h"]
 
-EXTRA_JS_MODULES += [
-    "ClipboardContextMenu.sys.mjs",
-    "GMPExtractor.worker.js",
-    "GMPInstallManager.sys.mjs",
-    "GMPUtils.sys.mjs",
-    "LightweightThemeConsumer.sys.mjs",
-    "ScheduledTask.sys.mjs",
-]
 TESTING_JS_MODULES += [
     "tests/modules/SystemDelay.sys.mjs",
 ]
@@ -349,5 +345,3 @@ MOZ_SRC_FILES += [
     "PrefUtils.sys.mjs",
     "WebAuthnPromptHelper.sys.mjs",
 ]
-
-EXTRA_PP_JS_MODULES += ["AsyncPrefs.sys.mjs"]

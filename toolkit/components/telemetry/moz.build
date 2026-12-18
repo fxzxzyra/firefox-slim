@@ -230,4 +230,4 @@ GeneratedFile(
 with Files("**"):
     BUG_COMPONENT = ("Toolkit", "Telemetry")
 
-EXTRA_PP_JS_MODULES += ["app/TelemetryReportingPolicy.sys.mjs"]
+EXTRA_JS_MODULES += ["app/TelemetryReportingPolicy.sys.mjs"]

@@ -32,9 +32,9 @@ OBJDIR_FILES['dist/bin/moz-src'].browser.components.migration += [
     "MigrationWizardParent.sys.mjs",
 ]
 
-OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.migration += ["ChromeMigrationUtils.sys.mjs"]
+MOZ_SRC_FILES += ["ChromeMigrationUtils.sys.mjs"]
 
-OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.migration += ["FileMigrators.sys.mjs"]
+MOZ_SRC_FILES += ["FileMigrators.sys.mjs"]
 
 
 
@@ -48,9 +48,7 @@ FINAL_LIBRARY = "browsercomps"
 with Files("**"):
     BUG_COMPONENT = ("Firefox", "Migration")
 
-OBJDIR_PP_FILES['dist/bin/moz-src'].browser.components.migration += [
-    "FirefoxProfileMigrator.sys.mjs",
-]
+MOZ_SRC_FILES += ["FirefoxProfileMigrator.sys.mjs"]
 
 OBJDIR_FILES['dist/bin/moz-src'].browser.components.migration += [
     "ChromeProfileMigrator.sys.mjs",

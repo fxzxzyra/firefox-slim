@@ -40,9 +40,7 @@ XPCOM_MANIFESTS += [
 ]
 
 if CONFIG["MOZ_PLACES"]:
-    EXTRA_PP_JS_MODULES += [
-        "DownloadHistory.sys.mjs",
-    ]
+    EXTRA_JS_MODULES += ["DownloadHistory.sys.mjs"]
 
 FINAL_LIBRARY = "xul"
 
@@ -53,4 +51,7 @@ SOURCE_HEADERS += [
     "DownloadPlatform.h",
 ]
 
-EXTRA_PP_JS_MODULES += ["DownloadCore.sys.mjs", "DownloadIntegration.sys.mjs"]
+EXTRA_JS_MODULES += [
+    "DownloadCore.sys.mjs",
+    "DownloadIntegration.sys.mjs",
+]

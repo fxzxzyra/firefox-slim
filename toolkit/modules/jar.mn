@@ -4,6 +4,3 @@
 
 toolkit.jar:
   content/global/win.xhtml               (win.xhtml)
-
-  content/global/ml/NLPUtils.sys.mjs  (../components/ml/content/nlp/Utils.sys.mjs)
-  content/global/ml/StopWords.sys.mjs (../components/ml/content/nlp/StopWords.sys.mjs)

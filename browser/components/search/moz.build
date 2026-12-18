@@ -33,4 +33,4 @@ SPHINX_TREES["/browser/search"] = "docs"
 with Files("**"):
     BUG_COMPONENT = ("Firefox", "Search")
 
-OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.search += ["SearchUIUtils.sys.mjs"]
+MOZ_SRC_FILES += ["SearchUIUtils.sys.mjs"]

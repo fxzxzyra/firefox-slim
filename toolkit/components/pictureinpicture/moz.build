@@ -17,4 +17,4 @@ BROWSER_CHROME_MANIFESTS += [
     "tests/browser.toml",
 ]
 
-OBJDIR_PP_FILES["dist/bin/moz-src"].toolkit.components.pictureinpicture += ["PictureInPicture.sys.mjs"]
+MOZ_SRC_FILES += ["PictureInPicture.sys.mjs"]

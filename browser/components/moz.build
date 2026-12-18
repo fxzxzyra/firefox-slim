@@ -117,7 +117,7 @@ XPCSHELL_TESTS_MANIFESTS += ["tests/unit/xpcshell.toml"]
 
 
 # moz-src resolves from dist/bin, independent of the browser DIST_SUBDIR.
-OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components += [
+MOZ_SRC_FILES += [
     "BrowserGlue.sys.mjs",
     "DesktopActorRegistry.sys.mjs",
     "ProfileDataUpgrader.sys.mjs",
@@ -127,4 +127,4 @@ OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components += [
 
 
 
-OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components += ["BrowserContentHandler.sys.mjs"]
+MOZ_SRC_FILES += ["BrowserContentHandler.sys.mjs"]

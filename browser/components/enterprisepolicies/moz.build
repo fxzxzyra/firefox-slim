@@ -22,4 +22,4 @@ FINAL_LIBRARY = "browsercomps"
 
 JAR_MANIFESTS += ["jar.mn"]
 
-EXTRA_PP_JS_MODULES.policies += ["Policies.sys.mjs"]
+EXTRA_JS_MODULES.policies += ["Policies.sys.mjs"]

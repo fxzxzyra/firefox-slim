@@ -14,7 +14,7 @@ TESTING_JS_MODULES += [
 with Files("**"):
     BUG_COMPONENT = ("Firefox", "Sharing")
 
-OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.sharing += [
+MOZ_SRC_FILES += [
     "SharePageAction.sys.mjs",
     "SharingUtils.sys.mjs",
 ]

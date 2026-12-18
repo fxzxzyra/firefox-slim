@@ -91,17 +91,23 @@ with Files("WebRTC*.sys.mjs"):
 
 FINAL_TARGET_FILES.actors += [
     "AboutPrivateBrowsingChild.sys.mjs",
+    "AboutPrivateBrowsingParent.sys.mjs",
     "AboutProtectionsChild.sys.mjs",
+    "AboutProtectionsParent.sys.mjs",
     "AboutReaderChild.sys.mjs",
+    "AboutReaderParent.sys.mjs",
     "AboutTabCrashedChild.sys.mjs",
     "AboutTabCrashedParent.sys.mjs",
     "BlockedSiteChild.sys.mjs",
     "BlockedSiteParent.sys.mjs",
+    "BrowserProcessChild.sys.mjs",
     "BrowserTabChild.sys.mjs",
     "ClickHandlerChild.sys.mjs",
     "ClickHandlerParent.sys.mjs",
     "ContentSearchChild.sys.mjs",
     "ContentSearchParent.sys.mjs",
+    "ContextMenuChild.sys.mjs",
+    "ContextMenuParent.sys.mjs",
     "DecoderDoctorChild.sys.mjs",
     "DecoderDoctorParent.sys.mjs",
     "DOMFullscreenChild.sys.mjs",
@@ -136,21 +142,6 @@ FINAL_TARGET_FILES.actors += [
     "WebRTCParent.sys.mjs",
 ]
 
-FINAL_TARGET_PP_FILES.actors += ["AboutProtectionsParent.sys.mjs"]
-
-FINAL_TARGET_PP_FILES.actors += ["ContextMenuChild.sys.mjs"]
-
-FINAL_TARGET_FILES.actors += [
-    "ContextMenuParent.sys.mjs",
-]
-
 BROWSER_CHROME_MANIFESTS += [
     "test/browser/browser.toml",
 ]
-
-
-FINAL_TARGET_PP_FILES.actors += ["BrowserProcessChild.sys.mjs"]
-
-FINAL_TARGET_PP_FILES.actors += ["AboutPrivateBrowsingParent.sys.mjs"]
-
-FINAL_TARGET_PP_FILES.actors += ["AboutReaderParent.sys.mjs"]

@@ -5,11 +5,11 @@
 browser.jar:
     content/browser/firefoxview/card-container.css
     content/browser/firefoxview/card-container.mjs
-*   content/browser/firefoxview/firefoxview.html
+    content/browser/firefoxview/firefoxview.html
     content/browser/firefoxview/firefoxview.mjs
     content/browser/firefoxview/history.css
-*   content/browser/firefoxview/history.mjs
-*   content/browser/firefoxview/opentabs.mjs
+    content/browser/firefoxview/history.mjs
+    content/browser/firefoxview/opentabs.mjs
     content/browser/firefoxview/view-opentabs.css
     content/browser/firefoxview/recentbrowsing.mjs
     content/browser/firefoxview/firefoxview.css

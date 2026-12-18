@@ -30,5 +30,5 @@ browser.jar:
    content/browser/preferences/dialogs/siteContainer.js
    content/browser/preferences/dialogs/siteDataSettings.xhtml
    content/browser/preferences/dialogs/siteDataSettings.js
-*  content/browser/preferences/dialogs/siteDataRemoveSelected.xhtml
+   content/browser/preferences/dialogs/siteDataRemoveSelected.xhtml
    content/browser/preferences/dialogs/siteDataRemoveSelected.js

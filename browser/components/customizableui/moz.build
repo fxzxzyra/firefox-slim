@@ -28,7 +28,7 @@ MOZ_SRC_FILES += [
     "ToolbarDropHandler.sys.mjs",
 ]
 
-OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.customizableui += ["CustomizableWidgets.sys.mjs"]
+MOZ_SRC_FILES += ["CustomizableWidgets.sys.mjs"]
 
 SPHINX_TREES["docs"] = "docs"
 

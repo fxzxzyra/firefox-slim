@@ -69,4 +69,4 @@ CXXFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]
 with Files("**"):
     BUG_COMPONENT = ("Firefox", "Shell Integration")
 
-OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.shell += ["ShellService.sys.mjs"]
+MOZ_SRC_FILES += ["ShellService.sys.mjs"]

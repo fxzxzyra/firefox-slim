@@ -25,4 +25,4 @@ XPCOM_MANIFESTS += [
 with Files("**"):
     BUG_COMPONENT = ("Toolkit", "Startup and Profile System")
 
-FINAL_TARGET_PP_FILES.actors += ["ProfilesParent.sys.mjs"]
+FINAL_TARGET_FILES.actors += ["ProfilesParent.sys.mjs"]

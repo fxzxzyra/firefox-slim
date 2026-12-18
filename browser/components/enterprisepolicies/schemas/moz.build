@@ -9,4 +9,4 @@ EXTRA_JS_MODULES.policies += [
     "schema.sys.mjs",
 ]
 
-EXTRA_PP_JS_MODULES.policies += ["policies-schema.json"]
+EXTRA_JS_MODULES.policies += ["policies-schema.json"]
