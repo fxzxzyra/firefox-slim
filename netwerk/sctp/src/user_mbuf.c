@@ -263,9 +263,6 @@ m_clget(struct mbuf *m, int how)
 
 	if (mclust_ret == NULL) {
 #if !defined(SCTP_SIMPLE_ALLOCATOR)
-	/*	mclust_ret = SCTP_ZONE_GET(zone_clust, char);
-		mb_ctor_clust(mclust_ret, &clust_mb_args, 0);
-#else
 		umem_reap();
 		mclust_ret = SCTP_ZONE_GET(zone_clust, char);
 #endif
