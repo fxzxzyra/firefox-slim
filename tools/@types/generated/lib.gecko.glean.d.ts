@@ -5121,10 +5121,6 @@ interface GleanImpl {
     success: GleanTimingDistribution;
   }
 
-  oskeystore: {
-    returnCodes: GleanEventWithExtras<{ function?: string, result?: string }>;
-  }
-
   pkcs11: {
     builtinRootsModuleSource: Record<"gre_directory"|"none"|"nss3_directory"|"os_library_path"|"xul", GleanCounter>;
     fipsEnabled: GleanBoolean;

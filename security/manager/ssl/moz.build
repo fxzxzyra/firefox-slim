@@ -4,7 +4,6 @@
 
 DIRS += ["abridged_certs", "qwac_trust_anchors"]
 
-
 TEST_DIRS += ["tests"]
 
 XPIDL_SOURCES += [
@@ -23,8 +22,6 @@ XPIDL_SOURCES += [
     "nsINSSComponent.idl",
     "nsINSSErrorsService.idl",
     "nsINSSVersion.idl",
-    "nsIOSKeyStore.idl",
-    "nsIOSReauthenticator.idl",
     "nsIPKCS11Module.idl",
     "nsIPKCS11ModuleDB.idl",
     "nsIPKCS11Slot.idl",
@@ -116,11 +113,9 @@ UNIFIED_SOURCES += [
     "nsSecurityHeaderParser.cpp",
     "NSSErrorsService.cpp",
     "nsSiteSecurityService.cpp",
-    "NSSKeyStore.cpp",
     "nsSSLSocketProvider.cpp",
     "NSSSocketControl.cpp",
     "nsTLSSocketProvider.cpp",
-    "OSKeyStore.cpp",
     "PKCS11Module.cpp",
     "PKCS11ModuleDB.cpp",
     "PKCS11Slot.cpp",
@@ -155,10 +150,7 @@ SOURCE_HEADERS += [
     "nsNTLMAuthModule.h",
     "nsPKCS12Blob.h",
     "nsSiteSecurityService.h",
-    "NSSKeyStore.h",
     "NSSSocketControl.h",
-    "OSKeyStore.h",
-    "OSReauthenticator.h",
     "PKCS11Module.h",
     "PKCS11ModuleDB.h",
     "PKCS11Slot.h",
@@ -176,40 +168,9 @@ UNIFIED_SOURCES += [
     "nsClientAuthRemember.cpp",
 ]
 
-UNIFIED_SOURCES += [
-    "OSReauthenticator.cpp",
-]
-
-UNIFIED_SOURCES += [
-    "LibSecret.cpp",
-]
-SOURCE_HEADERS += [
-    "LibSecret.h",
-]
-CFLAGS += CONFIG["GLIB_CFLAGS"]
-CXXFLAGS += CONFIG["GLIB_CFLAGS"]
-CFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]
-CXXFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]
-
-if CONFIG["TARGET_KERNEL"] == "Darwin":
-    UNIFIED_SOURCES += [
-        "KeychainSecret.cpp",
-        "OSReauthenticatorDarwin.mm",
-    ]
-    SOURCE_HEADERS += [
-        "KeychainSecret.h",
-    ]
-    OS_LIBS += [
-        "-framework CoreFoundation",
-        "-framework LocalAuthentication",
-        "-framework Security",
-    ]
-
 IPDL_SOURCES += [
     "PSMIPCTypes.ipdlh",
 ]
-
-# Required by OSClientCerts and CredentialManagerSecret.
 
 if CONFIG["NIGHTLY_BUILD"] and not CONFIG["MOZ_NO_SMART_CARDS"]:
     EXPORTS.mozilla.psm += [

@@ -57,10 +57,6 @@ pref("security.remote_settings.intermediates.parallel_downloads", 8);
 
 pref("security.remote_settings.crlite_filters.enabled", true);
 
-pref("security.osreauthenticator.blank_password", false);
-pref("security.osreauthenticator.password_last_changed_lo", 0);
-pref("security.osreauthenticator.password_last_changed_hi", 0);
-
 pref("security.crash_tracking.js_load_1.prevCrashes", 0);
 pref("security.crash_tracking.js_load_1.maxCrashes", 1);
 
@@ -2890,8 +2886,6 @@ pref("dom.postMessage.sharedArrayBuffer.bypassCOOP_COEP.insecure.enabled", false
 // Defined in StaticPrefList.yaml; locked here because the YAML has no
 // "locked" attribute.
 pref("security.storage.encryption.sqlite.enabled", false, locked);
-
-pref("toolkit.osKeyStore.loglevel", "Warn");
 
 // The domains we will block from installing SitePermsAddons. Comma-separated
 // full domains: any subdomains of the domains listed will also be allowed.

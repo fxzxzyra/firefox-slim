@@ -134,7 +134,6 @@ MARIONETTE_MANIFESTS += ["tests/marionette/manifest.toml"]
 
 TESTING_JS_MODULES += [
     "tests/modules/MockDocument.sys.mjs",
-    "tests/modules/OSKeyStoreTestUtils.sys.mjs",
     "tests/modules/PromiseTestUtils.sys.mjs",
     "tests/xpcshell/RegionTestUtils.sys.mjs",
     "tests/xpcshell/TestIntegration.sys.mjs",
@@ -161,7 +160,6 @@ EXTRA_JS_MODULES += [
     "Console.sys.mjs",
     "ContentDOMReference.sys.mjs",
     "CreditCard.sys.mjs",
-    "DateNormalizationUtils.sys.mjs",
     "DeferredTask.sys.mjs",
     "E10SUtils.sys.mjs",
     "EventEmitter.sys.mjs",
@@ -195,7 +193,6 @@ EXTRA_JS_MODULES += [
     "NLP.sys.mjs",
     "ObjectUtils.sys.mjs",
     "OsEnvironment.sys.mjs",
-    "OSKeyStore.sys.mjs",
     "PermissionsUtils.sys.mjs",
     "PopupNotifications.sys.mjs",
     "Preferences.sys.mjs",

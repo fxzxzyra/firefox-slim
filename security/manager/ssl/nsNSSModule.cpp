@@ -6,7 +6,6 @@
 #include "nsNSSModule.h"
 
 #include "ContentSignatureVerifier.h"
-#include "OSReauthenticator.h"
 #include "SecretDecoderRing.h"
 #include "mozilla/ModuleUtils.h"
 #include "mozilla/SyncRunnable.h"
@@ -90,8 +89,6 @@ IMPL(nsNSSCertificateDB, nullptr)
 IMPL(nsCertTree, nullptr)
 IMPL(ContentSignatureVerifier, nullptr)
 IMPL(nsRandomGenerator, nullptr, ProcessRestriction::AnyProcess)
-IMPL(OSReauthenticator, nullptr, ProcessRestriction::ParentProcessOnly,
-     ThreadRestriction::MainThreadOnly)
 #undef IMPL
 
 }  // namespace psm

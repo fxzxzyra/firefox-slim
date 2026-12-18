@@ -7,8 +7,6 @@
 #define KeychainSecret_h
 
 #include "CoreFoundation/CFBase.h"
-#include "OSKeyStore.h"
-#include "nsString.h"
 
 template <typename T>
 class ScopedCFType {
@@ -29,19 +27,6 @@ class ScopedCFType {
 
  private:
   T mValue;
-};
-
-class KeychainSecret final : public AbstractOSKeyStore {
- public:
-  KeychainSecret();
-
-  virtual nsresult RetrieveSecret(const nsACString& label,
-                                  /* out */ nsACString& secret) override;
-  virtual nsresult StoreSecret(const nsACString& secret,
-                               const nsACString& label) override;
-  virtual nsresult DeleteSecret(const nsACString& label) override;
-
-  virtual ~KeychainSecret();
 };
 
 #endif  // KeychainSecret_h

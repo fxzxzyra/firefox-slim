@@ -5125,9 +5125,6 @@
       "resource://gre/modules/DAPVisitCounter.sys.mjs": [
         "../../../toolkit/components/dap/DAPVisitCounter.sys.mjs"
       ],
-      "resource://gre/modules/DateNormalizationUtils.sys.mjs": [
-        "../../../toolkit/modules/DateNormalizationUtils.sys.mjs"
-      ],
       "resource://gre/modules/DeferredTask.sys.mjs": [
         "../../../toolkit/modules/DeferredTask.sys.mjs"
       ],
@@ -5394,9 +5391,6 @@
       ],
       "resource://gre/modules/NewTabUtils.sys.mjs": [
         "../../../toolkit/modules/NewTabUtils.sys.mjs"
-      ],
-      "resource://gre/modules/OSKeyStore.sys.mjs": [
-        "../../../toolkit/modules/OSKeyStore.sys.mjs"
       ],
       "resource://gre/modules/ObjectUtils.sys.mjs": [
         "../../../toolkit/modules/ObjectUtils.sys.mjs"
@@ -6120,9 +6114,6 @@
       ],
       "resource://testing-common/NodeServer.sys.mjs": [
         "../../../netwerk/test/httpserver/NodeServer.sys.mjs"
-      ],
-      "resource://testing-common/OSKeyStoreTestUtils.sys.mjs": [
-        "../../../toolkit/modules/tests/modules/OSKeyStoreTestUtils.sys.mjs"
       ],
       "resource://testing-common/PerTestCoverageUtils.sys.mjs": [
         "../../../tools/code-coverage/PerTestCoverageUtils.sys.mjs"

@@ -75,7 +75,6 @@ MemoryPoller
 mtransport
 NamedPipeSrv
 Netlink Monitor
-OSKeyStore
 OutputDrain
 PaintThread
 Permission

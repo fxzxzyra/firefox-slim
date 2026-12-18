@@ -86,7 +86,7 @@ import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  CreditCard: "resource://gre/modules/CreditCard.sys.mjs",
+  isCreditCardNumber: "resource://gre/modules/CreditCard.sys.mjs",
   Sqlite: "resource://gre/modules/Sqlite.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
@@ -1050,7 +1050,7 @@ export let FormHistory = {
     }
 
     // Don't save credit card numbers.
-    if (lazy.CreditCard.isValidNumber(value)) {
+    if (!value || lazy.isCreditCardNumber(value)) {
       return false;
     }
 

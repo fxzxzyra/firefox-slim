@@ -305,17 +305,6 @@ run-sequentially = ["true"] # hardcoded ports
 
 ["test_onecrl_loads_bundle.js"]
 
-["test_oskeystore.js"]
-
-["test_osreauthenticator.js"]
-# Reauthentication has been implemented on Windows and MacOS, so running this
-# test results in the OS popping up a dialog, which means we can't run it in
-# automation.
-run-if = [
-  "os == 'android'",
-  "os == 'linux'",
-]
-
 ["test_password_prompt.js"]
 
 ["test_pinning.js"]

@@ -15965,34 +15965,6 @@ interface nsINSSVersion extends nsISupports {
   readonly NSSSMIME_Version: string;
 }
 
-// https://searchfox.org/firefox-main/source/security/manager/ssl/nsIOSKeyStore.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIOSKeyStore) --> */
-interface nsIOSKeyStore extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIOSKeyStore_asyncGenerateSecret) --> */
-  asyncGenerateSecret(label: string): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIOSKeyStore_asyncSecretAvailable) --> */
-  asyncSecretAvailable(label: string): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIOSKeyStore_asyncRecoverSecret) --> */
-  asyncRecoverSecret(label: string, recoveryPhrase: string): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIOSKeyStore_asyncDeleteSecret) --> */
-  asyncDeleteSecret(label: string): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIOSKeyStore_asyncEncryptBytes) --> */
-  asyncEncryptBytes(label: string, inBytes: u8[]): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIOSKeyStore_asyncDecryptBytes) --> */
-  asyncDecryptBytes(label: string, encryptedBase64Text: string): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIOSKeyStore_asyncGetRecoveryPhrase) --> */
-  asyncGetRecoveryPhrase(aLabel: string): Promise<any>;
-}
-
-// https://searchfox.org/firefox-main/source/security/manager/ssl/nsIOSReauthenticator.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIOSReauthenticator) --> */
-interface nsIOSReauthenticator extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIOSReauthenticator_asyncReauthenticateUser) --> */
-  asyncReauthenticateUser(prompt: string, caption: string, parentWindow: mozIDOMWindow): Promise<any>;
-}
-
 // https://searchfox.org/firefox-main/source/security/manager/ssl/nsIPKCS11Module.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIPKCS11Module) --> */
@@ -26679,8 +26651,6 @@ interface nsIXPCComponents_Interfaces {
   nsINSSComponent: nsJSIID<nsINSSComponent>;
   nsINSSErrorsService: nsJSIID<nsINSSErrorsService>;
   nsINSSVersion: nsJSIID<nsINSSVersion>;
-  nsIOSKeyStore: nsJSIID<nsIOSKeyStore>;
-  nsIOSReauthenticator: nsJSIID<nsIOSReauthenticator>;
   nsIPKCS11Module: nsJSIID<nsIPKCS11Module>;
   nsIPKCS11ModuleDB: nsJSIID<nsIPKCS11ModuleDB>;
   nsIPKCS11Slot: nsJSIID<nsIPKCS11Slot>;
