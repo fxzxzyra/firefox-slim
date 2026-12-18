@@ -56,10 +56,6 @@ appmenuitem-translate =
 appmenuitem-zoom =
     .value = Zoom
 
-# This menu item opens the referral page, where the user can invite others to
-# use the browser. "Share" here means recommending or referring the browser
-appmenuitem-referrals =
-    .label = Share { -brand-product-name }
 appmenuitem-more-tools =
     .label = More Tools
 # Menu combining the previous "Help" menu and report broken site
@@ -369,11 +365,6 @@ appmenu-help-and-report-header =
 appmenu-about =
     .label = About { -brand-shorter-name }
     .accesskey = A
-# This menu item opens the referral page, where the user can invite others to
-# use the browser. "Share" here means recommending or referring the browser
-appmenu-referrals2 =
-    .label = Share { -brand-product-name }
-    .accesskey = r
 appmenu-get-help =
     .label = Get Help
     .accesskey = h

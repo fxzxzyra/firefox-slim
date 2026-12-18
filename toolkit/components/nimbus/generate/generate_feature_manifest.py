@@ -51,7 +51,6 @@ ALLOWED_ISEARLYSTARTUP_FEATURE_IDS = {
     "preonboarding",
     "testFeature",  # Test-only feature
     "testPlatformExposureFeature",  # Test-only feature
-    "upgradeDialog",
 }
 
 DISALLOWED_PREFS = {

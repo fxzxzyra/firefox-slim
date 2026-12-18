@@ -15,7 +15,6 @@ const { QWACs } = ChromeUtils.importESModule(
 /* import-globals-from pageInfo.js */
 
 ChromeUtils.defineESModuleGetters(this, {
-  LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
 });
 
 var security = {

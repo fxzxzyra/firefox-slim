@@ -17,11 +17,7 @@
 #include "mozilla/dom/ContentChild.h"
 #include "mozilla/browser/NimbusFeatures.h"
 
-#define REFERRALS_ENABLED_PREF "browser.referrals.enabled"
 #define PROFILES_ENABLED_PREF "browser.profiles.enabled"
-#define ABOUT_WELCOME_CHROME_URL \
-  "chrome://browser/content/aboutwelcome/aboutwelcome.html"
-#define ABOUT_HOME_URL "about:home"
 
 namespace mozilla {
 namespace browser {

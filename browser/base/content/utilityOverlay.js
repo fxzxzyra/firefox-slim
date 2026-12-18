@@ -542,9 +542,6 @@ function buildHelpMenu() {
   document.getElementById("troubleShooting").disabled =
     !Services.policies.isAllowed("aboutSupport");
 
-  document.getElementById("menu_referralsPage").hidden =
-    true;
-
   let supportMenu = Services.policies.getSupportMenu();
   if (supportMenu) {
     let menuitem = document.getElementById("helpPolicySupport");

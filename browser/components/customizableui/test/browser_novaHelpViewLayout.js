@@ -5,14 +5,6 @@
 
 /* global PanelUI */
 
-add_setup(async function () {
-  // menu_referralsPage is hidden by default, but pin it so that a future
-  // default flip does not silently change the expected layout below.
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.referrals.enabled", false]],
-  });
-});
-
 async function openHelpView() {
   await gCUITestUtils.openMainMenu();
   PanelUI.showHelpView(document.getElementById("PanelUI-menu-button"));
@@ -28,7 +20,7 @@ function getLayout(helpView) {
   return [...items.children].map(node => node.id || node.localName);
 }
 
-function expectedLayout(lastItem) {
+function expectedLayout() {
   let expected = [
     "appMenu_menu_openHelp",
     "appMenu_help_reportBrokenSite",
@@ -38,7 +30,6 @@ function expectedLayout(lastItem) {
     "appMenu_troubleShooting",
     "toolbarseparator",
     "appMenu_feedbackPage",
-    lastItem,
   ];
   // macOS relocates About into the native application menu, which leaves the
   // last group empty and so drops its separator too.
@@ -53,7 +44,7 @@ add_task(async function testHelpViewOrderWithNova() {
 
   Assert.deepEqual(
     getLayout(helpView),
-    expectedLayout("appMenu-nova-switch-device-promo"),
+    expectedLayout(),
     "The Help and Report subview is grouped and ordered as designed"
   );
 
@@ -66,7 +57,7 @@ add_task(async function testSeparatorsAreVisible() {
   let separators = helpView.querySelectorAll(
     ".panel-subview-body > toolbarseparator"
   );
-  let expectedCount = expectedLayout("appMenu-nova-switch-device-promo").filter(
+  let expectedCount = expectedLayout().filter(
     id => id == "toolbarseparator"
   ).length;
   Assert.equal(
@@ -97,25 +88,6 @@ add_task(async function testReportBrokenSiteHasCaret() {
   Assert.ok(
     content.includes(expected),
     `Report Broken Site renders a subview caret, got ${content}`
-  );
-
-  await gCUITestUtils.hideMainMenu();
-});
-
-add_task(async function testNoSeparatorBeforePromo() {
-  let helpView = await openHelpView();
-
-  let promo = helpView.querySelector("#appMenu-nova-switch-device-promo");
-  Assert.ok(promo, "The Nova switch device promo is present");
-  Assert.equal(
-    promo.previousElementSibling.id,
-    "appMenu_feedbackPage",
-    "The promo sits directly below Share ideas and feedback"
-  );
-  Assert.notEqual(
-    promo.previousElementSibling.localName,
-    "toolbarseparator",
-    "There is no divider between the feedback item and the promo"
   );
 
   await gCUITestUtils.hideMainMenu();

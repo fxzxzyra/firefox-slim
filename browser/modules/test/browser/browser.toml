@@ -97,9 +97,4 @@ https_first_disabled = true
 run-if = ["os == 'mac'"]
 support-files = ["browser_aswebauth_form.sjs"]
 
-["browser_taskbar_preview.js"]
-run-if = [
-  "os == 'win'",
-]
-
 ["browser_urlBar_zoom.js"]

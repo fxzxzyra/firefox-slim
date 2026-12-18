@@ -12,7 +12,6 @@ let lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   CanvasPermissionPromptHelper:
     "moz-src:///browser/modules/CanvasPermissionPromptHelper.sys.mjs",
-  FilePickerCrashed: "resource:///modules/FilePickerCrashed.sys.mjs",
   PluginManager: "resource:///actors/PluginParent.sys.mjs",
   SerialDeviceSharingHelper:
     "moz-src:///browser/modules/SerialDeviceSharingHelper.sys.mjs",
@@ -27,7 +26,6 @@ let gObservers = {
   "canvas-permissions-prompt": ["CanvasPermissionPromptHelper"],
   "canvas-permissions-prompt-hide-doorhanger": ["CanvasPermissionPromptHelper"],
 
-  "file-picker-crashed": ["FilePickerCrashed"],
   "gmp-plugin-crash": ["PluginManager"],
   "plugin-crashed": ["PluginManager"],
 

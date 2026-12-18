@@ -87,8 +87,6 @@ LoginManagerAuthPromptFactory.prototype = {
   // We use a separate bucket for when we don't have a browser.
   // _noBrowser -> hashkey -> prompt
   _noBrowser: {},
-  // Promise used to defer prompts if the password manager isn't ready when
-  // they're called.
 
   getPrompt(aWindow, aIID) {
     var prompt = new LoginManagerAuthPrompter().QueryInterface(aIID);
@@ -133,8 +131,6 @@ LoginManagerAuthPromptFactory.prototype = {
 
   async _doAsyncPrompt(prompt, hashKey) {
     this._setPendingPrompt(prompt, hashKey);
-
-    // UI might be busy due to the primary password dialog. Wait for it to close.
 
     let ok = false;
     let promptAborted = false;
@@ -194,7 +190,7 @@ ChromeUtils.defineLazyGetter(
 /* ==================== LoginManagerAuthPrompter ==================== */
 
 /**
- * Implements interfaces for prompting the user to enter/save/change auth info.
+ * Implements interfaces for prompting the user for protocol authentication.
  *
  * nsIAuthPrompt: Used by SeaMonkey, Thunderbird, but not Firefox.
  *
@@ -222,22 +218,6 @@ LoginManagerAuthPrompter.prototype = {
   _factory: null,
   _chromeWindow: null,
   _browser: null,
-
-  __strBundle: null, // String bundle for L10N
-  get _strBundle() {
-    if (!this.__strBundle) {
-      this.__strBundle = Services.strings.createBundle(
-        "chrome://passwordmgr/locale/passwordmgr.properties"
-      );
-      if (!this.__strBundle) {
-        throw new Error("String bundle for Login Manager not present!");
-      }
-    }
-
-    return this.__strBundle;
-  },
-
-  // Whether we are in private browsing mode
 
   /* ---------- nsIAuthPrompt prompts ---------- */
 
@@ -275,8 +255,7 @@ LoginManagerAuthPrompter.prototype = {
   },
 
   /**
-   * Looks up a username and password in the database. Will prompt the user
-   * with a dialog, even if a username and password are found.
+   * Prompts for a username and password without saving them.
    *
    * Returns a promise, resolving to an object containing the result as well as
    * the password and username:
@@ -318,12 +297,7 @@ LoginManagerAuthPrompter.prototype = {
   },
 
   /**
-   * If a password is found in the database for the password realm, it is
-   * returned straight away without displaying a dialog.
-   *
-   * If a password is not found in the database, the user will be prompted
-   * with a dialog with a text field and ok/cancel buttons. If the user
-   * allows it, then the password will be saved in the database.
+   * Prompts for a password without saving it.
    *
    * Returns a promise, resolving to an object containing the result as well as
    * the password:
@@ -361,24 +335,8 @@ LoginManagerAuthPrompter.prototype = {
     };
   },
 
-  /* ---------- nsIAuthPrompt helpers ---------- */
-
-  /**
-   * Given aRealmString, such as "http://user@example.com/foo", returns an
-   * array of:
-   *   - the formatted origin
-   *   - the realm (origin + path)
-   *   - the username, if present
-   *
-   * If aRealmString is in the format produced by NS_GetAuthKey for HTTP[S]
-   * channels, e.g. "example.com:80 (httprealm)", null is returned for all
-   * arguments to let callers know the login can't be saved because we don't
-   * know whether it's http or https.
-   */
-
   async promptAuthInternal(aChannel, aLevel, aAuthInfo) {
     let origin;
-    var ok = false;
 
     ({ displayHost: origin } = PromptUtils.getAuthTarget(aChannel, aAuthInfo));
 
@@ -394,34 +352,32 @@ LoginManagerAuthPrompter.prototype = {
       baseDomain = PromptAbuseHelper.getBaseDomainOrFallback(origin);
     }
 
-    if (!ok) {
-      if (PromptAbuseHelper.hasReachedAbuseLimit(baseDomain, browser)) {
-        this.log("Blocking auth dialog, due to exceeding dialog bloat limit.");
-        return false;
-      }
+    if (PromptAbuseHelper.hasReachedAbuseLimit(baseDomain, browser)) {
+      this.log("Blocking auth dialog, due to exceeding dialog bloat limit.");
+      return false;
+    }
 
-      // Set up a counter for ensuring that the basic auth prompt can not
-      // be abused for DOS-style attacks. With this counter, each eTLD+1
-      // per browser will get a limited number of times a user can
-      // cancel the prompt until we stop showing it.
-      PromptAbuseHelper.incrementPromptAbuseCounter(baseDomain, browser);
+    // Set up a counter for ensuring that the basic auth prompt can not
+    // be abused for DOS-style attacks. With this counter, each eTLD+1
+    // per browser will get a limited number of times a user can
+    // cancel the prompt until we stop showing it.
+    PromptAbuseHelper.incrementPromptAbuseCounter(baseDomain, browser);
 
-      if (this._chromeWindow) {
-        PromptUtils.fireDialogEvent(
-          this._chromeWindow,
-          "DOMWillOpenModalDialog",
-          this._browser
-        );
-      }
-
-      ok = await Services.prompt.asyncPromptAuth(
-        this._browser?.browsingContext,
-        Ci.nsIPrompt.MODAL_TYPE_TAB,
-        aChannel,
-        aLevel,
-        aAuthInfo
+    if (this._chromeWindow) {
+      PromptUtils.fireDialogEvent(
+        this._chromeWindow,
+        "DOMWillOpenModalDialog",
+        this._browser
       );
     }
+
+    const ok = await Services.prompt.asyncPromptAuth(
+      this._browser?.browsingContext,
+      Ci.nsIPrompt.MODAL_TYPE_TAB,
+      aChannel,
+      aLevel,
+      aAuthInfo
+    );
 
     let [username, password] = this._GetAuthInfo(aAuthInfo);
 
@@ -460,11 +416,6 @@ LoginManagerAuthPrompter.prototype = {
     var cancelable = null;
 
     try {
-      // If the user submits a login but it fails, we need to remove the
-      // notification prompt that was displayed. Conveniently, the user will
-      // be prompted for authentication again, which brings us here.
-      this._factory._dismissPendingSavePrompt(this._browser);
-
       cancelable = this._newAsyncPromptConsumer(aCallback, aContext);
 
       const { displayHost: origin, realm: httpRealm } =
@@ -551,85 +502,6 @@ LoginManagerAuthPrompter.prototype = {
   },
 
   /**
-   * The user might enter a login that isn't the one we prefilled, but
-   * is the same as some other existing login. So, pick a login with a
-   * matching username, or return null.
-   */
-
-  /**
-   * Can be called as:
-   *   _getLocalizedString("key1");
-   *   _getLocalizedString("key2", ["arg1"]);
-   *   _getLocalizedString("key3", ["arg1", "arg2"]);
-   *   (etc)
-   *
-   * Returns the localized string for the specified key,
-   * formatted if required.
-   *
-   */
-  _getLocalizedString(key, formatArgs) {
-    if (formatArgs) {
-      return this._strBundle.formatStringFromName(key, formatArgs);
-    }
-    return this._strBundle.GetStringFromName(key);
-  },
-
-  /**
-   * Sanitizes the specified username, by stripping quotes and truncating if
-   * it's too long. This helps prevent an evil site from messing with the
-   * "save password?" prompt too much.
-   */
-  _sanitizeUsername(username) {
-    if (username.length > 30) {
-      username = username.substring(0, 30) + Services.locale.ellipsis;
-    }
-    return username.replace(/['"]/g, "");
-  },
-
-  /**
-   * The aURI parameter may either be a string uri, or an nsIURI instance.
-   *
-   * Returns the origin to use in a nsILoginInfo object (for example,
-   * "http://example.com").
-   */
-  _getFormattedOrigin(aURI) {
-    let uri;
-    if (aURI instanceof Ci.nsIURI) {
-      uri = aURI;
-    } else {
-      uri = Services.io.newURI(aURI);
-    }
-
-    return uri.scheme + "://" + uri.displayHostPort;
-  },
-
-  /**
-   * Converts a login's origin field (a URL) to a short string for
-   * prompting purposes. Eg, "http://foo.com" --> "foo.com", or
-   * "ftp://www.site.co.uk" --> "site.co.uk".
-   */
-  _getShortDisplayHost(aURIString) {
-    var displayHost;
-
-    var idnService = Cc["@mozilla.org/network/idn-service;1"].getService(
-      Ci.nsIIDNService
-    );
-    try {
-      var uri = Services.io.newURI(aURIString);
-      var baseDomain = Services.eTLD.getBaseDomain(uri);
-      displayHost = idnService.convertToDisplayIDN(baseDomain);
-    } catch (e) {
-      this.log(`Couldn't process supplied URIString ${aURIString}.`);
-    }
-
-    if (!displayHost) {
-      displayHost = aURIString;
-    }
-
-    return displayHost;
-  },
-
-  /**
    * Returns [username, password] as extracted from aAuthInfo (which
    * holds this info after having prompted the user).
    *
@@ -649,28 +521,6 @@ LoginManagerAuthPrompter.prototype = {
     password = aAuthInfo.password;
 
     return [username, password];
-  },
-
-  /**
-   * Given a username (possibly in DOMAIN\user form) and password, parses the
-   * domain out of the username if necessary and sets domain, username and
-   * password on the auth information object.
-   */
-  _SetAuthInfo(aAuthInfo, username, password) {
-    var flags = aAuthInfo.flags;
-    if (flags & Ci.nsIAuthInformation.NEED_DOMAIN) {
-      // Domain is separated from username by a backslash
-      var idx = username.indexOf("\\");
-      if (idx == -1) {
-        aAuthInfo.username = username;
-      } else {
-        aAuthInfo.domain = username.substring(0, idx);
-        aAuthInfo.username = username.substring(idx + 1);
-      }
-    } else {
-      aAuthInfo.username = username;
-    }
-    aAuthInfo.password = password;
   },
 
   _newAsyncPromptConsumer(aCallback, aContext) {

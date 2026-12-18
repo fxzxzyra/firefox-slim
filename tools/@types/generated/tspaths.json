@@ -1087,9 +1087,6 @@
       "resource:///modules/FaviconLoader.sys.mjs": [
         "../../../browser/modules/FaviconLoader.sys.mjs"
       ],
-      "resource:///modules/FilePickerCrashed.sys.mjs": [
-        "../../../browser/modules/FilePickerCrashed.sys.mjs"
-      ],
       "resource:///modules/FilterAdult.sys.mjs": [
         "../../../browser/modules/FilterAdult.sys.mjs"
       ],
@@ -1152,12 +1149,6 @@
       ],
       "resource:///modules/URILoadingHelper.sys.mjs": [
         "../../../browser/modules/URILoadingHelper.sys.mjs"
-      ],
-      "resource:///modules/WindowsJumpLists.sys.mjs": [
-        "../../../browser/modules/WindowsJumpLists.sys.mjs"
-      ],
-      "resource:///modules/WindowsPreviewPerTab.sys.mjs": [
-        "../../../browser/modules/WindowsPreviewPerTab.sys.mjs"
       ],
       "resource:///modules/ZoomUI.sys.mjs": [
         "../../../browser/modules/ZoomUI.sys.mjs"
@@ -5614,9 +5605,6 @@
       "resource://gre/modules/UninstallPing.sys.mjs": [
         "../../../toolkit/components/telemetry/pings/UninstallPing.sys.mjs"
       ],
-      "resource://gre/modules/UntrustedModulesPing.sys.mjs": [
-        "../../../toolkit/components/telemetry/pings/UntrustedModulesPing.sys.mjs"
-      ],
       "resource://gre/modules/UpdateUtils.sys.mjs": [
         "../../../toolkit/modules/UpdateUtils.sys.mjs"
       ],
@@ -6243,9 +6231,6 @@
       ],
       "resource://testing-common/backgroundtasks/BackgroundTask_backgroundtask_specific_pref.sys.mjs": [
         "../../../toolkit/components/backgroundtasks/tests/BackgroundTask_backgroundtask_specific_pref.sys.mjs"
-      ],
-      "resource://testing-common/backgroundtasks/BackgroundTask_shouldprocessupdates.sys.mjs": [
-        "../../../toolkit/components/backgroundtasks/tests/BackgroundTask_shouldprocessupdates.sys.mjs"
       ],
       "resource://testing-common/backgroundtasks/BackgroundTask_unique_profile.sys.mjs": [
         "../../../toolkit/components/backgroundtasks/tests/BackgroundTask_unique_profile.sys.mjs"

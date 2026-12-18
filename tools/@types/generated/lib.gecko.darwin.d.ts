@@ -106,14 +106,6 @@ interface nsIMacSharingService extends nsISupports {
   openSharingPreferences(): void;
 }
 
-// https://searchfox.org/firefox-main/source/widget/nsIMacUserActivityUpdater.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIMacUserActivityUpdater) --> */
-interface nsIMacUserActivityUpdater extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacUserActivityUpdater_updateLocation) --> */
-  updateLocation(pageUrl: string, pageTitle: string, window: nsIBaseWindow): void;
-}
-
 // https://searchfox.org/firefox-main/source/widget/nsIMacWebAppUtils.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsITrashAppCallback) --> */
@@ -275,7 +267,6 @@ interface nsIXPCComponents_Interfaces {
   nsIMacFinderProgressCanceledCallback: nsJSIID<nsIMacFinderProgressCanceledCallback>;
   nsIMacFinderProgress: nsJSIID<nsIMacFinderProgress>;
   nsIMacSharingService: nsJSIID<nsIMacSharingService>;
-  nsIMacUserActivityUpdater: nsJSIID<nsIMacUserActivityUpdater>;
   nsITrashAppCallback: nsJSIID<nsITrashAppCallback>;
   nsIMacWebAppUtils: nsJSIID<nsIMacWebAppUtils>;
   nsIStandaloneNativeMenu: nsJSIID<nsIStandaloneNativeMenu>;

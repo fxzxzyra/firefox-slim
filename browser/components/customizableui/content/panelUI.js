@@ -46,7 +46,7 @@ const HELP_VIEW_GROUPS = [
   ],
   ["helpSafeMode", "troubleShooting"],
   ["feedbackPage"],
-  ["aboutName", "menu_referralsPage"],
+  ["aboutName"],
 ];
 
 /**
@@ -165,16 +165,6 @@ const PanelUI = {
       }
     );
 
-    XPCOMUtils.defineLazyPreferenceGetter(
-      this,
-      "referralsEnabled",
-      "browser.referrals.enabled",
-      false,
-      (_pref, _previousValue, _newValue) => {
-        this._showReferralsMenuItem();
-      }
-    );
-
     if (this.autoHideToolbarInFullScreen) {
       window.addEventListener("fullscreen", this);
     } else {
@@ -202,7 +192,6 @@ const PanelUI = {
       "refresh"
     );
     this._showTabGroupsMenuItem();
-    this._showReferralsMenuItem();
     this._initialized = true;
   },
 
@@ -773,9 +762,6 @@ const PanelUI = {
       if (node.hidden) {
         continue;
       }
-      if (node.id === "menu_referralsPage") {
-        continue;
-      }
       remaining.add(node);
       if (node.id) {
         byId.set(node.id, node);
@@ -1136,20 +1122,6 @@ const PanelUI = {
       "appMenu-tab-groups-button"
     );
     button.hidden = !this.tabGroupsAlternateMenu;
-  },
-
-  _showReferralsMenuItem() {
-    const button = PanelMultiView.getViewNode(
-      document,
-      "appMenu-referrals-button"
-    );
-    const separator = PanelMultiView.getViewNode(
-      document,
-      "appMenu-referrals-separator"
-    );
-    const hidden = true;
-    button.hidden = hidden;
-    separator.hidden = hidden;
   },
 
   _showBadge(notification) {

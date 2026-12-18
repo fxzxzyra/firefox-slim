@@ -2,8 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-const lazy = {};
-
 export class ParentAutocompleteOption {
   image;
   label;
@@ -69,40 +67,4 @@ export const LoginHelper = {
       return null;
     }
   },
-
-  getBrowserForPrompt(browser) {
-    // The browser may have been torn down (e.g. its tab was closed) while an
-    // async operation was in progress before we got here, in which case its
-    // browsingContext is null and there is no prompt target left.
-    if (!browser.browsingContext) {
-      return browser;
-    }
-    let chromeWindow = browser.documentGlobal;
-    let openerBrowsingContext = browser.browsingContext.opener;
-    let openerBrowser = openerBrowsingContext
-      ? openerBrowsingContext.top.embedderElement
-      : null;
-    if (openerBrowser) {
-      let chromeDoc = chromeWindow.document.documentElement;
-
-      // Check to see if the current window was opened with chrome
-      // disabled, and if so use the opener window. But if the window
-      // has been used to visit other pages (ie, has a history),
-      // assume it'll stick around and *don't* use the opener.
-      if (chromeDoc.hasAttribute("popup-window") && !browser.canGoBack) {
-        lazy.log.debug("Using opener window for prompt.");
-        return openerBrowser;
-      }
-    }
-
-    return browser;
-  },
 };
-
-ChromeUtils.defineLazyGetter(lazy, "log", () => {
-  let processName =
-    Services.appinfo.processType === Services.appinfo.PROCESS_TYPE_DEFAULT
-      ? "Main"
-      : "Content";
-  return LoginHelper.createLogger(`LoginHelper.${processName}`);
-});

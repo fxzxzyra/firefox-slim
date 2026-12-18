@@ -791,24 +791,6 @@ export const FeatureManifest: {
             };
         };
     };
-    moreFromMozilla: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        variables: {
-            enabled: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            template: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-        };
-    };
     firefoxBridge: {
         description: string;
         owner: string;
@@ -928,19 +910,6 @@ export const FeatureManifest: {
             };
         };
     };
-    upgradeDialog: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        isEarlyStartup: boolean;
-        variables: {
-            enabled: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-        };
-    };
     includeForWebPush: {
         description: string;
         owner: string;
@@ -977,46 +946,6 @@ export const FeatureManifest: {
                     pref: string;
                 };
                 description: string;
-            };
-        };
-    };
-    whatsNewPage: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        variables: {
-            overrideUrl: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-            maxVersion: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-            minVersion: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-            disableWNP: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
             };
         };
     };
@@ -3914,22 +3843,6 @@ export const FeatureManifest: {
             };
         };
     };
-    windowsUIAutomation: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        variables: {
-            enabled: {
-                type: string;
-                description: string;
-                enum: number[];
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-        };
-    };
     deletePrivate: {
         description: string;
         owner: string;
@@ -4248,21 +4161,6 @@ export const FeatureManifest: {
             };
         };
     };
-    macAppMenuSetAsDefault: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        variables: {
-            shown: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-        };
-    };
     contentSharing: {
         description: string;
         owner: string;
@@ -4287,21 +4185,6 @@ export const FeatureManifest: {
         };
     };
     urlbarShareButton: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        variables: {
-            enabled: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-        };
-    };
-    referrals: {
         description: string;
         owner: string;
         hasExposure: boolean;

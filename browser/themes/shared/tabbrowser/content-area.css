@@ -425,9 +425,7 @@
     }
   }
 
-  /* Exclude browsers with smartwindow-content attribute which inherit
-     color-scheme from chrome to follow the browser theme */
-  browser[type="content"]:not([smartwindow-content]) {
+  browser[type="content"] {
     color-scheme: env(-moz-content-preferred-color-scheme);
   }
 

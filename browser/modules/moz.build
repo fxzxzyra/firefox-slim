@@ -20,9 +20,6 @@ with Files("test/browser/*SitePermissions*"):
 with Files("test/browser/browser_UnsubmittedCrashHandler.js"):
     BUG_COMPONENT = ("Toolkit", "Crash Reporting")
 
-with Files("test/browser/browser_taskbar_preview.js"):
-    BUG_COMPONENT = ("Firefox", "Shell Integration")
-
 with Files("test/browser/browser_urlBar_zoom.js"):
     BUG_COMPONENT = ("Firefox", "General")
 
@@ -76,18 +73,6 @@ with Files("SitePermissions.sys.mjs"):
 
 with Files("TransientPrefs.sys.mjs"):
     BUG_COMPONENT = ("Firefox", "Settings UI")
-
-with Files("FilePickerCrashed.sys.mjs"):
-    BUG_COMPONENT = ("Core", "Widget: Win32")
-    SCHEDULES.exclusive = ["windows"]
-
-with Files("WindowsJumpLists.sys.mjs"):
-    BUG_COMPONENT = ("Firefox", "Shell Integration")
-    SCHEDULES.exclusive = ["windows"]
-
-with Files("WindowsPreviewPerTab.sys.mjs"):
-    BUG_COMPONENT = ("Core", "Widget: Win32")
-    SCHEDULES.exclusive = ["windows"]
 
 with Files("webrtcUI.sys.mjs"):
     BUG_COMPONENT = ("Firefox", "Site Permissions")

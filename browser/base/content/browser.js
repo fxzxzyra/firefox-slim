@@ -37,7 +37,6 @@ ChromeUtils.defineESModuleGetters(this, {
   HomePage: "resource:///modules/HomePage.sys.mjs",
   LightweightThemeConsumer:
     "resource://gre/modules/LightweightThemeConsumer.sys.mjs",
-  LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
 
   MigrationUtils:
     "moz-src:///browser/components/migration/MigrationUtils.sys.mjs",
@@ -474,46 +473,6 @@ ChromeUtils.defineLazyGetter(this, "PopupNotifications", () => {
     console.error(ex);
     return null;
   }
-});
-
-ChromeUtils.defineLazyGetter(this, "MacUserActivityUpdater", () => {
-  if (AppConstants.platform != "macosx") {
-    return null;
-  }
-
-  return Cc["@mozilla.org/widget/macuseractivityupdater;1"].getService(
-    Ci.nsIMacUserActivityUpdater
-  );
-});
-
-// Returns an object even when unavailable so it can be a category consumer.
-ChromeUtils.defineLazyGetter(this, "Win7Features", () => {
-  let aeroPeek = null;
-  const WINTASKBAR_CONTRACTID = "@mozilla.org/windows-taskbar;1";
-  if (
-    AppConstants.platform == "win" &&
-    WINTASKBAR_CONTRACTID in Cc &&
-    Cc[WINTASKBAR_CONTRACTID].getService(Ci.nsIWinTaskbar).available
-  ) {
-    aeroPeek = ChromeUtils.importESModule(
-      "resource:///modules/WindowsPreviewPerTab.sys.mjs"
-    ).AeroPeek;
-  }
-  return {
-    available: !!aeroPeek,
-    handledOpening: false,
-    onOpenWindow() {
-      if (aeroPeek) {
-        aeroPeek.onOpenWindow(window);
-        this.handledOpening = true;
-      }
-    },
-    onCloseWindow() {
-      if (this.handledOpening) {
-        aeroPeek.onCloseWindow(window);
-      }
-    },
-  };
 });
 
 ChromeUtils.defineLazyGetter(this, "gRestoreLastSessionObserver", () => {
@@ -2207,8 +2166,6 @@ var XULBrowserWindow = {
 
     this._updateElementsForContentType();
 
-    this._updateMacUserActivity(window, aLocationURI, aWebProgress);
-
     // Unconditionally disable the Text Encoding button during load to
     // keep the UI calm when navigating from one modern page to another and
     // the toolbar button is visible.
@@ -2298,37 +2255,6 @@ var XULBrowserWindow = {
         element.setAttribute("disabled", "true");
       }
     }
-  },
-
-  /**
-   * Updates macOS platform code with the current URI and page title.
-   * From there, we update the current NSUserActivity, enabling Handoff to other
-   * Apple devices.
-   *
-   * @param {Window} window
-   *   The window in which the navigation occurred.
-   * @param {nsIURI} uri
-   *   The URI pointing to the current page.
-   * @param {nsIWebProgress} webProgress
-   *   The nsIWebProgress instance that fired a onLocationChange notification.
-   */
-  _updateMacUserActivity(win, uri, webProgress) {
-    if (!webProgress.isTopLevel || AppConstants.platform != "macosx") {
-      return;
-    }
-
-    let url = uri.spec;
-    if (PrivateBrowsingUtils.isWindowPrivate(win)) {
-      // Passing an empty string to MacUserActivityUpdater will invalidate the
-      // current user activity.
-      url = "";
-    }
-    let baseWin = win.docShell.treeOwner.QueryInterface(Ci.nsIBaseWindow);
-    MacUserActivityUpdater.updateLocation(
-      url,
-      win.gBrowser.contentTitle,
-      baseWin
-    );
   },
 
   /**

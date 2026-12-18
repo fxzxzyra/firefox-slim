@@ -10,7 +10,6 @@ ChromeUtils.defineESModuleGetters(this, {
   AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
   sinon: "resource://testing-common/Sinon.sys.mjs",
-  WinTaskbarJumpList: "resource:///modules/WindowsJumpLists.sys.mjs",
   TestUtils: "resource://testing-common/TestUtils.sys.mjs",
 });
 
@@ -454,49 +453,6 @@ add_task(
     sinon.restore();
     Services.prefs.getDefaultBranch(null).deleteBranch("distribution.id");
     fakeResetAcceptedPolicy();
-  }
-);
-
-add_task(
-  skipIfNotBrowser(),
-  async function test_jumplist_blocking_on_modal_display_and_unblocking_after_interaction() {
-    if (AppConstants.platform !== "win") {
-      info("Skipping test for Windows only behavior");
-      return;
-    }
-
-    fakeResetAcceptedPolicy();
-    Services.prefs.clearUserPref(TelemetryUtils.Preferences.FirstRun);
-    let blockSpy = sinon.spy(WinTaskbarJumpList, "blockJumpList");
-    let unblockSpy = sinon.spy(WinTaskbarJumpList, "_unblockJumpList");
-    sinon.stub(Policy, "showModal").returns(true);
-
-    let doCleanup = await enrollInPreonboardingExperiment(900);
-
-    // This will notify the user via a modal.
-    TelemetryReportingPolicy.reset();
-    await Policy.fakeSessionRestoreNotification();
-
-    Assert.ok(
-      blockSpy.calledOnce,
-      "Jump list should be blocked when modal is presented."
-    );
-
-    let p = TelemetryReportingPolicy.ensureUserIsNotified;
-
-    fakeInteractWithModal();
-
-    await p;
-
-    Assert.greaterOrEqual(
-      unblockSpy.callCount,
-      blockSpy.callCount,
-      "Jump list should be unblocked after user interacts with modal"
-    );
-
-    await doCleanup();
-
-    sinon.restore();
   }
 );
 

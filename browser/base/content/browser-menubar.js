@@ -82,10 +82,6 @@ document.addEventListener(
         case "aboutName":
           openAboutDialog();
           break;
-        case "menu_referralsPage":
-          // Ensure the referrals pref is enabled
-
-          break;
         case "helpPolicySupport":
           openTrustedLinkIn(Services.policies.getSupportMenu().URL.href, "tab");
           break;

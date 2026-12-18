@@ -937,23 +937,6 @@ preonboarding:
       description: >-
         URL of browser tab to be opened on first run instead of infobar.
 
-moreFromMozilla:
-  description: "New page on about:preferences to suggest more Mozilla products"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    Exposure is sent once per browsing session when the about:preferences URL is
-    first accessed.
-  variables:
-    enabled:
-      type: boolean
-      fallbackPref: browser.preferences.moreFromMozilla
-      description: Should users see the new more from Mozilla section.
-    template:
-      type: string
-      fallbackPref: browser.preferences.moreFromMozilla.template
-      description: UI template used to display Mozilla products. Possible values simple, advanced. Default is simple.
-
 firefoxBridge:
   description: "Controls for Firefox Bridge extension and extension registration"
   owner: install-update@mozilla.com
@@ -1063,17 +1046,6 @@ screenshots:
       type: boolean
       description: The screenshots button will be placed on the toolbar by default.
 
-upgradeDialog:
-  description: The dialog shown for major upgrades
-  owner: omc-core@mozilla.com
-  hasExposure: false
-  isEarlyStartup: true
-  variables:
-    enabled:
-      type: boolean
-      fallbackPref: browser.startup.upgradeDialog.enabled
-      description: Is the feature enabled?
-
 includeForWebPush:
   description: "Marker feature with no configuration. Recipes that should be re-evaluated once the web push service starts include it alongside their real feature."
   owner: omc-core@mozilla.com
@@ -1121,40 +1093,6 @@ privacySecurityMessaging:
       description: >-
         How often (in milliseconds) we check if the user is eligible for seeing
         a milestone doorhanger. 24 hours by default.
-
-whatsNewPage:
-  description: "A Firefox Messaging System message for the What's new page channel"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  variables:
-    overrideUrl:
-      description: URL of the What's new page
-      type: string
-      setPref:
-        branch: user
-        pref: startup.homepage_override_url_nimbus
-    maxVersion:
-      description: Maximum Firefox update version
-      type: string
-      setPref:
-        branch: user
-        pref: startup.homepage_override_nimbus_maxVersion
-    minVersion:
-      description: Minimum Firefox update version
-      type: string
-      setPref:
-        branch: user
-        pref: startup.homepage_override_nimbus_minVersion
-    disableWNP:
-      description: >-
-        Block all What's New Pages. Used to compare no-WNP control branches to
-        WNP treatment branches.
-      type: boolean
-      setPref:
-        branch: user
-        pref: startup.homepage_override_nimbus_disable_wnp
 
 privateWindowRedesign:
   description: "Experimental features for the private browsing window redesign"
@@ -3609,21 +3547,6 @@ jpeg-xl:
         branch: user
         pref: "image.jxl.enabled"
 
-windowsUIAutomation:
-  description: Support for the Windows UI Automation API
-  owner: jteh@mozilla.com
-  hasExposure: false
-  variables:
-    enabled:
-      type: int
-      description: 0 to disable UIA, 2 to enable UIA.
-      enum:
-        - 0
-        - 2
-      setPref:
-        branch: user
-        pref: "accessibility.uia.enable"
-
 deletePrivate:
   description: Enable or disable the option for users to delete files at the end of a private browsing session
   owner: rking@mozilla.com
@@ -3881,20 +3804,6 @@ walletCustomSchemes:
       description: >-
         Comma separated lists of schemes
 
-macAppMenuSetAsDefault:
-  description: >-
-    Controls whether or not a Set as Default Browser menu item is added to macOS app menu
-  owner: rfambro@mozilla.com
-  hasExposure: false
-  variables:
-    shown:
-      type: boolean
-      setPref:
-        branch: user
-        pref: browser.macAppMenu.setAsDefaultShown
-      description: >-
-        Whether or not the macOS app menu contains "Set as Default Browser" item
-
 contentSharing:
   description: Controls the content sharing feature, which allows users to share browser content.
   owner: nbarrett@mozilla.com
@@ -3924,18 +3833,6 @@ urlbarShareButton:
         branch: default
         pref: browser.urlbar.share-button.enabled
       description: Whether the share button in the url bar is visible.
-
-referrals:
-  description: Controls the Firefox referral program.
-  owner: nbarrett@mozilla.com
-  hasExposure: false
-  variables:
-    enabled:
-      type: boolean
-      setPref:
-        branch: default
-        pref: browser.referrals.enabled
-      description: Whether the referral program is enabled.
 
 webNotificationsPermissionUi:
   description: >-

@@ -6,7 +6,6 @@
 /* import-globals-from main.js */
 /* import-globals-from search.js */
 /* import-globals-from privacy.js */
-/* import-globals-from moreFromMozilla.js */
 /* import-globals-from findInPage.js */
 /* import-globals-from /browser/base/content/utilityOverlay.js */
 /* import-globals-from /toolkit/content/preferencesBindings.js */
@@ -97,7 +96,6 @@ ChromeUtils.defineESModuleGetters(this, {
 
   HomePage: "resource:///modules/HomePage.sys.mjs",
   LangPackMatcher: "moz-src:///intl/locale/LangPackMatcher.sys.mjs",
-  LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
   OSKeyStore: "resource://gre/modules/OSKeyStore.sys.mjs",
   Region: "resource://gre/modules/Region.sys.mjs",
