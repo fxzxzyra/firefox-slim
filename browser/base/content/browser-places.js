@@ -1551,12 +1551,8 @@ var BookmarkingUI = {
     if (PrivateBrowsingUtils.isWindowPrivate(window)) {
       newTabURLs.push("about:privatebrowsing");
     }
-    // In a Smart Window, the new tab is a chrome document rather than
-    // about:newtab; isAIWindowNewTabPage matches it (and excludes firstrun).
-    return (
-      newTabURLs.some(newTabUriString =>
-        this._newTabURI(newTabUriString)?.equalsExceptRef(uri)
-      ) || (false)
+    return newTabURLs.some(newTabUriString =>
+      this._newTabURI(newTabUriString)?.equalsExceptRef(uri)
     );
   },
 

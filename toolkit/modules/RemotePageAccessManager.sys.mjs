@@ -69,11 +69,7 @@ export let RemotePageAccessManager = {
       RPMIsWindowPrivate: ["*"],
       RPMIsSSLKeyLoggingEnabled: ["*"],
     },
-    "about:home": {
-      RPMSendAsyncMessage: ["ActivityStream:ContentToMain"],
-      RPMAddMessageListener: ["ActivityStream:MainToContent"],
-      RPMGetFormatURLPref: ["app.support.baseURL"],
-    },
+
     "about:httpsonlyerror": {
       RPMGetFormatURLPref: ["app.support.baseURL"],
       RPMGetIntPref: ["security.dialog_enable_delay"],
@@ -143,11 +139,7 @@ export let RemotePageAccessManager = {
       RPMSendQuery: ["SearchCTA:GetInfo"],
       RPMGetIntPref: ["security.dialog_enable_delay"],
     },
-    "about:newtab": {
-      RPMSendAsyncMessage: ["ActivityStream:ContentToMain"],
-      RPMAddMessageListener: ["ActivityStream:MainToContent"],
-      RPMGetFormatURLPref: ["app.support.baseURL"],
-    },
+
     "about:privatebrowsing": {
       RPMSendAsyncMessage: [
         "OpenPrivateWindow",
@@ -256,10 +248,7 @@ export let RemotePageAccessManager = {
       RPMAddMessageListener: ["*"],
       RPMRemoveMessageListener: ["*"],
     },
-    "about:welcome": {
-      RPMSendAsyncMessage: ["ActivityStream:ContentToMain"],
-      RPMAddMessageListener: ["ActivityStream:MainToContent"],
-    },
+
   },
 
   /**
