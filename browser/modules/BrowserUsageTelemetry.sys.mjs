@@ -851,13 +851,9 @@ export let BrowserUsageTelemetry = {
       return "generate-qr-code";
     }
 
-    if (node.classList?.contains("share-windows-item")) {
-      return "microsoft-system-share";
-    }
 
-    if (node.classList?.contains("share-mac-picker-item")) {
-      return "macos-share-picker";
-    }
+
+
 
     // See if this is a customizable widget.
     if (node.ownerDocument.URL == AppConstants.BROWSER_CHROME_URL) {

@@ -2,28 +2,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { BrowserUtils } from "resource://gre/modules/BrowserUtils.sys.mjs";
-import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 let lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   QRCodeGenerator:
     "moz-src:///browser/components/qrcode/QRCodeGenerator.sys.mjs",
-});
-
-XPCOMUtils.defineLazyServiceGetters(lazy, {
-  WindowsUIUtils: ["@mozilla.org/windows-ui-utils;1", Ci.nsIWindowsUIUtils],
-});
-
-// Use a non-caching getter so tests can swap out the service via MockRegistrar.
-Object.defineProperty(lazy, "MacSharingService", {
-  get() {
-    return Cc["@mozilla.org/widget/macsharingservice;1"].getService(
-      Ci.nsIMacSharingService
-    );
-  },
 });
 
 Object.defineProperty(lazy, "ExternalProtocolService", {
@@ -34,17 +19,6 @@ Object.defineProperty(lazy, "ExternalProtocolService", {
     );
   },
 });
-// Build a JS object satisfying nsIMacShareCustomItem. The `handler` arrow
-// function is wrapped by XPConnect into an nsIMacShareCustomItemHandler.
-const sMacShareCustomItemQI = ChromeUtils.generateQI(["nsIMacShareCustomItem"]);
-function makeMacShareCustomItem({ label, icon = "", handler }) {
-  return {
-    label,
-    icon,
-    handler,
-    QueryInterface: sMacShareCustomItemQI,
-  };
-}
 
 /**
  * Class that populates and handles various sharing options
@@ -83,11 +57,7 @@ class SharingUtilsCls {
     shareMenu.browsersToShare =
       browsers?.map(b => Cu.getWeakReference(b)) ?? null;
 
-    if (AppConstants.platform != "macosx") {
-      // On macOS, we keep the item visible and handle enable/disable
-      // inside the menupopup.
-      shareMenu.hidden = !hasShareableURL;
-    }
+    shareMenu.hidden = !hasShareableURL;
   }
 
   /**
@@ -311,34 +281,6 @@ class SharingUtilsCls {
       }
       menuPopup.appendChild(qrCodeItem);
     }
-
-    // Windows: native share dialog
-    if (AppConstants.platform == "win") {
-      menuPopup.appendChild(document.createXULElement("menuseparator"));
-      let winShareItem = document.createXULElement("menuitem");
-      winShareItem.classList.add("share-windows-item");
-      document.l10n.setAttributes(winShareItem, "menu-share-windows");
-      if (!shouldEnable || isMultiTab) {
-        winShareItem.setAttribute("disabled", "true");
-      }
-      menuPopup.appendChild(winShareItem);
-    }
-
-    if (AppConstants.platform == "macosx") {
-      menuPopup.appendChild(document.createXULElement("menuseparator"));
-      let macPickerItem = document.createXULElement("menuitem");
-      macPickerItem.classList.add("share-mac-picker-item");
-      document.l10n.setAttributes(
-        macPickerItem,
-        shareableCount > 1
-          ? "menu-share-mac-picker-multiple"
-          : "menu-share-mac-picker-single"
-      );
-      if (!shouldEnable) {
-        macPickerItem.setAttribute("disabled", "true");
-      }
-      menuPopup.appendChild(macPickerItem);
-    }
   }
 
   #onCommand(event) {
@@ -349,10 +291,6 @@ class SharingUtilsCls {
       this.showQRCode(node);
     } else if (target.classList.contains("share-copy-link")) {
       this.copyLink(node);
-    } else if (target.classList.contains("share-windows-item")) {
-      this.shareOnWindows(node);
-    } else if (target.classList.contains("share-mac-picker-item")) {
-      this.shareOnMacPicker(node);
     }
   }
 
@@ -394,15 +332,6 @@ class SharingUtilsCls {
     }
   }
 
-  shareOnWindows(node) {
-    let { urlToShare, titleToShare } = this.getLinkToShare(node);
-    if (!urlToShare) {
-      return;
-    }
-
-    lazy.WindowsUIUtils.shareUrl(urlToShare, titleToShare);
-  }
-
   sendEmail(node) {
     let { urlToShare, titleToShare } = this.getLinkToShare(node);
     if (!urlToShare) {
@@ -421,122 +350,6 @@ class SharingUtilsCls {
     );
   }
 
-  /**
-   * Open the macOS system share picker.
-   *
-   * @param {Node} node - Carries contextBrowserToShare and browsersToShare.
-   * @param {object} [options]
-   * @param {boolean} [options.injectQR] - Prepend a QR Code entry inside the
-   *   picker.
-   */
-  async shareOnMacPicker(node, { injectQR = false } = {}) {
-    let anchor = this.#resolvePickerAnchor(node);
-    if (!anchor) {
-      return;
-    }
-
-    let isMultiTab = node.browsersToShare !== null;
-    let links;
-    let customItems = [];
-
-    if (isMultiTab) {
-      links = this.getLinksToShare(node);
-    } else {
-      let { urlToShare, titleToShare } = this.getLinkToShare(node);
-      links = urlToShare ? [{ url: urlToShare, title: titleToShare }] : [];
-      if (
-        injectQR &&
-        links.length &&
-        Services.prefs.getBoolPref("browser.shareqrcode.enabled", false)
-      ) {
-        customItems.push(await this.#makeQRCodeCustomItem(node, links[0].url));
-      }
-    }
-    if (!links.length) {
-      return;
-    }
-
-    let urls = links.map(l => l.url);
-    let titles = links.map(l => l.title ?? "");
-    let shareTitle = isMultiTab
-      ? await this.#formatLabel(node, "menu-share-links", {
-          count: links.length,
-        })
-      : titles[0];
-
-    // Override Apple's Copy Link service so it copies our multiple
-    // clipboard representations and shows the correct "Copy Link" /
-    // "Copy N Links" label, while keeping Apple's native icon/identity.
-    let copyItem = makeMacShareCustomItem({
-      label: await this.#formatLabel(node, "menu-share-copy-links", {
-        count: links.length,
-      }),
-      handler: () => BrowserUtils.copyLinks(links),
-    });
-
-    lazy.MacSharingService.shareUrlWithPicker(
-      anchor,
-      urls,
-      titles,
-      shareTitle,
-      customItems,
-      copyItem
-    );
-  }
-
-  async #formatLabel(node, l10nId, args) {
-    let [msg] = await node.ownerDocument.l10n.formatMessages([
-      { id: l10nId, args },
-    ]);
-    return msg?.attributes?.find(a => a.name === "label")?.value ?? "";
-  }
-
-  async #makeQRCodeCustomItem(node, url) {
-    let label = await this.#formatLabel(node, "menu-file-share-qrcode3");
-    let win = node.documentGlobal;
-    let browser = node.contextBrowserToShare?.get();
-    return makeMacShareCustomItem({
-      label,
-      icon: "qrcode",
-      handler: () => this.showQRCodePanel(win, browser, url),
-    });
-  }
-
-  #resolvePickerAnchor(node) {
-    // Resolve gBrowser/gURLBar through the menu's own chrome window
-    // rather than browser.ownerGlobal, which can be null for remote browsers
-    // during menu teardown.
-    let win = node.documentGlobal;
-    if (node.classList.contains("share-toolbar-picker")) {
-      return node;
-    }
-    // Tab right-click: anchor to the tab that was right-clicked.
-    if (node.closest("#tabContextMenu")) {
-      let browser = node.contextBrowserToShare?.get();
-      let tab = browser && win.gBrowser?.getTabForBrowser(browser);
-      if (tab) {
-        return tab;
-      }
-    }
-    return win.gURLBar?.inputField ?? null;
-  }
-
-  testOnlyMockUIUtils(mock) {
-    if (!Cu.isInAutomation) {
-      throw new Error("Can only mock utils in automation.");
-    }
-    // eslint-disable-next-line mozilla/valid-lazy
-    Object.defineProperty(lazy, "WindowsUIUtils", {
-      get() {
-        if (mock) {
-          return mock;
-        }
-        return Cc["@mozilla.org/windows-ui-utils;1"].getService(
-          Ci.nsIWindowsUIUtils
-        );
-      },
-    });
-  }
 
   testOnlyMockExternalProtocolService(mock) {
     if (!Cu.isInAutomation) {

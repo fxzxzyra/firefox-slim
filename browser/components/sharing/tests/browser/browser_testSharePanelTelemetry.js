@@ -6,28 +6,11 @@
 const SHAREABLE_URL = "https://example.com";
 const NON_SHAREABLE_URL = "about:robots";
 
-SharingUtils.testOnlyMockUIUtils({
-  shareUrl() {},
-  QueryInterface: ChromeUtils.generateQI([Ci.nsIWindowsUIUtils]),
-});
 SharingUtils.testOnlyMockExternalProtocolService({
   loadURI() {},
 });
-let { MockRegistrar } = ChromeUtils.importESModule(
-  "resource://testing-common/MockRegistrar.sys.mjs"
-);
-let mockMacSharingService = MockRegistrar.register(
-  "@mozilla.org/widget/macsharingservice;1",
-  {
-    shareUrlWithPicker() {},
-    QueryInterface: ChromeUtils.generateQI([Ci.nsIMacSharingService]),
-  }
-);
-
 registerCleanupFunction(function () {
-  SharingUtils.testOnlyMockUIUtils(null);
   SharingUtils.testOnlyMockExternalProtocolService(null);
-  MockRegistrar.unregister(mockMacSharingService);
 });
 
 add_task(async function test_shareablePage() {
@@ -37,13 +20,10 @@ add_task(async function test_shareablePage() {
   await BrowserTestUtils.withNewTab(SHAREABLE_URL, async browser => {
     const buttonVisibility = [
       { id: "share-panel-copy-link", visible: true },
-      {
-        id: "share-panel-os-share",
-        visible: AppConstants.platform !== "linux",
-      },
+
       {
         id: "share-panel-mail",
-        visible: AppConstants.platform === "linux",
+        visible: true,
       },
       { id: "share-panel-screenshot", visible: true },
       { id: "share-panel-qr-code", visible: true },
@@ -83,7 +63,7 @@ add_task(async function test_shareablePage() {
 
     expectedEvents.push({
       extra: {
-        action: AppConstants.platform === "linux" ? "mail" : "os-share",
+        action: "mail",
         is_shareable: "true",
       },
     });

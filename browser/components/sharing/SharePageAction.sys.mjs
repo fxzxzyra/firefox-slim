@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = {};
@@ -18,7 +17,6 @@ const BUTTON_ID = "share-button";
 const PANEL_ID = "share-panel";
 const TEMPLATE_ID = "template-share-panel";
 const COPY_LINK_BUTTON_ID = "share-panel-copy-link";
-const OS_SHARE_BUTTON_ID = "share-panel-os-share";
 const MAIL_SHARE_BUTTON_ID = "share-panel-mail";
 const SCREENSHOTS_BUTTON_ID = "share-panel-screenshot";
 const QR_CODE_BUTTON_ID = "share-panel-qr-code";
@@ -28,12 +26,7 @@ function shouldButtonBeVisible(buttonId, isShareable) {
     case SCREENSHOTS_BUTTON_ID: {
       return true;
     }
-    case OS_SHARE_BUTTON_ID: {
-      return AppConstants.platform !== "linux" && isShareable;
-    }
-    case MAIL_SHARE_BUTTON_ID: {
-      return AppConstants.platform === "linux" && isShareable;
-    }
+    case MAIL_SHARE_BUTTON_ID:
     case COPY_LINK_BUTTON_ID:
     case QR_CODE_BUTTON_ID: {
       return isShareable;
@@ -156,10 +149,7 @@ class SharePageActionClass {
         this.#showQRCode(panel);
         break;
       }
-      case OS_SHARE_BUTTON_ID: {
-        this.#handleOsShare(panel);
-        break;
-      }
+
       case MAIL_SHARE_BUTTON_ID: {
         lazy.SharingUtils.sendEmail(panel);
         break;
@@ -210,14 +200,6 @@ class SharePageActionClass {
     let browser = panel.contextBrowserToShare?.get();
 
     lazy.SharingUtils.showQRCodePanel(window, browser, urlToShare);
-  }
-
-  #handleOsShare(panel) {
-    if (AppConstants.platform === "win") {
-      lazy.SharingUtils.shareOnWindows(panel);
-    } else if (AppConstants.platform === "macosx") {
-      lazy.SharingUtils.shareOnMacPicker(panel);
-    }
   }
 
   /**
@@ -280,7 +262,6 @@ class SharePageActionClass {
     panel.contextBrowserToShare = Cu.getWeakReference(
       window.gBrowser.selectedBrowser
     );
-
 
     lazy.PanelMultiView.openPopup(panel, button, {
       position: "bottomright topright",

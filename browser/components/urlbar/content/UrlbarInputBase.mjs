@@ -93,7 +93,6 @@ const lazy = XPCOMUtils?.declareLazy({
   handleBounceEventTrigger:
     "moz-src:///browser/components/urlbar/UrlbarParentController.sys.mjs",
   ReaderMode: "moz-src:///toolkit/components/reader/ReaderMode.sys.mjs",
-  SharingUtils: "moz-src:///browser/components/sharing/SharingUtils.sys.mjs",
   SearchUIUtils: "moz-src:///browser/components/search/SearchUIUtils.sys.mjs",
 
   UrlbarUtils: "moz-src:///browser/components/urlbar/UrlbarUtils.sys.mjs",
@@ -701,12 +700,7 @@ ${
     }
 
     this.#initPasteAndGo();
-    if (this.#isAddressbar && UrlbarContentUtils.getPlatform() == "macosx") {
-      // The share group handles the strip-on-share item on macOS.
-      this.#initShareURL();
-    } else {
-      this._initStripOnShare();
-    }
+    this._initStripOnShare();
     if (this.#isAddressbar) {
       this._initAutofillDismiss();
     }
@@ -4451,8 +4445,7 @@ ${
   }
 
   /**
-   * Builds the strip-on-share menuitem. On macOS the addressbar appends it to
-   * the share group instead of registering its own item set.
+   * Builds the strip-on-share menuitem.
    *
    * @returns {Element} A newly created menuitem
    */
@@ -4674,56 +4667,6 @@ ${
       searchString: this._lastSearchString,
       allowAutofill: false,
       resetSearchState: false,
-    });
-  }
-
-  /**
-   * Initializes the share group: Share…, Create QR Code and Copy Clean Link.
-   * This is only shown on the addressbar and only on macOS.
-   */
-  #initShareURL() {
-    this.addContextMenuItems({
-      after: "edit-contextmenu-select-all",
-      createItems: () => {
-        let fragment = document.createDocumentFragment();
-        fragment.appendChild(document.createXULElement("menuseparator"));
-
-        let shareItem = document.createXULElement("menuitem");
-        shareItem.classList.add("share-tab-url-item", "share-mac-picker-item");
-        document.l10n.setAttributes(shareItem, "urlbar-share-url");
-        shareItem.addEventListener("command", () => {
-          lazy.SharingUtils.shareOnMacPicker(shareItem);
-        });
-        fragment.appendChild(shareItem);
-
-        let qrCodeItem = document.createXULElement("menuitem");
-        qrCodeItem.classList.add("share-qrcode-item");
-        qrCodeItem.id = "share-qrcode";
-        document.l10n.setAttributes(qrCodeItem, "menu-file-share-qrcode3");
-        qrCodeItem.addEventListener("command", () => {
-          lazy.SharingUtils.showQRCode(qrCodeItem);
-        });
-        fragment.appendChild(qrCodeItem);
-        fragment.appendChild(this.#createStripOnShareItem());
-
-        return fragment;
-      },
-      onShowing: (input, [, shareItem, qrCodeItem, stripOnShare]) => {
-        this.#updateStripOnShareItem(stripOnShare);
-        let browser = this.browserWindow?.gBrowser?.selectedBrowser;
-        let browserRef = browser ? Cu.getWeakReference(browser) : null;
-        shareItem.contextBrowserToShare = browserRef;
-        shareItem.browsersToShare = null;
-        qrCodeItem.contextBrowserToShare = browserRef;
-        let shareable =
-          !!lazy.SharingUtils.getLinkToShare(shareItem).urlToShare;
-        shareItem.toggleAttribute("disabled", !shareable);
-        qrCodeItem.hidden = !Services.prefs.getBoolPref(
-          "browser.shareqrcode.enabled",
-          false
-        );
-        qrCodeItem.toggleAttribute("disabled", !shareable);
-      },
     });
   }
 

@@ -481,16 +481,7 @@ if (
 
       node.classList.add("toolbarbutton-1");
 
-      if (AppConstants.platform == "macosx") {
-        node.classList.add("share-toolbar-picker");
-        node.addEventListener("command", () => {
-          let browser = aDocument.defaultView.gBrowser.selectedBrowser;
-          node.contextBrowserToShare = Cu.getWeakReference(browser);
-          node.browsersToShare = null;
-          lazy.SharingUtils.shareOnMacPicker(node, { injectQR: true });
-        });
-        return node;
-      }
+
 
       // share-tab-url-item lets BrowserUsageTelemetry find the node carrying
       // browsersToShare via .closest(".share-tab-url-item") when a

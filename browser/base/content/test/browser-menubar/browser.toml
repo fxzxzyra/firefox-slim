@@ -17,13 +17,6 @@ support-files = ["file_shareurl.html"]
 https_first_disabled = true
 run-if = ["os == 'linux'"]
 
-["browser_file_share_macosx.js"]
-https_first_disabled = true
-run-if = ["os == 'mac'"]
-
-["browser_file_share_win.js"]
-https_first_disabled = true
-run-if = ["os == 'win'"]
 
 ["browser_history_recently_closed_tabs.js"]
 run-if = [

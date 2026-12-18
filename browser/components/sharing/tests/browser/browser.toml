@@ -39,10 +39,6 @@ support-files = [ "!/browser/components/places/tests/browser/head.js"]
 
 ["browser_testSharePanelTelemetry.js"]
 
-["browser_testSharePanelWindowsShare.js"]
-run-if = [
-  "os == 'win'",
-]
 
 ["browser_testShareTabGroup.js"]
 
