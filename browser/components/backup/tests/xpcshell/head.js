@@ -12,8 +12,7 @@ ChromeUtils.defineESModuleGetters(this, {
     "moz-src:///browser/components/backup/MeasurementUtils.sys.mjs",
   Sqlite: "resource://gre/modules/Sqlite.sys.mjs",
   sinon: "resource://testing-common/Sinon.sys.mjs",
-  OSKeyStoreTestUtils: "resource://testing-common/OSKeyStoreTestUtils.sys.mjs",
-  MockRegistrar: "resource://testing-common/MockRegistrar.sys.mjs",
+
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
@@ -30,36 +29,8 @@ const HISTORY_CLEARED_ON_SHUTDOWN_PREF =
 const SITE_SETTINGS_CLEARED_ON_SHUTDOWN_PREF =
   "privacy.clearOnShutdown_v2.siteSettings";
 
-let gFakeOSKeyStore;
-
 add_setup(async () => {
-  // During our unit tests, we're not interested in showing OSKeyStore
-  // authentication dialogs, nor are we interested in actually using the "real"
-  // OSKeyStore. We instead swap in our own implementation of nsIOSKeyStore
-  // which provides some stubbed out values. We also set up OSKeyStoreTestUtils
-  // which will suppress any reauthentication dialogs.
-  gFakeOSKeyStore = {
-    asyncEncryptBytes: sinon.stub(),
-    asyncDecryptBytes: sinon.stub(),
-    asyncDeleteSecret: sinon.stub().resolves(),
-    asyncSecretAvailable: sinon.stub().resolves(true),
-    asyncGetRecoveryPhrase: sinon.stub().resolves("SomeRecoveryPhrase"),
-    asyncRecoverSecret: sinon.stub().resolves(),
-    QueryInterface: ChromeUtils.generateQI([Ci.nsIOSKeyStore]),
-  };
-  let osKeyStoreCID = MockRegistrar.register(
-    "@mozilla.org/security/oskeystore;1",
-    gFakeOSKeyStore
-  );
-
-  OSKeyStoreTestUtils.setup();
-  registerCleanupFunction(async () => {
-    await OSKeyStoreTestUtils.cleanup();
-    MockRegistrar.unregister(osKeyStoreCID);
-  });
-
-  // This will set gDirServiceProvider, which doesn't happen automatically
-  // in xpcshell tests, but is needed by BackupService.
+  // Initialize the directory provider needed by BackupService.
   Cc["@mozilla.org/xre/directory-provider;1"].getService(Ci.nsIXREDirProvider);
 });
 

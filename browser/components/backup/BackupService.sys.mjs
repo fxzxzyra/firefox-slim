@@ -65,7 +65,6 @@ ChromeUtils.defineLazyGetter(lazy, "logConsole", function () {
   });
 });
 
-
 ChromeUtils.defineESModuleGetters(lazy, {
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
   ArchiveDecryptor:
@@ -257,8 +256,6 @@ XPCOMUtils.defineLazyServiceGetter(
   "@mozilla.org/widget/useridleservice;1",
   Ci.nsIUserIdleService
 );
-
-
 
 /**
  * A class that wraps a multipart/mixed stream converter instance, and streams
@@ -1232,17 +1229,6 @@ export class BackupService extends EventTarget {
   static get ARCHIVE_TEMPLATE() {
     return "chrome://browser/content/backup/archive.template.html";
   }
-
-  /**
-   * The native OSKeyStore label used for the temporary recovery store. The
-   * temporary recovery store is initialized with the original OSKeyStore
-   * secret that was included in an encrypted backup, and then used by any
-   * BackupResource's that need to decrypt / re-encrypt OSKeyStore secrets for
-   * the current device.
-   *
-   * @type {string}
-   */
-
 
   /**
    * The name of the exclusive Web Lock that will be requested and held when
@@ -2932,11 +2918,7 @@ export class BackupService extends EventTarget {
    * Attempts to extract the compressed backup snapshot from a single-file
    * archive, and write the extracted file to extractionDestPath. This may
    * reject if the single-file archive appears malformed or cannot be
-   * properly decrypted. If the backup was encrypted, a native nsIOSKeyStore
-   * is also initialized with label BackupService.RECOVERY_OSKEYSTORE_LABEL
-   * with the secret used on the original backup machine. Callers are
-   * responsible for clearing this secret after any decryptions with it are
-   * completed.
+   * properly decrypted.
    *
    * NOTE: Currently, this base64 decoding currently occurs on the main thread.
    * We may end up moving all of this into the Archive Worker if we can modify
@@ -3001,8 +2983,6 @@ export class BackupService extends EventTarget {
             ERRORS.CORRUPTED_ARCHIVE
           );
     }
-
-
 
     return { isEncrypted };
   }
@@ -3134,7 +3114,6 @@ export class BackupService extends EventTarget {
       isSelectableProfile: !!lazy.SelectableProfileService.currentProfile,
     };
 
-
     return {
       version: lazy.ArchiveUtils.SCHEMA_VERSION,
       meta,
@@ -3261,107 +3240,95 @@ export class BackupService extends EventTarget {
         lazy.logConsole.warn("Could not remove ", RECOVERY_FILE_DEST_PATH);
       }
 
-      {
-        // We're using a try/finally here to clean up the temporary OSKeyStore.
-        // We need to make sure that cleanup occurs _after_ the recovery has
-        // either fully succeeded, or fully failed. We await the return value
-        // of recoverFromSnapshotFolder so that the finally will not execute
-        // until after recoverFromSnapshotFolder has finished resolving or
-        // rejecting.
+      currentStep = RESTORE_STEPS.RESTORE_READ_MANIFEST;
+      let manifest = await this.#readAndValidateManifest(
+        RECOVERY_FOLDER_DEST_PATH
+      );
 
-        currentStep = RESTORE_STEPS.RESTORE_READ_MANIFEST;
-        let manifest = await this.#readAndValidateManifest(
-          RECOVERY_FOLDER_DEST_PATH
-        );
+      const replacingLegacyWithLegacy =
+        replaceCurrentProfile && manifest.meta?.isSelectableProfile === false;
 
-        const replacingLegacyWithLegacy =
-          replaceCurrentProfile && manifest.meta?.isSelectableProfile === false;
-
-        // Before we do a bunch of work, let's decide if selectable profiles are allowed on this device.
-        // If they aren't, we should always default to not recovering the SelectableProfileBackupResource.
-        currentStep = RESTORE_STEPS.RESTORE_PROFILE_SETUP;
-        if (!lazy.SelectableProfileService.isEnabled) {
-          delete manifest.resources[
-            DefaultBackupResources.SelectableProfileBackupResource.key
-          ];
-        } // Otherwise, we might have to convert the current profile into a selectable profile
-        else if (
-          !lazy.SelectableProfileService.hasCreatedSelectableProfiles() &&
-          !replacingLegacyWithLegacy
-        ) {
-          // Convert to selectable when adding a legacy backup or replacing with a selectable backup.
-          // Deletion (if needed) is handled in maybeDeleteAndQuitCurrentSelectableProfile.
-          try {
-            lazy.logConsole.debug(
-              `Converting current legacy profile into a selectable profile`
-            );
-            await lazy.SelectableProfileService.maybeSetupDataStore();
-          } catch (e) {
-            // TODO: Currently, we just throw in this case, but we should be able to
-            // just fallback to recovering everything but the SelectableProfileBackupResource.
-            throw new BackupError(
-              `something went wrong when converting the current profile into a selectableProfile: ${e}`,
-              ERRORS.PROFILE_CREATION_FAILED
-            );
-          }
-        }
-
-        currentStep = RESTORE_STEPS.RESTORE_CREATE_PROFILE;
-        let newProfile;
-        if (lazy.SelectableProfileService.currentProfile) {
-          newProfile =
-            await this.recoverFromSnapshotFolderIntoSelectableProfile(
-              RECOVERY_FOLDER_DEST_PATH,
-              shouldLaunchOrQuit,
-              null,
-              profileRootPath,
-              manifest,
-              replaceCurrentProfile,
-              isEncrypted
-            );
-        } else {
-          newProfile = await this.recoverFromSnapshotFolder(
-            RECOVERY_FOLDER_DEST_PATH,
-            shouldLaunchOrQuit,
-            profileRootPath,
-            manifest,
-            isEncrypted
+      // Before we do a bunch of work, let's decide if selectable profiles are allowed on this device.
+      // If they aren't, we should always default to not recovering the SelectableProfileBackupResource.
+      currentStep = RESTORE_STEPS.RESTORE_PROFILE_SETUP;
+      if (!lazy.SelectableProfileService.isEnabled) {
+        delete manifest.resources[
+          DefaultBackupResources.SelectableProfileBackupResource.key
+        ];
+      } // Otherwise, we might have to convert the current profile into a selectable profile
+      else if (
+        !lazy.SelectableProfileService.hasCreatedSelectableProfiles() &&
+        !replacingLegacyWithLegacy
+      ) {
+        // Convert to selectable when adding a legacy backup or replacing with a selectable backup.
+        // Deletion (if needed) is handled in maybeDeleteAndQuitCurrentSelectableProfile.
+        try {
+          lazy.logConsole.debug(
+            `Converting current legacy profile into a selectable profile`
+          );
+          await lazy.SelectableProfileService.maybeSetupDataStore();
+        } catch (e) {
+          // TODO: Currently, we just throw in this case, but we should be able to
+          // just fallback to recovering everything but the SelectableProfileBackupResource.
+          throw new BackupError(
+            `something went wrong when converting the current profile into a selectableProfile: ${e}`,
+            ERRORS.PROFILE_CREATION_FAILED
           );
         }
-
-        currentStep = RESTORE_STEPS.RESTORE_FINALIZE;
-        Glean.browserBackup.restoreComplete.record({
-          restore_id: this.#_state.restoreID,
-          backup_version: this.#_state.backupFileInfo?.appVersion || "",
-          backup_os_name: this.#_state.backupFileInfo?.osName || "",
-          backup_os_version: this.#_state.backupFileInfo?.osVersion || "",
-          backup_os_build_number:
-            this.#_state.backupFileInfo?.osBuildNumber || "",
-        });
-        // We are probably about to shutdown, so we want to submit this ASAP.
-        // But this will also clear out the data in this ping, which is a bit
-        // of a problem for testing. So fire off an event first that tests can
-        // listen for.
-        Services.obs.notifyObservers(null, "browser-backup-restore-complete");
-        GleanPings.profileRestore.submit();
-
-        // Looks like everything went well, if we are replacing the current profile
-        // we are good to close and delete it now
-        if (replaceCurrentProfile) {
-          try {
-            await this.deleteAndQuitCurrentSelectableProfile(
-              shouldLaunchOrQuit
-            );
-          } catch (e) {
-            lazy.logConsole.error(
-              "Failed to delete and quit current profile after successful restore",
-              e
-            );
-          }
-        }
-
-        return newProfile;
       }
+
+      currentStep = RESTORE_STEPS.RESTORE_CREATE_PROFILE;
+      let newProfile;
+      if (lazy.SelectableProfileService.currentProfile) {
+        newProfile = await this.recoverFromSnapshotFolderIntoSelectableProfile(
+          RECOVERY_FOLDER_DEST_PATH,
+          shouldLaunchOrQuit,
+          null,
+          profileRootPath,
+          manifest,
+          replaceCurrentProfile,
+          isEncrypted
+        );
+      } else {
+        newProfile = await this.recoverFromSnapshotFolder(
+          RECOVERY_FOLDER_DEST_PATH,
+          shouldLaunchOrQuit,
+          profileRootPath,
+          manifest,
+          isEncrypted
+        );
+      }
+
+      currentStep = RESTORE_STEPS.RESTORE_FINALIZE;
+      Glean.browserBackup.restoreComplete.record({
+        restore_id: this.#_state.restoreID,
+        backup_version: this.#_state.backupFileInfo?.appVersion || "",
+        backup_os_name: this.#_state.backupFileInfo?.osName || "",
+        backup_os_version: this.#_state.backupFileInfo?.osVersion || "",
+        backup_os_build_number:
+          this.#_state.backupFileInfo?.osBuildNumber || "",
+      });
+      // We are probably about to shutdown, so we want to submit this ASAP.
+      // But this will also clear out the data in this ping, which is a bit
+      // of a problem for testing. So fire off an event first that tests can
+      // listen for.
+      Services.obs.notifyObservers(null, "browser-backup-restore-complete");
+      GleanPings.profileRestore.submit();
+
+      // Looks like everything went well, if we are replacing the current profile
+      // we are good to close and delete it now
+      if (replaceCurrentProfile) {
+        try {
+          await this.deleteAndQuitCurrentSelectableProfile(shouldLaunchOrQuit);
+        } catch (e) {
+          lazy.logConsole.error(
+            "Failed to delete and quit current profile after successful restore",
+            e
+          );
+        }
+      }
+
+      return newProfile;
     } catch (ex) {
       let restoreStep = ex.resourceKey
         ? "RECOVER_RESOURCE:" + ex.resourceKey
@@ -3646,9 +3613,6 @@ export class BackupService extends EventTarget {
    * 4. Writes a `post-recovery.json` file into the newly created profile
    *    directory.
    * 5. Returns the name of the newly created profile directory.
-   * 6. Regardless of whether or not recovery succeeded, clears the native
-   *    OSKeyStore of any secret labeled with
-   *    BackupService.RECOVERY_OSKEYSTORE_LABEL.
    *
    * @param {string} recoveryPath
    *   The path to the decompressed backup archive on the file system.
@@ -3807,9 +3771,6 @@ export class BackupService extends EventTarget {
    * 4. Writes a `post-recovery.json` file into the newly created profile
    *    directory.
    * 5. Returns the name of the newly created profile directory.
-   * 6. Regardless of whether or not recovery succeeded, clears the native
-   *    OSKeyStore of any secret labeled with
-   *    BackupService.RECOVERY_OSKEYSTORE_LABEL.
    *
    * @param {string} recoveryPath
    *   The path to the decompressed backup archive on the file system.

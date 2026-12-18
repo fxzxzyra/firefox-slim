@@ -187,7 +187,6 @@ class BackupCompatibilityTest(BackupTestBase):
     def _verify_common_data(self, version):
         """Verify data that should exist in all backup versions."""
         prefix = f"v{version}-test"
-        self._verify_login(f"https://{prefix}.example.com")
         self._verify_bookmark(f"https://{prefix}.example.com/bookmark")
         self._verify_history(f"https://{prefix}.example.com/history")
         self._verify_preference(f"test.v{version}.compatibility.pref")
@@ -207,15 +206,10 @@ class BackupCompatibilityTest(BackupTestBase):
         """Recover from an encrypted backup archive."""
         return self.run_async(
             """
-            const { OSKeyStore } = ChromeUtils.importESModule(
-                "resource://gre/modules/OSKeyStore.sys.mjs"
-            );
             const { BackupService } = ChromeUtils.importESModule(
                 "moz-src:///browser/components/backup/BackupService.sys.mjs"
             );
             let [archivePath, recoveryCode, recoveryPath, replaceCurrentProfile] = arguments;
-            // Use a fake OSKeyStore label to avoid keychain auth prompts
-            OSKeyStore.STORE_LABEL = "test-" + Math.random().toString(36).substr(2);
 
             let bs = BackupService.init();
             let newProfileRoot = await IOUtils.createUniqueDirectory(
@@ -234,22 +228,6 @@ class BackupCompatibilityTest(BackupTestBase):
                 replace_current_profile,
             ],
         )
-
-    def _verify_login(self, origin):
-        """Verify a login exists for the given origin."""
-        count = self.marionette.execute_async_script(
-            """
-            let [origin, outerResolve] = arguments;
-            (async () => {
-                let logins = await Services.logins.searchLoginsAsync({
-                    origin: origin,
-                });
-                return logins.length;
-            })().then(outerResolve);
-            """,
-            script_args=[origin],
-        )
-        self.assertEqual(count, 1, f"Login for {origin} should exist")
 
     def _verify_bookmark(self, url):
         """Verify a bookmark exists for the given URL."""

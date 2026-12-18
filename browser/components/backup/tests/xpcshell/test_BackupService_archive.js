@@ -65,10 +65,7 @@ add_setup(async () => {
 
   await IOUtils.write(fakeCompressedStagingPath, fakeBytes);
 
-  OSKeyStoreTestUtils.setup();
-
   registerCleanupFunction(async () => {
-    await OSKeyStoreTestUtils.cleanup();
     await maybeRemovePath(testProfilePath);
   });
 });

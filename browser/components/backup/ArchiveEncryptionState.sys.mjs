@@ -15,7 +15,7 @@ ChromeUtils.defineLazyGetter(lazy, "logConsole", function () {
 
 ChromeUtils.defineESModuleGetters(lazy, {
   ArchiveUtils: "moz-src:///browser/components/backup/ArchiveUtils.sys.mjs",
-  OSKeyStore: "resource://gre/modules/OSKeyStore.sys.mjs",
+
   BackupError: "moz-src:///browser/components/backup/BackupError.mjs",
   ERRORS: "chrome://browser/content/backup/backup-constants.mjs",
 });
@@ -92,7 +92,7 @@ export class ArchiveEncryptionState {
   }
 
   /**
-   * A nonce computed when wrapping the private key and OSKeyStore secret.
+   * A nonce computed when wrapping the private key.
    *
    * @type {Uint8Array}
    */
@@ -101,8 +101,7 @@ export class ArchiveEncryptionState {
   }
 
   /**
-   * The wrapped static secrets, including the RSA-OAEP private key, and the
-   * OSKeyStore secret.
+   * The wrapped RSA-OAEP private key.
    *
    * @type {Uint8Array}
    */
@@ -210,7 +209,6 @@ export class ArchiveEncryptionState {
 
     let secrets = JSON.stringify({
       privateKey: await crypto.subtle.exportKey("jwk", keyPair.privateKey),
-      OSKeyStoreSecret: await lazy.OSKeyStore.exportRecoveryPhrase(),
     });
     let secretsBytes = textEncoder.encode(secrets);
 
@@ -326,9 +324,7 @@ export class ArchiveEncryptionState {
   /**
    * Constructs a new ArchiveEncryptionState. If a stateData object is passed,
    * the ArchiveEncryptionState will attempt to be deserialized from it -
-   * otherwise, new state data will be generated automatically. This might
-   * reject if the user is prompted to authenticate to their OSKeyStore, and
-   * they cancel the authentication.
+   * otherwise, new state data will be generated automatically.
    *
    * @param {object|string|undefined} stateDataOrRecoveryCode
    *   Either the object generated via serialize(), a recovery code to be

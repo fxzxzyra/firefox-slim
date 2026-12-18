@@ -54,9 +54,7 @@ class BackupTest(MarionetteTestCase):
 
     def test_backup(self):
         self.add_test_cookie()
-        self.add_test_login()
         self.add_test_certificate()
-        self.add_test_saved_address()
         self.add_test_identity_credential()
         self.add_test_form_history()
         self.add_test_protections_data()
@@ -64,42 +62,6 @@ class BackupTest(MarionetteTestCase):
         self.add_test_history()
         self.add_test_preferences()
         self.add_test_permissions()
-
-        # We want to make sure that any payment methods in this testing profile
-        # are properly encrypted using OSKeyStore, and that the encrypted
-        # backup will properly extract and recover from the original OSKeyStore
-        # secret.
-        #
-        # What we _don't_ want to do is encrypt or extract the OSKeyStore secret
-        # used by this machine's _actual_ Firefox instance, if one exists
-        # (since they're all shared). We also definitely do not want to
-        # accidentally overwrite that secret.
-        #
-        # We solve this by poking a new STORE_LABEL value into the OSKeyStore
-        # module before we do the following:
-        #
-        # 1. Store payment methods
-        # 2. Enable encryption
-        #
-        # Once that'd one, we delete the temporary OSKeyStore row that we
-        # created. This technique is similar to the one used in
-        # OSKeyStoreTestUtils, which is unfortunately not a module that is
-        # available to Marionette tests.
-        backupOSKeyStoreLabel = self.marionette.execute_script(
-            """
-          const { OSKeyStore } = ChromeUtils.importESModule(
-            "resource://gre/modules/OSKeyStore.sys.mjs"
-          );
-
-          const BACKUP_OSKEYSTORE_LABEL = "test-" + Math.random().toString(36).substr(2);
-          OSKeyStore.STORE_LABEL = BACKUP_OSKEYSTORE_LABEL;
-          return BACKUP_OSKEYSTORE_LABEL;
-        """
-        )
-
-        # Now that we've got the fake OSKeyStore set up, we can insert our
-        # testing payment methods.
-        self.add_test_payment_methods()
 
         # Restart the browser to force all of the test data we just added
         # to be flushed to disk and to be made ready for backup
@@ -109,20 +71,6 @@ class BackupTest(MarionetteTestCase):
         # backup, so run this test in the same browser instance we invoke the
         # backup in.
         self.add_test_sessionstore()
-
-        # Put the OSKeyStore label back, since it would have been cleared
-        # from memory during the restart.
-        self.marionette.execute_script(
-            """
-          const { OSKeyStore } = ChromeUtils.importESModule(
-            "resource://gre/modules/OSKeyStore.sys.mjs"
-          );
-
-          const BACKUP_OSKEYSTORE_LABEL = arguments[0];
-          OSKeyStore.STORE_LABEL = BACKUP_OSKEYSTORE_LABEL;
-        """,
-            script_args=[backupOSKeyStoreLabel],
-        )
 
         archiveDestPath = os.path.join(tempfile.gettempdir(), "backup-dest")
         recoveryCode = "This is a test password"
@@ -150,21 +98,6 @@ class BackupTest(MarionetteTestCase):
             script_args=[archiveDestPath, recoveryCode],
         )
 
-        # Now we clean up our temporary OSKeyStore from the OS's secure storage.
-        # We won't need it anymore.
-        self.marionette.execute_async_script(
-            """
-           const { OSKeyStore } = ChromeUtils.importESModule(
-             "resource://gre/modules/OSKeyStore.sys.mjs"
-           );
-
-           let [outerResolve] = arguments;
-           (async () => {
-              await OSKeyStore.cleanup();
-           })().then(outerResolve);
-        """
-        )
-
         recoveryPath = os.path.join(tempfile.gettempdir(), "recovery")
         shutil.rmtree(recoveryPath, ignore_errors=True)
 
@@ -182,10 +115,8 @@ class BackupTest(MarionetteTestCase):
             newProfileName,
             newProfilePath,
             intermediateClientID,
-            osKeyStoreLabel,
         ] = self.marionette.execute_async_script(
             """
-          const { OSKeyStore } = ChromeUtils.importESModule("resource://gre/modules/OSKeyStore.sys.mjs");
           const { ClientID } = ChromeUtils.importESModule("resource://gre/modules/ClientID.sys.mjs");
           const { BackupService } = ChromeUtils.importESModule("moz-src:///browser/components/backup/BackupService.sys.mjs");
           let bs = BackupService.get();
@@ -200,15 +131,6 @@ class BackupTest(MarionetteTestCase):
               "recoverFromBackupArchiveTest-newProfileRoot"
             );
 
-            // This is some hackery to make it so that OSKeyStore doesn't kick
-            // off an OS authentication dialog in our test, and also to make
-            // sure we don't blow away the _real_ OSKeyStore key for the browser
-            // on the system that this test is running on. Normally, I'd use
-            // OSKeyStoreTestUtils.setup to do this, but apparently the
-            // testing-common modules aren't available in Marionette tests.
-            const ORIGINAL_STORE_LABEL = OSKeyStore.STORE_LABEL;
-            OSKeyStore.STORE_LABEL = "test-" + Math.random().toString(36).substr(2);
-
             let newProfile = await bs.recoverFromBackupArchive(archivePath, recoveryCode, false, recoveryPath, newProfileRootPath, true);
 
             if (!newProfile) {
@@ -217,7 +139,7 @@ class BackupTest(MarionetteTestCase):
 
             let intermediateClientID = await ClientID.getClientID();
 
-            return [newProfile.name, newProfile.rootDir.path, intermediateClientID, OSKeyStore.STORE_LABEL];
+            return [newProfile.name, newProfile.rootDir.path, intermediateClientID];
           })().then(outerResolve);
         """,
             script_args=[archivePath, recoveryCode, recoveryPath],
@@ -226,7 +148,6 @@ class BackupTest(MarionetteTestCase):
         print(f"Recovery name: {newProfileName}")
         print(f"Recovery path: {newProfilePath}")
         print(f"Intermediate clientID: {intermediateClientID}")
-        print(f"Persisting fake OSKeyStore label: {osKeyStoreLabel}")
 
         self.marionette.quit()
         originalProfile = self.marionette.instance.profile
@@ -251,9 +172,7 @@ class BackupTest(MarionetteTestCase):
         )
 
         self.verify_recovered_test_cookie()
-        self.verify_recovered_test_login()
         self.verify_recovered_test_certificate()
-        self.verify_recovered_saved_address()
         self.verify_recovered_identity_credential()
         self.verify_recovered_form_history()
         self.verify_recovered_protections_data()
@@ -261,23 +180,7 @@ class BackupTest(MarionetteTestCase):
         self.verify_recovered_history()
         self.verify_recovered_preferences()
         self.verify_recovered_permissions()
-        self.verify_recovered_payment_methods(osKeyStoreLabel)
         self.verify_recovered_sessionstore()
-
-        # Clean up the temporary OSKeyStore label
-        self.marionette.execute_async_script(
-            """
-          const { OSKeyStore } = ChromeUtils.importESModule("resource://gre/modules/OSKeyStore.sys.mjs");
-          let [osKeyStoreLabel, outerResolve] = arguments;
-
-          OSKeyStore.STORE_LABEL = osKeyStoreLabel;
-
-          (async () => {
-            await OSKeyStore.cleanup();
-          })().then(outerResolve);
-        """,
-            script_args=[osKeyStoreLabel],
-        )
 
         # Now also ensure that the recovered profile new client ID and not that
         # one from the intermediate profile that initiated recovery.
@@ -423,48 +326,6 @@ class BackupTest(MarionetteTestCase):
         # Expect cookies to be removed from the backup.
         self.assertEqual(cookiesLength, 0)
 
-    def add_test_login(self):
-        self.marionette.execute_async_script(
-            """
-          let [outerResolve] = arguments;
-          (async () => {
-            // Let's start with adding a single password
-            await Services.logins.removeAllLoginsAsync();
-
-            const nsLoginInfo = new Components.Constructor(
-              "@mozilla.org/login-manager/loginInfo;1",
-              Ci.nsILoginInfo,
-              "init"
-            );
-
-            const login1 = new nsLoginInfo(
-              "https://example.com",
-              "https://example.com",
-              null,
-              "notifyu1",
-              "notifyp1",
-              "user",
-              "pass"
-            );
-            await Services.logins.addLoginAsync(login1);
-          })().then(outerResolve);
-        """
-        )
-
-    def verify_recovered_test_login(self):
-        loginsLength = self.marionette.execute_async_script(
-            """
-          let [outerResolve] = arguments;
-          (async () => {
-            let logins = await Services.logins.searchLoginsAsync({
-              origin: "https://example.com",
-            });
-            return logins.length;
-          })().then(outerResolve);
-        """
-        )
-        self.assertEqual(loginsLength, 1)
-
     def add_test_certificate(self):
         certPath = os.path.join(os.path.dirname(__file__), "http2-ca.pem")
         self.marionette.execute_async_script(
@@ -518,52 +379,6 @@ class BackupTest(MarionetteTestCase):
             script_args=[self._cert_db_key],
         )
         self.assertTrue(certExists)
-
-    def add_test_saved_address(self):
-        self.marionette.execute_async_script(
-            """
-          const { formAutofillStorage } = ChromeUtils.importESModule(
-            "resource://autofill/FormAutofillStorage.sys.mjs"
-          );
-
-          let [outerResolve] = arguments;
-          (async () => {
-            const TEST_ADDRESS_1 = {
-              "given-name": "John",
-              "additional-name": "R.",
-              "family-name": "Smith",
-              organization: "World Wide Web Consortium",
-              "street-address": "32 Vassar Street\\\nMIT Room 32-G524",
-              "address-level2": "Cambridge",
-              "address-level1": "MA",
-              "postal-code": "02139",
-              country: "US",
-              tel: "+15195555555",
-              email: "user@example.com",
-            };
-            await formAutofillStorage.initialize();
-            formAutofillStorage.addresses.removeAll();
-            await formAutofillStorage.addresses.add(TEST_ADDRESS_1);
-          })().then(outerResolve);
-        """
-        )
-
-    def verify_recovered_saved_address(self):
-        addressesLength = self.marionette.execute_async_script(
-            """
-          const { formAutofillStorage } = ChromeUtils.importESModule(
-            "resource://autofill/FormAutofillStorage.sys.mjs"
-          );
-
-          let [outerResolve] = arguments;
-          (async () => {
-            await formAutofillStorage.initialize();
-            let addresses = await formAutofillStorage.addresses.getAll();
-            return addresses.length;
-          })().then(outerResolve);
-        """
-        )
-        self.assertEqual(addressesLength, 1)
 
     def add_test_identity_credential(self):
         self.marionette.execute_async_script(
@@ -806,7 +621,6 @@ class BackupTest(MarionetteTestCase):
         """
         )
 
-
     def verify_recovered_permissions(self):
         permissionExists = self.marionette.execute_script(
             """
@@ -821,85 +635,6 @@ class BackupTest(MarionetteTestCase):
         """
         )
         self.assertTrue(permissionExists)
-
-    def add_test_payment_methods(self):
-        self.marionette.execute_async_script(
-            """
-          const { formAutofillStorage } = ChromeUtils.importESModule(
-            "resource://autofill/FormAutofillStorage.sys.mjs"
-          );
-
-          let [outerResolve] = arguments;
-          (async () => {
-            await formAutofillStorage.initialize();
-            await formAutofillStorage.creditCards.add({
-              "cc-name": "Foxy the Firefox",
-              "cc-number": "5555555555554444",
-              "cc-exp-month": 5,
-              "cc-exp-year": 2099,
-            });
-          })().then(outerResolve);
-        """
-        )
-
-    def verify_recovered_payment_methods(self, osKeyStoreLabel):
-        cardExists = self.marionette.execute_async_script(
-            """
-          const { formAutofillStorage } = ChromeUtils.importESModule(
-            "resource://autofill/FormAutofillStorage.sys.mjs"
-          );
-          let nativeOSKeyStore = Cc["@mozilla.org/security/oskeystore;1"].getService(
-            Ci.nsIOSKeyStore
-          );
-
-          let [osKeyStoreLabel, outerResolve] = arguments;
-
-          (async () => {
-            await formAutofillStorage.initialize();
-            let cards = await formAutofillStorage.creditCards.getAll();
-
-            if (cards.length != 1) {
-              return false;
-            }
-            let card = cards[0];
-            if (card["cc-name"] != "Foxy the Firefox") {
-              return false;
-            }
-
-            if (card["cc-exp-month"] != "5") {
-              return false;
-            }
-
-            if (card["cc-exp-year"] != "2099") {
-              return false;
-            }
-
-            if (!card["cc-number-encrypted"]) {
-              return false;
-            }
-
-            // Hack around OSKeyStore's insistence on asking for
-            // reauthentication by using the underlying nativeOSKeyStore
-            // to decrypt the credit card number to check it.
-            let plaintextCardBytes =
-              await nativeOSKeyStore.asyncDecryptBytes(
-                osKeyStoreLabel,
-                card["cc-number-encrypted"]
-              );
-            let plaintextCard = String.fromCharCode.apply(
-              String,
-              plaintextCardBytes
-            );
-            if (plaintextCard != "5555555555554444") {
-              return false;
-            }
-
-            return true;
-          })().then(outerResolve);
-        """,
-            script_args=[osKeyStoreLabel],
-        )
-        self.assertTrue(cardExists)
 
     def add_test_sessionstore(self):
         with self.marionette.using_context("content"):

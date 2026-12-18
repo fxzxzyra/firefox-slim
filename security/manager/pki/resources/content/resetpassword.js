@@ -25,10 +25,6 @@ async function resetPassword(event) {
   );
   await token.reset();
 
-  try {
-    await Services.logins.removeAllUserFacingLoginsAsync();
-  } catch (e) {}
-
   let l10n = new Localization(["security/pippki/pippki.ftl"], true);
   if (l10n) {
     Services.prompt.alert(

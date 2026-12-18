@@ -289,7 +289,6 @@ export class ArchiveEncryptor {
    *   recovery code.
    * @param {Uint8Array} nonce
    *   The nonce used by ArchiveEncryptionState when wrapping the private key
-   *   and OSKeyStore secret
    * @returns {Promise<Uint8Array>}
    *   The confirmation signature of the JSON block.
    */
@@ -365,13 +364,6 @@ export class ArchiveDecryptor {
   #archiveEncKey = null;
 
   /**
-   * @see ArchiveDecryptor.OSKeyStoreSecret
-   *
-   * @type {string}
-   */
-  #_OSKeyStoreSecret = null;
-
-  /**
    * A big-endian counter nonce, incremented for each subsequent chunk of the
    * encrypted archive. The size of the nonce must be a multiple of 8 in order
    * to simplify the arithmetic via DataView / getBigUint64 / setBigUint64.
@@ -391,21 +383,6 @@ export class ArchiveDecryptor {
       );
     }
     ArchiveDecryptor.#isInternalConstructing = false;
-  }
-
-  /**
-   * The unwrapped OSKeyStore secret that was stored within the JSON block.
-   *
-   * @type {string}
-   */
-  get OSKeyStoreSecret() {
-    if (!this.isDone()) {
-      throw new lazy.BackupError(
-        "Cannot access OSKeyStoreSecret until all chunks are decrypted.",
-        lazy.ERRORS.UNKNOWN
-      );
-    }
-    return this.#_OSKeyStoreSecret;
   }
 
   /**
@@ -445,8 +422,7 @@ export class ArchiveDecryptor {
       salt
     );
 
-    // Next, unwrap the secrets - the private RSA-OAEP key, and the
-    // OSKeyStore secret.
+    // Next, unwrap the private RSA-OAEP key.
     let unwrappedSecrets;
     try {
       unwrappedSecrets = new Uint8Array(
@@ -473,8 +449,6 @@ export class ArchiveDecryptor {
       true /* extractable */,
       ["decrypt"]
     );
-
-    this.#_OSKeyStoreSecret = secrets.OSKeyStoreSecret;
 
     // Now use the private key to decrypt the wrappedArchiveKeyMaterial
     let archiveKeyMaterial = await crypto.subtle.decrypt(
@@ -590,7 +564,7 @@ export class ArchiveDecryptor {
   #poisonSelf() {
     this.#privateKey = null;
     this.#archiveEncKey = null;
-    this.#_OSKeyStoreSecret = null;
+
     this.#nonce = null;
   }
 

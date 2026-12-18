@@ -97,8 +97,6 @@ https_first_disabled = true
 
 ["browser_policy_pageinfo_permissions.js"]
 
-["browser_policy_passwordmanager.js"]
-
 ["browser_policy_privatebrowsingmodeavailability_srd.js"]
 
 ["browser_policy_sanitize_on_shutdown.js"]

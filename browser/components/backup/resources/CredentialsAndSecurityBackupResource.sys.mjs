@@ -5,7 +5,7 @@
 import { BackupResource } from "moz-src:///browser/components/backup/resources/BackupResource.sys.mjs";
 
 /**
- * Class representing files needed for logins, payment methods and form autofill within a user profile.
+ * Files needed for certificates, security keys and identity credentials.
  */
 export class CredentialsAndSecurityBackupResource extends BackupResource {
   static get key() {
@@ -16,21 +16,11 @@ export class CredentialsAndSecurityBackupResource extends BackupResource {
     return true;
   }
 
-  async backup(
-    stagingPath,
-    profilePath = PathUtils.profileDir,
-    _isEncrypting = false
-  ) {
-    const simpleCopyFiles = [
-      "pkcs11.txt",
-    ];
+  async backup(stagingPath, profilePath = PathUtils.profileDir) {
+    const simpleCopyFiles = ["pkcs11.txt"];
     await BackupResource.copyFiles(profilePath, stagingPath, simpleCopyFiles);
 
-    const sqliteDatabases = [
-      "cert9.db",
-      "key4.db",
-      "credentialstate.sqlite",
-    ];
+    const sqliteDatabases = ["cert9.db", "key4.db", "credentialstate.sqlite"];
     await BackupResource.copySqliteDatabases(
       profilePath,
       stagingPath,
@@ -41,15 +31,6 @@ export class CredentialsAndSecurityBackupResource extends BackupResource {
   }
 
   async recover(_manifestEntry, recoveryPath, destProfilePath) {
-    // Payment methods would have been encrypted via OSKeyStore, which might
-    // have a different OSKeyStore secret than this profile (particularly if
-    // we're on a different machine).
-    //
-    // BackupService created a temporary native OSKeyStore that we can use
-    // to decrypt the payment methods using the old secret used at backup
-    // time. We should then re-encrypt those with the current OSKeyStore.
-
-
     const files = [
       "pkcs11.txt",
       "cert9.db",
@@ -57,12 +38,10 @@ export class CredentialsAndSecurityBackupResource extends BackupResource {
       "credentialstate.sqlite",
     ];
 
-
     await BackupResource.copyFiles(recoveryPath, destProfilePath, files);
 
     return null;
   }
-
 
   async measure(profilePath = PathUtils.profileDir) {
     const securityFiles = ["cert9.db", "pkcs11.txt"];
@@ -78,11 +57,7 @@ export class CredentialsAndSecurityBackupResource extends BackupResource {
 
     Glean.browserBackup.securityDataSize.set(securitySize);
 
-    const credentialsFiles = [
-      "key4.db",
-
-      "credentialstate.sqlite",
-    ];
+    const credentialsFiles = ["key4.db", "credentialstate.sqlite"];
     let credentialsSize = 0;
 
     for (let filePath of credentialsFiles) {

@@ -4056,16 +4056,6 @@ interface nsIHangReport extends nsISupports {
   isReportForBrowserOrChildren(aFrameLoader: FrameLoader): boolean;
 }
 
-// https://searchfox.org/firefox-main/source/dom/ipc/nsILoginDetectionService.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsILoginDetectionService) --> */
-interface nsILoginDetectionService extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginDetectionService_init) --> */
-  init(): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginDetectionService_isLoginsLoaded) --> */
-  isLoginsLoaded(): boolean;
-}
-
 // https://searchfox.org/firefox-main/source/dom/audiochannel/nsIAudioChannelAgent.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsISuspendedTypes) --> */
@@ -9771,120 +9761,6 @@ interface nsILockstore extends nsISupports {
   deleteKek(kekRef: string): Promise<any>;
 }
 
-// https://searchfox.org/firefox-main/source/toolkit/components/passwordmgr/nsILoginInfo.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsILoginInfo) --> */
-interface nsILoginInfo extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoginInfo_displayOrigin) --> */
-  readonly displayOrigin: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoginInfo_origin) --> */
-  origin: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoginInfo_hostname) --> */
-  hostname: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoginInfo_formActionOrigin) --> */
-  formActionOrigin: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoginInfo_formSubmitURL) --> */
-  formSubmitURL: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoginInfo_httpRealm) --> */
-  httpRealm: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoginInfo_username) --> */
-  username: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoginInfo_usernameField) --> */
-  usernameField: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoginInfo_password) --> */
-  password: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoginInfo_passwordField) --> */
-  passwordField: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoginInfo_unknownFields) --> */
-  unknownFields: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoginInfo_everSynced) --> */
-  everSynced: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoginInfo_syncCounter) --> */
-  syncCounter: i32;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginInfo_init) --> */
-  init(aOrigin: string, aFormActionOrigin: string, aHttpRealm: string, aUsername: string, aPassword: string, aUsernameField?: string, aPasswordField?: string): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginInfo_equals) --> */
-  equals(aLoginInfo: nsILoginInfo): boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginInfo_matches) --> */
-  matches(aLoginInfo: nsILoginInfo, ignorePassword: boolean): boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginInfo_clone) --> */
-  clone(): nsILoginInfo;
-}
-
-// https://searchfox.org/firefox-main/source/toolkit/components/passwordmgr/nsILoginManager.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsILoginSearchCallback) --> */
-interface nsILoginSearchCallback extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginSearchCallback_onSearchComplete) --> */
-  onSearchComplete(aLogins: nsILoginInfo[]): void;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsILoginManager) --> */
-interface nsILoginManager extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoginManager_initializationPromise) --> */
-  readonly initializationPromise: Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManager_addLoginAsync) --> */
-  addLoginAsync(aLogin: nsILoginInfo): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManager_addLogins) --> */
-  addLogins(aLogins: any): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManager_removeLoginAsync) --> */
-  removeLoginAsync(aLogin: nsILoginInfo): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManager_modifyLoginAsync) --> */
-  modifyLoginAsync(oldLogin: nsILoginInfo, newLoginData: nsISupports): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManager_recordPasswordUseAsync) --> */
-  recordPasswordUseAsync(aLogin: nsILoginInfo, aPrivateContextWithoutExplicitConsent: boolean, aLoginType: string, aFilled: boolean): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManager_removeAllUserFacingLoginsAsync) --> */
-  removeAllUserFacingLoginsAsync(): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManager_removeAllLoginsAsync) --> */
-  removeAllLoginsAsync(): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManager_getAllLogins) --> */
-  getAllLogins(): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManager_getAllLoginsWithCallback) --> */
-  getAllLoginsWithCallback(aCallback: nsILoginSearchCallback): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManager_reencryptAllLogins) --> */
-  reencryptAllLogins(): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManager_listInvalidOrigins) --> */
-  listInvalidOrigins(): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManager_getAllDisabledHosts) --> */
-  getAllDisabledHosts(): string[];
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManager_getLoginSavingEnabled) --> */
-  getLoginSavingEnabled(aHost: string): boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManager_setLoginSavingEnabled) --> */
-  setLoginSavingEnabled(aHost: string, isEnabled: boolean): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManager_findLogins) --> */
-  findLogins(aOrigin: string, aActionOrigin: string, aHttpRealm: string): nsILoginInfo[];
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManager_countLoginsAsync) --> */
-  countLoginsAsync(aOrigin: string, aActionOrigin: string, aHttpRealm: string): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManager_searchLoginsAsync) --> */
-  searchLoginsAsync(matchData: any): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManager_getSyncID) --> */
-  getSyncID(): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManager_setSyncID) --> */
-  setSyncID(syncID: string): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManager_getLastSync) --> */
-  getLastSync(): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManager_setLastSync) --> */
-  setLastSync(timestamp: double): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManager_ensureCurrentSyncID) --> */
-  ensureCurrentSyncID(newSyncID: string): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManager_addPotentiallyVulnerablePassword) --> */
-  addPotentiallyVulnerablePassword(aLogin: nsILoginInfo): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManager_isPotentiallyVulnerablePassword) --> */
-  isPotentiallyVulnerablePassword(aLogin: nsILoginInfo): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManager_recordBreachAlertDismissal) --> */
-  recordBreachAlertDismissal(aLoginGUID: string): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManager_getBreachAlertDismissalsByLoginGUID) --> */
-  getBreachAlertDismissalsByLoginGUID(): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManager_arePotentiallyVulnerablePasswords) --> */
-  arePotentiallyVulnerablePasswords(aLogins: any): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManager_clearAllPotentiallyVulnerablePasswords) --> */
-  clearAllPotentiallyVulnerablePasswords(): Promise<any>;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoginManager_uiBusy) --> */
-  readonly uiBusy: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoginManager_isLoggedIn) --> */
-  readonly isLoggedIn: boolean;
-}
-
 // https://searchfox.org/firefox-main/source/toolkit/components/passwordmgr/nsILoginManagerAuthPrompter.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsILoginManagerAuthPrompter) --> */
@@ -9893,69 +9769,6 @@ interface nsILoginManagerAuthPrompter extends nsISupports {
   init(aWindow: nsIDOMWindow): void;
   /** <!-- binding_to(idl, attribute, XPIDL_nsILoginManagerAuthPrompter_browser) --> */
   browser: Element;
-}
-
-// https://searchfox.org/firefox-main/source/toolkit/components/passwordmgr/nsILoginManagerCrypto.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsILoginManagerCrypto) --> */
-interface nsILoginManagerCrypto extends nsISupports {
-  /** <!-- binding_to(idl, const, XPIDL_nsILoginManagerCrypto_ENCTYPE_BASE64) --> */
-  readonly ENCTYPE_BASE64?: 0;
-  /** <!-- binding_to(idl, const, XPIDL_nsILoginManagerCrypto_ENCTYPE_SDR) --> */
-  readonly ENCTYPE_SDR?: 1;
-
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManagerCrypto_encrypt) --> */
-  encrypt(plainText: string): string;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManagerCrypto_encryptMany) --> */
-  encryptMany(plainTexts: any): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManagerCrypto_decrypt) --> */
-  decrypt(cipherText: string): string;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManagerCrypto_decryptMany) --> */
-  decryptMany(cipherTexts: any): Promise<any>;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoginManagerCrypto_uiBusy) --> */
-  readonly uiBusy: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoginManagerCrypto_isLoggedIn) --> */
-  readonly isLoggedIn: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoginManagerCrypto_defaultEncType) --> */
-  readonly defaultEncType: u32;
-}
-
-// https://searchfox.org/firefox-main/source/toolkit/components/passwordmgr/nsILoginManagerPrompter.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsILoginManagerPrompter) --> */
-interface nsILoginManagerPrompter extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManagerPrompter_promptToSavePassword) --> */
-  promptToSavePassword(aBrowser: Element, aLogin: nsILoginInfo, dismissed?: boolean, notifySaved?: boolean, autoFilledLoginGuid?: string, possibleValues?: any): nsIPromptInstance;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManagerPrompter_promptToChangePassword) --> */
-  promptToChangePassword(aBrowser: Element, aOldLogin: nsILoginInfo, aNewLogin: nsILoginInfo, dismissed?: boolean, notifySaved?: boolean, autoSavedLoginGuid?: string, autoFilledLoginGuid?: string, possibleValues?: any): nsIPromptInstance;
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManagerPrompter_promptToChangePasswordWithUsernames) --> */
-  promptToChangePasswordWithUsernames(aBrowser: Element, logins: nsILoginInfo[], aNewLogin: nsILoginInfo): nsIPromptInstance;
-}
-
-// https://searchfox.org/firefox-main/source/toolkit/components/passwordmgr/nsILoginMetaInfo.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsILoginMetaInfo) --> */
-interface nsILoginMetaInfo extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoginMetaInfo_guid) --> */
-  guid: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoginMetaInfo_timeCreated) --> */
-  timeCreated: u64;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoginMetaInfo_timeLastUsed) --> */
-  timeLastUsed: u64;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoginMetaInfo_timePasswordChanged) --> */
-  timePasswordChanged: u64;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoginMetaInfo_timesUsed) --> */
-  timesUsed: u32;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoginMetaInfo_timeLastBreachAlertDismissed) --> */
-  timeLastBreachAlertDismissed: u64;
-}
-
-// https://searchfox.org/firefox-main/source/toolkit/components/passwordmgr/nsIPromptInstance.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIPromptInstance) --> */
-interface nsIPromptInstance extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIPromptInstance_dismiss) --> */
-  dismiss(): void;
 }
 
 // https://searchfox.org/firefox-main/source/netwerk/mime/nsIMIMEHeaderParam.idl
@@ -26310,7 +26123,6 @@ interface nsIXPCComponents_Interfaces {
   nsIDOMProcessChild: nsJSIID<nsIDOMProcessChild>;
   nsIDOMProcessParent: nsJSIID<nsIDOMProcessParent>;
   nsIHangReport: nsJSIID<nsIHangReport>;
-  nsILoginDetectionService: nsJSIID<nsILoginDetectionService>;
   nsISuspendedTypes: nsJSIID<nsISuspendedTypes>;
   nsIBrowser: nsJSIID<nsIBrowser>;
   nsIBrowserChild: nsJSIID<nsIBrowserChild>;
@@ -26559,14 +26371,7 @@ interface nsIXPCComponents_Interfaces {
   mozILocaleService: nsJSIID<mozILocaleService>;
   mozIOSPreferences: nsJSIID<mozIOSPreferences>;
   nsILockstore: nsJSIID<nsILockstore>;
-  nsILoginInfo: nsJSIID<nsILoginInfo>;
-  nsILoginSearchCallback: nsJSIID<nsILoginSearchCallback>;
-  nsILoginManager: nsJSIID<nsILoginManager>;
   nsILoginManagerAuthPrompter: nsJSIID<nsILoginManagerAuthPrompter>;
-  nsILoginManagerCrypto: nsJSIID<nsILoginManagerCrypto>;
-  nsILoginManagerPrompter: nsJSIID<nsILoginManagerPrompter>;
-  nsILoginMetaInfo: nsJSIID<nsILoginMetaInfo>;
-  nsIPromptInstance: nsJSIID<nsIPromptInstance>;
   nsIMIMEHeaderParam: nsJSIID<nsIMIMEHeaderParam>;
   nsIHandlerInfo: nsJSIID<nsIHandlerInfo>;
   nsIMIMEInfo: nsJSIID<nsIMIMEInfo>;

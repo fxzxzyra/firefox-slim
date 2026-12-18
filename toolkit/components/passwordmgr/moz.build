@@ -2,16 +2,8 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-DEFINES["MOZ_BUILD_APP_IS_BROWSER"] = True
-
 XPIDL_SOURCES += [
-    "nsILoginInfo.idl",
-    "nsILoginManager.idl",
     "nsILoginManagerAuthPrompter.idl",
-    "nsILoginManagerCrypto.idl",
-    "nsILoginManagerPrompter.idl",
-    "nsILoginMetaInfo.idl",
-    "nsIPromptInstance.idl",
 ]
 
 XPIDL_MODULE = "loginmgr"

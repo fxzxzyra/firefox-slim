@@ -78,7 +78,7 @@ class ArchiveWorker {
    * @property {Uint8Array} salt
    *   A salt computed for the PBKDF2 stretching of the recovery code.
    * @property {Uint8Array} nonce
-   *   A nonce computed when wrapping the private key and OSKeyStore secret.
+   *   A nonce computed when wrapping the private key.
    */
 
   /**

@@ -134,23 +134,6 @@ class GenerateTestBackup(BackupTestBase):
 
             let [prefix, version, outerResolve] = arguments;
             (async () => {
-                await Services.logins.removeAllLoginsAsync();
-                const nsLoginInfo = new Components.Constructor(
-                    "@mozilla.org/login-manager/loginInfo;1",
-                    Ci.nsILoginInfo,
-                    "init"
-                );
-                const login = new nsLoginInfo(
-                    `https://${prefix}.example.com`,
-                    `https://${prefix}.example.com`,
-                    null,
-                    `${prefix}-user`,
-                    `${prefix}-password`,
-                    "user",
-                    "pass"
-                );
-                await Services.logins.addLoginAsync(login);
-
                 await PlacesUtils.bookmarks.eraseEverything();
                 await PlacesUtils.bookmarks.insert({
                     parentGuid: PlacesUtils.bookmarks.toolbarGuid,
@@ -174,15 +157,10 @@ class GenerateTestBackup(BackupTestBase):
         dest = os.path.join(tempfile.gettempdir(), "backup-fixture-dest")
         return self.run_async(
             """
-            const { OSKeyStore } = ChromeUtils.importESModule(
-                "resource://gre/modules/OSKeyStore.sys.mjs"
-            );
             const { BackupService } = ChromeUtils.importESModule(
                 "moz-src:///browser/components/backup/BackupService.sys.mjs"
             );
             let [destPath, recoveryCode] = arguments;
-
-            OSKeyStore.STORE_LABEL = "test-" + Math.random().toString(36).substr(2);
 
             let bs = BackupService.init();
             await bs.setParentDirPath(destPath);
@@ -196,8 +174,6 @@ class GenerateTestBackup(BackupTestBase):
                     JSON.stringify(bs.archiveEnabledStatus)
                 );
             }
-
-            await OSKeyStore.cleanup();
 
             return result.archivePath;
             """,
