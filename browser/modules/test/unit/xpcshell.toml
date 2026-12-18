@@ -17,11 +17,6 @@ prefs = ["browser.newtabpage.activity-stream.filterAdult=true"]
 
 ["test_HomePage_ignore.js"]
 
-["test_InstallationTelemetry.js"]
-run-if = [
-  "os == 'win'", # Test of a Windows-specific feature
-]
-
 ["test_LaterRun.js"]
 
 ["test_LinksCache.js"]

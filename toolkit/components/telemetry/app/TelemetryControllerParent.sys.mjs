@@ -26,7 +26,6 @@ const NEWPROFILE_PING_DEFAULT_DELAY = 30 * 60 * 1000;
 // Ping types.
 const PING_TYPE_MAIN = "main";
 const PING_TYPE_DELETION_REQUEST = "deletion-request";
-const PING_TYPE_UNINSTALL = "uninstall";
 
 // Session ping reasons.
 const REASON_GATHER_PAYLOAD = "gather-payload";
@@ -46,19 +45,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
   TelemetrySend: "resource://gre/modules/TelemetrySend.sys.mjs",
   TelemetrySession: "resource://gre/modules/TelemetrySession.sys.mjs",
   TelemetryStorage: "resource://gre/modules/TelemetryStorage.sys.mjs",
-  UninstallPing: "resource://gre/modules/UninstallPing.sys.mjs",
   UsageReporting: "resource://gre/modules/UsageReporting.sys.mjs",
 });
-
-if (
-  AppConstants.platform === "win" &&
-  AppConstants.MOZ_APP_NAME !== "thunderbird"
-) {
-  ChromeUtils.defineESModuleGetters(lazy, {
-    // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
-    BrowserUsageTelemetry: "resource:///modules/BrowserUsageTelemetry.sys.mjs",
-  });
-}
 
 /**
  * This is a policy object used to override behavior for testing.
@@ -231,19 +219,6 @@ export var TelemetryController = Object.freeze({
    */
   removeAbortedSessionPing() {
     return Impl.removeAbortedSessionPing();
-  },
-
-  /**
-   * Create an uninstall ping and write it to disk, replacing any already present.
-   * This is stored independently from other pings, and only read by
-   * the Windows uninstaller.
-   *
-   * WINDOWS ONLY, does nothing and resolves immediately on other platforms.
-   *
-   * @return {Promise} Resolved when the ping has been saved.
-   */
-  saveUninstallPing() {
-    return Impl.saveUninstallPing();
   },
 
   /**
@@ -672,29 +647,6 @@ var Impl = {
     return lazy.TelemetryStorage.removeAbortedSessionPing();
   },
 
-  async saveUninstallPing() {
-    if (AppConstants.platform != "win") {
-      return undefined;
-    }
-
-    this._log.trace("saveUninstallPing");
-
-    let payload = {};
-    try {
-      payload.otherInstalls = lazy.UninstallPing.getOtherInstallsCount();
-      this._log.info(
-        "saveUninstallPing - otherInstalls",
-        payload.otherInstalls
-      );
-    } catch (e) {
-      this._log.warn("saveUninstallPing - getOtherInstallCount failed", e);
-    }
-    const options = { addClientId: true, addEnvironment: true };
-    const pingData = this.assemblePing(PING_TYPE_UNINSTALL, payload, options);
-
-    return lazy.TelemetryStorage.saveUninstallPing(pingData);
-  },
-
   /**
    * This triggers basic telemetry initialization and schedules a full initialized for later
    * for performance reasons.
@@ -830,16 +782,6 @@ var Impl = {
           lazy.TelemetryStorage.removeFHRDatabase();
 
           lazy.TelemetryEventPing.startup();
-
-          if (uploadEnabled) {
-            await this.saveUninstallPing().catch(e =>
-              this._log.warn("_delayedInitTask - saveUninstallPing failed", e)
-            );
-          } else {
-            await lazy.TelemetryStorage.removeUninstallPings().catch(e =>
-              this._log.warn("_delayedInitTask - saveUninstallPing", e)
-            );
-          }
 
           this._delayedInitTaskDeferred.resolve();
         } catch (e) {
@@ -1025,10 +967,6 @@ var Impl = {
         this._clientID = await lazy.ClientID.getClientID();
         this._profileGroupID = await lazy.ClientID.getProfileGroupID();
         Glean.telemetry.dataUploadOptin.set(true);
-
-        await this.saveUninstallPing().catch(e =>
-          this._log.warn("_onUploadPrefChange - saveUninstallPing failed", e)
-        );
       })();
 
       this._shutdownBarrier.client.addBlocker(
@@ -1048,7 +986,6 @@ var Impl = {
         // 3. Remove all pending pings
         await lazy.TelemetryStorage.removeAppDataPings();
         await lazy.TelemetryStorage.runRemovePendingPingsTask();
-        await lazy.TelemetryStorage.removeUninstallPings();
       } catch (e) {
         this._log.error(
           "_onUploadPrefChange - error clearing pending pings",
@@ -1210,22 +1147,6 @@ var Impl = {
       NEWPROFILE_PING_DEFAULT_DELAY
     );
 
-    if (
-      AppConstants.platform == "win" &&
-      AppConstants.MOZ_APP_NAME !== "thunderbird"
-    ) {
-      try {
-        // This is asynchronous, but we aren't going to await on it now. Just
-        // kick it off.
-        lazy.BrowserUsageTelemetry.reportInstallationTelemetry();
-      } catch (ex) {
-        this._log.warn(
-          "scheduleNewProfilePing - reportInstallationTelemetry failed",
-          ex
-        );
-      }
-    }
-
     this._delayedNewPingTask = new DeferredTask(async () => {
       try {
         await this.sendNewProfilePing();
@@ -1244,34 +1165,6 @@ var Impl = {
     this._log.trace(
       "sendNewProfilePing - shutting down: " + this._shuttingDown
     );
-
-    if (
-      AppConstants.platform == "win" &&
-      AppConstants.MOZ_APP_NAME !== "thunderbird"
-    ) {
-      let failureReason = "UnknownError";
-      try {
-        await lazy.BrowserUsageTelemetry.reportInstallationTelemetry();
-        failureReason = "NoError";
-      } catch (ex) {
-        this._log.warn(
-          "sendNewProfilePing - reportInstallationTelemetry failed",
-          ex
-        );
-        // Overwrite with a more specific error if possible.
-        failureReason = ex.name;
-      } finally {
-        // No dataPathOverride here so we can check the default location
-        // for installation_telemetry.json
-        let dataPath = Services.dirsvc.get("GreD", Ci.nsIFile);
-        dataPath.append("installation_telemetry.json");
-        let fileExists = await IOUtils.exists(dataPath.path);
-        if (!fileExists) {
-          failureReason = "NotFoundError";
-        }
-        Glean.installationFirstSeen.failureReason.set(failureReason);
-      }
-    }
 
     const scalars = Services.telemetry.getSnapshotForScalars(
       "new-profile",

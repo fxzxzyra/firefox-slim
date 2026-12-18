@@ -22,8 +22,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   SessionStore:
     "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
   TabMetrics: "moz-src:///browser/components/tabbrowser/TabMetrics.sys.mjs",
-  WindowsInstallsInfo:
-    "resource://gre/modules/components-utils/WindowsInstallsInfo.sys.mjs",
 
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
@@ -505,8 +503,6 @@ export let URICountListener = {
   ]),
 };
 
-let gInstallationTelemetryPromise = null;
-
 export let BrowserUsageTelemetry = {
   /**
    * This is a policy object used to override behavior for testing.
@@ -850,10 +846,6 @@ export let BrowserUsageTelemetry = {
     if (node.classList?.contains("share-qrcode-item")) {
       return "generate-qr-code";
     }
-
-
-
-
 
     // See if this is a customizable widget.
     if (node.ownerDocument.URL == AppConstants.BROWSER_CHROME_URL) {
@@ -1987,201 +1979,6 @@ export let BrowserUsageTelemetry = {
     Glean.browserEngagement.profileCount.set(valueToReport);
   },
 
-  /**
-   * Check if this is the first run of this profile since installation,
-   * if so then collect installation telemetry.
-   *
-   * @param {nsIFile} [dataPathOverride] Optional, full data file path, for tests.
-   * @param {Array<string>} [msixPackagePrefixes] Optional, list of prefixes to
-            consider "existing" installs when looking at installed MSIX packages.
-            Defaults to prefixes for builds produced in Firefox automation.
-   * @returns {Promise<object>}
-   *   Resolves to a JSON object containing install telemetry when the event has
-   *   been recorded, or if the data file was not found.
-   * @rejects JavaScript exception on any failure.
-   */
-  async collectInstallationTelemetry(
-    dataPathOverride,
-    msixPackagePrefixes = ["Mozilla.Firefox", "Mozilla.MozillaFirefox"]
-  ) {
-    if (AppConstants.platform != "win") {
-      // This is a windows-only feature.
-      return {};
-    }
-
-    const TIMESTAMP_PREF = "app.installation.timestamp";
-    const lastInstallTime = Services.prefs.getStringPref(TIMESTAMP_PREF, null);
-    const wpm = Cc["@mozilla.org/windows-package-manager;1"].createInstance(
-      Ci.nsIWindowsPackageManager
-    );
-    let installer_type = "";
-    let pfn;
-    try {
-      pfn = Services.sysinfo.getProperty("winPackageFamilyName");
-    } catch (e) {}
-
-    function getInstallData() {
-      // We only care about where _any_ other install existed - no
-      // need to count more than 1.
-      const installPaths = lazy.WindowsInstallsInfo.getInstallPaths(
-        1,
-        new Set([Services.dirsvc.get("GreBinD", Ci.nsIFile).path])
-      );
-      const msixInstalls = new Set();
-      // We're just going to eat all errors here -- we don't want the event
-      // to go unsent if we were unable to look for MSIX installs.
-      try {
-        wpm
-          .findUserInstalledPackages(msixPackagePrefixes)
-          .forEach(i => msixInstalls.add(i));
-        if (pfn) {
-          msixInstalls.delete(pfn);
-        }
-      } catch (ex) {}
-      return {
-        installPaths,
-        msixInstalls,
-      };
-    }
-
-    let extra = {};
-
-    if (pfn) {
-      if (lastInstallTime != null) {
-        // We've already seen this install
-        return {};
-      }
-
-      // First time seeing this install, record the timestamp.
-      Services.prefs.setStringPref(TIMESTAMP_PREF, wpm.getInstalledDate());
-      let install_data = getInstallData();
-
-      installer_type = "msix";
-
-      // Build the extra event data
-      extra.version = AppConstants.MOZ_APP_VERSION;
-      extra.build_id = AppConstants.MOZ_BUILDID;
-      // The next few keys are static for the reasons described
-      // No way to detect whether or not we were installed by an admin
-      extra.admin_user = "false";
-      // Always false at the moment, because we create a new profile
-      // on first launch
-      extra.profdir_existed = "false";
-      // Obviously false for MSIX installs
-      extra.from_msi = "false";
-      // We have no way of knowing whether we were installed via the GUI,
-      // through the command line, or some Enterprise management tool.
-      extra.silent = "false";
-      // There's no way to change the install path for an MSIX package
-      extra.default_path = "true";
-      extra.install_existed = install_data.msixInstalls.has(pfn).toString();
-      install_data.msixInstalls.delete(pfn);
-      extra.other_inst = (!!install_data.installPaths.size).toString();
-      extra.other_msix_inst = (!!install_data.msixInstalls.size).toString();
-    } else {
-      const data =
-        await lazy.WindowsInstallsInfo.readInstallationTelemetry(
-          dataPathOverride
-        );
-      if (!data) {
-        // Many systems will not have the data file, return silently if not found as
-        // there is nothing to record.
-        return {};
-      }
-
-      if (lastInstallTime && data.install_timestamp == lastInstallTime) {
-        // We've already seen this install
-        return {};
-      }
-
-      // First time seeing this install, record the timestamp.
-      Services.prefs.setStringPref(TIMESTAMP_PREF, data.install_timestamp);
-      let install_data = getInstallData();
-
-      installer_type = data.installer_type;
-
-      // Installation timestamp is not intended to be sent with telemetry,
-      // remove it to emphasize this point.
-      delete data.install_timestamp;
-
-      // Build the extra event data
-      extra.version = data.version;
-      extra.build_id = data.build_id;
-      extra.admin_user = data.admin_user.toString();
-      extra.install_existed = data.install_existed.toString();
-      extra.profdir_existed = data.profdir_existed.toString();
-      extra.other_inst = (!!install_data.installPaths.size).toString();
-      extra.other_msix_inst = (!!install_data.msixInstalls.size).toString();
-
-      if (data.installer_type == "full") {
-        extra.silent = data.silent.toString();
-        extra.from_msi = data.from_msi.toString();
-        extra.default_path = data.default_path.toString();
-      }
-    }
-    return { installer_type, extra };
-  },
-
-  async reportInstallationTelemetry(
-    dataPathOverride,
-    msixPackagePrefixes = ["Mozilla.Firefox", "Mozilla.MozillaFirefox"]
-  ) {
-    // The optional dataPathOverride is only used for testing purposes.
-    // Use this as a proxy for whether we're in a testing environment.
-    // If we're in a testing environment we don't want to return the
-    // same data even if we call this function multiple times in the
-    // same instance.
-    if (gInstallationTelemetryPromise && !dataPathOverride) {
-      return gInstallationTelemetryPromise;
-    }
-
-    gInstallationTelemetryPromise = (async () => {
-      let data = await BrowserUsageTelemetry.collectInstallationTelemetry(
-        dataPathOverride,
-        msixPackagePrefixes
-      );
-
-      if (data?.installer_type) {
-        let { installer_type, extra } = data;
-
-        // Record the event
-        if (installer_type == "full") {
-          Glean.installation.firstSeenFull.record(extra);
-        } else if (installer_type == "stub") {
-          Glean.installation.firstSeenStub.record(extra);
-        } else if (installer_type == "msix") {
-          Glean.installation.firstSeenMsix.record(extra);
-        }
-
-        // Scalars for the new-profile ping. We don't need to collect the build version
-        // These are mirrored to legacy telemetry using GIFFT
-        Glean.installationFirstSeen.installerType.set(installer_type);
-        Glean.installationFirstSeen.version.set(extra.version);
-        // Convert "true" or "false" strings back into booleans
-        Glean.installationFirstSeen.adminUser.set(extra.admin_user === "true");
-        Glean.installationFirstSeen.installExisted.set(
-          extra.install_existed === "true"
-        );
-        Glean.installationFirstSeen.profdirExisted.set(
-          extra.profdir_existed === "true"
-        );
-        Glean.installationFirstSeen.otherInst.set(extra.other_inst === "true");
-        Glean.installationFirstSeen.otherMsixInst.set(
-          extra.other_msix_inst === "true"
-        );
-        if (installer_type == "full") {
-          Glean.installationFirstSeen.silent.set(extra.silent === "true");
-          Glean.installationFirstSeen.fromMsi.set(extra.from_msi === "true");
-          Glean.installationFirstSeen.defaultPath.set(
-            extra.default_path === "true"
-          );
-        }
-      }
-      return data;
-    })();
-
-    return gInstallationTelemetryPromise;
-  },
 };
 
 // Used by nsIBrowserUsage

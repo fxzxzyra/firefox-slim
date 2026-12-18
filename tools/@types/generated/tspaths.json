@@ -5596,9 +5596,6 @@
       "resource://gre/modules/URLKeywordStopWords.sys.mjs": [
         "../../../toolkit/modules/URLKeywordStopWords.sys.mjs"
       ],
-      "resource://gre/modules/UninstallPing.sys.mjs": [
-        "../../../toolkit/components/telemetry/pings/UninstallPing.sys.mjs"
-      ],
       "resource://gre/modules/UpdateUtils.sys.mjs": [
         "../../../toolkit/modules/UpdateUtils.sys.mjs"
       ],
@@ -5691,9 +5688,6 @@
       ],
       "resource://gre/modules/components-utils/Sampling.sys.mjs": [
         "../../../toolkit/components/utils/Sampling.sys.mjs"
-      ],
-      "resource://gre/modules/components-utils/WindowsInstallsInfo.sys.mjs": [
-        "../../../toolkit/components/utils/WindowsInstallsInfo.sys.mjs"
       ],
       "resource://gre/modules/components-utils/mozjexl.sys.mjs": [
         "../../../toolkit/components/utils/mozjexl.sys.mjs"

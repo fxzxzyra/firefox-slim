@@ -15,7 +15,6 @@ EXTRA_JS_MODULES["components-utils"] = [
     "JsonSchemaValidator.sys.mjs",
     "mozjexl.sys.mjs",
     "Sampling.sys.mjs",
-    "WindowsInstallsInfo.sys.mjs",
 ]
 
 XPCOM_MANIFESTS += [

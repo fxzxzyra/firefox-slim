@@ -1130,26 +1130,6 @@ interface GleanImpl {
     preferenceIgnore: GleanEventWithExtras<{ value?: string, webExtensionId?: string }>;
   }
 
-  installation: {
-    firstSeenFull: GleanEventWithExtras<{ admin_user?: string, build_id?: string, default_path?: string, from_msi?: string, install_existed?: string, other_inst?: string, other_msix_inst?: string, profdir_existed?: string, silent?: string, version?: string }>;
-    firstSeenMsix: GleanEventWithExtras<{ admin_user?: string, build_id?: string, default_path?: string, from_msi?: string, install_existed?: string, other_inst?: string, other_msix_inst?: string, profdir_existed?: string, silent?: string, version?: string }>;
-    firstSeenStub: GleanEventWithExtras<{ admin_user?: string, build_id?: string, default_path?: string, from_msi?: string, install_existed?: string, other_inst?: string, other_msix_inst?: string, profdir_existed?: string, silent?: string, version?: string }>;
-  }
-
-  installationFirstSeen: {
-    adminUser: GleanBoolean;
-    defaultPath: GleanBoolean;
-    failureReason: GleanString;
-    fromMsi: GleanBoolean;
-    installExisted: GleanBoolean;
-    installerType: GleanString;
-    otherInst: GleanBoolean;
-    otherMsixInst: GleanBoolean;
-    profdirExisted: GleanBoolean;
-    silent: GleanBoolean;
-    version: GleanString;
-  }
-
   linkIconSizesAttr: {
     dimension: GleanCustomDistribution;
     usage: GleanCustomDistribution;
