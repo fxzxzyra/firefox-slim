@@ -207,26 +207,7 @@ export const FeatureManifest: {
                 fallbackPref: string;
                 description: string;
             };
-            addonsFeatureGate: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            addonsShowLessFrequentlyCap: {
-                type: string;
-                description: string;
-            };
             allowSearchSuggestionsForSimpleOrigins: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            ampFeatureGate: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            ampMatchingStrategy: {
                 type: string;
                 fallbackPref: string;
                 description: string;
@@ -299,70 +280,12 @@ export const FeatureManifest: {
                 };
                 description: string;
             };
-            fakespotFeatureGate: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            flightStatusFeatureGate: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            importantDatesFeatureGate: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
             keywordExposureResults: {
                 type: string;
                 setPref: {
                     pref: string;
                     branch: string;
                 };
-                description: string;
-            };
-            marketFeatureGate: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            mdnFeatureGate: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-            merinoClientVariants: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            merinoEndpointURL: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            merinoOhttpConfigURL: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            merinoOhttpRelayURL: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            merinoProviders: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            merinoTimeoutMs: {
-                type: string;
-                fallbackPref: string;
                 description: string;
             };
             exposureResults: {
@@ -379,103 +302,6 @@ export const FeatureManifest: {
                     pref: string;
                     branch: string;
                 };
-                description: string;
-            };
-            quickSuggestAmpTopPickCharThreshold: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            quickSuggestAmpTopPickScoreForLargeIcon: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-            quickSuggestDynamicSuggestionTypes: {
-                type: string;
-                setPref: {
-                    pref: string;
-                    branch: string;
-                };
-                description: string;
-            };
-            quickSuggestEnabled: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            quickSuggestImpressionCapsSponsoredEnabled: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            quickSuggestImpressionCapsNonSponsoredEnabled: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            quickSuggestMlInitDelaySeconds: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            quickSuggestMlEnabled: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            quickSuggestNonSponsoredEnabled: {
-                type: string;
-                description: string;
-            };
-            quickSuggestNonSponsoredIndex: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            quickSuggestOnlineAvailable: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            quickSuggestRankingMode: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-                enum: string[];
-            };
-            quickSuggestScoreMap: {
-                type: string;
-                description: string;
-            };
-            quickSuggestSettingsUi: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            quickSuggestSponsoredEnabled: {
-                type: string;
-                description: string;
-            };
-            quickSuggestSponsoredIndex: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            quickSuggestSponsoredPriority: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            realtimeMinKeywordLength: {
-                type: string;
-                description: string;
-            };
-            realtimeShowLessFrequentlyCap: {
-                type: string;
                 description: string;
             };
             recentSearchesFeatureGate: {
@@ -507,11 +333,6 @@ export const FeatureManifest: {
                 };
                 description: string;
             };
-            sportsFeatureGate: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
             suggestCalculator: {
                 type: string;
                 setPref: {
@@ -539,67 +360,6 @@ export const FeatureManifest: {
                     branch: string;
                     pref: string;
                 };
-                description: string;
-            };
-            weatherFeatureGate: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            weatherKeywordsMinimumLength: {
-                type: string;
-                description: string;
-            };
-            weatherShowLessFrequentlyCap: {
-                type: string;
-                description: string;
-            };
-            weatherUiTreatment: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            wikipediaFeatureGate: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            yelpMinKeywordLength: {
-                type: string;
-                description: string;
-            };
-            yelpMlEnabled: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            yelpFeatureGate: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            yelpServiceResultDistinction: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            yelpShowLessFrequentlyCap: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            yelpSuggestNonPriorityIndex: {
-                type: string;
-                description: string;
-            };
-            yelpSuggestPriority: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            yelpRealtimeFeatureGate: {
-                type: string;
-                fallbackPref: string;
                 description: string;
             };
             originsAlternativeEnable: {

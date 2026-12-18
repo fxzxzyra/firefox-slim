@@ -4163,13 +4163,6 @@ export class UrlbarView {
       idArgs.push({ id: "urlbar-group-best-match" });
     }
 
-    let suggestSponsoredEnabled =
-      UrlbarPrefs.get("quickSuggestEnabled") &&
-      UrlbarPrefs.get("suggest.quicksuggest.sponsored");
-    if (suggestSponsoredEnabled) {
-      idArgs.push({ id: "urlbar-result-action-sponsored" });
-    }
-
     await this.#l10nCache.ensureAll(idArgs);
   }
 

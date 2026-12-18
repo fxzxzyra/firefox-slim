@@ -11,8 +11,8 @@ here.
 A search bar reads an address bar preference wherever it runs the same code.
 Which preferences apply depends on the results each bar shows. The toolbar
 search bar shows search suggestions, search history and a few built-in results
-such as the calculator. The New Tab search bar adds URL navigation,
-autofill and Firefox Suggest, and the smartbar shows most address bar results.
+such as the calculator. The address bar also supports URL navigation and
+autofill.
 
 These preferences affect only the address bar:
 
@@ -81,19 +81,6 @@ browser.urlbar.suggest.openpage (boolean, default: true)
 : Whether results will include switch-to-tab results.
   Can be controlled from Privacy Preferences.
 
-browser.urlbar.suggest.quicksuggest.all (boolean, default: false)
-
-: If `browser.urlbar.quicksuggest.enabled` is true, this controls whether
-  results will include suggestions that are part of the Firefox Suggest brand.
-  Otherwise they will not be included.
-
-browser.urlbar.suggest.quicksuggest.sponsored (boolean, default: false)
-
-: If `browser.urlbar.quicksuggest.enabled` and
-  `browser.urlbar.suggest.quicksuggest.all` are true, this controls whether
-  results will include sponsored Firefox Suggest suggestions. Otherwise they
-  will not be included.
-
 browser.urlbar.suggest.searches (boolean, default: true)
 
 : Whether results will include search suggestions.
@@ -129,10 +116,6 @@ know what you are doing.
 browser.urlbar.accessibility.tabToSearch.announceResults (boolean: default: true)
 
 : Whether we announce to screen readers when tab-to-search results are inserted.
-
-browser.urlbar.addons.featureGate (boolean, default: false)
-
-: Feature gate pref for add-on suggestions in the urlbar.
 
 browser.urlbar.autoFill (boolean, default: true)
 
@@ -227,45 +210,9 @@ browser.urlbar.maxRichResults (integer, default: 10)
 
 : The maximum number of results in the urlbar popup.
 
-browser.urlbar.merino.clientVariants (string, default: "")
-
-: Comma separated list of client variants to send to send to Merino. See
-  [Merino API docs](https://mozilla-services.github.io/merino/api.html#suggest)
-  for more details. This is intended to be used by experiments, not directly set
-  by users.
-
-browser.urlbar.merino.providers (string, default: "")
-
-: Comma-separated list of providers to request from the Merino server. Merino
-  will return suggestions only for these providers. See [Merino API docs] for
-  more details.
-
 browser.urlbar.openintab (boolean, default: false)
 
 : Whether address bar results should be opened in new tabs by default.
-
-browser.urlbar.quicksuggest.enabled (boolean, default: false)
-
-: Whether the quick suggest feature is enabled, i.e., sponsored and recommended
-  results related to the user's search string. This pref can be overridden by
-  the `quickSuggestEnabled` Nimbus variable. If false, neither sponsored nor
-  non-sponsored quick suggest results will be shown. If true, then we look at
-  the individual prefs `browser.urlbar.suggest.quicksuggest.all` and
-  `browser.urlbar.suggest.quicksuggest.sponsored`.
-
-browser.urlbar.quicksuggest.online.available (boolean, default: false)
-
-: Whether online Firefox Suggest is available to the user. This is only
-  relevant when Suggest overall is enabled. When true, a checkbox will be
-  shown in the settings UI allowing to the user to toggle online Suggest.
-
-browser.urlbar.quicksuggest.online.enabled (boolean, default: true)
-
-: Whether Firefox Suggest retrieves online suggestions from Merino. This pref
-  is only relevant when Suggest overall is enabled and online Suggest is
-  available to the user; otherwise online suggestions are disabled. In
-  addition, when the relevant Oblivious HTTP (OHTTP) Merino prefs are set,
-  online suggestions will be fetched over OHTTP.
 
 browser.urlbar.richSuggestions.tail (boolean, default: true)
 
@@ -280,16 +227,6 @@ browser.urlbar.speculativeConnect.enabled (boolean, default: true)
 browser.urlbar.sponsoredTopSites (boolean, default: false)
 
 : Whether top sites may include sponsored ones.
-
-browser.urlbar.suggest.addons (boolean, default: true)
-
-: If `browser.urlbar.addons.featureGate` is true, this controls whether add-on
-  suggestions are turned on. Otherwise they won't be shown.
-
-browser.urlbar.suggest.yelp (boolean, default: true)
-
-: If `browser.urlbar.yelp.featureGate` is true, this controls whether Yelp
-  suggestions are turned on. Otherwise they won't be shown.
 
 browser.urlbar.switchTabs.adoptIntoActiveWindow (boolean, default: false)
 

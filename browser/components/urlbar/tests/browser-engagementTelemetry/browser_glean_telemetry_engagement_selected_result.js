@@ -902,7 +902,7 @@ add_task(async function selected_result_trending() {
       ["browser.urlbar.trending.featureGate", true],
       ["browser.urlbar.trending.requireSearchMode", false],
       ["browser.urlbar.trending.maxResultsNoSearchMode", 1],
-      ["browser.urlbar.weather.featureGate", false],
+
     ],
   });
 
@@ -983,7 +983,7 @@ add_task(async function selected_result_trending_rich() {
       ["browser.urlbar.trending.featureGate", true],
       ["browser.urlbar.trending.requireSearchMode", false],
       ["browser.urlbar.trending.maxResultsNoSearchMode", 1],
-      ["browser.urlbar.weather.featureGate", false],
+
     ],
   });
 

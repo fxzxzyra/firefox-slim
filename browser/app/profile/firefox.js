@@ -284,12 +284,6 @@ pref("browser.urlbar.autoFill.dismissalBlockDurationMs", 604800000);
 // autofill.
 pref("browser.urlbar.autoFill.adaptiveHistory.minCharsThreshold", 0);
 
-// Set default suggest intent threshold value of 0.5
-pref("browser.urlbar.intentThreshold", "0.5");
-
-// Set default NER threshold value of 0.5
-pref("browser.urlbar.nerThreshold", "0.5");
-
 // Whether to warm up network connections for autofill or search results.
 pref("browser.urlbar.speculativeConnect.enabled", true);
 
@@ -366,29 +360,11 @@ pref("browser.urlbar.recentsearches.featureGate", true);
 // Enable Rich Entities.
 pref("browser.urlbar.richSuggestions.featureGate", true);
 
-// Feature gate pref for weather suggestions in the urlbar.
-pref("browser.urlbar.weather.featureGate", false);
-
 // Enable clipboard suggestions feature, the pref should be removed once stable.
 pref("browser.urlbar.clipboard.featureGate", false);
 
 // Enable context menu on the urlbar.
 pref("browser.urlbar.contextMenu.featureGate", false);
-
-// The minimum prefix length of a weather keyword the user must type to trigger
-// the suggestion. 0 means the min length should be taken from Nimbus or remote
-// settings.
-pref("browser.urlbar.weather.minKeywordLength", 0);
-
-// The UI treatment to use for weather suggestions. Possible values:
-// 0: (default) Simplest UI with current temperature and location
-// 1: Simpler UI, adds current conditions, high/low, and URL
-// 2: Full UI, adds forecast
-pref("browser.urlbar.weather.uiTreatment", 0);
-
-// If `browser.urlbar.weather.featureGate` is true, this controls whether
-// weather suggestions are turned on.
-pref("browser.urlbar.suggest.weather", true);
 
 // If `browser.urlbar.trending.featureGate` is true, this controls whether
 // trending suggestions are turned on.
@@ -404,104 +380,6 @@ pref("browser.urlbar.suggest.temporal", true);
 // If `browser.urlbar.suggest.temporal` is true, this controls whether seasonal
 // temporal search suggestions are shown.
 pref("browser.urlbar.suggest.temporal.seasonal", true);
-
-// Whether results that are part of the Firefox Suggest brand are shown in the
-// urlbar. This pref is exposed to the user in the UI, and it's sticky so that
-// its user-branch value persists regardless of whatever Firefox Suggest
-// scenarios, with their various default-branch values, the user is enrolled in
-// over time.
-pref("browser.urlbar.suggest.quicksuggest.all", false, sticky);
-
-// Whether non-sponsored quick suggest results are shown in the urlbar. This
-// pref is exposed to the user in the UI, and it's sticky so that its
-// user-branch value persists regardless of whatever Firefox Suggest scenarios,
-// with their various default-branch values, the user is enrolled in over time.
-pref("browser.urlbar.suggest.quicksuggest.nonsponsored", false, sticky);
-
-// Whether sponsored quick suggest results are shown in the urlbar. This pref is
-// exposed to the user in the UI, and it's sticky so that its user-branch value
-// persists regardless of whatever Firefox Suggest scenarios, with their various
-// default-branch values, the user is enrolled in over time.
-pref("browser.urlbar.suggest.quicksuggest.sponsored", false, sticky);
-
-// Whether online Firefox Suggest is available to the user. This is only
-// relevant when Suggest overall is enabled [1].
-//
-// [1] browser.urlbar.quicksuggest.enabled
-pref("browser.urlbar.quicksuggest.online.available", false);
-
-// Whether Firefox Suggest retrieves online suggestions from Merino. This pref
-// is only relevant when Suggest overall is enabled [1] and online Suggest is
-// available to the user [2]; otherwise online suggestions are disabled. In
-// addition, when the relevant Oblivious HTTP (OHTTP) prefs [3, 4] are set,
-// online suggestions will be fetched over OHTTP.
-//
-// This pref corresponds to the online Suggest checkbox in the settings UI. It's
-// sticky so that user choice is preserved regardless of its default value.
-//
-// [1] browser.urlbar.quicksuggest.enabled
-// [2] browser.urlbar.quicksuggest.online.available
-// [3] browser.urlbar.merino.ohttpConfigURL
-// [4] browser.urlbar.merino.ohttpRelayURL
-pref("browser.urlbar.quicksuggest.online.enabled", true, sticky);
-
-// Whether the quick suggest feature in the urlbar is enabled.
-pref("browser.urlbar.quicksuggest.enabled", false);
-
-// Ranking mode of QuickSuggest. Currently used for relevance ranking
-// experimentation. It can be any of "default", "interest", and "random".
-pref("browser.urlbar.quicksuggest.rankingMode", "default");
-
-// Whether Firefox Suggest will use the new Rust backend instead of the original
-// JS backend.
-pref("browser.urlbar.quicksuggest.rustEnabled", true);
-
-// The index of sponsored Firefox Suggest results within the Firefox Suggest
-// section when "Show search suggestions ahead of browsing history in address bar
-// results" is checked. When not checked, the index is hardcoded as -1. Negative
-// indexes are relative to the end of the section.
-pref("browser.urlbar.quicksuggest.sponsoredIndex", 0);
-pref("browser.urlbar.quicksuggest.nonSponsoredIndex", -1);
-
-// Whether non-sponsored quick suggest results are subject to impression
-// frequency caps.
-pref("browser.urlbar.quicksuggest.impressionCaps.nonSponsoredEnabled", false);
-
-// Whether sponsored quick suggest results are subject to impression frequency
-// caps.
-pref("browser.urlbar.quicksuggest.impressionCaps.sponsoredEnabled", false);
-
-// When non-zero, this is the character-count threshold (inclusive) for showing
-// AMP suggestions as top picks. If an AMP suggestion is triggered by a keyword
-// at least this many characters long, it will be shown as a top pick.
-pref("browser.urlbar.quicksuggest.ampTopPickCharThreshold", 5);
-
-// The minimum score a top-pick AMP suggestion must have to be shown with the
-// large-icon UI treatment used for other top picks, as a decimal string (e.g.,
-// "1.0"). If it's an empty string or otherwise can't be parsed with parseFloat,
-// the small-icon UI treatment will be used.
-pref("browser.urlbar.quicksuggest.ampTopPickScoreForLargeIcon", "");
-
-// The matching strategy for AMP suggestions. Zero is the usual default
-// exact-keyword strategy. Other values are the integers defined on
-// `AmpMatchingStrategy` in `RustSuggest.sys.mjs` (corresponding to the
-// `AmpMatchingStrategy` enum in the Rust component coerced to a 1-based integer
-// value).
-pref("browser.urlbar.quicksuggest.ampMatchingStrategy", 0);
-
-// Comma-separated list of Suggest dynamic suggestion types to enable.
-pref("browser.urlbar.quicksuggest.dynamicSuggestionTypes", "");
-
-// Whether Suggest will use the ML backend in addition to Rust.
-pref("browser.urlbar.quicksuggest.mlEnabled", false);
-
-// How long to wait in seconds after startup before initializing the Suggest ML
-// backend.
-pref("browser.urlbar.quicksuggest.mlInitDelaySeconds", 0);
-
-// Which Suggest settings to show in the settings UI, when Suggest is enabled.
-// See `QuickSuggest.SETTINGS_UI` for values.
-pref("browser.urlbar.quicksuggest.settingsUi", 1);
 
 // Whether unit conversion is enabled.
 pref("browser.urlbar.unitConversion.enabled", true);
@@ -570,28 +448,6 @@ pref("browser.urlbar.keepPanelOpenDuringImeComposition", false);
 // Whether Firefox Suggest group labels are shown in the urlbar view.
 pref("browser.urlbar.groupLabels.enabled", true);
 
-// The Merino endpoint URL, not including parameters.
-pref("browser.urlbar.merino.endpointURL", "https://merino.services.mozilla.com/api/v1/suggest");
-
-// OHTTP config URL for Merino requests
-pref("browser.urlbar.merino.ohttpConfigURL", "https://ohttp-gateway-merino.services.mozilla.com/ohttp-configs");
-
-// OHTTP relay URL for Merino requests
-pref("browser.urlbar.merino.ohttpRelayURL", "https://ohttp-merino.mozilla.fastly-edge.com");
-
-// Timeout for Merino fetches (ms).
-pref("browser.urlbar.merino.timeoutMs", 500);
-
-// Comma-separated list of providers to request from Merino
-pref("browser.urlbar.merino.providers", "");
-
-// Merino endpoint prefs to be used for weather widgets
-pref("browser.urlbar.merino.weather.reportEndpointURL", "https://merino.services.mozilla.com/api/v1/suggest");
-pref("browser.urlbar.merino.weather.hourlyEndpointURL", "https://merino.services.mozilla.com/api/v1/weather/hourly-forecasts");
-
-// Comma-separated list of client variants to send to Merino
-pref("browser.urlbar.merino.clientVariants", "");
-
 // OHTTP hpke for DAP
 pref("dap.ohttp.hpke", "gAAgJSO22Y3HKzRSese15JtQVuuFfOIcTrZ56lQ5kDQwS0oABAABAAE");
 
@@ -600,114 +456,6 @@ pref("dap.ohttp.relayURL", "https://mozilla-ohttp-dap.mozilla.fastly-edge.com/")
 
 // Enable site specific search result.
 pref("browser.urlbar.contextualSearch.enabled", true);
-
-// Feature gate pref for addon suggestions in the urlbar.
-pref("browser.urlbar.addons.featureGate", false);
-
-// If `browser.urlbar.addons.featureGate` is true, this controls whether
-// addons suggestions are turned on.
-pref("browser.urlbar.suggest.addons", true);
-
-// Feature gate pref for MDN suggestions in the urlbar.
-pref("browser.urlbar.mdn.featureGate", false);
-
-// The minimum prefix length of a mdn keyword the user must type to trigger the
-// suggestion.
-pref("browser.urlbar.mdn.minKeywordLength", 0);
-
-// If `browser.urlbar.mdn.featureGate` is true, this controls whether
-// mdn suggestions are turned on.
-pref("browser.urlbar.suggest.mdn", true);
-
-// Feature gate pref for Yelp suggestions in the urlbar.
-pref("browser.urlbar.yelp.featureGate", false);
-
-// The minimum prefix length of a Yelp keyword the user must type to trigger the
-// suggestion. 0 means the min length should be taken from Nimbus.
-pref("browser.urlbar.yelp.minKeywordLength", 4);
-
-// Whether Yelp suggestions should be shown as top picks.
-pref("browser.urlbar.yelp.priority", false);
-
-// Whether Yelp suggestions will be served from the Suggest ML backend instead
-// of Rust.
-pref("browser.urlbar.yelp.mlEnabled", false);
-
-// Whether to distinguish service type subjects. If true, we show special titile
-// for the suggestion.
-pref("browser.urlbar.yelp.serviceResultDistinction", false);
-
-// If `browser.urlbar.yelp.featureGate` is true, this controls whether
-// Yelp suggestions are turned on.
-pref("browser.urlbar.suggest.yelp", true);
-
-// Feature gate pref for Fakespot suggestions in the urlbar.
-// TODO Bug 1982966: Remove this after all experiments and rollouts using it
-// finish.
-pref("browser.urlbar.fakespot.featureGate", false);
-
-// The minimum prefix length of addons keyword the user must type to trigger
-// the suggestion. 0 means the min length should be taken from Nimbus.
-pref("browser.urlbar.addons.minKeywordLength", 0);
-
-// Feature gate pref for AMP suggestions in the urlbar.
-pref("browser.urlbar.amp.featureGate", false);
-
-// The minimum prefix length of an AMP keyword the user must type to trigger the
-// suggestion.
-pref("browser.urlbar.amp.minKeywordLength", 0);
-
-// If `browser.urlbar.amp.featureGate` is true, this controls whether AMP
-// suggestions are turned on.
-pref("browser.urlbar.suggest.amp", true);
-
-// Feature gate pref for Wikipedia suggestions in the urlbar (part of Firefox
-// Suggest).
-pref("browser.urlbar.wikipedia.featureGate", false);
-
-// If `browser.urlbar.wikipedia.featureGate` is true, this controls whether
-// Wikipedia suggestions are turned on.
-pref("browser.urlbar.suggest.wikipedia", true);
-
-// Controls whether realtime opt-in suggestions are turned on.
-pref("browser.urlbar.suggest.realtimeOptIn", true);
-
-// Feature gate pref for stock market suggestions in the urlbar.
-pref("browser.urlbar.market.featureGate", false);
-
-// The minimum prefix length of a market keyword the user must type to trigger
-// the suggestion. 0 means the min length should be taken from Nimbus or remote
-// settings.
-pref("browser.urlbar.market.minKeywordLength", 0);
-
-// Feature gate pref for important-dates suggestions in the urlbar.
-pref("browser.urlbar.importantDates.featureGate", false);
-
-// If `browser.urlbar.importantDates.featureGate` is true, this controls whether
-// important-dates suggestions are turned on.
-pref("browser.urlbar.suggest.importantDates", true);
-
-// Feature gate pref for Yelp realtime suggestions in the urlbar.
-pref("browser.urlbar.yelpRealtime.featureGate", false);
-
-// If `browser.urlbar.yelpRealtime.featureGate` is true, this controls whether
-// Yelp realtime suggestions are turned on.
-pref("browser.urlbar.suggest.yelpRealtime", true);
-
-// The minimum prefix length of a Yelp keyword the user must type to trigger
-// the suggestion. 0 means the min length should be taken from Nimbus or remote
-// settings.
-pref("browser.urlbar.yelpRealtime.minKeywordLength", 0);
-
-// Feature gate pref for flight status suggestions in the urlbar.
-pref("browser.urlbar.flightStatus.featureGate", false);
-
-// Feature gate pref for sports suggestions in the urlbar.
-pref("browser.urlbar.sports.featureGate", false);
-
-// If `browser.urlbar.sports.featureGate` is true, this controls whether sports
-// suggestions are turned on.
-pref("browser.urlbar.suggest.sports", true);
 
 // Timestamp of the time the user last performed a search via the urlbar
 // so that experiments can target users who have / have not performed
@@ -3056,7 +2804,6 @@ pref("browser.contentsharing.enabled", false);
 
 // When enabled, Firefox ignores the distribution.ini file if global.id is MozillaOnline.
 pref("distribution.mozillaonline.ignore", true);
-
 
 // Preserve standard form metadata for WebExtensions.
 pref("dom.forms.autocomplete.formautofill", true);

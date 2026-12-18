@@ -91,9 +91,7 @@ user_pref("browser.ml.enable", false);
 user_pref("browser.newtabpage.activity-stream.testing.shouldInitializeFeeds", false);
 user_pref("browser.search.update", false);
 user_pref("browser.translations.enable", false);
-user_pref("browser.urlbar.merino.endpointURL", "");
-user_pref("browser.urlbar.merino.ohttpConfigURL", "");
-user_pref("browser.urlbar.merino.ohttpRelayURL", "");
+
 user_pref("browser.urlbar.suggest.searches", false);
 user_pref("datareporting.policy.dataSubmissionPolicyAccepted", false);
 user_pref("datareporting.usage.uploadEnabled", false);

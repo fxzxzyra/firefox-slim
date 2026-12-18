@@ -38,7 +38,6 @@ process-boundary
 message-path
 utilities
 telemetry
-firefox-suggest-telemetry
 debugging
 ranking
 dynamic-result-types

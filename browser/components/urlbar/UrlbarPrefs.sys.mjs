@@ -36,22 +36,7 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   // Whether we announce to screen readers when tab-to-search results are
   // inserted.
   ["accessibility.tabToSearch.announceResults", true],
-  // Feature gate pref for addon suggestions in the urlbar.
-  ["addons.featureGate", false],
-  // The minimum prefix length of an addons keyword the user must type to
-  // trigger the suggestion.
-  ["addons.minKeywordLength", 0],
-  // The number of times the user has clicked the "Show less frequently" command
-  // for addon suggestions.
-  ["addons.showLessFrequentlyCount", 0],
-  // Feature gate pref for AMP suggestions in the urlbar.
-  ["amp.featureGate", false],
-  // The minimum prefix length of an AMP keyword the user must type to trigger
-  // the suggestion.
-  ["amp.minKeywordLength", 0],
-  // The number of times the user has clicked the "Show less frequently" command
-  // for AMP suggestions.
-  ["amp.showLessFrequentlyCount", 0],
+
   // "Autofill" is the name of the feature that automatically completes domains
   // and URLs that the user has visited as the user is typing them in the urlbar
   // textbox.  If false, autofill will be disabled.
@@ -138,15 +123,7 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   ["extension.omnibox.timeout", 3000],
   // When true, `javascript:` URLs are not included in search results.
   ["filter.javascript", true],
-  // Feature gate pref for flight status suggestions in the urlbar.
-  ["flightStatus.featureGate", false],
-  // The minimum prefix length of a flight status keyword the user must type to
-  // trigger the suggestion. 0 means the min length should be taken from Nimbus
-  // or remote settings.
-  ["flightStatus.minKeywordLength", 0],
-  // The number of times the user has clicked the "Show less frequently" command
-  // for flight status suggestions.
-  ["flightStatus.showLessFrequentlyCount", 0],
+
   // Focus the content document when pressing the Escape key, if there's no
   // remaining typed history.
   ["focusContentDocumentOnEsc", true],
@@ -157,10 +134,6 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   // future.
   ["groupLabels.enabled", true],
 
-  // Feature gate pref for important-dates suggestions in the urlbar.
-  ["importantDates.featureGate", false],
-  // Set default intent threshold value of 0.5
-  ["intentThreshold", [0.5, "float"]],
   // When true, in-process (chrome) `<moz-urlbar>` instances route through the
   // Urlbar actor's message-passing path instead of holding a direct
   // UrlbarParentController reference, exercising the same wire path a
@@ -176,15 +149,7 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   // Enable a certain level of urlbar logging to the Browser Console. See
   // ConsoleInstance.webidl.
   ["loglevel", "Error"],
-  // Feature gate pref for stock market suggestions in the urlbar.
-  ["market.featureGate", false],
-  // The minimum prefix length of a market keyword the user must type to
-  // trigger the suggestion. 0 means the min length should be taken from Nimbus
-  // or remote settings.
-  ["market.minKeywordLength", 0],
-  // The number of times the user has clicked the "Show less frequently" command
-  // for Market suggestions.
-  ["market.showLessFrequentlyCount", 0],
+
   // As a user privacy measure, don't fetch results from remote services for
   // searches that start by pasting a string longer than this. The pref name
   // indicates search suggestions, but this is used for all remote results.
@@ -193,36 +158,7 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   ["maxHistoricalSearchSuggestions", 0],
   // The maximum number of results in the urlbar popup.
   ["maxRichResults", 10],
-  // Feature gate pref for mdn suggestions in the urlbar.
-  ["mdn.featureGate", true],
-  // The minimum prefix length of a mdn keyword the user must type to trigger
-  // the suggestion.
-  ["mdn.minKeywordLength", 0],
-  // If defined and non-zero, this is the maximum number of times the user
-  // will be able to click the "Show less frequently" command for mdn
-  // suggestions. If undefined or zero, the user will be able to click the
-  // command without any limit.
-  ["mdn.showLessFrequentlyCap", 0],
-  // The number of times the user has clicked the "Show less frequently" command
-  // for mdn suggestions.
-  ["mdn.showLessFrequentlyCount", 0],
-  // Comma-separated list of client variants to send to Merino
-  ["merino.clientVariants", ""],
-  // The Merino endpoint URL, not including parameters.
-  ["merino.endpointURL", ""],
-  // OHTTP config URL for Merino requests.
-  ["merino.ohttpConfigURL", ""],
-  // OHTTP relay URL for Merino requests.
-  ["merino.ohttpRelayURL", ""],
-  // Comma-separated list of providers to request from Merino
-  ["merino.providers", ""],
-  // Timeout for Merino fetches (ms).
-  ["merino.timeoutMs", 500],
-  // Merino endpoint prefs to be used for weather widgets
-  ["merino.weather.reportEndpointURL", ""],
-  ["merino.weather.hourlyEndpointURL", ""],
-  // Set default NER threshold value of 0.5
-  ["nerThreshold", [0.5, "float"]],
+
   // Feature gate pref for the <moz-urlbar> on about:newtab and about:home. When
 
   // Layout variant A of the New Tab search bar. Only takes effect while
@@ -252,68 +188,7 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   ["quickactions.minimumSearchString", 3],
   // Whether we show the Actions section in about:preferences.
   ["quickactions.showPrefs", false],
-  // When non-zero, this is the character-count threshold (inclusive) for
-  // showing AMP suggestions as top picks. If an AMP suggestion is triggered by
-  // a keyword at least this many characters long, it will be shown as a top
-  // pick.
-  ["quicksuggest.ampTopPickCharThreshold", 5],
-  // The minimum score a top-pick AMP suggestion must have to be shown with the
-  // large-icon UI treatment used for other top picks, as a decimal string
-  // (e.g., "1.0"). If it's an empty string or otherwise can't be parsed with
-  // parseFloat, the small-icon UI treatment will be used.
-  ["quicksuggest.ampTopPickScoreForLargeIcon", ""],
-  // Comma-separated list of Suggest dynamic suggestion types to enable.
-  ["quicksuggest.dynamicSuggestionTypes", ""],
-  // Global toggle for whether the quick suggest feature is enabled, i.e.,
-  // sponsored and recommended results related to the user's search string.
-  ["quicksuggest.enabled", false],
-  // Whether non-sponsored quick suggest results are subject to impression
-  // frequency caps. This pref is a fallback for the Nimbus variable
-  // `quickSuggestImpressionCapsNonSponsoredEnabled`.
-  ["quicksuggest.impressionCaps.nonSponsoredEnabled", false],
-  // Whether sponsored quick suggest results are subject to impression frequency
-  // caps. This pref is a fallback for the Nimbus variable
-  // `quickSuggestImpressionCapsSponsoredEnabled`.
-  ["quicksuggest.impressionCaps.sponsoredEnabled", false],
-  // JSON'ed object of quick suggest impression stats. Used for implementing
-  // impression frequency caps for quick suggest suggestions.
-  ["quicksuggest.impressionCaps.stats", ""],
-  // If the user has gone through a quick suggest prefs migration, then this
-  // pref will have a user-branch value that records the latest prefs version.
-  // See `QuickSuggest` for details on each version.
-  ["quicksuggest.migrationVersion", 0],
-  // Whether Suggest will use the ML backend in addition to Rust.
-  ["quicksuggest.mlEnabled", false],
-  // NOTE: You should most likely access this pref via its Nimbus variable
-  // instead: `UrlbarPrefs.get("quickSuggestOnlineAvailable"). It's listed here
-  // mainly so tests can access it easily via `UrlbarPrefs`.
-  //
-  // Whether online Suggest is available to the user. This is only relevant when
-  // Suggest overall is enabled.
-  ["quicksuggest.online.available", false],
-  // Whether online Suggest is enabled for the user. This is only relevant when
-  // Suggest overall is enabled and online Suggest is available to the user.
-  ["quicksuggest.online.enabled", true],
-  // The last time (as seconds) the user selected 'Not Now' on Realtime
-  // suggestion opt-in result.
-  ["quicksuggest.realtimeOptIn.notNowTimeSeconds", 0],
-  // Period until reshow Realtime suggestion opt-in after selecting "Not Now".
-  ["quicksuggest.realtimeOptIn.notNowReshowAfterPeriodDays", 7],
-  // The type of Realtime suggestion that the user selected 'Not Now' as CSV.
-  ["quicksuggest.realtimeOptIn.notNowTypes", ""],
-  // The type of Realtime suggestion that the user selected 'Dismiss' as CSV.
-  ["quicksuggest.realtimeOptIn.dismissTypes", ""],
-  // Whether Firefox Suggest will use the new Rust backend instead of the
-  // original JS backend.
-  ["quicksuggest.rustEnabled", true],
-  // The Suggest Rust backend will ingest remote settings every N seconds as
-  // defined by this pref. Ingestion uses nsIUpdateTimerManager so the interval
-  // will persist across app restarts. The default value is 24 hours, same as
-  // the interval used by the desktop remote settings client.
-  ["quicksuggest.rustIngestIntervalSeconds", 60 * 60 * 24],
-  // Which Suggest settings to show in the settings UI. See
-  // `QuickSuggest.SETTINGS_UI` for values.
-  ["quicksuggest.settingsUi", 0],
+
   // We only show recent searches within the past 3 days by default.
   // Stored as a string as some code handle timestamp sized int's.
   ["recentsearches.expirationMs", (1000 * 60 * 60 * 24 * 3).toString()],
@@ -380,21 +255,7 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   ["speculativeConnect.enabled", true],
   // If true, top sites may include sponsored ones.
   ["sponsoredTopSites", false],
-  // Feature gate pref for realtime sports suggestions in the urlbar.
-  ["sports.featureGate", false],
-  // The minimum prefix length of sports keyword the user must type to trigger
-  // the suggestion. 0 means the min length should be taken from Nimbus or
-  // remote settings.
-  ["sports.minKeywordLength", 0],
-  // The number of times the user has clicked the "Show less frequently" command
-  // for sports suggestions.
-  ["sports.showLessFrequentlyCount", 0],
-  // If `browser.urlbar.addons.featureGate` is true, this controls whether
-  // addon suggestions are turned on.
-  ["suggest.addons", true],
-  // If `browser.urlbar.amp.featureGate` is true, this controls whether AMP
-  // suggestions are turned on.
-  ["suggest.amp", true],
+
   // Whether results will include the user's bookmarks.
   ["suggest.bookmark", true],
   // Whether results will include a calculator.
@@ -403,30 +264,15 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   ["suggest.clipboard", true],
   // Whether results will include search engines (e.g. tab-to-search).
   ["suggest.engines", true],
-  // If `browser.urlbar.flightStatus.featureGate` is true, this controls whether
-  // flight status suggestions are turned on.
-  ["suggest.flightStatus", true],
+
   // Whether results will include the user's history.
   ["suggest.history", true],
-  // If `browser.urlbar.importantDates.featureGate` is true, this controls
-  // whether important-dates suggestions are turned on.
-  ["suggest.importantDates", true],
-  // Whether results will include Market suggestions.
-  ["suggest.market", true],
-  // If `browser.urlbar.mdn.featureGate` is true, this controls whether
-  // mdn suggestions are turned on.
-  ["suggest.mdn", true],
+
   // Whether results will include switch-to-tab results.
   ["suggest.openpage", true],
   // Whether results will include QuickActions in the default search mode.
   ["suggest.quickactions", false],
-  // Whether results will include Suggest suggestions.
-  ["suggest.quicksuggest.all", false],
-  // Whether results will include sponsored Suggest suggestions. Only relevant
-  // if the `all` pref is true.
-  ["suggest.quicksuggest.sponsored", false],
-  // Whether results will include Realtime suggestion opt-in result.
-  ["suggest.realtimeOptIn", true],
+
   // If `browser.urlbar.recentsearches.featureGate` is true, this controls whether
   // recentsearches are turned on.
   ["suggest.recentsearches", true],
@@ -435,8 +281,7 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   ["suggest.remotetab", true],
   // Whether results will include search suggestions.
   ["suggest.searches", false],
-  // Whether results will include realtime sports suggestions.
-  ["suggest.sports", true],
+
   // If `browser.urlbar.temporal.featureGate` is true, this controls whether
   // temporal search suggestions are turned on.
   ["suggest.temporal", true],
@@ -448,18 +293,7 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   // If `browser.urlbar.trending.featureGate` is true, this controls whether
   // trending suggestions are turned on.
   ["suggest.trending", true],
-  // If `browser.urlbar.weather.featureGate` is true, this controls whether
-  // weather suggestions are turned on.
-  ["suggest.weather", true],
-  // If `browser.urlbar.wikipedia.featureGate` is true, this controls whether
-  // Wikipedia suggestions are turned on.
-  ["suggest.wikipedia", true],
-  // If `browser.urlbar.yelp.featureGate` is true, this controls whether
-  // Yelp suggestions are turned on.
-  ["suggest.yelp", true],
-  // If `browser.urlbar.yelpRealtime.featureGate` is true, this controls whether
-  // Yelp realtime suggestions are turned on.
-  ["suggest.yelpRealtime", true],
+
   // Whether history results with the same title and URL excluding the ref
   // will be deduplicated.
   ["deduplication.enabled", true],
@@ -518,44 +352,7 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   ["unifiedSearchButton.always", false],
   // Whether or not we show history and other results while in searchMode.
   ["unifiedSearchButton.historyInSearchMode", false],
-  // Feature gate pref for weather suggestions in the urlbar.
-  ["weather.featureGate", true],
-  // The minimum prefix length of a weather keyword the user must type to
-  // trigger the suggestion. 0 means the min length should be taken from Nimbus
-  // or remote settings.
-  ["weather.minKeywordLength", 0],
-  // The number of times the user has clicked the "Show less frequently" command
-  // for weather suggestions.
-  ["weather.showLessFrequentlyCount", 0],
-  // Feature gate pref for Wikipedia suggestions (part of Suggest).
-  ["wikipedia.featureGate", false],
-  // Feature gate pref for Yelp suggestions in the urlbar.
-  ["yelp.featureGate", false],
-  // The minimum prefix length of a Yelp keyword the user must type to trigger
-  // the suggestion. 0 means the min length should be taken from Nimbus.
-  ["yelp.minKeywordLength", 4],
-  // Whether Yelp suggestions will be served from the Suggest ML backend instead
-  // of Rust.
-  ["yelp.mlEnabled", false],
-  // Whether Yelp suggestions should be shown as top picks. This is a fallback
-  // pref for the `yelpSuggestPriority` Nimbus variable.
-  ["yelp.priority", false],
-  // Whether to distinguish service type subjects. If true, we show special
-  // titile for the suggestion. This is a fallback pref for the
-  // `yelpServiceResultDistinction` Nimbus variable.
-  ["yelp.serviceResultDistinction", false],
-  // The number of times the user has clicked the "Show less frequently" command
-  // for Yelp suggestions.
-  ["yelp.showLessFrequentlyCount", 0],
-  // Feature gate pref for Yelp realtime suggestions in the urlbar.
-  ["yelpRealtime.featureGate", false],
-  // The minimum prefix length of a Yelp keyword the user must type to trigger
-  // the suggestion. 0 means the min length should be taken from Nimbus or remote
-  // settings.
-  ["yelpRealtime.minKeywordLength", 0],
-  // The number of times the user has clicked the "Show less frequently" command
-  // for Yelp realtime suggestions.
-  ["yelpRealtime.showLessFrequentlyCount", 0],
+
 ]);
 
 // This is defined separately to PREF_URLBAR_DEFAULTS, to avoid re-indenting
@@ -579,20 +376,6 @@ const PREF_OTHER_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
 ]);
 
 const PREF_OTHER_DEFAULTS_MAP = new Map(PREF_OTHER_DEFAULTS);
-
-// Default values for Nimbus urlbar variables that do not have fallback prefs.
-// Variables with fallback prefs do not need to be defined here because their
-// defaults are the values of their fallbacks.
-const NIMBUS_DEFAULTS = {
-  addonsShowLessFrequentlyCap: 0,
-  quickSuggestScoreMap: null,
-  realtimeMinKeywordLength: null,
-  realtimeShowLessFrequentlyCap: null,
-  weatherKeywordsMinimumLength: null,
-  weatherShowLessFrequentlyCap: null,
-  yelpMinKeywordLength: null,
-  yelpSuggestNonPriorityIndex: null,
-};
 
 // Maps preferences under browser.urlbar.suggest to behavior names, as defined
 // in mozIPlacesAutoComplete.
@@ -867,28 +650,6 @@ class Preferences {
   }
 
   /**
-   * Adds a value to a preference that handles multiple comma-separated values.
-   * Throws an error if the preference does not have a comma-separated value.
-   *
-   * @param {string} pref
-   *   The name of the preference to set.
-   * @param {any} value
-   *   The preference value.
-   */
-  add(pref, value) {
-    let maybeSet = this._getPrefValue(pref);
-
-    if (!(maybeSet instanceof Set)) {
-      throw new Error(
-        `The pref ${pref} should handle the values as Set but '${typeof maybeSet}'`
-      );
-    }
-
-    maybeSet.add(value);
-    this.set(pref, [...maybeSet].join(","));
-  }
-
-  /**
    * Clears the value for the preference with the given name.
    *
    * @param {string} pref
@@ -1102,9 +863,7 @@ class Preferences {
 
   get _nimbus() {
     if (!this.__nimbus) {
-      this.__nimbus = lazy.NimbusFeatures.urlbar.getAllVariables({
-        defaultValues: NIMBUS_DEFAULTS,
-      });
+      this.__nimbus = lazy.NimbusFeatures.urlbar.getAllVariables();
     }
     return this.__nimbus;
   }
@@ -1164,9 +923,7 @@ class Preferences {
       }
       case "exposureResults":
       case "keywordExposureResults":
-      case "quicksuggest.dynamicSuggestionTypes":
-      case "quicksuggest.realtimeOptIn.dismissTypes":
-      case "quicksuggest.realtimeOptIn.notNowTypes":
+
         return new Set(
           this._readPref(pref)
             .split(",")

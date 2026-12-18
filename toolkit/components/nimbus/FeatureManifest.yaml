@@ -241,19 +241,6 @@ urlbar:
       fallbackPref: browser.urlbar.quickactions.timesToShowOnboardingLabel
       description: >-
         The number of times a user should be shown the actions onboarding label.
-    addonsFeatureGate:
-      type: boolean
-      fallbackPref: browser.urlbar.addons.featureGate
-      description: >-
-        Feature gate that controls whether all aspects of the addons suggestion
-        feature are exposed to the user.
-    addonsShowLessFrequentlyCap:
-      type: int
-      description: >-
-        If defined and non-zero, this is the maximum number of times the user
-        will be able to click the "Show less frequently" command for addon
-        suggestions. If undefined or zero, the user will be able to click the
-        command without any limit.
     allowSearchSuggestionsForSimpleOrigins:
       type: boolean
       fallbackPref: browser.urlbar.allowSearchSuggestionsForSimpleOrigins
@@ -262,21 +249,6 @@ urlbar:
         that look like possible simple origins like "mozilla.org". Search
         suggestions will remain prohibited for search strings that look like
         more complex origins that include userinfo or ports or are IP addresses.
-    ampFeatureGate:
-      type: boolean
-      fallbackPref: browser.urlbar.amp.featureGate
-      description: >-
-        Feature gate that controls whether all aspects of the AMP suggestions
-        feature are exposed to the user.
-    ampMatchingStrategy:
-      type: int
-      fallbackPref: browser.urlbar.quicksuggest.ampMatchingStrategy
-      description: >-
-        The matching strategy for AMP suggestions. Leave undefined or set to
-        zero to use the usual default exact-keyword strategy. Otherwise set to
-        an integer value defined on `AmpMatchingStrategy` in
-        `RustSuggest.sys.mjs` (corresponding to the `AmpMatchingStrategy` enum
-        in the Rust component coerced to a 1-based integer value).
     autoFillAdaptiveHistoryEnabled:
       type: boolean
       setPref:
@@ -347,26 +319,6 @@ urlbar:
       description: >-
         Feature gate that controls whether result deduplication in the urlbar
         is enabled.
-    # TODO Bug 1982966: Remove this after all experiments and rollouts using it
-    # finish.
-    fakespotFeatureGate:
-      type: boolean
-      fallbackPref: browser.urlbar.fakespot.featureGate
-      description: >-
-        Feature gate that controls whether all aspects of the Fakespot suggestion
-        feature are exposed to the user.
-    flightStatusFeatureGate:
-      type: boolean
-      fallbackPref: browser.urlbar.flightStatus.featureGate
-      description: >-
-        Feature gate that controls whether all aspects of flight status suggestions
-        feature are exposed to the user.
-    importantDatesFeatureGate:
-      type: boolean
-      fallbackPref: browser.urlbar.importantDates.featureGate
-      description: >-
-        Feature gate that controls whether all aspects of the important dates
-        suggestion feature are exposed to the user.
     keywordExposureResults:
       type: string
       setPref:
@@ -376,58 +328,9 @@ urlbar:
         Comma-separated list of result types that should trigger
         keyword-exposure telemetry. Keyword exposures can be recorded along with
         result exposures. To enable keyword exposures for a result type, you
-        must add it both to this variable and to `exposureResults`. The only
-        exception is the "rust_exposure" result type, which can be added to this
-        variable even if it's not in `exposureResults` since it's enabled by
-        setting the `quickSuggestExposureSuggestionTypes` variable. Keyword
+        must add it both to this variable and to `exposureResults`. Keyword
         exposures are recorded in the `urlbar-keyword-exposure` ping. See that
         ping's description for more.
-    marketFeatureGate:
-      type: boolean
-      fallbackPref: browser.urlbar.market.featureGate
-      description: >-
-        Feature gate that controls whether all aspects of the stock market
-        suggestions feature are exposed to the user.
-    mdnFeatureGate:
-      type: boolean
-      setPref:
-        branch: default
-        pref: browser.urlbar.mdn.featureGate
-      description: >-
-        Feature gate that controls whether all aspects of the mdn suggestion
-        feature are exposed to the user.
-    merinoClientVariants:
-      type: string
-      fallbackPref: browser.urlbar.merino.clientVariants
-      description: >-
-        Comma separated list of client variants to report to the Merino server.
-        May impact server behavior.
-    merinoEndpointURL:
-      type: string
-      fallbackPref: browser.urlbar.merino.endpointURL
-      description: >-
-        The Merino endpoint URL, not including parameters. An empty string will
-        cause Firefox not to fetch from Merino.
-    merinoOhttpConfigURL:
-      type: string
-      fallbackPref: browser.urlbar.merino.ohttpConfigURL
-      description: >-
-        OHTTP config URL for Merino requests.
-    merinoOhttpRelayURL:
-      type: string
-      fallbackPref: browser.urlbar.merino.ohttpRelayURL
-      description: >-
-        OHTTP relay URL for Merino requests.
-    merinoProviders:
-      type: string
-      fallbackPref: browser.urlbar.merino.providers
-      description: >-
-        Comma-separated list of providers to request from the Merino server.
-        Merino will return suggestions only for these providers.
-    merinoTimeoutMs:
-      type: int
-      fallbackPref: browser.urlbar.merino.timeoutMs
-      description: Timeout for Merino fetches (ms)
     exposureResults:
       type: string
       setPref:
@@ -447,156 +350,6 @@ urlbar:
         branch: user
       description: >-
         Boolean used to determine if the results defined in `exposureResults` should be shown in search results. Should be false for Control branch of an experiment.
-    quickSuggestAmpTopPickCharThreshold:
-      type: int
-      fallbackPref: browser.urlbar.quicksuggest.ampTopPickCharThreshold
-      description: >-
-        Character-count threshold (inclusive) for showing AMP suggestions as top
-        picks. If the user's query matches an AMP suggestion and the query is at
-        least this many characters long, the suggestion will be shown as a top
-        pick. Set to zero to disable.
-    quickSuggestAmpTopPickScoreForLargeIcon:
-      type: string
-      setPref:
-        branch: default
-        pref: browser.urlbar.quicksuggest.ampTopPickScoreForLargeIcon
-      description: >-
-        The minimum score a top-pick AMP suggestion must have to be shown with
-        the large-icon UI treatment used for other top picks, as a decimal
-        string (e.g., "1.0"). If it's an empty string or otherwise can't be
-        parsed with parseFloat, the small-icon UI treatment will be used.
-    quickSuggestDynamicSuggestionTypes:
-      type: string
-      setPref:
-        pref: browser.urlbar.quicksuggest.dynamicSuggestionTypes
-        branch: user
-      description: >-
-        Comma-separated list of Suggest dynamic suggestion types to enable. Set
-        this variable to the `suggestion_type` defined in the remote settings
-        record that contains your suggestions. If you want to enable multiple
-        suggestion types, separate them with commas. One particular intended use
-        of this variable is to deliver hidden-exposure suggestions for testing
-        potential exposures. Hidden-exposure suggestions trigger exposure
-        telemetry based on a set of keywords you provide but they are never
-        visible. If you are testing multiple types of hidden-exposure
-        suggestions, consider using one experiment branch per type, especially
-        if you are also enabling keyword exposures. Exposure suggestions are
-        recorded in telemetry with the "rust_exposure" result type. It's not
-        necessary to include "rust_exposure" in `exposureResults`. Unless you
-        are testing other results in the same experiment branch, it's also not
-        necessary to set `showExposureResults: false`. To also record keyword
-        exposures, include "rust_exposure" in `keywordExposureResults`.
-    quickSuggestEnabled:
-      type: boolean
-      fallbackPref: browser.urlbar.quicksuggest.enabled
-      description: >-
-        Gate for the Firefox Suggest feature as a whole. If false, the Firefox
-        Suggest preferences UI and Suggest suggestions will not be shown. If
-        true, the preferences UI will be shown, and the user can turn
-        suggestions on or off.
-    quickSuggestImpressionCapsSponsoredEnabled:
-      type: boolean
-      fallbackPref: browser.urlbar.quicksuggest.impressionCaps.sponsoredEnabled
-      description: Whether sponsored suggestions are subject to impression frequency caps. If false, sponsored suggestions can be shown an unlimited number of times over any given period. If true, sponsored suggestion impressions will be subject to the caps in the remote settings configuration.
-    quickSuggestImpressionCapsNonSponsoredEnabled:
-      type: boolean
-      fallbackPref: browser.urlbar.quicksuggest.impressionCaps.nonSponsoredEnabled
-      description: Whether non-sponsored suggestions are subject to impression frequency caps. If false, non-sponsored suggestions can be shown an unlimited number of times over any given period. If true, non-sponsored suggestion impressions will be subject to the caps in the remote settings configuration.
-    quickSuggestMlInitDelaySeconds:
-      type: int
-      fallbackPref: browser.urlbar.quicksuggest.mlInitDelaySeconds
-      description: >-
-        How long to wait in seconds after startup before initializing the
-        Suggest ML backend.
-    quickSuggestMlEnabled:
-      type: boolean
-      fallbackPref: browser.urlbar.quicksuggest.mlEnabled
-      description: >-
-        Whether Suggest will use the ML backend in addition to Rust.
-    quickSuggestNonSponsoredEnabled:
-      type: boolean
-      description: >-
-        Deprecated: In 146 and later this variable no longer does anything. It
-        should be removed once all current experiments that use it finish.
-    quickSuggestNonSponsoredIndex:
-      type: int
-      fallbackPref: browser.urlbar.quicksuggest.nonSponsoredIndex
-      description: >-
-        The index of non-sponsored QuickSuggest results within the general
-        group. A negative index is relative to the end of the group
-    quickSuggestOnlineAvailable:
-      type: boolean
-      fallbackPref: browser.urlbar.quicksuggest.online.available
-      description: >-
-        Whether online Suggest should be made available to the user.
-    quickSuggestRankingMode:
-      type: string
-      fallbackPref: browser.urlbar.quicksuggest.rankingMode
-      description: >-
-        Specify the ranking mode for QuickSuggest.
-          - "default": ranking by static scores specified by individual providers.
-          - "interest": ranking by relevance scores provided by `ContentRelevancyManager`.
-          - "random": ranking by randomly selecting a winner out of candidates.
-        Note that this ranking mode can still be overridden by `quickSuggestScoreMap`.
-        If the ranking mode is unspecified or set to any unknown values, it will default
-        to the static score based ranking.
-      enum:
-        - default
-        - interest
-        - random
-    quickSuggestScoreMap:
-      type: json
-      description: >-
-        A JSON object that maps telemetry result types to suggestion scores. If
-        a telemetry result type is present in this map, the client will use the
-        corresponding score as the score for all suggestions of the type,
-        overriding all other sources of scores for the type. In other words,
-        the scores in this map will override scores that are set in remote
-        settings and Merino as well as scores that are hardcoded in the client.
-        Example entries: `"amo": 0.5`, `"adm_sponsored": 0.9`
-    quickSuggestSettingsUi:
-      type: int
-      fallbackPref: browser.urlbar.quicksuggest.settingsUi
-      description: >-
-        When Suggest is enabled, this determines the Suggest settings that will
-        be visible in the settings UI (about:preferences). When Suggest is
-        disabled, this is ignored and Suggest settings are hidden. Possible
-        values:
-        0: (default) Full, all settings will be shown.
-        1: None, no settings will be shown.
-        2: Offline only, settings that pertain to online will be hidden.
-    quickSuggestSponsoredEnabled:
-      type: boolean
-      description: Whether sponsored suggestions should be enabled by default. If this variable is specified, it will override the value implied by the scenario. It will never override the user's local preference to disable (or enable) sponsored suggestions, if the user has already toggled that preference.
-    quickSuggestSponsoredIndex:
-      type: int
-      fallbackPref: browser.urlbar.quicksuggest.sponsoredIndex
-      description: >-
-        The index of sponsored Firefox Suggest results within the Firefox Suggest
-        section when "Show search suggestions ahead of browsing history in
-        address bar results" is checked. When not checked, the index is hardcoded
-        as -1. Negative indexes are relative to the end of the section.
-    quickSuggestSponsoredPriority:
-      type: boolean
-      fallbackPref: browser.urlbar.quicksuggest.sponsoredPriority
-      description: >-
-        Whether or not showing sponsored suggestion as priority.
-        If this variable is true, the following things are processed.
-        * "Sponsored" label is shown as the group label.
-        * Change the suggested index to 1.
-        * Handle as top pick.
-    realtimeMinKeywordLength:
-      type: int
-      description: >-
-        The minimum prefix length of a realtime keyword the user must type to
-        trigger the suggestion.
-    realtimeShowLessFrequentlyCap:
-      type: int
-      description: >-
-        If defined and non-zero, this is the maximum number of times the user
-        will be able to click the "Show less frequently" command for realtime
-        suggestions. If undefined or zero, the user will be able to click the
-        command without any limit.
     recentSearchesFeatureGate:
       type: boolean
       setPref:
@@ -622,12 +375,6 @@ urlbar:
         pref: browser.urlbar.showDebuggingIcons
       description: >-
         Whether or not to show debugging badges on urlbar results favicons.
-    sportsFeatureGate:
-      type: boolean
-      fallbackPref: browser.urlbar.sports.featureGate
-      description: >-
-        Feature gate that controls whether all aspects of the sports suggestions
-        feature are exposed to the user.
     suggestCalculator:
       type: boolean
       setPref:
@@ -659,92 +406,6 @@ urlbar:
       description: >-
         Whether or not to show unit conversion results when a user types a
         valid unit conversion string into the urlbar.
-    weatherFeatureGate:
-      type: boolean
-      fallbackPref: browser.urlbar.weather.featureGate
-      description: >-
-        Feature gate that controls whether all aspects of the weather suggestion
-        feature are exposed to the user.
-    weatherKeywordsMinimumLength:
-      type: int
-      description: >-
-        If defined and non-zero, the weather suggestion will be triggered by
-        typing any prefix of a full weather keyword when the prefix is at least
-        `weatherKeywordsMinimumLength` characters long. If this variable is
-        absent or zero, Firefox will fall back to the minimum length defined in
-        remote settings. If neither Nimbus nor remote settings defines a minimum
-        length, only full keywords will trigger the suggestion.
-    weatherShowLessFrequentlyCap:
-      type: int
-      description: >-
-        If defined and non-zero, this is the maximum number of times the user
-        will be able to click the "Show less frequently" command for weather
-        suggestions. If undefined or zero, the user will be able to click the
-        command without any limit.
-    weatherUiTreatment:
-      type: int
-      fallbackPref: browser.urlbar.weather.uiTreatment
-      description: >-
-        The UI treatment to use for weather suggestions. Possible values:
-        0: (default) Simplest UI with current temperature and location
-        1: Simpler UI, adds current conditions, high/low, and URL
-        2: Full UI, adds forecast
-    wikipediaFeatureGate:
-      type: boolean
-      fallbackPref: browser.urlbar.wikipedia.featureGate
-      description: >-
-        Feature gate that controls whether all aspects of the Wikipedia
-        suggestions feature (part of Firefox Suggest) are exposed to the user.
-    yelpMinKeywordLength:
-      type: int
-      description: >-
-        The minimum prefix length of a Yelp keyword the user must type to
-        trigger the suggestion.
-    yelpMlEnabled:
-      type: boolean
-      fallbackPref: browser.urlbar.yelp.mlEnabled
-      description: >-
-        Whether Yelp suggestions will be served from the Suggest ML backend
-        instead of Rust.
-    yelpFeatureGate:
-      type: boolean
-      fallbackPref: browser.urlbar.yelp.featureGate
-      description: >-
-        Feature gate that controls whether all aspects of the Yelp suggestion
-        feature are exposed to the user.
-    yelpServiceResultDistinction:
-      type: boolean
-      fallbackPref: browser.urlbar.yelp.serviceResultDistinction
-      description: >-
-        Whether to distinguish service type subjects. If true, we show special
-        titile for the suggestion.
-    yelpShowLessFrequentlyCap:
-      type: int
-      fallbackPref: browser.urlbar.yelp.showLessFrequentlyCap
-      description: >-
-        If defined and non-zero, this is the maximum number of times the user
-        will be able to click the "Show less frequently" command for Yelp
-        suggestions. If undefined or zero, the user will be able to click the
-        command without any limit.
-    yelpSuggestNonPriorityIndex:
-      type: int
-      description: >-
-        The group-relative suggestedIndex of Yelp suggestions within the Firefox
-        Suggest section. Ignored when `yelpSuggestPriority` is true.
-    yelpSuggestPriority:
-      type: boolean
-      fallbackPref: browser.urlbar.yelp.priority
-      description: >-
-        Whether or not showing yelp suggestion as priority.
-        If this variable is true, the following things are processed.
-        * Change the suggested index to 1.
-        * Handle as top pick.
-    yelpRealtimeFeatureGate:
-      type: boolean
-      fallbackPref: browser.urlbar.yelpRealtime.featureGate
-      description: >-
-        Feature gate that controls whether all aspects of Yelp realtime suggestions
-        feature are exposed to the user.
     originsAlternativeEnable:
       description: >-
         Use an alternative ranking algorithm for autofilling origins, that is
