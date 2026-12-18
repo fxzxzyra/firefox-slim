@@ -224,8 +224,6 @@ js_source_paths:
     - browser/components/extensions
     - browser/components/migration
     - browser/components/migration/content
-    - browser/components/mozcachedohttp
-    - browser/components/mozcachedohttp/actors
     # Limited to SessionStore.sys.mjs, the only file in the directory that has
     # a documentation page.
     - browser/components/sessionstore/SessionStore.sys.mjs

@@ -266,7 +266,6 @@ export interface Modules {
   "moz-src:///browser/components/miniwindow/MiniWindow.sys.mjs": typeof import("moz-src:///browser/components/miniwindow/MiniWindow.sys.mjs"),
   "moz-src:///browser/components/miniwindow/MiniWindowManager.sys.mjs": typeof import("moz-src:///browser/components/miniwindow/MiniWindowManager.sys.mjs"),
   "moz-src:///browser/components/miniwindow/MiniWindowUtils.sys.mjs": typeof import("moz-src:///browser/components/miniwindow/MiniWindowUtils.sys.mjs"),
-  "moz-src:///browser/components/mozcachedohttp/MozCachedOHTTPProtocolHandler.sys.mjs": typeof import("moz-src:///browser/components/mozcachedohttp/MozCachedOHTTPProtocolHandler.sys.mjs"),
   "moz-src:///browser/components/nimbus/AboutStudies.sys.mjs": typeof import("moz-src:///browser/components/nimbus/AboutStudies.sys.mjs"),
   "moz-src:///browser/components/places/Interactions.sys.mjs": typeof import("moz-src:///browser/components/places/Interactions.sys.mjs"),
   "moz-src:///browser/components/places/InteractionsBlocklist.sys.mjs": typeof import("moz-src:///browser/components/places/InteractionsBlocklist.sys.mjs"),
