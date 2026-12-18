@@ -107,7 +107,6 @@
 #include "mozilla/dom/MediaList.h"
 #include "mozilla/net/CookieJarSettings.h"
 #include "mozilla/net/ExtensionProtocolHandler.h"
-#include "mozilla/net/MozNewTabWallpaperProtocolHandler.h"
 #include "mozilla/net/MozSrcProtocolHandler.h"
 #include "mozilla/net/PageThumbProtocolHandler.h"
 #include "mozilla/net/SFV.h"
@@ -1984,18 +1983,6 @@ nsresult NS_NewURI(nsIURI** aURI, const nsACString& aSpec,
 
     RefPtr<mozilla::net::PageThumbProtocolHandler> handler =
         mozilla::net::PageThumbProtocolHandler::GetSingleton();
-    if (!handler) {
-      return NS_ERROR_NOT_AVAILABLE;
-    }
-    return handler->NewURI(aSpec, aCharset, aBaseURI, aURI);
-  }
-
-  if (scheme.EqualsLiteral("moz-newtab-wallpaper")) {
-    if (!NS_IsMainThread()) {
-      return NS_ERROR_NOT_AVAILABLE;
-    }
-    RefPtr<mozilla::net::MozNewTabWallpaperProtocolHandler> handler =
-        mozilla::net::MozNewTabWallpaperProtocolHandler::GetSingleton();
     if (!handler) {
       return NS_ERROR_NOT_AVAILABLE;
     }
@@ -4250,7 +4237,6 @@ void CheckForBrokenChromeURL(nsILoadInfo* aLoadInfo, nsIURI* aURI) {
 
   nsCString spec;
   aURI->GetSpec(spec);
-
 
   // DTD files from gre may not exist when requested by tests.
   if (StringBeginsWith(spec, "resource://gre/res/dtd/"_ns)) {

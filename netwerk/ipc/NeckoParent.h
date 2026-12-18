@@ -60,7 +60,7 @@ class NeckoParent : public PNeckoParent {
 
   /*
    * Helper method to create a remote stream from a resolved file URI.
-   * Shared by PageThumbProtocolHandler and MozNewTabWallpaperProtocolHandler.
+   * Used by PageThumbProtocolHandler.
    */
   static RefPtr<RemoteStreamPromise> CreateRemoteStreamForResolvedURI(
       nsIURI* aChildURI, const nsACString& aResolvedSpec,
@@ -186,11 +186,6 @@ class NeckoParent : public PNeckoParent {
   mozilla::ipc::IPCResult RecvGetPageIconStream(
       nsIURI* aURI, const LoadInfoArgs& aLoadInfoArgs,
       GetPageIconStreamResolver&& aResolve);
-
-  /* New Tab wallpaper remote resource loading */
-  mozilla::ipc::IPCResult RecvGetMozNewTabWallpaperStream(
-      nsIURI* aURI, const LoadInfoArgs& aLoadInfoArgs,
-      GetMozNewTabWallpaperStreamResolver&& aResolve);
 
 #ifdef MOZ_THUNDERBIRD
   mozilla::ipc::IPCResult RecvGetMailMessageStream(

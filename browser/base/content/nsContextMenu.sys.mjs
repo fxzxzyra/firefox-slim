@@ -93,7 +93,6 @@ const ALLOWED_CHROME_IMAGE_URLS = new Set([
 const IMAGE_ONLY_PROTOCOLS = [
   "cached-favicon:",
   "moz-icon:",
-  "moz-newtab-wallpaper:",
   "moz-page-thumb:",
   "moz-remote-image:",
   "page-icon:",

@@ -12,7 +12,6 @@
 #include "mozilla/net/CookieServiceParent.h"
 #include "mozilla/net/ExtensionProtocolHandler.h"
 #include "mozilla/net/HttpChannelParent.h"
-#include "mozilla/net/MozNewTabWallpaperProtocolHandler.h"
 #include "mozilla/net/PageThumbProtocolHandler.h"
 #include "mozilla/net/WebSocketChannelParent.h"
 #include "mozilla/net/WebSocketEventListenerParent.h"
@@ -379,7 +378,6 @@ mozilla::ipc::IPCResult NeckoParent::RecvConnectBaseChannel(
   return IPC_OK();
 }
 
-
 mozilla::ipc::IPCResult NeckoParent::RecvNotifyFileChannelOpened(
     const FileChannelInfo& aInfo) {
   nsFileChannel::DoNotifyFileChannelOpened(
@@ -702,61 +700,6 @@ mozilla::ipc::IPCResult NeckoParent::RecvGetPageThumbStream(
   return IPC_OK();
 }
 
-mozilla::ipc::IPCResult NeckoParent::RecvGetMozNewTabWallpaperStream(
-    nsIURI* aURI, const LoadInfoArgs& aLoadInfoArgs,
-    GetMozNewTabWallpaperStreamResolver&& aResolver) {
-  const dom::RemoteType& remoteType =
-      ContentParent::Cast(Manager())->GetRemoteType();
-
-  // Only the privileged about content process is allowed to access
-  // things over the moz-newtab-wallpaper protocol. Any other content process
-  // that tries to send this should have been blocked via the
-  // ScriptSecurityManager, but if somehow the process has been tricked into
-  // sending this message, we send IPC_FAIL in order to crash that
-  // likely-compromised content process.
-  if (!remoteType.IsPrivilegedAbout()) {
-    return IPC_FAIL(this, "Wrong process type");
-  }
-
-  nsCOMPtr<nsILoadInfo> loadInfo;
-  nsresult rv = mozilla::ipc::LoadInfoArgsToLoadInfo(aLoadInfoArgs, remoteType,
-                                                     getter_AddRefs(loadInfo));
-  if (NS_FAILED(rv)) {
-    return IPC_FAIL(this, "moz-newtab-wallpaper request must include loadInfo");
-  }
-
-  RefPtr<net::MozNewTabWallpaperProtocolHandler> ph(
-      net::MozNewTabWallpaperProtocolHandler::GetSingleton());
-  MOZ_ASSERT(ph);
-
-  // Ask the MozNewTabWallpaperProtocolHandler to give us a new input stream for
-  // this URI. The request comes from a MozNewTabWallpaperProtocolHandler in the
-  // child process, but is not guaranteed to be a valid moz-newtab-wallpaper
-  // URI, and not guaranteed to represent a resource that the child should be
-  // allowed to access. The MozNewTabWallpaperProtocolHandler is responsible for
-  // validating the request.
-  nsCOMPtr<nsIInputStream> inputStream;
-  bool terminateSender = true;
-  auto inputStreamPromise = ph->NewStream(aURI, loadInfo, &terminateSender);
-
-  if (terminateSender) {
-    return IPC_FAIL(this, "Malformed moz-newtab-wallpaper request");
-  }
-
-  inputStreamPromise->Then(
-      GetMainThreadSerialEventTarget(), __func__,
-      [aResolver](const RemoteStreamInfo& aInfo) { aResolver(Some(aInfo)); },
-      [aResolver](nsresult aRv) {
-        // If NewStream failed, we send back an invalid stream to the child so
-        // it can handle the error. MozPromise rejection is reserved for channel
-        // errors/disconnects.
-        (void)NS_WARN_IF(NS_FAILED(aRv));
-        aResolver(Nothing());
-      });
-
-  return IPC_OK();
-}
-
 #ifdef MOZ_THUNDERBIRD
 mozilla::ipc::IPCResult NeckoParent::RecvGetMailMessageStream(
     nsIURI* aURI, const LoadInfoArgs& aLoadInfoArgs,
@@ -849,11 +792,9 @@ RefPtr<RemoteStreamPromise> NeckoParent::CreateRemoteStreamForResolvedURI(
     return RemoteStreamPromise::CreateAndReject(rv, __func__);
   }
 
-  // Load local file resources for internal protocol handlers (moz-page-thumb,
-  // moz-newtab-wallpaper). resolvedURI must be file:// scheme pointing to the
-  // profile directory. Callers validate the original URI scheme/host and use
-  // internal path resolution (PageThumbsStorageService, profile/wallpaper/)
-  // before calling this method.
+  // Load resolved page-thumbnail files from the profile directory.
+  // PageThumbProtocolHandler validates the original URI and resolves it
+  // through PageThumbsStorageService before calling this method.
   nsCOMPtr<nsIChannel> channel;
   nsCOMPtr<nsIPrincipal> nullPrincipal =
       NullPrincipal::CreateWithoutOriginAttributes();

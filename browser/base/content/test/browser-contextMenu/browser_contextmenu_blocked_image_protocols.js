@@ -11,7 +11,6 @@ Services.scriptloader.loadSubScript(
 const IMAGE_PROTOCOLS_IDS = [
   "cached-favicon",
   "moz-icon",
-  "moz-newtab-wallpaper",
   "moz-page-thumb",
   "moz-remote-image",
   "page-icon",

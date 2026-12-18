@@ -1845,8 +1845,6 @@ skip-if = [
 
 ["test_verify_traffic.js"]
 
-["test_wallpaper_protocol.js"]
-
 ["test_websocket_500k.js"]
 skip-if = [
   "verify",
