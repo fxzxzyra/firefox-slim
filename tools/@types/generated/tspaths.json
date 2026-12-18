@@ -580,9 +580,6 @@
       "chrome://mozapps/content/extensions/components/search-addons.mjs": [
         "../../../toolkit/mozapps/extensions/content/components/search-addons.mjs"
       ],
-      "chrome://mozapps/content/extensions/components/smartwindow-themes-notice.mjs": [
-        "../../../toolkit/mozapps/extensions/content/components/smartwindow-themes-notice.mjs"
-      ],
       "chrome://mozapps/content/extensions/components/theme-preview.mjs": [
         "../../../toolkit/mozapps/extensions/content/components/theme-preview.mjs"
       ],

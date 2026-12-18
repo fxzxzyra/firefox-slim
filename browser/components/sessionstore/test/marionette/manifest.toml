@@ -21,8 +21,6 @@ skip-if = [
 
 ["test_persist_closed_tabs_restore_manually.py"]
 
-["test_restore_aiwindow.py"]
-
 ["test_restore_counts.py"]
 skip-if = ["debug"] # StartupPerformance is not initialized in debug builds
 

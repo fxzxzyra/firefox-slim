@@ -62,7 +62,6 @@ const PREFS_FOR_DISPLAY = [
   "extensions.backgroundServiceWorker.enabled",
   "extensions.checkCompatibility",
   "extensions.eventPages.enabled",
-  "extensions.formautofill.",
   "extensions.lastAppVersion",
   "extensions.quarantinedDomains.enabled",
   "extensions.InstallTrigger.enabled",

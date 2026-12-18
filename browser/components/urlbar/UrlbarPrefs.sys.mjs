@@ -157,7 +157,6 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   // future.
   ["groupLabels.enabled", true],
 
-
   // Feature gate pref for important-dates suggestions in the urlbar.
   ["importantDates.featureGate", false],
   // Set default intent threshold value of 0.5
@@ -579,7 +578,6 @@ const PREF_OTHER_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   ["browser.search.suggest.enabled.private", false],
   ["browser.search.widget.new", true],
   ["browser.settings-redesign.enabled", true],
-  ["browser.smartwindow.agent.enabled", false],
   ["keyword.enabled", true],
   ["privacy.query_stripping.strip_on_share.enabled", true],
   ["privacy.userContext.enabled", true],
@@ -957,7 +955,6 @@ class Preferences {
     // This key may be modified per each SAP, and will track the cached groups,
     // any additionally used condition must be added to the key.
     let key = context.sapName;
-
 
     switch (context.sapName) {
       case "urlbar": {

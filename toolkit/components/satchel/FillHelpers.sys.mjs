@@ -23,8 +23,7 @@ export class GenericAutocompleteItem {
 
 /**
  * Adapts an external autocomplete descriptor for use in an autocomplete
- * result. Specialized items retain their provider-specific representation;
- * other descriptors are converted into GenericAutocompleteItem instances.
+ * result by converting it into a GenericAutocompleteItem.
  *
  * @param {object} item
  *   The external autocomplete item to adapt.
@@ -32,10 +31,6 @@ export class GenericAutocompleteItem {
  *   The adapted autocomplete item.
  */
 export function adaptExternalAutocompleteItem(item) {
-  if (item.style == "smartFormFill") {
-    return item;
-  }
-
   return new GenericAutocompleteItem(
     item.image,
     item.label,

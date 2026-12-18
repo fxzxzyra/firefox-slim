@@ -424,42 +424,6 @@ export let ProfileDataUpgrader = {
     // Bug 1745248: Due to multiple backouts, do not use UI Version 123
     // as this version is most likely set for the Nightly channel
 
-    if (existingDataVersion < 124) {
-      // Migrate "extensions.formautofill.available" and
-      // "extensions.formautofill.creditCards.available" from old to new prefs
-      const oldFormAutofillModule = "extensions.formautofill.available";
-      const oldCreditCardsAvailable =
-        "extensions.formautofill.creditCards.available";
-      const newCreditCardsAvailable =
-        "extensions.formautofill.creditCards.supported";
-      const newAddressesAvailable =
-        "extensions.formautofill.addresses.supported";
-      if (Services.prefs.prefHasUserValue(oldFormAutofillModule)) {
-        let moduleAvailability = Services.prefs.getCharPref(
-          oldFormAutofillModule
-        );
-        if (moduleAvailability == "on") {
-          Services.prefs.setCharPref(newAddressesAvailable, moduleAvailability);
-          Services.prefs.setCharPref(
-            newCreditCardsAvailable,
-            Services.prefs.getBoolPref(oldCreditCardsAvailable) ? "on" : "off"
-          );
-        }
-
-        if (moduleAvailability == "off") {
-          Services.prefs.setCharPref(
-            newCreditCardsAvailable,
-            moduleAvailability
-          );
-          Services.prefs.setCharPref(newAddressesAvailable, moduleAvailability);
-        }
-      }
-
-      // after migrating, clear old prefs so we can remove them later.
-      Services.prefs.clearUserPref(oldFormAutofillModule);
-      Services.prefs.clearUserPref(oldCreditCardsAvailable);
-    }
-
     if (existingDataVersion < 125) {
       // Bug 1756243 - Clear PiP cached coordinates since we changed their
       // coordinate space.

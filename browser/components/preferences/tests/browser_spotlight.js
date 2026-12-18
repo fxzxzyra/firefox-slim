@@ -1,38 +1,8 @@
 add_task(async function test_openPreferences_spotlight() {
   for (let [arg, expectedPane, expectedHash, expectedSubcategory] of [
     ["privacy-reports", "panePermissionsData", "#permissionsData", "reports"],
-    [
-      "privacy-address-autofill",
-      "panePasswordsAutofill",
-      "#passwordsAutofill",
-      "addresses-autofill address-autofill",
-    ],
-    [
-      "privacy-payment-methods-autofill",
-      "panePasswordsAutofill",
-      "#passwordsAutofill",
-      "payment-methods-autofill credit-card-autofill",
-    ],
-    ["privacy-logins", "panePasswordsAutofill", "#passwordsAutofill", "logins"],
     ["privacy-trackingprotection", "panePrivacy", "#privacy", "etpStatus"],
   ]) {
-    if (
-      arg == "privacy-credit-card-autofill" &&
-      Services.prefs.getCharPref(
-        "extensions.formautofill.creditCards.supported"
-      ) == "off"
-    ) {
-      continue;
-    }
-    if (
-      arg == "privacy-address-autofill" &&
-      Services.prefs.getCharPref(
-        "extensions.formautofill.addresses.supported"
-      ) == "off"
-    ) {
-      continue;
-    }
-
     let prefs = await openPreferencesViaOpenPreferencesAPI(arg, {
       leaveOpen: true,
     });

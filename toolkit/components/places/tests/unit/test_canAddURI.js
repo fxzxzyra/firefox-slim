@@ -1,27 +1,18 @@
 /* Any copyright is dedicated to the Public Domain.
    http://creativecommons.org/publicdomain/zero/1.0/ */
 
-// Tests which URIs nsINavHistoryService.canAddURI accepts, in particular the
-// about: pages that are stored despite the scheme being disallowed.
-
-const AITAB_PREF = "browser.smartwindow.aitab.enabled";
-
-add_setup(function setup() {
-  Services.prefs.setBoolPref(AITAB_PREF, true);
-  registerCleanupFunction(() => Services.prefs.clearUserPref(AITAB_PREF));
-});
+// Tests which URI schemes and lengths nsINavHistoryService.canAddURI accepts.
 
 const ADDABLE = [
   "http://example.com/",
   "https://example.com/",
-  "about:smartpage",
-  "about:smartpage?page=hotels_san_francisco_1.html",
-  "about:smartpage?page=hotels_san_francisco_1.html#section",
-  // about: module names are matched lowercased, so this is the same page.
-  "about:SmartPage",
 ];
 
 const NOT_ADDABLE = [
+  "about:smartpage",
+  "about:smartpage?page=hotels_san_francisco_1.html",
+  "about:smartpage?page=hotels_san_francisco_1.html#section",
+  "about:SmartPage",
   "about:config",
   "about:smartpages",
   "about:blank",
@@ -48,27 +39,14 @@ add_task(function test_canAddURI() {
   }
 });
 
-add_task(function test_canAddURI_smartpage_disabled() {
-  Services.prefs.setBoolPref(AITAB_PREF, false);
-
-  Assert.ok(
-    !PlacesUtils.history.canAddURI(
-      Services.io.newURI("about:smartpage?page=hotels_san_francisco_1.html")
-    ),
-    "about:smartpage is not stored while the feature is off"
-  );
-
-  Services.prefs.setBoolPref(AITAB_PREF, true);
-});
-
 add_task(function test_canAddURI_maxUrlLength() {
   Services.prefs.setIntPref("browser.history.maxUrlLength", 32);
 
   Assert.ok(
     !PlacesUtils.history.canAddURI(
-      Services.io.newURI(`about:smartpage?page=${"a".repeat(64)}.html`)
+      Services.io.newURI(`https://example.com/${"a".repeat(64)}.html`)
     ),
-    "about:smartpage is still subject to the maximum URL length"
+    "URLs are subject to the maximum length"
   );
 
   Services.prefs.clearUserPref("browser.history.maxUrlLength");

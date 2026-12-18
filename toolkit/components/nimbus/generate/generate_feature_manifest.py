@@ -48,7 +48,6 @@ ALLOWED_ISEARLYSTARTUP_FEATURE_IDS = {
     "bounceTrackingProtection",
     "newtab",
     "opaqueResponseBlocking",  # Requires C++ API for exposure events
-    "pocketNewtab",
     "preonboarding",
     "testFeature",  # Test-only feature
     "testPlatformExposureFeature",  # Test-only feature

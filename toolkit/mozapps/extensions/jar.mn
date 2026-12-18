@@ -36,7 +36,6 @@ toolkit.jar:
   content/mozapps/extensions/components/plugin-options.mjs (content/components/plugin-options.mjs)
   content/mozapps/extensions/components/proxy-context-menu.mjs (content/components/proxy-context-menu.mjs)
   content/mozapps/extensions/components/search-addons.mjs (content/components/search-addons.mjs)
-  content/mozapps/extensions/components/smartwindow-themes-notice.mjs (content/components/smartwindow-themes-notice.mjs)
   content/mozapps/extensions/components/theme-preview.mjs (content/components/theme-preview.mjs)
   content/mozapps/extensions/components/update-release-notes.mjs (content/components/update-release-notes.mjs)
   content/mozapps/extensions/shortcuts.css                      (content/shortcuts.css)

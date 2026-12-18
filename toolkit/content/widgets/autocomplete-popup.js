@@ -572,16 +572,6 @@
           // Rows are reused between searches, so close any actions menu left
           // open by the entry that previously occupied this row.
           row.closeActionsMenu();
-
-          row.type = parsedComment?.type ?? null;
-          row.sources = parsedComment?.sources ?? [];
-          row.sourcesLabel = parsedComment?.sourcesLabel ?? null;
-          row.sourcesPillsLabel = parsedComment?.sourcesPillsLabel ?? null;
-          row.sourcesPillsLabelHover =
-            parsedComment?.sourcesPillsLabelHover ?? null;
-          row.loading = parsedComment?.loading ?? false;
-          row.loadingLabel = parsedComment?.loadingLabel ?? null;
-          row.emptySourcesLabel = parsedComment?.emptySourcesLabel ?? null;
         }
 
         item.setAttribute("dir", this.style.direction);

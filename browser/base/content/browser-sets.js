@@ -279,14 +279,6 @@ document.addEventListener(
           case "cmd_openUnifiedExtensionsPanel":
             gUnifiedExtensions.openPanel(event);
             break;
-          case "Tools:ClassicWindow":
-            OpenBrowserWindow({ aiWindow: false });
-            break;
-          case "Tools:AIWindow":
-            break;
-          case "Tools:ChatsHistory":
-            FirefoxViewHandler.openTab("chats");
-            break;
           case "Tools:Sanitize": {
             let { DIALOG_ENTRY_POINTS } = Sanitizer;
             let source = event.sourceEvent?.target;

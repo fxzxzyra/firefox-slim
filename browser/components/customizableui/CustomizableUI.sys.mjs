@@ -350,8 +350,6 @@ var CustomizableUIInternal = {
       "spring",
       "downloads-button",
       AppConstants.MOZ_DEV_EDITION ? "developer-button" : null,
-      null,
-      null,
       lazy.resetPBMToolbarButtonEnabled ? "reset-pbm-toolbar-button" : null,
       lazy.fireButtonEnabled ? "fire-button" : null,
     ].filter(name => name);
@@ -362,11 +360,7 @@ var CustomizableUIInternal = {
         type: CustomizableUI.TYPE_TOOLBAR,
         overflowable: true,
         defaultPlacements: navbarPlacements,
-        verticalTabsAdditionalPlacements: [
-          "alltabs-button",
-          "smartwindow-group-tabs-button",
-          "ai-window-toggle",
-        ],
+        verticalTabsAdditionalPlacements: ["alltabs-button"],
         defaultCollapsed: false,
       },
       true
@@ -393,8 +387,6 @@ var CustomizableUIInternal = {
           "new-tab-button",
           "spring",
           "alltabs-button",
-          "smartwindow-group-tabs-button",
-          "ai-window-toggle",
         ],
         verticalTabsDefaultPlacements: [],
         defaultCollapsed: null,
@@ -899,78 +891,6 @@ var CustomizableUIInternal = {
       if (horizontalSnapshot.length) {
         CustomizableUIInternal.saveHorizontalTabStripState(
           insertBeforeAllTabs(horizontalSnapshot)
-        );
-      }
-    }
-
-    // The Organize Tabs button reached the defaults after these profiles were
-    // saved, so instead of landing in its default slot it was appended after
-    // the Smart Window switcher, or into the hidden tab strip when tabs are
-    // vertical. Put it back beside the switcher.
-    if (currentVersion < 27) {
-      const organizeTabs = "smartwindow-group-tabs-button";
-      const switcher = "ai-window-toggle";
-      const areaPlacements = area => {
-        const placements = gSavedState.placements[area];
-        return Array.isArray(placements) ? placements : [];
-      };
-      const tabstrip = areaPlacements(CustomizableUI.AREA_TABSTRIP);
-      const navbar = areaPlacements(CustomizableUI.AREA_NAVBAR);
-
-      const placeBeforeSwitcher = (placements, reserveSlot) => {
-        const switcherIndex = placements.indexOf(switcher);
-        if (switcherIndex == -1) {
-          return;
-        }
-        let appendedIndex = switcherIndex + 1;
-        if (placements[appendedIndex] == "sidebar-button") {
-          appendedIndex++;
-        }
-        const buttonIndex = placements.indexOf(organizeTabs);
-        if (buttonIndex == appendedIndex) {
-          placements.splice(buttonIndex, 1);
-          placements.splice(switcherIndex, 0, organizeTabs);
-        } else if (buttonIndex == -1 && reserveSlot) {
-          placements.splice(switcherIndex, 0, organizeTabs);
-        }
-      };
-
-      if (
-        CustomizableUI.verticalTabsEnabled &&
-        tabstrip.includes(organizeTabs) &&
-        !navbar.includes(organizeTabs) &&
-        navbar.includes(switcher)
-      ) {
-        tabstrip.splice(tabstrip.indexOf(organizeTabs), 1);
-        navbar.splice(navbar.indexOf(switcher), 0, organizeTabs);
-      }
-      const neverCreated =
-        !gSeenWidgets.has(organizeTabs) &&
-        !Object.values(gSavedState.placements).some(
-          placements =>
-            Array.isArray(placements) && placements.includes(organizeTabs)
-        );
-      placeBeforeSwitcher(tabstrip, neverCreated);
-      placeBeforeSwitcher(navbar, neverCreated);
-
-      // A snapshot taken before the button existed lacks it for that reason,
-      // not because the user removed it, so go by where the button is now.
-      const isPlaced =
-        tabstrip.includes(organizeTabs) || navbar.includes(organizeTabs);
-
-      const horizontalSnapshot =
-        CustomizableUIInternal.getSavedHorizontalSnapshotState();
-      if (horizontalSnapshot.length) {
-        placeBeforeSwitcher(horizontalSnapshot, isPlaced);
-        CustomizableUIInternal.saveHorizontalTabStripState(horizontalSnapshot);
-      }
-
-      const verticalSnapshot =
-        CustomizableUIInternal.getSavedVerticalSnapshotState();
-      if (verticalSnapshot.length) {
-        placeBeforeSwitcher(verticalSnapshot, isPlaced);
-        CustomizableUIInternal.saveNavBarWhenVerticalTabsState(
-          verticalSnapshot
         );
       }
     }

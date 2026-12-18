@@ -91,8 +91,6 @@ const FAVICON_DEFAULTS = {
   "about:home": "chrome://branding/content/icon32.png",
   "about:welcome": "chrome://branding/content/icon32.png",
   "about:privatebrowsing": "chrome://browser/skin/privatebrowsing/favicon.svg",
-  "chrome://browser/content/aiwindow/aiWindow.html":
-    "chrome://browser/skin/smart-window-simplified.svg",
 };
 
 const {

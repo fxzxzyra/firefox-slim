@@ -77,10 +77,7 @@ const IS_MAIN_PROCESS =
 // All new features to this list *must* be added to the corresponding list in
 // Experimenter:
 // https://github.com/mozilla/experimenter/blob/cca860ba06f07874800423bed616b9f51166d9e0/experimenter/experimenter/experiments/constants.py#L280-L283
-const SECURE_FEATURE_IDS = new Set([
-  "prefFlips",
-  "newtabTrainhopAddonDeployment",
-]);
+const SECURE_FEATURE_IDS = new Set(["prefFlips"]);
 
 const RS_COLLECTION_OPTIONS = {
   [EXPERIMENTS_COLLECTION]: {

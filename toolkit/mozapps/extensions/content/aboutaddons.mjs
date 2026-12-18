@@ -24,7 +24,6 @@ const { XPCOMUtils } = ChromeUtils.importESModule(
 
 const lazy = {};
 
-
 const DISABLED_THEMES_EXPANDED_PREF =
   "extensions.htmlaboutaddons.themes-listview.disabled-themes-expanded";
 
@@ -84,21 +83,14 @@ gViewController.defineView("list", async type => {
     },
   });
 
-  // Show the forced-colors and smart window theme notices only
-  // in themes list view.
+  // Show the forced-colors notice only in themes list view.
   if (type === "theme") {
     const forcedColorsNotice = document.createElement("forced-colors-notice");
     frag.appendChild(forcedColorsNotice);
-
-    const smartWindowNotice = document.createElement(
-      "smartwindow-themes-notice"
-    );
-    frag.appendChild(smartWindowNotice);
   }
 
   list.setSections(sections);
   frag.appendChild(list);
-
 
   await list.render();
 
@@ -112,7 +104,6 @@ gViewController.defineView("detail", async param => {
   if (!addon) {
     return null;
   }
-
 
   let card = document.createElement("addon-card");
 
@@ -176,7 +167,6 @@ gViewController.defineView("updates", async param => {
   await list.render();
   return list;
 });
-
 
 gViewController.defineView("shortcuts", async extensionId => {
   // Force the extension category to be selected, in the case of a reload,

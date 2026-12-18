@@ -201,7 +201,6 @@ pref("media.volume_scale", "1.0");
 // opened as top-level documents, as opposed to inside a media element.
 pref("media.play-stand-alone", true);
 
-
 // GMP storage version number. At startup we check the version against
 // media.gmp.storage.version.observed, and if the versions don't match,
 // we clear storage and set media.gmp.storage.version.observed=expected.
@@ -353,7 +352,6 @@ pref("apz.overscroll.stretch_factor", "0.35");
 pref("apz.zoom-to-focused-input.enabled", true);
 
 pref("formhelper.autozoom.force-disable.test-only", false);
-
 
 pref("gfx.downloadable_fonts.enabled", true);
 pref("gfx.downloadable_fonts.fallback_delay", 3000);
@@ -1163,7 +1161,6 @@ pref("network.http.http3.default-qpack-table-size", 65536); // 64k
 // instructions.
 pref("network.http.http3.default-max-stream-blocked", 20);
 
-
 // This is only for testing!
 // This adds alt-svc mapping and it has a form of <host-name>;<alt-svc-header>
 // Example: example1.com;h3=":443",example2.com;h3=":443"
@@ -1963,10 +1960,6 @@ pref("font.minimum-size.x-math", 0);
 pref("font.size.variable.x-math", 16);
 pref("font.size.monospace.x-math", 13);
 
-
-
-
-
   // Handled differently under Mac/Windows
   pref("network.protocol-handler.warn-external.file", false);
   pref("browser.drag_out_of_frame_style", 1);
@@ -2147,9 +2140,6 @@ pref("font.size.monospace.x-math", 13);
   // snooper.  So, let's use true for its default value.
   pref("intl.ime.hack.uim.using_key_snooper", true);
 
-
-
-
 pref("signon.debug", false);
 
 // Satchel (Form Manager) prefs
@@ -2204,7 +2194,6 @@ pref("network.tcp.keepalive.idle_time", 600); // seconds; 10 mins
   pref("geo.provider.network.timeToWaitBeforeSending", 5000);
   // Timeout for outbound network geolocation provider.
   pref("geo.provider.network.timeout", 60000);
-
 
 // Set to false if things are really broken.
 
@@ -2268,7 +2257,6 @@ pref("extensions.webextensions.base-content-security-policy.v3", "script-src 'se
 pref("extensions.webextensions.base-content-security-policy.v3-with-localhost", "script-src 'self' 'wasm-unsafe-eval' http://localhost:* http://127.0.0.1:*;");
 pref("extensions.webextensions.default-content-security-policy", "script-src 'self' 'wasm-unsafe-eval';");
 pref("extensions.webextensions.default-content-security-policy.v3", "script-src 'self'; upgrade-insecure-requests;");
-
 
 pref("network.buffer.cache.count", 24);
 pref("network.buffer.cache.size",  32768);
@@ -2504,7 +2492,6 @@ pref("browser.safebrowsing.provider.google5.reportMalwareMistakeURL", "https://%
 pref("browser.safebrowsing.provider.google5.advisoryURL", "https://developers.google.com/safe-browsing/v4/advisory");
 pref("browser.safebrowsing.provider.google5.advisoryName", "Google Safe Browsing");
 
-
 pref("browser.safebrowsing.reportPhishURL", "https://%LOCALE%.phish-report.mozilla.com/?url=");
 
 // Mozilla Safe Browsing provider (for tracking protection)
@@ -2521,7 +2508,6 @@ pref("browser.safebrowsing.provider.mozilla.lists.content", "moz-full");
 
 // The table and global pref for blocking URIs
 pref("urlclassifier.blockedTable", "moztest-block-simple");
-
 
 // Search service settings
 pref("browser.search.log", false);
@@ -2658,7 +2644,6 @@ pref("media.default_volume", "1.0");
 pref("dom.storageManager.prompt.testing", false);
 pref("dom.storageManager.prompt.testing.allow", false);
 
-
 pref("browser.storageManager.pressureNotification.minIntervalMS", 1200000);
 pref("browser.storageManager.pressureNotification.usageThresholdGB", 5);
 
@@ -2706,7 +2691,6 @@ pref("toolkit.aboutProcesses.profileDuration", 5);
 // it, and therefore this will likely only be used in our tests.
 // pref("toolkit.aboutlogging.uploadProfileUrl", "https://api.profiler.firefox.com/compressed-store");
 
-
 // When a crash happens, whether to include heap regions of the crash context
 // in the minidump. Enabled by default on nightly and aurora.
 #ifdef RELEASE_OR_BETA
@@ -2744,7 +2728,6 @@ pref("toolkit.legacyUserProfileCustomizations.stylesheets", false);
 pref("services.common.log.logger.rest.request", "Debug");
 pref("services.common.log.logger.rest.response", "Debug");
 pref("services.common.log.logger.tokenserverclient", "Debug");
-
 
 #if defined(ENABLE_WEBDRIVER)
   // WebDriver is a remote control interface that enables introspection and
@@ -2908,193 +2891,7 @@ pref("dom.postMessage.sharedArrayBuffer.bypassCOOP_COEP.insecure.enabled", false
 // "locked" attribute.
 pref("security.storage.encryption.sqlite.enabled", false, locked);
 
-// Preferences for the form autofill toolkit component.
-// The truthy values of "extensions.formautofill.addresses.available"
-// is "on" and "detect",
-// any other value means autofill isn't available.
-// "detect" means it's enabled if conditions defined in the extension are met.
-// Note: "extensions.formautofill.available"
-// is not being used in form autofill, but need to exist for migration purposes.
-pref("extensions.formautofill.available", "detect");
-
-  #if MOZ_UPDATE_CHANNEL != release && MOZ_UPDATE_CHANNEL != esr
-    pref("extensions.formautofill.addresses.supported", "on");
-#else
-    pref("extensions.formautofill.addresses.supported", "detect");
-  #endif
-
-// Use ML for address form field detection.
-pref("extensions.formautofill.useml", false);
-
-// Set at runtime once we have asked the inference process whether the native
-// ONNX runtime is available. Until then we stay on the regex heuristics.
-pref("extensions.formautofill.useml.nativeOnnxAvailable", false);
-
-// Use the two-engine (encoder + fusion head) field classifier instead of the
-// single text-classification model. Controlled by the form-autofill-ml Nimbus
-// feature.
-pref("extensions.formautofill.useml.twoHead", true);
-// How long an idle ML autofill engine is kept alive, in milliseconds. -1 means
-// never time out. Controlled by the form-autofill-ml Nimbus feature.
-pref("extensions.formautofill.useml.timeoutMS", 120000);
-// Comma separated list of field types the ML model is not trusted with. Those
-// types are classified by the regular expression based heuristics instead, and
-// any prediction the model makes for one of them is discarded. Related field
-// types belong on the list together, see `_getRegexpHeuristicFieldNames`.
-// Controlled by the autofill-ml-ignore-field-types Nimbus feature.
-pref("extensions.formautofill.useml.ignoreFieldTypes", "");
-
-// If ML identifies a field as 'other' or cannot identify a field,
-// use the heuristics value instead if assigned.
-pref("extensions.formautofill.useml.useHeuristicsForOther", false);
-
-// Optional AutoFill tokenizer features, as a JSON array of feature keys that
-// change a field's exported mlData:
-//   "select_option"    - "<first>...<last>" option-range token for a <select>.
-//   "input_attributes" - "**maxlen<N>"/"**inputmode<mode>" tokens.
-//   "strip_common"     - in forms with 3+ fields, drop tokens present in EVERY
-//                        field (form-wide boilerplate like "form1"/"ctl00").
-//   "strip_frequent"   - like strip_common but drops tokens present in >=85% of
-//                        the form's fields (catches near-universal boilerplate).
-// Default "[]" (none). Each feature changes the mlData contract, so the consuming
-// model must be trained with the same features enabled.
-pref("extensions.formautofill.useml.features", "[]");
-
-// Field types whose regex-heuristic recommendation is fed to the model as a
-// "**hint<class>" token (the "regex_hint" mlFeature); a regex prediction outside
-// this set becomes "**hintnone". Only takes effect when "regex_hint" is in
-// useml.features. This list is part of the model's input contract and must match
-// the hintable set the shipped model was trained with.
-pref("extensions.formautofill.useml.hint.fields",
-  "[\"email\",\"tel\",\"tel-country-code\",\"street-address\",\"address-line1\",\"address-line2\",\"address-line3\",\"postal-code\",\"address-level1\",\"address-level2\",\"organization\",\"country\",\"name\",\"given-name\",\"family-name\",\"cc-name\",\"cc-type\"]");
-
-// Pin the ML model revision to load (the encoder and head engines share one
-// version). Empty = use the Remote Settings default.
-pref("extensions.formautofill.useml.modelVersion", "");
-
-pref("extensions.formautofill.addresses.enabled", true);
-pref("extensions.formautofill.addresses.capture.enabled", true);
-
-  // Whether address autofill is enabled or not ( this is set via Nimbus )
-  pref("extensions.formautofill.addresses.experiments.enabled", false);
-pref("extensions.formautofill.addresses.ignoreAutocompleteOff", true);
-// Supported countries need to follow ISO 3166-1 to align with "browser.search.region"
-pref("extensions.formautofill.addresses.supportedCountries", "US,CA,GB,FR,DE,BR,ES,JP,AT,IN,IT,PL,AU,NL");
-
-// Move desktop addresses to the Application Services autofill store. Read at
-// startup and watched afterwards: the addresses are copied over to the store
-// this asks for, which then serves them once that copy is verified complete.
-pref("extensions.formautofill.addresses.storage.rust.enabled", false);
-// Which store is in fact serving addresses. Managed by Firefox, not a knob:
-// the pref above only asks, and a profile whose copy has not completed keeps
-// reading from where its addresses are.
-pref("extensions.formautofill.addresses.storage.rust.active", false);
-// Run the migration purely to measure it, while the pref above is still off.
-// The copy is reported through migrate_to_rust and then wiped. A failed run is
-// retried on later launches until it succeeds or spends its budget; each
-// generation is measured once per profile. It is what says whether the real
-// move is safe to make.
-pref("extensions.formautofill.addresses.storage.rust.runMigrationTest", false);
-// Which generation of the dry run above this profile has done, so a build that
-// fixes a migration bug can bump it and measure the same profiles again.
-pref("extensions.formautofill.addresses.storage.rust.migrationTestVersion", 0);
-// How many launches have already tried and failed the dry run of the current
-// generation. Managed by Firefox, which records the generation as done after a
-// budget.
-pref("extensions.formautofill.addresses.storage.rust.migrationTestAttempts", 0);
-// How many launches have already tried and failed to migrate. Managed by
-// Firefox, which gives up after a budget: the enabled pref above is then
-// treated as false while this stays at the budget.
-pref("extensions.formautofill.addresses.storage.rust.migrationAttempts", 0);
-
-// Move desktop credit cards to the Application Services autofill store. Read at
-// startup and watched afterwards: the cards are copied over to the store this
-// asks for, which then serves them once that copy is verified complete.
-pref("extensions.formautofill.creditCards.storage.rust.enabled", false);
-// Which store is in fact serving credit cards. Managed by Firefox, not a knob:
-// the pref above only asks, and a profile whose copy has not completed keeps
-// reading from where its cards are.
-pref("extensions.formautofill.creditCards.storage.rust.active", false);
-// Run the migration purely to measure it, while the pref above is still off.
-// The copy is reported through migrate_to_rust and then wiped. A failed run is
-// retried on later launches until it succeeds or spends its budget; each
-// generation is measured once per profile. Nightly only: it is what says whether
-// the real move is safe to make.
-#ifdef NIGHTLY_BUILD
-  pref("extensions.formautofill.creditCards.storage.rust.runMigrationTest", true);
-#else
-  pref("extensions.formautofill.creditCards.storage.rust.runMigrationTest", false);
-#endif
-// Which generation of the dry run above this profile has done, so a build that
-// fixes a migration bug can bump it and measure the same profiles again.
-pref("extensions.formautofill.creditCards.storage.rust.migrationTestVersion", 0);
-// How many launches have already tried and failed the dry run of the current
-// generation. Managed by Firefox, which records the generation as done after a
-// budget.
-pref("extensions.formautofill.creditCards.storage.rust.migrationTestAttempts", 0);
-// How many launches have already tried and failed to migrate. Managed by
-// Firefox, which gives up after a budget: the enabled pref above is then
-// treated as false while this stays at the budget.
-pref("extensions.formautofill.creditCards.storage.rust.migrationAttempts", 0);
-pref("extensions.formautofill.creditCards.supported", "on");
-pref("extensions.formautofill.creditCards.enabled", true);
-pref("extensions.formautofill.creditCards.ignoreAutocompleteOff", true);
-
-// Whether the CVV/CSC feature has been rolled out to this user, using the same
-// "on"/"off" values as the other supported prefs above. Nothing about the CVV
-// (cc-csc) field is offered while this is "off", including the setting that
-// lets the user turn capture on or off.
-pref("extensions.formautofill.creditCards.cvv.supported", "off");
-// The user's own choice, exposed as a setting once the feature is supported.
-// CVVs are only captured and stored when both prefs are true; see
-// FormAutofill.isAutofillCreditCardCVVEnabled.
-pref("extensions.formautofill.creditCards.cvv.enabled", true);
-
-// Leave a field whose autocomplete attribute is present but cannot be parsed
-// into a known field name, e.g. autocomplete="shopify checkout", out of
-// autofill entirely: it is offered no dropdown of its own, and it is not
-// filled when autofill is triggered from another field in the same form.
-// Treated as a signal that the site provides its own suggestion UI. A field
-// with no autocomplete attribute, or with "off"/"on", is unaffected.
-pref("extensions.formautofill.suppressUnrecognizedAutocomplete.enabled", false);
-
-// Supported countries need to follow ISO 3166-1 to align with "browser.search.region"
-pref("extensions.formautofill.creditCards.supportedCountries", "US,CA,GB,FR,DE,IT,ES,AT,BE,PL");
-
-// Algorithm used by formautofill while determine whether a field is a credit card field
-// 0:Heurstics based on regular expression string matching
-// 1:Fathom in js implementation
-// 2:Fathom in c++ implementation
-pref("extensions.formautofill.creditCards.heuristics.mode", 2);
-pref("extensions.formautofill.creditCards.heuristics.fathom.types", "cc-number,cc-name");
-// Defines the threshold to identify whether a field is a cc field
-pref("extensions.formautofill.creditCards.heuristics.fathom.confidenceThreshold", "0.5");
-// This is Only for testing! Set the confidence value (> 0 && <= 1) after a field is identified by fathom
-pref("extensions.formautofill.creditCards.heuristics.fathom.testConfidence", "0");
-
-// Passport autofill is still under development; keep it off by default. See
-// extensions.formautofill.addresses.supported above for the "supported" values.
-pref("extensions.formautofill.passports.supported", "off");
-pref("extensions.formautofill.passports.enabled", false);
-
-pref("extensions.formautofill.loglevel", "Warn");
-
-// Temporary prefs that we will be removed if the telemetry data (added in Fx123) does not show any problems with the new heuristics.
-pref("extensions.formautofill.heuristics.captureOnFormRemoval", true);
-pref("extensions.formautofill.heuristics.captureOnPageNavigation", true);
-
-pref("extensions.formautofill.heuristics.detectDynamicFormChanges", true);
-pref("extensions.formautofill.heuristics.fillOnDynamicFormChanges", true);
-// Note: The greater the timeout value the higher the risk of automatically filling fields after a non-script/user action.
-pref("extensions.formautofill.heuristics.fillOnDynamicFormChanges.timeout", 1000);
-pref("extensions.formautofill.heuristics.refillOnSiteClearingFields", true);
-pref("extensions.formautofill.heuristics.refillOnSiteClearingFields.timeout", 500);
-
-pref("extensions.formautofill.heuristics.autofillSameOriginWithTop", true);
-
 pref("toolkit.osKeyStore.loglevel", "Warn");
-
-pref("extensions.formautofill.supportRTL", false);
 
 // The domains we will block from installing SitePermsAddons. Comma-separated
 // full domains: any subdomains of the domains listed will also be allowed.
@@ -3114,7 +2911,6 @@ pref("extensions.webcompat.smartblockEmbeds.enabled", true);
 pref("privacy.fingerprintingProtection.WebCompatService.logLevel", "Error");
 // To test strip on share site specific parameters by enabling a different list to be used
 pref("privacy.query_stripping.strip_on_share.enableTestMode", false);
-
 
 // Captcha Detection
 pref("captchadetection.loglevel", "Warn");

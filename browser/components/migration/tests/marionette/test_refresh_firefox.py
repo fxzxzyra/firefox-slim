@@ -18,8 +18,6 @@ class PendingCleanup:
 class TestFirefoxRefresh(MarionetteTestCase):
     _sandbox = "firefox-refresh"
 
-    _username = "marionette-test-login"
-    _password = "marionette-test-password"
     _bookmarkURL = "about:mozilla"
     _bookmarkText = "Some bookmark from Marionette"
 
@@ -34,31 +32,9 @@ class TestFirefoxRefresh(MarionetteTestCase):
     _formHistoryFieldName = "some-very-unique-marionette-only-firefox-reset-field"
     _formHistoryValue = "special-pumpkin-value"
 
-    _formAutofillAvailable = False
-    _formAutofillAddressGuid = None
-
     _expectedURLs = ["about:robots", "about:mozilla"]
     _expectedOpenGroupID = "test-open-group"
     _expectedSavedGroups = ["test-saved-group"]
-
-    def savePassword(self):
-        self.runAsyncCode(
-            """
-          let [username, password, resolve] = arguments;
-          let myLogin = new global.LoginInfo(
-            "http://test.marionette.mozilla.com",
-            "http://test.marionette.mozilla.com/some/form/",
-            null,
-            username,
-            password,
-            "username",
-            "password"
-          );
-          Services.logins.addLoginAsync(myLogin)
-            .then(() => resolve(false), resolve);
-        """,
-            script_args=(self._username, self._password),
-        )
 
     def createBookmarkInMenu(self):
         error = self.runAsyncCode(
@@ -132,31 +108,6 @@ class TestFirefoxRefresh(MarionetteTestCase):
         )
         if error:
             print(error)
-
-    def createFormAutofill(self):
-        if not self._formAutofillAvailable:
-            return
-        self._formAutofillAddressGuid = self.runAsyncCode(
-            """
-          let resolve = arguments[arguments.length - 1];
-          const TEST_ADDRESS_1 = {
-            "given-name": "John",
-            "additional-name": "R.",
-            "family-name": "Smith",
-            organization: "World Wide Web Consortium",
-            "street-address": "32 Vassar Street\\\nMIT Room 32-G524",
-            "address-level2": "Cambridge",
-            "address-level1": "MA",
-            "postal-code": "02139",
-            country: "US",
-            tel: "+15195555555",
-            email: "user@example.com",
-          };
-          return global.formAutofillStorage.initialize().then(() => {
-            return global.formAutofillStorage.addresses.add(TEST_ADDRESS_1);
-          }).then(resolve);
-        """
-        )
 
     def createCookie(self):
         self.runCode(
@@ -277,55 +228,6 @@ class TestFirefoxRefresh(MarionetteTestCase):
             "Correct number of groups were saved",
         )
 
-    def createFxa(self):
-        # This script will write an entry to the login manager and create
-        # a signedInUser.json in the profile dir.
-        self.runAsyncCode(
-            """
-          let resolve = arguments[arguments.length - 1];
-          let { FxAccountsStorageManager } = ChromeUtils.importESModule(
-            "resource://gre/modules/FxAccountsStorage.sys.mjs"
-          );
-          let storage = new FxAccountsStorageManager();
-          let data = {email: "test@test.com", uid: "uid", keyFetchToken: "top-secret"};
-          storage.initialize(data);
-          storage.finalize().then(resolve);
-        """
-        )
-
-    def createSync(self):
-        # This script will write the canonical preference which indicates a user
-        # is signed into sync.
-        self.marionette.execute_script(
-            """
-            Services.prefs.setStringPref("services.sync.username", "test@test.com");
-        """
-        )
-
-    def checkPassword(self):
-        # Only match on the origin: the Rust backend normalizes formActionOrigin
-        # to an origin on insert, the JSON backend stores it verbatim.
-        loginInfo = self.runAsyncCode(
-            """
-          let [resolve] = arguments;
-          Services.logins.searchLoginsAsync({
-            origin: "http://test.marionette.mozilla.com",
-          }).then(resolve);
-        """
-        )
-        self.assertEqual(len(loginInfo), 1)
-        self.assertEqual(loginInfo[0]["username"], self._username)
-        self.assertEqual(loginInfo[0]["password"], self._password)
-
-        loginCount = self.runAsyncCode(
-            """
-          let resolve = arguments[arguments.length - 1];
-          Services.logins.getAllLogins().then(logins => resolve(logins.length));
-        """
-        )
-        # Note that we expect 2 logins - one from us, one from sync.
-        self.assertEqual(loginCount, 2, "No other logins are present")
-
     def checkBookmarkInMenu(self):
         titleInBookmarks = self.runAsyncCode(
             """
@@ -404,33 +306,6 @@ class TestFirefoxRefresh(MarionetteTestCase):
         self.assertEqual(
             formHistoryCount, 1, "There should be only 1 entry in the form history"
         )
-
-    def checkFormAutofill(self):
-        if not self._formAutofillAvailable:
-            return
-
-        formAutofillResults = self.runAsyncCode(
-            """
-          let resolve = arguments[arguments.length - 1];
-          return global.formAutofillStorage.initialize().then(() => {
-            return global.formAutofillStorage.addresses.getAll()
-          }).then(resolve);
-        """,
-        )
-        if type(formAutofillResults) is str:
-            self.fail(formAutofillResults)
-            return
-
-        formAutofillAddressCount = len(formAutofillResults)
-        self.assertEqual(
-            formAutofillAddressCount,
-            1,
-            f"Should have exactly 1 saved address, got {formAutofillAddressCount}",
-        )
-        if formAutofillAddressCount == 1:
-            self.assertEqual(
-                formAutofillResults[0]["guid"], self._formAutofillAddressGuid
-            )
 
     def checkCookie(self):
         cookieInfo = self.runCode(
@@ -529,42 +404,6 @@ class TestFirefoxRefresh(MarionetteTestCase):
         )
         self.assertSequenceEqual(savedGroupIDs, self._expectedSavedGroups)
 
-    def checkFxA(self):
-        result = self.runAsyncCode(
-            """
-          let { FxAccountsStorageManager } = ChromeUtils.importESModule(
-            "resource://gre/modules/FxAccountsStorage.sys.mjs"
-          );
-          let resolve = arguments[arguments.length - 1];
-          let storage = new FxAccountsStorageManager();
-          let result = {};
-          storage.initialize();
-          storage.getAccountData().then(data => {
-            result.accountData = data;
-            return storage.finalize();
-          }).then(() => {
-            resolve(result);
-          }).catch(err => {
-            resolve(err.toString());
-          });
-        """
-        )
-        if type(result) is not dict:
-            self.fail(result)
-            return
-        self.assertEqual(result["accountData"]["email"], "test@test.com")
-        self.assertEqual(result["accountData"]["uid"], "uid")
-        self.assertEqual(result["accountData"]["keyFetchToken"], "top-secret")
-
-    def checkSync(self, expect_sync_user):
-        pref_value = self.marionette.execute_script(
-            """
-            return Services.prefs.getStringPref("services.sync.username", null);
-        """
-        )
-        expected_value = "test@test.com" if expect_sync_user else None
-        self.assertEqual(pref_value, expected_value)
-
     def checkStartupMigrationStateCleared(self):
         result = self.runCode(
             """
@@ -596,15 +435,11 @@ class TestFirefoxRefresh(MarionetteTestCase):
         )
         self.assertEqual(result, expected_source)
 
-    def checkProfile(self, has_migrated=False, expect_sync_user=True):
-        self.checkPassword()
+    def checkProfile(self, has_migrated=False):
         self.checkBookmarkInMenu()
         self.checkHistory()
         self.checkFormHistory()
-        self.checkFormAutofill()
         self.checkCookie()
-        self.checkFxA()
-        self.checkSync(expect_sync_user)
         self.checkProfileSource("reset" if has_migrated else "pre-reset")
         if has_migrated:
             self.checkBookmarkToolbarVisibility()
@@ -614,16 +449,12 @@ class TestFirefoxRefresh(MarionetteTestCase):
 
     def createProfileData(self):
         self.setProfileSource()
-        self.savePassword()
         self.createBookmarkInMenu()
         self.createBookmarksOnToolbar()
         self.createHistory()
         self.createFormHistory()
-        self.createFormAutofill()
         self.createCookie()
         self.createSession()
-        self.createFxa()
-        self.createSync()
 
     def setProfileSource(self):
         self.runAsyncCode(
@@ -645,7 +476,6 @@ class TestFirefoxRefresh(MarionetteTestCase):
         self.runCode(
             """
           window.global = {};
-          global.LoginInfo = Components.Constructor("@mozilla.org/login-manager/loginInfo;1", "nsILoginInfo", "init");
           global.profSvc = Cc["@mozilla.org/toolkit/profile-service;1"].getService(Ci.nsIToolkitProfileService);
           global.Preferences = ChromeUtils.importESModule(
             "resource://gre/modules/Preferences.sys.mjs"
@@ -653,18 +483,6 @@ class TestFirefoxRefresh(MarionetteTestCase):
           global.FormHistory = ChromeUtils.importESModule(
             "resource://gre/modules/FormHistory.sys.mjs"
           ).FormHistory;
-        """  # NOQA: E501
-        )
-        self._formAutofillAvailable = self.runCode(
-            """
-          try {
-            global.formAutofillStorage = ChromeUtils.importESModule(
-              "resource://autofill/FormAutofillStorage.sys.mjs"
-            ).formAutofillStorage;
-          } catch(e) {
-            return false;
-          }
-          return true;
         """  # NOQA: E501
         )
 
@@ -802,27 +620,13 @@ class TestFirefoxRefresh(MarionetteTestCase):
     def testResetEverything(self):
         self.createProfileData()
 
-        self.checkProfile(expect_sync_user=True)
+        self.checkProfile()
 
         this_cleanup = self.doReset()
         self.cleanups.append(this_cleanup)
 
         # Now check that we're doing OK...
-        self.checkProfile(has_migrated=True, expect_sync_user=True)
-
-    def testFxANoSync(self):
-        # This test doesn't need to repeat all the non-sync tests...
-        # Setup FxA but *not* sync
-        self.createFxa()
-
-        self.checkFxA()
-        self.checkSync(False)
-
-        this_cleanup = self.doReset()
-        self.cleanups.append(this_cleanup)
-
-        self.checkFxA()
-        self.checkSync(False)
+        self.checkProfile(has_migrated=True)
 
 
 class TestSelectableProfileFirefoxRefresh(TestFirefoxRefresh):
@@ -998,123 +802,16 @@ class TestSelectableProfileFirefoxRefresh(TestFirefoxRefresh):
         self.assertIn(cleanup.profile_name_to_remove, cleanup.reset_profile_path)
         return cleanup
 
-    def checkProfile(self, has_migrated=False, expect_sync_user=True):
-        self.checkPassword()
+    def checkProfile(self, has_migrated=False):
         self.checkBookmarkInMenu()
         self.checkHistory()
         self.checkFormHistory()
-        self.checkFormAutofill()
         self.checkCookie()
-        self.checkFxA()
-        self.checkSync(expect_sync_user)
         if has_migrated:
             self.checkBookmarkToolbarVisibility()
             self.checkSession()
             self.checkStartupMigrationStateCleared()
             self.checkRefreshPromptDisabled()
-
-
-class TestFirefoxRefreshRustAutofill(TestFirefoxRefresh):
-    """Refresh a profile whose addresses and credit cards are served from
-    autofill.db.
-
-    Once they move to the Rust store, autofill-profiles.json is no longer
-    written, so the migrator has to carry autofill.db and the rust.active prefs
-    into the new profile. rust.enabled is kept across the refresh as it is once
-    Nimbus enrolls the new profile, so the new profile serves the copied
-    autofill.db as is.
-    """
-
-    _addressEnabledPref = "extensions.formautofill.addresses.storage.rust.enabled"
-    _creditCardEnabledPref = "extensions.formautofill.creditCards.storage.rust.enabled"
-
-    _rustAddressGuid = None
-    _rustCreditCardGuid = None
-
-    # Inherited test that does not involve autofill data.
-    testFxANoSync = None
-
-    def doReset(self):
-        # Without rust.enabled the new profile copies its credit cards back to
-        # autofill-profiles.json at startup, which needs the OS key store.
-        self.runCode(
-            """
-          let [prefs] = arguments;
-          let name = "MOZ_MARIONETTE_REQUIRED_PREFS";
-          let kept = JSON.parse(Services.env.get(name)).concat(prefs);
-          Services.env.set(name, JSON.stringify(kept));
-        """,
-            script_args=([self._addressEnabledPref, self._creditCardEnabledPref],),
-        )
-        return super().doReset()
-
-    def createFormAutofill(self):
-        super().createFormAutofill()
-        # Credit cards switch before any is saved: copying a JSON card into the
-        # Rust store waits for the OS key store to be unlocked.
-        result = self.runAsyncCode(
-            """
-          let [addressPref, creditCardPref, resolve] = arguments;
-          let storage = global.formAutofillStorage;
-          (async () => {
-            await storage.initialize();
-            Services.prefs.setBoolPref(addressPref, true);
-            Services.prefs.setBoolPref(creditCardPref, true);
-            await storage._addressSwitch;
-            await storage._creditCardSwitch;
-            let addressGuid = await storage.addresses.add({
-              "given-name": "Jane",
-              "family-name": "Doe",
-              "street-address": "1 Rust Street",
-              "address-level2": "Toronto",
-              "address-level1": "ON",
-              "postal-code": "M5V 2T6",
-              country: "CA",
-            });
-            let creditCardGuid = await storage.creditCards.add({
-              "cc-name": "Jane Doe",
-              "cc-number": "4111111111111111",
-              "cc-exp-month": 4,
-              "cc-exp-year": 2050,
-            });
-            return [addressGuid, creditCardGuid];
-          })().then(resolve, e => resolve("Unexpected error in adding autofill data: " + e));
-        """,
-            script_args=(self._addressEnabledPref, self._creditCardEnabledPref),
-        )
-        if type(result) is str:
-            self.fail(result)
-            return
-        [self._rustAddressGuid, self._rustCreditCardGuid] = result
-
-    def checkFormAutofill(self):
-        result = self.runAsyncCode(
-            """
-          let resolve = arguments[arguments.length - 1];
-          let storage = global.formAutofillStorage;
-          (async () => {
-            await storage.initialize();
-            let addresses = await storage.addresses.getAll();
-            let creditCards = await storage.creditCards.getAll();
-            return [addresses.map(a => a.guid), creditCards.map(c => c.guid)];
-          })().then(resolve, e => resolve("Unexpected error in fetching autofill data: " + e));
-        """
-        )
-        if type(result) is str:
-            self.fail(result)
-            return
-        [addressGuids, creditCardGuids] = result
-
-        self.assertCountEqual(
-            addressGuids,
-            [self._formAutofillAddressGuid, self._rustAddressGuid],
-            "Both the address saved before and after the switch should be present",
-        )
-        self.assertEqual(
-            creditCardGuids,
-            [self._rustCreditCardGuid],
-            "The credit card saved after the switch should be present",
-        )
 
 
 class TestFirefoxRefreshEncryptedSession(TestFirefoxRefresh):
@@ -1130,9 +827,6 @@ class TestFirefoxRefreshEncryptedSession(TestFirefoxRefresh):
     _enabledPref = "browser.sessionstore.encryption.enabled"
     # Header IOUtils writes in front of encrypted files.
     _encryptedFileMagic = b"mozEnc0\x00"
-
-    # Inherited test that does not involve session data.
-    testFxANoSync = None
 
     def enableSessionEncryption(self):
         # SessionStartup locks the available pref at startup so that only its
@@ -1207,8 +901,8 @@ class TestFirefoxRefreshEncryptedSession(TestFirefoxRefresh):
         )
         self.assertTrue(enabled, "enabled pref should have been migrated")
 
-    def checkProfile(self, has_migrated=False, expect_sync_user=True):
+    def checkProfile(self, has_migrated=False):
         if has_migrated:
             self.checkSessionFilesEncrypted()
             self.checkEncryptionPrefsMigrated()
-        super().checkProfile(has_migrated, expect_sync_user)
+        super().checkProfile(has_migrated)
