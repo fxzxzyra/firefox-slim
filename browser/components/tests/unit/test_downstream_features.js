@@ -333,15 +333,6 @@ add_task(function test_removed_features_have_no_internal_pages() {
   }
 });
 
-add_task(function test_recommendation_entry_points_are_closed() {
-  const { BrowserUtils } = ChromeUtils.importESModule(
-    "resource://gre/modules/BrowserUtils.sys.mjs"
-  );
-  for (const type of [BrowserUtils.PromoType.PIN]) {
-    Assert.equal(BrowserUtils.shouldShowPromo(type), false);
-  }
-});
-
 add_task(async function test_pdf_viewer_is_excluded_but_downloads_work() {
   for (const uri of [
     "resource://pdf.js/web/viewer.html",

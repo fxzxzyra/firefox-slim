@@ -2127,24 +2127,6 @@ pref("browser.contentblocking.report.lockwise.enabled", true);
 // Disable Protections report's Privacy Metrics card.
 pref("browser.contentblocking.report.privacy_metrics.enabled", false);
 
-// Disable the mobile promotion by default.
-
-// Locales in which Send to Device emails are supported
-// The most recent list of supported locales can be found at https://github.com/mozilla/bedrock/blob/6a08c876f65924651554decc57b849c00874b4e7/bedrock/settings/base.py#L963
-pref("browser.send_to_device_locales", "de,en-GB,en-US,es-AR,es-CL,es-ES,es-MX,fr,id,pl,pt-BR,ru,zh-TW");
-
-// Avoid advertising in certain regions. Comma separated string of two letter ISO 3166-1 country codes.
-
-// Default to enabling VPN promo messages to be shown when specified and allowed
-// Only show vpn card to certain regions. Comma separated string of two letter ISO 3166-1 country codes.
-// The most recent list of supported countries can be found at https://support.mozilla.org/en-US/kb/mozilla-vpn-countries-available-subscribe
-// The full lists of supported country codes can also be found at https://github.com/mozilla/bedrock/search?q=VPN_COUNTRY_CODES and https://github.com/mozilla/bedrock/search?q=VPN_MOBILE_SUB_COUNTRY_CODES
-
-// Default to enabling pin promos to be shown where allowed.
-pref("browser.promo.pin.enabled", true);
-
-// Default to enabling Relay promos to be shown where allowed.
-
 pref("browser.contentblocking.report.manage_devices.url", "https://accounts.firefox.com/settings/clients");
 
 // Protection Report's SUMO urls
@@ -3075,9 +3057,6 @@ pref("browser.contentsharing.enabled", false);
 // When enabled, Firefox ignores the distribution.ini file if global.id is MozillaOnline.
 pref("distribution.mozillaonline.ignore", true);
 
-
-// Pinning promotions.
-pref("browser.promo.pin.enabled", false, locked);
 
 // Preserve standard form metadata for WebExtensions.
 pref("dom.forms.autocomplete.formautofill", true);

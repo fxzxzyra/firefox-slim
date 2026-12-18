@@ -8,7 +8,6 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
   ReaderMode: "moz-src:///toolkit/components/reader/ReaderMode.sys.mjs",
-  Region: "resource://gre/modules/Region.sys.mjs",
   IDNService: {
     service: "@mozilla.org/network/idn-service;1",
     iid: Ci.nsIIDNService,
@@ -204,14 +203,6 @@ ChromeUtils.defineLazyGetter(lazy, "gLocalization", () => {
   return new Localization(["toolkit/global/browser-utils.ftl"], true);
 });
 
-function stringPrefToSet(prefVal) {
-  return new Set(
-    prefVal
-      .toLowerCase()
-      .split(/\s*,\s*/g) // split on commas, ignoring whitespace
-      .filter(v => !!v) // discard any falsey values
-  );
-}
 
 /**
  * @class BrowserUtils
@@ -925,135 +916,11 @@ export var BrowserUtils = {
 
     return Promise.allSettled(allTasks);
   },
-
-  /**
-   * An enumeration of the promotion types that can be passed to shouldShowPromo
-   */
-  PromoType: {
-    DEFAULT: 0, // invalid
-
-    PIN: 4,
-  },
-
-  /**
-   * Should a given promo be shown to the user now, based on things including:
-   *
-   *  current region
-   *  home region
-   *  where ads for a particular thing are allowed
-   *  where they are illegal
-   *  in what regions is the thing being promoted supported?
-   *  whether there is an active enterprise policy
-   *  settings of specific preferences related to this promo
-   *
-   * @param {BrowserUtils.PromoType} promoType - What promo are we checking on?
-   *
-   * @returns {boolean} - should we display this promo now or not?
-   */
-  shouldShowPromo(promoType) {
-    switch (promoType) {
-      case this.PromoType.PIN:
-        break;
-      default:
-        throw new Error("Unknown promo type: ", promoType);
-    }
-
-    const info = PromoInfo[promoType];
-    const promoEnabled =
-      !info.enabledPref || Services.prefs.getBoolPref(info.enabledPref, true);
-
-    const homeRegion = lazy.Region.home || "";
-    const currentRegion = lazy.Region.current || "";
-
-    let inSupportedRegion = true;
-    if ("supportedRegions" in info.lazyStringSetPrefs) {
-      const supportedRegions =
-        info.lazyStringSetPrefs.supportedRegions.lazyValue;
-      inSupportedRegion =
-        supportedRegions.has(currentRegion.toLowerCase()) ||
-        supportedRegions.has(homeRegion.toLowerCase());
-    }
-
-    const avoidAdsRegions =
-      info.lazyStringSetPrefs.disallowedRegions?.lazyValue;
-
-    // Don't show promo if there's an active enterprise policy
-    const noActivePolicy =
-      info.showForEnterprise ||
-      !Services.policies ||
-      Services.policies.status !== Services.policies.ACTIVE;
-
-    // Promos may add custom checks that must pass.
-    const passedExtraCheck = !info.extraCheck || info.extraCheck();
-
-    return (
-      promoEnabled &&
-      !avoidAdsRegions?.has(homeRegion.toLowerCase()) &&
-      !avoidAdsRegions?.has(currentRegion.toLowerCase()) &&
-      !info.illegalRegions.includes(homeRegion.toLowerCase()) &&
-      !info.illegalRegions.includes(currentRegion.toLowerCase()) &&
-      inSupportedRegion &&
-      noActivePolicy &&
-      passedExtraCheck
-    );
-  },
-
-  /**
-   * @deprecated in favor of shouldShowPromo
-   */
-
-
-  // Return true if Send to Device emails are supported for user's locale
-  sendToDeviceEmailsSupported() {
-    const userLocale = Services.locale.appLocaleAsBCP47.toLowerCase();
-    return this.emailSupportedLocales.has(userLocale);
-  },
 };
-
-/**
- * A table of promos used by shouldShowPromo to decide whether or not to show.
- * Each entry defines the criteria for a given promo, and also houses lazy
- * getters for specified string set preferences.
- */
-let PromoInfo = {
-  [BrowserUtils.PromoType.PIN]: {
-    enabledPref: "browser.promo.pin.enabled",
-    lazyStringSetPrefs: {},
-    illegalRegions: [],
-  },
-
-};
-
-/*
- * Finish setting up the PromoInfo data structure by attaching lazy prefs getters
- * as specified in the structure. (the object for each pref in the lazyStringSetPrefs
- * gets a `lazyValue` property attached to it).
- */
-for (let promo of Object.values(PromoInfo)) {
-  for (let prefObj of Object.values(promo.lazyStringSetPrefs)) {
-    XPCOMUtils.defineLazyPreferenceGetter(
-      prefObj,
-      "lazyValue",
-      prefObj.name,
-      prefObj.default,
-      null,
-      stringPrefToSet
-    );
-  }
-}
 
 XPCOMUtils.defineLazyPreferenceGetter(
   BrowserUtils,
   "navigationRequireUserInteraction",
   "browser.navigation.requireUserInteraction",
   false
-);
-
-XPCOMUtils.defineLazyPreferenceGetter(
-  BrowserUtils,
-  "emailSupportedLocales",
-  "browser.send_to_device_locales",
-  "de,en-GB,en-US,es-AR,es-CL,es-ES,es-MX,fr,id,pl,pt-BR,ru,zh-TW",
-  null,
-  stringPrefToSet
 );

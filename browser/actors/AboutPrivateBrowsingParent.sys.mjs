@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { BrowserUtils } from "resource://gre/modules/BrowserUtils.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const SHOWN_PREF = "browser.search.separatePrivateDefault.ui.banner.shown";
@@ -138,11 +137,6 @@ export class AboutPrivateBrowsingParent extends JSWindowActorParent {
           lazy.MAX_SEARCH_BANNER_SHOW_COUNT
         );
         break;
-      }
-      case "ShouldShowPromo": {
-        return BrowserUtils.shouldShowPromo(
-          BrowserUtils.PromoType[aMessage.data.type]
-        );
       }
     }
 
