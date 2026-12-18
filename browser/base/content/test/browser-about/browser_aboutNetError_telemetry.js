@@ -41,7 +41,6 @@ function assertNeterrorLoadEvent(
     VALID_CAPTIVE_PORTAL_STATES.includes(event.extra.captive_portal_state),
     `captive_portal_state "${event.extra.captive_portal_state}" is a valid state`
   );
-  Assert.equal(event.extra.trr_only, "false", "trr_only is false");
 }
 
 async function openNetErrorPage(url, prefs = []) {
@@ -279,101 +278,4 @@ add_task(async function test_feltprivacy_neterror_click_return_button_adv() {
   assertNeterrorClickEvent(events, "basicHttpAuthDisabled");
   BrowserTestUtils.removeTab(tab);
   await SpecialPowers.popPrefEnv();
-});
-
-// -- TRR-only mode (DoH warning page telemetry) --
-
-function assertDohEventExtras(event, label) {
-  Assert.equal(event.extra.value, "TRROnlyFailure", `${label}: value`);
-  Assert.equal(event.extra.mode, "3", `${label}: mode`);
-  Assert.equal(
-    event.extra.provider_key,
-    "mozilla.cloudflare-dns.com",
-    `${label}: provider_key`
-  );
-  Assert.equal(
-    event.extra.skip_reason,
-    "TRR_UNKNOWN_CHANNEL_FAILURE",
-    `${label}: skip_reason`
-  );
-}
-
-// Test: DoH warning page telemetry for load and button clicks in TRR-only mode
-add_task(async function test_trr_only_telemetry() {
-  await Services.fog.testFlushAllChildren();
-  Services.fog.testResetFOG();
-
-  let browser = await loadTRRErrorPage();
-
-  let loadEvents = await TestUtils.waitForCondition(
-    () => getGleanEvents(Glean.securityDohNeterror.loadDohwarning),
-    "Waiting for DoH neterror load Glean event"
-  );
-  Assert.equal(loadEvents.length, 1, "Exactly one DoH load event");
-  assertDohEventExtras(loadEvents[0], "load event");
-
-  let tabOpenPromise = BrowserTestUtils.waitForNewTab(
-    gBrowser,
-    "about:preferences#privacy-doh"
-  );
-
-  await SpecialPowers.spawn(browser, [], async function () {
-    const doc = content.document;
-
-    const netErrorCard = doc.querySelector("net-error-card")?.wrappedJSObject;
-    if (netErrorCard) {
-      await netErrorCard.getUpdateComplete();
-      const trrSettingsButton = await ContentTaskUtils.waitForCondition(
-        () => netErrorCard.shadowRoot.getElementById("trrSettingsButton"),
-        "Waiting for trrSettingsButton"
-      );
-      trrSettingsButton.click();
-
-      const tryAgainButton = await ContentTaskUtils.waitForCondition(
-        () => netErrorCard.tryAgainButton,
-        "Waiting for tryAgainButton"
-      );
-      tryAgainButton.click();
-    } else {
-      let buttons = ["trrSettingsButton", "neterrorTryAgainButton"];
-      for (let buttonId of buttons) {
-        let button = await ContentTaskUtils.waitForCondition(
-          () => doc.getElementById(buttonId),
-          `Waiting for button ${buttonId}`
-        );
-        button.click();
-      }
-    }
-  }).catch(e => {
-    if (e.message && !e.message.includes("Actor 'SpecialPowers' destroyed")) {
-      throw e;
-    }
-  });
-  await tabOpenPromise;
-
-  await BrowserTestUtils.waitForErrorPage(browser);
-
-  Assert.equal(
-    gBrowser.tabs.length,
-    3,
-    "Should open about:preferences#privacy-doh in another tab"
-  );
-
-  let settingsEvents = await TestUtils.waitForCondition(
-    () => getGleanEvents(Glean.securityDohNeterror.clickSettingsButton),
-    "Waiting for DoH settings click Glean event"
-  );
-  Assert.equal(settingsEvents.length, 1, "Exactly one settings click event");
-  assertDohEventExtras(settingsEvents[0], "settings click event");
-
-  let tryAgainEvents = await TestUtils.waitForCondition(
-    () => getGleanEvents(Glean.securityDohNeterror.clickTryAgainButton),
-    "Waiting for DoH try-again click Glean event"
-  );
-  Assert.equal(tryAgainEvents.length, 1, "Exactly one try-again click event");
-  assertDohEventExtras(tryAgainEvents[0], "try-again click event");
-
-  BrowserTestUtils.removeTab(gBrowser.tabs[2]);
-  BrowserTestUtils.removeTab(gBrowser.tabs[1]);
-  resetTRRPrefs();
 });

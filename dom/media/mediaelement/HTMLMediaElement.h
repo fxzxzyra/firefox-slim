@@ -607,12 +607,6 @@ class HTMLMediaElement : public nsGenericHTMLElement,
 
   bool IsEncrypted() const override { return mIsEncrypted; }
 
-#ifdef MOZ_WMF_CDM
-  bool IsUsingWMFCDM() const override;
-
-  CDMProxy* GetCDMProxy() const override;
-#endif
-
   bool Paused() const { return mPaused; }
 
   double DefaultPlaybackRate() const {
@@ -1782,13 +1776,6 @@ class HTMLMediaElement : public nsGenericHTMLElement,
   // inactive docshell is not allowing media to play.
   bool mSuspendedByInactiveDocOrDocshell = false;
 
-#if defined(MOZ_WIDGET_ANDROID)
-  // Android-only state for the temporary background media playback probe (bug
-  // 2066141): true once we have recorded telemetry for the current background
-  // episode. Reset when the document becomes visible again.
-  bool mRecordedBackgroundAudioPlayback = false;
-#endif
-
   // True if we're running the "load()" method.
   bool mIsRunningLoadMethod = false;
 
@@ -2067,11 +2054,6 @@ class HTMLMediaElement : public nsGenericHTMLElement,
 
   // True if we should have track sources for captured tracks.
   bool ShouldHaveTrackSources() const;
-
-#ifdef MOZ_WMF_CDM
-  // It's used to record telemetry probe for WMFCDM playback.
-  bool mIsUsingWMFCDM = false;
-#endif
 
   Maybe<DelayedScheduler<AwakeTimeStamp>> mAudioWakelockReleaseScheduler;
 

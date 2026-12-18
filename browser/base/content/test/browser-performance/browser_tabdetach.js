@@ -45,7 +45,7 @@ const EXPECTED_REFLOWS = [
  */
 
 add_task(async function test_detach_not_overflowed() {
-  await ensureNoPreloadedBrowser();
+  await ensureBlankNewTabPage();
   await createTabs(1);
 
   // Make sure we didn't overflow, as expected

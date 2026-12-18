@@ -5,12 +5,7 @@
 #ifndef nsAppRunner_h_
 #define nsAppRunner_h_
 
-#ifdef XP_WIN
-#  include <windows.h>
-#  include "mozilla/WindowsConsole.h"
-#else
 #  include <limits.h>
-#endif
 
 #ifndef MAXPATHLEN
 #  ifdef PATH_MAX
@@ -19,7 +14,7 @@
 #    define MAXPATHLEN _MAX_PATH
 #  elif defined(CCHMAXPATH)
 #    define MAXPATHLEN CCHMAXPATH
-#  else
+#else
 #    define MAXPATHLEN 1024
 #  endif
 #endif
@@ -59,9 +54,6 @@ extern bool gIsGtest;
 
 extern bool gKioskMode;
 extern int gKioskMonitor;
-#ifdef MOZ_CONTENT_ANALYSIS
-extern bool gAllowContentAnalysisArgPresent;
-#endif
 
 namespace mozilla {
 nsresult AppInfoConstructor(const nsID& aIID, void** aResult);
@@ -176,23 +168,6 @@ nsresult LaunchChild(bool aBlankCommandLine, bool aTryExec = false);
 
 void UnlockProfile();
 
-#ifdef XP_WIN
-
-BOOL WinLaunchChild(const wchar_t* exePath, int argc, char** argv,
-                    HANDLE userToken = nullptr, HANDLE* hProcess = nullptr);
-
-BOOL WinLaunchChild(const wchar_t* exePath, int argc, wchar_t** argv,
-                    HANDLE userToken = nullptr, HANDLE* hProcess = nullptr);
-
-#  define PREF_WIN_REGISTER_APPLICATION_RESTART \
-    "toolkit.winRegisterApplicationRestart"
-
-#  define PREF_WIN_ALTERED_DLL_PREFETCH "startup.experiments.alteredDllPrefetch"
-
-#  if defined(MOZ_LAUNCHER_PROCESS)
-#    define PREF_WIN_LAUNCHER_PROCESS_ENABLED "browser.launcherProcess.enabled"
-#  endif  // defined(MOZ_LAUNCHER_PROCESS)
-#endif
 
 namespace mozilla {
 namespace startup {

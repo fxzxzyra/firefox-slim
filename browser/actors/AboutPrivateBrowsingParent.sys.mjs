@@ -2,9 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-#ifdef MOZ_BROWSER_MESSAGING
-import { ASRouter } from "resource:///modules/asrouter/ASRouter.sys.mjs";
-#endif
 import { BrowserUtils } from "resource://gre/modules/BrowserUtils.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
@@ -26,15 +23,6 @@ XPCOMUtils.defineLazyPreferenceGetter(
 
 ChromeUtils.defineESModuleGetters(lazy, {
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
-#ifdef MOZ_BROWSER_MESSAGING
-  SpecialMessageActions:
-    "resource://messaging-system/lib/SpecialMessageActions.sys.mjs",
-#endif
-
-#ifdef MOZ_BROWSER_MESSAGING
-  Spotlight: "resource:///modules/asrouter/Spotlight.sys.mjs",
-#endif
-
 });
 
 // We only show the private search banner once per browser session.
@@ -129,16 +117,6 @@ export class AboutPrivateBrowsingParent extends JSWindowActorParent {
         break;
       }
       case "ShouldShowSearchBanner": {
-        // If this is a pre-loaded private browsing new tab, then we don't want
-        // to display the banner - it might never get displayed to the user
-        // and we won't know, or it might get displayed at the wrong time.
-        // This has the minor downside of not displaying the banner if
-        // you go into private browsing via opening a link, and then opening
-        // a new tab, we won't display the banner, for now, that's ok.
-        if (browser.getAttribute("preloadedState") === "preloaded") {
-          return null;
-        }
-
         if (!lazy.isPrivateSearchUIEnabled || gSearchBannerShownThisSession) {
           return null;
         }
@@ -166,36 +144,6 @@ export class AboutPrivateBrowsingParent extends JSWindowActorParent {
           BrowserUtils.PromoType[aMessage.data.type]
         );
       }
-#ifdef MOZ_BROWSER_MESSAGING
-      case "SpecialMessageActionDispatch": {
-        lazy.SpecialMessageActions.handleAction(aMessage.data, browser);
-        break;
-      }
-#endif
-
-#ifdef MOZ_BROWSER_MESSAGING
-      case "IsPromoBlocked": {
-        return !ASRouter.isUnblockedMessage(aMessage.data);
-      }
-#endif
-
-#ifdef MOZ_BROWSER_MESSAGING
-      case "TRIGGER_MESSAGING_EVENT": {
-        return (async () => {
-          await ASRouter.waitForInitialized;
-          const message = await ASRouter.handleMessageRequest({
-            triggerId: aMessage.data.id,
-            template: "spotlight",
-          });
-          if (message) {
-            // Before the call: it resolves when the dialog closes, not opens.
-            Glean.aboutprivatebrowsing.basicsModalShown.record();
-            await lazy.Spotlight.showSpotlightDialog(browser, message);
-          }
-        })();
-      }
-#endif
-
     }
 
     return undefined;

@@ -75,7 +75,7 @@ async function resetConnections() {
   override.clearOverrides();
   mockController.clearBlockedTCPConnect();
   mockController.clearPausedTCPConnect();
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
   // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
   await new Promise(resolve => setTimeout(resolve, 1000));
 }

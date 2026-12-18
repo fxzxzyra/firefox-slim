@@ -13,16 +13,9 @@ import {
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
-#ifdef MOZ_QUICKSUGGEST
-  QuickSuggest: "moz-src:///browser/components/urlbar/QuickSuggest.sys.mjs",
-#endif
 
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
   UrlbarPrefs: "moz-src:///browser/components/urlbar/UrlbarPrefs.sys.mjs",
-#ifdef MOZ_QUICKSUGGEST
-  UrlbarProviderQuickSuggest:
-    "moz-src:///browser/components/urlbar/UrlbarProviderQuickSuggest.sys.mjs",
-#endif
 
   UrlbarSearchUtils:
     "moz-src:///browser/components/urlbar/UrlbarSearchUtils.sys.mjs",
@@ -30,7 +23,7 @@ const lazy = XPCOMUtils.declareLazy({
   logger: () => lazy.UrlbarShared.getLogger({ prefix: "MuxerUnifiedComplete" }),
 });
 
-const SEMANTIC_HISTORY_PROVIDER_NAME = "UrlbarProviderSemanticHistorySearch";
+
 
 /**
  * Constructs the map key by joining the url with the userContextId.
@@ -51,21 +44,7 @@ function makeMapKeyForTabResult(result) {
   );
 }
 
-/**
- * Returns the scheme- and www-insensitive key used to dedupe a URL across
- * prefix variants (http vs https, www vs non-www).
- *
- * @param {string} url The URL to strip.
- * @returns {string} The stripped URL.
- */
-function stripUrlForDedupe(url) {
-  return lazy.UrlbarShared.stripPrefixAndTrim(url, {
-    stripHttp: true,
-    stripHttps: true,
-    stripWww: true,
-    trimEmptyQuery: true,
-  })[0];
-}
+
 
 /**
  * Class used to create a muxer.
@@ -115,11 +94,7 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
       // The total span of results that have been added so far.
       usedResultSpan: 0,
       strippedUrlToTopPrefixAndTitle: new Map(),
-      // Dedupe keys for every page a non-semantic provider returned, so that
-      // semantic-history results that dupe them can be suppressed. URL results
-      // are keyed by stripped URL (prefix-insensitive); switch-to-tab results
-      // by their exact URL, matching how open tabs are keyed.
-      nonSemanticDupeKeys: new Set(),
+
       baseAndTitleToTopRef: new Map(),
       urlToTabResultType: new Map(),
       addedRemoteTabUrls: new Set(),
@@ -171,24 +146,7 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
       unsortedResults.splice(start, length, ...toSort);
     }
 
-    // Pre-scan: collect keys for every page a non-semantic provider returned,
-    // keyed by stripped URL (prefix-insensitive) for URL results and by exact
-    // URL for switch-to-tab results. Semantic-history results that dupe these
-    // are suppressed in `_updateStatePreAdd` and `_canAddResult`. This must run
-    // before the first pass so the keys are complete when those checks run.
-    for (let result of unsortedResults) {
-      if (
-        result.providerName == SEMANTIC_HISTORY_PROVIDER_NAME ||
-        !result.payload.url
-      ) {
-        continue;
-      }
-      if (result.type == lazy.UrlbarShared.RESULT_TYPE.URL) {
-        state.nonSemanticDupeKeys.add(stripUrlForDedupe(result.payload.url));
-      } else if (result.type == lazy.UrlbarShared.RESULT_TYPE.TAB_SWITCH) {
-        state.nonSemanticDupeKeys.add(result.payload.url);
-      }
-    }
+
 
     // Do the first pass over all results to build some state.
     for (let result of unsortedResults) {
@@ -330,7 +288,7 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
       strippedUrlToTopPrefixAndTitle: new Map(
         state.strippedUrlToTopPrefixAndTitle
       ),
-      nonSemanticDupeKeys: new Set(state.nonSemanticDupeKeys),
+
       baseAndTitleToTopRef: new Map(state.baseAndTitleToTopRef),
       urlToTabResultType: new Map(state.urlToTabResultType),
       addedRemoteTabUrls: new Set(state.addedRemoteTabUrls),
@@ -781,37 +739,7 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
     return [addedResults, usedLimits, !!groupResults?.length];
   }
 
-  /**
-   * Returns whether a result is a semantic-history result that dupes a page
-   * already contributed by a non-semantic provider, and so should be
-   * suppressed. URL results are matched prefix-insensitively (stripped);
-   * switch-to-tab results are matched on their exact URL, the same way open
-   * tabs are keyed.
-   *
-   * @param {UrlbarResult} result
-   *   The result.
-   * @param {object} state
-   *   Global state that we use to make decisions during this sort.
-   * @returns {boolean}
-   *   True if the result is a suppressed semantic-history dupe.
-   */
-  #isSuppressedSemanticDupe(result, state) {
-    if (
-      result.providerName != SEMANTIC_HISTORY_PROVIDER_NAME ||
-      !result.payload.url
-    ) {
-      return false;
-    }
-    if (result.type == lazy.UrlbarShared.RESULT_TYPE.URL) {
-      return state.nonSemanticDupeKeys.has(
-        stripUrlForDedupe(result.payload.url)
-      );
-    }
-    if (result.type == lazy.UrlbarShared.RESULT_TYPE.TAB_SWITCH) {
-      return state.nonSemanticDupeKeys.has(result.payload.url);
-    }
-    return false;
-  }
+
 
   /**
    * Returns whether a result can be added to its group given the current sort
@@ -832,65 +760,7 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
       return false;
     }
 
-    // Typically the first visible Suggest result is always added.
-#ifdef MOZ_QUICKSUGGEST
-    if (result.providerName == lazy.UrlbarProviderQuickSuggest.name) {
-      if (result.isHiddenExposure) {
-        // Always allow hidden exposure Suggest results.
-        return true;
-      }
-      if (
-        result.payload.suggestionObject?.suggestionType == "important_dates"
-      ) {
-        // Always allow important date results since they are considered
-        // utility suggestions rather than typical suggestions.
-        // We assume that there will be at most one.
-        return true;
-      }
-      if (result.payload.suggestionObject?.suggestionType == "temporal") {
-        // Temporal search suggestions are shown as several rows in the zero
-        // prefix view, but they shouldn't dupe recent searches or other
-        // suggestions.
-        let suggestion = result.payload.lowerCaseSuggestion;
-        return !state.suggestions.has(suggestion);
-      }
 
-      if (state.quickSuggestResult && state.quickSuggestResult != result) {
-        // A Suggest result was already added.
-        return false;
-      }
-
-      // Don't add navigational suggestions that dupe the heuristic.
-      let heuristicUrl = state.context.heuristicResult?.payload.url;
-      if (
-        heuristicUrl &&
-        result.payload.telemetryType == "top_picks" &&
-        !lazy.UrlbarPrefs.get("experimental.hideHeuristic")
-      ) {
-        let opts = {
-          stripHttp: true,
-          stripHttps: true,
-          stripWww: true,
-          trimSlash: true,
-        };
-        result.payload.dupedHeuristic =
-          lazy.UrlbarShared.stripPrefixAndTrim(heuristicUrl, opts)[0] ==
-          lazy.UrlbarShared.stripPrefixAndTrim(result.payload.url, opts)[0];
-        return !result.payload.dupedHeuristic;
-      }
-
-      return true;
-    }
-#endif
-
-
-    // Discard semantic-history results that dupe a non-semantic result for the
-    // same page. The non-semantic result is preferred, so the surviving result
-    // is never mislabeled as semantic. Semantic results with no non-semantic
-    // counterpart are left untouched.
-    if (this.#isSuppressedSemanticDupe(result, state)) {
-      return false;
-    }
 
     // We expect UrlbarProviderPlaces sent us the highest-ranked www. and non-www
     // origins, if any. Now, compare them to each other and to the heuristic
@@ -1143,19 +1013,6 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
     }
 
     // Discard history results that dupe the quick suggest result.
-#ifdef MOZ_QUICKSUGGEST
-    if (
-      state.quickSuggestResult &&
-      !result.heuristic &&
-      result.type == lazy.UrlbarShared.RESULT_TYPE.URL &&
-      lazy.QuickSuggest.isUrlEquivalentToResultUrl(
-        result.payload.url,
-        state.quickSuggestResult
-      )
-    ) {
-      return false;
-    }
-#endif
 
 
     // Discard history results whose URLs were originally sponsored. We use the
@@ -1298,15 +1155,10 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
       }
     }
 
-    // A semantic-history result that dupes a non-semantic result is suppressed
-    // in `_canAddResult`, so it must not participate in the dedup-state blocks
-    // below, or it could become the recorded winner and evict the non-semantic
-    // result we want to keep.
-    let isSemanticDupe = this.#isSuppressedSemanticDupe(result, state);
+
 
     // Save some state we'll use later to dedupe URL results.
     if (
-      !isSemanticDupe &&
       (result.type == lazy.UrlbarShared.RESULT_TYPE.URL ||
         result.type == lazy.UrlbarShared.RESULT_TYPE.KEYWORD) &&
       result.payload.url &&
@@ -1326,16 +1178,6 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
       let topPrefixRank = topPrefixData ? topPrefixData.rank : -1;
       if (
         topPrefixRank < prefixRank
-#ifdef MOZ_QUICKSUGGEST
-        ||
-        // If a quick suggest result has the same stripped URL and prefix rank
-        // as another result, store the quick suggest as the top rank so we
-        // discard the other during deduping. That happens after the user picks
-        // the quick suggest: The URL is added to history and later both a
-        // history result and the quick suggest may match a query.
-        (topPrefixRank == prefixRank &&
-          result.providerName == lazy.UrlbarProviderQuickSuggest.name)
-#endif
       ) {
         // strippedUrl => { prefix, title, rank, providerName }
         state.strippedUrlToTopPrefixAndTitle.set(strippedUrl, {
@@ -1351,7 +1193,6 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
     // Even though we are considering tab results and URL results of all sources
     // here to find the top ref, we will only dedupe URL results with history source.
     if (
-      !isSemanticDupe &&
       (result.type == lazy.UrlbarShared.RESULT_TYPE.URL ||
         result.type == lazy.UrlbarShared.RESULT_TYPE.TAB_SWITCH)
     ) {
@@ -1387,23 +1228,12 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
     if (
       state.canShowTailSuggestions &&
       !result.heuristic &&
-      result.type != lazy.UrlbarShared.RESULT_TYPE.AI_CHAT &&
       (result.type != lazy.UrlbarShared.RESULT_TYPE.SEARCH ||
         (!result.payload.inPrivateWindow && !result.payload.tail))
     ) {
       state.canShowTailSuggestions = false;
     }
 
-#ifdef MOZ_QUICKSUGGEST
-    if (
-      result.providerName == lazy.UrlbarProviderQuickSuggest.name &&
-      !["important_dates", "temporal"].includes(
-        result.payload.suggestionObject?.suggestionType
-      )
-    ) {
-      state.quickSuggestResult ??= result;
-    }
-#endif
 
 
     state.hasUnitConversionResult ||=
@@ -1550,16 +1380,6 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
       }
 
       if (a.providerName === b.providerName) {
-#ifdef MOZ_QUICKSUGGEST
-        if (a.providerName === lazy.UrlbarProviderQuickSuggest.name) {
-          // The important dates suggestion should be before the other suggestion.
-          let aIsDate =
-            a.payload.suggestionObject?.suggestionType === "important_dates";
-          let bIsDate =
-            b.payload.suggestionObject?.suggestionType === "important_dates";
-          return Number(aIsDate) - Number(bIsDate);
-        }
-#endif
 
 
         return 0;
@@ -1580,17 +1400,7 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
       ) {
         return -1;
       }
-#ifdef MOZ_QUICKSUGGEST
-      if (a.providerName === lazy.UrlbarProviderQuickSuggest.name) {
-        return 1;
-      }
-#endif
 
-#ifdef MOZ_QUICKSUGGEST
-      if (b.providerName === lazy.UrlbarProviderQuickSuggest.name) {
-        return -1;
-      }
-#endif
 
 
       return 0;

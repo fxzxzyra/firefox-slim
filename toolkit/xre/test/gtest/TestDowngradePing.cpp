@@ -19,9 +19,6 @@
 
 #include <cstdio>
 
-#ifdef XP_MACOSX
-#  include "nsILocalFileMac.h"
-#endif
 
 using mozilla::Preferences;
 using mozilla::PrefValueKind;
@@ -79,9 +76,6 @@ class DowngradePingTest : public ::testing::Test {
     Preferences::ClearUser("toolkit.telemetry.cachedProfileGroupID");
     Preferences::ClearUser("toolkit.profiles.machineID");
     RemoveUpdateTelemetryJson();
-#ifdef XP_WIN
-    RemoveInstallTelemetryJson();
-#endif
     if (mTmpAppDataDir) {
       nsCOMPtr<nsIProperties> dirSvc =
           do_GetService(NS_DIRECTORY_SERVICE_CONTRACTID);
@@ -112,41 +106,8 @@ class DowngradePingTest : public ::testing::Test {
     return bytesRead == static_cast<size_t>(fileSize);
   }
 
-#ifdef XP_MACOSX
-  already_AddRefed<nsILocalFileMac> GetAppBundle() {
-    nsCOMPtr<nsIFile> greDir;
-    if (NS_FAILED(NS_GetSpecialDirectory(NS_GRE_DIR, getter_AddRefs(greDir)))) {
-      return nullptr;
-    }
-    nsCOMPtr<nsIFile> contentsDir;
-    if (NS_FAILED(greDir->GetParent(getter_AddRefs(contentsDir))) ||
-        !contentsDir) {
-      return nullptr;
-    }
-    nsCOMPtr<nsIFile> appBundle;
-    if (NS_FAILED(contentsDir->GetParent(getter_AddRefs(appBundle))) ||
-        !appBundle) {
-      return nullptr;
-    }
-    nsCOMPtr<nsILocalFileMac> macFile = do_QueryInterface(appBundle);
-    return macFile.forget();
-  }
-#endif
 
   bool WriteUpdateTelemetryJson(uint64_t aTimestampMs) {
-#ifdef XP_MACOSX
-    nsCOMPtr<nsILocalFileMac> macFile = GetAppBundle();
-    if (!macFile) {
-      return false;
-    }
-    char buf[128];
-    SprintfLiteral(buf, "{\"install_timestamp\":\"%" PRIu64 "\"}",
-                   aTimestampMs);
-    nsTArray<uint8_t> value;
-    value.AppendElements(reinterpret_cast<const uint8_t*>(buf), strlen(buf));
-    return NS_SUCCEEDED(
-        macFile->SetXAttr("org.mozilla.update-telemetry"_ns, value));
-#else
     nsCOMPtr<nsIFile> greDir;
     if (NS_FAILED(NS_GetSpecialDirectory(NS_GRE_DIR, getter_AddRefs(greDir)))) {
       return false;
@@ -166,17 +127,9 @@ class DowngradePingTest : public ::testing::Test {
     fprintf(f, "{\"install_timestamp\":\"%" PRIu64 "\"}", aTimestampMs);
     fclose(f);
     return true;
-#endif
   }
 
   void RemoveUpdateTelemetryJson() {
-#ifdef XP_MACOSX
-    nsCOMPtr<nsILocalFileMac> macFile = GetAppBundle();
-    if (!macFile) {
-      return;
-    }
-    macFile->DelXAttr("org.mozilla.update-telemetry"_ns);
-#else
     nsCOMPtr<nsIFile> greDir;
     if (NS_FAILED(NS_GetSpecialDirectory(NS_GRE_DIR, getter_AddRefs(greDir)))) {
       return;
@@ -189,42 +142,8 @@ class DowngradePingTest : public ::testing::Test {
       return;
     }
     file->Remove(false);
-#endif
   }
 
-#ifdef XP_WIN
-  bool WriteInstallTelemetryJson(uint64_t aFileTime) {
-    nsCOMPtr<nsIFile> greDir;
-    if (NS_FAILED(NS_GetSpecialDirectory(NS_GRE_DIR, getter_AddRefs(greDir))))
-      return false;
-    nsCOMPtr<nsIFile> file;
-    if (NS_FAILED(greDir->Clone(getter_AddRefs(file)))) return false;
-    if (NS_FAILED(file->Append(u"installation_telemetry.json"_ns)))
-      return false;
-
-    char json[128];
-    SprintfLiteral(json, "{\"install_timestamp\":\"%" PRIu64 "\"}", aFileTime);
-
-    nsAutoString utf16;
-    utf16.AppendASCII(json);
-
-    FILE* f = nullptr;
-    if (NS_FAILED(file->OpenANSIFileDesc("wb", &f)) || !f) return false;
-    fwrite(utf16.get(), sizeof(char16_t), utf16.Length(), f);
-    fclose(f);
-    return true;
-  }
-
-  void RemoveInstallTelemetryJson() {
-    nsCOMPtr<nsIFile> greDir;
-    if (NS_FAILED(NS_GetSpecialDirectory(NS_GRE_DIR, getter_AddRefs(greDir))))
-      return;
-    nsCOMPtr<nsIFile> file;
-    if (NS_FAILED(greDir->Clone(getter_AddRefs(file)))) return;
-    if (NS_FAILED(file->Append(u"installation_telemetry.json"_ns))) return;
-    file->Remove(false);
-  }
-#endif
 };
 
 TEST_F(DowngradePingTest, MissingClientId) {
@@ -509,113 +428,6 @@ TEST_F(DowngradePingTest, DifferentMachineAbsentWithoutPref) {
   EXPECT_FALSE(payload.isMember("isDifferentMachine"));
 }
 
-#ifdef XP_WIN
-TEST_F(DowngradePingTest, ProfileType) {
-  auto result = GenerateDowngradeTelemetry(
-      "test-ping-id"_ns, "131.0_20250201000000/20250201000000"_ns, false, 0,
-      "test-channel"_ns, "default"_ns, mozilla::Nothing(), false);
-  ASSERT_TRUE(result);
-  mCreatedPingPath = *result;
-
-  nsCString contents;
-  ASSERT_TRUE(ReadPingFile(*result, contents));
-
-  Json::Value root;
-  Json::Reader reader;
-  ASSERT_TRUE(
-      reader.parse(contents.BeginReading(), contents.EndReading(), root));
-
-  Json::Value payload = root["payload"];
-  ASSERT_TRUE(payload.isMember("profileType"));
-  std::string profileType = payload["profileType"].asString();
-  EXPECT_TRUE(profileType == "normal" || profileType == "roaming" ||
-              profileType == "mandatory" || profileType == "temporary");
-}
-
-TEST_F(DowngradePingTest, IsNewInstallTrue) {
-  // Install happened after the lock time.
-  PRTime lockTime = PRTime(1700000000) * PR_MSEC_PER_SEC;
-  constexpr uint64_t kEpochOffset = 116444736000000000ULL;
-  int64_t installUnixSec = 1701388800;
-  uint64_t installFileTime =
-      uint64_t(installUnixSec) * PR_USEC_PER_SEC * 10 + kEpochOffset;
-
-  if (!WriteInstallTelemetryJson(installFileTime)) return;
-
-  auto result = GenerateDowngradeTelemetry(
-      "test-ping-id"_ns, "131.0_20250201000000/20250201000000"_ns, false, 0,
-      "test-channel"_ns, "default"_ns, mozilla::Some(lockTime), false);
-  ASSERT_TRUE(result);
-  mCreatedPingPath = *result;
-
-  nsCString contents;
-  ASSERT_TRUE(ReadPingFile(*result, contents));
-
-  Json::Value root;
-  Json::Reader reader;
-  ASSERT_TRUE(
-      reader.parse(contents.BeginReading(), contents.EndReading(), root));
-
-  Json::Value payload = root["payload"];
-  EXPECT_TRUE(payload.isMember("isNewInstall"));
-  EXPECT_TRUE(payload["isNewInstall"].asBool());
-}
-
-TEST_F(DowngradePingTest, IsNewInstallFalse) {
-  // Install happened before the lock time.
-  constexpr uint64_t kEpochOffset = 116444736000000000ULL;
-  int64_t installUnixSec = 1700000000;
-  uint64_t installFileTime =
-      uint64_t(installUnixSec) * PR_USEC_PER_SEC * 10 + kEpochOffset;
-  PRTime lockTime = PRTime(1701388800) * PR_MSEC_PER_SEC;
-
-  if (!WriteInstallTelemetryJson(installFileTime)) return;
-
-  auto result = GenerateDowngradeTelemetry(
-      "test-ping-id"_ns, "131.0_20250201000000/20250201000000"_ns, false, 0,
-      "test-channel"_ns, "default"_ns, mozilla::Some(lockTime), false);
-  ASSERT_TRUE(result);
-  mCreatedPingPath = *result;
-
-  nsCString contents;
-  ASSERT_TRUE(ReadPingFile(*result, contents));
-
-  Json::Value root;
-  Json::Reader reader;
-  ASSERT_TRUE(
-      reader.parse(contents.BeginReading(), contents.EndReading(), root));
-
-  Json::Value payload = root["payload"];
-  EXPECT_TRUE(payload.isMember("isNewInstall"));
-  EXPECT_FALSE(payload["isNewInstall"].asBool());
-}
-
-TEST_F(DowngradePingTest, IsNewInstallAbsentWithoutLockTime) {
-  constexpr uint64_t kEpochOffset = 116444736000000000ULL;
-  int64_t installUnixSec = 1701388800;
-  uint64_t installFileTime =
-      uint64_t(installUnixSec) * PR_USEC_PER_SEC * 10 + kEpochOffset;
-
-  if (!WriteInstallTelemetryJson(installFileTime)) return;
-
-  auto result = GenerateDowngradeTelemetry(
-      "test-ping-id"_ns, "131.0_20250201000000/20250201000000"_ns, false, 0,
-      "test-channel"_ns, "default"_ns, mozilla::Nothing(), false);
-  ASSERT_TRUE(result);
-  mCreatedPingPath = *result;
-
-  nsCString contents;
-  ASSERT_TRUE(ReadPingFile(*result, contents));
-
-  Json::Value root;
-  Json::Reader reader;
-  ASSERT_TRUE(
-      reader.parse(contents.BeginReading(), contents.EndReading(), root));
-
-  Json::Value payload = root["payload"];
-  EXPECT_FALSE(payload.isMember("isNewInstall"));
-}
-#else
 TEST_F(DowngradePingTest, IsNewInstallNotPresentOnNonWindows) {
   PRTime lockTime = PRTime(1700000000) * PR_MSEC_PER_SEC;
 
@@ -637,4 +449,3 @@ TEST_F(DowngradePingTest, IsNewInstallNotPresentOnNonWindows) {
   EXPECT_FALSE(payload.isMember("isNewInstall"));
   EXPECT_FALSE(payload.isMember("profileType"));
 }
-#endif

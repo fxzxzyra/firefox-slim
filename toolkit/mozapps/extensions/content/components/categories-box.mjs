@@ -13,9 +13,6 @@ import "chrome://global/content/elements/moz-page-nav.mjs";
 import {
   AddonManagerListenerHandler,
   getUpdateInstall,
-#ifdef MOZ_ADDON_RECOMMENDATIONS
-  isDiscoverEnabled,
-#endif
   isManualUpdate,
   openAboutSettingsInTab,
   PREF_UI_LASTCATEGORY,
@@ -36,17 +33,6 @@ const { AppConstants } = ChromeUtils.importESModule(
 // Each of the titleL10nId points to a fluent string that reference the
 // l10nId, and so they points to the same localized strings.
 const CATEGORIES = [
-#ifdef MOZ_ADDON_RECOMMENDATIONS
-  {
-    name: "discover",
-    viewId: "addons://discover/",
-    iconSrc: "chrome://global/skin/icons/trophy.svg",
-    l10nId: "addon-category-discover",
-
-    titleL10nId: "addon-category-discover-title",
-    defaultHidden: true,
-  },
-#endif
   {
     name: "extension",
     viewId: "addons://list/extension",
@@ -95,18 +81,7 @@ const CATEGORIES = [
     titleL10nId: "addon-category-sitepermission-title",
     defaultHidden: true,
   },
-  ...(AppConstants.MOZ_ML
-    ? [
-        {
-          name: "mlmodel",
-          viewId: "addons://list/mlmodel",
-          iconSrc: "chrome://global/skin/icons/highlights.svg",
-          l10nId: "addon-category-mlmodel",
-          titleL10nId: "addon-category-mlmodel-title",
-          defaultHidden: true,
-        },
-      ]
-    : []),
+  ...([]),
   {
     name: "available-updates",
     viewId: "addons://updates/available",
@@ -284,13 +259,13 @@ class CategoriesBox extends MozLitElement {
 
   // Private methods.
 
-#literal   #isBadgedCategory(category) {
+  #isBadgedCategory(category) {
     return (
       category.name === "available-updates" && this._availableUpdatesCount > 0
     );
   }
 
-#literal   #categoryButtonBadgeTemplate(category) {
+  #categoryButtonBadgeTemplate(category) {
     if (!this.#isBadgedCategory(category)) {
       return nothing;
     }
@@ -298,7 +273,7 @@ class CategoriesBox extends MozLitElement {
     return html`<span class="category-badge">${badgeCount}</span>`;
   }
 
-#literal   #categoryButtonTemplate(category) {
+  #categoryButtonTemplate(category) {
     return html`<moz-page-nav-button
       id="category-${category.name}"
       view=${category.name}
@@ -341,7 +316,7 @@ class CategoriesBox extends MozLitElement {
     this._availableUpdatesCount = count;
   }
 
-#literal   #selectByViewId(viewId) {
+  #selectByViewId(viewId) {
     const name = VIEW_ID_TO_NAME.get(viewId);
     if (name) {
       const hidden = new Set(this._hiddenCategories);
@@ -353,7 +328,7 @@ class CategoriesBox extends MozLitElement {
     }
   }
 
-#literal   #handleButtonKeyDown(e) {
+  #handleButtonKeyDown(e) {
     // NOTE: On Linux browser_history_navigation.js seems to be hitting a failure
     // due to moz-page-nav's internal keydown handler intercepts all arrow keys
     // regardless of modifiers. As a short term workaround this helper is stopping
@@ -377,14 +352,14 @@ class CategoriesBox extends MozLitElement {
     }
   }
 
-#literal   #handleChangeView(e) {
+  #handleChangeView(e) {
     const viewId = NAME_TO_VIEW_ID.get(e.target.view);
     if (viewId) {
       gViewController.loadView(viewId);
     }
   }
 
-#literal   #handlePreferencesButton(e) {
+  #handlePreferencesButton(e) {
     // NOTE: When the preferences button is clicked, it is currently
     // expected that we would switch to an existing about:settings or
     // an about:preferences tab (and browser_sidebar_preferences_button.js
@@ -399,28 +374,23 @@ class CategoriesBox extends MozLitElement {
     }
   }
 
-#literal   #shouldHideCategory(name) {
+  #shouldHideCategory(name) {
     return Services.prefs.getBoolPref(`extensions.ui.${name}.hidden`, true);
   }
 
-#literal   #setShouldHideCategory(name, hide) {
+  #setShouldHideCategory(name, hide) {
     Services.prefs.setBoolPref(`extensions.ui.${name}.hidden`, hide);
   }
 
-#literal   #isCategoryVisible(category) {
+  #isCategoryVisible(category) {
     const { defaultHidden, name } = category;
-#ifdef MOZ_ADDON_RECOMMENDATIONS
-    if (name === "discover") {
-      return isDiscoverEnabled();
-    }
-#endif
     if (!defaultHidden) {
       return true;
     }
     return AddonManager.hasAddonType(name) && !this.#shouldHideCategory(name);
   }
 
-#literal   #recomputeInitialHiddenCategories() {
+  #recomputeInitialHiddenCategories() {
     return new Set(
       CATEGORIES.filter(category => !this.#isCategoryVisible(category)).map(
         category => category.name

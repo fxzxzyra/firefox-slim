@@ -16,10 +16,6 @@ const lazy = XPCOMUtils?.declareLazy({
 });
 
 /**
- * @import {SmartbarInput} from "moz-src:///browser/components/urlbar/content/SmartbarInput.mjs"
- */
-
-/**
  * Stateless helpers for assembling the urlbar's engagement-telemetry snapshot.
  * They're split out so the parent-side recorder and a content-side collector
  * can build the same snapshot from their own `start()`/`record()` orchestration
@@ -247,7 +243,7 @@ export class UrlbarTelemetryUtils {
    * and ships it; the parent recorder is fed the shipped copy.
    *
    * @param {object} input
-   *   The `UrlbarInput`/`SmartbarInput`.
+   *   The `UrlbarInput`.
    * @param {?object} view
    *   The `UrlbarView`, if any.
    * @returns {{searchMode: object, visibleResults: object[], viewIsOpen: boolean, searchSource: string}}
@@ -258,25 +254,6 @@ export class UrlbarTelemetryUtils {
       visibleResults: view?.visibleResults ?? [],
       viewIsOpen: view?.isOpen ?? false,
       searchSource: input.getSearchSource(),
-    };
-  }
-
-  /**
-   * The smartbar-only telemetry fields, gathered from the live input. Only call
-   * this when the SAP is `smartbar`, so the input is a `SmartbarInput`.
-   *
-   * @param {object} input
-   *   The `SmartbarInput`.
-   * @returns {{chatId: string, intent: string, model: string}}
-   */
-  static smartbarData(input) {
-    const smartbar = /** @type {SmartbarInput} */ (
-      /** @type {unknown} */ (input)
-    );
-    return {
-      chatId: smartbar.conversationTelemetryInfo?.chat_id ?? "",
-      intent: smartbar.smartbarAction ?? "",
-      model: smartbar.modelName ?? "",
     };
   }
 
@@ -324,11 +301,11 @@ export class UrlbarTelemetryUtils {
    * Serializes a recorded engagement for the `RecordEngagement` actor message.
    * The child has already built the Glean event; the parent still needs the
    * picked result (in wire form) for the provider notifications it runs,
-   * alongside the primitive built event, the disable candidate, the search
+   * alongside the primitive built event, the search
    * source, and the resolved exposure list.
    *
    * @param {object} data
-   *   `{built, disableBuilt, method, searchSource, internalDetails, exposures,
+   *   `{built, method, searchSource, internalDetails, exposures,
    *   visibleResults}`.
    * @returns {object} The wire payload; reconstruct with
    *   `recordedEngagementFromWire()`.
@@ -436,7 +413,6 @@ export class UrlbarTelemetryUtils {
       selType: details.selType,
       searchSource: details.searchSource,
       searchMode: details.searchMode,
-      location: details.location,
       windowMode: details.windowMode,
       startEventInfo,
     };
@@ -485,7 +461,7 @@ export class UrlbarTelemetryUtils {
    * words of the previous recorded session, so the caller threads that state in
    * and stores the returned `previousSearchWords` for next time.
    *
-   * @param {string} method engagement / abandonment / disable / bounce.
+   * @param {string} method engagement / abandonment / bounce.
    * @param {object} startEventInfo The session's start info.
    * @param {string} searchSource The search source.
    * @param {string[]} searchWords The current search words.
@@ -541,18 +517,17 @@ export class UrlbarTelemetryUtils {
   }
 
   /**
-   * Builds the Glean event object for an engagement/abandonment/disable/bounce
+   * Builds the Glean event object for an engagement/abandonment/bounce
    * from data available wherever the input and view live (so it runs child-side
    * on the message path). Everything here is derived from the picked result, the
-   * search string, the visible results, and the session; the three fields that
-   * need parent-only services -- `sap`, `search_engine_default_id`, and (for
-   * engagement/abandonment) `available_semantic_sources` -- are filled in by the
-   * recorder, which also makes the actual `Glean` call.
+   * search string, the visible results, and the session; the fields that need
+   * parent-only services (`sap` and `search_engine_default_id`) are filled in by
+   * the recorder, which also makes the actual `Glean` call.
    *
    * @param {object} data
    *   The event fields.
    * @param {string} data.method
-   *   One of engagement / abandonment / disable / bounce.
+   *   One of engagement / abandonment / bounce.
    * @param {string} data.action
    *   The action behind the engagement (from `actionFromEvent`).
    * @param {string} [data.modifiers]
@@ -566,8 +541,6 @@ export class UrlbarTelemetryUtils {
    *   The search string's word count.
    * @param {string} data.provider
    *   The picked result's provider name.
-   * @param {string} data.searchSource
-   *   The search source.
    * @param {?object} data.searchMode
    *   The active search mode, if any.
    * @param {number} data.selIndex
@@ -582,14 +555,6 @@ export class UrlbarTelemetryUtils {
    *   The `data-action` of the picked action button, for `selType === "action"`.
    * @param {number} [data.viewTime]
    *   The bounce view time in milliseconds.
-   * @param {?object} [data.location]
-   *   The interaction location; required when the sap is `smartbar`.
-   * @param {string} [data.chatId]
-   *   Smartbar-only chat session id.
-   * @param {string} [data.intent]
-   *   Smartbar-only detected intent.
-   * @param {string} [data.model]
-   *   Smartbar-only selected model.
    * @param {string} data.windowMode
    *   The window mode: classic, private, or smartwindow.
    * @returns {?{metric: string, eventInfo: object}} The Glean metric name and
@@ -603,7 +568,6 @@ export class UrlbarTelemetryUtils {
     numChars,
     numWords,
     provider,
-    searchSource,
     searchMode,
     selIndex,
     visibleResults,
@@ -611,22 +575,10 @@ export class UrlbarTelemetryUtils {
     selType,
     pickedActionKey = null,
     viewTime = 0,
-    location: sapLocation = null,
-    chatId = "",
-    intent = "",
-    model: telemetryModel = "",
     windowMode,
   }) {
     const search_mode = this.getSearchMode(searchMode);
-    const isSmartbar = searchSource === "smartbar";
-    const smartbarExtras = isSmartbar
-      ? {
-          location: sapLocation,
-          chat_id: chatId,
-          intent,
-          model: telemetryModel,
-        }
-      : {};
+
     let numResults = visibleResults.length;
     let groups = visibleResults
       .map(r => UrlbarShared.searchEngagementTelemetryGroup(r))
@@ -638,15 +590,6 @@ export class UrlbarTelemetryUtils {
       .map(r => UrlbarShared.searchEngagementTelemetryAction(r))
       .filter(v => v)
       .join(",");
-    let semanticDistanceExtras = visibleResults.some(
-      r => r.payload.semanticDistance !== undefined
-    )
-      ? {
-          semantic_distances: visibleResults
-            .map(r => r.payload.semanticDistance ?? "")
-            .join(","),
-        }
-      : {};
 
     switch (method) {
       case "engagement": {
@@ -665,7 +608,6 @@ export class UrlbarTelemetryUtils {
           numResults = 0;
           groups = "";
           results = "";
-          semanticDistanceExtras = {};
         }
         return {
           metric: "engagement",
@@ -690,9 +632,8 @@ export class UrlbarTelemetryUtils {
             groups,
             results,
             actions,
-            ...semanticDistanceExtras,
+
             window_mode: windowMode,
-            ...smartbarExtras,
           },
         };
       }
@@ -709,40 +650,12 @@ export class UrlbarTelemetryUtils {
             groups,
             results,
             actions,
-            ...semanticDistanceExtras,
+
             window_mode: windowMode,
-            ...smartbarExtras,
           },
         };
       }
-      case "disable": {
-        const previousEvent =
-          action == "blur" || action == "tab_switch"
-            ? "abandonment"
-            : "engagement";
-        let selected_result = "none";
-        if (previousEvent == "engagement") {
-          selected_result = UrlbarShared.searchEngagementTelemetryType(
-            visibleResults[selIndex],
-            selType
-          );
-        }
-        return {
-          metric: "disable",
-          eventInfo: {
-            interaction,
-            search_mode,
-            n_chars: numChars.toString(),
-            n_words: numWords.toString(),
-            n_results: numResults.toString(),
-            selected_result,
-            results,
-            feature: "suggest",
-            window_mode: windowMode,
-            ...smartbarExtras,
-          },
-        };
-      }
+
       case "bounce": {
         let selected_result = UrlbarShared.searchEngagementTelemetryType(
           visibleResults[selIndex],
@@ -767,7 +680,6 @@ export class UrlbarTelemetryUtils {
               "events.bounce.maxSecondsFromLastSearch"
             ),
             window_mode: windowMode,
-            ...smartbarExtras,
           },
         };
       }
@@ -789,8 +701,6 @@ export class UrlbarTelemetryUtils {
    *   The `collectSnapshot()` snapshot.
    * @param {object} engagementData
    *   `{searchMode, visibleResults, viewIsOpen, searchSource}`.
-   * @param {object} smartbarData
-   *   `{chatId, intent, model}`.
    * @param {?Set<string>} previousSearchWords
    *   The prior session's search words, for the "refined" interaction check.
    * @returns {{built: ?{metric: string, eventInfo: object}, previousSearchWords: ?Set<string>}}
@@ -798,57 +708,17 @@ export class UrlbarTelemetryUtils {
   static buildRecordedEngagement(
     snapshot,
     engagementData,
-    smartbarData,
     previousSearchWords
   ) {
     return this.#buildRecorded(
       snapshot.method,
       snapshot,
       engagementData,
-      smartbarData,
       previousSearchWords
     );
   }
 
-  /**
-   * Builds the disable-tracking candidate event for an engagement/abandonment
-   * that showed a Suggest result. It's recorded later, if the user turns Suggest
-   * off soon enough, but built now while the input and view are live so the
-   * deferred recording needs neither. The `disable` method never advances the
-   * "refined"-check words, so only the built event is returned.
-   *
-   * @param {object} snapshot
-   *   The `collectSnapshot()` snapshot.
-   * @param {object} engagementData
-   *   `{searchMode, visibleResults, viewIsOpen, searchSource}`.
-   * @param {object} smartbarData
-   *   `{chatId, intent, model}`.
-   * @param {?Set<string>} previousSearchWords
-   *   The prior session's search words, for the "refined" interaction check.
-   * @returns {?{metric: string, eventInfo: object}} The built event.
-   */
-  static buildRecordedDisableCandidate(
-    snapshot,
-    engagementData,
-    smartbarData,
-    previousSearchWords
-  ) {
-    return this.#buildRecorded(
-      "disable",
-      snapshot,
-      engagementData,
-      smartbarData,
-      previousSearchWords
-    ).built;
-  }
-
-  static #buildRecorded(
-    method,
-    snapshot,
-    engagementData,
-    smartbarData,
-    previousSearchWords
-  ) {
+  static #buildRecorded(method, snapshot, engagementData, previousSearchWords) {
     let { internalDetails } = snapshot;
     let searchMode = internalDetails.searchMode ?? engagementData.searchMode;
     let interactionResult = this.getInteractionType(
@@ -874,10 +744,6 @@ export class UrlbarTelemetryUtils {
       viewIsOpen: engagementData.viewIsOpen,
       selType: internalDetails.selType,
       pickedActionKey: internalDetails.pickedActionKey,
-      location: internalDetails.location,
-      chatId: smartbarData.chatId,
-      intent: smartbarData.intent,
-      model: smartbarData.model,
       windowMode: internalDetails.windowMode,
     });
     return {

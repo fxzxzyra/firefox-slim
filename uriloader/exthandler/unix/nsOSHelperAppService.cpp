@@ -8,13 +8,11 @@
 
 #include "nsOSHelperAppService.h"
 #include "nsMIMEInfoUnix.h"
-#ifdef MOZ_WIDGET_GTK
 #  include "nsGNOMERegistry.h"
 #  ifdef MOZ_BUILD_APP_IS_BROWSER
 #    include "nsIToolkitShellService.h"
 #    include "nsIGNOMEShellService.h"
 #  endif
-#endif
 #include "nsISupports.h"
 #include "nsString.h"
 #include "nsReadableUtils.h"
@@ -1096,12 +1094,8 @@ nsresult nsOSHelperAppService::OSProtocolHandlerExists(
   nsresult rv = NS_OK;
 
   if (!XRE_IsContentProcess()) {
-#ifdef MOZ_WIDGET_GTK
     // Check the GNOME registry for a protocol handler
     *aHandlerExists = nsGNOMERegistry::HandlerExists(aProtocolScheme);
-#else
-    *aHandlerExists = false;
-#endif
   } else {
     *aHandlerExists = false;
     nsCOMPtr<nsIHandlerService> handlerSvc =
@@ -1117,12 +1111,8 @@ nsresult nsOSHelperAppService::OSProtocolHandlerExists(
 
 NS_IMETHODIMP nsOSHelperAppService::GetApplicationDescription(
     const nsACString& aScheme, nsAString& _retval) {
-#ifdef MOZ_WIDGET_GTK
   nsGNOMERegistry::GetAppDescForScheme(aScheme, _retval);
   return _retval.IsEmpty() ? NS_ERROR_NOT_AVAILABLE : NS_OK;
-#else
-  return NS_ERROR_NOT_AVAILABLE;
-#endif
 }
 
 NS_IMETHODIMP nsOSHelperAppService::IsCurrentAppOSDefaultForProtocol(
@@ -1218,7 +1208,6 @@ already_AddRefed<nsMIMEInfoBase> nsOSHelperAppService::GetFromExtension(
                                minorType, mime_types_description, true);
 
   if (NS_FAILED(rv) || majorType.IsEmpty()) {
-#ifdef MOZ_WIDGET_GTK
     LOG("Looking in GNOME registry\n");
     RefPtr<nsMIMEInfoBase> gnomeInfo =
         nsGNOMERegistry::GetFromExtension(aFileExt);
@@ -1226,7 +1215,6 @@ already_AddRefed<nsMIMEInfoBase> nsOSHelperAppService::GetFromExtension(
       LOG("Got MIMEInfo from GNOME registry\n");
       return gnomeInfo.forget();
     }
-#endif
 
     rv = LookUpTypeAndDescription(NS_ConvertUTF8toUTF16(aFileExt), majorType,
                                   minorType, mime_types_description, false);
@@ -1332,7 +1320,6 @@ already_AddRefed<nsMIMEInfoBase> nsOSHelperAppService::GetFromType(
   LookUpExtensionsAndDescription(majorType, minorType, extensions,
                                  mime_types_description);
 
-#ifdef MOZ_WIDGET_GTK
   if (handler.IsEmpty()) {
     RefPtr<nsMIMEInfoBase> gnomeInfo = nsGNOMERegistry::GetFromType(aMIMEType);
     if (gnomeInfo) {
@@ -1345,7 +1332,6 @@ already_AddRefed<nsMIMEInfoBase> nsOSHelperAppService::GetFromType(
       return gnomeInfo.forget();
     }
   }
-#endif
 
   if (handler.IsEmpty()) {
     DoLookUpHandlerAndDescription(majorType, minorType, handler,

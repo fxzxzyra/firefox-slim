@@ -19,6 +19,7 @@
  * @type {string[]}
  */
 export default [
+  "testing/modules/pdfjs/",
   // Include all js dot files.
   "!.*.js",
 
@@ -277,14 +278,12 @@ export default [
   "toolkit/mozapps/extensions/test/xpcshell/data/test_AddonRepository_fail.json",
 
   // Built files
-  "toolkit/components/pdfjs/content/build",
-  "toolkit/components/pdfjs/content/web",
 
   // Uses preprocessing
   "toolkit/components/reader/Readerable.sys.mjs",
 
   // Generated & special files in cld2
-  "toolkit/components/translations/cld2/",
+  "toolkit/components/languagedetector/cld2/",
 
   // Uses preprocessing
   "toolkit/mozapps/update/tests/data/xpcshellConstantsPP.js",
@@ -296,9 +295,6 @@ export default [
 
   // Uses special template formatting.
   "tools/tryselect/selectors/chooser/templates/chooser.html",
-
-  // Ignore preprocessed *(P)refs.js files in update-packaging.
-  "tools/update-packaging/**/*refs.js",
 
   // Ignore pre-generated webpack and typescript transpiled files for translations
   "browser/extensions/translations/extension/",

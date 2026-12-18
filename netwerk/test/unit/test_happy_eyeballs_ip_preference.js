@@ -67,7 +67,7 @@ add_task(
   { skip_if: () => AppConstants.platform == "android" },
   async function test_ipv6_preferred() {
     override.clearOverrides();
-    Services.dns.clearCache(true);
+    Services.dns.clearCache();
 
     let server = await makeServer();
 
@@ -88,7 +88,7 @@ add_task(
   { skip_if: () => AppConstants.platform == "android" },
   async function test_ipv4_family_preference_learned() {
     override.clearOverrides();
-    Services.dns.clearCache(true);
+    Services.dns.clearCache();
 
     let server = await makeServer();
     const port = server.port();
@@ -110,7 +110,7 @@ add_task(
 
     // Both addresses are now offered — IPv4 should still win.
     override.clearOverrides();
-    Services.dns.clearCache(true);
+    Services.dns.clearCache();
     override.addIPOverride("foo.example.com", "::1");
     override.addIPOverride("foo.example.com", "127.0.0.1");
 

@@ -45,9 +45,6 @@
 
 #include <stddef.h>
 
-#ifdef _WIN32
-#  include "winconfig.h"
-#endif
 
 #include "internal.h"
 #include "xmlrole.h"
@@ -117,7 +114,7 @@ static const char KW_SYSTEM[]
 #  define setTopLevel(state)                                                   \
     ((state)->handler                                                          \
      = ((state)->documentEntity ? internalSubset : externalSubset1))
-#else /* not XML_DTD */
+#else
 #  define setTopLevel(state) ((state)->handler = internalSubset)
 #endif /* not XML_DTD */
 

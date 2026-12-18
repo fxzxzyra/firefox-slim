@@ -292,10 +292,10 @@ add_setup(async () => {
   allNotSpoofed = {
     appVersion: DEFAULT_APPVERSION[AppConstants.platform],
     hardwareConcurrency: navigator.hardwareConcurrency,
-    mimeTypesLength: 2,
+    mimeTypesLength: 0,
     oscpu: DEFAULT_OSCPU[AppConstants.platform],
     platform: DEFAULT_PLATFORM[AppConstants.platform],
-    pluginsLength: 5,
+    pluginsLength: 0,
     userAgent: defaultUserAgent,
     framer_crossOrigin_userAgentHTTPHeader: defaultUserAgent,
     framee_crossOrigin_userAgentHTTPHeader: defaultUserAgent,
@@ -304,10 +304,10 @@ add_setup(async () => {
   allSpoofed = {
     appVersion: SPOOFED_APPVERSION[AppConstants.platform],
     hardwareConcurrency: SPOOFED_HW_CONCURRENCY,
-    mimeTypesLength: 2,
+    mimeTypesLength: 0,
     oscpu: SPOOFED_OSCPU[AppConstants.platform],
     platform: DEFAULT_PLATFORM[AppConstants.platform],
-    pluginsLength: 5,
+    pluginsLength: 0,
     userAgent: spoofedUserAgent,
     framer_crossOrigin_userAgentHTTPHeader: spoofedUserAgent,
     framee_crossOrigin_userAgentHTTPHeader: spoofedUserAgent,
@@ -335,13 +335,6 @@ add_task(async () => {
 add_task(async () => {
   expectedResults = structuredClone(allSpoofed);
   await simpleRFPTest(uri, testNavigator, expectedResults);
-});
-
-add_task(async () => {
-  expectedResults = structuredClone(allSpoofed);
-  await simpleRFPTest(uri, testNavigator, expectedResults, {}, [
-    ["pdfjs.disabled", true],
-  ]);
 });
 
 // In the below tests, we use the cross-origin domain as the base URI of a resource we fetch (on both the framer and framee)

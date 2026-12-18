@@ -109,12 +109,6 @@ class AnnotationWriter {
   virtual void Write(Annotation aAnnotation, uint64_t aValue) = 0;
 };
 
-#ifdef XP_WIN
-
-extern void RecordDllAnnotations(bool* aBlocklistInitFailed,
-                                 bool* aUser32BeforeBlocklist);
-
-#endif  // XP_WIN
 
 }  // namespace CrashReporter
 

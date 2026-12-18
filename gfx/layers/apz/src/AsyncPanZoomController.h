@@ -63,7 +63,6 @@ class AsyncPanZoomAnimation;
 class StackScrollerFlingAnimation;
 template <typename FlingPhysics>
 class GenericFlingAnimation;
-class AndroidFlingPhysics;
 class DesktopFlingPhysics;
 class InputBlockState;
 struct FlingHandoffState;
@@ -76,7 +75,6 @@ class CheckerboardEvent;
 class OverscrollEffectBase;
 class WidgetOverscrollEffect;
 class GenericOverscrollEffect;
-class AndroidSpecificState;
 struct KeyboardScrollAction;
 struct ZoomTarget;
 
@@ -88,14 +86,11 @@ struct AsyncScrollThumbTransformer;
 class PlatformSpecificStateBase {
  public:
   virtual ~PlatformSpecificStateBase() = default;
-  virtual AndroidSpecificState* AsAndroidSpecificState() { return nullptr; }
   // PLPPI = "ParentLayer pixels per (Screen) inch"
   virtual AsyncPanZoomAnimation* CreateFlingAnimation(
       AsyncPanZoomController& aApzc, const FlingHandoffState& aHandoffState,
       float aPLPPI);
   virtual UniquePtr<VelocityTracker> CreateVelocityTracker(Axis* aAxis);
-
-  static void InitializeGlobalState() {}
 };
 
 /*
@@ -1683,8 +1678,7 @@ class AsyncPanZoomController {
   friend class AutoscrollAnimation;
   template <typename FlingPhysics>
   friend class GenericFlingAnimation;
-  friend class AndroidFlingPhysics;
-  friend class DesktopFlingPhysics;
+  friend friend class DesktopFlingPhysics;
   friend class OverscrollAnimation;
   friend class GenericScrollAnimation;
   friend class SmoothScrollAnimation;

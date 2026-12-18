@@ -1,7 +1,3 @@
-#if 0
-; Specifies files that should be copied (preserving symlinks) from dist/bin
-; to the .app/Contents/MacOS directory.
-#endif
 #filter substitution
 /*.app/***
 /certutil
@@ -12,9 +8,6 @@
 /http3server
 #if defined(MOZ_ASAN) || defined(MOZ_TSAN) || defined(FUZZING)
 /llvm-symbolizer
-#endif
-#if defined(MOZ_CRASHREPORTER)
-/crashhelper
 #endif
 /nmhproxy
 /pingsender

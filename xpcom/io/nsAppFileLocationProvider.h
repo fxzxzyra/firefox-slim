@@ -27,11 +27,8 @@ class nsAppFileLocationProvider final : public nsIDirectoryServiceProvider {
  protected:
   nsresult CloneMozBinDirectory(nsIFile** aLocalFile);
   /**
-   * Get the product directory. This is a user-specific directory for storing
-   * application settings (e.g. the Application Data directory on windows
-   * systems).
-   * @param aLocal If true, should try to get a directory that is only stored
-   *               locally (ie not transferred with roaming profiles)
+   * Get the application's XDG data directory.
+   * @param aLocal If true, return the XDG cache directory instead.
    */
   nsresult GetProductDirectory(nsIFile** aLocalFile, bool aLocal = false);
   nsresult GetDefaultUserProfileRoot(nsIFile** aLocalFile, bool aLocal = false);

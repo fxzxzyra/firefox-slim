@@ -15,10 +15,6 @@
 #include "nsContentUtils.h"
 #include "nsIScriptObjectPrincipal.h"
 
-#ifdef MOZ_WMF_CDM
-#  include "mozilla/PMFCDM.h"
-#endif
-
 namespace mozilla {
 
 LogModule* GetEMELog() {
@@ -49,71 +45,13 @@ bool IsWidevineKeySystem(const nsAString& aKeySystem) {
   return aKeySystem.EqualsLiteral(kWidevineKeySystemName);
 }
 
-#ifdef MOZ_WMF_CDM
-bool IsMediaFoundationCDMPlaybackEnabled() {
-  // 1=enabled encrypted and clear, 2=enabled encrypted.
-  return StaticPrefs::media_wmf_media_engine_enabled() == 1 ||
-         StaticPrefs::media_wmf_media_engine_enabled() == 2;
-}
-
-bool IsPlayReadyEnabled() {
-  return StaticPrefs::media_eme_playready_enabled() &&
-         IsMediaFoundationCDMPlaybackEnabled();
-}
-
-bool IsPlayReadyKeySystemAndSupported(const nsAString& aKeySystem) {
-  if (!IsPlayReadyEnabled()) {
-    return false;
-  }
-  return aKeySystem.EqualsLiteral(kPlayReadyKeySystemName) ||
-         aKeySystem.EqualsLiteral(kPlayReadyKeySystemHardware) ||
-         aKeySystem.EqualsLiteral(kPlayReadyHardwareClearLeadKeySystemName);
-}
-
-bool IsWidevineHardwareDecryptionEnabled() {
-  return StaticPrefs::media_eme_widevine_experiment_enabled() &&
-         IsMediaFoundationCDMPlaybackEnabled();
-}
-
-bool IsWidevineExperimentKeySystemAndSupported(const nsAString& aKeySystem) {
-  if (!IsWidevineHardwareDecryptionEnabled()) {
-    return false;
-  }
-  return aKeySystem.EqualsLiteral(kWidevineExperimentKeySystemName) ||
-         aKeySystem.EqualsLiteral(kWidevineExperiment2KeySystemName);
-}
-
-bool IsWMFClearKeySystemAndSupported(const nsAString& aKeySystem) {
-  if (!StaticPrefs::media_eme_wmf_clearkey_enabled()) {
-    return false;
-  }
-  if (!IsMediaFoundationCDMPlaybackEnabled()) {
-    return false;
-  }
-  return aKeySystem.EqualsLiteral(kClearKeyKeySystemName);
-}
-#endif
-
 nsString KeySystemToProxyName(const nsAString& aKeySystem) {
   if (IsClearkeyKeySystem(aKeySystem)) {
-#ifdef MOZ_WMF_CDM
-    if (StaticPrefs::media_eme_wmf_clearkey_enabled()) {
-      return u"mfcdm-clearkey"_ns;
-    }
-#endif
     return u"gmp-clearkey"_ns;
   }
   if (IsWidevineKeySystem(aKeySystem)) {
     return u"gmp-widevinecdm"_ns;
   }
-#ifdef MOZ_WMF_CDM
-  if (IsPlayReadyKeySystemAndSupported(aKeySystem)) {
-    return u"mfcdm-playready"_ns;
-  }
-  if (IsWidevineExperimentKeySystemAndSupported(aKeySystem)) {
-    return u"mfcdm-widevine"_ns;
-  }
-#endif
   MOZ_ASSERT_UNREACHABLE("Not supported key system!");
   return u""_ns;
 }
@@ -151,51 +89,6 @@ bool IsHardwareDecryptionSupported(const KeySystemConfig& aConfig) {
   return false;
 }
 
-#ifdef MOZ_WMF_CDM
-void MFCDMCapabilitiesIPDLToKeySystemConfig(
-    const MFCDMCapabilitiesIPDL& aCDMConfig,
-    KeySystemConfig& aKeySystemConfig) {
-  aKeySystemConfig.mKeySystem = aCDMConfig.keySystem();
-
-  for (const auto& type : aCDMConfig.initDataTypes()) {
-    aKeySystemConfig.mInitDataTypes.AppendElement(type);
-  }
-
-  for (const auto& type : aCDMConfig.sessionTypes()) {
-    aKeySystemConfig.mSessionTypes.AppendElement(type);
-  }
-
-  for (const auto& c : aCDMConfig.videoCapabilities()) {
-    if (!c.robustness().IsEmpty() &&
-        !aKeySystemConfig.mVideoRobustness.Contains(c.robustness())) {
-      aKeySystemConfig.mVideoRobustness.AppendElement(c.robustness());
-    }
-    CryptoSchemeSet schemes;
-    for (const auto& scheme : c.encryptionSchemes()) {
-      schemes += scheme;
-    }
-    aKeySystemConfig.mMP4.SetCanDecryptAndDecode(
-        NS_ConvertUTF16toUTF8(c.contentType()), Some(schemes));
-  }
-  for (const auto& c : aCDMConfig.audioCapabilities()) {
-    if (!c.robustness().IsEmpty() &&
-        !aKeySystemConfig.mAudioRobustness.Contains(c.robustness())) {
-      aKeySystemConfig.mAudioRobustness.AppendElement(c.robustness());
-    }
-    CryptoSchemeSet schemes;
-    for (const auto& scheme : c.encryptionSchemes()) {
-      schemes += scheme;
-    }
-    aKeySystemConfig.mMP4.SetCanDecryptAndDecode(
-        NS_ConvertUTF16toUTF8(c.contentType()), Some(schemes));
-  }
-  aKeySystemConfig.mPersistentState = aCDMConfig.persistentState();
-  aKeySystemConfig.mDistinctiveIdentifier = aCDMConfig.distinctiveID();
-  EME_LOG("New Capabilities={}",
-          NS_ConvertUTF16toUTF8(aKeySystemConfig.GetDebugInfo()).get());
-}
-#endif
-
 bool DoesKeySystemSupportClearLead(const nsAString& aKeySystem) {
   // I believe that Widevine L3 supports clear-lead, but I couldn't find any
   // official documentation to prove that. The only one I can find is that Shaka
@@ -204,12 +97,6 @@ bool DoesKeySystemSupportClearLead(const nsAString& aKeySystem) {
   // to know whether clearlead is supported. That will be implemented by
   // querying for special key system names.
   // https://shaka-project.github.io/shaka-packager/html/documentation.html
-#ifdef MOZ_WMF_CDM
-  if (aKeySystem.EqualsLiteral(kWidevineExperiment2KeySystemName) ||
-      aKeySystem.EqualsLiteral(kPlayReadyHardwareClearLeadKeySystemName)) {
-    return true;
-  }
-#endif
   return aKeySystem.EqualsLiteral(kWidevineKeySystemName);
 }
 
@@ -223,18 +110,6 @@ bool CheckIfHarewareDRMConfigExists(
     }
   }
   return foundHWDRMconfig;
-}
-
-bool DoesKeySystemSupportHardwareDecryption(const nsAString& aKeySystem) {
-#ifdef MOZ_WMF_CDM
-  if (aKeySystem.EqualsLiteral(kPlayReadyKeySystemHardware) ||
-      aKeySystem.EqualsLiteral(kPlayReadyHardwareClearLeadKeySystemName) ||
-      aKeySystem.EqualsLiteral(kWidevineExperimentKeySystemName) ||
-      aKeySystem.EqualsLiteral(kWidevineExperiment2KeySystemName)) {
-    return true;
-  }
-#endif
-  return false;
 }
 
 void DeprecationWarningLog(const dom::Document* aDocument,

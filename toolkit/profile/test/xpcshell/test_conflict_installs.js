@@ -24,7 +24,7 @@ add_task(async () => {
 
   Assert.ok(!service.isListOutdated, "Should not be modified yet.");
 
-  let installsini = gDataHome.clone();
+  let installsini = gConfigHome.clone();
   installsini.append("installs.ini");
 
   Assert.ok(!installsini.exists(), "File should not exist yet.");

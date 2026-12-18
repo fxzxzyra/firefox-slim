@@ -4,39 +4,20 @@
 
 use once_cell::sync::Lazy;
 use parking_lot::RwLock;
-use url::Url;
 
-/// Note: reqwest allows these only to be specified per-Client. concept-fetch
-/// allows these to be specified on each call to fetch. I think it's worth
-/// keeping a single global reqwest::Client in the reqwest backend, to simplify
-/// the way we abstract away from these.
-///
-/// In the future, should we need it, we might be able to add a CustomClient type
-/// with custom settings. In the reqwest backend this would store a Client, and
-/// in the concept-fetch backend it would only store the settings, and populate
-/// things on the fly.
+/// Process-wide HTTP defaults.
 #[derive(Debug)]
 #[non_exhaustive]
 pub struct Settings {
     pub default_user_agent: Option<String>,
-    pub addn_allowed_insecure_url: Option<Url>,
 }
 
 // The singleton instance of our settings.
 pub static GLOBAL_SETTINGS: Lazy<RwLock<Settings>> = Lazy::new(|| {
     RwLock::new(Settings {
         default_user_agent: None,
-        addn_allowed_insecure_url: None,
     })
 });
-
-/// Allow non-HTTPS requests to the emulator loopback URL
-#[uniffi::export]
-pub fn allow_android_emulator_loopback() {
-    let url = url::Url::parse("http://10.0.2.2").unwrap();
-    let mut settings = GLOBAL_SETTINGS.write();
-    settings.addn_allowed_insecure_url = Some(url);
-}
 
 /// Set the global default user-agent
 ///
@@ -48,7 +29,7 @@ pub fn set_global_default_user_agent(user_agent: String) {
     settings.default_user_agent = Some(user_agent);
 }
 
-/// Validate a request, respecting the `addn_allowed_insecure_url` setting.
+/// Validate that a request uses HTTPS or a loopback address.
 pub fn validate_request(request: &crate::Request) -> Result<(), crate::ViaductError> {
     if request.url.scheme() != "https"
         && match request.url.host() {
@@ -56,14 +37,6 @@ pub fn validate_request(request: &crate::Request) -> Result<(), crate::ViaductEr
             Some(url::Host::Ipv4(addr)) => !addr.is_loopback(),
             Some(url::Host::Ipv6(addr)) => !addr.is_loopback(),
             None => true,
-        }
-        && {
-            let settings = GLOBAL_SETTINGS.read();
-            settings
-                .addn_allowed_insecure_url
-                .as_ref()
-                .map(|url| url.host() != request.url.host() || url.scheme() != request.url.scheme())
-                .unwrap_or(true)
         }
     {
         return Err(crate::ViaductError::NonTlsUrl);
@@ -124,37 +97,4 @@ mod tests {
         assert!(validate_request(&localhost_request_ipv6).is_ok());
     }
 
-    #[test]
-    fn test_validate_request_addn_allowed_insecure_url() {
-        let request_root = crate::Request::new(
-            crate::Method::Get,
-            url::Url::parse("http://anything").unwrap(),
-        );
-        let request = crate::Request::new(
-            crate::Method::Get,
-            url::Url::parse("http://anything/path").unwrap(),
-        );
-        // This should never be accepted.
-        let request_ftp = crate::Request::new(
-            crate::Method::Get,
-            url::Url::parse("ftp://anything/path").unwrap(),
-        );
-        assert!(validate_request(&request_root).is_err());
-        assert!(validate_request(&request).is_err());
-        {
-            let mut settings = GLOBAL_SETTINGS.write();
-            settings.addn_allowed_insecure_url =
-                Some(url::Url::parse("http://something-else").unwrap());
-        }
-        assert!(validate_request(&request_root).is_err());
-        assert!(validate_request(&request).is_err());
-
-        {
-            let mut settings = GLOBAL_SETTINGS.write();
-            settings.addn_allowed_insecure_url = Some(url::Url::parse("http://anything").unwrap());
-        }
-        assert!(validate_request(&request_root).is_ok());
-        assert!(validate_request(&request).is_ok());
-        assert!(validate_request(&request_ftp).is_err());
-    }
 }

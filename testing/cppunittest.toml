@@ -2,11 +2,6 @@
 
 ["ShowSSEConfig"]
 
-["TestArm64Disassembler"]
-run-if = [
-  "os == 'win' && arch == 'aarch64'",
-]
-
 ["TestArray"]
 
 ["TestArrayUtils"]
@@ -36,29 +31,9 @@ skip-if = [
 
 ["TestCompactPair"]
 
-["TestCrossProcessWin"]
-run-if = [
-  "os == 'win'",
-]
-
 ["TestCumulativeAverage"]
 
 ["TestDefineEnum"]
-
-["TestDllBlocklistAssumptions"]
-run-if = [
-  "os == 'win'",
-]
-
-["TestDllInterceptor"]
-run-if = [
-  "os == 'win'",
-]
-
-["TestDllInterceptorCrossProcess"]
-run-if = [
-  "os == 'win' && arch != 'aarch64'",
-]
 
 ["TestDoublyLinkedList"]
 
@@ -80,36 +55,13 @@ run-if = [
 
 ["TestHashTable"]
 
-["TestIATPatcher"]
-run-if = [
-  "os == 'win'",
-]
-skip-if = [
-  "os == 'android' && os_version == '14' && arch == 'aarch64'", # requires administrator permission on aarch64
-  "os == 'mac' && os_version == '15.30' && arch == 'aarch64'", # requires administrator permission on aarch64
-  "os == 'win' && os_version == '11.26100' && arch == 'aarch64'",
-  "os == 'win' && os_version == '11.26200' && arch == 'aarch64'",
-  "os == 'win' && os_version == '11.26100' && arch == 'x86'", # fails on win/x86
-  "os == 'win' && os_version == '11.26200' && arch == 'x86'", # fails on win/x86
-]
-
 ["TestIntegerPrintfMacros"]
 
 ["TestIntegerRange"]
 
 ["TestJSONWriter"]
 
-["TestLauncherRegistryInfo"]
-run-if = [
-  "os == 'win'",
-]
-
 ["TestLinkedList"]
-
-["TestMMPolicy"]
-run-if = [
-  "os == 'win'",
-]
 
 ["TestMacroArgs"]
 
@@ -142,24 +94,9 @@ skip-if = [
 
 ["TestMozJemallocUtils"]
 
-["TestNativeNt"]
-run-if = [
-  "os == 'win'",
-]
-
 ["TestNonDereferenceable"]
 
 ["TestNotNull"]
-
-["TestOleAut32Initialization"]
-run-if = [
-  "os == 'win'",
-]
-
-["TestPEExportSection"]
-run-if = [
-  "os == 'win'",
-]
 
 ["TestPoisonArea"]
 skip-if = [
@@ -185,58 +122,23 @@ skip-if = [
 
 ["TestSPSCQueue"]
 
-["TestSafeThreadLocal"]
-run-if = [
-  "os == 'win'",
-]
-
-["TestSameBinary"]
-run-if = [
-  "os == 'win'",
-]
-
 ["TestSaturate"]
 
 ["TestScopeExit"]
 
 ["TestSegmentedVector"]
 
-["TestSharedMappingCommit"]
-run-if = [
-  "os == 'win'",
-]
-
 ["TestSmallPointerArray"]
 
 ["TestSplayTree"]
-
-["TestStackCookie"]
-run-if = [
-  "os == 'win'",
-]
-
-["TestStackWalkInitialization"]
-run-if = [
-  "os == 'win' && arch == 'x86_64'",
-]
 
 ["TestTextUtils"]
 
 ["TestThreadSafeWeakPtr"]
 
-["TestTimeStampWin"]
-run-if = [
-  "os == 'win'",
-]
-
 ["TestTypedEnum"]
 
 ["TestUniquePtr"]
-
-["TestUriValidation"]
-run-if = [
-  "os == 'win'",
-]
 
 ["TestUtf8"]
 
@@ -245,11 +147,6 @@ run-if = [
 ["TestVector"]
 
 ["TestWeakPtr"]
-
-["TestWinArchDefs"]
-run-if = [
-  "os == 'win'",
-]
 
 ["TestWrappingOperations"]
 

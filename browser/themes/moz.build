@@ -27,12 +27,7 @@ XPCSHELL_TESTS_MANIFESTS += ["test/unit/xpcshell.toml"]
 
 toolkit = CONFIG["MOZ_WIDGET_TOOLKIT"]
 
-if toolkit == "cocoa":
-    DIRS += ["osx"]
-elif toolkit == "gtk":
-    DIRS += ["linux"]
-else:
-    DIRS += ["windows"]
+DIRS += ["linux"]
 
 DIRS += ["addons"]
 

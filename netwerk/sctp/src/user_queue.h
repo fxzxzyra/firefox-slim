@@ -144,11 +144,6 @@ struct name {								\
 #define	SLIST_HEAD_INITIALIZER(head)					\
 	{ NULL }
 
-#if defined(_WIN32)
-#if defined(SLIST_ENTRY)
-#undef SLIST_ENTRY
-#endif
-#endif
 
 #define	SLIST_ENTRY(type)						\
 struct {								\

@@ -11,6 +11,14 @@ const { HttpServer } = ChromeUtils.importESModule(
   "resource://testing-common/httpd.sys.mjs"
 );
 
+const { NodeHTTP2Server: UpgradeHTTP2Server } = ChromeUtils.importESModule(
+  "resource://testing-common/NodeServer.sys.mjs"
+);
+
+const { TestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/TestUtils.sys.mjs"
+);
+
 const ReferrerInfo = Components.Constructor(
   "@mozilla.org/referrer-info;1",
   "nsIReferrerInfo",
@@ -18,24 +26,48 @@ const ReferrerInfo = Components.Constructor(
 );
 
 let h2Port;
-let trrServer;
+let nativeDNS;
+let h2Server;
 
 add_setup(async function setup() {
-  trr_test_setup();
+  nativeDNS = await setupNativeDNS();
 
   Services.prefs.setBoolPref(
     "dom.security.https_first_for_custom_ports",
     false
   );
 
-  trrServer = new TRRServer();
-  await trrServer.start();
-  h2Port = trrServer.port();
+  h2Server = new UpgradeHTTP2Server();
+  await h2Server.start();
+  registerCleanupFunction(() => h2Server.stop());
+  h2Port = h2Server.port();
+  await h2Server.registerPathHandler("/server-timing", (req, res) => {
+    res.setHeader("X-Connection-Http2", req.httpVersionMajor === 2 ? "yes" : "no");
+    res.writeHead(200, { "Content-Type": "text/plain" });
+    res.end("data reached");
+  });
+  await h2Server.registerPathHandler("/origin_header", (req, res) => {
+    res.setHeader("X-Connection-Http2", req.httpVersionMajor === 2 ? "yes" : "no");
+    res.writeHead(200, { "Content-Type": "text/plain" });
+    res.end(req.headers.origin);
+  });
+  await h2Server.registerPathHandler("/redirect_to_http", (req, res) => {
+    const port = new URL(req.url, "https://example.com").searchParams.get("port");
+    res.writeHead(307, {
+      Location: `http://test.httpsrr.redirect.com:${port}/redirect_to_http?port=${port}`,
+    });
+    res.end();
+  });
 
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    "https://foo.example.com:" + h2Port + "/doh?httpssvc_as_altsvc=1"
-  );
+  for (const host of [
+    "test.httpssvc.com",
+    "foo.notexisted.com",
+    "test.httpsrr.redirect.com",
+  ]) {
+    nativeDNS.override.addIPOverride(host, "127.0.0.1");
+  }
+  await addHTTPSRecord("test.httpssvc.com");
+  await addHTTPSRecord("test.httpssvc.com", h2Port);
 
   Services.prefs.setBoolPref("network.dns.upgrade_with_https_rr", true);
   Services.prefs.setBoolPref("network.dns.use_https_rr_as_altsvc", true);
@@ -49,8 +81,7 @@ add_setup(async function setup() {
     true
   );
 
-  registerCleanupFunction(async () => {
-    trr_clear_prefs();
+  registerCleanupFunction(() => {
     Services.prefs.clearUserPref("network.dns.upgrade_with_https_rr");
     Services.prefs.clearUserPref("network.dns.use_https_rr_as_altsvc");
     Services.prefs.clearUserPref(
@@ -63,9 +94,25 @@ add_setup(async function setup() {
       "network.dns.https_rr.check_record_with_cname"
     );
   });
-
-  Services.prefs.setIntPref("network.trr.mode", Ci.nsIDNSService.MODE_TRRONLY);
 });
+
+async function addHTTPSRecord(host, port = -1, priority = 1) {
+  const query = port === -1 || port === 443 ? host : `_${port}._https.${host}`;
+  await nativeDNS.addHTTPSRecords(query, [
+    {
+      name: query,
+      type: "HTTPS",
+      ttl: 55,
+      data: {
+        priority,
+        name: priority ? host : query,
+        values: priority
+          ? [{ key: "alpn", value: "h2" }, { key: "port", value: h2Port }]
+          : [],
+      },
+    },
+  ]);
+}
 
 function makeChan(url) {
   let chan = NetUtil.newChannel({
@@ -120,16 +167,25 @@ EventSinkListener.prototype.QueryInterface = ChromeUtils.generateQI([
 
 // Test if the request is upgraded to https with a HTTPSSVC record.
 add_task(async function testUseHTTPSSVCAsHSTS() {
-  Services.dns.clearCache(true);
-  // Do DNS resolution before creating the channel, so the HTTPSSVC record will
-  // be resolved from the cache.
-  await new TRRDNSListener("test.httpssvc.com", {
+  Services.dns.clearCache();
+  let chan = makeChan(`http://test.httpssvc.com:80/server-timing`);
+  chan.loadInfo.cookieJarSettings.initWithURI(chan.URI, false);
+  // Warm the same DNS cache partition and port the channel will use.
+  await new DNSLookup("test.httpssvc.com", {
     type: Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
+    port: chan.URI.port,
+    originAttributes: {
+      ...chan.loadInfo.originAttributes,
+      partitionKey: chan.loadInfo.cookieJarSettings.partitionKey.replace(
+        "(http,",
+        "(https,"
+      ),
+    },
   });
 
   // Since the HTTPS RR should be served from cache, the DNS record is available
   // before nsHttpChannel::MaybeUseHTTPSRRForUpgrade() is called.
-  let chan = makeChan(`http://test.httpssvc.com:80/server-timing`);
+
   let listener = new EventSinkListener();
   chan.notificationCallbacks = listener;
 
@@ -152,7 +208,7 @@ add_task(async function testUseHTTPSSVCAsHSTS() {
 // nsHttpChannel::OnHTTPSRRAvailable is called after
 // nsHttpChannel::MaybeUseHTTPSRRForUpgrade.
 add_task(async function testInvalidDNSResult() {
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
   let httpserv = new HttpServer();
   let content = "ok";
@@ -166,6 +222,7 @@ add_task(async function testInvalidDNSResult() {
     "foo.notexisted.com",
     httpserv.identity.primaryPort
   );
+  await addHTTPSRecord("foo.notexisted.com", httpserv.identity.primaryPort, 0);
 
   let chan = makeChan(
     `http://foo.notexisted.com:${httpserv.identity.primaryPort}/`
@@ -178,7 +235,7 @@ add_task(async function testInvalidDNSResult() {
 // The same test as above, but nsHttpChannel::MaybeUseHTTPSRRForUpgrade is
 // called after nsHttpChannel::OnHTTPSRRAvailable.
 add_task(async function testInvalidDNSResult1() {
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
   let httpserv = new HttpServer();
   let content = "ok";
@@ -192,10 +249,13 @@ add_task(async function testInvalidDNSResult1() {
     "foo.notexisted.com",
     httpserv.identity.primaryPort
   );
+  await addHTTPSRecord("foo.notexisted.com", httpserv.identity.primaryPort, 0);
 
   let chan = makeChan(
     `http://foo.notexisted.com:${httpserv.identity.primaryPort}/`
   );
+
+  chan.loadInfo.cookieJarSettings.initWithURI(chan.URI, false);
 
   let topic = "http-on-modify-request";
   let observer = {
@@ -206,8 +266,16 @@ add_task(async function testInvalidDNSResult1() {
         let channel = aSubject.QueryInterface(Ci.nsIChannel);
         channel.suspend();
 
-        new TRRDNSListener("foo.notexisted.com", {
+        new DNSLookup("foo.notexisted.com", {
           type: Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
+          port: httpserv.identity.primaryPort,
+          originAttributes: {
+            ...channel.loadInfo.originAttributes,
+            partitionKey: channel.loadInfo.cookieJarSettings.partitionKey.replace(
+              "(http,",
+              "(https,"
+            ),
+          },
           expectedSuccess: false,
         }).then(() => channel.resume());
       }
@@ -237,7 +305,7 @@ add_task(async function testLiteralIP() {
 // Test the case that an HTTPS RR is available and the server returns a 307
 // for redirecting back to http.
 add_task(async function testEndlessUpgradeDowngrade() {
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
   let httpserv = new HttpServer();
   let content = "okok";
@@ -251,6 +319,7 @@ add_task(async function testEndlessUpgradeDowngrade() {
     }
   );
   httpserv.identity.setPrimary("http", "test.httpsrr.redirect.com", port);
+  await addHTTPSRecord("test.httpsrr.redirect.com", port);
 
   let chan = makeChan(
     `http://test.httpsrr.redirect.com:${port}/redirect_to_http?port=${port}`
@@ -262,7 +331,7 @@ add_task(async function testEndlessUpgradeDowngrade() {
 });
 
 add_task(async function testHttpRequestBlocked() {
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
   let dnsRequestObserver = {
     register() {
@@ -329,7 +398,7 @@ function createPrincipal(url) {
 // Test if the Origin header stays the same after an internal HTTPS upgrade
 // caused by HTTPS RR.
 add_task(async function testHTTPSRRUpgradeWithOriginHeader() {
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
   const url = "http://test.httpssvc.com:80/origin_header";
   const originURL = "http://example.com";
@@ -363,11 +432,7 @@ add_task(async function testHTTPSRRUpgradeWithOriginHeader() {
 // the origin only returns a CNAME whose target has no HTTPS record, there is no
 // HTTPS RR and the http:// load must not be upgraded. Bug 2066852.
 add_task(async function testNoUpgradeForPlainCnameWithoutHTTPSRecord() {
-  Services.dns.clearCache(true);
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${h2Port}/dns-query`
-  );
+  Services.dns.clearCache();
 
   let httpserv = new HttpServer();
   let content = "ok";
@@ -381,49 +446,35 @@ add_task(async function testNoUpgradeForPlainCnameWithoutHTTPSRecord() {
 
   // The HTTPS RR query for a non-default port uses a port-prefixed name.
   let originQuery = `_${port}._https.cname-no-https.com`;
-  await trrServer.registerDoHAnswers(originQuery, "HTTPS", {
-    answers: [
-      {
-        name: originQuery,
-        type: "CNAME",
-        ttl: 55,
-        class: "IN",
-        flush: false,
-        data: "cname-target-no-https.com",
-      },
-    ],
-  });
+  await nativeDNS.addHTTPSRecords(originQuery, [
+    {
+      name: originQuery,
+      type: "CNAME",
+      ttl: 55,
+      class: "IN",
+      data: "cname-target-no-https.com",
+    },
+  ]);
   // The CNAME target resolves, but has no HTTPS record (NODATA).
-  await trrServer.registerDoHAnswers("cname-target-no-https.com", "HTTPS", {
-    answers: [],
-  });
-  await trrServer.registerDoHAnswers("cname-no-https.com", "A", {
-    answers: [
-      {
-        name: "cname-no-https.com",
-        ttl: 55,
-        type: "A",
-        flush: false,
-        data: "127.0.0.1",
-      },
-    ],
-  });
+  await nativeDNS.addHTTPSRecords("cname-target-no-https.com", []);
+  nativeDNS.override.addIPOverride("cname-no-https.com", "127.0.0.1");
 
   let chan = makeChan(`http://cname-no-https.com:${port}/`);
   let [req, response] = await channelOpenPromise(chan);
   Assert.equal(response, content, "the load must not be upgraded to https");
   Assert.equal(req.QueryInterface(Ci.nsIChannel).URI.scheme, "http");
-  Assert.greater(
-    await trrServer.requestCount(originQuery, "HTTPS"),
-    0,
-    "the HTTPS RR query for the origin was actually made"
+  const dashboard = Cc["@mozilla.org/network/dashboard;1"].getService(
+    Ci.nsIDashboard
   );
+  await TestUtils.waitForCondition(async () => {
+    const cache = await new Promise(resolve => dashboard.requestDNSInfo(resolve));
+    return cache.entries.some(
+      entry =>
+        entry.hostname === originQuery &&
+        entry.type === Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC
+    );
+  }, "the channel queried the origin HTTPS record");
   await new Promise(resolve => httpserv.stop(resolve));
-
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${h2Port}/doh?httpssvc_as_altsvc=1`
-  );
 });
 
 // See bug 1899841. Test the case when network.dns.use_https_rr_as_altsvc

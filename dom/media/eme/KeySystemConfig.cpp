@@ -12,62 +12,15 @@
 #include "mozilla/dom/Promise.h"
 #include "nsPrintfCString.h"
 
-#ifdef XP_WIN
-#  include "PDMFactory.h"
-#  include "WMFDecoderModule.h"
-#endif
-#ifdef MOZ_WIDGET_ANDROID
-#  include "MediaCodecsSupport.h"
-#  include "mozilla/gfx/gfxVars.h"
-#endif
-
-#ifdef MOZ_WMF_CDM
-#  include "mediafoundation/WMFCDMImpl.h"
-#endif
-
 namespace mozilla {
 
 /* static */
 bool KeySystemConfig::Supports(const nsAString& aKeySystem) {
-#ifdef MOZ_WIDGET_ANDROID
-  // Check if we can use MediaDrm for this keysystem.
-  if (IsWidevineKeySystem(aKeySystem) &&
-      gfx::gfxVars::WidevineSupport() == media::DrmSchemeSupport::Supported) {
-    return true;
-  }
-  // Check if we can use our bundled Clearkey plugin.
-  if (IsClearkeyKeySystem(aKeySystem)) {
-    return HaveGMPFor(nsCString(CHROMIUM_CDM_API),
-                      {NS_ConvertUTF16toUTF8(aKeySystem)});
-  }
-#else
-#  ifdef MOZ_WMF_CDM
-  // Test only, pretend we have already installed CDMs.
-  if (StaticPrefs::media_eme_wmf_use_mock_cdm_for_external_cdms()) {
-    return true;
-  }
-#  endif
   // Check if Widevine L3 or Clearkey has been downloaded via GMP downloader.
   if (IsWidevineKeySystem(aKeySystem) || IsClearkeyKeySystem(aKeySystem)) {
     return HaveGMPFor(nsCString(CHROMIUM_CDM_API),
                       {NS_ConvertUTF16toUTF8(aKeySystem)});
   }
-#endif
-
-#if MOZ_WMF_CDM
-  // Check if Widevine L1 has been downloaded via GMP downloader.
-  if (IsWidevineExperimentKeySystemAndSupported(aKeySystem)) {
-    return HaveGMPFor(nsCString(kWidevineExperimentAPIName),
-                      {nsCString(kWidevineExperimentKeySystemName)});
-  }
-
-  // PlayReady and WMF-based ClearKey are always installed, we don't need to
-  // download them.
-  if (IsPlayReadyKeySystemAndSupported(aKeySystem) ||
-      IsWMFClearKeySystemAndSupported(aKeySystem)) {
-    return true;
-  }
-#endif
 
   return false;
 }
@@ -86,17 +39,7 @@ bool KeySystemConfig::Supports(const nsAString& aKeySystem) {
   if (StaticPrefs::media_clearkey_persistent_license_enabled()) {
     config->mSessionTypes.AppendElement(SessionType::PersistentLicense);
   }
-#if defined(XP_WIN)
-  // Clearkey CDM uses WMF's H.264 decoder on Windows.
-  auto pdmFactory = MakeRefPtr<PDMFactory>();
-  if (!pdmFactory->SupportsMimeType("video/avc"_ns).isEmpty()) {
-    config->mMP4.SetCanDecryptAndDecode(EME_CODEC_H264);
-  } else {
-    config->mMP4.SetCanDecrypt(EME_CODEC_H264);
-  }
-#else
   config->mMP4.SetCanDecrypt(EME_CODEC_H264);
-#endif
   config->mMP4.SetCanDecrypt(EME_CODEC_AAC);
   config->mMP4.SetCanDecrypt(EME_CODEC_FLAC);
   config->mMP4.SetCanDecrypt(EME_CODEC_OPUS);
@@ -129,56 +72,11 @@ bool KeySystemConfig::Supports(const nsAString& aKeySystem) {
   config->mPersistentState = Requirement::Optional;
   config->mDistinctiveIdentifier = Requirement::NotAllowed;
   config->mSessionTypes.AppendElement(SessionType::Temporary);
-#ifdef MOZ_WIDGET_ANDROID
-  config->mSessionTypes.AppendElement(SessionType::PersistentLicense);
-#endif
   config->mAudioRobustness.AppendElement(u"SW_SECURE_CRYPTO"_ns);
   config->mVideoRobustness.AppendElement(u"SW_SECURE_CRYPTO"_ns);
   config->mVideoRobustness.AppendElement(u"SW_SECURE_DECODE"_ns);
 
-#if defined(MOZ_WIDGET_ANDROID)
-  if (gfx::gfxVars::WidevineSupport() != media::DrmSchemeSupport::Supported) {
-    return;
-  }
-
-  struct {
-    const nsLiteralCString& mEMECodecType;
-    media::MediaCodec mCodec;
-    KeySystemConfig::ContainerSupport* mSupportType;
-  } validationList[] = {
-      {EME_CODEC_H264, media::MediaCodec::H264, &config->mMP4},
-      {EME_CODEC_VP9, media::MediaCodec::VP9, &config->mMP4},
-      {EME_CODEC_AV1, media::MediaCodec::AV1, &config->mMP4},
-      {EME_CODEC_AAC, media::MediaCodec::AAC, &config->mMP4},
-      {EME_CODEC_FLAC, media::MediaCodec::FLAC, &config->mMP4},
-      {EME_CODEC_OPUS, media::MediaCodec::Opus, &config->mMP4},
-      {EME_CODEC_VP8, media::MediaCodec::VP8, &config->mWebM},
-      {EME_CODEC_VP9, media::MediaCodec::VP9, &config->mWebM},
-      {EME_CODEC_AV1, media::MediaCodec::AV1, &config->mWebM},
-      {EME_CODEC_VORBIS, media::MediaCodec::Vorbis, &config->mWebM},
-      {EME_CODEC_OPUS, media::MediaCodec::Opus, &config->mWebM},
-  };
-
-  const auto supported = gfx::gfxVars::PlatformMediaCodecsSupported();
-  for (const auto& data : validationList) {
-    if (media::MCSInfo::SupportsSoftwareDecode(supported, data.mCodec) ||
-        media::MCSInfo::SupportsHardwareDecode(supported, data.mCodec)) {
-      data.mSupportType->SetCanDecryptAndDecode(data.mEMECodecType);
-    }
-  }
-#else
-#  if defined(XP_WIN)
-  // Widevine CDM doesn't include an AAC decoder. So if WMF can't
-  // decode AAC, and a codec wasn't specified, be conservative
-  // and reject the MediaKeys request, since we assume Widevine
-  // will be used with AAC.
-  auto pdmFactory = MakeRefPtr<PDMFactory>();
-  if (!pdmFactory->SupportsMimeType("audio/mp4a-latm"_ns).isEmpty()) {
-    config->mMP4.SetCanDecrypt(EME_CODEC_AAC);
-  }
-#  else
   config->mMP4.SetCanDecrypt(EME_CODEC_AAC);
-#  endif
   config->mMP4.SetCanDecrypt(EME_CODEC_FLAC);
   config->mMP4.SetCanDecrypt(EME_CODEC_OPUS);
   config->mMP4.SetCanDecryptAndDecode(EME_CODEC_H264);
@@ -189,7 +87,6 @@ bool KeySystemConfig::Supports(const nsAString& aKeySystem) {
   config->mWebM.SetCanDecryptAndDecode(EME_CODEC_VP8);
   config->mWebM.SetCanDecryptAndDecode(EME_CODEC_VP9);
   config->mWebM.SetCanDecryptAndDecode(EME_CODEC_AV1);
-#endif
 }
 
 /* static */
@@ -213,37 +110,8 @@ KeySystemConfig::CreateKeySystemConfigs(
     } else if (IsWidevineKeySystem(keySystem)) {
       CreateWivineL3KeySystemConfigs(request, outConfigs);
     }
-#ifdef MOZ_WMF_CDM
-    else if (IsPlayReadyKeySystemAndSupported(keySystem) ||
-             IsWidevineExperimentKeySystemAndSupported(keySystem)) {
-      asyncRequests.AppendElement(request);
-    }
-#endif
   }
 
-#ifdef MOZ_WMF_CDM
-  if (!asyncRequests.IsEmpty()) {
-    RefPtr<SupportedConfigsPromise::Private> promise =
-        new SupportedConfigsPromise::Private(__func__);
-    RefPtr<WMFCDMCapabilites> cdm = new WMFCDMCapabilites();
-    cdm->GetCapabilities(asyncRequests)
-        ->Then(GetMainThreadSerialEventTarget(), __func__,
-               [syncConfigs = std::move(outConfigs),
-                promise](SupportedConfigsPromise::ResolveOrRejectValue&&
-                             aResult) mutable {
-                 // Return the capabilities we already know
-                 if (aResult.IsReject()) {
-                   promise->Resolve(std::move(syncConfigs), __func__);
-                   return;
-                 }
-                 // Merge sync results with async results
-                 auto& asyncConfigs = aResult.ResolveValue();
-                 asyncConfigs.AppendElements(std::move(syncConfigs));
-                 promise->Resolve(std::move(asyncConfigs), __func__);
-               });
-    return promise;
-  }
-#endif
   return SupportedConfigsPromise::CreateAndResolve(std::move(outConfigs),
                                                    __func__);
 }
@@ -259,12 +127,6 @@ void KeySystemConfig::GetGMPKeySystemConfigs(dom::Promise* aPromise) {
   };
   nsTArray<KeySystemConfigRequest> requests;
   for (const auto& keySystem : keySystemNames) {
-#ifdef MOZ_WMF_CDM
-    if (IsWMFClearKeySystemAndSupported(keySystem)) {
-      // Using wmf clearkey, not gmp clearkey.
-      continue;
-    }
-#endif
     requests.AppendElement(KeySystemConfigRequest{
         keySystem, DecryptionInfo::Software, false /* IsPrivateBrowsing */});
   }

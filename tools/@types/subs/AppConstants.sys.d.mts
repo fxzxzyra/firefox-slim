@@ -28,8 +28,18 @@ export const AppConstants: Readonly<{
 
   MOZ_DEV_EDITION: boolean;
 
-  MOZ_SERVICES_SYNC: boolean;
+  BUILT_BY_MOZILLA: boolean;
 
+  MOZ_CAN_FOLLOW_SYSTEM_TIME: boolean;
+
+  MOZ_DIAGNOSTIC_ASSERT_ENABLED: boolean;
+
+  MOZ_ENTERPRISE: boolean;
+
+  USE_LIBZ_RS: boolean;
+
+  MOZ_CRASHREPORTER: boolean;
+  MOZ_BACKGROUNDTASKS: boolean;
   MOZ_DATA_REPORTING: boolean;
 
   MOZ_SANDBOX: boolean;
@@ -37,44 +47,24 @@ export const AppConstants: Readonly<{
   // #ifdef MOZ_TELEMETRY_REPORTING
   MOZ_TELEMETRY_REPORTING: boolean;
 
-  MOZ_UPDATER: boolean;
-
   MOZ_WEBRTC: boolean;
 
   // #ifdef MOZ_WIDGET_GTK
   MOZ_WIDGET_GTK: boolean;
 
-  MOZ_WMF_CDM: boolean;
-
   // #ifdef XP_UNIX
   XP_UNIX: boolean;
 
-  // NOTE! XP_LINUX has to go after MOZ_WIDGET_ANDROID otherwise Android
-  // builds will be misidentified as linux.
-
-  // #ifdef MOZ_WIDGET_GTK, XP_WIN, XP_MACOSX, XP_IOS, MOZ_WIDGET_ANDROID, !XP_LINUX
-  readonly platform: Platform;
+  readonly platform: "linux";
 
   // Most of our frontend code assumes that any desktop Unix platform
   // is "linux". Add the distinction for code that needs it.
 
   // #ifdef XP_LINUX, XP_OPENBSD, XP_NETBSD, XP_FREEBSD, XP_SOLARIS
-  unixstyle: "linux" | "openbsd" | "netbsd" | "freebsd" | "solaris" | "other";
+  unixstyle: "linux";
 
   isPlatformAndVersionAtLeast(platform: Platform, version: string): boolean;
   isPlatformAndVersionAtMost(platform: Platform, version: string): boolean;
-
-  MOZ_CRASHREPORTER: boolean;
-
-  MOZ_NORMANDY: boolean;
-
-  MOZ_MAINTENANCE_SERVICE: boolean;
-
-  MOZ_BACKGROUNDTASKS: boolean;
-
-  MOZ_UPDATE_AGENT: boolean;
-
-  MOZ_BITS_DOWNLOAD: boolean;
 
   DEBUG: boolean;
 
@@ -98,14 +88,10 @@ export const AppConstants: Readonly<{
 
   MOZ_WEBEXT_WEBIDL_ENABLED: boolean;
 
-  MENUBAR_CAN_AUTOHIDE: boolean;
-
-  MOZ_GECKOVIEW_HISTORY: boolean;
-
   DLL_PREFIX: string;
-  DLL_SUFFIX: ".dll" | ".so";
+  DLL_SUFFIX: ".so";
 
-  MOZ_APP_NAME: "firefox" | "thunderbird";
+  MOZ_APP_NAME: "firefox";
   MOZ_APP_BASENAME: "Firefox";
 
   // N.b.: you almost certainly want brandShortName/brand-short-name:
@@ -116,10 +102,8 @@ export const AppConstants: Readonly<{
   MOZ_APP_VERSION_DISPLAY: string;
   MOZ_BUILDID: string;
   MOZ_BUILD_APP: "browser";
-  MOZ_MACBUNDLE_ID: "org.mozilla.firefox";
-  MOZ_MACBUNDLE_NAME: "Firefox.app";
   MOZ_UPDATE_CHANNEL: "nightly" | "beta" | "aurora" | "release" | "esr" | "default" | "unofficial";
-  MOZ_WIDGET_TOOLKIT: "android" | "cocoa" | "gtk" | "windows" | "uikit";
+  MOZ_WIDGET_TOOLKIT: "gtk";
 
   DEBUG_JS_MODULES: string;
 
@@ -157,8 +141,6 @@ export const AppConstants: Readonly<{
 
   // #ifdef !MOZ_THUNDERBIRD
   REMOTE_SETTINGS_DEFAULT_BUCKET: "main" | "thunderbird";
-
-  MOZ_GLEAN_ANDROID: false;
 
   MOZ_JXL: boolean;
 

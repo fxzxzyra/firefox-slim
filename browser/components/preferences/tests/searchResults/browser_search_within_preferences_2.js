@@ -6,7 +6,7 @@
 /**
  * Test that we search using `search-l10n-ids`.
  *
- * The test uses element `showUpdateHistory` and
+ * The test uses element `supportGetHelp` and
  * l10n id `language-header` and expects the element
  * to be matched on the first word from the l10n id value ("Language" in en-US).
  */
@@ -21,7 +21,7 @@ add_task(async function () {
   // `search-l10n-ids`.
   {
     let searchInput = gBrowser.contentDocument.getElementById("searchInput");
-    let suhElem = gBrowser.contentDocument.getElementById("showUpdateHistory");
+    let helpElement = gBrowser.contentDocument.getElementById("supportGetHelp");
 
     is(
       searchInput,
@@ -30,8 +30,8 @@ add_task(async function () {
     );
 
     ok(
-      !suhElem.getAttribute("search-l10n-ids").includes(l10nId),
-      "showUpdateHistory element should not contain the l10n id here."
+      !helpElement.getAttribute("search-l10n-ids")?.includes(l10nId),
+      "supportGetHelp element should not contain the l10n id here."
     );
 
     let query = "Language";
@@ -44,8 +44,8 @@ add_task(async function () {
     await searchCompletedPromise;
 
     is_element_hidden(
-      suhElem,
-      "showUpdateHistory should not be in search results"
+      helpElement,
+      "supportGetHelp should not be in search results"
     );
   }
 
@@ -66,8 +66,8 @@ add_task(async function () {
       "Search input should be focused when visiting preferences"
     );
 
-    let suhElem = gBrowser.contentDocument.getElementById("showUpdateHistory");
-    suhElem.setAttribute("search-l10n-ids", l10nId);
+    let helpElement = gBrowser.contentDocument.getElementById("supportGetHelp");
+    helpElement.setAttribute("search-l10n-ids", l10nId);
 
     let query = "Language";
     let searchCompletedPromise = BrowserTestUtils.waitForEvent(
@@ -78,20 +78,10 @@ add_task(async function () {
     EventUtils.sendString(query);
     await searchCompletedPromise;
 
-    if (
-      AppConstants.platform === "win" &&
-      Services.sysinfo.getProperty("hasWinPackageId")
-    ) {
-      is_element_hidden(
-        suhElem,
-        "showUpdateHistory should not be in search results"
-      );
-    } else {
-      is_element_visible(
-        suhElem,
-        "showUpdateHistory should be in search results"
-      );
-    }
+    is_element_visible(
+      helpElement,
+      "supportGetHelp should be in search results"
+    );
   }
 
   await BrowserTestUtils.removeTab(gBrowser.selectedTab);

@@ -6,7 +6,6 @@
 #define nsDNSService2_h_
 
 #include "DNSServiceBase.h"
-#include "TRRService.h"
 #include "mozilla/Atomics.h"
 #include "mozilla/Mutex.h"
 #include "nsClassHashtable.h"
@@ -40,6 +39,8 @@ class nsDNSService final : public mozilla::net::DNSServiceBase,
   ~nsDNSService() = default;
 
   void ReadPrefs(const char* name) override;
+  void ReadEtcHostsFile();
+  void UpdateDNSSuffixDomains();
   static already_AddRefed<nsDNSService> GetSingleton();
 
   uint16_t GetAFForLookup(const nsACString& host,
@@ -52,14 +53,14 @@ class nsDNSService final : public mozilla::net::DNSServiceBase,
 
   nsresult AsyncResolveInternal(
       const nsACString& aHostname, uint16_t type, nsIDNSService::DNSFlags flags,
-      nsIDNSAdditionalInfo* aInfo, nsIDNSListener* aListener,
+      int32_t aPort, nsIDNSListener* aListener,
       nsIEventTarget* target_,
       const mozilla::OriginAttributes& aOriginAttributes,
       nsICancelable** result);
 
   nsresult CancelAsyncResolveInternal(
       const nsACString& aHostname, uint16_t aType,
-      nsIDNSService::DNSFlags aFlags, nsIDNSAdditionalInfo* aInfo,
+      nsIDNSService::DNSFlags aFlags, int32_t aPort,
       nsIDNSListener* aListener, nsresult aReason,
       const mozilla::OriginAttributes& aOriginAttributes);
 
@@ -87,11 +88,9 @@ class nsDNSService final : public mozilla::net::DNSServiceBase,
   bool mNotifyResolution = false;
   bool mForceResolveOn = false;
   nsTHashSet<nsCString> mLocalDomains MOZ_GUARDED_BY(mLock);
-  RefPtr<mozilla::net::TRRService> mTrrService;
 
   nsClassHashtable<nsCStringHashKey, nsTArray<nsCString>> mFailedSVCDomainNames
       MOZ_GUARDED_BY(mLock);
-  ;
 };
 
 already_AddRefed<nsIDNSService> GetOrInitDNSService();

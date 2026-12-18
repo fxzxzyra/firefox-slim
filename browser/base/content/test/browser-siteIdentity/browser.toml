@@ -4,6 +4,7 @@ support-files = [
   "2-qwac.html",
   "2-qwac.html^headers^",
   "head.js",
+  "form_basic.html",
   "dummy_page.html",
   "!/image/test/mochitest/blue.png",
 ]
@@ -18,13 +19,6 @@ support-files = ["open-self-from-frame.html"]
 
 ["browser_check_identity_state.js"]
 https_first_disabled = true
-
-["browser_check_identity_state_pdf.js"]
-https_first_disabled = true
-support-files = [
-  "file_pdf.pdf",
-  "file_pdf_blob.html",
-]
 
 ["browser_csp_block_all_mixedcontent.js"]
 tags = "mcb"

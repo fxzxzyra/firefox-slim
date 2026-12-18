@@ -7,9 +7,6 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   BookmarkHTMLUtils: "resource://gre/modules/BookmarkHTMLUtils.sys.mjs",
   BookmarkJSONUtils: "resource://gre/modules/BookmarkJSONUtils.sys.mjs",
-#ifdef MOZ_PASSWORD_MANAGER
-  LoginCSVImport: "resource://gre/modules/LoginCSVImport.sys.mjs",
-#endif
 
   MigrationWizardConstants:
     "chrome://browser/content/migration/migration-wizard-constants.mjs",
@@ -153,107 +150,6 @@ export class FileMigratorBase {
  * files are more common, so this is what we show as the file type for
  * the display name, but this FileMigrator accepts both.
  */
-#ifdef MOZ_PASSWORD_MANAGER
-export class PasswordFileMigrator extends FileMigratorBase {
-  static get key() {
-    return "file-password-csv";
-  }
-
-  static get displayNameL10nID() {
-    return "migration-wizard-migrator-display-name-file-password-csv";
-  }
-
-  static get brandImage() {
-    return "chrome://branding/content/document.ico";
-  }
-
-
-
-  get displayedResourceTypes() {
-    return [
-      lazy.MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES
-        .PASSWORDS_FROM_FILE,
-    ];
-  }
-
-  get progressHeaderL10nID() {
-    return "migration-passwords-from-file-progress-header";
-  }
-
-  get successHeaderL10nID() {
-    return "migration-passwords-from-file-success-header";
-  }
-
-  async getFilePickerConfig() {
-    let [title, csvFilterTitle, tsvFilterTitle] =
-      await lazy.gFluentStrings.formatValues([
-        { id: "migration-passwords-from-file-picker-title" },
-        { id: "migration-passwords-from-file-csv-filter-title" },
-        { id: "migration-passwords-from-file-tsv-filter-title" },
-      ]);
-
-    return {
-      title,
-      filters: [
-        {
-          title: csvFilterTitle,
-          extensionPattern: "*.csv",
-        },
-        {
-          title: tsvFilterTitle,
-          extensionPattern: "*.tsv",
-        },
-      ],
-    };
-  }
-
-  async migrate(filePath) {
-    try {
-      let summary = await lazy.LoginCSVImport.importFromCSV(filePath);
-      let newEntries = 0;
-      let updatedEntries = 0;
-      for (let entry of summary) {
-        if (entry.result == "added") {
-          newEntries++;
-        } else if (entry.result == "modified") {
-          updatedEntries++;
-        }
-      }
-      let [newMessage, updatedMessage] = await lazy.gFluentStrings.formatValues(
-        [
-          {
-            id: "migration-wizard-progress-success-new-passwords",
-            args: { newEntries },
-          },
-          {
-            id: "migration-wizard-progress-success-updated-passwords",
-            args: { updatedEntries },
-          },
-        ]
-      );
-
-      Services.prefs.setBoolPref(
-        "browser.migrate.interactions.csvpasswords",
-        true
-      );
-
-      return {
-        [lazy.MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES
-          .PASSWORDS_NEW]: newMessage,
-        [lazy.MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES
-          .PASSWORDS_UPDATED]: updatedMessage,
-      };
-    } catch (e) {
-      console.error(e);
-
-      let errorMessage = await lazy.gFluentStrings.formatValue(
-        "migration-passwords-from-file-no-valid-data"
-      );
-      throw new Error(errorMessage);
-    }
-  }
-}
-#endif
 
 
 /**

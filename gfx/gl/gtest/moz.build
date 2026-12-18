@@ -12,9 +12,8 @@ UNIFIED_SOURCES += [
     "TestColorspaces.cpp",
 ]
 
-if CONFIG["MOZ_WIDGET_TOOLKIT"] == "gtk":
-    UNIFIED_SOURCES += [
-        "TestMozFramebuffer.cpp",
-    ]
+UNIFIED_SOURCES += [
+    "TestMozFramebuffer.cpp",
+]
 
 FINAL_LIBRARY = "xul-gtest"

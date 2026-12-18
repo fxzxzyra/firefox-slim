@@ -38,7 +38,7 @@ function do_test({ dnsDisabled, mustBlock, testDomain, expectedAnswer }) {
         testDomain,
         Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
         0,
-        null, // resolverInfo
+        -1, // port
         mustBlock
           ? makeListenerBlock(resolve)
           : makeListenerDontBlock(resolve, expectedAnswer),

@@ -10,9 +10,7 @@
 #include "base/task.h"    // for CancelableTask, etc
 #include "base/thread.h"  // for Thread
 #include "gfxPlatform.h"  // for gfxPlatform
-#ifdef MOZ_WIDGET_GTK
-#  include "gfxPlatformGtk.h"  // for gfxPlatform
-#endif
+#include "gfxPlatformGtk.h"       // for gfxPlatform
 #include "mozilla/AutoRestore.h"  // for AutoRestore
 #include "mozilla/DebugOnly.h"    // for DebugOnly
 #include "mozilla/StaticPrefs_gfx.h"
@@ -30,9 +28,7 @@
 #include "nsISupportsImpl.h"   // for MOZ_COUNT_CTOR, etc
 #include "nsIWidget.h"         // for nsIWidget
 #include "nsThreadUtils.h"     // for NS_IsMainThread
-#if defined(XP_WIN) || defined(MOZ_WIDGET_GTK)
-#  include "VsyncSource.h"
-#endif
+#include "VsyncSource.h"
 #include "VRManager.h"
 #include "mozilla/widget/CompositorWidget.h"
 
@@ -191,14 +187,7 @@ void CompositorVsyncScheduler::NotifyVsync(const VsyncEvent& aVsync) {
                 CompositorThreadHolder::IsInCompositorThread());
 #endif  // DEBUG
 
-#if defined(MOZ_WIDGET_ANDROID)
-  gfx::VRManager* vm = gfx::VRManager::Get();
-  if (!vm->IsPresenting()) {
-    PostCompositeTask(aVsync, wr::RenderReasons::VSYNC);
-  }
-#else
   PostCompositeTask(aVsync, wr::RenderReasons::VSYNC);
-#endif  // defined(MOZ_WIDGET_ANDROID)
 
   PostVRTask(aVsync.mTime);
 }

@@ -1149,12 +1149,6 @@ WEBIDL_FILES = [
     "XSLTProcessor.webidl",
 ]
 
-# Native llama.cpp for ml engine.
-if CONFIG["MOZ_ML"] and CONFIG["MOZ_WIDGET_TOOLKIT"] != "android":
-    WEBIDL_FILES += [
-        "LlamaRunner.webidl",
-    ]
-
 if CONFIG["MOZ_WEBRTC"]:
     WEBIDL_FILES += [
         "PeerConnectionImpl.webidl",
@@ -1197,21 +1191,6 @@ if CONFIG["MOZ_WEBSPEECH"]:
         "SpeechSynthesisUtterance.webidl",
         "SpeechSynthesisVoice.webidl",
     ]
-
-    # The speech recognition backend (mudler/parakeet.cpp, backends/llama)
-    # isn't built on Android; see dom/media/webspeech/moz.build.
-    if CONFIG["MOZ_ML"] and CONFIG["MOZ_WIDGET_TOOLKIT"] != "android":
-        WEBIDL_FILES += [
-            "SpeechGrammar.webidl",
-            "SpeechGrammarList.webidl",
-            "SpeechRecognition.webidl",
-            "SpeechRecognitionAlternative.webidl",
-            "SpeechRecognitionErrorEvent.webidl",
-            "SpeechRecognitionEvent.webidl",
-            "SpeechRecognitionPhrase.webidl",
-            "SpeechRecognitionResult.webidl",
-            "SpeechRecognitionResultList.webidl",
-        ]
 
 WEBIDL_FILES += [
     "CustomEvent.webidl",
@@ -1334,15 +1313,8 @@ if CONFIG["MOZ_WEBSPEECH"]:
         "SpeechSynthesisEvent.webidl",
     ]
 
-    if CONFIG["MOZ_ML"] and CONFIG["MOZ_WIDGET_TOOLKIT"] != "android":
-        GENERATED_EVENTS_WEBIDL_FILES += [
-            "SpeechRecognitionEvent.webidl",
-        ]
 
 if CONFIG["ACCESSIBILITY"]:
     WEBIDL_FILES += [
         "AccessibleNode.webidl",
     ]
-
-if CONFIG["MOZ_ML"]:
-    WEBIDL_FILES += ["ONNX.webidl"]

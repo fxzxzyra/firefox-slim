@@ -4,8 +4,6 @@
 
 #include "nsDNSService2.h"
 
-#include "DNSAdditionalInfo.h"
-#include "TRRService.h"
 #include "mozilla/ClearOnShutdown.h"
 #include "mozilla/Services.h"
 #include "mozilla/StaticPrefs_network.h"
@@ -23,7 +21,6 @@
 #include "nsIDNSListener.h"
 #include "nsIDNSRecord.h"
 #include "nsINetworkLinkService.h"
-#include "nsIObliviousHttp.h"
 #include "nsIObserverService.h"
 #include "nsIPrefBranch.h"
 #include "nsIProtocolProxyService.h"
@@ -119,39 +116,6 @@ nsDNSRecord::GetCanonicalName(nsACString& result) {
     result = mHostRecord->addr_info->Hostname();
   } else {
     result = mHostRecord->addr_info->CanonicalHostname();
-  }
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsDNSRecord::IsTRR(bool* retval) {
-  MutexAutoLock lock(mHostRecord->addr_info_lock);
-  if (mHostRecord->addr_info) {
-    *retval = mHostRecord->addr_info->IsTRR();
-  } else {
-    *retval = false;
-  }
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsDNSRecord::GetTrrFetchDuration(double* aTime) {
-  MutexAutoLock lock(mHostRecord->addr_info_lock);
-  if (mHostRecord->addr_info && mHostRecord->addr_info->IsTRR()) {
-    *aTime = mHostRecord->addr_info->GetTrrFetchDuration();
-  } else {
-    *aTime = 0;
-  }
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsDNSRecord::GetTrrFetchDurationNetworkOnly(double* aTime) {
-  MutexAutoLock lock(mHostRecord->addr_info_lock);
-  if (mHostRecord->addr_info && mHostRecord->addr_info->IsTRR()) {
-    *aTime = mHostRecord->addr_info->GetTrrFetchDurationNetworkOnly();
-  } else {
-    *aTime = 0;
   }
   return NS_OK;
 }
@@ -340,18 +304,6 @@ nsDNSRecord::ReportUnusable(uint16_t aPort) {
 }
 
 NS_IMETHODIMP
-nsDNSRecord::GetEffectiveTRRMode(nsIRequest::TRRMode* aMode) {
-  *aMode = mHostRecord->EffectiveTRRMode();
-  return NS_OK;
-}
-
-NS_IMETHODIMP nsDNSRecord::GetTrrSkipReason(
-    nsITRRSkipReason::value* aTrrSkipReason) {
-  *aTrrSkipReason = mHostRecord->TrrSkipReason();
-  return NS_OK;
-}
-
-NS_IMETHODIMP
 nsDNSRecord::GetTtl(uint32_t* aTtl) { return mHostRecord->GetTtl(aTtl); }
 
 NS_IMETHODIMP
@@ -368,13 +320,11 @@ nsDNSRecord::GetFromStaleCache(bool* aResult) {
 }
 
 class nsDNSByTypeRecord : public nsIDNSByTypeRecord,
-                          public nsIDNSTXTRecord,
                           public nsIDNSHTTPSSVCRecord {
  public:
   NS_DECL_THREADSAFE_ISUPPORTS
   NS_DECL_NSIDNSRECORD
   NS_DECL_NSIDNSBYTYPERECORD
-  NS_DECL_NSIDNSTXTRECORD
   NS_DECL_NSIDNSHTTPSSVCRECORD
 
   explicit nsDNSByTypeRecord(nsHostRecord* hostRecord,
@@ -391,24 +341,12 @@ class nsDNSByTypeRecord : public nsIDNSByTypeRecord,
 };
 
 NS_IMPL_ISUPPORTS(nsDNSByTypeRecord, nsIDNSRecord, nsIDNSByTypeRecord,
-                  nsIDNSTXTRecord, nsIDNSHTTPSSVCRecord)
+                  nsIDNSHTTPSSVCRecord)
 
 NS_IMETHODIMP
 nsDNSByTypeRecord::GetType(uint32_t* aType) {
   *aType = mHostRecord->GetType();
   return NS_OK;
-}
-
-NS_IMETHODIMP
-nsDNSByTypeRecord::GetRecords(CopyableTArray<nsCString>& aRecords) {
-  // deep copy
-  return mHostRecord->GetRecords(aRecords);
-}
-
-NS_IMETHODIMP
-nsDNSByTypeRecord::GetRecordsAsOneString(nsACString& aRecords) {
-  // deep copy
-  return mHostRecord->GetRecordsAsOneString(aRecords);
 }
 
 NS_IMETHODIMP
@@ -429,9 +367,6 @@ nsDNSByTypeRecord::GetServiceModeRecordWithCname(bool aNoHttp2, bool aNoHttp3,
   return mHostRecord->GetServiceModeRecordWithCname(aNoHttp2, aNoHttp3, aCname,
                                                     aRecord);
 }
-
-NS_IMETHODIMP
-nsDNSByTypeRecord::IsTRR(bool* aResult) { return mHostRecord->IsTRR(aResult); }
 
 NS_IMETHODIMP
 nsDNSByTypeRecord::GetAllRecords(bool aNoHttp2, bool aNoHttp3,
@@ -485,12 +420,12 @@ class nsDNSAsyncRequest final : public nsResolveHostCallback,
   NS_DECL_NSICANCELABLE
 
   nsDNSAsyncRequest(nsHostResolver* res, const nsACString& host,
-                    const nsACString& trrServer, uint16_t type,
+                    int32_t port, uint16_t type,
                     const OriginAttributes& attrs, nsIDNSListener* listener,
                     nsIDNSService::DNSFlags flags, uint16_t af)
       : mResolver(res),
         mHost(host),
-        mTrrServer(trrServer),
+        mPort(port),
         mType(type),
         mOriginAttributes(attrs),
         mListener(listener),
@@ -507,8 +442,8 @@ class nsDNSAsyncRequest final : public nsResolveHostCallback,
   size_t SizeOfIncludingThis(mozilla::MallocSizeOf) const override;
 
   RefPtr<nsHostResolver> mResolver;
-  nsCString mHost;       // hostname we're resolving
-  nsCString mTrrServer;  // A trr server to be used.
+  nsCString mHost;  // hostname we're resolving
+  int32_t mPort;
   uint16_t mType = 0;
   const OriginAttributes
       mOriginAttributes;  // The originAttributes for this resolving
@@ -576,7 +511,7 @@ NS_IMETHODIMP
 nsDNSAsyncRequest::Cancel(nsresult reason) {
   NS_ENSURE_ARG(NS_FAILED(reason));
   MOZ_DIAGNOSTIC_ASSERT(mResolver, "mResolver should not be null");
-  mResolver->DetachCallback(mHost, mTrrServer, mType, mOriginAttributes, mFlags,
+  mResolver->DetachCallback(mHost, mPort, mType, mOriginAttributes, mFlags,
                             mAF, this, reason);
   return NS_OK;
 }
@@ -815,6 +750,7 @@ nsDNSService::Init() {
   if (observerService) {
     observerService->AddObserver(this, "last-pb-context-exited", false);
     observerService->AddObserver(this, NS_NETWORK_LINK_TOPIC, false);
+    observerService->AddObserver(this, NS_DNS_SUFFIX_LIST_UPDATED_TOPIC, false);
     observerService->AddObserver(this, NS_XPCOM_SHUTDOWN_OBSERVER_ID, false);
   }
 
@@ -848,24 +784,38 @@ nsDNSService::Init() {
 
   RegisterWeakMemoryReporter(this);
 
-  nsCOMPtr<nsIObliviousHttpService> ohttpService(
-      do_GetService("@mozilla.org/network/oblivious-http-service;1"));
-
-  mTrrService = new TRRService();
-  bool httpsEnabled;
-  {
-    MutexAutoLock lock(mLock);
-    httpsEnabled = mResolver->IsNativeHTTPSEnabled();
-  }
-  if (NS_FAILED(mTrrService->Init(httpsEnabled))) {
-    mTrrService = nullptr;
-  }
-
-  if (mTrrService && httpsEnabled) {
-    mTrrService->ReadEtcHostsFile();
-  }
+  ReadEtcHostsFile();
+  UpdateDNSSuffixDomains();
 
   return NS_OK;
+}
+
+void nsDNSService::ReadEtcHostsFile() {
+  DoReadEtcHostsFile([](const nsTArray<nsCString>* aHosts) -> bool {
+    return NS_SUCCEEDED(NS_DispatchToMainThread(NS_NewRunnableFunction(
+        "nsDNSService::ReadEtcHostsFile", [hosts = aHosts->Clone()] {
+          if (gDNSService) {
+            RefPtr<nsHostResolver> resolver = gDNSService->GetResolverLocked();
+            if (resolver) {
+              resolver->AddEtcHosts(hosts);
+            }
+          }
+        })));
+  });
+}
+
+void nsDNSService::UpdateDNSSuffixDomains() {
+  RefPtr<nsHostResolver> resolver = GetResolverLocked();
+  if (!resolver) {
+    return;
+  }
+  nsCOMPtr<nsINetworkLinkService> link =
+      do_GetService(NS_NETWORK_LINK_SERVICE_CONTRACTID);
+  if (link) {
+    nsTArray<nsCString> domains;
+    link->GetDnsSuffixList(domains);
+    resolver->SetDNSSuffixDomains(domains);
+  }
 }
 
 NS_IMETHODIMP
@@ -886,6 +836,7 @@ nsDNSService::Shutdown() {
       mozilla::services::GetObserverService();
   if (observerService) {
     observerService->RemoveObserver(this, NS_NETWORK_LINK_TOPIC);
+    observerService->RemoveObserver(this, NS_DNS_SUFFIX_LIST_UPDATED_TOPIC);
     observerService->RemoveObserver(this, "last-pb-context-exited");
     observerService->RemoveObserver(this, NS_XPCOM_SHUTDOWN_OBSERVER_ID);
   }
@@ -942,10 +893,6 @@ nsresult nsDNSService::PreprocessHostname(bool aLocalDomain,
     return NS_OK;
   }
 
-  if (mTrrService && mTrrService->MaybeBootstrap(aInput, aACE)) {
-    return NS_OK;
-  }
-
   if (mForceResolveOn) {
     MutexAutoLock lock(mLock);
     if (!aInput.LowerCaseEqualsASCII("localhost") &&
@@ -972,7 +919,7 @@ bool nsDNSService::IsLocalDomain(const nsACString& aHostname) const {
 
 nsresult nsDNSService::AsyncResolveInternal(
     const nsACString& aHostname, uint16_t type, nsIDNSService::DNSFlags flags,
-    nsIDNSAdditionalInfo* aInfo, nsIDNSListener* aListener,
+    int32_t aPort, nsIDNSListener* aListener,
     nsIEventTarget* target_, const OriginAttributes& aOriginAttributes,
     nsICancelable** result) {
   // grab reference to global host resolver and IDN service.  beware
@@ -1001,8 +948,7 @@ nsresult nsDNSService::AsyncResolveInternal(
     return NS_ERROR_OFFLINE;
   }
 
-  if ((type != RESOLVE_TYPE_DEFAULT) && (type != RESOLVE_TYPE_TXT) &&
-      (type != RESOLVE_TYPE_HTTPSSVC)) {
+  if (type != RESOLVE_TYPE_DEFAULT && type != RESOLVE_TYPE_HTTPSSVC) {
     return NS_ERROR_INVALID_ARG;
   }
 
@@ -1039,8 +985,8 @@ nsresult nsDNSService::AsyncResolveInternal(
 
   MOZ_ASSERT(listener);
   RefPtr<nsDNSAsyncRequest> req =
-      new nsDNSAsyncRequest(res, hostname, DNSAdditionalInfo::URL(aInfo), type,
-                            aOriginAttributes, listener, flags, af);
+      new nsDNSAsyncRequest(res, hostname, aPort, type, aOriginAttributes,
+                            listener, flags, af);
   if (!req) {
     return NS_ERROR_OUT_OF_MEMORY;
   }
@@ -1052,16 +998,15 @@ nsresult nsDNSService::AsyncResolveInternal(
     }
   }
 
-  rv = res->ResolveHost(req->mHost, DNSAdditionalInfo::URL(aInfo),
-                        DNSAdditionalInfo::Port(aInfo), type,
-                        req->mOriginAttributes, flags, af, req);
+  rv = res->ResolveHost(req->mHost, aPort, type, req->mOriginAttributes, flags,
+                        af, req);
   req.forget(result);
   return rv;
 }
 
 nsresult nsDNSService::CancelAsyncResolveInternal(
     const nsACString& aHostname, uint16_t aType, nsIDNSService::DNSFlags aFlags,
-    nsIDNSAdditionalInfo* aInfo, nsIDNSListener* aListener, nsresult aReason,
+    int32_t aPort, nsIDNSListener* aListener, nsresult aReason,
     const OriginAttributes& aOriginAttributes) {
   // grab reference to global host resolver and IDN service.  beware
   // simultaneous shutdown!!
@@ -1090,16 +1035,15 @@ nsresult nsDNSService::CancelAsyncResolveInternal(
   uint16_t af =
       (aType != RESOLVE_TYPE_DEFAULT) ? 0 : GetAFForLookup(hostname, aFlags);
 
-  res->CancelAsyncRequest(hostname, DNSAdditionalInfo::URL(aInfo), aType,
-                          aOriginAttributes, aFlags, af, aListener, aReason);
+  res->CancelAsyncRequest(hostname, aPort, aType, aOriginAttributes, aFlags, af,
+                          aListener, aReason);
   return NS_OK;
 }
 
 NS_IMETHODIMP
 nsDNSService::AsyncResolve(const nsACString& aHostname,
                            nsIDNSService::ResolveType aType,
-                           nsIDNSService::DNSFlags flags,
-                           nsIDNSAdditionalInfo* aInfo,
+                           nsIDNSService::DNSFlags flags, int32_t aPort,
                            nsIDNSListener* listener, nsIEventTarget* target_,
                            JS::Handle<JS::Value> aOriginAttributes,
                            JSContext* aCx, uint8_t aArgc,
@@ -1113,33 +1057,25 @@ nsDNSService::AsyncResolve(const nsACString& aHostname,
     }
   }
 
-  return AsyncResolveInternal(aHostname, aType, flags, aInfo, listener, target_,
+  return AsyncResolveInternal(aHostname, aType, flags, aPort, listener, target_,
                               attrs, result);
 }
 
 NS_IMETHODIMP
 nsDNSService::AsyncResolveNative(
     const nsACString& aHostname, nsIDNSService::ResolveType aType,
-    nsIDNSService::DNSFlags flags, nsIDNSAdditionalInfo* aInfo,
+    nsIDNSService::DNSFlags flags, int32_t aPort,
     nsIDNSListener* aListener, nsIEventTarget* target_,
     const OriginAttributes& aOriginAttributes, nsICancelable** result) {
-  return AsyncResolveInternal(aHostname, aType, flags, aInfo, aListener,
+  return AsyncResolveInternal(aHostname, aType, flags, aPort, aListener,
                               target_, aOriginAttributes, result);
-}
-
-NS_IMETHODIMP
-nsDNSService::NewAdditionalInfo(const nsACString& aTrrURL, int32_t aPort,
-                                nsIDNSAdditionalInfo** aInfo) {
-  RefPtr<DNSAdditionalInfo> res = new DNSAdditionalInfo(aTrrURL, aPort);
-  res.forget(aInfo);
-  return NS_OK;
 }
 
 NS_IMETHODIMP
 nsDNSService::CancelAsyncResolve(const nsACString& aHostname,
                                  nsIDNSService::ResolveType aType,
                                  nsIDNSService::DNSFlags aFlags,
-                                 nsIDNSAdditionalInfo* aInfo,
+                                 int32_t aPort,
                                  nsIDNSListener* aListener, nsresult aReason,
                                  JS::Handle<JS::Value> aOriginAttributes,
                                  JSContext* aCx, uint8_t aArgc) {
@@ -1151,17 +1087,17 @@ nsDNSService::CancelAsyncResolve(const nsACString& aHostname,
     }
   }
 
-  return CancelAsyncResolveInternal(aHostname, aType, aFlags, aInfo, aListener,
+  return CancelAsyncResolveInternal(aHostname, aType, aFlags, aPort, aListener,
                                     aReason, attrs);
 }
 
 NS_IMETHODIMP
 nsDNSService::CancelAsyncResolveNative(
     const nsACString& aHostname, nsIDNSService::ResolveType aType,
-    nsIDNSService::DNSFlags aFlags, nsIDNSAdditionalInfo* aInfo,
+    nsIDNSService::DNSFlags aFlags, int32_t aPort,
     nsIDNSListener* aListener, nsresult aReason,
     const OriginAttributes& aOriginAttributes) {
-  return CancelAsyncResolveInternal(aHostname, aType, aFlags, aInfo, aListener,
+  return CancelAsyncResolveInternal(aHostname, aType, aFlags, aPort, aListener,
                                     aReason, aOriginAttributes);
 }
 
@@ -1219,7 +1155,7 @@ nsresult nsDNSService::ResolveInternal(
   if (flags & RESOLVE_OFFLINE) {
     RefPtr<DNSCacheRequest> req = new DNSCacheRequest();
     uint16_t af = GetAFForLookup(hostname, flags);
-    rv = res->ResolveHost(hostname, ""_ns, -1, RESOLVE_TYPE_DEFAULT,
+    rv = res->ResolveHost(hostname, -1, RESOLVE_TYPE_DEFAULT,
                           aOriginAttributes, flags, af, req);
     if (NS_SUCCEEDED(rv)) {
       RefPtr<nsDNSRecord> rec =
@@ -1247,15 +1183,7 @@ nsresult nsDNSService::ResolveInternal(
 
   uint16_t af = GetAFForLookup(hostname, flags);
 
-  // TRR uses the main thread for the HTTPS channel to the DoH server.
-  // If this were to block the main thread while waiting for TRR it would
-  // likely cause a deadlock. Instead we intentionally choose to not use TRR
-  // for this.
-  if (NS_IsMainThread()) {
-    flags |= RESOLVE_DISABLE_TRR;
-  }
-
-  rv = res->ResolveHost(hostname, ""_ns, -1, RESOLVE_TYPE_DEFAULT,
+  rv = res->ResolveHost(hostname, -1, RESOLVE_TYPE_DEFAULT,
                         aOriginAttributes, flags, af, syncReq);
   if (NS_SUCCEEDED(rv)) {
     // wait for result
@@ -1294,7 +1222,10 @@ nsDNSService::Observe(nsISupports* subject, const char* topic,
   bool flushCache = false;
   RefPtr<nsHostResolver> resolver = GetResolverLocked();
 
-  if (!strcmp(topic, NS_NETWORK_LINK_TOPIC)) {
+  if (!strcmp(topic, NS_DNS_SUFFIX_LIST_UPDATED_TOPIC)) {
+    UpdateDNSSuffixDomains();
+  } else if (!strcmp(topic, NS_NETWORK_LINK_TOPIC)) {
+    UpdateDNSSuffixDomains();
     nsAutoCString converted = NS_ConvertUTF16toUTF8(data);
     if (!strcmp(converted.get(), NS_NETWORK_LINK_DATA_CHANGED)) {
       flushCache = true;
@@ -1309,7 +1240,7 @@ nsDNSService::Observe(nsISupports* subject, const char* topic,
   }
 
   if (flushCache && resolver) {
-    resolver->FlushCache(false);
+    resolver->FlushCache();
     return NS_OK;
   }
 
@@ -1388,110 +1319,14 @@ nsDNSService::GetDNSCacheEntries(
 }
 
 NS_IMETHODIMP
-nsDNSService::ClearCache(bool aTrrToo) {
+nsDNSService::ClearCache() {
   RefPtr<nsHostResolver> resolver = GetResolverLocked();
   NS_ENSURE_TRUE(resolver, NS_ERROR_NOT_INITIALIZED);
-  resolver->FlushCache(aTrrToo, true);
+  resolver->FlushCache(true);
   return NS_OK;
 }
 
 // For testing purposes only
-NS_IMETHODIMP
-nsDNSService::ReloadParentalControlEnabled() {
-  if (mTrrService) {
-    mTrrService->mParentalControlEnabled =
-        TRRService::ReloadParentalControlsEnabled();
-  }
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsDNSService::SetDetectedTrrURI(const nsACString& aURI) {
-  if (mTrrService) {
-    mTrrService->SetDetectedTrrURI(aURI);
-  }
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsDNSService::SetHeuristicDetectionResult(nsITRRSkipReason::value aValue) {
-  if (mTrrService) {
-    mTrrService->SetHeuristicDetectionResult(aValue);
-  }
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsDNSService::GetHeuristicDetectionResult(nsITRRSkipReason::value* aValue) {
-  if (!mTrrService) {
-    return NS_ERROR_NOT_AVAILABLE;
-  }
-
-  *aValue = mTrrService->GetHeuristicDetectionResult();
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsDNSService::GetTRRSkipReasonName(nsITRRSkipReason::value aValue,
-                                   nsACString& aName) {
-  return mozilla::net::GetTRRSkipReasonName(aValue, aName);
-}
-
-NS_IMETHODIMP
-nsDNSService::GetCurrentTrrURI(nsACString& aURI) {
-  if (mTrrService) {
-    mTrrService->GetURI(aURI);
-  }
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsDNSService::GetCurrentTrrMode(nsIDNSService::ResolverMode* aMode) {
-  *aMode = nsIDNSService::MODE_NATIVEONLY;  // The default mode.
-  if (mTrrService) {
-    *aMode = mTrrService->Mode();
-  }
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsDNSService::GetCurrentTrrConfirmationState(uint32_t* aConfirmationState) {
-  *aConfirmationState = uint32_t(TRRService::CONFIRM_OFF);
-  if (mTrrService) {
-    *aConfirmationState = mTrrService->ConfirmationState();
-  }
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsDNSService::GetTrrDomain(nsACString& aTRRDomain) {
-  aTRRDomain.Truncate();
-  nsAutoCString url;
-  if (mTrrService) {
-    mTrrService->GetURI(url);
-  }
-  nsCOMPtr<nsIURI> uri;
-  nsresult rv = NS_NewURI(getter_AddRefs(uri), url);
-  if (NS_FAILED(rv)) {
-    // An empty TRR domain in case of invalid URL.
-    return NS_OK;
-  }
-  return uri->GetHost(aTRRDomain);
-}
-
-nsresult nsDNSService::GetTRRDomainKey(nsACString& aTRRDomain) {
-  aTRRDomain = TRRService::ProviderKey();
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsDNSService::SetHttp3FirstForServer(const nsACString& aServer, bool aEnabled) {
-  if (mTrrService) {
-    mTrrService->SetHttp3FirstForServer(aServer, aEnabled);
-  }
-  return NS_OK;
-}
-
 size_t nsDNSService::SizeOfIncludingThis(mozilla::MallocSizeOf mallocSizeOf) {
   // Measurement of the following members may be added later if DMD finds it
   // is worthwhile:
@@ -1558,242 +1393,3 @@ nsDNSService::ResetExcludedSVCDomainName(const nsACString& aOwnerName) {
   mFailedSVCDomainNames.Remove(aOwnerName);
   return NS_OK;
 }
-
-NS_IMETHODIMP
-nsDNSService::GetLastConfirmationStatus(nsresult* aConfirmationStatus) {
-  if (!mTrrService) {
-    return NS_ERROR_NOT_AVAILABLE;
-  }
-  *aConfirmationStatus = mTrrService->LastConfirmationStatus();
-  return NS_OK;
-}
-
-NS_IMETHODIMP nsDNSService::GetLastConfirmationSkipReason(
-    TRRSkippedReason* aSkipReason) {
-  if (!mTrrService) {
-    return NS_ERROR_NOT_AVAILABLE;
-  }
-  *aSkipReason = mTrrService->LastConfirmationSkipReason();
-  return NS_OK;
-}
-
-namespace mozilla::net {
-nsresult GetTRRSkipReasonName(TRRSkippedReason aReason, nsACString& aName) {
-  static_assert(TRRSkippedReason::TRR_UNSET == 0);
-  static_assert(TRRSkippedReason::TRR_OK == 1);
-  static_assert(TRRSkippedReason::TRR_NO_GSERVICE == 2);
-  static_assert(TRRSkippedReason::TRR_PARENTAL_CONTROL == 3);
-  static_assert(TRRSkippedReason::TRR_OFF_EXPLICIT == 4);
-  static_assert(TRRSkippedReason::TRR_REQ_MODE_DISABLED == 5);
-  static_assert(TRRSkippedReason::TRR_MODE_NOT_ENABLED == 6);
-  static_assert(TRRSkippedReason::TRR_FAILED == 7);
-  static_assert(TRRSkippedReason::TRR_MODE_UNHANDLED_DEFAULT == 8);
-  static_assert(TRRSkippedReason::TRR_MODE_UNHANDLED_DISABLED == 9);
-  static_assert(TRRSkippedReason::TRR_DISABLED_FLAG == 10);
-  static_assert(TRRSkippedReason::TRR_TIMEOUT == 11);
-  static_assert(TRRSkippedReason::TRR_CHANNEL_DNS_FAIL == 12);
-  static_assert(TRRSkippedReason::TRR_BROWSER_IS_OFFLINE == 13);
-  static_assert(TRRSkippedReason::TRR_NOT_CONFIRMED == 14);
-  static_assert(TRRSkippedReason::TRR_DID_NOT_MAKE_QUERY == 15);
-  static_assert(TRRSkippedReason::TRR_UNKNOWN_CHANNEL_FAILURE == 16);
-  static_assert(TRRSkippedReason::TRR_HOST_BLOCKED_TEMPORARY == 17);
-  static_assert(TRRSkippedReason::TRR_SEND_FAILED == 18);
-  static_assert(TRRSkippedReason::TRR_NET_RESET == 19);
-  static_assert(TRRSkippedReason::TRR_NET_TIMEOUT == 20);
-  static_assert(TRRSkippedReason::TRR_NET_REFUSED == 21);
-  static_assert(TRRSkippedReason::TRR_NET_INTERRUPT == 22);
-  static_assert(TRRSkippedReason::TRR_NET_INADEQ_SEQURITY == 23);
-  static_assert(TRRSkippedReason::TRR_NO_ANSWERS == 24);
-  static_assert(TRRSkippedReason::TRR_DECODE_FAILED == 25);
-  static_assert(TRRSkippedReason::TRR_EXCLUDED == 26);
-  static_assert(TRRSkippedReason::TRR_SERVER_RESPONSE_ERR == 27);
-  static_assert(TRRSkippedReason::TRR_RCODE_FAIL == 28);
-  static_assert(TRRSkippedReason::TRR_NO_CONNECTIVITY == 29);
-  static_assert(TRRSkippedReason::TRR_NXDOMAIN == 30);
-  static_assert(TRRSkippedReason::TRR_REQ_CANCELLED == 31);
-  static_assert(TRRSkippedReason::ODOH_KEY_NOT_USABLE == 32);
-  static_assert(TRRSkippedReason::ODOH_UPDATE_KEY_FAILED == 33);
-  static_assert(TRRSkippedReason::ODOH_KEY_NOT_AVAILABLE == 34);
-  static_assert(TRRSkippedReason::ODOH_ENCRYPTION_FAILED == 35);
-  static_assert(TRRSkippedReason::ODOH_DECRYPTION_FAILED == 36);
-  static_assert(TRRSkippedReason::TRR_HEURISTIC_TRIPPED_GOOGLE_SAFESEARCH ==
-                37);
-  static_assert(TRRSkippedReason::TRR_HEURISTIC_TRIPPED_YOUTUBE_SAFESEARCH ==
-                38);
-  static_assert(TRRSkippedReason::TRR_HEURISTIC_TRIPPED_ZSCALER_CANARY == 39);
-  static_assert(TRRSkippedReason::TRR_HEURISTIC_TRIPPED_CANARY == 40);
-  static_assert(TRRSkippedReason::TRR_HEURISTIC_TRIPPED_MODIFIED_ROOTS == 41);
-  static_assert(TRRSkippedReason::TRR_HEURISTIC_TRIPPED_PARENTAL_CONTROLS ==
-                42);
-  static_assert(TRRSkippedReason::TRR_HEURISTIC_TRIPPED_THIRD_PARTY_ROOTS ==
-                43);
-  static_assert(TRRSkippedReason::TRR_HEURISTIC_TRIPPED_ENTERPRISE_POLICY ==
-                44);
-  static_assert(TRRSkippedReason::TRR_HEURISTIC_TRIPPED_VPN == 45);
-  static_assert(TRRSkippedReason::TRR_HEURISTIC_TRIPPED_PROXY == 46);
-  static_assert(TRRSkippedReason::TRR_HEURISTIC_TRIPPED_NRPT == 47);
-  static_assert(TRRSkippedReason::TRR_BAD_URL == 48);
-  static_assert(TRRSkippedReason::TRR_SYSTEM_SLEEP_MODE == 49);
-  static_assert(TRRSkippedReason::TRR_HEURISTIC_TRIPPED_PRIVATE_DNS == 50);
-
-  switch (aReason) {
-    case TRRSkippedReason::TRR_UNSET:
-      aName = "TRR_UNSET"_ns;
-      break;
-    case TRRSkippedReason::TRR_OK:
-      aName = "TRR_OK"_ns;
-      break;
-    case TRRSkippedReason::TRR_NO_GSERVICE:
-      aName = "TRR_NO_GSERVICE"_ns;
-      break;
-    case TRRSkippedReason::TRR_PARENTAL_CONTROL:
-      aName = "TRR_PARENTAL_CONTROL"_ns;
-      break;
-    case TRRSkippedReason::TRR_OFF_EXPLICIT:
-      aName = "TRR_OFF_EXPLICIT"_ns;
-      break;
-    case TRRSkippedReason::TRR_REQ_MODE_DISABLED:
-      aName = "TRR_REQ_MODE_DISABLED"_ns;
-      break;
-    case TRRSkippedReason::TRR_MODE_NOT_ENABLED:
-      aName = "TRR_MODE_NOT_ENABLED"_ns;
-      break;
-    case TRRSkippedReason::TRR_FAILED:
-      aName = "TRR_FAILED"_ns;
-      break;
-    case TRRSkippedReason::TRR_MODE_UNHANDLED_DEFAULT:
-      aName = "TRR_MODE_UNHANDLED_DEFAULT"_ns;
-      break;
-    case TRRSkippedReason::TRR_MODE_UNHANDLED_DISABLED:
-      aName = "TRR_MODE_UNHANDLED_DISABLED"_ns;
-      break;
-    case TRRSkippedReason::TRR_DISABLED_FLAG:
-      aName = "TRR_DISABLED_FLAG"_ns;
-      break;
-    case TRRSkippedReason::TRR_TIMEOUT:
-      aName = "TRR_TIMEOUT"_ns;
-      break;
-    case TRRSkippedReason::TRR_CHANNEL_DNS_FAIL:
-      aName = "TRR_CHANNEL_DNS_FAIL"_ns;
-      break;
-    case TRRSkippedReason::TRR_BROWSER_IS_OFFLINE:
-      aName = "TRR_BROWSER_IS_OFFLINE"_ns;
-      break;
-    case TRRSkippedReason::TRR_NOT_CONFIRMED:
-      aName = "TRR_NOT_CONFIRMED"_ns;
-      break;
-    case TRRSkippedReason::TRR_DID_NOT_MAKE_QUERY:
-      aName = "TRR_DID_NOT_MAKE_QUERY"_ns;
-      break;
-    case TRRSkippedReason::TRR_UNKNOWN_CHANNEL_FAILURE:
-      aName = "TRR_UNKNOWN_CHANNEL_FAILURE"_ns;
-      break;
-    case TRRSkippedReason::TRR_HOST_BLOCKED_TEMPORARY:
-      aName = "TRR_HOST_BLOCKED_TEMPORARY"_ns;
-      break;
-    case TRRSkippedReason::TRR_SEND_FAILED:
-      aName = "TRR_SEND_FAILED"_ns;
-      break;
-    case TRRSkippedReason::TRR_NET_RESET:
-      aName = "TRR_NET_RESET"_ns;
-      break;
-    case TRRSkippedReason::TRR_NET_TIMEOUT:
-      aName = "TRR_NET_TIMEOUT"_ns;
-      break;
-    case TRRSkippedReason::TRR_NET_REFUSED:
-      aName = "TRR_NET_REFUSED"_ns;
-      break;
-    case TRRSkippedReason::TRR_NET_INTERRUPT:
-      aName = "TRR_NET_INTERRUPT"_ns;
-      break;
-    case TRRSkippedReason::TRR_NET_INADEQ_SEQURITY:
-      aName = "TRR_NET_INADEQ_SEQURITY"_ns;
-      break;
-    case TRRSkippedReason::TRR_NO_ANSWERS:
-      aName = "TRR_NO_ANSWERS"_ns;
-      break;
-    case TRRSkippedReason::TRR_DECODE_FAILED:
-      aName = "TRR_DECODE_FAILED"_ns;
-      break;
-    case TRRSkippedReason::TRR_EXCLUDED:
-      aName = "TRR_EXCLUDED"_ns;
-      break;
-    case TRRSkippedReason::TRR_SERVER_RESPONSE_ERR:
-      aName = "TRR_SERVER_RESPONSE_ERR"_ns;
-      break;
-    case TRRSkippedReason::TRR_RCODE_FAIL:
-      aName = "TRR_RCODE_FAIL"_ns;
-      break;
-    case TRRSkippedReason::TRR_NO_CONNECTIVITY:
-      aName = "TRR_NO_CONNECTIVITY"_ns;
-      break;
-    case TRRSkippedReason::TRR_NXDOMAIN:
-      aName = "TRR_NXDOMAIN"_ns;
-      break;
-    case TRRSkippedReason::TRR_REQ_CANCELLED:
-      aName = "TRR_REQ_CANCELLED"_ns;
-      break;
-    case TRRSkippedReason::ODOH_KEY_NOT_USABLE:
-      aName = "ODOH_KEY_NOT_USABLE"_ns;
-      break;
-    case TRRSkippedReason::ODOH_UPDATE_KEY_FAILED:
-      aName = "ODOH_UPDATE_KEY_FAILED"_ns;
-      break;
-    case TRRSkippedReason::ODOH_KEY_NOT_AVAILABLE:
-      aName = "ODOH_KEY_NOT_AVAILABLE"_ns;
-      break;
-    case TRRSkippedReason::ODOH_ENCRYPTION_FAILED:
-      aName = "ODOH_ENCRYPTION_FAILED"_ns;
-      break;
-    case TRRSkippedReason::ODOH_DECRYPTION_FAILED:
-      aName = "ODOH_DECRYPTION_FAILED"_ns;
-      break;
-    case TRRSkippedReason::TRR_HEURISTIC_TRIPPED_GOOGLE_SAFESEARCH:
-      aName = "TRR_HEURISTIC_TRIPPED_GOOGLE_SAFESEARCH"_ns;
-      break;
-    case TRRSkippedReason::TRR_HEURISTIC_TRIPPED_YOUTUBE_SAFESEARCH:
-      aName = "TRR_HEURISTIC_TRIPPED_YOUTUBE_SAFESEARCH"_ns;
-      break;
-    case TRRSkippedReason::TRR_HEURISTIC_TRIPPED_ZSCALER_CANARY:
-      aName = "TRR_HEURISTIC_TRIPPED_ZSCALER_CANARY"_ns;
-      break;
-    case TRRSkippedReason::TRR_HEURISTIC_TRIPPED_CANARY:
-      aName = "TRR_HEURISTIC_TRIPPED_CANARY"_ns;
-      break;
-    case TRRSkippedReason::TRR_HEURISTIC_TRIPPED_MODIFIED_ROOTS:
-      aName = "TRR_HEURISTIC_TRIPPED_MODIFIED_ROOTS"_ns;
-      break;
-    case TRRSkippedReason::TRR_HEURISTIC_TRIPPED_PARENTAL_CONTROLS:
-      aName = "TRR_HEURISTIC_TRIPPED_PARENTAL_CONTROLS"_ns;
-      break;
-    case TRRSkippedReason::TRR_HEURISTIC_TRIPPED_THIRD_PARTY_ROOTS:
-      aName = "TRR_HEURISTIC_TRIPPED_THIRD_PARTY_ROOTS"_ns;
-      break;
-    case TRRSkippedReason::TRR_HEURISTIC_TRIPPED_ENTERPRISE_POLICY:
-      aName = "TRR_HEURISTIC_TRIPPED_ENTERPRISE_POLICY"_ns;
-      break;
-    case TRRSkippedReason::TRR_HEURISTIC_TRIPPED_VPN:
-      aName = "TRR_HEURISTIC_TRIPPED_VPN"_ns;
-      break;
-    case TRRSkippedReason::TRR_HEURISTIC_TRIPPED_PROXY:
-      aName = "TRR_HEURISTIC_TRIPPED_PROXY"_ns;
-      break;
-    case TRRSkippedReason::TRR_HEURISTIC_TRIPPED_NRPT:
-      aName = "TRR_HEURISTIC_TRIPPED_NRPT"_ns;
-      break;
-    case TRRSkippedReason::TRR_BAD_URL:
-      aName = "TRR_BAD_URL"_ns;
-      break;
-    case TRRSkippedReason::TRR_SYSTEM_SLEEP_MODE:
-      aName = "TRR_SYSTEM_SLEEP_MODE"_ns;
-      break;
-    case TRRSkippedReason::TRR_HEURISTIC_TRIPPED_PRIVATE_DNS:
-      aName = "TRR_HEURISTIC_TRIPPED_PRIVATE_DNS"_ns;
-      break;
-    default:
-      MOZ_ASSERT(false, "Unknown value");
-  }
-
-  return NS_OK;
-}
-}  // namespace mozilla::net

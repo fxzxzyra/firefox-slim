@@ -221,7 +221,6 @@ export async function recordSecurityUITelemetry(category, name, errorInfo) {
   }
   if (category == "securityUiNeterror" && name == "loadAboutneterror") {
     extraKeys.no_connectivity = gNoConnectivity;
-    extraKeys.trr_only = gErrorCode == "dnsNotFound" && RPMIsTRROnlyFailure();
     extraKeys.captive_portal_state =
       searchParams.get("captivePortalState") ?? "";
   }

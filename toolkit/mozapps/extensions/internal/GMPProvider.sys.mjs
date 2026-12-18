@@ -13,6 +13,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   AddonManagerPrivate: "resource://gre/modules/AddonManager.sys.mjs",
   GMPInstallManager: "resource://gre/modules/GMPInstallManager.sys.mjs",
   Log: "resource://gre/modules/Log.sys.mjs",
+  UpdateUtils: "resource://gre/modules/UpdateUtils.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
 
@@ -20,7 +21,6 @@ import {
   GMPPrefs,
   GMPUtils,
   OPEN_H264_ID,
-  WIDEVINE_L1_ID,
   WIDEVINE_L3_ID,
 } from "resource://gre/modules/GMPUtils.sys.mjs";
 
@@ -53,16 +53,7 @@ const GMP_PLUGINS = [
     licenseURL: "chrome://mozapps/content/extensions/OpenH264-license.txt",
     homepageURL: "https://www.openh264.org/",
   },
-  {
-    id: WIDEVINE_L1_ID,
-    name: "plugins-widevine-name",
-    description: "plugins-widevine-description",
-    level: "L1",
-    libName: "Google.Widevine.CDM",
-    licenseURL: "https://www.google.com/policies/privacy/",
-    homepageURL: "https://www.widevine.com/",
-    isEME: true,
-  },
+
   {
     id: WIDEVINE_L3_ID,
     name: "plugins-widevine-name",
@@ -210,7 +201,7 @@ GMPWrapper.prototype = {
       ["learnMoreURL", GMP_LEARN_MORE],
       [
         "licenseURL",
-        this.id == WIDEVINE_L1_ID || this.id == WIDEVINE_L3_ID
+        this.id == WIDEVINE_L3_ID
           ? GMP_PRIVACY_INFO
           : GMP_LICENSE_INFO,
       ],
@@ -681,7 +672,6 @@ GMPWrapper.prototype = {
       AppConstants.DLL_PREFIX + this._plugin.libName + AppConstants.DLL_SUFFIX;
     let infoName;
     if (
-      this._plugin.id == WIDEVINE_L1_ID ||
       this._plugin.id == WIDEVINE_L3_ID
     ) {
       infoName = "manifest.json";
@@ -703,7 +693,7 @@ GMPWrapper.prototype = {
       };
     }
 
-    let expectedABI = GMPUtils._expectedABI(this._plugin);
+    let expectedABI = lazy.UpdateUtils.ABI;
     let abi = GMPPrefs.getString(
       GMPPrefs.KEY_PLUGIN_ABI,
       expectedABI,
@@ -790,16 +780,6 @@ var GMPProvider = {
     try {
       let greDir = Services.dirsvc.get(NS_GRE_DIR, Ci.nsIFile);
       let path = greDir.path;
-      if (
-        GMPUtils._isWindowsOnARM64() &&
-        GMPPrefs.getBool(
-          GMPPrefs.KEY_PLUGIN_ALLOW_X64_ON_ARM64,
-          true,
-          CLEARKEY_PLUGIN_ID
-        )
-      ) {
-        path = PathUtils.join(path, "i686");
-      }
       let clearkeyPath = PathUtils.join(
         path,
         CLEARKEY_PLUGIN_ID,

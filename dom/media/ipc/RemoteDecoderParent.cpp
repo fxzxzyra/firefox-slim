@@ -3,13 +3,8 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 #include "RemoteDecoderParent.h"
 
-#include "RemoteCDMParent.h"
 #include "RemoteMediaManagerParent.h"
 #include "mozilla/EnumeratedRange.h"
-
-#ifdef MOZ_WMF_MEDIA_ENGINE
-#  include "MFMediaEngineParent.h"
-#endif
 
 namespace mozilla {
 
@@ -28,15 +23,12 @@ RemoteDecoderParent::RemoteDecoderParent(
     RemoteMediaManagerParent* aParent,
     const CreateDecoderParams::OptionSet& aOptions,
     nsISerialEventTarget* aManagerThread, TaskQueue* aDecodeTaskQueue,
-    const Maybe<uint64_t>& aMediaEngineId, Maybe<TrackingId> aTrackingId,
-    RemoteCDMParent* aCDM)
+    Maybe<TrackingId> aTrackingId)
     : ShmemRecycleAllocator(this),
       mParent(aParent),
       mOptions(aOptions),
       mDecodeTaskQueue(aDecodeTaskQueue),
-      mCDM(aCDM),
       mTrackingId(aTrackingId),
-      mMediaEngineId(aMediaEngineId),
       mManagerThread(aManagerThread) {
   MOZ_COUNT_CTOR(RemoteDecoderParent);
   MOZ_ASSERT(OnManagerThread());
@@ -321,15 +313,6 @@ void RemoteDecoderParent::AbortPendingRequests() {
 
 bool RemoteDecoderParent::OnManagerThread() {
   return RemoteMediaManagerParent::OnManagerThread();
-}
-
-bool RemoteDecoderParent::IsMediaEngineIdAllowed() const {
-#ifdef MOZ_WMF_MEDIA_ENGINE
-  return !mMediaEngineId ||
-         MFMediaEngineParent::IsMediaEngineIdAllowed(*mMediaEngineId, mParent);
-#else
-  return true;
-#endif
 }
 
 }  // namespace mozilla

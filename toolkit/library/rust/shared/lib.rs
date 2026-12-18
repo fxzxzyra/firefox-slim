@@ -11,18 +11,12 @@ extern crate audioipc2_client;
 #[cfg(feature = "cubeb-remoting")]
 extern crate audioipc2_server;
 extern crate authrs_bridge;
-#[cfg(feature = "bitsdownload")]
-extern crate bitsdownload;
-#[cfg(feature = "services_sync")]
-extern crate bookmark_sync;
 extern crate buildid_reader_ffi;
 extern crate cascade_bloom_filter;
 extern crate cert_storage;
 extern crate chardetng_c;
 extern crate cosec;
 extern crate crypto_hash;
-#[cfg(feature = "cubeb_coreaudio_rust")]
-extern crate cubeb_coreaudio;
 #[cfg(feature = "cubeb_pulse_rust")]
 extern crate cubeb_pulse;
 extern crate data_storage;
@@ -64,7 +58,6 @@ extern crate xpcom;
 
 extern crate audio_thread_priority;
 
-#[cfg(not(target_os = "android"))]
 extern crate webext_storage;
 
 #[cfg(feature = "webrtc")]
@@ -96,31 +89,18 @@ extern crate fluent_fallback;
 extern crate l10nregistry_ffi;
 extern crate localization_ffi;
 
-#[cfg(feature = "pdfjs")]
-extern crate pdf_trust_anchors;
 extern crate qwac_trust_anchors;
 extern crate trust_anchors;
 
-#[cfg(any(
-    target_os = "android",
-    target_os = "macos",
-    target_os = "ios",
-    all(target_os = "windows", not(target_arch = "aarch64"))
-))]
-extern crate osclientcerts;
 
-#[cfg(not(target_os = "android"))]
 extern crate remotecerts;
 
-#[cfg(not(target_os = "android"))]
 extern crate gkrust_uniffi_components;
 
 #[cfg(all(feature = "uniffi_fixtures", not(target_os = "android")))]
 extern crate uniffi_bindgen_gecko_js_test_fixtures;
 
-#[cfg(not(target_os = "android"))]
 extern crate viaduct;
-#[cfg(not(target_os = "android"))]
 extern crate viaduct_necko;
 
 extern crate gecko_logger;
@@ -140,14 +120,6 @@ extern crate crash_helper_client;
 #[cfg(feature = "webmidi_midir_impl")]
 extern crate midir_impl;
 
-#[cfg(all(target_os = "windows", feature = "backgroundtaskregistrar"))]
-extern crate backgroundtaskregistrar;
-#[cfg(all(target_os = "windows", feature = "shell_windows"))]
-extern crate shell_windows;
-#[cfg(target_os = "windows")]
-extern crate widget_windows;
-#[cfg(target_os = "windows")]
-extern crate win32_process_mitigations;
 
 extern crate origin_trials_ffi;
 
@@ -188,8 +160,7 @@ pub extern "C" fn GkRust_Init() {
     let _ = GeckoLogger::init();
     // Initialize tracing.
     gecko_tracing::initialize_tracing();
-    #[cfg(not(target_os = "android"))]
-    if let Err(e) = viaduct_necko::init_necko_backend() {
+        if let Err(e) = viaduct_necko::init_necko_backend() {
         log::warn!("Failed to initialize viaduct-necko backend: {:?}", e);
     }
 }

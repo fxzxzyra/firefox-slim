@@ -12,10 +12,6 @@ var { AppConstants } = ChromeUtils.importESModule(
 // lazy module getters
 
 ChromeUtils.defineESModuleGetters(this, {
-#ifdef MOZ_ML
-  AIWindow:
-    "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
-#endif
   AMTelemetry: "resource://gre/modules/AddonManager.sys.mjs",
   AboutNewTab: "resource:///modules/AboutNewTab.sys.mjs",
   AboutReaderParent: "resource:///actors/AboutReaderParent.sys.mjs",
@@ -27,14 +23,6 @@ ChromeUtils.defineESModuleGetters(this, {
   BrowserUsageTelemetry: "resource:///modules/BrowserUsageTelemetry.sys.mjs",
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   Color: "resource://gre/modules/Color.sys.mjs",
-#ifdef MOZ_CONTENT_ANALYSIS
-  ContentAnalysis:
-    "moz-src:///browser/components/contentanalysis/content/ContentAnalysis.sys.mjs",
-#endif
-#ifdef MOZ_FXA
-  ContentSharingUtils:
-    "moz-src:///browser/components/sharing/ContentSharingUtils.sys.mjs",
-#endif
   ContextualIdentityService:
     "moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs",
   CustomizableUI:
@@ -50,15 +38,11 @@ ChromeUtils.defineESModuleGetters(this, {
   LightweightThemeConsumer:
     "resource://gre/modules/LightweightThemeConsumer.sys.mjs",
   LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
-#ifdef MOZ_PASSWORD_MANAGER
-  LoginManagerParent: "resource://gre/modules/LoginManagerParent.sys.mjs",
-#endif
 
   MigrationUtils:
     "moz-src:///browser/components/migration/MigrationUtils.sys.mjs",
   NetUtil: "resource://gre/modules/NetUtil.sys.mjs",
-  NewTabPagePreloading:
-    "moz-src:///browser/components/tabbrowser/NewTabPagePreloading.sys.mjs",
+
   NewTabUtils: "resource://gre/modules/NewTabUtils.sys.mjs",
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
   nsContextMenu: "chrome://browser/content/nsContextMenu.sys.mjs",
@@ -86,7 +70,7 @@ ChromeUtils.defineESModuleGetters(this, {
     "moz-src:///toolkit/profile/ProfilesDatastoreService.sys.mjs",
   PromptUtils: "resource://gre/modules/PromptUtils.sys.mjs",
   ReaderMode: "moz-src:///toolkit/components/reader/ReaderMode.sys.mjs",
-  Referrals: "moz-src:///browser/components/referrals/Referrals.sys.mjs",
+
   ResetPBMPanel:
     "moz-src:///browser/components/privatebrowsing/ResetPBMPanel.sys.mjs",
   SafeBrowsing: "resource://gre/modules/SafeBrowsing.sys.mjs",
@@ -110,10 +94,6 @@ ChromeUtils.defineESModuleGetters(this, {
   SubDialogManager: "resource://gre/modules/SubDialog.sys.mjs",
   TabCrashHandler: "resource:///modules/ContentCrashHandlers.sys.mjs",
   Tabbrowser: "moz-src:///browser/components/tabbrowser/Tabbrowser.sys.mjs",
-#ifdef MOZ_FXA
-  TabsSetupFlowManager:
-    "resource:///modules/firefox-view-tabs-setup-manager.sys.mjs",
-#endif
   TaskbarTabsChrome:
     "moz-src:///browser/components/taskbartabs/TaskbarTabsChrome.sys.mjs",
   TelemetryEnvironment: "resource://gre/modules/TelemetryEnvironment.sys.mjs",
@@ -122,9 +102,8 @@ ChromeUtils.defineESModuleGetters(this, {
   ToolbarDropHandler:
     "moz-src:///browser/components/customizableui/ToolbarDropHandler.sys.mjs",
   ToolbarIconColor: "moz-src:///browser/themes/ToolbarIconColor.sys.mjs",
-  TranslationsParent: "resource://gre/actors/TranslationsParent.sys.mjs",
   UIDensityTelemetry: "moz-src:///browser/modules/UIDensityTelemetry.sys.mjs",
-  UITour: "moz-src:///browser/components/uitour/UITour.sys.mjs",
+
   UpdateUtils: "resource://gre/modules/UpdateUtils.sys.mjs",
   URILoadingHelper: "resource:///modules/URILoadingHelper.sys.mjs",
   UrlbarPrefs: "moz-src:///browser/components/urlbar/UrlbarPrefs.sys.mjs",
@@ -134,16 +113,9 @@ ChromeUtils.defineESModuleGetters(this, {
   UrlbarTokenizer:
     "moz-src:///browser/components/urlbar/UrlbarTokenizer.sys.mjs",
   UrlbarUtils: "moz-src:///browser/components/urlbar/UrlbarUtils.sys.mjs",
-  Weave: "resource://services-sync/main.sys.mjs",
   WebNavigationFrames: "resource://gre/modules/WebNavigationFrames.sys.mjs",
   webrtcUI: "resource:///modules/webrtcUI.sys.mjs",
   ZoomUI: "resource:///modules/ZoomUI.sys.mjs",
-});
-
-ChromeUtils.defineLazyGetter(this, "fxAccounts", () => {
-  return ChromeUtils.importESModule(
-    "resource://gre/modules/FxAccounts.sys.mjs"
-  ).getFxAccountsSingleton();
 });
 
 XPCOMUtils.defineLazyScriptGetter(
@@ -229,16 +201,6 @@ XPCOMUtils.defineLazyScriptGetter(
 );
 XPCOMUtils.defineLazyScriptGetter(
   this,
-  "SelectTranslationsPanel",
-  "chrome://browser/content/translations/selectTranslationsPanel.js"
-);
-XPCOMUtils.defineLazyScriptGetter(
-  this,
-  "FullPageTranslationsPanel",
-  "chrome://browser/content/translations/fullPageTranslationsPanel.js"
-);
-XPCOMUtils.defineLazyScriptGetter(
-  this,
   "gProtectionsHandler",
   "chrome://browser/content/browser-siteProtections.js"
 );
@@ -257,13 +219,7 @@ XPCOMUtils.defineLazyScriptGetter(
   "gSafeBrowsing",
   "chrome://browser/content/browser-safebrowsing.js"
 );
-if (AppConstants.MOZ_FXA) {
-  XPCOMUtils.defineLazyScriptGetter(
-    this,
-    "gSync",
-    "chrome://browser/content/browser-sync.js"
-  );
-}
+
 XPCOMUtils.defineLazyScriptGetter(
   this,
   "gBrowserThumbnails",
@@ -593,26 +549,6 @@ XPCOMUtils.defineLazyPreferenceGetter(
 
 XPCOMUtils.defineLazyPreferenceGetter(
   this,
-  "gFxaToolbarEnabled",
-  "identity.fxaccounts.toolbar.enabled",
-  false,
-  (aPref, aOldVal, aNewVal) => {
-    updateFxaToolbarMenu(aNewVal);
-  }
-);
-
-XPCOMUtils.defineLazyPreferenceGetter(
-  this,
-  "gFxaToolbarAccessed",
-  "identity.fxaccounts.toolbar.accessed",
-  false,
-  () => {
-    updateFxaToolbarMenu(gFxaToolbarEnabled);
-  }
-);
-
-XPCOMUtils.defineLazyPreferenceGetter(
-  this,
   "gAddonAbuseReportEnabled",
   "extensions.abuseReport.enabled",
   false
@@ -642,68 +578,12 @@ customElements.setElementCreationCallback("screenshots-buttons", () => {
   );
 });
 
-customElements.setElementCreationCallback("menu-message", () => {
-  ChromeUtils.importESModule(
-    "chrome://browser/content/asrouter/components/menu-message.mjs",
-    { global: "current" }
-  );
-});
-
 customElements.setElementCreationCallback("webrtc-preview", () => {
   ChromeUtils.importESModule(
     "chrome://browser/content/webrtc/webrtc-preview.mjs",
     { global: "current" }
   );
 });
-
-#ifdef MOZ_SERVICES_SYNC
-customElements.setElementCreationCallback("sync-promo", () => {
-  ChromeUtils.importESModule(
-    "chrome://browser/content/customizableui/sync-promo.mjs",
-    { global: "current" }
-  );
-});
-
-#endif
-
-#ifdef MOZ_PASSWORD_MANAGER
-customElements.setElementCreationCallback(
-  "login-doorhanger-username-field",
-  () => {
-    ChromeUtils.importESModule(
-      "chrome://browser/content/passwordmgr/login-doorhanger-username-field.mjs",
-      { global: "current" }
-    );
-  }
-);
-#endif
-
-
-#ifdef MOZ_ML
-// The "Tasks" panel (Smart Window) renders its content with this custom
-// element, which pulls in agent-monitor-item for the create form.
-customElements.setElementCreationCallback("agent-monitor-panel", () => {
-  ChromeUtils.importESModule(
-    "chrome://browser/content/aiwindow/components/agent-monitor-panel.mjs",
-    { global: "current" }
-  );
-});
-
-// The "Group my tabs" panel and flyout (Smart Window) render their content with
-// these light-DOM custom elements; both live in one module.
-for (const smartwindowGroupTabsTag of [
-  "smartwindow-group-tabs-card",
-  "smartwindow-group-tabs-flyout",
-]) {
-  customElements.setElementCreationCallback(smartwindowGroupTabsTag, () => {
-    ChromeUtils.importESModule(
-      "chrome://browser/content/aiwindow/components/smartwindow-group-tabs.mjs",
-      { global: "current" }
-    );
-  });
-}
-
-#endif
 
 var gBrowser;
 var gContextMenu = null; // nsContextMenu instance
@@ -851,48 +731,6 @@ var gNavigatorBundle = {
     return gBrowserBundle.formatStringFromName(key, array);
   },
 };
-
-function updateFxaToolbarMenu(enable, isInitialUpdate = false) {
-  // We only show the Firefox Account toolbar menu if the feature is enabled and
-  // if sync is enabled.
-  const syncEnabled = AppConstants.MOZ_FXA && Services.prefs.getBoolPref(
-    "identity.fxaccounts.enabled",
-    false
-  );
-
-  const mainWindowEl = document.documentElement;
-  const taskbarTab = mainWindowEl.hasAttribute("taskbartab");
-
-  // To minimize the toolbar button flickering or appearing/disappearing during startup,
-  // we use this pref to anticipate the likely FxA status. Only guess a signed-in
-  // state when accounts are enabled: a device name can be persisted without ever
-  // signing in (e.g. it is written on first read or when creating a backup), so
-  // without gating on syncEnabled a profile with accounts disabled would
-  // incorrectly report "signed_in".
-  const statusGuess =
-    syncEnabled &&
-    !!Services.prefs.getStringPref(
-      "identity.fxaccounts.account.device.name",
-      ""
-    );
-  mainWindowEl.setAttribute(
-    "fxastatus",
-    statusGuess ? "signed_in" : "not_configured"
-  );
-
-  if (enable && syncEnabled && !taskbarTab) {
-    mainWindowEl.setAttribute("fxatoolbarmenu", "visible");
-
-    // We have to manually update the sync state UI when toggling the FxA toolbar
-    // because it could show an invalid icon if the user is logged in and no sync
-    // event was performed yet.
-    if (!isInitialUpdate) {
-      gSync.maybeUpdateUIState();
-    }
-  } else {
-    mainWindowEl.removeAttribute("fxatoolbarmenu");
-  }
-}
 
 function UpdateBackForwardCommands(aWebNavigation) {
   var backCommand = document.getElementById("Browser:Back");
@@ -1955,20 +1793,6 @@ let gFileMenu = {
       );
     }
     PrintUtils.updatePrintSetupMenuHiddenState();
-
-    if (!AppConstants.MOZ_ML) {
-      return;
-    }
-
-    const aiWindowMenu = event.target.querySelector("#menu_newAIWindow");
-    const classicWindowMenu = event.target.querySelector(
-      "#menu_newClassicWindow"
-    );
-
-    aiWindowMenu.hidden =
-      !AIWindow.isAIWindowEnabled() || AIWindow.isAIWindowActive(window);
-    classicWindowMenu.hidden =
-      !AIWindow.isAIWindowEnabled() || !AIWindow.isAIWindowActive(window);
   },
 };
 
@@ -2042,18 +1866,6 @@ var XULBrowserWindow = {
       "repair-text-encoding"
     ));
   },
-  get _menuItemForTranslations() {
-    delete this._menuItemForTranslations;
-    return (this._menuItemForTranslations =
-      document.getElementById("cmd_translate"));
-  },
-  get _moreToolsTranslateMenuItem() {
-    delete this._moreToolsTranslateMenuItem;
-    return (this._moreToolsTranslateMenuItem = document.getElementById(
-      "cmd_openAboutTranslations"
-    ));
-  },
-
   setDefaultStatus(status) {
     this.defaultStatus = status;
     StatusPanel.update();
@@ -2372,9 +2184,6 @@ var XULBrowserWindow = {
     // If we've actually changed document, update the toolbar visibility.
     if (!isSameDocument) {
       updateBookmarkToolbarVisibility();
-      if (AppConstants.MOZ_ML) {
-        AIWindow.updateImmersiveView(gBrowser.currentURI, window);
-      }
     }
 
     let closeOpenPanels = selector => {
@@ -2480,11 +2289,8 @@ var XULBrowserWindow = {
       }
     }
 
-    // Always enable find commands in PDF documents, otherwise do it only for
-    // text documents whose location is not in the blacklist.
     let enableFind =
-      browser.contentPrincipal?.spec == "resource://pdf.js/web/viewer.html" ||
-      (isText && BrowserUtils.canFindInPage(gBrowser.currentURI.spec));
+      isText && BrowserUtils.canFindInPage(gBrowser.currentURI.spec);
     for (let element of this._elementsForFind) {
       if (enableFind) {
         element.removeAttribute("disabled");
@@ -2492,25 +2298,6 @@ var XULBrowserWindow = {
         element.setAttribute("disabled", "true");
       }
     }
-
-    if (
-      AppConstants.MOZ_ML &&
-      TranslationsParent.isFullPageTranslationsRestrictedForPage(
-        gBrowser.selectedBrowser
-      )
-    ) {
-      this._menuItemForTranslations.setAttribute("disabled", "true");
-    } else {
-      this._menuItemForTranslations.removeAttribute("disabled");
-    }
-
-    const shouldShowTranslationsMenuItems =
-      AppConstants.MOZ_ML &&
-      TranslationsParent.AIFeature.isEnabled &&
-      TranslationsParent.getIsTranslationsEngineSupported();
-
-    this._menuItemForTranslations.hidden = !shouldShowTranslationsMenuItems;
-    this._moreToolsTranslateMenuItem.hidden = !shouldShowTranslationsMenuItems;
   },
 
   /**
@@ -2581,11 +2368,6 @@ var XULBrowserWindow = {
     }
 
     if (!principal) {
-      return null;
-    }
-
-    // Can't get the original URI for a PDF viewer principal yet.
-    if (principal.originNoSuffix == "resource://pdf.js") {
       return null;
     }
 
@@ -3037,10 +2819,6 @@ var TabsProgressListener = {
     }
 
     gBrowser.readNotificationBox(aBrowser)?.removeTransientNotifications();
-
-    // Notify the mailto notification creation code _after_ clearing transient
-    // notifications, so its notification does not immediately get removed.
-    Services.obs.notifyObservers(aBrowser, "mailto::onLocationChange", aFlags);
 
     FullZoom.onLocationChange(aLocationURI, false, aBrowser);
     CaptivePortalWatcher.onLocationChange(aBrowser);
@@ -3935,10 +3713,6 @@ function CanCloseWindow() {
 // Guards against dispatching the lastWindowClose trigger a second time if
 // the user attempts to close this window again while a message from a
 // previous attempt is still pending via WindowIsClosing.
-#ifdef MOZ_BROWSER_MESSAGING
-let gLastWindowCloseTriggerHandled = false;
-#endif
-
 
 function WindowIsClosing(event) {
   let source;
@@ -3957,14 +3731,6 @@ function WindowIsClosing(event) {
     return false;
   }
 
-#ifdef MOZ_BROWSER_MESSAGING
-  // Dismiss Spotlight before permitUnload triggers beforeunload dialogs.
-  const { Spotlight } = ChromeUtils.importESModule(
-    "resource:///modules/asrouter/Spotlight.sys.mjs"
-  );
-  Spotlight.close(window);
-
-#endif
   // In theory we should exit here and the Window's internal Close
   // method should trigger canClose on BrowserDOMWindow. However, by
   // that point it's too late to be able to show a prompt for
@@ -3978,87 +3744,6 @@ function WindowIsClosing(event) {
   // prompt even when it's not actually shown.
   window.skipNextCanClose = true;
 
-#ifdef MOZ_BROWSER_MESSAGING
-  let isLastWindow = !Array.from(browserWindows()).some(
-    w => !w.closed && w != window
-  );
-
-  // If closing this window would trigger (or just triggered) the "closing
-  // multiple tabs" warning, don't also show a lastWindowClose message right
-  // after it.
-  //
-  // Closing the last window on Windows/Linux is treated like quitting and the
-  // warning for that case comes from BrowserGlue's own dialog (via
-  // browser-lastwindow-close-requested), whose tab count excludes pinned
-  // tabs. Closing the last window on macOS (which doesn't quit) instead goes
-  // through gBrowser.warnAboutClosingTabs(), whose tab count includes pinned
-  // tabs. Mirror whichever one actually applies.
-  let isLastWindowNonMac = isLastWindow && AppConstants.platform != "macosx";
-  let shouldWarnForTabs =
-    Services.prefs.getBoolPref("browser.tabs.warnOnClose") &&
-    (isLastWindowNonMac
-      ? gBrowser.visibleTabs.length - gBrowser.pinnedTabCount >= 2
-      : gBrowser.openTabs.length > 1);
-
-  const { ASRouter } = ChromeUtils.importESModule(
-    "resource:///modules/asrouter/ASRouter.sys.mjs"
-  );
-  const { TaskbarTabsUtils } = ChromeUtils.importESModule(
-    "moz-src:///browser/components/taskbartabs/TaskbarTabsUtils.sys.mjs"
-  );
-  if (gLastWindowCloseTriggerHandled) {
-    // The user is closing this window again while a message from a previous
-    // close attempt is still pending. Let this close proceed but record it,
-    // since it means that message (and any action it may still be running) may
-    // never finish.
-    Glean.messagingSystem.lastWindowCloseTriggerBypassed.add(1);
-  } else if (
-    isLastWindow &&
-    // Web app (Taskbar Tabs) and mini windows aren't a normal browsing window
-    // this trigger targets, even though they keep the toolbar visible and
-    // don't change windowtype, so they otherwise look like one to the checks
-    // here.
-    !TaskbarTabsUtils.isTaskbarTabWindow(window) &&
-    !document.documentElement.hasAttribute("mini-window") &&
-    !shouldWarnForTabs &&
-    ASRouter.initialized &&
-    // Pre-check for messages so we don't hold up every last-window close when
-    // users are not eligible for a lastWindowClose message.
-    ASRouter.hasMessageForTrigger("lastWindowClose")
-  ) {
-    // Cancel this close attempt while the message shows. Showing (and waiting
-    // for) the message is async. We re-request the close via window.close()
-    // once the message resolves. The guard flag is to avoid dispatching a
-    // second message if the user tries to close the window again before the
-    // first one resolves.
-    gLastWindowCloseTriggerHandled = true;
-    ASRouter.sendTriggerMessage(
-      {
-        browser: gBrowser.selectedBrowser,
-        id: "lastWindowClose",
-      },
-      // Providers should already be loaded from normal browsing. Skip
-      // reloading them here since we're delaying the window close on this.
-      true
-    )
-      .then(({ closedPromise }) => closedPromise)
-      .catch(e => console.error("ASRouter lastWindowClose trigger: ", e))
-      .finally(() => {
-        gLastWindowCloseTriggerHandled = false;
-        // WindowIsClosing only runs because it's assigned to window.onclose
-        // (see browser-main.js), which the native widget invokes on a
-        // close-button click. Script calling .close() directly, like this line
-        // does, never invokes window.onclose. We rely on that rather than
-        // calling WindowIsClosing() ourselves, since this close attempt already
-        // resulted in showing the message and waiting for it, and calling
-        // WindowIsClosing() again would re-open the messaging trigger too,
-        // risking a second message.
-        window.close();
-      });
-    return false;
-  }
-
-#endif
   return true;
 }
 
@@ -5076,16 +4761,6 @@ var ConfirmationHint = {
     MozXULElement.insertFTLIfNeeded("toolkit/branding/brandings.ftl");
     MozXULElement.insertFTLIfNeeded("browser/confirmationHints.ftl");
 
-    // IP Protection strings are still in preview (see Bug 2011776).
-    // Only insert the preview file if we're showing a hint for IP Protection.
-    if (
-      messageId ===
-        "confirmation-hint-ipprotection-navigated-to-excluded-site" ||
-      messageId === "confirmation-hint-ipprotection-navigated-to-included-site"
-    ) {
-      MozXULElement.insertFTLIfNeeded("browser/ipProtection.ftl");
-    }
-
     document.l10n.setAttributes(this._message, messageId, l10nArgs);
     if (descriptionId) {
       document.l10n.setAttributes(this._description, descriptionId);
@@ -5197,10 +4872,6 @@ var FirefoxViewHandler = {
   },
   init() {
     CustomizableUI.addListener(this);
-
-    ChromeUtils.defineESModuleGetters(this, {
-      SyncedTabs: "resource://services-sync/SyncedTabs.sys.mjs",
-    });
   },
   uninit() {
     CustomizableUI.removeListener(this);
@@ -5236,13 +4907,11 @@ var FirefoxViewHandler = {
       this.tab = gBrowser.addTrustedTab(viewURL);
       this.tab.addEventListener("TabClose", this, { once: true });
       gBrowser.tabContainer.addEventListener("TabSelect", this);
-      window.addEventListener("activate", this);
+
       gBrowser.hideTab(this.tab);
       this.button?.setAttribute("aria-controls", this.tab.linkedPanel);
     }
-    // we put this here to avoid a race condition that would occur
-    // if this was called in response to "TabSelect"
-    this._closeDeviceConnectedTab();
+
     gBrowser.selectedTab = this.tab;
   },
   openToolbarMouseEvent(event, section) {
@@ -5258,7 +4927,7 @@ var FirefoxViewHandler = {
         this.button?.toggleAttribute("open", selected);
         this.button?.setAttribute("aria-pressed", selected);
         this._recordViewIfTabSelected();
-        this._onTabForegrounded();
+
         // If Fx View is opened, add temporary style to make first available tab focusable
         // When Fx View is closed, remove temporary -moz-user-focus style from first available tab
         gBrowser.visibleTabs[0].style.MozUserFocus =
@@ -5270,43 +4939,9 @@ var FirefoxViewHandler = {
         gBrowser.tabContainer.removeEventListener("TabSelect", this);
         this.button?.removeAttribute("aria-controls");
         break;
-      case "activate":
-        this._onTabForegrounded();
-        break;
     }
   },
-  _closeDeviceConnectedTab() {
-    if (!AppConstants.MOZ_FXA || !TabsSetupFlowManager.didFxaTabOpen) {
-      return;
-    }
-    // close the tab left behind after a user pairs a device and
-    // is redirected back to the Firefox View tab
-    const fxaRoot = Services.prefs.getCharPref(
-      "identity.fxaccounts.remote.root"
-    );
-    const fxDeviceConnectedTab = gBrowser.tabs.find(tab =>
-      tab.linkedBrowser.currentURI.displaySpec.startsWith(
-        `${fxaRoot}pair/auth/complete`
-      )
-    );
 
-    if (!fxDeviceConnectedTab) {
-      return;
-    }
-
-    if (gBrowser.tabs.length <= 2) {
-      // if its the only tab besides the Firefox View tab,
-      // open a new tab first so the browser doesn't close
-      gBrowser.addTrustedTab("about:newtab");
-    }
-    gBrowser.removeTab(fxDeviceConnectedTab);
-    TabsSetupFlowManager.didFxaTabOpen = false;
-  },
-  _onTabForegrounded() {
-    if (AppConstants.MOZ_SERVICES_SYNC && this.tab?.selected) {
-      this.SyncedTabs.syncTabs();
-    }
-  },
   _recordViewIfTabSelected() {
     if (this.tab?.selected) {
       const PREF_NAME = "browser.firefox-view.button-clicks";

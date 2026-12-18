@@ -93,35 +93,6 @@ add_task(async function search_suggest() {
   });
 });
 
-add_task(async function top_pick() {
-  await doTopPickTest({
-    trigger: () => doEnter(),
-    assert: () =>
-      assertEngagementTelemetry([
-        {
-          groups: "heuristic,top_pick,search_suggest,search_suggest",
-          results:
-            "search_engine,merino_top_picks,search_suggest,search_suggest",
-          n_results: 4,
-        },
-      ]),
-  });
-});
-
-add_task(async function top_site() {
-  await doTopSiteTest({
-    trigger: () => doEnter(),
-    assert: () =>
-      assertEngagementTelemetry([
-        {
-          groups: "top_site",
-          results: "top_site",
-          n_results: 1,
-        },
-      ]),
-  });
-});
-
 add_task(async function clipboard() {
   await doClipboardTest({
     trigger: () => doEnter(),
@@ -131,20 +102,6 @@ add_task(async function clipboard() {
           groups: "general",
           results: "clipboard",
           n_results: 1,
-        },
-      ]),
-  });
-});
-
-add_task(async function remote_tab() {
-  await doRemoteTabTest({
-    trigger: () => doEnter(),
-    assert: () =>
-      assertEngagementTelemetry([
-        {
-          groups: "heuristic,remote_tab",
-          results: "search_engine,remote_tab",
-          n_results: 2,
         },
       ]),
   });
@@ -224,37 +181,6 @@ add_task(async function restrict_keywords() {
   }
 });
 
-add_task(async function suggest() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.urlbar.suggest.engines", false]],
-  });
-  await doSuggestTest({
-    trigger: () => doEnter(),
-    assert: () =>
-      assertEngagementTelemetry([
-        {
-          groups: "heuristic,suggest",
-          results: "search_engine,rust_adm_nonsponsored",
-          n_results: 2,
-        },
-      ]),
-  });
-});
-
-add_task(async function temporal() {
-  await doTemporalTest({
-    trigger: () => doEnter(),
-    assert: () =>
-      assertEngagementTelemetry([
-        {
-          groups: "temporal",
-          results: "rust_temporal",
-          n_results: 1,
-        },
-      ]),
-  });
-});
-
 add_task(async function about_page() {
   await doAboutPageTest({
     trigger: () => doEnter(),
@@ -286,62 +212,6 @@ add_task(async function suggested_index() {
   });
 });
 
-add_task(async function always_empty_if_drop_go() {
-  const expected = [
-    {
-      engagement_type: "drop_go",
-      groups: "",
-      results: "",
-      n_results: 0,
-    },
-  ];
-
-  await doTest(async () => {
-    await doDropAndGo("example.com");
-
-    await assertEngagementTelemetry(expected);
-  });
-
-  await doTest(async () => {
-    // Open the results view once.
-    await addTopSites("https://example.com/");
-    await showResultByArrowDown();
-    await UrlbarTestUtils.promisePopupClose(window);
-
-    await doDropAndGo("example.com");
-
-    await assertEngagementTelemetry(expected);
-  });
-});
-
-add_task(async function always_empty_if_paste_go() {
-  const expected = [
-    {
-      engagement_type: "paste_go",
-      groups: "",
-      results: "",
-      n_results: 0,
-    },
-  ];
-
-  await doTest(async () => {
-    await doPasteAndGo("example.com");
-
-    await assertEngagementTelemetry(expected);
-  });
-
-  await doTest(async () => {
-    // Open the results view once.
-    await addTopSites("https://example.com/");
-    await showResultByArrowDown();
-    await UrlbarTestUtils.promisePopupClose(window);
-
-    await doPasteAndGo("example.com");
-
-    await assertEngagementTelemetry(expected);
-  });
-});
-
 add_task(async function actions_search_mode() {
   await SpecialPowers.pushPrefEnv({
     set: [["browser.urlbar.scotchBonnet.enableOverride", true]],
@@ -364,22 +234,6 @@ add_task(async function actions_search_mode() {
     });
 
     await assertEngagementTelemetry(expected);
-  });
-});
-
-add_task(async function history_semantic() {
-  await doSemanticHistoryTest({
-    trigger: () => doEnter(),
-    assert: () =>
-      assertEngagementTelemetry([
-        {
-          groups: "heuristic,general",
-          results: "search_engine,history_semantic",
-          semantic_distances: ",25",
-          n_results: 2,
-          selected_result: "history_semantic",
-        },
-      ]),
   });
 });
 

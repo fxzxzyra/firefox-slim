@@ -25,9 +25,6 @@
  */
 
 // Get rid of OSX 10.7 and greater deprecation warnings.
-#if defined(__APPLE__) && defined(__clang__)
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
-#endif
 
 #include "event2/event-config.h"
 #include "evconfig-private.h"
@@ -49,9 +46,6 @@
 #include <unistd.h>
 #endif
 
-#ifdef _WIN32
-#include <winsock2.h>
-#endif
 
 #include "event2/bufferevent.h"
 #include "event2/bufferevent_struct.h"
@@ -86,24 +80,7 @@
 /* ???? Arguably, we should set BIO_TYPE_FILTER or BIO_TYPE_SOURCE_SINK on
  * this. */
 
-#if 0
-static void
-print_err(int val)
-{
-	int err;
-	printf("Error was %d\n", val);
-
-	while ((err = ERR_get_error())) {
-		const char *msg = (const char*)ERR_reason_error_string(err);
-		const char *lib = (const char*)ERR_lib_error_string(err);
-		const char *func = (const char*)ERR_func_error_string(err);
-
-		printf("%s in %s %s\n", msg, lib, func);
-	}
-}
-#else
 #define print_err(v) ((void)0)
-#endif
 
 /* Called to initialize a new BIO */
 static int

@@ -175,9 +175,6 @@ static bool URIUsesDocChannel(nsIURI* aURI) {
 
   nsCString spec = aURI->GetSpecOrDefault();
   return
-#ifdef MOZ_WIDGET_ANDROID
-      !spec.EqualsLiteral("about:crashcontentjava") &&
-#endif
       !spec.EqualsLiteral("about:crashcontent");
 }
 
@@ -299,16 +296,6 @@ NS_IMETHODIMP DocumentChannel::IsPending(bool* aResult) {
 NS_IMETHODIMP DocumentChannel::GetLoadFlags(nsLoadFlags* aLoadFlags) {
   *aLoadFlags = mLoadFlags;
   return NS_OK;
-}
-
-NS_IMETHODIMP
-DocumentChannel::GetTRRMode(nsIRequest::TRRMode* aTRRMode) {
-  return GetTRRModeImpl(aTRRMode);
-}
-
-NS_IMETHODIMP
-DocumentChannel::SetTRRMode(nsIRequest::TRRMode aTRRMode) {
-  return SetTRRModeImpl(aTRRMode);
 }
 
 NS_IMETHODIMP DocumentChannel::SetLoadFlags(nsLoadFlags aLoadFlags) {

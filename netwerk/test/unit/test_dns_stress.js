@@ -34,7 +34,7 @@ async function runBatch(count, runId) {
       `dns-stress-${runId}-${i}.test`,
       Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
       flags,
-      null,
+      -1,
       listener,
       Services.tm.mainThread,
       {}
@@ -48,7 +48,7 @@ async function runBatch(count, runId) {
 
 // Helper to run a batch, verify completion, and log results.
 async function runBatchAndVerify(count, runId, label) {
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
   const batch = await runBatch(count, runId);
   info(`[${label} iter=${runId}] ${count} lookups in ${batch.wallMs}ms`);
   Assert.strictEqual(

@@ -30,11 +30,9 @@ gecko_metrics = [
     "dom/indexedDB/metrics.yaml",
     "dom/localstorage/metrics.yaml",
     "dom/media/eme/metrics.yaml",
-    "dom/media/hls/metrics.yaml",
     "dom/media/metrics.yaml",
     "dom/media/mp4/metrics.yaml",
     "dom/media/webrtc/metrics.yaml",
-    "dom/media/webspeech/metrics.yaml",
     "dom/metrics.yaml",
     "dom/notification/metrics.yaml",
     "dom/performance/metrics.yaml",
@@ -52,7 +50,6 @@ gecko_metrics = [
     "js/src/metrics.yaml",
     "js/xpconnect/metrics.yaml",
     "layout/base/metrics.yaml",
-    "mobile/shared/modules/geckoview/metrics.yaml",
     "modules/libjar/metrics.yaml",
     "modules/libpref/metrics.yaml",
     "netwerk/cache2/metrics.yaml",
@@ -66,7 +63,6 @@ gecko_metrics = [
     "security/manager/ssl/metrics.yaml",
     "security/sandbox/metrics.yaml",
     "services/settings/metrics.yaml",
-    "services/sync/modules/metrics.yaml",
     "startupcache/metrics.yaml",
     "storage/metrics.yaml",
     "toolkit/components/aboutprocesses/metrics.yaml",
@@ -75,21 +71,14 @@ gecko_metrics = [
     "toolkit/components/backgroundhangmonitor/metrics.yaml",
     "toolkit/components/captchadetection/metrics.yaml",
     "toolkit/components/cleardata/metrics.yaml",
-    "toolkit/components/doh/metrics.yaml",
     "toolkit/components/downloads/metrics.yaml",
     "toolkit/components/enterprisepolicies/metrics.yaml",
     "toolkit/components/extensions/metrics.yaml",
-    "toolkit/components/formautofill/metrics.yaml",
     "toolkit/components/gecko-trace/generated-metrics.yaml",
     "toolkit/components/glean/metrics.yaml",
-    "toolkit/components/ipprotection/metrics.yaml",
     "toolkit/components/mediasniffer/metrics.yaml",
     "toolkit/components/messaging-system/metrics.yaml",
-    "toolkit/components/ml/metrics.yaml",
-    "toolkit/components/normandy/metrics.yaml",
-    "toolkit/components/pageextractor/metrics.yaml",
     "toolkit/components/passwordmgr/metrics.yaml",
-    "toolkit/components/pdfjs/metrics.yaml",
     "toolkit/components/printing/metrics.yaml",
     "toolkit/components/processtools/metrics.yaml",
     "toolkit/components/reader/metrics.yaml",
@@ -98,14 +87,11 @@ gecko_metrics = [
     "toolkit/components/satchel/metrics.yaml",
     "toolkit/components/startup/metrics.yaml",
     "toolkit/components/thumbnails/metrics.yaml",
-    "toolkit/components/translations/metrics.yaml",
     "toolkit/components/url-classifier/metrics.yaml",
     "toolkit/content/metrics.yaml",
     "toolkit/content/widgets/metrics.yaml",
     "toolkit/modules/gecko_metrics.yaml",
     "toolkit/mozapps/extensions/metrics.yaml",
-    "toolkit/mozapps/pushnotificationhelper/metrics.yaml",
-    "toolkit/mozapps/update/metrics.yaml",
     "toolkit/profile/metrics.yaml",
     "toolkit/xre/metrics.yaml",
     "widget/metrics.yaml",
@@ -116,8 +102,6 @@ gecko_metrics = [
 # Order is lexicographical, enforced by t/c/glean/tests/pytest/test_yaml_indices.py
 firefox_desktop_metrics = [
     "browser/actors/metrics.yaml",
-    "browser/components/aiwindow/metrics.yaml",
-    "browser/components/asrouter/metrics.yaml",
     "browser/components/attribution/metrics.yaml",
     "browser/components/backup/metrics.yaml",
     "browser/components/contextualidentity/metrics.yaml",
@@ -127,65 +111,34 @@ firefox_desktop_metrics = [
     "browser/components/downloads/metrics.yaml",
     "browser/components/extensions/metrics.yaml",
     "browser/components/firefoxview/metrics.yaml",
-    "browser/components/genai/metrics.yaml",
-    "browser/components/ipprotection/metrics.yaml",
     "browser/components/metrics.yaml",
     "browser/components/migration/metrics.yaml",
     "browser/components/miniwindow/metrics.yaml",
-    "browser/components/newtab/metrics.yaml",
     "browser/components/places/metrics.yaml",
     "browser/components/preferences/metrics.yaml",
     "browser/components/privatebrowsing/metrics.yaml",
     "browser/components/profiles/metrics.yaml",
     "browser/components/protections/metrics.yaml",
-    "browser/components/referrals/metrics.yaml",
     "browser/components/screenshots/metrics.yaml",
     "browser/components/search/metrics.yaml",
     "browser/components/sessionstore/metrics.yaml",
     "browser/components/sharing/metrics.yaml",
-    "browser/components/shell/metrics.yaml",
     "browser/components/sidebar/metrics.yaml",
     "browser/components/tabbrowser/metrics.yaml",
     "browser/components/tabnotes/metrics.yaml",
     "browser/components/taskbartabs/metrics.yaml",
-    "browser/components/textrecognition/metrics.yaml",
     "browser/components/urlbar/metrics.yaml",
     "browser/extensions/search-detection/metrics.yaml",
     "browser/modules/metrics.yaml",
-    "dom/media/platforms/wmf/metrics.yaml",
-    "services/fxaccounts/metrics.yaml",
-    "toolkit/components/contentanalysis/metrics.yaml",
-    "toolkit/components/contentrelevancy/metrics.yaml",
     "toolkit/components/crashes/metrics.yaml",
     "toolkit/components/nimbus/metrics.yaml",
     "toolkit/components/pictureinpicture/metrics.yaml",
     "toolkit/components/places/metrics.yaml",
     "toolkit/components/reportbrokensite/metrics.yaml",
-    "toolkit/components/satchel/megalist/metrics.yaml",
     "toolkit/components/search/metrics.yaml",
     "toolkit/components/telemetry/metrics.yaml",
     "toolkit/modules/metrics.yaml",
-    "toolkit/mozapps/update/shared_metrics.yaml",
-    "widget/cocoa/metrics.yaml",
     "widget/gtk/metrics.yaml",
-    "widget/windows/metrics.yaml",
-]
-
-# Metrics that are sent by the Firefox Desktop Background Update Task
-# Order is lexicographical, enforced by t/c/glean/tests/pytest/test_yaml_indices.py
-background_update_metrics = [
-    "toolkit/components/crashes/metrics.yaml",
-    "toolkit/mozapps/update/background_task_metrics.yaml",
-    "toolkit/mozapps/update/shared_metrics.yaml",
-]
-
-# Metrics that are sent by the Firefox Desktop Background Tasks
-# Order is lexicographical, enforced by t/c/glean/tests/pytest/test_yaml_indices.py
-background_tasks_metrics = [
-    "browser/components/metrics.yaml",
-    "toolkit/components/backgroundtasks/metrics.yaml",
-    "toolkit/components/crashes/metrics.yaml",
-    "toolkit/mozapps/defaultagent/metrics.yaml",
 ]
 
 # Test metrics
@@ -201,8 +154,6 @@ metrics_yamls = sorted(
     set(
         gecko_metrics
         + firefox_desktop_metrics
-        + background_update_metrics
-        + background_tasks_metrics
         + test_metrics
     )
 )
@@ -219,7 +170,6 @@ gecko_pings = [
     "toolkit/components/captchadetection/pings.yaml",
     "toolkit/components/gecko-trace/pings.yaml",
     "toolkit/components/glean/pings.yaml",
-    "toolkit/components/pageextractor/pings.yaml",
     "toolkit/components/resistfingerprinting/pings.yaml",
     "toolkit/mozapps/extensions/pings.yaml",
 ]
@@ -227,37 +177,16 @@ gecko_pings = [
 # Pings that are sent by Firefox Desktop.
 # Order is lexicographical, enforced by t/c/glean/tests/pytest/test_yaml_indices.py
 firefox_desktop_pings = [
-    "browser/components/asrouter/pings.yaml",
     "browser/components/backup/pings.yaml",
-    "browser/components/newtab/pings.yaml",
     "browser/components/profiles/pings.yaml",
-    "browser/components/referrals/pings.yaml",
     "browser/components/search/pings.yaml",
     "browser/components/urlbar/pings.yaml",
     "browser/modules/pings.yaml",
-    "services/fxaccounts/pings.yaml",
-    "services/sync/pings.yaml",
     "toolkit/components/nimbus/pings.yaml",
     "toolkit/components/reportbrokensite/pings.yaml",
     "toolkit/components/telemetry/pings.yaml",
     "toolkit/modules/pings.yaml",
-    "toolkit/mozapps/update/shared_pings.yaml",
     "toolkit/profile/pings.yaml",
-]
-
-# Pings that are sent by the Firefox Desktop Background Update Task
-# Order is lexicographical, enforced by t/c/glean/tests/pytest/test_yaml_indices.py
-background_update_pings = [
-    "toolkit/mozapps/update/pings.yaml",
-    "toolkit/mozapps/update/shared_pings.yaml",
-]
-
-# Pings that are sent by the Firefox Desktop Background Tasks
-# Order is lexicographical, enforced by t/c/glean/tests/pytest/test_yaml_indices.py
-background_tasks_pings = [
-    "toolkit/components/backgroundtasks/pings.yaml",
-    "toolkit/components/nimbus/pings.yaml",
-    "toolkit/mozapps/defaultagent/pings.yaml",
 ]
 
 # Test pings
@@ -271,10 +200,6 @@ test_pings = [
 # Use the app id conjugation passed to initializeFOG (dotted.case).
 pings_by_app_or_lib_id = {
     "firefox.desktop": gecko_pings + firefox_desktop_pings + test_pings,
-    "firefox.desktop.background.update": gecko_pings
-    + background_update_pings
-    + test_pings,
-    "firefox.desktop.background.tasks": gecko_pings + background_tasks_pings,
     # Not an _actual_ app ID in use,
     # but needed to differentiate ping registration in geckoview builds
     "gecko": gecko_pings + test_pings,
@@ -286,8 +211,6 @@ pings_yamls = sorted(
     set(
         gecko_pings
         + firefox_desktop_pings
-        + background_update_pings
-        + background_tasks_pings
         + test_pings
     )
 )

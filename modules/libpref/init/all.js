@@ -201,9 +201,6 @@ pref("media.volume_scale", "1.0");
 // opened as top-level documents, as opposed to inside a media element.
 pref("media.play-stand-alone", true);
 
-#ifdef MOZ_WMF
-  pref("media.wmf.play-stand-alone", true);
-#endif
 
 // GMP storage version number. At startup we check the version against
 // media.gmp.storage.version.observed, and if the versions don't match,
@@ -254,7 +251,7 @@ pref("media.videocontrols.keyboard-tab-to-all-controls", true);
     pref("media.peerconnection.sdp.parser", "webrtc-sdp");
     pref("media.peerconnection.sdp.alternate_parse_mode", "never");
     pref("media.peerconnection.sdp.strict_success", false);
-  #else
+#else
     pref("media.peerconnection.sdp.parser", "sipcc");
     pref("media.peerconnection.sdp.alternate_parse_mode", "never");
     pref("media.peerconnection.sdp.strict_success", false);
@@ -267,13 +264,8 @@ pref("media.videocontrols.keyboard-tab-to-all-controls", true);
   pref("media.navigator.video.default_width",0);  // adaptive default
   pref("media.navigator.video.default_height",0); // adaptive default
   pref("media.getusermedia.audio.max_channels", 0);
-  #if defined(ANDROID)
-    pref("media.getusermedia.camera.off_while_disabled.enabled", false);
-    pref("media.getusermedia.microphone.off_while_disabled.enabled", false);
-  #else
     pref("media.getusermedia.camera.off_while_disabled.enabled", true);
     pref("media.getusermedia.microphone.off_while_disabled.enabled", false);
-  #endif
   pref("media.getusermedia.camera.off_while_disabled.delay_ms", 3000);
   pref("media.getusermedia.microphone.off_while_disabled.delay_ms", 3000);
   // Desktop is typically VGA capture or more; and qm_select will not drop resolution
@@ -290,7 +282,7 @@ pref("media.videocontrols.keyboard-tab-to-all-controls", true);
   #ifdef NIGHTLY_BUILD
     pref("media.peerconnection.allow_old_setParameters", false);
     pref("media.peerconnection.allow_old_setParameters.allowlist", "*.google.com");
-  #else
+#else
     pref("media.peerconnection.allow_old_setParameters", true);
   #endif
   pref("media.peerconnection.ice.loopback", false); // Set only for testing in offline environments.
@@ -320,11 +312,7 @@ pref("media.videocontrols.keyboard-tab-to-all-controls", true);
 
   pref("media.peerconnection.sctp.default_max_streams", 2048);
 
-#if defined(XP_MACOSX)
-  pref("media.getusermedia.audio.processing.platform.enabled", true);
-#else
   pref("media.getusermedia.audio.processing.platform.enabled", false);
-#endif
   // These values (aec, agc, and noise) are from:
   // third_party/libwebrtc/modules/audio_processing/include/audio_processing.h
   pref("media.getusermedia.audio.processing.aec.enabled", true);
@@ -338,9 +326,7 @@ pref("media.videocontrols.keyboard-tab-to-all-controls", true);
   pref("media.getusermedia.audio.processing.transient.enabled", true);
 #endif // MOZ_WEBRTC
 
-#if !defined(ANDROID)
   pref("media.getusermedia.screensharing.enabled", true);
-#endif
 
 pref("media.getusermedia.audio.capture.enabled", false);
 
@@ -368,15 +354,6 @@ pref("apz.zoom-to-focused-input.enabled", true);
 
 pref("formhelper.autozoom.force-disable.test-only", false);
 
-#ifdef XP_MACOSX
-  // Whether to run in native HiDPI mode on machines with "Retina"/HiDPI
-  // display.
-  //   <= 0 : hidpi mode disabled, display will just use pixel-based upscaling.
-  //   == 1 : hidpi supported if all screens share the same backingScaleFactor.
-  //   >= 2 : hidpi supported even with mixed backingScaleFactors (somewhat
-  //          broken).
-  pref("gfx.hidpi.enabled", 2);
-#endif
 
 pref("gfx.downloadable_fonts.enabled", true);
 pref("gfx.downloadable_fonts.fallback_delay", 3000);
@@ -412,15 +389,9 @@ pref("gfx.webrender.debug.window-visibility", false);
 pref("gfx.webrender.debug.external-composite-borders", false);
 
 pref("gfx.webrender.multithreading", true);
-#ifdef XP_WIN
-pref("gfx.webrender.pbo-uploads", false);
-pref("gfx.webrender.batched-texture-uploads", true);
-pref("gfx.webrender.draw-calls-for-texture-copy", true);
-#else
 pref("gfx.webrender.pbo-uploads", true);
 pref("gfx.webrender.batched-texture-uploads", false);
 pref("gfx.webrender.draw-calls-for-texture-copy", false);
-#endif
 
 pref("accessibility.warn_on_browsewithcaret", true);
 
@@ -429,15 +400,10 @@ pref("accessibility.browsewithcaret_shortcut.enabled", true);
 // We follow the "Click in the scrollbar to:" system preference on OS X and
 // "gtk-primary-button-warps-slider" property with GTK (since 2.24 / 3.6),
 // unless this preference is explicitly set.
-#if !defined(XP_MACOSX) && !defined(MOZ_WIDGET_GTK)
-  pref("ui.scrollToClick", 0);
-#endif
 
 // These are some selection-related colors which have no per platform
 // implementation.
-#if !defined(XP_MACOSX)
 pref("ui.textSelectDisabledBackground", "#b0b0b0");
-#endif
 
 // This makes the selection stand out when typeaheadfind is on.
 // Used with nsISelectionController::SELECTION_ATTENTION
@@ -482,11 +448,7 @@ pref("accessibility.typeaheadfind.timeout", 4000);
 pref("accessibility.typeaheadfind.soundURL", "beep");
 pref("accessibility.typeaheadfind.wrappedSoundURL", "");
 pref("accessibility.typeaheadfind.enablesound", true);
-#ifdef XP_MACOSX
-  pref("accessibility.typeaheadfind.prefillwithselection", false);
-#else
   pref("accessibility.typeaheadfind.prefillwithselection", true);
-#endif
 pref("accessibility.typeaheadfind.matchesCountLimit", 1000);
 pref("findbar.highlightAll", false);
 pref("findbar.entireword", false);
@@ -535,9 +497,6 @@ pref("toolkit.telemetry.dap.leader.hpke", "ACkAACAAAQABACDk8wgwe2-TqHyaL74uqjVWM
 // - HPKE key is base64url-encoded response of the /hpke_config path on server.
 pref("toolkit.telemetry.dap.helper.url", "https://dap.services.mozilla.com");
 pref("toolkit.telemetry.dap.helper.hpke", "ACkAACAAAQABACAucqWdIQRN6BxumPBRXIlg2JsxcznwWX7vyqzM3cjuQA");
-
-// Controls telemetry logs for the Translations feature throughout Firefox.
-pref("toolkit.telemetry.translations.logLevel", "Error");
 
 // pref for mozilla to induce a new ping from users. This value should only ever be increased
 // and doing so will induce a new data ping from all users, so be careful. Mozilla may edit
@@ -748,11 +707,9 @@ pref("print.print_edge_right", 0);
 pref("print.print_edge_bottom", 0);
 
 // Should this just be checking for MOZ_WIDGET_GTK?
-#if defined(ANDROID) || defined(XP_UNIX) && !defined(XP_MACOSX)
   pref("print.print_reversed", false);
   // This is the default. Probably just remove this.
   pref("print.print_in_color", true);
-#endif
 
 // Scripts & Windows prefs
 pref("dom.beforeunload_timeout_ms",         1000);
@@ -779,11 +736,7 @@ pref("dom.forms.selectSearch", false);
 // Disabled on GTK (originally due to bug 1338283, but not enabled since, and
 // native appearance might be preferred).
 // Disabled on macOS because native appearance is preferred, see bug 1703866.
-#if defined(MOZ_WIDGET_GTK) || defined(XP_MACOSX)
   pref("dom.forms.select.customstyling", false);
-#else
-  pref("dom.forms.select.customstyling", true);
-#endif
 
 pref("dom.cycle_collector.incremental", true);
 
@@ -904,23 +857,11 @@ pref("javascript.options.mem.gc_experimental_semispace_nursery", false);
 
 // JSGC_PARALLEL_MARKING_ENABLED
 // This only applies to the main runtime and does not affect workers.
-#ifndef ANDROID
 pref("javascript.options.mem.gc_parallel_marking", true);
-#else
-pref("javascript.options.mem.gc_parallel_marking", false);
-#endif
 
 // JSGC_PARALLEL_MARKING_THRESHOLD_MB
 // Minimum heap size at which to use parallel marking, if enabled.
-#if defined(XP_WIN)
-pref("javascript.options.mem.gc_parallel_marking_threshold_mb", 8);
-#elif defined(XP_MACOSX)
-pref("javascript.options.mem.gc_parallel_marking_threshold_mb", 4);
-#elif defined(ANDROID)
 pref("javascript.options.mem.gc_parallel_marking_threshold_mb", 16);
-#elif defined(XP_UNIX)
-pref("javascript.options.mem.gc_parallel_marking_threshold_mb", 16);
-#endif
 
 // JSGC_MAX_MARKING_THREADS
 pref("javascript.options.mem.gc_max_parallel_marking_threads", 2);
@@ -1058,9 +999,6 @@ pref("network.protocol-handler.external.search", false);
 pref("network.protocol-handler.external.search-ms", false);
 pref("network.protocol-handler.external.shell", false);
 pref("network.protocol-handler.external.vnd.ms.radio", false);
-#ifdef XP_MACOSX
-  pref("network.protocol-handler.external.help", false);
-#endif
 pref("network.protocol-handler.external.disk", false);
 pref("network.protocol-handler.external.disks", false);
 pref("network.protocol-handler.external.afp", false);
@@ -1128,11 +1066,7 @@ pref("network.http.response.timeout", 300);
 // Limit the absolute number of http connections.
 // Note: the socket transport service will clamp the number below this if the OS
 // cannot allocate that many FDs
-#ifdef ANDROID
-  pref("network.http.max-connections", 128);
-#else
   pref("network.http.max-connections", 900);
-#endif
 
 // If NOT connecting via a proxy, then
 // a new connection will only be attempted if the number of active persistent
@@ -1764,24 +1698,16 @@ pref("extensions.install_origins.enabled", false);
 pref("extensions.browser_style_mv3.supported", false);
 pref("extensions.browser_style_mv3.same_as_mv2", false);
 
-// Experimental Inference API
-pref("extensions.ml.enabled", true);
-
-// Local model management page enabled
-pref("extensions.htmlaboutaddons.local_model_management", true);
-
 // Middle-mouse handling
 pref("middlemouse.paste", false);
 pref("middlemouse.contentLoadURL", false);
 pref("middlemouse.scrollbarPosition", false);
 
-#if defined(XP_WIN) || defined(XP_MACOSX) || defined(MOZ_WIDGET_GTK)
   // Setting false you can disable 4th button and/or 5th button of your mouse.
   // 4th button is typically mapped to "Back" and 5th button is typically mapped
   // to "Forward" button.
   pref("mousebutton.4th.enabled", true);
   pref("mousebutton.5th.enabled", true);
-#endif
 
 // mousewheel.*.action can specify the action when you use mosue wheel.
 // When no modifier keys are pressed or two or more modifires are pressed,
@@ -1867,11 +1793,7 @@ pref("dom.ipc.processCount.privilegedabout", 1);
 pref("dom.ipc.processCount.privilegedmozilla", 1);
 
 // Maximum number of isolated content processes per-origin.
-#ifdef ANDROID
-pref("dom.ipc.processCount.webIsolated", 1);
-#else
 pref("dom.ipc.processCount.webIsolated", 4);
-#endif
 
 // For now we allow a single inference process
 pref("dom.ipc.processCount.inference", 1);
@@ -2041,614 +1963,10 @@ pref("font.minimum-size.x-math", 0);
 pref("font.size.variable.x-math", 16);
 pref("font.size.monospace.x-math", 13);
 
-#ifdef XP_WIN
 
-  pref("font.name-list.emoji", "Segoe UI Emoji, Twemoji Mozilla");
 
-  pref("font.name-list.serif.ar", "Times New Roman");
-  pref("font.name-list.sans-serif.ar", "Segoe UI, Tahoma, Arial");
-  pref("font.name-list.monospace.ar", "Consolas");
-  pref("font.name-list.cursive.ar", "Comic Sans MS");
 
-  pref("font.name-list.serif.el", "Times New Roman");
-  pref("font.name-list.sans-serif.el", "Arial");
-  pref("font.name-list.monospace.el", "Consolas");
-  pref("font.name-list.cursive.el", "Comic Sans MS");
 
-  pref("font.name-list.serif.he", "Narkisim, David");
-  pref("font.name-list.sans-serif.he", "Arial");
-  pref("font.name-list.monospace.he", "Fixed Miriam Transparent, Miriam Fixed, Rod, Consolas, Courier New");
-  pref("font.name-list.cursive.he", "Guttman Yad, Ktav, Arial");
-
-  pref("font.name-list.serif.ja", "Yu Mincho, MS PMincho, MS Mincho, Noto Serif CJK JP, Noto Serif JP, Meiryo, Yu Gothic, MS PGothic, MS Gothic");
-  pref("font.name-list.sans-serif.ja", "Meiryo, Yu Gothic, MS PGothic, MS Gothic, Noto Sans CJK JP, Noto Sans JP");
-  pref("font.name-list.monospace.ja", "BIZ UDGothic, MS Gothic, MS Mincho, Meiryo, Yu Gothic, Yu Mincho");
-
-  pref("font.name-list.serif.ko", "Batang, Noto Serif CJK KR, Noto Serif KR, Gulim");
-  pref("font.name-list.sans-serif.ko", "Malgun Gothic, Gulim, Noto Sans CJK KR, Noto Sans KR");
-  pref("font.name-list.monospace.ko", "GulimChe");
-  pref("font.name-list.cursive.ko", "Gungsuh");
-
-  pref("font.name-list.serif.th", "Tahoma");
-  pref("font.name-list.sans-serif.th", "Tahoma");
-  pref("font.name-list.monospace.th", "Tahoma");
-  pref("font.name-list.cursive.th", "Tahoma");
-
-  pref("font.name-list.serif.x-cyrillic", "Times New Roman");
-  pref("font.name-list.sans-serif.x-cyrillic", "Arial");
-  pref("font.name-list.monospace.x-cyrillic", "Consolas");
-  pref("font.name-list.cursive.x-cyrillic", "Comic Sans MS");
-
-  pref("font.name-list.serif.x-unicode", "Times New Roman");
-  pref("font.name-list.sans-serif.x-unicode", "Arial");
-  pref("font.name-list.monospace.x-unicode", "Consolas");
-  pref("font.name-list.cursive.x-unicode", "Comic Sans MS");
-
-  pref("font.name-list.serif.x-western", "Times New Roman");
-  pref("font.name-list.sans-serif.x-western", "Arial");
-  pref("font.name-list.monospace.x-western", "Consolas");
-  pref("font.name-list.cursive.x-western", "Comic Sans MS");
-
-  pref("font.name-list.serif.zh-CN", "SimSun, MS Song, SimSun-ExtB, Noto Serif CJK SC, Noto Serif SC");
-  pref("font.name-list.sans-serif.zh-CN", "Microsoft YaHei, SimHei, Noto Sans CJK SC, Noto Sans SC");
-  pref("font.name-list.monospace.zh-CN", "NSimSun, SimSun, MS Song, SimSun-ExtB");
-  pref("font.name-list.cursive.zh-CN", "KaiTi, KaiTi_GB2312");
-
-  // Per Taiwanese users' demand. They don't want to use TC fonts for
-  // rendering Latin letters. (bug 88579)
-  pref("font.name-list.serif.zh-TW", "Times New Roman, PMingLiu, MingLiU, MingLiU-ExtB, Noto Serif CJK TC, Noto Serif TC");
-  pref("font.name-list.sans-serif.zh-TW", "Arial, Microsoft JhengHei, PMingLiU, MingLiU, MingLiU-ExtB, Noto Sans CJK TC, Noto Sans TC");
-  pref("font.name-list.monospace.zh-TW", "MingLiU, MingLiU-ExtB");
-  pref("font.name-list.cursive.zh-TW", "DFKai-SB");
-
-  // hkscsm3u.ttf (HKSCS-2001) :  http://www.microsoft.com/hk/hkscs
-  // Hong Kong users have the same demand about glyphs for Latin letters (bug 88579)
-  pref("font.name-list.serif.zh-HK", "Times New Roman, MingLiu_HKSCS, Ming(for ISO10646), MingLiU, MingLiU_HKSCS-ExtB, Noto Serif CJK HK, Noto Serif HK, Microsoft JhengHei");
-  pref("font.name-list.sans-serif.zh-HK", "Arial, MingLiU_HKSCS, Ming(for ISO10646), MingLiU, MingLiU_HKSCS-ExtB, Microsoft JhengHei, Noto Sans CJK HK, Noto Sans HK");
-  pref("font.name-list.monospace.zh-HK", "MingLiU_HKSCS, Ming(for ISO10646), MingLiU, MingLiU_HKSCS-ExtB, Microsoft JhengHei");
-  pref("font.name-list.cursive.zh-HK", "DFKai-SB");
-
-  pref("font.name-list.serif.x-devanagari", "Kokila, Raghindi");
-  pref("font.name-list.sans-serif.x-devanagari", "Nirmala UI, Mangal");
-  pref("font.name-list.monospace.x-devanagari", "Mangal, Nirmala UI");
-
-  pref("font.name-list.serif.x-tamil", "Latha");
-  pref("font.name-list.monospace.x-tamil", "Latha");
-
-  // http://www.alanwood.net/unicode/fonts.html
-
-  pref("font.name-list.serif.x-armn", "Sylfaen");
-  pref("font.name-list.sans-serif.x-armn", "Arial AMU");
-  pref("font.name-list.monospace.x-armn", "Arial AMU");
-
-  pref("font.name-list.serif.x-beng", "Vrinda, Akaash, Likhan, Ekushey Punarbhaba");
-  pref("font.name-list.sans-serif.x-beng", "Nirmala Text, Vrinda, Akaash, Likhan, Ekushey Punarbhaba");
-  pref("font.name-list.monospace.x-beng", "Mitra Mono, Likhan, Mukti Narrow");
-
-  pref("font.name-list.serif.x-cans", "Aboriginal Serif, BJCree Uni");
-  pref("font.name-list.sans-serif.x-cans", "Aboriginal Sans");
-  pref("font.name-list.monospace.x-cans", "Aboriginal Sans, OskiDakelh, Pigiarniq, Uqammaq");
-
-  pref("font.name-list.serif.x-ethi", "Visual Geez Unicode, Visual Geez Unicode Agazian");
-  pref("font.name-list.sans-serif.x-ethi", "GF Zemen Unicode");
-  pref("font.name-list.monospace.x-ethi", "Ethiopia Jiret");
-  pref("font.name-list.cursive.x-ethi", "Visual Geez Unicode Title");
-
-  pref("font.name-list.serif.x-geor", "Sylfaen, BPG Paata Khutsuri U, TITUS Cyberbit Basic");
-  pref("font.name-list.sans-serif.x-geor", "BPG Classic 99U");
-  pref("font.name-list.monospace.x-geor", "BPG Classic 99U");
-
-  pref("font.name-list.serif.x-gujr", "Shruti");
-  pref("font.name-list.sans-serif.x-gujr", "Shruti");
-  pref("font.name-list.monospace.x-gujr", "Shruti");
-
-  pref("font.name-list.serif.x-guru", "Raavi, Saab");
-  pref("font.name-list.sans-serif.x-guru", "");
-  pref("font.name-list.monospace.x-guru", "Raavi, Saab");
-
-  pref("font.name-list.serif.x-khmr", "PhnomPenh OT,.Mondulkiri U GR 1.5, Khmer OS");
-  pref("font.name-list.sans-serif.x-khmr", "Khmer OS");
-  pref("font.name-list.monospace.x-khmr", "Khmer OS, Khmer OS System");
-
-  pref("font.name-list.serif.x-mlym", "Rachana_w01, AnjaliOldLipi, Kartika, ThoolikaUnicode");
-  pref("font.name-list.sans-serif.x-mlym", "Rachana_w01, AnjaliOldLipi, Kartika, ThoolikaUnicode");
-  pref("font.name-list.monospace.x-mlym", "Rachana_w01, AnjaliOldLipi, Kartika, ThoolikaUnicode");
-
-  pref("font.name-list.serif.x-orya", "ori1Uni, Kalinga");
-  pref("font.name-list.sans-serif.x-orya", "ori1Uni, Kalinga");
-  pref("font.name-list.monospace.x-orya", "ori1Uni, Kalinga");
-
-  pref("font.name-list.serif.x-telu", "Gautami, Akshar Unicode");
-  pref("font.name-list.sans-serif.x-telu", "Gautami, Akshar Unicode");
-  pref("font.name-list.monospace.x-telu", "Gautami, Akshar Unicode");
-
-  pref("font.name-list.serif.x-knda", "Tunga, AksharUnicode");
-  pref("font.name-list.sans-serif.x-knda", "Tunga, AksharUnicode");
-  pref("font.name-list.monospace.x-knda", "Tunga, AksharUnicode");
-
-  pref("font.name-list.serif.x-sinh", "Iskoola Pota, AksharUnicode");
-  pref("font.name-list.sans-serif.x-sinh", "Iskoola Pota, AksharUnicode");
-  pref("font.name-list.monospace.x-sinh", "Iskoola Pota, AksharUnicode");
-
-  pref("font.name-list.serif.x-tibt", "Tibetan Machine Uni, Jomolhari, Microsoft Himalaya");
-  pref("font.name-list.sans-serif.x-tibt", "Tibetan Machine Uni, Jomolhari, Microsoft Himalaya");
-  pref("font.name-list.monospace.x-tibt", "Tibetan Machine Uni, Jomolhari, Microsoft Himalaya");
-
-  pref("font.minimum-size.th", 10);
-
-  pref("font.default.x-devanagari", "sans-serif");
-
-  pref("font.name-list.serif.x-math", "Latin Modern Math, STIX Two Math, XITS Math, Cambria Math, Libertinus Math, DejaVu Math TeX Gyre, TeX Gyre Bonum Math, TeX Gyre Pagella Math, TeX Gyre Schola, TeX Gyre Termes Math, STIX Math, Asana Math, STIXGeneral, DejaVu Serif, DejaVu Sans, Times New Roman");
-  pref("font.name-list.sans-serif.x-math", "Arial");
-  pref("font.name-list.monospace.x-math", "Consolas");
-  pref("font.name-list.cursive.x-math", "Comic Sans MS");
-
-  // ClearType tuning parameters for directwrite.
-  //
-  // Allows overriding of underlying registry values in:
-  //   HKCU/Software/Microsoft/Avalon.Graphics/<display> (contrast and level)
-  //   HKLM/Software/Microsoft/Avalon.Graphics/<display> (gamma, pixel structure)
-  // and selection of the ClearType/antialiasing mode.
-  //
-  // A value of -1 implies use the default value, otherwise value ranges
-  // follow registry settings:
-  //   gamma [1000, 2200]  default: based on screen, typically 2200 (== 2.2)
-  //   enhanced contrast [0, 1000] default: 50
-  //   cleartype level [0, 100] default: 100
-  //   pixel structure [0, 2] default: 0 (flat/RGB/BGR)
-  //   rendering mode [0, 5] default: 0
-  //     0 = use default for font & size;
-  //     1 = aliased;
-  //     2 = GDI Classic;
-  //     3 = GDI Natural Widths;
-  //     4 = Natural;
-  //     5 = Natural Symmetric
-  //
-  // See:
-  //   http://msdn.microsoft.com/en-us/library/aa970267.aspx
-  //   http://msdn.microsoft.com/en-us/library/dd368190%28v=VS.85%29.aspx
-  // Note: DirectWrite uses the "Enhanced Contrast Level" value rather than the
-  // "Text Contrast Level" value
-
-  pref("gfx.font_rendering.cleartype_params.gamma", -1);
-  pref("gfx.font_rendering.cleartype_params.enhanced_contrast", -1);
-  pref("gfx.font_rendering.cleartype_params.cleartype_level", -1);
-  pref("gfx.font_rendering.cleartype_params.pixel_structure", -1);
-  pref("gfx.font_rendering.cleartype_params.rendering_mode", -1);
-
-  // We no longer force "GDI Classic" mode on any fonts by default.
-  pref("gfx.font_rendering.cleartype_params.force_gdi_classic_for_families", "");
-  pref("gfx.font_rendering.cleartype_params.force_gdi_classic_max_size", 0);
-
-  // Switch the keyboard layout per window
-  pref("intl.keyboard.per_window_layout", false);
-
-  // If composition_font is set, Gecko sets the font to IME.  IME may use
-  // the fonts on their window like candidate window.  If they are empty,
-  // Gecko uses the system default font which is set to the IM context.
-  // The font name must not start with '@'.  When the writing mode is vertical,
-  // Gecko inserts '@' to the start of the font name automatically.
-  // FYI: Changing these prefs requires to restart.
-  pref("intl.imm.composition_font", "");
-
-  // Japanist 2003's candidate window is broken if the font is "@System" which
-  // is default composition font for vertical writing mode.
-  // You can specify font to use on candidate window of Japanist 2003.
-  // This value must not start with '@'.
-  // FYI: Changing this pref requires to restart.
-  pref("intl.imm.composition_font.japanist_2003", "MS PGothic");
-
-  // Even if IME claims that they support vertical writing mode but it may not
-  // support vertical writing mode for its candidate window.  This pref allows
-  // to ignore the claim.
-  // FYI: Changing this pref requires to restart.
-  pref("intl.imm.vertical_writing.always_assume_not_supported", false);
-
-  // We cannot retrieve active IME name with IMM32 API if a TIP of TSF is
-  // active. This pref can specify active IME name when Japanese TIP is active.
-  // For example:
-  //   Google Japanese Input: "Google 日本語入力 IMM32 モジュール"
-  //   ATOK 2011: "ATOK 2011" (similarly, e.g., ATOK 2013 is "ATOK 2013")
-  pref("intl.imm.japanese.assume_active_tip_name_as", "");
-
-  // Enable system settings cache for mouse wheel message handling.
-  // Note that even if this pref is set to true, Gecko may not cache the system
-  // settings if Gecko detects that the cache won't be refreshed properly when
-  // the settings are changed.
-  pref("mousewheel.system_settings_cache.enabled", true);
-
-  // This is a pref to test system settings cache for mouse wheel message
-  // handling.  If this is set to true, Gecko forcibly use the cache.
-  pref("mousewheel.system_settings_cache.force_enabled", false);
-
-  // If your mouse drive sends WM_*SCROLL messages when you turn your mouse
-  // wheel, set this to true.  Then, gecko processes them as mouse wheel
-  // messages.
-  pref("mousewheel.emulate_at_wm_scroll", false);
-
-  // Some odd touchpad utils give focus to window under cursor when user tries
-  // to scroll.  If this is true, Gecko tries to emulate such odd behavior.
-  // Don't make this true unless you want to debug.  Enabling this pref causes
-  // making damage to the performance.
-  pref("mousewheel.debug.make_window_under_cursor_foreground", false);
-
-  // Enables or disabled the TrackPoint hack, -1 is autodetect, 0 is off,
-  // and 1 is on.  Set this to 1 if TrackPoint scrolling is not working.
-  pref("ui.trackpoint_hack.enabled", -1);
-
-  // Setting this to a non-empty string overrides the Win32 "window class" used
-  // for "normal" windows. Setting this to MozillaUIWindowClass might make
-  // some trackpad drivers behave better.
-  pref("ui.window_class_override", "");
-
-  // Enables or disables the Elantech gesture hacks.  -1 is autodetect, 0 is
-  // off, and 1 is on.  Set this to 1 if three-finger swipe gestures do not
-  // cause page back/forward actions, or if pinch-to-zoom does not work.
-  pref("ui.elantech_gesture_hacks.enabled", -1);
-
-  // Show the Windows on-screen keyboard (osk.exe) when a text field is focused.
-  pref("ui.osk.enabled", true);
-  // Only show the on-screen keyboard if there are no physical keyboards
-  // attached to the device.
-  pref("ui.osk.detect_physical_keyboard", true);
-  // Path to TabTip.exe on local machine. Cached for performance reasons.
-  pref("ui.osk.on_screen_keyboard_path", "");
-  // This pref stores the "reason" that the on-screen keyboard was either
-  // shown or not shown when focus is moved to an editable text field. It is
-  // used to help debug why the keyboard is either not appearing when expected
-  // or appearing when it is not expected.
-  pref("ui.osk.debug.keyboardDisplayReason", "");
-
-#endif // XP_WIN
-
-#ifdef XP_MACOSX
-  // Mac specific preference defaults
-  pref("browser.drag_out_of_frame_style", 1);
-
-  // default fonts (in UTF8 and using canonical names)
-  // to determine canonical font names, use a debug build and
-  // enable NSPR logging for module fontInfoLog:5
-  // canonical names immediately follow '(fontinit) family:' in the log
-
-  // For some scripts there is no commonly-installed monospace font, so we just use
-  // the same as serif/sans-serif, but we prefix the list with Menlo so that at least
-  // Latin text will be monospaced if it occurs when that lang code is in effect.
-
-  pref("font.name-list.emoji", "Apple Color Emoji");
-
-  pref("font.name-list.serif.ar", "Al Bayan");
-  pref("font.name-list.sans-serif.ar", "Geeza Pro");
-  pref("font.name-list.monospace.ar", "Menlo, Geeza Pro");
-  pref("font.name-list.cursive.ar", "DecoType Naskh");
-  pref("font.name-list.fantasy.ar", "KufiStandardGK");
-
-  pref("font.name-list.serif.el", "Times, Times New Roman");
-  pref("font.name-list.sans-serif.el", "Helvetica, Lucida Grande");
-  pref("font.name-list.monospace.el", "Menlo");
-  pref("font.name-list.cursive.el", "Lucida Grande, Times");
-  pref("font.name-list.fantasy.el", "Lucida Grande, Times");
-
-  pref("font.name-list.serif.he", "Times New Roman");
-  pref("font.name-list.sans-serif.he", "Arial");
-  pref("font.name-list.monospace.he", "Menlo, Courier New");
-  pref("font.name-list.cursive.he", "Times New Roman");
-  pref("font.name-list.fantasy.he", "Times New Roman");
-
-  pref("font.name-list.serif.ja", "Hiragino Mincho ProN, Hiragino Mincho Pro");
-  pref("font.name-list.sans-serif.ja", "Hiragino Kaku Gothic ProN, Hiragino Kaku Gothic Pro, Hiragino Sans");
-  pref("font.name-list.monospace.ja", "Osaka-Mono, Menlo, Hiragino Kaku Gothic ProN, Hiragino Sans");
-
-  pref("font.name-list.serif.ko", "AppleMyungjo");
-  pref("font.name-list.sans-serif.ko", "Apple SD Gothic Neo, AppleGothic");
-  pref("font.name-list.monospace.ko", "Menlo, Apple SD Gothic Neo, AppleGothic");
-
-  pref("font.name-list.serif.th", "Thonburi");
-  pref("font.name-list.sans-serif.th", "Thonburi");
-  pref("font.name-list.monospace.th", "Menlo, Ayuthaya");
-
-  pref("font.name-list.serif.x-armn", "Noto Sans Armenian");
-  pref("font.name-list.sans-serif.x-armn", "Noto Sans Armenian");
-  pref("font.name-list.monospace.x-armn", "Menlo, Noto Sans Armenian");
-
-  // SolaimanLipi, Rupali http://ekushey.org/?page/mac_download
-  pref("font.name-list.serif.x-beng", "Bangla MN");
-  pref("font.name-list.sans-serif.x-beng", "Bangla Sangam MN");
-  pref("font.name-list.monospace.x-beng", "Menlo, Bangla Sangam MN");
-
-  pref("font.name-list.serif.x-cans", "Euphemia UCAS");
-  pref("font.name-list.sans-serif.x-cans", "Euphemia UCAS");
-  pref("font.name-list.monospace.x-cans", "Menlo, Euphemia UCAS");
-
-  pref("font.name-list.serif.x-cyrillic", "Times, Times New Roman");
-  pref("font.name-list.sans-serif.x-cyrillic", "Helvetica, Arial");
-  pref("font.name-list.monospace.x-cyrillic", "Menlo");
-  pref("font.name-list.cursive.x-cyrillic", "Geneva");
-  pref("font.name-list.fantasy.x-cyrillic", "Charcoal CY");
-
-  pref("font.name-list.serif.x-devanagari", "ITF Devanagari, Devanagari MT");
-  pref("font.name-list.sans-serif.x-devanagari", "Kohinoor Devanagari, Devanagari Sangam MN, Devanagari MT");
-  pref("font.name-list.monospace.x-devanagari", "Menlo, Kohinoor Devanagari, Devanagari Sangam MN, Devanagari MT");
-
-  // Abyssinica SIL http://scripts.sil.org/AbyssinicaSIL_Download
-  pref("font.name-list.serif.x-ethi", "Kefa, Abyssinica SIL");
-  pref("font.name-list.sans-serif.x-ethi", "Kefa, Abyssinica SIL");
-  pref("font.name-list.monospace.x-ethi", "Menlo, Kefa, Abyssinica SIL");
-
-  // no suitable fonts for georgian ship with mac os x
-  // however some can be freely downloaded
-  // TITUS Cyberbit Basic http://titus.fkidg1.uni-frankfurt.de/unicode/tituut.asp
-  // Zuzumbo http://homepage.mac.com/rsiradze/FileSharing91.html
-  pref("font.name-list.serif.x-geor", "TITUS Cyberbit Basic");
-  pref("font.name-list.sans-serif.x-geor", "Zuzumbo");
-  pref("font.name-list.monospace.x-geor", "Menlo, Zuzumbo");
-
-  pref("font.name-list.serif.x-gujr", "Gujarati MT");
-  pref("font.name-list.sans-serif.x-gujr", "Gujarati Sangam MN, Gujarati MT");
-  pref("font.name-list.monospace.x-gujr", "Menlo, Gujarati Sangam MN, Gujarati MT");
-
-  pref("font.name-list.serif.x-guru", "Gurmukhi MT");
-  pref("font.name-list.sans-serif.x-guru", "Gurmukhi MT");
-  pref("font.name-list.monospace.x-guru", "Menlo, Gurmukhi MT");
-
-  pref("font.name-list.serif.x-khmr", "Khmer MN");
-  pref("font.name-list.sans-serif.x-khmr", "Khmer Sangam MN");
-  pref("font.name-list.monospace.x-khmr", "Menlo, Khmer Sangam MN");
-
-  pref("font.name-list.serif.x-mlym", "Malayalam MN");
-  pref("font.name-list.sans-serif.x-mlym", "Malayalam Sangam MN");
-  pref("font.name-list.monospace.x-mlym", "Menlo, Malayalam Sangam MN");
-
-  pref("font.name-list.serif.x-orya", "Oriya MN");
-  pref("font.name-list.sans-serif.x-orya", "Oriya Sangam MN");
-  pref("font.name-list.monospace.x-orya", "Menlo, Oriya Sangam MN");
-
-  // Pothana http://web.nickshanks.com/typography/telugu/
-  pref("font.name-list.serif.x-telu", "Telugu MN, Pothana");
-  pref("font.name-list.sans-serif.x-telu", "Telugu Sangam MN, Pothana");
-  pref("font.name-list.monospace.x-telu", "Menlo, Telugu Sangam MN, Pothana");
-
-  // Kedage http://web.nickshanks.com/typography/kannada/
-  pref("font.name-list.serif.x-knda", "Kannada MN, Kedage");
-  pref("font.name-list.sans-serif.x-knda", "Kannada Sangam MN, Kedage");
-  pref("font.name-list.monospace.x-knda", "Menlo, Kannada Sangam MN, Kedage");
-
-  pref("font.name-list.serif.x-sinh", "Sinhala MN");
-  pref("font.name-list.sans-serif.x-sinh", "Sinhala Sangam MN");
-  pref("font.name-list.monospace.x-sinh", "Menlo, Sinhala Sangam MN");
-
-  pref("font.name-list.serif.x-tamil", "InaiMathi");
-  pref("font.name-list.sans-serif.x-tamil", "InaiMathi");
-  pref("font.name-list.monospace.x-tamil", "Menlo, InaiMathi");
-
-  // Kailasa ships with mac os x >= 10.5
-  pref("font.name-list.serif.x-tibt", "Kailasa");
-  pref("font.name-list.sans-serif.x-tibt", "Kailasa");
-  pref("font.name-list.monospace.x-tibt", "Menlo, Kailasa");
-
-  pref("font.name-list.serif.x-unicode", "Times");
-  pref("font.name-list.sans-serif.x-unicode", "Helvetica");
-  pref("font.name-list.monospace.x-unicode", "Menlo");
-  pref("font.name-list.cursive.x-unicode", "Apple Chancery");
-  pref("font.name-list.fantasy.x-unicode", "Papyrus");
-
-  pref("font.name-list.serif.x-western", "Times, Times New Roman");
-  pref("font.name-list.sans-serif.x-western", "Helvetica, Arial");
-  pref("font.name-list.monospace.x-western", "Menlo");
-  pref("font.name-list.cursive.x-western", "Apple Chancery");
-  pref("font.name-list.fantasy.x-western", "Papyrus");
-
-  pref("font.name-list.serif.zh-CN", "Times New Roman, Songti SC, STSong, Heiti SC");
-  pref("font.name-list.sans-serif.zh-CN", "Arial, PingFang SC, STHeiti, Heiti SC");
-  pref("font.name-list.monospace.zh-CN", "Menlo, PingFang SC, STHeiti, Heiti SC");
-  pref("font.name-list.cursive.zh-CN", "Kaiti SC");
-
-  pref("font.name-list.serif.zh-TW", "Times New Roman, Songti TC, LiSong Pro, Heiti TC");
-  pref("font.name-list.sans-serif.zh-TW", "Arial, PingFang TC, Heiti TC, LiHei Pro");
-  pref("font.name-list.monospace.zh-TW", "Menlo, PingFang TC, Heiti TC, LiHei Pro");
-  pref("font.name-list.cursive.zh-TW", "Kaiti TC");
-
-  pref("font.name-list.serif.zh-HK", "Times New Roman, Songti TC, LiSong Pro, Heiti TC");
-  pref("font.name-list.sans-serif.zh-HK", "Arial, PingFang TC, Heiti TC, LiHei Pro");
-  pref("font.name-list.monospace.zh-HK", "Menlo, PingFang TC, Heiti TC, LiHei Pro");
-  pref("font.name-list.cursive.zh-HK", "Kaiti TC");
-
-  // XP_MACOSX changes to default font sizes
-  pref("font.minimum-size.th", 10);
-
-  pref("font.name-list.serif.x-math", "Latin Modern Math, STIX Two Math, XITS Math, Cambria Math, Libertinus Math, DejaVu Math TeX Gyre, TeX Gyre Bonum Math, TeX Gyre Pagella Math, TeX Gyre Schola, TeX Gyre Termes Math, STIX Math, Asana Math, STIXGeneral, DejaVu Serif, DejaVu Sans, Symbol, Times");
-  pref("font.name-list.sans-serif.x-math", "Helvetica");
-  pref("font.name-list.monospace.x-math", "Menlo");
-  pref("font.name-list.cursive.x-math", "Apple Chancery");
-  pref("font.name-list.fantasy.x-math", "Papyrus");
-
-  // Individual font faces to be treated as independent families,
-  // listed as <Postscript name of face:Owning family name>
-  pref("font.single-face-list", "Osaka-Mono:Osaka");
-
-  // optimization hint for fonts with localized names to be read in at startup, otherwise read in at lookup miss
-  // names are canonical family names (typically English names)
-  pref("font.preload-names-list", "Hiragino Kaku Gothic ProN,Hiragino Mincho ProN,STSong");
-
-  // Override font-weight values for some problematic families Apple ships
-  // (see bug 931426).
-  // The name here is the font's PostScript name, which can be checked in
-  // the Font Book utility or other tools.
-  pref("font.weight-override.AppleSDGothicNeo-Thin", 100); // Ensure Thin < UltraLight < Light
-  pref("font.weight-override.AppleSDGothicNeo-UltraLight", 200);
-  pref("font.weight-override.AppleSDGothicNeo-Light", 300);
-  pref("font.weight-override.AppleSDGothicNeo-Heavy", 900); // Ensure Heavy > ExtraBold (800)
-
-  pref("font.weight-override.Avenir-Book", 300); // Ensure Book < Roman (400)
-  pref("font.weight-override.Avenir-BookOblique", 300);
-  pref("font.weight-override.Avenir-MediumOblique", 500); // Harmonize MediumOblique with Medium
-  pref("font.weight-override.Avenir-Black", 900); // Ensure Black > Heavy (800)
-  pref("font.weight-override.Avenir-BlackOblique", 900);
-
-  pref("font.weight-override.AvenirNext-MediumItalic", 500); // Harmonize MediumItalic with Medium
-  pref("font.weight-override.AvenirNextCondensed-MediumItalic", 500);
-
-  pref("font.weight-override.HelveticaNeue-Light", 300); // Ensure Light > Thin (200)
-  pref("font.weight-override.HelveticaNeue-LightItalic", 300);
-
-  // Macbook touchpad two finger pixel scrolling
-  pref("mousewheel.enable_pixel_scrolling", true);
-
-#endif // XP_MACOSX
-
-#ifdef XP_IOS
-  // For many scripts there is no standard "monospaced" font, so we just use
-  // the same as serif/sans-serif, but we prefix the list with Menlo so that at
-  // least any runs of Latin text found when that lang code is in effect will be
-  // monospaced, even if the "native" script can't be.
-
-  // For non-Latin/Greek/Cyrillic scripts, there may not be any serif/sans-serif
-  // distinction available, so both generics resolve to the same font.
-
-  pref("font.name-list.emoji", "Apple Color Emoji");
-
-  pref("font.name-list.serif.ar", "Al Nile");
-  pref("font.name-list.sans-serif.ar", "Geeza Pro");
-  pref("font.name-list.monospace.ar", "Menlo, Geeza Pro");
-
-  pref("font.name-list.serif.el", "Times New Roman");
-  pref("font.name-list.sans-serif.el", "Arial");
-  pref("font.name-list.monospace.el", "Menlo");
-
-  pref("font.name-list.serif.he", "Times New Roman");
-  pref("font.name-list.sans-serif.he", "Arial");
-  pref("font.name-list.monospace.he", "Menlo");
-
-  pref("font.name-list.serif.ja", "Hiragino Mincho ProN");
-  pref("font.name-list.sans-serif.ja", "Hiragino Sans");
-  pref("font.name-list.monospace.ja", "Menlo, Hiragino Sans");
-
-  pref("font.name-list.serif.ko", "Apple SD Gothic Neo");
-  pref("font.name-list.sans-serif.ko", "Apple SD Gothic Neo");
-  pref("font.name-list.monospace.ko", "Menlo, Apple SD Gothic Neo");
-
-  pref("font.name-list.serif.th", "Thonburi");
-  pref("font.name-list.sans-serif.th", "Thonburi");
-  pref("font.name-list.monospace.th", "Menlo, Thonburi");
-
-  // XXX Unsure if the "SF Armenian" font is present/visible as standard?
-  pref("font.name-list.serif.x-armn", "SF Armenian");
-  pref("font.name-list.sans-serif.x-armn", "SF Armenian");
-  pref("font.name-list.monospace.x-armn", "Menlo, SF Armenian");
-
-  pref("font.name-list.serif.x-beng", "Kohinoor Bangla");
-  pref("font.name-list.sans-serif.x-beng", "Kohinoor Bangla");
-  pref("font.name-list.monospace.x-beng", "Menlo, Kohinoor Bangla");
-
-  pref("font.name-list.serif.x-cans", "Euphemia UCAS");
-  pref("font.name-list.sans-serif.x-cans", "Euphemia UCAS");
-  pref("font.name-list.monospace.x-cans", "Menlo, Euphemia UCAS");
-
-  pref("font.name-list.serif.x-cyrillic", "Times New Roman");
-  pref("font.name-list.sans-serif.x-cyrillic", "Arial");
-  pref("font.name-list.monospace.x-cyrillic", "Menlo");
-
-  pref("font.name-list.serif.x-devanagari", "Kohinoor Devanagari, Devanagari Sangam MN");
-  pref("font.name-list.sans-serif.x-devanagari", "Kohinoor Devanagari, Devanagari Sangam MN");
-  pref("font.name-list.monospace.x-devanagari", "Menlo, Kohinoor Devanagari, Devanagari Sangam MN");
-
-  pref("font.name-list.serif.x-ethi", "Kefa");
-  pref("font.name-list.sans-serif.x-ethi", "Kefa");
-  pref("font.name-list.monospace.x-ethi", "Menlo, Kefa");
-
-  // XXX Is "SF Georgian" present/visible as standard?
-  pref("font.name-list.serif.x-geor", "SF Georgian");
-  pref("font.name-list.sans-serif.x-geor", "SF Georgian");
-  pref("font.name-list.monospace.x-geor", "Menlo, SF Georgian");
-
-  pref("font.name-list.serif.x-gujr", "Kohinoor Gujarati");
-  pref("font.name-list.sans-serif.x-gujr", "Kohinoor Gujarati");
-  pref("font.name-list.monospace.x-gujr", "Menlo, Kohinoor Gujarati");
-
-  // XXX Check spelling: "Mukta Mahee" or "MuktaMahee"?
-  pref("font.name-list.serif.x-guru", "Mukta Mahee");
-  pref("font.name-list.sans-serif.x-guru", "Mukta Mahee");
-  pref("font.name-list.monospace.x-guru", "Menlo, Mukta Mahee");
-
-  pref("font.name-list.serif.x-khmr", "Khmer Sangam MN");
-  pref("font.name-list.sans-serif.x-khmr", "Khmer Sangam MN");
-  pref("font.name-list.monospace.x-khmr", "Menlo, Khmer Sangam MN");
-
-  pref("font.name-list.serif.x-mlym", "Malayalam Sangam MN");
-  pref("font.name-list.sans-serif.x-mlym", "Malayalam Sangam MN");
-  pref("font.name-list.monospace.x-mlym", "Menlo, Malayalam Sangam MN");
-
-  pref("font.name-list.serif.x-orya", "Noto Sans Oriya");
-  pref("font.name-list.sans-serif.x-orya", "Noto Sans Oriya");
-  pref("font.name-list.monospace.x-orya", "Menlo, Noto Sans Oriya");
-
-  pref("font.name-list.serif.x-telu", "Kohinoor Telugu");
-  pref("font.name-list.sans-serif.x-telu", "Kohinoor Telugu");
-  pref("font.name-list.monospace.x-telu", "Menlo, Kohinoor Telugu");
-
-  pref("font.name-list.serif.x-knda", "Noto Sans Kannada");
-  pref("font.name-list.sans-serif.x-knda", "Noto Sans Kannada");
-  pref("font.name-list.monospace.x-knda", "Menlo, Noto Sans Kannada");
-
-  pref("font.name-list.serif.x-sinh", "Sinhala Sangam MN");
-  pref("font.name-list.sans-serif.x-sinh", "Sinhala Sangam MN");
-  pref("font.name-list.monospace.x-sinh", "Menlo, Sinhala Sangam MN");
-
-  pref("font.name-list.serif.x-tamil", "Tamil Sangam MN");
-  pref("font.name-list.sans-serif.x-tamil", "Tamil Sangam MN");
-  pref("font.name-list.monospace.x-tamil", "Menlo, Tamil Sangam MN");
-
-  pref("font.name-list.serif.x-tibt", "Kailasa");
-  pref("font.name-list.sans-serif.x-tibt", "Kailasa");
-  pref("font.name-list.monospace.x-tibt", "Menlo, Kailasa");
-
-  pref("font.name-list.serif.x-unicode", "Times New Roman");
-  pref("font.name-list.sans-serif.x-unicode", "Arial");
-  pref("font.name-list.monospace.x-unicode", "Menlo");
-
-  pref("font.name-list.serif.x-western", "Times New Roman");
-  pref("font.name-list.sans-serif.x-western", "Arial");
-  pref("font.name-list.monospace.x-western", "Menlo");
-
-  // XXX Is there an alternative that would be better for 'serif'?
-  pref("font.name-list.serif.zh-CN", "Times New Roman, PingFang SC");
-  pref("font.name-list.sans-serif.zh-CN", "Arial, PingFang SC");
-  pref("font.name-list.monospace.zh-CN", "Menlo, PingFang SC");
-
-  pref("font.name-list.serif.zh-TW", "Times New Roman, PingFang TC");
-  pref("font.name-list.sans-serif.zh-TW", "Arial, PingFang TC");
-  pref("font.name-list.monospace.zh-TW", "Menlo, PingFang TC");
-
-  pref("font.name-list.serif.zh-HK", "Times New Roman, PingFang HK");
-  pref("font.name-list.sans-serif.zh-HK", "Arial, PingFang HK");
-  pref("font.name-list.monospace.zh-HK", "Menlo, PingFang HK");
-
-  pref("font.name-list.serif.x-math", "STIX Two Math, Symbol, Apple Symbols");
-  pref("font.name-list.sans-serif.x-math", "Arial");
-  pref("font.name-list.monospace.x-math", "Menlo");
-
-#endif // XP_IOS
-
-#ifdef ANDROID
-  // Handled differently under Mac/Windows
-  pref("network.protocol-handler.warn-external.file", false);
-  pref("browser.drag_out_of_frame_style", 1);
-
-  // Middle-mouse handling
-  pref("middlemouse.paste", true);
-  pref("middlemouse.scrollbarPosition", true);
-
-  // Tab focus model bit field:
-  // 1 focuses text controls, 2 focuses other form elements, 4 adds links.
-  // Leave this at the default, 7, to match mozilla1.0-era user expectations.
-  // pref("accessibility.tabfocus", 1);
-
-  pref("helpers.global_mime_types_file", "/etc/mime.types");
-  pref("helpers.global_mailcap_file", "/etc/mailcap");
-  pref("helpers.private_mime_types_file", "~/.mime.types");
-  pref("helpers.private_mailcap_file", "~/.mailcap");
-#endif // ANDROID
-
-#if !defined(ANDROID) && !defined(XP_MACOSX) && defined(XP_UNIX)
   // Handled differently under Mac/Windows
   pref("network.protocol-handler.warn-external.file", false);
   pref("browser.drag_out_of_frame_style", 1);
@@ -2829,194 +2147,10 @@ pref("font.size.monospace.x-math", 13);
   // snooper.  So, let's use true for its default value.
   pref("intl.ime.hack.uim.using_key_snooper", true);
 
-#endif // !ANDROID && !XP_MACOSX && XP_UNIX
 
-#if defined(ANDROID)
 
-  pref("font.size.monospace.ar", 12);
-
-  pref("font.default.el", "sans-serif");
-  pref("font.size.monospace.el", 12);
-
-  pref("font.size.monospace.he", 12);
-
-  pref("font.default.x-cyrillic", "sans-serif");
-  pref("font.size.monospace.x-cyrillic", 12);
-
-  pref("font.default.x-unicode", "sans-serif");
-  pref("font.size.monospace.x-unicode", 12);
-
-  pref("font.default.x-western", "sans-serif");
-  pref("font.size.monospace.x-western", 12);
-
-#endif // ANDROID
-
-#if defined(ANDROID)
-  // We use the bundled Charis SIL Compact as serif font for Firefox for Android
-
-  pref("font.name-list.emoji", "SamsungColorEmoji, Noto Color Emoji, Noto Color Emoji Flags");
-
-  pref("font.name-list.serif.ar", "Noto Naskh Arabic, Noto Serif, Droid Serif");
-  pref("font.name-list.sans-serif.ar", "Noto Naskh Arabic, Roboto, Google Sans, Droid Sans");
-  pref("font.name-list.monospace.ar", "Noto Naskh Arabic");
-
-  pref("font.name-list.serif.el", "Droid Serif, Noto Serif"); // not Charis SIL Compact, only has a few Greek chars
-  pref("font.name-list.sans-serif.el", "Roboto, Google Sans, Droid Sans");
-  pref("font.name-list.monospace.el", "Droid Sans Mono");
-
-  pref("font.name-list.serif.he", "Droid Serif, Noto Serif, Noto Serif Hebrew");
-  pref("font.name-list.sans-serif.he", "Roboto, Google Sans, Noto Sans Hebrew, Droid Sans Hebrew, Droid Sans, Arial");
-  pref("font.name-list.monospace.he", "Droid Sans Mono");
-
-  pref("font.name-list.serif.ja", "Charis SIL Compact, Noto Serif CJK JP, Noto Serif, Droid Serif");
-  pref("font.name-list.sans-serif.ja", "Roboto, Google Sans, Droid Sans, MotoyaLMaru, MotoyaLCedar, Noto Sans JP, Noto Sans CJK JP, SEC CJK JP, Droid Sans Japanese");
-  pref("font.name-list.monospace.ja", "MotoyaLMaru, MotoyaLCedar, Noto Sans Mono CJK JP, SEC Mono CJK JP, Droid Sans Mono");
-
-  pref("font.name-list.serif.ko", "Charis SIL Compact, Noto Serif CJK KR, Noto Serif, Droid Serif, HYSerif");
-  pref("font.name-list.sans-serif.ko", "Roboto, Google Sans, SmartGothic, NanumGothic, Noto Sans KR, Noto Sans CJK KR, One UI Sans KR VF, SamsungKorean_v2.0, SEC CJK KR, DroidSansFallback, Droid Sans Fallback");
-  pref("font.name-list.monospace.ko", "Droid Sans Mono, Noto Sans Mono CJK KR, SEC Mono CJK KR");
-
-  pref("font.name-list.serif.th", "Charis SIL Compact, Noto Serif, Noto Serif Thai, Droid Serif");
-  pref("font.name-list.sans-serif.th", "Roboto, Google Sans, Noto Sans Thai, Droid Sans Thai, Droid Sans");
-  pref("font.name-list.monospace.th", "Droid Sans Mono");
-
-  pref("font.name-list.serif.x-armn", "Noto Serif Armenian");
-  pref("font.name-list.sans-serif.x-armn", "Noto Sans Armenian");
-
-  pref("font.name-list.serif.x-beng", "Noto Serif Bengali");
-  pref("font.name-list.sans-serif.x-beng", "Noto Sans Bengali");
-
-  pref("font.name-list.serif.x-cyrillic", "Charis SIL Compact, Noto Serif, Droid Serif");
-  pref("font.name-list.sans-serif.x-cyrillic", "Roboto, Google Sans, Droid Sans");
-  pref("font.name-list.monospace.x-cyrillic", "Droid Sans Mono");
-
-  pref("font.name-list.serif.x-devanagari", "Noto Serif Devanagari");
-  pref("font.name-list.sans-serif.x-devanagari", "Noto Sans Devanagari");
-
-  pref("font.name-list.serif.x-ethi", "Noto Serif Ethiopic");
-  pref("font.name-list.sans-serif.x-ethi", "Noto Sans Ethiopic");
-
-  pref("font.name-list.serif.x-geor", "Noto Serif Georgian");
-  pref("font.name-list.sans-serif.x-geor", "Noto Sans Georgian");
-
-  pref("font.name-list.serif.x-gujr", "Noto Serif Gujarati");
-  pref("font.name-list.sans-serif.x-gujr", "Noto Sans Gujarati");
-
-  pref("font.name-list.serif.x-guru", "Noto Serif Gurmukhi");
-  pref("font.name-list.sans-serif.x-guru", "Noto Sans Gurmukhi");
-
-  pref("font.name-list.serif.x-khmr", "Noto Serif Khmer");
-  pref("font.name-list.sans-serif.x-khmr", "Noto Sans Khmer");
-
-  pref("font.name-list.serif.x-knda", "Noto Serif Kannada");
-  pref("font.name-list.sans-serif.x-knda", "Noto Sans Kannada");
-
-  pref("font.name-list.serif.x-mlym", "Noto Serif Malayalam");
-  pref("font.name-list.sans-serif.x-mlym", "Noto Sans Malayalam");
-
-  pref("font.name-list.sans-serif.x-orya", "Noto Sans Oriya");
-
-  pref("font.name-list.serif.x-sinh", "Noto Serif Sinhala");
-  pref("font.name-list.sans-serif.x-sinh", "Noto Sans Sinhala");
-
-  pref("font.name-list.serif.x-tamil", "Noto Serif Tamil");
-  pref("font.name-list.sans-serif.x-tamil", "Noto Sans Tamil");
-
-  pref("font.name-list.serif.x-telu", "Noto Serif Telugu");
-  pref("font.name-list.sans-serif.x-telu", "Noto Sans Telugu");
-
-  pref("font.name-list.serif.x-tibt", "Noto Serif Tibetan");
-  pref("font.name-list.sans-serif.x-tibt", "Noto Sans Tibetan");
-
-  pref("font.name-list.serif.x-unicode", "Charis SIL Compact, Noto Serif, Droid Serif");
-  pref("font.name-list.sans-serif.x-unicode", "Roboto, Google Sans, Droid Sans");
-  pref("font.name-list.monospace.x-unicode", "Droid Sans Mono");
-  pref("font.name-list.cursive.x-unicode", "Dancing Script");
-
-  pref("font.name-list.serif.x-western", "Charis SIL Compact, Noto Serif, Droid Serif");
-  pref("font.name-list.sans-serif.x-western", "Roboto, Google Sans, Droid Sans");
-  pref("font.name-list.monospace.x-western", "Droid Sans Mono");
-  pref("font.name-list.cursive.x-western", "Dancing Script");
-
-  pref("font.name-list.serif.zh-CN", "Charis SIL Compact, Noto Serif CJK SC, Noto Serif, Droid Serif, Droid Sans Fallback");
-  pref("font.name-list.sans-serif.zh-CN", "Roboto, Google Sans, Droid Sans, Noto Sans SC, Noto Sans CJK SC, SEC CJK SC, Droid Sans Fallback");
-  pref("font.name-list.monospace.zh-CN", "Droid Sans Mono, Noto Sans Mono CJK SC, SEC Mono CJK SC, Noto Sans CJK SC, MiSans VF, MiSans, Droid Sans Fallback");
-
-  pref("font.name-list.serif.zh-HK", "Charis SIL Compact, Noto Serif CJK TC, Noto Serif, Droid Serif, Droid Sans Fallback");
-  pref("font.name-list.sans-serif.zh-HK", "Roboto, Google Sans, Droid Sans, Noto Sans TC, Noto Sans SC, Noto Sans CJK TC, SEC CJK TC, Droid Sans Fallback");
-  pref("font.name-list.monospace.zh-HK", "Droid Sans Mono, Noto Sans Mono CJK TC, SEC Mono CJK TC, Noto Sans CJK TC, MiSans TC VF, MiSans TC, Droid Sans Fallback");
-
-  pref("font.name-list.serif.zh-TW", "Charis SIL Compact, Noto Serif CJK TC, Noto Serif, Droid Serif, Droid Sans Fallback");
-  pref("font.name-list.sans-serif.zh-TW", "Roboto, Google Sans, Droid Sans, Noto Sans TC, Noto Sans SC, Noto Sans CJK TC, SEC CJK TC, Droid Sans Fallback");
-  pref("font.name-list.monospace.zh-TW", "Droid Sans Mono, Noto Sans Mono CJK TC, SEC Mono CJK TC, Noto Sans CJK TC, MiSans TC VF, MiSans TC, Droid Sans Fallback");
-
-  pref("font.name-list.serif.x-math", "Latin Modern Math, STIX Two Math, XITS Math, Cambria Math, Libertinus Math, DejaVu Math TeX Gyre, TeX Gyre Bonum Math, TeX Gyre Pagella Math, TeX Gyre Schola, TeX Gyre Termes Math, STIX Math, Asana Math, STIXGeneral, DejaVu Serif, DejaVu Sans, Charis SIL Compact");
-  pref("font.name-list.sans-serif.x-math", "Roboto, Google Sans");
-  pref("font.name-list.monospace.x-math", "Droid Sans Mono");
-
-#endif
 
 pref("signon.debug", false);
-#if defined(MOZ_PASSWORD_MANAGER) || defined(MOZ_FORM_AUTOFILL) || defined(MOZ_FIREFOX_RELAY)
-// Login Manager prefs
-pref("signon.rememberSignons",              true);
-pref("signon.autofillForms",                true);
-pref("signon.autofillForms.autocompleteOff", true);
-pref("signon.autofillForms.http",           false);
-pref("signon.autologin.proxy",              false);
-pref("signon.capture.inputChanges.enabled", true);
-pref("signon.formlessCapture.enabled",      true);
-pref("signon.formRemovalCapture.enabled",   true);
-pref("signon.generation.available",               true);
-#ifdef MOZ_PASSWORD_RULES
-pref("signon.improvedPasswordRules.enabled", true);
-#endif
-pref("signon.backup.enabled",               true);
-pref("signon.generation.confidenceThreshold",     "0.75");
-pref("signon.generation.enabled",                 true);
-pref("signon.passwordEditCapture.enabled",        false);
-pref("signon.privateBrowsingCapture.enabled",     true);
-pref("signon.storeWhenAutocompleteOff",     true);
-pref("signon.userInputRequiredToCapture.enabled", true);
-pref("signon.usernameOnlyForm.lookupThreshold",  5);
-pref("signon.recipes.path", "resource://app/defaults/settings/main/password-recipes.json");
-pref("signon.recipes.remoteRecipes.enabled", true);
-pref("signon.relatedRealms.enabled", false);
-pref("signon.schemeUpgrades",                     true);
-pref("signon.includeOtherSubdomainsInLookup",     true);
-// This temporarily prevents the primary password to reprompt for autocomplete.
-pref("signon.masterPasswordReprompt.timeout_ms", 900000); // 15 Minutes
-pref("signon.showAutoCompleteFooter",             false);
-#ifdef MOZ_FIREFOX_RELAY
-pref("signon.firefoxRelay.base_url", "https://relay.firefox.com/api/v1/");
-pref("signon.firefoxRelay.learn_more_url", "https://support.mozilla.org/1/firefox/%VERSION%/%OS%/%LOCALE%/firefox-relay-integration");
-pref("signon.firefoxRelay.manage_url", "https://relay.firefox.com/accounts/profile/?utm_medium=firefox-desktop&utm_source=modal&utm_campaign=limit&utm_content=manage-masks-global");
-pref("signon.firefoxRelay.terms_of_service_url", "https://www.mozilla.org/%LOCALE%/about/legal/terms/subscription-services/");
-pref("signon.firefoxRelay.privacy_policy_url", "https://www.mozilla.org/%LOCALE%/privacy/subscription-services/");
-pref("signon.signupDetection.confidenceThreshold",     "0.75");
-#endif
-
-// Logins Rust storage backend is enabled by default
-#if MOZ_UPDATE_CHANNEL != release && MOZ_UPDATE_CHANNEL != esr
-  pref("signon.storage.rust.enabled", true);
-#else
-  pref("signon.storage.rust.enabled", false);
-#endif
-// Kill switch for restoring logins out of a deactivated Rust backend.
-pref("signon.storage.rust.restoreEnabled", true);
-// Stop prompting for the primary password at startup to migrate after this
-// many canceled prompts; 0 means no limit.
-pref("signon.storage.rust.maxPrimaryPasswordDeferrals", 3);
-// The following four prefs are managed by Fx internally:
-pref("signon.storage.rust.active", false);
-pref("signon.storage.rust.migrationAttempts", 0);
-pref("signon.storage.rust.restoreAttempts", 0);
-pref("signon.storage.rust.restoreAttemptsVersion", 0);
-pref("signon.storage.rust.restoreVersion", 0);
-pref("signon.storage.rust.restoreTargetVersion", 1);
-pref("signon.storage.rust.primaryPasswordDeferrals", 0);
-
-#endif
 
 // Satchel (Form Manager) prefs
 pref("browser.formfill.debug",            false);
@@ -3055,38 +2189,24 @@ pref("network.tcp.keepalive.enabled", true);
 pref("network.tcp.keepalive.idle_time", 600); // seconds; 10 mins
 // Default timeout for retransmission of unack'd keepalive probes.
 // Win and Linux only; not configurable on Mac.
-#if defined(XP_UNIX) && !defined(XP_MACOSX) || defined(XP_WIN)
   pref("network.tcp.keepalive.retry_interval", 1); // seconds
-#endif
 // Default maximum probe retransmissions.
 // Linux only; not configurable on Win and Mac; fixed at 10 and 8 respectively.
-#if defined(XP_UNIX) && !defined(XP_MACOSX)
   pref("network.tcp.keepalive.probe_count", 4);
-#endif
 
-#ifdef MOZ_WIDGET_GTK
   pref("widget.disable-workspace-management", false);
-#endif
 
 // All the Geolocation preferences are here.
 //
-#if !defined(ANDROID) && !defined(XP_WIN)
   pref("geo.provider.network.url", "https://www.googleapis.com/geolocation/v1/geolocate?key=%GOOGLE_LOCATION_SERVICE_API_KEY%&solution_channel=%OS%");
 
   // Timeout to wait before sending the location request.
   pref("geo.provider.network.timeToWaitBeforeSending", 5000);
   // Timeout for outbound network geolocation provider.
   pref("geo.provider.network.timeout", 60000);
-#endif
 
-#ifdef XP_MACOSX
-  pref("geo.provider.use_corelocation", true);
-#endif
 
 // Set to false if things are really broken.
-#ifdef XP_WIN
-  pref("geo.provider.ms-windows-location", true);
-#endif
 
 // Region
 pref("browser.region.log", false);
@@ -3132,9 +2252,6 @@ pref("extensions.webextensions.ExtensionStorageIDB.enabled", true);
 // Whether to allow the inline options browser in HTML about:addons page.
 pref("extensions.htmlaboutaddons.inline-options.enabled", true);
 // Show recommendations on the extension and theme list views.
-#ifdef MOZ_ADDON_RECOMMENDATIONS
-pref("extensions.htmlaboutaddons.recommendations.enabled", true);
-#endif
 
 // Whether the Nova Themes picker should be enabled in the about:addons page.
 // (disabled by default here, so that other applications embedding Gecko
@@ -3143,13 +2260,7 @@ pref("extensions.htmlaboutaddons.recommendations.enabled", true);
 pref("browser.aboutaddons.novaThemesPickerEnabled", false);
 
 // The URL for the privacy policy related to recommended add-ons.
-#ifdef MOZ_ADDON_RECOMMENDATIONS
-pref("extensions.recommendations.privacyPolicyUrl", "");
-#endif
 // The URL for a recommended theme, shown on the theme page in about:addons.
-#ifdef MOZ_ADDON_RECOMMENDATIONS
-pref("extensions.recommendations.themeRecommendationUrl", "");
-#endif
 
 // Add-on content security policies.
 pref("extensions.webextensions.base-content-security-policy", "script-src 'self' https://* http://localhost:* http://127.0.0.1:* moz-extension: blob: filesystem: 'unsafe-eval' 'wasm-unsafe-eval' 'unsafe-inline';");
@@ -3166,18 +2277,9 @@ pref("network.buffer.cache.size",  32768);
 pref("dom.webnotifications.requireinteraction.count", 3);
 
 // DOM full-screen API.
-#ifdef XP_MACOSX
-  // Whether to use macOS native full screen for Fullscreen API
-  pref("full-screen-api.macos-native-full-screen", true);
-#endif
 // transition duration of fade-to-black and fade-from-black, unit: ms
-#ifndef MOZ_WIDGET_GTK
-  pref("full-screen-api.transition-duration.enter", "200 200");
-  pref("full-screen-api.transition-duration.leave", "200 200");
-#else
   pref("full-screen-api.transition-duration.enter", "0 0");
   pref("full-screen-api.transition-duration.leave", "0 0");
-#endif
 // timeout for black screen in fullscreen transition, unit: ms
 pref("full-screen-api.transition.timeout", 1000);
 // time for the warning box stays on the screen before sliding out, unit: ms
@@ -3252,17 +2354,6 @@ pref("network.connectivity-service.DNSv6.domain", "example.org");
 pref("network.connectivity-service.DNS_HTTPS.domain", "cloudflare-dns.com");
 pref("network.connectivity-service.IPv4.url", "http://firefox-portal-detection.com/success.txt?ipv4");
 pref("network.connectivity-service.IPv6.url", "http://firefox-portal-detection.com/success.txt?ipv6");
-
-pref("network.trr.uri", "");
-// credentials to pass to DOH end-point
-pref("network.trr.credentials", "");
-pref("network.trr.custom_uri", "");
-// Before TRR is widely used the NS record for this host is fetched
-// from the DOH end point to ensure proper configuration
-pref("network.trr.confirmationNS", "example.com");
-// Comma separated list of domains that we should not use TRR for
-pref("network.trr.excluded-domains", "");
-pref("network.trr.builtin-excluded-domains", "localhost,local");
 
 // This preference controls if LNA blocking should be tied to ETP strict modes.
 // Used for progressive rollout of LNA for ETP strict users
@@ -3377,7 +2468,6 @@ pref("browser.safebrowsing.downloads.remote.block_potentially_unwanted", true);
 pref("browser.safebrowsing.downloads.remote.block_uncommon",             true);
 
 // Android SafeBrowsing's configuration is in ContentBlocking.java, keep in sync.
-#ifndef MOZ_WIDGET_ANDROID
 
 // Google Safe Browsing provider (legacy)
 pref("browser.safebrowsing.provider.google.pver", "2.2");
@@ -3414,7 +2504,6 @@ pref("browser.safebrowsing.provider.google5.reportMalwareMistakeURL", "https://%
 pref("browser.safebrowsing.provider.google5.advisoryURL", "https://developers.google.com/safe-browsing/v4/advisory");
 pref("browser.safebrowsing.provider.google5.advisoryName", "Google Safe Browsing");
 
-#endif // ifndef MOZ_WIDGET_ANDROID
 
 pref("browser.safebrowsing.reportPhishURL", "https://%LOCALE%.phish-report.mozilla.com/?url=");
 
@@ -3433,14 +2522,6 @@ pref("browser.safebrowsing.provider.mozilla.lists.content", "moz-full");
 // The table and global pref for blocking URIs
 pref("urlclassifier.blockedTable", "moztest-block-simple");
 
-#ifdef XP_MACOSX
-  #if !defined(RELEASE_OR_BETA) || defined(DEBUG)
-    // In non-release builds we crash by default on insecure text input (when a
-    // password editor has focus but secure event input isn't enabled).  The
-    // following pref, when turned on, disables this behavior.  See bug 1188425.
-    pref("intl.allow-insecure-text-input", false);
-  #endif
-#endif // XP_MACOSX
 
 // Search service settings
 pref("browser.search.log", false);
@@ -3537,11 +2618,7 @@ pref("reader.custom_colors.selection-highlight", "");
 // Whether to use a vertical or horizontal toolbar.
 pref("reader.toolbar.vertical", true);
 
-#if !defined(ANDROID)
   pref("narrate.enabled", true);
-#else
-  pref("narrate.enabled", false);
-#endif
 
 pref("narrate.test", false);
 pref("narrate.rate", 0);
@@ -3587,89 +2664,6 @@ pref("browser.storageManager.pressureNotification.usageThresholdGB", 5);
 
 pref("browser.sanitizer.loglevel", "Warn");
 
-// Enable Firefox translations powered by the Bergamot translations
-// engine https://browser.mt/. See Bug 971044. Note that this pref can be turned
-// on in different apps like Firefox Desktop, even if it's disabled by default here.
-pref("browser.translations.enable", false);
-// Enable Firefox Select translations powered by the Bergamot translations
-// engine https://browser.mt/. Note that this pref can be turned on in different apps
-// like Firefox Desktop, even if it's disabled by default here.
-pref("browser.translations.select.enable", false);
-// Set to "All" to see all logs, which are useful for debugging. Set to "Info" to see
-// the application logic logs, and not all of the translated messages, which can be
-// slow and overwhelming.
-pref("browser.translations.logLevel", "Error");
-// The BCP-47 language tags of the most recently translated-into target language.
-// This preference is considered when offering a specific language to translate into,
-// but is not considered as a "known" language when deciding whether to offer Translations at all.
-pref("browser.translations.mostRecentTargetLanguages", "");
-// A comma-separated list of BCP-47 language tags that affect the behavior of translations.
-// Languages listed in the alwaysTranslateLanguages list will trigger auto-translate on page load.
-pref("browser.translations.alwaysTranslateLanguages", "");
-// A comma-separated list of BCP-47 language tags that affect the behavior of translations.
-// Languages listed in the neverTranslateLanguages list will signal that the translations button
-// and menus should not be displayed automatically when visiting pages in those languages.
-pref("browser.translations.neverTranslateLanguages", "");
-// By default the translations engine on about:translations uses text for translation,
-// and the full page translations uses HTML. Set this pref to true to use the HTML
-// translation behavior on about:translations. Requires a page refresh.
-pref("browser.translations.useHTML", false);
-// Automatically popup an offer to translate on sites.
-pref("browser.translations.automaticallyPopup", true);
-// Simulate the behavior of using a device that does not support the translations engine.
-// Requires restart.
-// Enables or disables the usage of lexical shortlisting for the translation models.
-// Using a lexical shortlist will increase translation speed, but may reduce quality.
-pref("browser.translations.useLexicalShortlist", false);
-pref("browser.translations.simulateUnsupportedEngine", false);
-// The translations code relies on asynchronous network request. Chaos mode simulates
-// flaky and slow network connections, so that the UI may be manually tested. The
-// "chaos.errors" makes network requests fail, while "timeoutMS" randomly times out
-// between 0ms and the timeoutMS provided.
-pref("browser.translations.chaos.errors", false);
-pref("browser.translations.chaos.timeoutMS", 0);
-
-// AI controls
-pref("browser.ai.control.default", "available");
-pref("browser.ai.control.translations", "default");
-pref("browser.ai.control.pdfjsAltText", "default");
-pref("browser.ai.control.smartTabGroups", "default");
-pref("browser.ai.control.linkPreviewKeyPoints", "default");
-pref("browser.ai.control.sidebarChatbot", "default");
-pref("browser.ai.control.smartWindow", "default");
-pref("browser.ai.control.speechRecognition", "default");
-
-// Enable the experimental machine learning inference engine.
-pref("browser.ml.enable", true);
-// Set to "All" to see all logs, which are useful for debugging.
-pref("browser.ml.logLevel", "Error");
-// Model hub root URL used to download models.
-pref("browser.ml.modelHubRootUrl", "https://model-hub.mozilla.org/");
-// Model URL template
-pref("browser.ml.modelHubUrlTemplate", "{model}/{revision}");
-// Maximum disk size for ML model cache (in GiB)
-pref("browser.ml.modelCacheMaxSize", 4);
-// Model cache timeout in ms
-pref("browser.ml.modelCacheTimeout", 120000);
-// Route llama.cpp inference to the HWInference utility process
-pref("browser.ml.llama.hwInference", true);
-// Minimal Physical RAM required in GiB
-pref("browser.ml.minimumPhysicalMemory", 3);
-// Check for memory before running
-pref("browser.ml.checkForMemory", true);
-// Allowed overrides for various ml features
-pref("browser.ml.overridePipelineOptions", "{}");
-// How long the PageExtractor waits for a headless page load, in ms.
-pref("browser.ml.pageExtractor.headlessTimeoutMs", 15000);
-
-// Extract video metadata and the transcript from YouTube watch pages during
-// page extraction.
-pref("browser.pageextractor.youtube.enabled", true);
-
-// How long, in milliseconds, to wait for the YouTube transcript panel to render
-// after it is opened before giving up and returning metadata alone.
-pref("browser.pageextractor.youtube.timeoutMs", 3000);
-
 // When a user cancels this number of authentication dialogs coming from
 // a single web page in a row, all following authentication dialogs will
 // be blocked (automatically canceled) for that page. The counter resets
@@ -3705,11 +2699,7 @@ pref("toolkit.aboutProcesses.profileDuration", 5);
 // uploads it directly to the cloud storage, providing the URL.
 // On Android, it's not currently possible to capture a profile this way,
 // therefore the profile is uploaded by default.
-#if !defined(MOZ_WIDGET_ANDROID)
   pref("toolkit.aboutLogging.uploadProfileToCloud", false);
-#else
-  pref("toolkit.aboutLogging.uploadProfileToCloud", true);
-#endif
 // The pref "toolkit.aboutlogging.uploadProfileUrl" can also be set to change
 // the upload endpoint. The comment below shows the default value. It's not
 // defined usually because we don't expect our users, even advanced, to change
@@ -3743,115 +2733,18 @@ pref("toolkit.legacyUserProfileCustomizations.stylesheets", false);
 #endif
 
 #ifdef MOZ_SERVICES_HEALTHREPORT
-  #if !defined(ANDROID)
     pref("datareporting.healthreport.infoURL", "https://www.mozilla.org/legal/privacy/firefox.html#health-report");
 
     // Health Report is enabled by default on all channels.
     // Do note that the toggle on Fenix and Focus does NOT reflect to this pref.
     pref("datareporting.healthreport.uploadEnabled", true);
     pref("datareporting.usage.uploadEnabled", true);
-  #endif
 #endif
 
 pref("services.common.log.logger.rest.request", "Debug");
 pref("services.common.log.logger.rest.response", "Debug");
 pref("services.common.log.logger.tokenserverclient", "Debug");
 
-#ifdef MOZ_SERVICES_SYNC
-  pref("services.sync.lastversion", "firstrun");
-  pref("services.sync.sendVersionInfo", true);
-
-  pref("services.sync.scheduler.idleInterval", 3600);  // 1 hour
-  pref("services.sync.scheduler.activeInterval", 600);   // 10 minutes
-  pref("services.sync.scheduler.immediateInterval", 90);    // 1.5 minutes
-  pref("services.sync.scheduler.idleTime", 300);   // 5 minutes
-
-  pref("services.sync.scheduler.fxa.singleDeviceInterval", 3600); // 1 hour
-
-  // Note that new engines are typically added with a default of disabled, so
-  // when an existing sync user gets the Firefox upgrade that supports the engine
-  // it starts as disabled until the user has explicitly opted in.
-  // The sync "create account" process typically *will* offer these engines, so
-  // they may be flipped to enabled at that time.
-  pref("services.sync.engine.addons", true);
-  pref("services.sync.engine.addresses", false);
-  pref("services.sync.engine.bookmarks", true);
-  pref("services.sync.engine.creditcards", false);
-  pref("services.sync.engine.history", true);
-  pref("services.sync.engine.passwords", true);
-  pref("services.sync.engine.prefs", true);
-  pref("services.sync.engine.tabs", true);
-  pref("services.sync.engine.tabs.filteredSchemes", "about|resource|chrome|file|blob|moz-extension|data");
-
-  // The addresses and CC engines might not actually be available at all.
-  pref("services.sync.engine.addresses.available", false);
-  pref("services.sync.engine.creditcards.available", false);
-
-  pref("services.sync.perDeviceEngineChoices", false);
-
-  // If true, add-on sync ignores changes to the user-enabled flag. This
-  // allows people to have the same set of add-ons installed across all
-  // profiles while maintaining different enabled states.
-  pref("services.sync.addons.ignoreUserEnabledChanges", false);
-
-  // Comma-delimited list of hostnames to trust for add-on install.
-  pref("services.sync.addons.trustedSourceHostnames", "addons.mozilla.org");
-
-  pref("services.sync.log.appender.console", "Fatal");
-  pref("services.sync.log.appender.dump", "Error");
-  pref("services.sync.log.appender.file.level", "Trace");
-  pref("services.sync.log.appender.file.logOnError", true);
-  #if defined(NIGHTLY_BUILD)
-    pref("services.sync.log.appender.file.logOnSuccess", true);
-  #else
-    pref("services.sync.log.appender.file.logOnSuccess", false);
-  #endif
-  pref("services.sync.log.appender.file.maxErrorAge", 864000); // 10 days
-
-  // The default log level for all "Sync.*" logs. Adjusting this pref will
-  // adjust the level for *all* Sync logs (except engines, and that's only
-  // because we supply a default for the engines below.)
-  pref("services.sync.log.logger", "Debug");
-
-  // Prefs for Sync engines can be controlled globally or per-engine.
-  // We only define the global level here, but manually creating prefs
-  // like "services.sync.log.logger.engine.bookmarks" will control just
-  // that engine.
-  pref("services.sync.log.logger.engine", "Debug");
-  pref("services.sync.log.cryptoDebug", false);
-
-  pref("services.sync.telemetry.submissionInterval", 43200); // 12 hours in seconds
-  pref("services.sync.telemetry.maxPayloadCount", 500);
-
-  // We consider validation this frequently. After considering validation, even
-  // if we don't end up validating, we won't try again unless this much time has passed.
-  pref("services.sync.engine.bookmarks.validation.interval", 86400); // 24 hours in seconds
-  pref("services.sync.engine.passwords.validation.interval", 86400); // 24 hours in seconds
-
-  // We only run validation `services.sync.validation.percentageChance` percent of
-  // the time, even if it's been the right amount of time since the last validation,
-  // and you meet the maxRecord checks.
-  pref("services.sync.engine.bookmarks.validation.percentageChance", 10);
-  pref("services.sync.engine.passwords.validation.percentageChance", 10);
-
-  // We won't validate an engine if it has more than this many records on the server.
-  pref("services.sync.engine.bookmarks.validation.maxRecords", 1000);
-  pref("services.sync.engine.passwords.validation.maxRecords", 1000);
-
-  // The maximum number of immediate resyncs to trigger for changes made during
-  // a sync.
-  pref("services.sync.maxResyncs", 1);
-
-  // The URL of the Firefox Accounts auth server backend
-  pref("identity.fxaccounts.auth.uri", "https://api.accounts.firefox.com/v1");
-
-  // Authenticate FxA token requests with the auth-server's typed Bearer scheme
-  // instead of Hawk. Kill-switch for the Hawk-to-Bearer migration.
-  pref("identity.fxaccounts.auth.useBearer", true);
-
-  // Percentage chance we skip an extension storage sync (kinto life support).
-  pref("services.sync.extension-storage.skipPercentageChance", 50);
-#endif // MOZ_SERVICES_SYNC
 
 #if defined(ENABLE_WEBDRIVER)
   // WebDriver is a remote control interface that enables introspection and
@@ -3877,7 +2770,7 @@ pref("services.common.log.logger.tokenserverclient", "Debug");
   // Enable WebDriver BiDi experimental commands and events.
   #if defined(NIGHTLY_BUILD)
     pref("remote.experimental.enabled", true);
-  #else
+#else
     pref("remote.experimental.enabled", false);
   #endif
 
@@ -4024,26 +2917,14 @@ pref("security.storage.encryption.sqlite.enabled", false, locked);
 // is not being used in form autofill, but need to exist for migration purposes.
 pref("extensions.formautofill.available", "detect");
 
-#if !defined(ANDROID)
   #if MOZ_UPDATE_CHANNEL != release && MOZ_UPDATE_CHANNEL != esr
     pref("extensions.formautofill.addresses.supported", "on");
-  #else
+#else
     pref("extensions.formautofill.addresses.supported", "detect");
   #endif
-#else
-pref("extensions.formautofill.addresses.supported", "detect");
-#endif
 
 // Use ML for address form field detection.
-#if defined(XP_WIN) || defined(XP_MACOSX)
-  #if MOZ_UPDATE_CHANNEL != release && MOZ_UPDATE_CHANNEL != esr
-    pref("extensions.formautofill.useml", true);
-  #else
-    pref("extensions.formautofill.useml", false);
-  #endif
-#else
 pref("extensions.formautofill.useml", false);
-#endif
 
 // Set at runtime once we have asked the inference process whether the native
 // ONNX runtime is available. Until then we stay on the regex heuristics.
@@ -4094,14 +2975,8 @@ pref("extensions.formautofill.useml.modelVersion", "");
 pref("extensions.formautofill.addresses.enabled", true);
 pref("extensions.formautofill.addresses.capture.enabled", true);
 
-#if defined(ANDROID)
-  // On android we have custom logic to control this. Ideally we should use nimbus there as well.
-  // https://github.com/mozilla-mobile/firefox-android/blob/d566743ea0f041ce27c1204da903de380f96b46e/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt#L1502-L1510
-  pref("extensions.formautofill.addresses.experiments.enabled", true);
-#else
   // Whether address autofill is enabled or not ( this is set via Nimbus )
   pref("extensions.formautofill.addresses.experiments.enabled", false);
-#endif
 pref("extensions.formautofill.addresses.ignoreAutocompleteOff", true);
 // Supported countries need to follow ISO 3166-1 to align with "browser.search.region"
 pref("extensions.formautofill.addresses.supportedCountries", "US,CA,GB,FR,DE,BR,ES,JP,AT,IN,IT,PL,AU,NL");
@@ -4240,12 +3115,6 @@ pref("privacy.fingerprintingProtection.WebCompatService.logLevel", "Error");
 // To test strip on share site specific parameters by enabling a different list to be used
 pref("privacy.query_stripping.strip_on_share.enableTestMode", false);
 
-#if defined(MOZ_BACKGROUNDTASKS) && defined(ENABLE_TESTS)
-  // Test prefs to verify background tasks inheret and override gecko prefs
-  // correctly.
-  pref("toolkit.backgroundtasks.tests.geckoPrefsInherited", 17);
-  pref("toolkit.backgroundtasks.tests.geckoPrefsOverriden", 18);
-#endif
 
 // Captcha Detection
 pref("captchadetection.loglevel", "Warn");
@@ -4267,6 +3136,3 @@ pref("general.smoothScroll", true, sticky);
 // executable filenames are derived from the branding. The plist files could
 // always be used, but reading the executable names from the plist requires
 // extra library calls so by default we'll use compile-time brand macros.
-#if defined(MOZ_ARTIFACT_BUILDS) && defined(XP_MACOSX)
-  pref("dom.ipc.processLaunch.useMacPlists", true);
-#endif

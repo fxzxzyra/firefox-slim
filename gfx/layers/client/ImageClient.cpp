@@ -31,10 +31,6 @@
 #include "nsISupportsImpl.h"   // for Image::Release, etc
 #include "nsRect.h"            // for mozilla::gfx::IntRect
 
-#ifdef MOZ_WIDGET_ANDROID
-#  include "mozilla/layers/AndroidImageReader.h"
-#endif
-
 namespace mozilla {
 namespace layers {
 
@@ -115,23 +111,6 @@ already_AddRefed<TextureClient> ImageClient::CreateTextureClientForImage(
     if (!status) {
       return nullptr;
     }
-#ifdef MOZ_WIDGET_ANDROID
-  } else if (aImage->GetFormat() == ImageFormat::SURFACE_TEXTURE) {
-    gfx::IntSize size = aImage->GetSize();
-    SurfaceTextureImage* typedImage = aImage->AsSurfaceTextureImage();
-    texture = AndroidSurfaceTextureData::CreateTextureClient(
-        typedImage->GetHandle(), size, typedImage->GetContinuous(),
-        typedImage->GetOriginPos(), typedImage->GetHasAlpha(),
-        typedImage->GetForceBT709ColorSpace(),
-        typedImage->GetTransformOverride(),
-        aKnowsCompositor->GetTextureForwarder().get(), TextureFlags::DEFAULT);
-  } else if (aImage->GetFormat() == ImageFormat::ANDROID_IMAGE_READER) {
-    AndroidImageReaderImage* typedImage = aImage->AsAndroidImageReaderImage();
-    texture = AndroidImageReaderImageTextureData::CreateTextureClient(
-        typedImage->mImageReaderId, typedImage->mFrameId, typedImage->mSize,
-        typedImage->GetOriginPos(), typedImage->mHasAlpha,
-        aKnowsCompositor->GetTextureForwarder().get(), TextureFlags::DEFAULT);
-#endif
   } else {
     RefPtr<gfx::SourceSurface> surface = aImage->GetAsSourceSurface();
     MOZ_ASSERT(surface);
@@ -249,8 +228,6 @@ bool ImageClientSingle::UpdateImage(ImageContainer* aContainer) {
     Buffer* newBuf = newBuffers.AppendElement();
     newBuf->mImageSerial = image->GetSerial();
     newBuf->mTextureClient = texture;
-
-    texture->SyncWithObject(GetForwarder()->GetSyncObject());
   }
 
   GetForwarder()->UseTextures(this, textures);

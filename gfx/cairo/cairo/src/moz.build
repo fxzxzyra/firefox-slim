@@ -13,44 +13,25 @@ EXPORTS.cairo += [
     'pixman-rename.h',
 ]
 
-if CONFIG['MOZ_WIDGET_TOOLKIT'] not in ('cocoa', 'uikit'):
-    EXPORTS.cairo += [
-        'cairo-pdf.h',
-    ]
-    SOURCES += [
-        'cairo-base85-stream.c',
-        'cairo-cff-subset.c',
-        'cairo-deflate-stream.c',
-        'cairo-pdf-interchange.c',
-        'cairo-pdf-operators.c',
-        'cairo-pdf-shading.c',
-        'cairo-pdf-surface.c',
-        'cairo-truetype-subset.c',
-        'cairo-type1-fallback.c',
-        'cairo-type1-glyph-names.c',
-        'cairo-type1-subset.c',
-        'cairo-type3-glyph-surface.c',
-    ]
+EXPORTS.cairo += [
+    'cairo-pdf.h',
+]
+SOURCES += [
+    'cairo-base85-stream.c',
+    'cairo-cff-subset.c',
+    'cairo-deflate-stream.c',
+    'cairo-pdf-interchange.c',
+    'cairo-pdf-operators.c',
+    'cairo-pdf-shading.c',
+    'cairo-pdf-surface.c',
+    'cairo-truetype-subset.c',
+    'cairo-type1-fallback.c',
+    'cairo-type1-glyph-names.c',
+    'cairo-type1-subset.c',
+    'cairo-type3-glyph-surface.c',
+]
 
-if CONFIG['MOZ_WIDGET_TOOLKIT'] == 'windows':
-    DEFINES['MOZ_DISABLE_WINDOWS_WRAPPER'] = True
-    EXPORTS.cairo += [
-        'cairo-win32.h',
-    ]
-    SOURCES += [
-        'win32/cairo-dwrite-font.cpp',
-        'win32/cairo-win32-device.c',
-        'win32/cairo-win32-display-surface.c',
-        'win32/cairo-win32-font.c',
-        'win32/cairo-win32-gdi-compositor.c',
-        'win32/cairo-win32-printing-surface.c',
-        'win32/cairo-win32-surface.c',
-        'win32/cairo-win32-system.c',
-        'win32/cairo-win32-thread-data.c',
-    ]
-    DEFINES['DISABLE_SOME_FLOATING_POINT'] = True
-    DEFINES['CAIRO_WIN32_STATIC_BUILD'] = True
-elif CONFIG['MOZ_WIDGET_TOOLKIT'] in {'cocoa', 'uikit'}:
+if CONFIG['MOZ_WIDGET_TOOLKIT'] in {'cocoa', 'uikit'}:
     EXPORTS.cairo += [
         'cairo-quartz-image.h',
         'cairo-quartz.h',
@@ -59,13 +40,6 @@ elif CONFIG['MOZ_WIDGET_TOOLKIT'] in {'cocoa', 'uikit'}:
         'cairo-quartz-font.c',
         'cairo-quartz-image-surface.c',
         'cairo-quartz-surface.c',
-    ]
-elif CONFIG['MOZ_WIDGET_TOOLKIT'] == 'beos':
-    EXPORTS.cairo += [
-        'cairo-beos.h',
-    ]
-    SOURCES += [
-        'cairo-beos-surface.cpp',
     ]
 
 if CONFIG['MOZ_X11']:
@@ -270,9 +244,6 @@ else:
     CFLAGS += ['-Wno-unused-but-set-variable']
 
 # See bug 386897.
-if CONFIG['CC_TYPE'] in ('clang', 'gcc') and CONFIG['OS_TARGET'] == 'Android' and CONFIG['MOZ_OPTIMIZE']:
-    CFLAGS += ['-O2']
-    CXXFLAGS += ['-O2']
 
 if CONFIG['MOZ_X11']:
     CFLAGS += CONFIG['MOZ_X11_CFLAGS']

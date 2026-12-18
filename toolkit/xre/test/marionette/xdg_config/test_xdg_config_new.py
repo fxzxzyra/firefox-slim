@@ -12,6 +12,8 @@ class TestXdgConfigHomeNew(XdgConfigHomeTestCase):
 
         profile_subdir = self.get_asserted_profile_subdir()
         self.assertTrue(
-            profile_subdir.startswith(".config/mozilla/firefox"),
-            "Profile is under $HOME/.config/mozilla/firefox",
+            profile_subdir.startswith(".local/share/firefox/profiles"),
+            "Profile is under $HOME/.local/share/firefox/profiles",
         )
+
+        self.assert_xdg_directories('.config/firefox', '.local/share/firefox', '.cache/firefox')

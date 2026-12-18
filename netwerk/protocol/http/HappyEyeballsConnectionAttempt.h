@@ -67,13 +67,9 @@ class HappyEyeballsConnectionAttempt final : public ConnectionAttempt,
   NS_DECL_NSITIMERCALLBACK
   NS_DECL_NSINAMED
 
-  // aRetryWithoutTRR is set for the fallback attempt started after a first
-  // attempt's TRR-resolved addresses all failed to connect; it forces DNS
-  // resolution to bypass TRR (and the DNS cache).
   HappyEyeballsConnectionAttempt(nsHttpConnectionInfo* ci,
                                  nsAHttpTransaction* trans, uint32_t caps,
-                                 bool speculative, bool urgentStart,
-                                 bool retryWithoutTRR = false);
+                                 bool speculative, bool urgentStart);
 
   nsresult Init(ConnectionEntry* ent) override;
   void Abandon() override;
@@ -223,20 +219,6 @@ class HappyEyeballsConnectionAttempt final : public ConnectionAttempt,
   nsresult OnAAAARecord(nsIDNSRecord* aRecord, nsresult status, uint64_t aId);
   nsresult OnHTTPSRecord(nsIDNSRecord* aRecord, nsresult status, uint64_t aId);
 
-  // True when this attempt's (TRR-resolved) addresses all failed to connect and
-  // we should hand the transaction to a fresh attempt that re-resolves with TRR
-  // disabled (the connection-time equivalent of nsSocketTransport's legacy
-  // native-DNS fallback). Only applies to a real transaction, outside TRR_ONLY
-  // mode, and not to an attempt that is already a TRR-disabled retry.
-  bool ShouldRetryWithoutTRR(happy_eyeballs::FailureReason aReason) const;
-  // Hand the transaction to a new HappyEyeballsConnectionAttempt that resolves
-  // with TRR disabled, and abandon this one without closing the transaction.
-  void RetryWithoutTRR();
-  // Shared body of RetryWithoutTRR/RetryForLocalAddress: start a fresh attempt
-  // for the real transaction via the delegate (aRetryWithoutTRR selects the TRR
-  // fallback vs. a plain retry), then detach and abandon this one. aLogTag
-  // names the caller in log messages.
-  void DoRetry(bool aRetryWithoutTRR, const char* aLogTag);
   // True when every failure was a local-peer refusal while speculative and the
   // attempt has since been claimed (mAllow1918 became true).
   bool ShouldRetryForLocalAddress(happy_eyeballs::FailureReason aReason) const;
@@ -347,11 +329,6 @@ class HappyEyeballsConnectionAttempt final : public ConnectionAttempt,
   // coalescing keys once both lookups complete.
   nsTArray<NetAddr> mOriginAddresses;
 
-  // When set, DNS resolution bypasses TRR and the cache. Set on the fallback
-  // attempt started after TRR-resolved addresses failed to connect; also
-  // prevents that fallback attempt from triggering a second retry.
-  bool mRetryWithoutTRR = false;
-
   nsCOMPtr<nsITimer> mTimer;
   WeakPtr<ConnectionEntry> mEntry;
   State mState{State::Init};
@@ -372,9 +349,6 @@ class HappyEyeballsConnectionAttempt final : public ConnectionAttempt,
   // transaction — doing so nulls mConnection while the carrier's stream still
   // feeds bytes to it (bug 2040246).
   bool mTransactionAdopted = false;
-
-  DnsMetadata mDnsMetadata;
-  bool mTRRInfoForwarded = false;
 
   // domainLookupStart: when the first DNS query (A/AAAA/HTTPS) was issued.
   TimeStamp mFirstDnsLookupStart;

@@ -22,11 +22,6 @@ skip-if = [
 
 ["browser_delete_profile_page_test.js"]
 
-["browser_desktop_shortcut_test.js"]
-run-if = [
-  "os == 'win'", # Desktop shortcuts are only supported on Windows.
-]
-
 ["browser_edit_profile_test.js"]
 
 ["browser_edit_profile_theme_picker_test.js"]

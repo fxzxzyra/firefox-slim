@@ -242,21 +242,3 @@ add_task(async function test_background_crash_multiple() {
     });
   });
 });
-
-// Tests that crashed preloaded tabs are removed and no unexpected errors are
-// thrown.
-add_task(async function test_preload_crash() {
-  if (!Services.prefs.getBoolPref("browser.newtab.preload")) {
-    return;
-  }
-
-  // Release any existing preloaded browser
-  NewTabPagePreloading.removePreloadedBrowser(window);
-
-  // Create a fresh preloaded browser
-  await BrowserTestUtils.maybeCreatePreloadedBrowser(gBrowser);
-
-  await BrowserTestUtils.crashFrame(gBrowser.preloadedBrowser, false);
-
-  Assert.ok(!gBrowser.preloadedBrowser);
-});

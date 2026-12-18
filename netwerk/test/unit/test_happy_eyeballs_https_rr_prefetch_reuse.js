@@ -13,27 +13,15 @@
 // Eyeballs resolves under the connection's network-state attributes. For a
 // partitioned load whose partition key scheme is "http" these two keys differ,
 // so the prefetch landed in a different DNS cache entry and Happy Eyeballs had
-// to issue its own query -- two HTTPS queries reached the TRR server. Now the
-// prefetch resolves under the connection's network-state attributes, so Happy
-// Eyeballs hits the same cache entry and the server sees exactly one HTTPS
-// query.
+// to start a second lookup. Count native HTTPS cache misses to verify reuse.
 
 const { NodeHTTP2Server } = ChromeUtils.importESModule(
   "resource://testing-common/NodeServer.sys.mjs"
 );
 
-var { setTimeout } = ChromeUtils.importESModule(
-  "resource://gre/modules/Timer.sys.mjs"
-);
-
-let trrServer;
+let nativeDNS;
 let h2Server;
-
-// The origin host. Must differ from the TRR endpoint host below, which is
-// resolved via the bootstrap address (no TRR query): only a distinct host is
-// actually resolved through TRR and thus counted by the server.
 const HOST = "alt1.example.com";
-const TRR_HOST = "foo.example.com";
 
 // Partition key whose scheme is "http". The HTTPS-RR OriginAttributes rewrites
 // the scheme to "https", so the prefetch and the connection's network-state
@@ -48,6 +36,8 @@ function httpsRRName() {
 }
 
 add_setup(async function () {
+  nativeDNS = await setupNativeDNS();
+  Services.fog.initializeFOG();
   let certdb = Cc["@mozilla.org/security/x509certdb;1"].getService(
     Ci.nsIX509CertDB
   );
@@ -56,76 +46,43 @@ add_setup(async function () {
   Services.prefs.setBoolPref("network.http.happy_eyeballs_enabled", true);
   Services.prefs.setBoolPref("network.dns.use_https_rr_as_altsvc", true);
   // Avoid speculative connections issuing their own lookups and muddying the
-  // per-host query counts.
+  // resolver cache-miss counts.
   Services.prefs.setIntPref("network.http.speculative-parallel-limit", 0);
 
-  trrServer = new TRRServer();
-  await trrServer.start();
-  trr_test_setup();
-  Services.prefs.setIntPref("network.trr.mode", 3);
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://${TRR_HOST}:${trrServer.port()}/dns-query`
-  );
-
   h2Server = new NodeHTTP2Server();
+  registerCleanupFunction(async () => {
+    Services.prefs.clearUserPref("network.http.happy_eyeballs_enabled");
+    Services.prefs.clearUserPref("network.dns.use_https_rr_as_altsvc");
+    Services.prefs.clearUserPref("network.http.speculative-parallel-limit");
+    await h2Server.stop();
+  });
   await h2Server.start();
   await h2Server.registerPathHandler("/", (_req, resp) => {
     resp.writeHead(200, { "Content-Type": "text/plain" });
     resp.end("ok");
   });
-
-  registerCleanupFunction(async () => {
-    Services.prefs.clearUserPref("network.http.happy_eyeballs_enabled");
-    Services.prefs.clearUserPref("network.dns.use_https_rr_as_altsvc");
-    Services.prefs.clearUserPref("network.http.speculative-parallel-limit");
-    trr_clear_prefs();
-    if (trrServer) {
-      await trrServer.stop();
-    }
-    if (h2Server) {
-      await h2Server.stop();
-    }
-  });
 });
 
-async function resetState() {
-  Services.obs.notifyObservers(null, "net:cancel-all-connections");
-  let nssComponent = Cc["@mozilla.org/network/ssl-tokens-cache;1"].getService(
-    Ci.nsISSLTokensCache
-  );
-  await nssComponent.asyncClearSSLExternalAndInternalSessionCache();
-  Services.dns.clearCache(true);
-  // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
-  await new Promise(resolve => setTimeout(resolve, 1000));
-  // Reset the TRR server's per-host request counts.
-  await trrServer.execute("global.dns_query_counts = {}");
+async function registerAnswers() {
+  nativeDNS.override.addIPOverride(HOST, "127.0.0.1");
+  nativeDNS.override.addIPOverride(HOST, "::1");
+  await nativeDNS.addHTTPSRecords(httpsRRName(), [
+    {
+      name: httpsRRName(),
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: {
+        priority: 1,
+        name: HOST,
+        values: [{ key: "alpn", value: ["h2"] }],
+      },
+    },
+  ]);
 }
 
-async function registerAnswers() {
-  await trrServer.registerDoHAnswers(httpsRRName(), "HTTPS", {
-    answers: [
-      {
-        name: httpsRRName(),
-        ttl: 55,
-        type: "HTTPS",
-        flush: false,
-        data: {
-          priority: 1,
-          name: HOST,
-          values: [{ key: "alpn", value: ["h2"] }],
-        },
-      },
-    ],
-  });
-  await trrServer.registerDoHAnswers(HOST, "A", {
-    answers: [
-      { name: HOST, ttl: 55, type: "A", flush: false, data: "127.0.0.1" },
-    ],
-  });
-  await trrServer.registerDoHAnswers(HOST, "AAAA", {
-    answers: [{ name: HOST, ttl: 55, type: "AAAA", flush: false, data: "::1" }],
-  });
+function missCount() {
+  return Glean.dns.cacheMissReason.get("https", "absent").testGetValue() ?? 0;
 }
 
 async function openChannel() {
@@ -146,6 +103,7 @@ async function openChannel() {
     securityFlags: Ci.nsILoadInfo.SEC_ALLOW_CROSS_ORIGIN_SEC_CONTEXT_IS_NULL,
     contentPolicyType: Ci.nsIContentPolicy.TYPE_OTHER,
   }).QueryInterface(Ci.nsIHttpChannel);
+  chan.loadInfo.cookieJarSettings.initWithURI(principal.URI, false);
   chan.loadInfo.originAttributes = { partitionKey: PARTITION_KEY };
 
   let status = await new Promise(resolve => {
@@ -162,12 +120,10 @@ async function openChannel() {
   return { chan, status };
 }
 
-// Happy Eyeballs reuses the channel's HTTPS RR prefetch: only one HTTPS query
-// reaches the server, even though both the prefetch and Happy Eyeballs resolve
-// the HTTPS RR.
 add_task(async function test_he_reuses_https_rr_prefetch() {
-  await resetState();
   await registerAnswers();
+  Services.dns.clearCache();
+  const before = missCount();
 
   let { chan, status } = await openChannel();
   Assert.equal(status, Cr.NS_OK, "request should succeed");
@@ -178,8 +134,8 @@ add_task(async function test_he_reuses_https_rr_prefetch() {
   );
 
   Assert.equal(
-    await trrServer.requestCount(httpsRRName(), "HTTPS"),
+    missCount() - before,
     1,
-    "HE reused the prefetch: only one HTTPS query reached the server"
+    "HE reused the prefetch: only one native HTTPS lookup"
   );
 });

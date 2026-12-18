@@ -88,7 +88,7 @@ async function resetConnections() {
     Ci.nsISSLTokensCache
   );
   await nssComponent.asyncClearSSLExternalAndInternalSessionCache();
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
   override.clearOverrides();
   // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
   await new Promise(resolve => setTimeout(resolve, 1000));

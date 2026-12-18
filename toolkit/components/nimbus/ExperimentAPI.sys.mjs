@@ -42,7 +42,6 @@ const IS_MAIN_PROCESS =
   Services.appinfo.processType === Services.appinfo.PROCESS_TYPE_DEFAULT;
 
 const Prefs = Object.freeze({
-  AI_FEATURES_ENABLED: "browser.ai.control.default",
   ROLLOUTS_ENABLED: "nimbus.rollouts.enabled",
   TELEMETRY_ENABLED: "datareporting.healthreport.uploadEnabled",
   STUDIES_ENABLED: "app.shield.optoutstudies.enabled",
@@ -149,13 +148,6 @@ export const ExperimentAPI = new (class {
    * Cached pref values.
    */
   #prefValues = {
-    /**
-     * Whether or not AI features are enabled.
-     *
-     * @see {@link Prefs.AI_FEATURES_ENABLED}
-     */
-    aiFeaturesEnabled: "blocked",
-
     /**
      * Whether or not rollouts are enabled.
      *
@@ -371,12 +363,10 @@ export const ExperimentAPI = new (class {
     }
 
     // Avoid registering these observers during shutdown as they may trigger
-    // enrollment changes (and in the case of `Prefs.AI_FEATURES_ENABLED`,
-    // trigger an entire update which will then fail).
+    // enrollment changes.
     //
     // We will detect these changes on the next restart and trigger
-    // unenrollments in `ExperimentManager.onStartup` (for studies and rollouts)
-    // or `RemoteSettingsExperimentLoader.enable` (for AI-based experiments).
+    // unenrollments in `ExperimentManager.onStartup`.
     if (!inShutdown) {
       Services.prefs.addObserver(
         Prefs.ROLLOUTS_ENABLED,
@@ -388,10 +378,6 @@ export const ExperimentAPI = new (class {
       );
       Services.prefs.addObserver(
         Prefs.TELEMETRY_ENABLED,
-        this._onEnabledPrefChange
-      );
-      Services.prefs.addObserver(
-        Prefs.AI_FEATURES_ENABLED,
         this._onEnabledPrefChange
       );
 
@@ -490,10 +476,6 @@ export const ExperimentAPI = new (class {
       false
     );
 
-    this.#prefValues.aiFeaturesEnabled = Services.prefs.getStringPref(
-      Prefs.AI_FEATURES_ENABLED
-    );
-
     this.#studiesEnabled =
       this.#prefValues.studiesEnabled &&
       this.#prefValues.telemetryEnabled &&
@@ -517,12 +499,6 @@ export const ExperimentAPI = new (class {
 
   get studiesEnabled() {
     return this.#studiesEnabled;
-  }
-
-  get aiFeaturesEnabled() {
-    return (
-      AppConstants.MOZ_ML && this.#prefValues.aiFeaturesEnabled === "available"
-    );
   }
 
   /**
@@ -610,7 +586,6 @@ export const ExperimentAPI = new (class {
 
     const studiesPreviouslyEnabled = this.studiesEnabled;
     const rolloutsPreviouslyEnabled = this.rolloutsEnabled;
-    const aiFeaturesPreviouslyEnabled = this.aiFeaturesEnabled;
 
     this.#computeEnabled();
 
@@ -618,8 +593,6 @@ export const ExperimentAPI = new (class {
       studiesPreviouslyEnabled !== this.studiesEnabled;
     const rolloutsEnabledChanged =
       rolloutsPreviouslyEnabled !== this.rolloutsEnabled;
-    const aiFeaturesEnabledChanged =
-      aiFeaturesPreviouslyEnabled !== this.aiFeaturesEnabled;
 
     if (studiesEnabledChanged || rolloutsEnabledChanged) {
       if (studiesEnabledChanged && !this.studiesEnabled) {
@@ -638,10 +611,6 @@ export const ExperimentAPI = new (class {
       await this._rsLoader.onEnabledPrefChange();
 
       Services.obs.notifyObservers(null, this.STUDIES_ENABLED_CHANGED);
-    }
-
-    if (aiFeaturesEnabledChanged) {
-      await this._rsLoader.updateRecipes("ai-features-changed");
     }
   }
 

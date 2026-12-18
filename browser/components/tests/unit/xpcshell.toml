@@ -10,14 +10,7 @@ support-files = ["distribution.ini"]
 
 ["test_browserGlue_migration_formautofill.js"]
 
-["test_browserGlue_migration_ippL10nCoverage.js"]
-
 ["test_browserGlue_migration_no_errors.js"]
-
-["test_browserGlue_migration_osauth.js"]
-skip-if = [
-  "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11'", # Bug 1973344
-]
 
 ["test_browserGlue_migration_places_xulstore.js"]
 
@@ -48,18 +41,5 @@ skip-if = [
 ["test_profileDataUpgrade_duplicateCookiePerms.js"]
 
 ["test_profileDataUpgrade_separatePrivateDefault.js"]
-
-["test_profileDataUpgrade_smartwindow.js"]
-
-["test_profileDataUpgrade_smartwindow_semanticHistory.js"]
-
-["test_startupTelemetry_aiControlBlocking.js"]
-
-["test_startupTelemetry_launchMethod.js"]
-run-if = [
-  "os == 'win'",
-]
-
-["test_startupTelemetry_launchOnLoginState.js"]
 
 ["test_downstream_features.js"]

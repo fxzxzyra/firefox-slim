@@ -13,10 +13,9 @@ add_setup(async function () {
       ["middlemouse.paste", true],
       ["browser.tabs.searchclipboardfor.middleclick", true],
       // set preloading to false so we can await the new tab being opened.
-      ["browser.newtab.preload", false],
     ],
   });
-  NewTabPagePreloading.removePreloadedBrowser(window);
+
   // Create an engine to use for the test.
   SearchTestUtils.init(this);
   await SearchTestUtils.installSearchExtension(

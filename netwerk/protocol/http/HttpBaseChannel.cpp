@@ -380,19 +380,15 @@ nsresult HttpBaseChannel::Init(nsIURI* aURI, uint32_t aCaps,
   // Override the Accept header if a specific MediaDocument kind is forced.
   ExtContentPolicy contentPolicyType =
       mLoadInfo->GetExternalContentPolicyType();
-  // TRRLoadInfo doesn't implement GetForceMediaDocument.
-  ForceMediaDocument forceMediaDocument;
-  if (NS_SUCCEEDED(mLoadInfo->GetForceMediaDocument(&forceMediaDocument))) {
-    switch (forceMediaDocument) {
-      case ForceMediaDocument::Image:
-        contentPolicyType = ExtContentPolicy::TYPE_IMAGE;
-        break;
-      case ForceMediaDocument::Video:
-        contentPolicyType = ExtContentPolicy::TYPE_MEDIA;
-        break;
-      case ForceMediaDocument::None:
-        break;
-    }
+  switch (mLoadInfo->GetForceMediaDocument()) {
+    case ForceMediaDocument::Image:
+      contentPolicyType = ExtContentPolicy::TYPE_IMAGE;
+      break;
+    case ForceMediaDocument::Video:
+      contentPolicyType = ExtContentPolicy::TYPE_MEDIA;
+      break;
+    case ForceMediaDocument::None:
+      break;
   }
 
   RefPtr<mozilla::dom::BrowsingContext> browsingContext;
@@ -506,32 +502,6 @@ NS_IMETHODIMP
 HttpBaseChannel::SetLoadFlags(nsLoadFlags aLoadFlags) {
   mLoadFlags = aLoadFlags;
   return NS_OK;
-}
-
-NS_IMETHODIMP
-HttpBaseChannel::GetTRRMode(nsIRequest::TRRMode* aTRRMode) {
-  if (!LoadIsOCSP()) {
-    return GetTRRModeImpl(aTRRMode);
-  }
-
-  nsCOMPtr<nsIDNSService> dns = do_GetService(NS_DNSSERVICE_CONTRACTID);
-  nsIDNSService::ResolverMode trrMode = nsIDNSService::MODE_NATIVEONLY;
-  // If this is an OCSP channel, and the global TRR mode is TRR_ONLY (3)
-  // then we set the mode for this channel as TRR_DISABLED_MODE.
-  // We do this to prevent a TRR service channel's OCSP validation from
-  // blocking DNS resolution completely.
-  if (dns && NS_SUCCEEDED(dns->GetCurrentTrrMode(&trrMode)) &&
-      trrMode == nsIDNSService::MODE_TRRONLY) {
-    *aTRRMode = nsIRequest::TRR_DISABLED_MODE;
-    return NS_OK;
-  }
-
-  return GetTRRModeImpl(aTRRMode);
-}
-
-NS_IMETHODIMP
-HttpBaseChannel::SetTRRMode(nsIRequest::TRRMode aTRRMode) {
-  return SetTRRModeImpl(aTRRMode);
 }
 
 NS_IMETHODIMP
@@ -1273,8 +1243,8 @@ HttpBaseChannel::ExplicitSetUploadStream(nsIInputStream* aStream,
 nsresult HttpBaseChannel::InternalSetUploadStream(
     nsIInputStream* aUploadStream, int64_t aContentLength,
     bool aSetContentLengthHeader) {
-  // If we're not on the main thread, such as for TRR, the content length must
-  // be provided, as we can't normalize our upload stream.
+  // Off-main-thread uploads must provide their content length because the
+  // stream cannot be normalized there.
   if (!NS_IsMainThread()) {
     if (aContentLength < 0) {
       MOZ_ASSERT_UNREACHABLE(
@@ -2266,20 +2236,6 @@ HttpBaseChannel::SetAllowSTS(bool value) {
   }
   ENSURE_CALLED_BEFORE_CONNECT();
   StoreAllowSTS(value);
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-HttpBaseChannel::GetIsOCSP(bool* value) {
-  NS_ENSURE_ARG_POINTER(value);
-  *value = LoadIsOCSP();
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-HttpBaseChannel::SetIsOCSP(bool value) {
-  ENSURE_CALLED_BEFORE_CONNECT();
-  StoreIsOCSP(value);
   return NS_OK;
 }
 
@@ -4173,39 +4129,6 @@ HttpBaseChannel::GetProxyDNSStrategy(
 }
 
 NS_IMETHODIMP
-HttpBaseChannel::GetIsTRRServiceChannel(bool* aIsTRRServiceChannel) {
-  NS_ENSURE_ARG_POINTER(aIsTRRServiceChannel);
-
-  *aIsTRRServiceChannel = LoadIsTRRServiceChannel();
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-HttpBaseChannel::SetIsTRRServiceChannel(bool aIsTRRServiceChannel) {
-  StoreIsTRRServiceChannel(aIsTRRServiceChannel);
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-HttpBaseChannel::GetIsResolvedByTRR(bool* aResolvedByTRR) {
-  NS_ENSURE_ARG_POINTER(aResolvedByTRR);
-  *aResolvedByTRR = LoadResolvedByTRR();
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-HttpBaseChannel::GetEffectiveTRRMode(nsIRequest::TRRMode* aEffectiveTRRMode) {
-  *aEffectiveTRRMode = mEffectiveTRRMode;
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-HttpBaseChannel::GetTrrSkipReason(nsITRRSkipReason::value* aTrrSkipReason) {
-  *aTrrSkipReason = mTRRSkipReason;
-  return NS_OK;
-}
-
-NS_IMETHODIMP
 HttpBaseChannel::GetTlsFlags(uint32_t* aTlsFlags) {
   NS_ENSURE_ARG_POINTER(aTlsFlags);
 
@@ -5444,8 +5367,6 @@ nsresult HttpBaseChannel::SetupReplacementChannel(nsIURI* newURI,
     rv = httpInternal->SetAllowAltSvc(LoadAllowAltSvc());
     MOZ_ASSERT(NS_SUCCEEDED(rv));
     rv = httpInternal->SetBeConservative(LoadBeConservative());
-    MOZ_ASSERT(NS_SUCCEEDED(rv));
-    rv = httpInternal->SetIsTRRServiceChannel(LoadIsTRRServiceChannel());
     MOZ_ASSERT(NS_SUCCEEDED(rv));
     rv = httpInternal->SetTlsFlags(mTlsFlags);
     MOZ_ASSERT(NS_SUCCEEDED(rv));

@@ -12,10 +12,13 @@ var { setTimeout } = ChromeUtils.importESModule(
   "resource://gre/modules/Timer.sys.mjs"
 );
 
-let trrServer;
+const dnsOverride = Cc["@mozilla.org/network/native-dns-override;1"].getService(
+  Ci.nsINativeDNSResolverOverride
+);
 let h2Server;
 
 add_setup(async function () {
+  do_get_profile();
   let certdb = Cc["@mozilla.org/security/x509certdb;1"].getService(
     Ci.nsIX509CertDB
   );
@@ -23,33 +26,25 @@ add_setup(async function () {
 
   Services.prefs.setBoolPref("network.http.happy_eyeballs_enabled", true);
 
-  trrServer = new TRRServer();
-  await trrServer.start();
-  trr_test_setup();
-  Services.prefs.setIntPref("network.trr.mode", 3);
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${trrServer.port()}/dns-query`
-  );
-
   h2Server = new NodeHTTP2Server();
+  registerCleanupFunction(async () => {
+    Services.prefs.clearUserPref("network.http.happy_eyeballs_enabled");
+    Services.prefs.clearUserPref("network.http.speculative-parallel-limit");
+    Services.prefs.clearUserPref("network.http.http3.enable");
+    Services.prefs.clearUserPref("network.dns.disableIPv6");
+    Services.prefs.clearUserPref(
+      "network.http.http3.alt-svc-mapping-for-testing"
+    );
+    dnsOverride.clearOverrides();
+    Services.dns.clearCache();
+    await h2Server.stop();
+  });
   await h2Server.start();
   await h2Server.registerPathHandler("/", (_req, resp) => {
     resp.writeHead(200, { "Content-Type": "text/plain" });
     resp.end("ok");
   });
 
-  registerCleanupFunction(async () => {
-    Services.prefs.clearUserPref("network.http.happy_eyeballs_enabled");
-    Services.prefs.clearUserPref("network.http.speculative-parallel-limit");
-    trr_clear_prefs();
-    if (trrServer) {
-      await trrServer.stop();
-    }
-    if (h2Server) {
-      await h2Server.stop();
-    }
-  });
 });
 
 async function resetConnections() {
@@ -58,7 +53,7 @@ async function resetConnections() {
     Ci.nsISSLTokensCache
   );
   await nssComponent.asyncClearSSLExternalAndInternalSessionCache();
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
   // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
   await new Promise(resolve => setTimeout(resolve, 1000));
 }
@@ -193,14 +188,8 @@ add_task(async function test_tcp_timings_speculative_enabled() {
   Services.prefs.setIntPref("network.http.speculative-parallel-limit", 6);
 
   let host = "foo.example.com";
-  await trrServer.registerDoHAnswers(host, "A", {
-    answers: [
-      { name: host, ttl: 55, type: "A", flush: false, data: "127.0.0.1" },
-    ],
-  });
-  await trrServer.registerDoHAnswers(host, "AAAA", {
-    answers: [{ name: host, ttl: 55, type: "AAAA", flush: false, data: "::1" }],
-  });
+  dnsOverride.addIPOverride(host, "127.0.0.1");
+  dnsOverride.addIPOverride(host, "::1");
 
   let { timedChannel, internalChannel, transportStatuses } =
     await openChannelAndGetTimings(`https://${host}:${h2Server.port()}/`);
@@ -228,14 +217,8 @@ add_task(async function test_tcp_timings_speculative_disabled() {
   Services.prefs.setIntPref("network.http.speculative-parallel-limit", 0);
 
   let host = "alt1.example.com";
-  await trrServer.registerDoHAnswers(host, "A", {
-    answers: [
-      { name: host, ttl: 55, type: "A", flush: false, data: "127.0.0.1" },
-    ],
-  });
-  await trrServer.registerDoHAnswers(host, "AAAA", {
-    answers: [{ name: host, ttl: 55, type: "AAAA", flush: false, data: "::1" }],
-  });
+  dnsOverride.addIPOverride(host, "127.0.0.1");
+  dnsOverride.addIPOverride(host, "::1");
 
   let { timedChannel, internalChannel, transportStatuses } =
     await openChannelAndGetTimings(`https://${host}:${h2Server.port()}/`);
@@ -332,11 +315,7 @@ add_task(async function test_h3_timings() {
     "network.http.http3.alt-svc-mapping-for-testing",
     `${host};h3=:${h3Port}`
   );
-  await trrServer.registerDoHAnswers(host, "A", {
-    answers: [
-      { name: host, ttl: 55, type: "A", flush: false, data: "127.0.0.1" },
-    ],
-  });
+  dnsOverride.addIPOverride(host, "127.0.0.1");
 
   Services.prefs.setIntPref("network.http.speculative-parallel-limit", 0);
   await do_test_h3_timings(host);

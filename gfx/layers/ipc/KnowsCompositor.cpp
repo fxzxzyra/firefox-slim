@@ -13,10 +13,6 @@ void KnowsCompositor::IdentifyTextureHost(
     const TextureFactoryIdentifier& aIdentifier) {
   auto lock = mData.Lock();
   lock.ref().mTextureFactoryIdentifier = aIdentifier;
-
-  lock.ref().mSyncObject =
-      SyncObjectClient::CreateSyncObjectClientForContentDevice(
-          aIdentifier.mSyncHandle);
 }
 
 KnowsCompositor::KnowsCompositor()
@@ -31,7 +27,6 @@ KnowsCompositorMediaProxy::KnowsCompositorMediaProxy(
   // overwrite mSerial's value set by the parent class because we use the same
   // serial as the KnowsCompositor we are proxying.
   mThreadSafeAllocator = ImageBridgeChild::GetSingleton();
-  lock.ref().mSyncObject = mThreadSafeAllocator->GetSyncObject();
 }
 
 KnowsCompositorMediaProxy::~KnowsCompositorMediaProxy() = default;

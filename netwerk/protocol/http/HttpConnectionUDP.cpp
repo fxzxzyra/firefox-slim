@@ -253,9 +253,6 @@ nsresult HttpConnectionUDP::Init(nsHttpConnectionInfo* info,
   if (!dnsAddrRecord) {
     return NS_ERROR_FAILURE;
   }
-  dnsAddrRecord->IsTRR(&mResolvedByTRR);
-  dnsAddrRecord->GetEffectiveTRRMode(&mEffectiveTRRMode);
-  dnsAddrRecord->GetTrrSkipReason(&mTRRSkipReason);
   NetAddr peerAddr;
   // An outer proxy CONNECT connection targets the proxy, so use the proxy port;
   // otherwise it's a direct/alt-svc H3 connection to the origin.
@@ -313,10 +310,6 @@ nsresult HttpConnectionUDP::InitCommon(nsIUDPSocket* aSocket,
                                        uint32_t caps, bool isInTunnel) {
   mSocket = aSocket;
 
-  if (mConnInfo && mConnInfo->GetIsTrrServiceChannel()) {
-    mSocket->MarkAsTRRServiceChannel();
-  }
-
   NetAddr local;
   local.raw.family = aPeerAddr.raw.family;
   nsresult rv = mSocket->InitWithAddress(&local, nullptr, false, 1);
@@ -368,10 +361,6 @@ nsresult HttpConnectionUDP::InitCommon(nsIUDPSocket* aSocket,
       (mConnInfo->GetTlsFlags() &
        nsIHttpChannelInternal::TLS_FLAG_CONFIGURE_AS_RETRY)) {
     providerFlags |= nsISocketProvider::IS_RETRY;
-  }
-
-  if (mResolvedByTRR) {
-    providerFlags |= nsISocketProvider::USED_PRIVATE_DNS;
   }
 
   mPeerAddr = new nsNetAddr(&aPeerAddr);
@@ -506,11 +495,6 @@ nsresult HttpConnectionUDP::Activate(nsAHttpTransaction* trans, uint32_t caps,
             self->ResetTransaction(httpTransaction);
           });
 
-      if (StaticPrefs::network_trr_high_priority_events() && mConnInfo &&
-          mConnInfo->GetIsTrrServiceChannel()) {
-        event = new PrioritizableRunnable(
-            event.forget(), nsIRunnablePriority::PRIORITY_MEDIUMHIGH);
-      }
 
       DispatchToCurrent(event.forget());
     }
@@ -954,11 +938,8 @@ nsresult HttpConnectionUDP::PushBack(const char* data, uint32_t length) {
   return NS_ERROR_UNEXPECTED;
 }
 
-class HttpConnectionUDPForceIO : public Runnable, public nsIRunnablePriority {
+class HttpConnectionUDPForceIO : public Runnable {
  public:
-  NS_DECL_ISUPPORTS_INHERITED
-  NS_DECL_NSIRUNNABLEPRIORITY
-
   HttpConnectionUDPForceIO(HttpConnectionUDP* aConn, bool doRecv)
       : Runnable("net::HttpConnectionUDPForceIO"),
         mConn(aConn),
@@ -984,20 +965,6 @@ class HttpConnectionUDPForceIO : public Runnable, public nsIRunnablePriority {
   bool mDoRecv;
 };
 
-NS_IMPL_ISUPPORTS_INHERITED(HttpConnectionUDPForceIO, Runnable,
-                            nsIRunnablePriority)
-
-NS_IMETHODIMP
-HttpConnectionUDPForceIO::GetPriority(uint32_t* aPriority) {
-  if (StaticPrefs::network_trr_high_priority_events() && mConn->mConnInfo &&
-      mConn->mConnInfo->GetIsTrrServiceChannel()) {
-    *aPriority = nsIRunnablePriority::PRIORITY_MEDIUMHIGH;
-  } else {
-    *aPriority = nsIRunnablePriority::PRIORITY_NORMAL;
-  }
-  return NS_OK;
-}
-
 nsresult HttpConnectionUDP::ResumeSend() {
   LOG(("HttpConnectionUDP::ResumeSend [this=%p]\n", this));
   MOZ_ASSERT(OnSocketThread(), "not on socket thread");
@@ -1006,11 +973,6 @@ nsresult HttpConnectionUDP::ResumeSend() {
       NS_NewRunnableFunction("HttpConnectionUDP::CallSendData",
                              [self{std::move(self)}]() { self->SendData(); });
 
-  if (StaticPrefs::network_trr_high_priority_events() && mConnInfo &&
-      mConnInfo->GetIsTrrServiceChannel()) {
-    event = new PrioritizableRunnable(event.forget(),
-                                      nsIRunnablePriority::PRIORITY_MEDIUMHIGH);
-  }
 
   DispatchToCurrent(event.forget());
   return NS_OK;
@@ -1298,14 +1260,6 @@ nsresult HttpConnectionUDP::GetPeerAddr(NetAddr* addr) {
   }
   return NS_ERROR_FAILURE;
 }
-
-bool HttpConnectionUDP::ResolvedByTRR() { return mResolvedByTRR; }
-
-nsIRequest::TRRMode HttpConnectionUDP::EffectiveTRRMode() {
-  return mEffectiveTRRMode;
-}
-
-TRRSkippedReason HttpConnectionUDP::TRRSkipReason() { return mTRRSkipReason; }
 
 Http3Stats HttpConnectionUDP::GetStats() {
   if (!mHttp3Session) {

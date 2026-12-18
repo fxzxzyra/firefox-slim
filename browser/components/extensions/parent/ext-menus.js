@@ -956,76 +956,6 @@ class MenuItem {
   }
 }
 
-#ifdef MOZ_PLACES_LIBRARY
-// windowTracker only looks as browser windows, but we're also interested in
-// the Library window.  Helper for menuTracker below.
-const libraryTracker = {
-  libraryWindowType: "Places:Organizer",
-
-  isLibraryWindow(window) {
-    let winType = window.document.documentElement.getAttribute("windowtype");
-    return winType === this.libraryWindowType;
-  },
-
-  init(listener) {
-    this._listener = listener;
-    Services.ww.registerNotification(this);
-
-    // See WindowTrackerBase#*browserWindows in ext-tabs-base.js for why we
-    // can't use the enumerator's windowtype filter.
-    for (let window of Services.wm.getEnumerator("")) {
-      if (windowTracker.isBrowserWindowInitialized(window)) {
-        if (this.isLibraryWindow(window)) {
-          this.notify(window);
-        }
-      } else {
-        window.addEventListener("load", this, { once: true });
-      }
-    }
-  },
-
-  // cleanupWindow is called on any library window that's open.
-  uninit(cleanupWindow) {
-    Services.ww.unregisterNotification(this);
-
-    for (let window of Services.wm.getEnumerator("")) {
-      window.removeEventListener("load", this);
-      try {
-        if (this.isLibraryWindow(window)) {
-          cleanupWindow(window);
-        }
-      } catch (e) {
-        Cu.reportError(e);
-      }
-    }
-  },
-
-  // Gets notifications from Services.ww.registerNotification.
-  // Defer actually doing anything until the window's loaded, though.
-  observe(window, topic) {
-    if (topic === "domwindowopened") {
-      window.addEventListener("load", this, { once: true });
-    }
-  },
-
-  // Gets the load event for new windows(registered in observe()).
-  handleEvent(event) {
-    let window = event.target.defaultView;
-    if (this.isLibraryWindow(window)) {
-      this.notify(window);
-    }
-  },
-
-  notify(window) {
-    try {
-      this._listener.call(null, window);
-    } catch (e) {
-      Cu.reportError(e);
-    }
-  },
-};
-
-#endif
 
 // While any extensions are active, this Tracker registers to observe/listen
 // for menu events from both Tools and context menus, both content and chrome.
@@ -1043,9 +973,6 @@ const menuTracker = {
       this.onWindowOpen(window);
     }
     windowTracker.addOpenListener(this.onWindowOpen);
-#ifdef MOZ_PLACES_LIBRARY
-    libraryTracker.init(this.onLibraryOpen);
-#endif
   },
 
   unregister() {
@@ -1054,9 +981,6 @@ const menuTracker = {
       this.cleanupWindow(window);
     }
     windowTracker.removeOpenListener(this.onWindowOpen);
-#ifdef MOZ_PLACES_LIBRARY
-    libraryTracker.uninit(this.cleanupLibrary);
-#endif
   },
 
   observe(subject) {
@@ -1141,21 +1065,6 @@ const menuTracker = {
     }
   },
 
-#ifdef MOZ_PLACES_LIBRARY
-  onLibraryOpen(window) {
-    const menu = window.document.getElementById("placesContext");
-    menu.addEventListener("popupshowing", menuTracker.onBookmarksContextMenu);
-  },
-
-  cleanupLibrary(window) {
-    const menu = window.document.getElementById("placesContext");
-    menu.removeEventListener(
-      "popupshowing",
-      menuTracker.onBookmarksContextMenu
-    );
-  },
-
-#endif
 
   handleEvent(event) {
     const menu = event.target;

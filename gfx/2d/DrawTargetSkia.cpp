@@ -40,16 +40,6 @@
 #include "skia/src/core/SkWriteBuffer.h"
 #include "skia/src/shaders/SkEmptyShader.h"
 
-#ifdef XP_DARWIN
-#  include <CoreGraphics/CGBitmapContext.h>
-
-#  include "BorrowedContext.h"
-#endif
-
-#ifdef XP_WIN
-#  include "ScaledFontDWrite.h"
-#endif
-
 #ifdef ACCESSIBILITY
 #  include "mozilla/a11y/PdfStructTreeBuilder.h"
 #  include "skia/include/docs/SkPDFDocument.h"
@@ -334,17 +324,7 @@ static sk_sp<SkImage> GetSkImageForSurface(SourceSurface* aSurface,
 DrawTargetSkia::DrawTargetSkia()
     : mCanvas(nullptr),
       mSnapshot(nullptr),
-      mSnapshotLock{"DrawTargetSkia::mSnapshotLock"}
-#ifdef MOZ_WIDGET_COCOA
-      ,
-      mCG(nullptr),
-      mColorSpace(nullptr),
-      mCanvasData(nullptr),
-      mCGSize(0, 0),
-      mNeedLayer(false)
-#endif
-{
-}
+      mSnapshotLock{"DrawTargetSkia::mSnapshotLock"} {}
 
 DrawTargetSkia::~DrawTargetSkia() {
   if (mSnapshot) {
@@ -352,18 +332,6 @@ DrawTargetSkia::~DrawTargetSkia() {
     // We're going to go away, hand our SkSurface to the SourceSurface.
     mSnapshot->GiveSurface(mSurface.forget().take());
   }
-
-#ifdef MOZ_WIDGET_COCOA
-  if (mCG) {
-    CGContextRelease(mCG);
-    mCG = nullptr;
-  }
-
-  if (mColorSpace) {
-    CGColorSpaceRelease(mColorSpace);
-    mColorSpace = nullptr;
-  }
-#endif
 }
 
 void DrawTargetSkia::Link(const char* aDest, const char* aURI,
@@ -1071,225 +1039,10 @@ void DrawTargetSkia::Fill(const Path* aPath, const Pattern& aPattern,
   mCanvas->drawPath(skiaPath->GetPath(), paint.mPaint);
 }
 
-#ifdef XP_DARWIN
-static inline CGAffineTransform GfxMatrixToCGAffineTransform(const Matrix& m) {
-  CGAffineTransform t;
-  t.a = m._11;
-  t.b = m._12;
-  t.c = m._21;
-  t.d = m._22;
-  t.tx = m._31;
-  t.ty = m._32;
-  return t;
-}
-
-/***
- * We have to do a lot of work to draw glyphs with CG because
- * CG assumes that the origin of rects are in the bottom left
- * while every other DrawTarget assumes the top left is the origin.
- * This means we have to transform the CGContext to have rects
- * actually be applied in top left fashion. We do this by:
- *
- * 1) Translating the context up by the height of the canvas
- * 2) Flipping the context by the Y axis so it's upside down.
- *
- * These two transforms put the origin in the top left.
- * Transforms are better understood thinking about them from right to left order
- * (mathematically).
- *
- * Consider a point we want to draw at (0, 10) in normal cartesian planes with
- * a box of (100, 100). in CG terms, this would be at (0, 10).
- * Positive Y values point up.
- * In our DrawTarget terms, positive Y values point down, so (0, 10) would be
- * at (0, 90) in cartesian plane terms. That means our point at (0, 10) in
- * DrawTarget terms should end up at (0, 90). How does this work with the
- * current transforms?
- *
- * Going right to left with the transforms, a CGPoint of (0, 10) has cartesian
- * coordinates of (0, 10). The first flip of the Y axis puts the point now at
- * (0, -10); Next, we translate the context up by the size of the canvas
- * (Positive Y values go up in CG coordinates but down in our draw target
- * coordinates). Since our canvas size is (100, 100), the resulting coordinate
- * becomes (0, 90), which is what we expect from our DrawTarget code. These two
- * transforms put the CG context equal to what every other DrawTarget expects.
- *
- * Next, we need two more transforms for actual text. IF we left the transforms
- * as is, the text would be drawn upside down, so we need another flip of the Y
- * axis to draw the text right side up. However, with only the flip, the text
- * would be drawn in the wrong place. Thus we also have to invert the Y position
- * of the glyphs to get them in the right place.
- *
- * Thus we have the following transforms:
- * 1) Translation of the context up
- * 2) Flipping the context around the Y axis
- * 3) Flipping the context around the Y axis
- * 4) Inverting the Y position of each glyph
- *
- * We cannot cancel out (2) and (3) as we have to apply the clips and transforms
- * of DrawTargetSkia between (2) and (3).
- *
- * Consider the example letter P, drawn at (0, 20) in CG coordinates in a
- * (100, 100) rect.
- * Again, going right to left of the transforms. We'd get:
- *
- * 1) The letter P drawn at (0, -20) due to the inversion of the Y axis
- * 2) The letter P upside down (b) at (0, 20) due to the second flip
- * 3) The letter P right side up at (0, -20) due to the first flip
- * 4) The letter P right side up at (0, 80) due to the translation
- *
- * tl;dr - CGRects assume origin is bottom left, DrawTarget rects assume top
- * left.
- */
-static bool SetupCGContext(DrawTargetSkia* aDT, CGContextRef aCGContext,
-                           SkCanvas* aCanvas, const IntPoint& aOrigin,
-                           const IntSize& aSize, bool aClipped) {
-  // DrawTarget expects the origin to be at the top left, but CG
-  // expects it to be at the bottom left. Transform to set the origin to
-  // the top left. Have to set this before we do anything else.
-  // This is transform (1) up top
-  CGContextTranslateCTM(aCGContext, -aOrigin.x, aOrigin.y + aSize.height);
-
-  // Transform (2) from the comments.
-  CGContextScaleCTM(aCGContext, 1, -1);
-
-  // Want to apply clips BEFORE the transform since the transform
-  // will apply to the clips we apply.
-  if (aClipped) {
-    SkRegion clipRegion;
-    aCanvas->temporary_internal_getRgnClip(&clipRegion);
-    Vector<CGRect, 8> rects;
-    for (SkRegion::Iterator it(clipRegion); !it.done(); it.next()) {
-      const SkIRect& rect = it.rect();
-      if (!rects.append(
-              CGRectMake(rect.x(), rect.y(), rect.width(), rect.height()))) {
-        break;
-      }
-    }
-    if (rects.length()) {
-      CGContextClipToRects(aCGContext, rects.begin(), rects.length());
-    }
-  }
-
-  CGContextConcatCTM(aCGContext,
-                     GfxMatrixToCGAffineTransform(aDT->GetTransform()));
-  return true;
-}
-// End long comment about transforms.
-
-// The context returned from this method will have the origin
-// in the top left and will have applied all the neccessary clips
-// and transforms to the CGContext. See the comment above
-// SetupCGContext.
-CGContextRef DrawTargetSkia::BorrowCGContext(const DrawOptions& aOptions) {
-  // Since we can't replay Skia clips, we have to use a layer if we have a
-  // complex clip. After saving a layer, the SkCanvas queries for needing a
-  // layer change so save if we pushed a layer.
-  mNeedLayer = !mCanvas->isClipEmpty() && !mCanvas->isClipRect();
-  if (mNeedLayer) {
-    SkPaint paint;
-    paint.setBlendMode(SkBlendMode::kSrc);
-    SkCanvas::SaveLayerRec rec(nullptr, &paint,
-                               SkCanvas::kInitWithPrevious_SaveLayerFlag);
-    mCanvas->saveLayer(rec);
-  }
-
-  uint8_t* data = nullptr;
-  int32_t stride;
-  SurfaceFormat format;
-  IntSize size;
-  IntPoint origin;
-  if (!LockBits(&data, &size, &stride, &format, &origin)) {
-    NS_WARNING("Could not lock skia bits to wrap CG around");
-    return nullptr;
-  }
-
-  if (!mNeedLayer && (data == mCanvasData) && mCG && (mCGSize == size)) {
-    // If our canvas data still points to the same data,
-    // we can reuse the CG Context
-    CGContextSetAlpha(mCG, aOptions.mAlpha);
-    CGContextSetShouldAntialias(mCG,
-                                aOptions.mAntialiasMode != AntialiasMode::NONE);
-    CGContextSaveGState(mCG);
-    SetupCGContext(this, mCG, mCanvas, origin, size, true);
-    return mCG;
-  }
-
-  if (!mColorSpace) {
-    mColorSpace = (format == SurfaceFormat::A8) ? CGColorSpaceCreateDeviceGray()
-                                                : CGColorSpaceCreateDeviceRGB();
-  }
-
-  if (mCG) {
-    // Release the old CG context since it's no longer valid.
-    CGContextRelease(mCG);
-  }
-
-  mCanvasData = data;
-  mCGSize = size;
-
-  uint32_t bitmapInfo =
-      (format == SurfaceFormat::A8)
-          ? kCGImageAlphaOnly
-          : kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Host;
-
-  mCG = CGBitmapContextCreateWithData(
-      mCanvasData, mCGSize.width, mCGSize.height, 8, /* bits per component */
-      stride, mColorSpace, bitmapInfo, nullptr, /* Callback when released */
-      nullptr);
-  if (!mCG) {
-    if (mNeedLayer) {
-      mCanvas->restore();
-    }
-    ReleaseBits(mCanvasData);
-    NS_WARNING("Could not create bitmap around skia data");
-    return nullptr;
-  }
-
-  CGContextSetAlpha(mCG, aOptions.mAlpha);
-  CGContextSetShouldAntialias(mCG,
-                              aOptions.mAntialiasMode != AntialiasMode::NONE);
-  CGContextSetShouldSmoothFonts(mCG, true);
-  CGContextSetTextDrawingMode(mCG, kCGTextFill);
-  CGContextSaveGState(mCG);
-  SetupCGContext(this, mCG, mCanvas, origin, size, !mNeedLayer);
-  return mCG;
-}
-
-void DrawTargetSkia::ReturnCGContext(CGContextRef aCGContext) {
-  MOZ_ASSERT(aCGContext == mCG);
-  ReleaseBits(mCanvasData);
-  CGContextRestoreGState(aCGContext);
-
-  if (mNeedLayer) {
-    // A layer was used for clipping and is about to be popped by the restore.
-    // Make sure the CG context referencing it is released first so the popped
-    // layer doesn't accidentally get used.
-    if (mCG) {
-      CGContextRelease(mCG);
-      mCG = nullptr;
-    }
-    mCanvas->restore();
-  }
-}
-
-CGContextRef BorrowedCGContext::BorrowCGContextFromDrawTarget(DrawTarget* aDT) {
-  DrawTargetSkia* skiaDT = static_cast<DrawTargetSkia*>(aDT);
-  return skiaDT->BorrowCGContext(DrawOptions());
-}
-
-void BorrowedCGContext::ReturnCGContextToDrawTarget(DrawTarget* aDT,
-                                                    CGContextRef cg) {
-  DrawTargetSkia* skiaDT = static_cast<DrawTargetSkia*>(aDT);
-  skiaDT->ReturnCGContext(cg);
-}
-#endif
-
 static bool CanDrawFont(ScaledFont* aFont) {
   switch (aFont->GetType()) {
     case FontType::FREETYPE:
     case FontType::FONTCONFIG:
-    case FontType::MAC:
-    case FontType::DWRITE:
       return true;
     default:
       return false;
@@ -1949,15 +1702,9 @@ void DrawTargetSkia::UpdateSurfaceProps() {
   // Default to no enhanced contrast.
   SkScalar contrast = 0;
 
-#ifdef XP_DARWIN
-  // Default to sRGB gamma.
-  SkScalar gamma = 0;
-#else
   // Default to linear gamma.
   SkScalar gamma = SK_Scalar1;
-#endif
 
-#if defined(MOZ_WIDGET_GTK) || defined(MOZ_WIDGET_ANDROID)
   int32_t gammaVal = StaticPrefs::gfx_font_rendering_freetype_gamma();
   int32_t contrastVal =
       StaticPrefs::gfx_font_rendering_freetype_enhanced_contrast();
@@ -1967,7 +1714,6 @@ void DrawTargetSkia::UpdateSurfaceProps() {
   if (contrastVal > 0) {
     contrast = SkScalar(std::min(contrastVal, 100)) / 100;
   }
-#endif
 
   sSurfaceProps =
       Some(SkSurfaceProps(0, GetSkPixelGeometry(), contrast, gamma));
@@ -2319,11 +2065,6 @@ void DrawTargetSkia::PushLayerWithBlend(bool aOpaque, Float aOpacity,
   mPushedLayers.back().mSaveCount = mCanvas->getSaveCount();
 
   SetPermitSubpixelAA(aOpaque);
-
-#ifdef MOZ_WIDGET_COCOA
-  CGContextRelease(mCG);
-  mCG = nullptr;
-#endif
 }
 
 void DrawTargetSkia::PopLayer() {
@@ -2366,11 +2107,6 @@ void DrawTargetSkia::PopLayer() {
   SetPermitSubpixelAA(layer.mOldPermitSubpixelAA);
 
   mPushedLayers.pop_back();
-
-#ifdef MOZ_WIDGET_COCOA
-  CGContextRelease(mCG);
-  mCG = nullptr;
-#endif
 }
 
 already_AddRefed<GradientStops> DrawTargetSkia::CreateGradientStops(

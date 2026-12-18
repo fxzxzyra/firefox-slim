@@ -37,16 +37,8 @@ extern "C" {
 
 #include <errno.h>
 #include <sys/types.h>
-#ifdef _WIN32
-#ifdef _MSC_VER
-#pragma warning(disable: 4200)
-#endif
-#include <winsock2.h>
-#include <ws2tcpip.h>
-#else
 #include <sys/socket.h>
 #include <netinet/in.h>
-#endif
 
 #ifndef MSG_NOTIFICATION
 /* This definition MUST be in sync with usrsctplib/user_socketvar.h */
@@ -58,50 +50,10 @@ extern "C" {
 #define IPPROTO_SCTP 132
 #endif
 
-#ifdef _WIN32
-#if defined(_MSC_VER) && _MSC_VER >= 1600
-#include <stdint.h>
-#elif defined(SCTP_STDINT_INCLUDE)
-#include SCTP_STDINT_INCLUDE
-#else
-typedef unsigned __int8  uint8_t;
-typedef unsigned __int16 uint16_t;
-typedef unsigned __int32 uint32_t;
-typedef unsigned __int64 uint64_t;
-typedef          __int16 int16_t;
-typedef          __int32 int32_t;
-#endif
-
-#ifndef ssize_t
-#ifdef _WIN64
-typedef __int64 ssize_t;
-#elif defined _WIN32
-typedef int ssize_t;
-#else
-#error "Unknown platform!"
-#endif
-#endif
-
-#define MSG_EOR   0x8
-#ifndef EWOULDBLOCK
-#define EWOULDBLOCK  WSAEWOULDBLOCK
-#endif
-#ifndef EINPROGRESS
-#define EINPROGRESS  WSAEINPROGRESS
-#endif
-#define SHUT_RD    1
-#define SHUT_WR    2
-#define SHUT_RDWR  3
-#endif
 
 typedef uint32_t sctp_assoc_t;
 
-#if defined(_WIN32) && defined(_MSC_VER)
-#pragma pack (push, 1)
-#define SCTP_PACKED
-#else
 #define SCTP_PACKED __attribute__((packed))
-#endif
 
 struct sctp_common_header {
 	uint16_t source_port;
@@ -110,9 +62,6 @@ struct sctp_common_header {
 	uint32_t crc32c;
 } SCTP_PACKED;
 
-#if defined(_WIN32) && defined(_MSC_VER)
-#pragma pack(pop)
-#endif
 #undef SCTP_PACKED
 
 #define AF_CONN 123
@@ -1321,11 +1270,6 @@ struct sctpstat {
 void
 usrsctp_get_stat(struct sctpstat *);
 
-#ifdef _WIN32
-#ifdef _MSC_VER
-#pragma warning(default: 4200)
-#endif
-#endif
 #ifdef  __cplusplus
 }
 #endif

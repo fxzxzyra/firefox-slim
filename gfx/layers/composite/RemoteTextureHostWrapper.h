@@ -65,19 +65,13 @@ class RemoteTextureHostWrapper : public TextureHost {
 
   void NotifyNotUsed() override;
 
-  void SetReadFence(Fence* aReadFence) override;
-
   RemoteTextureHostWrapper* AsRemoteTextureHostWrapper() override {
     return this;
   }
 
   TextureHostType GetTextureHostType() override;
 
-  bool IsWrappingSurfaceTextureHost() override;
-
   bool NeedsDeferredDeletion() const override;
-
-  AndroidHardwareBuffer* GetAndroidHardwareBuffer() const override;
 
   bool IsReadyForRendering();
 

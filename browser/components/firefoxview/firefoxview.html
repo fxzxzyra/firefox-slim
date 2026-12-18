@@ -47,31 +47,12 @@
         iconSrc="chrome://browser/content/firefoxview/view-recentlyclosed.svg"
       >
       </moz-page-nav-button>
-#ifdef MOZ_FXA
-      <moz-page-nav-button
-        class="sync-ui-item"
-        view="syncedtabs"
-        data-l10n-id="firefoxview-synced-tabs-nav"
-        iconSrc="chrome://browser/skin/synced-tabs.svg"
-      >
-      </moz-page-nav-button>
-#endif
       <moz-page-nav-button
         view="history"
         data-l10n-id="firefoxview-history-nav"
         iconSrc="chrome://browser/skin/history.svg"
       >
       </moz-page-nav-button>
-#ifdef MOZ_ML
-      <moz-page-nav-button
-        view="chats"
-        id="firefoxview-chats-nav"
-        data-l10n-id="firefoxview-chats-nav"
-        iconSrc="chrome://browser/content/firefoxview/view-chats.svg"
-        hidden
-      >
-      </moz-page-nav-button>
-#endif
     </moz-page-nav>
     <main id="pages" role="application" data-l10n-id="firefoxview-page-label">
       <div class="main-container">
@@ -83,14 +64,6 @@
             <div>
               <view-recentlyclosed slot="recentlyclosed"></view-recentlyclosed>
             </div>
-#ifdef MOZ_FXA
-            <div>
-              <view-syncedtabs
-                class="sync-ui-item"
-                slot="syncedtabs"
-              ></view-syncedtabs>
-            </div>
-#endif
           </view-recentbrowsing>
           <view-history name="history" type="page"></view-history>
           <view-opentabs name="opentabs" type="page"></view-opentabs>
@@ -98,16 +71,6 @@
             name="recentlyclosed"
             type="page"
           ></view-recentlyclosed>
-#ifdef MOZ_FXA
-          <view-syncedtabs
-            class="sync-ui-item"
-            name="syncedtabs"
-            type="page"
-          ></view-syncedtabs>
-#endif
-#ifdef MOZ_ML
-          <view-chats name="chats" type="page" hidden></view-chats>
-#endif
         </named-deck>
       </div>
     </main>

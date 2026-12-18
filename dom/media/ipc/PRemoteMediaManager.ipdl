@@ -2,15 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-#ifdef MOZ_WMF_MEDIA_ENGINE
-  include protocol PMFMediaEngine;
-#endif
-#ifdef MOZ_WMF_CDM
-  include protocol PMFCDM;
-#endif
-
 include protocol PTexture;
-include protocol PRemoteCDM;
 include protocol PRemoteDecoder;
 include protocol PRemoteEncoder;
 include LayersSurfaces;
@@ -42,30 +34,14 @@ union RemoteDecoderInfoIPDL
 [NeedsOtherPid, ParentProc=any, ChildProc=anydom]
 sync protocol PRemoteMediaManager
 {
-  manages PRemoteCDM;
   manages PRemoteDecoder;
   manages PRemoteEncoder;
-#ifdef MOZ_WMF_MEDIA_ENGINE
-  manages PMFMediaEngine;
-#endif
-#ifdef MOZ_WMF_CDM
-  manages PMFCDM;
-#endif
 
 parent:
-#ifdef MOZ_WMF_MEDIA_ENGINE
-  async PMFMediaEngine();
-#endif
-#ifdef MOZ_WMF_CDM
-  async PMFCDM(nsString keySystem);
-#endif
   async PRemoteDecoder(RemoteDecoderInfoIPDL info,
                        OptionSet options,
-                       uint64_t? mediaEngineId,
-                       TrackingId? trackingId,
-                       nullable PRemoteCDM cdm);
+                       TrackingId? trackingId);
   async PRemoteEncoder(EncoderConfig config);
-  async PRemoteCDM(nsString keySystem);
 
   sync Readback(SurfaceDescriptorGPUVideo sd) returns (SurfaceDescriptor aResult);
 

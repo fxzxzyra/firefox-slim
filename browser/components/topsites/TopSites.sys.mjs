@@ -21,9 +21,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   NetUtil: "resource://gre/modules/NetUtil.sys.mjs",
   NewTabUtils: "resource://gre/modules/NewTabUtils.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
-#ifdef MOZ_NEWTAB
-  Region: "resource://gre/modules/Region.sys.mjs",
-#endif
   RemoteSettings: "resource://services-settings/remote-settings.sys.mjs",
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
 });
@@ -66,14 +63,8 @@ const SEARCH_FILTERS = [
   "duckduckgo",
 ];
 
-#ifdef MOZ_NEWTAB
-const REMOTE_SETTING_DEFAULTS_PREF = "browser.topsites.useRemoteSetting";
-#endif
 const DEFAULT_SITES_OVERRIDE_PREF =
   "browser.newtabpage.activity-stream.default.sites";
-#ifdef MOZ_NEWTAB
-const DEFAULT_SITES_EXPERIMENTS_PREF_BRANCH = "browser.topsites.experiment.";
-#endif
 
 function getShortHostnameForCurrentSearch() {
   const url = lazy.NewTabUtils.shortHostname(
@@ -91,7 +82,7 @@ class _TopSites {
    */
   #initPromise = null;
   #searchShortcuts = [];
-#literal   #sites = [];
+  #sites = [];
 
   constructor() {
     this._tippyTopProvider = new TippyTopProvider();
@@ -156,17 +147,8 @@ class _TopSites {
     }
     // If the feed was previously disabled PREFS_INITIAL_VALUES was never received
     Services.obs.addObserver(this, "browser-search-engine-modified");
-#ifdef MOZ_NEWTAB
-    Services.obs.addObserver(this, "browser-region-updated");
-#endif
     Services.obs.addObserver(this, "newtab-linkBlocked");
-#ifdef MOZ_NEWTAB
-    Services.prefs.addObserver(REMOTE_SETTING_DEFAULTS_PREF, this);
-#endif
     Services.prefs.addObserver(DEFAULT_SITES_OVERRIDE_PREF, this);
-#ifdef MOZ_NEWTAB
-    Services.prefs.addObserver(DEFAULT_SITES_EXPERIMENTS_PREF_BRANCH, this);
-#endif
     Services.prefs.addObserver(NO_DEFAULT_SEARCH_TILE_PREF, this);
     Services.prefs.addObserver(SEARCH_SHORTCUTS_ENGINES, this);
     Services.prefs.addObserver(TOP_SITES_ROWS_PREF, this);
@@ -183,17 +165,8 @@ class _TopSites {
       return;
     }
     Services.obs.removeObserver(this, "browser-search-engine-modified");
-#ifdef MOZ_NEWTAB
-    Services.obs.removeObserver(this, "browser-region-updated");
-#endif
     Services.obs.removeObserver(this, "newtab-linkBlocked");
-#ifdef MOZ_NEWTAB
-    Services.prefs.removeObserver(REMOTE_SETTING_DEFAULTS_PREF, this);
-#endif
     Services.prefs.removeObserver(DEFAULT_SITES_OVERRIDE_PREF, this);
-#ifdef MOZ_NEWTAB
-    Services.prefs.removeObserver(DEFAULT_SITES_EXPERIMENTS_PREF_BRANCH, this);
-#endif
     Services.prefs.removeObserver(NO_DEFAULT_SEARCH_TILE_PREF, this);
     Services.prefs.removeObserver(SEARCH_SHORTCUTS_ENGINES, this);
     Services.prefs.removeObserver(TOP_SITES_ROWS_PREF, this);
@@ -228,11 +201,6 @@ class _TopSites {
         }
         this.refresh({ broadcast: true });
         break;
-#ifdef MOZ_NEWTAB
-      case "browser-region-updated":
-        this._readDefaults();
-        break;
-#endif
       case "newtab-linkBlocked":
         this.frecentCache.expire();
         this.pinnedCache.expire();
@@ -241,9 +209,6 @@ class _TopSites {
       case "nsPref:changed":
         switch (data) {
           case DEFAULT_SITES_OVERRIDE_PREF:
-#ifdef MOZ_NEWTAB
-          case REMOTE_SETTING_DEFAULTS_PREF:
-#endif
             this._readDefaults();
             break;
           case NO_DEFAULT_SEARCH_TILE_PREF:
@@ -261,13 +226,6 @@ class _TopSites {
             }
             this.refresh();
             break;
-#ifdef MOZ_NEWTAB
-          default:
-            if (data.startsWith(DEFAULT_SITES_EXPERIMENTS_PREF_BRANCH)) {
-              this._readDefaults();
-            }
-            break;
-#endif
         }
         break;
     }
@@ -359,57 +317,8 @@ class _TopSites {
    * _readDefaults - sets DEFAULT_TOP_SITES
    */
   async _readDefaults({ isStartup = false } = {}) {
-#ifdef MOZ_NEWTAB
-    this._useRemoteSetting = false;
-
-    if (!Services.prefs.getBoolPref(REMOTE_SETTING_DEFAULTS_PREF)) {
-#endif
       let sites = Services.prefs.getStringPref(DEFAULT_SITES_OVERRIDE_PREF, "");
       await this.refreshDefaults(sites, { isStartup });
-#ifdef MOZ_NEWTAB
-      return;
-    }
-
-    // Try using default top sites from enterprise policies or tests. The pref
-    // is locked when set via enterprise policy. Tests have no default sites
-    // unless they set them via this pref.
-    if (
-      Services.prefs.prefIsLocked(DEFAULT_SITES_OVERRIDE_PREF) ||
-      Cu.isInAutomation
-    ) {
-      let sites = Services.prefs.getStringPref(DEFAULT_SITES_OVERRIDE_PREF, "");
-      await this.refreshDefaults(sites, { isStartup });
-      return;
-    }
-
-    // Clear out the array of any previous defaults.
-    DEFAULT_TOP_SITES.length = 0;
-
-    // Read defaults from remote settings.
-    this._useRemoteSetting = true;
-    let remoteSettingData = await this._getRemoteConfig();
-
-    for (let siteData of remoteSettingData) {
-      let hostname = lazy.NewTabUtils.shortURL(siteData);
-      let link = {
-        isDefault: true,
-        url: siteData.url,
-        hostname,
-      };
-      if (siteData.url_urlbar_override) {
-        link.url_urlbar = siteData.url_urlbar_override;
-      }
-      if (siteData.title) {
-        link.label = siteData.title;
-      }
-      if (siteData.search_shortcut) {
-        link = await this.topSiteToSearchTopSite(link);
-      }
-      DEFAULT_TOP_SITES.push(link);
-    }
-
-    await this.refresh({ isStartup });
-#endif
   }
 
   async refreshDefaults(sites, { isStartup = false } = {}) {
@@ -431,92 +340,6 @@ class _TopSites {
     await this.refresh({ isStartup });
   }
 
-#ifdef MOZ_NEWTAB
-  async _getRemoteConfig(firstTime = true) {
-    if (!this._remoteConfig) {
-      this._remoteConfig = await lazy.RemoteSettings("top-sites");
-      this._remoteConfig.on("sync", () => {
-        this._readDefaults();
-      });
-    }
-
-    let result = [];
-    let failed = false;
-    try {
-      result = await this._remoteConfig.get();
-    } catch (ex) {
-      console.error(ex);
-      failed = true;
-    }
-    if (!result.length) {
-      console.error("Received empty top sites configuration!");
-      failed = true;
-    }
-    // If we failed, or the result is empty, try loading from the local dump.
-    if (firstTime && failed) {
-      await this._remoteConfig.db.clear();
-      // Now call this again.
-      return this._getRemoteConfig(false);
-    }
-
-    // Sort sites based on the "order" attribute.
-    result.sort((a, b) => a.order - b.order);
-
-    result = result.filter(topsite => {
-      // Filter by region.
-      if (topsite.exclude_regions?.includes(lazy.Region.home)) {
-        return false;
-      }
-      if (
-        topsite.include_regions?.length &&
-        !topsite.include_regions.includes(lazy.Region.home)
-      ) {
-        return false;
-      }
-
-      // Filter by locale.
-      if (topsite.exclude_locales?.includes(Services.locale.appLocaleAsBCP47)) {
-        return false;
-      }
-      if (
-        topsite.include_locales?.length &&
-        !topsite.include_locales.includes(Services.locale.appLocaleAsBCP47)
-      ) {
-        return false;
-      }
-
-      // Filter by experiment.
-      // Exclude this top site if any of the specified experiments are running.
-      if (
-        topsite.exclude_experiments?.some(experimentID =>
-          Services.prefs.getBoolPref(
-            DEFAULT_SITES_EXPERIMENTS_PREF_BRANCH + experimentID,
-            false
-          )
-        )
-      ) {
-        return false;
-      }
-      // Exclude this top site if none of the specified experiments are running.
-      if (
-        topsite.include_experiments?.length &&
-        topsite.include_experiments.every(
-          experimentID =>
-            !Services.prefs.getBoolPref(
-              DEFAULT_SITES_EXPERIMENTS_PREF_BRANCH + experimentID,
-              false
-            )
-        )
-      ) {
-        return false;
-      }
-
-      return true;
-    });
-
-    return result;
-  }
-#endif
 
   /**
    * shouldFilterSearchTile - is default filtering enabled and does a given hostname match the user's default search engine?
@@ -553,11 +376,6 @@ class _TopSites {
       const newInsertedShortcuts = [];
 
       let shouldPin =
-#ifdef MOZ_NEWTAB
-        this._useRemoteSetting
-          ? DEFAULT_TOP_SITES.filter(s => s.searchTopSite).map(s => s.hostname)
-          :
-#endif
         Services.prefs.getStringPref(SEARCH_SHORTCUTS_ENGINES, "").split(",");
       shouldPin = shouldPin
         .map(getSearchProvider)

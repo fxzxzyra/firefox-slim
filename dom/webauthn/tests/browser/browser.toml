@@ -5,7 +5,6 @@ support-files = [
   "tab_webauthn_result.html",
   "../cbor.js",
   "../u2futil.js",
-  "../../../../toolkit/components/passwordmgr/test/browser/head.js",
 ]
 prefs = [
  "security.webauth.webauthn=true",

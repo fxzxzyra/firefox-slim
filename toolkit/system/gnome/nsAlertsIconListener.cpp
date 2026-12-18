@@ -126,11 +126,7 @@ nsAlertsIconListener::nsAlertsIconListener(
       mBackend(aBackend),
       mAlertNotification(aAlertNotification) {
   if (!libNotifyHandle && !libNotifyNotAvail) {
-#ifdef __OpenBSD__
-    libNotifyHandle = dlopen("libnotify.so", RTLD_LAZY);
-#else
     libNotifyHandle = dlopen("libnotify.so.4", RTLD_LAZY);
-#endif
     if (!libNotifyHandle) {
       libNotifyHandle = dlopen("libnotify.so.1", RTLD_LAZY);
       if (!libNotifyHandle) {

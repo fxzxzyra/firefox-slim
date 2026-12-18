@@ -32,21 +32,6 @@ skip-if = [
   "headless", # bug 2046455 - file dialog can't be exercised headless
 ]
 
-["browser_policy_app_auto_update.js"]
-run-if = [
-  "!msix", # Updater is disabled in MSIX builds
-]
-
-["browser_policy_app_update.js"]
-run-if = [
-  "!msix", # Updater is disabled in MSIX builds
-]
-
-["browser_policy_background_app_update.js"]
-run-if = [
-  "!msix", # Updater is disabled in MSIX builds
-]
-
 ["browser_policy_block_about.js"]
 
 ["browser_policy_block_about_support.js"]
@@ -67,16 +52,7 @@ https_first_disabled = true
 
 ["browser_policy_disable_feedback_commands.js"]
 
-["browser_policy_disable_fxaccounts.js"]
-
-["browser_policy_disable_launch_on_login.js"]
-run-if = [
-  "os == 'win'",
-]
-
 ["browser_policy_disable_masterpassword.js"]
-
-["browser_policy_disable_password_reveal.js"]
 
 ["browser_policy_disable_popup_blocker.js"]
 
@@ -95,8 +71,6 @@ support-files = [
 ["browser_policy_disable_remote_settings.js"]
 
 ["browser_policy_disable_safemode.js"]
-
-["browser_policy_disable_shield.js"]
 
 ["browser_policy_disable_telemetry.js"]
 
@@ -117,32 +91,15 @@ https_first_disabled = true
 
 ["browser_policy_extensionsettings2.js"]
 
-["browser_policy_firefoxhome.js"]
-support-files = [
-  "../../../../extensions/newtab/test/browser/topstories.json",
-]
-
-["browser_policy_firefoxsuggest.js"]
-
 ["browser_policy_handlers.js"]
 
 ["browser_policy_masterpassword.js"]
 
-["browser_policy_masterpassword_aboutlogins.js"]
-
-["browser_policy_masterpassword_doorhanger.js"]
-
 ["browser_policy_mv3_force_installed_host_permissions.js"]
-
-["browser_policy_offertosavelogins.js"]
-
-["browser_policy_override_postupdatepage.js"]
 
 ["browser_policy_pageinfo_permissions.js"]
 
 ["browser_policy_passwordmanager.js"]
-
-["browser_policy_pdfviewer.js"]
 
 ["browser_policy_privatebrowsingmodeavailability_srd.js"]
 
@@ -186,7 +143,6 @@ support-files = [
 
 ["browser_policy_support_menu.js"]
 
-["browser_policy_translateenabled.js"]
 
 ["browser_policy_usermessaging.js"]
 

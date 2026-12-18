@@ -10,9 +10,7 @@ import { CommonUtils } from "resource://services-common/utils.sys.mjs";
 
 const lazy = {};
 
-ChromeUtils.defineESModuleGetters(lazy, {
-  CryptoUtils: "moz-src:///services/crypto/modules/utils.sys.mjs",
-});
+ChromeUtils.defineESModuleGetters(lazy, {});
 
 function decodeString(data, charset) {
   if (!data || !charset) {
@@ -676,45 +674,3 @@ RESTResponse.prototype = {
    */
   body: null,
 };
-
-/**
- * Single use MAC authenticated HTTP requests to RESTish resources.
- *
- * @param uri
- *        URI going to the RESTRequest constructor.
- * @param authToken
- *        (Object) An auth token of the form {id: (string), key: (string)}
- *        from which the MAC Authentication header for this request will be
- *        derived. A token as obtained from
- *        TokenServerClient.getTokenUsingOAuth is accepted.
- * @param extra
- *        (Object) Optional extra parameters. Valid keys are: nonce_bytes, ts,
- *        nonce, and ext. See CrytoUtils.computeHTTPMACSHA1 for information on
- *        the purpose of these values.
- */
-export function TokenAuthenticatedRESTRequest(uri, authToken, extra) {
-  RESTRequest.call(this, uri);
-  this.authToken = authToken;
-  this.extra = extra || {};
-}
-
-TokenAuthenticatedRESTRequest.prototype = {
-  async dispatch(method, data) {
-    let sig = await lazy.CryptoUtils.computeHTTPMACSHA1(
-      this.authToken.id,
-      this.authToken.key,
-      method,
-      this.uri,
-      this.extra
-    );
-
-    this.setHeader("Authorization", sig.getHeader());
-
-    return super.dispatch(method, data);
-  },
-};
-
-Object.setPrototypeOf(
-  TokenAuthenticatedRESTRequest.prototype,
-  RESTRequest.prototype
-);

@@ -153,8 +153,6 @@ elif CONFIG["CC_TYPE"] == "clang-cl":
         "-Wno-sign-compare",
     ]
 
-if CONFIG["OS_TARGET"] == "WINNT":
-    DEFINES["NOGDI"] = True  # wingdi.h defines ERROR as 0 and conflicts with logging.h
 
 if CONFIG["MOZ_USE_PTHREADS"]:
     DEFINES["HAVE_PTHREAD"] = True
@@ -162,8 +160,7 @@ if CONFIG["MOZ_USE_PTHREADS"]:
 # Needed for the gzip streams.
 DEFINES["HAVE_ZLIB"] = True
 
-if CONFIG["MOZ_WIDGET_TOOLKIT"] == "gtk":
-    CXXFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]
+CXXFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]
 
 # Work around bug 1841201.
 if CONFIG["TARGET_CPU"] in ("mips32", "mips64"):

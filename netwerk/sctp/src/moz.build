@@ -59,10 +59,7 @@ for var in ('__Userspace__',
             'SCTP_DEBUG'):
     DEFINES[var] = 1
 
-if CONFIG['OS_TARGET'] in ('Linux', 'Android'):
-    DEFINES['_GNU_SOURCE'] = 1
-elif CONFIG['OS_TARGET'] == 'Darwin':
-    DEFINES['__APPLE_USE_RFC_2292'] = 1
+DEFINES['_GNU_SOURCE'] = 1
 
 LICENSES += ["sctp"]
 LICENSES["sctp"].title = "SCTP Licenses"

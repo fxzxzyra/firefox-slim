@@ -3,8 +3,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #include "nsITransport.idl"
-#include "nsIRequest.idl"
-#include "nsITRRSkipReason.idl"
 
 interface nsIInterfaceRequestor;
 interface nsINetAddr;
@@ -228,13 +226,6 @@ interface nsISocketTransport : nsITransport
     const unsigned long BE_CONSERVATIVE = (1 << 6);
 
     /**
-     * If set, do not use TRR for resolving the host name. Intended only for
-     * retries or other scenarios when TRR is deemed likely to have returned a
-     * wrong adddress.
-     */
-    const unsigned long DISABLE_TRR = (1 << 7);
-
-    /**
      * Values for the connectionFlags
      *
      * When using BYPASS_CACHE, setting this bit will invalidate the existing
@@ -254,23 +245,6 @@ interface nsISocketTransport : nsITransport
      * to use ech.
      */
     const unsigned long DONT_TRY_ECH = (1 << 10);
-
-    /**
-     * These two bits encode the TRR mode of the request.
-     * Use the static helper methods convert between the TRR mode and flags.
-     */
-    const unsigned long TRR_MODE_FLAGS = (1 << 11) | (1 << 12);
-
-%{C++
-
-    static uint32_t GetFlagsFromTRRMode(nsIRequest::TRRMode aMode) {
-        return static_cast<uint32_t>(aMode) << 11;
-    }
-
-    static nsIRequest::TRRMode GetTRRModeFromFlags(uint32_t aFlags) {
-        return static_cast<nsIRequest::TRRMode>((aFlags & TRR_MODE_FLAGS) >> 11);
-    }
-%}
 
     /**
      * If set, we will use IP hint addresses to connect to the host.
@@ -346,26 +320,6 @@ interface nsISocketTransport : nsITransport
     void setEchConfig(in ACString echConfig);
 
     /**
-     * IP address resolved using TRR.
-     */
-    boolean resolvedByTRR();
-
-    /**
-     * Returns the effectiveTRRMode used for the DNS resolution.
-     */
-    readonly attribute nsIRequest_TRRMode effectiveTRRMode;
-
-    /**
-     * Returns the TRR skip reason used for the DNS resolution.
-     */
-    readonly attribute nsITRRSkipReason_value trrSkipReason;
-
-    /**
-     * Sets whether this socket is used for a TRR service channel connection.
-     */
-    [noscript] void setIsTRRConnection(in boolean isTRRConnection);
-
-    /**
      * If DNS is performed externally, this flag informs the caller that it may
      * retry connecting with a different DNS configuration (e.g. different IP
      * family preference). The flag is set only if a network error is encounder,
@@ -377,9 +331,4 @@ interface nsISocketTransport : nsITransport
      * Return the current status of the socket.
      */
     [noscript] readonly attribute nsresult status;
-
-    /**
-     * Indicates whether this socket is used for a TRR service channel connection.
-     */
-    readonly attribute boolean isTRRConnection;
 };

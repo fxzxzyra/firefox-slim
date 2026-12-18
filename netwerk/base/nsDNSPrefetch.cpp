@@ -7,7 +7,6 @@
 #include "mozilla/Preferences.h"
 #include "nsCOMPtr.h"
 #include "nsICancelable.h"
-#include "nsIDNSAdditionalInfo.h"
 #include "nsIDNSByTypeRecord.h"
 #include "nsIDNSListener.h"
 #include "nsIDNSService.h"
@@ -31,23 +30,10 @@ nsresult nsDNSPrefetch::Shutdown() {
 
 nsDNSPrefetch::nsDNSPrefetch(nsIURI* aURI,
                              mozilla::OriginAttributes& aOriginAttributes,
-                             nsIRequest::TRRMode aTRRMode,
                              nsIDNSListener* aListener, bool storeTiming)
     : mOriginAttributes(aOriginAttributes),
       mStoreTiming(storeTiming),
-      mTRRMode(aTRRMode),
       mListener(do_GetWeakReference(aListener)) {
-  aURI->GetAsciiHost(mHostname);
-  aURI->GetPort(&mPort);
-}
-
-nsDNSPrefetch::nsDNSPrefetch(nsIURI* aURI,
-                             mozilla::OriginAttributes& aOriginAttributes,
-                             nsIRequest::TRRMode aTRRMode)
-    : mOriginAttributes(aOriginAttributes),
-      mStoreTiming(false),
-      mTRRMode(aTRRMode),
-      mListener(nullptr) {
   aURI->GetAsciiHost(mHostname);
   aURI->GetPort(&mPort);
 }
@@ -69,11 +55,9 @@ nsresult nsDNSPrefetch::Prefetch(nsIDNSService::DNSFlags flags) {
   // TimingsValid() before using the timing.
   nsCOMPtr<nsIEventTarget> target = mozilla::GetCurrentSerialEventTarget();
 
-  flags |= nsIDNSService::GetFlagsFromTRRMode(mTRRMode);
-
   return sDNSService->AsyncResolveNative(
       mHostname, nsIDNSService::RESOLVE_TYPE_DEFAULT,
-      flags | nsIDNSService::RESOLVE_SPECULATE, nullptr, this, target,
+      flags | nsIDNSService::RESOLVE_SPECULATE, -1, this, target,
       mOriginAttributes, getter_AddRefs(tmpOutstanding));
 }
 
@@ -146,7 +130,7 @@ nsresult nsDNSPrefetch::FetchHTTPSSVC(
   }
 
   nsCOMPtr<nsIEventTarget> target = mozilla::GetCurrentSerialEventTarget();
-  nsIDNSService::DNSFlags flags = nsIDNSService::GetFlagsFromTRRMode(mTRRMode);
+  nsIDNSService::DNSFlags flags = nsIDNSService::RESOLVE_DEFAULT_FLAGS;
   if (aRefreshDNS) {
     flags |= nsIDNSService::RESOLVE_BYPASS_CACHE;
   }
@@ -156,12 +140,9 @@ nsresult nsDNSPrefetch::FetchHTTPSSVC(
 
   nsCOMPtr<nsICancelable> tmpOutstanding;
   nsCOMPtr<nsIDNSListener> listener = new HTTPSRRListener(std::move(aCallback));
-  nsCOMPtr<nsIDNSAdditionalInfo> info;
-  if (mPort != -1) {
-    sDNSService->NewAdditionalInfo(""_ns, mPort, getter_AddRefs(info));
-  }
+
   return sDNSService->AsyncResolveNative(
-      mHostname, nsIDNSService::RESOLVE_TYPE_HTTPSSVC, flags, info, listener,
+      mHostname, nsIDNSService::RESOLVE_TYPE_HTTPSSVC, flags, mPort, listener,
       target, mOriginAttributes, getter_AddRefs(tmpOutstanding));
 }
 

@@ -148,21 +148,6 @@ Http2StreamTunnel::SetEchConfig(const nsACString& aEchConfig) {
 }
 
 NS_IMETHODIMP
-Http2StreamTunnel::ResolvedByTRR(bool* aResolvedByTRR) {
-  return NS_ERROR_NOT_IMPLEMENTED;
-}
-
-NS_IMETHODIMP Http2StreamTunnel::GetEffectiveTRRMode(
-    nsIRequest::TRRMode* aEffectiveTRRMode) {
-  return NS_ERROR_NOT_IMPLEMENTED;
-}
-
-NS_IMETHODIMP Http2StreamTunnel::GetTrrSkipReason(
-    nsITRRSkipReason::value* aTrrSkipReason) {
-  return NS_ERROR_NOT_IMPLEMENTED;
-}
-
-NS_IMETHODIMP
 Http2StreamTunnel::IsAlive(bool* aAlive) {
   RefPtr<Http2Session> session = Session();
   if (mSocketTransport && session) {
@@ -195,8 +180,6 @@ FWD_TS_T_ADDREF(GetScriptableSelfAddr, nsINetAddr);
 FWD_TS_T_ADDREF(GetTlsSocketControl, nsITLSSocketControl);
 FWD_TS_T_PTR(GetConnectionFlags, uint32_t);
 FWD_TS_T(SetConnectionFlags, uint32_t);
-FWD_TS_T(SetIsTRRConnection, bool);
-FWD_TS_T_PTR(GetIsTRRConnection, bool);
 FWD_TS_T_PTR(GetTlsFlags, uint32_t);
 FWD_TS_T(SetTlsFlags, uint32_t);
 FWD_TS_T_PTR(GetRecvBufferSize, uint32_t);

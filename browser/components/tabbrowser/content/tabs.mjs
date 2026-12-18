@@ -21,8 +21,7 @@ const lazy = XPCOMUtils.declareLazy({
   AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
   CustomizableUI:
     "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
-  NewTabPagePreloading:
-    "moz-src:///browser/components/tabbrowser/NewTabPagePreloading.sys.mjs",
+
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   showTabHoverPreview: {
     pref: "browser.tabs.hoverPreview.enabled",
@@ -1698,13 +1697,6 @@ export class MozTabbrowserTabs extends MozElements.TabsBase {
       this._handleTabSelect();
     } else if (!tab.hasAttribute("skipbackgroundnotify")) {
       this._notifyBackgroundTab(tab);
-    }
-
-    // If this browser isn't lazy (indicating it's probably created by
-    // session restore), preload the next about:newtab if we don't
-    // already have a preloaded browser.
-    if (tab.linkedPanel) {
-      lazy.NewTabPagePreloading.maybeCreatePreloadedBrowser(window);
     }
 
     if (UserInteraction.running("browser.tabs.opening", window)) {

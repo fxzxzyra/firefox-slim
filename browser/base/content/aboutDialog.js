@@ -4,25 +4,12 @@
 
 "use strict";
 
-/* import-globals-from aboutDialog-appUpdater.js */
 /* import-globals-from utilityOverlay.js */
 
 // Services = object with smart getters for common XPCOM services
 var { AppConstants } = ChromeUtils.importESModule(
   "resource://gre/modules/AppConstants.sys.mjs"
 );
-
-const lazy = {};
-ChromeUtils.defineESModuleGetters(lazy, {
-  Referrals: "moz-src:///browser/components/referrals/Referrals.sys.mjs",
-});
-
-if (AppConstants.MOZ_UPDATER) {
-  Services.scriptloader.loadSubScript(
-    "chrome://browser/content/aboutDialog-appUpdater.js",
-    this
-  );
-}
 
 function init() {
   let defaults = Services.prefs.getDefaultBranch(null);
@@ -102,66 +89,6 @@ function init() {
     }
   }
 
-  if (AppConstants.MOZ_UPDATER) {
-    gAppUpdater = new appUpdater({ buttonAutoFocus: true });
-
-    let channelLabel = document.getElementById("currentChannelText");
-    let channelAttrs = document.l10n.getAttributes(channelLabel);
-    let channel = UpdateUtils.UpdateChannel;
-    document.l10n.setAttributes(channelLabel, channelAttrs.id, { channel });
-    if (
-      /^release($|\-)/.test(channel) ||
-      Services.sysinfo.getProperty("isPackagedApp")
-    ) {
-      channelLabel.hidden = true;
-    }
-  }
-
-  // contributeDescReferrals contains the Share Firefox link, so we
-  // toggle which description based on the referrals config flag
-  let referralsEnabled =
-    AppConstants.MOZ_REFERRALS &&
-    Services.prefs.getBoolPref("browser.referrals.enabled", false);
-  document.getElementById("contributeDesc").hidden = referralsEnabled;
-  let contributeDescReferrals = document.getElementById(
-    "contributeDescReferrals"
-  );
-  contributeDescReferrals.hidden = !referralsEnabled;
-
-  // An element named directly by aria-describedby is still read out while it
-  // is hidden, so the list has to name whichever blurb is shown. Rewrite
-  // either id to the shown one so this holds whatever state we started from.
-  let shownContributeDescId = referralsEnabled
-    ? "contributeDescReferrals"
-    : "contributeDesc";
-  let describedBy = document.documentElement
-    .getAttribute("aria-describedby")
-    .split(" ")
-    .map(id =>
-      id == "contributeDesc" || id == "contributeDescReferrals"
-        ? shownContributeDescId
-        : id
-    );
-  document.documentElement.setAttribute(
-    "aria-describedby",
-    [...new Set(describedBy)].join(" ")
-  );
-
-  if (referralsEnabled) {
-    contributeDescReferrals.addEventListener(
-      "click",
-      event => {
-        if (
-          event.target.closest('[data-l10n-name="helpus-shareFirefoxLink"]')
-        ) {
-          event.preventDefault();
-          lazy.Referrals.openReferralsTab(window, "about_dialog");
-        }
-      },
-      true
-    );
-  }
-
   if (AppConstants.IS_ESR) {
     document.getElementById("release").hidden = false;
   }
@@ -171,32 +98,7 @@ function init() {
     .addEventListener("command", () => {
       window.close();
     });
-  if (AppConstants.MOZ_UPDATER) {
-    document
-      .getElementById("aboutDialogHelpLink")
-      .addEventListener("click", () => {
-        openHelpLink("firefox-help");
-      });
-    document
-      .getElementById("submit-feedback")
-      .addEventListener("click", openFeedbackPage);
-    document
-      .getElementById("checkForUpdatesButton")
-      .addEventListener("command", () => {
-        gAppUpdater.checkForUpdates();
-      });
-    document
-      .getElementById("downloadAndInstallButton")
-      .addEventListener("command", () => {
-        gAppUpdater.startDownload();
-      });
-    document.getElementById("updateButton").addEventListener("command", () => {
-      gAppUpdater.buttonRestartAfterDownload();
-    });
-    window.addEventListener("unload", e => {
-      onUnload(e);
-    });
-  }
+
 }
 
 init();

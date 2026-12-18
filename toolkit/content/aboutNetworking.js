@@ -134,32 +134,6 @@ function displayDns(data) {
   }
   suffixParent.replaceChild(suffix_tbody, suffixContent);
 
-  let trr_url_tbody = document.createElement("tbody");
-  trr_url_tbody.id = "dns_trr_url";
-  let trr_url = document.createElement("tr");
-  let current_trr_uri = Services.dns.currentTrrURI;
-  let current_trr_mode = Services.dns.currentTrrMode;
-  switch (current_trr_mode) {
-    case Ci.nsIDNSService.MODE_NATIVEONLY:
-    case Ci.nsIDNSService.MODE_TRROFF:
-      current_trr_mode = "Off";
-      current_trr_uri = "";
-      break;
-    case Ci.nsIDNSService.MODE_TRRFIRST:
-      current_trr_mode = "TRR first";
-      break;
-    case Ci.nsIDNSService.MODE_TRRONLY:
-      current_trr_mode = "TRR only";
-      break;
-    default:
-      break;
-  }
-  trr_url.appendChild(col(current_trr_uri));
-  trr_url.appendChild(col(current_trr_mode));
-  trr_url_tbody.appendChild(trr_url);
-  let prevURL = document.getElementById("dns_trr_url");
-  prevURL.parentNode.replaceChild(trr_url_tbody, prevURL);
-
   let cont = document.getElementById("dns_content");
   let parent = cont.parentNode;
   let new_cont = document.createElement("tbody");
@@ -180,7 +154,6 @@ function displayDns(data) {
     let row = document.createElement("tr");
     row.appendChild(col(data.entries[i].hostname));
     row.appendChild(col(data.entries[i].family));
-    row.appendChild(col(data.entries[i].trr));
     let column = document.createElement("td");
 
     for (let j = 0; j < data.entries[i].hostaddr.length; j++) {
@@ -909,7 +882,7 @@ function init() {
 
   let clearDNSCache = document.getElementById("clearDNSCache");
   clearDNSCache.addEventListener("click", function () {
-    Services.dns.clearCache(true);
+    Services.dns.clearCache();
   });
 
   if (location.hash) {
@@ -1010,9 +983,6 @@ function displayHTTPSRRLookup(data) {
       let echConfig = record.echConfig
         ? `echConfig="${record.echConfig.echConfig}" `
         : "";
-      let ODoHConfig = record.ODoHConfig
-        ? `odoh="${record.ODoHConfig.ODoHConfig}" `
-        : "";
       let ipv4hint = "";
       let ipv6hint = "";
       if (record.ipv4Hint) {
@@ -1037,7 +1007,7 @@ function displayHTTPSRRLookup(data) {
       let str = `${record.priority} ${record.targetName} `;
       str += `(${alpn}${noDefaultAlpn}${port}`;
       str += `${ipv4hint}${echConfig}${ipv6hint}`;
-      str += `${ODoHConfig})`;
+      str += ")";
       row.appendChild(col(str));
       new_cont.appendChild(row);
     }

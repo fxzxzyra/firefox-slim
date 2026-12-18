@@ -77,15 +77,15 @@ def build_dict(config, env=os.environ):
     d["devedition"] = substs.get("MOZ_DEV_EDITION") == "1"
     d["pgo"] = substs.get("MOZ_PGO") == "1"
     d["crashreporter"] = bool(substs.get("MOZ_CRASHREPORTER"))
-    d["normandy"] = substs.get("MOZ_NORMANDY") == "1"
-    d["firefox_relay"] = bool(substs.get("MOZ_FIREFOX_RELAY"))
-    d["password_manager"] = bool(substs.get("MOZ_PASSWORD_MANAGER"))
-    d["more_from_mozilla"] = bool(substs.get("MOZ_MORE_FROM_MOZILLA"))
-    d["mozilla_accounts"] = bool(substs.get("MOZ_FXA"))
-    d["password_rules"] = bool(substs.get("MOZ_PASSWORD_RULES"))
+    d["normandy"] = False
+    d["firefox_relay"] = False
+    d["password_manager"] = False
+    d["more_from_mozilla"] = False
+    d["mozilla_accounts"] = False
+    d["password_rules"] = False
     d["datareporting"] = bool(substs.get("MOZ_DATA_REPORTING"))
     d["healthreport"] = substs.get("MOZ_SERVICES_HEALTHREPORT") == "1"
-    d["sync"] = substs.get("MOZ_SERVICES_SYNC") == "1"
+    d["sync"] = False
     # FIXME(emilio): We need to update a lot of WPT expectations before removing this.
     d["stylo"] = True
     d["asan"] = substs.get("MOZ_ASAN") == "1"

@@ -20,8 +20,6 @@ XPCSHELL_TESTS_MANIFESTS += [
     "unit/xpcshell.toml",
 ]
 
-if CONFIG["MOZ_SERVICES_SYNC"]:
-    XPCSHELL_TESTS_MANIFESTS += ["sync/xpcshell.toml"]
 
 BROWSER_CHROME_MANIFESTS += [
     "browser/browser.toml",

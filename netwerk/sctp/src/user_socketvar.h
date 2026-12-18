@@ -33,10 +33,6 @@
 #ifndef _USER_SOCKETVAR_H_
 #define _USER_SOCKETVAR_H_
 
-#if defined(__APPLE__)
-#include <sys/types.h>
-#include <unistd.h>
-#endif
 
 /* #include <sys/selinfo.h> */ /*__Userspace__ alternative?*/	/* for struct selinfo */
 /* #include <sys/_lock.h>  was 0 byte file */
@@ -59,17 +55,13 @@
 #define ERESTART (-1)
 #endif
 
-#if !defined(__APPLE__) && !defined(__NetBSD__) && !defined(__OpenBSD__)
 enum	uio_rw { UIO_READ, UIO_WRITE };
-#endif
 
-#if !defined(__NetBSD__) && !defined(__OpenBSD__)
 /* Segment flag values. */
 enum uio_seg {
 	UIO_USERSPACE,		/* from user data space */
 	UIO_SYSSPACE		/* from system space */
 };
-#endif
 
 struct proc {
 	int stub; /* struct proc is a dummy for __Userspace__ */
@@ -100,18 +92,6 @@ struct uio {
  * handle on protocol and pointer to protocol
  * private data and error information.
  */
-#if defined(_WIN32)
-#define AF_ROUTE  17
-#if !defined(__MINGW32__)
-typedef __int32 pid_t;
-#endif
-typedef unsigned __int32 uid_t;
-enum sigType {
-	SIGNAL = 0,
-	BROADCAST = 1,
-	MAX_EVENTS = 2
-};
-#endif
 
 /*-
  * Locking key to struct socket:
@@ -237,18 +217,6 @@ struct socket {
  * avoid defining a lock order between listen and accept sockets
  * until such time as it proves to be a good idea.
  */
-#if defined(_WIN32)
-extern userland_mutex_t accept_mtx;
-extern userland_cond_t accept_cond;
-#define ACCEPT_LOCK_ASSERT()
-#define	ACCEPT_LOCK() do { \
-	EnterCriticalSection(&accept_mtx); \
-} while (0)
-#define	ACCEPT_UNLOCK()	do { \
-	LeaveCriticalSection(&accept_mtx); \
-} while (0)
-#define	ACCEPT_UNLOCK_ASSERT()
-#else
 extern userland_mutex_t accept_mtx;
 
 extern userland_cond_t accept_cond;
@@ -265,23 +233,12 @@ extern userland_cond_t accept_cond;
 	  KASSERT(pthread_mutex_trylock(&accept_mtx) == 0, ("%s: accept_mtx  locked", __func__)); \
 	  (void)pthread_mutex_unlock(&accept_mtx);                                                \
         } while (0)
-#endif
 
 /*
  * Per-socket buffer mutex used to protect most fields in the socket
  * buffer.
  */
 #define	SOCKBUF_MTX(_sb) (&(_sb)->sb_mtx)
-#if defined(_WIN32)
-#define SOCKBUF_LOCK_INIT(_sb, _name) \
-	InitializeCriticalSection(SOCKBUF_MTX(_sb))
-#define SOCKBUF_LOCK_DESTROY(_sb) DeleteCriticalSection(SOCKBUF_MTX(_sb))
-#define SOCKBUF_COND_INIT(_sb) InitializeConditionVariable((&(_sb)->sb_cond))
-#define SOCKBUF_COND_DESTROY(_sb) DeleteConditionVariable((&(_sb)->sb_cond))
-#define SOCK_COND_INIT(_so) InitializeConditionVariable((&(_so)->timeo_cond))
-#define SOCK_COND_DESTROY(_so) DeleteConditionVariable((&(_so)->timeo_cond))
-#define SOCK_COND(_so) (&(_so)->timeo_cond)
-#else
 #ifdef INVARIANTS
 #define SOCKBUF_LOCK_INIT(_sb, _name) do {                                 \
 	pthread_mutexattr_t mutex_attr;                                    \
@@ -301,7 +258,6 @@ extern userland_cond_t accept_cond;
 #define SOCK_COND_INIT(_so) pthread_cond_init((&(_so)->timeo_cond), NULL)
 #define SOCK_COND_DESTROY(_so) pthread_cond_destroy((&(_so)->timeo_cond))
 #define SOCK_COND(_so) (&(_so)->timeo_cond)
-#endif
 /*__Userspace__ SOCKBUF_LOCK(_sb) is now defined in netinet/sctp_process_lock.h */
 
 /* #define	SOCKBUF_OWNED(_sb)		mtx_owned(SOCKBUF_MTX(_sb)) unused */
@@ -444,22 +400,12 @@ void	sofree(struct socket *so);
 	((so)->so_rcv.sb_state & SBS_CANTRCVMORE) || \
 	!TAILQ_EMPTY(&(so)->so_comp) || (so)->so_error)
 
-#if 0  /*  original */
-#define PR_CONNREQUIRED 0x04  /* from sys/protosw.h "needed" for sowriteable */
-#define	sowriteable(so) \
-    ((sbspace(&(so)->so_snd) >= (so)->so_snd.sb_lowat && \
-	(((so)->so_state&SS_ISCONNECTED) || \
-	  ((so)->so_proto->pr_flags&PR_CONNREQUIRED)==0)) || \
-     ((so)->so_snd.sb_state & SBS_CANTSENDMORE) || \
-     (so)->so_error)
-#else  /* line with PR_CONNREQUIRED removed */
 /* can we write something to so? */
 #define	sowriteable(so) \
     ((sbspace(&(so)->so_snd) >= (so)->so_snd.sb_lowat && \
       (((so)->so_state&SS_ISCONNECTED))) ||              \
      ((so)->so_snd.sb_state & SBS_CANTSENDMORE) || \
      (so)->so_error)
-#endif
 
 extern void solisten_proto(struct socket *so, int backlog);
 extern int solisten_proto_check(struct socket *so);

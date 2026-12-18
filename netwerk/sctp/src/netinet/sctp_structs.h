@@ -50,9 +50,6 @@ struct sctp_timer {
 	void *ep;
 	void *tcb;
 	void *net;
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	void *vnet;
-#endif
 
 	/* for sanity checking */
 	void *self;
@@ -106,29 +103,6 @@ typedef void (*asoc_func) (struct sctp_inpcb *, struct sctp_tcb *, void *ptr,
 typedef int (*inp_func) (struct sctp_inpcb *, void *ptr, uint32_t val);
 typedef void (*end_func) (void *ptr, uint32_t val);
 
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-#if defined(SCTP_MCORE_INPUT) && defined(SMP)
-/* whats on the mcore control struct */
-struct sctp_mcore_queue {
-	TAILQ_ENTRY(sctp_mcore_queue) next;
-	struct vnet *vn;
-	struct mbuf *m;
-	int off;
-	int v6;
-};
-
-TAILQ_HEAD(sctp_mcore_qhead, sctp_mcore_queue);
-
-struct sctp_mcore_ctrl {
-	SCTP_PROCESS_STRUCT thread_proc;
-	struct sctp_mcore_qhead que;
-	struct mtx core_mtx;
-	struct mtx que_mtx;
-	int running;
-	int cpuid;
-};
-#endif
-#endif
 
 /* This struct is here to cut out the compatiabilty
  * pad that bulks up both the inp and stcb. The non
@@ -152,9 +126,6 @@ struct sctp_nonpad_sndrcvinfo {
 
 struct sctp_iterator {
 	TAILQ_ENTRY(sctp_iterator) sctp_nxt_itr;
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	struct vnet *vn;
-#endif
 	struct sctp_timer tmr;
 	struct sctp_inpcb *inp;		/* current endpoint */
 	struct sctp_tcb *stcb;		/* current* assoc */
@@ -193,13 +164,7 @@ struct sctp_asconf_iterator {
 };
 
 struct iterator_control {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	struct mtx ipi_iterator_wq_mtx;
-	struct mtx it_mtx;
-#elif defined(__APPLE__) && !defined(__Userspace__)
-	lck_mtx_t *ipi_iterator_wq_mtx;
-	lck_mtx_t *it_mtx;
-#elif defined(SCTP_PROCESS_LEVEL_LOCKS)
+#if defined(SCTP_PROCESS_LEVEL_LOCKS)
 #if defined(__Userspace__)
 	userland_mutex_t ipi_iterator_wq_mtx;
 	userland_mutex_t it_mtx;
@@ -209,56 +174,26 @@ struct iterator_control {
 	pthread_mutex_t it_mtx;
 	pthread_cond_t iterator_wakeup;
 #endif
-#elif defined(_WIN32) && !defined(__Userspace__)
-	struct spinlock it_lock;
-	struct spinlock ipi_iterator_wq_lock;
-	KEVENT iterator_wakeup[2];
-	PFILE_OBJECT iterator_thread_obj;
 #else
 	void *it_mtx;
 #endif
-#if !(defined(_WIN32) && !defined(__Userspace__))
 #if !defined(__Userspace__)
 	SCTP_PROCESS_STRUCT thread_proc;
 #else
 	userland_thread_t thread_proc;
-#endif
 #endif
 	struct sctpiterators iteratorhead;
 	struct sctp_iterator *cur_it;
 	uint32_t iterator_running;
 	uint32_t iterator_flags;
 };
-#if !(defined(__FreeBSD__) && !defined(__Userspace__))
 #define SCTP_ITERATOR_MUST_EXIT		0x00000001
 #define SCTP_ITERATOR_EXITED		0x00000002
-#endif
 #define SCTP_ITERATOR_STOP_CUR_IT	0x00000004
 #define SCTP_ITERATOR_STOP_CUR_INP	0x00000008
 
 struct sctp_net_route {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	struct nhop_object *ro_nh;
-	struct llentry *ro_lle;
-	char		*ro_prepend;
-	uint16_t	ro_plen;
-	uint16_t	ro_flags;
-	uint16_t	ro_mtu;
-	uint16_t	spare;
-#else
 	sctp_rtentry_t *ro_rt;
-#endif
-#if defined(__APPLE__) && !defined(__Userspace__)
-#if !defined(APPLE_LEOPARD) && !defined(APPLE_SNOWLEOPARD) && !defined(APPLE_LION) && !defined(APPLE_MOUNTAINLION) && !defined(APPLE_ELCAPITAN)
-	struct llentry	*ro_lle;
-#endif
-#if !defined(APPLE_LEOPARD) && !defined(APPLE_SNOWLEOPARD) && !defined(APPLE_LION) && !defined(APPLE_MOUNTAINLION)
-	struct ifaddr *ro_srcia;
-#endif
-#if !defined(APPLE_LEOPARD)
-	uint32_t ro_flags;
-#endif
-#endif
 	union sctp_sockstore _l_addr;	/* remote peer addr */
 	struct sctp_ifa *_s_addr;	/* our selected src addr */
 };
@@ -441,10 +376,6 @@ struct sctp_nets {
 	uint8_t last_hs_used;	/* index into the last HS table entry we used */
 	uint8_t lan_type;
 	uint8_t rto_needed;
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	uint32_t flowid;
-	uint8_t flowtype;
-#endif
 };
 
 struct sctp_data_chunkrec {

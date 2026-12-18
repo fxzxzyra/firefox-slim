@@ -12,9 +12,6 @@
 #include "nsString.h"
 #include "prlink.h"
 
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-#  include "mozilla/Sandbox.h"
-#endif
 
 namespace mozilla::gmp {
 

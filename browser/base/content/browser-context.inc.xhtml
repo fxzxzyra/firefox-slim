@@ -4,22 +4,6 @@
 
 <script src="chrome://browser/content/browser-context.js" hidden="true" />
 
-#ifdef XP_MACOSX
-      <menuitem id="context-back"
-                data-l10n-id="main-context-menu-back-mac"
-                command="Browser:BackOrBackDuplicate"/>
-      <menuitem id="context-forward"
-                data-l10n-id="main-context-menu-forward-mac"
-                command="Browser:ForwardOrForwardDuplicate"/>
-      <menuitem id="context-reload"
-                tooltip="dynamic-shortcut-tooltip"
-                data-l10n-id="main-context-menu-reload-mac"
-                command="Browser:ReloadOrDuplicate"/>
-      <menuitem id="context-stop"
-                tooltip="dynamic-shortcut-tooltip"
-                data-l10n-id="main-context-menu-stop-mac"
-                command="Browser:Stop"/>
-#else
       <menugroup id="context-navigation">
         <menuitem id="context-back"
                   data-l10n-id="main-context-menu-back-3"
@@ -46,7 +30,6 @@
                   data-l10n-id="main-context-menu-bookmark-page-2"
                   />
       </menugroup>
-#endif
       <menuseparator id="context-sep-navigation"/>
       <menuitem id="context-viewsource-goToLine"
                 data-l10n-id="view-source-context-go-to-line"
@@ -109,14 +92,6 @@
                 class="context-menu-open-link"
                 data-l10n-id="main-context-menu-open-link-new-private-window"
                 />
-      <menuitem id="context-openlinksmartwindow"
-                class="context-menu-open-link"
-                data-l10n-id="main-context-menu-open-link-new-smart-window"
-                intended-duplicate-accesskey="context-searchselect context-setDesktopBackground context-video-saveimage"
-                />
-      <menuitem id="context-previewlink"
-                data-l10n-id="main-context-menu-preview-link"
-                />
       <menuseparator id="context-sep-open"/>
       <menuitem id="context-bookmarklink"
                 data-l10n-id="main-context-menu-bookmark-link-2"
@@ -138,15 +113,6 @@
                 hidden="true"
                 />
       <menuseparator id="context-sep-copylink"/>
-      <menu id="context-sendlinktodevice"
-            class="sync-ui-item"
-            data-l10n-id="main-context-menu-link-send-to-device"
-            hidden="true"
-            intended-duplicate-accesskey="context-translate-selection spell-undo-add-to-dictionary">
-            <menupopup id="context-sendlinktodevice-popup"/>
-      </menu>
-      <menuseparator id="context-sep-sendlinktodevice" class="sync-ui-item"
-                hidden="true"/>
       <menuitem id="context-media-play"
                 data-l10n-id="main-context-menu-media-play"
                 />
@@ -253,11 +219,6 @@
       <menuitem id="context-sendaudio"
                 data-l10n-id="main-context-menu-audio-email"
                 />
-#ifdef XP_MACOSX
-      <menuitem id="context-imagetext"
-                data-l10n-id="main-context-menu-image-copy-text"
-                />
-#endif
       <menuitem id="context-viewimageinfo"
                 hidden="true"
                 data-l10n-id="main-context-menu-image-info"
@@ -274,34 +235,9 @@
                 data-l10n-id="main-context-menu-image-set-image-as-background"
                 />
       <menuseparator id="context-sep-sharing"/>
-#ifdef XP_MACOSX
-      <menuitem id="context-bookmarkpage"
-                data-l10n-id="main-context-menu-bookmark-page-mac"
-                />
-#endif
       <menuitem id="context-savepage"
                 data-l10n-id="main-context-menu-page-save"
                 />
-#ifdef MOZ_PASSWORD_MANAGER
-      <menu id="fill-login" hidden="true">
-        <menupopup id="fill-login-popup" />
-      </menu>
-      <menuitem id="fill-login-generated-password"
-                data-l10n-id="main-context-menu-suggest-strong-password"
-                hidden="true"
-                />
-#ifdef MOZ_FIREFOX_RELAY
-      <menuitem id="use-relay-mask"
-                data-l10n-id="main-context-menu-use-relay-mask"
-                hidden="true"
-                />
-#endif
-      <menuitem id="manage-saved-logins"
-                data-l10n-id="main-context-menu-manage-passwords"
-                hidden="true"
-                />
-      <menuseparator id="passwordmgr-items-separator"/>
-#endif
       <menuitem id="context-undo"
                 data-l10n-id="text-action-undo"
                 command="cmd_undo"
@@ -334,12 +270,6 @@
                 data-l10n-id="text-action-select-all"
                 command="cmd_selectAll"
                 intended-duplicate-accesskey="spell-add-dictionaries-main"/>
-#ifdef MOZ_PDFJS
-      <menuitem id="context-pdfjs-comment-selection"
-                data-l10n-id="text-action-comment-selection-2"/>
-      <menuitem id="context-pdfjs-highlight-selection"
-                data-l10n-id="text-action-highlight-selection-2"/>
-#endif
       <menuitem id="context-reveal-password"
                 type="checkbox"
                 data-l10n-id="main-context-menu-reveal-password"/>
@@ -359,38 +289,6 @@
                 />
       <menuseparator id="context-sep-highlights"/>
 
-#ifdef MOZ_PDFJS
-      <menuitem id="context-pdfjs-undo"
-                data-l10n-id="text-action-undo"/>
-      <menuitem id="context-pdfjs-redo"
-                data-l10n-id="text-action-redo"
-                intended-duplicate-accesskey="context-print-selection"/>
-      <menuseparator id="context-sep-pdfjs-redo"/>
-      <menuitem id="context-pdfjs-cut"
-                data-l10n-id="text-action-cut"
-                intended-duplicate-accesskey="context-take-screenshot"/>
-      <menuitem id="context-pdfjs-copy"
-                data-l10n-id="text-action-copy"/>
-      <menuitem id="context-pdfjs-paste"
-                data-l10n-id="text-action-paste"
-                intended-duplicate-accesskey="context-savepage"/>
-      <menuitem id="context-pdfjs-delete"
-                data-l10n-id="text-action-delete"
-                intended-duplicate-accesskey="context-bidi-page-direction-toggle"/>
-      <menuitem id="context-pdfjs-select-all"
-                data-l10n-id="text-action-select-all"/>
-      <menuseparator id="context-sep-pdfjs-select-all"/>
-      <menuitem id="context-pdfjs-copy-page"
-                data-l10n-id="main-context-menu-pdfjs-copy-page"/>
-      <menuitem id="context-pdfjs-cut-page"
-                data-l10n-id="main-context-menu-pdfjs-cut-page"/>
-      <menuitem id="context-pdfjs-delete-page"
-                data-l10n-id="main-context-menu-pdfjs-delete-page"/>
-      <menuitem id="context-pdfjs-save-page"
-                data-l10n-id="main-context-menu-pdfjs-save-page"/>
-      <menuseparator id="context-sep-pdfjs-save-page"/>
-
-#endif
       <menuitem id="context-take-screenshot"
                 data-l10n-id="main-context-menu-take-screenshot"/>
       <menuitem id="context-use-mini-window"
@@ -400,17 +298,6 @@
                 data-l10n-id="main-context-menu-add-engine"/>
       <menuitem id="context-searchselect"/>
       <menuitem id="context-searchselect-private"/>
-      <menuitem id="context-translate-selection"
-                data-l10n-id="main-context-menu-translate-selection"/>
-      <menuitem id="context-turn-on-highlight-menu"
-                data-l10n-id="main-context-menu-turn-on-actions-menu"
-                hidden="true"/>
-      <menu id="context-ask-chat"/>
-      <menuitem id="context-create-aitab"
-                data-l10n-id="main-context-menu-create-aitab"
-                hidden="true"
-                intended-duplicate-accesskey="context-copy context-pdfjs-copy context-media-showcontrols context-media-hidecontrols"/>
-
       <menuseparator id="frame-sep"/>
       <menu id="frame" data-l10n-id="main-context-menu-frame">
         <menupopup>
@@ -494,15 +381,6 @@
                 hidden="true"
                 data-l10n-id="main-context-menu-inspect"
                 />
-      <menuseparator id="context-sep-sendpagetodevice"
-            class="sync-ui-item"
-            hidden="true"/>
-      <menu id="context-sendpagetodevice"
-            class="sync-ui-item"
-            data-l10n-id="main-context-menu-send-to-device-2"
-            hidden="true">
-        <menupopup id="context-sendpagetodevice-popup"/>
-      </menu>
       <menuseparator id="context-media-eme-separator" hidden="true"/>
       <menuitem id="context-media-eme-learnmore"
                 class="menuitem-iconic"

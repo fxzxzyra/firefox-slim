@@ -112,27 +112,6 @@ void nsPageContentFrame::Reflow(nsPresContext* aPresContext,
                      "invalid shrink-to-fit ratio");
         mPD->mShrinkToFitRatio = std::min(mPD->mShrinkToFitRatio, ratio);
       }
-      // In the case of pdf.js documents, we also want to consider the height,
-      // so that we don't clip the page in either axis if the aspect ratio of
-      // the PDF doesn't match the destination.
-      if (nsContentUtils::IsPDFJS(PresContext()->Document()->GetPrincipal())) {
-        nscoord ymost = kidReflowOutput.ScrollableOverflow().YMost();
-        if (ymost > kidReflowOutput.Height()) {
-          const nscoord heightToFit =
-              ymost + padding.bottom +
-              kidReflowInput.mStyleBorder->GetComputedBorderWidth(eSideBottom);
-          const float ratio = float(maxSize.height) / float(heightToFit);
-          MOZ_ASSERT(ratio >= 0.0 && ratio < 1.0);
-          mPD->mShrinkToFitRatio = std::min(mPD->mShrinkToFitRatio, ratio);
-        }
-
-        // pdf.js pages should never overflow given the scaling above.
-        // nsPrintJob::SetupToPrintContent ignores some ratios close to 1.0
-        // though and doesn't reflow us again in that case, so we need to clear
-        // the overflow area here in case that happens. (bug 1689789)
-        frame->ClearOverflowRects();
-        kidReflowOutput.mOverflowAreas = aReflowOutput.mOverflowAreas;
-      }
     }
 
     // Place and size the child

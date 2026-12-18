@@ -72,12 +72,6 @@ See [GeckoProcessTypes.inc](https://searchfox.org/firefox-main/source/__GENERATE
 ## Content Process
 Usually a firefox forked process running untrusted web content.
 
-## DoH
-[DNS](https://developer.mozilla.org/en-US/docs/Glossary/DNS) over HTTPS.\
-Refer [RFC 8484 - DNS Queries over HTTPS (DoH)](https://datatracker.ietf.org/doc/html/rfc8484).\
-Resolves DNS names by using a HTTPS server.\
-Refer {doc}`this link </networking/dns/dns-over-https-trr>` for more details.
-
 ## Eventsource
 Web API for [server-sent-events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events). \
 Refer [MDN documentation](https://developer.mozilla.org/en-US/docs/Web/API/EventSource) for more details. \

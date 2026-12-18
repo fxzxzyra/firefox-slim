@@ -12,14 +12,20 @@ const { Http3ProxyFilter, NodeHTTP2Server, NodeHTTP2ProxyServer } =
   ChromeUtils.importESModule("resource://testing-common/NodeServer.sys.mjs");
 
 let pps = Cc["@mozilla.org/network/protocol-proxy-service;1"].getService();
-let trrServer;
+const dnsOverride = Cc["@mozilla.org/network/native-dns-override;1"].getService(
+  Ci.nsINativeDNSResolverOverride
+);
 let proxyFilter;
 let proxyPort;
 let proxyHost;
 let serverPort;
 
 add_setup(async function setup() {
-  trr_test_setup();
+  do_get_profile();
+  registerCleanupFunction(() => {
+    dnsOverride.clearOverrides();
+    Services.dns.clearCache();
+  });
 
   Services.prefs.setBoolPref("network.http.http3.enable", true);
   Services.prefs.setBoolPref(
@@ -31,46 +37,17 @@ add_setup(async function setup() {
     false
   );
   Services.prefs.setBoolPref("network.proxy.allow_hijacking_localhost", true);
-  Services.prefs.setBoolPref("network.dns.get-ttl", false);
 
   let proxy = new NodeHTTP2ProxyServer();
   await proxy.startWithoutProxyFilter();
   proxyPort = proxy.port();
   proxyHost = "alt2.example.com";
 
-  trrServer = new TRRServer();
-  await trrServer.start();
+  dnsOverride.addIPOverride(proxyHost, "::1");
+  dnsOverride.addIPOverride(proxyHost, "127.0.0.1");
+  Services.dns.clearCache();
 
-  Services.prefs.setIntPref("network.trr.mode", 3);
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${trrServer.port()}/dns-query`
-  );
-
-  await trrServer.registerDoHAnswers(proxyHost, "AAAA", {
-    answers: [
-      {
-        name: proxyHost,
-        ttl: 55,
-        type: "AAAA",
-        flush: false,
-        data: "::1",
-      },
-    ],
-  });
-  await trrServer.registerDoHAnswers(proxyHost, "A", {
-    answers: [
-      {
-        name: proxyHost,
-        ttl: 55,
-        type: "A",
-        flush: false,
-        data: "127.0.0.1",
-      },
-    ],
-  });
-
-  await new TRRDNSListener(proxyHost, "::1");
+  await new DNSLookup(proxyHost, { expectedAnswer: "::1" });
 
   let server = new NodeHTTP2Server();
   await server.start();
@@ -100,17 +77,13 @@ add_setup(async function setup() {
   );
 
   registerCleanupFunction(async () => {
-    trr_clear_prefs();
+    Services.prefs.clearUserPref("network.http.http3.enable");
     Services.prefs.clearUserPref(
       "network.http.http3.retry_different_ip_family"
     );
     Services.prefs.clearUserPref("network.http.speculative-parallel-limit");
     Services.prefs.clearUserPref("network.http.http3.block_loopback_ipv6_addr");
-    Services.prefs.clearUserPref("network.dns.get-ttl");
     Services.prefs.clearUserPref("network.proxy.allow_hijacking_localhost");
-    if (trrServer) {
-      await trrServer.stop();
-    }
     await proxy.stop();
     await server.stop();
   });
@@ -127,8 +100,7 @@ function makeChan(url) {
 }
 
 function channelOpenPromise(chan, flags) {
-  // eslint-disable-next-line no-async-promise-executor
-  return new Promise(async resolve => {
+  return new Promise(resolve => {
     function finish(req, buffer) {
       resolve([req, buffer]);
     }

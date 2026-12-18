@@ -2,12 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-const { ASRouterTriggerListeners } = ChromeUtils.importESModule(
-  "resource:///modules/asrouter/ASRouterTriggerListeners.sys.mjs"
-);
-const { sinon } = ChromeUtils.importESModule(
-  "resource://testing-common/Sinon.sys.mjs"
-);
 const { TabStateFlusher } = ChromeUtils.importESModule(
   "moz-src:///browser/components/sessionstore/TabStateFlusher.sys.mjs"
 );
@@ -669,12 +663,6 @@ add_task(async function test_tabGroupMoveToNewWindow() {
 });
 
 add_task(async function test_TabGroupEvents() {
-  const triggerHandler = sinon.stub();
-  const tabGroupCollapsedTrigger =
-    ASRouterTriggerListeners.get("tabGroupCollapsed");
-  tabGroupCollapsedTrigger.uninit();
-  tabGroupCollapsedTrigger.init(triggerHandler);
-
   let tab1 = BrowserTestUtils.addTab(gBrowser, "about:blank");
   let tab2 = BrowserTestUtils.addTab(gBrowser, "about:blank");
   let group;
@@ -714,7 +702,6 @@ add_task(async function test_TabGroupEvents() {
   let groupCollapsed = BrowserTestUtils.waitForEvent(group, "TabGroupCollapse");
   group.collapsed = true;
   await groupCollapsed;
-  Assert.ok(triggerHandler.calledOnce, "Called once after tab group collapsed");
 
   let groupExpanded = BrowserTestUtils.waitForEvent(group, "TabGroupExpand");
   group.collapsed = false;
@@ -743,7 +730,6 @@ add_task(async function test_TabGroupEvents() {
 
   BrowserTestUtils.removeTab(tab1);
   BrowserTestUtils.removeTab(tab2);
-  tabGroupCollapsedTrigger.uninit();
 });
 
 add_task(async function test_moveTabGroup() {

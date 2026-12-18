@@ -31,9 +31,6 @@
 #include "mozilla/CycleCollectedJSRuntime.h"
 #include "mozilla/ErrorNames.h"
 #include "mozilla/EventStateManager.h"
-#ifdef MOZ_FORM_AUTOFILL
-#include "mozilla/FormAutofillNative.h"
-#endif
 #include "mozilla/IntentionalCrash.h"
 #include "mozilla/KeySystemConfig.h"
 #include "mozilla/PerfStats.h"
@@ -90,25 +87,13 @@
 #include "nsString.h"
 #include "nsThreadUtils.h"
 
-#ifdef XP_UNIX
 #  include <errno.h>
 #  include <fcntl.h>
 #  include <poll.h>
 #  include <sys/wait.h>
 #  include <unistd.h>
 
-#  ifdef XP_LINUX
 #    include <sys/prctl.h>
-#  endif
-#endif
-
-#ifdef MOZ_WMF_CDM
-#  include "mozilla/MFCDMParent.h"
-#endif
-
-#ifdef MOZ_WIDGET_ANDROID
-#  include "mozilla/java/GeckoAppShellWrappers.h"
-#endif
 
 #ifdef MOZ_WAYLAND
 #  include "mozilla/WidgetUtilsGtk.h"
@@ -1210,7 +1195,6 @@ void ChromeUtils::DefineESModuleGetters(
   }
 }
 
-#ifdef XP_UNIX
 /* static */
 void ChromeUtils::GetLibcConstants(const GlobalObject&,
                                    LibcConstants& aConsts) {
@@ -1245,12 +1229,9 @@ void ChromeUtils::GetLibcConstants(const GlobalObject&,
 
   aConsts.mWNOHANG.Construct(WNOHANG);
 
-#  ifdef XP_LINUX
   aConsts.mPR_CAPBSET_READ.Construct(PR_CAPBSET_READ);
   aConsts.mO_PATH.Construct(O_PATH);
-#  endif
 }
-#endif
 
 /* static */
 void ChromeUtils::OriginAttributesToSuffix(
@@ -1899,7 +1880,6 @@ static WebIDLProcType ProcTypeToWebIDL(mozilla::ProcType aType) {
     PROCTYPE_TO_WEBIDL_CASE(PrivilegedMozilla, Privilegedmozilla);
     PROCTYPE_TO_WEBIDL_CASE(WebCOOPCOEP, WithCoopCoep);
     PROCTYPE_TO_WEBIDL_CASE(WebServiceWorker, WebServiceWorker);
-    PROCTYPE_TO_WEBIDL_CASE(Inference, Inference);
 
 #define GECKO_PROCESS_TYPE(enum_value, enum_name, string_name, proc_typename, \
                            process_bin_type, procinfo_typename,               \
@@ -2030,10 +2010,6 @@ already_AddRefed<Promise> ChromeUtils::RequestProcInfo(GlobalObject& aGlobal,
                                                      // DOM windows.
         /* aUtilityInfo = */ std::move(utilityActors),
         /* aChild = */ geckoProcess->GetChildID()
-#ifdef XP_MACOSX
-            ,
-        /* aChildTask = */ geckoProcess->GetChildTask()
-#endif  // XP_MACOSX
     );
   }
 
@@ -2089,9 +2065,6 @@ already_AddRefed<Promise> ChromeUtils::RequestProcInfo(GlobalObject& aGlobal,
       case RemoteType::Kind::Prealloc:
         type = mozilla::ProcType::Preallocated;
         break;
-      case RemoteType::Kind::Inference:
-        type = mozilla::ProcType::Inference;
-        break;
       default: {
         MOZ_CRASH_UNSAFE_PRINTF("Unknown remoteType '%s'",
                                 remoteType.StringifyKind().get());
@@ -2134,10 +2107,6 @@ already_AddRefed<Promise> ChromeUtils::RequestProcInfo(GlobalObject& aGlobal,
         /* aWindowInfo = */ std::move(windows),
         /* aUtilityInfo = */ nsTArray<UtilityInfo>(),
         /* aChild = */ contentParent->ChildID()
-#ifdef XP_MACOSX
-            ,
-        /* aChildTask = */ contentParent->Process()->GetChildTask()
-#endif  // XP_MACOSX
     );
   }
 
@@ -2592,41 +2561,6 @@ void ChromeUtils::UnregisterProcessActor(const GlobalObject& aGlobal,
 }
 
 /* static */
-already_AddRefed<Promise> ChromeUtils::EnsureHeadlessContentProcess(
-    const GlobalObject& aGlobal, const nsACString& aRemoteType,
-    ErrorResult& aRv) {
-  if (!XRE_IsParentProcess()) {
-    aRv.ThrowNotAllowedError(
-        "ensureHeadlessContentProcess() may only be called in the parent "
-        "process");
-    return nullptr;
-  }
-
-  nsCOMPtr<nsIGlobalObject> global = do_QueryInterface(aGlobal.GetAsSupports());
-  RefPtr<Promise> promise = Promise::Create(global, aRv);
-  if (aRv.Failed()) {
-    return nullptr;
-  }
-
-  RemoteType parsedRemoteType = RemoteType::Parse(aRemoteType);
-  if (!parsedRemoteType) {
-    promise->MaybeReject(NS_ERROR_INVALID_ARG);
-    return promise.forget();
-  }
-
-  ContentParent::GetNewOrUsedBrowserProcessAsync(parsedRemoteType)
-      ->Then(
-          GetCurrentSerialEventTarget(), __func__,
-          [promise](UniqueContentParentKeepAlive&& aKeepAlive) {
-            nsCOMPtr<nsIContentParentKeepAlive> jsKeepAlive =
-                WrapContentParentKeepAliveForJS(std::move(aKeepAlive));
-            promise->MaybeResolve(jsKeepAlive);
-          },
-          [promise](nsresult aError) { promise->MaybeReject(aError); });
-  return promise.forget();
-}
-
-/* static */
 bool ChromeUtils::IsClassifierBlockingErrorCode(GlobalObject& aGlobal,
                                                 uint32_t aError) {
   return net::ChannelClassifierUtils::IsClassifierBlockingErrorCode(
@@ -2706,16 +2640,6 @@ already_AddRefed<Promise> ChromeUtils::CollectScrollingData(
 
   return promise.forget();
 }
-
-#ifdef MOZ_FORM_AUTOFILL
-/* static */
-void ChromeUtils::GetFormAutofillConfidences(
-    GlobalObject& aGlobal, const Sequence<OwningNonNull<Element>>& aElements,
-    nsTArray<FormAutofillConfidences>& aResults, ErrorResult& aRv) {
-  FormAutofillNative::GetFormAutofillConfidences(aGlobal, aElements, aResults,
-                                                 aRv);
-}
-#endif
 
 bool ChromeUtils::IsDarkBackground(GlobalObject&, Element& aElement) {
   nsIFrame* f = aElement.GetPrimaryFrame(FlushType::Frames);
@@ -2901,22 +2825,6 @@ bool ChromeUtils::IsJSIdentifier(GlobalObject& aGlobal, const nsAString& aStr) {
   return JS_IsIdentifier(aStr.BeginReading(), aStr.Length());
 }
 
-#ifdef MOZ_WMF_CDM
-/* static */
-already_AddRefed<Promise> ChromeUtils::GetWMFContentDecryptionModuleInformation(
-    GlobalObject& aGlobal, ErrorResult& aRv) {
-  nsCOMPtr<nsIGlobalObject> global = do_QueryInterface(aGlobal.GetAsSupports());
-  MOZ_ASSERT(global);
-  RefPtr<Promise> domPromise = Promise::Create(global, aRv);
-  if (NS_WARN_IF(aRv.Failed())) {
-    return nullptr;
-  }
-  MOZ_ASSERT(domPromise);
-  MFCDMService::GetAllKeySystemsCapabilities(domPromise);
-  return domPromise.forget();
-}
-#endif
-
 already_AddRefed<Promise> ChromeUtils::GetGMPContentDecryptionModuleInformation(
     GlobalObject& aGlobal, ErrorResult& aRv) {
   nsCOMPtr<nsIGlobalObject> global = do_QueryInterface(aGlobal.GetAsSupports());
@@ -2931,10 +2839,6 @@ already_AddRefed<Promise> ChromeUtils::GetGMPContentDecryptionModuleInformation(
 }
 
 void ChromeUtils::AndroidMoveTaskToBack(GlobalObject& aGlobal) {
-#ifdef MOZ_WIDGET_ANDROID
-  MOZ_RELEASE_ASSERT(XRE_IsParentProcess());
-  java::GeckoAppShell::MoveTaskToBack();
-#endif
 }
 
 already_AddRefed<nsIContentSecurityPolicy> ChromeUtils::CreateCSPFromHeader(

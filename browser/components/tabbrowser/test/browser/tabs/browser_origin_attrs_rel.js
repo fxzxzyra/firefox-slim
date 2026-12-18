@@ -55,7 +55,6 @@ add_setup(async function () {
       ["privacy.userContext.enabled", true],
       // don't preload tabs so we don't have extra XULFrameLoaderCreated events
       // firing
-      ["browser.newtab.preload", false],
     ],
   });
   requestLongerTimeout(6);

@@ -7,7 +7,7 @@
 const { GMPInstallManager } = ChromeUtils.importESModule(
   "resource://gre/modules/GMPInstallManager.sys.mjs"
 );
-const { GMPPrefs, GMP_PLUGIN_IDS, WIDEVINE_L1_ID, WIDEVINE_L3_ID } =
+const { GMPPrefs, GMP_PLUGIN_IDS, WIDEVINE_L3_ID } =
   ChromeUtils.importESModule("resource://gre/modules/GMPUtils.sys.mjs");
 
 const TEST_DATE = new Date(2013, 0, 1, 12);
@@ -19,7 +19,7 @@ for (let pluginId of GMP_PLUGIN_IDS) {
     id: pluginId,
     isValid: true,
     isInstalled: false,
-    isEME: pluginId == WIDEVINE_L1_ID || pluginId == WIDEVINE_L3_ID,
+    isEME: pluginId == WIDEVINE_L3_ID,
     usedFallback: true,
   });
   gMockAddons.push(mockAddon);
@@ -68,9 +68,7 @@ add_task(async function initializeState() {
       gPrefs.clearUserPref(getKey(GMPPrefs.KEY_PLUGIN_AUTOUPDATE, addon.id));
       gPrefs.clearUserPref(getKey(GMPPrefs.KEY_PLUGIN_VERSION, addon.id));
       gPrefs.clearUserPref(getKey(GMPPrefs.KEY_PLUGIN_VISIBLE, addon.id));
-      gPrefs.clearUserPref(
-        getKey(GMPPrefs.KEY_PLUGIN_FORCE_SUPPORTED, addon.id)
-      );
+
     }
     gPrefs.clearUserPref(GMPPrefs.KEY_LOGGING_DUMP);
     gPrefs.clearUserPref(GMPPrefs.KEY_LOGGING_LEVEL);
@@ -87,10 +85,7 @@ add_task(async function initializeState() {
     gPrefs.setBoolPref(getKey(GMPPrefs.KEY_PLUGIN_AUTOUPDATE, addon.id), false);
     gPrefs.setCharPref(getKey(GMPPrefs.KEY_PLUGIN_VERSION, addon.id), "");
     gPrefs.setBoolPref(getKey(GMPPrefs.KEY_PLUGIN_VISIBLE, addon.id), true);
-    gPrefs.setBoolPref(
-      getKey(GMPPrefs.KEY_PLUGIN_FORCE_SUPPORTED, addon.id),
-      true
-    );
+
   }
 });
 
@@ -358,52 +353,15 @@ add_task(async function testUpdateButton() {
 });
 
 add_task(async function testEmeSupport() {
-  for (let addon of gMockAddons) {
-    gPrefs.clearUserPref(getKey(GMPPrefs.KEY_PLUGIN_FORCE_SUPPORTED, addon.id));
-  }
-
   let win = await loadInitialView("plugin");
-
   for (let addon of gMockAddons) {
-    let item = getAddonCard(win, addon.id);
-    if (addon.id == WIDEVINE_L1_ID) {
-      if (
-        AppConstants.MOZ_WMF_CDM &&
-        AppConstants.platform == "win" &&
-        UpdateUtils.ABI.match(/x64/)
-      ) {
-        Assert.ok(item, "Widevine L1 supported, found add-on element.");
-      } else {
-        Assert.ok(
-          !item,
-          "Widevine L1 not supported, couldn't find add-on element."
-        );
-      }
-    } else if (addon.id == WIDEVINE_L3_ID) {
-      if (
-        AppConstants.platform == "win" ||
-        AppConstants.platform == "macosx" ||
-        AppConstants.platform == "linux"
-      ) {
-        Assert.ok(item, "Widevine L3 supported, found add-on element.");
-      } else {
-        Assert.ok(
-          !item,
-          "Widevine L3 not supported, couldn't find add-on element."
-        );
-      }
-    } else {
-      Assert.ok(item, "Found add-on element.");
-    }
+    Assert.ok(getAddonCard(win, addon.id), "The supported plugin is listed");
   }
 
   await closeView(win);
 
   for (let addon of gMockAddons) {
     gPrefs.setBoolPref(getKey(GMPPrefs.KEY_PLUGIN_VISIBLE, addon.id), true);
-    gPrefs.setBoolPref(
-      getKey(GMPPrefs.KEY_PLUGIN_FORCE_SUPPORTED, addon.id),
-      true
-    );
+
   }
 });

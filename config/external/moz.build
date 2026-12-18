@@ -11,8 +11,6 @@ DIRS += [
     "sqlite",
 ]
 
-if CONFIG["MOZ_ML"] and CONFIG["MOZ_WIDGET_TOOLKIT"] != "android":
-    DIRS += ["mozinference"]
 
 if CONFIG["MOZ_USING_WASM_SANDBOXING"]:
     DIRS += [
@@ -32,8 +30,6 @@ DIRS += [
 external_dirs += ["modules/brotli"]
 external_dirs += ["modules/woff2"]
 
-if CONFIG["MOZ_UPDATER"]:
-    external_dirs += ["modules/xz-embedded"]
 
 if CONFIG["MOZ_VORBIS"]:
     external_dirs += ["media/libvorbis"]

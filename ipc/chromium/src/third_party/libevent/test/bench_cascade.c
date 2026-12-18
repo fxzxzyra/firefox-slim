@@ -32,14 +32,8 @@
 #ifdef EVENT__HAVE_SYS_TIME_H
 #include <sys/time.h>
 #endif
-#ifdef _WIN32
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#include <getopt.h>
-#else /* _WIN32 */
 #include <sys/socket.h>
 #include <sys/resource.h>
-#endif
 #include <signal.h>
 #include <fcntl.h>
 #include <stdlib.h>
@@ -146,10 +140,6 @@ main(int argc, char **argv)
 	struct timeval *tv;
 
 	int num_pipes = 100;
-#ifdef _WIN32
-	WSADATA WSAData;
-	WSAStartup(0x101, &WSAData);
-#endif
 
 	while ((c = getopt(argc, argv, "n:")) != -1) {
 		switch (c) {
@@ -180,9 +170,6 @@ main(int argc, char **argv)
 			tv->tv_sec * 1000000L + tv->tv_usec);
 	}
 
-#ifdef _WIN32
-	WSACleanup();
-#endif
 
 	exit(0);
 }

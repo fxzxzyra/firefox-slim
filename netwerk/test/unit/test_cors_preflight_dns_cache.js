@@ -25,44 +25,16 @@ function channelOpenPromise(chan, flags) {
   });
 }
 
-let trrServer;
+const dnsOverride = Cc["@mozilla.org/network/native-dns-override;1"].getService(
+  Ci.nsINativeDNSResolverOverride
+);
 let server;
 let preflightCache;
 
 add_setup(async function () {
-  trr_test_setup();
-
-  trrServer = new TRRServer();
-  await trrServer.start();
-
-  await trrServer.registerDoHAnswers("alt1.example.com", "A", {
-    answers: [
-      {
-        name: "alt1.example.com",
-        ttl: 55,
-        type: "A",
-        flush: false,
-        data: "127.0.0.1",
-      },
-    ],
-  });
-  await trrServer.registerDoHAnswers("alt2.example.com", "A", {
-    answers: [
-      {
-        name: "alt2.example.com",
-        ttl: 55,
-        type: "A",
-        flush: false,
-        data: "127.0.0.1",
-      },
-    ],
-  });
-
-  Services.prefs.setIntPref("network.trr.mode", 3);
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${trrServer.port()}/dns-query`
-  );
+  do_get_profile();
+  dnsOverride.addIPOverride("alt1.example.com", "127.0.0.1");
+  dnsOverride.addIPOverride("alt2.example.com", "127.0.0.1");
 
   preflightCache = Cc["@mozilla.org/network/cors-preflight-cache;1"].getService(
     Ci.nsICORSPreflightCache
@@ -78,10 +50,8 @@ add_setup(async function () {
   });
 
   registerCleanupFunction(async () => {
-    trr_clear_prefs();
-    if (trrServer) {
-      await trrServer.stop();
-    }
+    dnsOverride.clearOverrides();
+    Services.dns.clearCache();
     await server.stop();
   });
 });
@@ -161,50 +131,35 @@ add_task(async function test_cors_with_valid_dns_cache() {
 
 add_task(async function test_cors_without_valid_dns_cache() {
   const corsURI = `https://alt2.example.com:${server.port()}/`;
-  Services.dns.clearCache(true); // clear before first request
+  Services.dns.clearCache(); // clear before first request
   await runCORSTest({
     uri: corsURI,
     expectedPreflightCount: 2,
     beforeSecondRequest: async () => {
-      Services.dns.clearCache(true);
+      Services.dns.clearCache();
     },
   });
 });
 
 add_task(async function test_cors_with_dns_cache_changed() {
   const corsURI = `https://alt2.example.com:${server.port()}/`;
-  Services.dns.clearCache(true); // clear before first request
+  Services.dns.clearCache(); // clear before first request
   await runCORSTest({
     uri: corsURI,
     expectedPreflightCount: 2,
     beforeSecondRequest: async () => {
-      Services.dns.clearCache(true);
+      Services.dns.clearCache();
       // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
       await new Promise(resolve => setTimeout(resolve, 500));
 
-      await trrServer.registerDoHAnswers("alt2.example.com", "A", {
-        answers: [
-          {
-            name: "alt2.example.com",
-            ttl: 55,
-            type: "A",
-            flush: false,
-            data: "127.0.0.1",
-          },
-          {
-            name: "alt2.example.com",
-            ttl: 55,
-            type: "A",
-            flush: false,
-            data: "127.0.0.3",
-          },
-        ],
-      });
+      dnsOverride.clearHostOverride("alt2.example.com");
+      dnsOverride.addIPOverride("alt2.example.com", "127.0.0.1");
+      dnsOverride.addIPOverride("alt2.example.com", "127.0.0.3");
 
       const oa = {
         firstPartyDomain: "https://example.org",
       };
-      await new TRRDNSListener("alt2.example.com", {
+      await new DNSLookup("alt2.example.com", {
         expectedAnswer: "127.0.0.1",
         originAttributes: oa,
       });

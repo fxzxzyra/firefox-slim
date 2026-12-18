@@ -127,7 +127,6 @@ const HEADERS_ETP = L10N.getStr(
   "netmonitor.trackingResource.enhancedTrackingProtection"
 );
 const HEADERS_PRIORITY = L10N.getStr("netmonitor.headers.requestPriority");
-const HEADERS_DNS = L10N.getStr("netmonitor.headers.dns");
 
 // Order is as displayed
 const HEADERS_CONFIG = {
@@ -545,7 +544,6 @@ class HeadersPanel extends Component {
         isThirdPartyTrackingResource,
         contentSize,
         transferredSize,
-        isResolvedByTRR,
         proxyHttpVersion,
         proxyStatus,
         proxyStatusText,
@@ -752,15 +750,6 @@ class HeadersPanel extends Component {
       ? this.renderSummary(HEADERS_PRIORITY, getRequestPriorityAsText(priority))
       : null;
 
-    const summaryDNS = this.renderSummary(
-      HEADERS_DNS,
-      L10N.getStr(
-        isResolvedByTRR
-          ? "netmonitor.headers.dns.overHttps"
-          : "netmonitor.headers.dns.basic"
-      )
-    );
-
     const summaryItems = [
       summaryEarlyStatus,
       summaryStatus,
@@ -770,7 +759,6 @@ class HeadersPanel extends Component {
       summarySize,
       summaryReferrerPolicy,
       summaryPriority,
-      summaryDNS,
       trackingProtectionStatus,
       trackingProtectionDetails,
     ].filter(summaryItem => summaryItem !== null);

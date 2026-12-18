@@ -28,11 +28,6 @@ using mozilla::Telemetry::KeyedScalarAction from "mozilla/TelemetryComms.h";
 using mozilla::Telemetry::ChildEventData from "mozilla/TelemetryComms.h";
 using mozilla::Telemetry::DiscardedData from "mozilla/TelemetryComms.h";
 
-#if defined(XP_WIN)
-[MoveOnly] using mozilla::UntrustedModulesData from "mozilla/UntrustedModulesData.h";
-[MoveOnly] using mozilla::ModuleIdentifiers from "mozilla/UntrustedModulesData.h";
-[MoveOnly] using mozilla::ModulesMapResult from "mozilla/UntrustedModulesData.h";
-#endif  // defined(XP_WIN)
 
 namespace mozilla {
 
@@ -68,16 +63,6 @@ parent:
                         bool createHardwareDevice,
                         ContentDeviceData contentDeviceData);
 
-#if defined(XP_WIN)
-  async GetUntrustedModulesData() returns (UntrustedModulesData? data);
-
-  /**
-  * This method is used to notifty a child process to start
-  * processing module loading events in UntrustedModulesProcessor.
-  * This should be called when the parent process has gone idle.
-  */
-  async UnblockUntrustedModulesThread();
-#endif  // defined(XP_WIN)
 
 #if defined(MOZ_SANDBOX) && defined(MOZ_DEBUG) && defined(ENABLE_TESTS)
   async InitSandboxTesting(Endpoint<PSandboxTestingChild> aEndpoint);
@@ -101,10 +86,6 @@ child:
 
   async AddMemoryReport(MemoryReport aReport);
 
-#if defined(XP_WIN)
-  async GetModulesTrust(ModuleIdentifiers aModIdents, bool aRunAtNormalPriority)
-      returns (ModulesMapResult? modMapResult);
-#endif  // defined(XP_WIN)
 
   // Update the cached list of codec supported following a check in the
   // RDD parent.

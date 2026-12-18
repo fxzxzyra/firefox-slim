@@ -42,7 +42,6 @@ CommonSocketControl::CommonSocketControl(const nsCString& aHostName,
       mServerCert(nullptr),
       mCertificateTransparencyStatus(0),
       mMadeOCSPRequests(false),
-      mUsedPrivateDNS(aProviderFlags & nsISocketProvider::USED_PRIVATE_DNS),
       mNPNCompleted(false),
       mResumed(false),
       mIsBuiltCertChainRootBuiltInRoot(false) {
@@ -462,7 +461,7 @@ CommonSocketControl::GetSecurityInfo(nsITransportSecurityInfo** aSecurityInfo) {
           mSignatureSchemeName, mProtocolVersion,
           mCertificateTransparencyStatus, mIsAcceptedEch,
           mIsDelegatedCredential, mOverridableErrorCategory, mMadeOCSPRequests,
-          mUsedPrivateDNS, mIsEV, mNPNCompleted, mNegotiatedNPN, mResumed,
+          mIsEV, mNPNCompleted, mNegotiatedNPN, mResumed,
           mIsBuiltCertChainRootBuiltInRoot, mPeerId));
   securityInfo.forget(aSecurityInfo);
   return NS_OK;

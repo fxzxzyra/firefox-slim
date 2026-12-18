@@ -16,7 +16,6 @@
 
 namespace mozilla {
 class FrameStatistics;
-class MediaResult;
 
 class TelemetryProbesReporterOwner {
  public:
@@ -25,9 +24,6 @@ class TelemetryProbesReporterOwner {
   virtual FrameStatistics* GetFrameStatistics() const = 0;
   virtual bool IsEncrypted() const = 0;
   virtual void DispatchAsyncTestingEvent(const nsAString& aName) = 0;
-#ifdef MOZ_WMF_CDM
-  virtual bool IsUsingWMFCDM() const = 0;
-#endif
 };
 
 enum class MediaContent : uint8_t {
@@ -70,18 +66,8 @@ class TelemetryProbesReporter final {
   void OnMediaContentChanged(MediaContent aContent);
   void OnMutedChanged(bool aMuted);
 
-  // Records that a session-ending decode error happened. Transient errors are
-  // ignored (see IsSessionEndingError).
-  void OnDecodeError(const MediaResult& aError);
-
-  // Whether a decode error terminates the playback session. Transient
-  // conditions (waiting for more data, cancellation) are not session-ending.
-  static bool IsSessionEndingError(nsresult aError);
-
   enum class FirstFrameLoadedFlag {
     IsMSE,
-    IsExternalEngineStateMachine,
-    IsHLS,
     IsHardwareDecoding,
   };
   using FirstFrameLoadedFlagSet = EnumSet<FirstFrameLoadedFlag, uint8_t>;
@@ -104,7 +90,6 @@ class TelemetryProbesReporter final {
   double GetMutedPlayTimeInSeconds() const;
 
  private:
-  void ClearSessionErrorState();
   void StartInvisibleVideoTimeAccumulator();
   void PauseInvisibleVideoTimeAccumulator();
   void StartInaudibleAudioTimeAccumulator();
@@ -120,10 +105,6 @@ class TelemetryProbesReporter final {
   void ReportResultForAudio();
   void ReportResultForVideoFrameStatistics(double aTotalPlayTimeS,
                                            const nsCString& key);
-#ifdef MOZ_WMF_CDM
-  void ReportResultForMFCDMPlaybackIfNeeded(double aTotalPlayTimeS,
-                                            const nsCString& aResolution);
-#endif
   void ReportPlaytimeForKeySystem(const nsAString& aKeySystem,
                                   const double aTotalPlayTimeS,
                                   const nsCString& aCodec,
@@ -198,11 +179,6 @@ class TelemetryProbesReporter final {
   bool mIsPlaying = false;
 
   bool mIsMuted = false;
-
-  // Per-session decode-error state, reset each time the MFCDM playback event is
-  // reported. Used to populate the session-outcome fields on that event.
-  Maybe<int32_t> mLastPlatformError;
-  bool mEndedInError = false;
 };
 
 }  // namespace mozilla

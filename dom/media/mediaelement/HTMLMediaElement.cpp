@@ -22,9 +22,6 @@
 #include "GMPCrashHelper.h"
 #include "GVAutoplayPermissionRequest.h"
 #include "nsString.h"
-#ifdef MOZ_ANDROID_HLS_SUPPORT
-#  include "HLSDecoder.h"
-#endif
 #include "HTMLMediaElement.h"
 #include "ImageContainer.h"
 #include "MP4Decoder.h"
@@ -134,9 +131,6 @@
 #include "nsThreadUtils.h"
 #include "nsURIHashKey.h"
 #include "nsURLHelper.h"
-#ifdef XP_WIN
-#  include "objbase.h"
-#endif
 #include "xpcpublic.h"
 
 mozilla::LazyLogModule gMediaElementLog("HTMLMediaElement");
@@ -4773,12 +4767,10 @@ class HTMLMediaElement::GVAutoplayObserver final : public nsIObserver {
       : mElement(aElement), mPhase(Phase::Init) {
     MOZ_ASSERT(NS_IsMainThread());
     MOZ_ASSERT(aElement);
-#if !defined(MOZ_WIDGET_ANDROID)
     LOG(LogLevel::Error, ("{} GVAutoplayObserver used outside Android!",
                           fmt::ptr(mElement.get())));
     MOZ_ASSERT_UNREACHABLE(
         "GVAutoplayObserver should never be constructed outside of Android.");
-#endif
     Subscribe();
   }
 
@@ -5081,12 +5073,6 @@ void HTMLMediaElement::Init() {
   // in JS)
   MediaShutdownManager::InitStatics();
 
-#if defined(MOZ_WIDGET_ANDROID)
-  GVAutoplayPermissionRequestor::AskForPermissionIfNeeded(
-      OwnerDoc()->GetInnerWindow());
-  StartObservingGVAutoplayIfNeeded();
-#endif
-
   OwnerDoc()->SetDocTreeHadMedia();
   mShutdownObserver->Subscribe(this);
   UpdatePlaybackPseudoClasses();
@@ -5104,10 +5090,6 @@ HTMLMediaElement::~HTMLMediaElement() {
                   TerminatingFlowMarker, Flow::FromPointer(this));
 
   mWatchManager.Shutdown();
-
-#if defined(MOZ_WIDGET_ANDROID)
-  mGVAutoplayObserver = nullptr;
-#endif
 
   mShutdownObserver->Unsubscribe();
 
@@ -5263,15 +5245,6 @@ already_AddRefed<Promise> HTMLMediaElement::Play(ErrorResult& aRv) {
 
     MaybeMarkSHEntryAsUserInteracted();
   } else {
-#if defined(MOZ_WIDGET_ANDROID)
-    if (ShouldDelayPlayUntilGVAutoplayRequestResolved()) {
-      AUTOPLAY_LOG("delay MediaElement {} play while waiting for GeckoView",
-                   fmt::ptr(this));
-      StartObservingGVAutoplayIfNeeded();
-      MaybeDoLoad();
-      return promise.forget();
-    }
-#endif
     AUTOPLAY_LOG("reject MediaElement {} to play", fmt::ptr(this));
     AsyncRejectPendingPlayPromises(NS_ERROR_DOM_MEDIA_NOT_ALLOWED_ERR);
   }
@@ -5300,17 +5273,6 @@ void HTMLMediaElement::MaybeNotifyAutoplayBlocked() {
 }
 
 void HTMLMediaElement::DispatchBlockEventForVideoControl() {
-#if defined(MOZ_WIDGET_ANDROID)
-  nsVideoFrame* videoFrame = do_QueryFrame(GetPrimaryFrame());
-  if (!videoFrame || !videoFrame->GetVideoControls()) {
-    return;
-  }
-
-  RefPtr<AsyncEventDispatcher> asyncDispatcher = new AsyncEventDispatcher(
-      videoFrame->GetVideoControls(), u"MozNoControlsBlockedVideo"_ns,
-      CanBubble::eYes);
-  asyncDispatcher->PostDOMEvent();
-#endif
 }
 
 void HTMLMediaElement::MaybeRecordRuntimeMutedContentAttrImpact() {
@@ -5329,10 +5291,6 @@ void HTMLMediaElement::MaybeRecordRuntimeMutedContentAttrImpact() {
 }
 
 void HTMLMediaElement::PlayInternal(bool aHandlingUserInput) {
-#if defined(MOZ_WIDGET_ANDROID)
-  AUTOPLAY_LOG("Stop observing GV autoplay permission (PlayInternal starting)");
-  StopObservingGVAutoplayIfNeeded();
-#endif
 
   if (mPreloadAction == HTMLMediaElement::PRELOAD_NONE) {
     // The media load algorithm will be initiated by a user interaction.
@@ -5751,9 +5709,6 @@ void HTMLMediaElement::AfterSetAttr(int32_t aNameSpaceID, nsAtom* aName,
       if (aNotify) {
         if (aValue) {
           if (!mLazyLoading) {
-#if defined(MOZ_WIDGET_ANDROID)
-            StartObservingGVAutoplayIfNeeded();
-#endif
             StopSuspendingAfterFirstFrame();
             CheckAutoplayDataReady();
           }
@@ -6047,17 +6002,6 @@ nsresult HTMLMediaElement::InitializeDecoderForChannel(
       mPreloadAction == HTMLMediaElement::PRELOAD_METADATA, mHasSuspendTaint,
       HasAttr(nsGkAtoms::loop), *containerType);
 
-#ifdef MOZ_ANDROID_HLS_SUPPORT
-  if (HLSDecoder::IsSupportedType(*containerType)) {
-    RefPtr<HLSDecoder> decoder = HLSDecoder::Create(decoderInit);
-    if (!decoder) {
-      reportCanPlay(false);
-      return NS_ERROR_OUT_OF_MEMORY;
-    }
-    reportCanPlay(true);
-    return SetupDecoder(decoder.get(), aChannel);
-  }
-#endif
 
   RefPtr<ChannelMediaDecoder> decoder =
       ChannelMediaDecoder::Create(decoderInit, &diagnostics);
@@ -6919,13 +6863,7 @@ void HTMLMediaElement::UpdateReadyStateInternal() {
 
   if (IsVideo() && VideoTracks() && !VideoTracks()->IsEmpty() &&
       !IsPlaybackEnded() && GetImageContainer() &&
-      !GetImageContainer()->HasCurrentImage()
-#ifdef MOZ_WMF_CDM
-      // WMFClearKey frame-server mode renders video internally without exposing
-      // frames through the image container.
-      && !(mDecoder && mDecoder->IsUsingWMFClearKey())
-#endif
-  ) {
+      !GetImageContainer()->HasCurrentImage()) {
     // Don't advance if we are playing video, but don't have a video frame.
     // Also, if video became available after advancing to HAVE_CURRENT_DATA
     // while we are still playing, we need to revert to HAVE_METADATA until
@@ -7127,56 +7065,13 @@ void HTMLMediaElement::ChangeNetworkState(nsMediaNetworkState aState) {
 }
 
 void HTMLMediaElement::StartObservingGVAutoplayIfNeeded() {
-#if defined(MOZ_WIDGET_ANDROID)
-  if (mGVAutoplayObserver || !StaticPrefs::media_geckoview_autoplay_request()) {
-    return;
-  }
-  nsPIDOMWindowInner* inner = OwnerDoc()->GetInnerWindow();
-  RefPtr<BrowsingContext> ctx = inner ? inner->GetBrowsingContext() : nullptr;
-  if (ctx && GVAutoplayPermissionRequestor::HasUnresolvedRequest(inner)) {
-    mGVAutoplayObserver = MakeAndAddRef<GVAutoplayObserver>(this);
-  }
-#endif
 }
 
 void HTMLMediaElement::StopObservingGVAutoplayIfNeeded() {
-#if defined(MOZ_WIDGET_ANDROID)
-  if (!mGVAutoplayObserver) {
-    return;
-  }
-  nsPIDOMWindowInner* inner = OwnerDoc()->GetInnerWindow();
-  RefPtr<BrowsingContext> ctx = inner ? inner->GetBrowsingContext() : nullptr;
-  if (ctx == nullptr ||
-      !GVAutoplayPermissionRequestor::HasUnresolvedRequest(inner)) {
-    mGVAutoplayObserver = nullptr;
-  }
-#endif
 }
 
 bool HTMLMediaElement::ShouldDelayPlayUntilGVAutoplayRequestResolved() const {
-#if defined(MOZ_WIDGET_ANDROID)
-  if (!StaticPrefs::media_geckoview_autoplay_request()) {
-    return false;
-  }
-  nsPIDOMWindowInner* inner = OwnerDoc()->GetInnerWindow();
-  if (!inner) {
-    return false;
-  }
-  RefPtr<BrowsingContext> context = inner->GetBrowsingContext();
-  if (!context) {
-    return false;
-  }
-  context = context->Top();
-  const bool isInaudible = Volume() == 0.0 || Muted() ||
-                           (!HasAudio() && mReadyState >= HAVE_METADATA);
-  const auto status = isInaudible
-                          ? context->GetGVInaudibleAutoplayRequestStatus()
-                          : context->GetGVAudibleAutoplayRequestStatus();
-  return status == GVAutoplayRequestStatus::eUNKNOWN ||
-         status == GVAutoplayRequestStatus::ePENDING;
-#else
   return false;
-#endif
 }
 
 bool HTMLMediaElement::IsEligibleForAutoplay() {
@@ -7233,9 +7128,6 @@ void HTMLMediaElement::CheckAutoplayDataReady() {
     DispatchEventsWhenPlayWasNotAllowed();
     return;
   }
-#if defined(MOZ_WIDGET_ANDROID)
-  StopObservingGVAutoplayIfNeeded();
-#endif
   RunAutoplay();
 }
 
@@ -7642,29 +7534,6 @@ void HTMLMediaElement::NotifyOwnerDocumentActivityChanged() {
       ShutdownDecoder();
     }
   }
-
-#if defined(MOZ_WIDGET_ANDROID)
-  // Android-only probe (bug 2066141) to help the mobile product team
-  // answer how often background media playback happens. It is recorded when
-  // this element transitions to hidden while audibly playing (the app is
-  // backgrounded), once per background episode, and reset when the document
-  // becomes visible again. Picture-in-Picture is excluded, since there the
-  // document is hidden but the video is still visible to the user.
-  //
-  // This is a broad signal: it only fires on the foreground-to-background
-  // transition, so it does NOT capture all background media playback (for
-  // example media that starts or resumes while already backgrounded) and will
-  // under-count.
-  if (OwnerDoc()->Hidden() && !OwnerDoc()->InAndroidPipMode() && !mPaused &&
-      IsAudible()) {
-    if (!mRecordedBackgroundAudioPlayback) {
-      mRecordedBackgroundAudioPlayback = true;
-      glean::media::background_audio_playback.Record();
-    }
-  } else if (!OwnerDoc()->Hidden()) {
-    mRecordedBackgroundAudioPlayback = false;
-  }
-#endif
 
   AddRemoveSelfReference();
 }
@@ -8152,11 +8021,6 @@ void HTMLMediaElement::MakeAssociationWithCDMResolved() {
 
   // 5.4 Set the mediaKeys attribute to mediaKeys.
   mMediaKeys = mIncomingMediaKeys;
-#ifdef MOZ_WMF_CDM
-  if (mMediaKeys && mMediaKeys->GetCDMProxy()) {
-    mIsUsingWMFCDM = !!mMediaKeys->GetCDMProxy()->AsWMFCDMProxy();
-  }
-#endif
   // 5.5 Let this object's attaching media keys value be false.
   ResetSetMediaKeysTempVariables();
   // 5.6 Resolve promise.
@@ -9089,14 +8953,6 @@ void HTMLMediaElement::MaybeMarkSHEntryAsUserInteracted() {
     OwnerDoc()->SetSHEntryHasUserInteraction(true);
   }
 }
-
-#ifdef MOZ_WMF_CDM
-bool HTMLMediaElement::IsUsingWMFCDM() const { return mIsUsingWMFCDM; };
-
-CDMProxy* HTMLMediaElement::GetCDMProxy() const {
-  return mMediaKeys ? mMediaKeys->GetCDMProxy() : nullptr;
-};
-#endif
 
 }  // namespace mozilla::dom
 

@@ -5,9 +5,6 @@
 with Files("**"):
     BUG_COMPONENT = ("Toolkit", "General")
 
-with Files("AboutPDF*.sys.mjs"):
-    BUG_COMPONENT = ("Firefox", "PDF Viewer")
-
 with Files("AutoScroll*.sys.mjs"):
     BUG_COMPONENT = ("Core", "Panning and Zooming")
 
@@ -79,13 +76,14 @@ MOZ_SRC_FILES += [
     "ViewSourcePageParent.sys.mjs",
 ]
 
-OBJDIR_PP_FILES["dist/bin/moz-src"].toolkit.actors += ["AutoCompleteChild.sys.mjs"]
+OBJDIR_FILES['dist/bin/moz-src'].toolkit.actors += [
+    "AutoCompleteChild.sys.mjs",
+]
 
-if CONFIG["MOZ_WIDGET_TOOLKIT"] != "android":
-    MOZ_SRC_FILES += [
-        "WebChannelChild.sys.mjs",
-        "WebChannelParent.sys.mjs",
-    ]
+MOZ_SRC_FILES += [
+    "WebChannelChild.sys.mjs",
+    "WebChannelParent.sys.mjs",
+]
 
 MOZ_SRC_FILES += [
     "ColorPickerChild.sys.mjs",
@@ -96,7 +94,5 @@ MOZ_SRC_FILES += [
     "InputPickerParentCommon.sys.mjs",
 ]
 
-if CONFIG["MOZ_PDFJS"]:
-    MOZ_SRC_FILES += ["AboutPDFChild.sys.mjs", "AboutPDFParent.sys.mjs"]
 
 OBJDIR_PP_FILES["dist/bin/moz-src"].toolkit.actors += ["AutoCompleteParent.sys.mjs"]

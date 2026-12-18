@@ -2,9 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-#ifdef MOZ_ADDON_RECOMMENDATIONS
-import { isDiscoverEnabled } from "./aboutaddons-utils.mjs";
-#endif
 import { ScrollOffsets } from "chrome://global/content/ScrollOffsets.mjs";
 
 // Used by external callers to load a specific view into the manager
@@ -19,11 +16,6 @@ export var gViewController = {
   currentViewId: null,
   readyForLoadView: false,
   get defaultViewId() {
-#ifdef MOZ_ADDON_RECOMMENDATIONS
-    if (isDiscoverEnabled()) {
-      return "addons://discover/";
-    }
-#endif
     return "addons://list/extension";
   },
   isLoading: true,

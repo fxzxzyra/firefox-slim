@@ -33,46 +33,11 @@ pub mod device_selector;
 pub mod errors;
 pub mod hid;
 
-#[cfg(all(
-    any(target_os = "linux", target_os = "freebsd", target_os = "netbsd"),
-    not(test)
-))]
+#[cfg(not(test))]
 pub mod hidproto;
 
-#[cfg(all(target_os = "linux", not(test)))]
+#[cfg(not(test))]
 #[path = "linux/mod.rs"]
-pub mod platform;
-
-#[cfg(all(target_os = "freebsd", not(test)))]
-#[path = "freebsd/mod.rs"]
-pub mod platform;
-
-#[cfg(all(target_os = "netbsd", not(test)))]
-#[path = "netbsd/mod.rs"]
-pub mod platform;
-
-#[cfg(all(target_os = "openbsd", not(test)))]
-#[path = "openbsd/mod.rs"]
-pub mod platform;
-
-#[cfg(all(target_os = "macos", not(test)))]
-#[path = "macos/mod.rs"]
-pub mod platform;
-
-#[cfg(all(target_os = "windows", not(test)))]
-#[path = "windows/mod.rs"]
-pub mod platform;
-
-#[cfg(not(any(
-    target_os = "linux",
-    target_os = "freebsd",
-    target_os = "openbsd",
-    target_os = "netbsd",
-    target_os = "macos",
-    target_os = "windows",
-    test
-)))]
-#[path = "stub/mod.rs"]
 pub mod platform;
 
 #[cfg(test)]

@@ -84,7 +84,7 @@ add_task(async function subpane_back_from_search_restores_query() {
   let win = gBrowser.contentWindow;
   let doc = gBrowser.contentDocument;
 
-  let query = "dns";
+  let query = "tracking";
   let searchInput = doc.getElementById("searchInput");
   searchInput.focus();
   let searchCompleted = BrowserTestUtils.waitForEvent(
@@ -95,8 +95,8 @@ add_task(async function subpane_back_from_search_restores_query() {
   EventUtils.sendString(query, win);
   await searchCompleted;
 
-  let subPaneShown = waitForPaneChange("dnsOverHttps", win);
-  win.gotoPref("dnsOverHttps");
+  let subPaneShown = waitForPaneChange("etp", win);
+  win.gotoPref("etp");
   await subPaneShown;
 
   is(
@@ -108,10 +108,10 @@ add_task(async function subpane_back_from_search_restores_query() {
   await BrowserTestUtils.waitForMutationCondition(
     doc.getElementById("mainPrefPane"),
     { childList: true, subtree: true },
-    () => doc.querySelector('setting-pane[data-category="paneDnsOverHttps"]')
+    () => doc.querySelector('setting-pane[data-category="paneEtp"]')
   );
   let subPane = doc.querySelector(
-    'setting-pane[data-category="paneDnsOverHttps"]'
+    'setting-pane[data-category="paneEtp"]'
   );
   await subPane.updateComplete;
 

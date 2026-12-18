@@ -90,11 +90,6 @@
 #include "mozilla/StackWalk.h"
 #include "mozilla/SyncRunnable.h"
 #include "mozilla/Try.h"
-#ifdef XP_WIN
-#  include "mozilla/NativeNt.h"
-#  include "mozilla/StackWalkThread.h"
-#  include "mozilla/WindowsStackWalkInitialization.h"
-#endif
 #include "mozilla/StaticPtr.h"
 #include "mozilla/TimeStamp.h"
 #include "mozilla/UniquePtr.h"
@@ -136,15 +131,8 @@
 // used to control the code coverage tool. Therefore, if coverage is enabled,
 // we need to disable our own signal handling mechanisms.
 #ifndef MOZ_CODE_COVERAGE
-#  ifdef XP_WIN
-// TODO: Add support for windows "signal"-like behaviour. See Bug 1867328.
-#  elif defined(GP_OS_darwin) || defined(GP_OS_linux) || \
-      defined(GP_OS_android) || defined(GP_OS_freebsd)
 // Specify the specific platforms that we want to support
-#    define GECKO_PROFILER_ASYNC_POSIX_SIGNAL_CONTROL 1
-#  else
-// No support on this unknown platform!
-#  endif
+#  define GECKO_PROFILER_ASYNC_POSIX_SIGNAL_CONTROL 1
 #endif
 
 // We need some extra includes if we're supporting async posix signals
@@ -156,76 +144,17 @@
 #  include <pthread.h>
 #endif
 
-#if defined(GP_OS_android)
-#  include "JavaExceptions.h"
-#  include "mozilla/java/GeckoJavaSamplerNatives.h"
-#  include "mozilla/jni/Refs.h"
-#endif
-
-#if defined(XP_MACOSX)
-#  include "nsCocoaFeatures.h"
-#endif
-
-#if defined(GP_PLAT_amd64_darwin)
-#  include <cpuid.h>
-#endif
-
-#if defined(GP_OS_windows)
-#  include <processthreadsapi.h>
-
-// GetThreadInformation is not available on Windows 7.
-WINBASEAPI
-BOOL WINAPI GetThreadInformation(
-    _In_ HANDLE hThread, _In_ THREAD_INFORMATION_CLASS ThreadInformationClass,
-    _Out_writes_bytes_(ThreadInformationSize) LPVOID ThreadInformation,
-    _In_ DWORD ThreadInformationSize);
-
-#endif
-
-// Win32 builds always have frame pointers, so FramePointerStackWalk() always
-// works.
-#if defined(GP_PLAT_x86_windows)
-#  define HAVE_NATIVE_UNWIND
-#  define USE_FRAME_POINTER_STACK_WALK
-#endif
-
-// Win64 builds always omit frame pointers, so we use the slower
-// MozStackWalk(), which works in that case.
-#if defined(GP_PLAT_amd64_windows)
-#  define HAVE_NATIVE_UNWIND
-#  define USE_MOZ_STACK_WALK
-#endif
-
-// AArch64 Win64 doesn't seem to use frame pointers, so we use the slower
-// MozStackWalk().
-#if defined(GP_PLAT_arm64_windows)
-#  define HAVE_NATIVE_UNWIND
-#  define USE_MOZ_STACK_WALK
-#endif
-
-// Mac builds use FramePointerStackWalk(). Even if we build without
-// frame pointers, we'll still get useful stacks in system libraries
-// because those always have frame pointers.
-// We don't use MozStackWalk() on Mac.
-#if defined(GP_OS_darwin)
-#  define HAVE_NATIVE_UNWIND
-#  define USE_FRAME_POINTER_STACK_WALK
-#endif
-
-// Android builds use the ARM Exception Handling ABI to unwind.
-#if defined(GP_PLAT_arm_linux) || defined(GP_PLAT_arm_android)
+// ARM uses the Exception Handling ABI to unwind.
+#if defined(GP_PLAT_arm_linux)
 #  define HAVE_NATIVE_UNWIND
 #  define USE_EHABI_STACKWALK
 #  include "EHABIStackWalk.h"
 #endif
 
-// Linux/BSD builds use LUL, which uses DWARF info to unwind stacks.
-#if defined(GP_PLAT_amd64_linux) || defined(GP_PLAT_x86_linux) ||           \
-    defined(GP_PLAT_amd64_android) || defined(GP_PLAT_x86_android) ||       \
-    defined(GP_PLAT_mips64_linux) || defined(GP_PLAT_arm64_linux) ||        \
-    defined(GP_PLAT_arm64_android) || defined(GP_PLAT_amd64_freebsd) ||     \
-    defined(GP_PLAT_arm64_freebsd) || defined(GP_PLAT_loongarch64_linux) || \
-    defined(GP_PLAT_riscv64_linux)
+// LUL uses DWARF info to unwind stacks.
+#if defined(GP_PLAT_amd64_linux) || defined(GP_PLAT_x86_linux) ||    \
+    defined(GP_PLAT_mips64_linux) || defined(GP_PLAT_arm64_linux) || \
+    defined(GP_PLAT_loongarch64_linux) || defined(GP_PLAT_riscv64_linux)
 #  define HAVE_NATIVE_UNWIND
 #  define USE_LUL_STACKWALK
 #  include "lul/LulMain.h"
@@ -259,9 +188,7 @@ BOOL WINAPI GetThreadInformation(
 #  define VALGRIND_MAKE_MEM_DEFINED(_addr, _len) ((void)0)
 #endif
 
-#if defined(GP_OS_linux) || defined(GP_OS_android) || defined(GP_OS_freebsd)
-#  include <ucontext.h>
-#endif
+#include <ucontext.h>
 
 using namespace mozilla;
 using namespace mozilla::literals::ProportionValue_literals;
@@ -304,99 +231,7 @@ void profiler_dump_and_stop();
 // Forward declare the function to call when we need to start the profiler.
 void profiler_start_from_signal();
 
-#if defined(GP_OS_darwin)
-// Forward declare thermal state observer function (macOS only)
-void profiler_register_thermal_state_observer();
-#endif
-
 mozilla::Atomic<int, mozilla::MemoryOrdering::Relaxed> gSkipSampling;
-
-#if defined(GP_OS_android)
-class GeckoJavaSampler
-    : public java::GeckoJavaSampler::Natives<GeckoJavaSampler> {
- private:
-  GeckoJavaSampler();
-
- public:
-  static double GetProfilerTime() {
-    if (!profiler_is_active()) {
-      return 0.0;
-    }
-    return profiler_time();
-  };
-
-  static void JavaStringArrayToCharArray(
-      jni::ObjectArray::Param& aJavaArray,
-      Vector<UniqueFreePtr<char>>& aCharArray, JNIEnv* aJni) {
-    int arraySize = aJavaArray->Length();
-    for (int i = 0; i < arraySize; i++) {
-      jstring javaString =
-          (jstring)(aJni->GetObjectArrayElement(aJavaArray.Get(), i));
-      const char* filterString = aJni->GetStringUTFChars(javaString, 0);
-      if (filterString != nullptr) {
-        int filterStringLen = aJni->GetStringUTFLength(javaString);
-        MOZ_RELEASE_ASSERT(
-            aCharArray.append(strndup(filterString, filterStringLen)));
-        aJni->ReleaseStringUTFChars(javaString, filterString);
-      }
-    }
-  }
-
-  static void StartProfiler(jni::ObjectArray::Param aFiltersArray,
-                            jni::ObjectArray::Param aFeaturesArray) {
-    JNIEnv* jni = jni::GetEnvForThread();
-    Vector<UniqueFreePtr<char>> filtersTemp;
-    Vector<UniqueFreePtr<char>> featureStringArray;
-
-    JavaStringArrayToCharArray(aFiltersArray, filtersTemp, jni);
-    JavaStringArrayToCharArray(aFeaturesArray, featureStringArray, jni);
-
-    uint32_t features = 0;
-    auto convertToPtr = [](const UniqueFreePtr<char>& ptr) -> const char* {
-      return ptr.get();
-    };
-    auto featureStringArrayPtr =
-        mozilla::TransformIntoNewArray(featureStringArray, convertToPtr);
-    features = ParseFeaturesFromStringArray(featureStringArrayPtr.Elements(),
-                                            featureStringArrayPtr.Length());
-
-    // 128 * 1024 * 1024 is the entries preset that is given in
-    // devtools/client/performance-new/shared/background.sys.mjs
-    auto filtersTempPtr =
-        mozilla::TransformIntoNewArray(filtersTemp, convertToPtr);
-    profiler_start(PowerOfTwo32(128u * 1024 * 1024), 5.0, features,
-                   filtersTempPtr.Elements(), filtersTempPtr.Length(), 0,
-                   Nothing());
-  }
-
-  static void StopProfiler(jni::Object::Param aGeckoResult) {
-    auto result = java::GeckoResult::LocalRef(aGeckoResult);
-    profiler_pause();
-    nsCOMPtr<nsIProfiler> nsProfiler(
-        do_GetService("@mozilla.org/tools/profiler;1"));
-    nsProfiler->GetProfileDataAsGzippedArrayBufferAndroid(0)->Then(
-        GetMainThreadSerialEventTarget(), __func__,
-        [result](FallibleTArray<uint8_t> compressedProfile) {
-          result->Complete(jni::ByteArray::New(
-              reinterpret_cast<const int8_t*>(compressedProfile.Elements()),
-              compressedProfile.Length()));
-
-          // Done with capturing a profile. Stop the profiler.
-          profiler_stop();
-        },
-        [result](nsresult aRv) {
-          char errorString[9];
-          sprintf(errorString, "%08x", uint32_t(aRv));
-          result->CompleteExceptionally(
-              mozilla::java::sdk::IllegalStateException::New(errorString)
-                  .Cast<jni::Throwable>());
-
-          // Failed to capture a profile. Stop the profiler.
-          profiler_stop();
-        });
-  }
-};
-#endif
 
 constexpr static bool ValidateFeatures() {
   int expectedFeatureNumber = 0;
@@ -430,9 +265,7 @@ static uint32_t AvailableFeatures() {
 #undef ADD_FEATURE
 
   // Now remove features not supported on this platform/configuration.
-#if !defined(GP_OS_android)
   ProfilerFeature::ClearJava(features);
-#endif
 #if !defined(HAVE_NATIVE_UNWIND)
   ProfilerFeature::ClearStackWalk(features);
 #endif
@@ -453,9 +286,7 @@ static uint32_t AvailableFeatures() {
   ProfilerFeature::ClearMemory(features);
 #endif
 
-#if !defined(GP_OS_windows)
   ProfilerFeature::ClearNoTimerResolutionChange(features);
-#endif
 #if !defined(HAVE_CPU_FREQ_SUPPORT)
   ProfilerFeature::ClearCPUFrequency(features);
 #endif
@@ -1032,9 +863,7 @@ class CorePS {
 
   PS_GET_AND_SET(const nsACString&, ProcessName)
   PS_GET_AND_SET(const nsACString&, ETLDplus1)
-#if !defined(XP_WIN)
   PS_GET_AND_SET(const Maybe<nsCOMPtr<nsIFile>>&, AsyncSignalDumpDirectory)
-#endif
 
   // The scheduled off-main-thread profile dump deadline
   // (profiler_schedule_dump_to_file). A null deadline means none is scheduled.
@@ -1142,9 +971,7 @@ class CorePS {
   JsFrameBuffer mJsFrames;
 
   // Cached download directory for when we need to dump profiles to disk.
-#if !defined(XP_WIN)
   Maybe<nsCOMPtr<nsIFile>> mAsyncSignalDumpDirectory;
-#endif
 };
 
 CorePS* CorePS::sInstance = nullptr;
@@ -2179,17 +2006,14 @@ static const char* const kMainThreadName = "GeckoMain";
 // BEGIN sampling/unwinding code
 
 // Additional registers that have to be saved when thread is paused.
-#if defined(GP_PLAT_x86_linux) || defined(GP_PLAT_x86_android) || \
-    defined(GP_ARCH_x86)
+#if defined(GP_PLAT_x86_linux) || defined(GP_ARCH_x86)
 #  define UNWINDING_REGS_HAVE_ECX_EDX
-#elif defined(GP_PLAT_amd64_linux) || defined(GP_PLAT_amd64_android) || \
-    defined(GP_PLAT_amd64_freebsd) || defined(GP_ARCH_amd64) ||         \
+#elif defined(GP_PLAT_amd64_linux) || defined(GP_ARCH_amd64) || \
     defined(__x86_64__)
 #  define UNWINDING_REGS_HAVE_R10_R12
-#elif defined(GP_PLAT_arm_linux) || defined(GP_PLAT_arm_android)
+#elif defined(GP_PLAT_arm_linux)
 #  define UNWINDING_REGS_HAVE_LR_R7
-#elif defined(GP_PLAT_arm64_linux) || defined(GP_PLAT_arm64_android) || \
-    defined(GP_PLAT_arm64_freebsd) || defined(GP_ARCH_arm64) ||         \
+#elif defined(GP_PLAT_arm64_linux) || defined(GP_ARCH_arm64) || \
     defined(__aarch64__)
 #  define UNWINDING_REGS_HAVE_LR_R11
 #elif defined(GP_PLAT_loongarch64_linux) || defined(GP_PLAT_riscv64_linux)
@@ -2227,7 +2051,6 @@ class Registers {
   Address mT3{nullptr};  // Temp for frame pointer.
 #endif
 
-#if defined(GP_OS_linux) || defined(GP_OS_android) || defined(GP_OS_freebsd)
   // This contains all the registers, which means it duplicates the four fields
   // above. This is ok.
 
@@ -2235,7 +2058,6 @@ class Registers {
   ucontext_t* mContext{nullptr};
   // Storage for sync stack unwinding.
   ucontext_t mContextSyncStorage;
-#endif
 };
 
 Atomic<bool> WALKING_JS_STACK(false);
@@ -2860,32 +2682,23 @@ static void DoLULBacktrace(
   lul::UnwindRegs startRegs;
   memset(&startRegs, 0, sizeof(startRegs));
 
-#  if defined(GP_PLAT_amd64_linux) || defined(GP_PLAT_amd64_android)
+#  if defined(GP_PLAT_amd64_linux)
   startRegs.xip = lul::TaggedUWord(mc->gregs[REG_RIP]);
   startRegs.xsp = lul::TaggedUWord(mc->gregs[REG_RSP]);
   startRegs.xbp = lul::TaggedUWord(mc->gregs[REG_RBP]);
-#  elif defined(GP_PLAT_amd64_freebsd)
-  startRegs.xip = lul::TaggedUWord(mc->mc_rip);
-  startRegs.xsp = lul::TaggedUWord(mc->mc_rsp);
-  startRegs.xbp = lul::TaggedUWord(mc->mc_rbp);
-#  elif defined(GP_PLAT_arm_linux) || defined(GP_PLAT_arm_android)
+#  elif defined(GP_PLAT_arm_linux)
   startRegs.r15 = lul::TaggedUWord(mc->arm_pc);
   startRegs.r14 = lul::TaggedUWord(mc->arm_lr);
   startRegs.r13 = lul::TaggedUWord(mc->arm_sp);
   startRegs.r12 = lul::TaggedUWord(mc->arm_ip);
   startRegs.r11 = lul::TaggedUWord(mc->arm_fp);
   startRegs.r7 = lul::TaggedUWord(mc->arm_r7);
-#  elif defined(GP_PLAT_arm64_linux) || defined(GP_PLAT_arm64_android)
+#  elif defined(GP_PLAT_arm64_linux)
   startRegs.pc = lul::TaggedUWord(mc->pc);
   startRegs.x29 = lul::TaggedUWord(mc->regs[29]);
   startRegs.x30 = lul::TaggedUWord(mc->regs[30]);
   startRegs.sp = lul::TaggedUWord(mc->sp);
-#  elif defined(GP_PLAT_arm64_freebsd)
-  startRegs.pc = lul::TaggedUWord(mc->mc_gpregs.gp_elr);
-  startRegs.x29 = lul::TaggedUWord(mc->mc_gpregs.gp_x[29]);
-  startRegs.x30 = lul::TaggedUWord(mc->mc_gpregs.gp_lr);
-  startRegs.sp = lul::TaggedUWord(mc->mc_gpregs.gp_sp);
-#  elif defined(GP_PLAT_x86_linux) || defined(GP_PLAT_x86_android)
+#  elif defined(GP_PLAT_x86_linux)
   startRegs.xip = lul::TaggedUWord(mc->gregs[REG_EIP]);
   startRegs.xsp = lul::TaggedUWord(mc->gregs[REG_ESP]);
   startRegs.xbp = lul::TaggedUWord(mc->gregs[REG_EBP]);
@@ -2923,18 +2736,16 @@ static void DoLULBacktrace(
   lul::StackImage stackImg;
 
   {
-#  if defined(GP_PLAT_amd64_linux) || defined(GP_PLAT_amd64_android) || \
-      defined(GP_PLAT_amd64_freebsd)
+#  if defined(GP_PLAT_amd64_linux)
     uintptr_t REDZONE_SIZE = 128;
     uintptr_t start = startRegs.xsp.Value() - REDZONE_SIZE;
-#  elif defined(GP_PLAT_arm_linux) || defined(GP_PLAT_arm_android)
+#  elif defined(GP_PLAT_arm_linux)
     uintptr_t REDZONE_SIZE = 0;
     uintptr_t start = startRegs.r13.Value() - REDZONE_SIZE;
-#  elif defined(GP_PLAT_arm64_linux) || defined(GP_PLAT_arm64_android) || \
-      defined(GP_PLAT_arm64_freebsd)
+#  elif defined(GP_PLAT_arm64_linux)
     uintptr_t REDZONE_SIZE = 0;
     uintptr_t start = startRegs.sp.Value() - REDZONE_SIZE;
-#  elif defined(GP_PLAT_x86_linux) || defined(GP_PLAT_x86_android)
+#  elif defined(GP_PLAT_x86_linux)
     uintptr_t REDZONE_SIZE = 0;
     uintptr_t start = startRegs.xsp.Value() - REDZONE_SIZE;
 #  elif defined(GP_PLAT_mips64_linux)
@@ -3060,7 +2871,7 @@ void DoNativeBacktraceDirect(const void* stackTop, NativeStack& aNativeStack,
       previousResumeSp = sp;
     }
   }
-#    else   // defined(USE_FRAME_POINTER_STACK_WALK) ||
+#    else
             // defined(USE_MOZ_STACK_WALK)
   MOZ_CRASH(
       "Cannot call DoNativeBacktraceDirect without either "
@@ -3388,41 +3199,6 @@ static PreRecordedMetaInformation PreRecordMetaInformation(
       !NS_FAILED(res) && http) {
     (void)http->GetPlatform(info.mHttpPlatform);
 
-#if defined(XP_MACOSX)
-    // On Mac, the http "oscpu" is capped at 10.15, so we need to get the real
-    // OS version directly.
-    int major = 0;
-    int minor = 0;
-    int bugfix = 0;
-    nsCocoaFeatures::GetSystemVersion(major, minor, bugfix);
-    if (major != 0) {
-      info.mHttpOscpu.AppendLiteral("macOS ");
-      info.mHttpOscpu.AppendInt(major);
-      info.mHttpOscpu.AppendLiteral(".");
-      info.mHttpOscpu.AppendInt(minor);
-      info.mHttpOscpu.AppendLiteral(".");
-      info.mHttpOscpu.AppendInt(bugfix);
-    } else
-#endif
-#if defined(GP_OS_windows)
-      // On Windows, the http "oscpu" is capped at Windows 10, so we need to get
-      // the real OS version directly.
-      OSVERSIONINFOW ovi = {sizeof(OSVERSIONINFOW)};
-    if (GetVersionExW(&ovi)) {
-      info.mHttpOscpu.AppendLiteral("Windows ");
-      // The major version returned for Windows 11 is 10, but we can
-      // identify it from the build number.
-      info.mHttpOscpu.AppendInt(
-          ovi.dwBuildNumber >= 22000 ? 11 : int32_t(ovi.dwMajorVersion));
-      info.mHttpOscpu.AppendLiteral(".");
-      info.mHttpOscpu.AppendInt(int32_t(ovi.dwMinorVersion));
-#  if defined(_ARM64_)
-      info.mHttpOscpu.AppendLiteral(" Arm64");
-#  endif
-      info.mHttpOscpu.AppendLiteral("; build=");
-      info.mHttpOscpu.AppendInt(int32_t(ovi.dwBuildNumber));
-    } else
-#endif
     {
       (void)http->GetOscpu(info.mHttpOscpu);
     }
@@ -3465,23 +3241,9 @@ static void StreamMetaPlatformSampleUnits(PSLockRef aLock,
 
 static void MaybeWriteRawStartTimeValue(SpliceableJSONWriter& aWriter,
                                         const TimeStamp& aStartTime) {
-#ifdef XP_LINUX
   aWriter.DoubleProperty(
       "startTimeAsClockMonotonicNanosecondsSinceBoot",
       static_cast<double>(aStartTime.RawClockMonotonicNanosecondsSinceBoot()));
-#endif
-
-#ifdef XP_DARWIN
-  aWriter.DoubleProperty(
-      "startTimeAsMachAbsoluteTimeNanoseconds",
-      static_cast<double>(aStartTime.RawMachAbsoluteTimeNanoseconds()));
-#endif
-
-#ifdef XP_WIN
-  uint64_t startTimeQPC = aStartTime.RawQueryPerformanceCounterValue();
-  aWriter.DoubleProperty("startTimeAsQueryPerformanceCounterValue",
-                         static_cast<double>(startTimeQPC));
-#endif
 }
 
 static void StreamMetaJSCustomObject(
@@ -3606,12 +3368,6 @@ static void StreamMetaJSCustomObject(
                         aPreRecordedMetaInformation.mProcessInfoCpuCount);
   }
 
-#if defined(GP_OS_android)
-  jni::String::LocalRef deviceInformation =
-      java::GeckoJavaSampler::GetDeviceInformation();
-  aWriter.StringProperty("device", deviceInformation->ToCString());
-#endif
-
   aWriter.StartObjectProperty("sampleUnits");
   {
     aWriter.StringProperty("time", "ms");
@@ -3678,159 +3434,6 @@ static void StreamPages(PSLockRef aLock, SpliceableJSONWriter& aWriter) {
   }
 }
 
-#if defined(GP_OS_android)
-template <int N>
-static bool StartsWith(const nsACString& string, const char (&prefix)[N]) {
-  if (N - 1 > string.Length()) {
-    return false;
-  }
-  return memcmp(string.Data(), prefix, N - 1) == 0;
-}
-
-static JS::ProfilingCategoryPair InferJavaCategory(nsACString& aName) {
-  if (aName.EqualsLiteral("android.os.MessageQueue.nativePollOnce()")) {
-    return JS::ProfilingCategoryPair::IDLE;
-  }
-  if (aName.EqualsLiteral("java.lang.Object.wait()")) {
-    return JS::ProfilingCategoryPair::JAVA_BLOCKED;
-  }
-  if (StartsWith(aName, "android.") || StartsWith(aName, "com.android.")) {
-    return JS::ProfilingCategoryPair::JAVA_ANDROID;
-  }
-  if (StartsWith(aName, "mozilla.") || StartsWith(aName, "org.mozilla.")) {
-    return JS::ProfilingCategoryPair::JAVA_MOZILLA;
-  }
-  if (StartsWith(aName, "java.") || StartsWith(aName, "sun.") ||
-      StartsWith(aName, "com.sun.")) {
-    return JS::ProfilingCategoryPair::JAVA_LANGUAGE;
-  }
-  if (StartsWith(aName, "kotlin.") || StartsWith(aName, "kotlinx.")) {
-    return JS::ProfilingCategoryPair::JAVA_KOTLIN;
-  }
-  if (StartsWith(aName, "androidx.")) {
-    return JS::ProfilingCategoryPair::JAVA_ANDROIDX;
-  }
-  return JS::ProfilingCategoryPair::OTHER;
-}
-
-// Marker type for Java markers without any details.
-struct JavaMarker : public BaseMarkerType<JavaMarker> {
-  static constexpr const char* Name = "Java";
-  // The Java marker's own name is the only information these markers carry, so
-  // ETW must keep it.
-  static constexpr bool ETWStoreName = true;
-
-  using MS = MarkerSchema;
-  static constexpr MS::Location Locations[] = {MS::Location::TimelineOverview,
-                                               MS::Location::MarkerChart,
-                                               MS::Location::MarkerTable};
-  static constexpr const char* AllLabels = "{marker.name}";
-};
-
-// Marker type for Java markers with a detail field.
-struct JavaMarkerWithDetails : public BaseMarkerType<JavaMarkerWithDetails> {
-  static constexpr const char* Name = "JavaWithDetails";
-  // Call sites pass the Java marker's own name, so ETW must keep that name.
-  static constexpr bool ETWStoreName = true;
-
-  using MS = MarkerSchema;
-  static constexpr MS::PayloadField PayloadFields[] = {
-      {"details", MS::InputType::CString, "Details", MS::Format::String}};
-  static constexpr MS::Location Locations[] = {MS::Location::TimelineOverview,
-                                               MS::Location::MarkerChart,
-                                               MS::Location::MarkerTable};
-  static constexpr const char* TooltipLabel = "{marker.name}";
-  static constexpr const char* ChartLabel = "{marker.data.details}";
-  static constexpr const char* TableLabel = "{marker.data.details}";
-};
-
-static void CollectJavaThreadProfileData(
-    nsTArray<java::GeckoJavaSampler::ThreadInfo::LocalRef>& javaThreads,
-    ProfileBuffer& aProfileBuffer) {
-  // Retrieve metadata about the threads.
-  const auto threadCount = java::GeckoJavaSampler::GetRegisteredThreadCount();
-  for (int i = 0; i < threadCount; i++) {
-    javaThreads.AppendElement(
-        java::GeckoJavaSampler::GetRegisteredThreadInfo(i));
-  }
-
-  // locked_profiler_start uses sample count is 1000 for Java thread.
-  // This entry size is enough now, but we might have to estimate it
-  // if we can customize it
-  // Pass the samples
-  int sampleId = 0;
-  while (true) {
-    const auto threadId = java::GeckoJavaSampler::GetThreadId(sampleId);
-    double sampleTime = java::GeckoJavaSampler::GetSampleTime(sampleId);
-    if (threadId == 0 || sampleTime == 0.0) {
-      break;
-    }
-
-    aProfileBuffer.AddThreadIdEntry(ProfilerThreadId::FromNumber(threadId));
-    aProfileBuffer.AddEntry(ProfileBufferEntry::Time(sampleTime));
-    int frameId = 0;
-    while (true) {
-      jni::String::LocalRef frameName =
-          java::GeckoJavaSampler::GetFrameName(sampleId, frameId++);
-      if (!frameName) {
-        break;
-      }
-      nsCString frameNameString = frameName->ToCString();
-
-      auto categoryPair = InferJavaCategory(frameNameString);
-      aProfileBuffer.CollectCodeLocation("", frameNameString.get(), 0, 0, 0,
-                                         Nothing(), Nothing(),
-                                         Some(categoryPair));
-    }
-    sampleId++;
-  }
-
-  // Pass the markers now
-  while (true) {
-    // Gets the data from the Android UI thread only.
-    java::GeckoJavaSampler::Marker::LocalRef marker =
-        java::GeckoJavaSampler::PollNextMarker();
-    if (!marker) {
-      // All markers are transferred.
-      break;
-    }
-
-    // Get all the marker information from the Java thread using JNI.
-    const auto threadId = ProfilerThreadId::FromNumber(marker->GetThreadId());
-    nsCString markerName = marker->GetMarkerName()->ToCString();
-    jni::String::LocalRef text = marker->GetMarkerText();
-    TimeStamp startTime =
-        CorePS::ProcessStartTime() +
-        TimeDuration::FromMilliseconds(marker->GetStartTime());
-
-    double endTimeMs = marker->GetEndTime();
-    // A marker can be either a duration with start and end, or a point in time
-    // with only startTime. If endTime is 0, this means it's a point in time.
-    TimeStamp endTime = endTimeMs == 0
-                            ? startTime
-                            : CorePS::ProcessStartTime() +
-                                  TimeDuration::FromMilliseconds(endTimeMs);
-    MarkerTiming timing = endTimeMs == 0
-                              ? MarkerTiming::InstantAt(startTime)
-                              : MarkerTiming::Interval(startTime, endTime);
-
-    if (!text) {
-      // This marker doesn't have a text.
-      AddMarkerToBuffer(aProfileBuffer.UnderlyingChunkedBuffer(), markerName,
-                        geckoprofiler::category::JAVA_ANDROID,
-                        {MarkerThreadId(threadId), std::move(timing)},
-                        JavaMarker{});
-    } else {
-      // This marker has a text.
-      AddMarkerToBuffer(aProfileBuffer.UnderlyingChunkedBuffer(), markerName,
-                        geckoprofiler::category::JAVA_ANDROID,
-                        {MarkerThreadId(threadId), std::move(timing)},
-                        JavaMarkerWithDetails{}, text->ToCString());
-    }
-  }
-}
-#endif
-
 UniquePtr<ProfilerCodeAddressService>
 profiler_code_address_service_for_presymbolication() {
   static const bool preSymbolicate = []() {
@@ -3874,7 +3477,7 @@ locked_profiler_stream_json_for_this_process(
                 aProgressLogger.GetGlobalProgress().ToDouble() * 100.0); \
       PR_Sleep(slowWithSleeps);                                          \
     }
-#else                             // #ifdef DEBUG
+#else
 #  define SLOW_DOWN_FOR_TESTING() /* No slow-downs */
 #endif                            // #ifdef DEBUG #else
 
@@ -3902,32 +3505,6 @@ locked_profiler_stream_json_for_this_process(
     return Err(ProfilerError::JsonGenerationFailed);
   }
   SLOW_DOWN_FOR_TESTING();
-
-#if defined(GP_OS_android)
-  // Java thread profile data should be collected before serializing the meta
-  // object. This is because Java thread adds some markers with marker schema
-  // objects. And these objects should be added before the serialization of the
-  // `profile.meta.markerSchema` array, so these marker schema objects can also
-  // be serialized properly. That's why java thread profile data needs to be
-  // done before everything.
-
-  // We are allocating it chunk by chunk. So this will not allocate 64 MiB
-  // at once. This size should be more than enough for java threads.
-  // This buffer is being created for each process but Android has
-  // relatively fewer processes compared to desktop, so it's okay here.
-  mozilla::ProfileBufferChunkManagerWithLocalLimit javaChunkManager(
-      64 * 1024 * 1024, 1024 * 1024);
-  ProfileChunkedBuffer javaBufferManager(
-      ProfileChunkedBuffer::ThreadSafety::WithoutMutex, javaChunkManager);
-  ProfileBuffer javaBuffer(javaBufferManager);
-
-  nsTArray<java::GeckoJavaSampler::ThreadInfo::LocalRef> javaThreads;
-
-  if (ActivePS::FeatureJava(aLock)) {
-    CollectJavaThreadProfileData(javaThreads, javaBuffer);
-    aProgressLogger.SetLocalProgress(3_pc, "Collected Java thread");
-  }
-#endif
 
   // Put shared library info
   aWriter.StartArrayProperty("libs");
@@ -4052,30 +3629,6 @@ locked_profiler_stream_json_for_this_process(
       }
     }
     aProgressLogger.SetLocalProgress(92_pc, "Wrote samples and markers");
-
-#if defined(GP_OS_android)
-    if (ActivePS::FeatureJava(aLock)) {
-      for (java::GeckoJavaSampler::ThreadInfo::LocalRef& threadInfo :
-           javaThreads) {
-        ProfiledThreadData threadData(ThreadRegistrationInfo{
-            threadInfo->GetName()->ToCString().get(),
-            ProfilerThreadId::FromNumber(threadInfo->GetId()), false,
-            CorePS::ProcessStartTime()});
-
-        threadData.StreamJSON(
-            javaBuffer, nullptr, aWriter, CorePS::ProcessName(aLock),
-            CorePS::ETLDplus1(aLock), CorePS::ProcessStartTime(), aSinceTime,
-            nullptr,
-            aProgressLogger.CreateSubLoggerTo("Streaming Java thread...", 96_pc,
-                                              "Streamed Java thread"));
-      }
-      if (aWriter.Failed()) {
-        return Err(ProfilerError::JsonGenerationFailed);
-      }
-    } else {
-      aProgressLogger.SetLocalProgress(96_pc, "No Java thread");
-    }
-#endif
 
     UniquePtr<char[]> baseProfileThreads =
         ActivePS::MoveBaseProfileThreads(aLock);
@@ -4330,9 +3883,7 @@ static void PrintUsage() {
 ////////////////////////////////////////////////////////////////////////
 // BEGIN Sampler
 
-#if defined(GP_OS_linux) || defined(GP_OS_android)
 struct SigHandlerCoordinator;
-#endif
 
 // Sampler performs setup and teardown of the state required to sample with the
 // profiler. Sampler may exist when ActivePS is not present.
@@ -4372,7 +3923,6 @@ class Sampler {
       const TimeStamp& aNow, const Func& aProcessRegs);
 
  private:
-#if defined(GP_OS_linux) || defined(GP_OS_android) || defined(GP_OS_freebsd)
   // Used to restore the SIGPROF handler when ours is removed.
   struct sigaction mOldSigprofHandler;
 
@@ -4389,7 +3939,6 @@ class Sampler {
   // thread and the samplee thread's signal handler. It's static because the
   // samplee thread's signal handler is static.
   static struct SigHandlerCoordinator* sSigHandlerCoordinator;
-#endif
 };
 
 // END Sampler
@@ -4508,11 +4057,6 @@ class SamplerThread {
   // This runs on (is!) the sampler thread.
   void Run();
 
-#if defined(GP_OS_windows)
-  // This runs on (is!) the thread to spy on unregistered threads.
-  void RunUnregisteredThreadSpy();
-#endif
-
   // This runs on the main thread.
   void Stop(PSLockRef aLock);
 
@@ -4585,46 +4129,11 @@ class SamplerThread {
   const int mIntervalMicroseconds;
 
   // The OS-specific handle for the sampler thread.
-#if defined(GP_OS_windows)
-  HANDLE mThread;
-  HANDLE mUnregisteredThreadSpyThread = nullptr;
-  enum class SpyingState {
-    NoSpying,
-    Spy_Initializing,
-    // Spy is waiting for SamplerToSpy_Start or MainToSpy_Shutdown.
-    Spy_Waiting,
-    // Sampler requests spy to start working. May be pre-empted by
-    // MainToSpy_Shutdown.
-    SamplerToSpy_Start,
-    // Spy is currently working, cannot be interrupted, only the spy is allowed
-    // to change the state again.
-    Spy_Working,
-    // Main control requests spy to shut down.
-    MainToSpy_Shutdown,
-    // Spy notified main control that it's out of the loop, about to exit.
-    SpyToMain_ShuttingDown
-  };
-  SpyingState mSpyingState = SpyingState::NoSpying;
-  // The sampler will increment this while the spy is working, then while the
-  // spy is waiting the sampler will decrement it until <=0 before starting the
-  // spy. This will ensure that the work doesn't take more than 50% of a CPU
-  // core.
-  int mDelaySpyStart = 0;
-  Monitor mSpyingStateMonitor MOZ_UNANNOTATED{
-      "SamplerThread::mSpyingStateMonitor"};
-#elif defined(GP_OS_darwin) || defined(GP_OS_linux) || \
-    defined(GP_OS_android) || defined(GP_OS_freebsd)
   pthread_t mThread;
-#endif
 
   // Post-sampling callbacks are kept in a simple linked list, which will be
   // stolen by the sampler thread at the end of its next run.
   UniquePtr<PostSamplingCallbackListItem> mPostSamplingCallbackList;
-
-#if defined(GP_OS_windows)
-  bool mNoTimerResolutionChange = true;
-  HANDLE mHiResTimer = nullptr;
-#endif
 
   struct SpiedThread {
     base::ProcessId mThreadId;
@@ -5382,37 +4891,9 @@ void SamplerThread::Run() {
     ProfilerChild::ProcessPendingUpdate();
 
     if (ProfilerFeature::HasUnregisteredThreads(features)) {
-#if defined(GP_OS_windows)
-      {
-        MonitorAutoLock spyingStateLock{mSpyingStateMonitor};
-        switch (mSpyingState) {
-          case SpyingState::SamplerToSpy_Start:
-          case SpyingState::Spy_Working:
-            // If the spy is working (or about to work), record this loop
-            // iteration to delay the next start.
-            ++mDelaySpyStart;
-            break;
-          case SpyingState::Spy_Waiting:
-            // The Spy is idle, waiting for instructions. Should we delay?
-            if (--mDelaySpyStart <= 0) {
-              mDelaySpyStart = 0;
-              mSpyingState = SpyingState::SamplerToSpy_Start;
-              mSpyingStateMonitor.NotifyAll();
-            }
-            break;
-          default:
-            // Otherwise the spy should be initializing or shutting down.
-            MOZ_ASSERT(mSpyingState == SpyingState::Spy_Initializing ||
-                       mSpyingState == SpyingState::MainToSpy_Shutdown ||
-                       mSpyingState == SpyingState::SpyToMain_ShuttingDown);
-            break;
-        }
-      }
-#else
       // On non-Windows platforms, this is fast enough to run in this thread,
       // each sampling loop.
       SpyOnUnregisteredThreads();
-#endif
     }
 
     // We expect the next sampling loop to start `sampleInterval` after this
@@ -5571,12 +5052,7 @@ void SamplerThread::SpyOnUnregisteredThreads() {
       /* aOrigin = */ ""_ns,
       /* aWindowInfo = */ nsTArray<WindowInfo>{},
       /* aUtilityInfo = */ nsTArray<UtilityInfo>{},
-      /* aChild = */ 0
-#ifdef XP_MACOSX
-      ,
-      /* aChildTask = */ MACH_PORT_NULL
-#endif  // XP_DARWIN
-  );
+      /* aChild = */ 0);
 
   const ProcInfoPromise::ResolveOrRejectValue procInfoOrError =
       GetProcInfoSync(std::move(request));
@@ -5729,15 +5205,7 @@ void SamplerThread::SpyOnUnregisteredThreads() {
 // We #include these files directly because it means those files can use
 // declarations from this file trivially.  These provide target-specific
 // implementations of all SamplerThread methods except Run().
-#if defined(GP_OS_windows)
-#  include "platform-win32.cpp"
-#elif defined(GP_OS_darwin)
-#  include "platform-macos.cpp"
-#elif defined(GP_OS_linux) || defined(GP_OS_android) || defined(GP_OS_freebsd)
-#  include "platform-linux-android.cpp"
-#else
-#  include "platform-noop.cpp"
-#endif
+#include "platform-linux-android.cpp"
 
 // END SamplerThread
 ////////////////////////////////////////////////////////////////////////
@@ -5873,18 +5341,6 @@ static void NotifyObservers(const char* aTopic,
   if (nsCOMPtr<nsIObserverService> os = services::GetObserverService()) {
     os->NotifyObservers(aSubject, aTopic, nullptr);
   }
-
-#if defined(GP_OS_android)
-  // In the parent process, notify the GeckoJavaSampler when the profiler is
-  // started / stopped.
-  if (XRE_IsParentProcess()) {
-    if (strcmp(aTopic, "profiler-started") == 0) {
-      java::GeckoJavaSampler::NotifyProfilerStateChanged(true);
-    } else if (strcmp(aTopic, "profiler-stopped") == 0) {
-      java::GeckoJavaSampler::NotifyProfilerStateChanged(false);
-    }
-  }
-#endif
 }
 
 [[nodiscard]] static RefPtr<GenericPromise> NotifyProfilerStarted(
@@ -6005,11 +5461,8 @@ static void profiler_stop_signal_handler(int /*signal*/, siginfo_t* /*info*/,
 // directory, or if the directory has moved since we cached the path.
 // This is non-ideal, but captured by Bug 1885000
 Maybe<nsAutoCString> profiler_find_dump_path() {
-// Note, this is currently a posix-only implementation, as we currently have
-// issues with fetching the download directory on Windows. See Bug 1890154.
-#if defined(XP_WIN)
-  return Nothing();
-#else
+  // Note, this is currently a posix-only implementation, as we currently have
+  // issues with fetching the download directory on Windows. See Bug 1890154.
   Maybe<nsCOMPtr<nsIFile>> directory = Nothing();
   nsAutoCString path;
 
@@ -6055,7 +5508,6 @@ Maybe<nsAutoCString> profiler_find_dump_path() {
   }
 
   return Nothing();
-#endif
 }
 
 void profiler_start_from_signal() {
@@ -6275,12 +5727,6 @@ void profiler_init(void* aStackTop) {
     profiler_init_signal_handlers();
 #endif
 
-#if defined(GP_OS_android)
-    if (jni::IsAvailable()) {
-      GeckoJavaSampler::Init();
-    }
-#endif
-
     // (Linux-only) We could create CorePS::mLul and read unwind info into it
     // at this point. That would match the lifetime implied by destruction of
     // it in profiler_shutdown() just below. However, that gives a big delay on
@@ -6439,13 +5885,6 @@ void profiler_init(void* aStackTop) {
   // The GeckoMain thread registration happened too early to record a marker,
   // so let's record it again now.
   profiler_mark_thread_awake();
-
-#if defined(GP_OS_darwin)
-  // Register thermal state observer callback on macOS (parent process only)
-  if (XRE_IsParentProcess()) {
-    profiler_register_thermal_state_observer();
-  }
-#endif
 
   invoke_profiler_state_change_callbacks(ProfilingState::Started);
 
@@ -7000,10 +6439,6 @@ static void locked_profiler_start(PSLockRef aLock, PowerOfTwo32 aCapacity,
     baseprofiler::profiler_stop();
   }
 
-#if defined(GP_PLAT_amd64_windows) || defined(GP_PLAT_arm64_windows)
-  mozilla::WindowsStackWalkInitialization();
-#endif
-
   // Fall back to the default values if the passed-in values are unreasonable.
   // We want to be able to store at least one full stack.
   PowerOfTwo32 capacity =
@@ -7070,32 +6505,6 @@ static void locked_profiler_start(PSLockRef aLock, PowerOfTwo32 aCapacity,
       }
     }
   }
-
-#if defined(GP_OS_android)
-  if (ActivePS::FeatureJava(aLock)) {
-    int javaInterval = interval;
-    // Java sampling doesn't accurately keep up with the sampling rate that is
-    // lower than 1ms.
-    if (javaInterval < 1) {
-      javaInterval = 1;
-    }
-
-    JNIEnv* env = jni::GetEnvForThread();
-    const auto& filters = ActivePS::Filters(aLock);
-    jni::ObjectArray::LocalRef javaFilters =
-        jni::ObjectArray::New<jni::String>(filters.length());
-    for (size_t i = 0; i < filters.length(); i++) {
-      javaFilters->SetElement(i, jni::StringParam(filters[i].data(), env));
-    }
-
-    // Send the interval-relative entry count, but we have 100000 hard cap in
-    // the java code, it can't be more than that.
-    java::GeckoJavaSampler::Start(
-        javaFilters, javaInterval,
-        std::round((double)(capacity.Value()) * interval /
-                   (double)(javaInterval)));
-  }
-#endif
 
   // Reset Chrome-originated counters so each session's samples measure only the
   // adds made during that session, not values carried over from earlier ones.
@@ -7254,12 +6663,6 @@ void profiler_ensure_started(PowerOfTwo32 aCapacity, double aInterval,
     StopAudioCallbackTracing();
   }
 
-#if defined(GP_OS_android)
-  if (ActivePS::FeatureJava(aLock)) {
-    java::GeckoJavaSampler::Stop();
-  }
-#endif
-
   // Stop sampling live threads.
   ThreadRegistry::LockedRegistry lockedRegistry;
   for (ThreadRegistry::OffThreadRef offThreadRef : lockedRegistry) {
@@ -7396,10 +6799,9 @@ bool profiler_is_paused() {
 
 // See `ProfilerControl.h` for more details.
 void profiler_lookup_async_signal_dump_directory() {
-// This implementation is causing issues on Windows (see Bug 1890154) but as it
-// only exists to support the posix signal handling (on non-windows platforms)
-// we can remove it for now.
-#if !defined(XP_WIN)
+  // This implementation is causing issues on Windows (see Bug 1890154) but as
+  // it only exists to support the posix signal handling (on non-windows
+  // platforms) we can remove it for now.
   LOG("profiler_lookup_async_signal_dump_directory");
 
   MOZ_ASSERT(XRE_IsParentProcess() && NS_IsMainThread(),
@@ -7433,12 +6835,6 @@ void profiler_lookup_async_signal_dump_directory() {
 
     CorePS::SetAsyncSignalDumpDirectory(lock, Some(mozUploadDirFile));
   } else {
-#  if defined(GP_OS_android)
-    // Bug 1904639: GetPreferredDownloadsDirectory is not implemented for
-    // Android.
-    return;
-#  endif
-
     LOG("Defaulting to the user's Download directory for profile dumps");
     nsCOMPtr<nsIFile> tDownloadDir;
     nsresult rv;
@@ -7462,7 +6858,6 @@ void profiler_lookup_async_signal_dump_directory() {
     }
     CorePS::SetAsyncSignalDumpDirectory(lock, Some(tDownloadDir));
   }
-#endif
 }
 
 RefPtr<GenericPromise> profiler_pause() {
@@ -7478,14 +6873,6 @@ RefPtr<GenericPromise> profiler_pause() {
     if (!ActivePS::Exists(lock)) {
       return GenericPromise::CreateAndResolve(/* unused */ true, __func__);
     }
-
-#if defined(GP_OS_android)
-    if (ActivePS::FeatureJava(lock) && !ActivePS::IsSamplingPaused(lock)) {
-      // Not paused yet, so this is the first pause, let Java know.
-      // TODO: Distinguish Pause and PauseSampling in Java.
-      java::GeckoJavaSampler::PauseSampling();
-    }
-#endif
 
     RacyFeatures::SetPaused();
     ActivePS::SetIsPaused(lock, true);
@@ -7514,14 +6901,6 @@ RefPtr<GenericPromise> profiler_resume() {
         ProfileBufferEntry::Resume(profiler_time()));
     ActivePS::SetIsPaused(lock, false);
     RacyFeatures::SetUnpaused();
-
-#if defined(GP_OS_android)
-    if (ActivePS::FeatureJava(lock) && !ActivePS::IsSamplingPaused(lock)) {
-      // Not paused anymore, so this is the last unpause, let Java know.
-      // TODO: Distinguish Unpause and UnpauseSampling in Java.
-      java::GeckoJavaSampler::UnpauseSampling();
-    }
-#endif
   }
 
   // gPSMutex must be unlocked when we notify, to avoid potential deadlocks.
@@ -7557,14 +6936,6 @@ RefPtr<GenericPromise> profiler_pause_sampling() {
       return GenericPromise::CreateAndResolve(/* unused */ true, __func__);
     }
 
-#if defined(GP_OS_android)
-    if (ActivePS::FeatureJava(lock) && !ActivePS::IsSamplingPaused(lock)) {
-      // Not paused yet, so this is the first pause, let Java know.
-      // TODO: Distinguish Pause and PauseSampling in Java.
-      java::GeckoJavaSampler::PauseSampling();
-    }
-#endif
-
     RacyFeatures::SetSamplingPaused();
     ActivePS::SetIsSamplingPaused(lock, true);
     ActivePS::Buffer(lock).AddEntry(
@@ -7593,14 +6964,6 @@ RefPtr<GenericPromise> profiler_resume_sampling() {
         ProfileBufferEntry::ResumeSampling(profiler_time()));
     ActivePS::SetIsSamplingPaused(lock, false);
     RacyFeatures::SetSamplingUnpaused();
-
-#if defined(GP_OS_android)
-    if (ActivePS::FeatureJava(lock) && !ActivePS::IsSamplingPaused(lock)) {
-      // Not paused anymore, so this is the last unpause, let Java know.
-      // TODO: Distinguish Unpause and UnpauseSampling in Java.
-      java::GeckoJavaSampler::UnpauseSampling();
-    }
-#endif
   }
 
   // gPSMutex must be unlocked when we notify, to avoid potential deadlocks.
@@ -7854,24 +7217,13 @@ struct CPUAwakeMarker : public BaseMarkerType<CPUAwakeMarker> {
   using MS = MarkerSchema;
   static constexpr MS::PayloadField PayloadFields[] = {
       {"cpuTime", MS::InputType::Double, "CPU Time", MS::Format::Duration},
-#if !defined(GP_PLAT_unknown) && !defined(GP_PLAT_arm64_darwin)
+#if !defined(GP_PLAT_unknown)
       {"cpuId", MS::InputType::Int64, "CPU Id", MS::Format::Integer},
-#endif
-#ifdef GP_OS_windows
-      {"priority", MS::InputType::Int32, "Relative Thread Priority",
-       MS::Format::Integer},
-      {"absPriority", MS::InputType::Int32, "Base Thread Priority",
-       MS::Format::Integer},
-      {"curPriority", MS::InputType::Int32, "Current Thread Priority",
-       MS::Format::Integer},
-#endif
-#ifdef GP_OS_darwin
-      {"QoS", MS::InputType::CString, "Quality of Service", MS::Format::String},
 #endif
   };
   static constexpr MS::Location Locations[] = {MS::Location::MarkerChart,
                                                MS::Location::MarkerTable};
-#if !defined(GP_PLAT_unknown) && !defined(GP_PLAT_arm64_darwin)
+#if !defined(GP_PLAT_unknown)
   static constexpr const char* TableLabel =
       "Awake - CPU Id = {marker.data.cpuId}";
 #endif
@@ -7881,40 +7233,11 @@ struct CPUAwakeMarker : public BaseMarkerType<CPUAwakeMarker> {
     return double(aCPUTimeNs) / NS_PER_MS;
   }
 
-#ifdef GP_OS_darwin
-  static ProfilerString8View QoSString(uint32_t aQoS) {
-    switch (aQoS) {
-      case QOS_CLASS_USER_INTERACTIVE:
-        return "User Interactive";
-      case QOS_CLASS_USER_INITIATED:
-        return "User Initiated";
-      case QOS_CLASS_DEFAULT:
-        return "Default";
-      case QOS_CLASS_UTILITY:
-        return "Utility";
-      case QOS_CLASS_BACKGROUND:
-        return "Background";
-      default:
-        return "Unspecified";
-    }
-  }
-#endif
-
   static void StreamJSONMarkerData(baseprofiler::SpliceableJSONWriter& aWriter,
                                    int64_t aCPUTimeNs
-#if !defined(GP_PLAT_unknown) && !defined(GP_PLAT_arm64_darwin)
+#if !defined(GP_PLAT_unknown)
                                    ,
                                    int64_t aCPUId
-#endif
-#ifdef GP_OS_darwin
-                                   ,
-                                   uint32_t aQoS
-#endif
-#ifdef GP_OS_windows
-                                   ,
-                                   int32_t aAbsolutePriority,
-                                   int32_t aRelativePriority,
-                                   int32_t aCurrentPriority
 #endif
   ) {
     if (aCPUTimeNs) {
@@ -7924,52 +7247,22 @@ struct CPUAwakeMarker : public BaseMarkerType<CPUAwakeMarker> {
       return;
     }
 
-#if !defined(GP_PLAT_unknown) && !defined(GP_PLAT_arm64_darwin)
+#if !defined(GP_PLAT_unknown)
     aWriter.IntProperty("cpuId", aCPUId);
-#endif
-#ifdef GP_OS_windows
-    if (aAbsolutePriority) {
-      aWriter.IntProperty("absPriority", aAbsolutePriority);
-    }
-    if (aCurrentPriority) {
-      aWriter.IntProperty("curPriority", aCurrentPriority);
-    }
-    aWriter.IntProperty("priority", aRelativePriority);
-#endif
-#ifdef GP_OS_darwin
-    aWriter.StringProperty("QoS", QoSString(aQoS));
 #endif
   }
 
   static void TranslateMarkerInputToSchema(void* aContext, int64_t aCPUTimeNs
-#if !defined(GP_PLAT_unknown) && !defined(GP_PLAT_arm64_darwin)
+#if !defined(GP_PLAT_unknown)
                                            ,
                                            int64_t aCPUId
 #endif
-#ifdef GP_OS_darwin
-                                           ,
-                                           uint32_t aQoS
-#endif
-#ifdef GP_OS_windows
-                                           ,
-                                           int32_t aAbsolutePriority,
-                                           int32_t aRelativePriority,
-                                           int32_t aCurrentPriority
-#endif
   ) {
-    ETW::OutputMarkerSchema(
-        aContext, CPUAwakeMarker{}, ToMilliseconds(aCPUTimeNs)
-#if !defined(GP_PLAT_unknown) && !defined(GP_PLAT_arm64_darwin)
-                                        ,
-        aCPUId
-#endif
-#ifdef GP_OS_windows
-        ,
-        aRelativePriority, aAbsolutePriority, aCurrentPriority
-#endif
-#ifdef GP_OS_darwin
-        ,
-        QoSString(aQoS)
+    ETW::OutputMarkerSchema(aContext, CPUAwakeMarker{},
+                            ToMilliseconds(aCPUTimeNs)
+#if !defined(GP_PLAT_unknown)
+                                ,
+                            aCPUId
 #endif
     );
   }
@@ -7988,19 +7281,11 @@ void profiler_mark_thread_asleep() {
             .GetNewCpuTimeInNs();
       },
       0);
-  PROFILER_MARKER(
-      "Awake", OTHER, MarkerTiming::IntervalEnd(), CPUAwakeMarker, cpuTimeNs
-#if !defined(GP_PLAT_unknown) && !defined(GP_PLAT_arm64_darwin)
-      ,
-      0 /* cpuId */
-#endif
-#if defined(GP_OS_darwin)
-      ,
-      0 /* qos_class */
-#endif
-#if defined(GP_OS_windows)
-      ,
-      0 /* priority */, 0 /* thread priority */, 0 /* current priority */
+  PROFILER_MARKER("Awake", OTHER, MarkerTiming::IntervalEnd(), CPUAwakeMarker,
+                  cpuTimeNs
+#if !defined(GP_PLAT_unknown)
+                  ,
+                  0 /* cpuId */
 #endif
   );
 }
@@ -8012,23 +7297,6 @@ void profiler_thread_sleep() {
         aOnThreadRef.UnlockedConstReaderAndAtomicRWRef().SetSleeping();
       });
 }
-
-#if defined(GP_OS_windows)
-#  if !defined(__MINGW32__)
-enum {
-  ThreadBasicInformation,
-};
-#  endif
-
-struct THREAD_BASIC_INFORMATION {
-  NTSTATUS ExitStatus;
-  PVOID TebBaseAddress;
-  CLIENT_ID ClientId;
-  KAFFINITY AffMask;
-  DWORD Priority;
-  DWORD BasePriority;
-};
-#endif
 
 static mozilla::Atomic<uint64_t, mozilla::MemoryOrdering::Relaxed> gWakeCount(
     0);
@@ -8108,66 +7376,16 @@ void profiler_mark_thread_awake() {
     return;
   }
 
-#if !defined(GP_PLAT_unknown) && !defined(GP_PLAT_arm64_darwin)
+#if !defined(GP_PLAT_unknown)
   int64_t cpuId = 0;
-#  if defined(GP_OS_windows)
-  cpuId = GetCurrentProcessorNumber();
-#  elif defined(GP_OS_darwin)
-#    ifdef GP_PLAT_amd64_darwin
-  unsigned int eax, ebx, ecx, edx;
-  __cpuid_count(1, 0, eax, ebx, ecx, edx);
-  // Check if we have an APIC.
-  if ((edx & (1 << 9))) {
-    // APIC ID is bits 24-31 of EBX
-    cpuId = ebx >> 24;
-  }
-#    endif
-#  else
   cpuId = sched_getcpu();
-#  endif
 #endif
 
-#if defined(GP_OS_windows)
-  LONG priority;
-  static const auto get_thread_information_fn =
-      reinterpret_cast<decltype(&::GetThreadInformation)>(::GetProcAddress(
-          ::GetModuleHandleW(L"Kernel32.dll"), "GetThreadInformation"));
-
-  if (!get_thread_information_fn ||
-      !get_thread_information_fn(GetCurrentThread(), ThreadAbsoluteCpuPriority,
-                                 &priority, sizeof(priority))) {
-    priority = 0;
-  }
-
-  static const auto nt_query_information_thread_fn =
-      reinterpret_cast<decltype(&::NtQueryInformationThread)>(::GetProcAddress(
-          ::GetModuleHandleW(L"ntdll.dll"), "NtQueryInformationThread"));
-
-  LONG currentPriority = 0;
-  if (nt_query_information_thread_fn) {
-    THREAD_BASIC_INFORMATION threadInfo;
-    auto status = (*nt_query_information_thread_fn)(
-        GetCurrentThread(), (THREADINFOCLASS)ThreadBasicInformation,
-        &threadInfo, sizeof(threadInfo), NULL);
-    if (NT_SUCCESS(status)) {
-      currentPriority = threadInfo.Priority;
-    }
-  }
-#endif
   PROFILER_MARKER("Awake", OTHER, MarkerTiming::IntervalStart(), CPUAwakeMarker,
                   0 /* CPU time */
-#if !defined(GP_PLAT_unknown) && !defined(GP_PLAT_arm64_darwin)
+#if !defined(GP_PLAT_unknown)
                   ,
                   cpuId
-#endif
-#if defined(GP_OS_darwin)
-                  ,
-                  qos_class_self()
-#endif
-#if defined(GP_OS_windows)
-                      ,
-                  priority, GetThreadPriority(GetCurrentThread()),
-                  currentPriority
 #endif
   );
 }

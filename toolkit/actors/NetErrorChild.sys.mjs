@@ -46,15 +46,8 @@ export class NetErrorChild extends RemotePageChild {
       "RPMRecordGleanEvent",
       "RPMCheckAlternateHostAvailable",
       "RPMGetHttpResponseHeader",
-      "RPMIsTRROnlyFailure",
-      "RPMIsFirefox",
       "RPMOpenPreferences",
       "RPMHasConnectivity",
-      "RPMGetTRRSkipReason",
-      "RPMGetTRRDomain",
-      "RPMIsSiteSpecificTRRError",
-      "RPMSetTRRDisabledLoadFlags",
-      "RPMGetCurrentTRRMode",
       "RPMShowOSXLocalNetworkPermissionWarning",
       "RPMIsSSLKeyLoggingEnabled",
     ];
@@ -222,57 +215,17 @@ export class NetErrorChild extends RemotePageChild {
     return "";
   }
 
-  RPMIsTRROnlyFailure() {
-    // We will only show this in Firefox because the options may direct users to settings only available on Firefox Desktop
-    let channel = this.contentWindow?.docShell?.failedChannel?.QueryInterface(
-      Ci.nsIHttpChannelInternal
-    );
-    if (!channel) {
-      return false;
-    }
-    return channel.effectiveTRRMode == Ci.nsIRequest.TRR_ONLY_MODE;
-  }
 
-  RPMIsFirefox() {
-    return lazy.AppInfo.isFirefox;
-  }
 
   RPMHasConnectivity() {
     // Whether the browser has active network interfaces or not.
     return Services.io.connectivity;
   }
 
-  _getTRRSkipReason() {
-    let channel = this.contentWindow?.docShell?.failedChannel?.QueryInterface(
-      Ci.nsIHttpChannelInternal
-    );
-    return channel?.trrSkipReason ?? Ci.nsITRRSkipReason.TRR_UNSET;
-  }
 
-  RPMGetTRRSkipReason() {
-    let skipReason = this._getTRRSkipReason();
-    return Services.dns.getTRRSkipReasonName(skipReason);
-  }
 
-  RPMGetTRRDomain() {
-    return Services.dns.trrDomain;
-  }
 
-  RPMIsSiteSpecificTRRError() {
-    let skipReason = this._getTRRSkipReason();
-    switch (skipReason) {
-      case Ci.nsITRRSkipReason.TRR_NXDOMAIN:
-      case Ci.nsITRRSkipReason.TRR_RCODE_FAIL:
-      case Ci.nsITRRSkipReason.TRR_NO_ANSWERS:
-        return true;
-    }
-    return false;
-  }
 
-  RPMSetTRRDisabledLoadFlags() {
-    this.contentWindow.docShell.browsingContext.defaultLoadFlags |=
-      Ci.nsIRequest.LOAD_TRR_DISABLED_MODE;
-  }
 
   RPMIsSSLKeyLoggingEnabled() {
     return Services.env.exists("SSLKEYLOGFILE");

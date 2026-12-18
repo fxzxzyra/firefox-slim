@@ -17,7 +17,6 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
   BuiltInThemes: "resource:///modules/BuiltInThemes.sys.mjs",
-  recordListViewTelemetry: "chrome://global/content/ml/Utils.sys.mjs",
 });
 
 /**
@@ -132,9 +131,6 @@ export class AddonList extends HTMLElement {
       await lazy.BuiltInThemes.ensureBuiltInThemes();
     }
 
-    if (type == "mlmodel") {
-      lazy.recordListViewTelemetry(addons.length);
-    }
 
     // Put the add-ons into the sections, an add-on goes in the first section
     // that it matches the filterFn for. It might not go in any section.
@@ -285,7 +281,7 @@ export class AddonList extends HTMLElement {
     let sectionCards = this.getCards(section);
 
     // If this is the first card in the section, create the heading.
-    if (!sectionCards.length && !["mlmodel", "theme"].includes(this.type)) {
+    if (!sectionCards.length && this.type != "theme") {
       section.appendChild(this.createSectionHeading(sectionIndex));
     }
 
@@ -497,11 +493,8 @@ export class AddonList extends HTMLElement {
       section.addEventListener("toggle", accordion.ontoggle);
     }
 
-    // Render the heading and add-ons if there are any, except for:
-    // - mlmodel list view which only shows installed models
-    // - themes list view which wraps the sections in a moz-card
-    //   and so the headings are part of the moz-card attributes.
-    if (!["mlmodel", "theme"].includes(this.type) && addons.length) {
+    // Theme headings are part of the surrounding moz-card attributes.
+    if (this.type != "theme" && addons.length) {
       section.appendChild(this.createSectionHeading(index));
     }
 
@@ -534,9 +527,6 @@ export class AddonList extends HTMLElement {
     }
     frag.appendChild(this.pendingUninstallStack);
 
-    if (this.type == "mlmodel") {
-      frag.appendChild(document.createElement("mlmodel-list-intro"));
-    }
 
     // Render the sections.
     for (let i = 0; i < sectionedAddons.length; i++) {
@@ -547,16 +537,12 @@ export class AddonList extends HTMLElement {
       }
     }
 
-    // Add the "empty list message" elements (but omit it in the list view
-    // related to the "mlmodel" type).
-    if (this.type != "mlmodel") {
-      // Render the placeholder that is shown when all sections are empty.
-      // This call is after rendering the sections, because its visibility
-      // is controlled through the general sibling combinator relative to
-      // the sections (section ~).
-      let message = this.createEmptyListMessage();
-      frag.appendChild(message);
-    }
+    // Render the placeholder that is shown when all sections are empty.
+    // This call is after rendering the sections, because its visibility
+    // is controlled through the general sibling combinator relative to
+    // the sections (section ~).
+    let message = this.createEmptyListMessage();
+    frag.appendChild(message);
 
     // Make sure fluent has set all the strings before we render. This will
     // avoid the height changing as strings go from 0 height to having text.

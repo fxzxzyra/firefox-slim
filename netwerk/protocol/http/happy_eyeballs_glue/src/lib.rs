@@ -184,7 +184,6 @@ pub unsafe extern "C" fn happy_eyeballs_process_dns_response_a(
     he: *mut HappyEyeballs,
     id: u64,
     addrs: *const ThinVec<IpAddr>,
-    is_trr: bool,
     stale: bool,
 ) -> nsresult {
     let Some(he) = (unsafe { he.as_mut() }) else {
@@ -197,7 +196,7 @@ pub unsafe extern "C" fn happy_eyeballs_process_dns_response_a(
         return NS_ERROR_INVALID_ARG;
     };
 
-    he.process_dns_response_a(id, addrs, is_trr, stale)
+    he.process_dns_response_a(id, addrs, stale)
 }
 
 #[no_mangle]
@@ -205,7 +204,6 @@ pub unsafe extern "C" fn happy_eyeballs_process_dns_response_aaaa(
     he: *mut HappyEyeballs,
     id: u64,
     addrs: *const ThinVec<IpAddr>,
-    is_trr: bool,
     stale: bool,
 ) -> nsresult {
     let Some(he) = (unsafe { he.as_mut() }) else {
@@ -218,7 +216,7 @@ pub unsafe extern "C" fn happy_eyeballs_process_dns_response_aaaa(
         return NS_ERROR_INVALID_ARG;
     };
 
-    he.process_dns_response_aaaa(id, addrs, is_trr, stale)
+    he.process_dns_response_aaaa(id, addrs, stale)
 }
 
 #[no_mangle]
@@ -226,7 +224,6 @@ pub unsafe extern "C" fn happy_eyeballs_process_dns_response_https(
     he: *mut HappyEyeballs,
     id: u64,
     service_infos: *const ThinVec<ServiceInfo>,
-    is_trr: bool,
     stale: bool,
 ) -> nsresult {
     let Some(he) = (unsafe { he.as_mut() }) else {
@@ -239,7 +236,7 @@ pub unsafe extern "C" fn happy_eyeballs_process_dns_response_https(
         return NS_ERROR_INVALID_ARG;
     };
 
-    he.process_dns_response_https(id, service_infos, is_trr, stale)
+    he.process_dns_response_https(id, service_infos, stale)
 }
 
 #[no_mangle]
@@ -318,7 +315,6 @@ impl HappyEyeballs {
         &mut self,
         id: u64,
         ip_addrs: &ThinVec<IpAddr>,
-        is_trr: bool,
         stale: bool,
     ) -> nsresult {
         let id: happy_eyeballs::Id = id.into();
@@ -332,7 +328,7 @@ impl HappyEyeballs {
         }
 
         self.profiler.dns_response(id, &addrs, stale);
-        self.metrics.dns_response(id, !addrs.is_empty(), is_trr);
+        self.metrics.dns_response(id, !addrs.is_empty());
 
         let result = happy_eyeballs::DnsResult::A(Ok(addrs));
         let input = happy_eyeballs::Input::DnsResult { id, result, stale };
@@ -345,7 +341,6 @@ impl HappyEyeballs {
         &mut self,
         id: u64,
         ip_addrs: &ThinVec<IpAddr>,
-        is_trr: bool,
         stale: bool,
     ) -> nsresult {
         let id: happy_eyeballs::Id = id.into();
@@ -363,7 +358,7 @@ impl HappyEyeballs {
 
         let ips: Vec<Ipv6Addr> = addrs.iter().map(|a| a.ip).collect();
         self.profiler.dns_response(id, &ips, stale);
-        self.metrics.dns_response(id, !addrs.is_empty(), is_trr);
+        self.metrics.dns_response(id, !addrs.is_empty());
 
         let result =
             happy_eyeballs::DnsResult::Aaaa(Ok(addrs.into_iter().map(Into::into).collect()));
@@ -377,7 +372,6 @@ impl HappyEyeballs {
         &mut self,
         id: u64,
         service_infos: &ThinVec<ServiceInfo>,
-        is_trr: bool,
         stale: bool,
     ) -> nsresult {
         let id: happy_eyeballs::Id = id.into();
@@ -438,7 +432,7 @@ impl HappyEyeballs {
         }
 
         self.profiler.dns_response_https(id, &infos, stale);
-        self.metrics.dns_response_https(id, &infos, is_trr);
+        self.metrics.dns_response_https(id, &infos);
 
         let result = happy_eyeballs::DnsResult::Https(Ok(infos));
         let input = happy_eyeballs::Input::DnsResult { id, result, stale };

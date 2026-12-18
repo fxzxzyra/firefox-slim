@@ -25,23 +25,20 @@ typedef float Float;
 typedef double Double;
 
 enum class SurfaceType : int8_t {
-  DATA,                   /* Data surface - bitmap in memory */
-  CAIRO,                  /* Surface wrapping a cairo surface */
-  CAIRO_IMAGE,            /* Data surface wrapping a cairo image surface */
-  COREGRAPHICS_IMAGE,     /* Surface wrapping a CoreGraphics Image */
-  COREGRAPHICS_CGCONTEXT, /* Surface wrapping a CG context */
-  SKIA,                   /* Surface wrapping a Skia bitmap */
-  RECORDING,              /* Surface used for recording */
-  CANVAS_RECORDING,       /* Surface used for canvas recording */
-  DATA_SHARED,            /* Data surface using shared memory */
-  DATA_RECYCLING_SHARED,  /* Data surface using shared memory */
-  OFFSET,                 /* Offset */
-  DATA_ALIGNED,           /* Data surface using aligned heap memory */
-  DATA_SHARED_WRAPPER,    /* Shared memory mapped in from another process */
-  BLOB_IMAGE,             /* Recorded blob image */
-  DATA_MAPPED,            /* Data surface wrapping a ScopedMap */
-  WEBGL,                  /* Surface wrapping a DrawTargetWebgl texture */
-  D3D11_TEXTURE,          /* Surface wrapping a D3D11Texture */
+  DATA,                  /* Data surface - bitmap in memory */
+  CAIRO,                 /* Surface wrapping a cairo surface */
+  CAIRO_IMAGE,           /* Data surface wrapping a cairo image surface */
+  SKIA,                  /* Surface wrapping a Skia bitmap */
+  RECORDING,             /* Surface used for recording */
+  CANVAS_RECORDING,      /* Surface used for canvas recording */
+  DATA_SHARED,           /* Data surface using shared memory */
+  DATA_RECYCLING_SHARED, /* Data surface using shared memory */
+  OFFSET,                /* Offset */
+  DATA_ALIGNED,          /* Data surface using aligned heap memory */
+  DATA_SHARED_WRAPPER,   /* Shared memory mapped in from another process */
+  BLOB_IMAGE,            /* Recorded blob image */
+  DATA_MAPPED,           /* Data surface wrapping a ScopedMap */
+  WEBGL,                 /* Surface wrapping a DrawTargetWebgl texture */
 };
 
 enum class SurfaceFormat : int8_t {
@@ -1022,13 +1019,10 @@ enum class RecorderType : int8_t {
   WEBRENDER
 };
 
-enum class FontType : int8_t { DWRITE, MAC, FONTCONFIG, FREETYPE, UNKNOWN };
+enum class FontType : int8_t { FONTCONFIG, FREETYPE, UNKNOWN };
 
 enum class NativeSurfaceType : int8_t {
-  D3D10_TEXTURE,
   CAIRO_CONTEXT,
-  CGCONTEXT,
-  CGCONTEXT_ACCELERATED,
   OPENGL_TEXTURE,
   WEBGL_CONTEXT
 };
@@ -1310,15 +1304,7 @@ enum class ForcedDeviceResetReason {
 // XXX: temporary
 typedef mozilla::gfx::SurfaceFormat gfxImageFormat;
 
-#if defined(XP_WIN) && defined(MOZ_GFX)
-#  ifdef GFX2D_INTERNAL
-#    define GFX2D_API __declspec(dllexport)
-#  else
-#    define GFX2D_API __declspec(dllimport)
-#  endif
-#else
-#  define GFX2D_API
-#endif
+#define GFX2D_API
 
 namespace mozilla {
 

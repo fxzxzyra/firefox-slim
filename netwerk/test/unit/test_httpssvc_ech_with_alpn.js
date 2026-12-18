@@ -4,7 +4,7 @@
 
 "use strict";
 
-let trrServer;
+let nativeDNS;
 
 const certOverrideService = Cc[
   "@mozilla.org/security/certoverride;1"
@@ -18,18 +18,14 @@ add_setup(async function setup() {
     true
   );
 
-  trr_test_setup();
+  nativeDNS = await setupNativeDNS();
+  nativeDNS.override.addIPOverride("ech-private.example.com", "127.0.0.1");
 
   Services.prefs.setBoolPref("network.dns.upgrade_with_https_rr", true);
   Services.prefs.setBoolPref("network.dns.use_https_rr_as_altsvc", true);
   Services.prefs.setBoolPref("network.dns.echconfig.enabled", true);
   Services.prefs.setBoolPref("network.dns.http3_echconfig.enabled", false);
   Services.prefs.setIntPref("network.http.speculative-parallel-limit", 0);
-  Services.prefs.setIntPref("network.trr.mode", Ci.nsIDNSService.MODE_TRRONLY);
-  // The hosts here only have IPv4. Disable IPv6 so we don't issue an AAAA
-  // lookup, which would open an extra DoH connection and skew the handshake
-  // telemetry checks below.
-  Services.prefs.setBoolPref("network.dns.disableIPv6", true);
 
   // Set the server to always select http/1.1
   Services.env.set("MOZ_TLS_ECH_ALPN_FLAG", 1);
@@ -40,10 +36,7 @@ add_setup(async function setup() {
   );
 });
 
-registerCleanupFunction(async () => {
-  trr_clear_prefs();
-  Services.prefs.clearUserPref("network.trr.mode");
-  Services.prefs.clearUserPref("network.trr.uri");
+registerCleanupFunction(() => {
   Services.prefs.clearUserPref("network.dns.upgrade_with_https_rr");
   Services.prefs.clearUserPref("network.dns.use_https_rr_as_altsvc");
   Services.prefs.clearUserPref("network.dns.echconfig.enabled");
@@ -52,12 +45,8 @@ registerCleanupFunction(async () => {
     "network.dns.echconfig.fallback_to_origin_when_all_failed"
   );
   Services.prefs.clearUserPref("network.http.speculative-parallel-limit");
-  Services.prefs.clearUserPref("network.dns.disableIPv6");
   Services.prefs.clearUserPref("network.dns.port_prefixed_qname_https_rr");
   Services.env.set("MOZ_TLS_ECH_ALPN_FLAG", "");
-  if (trrServer) {
-    await trrServer.stop();
-  }
 });
 
 function makeChan(url) {
@@ -144,10 +133,9 @@ function checkHttpActivities(activites) {
 }
 
 async function testWrapper(alpnAdvertisement) {
+  Services.dns.clearCache();
   const ECH_CONFIG_FIXED =
     "AEn+DQBFTQAgACCKB1Y5SfrGIyk27W82xPpzWTDs3q72c04xSurDWlb9CgAEAAEAA2QWZWNoLXB1YmxpYy5leGFtcGxlLmNvbQAA";
-  trrServer = new TRRServer();
-  await trrServer.start();
 
   let observerService = Cc[
     "@mozilla.org/network/http-activity-distributor;1"
@@ -156,49 +144,29 @@ async function testWrapper(alpnAdvertisement) {
   observerService.addObserver(observer);
   observerService.observeConnection = true;
 
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${trrServer.port()}/dns-query`
-  );
-
-  // Only the last record is valid to use.
-  await trrServer.registerDoHAnswers("ech-private.example.com", "HTTPS", {
-    answers: [
-      {
+  await nativeDNS.addHTTPSRecords("ech-private.example.com", [
+    {
+      name: "ech-private.example.com",
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: {
+        priority: 1,
         name: "ech-private.example.com",
-        ttl: 55,
-        type: "HTTPS",
-        flush: false,
-        data: {
-          priority: 1,
-          name: "ech-private.example.com",
-          values: [
-            { key: "alpn", value: alpnAdvertisement },
-            { key: "port", value: 8443 },
-            {
-              key: "echconfig",
-              value: ECH_CONFIG_FIXED,
-              needBase64Decode: true,
-            },
-          ],
-        },
+        values: [
+          { key: "alpn", value: alpnAdvertisement },
+          { key: "port", value: 8443 },
+          {
+            key: "echconfig",
+            value: ECH_CONFIG_FIXED,
+            needBase64Decode: true,
+          },
+        ],
       },
-    ],
-  });
+    },
+  ]);
 
-  await trrServer.registerDoHAnswers("ech-private.example.com", "A", {
-    answers: [
-      {
-        name: "ech-private.example.com",
-        ttl: 55,
-        type: "A",
-        flush: false,
-        data: "127.0.0.1",
-      },
-    ],
-  });
-
-  await new TRRDNSListener("ech-private.example.com", {
+  await new DNSLookup("ech-private.example.com", {
     type: Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
   });
 
@@ -211,7 +179,6 @@ async function testWrapper(alpnAdvertisement) {
   HandshakeTelemetryHelpers.checkSuccess(["", "_ECH", "_FIRST_TRY"]);
   HandshakeTelemetryHelpers.checkEmpty(["_CONSERVATIVE", "_ECH_GREASE"]);
 
-  await trrServer.stop();
   observerService.removeObserver(observer);
   observerService.observeConnection = false;
 

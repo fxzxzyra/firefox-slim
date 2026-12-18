@@ -4,16 +4,16 @@
 
 "use strict";
 
-let trrServer;
+let nativeDNS;
 
 const certOverrideService = Cc[
   "@mozilla.org/security/certoverride;1"
 ].getService(Ci.nsICertOverrideService);
 
 add_setup(async function setup() {
-  trr_test_setup();
+  nativeDNS = await setupNativeDNS();
+  nativeDNS.override.addIPOverride("delegated-disabled.example.com", "127.0.0.1");
 
-  Services.prefs.setIntPref("network.trr.mode", Ci.nsIDNSService.MODE_TRRFIRST);
   Services.prefs.setBoolPref("network.dns.upgrade_with_https_rr", true);
   Services.prefs.setBoolPref("network.dns.use_https_rr_as_altsvc", true);
   Services.prefs.setBoolPref("network.dns.echconfig.enabled", true);
@@ -30,17 +30,13 @@ add_setup(async function setup() {
   await nssComponent.asyncClearSSLExternalAndInternalSessionCache();
 });
 
-registerCleanupFunction(async () => {
-  trr_clear_prefs();
+registerCleanupFunction(() => {
   Services.prefs.clearUserPref("network.dns.upgrade_with_https_rr");
   Services.prefs.clearUserPref("network.dns.use_https_rr_as_altsvc");
   Services.prefs.clearUserPref("network.dns.echconfig.enabled");
   Services.prefs.clearUserPref(
     "network.dns.echconfig.fallback_to_origin_when_all_failed"
   );
-  if (trrServer) {
-    await trrServer.stop();
-  }
 });
 
 function makeChan(url) {
@@ -73,60 +69,34 @@ add_task(async function testRetryWithoutECH() {
   // (SSL_ERROR_ECH_RETRY_WITHOUT_ECH) instead of an unrecognized_name alert.
   const ECH_CONFIG_FIXED =
     "AFD+DQBMTQAgACCKB1Y5SfrGIyk27W82xPpzWTDs3q72c04xSurDWlb9CgAEAAEAA2QdZGVsZWdhdGVkLWVuYWJsZWQuZXhhbXBsZS5jb20AAA==";
-  trrServer = new TRRServer();
-  await trrServer.start();
 
-  Services.prefs.setIntPref("network.trr.mode", 3);
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${trrServer.port()}/dns-query`
-  );
   Services.prefs.setBoolPref(
     "network.dns.echconfig.fallback_to_origin_when_all_failed",
     true
   );
 
-  // Only the last record is valid to use.
-  await trrServer.registerDoHAnswers(
-    "delegated-disabled.example.com",
-    "HTTPS",
+  await nativeDNS.addHTTPSRecords("delegated-disabled.example.com", [
     {
-      answers: [
-        {
-          name: "delegated-disabled.example.com",
-          ttl: 55,
-          type: "HTTPS",
-          flush: false,
-          data: {
-            priority: 1,
-            name: ".",
-            values: [
-              { key: "port", value: 8443 },
-              {
-                key: "echconfig",
-                value: ECH_CONFIG_FIXED,
-                needBase64Decode: true,
-              },
-            ],
+      name: "delegated-disabled.example.com",
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: {
+        priority: 1,
+        name: ".",
+        values: [
+          { key: "port", value: 8443 },
+          {
+            key: "echconfig",
+            value: ECH_CONFIG_FIXED,
+            needBase64Decode: true,
           },
-        },
-      ],
-    }
-  );
-
-  await trrServer.registerDoHAnswers("delegated-disabled.example.com", "A", {
-    answers: [
-      {
-        name: "delegated-disabled.example.com",
-        ttl: 55,
-        type: "A",
-        flush: false,
-        data: "127.0.0.1",
+        ],
       },
-    ],
-  });
+    },
+  ]);
 
-  await new TRRDNSListener("delegated-disabled.example.com", {
+  await new DNSLookup("delegated-disabled.example.com", {
     type: Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
   });
 
@@ -138,5 +108,4 @@ add_task(async function testRetryWithoutECH() {
     !securityInfo.isAcceptedEch,
     "This host should not have accepted ECH"
   );
-  await trrServer.stop();
 });

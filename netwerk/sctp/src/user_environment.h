@@ -33,14 +33,6 @@
 /* __Userspace__ */
 #include <sys/types.h>
 
-#ifdef __FreeBSD__
-#ifndef _SYS_MUTEX_H_
-#include <sys/mutex.h>
-#endif
-#endif
-#if defined(_WIN32)
-#include "netinet/sctp_os_userspace.h"
-#endif
 
 /* maxsockets is used in SCTP_ZONE_INIT call. It refers to
  * kern.ipc.maxsockets kernel environment variable.
@@ -84,18 +76,12 @@ void finish_random(void);
 /* Source ip_output.c. extern'd in ip_var.h */
 extern u_short ip_id;
 
-#if defined(__linux__)
 #define IPV6_VERSION            0x60
-#endif
 
 #if defined(INVARIANTS)
 #include <stdlib.h>
 
-#if defined(_WIN32)
-static inline void __declspec(noreturn)
-#else
 static inline void __attribute__((__noreturn__))
-#endif
 terminate_non_graceful(void) {
 	abort();
 }

@@ -940,20 +940,6 @@ sctp_ss_fcfs_scheduled(struct sctp_tcb *stcb,
 const struct sctp_ss_functions sctp_ss_functions[] = {
 /* SCTP_SS_DEFAULT */
 {
-#if defined(_WIN32)
-	sctp_ss_default_init,
-	sctp_ss_default_clear,
-	sctp_ss_default_init_stream,
-	sctp_ss_default_add,
-	sctp_ss_default_is_empty,
-	sctp_ss_default_remove,
-	sctp_ss_default_select,
-	sctp_ss_default_scheduled,
-	sctp_ss_default_packet_done,
-	sctp_ss_default_get_value,
-	sctp_ss_default_set_value,
-	sctp_ss_default_is_user_msgs_incomplete
-#else
 	.sctp_ss_init = sctp_ss_default_init,
 	.sctp_ss_clear = sctp_ss_default_clear,
 	.sctp_ss_init_stream = sctp_ss_default_init_stream,
@@ -966,24 +952,9 @@ const struct sctp_ss_functions sctp_ss_functions[] = {
 	.sctp_ss_get_value = sctp_ss_default_get_value,
 	.sctp_ss_set_value = sctp_ss_default_set_value,
 	.sctp_ss_is_user_msgs_incomplete = sctp_ss_default_is_user_msgs_incomplete
-#endif
 },
 /* SCTP_SS_RR */
 {
-#if defined(_WIN32)
-	sctp_ss_default_init,
-	sctp_ss_default_clear,
-	sctp_ss_default_init_stream,
-	sctp_ss_rr_add,
-	sctp_ss_default_is_empty,
-	sctp_ss_default_remove,
-	sctp_ss_default_select,
-	sctp_ss_default_scheduled,
-	sctp_ss_default_packet_done,
-	sctp_ss_default_get_value,
-	sctp_ss_default_set_value,
-	sctp_ss_default_is_user_msgs_incomplete
-#else
 	.sctp_ss_init = sctp_ss_default_init,
 	.sctp_ss_clear = sctp_ss_default_clear,
 	.sctp_ss_init_stream = sctp_ss_default_init_stream,
@@ -996,24 +967,9 @@ const struct sctp_ss_functions sctp_ss_functions[] = {
 	.sctp_ss_get_value = sctp_ss_default_get_value,
 	.sctp_ss_set_value = sctp_ss_default_set_value,
 	.sctp_ss_is_user_msgs_incomplete = sctp_ss_default_is_user_msgs_incomplete
-#endif
 },
 /* SCTP_SS_RR_PKT */
 {
-#if defined(_WIN32)
-	sctp_ss_default_init,
-	sctp_ss_default_clear,
-	sctp_ss_default_init_stream,
-	sctp_ss_rr_add,
-	sctp_ss_default_is_empty,
-	sctp_ss_default_remove,
-	sctp_ss_rrp_select,
-	sctp_ss_default_scheduled,
-	sctp_ss_rrp_packet_done,
-	sctp_ss_default_get_value,
-	sctp_ss_default_set_value,
-	sctp_ss_default_is_user_msgs_incomplete
-#else
 	.sctp_ss_init = sctp_ss_default_init,
 	.sctp_ss_clear = sctp_ss_default_clear,
 	.sctp_ss_init_stream = sctp_ss_default_init_stream,
@@ -1026,24 +982,9 @@ const struct sctp_ss_functions sctp_ss_functions[] = {
 	.sctp_ss_get_value = sctp_ss_default_get_value,
 	.sctp_ss_set_value = sctp_ss_default_set_value,
 	.sctp_ss_is_user_msgs_incomplete = sctp_ss_default_is_user_msgs_incomplete
-#endif
 },
 /* SCTP_SS_PRIO */
 {
-#if defined(_WIN32)
-	sctp_ss_default_init,
-	sctp_ss_prio_clear,
-	sctp_ss_prio_init_stream,
-	sctp_ss_prio_add,
-	sctp_ss_default_is_empty,
-	sctp_ss_prio_remove,
-	sctp_ss_prio_select,
-	sctp_ss_default_scheduled,
-	sctp_ss_default_packet_done,
-	sctp_ss_prio_get_value,
-	sctp_ss_prio_set_value,
-	sctp_ss_default_is_user_msgs_incomplete
-#else
 	.sctp_ss_init = sctp_ss_default_init,
 	.sctp_ss_clear = sctp_ss_prio_clear,
 	.sctp_ss_init_stream = sctp_ss_prio_init_stream,
@@ -1056,24 +997,9 @@ const struct sctp_ss_functions sctp_ss_functions[] = {
 	.sctp_ss_get_value = sctp_ss_prio_get_value,
 	.sctp_ss_set_value = sctp_ss_prio_set_value,
 	.sctp_ss_is_user_msgs_incomplete = sctp_ss_default_is_user_msgs_incomplete
-#endif
 },
 /* SCTP_SS_FB */
 {
-#if defined(_WIN32)
-	sctp_ss_default_init,
-	sctp_ss_fb_clear,
-	sctp_ss_fb_init_stream,
-	sctp_ss_fb_add,
-	sctp_ss_default_is_empty,
-	sctp_ss_fb_remove,
-	sctp_ss_fb_select,
-	sctp_ss_fb_scheduled,
-	sctp_ss_default_packet_done,
-	sctp_ss_default_get_value,
-	sctp_ss_default_set_value,
-	sctp_ss_default_is_user_msgs_incomplete
-#else
 	.sctp_ss_init = sctp_ss_default_init,
 	.sctp_ss_clear = sctp_ss_fb_clear,
 	.sctp_ss_init_stream = sctp_ss_fb_init_stream,
@@ -1086,24 +1012,9 @@ const struct sctp_ss_functions sctp_ss_functions[] = {
 	.sctp_ss_get_value = sctp_ss_default_get_value,
 	.sctp_ss_set_value = sctp_ss_default_set_value,
 	.sctp_ss_is_user_msgs_incomplete = sctp_ss_default_is_user_msgs_incomplete
-#endif
 },
 /* SCTP_SS_FCFS */
 {
-#if defined(_WIN32)
-	sctp_ss_fcfs_init,
-	sctp_ss_fcfs_clear,
-	sctp_ss_fcfs_init_stream,
-	sctp_ss_fcfs_add,
-	sctp_ss_fcfs_is_empty,
-	sctp_ss_fcfs_remove,
-	sctp_ss_fcfs_select,
-	sctp_ss_fcfs_scheduled,
-	sctp_ss_default_packet_done,
-	sctp_ss_default_get_value,
-	sctp_ss_default_set_value,
-	sctp_ss_default_is_user_msgs_incomplete
-#else
 	.sctp_ss_init = sctp_ss_fcfs_init,
 	.sctp_ss_clear = sctp_ss_fcfs_clear,
 	.sctp_ss_init_stream = sctp_ss_fcfs_init_stream,
@@ -1116,6 +1027,5 @@ const struct sctp_ss_functions sctp_ss_functions[] = {
 	.sctp_ss_get_value = sctp_ss_default_get_value,
 	.sctp_ss_set_value = sctp_ss_default_set_value,
 	.sctp_ss_is_user_msgs_incomplete = sctp_ss_default_is_user_msgs_incomplete
-#endif
 }
 };

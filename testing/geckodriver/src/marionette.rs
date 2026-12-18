@@ -2,9 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-use crate::browser::{
-    Browser, BrowserStatus, DEFAULT_SHUTDOWN_TIMEOUT, LocalBrowser, RemoteBrowser,
-};
+use crate::browser::{Browser, BrowserStatus, DEFAULT_SHUTDOWN_TIMEOUT, LocalBrowser};
 use crate::build;
 use crate::capabilities::{FirefoxCapabilities, FirefoxOptions, ProfileType};
 use crate::command::{
@@ -38,7 +36,6 @@ use marionette_rs::webdriver::{
     UserVerificationParameters as MarionetteUserVerificationParameters,
     WindowRect as MarionetteWindowRect,
 };
-use mozdevice::AndroidStorageInput;
 use serde::de::{self, Deserialize, Deserializer};
 use serde_json::{Map, Value};
 use std::borrow::Cow;
@@ -52,7 +49,6 @@ use std::sync::Mutex;
 use std::thread;
 use std::time;
 use url::{Host, Url};
-use webdriver::capabilities::BrowserCapabilities;
 use webdriver::command::WebDriverCommand::{
     AcceptAlert, AddCookie, CloseWindow, DeleteCookie, DeleteCookies, DeleteSession, DismissAlert,
     ElementClear, ElementClick, ElementSendKeys, ExecuteAsyncScript, ExecuteScript, Extension,
@@ -113,8 +109,6 @@ pub(crate) struct MarionetteSettings {
     /// Brings up the Browser Toolbox when starting Firefox,
     /// letting you debug internals.
     pub(crate) jsdebugger: bool,
-
-    pub(crate) android_storage: AndroidStorageInput,
 }
 
 #[derive(Default)]
@@ -188,24 +182,8 @@ impl MarionetteHandler {
         let marionette_port = match self.settings.port {
             Some(port) => port,
             None => {
-                // If we're launching Firefox Desktop version 95 or later, and there's no port
-                // specified, we can pass 0 as the port and later read it back from
-                // the profile.
-                let can_use_profile: bool = options.android.is_none()
-                    && options.profile != ProfileType::Named
-                    && !self.settings.connect_existing
-                    && fx_capabilities
-                        .browser_version(&capabilities)
-                        .map(|opt_v| {
-                            opt_v
-                                .map(|v| {
-                                    fx_capabilities
-                                        .compare_browser_version(&v, ">=95")
-                                        .unwrap_or(false)
-                                })
-                                .unwrap_or(false)
-                        })
-                        .unwrap_or(false);
+                let can_use_profile = options.profile != ProfileType::Named
+                    && !self.settings.connect_existing;
                 if can_use_profile {
                     0
                 } else {
@@ -214,31 +192,7 @@ impl MarionetteHandler {
             }
         };
 
-        let websocket_port = if options.use_websocket {
-            Some(self.settings.websocket_port)
-        } else {
-            None
-        };
-
-        let browser = if options.android.is_some() {
-            // TODO: support connecting to running Apps.  There's no real obstruction here,
-            // just some details about port forwarding to work through.  We can't follow
-            // `chromedriver` here since it uses an abstract socket rather than a TCP socket:
-            // see bug 1240830 for thoughts on doing that for Marionette.
-            if self.settings.connect_existing {
-                return Err(WebDriverError::new(
-                    ErrorStatus::SessionNotCreated,
-                    "Cannot connect to an existing Android App yet",
-                ));
-            }
-            Browser::Remote(RemoteBrowser::new(
-                options,
-                marionette_port,
-                websocket_port,
-                self.settings.system_access,
-                self.settings.profile_root.as_deref(),
-            )?)
-        } else if !self.settings.connect_existing {
+        let browser = if !self.settings.connect_existing {
             Browser::Local(LocalBrowser::new(
                 options,
                 marionette_port,

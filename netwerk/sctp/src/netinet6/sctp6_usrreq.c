@@ -34,9 +34,6 @@
 
 #include <netinet/sctp_os.h>
 #ifdef INET6
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-#include <sys/proc.h>
-#endif
 #include <netinet/sctp_pcb.h>
 #include <netinet/sctp_header.h>
 #include <netinet/sctp_var.h>
@@ -53,10 +50,8 @@
 #include <netinet/sctp_output.h>
 #include <netinet/sctp_bsd_addr.h>
 #include <netinet/sctp_crc32.h>
-#if !defined(_WIN32)
 #include <netinet/icmp6.h>
 #include <netinet/udp.h>
-#endif
 #if defined(__Userspace__)
 int ip6_v6only=0;
 #endif
@@ -65,23 +60,13 @@ int ip6_v6only=0;
 void
 in6_sin6_2_sin(struct sockaddr_in *sin, struct sockaddr_in6 *sin6)
 {
-#if defined(_WIN32)
-	uint32_t temp;
-#endif
 	memset(sin, 0, sizeof(*sin));
 #ifdef HAVE_SIN_LEN
 	sin->sin_len = sizeof(struct sockaddr_in);
 #endif
 	sin->sin_family = AF_INET;
 	sin->sin_port = sin6->sin6_port;
-#if defined(_WIN32)
-	temp = sin6->sin6_addr.s6_addr16[7];
-	temp = temp << 16;
-	temp = temp | sin6->sin6_addr.s6_addr16[6];
-	sin->sin_addr.s_addr = temp;
-#else
 	sin->sin_addr.s_addr = sin6->sin6_addr.s6_addr32[3];
-#endif
 }
 
 void
@@ -105,28 +90,17 @@ in6_sin_2_v4mapsin6(const struct sockaddr_in *sin, struct sockaddr_in6 *sin6)
 	sin6->sin6_len = sizeof(struct sockaddr_in6);
 #endif
 	sin6->sin6_port = sin->sin_port;
-#if defined(_WIN32)
-	((uint32_t *)&sin6->sin6_addr)[0] = 0;
-	((uint32_t *)&sin6->sin6_addr)[1] = 0;
-	((uint32_t *)&sin6->sin6_addr)[2] = htonl(0xffff);
-	((uint32_t *)&sin6->sin6_addr)[3] = sin->sin_addr.s_addr;
-#else
 	sin6->sin6_addr.s6_addr32[0] = 0;
 	sin6->sin6_addr.s6_addr32[1] = 0;
 	sin6->sin6_addr.s6_addr32[2] = htonl(0xffff);
 	sin6->sin6_addr.s6_addr32[3] = sin->sin_addr.s_addr;
-#endif
 }
 #endif
 #endif
 
 #if !defined(__Userspace__)
 int
-#if defined(__APPLE__) || defined(__FreeBSD__)
-sctp6_input_with_port(struct mbuf **i_pak, int *offp, uint16_t port)
-#else
 sctp6_input(struct mbuf **i_pak, int *offp, int proto)
-#endif
 {
 	struct mbuf *m;
 	int iphlen;
@@ -138,14 +112,7 @@ sctp6_input(struct mbuf **i_pak, int *offp, int proto)
 	struct sctp_chunkhdr *ch;
 	int length, offset;
 	uint8_t compute_crc;
-#if defined(__FreeBSD__)
-	uint32_t mflowid;
-	uint8_t mflowtype;
-	uint16_t fibnum;
-#endif
-#if !(defined(__APPLE__) || defined(__FreeBSD__))
 	uint16_t port = 0;
-#endif
 
 	iphlen = *offp;
 	if (SCTP_GET_PKT_VRFID(*i_pak, vrf_id)) {
@@ -163,33 +130,6 @@ sctp6_input(struct mbuf **i_pak, int *offp, int proto)
 	if (SCTP_BASE_SYSCTL(sctp_logging_level) & SCTP_LAST_PACKET_TRACING) {
 		sctp_packet_log(m);
 	}
-#endif
-#if defined(__FreeBSD__)
-	SCTPDBG(SCTP_DEBUG_CRCOFFLOAD,
-	        "sctp6_input(): Packet of length %d received on %s with csum_flags 0x%b.\n",
-	        m->m_pkthdr.len,
-	        if_name(m->m_pkthdr.rcvif),
-	        (int)m->m_pkthdr.csum_flags, CSUM_BITS);
-#endif
-#if defined(__APPLE__)
-	SCTPDBG(SCTP_DEBUG_CRCOFFLOAD,
-	        "sctp6_input(): Packet of length %d received on %s%d with csum_flags 0x%x.\n",
-	        m->m_pkthdr.len,
-	        m->m_pkthdr.rcvif->if_name,
-	        m->m_pkthdr.rcvif->if_unit,
-	        m->m_pkthdr.csum_flags);
-#endif
-#if defined(_WIN32) && !defined(__Userspace__)
-	SCTPDBG(SCTP_DEBUG_CRCOFFLOAD,
-	        "sctp6_input(): Packet of length %d received on %s with csum_flags 0x%x.\n",
-	        m->m_pkthdr.len,
-	        m->m_pkthdr.rcvif->if_xname,
-	        m->m_pkthdr.csum_flags);
-#endif
-#if defined(__FreeBSD__)
-	mflowid = m->m_pkthdr.flowid;
-	mflowtype = M_HASHTYPE_GET(m);
-	fibnum = M_GETFIB(m);
 #endif
 	SCTP_STAT_INCR(sctps_recvpackets);
 	SCTP_STAT_INCR_COUNTER64(sctps_inpackets);
@@ -213,14 +153,6 @@ sctp6_input(struct mbuf **i_pak, int *offp, int proto)
 #endif
 	src.sin6_port = sh->src_port;
 	src.sin6_addr = ip6->ip6_src;
-#if defined(__FreeBSD__)
-#if defined(__APPLE__)
-	/* XXX: This code should also be used on Apple */
-#endif
-	if (in6_setscope(&src.sin6_addr, m->m_pkthdr.rcvif, NULL) != 0) {
-		goto out;
-	}
-#endif
 	memset(&dst, 0, sizeof(struct sockaddr_in6));
 	dst.sin6_family = AF_INET6;
 #ifdef HAVE_SIN6_LEN
@@ -228,21 +160,6 @@ sctp6_input(struct mbuf **i_pak, int *offp, int proto)
 #endif
 	dst.sin6_port = sh->dest_port;
 	dst.sin6_addr = ip6->ip6_dst;
-#if defined(__FreeBSD__)
-#if defined(__APPLE__)
-	/* XXX: This code should also be used on Apple */
-#endif
-	if (in6_setscope(&dst.sin6_addr, m->m_pkthdr.rcvif, NULL) != 0) {
-		goto out;
-	}
-#endif
-#if defined(__APPLE__)
-#if defined(NFAITH) && 0 < NFAITH
-	if (faithprefix(&dst.sin6_addr)) {
-		goto out;
-	}
-#endif
-#endif
 	length = ntohs(ip6->ip6_plen) + iphlen;
 	/* Validate mbuf chain length with IP payload length. */
 	if (SCTP_HEADER_LEN(m) != length) {
@@ -254,20 +171,12 @@ sctp6_input(struct mbuf **i_pak, int *offp, int proto)
 	if (IN6_IS_ADDR_MULTICAST(&ip6->ip6_dst)) {
 		goto out;
 	}
-#if defined(__FreeBSD__)
-	ecn_bits = IPV6_TRAFFIC_CLASS(ip6);
-	if (m->m_pkthdr.csum_flags & CSUM_SCTP_VALID) {
-		SCTP_STAT_INCR(sctps_recvhwcrc);
-		compute_crc = 0;
-	} else {
-#else
 	ecn_bits = ((ntohl(ip6->ip6_flow) >> 20) & 0x000000ff);
 	if (SCTP_BASE_SYSCTL(sctp_no_csum_on_loopback) &&
 	    (IN6_ARE_ADDR_EQUAL(&src.sin6_addr, &dst.sin6_addr))) {
 		SCTP_STAT_INCR(sctps_recvhwcrc);
 		compute_crc = 0;
 	} else {
-#endif
 		SCTP_STAT_INCR(sctps_recvswcrc);
 		compute_crc = 1;
 	}
@@ -277,9 +186,6 @@ sctp6_input(struct mbuf **i_pak, int *offp, int proto)
 	                             sh, ch,
 	                             compute_crc,
 	                             ecn_bits,
-#if defined(__FreeBSD__)
-	                             mflowtype, mflowid, fibnum,
-#endif
 	                             vrf_id, port);
  out:
 	if (m) {
@@ -288,20 +194,6 @@ sctp6_input(struct mbuf **i_pak, int *offp, int proto)
 	return (IPPROTO_DONE);
 }
 
-#if defined(__APPLE__)
-int
-sctp6_input(struct mbuf **i_pak, int *offp)
-{
-	return (sctp6_input_with_port(i_pak, offp, 0));
-}
-#endif
-#if defined(__FreeBSD__)
-int
-sctp6_input(struct mbuf **i_pak, int *offp, int proto SCTP_UNUSED)
-{
-	return (sctp6_input_with_port(i_pak, offp, 0));
-}
-#endif
 
 void
 sctp6_notify(struct sctp_inpcb *inp,
@@ -311,9 +203,6 @@ sctp6_notify(struct sctp_inpcb *inp,
              uint8_t icmp6_code,
              uint32_t next_mtu)
 {
-#if defined(__APPLE__)
-	struct socket *so;
-#endif
 	int timer_stopped;
 
 	switch (icmp6_type) {
@@ -337,19 +226,8 @@ sctp6_notify(struct sctp_inpcb *inp,
 		/* Treat it like an ABORT. */
 		if (icmp6_code == ICMP6_PARAMPROB_NEXTHEADER) {
 			sctp_abort_notification(stcb, true, false, 0, NULL, SCTP_SO_NOT_LOCKED);
-#if defined(__APPLE__)
-			so = SCTP_INP_SO(inp);
-			atomic_add_int(&stcb->asoc.refcnt, 1);
-			SCTP_TCB_UNLOCK(stcb);
-			SCTP_SOCKET_LOCK(so, 1);
-			SCTP_TCB_LOCK(stcb);
-			atomic_subtract_int(&stcb->asoc.refcnt, 1);
-#endif
 			(void)sctp_free_assoc(inp, stcb, SCTP_NORMAL_PROC,
 					      SCTP_FROM_SCTP_USRREQ + SCTP_LOC_2);
-#if defined(__APPLE__)
-			SCTP_SOCKET_UNLOCK(so, 1);
-#endif
 		} else {
 			SCTP_TCB_UNLOCK(stcb);
 		}
@@ -372,13 +250,6 @@ sctp6_notify(struct sctp_inpcb *inp,
 		}
 		if (net->mtu > next_mtu) {
 			net->mtu = next_mtu;
-#if defined(__FreeBSD__)
-			if (net->port) {
-				sctp_hc_set_mtu(&net->ro._l_addr, inp->fibnum, next_mtu + sizeof(struct udphdr));
-			} else {
-				sctp_hc_set_mtu(&net->ro._l_addr, inp->fibnum, next_mtu);
-			}
-#endif
 		}
 		/* Update the association MTU */
 		if (stcb->asoc.smallest_mtu > next_mtu) {
@@ -396,127 +267,8 @@ sctp6_notify(struct sctp_inpcb *inp,
 	}
 }
 
-#if defined(__FreeBSD__) && !defined(__Userspace__)
 void
-sctp6_ctlinput(struct ip6ctlparam *ip6cp)
-{
-	struct sctp_inpcb *inp;
-	struct sctp_tcb *stcb;
-	struct sctp_nets *net;
-	struct sctphdr sh;
-	struct sockaddr_in6 src, dst;
-
-	if (icmp6_errmap(ip6cp->ip6c_icmp6) == 0) {
-		return;
-	}
-
-	/*
-	 * Check if we can safely examine the ports and the
-	 * verification tag of the SCTP common header.
-	 */
-	if (ip6cp->ip6c_m->m_pkthdr.len <
-	    (int32_t)(ip6cp->ip6c_off + offsetof(struct sctphdr, checksum))) {
-		return;
-	}
-
-	/* Copy out the port numbers and the verification tag. */
-	memset(&sh, 0, sizeof(sh));
-	m_copydata(ip6cp->ip6c_m,
-	           ip6cp->ip6c_off,
-	           sizeof(uint16_t) + sizeof(uint16_t) + sizeof(uint32_t),
-	           (caddr_t)&sh);
-	memset(&src, 0, sizeof(struct sockaddr_in6));
-	src.sin6_family = AF_INET6;
-	src.sin6_len = sizeof(struct sockaddr_in6);
-	src.sin6_port = sh.src_port;
-	src.sin6_addr = ip6cp->ip6c_ip6->ip6_src;
-	if (in6_setscope(&src.sin6_addr, ip6cp->ip6c_m->m_pkthdr.rcvif, NULL) != 0) {
-		return;
-	}
-	memset(&dst, 0, sizeof(struct sockaddr_in6));
-	dst.sin6_family = AF_INET6;
-	dst.sin6_len = sizeof(struct sockaddr_in6);
-	dst.sin6_port = sh.dest_port;
-	dst.sin6_addr = ip6cp->ip6c_ip6->ip6_dst;
-	if (in6_setscope(&dst.sin6_addr, ip6cp->ip6c_m->m_pkthdr.rcvif, NULL) != 0) {
-		return;
-	}
-	inp = NULL;
-	net = NULL;
-	stcb = sctp_findassociation_addr_sa((struct sockaddr *)&dst,
-	                                    (struct sockaddr *)&src,
-	                                    &inp, &net, 1, SCTP_DEFAULT_VRFID);
-	if ((stcb != NULL) &&
-	    (net != NULL) &&
-	    (inp != NULL)) {
-		/* Check the verification tag */
-		if (ntohl(sh.v_tag) != 0) {
-			/*
-			 * This must be the verification tag used for
-			 * sending out packets. We don't consider
-			 * packets reflecting the verification tag.
-			 */
-			if (ntohl(sh.v_tag) != stcb->asoc.peer_vtag) {
-				SCTP_TCB_UNLOCK(stcb);
-				return;
-			}
-		} else {
-			if (ip6cp->ip6c_m->m_pkthdr.len >=
-			    ip6cp->ip6c_off + sizeof(struct sctphdr) +
-			                      sizeof(struct sctp_chunkhdr) +
-			                      offsetof(struct sctp_init, a_rwnd)) {
-				/*
-				 * In this case we can check if we
-				 * got an INIT chunk and if the
-				 * initiate tag matches.
-				 */
-				uint32_t initiate_tag;
-				uint8_t chunk_type;
-
-				m_copydata(ip6cp->ip6c_m,
-				           ip6cp->ip6c_off +
-				           sizeof(struct sctphdr),
-				           sizeof(uint8_t),
-				           (caddr_t)&chunk_type);
-				m_copydata(ip6cp->ip6c_m,
-				           ip6cp->ip6c_off +
-				           sizeof(struct sctphdr) +
-				           sizeof(struct sctp_chunkhdr),
-				           sizeof(uint32_t),
-				           (caddr_t)&initiate_tag);
-				if ((chunk_type != SCTP_INITIATION) ||
-				    (ntohl(initiate_tag) != stcb->asoc.my_vtag)) {
-					SCTP_TCB_UNLOCK(stcb);
-					return;
-				}
-			} else {
-				SCTP_TCB_UNLOCK(stcb);
-				return;
-			}
-		}
-		sctp6_notify(inp, stcb, net,
-		             ip6cp->ip6c_icmp6->icmp6_type,
-		             ip6cp->ip6c_icmp6->icmp6_code,
-		             ntohl(ip6cp->ip6c_icmp6->icmp6_mtu));
-	} else {
-		if ((stcb == NULL) && (inp != NULL)) {
-			/* reduce inp's ref-count */
-			SCTP_INP_WLOCK(inp);
-			SCTP_INP_DECR_REF(inp);
-			SCTP_INP_WUNLOCK(inp);
-		}
-		if (stcb) {
-			SCTP_TCB_UNLOCK(stcb);
-		}
-	}
-}
-#else
-void
-#if defined(__APPLE__) && !defined(APPLE_LEOPARD) && !defined(APPLE_SNOWLEOPARD) && !defined(APPLE_LION) && !defined(APPLE_MOUNTAINLION) && !defined(APPLE_ELCAPITAN)
-sctp6_ctlinput(int cmd, struct sockaddr *pktdst, void *d, struct ifnet *ifp SCTP_UNUSED)
-#else
 sctp6_ctlinput(int cmd, struct sockaddr *pktdst, void *d)
-#endif
 {
 	struct ip6ctlparam *ip6cp;
 	struct sctp_inpcb *inp;
@@ -645,95 +397,15 @@ sctp6_ctlinput(int cmd, struct sockaddr *pktdst, void *d)
 	}
 }
 #endif
-#endif
 
 /*
  * this routine can probably be collapsed into the one in sctp_userreq.c
  * since they do the same thing and now we lookup with a sockaddr
  */
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-static int
-sctp6_getcred(SYSCTL_HANDLER_ARGS)
-{
-	struct xucred xuc;
-	struct sockaddr_in6 addrs[2];
-	struct sctp_inpcb *inp;
-	struct sctp_nets *net;
-	struct sctp_tcb *stcb;
-	int error;
-	uint32_t vrf_id;
-
-	vrf_id = SCTP_DEFAULT_VRFID;
-
-	if (req->newptr == NULL)
-		return (EINVAL);
-	error = priv_check(req->td, PRIV_NETINET_GETCRED);
-	if (error)
-		return (error);
-
-	if (req->newlen != sizeof(addrs)) {
-		SCTP_LTRACE_ERR_RET(NULL, NULL, NULL, SCTP_FROM_SCTP6_USRREQ, EINVAL);
-		return (EINVAL);
-	}
-	if (req->oldlen != sizeof(struct ucred)) {
-		SCTP_LTRACE_ERR_RET(NULL, NULL, NULL, SCTP_FROM_SCTP6_USRREQ, EINVAL);
-		return (EINVAL);
-	}
-	error = SYSCTL_IN(req, addrs, sizeof(addrs));
-	if (error)
-		return (error);
-
-	stcb = sctp_findassociation_addr_sa(sin6tosa(&addrs[1]),
-	    sin6tosa(&addrs[0]),
-	    &inp, &net, 1, vrf_id);
-	if (stcb == NULL || inp == NULL || inp->sctp_socket == NULL) {
-		if ((inp != NULL) && (stcb == NULL)) {
-			/* reduce ref-count */
-			SCTP_INP_WLOCK(inp);
-			SCTP_INP_DECR_REF(inp);
-			goto cred_can_cont;
-		}
-		SCTP_LTRACE_ERR_RET(inp, NULL, NULL, SCTP_FROM_SCTP6_USRREQ, ENOENT);
-		error = ENOENT;
-		goto out;
-	}
-	SCTP_TCB_UNLOCK(stcb);
-	/* We use the write lock here, only
-	 * since in the error leg we need it.
-	 * If we used RLOCK, then we would have
-	 * to wlock/decr/unlock/rlock. Which
-	 * in theory could create a hole. Better
-	 * to use higher wlock.
-	 */
-	SCTP_INP_WLOCK(inp);
- cred_can_cont:
-	error = cr_canseesocket(req->td->td_ucred, inp->sctp_socket);
-	if (error) {
-		SCTP_INP_WUNLOCK(inp);
-		goto out;
-	}
-	cru2x(inp->sctp_socket->so_cred, &xuc);
-	SCTP_INP_WUNLOCK(inp);
-	error = SYSCTL_OUT(req, &xuc, sizeof(struct xucred));
-out:
-	return (error);
-}
-
-SYSCTL_PROC(_net_inet6_sctp6, OID_AUTO, getcred,
-    CTLTYPE_OPAQUE | CTLFLAG_RW | CTLFLAG_NEEDGIANT,
-    0, 0, sctp6_getcred, "S,ucred",
-    "Get the ucred of a SCTP6 connection");
-#endif
 
 #if defined(__Userspace__)
 int
 sctp6_attach(struct socket *so, int proto SCTP_UNUSED, uint32_t vrf_id)
-#elif defined(__FreeBSD__)
-static int
-sctp6_attach(struct socket *so, int proto SCTP_UNUSED, struct thread *p SCTP_UNUSED)
-#elif defined(_WIN32)
-static int
-sctp6_attach(struct socket *so, int proto SCTP_UNUSED, PKTHREAD p SCTP_UNUSED)
 #else
 static int
 sctp6_attach(struct socket *so, int proto SCTP_UNUSED, struct proc *p SCTP_UNUSED)
@@ -782,18 +454,6 @@ sctp6_attach(struct socket *so, int proto SCTP_UNUSED, struct proc *p SCTP_UNUSE
 int
 sctp6_bind(struct socket *so, struct sockaddr *addr, void * p)
 {
-#elif defined(__FreeBSD__)
-static int
-sctp6_bind(struct socket *so, struct sockaddr *addr, struct thread *p)
-{
-#elif defined(__APPLE__)
-static int
-sctp6_bind(struct socket *so, struct sockaddr *addr, struct proc *p)
-{
-#elif defined(_WIN32)
-static int
-sctp6_bind(struct socket *so, struct sockaddr *addr, PKTHREAD p)
-{
 #else
 static int
 sctp6_bind(struct socket *so, struct mbuf *nam, struct proc *p)
@@ -811,7 +471,6 @@ sctp6_bind(struct socket *so, struct mbuf *nam, struct proc *p)
 		return (EINVAL);
 	}
 
-#if !(defined(_WIN32) && !defined(__Userspace__))
 	if (addr) {
 		switch (addr->sa_family) {
 #ifdef INET
@@ -839,7 +498,6 @@ sctp6_bind(struct socket *so, struct mbuf *nam, struct proc *p)
 			return (EINVAL);
 		}
 	}
-#endif
 	vflagsav = inp->ip_inp.inp.inp_vflag;
 	inp->ip_inp.inp.inp_vflag &= ~INP_IPV4;
 	inp->ip_inp.inp.inp_vflag |= INP_IPV6;
@@ -937,32 +595,15 @@ sctp6_detach(struct socket *so)
 #endif
 
 int
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-sctp_sendm(struct socket *so, int flags, struct mbuf *m, struct sockaddr *addr,
-    struct mbuf *control, struct thread *p);
-#else
 sctp_sendm(struct socket *so, int flags, struct mbuf *m, struct sockaddr *addr,
     struct mbuf *control, struct proc *p);
-#endif
 
 #if !defined(_WIN32) && !defined(__Userspace__)
-#if defined(__FreeBSD__)
-static int
-sctp6_send(struct socket *so, int flags, struct mbuf *m, struct sockaddr *addr,
-    struct mbuf *control, struct thread *p)
-{
-#elif defined(__APPLE__)
-static int
-sctp6_send(struct socket *so, int flags, struct mbuf *m, struct sockaddr *addr,
-    struct mbuf *control, struct proc *p)
-{
-#else
 static int
 sctp6_send(struct socket *so, int flags, struct mbuf *m, struct mbuf *nam,
     struct mbuf *control, struct proc *p)
 {
 	struct sockaddr *addr = nam ? mtod(nam, struct sockaddr *): NULL;
-#endif
 	struct sctp_inpcb *inp;
 
 #ifdef INET
@@ -1090,13 +731,8 @@ connected_type:
 		inp->pkt_last = inp->pkt = m;
 	}
 	if (
-#if (defined(__FreeBSD__) || defined(__APPLE__)) && !defined(__Userspace__)
-	/* FreeBSD and MacOSX uses a flag passed */
-	    ((flags & PRUS_MORETOCOME) == 0)
-#else
 	    1			/* Open BSD does not have any "more to come"
 				 * indication */
-#endif
 	    ) {
 		/*
 		 * note with the current version this code will only be used
@@ -1105,18 +741,9 @@ connected_type:
 		 * optionally switch back to this code (by changing back the
 		 * definitions but this is not advisable.
 		 */
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		struct epoch_tracker et;
-#endif
 		int ret;
 
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	NET_EPOCH_ENTER(et);
-#endif
 		ret = sctp_output(inp, inp->pkt, addr, inp->control, p, flags);
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	NET_EPOCH_EXIT(et);
-#endif
 		inp->pkt = NULL;
 		inp->control = NULL;
 		return (ret);
@@ -1131,26 +758,11 @@ int
 sctp6_connect(struct socket *so, struct sockaddr *addr)
 {
 	void *p = NULL;
-#elif defined(__FreeBSD__)
-static int
-sctp6_connect(struct socket *so, struct sockaddr *addr, struct thread *p)
-{
-#elif defined(__APPLE__)
-static int
-sctp6_connect(struct socket *so, struct sockaddr *addr, struct proc *p)
-{
-#elif defined(_WIN32)
-static int
-sctp6_connect(struct socket *so, struct sockaddr *addr, PKTHREAD p)
-{
 #else
 static int
 sctp6_connect(struct socket *so, struct mbuf *nam, struct proc *p)
 {
 	struct sockaddr *addr = mtod(nam, struct sockaddr *);
-#endif
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	struct epoch_tracker et;
 #endif
 	uint32_t vrf_id;
 	int error = 0;
@@ -1171,7 +783,6 @@ sctp6_connect(struct socket *so, struct mbuf *nam, struct proc *p)
 		SCTP_LTRACE_ERR_RET(inp, NULL, NULL, SCTP_FROM_SCTP6_USRREQ, EINVAL);
 		return (EINVAL);
 	}
-#if !(defined(_WIN32) && !defined(__Userspace__))
 	switch (addr->sa_family) {
 #ifdef INET
 	case AF_INET:
@@ -1197,7 +808,6 @@ sctp6_connect(struct socket *so, struct mbuf *nam, struct proc *p)
 		SCTP_LTRACE_ERR_RET(inp, NULL, NULL, SCTP_FROM_SCTP6_USRREQ, EINVAL);
 		return (EINVAL);
 	}
-#endif
 
 	vrf_id = inp->def_vrf_id;
 	SCTP_ASOC_CREATE_LOCK(inp);
@@ -1288,14 +898,8 @@ sctp6_connect(struct socket *so, struct mbuf *nam, struct proc *p)
 	}
 	SCTP_SET_STATE(stcb, SCTP_STATE_COOKIE_WAIT);
 	(void)SCTP_GETTIME_TIMEVAL(&stcb->asoc.time_entered);
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	NET_EPOCH_ENTER(et);
-#endif
 	sctp_send_initiate(inp, stcb, SCTP_SO_LOCKED);
 	SCTP_TCB_UNLOCK(stcb);
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	NET_EPOCH_EXIT(et);
-#endif
 	return (error);
 }
 
@@ -1655,89 +1259,6 @@ sctp6_getpeeraddr(struct socket *so, struct mbuf *nam)
 }
 
 #if !defined(__Userspace__)
-#if defined(__FreeBSD__)
-#define	SCTP6_PROTOSW							\
-	.pr_protocol =	IPPROTO_SCTP,					\
-	.pr_ctloutput =	sctp_ctloutput,					\
-	.pr_abort =	sctp_abort,					\
-	.pr_accept =	sctp_accept,					\
-	.pr_attach =	sctp6_attach,					\
-	.pr_bind =	sctp6_bind,					\
-	.pr_connect =	sctp6_connect,					\
-	.pr_control =	in6_control,					\
-	.pr_close =	sctp6_close,					\
-	.pr_detach =	sctp6_close,					\
-	.pr_sopoll =	sopoll_generic,					\
-	.pr_flush =	sctp_flush,					\
-	.pr_disconnect = sctp_disconnect,				\
-	.pr_listen =	sctp_listen,					\
-	.pr_peeraddr =	sctp6_getpeeraddr,				\
-	.pr_send =	sctp6_send,					\
-	.pr_shutdown =	sctp_shutdown,					\
-	.pr_sockaddr =	sctp6_in6getaddr,				\
-	.pr_sosend =	sctp_sosend,					\
-	.pr_soreceive =	sctp_soreceive
-
-struct protosw sctp6_seqpacket_protosw = {
-	.pr_type = SOCK_SEQPACKET,
-	.pr_flags = PR_WANTRCVD,
-	SCTP6_PROTOSW
-};
-
-struct protosw sctp6_stream_protosw = {
-	.pr_type = SOCK_STREAM,
-	.pr_flags = PR_CONNREQUIRED | PR_WANTRCVD,
-	SCTP6_PROTOSW
-};
-#else
 struct pr_usrreqs sctp6_usrreqs = {
-#if defined(__APPLE__) && !defined(__Userspace__)
-	.pru_abort = sctp_abort,
-	.pru_accept = sctp_accept,
-	.pru_attach = sctp6_attach,
-	.pru_bind = sctp6_bind,
-	.pru_connect = sctp6_connect,
-	.pru_connect2 = pru_connect2_notsupp,
-	.pru_control = in6_control,
-	.pru_detach = sctp6_detach,
-	.pru_disconnect = sctp_disconnect,
-	.pru_listen = sctp_listen,
-	.pru_peeraddr = sctp6_getpeeraddr,
-	.pru_rcvd = NULL,
-	.pru_rcvoob = pru_rcvoob_notsupp,
-	.pru_send = sctp6_send,
-	.pru_sense = pru_sense_null,
-	.pru_shutdown = sctp_shutdown,
-	.pru_sockaddr = sctp6_in6getaddr,
-	.pru_sosend = sctp_sosend,
-	.pru_soreceive = sctp_soreceive,
-	.pru_sopoll = sopoll
-#elif defined(_WIN32) && !defined(__Userspace__)
-	sctp_abort,
-	sctp_accept,
-	sctp6_attach,
-	sctp6_bind,
-	sctp6_connect,
-	pru_connect2_notsupp,
-	NULL,
-	NULL,
-	sctp_disconnect,
-	sctp_listen,
-	sctp6_getpeeraddr,
-	NULL,
-	pru_rcvoob_notsupp,
-	NULL,
-	pru_sense_null,
-	sctp_shutdown,
-	sctp_flush,
-	sctp6_in6getaddr,
-	sctp_sosend,
-	sctp_soreceive,
-	sopoll_generic,
-	NULL,
-	sctp6_close
-};
-#endif
-#endif
 #endif
 #endif

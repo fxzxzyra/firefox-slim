@@ -661,7 +661,9 @@ NS_IMETHODIMP nsGNOMEShellService::RequestInstallDynamicLauncher(
                                 options.StartAssignment());
                   if (response != 0) {
                     holder->Reject(GUniquePtr<GError>(g_error_new(
-                                       G_IO_ERROR, G_IO_ERROR_FAILED,
+                                       G_IO_ERROR,
+                                       response == 1 ? G_IO_ERROR_CANCELLED
+                                                     : G_IO_ERROR_FAILED,
                                        "Response was non-zero")),
                                    __func__);
                     return;
@@ -724,8 +726,14 @@ NS_IMETHODIMP nsGNOMEShellService::RequestInstallDynamicLauncher(
                  widget::DBusCallPromise::AllPromiseType::ResolveOrRejectValue&&
                      aValue) {
                if (aValue.IsReject()) {
-                 nsDependentCString message(aValue.RejectValue()->message);
-                 promise->MaybeRejectWithOperationError(message);
+                 const auto& error = aValue.RejectValue();
+                 nsDependentCString message(error->message);
+                 if (g_error_matches(error.get(), G_IO_ERROR,
+                                     G_IO_ERROR_CANCELLED)) {
+                   promise->MaybeRejectWithAbortError(message);
+                 } else {
+                   promise->MaybeRejectWithOperationError(message);
+                 }
                } else {
                  promise->MaybeResolveWithUndefined();
                }

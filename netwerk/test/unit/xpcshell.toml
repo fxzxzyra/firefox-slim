@@ -1,5 +1,5 @@
 [DEFAULT]
-head = "head_channels.js head_cache.js head_cache2.js head_cookies.js head_trr.js head_http3.js head_telemetry.js head_websocket.js head_webtransport.js"
+head = "head_channels.js head_cache.js head_cache2.js head_cookies.js head_native_dns.js head_http3.js head_telemetry.js head_websocket.js head_webtransport.js"
 support-files = [
   "http2-ca.pem",
   "proxy-ca.pem",
@@ -23,7 +23,6 @@ support-files = [
   "test_link.lnk",
   "../../dns/effective_tld_names.dat",
   "test_alt-data_cross_process.js",
-  "trr_common.js",
   "test_http3_prio_helpers.js",
   "http2_test_common.js",
   "http3_proxy_common.js",
@@ -368,11 +367,6 @@ skip-if = [
   "os == 'win'",
 ]
 
-["test_bug_1918928.js"]
-skip-if = [
-  "appname == 'thunderbird'", # bug 1760097
-]
-
 ["test_cache-control_request.js"]
 
 ["test_cache-entry-id.js"]
@@ -655,6 +649,7 @@ prefs = ["content.cors.use_triggering_principal=true"] # See bug 1982916.
 ["test_dictionary_storage.js"]
 
 ["test_dns_by_type_resolve.js"]
+head = "head_dns_by_type.js"
 
 ["test_dns_cache_miss_telemetry.js"]
 
@@ -682,16 +677,6 @@ skip-if = [
 
 ["test_dns_offline.js"]
 
-["test_dns_ohttp_init.js"]
-prefs = [
-  "network.dns.native_https_query=true",
-  "network.dns.native-is-localhost=true",
-  "network.trr.mode=3",
-  "network.trr.use_ohttp=true",
-  "network.trr.ohttp.relay_uri=https://localhost/relay",
-  "network.trr.ohttp.config_uri=https://localhost/config",
-]
-
 ["test_dns_onion.js"]
 
 ["test_dns_originAttributes.js"]
@@ -716,10 +701,6 @@ run-if = [
 ["test_dns_stress.js"]
 
 ["test_domain_eviction.js"]
-
-["test_dooh.js"]
-requesttimeoutfactor = 2  # Slow on Windows
-head = "head_channels.js head_cache.js head_cookies.js head_trr.js head_http3.js trr_common.js"
 
 ["test_doomentry.js"]
 
@@ -907,11 +888,6 @@ skip-if = [
   "os == 'win'",
 ]
 
-["test_happy_eyeballs_trr_connect_fallback.js"]
-skip-if = [
-  "os == 'android'",
-]
-
 ["test_happy_eyeballs_websocket_https_rr.js"]
 
 ["test_happy_eyeballs_zero_ip_blocked.js"]
@@ -968,7 +944,7 @@ skip-if = [
 
 ["test_http2.js"]
 run-sequentially = ["true"] # node server exceptions dont replay well
-head = "head_channels.js head_cache.js head_cookies.js head_trr.js head_http3.js http2_test_common.js"
+head = "head_channels.js head_cache.js head_cookies.js head_http3.js http2_test_common.js"
 
 ["test_http2_proxy_concurrent_stream.js"]
 requesttimeoutfactor = 4  # Slow on Linux and Windows
@@ -977,7 +953,7 @@ skip-if = [
 ]
 
 ["test_http2_with_http3_proxy.js"]
-head = "head_channels.js head_cache.js head_cookies.js head_trr.js head_http3.js http2_test_common.js"
+head = "head_channels.js head_cache.js head_cookies.js head_http3.js http2_test_common.js"
 run-sequentially = ["true"] # node server exceptions dont replay well
 requesttimeoutfactor = 2
 skip-if = [
@@ -990,7 +966,7 @@ skip-if = [
 
 ["test_http2_with_proxy.js"]
 run-sequentially = ["true"] # node server exceptions dont replay well
-head = "head_channels.js head_cache.js head_cookies.js head_trr.js head_http3.js http2_test_common.js"
+head = "head_channels.js head_cache.js head_cookies.js head_http3.js http2_test_common.js"
 
 ["test_http3.js"]
 head = "head_cookies.js head_channels.js head_cache.js head_http3.js http3_common.js"
@@ -1346,6 +1322,8 @@ skip-if = [
 
 ["test_httpssvc_https_upgrade.js"]
 
+["test_httpssvc_iphint_records.js"]
+
 ["test_httpssvc_iphint.js"]
 
 ["test_httpssvc_priority.js"]
@@ -1433,21 +1411,6 @@ skip-if = [
 
 ["test_multipart_streamconv_missing_lead_boundary.js"]
 
-["test_negotiate_auth_cancel_during_init.js"]
-# Needs the http-on-transaction-suspended-authentication notification, which is
-# only sent in debug builds. nsAuthSSPI is the only nsIAuthModule implementing
-# initAsync, so there is nothing to cancel mid-init off Windows.
-run-if = [
-  "os == 'win' && debug",
-]
-
-["test_negotiate_auth_canonical_name.js"]
-# nsAuthSSPI is the only nsIAuthModule implementing initAsync, so the canonical
-# name lookup this covers only happens on Windows.
-run-if = [
-  "os == 'win'",
-]
-
 ["test_nestedabout_serialize.js"]
 
 ["test_net_addr.js"]
@@ -1484,30 +1447,15 @@ run-if = [
   "debug",
 ]
 
-["test_ntlm_native_proxy_and_web_auth.js"]
-# Deliberately does not set network.auth.force-generic-ntlm, so it needs a
-# platform where "sys-ntlm" resolves to a real native module. That is nsAuthSSPI
-# on Windows; elsewhere it is either absent or needs an ntlm_auth helper, and
-# nsHttpNTLMAuth silently falls back to the internal implementation.
-run-if = [
-  "os == 'win'",
-]
-
-["test_ntlm_native_server_validation.js"]
-# Needs "sys-ntlm" to resolve to a real native module, which is nsAuthSSPI on
-# Windows; elsewhere nsHttpNTLMAuth silently falls back to the internal one.
-# run-if = [
-#   "os == 'win'",
-# ]
+["test_ntlm_server_validation.js"]
+prefs = ["network.auth.force-generic-ntlm=true"]
 
 ["test_ntlm_proxy_and_web_auth.js"]
-# Without this the Windows SSPI module handles the proxy challenge using the
-# logged-in user's credentials, which the test has no control over.
+# Exercise the generic module independently of cached Samba credentials.
 prefs = ["network.auth.force-generic-ntlm=true"]
 
 ["test_ntlm_proxy_auth.js"]
-# Without this the Windows SSPI module handles the proxy challenge using the
-# logged-in user's credentials, which the test has no control over.
+# Exercise the generic module independently of cached Samba credentials.
 prefs = ["network.auth.force-generic-ntlm=true"]
 
 ["test_ntlm_web_auth.js"]
@@ -1845,62 +1793,19 @@ run-sequentially = ["true"] # arranging the pooled retry is timing-sensitive
 
 ["test_transparent_redirect.js"]
 
-["test_trr.js"]
-requesttimeoutfactor = 2  # Slow on Linux and Windows
-head = "head_channels.js head_cache.js head_cookies.js head_trr.js head_http3.js trr_common.js"
-
-["test_trr_additional_section.js"]
-
-["test_trr_af_fallback.js"]
-
-["test_trr_background_cleanup.js"]
-
 ["test_trr_bench.js"]
+head = "head_channels.js head_cache.js head_cache2.js head_cookies.js head_trr.js head_http3.js head_telemetry.js head_websocket.js head_webtransport.js"
 skip-if = [
   "os == 'android'", # intermittent ADB port exhaustion
   "verify",
 ]
 run-sequentially = ["true"] # We want to check performance
 
-["test_trr_blocklist.js"]
+["test_dns_cancel_and_coalesce.js"]
 
-["test_trr_cancel.js"]
+["test_dns_canonical_cache.js"]
 
-["test_trr_case_sensitivity.js"]
-
-["test_trr_cname_chain.js"]
-
-["test_trr_confirmation.js"]
-requesttimeoutfactor = 2
-skip-if = [
-  "appname == 'thunderbird'", # bug 1760097
-]
-
-["test_trr_connection_cycle.js"]
-
-["test_trr_decoding.js"]
-
-["test_trr_domain.js"]
-
-["test_trr_enterprise_policy.js"]
-firefox-appdir = "browser" # needed for resource:///modules/policies/schema.sys.mjs to be registered
-skip-if = [
-  "os == 'android' && os_version == '14' && arch == 'x86_64'",
-]
-
-["test_trr_extended_error.js"]
-
-["test_trr_flags.js"]
-
-["test_trr_foreground_preconnect.js"]
-
-["test_trr_http3_first.js"]
-skip-if = [
-  "os == 'android'",
-  "os == 'win'",
-]
-
-["test_trr_https_fallback.js"]
+["test_https_rr_fallback.js"]
 requesttimeoutfactor = 4  # Slow on Linux
 skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64'",
@@ -1909,7 +1814,7 @@ skip-if = [
   "os == 'win' && os_version == '11.26200' && arch == 'x86_64'",
 ]
 
-["test_trr_https_rr_with_cname.js"]
+["test_https_rr_with_cname.js"]
 skip-if = [
   "os == 'android' && os_version == '14' && arch == 'x86_64'",
   "os == 'win' && os_version == '10.2009' && arch == 'x86_64'", # Bug 1808049
@@ -1917,38 +1822,7 @@ skip-if = [
   "os == 'win' && os_version == '11.26200' && arch == 'x86_64'", # Bug 1808049
 ]
 
-["test_trr_httpssvc.js"]
-
-["test_trr_idle_time.js"]
-skip-if = [
-  "os == 'win' && msix", # Bug 1948639
-]
-
-["test_trr_nat64.js"]
-
-["test_trr_noPrefetch.js"]
-
-["test_trr_preemptive_proxy_auth.js"]
-
-["test_trr_proxy.js"]
-
-["test_trr_proxy_auth.js"]
-skip-if = [
-  "true",
-]
-
-["test_trr_proxy_channel_filter.js"]
-
-["test_trr_strict_mode.js"]
-
-["test_trr_telemetry.js"]
-head = "head_channels.js head_cache.js head_cookies.js head_trr.js head_http3.js trr_common.js"
-
-["test_trr_ttl.js"]
-
-["test_trr_with_proxy.js"]
-head = "head_channels.js head_cache.js head_cookies.js head_trr.js trr_common.js"
-requesttimeoutfactor = 2  # Slow in parallel on Windows and on macOS AArch64
+["test_dns_no_prefetch.js"]
 
 ["test_udp_multicast.js"]
 skip-if = [

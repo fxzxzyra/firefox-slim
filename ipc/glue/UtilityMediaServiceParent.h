@@ -25,29 +25,13 @@ class UtilityMediaServiceParent final : public PUtilityMediaServiceParent {
   explicit UtilityMediaServiceParent(
       nsTArray<mozilla::gfx::GfxVarUpdate>&& aUpdates);
 
-  static void GenericPreloadForSandbox();
-  static void WMFPreloadForSandbox();
-
   void Start(Endpoint<PUtilityMediaServiceParent>&& aEndpoint);
 
   mozilla::ipc::IPCResult RecvNewContentRemoteMediaManager(
       Endpoint<PRemoteMediaManagerParent>&& aEndpoint,
       const ContentParentId& aParentId);
 
-#ifdef MOZ_WMF_MEDIA_ENGINE
-  mozilla::ipc::IPCResult RecvInitVideoBridge(
-      Endpoint<PVideoBridgeChild>&& aEndpoint,
-      const ContentDeviceData& aContentDeviceData);
-#endif
-
   IPCResult RecvUpdateVar(const nsTArray<mozilla::gfx::GfxVarUpdate>& aUpdate);
-
-#ifdef MOZ_WMF_CDM
-  IPCResult RecvGetKeySystemCapabilities(
-      GetKeySystemCapabilitiesResolver&& aResolver);
-
-  IPCResult RecvUpdateWidevineL1Path(const nsString& aPath);
-#endif
 
  private:
   ~UtilityMediaServiceParent();

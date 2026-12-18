@@ -53,21 +53,14 @@ about-logging-preset-webrtc-label = WebRTC
 about-logging-preset-webrtc-description = Log modules to diagnose WebRTC calls
 about-logging-preset-webcodecs-label = WebCodecs
 about-logging-preset-webcodecs-description = Log modules to diagnose issues with WebCodecs audio/video decoders and encoders, and image decoders
-about-logging-preset-ml-label = Machine Learning
-about-logging-preset-ml-description = Log modules to diagnose machine learning issues
 about-logging-preset-web-compat-label = Web Compat
 about-logging-preset-web-compat-description = Log modules to diagnose web compatibility issues
 about-logging-preset-navigation = Navigation
 about-logging-preset-navigation-description = Log modules to diagnose navigation and session history issues
-about-logging-preset-vpn-label = VPN
-about-logging-preset-vpn-description = Log modules to diagnose IP Protection (VPN) issues
 about-logging-preset-webgpu-label = WebGPU
 about-logging-preset-webgpu-description = Log modules to diagnose WebGPU issues
 about-logging-preset-gfx-label = Graphics
 about-logging-preset-gfx-description = Log modules to diagnose graphics issues
-# This is specifically "Microsoft Windows". Microsoft normally doesn't localize it, and we should follow their convention here.
-about-logging-preset-windows-label = Windows
-about-logging-preset-windows-description = Log modules to diagnose issues specific to Microsoft Windows
 about-logging-preset-custom-label = Custom
 about-logging-preset-custom-description = Log modules manually selected
 

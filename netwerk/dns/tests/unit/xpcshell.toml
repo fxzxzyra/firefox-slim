@@ -2,7 +2,6 @@
 head = "../../../../services/common/tests/unit/head_global.js ../../../../services/common/tests/unit/head_helpers.js"
 firefox-appdir = "browser"
 support-files = [
-  "data/**",
   "!/services/common/tests/unit/head_global.js",
   "!/services/common/tests/unit/head_helpers.js",
 ]

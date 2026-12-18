@@ -136,7 +136,7 @@ function openChan(path, { altSvc, flags } = {}) {
 
 function resetConnections() {
   Services.obs.notifyObservers(null, "net:cancel-all-connections");
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
   // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
   return new Promise(resolve => setTimeout(resolve, 500));
 }

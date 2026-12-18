@@ -57,9 +57,6 @@
 
 /* Undefine the Status from Xlib since it will conflict with system headers on
  * OSX */
-#  if defined(__APPLE__) && defined(Status)
-#    undef Status
-#  endif
 #endif /* MOZ_X11 */
 
 #ifdef MOZ_WAYLAND
@@ -67,10 +64,8 @@
 
 #  include "mozilla/widget/nsWaylandDisplay.h"
 #endif
-#ifdef MOZ_WIDGET_GTK
 #  include "mozilla/StaticPrefs_widget.h"
-#  include "mozilla/widget/DMABufDevice.h"
-#endif
+#include "mozilla/widget/DMABufDevice.h"
 
 #define GDK_PIXMAP_SIZE_MAX 32767
 
@@ -317,7 +312,7 @@ void gfxPlatformGtk::InitWebRenderConfig() {
                            "FEATURE_FAILURE_REQUIRES_WPVIEWPORTER"_ns);
     }
   }
-#else  // MOZ_WAYLAND
+#else
   feature.ForceDisable(FeatureStatus::Unavailable, "Not available on X11",
                        "FEATURE_FAILURE_NO_WAYLAND"_ns);
 #endif
@@ -626,7 +621,7 @@ nsTArray<uint8_t> gfxPlatformGtk::GetPlatformCMSOutputProfileData() {
   return nsTArray<uint8_t>();
 }
 
-#else  // defined(MOZ_X11)
+#else
 
 nsTArray<uint8_t> gfxPlatformGtk::GetPlatformCMSOutputProfileData() {
   return nsTArray<uint8_t>();

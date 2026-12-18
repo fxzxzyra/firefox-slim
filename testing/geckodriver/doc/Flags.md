@@ -42,55 +42,6 @@ Firefox UI control.
 privileges as the Firefox UI process, providing full system access.
 It should only be used when absolutely necessary.
 
-## <code>-\\-android-storage <var>ANDROID_STORAGE</var></code>
-
-**Deprecation warning**: This argument is deprecated and planned to be removed
-with the 0.31.0 release of geckodriver. As such it shouldn't be used with version
-0.30.0 or later anymore. By default the automatic detection will now use the
-external storage location, which is always readable and writeable.
-
-Selects the test data location on the Android device, eg. the Firefox profile.
-By default `auto` is used.
-
-<style type="text/css">
-  table { width: 100%; margin-bottom: 2em; }
-  table, th, td { border: solid gray 1px; }
-  td, th { padding: 10px; text-align: left; vertical-align: middle; }
-  td:nth-child(1), th:nth-child(1) { width: 10em; text-align: center; }
-</style>
-
-<table>
- <thead>
-  <tr>
-    <th>Value
-    <th>Description
-  </tr>
- </thead>
-
- <tr>
-  <td>auto
-  <td>Best suitable location based on whether the device is rooted.<br/>
-    If the device is rooted `internal` is used, otherwise `app`.
- <tr>
-  <td>app
-  <td><p>Location: `/data/data/%androidPackage%/test_root`</p>
-    Based on the `androidPackage` capability that is passed as part of
-    `moz:firefoxOptions` when creating a new session. Commands that
-    change data in the app's directory are executed using run-as. This requires
-    that the installed app is debuggable.
- <tr>
-  <td>internal
-  <td><p>Location: `/data/local/tmp/test_root`</p>
-    The device must be rooted since when the app runs, files that are created
-    in the profile, which is owned by the app user, cannot be changed by the
-    shell user. Commands will be executed via `su`.
- <tr>
-  <td>sdcard
-  <td><p>Location: `$EXTERNAL_STORAGE/Android/data/%androidPackage%/files/test_root`</p>
-    This location is supported by all versions of Android whether if the device
-    is rooted or not.
-</table>
-
 ## <code>-b <var>BINARY</var></code> / <code>-\\-binary <var>BINARY</var></code>
 
 Path to the Firefox binary to use.  By default geckodriver tries to
@@ -107,14 +58,6 @@ equivalent to calling [whereis(1)] and extracting the second column:
 % whereis firefox
 firefox: /usr/bin/firefox /usr/local/firefox
 ```
-
-On macOS, the binary is found by looking for the first _firefox_
-binary in the same fashion as on Linux systems.  This means it is
-possible to also use `PATH` to control where geckodriver should
-find Firefox on macOS.  It will then look for _/Applications/Firefox.app_.
-
-On Windows systems, geckodriver looks for the system Firefox by
-scanning the Windows registry.
 
 [creating a new session]: https://w3c.github.io/webdriver/#new-session
 [whereis(1)]: http://www.manpagez.com/man/1/whereis/

@@ -69,18 +69,6 @@ class WebRenderTextureHost final : public TextureHost {
     return mWrappedTextureHost->AsBufferTextureHost();
   }
 
-  DXGITextureHostD3D11* AsDXGITextureHostD3D11() override {
-    return mWrappedTextureHost->AsDXGITextureHostD3D11();
-  }
-
-  DXGIYCbCrTextureHostD3D11* AsDXGIYCbCrTextureHostD3D11() override {
-    return mWrappedTextureHost->AsDXGIYCbCrTextureHostD3D11();
-  }
-
-  bool IsWrappingSurfaceTextureHost() override;
-
-  virtual void PrepareForUse() override;
-
   wr::ExternalImageId GetExternalImageKey();
 
   bool NeedsDeferredDeletion() const override;
@@ -99,12 +87,6 @@ class WebRenderTextureHost final : public TextureHost {
                         PushDisplayItemFlagSet aFlags) override;
 
   bool SupportsExternalCompositing(WebRenderBackend aBackend) override;
-
-  void SetReadFence(Fence* aReadFence) override;
-
-  AndroidHardwareBuffer* GetAndroidHardwareBuffer() const override;
-
-  void MaybeNotifyForUse(wr::TransactionBuilder& aTxn);
 
   TextureHostType GetTextureHostType() override;
 

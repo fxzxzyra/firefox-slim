@@ -500,13 +500,6 @@
       };
       testElm("embed_html", obj);
 
-      obj = {
-        INTERNAL_FRAME: [ {
-          DOCUMENT: [ {
-          } ],
-        } ],
-      };
-      testElm("embed_pdf", obj);
 
       // ////////////////////////////////////////////////////////////////////////
       // HTML:fieldset and HTML:legend
@@ -1198,13 +1191,6 @@
       };
       testElm("object_html", obj);
 
-      obj = {
-        INTERNAL_FRAME: [ {
-          DOCUMENT: [ {
-          } ],
-        } ],
-      };
-      testElm("object_pdf", obj);
 
       // ////////////////////////////////////////////////////////////////////////
       // HTML:select, HTML:optgroup and HTML:option
@@ -1687,9 +1673,6 @@
   <embed id="embed_html" type="text/html" src="../longdesc_src.html"
          width="300" height="300">
   </embed>
-  <embed id="embed_pdf" type="application/pdf" src="../dummy.pdf"
-         width="300" height="300">
-  </embed>
 
   <fieldset id="fieldset">
     <legend id="legend">legend</legend>
@@ -1980,9 +1963,6 @@
          width="300" height="300">
   </object>
   <object id="object_html" type="text/html" data="../longdesc_src.html"
-         width="300" height="300">
-  </object>
-  <object id="object_pdf" type="application/pdf" data="../dummy.pdf"
          width="300" height="300">
   </object>
 

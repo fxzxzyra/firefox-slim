@@ -90,35 +90,18 @@ nimbus_targeting_environment:
       - technical
     type: labeled_counter
     labels:
-      - "browser.ai.control.default"
-      - "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons"
-      - "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features"
-      - "browser.newtabpage.activity-stream.feeds.section.highlights"
-      - "browser.newtabpage.activity-stream.feeds.section.topstories"
-      - "browser.newtabpage.activity-stream.feeds.topsites"
-      - "browser.newtabpage.activity-stream.showSearch"
-      - "browser.newtabpage.activity-stream.showSponsoredTopSites"
-      - "browser.newtabpage.enabled"
       - "browser.profiles.created"
       - "browser.startup.page"
       - "browser.tabs.splitview.hasUsed"
       - "browser.toolbars.bookmarks.visibility"
       - "browser.urlbar.lastUrlbarSearchSeconds"
       - "browser.urlbar.showSearchSuggestionsFirst"
-      - "browser.urlbar.suggest.quicksuggest.sponsored"
       - "media.videocontrols.picture-in-picture.enabled"
       - "media.videocontrols.picture-in-picture.video-toggle.enabled"
       - "media.videocontrols.picture-in-picture.video-toggle.has-used"
-      - "messaging-system-action.testday"
-      - "network.trr.mode"
       - "nimbus.qa.pref-1"
       - "nimbus.qa.pref-2"
       - "security.sandbox.content.level"
-      - "termsofuse.acceptedDate"
-      - "termsofuse.acceptedVersion"
-      - "termsofuse.bypassNotification"
-      - "termsofuse.firstAcceptedDate"
-      - "trailhead.firstrun.didSeeAboutWelcome"
 
   attr_eval_errors:
     bugs: *targeting_context_bugs
@@ -136,16 +119,13 @@ nimbus_targeting_environment:
       - "activeRollouts"
       - "activeWebPushSubscriptionCount"
       - "addonsInfo"
-      - "addressesSaved"
       - "allowedNotificationOrigins"
       - "archBits"
       - "attributionData"
       - "browserSettings"
       - "buildId"
       - "currentDate"
-      - "defaultPDFHandler"
       - "distributionId"
-      - "doesAppNeedPin"
       - "enrollmentsMap"
       - "firefoxVersion"
       - "forgetButtonAreaType"
@@ -153,13 +133,7 @@ nimbus_targeting_environment:
       - "hasPinnedTabs"
       - "homePageSettings"
       - "isDefaultBrowser"
-      - "isDefaultHandler"
       - "isFirstStartup"
-      - "isFxAEnabled"
-      - "isFxASignedIn"
-      - "isMSIX"
-      - "launchOnLoginAllowedByPolicy"
-      - "launchOnLoginEnabled"
       - "locale"
       - "memoryMB"
       - "os"
@@ -172,7 +146,6 @@ nimbus_targeting_environment:
       - "totalBookmarksCount"
       - "userMonthlyActivity"
       - "userPrefersReducedMotion"
-      - "usesFirefoxSync"
       - "version"
 
   user_set_prefs:
@@ -204,24 +177,6 @@ nimbus_targeting_environment:
     structure:
       type: object
       properties:
-        browser__ai__control__default:
-          type: string
-        browser__newtabpage__activity_stream__asrouter__userprefs__cfr__addons:
-          type: boolean
-        browser__newtabpage__activity_stream__asrouter__userprefs__cfr__features:
-          type: boolean
-        browser__newtabpage__activity_stream__feeds__section__highlights:
-          type: boolean
-        browser__newtabpage__activity_stream__feeds__section__topstories:
-          type: boolean
-        browser__newtabpage__activity_stream__feeds__topsites:
-          type: boolean
-        browser__newtabpage__activity_stream__showSearch:
-          type: boolean
-        browser__newtabpage__activity_stream__showSponsoredTopSites:
-          type: boolean
-        browser__newtabpage__enabled:
-          type: boolean
         browser__profiles__created:
           type: boolean
         browser__startup__page:
@@ -234,42 +189,14 @@ nimbus_targeting_environment:
           type: number
         browser__urlbar__showSearchSuggestionsFirst:
           type: boolean
-        browser__urlbar__suggest__quicksuggest__sponsored:
-          type: boolean
         media__videocontrols__picture_in_picture__enabled:
           type: boolean
         media__videocontrols__picture_in_picture__video_toggle__enabled:
           type: boolean
         media__videocontrols__picture_in_picture__video_toggle__has_used:
           type: boolean
-        messaging_system_action__testday:
-          type: string
-        network__trr__mode:
-          type: number
         security__sandbox__content__level:
           type: number
-        termsofuse__acceptedDate:
-          type: string
-        termsofuse__acceptedVersion:
-          type: number
-        termsofuse__bypassNotification:
-          type: boolean
-        termsofuse__firstAcceptedDate:
-          type: string
-        trailhead__firstrun__didSeeAboutWelcome:
-          type: boolean
-
-        # Prefs used by Nimbus for QA.
-        nimbus__qa__pref_1:
-          type: string
-        nimbus__qa__pref_2:
-          type: string
-
-# The nimbus_targeting_context category contains metrics that directly
-# correspond to individual fields in the targeting context.
-#
-# The fields may be transformed in some way (e.g., by converting dates to ISO
-# 8601 strings) so that they can be recorded by Glean.
 nimbus_targeting_context:
   active_experiments:
     bugs: *targeting_context_bugs
@@ -340,18 +267,6 @@ nimbus_targeting_context:
         # Has the user installed addons beyond the built in and system addons?
         hasInstalledAddons:
           type: boolean
-
-  addresses_saved:
-    bugs: *targeting_context_bugs
-    data_reviews: *targeting_context_data_reviews
-    expires: *targeting_context_expiry
-    notification_emails: *targeting_context_notification_emails
-    send_in_pings: *targeting_context_pings
-    description: The number of addresses the user has saved.
-    data_sensitivity:
-      - interaction
-    type: quantity
-    unit: addresses
 
   allowed_notification_origins:
     bugs: *targeting_context_bugs
@@ -443,27 +358,6 @@ nimbus_targeting_context:
       - technical
     type: string
 
-  default_pdf_handler:
-    bugs: *targeting_context_bugs
-    data_reviews: *targeting_context_data_reviews
-    expires: *targeting_context_expiry
-    notification_emails: *targeting_context_notification_emails
-    send_in_pings: *targeting_context_pings
-    description: >
-      Information about the system's default PDF handler.
-    data_sensitivity:
-      - interaction
-    type: object
-    structure:
-      type: object
-      properties:
-        # Is the system default PDF handler a known browser?
-        knownBrowser:
-          type: boolean
-        # Is there a system default PDF handler registered?
-        registered:
-          type: boolean
-
   distribution_id:
     bugs: *targeting_context_bugs
     data_reviews: *targeting_context_data_reviews
@@ -475,17 +369,6 @@ nimbus_targeting_context:
     data_sensitivity:
       - technical
     type: string
-
-  does_app_need_pin:
-    bugs: *targeting_context_bugs
-    data_reviews: *targeting_context_data_reviews
-    expires: *targeting_context_expiry
-    notification_emails: *targeting_context_notification_emails
-    send_in_pings: *targeting_context_pings
-    description: Does the app need pinning (i.e., is the app not pinned).
-    data_sensitivity:
-      - interaction
-    type: boolean
 
   enrollments_map:
     bugs: *targeting_context_bugs
@@ -609,7 +492,7 @@ nimbus_targeting_context:
       properties:
         html:
           type: boolean
-        pdf:
+        mailto:
           type: boolean
 
   is_first_startup:
@@ -623,63 +506,6 @@ nimbus_targeting_context:
       explicitly launched with the --first-startup commandline flag.)
     data_sensitivity:
       - technical
-    type: boolean
-
-  is_fx_a_enabled:
-    bugs: *targeting_context_bugs
-    data_reviews: *targeting_context_data_reviews
-    expires: *targeting_context_expiry
-    notification_emails: *targeting_context_notification_emails
-    send_in_pings: *targeting_context_pings
-    description: Whether Firefox Accounts and Sync are enabled.
-    data_sensitivity:
-      - interaction
-    type: boolean
-
-  is_fx_a_signed_in:
-    bugs: *targeting_context_bugs
-    data_reviews: *targeting_context_data_reviews
-    expires: *targeting_context_expiry
-    notification_emails: *targeting_context_notification_emails
-    send_in_pings: *targeting_context_pings
-    description: Whether the user is logged in to Firefox Accounts.
-    data_sensitivity:
-      - interaction
-    type: boolean
-
-  is_msix:
-    bugs: *targeting_context_bugs
-    data_reviews: *targeting_context_data_reviews
-    expires: *targeting_context_expiry
-    notification_emails: *targeting_context_notification_emails
-    send_in_pings: *targeting_context_pings
-    description: Is this copy of Firefox installed from an MSIX installer?
-    data_sensitivity:
-      - technical
-    type: boolean
-
-  launch_on_login_allowed_by_policy:
-    bugs: *targeting_context_bugs
-    data_reviews: *targeting_context_data_reviews
-    expires: *targeting_context_expiry
-    notification_emails: *targeting_context_notification_emails
-    send_in_pings: *targeting_context_pings
-    description: >
-      Whether launch on login has not been overridden by enterprise policy, Task
-      Manager, or OS Settings for this Firefox installation.
-    data_sensitivity:
-      - interaction
-    type: boolean
-
-  launch_on_login_enabled:
-    bugs: *targeting_context_bugs
-    data_reviews: *targeting_context_data_reviews
-    expires: *targeting_context_expiry
-    notification_emails: *targeting_context_notification_emails
-    send_in_pings: *targeting_context_pings
-    description: Is launch on login enabled for this Firefox installation?
-    data_sensitivity:
-      - interaction
     type: boolean
 
   locale:
@@ -720,14 +546,6 @@ nimbus_targeting_context:
       properties:
         isLinux:
           type: boolean
-        isMac:
-          type: boolean
-        isWindows:
-          type: boolean
-        windowsBuildNumber:
-          type: number
-        windowsVersion:
-          type: number
 
   previous_session_end:
     bugs: *targeting_context_bugs
@@ -856,17 +674,6 @@ nimbus_targeting_context:
       - interaction
     type: boolean
 
-  uses_firefox_sync:
-    bugs: *targeting_context_bugs
-    data_reviews: *targeting_context_data_reviews
-    expires: *targeting_context_expiry
-    notification_emails: *targeting_context_notification_emails
-    send_in_pings: *targeting_context_pings
-    description: Whether the user uses Firefox Sync.
-    data_sensitivity:
-      - interaction
-    type: boolean
-
   version:
     bugs: *targeting_context_bugs
     data_reviews: *targeting_context_data_reviews
@@ -909,7 +716,6 @@ nimbus_events:
       - project-nimbus@mozilla.com
     expires: never
     send_in_pings:
-      - background-update
       - events
   enroll_failed:
     type: event
@@ -940,7 +746,6 @@ nimbus_events:
       - project-nimbus@mozilla.com
     expires: never
     send_in_pings:
-      - background-update
       - events
   unenrollment:
     type: event
@@ -1014,7 +819,6 @@ nimbus_events:
       - project-nimbus@mozilla.com
     expires: never
     send_in_pings:
-      - background-update
       - events
   unenroll_failed:
     type: event
@@ -1040,7 +844,6 @@ nimbus_events:
       - project-nimbus@mozilla.com
     expires: never
     send_in_pings:
-      - background-update
       - events
   exposure:
     type: event
@@ -1071,7 +874,6 @@ nimbus_events:
       - project-nimbus@mozilla.com
     expires: never
     send_in_pings:
-      - background-update
       - events
   validation_failed:
     type: event
@@ -1129,7 +931,6 @@ nimbus_events:
       - project-nimbus@mozilla.com
     expires: never
     send_in_pings:
-      - background-update
       - events
 
   is_ready:

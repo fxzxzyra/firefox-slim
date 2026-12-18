@@ -1369,30 +1369,6 @@ nsresult Database::InitSchema(bool* aDatabaseMigrated) {
 
       // Firefox 132 uses schema version 78
 
-      if (currentSchemaVersion < 79) {
-        rv = MigrateV79Up();
-        NS_ENSURE_SUCCESS(rv, rv);
-      }
-
-      // Firefox 140 uses schema version 79
-
-      if (currentSchemaVersion < 80) {
-        rv = MigrateV80Up();
-        NS_ENSURE_SUCCESS(rv, rv);
-      }
-
-      // Firefox 140 uses schema version 80
-
-      if (currentSchemaVersion < 81) {
-        rv = MigrateV81Up();
-        NS_ENSURE_SUCCESS(rv, rv);
-      }
-
-      if (currentSchemaVersion < 82) {
-        rv = MigrateV82Up();
-        NS_ENSURE_SUCCESS(rv, rv);
-      }
-
       // Firefox 141 uses schema version 82
 
       if (currentSchemaVersion < 83) {
@@ -1543,29 +1519,6 @@ nsresult Database::InitSchema(bool* aDatabaseMigrated) {
 
     // moz_previews_tombstones
     rv = mMainConn->ExecuteSimpleSQL(CREATE_MOZ_PREVIEWS_TOMBSTONES);
-    NS_ENSURE_SUCCESS(rv, rv);
-
-    // moz_newtab_story
-    rv = mMainConn->ExecuteSimpleSQL(CREATE_MOZ_NEWTAB_STORY_CLICK);
-    NS_ENSURE_SUCCESS(rv, rv);
-    rv = mMainConn->ExecuteSimpleSQL(CREATE_MOZ_NEWTAB_STORY_IMPRESSION);
-    NS_ENSURE_SUCCESS(rv, rv);
-    // Add newtab_story timestamp index.
-    rv = mMainConn->ExecuteSimpleSQL(
-        CREATE_IDX_MOZ_NEWTAB_STORY_CLICK_TIMESTAMP);
-    NS_ENSURE_SUCCESS(rv, rv);
-    rv =
-        mMainConn->ExecuteSimpleSQL(CREATE_IDX_MOZ_NEWTAB_IMPRESSION_TIMESTAMP);
-    NS_ENSURE_SUCCESS(rv, rv);
-
-    // moz_newtab_shortcuts_interaction
-    rv = mMainConn->ExecuteSimpleSQL(CREATE_MOZ_NEWTAB_SHORTCUTS_INTERACTION);
-    NS_ENSURE_SUCCESS(rv, rv);
-    // Add moz_newtab_shortcuts_interaction timestamp index.
-    rv = mMainConn->ExecuteSimpleSQL(CREATE_IDX_MOZ_NEWTAB_SHORTCUTS_TIMESTAMP);
-    NS_ENSURE_SUCCESS(rv, rv);
-    // Add moz_newtab_shortcuts_interaction place_id index
-    rv = mMainConn->ExecuteSimpleSQL(CREATE_IDX_MOZ_NEWTAB_SHORTCUTS_PLACEID);
     NS_ENSURE_SUCCESS(rv, rv);
 
     // The bookmarks roots get initialized in CheckRoots().
@@ -2287,64 +2240,6 @@ nsresult Database::MigrateV78Up() {
     rv = mMainConn->ExecuteSimpleSQL(
         "ALTER TABLE moz_icons "
         "ADD COLUMN flags INTEGER NOT NULL DEFAULT 0"_ns);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
-  return NS_OK;
-}
-
-nsresult Database::MigrateV79Up() {
-  // Add newtab_story tables for moz_newtab_story_click and
-  // moz_newtab_story_impression
-  nsCOMPtr<mozIStorageStatement> stmt;
-  nsresult rv = mMainConn->CreateStatement(
-      "SELECT feature FROM moz_newtab_story_click"_ns, getter_AddRefs(stmt));
-  if (NS_FAILED(rv)) {
-    nsresult rv = mMainConn->ExecuteSimpleSQL(CREATE_MOZ_NEWTAB_STORY_CLICK);
-    NS_ENSURE_SUCCESS(rv, rv);
-    rv = mMainConn->ExecuteSimpleSQL(CREATE_MOZ_NEWTAB_STORY_IMPRESSION);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
-  return NS_OK;
-}
-
-nsresult Database::MigrateV80Up() {
-  // v79 indices had a typo so we're recreating them here.
-  nsresult rv =
-      mMainConn->ExecuteSimpleSQL(CREATE_IDX_MOZ_NEWTAB_STORY_CLICK_TIMESTAMP);
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv = mMainConn->ExecuteSimpleSQL(CREATE_IDX_MOZ_NEWTAB_IMPRESSION_TIMESTAMP);
-  NS_ENSURE_SUCCESS(rv, rv);
-  return NS_OK;
-}
-
-nsresult Database::MigrateV81Up() {
-  // v79 indices had a typo, v80 tried to remove them but it got the names
-  // wrong, so we're effectively removing them here.
-  nsresult rv = mMainConn->ExecuteSimpleSQL(
-      "DROP INDEX IF EXISTS moz_newtab_story_click_idx_newtab_click_timestamp"_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv = mMainConn->ExecuteSimpleSQL(
-      "DROP INDEX IF EXISTS moz_newtab_story_click_idx_newtab_impression_timestamp"_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-  return NS_OK;
-}
-
-nsresult Database::MigrateV82Up() {
-  // Create moz_newtab_shortcuts_interaction table and associated indexes.
-  nsCOMPtr<mozIStorageStatement> stmt;
-  nsresult rv = mMainConn->CreateStatement(
-      "SELECT id FROM moz_newtab_shortcuts_interaction"_ns,
-      getter_AddRefs(stmt));
-  if (NS_FAILED(rv)) {
-    rv = mMainConn->ExecuteSimpleSQL(CREATE_MOZ_NEWTAB_SHORTCUTS_INTERACTION);
-    NS_ENSURE_SUCCESS(rv, rv);
-
-    // Add moz_newtab_shortcuts_interaction timestamp index
-    rv = mMainConn->ExecuteSimpleSQL(CREATE_IDX_MOZ_NEWTAB_SHORTCUTS_TIMESTAMP);
-    NS_ENSURE_SUCCESS(rv, rv);
-
-    // Add moz_newtab_shortcuts_interaction place_id index
-    rv = mMainConn->ExecuteSimpleSQL(CREATE_IDX_MOZ_NEWTAB_SHORTCUTS_PLACEID);
     NS_ENSURE_SUCCESS(rv, rv);
   }
   return NS_OK;

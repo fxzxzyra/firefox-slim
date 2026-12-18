@@ -19,12 +19,6 @@ ChromeUtils.defineLazyGetter(lazy, "collator", function () {
 
 export const NOTIFICATION_PERMISSION = "desktop-notification";
 
-// Nimbus owns this pref, and it is only declared on Windows, so reading it with
-// a false default doubles as the platform check. The companion
-// `.helper.enabled` is the user's switch and is not read here.
-const CLOSED_DELIVERY_AVAILABLE_PREF =
-  "app.backgroundNotifications.helper.available";
-
 /**
  * @typedef {object} NotificationSite
  * @property {string} origin The origin the decision is stored against.
@@ -108,17 +102,6 @@ export function getNotificationSites() {
         // without this their order would vary between refreshes.
         lazy.collator.compare(a.origin, b.origin)
     );
-}
-
-/**
- * Whether notifications can be delivered while Firefox is closed. Governs which
- * label the allowed state carries, and, once bug 2073606 lands, whether the
- * closed-delivery controls are rendered at all.
- *
- * @returns {boolean}
- */
-export function isClosedDeliveryAvailable() {
-  return Services.prefs.getBoolPref(CLOSED_DELIVERY_AVAILABLE_PREF, false);
 }
 
 /**

@@ -18,13 +18,6 @@
 
 namespace mozilla {
 
-namespace dom {
-class MediaKeys;
-}
-
-class PMFCDMChild;
-class PMFMediaEngineChild;
-class RemoteCDMProxy;
 class RemoteDecoderChild;
 class RemoteMediaDataEncoder;
 
@@ -33,9 +26,6 @@ enum class RemoteMediaIn {
   RddProcess,
   GpuProcess,
   UtilityProcess_Generic,
-  UtilityProcess_AppleMedia,
-  UtilityProcess_WMF,
-  UtilityProcess_MFMediaEngineCDM,
   SENTINEL,
 };
 
@@ -77,11 +67,6 @@ class RemoteMediaManagerChild final
       const CreateDecoderParams& aParams, RemoteMediaIn aLocation);
   static RefPtr<PlatformDecoderModule::CreateDecoderPromise> CreateVideoDecoder(
       const CreateDecoderParams& aParams, RemoteMediaIn aLocation);
-  static RefPtr<RemoteCDMProxy> CreateCDM(dom::MediaKeys* aKeys,
-                                          const nsAString& aKeySystem,
-                                          bool aDistinctiveIdentifierRequired,
-                                          bool aPersistentStateRequired);
-
   static media::EncodeSupportSet Supports(RemoteMediaIn aLocation,
                                           CodecType aCodec);
 
@@ -176,8 +161,7 @@ class RemoteMediaManagerChild final
   explicit RemoteMediaManagerChild(RemoteMediaIn aLocation);
   ~RemoteMediaManagerChild() = default;
   static RefPtr<PlatformDecoderModule::CreateDecoderPromise> Construct(
-      RefPtr<RemoteDecoderChild>&& aChild,
-      CreateDecoderParamsForAsync&& aParams, RemoteMediaIn aLocation);
+      RefPtr<RemoteDecoderChild>&& aChild, RemoteMediaIn aLocation);
 
   static void OpenRemoteMediaManagerChildForProcess(
       Endpoint<PRemoteMediaManagerChild>&& aEndpoint, RemoteMediaIn aLocation);

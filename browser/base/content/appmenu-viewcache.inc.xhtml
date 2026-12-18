@@ -21,11 +21,6 @@
         </box>
       </toolbarbutton>
 
-#ifdef MOZ_BROWSER_MESSAGING
-      <toolbaritem id="appMenu-menu-message"
-                   closemenu="none">
-      </toolbaritem>
-#endif
       <toolbaritem id="appMenu-fxa-status2"
                    closemenu="none"
                    class="subviewbutton toolbaritem-combined-buttons">
@@ -98,22 +93,6 @@
                      data-l10n-id="appmenuitem-new-window"
                      key="key_newNavigator"
                      command="cmd_newNavigator"/>
-#ifdef MOZ_ML
-      <toolbarbutton id="appMenu-new-ai-window-button"
-                     class="subviewbutton"
-                     command="Tools:AIWindow"
-                     aria-describedby="appMenu-new-ai-window-badge">
-        <label class="toolbarbutton-text" crop="end"
-               data-l10n-id="appmenuitem-new-ai-window"/>
-        <html:moz-badge id="appMenu-new-ai-window-badge"
-                        type="beta"/>
-      </toolbarbutton>
-      <toolbarbutton id="appMenu-new-classic-window-button"
-                     class="subviewbutton"
-                     data-l10n-id="appmenuitem-new-classic-window"
-                     command="Tools:ClassicWindow"/>
-
-#endif
       <toolbarbutton id="appMenu-new-private-window-button2"
                      class="subviewbutton"
                      data-l10n-id="appmenuitem-new-private-window"
@@ -136,23 +115,11 @@
                      closemenu="none"
                      hidden="true"
                      />
-#ifdef MOZ_ML
-      <toolbarbutton id="appMenu-chats-history-button"
-                     class="subviewbutton"
-                     data-l10n-id="menu-history-chats"
-                     command="Tools:ChatsHistory"/>
-#endif
       <toolbarbutton id="appMenu-downloads-button"
                      class="subviewbutton"
                      data-l10n-id="appmenuitem-downloads"
                      key="key_openDownloads"
                      command="Tools:Downloads"/>
-#ifdef MOZ_PASSWORD_MANAGER
-      <toolbarbutton id="appMenu-passwords-button"
-                     class="subviewbutton"
-                     data-l10n-id="appmenuitem-passwords"
-                     />
-#endif
       <toolbarbutton id="appMenu-extensions-themes-button"
                      class="subviewbutton"
                      data-l10n-id="appmenuitem-extensions-and-themes"
@@ -177,12 +144,6 @@
                      data-l10n-id="appmenuitem-save-page"
                      key="key_savePage"
                      command="Browser:SavePage"/>
-#ifdef MOZ_ML
-      <toolbarbutton id="appMenu-translate-button"
-                     class="subviewbutton"
-                     data-l10n-id="appmenuitem-translate"
-                     command="cmd_translate"/>
-#endif
       <toolbarbutton id="appMenu-find-button2"
                      class="subviewbutton"
                      data-l10n-id="appmenuitem-find-in-page"
@@ -216,9 +177,6 @@
       <toolbarbutton id="appMenu-settings-button"
                      class="subviewbutton"
                      data-l10n-id="appmenuitem-settings"
-#ifdef XP_MACOSX
-                     key="key_preferencesCmdMac"
-#endif
                      />
       <toolbarbutton id="appMenu-more-button2"
                      class="subviewbutton subviewbutton-nav"
@@ -237,14 +195,12 @@
                      command="cmd_openReferrals"
                      type="open-to-new"
                      hidden="true"/>
-#ifndef XP_MACOSX
       <toolbarseparator/>
       <toolbarbutton id="appMenu-quit-button2"
                      class="subviewbutton"
                      data-l10n-id="appmenuitem-exit2"
                      key="key_quitApplication"
                      command="cmd_quitApplication"/>
-#endif
     </vbox>
   </panelview>
 
@@ -292,12 +248,6 @@
                    key="showAllHistoryKb"
                    command="Browser:ShowAllHistory"
                    />
-#ifdef MOZ_SERVICES_SYNC
-    <html:sync-promo id="PanelUI-history-sync-promo"
-                     promo-type="history"
-                     closemenu="none"
-                     hidden="true"/>
-#endif
   </panelview>
 
   <panelview id="PanelUI-profiles"
@@ -368,12 +318,6 @@
                    class="subviewbutton panel-subview-footer-button"
                    command="Browser:ShowAllBookmarks"
                    />
-#ifdef MOZ_SERVICES_SYNC
-    <html:sync-promo id="PanelUI-bookmarks-sync-promo"
-                     promo-type="bookmarks"
-                     closemenu="none"
-                     hidden="true"/>
-#endif
   </panelview>
 
   <panelview id="PanelUI-profiler"
@@ -508,18 +452,6 @@
                      class="subviewbutton"
                      data-l10n-id="appmenu-customizetoolbar"
                      command="cmd_CustomizeToolbars"/>
-#ifdef MOZ_ML
-      <toolbarbutton id="appmenu-abouttranslations-button"
-                     class="subviewbutton"
-                     data-l10n-id="appmenu-abouttranslations"
-                     command="cmd_openAboutTranslations"/>
-#endif
-#ifdef MOZ_PDFJS
-      <toolbarbutton id="appmenu-edit-pdf-button"
-                     class="subviewbutton"
-                     data-l10n-id="appmenu-edit-pdf"
-                     command="cmd_editPDF"/>
-#endif
       <toolbarseparator/>
       <html:h2 id="appmenu-developer-tools"
           data-l10n-id="appmenu-developer-tools-subheader"
@@ -675,9 +607,6 @@
 
   <panelview id="PanelUI-fxa" class="PanelUI-subView">
     <vbox id="PanelUI-fxa-menu" class="panel-subview-body">
-      <toolbaritem id="PanelUI-fxa-menu-message"
-                   closemenu="none">
-      </toolbaritem>
       <hbox id="PanelUI-fxa-menu-signed-out-card"
             align="center"
             hidden="true">
@@ -786,46 +715,6 @@
       <vbox id="PanelUI-fxa-menu-profile-buttons" hidden="true"/>
       <toolbarseparator id="PanelUI-fxa-menu-profiles-separator" hidden="true"/>
       <label id="PanelUI-fxa-menu-secure-sync-header" crop="end" class="subview-subheader" data-l10n-id="appmenu-secure-sync-header" hidden="true"/>
-#if defined(MOZ_MORE_FROM_MOZILLA) || defined(MOZ_FIREFOX_RELAY)
-      <!-- updateCTAPanel will control if we show this panel -->
-      <vbox id="PanelUI-fxa-cta-menu" hidden="true">
-        <toolbarseparator id="PanelUI-fxa-menu-privacy-tools-separator" hidden="true"/>
-        <label crop="end" class="subview-subheader" data-l10n-id="appmenu-other-protection-header3" />
-#ifdef MOZ_MORE_FROM_MOZILLA
-        <toolbarbutton id="PanelUI-fxa-menu-monitor-button" class="fxa-cta-button subviewbutton subviewbutton-iconic">
-          <hbox align="center">
-            <image class="PanelUI-fxa-menu-monitor-button ctaMenuLogo" role="presentation" />
-            <vbox flex="1">
-              <label class="cta-menu-title" crop="end" data-l10n-id="appmenuitem-monitor-title2" />
-              <label class="cta-menu-description text-deemphasized" crop="end" data-l10n-id="appmenuitem-monitor-description2" />
-            </vbox>
-          </hbox>
-        </toolbarbutton>
-#endif
-#ifdef MOZ_FIREFOX_RELAY
-        <toolbarbutton id="PanelUI-fxa-menu-relay-button" class="fxa-cta-button subviewbutton subviewbutton-iconic">
-          <hbox align="center">
-            <image class="PanelUI-fxa-menu-relay-button ctaMenuLogo" role="presentation" />
-            <vbox flex="1">
-              <label class="cta-menu-title" crop="end" data-l10n-id="appmenuitem-relay-title2" />
-              <label class="cta-menu-description text-deemphasized" crop="end" data-l10n-id="appmenuitem-relay-description2" />
-            </vbox>
-          </hbox>
-        </toolbarbutton>
-#endif
-#ifdef MOZ_MORE_FROM_MOZILLA
-        <toolbarbutton id="PanelUI-fxa-menu-vpn-button" class="fxa-cta-button subviewbutton subviewbutton-iconic">
-          <hbox align="center">
-            <image class="PanelUI-fxa-menu-vpn-button ctaMenuLogo" role="presentation" />
-            <vbox flex="1">
-              <label class="cta-menu-title" crop="end" data-l10n-id="appmenuitem-vpn-title2" />
-              <label class="cta-menu-description text-deemphasized" crop="end" data-l10n-id="appmenuitem-vpn-description5" />
-            </vbox>
-          </hbox>
-        </toolbarbutton>
-#endif
-      </vbox>
-#endif
     </vbox>
   </panelview>
 
@@ -1066,104 +955,6 @@
 #include ../../components/remotecontrol/content/remoteControlPanel.inc.xhtml
 #endif
 
-#ifdef MOZ_CONTENT_ANALYSIS
-  <panelview id="content-analysis-panel" class="PanelUI-subView" role="document" mainview-with-header="true">
-    <vbox id="content-analysis-panel-container" role="alertdialog" aria-labelledby="content-analysis-header">
-      <hbox class="panel-header">
-        <html:h1 id="content-analysis-header" data-l10n-id="content-analysis-panel-title2"/>
-      </hbox>
-      <description id="content-analysis-panel-description">
-        <html:a is="moz-support-link"
-                data-l10n-name="info"
-                class="learnMore"
-                support-page="data-loss-prevention"/>
-      </description>
-    </vbox>
-  </panelview>
-
-#endif
-#ifdef MOZ_FXA
-  <panelview id="PanelUI-ipprotection"
-             class="PanelUI-subView"
-             mainview-with-header="true"
-             has-custom-header="true">
-    <hbox id="PanelUI-ipprotection-header"
-         class="panel-header panel-header-with-info-button">
-        <html:h1>
-          <html:span id="ipprotection-header-content"
-                     data-l10n-id="ipprotection-title"></html:span>
-          <html:moz-badge
-            id="ipprotection-experiment-badge"
-            data-l10n-id="ipprotection-experiment-badge"
-          ></html:moz-badge>
-        </html:h1>
-        <html:moz-button
-          id="ipprotection-header-button"
-          class="panel-info-button"
-          data-captures-focus="true"
-          type="ghost"
-          iconsrc="chrome://global/skin/icons/info.svg"
-          size="small"
-          data-l10n-id="ipprotection-help-button">
-        </html:moz-button>
-    </hbox>
-    <toolbarseparator/>
-    <vbox id="PanelUI-ipprotection-content" class="panel-subview-body"/>
-  </panelview>
-
-  <panelview id="PanelUI-ipprotection-locations"
-             class="PanelUI-subView"
-             data-l10n-id="ipprotection-locations-subview"
-             data-l10n-attrs="title">
-    <hbox id="PanelUI-ipprotection-locations-header"
-         class="panel-header">
-      <html:h1>
-        <html:span></html:span>
-      </html:h1>
-    </hbox>
-    <toolbarseparator/>
-    <vbox id="PanelUI-ipprotection-locations-content" class="panel-subview-body"/>
-  </panelview>
-
-#endif
-#ifdef MOZ_ML
-  <panelview id="ai-window-toggle-view" class="PanelUI-subView">
-    <vbox class="panel-subview-body">
-      <toolbarbutton id="ai-window-switch-classic"
-                    class="subviewbutton"
-                    type="radio"
-                    hidden="true"
-                    data-l10n-attrs="label">
-        <image class="toolbarbutton-icon"/>
-        <vbox>
-          <label class="toolbarbutton-text"
-                data-l10n-id="ai-window-toggleview-switch-classic" crop="end"/>
-          <label class="ai-window-switch-description toolbarbutton-text"
-                data-l10n-id="ai-window-toggleview-switch-classic-description" crop="end"/>
-        </vbox>
-      </toolbarbutton>
-      <toolbarbutton id="ai-window-switch-ai"
-                    class="subviewbutton"
-                    type="radio"
-                    hidden="true"
-                    data-l10n-attrs="label"
-                    aria-describedby="ai-window-switch-ai-badge">
-        <image class="toolbarbutton-icon"/>
-        <vbox>
-          <hbox>
-            <label class="toolbarbutton-text"
-                  data-l10n-id="ai-window-toggleview-switch-ai" crop="end"/>
-            <html:moz-badge id="ai-window-switch-ai-badge"
-                  type="beta"/>
-          </hbox>
-          <label class="ai-window-switch-description toolbarbutton-text"
-                data-l10n-id="ai-window-toggleview-switch-ai-description" crop="end"/>
-        </vbox>
-      </toolbarbutton>
-    </vbox>
-  </panelview>
-
-#endif
   <panelview id="appMenu-tabGroupsListView" class="PanelUI-subView">
     <vbox class="panel-subview-body">
       <html:tab-groups-list/>

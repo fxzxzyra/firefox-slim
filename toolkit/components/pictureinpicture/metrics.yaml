@@ -198,12 +198,6 @@ pictureinpicture:
         description: >
           True when urlbar button opens the disable PiP dialog
         type: boolean
-      callout:
-        description: >
-          Boolean. True if PiP is being shown for the first time within 48 hours of a feature callout message highlighting the urlbar toggle.
-
-        type: boolean
-
   opened_method_context_menu:
     type: event
     description: >

@@ -25,7 +25,7 @@ function resolve(host) {
         host,
         Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
         0,
-        null, // resolverInfo
+        -1, // port
         {
           onLookupComplete(inRequest, inRecord, inStatus) {
             resolvePromise({

@@ -27,11 +27,7 @@
 #include "../util-internal.h"
 #include "event2/event-config.h"
 
-#ifdef _WIN32
-#include <winsock2.h>
-#else
 #include <unistd.h>
-#endif
 #include <sys/types.h>
 #include <sys/stat.h>
 #ifdef EVENT__HAVE_SYS_TIME_H
@@ -108,4 +104,3 @@ main(int argc, char **argv)
 	event_base_free(base);
 	return 0;
 }
-

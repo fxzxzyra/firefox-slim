@@ -182,31 +182,6 @@ const heuristics = [
     },
   },
   {
-    name: "hasSavedLogin",
-    setup_com: async () => {
-      // add .com to the password manager
-      let LoginInfo = new Components.Constructor(
-        "@mozilla.org/login-manager/loginInfo;1",
-        Ci.nsILoginInfo,
-        "init"
-      );
-      await Services.logins.addLoginAsync(
-        new LoginInfo(COM_ORIGIN, "", null, "username", "password", "", "")
-      );
-
-      // Init login detection service to trigger fetching logins
-      let loginDetection = Cc[
-        "@mozilla.org/login-detection-service;1"
-      ].getService(Ci.nsILoginDetectionService);
-      loginDetection.init();
-
-      await TestUtils.waitForCondition(() => {
-        let x = loginDetection.isLoginsLoaded();
-        return x;
-      }, "waiting for loading logins from the password manager");
-    },
-  },
-  {
     name: "isLoggedIn",
     setup_com: async () => {
       let p = new Promise(resolve => {
@@ -245,7 +220,6 @@ async function do_tests(expected) {
     info(`Starting ${heuristic.name} test`);
     // Clear all site-specific data, as we don't want to have any high-value site
     // permissions from any previous iterations.
-    await Services.logins.removeAllLoginsAsync();
     await new Promise(resolve =>
       Services.clearData.deleteData(Ci.nsIClearDataService.CLEAR_ALL, resolve)
     );

@@ -4200,25 +4200,6 @@ void nsDisplayBackgroundColor::Paint(nsDisplayListBuilder* aBuilder,
     return;
   }
 
-#if 0
-  // See https://bugzilla.mozilla.org/show_bug.cgi?id=1148418#c21 for why this
-  // results in a precision induced rounding issue that makes the rect one
-  // pixel shorter in rare cases. Disabled in favor of the old code for now.
-  // Note that the pref layout.css.devPixelsPerPx needs to be set to 1 to
-  // reproduce the bug.
-  //
-  // TODO:
-  // This new path does not include support for background-clip:text; need to
-  // be fixed if/when we switch to this new code path.
-
-  DrawTarget& aDrawTarget = *aCtx->GetDrawTarget();
-
-  Rect rect = NSRectToSnappedRect(mBackgroundRect,
-                                  mFrame->PresContext()->AppUnitsPerDevPixel(),
-                                  aDrawTarget);
-  ColorPattern color(ToDeviceColor(mColor));
-  aDrawTarget.FillRect(rect, color);
-#else
   gfxContext* ctx = aCtx;
   gfxRect bounds = nsLayoutUtils::RectToGfxRect(
       mBackgroundRect, mFrame->PresContext()->AppUnitsPerDevPixel());
@@ -4247,7 +4228,6 @@ void nsDisplayBackgroundColor::Paint(nsDisplayListBuilder* aBuilder,
   ctx->NewPath();
   ctx->SnappedRectangle(bounds);
   ctx->Fill();
-#endif
 }
 
 nsRegion nsDisplayBackgroundColor::GetOpaqueRegion(
@@ -5899,15 +5879,9 @@ bool nsDisplayFixedPosition::UpdateScrollData(
 }
 
 bool nsDisplayFixedPosition::ShouldGetFixedAnimationId() {
-#if defined(MOZ_WIDGET_ANDROID)
-  return mFrame->PresContext()->IsRootContentDocumentCrossProcess() &&
-         nsLayoutUtils::ScrollIdForRootScrollFrame(mFrame->PresContext()) ==
-             GetScrollTargetId();
-#else
   return HasDynamicToolbar() &&
          (nsLayoutUtils::ScrollIdForRootScrollFrame(mFrame->PresContext()) ==
           GetScrollTargetId());
-#endif
 }
 
 void nsDisplayFixedPosition::WriteDebugInfo(std::stringstream& aStream) {

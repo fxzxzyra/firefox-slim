@@ -65,13 +65,6 @@ bool LoadLoadableRoots(const nsCString& dir);
 bool LoadLoadableRootsFromXul();
 
 /**
- * Loads the OS client certs module.
- *
- * @return true if the module was successfully loaded, false otherwise.
- */
-bool LoadOSClientCertsModule();
-
-/**
  * Loads the remote certs module.
  *
  * @return true if the module was successfully loaded, false otherwise.

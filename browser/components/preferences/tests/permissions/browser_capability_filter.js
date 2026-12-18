@@ -4,9 +4,6 @@
 
 "use strict";
 
-const ONBOARDING_MESSAGE_MASK_PREF =
-  "browser.ipProtection.onboardingMessageMask";
-
 /**
  * Opens the dialog for a specified permission type with a set capabilityFilter.
  *
@@ -181,9 +178,7 @@ function cleanupPermissions(permissionType) {
  * permissions with DENY_ACTION capability.
  */
 add_task(async function test_filter_dialog_DENY_ACTION_only() {
-  // capabilityFilter isn't exclusive to any permission type.
-  // Let's use ipp-vpn as an example to test the filter.
-  const permissionType = "ipp-vpn";
+  const permissionType = "popup";
   const capabilityFilter = Ci.nsIPermissionManager.DENY_ACTION;
 
   let sites = getMockSiteOrigins(permissionType, capabilityFilter);
@@ -195,9 +190,6 @@ add_task(async function test_filter_dialog_DENY_ACTION_only() {
   );
 
   cleanupPermissions(permissionType);
-  // Since we're using ipp-vpn for this test, clear any prefs related to the permission.
-  // We can remove this line if we change the permission type.
-  Services.prefs.clearUserPref(ONBOARDING_MESSAGE_MASK_PREF);
 });
 
 /**
@@ -205,9 +197,7 @@ add_task(async function test_filter_dialog_DENY_ACTION_only() {
  * permissions with ALLOW_ACTION capability.
  */
 add_task(async function test_filter_dialog_ALLOW_ACTION_only() {
-  // capabilityFilter isn't exclusive to any permission type.
-  // Let's use ipp-vpn as an example to test the filter.
-  const permissionType = "ipp-vpn";
+  const permissionType = "popup";
   const capabilityFilter = Ci.nsIPermissionManager.ALLOW_ACTION;
 
   let sites = getMockSiteOrigins(permissionType, capabilityFilter);
@@ -219,7 +209,4 @@ add_task(async function test_filter_dialog_ALLOW_ACTION_only() {
   );
 
   cleanupPermissions(permissionType);
-  // Since we're using ipp-vpn for this test, clear any prefs related to the permission.
-  // We can remove this line if we change the permission type.
-  Services.prefs.clearUserPref(ONBOARDING_MESSAGE_MASK_PREF);
 });

@@ -26,12 +26,7 @@
 #include "util-internal.h"
 #include "event2/event-config.h"
 
-#ifdef _WIN32
-#include <winsock2.h>
-#include <windows.h>
-#else
 #include <unistd.h>
-#endif
 
 #include <stdio.h>
 #include <event2/event.h>
@@ -40,12 +35,7 @@
 static void
 sock_perror(const char *s)
 {
-#ifdef _WIN32
-	const char *err = evutil_socket_error_to_string(EVUTIL_SOCKET_ERROR());
-	fprintf(stderr, "%s: %s\n", s, err);
-#else
 	perror(s);
-#endif
 }
 
 static void
@@ -78,20 +68,8 @@ main(int argc, char **argv)
 	struct event_base *base;
 	struct timeval now;
 
-#ifdef _WIN32
-	WORD wVersionRequested;
-	WSADATA wsaData;
 
-	wVersionRequested = MAKEWORD(2, 2);
-
-	WSAStartup(wVersionRequested, &wsaData);
-#endif
-
-#ifdef _WIN32
-#define LOCAL_SOCKETPAIR_AF AF_INET
-#else
 #define LOCAL_SOCKETPAIR_AF AF_UNIX
-#endif
 
 	if (evutil_make_internal_pipe_(pair1) < 0 ||
 	    evutil_make_internal_pipe_(pair2) < 0) {
@@ -176,4 +154,3 @@ main(int argc, char **argv)
 
 	return 0;
 }
-

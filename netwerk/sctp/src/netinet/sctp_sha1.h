@@ -68,11 +68,6 @@ struct sctp_sha1_context {
 #endif
 };
 
-#if (defined(__APPLE__)  && !defined(__Userspace__) && defined(KERNEL))
-#ifndef _KERNEL
-#define _KERNEL
-#endif
-#endif
 
 #if defined(_KERNEL) || defined(__Userspace__)
 

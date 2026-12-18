@@ -24,10 +24,6 @@
 #include "nsThreadUtils.h"
 #include "source-repo.h"
 
-#ifdef MOZ_WIDGET_ANDROID
-#  include "mozilla/layers/AndroidHardwareBuffer.h"
-#endif
-
 static mozilla::LazyLogModule sWrDLLog("wr.dl");
 #define WRDL_LOG(...) \
   MOZ_LOG(sWrDLLog, LogLevel::Debug, ("WRDL(%p): " __VA_ARGS__))
@@ -237,7 +233,6 @@ RefPtr<WebRenderAPI::CreatePromise> WebRenderAPI::Create(
 
         wr::DocumentHandle* docHandle = nullptr;
         int32_t maxTextureSize = 0;
-        layers::SyncHandle syncHandle = {};
 
         // Only allow the panic on GL error functionality in nightly builds,
         // since it (deliberately) crashes the GPU process if any GL call
@@ -292,11 +287,6 @@ RefPtr<WebRenderAPI::CreatePromise> WebRenderAPI::Create(
         }
 
         bool limitSdrYuvExternalComposites = false;
-#ifdef XP_WIN
-        // Limit SDR YUV external compositing on non-Intel hardware adapters.
-        limitSdrYuvExternalComposites =
-            !swgl && !gfx::gfxVars::AdapterVendorID().EqualsLiteral("0x8086");
-#endif
 
         if (!wr_window_new(
                 aWindowId, aSize.width, aSize.height,
@@ -361,26 +351,11 @@ RefPtr<WebRenderAPI::CreatePromise> WebRenderAPI::Create(
           wr_renderer_set_external_image_handler(wrRenderer, &handler);
         }
 
-        if (renderer) {
-          layers::SyncObjectHost* syncObj = renderer->GetSyncObject();
-          if (syncObj) {
-            syncHandle = syncObj->GetSyncHandle();
-          }
-        }
-
         renderThread->AddRenderer(aWindowId, std::move(renderer));
 
         // Kick off shader warmup, outside this Create task so that any threads
         // which block on the WebRenderAPI work can proceed immediately.
         renderThread->BeginShaderWarmupIfNeeded();
-
-#ifdef XP_DARWIN
-        wr::ImageBufferKind ioSurfaceImageKind = wr::ImageBufferKind::Texture2D;
-        if (gl && gl->GetPreferredMacIOSurfaceTextureTarget() ==
-                      LOCAL_GL_TEXTURE_RECTANGLE) {
-          ioSurfaceImageKind = wr::ImageBufferKind::TextureRect;
-        }
-#endif
 
         const WebRenderCapabilities capabilities{
             .mBackendType = backend,
@@ -391,12 +366,9 @@ RefPtr<WebRenderAPI::CreatePromise> WebRenderAPI::Create(
             .mUseLayerCompositor = useLayerCompositor,
             .mUseTripleBuffering = useTripleBuffering,
             .mSupportsExternalBufferTextures = supportsExternalBufferTextures,
-#ifdef XP_DARWIN
-            .mIOSurfaceImageKind = ioSurfaceImageKind,
-#endif
         };
         RefPtr<WebRenderAPI> api =
-            new WebRenderAPI(docHandle, aWindowId, capabilities, syncHandle);
+            new WebRenderAPI(docHandle, aWindowId, capabilities);
         return CreatePromise::CreateAndResolve(std::move(api), __func__);
       });
 }
@@ -406,7 +378,7 @@ already_AddRefed<WebRenderAPI> WebRenderAPI::Clone() {
   wr_api_clone(mDocHandle, &docHandle);
 
   RefPtr<WebRenderAPI> renderApi =
-      new WebRenderAPI(docHandle, mId, mCapabilities, mSyncHandle, this, this);
+      new WebRenderAPI(docHandle, mId, mCapabilities, this, this);
 
   return renderApi.forget();
 }
@@ -417,14 +389,12 @@ wr::WrIdNamespace WebRenderAPI::GetNamespace() {
 
 WebRenderAPI::WebRenderAPI(wr::DocumentHandle* aHandle, wr::WindowId aId,
                            WebRenderCapabilities aCapabilities,
-                           layers::SyncHandle aSyncHandle,
                            wr::WebRenderAPI* aRootApi,
                            wr::WebRenderAPI* aRootDocumentApi)
     : mDocHandle(aHandle),
       mId(aId),
       mCapabilities(std::move(aCapabilities)),
       mCaptureSequence(false),
-      mSyncHandle(aSyncHandle),
       mRendererDestroyed(false),
       mRootApi(aRootApi),
       mRootDocumentApi(aRootDocumentApi) {}
@@ -1013,51 +983,6 @@ RefPtr<WebRenderAPI::EndRecordingPromise> WebRenderAPI::EndRecording() {
   RunOnRenderThread(std::move(event));
   return promise;
 }
-
-#ifdef MOZ_WIDGET_ANDROID
-RefPtr<WebRenderAPI::ScreenPixelsPromise> WebRenderAPI::RequestScreenPixels(
-    gfx::IntRect aSourceRect,
-    RefPtr<layers::AndroidHardwareBuffer> aHardwareBuffer) {
-  class ScreenshotEvent final : public RendererEvent {
-   public:
-    explicit ScreenshotEvent(
-        gfx::IntRect aSourceRect,
-        RefPtr<layers::AndroidHardwareBuffer> aHardwareBuffer,
-        RefPtr<ScreenPixelsPromise::Private> aPromise)
-        : mSourceRect(aSourceRect),
-          mHardwareBuffer(std::move(aHardwareBuffer)),
-          mPromise(aPromise) {
-      MOZ_COUNT_CTOR(ScreenshotEvent);
-    }
-
-    MOZ_COUNTED_DTOR(ScreenshotEvent);
-
-    void Run(RenderThread& aRenderThread, WindowId aWindowId) override {
-      RendererOGL* const renderer = aRenderThread.GetRenderer(aWindowId);
-      if (!renderer) {
-        mPromise->Reject(NS_ERROR_FAILURE, __func__);
-        return;
-      }
-      renderer->RequestScreenPixels(mSourceRect, std::move(mHardwareBuffer))
-          ->ChainTo(mPromise.forget(), __func__);
-    }
-
-    const char* Name() override { return "ScreenshotEvent"; }
-
-   private:
-    const gfx::IntRect mSourceRect;
-    RefPtr<layers::AndroidHardwareBuffer> mHardwareBuffer;
-    RefPtr<ScreenPixelsPromise::Private> mPromise;
-  };
-
-  auto promise = MakeRefPtr<ScreenPixelsPromise::Private>(__func__);
-  auto event = std::make_unique<ScreenshotEvent>(
-      aSourceRect, std::move(aHardwareBuffer), promise);
-
-  RenderThread::Get()->PostEvent(mId, std::move(event));
-  return promise;
-}
-#endif
 
 void TransactionBuilder::Clear() { wr_resource_updates_clear(mTxn); }
 

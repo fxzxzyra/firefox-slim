@@ -4,7 +4,6 @@
 "use strict";
 
 const SECTION_PREF = "browser.preferences.notifications-section.enabled";
-const CLOSED_DELIVERY_PREF = "app.backgroundNotifications.helper.available";
 
 // The www. prefix is stripped for display, so these sort alpha, beta, gamma.
 const SITES = [
@@ -344,25 +343,6 @@ add_task(async function test_empty_state() {
   for (let [origin, capability] of SITES) {
     addPermission(origin, capability);
   }
-});
-
-add_task(async function test_state_label_with_closed_delivery() {
-  await SpecialPowers.pushPrefEnv({ set: [[CLOSED_DELIVERY_PREF, true]] });
-
-  let { tab, control } = await openNotificationsPane();
-
-  Assert.deepEqual(
-    getStateL10nIds(getTestRows(control)),
-    [
-      "notifications-state-never",
-      "notifications-state-always",
-      "notifications-state-always",
-    ],
-    "Allowed sites read Always where closed-browser delivery is available"
-  );
-
-  BrowserTestUtils.removeTab(tab);
-  await SpecialPowers.popPrefEnv();
 });
 
 // Last, because the permission manager refuses to remove EXPIRE_POLICY

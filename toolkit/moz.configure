@@ -2,57 +2,6 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-option("--disable-contentanalysis", help="Do not build enterprise content analysis")
-moz_content_analysis = depends("--enable-contentanalysis")(lambda value: bool(value))
-set_config("MOZ_CONTENT_ANALYSIS", moz_content_analysis)
-set_define("MOZ_CONTENT_ANALYSIS", True, when=moz_content_analysis)
-
-option("--disable-addon-recommendations", help="Do not build add-on discovery and recommendations")
-moz_addon_recommendations = depends("--enable-addon-recommendations")(lambda value: bool(value))
-set_config("MOZ_ADDON_RECOMMENDATIONS", moz_addon_recommendations)
-set_define("MOZ_ADDON_RECOMMENDATIONS", True, when=moz_addon_recommendations)
-
-option("--disable-form-autofill", help="Do not build personal-data form autofill")
-moz_form_autofill = depends("--enable-form-autofill")(lambda value: bool(value))
-set_config("MOZ_FORM_AUTOFILL", moz_form_autofill)
-set_define("MOZ_FORM_AUTOFILL", True, when=moz_form_autofill)
-
-# Browser machine learning and on-device inference.
-option("--disable-ml", help="Do not build browser machine learning features")
-moz_ml = depends("--enable-ml")(lambda value: bool(value))
-set_config("MOZ_ML", moz_ml)
-set_define("MOZ_ML", True, when=moz_ml)
-
-imply_option("--enable-pdfjs", False, reason="--disable-ml", when=~moz_ml)
-option("--disable-pdfjs", help="Do not build the built-in PDF viewer")
-moz_pdfjs = depends("--enable-pdfjs")(lambda value: bool(value))
-set_config("MOZ_PDFJS", moz_pdfjs)
-set_define("MOZ_PDFJS", True, when=moz_pdfjs)
-
-option("--disable-password-manager", help="Do not build the built-in password manager")
-moz_password_manager = depends("--enable-password-manager")(lambda value: bool(value))
-set_config("MOZ_PASSWORD_MANAGER", moz_password_manager)
-set_define("MOZ_PASSWORD_MANAGER", True, when=moz_password_manager)
-
-@depends(moz_password_manager, moz_form_autofill)
-def moz_credential_storage(password_manager, form_autofill):
-    return password_manager or form_autofill
-
-set_config("MOZ_CREDENTIAL_STORAGE", moz_credential_storage)
-set_define("MOZ_CREDENTIAL_STORAGE", True, when=moz_credential_storage)
-
-imply_option("--enable-firefox-relay", False, reason="--disable-password-manager", when=~moz_password_manager)
-option("--disable-firefox-relay", help="Do not build Firefox Relay email masks")
-moz_firefox_relay = depends("--enable-firefox-relay")(lambda value: bool(value))
-set_config("MOZ_FIREFOX_RELAY", moz_firefox_relay)
-set_define("MOZ_FIREFOX_RELAY", True, when=moz_firefox_relay)
-
-imply_option("--enable-password-rules", False, reason="--disable-password-manager", when=~moz_password_manager)
-option("--disable-password-rules", help="Do not build site-specific password generation rules")
-moz_password_rules = depends("--enable-password-rules")(lambda value: bool(value))
-set_config("MOZ_PASSWORD_RULES", moz_password_rules)
-set_define("MOZ_PASSWORD_RULES", True, when=moz_password_rules)
-
 # App-specific project settings
 
 
@@ -958,39 +907,6 @@ def freetype2_combined_info(fontconfig_info, freetype2_info):
 set_define("MOZ_HAVE_FREETYPE2", depends_if(freetype2_info)(lambda _: True))
 
 
-# Apple platform decoder support
-# ==============================================================
-@depends(toolkit)
-def applemedia(toolkit):
-    if toolkit in ("cocoa", "uikit"):
-        return True
-
-
-set_config("MOZ_APPLEMEDIA", applemedia)
-set_define("MOZ_APPLEMEDIA", applemedia)
-
-
-# Windows Media Foundation support
-# ==============================================================
-@depends(target)
-def wmf(target):
-    return target.os == "WINNT"
-
-
-@depends(artifact_builds, c_compiler, when=wmf)
-def wmfmediaengine(artifact_builds, c_compiler):
-    if c_compiler:
-        return c_compiler.type == "clang-cl"
-    return bool(artifact_builds)
-
-
-set_config("MOZ_WMF", True, when=wmf)
-set_define("MOZ_WMF", True, when=wmf)
-
-set_config("MOZ_WMF_MEDIA_ENGINE", True, when=wmfmediaengine)
-set_define("MOZ_WMF_MEDIA_ENGINE", True, when=wmfmediaengine)
-
-
 # FFmpeg H264/AAC Decoding Support
 # ==============================================================
 @depends(target)
@@ -1080,27 +996,10 @@ set_define("MOZ_OMX", openmax)
 
 # EME Support
 # ==============================================================
-@depends(target, wmf)
-def eme_choices(target, wmf):
-    if (
-        target.kernel in ("WINNT", "Linux")
-        and target.os != "Android"
-        and target.cpu in ("x86", "x86_64")
-    ):
-        if wmf:
-            return ("widevine", "wmfcdm")
+@depends(target)
+def eme_choices(target):
+    if target.cpu in ("x86", "x86_64"):
         return ("widevine",)
-    if target.kernel == "WINNT" and target.cpu == "aarch64":
-        return ("widevine",)
-    if target.os in ("OSX"):
-        return ("widevine",)
-
-
-# Widevine is enabled by default in desktop browser builds.
-@depends(build_project, eme_choices)
-def eme_default(build_project, choices):
-    if build_project == "browser":
-        return choices
 
 
 option(
@@ -1121,18 +1020,6 @@ def eme_modules(value):
 # Fallback to an empty list when eme_choices is empty, setting eme_modules to
 # None.
 set_config("MOZ_EME_MODULES", eme_modules | dependable([]))
-
-
-# Media Foundation CDM support
-# ==============================================================
-@depends(eme_modules, when=wmfmediaengine)
-def wmfcdm(modules):
-    if "wmfcdm" in modules:
-        return True
-
-
-set_config("MOZ_WMF_CDM", True, when=wmfcdm)
-set_define("MOZ_WMF_CDM", True, when=wmfcdm)
 
 
 option(
@@ -1190,19 +1077,8 @@ set_config("MOZ_PACKAGER_MINIFY", True, when=enable_minify.properties)
 set_config("MOZ_PACKAGER_MINIFY_JS", True, when=enable_minify.js)
 
 
-@depends(target_is_android, "--enable-debug", milestone.is_nightly)
-def enable_minify_pdfjs_default(is_android, debug, is_nightly):
-    return is_android and not debug and not is_nightly
 
 
-with only_when(moz_pdfjs):
-    option(
-        name="--enable-minify-pdfjs",
-        help="Enable minification of PDF.js JavaScript files during packaging",
-        default=enable_minify_pdfjs_default,
-    )
-
-    set_config("MOZ_PACKAGER_MINIFY_PDFJS", True, when="--enable-minify-pdfjs")
 
 
 @depends(toolkit)
@@ -1224,23 +1100,8 @@ project_flag(
     set_as_define=True,
 )
 
-project_flag(
-    "MOZ_NORMANDY",
-    help="Enable Normandy recipe runner",
-    set_as_define=True,
-)
 
-project_flag(
-    "MOZ_SERVICES_SYNC",
-    help="Build Sync Services if required",
-    set_as_define=True,
-)
 
-project_flag(
-    "MOZ_GECKOVIEW_HISTORY",
-    help="Enable Geckoview History instead of Places",
-    set_as_define=True,
-)
 
 project_flag(
     "MOZ_EXTRA_ERROR_DEFINITIONS",
@@ -1268,12 +1129,6 @@ project_flag(
 )
 
 
-@depends("MOZ_PLACES", "MOZ_GECKOVIEW_HISTORY")
-def check_places_and_geckoview_history(places, geckoview_history):
-    if places and geckoview_history:
-        die("Cannot use MOZ_GECKOVIEW_HISTORY alongside MOZ_PLACES.")
-    if not places and not geckoview_history:
-        die("One of MOZ_GECKOVIEW_HISTORY or MOZ_PLACES must be set.")
 
 
 option(
@@ -1731,244 +1586,241 @@ with only_when(compile_environment & depends(target.os)(lambda os: os != "WINNT"
 
 # Elfhack
 # ==============================================================
-with only_when("--enable-compile-environment"):
-
-    @depends(host, target)
-    def has_elfhack(host, target):
-        return (
-            target.kernel == "Linux"
-            and host.kernel == "Linux"
-            and target.cpu in ("arm", "aarch64", "x86", "x86_64")
-        )
-
-    option(
-        "--disable-elf-hack",
-        nargs="?",
-        choices=("legacy", "relr"),
-        help="{Enable|Disable} elf hacks",
-        when=has_elfhack,
+def has_elfhack(host, target):
+    return (
+        target.kernel == "Linux"
+        and host.kernel == "Linux"
+        and target.cpu in ("arm", "aarch64", "x86", "x86_64")
     )
 
-    @depends("--enable-elf-hack", when=has_elfhack)
-    def may_enable_legacy_elfhack(enable):
-        if enable and enable != ("relr",):
-            return enable
+option(
+    "--disable-elf-hack",
+    nargs="?",
+    choices=("legacy", "relr"),
+    help="{Enable|Disable} elf hacks",
+    when=has_elfhack,
+)
 
-    @depends("--enable-elf-hack", when=has_elfhack)
-    def may_enable_relrhack(enable):
-        if enable and enable != ("legacy",):
-            return enable
+@depends("--enable-elf-hack", when=has_elfhack)
+def may_enable_legacy_elfhack(enable):
+    if enable and enable != ("relr",):
+        return enable
 
-    option(
-        "--enable-packed-relative-relocs",
-        help="{Enable|Disable} packed relative relocations (RELR)",
-        when=target_has_linux_kernel,
-    )
+@depends("--enable-elf-hack", when=has_elfhack)
+def may_enable_relrhack(enable):
+    if enable and enable != ("legacy",):
+        return enable
 
-    @depends(
-        "--enable-packed-relative-relocs",
-        have_arc4random,
-        android_version,
-        when=target_has_linux_kernel,
-    )
-    def may_use_pack_relative_relocs(enable, have_arc4random, android_version):
-        # Packed relative relocations are only supported on Android since
-        # version 11 (API 30), in glibc since version 2.36, and in musl
-        # since version 1.2.4.
-        # glibc 2.36 also added the arc4random function, which is our proxy
-        # to detect this (or newer) version being used.
-        # When targetting those newer versions, we allow ourselves to use
-        # packed relative relocations rather than elfhack.
-        # However, on musl libc there's no such discovery option, so we add a
-        # separate flag to enable this feature regardless.
-        if enable:
-            return True
-        if not enable and enable.origin != "default":
-            return False
-        if android_version:
-            return android_version >= 30
-        return have_arc4random
+option(
+    "--enable-packed-relative-relocs",
+    help="{Enable|Disable} packed relative relocations (RELR)",
+    when=target_has_linux_kernel,
+)
 
-    @depends(
-        c_compiler,
-        extra_toolchain_flags,
-        linker_ldflags,
-        readelf,
-        when=may_use_pack_relative_relocs | may_enable_relrhack,
-    )
-    @checking("for -z pack-relative-relocs option to ld", bool)
-    @imports(_from="__builtin__", _import="FileNotFoundError")
-    @imports("os")
-    @imports("textwrap")
-    def has_pack_relative_relocs(
-        c_compiler,
-        extra_toolchain_flags,
-        linker_ldflags,
-        readelf,
-    ):
-        with create_temporary_file(suffix=".out") as path:
-            pack_rel_relocs = ["-Wl,-z,pack-relative-relocs"]
-            if (
-                try_invoke_compiler(
-                    # No configure_cache because it would not create the
-                    # expected output file.
-                    None,
-                    [c_compiler.compiler] + c_compiler.flags,
-                    c_compiler.language,
-                    # The resulting binary is expected to have relative
-                    # relocations, the `ptr` variable attempts to ensure
-                    # there is at least one. This requires the executable
-                    # being built as position independent.
-                    "int main() { return 0; }\nint (*ptr)() = main;",
-                    pack_rel_relocs
-                    + ["-pie", "-o", path]
-                    + extra_toolchain_flags
-                    + linker_ldflags,
-                    wrapper=c_compiler.wrapper,
-                    onerror=lambda: None,
-                )
-                is not None
-            ):
-                # BFD ld ignores options it doesn't understand. So check
-                # that we did get packed relative relocations (DT_RELR).
-                env = os.environ.copy()
-                env["LANG"] = "C"
-                dyn = check_cmd_output(readelf, "-d", path, env=env).splitlines()
-                tags = [
-                    int(l.split()[0], 16) for l in dyn if l.strip().startswith("0x")
-                ]
-                # Older versions of readelf don't know about DT_RELR but will
-                # still display the tag number.
-                if 0x23 in tags:
-                    needed = [l for l in dyn if l.split()[1:2] == ["(NEEDED)"]]
-                    is_glibc = any(l.endswith("[libc.so.6]") for l in needed)
-                    # The mold linker doesn't add a GLIBC_ABI_DT_RELR version
-                    # dependency, which ld.so doesn't like.
-                    # https://github.com/rui314/mold/issues/653#issuecomment-1670274638
-                    if is_glibc:
-                        versions = check_cmd_output(readelf, "-V", path, env=env)
-                        if "GLIBC_ABI_DT_RELR" in versions.split():
-                            return pack_rel_relocs
-                    else:
+@depends(
+    "--enable-packed-relative-relocs",
+    have_arc4random,
+    android_version,
+    when=target_has_linux_kernel,
+)
+def may_use_pack_relative_relocs(enable, have_arc4random, android_version):
+    # Packed relative relocations are only supported on Android since
+    # version 11 (API 30), in glibc since version 2.36, and in musl
+    # since version 1.2.4.
+    # glibc 2.36 also added the arc4random function, which is our proxy
+    # to detect this (or newer) version being used.
+    # When targetting those newer versions, we allow ourselves to use
+    # packed relative relocations rather than elfhack.
+    # However, on musl libc there's no such discovery option, so we add a
+    # separate flag to enable this feature regardless.
+    if enable:
+        return True
+    if not enable and enable.origin != "default":
+        return False
+    if android_version:
+        return android_version >= 30
+    return have_arc4random
+
+@depends(
+    c_compiler,
+    extra_toolchain_flags,
+    linker_ldflags,
+    readelf,
+    when=may_use_pack_relative_relocs | may_enable_relrhack,
+)
+@checking("for -z pack-relative-relocs option to ld", bool)
+@imports(_from="__builtin__", _import="FileNotFoundError")
+@imports("os")
+@imports("textwrap")
+def has_pack_relative_relocs(
+    c_compiler,
+    extra_toolchain_flags,
+    linker_ldflags,
+    readelf,
+):
+    with create_temporary_file(suffix=".out") as path:
+        pack_rel_relocs = ["-Wl,-z,pack-relative-relocs"]
+        if (
+            try_invoke_compiler(
+                # No configure_cache because it would not create the
+                # expected output file.
+                None,
+                [c_compiler.compiler] + c_compiler.flags,
+                c_compiler.language,
+                # The resulting binary is expected to have relative
+                # relocations, the `ptr` variable attempts to ensure
+                # there is at least one. This requires the executable
+                # being built as position independent.
+                "int main() { return 0; }\nint (*ptr)() = main;",
+                pack_rel_relocs
+                + ["-pie", "-o", path]
+                + extra_toolchain_flags
+                + linker_ldflags,
+                wrapper=c_compiler.wrapper,
+                onerror=lambda: None,
+            )
+            is not None
+        ):
+            # BFD ld ignores options it doesn't understand. So check
+            # that we did get packed relative relocations (DT_RELR).
+            env = os.environ.copy()
+            env["LANG"] = "C"
+            dyn = check_cmd_output(readelf, "-d", path, env=env).splitlines()
+            tags = [
+                int(l.split()[0], 16) for l in dyn if l.strip().startswith("0x")
+            ]
+            # Older versions of readelf don't know about DT_RELR but will
+            # still display the tag number.
+            if 0x23 in tags:
+                needed = [l for l in dyn if l.split()[1:2] == ["(NEEDED)"]]
+                is_glibc = any(l.endswith("[libc.so.6]") for l in needed)
+                # The mold linker doesn't add a GLIBC_ABI_DT_RELR version
+                # dependency, which ld.so doesn't like.
+                # https://github.com/rui314/mold/issues/653#issuecomment-1670274638
+                if is_glibc:
+                    versions = check_cmd_output(readelf, "-V", path, env=env)
+                    if "GLIBC_ABI_DT_RELR" in versions.split():
                         return pack_rel_relocs
+                else:
+                    return pack_rel_relocs
 
-    @depends(
-        has_pack_relative_relocs,
-        may_enable_legacy_elfhack,
-        may_enable_relrhack,
-        may_use_pack_relative_relocs,
-        when=has_pack_relative_relocs,
-    )
-    def pack_relative_relocs_flags(
-        flags,
-        may_enable_legacy_elfhack,
-        may_enable_relrhack,
-        may_use_pack_relative_relocs,
-    ):
-        # When relrhack is enabled, we don't pass the flag to the linker because
-        # relrhack will take care of it.
-        if may_enable_relrhack and may_enable_relrhack.origin != "default":
-            return None
-        # if elfhack is explicitly enabled instead of relrhack, we prioritize it
-        # over packed relative relocs.
-        if may_enable_legacy_elfhack and may_enable_legacy_elfhack.origin != "default":
-            return None
-        if may_use_pack_relative_relocs:
-            return flags
-
-    @depends(
-        select_linker,
-        pack_relative_relocs_flags,
-        has_pack_relative_relocs,
-        may_enable_legacy_elfhack,
-        may_enable_relrhack,
-        when=has_elfhack,
-    )
-    def which_elf_hack(
-        linker,
-        pack_relative_relocs_flags,
-        has_pack_relative_relocs,
-        may_enable_legacy_elfhack,
-        may_enable_relrhack,
-    ):
-        if pack_relative_relocs_flags:
-            return
-        if may_enable_relrhack:
-            if has_pack_relative_relocs:
-                return "relr"
-            elif (
-                may_enable_relrhack.origin != "default"
-                and not may_enable_legacy_elfhack
-            ):
-                die(
-                    "Cannot enable relrhack without linker support for -z pack-relative-relocs"
-                )
-        if may_enable_legacy_elfhack:
-            if linker and linker.KIND in ("lld", "mold"):
-                if may_enable_legacy_elfhack.origin != "default":
-                    die(
-                        f"Cannot enable elfhack with {linker.KIND}."
-                        " Use --enable-linker=bfd, --enable-linker=gold, or --disable-elf-hack"
-                    )
-            else:
-                return "legacy"
-
-    set_config(
-        "USE_ELF_HACK", True, when=depends(which_elf_hack)(lambda x: x == "legacy")
-    )
-
-    use_relrhack = depends(which_elf_hack)(lambda x: x == "relr")
-    set_config("RELRHACK", True, when=use_relrhack)
-
-    @depends(linker_ldflags, when=use_relrhack)
-    def relrhack_linker(linker_ldflags):
-        ld = "ld"
-        for flag in linker_ldflags:
-            if flag.startswith("-fuse-ld="):
-                ld = "ld." + flag[len("-fuse-ld=") :]
-        return ld
-
-    set_config("RELRHACK_LINKER", relrhack_linker)
-
-    @depends(c_compiler, relrhack_linker, when=use_relrhack)
-    def relrhack_real_linker(c_compiler, ld):
-        ld = check_cmd_output(
-            c_compiler.compiler, f"--print-prog-name={ld}", *c_compiler.flags
-        )
-        return ld.rstrip()
-
-    std_filesystem = host_cxx_compiler.try_run(
-        header="#include <filesystem>",
-        body='auto foo = std::filesystem::absolute("");',
-        flags=host_linker_ldflags,
-        when=use_relrhack,
-        onerror=lambda: None,
-    )
-
-    stdcxxfs = host_cxx_compiler.try_run(
-        header="#include <filesystem>",
-        body='auto foo = std::filesystem::absolute("");',
-        flags=depends(host_linker_ldflags)(
-            lambda flags: (flags or []) + ["-lstdc++fs"]
-        ),
-        check_msg="whether std::filesystem requires -lstdc++fs",
-        when=use_relrhack & depends(std_filesystem)(lambda x: not x),
-        onerror=lambda: None,
-    )
-
-    set_config("RELRHACK_LIBS", ["stdc++fs"], when=stdcxxfs)
-
-    @depends(build_environment, relrhack_real_linker, when=use_relrhack)
-    def relrhack_ldflags(build_env, ld):
-        flags = [
-            "-B",
-            os.path.join(build_env.topobjdir, "build", "unix", "elfhack"),
-        ]
-        if os.path.basename(ld) != ld:
-            flags.append(f"-Wl,--real-linker,{ld}")
+@depends(
+    has_pack_relative_relocs,
+    may_enable_legacy_elfhack,
+    may_enable_relrhack,
+    may_use_pack_relative_relocs,
+    when=has_pack_relative_relocs,
+)
+def pack_relative_relocs_flags(
+    flags,
+    may_enable_legacy_elfhack,
+    may_enable_relrhack,
+    may_use_pack_relative_relocs,
+):
+    # When relrhack is enabled, we don't pass the flag to the linker because
+    # relrhack will take care of it.
+    if may_enable_relrhack and may_enable_relrhack.origin != "default":
+        return None
+    # if elfhack is explicitly enabled instead of relrhack, we prioritize it
+    # over packed relative relocs.
+    if may_enable_legacy_elfhack and may_enable_legacy_elfhack.origin != "default":
+        return None
+    if may_use_pack_relative_relocs:
         return flags
 
-    set_config("RELRHACK_LDFLAGS", relrhack_ldflags)
+@depends(
+    select_linker,
+    pack_relative_relocs_flags,
+    has_pack_relative_relocs,
+    may_enable_legacy_elfhack,
+    may_enable_relrhack,
+    when=has_elfhack,
+)
+def which_elf_hack(
+    linker,
+    pack_relative_relocs_flags,
+    has_pack_relative_relocs,
+    may_enable_legacy_elfhack,
+    may_enable_relrhack,
+):
+    if pack_relative_relocs_flags:
+        return
+    if may_enable_relrhack:
+        if has_pack_relative_relocs:
+            return "relr"
+        elif (
+            may_enable_relrhack.origin != "default"
+            and not may_enable_legacy_elfhack
+        ):
+            die(
+                "Cannot enable relrhack without linker support for -z pack-relative-relocs"
+            )
+    if may_enable_legacy_elfhack:
+        if linker and linker.KIND in ("lld", "mold"):
+            if may_enable_legacy_elfhack.origin != "default":
+                die(
+                    f"Cannot enable elfhack with {linker.KIND}."
+                    " Use --enable-linker=bfd, --enable-linker=gold, or --disable-elf-hack"
+                )
+        else:
+            return "legacy"
+
+set_config(
+    "USE_ELF_HACK", True, when=depends(which_elf_hack)(lambda x: x == "legacy")
+)
+
+use_relrhack = depends(which_elf_hack)(lambda x: x == "relr")
+set_config("RELRHACK", True, when=use_relrhack)
+
+@depends(linker_ldflags, when=use_relrhack)
+def relrhack_linker(linker_ldflags):
+    ld = "ld"
+    for flag in linker_ldflags:
+        if flag.startswith("-fuse-ld="):
+            ld = "ld." + flag[len("-fuse-ld=") :]
+    return ld
+
+set_config("RELRHACK_LINKER", relrhack_linker)
+
+@depends(c_compiler, relrhack_linker, when=use_relrhack)
+def relrhack_real_linker(c_compiler, ld):
+    ld = check_cmd_output(
+        c_compiler.compiler, f"--print-prog-name={ld}", *c_compiler.flags
+    )
+    return ld.rstrip()
+
+std_filesystem = host_cxx_compiler.try_run(
+    header="#include <filesystem>",
+    body='auto foo = std::filesystem::absolute("");',
+    flags=host_linker_ldflags,
+    when=use_relrhack,
+    onerror=lambda: None,
+)
+
+stdcxxfs = host_cxx_compiler.try_run(
+    header="#include <filesystem>",
+    body='auto foo = std::filesystem::absolute("");',
+    flags=depends(host_linker_ldflags)(
+        lambda flags: (flags or []) + ["-lstdc++fs"]
+    ),
+    check_msg="whether std::filesystem requires -lstdc++fs",
+    when=use_relrhack & depends(std_filesystem)(lambda x: not x),
+    onerror=lambda: None,
+)
+
+set_config("RELRHACK_LIBS", ["stdc++fs"], when=stdcxxfs)
+
+@depends(build_environment, relrhack_real_linker, when=use_relrhack)
+def relrhack_ldflags(build_env, ld):
+    flags = [
+        "-B",
+        os.path.join(build_env.topobjdir, "build", "unix", "elfhack"),
+    ]
+    if os.path.basename(ld) != ld:
+        flags.append(f"-Wl,--real-linker,{ld}")
+    return flags
+
+set_config("RELRHACK_LDFLAGS", relrhack_ldflags)
 
 
 @depends(build_environment)
@@ -2231,25 +2083,6 @@ def launcher(value, target):
 set_config("MOZ_LAUNCHER_PROCESS", launcher)
 set_define("MOZ_LAUNCHER_PROCESS", launcher)
 
-# BITS download (Windows only)
-# ==============================================================
-
-option(
-    "--enable-bits-download",
-    when=target_is_windows,
-    default=target_is_windows,
-    help="{Enable|Disable} building BITS download support",
-)
-
-set_define(
-    "MOZ_BITS_DOWNLOAD",
-    depends_if("--enable-bits-download", when=target_is_windows)(lambda _: True),
-)
-set_config(
-    "MOZ_BITS_DOWNLOAD",
-    depends_if("--enable-bits-download", when=target_is_windows)(lambda _: True),
-)
-
 # Bundled fonts on desktop platform
 # ==============================================================
 
@@ -2346,29 +2179,28 @@ with only_when(compile_environment):
     def with_system_libvpx_option(with_system_libvpx):
         return with_system_libvpx
 
-    with only_when("--with-system-libvpx"):
-        vpx = pkg_check_modules("MOZ_LIBVPX", "vpx >= 1.10.0")
+    vpx = pkg_check_modules("MOZ_LIBVPX", "vpx >= 1.10.0")
 
-        check_header(
-            "vpx/vpx_decoder.h",
-            flags=vpx.cflags,
-            onerror=lambda: die(
-                "Couldn't find vpx/vpx_decoder.h, which is required to build "
-                "with system libvpx. Use --without-system-libvpx to build "
-                "with in-tree libvpx."
-            ),
-        )
+    check_header(
+        "vpx/vpx_decoder.h",
+        flags=vpx.cflags,
+        onerror=lambda: die(
+            "Couldn't find vpx/vpx_decoder.h, which is required to build "
+            "with system libvpx. Use --without-system-libvpx to build "
+            "with in-tree libvpx."
+        ),
+    )
 
-        check_symbol(
-            "vpx_codec_dec_init_ver",
-            flags=vpx.libs,
-            onerror=lambda: die(
-                "--with-system-libvpx requested but symbol vpx_codec_dec_init_ver "
-                "not found"
-            ),
-        )
+    check_symbol(
+        "vpx_codec_dec_init_ver",
+        flags=vpx.libs,
+        onerror=lambda: die(
+            "--with-system-libvpx requested but symbol vpx_codec_dec_init_ver "
+            "not found"
+        ),
+    )
 
-        set_config("MOZ_SYSTEM_LIBVPX", True)
+    set_config("MOZ_SYSTEM_LIBVPX", True)
 
     @depends(with_system_libvpx_option, target)
     def in_tree_vpx(system_libvpx, target):
@@ -2420,54 +2252,53 @@ with only_when(compile_environment):
             ldflags=("-ljpeg",),
         )
 
-    with only_when("--with-system-jpeg"):
-        check_symbol(
-            "jpeg_destroy_compress",
-            flags=jpeg_flags.ldflags,
-            onerror=lambda: die(
-                "--with-system-jpeg requested but symbol "
-                "jpeg_destroy_compress not found."
-            ),
-        )
+    check_symbol(
+        "jpeg_destroy_compress",
+        flags=jpeg_flags.ldflags,
+        onerror=lambda: die(
+            "--with-system-jpeg requested but symbol "
+            "jpeg_destroy_compress not found."
+        ),
+    )
 
-        c_compiler.try_compile(
-            includes=[
-                "stdio.h",
-                "sys/types.h",
-                "jpeglib.h",
-            ],
-            body="""
-                #if JPEG_LIB_VERSION < 62
-                #error Insufficient JPEG library version
-                #endif
-            """,
-            flags=jpeg_flags.cflags,
-            check_msg="for sufficient jpeg library version",
-            onerror=lambda: die(
-                "Insufficient JPEG library version for --with-system-jpeg (62 required)"
-            ),
-        )
+    c_compiler.try_compile(
+        includes=[
+            "stdio.h",
+            "sys/types.h",
+            "jpeglib.h",
+        ],
+        body="""
+            #if JPEG_LIB_VERSION < 62
+            #error Insufficient JPEG library version
+            #endif
+        """,
+        flags=jpeg_flags.cflags,
+        check_msg="for sufficient jpeg library version",
+        onerror=lambda: die(
+            "Insufficient JPEG library version for --with-system-jpeg (62 required)"
+        ),
+    )
 
-        c_compiler.try_compile(
-            includes=[
-                "stdio.h",
-                "sys/types.h",
-                "jpeglib.h",
-            ],
-            body="""
-                #ifndef JCS_EXTENSIONS
-                #error libjpeg-turbo JCS_EXTENSIONS required
-                #endif
-            """,
-            flags=jpeg_flags.cflags,
-            check_msg="for sufficient libjpeg-turbo JCS_EXTENSIONS",
-            onerror=lambda: die(
-                "libjpeg-turbo JCS_EXTENSIONS required for --with-system-jpeg"
-            ),
-        )
+    c_compiler.try_compile(
+        includes=[
+            "stdio.h",
+            "sys/types.h",
+            "jpeglib.h",
+        ],
+        body="""
+            #ifndef JCS_EXTENSIONS
+            #error libjpeg-turbo JCS_EXTENSIONS required
+            #endif
+        """,
+        flags=jpeg_flags.cflags,
+        check_msg="for sufficient libjpeg-turbo JCS_EXTENSIONS",
+        onerror=lambda: die(
+            "libjpeg-turbo JCS_EXTENSIONS required for --with-system-jpeg"
+        ),
+    )
 
-        set_config("MOZ_JPEG_CFLAGS", jpeg_flags.cflags)
-        set_config("MOZ_JPEG_LIBS", jpeg_flags.ldflags)
+    set_config("MOZ_JPEG_CFLAGS", jpeg_flags.cflags)
+    set_config("MOZ_JPEG_LIBS", jpeg_flags.ldflags)
 
     @depends("--with-system-jpeg", target, neon_flags)
     def in_tree_jpeg_arm(system_jpeg, target, neon_flags):
@@ -3228,15 +3059,8 @@ with only_when(compile_environment & target_has_linux_kernel):
 include("../build/moz.configure/nss.configure")
 
 
-# Enable or disable running in background task mode: headless for
-# periodic, short-lived, maintenance tasks.
-# ==============================================================================
-option(
-    "--disable-backgroundtasks",
-    help="Disable running in background task mode",
-)
-set_config("MOZ_BACKGROUNDTASKS", True, when="--enable-backgroundtasks")
-set_define("MOZ_BACKGROUNDTASKS", True, when="--enable-backgroundtasks")
+set_config("MOZ_BACKGROUNDTASKS", True)
+set_define("MOZ_BACKGROUNDTASKS", True)
 
 
 # Mobile optimizations
@@ -3281,9 +3105,8 @@ option(
     "http://www.mozilla.org/foundation/trademarks/",
 )
 
-with only_when("--enable-official-branding"):
-    set_config("MOZ_OFFICIAL_BRANDING", True)
-    set_define("MOZ_OFFICIAL_BRANDING", True)
+set_config("MOZ_OFFICIAL_BRANDING", True)
+set_define("MOZ_OFFICIAL_BRANDING", True)
 
 
 confvar(
@@ -3360,15 +3183,14 @@ with only_when(target_is_android):
         help="Append username to app display and android name",
     )
 
-    with only_when("ANDROID_APPEND_USERNAME_TO_PACKAGE_NAME"):
-        option(env="USER", nargs=1, help="System user name")
+    option(env="USER", nargs=1, help="System user name")
 
-        @depends("USER")
-        def mangled_username(user):
-            if user:
-                return user[0].replace("-", "_")
-            else:
-                return "unknown"
+    @depends("USER")
+    def mangled_username(user):
+        if user:
+            return user[0].replace("-", "_")
+        else:
+            return "unknown"
 
 
 @depends("MOZ_APP_DISPLAYNAME", mangled_username)
@@ -3538,20 +3360,9 @@ with only_when(compile_environment):
 
 # Crash reporting
 # ==============================================================
-@depends(target, developer_options, artifact_builds)
-def crashreporter_default(target, developer_options, artifacts):
-    if target.os in ("WINNT", "OSX"):
-        return True
-    if target.kernel == "Linux" and target.cpu in ("x86", "x86_64", "arm", "aarch64"):
-        # The crash reporter prevents crash stacktraces to be logged in the
-        # logs on Android, so we leave it out by default in developer builds.
-        return target.os != "Android" or not developer_options or artifacts
-    return False
-
-
 option(
     "--enable-crashreporter",
-    default=crashreporter_default,
+    default=True,
     help="{Enable|Disable} crash reporting",
 )
 
@@ -3575,10 +3386,9 @@ with only_when(compile_environment):
     "MOZ_TELEMETRY_REPORTING",
     "MOZ_SERVICES_HEALTHREPORT",
     "--enable-crashreporter",
-    "MOZ_NORMANDY",
 )
-def data_reporting(telemetry, healthreport, crashreporter, normandy):
-    return telemetry or healthreport or crashreporter or normandy
+def data_reporting(telemetry, healthreport, crashreporter):
+    return telemetry or healthreport or crashreporter
 
 
 set_config("MOZ_DATA_REPORTING", True, when=data_reporting)
@@ -3683,10 +3493,9 @@ with only_when(toolkit_gtk):
         when=use_pkg_config,
     )
 
-    with only_when("--enable-libproxy"):
-        pkg_check_modules("MOZ_LIBPROXY", "libproxy-1.0")
+    pkg_check_modules("MOZ_LIBPROXY", "libproxy-1.0")
 
-        set_config("MOZ_ENABLE_LIBPROXY", True)
+    set_config("MOZ_ENABLE_LIBPROXY", True)
 
 
 # Enable runtime logging
@@ -4181,7 +3990,6 @@ set_config("MOZ_PKG_RESPATH", moz_pkg_respath)
 # Update-related programs: updater, maintenance service, update agent,
 # default browser agent.
 # ==============================================================
-include("../build/moz.configure/update-programs.configure")
 
 
 # Per-format extra args passed to mozbuild.action.package
@@ -4462,18 +4270,6 @@ option(
 
 set_define("MOZ_SYSTEM_PREFERENCES", True, when="--enable-system-preferences")
 
-# Allow disabling the creation a legacy profile
-# ==============================================================
-
-option(
-    "--disable-legacy-profile-creation",
-    help="Disable the creation a legacy profile, to be used by old versions "
-    "of Firefox, when no profiles exist",
-)
-
-set_config("MOZ_CREATE_LEGACY_PROFILE", True, when="--enable-legacy-profile-creation")
-
-
 # STL wrapping
 # ==============================================================
 set_config("WRAP_STL_INCLUDES", True)
@@ -4641,86 +4437,9 @@ with only_when(target_is_windows & compile_environment):
 # ==============================================================
 
 
-@depends(target)
-def onnxruntime_task_name(target):
-    # FIXME: see bug 1973674
-    os = target.raw_os
-    cpu = target.raw_cpu
-    if os.startswith("darwin"):
-        target = f"{cpu}-apple-darwin"
-    elif os.startswith("ios-sim"):
-        target = f"{cpu}-apple-ios-sim"
-    elif os.startswith("ios"):
-        target = f"{cpu}-apple-ios"
-    else:
-        target = target.toolchain
-    return f"onnxruntime-{target}"
 
 
-with only_when(~artifact_builds & moz_ml):
-    option(
-        "--with-onnx-runtime",
-        nargs="?",
-        help="Location of the ONNX Runtime",
-    )
 
-    @depends("--with-onnx-runtime")
-    def need_boostrap_onnxruntime(with_onnx_runtime):
-        return (with_onnx_runtime and len(with_onnx_runtime) == 0) or (
-            with_onnx_runtime.origin == "default"
-        )
-
-    @depends(
-        "--with-onnx-runtime",
-        library_name_info.dll,
-        target.toolchain,
-        bootstrap_path(onnxruntime_task_name, when=need_boostrap_onnxruntime),
-    )
-    @checking("ONNX install path")
-    @imports("os")
-    def onnx_runtime_path(with_onnx_runtime, dllinfo, toolchain, bootstrap):
-        if not with_onnx_runtime and with_onnx_runtime.origin != "default":
-            return
-
-        if len(with_onnx_runtime):
-            dirname = with_onnx_runtime[0]
-        elif bootstrap:
-            dirname = bootstrap
-        elif with_onnx_runtime.origin == "default":
-            return
-        else:
-            die(
-                f"Cannot find onnxruntime for {toolchain}. Provide one with --with-onnx-runtime=location"
-            )
-
-        location = os.path.abspath(
-            os.path.join(dirname, f"{dllinfo.prefix}onnxruntime{dllinfo.suffix}")
-        )
-
-        if os.path.exists(location):
-            return location
-        else:
-            die(f"Cannot find bootstrapped onnxruntime in {location}")
-
-    set_config("ONNX_RUNTIME", onnx_runtime_path)
-    set_define("ONNX_RUNTIME", onnx_runtime_path)
-
-with only_when(artifact_builds & moz_ml):
-
-    @depends(onnxruntime_task_name, build_environment.topsrcdir)
-    @imports(_from="__builtin__", _import="open")
-    @imports("re")
-    def is_onnxruntime_supported_by_taskcluster(onnxruntime_task_name, topsrcdir):
-        task_desc = os.path.join(
-            topsrcdir, "taskcluster", "kinds", "toolchain", "onnx.yml"
-        )
-        with open(task_desc) as fh:
-            content = fh.read()
-            # Those are the runtime we build on taskcluster
-            onnx_tasks = re.findall(r"^(onnxruntime-.*):", content, re.MULTILINE)
-            return onnxruntime_task_name in onnx_tasks
-
-    set_define("ONNX_RUNTIME", is_onnxruntime_supported_by_taskcluster)
 
 set_config(
     "GECKO_TRACE_ENABLE",
@@ -4746,32 +4465,25 @@ with only_when(target_is_windows):
     set_define("DESKTOP_LAUNCHER_ENABLED", True, when=desktop_launcher_enabled)
 
 
-option(
-    "--enable-appservices-in-tree",
-    env="MOZ_APPSERVICES_IN_TREE",
-    help="Enables building from an in-tree app-services",
-)
+# Linux installation layout, relative to the executable and runtime library.
+@depends("--prefix", "--libdir", moz_app_name)
+@imports(_from="os.path", _import="join")
+@imports(_from="os.path", _import="relpath")
+def application_install_paths(prefix, libdir, app_name):
+    library = join(libdir[0], app_name)
+    helpers = join(prefix[0], "libexec", app_name)
+    return namespace(
+        library_from_bin=relpath(library, join(prefix[0], "bin")),
+        library_from_helpers=relpath(library, helpers),
+        helpers_from_library=relpath(helpers, library),
+        bin_from_helpers=relpath(join(prefix[0], "bin"), helpers),
+        data_from_library=relpath(join(prefix[0], "share", app_name), library),
+    )
 
 
-@depends("--enable-appservices-in-tree")
-def enable_appservices_in_tree(value):
-    if value:
-        return True
-
-
-set_config("MOZ_APPSERVICES_IN_TREE", enable_appservices_in_tree)
-
-
-option(
-    env="MOZ_LIBMEGAZORD_ARTIFACTS",
-    help="Build libmegazord.so in the default build so it can be packaged as an artifact",
-)
-
-
-@depends("MOZ_LIBMEGAZORD_ARTIFACTS")
-def libmegazord_artifacts(value):
-    if value:
-        return True
-
-
-set_config("MOZ_LIBMEGAZORD_ARTIFACTS", libmegazord_artifacts)
+set_config("MOZ_APP_LIBDIR_FROM_BINDIR", application_install_paths.library_from_bin)
+set_config("MOZ_APP_LIBDIR_FROM_LIBEXEC", application_install_paths.library_from_helpers)
+set_config("MOZ_APP_BINDIR_FROM_LIBEXEC", application_install_paths.bin_from_helpers)
+set_define("MOZ_APP_LIBDIR_FROM_BINDIR", depends(application_install_paths)(lambda p: f'"{p.library_from_bin}"'))
+set_define("MOZ_APP_LIBEXEC_FROM_LIBDIR", depends(application_install_paths)(lambda p: f'"{p.helpers_from_library}"'))
+set_define("MOZ_APP_DATADIR_FROM_LIBDIR", depends(application_install_paths)(lambda p: f'"{p.data_from_library}"'))

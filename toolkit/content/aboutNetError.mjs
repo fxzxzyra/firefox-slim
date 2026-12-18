@@ -39,7 +39,6 @@ const KNOWN_ERROR_TITLE_IDS = new Set([
   "connectionFailure-title",
   "deniedPortAccess-title",
   "dnsNotFound-title",
-  "dns-not-found-trr-only-title2",
   "internet-connection-offline-title",
   "fileNotFound-title",
   "fileAccessDenied-title",
@@ -231,42 +230,6 @@ function disallowCertOverridesIfNeeded() {
   }
 }
 
-function recordTRREventTelemetry(
-  warningPageType,
-  trrMode,
-  trrDomain,
-  skipReason
-) {
-  RPMRecordGleanEvent("securityDohNeterror", "loadDohwarning", {
-    value: warningPageType,
-    mode: trrMode,
-    provider_key: trrDomain,
-    skip_reason: skipReason,
-  });
-
-  const netErrorButtonDiv = document.getElementById("netErrorButtonContainer");
-  const buttons = netErrorButtonDiv.querySelectorAll("button");
-  for (let b of buttons) {
-    b.addEventListener("click", function (e) {
-      let target = e.originalTarget;
-      let telemetryId = target.dataset.telemetryId;
-      RPMRecordGleanEvent(
-        "securityDohNeterror",
-        "click" +
-          telemetryId
-            .split("_")
-            .map(word => word[0].toUpperCase() + word.slice(1))
-            .join(""),
-        {
-          value: warningPageType,
-          mode: trrMode,
-          provider_key: trrDomain,
-          skip_reason: skipReason,
-        }
-      );
-    });
-  }
-}
 
 function setResponseStatus(shortDesc) {
   let responseStatus;
@@ -295,7 +258,7 @@ function setResponseStatus(shortDesc) {
 }
 
 // Returns pageTitleId, bodyTitle, bodyTitleId, and longDesc as an object
-function initTitleAndBodyIds(baseURL, isTRROnlyFailure) {
+function initTitleAndBodyIds(baseURL) {
   let bodyTitle = document.querySelector(".title-text");
   let longDesc = document.getElementById("errorLongDesc");
   const tryAgain = document.getElementById("netErrorButtonContainer");
@@ -357,9 +320,7 @@ function initTitleAndBodyIds(baseURL, isTRROnlyFailure) {
 
     case "dnsNotFound":
       pageTitleId = "neterror-dns-not-found-title";
-      if (!isTRROnlyFailure) {
-        RPMCheckAlternateHostAvailable();
-      }
+      RPMCheckAlternateHostAvailable();
 
       break;
     case "inadequateSecurityError":
@@ -417,8 +378,6 @@ function initPage() {
   if (className) {
     document.body.classList.add(className);
   }
-
-  const isTRROnlyFailure = gErrorCode == "dnsNotFound" && RPMIsTRROnlyFailure();
 
   const docTitle = document.querySelector("title");
   const shortDesc = document.getElementById("errorShortDesc");
@@ -478,10 +437,8 @@ function initPage() {
   tryAgain.hidden = false;
   const learnMoreLink = document.getElementById("learnMoreLink");
   learnMoreLink.setAttribute("href", baseURL + "connection-not-secure");
-  let { pageTitleId, bodyTitle, bodyTitleId, longDesc } = initTitleAndBodyIds(
-    baseURL,
-    isTRROnlyFailure
-  );
+  let { pageTitleId, bodyTitle, bodyTitleId, longDesc } =
+    initTitleAndBodyIds(baseURL);
 
   // We can handle the offline page separately.
   if (gNoConnectivity) {
@@ -495,124 +452,6 @@ function initPage() {
     bodyTitleId = "generic-title";
   }
 
-  // The TRR errors may present options that direct users to settings only available on Firefox Desktop
-  if (RPMIsFirefox()) {
-    if (isTRROnlyFailure && !gNoConnectivity) {
-      pageTitleId = "neterror-dns-not-found-title";
-      document.l10n.setAttributes(docTitle, pageTitleId);
-      if (bodyTitle) {
-        bodyTitleId = "dnsNotFound-title";
-        document.l10n.setAttributes(bodyTitle, bodyTitleId);
-      }
-
-      shortDesc.textContent = "";
-      let skipReason = RPMGetTRRSkipReason();
-
-      // enable buttons
-      let trrExceptionButton = document.getElementById("trrExceptionButton");
-      trrExceptionButton.addEventListener("click", () => {
-        RPMSendQuery("Browser:AddTRRExcludedDomain").then(() => {
-          retryThis(trrExceptionButton);
-        });
-      });
-
-      let isTrrServerError = true;
-      if (RPMIsSiteSpecificTRRError()) {
-        // Only show the exclude button if the failure is specific to this
-        // domain. If the TRR server is inaccessible we don't want to allow
-        // the user to add an exception just for this domain.
-        trrExceptionButton.hidden = false;
-        isTrrServerError = false;
-      }
-      let trrSettingsButton = document.getElementById("trrSettingsButton");
-      trrSettingsButton.addEventListener("click", () => {
-        RPMSendAsyncMessage("OpenTRRPreferences");
-      });
-      trrSettingsButton.hidden = false;
-      let message = document.getElementById("trrOnlyMessage");
-      document.l10n.setAttributes(
-        message,
-        "neterror-dns-not-found-trr-only-reason2",
-        {
-          hostname: HOST_NAME,
-        }
-      );
-
-      let descriptionTag = "neterror-dns-not-found-trr-unknown-problem";
-      let args = { trrDomain: RPMGetTRRDomain() };
-      if (
-        skipReason == "TRR_FAILED" ||
-        skipReason == "TRR_CHANNEL_DNS_FAIL" ||
-        skipReason == "TRR_UNKNOWN_CHANNEL_FAILURE" ||
-        skipReason == "TRR_NET_REFUSED" ||
-        skipReason == "TRR_NET_INTERRUPT" ||
-        skipReason == "TRR_NET_INADEQ_SEQURITY"
-      ) {
-        descriptionTag = "neterror-dns-not-found-trr-only-could-not-connect";
-      } else if (skipReason == "TRR_TIMEOUT") {
-        descriptionTag = "neterror-dns-not-found-trr-only-timeout";
-      } else if (
-        skipReason == "TRR_NO_ANSWERS" ||
-        skipReason == "TRR_NXDOMAIN" ||
-        skipReason == "TRR_RCODE_FAIL"
-      ) {
-        descriptionTag = "neterror-dns-not-found-trr-unknown-host2";
-      } else if (
-        skipReason == "TRR_DECODE_FAILED" ||
-        skipReason == "TRR_SERVER_RESPONSE_ERR"
-      ) {
-        descriptionTag = "neterror-dns-not-found-trr-server-problem";
-      } else if (skipReason == "TRR_BAD_URL") {
-        descriptionTag = "neterror-dns-not-found-bad-trr-url";
-      } else if (skipReason == "TRR_SYSTEM_SLEEP_MODE") {
-        descriptionTag = "neterror-dns-not-found-system-sleep";
-      }
-
-      let trrMode = RPMGetIntPref("network.trr.mode");
-      recordTRREventTelemetry(
-        "TRROnlyFailure",
-        trrMode,
-        args.trrDomain,
-        skipReason
-      );
-
-      let description = document.getElementById("trrOnlyDescription");
-      document.l10n.setAttributes(description, descriptionTag, args);
-
-      const trrLearnMoreContainer = document.getElementById(
-        "trrLearnMoreContainer"
-      );
-      trrLearnMoreContainer.hidden = false;
-      let trrOnlyLearnMoreLink = document.getElementById(
-        "trrOnlylearnMoreLink"
-      );
-      if (isTrrServerError) {
-        // Go to DoH settings page
-        trrOnlyLearnMoreLink.href = "about:preferences#privacy-doh";
-        trrOnlyLearnMoreLink.addEventListener("click", event => {
-          event.preventDefault();
-          RPMSendAsyncMessage("OpenTRRPreferences");
-          RPMRecordGleanEvent("securityDohNeterror", "clickSettingsButton", {
-            value: "TRROnlyFailure",
-            mode: trrMode,
-            provider_key: args.trrDomain,
-            skip_reason: skipReason,
-          });
-        });
-      } else {
-        // This will be replaced at a later point with a link to an offline support page
-        // https://bugzilla.mozilla.org/show_bug.cgi?id=1806257
-        trrOnlyLearnMoreLink.href =
-          RPMGetFormatURLPref("network.trr_ui.skip_reason_learn_more_url") +
-          skipReason.toLowerCase().replaceAll("_", "-");
-      }
-
-      let div = document.getElementById("trrOnlyContainer");
-      div.hidden = false;
-
-      return;
-    }
-  }
 
   document.l10n.setAttributes(docTitle, pageTitleId);
   if (bodyTitle) {

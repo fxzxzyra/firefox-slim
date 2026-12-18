@@ -629,7 +629,7 @@ URIFixup.prototype = {
       lookupName,
       Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
       0,
-      null,
+      -1,
       listener,
       Services.tm.mainThread,
       originAttributes

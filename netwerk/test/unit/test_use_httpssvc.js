@@ -4,19 +4,35 @@
 
 "use strict";
 
+const { NodeHTTP2Server } = ChromeUtils.importESModule(
+  "resource://testing-common/NodeServer.sys.mjs"
+);
+
 let h2Port;
 
 const certOverrideService = Cc[
   "@mozilla.org/security/certoverride;1"
 ].getService(Ci.nsICertOverrideService);
 
-let trrServer;
+let nativeDNS;
+let server;
 add_setup(async function setup() {
-  trr_test_setup();
-
-  trrServer = new TRRServer();
-  await trrServer.start();
-  h2Port = trrServer.port();
+  nativeDNS = await setupNativeDNS();
+  server = new NodeHTTP2Server();
+  registerCleanupFunction(async () => server.stop());
+  await server.start();
+  h2Port = server.port();
+  await server.registerPathHandler("/", (req, res) => {
+    if (req.httpVersionMajor === 2) {
+      res.setHeader("X-Connection-Http2", "yes");
+      res.setHeader("X-Http2-StreamId", "" + req.stream.id);
+    } else {
+      res.setHeader("X-Connection-Http2", "no");
+    }
+    res.setHeader("Content-Type", "text/plain");
+    res.writeHead(404);
+    res.end("");
+  });
 
   Services.prefs.setBoolPref("network.dns.upgrade_with_https_rr", true);
   Services.prefs.setBoolPref("network.dns.use_https_rr_as_altsvc", true);
@@ -25,18 +41,56 @@ add_setup(async function setup() {
     false
   );
 
-  registerCleanupFunction(async () => {
-    trr_clear_prefs();
+  registerCleanupFunction(() => {
+    certOverrideService.setDisableAllSecurityChecksAndLetAttackersInterceptMyData(
+      false
+    );
     Services.prefs.clearUserPref("network.dns.upgrade_with_https_rr");
     Services.prefs.clearUserPref("network.dns.use_https_rr_as_altsvc");
     Services.prefs.clearUserPref(
       "network.dns.https_rr.check_record_with_cname"
     );
-    await trrServer.stop();
   });
-
-  Services.prefs.setIntPref("network.trr.mode", Ci.nsIDNSService.MODE_TRRONLY);
 });
+
+async function registerServiceRecords() {
+  nativeDNS.override.clearHostOverride("test.httpssvc.com");
+  nativeDNS.override.addIPOverride("test.httpssvc.com", "127.0.0.1");
+  for (const port of [-1, 8080, 8888]) {
+    const host = port === -1
+      ? "test.httpssvc.com"
+      : `_${port}._https.test.httpssvc.com`;
+    await nativeDNS.addHTTPSRecords(host, [
+      {
+        name: host,
+        ttl: 55,
+        type: "HTTPS",
+        flush: false,
+        data: {
+          priority: 1,
+          name: "test.httpssvc.com",
+          values: [
+            { key: "alpn", value: "h2" },
+            { key: "port", value: h2Port },
+            { key: 30, value: "somelargestring" },
+          ],
+        },
+      },
+    ]);
+  }
+}
+
+async function resolveHTTPS(chan) {
+  chan.loadInfo.cookieJarSettings.initWithURI(chan.URI, false);
+  return new DNSLookup(chan.URI.host, {
+    type: Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
+    port: chan.URI.port,
+    originAttributes: {
+      ...chan.loadInfo.originAttributes,
+      partitionKey: chan.loadInfo.cookieJarSettings.partitionKey,
+    },
+  });
+}
 
 function makeChan(url) {
   let chan = NetUtil.newChannel({
@@ -59,12 +113,9 @@ function channelOpenPromise(chan) {
 // This is for testing when the HTTPSSVC record is not available when
 // the transaction is added in connection manager.
 add_task(async function testUseHTTPSSVCForHttpsUpgrade() {
-  // use the h2 server as DOH provider
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    "https://foo.example.com:" + h2Port + "/doh?httpssvc_as_altsvc=1"
-  );
-  Services.dns.clearCache(true);
+  await registerServiceRecords();
+
+  Services.dns.clearCache();
 
   certOverrideService.setDisableAllSecurityChecksAndLetAttackersInterceptMyData(
     true
@@ -101,12 +152,9 @@ EventSinkListener.prototype.QueryInterface = ChromeUtils.generateQI([
 
 // Test if the request is upgraded to https with a HTTPSSVC record.
 add_task(async function testUseHTTPSSVCAsHSTS() {
-  // use the h2 server as DOH provider
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    "https://foo.example.com:" + h2Port + "/doh?httpssvc_as_altsvc=1"
-  );
-  Services.dns.clearCache(true);
+  await registerServiceRecords();
+
+  Services.dns.clearCache();
 
   certOverrideService.setDisableAllSecurityChecksAndLetAttackersInterceptMyData(
     true
@@ -142,17 +190,12 @@ add_task(async function testUseHTTPSSVCAsHSTS() {
 // This is for testing when the HTTPSSVC record is already available before
 // the transaction is added in connection manager.
 add_task(async function testUseHTTPSSVC() {
-  // use the h2 server as DOH provider
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    "https://foo.example.com:" + h2Port + "/doh?httpssvc_as_altsvc=1"
-  );
+  await registerServiceRecords();
 
   // Do DNS resolution before creating the channel, so the HTTPSSVC record will
   // be resolved from the cache.
-  await new TRRDNSListener("test.httpssvc.com", {
-    type: Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
-  });
+  let chan = makeChan(`https://test.httpssvc.com:8888`);
+  await resolveHTTPS(chan);
 
   // We need to skip the security check, since our test cert is signed for
   // foo.example.com, not test.httpssvc.com.
@@ -160,7 +203,6 @@ add_task(async function testUseHTTPSSVC() {
     true
   );
 
-  let chan = makeChan(`https://test.httpssvc.com:8888`);
   let [req] = await channelOpenPromise(chan);
   // Test if this request is done by h2.
   Assert.equal(req.getResponseHeader("x-connection-http2"), "yes");
@@ -172,43 +214,25 @@ add_task(async function testUseHTTPSSVC() {
 
 // Test if we can successfully fallback to the original host and port.
 add_task(async function testFallback() {
-  Services.prefs.setIntPref("network.trr.mode", Ci.nsIDNSService.MODE_TRRONLY);
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${trrServer.port()}/dns-query`
-  );
+  nativeDNS.override.addIPOverride("foo.example.com", "127.0.0.1");
 
-  await trrServer.registerDoHAnswers("test.fallback.com", "A", {
-    answers: [
-      {
-        name: "test.fallback.com",
-        ttl: 55,
-        type: "A",
-        flush: false,
-        data: "127.0.0.1",
-      },
-    ],
-  });
+  nativeDNS.override.addIPOverride("test.fallback.com", "127.0.0.1");
   // Use a wrong port number 8888, so this connection will be refused.
-  await trrServer.registerDoHAnswers("test.fallback.com", "HTTPS", {
-    answers: [
-      {
-        name: "test.fallback.com",
-        ttl: 55,
-        type: "HTTPS",
-        flush: false,
-        data: {
-          priority: 1,
-          name: "foo.example.com",
-          values: [{ key: "port", value: 8888 }],
-        },
+  await nativeDNS.addHTTPSRecords(`_${h2Port}._https.test.fallback.com`, [
+    {
+      name: `_${h2Port}._https.test.fallback.com`,
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: {
+        priority: 1,
+        name: "foo.example.com",
+        values: [{ key: "port", value: 8888 }],
       },
-    ],
-  });
-
-  let { inRecord } = await new TRRDNSListener("test.fallback.com", {
-    type: Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
-  });
+    },
+  ]);
+  let chan = makeChan(`https://test.fallback.com:${h2Port}`);
+  let { inRecord } = await resolveHTTPS(chan);
 
   let record = inRecord
     .QueryInterface(Ci.nsIDNSHTTPSSVCRecord)
@@ -222,7 +246,6 @@ add_task(async function testFallback() {
 
   // When the connection with port 8888 failed, the correct h2Port will be used
   // to connect again.
-  let chan = makeChan(`https://test.fallback.com:${h2Port}`);
   let [req] = await channelOpenPromise(chan);
   // Test if this request is done by h2.
   Assert.equal(req.getResponseHeader("x-connection-http2"), "yes");
@@ -237,45 +260,27 @@ add_task(async function testFallback() {
 // Only the target has an address record, so a successful connection proves the
 // alias was followed and the connection was routed to the target.
 add_task(async function testConnectToAliasTargetWithoutRecord() {
-  Services.prefs.setIntPref("network.trr.mode", Ci.nsIDNSService.MODE_TRRONLY);
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${trrServer.port()}/dns-query`
-  );
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
   // The HTTPS RR query for a non-default port is port-prefixed.
   let originQuery = `_${h2Port}._https.alias-origin.com`;
 
   // origin is an HTTPS AliasMode record pointing at the target.
-  await trrServer.registerDoHAnswers(originQuery, "HTTPS", {
-    answers: [
-      {
-        name: originQuery,
-        ttl: 55,
-        type: "HTTPS",
-        flush: false,
-        data: { priority: 0, name: "alias-target.com", values: [] },
-      },
-    ],
-  });
+  await nativeDNS.addHTTPSRecords(originQuery, [
+    {
+      name: originQuery,
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: { priority: 0, name: "alias-target.com", values: [] },
+    },
+  ]);
   // The target has no HTTPS record of its own (NODATA)...
-  await trrServer.registerDoHAnswers("alias-target.com", "HTTPS", {
-    answers: [],
-  });
+  await nativeDNS.addHTTPSRecords("alias-target.com", []);
+  nativeDNS.override.addIPOverride("alias-origin.com", "N/A");
   // ...but it does resolve to the test server's address. The origin has no
   // address record, so the connection can only succeed via the target.
-  await trrServer.registerDoHAnswers("alias-target.com", "A", {
-    answers: [
-      {
-        name: "alias-target.com",
-        ttl: 55,
-        type: "A",
-        flush: false,
-        data: "127.0.0.1",
-      },
-    ],
-  });
+  nativeDNS.override.addIPOverride("alias-target.com", "127.0.0.1");
 
   certOverrideService.setDisableAllSecurityChecksAndLetAttackersInterceptMyData(
     true

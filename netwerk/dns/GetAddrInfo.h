@@ -5,7 +5,10 @@
 #ifndef netwerk_dns_GetAddrInfo_h
 #define netwerk_dns_GetAddrInfo_h
 
+#include <array>
+
 #include "mozilla/Logging.h"
+#include "mozilla/Maybe.h"
 #include "mozilla/RWLock.h"
 #include "mozilla/net/DNS.h"
 #include "nsError.h"
@@ -17,12 +20,6 @@
 #include "nsTHashMap.h"
 #include "nscore.h"
 #include "prio.h"
-
-#if defined(XP_WIN)
-#  define DNSQUERY_AVAILABLE 1
-#else
-#  undef DNSQUERY_AVAILABLE
-#endif
 
 namespace mozilla {
 namespace net {
@@ -40,29 +37,9 @@ class DNSPacket;
  * @param aFlags[in] See nsIDNSService::DNSFlags
  * @param aAddrInfo[out] Will point to the results of the host lookup, or be
  *     null if the lookup failed.
- * @param aGetTtl[in] If true, the TTL will be retrieved if DNS provides the
- *     answers..
  */
 nsresult GetAddrInfo(const nsACString& aHost, uint16_t aAddressFamily,
-                     nsIDNSService::DNSFlags aFlags, AddrInfo** aAddrInfo,
-                     bool aGetTtl);
-
-/**
- * Initialize the GetAddrInfo module.
- *
- * GetAddrInfoShutdown() should be called for every time this function is
- * called.
- */
-nsresult GetAddrInfoInit();
-
-/**
- * Shutdown the GetAddrInfo module.
- *
- * This function should be called for every time GetAddrInfoInit() is called.
- * An assertion may throw (but is not guarenteed) if this function is called
- * too many times.
- */
-nsresult GetAddrInfoShutdown();
+                     nsIDNSService::DNSFlags aFlags, AddrInfo** aAddrInfo);
 
 void DNSThreadShutdown();
 
@@ -71,6 +48,7 @@ void DNSThreadShutdown();
  * native OS implementation.
  */
 nsresult ResolveHTTPSRecord(const nsACString& aHost,
+                            Maybe<nsCString> aOriginHost,
                             nsIDNSService::DNSFlags aFlags,
                             TypeRecordResultType& aResult, uint32_t& aTTL);
 
@@ -93,6 +71,7 @@ struct HTTPSAliasTarget {
  * aAlias is set to the target name so the caller can issue a fresh lookup.
  */
 nsresult ResolveHTTPSRecordImpl(const nsACString& aHost,
+                                const Maybe<nsCString>& aOriginHost,
                                 nsIDNSService::DNSFlags aFlags,
                                 TypeRecordResultType& aResult, uint32_t& aTTL,
                                 HTTPSAliasTarget& aAlias);
@@ -103,6 +82,7 @@ nsresult ParseHTTPSRecord(nsCString& aHost, DNSPacket& aDNSPacket,
 
 // Use the provided aHost to create a mock HTTPS record.
 nsresult CreateAndResolveMockHTTPSRecord(const nsACString& aHost,
+                                         const Maybe<nsCString>& aOriginHost,
                                          nsIDNSService::DNSFlags aFlags,
                                          TypeRecordResultType& aResult,
                                          uint32_t& aTTL);
@@ -115,6 +95,8 @@ class NativeDNSResolverOverride : public nsINativeDNSResolverOverride {
 
   static already_AddRefed<nsINativeDNSResolverOverride> GetSingleton();
 
+  void DelayLookup(const nsACString& aHost, uint16_t aType);
+
  private:
   virtual ~NativeDNSResolverOverride() = default;
   mozilla::RWLock mLock{"NativeDNSResolverOverride"};
@@ -122,6 +104,8 @@ class NativeDNSResolverOverride : public nsINativeDNSResolverOverride {
   nsTHashMap<nsCStringHashKey, nsTArray<NetAddr>> mOverrides
       MOZ_GUARDED_BY(mLock);
   nsTHashMap<nsCStringHashKey, nsCString> mCnames MOZ_GUARDED_BY(mLock);
+  nsTHashMap<nsCStringHashKey, std::array<uint32_t, 4>> mDelays
+      MOZ_GUARDED_BY(mLock);
   nsTHashMap<nsCStringHashKey, nsTArray<uint8_t>> mHTTPSRecordOverrides
       MOZ_GUARDED_BY(mLock);
 
@@ -129,8 +113,9 @@ class NativeDNSResolverOverride : public nsINativeDNSResolverOverride {
                                nsIDNSService::DNSFlags aFlags,
                                AddrInfo** aAddrInfo);
   friend bool FindHTTPSRecordOverride(const nsACString& aHost,
+                                   const Maybe<nsCString>& aOriginHost,
                                       TypeRecordResultType& aResult,
-                                      HTTPSAliasTarget& aAlias);
+                                      uint32_t& aTTL, HTTPSAliasTarget& aAlias);
 };
 
 }  // namespace net

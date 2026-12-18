@@ -9,9 +9,7 @@
 // similar bootstrap code. It converts wide-character windows wmain into UTF-8
 // narrow-character strings.
 
-#ifndef XP_WIN
 #  error This file only makes sense on Windows.
-#endif
 
 #include "mozilla/Char16.h"
 #include "nsUTF8Utils.h"

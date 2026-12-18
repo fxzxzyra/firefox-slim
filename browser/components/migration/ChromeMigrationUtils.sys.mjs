@@ -7,9 +7,6 @@ import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
-  MigrationUtils:
-    "moz-src:///browser/components/migration/MigrationUtils.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
 });
 
@@ -511,74 +508,4 @@ export var ChromeMigrationUtils = {
    * Returns an array of chromium browser ids that have importable logins.
    */
   _importableLoginsCache: null,
-#ifdef MOZ_PASSWORD_MANAGER
-  async getImportableLogins(formOrigin) {
-    // Only provide importable if we actually support importing.
-    if (!this.supportsLoginsForPlatform) {
-      return undefined;
-    }
-
-    // Lazily fill the cache with all importable login browsers.
-    if (!this._importableLoginsCache) {
-      this._importableLoginsCache = new Map();
-
-      // Just handle these chromium-based browsers for now.
-      for (const browserId of this.CONTEXTUAL_LOGIN_IMPORT_BROWSERS) {
-        // Skip if there's no profile data.
-        const migrator = await lazy.MigrationUtils.getMigrator(browserId);
-        if (!migrator) {
-          continue;
-        }
-
-        // Check each profile for logins.
-        const dataPath = await migrator._getChromeUserDataPathIfExists();
-        for (const profile of await migrator.getSourceProfiles()) {
-          const path = PathUtils.join(dataPath, profile.id, "Login Data");
-          // Skip if login data is missing.
-          if (!(await IOUtils.exists(path))) {
-            console.error(`Missing file at ${path}`);
-            continue;
-          }
-
-          try {
-            for (const row of await lazy.MigrationUtils.getRowsFromDBWithoutLocks(
-              path,
-              `Importable ${browserId} logins`,
-              `SELECT origin_url
-               FROM logins
-               WHERE blacklisted_by_user = 0`
-            )) {
-              const url = row.getString(0);
-              try {
-                // Initialize an array if it doesn't exist for the origin yet.
-                const origin = lazy.LoginHelper.getLoginOrigin(url);
-                const entries = this._importableLoginsCache.get(origin) || [];
-                if (!entries.length) {
-                  this._importableLoginsCache.set(origin, entries);
-                }
-
-                // Add the browser if it doesn't exist yet.
-                if (!entries.includes(browserId)) {
-                  entries.push(browserId);
-                }
-              } catch (ex) {
-                console.error(
-                  `Failed to process importable url ${url} from ${browserId}`,
-                  ex
-                );
-              }
-            }
-          } catch (ex) {
-            console.error(
-              `Failed to get importable logins from ${browserId}`,
-              ex
-            );
-          }
-        }
-      }
-    }
-    return this._importableLoginsCache.get(formOrigin);
-  },
-#endif
-
 };

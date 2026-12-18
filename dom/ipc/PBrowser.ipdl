@@ -852,7 +852,6 @@ child:
     [Priority=input] async SelectionEvent(WidgetSelectionEvent event);
     async NormalPrioritySelectionEvent(WidgetSelectionEvent event);
 
-
     [Priority=input] async SimpleContentCommandEvent(EventMessage message);
     async NormalPrioritySimpleContentCommandEvent(EventMessage message);
 
@@ -1080,9 +1079,6 @@ parent:
 
     /** Records a history visit. */
     async VisitURI(nullable nsIURI aURI, nullable nsIURI aLastVisitedURI, uint32_t aFlags, uint64_t aBrowserId);
-
-    /** Fetches the visited status for an array of URIs (Android-only). */
-    async QueryVisitedState(nullable nsIURI[] aURIs);
 
     /** Create a session store for a browser child. */
     async PSessionStore();

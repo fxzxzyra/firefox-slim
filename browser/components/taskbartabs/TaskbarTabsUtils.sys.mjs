@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 let lazy = {};
@@ -25,13 +24,6 @@ export const TaskbarTabsUtils = {
   isEnabled() {
     const pref = "browser.taskbarTabs.enabled";
     return Services.prefs.getBoolPref(pref, false);
-  },
-
-  isMSIX() {
-    return (
-      AppConstants.platform === "win" &&
-      Services.sysinfo.getProperty("hasWinPackageId", false)
-    );
   },
 
   /**

@@ -53,10 +53,6 @@ namespace base {
 }  // namespace base
 
 // Define an OS-neutral wrapper for shared library entry points
-#if defined(XP_WIN)
-#  define API_CALL __stdcall
-#elif defined(XP_LINUX) || defined(XP_DARWIN)
 #  define API_CALL
-#endif
 
 #endif  // BASE_PORT_H_

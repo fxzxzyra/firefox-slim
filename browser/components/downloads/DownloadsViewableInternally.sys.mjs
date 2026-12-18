@@ -2,13 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/*
- * TODO: This is based on what PdfJs was already doing, it would be
- * best to use this over there as well to reduce duplication and
- * inconsistency.
- */
-
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = {};
@@ -150,16 +143,6 @@ export let DownloadsViewableInternally = {
       },
       // available getter is set by initAvailable()
     },
-    {
-      extension: "pdf",
-      mimeTypes: ["application/pdf"],
-      // PDF uses pdfjs.disabled rather than PREF_ENABLED_TYPES.
-      // pdfjs.disabled isn't checked here because PdfJs's own _becomeHandler
-      // and _unbecomeHandler manage the handler if the pref is set, and there
-      // is an explicit check in nsUnknownContentTypeDialog.shouldShowInternalHandlerOption
-      available: AppConstants.MOZ_PDFJS,
-      managedElsewhere: true,
-    },
   ],
 
   /*
@@ -187,7 +170,6 @@ export let DownloadsViewableInternally = {
   },
 
   _makeFakeHandler(aMimeType, aExtension) {
-    // Based on PdfJs gPdfFakeHandlerInfo.
     return {
       QueryInterface: ChromeUtils.generateQI(["nsIMIMEInfo"]),
       getFileExtensions() {
@@ -290,8 +272,6 @@ export let DownloadsViewableInternally = {
       }
 
       // Replace the preferred action if it didn't indicate an external viewer.
-      // Note: This is a point of departure from PdfJs, which always replaces
-      // the preferred action.
       if (
         handlerInfo.preferredAction != Ci.nsIHandlerInfo.useHelperApp &&
         handlerInfo.preferredAction != Ci.nsIHandlerInfo.useSystemDefault

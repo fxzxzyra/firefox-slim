@@ -19,21 +19,18 @@
 "use strict";
 
 /* import-globals-from head_channels.js */
-/* import-globals-from head_trr.js */
+/* import-globals-from head_native_dns.js */
 /* import-globals-from head_http3.js */
 
 const pps = Cc["@mozilla.org/network/protocol-proxy-service;1"].getService();
 
-// All SANs of the proxy/h2 test certs. The TRR server is reached at
-// foo.example.com; the proxy host and origin host are kept distinct from it so
-// the filter below can proxy ONLY the origin request and leave the TRR DoH
-// requests (and the proxy connection itself) direct.
+// Both hosts are SANs of the proxy/h2 test certificates.
 const proxyHost = "alt2.example.com";
 const originHost = "alt1.example.com";
 
 let h2OriginPort;
 let proxyPort;
-let trrServer;
+let nativeDNS;
 let proxyFilter;
 
 class ProxyFilter {
@@ -45,10 +42,7 @@ class ProxyFilter {
     this.QueryInterface = ChromeUtils.generateQI(["nsIProtocolProxyFilter"]);
   }
   applyFilter(uri, pi, cb) {
-    // Only proxy the test origin. Leave everything else (notably the TRR
-    // server's DoH requests, which resolve the proxy host's HTTPS RR) direct,
-    // otherwise resolving the proxy would depend on a request proxied through
-    // that same not-yet-resolved proxy.
+    // Only proxy the test origin.
     if (uri.host != originHost) {
       cb.onProxyFilterResult(pi);
       return;
@@ -89,7 +83,7 @@ function channelOpenPromise(chan, flags) {
 function resetConnections() {
   Services.obs.notifyObservers(null, "net:cancel-all-connections");
   Services.obs.notifyObservers(null, "net:prune-all-connections");
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 }
 
 // Make an origin request tunneled through the proxy. The proxy port is
@@ -113,7 +107,7 @@ async function checkOriginReachedThroughH3Proxy(path) {
 }
 
 add_setup(async function setup() {
-  trr_test_setup();
+  nativeDNS = await setupNativeDNS();
 
   h2OriginPort = Services.env.get("MOZHTTP2_PORT");
   Assert.notEqual(h2OriginPort, null);
@@ -138,52 +132,31 @@ add_setup(async function setup() {
   Assert.notEqual(proxyPort, null);
   Assert.notEqual(proxyPort, "");
 
-  trrServer = new TRRServer();
-  await trrServer.start();
-  Services.prefs.setIntPref("network.trr.mode", 3);
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${trrServer.port()}/dns-query`
-  );
-
-  await trrServer.registerDoHAnswers(proxyHost, "A", {
-    answers: [
-      {
-        name: proxyHost,
-        ttl: 55,
-        type: "A",
-        flush: false,
-        data: "127.0.0.1",
-      },
-    ],
-  });
+  nativeDNS.override.addIPOverride(proxyHost, "127.0.0.1");
 
   // Advertise h3 for the proxy host. The proxy is on a non-default port, so the
   // HTTPS RR is queried at the port-prefixed name (RFC 9460 _<port>._https.<host>).
   // No port SvcParam, so the h3 endpoint stays on that same (proxy) port, where
   // the QUIC proxy actually listens.
   let httpsRRName = `_${proxyPort}._https.${proxyHost}`;
-  await trrServer.registerDoHAnswers(httpsRRName, "HTTPS", {
-    answers: [
-      {
-        name: httpsRRName,
-        ttl: 55,
-        type: "HTTPS",
-        flush: false,
-        data: {
-          priority: 1,
-          name: proxyHost,
-          values: [{ key: "alpn", value: "h3" }],
-        },
+  await nativeDNS.addHTTPSRecords(httpsRRName, [
+    {
+      name: httpsRRName,
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: {
+        priority: 1,
+        name: proxyHost,
+        values: [{ key: "alpn", value: "h3" }],
       },
-    ],
-  });
+    },
+  ]);
 
   proxyFilter = new ProxyFilter("https", proxyHost, proxyPort, 0);
   pps.registerFilter(proxyFilter, 10);
 
   registerCleanupFunction(async () => {
-    trr_clear_prefs();
     Services.prefs.clearUserPref("network.proxy.allow_hijacking_localhost");
     Services.prefs.clearUserPref("network.http.happy_eyeballs_enabled");
     Services.prefs.clearUserPref("network.http.happy_eyeballs_proxy_enabled");
@@ -192,14 +165,13 @@ add_setup(async function setup() {
     Services.prefs.clearUserPref("network.dns.use_https_rr_as_altsvc");
     Services.prefs.clearUserPref("network.http.speculative-parallel-limit");
     pps.unregisterFilter(proxyFilter);
-    await trrServer.stop();
   });
 });
 
 add_task(async function test_h3_outer_proxy_via_https_rr() {
   // Confirm the proxy host's HTTPS RR advertises h3. HE queries the
   // port-prefixed name because the proxy is on a non-default port.
-  let { inRecord } = await new TRRDNSListener(
+  let { inRecord } = await new DNSLookup(
     `_${proxyPort}._https.${proxyHost}`,
     { type: Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC }
   );

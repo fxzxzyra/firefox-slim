@@ -42,14 +42,6 @@ window.addEventListener("load", function onload() {
     }, console.error);
     populateActionBox();
     setupEventListeners();
-
-    if (
-      AppConstants.MOZ_UPDATER &&
-      Services.sysinfo.getProperty("isPackagedApp")
-    ) {
-      $("update-dir-row").hidden = true;
-      $("update-history-row").hidden = true;
-    }
   } catch (e) {
     console.error("stack of load error for about:support: ", e, ": ", e.stack);
   }
@@ -122,12 +114,7 @@ var snapshotFormatters = {
     if (data.updateChannel) {
       $("updatechannel-box").textContent = data.updateChannel;
     }
-    if (AppConstants.MOZ_UPDATER && AppConstants.platform != "android") {
-      $("update-dir-box").textContent = Services.dirsvc.get(
-        "UpdRootD",
-        Ci.nsIFile
-      ).path;
-    }
+
     if (AppConstants.platform != "android") {
       $("profile-dir-box").textContent = Services.dirsvc.get(
         "ProfD",
@@ -1194,13 +1181,6 @@ var snapshotFormatters = {
       for (let info of cdmInfo) {
         rows.push(createCDMInfoRow(info));
       }
-      // Retrieve information from WMFCDM, only works when MOZ_WMF_CDM is true
-      if (ChromeUtils.getWMFContentDecryptionModuleInformation !== undefined) {
-        cdmInfo = await ChromeUtils.getWMFContentDecryptionModuleInformation();
-        for (let info of cdmInfo) {
-          rows.push(createCDMInfoRow(info));
-        }
-      }
       $.append($("media-content-decryption-modules-tbody"), rows);
     }
 
@@ -1450,22 +1430,6 @@ var snapshotFormatters = {
     $("remote-debugging-url").textContent = data.url;
   },
 
-#ifdef MOZ_CONTENT_ANALYSIS
-  contentAnalysis(data) {
-    if (AppConstants.platform == "android") {
-      return;
-    }
-    $("content-analysis-active").textContent = data.active;
-    if (data.active) {
-      $("content-analysis-connected-to-agent").textContent = data.connected;
-      $("content-analysis-agent-path").textContent = data.agentPath;
-      $("content-analysis-agent-failed-signature-verification").textContent =
-        data.failedSignatureVerification;
-      $("content-analysis-request-count").textContent = data.requestCount;
-    }
-  },
-#endif
-
   accessibility(data) {
     $("a11y-activated").textContent = data.isActive;
     $("a11y-force-disabled").textContent = data.forceDisabled || 0;
@@ -1484,18 +1448,6 @@ var snapshotFormatters = {
       data.FoundDiskCacheOnInit;
     $("startup-cache-wrote-to-disk-cache").textContent = data.WroteToDiskCache;
   },
-
-#ifdef MOZ_PDFJS
-  pdfjs(data) {
-    $("pdfjs-version-box").textContent = data.version;
-    $("pdfjs-enabled-box").textContent = data.enabled;
-    $("pdfjs-enabled-annotation-editor-box").textContent =
-      data.annotationEditorEnabled;
-    $("pdfjs-enabled-xfa-box").textContent = data.enableXfa;
-    $("pdfjs-open-attachments-inline-box").textContent =
-      data.openPdfAttachmentsInline;
-  },
-#endif
 
   libraryVersions(data) {
     let trs = [
@@ -1653,7 +1605,7 @@ var snapshotFormatters = {
     );
   },
 
-  normandy(data) {
+  nimbus(data) {
     if (!data) {
       return;
     }
@@ -2152,36 +2104,7 @@ function setupEventListeners() {
       }
     });
   }
-  if (AppConstants.MOZ_UPDATER) {
-    button = $("update-dir-button");
-    if (button) {
-      button.addEventListener("click", function () {
-        // Get the update directory.
-        let updateDir = Services.dirsvc.get("UpdRootD", Ci.nsIFile);
-        if (!updateDir.exists()) {
-          updateDir.create(Ci.nsIFile.DIRECTORY_TYPE, 0o755);
-        }
-        let updateDirPath = updateDir.path;
-        // Show the update directory.
-        let nsLocalFile = Components.Constructor(
-          "@mozilla.org/file/local;1",
-          "nsIFile",
-          "initWithPath"
-        );
-        new nsLocalFile(updateDirPath).reveal();
-      });
-    }
-    button = $("show-update-history-button");
-    if (button) {
-      button.addEventListener("click", function () {
-        window.browsingContext.topChromeWindow.openDialog(
-          "chrome://mozapps/content/update/history.xhtml",
-          "Update:History",
-          "centerscreen,resizable=no,titlebar,modal"
-        );
-      });
-    }
-  }
+
   button = $("verify-place-integrity-button");
   if (button) {
     button.addEventListener("click", function () {

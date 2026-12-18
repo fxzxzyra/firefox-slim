@@ -244,71 +244,15 @@ export class FirefoxProfileMigrator extends MigratorBase {
       "cookies.sqlite",
       "cookies.sqlite-wal",
     ]);
-#ifdef MOZ_PASSWORD_MANAGER
-    let passwords = {
-      name: "passwords", // name is used only by tests.
-      type: types.PASSWORDS,
-      migrate: async aCallback => {
-        try {
-          for (let fileName of [
-            "logins.json",
-            "logins.db",
-            "logins.db-wal",
-            "key3.db",
-            "key4.db",
-          ]) {
-            let file = this._getFileObject(sourceProfileDir, fileName);
-            if (file) {
-              file.copyTo(currentProfileDir, "");
-            }
-          }
-
-          // If the source profile had the Rust logins backend active, carry
-          // that state over so the new profile adopts the copied logins.db
-          // directly instead of re-migrating from the (now stale) logins.json
-          // and wiping the copied store.
-          let oldRawPrefs = await readOldPrefs();
-          if (
-            /^user_pref\("signon\.storage\.rust\.active",\s*true\)/m.test(
-              oldRawPrefs
-            )
-          ) {
-            Services.prefs.setBoolPref("signon.storage.rust.active", true);
-            savePrefs();
-          }
-        } catch (e) {
-          aCallback(false);
-          return;
-        }
-        aCallback(true);
-      },
-    };
-#endif
 
     let formData = {
       type: types.FORMDATA,
       migrate: async aCallback => {
         try {
-#ifdef MOZ_FORM_AUTOFILL
-          let autofillDbCopied = false;
-#endif
-
-          for (let fileName of [
-            "formhistory.sqlite",
-#ifdef MOZ_FORM_AUTOFILL
-            "autofill-profiles.json",
-            "autofill.db",
-            "autofill.db-wal",
-#endif
-
-          ]) {
+          for (let fileName of ["formhistory.sqlite"]) {
             let file = this._getFileObject(sourceProfileDir, fileName);
             if (file) {
               file.copyTo(currentProfileDir, "");
-#ifdef MOZ_FORM_AUTOFILL
-              autofillDbCopied ||= fileName == "autofill.db";
-#endif
-
             }
           }
 
@@ -318,28 +262,6 @@ export class FirefoxProfileMigrator extends MigratorBase {
           // the stale JSON into it, which would wipe it. Without autofill.db
           // the active state would point the new profile at an empty store.
           // Keep in sync with RUST_MIGRATIONS in FormAutofillStorage.sys.mjs.
-#ifdef MOZ_FORM_AUTOFILL
-          let oldRawPrefs = autofillDbCopied ? await readOldPrefs() : null;
-          let savePrefsNeeded = false;
-          for (let pref of [
-            "extensions.formautofill.addresses.storage.rust.active",
-            "extensions.formautofill.creditCards.storage.rust.active",
-          ]) {
-            let escaped = pref.replaceAll(".", "\\.");
-            if (
-              new RegExp(`^user_pref\\("${escaped}",\\s*true\\)`, "m").test(
-                oldRawPrefs
-              )
-            ) {
-              Services.prefs.setBoolPref(pref, true);
-              savePrefsNeeded = true;
-            }
-          }
-          if (savePrefsNeeded) {
-            savePrefs();
-          }
-#endif
-
         } catch (e) {
           console.error(e);
           aCallback(false);
@@ -563,7 +485,7 @@ export class FirefoxProfileMigrator extends MigratorBase {
         try {
           let oldRawPrefs = await readOldPrefs();
           let writePrefs = false;
-          const PREFS = ["bookmarks", "csvpasswords", "history", "passwords"];
+          const PREFS = ["bookmarks", "history"];
 
           for (let pref of PREFS) {
             let fullPref = `browser\.migrate\.interactions\.${pref}`;
@@ -589,9 +511,6 @@ export class FirefoxProfileMigrator extends MigratorBase {
     return [
       places,
       cookies,
-#ifdef MOZ_PASSWORD_MANAGER
-      passwords,
-#endif
       formData,
       dictionary,
       bookmarksBackups,

@@ -37,20 +37,8 @@
 /*__Userspace__*/
 #include <stdlib.h>
 #include <sys/types.h>
-#if !defined(_WIN32)
 #include <strings.h>
 #include <stdint.h>
-#else
-#if (defined(_MSC_VER) && _MSC_VER >= 1600) || (defined(__MSVCRT_VERSION__) && __MSVCRT_VERSION__ >= 1400)
-#include <stdint.h>
-#elif defined(SCTP_STDINT_INCLUDE)
-#include SCTP_STDINT_INCLUDE
-#else
-#define uint32_t unsigned __int32
-#define uint64_t unsigned __int64
-#endif
-#include <winsock2.h>
-#endif
 
 #define	MINALLOCSIZE	UMA_SMALLEST_UNIT
 

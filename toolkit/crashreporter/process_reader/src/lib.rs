@@ -9,14 +9,7 @@ use error::ReadError;
 pub mod error;
 mod platform;
 
-#[cfg(target_os = "windows")]
-pub type ProcessHandle = windows_sys::Win32::Foundation::HANDLE;
-
-#[cfg(any(target_os = "linux", target_os = "android"))]
 pub type ProcessHandle = libc::pid_t;
-
-#[cfg(target_os = "macos")]
-pub type ProcessHandle = mach2::mach_types::task_t;
 
 pub struct ProcessReader {
     process: ProcessHandle,

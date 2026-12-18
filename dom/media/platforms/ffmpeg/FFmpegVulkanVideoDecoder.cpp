@@ -39,17 +39,11 @@
 #  include "libavutil/version.h"
 #  include "mozilla/StaticMutex.h"
 #  include "mozilla/StaticPrefs_media.h"
-#  ifdef __linux__
 #    include <fcntl.h>
 #    include <libdrm/drm.h>
 #    include <sys/ioctl.h>
 #    include <sys/sysmacros.h>
 #    include <unistd.h>
-#  elif defined(XP_SOLARIS) || defined(__sun)
-#    include <sys/mkdev.h>  // major(), minor() for st_rdev
-#  elif defined(XP_FREEBSD) || defined(XP_OPENBSD) || defined(XP_NETBSD)
-#    include <sys/types.h>  // major(), minor() for st_rdev (BSD)
-#  endif
 
 namespace mozilla {
 
@@ -470,7 +464,7 @@ uint32_t MapH264VulkanProfileIdc(uint8_t aIdc) {
     case AV_PROFILE_H264_HIGH_10:
     case AV_PROFILE_H264_HIGH_422:
     case AV_PROFILE_H264_HIGH_444:
-#  else
+#else
     case FF_PROFILE_H264_HIGH_10:
     case FF_PROFILE_H264_HIGH_422:
     case FF_PROFILE_H264_HIGH_444:
@@ -999,7 +993,6 @@ static bool PhysicalDeviceHasVulkanVideoDecodeStack(
   return true;
 }
 
-#  ifdef XP_LINUX
 static bool NvidiaDrmModesetDisabled(
     const VkPhysicalDeviceDrmPropertiesEXT& aDrmProps) {
   enum class ModesetStatus { Enabled, Disabled, Unknown };
@@ -1099,13 +1092,11 @@ static bool NvidiaDrmModesetDisabled(
     return cap.value == 0;
   });
 }
-#  endif
 
 bool FFmpegVideoDecoder<LIBAV_VER>::FFmpegVulkanVideoDecoder::
     SelectVulkanDecoderPhysicalDevice(const StaticMutexAutoLock& aProofOfLock,
                                       const nsCString& aRendererNode) {
   uint32_t rendererDrmMajor = 0, rendererDrmMinor = 0;
-#  if defined(MOZ_WIDGET_GTK)
   if (!aRendererNode.IsEmpty()) {
     struct stat st = {};
     if (stat(aRendererNode.get(), &st) == 0) {
@@ -1121,7 +1112,6 @@ bool FFmpegVideoDecoder<LIBAV_VER>::FFmpegVulkanVideoDecoder::
     // Empty when renderer is llvmpipe or glxtest failed to detect a DRM device
     FFMPEGV_LOG("Renderer device from GPU: empty (gfxVars::DrmRenderDevice)");
   }
-#  endif
 
   // The compositor's GPU doesn't change mid-process, so once we've enumerated
   // for a given renderer node, later selects for that same node can reuse the
@@ -1211,7 +1201,6 @@ bool FFmpegVideoDecoder<LIBAV_VER>::FFmpegVulkanVideoDecoder::
                 p.deviceName)) {
           continue;
         }
-#  ifdef XP_LINUX
         // The modeset workaround and DRM capability fallback are NVIDIA-only.
         if (p.vendorID == 0x10de) {
           FFMPEGV_LOG("Checking {}: nvidia_drm modeset status", p.deviceName);
@@ -1222,7 +1211,6 @@ bool FFmpegVideoDecoder<LIBAV_VER>::FFmpegVulkanVideoDecoder::
             continue;
           }
         }
-#  endif
         validDevices.push_back(
             std::make_pair(p, isDecoderMatchesRendererFound));
       }

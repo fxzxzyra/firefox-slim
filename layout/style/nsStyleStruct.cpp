@@ -200,8 +200,7 @@ nsStyleFont::nsStyleFont(const nsStyleFont& aSrc)
 }
 
 static StyleXTextScale InitialTextScale(const Document& aDoc) {
-  if (nsContentUtils::IsChromeDoc(&aDoc) ||
-      nsContentUtils::IsPDFJS(aDoc.NodePrincipal())) {
+  if (nsContentUtils::IsChromeDoc(&aDoc)) {
     return StyleXTextScale::ZoomOnly;
   }
   return StyleXTextScale::All;

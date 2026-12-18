@@ -8,27 +8,23 @@ var { setTimeout } = ChromeUtils.importESModule(
   "resource://gre/modules/Timer.sys.mjs"
 );
 
-let trrServer;
+let nativeDNS;
 let h3Port;
 let host;
 
 add_setup(async function setup() {
-  trr_test_setup();
+  nativeDNS = await setupNativeDNS();
+  nativeDNS.override.addIPOverride("alt1.example.com", "127.0.0.1");
 
   h3Port = Services.env.get("MOZHTTP3_PORT_ECH");
   Assert.notEqual(h3Port, null);
   Assert.notEqual(h3Port, "");
 
   host = `https://alt1.example.com:${h3Port}/`;
-
-  Services.prefs.setIntPref("network.trr.mode", Ci.nsIDNSService.MODE_TRRFIRST);
 });
 
-registerCleanupFunction(async () => {
-  trr_clear_prefs();
-  if (trrServer) {
-    await trrServer.stop();
-  }
+registerCleanupFunction(() => {
+  Services.prefs.clearUserPref("network.http.skip_alt_svc_validation_on_https_rr");
 });
 
 function makeChan(url) {
@@ -101,23 +97,14 @@ function checkHttpActivities(activites, expected) {
   );
 }
 // Test steps:
-// 1. Create a TRR server that serves the HTTPS record for the H3 server.
+// 1. Provide the native HTTPS record for the H3 server.
 // 2. Create a channel and connect to the H3 server.
 // 3. Use nsIHttpActivityObserver to observe if we receive the HTTP activity
 //    that is sent from the speculative transaction.
 async function doTestAltSVCWithHTTPSRR(foundActivity) {
-  trrServer = new TRRServer();
-  await trrServer.start();
-
   let observerService = Cc[
     "@mozilla.org/network/http-activity-distributor;1"
   ].getService(Ci.nsIHttpActivityDistributor);
-
-  Services.prefs.setIntPref("network.trr.mode", Ci.nsIDNSService.MODE_TRRONLY);
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${trrServer.port()}/dns-query`
-  );
 
   let portPrefixedName = `_${h3Port}._https.alt1.example.com`;
   let vals = [
@@ -125,33 +112,19 @@ async function doTestAltSVCWithHTTPSRR(foundActivity) {
     { key: "port", value: h3Port },
   ];
 
-  await trrServer.registerDoHAnswers(portPrefixedName, "HTTPS", {
-    answers: [
-      {
-        name: portPrefixedName,
-        ttl: 55,
-        type: "HTTPS",
-        flush: false,
-        data: {
-          priority: 1,
-          name: ".",
-          values: vals,
-        },
+  await nativeDNS.addHTTPSRecords(portPrefixedName, [
+    {
+      name: portPrefixedName,
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: {
+        priority: 1,
+        name: ".",
+        values: vals,
       },
-    ],
-  });
-
-  await trrServer.registerDoHAnswers("alt1.example.com", "A", {
-    answers: [
-      {
-        name: "alt1.example.com",
-        ttl: 55,
-        type: "A",
-        flush: false,
-        data: "127.0.0.1",
-      },
-    ],
-  });
+    },
+  ]);
 
   let chan = makeChan(`${host}alt_svc_header`);
   let h3AltSvc = ":" + h3Port;
@@ -193,7 +166,6 @@ async function doTestAltSVCWithHTTPSRR(foundActivity) {
 
   checkHttpActivities(observer.activites, foundActivity);
 
-  await trrServer.stop();
   observerService.removeObserver(observer);
 }
 

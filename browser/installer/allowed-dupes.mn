@@ -24,7 +24,6 @@ media-plugin-helper.app/Contents/Resources/English.lproj/InfoPlist.strings
 security-module-helper.app/Contents/Resources/English.lproj/InfoPlist.strings
 
 # Duplicated on Linux by browser/branding/branding-common.mozbuild
-#ifdef XP_LINUX
 browser/chrome/browser/content/branding/icon16.png
 browser/chrome/icons/default/default16.png
 browser/chrome/browser/content/branding/icon32.png
@@ -35,7 +34,6 @@ browser/chrome/browser/content/branding/icon64.png
 browser/chrome/icons/default/default64.png
 browser/chrome/browser/content/branding/icon128.png
 browser/chrome/icons/default/default128.png
-#endif
 
 chrome.manifest
 browser/chrome.manifest
@@ -43,11 +41,9 @@ browser/chrome.manifest
 crashreporter.app/Contents/Resources/English.lproj/MainMenu.nib/classes.nib
 crashreporter.app/Contents/Resources/English.lproj/MainMenuRTL.nib/classes.nib
 
-#ifndef XP_MACOSX
 # firefox/firefox-bin is bug 658850
 @MOZ_APP_NAME@
 @MOZ_APP_NAME@-bin
-#endif
 
 # Row and column icons are duplicated
 res/table-remove-column-active.gif

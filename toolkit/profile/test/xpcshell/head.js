@@ -31,6 +31,16 @@ function updateDirSvc(property) {
   return file.clone();
 }
 
+let configRoot = do_get_tempdir();
+configRoot.append("config");
+configRoot.create(Ci.nsIFile.DIRECTORY_TYPE, 0o700);
+let originalConfigHome = Services.env.get("XDG_CONFIG_HOME");
+Services.env.set("XDG_CONFIG_HOME", configRoot.path);
+registerCleanupFunction(() => {
+  Services.env.set("XDG_CONFIG_HOME", originalConfigHome);
+});
+let gConfigHome = updateDirSvc("UAppCfg");
+
 let gProfilesRoot = updateDirSvc("DefProfRt");
 let gProfilesTemp = updateDirSvc("DefProfLRt");
 let gDataHome = updateDirSvc("UAppData");
@@ -250,7 +260,7 @@ function writeCompatibilityIni(
  * properties.
  */
 function writeProfilesIni(profileData) {
-  let target = gDataHome.clone();
+  let target = gConfigHome.clone();
   target.append("profiles.ini");
 
   let factory = Cc["@mozilla.org/xpcom/ini-parser-factory;1"].getService(
@@ -329,7 +339,7 @@ function writeProfilesIni(profileData) {
  * that assumption.
  */
 function readProfilesIni() {
-  let target = gDataHome.clone();
+  let target = gConfigHome.clone();
   target.append("profiles.ini");
 
   let profileData = {
@@ -435,7 +445,7 @@ function readProfilesIni() {
  * should have a default property for the relative path to the profile.
  */
 function writeInstallsIni(installData) {
-  let target = gDataHome.clone();
+  let target = gConfigHome.clone();
   target.append("installs.ini");
 
   if (!installData) {
@@ -466,7 +476,7 @@ function writeInstallsIni(installData) {
  * Reads installs.ini into a structure like that used in the above function.
  */
 function readInstallsIni() {
-  let target = gDataHome.clone();
+  let target = gConfigHome.clone();
   target.append("installs.ini");
 
   let installData = {

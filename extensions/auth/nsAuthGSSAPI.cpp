@@ -17,23 +17,11 @@
 #include "mozilla/IntegerPrintfMacros.h"
 
 #include "nsCOMPtr.h"
-#include "nsNativeCharsetUtils.h"
 #include "mozilla/Preferences.h"
 #include "mozilla/SharedLibrary.h"
-#include "mozilla/StaticPrefs_network.h"
 #include "mozilla/glean/SecurityManagerSslMetrics.h"
 
 #include "nsAuthGSSAPI.h"
-
-#ifdef XP_MACOSX
-#  include <Kerberos/Kerberos.h>
-#endif
-
-#ifdef XP_MACOSX
-typedef KLStatus (*KLCacheHasValidTickets_type)(KLPrincipal, KLKerberosVersion,
-                                                KLBoolean*, KLPrincipal*,
-                                                char**);
-#endif
 
 #if defined(HAVE_RES_NINIT)
 #  include <sys/types.h>
@@ -65,9 +53,7 @@ static struct GSSFunction {
                 {"gss_delete_sec_context", nullptr},
                 {"gss_import_name", nullptr},
                 {"gss_release_buffer", nullptr},
-                {"gss_release_name", nullptr},
-                {"gss_wrap", nullptr},
-                {"gss_unwrap", nullptr}};
+                {"gss_release_name", nullptr}};
 
 static PRLibrary* gssLibrary = nullptr;
 
@@ -81,62 +67,17 @@ static PRLibrary* gssLibrary = nullptr;
 #define gss_import_name_ptr ((gss_import_name_type) * gssFuncs[5].func)
 #define gss_release_buffer_ptr ((gss_release_buffer_type) * gssFuncs[6].func)
 #define gss_release_name_ptr ((gss_release_name_type) * gssFuncs[7].func)
-#define gss_wrap_ptr ((gss_wrap_type) * gssFuncs[8].func)
-#define gss_unwrap_ptr ((gss_unwrap_type) * gssFuncs[9].func)
-
-#ifdef XP_MACOSX
-static PRFuncPtr KLCacheHasValidTicketsPtr;
-#  define KLCacheHasValidTickets_ptr \
-    ((KLCacheHasValidTickets_type) * KLCacheHasValidTicketsPtr)
-#endif
 
 static nsresult gssInit() {
-#ifdef XP_WIN
-  nsAutoString libPathU;
-  Preferences::GetString(kNegotiateAuthGssLib, libPathU);
-  NS_ConvertUTF16toUTF8 libPath(libPathU);
-#else
   nsAutoCString libPath;
   Preferences::GetCString(kNegotiateAuthGssLib, libPath);
-#endif
 
   PRLibrary* lib = nullptr;
 
   if (!libPath.IsEmpty()) {
     LOG(("Attempting to load user specified library [%s]\n", libPath.get()));
-#ifdef XP_WIN
-    lib = LoadLibraryWithFlags(libPathU.get());
-#else
     lib = LoadLibraryWithFlags(libPath.get());
-#endif
   } else {
-#ifdef XP_WIN
-#  ifdef _WIN64
-    constexpr auto kLibName = u"gssapi64.dll"_ns;
-#  else
-    constexpr auto kLibName = u"gssapi32.dll"_ns;
-#  endif
-
-    lib = LoadLibraryWithFlags(kLibName.get());
-#elif defined(__OpenBSD__)
-    /* OpenBSD doesn't register inter-library dependencies in basesystem
-     * libs therefor we need to load all the libraries gssapi depends on,
-     * in the correct order and with LD_GLOBAL for GSSAPI auth to work
-     * fine.
-     */
-
-    const char* const verLibNames[] = {
-        "libasn1.so",    "libcrypto.so", "libroken.so", "libheimbase.so",
-        "libcom_err.so", "libkrb5.so",   "libgssapi.so"};
-
-    PRLibSpec libSpec;
-    for (size_t i = 0; i < std::size(verLibNames); ++i) {
-      libSpec.type = PR_LibSpec_Pathname;
-      libSpec.value.pathname = verLibNames[i];
-      lib = PR_LoadLibraryWithFlags(libSpec, PR_LD_GLOBAL);
-    }
-
-#else
 
     const char* const libNames[] = {"gss", "gssapi_krb5", "gssapi"};
 
@@ -177,7 +118,6 @@ static nsresult gssInit() {
         }
       }
     }
-#endif
   }
 
   if (!lib) {
@@ -195,16 +135,6 @@ static nsresult gssInit() {
       return NS_ERROR_FAILURE;
     }
   }
-#ifdef XP_MACOSX
-  if (libPath.IsEmpty() &&
-      StaticPrefs::network_negotiate_auth_using_native_gsslib() &&
-      !(KLCacheHasValidTicketsPtr =
-            PR_FindFunctionSymbol(lib, "KLCacheHasValidTickets"))) {
-    LOG(("Fail to load KLCacheHasValidTickets function from gssapi library\n"));
-    PR_UnloadLibrary(lib);
-    return NS_ERROR_FAILURE;
-  }
-#endif
 
   gssLibrary = lib;
   return NS_OK;
@@ -246,7 +176,7 @@ void LogGssError(OM_uint32 maj_stat, OM_uint32 min_stat, const char* prefix) {
 
 //-----------------------------------------------------------------------------
 
-nsAuthGSSAPI::nsAuthGSSAPI(pType package) : mServiceFlags(REQ_DEFAULT) {
+nsAuthGSSAPI::nsAuthGSSAPI() {
   OM_uint32 minstat;
   OM_uint32 majstat;
   gss_OID_set mech_set;
@@ -260,28 +190,11 @@ nsAuthGSSAPI::nsAuthGSSAPI(pType package) : mServiceFlags(REQ_DEFAULT) {
 
   LOG(("entering nsAuthGSSAPI::nsAuthGSSAPI()\n"));
 
-  mComplete = false;
-
   if (!gssLibrary && NS_FAILED(gssInit())) return;
 
-  mCtx = GSS_C_NO_CONTEXT;
   mMechOID = &gss_krb5_mech_oid_desc;
 
-  // if the type is kerberos we accept it as default
-  // and exit
-
-  if (package == PACKAGE_TYPE_KERBEROS) return;
-
-  // Now, look at the list of supported mechanisms,
-  // if SPNEGO is found, then use it.
-  // Otherwise, set the desired mechanism to
-  // GSS_C_NO_OID and let the system try to use
-  // the default mechanism.
-  //
-  // Using Kerberos directly (instead of negotiating
-  // with SPNEGO) may work in some cases depending
-  // on how smart the server side is.
-
+  // Use SPNEGO when available, otherwise fall back to Kerberos.
   majstat = gss_indicate_mechs_ptr(&minstat, &mech_set);
   if (GSS_ERROR(majstat)) return;
 
@@ -352,14 +265,6 @@ nsAuthGSSAPI::Init(const nsACString& serviceName, uint32_t serviceFlags,
 }
 
 NS_IMETHODIMP
-nsAuthGSSAPI::InitAsync(const nsACString& aServiceName, uint32_t aServiceFlags,
-                        const nsAString& aDomain, const nsAString& aUsername,
-                        const nsAString& aPassword,
-                        nsIAuthModuleInitCallback* aCallback) {
-  return NS_ERROR_NOT_IMPLEMENTED;
-}
-
-NS_IMETHODIMP
 nsAuthGSSAPI::GetNextToken(const void* inToken, uint32_t inTokenLen,
                            void** outToken, uint32_t* outTokenLen) {
   OM_uint32 major_status, minor_status;
@@ -368,7 +273,6 @@ nsAuthGSSAPI::GetNextToken(const void* inToken, uint32_t inTokenLen,
   gss_buffer_desc output_token = GSS_C_EMPTY_BUFFER;
   gss_buffer_t in_token_ptr = GSS_C_NO_BUFFER;
   gss_name_t server;
-  nsAutoCString userbuf;
   nsresult rv;
 
   LOG(("entering nsAuthGSSAPI::GetNextToken()\n"));
@@ -411,24 +315,6 @@ nsAuthGSSAPI::GetNextToken(const void* inToken, uint32_t inTokenLen,
     return NS_ERROR_UNEXPECTED;
   }
 
-#if defined(XP_MACOSX)
-  // Suppress Kerberos prompts to get credentials.  See bug 240643.
-  // We can only use Mac OS X specific kerb functions if we are using
-  // the native lib
-  KLBoolean found;
-  bool doingMailTask = mServiceName.Find("imap@") ||
-                       mServiceName.Find("pop@") ||
-                       mServiceName.Find("smtp@") || mServiceName.Find("ldap@");
-
-  if (!doingMailTask &&
-      (KLCacheHasValidTicketsPtr &&
-       (KLCacheHasValidTickets_ptr(nullptr, kerberosVersion_V5, &found, nullptr,
-                                   nullptr) != klNoErr ||
-        !found))) {
-    major_status = GSS_S_FAILURE;
-    minor_status = 0;
-  } else
-#endif /* XP_MACOSX */
     major_status = gss_init_sec_context_ptr(
         &minor_status, GSS_C_NO_CREDENTIAL, &mCtx, server, mMechOID, req_flags,
         GSS_C_INDEFINITE, GSS_C_NO_CHANNEL_BINDINGS, in_token_ptr, nullptr,
@@ -473,68 +359,4 @@ end:
   LOG(("  leaving nsAuthGSSAPI::GetNextToken [rv=%" PRIx32 "]",
        static_cast<uint32_t>(rv)));
   return rv;
-}
-
-NS_IMETHODIMP
-nsAuthGSSAPI::Unwrap(const void* inToken, uint32_t inTokenLen, void** outToken,
-                     uint32_t* outTokenLen) {
-  OM_uint32 major_status, minor_status;
-
-  gss_buffer_desc input_token;
-  gss_buffer_desc output_token = GSS_C_EMPTY_BUFFER;
-
-  input_token.value = (void*)inToken;
-  input_token.length = inTokenLen;
-
-  major_status = gss_unwrap_ptr(&minor_status, mCtx, &input_token,
-                                &output_token, nullptr, nullptr);
-  if (GSS_ERROR(major_status)) {
-    LogGssError(major_status, minor_status, "gss_unwrap() failed");
-    Reset();
-    gss_release_buffer_ptr(&minor_status, &output_token);
-    return NS_ERROR_FAILURE;
-  }
-
-  *outTokenLen = output_token.length;
-
-  if (output_token.length) {
-    *outToken = moz_xmemdup(output_token.value, output_token.length);
-  } else {
-    *outToken = nullptr;
-  }
-
-  gss_release_buffer_ptr(&minor_status, &output_token);
-
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsAuthGSSAPI::Wrap(const void* inToken, uint32_t inTokenLen, bool confidential,
-                   void** outToken, uint32_t* outTokenLen) {
-  OM_uint32 major_status, minor_status;
-
-  gss_buffer_desc input_token;
-  gss_buffer_desc output_token = GSS_C_EMPTY_BUFFER;
-
-  input_token.value = (void*)inToken;
-  input_token.length = inTokenLen;
-
-  major_status =
-      gss_wrap_ptr(&minor_status, mCtx, confidential, GSS_C_QOP_DEFAULT,
-                   &input_token, nullptr, &output_token);
-
-  if (GSS_ERROR(major_status)) {
-    LogGssError(major_status, minor_status, "gss_wrap() failed");
-    Reset();
-    gss_release_buffer_ptr(&minor_status, &output_token);
-    return NS_ERROR_FAILURE;
-  }
-
-  *outTokenLen = output_token.length;
-
-  /* it is not possible for output_token.length to be zero */
-  *outToken = moz_xmemdup(output_token.value, output_token.length);
-  gss_release_buffer_ptr(&minor_status, &output_token);
-
-  return NS_OK;
 }

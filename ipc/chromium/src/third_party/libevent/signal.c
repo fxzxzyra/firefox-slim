@@ -29,12 +29,6 @@
 #include "event2/event-config.h"
 #include "evconfig-private.h"
 
-#ifdef _WIN32
-#define WIN32_LEAN_AND_MEAN
-#include <winsock2.h>
-#include <windows.h>
-#undef WIN32_LEAN_AND_MEAN
-#endif
 #include <sys/types.h>
 #ifdef EVENT__HAVE_SYS_TIME_H
 #include <sys/time.h>
@@ -84,12 +78,10 @@
   on Linux do a reasonable thing using signalfd.
 */
 
-#ifndef _WIN32
 /* Windows wants us to call our signal handlers as __cdecl.  Nobody else
  * expects you to do anything crazy like this. */
 #ifndef __cdecl
 #define __cdecl
-#endif
 #endif
 
 static int evsig_add(struct event_base *, evutil_socket_t, short, short, void *);
@@ -145,11 +137,7 @@ evsig_cb(evutil_socket_t fd, short what, void *arg)
 	memset(&ncaught, 0, sizeof(ncaught));
 
 	while (1) {
-#ifdef _WIN32
-		n = recv(fd, signals, sizeof(signals), 0);
-#else
 		n = read(fd, signals, sizeof(signals));
-#endif
 		if (n == -1) {
 			int err = evutil_socket_geterror(fd);
 			if (! EVUTIL_ERR_RW_RETRIABLE(err))
@@ -183,13 +171,7 @@ evsig_init_(struct event_base *base)
 	 * signals that got delivered.
 	 */
 	if (evutil_make_internal_pipe_(base->sig.ev_signal_pair) == -1) {
-#ifdef _WIN32
-		/* Make this nonfatal on win32, where sometimes people
-		   have localhost firewalled. */
-		event_sock_warn(-1, "%s: socketpair", __func__);
-#else
 		event_sock_err(1, -1, "%s: socketpair", __func__);
-#endif
 		return -1;
 	}
 
@@ -383,9 +365,6 @@ static void __cdecl
 evsig_handler(int sig)
 {
 	int save_errno = errno;
-#ifdef _WIN32
-	int socket_errno = EVUTIL_SOCKET_ERROR();
-#endif
 	ev_uint8_t msg;
 
 	if (evsig_base == NULL) {
@@ -401,18 +380,11 @@ evsig_handler(int sig)
 
 	/* Wake up our notification mechanism */
 	msg = sig;
-#ifdef _WIN32
-	send(evsig_base_fd, (char*)&msg, 1, 0);
-#else
 	{
 		int r = write(evsig_base_fd, (char*)&msg, 1);
 		(void)r; /* Suppress 'unused return value' and 'unused var' */
 	}
-#endif
 	errno = save_errno;
-#ifdef _WIN32
-	EVUTIL_SET_SOCKET_ERROR(socket_errno);
-#endif
 }
 
 void

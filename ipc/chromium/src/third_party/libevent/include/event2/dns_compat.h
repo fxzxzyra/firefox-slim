@@ -345,11 +345,6 @@ struct evdns_server_port *
 evdns_add_server_port(evutil_socket_t socket, int flags,
 	evdns_request_callback_fn_type callback, void *user_data);
 
-#ifdef _WIN32
-EVENT2_EXPORT_SYMBOL
-int evdns_config_windows_nameservers(void);
-#define EVDNS_CONFIG_WINDOWS_NAMESERVERS_IMPLEMENTED
-#endif
 
 #ifdef __cplusplus
 }

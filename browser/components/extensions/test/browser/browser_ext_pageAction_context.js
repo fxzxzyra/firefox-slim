@@ -223,11 +223,6 @@ add_task(async function testTabSwitchContext() {
 });
 
 add_task(async function testMultipleWindows() {
-  // Disable newtab preloading, so that the tabs.create call below will always
-  // trigger a new load that can be detected by webNavigation.onCompleted.
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.newtab.preload", false]],
-  });
   await runTests({
     manifest: {
       page_action: {
@@ -335,7 +330,6 @@ add_task(async function testMultipleWindows() {
       ];
     },
   });
-  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function testNavigationClearsData() {

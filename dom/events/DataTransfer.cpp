@@ -7,9 +7,6 @@
 #include "mozilla/BasePrincipal.h"
 #include "mozilla/BasicEvents.h"
 #include "mozilla/CheckedInt.h"
-#ifdef MOZ_CONTENT_ANALYSIS
-#include "mozilla/ClipboardContentAnalysisChild.h"
-#endif
 #include "mozilla/ClipboardReadRequestChild.h"
 #include "mozilla/Span.h"
 #include "mozilla/SpinEventLoopUntil.h"
@@ -38,9 +35,6 @@
 #include "nsError.h"
 #include "nsIClipboard.h"
 #include "nsIContent.h"
-#ifdef MOZ_CONTENT_ANALYSIS
-#include "nsIContentAnalysis.h"
-#endif
 #include "nsIDragService.h"
 #include "nsIObjectInputStream.h"
 #include "nsIObjectOutputStream.h"
@@ -753,57 +747,6 @@ already_AddRefed<DataTransfer> DataTransfer::MozCloneForEvent(
   return dt.forget();
 }
 
-#ifdef MOZ_CONTENT_ANALYSIS
-namespace {
-nsresult GetClipboardDataSnapshotWithContentAnalysisSync(
-    const nsTArray<nsCString>& aFormats,
-    const nsIClipboard::ClipboardType& aClipboardType,
-    WindowContext* aWindowContext,
-    nsIClipboardDataSnapshot** aClipboardDataSnapshot) {
-  MOZ_ASSERT(aWindowContext);
-  MOZ_ASSERT(nsIContentAnalysis::MightBeActive());
-  nsresult rv;
-  nsCOMPtr<nsITransferable> trans =
-      do_CreateInstance("@mozilla.org/widget/transferable;1", &rv);
-  NS_ENSURE_SUCCESS(rv, rv);
-  trans->Init(nullptr);
-  // Before anything reads the clipboard contents, do a full
-  // content analysis on the clipboard contents (and cache it). This
-  // prevents multiple content analysis dialogs from appearing
-  // when multiple formats are read (see bug 1915351)
-  RefPtr<ClipboardContentAnalysisChild> contentAnalysis =
-      ClipboardContentAnalysisChild::GetOrCreate();
-  IPCTransferableDataOrError ipcTransferableDataOrError;
-  bool result = contentAnalysis->SendGetAllClipboardDataSync(
-      aFormats, aClipboardType, aWindowContext->InnerWindowId(),
-      &ipcTransferableDataOrError);
-  NS_ENSURE_TRUE(result, NS_ERROR_FAILURE);
-  if (ipcTransferableDataOrError.type() ==
-      IPCTransferableDataOrError::Tnsresult) {
-    rv = ipcTransferableDataOrError.get_nsresult();
-    // This class expects clipboardDataSnapshot to be non-null, so
-    // return an empty one
-    if (rv == NS_ERROR_CONTENT_BLOCKED) {
-      auto emptySnapshot =
-          mozilla::MakeRefPtr<nsBaseClipboard::ClipboardPopulatedDataSnapshot>(
-              trans);
-      emptySnapshot.forget(aClipboardDataSnapshot);
-    }
-    return rv;
-  }
-  rv = nsContentUtils::IPCTransferableDataToTransferable(
-      ipcTransferableDataOrError.get_IPCTransferableData(),
-      true /* aAddDataFlavor */, trans, false /* aFilterUnknownFlavors */);
-  NS_ENSURE_SUCCESS(rv, rv);
-  auto snapshot =
-      mozilla::MakeRefPtr<nsBaseClipboard::ClipboardPopulatedDataSnapshot>(
-          trans);
-  snapshot.forget(aClipboardDataSnapshot);
-  return rv;
-}
-}  // namespace
-
-#endif
 void DataTransfer::GetExternalClipboardFormats(const bool& aPlainTextOnly,
                                                nsTArray<nsCString>& aResult) {
   // NOTE: When you change this method, you may need to change
@@ -830,22 +773,9 @@ void DataTransfer::GetExternalClipboardFormats(const bool& aPlainTextOnly,
   }
 
   nsresult rv = NS_ERROR_FAILURE;
-#ifdef MOZ_CONTENT_ANALYSIS
-  // If we're in the parent process already this content is exempt from
-  // content analysis (i.e. pasting into the URL bar)
-  bool doContentAnalysis = MOZ_UNLIKELY(nsIContentAnalysis::MightBeActive()) &&
-                           XRE_IsContentProcess();
-
-#endif
   nsCOMPtr<nsIClipboardDataSnapshot> clipboardDataSnapshot;
   if (aPlainTextOnly) {
     AutoTArray<nsCString, 1> formats{nsLiteralCString(kTextMime)};
-#ifdef MOZ_CONTENT_ANALYSIS
-    if (doContentAnalysis) {
-      rv = GetClipboardDataSnapshotWithContentAnalysisSync(
-          formats, *mClipboardType, wc, getter_AddRefs(clipboardDataSnapshot));
-    } else
-#endif
     {
       rv = clipboard->GetDataSnapshotSync(
           formats, *mClipboardType, wc, getter_AddRefs(clipboardDataSnapshot));
@@ -867,12 +797,6 @@ void DataTransfer::GetExternalClipboardFormats(const bool& aPlainTextOnly,
     formats.AppendElement(kGIFImageMime);
     formats.AppendElement(kMozTextInternal);
 
-#ifdef MOZ_CONTENT_ANALYSIS
-    if (doContentAnalysis) {
-      rv = GetClipboardDataSnapshotWithContentAnalysisSync(
-          formats, *mClipboardType, wc, getter_AddRefs(clipboardDataSnapshot));
-    } else
-#endif
     {
       rv = clipboard->GetDataSnapshotSync(
           formats, *mClipboardType, wc, getter_AddRefs(clipboardDataSnapshot));

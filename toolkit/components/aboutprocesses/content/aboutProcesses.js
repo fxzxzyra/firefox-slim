@@ -109,12 +109,6 @@ let tabFinder = {
           this._map.set(id, browser);
         }
       }
-      if (tabbrowser.preloadedBrowser) {
-        let browser = tabbrowser.preloadedBrowser;
-        if (browser.outerWindowID) {
-          this._map.set(browser.outerWindowID, browser);
-        }
-      }
     }
   },
 
@@ -135,15 +129,7 @@ let tabFinder = {
     }
     let tabbrowser = browser.getTabBrowser();
     if (!tabbrowser) {
-      return {
-        tabbrowser: null,
-        tab: {
-          getAttribute() {
-            return "";
-          },
-          linkedBrowser: browser,
-        },
-      };
+      return null;
     }
     return { tabbrowser, tab: tabbrowser.getTabForBrowser(browser) };
   },
@@ -773,9 +759,6 @@ class ProcessesView extends RowSet {
       case "utility":
         fluentName = "about-processes-utility-process";
         break;
-      case "inference":
-        fluentName = "about-processes-inference-process";
-        break;
       // The following are probably not going to show up for users
       // but let's handle the case anyway to avoid heisenoranges
       // during tests in case of a leftover process from a previous
@@ -1098,13 +1081,10 @@ class ProcessesView extends RowSet {
     let fluentName;
     let fluentArgs = {};
     let className;
-    if (tab && tab.tabbrowser) {
+    if (tab) {
       fluentName = "about-processes-tab-name";
       fluentArgs.name = tab.tab.label;
       className = "tab";
-    } else if (tab) {
-      fluentName = "about-processes-preloaded-tab";
-      className = "preloaded-tab";
     } else if (data.count == 1) {
       fluentName = "about-processes-frame-name-one";
       fluentArgs.url = data.documentURI.spec;
@@ -1174,36 +1154,12 @@ class ProcessesView extends RowSet {
         fluentName = "about-processes-utility-actor-audio-decoder-generic";
         break;
 
-      case "audioDecoder_AppleMedia":
-        fluentName = "about-processes-utility-actor-audio-decoder-applemedia";
-        break;
-
-      case "audioDecoder_WMF":
-        fluentName = "about-processes-utility-actor-audio-decoder-wmf";
-        break;
-
-      case "mfMediaEngineCDM":
-        fluentName = "about-processes-utility-actor-mf-media-engine";
-        break;
-
       case "jSOracle":
         fluentName = "about-processes-utility-actor-js-oracle";
         break;
 
-      case "windowsUtils":
-        fluentName = "about-processes-utility-actor-windows-utils";
-        break;
-
-      case "windowsFileDialog":
-        fluentName = "about-processes-utility-actor-windows-file-dialog";
-        break;
-
       case "pkcs11Module":
         fluentName = "about-processes-utility-actor-pkcs11-module";
-        break;
-
-      case "hwInference":
-        fluentName = "about-processes-utility-actor-hw-inference";
         break;
 
       default:

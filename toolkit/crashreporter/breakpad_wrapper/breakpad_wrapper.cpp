@@ -6,7 +6,6 @@
 
 #include "mozilla/ProcessType.h"
 
-#if defined(XP_LINUX)
 #  include <sys/signalfd.h>
 #  include <sys/ucontext.h>
 #  include "linux/crash_generation/client_info.h"
@@ -18,29 +17,6 @@ using breakpad_char = char;
 using breakpad_string = std::string;
 using breakpad_init_type = int;
 using breakpad_pid = pid_t;
-#elif defined(XP_WIN)
-#  include "windows/crash_generation/client_info.h"
-#  include "windows/crash_generation/crash_generation_server.h"
-#  include "windows/handler/exception_handler.h"
-using breakpad_char = wchar_t;
-using breakpad_string = std::wstring;
-using breakpad_init_type = HANDLE;
-using breakpad_pid = DWORD;
-using ExtraCrashData = void;
-#elif defined(XP_MACOSX)
-#  include <mach/mach_types.h>
-#  include <unistd.h>
-#  include "mac/crash_generation/client_info.h"
-#  include "mac/crash_generation/crash_generation_server.h"
-#  include "mac/handler/exception_handler.h"
-using breakpad_char = char;
-using breakpad_string = std::string;
-using breakpad_init_type = const char*;
-using breakpad_pid = pid_t;
-using ExtraCrashData = void;
-#else
-#  error "Unsupported platform"
-#endif
 
 #ifdef MOZ_PHC
 
@@ -64,11 +40,6 @@ using google_breakpad::ExceptionHandler;
 // corresponding Rust code in crash_helper_server/src/crash_generation.rs.
 struct BreakpadProcessId {
   breakpad_pid pid;
-#if defined(XP_MACOSX)
-  task_t task;
-#elif defined(XP_WIN)
-  HANDLE handle;
-#endif
 };
 
 using RustDumpCallback = void (*)(const void*, BreakpadProcessId,
@@ -79,9 +50,7 @@ struct BreakpadContext {
   const void* generator;
 };
 
-#if defined(XP_LINUX)
 using RustAuxvCallback = bool (*)(breakpad_pid, DirectAuxvDumpInfo*);
-#endif  // defined(XP_LINUX)
 
 void onClientDumpRequestCallback(void* context, const ClientInfo& client_info,
                                  const breakpad_string& file_path) {
@@ -89,82 +58,18 @@ void onClientDumpRequestCallback(void* context, const ClientInfo& client_info,
   RustDumpCallback callback = breakpad_context->callback;
   BreakpadProcessId process_id = {
       .pid = client_info.pid(),
-#if defined(XP_MACOSX)
-      .task = client_info.task(),
-#elif defined(XP_WIN)
-      .handle = client_info.process_handle(),
-#endif
   };
-#if defined(XP_LINUX)
   const ExtraCrashData* extra_data = client_info.extra_data();
-#else
-  const ExtraCrashData* extra_data = nullptr;
-#endif  // XP_LINUX
 
   callback(breakpad_context->generator, process_id, extra_data,
            file_path.c_str());
 }
 
-#if defined(XP_LINUX)
 bool getAuxvDumpInfo(RustAuxvCallback callback, GeckoChildID aId,
                      DirectAuxvDumpInfo* aAuxvInfo) {
   return callback(aId, aAuxvInfo);
 }
-#endif  // defined(XP_LINUX)
 
-#ifdef XP_WIN
-
-extern "C" void* CrashGenerationServer_init(breakpad_init_type aBreakpadData,
-                                            const breakpad_char* aMinidumpPath,
-                                            BreakpadContext* aContext) {
-  breakpad_string minidumpPath(aMinidumpPath);
-
-  CrashGenerationServer* server = new CrashGenerationServer(
-      aBreakpadData,
-      /* connect_callback */ nullptr,
-      /* connect_context */ nullptr, onClientDumpRequestCallback,
-      reinterpret_cast<void*>(aContext),
-      /* written_callback */ nullptr,
-      /* exit_callback */ nullptr,
-      /* exit_context */ nullptr,
-      /* upload_request_callback */ nullptr,
-      /* upload_context */ nullptr,
-      /* generate_dumps */ true, &minidumpPath);
-
-  if (!server->Start()) {
-    delete server;
-    return nullptr;
-  }
-
-  return server;
-}
-
-#elif defined(XP_MACOSX)
-
-extern "C" void* CrashGenerationServer_init(breakpad_init_type aBreakpadData,
-                                            const breakpad_char* aMinidumpPath,
-                                            BreakpadContext* aContext) {
-  breakpad_string minidumpPath(aMinidumpPath);
-  breakpad_init_type breakpadData = aBreakpadData;
-
-  CrashGenerationServer* server = new CrashGenerationServer(
-      breakpadData,
-      /* filter */ nullptr,
-      /* filter_context */ nullptr, onClientDumpRequestCallback,
-      reinterpret_cast<void*>(aContext),
-      /* exit_callback */ nullptr,
-      /* exit_context */ nullptr,
-      /* generate_dumps */ true, minidumpPath);
-
-  if (!server->Start()) {
-    delete server;
-    return nullptr;
-  }
-
-  return server;
-}
-
-#elif defined(XP_LINUX)
 
 extern "C" void* CrashGenerationServer_init(breakpad_init_type aBreakpadData,
                                             const breakpad_char* aMinidumpPath,
@@ -193,7 +98,6 @@ extern "C" void* CrashGenerationServer_init(breakpad_init_type aBreakpadData,
   return server;
 }
 
-#endif
 
 extern "C" void CrashGenerationServer_shutdown(void* aServer) {
   CrashGenerationServer* server = static_cast<CrashGenerationServer*>(aServer);
@@ -211,71 +115,6 @@ struct MinidumpCallbackResult {
   const size_t len;
 };
 
-#ifdef XP_WIN
-
-static bool WriteMinidumpCallback(const wchar_t* aDumpPath,
-                                  const wchar_t* aMinidumpId, void* aContext,
-                                  EXCEPTION_POINTERS* aExInfo,
-                                  MDRawAssertionInfo* aAssertion,
-                                  const mozilla::phc::AddrInfo* aAddrInfo,
-                                  bool aSucceeded) {
-  if (aSucceeded) {
-    MinidumpCallbackResult* result =
-        reinterpret_cast<MinidumpCallbackResult*>(aContext);
-
-    swprintf(result->path, result->len, L"%ls\\%ls.dmp", aDumpPath,
-             aMinidumpId);
-  }
-
-  return aSucceeded;
-}
-
-extern "C" bool WriteMinidumpForProcess(GeckoChildID aID, HANDLE aProcess,
-                                        DWORD aThread,
-                                        const breakpad_char* aDumpPath,
-                                        breakpad_char* aResultPath,
-                                        size_t aResultPathLen) {
-  MinidumpCallbackResult result{aResultPath, aResultPathLen};
-  breakpad_string dump_path(aDumpPath);
-
-  bool res = ExceptionHandler::WriteMinidumpForChild(
-      aProcess, aThread, dump_path, WriteMinidumpCallback, &result);
-
-  return res;
-}
-
-#elif defined(XP_DARWIN)
-
-bool WriteMinidumpCallback(const char* aDumpDir, const char* aMinidumpId,
-                           void* aContext,
-                           const mozilla::phc::AddrInfo* aAddrInfo,
-                           bool aSucceeded) {
-  if (aSucceeded) {
-    MinidumpCallbackResult* result =
-        reinterpret_cast<MinidumpCallbackResult*>(aContext);
-
-    snprintf(result->path, result->len, "%s/%s.dmp", aDumpDir, aMinidumpId);
-  }
-
-  return aSucceeded;
-}
-
-extern "C" bool WriteMinidumpForProcess(GeckoChildID aID, mach_port_t aProcess,
-                                        mach_port_t aThread,
-                                        const breakpad_char* aDumpPath,
-                                        breakpad_char* aResultPath,
-                                        size_t aResultPathLen) {
-  MinidumpCallbackResult result{aResultPath, aResultPathLen};
-  breakpad_string dump_path(aDumpPath);
-
-  // Fully qualified to avoid conflicts with OS header `MachineExceptions.h`.
-  bool res = google_breakpad::ExceptionHandler::WriteMinidumpForChild(
-      aProcess, aThread, dump_path, WriteMinidumpCallback, &result);
-
-  return res;
-}
-
-#elif defined(XP_LINUX)
 
 using google_breakpad::MinidumpDescriptor;
 
@@ -315,5 +154,3 @@ extern "C" bool WriteMinidumpForProcess(GeckoChildID aId, pid_t aProcess,
 
   return res;
 }
-
-#endif

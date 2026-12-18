@@ -212,7 +212,7 @@ add_task(function test_queryContext_roundtrip() {
 
 add_task(function test_queryContext_isSearchbarSAP_roundtrip() {
   for (let [sapName, expected] of [
-    ["newtab_searchbar", true],
+    ["searchbar", true],
     ["urlbar", false],
   ]) {
     let context = createContext("foo", { sapName });

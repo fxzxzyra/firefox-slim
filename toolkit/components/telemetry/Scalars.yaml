@@ -3459,40 +3459,6 @@ startup:
       - main
       - new-profile
 
-  is_cold:
-    bug_numbers:
-      - 1542833
-    description: >
-      Whether or not this startup is the first startup since OS reboot (according to our
-      best guess.)
-    expires: never
-    kind: boolean
-    notification_emails:
-      - dothayer@mozilla.com
-    release_channel_collection: opt-out
-    products:
-      - 'firefox'
-      - 'fennec'
-    record_in_processes:
-      - 'main'
-
-  seconds_since_last_os_restart:
-    bug_numbers:
-      - 1654063
-    description: >
-      The time in seconds between the first browser window loading, and the
-      time the OS started. This can give us an indication of whether starting
-      the browser may have been the first thing the user did after starting
-      their computer.
-    expires: never
-    kind: uint
-    notification_emails:
-      - dothayer@mozilla.com
-    release_channel_collection: opt-out
-    products:
-      - 'firefox'
-    record_in_processes:
-      - 'main'
 
 # The following section is for the "deletion-request" ping (bug 1585410). All the
 # extra identifiers other than `client_id` could be added here.

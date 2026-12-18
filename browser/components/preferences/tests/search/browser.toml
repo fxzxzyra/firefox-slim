@@ -21,8 +21,6 @@ fail-if = [
 
 ["browser_search_engine_reorder.js"]
 
-["browser_search_firefoxSuggest.js"]
-
 ["browser_search_quickactions.js"]
 
 ["browser_search_searchTerms.js"]

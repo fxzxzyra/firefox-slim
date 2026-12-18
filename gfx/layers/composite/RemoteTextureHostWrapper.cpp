@@ -166,12 +166,6 @@ void RemoteTextureHostWrapper::NotifyNotUsed() {
       mTextureId, mOwnerId, mForPid);
 }
 
-void RemoteTextureHostWrapper::SetReadFence(Fence* aReadFence) {
-  if (mRemoteTexture) {
-    mRemoteTexture->SetReadFence(aReadFence);
-  }
-}
-
 TextureHostType RemoteTextureHostWrapper::GetTextureHostType() {
   if (!mRemoteTexture) {
     return TextureHostType::Unknown;
@@ -212,26 +206,11 @@ void RemoteTextureHostWrapper::ClearRemoteTextureHost(
   mRemoteTexture = nullptr;
 }
 
-bool RemoteTextureHostWrapper::IsWrappingSurfaceTextureHost() {
-  if (!mRemoteTexture) {
-    return false;
-  }
-  return mRemoteTexture->IsWrappingSurfaceTextureHost();
-}
-
 bool RemoteTextureHostWrapper::NeedsDeferredDeletion() const {
   if (!mRemoteTexture) {
     return true;
   }
   return mRemoteTexture->NeedsDeferredDeletion();
-}
-
-AndroidHardwareBuffer* RemoteTextureHostWrapper::GetAndroidHardwareBuffer()
-    const {
-  if (!mRemoteTexture) {
-    return nullptr;
-  }
-  return mRemoteTexture->GetAndroidHardwareBuffer();
 }
 
 }  // namespace mozilla::layers

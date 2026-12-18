@@ -30,11 +30,6 @@
           </toolbarbutton>
         </hbox>
 
-#ifdef MOZ_PASSWORD_MANAGER
-        <html:script type="module" src="chrome://browser/content/controlcenter/components/breach-alert-panel.mjs"></html:script>
-        <html:breach-alert-panel id="trustpanel-breach-alert-section">
-        </html:breach-alert-panel>
-#endif
         <vbox id="trustpanel-graphic-section">
           <hbox class="trustpanel-card-main">
             <image id="trustpanel-graphic-image-legacy"></image>

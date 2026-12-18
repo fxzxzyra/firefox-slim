@@ -3,12 +3,6 @@
 
 "use strict";
 
-const lazy = {};
-
-ChromeUtils.defineESModuleGetters(lazy, {
-  GenAI: "moz-src:///browser/components/genai/GenAI.sys.mjs",
-});
-
 async function focusAndActivateElement(elem, activateMethod) {
   elem.setAttribute("tabindex", "-1");
   elem.focus();
@@ -21,10 +15,7 @@ async function focusAndActivateElement(elem, activateMethod) {
 
 add_setup(async () => {
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.ml.chat.enabled", true],
-      ["sidebar.main.tools", "aichat,syncedtabs,history,bookmarks"],
-    ],
+    set: [["sidebar.main.tools", "opentabs,history,bookmarks"]],
   });
 
   const sidebarLauncher = document.querySelector("sidebar-main");
@@ -209,7 +200,7 @@ add_task(async function test_kb_close_panel_after_launcher_button_removed() {
 
   // Remove the history button.
   await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.main.tools", "aichat,syncedtabs,bookmarks"]],
+    set: [["sidebar.main.tools", "opentabs,bookmarks"]],
   });
   await BrowserTestUtils.waitForMutationCondition(
     sidebar.buttonGroup,
@@ -310,38 +301,6 @@ add_task(async function test_menu_items_labeled() {
   }
 });
 
-add_task(async function test_genai_chat_sidebar_tooltip() {
-  const chatbotButton = document
-    .querySelector("sidebar-main")
-    .shadowRoot.querySelector("[view=viewGenaiChatSidebar]");
-
-  await SidebarController.updateUIState({ launcherExpanded: false });
-
-  const view = chatbotButton.getAttribute("view");
-  ok(
-    chatbotButton.title,
-    `${view} chatbot button (${chatbotButton.title}) has a tooltip.`
-  );
-  const sandbox = sinon.createSandbox();
-
-  const mockTooltipName = "test-tooltip-name";
-
-  sandbox.stub(lazy.GenAI, "currentChatProviderInfo").value({
-    name: mockTooltipName,
-    iconUrl: "chrome://global/skin/icons/highlights.svg",
-  });
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.ml.chat.provider", "https://localhost"]],
-  });
-
-  Assert.ok(
-    chatbotButton.title.includes(mockTooltipName),
-    `${chatbotButton.title} should include ${mockTooltipName}.`
-  );
-
-  sandbox.restore();
-});
-
 add_task(async function test_keyboard_navigation_vertical_tabs() {
   await SpecialPowers.pushPrefEnv({
     set: [[VERTICAL_TABS_PREF, true]],
@@ -349,18 +308,19 @@ add_task(async function test_keyboard_navigation_vertical_tabs() {
   await SidebarTestUtils.waitForTabstripOrientation(window, "vertical");
   await SidebarController.updateUIState({ launcherExpanded: false });
   const sidebar = document.querySelector("sidebar-main");
-  const syncedTabsButton = await BrowserTestUtils.waitForMutationCondition(
+  const openTabsButton = await BrowserTestUtils.waitForMutationCondition(
     sidebar.shadowRoot,
     { childList: true, subtree: true },
-    () => sidebar.shadowRoot.querySelector("moz-button[view=viewTabsSidebar]"),
-    { msg: "Waiting for Synced Tabs button to be present." }
+    () =>
+      sidebar.shadowRoot.querySelector("moz-button[view=viewOpenTabsSidebar]"),
+    { msg: "Waiting for Open Tabs button to be present." }
   );
-  await SidebarTestUtils.showPanel(window, "viewTabsSidebar");
+  await SidebarTestUtils.showPanel(window, "viewOpenTabsSidebar");
   await sidebar.updateComplete;
   Assert.equal(
     sidebar.buttonGroup.activeChild,
-    syncedTabsButton,
-    "Synced Tabs button is active."
+    openTabsButton,
+    "Open Tabs button is active."
   );
   const newTabButton = sidebar.querySelector("#tabs-newtab-button");
 
@@ -385,12 +345,12 @@ add_task(async function test_keyboard_navigation_vertical_tabs() {
 
   info("Tab to get to tools.");
   await BrowserTestUtils.waitForMutationCondition(
-    syncedTabsButton,
+    openTabsButton,
     { attributes: true },
-    () => BrowserTestUtils.isVisible(syncedTabsButton)
+    () => BrowserTestUtils.isVisible(openTabsButton)
   );
   EventUtils.synthesizeKey("KEY_Tab", {});
-  ok(isActiveElement(syncedTabsButton), "Synced tabs tool button is focused.");
+  ok(isActiveElement(openTabsButton), "Open tabs tool button is focused.");
 
   info("Shift+Tab back to new tab button.");
   EventUtils.synthesizeKey("KEY_Tab", { shiftKey: true }, window);

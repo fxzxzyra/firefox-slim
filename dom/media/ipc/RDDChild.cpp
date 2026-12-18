@@ -21,9 +21,6 @@
 #include "mozilla/Telemetry.h"
 #include "mozilla/TelemetryIPC.h"
 
-#if defined(XP_WIN)
-#  include "mozilla/WinDllServices.h"
-#endif
 
 #include "ProfilerParent.h"
 #include "RDDProcessHost.h"
@@ -58,10 +55,6 @@ bool RDDChild::Init() {
   nsTArray<GfxVarUpdate> updates = gfxVars::FetchNonDefaultVars();
 
   bool isReadyForBackgroundProcessing = false;
-#if defined(XP_WIN)
-  RefPtr<DllServices> dllSvc(DllServices::Get());
-  isReadyForBackgroundProcessing = dllSvc->IsReadyForBackgroundProcessing();
-#endif
 
   SendInit(updates, brokerFd, Telemetry::CanRecordReleaseData(),
            isReadyForBackgroundProcessing);
@@ -128,31 +121,14 @@ mozilla::ipc::IPCResult RDDChild::RecvAddMemoryReport(
   return IPC_OK();
 }
 
-#if defined(XP_WIN)
-mozilla::ipc::IPCResult RDDChild::RecvGetModulesTrust(
-    ModuleIdentifiers&& aModIdents, bool aRunAtNormalPriority,
-    GetModulesTrustResolver&& aResolver) {
-  RefPtr<DllServices> dllSvc(DllServices::Get());
-  dllSvc->GetModulesTrust(std::move(aModIdents), aRunAtNormalPriority)
-      ->Then(
-          GetMainThreadSerialEventTarget(), __func__,
-          [aResolver](ModulesMapResult&& aResult) {
-            aResolver(Some(ModulesMapResult(std::move(aResult))));
-          },
-          [aResolver](nsresult aRv) { aResolver(Nothing()); });
-  return IPC_OK();
-}
-#endif  // defined(XP_WIN)
 
 mozilla::ipc::IPCResult RDDChild::RecvUpdateMediaCodecsSupported(
     const media::MediaCodecsSupported& aSupported) {
-#if defined(XP_MACOSX) || defined(XP_LINUX)
   // We report this on GPUChild on Windows and Android
   if (ContainHardwareCodecsSupported(aSupported)) {
     mozilla::TelemetryProbesReporter::ReportDeviceMediaCodecSupported(
         aSupported);
   }
-#endif
   dom::ContentParent::BroadcastMediaCodecsSupportedUpdate(
       RemoteMediaIn::RddProcess, aSupported);
   return IPC_OK();

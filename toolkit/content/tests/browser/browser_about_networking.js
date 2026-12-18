@@ -10,7 +10,7 @@ add_task(async function test_private_browsing_dns_filtering() {
         "example.org",
         Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
         0,
-        null,
+        -1,
         { onLookupComplete: resolve },
         null,
         originAttributes

@@ -4,10 +4,8 @@
 
 #include "nsMimeTypeArray.h"
 
-#include "mozilla/StaticPrefs_pdfjs.h"
 #include "mozilla/dom/MimeTypeArrayBinding.h"
 #include "mozilla/dom/MimeTypeBinding.h"
-#include "nsContentUtils.h"
 #include "nsPIDOMWindowInlines.h"
 #include "nsPluginArray.h"
 
@@ -21,13 +19,10 @@ NS_INTERFACE_MAP_BEGIN_CYCLE_COLLECTION(nsMimeTypeArray)
   NS_INTERFACE_MAP_ENTRY(nsISupports)
 NS_INTERFACE_MAP_END
 
-NS_IMPL_CYCLE_COLLECTION_WRAPPERCACHE(nsMimeTypeArray, mWindow, mMimeTypes[0],
-                                      mMimeTypes[1])
+NS_IMPL_CYCLE_COLLECTION_WRAPPERCACHE(nsMimeTypeArray, mWindow)
 
-nsMimeTypeArray::nsMimeTypeArray(
-    nsPIDOMWindowInner* aWindow,
-    const mozilla::Array<RefPtr<nsMimeType>, 2>& aMimeTypes)
-    : mWindow(aWindow), mMimeTypes(aMimeTypes) {}
+nsMimeTypeArray::nsMimeTypeArray(nsPIDOMWindowInner* aWindow)
+    : mWindow(aWindow) {}
 
 nsMimeTypeArray::~nsMimeTypeArray() = default;
 
@@ -42,51 +37,16 @@ nsPIDOMWindowInner* nsMimeTypeArray::GetParentObject() const {
 }
 
 nsMimeType* nsMimeTypeArray::IndexedGetter(uint32_t aIndex, bool& aFound) {
-  if (!ForceNoPlugins() && aIndex < std::size(mMimeTypes)) {
-    aFound = true;
-    return mMimeTypes[aIndex];
-  }
-
   aFound = false;
   return nullptr;
 }
 
 nsMimeType* nsMimeTypeArray::NamedGetter(const nsAString& aName, bool& aFound) {
-  if (ForceNoPlugins()) {
-    aFound = false;
-    return nullptr;
-  }
-
-  for (const auto& mimeType : mMimeTypes) {
-    if (mimeType->Name().Equals(aName)) {
-      aFound = true;
-      return mimeType;
-    }
-  }
-
   aFound = false;
   return nullptr;
 }
 
-void nsMimeTypeArray::GetSupportedNames(nsTArray<nsString>& retval) {
-  if (ForceNoPlugins()) {
-    return;
-  }
-
-  for (auto& mimeType : mMimeTypes) {
-    retval.AppendElement(mimeType->Name());
-  }
-}
-
-bool nsMimeTypeArray::ForceNoPlugins() {
-#ifdef MOZ_PDFJS
-  return StaticPrefs::pdfjs_disabled() &&
-         !nsContentUtils::ShouldResistFingerprinting(
-             mWindow ? mWindow->GetDocShell() : nullptr, RFPTarget::PdfjsSpoof);
-#else
-  return true;
-#endif
-}
+void nsMimeTypeArray::GetSupportedNames(nsTArray<nsString>& retval) {}
 
 NS_IMPL_CYCLE_COLLECTION_WRAPPERCACHE(nsMimeType, mPluginElement)
 

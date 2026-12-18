@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { PrivateBrowsingUtils } from "resource://gre/modules/PrivateBrowsingUtils.sys.mjs";
 import { PromptUtils } from "resource://gre/modules/PromptUtils.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
@@ -11,24 +10,6 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
 });
-
-#ifdef MOZ_PASSWORD_MANAGER
-XPCOMUtils.defineLazyServiceGetter(
-  lazy,
-  "gPrompterService",
-  "@mozilla.org/login-manager/prompter;1",
-  Ci.nsILoginManagerPrompter
-);
-
-/* eslint-disable block-scoped-var, no-var */
-
-const LoginInfo = Components.Constructor(
-  "@mozilla.org/login-manager/loginInfo;1",
-  "nsILoginInfo",
-  "init"
-);
-
-#endif
 
 /**
  * A helper module to prevent modal auth prompt abuse.
@@ -91,49 +72,23 @@ XPCOMUtils.defineLazyPreferenceGetter(
  *
  * Invoked by [toolkit/components/prompts/src/Prompter.sys.mjs]
  */
-export function LoginManagerAuthPromptFactory() {
-#ifdef MOZ_PASSWORD_MANAGER
-  Services.obs.addObserver(this, "passwordmgr-crypto-login", true);
-#endif
-}
+export function LoginManagerAuthPromptFactory() {}
 
 LoginManagerAuthPromptFactory.prototype = {
   classID: Components.ID("{749e62f4-60ae-4569-a8a2-de78b649660e}"),
-  QueryInterface: ChromeUtils.generateQI([
-    "nsIPromptFactory",
-#ifdef MOZ_PASSWORD_MANAGER
-    "nsIObserver",
-    "nsISupportsWeakReference",
-#endif
-  ]),
+  QueryInterface: ChromeUtils.generateQI(["nsIPromptFactory"]),
 
   // Tracks pending auth prompts per top level browser and hash key.
   // browser -> hashkey -> prompt
   // This enables us to consolidate auth prompts with the same browser and
   // hashkey (level, origin, realm).
   _pendingPrompts: new WeakMap(),
-#ifdef MOZ_PASSWORD_MANAGER
-  _pendingSavePrompts: new WeakMap(),
-#endif
 
   // We use a separate bucket for when we don't have a browser.
   // _noBrowser -> hashkey -> prompt
   _noBrowser: {},
   // Promise used to defer prompts if the password manager isn't ready when
   // they're called.
-#ifdef MOZ_PASSWORD_MANAGER
-  _uiBusyPromise: null,
-
-  _uiBusyResolve: null,
-
-  observe(_subject, topic, _data) {
-    this.log(`Observed topic: ${topic}.`);
-    if (topic == "passwordmgr-crypto-login") {
-      // Show the deferred prompters.
-      this._uiBusyResolve?.();
-    }
-  },
-#endif
 
   getPrompt(aWindow, aIID) {
     var prompt = new LoginManagerAuthPrompter().QueryInterface(aIID);
@@ -153,17 +108,6 @@ LoginManagerAuthPromptFactory.prototype = {
     }
     return this._pendingPrompts.get(browser)?.get(hashKey);
   },
-
-#ifdef MOZ_PASSWORD_MANAGER
-  _dismissPendingSavePrompt(browser) {
-    this._pendingSavePrompts.get(browser)?.dismiss();
-    this._pendingSavePrompts.delete(browser);
-  },
-
-  _setPendingSavePrompt(browser, prompt) {
-    this._pendingSavePrompts.set(browser, prompt);
-  },
-#endif
 
   _setPendingPrompt(prompt, hashKey) {
     let browser = prompt.prompter.browser || this._noBrowser;
@@ -187,53 +131,10 @@ LoginManagerAuthPromptFactory.prototype = {
     }
   },
 
-#ifdef MOZ_PASSWORD_MANAGER
-  async _waitForLoginsUI(prompt) {
-    await this._uiBusyPromise;
-
-    const { displayHost, realm } = PromptUtils.getAuthTarget(
-      prompt.channel,
-      prompt.authInfo
-    );
-
-    // No UI to wait for.
-    if (!Services.logins.uiBusy) {
-      return;
-    }
-
-    let hasLogins =
-      (await Services.logins.countLoginsAsync(displayHost, null, realm)) > 0;
-    if (
-      !hasLogins &&
-      lazy.LoginHelper.schemeUpgrades &&
-      displayHost.startsWith("https://")
-    ) {
-      let httpDisplayHost = displayHost.replace(/^https:\/\//, "http://");
-      hasLogins =
-        (await Services.logins.countLoginsAsync(httpDisplayHost, null, realm)) >
-        0;
-    }
-    // We don't depend on saved logins.
-    if (!hasLogins) {
-      return;
-    }
-
-    this.log("Waiting for primary password UI.");
-
-    this._uiBusyPromise = new Promise(resolve => {
-      this._uiBusyResolve = resolve;
-    });
-    await this._uiBusyPromise;
-  },
-#endif
-
   async _doAsyncPrompt(prompt, hashKey) {
     this._setPendingPrompt(prompt, hashKey);
 
     // UI might be busy due to the primary password dialog. Wait for it to close.
-#ifdef MOZ_PASSWORD_MANAGER
-    await this._waitForLoginsUI(prompt);
-#endif
 
     let ok = false;
     let promptAborted = false;
@@ -337,27 +238,6 @@ LoginManagerAuthPrompter.prototype = {
   },
 
   // Whether we are in private browsing mode
-#ifdef MOZ_PASSWORD_MANAGER
-  get _inPrivateBrowsing() {
-    if (this._chromeWindow) {
-      return PrivateBrowsingUtils.isWindowPrivate(this._chromeWindow);
-    }
-    // If we don't that we're in private browsing mode if the caller did
-    // not provide a window.  The callers which really care about this
-    // will indeed pass down a window to us, and for those who don't,
-    // we can just assume that we don't want to save the entered login
-    // information.
-    this.log("We have no chromeWindow so assume we're in a private context.");
-    return true;
-  },
-
-  get _allowRememberLogin() {
-    if (!this._inPrivateBrowsing) {
-      return true;
-    }
-    return lazy.LoginHelper.privateBrowsingCaptureEnabled;
-  },
-#endif
 
   /* ---------- nsIAuthPrompt prompts ---------- */
 
@@ -422,54 +302,6 @@ LoginManagerAuthPrompter.prototype = {
       );
     }
 
-#ifdef MOZ_PASSWORD_MANAGER
-    let foundLogins = null;
-    let canRememberLogin = false;
-    var selectedLogin = null;
-    var [origin, realm] = this._getRealmInfo(aPasswordRealm);
-
-    // If origin is null, we can't save this login.
-    if (origin) {
-      if (this._allowRememberLogin) {
-        canRememberLogin =
-          aSavePassword == Ci.nsIAuthPrompt.SAVE_PASSWORD_PERMANENTLY &&
-          Services.logins.getLoginSavingEnabled(origin);
-      }
-
-      // Look for existing logins.
-      foundLogins = await Services.logins.searchLoginsAsync({
-        origin,
-        httpRealm: realm,
-      });
-
-      // XXX Like the original code, we can't deal with multiple
-      // account selection. (bug 227632)
-      if (foundLogins.length) {
-        selectedLogin = foundLogins[0];
-
-        // If the caller provided a username, try to use it. If they
-        // provided only a password, this will try to find a password-only
-        // login (or return null if none exists).
-        if (aUsername.value) {
-          selectedLogin = this._repickSelectedLogin(
-            foundLogins,
-            aUsername.value
-          );
-        }
-
-        if (selectedLogin) {
-          aUsername.value = selectedLogin.username;
-          // If the caller provided a password, prefer it.
-          if (!aPassword.value) {
-            aPassword.value = selectedLogin.password;
-          }
-        }
-      }
-    }
-
-    let autofilled = !!aPassword.value;
-#endif
-
     var ok = Services.prompt.promptUsernameAndPassword(
       this._chromeWindow,
       aDialogTitle,
@@ -477,58 +309,6 @@ LoginManagerAuthPrompter.prototype = {
       aUsername,
       aPassword
     );
-
-#ifdef MOZ_PASSWORD_MANAGER
-    if (!ok || !canRememberLogin) {
-      return {
-        ok,
-        username: aUsername.value,
-        password: aPassword.value,
-      };
-    }
-
-    if (!aPassword.value) {
-      this.log("No password entered, so won't offer to save.");
-      return {
-        ok,
-        username: aUsername.value,
-        password: aPassword.value,
-      };
-    }
-
-    // XXX We can't prompt with multiple logins yet (bug 227632), so
-    // the entered login might correspond to an existing login
-    // other than the one we originally selected.
-    selectedLogin = this._repickSelectedLogin(foundLogins, aUsername.value);
-
-    // If we didn't find an existing login, or if the username
-    // changed, save as a new login.
-    let newLogin = new LoginInfo(
-      origin,
-      null,
-      realm,
-      aUsername.value,
-      aPassword.value
-    );
-    if (!selectedLogin) {
-      // add as new
-      this.log(`New login seen for: ${realm}.`);
-      await Services.logins.addLoginAsync(newLogin);
-    } else if (aPassword.value != selectedLogin.password) {
-      // update password
-      this.log(`Updating password for ${realm}.`);
-      await this._updateLogin(selectedLogin, newLogin);
-    } else {
-      this.log("Login unchanged, no further action needed.");
-      await Services.logins.recordPasswordUseAsync(
-        selectedLogin,
-        this._inPrivateBrowsing,
-        "PromptLogin",
-        autofilled
-      );
-    }
-
-#endif
 
     return {
       ok,
@@ -567,67 +347,12 @@ LoginManagerAuthPrompter.prototype = {
       );
     }
 
-#ifdef MOZ_PASSWORD_MANAGER
-    var [origin, realm, username] = this._getRealmInfo(aPasswordRealm);
-
-    username = decodeURIComponent(username);
-
-    let canRememberLogin = false;
-    // If origin is null, we can't save this login.
-    if (origin && !this._inPrivateBrowsing) {
-      canRememberLogin =
-        aSavePassword == Ci.nsIAuthPrompt.SAVE_PASSWORD_PERMANENTLY &&
-        Services.logins.getLoginSavingEnabled(origin);
-      if (!aPassword.value) {
-        // Look for existing logins.
-        let foundLogins = await Services.logins.searchLoginsAsync({
-          origin,
-          httpRealm: realm,
-        });
-
-        // XXX Like the original code, we can't deal with multiple
-        // account selection (bug 227632). We can deal with finding the
-        // account based on the supplied username - but in this case we'll
-        // just return the first match.
-        for (var i = 0; i < foundLogins.length; ++i) {
-          if (foundLogins[i].username == username) {
-            // wallet returned straight away, so this mimics that code
-            aPassword.value = foundLogins[i].password;
-            // returning the found password
-            return {
-              ok: true,
-              password: aPassword.value,
-            };
-          }
-        }
-      }
-    }
-
-#endif
-
     var ok = Services.prompt.promptPassword(
       this._chromeWindow,
       aDialogTitle,
       aText,
       aPassword
     );
-
-#ifdef MOZ_PASSWORD_MANAGER
-    if (ok && canRememberLogin && aPassword.value) {
-      let newLogin = new LoginInfo(
-        origin,
-        null,
-        realm,
-        username,
-        aPassword.value
-      );
-
-      this.log(`New login seen for ${realm}.`);
-
-      await Services.logins.addLoginAsync(newLogin);
-    }
-
-#endif
 
     // returning the provided password
     return {
@@ -650,102 +375,12 @@ LoginManagerAuthPrompter.prototype = {
    * arguments to let callers know the login can't be saved because we don't
    * know whether it's http or https.
    */
-#ifdef MOZ_PASSWORD_MANAGER
-  _getRealmInfo(aRealmString) {
-    var httpRealm = /^.+ \(.+\)$/;
-    if (httpRealm.test(aRealmString)) {
-      return [null, null, null];
-    }
-
-    var uri = Services.io.newURI(aRealmString);
-    var pathname = "";
-
-    if (uri.pathQueryRef != "/") {
-      pathname = uri.pathQueryRef;
-    }
-
-    var formattedOrigin = this._getFormattedOrigin(uri);
-
-    return [formattedOrigin, formattedOrigin + pathname, uri.username];
-  },
-#endif
 
   async promptAuthInternal(aChannel, aLevel, aAuthInfo) {
-#ifdef MOZ_PASSWORD_MANAGER
-    var selectedLogin = null;
-    var epicfail = false;
-    var foundLogins;
-    let autofilled = false;
-#endif
-    let origin, httpRealm;
+    let origin;
     var ok = false;
 
-#ifdef MOZ_PASSWORD_MANAGER
-    try {
-      // If the user submits a login but it fails, we need to remove the
-      // notification prompt that was displayed. Conveniently, the user will
-      // be prompted for authentication again, which brings us here.
-      this._factory._dismissPendingSavePrompt(this._browser);
-
-      ({ displayHost: origin, realm: httpRealm } = PromptUtils.getAuthTarget(
-        aChannel,
-        aAuthInfo
-      ));
-
-      // Looks for existing logins to prefill the prompt with.
-      foundLogins = await Services.logins.searchLoginsAsync({
-        origin,
-        httpRealm,
-        schemeUpgrades: lazy.LoginHelper.schemeUpgrades,
-      });
-      this.log(`Found ${foundLogins.length} matching logins.`);
-      let resolveBy = ["scheme", "timePasswordChanged"];
-      foundLogins = lazy.LoginHelper.dedupeLogins(
-        foundLogins,
-        ["username"],
-        resolveBy,
-        origin
-      );
-      this.log(`${foundLogins.length} matching logins remain after deduping.`);
-
-      // XXX Can't select from multiple accounts yet. (bug 227632)
-      if (foundLogins.length) {
-        selectedLogin = foundLogins[0];
-        this._SetAuthInfo(
-          aAuthInfo,
-          selectedLogin.username,
-          selectedLogin.password
-        );
-        autofilled = true;
-
-        // Allow automatic proxy login
-        if (
-          aAuthInfo.flags & Ci.nsIAuthInformation.AUTH_PROXY &&
-          !(aAuthInfo.flags & Ci.nsIAuthInformation.PREVIOUS_FAILED) &&
-          Services.prefs.getBoolPref("signon.autologin.proxy") &&
-          !PrivateBrowsingUtils.permanentPrivateBrowsing
-        ) {
-          this.log("Autologin enabled, skipping auth prompt.");
-          ok = true;
-        }
-      }
-
-      var canRememberLogin = Services.logins.getLoginSavingEnabled(origin);
-      if (!this._allowRememberLogin) {
-        canRememberLogin = false;
-      }
-    } catch (e) {
-      // Ignore any errors and display the prompt anyway.
-      epicfail = true;
-      console.error("LoginManagerAuthPrompter: Epic fail in promptAuth:", e);
-    }
-
-#else
-    ({ displayHost: origin, realm: httpRealm } = PromptUtils.getAuthTarget(
-      aChannel,
-      aAuthInfo
-    ));
-#endif
+    ({ displayHost: origin } = PromptUtils.getAuthTarget(aChannel, aAuthInfo));
 
     let browser = this._browser;
     let baseDomain;
@@ -795,59 +430,6 @@ LoginManagerAuthPrompter.prototype = {
     if (ok && (username || password)) {
       PromptAbuseHelper.resetPromptAbuseCounter(baseDomain, browser);
     }
-
-#ifdef MOZ_PASSWORD_MANAGER
-    if (!ok || !canRememberLogin || epicfail) {
-      return ok;
-    }
-
-    try {
-      if (!password) {
-        this.log("No password entered, so won't offer to save.");
-        return ok;
-      }
-
-      // XXX We can't prompt with multiple logins yet (bug 227632), so
-      // the entered login might correspond to an existing login
-      // other than the one we originally selected.
-      selectedLogin = this._repickSelectedLogin(foundLogins, username);
-
-      // If we didn't find an existing login, or if the username
-      // changed, save as a new login.
-      let newLogin = new LoginInfo(origin, null, httpRealm, username, password);
-      if (!selectedLogin) {
-        this.log(`New login seen for origin: ${origin}.`);
-
-        let promptBrowser = lazy.LoginHelper.getBrowserForPrompt(browser);
-        let savePrompt = lazy.gPrompterService.promptToSavePassword(
-          promptBrowser,
-          newLogin
-        );
-        this._factory._setPendingSavePrompt(promptBrowser, savePrompt);
-      } else if (password != selectedLogin.password) {
-        this.log(`Updating password for origin: ${origin}.`);
-
-        let promptBrowser = lazy.LoginHelper.getBrowserForPrompt(browser);
-        let savePrompt = lazy.gPrompterService.promptToChangePassword(
-          promptBrowser,
-          selectedLogin,
-          newLogin
-        );
-        this._factory._setPendingSavePrompt(promptBrowser, savePrompt);
-      } else {
-        this.log("Login unchanged, no further action needed.");
-        await Services.logins.recordPasswordUseAsync(
-          selectedLogin,
-          this._inPrivateBrowsing,
-          "AuthLogin",
-          autofilled
-        );
-      }
-    } catch (e) {
-      console.error("LoginManagerAuthPrompter: Fail2 in promptAuth:", e);
-    }
-
-#endif
 
     return ok;
   },
@@ -951,28 +533,6 @@ LoginManagerAuthPrompter.prototype = {
 
   /* ---------- Internal Methods ---------- */
 
-#ifdef MOZ_PASSWORD_MANAGER
-  async _updateLogin(login, aNewLogin) {
-    var now = Date.now();
-    var propBag = Cc["@mozilla.org/hash-property-bag;1"].createInstance(
-      Ci.nsIWritablePropertyBag
-    );
-    propBag.setProperty("formActionOrigin", aNewLogin.formActionOrigin);
-    propBag.setProperty("origin", aNewLogin.origin);
-    propBag.setProperty("password", aNewLogin.password);
-    propBag.setProperty("username", aNewLogin.username);
-    // Explicitly set the password change time here (even though it would
-    // be changed automatically), to ensure that it's exactly the same
-    // value as timeLastUsed.
-    propBag.setProperty("timePasswordChanged", now);
-    propBag.setProperty("timeLastUsed", now);
-    propBag.setProperty("timesUsedIncrement", 1);
-    // Note that we don't call `recordPasswordUseAsync` so we won't potentially record
-    // both a use and a save/update. See bug 1640096.
-    await Services.logins.modifyLoginAsync(login, propBag);
-  },
-#endif
-
   /**
    * Given a content DOM window, returns the chrome window and browser it's in.
    */
@@ -995,16 +555,6 @@ LoginManagerAuthPrompter.prototype = {
    * is the same as some other existing login. So, pick a login with a
    * matching username, or return null.
    */
-#ifdef MOZ_PASSWORD_MANAGER
-  _repickSelectedLogin(foundLogins, username) {
-    for (var i = 0; i < foundLogins.length; i++) {
-      if (foundLogins[i].username == username) {
-        return foundLogins[i];
-      }
-    }
-    return null;
-  },
-#endif
 
   /**
    * Can be called as:

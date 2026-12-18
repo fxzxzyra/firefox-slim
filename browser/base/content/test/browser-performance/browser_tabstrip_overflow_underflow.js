@@ -34,13 +34,12 @@ add_task(async function () {
     set: [["ui.prefersReducedMotion", 0]],
   });
 
-  await ensureNoPreloadedBrowser();
-  await disableFxaBadge();
+  await ensureBlankNewTabPage();
   await ensureSearchIconVisible();
 
   // The test starts on about:blank and opens an about:blank
   // tab which triggers opening the toolbar since
-  // ensureNoPreloadedBrowser sets AboutNewTab.newTabURL to about:blank.
+  // ensureBlankNewTabPage sets AboutNewTab.newTabURL to about:blank.
   // Disable tab hover previews to avoid asynchronous reflows. On Windows when
   // running standalone, mouse events on tabs during creation can trigger hover
   // preview activation, causing a reflow during the performance measurement.

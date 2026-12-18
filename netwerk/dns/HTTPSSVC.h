@@ -24,11 +24,10 @@ enum SvcParamKey : uint16_t {
   SvcParamKeyIpv4Hint = 4,
   SvcParamKeyEchConfig = 5,
   SvcParamKeyIpv6Hint = 6,
-  SvcParamKeyODoHConfig = 32769,
 };
 
 inline bool IsValidSvcParamKey(uint16_t aKey) {
-  return aKey <= SvcParamKeyIpv6Hint || aKey == SvcParamKeyODoHConfig;
+  return aKey <= SvcParamKeyIpv6Hint;
 }
 
 struct SvcParamAlpn {
@@ -68,17 +67,9 @@ struct SvcParamIpv6Hint {
   CopyableTArray<mozilla::net::NetAddr> mValue;
 };
 
-struct SvcParamODoHConfig {
-  bool operator==(const SvcParamODoHConfig& aOther) const {
-    return mValue == aOther.mValue;
-  }
-  nsCString mValue;
-};
-
 using SvcParamType =
     mozilla::Variant<Nothing, SvcParamAlpn, SvcParamNoDefaultAlpn, SvcParamPort,
-                     SvcParamIpv4Hint, SvcParamEchConfig, SvcParamIpv6Hint,
-                     SvcParamODoHConfig>;
+                     SvcParamIpv4Hint, SvcParamEchConfig, SvcParamIpv6Hint>;
 
 struct SvcFieldValue {
   bool operator==(const SvcFieldValue& aOther) const {
@@ -103,7 +94,6 @@ struct SVCB {
   uint16_t mSvcFieldPriority = 0;
   nsCString mSvcDomainName;
   nsCString mEchConfig;
-  nsCString mODoHConfig;
   bool mHasIPHints = false;
   bool mHasEchConfig = false;
   CopyableTArray<SvcFieldValue> mSvcFieldValue;

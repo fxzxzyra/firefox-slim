@@ -133,9 +133,6 @@ interface nsIPrintSettings;
                     RTCPeerConnectionIceErrorEvent,
                     Sensor,
                     SensorErrorEvent,
-                    SpeechRecognitionAlternative,
-                    SpeechRecognitionResult,
-                    SpeechRecognitionResultList,
                     styleMedia,
                     StylePropertyMap,
                     StylePropertyMapReadOnly,
@@ -167,11 +164,6 @@ interface nsIPrintSettings;
                     webkitRequestFileSystem,
                     webkitResolveLocalFileSystemURL,
                     webkitRTCPeerConnection,
-                    webkitSpeechGrammar,
-                    webkitSpeechGrammarList,
-                    webkitSpeechRecognition,
-                    webkitSpeechRecognitionError,
-                    webkitSpeechRecognitionEvent,
                     webkitStorageInfo)]
 /*sealed*/ interface Window : EventTarget {
   // the current browsing context
@@ -715,14 +707,6 @@ Window includes TouchEventHandlers;
 
 Window includes OnErrorEventHandlerForWindow;
 
-#if defined(MOZ_WIDGET_ANDROID)
-// https://compat.spec.whatwg.org/#windoworientation-interface
-partial interface Window {
-  [UseCounter, NeedsCallerType]
-  readonly attribute short orientation;
-           attribute EventHandler onorientationchange;
-};
-#endif
 
 [MOZ_CAN_RUN_SCRIPT_BOUNDARY]
 callback PromiseDocumentFlushedCallback = any ();

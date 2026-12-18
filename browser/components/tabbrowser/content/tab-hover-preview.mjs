@@ -2,9 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-var { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
 var { XPCOMUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"
 );
@@ -14,8 +11,7 @@ const lazy = XPCOMUtils.declareLazy({
   PageThumbs: "resource://gre/modules/PageThumbs.sys.mjs",
   PageWireframes:
     "moz-src:///browser/components/sessionstore/PageWireframes.sys.mjs",
-  SponsorProtection:
-    "moz-src:///browser/components/newtab/SponsorProtection.sys.mjs",
+
   Tabbrowser: "moz-src:///browser/components/tabbrowser/Tabbrowser.sys.mjs",
   TabNotes: "moz-src:///browser/components/tabnotes/TabNotes.sys.mjs",
   prefDisableAutohide: { pref: "ui.popup.disable_autohide", default: false },
@@ -600,11 +596,7 @@ class TabPanel extends HoverPanel {
   }
 
   get #displaySponsorProtection() {
-    return AppConstants.MOZ_NEWTAB &&
-      lazy.SponsorProtection.debugEnabled &&
-      lazy.SponsorProtection.isProtectedBrowser(this.#tab?.linkedBrowser)
-      ? "[S]"
-      : "";
+    return "";
   }
 
   #updateContainerIndicator() {

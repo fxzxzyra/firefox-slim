@@ -390,7 +390,7 @@ class Runnable : public nsIRunnable
 
 #  ifdef MOZ_COLLECTING_RUNNABLE_TELEMETRY
   explicit Runnable(const char* aName) : mName(aName) {}
-#  else
+#else
   explicit Runnable(const char* aName) {}
 #  endif
 
@@ -1600,9 +1600,7 @@ class MOZ_STACK_CLASS nsAutoLowPriorityIO {
 
  private:
   bool lowIOPrioritySet;
-#if defined(XP_MACOSX) || (defined(XP_LINUX) && !defined(ANDROID))
   int oldPriority;
-#endif
 };
 
 void NS_SetMainThread();

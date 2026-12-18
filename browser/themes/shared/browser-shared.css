@@ -28,15 +28,7 @@
 @import url("chrome://browser/skin/searchbar.css");
 @import url("chrome://browser/skin/sharePanel.css");
 @import url("chrome://browser/skin/sidebar.css");
-%ifdef MOZ_ML
-@import url("chrome://browser/skin/aiWindowSidebar.css");
-@import url("chrome://browser/skin/smartwindowGroupTabs.css");
-@import url("chrome://browser/skin/smartwindowMonitor.css");
-%endif
 @import url("chrome://browser/skin/customizableui/customizeMode.css");
-%ifdef MOZ_UITOUR
-@import url("chrome://browser/skin/UITour.css");
-%endif
 @import url("chrome://browser/skin/formautofill-notification.css");
 
 :root,
@@ -1123,66 +1115,6 @@ menupopup::part(drop-indicator) {
   margin: var(--space-xxsmall) var(--space-xsmall);
 }
 
-/* Once the download is over there is nothing left to accept or cancel: the
- * relabeled secondary button is the only action left. */
-#speech-recognition-model-download-progress-notification:is([model-download-succeeded], [model-download-failed]) {
-  .popup-notification-primary-button {
-    display: none;
-  }
-}
-
-/* Sits above the body text and reads as its heading, so it needs the body's
- * inline padding and no gap between the two. */
-#speech-recognition-model-download-header {
-  padding-inline: var(--panel-padding);
-  padding-block-start: var(--panel-padding);
-  /* The body container brings its own top padding, which would otherwise leave
-   * the heading floating well above the text it introduces. */
-  margin-block-end: calc(var(--space-small) - var(--panel-padding));
-}
-
-#speech-recognition-model-download-header-text {
-  font-size: 1em;
-  font-weight: var(--font-weight-heading);
-  margin-block: 0;
-}
-
-/* This notification brings its own heading, so its description is body text,
- * not the doorhanger headline it is styled as by default. */
-#speech-recognition-model-download-notification .popup-notification-description {
-  font-weight: var(--font-weight);
-}
-
-#speech-recognition-model-download-progress-content {
-  margin-block-start: var(--space-small);
-}
-
-/* Same track as the download progress meter, see
- * browser/themes/shared/downloads/progressmeter.css. */
-.speech-recognition-model-download-progress {
-  appearance: none;
-  display: block;
-  width: 100%;
-  height: var(--size-item-xsmall);
-  border: none;
-  border-radius: var(--border-radius-xsmall);
-  background-color: color-mix(in srgb, currentColor 15%, transparent);
-}
-
-.speech-recognition-model-download-progress::-moz-progress-bar {
-  appearance: none;
-  background-color: var(--color-accent-primary);
-  border-radius: var(--border-radius-xsmall);
-}
-
-/* Reserve the line for the remaining-time estimate: it is empty before the
- * first estimate is available and again once the download is over, and the
- * panel should not resize each time. */
-#speech-recognition-model-download-progress-status {
-  margin-block-start: var(--space-small);
-  min-height: var(--size-item-small);
-}
-
 #invalid-form-popup {
   white-space: pre-wrap;
   word-break: break-word;
@@ -1372,114 +1304,6 @@ popupnotificationcontent {
   display: block;
 }
 
-%ifdef MOZ_FIREFOX_RELAY
-/* Relay Integration */
-
-.relay-integration-header {
-  display: flex;
-  align-items: center;
-  /* Font-size tokens are unset in platform contexts. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  font-size: 2em;
-
-  > div:nth-of-type(1) {
-    width: var(--icon-size-xlarge);
-    height: var(--icon-size-xlarge);
-    background-image: url("chrome://browser/content/logos/relay.svg");
-    background-repeat: no-repeat;
-  }
-
-  > div:nth-of-type(2) {
-    direction: ltr;
-    margin-inline: var(--space-small);
-
-    > span:first-of-type {
-      font-weight: var(--font-weight-bold);
-    }
-
-    > span:last-of-type {
-      font-weight: normal;
-    }
-  }
-}
-
-.relay-integration-header-variation {
-  display: flex;
-  align-items: center;
-  font-weight: var(--font-weight-heading);
-  /* Font-size tokens are unset in platform contexts. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  font-size: 1.5em;
-  margin: auto;
-
-  > p {
-    margin-block: auto;
-  }
-}
-
-.popup-notification-description[popupid="relay-integration-offer-notification"] > div:first-of-type {
-  font-weight: normal;
-  display: grid;
-  grid-template-columns: auto;
-  grid-template-rows: auto auto auto auto;
-}
-
-#relay-integration-reuse-masks-notification > popupnotificationcontent > div {
-  font-weight: normal;
-  display: grid;
-  grid-template-columns: auto;
-  grid-template-rows: auto auto auto auto;
-}
-
-.reusable-relay-masks {
-  display: flex;
-  flex-direction: column;
-
-  > button {
-    padding: var(--space-xsmall);
-    margin: var(--space-xsmall);
-    display: flex;
-    flex-direction: row;
-    justify-content: space-between;
-
-    > span:first-child {
-      margin-inline-end: var(--space-xlarge);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      min-width: 0;
-      flex: 1;
-    }
-
-    > span:last-child {
-      opacity: var(--opacity-deemphasized-strong);
-      flex-shrink: 0;
-    }
-  }
-}
-
-@media -moz-pref("browser.nova.enabled") {
-  .reusable-relay-masks {
-    gap: var(--space-small);
-
-    > button {
-      padding: var(--space-xsmall) var(--space-medium);
-      margin: 0;
-      align-items: center;
-      min-height: var(--size-item-large);
-      border-radius: var(--border-radius-circle);
-      border: 1px solid var(--border-color-deemphasized);
-      background-color: transparent;
-
-      &:hover {
-        background-color: var(--button-background-color-hover);
-        border-color: var(--border-color-selected);
-      }
-    }
-  }
-}
-
-%endif
 
 /* History swipe navigation animation */
 

@@ -1,20 +1,10 @@
 [DEFAULT]
 support-files = [
   "head.js",
-  "../../../../dom/security/test/csp/dummy.pdf",
+  "dummy.pdf",
 ]
 
 ["browser_background_external_url.js"]
-
-["browser_browserGlue_client_association_ping.js"]
-
-["browser_browserGlue_fxa_client_info_ping.js"]
-
-["browser_browserGlue_os_auth.js"]
-skip-if = [
-  "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'",
-  "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11'",
-]
 
 ["browser_browserGlue_rosettaNotification.js"]
 run-if = [
@@ -23,17 +13,7 @@ run-if = [
 
 ["browser_browserGlue_sandboxDisabledNotification.js"]
 
-["browser_browserGlue_telemetry.js"]
-
-["browser_browserGlue_upgradeDialog_trigger.js"]
-
 ["browser_browserGlue_userNamespacesNotification.js"]
-
-["browser_bug538331.js"]
-run-if = [
-  "updater",
-]
-reason = "test depends on update channel"
 
 ["browser_contentpermissionprompt.js"]
 
@@ -53,11 +33,6 @@ support-files = ["file_csp_module.sys.mjs"]
 
 ["browser_default_browser_prompt.js"]
 
-["browser_default_webprotocol_handler_mailto.js"]
-run-if = [
-  "os == 'win'",
-]
-
 ["browser_forced_colors.js"]
 
 ["browser_handle_notification.js"]
@@ -67,8 +42,6 @@ run-if = [
 
 ["browser_initial_tab_remoteType.js"]
 https_first_disabled = true
-
-["browser_last_window_close_trigger.js"]
 
 ["browser_quit_close_current_tab.js"]
 

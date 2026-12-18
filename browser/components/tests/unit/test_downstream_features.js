@@ -42,9 +42,24 @@ add_setup(function () {
       loadUsingSystemPrincipal: true,
       contentPolicyType: Ci.nsIContentPolicy.TYPE_FETCH,
     }).open();
-    Assert.ok(stream.available() > 0, `Packaged module is readable: ${uri}`);
+    Assert.greater(
+      stream.available(),
+      0,
+      `Packaged module is readable: ${uri}`
+    );
     stream.close();
   }
+});
+
+add_task(function test_browser_glue_startup_initialization() {
+  const { BrowserGlue } = ChromeUtils.importESModule(
+    "moz-src:///browser/components/BrowserGlue.sys.mjs"
+  );
+  Assert.equal(
+    typeof BrowserGlue.prototype._init,
+    "function",
+    "The startup constructor must retain its shared initialization method"
+  );
 });
 
 add_task(function test_context_menu_import_without_pdf() {
@@ -147,11 +162,6 @@ add_task(function test_inference_is_not_packaged() {
   }
 });
 
-
-
-
-
-
 add_task(async function test_extension_storage_works_without_accounts() {
   const bindings = ChromeUtils.importESModule(
     "moz-src:///toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustWebextstorage.sys.mjs"
@@ -192,29 +202,6 @@ add_task(async function test_builtin_autofill_never_opens_storage() {
   }
 });
 
-add_task(async function test_encrypted_dns_is_disabled_but_system_dns_works() {
-  Assert.ok(Services.prefs.prefIsLocked("network.trr.mode"));
-  Services.prefs.setIntPref("network.trr.mode", 3);
-  Assert.equal(Services.prefs.getIntPref("network.trr.mode"), 5);
-  Services.prefs.clearUserPref("network.trr.mode");
-  const dns = Cc["@mozilla.org/network/dns-service;1"].getService(Ci.nsIDNSService);
-  const record = await new Promise((resolve, reject) => {
-    dns.asyncResolve("localhost", dns.RESOLVE_TYPE_DEFAULT, 0, null, {
-      onLookupComplete(_request, result, status) {
-        if (Components.isSuccessCode(status)) {
-          resolve(result);
-        } else {
-          reject(Components.Exception("System DNS lookup failed", status));
-        }
-      },
-    }, Services.tm.currentThread);
-  });
-  Assert.ok(
-    record.QueryInterface(Ci.nsIDNSAddrRecord).getNextAddrAsString(),
-    "The system resolver still returns a localhost address"
-  );
-});
-
 add_task(async function test_migration_offers_only_retained_data() {
   const { MigratorBase } = ChromeUtils.importESModule(
     "moz-src:///browser/components/migration/MigratorBase.sys.mjs"
@@ -223,17 +210,29 @@ add_task(async function test_migration_offers_only_retained_data() {
     "moz-src:///browser/components/migration/MigrationUtils.sys.mjs"
   );
   const types = MigrationUtils.resourceTypes;
+  /** Browser data source used by the resource filtering test. */
   class SourceMigrator extends MigratorBase {
     async getResources() {
-      return [types.BOOKMARKS, types.HISTORY, types.PASSWORDS,
-        types.FORMDATA, types.PAYMENT_METHODS].map(type => ({ type }));
+      return [
+        types.BOOKMARKS,
+        types.HISTORY,
+        types.PASSWORDS,
+        types.FORMDATA,
+        types.PAYMENT_METHODS,
+      ].map(type => ({ type }));
     }
   }
   const migrator = new SourceMigrator();
   const profile = { id: "source-profile" };
-  Assert.equal(await migrator.getMigrateData(profile), types.BOOKMARKS | types.HISTORY | types.FORMDATA);
-  Assert.equal(await migrator.getMigrateData(profile), types.BOOKMARKS | types.HISTORY | types.FORMDATA,
-    "Cached migration results retain the same exclusions");
+  Assert.equal(
+    await migrator.getMigrateData(profile),
+    types.BOOKMARKS | types.HISTORY | types.FORMDATA
+  );
+  Assert.equal(
+    await migrator.getMigrateData(profile),
+    types.BOOKMARKS | types.HISTORY | types.FORMDATA,
+    "Cached migration results retain the same exclusions"
+  );
 });
 
 add_task(async function test_backup_and_restore_exclude_builtin_fill_data() {
@@ -247,23 +246,32 @@ add_task(async function test_backup_and_restore_exclude_builtin_fill_data() {
   for (const dir of [source, backup, restored]) {
     await IOUtils.makeDirectory(dir, { createAncestors: true });
   }
-  const excluded = ["logins.json", "logins-backup.json", "logins.db",
-    "autofill-profiles.json", "autofill.db"];
+  const excluded = [
+    "logins.json",
+    "logins-backup.json",
+    "logins.db",
+    "autofill-profiles.json",
+    "autofill.db",
+  ];
   try {
     for (const name of ["pkcs11.txt", ...excluded]) {
       await IOUtils.writeUTF8(PathUtils.join(source, name), "fixture data");
     }
     const credentials = new CredentialsAndSecurityBackupResource();
     await credentials.backup(backup, source, true);
-    Assert.ok(await IOUtils.exists(PathUtils.join(backup, "pkcs11.txt")),
-      "Security configuration is still backed up");
+    Assert.ok(
+      await IOUtils.exists(PathUtils.join(backup, "pkcs11.txt")),
+      "Security configuration is still backed up"
+    );
     for (const name of excluded) {
       Assert.ok(!(await IOUtils.exists(PathUtils.join(backup, name))), name);
     }
     // Restore an archive made before these features were disabled.
     await credentials.recover(null, source, restored);
-    Assert.ok(await IOUtils.exists(PathUtils.join(restored, "pkcs11.txt")),
-      "Security configuration is still restored");
+    Assert.ok(
+      await IOUtils.exists(PathUtils.join(restored, "pkcs11.txt")),
+      "Security configuration is still restored"
+    );
     for (const name of excluded) {
       Assert.ok(!(await IOUtils.exists(PathUtils.join(restored, name))), name);
     }
@@ -288,51 +296,50 @@ add_task(function test_enterprise_policy_cannot_enable_content_scanning() {
 });
 
 add_task(function test_removed_features_have_no_internal_pages() {
-  for (const name of ["aichatcontent", "smartformfillreview", "smartpage", "smartwindowtasks", "referrals"]) {
-    Assert.ok(!(`@mozilla.org/network/protocol/about;1?what=${name}` in Cc), name);
+  for (const name of [
+    "aichatcontent",
+    "smartformfillreview",
+    "smartpage",
+    "smartwindowtasks",
+    "referrals",
+  ]) {
+    Assert.ok(
+      !(`@mozilla.org/network/protocol/about;1?what=${name}` in Cc),
+      name
+    );
   }
   function channelFor(name) {
     return Services.io.newChannelFromURI(
-      Services.io.newURI(`about:${name}`), null,
-      Services.scriptSecurityManager.getSystemPrincipal(), null,
+      Services.io.newURI(`about:${name}`),
+      null,
+      Services.scriptSecurityManager.getSystemPrincipal(),
+      null,
       Ci.nsILoadInfo.SEC_ALLOW_CROSS_ORIGIN_SEC_CONTEXT_IS_NULL,
       Ci.nsIContentPolicy.TYPE_DOCUMENT
     );
   }
   Assert.ok(channelFor("preferences"), "Ordinary settings remain accessible");
   for (const name of ["asrouter", "messagepreview", "welcome"]) {
-    Assert.ok(!(`@mozilla.org/network/protocol/about;1?what=${name}` in Cc), name);
+    Assert.ok(
+      !(`@mozilla.org/network/protocol/about;1?what=${name}` in Cc),
+      name
+    );
   }
   for (const name of ["logins", "loginsimportreport"]) {
-    Assert.ok(!(`@mozilla.org/network/protocol/about;1?what=${name}` in Cc), name);
+    Assert.ok(
+      !(`@mozilla.org/network/protocol/about;1?what=${name}` in Cc),
+      name
+    );
   }
-
-});
-
-add_task(function test_policy_cannot_reenable_encrypted_dns() {
-  const { Policies } = ChromeUtils.importESModule(
-    "resource:///modules/policies/Policies.sys.mjs"
-  );
-  Policies.DNSOverHTTPS.onBeforeAddons({}, {
-    Enabled: true,
-    Fallback: false,
-    ProviderURL: new URL("https://example.com/dns-query"),
-    Locked: true,
-  });
-  Assert.equal(Services.prefs.getIntPref("network.trr.mode"), Ci.nsIDNSService.MODE_TRROFF);
 });
 
 add_task(function test_recommendation_entry_points_are_closed() {
   const { BrowserUtils } = ChromeUtils.importESModule(
     "resource://gre/modules/BrowserUtils.sys.mjs"
   );
-  for (const type of [
-    BrowserUtils.PromoType.PIN,
-  ]) {
+  for (const type of [BrowserUtils.PromoType.PIN]) {
     Assert.equal(BrowserUtils.shouldShowPromo(type), false);
   }
-
-
 });
 
 add_task(async function test_pdf_viewer_is_excluded_but_downloads_work() {
@@ -353,11 +360,17 @@ add_task(async function test_pdf_viewer_is_excluded_but_downloads_work() {
   );
   DownloadsViewableInternally.register();
   Assert.equal(
-    DownloadsViewableInternally._shouldViewDownloadInternally("application/pdf", "pdf"),
+    DownloadsViewableInternally._shouldViewDownloadInternally(
+      "application/pdf",
+      "pdf"
+    ),
     false
   );
   Assert.equal(
-    DownloadsViewableInternally._shouldViewDownloadInternally("image/svg+xml", "svg"),
+    DownloadsViewableInternally._shouldViewDownloadInternally(
+      "image/svg+xml",
+      "svg"
+    ),
     true
   );
 
@@ -374,7 +387,10 @@ add_task(async function test_pdf_viewer_is_excluded_but_downloads_work() {
     response.write(contents);
   });
   server.start(-1);
-  const target = PathUtils.join(PathUtils.profileDir, "downstream-download.pdf");
+  const target = PathUtils.join(
+    PathUtils.profileDir,
+    "downstream-download.pdf"
+  );
   let download;
   try {
     download = await Downloads.createDownload({
@@ -391,29 +407,30 @@ add_task(async function test_pdf_viewer_is_excluded_but_downloads_work() {
   }
 });
 
-add_task(async function test_recommended_sites_are_absent_without_disabling_local_sites() {
-  const { TopSites, DEFAULT_TOP_SITES } = ChromeUtils.importESModule(
-    "resource:///modules/topsites/TopSites.sys.mjs"
-  );
-  Assert.equal(TopSites._getRemoteConfig, undefined);
-  const pref = "browser.newtabpage.activity-stream.default.sites";
-  const sandbox = sinon.createSandbox();
-  try {
-    const refresh = sandbox.stub(TopSites, "refresh").resolves();
-    Services.prefs.setStringPref(pref, "https://example.com/");
-    await TopSites._readDefaults();
-    Assert.deepEqual(DEFAULT_TOP_SITES.map(site => site.url), [
-      "https://example.com/",
-    ]);
-    Assert.ok(refresh.calledOnce, "Local site refresh still runs");
-  } finally {
-    sandbox.restore();
-    Services.prefs.clearUserPref(pref);
-    DEFAULT_TOP_SITES.length = 0;
+add_task(
+  async function test_recommended_sites_are_absent_without_disabling_local_sites() {
+    const { TopSites, DEFAULT_TOP_SITES } = ChromeUtils.importESModule(
+      "resource:///modules/topsites/TopSites.sys.mjs"
+    );
+    Assert.equal(TopSites._getRemoteConfig, undefined);
+    const pref = "browser.newtabpage.activity-stream.default.sites";
+    const sandbox = sinon.createSandbox();
+    try {
+      const refresh = sandbox.stub(TopSites, "refresh").resolves();
+      Services.prefs.setStringPref(pref, "https://example.com/");
+      await TopSites._readDefaults();
+      Assert.deepEqual(
+        DEFAULT_TOP_SITES.map(site => site.url),
+        ["https://example.com/"]
+      );
+      Assert.ok(refresh.calledOnce, "Local site refresh still runs");
+    } finally {
+      sandbox.restore();
+      Services.prefs.clearUserPref(pref);
+      DEFAULT_TOP_SITES.length = 0;
+    }
   }
-});
-
-
+);
 
 add_task(function test_browser_messaging_is_not_packaged() {
   for (const uri of [
@@ -426,4 +443,16 @@ add_task(function test_browser_messaging_is_not_packaged() {
   ]) {
     assertResourceNotPackaged(uri);
   }
+});
+
+add_task(async function test_background_task_process() {
+  const { BackgroundTasksTestUtils } = ChromeUtils.importESModule(
+    "resource://testing-common/BackgroundTasksTestUtils.sys.mjs"
+  );
+  BackgroundTasksTestUtils.init(globalThis);
+  Assert.equal(await BackgroundTasksTestUtils.do_backgroundtask("success"), 0);
+  Assert.equal(
+    await BackgroundTasksTestUtils.do_backgroundtask("not_found"),
+    2
+  );
 });

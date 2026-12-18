@@ -697,27 +697,6 @@ add_task(async function selected_result_tab_serp() {
   BrowserTestUtils.removeTab(tab);
 });
 
-add_task(async function selected_result_remote_tab() {
-  const remoteTab = await loadRemoteTab("https://example.com");
-
-  await doTest(async () => {
-    await openPopup("example");
-    await selectRowByProvider("UrlbarProviderRemoteTabs");
-    await doEnter();
-
-    await assertEngagementTelemetry([
-      {
-        selected_result: "remote_tab",
-        selected_position: 2,
-        provider: "UrlbarProviderRemoteTabs",
-        results: "search_engine,remote_tab",
-      },
-    ]);
-  });
-
-  await remoteTab.unload();
-});
-
 add_task(async function selected_result_addon() {
   const addon = loadOmniboxAddon({ keyword: "omni" });
   await addon.startup();
@@ -771,24 +750,6 @@ add_task(async function selected_result_tab_to_search() {
   });
 
   await SpecialPowers.popPrefEnv();
-});
-
-add_task(async function selected_result_top_site() {
-  await doTest(async () => {
-    await addTopSites("https://example.com/");
-    await showResultByArrowDown();
-    await selectRowByURL("https://example.com/");
-    await doEnter();
-
-    await assertEngagementTelemetry([
-      {
-        selected_result: "top_site",
-        selected_position: 1,
-        provider: "UrlbarProviderTopSites",
-        results: "top_site",
-      },
-    ]);
-  });
 });
 
 add_task(async function selected_result_calc() {
@@ -896,133 +857,6 @@ add_task(async function selected_result_input_field() {
       await doPasteAndGo("example.com");
     });
   });
-});
-
-add_task(async function selected_result_weather() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.urlbar.quickactions.enabled", false]],
-  });
-
-  const cleanupQuickSuggest = await ensureQuickSuggestInit();
-  await MerinoTestUtils.initWeather();
-  const cleanupGeolocation = GeolocationTestUtils.stubGeolocation(
-    GeolocationTestUtils.SAN_FRANCISCO
-  );
-
-  await doTest(async () => {
-    let provider = "UrlbarProviderQuickSuggest";
-
-    await openPopup("weather");
-    await selectRowByProvider(provider);
-    await doEnter();
-
-    await assertEngagementTelemetry([
-      {
-        selected_result: "weather",
-        selected_position: 2,
-        provider,
-        results: "search_engine,weather",
-      },
-    ]);
-  });
-
-  await cleanupGeolocation();
-  await cleanupQuickSuggest();
-  await SpecialPowers.popPrefEnv();
-});
-
-add_task(async function selected_result_navigational() {
-  const cleanupQuickSuggest = await ensureQuickSuggestInit({
-    merinoSuggestions: [
-      {
-        title: "Navigational suggestion",
-        url: "https://example.com/navigational-suggestion",
-        provider: "top_picks",
-        is_sponsored: false,
-        score: 0.25,
-        block_id: 0,
-        is_top_pick: true,
-      },
-    ],
-  });
-
-  await doTest(async () => {
-    await openPopup("only match the Merino suggestion");
-    await selectRowByProvider("UrlbarProviderQuickSuggest");
-    await doEnter();
-
-    await assertEngagementTelemetry([
-      {
-        selected_result: "merino_top_picks",
-        selected_position: 2,
-        provider: "UrlbarProviderQuickSuggest",
-        results: "search_engine,merino_top_picks",
-      },
-    ]);
-  });
-
-  await cleanupQuickSuggest();
-});
-
-add_task(async function selected_result_dynamic_wikipedia() {
-  const cleanupQuickSuggest = await ensureQuickSuggestInit({
-    merinoSuggestions: [
-      {
-        block_id: 1,
-        url: "https://example.com/dynamic-wikipedia",
-        title: "Dynamic Wikipedia suggestion",
-        click_url: "https://example.com/click",
-        impression_url: "https://example.com/impression",
-        advertiser: "dynamic-wikipedia",
-        provider: "wikipedia",
-        iab_category: "5 - Education",
-      },
-    ],
-  });
-
-  await doTest(async () => {
-    await openPopup("only match the Merino suggestion");
-    await selectRowByProvider("UrlbarProviderQuickSuggest");
-    await doEnter();
-
-    await assertEngagementTelemetry([
-      {
-        selected_result: "merino_wikipedia",
-        selected_position: 2,
-        provider: "UrlbarProviderQuickSuggest",
-        results: "search_engine,merino_wikipedia",
-      },
-    ]);
-  });
-
-  await cleanupQuickSuggest();
-});
-
-add_task(async function selected_result_important_dates() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.urlbar.quickactions.enabled", false]],
-  });
-
-  const cleanupQuickSuggest = await ensureQuickSuggestInit();
-
-  let provider = "UrlbarProviderQuickSuggest";
-  await doTest(async () => {
-    await openPopup("important dates");
-    await selectRowByProvider(provider);
-    await doEnter();
-
-    await assertEngagementTelemetry([
-      {
-        selected_result: "rust_important_dates",
-        selected_position: 2,
-        provider,
-        results: "search_engine,rust_important_dates",
-      },
-    ]);
-  });
-
-  await cleanupQuickSuggest();
-  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function selected_result_search_shortcut_button() {
@@ -1228,95 +1062,6 @@ add_task(async function selected_result_trending_rich() {
   await SpecialPowers.popPrefEnv();
 });
 
-add_task(async function selected_result_addons() {
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.urlbar.addons.featureGate", true],
-      ["browser.urlbar.suggest.searches", false],
-    ],
-  });
-
-  const cleanupQuickSuggest = await ensureQuickSuggestInit({
-    merinoSuggestions: [
-      {
-        provider: "amo",
-        icon: "https://example.com/good-addon.svg",
-        url: "https://example.com/good-addon",
-        title: "Good Addon",
-        description: "This is a good addon",
-        custom_details: {
-          amo: {
-            rating: "4.8",
-            number_of_ratings: "1234567",
-            guid: "good@addon",
-          },
-        },
-        is_top_pick: true,
-      },
-    ],
-  });
-
-  await doTest(async () => {
-    await openPopup("only match the Merino suggestion");
-    await selectRowByProvider("UrlbarProviderQuickSuggest");
-    await doEnter();
-
-    await assertEngagementTelemetry([
-      {
-        selected_result: "merino_amo",
-        selected_position: 2,
-        provider: "UrlbarProviderQuickSuggest",
-        results: "search_engine,merino_amo",
-      },
-    ]);
-  });
-
-  await cleanupQuickSuggest();
-  await SpecialPowers.popPrefEnv();
-});
-
-add_task(async function selected_result_rust_adm_sponsored() {
-  const cleanupQuickSuggest = await ensureQuickSuggestInit();
-
-  await doTest(async () => {
-    await openPopup("amp");
-    await selectRowByURL("https://example.com/amp");
-    await doEnter();
-
-    await assertEngagementTelemetry([
-      {
-        selected_result: "rust_adm_sponsored",
-        selected_position: 2,
-        provider: "UrlbarProviderQuickSuggest",
-        results: "search_engine,rust_adm_sponsored",
-      },
-    ]);
-  });
-
-  await cleanupQuickSuggest();
-});
-
-add_task(async function selected_result_rust_adm_nonsponsored() {
-  const cleanupQuickSuggest = await ensureQuickSuggestInit();
-
-  await doTest(async () => {
-    await openPopup("wikipedia");
-    await selectRowByURL("https://example.com/wikipedia");
-    await doEnter();
-
-    await assertEngagementTelemetry([
-      {
-        selected_result: "rust_adm_nonsponsored",
-        selected_position: 2,
-        provider: "UrlbarProviderQuickSuggest",
-        results: "search_engine,rust_adm_nonsponsored",
-      },
-    ]);
-  });
-
-  await cleanupQuickSuggest();
-});
-
 add_task(async function selected_result_action() {
   await SpecialPowers.pushPrefEnv({
     set: [
@@ -1340,41 +1085,4 @@ add_task(async function selected_result_action() {
     ]);
   });
   await SpecialPowers.popPrefEnv();
-});
-
-add_task(async function selected_result_semantic() {
-  const historyUrl = "https://www.example.com/semantic/";
-  let defaultEngine = await SearchService.getDefault();
-  const searchUrl = defaultEngine.getSubmission("semantic", null).uri.spec;
-  await doTestWithSemantic(
-    [
-      {
-        id: 1,
-        title: "Test Page",
-        url: historyUrl,
-        frecency: 100,
-      },
-      {
-        id: 2,
-        title: "Test SERP",
-        url: searchUrl,
-        frecency: 10,
-      },
-    ],
-    async () => {
-      // Must be longer than `browser.urlbar.suggest.semanticHistory.minLength`.
-      await openPopup("testing semantic");
-      await selectRowByURL(historyUrl);
-      await doEnter();
-
-      await assertEngagementTelemetry([
-        {
-          selected_result: "history_semantic",
-          selected_position: 2,
-          provider: "UrlbarProviderSemanticHistorySearch",
-          results: "search_engine,history_semantic,history_semantic_serp",
-        },
-      ]);
-    }
-  );
 });

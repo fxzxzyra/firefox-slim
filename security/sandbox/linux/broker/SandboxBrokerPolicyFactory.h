@@ -20,9 +20,6 @@ class SandboxBrokerPolicyFactory {
 
   static UniquePtr<SandboxBroker::Policy> GetRDDPolicy(int aPid);
   static UniquePtr<SandboxBroker::Policy> GetUtilityProcessPolicy(int aPid);
-#if defined(MOZ_ML) && !defined(ANDROID)
-  static UniquePtr<SandboxBroker::Policy> GetHWInferencePolicy(int aPid);
-#endif  // MOZ_ML && !ANDROID
 
  private:
   UniquePtr<const SandboxBroker::Policy> mCommonContentPolicy;

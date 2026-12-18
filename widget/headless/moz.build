@@ -32,26 +32,20 @@ UNIFIED_SOURCES += [
     "HeadlessWidget.cpp",
 ]
 
-if CONFIG["MOZ_WIDGET_TOOLKIT"] != "uikit":
-    EXPORTS.mozilla.widget += [
-        "HeadlessCompositorWidgetParent.h",
-    ]
+EXPORTS.mozilla.widget += [
+    "HeadlessCompositorWidgetParent.h",
+]
 
-    UNIFIED_SOURCES += [
-        "HeadlessCompositorWidgetParent.cpp",
-    ]
+UNIFIED_SOURCES += [
+    "HeadlessCompositorWidgetParent.cpp",
+]
 
-if CONFIG["MOZ_WIDGET_TOOLKIT"] == "cocoa":
-    UNIFIED_SOURCES += [
-        "HeadlessKeyBindingsCocoa.mm",
-    ]
-else:
-    UNIFIED_SOURCES += [
-        "HeadlessKeyBindings.cpp",
-    ]
-    SOURCE_HEADERS += [
-        "HeadlessKeyBindings.h",
-    ]
+UNIFIED_SOURCES += [
+    "HeadlessKeyBindings.cpp",
+]
+SOURCE_HEADERS += [
+    "HeadlessKeyBindings.h",
+]
 
 include("/ipc/chromium/chromium-config.mozbuild")
 

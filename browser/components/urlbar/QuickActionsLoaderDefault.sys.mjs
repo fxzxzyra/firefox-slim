@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
@@ -15,11 +14,7 @@ const lazy = XPCOMUtils.declareLazy({
   Sanitizer: "resource:///modules/Sanitizer.sys.mjs",
   ScreenshotsUtils:
     "moz-src:///browser/components/screenshots/ScreenshotsUtils.sys.mjs",
-  TranslationsParent: "resource://gre/actors/TranslationsParent.sys.mjs",
-  AUS: {
-    service: "@mozilla.org/updates/update-service;1",
-    iid: Ci.nsIApplicationUpdateService,
-  },
+
   gFluentStrings: () =>
     new Localization(
       [
@@ -74,11 +69,7 @@ const DEFAULT_ACTIONS = {
     l10nCommands: ["quickactions-cmd-addons3"],
     icon: "chrome://mozapps/skin/extensions/category-extensions.svg",
     label: "quickactions-addons",
-#ifdef MOZ_ADDON_RECOMMENDATIONS
-    onPick: openAddonsUrl("addons://discover/"),
-#else
     onPick: openAddonsUrl("addons://list/extension"),
-#endif
   },
   bookmarks: {
     l10nCommands: ["quickactions-cmd-bookmarks", "quickactions-bookmarks2"],
@@ -110,28 +101,13 @@ const DEFAULT_ACTIONS = {
       }
     },
   },
-  manageai: {
-    l10nCommands: ["quickactions-cmd-manageai"],
-    icon: "chrome://global/skin/icons/highlights.svg",
-    label: "quickactions-manageai",
-    onPick: openUrlFun("about:preferences#ai"),
-    isUnsupported: () =>
-      !Services.prefs.getBoolPref("browser.preferences.aiControls", false),
-  },
+
   downloads: {
     l10nCommands: ["quickactions-cmd-downloads"],
     icon: "chrome://browser/skin/downloads/downloads.svg",
     label: "quickactions-downloads2",
     onPick: openUrlFun("about:downloads"),
   },
-#ifdef MOZ_PDFJS
-  editpdf: {
-    l10nCommands: ["quickactions-cmd-editpdf"],
-    icon: "chrome://global/skin/icons/pdf.svg",
-    label: "quickactions-editpdf",
-    onPick: openUrlFun("about:pdf"),
-  },
-#endif
   extensions: {
     l10nCommands: ["quickactions-cmd-extensions2"],
     icon: "chrome://mozapps/skin/extensions/category-extensions.svg",
@@ -196,14 +172,6 @@ const DEFAULT_ACTIONS = {
       controller.browserWindow.top.PlacesCommandHook.showPlacesOrganizer();
     },
   },
-#ifdef MOZ_PASSWORD_MANAGER
-  logins: {
-    l10nCommands: ["quickactions-cmd-logins"],
-    icon: "chrome://browser/skin/login.svg",
-    label: "quickactions-logins2",
-    onPick: openUrlFun("about:logins"),
-  },
-#endif
 
   mute: {
     l10nCommands: ["quickactions-cmd-mute"],
@@ -300,39 +268,7 @@ const DEFAULT_ACTIONS = {
     label: "quickactions-themes",
     onPick: openAddonsUrl("addons://list/theme"),
   },
-  translate: {
-    l10nCommands: ["quickactions-cmd-translate"],
-    icon: "chrome://browser/skin/translations-companion.svg",
-    label: "quickactions-translate",
-    isUnsupported: () => {
-      return !(
-        AppConstants.MOZ_ML &&
-        lazy.TranslationsParent.AIFeature.isEnabled &&
-        Services.prefs.getBoolPref(
-          "browser.translations.quickAction.enabled",
-          false
-        )
-      );
-    },
-    onPick: async (_queryContext, controller) => {
-      await lazy.TranslationsParent.openAboutTranslationsPage({
-        browserWindow: controller.browserWindow,
-        targetLanguage: "derive",
-      });
 
-      return { focusContent: true };
-    },
-  },
-  update: {
-    l10nCommands: ["quickactions-cmd-update"],
-    icon: "chrome://global/skin/icons/update-icon.svg",
-    label: "quickactions-update",
-    isUnsupported: () =>
-      !AppConstants.MOZ_UPDATER || !lazy.AUS.canUsuallyCheckForUpdates,
-    isInactive: () =>
-      lazy.AUS.currentState != Ci.nsIApplicationUpdateService.STATE_PENDING,
-    onPick: restartBrowser,
-  },
   viewsource: {
     l10nCommands: ["quickactions-cmd-viewsource2"],
     icon: "chrome://browser/skin/reader-mode.svg",

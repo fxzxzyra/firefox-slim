@@ -986,12 +986,8 @@ sctp_asconf_nets_cleanup(struct sctp_tcb *stcb, struct sctp_ifn *ifn)
 		    ((ifn == NULL) ||
 		     (SCTP_GET_IF_INDEX_FROM_ROUTE(&net->ro) != ifn->ifn_index))) {
 			/* clear any cached route */
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			RO_NHFREE(&net->ro);
-#else
 			RTFREE(net->ro.ro_rt);
 			net->ro.ro_rt = NULL;
-#endif
 		}
 		/* clear any cached source address */
 		if (net->src_addr_selected) {
@@ -1104,14 +1100,10 @@ sctp_path_check_and_react(struct sctp_tcb *stcb, struct sctp_ifa *newifa)
 	if (addrnum == 1) {
 		TAILQ_FOREACH(net, &stcb->asoc.nets, sctp_next) {
 			/* clear any cached route and source address */
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			RO_NHFREE(&net->ro);
-#else
 			if (net->ro.ro_rt) {
 				RTFREE(net->ro.ro_rt);
 				net->ro.ro_rt = NULL;
 			}
-#endif
 			if (net->src_addr_selected) {
 				sctp_free_ifa(net->ro._s_addr);
 				net->ro._s_addr = NULL;
@@ -1130,14 +1122,10 @@ sctp_path_check_and_react(struct sctp_tcb *stcb, struct sctp_ifa *newifa)
 	/* Multiple local addresses exist in the association.  */
 	TAILQ_FOREACH(net, &stcb->asoc.nets, sctp_next) {
 		/* clear any cached route and source address */
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		RO_NHFREE(&net->ro);
-#else
 		if (net->ro.ro_rt) {
 			RTFREE(net->ro.ro_rt);
 			net->ro.ro_rt = NULL;
 		}
-#endif
 		if (net->src_addr_selected) {
 			sctp_free_ifa(net->ro._s_addr);
 			net->ro._s_addr = NULL;
@@ -1152,11 +1140,7 @@ sctp_path_check_and_react(struct sctp_tcb *stcb, struct sctp_ifa *newifa)
 		SCTP_RTALLOC((sctp_route_t *)&net->ro,
 			     stcb->sctp_ep->def_vrf_id,
 			     stcb->sctp_ep->fibnum);
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		if (net->ro.ro_nh == NULL)
-#else
 		if (net->ro.ro_rt == NULL)
-#endif
 			continue;
 
 		changed = 0;
@@ -1933,22 +1917,10 @@ sctp_addr_mgmt_assoc(struct sctp_inpcb *inp, struct sctp_tcb *stcb,
 	switch (ifa->address.sa.sa_family) {
 #ifdef INET6
 	case AF_INET6:
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		if (prison_check_ip6(inp->ip_inp.inp.inp_cred,
-		                     &ifa->address.sin6.sin6_addr) != 0) {
-			return;
-		}
-#endif
 		break;
 #endif
 #ifdef INET
 	case AF_INET:
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		if (prison_check_ip4(inp->ip_inp.inp.inp_cred,
-		                     &ifa->address.sin.sin_addr) != 0) {
-			return;
-		}
-#endif
 		break;
 #endif
 	default:
@@ -2170,12 +2142,6 @@ sctp_asconf_iterator_stcb(struct sctp_inpcb *inp, struct sctp_tcb *stcb,
 				/* we skip unspecified addresses */
 				continue;
 			}
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			if (prison_check_ip6(inp->ip_inp.inp.inp_cred,
-			                     &sin6->sin6_addr) != 0) {
-				continue;
-			}
-#endif
 			if (IN6_IS_ADDR_LINKLOCAL(&sin6->sin6_addr)) {
 				if (stcb->asoc.scope.local_scope == 0) {
 					continue;
@@ -2204,12 +2170,6 @@ sctp_asconf_iterator_stcb(struct sctp_inpcb *inp, struct sctp_tcb *stcb,
 				/* we skip unspecified addresses */
 				continue;
 			}
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			if (prison_check_ip4(inp->ip_inp.inp.inp_cred,
-			                     &sin->sin_addr) != 0) {
-				continue;
-			}
-#endif
 			if (stcb->asoc.scope.ipv4_local_scope == 0 &&
 			    IN4_ISPRIVATE_ADDRESS(&sin->sin_addr)) {
 				continue;
@@ -2245,14 +2205,10 @@ sctp_asconf_iterator_stcb(struct sctp_inpcb *inp, struct sctp_tcb *stcb,
 					sctp_free_ifa(net->ro._s_addr);
 					net->ro._s_addr = NULL;
 					net->src_addr_selected = 0;
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-					RO_NHFREE(&net->ro);
-#else
 					if (net->ro.ro_rt) {
 						RTFREE(net->ro.ro_rt);
 						net->ro.ro_rt = NULL;
 					}
-#endif
 					/*
 					 * Now we deleted our src address,
 					 * should we not also now reset the
@@ -2492,12 +2448,6 @@ sctp_find_valid_localaddr(struct sctp_tcb *stcb, int addr_locked)
 						/* skip unspecified addresses */
 						continue;
 					}
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-					if (prison_check_ip4(stcb->sctp_ep->ip_inp.inp.inp_cred,
-					                     &sin->sin_addr) != 0) {
-						continue;
-					}
-#endif
 					if (stcb->asoc.scope.ipv4_local_scope == 0 &&
 					    IN4_ISPRIVATE_ADDRESS(&sin->sin_addr))
 						continue;
@@ -2526,12 +2476,6 @@ sctp_find_valid_localaddr(struct sctp_tcb *stcb, int addr_locked)
 						/* we skip unspecified addresses */
 						continue;
 					}
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-					if (prison_check_ip6(stcb->sctp_ep->ip_inp.inp.inp_cred,
-					                     &sin6->sin6_addr) != 0) {
-						continue;
-					}
-#endif
 					if (stcb->asoc.scope.local_scope == 0 &&
 					    IN6_IS_ADDR_LINKLOCAL(&sin6->sin6_addr))
 						continue;
@@ -3134,12 +3078,6 @@ sctp_check_address_list_all(struct sctp_tcb *stcb, struct mbuf *m, int offset,
 #ifdef INET
 			case AF_INET:
 				sin = &sctp_ifa->address.sin;
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-				if (prison_check_ip4(stcb->sctp_ep->ip_inp.inp.inp_cred,
-				                     &sin->sin_addr) != 0) {
-					continue;
-				}
-#endif
 				if ((ipv4_scope == 0) &&
 				    (IN4_ISPRIVATE_ADDRESS(&sin->sin_addr))) {
 					/* private address not in scope */
@@ -3150,12 +3088,6 @@ sctp_check_address_list_all(struct sctp_tcb *stcb, struct mbuf *m, int offset,
 #ifdef INET6
 			case AF_INET6:
 				sin6 = &sctp_ifa->address.sin6;
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-				if (prison_check_ip6(stcb->sctp_ep->ip_inp.inp.inp_cred,
-				                     &sin6->sin6_addr) != 0) {
-					continue;
-				}
-#endif
 				if ((local_scope == 0) &&
 				    (IN6_IS_ADDR_LINKLOCAL(&sin6->sin6_addr))) {
 					continue;
@@ -3434,12 +3366,6 @@ out:
 #ifdef INET
 				case AF_INET:
 					to = &sctp_ifap->address.sin;
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-					if (prison_check_ip4(stcb->sctp_ep->ip_inp.inp.inp_cred,
-					                     &to->sin_addr) != 0) {
-						continue;
-					}
-#endif
 					if (IN4_ISPRIVATE_ADDRESS(&to->sin_addr)) {
 						continue;
 					}
@@ -3451,12 +3377,6 @@ out:
 #ifdef INET6
 				case AF_INET6:
 					to6 = &sctp_ifap->address.sin6;
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-					if (prison_check_ip6(stcb->sctp_ep->ip_inp.inp.inp_cred,
-					                     &to6->sin6_addr) != 0) {
-						continue;
-					}
-#endif
 					if (IN6_IS_ADDR_LOOPBACK(&to6->sin6_addr)) {
 						continue;
 					}

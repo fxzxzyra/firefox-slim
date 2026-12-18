@@ -25,21 +25,15 @@
  */
 #include "util-internal.h"
 
-#ifdef _WIN32
-#include <winsock2.h>
-#include <windows.h>
-#endif
 
 #include <sys/types.h>
 
-#ifndef _WIN32
 #include <sys/socket.h>
 #include <netinet/in.h>
 # ifdef _XOPEN_SOURCE_EXTENDED
 #  include <arpa/inet.h>
 # endif
 #include <unistd.h>
-#endif
 #ifdef EVENT__HAVE_SYS_RESOURCE_H
 #include <sys/resource.h>
 #endif
@@ -123,9 +117,6 @@ regress_pick_a_port(void *arg)
 	evutil_socket_connect_(&fd2, (struct sockaddr*)&ss1, slen1);
 	evutil_socket_connect_(&fd3, (struct sockaddr*)&ss2, slen2);
 
-#ifdef _WIN32
-	Sleep(100); /* XXXX this is a stupid stopgap. */
-#endif
 	event_base_dispatch(base);
 
 	tt_int_op(count1, ==, 0);

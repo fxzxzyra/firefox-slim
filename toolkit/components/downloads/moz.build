@@ -19,17 +19,12 @@ XPIDL_SOURCES += [
 
 XPIDL_MODULE = "downloads"
 
-if CONFIG["MOZ_WIDGET_TOOLKIT"] == "gtk":
-    CXXFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]
+CXXFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]
 
 SOURCES += [
     "DownloadPlatform.cpp",
 ]
 
-if CONFIG["OS_ARCH"] == "WINNT":
-    LOCAL_INCLUDES += [
-        "/widget/windows",
-    ]
 
 EXTRA_JS_MODULES += [
     "DownloadLegacy.sys.mjs",

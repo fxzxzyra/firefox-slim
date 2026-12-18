@@ -19,26 +19,12 @@
 #include "prerr.h"
 #include "prerror.h"
 
-#ifdef ANDROID
-#  include <android/log.h>
-#endif
 
-#ifdef _WIN32
-/* for getenv() */
-#  include <stdlib.h>
-#endif
 
 #include "mozilla/StackWalk.h"
 
-#if defined(XP_UNIX)
 #  include <signal.h>
-#endif
 
-#if defined(XP_WIN)
-#  include <tchar.h>
-
-#  include "nsString.h"
-#endif
 
 #if defined(XP_MACOSX) || defined(__DragonFly__) || defined(__FreeBSD__) || \
     defined(__NetBSD__) || defined(__OpenBSD__)
@@ -48,34 +34,11 @@
 #  include <unistd.h>
 #endif
 
-#if defined(__OpenBSD__)
-#  include <sys/proc.h>
-#endif
 
-#if defined(__DragonFly__) || defined(__FreeBSD__)
-#  include <sys/user.h>
-#endif
 
-#if defined(__NetBSD__)
-#  undef KERN_PROC
-#  define KERN_PROC KERN_PROC2
-#  define KINFO_PROC struct kinfo_proc2
-#else
 #  define KINFO_PROC struct kinfo_proc
-#endif
 
-#if defined(XP_MACOSX)
-#  define KP_FLAGS kp_proc.p_flag
-#elif defined(__DragonFly__)
-#  define KP_FLAGS kp_flags
-#elif defined(__FreeBSD__)
-#  define KP_FLAGS ki_flag
-#elif defined(__OpenBSD__) && !defined(_P_TRACED)
-#  define KP_FLAGS p_psflags
-#  define P_TRACED PS_TRACED
-#else
 #  define KP_FLAGS p_flag
-#endif
 
 static void Abort(const char* aMsg);
 
@@ -83,11 +46,6 @@ static void RealBreak();
 
 static void Break(const char* aMsg);
 
-#if defined(_WIN32)
-#  include <malloc.h>  // for _alloca
-#  include <signal.h>
-#  include <windows.h>
-#endif
 
 using namespace mozilla;
 
@@ -172,13 +130,7 @@ NS_IMETHODIMP
 nsDebugImpl::GetIsDebuggerAttached(bool* aResult) {
   *aResult = false;
 
-#if defined(__OpenBSD__) && defined(MOZ_SANDBOX)
-  // no access to KERN_PROC_PID sysctl when pledge'd
-  return NS_OK;
-#endif
-#if defined(XP_WIN)
-  *aResult = ::IsDebuggerPresent();
-#elif defined(XP_MACOSX) || defined(__DragonFly__) || defined(__FreeBSD__) || \
+#if defined(XP_MACOSX) || defined(__DragonFly__) || defined(__FreeBSD__) || \
     defined(__NetBSD__) || defined(__OpenBSD__)
   // Specify the info we're looking for
   int mib[] = {
@@ -187,10 +139,6 @@ nsDebugImpl::GetIsDebuggerAttached(bool* aResult) {
     KERN_PROC,
     KERN_PROC_PID,
     getpid(),
-#  if defined(__NetBSD__) || defined(__OpenBSD__)
-    sizeof(KINFO_PROC),
-    1,
-#  endif
       // clang-format on
   };
   u_int mibSize = sizeof(mib) / sizeof(int);
@@ -375,18 +323,9 @@ struct DebugBreakMarker : public BaseMarkerType<DebugBreakMarker> {
 
 }  // namespace geckoprofiler::markers
 
-#ifdef ANDROID
-static void NS_PrintStackFrame(const char* aBuf) {
-  __android_log_print(ANDROID_LOG_INFO, "Gecko", "%s", aBuf);
-}
-#endif
 
 static void NS_PrintStackTrace() {
-#ifdef ANDROID
-  MozWalkTheStackWithWriter(NS_PrintStackFrame);
-#else
   MozWalkTheStack(stderr);
-#endif
 }
 
 EXPORT_XPCOM_API(void)
@@ -445,15 +384,10 @@ NS_DebugBreak(uint32_t aSeverity, const char* aStr, const char* aExpr,
   }
 
   // errors on platforms without a debugdlg ring a bell on stderr
-#if !defined(XP_WIN)
   if (aSeverity != NS_DEBUG_WARNING) {
     fprintf(stderr, "\07");
   }
-#endif
 
-#ifdef ANDROID
-  __android_log_print(ANDROID_LOG_INFO, "Gecko", "%s", buf.buffer);
-#endif
 
   PROFILER_MARKER("NS_DebugBreak", OTHER, MarkerStack::Capture(),
                   DebugBreakMarker, aSeverity,
@@ -491,9 +425,6 @@ NS_DebugBreak(uint32_t aSeverity, const char* aStr, const char* aExpr,
             CrashReporter::Annotation::AbortMessage, note);
       }
 
-#if defined(DEBUG) && defined(_WIN32)
-      RealBreak();
-#endif
 #if defined(DEBUG)
       NS_PrintStackTrace();
 #endif
@@ -510,12 +441,8 @@ NS_DebugBreak(uint32_t aSeverity, const char* aStr, const char* aExpr,
       return;
 
     case NS_ASSERT_SUSPEND:
-#ifdef XP_UNIX
       fprintf(stderr, "Suspending process; attach with the debugger.\n");
       kill(0, SIGSTOP);
-#else
-      Break(buf.buffer);
-#endif
       return;
 
     case NS_ASSERT_STACK:
@@ -544,11 +471,7 @@ static void Abort(const char* aMsg) {
 }
 
 static void RealBreak() {
-#if defined(_WIN32)
-  ::DebugBreak();
-#elif defined(XP_MACOSX)
-  raise(SIGTRAP);
-#elif defined(__GNUC__) && \
+#if defined(__GNUC__) && \
     (defined(__i386__) || defined(__i386) || defined(__x86_64__))
   asm("int $3");
 #elif defined(__arm__)
@@ -571,7 +494,7 @@ static void RealBreak() {
 #elif defined(SOLARIS)
 #  if defined(__i386__) || defined(__i386) || defined(__x86_64__)
   asm("int $3");
-#  else
+#else
   raise(SIGTRAP);
 #  endif
 #else
@@ -581,69 +504,7 @@ static void RealBreak() {
 
 // Abort() calls this function, don't call it!
 static void Break([[maybe_unused]] const char* aMsg) {
-#if defined(_WIN32)
-  static int ignoreDebugger;
-  if (!ignoreDebugger) {
-    const char* shouldIgnoreDebugger = getenv("XPCOM_DEBUG_DLG");
-    ignoreDebugger =
-        1 + (shouldIgnoreDebugger && !strcmp(shouldIgnoreDebugger, "1"));
-  }
-  if ((ignoreDebugger == 2) || !::IsDebuggerPresent()) {
-    DWORD code = IDRETRY;
-
-    /* Create the debug dialog out of process to avoid the crashes caused by
-     * Windows events leaking into our event loop from an in process dialog.
-     * We do this by launching windbgdlg.exe (built in xpcom/windbgdlg).
-     * See http://bugzilla.mozilla.org/show_bug.cgi?id=54792
-     */
-    PROCESS_INFORMATION pi;
-    STARTUPINFOW si;
-    wchar_t executable[MAX_PATH];
-    wchar_t* pName;
-
-    memset(&pi, 0, sizeof(pi));
-
-    memset(&si, 0, sizeof(si));
-    si.cb = sizeof(si);
-    si.wShowWindow = SW_SHOW;
-
-    // 2nd arg of CreateProcess is in/out
-    wchar_t* msgCopy = (wchar_t*)_alloca((strlen(aMsg) + 1) * sizeof(wchar_t));
-    wcscpy(msgCopy, NS_ConvertUTF8toUTF16(aMsg).get());
-
-    if (GetModuleFileNameW(GetModuleHandleW(L"xpcom.dll"), executable,
-                           MAX_PATH) &&
-        (pName = wcsrchr(executable, '\\')) != nullptr &&
-        wcscpy(pName + 1, L"windbgdlg.exe") &&
-        CreateProcessW(executable, msgCopy, nullptr, nullptr, false,
-                       DETACHED_PROCESS | NORMAL_PRIORITY_CLASS, nullptr,
-                       nullptr, &si, &pi)) {
-      WaitForSingleObject(pi.hProcess, INFINITE);
-      GetExitCodeProcess(pi.hProcess, &code);
-      CloseHandle(pi.hProcess);
-      CloseHandle(pi.hThread);
-    }
-
-    switch (code) {
-      case IDABORT:
-        // This should exit us
-        raise(SIGABRT);
-        // If we are ignored exit this way..
-        _exit(3);
-
-      case IDIGNORE:
-        return;
-    }
-  }
-
-  RealBreak();
-#elif defined(XP_MACOSX)
-  /* Note that we put this Mac OS X test above the GNUC/x86 test because the
-   * GNUC/x86 test is also true on Intel Mac OS X and we want the PPC/x86
-   * impls to be the same.
-   */
-  RealBreak();
-#elif defined(__GNUC__) && \
+#if defined(__GNUC__) && \
     (defined(__i386__) || defined(__i386) || defined(__x86_64__))
   RealBreak();
 #elif defined(__arm__) || defined(__aarch64__)

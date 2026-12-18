@@ -30,11 +30,8 @@ add_setup({ skip_if: () => AppConstants.MOZ_SYSTEM_NSS }, async () => {
     "resource://testing-common/httpd.sys.mjs"
   );
 
-  // head_http3.js and head_trr.js call do_get_profile() at load time, setting
-  // _profileInitialized = true.  A subsequent do_get_profile(true) early-
-  // returns without firing profile-after-change.  Fire it explicitly so that
-  // SSLTokensCache::Observe() sets up persistence and schedules the
-  // shutdown blocker.
+  // The profile may already be initialized. Fire profile-after-change explicitly
+  // so SSLTokensCache sets up persistence and its shutdown blocker.
   gProfileDir = do_get_profile();
   gCacheFile = PathUtils.join(gProfileDir.path, "ssl_tokens_cache.sqlite");
   Services.obs.notifyObservers(

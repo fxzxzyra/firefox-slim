@@ -143,6 +143,22 @@ export const FeatureManifest: {
                 };
                 description: string;
             };
+            highlightToSearchIgnoredSites: {
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+                description: string;
+            };
+            highlightToSearchDetectPageMenus: {
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+                description: string;
+            };
         };
     };
     searchConfiguration: {
@@ -349,21 +365,6 @@ export const FeatureManifest: {
                 fallbackPref: string;
                 description: string;
             };
-            newtabFeatureGate: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            newtabVariantA: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            newtabVariantB: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
             exposureResults: {
                 type: string;
                 setPref: {
@@ -385,7 +386,7 @@ export const FeatureManifest: {
                 fallbackPref: string;
                 description: string;
             };
-            quickSuggestAmpTopPickUseNovaIconSize: {
+            quickSuggestAmpTopPickScoreForLargeIcon: {
                 type: string;
                 setPref: {
                     branch: string;
@@ -498,94 +499,6 @@ export const FeatureManifest: {
                 fallbackPref: string;
                 description: string;
             };
-            semanticHistoryEnable: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-            semanticHistoryDefaultBatchChunksize: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-            semanticHistoryMaxChunkTimeMs: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-            semanticHistoryMaxChunkTimeMsFailsafe: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-            semanticHistoryMinEntriesBeforeThrottle: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-            semanticHistoryDistanceThreshold: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-            semanticHistorySmartwindowDistanceThreshold: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-            semanticHistorySupportedRegions: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-            semanticHistoryEmbeddingType: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-            semanticHistoryMultilingualEmbeddingRegions: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-            semanticHistoryInSeparateGroup: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
             showDebuggingIcons: {
                 type: string;
                 setPref: {
@@ -599,7 +512,7 @@ export const FeatureManifest: {
                 fallbackPref: string;
                 description: string;
             };
-            suggestSemanticHistoryMinLength: {
+            suggestCalculator: {
                 type: string;
                 setPref: {
                     branch: string;
@@ -607,7 +520,7 @@ export const FeatureManifest: {
                 };
                 description: string;
             };
-            suggestCalculator: {
+            temporalFeatureGate: {
                 type: string;
                 setPref: {
                     branch: string;
@@ -892,38 +805,6 @@ export const FeatureManifest: {
             template: {
                 type: string;
                 fallbackPref: string;
-                description: string;
-            };
-        };
-    };
-    windowsLaunchOnLogin: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        variables: {
-            enabled: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-        };
-    };
-    pushNotificationHelper: {
-        description: string;
-        owner: string;
-        applications: string[];
-        hasExposure: boolean;
-        variables: {
-            available: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
                 description: string;
             };
         };
@@ -1296,6 +1177,30 @@ export const FeatureManifest: {
                 description: string;
             };
             maxSubmissionDelayMs: {
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+                description: string;
+            };
+            minSubmissionDelayMs: {
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+                description: string;
+            };
+            dwellTimeEnabled: {
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+                description: string;
+            };
+            dwellTimeNoiseScale: {
                 type: string;
                 setPref: {
                     branch: string;
@@ -2278,73 +2183,6 @@ export const FeatureManifest: {
             };
         };
     };
-    shellService: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        variables: {
-            disablePin: {
-                type: string;
-                description: string;
-            };
-            disableStartMenuPin: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-            setDefaultBrowserUserChoice: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-            setDefaultBrowserUserChoiceRegRename: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-            setDefaultPDFHandler: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            setDefaultPDFHandlerOnlyReplaceBrowsers: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            setDefaultGuidanceNotifications: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            focusSetDefaultBrowserButton: {
-                description: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                type: string;
-            };
-            displayKitImageBehindSetDefaultBrowserButton: {
-                description: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                type: string;
-                enum: string[];
-            };
-        };
-    };
     upgradeDialog: {
         description: string;
         owner: string;
@@ -2358,66 +2196,11 @@ export const FeatureManifest: {
             };
         };
     };
-    cfr: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
-    "moments-page": {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
     includeForWebPush: {
         description: string;
         owner: string;
         hasExposure: boolean;
         allowCoenrollment: boolean;
-        variables: {};
-    };
-    infobar: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
-    spotlight: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
-    featureCallout: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
         variables: {};
     };
     privacySecurityMessaging: {
@@ -2451,401 +2234,6 @@ export const FeatureManifest: {
                 description: string;
             };
         };
-    };
-    fullPageTranslation: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        variables: {
-            boolean: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-        };
-    };
-    fullPageTranslationAutomaticPopup: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        variables: {
-            boolean: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-        };
-    };
-    selectTranslation: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        variables: {
-            enabled: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-        };
-    };
-    translationsQuickAction: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        variables: {
-            enabled: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-        };
-    };
-    pdfjs: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        variables: {
-            enableAltText: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-            enableUpdatedAddImage: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-            browserMlEnable: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-            enableSignatureEditor: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-            enableSignatureVerification: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-        };
-    };
-    "fxms-message": {
-        description: string;
-        owner: string;
-        allowCoenrollment: boolean;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
-    "fxms-message-1": {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
-    "fxms-message-2": {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
-    "fxms-message-3": {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
-    "fxms-message-4": {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
-    "fxms-message-5": {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
-    "fxms-message-6": {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
-    "fxms-message-7": {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
-    "fxms-message-8": {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
-    "fxms-message-9": {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
-    "fxms-message-10": {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
-    "fxms-message-11": {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
-    "fxms-message-12": {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
-    "fxms-message-13": {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
-    "fxms-message-14": {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
-    "fxms-message-15": {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
-    "fxms-message-16": {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
-    "fxms-message-17": {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
-    "fxms-message-18": {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
-    "fxms-message-19": {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
-    "fxms-message-20": {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
-    "fxms-message-21": {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
-    "fxms-message-22": {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
-    "fxms-message-23": {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
-    "fxms-message-24": {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
-    "fxms-message-25": {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
     };
     whatsNewPage: {
         description: string;
@@ -2887,17 +2275,6 @@ export const FeatureManifest: {
             };
         };
     };
-    pbNewtab: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
     privateWindowRedesign: {
         description: string;
         owner: string;
@@ -2914,17 +2291,21 @@ export const FeatureManifest: {
             };
         };
     };
-    backgroundTaskMessage: {
+    protectionsPanelRedesign: {
         description: string;
         owner: string;
-        applications: string[];
         hasExposure: boolean;
         exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
+        variables: {
+            protectionsPanelRedesignGate: {
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+                description: string;
+            };
         };
-        variables: {};
     };
     backgroundUpdateAutomaticRestart: {
         description: string;
@@ -3166,94 +2547,7 @@ export const FeatureManifest: {
         owner: string;
         hasExposure: boolean;
         variables: {
-            trrMode: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-            trrUri: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-            dohMode: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-            dohUri: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-            dohProviderList: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-            dohProviderSteeringList: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
             nativeHTTPSRecords: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-        };
-    };
-    dooh: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        variables: {
-            ohttpEnabled: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-            ohttpRelayUri: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-            ohttpConfigUri: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-            ohttpUri: {
                 description: string;
                 type: string;
                 setPref: {
@@ -3276,38 +2570,6 @@ export const FeatureManifest: {
                     pref: string;
                 };
             };
-            http3CCalgorithm: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-            http3SlowStartAlgorithm: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-            http3HyStartAlternativeCssBaseline: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-            http3SpuriousRecovery: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
             enableOffMainThreadStreamDecompression: {
                 description: string;
                 type: string;
@@ -3317,22 +2579,6 @@ export const FeatureManifest: {
                 };
             };
             offMainThreadStreamDecompressionThreshold: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-            dnsGracePeriod: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-            dnsNegativeCacheExpiration: {
                 description: string;
                 type: string;
                 setPref: {
@@ -3403,6 +2649,77 @@ export const FeatureManifest: {
                 };
             };
             maxDnsCacheEntries: {
+                description: string;
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+            };
+            dnsGracePeriod: {
+                description: string;
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+            };
+            dnsNegativeCacheExpiration: {
+                description: string;
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+            };
+        };
+    };
+    networkingCongestionControl: {
+        description: string;
+        owner: string;
+        hasExposure: boolean;
+        variables: {
+            http3CCalgorithm: {
+                description: string;
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+            };
+            http3SlowStartAlgorithm: {
+                description: string;
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+            };
+            http3HyStartAlternativeCssBaseline: {
+                description: string;
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+            };
+            http3SpuriousRecovery: {
+                description: string;
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+            };
+            http3Abe: {
+                description: string;
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+            };
+            http3EcnMark: {
                 description: string;
                 type: string;
                 setPref: {
@@ -4435,21 +3752,6 @@ export const FeatureManifest: {
             };
         };
     };
-    legacyHeartbeat: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {
-            survey: {
-                type: string;
-                description: string;
-            };
-        };
-    };
     fingerprintingProtection: {
         description: string;
         owner: string;
@@ -5056,6 +4358,29 @@ export const FeatureManifest: {
             };
         };
     };
+    speculationRulesPrefetch: {
+        description: string;
+        owner: string;
+        hasExposure: boolean;
+        variables: {
+            enabled: {
+                description: string;
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+            };
+            dryRun: {
+                description: string;
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+            };
+        };
+    };
     opaqueResponseBlocking: {
         description: string;
         owner: string;
@@ -5300,26 +4625,6 @@ export const FeatureManifest: {
         hasExposure: boolean;
         exposureDescription: string;
         variables: {
-            dualPrompt: {
-                type: string;
-                description: string;
-                fallbackPref: string;
-            };
-            "dualPrompt.onLocationChange": {
-                type: string;
-                description: string;
-                fallbackPref: string;
-            };
-            "dualPrompt.dismissXClickMinutes": {
-                type: string;
-                description: string;
-                fallbackPref: string;
-            };
-            "dualPrompt.dismissNotNowMinutes": {
-                type: string;
-                description: string;
-                fallbackPref: string;
-            };
             dialog: {
                 type: string;
                 description: string;
@@ -5349,6 +4654,10 @@ export const FeatureManifest: {
                 type: string;
             };
             nimbusTargetingEnvironment: {
+                description: string;
+                type: string;
+            };
+            reducedEnrollmentStatusTelemetryEnabled: {
                 description: string;
                 type: string;
             };
@@ -5409,39 +4718,6 @@ export const FeatureManifest: {
                     branch: string;
                     pref: string;
                 };
-            };
-        };
-    };
-    contentRelevancy: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        variables: {
-            enabled: {
-                description: string;
-                type: string;
-                fallbackPref: string;
-            };
-            maxInputUrls: {
-                description: string;
-                type: string;
-            };
-            minInputUrls: {
-                description: string;
-                type: string;
-            };
-            timerInterval: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-            ingestEnabled: {
-                description: string;
-                type: string;
-                fallbackPref: string;
             };
         };
     };
@@ -5677,26 +4953,7 @@ export const FeatureManifest: {
             };
         };
     };
-    chatbot: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        variables: {
-            badgeSidebar: {
-                type: string;
-                description: string;
-            };
-            minVersion: {
-                type: string;
-                description: string;
-            };
-            prefs: {
-                type: string;
-                description: string;
-            };
-        };
-    };
-    linkPreviews: {
+    resourceMonitor: {
         description: string;
         owner: string;
         hasExposure: boolean;
@@ -5707,10 +4964,6 @@ export const FeatureManifest: {
                     branch: string;
                     pref: string;
                 };
-                description: string;
-            };
-            prefs: {
-                type: string;
                 description: string;
             };
         };
@@ -5738,17 +4991,6 @@ export const FeatureManifest: {
             };
         };
     };
-    fxms_bmb_button: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        schema: {
-            uri: string;
-            path: string;
-        };
-        variables: {};
-    };
     certificateTransparency: {
         description: string;
         owner: string;
@@ -5761,22 +5003,6 @@ export const FeatureManifest: {
                     pref: string;
                 };
                 description: string;
-            };
-        };
-    };
-    setToDefaultPrompt: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        variables: {
-            showSpotlightPrompt: {
-                description: string;
-                type: string;
-            };
-            message: {
-                description: string;
-                type: string;
             };
         };
     };
@@ -6184,29 +5410,6 @@ export const FeatureManifest: {
             };
         };
     };
-    contextID: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        variables: {
-            rotationPeriodInDays: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-            rustBackendEnabled: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-        };
-    };
     deletePrivate: {
         description: string;
         owner: string;
@@ -6244,53 +5447,7 @@ export const FeatureManifest: {
             };
         };
     };
-    ipProtection: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        variables: {
-            enabled: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-            bandwidthMax: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-            upgradeNotAvailable: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-        };
-    };
     webApps: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        variables: {
-            enabled: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-        };
-    };
-    defaultWindowsLaunchOnLogin: {
         description: string;
         owner: string;
         hasExposure: boolean;
@@ -6507,14 +5664,6 @@ export const FeatureManifest: {
                     pref: string;
                 };
             };
-            preallocated_lowmem_mb: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
             priority_manager_enabled: {
                 description: string;
                 type: string;
@@ -6658,6 +5807,28 @@ export const FeatureManifest: {
                     branch: string;
                     pref: string;
                 };
+                description: string;
+            };
+            aiTabMenus: {
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+                description: string;
+            };
+            authImpl: {
+                type: string;
+                enum: string[];
+                description: string;
+            };
+            guestMode: {
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+                enum: string[];
                 description: string;
             };
         };
@@ -6917,6 +6088,21 @@ export const FeatureManifest: {
         };
     };
     nova: {
+        description: string;
+        owner: string;
+        hasExposure: boolean;
+        variables: {
+            enabled: {
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+                description: string;
+            };
+        };
+    };
+    trustedTypesReadinessTelemetry: {
         description: string;
         owner: string;
         hasExposure: boolean;

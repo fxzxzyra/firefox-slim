@@ -26,7 +26,7 @@ toolkit.jar:
   content/mozapps/extensions/components/addon-sitepermissions-list.mjs (content/components/addon-sitepermissions-list.mjs)
   content/mozapps/extensions/components/addon-updates-message.mjs (content/components/addon-updates-message.mjs)
   content/mozapps/extensions/components/addons-promo.mjs (content/components/addons-promo.mjs)
-* content/mozapps/extensions/components/categories-box.mjs (content/components/categories-box.mjs)
+  content/mozapps/extensions/components/categories-box.mjs (content/components/categories-box.mjs)
   content/mozapps/extensions/components/drag-drop-addon-installer.mjs (content/components/drag-drop-addon-installer.mjs)
   content/mozapps/extensions/components/forced-colors-notice.mjs (content/components/forced-colors-notice.mjs)
   content/mozapps/extensions/components/global-warnings.mjs (content/components/global-warnings.mjs)
@@ -39,24 +39,6 @@ toolkit.jar:
   content/mozapps/extensions/components/smartwindow-themes-notice.mjs (content/components/smartwindow-themes-notice.mjs)
   content/mozapps/extensions/components/theme-preview.mjs (content/components/theme-preview.mjs)
   content/mozapps/extensions/components/update-release-notes.mjs (content/components/update-release-notes.mjs)
-#ifdef MOZ_ML
-  content/mozapps/extensions/components/addon-mlmodel-details.mjs (content/components/addon-mlmodel-details.mjs)
-  content/mozapps/extensions/components/mlmodel-card-header-additions.mjs (content/components/mlmodel-card-header-additions.mjs)
-  content/mozapps/extensions/components/mlmodel-card-list-additions.mjs (content/components/mlmodel-card-list-additions.mjs)
-  content/mozapps/extensions/components/mlmodel-list-intro.mjs (content/components/mlmodel-list-intro.mjs)
-#endif
-#ifdef MOZ_ADDON_RECOMMENDATIONS
-  content/mozapps/extensions/components/discovery-pane.mjs (content/components/discovery-pane.mjs)
-  content/mozapps/extensions/components/recommended-addon-card.mjs (content/components/recommended-addon-card.mjs)
-  content/mozapps/extensions/components/recommended-addon-list.mjs (content/components/recommended-addon-list.mjs)
-  content/mozapps/extensions/components/recommended-extensions-footer.mjs (content/components/recommended-extensions-footer.mjs)
-  content/mozapps/extensions/components/recommended-extensions-section.mjs (content/components/recommended-extensions-section.mjs)
-  content/mozapps/extensions/components/recommended-footer.mjs (content/components/recommended-footer.mjs)
-  content/mozapps/extensions/components/recommended-section.mjs (content/components/recommended-section.mjs)
-  content/mozapps/extensions/components/recommended-themes-footer.mjs (content/components/recommended-themes-footer.mjs)
-  content/mozapps/extensions/components/recommended-themes-section.mjs (content/components/recommended-themes-section.mjs)
-  content/mozapps/extensions/components/taar-notice.mjs (content/components/taar-notice.mjs)
-#endif
   content/mozapps/extensions/shortcuts.css                      (content/shortcuts.css)
 * content/mozapps/extensions/view-controller.mjs                (content/view-controller.mjs)
 

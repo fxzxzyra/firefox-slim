@@ -13,7 +13,6 @@
 #include "LayersTypes.h"  // for LayersBackend, etc
 #include "mozilla/TypedEnumBits.h"
 #include "mozilla/gfx/Types.h"
-#include "mozilla/layers/SyncObject.h"
 #include "nsXULAppAPI.h"  // for GeckoProcessType, etc
 
 namespace mozilla {
@@ -182,7 +181,6 @@ struct TextureFactoryIdentifier {
   bool mSupportsPartialUploads;
   bool mSupportsComponentAlpha;
   bool mSupportsD3D11NV12;
-  SyncHandle mSyncHandle;
 
   explicit TextureFactoryIdentifier(
       LayersBackend aLayersBackend = LayersBackend::LAYERS_NONE,
@@ -191,7 +189,7 @@ struct TextureFactoryIdentifier {
       bool aCompositorUseDComp = false, bool aUseLayerCompositor = false,
       bool aUseCompositorWnd = false, bool aSupportsTextureBlitting = false,
       bool aSupportsPartialUploads = false, bool aSupportsComponentAlpha = true,
-      bool aSupportsD3D11NV12 = false, SyncHandle aSyncHandle = {})
+      bool aSupportsD3D11NV12 = false)
       : mParentBackend(aLayersBackend),
         mWebRenderBackend(WebRenderBackend::HARDWARE),
         mWebRenderCompositor(WebRenderCompositor::DRAW),
@@ -204,8 +202,7 @@ struct TextureFactoryIdentifier {
         mSupportsTextureBlitting(aSupportsTextureBlitting),
         mSupportsPartialUploads(aSupportsPartialUploads),
         mSupportsComponentAlpha(aSupportsComponentAlpha),
-        mSupportsD3D11NV12(aSupportsD3D11NV12),
-        mSyncHandle(aSyncHandle) {}
+        mSupportsD3D11NV12(aSupportsD3D11NV12) {}
 
   explicit TextureFactoryIdentifier(
       WebRenderBackend aWebRenderBackend,
@@ -215,7 +212,7 @@ struct TextureFactoryIdentifier {
       bool aCompositorUseDComp = false, bool aUseLayerCompositor = false,
       bool aUseCompositorWnd = false, bool aSupportsTextureBlitting = false,
       bool aSupportsPartialUploads = false, bool aSupportsComponentAlpha = true,
-      bool aSupportsD3D11NV12 = false, SyncHandle aSyncHandle = {})
+      bool aSupportsD3D11NV12 = false)
       : mParentBackend(LayersBackend::LAYERS_WR),
         mWebRenderBackend(aWebRenderBackend),
         mWebRenderCompositor(aWebRenderCompositor),
@@ -228,8 +225,7 @@ struct TextureFactoryIdentifier {
         mSupportsTextureBlitting(aSupportsTextureBlitting),
         mSupportsPartialUploads(aSupportsPartialUploads),
         mSupportsComponentAlpha(aSupportsComponentAlpha),
-        mSupportsD3D11NV12(aSupportsD3D11NV12),
-        mSyncHandle(aSyncHandle) {}
+        mSupportsD3D11NV12(aSupportsD3D11NV12) {}
 };
 
 /**

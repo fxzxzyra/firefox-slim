@@ -166,11 +166,6 @@ run-if = [
 
 ["test_TelemetryUtils.js"]
 
-["test_ThirdPartyModulesPing.js"]
-run-if = [
-  "os == 'win' && !msix", # Disabled for MSIX due to https://bugzilla.mozilla.org/show_bug.cgi?id=1807929,
-]
-
 ["test_UninstallPing.js"]
 support-files = ["file_UninstallPing.worker.js"]
 run-if = [

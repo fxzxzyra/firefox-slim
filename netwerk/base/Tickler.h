@@ -26,9 +26,6 @@
 // The tickler only applies to wifi on mobile right now. Hopefully it
 // can also be restricted to particular handset models in the future.
 
-#if defined(ANDROID) && !defined(MOZ_PROXY_BYPASS_PROTECTION)
-#  define MOZ_USE_WIFI_TICKLER
-#endif
 
 #include <stdint.h>
 
@@ -105,7 +102,7 @@ class Tickler final : public SupportsThreadSafeWeakPtr<Tickler> {
   void StopTickler();
 };
 
-#else  // not defined MOZ_USE_WIFI_TICKLER
+#else
 
 class Tickler final : public nsISupports {
   ~Tickler() = default;

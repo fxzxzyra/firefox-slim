@@ -678,29 +678,7 @@ var gIdentityHandler = {
   },
 
   _getIsSecureContext() {
-    if (gBrowser.contentPrincipal?.originNoSuffix != "resource://pdf.js") {
-      return gBrowser.securityUI.isSecureContext;
-    }
-
-    // For PDF viewer pages (pdf.js) we can't rely on the isSecureContext field.
-    // The backend will return isSecureContext = true, because the content
-    // principal has a resource:// URI. Instead use the URI of the selected
-    // browser to perform the isPotentiallyTrustWorthy check.
-
-    let principal;
-    try {
-      principal = Services.scriptSecurityManager.createContentPrincipal(
-        gBrowser.selectedBrowser.documentURI,
-        {}
-      );
-      return principal.isOriginPotentiallyTrustworthy;
-    } catch (error) {
-      console.error(
-        "Error while computing isPotentiallyTrustWorthy for pdf viewer page: ",
-        error
-      );
-      return false;
-    }
+    return gBrowser.securityUI.isSecureContext;
   },
 
   /**

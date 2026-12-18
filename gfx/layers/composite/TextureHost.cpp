@@ -37,30 +37,14 @@
 #include "nsAString.h"
 #include "nsPrintfCString.h"  // for nsPrintfCString
 
-#ifdef XP_MACOSX
-#  include "../opengl/MacIOSurfaceTextureHostOGL.h"
-#endif
-
-#ifdef XP_WIN
-#  include "../d3d11/CompositorD3D11.h"
-#  include "mozilla/layers/TextureD3D11.h"
-#  ifdef MOZ_WMF_MEDIA_ENGINE
-#    include "mozilla/layers/DcompSurfaceImage.h"
-#  endif
-#endif
-
 #ifdef MOZ_WAYLAND
 #  include "mozilla/WidgetUtilsGtk.h"
 #  include "mozilla/webrender/RenderWaylandTextureHost.h"
 #endif
 
-#if 0
-#  define RECYCLE_LOG(...) printf_stderr(__VA_ARGS__)
-#else
-#  define RECYCLE_LOG(...) \
-    do {                   \
-    } while (0)
-#endif
+#define RECYCLE_LOG(...) \
+  do {                   \
+  } while (0)
 
 namespace mozilla {
 namespace layers {
@@ -215,30 +199,11 @@ already_AddRefed<TextureHost> TextureHost::Create(
       break;
 
     case SurfaceDescriptor::TEGLImageDescriptor:
-    case SurfaceDescriptor::TSurfaceTextureDescriptor:
-    case SurfaceDescriptor::TSurfaceDescriptorAndroidHardwareBuffer:
-    case SurfaceDescriptor::TAndroidImageReaderImageDescriptor:
     case SurfaceDescriptor::TSurfaceDescriptorSharedGLTexture:
     case SurfaceDescriptor::TSurfaceDescriptorDMABuf:
       result = CreateTextureHostOGL(aDesc, aDeallocator, aBackend, aFlags);
       break;
 
-    case SurfaceDescriptor::TSurfaceDescriptorMacIOSurface:
-      result = CreateTextureHostOGL(aDesc, aDeallocator, aBackend, aFlags);
-      break;
-
-#ifdef XP_WIN
-    case SurfaceDescriptor::TSurfaceDescriptorD3D10:
-    case SurfaceDescriptor::TSurfaceDescriptorDXGIYCbCr:
-      result = CreateTextureHostD3D11(aDesc, aDeallocator, aBackend, aFlags);
-      break;
-#  ifdef MOZ_WMF_MEDIA_ENGINE
-    case SurfaceDescriptor::TSurfaceDescriptorDcompSurface:
-      result =
-          CreateTextureHostDcompSurface(aDesc, aDeallocator, aBackend, aFlags);
-      break;
-#  endif
-#endif
     default:
       MOZ_CRASH("GFX: Unsupported Surface type host");
   }
@@ -398,14 +363,8 @@ void TextureHost::RecycleTexture(TextureFlags aFlags) {
   mFlags = aFlags;
 }
 
-void TextureHost::PrepareForUse() {}
-
 void TextureHost::NotifyNotUsed() {
   if (!mActor) {
-    if ((mFlags & TextureFlags::REMOTE_TEXTURE) && AsSurfaceTextureHost()) {
-      MOZ_ASSERT(mExternalImageId.isSome());
-      wr::RenderThread::Get()->NotifyNotUsed(*mExternalImageId);
-    }
     return;
   }
 

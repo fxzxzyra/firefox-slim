@@ -21,10 +21,6 @@
 #include "nsTArray.h"
 #include "nsThreadUtils.h"
 
-#ifdef XP_MACOSX
-#  include "MacApplicationDelegate.h"
-#endif
-
 namespace mozilla::security::lockstore {
 
 Maybe<PrimaryPasswordSync> ChoosePrimaryPasswordSync(
@@ -196,12 +192,6 @@ static bool SyncLockstoreWithPrimaryPassword() {
     NS_WARNING("Failed to load the primary password prompt string");
     return syncIsSkippable;
   }
-
-#ifdef XP_MACOSX
-  // This runs before XRE_mainRun initializes the Cocoa app for the first
-  // window. Calling InitializeMacApp more than once does nothing.
-  InitializeMacApp();
-#endif
 
   while (true) {
     char16_t* rawPassword = nullptr;

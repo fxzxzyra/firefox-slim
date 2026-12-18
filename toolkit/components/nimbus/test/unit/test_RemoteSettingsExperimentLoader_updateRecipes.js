@@ -9,9 +9,6 @@ const { EnrollmentsContext, MatchStatus } = ChromeUtils.importESModule(
 const { NimbusTelemetry } = ChromeUtils.importESModule(
   "resource://nimbus/lib/Telemetry.sys.mjs"
 );
-const { PanelTestProvider } = ChromeUtils.importESModule(
-  "resource:///modules/asrouter/PanelTestProvider.sys.mjs"
-);
 const { TelemetryEnvironment } = ChromeUtils.importESModule(
   "resource://gre/modules/TelemetryEnvironment.sys.mjs"
 );
@@ -142,9 +139,9 @@ add_task(async function test_updateRecipes_invalidFeatureValue() {
         ratio: 1,
         features: [
           {
-            featureId: "spotlight",
+            featureId: "testFeature",
             value: {
-              template: "spotlight",
+              enabled: "true",
             },
           },
         ],
@@ -154,9 +151,9 @@ add_task(async function test_updateRecipes_invalidFeatureValue() {
         ratio: 1,
         features: [
           {
-            featureId: "spotlight",
+            featureId: "testFeature",
             value: {
-              template: "spotlight",
+              enabled: "true",
             },
           },
         ],
@@ -265,9 +262,7 @@ add_task(async function test_updateRecipes_invalidRecipeAfterUpdate() {
 });
 
 add_task(async function test_updateRecipes_invalidBranchAfterUpdate() {
-  const message = await PanelTestProvider.getMessages().then(msgs =>
-    msgs.find(m => m.id === "MULTISTAGE_SPOTLIGHT_MESSAGE")
-  );
+  const value = { enabled: true };
 
   const recipe = NimbusTestUtils.factories.recipe("recipe", {
     branches: [
@@ -276,8 +271,8 @@ add_task(async function test_updateRecipes_invalidBranchAfterUpdate() {
         ratio: 1,
         features: [
           {
-            featureId: "spotlight",
-            value: { ...message },
+            featureId: "testFeature",
+            value: { ...value },
           },
         ],
       },
@@ -286,8 +281,8 @@ add_task(async function test_updateRecipes_invalidBranchAfterUpdate() {
         ratio: 1,
         features: [
           {
-            featureId: "spotlight",
-            value: { ...message },
+            featureId: "testFeature",
+            value: { ...value },
           },
         ],
       },
@@ -303,13 +298,13 @@ add_task(async function test_updateRecipes_invalidBranchAfterUpdate() {
         features: [
           {
             ...recipe.branches[1].features[0],
-            value: { ...message },
+            value: { ...value },
           },
         ],
       },
     ],
   };
-  delete badRecipe.branches[1].features[0].value.template;
+  badRecipe.branches[1].features[0].value.enabled = "invalid";
 
   const { sandbox, loader, manager, cleanup } = await setupTest();
 
@@ -694,73 +689,6 @@ add_task(async function test_updateRecipes_validationDisabled() {
   Services.prefs.clearUserPref("nimbus.validation.enabled");
 });
 
-add_task(async function test_updateRecipes_appId() {
-  const recipe = NimbusTestUtils.factories.recipe.withFeatureConfig(
-    "background-task-recipe",
-    { featureId: "backgroundTaskMessage" }
-  );
-
-  const { sandbox, loader, manager, cleanup } = await setupTest();
-
-  sandbox.spy(manager, "onRecipe");
-  sandbox.stub(manager, "enroll");
-
-  info("Testing updateRecipes() with the default application ID");
-
-  loader.remoteSettingsClients.experiments.get.resolves([recipe]);
-
-  await GleanPings.nimbusTargetingContext.testSubmission(
-    () => {
-      Assert.deepEqual(
-        Glean.nimbusEvents.enrollmentStatus
-          .testGetValue("nimbus-targeting-context")
-          ?.map(ev => ev.extra) ?? [],
-        [],
-        "No enrollment status events submitted"
-      );
-    },
-    () => loader.updateRecipes()
-  );
-
-  Assert.ok(
-    manager.onRecipe.calledOnceWith(recipe, "rs-loader", {
-      ok: false,
-      reason: "unsupported-feature",
-      featureIds: ["backgroundTaskMessage"],
-    }),
-    "Should call onRecipe with unsupported-feature"
-  );
-  Assert.ok(manager.enroll.notCalled, "Would not enroll");
-
-  Assert.deepEqual(
-    Glean.nimbusEvents.validationFailed.testGetValue("events") ?? [],
-    [],
-    "There should be no validation failed event"
-  );
-
-  info("Testing updateRecipes() with a custom application ID");
-  manager.onRecipe.resetHistory();
-
-  Services.prefs.setStringPref(
-    "nimbus.appId",
-    "firefox-desktop-background-task"
-  );
-
-  await loader.updateRecipes();
-  Assert.ok(
-    manager.onRecipe.calledOnceWith(recipe, "rs-loader", {
-      ok: true,
-      status: MatchStatus.TARGETING_AND_BUCKETING,
-    }),
-    `onRecipe called`
-  );
-  Assert.ok(manager.enroll.calledOnceWith(recipe, "rs-loader"), "Would enroll");
-
-  Services.prefs.clearUserPref("nimbus.appId");
-
-  await cleanup();
-});
-
 add_task(async function test_updateRecipes_withPropNotInManifest() {
   const recipe = NimbusTestUtils.factories.recipe("foo", {
     branches: [
@@ -823,58 +751,48 @@ add_task(async function test_updateRecipes_recipeAppId() {
 });
 
 add_task(async function test_updateRecipes_featureValidationOptOut() {
-  const invalidFeatureRecipe =
-    NimbusTestUtils.factories.recipe.withFeatureConfig("invalid-recipe", {
+  const invalidRecipe = NimbusTestUtils.factories.recipe.withFeatureConfig(
+    "invalid-recipe",
+    {
       featureId: "testFeature",
       value: { enabled: "true", testInt: false },
-    });
-
-  const message = await PanelTestProvider.getMessages().then(msgs =>
-    msgs.find(m => m.id === "MULTISTAGE_SPOTLIGHT_MESSAGE")
-  );
-  delete message.template;
-
-  const invalidMsgRecipe = NimbusTestUtils.factories.recipe.withFeatureConfig(
-    "invalid-recipe",
-    { featureId: "spotlight", value: message }
+    }
   );
 
-  for (const invalidRecipe of [invalidFeatureRecipe, invalidMsgRecipe]) {
-    const optOutRecipe = {
-      ...invalidMsgRecipe,
-      slug: "optout-recipe",
-      featureValidationOptOut: true,
-    };
+  const optOutRecipe = {
+    ...invalidRecipe,
+    slug: "optout-recipe",
+    featureValidationOptOut: true,
+  };
 
-    const { sandbox, loader, manager, cleanup } = await setupTest();
-    sandbox.stub(manager, "onRecipe");
+  const { sandbox, loader, manager, cleanup } = await setupTest();
+  sandbox.stub(manager, "onRecipe");
 
-    loader.remoteSettingsClients.experiments.get.resolves([
+  loader.remoteSettingsClients.experiments.get.resolves([
+    invalidRecipe,
+    optOutRecipe,
+  ]);
+  await loader.updateRecipes();
+
+  Assert.equal(manager.onRecipe.callCount, 2);
+  Assert.ok(
+    manager.onRecipe.calledWith(
       invalidRecipe,
-      optOutRecipe,
-    ]);
-    await loader.updateRecipes();
+      "rs-loader",
+      sinon.match({ ok: false })
+    ),
+    "should call onRecipe for invalidRecipe with an error"
+  );
 
-    Assert.equal(manager.onRecipe.callCount, 2);
-    Assert.ok(
-      manager.onRecipe.calledWith(
-        invalidRecipe,
-        "rs-loader",
-        sinon.match({ ok: false })
-      ),
-      "should call onRecipe for invalidRecipe with an error"
-    );
+  Assert.ok(
+    manager.onRecipe.calledWith(optOutRecipe, "rs-loader", {
+      ok: true,
+      status: MatchStatus.TARGETING_AND_BUCKETING,
+    }),
+    "should call onRecipe for optOutRecipe with targeting and bucketing match"
+  );
 
-    Assert.ok(
-      manager.onRecipe.calledWith(optOutRecipe, "rs-loader", {
-        ok: true,
-        status: MatchStatus.TARGETING_AND_BUCKETING,
-      }),
-      "should call onRecipe for optOutRecipe with targeting and bucketing match"
-    );
-
-    await cleanup();
-  }
+  await cleanup();
 });
 
 add_task(async function test_updateRecipes_invalidFeature_mismatch() {

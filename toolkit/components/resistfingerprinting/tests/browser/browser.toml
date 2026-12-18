@@ -73,9 +73,6 @@ skip-if = [
 
 ["browser_resistfingerprinting_readpixels_placeholder.js"]
 
-["browser_rfp_canvasplaceholder_pdfjs.js"]
-support-files = ["file_pdf.pdf"]
-
 ["browser_serviceWorker_fingerprinting_webcompat.js"]
 
 ["browser_service_worker_granular_overrides.js"]

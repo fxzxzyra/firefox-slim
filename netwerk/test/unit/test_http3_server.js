@@ -6,7 +6,7 @@
 
 let h2Port;
 let h3Port;
-let trrServer;
+let nativeDNS;
 
 const certOverrideService = Cc[
   "@mozilla.org/security/certoverride;1"
@@ -25,17 +25,15 @@ add_setup(async function setup() {
   Assert.notEqual(h3Port, null);
   Assert.notEqual(h3Port, "");
 
-  trr_test_setup();
+  nativeDNS = await setupNativeDNS();
 
   Services.prefs.setBoolPref("network.dns.upgrade_with_https_rr", true);
   Services.prefs.setBoolPref("network.dns.use_https_rr_as_altsvc", true);
 
-  registerCleanupFunction(async () => {
-    trr_clear_prefs();
+  registerCleanupFunction(() => {
     Services.prefs.clearUserPref("network.dns.upgrade_with_https_rr");
     Services.prefs.clearUserPref("network.dns.use_https_rr_as_altsvc");
     Services.prefs.clearUserPref("network.dns.disablePrefetch");
-    await trrServer.stop();
   });
 });
 
@@ -66,47 +64,28 @@ function channelOpenPromise(chan, flags) {
 // Use NodeHTTPServer to create an HTTP server and test if the Http/3 server
 // can act as a reverse proxy.
 add_task(async function testHttp3ServerAsReverseProxy() {
-  trrServer = new TRRServer();
-  await trrServer.start();
-  Services.dns.clearCache(true);
-  Services.prefs.setIntPref("network.trr.mode", 3);
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${trrServer.port()}/dns-query`
-  );
+  Services.dns.clearCache();
 
-  await trrServer.registerDoHAnswers("test.h3_example.com", "HTTPS", {
-    answers: [
-      {
+  await nativeDNS.addHTTPSRecords("test.h3_example.com", [
+    {
+      name: "test.h3_example.com",
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: {
+        priority: 1,
         name: "test.h3_example.com",
-        ttl: 55,
-        type: "HTTPS",
-        flush: false,
-        data: {
-          priority: 1,
-          name: "test.h3_example.com",
-          values: [
-            { key: "alpn", value: "h3" },
-            { key: "port", value: h3Port },
-          ],
-        },
+        values: [
+          { key: "alpn", value: "h3" },
+          { key: "port", value: h3Port },
+        ],
       },
-    ],
-  });
+    },
+  ]);
 
-  await trrServer.registerDoHAnswers("test.h3_example.com", "A", {
-    answers: [
-      {
-        name: "test.h3_example.com",
-        ttl: 55,
-        type: "A",
-        flush: false,
-        data: "127.0.0.1",
-      },
-    ],
-  });
+  nativeDNS.override.addIPOverride("test.h3_example.com", "127.0.0.1");
 
-  await new TRRDNSListener("test.h3_example.com", {
+  await new DNSLookup("test.h3_example.com", {
     type: Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
   });
 
@@ -157,6 +136,4 @@ add_task(async function testHttp3ServerAsReverseProxy() {
   [req, buf] = await channelOpenPromise(chan, CL_ALLOW_UNKNOWN_CL);
   Assert.equal(req.protocolVersion, "h3");
   Assert.equal(buf, stream.data);
-
-  await trrServer.stop();
 });

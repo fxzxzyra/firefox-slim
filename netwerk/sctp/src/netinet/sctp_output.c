@@ -33,9 +33,6 @@
  */
 
 #include <netinet/sctp_os.h>
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-#include <sys/proc.h>
-#endif
 #include <netinet/sctp_var.h>
 #include <netinet/sctp_sysctl.h>
 #include <netinet/sctp_header.h>
@@ -51,36 +48,14 @@
 #include <netinet/sctp_bsd_addr.h>
 #include <netinet/sctp_input.h>
 #include <netinet/sctp_crc32.h>
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-#include <netinet/sctp_kdtrace.h>
-#endif
-#if defined(__linux__)
 #define __FAVOR_BSD    /* (on Ubuntu at least) enables UDP header field names like BSD in RFC 768 */
-#endif
 #if defined(INET) || defined(INET6)
-#if !defined(_WIN32)
 #include <netinet/udp.h>
 #endif
-#endif
 #if !defined(__Userspace__)
-#if defined(__APPLE__)
-#include <netinet/in.h>
-#endif
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-#include <netinet/udp_var.h>
-#include <machine/in_cksum.h>
-#endif
 #endif
 #if defined(__Userspace__) && defined(INET6)
 #include <netinet6/sctp6_var.h>
-#endif
-#if defined(_WIN32) && defined(__MINGW32__)
-#include <minmax.h>
-#endif
-#if defined(__APPLE__) && !defined(__Userspace__)
-#if !(defined(APPLE_LEOPARD) || defined(APPLE_SNOWLEOPARD))
-#define SCTP_MAX_LINKHDR 16
-#endif
 #endif
 
 #define SCTP_MAX_GAPS_INARRAY 4
@@ -2092,22 +2067,6 @@ sctp_add_addresses_to_i_ia(struct sctp_inpcb *inp, struct sctp_tcb *stcb,
 				continue;
 			}
 			LIST_FOREACH(sctp_ifap, &sctp_ifnp->ifalist, next_ifa) {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-#ifdef INET
-				if ((sctp_ifap->address.sa.sa_family == AF_INET) &&
-				    (prison_check_ip4(inp->ip_inp.inp.inp_cred,
-				                      &sctp_ifap->address.sin.sin_addr) != 0)) {
-					continue;
-				}
-#endif
-#ifdef INET6
-				if ((sctp_ifap->address.sa.sa_family == AF_INET6) &&
-				    (prison_check_ip6(inp->ip_inp.inp.inp_cred,
-				                      &sctp_ifap->address.sin6.sin6_addr) != 0)) {
-					continue;
-				}
-#endif
-#endif
 				if (sctp_is_addr_restricted(stcb, sctp_ifap)) {
 					continue;
 				}
@@ -2142,22 +2101,6 @@ sctp_add_addresses_to_i_ia(struct sctp_inpcb *inp, struct sctp_tcb *stcb,
 					continue;
 				}
 				LIST_FOREACH(sctp_ifap, &sctp_ifnp->ifalist, next_ifa) {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-#ifdef INET
-					if ((sctp_ifap->address.sa.sa_family == AF_INET) &&
-					    (prison_check_ip4(inp->ip_inp.inp.inp_cred,
-					                      &sctp_ifap->address.sin.sin_addr) != 0)) {
-						continue;
-					}
-#endif
-#ifdef INET6
-					if ((sctp_ifap->address.sa.sa_family == AF_INET6) &&
-					    (prison_check_ip6(inp->ip_inp.inp.inp_cred,
-					                      &sctp_ifap->address.sin6.sin6_addr) != 0)) {
-						continue;
-					}
-#endif
-#endif
 					if (sctp_is_addr_restricted(stcb, sctp_ifap)) {
 						continue;
 					}
@@ -2527,22 +2470,6 @@ sctp_choose_boundspecific_inp(struct sctp_inpcb *inp,
 	if (sctp_ifn) {
 		/* is a preferred one on the interface we route out? */
 		LIST_FOREACH(sctp_ifa, &sctp_ifn->ifalist, next_ifa) {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-#ifdef INET
-			if ((sctp_ifa->address.sa.sa_family == AF_INET) &&
-			    (prison_check_ip4(inp->ip_inp.inp.inp_cred,
-			                      &sctp_ifa->address.sin.sin_addr) != 0)) {
-				continue;
-			}
-#endif
-#ifdef INET6
-			if ((sctp_ifa->address.sa.sa_family == AF_INET6) &&
-			    (prison_check_ip6(inp->ip_inp.inp.inp_cred,
-			                      &sctp_ifa->address.sin6.sin6_addr) != 0)) {
-				continue;
-			}
-#endif
-#endif
 			if ((sctp_ifa->localifa_flags & SCTP_ADDR_DEFER_USE) &&
 			    (non_asoc_addr_ok == 0))
 				continue;
@@ -2667,22 +2594,6 @@ sctp_choose_boundspecific_stcb(struct sctp_inpcb *inp,
 	if (sctp_ifn) {
 		/* first try for a preferred address on the ep */
 		LIST_FOREACH(sctp_ifa, &sctp_ifn->ifalist, next_ifa) {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-#ifdef INET
-			if ((sctp_ifa->address.sa.sa_family == AF_INET) &&
-			    (prison_check_ip4(inp->ip_inp.inp.inp_cred,
-			                      &sctp_ifa->address.sin.sin_addr) != 0)) {
-				continue;
-			}
-#endif
-#ifdef INET6
-			if ((sctp_ifa->address.sa.sa_family == AF_INET6) &&
-			    (prison_check_ip6(inp->ip_inp.inp.inp_cred,
-			                      &sctp_ifa->address.sin6.sin6_addr) != 0)) {
-				continue;
-			}
-#endif
-#endif
 			if ((sctp_ifa->localifa_flags & SCTP_ADDR_DEFER_USE) && (non_asoc_addr_ok == 0))
 				continue;
 			if (sctp_is_addr_in_ep(inp, sctp_ifa)) {
@@ -2703,22 +2614,6 @@ sctp_choose_boundspecific_stcb(struct sctp_inpcb *inp,
 		}
 		/* next try for an acceptable address on the ep */
 		LIST_FOREACH(sctp_ifa, &sctp_ifn->ifalist, next_ifa) {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-#ifdef INET
-			if ((sctp_ifa->address.sa.sa_family == AF_INET) &&
-			    (prison_check_ip4(inp->ip_inp.inp.inp_cred,
-			                      &sctp_ifa->address.sin.sin_addr) != 0)) {
-				continue;
-			}
-#endif
-#ifdef INET6
-			if ((sctp_ifa->address.sa.sa_family == AF_INET6) &&
-			    (prison_check_ip6(inp->ip_inp.inp.inp_cred,
-			                      &sctp_ifa->address.sin6.sin6_addr) != 0)) {
-				continue;
-			}
-#endif
-#endif
 			if ((sctp_ifa->localifa_flags & SCTP_ADDR_DEFER_USE) && (non_asoc_addr_ok == 0))
 				continue;
 			if (sctp_is_addr_in_ep(inp, sctp_ifa)) {
@@ -2823,11 +2718,7 @@ sctp_choose_boundspecific_stcb(struct sctp_inpcb *inp,
 
 static struct sctp_ifa *
 sctp_select_nth_preferred_addr_from_ifn_boundall(struct sctp_ifn *ifn,
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-                                                 struct sctp_inpcb *inp,
-#else
                                                  struct sctp_inpcb *inp SCTP_UNUSED,
-#endif
                                                  struct sctp_tcb *stcb,
                                                  int non_asoc_addr_ok,
                                                  uint8_t dest_is_loop,
@@ -2853,22 +2744,6 @@ sctp_select_nth_preferred_addr_from_ifn_boundall(struct sctp_ifn *ifn,
 #endif  /* SCTP_EMBEDDED_V6_SCOPE */
 #endif	/* INET6 */
 	LIST_FOREACH(ifa, &ifn->ifalist, next_ifa) {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-#ifdef INET
-		if ((ifa->address.sa.sa_family == AF_INET) &&
-		    (prison_check_ip4(inp->ip_inp.inp.inp_cred,
-		                      &ifa->address.sin.sin_addr) != 0)) {
-			continue;
-		}
-#endif
-#ifdef INET6
-		if ((ifa->address.sa.sa_family == AF_INET6) &&
-		    (prison_check_ip6(inp->ip_inp.inp.inp_cred,
-		                      &ifa->address.sin6.sin6_addr) != 0)) {
-			continue;
-		}
-#endif
-#endif
 		if ((ifa->localifa_flags & SCTP_ADDR_DEFER_USE) &&
 		    (non_asoc_addr_ok == 0))
 			continue;
@@ -2954,11 +2829,7 @@ sctp_select_nth_preferred_addr_from_ifn_boundall(struct sctp_ifn *ifn,
 
 static int
 sctp_count_num_preferred_boundall(struct sctp_ifn *ifn,
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-                                  struct sctp_inpcb *inp,
-#else
                                   struct sctp_inpcb *inp SCTP_UNUSED,
-#endif
 				  struct sctp_tcb *stcb,
 				  int non_asoc_addr_ok,
 				  uint8_t dest_is_loop,
@@ -2969,23 +2840,6 @@ sctp_count_num_preferred_boundall(struct sctp_ifn *ifn,
 	int num_eligible_addr = 0;
 
 	LIST_FOREACH(ifa, &ifn->ifalist, next_ifa) {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-#ifdef INET
-		if ((ifa->address.sa.sa_family == AF_INET) &&
-		    (prison_check_ip4(inp->ip_inp.inp.inp_cred,
-		                      &ifa->address.sin.sin_addr) != 0)) {
-			continue;
-		}
-#endif
-#ifdef INET6
-		if ((ifa->address.sa.sa_family == AF_INET6) &&
-		    (stcb != NULL) &&
-		    (prison_check_ip6(inp->ip_inp.inp.inp_cred,
-		                      &ifa->address.sin6.sin6_addr) != 0)) {
-			continue;
-		}
-#endif
-#endif
 		if ((ifa->localifa_flags & SCTP_ADDR_DEFER_USE) &&
 		    (non_asoc_addr_ok == 0)) {
 			continue;
@@ -3179,24 +3033,6 @@ again_with_private_addresses_allowed:
 	}
 	LIST_FOREACH(sctp_ifa, &emit_ifn->ifalist, next_ifa) {
 		SCTPDBG(SCTP_DEBUG_OUTPUT2, "ifa:%p\n", (void *)sctp_ifa);
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-#ifdef INET
-		if ((sctp_ifa->address.sa.sa_family == AF_INET) &&
-		    (prison_check_ip4(inp->ip_inp.inp.inp_cred,
-		                      &sctp_ifa->address.sin.sin_addr) != 0)) {
-			SCTPDBG(SCTP_DEBUG_OUTPUT2,"Jailed\n");
-			continue;
-		}
-#endif
-#ifdef INET6
-		if ((sctp_ifa->address.sa.sa_family == AF_INET6) &&
-		    (prison_check_ip6(inp->ip_inp.inp.inp_cred,
-		                      &sctp_ifa->address.sin6.sin6_addr) != 0)) {
-			SCTPDBG(SCTP_DEBUG_OUTPUT2,"Jailed\n");
-			continue;
-		}
-#endif
-#endif
 		if ((sctp_ifa->localifa_flags & SCTP_ADDR_DEFER_USE) &&
 		    (non_asoc_addr_ok == 0)) {
 			SCTPDBG(SCTP_DEBUG_OUTPUT2,"Defer\n");
@@ -3245,22 +3081,6 @@ again_with_private_addresses_allowed:
 			continue;
 		}
 		LIST_FOREACH(sctp_ifa, &sctp_ifn->ifalist, next_ifa) {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-#ifdef INET
-			if ((sctp_ifa->address.sa.sa_family == AF_INET) &&
-			    (prison_check_ip4(inp->ip_inp.inp.inp_cred,
-			                      &sctp_ifa->address.sin.sin_addr) != 0)) {
-				continue;
-			}
-#endif
-#ifdef INET6
-			if ((sctp_ifa->address.sa.sa_family == AF_INET6) &&
-			    (prison_check_ip6(inp->ip_inp.inp.inp_cred,
-			                      &sctp_ifa->address.sin6.sin6_addr) != 0)) {
-				continue;
-			}
-#endif
-#endif
 			if ((sctp_ifa->localifa_flags & SCTP_ADDR_DEFER_USE) &&
 			    (non_asoc_addr_ok == 0))
 				continue;
@@ -3313,22 +3133,6 @@ out:
 				LIST_FOREACH(sctp_ifa, &sctp_ifn->ifalist, next_ifa) {
 					struct sctp_ifa *tmp_sifa;
 
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-#ifdef INET
-					if ((sctp_ifa->address.sa.sa_family == AF_INET) &&
-					    (prison_check_ip4(inp->ip_inp.inp.inp_cred,
-					                      &sctp_ifa->address.sin.sin_addr) != 0)) {
-						continue;
-					}
-#endif
-#ifdef INET6
-					if ((sctp_ifa->address.sa.sa_family == AF_INET6) &&
-					    (prison_check_ip6(inp->ip_inp.inp.inp_cred,
-					                      &sctp_ifa->address.sin6.sin6_addr) != 0)) {
-						continue;
-					}
-#endif
-#endif
 					if ((sctp_ifa->localifa_flags & SCTP_ADDR_DEFER_USE) &&
 					    (non_asoc_addr_ok == 0))
 						continue;
@@ -3452,29 +3256,16 @@ sctp_source_address_selection(struct sctp_inpcb *inp,
 	 *   addresses. If the bound set is NOT assigned to the interface then
 	 *   we must use rotation amongst the bound addresses..
 	 */
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	if (ro->ro_nh == NULL) {
-#else
 	if (ro->ro_rt == NULL) {
-#endif
 		/*
 		 * Need a route to cache.
 		 */
 		SCTP_RTALLOC(ro, vrf_id, inp->fibnum);
 	}
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	if (ro->ro_nh == NULL) {
-#else
 	if (ro->ro_rt == NULL) {
-#endif
 		return (NULL);
 	}
-#if defined(_WIN32)
-	/* On Windows the sa_family is U_SHORT or ADDRESS_FAMILY */
-	fam = (sa_family_t)ro->ro_dst.sa_family;
-#else
 	fam = ro->ro_dst.sa_family;
-#endif
 	dest_is_priv = dest_is_loop = 0;
 	/* Setup our scopes for the destination */
 	switch (fam) {
@@ -3495,12 +3286,8 @@ sctp_source_address_selection(struct sctp_inpcb *inp,
 #ifdef INET6
 	case AF_INET6:
 		/* Scope based on outbound address */
-#if defined(_WIN32)
-		if (IN6_IS_ADDR_LOOPBACK(&to6->sin6_addr)) {
-#else
 		if (IN6_IS_ADDR_LOOPBACK(&to6->sin6_addr) ||
 		    SCTP_ROUTE_IS_REAL_LOOP(ro)) {
-#endif
 			/*
 			 * If the address is a loopback address, which
 			 * consists of "::1" OR "fe80::1%lo0", we are loopback
@@ -3552,11 +3339,7 @@ sctp_source_address_selection(struct sctp_inpcb *inp,
 static bool
 sctp_find_cmsg(int c_type, void *data, struct mbuf *control, size_t cpsize)
 {
-#if defined(_WIN32)
-	WSACMSGHDR cmh;
-#else
 	struct cmsghdr cmh;
-#endif
 	struct sctp_sndinfo sndinfo;
 	struct sctp_prinfo prinfo;
 	struct sctp_authinfo authinfo;
@@ -3657,11 +3440,7 @@ sctp_find_cmsg(int c_type, void *data, struct mbuf *control, size_t cpsize)
 static int
 sctp_process_cmsgs_for_init(struct sctp_tcb *stcb, struct mbuf *control, int *error)
 {
-#if defined(_WIN32)
-	WSACMSGHDR cmh;
-#else
 	struct cmsghdr cmh;
-#endif
 	struct sctp_initmsg initmsg;
 #ifdef INET
 	struct sockaddr_in sin;
@@ -3833,11 +3612,7 @@ sctp_findassociation_cmsgs(struct sctp_inpcb **inp_p,
                            struct sctp_nets **net_p,
                            int *error)
 {
-#if defined(_WIN32)
-	WSACMSGHDR cmh;
-#else
 	struct cmsghdr cmh;
-#endif
 	struct sctp_tcb *stcb;
 	struct sockaddr *addr;
 #ifdef INET
@@ -4083,9 +3858,6 @@ sctp_lowlevel_chunk_output(struct sctp_inpcb *inp,
     uint32_t v_tag,
     uint16_t port,
     union sctp_sockstore *over_addr,
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-    uint8_t mflowtype, uint32_t mflowid,
-#endif
     bool use_zero_crc,
     int so_locked)
 /* nofragment_flag to tell if IP_DF should be set (IPv4 only) */
@@ -4116,18 +3888,7 @@ sctp_lowlevel_chunk_output(struct sctp_inpcb *inp,
 	struct udphdr *udp = NULL;
 #endif
 	uint8_t tos_value;
-#if defined(__APPLE__) && !defined(__Userspace__)
-	struct socket *so = NULL;
-#endif
 
-#if defined(__APPLE__) && !defined(__Userspace__)
-	if (so_locked) {
-		sctp_lock_assert(SCTP_INP_SO(inp));
-		SCTP_TCB_LOCK_ASSERT(stcb);
-	} else {
-		sctp_unlock_assert(SCTP_INP_SO(inp));
-	}
-#endif
 	if ((net) && (net->dest_state & SCTP_ADDR_OUT_OF_SCOPE)) {
 		SCTP_LTRACE_ERR_RET_PKT(m, inp, stcb, net, SCTP_FROM_SCTP_OUTPUT, EFAULT);
 		sctp_m_freem(m);
@@ -4175,15 +3936,6 @@ sctp_lowlevel_chunk_output(struct sctp_inpcb *inp,
 		SCTP_BUF_LEN(newm) = len;
 		SCTP_BUF_NEXT(newm) = m;
 		m = newm;
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		if (net != NULL) {
-			m->m_pkthdr.flowid = net->flowid;
-			M_HASHTYPE_SET(m, net->flowtype);
-		} else {
-			m->m_pkthdr.flowid = mflowid;
-			M_HASHTYPE_SET(m, mflowtype);
- 		}
-#endif
 		packet_length = sctp_calculate_len(m);
 		ip = mtod(m, struct ip *);
 		ip->ip_v = IPVERSION;
@@ -4200,41 +3952,22 @@ sctp_lowlevel_chunk_output(struct sctp_inpcb *inp,
 			tos_value |= sctp_get_ect(stcb);
 		}
 		if ((nofragment_flag) && (port == 0)) {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			ip->ip_off = htons(IP_DF);
-#elif defined(WITH_CONVERT_IP_OFF) || defined(__APPLE__)
+#if defined(WITH_CONVERT_IP_OFF) || defined(__APPLE__)
 			ip->ip_off = IP_DF;
 #else
 			ip->ip_off = htons(IP_DF);
 #endif
 		} else {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			ip->ip_off = htons(0);
-#else
 			ip->ip_off = 0;
-#endif
 		}
 #if defined(__Userspace__)
 		ip->ip_id = htons(SCTP_IP_ID(inp)++);
-#elif defined(__FreeBSD__)
-		/* FreeBSD has a function for ip_id's */
-		ip_fillid(ip, V_ip_random_id);
-#elif defined(__APPLE__)
-#if RANDOM_IP_ID
-		ip->ip_id = ip_randomid();
-#else
-		ip->ip_id = htons(ip_id++);
-#endif
 #else
 		ip->ip_id = SCTP_IP_ID(inp)++;
 #endif
 
 		ip->ip_ttl = inp->ip_inp.inp.inp_ip_ttl;
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		ip->ip_len = htons(packet_length);
-#else
 		ip->ip_len = packet_length;
-#endif
 		ip->ip_tos = tos_value;
 		if (port) {
 			ip->ip_p = IPPROTO_UDP;
@@ -4262,14 +3995,10 @@ sctp_lowlevel_chunk_output(struct sctp_inpcb *inp,
 				sctp_free_ifa(net->ro._s_addr);
 				net->ro._s_addr = NULL;
 				net->src_addr_selected = 0;
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-				RO_NHFREE(ro);
-#else
 				if (ro->ro_rt) {
 					RTFREE(ro->ro_rt);
 					ro->ro_rt = NULL;
 				}
-#endif
 			}
 			if (net->src_addr_selected == 0) {
 				/* Cache the source address */
@@ -4320,15 +4049,7 @@ sctp_lowlevel_chunk_output(struct sctp_inpcb *inp,
 			udp->uh_dport = port;
 			udp->uh_ulen = htons((uint16_t)(packet_length - sizeof(struct ip)));
 #if !defined(__Userspace__)
-#if defined(__FreeBSD__)
-			if (V_udp_cksum) {
-				udp->uh_sum = in_pseudo(ip->ip_src.s_addr, ip->ip_dst.s_addr, udp->uh_ulen + htons(IPPROTO_UDP));
-			} else {
-				udp->uh_sum = 0;
-			}
-#else
 			udp->uh_sum = in_pseudo(ip->ip_src.s_addr, ip->ip_dst.s_addr, udp->uh_ulen + htons(IPPROTO_UDP));
-#endif
 #else
 			udp->uh_sum = 0;
 #endif
@@ -4349,11 +4070,7 @@ sctp_lowlevel_chunk_output(struct sctp_inpcb *inp,
 		 * that somewhere and abort the association right away
 		 * (assuming this is an INIT being sent).
 		 */
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		if (ro->ro_nh == NULL) {
-#else
 		if (ro->ro_rt == NULL) {
-#endif
 			/*
 			 * src addr selection failed to find a route (or
 			 * valid source addr), so we can't get there from
@@ -4371,13 +4088,8 @@ sctp_lowlevel_chunk_output(struct sctp_inpcb *inp,
 			(uint32_t) (ntohl(ip->ip_src.s_addr)));
 		SCTPDBG(SCTP_DEBUG_OUTPUT3, "Destination is %x\n",
 			(uint32_t)(ntohl(ip->ip_dst.s_addr)));
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		SCTPDBG(SCTP_DEBUG_OUTPUT3, "RTP route is %p through\n",
-			(void *)ro->ro_nh);
-#else
 		SCTPDBG(SCTP_DEBUG_OUTPUT3, "RTP route is %p through\n",
 			(void *)ro->ro_rt);
-#endif
 
 		if (SCTP_GET_HEADER_FOR_OUTPUT(o_pak)) {
 			/* failed to prepend data, give up */
@@ -4394,23 +4106,12 @@ sctp_lowlevel_chunk_output(struct sctp_inpcb *inp,
 				SCTP_STAT_INCR(sctps_sendswcrc);
 			}
 #if !defined(__Userspace__)
-#if defined(__FreeBSD__)
-			if (V_udp_cksum) {
-				SCTP_ENABLE_UDP_CSUM(o_pak);
-			}
-#else
 			SCTP_ENABLE_UDP_CSUM(o_pak);
-#endif
 #endif
 		} else {
 			if (use_zero_crc) {
 				SCTP_STAT_INCR(sctps_sendzerocrc);
 			} else {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-				m->m_pkthdr.csum_flags = CSUM_SCTP;
-				m->m_pkthdr.csum_data = offsetof(struct sctphdr, checksum);
-				SCTP_STAT_INCR(sctps_sendhwcrc);
-#else
 				if (!(SCTP_BASE_SYSCTL(sctp_no_csum_on_loopback) &&
 				      (stcb) && (stcb->asoc.scope.loopback_scope))) {
 					sctphdr->checksum = sctp_calculate_cksum(m, sizeof(struct ip));
@@ -4418,7 +4119,6 @@ sctp_lowlevel_chunk_output(struct sctp_inpcb *inp,
 				} else {
 					SCTP_STAT_INCR(sctps_sendhwcrc);
 				}
-#endif
 			}
 		}
 #ifdef SCTP_PACKET_LOGGING
@@ -4426,30 +4126,7 @@ sctp_lowlevel_chunk_output(struct sctp_inpcb *inp,
 			sctp_packet_log(o_pak);
 #endif
 		/* send it out.  table id is taken from stcb */
-#if defined(__APPLE__) && !defined(__Userspace__)
-		if ((SCTP_BASE_SYSCTL(sctp_output_unlocked)) && (so_locked)) {
-			so = SCTP_INP_SO(inp);
-			SCTP_SOCKET_UNLOCK(so, 0);
-		}
-#endif
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		SCTP_PROBE5(send, NULL, stcb, ip, stcb, sctphdr);
-#endif
 		SCTP_IP_OUTPUT(ret, o_pak, ro, inp, vrf_id);
-#if defined(__APPLE__) && !defined(__Userspace__)
-		if ((SCTP_BASE_SYSCTL(sctp_output_unlocked)) && (so_locked)) {
-			atomic_add_int(&stcb->asoc.refcnt, 1);
-			SCTP_TCB_UNLOCK(stcb);
-			SCTP_SOCKET_LOCK(so, 0);
-			SCTP_TCB_LOCK(stcb);
-			atomic_subtract_int(&stcb->asoc.refcnt, 1);
-		}
-#endif
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		if (port) {
-			UDPSTAT_INC(udps_opackets);
-		}
-#endif
 		SCTP_STAT_INCR(sctps_sendpackets);
 		SCTP_STAT_INCR_COUNTER64(sctps_outpackets);
 		if (ret)
@@ -4458,28 +4135,16 @@ sctp_lowlevel_chunk_output(struct sctp_inpcb *inp,
 		SCTPDBG(SCTP_DEBUG_OUTPUT3, "IP output returns %d\n", ret);
 		if (net == NULL) {
 			/* free tempy routes */
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			RO_NHFREE(ro);
-#else
 			if (ro->ro_rt) {
 				RTFREE(ro->ro_rt);
 				ro->ro_rt = NULL;
 			}
-#endif
 		} else {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			if ((ro->ro_nh != NULL) && (net->ro._s_addr) &&
-#else
 			if ((ro->ro_rt != NULL) && (net->ro._s_addr) &&
-#endif
 			    ((net->dest_state & SCTP_ADDR_NO_PMTUD) == 0)) {
 				uint32_t mtu;
 
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-				mtu = SCTP_GATHER_MTU_FROM_ROUTE(net->ro._s_addr, &net->ro._l_addr.sa, ro->ro_nh);
-#else
 				mtu = SCTP_GATHER_MTU_FROM_ROUTE(net->ro._s_addr, &net->ro._l_addr.sa, ro->ro_rt);
-#endif
 				if (mtu > 0) {
 					if (net->port) {
 						mtu -= sizeof(struct udphdr);
@@ -4491,11 +4156,7 @@ sctp_lowlevel_chunk_output(struct sctp_inpcb *inp,
 						}
 					}
 				}
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			} else if (ro->ro_nh == NULL) {
-#else
 			} else if (ro->ro_rt == NULL) {
-#endif
 				/* route was freed */
 				if (net->ro._s_addr &&
 				    net->src_addr_selected) {
@@ -4538,11 +4199,7 @@ sctp_lowlevel_chunk_output(struct sctp_inpcb *inp,
 			 * This means especially, that it is not set at the
 			 * SCTP layer. So use the value from the IP layer.
 			 */
-#if defined(__APPLE__) && !defined(__Userspace__) && (!defined(APPLE_LEOPARD) && !defined(APPLE_SNOWLEOPARD) && !defined(APPLE_LION) && !defined(APPLE_MOUNTAINLION))
-			flowlabel = ntohl(inp->ip_inp.inp.inp_flow);
-#else
 			flowlabel = ntohl(((struct inpcb *)inp)->inp_flow);
-#endif
 		}
 		flowlabel &= 0x000fffff;
 		len = SCTP_MIN_OVERHEAD;
@@ -4559,15 +4216,6 @@ sctp_lowlevel_chunk_output(struct sctp_inpcb *inp,
 		SCTP_BUF_LEN(newm) = len;
 		SCTP_BUF_NEXT(newm) = m;
 		m = newm;
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		if (net != NULL) {
-			m->m_pkthdr.flowid = net->flowid;
-			M_HASHTYPE_SET(m, net->flowtype);
-		} else {
-			m->m_pkthdr.flowid = mflowid;
-			M_HASHTYPE_SET(m, mflowtype);
- 		}
-#endif
 		packet_length = sctp_calculate_len(m);
 
 		ip6h = mtod(m, struct ip6_hdr *);
@@ -4578,13 +4226,7 @@ sctp_lowlevel_chunk_output(struct sctp_inpcb *inp,
 
 #ifdef SCTP_EMBEDDED_V6_SCOPE
 		/* KAME hack: embed scopeid */
-#if defined(__APPLE__) && !defined(__Userspace__)
-#if defined(APPLE_LEOPARD) || defined(APPLE_SNOWLEOPARD)
-		if (in6_embedscope(&sin6->sin6_addr, sin6, NULL, NULL) != 0)
-#else
-		if (in6_embedscope(&sin6->sin6_addr, sin6, NULL, NULL, NULL) != 0)
-#endif
-#elif defined(SCTP_KAME)
+#if defined(SCTP_KAME)
 		if (sa6_embedscope(sin6, MODULE_GLOBAL(ip6_use_defzone)) != 0)
 #else
 		if (in6_embedscope(&sin6->sin6_addr, sin6) != 0)
@@ -4615,11 +4257,7 @@ sctp_lowlevel_chunk_output(struct sctp_inpcb *inp,
 			 * This means especially, that it is not set at the
 			 * SCTP layer. So use the value from the IP layer.
 			 */
-#if defined(__APPLE__) && !defined(__Userspace__) && (!defined(APPLE_LEOPARD) && !defined(APPLE_SNOWLEOPARD) && !defined(APPLE_LION) && !defined(APPLE_MOUNTAINLION))
-			tos_value = (ntohl(inp->ip_inp.inp.inp_flow) >> 20) & 0xff;
-#else
 			tos_value = (ntohl(((struct inpcb *)inp)->inp_flow) >> 20) & 0xff;
-#endif
 		}
 		tos_value &= 0xfc;
 		if (ecn_ok) {
@@ -4655,26 +4293,16 @@ sctp_lowlevel_chunk_output(struct sctp_inpcb *inp,
 				sctp_free_ifa(net->ro._s_addr);
 				net->ro._s_addr = NULL;
 				net->src_addr_selected = 0;
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-				RO_NHFREE(ro);
-#else
 				if (ro->ro_rt) {
 					RTFREE(ro->ro_rt);
 					ro->ro_rt = NULL;
 				}
-#endif
 			}
 			if (net->src_addr_selected == 0) {
 #ifdef SCTP_EMBEDDED_V6_SCOPE
 				sin6 = (struct sockaddr_in6 *)&net->ro._l_addr;
 				/* KAME hack: embed scopeid */
-#if defined(__APPLE__) && !defined(__Userspace__)
-#if defined(APPLE_LEOPARD) || defined(APPLE_SNOWLEOPARD)
-				if (in6_embedscope(&sin6->sin6_addr, sin6, NULL, NULL) != 0)
-#else
-				if (in6_embedscope(&sin6->sin6_addr, sin6, NULL, NULL, NULL) != 0)
-#endif
-#elif defined(SCTP_KAME)
+#if defined(SCTP_KAME)
 				if (sa6_embedscope(sin6, MODULE_GLOBAL(ip6_use_defzone)) != 0)
 #else
 				if (in6_embedscope(&sin6->sin6_addr, sin6) != 0)
@@ -4714,13 +4342,7 @@ sctp_lowlevel_chunk_output(struct sctp_inpcb *inp,
 #ifdef SCTP_EMBEDDED_V6_SCOPE
 			sin6 = (struct sockaddr_in6 *)&ro->ro_dst;
 			/* KAME hack: embed scopeid */
-#if defined(__APPLE__) && !defined(__Userspace__)
-#if defined(APPLE_LEOPARD) || defined(APPLE_SNOWLEOPARD)
-			if (in6_embedscope(&sin6->sin6_addr, sin6, NULL, NULL) != 0)
-#else
-			if (in6_embedscope(&sin6->sin6_addr, sin6, NULL, NULL, NULL) != 0)
-#endif
-#elif defined(SCTP_KAME)
+#if defined(SCTP_KAME)
 			if (sa6_embedscope(sin6, MODULE_GLOBAL(ip6_use_defzone)) != 0)
 #else
 			if (in6_embedscope(&sin6->sin6_addr, sin6) != 0)
@@ -4760,11 +4382,7 @@ sctp_lowlevel_chunk_output(struct sctp_inpcb *inp,
 		}
 		lsa6->sin6_port = inp->sctp_lport;
 
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		if (ro->ro_nh == NULL) {
-#else
 		if (ro->ro_rt == NULL) {
-#endif
 			/*
 			 * src addr selection failed to find a route (or
 			 * valid source addr), so we can't get there from
@@ -4865,20 +4483,11 @@ sctp_lowlevel_chunk_output(struct sctp_inpcb *inp,
 			sctphdr->checksum = sctp_calculate_cksum(m, sizeof(struct ip6_hdr) + sizeof(struct udphdr));
 			SCTP_STAT_INCR(sctps_sendswcrc);
 #if !defined(__Userspace__)
-#if defined(_WIN32)
-			udp->uh_sum = 0;
-#else
 			if ((udp->uh_sum = in6_cksum(o_pak, IPPROTO_UDP, sizeof(struct ip6_hdr), packet_length - sizeof(struct ip6_hdr))) == 0) {
 				udp->uh_sum = 0xffff;
 			}
 #endif
-#endif
 		} else {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			m->m_pkthdr.csum_flags = CSUM_SCTP_IPV6;
-			m->m_pkthdr.csum_data = offsetof(struct sctphdr, checksum);
-			SCTP_STAT_INCR(sctps_sendhwcrc);
-#else
 			if (!(SCTP_BASE_SYSCTL(sctp_no_csum_on_loopback) &&
 			      (stcb) && (stcb->asoc.scope.loopback_scope))) {
 				sctphdr->checksum = sctp_calculate_cksum(m, sizeof(struct ip6_hdr));
@@ -4886,35 +4495,16 @@ sctp_lowlevel_chunk_output(struct sctp_inpcb *inp,
 			} else {
 				SCTP_STAT_INCR(sctps_sendhwcrc);
 			}
-#endif
 		}
 		/* send it out. table id is taken from stcb */
-#if defined(__APPLE__) && !defined(__Userspace__)
-		if ((SCTP_BASE_SYSCTL(sctp_output_unlocked)) && (so_locked)) {
-			so = SCTP_INP_SO(inp);
-			SCTP_SOCKET_UNLOCK(so, 0);
-		}
-#endif
 #ifdef SCTP_PACKET_LOGGING
 		if (SCTP_BASE_SYSCTL(sctp_logging_level) & SCTP_LAST_PACKET_TRACING)
 			sctp_packet_log(o_pak);
 #endif
 #if !defined(__Userspace__)
-#if defined(__FreeBSD__)
-		SCTP_PROBE5(send, NULL, stcb, ip6h, stcb, sctphdr);
-#endif
 		SCTP_IP6_OUTPUT(ret, o_pak, (struct route_in6 *)ro, &ifp, inp, vrf_id);
 #else
 		SCTP_IP6_OUTPUT(ret, o_pak, (struct route_in6 *)ro, NULL, inp, vrf_id);
-#endif
-#if defined(__APPLE__) && !defined(__Userspace__)
-		if ((SCTP_BASE_SYSCTL(sctp_output_unlocked)) && (so_locked)) {
-			atomic_add_int(&stcb->asoc.refcnt, 1);
-			SCTP_TCB_UNLOCK(stcb);
-			SCTP_SOCKET_LOCK(so, 0);
-			SCTP_TCB_LOCK(stcb);
-			atomic_subtract_int(&stcb->asoc.refcnt, 1);
-		}
 #endif
 		if (net) {
 			/* for link local this must be done */
@@ -4922,11 +4512,6 @@ sctp_lowlevel_chunk_output(struct sctp_inpcb *inp,
 			sin6->sin6_port = prev_port;
 		}
 		SCTPDBG(SCTP_DEBUG_OUTPUT3, "return from send is %d\n", ret);
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		if (port) {
-			UDPSTAT_INC(udps_opackets);
-		}
-#endif
 		SCTP_STAT_INCR(sctps_sendpackets);
 		SCTP_STAT_INCR_COUNTER64(sctps_outpackets);
 		if (ret) {
@@ -4934,21 +4519,13 @@ sctp_lowlevel_chunk_output(struct sctp_inpcb *inp,
 		}
 		if (net == NULL) {
 			/* Now if we had a temp route free it */
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			RO_NHFREE(ro);
-#else
 			if (ro->ro_rt) {
 				RTFREE(ro->ro_rt);
 				ro->ro_rt = NULL;
 			}
-#endif
 		} else {
 			/* PMTU check versus smallest asoc MTU goes here */
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			if (ro->ro_nh == NULL) {
-#else
 			if (ro->ro_rt == NULL) {
-#endif
 				/* Route was freed */
 				if (net->ro._s_addr &&
 				    net->src_addr_selected) {
@@ -4957,19 +4534,11 @@ sctp_lowlevel_chunk_output(struct sctp_inpcb *inp,
 				}
 				net->src_addr_selected = 0;
 			}
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			if ((ro->ro_nh != NULL) && (net->ro._s_addr) &&
-#else
 			if ((ro->ro_rt != NULL) && (net->ro._s_addr) &&
-#endif
 			    ((net->dest_state & SCTP_ADDR_NO_PMTUD) == 0)) {
 				uint32_t mtu;
 
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-				mtu = SCTP_GATHER_MTU_FROM_ROUTE(net->ro._s_addr, &net->ro._l_addr.sa, ro->ro_nh);
-#else
 				mtu = SCTP_GATHER_MTU_FROM_ROUTE(net->ro._s_addr, &net->ro._l_addr.sa, ro->ro_rt);
-#endif
 				if (mtu > 0) {
 					if (net->port) {
 						mtu -= sizeof(struct udphdr);
@@ -4984,10 +4553,6 @@ sctp_lowlevel_chunk_output(struct sctp_inpcb *inp,
 			}
 #if !defined(__Userspace__)
 			else if (ifp != NULL) {
-#if defined(_WIN32)
-#define ND_IFINFO(ifp)	(ifp)
-#define linkmtu		if_mtu
-#endif
 				if ((ND_IFINFO(ifp)->linkmtu > 0) &&
 				    (stcb->asoc.smallest_mtu > ND_IFINFO(ifp)->linkmtu)) {
 					sctp_pathmtu_adjustment(stcb, ND_IFINFO(ifp)->linkmtu, false);
@@ -5075,13 +4640,6 @@ sctp_send_initiate(struct sctp_inpcb *inp, struct sctp_tcb *stcb, int so_locked)
 	int error;
 	uint16_t num_ext, chunk_len, padding_len, parameter_len;
 
-#if defined(__APPLE__) && !defined(__Userspace__)
-	if (so_locked) {
-		sctp_lock_assert(SCTP_INP_SO(inp));
-	} else {
-		sctp_unlock_assert(SCTP_INP_SO(inp));
-	}
-#endif
 	/* INIT's always go to the primary (and usually ONLY address) */
 	net = stcb->asoc.primary_destination;
 	if (net == NULL) {
@@ -5350,9 +4908,6 @@ sctp_send_initiate(struct sctp_inpcb *inp, struct sctp_tcb *stcb, int so_locked)
 	                                        m, 0, NULL, 0, 0, 0, 0,
 	                                        inp->sctp_lport, stcb->rport, htonl(0),
 	                                        net->port, NULL,
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	                                        0, 0,
-#endif
 	                                        false, so_locked))) {
 		SCTPDBG(SCTP_DEBUG_OUTPUT4, "Gak send error %d\n", error);
 		if (error == ENOBUFS) {
@@ -5978,9 +5533,6 @@ sctp_send_initiate_ack(struct sctp_inpcb *inp, struct sctp_tcb *stcb,
                        int iphlen, int offset,
                        struct sockaddr *src, struct sockaddr *dst,
                        struct sctphdr *sh, struct sctp_init_chunk *init_chk,
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-                       uint8_t mflowtype, uint32_t mflowid,
-#endif
                        uint32_t vrf_id, uint16_t port)
 {
 	struct sctp_association *asoc;
@@ -6034,9 +5586,6 @@ sctp_send_initiate_ack(struct sctp_inpcb *inp, struct sctp_tcb *stcb,
 			 * new addresses, out of here in non-cookie-wait states
 			 */
 			sctp_send_abort(init_pkt, iphlen, src, dst, sh, 0, op_err,
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			                mflowtype, mflowid, inp->fibnum,
-#endif
 			                vrf_id, port);
 			return;
 		}
@@ -6052,9 +5601,6 @@ sctp_send_initiate_ack(struct sctp_inpcb *inp, struct sctp_tcb *stcb,
 			op_err = sctp_generate_cause(SCTP_BASE_SYSCTL(sctp_diag_info_code),
 			                             "Remote encapsulation port changed");
 			sctp_send_abort(init_pkt, iphlen, src, dst, sh, 0, op_err,
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			                mflowtype, mflowid, inp->fibnum,
-#endif
 			                vrf_id, port);
 			return;
 		}
@@ -6076,9 +5622,6 @@ sctp_send_initiate_ack(struct sctp_inpcb *inp, struct sctp_tcb *stcb,
 		}
 		sctp_send_abort(init_pkt, iphlen, src, dst, sh,
 				init_chk->init.initiate_tag, op_err,
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		                mflowtype, mflowid, inp->fibnum,
-#endif
 		                vrf_id, port);
 		return;
 	}
@@ -6191,11 +5734,7 @@ sctp_send_initiate_ack(struct sctp_inpcb *inp, struct sctp_tcb *stcb,
 		{
 			stc.addr_type = SCTP_IPV6_ADDRESS;
 			memcpy(&stc.address, &src6->sin6_addr, sizeof(struct in6_addr));
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			stc.scope_id = ntohs(in6_getscope(&src6->sin6_addr));
-#else
 			stc.scope_id = 0;
-#endif
 			if (sctp_is_address_on_local_host(src, vrf_id)) {
 				stc.loopback_scope = 1;
 				stc.local_scope = 0;
@@ -6212,10 +5751,6 @@ sctp_send_initiate_ack(struct sctp_inpcb *inp, struct sctp_tcb *stcb,
 				 * because we share one link that all links are
 				 * common.
 				 */
-#if defined(__APPLE__) && !defined(__Userspace__)
-				/* Mac OS X currently doesn't have in6_getscope() */
-				stc.scope_id = src6->sin6_addr.s6_addr16[1];
-#endif
 				stc.local_scope = 0;
 				stc.site_scope = 1;
 				stc.ipv4_scope = 1;
@@ -6754,9 +6289,6 @@ sctp_send_initiate_ack(struct sctp_inpcb *inp, struct sctp_tcb *stcb,
 	                                        0, 0,
 	                                        inp->sctp_lport, sh->src_port, init_chk->init.initiate_tag,
 	                                        port, over_addr,
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	                                        mflowtype, mflowid,
-#endif
 	                                        use_zero_crc,
 	                                        SCTP_SO_NOT_LOCKED))) {
 		SCTPDBG(SCTP_DEBUG_OUTPUT4, "Gak send error %d\n", error);
@@ -6942,11 +6474,7 @@ sctp_set_prsctp_policy(struct sctp_stream_queue_pending *sp)
 		/* TODO sctp_constants.h needs alternative time macros when
 		 *  _KERNEL is undefined.
 		 */
-#if !(defined(__FreeBSD__) && !defined(__Userspace__))
 		timeradd(&sp->ts, &tv, &sp->ts);
-#else
-		timevaladd(&sp->ts, &tv);
-#endif
 	}
 		break;
 	case CHUNK_FLAGS_PR_SCTP_RTX:
@@ -7484,15 +7012,7 @@ sctp_sendall(struct sctp_inpcb *inp, struct uio *uio, struct mbuf *m,
 	int ret;
 
 	if (uio != NULL) {
-#if defined(__APPLE__) && !defined(__Userspace__)
-#if defined(APPLE_LEOPARD)
 		sndlen = uio->uio_resid;
-#else
-		sndlen = uio_resid(uio);
-#endif
-#else
-		sndlen = uio->uio_resid;
-#endif
 	} else {
 		sndlen = 0;
 		for (mat = m; mat; mat = SCTP_BUF_NEXT(mat)) {
@@ -7533,13 +7053,7 @@ sctp_sendall(struct sctp_inpcb *inp, struct uio *uio, struct mbuf *m,
 	/* get length and mbuf chain */
 	ca->sndlen = sndlen;
 	if (uio != NULL) {
-#if defined(__APPLE__) && !defined(__Userspace__)
-		SCTP_SOCKET_UNLOCK(SCTP_INP_SO(inp), 0);
-#endif
 		ca->m = sctp_copy_out_all(uio, ca->sndlen);
-#if defined(__APPLE__) && !defined(__Userspace__)
-		SCTP_SOCKET_LOCK(SCTP_INP_SO(inp), 0);
-#endif
 		if (ca->m == NULL) {
 			SCTP_FREE(ca, SCTP_M_COPYAL);
 			sctp_m_freem(m);
@@ -8160,11 +7674,7 @@ one_more_time:
 		chk->holds_key_ref = 1;
 	}
 	stcb->asoc.ss_functions.sctp_ss_scheduled(stcb, net, asoc, strq, to_move);
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	chk->rec.data.tsn = atomic_fetchadd_int(&asoc->sending_seq, 1);
-#else
 	chk->rec.data.tsn = asoc->sending_seq++;
-#endif
 	if (SCTP_BASE_SYSCTL(sctp_logging_level) & SCTP_LOG_AT_SEND_2_OUTQ) {
 		sctp_misc_ints(SCTP_STRMOUT_LOG_SEND,
 		               (uint32_t)(uintptr_t)stcb, sp->length,
@@ -8438,13 +7948,6 @@ sctp_med_chunk_output(struct sctp_inpcb *inp,
 	int quit_now = 0;
 	bool use_zero_crc;
 
-#if defined(__APPLE__) && !defined(__Userspace__)
-	if (so_locked) {
-		sctp_lock_assert(SCTP_INP_SO(inp));
-	} else {
-		sctp_unlock_assert(SCTP_INP_SO(inp));
-	}
-#endif
 	*num_out = 0;
 	*reason_code = 0;
 	auth_keyid = stcb->asoc.authinfo.active_keyid;
@@ -8810,9 +8313,6 @@ again_one_more_time:
 					                                        inp->sctp_lport, stcb->rport,
 					                                        htonl(stcb->asoc.peer_vtag),
 					                                        net->port, NULL,
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-					                                        0, 0,
-#endif
 					                                        false, so_locked))) {
 						/* error, we could not output */
 						SCTPDBG(SCTP_DEBUG_OUTPUT3, "Gak send error %d\n", error);
@@ -9093,9 +8593,6 @@ again_one_more_time:
 					                                        inp->sctp_lport, stcb->rport,
 					                                        htonl(stcb->asoc.peer_vtag),
 					                                        net->port, NULL,
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-					                                        0, 0,
-#endif
 					                                        use_zero_crc, so_locked))) {
 						/* error, we could not output */
 						SCTPDBG(SCTP_DEBUG_OUTPUT3, "Gak send error %d\n", error);
@@ -9447,9 +8944,6 @@ again_one_more_time:
 			                                        inp->sctp_lport, stcb->rport,
 			                                        htonl(stcb->asoc.peer_vtag),
 			                                        net->port, NULL,
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			                                        0, 0,
-#endif
 			                                        use_zero_crc,
 			                                        so_locked))) {
 				/* error, we could not output */
@@ -10075,13 +9569,6 @@ sctp_chunk_retransmission(struct sctp_inpcb *inp,
 	uint32_t dmtu = 0;
 	bool use_zero_crc;
 
-#if defined(__APPLE__) && !defined(__Userspace__)
-	if (so_locked) {
-		sctp_lock_assert(SCTP_INP_SO(inp));
-	} else {
-		sctp_unlock_assert(SCTP_INP_SO(inp));
-	}
-#endif
 	SCTP_TCB_LOCK_ASSERT(stcb);
 	tmr_started = ctl_cnt = 0;
 	no_fragmentflg = 1;
@@ -10167,9 +9654,6 @@ sctp_chunk_retransmission(struct sctp_inpcb *inp,
 		                                        no_fragmentflg, 0, 0,
 		                                        inp->sctp_lport, stcb->rport, htonl(stcb->asoc.peer_vtag),
 		                                        chk->whoTo->port, NULL,
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		                                        0, 0,
-#endif
 		                                        use_zero_crc,
 		                                        so_locked))) {
 			SCTPDBG(SCTP_DEBUG_OUTPUT3, "Gak send error %d\n", error);
@@ -10457,9 +9941,6 @@ sctp_chunk_retransmission(struct sctp_inpcb *inp,
 			                                        no_fragmentflg, 0, 0,
 			                                        inp->sctp_lport, stcb->rport, htonl(stcb->asoc.peer_vtag),
 			                                        net->port, NULL,
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			                                        0, 0,
-#endif
 			                                        use_zero_crc,
 			                                        so_locked))) {
 				/* error, we could not output */
@@ -10651,13 +10132,6 @@ sctp_chunk_output(struct sctp_inpcb *inp,
 	int fr_done;
 	unsigned int tot_frs = 0;
 
-#if defined(__APPLE__) && !defined(__Userspace__)
-	if (so_locked) {
-		sctp_lock_assert(SCTP_INP_SO(inp));
-	} else {
-		sctp_unlock_assert(SCTP_INP_SO(inp));
-	}
-#endif
 	asoc = &stcb->asoc;
 do_it_again:
 	/* The Nagle algorithm is only applied when handling a send call. */
@@ -10902,17 +10376,7 @@ sctp_output(
 	struct mbuf *m,
 	struct sockaddr *addr,
 	struct mbuf *control,
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	struct thread *p,
-#elif defined(_WIN32) && !defined(__Userspace__)
-	PKTHREAD p,
-#else
-#if defined(__APPLE__) && !defined(__Userspace__)
-	struct proc *p SCTP_UNUSED,
-#else
 	struct proc *p,
-#endif
-#endif
 	int flags)
 {
 	if (inp == NULL) {
@@ -10929,11 +10393,7 @@ sctp_output(
 			    (struct uio *)NULL,
 			    m,
 			    control,
-#if defined(__APPLE__) && !defined(__Userspace__)
-			    flags
-#else
 			    flags, p
-#endif
 			));
 }
 
@@ -11558,13 +11018,6 @@ sctp_send_abort_tcb(struct sctp_tcb *stcb, struct mbuf *operr, int so_locked)
 	uint16_t cause_len, chunk_len, padding_len;
 	bool use_zero_crc;
 
-#if defined(__APPLE__) && !defined(__Userspace__)
-	if (so_locked) {
-		sctp_lock_assert(SCTP_INP_SO(stcb->sctp_ep));
-	} else {
-		sctp_unlock_assert(SCTP_INP_SO(stcb->sctp_ep));
-	}
-#endif
 	SCTP_TCB_LOCK_ASSERT(stcb);
 	/*-
 	 * Add an AUTH chunk, if chunk requires it and save the offset into
@@ -11647,9 +11100,6 @@ sctp_send_abort_tcb(struct sctp_tcb *stcb, struct mbuf *operr, int so_locked)
 	                                        m_out, auth_offset, auth, stcb->asoc.authinfo.active_keyid, 1, 0, 0,
 	                                        stcb->sctp_ep->sctp_lport, stcb->rport, htonl(vtag),
 	                                        stcb->asoc.primary_destination->port, NULL,
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	                                        0, 0,
-#endif
 	                                        use_zero_crc,
 	                                        so_locked))) {
 		SCTPDBG(SCTP_DEBUG_OUTPUT3, "Gak send error %d\n", error);
@@ -11707,9 +11157,6 @@ sctp_send_shutdown_complete(struct sctp_tcb *stcb,
 	                                        stcb->sctp_ep->sctp_lport, stcb->rport,
 	                                        htonl(vtag),
 	                                        net->port, NULL,
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	                                        0, 0,
-#endif
 	                                        use_zero_crc,
 	                                        SCTP_SO_NOT_LOCKED))) {
 		SCTPDBG(SCTP_DEBUG_OUTPUT3, "Gak send error %d\n", error);
@@ -11724,20 +11171,11 @@ sctp_send_shutdown_complete(struct sctp_tcb *stcb,
 	return;
 }
 
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-static void
-sctp_send_resp_msg(struct sockaddr *src, struct sockaddr *dst,
-                   struct sctphdr *sh, uint32_t vtag,
-                   uint8_t type, struct mbuf *cause,
-                   uint8_t mflowtype, uint32_t mflowid, uint16_t fibnum,
-                   uint32_t vrf_id, uint16_t port)
-#else
 static void
 sctp_send_resp_msg(struct sockaddr *src, struct sockaddr *dst,
                    struct sctphdr *sh, uint32_t vtag,
                    uint8_t type, struct mbuf *cause,
                    uint32_t vrf_id SCTP_UNUSED, uint16_t port)
-#endif
 {
 	struct mbuf *o_pak;
 	struct mbuf *mout;
@@ -11748,9 +11186,6 @@ sctp_send_resp_msg(struct sockaddr *src, struct sockaddr *dst,
 #endif
 	int ret, len, cause_len, padding_len;
 #ifdef INET
-#if defined(__APPLE__) && !defined(__Userspace__)
-	sctp_route_t ro;
-#endif
 	struct sockaddr_in *src_sin, *dst_sin;
 	struct ip *ip;
 #endif
@@ -11803,37 +11238,16 @@ sctp_send_resp_msg(struct sockaddr *src, struct sockaddr *dst,
 		len += sizeof(struct udphdr);
 	}
 #endif
-#if defined(__APPLE__) && !defined(__Userspace__)
-#if defined(APPLE_LEOPARD) || defined(APPLE_SNOWLEOPARD)
 	mout = sctp_get_mbuf_for_msg(len + max_linkhdr, 1, M_NOWAIT, 1, MT_DATA);
-#else
-	mout = sctp_get_mbuf_for_msg(len + SCTP_MAX_LINKHDR, 1, M_NOWAIT, 1, MT_DATA);
-#endif
-#else
-	mout = sctp_get_mbuf_for_msg(len + max_linkhdr, 1, M_NOWAIT, 1, MT_DATA);
-#endif
 	if (mout == NULL) {
 		if (cause) {
 			sctp_m_freem(cause);
 		}
 		return;
 	}
-#if defined(__APPLE__) && !defined(__Userspace__)
-#if defined(APPLE_LEOPARD) || defined(APPLE_SNOWLEOPARD)
 	SCTP_BUF_RESV_UF(mout, max_linkhdr);
-#else
-	SCTP_BUF_RESV_UF(mout, SCTP_MAX_LINKHDR);
-#endif
-#else
-	SCTP_BUF_RESV_UF(mout, max_linkhdr);
-#endif
 	SCTP_BUF_LEN(mout) = len;
 	SCTP_BUF_NEXT(mout) = cause;
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	M_SETFIB(mout, fibnum);
-	mout->m_pkthdr.flowid = mflowid;
-	M_HASHTYPE_SET(mout, mflowtype);
-#endif
 #ifdef INET
 	ip = NULL;
 #endif
@@ -11849,23 +11263,13 @@ sctp_send_resp_msg(struct sockaddr *src, struct sockaddr *dst,
 		ip->ip_v = IPVERSION;
 		ip->ip_hl = (sizeof(struct ip) >> 2);
 		ip->ip_tos = 0;
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		ip->ip_off = htons(IP_DF);
-#elif defined(WITH_CONVERT_IP_OFF) || defined(__APPLE__)
+#if defined(WITH_CONVERT_IP_OFF) || defined(__APPLE__)
 		ip->ip_off = IP_DF;
 #else
 		ip->ip_off = htons(IP_DF);
 #endif
 #if defined(__Userspace__)
 		ip->ip_id = htons(ip_id++);
-#elif defined(__FreeBSD__)
-		ip_fillid(ip, V_ip_random_id);
-#elif defined(__APPLE__)
-#if RANDOM_IP_ID
-		ip->ip_id = ip_randomid();
-#else
-		ip->ip_id = htons(ip_id++);
-#endif
 #else
 		ip->ip_id = ip_id++;
 #endif
@@ -11888,11 +11292,6 @@ sctp_send_resp_msg(struct sockaddr *src, struct sockaddr *dst,
 		dst_sin6 = (struct sockaddr_in6 *)dst;
 		ip6 = mtod(mout, struct ip6_hdr *);
 		ip6->ip6_flow = htonl(0x60000000);
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		if (V_ip6_auto_flowlabel) {
-			ip6->ip6_flow |= (htonl(ip6_randomflowlabel()) & IPV6_FLOWLABEL_MASK);
-		}
-#endif
 #if defined(__Userspace__)
 		ip6->ip6_hlim = IPv6_HOP_LIMIT;
 #else
@@ -11962,28 +11361,14 @@ sctp_send_resp_msg(struct sockaddr *src, struct sockaddr *dst,
 	switch (dst->sa_family) {
 #ifdef INET
 	case AF_INET:
-#if defined(__APPLE__) && !defined(__Userspace__)
-		/* zap the stack pointer to the route */
-		memset(&ro, 0, sizeof(sctp_route_t));
-#endif
 		if (port) {
 #if !defined(_WIN32) && !defined(__Userspace__)
-#if defined(__FreeBSD__)
-			if (V_udp_cksum) {
-				udp->uh_sum = in_pseudo(ip->ip_src.s_addr, ip->ip_dst.s_addr, udp->uh_ulen + htons(IPPROTO_UDP));
-			} else {
-				udp->uh_sum = 0;
-			}
-#else
 			udp->uh_sum = in_pseudo(ip->ip_src.s_addr, ip->ip_dst.s_addr, udp->uh_ulen + htons(IPPROTO_UDP));
-#endif
 #else
 			udp->uh_sum = 0;
 #endif
 		}
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		ip->ip_len = htons(len);
-#elif defined(__APPLE__) || defined(__Userspace__)
+#if defined(__APPLE__) || defined(__Userspace__)
 		ip->ip_len = len;
 #else
 		ip->ip_len = htons(len);
@@ -11992,42 +11377,18 @@ sctp_send_resp_msg(struct sockaddr *src, struct sockaddr *dst,
 			shout->checksum = sctp_calculate_cksum(mout, sizeof(struct ip) + sizeof(struct udphdr));
 			SCTP_STAT_INCR(sctps_sendswcrc);
 #if !defined(_WIN32) && !defined(__Userspace__)
-#if defined(__FreeBSD__)
-			if (V_udp_cksum) {
-				SCTP_ENABLE_UDP_CSUM(o_pak);
-			}
-#else
 			SCTP_ENABLE_UDP_CSUM(o_pak);
 #endif
-#endif
 		} else {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			mout->m_pkthdr.csum_flags = CSUM_SCTP;
-			mout->m_pkthdr.csum_data = offsetof(struct sctphdr, checksum);
-			SCTP_STAT_INCR(sctps_sendhwcrc);
-#else
 			shout->checksum = sctp_calculate_cksum(mout, sizeof(struct ip));
 			SCTP_STAT_INCR(sctps_sendswcrc);
-#endif
 		}
 #ifdef SCTP_PACKET_LOGGING
 		if (SCTP_BASE_SYSCTL(sctp_logging_level) & SCTP_LAST_PACKET_TRACING) {
 			sctp_packet_log(o_pak);
 		}
 #endif
-#if defined(__APPLE__) && !defined(__Userspace__)
-		SCTP_IP_OUTPUT(ret, o_pak, &ro, NULL, vrf_id);
-		/* Free the route if we got one back */
-		if (ro.ro_rt) {
-			RTFREE(ro.ro_rt);
-			ro.ro_rt = NULL;
-		}
-#else
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		SCTP_PROBE5(send, NULL, NULL, ip, NULL, shout);
-#endif
 		SCTP_IP_OUTPUT(ret, o_pak, NULL, NULL, vrf_id);
-#endif
 		break;
 #endif
 #ifdef INET6
@@ -12037,31 +11398,18 @@ sctp_send_resp_msg(struct sockaddr *src, struct sockaddr *dst,
 			shout->checksum = sctp_calculate_cksum(mout, sizeof(struct ip6_hdr) + sizeof(struct udphdr));
 			SCTP_STAT_INCR(sctps_sendswcrc);
 #if !defined(__Userspace__)
-#if defined(_WIN32)
-			udp->uh_sum = 0;
-#else
 			if ((udp->uh_sum = in6_cksum(o_pak, IPPROTO_UDP, sizeof(struct ip6_hdr), len - sizeof(struct ip6_hdr))) == 0) {
 				udp->uh_sum = 0xffff;
 			}
 #endif
-#endif
 		} else {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			mout->m_pkthdr.csum_flags = CSUM_SCTP_IPV6;
-			mout->m_pkthdr.csum_data = offsetof(struct sctphdr, checksum);
-			SCTP_STAT_INCR(sctps_sendhwcrc);
-#else
 			shout->checksum = sctp_calculate_cksum(mout, sizeof(struct ip6_hdr));
 			SCTP_STAT_INCR(sctps_sendswcrc);
-#endif
 		}
 #ifdef SCTP_PACKET_LOGGING
 		if (SCTP_BASE_SYSCTL(sctp_logging_level) & SCTP_LAST_PACKET_TRACING) {
 			sctp_packet_log(o_pak);
 		}
-#endif
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		SCTP_PROBE5(send, NULL, NULL, ip6, NULL, shout);
 #endif
 		SCTP_IP6_OUTPUT(ret, o_pak, NULL, NULL, NULL, vrf_id);
 		break;
@@ -12104,11 +11452,6 @@ sctp_send_resp_msg(struct sockaddr *src, struct sockaddr *dst,
 		return;
 	}
 	SCTPDBG(SCTP_DEBUG_OUTPUT3, "return from send is %d\n", ret);
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	if (port) {
-		UDPSTAT_INC(udps_opackets);
-	}
-#endif
 	SCTP_STAT_INCR(sctps_sendpackets);
 	SCTP_STAT_INCR_COUNTER64(sctps_outpackets);
 	SCTP_STAT_INCR_COUNTER64(sctps_outcontrolchunks);
@@ -12121,15 +11464,9 @@ sctp_send_resp_msg(struct sockaddr *src, struct sockaddr *dst,
 void
 sctp_send_shutdown_complete2(struct sockaddr *src, struct sockaddr *dst,
                              struct sctphdr *sh,
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-                             uint8_t mflowtype, uint32_t mflowid, uint16_t fibnum,
-#endif
                              uint32_t vrf_id, uint16_t port)
 {
 	sctp_send_resp_msg(src, dst, sh, 0, SCTP_SHUTDOWN_COMPLETE, NULL,
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	                   mflowtype, mflowid, fibnum,
-#endif
 	                   vrf_id, port);
 }
 
@@ -13151,9 +12488,6 @@ skip_stuff:
 void
 sctp_send_abort(struct mbuf *m, int iphlen, struct sockaddr *src, struct sockaddr *dst,
                 struct sctphdr *sh, uint32_t vtag, struct mbuf *cause,
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-                uint8_t mflowtype, uint32_t mflowid, uint16_t fibnum,
-#endif
                 uint32_t vrf_id, uint16_t port)
 {
 	/* Don't respond to an ABORT with an ABORT. */
@@ -13163,9 +12497,6 @@ sctp_send_abort(struct mbuf *m, int iphlen, struct sockaddr *src, struct sockadd
 		return;
 	}
 	sctp_send_resp_msg(src, dst, sh, vtag, SCTP_ABORT_ASSOCIATION, cause,
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	                   mflowtype, mflowid, fibnum,
-#endif
 	                   vrf_id, port);
 	return;
 }
@@ -13173,15 +12504,9 @@ sctp_send_abort(struct mbuf *m, int iphlen, struct sockaddr *src, struct sockadd
 void
 sctp_send_operr_to(struct sockaddr *src, struct sockaddr *dst,
                    struct sctphdr *sh, uint32_t vtag, struct mbuf *cause,
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-                   uint8_t mflowtype, uint32_t mflowid, uint16_t fibnum,
-#endif
                    uint32_t vrf_id, uint16_t port)
 {
 	sctp_send_resp_msg(src, dst, sh, vtag, SCTP_OPERATION_ERROR, cause,
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	                   mflowtype, mflowid, fibnum,
-#endif
 	                   vrf_id, port);
 	return;
 }
@@ -13214,15 +12539,7 @@ sctp_copy_resume(struct uio *uio,
 	int left, cancpy, willcpy;
 	struct mbuf *m, *head;
 
-#if defined(__APPLE__) && !defined(__Userspace__)
-#if defined(APPLE_LEOPARD)
 	left = (int)min(uio->uio_resid, max_send_len);
-#else
-	left = (int)min(uio_resid(uio), max_send_len);
-#endif
-#else
-	left = (int)min(uio->uio_resid, max_send_len);
-#endif
 	/* Always get a header just in case */
 	head = sctp_get_mbuf_for_msg(left, 0, M_WAITOK, 0, MT_DATA);
 	if (head == NULL) {
@@ -13380,24 +12697,8 @@ sctp_copy_it_in(struct sctp_tcb *stcb,
 	sp->fsn = 0;
 	(void)SCTP_GETTIME_TIMEVAL(&sp->ts);
 	sp->sid = srcv->sinfo_stream;
-#if defined(__APPLE__) && !defined(__Userspace__)
-#if defined(APPLE_LEOPARD)
 	sp->length = (uint32_t)min(uio->uio_resid, max_send_len);
-#else
-	sp->length = (uint32_t)min(uio_resid(uio), max_send_len);
-#endif
-#else
-	sp->length = (uint32_t)min(uio->uio_resid, max_send_len);
-#endif
-#if defined(__APPLE__) && !defined(__Userspace__)
-#if defined(APPLE_LEOPARD)
 	if ((sp->length == (uint32_t)uio->uio_resid) &&
-#else
-	if ((sp->length == (uint32_t)uio_resid(uio)) &&
-#endif
-#else
-	if ((sp->length == (uint32_t)uio->uio_resid) &&
-#endif
 	    ((user_marks_eor == 0) ||
 	     (srcv->sinfo_flags & SCTP_EOF) ||
 	     (user_marks_eor && (srcv->sinfo_flags & SCTP_EOR)))) {
@@ -13422,13 +12723,7 @@ sctp_copy_it_in(struct sctp_tcb *stcb,
 		sctp_auth_key_acquire(stcb, sp->auth_keyid);
 		sp->holds_key_ref = 1;
 	}
-#if defined(__APPLE__) && !defined(__Userspace__)
-	SCTP_SOCKET_UNLOCK(SCTP_INP_SO(stcb->sctp_ep), 0);
-#endif
 	*error = sctp_copy_one(sp, uio, resv_in_first);
-#if defined(__APPLE__) && !defined(__Userspace__)
-	SCTP_SOCKET_LOCK(SCTP_INP_SO(stcb->sctp_ep), 0);
-#endif
  skip_copy:
 	if (*error) {
 #if defined(__Userspace__)
@@ -13458,15 +12753,7 @@ sctp_sosend(struct socket *so,
             struct uio *uio,
             struct mbuf *top,
             struct mbuf *control,
-#if defined(__APPLE__) && !defined(__Userspace__)
-            int flags)
-#else
             int flags,
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-            struct thread *p)
-#elif defined(_WIN32) && !defined(__Userspace__)
-            PKTHREAD p)
-#else
 #if defined(__Userspace__)
             /*
 	     * proc is a dummy in __Userspace__ and will not be passed
@@ -13474,17 +12761,12 @@ sctp_sosend(struct socket *so,
 	     */
 #endif
             struct proc *p)
-#endif
-#endif
 {
 	struct sctp_sndrcvinfo sndrcvninfo;
 #if defined(INET) && defined(INET6)
 	struct sockaddr_in sin;
 #endif
 	struct sockaddr *addr_to_use;
-#if defined(__APPLE__) && !defined(__Userspace__)
-	struct proc *p = current_proc();
-#endif
 	int error;
 	bool use_sndinfo;
 
@@ -13517,17 +12799,11 @@ sctp_sosend(struct socket *so,
 #else
 	addr_to_use = addr;
 #endif
-#if defined(__APPLE__) && !defined(__Userspace__)
-	SCTP_SOCKET_LOCK(so, 1);
-#endif
 	error = sctp_lower_sosend(so, addr_to_use, uio, top, control, flags,
 #if defined(__Userspace__)
 	                          use_sndinfo ? &sndrcvninfo : NULL);
 #else
 	                          use_sndinfo ? &sndrcvninfo : NULL, p);
-#endif
-#if defined(__APPLE__) && !defined(__Userspace__)
-	SCTP_SOCKET_UNLOCK(so, 1);
 #endif
 	return (error);
 }
@@ -13543,19 +12819,10 @@ sctp_lower_sosend(struct socket *so,
                   struct sctp_sndrcvinfo *srcv)
 #else
                   struct sctp_sndrcvinfo *srcv,
-#if defined(__FreeBSD__)
-                  struct thread *p)
-#elif defined(_WIN32)
-                  PKTHREAD p)
-#else
                   struct proc *p)
-#endif
 #endif
 {
 	struct sctp_nonpad_sndrcvinfo sndrcvninfo_buf;
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	struct epoch_tracker et;
-#endif
 	struct timeval now;
 	struct sctp_block_entry be;
 	struct sctp_inpcb *inp;
@@ -13587,9 +12854,6 @@ sctp_lower_sosend(struct socket *so,
 	net = NULL;
 	stcb = NULL;
 
-#if defined(__APPLE__) && !defined(__Userspace__)
-	sctp_lock_assert(so);
-#endif
 	if ((uio == NULL) && (top == NULL)) {
 		error = EINVAL;
 		goto out_unlocked;
@@ -13639,27 +12903,11 @@ sctp_lower_sosend(struct socket *so,
 		port = 0;
 	}
 	if (uio != NULL) {
-#if defined(__APPLE__) && !defined(__Userspace__)
-#if defined(APPLE_LEOPARD)
 		if (uio->uio_resid < 0) {
-#else
-		if (uio_resid(uio) < 0) {
-#endif
-#else
-		if (uio->uio_resid < 0) {
-#endif
 			error = EINVAL;
 			goto out_unlocked;
 		}
-#if defined(__APPLE__) && !defined(__Userspace__)
-#if defined(APPLE_LEOPARD)
 		sndlen = uio->uio_resid;
-#else
-		sndlen = uio_resid(uio);
-#endif
-#else
-		sndlen = uio->uio_resid;
-#endif
 	} else {
 		sndlen = SCTP_HEADER_LEN(top);
 	}
@@ -13705,14 +12953,6 @@ sctp_lower_sosend(struct socket *so,
 		sinfo_flags = inp->def_send.sinfo_flags;
 		sinfo_assoc_id = inp->def_send.sinfo_assoc_id;
 	}
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	if (flags & MSG_EOR) {
-		sinfo_flags |= SCTP_EOR;
-	}
-	if (flags & MSG_EOF) {
-		sinfo_flags |= SCTP_EOF;
-	}
-#endif
 	if ((sinfo_flags & SCTP_ADDR_OVER) && (addr == NULL)) {
 		error = EINVAL;
 		goto out_unlocked;
@@ -13895,14 +13135,6 @@ sctp_lower_sosend(struct socket *so,
 		sndrcvninfo_buf = asoc->def_send;
 		sndrcvninfo = &sndrcvninfo_buf;
 		sinfo_flags = sndrcvninfo->sinfo_flags;
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		if (flags & MSG_EOR) {
-			sinfo_flags |= SCTP_EOR;
-		}
-		if (flags & MSG_EOF) {
-			sinfo_flags |= SCTP_EOF;
-		}
-#endif
 	}
 	/* Are we aborting? */
 	if (sinfo_flags & SCTP_ABORT) {
@@ -13953,13 +13185,7 @@ sctp_lower_sosend(struct socket *so,
 		SCTP_BUF_LEN(mm) = (int)(tot_out + sizeof(struct sctp_paramhdr));
 		if (top == NULL) {
 			SCTP_TCB_UNLOCK(stcb);
-#if defined(__APPLE__) && !defined(__Userspace__)
-			SCTP_SOCKET_UNLOCK(so, 0);
-#endif
 			error = uiomove((caddr_t)ph, (int)tot_out, uio);
-#if defined(__APPLE__) && !defined(__Userspace__)
-			SCTP_SOCKET_LOCK(so, 0);
-#endif
 			SCTP_TCB_LOCK(stcb);
 			if ((asoc->state & SCTP_STATE_ABOUT_TO_BE_FREED) ||
 			    (asoc->state & SCTP_STATE_WAS_ABORTED)) {
@@ -13990,13 +13216,7 @@ sctp_lower_sosend(struct socket *so,
 		atomic_subtract_int(&asoc->refcnt, 1);
 		free_cnt_applied = false;
 		/* release this lock, otherwise we hang on ourselves */
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		NET_EPOCH_ENTER(et);
-#endif
 		sctp_abort_an_association(stcb->sctp_ep, stcb, mm, false, SCTP_SO_LOCKED);
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		NET_EPOCH_EXIT(et);
-#endif
 		stcb = NULL;
 		/* In this case top is already chained to mm
 		 * avoid double free, since we free it below if
@@ -14074,11 +13294,7 @@ sctp_lower_sosend(struct socket *so,
 		non_blocking = true;
 	}
 #endif
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	if (SCTP_SO_IS_NBIO(so) || (flags & (MSG_NBIO | MSG_DONTWAIT)) != 0) {
-#else
 	if (SCTP_SO_IS_NBIO(so)) {
-#endif
 		non_blocking = true;
 	}
 	if (non_blocking) {
@@ -14114,11 +13330,7 @@ sctp_lower_sosend(struct socket *so,
 	/* Ok, we will attempt a msgsnd :> */
 #if !(defined(_WIN32) || defined(__Userspace__))
 	if (p != NULL) {
-#if defined(__FreeBSD__)
-		p->td_ru.ru_msgsnd++;
-#else
 		p->p_stats->p_ru.ru_msgsnd++;
-#endif
 	}
 #endif
 	/* Calculate the maximum we can send */
@@ -14166,15 +13378,9 @@ sctp_lower_sosend(struct socket *so,
 				sctp_log_block(SCTP_BLOCK_LOG_INTO_BLKA, asoc, sndlen);
 			}
 			be.error = 0;
-#if !(defined(_WIN32) && !defined(__Userspace__))
 			stcb->block_entry = &be;
-#endif
 			SCTP_TCB_UNLOCK(stcb);
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			error = sbwait(so, SO_SND);
-#else
 			error = sbwait(&so->so_snd);
-#endif
 			if (error == 0) {
 				if (so->so_error != 0) {
 					error = so->so_error;
@@ -14222,12 +13428,6 @@ skip_preblock:
 	KASSERT((asoc->state & SCTP_STATE_WAS_ABORTED) == 0,
 	        ("Association was aborted"));
 
-#if defined(__APPLE__) && !defined(__Userspace__)
-	error = sblock(&so->so_snd, SBLOCKWAIT(flags));
-	if (error != 0) {
-		goto out_unlocked;
-	}
-#endif
 	/* sndlen covers for mbuf case
 	 * uio_resid covers for the non-mbuf case
 	 * NOTE: uio will be null when top/mbuf is passed
@@ -14334,15 +13534,7 @@ skip_preblock:
 		KASSERT((asoc->state & SCTP_STATE_WAS_ABORTED) == 0,
 		        ("Association was aborted"));
 
-#if defined(__APPLE__) && !defined(__Userspace__)
-#if defined(APPLE_LEOPARD)
 		while (uio->uio_resid > 0) {
-#else
-		while (uio_resid(uio) > 0) {
-#endif
-#else
-		while (uio->uio_resid > 0) {
-#endif
 			/* How much room do we have? */
 			struct mbuf *new_tail, *mm;
 
@@ -14354,28 +13546,14 @@ skip_preblock:
 			}
 			if ((max_len > (ssize_t)SCTP_BASE_SYSCTL(sctp_add_more_threshold)) ||
 			    ((max_len > 0 ) && (SCTP_SB_LIMIT_SND(so) < SCTP_BASE_SYSCTL(sctp_add_more_threshold))) ||
-#if defined(__APPLE__) && !defined(__Userspace__)
-#if defined(APPLE_LEOPARD)
 			    (uio->uio_resid <= max_len)) {
-#else
-			    (uio_resid(uio) <= max_len)) {
-#endif
-#else
-			    (uio->uio_resid <= max_len)) {
-#endif
 				SCTP_TCB_UNLOCK(stcb);
-#if defined(__APPLE__) && !defined(__Userspace__)
-				SCTP_SOCKET_UNLOCK(so, 0);
-#endif
 				sndout = 0;
 				new_tail = NULL;
 #if defined(__FreeBSD__) || defined(__Userspace__)
 				mm = sctp_copy_resume(uio, (int)max_len, user_marks_eor, &error, &sndout, &new_tail);
 #else
 				mm = sctp_copy_resume(uio, (int)max_len, &error, &sndout, &new_tail);
-#endif
-#if defined(__APPLE__) && !defined(__Userspace__)
-				SCTP_SOCKET_LOCK(so, 0);
 #endif
 				SCTP_TCB_LOCK(stcb);
 				if ((asoc->state & SCTP_STATE_ABOUT_TO_BE_FREED) ||
@@ -14417,15 +13595,7 @@ skip_preblock:
 				}
 
 				/* Did we reach EOR? */
-#if defined(__APPLE__) && !defined(__Userspace__)
-#if defined(APPLE_LEOPARD)
 				if ((uio->uio_resid == 0) &&
-#else
-				if ((uio_resid(uio) == 0) &&
-#endif
-#else
-				if ((uio->uio_resid == 0) &&
-#endif
 				    ((user_marks_eor == 0) ||
 				     (sinfo_flags & SCTP_EOF) ||
 				     (user_marks_eor && (sinfo_flags & SCTP_EOR)))) {
@@ -14442,15 +13612,7 @@ skip_preblock:
 			KASSERT((asoc->state & SCTP_STATE_WAS_ABORTED) == 0,
 			        ("Association was aborted"));
 
-#if defined(__APPLE__) && !defined(__Userspace__)
-#if defined(APPLE_LEOPARD)
 			if (uio->uio_resid == 0) {
-#else
-			if (uio_resid(uio) == 0) {
-#endif
-#else
-			if (uio->uio_resid == 0) {
-#endif
 				/* got it all? */
 				continue;
 			}
@@ -14481,13 +13643,7 @@ skip_preblock:
 					/* a collision took us forward? */
 					queue_only = 0;
 				} else {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-					NET_EPOCH_ENTER(et);
-#endif
 					sctp_send_initiate(inp, stcb, SCTP_SO_LOCKED);
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-					NET_EPOCH_EXIT(et);
-#endif
 					SCTP_SET_STATE(stcb, SCTP_STATE_COOKIE_WAIT);
 					queue_only = 1;
 				}
@@ -14544,14 +13700,8 @@ skip_preblock:
 				 * the input via the net is happening
 				 * and I don't need to start output :-D
 				 */
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-				NET_EPOCH_ENTER(et);
-#endif
 				sctp_chunk_output(inp, stcb,
 				                  SCTP_OUTPUT_FROM_USR_SEND, SCTP_SO_LOCKED);
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-				NET_EPOCH_EXIT(et);
-#endif
 			}
 			/*-
 			 * This is a bit strange, but I think it will
@@ -14572,32 +13722,13 @@ skip_preblock:
 			if (SCTP_SB_LIMIT_SND(so) <= (inqueue_bytes +
 			                              min(SCTP_BASE_SYSCTL(sctp_add_more_threshold), SCTP_SB_LIMIT_SND(so)))) {
 				if (SCTP_BASE_SYSCTL(sctp_logging_level) & SCTP_BLK_LOGGING_ENABLE) {
-#if defined(__APPLE__) && !defined(__Userspace__)
-#if defined(APPLE_LEOPARD)
 					sctp_log_block(SCTP_BLOCK_LOG_INTO_BLK,
 					               asoc, uio->uio_resid);
-#else
-					sctp_log_block(SCTP_BLOCK_LOG_INTO_BLK,
-					               asoc, uio_resid(uio));
-#endif
-#else
-					sctp_log_block(SCTP_BLOCK_LOG_INTO_BLK,
-					               asoc, uio->uio_resid);
-#endif
 				}
 				be.error = 0;
-#if !(defined(_WIN32) && !defined(__Userspace__))
 				stcb->block_entry = &be;
-#endif
 				SCTP_TCB_UNLOCK(stcb);
-#if defined(__APPLE__) && !defined(__Userspace__)
-				sbunlock(&so->so_snd, 1);
-#endif
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-				error = sbwait(so, SO_SND);
-#else
 				error = sbwait(&so->so_snd);
-#endif
 				if (error == 0) {
 					if (so->so_error != 0)
 						error = so->so_error;
@@ -14624,12 +13755,6 @@ skip_preblock:
 					}
 					goto out_unlocked;
 				}
-#if defined(__APPLE__) && !defined(__Userspace__)
-				error = sblock(&so->so_snd, SBLOCKWAIT(flags));
-				if (error != 0) {
-					goto out_unlocked;
-				}
-#endif
 			} else {
 				SOCKBUF_UNLOCK(&so->so_snd);
 			}
@@ -14666,15 +13791,7 @@ skip_preblock:
 			strm->last_msg_incomplete = 0;
 			asoc->stream_locked = 0;
 		}
-#if defined(__APPLE__) && !defined(__Userspace__)
-#if defined(APPLE_LEOPARD)
 		if (uio->uio_resid == 0) {
-#else
-		if (uio_resid(uio) == 0) {
-#endif
-#else
-		if (uio->uio_resid == 0) {
-#endif
 			got_all_of_the_send = true;
 		}
 	} else {
@@ -14762,14 +13879,8 @@ dataless_eof:
 					              "%s:%d at %s", __FILE__, __LINE__, __func__);
 					op_err = sctp_generate_cause(SCTP_BASE_SYSCTL(sctp_diag_info_code),
 					                             msg);
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-					NET_EPOCH_ENTER(et);
-#endif
 					sctp_abort_an_association(stcb->sctp_ep, stcb,
 					                          op_err, false, SCTP_SO_LOCKED);
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-					NET_EPOCH_EXIT(et);
-#endif
 					stcb = NULL;
 					error = ECONNABORTED;
 					goto out;
@@ -14793,13 +13904,7 @@ skip_out_eof:
 			/* a collision took us forward? */
 			queue_only = 0;
 		} else {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			NET_EPOCH_ENTER(et);
-#endif
 			sctp_send_initiate(inp, stcb, SCTP_SO_LOCKED);
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			NET_EPOCH_EXIT(et);
-#endif
 			SCTP_SET_STATE(stcb, SCTP_STATE_COOKIE_WAIT);
 			queue_only = 1;
 		}
@@ -14861,9 +13966,6 @@ skip_out_eof:
 	KASSERT((asoc->state & SCTP_STATE_WAS_ABORTED) == 0,
 	        ("Association was aborted"));
 
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	NET_EPOCH_ENTER(et);
-#endif
 	if ((queue_only == 0) && (nagle_applies == 0) && (asoc->peers_rwnd && un_sent)) {
 		sctp_chunk_output(inp, stcb, SCTP_OUTPUT_FROM_USR_SEND, SCTP_SO_LOCKED);
 	} else if ((queue_only == 0) &&
@@ -14880,9 +13982,6 @@ skip_out_eof:
 		                            sctp_get_frag_point(stcb),
 		                            SCTP_SO_LOCKED);
 	}
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	NET_EPOCH_EXIT(et);
-#endif
 	SCTPDBG(SCTP_DEBUG_OUTPUT1, "USR Send complete qo:%d prw:%d unsent:%d tf:%d cooq:%d toqs:%d err:%d\n",
 	        queue_only, asoc->peers_rwnd, un_sent,
 	        asoc->total_flight, asoc->chunks_on_out_queue,
@@ -14896,9 +13995,6 @@ skip_out_eof:
 	        ("Association was aborted"));
 
 out:
-#if defined(__APPLE__) && !defined(__Userspace__)
-	sbunlock(&so->so_snd, 1);
-#endif
 out_unlocked:
 	if (create_lock_applied) {
 		SCTP_ASOC_CREATE_UNLOCK(inp);
@@ -14980,125 +14076,7 @@ sctp_add_auth_chunk(struct mbuf *m, struct mbuf **m_end,
 	return (m);
 }
 
-#if (defined(__FreeBSD__) || defined(__APPLE__)) && !defined(__Userspace__)
-#ifdef INET6
-int
-sctp_v6src_match_nexthop(struct sockaddr_in6 *src6, sctp_route_t *ro)
-{
-	struct nd_prefix *pfx = NULL;
-	struct nd_pfxrouter *pfxrtr = NULL;
-	struct sockaddr_in6 gw6;
-
-#if defined(__FreeBSD__)
-	if (ro == NULL || ro->ro_nh == NULL || src6->sin6_family != AF_INET6)
-#else
-	if (ro == NULL || ro->ro_rt == NULL || src6->sin6_family != AF_INET6)
-#endif
-		return (0);
-
-	/* get prefix entry of address */
-#if defined(__FreeBSD__)
-	ND6_RLOCK();
-#endif
-	LIST_FOREACH(pfx, &MODULE_GLOBAL(nd_prefix), ndpr_entry) {
-		if (pfx->ndpr_stateflags & NDPRF_DETACHED)
-			continue;
-		if (IN6_ARE_MASKED_ADDR_EQUAL(&pfx->ndpr_prefix.sin6_addr,
-		    &src6->sin6_addr, &pfx->ndpr_mask))
-			break;
-	}
-	/* no prefix entry in the prefix list */
-	if (pfx == NULL) {
-#if defined(__FreeBSD__)
-		ND6_RUNLOCK();
-#endif
-		SCTPDBG(SCTP_DEBUG_OUTPUT2, "No prefix entry for ");
-		SCTPDBG_ADDR(SCTP_DEBUG_OUTPUT2, (struct sockaddr *)src6);
-		return (0);
-	}
-
-	SCTPDBG(SCTP_DEBUG_OUTPUT2, "v6src_match_nexthop(), Prefix entry is ");
-	SCTPDBG_ADDR(SCTP_DEBUG_OUTPUT2, (struct sockaddr *)src6);
-
-	/* search installed gateway from prefix entry */
-	LIST_FOREACH(pfxrtr, &pfx->ndpr_advrtrs, pfr_entry) {
-		memset(&gw6, 0, sizeof(struct sockaddr_in6));
-		gw6.sin6_family = AF_INET6;
-#ifdef HAVE_SIN6_LEN
-		gw6.sin6_len = sizeof(struct sockaddr_in6);
-#endif
-		memcpy(&gw6.sin6_addr, &pfxrtr->router->rtaddr,
-		    sizeof(struct in6_addr));
-		SCTPDBG(SCTP_DEBUG_OUTPUT2, "prefix router is ");
-		SCTPDBG_ADDR(SCTP_DEBUG_OUTPUT2, (struct sockaddr *)&gw6);
-		SCTPDBG(SCTP_DEBUG_OUTPUT2, "installed router is ");
-#if defined(__FreeBSD__)
-		SCTPDBG_ADDR(SCTP_DEBUG_OUTPUT2, &ro->ro_nh->gw_sa);
-#else
-		SCTPDBG_ADDR(SCTP_DEBUG_OUTPUT2, ro->ro_rt->rt_gateway);
-#endif
-#if defined(__FreeBSD__)
-		if (sctp_cmpaddr((struct sockaddr *)&gw6, &ro->ro_nh->gw_sa)) {
-			ND6_RUNLOCK();
-#else
-		if (sctp_cmpaddr((struct sockaddr *)&gw6, ro->ro_rt->rt_gateway)) {
-#endif
-			SCTPDBG(SCTP_DEBUG_OUTPUT2, "pfxrouter is installed\n");
-			return (1);
-		}
-	}
-#if defined(__FreeBSD__)
-	ND6_RUNLOCK();
-#endif
-	SCTPDBG(SCTP_DEBUG_OUTPUT2, "pfxrouter is not installed\n");
-	return (0);
-}
-#endif
-
-int
-sctp_v4src_match_nexthop(struct sctp_ifa *sifa, sctp_route_t *ro)
-{
-#ifdef INET
-	struct sockaddr_in *sin, *mask;
-	struct ifaddr *ifa;
-	struct in_addr srcnetaddr, gwnetaddr;
-
-#if defined(__FreeBSD__)
-	if (ro == NULL || ro->ro_nh == NULL ||
-#else
-	if (ro == NULL || ro->ro_rt == NULL ||
-#endif
-	    sifa->address.sa.sa_family != AF_INET) {
-		return (0);
-	}
-	ifa = (struct ifaddr *)sifa->ifa;
-	mask = (struct sockaddr_in *)(ifa->ifa_netmask);
-	sin = &sifa->address.sin;
-	srcnetaddr.s_addr = (sin->sin_addr.s_addr & mask->sin_addr.s_addr);
-	SCTPDBG(SCTP_DEBUG_OUTPUT2, "match_nexthop4: src address is ");
-	SCTPDBG_ADDR(SCTP_DEBUG_OUTPUT2, &sifa->address.sa);
-	SCTPDBG(SCTP_DEBUG_OUTPUT2, "network address is %x\n", srcnetaddr.s_addr);
-
-#if defined(__FreeBSD__)
-	sin = &ro->ro_nh->gw4_sa;
-#else
-	sin = (struct sockaddr_in *)ro->ro_rt->rt_gateway;
-#endif
-	gwnetaddr.s_addr = (sin->sin_addr.s_addr & mask->sin_addr.s_addr);
-	SCTPDBG(SCTP_DEBUG_OUTPUT2, "match_nexthop4: nexthop is ");
-#if defined(__FreeBSD__)
-	SCTPDBG_ADDR(SCTP_DEBUG_OUTPUT2, &ro->ro_nh->gw_sa);
-#else
-	SCTPDBG_ADDR(SCTP_DEBUG_OUTPUT2, ro->ro_rt->rt_gateway);
-#endif
-	SCTPDBG(SCTP_DEBUG_OUTPUT2, "network address is %x\n", gwnetaddr.s_addr);
-	if (srcnetaddr.s_addr == gwnetaddr.s_addr) {
-		return (1);
-	}
-#endif
-	return (0);
-}
-#elif defined(__Userspace__)
+#if defined(__Userspace__)
 /* TODO __Userspace__ versions of sctp_vXsrc_match_nexthop(). */
 int
 sctp_v6src_match_nexthop(struct sockaddr_in6 *src6, sctp_route_t *ro)

@@ -4,17 +4,13 @@
 
 "use strict";
 
-let trrServer;
+let nativeDNS;
 
 add_setup(async function setup() {
-  trr_test_setup();
-  registerCleanupFunction(async () => {
-    trr_clear_prefs();
+  nativeDNS = await setupNativeDNS();
+  registerCleanupFunction(() => {
     Services.prefs.clearUserPref("network.http.http3.support_version1");
     Services.prefs.clearUserPref("security.tls.version.max");
-    if (trrServer) {
-      await trrServer.stop();
-    }
   });
 });
 
@@ -41,34 +37,24 @@ function checkResult(inRecord, noHttp2, noHttp3, result) {
 }
 
 add_task(async function testSortedAlpnH3() {
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
-  trrServer = new TRRServer();
-  await trrServer.start();
-
-  Services.prefs.setIntPref("network.trr.mode", 3);
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${trrServer.port()}/dns-query`
-  );
   Services.prefs.setBoolPref("network.http.http3.support_version1", true);
-  await trrServer.registerDoHAnswers("test.alpn.com", "HTTPS", {
-    answers: [
-      {
+  await nativeDNS.addHTTPSRecords("test.alpn.com", [
+    {
+      name: "test.alpn.com",
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: {
+        priority: 1,
         name: "test.alpn.com",
-        ttl: 55,
-        type: "HTTPS",
-        flush: false,
-        data: {
-          priority: 1,
-          name: "test.alpn.com",
-          values: [{ key: "alpn", value: ["h2", "http/1.1", "h3"] }],
-        },
+        values: [{ key: "alpn", value: ["h2", "http/1.1", "h3"] }],
       },
-    ],
-  });
+    },
+  ]);
 
-  let { inRecord } = await new TRRDNSListener("test.alpn.com", {
+  let { inRecord } = await new DNSLookup("test.alpn.com", {
     type: Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
   });
 
@@ -164,30 +150,23 @@ add_task(async function testSortedAlpnH3() {
 });
 
 add_task(async function testSortedAlpnH2() {
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
-  Services.prefs.setIntPref("network.trr.mode", 3);
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${trrServer.port()}/dns-query`
-  );
-  await trrServer.registerDoHAnswers("test.alpn_2.com", "HTTPS", {
-    answers: [
-      {
+  await nativeDNS.addHTTPSRecords("test.alpn_2.com", [
+    {
+      name: "test.alpn_2.com",
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: {
+        priority: 1,
         name: "test.alpn_2.com",
-        ttl: 55,
-        type: "HTTPS",
-        flush: false,
-        data: {
-          priority: 1,
-          name: "test.alpn_2.com",
-          values: [{ key: "alpn", value: ["http/1.1", "h2"] }],
-        },
+        values: [{ key: "alpn", value: ["http/1.1", "h2"] }],
       },
-    ],
-  });
+    },
+  ]);
 
-  let { inRecord } = await new TRRDNSListener("test.alpn_2.com", {
+  let { inRecord } = await new DNSLookup("test.alpn_2.com", {
     type: Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
   });
 
@@ -211,7 +190,4 @@ add_task(async function testSortedAlpnH2() {
     expectedName: "test.alpn_2.com",
     expectedAlpn: "http/1.1",
   });
-
-  await trrServer.stop();
-  trrServer = null;
 });

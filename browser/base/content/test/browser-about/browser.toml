@@ -47,8 +47,6 @@ skip-if = [
   "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix && verify-standalone",
 ]
 
-["browser_aboutDialog_referrals.js"]
-
 ["browser_aboutNetError.js"]
 
 ["browser_aboutNetError_basicHttpAuth.js"]
@@ -124,8 +122,6 @@ support-files = [
 ["browser_aboutNetError_telemetry.js"]
 
 ["browser_aboutNetError_timeout.js"]
-
-["browser_aboutNetError_trr.js"]
 
 ["browser_aboutNetError_xfo_iframe.js"]
 https_first_disabled = true

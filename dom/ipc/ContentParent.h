@@ -73,9 +73,6 @@ class CrashReporterInitArgs;
 
 namespace mozilla {
 class PClipboardWriteRequestParent;
-#ifdef MOZ_WIDGET_ANDROID
-class ProcInfoParent;
-#endif
 class PRemoteSpellcheckEngineParent;
 
 #if defined(XP_LINUX) && defined(MOZ_SANDBOX)
@@ -367,10 +364,6 @@ class ContentParent final : public PContentParent,
   // been updated and so full reflows are in order.
   static void NotifyUpdatedFonts(bool aFullRebuild);
 
-#ifdef MOZ_CONTENT_ANALYSIS
-  mozilla::ipc::IPCResult RecvCreateClipboardContentAnalysis(
-      Endpoint<PClipboardContentAnalysisParent>&& aParentEndpoint);
-#endif
   mozilla::ipc::IPCResult RecvCreateGMPService();
 
   NS_DECL_CYCLE_COLLECTION_CLASS_AMBIGUOUS(ContentParent, nsIObserver)
@@ -764,11 +757,6 @@ class ContentParent final : public PContentParent,
   void AddShutdownBlockers();
   void RemoveShutdownBlockers();
 
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-  // Cached Mac sandbox params used when launching content processes.
-  static mozilla::StaticAutoPtr<std::vector<std::string>> sMacSandboxParams;
-#endif
-
   // aURIToLoad should always be provided, if available, to ensure compatibility
   // with GeckoView.
   mozilla::ipc::IPCResult CommonCreateWindow(
@@ -1126,21 +1114,6 @@ class ContentParent final : public PContentParent,
   mozilla::ipc::IPCResult RecvCreateAudioIPCConnection(
       CreateAudioIPCConnectionResolver&& aResolver);
 
-#if defined(MOZ_ML) && !defined(ANDROID)
-  // Points mHWInferenceKeepAlive at the live HWInference process, launching it
-  // if it is gone. Leaves it null once the restart budget is spent.
-  void EnsureHWInferenceConnection();
-
-  mozilla::ipc::IPCResult RecvAcquireHWInferenceProcess();
-
-#  ifdef MOZ_WEBSPEECH
-  mozilla::ipc::IPCResult RecvCreateSpeechRecognition(
-      Endpoint<hwinference::PSpeechRecognitionParent>&& aEndpoint);
-#  endif
-
-  mozilla::ipc::IPCResult RecvReleaseHWInferenceConnection();
-#endif  // MOZ_ML && !ANDROID
-
   already_AddRefed<extensions::PExtensionsParent> AllocPExtensionsParent();
 
 #ifdef MOZ_WEBRTC
@@ -1203,8 +1176,7 @@ class ContentParent final : public PContentParent,
   mozilla::ipc::IPCResult RecvRecordPageLoadEvent(
       mozilla::performance::pageload_event::PageloadEventData&&
           aPageLoadEventData,
-      const TimeStamp& aNavigationStartTime,
-      const MaybeDiscarded<BrowsingContext>& aBrowsingContext);
+      const TimeStamp& aNavigationStartTime);
   mozilla::ipc::IPCResult RecvRecordOrigin(const uint32_t& aMetricId,
                                            const nsACString& aOrigin);
   mozilla::ipc::IPCResult RecvReportContentBlockingLog(
@@ -1283,12 +1255,6 @@ class ContentParent final : public PContentParent,
   mozilla::ipc::IPCResult RecvAddOrRemovePageAwakeRequest(
       const MaybeDiscarded<BrowsingContext>& aContext,
       const bool& aShouldAddCount);
-
-#if defined(XP_WIN)
-  mozilla::ipc::IPCResult RecvGetModulesTrust(
-      ModuleIdentifiers&& aModIdents, bool aRunAtNormalPriority,
-      GetModulesTrustResolver&& aResolver);
-#endif  // defined(XP_WIN)
 
   mozilla::ipc::IPCResult RecvReportServiceWorkerShutdownProgress(
       uint32_t aShutdownStateId,
@@ -1390,11 +1356,6 @@ class ContentParent final : public PContentParent,
   // Notify the ContentChild to enable the input event prioritization when
   // initializing.
   void MaybeEnableRemoteInputEventQueue();
-
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-  void AppendSandboxParams(std::vector<std::string>& aArgs);
-  void AppendDynamicSandboxParams(std::vector<std::string>& aArgs);
-#endif
 
   mozilla::ipc::IPCResult RecvFOGData(ByteBuf&& buf);
 
@@ -1535,12 +1496,6 @@ class ContentParent final : public PContentParent,
   // they're attached to.
   const RefPtr<ThreadsafeContentParentHandle> mThreadsafeHandle;
 
-#if defined(MOZ_ML) && !defined(ANDROID)
-  // One keep-alive held for as long as this process has a connection.
-  uint32_t mHWInferenceConnections = 0;
-  RefPtr<mozilla::ipc::UtilityProcessKeepAlive> mHWInferenceKeepAlive;
-#endif  // MOZ_ML && !ANDROID
-
   // The process starts in the LAUNCHING state, and transitions to
   // ALIVE once it can accept IPC messages.  It remains ALIVE only
   // while remote content is being actively used from this process.
@@ -1585,10 +1540,6 @@ class ContentParent final : public PContentParent,
   // True if we already created a GMP service.
   uint8_t mGMPCreated : 1;
   // True if we already created the
-#ifdef MOZ_CONTENT_ANALYSIS
-  // ClipboardContentAnalysis actor
-  uint8_t mClipboardContentAnalysisCreated : 1;
-#endif
 
   bool mWasA11yEverActivated : 1 = false;
 
@@ -1602,10 +1553,6 @@ class ContentParent final : public PContentParent,
   // Dup of child's X socket, used to scope its resources to this
   // object instead of the child process's lifetime.
   UniqueFileHandle mChildXSocketFdDup;
-#endif
-
-#ifdef MOZ_WIDGET_ANDROID
-  RefPtr<ProcInfoParent> mProcInfoParent;
 #endif
 
   RefPtr<PProcessHangMonitorParent> mHangMonitorActor;
@@ -1643,13 +1590,6 @@ class ContentParent final : public PContentParent,
 
   RefPtr<mozilla::dom::ProcessMessageManager> mMessageManager;
 
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-  // When set to true, indicates that content processes should
-  // initialize their sandbox during startup instead of waiting
-  // for the SetProcessSandbox IPDL message.
-  static bool sEarlySandboxInit;
-#endif
-
   nsTHashSet<RefPtr<BrowsingContextGroup>> mGroups;
 
   // When we request a content process to load a document on our behalf, we'll
@@ -1678,14 +1618,6 @@ class ContentParent final : public PContentParent,
 
   bool mIsSignaledImpendingShutdown = false;
   bool mIsNotifiedShutdownSuccess = false;
-
-#ifdef MOZ_CONTENT_ANALYSIS
-  nsCOMPtr<nsIThread> mClipboardContentAnalysisThread;
-#endif
-
-#ifdef MOZ_WMF_CDM
-  RefPtr<nsIOriginsListLoadCallback> mOriginsListCallback;
-#endif
 };
 
 // Threadsafe handle object allowing off-main-thread code to get some

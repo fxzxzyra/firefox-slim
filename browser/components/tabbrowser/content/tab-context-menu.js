@@ -72,21 +72,6 @@ var TabContextMenu = {
           ],
         },
         {
-          name: "ai",
-          /*
-           * #context_askChatSummarize is the alt layout's flat summarize item;
-           * placed after the separator (hidden here) so #context_askChat keeps
-           * #context_aiSeparator as its next sibling, which buildTabMenu toggles
-           * together with the submenu.
-           */
-          items: [
-            "#context_askChat",
-            "#context_aiSeparator",
-            "#context_askChatSummarize",
-            "#context_createAITab",
-          ],
-        },
-        {
           name: "tab-tools",
           items: [
             ["#context_bookmarkSelectedTabs", "#context_bookmarkTab"],
@@ -103,8 +88,6 @@ var TabContextMenu = {
           items: [
             "#context_shareSelectedTabs",
             "#context_shareSelectedTabsSeparator",
-            "#context_sendTabToDevice",
-            "#context_sendTabToDeviceSeparator",
           ],
         },
         {
@@ -236,13 +219,6 @@ var TabContextMenu = {
               "#context_reverseSplitView",
             ],
             "#context_reopenInContainer",
-            /*
-             * The AI submenu separator is unused in this layout (the AI feature is
-             * the flat "Summarize Page" item in remembering-items), so reuse it
-             * as the divider after the open-and-organize group. Shown by the AI
-             * branch of updateContextMenu.
-             */
-            "#context_aiSeparator",
           ],
         },
         {
@@ -250,8 +226,6 @@ var TabContextMenu = {
           items: [
             ["#context_bookmarkSelectedTabs", "#context_bookmarkTab"],
             ["#context_addNote", "#context_editNote"],
-            "#context_askChatSummarize",
-            "#context_createAITab",
             "#context_tabToolsSeparator",
           ],
         },
@@ -266,8 +240,6 @@ var TabContextMenu = {
              */
             { selector: ".share-tab-url-item", optional: true },
             "#context_shareSelectedTabsSeparator",
-            "#context_sendTabToDevice",
-            "#context_sendTabToDeviceSeparator",
           ],
         },
         {
@@ -286,11 +258,6 @@ var TabContextMenu = {
             "#context_fullscreenAutohide",
             "#context_fullscreenExit",
           ],
-        },
-        {
-          /* Items that have no place in this layout and should always be hidden */
-          name: "unused",
-          items: ["#context_askChat"],
         },
         {
           /*
@@ -897,38 +864,6 @@ var TabContextMenu = {
     contextUnpinSelectedTabs.hidden =
       !this.contextTab.pinned || !this.multiselected;
 
-    // Build Ask Chat items. The classic layout shows the full ask-chat submenu
-    // (#context_askChat); the alt layout shows only a flat "Summarize Page" item
-    // (#context_askChatSummarize). Hide whichever one this layout doesn't use so
-    // a pref toggle reverses cleanly.
-    if (!AppConstants.MOZ_ML) {
-      document.getElementById("context_askChat").hidden = true;
-      document.getElementById("context_askChatSummarize").hidden = true;
-      document.getElementById("context_aiSeparator").hidden = true;
-    } else if (!this._altTabContextMenu) {
-      document.getElementById("context_askChatSummarize").hidden = true;
-      TabContextMenu.GenAI.buildTabMenu(
-        document.getElementById("context_askChat"),
-        this
-      );
-    } else {
-      document.getElementById("context_askChat").hidden = true;
-      // In the alt layout #context_aiSeparator is reused as the divider after
-      // the open-and-organize group, so keep it shown (the classic ask-chat
-      // path would otherwise hide it together with #context_askChat).
-      document.getElementById("context_aiSeparator").hidden = false;
-      TabContextMenu.GenAI.buildTabSummarizeItem(
-        document.getElementById("context_askChatSummarize"),
-        this
-      );
-    }
-
-    document.getElementById("context_createAITab").hidden =
-      !(AppConstants.MOZ_ML && TabContextMenu.AIWindowMenu.canShowAITabMenu(
-        window,
-        this.contextTabs.map(tab => tab.linkedBrowser.currentURI)
-      ));
-
     // Move Tab items
     let contextMoveTabOptions = document.getElementById(
       "context_moveTabOptions"
@@ -1107,9 +1042,7 @@ var TabContextMenu = {
     );
 
     const hideContentSharing =
-      !AppConstants.MOZ_FXA ||
-      !this.multiselected ||
-      !ContentSharingUtils.isEnabled;
+      true;
     contentSharingShareTabs.hidden = hideContentSharing;
     document.getElementById("context_shareSelectedTabsSeparator").hidden =
       hideContentSharing;
@@ -1155,18 +1088,6 @@ var TabContextMenu = {
 
     let selectAllTabs = document.getElementById("context_selectAllTabs");
     selectAllTabs.disabled = gBrowser.allTabsSelected();
-
-    if (AppConstants.MOZ_SERVICES_SYNC) {
-      gSync.updateTabContextMenu(aPopupMenu, this.contextTab);
-    }
-    if (this._altTabContextMenu) {
-      // gSync sets #context_sendTabToDevice's label dynamically (device / mobile
-      // / count), so the static data-alt-l10n-id mechanism can't own it; apply
-      // the alt wording here, after gSync.
-      document
-        .getElementById("context_sendTabToDevice")
-        .setAttribute("data-l10n-id", "tab-context-send-to-device2");
-    }
 
     let reopenInContainer = document.getElementById(
       "context_reopenInContainer"
@@ -1605,11 +1526,6 @@ XPCOMUtils.defineLazyPreferenceGetter(
 );
 
 ChromeUtils.defineESModuleGetters(TabContextMenu, {
-  AIWindow:
-    "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
-  AIWindowMenu:
-    "moz-src:///browser/components/aiwindow/ui/modules/AIWindowMenu.sys.mjs",
-  GenAI: "moz-src:///browser/components/genai/GenAI.sys.mjs",
   MenuSectionLayout: "resource:///modules/MenuSectionLayout.sys.mjs",
   MiniWindowManager:
     "moz-src:///browser/components/miniwindow/MiniWindowManager.sys.mjs",

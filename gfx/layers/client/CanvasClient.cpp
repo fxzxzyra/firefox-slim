@@ -34,15 +34,12 @@ void CanvasClient::UseTexture(TextureClient* const aTexture) {
       bool(aTexture->GetFlags() & TextureFlags::NON_PREMULTIPLIED);
   MOZ_ALWAYS_TRUE(isTextureNonPremult == isClientNonPremult);
 
-  bool changed = false;
-
   if (aTexture != mFrontBuffer) {
     if (!aTexture->IsSharedWithCompositor()) {
       if (!AddTextureClient(aTexture)) {
         return;
       }
     }
-    changed = true;
     mFrontBuffer = aTexture;
   }
 
@@ -53,17 +50,9 @@ void CanvasClient::UseTexture(TextureClient* const aTexture) {
   t->mFrameID = mFrameID;
 
   GetForwarder()->UseTextures(this, textures);
-  if (changed) {
-    aTexture->SyncWithObject(GetForwarder()->GetSyncObject());
-  }
 }
 
-static constexpr bool kIsWindows =
-#ifdef XP_WIN
-    true;
-#else
-    false;
-#endif
+static constexpr bool kIsWindows = false;
 
 RefPtr<TextureClient> CanvasClient::CreateTextureClientForCanvas(
     const gfx::SurfaceFormat aFormat, const gfx::IntSize aSize,

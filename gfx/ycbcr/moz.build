@@ -49,18 +49,12 @@ if CONFIG['CC_TYPE'] == 'clang-cl':
         SOURCES += [
             'yuv_row_win.cpp',
         ]
-elif CONFIG['OS_ARCH'] in ('Linux', 'SunOS', 'Darwin', 'DragonFly',
-                           'FreeBSD', 'NetBSD', 'OpenBSD'):
-    SOURCES += [
-        'yuv_row_posix.cpp',
-    ]
-    if CONFIG['INTEL_ARCHITECTURE']:
-        # yuv_row_posix.cpp provides SSE versions of the row functions on x86.
-        DEFINES['MOZ_YCBCR_ROW_SSE'] = True
-else:
-    SOURCES += [
-        'yuv_row_other.cpp',
-    ]
+SOURCES += [
+    'yuv_row_posix.cpp',
+]
+if CONFIG['INTEL_ARCHITECTURE']:
+    # yuv_row_posix.cpp provides SSE versions of the row functions on x86.
+    DEFINES['MOZ_YCBCR_ROW_SSE'] = True
 
 if CONFIG['TARGET_CPU'] == 'arm' and CONFIG['HAVE_ARM_NEON']:
     SOURCES += [

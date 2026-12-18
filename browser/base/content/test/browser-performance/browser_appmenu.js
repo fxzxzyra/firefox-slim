@@ -24,9 +24,8 @@ const EXPECTED_APPMENU_OPEN_REFLOWS = [
 ];
 
 add_task(async function () {
-  await ensureNoPreloadedBrowser();
+  await ensureBlankNewTabPage();
   await ensureAnimationsFinished();
-  await disableFxaBadge();
   await ensureSearchIconVisible();
 
   let textBoxRect = gURLBar

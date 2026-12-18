@@ -11,7 +11,6 @@
 
 namespace mozilla {
 
-class RemoteCDMParent;
 class RemoteMediaManagerParent;
 using mozilla::ipc::IPCResult;
 
@@ -28,8 +27,7 @@ class RemoteDecoderParent : public ShmemRecycleAllocator<RemoteDecoderParent>,
                       const CreateDecoderParams::OptionSet& aOptions,
                       nsISerialEventTarget* aManagerThread,
                       TaskQueue* aDecodeTaskQueue,
-                      const Maybe<uint64_t>& aMediaEngineId,
-                      Maybe<TrackingId> aTrackingId, RemoteCDMParent* aCDM);
+                      Maybe<TrackingId> aTrackingId);
 
   // PRemoteDecoderParent
   virtual IPCResult RecvConstruct(ConstructResolver&& aResolver) = 0;
@@ -47,8 +45,6 @@ class RemoteDecoderParent : public ShmemRecycleAllocator<RemoteDecoderParent>,
   virtual ~RemoteDecoderParent();
 
   bool OnManagerThread();
-
-  bool IsMediaEngineIdAllowed() const;
 
   // Rejects any in-flight IPC resolvers with NS_ERROR_DOM_MEDIA_CANCELED and
   // disconnects the matching MozPromiseRequestHolders so that their ThenValues
@@ -69,11 +65,7 @@ class RemoteDecoderParent : public ShmemRecycleAllocator<RemoteDecoderParent>,
   const CreateDecoderParams::OptionSet mOptions;
   const RefPtr<TaskQueue> mDecodeTaskQueue;
   RefPtr<MediaDataDecoder> mDecoder;
-  const RefPtr<RemoteCDMParent> mCDM;
   const Maybe<TrackingId> mTrackingId;
-
-  // Only be used on Windows when the media engine playback is enabled.
-  const Maybe<uint64_t> mMediaEngineId;
 
   bool mInitAttempted = false;
   bool mShutdown = false;

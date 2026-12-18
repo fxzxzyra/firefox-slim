@@ -32,14 +32,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include <csi_platform.h>
 #include <sys/types.h>
-#ifdef WIN32
-#include <winsock2.h>
-#else
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <strings.h>
-#endif
 #include <string.h>
 #include <assert.h>
 #include <ctype.h>
@@ -623,4 +619,3 @@ nr_ice_peer_ctx_parse_global_attributes(nr_ice_peer_ctx *pctx, char **attrs, int
     free(ice_option_tag);
     return(_status);
 }
-

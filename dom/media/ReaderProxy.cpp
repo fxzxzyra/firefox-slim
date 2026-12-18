@@ -223,16 +223,6 @@ void ReaderProxy::SetCanonicalDuration(
   aCanonical.ConnectMirror(&mDuration);
 }
 
-void ReaderProxy::UpdateMediaEngineId(uint64_t aMediaEngineId) {
-  MOZ_ASSERT(mOwnerThread->IsCurrentThreadIn());
-  nsCOMPtr<nsIRunnable> r = NewRunnableMethod<uint64_t>(
-      "MediaFormatReader::UpdateMediaEngineId", mReader,
-      &MediaFormatReader::UpdateMediaEngineId, aMediaEngineId);
-  nsresult rv = mReader->OwnerThread()->Dispatch(r.forget());
-  MOZ_DIAGNOSTIC_ASSERT(NS_SUCCEEDED(rv));
-  (void)rv;
-}
-
 RefPtr<SetCDMPromise> ReaderProxy::SetCDMProxy(CDMProxy* aProxy) {
   return InvokeAsync<RefPtr<CDMProxy>>(mReader->OwnerThread(), mReader.get(),
                                        __func__,

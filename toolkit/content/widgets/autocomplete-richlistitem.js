@@ -7,11 +7,6 @@
 // This is loaded into all XUL windows. Wrap in a block to prevent
 // leaking to window scope.
 {
-#ifdef MOZ_PASSWORD_MANAGER
-  const { LoginHelper } = ChromeUtils.importESModule(
-    "resource://gre/modules/LoginHelper.sys.mjs"
-  );
-#endif
 
 
   MozElements.MozAutocompleteRichlistitem = class MozAutocompleteRichlistitem extends (
@@ -516,119 +511,10 @@
     [Ci.nsIDOMXULSelectControlItemElement]
   );
 
-#ifdef MOZ_PASSWORD_MANAGER
-  class MozAutocompleteRichlistitemInsecureWarning
-    extends MozElements.MozAutocompleteRichlistitem
-  {
-    constructor() {
-      super();
-
-      this.addEventListener("click", event => {
-        if (event.button != 0) {
-          return;
-        }
-
-        let comment = this.getAttribute("ac-comment");
-        if (comment && JSON.parse(comment)?.noLearnMore) {
-          return;
-        }
-
-        let baseURL = Services.urlFormatter.formatURLPref(
-          "app.support.baseURL"
-        );
-        window.openTrustedLinkIn(baseURL + "insecure-password", "tab", {
-          relatedToCurrent: true,
-        });
-      });
-    }
-
-    connectedCallback() {
-      if (this.delayConnectedCallback()) {
-        return;
-      }
-
-      super.connectedCallback();
-
-      // Unlike other autocomplete items, the height of the insecure warning
-      // increases by wrapping. So "forceHandleUnderflow" is for container to
-      // recalculate an item's height and width.
-      this.classList.add("forceHandleUnderflow");
-    }
-
-    static get inheritedAttributes() {
-      return {
-        ".ac-type-icon": "selected,current,type",
-        ".ac-site-icon": "src=image,selected,type",
-        ".ac-title-text": "selected",
-        ".ac-separator": "selected,type",
-        ".ac-url": "selected",
-        ".ac-url-text": "selected",
-      };
-    }
-
-    static get markup() {
-      return `
-      <image class="ac-type-icon"/>
-      <image class="ac-site-icon"/>
-      <vbox class="ac-title" align="left">
-        <description class="ac-text-overflow-container">
-          <description class="ac-title-text"/>
-        </description>
-      </vbox>
-      <hbox class="ac-separator" align="center">
-        <description class="ac-separator-text" value="—"/>
-      </hbox>
-      <hbox class="ac-url" align="center">
-        <description class="ac-text-overflow-container">
-          <description class="ac-url-text"/>
-        </description>
-      </hbox>
-    `;
-    }
-  }
-#endif
 
 
-#ifdef MOZ_PASSWORD_MANAGER
-  class MozAutocompleteRichlistitemLoginsFooter
-    extends MozElements.MozAutocompleteRichlistitem {}
-#endif
 
 
-#ifdef MOZ_PASSWORD_MANAGER
-  class MozAutocompleteImportableLearnMoreRichlistitem
-    extends MozElements.MozAutocompleteRichlistitem
-  {
-    constructor() {
-      super();
-      MozXULElement.insertFTLIfNeeded("toolkit/main-window/autocomplete.ftl");
-    }
-
-    static get markup() {
-      return `
-      <image class="ac-type-icon"/>
-      <image class="ac-site-icon"/>
-      <vbox class="ac-title" align="left">
-        <description class="ac-text-overflow-container">
-          <description class="ac-title-text"
-                       data-l10n-id="autocomplete-import-learn-more"/>
-        </description>
-      </vbox>
-      <hbox class="ac-separator" align="center">
-        <description class="ac-separator-text" value="—"/>
-      </hbox>
-      <hbox class="ac-url" align="center">
-        <description class="ac-text-overflow-container">
-          <description class="ac-url-text"/>
-        </description>
-      </hbox>
-    `;
-    }
-
-    // Override to avoid clearing out fluent description.
-    _setUpDescription() {}
-  }
-#endif
 
 
   class MozAutocompleteTwoLineRichlistitem extends MozElements.MozRichlistitem {
@@ -695,29 +581,6 @@
     handleOverUnderflow() {}
   }
 
-#ifdef MOZ_PASSWORD_MANAGER
-  class MozAutocompleteLoginRichlistitem extends MozAutocompleteTwoLineRichlistitem {
-    connectedCallback() {
-      super.connectedCallback();
-      this.firstChild.classList.add("ac-login-item");
-    }
-
-    onSecondaryAction() {
-      const comment = JSON.parse(this.getAttribute("ac-comment"));
-      LoginHelper.openPasswordManager(window, {
-        loginGuid: comment?.guid,
-      });
-    }
-
-    static get inheritedAttributes() {
-      return {
-        // getLabelAt:
-        ".line1-label": "text=ac-label",
-        ".ac-site-icon": "src=ac-image",
-      };
-    }
-  }
-#endif
 
 
   // This type has an action that is triggered when activated. The comment
@@ -771,101 +634,8 @@
     }
   }
 
-#ifdef MOZ_PASSWORD_MANAGER
-  class MozAutocompleteGeneratedPasswordRichlistitem extends MozAutocompleteTwoLineRichlistitem {
-    constructor() {
-      super();
-
-      // Line 2 and line 3 both display text with a different line-height than
-      // line 1 but we want the line-height to be the same so we wrap the text
-      // in <span> and only adjust the line-height via font CSS properties on them.
-      this.generatedPasswordText = document.createElement("span");
-
-      this.line3Text = document.createElement("span");
-      this.line3 = document.createElement("div");
-      this.line3.className = "label-row generated-password-autosave";
-      this.line3.append(this.line3Text);
-    }
-
-    get _autoSaveString() {
-      if (!this.__autoSaveString) {
-        let brandShorterName = Services.strings
-          .createBundle("chrome://branding/locale/brand.properties")
-          .GetStringFromName("brandShorterName");
-        this.__autoSaveString = Services.strings
-          .createBundle("chrome://passwordmgr/locale/passwordmgr.properties")
-          .formatStringFromName("generatedPasswordWillBeSaved", [
-            brandShorterName,
-          ]);
-      }
-      return this.__autoSaveString;
-    }
-
-    _adjustAcItem() {
-      let { generatedPassword, willAutoSaveGeneratedPassword } = JSON.parse(
-        this.getAttribute("ac-comment")
-      );
-      let line2Label = this.querySelector(".line2-label");
-      line2Label.textContent = "";
-      this.generatedPasswordText.textContent = generatedPassword;
-      line2Label.append(this.generatedPasswordText);
-
-      if (willAutoSaveGeneratedPassword) {
-        this.line3Text.textContent = this._autoSaveString;
-        this.querySelector(".labels-wrapper").append(this.line3);
-      } else {
-        this.line3.remove();
-      }
-
-      super._adjustAcItem();
-    }
-  }
-#endif
 
 
-#ifdef MOZ_PASSWORD_MANAGER
-  class MozAutocompleteImportableLoginsRichlistitem extends MozAutocompleteTwoLineRichlistitem {
-    constructor() {
-      super();
-      MozXULElement.insertFTLIfNeeded("toolkit/main-window/autocomplete.ftl");
-    }
-
-    static get inheritedAttributes() {
-      return {
-        // getLabelAt:
-        ".line1-label": "text=ac-label",
-      };
-    }
-
-    static get markup() {
-      return `
-      <div xmlns="http://www.w3.org/1999/xhtml"
-           xmlns:xul="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
-           class="two-line-wrapper">
-        <xul:image class="ac-site-icon" />
-        <div class="labels-wrapper">
-          <div class="label-row line1-label" data-l10n-name="line1" />
-          <div class="label-row line2-label" data-l10n-name="line2" />
-        </div>
-      </div>
-    `;
-    }
-
-    _adjustAcItem() {
-      super._adjustAcItem();
-      document.l10n.setAttributes(
-        this.querySelector(".labels-wrapper"),
-        `autocomplete-import-logins-${this.getAttribute("ac-value")}`,
-        {
-          host: JSON.parse(this.getAttribute("ac-comment")).hostname.replace(
-            /^www\./,
-            ""
-          ),
-        }
-      );
-    }
-  }
-#endif
 
 
   customElements.define(
@@ -876,26 +646,8 @@
     }
   );
 
-#ifdef MOZ_PASSWORD_MANAGER
-  customElements.define(
-    "autocomplete-richlistitem-insecure-warning",
-    MozAutocompleteRichlistitemInsecureWarning,
-    {
-      extends: "richlistitem",
-    }
-  );
-#endif
 
 
-#ifdef MOZ_PASSWORD_MANAGER
-  customElements.define(
-    "autocomplete-richlistitem-logins-footer",
-    MozAutocompleteRichlistitemLoginsFooter,
-    {
-      extends: "richlistitem",
-    }
-  );
-#endif
 
 
   customElements.define(
@@ -914,15 +666,6 @@
     }
   );
 
-#ifdef MOZ_PASSWORD_MANAGER
-  customElements.define(
-    "autocomplete-login-richlistitem",
-    MozAutocompleteLoginRichlistitem,
-    {
-      extends: "richlistitem",
-    }
-  );
-#endif
 
 
   customElements.define(
@@ -933,36 +676,9 @@
     }
   );
 
-#ifdef MOZ_PASSWORD_MANAGER
-  customElements.define(
-    "autocomplete-generated-password-richlistitem",
-    MozAutocompleteGeneratedPasswordRichlistitem,
-    {
-      extends: "richlistitem",
-    }
-  );
-#endif
 
 
-#ifdef MOZ_PASSWORD_MANAGER
-  customElements.define(
-    "autocomplete-importable-learn-more-richlistitem",
-    MozAutocompleteImportableLearnMoreRichlistitem,
-    {
-      extends: "richlistitem",
-    }
-  );
-#endif
 
 
-#ifdef MOZ_PASSWORD_MANAGER
-  customElements.define(
-    "autocomplete-importable-logins-richlistitem",
-    MozAutocompleteImportableLoginsRichlistitem,
-    {
-      extends: "richlistitem",
-    }
-  );
-#endif
 
 }

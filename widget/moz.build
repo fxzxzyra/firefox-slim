@@ -53,54 +53,13 @@ XPCOM_MANIFESTS += [
     "components.conf",
 ]
 
-if toolkit in ("android", "cocoa", "gtk", "uikit", "windows"):
-    DIRS += [toolkit]
+DIRS += [toolkit]
 
-if toolkit == "cocoa":
-    XPIDL_SOURCES += [
-        "nsICocoaAppShellTestUtils.idl",
-        "nsIMacDockSupport.idl",
-        "nsIMacFinderProgress.idl",
-        "nsIMacSharingService.idl",
-        "nsIMacUserActivityUpdater.idl",
-        "nsIMacWebAppUtils.idl",
-        "nsIStandaloneNativeMenu.idl",
-        "nsITaskbarProgress.idl",
-        "nsITouchBarHelper.idl",
-        "nsITouchBarInput.idl",
-        "nsITouchBarUpdater.idl",
-    ]
-elif toolkit == "gtk":
-    XPIDL_SOURCES += [
-        "nsIApplicationChooser.idl",
-        "nsIGtkTaskbarProgress.idl",
-        "nsITaskbarProgress.idl",
-    ]
-elif toolkit == "windows":
-    XPIDL_SOURCES += [
-        "nsIJumpListBuilder.idl",
-        "nsIPrintSettingsWin.idl",
-        "nsITaskbarOverlayIconController.idl",
-        "nsITaskbarPreview.idl",
-        "nsITaskbarPreviewButton.idl",
-        "nsITaskbarPreviewController.idl",
-        "nsITaskbarProgress.idl",
-        "nsITaskbarTabPreview.idl",
-        "nsITaskbarWindowPreview.idl",
-        "nsIWindowsUIUtils.idl",
-        "nsIWinTaskbar.idl",
-    ]
-elif toolkit in ("android", "uikit"):
-    XPIDL_SOURCES += [
-        "nsIGeckoViewBridge.idl",
-    ]
-
-    EXPORTS.mozilla.widget += [
-        "EventDispatcherBase.h",
-    ]
-    UNIFIED_SOURCES += [
-        "EventDispatcherBase.cpp",
-    ]
+XPIDL_SOURCES += [
+    "nsIApplicationChooser.idl",
+    "nsIGtkTaskbarProgress.idl",
+    "nsITaskbarProgress.idl",
+]
 
 TEST_DIRS += ["tests", "tests/gtest"]
 
@@ -299,21 +258,19 @@ UNIFIED_SOURCES += [
     "WidgetUtils.cpp",
 ]
 
-if CONFIG["OS_ARCH"] == "Linux":
-    EXPORTS.mozilla.widget += ["LSBUtils.h"]
-    SOURCES += ["LSBUtils.cpp"]
+EXPORTS.mozilla.widget += ["LSBUtils.h"]
+SOURCES += ["LSBUtils.cpp"]
 
-if toolkit in ("cocoa", "gtk"):
-    UNIFIED_SOURCES += [
-        "nsCUPSShim.cpp",
-        "nsPrinterCUPS.cpp",
-        "nsPrinterListCUPS.cpp",
-    ]
-    SOURCE_HEADERS += [
-        "nsCUPSShim.h",
-        "nsPrinterCUPS.h",
-        "nsPrinterListCUPS.h",
-    ]
+UNIFIED_SOURCES += [
+    "nsCUPSShim.cpp",
+    "nsPrinterCUPS.cpp",
+    "nsPrinterListCUPS.cpp",
+]
+SOURCE_HEADERS += [
+    "nsCUPSShim.h",
+    "nsPrinterCUPS.h",
+    "nsPrinterListCUPS.h",
+]
 
 # nsIWidget.cpp needs to be built separately because of name clashes in the OS X headers
 # nsBaseDragService.cpp moved out of UNIFIED to fix xgill crash (bug 1259850) after moving widget/ContentHelper -> apz/util/TouchActionHelper
@@ -340,13 +297,12 @@ if toolkit in {"gtk", "cocoa", "windows"}:
         "nsBaseColorPicker.cpp",
     ]
 
-if toolkit in ("gtk", "windows", "cocoa", "uikit", "android"):
-    UNIFIED_SOURCES += [
-        "nsNativeTheme.cpp",
-    ]
-    SOURCE_HEADERS += [
-        "nsNativeTheme.h",
-    ]
+UNIFIED_SOURCES += [
+    "nsNativeTheme.cpp",
+]
+SOURCE_HEADERS += [
+    "nsNativeTheme.h",
+]
 
 DEFINES["MOZ_CROSS_PROCESS_IME"] = True
 
@@ -367,39 +323,13 @@ LOCAL_INCLUDES += [
 ]
 
 # We use the CUPS headers on Cocoa and GTK, but on GTK we don't depend on there being system headers.
-if toolkit == "gtk":
-    LOCAL_INCLUDES += ["/third_party/cups/include"]
+LOCAL_INCLUDES += ["/third_party/cups/include"]
 
-if toolkit == "windows":
-    IPDL_SOURCES = [
-        "headless/HeadlessWidgetTypes.ipdlh",
-        "windows/PCompositorWidget.ipdl",
-        "windows/PlatformWidgetTypes.ipdlh",
-    ]
-elif CONFIG["MOZ_WIDGET_TOOLKIT"] == "gtk":
-    IPDL_SOURCES = [
-        "gtk/PCompositorWidget.ipdl",
-        "gtk/PlatformWidgetTypes.ipdlh",
-        "headless/HeadlessWidgetTypes.ipdlh",
-    ]
-elif toolkit == "android":
-    IPDL_SOURCES = [
-        "android/PCompositorWidget.ipdl",
-        "android/PlatformWidgetTypes.ipdlh",
-        "headless/HeadlessWidgetTypes.ipdlh",
-    ]
-elif toolkit == "cocoa":
-    IPDL_SOURCES = [
-        "cocoa/PCompositorWidget.ipdl",
-        "cocoa/PlatformWidgetTypes.ipdlh",
-        "headless/HeadlessWidgetTypes.ipdlh",
-    ]
-else:
-    IPDL_SOURCES = [
-        "generic/PCompositorWidget.ipdl",
-        "generic/PlatformWidgetTypes.ipdlh",
-        "headless/HeadlessWidgetTypes.ipdlh",
-    ]
+IPDL_SOURCES = [
+    "gtk/PCompositorWidget.ipdl",
+    "gtk/PlatformWidgetTypes.ipdlh",
+    "headless/HeadlessWidgetTypes.ipdlh",
+]
 
 IPDL_SOURCES += [
     "LookAndFeelTypes.ipdlh",
@@ -421,8 +351,7 @@ if CONFIG["ENABLE_TESTS"]:
 
 FINAL_LIBRARY = "xul"
 
-if CONFIG["MOZ_WIDGET_TOOLKIT"] == "gtk":
-    CXXFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]
+CXXFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]
 if CONFIG["MOZ_WAYLAND"]:
     CXXFLAGS += CONFIG["MOZ_WAYLAND_CFLAGS"]
 
@@ -452,14 +381,3 @@ SOURCE_HEADERS += [
     "ThemeColors.h",
     "TouchResampler.h",
 ]
-
-if CONFIG["MOZ_CONTENT_ANALYSIS"]:
-    EXPORTS.mozilla += [
-        "ClipboardContentAnalysisChild.h",
-        "ClipboardContentAnalysisParent.h",
-    ]
-    UNIFIED_SOURCES += [
-        "ClipboardContentAnalysisChild.cpp",
-        "ClipboardContentAnalysisParent.cpp",
-    ]
-    IPDL_SOURCES += ["PClipboardContentAnalysis.ipdl"]

@@ -103,8 +103,7 @@ def main():
     examples = """examples:
   python dom/media/tools/checkGmpBalrog.py widevine 133.0
   python dom/media/tools/checkGmpBalrog.py widevine 133.0 --target Darwin_aarch64-gcc3 Darwin_x86_64-gcc3
-  python dom/media/tools/checkGmpBalrog.py --url http://localhost:8080 openh264 125.0
-  python dom/media/tools/checkGmpBalrog.py widevine_l1 115.14.0 --staging --channel nightly beta"""
+  python dom/media/tools/checkGmpBalrog.py --url http://localhost:8080 openh264 125.0"""
 
     parser = argparse.ArgumentParser(
         description="Check Balrog XML for GMP plugin updates",
@@ -113,7 +112,7 @@ def main():
     )
     parser.add_argument(
         "plugin",
-        help="which plugin: openh264, widevine, widevine_l1",
+        help="which plugin: openh264, widevine",
     )
     parser.add_argument("version", help="version of Firefox")
     parser.add_argument(
@@ -220,8 +219,6 @@ def main():
         plugin = "gmp-gmpopenh264"
     elif args.plugin == "widevine":
         plugin = "gmp-widevinecdm"
-    elif args.plugin == "widevine_l1":
-        plugin = "gmp-widevinecdm-l1"
     else:
         parser.error("plugin not recognized")
         return

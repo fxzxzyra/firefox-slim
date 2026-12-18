@@ -2,8 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-
 import {
   classMap,
   html,
@@ -22,12 +20,7 @@ import "chrome://browser/content/sidebar/sidebar-pins-promo.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
-#ifdef MOZ_BROWSER_MESSAGING
-  ASRouter: "resource:///modules/asrouter/ASRouter.sys.mjs",
-#endif
-
   ShortcutUtils: "resource://gre/modules/ShortcutUtils.sys.mjs",
-  GenAI: "moz-src:///browser/components/genai/GenAI.sys.mjs",
 });
 
 /**
@@ -59,10 +52,7 @@ export default class SidebarMain extends MozLitElement {
 
   get fluentStrings() {
     if (!this._fluentStrings) {
-      this._fluentStrings = new Localization(
-        ["browser/sidebar.ftl", "preview/genai.ftl"],
-        true
-      );
+      this._fluentStrings = new Localization(["browser/sidebar.ftl"], true);
     }
     return this._fluentStrings;
   }
@@ -71,7 +61,7 @@ export default class SidebarMain extends MozLitElement {
    * If `true`: On the next render, update the active launcher button to the
    * one that matches the open panel.
    */
-#literal   #shouldUpdateActiveButton = false;
+  #shouldUpdateActiveButton = false;
 
   constructor() {
     super();
@@ -80,12 +70,6 @@ export default class SidebarMain extends MozLitElement {
     this.open = window.SidebarController.isOpen;
     this.contextMenuTarget = null;
     this.expanded = false;
-#ifdef MOZ_BROWSER_MESSAGING
-    this.clickCounts = {
-      genai: 0,
-      totalToolsMinusGenai: 0,
-    };
-#endif
 
     this.shouldShowOverflowButton = false;
     this.overflowMenuOpen = false;
@@ -101,13 +85,6 @@ export default class SidebarMain extends MozLitElement {
       shortcutId: "viewBookmarksSidebarKb",
       openl10nId: "sidebar-menu-open-bookmarks-tooltip",
       close10nId: "sidebar-menu-close-bookmarks-tooltip",
-    },
-    viewGenaiChatSidebar: {
-      shortcutId: "viewGenaiChatSidebarKb",
-      openl10nId: "sidebar-menu-open-ai-chatbot-tooltip-generic",
-      close10nId: "sidebar-menu-close-ai-chatbot-tooltip-generic",
-      openProviderl10nId: "sidebar-menu-open-ai-chatbot-provider-tooltip",
-      closeProviderl10nId: "sidebar-menu-close-ai-chatbot-provider-tooltip",
     },
   };
 
@@ -410,18 +387,7 @@ export default class SidebarMain extends MozLitElement {
       .forEach(node => node.remove());
 
     const menuBuilders = {
-      aichat: async () => {
-        if (
-          AppConstants.MOZ_ML &&
-          Services.prefs.getBoolPref("browser.ml.chat.page")
-        ) {
-          await lazy.GenAI.buildAskChatMenu(this._contextMenu, {
-            browser: window.gBrowser.selectedBrowser,
-            selectionInfo: null,
-            source: "tool",
-          });
-        }
-      },
+      aichat: async () => {},
     };
 
     const builder = menuBuilders[toolId];
@@ -665,28 +631,6 @@ export default class SidebarMain extends MozLitElement {
     }
   };
 
-#ifdef MOZ_BROWSER_MESSAGING
-  async checkShouldShowCalloutSurveys(view) {
-
-    if (view == "viewGenaiChatSidebar") {
-      this.clickCounts.genai++;
-    } else {
-      this.clickCounts.totalToolsMinusGenai++;
-    }
-
-    await lazy.ASRouter.waitForInitialized;
-    lazy.ASRouter.sendTriggerMessage({
-      browser: window.gBrowser.selectedBrowser,
-      id: "sidebarToolOpened",
-      context: {
-        view,
-        clickCounts: this.clickCounts,
-      },
-    });
-  }
-#endif
-
-
   /**
    * Focus the active item in the button group.
    *
@@ -700,24 +644,11 @@ export default class SidebarMain extends MozLitElement {
 
   async showView(view, triggerNode) {
     this._openTabsPreview?.hide();
-#ifdef MOZ_BROWSER_MESSAGING
-    const { currentID, toolsAndExtensions } = window.SidebarController;
-    let isToolOpening =
-      (!currentID || (currentID && currentID !== view)) &&
-      toolsAndExtensions.has(view);
-#endif
     window.SidebarController.recordIconClick(view, this.expanded);
     window.SidebarController.toggle(view, triggerNode);
     if (view === "viewCustomizeSidebar") {
       Glean.sidebarCustomize.iconClick.record();
     }
-#ifdef MOZ_BROWSER_MESSAGING
-    if (isToolOpening) {
-      await this.checkShouldShowCalloutSurveys(view);
-
-    }
-#endif
-
   }
 
   enabledToolsAndExtensionsCount() {
@@ -787,15 +718,6 @@ export default class SidebarMain extends MozLitElement {
   }
 
   getEntrypointValues(action) {
-    let providerInfo;
-    if (AppConstants.MOZ_ML && action.view === "viewGenaiChatSidebar") {
-      providerInfo = lazy.GenAI.currentChatProviderInfo;
-      action.iconUrl = providerInfo.iconUrl;
-      // Sets the tooltip text for the action based on the chatbot provider's name.
-      // This tooltip text is also used to set the action label
-      action.tooltiptext = providerInfo.name;
-    }
-
     if (action.disabled || action.hidden) {
       return null;
     }
@@ -815,17 +737,6 @@ export default class SidebarMain extends MozLitElement {
       const { shortcutId, openl10nId, close10nId } = tooltipInfo;
       let l10nId = isActiveView ? close10nId : openl10nId;
       let tooltipData = {};
-
-      if (AppConstants.MOZ_ML && action.view === "viewGenaiChatSidebar") {
-        const provider = providerInfo?.name;
-
-        if (provider) {
-          tooltipData.provider = provider;
-          l10nId = isActiveView
-            ? tooltipInfo.closeProviderl10nId
-            : tooltipInfo.openProviderl10nId;
-        }
-      }
 
       if (shortcutId) {
         const shortcut = lazy.ShortcutUtils.prettifyShortcut(

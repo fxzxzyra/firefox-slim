@@ -9,10 +9,6 @@ SharedLibrary("mozsandbox")
 
 # Depend on mozglue if and only if it's a shared library;
 # this needs to match mozglue/build/moz.build:
-if CONFIG["OS_TARGET"] == "Android":
-    USE_LIBS += [
-        "mozglue",
-    ]
 
 USE_LIBS += [
     # For PR_GetEnv
@@ -168,11 +164,9 @@ LOCAL_INCLUDES += ["/nsprpub"]
 LOCAL_INCLUDES += ["/mozglue/baseprofiler/core/"]
 LOCAL_INCLUDES += ["/tools/profiler"]
 
-if CONFIG["OS_TARGET"] != "Android":
-    # Needed for clock_gettime with glibc < 2.17:
-    OS_LIBS += [
-        "rt",
-    ]
+OS_LIBS += [
+    "rt",
+]
 
 DIRS += [
     "broker",

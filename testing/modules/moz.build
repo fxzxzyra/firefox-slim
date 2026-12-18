@@ -37,3 +37,9 @@ with Files("tests/xpcshell/**"):
 
 with Files("tests/browser/**"):
     BUG_COMPONENT = ("Testing", "General")
+
+# Used only by printing tests and the reftest PDF comparison harness.
+TESTING_JS_MODULES.pdfjs += [
+    "pdfjs/pdf.mjs",
+    "pdfjs/pdf.worker.mjs",
+]

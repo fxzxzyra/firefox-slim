@@ -20,7 +20,6 @@
 #include "mozilla/dom/XRSystem.h"
 #include "mozilla/ipc/Endpoint.h"
 #include "mozilla/layers/CompositorThread.h"  // for CompositorThread
-#include "mozilla/layers/SyncObject.h"
 #include "mozilla/layers/TextureForwarder.h"
 #include "nsContentUtils.h"
 #include "nsGlobalWindowInner.h"

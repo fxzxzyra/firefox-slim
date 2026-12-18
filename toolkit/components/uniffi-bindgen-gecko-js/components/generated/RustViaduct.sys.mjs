@@ -33,21 +33,6 @@ export var UnitTestObjs = {
     uniffiObjectPtr,
 };
 /**
- * Allow non-HTTPS requests to the emulator loopback URL
- */
-export function allowAndroidEmulatorLoopback() {
-   
-const result = UniFFIScaffolding.callSync(
-    30, // uniffi_viaduct_fn_func_allow_android_emulator_loopback
-)
-return handleRustResult(
-    result,
-    (result) => undefined,
-    null,
-)
-}
-
-/**
  * Clear all OHTTP channel configurations
  */
 export function clearOhttpChannels() {

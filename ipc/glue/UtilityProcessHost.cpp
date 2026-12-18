@@ -16,30 +16,8 @@
 #include "mozilla/StaticPrefs_general.h"
 #include "nsXULAppAPI.h"
 
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-#  include "mozilla/Sandbox.h"
-#endif
-
 #if defined(XP_LINUX) && defined(MOZ_SANDBOX)
 #  include "mozilla/SandboxBrokerPolicyFactory.h"
-#endif
-
-#if defined(XP_WIN)
-#  include "mozilla/WinDllServices.h"
-#endif  // defined(XP_WIN)
-
-#if defined(MOZ_WMF_CDM) && defined(MOZ_SANDBOX) && !defined(MOZ_ASAN)
-#  define MOZ_WMF_CDM_LPAC_SANDBOX true
-#endif
-
-#ifdef MOZ_WMF_CDM_LPAC_SANDBOX
-#  include "GMPServiceParent.h"
-#  include "mozilla/dom/KeySystemNames.h"
-#  include "mozilla/GeckoArgs.h"
-#  include "mozilla/MFMediaEngineUtils.h"
-#  include "mozilla/StaticPrefs_media.h"
-#  include "nsIFile.h"
-#  include "sandboxBroker.h"
 #endif
 
 #include "ProfilerParent.h"
@@ -50,12 +28,6 @@ namespace mozilla::ipc {
 LazyLogModule gUtilityProcessLog("utilityproc");
 #define LOGD(...) MOZ_LOG(gUtilityProcessLog, LogLevel::Debug, (__VA_ARGS__))
 
-#ifdef MOZ_WMF_CDM_LPAC_SANDBOX
-#  define WMF_LOG(msg, ...)                     \
-    MOZ_LOG(gMFMediaEngineLog, LogLevel::Debug, \
-            ("UtilityProcessHost=%p, " msg, this, ##__VA_ARGS__))
-#endif
-
 UtilityProcessHost::UtilityProcessHost(SandboxingKind aSandbox,
                                        RefPtr<Listener> aListener)
     : GeckoChildProcessHost(GeckoProcessType_Utility),
@@ -65,9 +37,6 @@ UtilityProcessHost::UtilityProcessHost(SandboxingKind aSandbox,
   LOGD("[%p] UtilityProcessHost::UtilityProcessHost sandboxingKind=%" PRIu64,
        this, aSandbox);
 
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-  mDisableOSActivityMode = IsUtilitySandboxEnabled(aSandbox);
-#endif
 #if defined(MOZ_SANDBOX)
   mUtilitySandbox = aSandbox;
 #endif
@@ -100,10 +69,6 @@ bool UtilityProcessHost::Launch(geckoargs::ChildProcessArgs aExtraOpts) {
     return false;
   }
   mPrefSerializer->AddSharedPrefCmdLineArgs(*this, aExtraOpts);
-
-#ifdef MOZ_WMF_CDM_LPAC_SANDBOX
-  EnsureWidevineL1PathForSandbox(aExtraOpts);
-#endif
 
   mLaunchPhase = LaunchPhase::Waiting;
 
@@ -192,13 +157,6 @@ void UtilityProcessHost::InitAfterConnect(bool aSucceeded) {
             GetActor()->OtherPid());
         break;
 
-#  if defined(MOZ_ML) && !defined(ANDROID)
-      case SandboxingKind::HW_INFERENCE:
-        policy = SandboxBrokerPolicyFactory::GetHWInferencePolicy(
-            GetActor()->OtherPid());
-        break;
-#  endif  // MOZ_ML && !ANDROID
-
       default:
         MOZ_ASSERT(false, "Invalid SandboxingKind");
         break;
@@ -216,10 +174,6 @@ void UtilityProcessHost::InitAfterConnect(bool aSucceeded) {
 #endif  // XP_LINUX && MOZ_SANDBOX
 
   bool isReadyForBackgroundProcessing = false;
-#if defined(XP_WIN)
-  RefPtr<DllServices> dllSvc(DllServices::Get());
-  isReadyForBackgroundProcessing = dllSvc->IsReadyForBackgroundProcessing();
-#endif
 
   (void)GetActor()->SendInit(brokerFd, Telemetry::CanRecordReleaseData(),
                              isReadyForBackgroundProcessing);
@@ -380,71 +334,5 @@ void UtilityProcessHost::RejectPromise(LaunchError err) {
 
   mLaunchCompleted = true;
 }
-
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-bool UtilityProcessHost::FillMacSandboxInfo(MacSandboxInfo& aInfo) {
-  GeckoChildProcessHost::FillMacSandboxInfo(aInfo);
-  if (!aInfo.shouldLog && PR_GetEnv("MOZ_SANDBOX_UTILITY_LOGGING")) {
-    aInfo.shouldLog = true;
-  }
-  return true;
-}
-
-/* static */
-MacSandboxType UtilityProcessHost::GetMacSandboxType() {
-  return MacSandboxType_Utility;
-}
-#endif
-
-#ifdef MOZ_WMF_CDM_LPAC_SANDBOX
-void UtilityProcessHost::EnsureWidevineL1PathForSandbox(
-    geckoargs::ChildProcessArgs& aExtraOpts) {
-  if (mUtilitySandbox != SandboxingKind::MF_MEDIA_ENGINE_CDM) {
-    return;
-  }
-
-  RefPtr<mozilla::gmp::GeckoMediaPluginServiceParent> gmps =
-      mozilla::gmp::GeckoMediaPluginServiceParent::GetSingleton();
-  if (NS_WARN_IF(!gmps)) {
-    WMF_LOG("Failed to get GeckoMediaPluginServiceParent!");
-    return;
-  }
-
-  if (!StaticPrefs::media_eme_widevine_experiment_enabled()) {
-    return;
-  }
-
-  // If Widevine L1 is installed after the MFCDM process starts, we will set it
-  // path later via MFCDMService::UpdateWideivineL1Path().
-  nsString widevineL1Path;
-  nsCOMPtr<nsIFile> pluginFile;
-  if (NS_WARN_IF(NS_FAILED(gmps->FindPluginDirectoryForAPI(
-          nsCString(kWidevineExperimentAPIName),
-          {nsCString(kWidevineExperimentKeySystemName)},
-          getter_AddRefs(pluginFile))))) {
-    WMF_LOG("Widevine L1 is not installed yet");
-    return;
-  }
-
-  if (!pluginFile) {
-    WMF_LOG("No plugin file found!");
-    return;
-  }
-
-  if (NS_WARN_IF(NS_FAILED(pluginFile->GetTarget(widevineL1Path)))) {
-    WMF_LOG("Failed to get L1 path!");
-    return;
-  }
-
-  WMF_LOG("Set Widevine L1 path=%s",
-          NS_ConvertUTF16toUTF8(widevineL1Path).get());
-  geckoargs::sPluginPath.Put(NS_ConvertUTF16toUTF8(widevineL1Path).get(),
-                             aExtraOpts);
-  SandboxBroker::EnsureLpacPermsissionsOnDir(widevineL1Path);
-}
-
-#  undef WMF_LOG
-
-#endif
 
 }  // namespace mozilla::ipc

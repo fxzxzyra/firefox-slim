@@ -25,7 +25,6 @@
 #include "mozilla/layers/IpcResourceUpdateQueue.h"
 #include "mozilla/layers/RemoteTextureMap.h"
 #include "mozilla/layers/ScrollableLayerGuid.h"
-#include "mozilla/layers/SyncObject.h"
 #include "mozilla/webrender/WebRenderTypes.h"
 #include "mozilla/webrender/webrender_ffi.h"
 #include "nsString.h"
@@ -87,9 +86,6 @@ struct WebRenderCapabilities {
   bool mUseLayerCompositor = false;
   bool mUseTripleBuffering = false;
   bool mSupportsExternalBufferTextures = false;
-#ifdef XP_DARWIN
-  wr::ImageBufferKind mIOSurfaceImageKind = wr::ImageBufferKind::Texture2D;
-#endif
 };
 
 /// A handler that can be bundled into a transaction and notified at specific
@@ -326,7 +322,6 @@ class WebRenderAPI final {
 
   wr::WrIdNamespace GetNamespace();
   const WebRenderCapabilities& GetCapabilities() const { return mCapabilities; }
-  layers::SyncHandle GetSyncHandle() const { return mSyncHandle; }
 
   void Capture();
 
@@ -340,16 +335,6 @@ class WebRenderAPI final {
       EndRecordingPromise;
 
   RefPtr<EndRecordingPromise> EndRecording();
-
-#ifdef MOZ_WIDGET_ANDROID
-  using ScreenPixelsPromise = MozPromise<Ok, nsresult, true>;
-  // Queues a task to the render thread to capture screen pixels for the next
-  // rendered frame. Returns a promise that resolves once the pixels are
-  // captured.
-  RefPtr<ScreenPixelsPromise> RequestScreenPixels(
-      gfx::IntRect aSourceRect,
-      RefPtr<layers::AndroidHardwareBuffer> aHardwareBuffer);
-#endif
 
   layers::RemoteTextureInfoList* GetPendingRemoteTextureInfoList();
   layers::AsyncImagePipelineOps* GetPendingAsyncImagePipelineOps(
@@ -365,7 +350,6 @@ class WebRenderAPI final {
  protected:
   WebRenderAPI(wr::DocumentHandle* aHandle, wr::WindowId aId,
                WebRenderCapabilities aCapabilities,
-               layers::SyncHandle aSyncHandle,
                wr::WebRenderAPI* aRootApi = nullptr,
                wr::WebRenderAPI* aRootDocumentApi = nullptr);
 
@@ -503,7 +487,6 @@ class WebRenderAPI final {
   wr::WindowId mId;
   const WebRenderCapabilities mCapabilities;
   bool mCaptureSequence;
-  layers::SyncHandle mSyncHandle;
   bool mRendererDestroyed;
 
   UniquePtr<layers::RemoteTextureInfoList> mPendingRemoteTextureInfoList;

@@ -83,7 +83,6 @@ inline bool IsHttp3(SupportedAlpnRank aRank) {
 //-----------------------------------------------------------------------------
 
 #define NS_HTTP_ALLOW_KEEPALIVE (1 << 0)
-#define NS_HTTP_LARGE_KEEPALIVE (1 << 1)
 
 // a transaction with this caps flag will continue to own the connection,
 // preventing it from being reclaimed, even after the transaction completes.
@@ -145,9 +144,6 @@ inline bool IsHttp3(SupportedAlpnRank aRank) {
 // The connection should not use IPv6
 #define NS_HTTP_DISABLE_IPV6 (1 << 18)
 
-// Encodes the TRR mode.
-#define NS_HTTP_TRR_MODE_MASK ((1 << 19) | (1 << 20))
-
 // Disallow the use of the HTTP3 protocol. This is meant for the contexts
 // such as HTTP upgrade which are not supported by HTTP3.
 #define NS_HTTP_DISALLOW_HTTP3 (1 << 21)
@@ -181,11 +177,6 @@ inline bool IsHttp3(SupportedAlpnRank aRank) {
 
 // When set, we use HappyEyeballsConnectionAttempt to establish connection.
 #define NS_HTTP_USE_HAPPY_EYEBALLS (1 << 30)
-
-#define NS_HTTP_TRR_FLAGS_FROM_MODE(x) ((static_cast<uint32_t>(x) & 3) << 19)
-
-#define NS_HTTP_TRR_MODE_FROM_FLAGS(x) \
-  (static_cast<nsIRequest::TRRMode>((((x) & NS_HTTP_TRR_MODE_MASK) >> 19) & 3))
 
 //-----------------------------------------------------------------------------
 // some default values

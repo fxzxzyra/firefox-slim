@@ -84,7 +84,7 @@ In an `x-compatibility` block, all three release channels are required.
 A version for each channel is a string of up to three numbers, or `false` if the channel doesn't support the policy.
 
 An optional `notes` member can accompany compat information.
-Notes as a sibling of all channels apply to every channel, like `DisableLaunchOnLogin`:
+Notes as a sibling of all channels apply to every channel:
 
 ```json
 "x-compatibility": {
@@ -92,7 +92,7 @@ Notes as a sibling of all channels apply to every channel, like `DisableLaunchOn
   "firefox_esr": { "version_added": false },
   "firefox_enterprise": { "version_added": "155" },
   "notes": [
-    "Windows support added in 155, macOS support added in 156. Has no effect on Linux."
+    "This note applies to all release channels."
   ]
 }
 ```

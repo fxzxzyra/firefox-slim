@@ -85,18 +85,6 @@ export let RemotePageAccessManager = {
     "about:certificate": {
       RPMSendQuery: ["getCertificates"],
     },
-#ifdef MOZ_PDFJS
-    "about:pdf": {
-      RPMAddMessageListener: ["PDF:HideFeaturesNotification"],
-      RPMCanSetDefaultPDFHandler: ["*"],
-      RPMGetBoolPref: ["browser.aboutpdf.promo.dismissed"],
-      RPMPickPDFFile: ["*"],
-      RPMSendAsyncMessage: ["AboutPDF:DismissNotification"],
-      RPMSendQuery: ["AboutPDF:GoBack", "AboutPDF:NotificationEligible"],
-      RPMSetDefaultPDFHandler: ["*"],
-      RPMSetPref: ["browser.aboutpdf.promo.dismissed"],
-    },
-#endif
     "about:keyboard": {
       RPMAddMessageListener: ["CustomKeys:CapturedKey"],
       RPMGetFormatURLPref: ["app.support.baseURL"],
@@ -121,13 +109,11 @@ export let RemotePageAccessManager = {
         "Browser:PrimeMitm",
         "Browser:ResetEnterpriseRootsPref",
         "DisplayOfflineSupportPage",
-        "OpenTRRPreferences",
         "SearchCTA:Search",
         "SearchCTA:SearchAborted",
       ],
       RPMCheckAlternateHostAvailable: ["*"],
       RPMRecordGleanEvent: [
-        "securityDohNeterror",
         "securityUiTlserror",
         "securityUiCerterror",
         "securityUiNeterror",
@@ -136,7 +122,6 @@ export let RemotePageAccessManager = {
       RPMRemoveMessageListener: ["*"],
       RPMGetFormatURLPref: [
         "app.support.baseURL",
-        "network.trr_ui.skip_reason_learn_more_url",
       ],
       RPMGetBoolPref: [
         "security.certerrors.mitm.priming.enabled",
@@ -152,17 +137,11 @@ export let RemotePageAccessManager = {
       RPMGetHostForDisplay: ["*"],
       RPMGetInnermostAsciiHost: ["*"],
       RPMGetHttpResponseHeader: ["*"],
-      RPMIsTRROnlyFailure: ["*"],
-      RPMIsFirefox: ["*"],
       RPMHasConnectivity: ["*"],
-      RPMGetTRRSkipReason: ["*"],
-      RPMGetTRRDomain: ["*"],
-      RPMIsSiteSpecificTRRError: ["*"],
-      RPMSetTRRDisabledLoadFlags: ["*"],
       RPMShowOSXLocalNetworkPermissionWarning: ["*"],
       RPMIsSSLKeyLoggingEnabled: ["*"],
-      RPMSendQuery: ["Browser:AddTRRExcludedDomain", "SearchCTA:GetInfo"],
-      RPMGetIntPref: ["network.trr.mode", "security.dialog_enable_delay"],
+      RPMSendQuery: ["SearchCTA:GetInfo"],
+      RPMGetIntPref: ["security.dialog_enable_delay"],
     },
     "about:newtab": {
       RPMSendAsyncMessage: ["ActivityStream:ContentToMain"],
@@ -203,7 +182,6 @@ export let RemotePageAccessManager = {
         "Profiles:GetEditProfileContent",
         "Profiles:UpdateProfileTheme",
         "Profiles:UpdateProfileAvatar",
-        "Profiles:SetDesktopShortcut",
       ],
       RPMSendAsyncMessage: [
         "Profiles:UpdateProfileName",
@@ -237,50 +215,18 @@ export let RemotePageAccessManager = {
         "OpenContentBlockingPreferences",
         "OpenAboutLogins",
         "OpenSyncPreferences",
-#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
-        "ClearMonitorCache",
-#endif
         "RecordEntryPoint",
       ],
       RPMSendQuery: [
-#ifdef MOZ_PASSWORD_MANAGER
-        "FetchUserLoginsData",
-#endif
-#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
-        "FetchMonitorData",
-#endif
         "FetchContentBlockingEvents",
         "FetchMobileDeviceConnected",
         "FetchEntryPoint",
-#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
-        "FetchVPNSubStatus",
-#endif
-#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
-        "FetchShowVPNCard",
-#endif
         "FetchPrivacyMetrics",
       ],
       RPMAddMessageListener: ["*"],
       RPMRemoveMessageListener: ["*"],
-#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
-      RPMSetPref: [
-#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA) && defined(MOZ_PASSWORD_MANAGER)
-#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA) && defined(MOZ_PASSWORD_MANAGER)
-        "browser.contentblocking.report.show_mobile_app",
-#endif
-#endif
-#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
-#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
-        "browser.contentblocking.report.hide_vpn_banner",
-#endif
-#endif
-      ],
-#endif
       RPMGetBoolPref: [
         "browser.contentblocking.report.lockwise.enabled",
-#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
-        "browser.contentblocking.report.monitor.enabled",
-#endif
         "privacy.fingerprintingProtection",
         "privacy.socialtracking.block_cookies.enabled",
         "browser.contentblocking.report.privacy_metrics.enabled",
@@ -289,62 +235,16 @@ export let RemotePageAccessManager = {
         "privacy.trackingprotection.harmfuladdon.enabled",
         "privacy.trackingprotection.enabled",
         "privacy.trackingprotection.socialtracking.enabled",
-#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA) && defined(MOZ_PASSWORD_MANAGER)
-#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA) && defined(MOZ_PASSWORD_MANAGER)
-        "browser.contentblocking.report.show_mobile_app",
-#endif
-#endif
-#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
-#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
-        "browser.contentblocking.report.hide_vpn_banner",
-#endif
-#endif
-#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
-        "browser.vpn_promo.enabled",
-#endif
       ],
       RPMGetStringPref: [
         "browser.contentblocking.category",
-#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
-        "browser.contentblocking.report.monitor.url",
-#endif
-#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
-        "browser.contentblocking.report.monitor.sign_in_url",
-#endif
         "browser.contentblocking.report.manage_devices.url",
         "browser.contentblocking.report.lockwise.mobile-android.url",
         "browser.contentblocking.report.lockwise.mobile-ios.url",
-#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA) && defined(MOZ_PASSWORD_MANAGER)
-        "browser.contentblocking.report.mobile-ios.url",
-#endif
-#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA) && defined(MOZ_PASSWORD_MANAGER)
-        "browser.contentblocking.report.mobile-android.url",
-#endif
-#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
-        "browser.contentblocking.report.vpn.url",
-#endif
-#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
-        "browser.contentblocking.report.vpn-promo.url",
-#endif
-#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
-        "browser.contentblocking.report.vpn-android.url",
-#endif
-#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
-        "browser.contentblocking.report.vpn-ios.url",
-#endif
       ],
       RPMGetIntPref: ["network.cookie.cookieBehavior"],
       RPMGetFormatURLPref: [
-#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
-        "browser.contentblocking.report.monitor.how_it_works.url",
-#endif
         "browser.contentblocking.report.lockwise.how_it_works.url",
-#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
-        "browser.contentblocking.report.monitor.preferences_url",
-#endif
-#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
-        "browser.contentblocking.report.monitor.home_page_url",
-#endif
         "browser.contentblocking.report.social.url",
         "browser.contentblocking.report.cookie.url",
         "browser.contentblocking.report.tracker.url",

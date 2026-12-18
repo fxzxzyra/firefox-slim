@@ -181,13 +181,6 @@ static const TestFileData testFiles[] = {
      false, 0},
     {"test_case_1181223.mp4", false, 0, false, 0.41666666, 320, 240, 0, -1,
      false, 0, false, false, 0},
-#if 0
-    // Test disabled due to unsupported audio type (possibly corrupt track).
-    // This file was used to verify that the parser rejected the file entirely,
-    // but it is now accepted with the audio track ignored.
-    {"test_case_1181719.mp4", false, 0, false, -1, 0, 0, 0, -1, false, 0, false,
-     false, 0},
-#endif
     {"test_case_1185230.mp4", true, 2, true, 0.41699219, 320, 240, 2,
      0.44100001, false, 0, false, false, 2},
     {"test_case_1187067.mp4", true, 1, true, 0.080000, 160, 90, 0, -1, false, 0,
@@ -382,44 +375,7 @@ TEST(MP4Metadata, test_case_mp4)
 // stagefright, but it does take a long time to run. I can be useful to enable
 // as a sanity check on changes to the parser, but is too taxing to run as part
 // of normal test execution.
-#if 0
-TEST(MP4Metadata, test_case_mp4_subsets) {
-  static const size_t step = 1u;
-  for (size_t test = 0; test < std::size(testFiles); ++test) {
-    nsTArray<uint8_t> buffer = ReadTestFile(testFiles[test].mFilename);
-    ASSERT_FALSE(buffer.IsEmpty());
-    ASSERT_LE(step, buffer.Length());
-    // Just exercizing the parser starting at different points through the file,
-    // making sure it doesn't crash.
-    // No checks because results would differ for each position.
-    for (size_t offset = 0; offset < buffer.Length() - step; offset += step) {
-      size_t size = buffer.Length() - offset;
-      while (size > 0) {
-        RefPtr<TestStream> stream =
-          new TestStream(buffer.Elements() + offset, size);
 
-        MP4Metadata::ResultAndByteBuffer metadataBuffer =
-          MP4Metadata::Metadata(stream);
-        MP4Metadata metadata(stream);
-
-        if (stream->mHighestSuccessfulEndOffset <= 0) {
-          // No successful reads -> Cutting down the size won't change anything.
-          break;
-        }
-        if (stream->mHighestSuccessfulEndOffset < size) {
-          // Read up to a point before the end -> Resize down to that point.
-          size = stream->mHighestSuccessfulEndOffset;
-        } else {
-          // Read up to the end (or after?!) -> Just cut 1 byte.
-          size -= 1;
-        }
-      }
-    }
-  }
-}
-#endif
-
-#if !defined(XP_WIN) || !defined(MOZ_ASAN)  // OOMs on Windows ASan
 TEST(MoofParser, test_case_mp4)
 {
   const TestFileData* tests = nullptr;
@@ -514,7 +470,6 @@ TEST(MoofParser, test_case_sample_description_entries)
     }
   }
 }
-#endif  // !defined(XP_WIN) || !defined(MOZ_ASAN)
 
 // We should gracefully handle track_id 0 since Bug 1519617. We'd previously
 // used id 0 to trigger special handling in the MoofParser to read multiple
@@ -670,46 +625,6 @@ TEST(MoofParser, test_case_moofs_missing_trafs)
 // stagefright, but it does take a long time to run. I can be useful to enable
 // as a sanity check on changes to the parser, but is too taxing to run as part
 // of normal test execution.
-#if 0
-TEST(MoofParser, test_case_mp4_subsets) {
-  const size_t step = 1u;
-  for (size_t test = 0; test < std::size(testFiles); ++test) {
-    nsTArray<uint8_t> buffer = ReadTestFile(testFiles[test].mFilename);
-    ASSERT_FALSE(buffer.IsEmpty());
-    ASSERT_LE(step, buffer.Length());
-    // Just exercizing the parser starting at different points through the file,
-    // making sure it doesn't crash.
-    // No checks because results would differ for each position.
-    for (size_t offset = 0; offset < buffer.Length() - step; offset += step) {
-      size_t size = buffer.Length() - offset;
-      while (size > 0) {
-        RefPtr<TestStream> stream =
-          new TestStream(buffer.Elements() + offset, size);
-
-        MoofParser parser(stream, AsVariant(ParseAllTracks{}), false);
-        MediaByteRangeSet byteRanges;
-        EXPECT_FALSE(parser.RebuildFragmentedIndex(byteRanges));
-        parser.GetCompositionRange(byteRanges);
-        RefPtr<MediaByteBuffer> metadataBuffer = parser.Metadata();
-        parser.FirstCompleteMediaSegment();
-        parser.FirstCompleteMediaHeader();
-
-        if (stream->mHighestSuccessfulEndOffset <= 0) {
-          // No successful reads -> Cutting down the size won't change anything.
-          break;
-        }
-        if (stream->mHighestSuccessfulEndOffset < size) {
-          // Read up to a point before the end -> Resize down to that point.
-          size = stream->mHighestSuccessfulEndOffset;
-        } else {
-          // Read up to the end (or after?!) -> Just cut 1 byte.
-          size -= 1;
-        }
-      }
-    }
-  }
-}
-#endif
 
 // Bug 2004835 / Bug 2026875: fMP4 fragments whose tfdt encodes a negative
 // pre-roll via unsigned overflow (2^64 - N, e.g. AAC encoder delay) must be

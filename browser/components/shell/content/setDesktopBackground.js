@@ -5,8 +5,8 @@
 /* import-globals-from /browser/base/content/utilityOverlay.js */
 
 var gSetBackground = {
-  _position: AppConstants.platform == "macosx" ? "STRETCH" : "",
-  _backgroundColor: AppConstants.platform != "macosx" ? 0 : undefined,
+  _position: "",
+  _backgroundColor: 0,
   _screenWidth: 0,
   _screenHeight: 0,
   _image: null,
@@ -29,48 +29,15 @@ var gSetBackground = {
     document.getElementById("preview-unavailable").style.width =
       this._canvas.width + "px";
 
-    if (AppConstants.platform == "macosx") {
-      document
-        .getElementById("SetDesktopBackgroundDialog")
-        .getButton("accept").hidden = true;
+    document
+      .getElementById("menuPosition")
+      .addEventListener("command", () => this.updatePosition());
 
-      document
-        .getElementById("setDesktopBackground")
-        .addEventListener("command", () => this.setDesktopBackground());
-
-      document
-        .getElementById("showDesktopPreferences")
-        .addEventListener("command", () => {
-          this._shell
-            .QueryInterface(Ci.nsIMacShellService)
-            .showDesktopPreferences();
-        });
-    } else {
-      let multiMonitors = false;
-      if (AppConstants.platform == "linux") {
-        // getMonitors only ever returns the primary monitor on Linux, so just
-        // always show the option
-        multiMonitors = true;
-      } else {
-        const gfxInfo = Cc["@mozilla.org/gfx/info;1"].getService(Ci.nsIGfxInfo);
-        const monitors = gfxInfo.getMonitors();
-        multiMonitors = monitors.length > 1;
-      }
-
-      if (!multiMonitors) {
-        // Hide span option on single monitor systems.
-        document.getElementById("spanPosition").hidden = true;
-      }
-
-      document
-        .getElementById("menuPosition")
-        .addEventListener("command", () => this.updatePosition());
-      document
-        .getElementById("desktopColor")
-        .addEventListener("change", event =>
-          this.updateColor(event.currentTarget.value)
-        );
-    }
+    document
+      .getElementById("desktopColor")
+      .addEventListener("change", event =>
+        this.updateColor(event.currentTarget.value)
+      );
 
     document.addEventListener("dialogaccept", function () {
       gSetBackground.setDesktopBackground();
@@ -98,47 +65,19 @@ var gSetBackground = {
       this._canvas.clientHeight / this._screenHeight
     );
 
-    if (AppConstants.platform != "macosx") {
-      this._initColor();
-    } else {
-      // Make sure to reset the button state in case the user has already
-      // set an image as their desktop background.
-      var setDesktopBackground = document.getElementById(
-        "setDesktopBackground"
-      );
-      setDesktopBackground.hidden = false;
-      document.l10n.setAttributes(
-        setDesktopBackground,
-        "set-desktop-background-accept"
-      );
-      setDesktopBackground.disabled = false;
-
-      document.getElementById("showDesktopPreferences").hidden = true;
-    }
+    this._initColor();
     this.updatePosition();
   },
 
   setDesktopBackground() {
-    if (AppConstants.platform != "macosx") {
-      Services.xulStore.persist(
-        document.getElementById("menuPosition"),
-        "value"
-      );
-      this._shell.desktopBackgroundColor = this._hexStringToLong(
-        this._backgroundColor
-      );
-    } else {
-      Services.obs.addObserver(this, "shell:desktop-background-changed");
+    Services.xulStore.persist(
+      document.getElementById("menuPosition"),
+      "value"
+    );
 
-      var setDesktopBackground = document.getElementById(
-        "setDesktopBackground"
-      );
-      setDesktopBackground.disabled = true;
-      document.l10n.setAttributes(
-        setDesktopBackground,
-        "set-desktop-background-downloading"
-      );
-    }
+    this._shell.desktopBackgroundColor = this._hexStringToLong(
+      this._backgroundColor
+    );
     this._shell.setDesktopBackground(
       this._image,
       this._image.naturalWidth,
@@ -152,9 +91,7 @@ var gSetBackground = {
     ctx.clearRect(0, 0, this._screenWidth, this._screenHeight);
     document.getElementById("preview-unavailable").hidden = true;
 
-    if (AppConstants.platform != "macosx") {
-      this._position = document.getElementById("menuPosition").value;
-    }
+    this._position = document.getElementById("menuPosition").value;
 
     switch (this._position) {
       case "TILE":
@@ -214,10 +151,8 @@ var gSetBackground = {
       }
     }
   },
-};
 
-if (AppConstants.platform != "macosx") {
-  gSetBackground._initColor = function () {
+  _initColor() {
     var color = this._shell.desktopBackgroundColor;
 
     const rMask = 4294901760;
@@ -230,23 +165,23 @@ if (AppConstants.platform != "macosx") {
 
     var colorpicker = document.getElementById("desktopColor");
     colorpicker.value = this._backgroundColor;
-  };
+  },
 
-  gSetBackground.updateColor = function (aColor) {
+  updateColor(aColor) {
     this._backgroundColor = aColor;
     this._canvas.style.backgroundColor = aColor;
-  };
+  },
 
   // Converts a color string in the format "#RRGGBB" to an integer.
-  gSetBackground._hexStringToLong = function (aString) {
+  _hexStringToLong(aString) {
     return (
       (parseInt(aString.substring(1, 3), 16) << 16) |
       (parseInt(aString.substring(3, 5), 16) << 8) |
       parseInt(aString.substring(5, 7), 16)
     );
-  };
+  },
 
-  gSetBackground._rgbToHex = function (aR, aG, aB) {
+  _rgbToHex(aR, aG, aB) {
     return (
       "#" +
       [aR, aG, aB]
@@ -254,16 +189,7 @@ if (AppConstants.platform != "macosx") {
         .join("")
         .toUpperCase()
     );
-  };
-} else {
-  gSetBackground.observe = function (aSubject, aTopic) {
-    if (aTopic == "shell:desktop-background-changed") {
-      document.getElementById("setDesktopBackground").hidden = true;
-      document.getElementById("showDesktopPreferences").hidden = false;
-
-      Services.obs.removeObserver(this, "shell:desktop-background-changed");
-    }
-  };
-}
+  },
+};
 
 window.addEventListener("load", () => gSetBackground.load());

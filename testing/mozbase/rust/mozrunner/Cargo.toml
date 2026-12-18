@@ -15,14 +15,10 @@ repository = "https://hg.mozilla.org/mozilla-central/file/tip/testing/mozbase/ru
 [dependencies]
 log = "0.4"
 mozprofile = { path = "../mozprofile", version = "0.9" }
-plist = "1.10"
 thiserror = "1"
 
-[target.'cfg(target_os = "windows")'.dependencies]
-winreg = "0.10.1"
-
-[target.'cfg(target_os = "macos")'.dependencies]
-dirs = "4"
+[dev-dependencies]
+tempfile = "3"
 
 [[bin]]
 name = "firefox-default-path"

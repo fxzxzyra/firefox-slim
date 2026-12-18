@@ -81,12 +81,6 @@ static bool SubjectToCSP(nsILoadInfo* aLoadInfo, nsIURI* aURI,
                            contentType == ExtContentPolicy::TYPE_STYLESHEET ||
                            contentType == ExtContentPolicy::TYPE_DTD;
   if (aURI->SchemeIs("resource")) {
-    nsAutoCString uriSpec;
-    aURI->GetSpec(uriSpec);
-    // Exempt pdf.js from being subject to a page's CSP.
-    if (StringBeginsWith(uriSpec, "resource://pdf.js/"_ns)) {
-      return false;
-    }
     if (!isImgOrStyleOrDTD) {
       return true;
     }
@@ -100,11 +94,7 @@ static bool SubjectToCSP(nsILoadInfo* aLoadInfo, nsIURI* aURI,
             "chrome://global/content/TopLevelVideoDocument.js")) {
       return false;
     }
-    // Treat chrome: scripts loaded by pdf.js like resource://pdf.js/ scripts.
-    if (contentType == ExtContentPolicyType::TYPE_SCRIPT &&
-        nsContentUtils::IsPDFJS(aLoadInfo->GetLoadingPrincipal())) {
-      return false;
-    }
+
     if (!isImgOrStyleOrDTD) {
       return true;
     }

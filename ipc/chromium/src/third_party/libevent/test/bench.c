@@ -41,14 +41,9 @@
 #ifdef EVENT__HAVE_SYS_TIME_H
 #include <sys/time.h>
 #endif
-#ifdef _WIN32
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#else
 #include <sys/socket.h>
 #include <signal.h>
 #include <sys/resource.h>
-#endif
 #include <fcntl.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -58,9 +53,6 @@
 #endif
 #include <errno.h>
 
-#ifdef _WIN32
-#include <getopt.h>
-#endif
 
 #include <event.h>
 #include <evutil.h>
@@ -152,10 +144,6 @@ main(int argc, char **argv)
 	const char *method = NULL;
 	struct event_config *cfg = NULL;
 
-#ifdef _WIN32
-	WSADATA WSAData;
-	WSAStartup(0x101, &WSAData);
-#endif
 	num_pipes = 100;
 	num_active = 1;
 	num_writes = num_pipes;

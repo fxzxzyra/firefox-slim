@@ -86,7 +86,7 @@ PROTOBUF_ALWAYS_INLINE void StrongReferenceToType() {
   // some configurations.
   asm(".reloc ., BFD_RELOC_NONE, %p0" ::"Ws"(ptr));
 }
-#else   // .reloc
+#else
 // Portable fallback. It usually generates a single LEA instruction or
 // equivalent.
 template <typename T, T ptr>
@@ -129,7 +129,7 @@ inline void SetAllocateAtLeastHook(AllocateAtLeastHookFn fn, void* context) {
   allocate_at_least_hook_context = context;
 }
 
-#else  // !NDEBUG && ABSL_HAVE_THREAD_LOCAL && __cpp_inline_variables
+#else
 
 constexpr bool HaveAllocateAtLeastHook() { return false; }
 inline void SetAllocateAtLeastHook(AllocateAtLeastHookFn fn, void* context) {}
@@ -601,7 +601,7 @@ inline void PrefetchToLocalCache(const void* ptr) {
   Prefetch<kOpts>(ptr);
 }
 
-#else  // defined(__clang__) || ABSL_HAVE_BUILTIN(__builtin_prefetch)
+#else
 
 template <const PrefetchOpts& kOpts, typename T, typename U>
 PROTOBUF_ALWAYS_INLINE void Prefetch(const void*) {}

@@ -8,7 +8,6 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   ContentDOMReference: "resource://gre/modules/ContentDOMReference.sys.mjs",
-  LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
 });
 
 const gFormFillController = Cc[
@@ -22,16 +21,6 @@ export class AutoCompleteChild extends JSWindowActorChild {
     this._input = null;
     this._popupOpen = false;
     this._secondaryActionFocused = false;
-  }
-
-  handleEvent(event) {
-    // Only registered on GeckoView (see ActorManagerParent). The document is
-    // being hidden (navigation, including into bfcache); tell the parent so it
-    // can tear down any delegated selection prompt tied to this document
-    // before it outlives the page.
-    if (event.type == "pagehide" && event.target == this.document) {
-      this.sendAsyncMessage("AutoComplete:DocumentHidden", {});
-    }
   }
 
   receiveMessage(message) {
@@ -120,9 +109,7 @@ export class AutoCompleteChild extends JSWindowActorChild {
     let dir = window.getComputedStyle(element).direction;
     let isDarkBackground = ChromeUtils.isDarkBackground(element);
     let results = this.getResultsFromController(input);
-    let formOrigin = lazy.LoginHelper.getLoginOrigin(
-      element.ownerDocument.documentURI
-    );
+
     let inputElementIdentifier = lazy.ContentDOMReference.get(element);
     // If the input element isn't focused, we select the first item by default
     // for accessibility reason.
@@ -134,7 +121,7 @@ export class AutoCompleteChild extends JSWindowActorChild {
       dir,
       isDarkBackground,
       inputElementIdentifier,
-      formOrigin,
+
       selectedIndex,
     });
 
@@ -197,7 +184,7 @@ export class AutoCompleteChild extends JSWindowActorChild {
   }
 
   // Store the input to interested autocomplete providers mapping
-#literal   #providersByInput = new WeakMap();
+  #providersByInput = new WeakMap();
 
   // This functions returns the interested providers that have called
   // `markAsAutoCompletableField` for the given input and also the hard-coded
@@ -205,23 +192,14 @@ export class AutoCompleteChild extends JSWindowActorChild {
   providersByInput(input) {
     const providers = new Set(this.#providersByInput.get(input));
 
-#ifdef MOZ_PASSWORD_MANAGER
-    if (input.hasBeenTypePassword) {
-      providers.add(
-        input.documentGlobal.windowGlobalChild.getActor("LoginManager")
-      );
-    } else
-#endif
-    {
-      // The current design is that FormHistory doesn't call `markAsAutoCompletable`
-      // for every eligilbe input. Instead, when FormFillController receives a focus event,
-      // it would control the <input> if the <input> is eligible to show form history.
-      // Because of the design, we need to ask FormHistory whether to search for autocomplete entries
-      // for every startSearch call
-      providers.add(
-        input.documentGlobal.windowGlobalChild.getActor("FormHistory")
-      );
-    }
+    // The current design is that FormHistory doesn't call `markAsAutoCompletable`
+    // for every eligilbe input. Instead, when FormFillController receives a focus event,
+    // it would control the <input> if the <input> is eligible to show form history.
+    // Because of the design, we need to ask FormHistory whether to search for autocomplete entries
+    // for every startSearch call
+    providers.add(
+      input.documentGlobal.windowGlobalChild.getActor("FormHistory")
+    );
     return providers;
   }
 
@@ -259,7 +237,7 @@ export class AutoCompleteChild extends JSWindowActorChild {
   // Record the current ongoing search request. This is used by stopSearch
   // to prevent notifying the autocomplete controller after receiving search request
   // results that were issued prior to the call to stop the search.
-#literal   #ongoingSearches = new Set();
+  #ongoingSearches = new Set();
 
   async startSearch(searchString, input, listener) {
     // For all the autocomplete entry providers that previsouly marked

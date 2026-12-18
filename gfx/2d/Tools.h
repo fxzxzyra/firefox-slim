@@ -95,15 +95,6 @@ struct AlignedArray final {
     // compilers that we care about.
     static_assert(std::is_trivially_destructible_v<T>,
                   "Destructors must be invoked for this type");
-#if 0
-    for (size_t i = 0; i < mCount; ++i) {
-      // Since we used the placement |operator new| function to construct the
-      // elements of this array we need to invoke their destructors manually.
-      // For types where the destructor does nothing the compiler's dead code
-      // elimination step should optimize this loop away.
-      mPtr[i].~T();
-    }
-#endif
 
     free(mStorage);
     mStorage = nullptr;

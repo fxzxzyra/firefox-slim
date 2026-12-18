@@ -47,8 +47,6 @@ extern "C" {
 #define HAVE_POSIX_MONOTONIC
 #elif defined(EVENT__HAVE_MACH_ABSOLUTE_TIME)
 #define HAVE_MACH_MONOTONIC
-#elif defined(_WIN32)
-#define HAVE_WIN32_MONOTONIC
 #else
 #define HAVE_FALLBACK_MONOTONIC
 #endif
@@ -57,9 +55,6 @@ long evutil_tv_to_msec_(const struct timeval *tv);
 EVENT2_EXPORT_SYMBOL
 void evutil_usleep_(const struct timeval *tv);
 
-#ifdef _WIN32
-typedef ULONGLONG (WINAPI *ev_GetTickCount_func)(void);
-#endif
 
 struct evutil_monotonic_timer {
 

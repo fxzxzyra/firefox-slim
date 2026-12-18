@@ -46,9 +46,6 @@ UNIFIED_SOURCES += [
 
 DIRS += ["agnostic/bytestreams", "agnostic/eme", "agnostic/gmp", "omx"]
 
-if CONFIG["MOZ_WMF"]:
-    DIRS += ["wmf"]
-
 UNIFIED_SOURCES += [
     "ffmpeg/FFmpegLibWrapper.cpp",
 ]
@@ -84,54 +81,7 @@ if CONFIG["MOZ_OMX"]:
         "omx/OmxCoreLibLinker.cpp",
     ]
 
-if CONFIG["MOZ_APPLEMEDIA"]:
-    EXPORTS += [
-        "apple/AppleDecoderModule.h",
-        "apple/AppleEncoderModule.h",
-        "apple/AppleUtils.h",
-    ]
-    UNIFIED_SOURCES += [
-        "apple/AppleATDecoder.cpp",
-        "apple/AppleDecoderModule.cpp",
-        "apple/AppleEncoderModule.cpp",
-        "apple/AppleUtils.cpp",
-        "apple/AppleVTDecoder.cpp",
-        "apple/AppleVTEncoder.cpp",
-    ]
-    LOCAL_INCLUDES += [
-        "/media/libyuv/libyuv/include",
-    ]
-    OS_LIBS += [
-        "-framework AudioToolbox",
-        "-framework CoreMedia",
-        "-framework VideoToolbox",
-        # For some unknown reason, the documented method of using weak_import
-        # attribute doesn't work with VideoToolbox's functions.
-        # We want to lazily load _VTRegisterSupplementalVideoDecoderIfAvailable
-        # symbol as it's only available in macOS 11 and later.
-        "-Wl,-U,_VTRegisterSupplementalVideoDecoderIfAvailable",
-    ]
-
 include("/ipc/chromium/chromium-config.mozbuild")
-
-if CONFIG["MOZ_WIDGET_TOOLKIT"] == "android":
-    EXPORTS += [
-        "android/AndroidDecoderModule.h",
-        "android/AndroidEncoderModule.h",
-        "android/JavaCallbacksSupport.h",
-    ]
-    UNIFIED_SOURCES += [
-        "android/AndroidDataEncoder.cpp",
-        "android/AndroidDecoderModule.cpp",
-        "android/AndroidEncoderModule.cpp",
-        "android/RemoteDataDecoder.cpp",
-    ]
-    LOCAL_INCLUDES += [
-        "/media/libyuv/libyuv/include",
-    ]
-    TEST_DIRS += [
-        "android/gtest",
-    ]
 
 FINAL_LIBRARY = "xul"
 

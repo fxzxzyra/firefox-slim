@@ -383,7 +383,7 @@ void MediaFormatReader::DecoderFactory::DoCreateDecoder(Data& aData) {
           {*ownerData.GetCurrentInfo()->GetAsAudioInfo(), mOwner->mCrashHelper,
            CreateDecoderParams::UseNullDecoder(ownerData.mIsNullDecode),
            TrackInfo::kAudioTrack, std::move(onWaitingForKeyEvent),
-           mOwner->mMediaEngineId, mOwner->mTrackingId,
+           mOwner->mTrackingId,
            mOwner->mEncryptedCustomIdent
                ? CreateDecoderParams::EncryptedCustomIdent::True
                : CreateDecoderParams::EncryptedCustomIdent::False});
@@ -409,7 +409,7 @@ void MediaFormatReader::DecoderFactory::DoCreateDecoder(Data& aData) {
                      mOwner->mVideoFrameContainer->SupportsOnly8BitImage()
                          ? Option::Output8BitPerChannel
                          : Option::Default),
-           mOwner->mMediaEngineId, mOwner->mTrackingId,
+           mOwner->mTrackingId,
            mOwner->mEncryptedCustomIdent
                ? CreateDecoderParams::EncryptedCustomIdent::True
                : CreateDecoderParams::EncryptedCustomIdent::False});
@@ -2138,10 +2138,6 @@ void MediaFormatReader::DecodeDemuxedSamples(TrackType aTrack,
     }
   }
 
-  if (aSample->mCrypto.IsEncrypted() &&
-      (mMediaEngineId || (mCDMProxy && !!mCDMProxy->AsRemoteCDMProxy()))) {
-    aSample->mShouldCopyCryptoToRemoteRawData = true;
-  }
   decoder.mDecoder->Decode(aSample)
       ->Then(
           mTaskQueue, __func__,
@@ -2639,18 +2635,6 @@ void MediaFormatReader::Update(TrackType aTrack) {
              decoder.mMaxConsecutiveUtilityCrashes)) {
       needsNewDecoder = true;
     }
-    // For MF CDM crash, it needs to be handled differently. We need to shutdown
-    // current decoder and report that error to the state machine in order to
-    // let it to determine if playback can keep going or not.
-    if (decoder.mError.ref() == NS_ERROR_DOM_MEDIA_REMOTE_CRASHED_MF_CDM_ERR) {
-      LOG("Error: notify MF CDM crash and shutdown {} decoder",
-          TrackTypeToStr(aTrack));
-      ShutdownDecoder(aTrack);
-      decoder.RejectPromise(decoder.mError.ref(), __func__);
-      decoder.mError.reset();
-      return;
-    }
-#ifdef XP_LINUX
     // We failed to decode on Linux with HW decoder,
     // give it another try without HW decoder.
     if (decoder.mError.ref() == NS_ERROR_DOM_MEDIA_DECODE_ERR &&
@@ -2668,7 +2652,6 @@ void MediaFormatReader::Update(TrackType aTrack) {
           TrackTypeToStr(aTrack));
       decoder.mHardwareDecodingDisabled = true;
     }
-#endif
     // We don't want to expose crash error so switch to
     // NS_ERROR_DOM_MEDIA_DECODE_ERR.
     if (decoder.mError.ref() ==
@@ -3397,11 +3380,6 @@ void MediaFormatReader::NotifyDataArrived() {
           },
           [self]() { self->mNotifyDataArrivedPromise.Complete(); })
       ->Track(mNotifyDataArrivedPromise);
-}
-
-void MediaFormatReader::UpdateMediaEngineId(uint64_t aMediaEngineId) {
-  LOG("Update external media engine Id {}", aMediaEngineId);
-  mMediaEngineId = Some(aMediaEngineId);
 }
 
 void MediaFormatReader::UpdateBuffered() {

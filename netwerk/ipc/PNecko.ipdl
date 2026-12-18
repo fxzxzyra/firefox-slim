@@ -7,9 +7,6 @@ include protocol PHttpChannel;
 include protocol PCacheEntryWriteHandle;
 include protocol PCookieService;
 include protocol PBrowser;
-#ifdef MOZ_WIDGET_ANDROID
-include protocol PGeckoViewContentChannel;
-#endif
 include protocol PWebSocket;
 include protocol PWebSocketEventListener;
 include protocol PTCPSocket;
@@ -59,9 +56,6 @@ struct HTMLDNSPrefetchArgs {
   manages PTCPServerSocket;
   manages PUDPSocket;
   manages PDNSRequest;
-#ifdef MOZ_WIDGET_ANDROID
-  manages PGeckoViewContentChannel;
-#endif
   manages PTransportProvider;
   manages PAltDataOutputStream;
   manages PStunAddrsRequest;
@@ -81,7 +75,7 @@ parent:
   async PTCPServerSocket(uint16_t localPort, uint16_t backlog, bool useArrayBuffers);
   async PUDPSocket(nullable nsIPrincipal principal, nsCString filter);
 
-  async PDNSRequest(nsCString hostName, nsCString trrServer, int32_t port,
+  async PDNSRequest(nsCString hostName, int32_t port,
                     uint16_t type, OriginAttributes originAttributes,
                     DNSFlags flags);
 
@@ -109,11 +103,6 @@ parent:
    */
   async ConnectBaseChannel(uint32_t channelId);
 
-#ifdef MOZ_WIDGET_ANDROID
-  async PGeckoViewContentChannel(nullable PBrowser browser,
-                                 SerializedLoadContext loadContext,
-                                 GeckoViewContentChannelArgs args);
-#endif
 
   /**
    * When a nsFileChannel is opened within the content process, we notify
@@ -168,7 +157,6 @@ child:
 
   async PTransportProvider();
 
-  async SetTRRDomain(nsCString domain);
 
 both:
   // Actually we need PTCPSocket() for parent. But ipdl disallows us having different

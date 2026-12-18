@@ -47,19 +47,11 @@
         <xul:treechildren flex="1"/>
       </xul:tree>
       <div class="button-container">
-#ifdef XP_UNIX
         <xul:button id="errorCancel"
                 data-l10n-id="restore-page-close-button"/>
         <xul:button class="primary"
                 id="errorTryAgain"
                 data-l10n-id="restore-page-try-again-button"/>
-#else
-        <xul:button class="primary"
-                id="errorTryAgain"
-                data-l10n-id="restore-page-try-again-button"/>
-        <xul:button id="errorCancel"
-                data-l10n-id="restore-page-close-button"/>
-#endif
       </div>
       <!-- holds the session data for when the tab is closed -->
       <input type="text" id="sessionData" hidden="true"/>

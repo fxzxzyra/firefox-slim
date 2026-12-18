@@ -42,7 +42,4 @@ run-if = [
 
 ["test_history_sources.js"]
 
-["test_isOriginInList.js"]
-skip-if = ["!firefox_relay"]
-
 ["test_notify.js"]

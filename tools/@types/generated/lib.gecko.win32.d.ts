@@ -94,64 +94,6 @@ interface nsIWindowsMutexFactory extends nsISupports {
 
 // https://searchfox.org/firefox-main/source/netwerk/socket/nsINamedPipeService.idl
 
-// https://searchfox.org/firefox-main/source/browser/components/shell/nsIWindowsShellService.idl
-
-}  // global
-
-declare enum nsIWindowsShellService_LaunchOnLoginEnabledEnumerator {
-  LAUNCH_ON_LOGIN_DISABLED_BY_SETTINGS = 0,
-  LAUNCH_ON_LOGIN_DISABLED = 1,
-  LAUNCH_ON_LOGIN_ENABLED = 2,
-  LAUNCH_ON_LOGIN_ENABLED_BY_POLICY = 3,
-}
-
-declare enum nsIWindowsShellService_PinResult {
-  PINNED = 0,
-  REJECTED = 1,
-  UNKNOWN = 2,
-}
-
-declare global {
-
-namespace nsIWindowsShellService {
-  type LaunchOnLoginEnabledEnumerator = nsIWindowsShellService_LaunchOnLoginEnabledEnumerator;
-  type PinResult = nsIWindowsShellService_PinResult;
-}
-
-interface nsIWindowsShellService extends nsIShellService, Enums<typeof nsIWindowsShellService_LaunchOnLoginEnabledEnumerator & typeof nsIWindowsShellService_PinResult> {
-  readonly OPEN_WITH_SUPPRESS_OPEN?: 4;
-  readonly OPEN_WITH_PROTOCOL_MESSAGING?: 8;
-  readonly OPEN_WITH_OPEN_ONCE?: 64;
-  readonly OPEN_WITH_SET_HANDLER?: 128;
-  readonly OPEN_WITH_SET_HANDLER_WIN10?: 8192;
-
-  createShortcut(aBinary: nsIFile, aArguments: string[], aDescription: string, aIconFile: nsIFile, aIconIndex: u16, aAppUserModelId: string, aShortcutFolder: string, aShortcutRelativePath: string): Promise<any>;
-  deleteShortcut(aShortcutFolder: string, aShortcutRelativePath: string): Promise<any>;
-  getLaunchOnLoginShortcuts(): string[];
-  pinCurrentAppToStartMenu(): Promise<any>;
-  isCurrentAppPinnedToStartMenu(): Promise<any>;
-  enableLaunchOnLoginMSIX(aTaskId: string): Promise<any>;
-  disableLaunchOnLoginMSIX(aTaskId: string): Promise<any>;
-  getLaunchOnLoginEnabledMSIX(aTaskId: string): Promise<any>;
-  pinCurrentAppToTaskbar(aPrivateBrowsing: boolean, aFireAndForget?: boolean, aPromptOnly?: boolean): Promise<any>;
-  canPinToTaskbar(): void;
-  isCurrentAppPinnedToTaskbar(aumid: string): Promise<any>;
-  pinShortcutToTaskbar(aAppUserModelId: string, aShortcutFolder: string, aShortcutRelativePath: string): Promise<any>;
-  unpinShortcutFromTaskbar(aShortcutFolder: string, aShortcutRelativePath: string): void;
-  launchSetDefaultAppPicker(aTarget: string, aFlags: i32): void;
-  launchModernSettingsDialogDefaultApps(): void;
-  classifyShortcut(aPath: string): string;
-  hasPinnableShortcut(aAUMID: string, aPrivateBrowsing: boolean): Promise<any>;
-  canSetDefaultBrowserUserChoice(): boolean;
-  checkAllProgIDsExist(): boolean;
-  checkBrowserUserChoiceHashes(): boolean;
-  checkCurrentProcessAUMIDForTesting(): string;
-  isDefaultHandlerFor(aFileExtensionOrProtocol: string): boolean;
-  queryCurrentDefaultHandlerFor(aFileExtensionOrProtocol: string): string;
-  setShortcutsIcon(aShortcutPaths: string[], aIconPath: string, aIconResourceId: u16): Promise<any>;
-  enumerateInstallShortcuts(aAppUserModelId: string): Promise<any>;
-}
-
 // https://searchfox.org/firefox-main/source/toolkit/components/taskscheduler/nsIWinTaskSchedulerService.idl
 
 interface nsIWinTaskSchedulerService extends nsISupports {
@@ -351,7 +293,6 @@ interface nsIXPCComponents_Interfaces {
   nsIDefaultAgent: nsJSIID<nsIDefaultAgent>;
   nsIWindowsMutex: nsJSIID<nsIWindowsMutex>;
   nsIWindowsMutexFactory: nsJSIID<nsIWindowsMutexFactory>;
-  nsIWindowsShellService: nsJSIID<nsIWindowsShellService, typeof nsIWindowsShellService_LaunchOnLoginEnabledEnumerator & typeof nsIWindowsShellService_PinResult>;
   nsIWinTaskSchedulerService: nsJSIID<nsIWinTaskSchedulerService>;
   nsIJumpListBuilder: nsJSIID<nsIJumpListBuilder>;
   nsITaskbarOverlayIconController: nsJSIID<nsITaskbarOverlayIconController>;

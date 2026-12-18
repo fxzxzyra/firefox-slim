@@ -11,13 +11,9 @@
 #include "WebMDemuxer.h"
 #include "mozilla/Logging.h"
 #include "mozilla/Preferences.h"
-#include "mozilla/glean/DomMediaHlsMetrics.h"
 #include "mozilla/glean/DomMediaMetrics.h"
 #include "nsMimeTypes.h"
 
-#ifdef MOZ_ANDROID_HLS_SUPPORT
-#  include "HLSDecoder.h"
-#endif
 #include "ADTSDecoder.h"
 #include "ADTSDemuxer.h"
 #include "FlacDecoder.h"
@@ -37,18 +33,6 @@ namespace mozilla {
 extern LazyLogModule gMediaDecoderLog;
 #define LOGD(x, ...) \
   MOZ_LOG_FMT(gMediaDecoderLog, LogLevel::Debug, x, ##__VA_ARGS__)
-
-/* static */
-bool DecoderTraits::IsHttpLiveStreamingType(const MediaContainerType& aType) {
-  const auto& mimeType = aType.Type();
-  return  // For m3u8.
-          // https://tools.ietf.org/html/draft-pantos-http-live-streaming-19#section-10
-      mimeType == MEDIAMIMETYPE("application/vnd.apple.mpegurl") ||
-      // Some sites serve these as the informal m3u type.
-      mimeType == MEDIAMIMETYPE("application/x-mpegurl") ||
-      mimeType == MEDIAMIMETYPE("audio/mpegurl") ||
-      mimeType == MEDIAMIMETYPE("audio/x-mpegurl");
-}
 
 static CanPlayStatus CanHandleCodecsType(
     const MediaContainerType& aType, DecoderDoctorDiagnostics* aDiagnostics) {
@@ -131,18 +115,9 @@ static CanPlayStatus CanHandleCodecsType(
 
 static CanPlayStatus CanHandleMediaType(
     const MediaContainerType& aType, DecoderDoctorDiagnostics* aDiagnostics) {
-  if (DecoderTraits::IsHttpLiveStreamingType(aType)) {
-    glean::hls::canplay_requested.Add();
-  }
   if (MatroskaDecoder::IsMatroskaType(aType)) {
     glean::media::mkv_content_count.Add();
   }
-#ifdef MOZ_ANDROID_HLS_SUPPORT
-  if (HLSDecoder::IsSupportedType(aType)) {
-    glean::hls::canplay_supported.Add();
-    return CANPLAY_MAYBE;
-  }
-#endif
 
   if (aType.ExtendedType().HaveCodecs()) {
     CanPlayStatus result = CanHandleCodecsType(aType, aDiagnostics);
@@ -263,11 +238,8 @@ MediaFormatReader* DecoderTraits::CreateReader(const MediaContainerType& aType,
 
 /* static */
 bool DecoderTraits::IsSupportedInVideoDocument(const nsACString& aType) {
-  // Forbid playing media in video documents if the user has opted
-  // not to, using either the legacy WMF specific pref, or the newer
-  // catch-all pref.
-  if (!Preferences::GetBool("media.wmf.play-stand-alone", true) ||
-      !Preferences::GetBool("media.play-stand-alone", true)) {
+  // Respect the preference for standalone media documents.
+  if (!Preferences::GetBool("media.play-stand-alone", true)) {
     return false;
   }
 
@@ -285,11 +257,7 @@ bool DecoderTraits::IsSupportedInVideoDocument(const nsACString& aType) {
          FlacDecoder::IsSupportedType(*type) ||
          MatroskaDecoder::IsSupportedType(
              *type,
-             /* DecoderDoctorDiagnostics* */ nullptr) ||
-#ifdef MOZ_ANDROID_HLS_SUPPORT
-         HLSDecoder::IsSupportedType(*type) ||
-#endif
-         false;
+             /* DecoderDoctorDiagnostics* */ nullptr);
 }
 
 /* static */

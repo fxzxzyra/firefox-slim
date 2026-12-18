@@ -39,32 +39,8 @@ document.addEventListener(
           break;
 
         // == history-menu ==
-        case "sync-tabs-menuitem":
-          gSync.openSyncedTabsPanel();
-          break;
-        case "historyRemoteTabsPromo":
-          gSync.handleSyncPromoAction(
-            event.target.dataset.action,
-            "remote-tabs-top-menu-history"
-          );
-          break;
         case "hiddenTabsMenu":
           gTabsPanel.showHiddenTabsPanel(event, "hidden-tabs-menuitem");
-          break;
-        case "sync-setup":
-          gSync.openPrefs("menubar");
-          break;
-        case "sync-enable":
-          gSync.openPrefs("menubar");
-          break;
-        case "sync-unverifieditem":
-          gSync.openPrefs("menubar");
-          break;
-        case "sync-syncnowitem":
-          gSync.doSync(event);
-          break;
-        case "sync-reauthitem":
-          gSync.openSignInAgainPage("menubar");
           break;
         case "menu_openFirefoxView":
           FirefoxViewHandler.openTab();
@@ -102,23 +78,13 @@ document.addEventListener(
         case "menu_HelpPopup_reportPhishingErrortoolmenu":
           gSafeBrowsing.reportFalseDeceptiveSite();
           break;
-#ifdef MOZ_BROWSER_MESSAGING
-        case "helpSwitchDevice":
-          openSwitchingDevicesPage();
-          break;
-#endif
 
         case "aboutName":
           openAboutDialog();
           break;
         case "menu_referralsPage":
           // Ensure the referrals pref is enabled
-          if (
-            AppConstants.MOZ_REFERRALS &&
-            Services.prefs.getBoolPref("browser.referrals.enabled")
-          ) {
-            openReferralsPage();
-          }
+
           break;
         case "helpPolicySupport":
           openTrustedLinkIn(Services.policies.getSupportMenu().URL.href, "tab");
@@ -213,9 +179,7 @@ document.addEventListener(
             new HistoryMenu(event);
           }
 
-          if (AppConstants.MOZ_ML) {
-            AIWindow.appMenu(event, window);
-          }
+
           break;
         case "historyUndoPopup":
           document

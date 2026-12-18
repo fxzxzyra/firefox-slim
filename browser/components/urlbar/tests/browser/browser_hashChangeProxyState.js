@@ -115,8 +115,6 @@ add_task(async function () {
  * get the correct page icon when finished.
  */
 add_task(async function () {
-  // Ensure there's no preloaded newtab browser, since that'll not fire a load event.
-  NewTabPagePreloading.removePreloadedBrowser(window);
   let tab = await BrowserTestUtils.openNewForegroundTab(
     gBrowser,
     "about:newtab"

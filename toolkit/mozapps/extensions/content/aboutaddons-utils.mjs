@@ -16,16 +16,10 @@ const { AddonSettings } = ChromeUtils.importESModule(
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
-#ifdef MOZ_ADDON_RECOMMENDATIONS
-  AddonRepository: "resource://gre/modules/addons/AddonRepository.sys.mjs",
-#endif
   AbuseReporter: "resource://gre/modules/AbuseReporter.sys.mjs",
   AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
   // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
   BuiltInThemes: "resource:///modules/BuiltInThemes.sys.mjs",
-#ifdef MOZ_ADDON_RECOMMENDATIONS
-  ClientID: "resource://gre/modules/ClientID.sys.mjs",
-#endif
   Extension: "resource://gre/modules/Extension.sys.mjs",
   ExtensionPermissions: "resource://gre/modules/ExtensionPermissions.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
@@ -37,14 +31,6 @@ XPCOMUtils.defineLazyPreferenceGetter(
   "extensions.abuseReport.enabled",
   false
 );
-#ifdef MOZ_ADDON_RECOMMENDATIONS
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "XPINSTALL_ENABLED",
-  "xpinstall.enabled",
-  true
-);
-#endif
 // When this pref is set and the add-on is already installed, we use the
 // "update" flow instead of the "install" (over) flow in `about:addons`.
 XPCOMUtils.defineLazyPreferenceGetter(
@@ -75,16 +61,7 @@ export const PERMISSION_MASKS = {
   "change-privatebrowsing": AddonManager.PERM_CAN_CHANGE_PRIVATEBROWSING_ACCESS,
 };
 
-#ifdef MOZ_ADDON_RECOMMENDATIONS
-export const PREF_DISCOVER_ENABLED = "extensions.getAddons.showPane";
-#endif
 export const PREF_UI_LASTCATEGORY = "extensions.ui.lastCategory";
-#ifdef MOZ_ADDON_RECOMMENDATIONS
-export const PREF_DISCOVERY_API_URL = "extensions.getAddons.discovery.api_url";
-export const PREF_RECOMMENDATION_ENABLED = "browser.discovery.enabled";
-export const PREF_TELEMETRY_ENABLED =
-  "datareporting.healthreport.uploadEnabled";
-#endif
 export const PRIVATE_BROWSING_PERM_NAME = "internal:privateBrowsingAllowed";
 
 export const INLINE_OPTIONS_ENABLED = Services.prefs.getBoolPref(
@@ -97,21 +74,6 @@ export const OPTIONS_TYPE_MAP = {
     : "tab",
 };
 
-#ifdef MOZ_ADDON_RECOMMENDATIONS
-export function isDiscoverEnabled() {
-  try {
-    if (!Services.prefs.getBoolPref(PREF_DISCOVER_ENABLED)) {
-      return false;
-    }
-  } catch (e) {}
-
-  if (!lazy.XPINSTALL_ENABLED) {
-    return false;
-  }
-
-  return true;
-}
-#endif
 
 export function isBrowserNovaEnabled() {
   return lazy.BROWSER_NOVA_ENABLED;
@@ -845,122 +807,6 @@ export function formatUTMParams(contentAttribute, url) {
   return parsedUrl.href;
 }
 
-#ifdef MOZ_ADDON_RECOMMENDATIONS
-// A wrapper around an item from the "results" array from AMO's discovery API.
-// See https://addons-server.readthedocs.io/en/latest/topics/api/discovery.html
-export class DiscoAddonWrapper {
-  /**
-   * @param {object} details
-   *        An item in the "results" array from AMO's discovery API.
-   */
-  constructor(details) {
-    // Reuse AddonRepository._parseAddon to have the AMO response parsing logic
-    // in one place.
-    let repositoryAddon = lazy.AddonRepository._parseAddon(details.addon);
-
-    // Note: Any property used by RecommendedAddonCard should appear here.
-    // The property names and values should have the same semantics as
-    // AddonWrapper, to ease the reuse of helper functions in this file.
-    this.id = repositoryAddon.id;
-    this.type = repositoryAddon.type;
-    this.name = repositoryAddon.name;
-    this.screenshots = repositoryAddon.screenshots;
-    this.sourceURI = repositoryAddon.sourceURI;
-    this.creator = repositoryAddon.creator;
-    this.averageRating = repositoryAddon.averageRating;
-
-    this.dailyUsers = details.addon.average_daily_users;
-
-    this.editorialDescription = details.description_text;
-    this.iconURL = details.addon.icon_url;
-    this.amoListingUrl = details.addon.url;
-
-    this.taarRecommended = details.is_recommendation;
-  }
-}
-
-/**
- * A helper to retrieve the list of recommended add-ons via AMO's discovery API.
- */
-export var DiscoveryAPI = {
-  // Map<boolean, Promise> Promises from fetching the API results with or
-  // without a client ID. The `false` (no client ID) case could actually
-  // have been fetched with a client ID. See getResults() for more info.
-  _resultPromises: new Map(),
-
-  /**
-   * Fetch the list of recommended add-ons. The results are cached.
-   *
-   * Pending requests are coalesced, so there is only one request at any given
-   * time. If a request fails, the pending promises are rejected, but a new
-   * call will result in a new request. A succesful response is cached for the
-   * lifetime of the document.
-   *
-   * @param {boolean} preferClientId
-   *                  A boolean indicating a preference for using a client ID.
-   *                  This will not overwrite the user preference but will
-   *                  avoid sending a client ID if no request has been made yet.
-   * @returns {Promise<DiscoAddonWrapper[]>}
-   */
-  async getResults(preferClientId = true) {
-    // Allow a caller to set preferClientId to false, but not true if discovery
-    // is disabled.
-    preferClientId = preferClientId && this.clientIdDiscoveryEnabled;
-
-    // Reuse a request for this preference first.
-    let resultPromise =
-      this._resultPromises.get(preferClientId) ||
-      // If the client ID isn't preferred, we can still reuse a request with the
-      // client ID.
-      (!preferClientId && this._resultPromises.get(true));
-
-    if (resultPromise) {
-      return resultPromise;
-    }
-
-    // Nothing is prepared for this preference, make a new request.
-    resultPromise = this._fetchRecommendedAddons(preferClientId).catch(e => {
-      // Delete the pending promise, so _fetchRecommendedAddons can be
-      // called again at the next property access.
-      this._resultPromises.delete(preferClientId);
-      Cu.reportError(e);
-      throw e;
-    });
-
-    // Store the new result for the preference.
-    this._resultPromises.set(preferClientId, resultPromise);
-
-    return resultPromise;
-  },
-
-  get clientIdDiscoveryEnabled() {
-    return (
-      Services.prefs.getBoolPref(PREF_RECOMMENDATION_ENABLED, false) &&
-      Services.prefs.getBoolPref(PREF_TELEMETRY_ENABLED, false) &&
-      !lazy.PrivateBrowsingUtils.isContentWindowPrivate(window)
-    );
-  },
-
-  async _fetchRecommendedAddons(useClientId) {
-    let discoveryApiUrl = new URL(
-      Services.urlFormatter.formatURLPref(PREF_DISCOVERY_API_URL)
-    );
-
-    if (useClientId) {
-      let clientId = await lazy.ClientID.getClientIdHash();
-      discoveryApiUrl.searchParams.set("telemetry-client-id", clientId);
-    }
-    let res = await fetch(discoveryApiUrl.href, {
-      credentials: "omit",
-    });
-    if (!res.ok) {
-      throw new Error(`Failed to fetch recommended add-ons, ${res.status}`);
-    }
-    let { results } = await res.json();
-    return results.map(details => new DiscoAddonWrapper(details));
-  },
-};
-#endif
 
 /**
  * @param {string} [path] Optional path to append to the base AMO URL.

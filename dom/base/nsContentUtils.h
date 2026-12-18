@@ -7,10 +7,6 @@
 #ifndef nsContentUtils_h_
 #define nsContentUtils_h_
 
-#if defined(XP_WIN)
-#  include <float.h>
-#endif
-
 #if defined(SOLARIS)
 #  include <ieeefp.h>
 #endif
@@ -58,11 +54,6 @@
 #include "nsTArray.h"
 #include "nsTLiteralString.h"
 #include "prtime.h"
-
-#if defined(XP_WIN)
-// Undefine LoadImage to prevent naming conflict with Windows.
-#  undef LoadImage
-#endif
 
 class JSObject;
 class imgICache;
@@ -2707,22 +2698,6 @@ class nsContentUtils {
    * Perform cleanup that's appropriate for XPCOM shutdown.
    */
   static void XPCOMShutdown();
-
-  /**
-   * Checks if internal PDF viewer is enabled.
-   */
-  static bool IsPDFJSEnabled();
-
-  /**
-   * Checks to see whether the given principal is the internal PDF
-   * viewer principal.
-   */
-  static bool IsPDFJS(nsIPrincipal* aPrincipal);
-  /**
-   * Same, but from WebIDL bindings. Checks whether the subject principal is for
-   * the internal PDF viewer or system JS.
-   */
-  static bool IsSystemOrPDFJS(JSContext*, JSObject*);
 
   /**
    * Checks if the given JSContext is secure or if the subject principal is

@@ -3,21 +3,13 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #include "nsRemoteClient.h"
-#ifdef MOZ_WIDGET_GTK
 #  ifdef MOZ_ENABLE_DBUS
 #    include "nsDBusRemoteServer.h"
 #    include "nsDBusRemoteClient.h"
-#  else
+#else
 #    include "nsGTKRemoteServer.h"
 #    include "nsXRemoteClient.h"
 #  endif
-#elif defined(XP_WIN)
-#  include "nsWinRemoteServer.h"
-#  include "nsWinRemoteClient.h"
-#elif defined(XP_DARWIN)
-#  include "nsMacRemoteServer.h"
-#  include "nsMacRemoteClient.h"
-#endif
 #include "nsRemoteService.h"
 
 #include "nsIObserverService.h"
@@ -60,11 +52,9 @@ void nsRemoteService::SetProgram(const char* aProgram) {
 }
 void nsRemoteService::SetProfile(nsACString& aProfile) { mProfile = aProfile; }
 
-#ifdef MOZ_WIDGET_GTK
 void nsRemoteService::SetStartupToken(nsACString& aStartupToken) {
   mStartupToken = aStartupToken;
 }
-#endif
 
 // Attempts to lock the given directory by polling until the timeout is reached.
 static nsresult AcquireLock(nsIFile* aMutexDir, double aTimeout,
@@ -192,19 +182,11 @@ nsresult nsRemoteService::SendCommandLine(const nsACString& aProfile,
   }
 
   UniquePtr<nsRemoteClient> client;
-#ifdef MOZ_WIDGET_GTK
 #  if defined(MOZ_ENABLE_DBUS)
   client = std::make_unique<nsDBusRemoteClient>(mStartupToken);
-#  else
+#else
   client = std::make_unique<nsXRemoteClient>(mStartupToken);
 #  endif
-#elif defined(XP_WIN)
-  client = std::make_unique<nsWinRemoteClient>();
-#elif defined(XP_DARWIN)
-  client = std::make_unique<nsMacRemoteClient>();
-#else
-  return NS_ERROR_NOT_AVAILABLE;
-#endif
 
   nsresult rv = client ? client->Init() : NS_ERROR_FAILURE;
   NS_ENSURE_SUCCESS(rv, rv);
@@ -218,13 +200,11 @@ NS_IMETHODIMP
 nsRemoteService::SendCommandLine(const nsACString& aProfile,
                                  const nsTArray<nsCString>& aArgs,
                                  bool aRaise) {
-#ifdef MOZ_WIDGET_GTK
   // Linux clients block until they receive a response so it is impossible to
   // send a remote command to the current profile.
   if (aProfile.Equals(mProfile)) {
     return NS_ERROR_INVALID_ARG;
   }
-#endif
   nsAutoCString binaryPath;
 
   nsTArray<const char*> args;
@@ -254,19 +234,11 @@ void nsRemoteService::StartupServer() {
     return;
   }
 
-#ifdef MOZ_WIDGET_GTK
 #  if defined(MOZ_ENABLE_DBUS)
   mRemoteServer = std::make_unique<nsDBusRemoteServer>();
-#  else
+#else
   mRemoteServer = std::make_unique<nsGTKRemoteServer>();
 #  endif
-#elif defined(XP_WIN)
-  mRemoteServer = std::make_unique<nsWinRemoteServer>();
-#elif defined(XP_DARWIN)
-  mRemoteServer = std::make_unique<nsMacRemoteServer>();
-#else
-  return;
-#endif
 
   if (!mRemoteServer) {
     return;

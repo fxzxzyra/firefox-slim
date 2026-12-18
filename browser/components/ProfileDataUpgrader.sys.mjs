@@ -8,13 +8,7 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
-#ifdef MOZ_FORM_AUTOFILL
-  FormAutofillUtils: "resource://gre/modules/shared/FormAutofillUtils.sys.mjs",
-#endif
 
-  FirefoxBridgeExtensionUtils:
-    "resource:///modules/FirefoxBridgeExtensionUtils.sys.mjs",
-  LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
   PlacesUIUtils: "moz-src:///browser/components/places/PlacesUIUtils.sys.mjs",
   UsageReporting: "resource://gre/modules/UsageReporting.sys.mjs",
 });
@@ -675,94 +669,6 @@ export let ProfileDataUpgrader = {
       }
     }
 
-    if (existingDataVersion < 145) {
-      if (AppConstants.platform == "win") {
-        // In Firefox 122, we enabled the firefox and firefox-private protocols.
-        // We switched over to using firefox-bridge and firefox-private-bridge,
-        // but we want to clean up the use of the other protocols.
-        lazy.FirefoxBridgeExtensionUtils.maybeDeleteBridgeProtocolRegistryEntries(
-          lazy.FirefoxBridgeExtensionUtils.OLD_PUBLIC_PROTOCOL,
-          lazy.FirefoxBridgeExtensionUtils.OLD_PRIVATE_PROTOCOL
-        );
-
-        // Clean up the old user prefs from FX 122
-        Services.prefs.clearUserPref(
-          "network.protocol-handler.external.firefox"
-        );
-        Services.prefs.clearUserPref(
-          "network.protocol-handler.external.firefox-private"
-        );
-
-        // In Firefox 126, we switched over to using native messaging so the
-        // protocols are no longer necessary even in firefox-bridge and
-        // firefox-private-bridge form
-        lazy.FirefoxBridgeExtensionUtils.maybeDeleteBridgeProtocolRegistryEntries(
-          lazy.FirefoxBridgeExtensionUtils.PUBLIC_PROTOCOL,
-          lazy.FirefoxBridgeExtensionUtils.PRIVATE_PROTOCOL
-        );
-        Services.prefs.clearUserPref(
-          "network.protocol-handler.external.firefox-bridge"
-        );
-        Services.prefs.clearUserPref(
-          "network.protocol-handler.external.firefox-private-bridge"
-        );
-        Services.prefs.clearUserPref("browser.shell.customProtocolsRegistered");
-      }
-    }
-
-#ifdef MOZ_CREDENTIAL_STORAGE
-    let hasRun146Migration = false;
-#endif
-#ifdef MOZ_CREDENTIAL_STORAGE
-    if (existingDataVersion < 147) {
-      // Directly copy old os auth pref values prior to 147 to the new boolean
-      // pref for OS auth (UI migration 156). Previously, this migration version
-      // migrated the old OS auth pref values to an encrypted string pref.
-#ifdef MOZ_FORM_AUTOFILL
-      const prevOsAuthForCc = !Services.prefs.getBoolPref(
-        "signon.management.page.os-auth.enabled",
-        false
-      );
-      const newOSAuthNameForCc =
-        "extensions.formautofill.creditCards.os-auth.locked.enabled";
-      Services.prefs.setBoolPref(newOSAuthNameForCc, prevOsAuthForCc);
-      Services.prefs.lockPref(newOSAuthNameForCc);
-#endif
-
-      const prevOsAuthForPw = !Services.prefs.getBoolPref(
-        "extensions.formautofill.reauth.enabled",
-        false
-      );
-      const newOSAuthNameForPw =
-        "signon.management.page.os-auth.locked.enabled";
-      Services.prefs.setBoolPref(newOSAuthNameForPw, prevOsAuthForPw);
-      Services.prefs.lockPref(newOSAuthNameForPw);
-
-      hasRun146Migration = true;
-      Services.prefs.clearUserPref("extensions.formautofill.reauth.enabled");
-      Services.prefs.clearUserPref("signon.management.page.os-auth.enabled");
-    }
-#endif
-
-
-    if (existingDataVersion < 148) {
-      // The Firefox Translations addon is now a built-in Firefox feature.
-      let addonPromise;
-      try {
-        addonPromise = lazy.AddonManager.getAddonByID(
-          "firefox-translations-addon@mozilla.org"
-        );
-      } catch (error) {
-        // This always throws in xpcshell as the AddonManager is not initialized.
-        if (!Services.env.exists("XPCSHELL_TEST_PROFILE_DIR")) {
-          console.error(
-            "Could not access the AddonManager to upgrade the profile."
-          );
-        }
-      }
-      addonPromise?.then(addon => addon?.uninstall()).catch(console.error);
-    }
-
     if (existingDataVersion < 149) {
       // remove permissions used by deleted nsContentManager
       [
@@ -800,21 +706,6 @@ export let ProfileDataUpgrader = {
       // Existing Firefox users should have the usage reporting upload
       // preference "inherit" the general data reporting preference.
       lazy.UsageReporting.adoptDataReportingPreference();
-    }
-
-    if (
-      existingDataVersion < 152 &&
-      Services.prefs.getBoolPref("sidebar.revamp") &&
-      !Services.prefs.getBoolPref("browser.ml.chat.enabled")
-    ) {
-      let tools = Services.prefs.getCharPref("sidebar.main.tools");
-      if (tools?.includes("aichat")) {
-        let updatedTools = tools
-          .split(",")
-          .filter(t => t != "aichat")
-          .join(",");
-        Services.prefs.setCharPref("sidebar.main.tools", updatedTools);
-      }
     }
 
     if (
@@ -870,64 +761,10 @@ export let ProfileDataUpgrader = {
       }
     }
 
-#ifdef MOZ_CREDENTIAL_STORAGE
-    if (existingDataVersion < 157) {
-      // We've changed the 147 migration to copy the old OS auth pref values of
-      // that version to the new locked boolean prefs instead, so no need to
-      // perform a migration if it's already been done.
-      if (!hasRun146Migration) {
-        // We're moving away from string encrypted prefs for OS Authentication and
-        // using locked boolean prefs instead.
-        // To determine the state of the old OS Auth value, manually read these prefs.
-        // This treats any non-empty-string value as "turned off", irrespective of
-        // whether it correctly decrypts to the correct value, because we cannot do
-        // the decryption if the primary password has not yet been provided.
-#ifdef MOZ_FORM_AUTOFILL
-        const prevOsAuthForCc = !Services.prefs.getStringPref(
-          "extensions.formautofill.creditCards.reauth.optout",
-          ""
-        );
-#endif
-
-        const prevOsAuthForPw = !Services.prefs.getStringPref(
-          "signon.management.page.os-auth.optout",
-          ""
-        );
-
-#ifdef MOZ_PASSWORD_MANAGER
-        lazy.LoginHelper.setOSAuthEnabled(prevOsAuthForPw);
-#endif
-
-#ifdef MOZ_FORM_AUTOFILL
-        lazy.FormAutofillUtils.setOSAuthEnabled(prevOsAuthForCc);
-#endif
-
-        Services.prefs.clearUserPref(
-          "extensions.formautofill.creditCards.reauth.optout"
-        );
-        Services.prefs.clearUserPref("signon.management.page.os-auth.optout");
-      }
-    }
-#endif
-
-
     // Nightly users who have run the migration for 157 will have had OS auth
     // set to true for everyone who has migrated and there's no way to retrieve
     // the old OS auth pref value because it was cleared in the previous
     // migration. So we force the pref to false. See bug 1974217.
-#ifdef MOZ_CREDENTIAL_STORAGE
-    if (AppConstants.NIGHTLY_BUILD && existingDataVersion === 158) {
-#ifdef MOZ_PASSWORD_MANAGER
-      lazy.LoginHelper.setOSAuthEnabled(false);
-#endif
-
-#ifdef MOZ_FORM_AUTOFILL
-      lazy.FormAutofillUtils.setOSAuthEnabled(false);
-#endif
-
-    }
-#endif
-
 
     if (existingDataVersion < 159) {
       // Bug 1979014 / bug 1980398 - autohide attribute becomes a real boolean attribute.
@@ -944,39 +781,6 @@ export let ProfileDataUpgrader = {
           "autohide",
           "-moz-missing\n"
         );
-      }
-    }
-
-#ifdef MOZ_PASSWORD_MANAGER
-    if (existingDataVersion < 160) {
-      // Force all logins to be re-encrypted to make use of more modern crypto.
-      // This pref is checked in the initialization of the LoginManagerStorage.
-      Services.prefs.setBoolPref("signon.reencryptionNeeded", true);
-    }
-#endif
-
-
-    if (existingDataVersion < 164) {
-      const { PREF_BOOL, PREF_INT, PREF_STRING } = Services.prefs;
-      const METHODS = {
-        [PREF_BOOL]: ["getBoolPref", "setBoolPref"],
-        [PREF_INT]: ["getIntPref", "setIntPref"],
-        [PREF_STRING]: ["getStringPref", "setStringPref"],
-      };
-      const OLD_PREFIX = "browser.aiwindow.";
-      for (let oldPref of Services.prefs.getChildList(OLD_PREFIX)) {
-        let prefType = Services.prefs.getPrefType(oldPref);
-        if (
-          !Services.prefs.prefHasUserValue(oldPref) ||
-          !Object.hasOwn(METHODS, prefType)
-        ) {
-          continue;
-        }
-        let newPref =
-          "browser.smartwindow." + oldPref.substring(OLD_PREFIX.length);
-        let [getter, setter] = METHODS[prefType];
-        Services.prefs[setter](newPref, Services.prefs[getter](oldPref));
-        Services.prefs.clearUserPref(oldPref);
       }
     }
 
@@ -1018,15 +822,6 @@ export let ProfileDataUpgrader = {
       Services.prefs.clearUserPref("widget.macos.native-anchored-select");
     }
 
-    if (existingDataVersion < 172) {
-      if (Services.prefs.getBoolPref("browser.smartwindow.enabled", false)) {
-        Services.prefs.setBoolPref(
-          "places.semanticHistory.smartwindow.featureGate",
-          true
-        );
-      }
-    }
-
     // The migration for 173 was applied in Nightly but was removed
     // for causing failures Bug 2043185
 
@@ -1050,13 +845,6 @@ export let ProfileDataUpgrader = {
     }
 
     // 170 and 171 were updated to 175 to retrigger the migrations of the Rusts store.
-#ifdef MOZ_PASSWORD_MANAGER
-    if (existingDataVersion < 175) {
-      // Force all logins to be re-migrated to the rust store.
-      Services.prefs.setBoolPref("signon.rustMirror.migrationNeeded", true);
-    }
-#endif
-
 
     if (existingDataVersion < 176) {
       // Bug 1767271: cookie ALLOW permissions used to exempt sites from
@@ -1114,29 +902,6 @@ export let ProfileDataUpgrader = {
       Services.prefs.clearUserBranch("browser.promo.cookiebanners.");
     }
 
-    if (existingDataVersion < 180) {
-      // Bug 2056232: the IP Protection UI is now gated on the l10n coverage of
-      // browser/ipProtection.ftl, and only for users who have never seen the
-      // feature. Existing profiles are assumed to have already seen it, so the
-      // gate never takes it away from them.
-      const IPP_HAS_SEEN_FEATURE_PREF = "browser.ipProtection.hasSeenFeature";
-      if (!Services.prefs.prefHasUserValue(IPP_HAS_SEEN_FEATURE_PREF)) {
-        Services.prefs.setBoolPref(IPP_HAS_SEEN_FEATURE_PREF, true);
-      }
-    }
-
-    if (existingDataVersion < 181) {
-      // Bug 2058359 - Re-enable "update service" setting for auto-disabled installations
-      if (
-        AppConstants.MOZ_MAINTENANCE_SERVICE &&
-        Services.prefs.prefHasUserValue("app.update.service.enabled") &&
-        !Services.prefs.getBoolPref("app.update.service.enabled", true)
-      ) {
-        Services.prefs.clearUserPref("app.update.service.enabled");
-        Glean.update.autoReenableStagedUpdates.record();
-      }
-    }
-
     if (existingDataVersion < 182) {
       // Bug 2031836 - Rename preferences related to a separate search engine
       // in default private browsing mode.
@@ -1175,10 +940,6 @@ export let ProfileDataUpgrader = {
 
       // We need to override this in order to roll the new sidebar out to everyone
       Services.prefs.clearUserPref("sidebar.revamp");
-    }
-
-    if (existingDataVersion < 184) {
-      Services.prefs.clearUserPref("browser.ipProtection.locationListCache");
     }
 
     // Update the migration version.

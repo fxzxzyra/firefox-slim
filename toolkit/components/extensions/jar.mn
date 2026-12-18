@@ -12,27 +12,19 @@ toolkit.jar:
     content/extensions/parent/ext-backgroundPage.js (parent/ext-backgroundPage.js)
     content/extensions/parent/ext-browserSettings.js (parent/ext-browserSettings.js)
 *   content/extensions/parent/ext-browsingData.js (parent/ext-browsingData.js)
-#ifndef ANDROID
     content/extensions/parent/ext-builtin-widget.js (parent/ext-builtin-widget.js)
     content/extensions/parent/ext-captivePortal.js (parent/ext-captivePortal.js)
-#endif
     content/extensions/parent/ext-contentScripts.js (parent/ext-contentScripts.js)
-#ifndef ANDROID
     content/extensions/parent/ext-contextualIdentities.js (parent/ext-contextualIdentities.js)
-#endif
     content/extensions/parent/ext-clipboard.js (parent/ext-clipboard.js)
     content/extensions/parent/ext-cookies.js (parent/ext-cookies.js)
     content/extensions/parent/ext-declarativeNetRequest.js (parent/ext-declarativeNetRequest.js)
     content/extensions/parent/ext-dns.js (parent/ext-dns.js)
     content/extensions/parent/ext-downloads.js (parent/ext-downloads.js)
     content/extensions/parent/ext-extension.js (parent/ext-extension.js)
-#ifndef ANDROID
     content/extensions/parent/ext-geckoProfiler.js (parent/ext-geckoProfiler.js)
-#endif
     content/extensions/parent/ext-i18n.js (parent/ext-i18n.js)
-#ifndef ANDROID
     content/extensions/parent/ext-identity.js (parent/ext-identity.js)
-#endif
     content/extensions/parent/ext-idle.js (parent/ext-idle.js)
     content/extensions/parent/ext-management.js (parent/ext-management.js)
     content/extensions/parent/ext-networkStatus.js (parent/ext-networkStatus.js)
@@ -48,9 +40,6 @@ toolkit.jar:
     content/extensions/parent/ext-telemetry.js (parent/ext-telemetry.js)
     content/extensions/parent/ext-theme.js (parent/ext-theme.js)
     content/extensions/parent/ext-toolkit.js (parent/ext-toolkit.js)
-#ifdef MOZ_ML
-    content/extensions/parent/ext-trial-ml.js (parent/ext-trial-ml.js)
-#endif
     content/extensions/parent/ext-userScripts.js (parent/ext-userScripts.js)
     content/extensions/parent/ext-webRequest.js (parent/ext-webRequest.js)
     content/extensions/parent/ext-webNavigation.js (parent/ext-webNavigation.js)
@@ -58,9 +47,7 @@ toolkit.jar:
     content/extensions/child/ext-contentScripts.js (child/ext-contentScripts.js)
     content/extensions/child/ext-declarativeNetRequest.js (child/ext-declarativeNetRequest.js)
     content/extensions/child/ext-extension.js (child/ext-extension.js)
-#ifndef ANDROID
     content/extensions/child/ext-identity.js (child/ext-identity.js)
-#endif
     content/extensions/child/ext-publicSuffix.js (child/ext-publicSuffix.js)
     content/extensions/child/ext-runtime.js (child/ext-runtime.js)
     content/extensions/child/ext-scripting.js (child/ext-scripting.js)

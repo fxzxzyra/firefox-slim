@@ -25,17 +25,9 @@ tags = "os_integration"
 
 ["browser_containers_telemetry.js"]
 
-["browser_privacy_dnsoverhttps.js"]
-
-["browser_privacy_dnsoverhttps_policy.js"]
-
 ["browser_privacy_gpc.js"]
 
 ["browser_privacy_history_search_l10n_ids.js"]
-
-["browser_privacy_ipprotection.js"]
-
-["browser_privacy_ipprotection_siterules.js"]
 
 ["browser_privacy_passwordGenerationAndAutofill.js"]
 

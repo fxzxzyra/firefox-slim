@@ -77,8 +77,7 @@ function makeChan(url) {
 
 add_setup(async function setup() {
   Services.prefs.setIntPref("network.auth.subresource-http-auth-allow", 2);
-  // Without this the Windows SSPI module handles the challenge using the
-  // logged-in user's credentials, which the test has no control over.
+  // Keep cached Samba credentials out of this generic-module test.
   Services.prefs.setBoolPref("network.auth.force-generic-ntlm", true);
 
   httpserv = new HttpServer();

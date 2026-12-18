@@ -7,13 +7,6 @@
 
 #include "base/basictypes.h"
 
-#if defined(XP_DARWIN)
-#  if defined(__OBJC__)
-@class NSAutoreleasePool;
-#  else   // __OBJC__
-class NSAutoreleasePool;
-#  endif  // __OBJC__
-#endif    // XP_DARWIN
 
 namespace base {
 
@@ -27,22 +20,8 @@ namespace base {
 // ugly #ifdefs.
 class ScopedNSAutoreleasePool {
  public:
-#if !defined(XP_DARWIN)
   ScopedNSAutoreleasePool() {}
   void Recycle() {}
-#else   // XP_DARWIN
-  ScopedNSAutoreleasePool();
-  ~ScopedNSAutoreleasePool();
-
-  // Clear out the pool in case its position on the stack causes it to be
-  // alive for long periods of time (such as the entire length of the app).
-  // Only use then when you're certain the items currently in the pool are
-  // no longer needed.
-  void Recycle();
-
- private:
-  NSAutoreleasePool* autorelease_pool_;
-#endif  // XP_DARWIN
 
  private:
   DISALLOW_COPY_AND_ASSIGN(ScopedNSAutoreleasePool);

@@ -17,10 +17,6 @@ namespace mozilla {
 class ErrorResult;
 class MediaRawData;
 class ChromiumCDMProxy;
-class RemoteCDMProxy;
-#ifdef MOZ_WMF_CDM
-class WMFCDMProxy;
-#endif
 
 namespace eme {
 enum DecryptStatus {
@@ -248,14 +244,6 @@ class CDMProxy {
 #endif
 
   virtual ChromiumCDMProxy* AsChromiumCDMProxy() { return nullptr; }
-
-#ifdef MOZ_WMF_CDM
-  virtual WMFCDMProxy* AsWMFCDMProxy() { return nullptr; }
-#endif
-
-  virtual RemoteCDMProxy* AsRemoteCDMProxy() { return nullptr; }
-
-  virtual bool IsHardwareDecryptionSupported() const { return false; }
 
  protected:
   // Main thread only.

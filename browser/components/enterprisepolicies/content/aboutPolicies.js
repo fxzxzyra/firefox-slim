@@ -271,12 +271,10 @@ function generateErrors() {
     "Enterprise Policies",
     "PolicySchemaValidator",
     "Policies",
-    "WindowsGPOParser",
     "Enterprise Policies Child",
     "BookmarksPolicies",
     "ProxyPolicies",
     "WebsiteFilter Policy",
-    "macOSPoliciesParser",
   ];
 
   let new_cont = document.getElementById("errorsContent");

@@ -2,7 +2,6 @@
 # FINAL_TARGET[_PP]_FILES.modules. New files must not be added to this list;
 # use MOZ_SRC_FILES instead. Remove entries as files are migrated
 # (./mach lint -l extra-js-modules --fix does this automatically).
-!dom/media/webspeech/recognition/SpeechRecognitionModelDisplayInfo.sys.mjs
 !toolkit/components/crashes/CrashManager.sys.mjs
 !toolkit/components/promiseworker/worker/PromiseWorker.js
 !toolkit/components/promiseworker/worker/PromiseWorker.mjs
@@ -10,37 +9,7 @@
 browser/components/aboutwelcome/modules/AWToolbarUtils.sys.mjs
 browser/components/aboutwelcome/modules/AboutWelcomeDefaults.sys.mjs
 browser/components/aboutwelcome/modules/AboutWelcomeTelemetry.sys.mjs
-browser/components/asrouter/modules/ASRouter.sys.mjs
-browser/components/asrouter/modules/ASRouterDefaultConfig.sys.mjs
-browser/components/asrouter/modules/ASRouterNewTabHook.sys.mjs
-browser/components/asrouter/modules/ASRouterParentProcessMessageHandler.sys.mjs
-browser/components/asrouter/modules/ASRouterPreferences.sys.mjs
-browser/components/asrouter/modules/ASRouterScreenUtils.sys.mjs
-browser/components/asrouter/modules/ASRouterStorage.sys.mjs
 browser/components/asrouter/modules/ASRouterTargeting.sys.mjs
-browser/components/asrouter/modules/ASRouterTelemetry.sys.mjs
-browser/components/asrouter/modules/ASRouterTriggerListeners.sys.mjs
-browser/components/asrouter/modules/ActorConstants.mjs
-browser/components/asrouter/modules/BookmarksBarButton.sys.mjs
-browser/components/asrouter/modules/FeatureCallout.sys.mjs
-browser/components/asrouter/modules/FeatureCalloutBroker.sys.mjs
-browser/components/asrouter/modules/FeatureCalloutMessages.sys.mjs
-browser/components/asrouter/modules/InfoBar.sys.mjs
-browser/components/asrouter/modules/MenuMessage.sys.mjs
-browser/components/asrouter/modules/MessagingExperimentConstants.sys.mjs
-browser/components/asrouter/modules/MessagingTargetingConstants.sys.mjs
-browser/components/asrouter/modules/MomentsPageHub.sys.mjs
-browser/components/asrouter/modules/OnboardingMessageProvider.sys.mjs
-browser/components/asrouter/modules/PageEventManager.sys.mjs
-browser/components/asrouter/modules/PanelTestProvider.sys.mjs
-browser/components/asrouter/modules/PinnableSitesProvider.sys.mjs
-browser/components/asrouter/modules/PreonboardingSplash.sys.mjs
-browser/components/asrouter/modules/RemoteL10n.sys.mjs
-browser/components/asrouter/modules/SidebarChatBotPromo.sys.mjs
-browser/components/asrouter/modules/SmartWindowNewTabPromo.sys.mjs
-browser/components/asrouter/modules/Spotlight.sys.mjs
-browser/components/asrouter/modules/ToastNotification.sys.mjs
-browser/components/asrouter/modules/ToolbarBadgeHub.sys.mjs
 browser/components/enterprisepolicies/EphemeralContainerWatcher.sys.mjs
 browser/components/enterprisepolicies/Policies.sys.mjs
 browser/components/enterprisepolicies/helpers/BookmarksPolicies.sys.mjs
@@ -80,7 +49,6 @@ browser/modules/ExtensionsUI.sys.mjs
 browser/modules/FaviconLoader.sys.mjs
 browser/modules/FilePickerCrashed.sys.mjs
 browser/modules/FilterAdult.sys.mjs
-browser/modules/FirefoxBridgeExtensionUtils.sys.mjs
 browser/modules/HomePage.sys.mjs
 browser/modules/LaterRun.sys.mjs
 browser/modules/LinksCache.sys.mjs
@@ -97,7 +65,6 @@ browser/modules/SiteDataManager.sys.mjs
 browser/modules/SitePermissions.sys.mjs
 browser/modules/TransientPrefs.sys.mjs
 browser/modules/URILoadingHelper.sys.mjs
-browser/modules/UpdatePolicyEnforcer.sys.mjs
 browser/modules/WindowsJumpLists.sys.mjs
 browser/modules/WindowsPreviewPerTab.sys.mjs
 browser/modules/ZoomUI.sys.mjs
@@ -154,7 +121,6 @@ netwerk/protocol/http/NetworkErrorLogging.sys.mjs
 netwerk/protocol/http/ObliviousHTTP.sys.mjs
 netwerk/protocol/http/WellKnownOpportunisticUtils.sys.mjs
 security/sandbox/common/SandboxUtils.sys.mjs
-services/automation/ServicesAutomation.sys.mjs
 services/common/async.sys.mjs
 services/common/hawkclient.sys.mjs
 services/common/hawkrequest.sys.mjs
@@ -241,7 +207,6 @@ toolkit/components/autocomplete/AutoCompleteSimpleSearch.sys.mjs
 toolkit/components/backgroundhangmonitor/BHRTelemetryService.sys.mjs
 toolkit/components/backgroundtasks/BackgroundTask_exception.sys.mjs
 toolkit/components/backgroundtasks/BackgroundTask_failure.sys.mjs
-toolkit/components/backgroundtasks/BackgroundTask_message.sys.mjs
 toolkit/components/backgroundtasks/BackgroundTask_removeDirectory.sys.mjs
 toolkit/components/backgroundtasks/BackgroundTask_removeProfileFiles.sys.mjs
 toolkit/components/backgroundtasks/BackgroundTask_success.sys.mjs
@@ -321,7 +286,6 @@ toolkit/components/extensions/ExtensionShortcuts.sys.mjs
 toolkit/components/extensions/ExtensionStorage.sys.mjs
 toolkit/components/extensions/ExtensionStorageIDB.sys.mjs
 toolkit/components/extensions/ExtensionStorageSync.sys.mjs
-toolkit/components/extensions/ExtensionStorageSyncKinto.sys.mjs
 toolkit/components/extensions/ExtensionTaskScheduler.sys.mjs
 toolkit/components/extensions/ExtensionTelemetry.sys.mjs
 toolkit/components/extensions/ExtensionUserScripts.sys.mjs
@@ -405,7 +369,6 @@ toolkit/components/passwordmgr/shared/PasswordGenerator.sys.mjs
 toolkit/components/passwordmgr/shared/PasswordRulesParser.sys.mjs
 toolkit/components/passwordmgr/storage-json.sys.mjs
 toolkit/components/passwordmgr/storage-rust.sys.mjs
-toolkit/components/pdfjs/pdfjs.sys.mjs
 toolkit/components/places/BookmarkHTMLUtils.sys.mjs
 toolkit/components/places/BookmarkJSONUtils.sys.mjs
 toolkit/components/places/BookmarkList.sys.mjs
@@ -441,10 +404,6 @@ toolkit/components/satchel/FillHelpers.sys.mjs
 toolkit/components/satchel/FormHistory.sys.mjs
 toolkit/components/satchel/FormHistoryAutoComplete.sys.mjs
 toolkit/components/satchel/FormHistoryStartup.sys.mjs
-toolkit/components/satchel/FormScenarios.sys.mjs
-toolkit/components/satchel/SignUpFormRuleset.sys.mjs
-toolkit/components/satchel/integrations/FirefoxRelay.sys.mjs
-toolkit/components/satchel/integrations/FirefoxRelayUtils.sys.mjs
 toolkit/components/satchel/integrations/WebAuthnFeature.sys.mjs
 toolkit/components/satchel/megalist/MegalistViewModel.sys.mjs
 toolkit/components/satchel/megalist/aggregator/Aggregator.sys.mjs
@@ -484,9 +443,9 @@ toolkit/components/thumbnails/PageThumbs.worker.js
 toolkit/components/thumbnails/PageThumbsStorageService.sys.mjs
 toolkit/components/timermanager/UpdateTimerManager.sys.mjs
 toolkit/components/tooltiptext/TooltipTextProvider.sys.mjs
-toolkit/components/translations/LanguageDetector.sys.mjs
-toolkit/components/translations/cld2/cld-worker.js
-toolkit/components/translations/cld2/cld-worker.js.mem
+toolkit/components/languagedetector/LanguageDetector.sys.mjs
+toolkit/components/languagedetector/cld2/cld-worker.js
+toolkit/components/languagedetector/cld2/cld-worker.js.mem
 toolkit/components/url-classifier/SafeBrowsing.sys.mjs
 toolkit/components/url-classifier/UrlClassifierHashCompleter.sys.mjs
 toolkit/components/url-classifier/UrlClassifierLib.sys.mjs
@@ -582,10 +541,6 @@ toolkit/modules/UpdateUtils.sys.mjs
 toolkit/modules/UrlUtils.sys.mjs
 toolkit/modules/WebChannel.sys.mjs
 toolkit/modules/WindowsRegistry.sys.mjs
-toolkit/modules/launchonlogin/LaunchOnLogin.sys.mjs
-toolkit/modules/launchonlogin/MacOSLaunchOnLogin.sys.mjs
-toolkit/modules/launchonlogin/UnsupportedLaunchOnLogin.sys.mjs
-toolkit/modules/launchonlogin/WindowsLaunchOnLogin.sys.mjs
 toolkit/modules/sessionstore/PrivacyFilter.sys.mjs
 toolkit/modules/sessionstore/PrivacyLevel.sys.mjs
 toolkit/modules/sessionstore/SessionHistory.sys.mjs
@@ -618,7 +573,6 @@ toolkit/mozapps/extensions/internal/AddonRepository.sys.mjs
 toolkit/mozapps/extensions/internal/AddonSettings.sys.mjs
 toolkit/mozapps/extensions/internal/AddonUpdateChecker.sys.mjs
 toolkit/mozapps/extensions/internal/GMPProvider.sys.mjs
-toolkit/mozapps/extensions/internal/ModelHubProvider.sys.mjs
 toolkit/mozapps/extensions/internal/ProductAddonChecker.sys.mjs
 toolkit/mozapps/extensions/internal/SitePermsAddonProvider.sys.mjs
 toolkit/mozapps/extensions/internal/ThemesBundledLocalization.sys.mjs

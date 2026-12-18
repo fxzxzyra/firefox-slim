@@ -367,7 +367,6 @@ class NetworkEventWatcher {
         // in _httpResponseExaminer.
         resourceUpdates.mimeType = updateResource.mimeType;
         resourceUpdates.waitingTime = updateResource.waitingTime;
-        resourceUpdates.isResolvedByTRR = updateResource.isResolvedByTRR;
         if (Number.isInteger(updateResource.priority)) {
           resourceUpdates.priority = updateResource.priority;
         }

@@ -12,8 +12,6 @@ UNIFIED_SOURCES += [
     "TestMediaPlaybackStatus.cpp",
 ]
 
-if CONFIG["MOZ_APPLEMEDIA"] and CONFIG["TARGET_OS"] == "OSX":
-    UNIFIED_SOURCES += ["TestMediaKeysEventMac.mm", "TestMediaKeysEventMediaCenter.mm"]
 
 include("/ipc/chromium/chromium-config.mozbuild")
 

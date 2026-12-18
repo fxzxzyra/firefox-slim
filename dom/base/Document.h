@@ -4054,14 +4054,6 @@ class Document : public nsINode,
 
   Promise* GetDocumentReadyForIdle(ErrorResult& aRv);
 
-  void BlockUnblockOnloadForSystemOrPDFJS(bool aBlock) {
-    if (aBlock) {
-      BlockOnload();
-    } else {
-      UnblockOnload(/* aFireSync = */ false);
-    }
-  }
-
   nsIDOMXULCommandDispatcher* GetCommandDispatcher();
   bool HasXULBroadcastManager() const { return mXULBroadcastManager; };
   void InitializeXULBroadcastManager();

@@ -74,7 +74,6 @@ add_task(async function test_getSecurityInfo() {
           usedEch: false,
           usedDelegatedCredentials: false,
           usedOcsp: false,
-          usedPrivateDns: false,
         }, otherProps, "expected security info");
 
         await browser.tabs.remove(tab.id);

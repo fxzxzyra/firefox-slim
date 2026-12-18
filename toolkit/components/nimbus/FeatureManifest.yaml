@@ -428,25 +428,6 @@ urlbar:
       type: int
       fallbackPref: browser.urlbar.merino.timeoutMs
       description: Timeout for Merino fetches (ms)
-    newtabFeatureGate:
-      type: boolean
-      fallbackPref: browser.urlbar.newtab.featureGate
-      description: >-
-        Feature gate that controls whether about:newtab and about:home show the
-        search bar in place of the handoff search bar.
-    newtabVariantA:
-      type: boolean
-      fallbackPref: browser.urlbar.newtab.variantA
-      description: >-
-        Layout variant A for the about:newtab and about:home search bar; depends
-        on newtabFeatureGate.
-    newtabVariantB:
-      type: boolean
-      fallbackPref: browser.urlbar.newtab.variantB
-      description: >-
-        Layout variant B for the about:newtab and about:home search bar, with
-        the search engine button above the input; depends on newtabFeatureGate
-        and takes precedence over newtabVariantA.
     exposureResults:
       type: string
       setPref:
@@ -634,125 +615,6 @@ urlbar:
       description: >-
         When selecting and hovering over certain types of urlbar results,
         replace their URLs with strings that explain why they're shown.
-    semanticHistoryEnable:
-      type: boolean
-      setPref:
-        branch: user
-        pref: places.semanticHistory.featureGate
-      description: use semanticHistory Search feature.
-    semanticHistoryDefaultBatchChunksize:
-      type: int
-      setPref:
-        branch: user
-        pref: places.semanticHistory.defaultBatchChunksize
-      description: >-
-        The batch chunk size for updates for vectorDB
-        defaulted at 25.
-    semanticHistoryMaxChunkTimeMs:
-      type: int
-      setPref:
-        branch: user
-        pref: places.semanticHistory.maxChunkTimeMs
-      description: >-
-        Soft per-chunk time threshold (ms) for background indexing. If the
-        median of the last 9 chunk durations exceeds this and the database
-        already holds more than `semanticHistoryMinEntriesBeforeThrottle`
-        embeddings, indexing stops advancing until next places event.
-    semanticHistoryMaxChunkTimeMsFailsafe:
-      type: int
-      setPref:
-        branch: user
-        pref: places.semanticHistory.maxChunkTimeMsFailsafe
-      description: >-
-        Failsafe per-chunk time threshold (ms) for background indexing. If half
-        or more of the last 9 chunk durations exceed this, indexing stops
-        advancing, regardless of how many embeddings exist, until restart.
-    semanticHistoryMinEntriesBeforeThrottle:
-      type: int
-      setPref:
-        branch: user
-        pref: places.semanticHistory.minEntriesBeforeThrottle
-      description: >-
-        Minimum number of embeddings that must exist before the soft
-        `semanticHistoryMaxChunkTimeMs` threshold can stop indexing. Below this
-        count indexing keeps going even when slow, so the feature reaches a
-        usable state. Defaulted at 1000.
-    semanticHistoryDistanceThreshold:
-      type: string
-      setPref:
-        branch: user
-        pref: places.semanticHistory.distanceThreshold
-      description: >-
-        semantic similarity distance threshold (0.0 - 1.0)
-        defaulted at 0.6.
-    semanticHistorySmartwindowDistanceThreshold:
-      type: string
-      setPref:
-        branch: user
-        pref: places.semanticHistory.smartwindow.distanceThreshold
-      description: >-
-        semantic similarity distance threshold (0.0 - 1.0) for Smart Window
-        history search only.
-    semanticHistorySupportedRegions:
-      type: string
-      setPref:
-        branch: user
-        pref: places.semanticHistory.supportedRegions
-      description: >-
-        map-like JSON of regions and locales for which the feature is supported.
-        When `semanticHistoryEnable` is false, this list is ignored and the
-        feature is disabled everywhere. When true, the feature is enabled only
-        in the regions/locales listed here.
-        The format is like: '[["AU",["en-*"]],["CA",["en-*"]], …]' where `-*`
-        can be used as a wildcard to match any locale that starts with the given
-        prefix.
-    semanticHistoryEmbeddingType:
-      type: string
-      setPref:
-        branch: user
-        pref: places.semanticHistory.embeddingType
-      description: >-
-        Embedding family used by Places semantic history: "static"
-        (lightweight) or "contextual" (transformer-based, larger). When unset
-        or empty, the family is derived from the home region, the app locale
-        and the OS: contextual in the markets listed in
-        `semanticHistoryMultilingualEmbeddingRegions` on Mac/Windows, static
-        everywhere else. Changing this on a live profile drops the embedding
-        tables and rebuilds them on next startup. Contextual model details
-        (dimension, modelId) are controlled by the browser.ml.embedGen.* prefs
-        and are intentionally not exposed via Nimbus.
-    semanticHistoryMultilingualEmbeddingRegions:
-      type: string
-      setPref:
-        branch: user
-        pref: places.semanticHistory.multilingualEmbeddingRegions
-      description: >-
-        map-like JSON of regions and locales that get multilingual (contextual)
-        embeddings, used when `semanticHistoryEmbeddingType` is unset or empty.
-        Same format as `semanticHistorySupportedRegions`, except that a "*"
-        region matches any region. The entries are OR-ed, so
-        '[["FR",["en-*","fr-*"]],["*",["fr-*"]]]' means France in English or
-        French, or a French locale anywhere. An empty value disables
-        multilingual embeddings everywhere.
-    semanticHistoryDomainScopedSearch:
-      type: boolean
-      setPref:
-        branch: user
-        pref: browser.urlbar.suggest.semanticHistory.domainScopedSearch
-      description: >-
-        Whether a semantic history search starting with an origin or URL, like
-        "example.com some topic" or "https://example.com/some-topic", only
-        returns pages from that domain and its subdomains, using the rest of
-        the search string as the query. Off by default.
-    semanticHistoryInSeparateGroup:
-      type: boolean
-      setPref:
-        branch: user
-        pref: browser.urlbar.suggest.semanticHistory.separateGroup
-      description: >-
-        Whether semantic history results are placed in their own result group
-        that fills only the space left after the other result groups, so
-        semantic results never evict non-semantic results. Off by default.
     showDebuggingIcons:
       type: boolean
       setPref:
@@ -766,14 +628,6 @@ urlbar:
       description: >-
         Feature gate that controls whether all aspects of the sports suggestions
         feature are exposed to the user.
-    suggestSemanticHistoryMinLength:
-      type: int
-      setPref:
-        branch: user
-        pref: browser.urlbar.suggest.semanticHistory.minLength
-      description: >-
-        Minimum length of search query when history semantic
-        search will be enabled.
     suggestCalculator:
       type: boolean
       setPref:
@@ -1099,46 +953,6 @@ moreFromMozilla:
       type: string
       fallbackPref: browser.preferences.moreFromMozilla.template
       description: UI template used to display Mozilla products. Possible values simple, advanced. Default is simple.
-
-windowsLaunchOnLogin:
-  description: "New checkbox in about:preferences startup section to start Firefox on Windows login"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    Exposure is sent once per browsing session when the about:preferences URL is
-    first accessed.
-  variables:
-    enabled:
-      type: boolean
-      setPref:
-        branch: default
-        pref: browser.startup.windowsLaunchOnLogin.enabled
-      description: Should users see the Windows launch on login checkbox.
-
-pushNotificationHelper:
-  description: >-
-    Controls the Windows helper process that delivers web notifications while
-    Firefox is closed
-  owner: desktop-integrations@mozilla.com
-  applications:
-    - firefox-desktop
-  hasExposure: false
-  variables:
-    available:
-      type: boolean
-      setPref:
-        branch: user
-        pref: app.backgroundNotifications.helper.available
-      description: >-
-        Whether closed-browser web notifications are available to this client.
-        Clearing it on unenrollment is the feature's kill switch, which is why
-        it is set on the user branch: Nimbus cannot reset a default branch pref
-        in the running session, and the helper outlives a Firefox session, so
-        on that branch a killed experiment would keep delivering notifications
-        until the next restart. The helper also needs
-        app.backgroundNotifications.helper.enabled, which a message turns on
-        and the user can turn back off. Nimbus never writes that one, so
-        turning the feature off does not unenroll the client.
 
 firefoxBridge:
   description: "Controls for Firefox Bridge extension and extension registration"
@@ -2404,65 +2218,6 @@ autofill-credit-cards-rust-storage:
         branch: user
         pref: extensions.formautofill.creditCards.storage.rust.enabled
 
-shellService:
-  description: "Interface with OS, e.g., pinning and set default"
-  owner: desktop-integrations@mozilla.com
-  hasExposure: false
-  variables:
-    disablePin:
-      type: boolean
-      description: Disable pin to taskbar feature
-    disableStartMenuPin:
-      type: boolean
-      setPref:
-        branch: user
-        pref: browser.shell.disableStartMenuPin
-      description: Disable pin to start menu feature
-    setDefaultBrowserUserChoice:
-      type: boolean
-      setPref:
-        branch: user
-        pref: browser.shell.setDefaultBrowserUserChoice
-      description: Should it set as default browser
-    setDefaultBrowserUserChoiceRegRename:
-      type: boolean
-      setPref:
-        branch: user
-        pref: browser.shell.setDefaultBrowserUserChoice.regRename
-      description: When setting default via UserChoice, rename the underlying registry key to prevent kennel driver registry locking.
-    setDefaultPDFHandler:
-      type: boolean
-      fallbackPref: browser.shell.setDefaultPDFHandler
-      description: Should setting it as the default browser set it as the default PDF handler.
-    setDefaultPDFHandlerOnlyReplaceBrowsers:
-      type: boolean
-      fallbackPref: browser.shell.setDefaultPDFHandler.onlyReplaceBrowsers
-      description: >-
-        Should setting it as the default PDF handler only replace existing PDF
-        handlers that are browsers, and not other PDF handlers such as Acrobat
-        Reader or Nitro PDF.
-    setDefaultGuidanceNotifications:
-      type: boolean
-      fallbackPref: browser.shell.setDefaultGuidanceNotifications
-      description: Whether or not the user should see the guidance notifications when setting Firefox as their default browser.
-    focusSetDefaultBrowserButton:
-      description: Focus the set default browser button in Windows Settings.
-      setPref:
-        branch: user
-        pref: browser.shell.focusSetDefaultBrowserButton
-      type: boolean
-    displayKitImageBehindSetDefaultBrowserButton:
-      description: >
-        Display a Kit image behind the set default browser button in Windows
-        Settings.
-      setPref:
-        branch: user
-        pref: browser.shell.displayKitImageBehindSetDefaultBrowserButton
-      type: string
-      enum:
-        - "off"
-        - "static"
-        - "animated"
 upgradeDialog:
   description: The dialog shown for major upgrades
   owner: omc-core@mozilla.com
@@ -2474,67 +2229,11 @@ upgradeDialog:
       fallbackPref: browser.startup.upgradeDialog.enabled
       description: Is the feature enabled?
 
-cfr:
-  description: "A Firefox Messaging System message for the cfr message channel"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
-"moments-page":
-  description: "A Firefox Messaging System message for the moments-page message channel"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
 includeForWebPush:
   description: "Marker feature with no configuration. Recipes that should be re-evaluated once the web push service starts include it alongside their real feature."
   owner: omc-core@mozilla.com
   hasExposure: false
   allowCoenrollment: true
-  variables: {}
-
-infobar:
-  description: "A Firefox Messaging system message for the infobar message channel"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
-spotlight:
-  description: "A Firefox Messaging System message for the spotlight message channel"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
-# Before 117, this feature only included one variable, pdfJsTourProgress. So,
-# the minimum version for messaging experiments using this feature ID is 117.
-featureCallout:
-  description: "A Firefox Messaging System message for the Feature Callout message channel"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
   variables: {}
 
 privacySecurityMessaging:
@@ -2578,396 +2277,6 @@ privacySecurityMessaging:
         How often (in milliseconds) we check if the user is eligible for seeing
         a milestone doorhanger. 24 hours by default.
 
-fullPageTranslation:
-  description: This feature opens a popup panel to offer to translate a page.
-  owner: gtatum@mozilla.com
-  hasExposure: false
-  variables:
-    boolean:
-      description: Set to true to enable the translations feature
-      type: boolean
-      setPref:
-        branch: user
-        pref: browser.translations.enable
-
-fullPageTranslationAutomaticPopup:
-  description: Controls whether the popup automatically shows for translations.
-  owner: gtatum@mozilla.com
-  hasExposure: false
-  variables:
-    boolean:
-      description: Set to true to automatically popup, and false to only show the button.
-      type: boolean
-      setPref:
-        branch: user
-        pref: browser.translations.automaticallyPopup
-
-selectTranslation:
-  description: This feature enables the option to translate selected text from the context menu.
-  owner: enordin@mozilla.com
-  hasExposure: false
-  variables:
-    enabled:
-      description: Set to true to enable the select-translations feature
-      type: boolean
-      setPref:
-        branch: user
-        pref: browser.translations.select.enable
-
-translationsQuickAction:
-  description: This feature enables the translations quick action in the URL bar.
-  owner: enordin@mozilla.com
-  hasExposure: false
-  variables:
-    enabled:
-      description: Set to true to enable the translations quick action feature.
-      type: boolean
-      setPref:
-        branch: user
-        pref: browser.translations.quickAction.enabled
-
-pdfjs:
-  description: The Firefox pdf reader.
-  owner: pdfjs-team@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    Exposure is sent each time a pdf is displayed.
-  variables:
-    enableAltText:
-      description: Set to true to enable alt text generation.
-      type: boolean
-      setPref:
-        branch: default
-        pref: pdfjs.enableAltText
-    enableUpdatedAddImage:
-      description: Set to true to enable updated add image with alt text flow.
-      type: boolean
-      setPref:
-        branch: default
-        pref: pdfjs.enableUpdatedAddImage
-    browserMlEnable:
-      description: Set to true to enable local inference engine
-      type: boolean
-      setPref:
-        branch: default
-        pref: browser.ml.enable
-    enableSignatureEditor:
-      description: Set to true to enable the signature editor
-      type: boolean
-      setPref:
-        branch: default
-        pref: pdfjs.enableSignatureEditor
-    enableSignatureVerification:
-      description: >-
-        Set to true to enable digital signature verification, which validates a
-        PDF's signatures against NSS and exposes the certificate viewer.
-      type: boolean
-      setPref:
-        branch: default
-        pref: pdfjs.enableSignatureVerification
-
-fxms-message:
-  description: A messaging channel that supports multiple simultaneous enrollments
-  owner: omc@mozilla.com
-  allowCoenrollment: true
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
-# fxms-message-* placeholder feature ids
-#
-# https://docs.google.com/spreadsheets/d/119YbeKStLL0Fg2QkK-yN93mrtD1rlneGZGTl_jAwtyw/edit#gid=1903378504
-# has info on using these placeholder feature ids, as well as (very short) instructions on
-# checking to see if we need more (which we do once per Nightly) and how to add them.
-#
-# Instructions for adding a new fxms-message-* placeholder feature id
-# 1) clone an existing one here
-# 2) update the YAML feature id to the next unused number
-# 3) update the YAML description; include what versions can be targeted on this feature ID
-# 4) add the new feature id to MESSAGING_EXPERIMENTS_DEFAULT_FEATURES list in MessagingExperimentConstants.sys.mjs
-# 5) add a new corresponding reach metric to /toolkit/components/messaging-system/metrics.yaml
-# 6) add the new feature id to the `messaging_experiments` > `reach` > `objects` list in /toolkit/telemetry/Events.yaml
-# 7) add the new feature id and the version it landed in to the spreadsheet tab linked to above
-
-fxms-message-1:
-  description: "A Firefox Messaging System message"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
-fxms-message-2:
-  description: "Firefox Messaging System message 2"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
-fxms-message-3:
-  description: "Firefox Messaging System message 3"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
-fxms-message-4:
-  description: "Firefox Messaging System message 4"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
-fxms-message-5:
-  description: "Firefox Messaging System message 5"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
-fxms-message-6:
-  description: "Firefox Messaging System message 6"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
-fxms-message-7:
-  description: "Firefox Messaging System message 7"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
-fxms-message-8:
-  description: "Firefox Messaging System message 8"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
-fxms-message-9:
-  description: "Firefox Messaging System message 9"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
-fxms-message-10:
-  description: "Firefox Messaging System message 10"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
-fxms-message-11:
-  description: "Firefox Messaging System message 11"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
-fxms-message-12:
-  description: "Firefox Messaging System message 12 - ONLY for Fx140+ targeting"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
-fxms-message-13:
-  description: "Firefox Messaging System message 13 - ONLY for Fx140+ targeting"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
-fxms-message-14:
-  description: "Firefox Messaging System message 14 - ONLY for Fx140+ targeting"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
-fxms-message-15:
-  description: "Firefox Messaging System message 15 - ONLY for Fx140+ targeting"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
-fxms-message-16:
-  description: "Firefox Messaging System message 16 - ONLY for Fx144+ targeting"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
-fxms-message-17:
-  description: "Firefox Messaging System message 17 - ONLY for Fx144+ targeting"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
-fxms-message-18:
-  description: "Firefox Messaging System message 18 - ONLY for Fx144+ targeting"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
-fxms-message-19:
-  description: "Firefox Messaging System message 19 - ONLY for Fx144+ targeting"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
-fxms-message-20:
-  description: "Firefox Messaging System message 20 - ONLY for Fx144+ targeting"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
-fxms-message-21:
-  description: "Firefox Messaging System message 21 - ONLY for Fx144+ targeting"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
-fxms-message-22:
-  description: "Firefox Messaging System message 22 - ONLY for Fx144+ targeting"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
-fxms-message-23:
-  description: "Firefox Messaging System message 23 - ONLY for Fx144+ targeting"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
-fxms-message-24:
-  description: "Firefox Messaging System message 24 - ONLY for Fx144+ targeting"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
-fxms-message-25:
-  description: "Firefox Messaging System message 25 - ONLY for Fx144+ targeting"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
 whatsNewPage:
   description: "A Firefox Messaging System message for the What's new page channel"
   owner: omc-core@mozilla.com
@@ -3002,17 +2311,6 @@ whatsNewPage:
         branch: user
         pref: startup.homepage_override_nimbus_disable_wnp
 
-pbNewtab:
-  description: "A Firefox Messaging System message for the pbNewtab message channel"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched.
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json"
-  variables: {}
-
 privateWindowRedesign:
   description: "Experimental features for the private browsing window redesign"
   owner: omc-core@mozilla.com
@@ -3045,19 +2343,6 @@ protectionsPanelRedesign:
       description: >-
         Enables the new protections panel redesign, including updated purple theme,
         favicon display for top trackers, and improved tracker details UI.
-
-backgroundTaskMessage:
-  description: "A Firefox Messaging System message for the background task message channel"
-  owner: nalexander@mozilla.com
-  applications:
-    - firefox-desktop-background-task
-  hasExposure: true
-  exposureDescription: >-
-    Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched.
-  schema:
-    uri: "chrome://browser/content/asrouter/schemas/BackgroundTaskMessagingExperiment.schema.json"
-    path: "browser/components/asrouter/content-src/schemas/BackgroundTaskMessagingExperiment.schema.json"
-  variables: {}
 
 backgroundUpdateAutomaticRestart:
   description: "Whether to automatically restart when the background update task could make more progress."
@@ -3296,82 +2581,16 @@ echPrefs:
         pref: "security.tls.ech.grease_size"
 
 dohPrefs:
-  description: Prefs that control DNS over HTTPS.
+  description: Prefs that control native DNS HTTPS record lookups.
   owner: vgosu@mozilla.com
   hasExposure: false
   variables:
-    trrMode:
-      description: Has a value of 2 for TRR first, 3 for TRR only, 0 for off.
-      type: int
-      setPref:
-        branch: default
-        pref: "network.trr.mode"
-    trrUri:
-      description: The URL of the DNS over HTTPS endpoint
-      type: string
-      setPref:
-        branch: default
-        pref: "network.trr.uri"
-    dohMode:
-      description: Same as trrMode, but set by the DoHController module.
-      type: int
-      setPref:
-        branch: default
-        pref: "doh-rollout.mode"
-    dohUri:
-      description: Same as trrUri, but set by the DoHController module.
-      type: string
-      setPref:
-        branch: default
-        pref: "doh-rollout.uri"
-    dohProviderList:
-      description: An override of the rollout provider-list json
-      type: string
-      setPref:
-        branch: default
-        pref: "doh-rollout.provider-list"
-    dohProviderSteeringList:
-      description: An override of the rollout steering provider-list json
-      type: string
-      setPref:
-        branch: default
-        pref: "doh-rollout.provider-steering.provider-list"
     nativeHTTPSRecords:
       description: Whether we can perform native DNS HTTPS lookups
       type: boolean
       setPref:
         branch: default
         pref: "network.dns.native_https_query"
-
-dooh:
-  description: "DNS over Oblivious HTTP"
-  owner: vgosu@mozilla.com
-  hasExposure: false
-  variables:
-    ohttpEnabled:
-      description: Whether to use Oblivious HTTP for the resolution
-      type: boolean
-      setPref:
-        branch: default
-        pref: "network.trr.use_ohttp"
-    ohttpRelayUri:
-      description: The URL of the Oblivious HTTP relay
-      type: string
-      setPref:
-        branch: default
-        pref: "network.trr.ohttp.relay_uri"
-    ohttpConfigUri:
-      description: The URL used to fetch the configuration of the Oblivious HTTP gateway
-      type: string
-      setPref:
-        branch: default
-        pref: "network.trr.ohttp.config_uri"
-    ohttpUri:
-      description: The URL of the Oblivious DNS over HTTPS target resource
-      type: string
-      setPref:
-        branch: default
-        pref: "network.trr.ohttp.uri"
 
 networking:
   description: "Firefox Networking (Necko)"
@@ -4333,18 +3552,6 @@ fxaAvatarMenuItem:
           - mobile
       type: string
 
-legacyHeartbeat:
-  description: Normandy Heartbeat exposed to Nimbus
-  owner: beth@mozilla.com
-  hasExposure: false
-  schema:
-    uri: "resource://normandy/schemas/LegacyHeartbeat.schema.json"
-    path: "toolkit/components/normandy/schemas/LegacyHeartbeat.schema.json"
-  variables:
-    survey:
-      type: json
-      description: The Heartbeat survey parameters.
-
 fingerprintingProtection:
   description: Control Fingerprinting Protection
   owner: tihuang@mozilla.com
@@ -5086,32 +4293,8 @@ mailto:
   owner: install-update@mozilla.com
   hasExposure: true
   exposureDescription: >-
-    The exposure event is sent when a webmail site calls the
-    registerProtocolHandler function and when users use mailto links in Firefox.
+    The exposure event is sent when users use mailto links in Firefox.
   variables:
-    dualPrompt:
-      type: boolean
-      description: >-
-        Can be used to toggle the entire feature on and off.
-      fallbackPref: browser.mailto.dualPrompt
-    dualPrompt.onLocationChange:
-      type: boolean
-      description: >-
-        Display a reminder prompt for known webmailers if the prompt was not
-        dismissed before the next visit of that webmailer.
-      fallbackPref: browser.mailto.dualPrompt.onLocationChange
-    dualPrompt.dismissXClickMinutes:
-      type: int
-      description: >-
-        This pref controls after how many minutes the mailto prompt can be shown
-        again, which has been dismissed by clicking the 'X' button before.
-      fallbackPref: browser.mailto.dualPrompt.dismissXClickMinutes
-    dualPrompt.dismissNotNowMinutes:
-      type: int
-      description: >-
-        This pref controls after how many minutes the mailto prompt can be shown
-        again, which has been dismissed by clicking a 'not now' button on it.
-      fallbackPref: browser.mailto.dualPrompt.dismissNotNowMinutes
     dialog:
       type: boolean
       description: >-
@@ -5218,36 +4401,6 @@ netErrorSearchCTA:
       setPref:
         branch: default
         pref: browser.netError.searchCTA.enabled
-
-contentRelevancy:
-  description: >-
-    A feature for interest-based content relevance ranking and personalization
-    for Firefox.
-  owner: disco-team@mozilla.com
-  hasExposure: false
-  variables:
-    enabled:
-      description: Enable this feature
-      type: boolean
-      fallbackPref: toolkit.contentRelevancy.enabled
-    maxInputUrls:
-      description: The maximum number of input URLs for interest classification
-      type: int
-    minInputUrls:
-      description: The minimal number of input URLs for interest classification
-      type: int
-    timerInterval:
-      description: >-
-        The interval (in seconds) of the background update timer for the content
-        relevancy manager
-      type: int
-      setPref:
-        branch: user
-        pref: toolkit.contentRelevancy.timerInterval
-    ingestEnabled:
-      description: Enable the ingestion through the Rust component
-      type: boolean
-      fallbackPref: toolkit.contentRelevancy.ingestEnabled
 
 backupService:
   description: Prefs to control the profile backup service
@@ -5467,42 +4620,6 @@ crlite:
       description: >-
         How many covered timestamps do we need to see before we enforce a CRLite result.
 
-chatbot:
-  description: AI chatbot feature configuration
-  owner: elee@mozilla.com
-  hasExposure: false
-  variables:
-    badgeSidebar:
-      type: boolean
-      description: Show badge on chatbot sidebar tool on enrollment
-    minVersion:
-      type: string
-      description: Minimum Firefox version to apply prefs
-    prefs:
-      type: json
-      description: >-
-        The prefs to set under browser.ml.chat.* with object keys as the
-        sub-pref and values objects indicating the desired branch and value
-        defaulting to clearing the user branch value.
-
-linkPreviews:
-  description: Enabling the link previews feature
-  owner: elee@mozilla.com
-  hasExposure: false
-  variables:
-    enabled:
-      type: boolean
-      setPref:
-        branch: user
-        pref: browser.ml.linkPreview.enabled
-      description: If true, will show previews when over link and keyboard shortcut is pressed
-    prefs:
-      type: json
-      description: >-
-        The prefs to set under browser.ml.linkPreview.* with object keys as the
-        sub-pref and values objects indicating the desired branch and value
-        defaulting to clearing the user branch value.
-
 resourceMonitor:
   description: Resource Monitor sidebar panel
   owner: tthorne@mozilla.com
@@ -5533,18 +4650,6 @@ sidebar:
       type: string
       description: 'sidebar.visibility pref value to set on user branch. Vertical tabs: "always-show", "expand-on-hover", "hide-sidebar". Horizontal tabs: "hide-on-close", "hide-launcher".'
 
-fxms_bmb_button:
-  description: A feature for the Firefox Messaging System Bookmarks Bar button surface
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    Exposure is sent if the message is about to be shown after trigger and
-    targeting conditions on the message matched.
-  schema:
-    uri: chrome://browser/content/asrouter/schemas/MessagingExperiment.schema.json
-    path: browser/components/asrouter/content-src/schemas/MessagingExperiment.schema.json
-  variables: {}
-
 certificateTransparency:
   description: Certificate Transparency configuration
   owner: dkeeler@mozilla.com
@@ -5558,20 +4663,6 @@ certificateTransparency:
       description: >-
         What mode Certificate Transparency is in (0=disable, 1=telemetry only,
         2=enforce).
-
-setToDefaultPrompt:
-  description: "Experimental set to default spotlight"
-  owner: omc-core@mozilla.com
-  hasExposure: true
-  exposureDescription: >-
-    "Exposure is sent if the message is about to be shown after trigger and targeting conditions on the message matched."
-  variables:
-    showSpotlightPrompt:
-      description: Show experimental set to default spotlight message instead of default prompt
-      type: boolean
-    message:
-      description: Message to show instead of the default prompt
-      type: json
 
 tabNotes:
   description: >-
@@ -5944,34 +5035,6 @@ expandSignInButton:
         empty will be assumed default experience
       type: string
 
-contextID:
-  description: >-
-    Controls the behaviour of the context ID, which is a unique identifier used
-    by Contextual Services.
-  owner: mconley@mozilla.com
-  hasExposure: false
-  variables:
-    rotationPeriodInDays:
-      type: int
-      setPref:
-        branch: user
-        pref: "browser.contextual-services.contextId.rotation-in-days"
-      description: >-
-        The number of days since the creation of the context ID after which the
-        context ID should be regenerated. Set to 0 to disable rotation. This
-        value only takes effect if rustBackendEnabled is also true, otherwise
-        no rotation will occur regardless of the value.
-
-        This setting will only be applied after the next restart.
-    rustBackendEnabled:
-      type: boolean
-      setPref:
-        branch: user
-        pref: "browser.contextual-services.contextId.rust-component.enabled"
-      description: >-
-        Enables the Rust component backend for ContextId.sys.mjs, which is
-        a prerequisite for doing rotations.
-
 deletePrivate:
   description: Enable or disable the option for users to delete files at the end of a private browsing session
   owner: rking@mozilla.com
@@ -6012,33 +5075,6 @@ fireButton:
         that can delete everything or open the clear browsing data dialog.
         "direct" opens the clear browsing data dialog.
 
-ipProtection:
-  description: Prefs to control IP Protection feature
-  owner: fchasen@mozilla.com
-  hasExposure: false
-  variables:
-    enabled:
-      type: boolean
-      setPref:
-        branch: user
-        pref: browser.ipProtection.enabled
-      description: >-
-        Enables the IP Protection feature.
-    bandwidthMax:
-      type: int
-      setPref:
-        branch: default
-        pref: browser.ipProtection.bandwidth.maxInGb
-      description: >-
-        Maximum bandwidth allowance in GB for messaging.
-    upgradeNotAvailable:
-      type: boolean
-      setPref:
-        branch: default
-        pref: browser.ipProtection.upgradeNotAvailable
-      description: >-
-        Hides Mozilla VPN promotions for users in regions where it is unavailable
-
 webApps:
   description: Enables or disables web apps.
   owner: nrishel@mozilla.com
@@ -6051,21 +5087,6 @@ webApps:
         pref: browser.taskbarTabs.enabled
       description: >-
         Controls whether web apps can be installed and accessed.
-
-defaultWindowsLaunchOnLogin:
-  description: >-
-    Controls whether or not new Windows users get defaulted to launch on login
-  owner: drubino@mozilla.com
-  hasExposure: false
-  variables:
-    enabled:
-      type: boolean
-      setPref:
-        branch: default
-        pref: browser.startup.windowsLaunchOnLogin.defaultEnabled
-      description: >-
-        If true, and allowed by Windows policy, a new user will be defaulted
-        to have Firefox launched when they log on.
 
 passwordManager:
   description: Password manager related prefs

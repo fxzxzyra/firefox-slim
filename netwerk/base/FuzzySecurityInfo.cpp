@@ -125,12 +125,6 @@ FuzzySecurityInfo::GetMadeOCSPRequests(bool* aMadeOCSPRequests) {
 }
 
 NS_IMETHODIMP
-FuzzySecurityInfo::GetUsedPrivateDNS(bool* aUsedPrivateDNS) {
-  MOZ_CRASH("Unused");
-  return NS_OK;
-}
-
-NS_IMETHODIMP
 FuzzySecurityInfo::GetIsExtendedValidation(bool* aIsEV) {
   MOZ_CRASH("Unused");
   return NS_OK;

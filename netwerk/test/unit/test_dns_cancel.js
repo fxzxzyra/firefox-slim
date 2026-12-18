@@ -53,7 +53,7 @@ function run_test() {
     hostname1,
     Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
     flags,
-    null, // resolverInfo
+    -1, // port
     listener1,
     mainThread,
     defaultOriginAttributes
@@ -64,7 +64,7 @@ function run_test() {
     hostname2,
     Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
     flags,
-    null, // resolverInfo
+    -1, // port
     listener1,
     mainThread,
     defaultOriginAttributes
@@ -73,7 +73,7 @@ function run_test() {
     hostname2,
     Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
     flags,
-    null, // resolverInfo
+    -1, // port
     listener1,
     Cr.NS_ERROR_ABORT,
     defaultOriginAttributes
@@ -84,7 +84,7 @@ function run_test() {
     hostname1,
     Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
     flags,
-    null, // resolverInfo
+    -1, // port
     listener1,
     mainThread,
     defaultOriginAttributes
@@ -96,7 +96,7 @@ function run_test() {
     hostname1,
     Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
     flags,
-    null, // resolverInfo
+    -1, // port
     listener2,
     mainThread,
     defaultOriginAttributes
@@ -107,7 +107,7 @@ function run_test() {
     hostname2,
     Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
     flags,
-    null, // resolverInfo
+    -1, // port
     listener2,
     mainThread,
     defaultOriginAttributes

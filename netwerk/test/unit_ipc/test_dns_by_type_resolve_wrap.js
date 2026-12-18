@@ -1,33 +1,12 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
 "use strict";
 
-let h2Port;
-let trrServer;
+/* import-globals-from ../unit/head_dns_by_type.js */
 
-add_setup(async function setup() {
-  // Set to allow the cert presented by our H2 server
-  do_get_profile();
-
-  trrServer = new TRRServer();
-  await trrServer.start();
-  h2Port = trrServer.port();
-
-  trr_test_setup();
-
-  // So we can change the pref without clearing the cache to check a pushed
-  // record with a TRR path that fails.
-  Services.prefs.setBoolPref("network.trr.clear-cache-on-pref-change", false);
-
-  registerCleanupFunction(async () => {
-    trr_clear_prefs();
-    await trrServer.stop();
-  });
-});
-
-add_task(function run_test() {
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    "https://foo.example.com:" + h2Port + "/doh"
-  );
-  Services.prefs.setIntPref("network.trr.mode", 2); // TRR first
-  run_test_in_child("child_dns_by_type_resolve.js");
-});
+function run_test() {
+  setupDNSByTypeTest();
+  run_test_in_child("../unit/test_dns_by_type_resolve.js");
+}

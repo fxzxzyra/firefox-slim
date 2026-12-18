@@ -9,10 +9,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   E10SUtils: "resource://gre/modules/E10SUtils.sys.mjs",
   InlineSpellCheckerContent:
     "resource://gre/modules/InlineSpellCheckerContent.sys.mjs",
-  LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
-#ifdef MOZ_PASSWORD_MANAGER
-  LoginManagerChild: "resource://gre/modules/LoginManagerChild.sys.mjs",
-#endif
 
   SelectionUtils: "resource://gre/modules/SelectionUtils.sys.mjs",
   SpellCheckHelper: "resource://gre/modules/InlineSpellChecker.sys.mjs",
@@ -169,16 +165,6 @@ export class ContextMenuChild extends JSWindowActorChild {
         target.revealPassword = !target.revealPassword;
         break;
       }
-
-#ifdef MOZ_FIREFOX_RELAY
-      case "ContextMenu:UseRelayMask": {
-        const input = lazy.ContentDOMReference.resolve(
-          message.data.targetIdentifier
-        );
-        input.setUserInput(message.data.emailMask);
-        break;
-      }
-#endif
 
       case "ContextMenu:ReloadImage": {
         let image = lazy.ContentDOMReference.resolve(
@@ -592,12 +578,6 @@ export class ContextMenuChild extends JSWindowActorChild {
       baseURI,
     } = doc;
     docLocation = docLocation && docLocation.spec;
-#ifdef MOZ_PASSWORD_MANAGER
-    const loginManagerChild = lazy.LoginManagerChild.forWindow(doc.defaultView);
-    const docState = loginManagerChild.stateForDocument(doc);
-    const loginFillInfo = docState.getFieldContext(aEvent.composedTarget);
-
-#endif
     let disableSetDesktopBackground = null;
 
     // Media related cache info parent needs for saving
@@ -702,9 +682,6 @@ export class ContextMenuChild extends JSWindowActorChild {
       editFlags,
       contentType,
       docLocation,
-#ifdef MOZ_PASSWORD_MANAGER
-      loginFillInfo,
-#endif
       selectionInfo,
       contentDisposition,
       disableSetDesktopBackground,
@@ -876,7 +853,6 @@ export class ContextMenuChild extends JSWindowActorChild {
     context.hasMultipleBGImages = false;
     context.isDesignMode = false;
     context.inFrame = false;
-    context.inPDFViewer = false;
     context.inSrcdocFrame = false;
     context.inSyntheticDoc = false;
     context.inTabBrowser = true;
@@ -922,14 +898,6 @@ export class ContextMenuChild extends JSWindowActorChild {
     context.policyContainer = lazy.E10SUtils.serializePolicyContainer(
       context.target.ownerDocument.policyContainer
     );
-
-    // Check if we are in the PDF Viewer.
-    context.inPDFViewer =
-      context.target.ownerDocument.nodePrincipal.originNoSuffix ==
-      "resource://pdf.js";
-    if (context.inPDFViewer) {
-      context.pdfStates = context.target.ownerDocument.pdfStates;
-    }
 
     // Check if we are in a synthetic document (stand alone image, video, etc.).
     context.inSyntheticDoc = context.target.ownerDocument.mozSyntheticDocument;
@@ -1121,15 +1089,6 @@ export class ContextMenuChild extends JSWindowActorChild {
       context.onNumeric = (editFlags & lazy.SpellCheckHelper.NUMERIC) !== 0;
       context.onEditable = (editFlags & lazy.SpellCheckHelper.EDITABLE) !== 0;
       context.onPassword = (editFlags & lazy.SpellCheckHelper.PASSWORD) !== 0;
-
-#ifdef MOZ_FIREFOX_RELAY
-      context.showRelay =
-        HTMLInputElement.isInstance(context.target) &&
-        !context.target.disabled &&
-        !context.target.readOnly &&
-        (lazy.LoginHelper.isInferredEmailField(context.target) ||
-          lazy.LoginHelper.isInferredUsernameField(context.target));
-#endif
 
       context.isDesignMode =
         (editFlags & lazy.SpellCheckHelper.CONTENTEDITABLE) !== 0;

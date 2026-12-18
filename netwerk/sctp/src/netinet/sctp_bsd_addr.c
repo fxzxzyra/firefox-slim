@@ -45,9 +45,6 @@
 #include <netinet/sctp_asconf.h>
 #include <netinet/sctp_sysctl.h>
 #include <netinet/sctp_indata.h>
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-#include <sys/unistd.h>
-#endif
 
 /* Declare all of our malloc named types */
 MALLOC_DEFINE(SCTP_M_MAP, "sctp_map", "sctp asoc map descriptor");
@@ -73,7 +70,6 @@ MALLOC_DEFINE(SCTP_M_MCORE, "sctp_mcore", "sctp mcore queue");
 
 /* Global NON-VNET structure that controls the iterator */
 struct iterator_control sctp_it_ctl;
-#if !(defined(__FreeBSD__) && !defined(__Userspace__))
 
 static void
 sctp_cleanup_itqueue(void)
@@ -88,7 +84,6 @@ sctp_cleanup_itqueue(void)
 		SCTP_FREE(it, SCTP_M_ITER);
 	}
 }
-#endif
 #if defined(__Userspace__)
 /*__Userspace__ TODO if we use thread based iterator
  * then the implementation of wakeup will need to change.
@@ -102,11 +97,7 @@ void
 sctp_wakeup_iterator(void)
 {
 #if defined(SCTP_PROCESS_LEVEL_LOCKS)
-#if defined(_WIN32)
-	WakeAllConditionVariable(&sctp_it_ctl.iterator_wakeup);
-#else
 	pthread_cond_broadcast(&sctp_it_ctl.iterator_wakeup);
-#endif
 #else
 	wakeup(&sctp_it_ctl.iterator_running);
 #endif
@@ -124,34 +115,18 @@ sctp_iterator_thread(void *v SCTP_UNUSED)
 #endif
 	SCTP_IPI_ITERATOR_WQ_LOCK();
 	/* In FreeBSD this thread never terminates. */
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	for (;;) {
-#else
 	while ((sctp_it_ctl.iterator_flags & SCTP_ITERATOR_MUST_EXIT) == 0) {
-#endif
 #if !defined(__Userspace__)
 		msleep(&sctp_it_ctl.iterator_running,
-#if defined(__FreeBSD__)
-		       &sctp_it_ctl.ipi_iterator_wq_mtx,
-#elif defined(__APPLE__)
-		       sctp_it_ctl.ipi_iterator_wq_mtx,
-#endif
 		       0, "waiting_for_work", 0);
-#else
-#if defined(_WIN32)
-		SleepConditionVariableCS(&sctp_it_ctl.iterator_wakeup, &sctp_it_ctl.ipi_iterator_wq_mtx, INFINITE);
 #else
 		pthread_cond_wait(&sctp_it_ctl.iterator_wakeup, &sctp_it_ctl.ipi_iterator_wq_mtx);
 #endif
-#endif
-#if !(defined(__FreeBSD__) && !defined(__Userspace__))
 		if (sctp_it_ctl.iterator_flags & SCTP_ITERATOR_MUST_EXIT) {
 			break;
 		}
-#endif
 		sctp_iterator_worker();
 	}
-#if !(defined(__FreeBSD__) && !defined(__Userspace__))
 	/* Now this thread needs to be terminated */
 	sctp_cleanup_itqueue();
 	sctp_it_ctl.iterator_flags |= SCTP_ITERATOR_EXITED;
@@ -164,7 +139,6 @@ sctp_iterator_thread(void *v SCTP_UNUSED)
 	thread_terminate(current_thread());
 #ifdef INVARIANTS
 	panic("Hmm. thread_terminate() continues...");
-#endif
 #endif
 #endif
 }
@@ -186,15 +160,6 @@ sctp_startup_iterator(void)
 	} else {
 		SCTP_BASE_VAR(iterator_thread_started) = 1;
 	}
-#elif defined(__FreeBSD__)
-	kproc_create(sctp_iterator_thread,
-	             (void *)NULL,
-	             &sctp_it_ctl.thread_proc,
-	             0,
-	             SCTP_KTHREAD_PAGES,
-	             SCTP_KTRHEAD_NAME);
-#elif defined(__APPLE__)
-	kernel_thread_start((thread_continue_t)sctp_iterator_thread, NULL, &sctp_it_ctl.thread_proc);
 #endif
 }
 
@@ -246,11 +211,7 @@ sctp_is_desired_interface_type(struct ifnet *ifn)
 	int result;
 
 	/* check the interface type to see if it's one we care about */
-#if defined(__APPLE__) && !defined(__Userspace__)
-	switch(ifnet_type(ifn)) {
-#else
 	switch (ifn->if_type) {
-#endif
 	case IFT_ETHER:
 	case IFT_ISO88023:
 	case IFT_ISO88024:
@@ -272,13 +233,11 @@ sctp_is_desired_interface_type(struct ifnet *ifn)
 	case IFT_GIF:
 	case IFT_L2VLAN:
 	case IFT_STF:
-#if !(defined(__APPLE__) && !defined(__Userspace__))
 	case IFT_IP:
 	case IFT_IPOVERCDLC:
 	case IFT_IPOVERCLAW:
 	case IFT_PROPVIRTUAL: /* NetGraph Virtual too */
 	case IFT_VIRTUALIPADDRESS:
-#endif
 		result = 1;
 		break;
 	default:
@@ -288,125 +247,8 @@ sctp_is_desired_interface_type(struct ifnet *ifn)
 	return (result);
 }
 #endif
-#if defined(__APPLE__) && !defined(__Userspace__)
 
-int
-sctp_is_vmware_interface(struct ifnet *ifn)
-{
-	return (strncmp(ifnet_name(ifn), "vmnet", 5) == 0);
-}
-
-#endif
-
-#if defined(_WIN32) && defined(__Userspace__)
-#ifdef MALLOC
-#undef MALLOC
-#define MALLOC(x) HeapAlloc(GetProcessHeap(), 0, (x))
-#endif
-#ifdef FREE
-#undef FREE
-#define FREE(x) HeapFree(GetProcessHeap(), 0, (x))
-#endif
-static void
-sctp_init_ifns_for_vrf(int vrfid)
-{
-#if defined(INET) || defined(INET6)
-	struct sctp_ifa *sctp_ifa;
-	DWORD Err, AdapterAddrsSize;
-	PIP_ADAPTER_ADDRESSES pAdapterAddrs, pAdapt;
-	PIP_ADAPTER_UNICAST_ADDRESS pUnicast;
-#endif
-
-#ifdef INET
-	AdapterAddrsSize = 0;
-
-	if ((Err = GetAdaptersAddresses(AF_INET, 0, NULL, NULL, &AdapterAddrsSize)) != 0) {
-		if ((Err != ERROR_BUFFER_OVERFLOW) && (Err != ERROR_INSUFFICIENT_BUFFER)) {
-			SCTP_PRINTF("GetAdaptersV4Addresses() sizing failed with error code %d\n", Err);
-			SCTP_PRINTF("err = %d; AdapterAddrsSize = %d\n", Err, AdapterAddrsSize);
-			return;
-		}
-	}
-
-	/* Allocate memory from sizing information */
-	if ((pAdapterAddrs = (PIP_ADAPTER_ADDRESSES) GlobalAlloc(GPTR, AdapterAddrsSize)) == NULL) {
-		SCTP_PRINTF("Memory allocation error!\n");
-		return;
-	}
-	/* Get actual adapter information */
-	if ((Err = GetAdaptersAddresses(AF_INET, 0, NULL, pAdapterAddrs, &AdapterAddrsSize)) != ERROR_SUCCESS) {
-		SCTP_PRINTF("GetAdaptersV4Addresses() failed with error code %d\n", Err);
-		FREE(pAdapterAddrs);
-		return;
-	}
-	/* Enumerate through each returned adapter and save its information */
-	for (pAdapt = pAdapterAddrs; pAdapt; pAdapt = pAdapt->Next) {
-		if (pAdapt->IfType == IF_TYPE_IEEE80211 || pAdapt->IfType == IF_TYPE_ETHERNET_CSMACD) {
-			for (pUnicast = pAdapt->FirstUnicastAddress; pUnicast; pUnicast = pUnicast->Next) {
-				if (IN4_ISLINKLOCAL_ADDRESS(&(((struct sockaddr_in *)(pUnicast->Address.lpSockaddr))->sin_addr))) {
-					continue;
-				}
-				sctp_ifa = sctp_add_addr_to_vrf(0,
-				                                NULL,
-				                                pAdapt->IfIndex,
-				                                (pAdapt->IfType == IF_TYPE_IEEE80211)?MIB_IF_TYPE_ETHERNET:pAdapt->IfType,
-				                                pAdapt->AdapterName,
-				                                NULL,
-				                                pUnicast->Address.lpSockaddr,
-				                                pAdapt->Flags,
-				                                0);
-				if (sctp_ifa) {
-					sctp_ifa->localifa_flags &= ~SCTP_ADDR_DEFER_USE;
-				}
-			}
-		}
-	}
-	FREE(pAdapterAddrs);
-#endif
-#ifdef INET6
-	AdapterAddrsSize = 0;
-
-	if ((Err = GetAdaptersAddresses(AF_INET6, 0, NULL, NULL, &AdapterAddrsSize)) != 0) {
-		if ((Err != ERROR_BUFFER_OVERFLOW) && (Err != ERROR_INSUFFICIENT_BUFFER)) {
-			SCTP_PRINTF("GetAdaptersV6Addresses() sizing failed with error code %d\n", Err);
-			SCTP_PRINTF("err = %d; AdapterAddrsSize = %d\n", Err, AdapterAddrsSize);
-			return;
-		}
-	}
-	/* Allocate memory from sizing information */
-	if ((pAdapterAddrs = (PIP_ADAPTER_ADDRESSES) GlobalAlloc(GPTR, AdapterAddrsSize)) == NULL) {
-		SCTP_PRINTF("Memory allocation error!\n");
-		return;
-	}
-	/* Get actual adapter information */
-	if ((Err = GetAdaptersAddresses(AF_INET6, 0, NULL, pAdapterAddrs, &AdapterAddrsSize)) != ERROR_SUCCESS) {
-		SCTP_PRINTF("GetAdaptersV6Addresses() failed with error code %d\n", Err);
-		FREE(pAdapterAddrs);
-		return;
-	}
-	/* Enumerate through each returned adapter and save its information */
-	for (pAdapt = pAdapterAddrs; pAdapt; pAdapt = pAdapt->Next) {
-		if (pAdapt->IfType == IF_TYPE_IEEE80211 || pAdapt->IfType == IF_TYPE_ETHERNET_CSMACD) {
-			for (pUnicast = pAdapt->FirstUnicastAddress; pUnicast; pUnicast = pUnicast->Next) {
-				sctp_ifa = sctp_add_addr_to_vrf(0,
-				                                NULL,
-				                                pAdapt->Ipv6IfIndex,
-				                                (pAdapt->IfType == IF_TYPE_IEEE80211)?MIB_IF_TYPE_ETHERNET:pAdapt->IfType,
-				                                pAdapt->AdapterName,
-				                                NULL,
-				                                pUnicast->Address.lpSockaddr,
-				                                pAdapt->Flags,
-				                                0);
-				if (sctp_ifa) {
-					sctp_ifa->localifa_flags &= ~SCTP_ADDR_DEFER_USE;
-				}
-			}
-		}
-	}
-	FREE(pAdapterAddrs);
-#endif
-}
-#elif defined(__Userspace__)
+#if defined(__Userspace__)
 static void
 sctp_init_ifns_for_vrf(int vrfid)
 {
@@ -469,166 +311,6 @@ sctp_init_ifns_for_vrf(int vrfid)
 	}
 	freeifaddrs(ifas);
 #endif
-}
-#endif
-#if defined(__APPLE__) && !defined(__Userspace__)
-static void
-sctp_init_ifns_for_vrf(int vrfid)
-{
-	/* Here we must apply ANY locks needed by the
-	 * IFN we access and also make sure we lock
-	 * any IFA that exists as we float through the
-	 * list of IFA's
-	 */
-	struct ifnet **ifnetlist;
-	uint32_t i, j, count;
-	char name[SCTP_IFNAMSIZ];
-	struct ifnet *ifn;
-	struct ifaddr **ifaddrlist;
-	struct ifaddr *ifa;
-	struct in6_ifaddr *ifa6;
-	struct sctp_ifa *sctp_ifa;
-	uint32_t ifa_flags;
-
-	if (ifnet_list_get(IFNET_FAMILY_ANY, &ifnetlist, &count) != 0) {
-		return;
-	}
-	for (i = 0; i < count; i++) {
-		ifn = ifnetlist[i];
-		if (SCTP_BASE_SYSCTL(sctp_ignore_vmware_interfaces) && sctp_is_vmware_interface(ifn)) {
-			continue;
-		}
-		if (sctp_is_desired_interface_type(ifn) == 0) {
-			/* non desired type */
-			continue;
-		}
-		if (ifnet_get_address_list(ifn, &ifaddrlist) != 0) {
-			continue;
-		}
-		for (j = 0; ifaddrlist[j] != NULL; j++) {
-			ifa = ifaddrlist[j];
-			if (ifa->ifa_addr == NULL) {
-				continue;
-			}
-			if ((ifa->ifa_addr->sa_family != AF_INET) && (ifa->ifa_addr->sa_family != AF_INET6)) {
-				/* non inet/inet6 skip */
-				continue;
-			}
-			if (ifa->ifa_addr->sa_family == AF_INET6) {
-				if (IN6_IS_ADDR_UNSPECIFIED(&((struct sockaddr_in6 *)ifa->ifa_addr)->sin6_addr)) {
-					/* skip unspecified addresses */
-					continue;
-				}
-			} else {
-				if (((struct sockaddr_in *)ifa->ifa_addr)->sin_addr.s_addr == INADDR_ANY) {
-					continue;
-				}
-			}
-			if (ifa->ifa_addr->sa_family == AF_INET6) {
-				ifa6 = (struct in6_ifaddr *)ifa;
-				ifa_flags = ifa6->ia6_flags;
-			} else {
-				ifa_flags = 0;
-			}
-			SCTP_SNPRINTF(name, SCTP_IFNAMSIZ, "%s%d", ifnet_name(ifn), ifnet_unit(ifn));
-			sctp_ifa = sctp_add_addr_to_vrf(vrfid,
-			                                (void *)ifn, /* XXX */
-			                                ifnet_index(ifn),
-			                                ifnet_type(ifn),
-			                                name,
-			                                (void *)ifa, /* XXX */
-			                                ifa->ifa_addr,
-			                                ifa_flags,
-			                                0);
-			if (sctp_ifa) {
-				sctp_ifa->localifa_flags &= ~SCTP_ADDR_DEFER_USE;
-			}
-		}
-		ifnet_free_address_list(ifaddrlist);
-	}
-	ifnet_list_free(ifnetlist);
-}
-#endif
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-static void
-sctp_init_ifns_for_vrf(int vrfid)
-{
-	/* Here we must apply ANY locks needed by the
-	 * IFN we access and also make sure we lock
-	 * any IFA that exists as we float through the
-	 * list of IFA's
-	 */
-	struct epoch_tracker et;
-	struct ifnet *ifn;
-	struct ifaddr *ifa;
-	struct sctp_ifa *sctp_ifa;
-	uint32_t ifa_flags;
-#ifdef INET6
-	struct in6_ifaddr *ifa6;
-#endif
-
-	IFNET_RLOCK();
-	NET_EPOCH_ENTER(et);
-	CK_STAILQ_FOREACH(ifn, &MODULE_GLOBAL(ifnet), if_link) {
-		if (sctp_is_desired_interface_type(ifn) == 0) {
-			/* non desired type */
-			continue;
-		}
-		CK_STAILQ_FOREACH(ifa, &ifn->if_addrhead, ifa_link) {
-			if (ifa->ifa_addr == NULL) {
-				continue;
-			}
-			switch (ifa->ifa_addr->sa_family) {
-#ifdef INET
-			case AF_INET:
-				if (((struct sockaddr_in *)ifa->ifa_addr)->sin_addr.s_addr == 0) {
-					continue;
-				}
-				break;
-#endif
-#ifdef INET6
-			case AF_INET6:
-				if (IN6_IS_ADDR_UNSPECIFIED(&((struct sockaddr_in6 *)ifa->ifa_addr)->sin6_addr)) {
-					/* skip unspecified addresses */
-					continue;
-				}
-				break;
-#endif
-			default:
-				continue;
-			}
-			switch (ifa->ifa_addr->sa_family) {
-#ifdef INET
-			case AF_INET:
-				ifa_flags = 0;
-				break;
-#endif
-#ifdef INET6
-			case AF_INET6:
-				ifa6 = (struct in6_ifaddr *)ifa;
-				ifa_flags = ifa6->ia6_flags;
-				break;
-#endif
-			default:
-				ifa_flags = 0;
-				break;
-			}
-			sctp_ifa = sctp_add_addr_to_vrf(vrfid,
-			                                (void *)ifn,
-			                                ifn->if_index,
-			                                ifn->if_type,
-			                                ifn->if_xname,
-			                                (void *)ifa,
-			                                ifa->ifa_addr,
-			                                ifa_flags,
-			                                0);
-			if (sctp_ifa) {
-				sctp_ifa->localifa_flags &= ~SCTP_ADDR_DEFER_USE;
-			}
-		}
-	}
-	NET_EPOCH_EXIT(et);
-	IFNET_RUNLOCK();
 }
 #endif
 
@@ -705,20 +387,12 @@ sctp_addr_change(struct ifaddr *ifa, int cmd)
 	}
 	if (cmd == RTM_ADD) {
 		(void)sctp_add_addr_to_vrf(SCTP_DEFAULT_VRFID, (void *)ifa->ifa_ifp,
-#if defined(__APPLE__) && !defined(__Userspace__)
-		                           ifnet_index(ifa->ifa_ifp), ifnet_type(ifa->ifa_ifp), ifnet_name(ifa->ifa_ifp),
-#else
 		                           ifa->ifa_ifp->if_index, ifa->ifa_ifp->if_type, ifa->ifa_ifp->if_xname,
-#endif
 		                           (void *)ifa, ifa->ifa_addr, ifa_flags, 1);
 	} else {
 		sctp_del_addr_from_vrf(SCTP_DEFAULT_VRFID, ifa->ifa_addr,
 		                       (void *)ifa->ifa_ifp,
-#if defined(__APPLE__) && !defined(__Userspace__)
-		                       ifnet_index(ifa->ifa_ifp));
-#else
 		                       ifa->ifa_ifp->if_index);
-#endif
 
 		/* We don't bump refcount here so when it completes
 		 * the final delete will happen.
@@ -727,39 +401,6 @@ sctp_addr_change(struct ifaddr *ifa, int cmd)
 #endif
 }
 
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-void
-sctp_addr_change_event_handler(void *arg __unused, struct ifaddr *ifa, int cmd) {
-	sctp_addr_change(ifa, cmd);
-}
-#endif
-#if defined(__APPLE__) && !defined(__Userspace__)
-void
-sctp_add_or_del_interfaces(int (*pred)(struct ifnet *), int add)
-{
-	struct ifnet **ifnetlist;
-	struct ifaddr **ifaddrlist;
-	uint32_t i, j, count;
-
-	if (ifnet_list_get(IFNET_FAMILY_ANY, &ifnetlist, &count) != 0) {
-		return;
-	}
-	for (i = 0; i < count; i++) {
-		if (!(*pred)(ifnetlist[i])) {
-			continue;
-		}
-		if (ifnet_get_address_list(ifnetlist[i], &ifaddrlist) != 0) {
-			continue;
-		}
-		for (j = 0; ifaddrlist[j] != NULL; j++) {
-			sctp_addr_change(ifaddrlist[j], add ? RTM_ADD : RTM_DELETE);
-		}
-		ifnet_free_address_list(ifaddrlist);
-	}
-	ifnet_list_free(ifnetlist);
-	return;
-}
-#endif
 
 struct mbuf *
 sctp_get_mbuf_for_msg(unsigned int space_needed, int want_header,

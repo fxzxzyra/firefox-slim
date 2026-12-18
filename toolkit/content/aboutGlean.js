@@ -61,11 +61,6 @@ function updatePrefsAndDefines() {
     }
   );
   document.l10n.setAttributes(
-    document.querySelector("[data-l10n-id='about-glean-glean-android']"),
-    "about-glean-glean-android",
-    { "glean-android-define-value": AppConstants.MOZ_GLEAN_ANDROID }
-  );
-  document.l10n.setAttributes(
     document.querySelector("[data-l10n-id='about-glean-moz-official']"),
     "about-glean-moz-official",
     { "moz-official-define-value": AppConstants.MOZILLA_OFFICIAL }

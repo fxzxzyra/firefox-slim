@@ -4,10 +4,8 @@
 
 #include "nsHostRecord.h"
 
-#include "TRRQuery.h"
 // Put DNSLogging.h at the end to avoid LOG being overwritten by other headers.
 #include "DNSLogging.h"
-#include "TRRService.h"
 #include "mozilla/ProfilerMarkers.h"
 #include "mozilla/StaticPrefs_network.h"
 #include "mozilla/glean/NetwerkDnsMetrics.h"
@@ -32,8 +30,6 @@ nsLiteralCString RecordFamilyLabel(nsHostRecord* aRec) {
       return AddrFamilyLabel(aRec->af);
     case nsIDNSService::RESOLVE_TYPE_HTTPSSVC:
       return "https"_ns;
-    case nsIDNSService::RESOLVE_TYPE_TXT:
-      return "txt"_ns;
     default:
       return "other"_ns;
   }
@@ -48,8 +44,7 @@ nsLiteralCString RecordFamilyLabel(nsHostRecord* aRec) {
    ((StaticPrefs::network_dns_always_ai_canonname() \
          ? 0                                        \
          : nsIDNSService::RESOLVE_CANONICAL_NAME) | \
-    nsIDNSService::RESOLVE_DISABLE_TRR |            \
-    nsIDNSService::RESOLVE_TRR_MODE_MASK | nsIDNSService::RESOLVE_IP_HINT))
+    nsIDNSService::RESOLVE_IP_HINT))
 
 #define IS_ADDR_TYPE(_type) ((_type) == nsIDNSService::RESOLVE_TYPE_DEFAULT)
 #define IS_OTHER_TYPE(_type) ((_type) != nsIDNSService::RESOLVE_TYPE_DEFAULT)
@@ -61,7 +56,6 @@ using namespace mozilla::net;
 
 struct HostResolverMarker : public BaseMarkerType<HostResolverMarker> {
   static constexpr const char* Name = "HostResolver";
-  // "Native DNS Lookup" and "TRR DNS Lookup" only differ by their name.
   static constexpr bool ETWStoreName = true;
   using MS = MarkerSchema;
   static constexpr MS::Location Locations[] = {
@@ -87,11 +81,10 @@ struct HostResolverMarker : public BaseMarkerType<HostResolverMarker> {
   }
 };
 
-nsHostKey::nsHostKey(const nsACString& aHost, const nsACString& aTrrServer,
-                     uint16_t aType, nsIDNSService::DNSFlags aFlags,
-                     uint16_t aAf, bool aPb, const nsACString& aOriginsuffix)
+nsHostKey::nsHostKey(const nsACString& aHost, uint16_t aType,
+                     nsIDNSService::DNSFlags aFlags, uint16_t aAf, bool aPb,
+                     const nsACString& aOriginsuffix)
     : host(aHost),
-      mTrrServer(aTrrServer),
       type(aType),
       flags(aFlags),
       af(aAf),
@@ -100,7 +93,6 @@ nsHostKey::nsHostKey(const nsACString& aHost, const nsACString& aTrrServer,
 
 nsHostKey::nsHostKey(const nsHostKey& other)
     : host(other.host),
-      mTrrServer(other.mTrrServer),
       type(other.type),
       flags(other.flags),
       af(other.af),
@@ -108,22 +100,20 @@ nsHostKey::nsHostKey(const nsHostKey& other)
       originSuffix(other.originSuffix) {}
 
 bool nsHostKey::operator==(const nsHostKey& other) const {
-  return host == other.host && mTrrServer == other.mTrrServer &&
-         type == other.type &&
+  return host == other.host && type == other.type &&
          RES_KEY_FLAGS(flags) == RES_KEY_FLAGS(other.flags) && af == other.af &&
          originSuffix == other.originSuffix;
 }
 
 PLDHashNumber nsHostKey::Hash() const {
-  return AddToHash(HashString(host), HashString(mTrrServer), type,
-                   RES_KEY_FLAGS(flags), af, HashString(originSuffix));
+  return AddToHash(HashString(host), type, RES_KEY_FLAGS(flags), af,
+                   HashString(originSuffix));
 }
 
 size_t nsHostKey::SizeOfExcludingThis(
     mozilla::MallocSizeOf mallocSizeOf) const {
   size_t n = 0;
   n += host.SizeOfExcludingThisIfUnshared(mallocSizeOf);
-  n += mTrrServer.SizeOfExcludingThisIfUnshared(mallocSizeOf);
   n += originSuffix.SizeOfExcludingThisIfUnshared(mallocSizeOf);
   return n;
 }
@@ -134,21 +124,26 @@ size_t nsHostKey::SizeOfExcludingThis(
 
 NS_IMPL_ISUPPORTS0(nsHostRecord)
 
-nsHostRecord::nsHostRecord(const nsHostKey& key)
-    : nsHostKey(key), mTRRQuery("nsHostRecord.mTRRQuery") {}
+nsHostRecord::nsHostRecord(const nsHostKey& key) : nsHostKey(key) {}
 
 void nsHostRecord::Invalidate() { mDoomed = true; }
 
-void nsHostRecord::Cancel() {
-  RefPtr<TRRQuery> query;
-  {
-    auto lock = mTRRQuery.Lock();
-    query.swap(lock.ref());
+// Returns true if the entry can be removed, or false if it should be left.
+// Sets ResolveAgain true for entries being resolved right now.
+bool nsHostRecord::RemoveOrRefresh() {
+  if (LoadNative()) {
+    if (!onQueue()) {
+      // The request has been passed to the OS resolver. The resultant DNS
+      // record should be considered stale and not trusted; set a flag to
+      // ensure it is called again.
+      StoreResolveAgain(true);
+    }
+    // if onQueue is true, the host entry is already added to the cache
+    // but is still pending to get resolved: just leave it in hash.
+    return false;
   }
-
-  if (query) {
-    query->Cancel(NS_ERROR_ABORT);
-  }
+  // Already resolved; not in a pending state; remove from cache
+  return true;
 }
 
 nsHostRecord::ExpirationStatus nsHostRecord::CheckExpiration(
@@ -247,10 +242,8 @@ bool AddrHostRecord::Blocklisted(const NetAddr* aQuery) {
 
 void AddrHostRecord::ReportUnusable(const NetAddr* aAddress) {
   addr_info_lock.AssertCurrentThreadOwns();
-  LOG(
-      ("Adding address to blocklist for host [%s], host record [%p]."
-       "used trr=%d\n",
-       host.get(), this, mTRRSuccess));
+  LOG(("Adding address to blocklist for host [%s], host record [%p].\n",
+       host.get(), this));
 
   nsCString item;
   if (aAddress->ToString(item)) {
@@ -302,8 +295,6 @@ bool AddrHostRecord::HasUsableResultInternal(
     return false;
   }
 
-  // The caller explicitly refuses a cached negative (e.g. the TRR service
-  // channel resolving the DoH server) so a transient negative can't stick.
   if (negative &&
       (queryFlags & nsIDNSService::RESOLVE_REFRESH_NEGATIVE_CACHE)) {
     return false;
@@ -321,190 +312,20 @@ bool AddrHostRecord::HasUsableResultInternal(
   return addr_info || addr;
 }
 
-// Returns true if the entry can be removed, or false if it should be left.
-// Sets ResolveAgain true for entries being resolved right now.
-bool AddrHostRecord::RemoveOrRefresh(bool aTrrToo) {
-  // no need to flush TRRed names, they're not resolved "locally"
-  MutexAutoLock lock(addr_info_lock);
-  if (addr_info && !aTrrToo && addr_info->IsTRR()) {
-    return false;
-  }
-  if (LoadNative()) {
-    if (!onQueue()) {
-      // The request has been passed to the OS resolver. The resultant DNS
-      // record should be considered stale and not trusted; set a flag to
-      // ensure it is called again.
-      StoreResolveAgain(true);
-    }
-    // if onQueue is true, the host entry is already added to the cache
-    // but is still pending to get resolved: just leave it in hash.
-    return false;
-  }
-  // Already resolved; not in a pending state; remove from cache
-  return true;
-}
-
-void AddrHostRecord::NotifyRetryingTrr() {
-  MOZ_ASSERT(mFirstTRRSkippedReason ==
-             mozilla::net::TRRSkippedReason::TRR_UNSET);
-
-  // Save the skip reason of our first attempt for recording telemetry later.
-  mFirstTRRSkippedReason = mTRRSkippedReason;
-  mTRRSkippedReason = mozilla::net::TRRSkippedReason::TRR_UNSET;
-}
-
 void AddrHostRecord::ResolveComplete() {
-  TimeStamp now = TimeStamp::Now();
-
-  if (LoadNativeUsed()) {
-    if (mNativeSuccess) {
-      glean::dns::native_lookup_time.AccumulateRawDuration(mNativeDuration);
-      profiler_add_marker(
-          "Native DNS Lookup", geckoprofiler::category::NETWORK,
-          MarkerOptions(MarkerTiming::Interval(mNativeStart, now),
-                        MarkerThreadId::MainThread()),
-          HostResolverMarker{}, host, originSuffix, type, flags);
-    }
-    glean::dns::lookup_disposition
-        .Get(TRRService::ProviderKey(),
-             mNativeSuccess ? "osOK"_ns : "osFail"_ns)
-        .Add();
+  if (!LoadNativeUsed()) {
+    return;
   }
-
-  if (mResolverType == DNSResolverType::TRR) {
-    if (mTRRSuccess) {
-      MOZ_DIAGNOSTIC_ASSERT(mTRRSkippedReason ==
-                            mozilla::net::TRRSkippedReason::TRR_OK);
-      glean::dns::trr_lookup_time.Get(TRRService::ProviderKey())
-          .AccumulateRawDuration(mTrrDuration);
-      profiler_add_marker(
-          "TRR DNS Lookup", geckoprofiler::category::NETWORK,
-          MarkerOptions(MarkerTiming::Interval(now - mTrrDuration, now),
-                        MarkerThreadId::MainThread()),
-          HostResolverMarker{}, host, originSuffix, type, flags);
-    }
-    glean::dns::lookup_disposition
-        .Get(TRRService::ProviderKey(), mTRRSuccess ? "trrOK"_ns : "trrFail"_ns)
-        .Add();
+  if (mNativeSuccess) {
+    glean::dns::native_lookup_time.AccumulateRawDuration(mNativeDuration);
+    profiler_add_marker(
+        "Native DNS Lookup", geckoprofiler::category::NETWORK,
+        MarkerOptions(MarkerTiming::Interval(mNativeStart, TimeStamp::Now()),
+                      MarkerThreadId::MainThread()),
+        HostResolverMarker{}, host, originSuffix, type, flags);
   }
-
-  if (nsHostResolver::Mode() == nsIDNSService::MODE_TRRFIRST ||
-      nsHostResolver::Mode() == nsIDNSService::MODE_TRRONLY) {
-    MOZ_ASSERT(mTRRSkippedReason != mozilla::net::TRRSkippedReason::TRR_UNSET);
-
-    glean::dns::trr_skip_reason_trr_first.Get(TRRService::ProviderKey())
-        .AccumulateSingleSample(static_cast<uint32_t>(mTRRSkippedReason));
-    if (!mTRRSuccess && LoadNativeUsed()) {
-      if (mNativeSuccess) {
-        glean::dns::trr_skip_reason_native_success
-            .Get(TRRService::ProviderKey())
-            .AccumulateSingleSample(static_cast<uint32_t>(mTRRSkippedReason));
-      } else {
-        glean::dns::trr_skip_reason_native_failed.Get(TRRService::ProviderKey())
-            .AccumulateSingleSample(static_cast<uint32_t>(mTRRSkippedReason));
-      }
-    }
-
-    if (IsRelevantTRRSkipReason(mTRRSkippedReason)) {
-      glean::dns::trr_relevant_skip_reason_trr_first
-          .Get(TRRService::ProviderKey())
-          .AccumulateSingleSample(static_cast<uint32_t>(mTRRSkippedReason));
-
-      if (!mTRRSuccess && LoadNativeUsed()) {
-        if (mNativeSuccess) {
-          glean::dns::trr_relevant_skip_reason_native_success
-              .Get(TRRService::ProviderKey())
-              .AccumulateSingleSample(static_cast<uint32_t>(mTRRSkippedReason));
-        } else {
-          glean::dns::trr_relevant_skip_reason_native_failed
-              .Get(TRRService::ProviderKey())
-              .AccumulateSingleSample(static_cast<uint32_t>(mTRRSkippedReason));
-        }
-      }
-    }
-
-    if (StaticPrefs::network_trr_retry_on_recoverable_errors() &&
-        nsHostResolver::Mode() == nsIDNSService::MODE_TRRFIRST) {
-      nsAutoCString telemetryKey(TRRService::ProviderKey());
-
-      if (mFirstTRRSkippedReason != mozilla::net::TRRSkippedReason::TRR_UNSET) {
-        telemetryKey.AppendLiteral("|");
-        telemetryKey.AppendInt(static_cast<uint32_t>(mFirstTRRSkippedReason));
-
-        if (mTRRSuccess) {
-          glean::dns::trr_skip_reason_retry_success
-              .Get(TRRService::ProviderKey())
-              .AccumulateSingleSample(
-                  static_cast<uint32_t>(mFirstTRRSkippedReason));
-        } else {
-          glean::dns::trr_skip_reason_retry_failed
-              .Get(TRRService::ProviderKey())
-              .AccumulateSingleSample(
-                  static_cast<uint32_t>(mFirstTRRSkippedReason));
-        }
-      }
-
-      glean::dns::trr_skip_reason_strict_mode.Get(telemetryKey)
-          .AccumulateSingleSample(static_cast<uint32_t>(mTRRSkippedReason));
-
-      if (mTRRSuccess) {
-        glean::dns::trr_attempt_count.Get(TRRService::ProviderKey())
-            .AccumulateSingleSample(mTrrAttempts);
-      }
-    }
-  }
-
-  if (mEffectiveTRRMode == nsIRequest::TRR_FIRST_MODE) {
-    if (flags & nsIDNSService::RESOLVE_DISABLE_TRR) {
-      // TRR is disabled on request, which is a next-level back-off method.
-      glean::dns::trr_disabled
-          .Get(TRRService::ProviderKey(),
-               mNativeSuccess ? "true"_ns : "false"_ns)
-          .Add();
-    } else {
-      if (mTRRSuccess) {
-        glean::dns::trr_first.Get(TRRService::ProviderKey(), "TRR"_ns).Add();
-      } else if (mNativeSuccess) {
-        if (mResolverType == DNSResolverType::TRR) {
-          glean::dns::trr_first
-              .Get(TRRService::ProviderKey(), "NativeAfterTRR"_ns)
-              .Add();
-        } else {
-          glean::dns::trr_first.Get(TRRService::ProviderKey(), "Native"_ns)
-              .Add();
-        }
-      } else {
-        glean::dns::trr_first.Get(TRRService::ProviderKey(), "BothFailed"_ns)
-            .Add();
-      }
-    }
-  }
-
-  switch (mEffectiveTRRMode) {
-    case nsIRequest::TRR_DISABLED_MODE:
-      glean::dns::lookup_algorithm
-          .EnumGet(glean::dns::LookupAlgorithmLabel::eNativeonly)
-          .Add();
-      break;
-    case nsIRequest::TRR_FIRST_MODE:
-      glean::dns::lookup_algorithm
-          .EnumGet(glean::dns::LookupAlgorithmLabel::eTrrfirst)
-          .Add();
-      break;
-    case nsIRequest::TRR_ONLY_MODE:
-      glean::dns::lookup_algorithm
-          .EnumGet(glean::dns::LookupAlgorithmLabel::eTrronly)
-          .Add();
-      break;
-    case nsIRequest::TRR_DEFAULT_MODE:
-      MOZ_ASSERT_UNREACHABLE("We should not have a default value here");
-      break;
-  }
-
-  if (mResolverType == DNSResolverType::TRR && !mTRRSuccess && mNativeSuccess &&
-      !LoadGetTtl() && TRRService::Get()) {
-    TRRService::Get()->AddToBlocklist(nsCString(host), originSuffix, pb, true);
-  }
+  glean::dns::lookup_disposition.Get(mNativeSuccess ? "osOK"_ns : "osFail"_ns)
+      .Add();
 }
 
 AddrHostRecord::DnsPriority AddrHostRecord::GetPriority(
@@ -536,7 +357,7 @@ nsresult AddrHostRecord::GetLastUpdate(mozilla::TimeStamp* aLastUpdate) {
 //----------------------------------------------------------------------------
 
 NS_IMPL_ISUPPORTS_INHERITED(TypeHostRecord, nsHostRecord, TypeHostRecord,
-                            nsIDNSTXTRecord, nsIDNSHTTPSSVCRecord)
+                            nsIDNSHTTPSSVCRecord)
 
 TypeHostRecord::TypeHostRecord(const nsHostKey& key)
     : nsHostRecord(key), DNSHTTPSSVCRecordBase(key.host) {}
@@ -566,31 +387,6 @@ bool TypeHostRecord::HasUsableResultInternal(
 
 bool TypeHostRecord::RefreshForNegativeResponse() const { return false; }
 
-NS_IMETHODIMP TypeHostRecord::GetRecords(CopyableTArray<nsCString>& aRecords) {
-  // deep copy
-  MutexAutoLock lock(mResultsLock);
-
-  if (!mResults.is<TypeRecordTxt>()) {
-    return NS_ERROR_NOT_AVAILABLE;
-  }
-  aRecords = mResults.as<CopyableTArray<nsCString>>();
-  return NS_OK;
-}
-
-NS_IMETHODIMP TypeHostRecord::GetRecordsAsOneString(nsACString& aRecords) {
-  // deep copy
-  MutexAutoLock lock(mResultsLock);
-
-  if (!mResults.is<TypeRecordTxt>()) {
-    return NS_ERROR_NOT_AVAILABLE;
-  }
-  auto& results = mResults.as<CopyableTArray<nsCString>>();
-  for (uint32_t i = 0; i < results.Length(); i++) {
-    aRecords.Append(results[i]);
-  }
-  return NS_OK;
-}
-
 size_t TypeHostRecord::SizeOfIncludingThis(MallocSizeOf mallocSizeOf) const {
   size_t n = mallocSizeOf(this);
 
@@ -600,17 +396,7 @@ size_t TypeHostRecord::SizeOfIncludingThis(MallocSizeOf mallocSizeOf) const {
   return n;
 }
 
-uint32_t TypeHostRecord::GetType() {
-  MutexAutoLock lock(mResultsLock);
-
-  return mResults.match(
-      [](TypeRecordEmpty&) {
-        MOZ_ASSERT(false, "This should never be the case");
-        return nsIDNSService::RESOLVE_TYPE_DEFAULT;
-      },
-      [](TypeRecordTxt&) { return nsIDNSService::RESOLVE_TYPE_TXT; },
-      [](TypeRecordHTTPSSVC&) { return nsIDNSService::RESOLVE_TYPE_HTTPSSVC; });
-}
+uint32_t TypeHostRecord::GetType() { return type; }
 
 TypeRecordResultType TypeHostRecord::GetResults() {
   MutexAutoLock lock(mResultsLock);
@@ -657,12 +443,6 @@ TypeHostRecord::GetServiceModeRecordWithCname(bool aNoHttp2, bool aNoHttp3,
   }
 
   result.forget(aRecord);
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-TypeHostRecord::IsTRR(bool* aResult) {
-  *aResult = (mResolverType == DNSResolverType::TRR);
   return NS_OK;
 }
 
@@ -734,21 +514,9 @@ TypeHostRecord::GetTtl(uint32_t* aResult) {
 }
 
 void TypeHostRecord::ResolveComplete() {
-  if (IsRelevantTRRSkipReason(mTRRSkippedReason)) {
-    glean::dns::trr_relevant_skip_reason_trr_first_type_rec
-        .Get(TRRService::ProviderKey())
-        .AccumulateSingleSample(static_cast<uint32_t>(mTRRSkippedReason));
-  }
-
-  // Record the lookup time, keyed by whether it was resolved over DoH/TRR or
-  // natively; failed lookups go to a separate metric.
-  if (mTRRSuccess) {
-    glean::dns::https_rr_lookup_time.Get("doh"_ns).AccumulateRawDuration(
-        mTrrDuration);
-  } else if (mNativeSuccess) {
-    glean::dns::https_rr_lookup_time.Get("native"_ns)
-        .AccumulateRawDuration(mNativeDuration);
+  if (mNativeSuccess) {
+    glean::dns::https_rr_lookup_time.AccumulateRawDuration(mNativeDuration);
   } else {
-    glean::dns::by_type_failed_lookup_time.AccumulateRawDuration(mTrrDuration);
+    glean::dns::by_type_failed_lookup_time.AccumulateRawDuration(mNativeDuration);
   }
 }

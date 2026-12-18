@@ -6,8 +6,6 @@
 # requires USE_STATIC_MSVCRT. The regular jsoncpp library (in
 # src/lib_json) uses the dynamic CRT and is linked into xul.dll.
 
-if CONFIG['OS_ARCH'] == 'WINNT':
-    USE_STATIC_MSVCRT = True
 
 UNIFIED_SOURCES += [
     'src/lib_json/json_reader.cpp',

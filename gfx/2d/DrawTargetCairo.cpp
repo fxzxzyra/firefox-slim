@@ -21,19 +21,8 @@
 #include "mozilla/Vector.h"
 #include "nsPrintfCString.h"
 
-#ifdef CAIRO_HAS_QUARTZ_SURFACE
-#  include "cairo-quartz.h"
-#  ifdef MOZ_WIDGET_COCOA
-#    include <ApplicationServices/ApplicationServices.h>
-#  endif
-#endif
-
 #ifdef CAIRO_HAS_XLIB_SURFACE
 #  include "cairo-xlib.h"
-#endif
-
-#ifdef CAIRO_HAS_WIN32_SURFACE
-#  include "cairo-win32.h"
 #endif
 
 #define PIXMAN_DONT_DEFINE_STDINT
@@ -148,15 +137,6 @@ static bool ConditionRect(Rect& r) {
 
 static bool SupportsSelfCopy(cairo_surface_t* surface) {
   switch (cairo_surface_get_type(surface)) {
-#ifdef CAIRO_HAS_QUARTZ_SURFACE
-    case CAIRO_SURFACE_TYPE_QUARTZ:
-      return true;
-#endif
-#ifdef CAIRO_HAS_WIN32_SURFACE
-    case CAIRO_SURFACE_TYPE_WIN32:
-    case CAIRO_SURFACE_TYPE_WIN32_PRINTING:
-      return true;
-#endif
     default:
       return false;
   }
@@ -247,10 +227,6 @@ static cairo_surface_t* CopyToImageSurface(unsigned char* aData,
 static cairo_surface_t* GetAsImageSurface(cairo_surface_t* aSurface) {
   if (cairo_surface_get_type(aSurface) == CAIRO_SURFACE_TYPE_IMAGE) {
     return aSurface;
-#ifdef CAIRO_HAS_WIN32_SURFACE
-  } else if (cairo_surface_get_type(aSurface) == CAIRO_SURFACE_TYPE_WIN32) {
-    return cairo_win32_surface_get_image(aSurface);
-#endif
   }
 
   return nullptr;
@@ -777,14 +753,6 @@ bool DrawTargetCairo::LockBits(uint8_t** aData, IntSize* aSize,
 
   cairo_surface_t* target = cairo_get_group_target(mContext);
   cairo_surface_t* surf = target;
-#ifdef CAIRO_HAS_WIN32_SURFACE
-  if (cairo_surface_get_type(surf) == CAIRO_SURFACE_TYPE_WIN32) {
-    cairo_surface_t* imgsurf = cairo_win32_surface_get_image(surf);
-    if (imgsurf) {
-      surf = imgsurf;
-    }
-  }
-#endif
   if (cairo_surface_get_type(surf) == CAIRO_SURFACE_TYPE_IMAGE &&
       cairo_surface_status(surf) == CAIRO_STATUS_SUCCESS) {
     PointDouble offset;
@@ -818,14 +786,6 @@ void DrawTargetCairo::ReleaseBits(uint8_t* aData) {
   MOZ_ASSERT(mLockedBits == aData);
   mLockedBits = nullptr;
   cairo_surface_t* surf = cairo_get_group_target(mContext);
-#ifdef CAIRO_HAS_WIN32_SURFACE
-  if (cairo_surface_get_type(surf) == CAIRO_SURFACE_TYPE_WIN32) {
-    cairo_surface_t* imgsurf = cairo_win32_surface_get_image(surf);
-    if (imgsurf) {
-      cairo_surface_mark_dirty(imgsurf);
-    }
-  }
-#endif
   cairo_surface_mark_dirty(surf);
 }
 
@@ -1910,22 +1870,6 @@ already_AddRefed<DrawTarget> DrawTargetCairo::CreateSimilarDrawTarget(
 
   cairo_surface_t* similar;
   switch (cairo_surface_get_type(mSurface)) {
-#ifdef CAIRO_HAS_WIN32_SURFACE
-    case CAIRO_SURFACE_TYPE_WIN32:
-      similar = cairo_win32_surface_create_with_dib(
-          GfxFormatToCairoFormat(aFormat), aSize.width, aSize.height);
-      break;
-#endif
-#ifdef CAIRO_HAS_QUARTZ_SURFACE
-    case CAIRO_SURFACE_TYPE_QUARTZ:
-      if (StaticPrefs::gfx_cairo_quartz_cg_layer_enabled()) {
-        similar = cairo_quartz_surface_create_cg_layer(
-            mSurface, GfxFormatToCairoContent(aFormat), aSize.width,
-            aSize.height);
-        break;
-      }
-      [[fallthrough]];
-#endif
     default:
       similar = cairo_surface_create_similar(mSurface,
                                              GfxFormatToCairoContent(aFormat),

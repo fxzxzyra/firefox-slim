@@ -5,7 +5,6 @@
  */
 
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 
 const lazy = {};
 
@@ -23,10 +22,6 @@ XPCOMUtils.defineLazyPreferenceGetter(
   false
 );
 
-ChromeUtils.defineESModuleGetters(lazy, {
-  GeckoViewIdentityCredential:
-    "resource://gre/modules/GeckoViewIdentityCredential.sys.mjs",
-});
 const BEST_HEADER_ICON_SIZE = 16;
 const BEST_ICON_SIZE = 32;
 
@@ -145,33 +140,6 @@ export class IdentityCredentialPromptService {
     }
 
     let iconResults = await Promise.allSettled(promises);
-    if (AppConstants.platform === "android") {
-      const providers = [];
-      for (const [providerIndex, provider] of identityProviders.entries()) {
-        let providerURL = new URL(provider.configURL);
-        let displayDomain = lazy.IDNService.convertToDisplayIDN(
-          providerURL.host
-        );
-
-        let iconResult = iconResults[providerIndex];
-        const data = {
-          id: providerIndex,
-          icon: iconResult.value,
-          name: providerNames[providerIndex],
-          domain: displayDomain,
-        };
-        providers.push(data);
-      }
-
-      return new Promise((resolve, reject) => {
-        lazy.GeckoViewIdentityCredential.onShowProviderPrompt(
-          browsingContext,
-          providers,
-          resolve,
-          reject
-        );
-      });
-    }
 
     // Localize all strings to be used
     // Bug 1797154 - Convert localization calls to use the async formatValues.
@@ -369,48 +337,6 @@ export class IdentityCredentialPromptService {
       "chrome://global/skin/icons/defaultFavicon.svg"
     );
 
-    if (AppConstants.platform === "android") {
-      const accounts = [];
-
-      for (const [accountIndex, account] of accountList.accounts.entries()) {
-        var picture = "";
-        let pictureResult = pictureResults[accountIndex];
-        if (pictureResult.status == "fulfilled") {
-          picture = pictureResult.value;
-        }
-        account.name;
-        account.email;
-        const data = {
-          id: accountIndex,
-          icon: picture,
-          name: account.name,
-          email: account.email,
-        };
-        accounts.push(data);
-        console.log(data);
-      }
-
-      const provider = {
-        name: providerName || displayDomain,
-        domain: displayDomain,
-        icon: headerIconResult,
-      };
-
-      const result = {
-        provider,
-        accounts,
-      };
-
-      return new Promise((resolve, reject) => {
-        lazy.GeckoViewIdentityCredential.onShowAccountsPrompt(
-          browsingContext,
-          result,
-          resolve,
-          reject
-        );
-      });
-    }
-
     let headerMessage = localization.formatValueSync(
       "identity-credential-header-accounts",
       {
@@ -570,7 +496,7 @@ export class IdentityCredentialPromptService {
    */
   close(browsingContext) {
     let browser = browsingContext.top.embedderElement;
-    if (!browser || AppConstants.platform === "android") {
+    if (!browser) {
       return;
     }
     let notification =

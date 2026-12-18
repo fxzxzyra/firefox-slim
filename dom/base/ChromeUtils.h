@@ -268,9 +268,7 @@ class ChromeUtils {
       JS::Handle<JSObject*> modules,
       const ImportESModuleOptionsDictionary& aOptions, ErrorResult& aRv);
 
-#ifdef XP_UNIX
   static void GetLibcConstants(const GlobalObject&, LibcConstants& aConsts);
-#endif
 
   static void GetCallerLocation(const GlobalObject& global,
                                 nsIPrincipal* principal,
@@ -310,10 +308,6 @@ class ChromeUtils {
   static void UnregisterProcessActor(const GlobalObject& aGlobal,
                                      const nsACString& aName, ErrorResult& aRv);
 
-  static already_AddRefed<Promise> EnsureHeadlessContentProcess(
-      const GlobalObject& aGlobal, const nsACString& aRemoteType,
-      ErrorResult& aRv);
-
   static bool IsClassifierBlockingErrorCode(GlobalObject& aGlobal,
                                             uint32_t aError);
 
@@ -332,12 +326,6 @@ class ChromeUtils {
 
   static already_AddRefed<Promise> CollectScrollingData(GlobalObject& aGlobal,
                                                         ErrorResult& aRv);
-
-#ifdef MOZ_FORM_AUTOFILL
-  static void GetFormAutofillConfidences(
-      GlobalObject& aGlobal, const Sequence<OwningNonNull<Element>>& aElements,
-      nsTArray<FormAutofillConfidences>& aResults, ErrorResult& aRv);
-#endif
 
   static bool IsDarkBackground(GlobalObject&, Element&);
 
@@ -389,11 +377,6 @@ class ChromeUtils {
   static void ValidateServiceWorkerScope(GlobalObject&,
                                          nsIPrincipal* aPrincipal,
                                          nsIURI* aScopeURI, ErrorResult& aRv);
-
-#ifdef MOZ_WMF_CDM
-  static already_AddRefed<Promise> GetWMFContentDecryptionModuleInformation(
-      GlobalObject& aGlobal, ErrorResult& aRv);
-#endif
 
   static already_AddRefed<Promise> GetGMPContentDecryptionModuleInformation(
       GlobalObject& aGlobal, ErrorResult& aRv);

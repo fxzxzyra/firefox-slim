@@ -65,12 +65,6 @@ add_task(async function test_copy_profile() {
   let profiles = await SelectableProfileService.getAllProfiles();
   Assert.equal(profiles.length, 1, "Only one selectable profile exists");
 
-  // Simulate creating a desktop shortcut.
-  Services.prefs.setCharPref(
-    "browser.profiles.shortcutFileName",
-    "test-shortcut-name"
-  );
-
   const backupServiceInstance = new BackupService();
 
   let encState = await backupServiceInstance.loadEncryptionState(
@@ -121,14 +115,6 @@ add_task(async function test_copy_profile() {
     copiedProfileAge.source,
     "copy",
     "Copied profile should use the correct source"
-  );
-
-  let prefsPath = PathUtils.join(copiedProfile.path, "prefs.js");
-  let prefsFile = await IOUtils.readUTF8(prefsPath, { encoding: "utf-8" });
-  Assert.equal(
-    -1,
-    prefsFile.search("browser.profiles.shortcutFileName"),
-    "Copied profile should not have desktop shortcut pref"
   );
 });
 

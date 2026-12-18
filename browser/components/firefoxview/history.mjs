@@ -25,8 +25,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
 
 const NEVER_REMEMBER_HISTORY_PREF = "browser.privatebrowsing.autostart";
 
-const SEARCH_RESULTS_LIMIT = 300;
-
 class HistoryInView extends ViewPage {
   constructor() {
     super();
@@ -38,12 +36,8 @@ class HistoryInView extends ViewPage {
   }
 
   controller = new lazy.HistoryController(this, {
-#ifdef MOZ_PLACES_LIBRARY
-    searchResultsLimit: SEARCH_RESULTS_LIMIT,
-#else
     searchResultsLimit: -1,
     daysOld: Infinity,
-#endif
   });
 
   start() {
@@ -88,9 +82,6 @@ class HistoryInView extends ViewPage {
     migrationWizardDialog: "#migrationWizardDialog",
     emptyState: "fxview-empty-state",
     lists: { all: "fxview-tab-list" },
-#ifdef MOZ_PLACES_LIBRARY
-    showAllHistoryBtn: ".show-all-history-button",
-#endif
     searchTextbox: "moz-input-search",
     sortInputs: { all: "input[name=history-sort-option]" },
     panelList: "panel-list",
@@ -159,16 +150,6 @@ class HistoryInView extends ViewPage {
       : 0;
   }
 
-#ifdef MOZ_PLACES_LIBRARY
-  showAllHistory() {
-    // Record telemetry
-    Glean.firefoxviewNext.showAllHistoryTabs.record();
-
-    // Open History view in Library window
-    this.getWindow().PlacesCommandHook.showPlacesOrganizer("History");
-  }
-
-#endif
   async openMigrationWizard() {
     let migrationWizardDialog = this.migrationWizardDialog;
 
@@ -483,25 +464,7 @@ class HistoryInView extends ViewPage {
         </card-container>
         ${this.cardsTemplate}
       </div>
-      ${
-#ifdef MOZ_PLACES_LIBRARY
-        html`
-          <div
-            class="show-all-history-footer"
-            ?hidden=${this.controller.isHistoryEmpty}
-          >
-            <moz-button
-              class="show-all-history-button"
-              data-l10n-id="firefoxview-show-all-history"
-              @click=${this.showAllHistory}
-              ?hidden=${this.controller.searchResults}
-            ></moz-button>
-          </div>
-        `
-#else
-        null
-#endif
-      }
+      ${null}
     `;
   }
 

@@ -15,7 +15,6 @@ MOZ_SRC_FILES += [
     "ActionsProviderTabGroups.sys.mjs",
     "actors/UrlbarChild.sys.mjs",
     "actors/UrlbarParent.sys.mjs",
-    "SmartbarMentionsPanelSearch.sys.mjs",
     "UrlbarPrefs.sys.mjs",
     "UrlbarProviderAboutPages.sys.mjs",
     "UrlbarProviderActionsSearchMode.sys.mjs",
@@ -53,20 +52,12 @@ MOZ_SRC_FILES += [
 
 
 TESTING_JS_MODULES += [
-    "tests/NewtabSearchbarContentTestUtils.sys.mjs",
-    "tests/NewtabSearchbarTestUtils.sys.mjs",
-    "tests/quicksuggest/GeolocationTestUtils.sys.mjs",
-    "tests/quicksuggest/MerinoTestUtils.sys.mjs",
-    "tests/quicksuggest/QuickSuggestTestUtils.sys.mjs",
-    "tests/quicksuggest/RemoteSettingsServer.sys.mjs",
     "tests/UrlbarTestUtils.sys.mjs",
 ]
 BROWSER_CHROME_MANIFESTS += [
     "tests/browser-autofill/browser.toml",
     "tests/browser-editing/browser.toml",
     "tests/browser-engagementTelemetry/browser.toml",
-    "tests/browser-ml/perftest.toml",
-    "tests/browser-newtab/browser.toml",
     "tests/browser-quickactions/browser.toml",
     "tests/browser-results/browser.toml",
     "tests/browser-search/browser.toml",
@@ -92,69 +83,24 @@ SPHINX_TREES["/browser/urlbar"] = "docs"
 
 JAR_MANIFESTS += ["jar.mn"]
 
-if CONFIG["MOZ_ML"]:
-    MOZ_SRC_FILES += [
-        "UrlbarProviderAiChat.sys.mjs",
-        "UrlbarProviderSemanticHistorySearch.sys.mjs",
-    ]
 
-if CONFIG["MOZ_SERVICES_SYNC"]:
-    MOZ_SRC_FILES += ["UrlbarProviderRemoteTabs.sys.mjs"]
 
-if CONFIG["MOZ_NEWTAB"]:
-    MOZ_SRC_FILES += [
-        "UrlbarNewTabComponentRegistrant.sys.mjs",
-        "UrlbarProviderTopSites.sys.mjs",
-    ]
 
-if CONFIG["MOZ_QUICKSUGGEST"]:
-    MOZ_SRC_FILES += [
-        "private/AddonSuggestions.sys.mjs",
-        "private/AmpSuggestions.sys.mjs",
-        "private/DynamicSuggestions.sys.mjs",
-        "private/FlightStatusSuggestions.sys.mjs",
-        "private/ImportantDatesSuggestions.sys.mjs",
-        "private/ImpressionCaps.sys.mjs",
-        "private/MarketSuggestions.sys.mjs",
-        "private/MDNSuggestions.sys.mjs",
-        "private/RealtimeSuggestProvider.sys.mjs",
-        "private/SportsSuggestions.sys.mjs",
-        "private/SuggestBackendMerino.sys.mjs",
-        "private/SuggestBackendRust.sys.mjs",
-        "private/SuggestFeature.sys.mjs",
-        "private/TemporalSuggestions.sys.mjs",
-        "private/WeatherSuggestions.sys.mjs",
-        "private/WikipediaSuggestions.sys.mjs",
-        "private/YelpRealtimeSuggestions.sys.mjs",
-        "private/YelpSuggestions.sys.mjs",
-        "QuickSuggest.sys.mjs",
-        "UrlbarProviderQuickSuggest.sys.mjs",
-    ]
-    BROWSER_CHROME_MANIFESTS += ["tests/quicksuggest/browser/browser.toml"]
-    XPCSHELL_TESTS_MANIFESTS += ["tests/quicksuggest/unit/xpcshell.toml"]
 
-if CONFIG["MOZ_CONTEXTUAL_SERVICES"]:
-    MOZ_SRC_FILES += [
-        "MerinoClient.sys.mjs",
-        "private/GeolocationUtils.sys.mjs",
-    ]
 
 OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.urlbar += [
     "UrlbarMuxerStandard.sys.mjs",
     "UrlbarProvidersManager.sys.mjs",
 ]
 
-if CONFIG["MOZ_ML"] and CONFIG["MOZ_QUICKSUGGEST"]:
-    MOZ_SRC_FILES += [
-        "private/MLSuggest.sys.mjs",
-        "private/SuggestBackendMl.sys.mjs",
-    ]
 
-OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.urlbar += ["UrlbarParentController.sys.mjs"]
+OBJDIR_FILES['dist/bin/moz-src'].browser.components.urlbar += [
+    "UrlbarParentController.sys.mjs",
+]
 
-OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.urlbar += ["ActionsProviderQuickActions.sys.mjs"]
+OBJDIR_FILES['dist/bin/moz-src'].browser.components.urlbar += [
+    "ActionsProviderQuickActions.sys.mjs",
+]
 
-if CONFIG["MOZ_BROWSER_MESSAGING"]:
-    MOZ_SRC_FILES += ["QuickActionsLoaderMessaging.sys.mjs"]
 
 OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.urlbar += ["QuickActionsLoaderDefault.sys.mjs"]

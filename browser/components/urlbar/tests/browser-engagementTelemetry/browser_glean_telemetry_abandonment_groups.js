@@ -105,35 +105,6 @@ add_task(async function search_suggest() {
   });
 });
 
-add_task(async function top_pick() {
-  await doTopPickTest({
-    trigger: () => doBlur(),
-    assert: () =>
-      assertAbandonmentTelemetry([
-        {
-          groups: "heuristic,top_pick,search_suggest,search_suggest",
-          results:
-            "search_engine,merino_top_picks,search_suggest,search_suggest",
-          n_results: 4,
-        },
-      ]),
-  });
-});
-
-add_task(async function top_site() {
-  await doTopSiteTest({
-    trigger: () => doBlur(),
-    assert: () =>
-      assertAbandonmentTelemetry([
-        {
-          groups: "top_site",
-          results: "top_site",
-          n_results: 1,
-        },
-      ]),
-  });
-});
-
 add_task(async function clipboard() {
   await doClipboardTest({
     trigger: () => doBlur(),
@@ -143,20 +114,6 @@ add_task(async function clipboard() {
           groups: "general",
           results: "clipboard",
           n_results: 1,
-        },
-      ]),
-  });
-});
-
-add_task(async function remote_tab() {
-  await doRemoteTabTest({
-    trigger: () => doBlur(),
-    assert: () =>
-      assertAbandonmentTelemetry([
-        {
-          groups: "heuristic,remote_tab",
-          results: "search_engine,remote_tab",
-          n_results: 2,
         },
       ]),
   });
@@ -220,23 +177,6 @@ add_task(async function restrict_keywords() {
   });
 });
 
-add_task(async function suggest() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.urlbar.suggest.engines", false]],
-  });
-  await doSuggestTest({
-    trigger: () => doBlur(),
-    assert: () =>
-      assertAbandonmentTelemetry([
-        {
-          groups: "heuristic,suggest",
-          results: "search_engine,rust_adm_nonsponsored",
-          n_results: 2,
-        },
-      ]),
-  });
-});
-
 add_task(async function about_page() {
   await doAboutPageTest({
     trigger: () => doBlur(),
@@ -259,21 +199,6 @@ add_task(async function suggested_index() {
         {
           groups: "heuristic,suggested_index",
           results: "search_engine,unit",
-          n_results: 2,
-        },
-      ]),
-  });
-});
-
-add_task(async function history_semantic() {
-  await doSemanticHistoryTest({
-    trigger: () => doBlur(),
-    assert: () =>
-      assertAbandonmentTelemetry([
-        {
-          groups: "heuristic,general",
-          results: "search_engine,history_semantic",
-          semantic_distances: ",25",
           n_results: 2,
         },
       ]),

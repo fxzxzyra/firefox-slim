@@ -167,9 +167,7 @@ struct Face {
     nsCString mDescriptor;  // descriptor that can be used to instantiate a
                             // platform font reference
     uint16_t mIndex;        // an index used with descriptor (on some platforms)
-#ifdef MOZ_WIDGET_GTK
-    uint16_t mSize;  // pixel size if bitmap; zero indicates scalable
-#endif
+    uint16_t mSize;         // pixel size if bitmap; zero indicates scalable
     bool mFixedPitch;                  // is the face fixed-pitch (monospaced)?
     mozilla::WeightRange mWeight;      // CSS font-weight value
     mozilla::WidthRange mWidth;        // CSS font-width value
@@ -182,15 +180,12 @@ struct Face {
   Face(FontList* aList, const InitData& aData)
       : mDescriptor(aList, aData.mDescriptor),
         mIndex(aData.mIndex),
-#ifdef MOZ_WIDGET_GTK
         mSize(aData.mSize),
-#endif
         mFixedPitch(aData.mFixedPitch),
         mWeight(aData.mWeight),
         mWidth(aData.mWidth),
         mStyle(aData.mStyle),
-        mCharacterMap(Pointer::Null()) {
-  }
+        mCharacterMap(Pointer::Null()) {}
 
   bool HasValidDescriptor() const {
     return !mDescriptor.IsNull() && mIndex != uint16_t(-1);
@@ -201,9 +196,7 @@ struct Face {
 
   String mDescriptor;
   uint16_t mIndex;
-#ifdef MOZ_WIDGET_GTK
   uint16_t mSize;
-#endif
   bool mFixedPitch;
   mozilla::WeightRange mWeight;
   mozilla::WidthRange mWidth;

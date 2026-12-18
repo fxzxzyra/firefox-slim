@@ -13,8 +13,6 @@ const {
   useSystemDefault,
 } = Ci.nsIHandlerInfo;
 
-const TOPIC_PDFJS_HANDLER_CHANGED = "pdfjs:handlerChanged";
-
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -499,15 +497,7 @@ HandlerService.prototype = {
 
     this._store.saveSoon();
 
-    // Now notify PDF.js. This is hacky, but a lot better than expecting all
-    // the consumers to do it...
-    if (handlerInfo.type == "application/pdf") {
-      Services.obs.notifyObservers(null, TOPIC_PDFJS_HANDLER_CHANGED);
-    }
 
-    if (handlerInfo.type == "mailto") {
-      Services.obs.notifyObservers(null, "mailto::onClearCache");
-    }
   },
 
   // nsIHandlerService

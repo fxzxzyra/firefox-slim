@@ -36,7 +36,6 @@ class CompositorBridgeParent;
 class Fence;
 class ShaderProgramOGLsHolder;
 class SurfacePool;
-class SyncObjectHost;
 }  // namespace layers
 namespace wr {
 
@@ -44,7 +43,6 @@ typedef MozPromise<MemoryReport, bool, true> MemoryReportPromise;
 
 class RendererOGL;
 class RenderTextureHost;
-class RenderTextureHostUsageInfo;
 class RenderThread;
 
 /// A rayon thread pool that is shared by all WebRender instances within a
@@ -236,22 +234,6 @@ class RenderThread final {
   void DestroyExternalImagesSyncWait(
       const std::vector<wr::ExternalImageId>&& aIds);
 
-  /// Can be called from any thread.
-  void PrepareForUse(const wr::ExternalImageId& aExternalImageId);
-
-  /// Can be called from any thread.
-  void NotifyNotUsed(const wr::ExternalImageId& aExternalImageId);
-
-  /// Can be called from any thread.
-  void NotifyForUse(const wr::ExternalImageId& aExternalImageId);
-
-  void HandleRenderTextureOps();
-
-  /// Can be called from any thread.
-  RefPtr<RenderTextureHostUsageInfo> GetOrMergeUsageInfo(
-      const wr::ExternalImageId& aExternalImageId,
-      RefPtr<RenderTextureHostUsageInfo> aUsageInfo);
-
   /// Can only be called from the render thread.
   void UnregisterExternalImageDuringShutdown(
       const wr::ExternalImageId& aExternalImageId);
@@ -259,10 +241,6 @@ class RenderThread final {
   /// Can only be called from the render thread.
   RenderTextureHost* GetRenderTexture(
       const wr::ExternalImageId& aExternalImageId);
-
-  /// Can only be called from the render thread.
-  std::tuple<RenderTextureHost*, RefPtr<RenderTextureHostUsageInfo>>
-  GetRenderTextureAndUsageInfo(const wr::ExternalImageId& aExternalImageId);
 
   /// Can be called from any thread.
   bool IsDestroyed(wr::WindowId aWindowId);
@@ -330,11 +308,6 @@ class RenderThread final {
   gl::GLContext* SingletonGL();
   gl::GLContext* SingletonGLForCompositorOGL();
   void ClearSingletonGL();
-  // The sync object of the D3D11 device used by SingletonGL(), if any.
-  layers::SyncObjectHost* SingletonGLSyncObject() const {
-    MOZ_ASSERT(IsInRenderThread());
-    return mSingletonGLSyncObject;
-  }
   RefPtr<layers::SurfacePool> SharedSurfacePool();
   void ClearSharedSurfacePool();
 
@@ -357,7 +330,6 @@ class RenderThread final {
   bool IsHandlingWebRenderError();
 
   /// Can only be called from the render thread.
-  bool SyncObjectNeeded();
 
   size_t RendererCount() const;
   size_t ActiveRendererCount() const { return sActiveRendererCount; };
@@ -380,11 +352,6 @@ class RenderThread final {
   static size_t sRendererCount;
   static size_t sActiveRendererCount;
 
-  enum class RenderTextureOp {
-    PrepareForUse,
-    NotifyForUse,
-    NotifyNotUsed,
-  };
   class WrNotifierEvent {
    public:
     enum class Tag {
@@ -481,9 +448,6 @@ class RenderThread final {
   void DoAccumulateMemoryReport(MemoryReport,
                                 const RefPtr<MemoryReportPromise::Private>&);
 
-  void AddRenderTextureOp(RenderTextureOp aOp,
-                          const wr::ExternalImageId& aExternalImageId);
-
   void CreateSingletonGL(nsACString& aError);
 
   void DestroyExternalImages(const std::vector<wr::ExternalImageId>&& aIds);
@@ -523,7 +487,6 @@ class RenderThread final {
   // An optional shared GLContext to be used for all
   // windows.
   RefPtr<gl::GLContext> mSingletonGL;
-  RefPtr<layers::SyncObjectHost> mSingletonGLSyncObject;
   bool mSingletonGLIsForHardwareWebRender;
 
   RefPtr<layers::SurfacePool> mSurfacePool;
@@ -561,20 +524,12 @@ class RenderThread final {
   std::unordered_map<wr::ExternalImageId, RefPtr<RenderTextureHost>,
                      ExternalImageIdHashFn>
       mRenderTextures MOZ_GUARDED_BY(mRenderTextureMapLock);
-  std::unordered_map<wr::ExternalImageId, RefPtr<RenderTextureHost>,
-                     ExternalImageIdHashFn>
-      mSyncObjectNeededRenderTextures MOZ_GUARDED_BY(mRenderTextureMapLock);
-  std::list<std::pair<RenderTextureOp, RefPtr<RenderTextureHost>>>
-      mRenderTextureOps MOZ_GUARDED_BY(mRenderTextureMapLock);
 
   // Used to remove all RenderTextureHost that are going to be removed by
   // a deferred callback and remove them right away without waiting for the
   // callback. On device reset we have to remove all GL related resources right
   // away.
   std::list<RefPtr<RenderTextureHost>> mRenderTexturesDeferred
-      MOZ_GUARDED_BY(mRenderTextureMapLock);
-
-  RefPtr<nsIRunnable> mRenderTextureOpsRunnable
       MOZ_GUARDED_BY(mRenderTextureMapLock);
 
 #ifdef DEBUG

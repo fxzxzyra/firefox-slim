@@ -32,11 +32,10 @@ pub use client::{Client, ClientSettings};
 pub use headers::{consts as header_names, Header, HeaderName, Headers, InvalidHeaderName};
 #[cfg(feature = "ohttp")]
 pub use ohttp::{clear_ohttp_channels, configure_ohttp_channel, list_ohttp_channels, OhttpConfig};
-pub use settings::{allow_android_emulator_loopback, GLOBAL_SETTINGS};
+pub use settings::GLOBAL_SETTINGS;
 
 /// HTTP Methods.
-///
-/// The supported methods are the limited to what's supported by android-components.
+
 #[derive(Clone, Debug, Copy, PartialEq, PartialOrd, Eq, Ord, Hash, uniffi::Enum)]
 #[repr(u8)]
 pub enum Method {

@@ -1401,35 +1401,12 @@ export class nsUnknownContentTypeDialog {
   }
 
   shouldShowInternalHandlerOption() {
-    let browsingContext = this.mDialog.BrowsingContext.get(
-      this.mLauncher.browsingContextId
-    );
     let primaryExtension = "";
     try {
       // The primaryExtension getter may throw if there are no
       // known extensions for this mimetype.
       primaryExtension = this.mLauncher.MIMEInfo.primaryExtension;
     } catch (e) {}
-
-    // Only available for PDF files when pdf.js is enabled.
-    // Skip if the current window uses the resource scheme, to avoid
-    // showing the option when using the Download button in pdf.js.
-    if (primaryExtension == "pdf") {
-      return (
-        !(
-          this.mLauncher.source.schemeIs("blob") ||
-          this.mLauncher.source.equalsExceptRef(
-            browsingContext.currentWindowGlobal.documentURI
-          )
-        ) &&
-        AppConstants.MOZ_PDFJS &&
-        !Services.prefs.getBoolPref("pdfjs.disabled", true) &&
-        Services.prefs.getBoolPref(
-          "browser.helperApps.showOpenOptionForPdfJS",
-          false
-        )
-      );
-    }
 
     return (
       Services.prefs.getBoolPref(

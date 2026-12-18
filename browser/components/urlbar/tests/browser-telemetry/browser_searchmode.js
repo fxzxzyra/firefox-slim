@@ -25,8 +25,6 @@ const BAIDU_KEYWORD = "@百度";
 ChromeUtils.defineESModuleGetters(this, {
   UrlbarProviderTabToSearch:
     "moz-src:///browser/components/urlbar/UrlbarProviderTabToSearch.sys.mjs",
-  SpecialMessageActions:
-    "resource://messaging-system/lib/SpecialMessageActions.sys.mjs",
 });
 
 XPCOMUtils.defineLazyServiceGetter(
@@ -139,7 +137,6 @@ add_setup(async function () {
       },
     },
     {
-      // test_messaging_system enters search mode with this engine by name.
       identifier: "bing",
       base: {
         name: "Bing",
@@ -796,34 +793,4 @@ add_task(async function test_unified_search_button() {
 
   BrowserTestUtils.removeTab(tab);
   await SpecialPowers.popPrefEnv();
-});
-
-add_task(async function test_messaging_system() {
-  // Enter Search mode through messaging system.
-  let searchMode = {
-    engineName: "Bing",
-    isGeneralPurposeEngine: true,
-    source: UrlbarShared.RESULT_SOURCE.SEARCH,
-    isPreview: false,
-    entry: "messagingSystem",
-  };
-
-  let action = {
-    type: "SET_SEARCH_MODE",
-    data: searchMode,
-    dismiss: true,
-  };
-  await SpecialMessageActions.handleAction(action, gBrowser);
-
-  await UrlbarTestUtils.assertSearchMode(window, {
-    engineName: "Bing",
-    isGeneralPurposeEngine: true,
-    source: UrlbarShared.RESULT_SOURCE.SEARCH,
-    isPreview: false,
-    entry: "messagingSystem",
-  });
-
-  // Test only Glean telemetry because this is a new label counter recorded only in Glean.
-  assertSearchModeTelemetry("messagingSystem", "Bing");
-  await UrlbarTestUtils.exitSearchMode(window);
 });

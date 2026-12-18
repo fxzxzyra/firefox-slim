@@ -7,7 +7,6 @@
 ChromeUtils.defineESModuleGetters(this, {
   // This helper contains the platform-specific bits of browsingData.
   BrowsingDataDelegate: "resource:///modules/ExtensionBrowsingData.sys.mjs",
-  LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
   ServiceWorkerCleanUp: "resource://gre/modules/ServiceWorkerCleanUp.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
@@ -253,25 +252,6 @@ const clearLocalStorage = async function (options) {
   }
 };
 
-#ifdef MOZ_PASSWORD_MANAGER
-const clearPasswords = async function (options) {
-  let yieldCounter = 0;
-
-  // Iterate through the logins and delete any updated after our cutoff.
-  for (let login of await LoginHelper.getAllUserFacingLogins()) {
-    login.QueryInterface(Ci.nsILoginMetaInfo);
-    if (!options.since || login.timePasswordChanged >= options.since) {
-      await Services.logins.removeLoginAsync(login);
-      // TODO Bug 2014169: cleanup clearPassword workaround introduced to prevent Services.logins.removeLogin from blocking the main thread for too long
-      if (++yieldCounter % YIELD_PERIOD == 0) {
-        await new Promise(resolve => setTimeout(resolve, 0)); // Don't block the main thread too long.
-      }
-    }
-  }
-};
-#endif
-
-
 const clearServiceWorkers = options => {
   if (!options.hostnames) {
     return ServiceWorkerCleanUp.removeAll();
@@ -309,10 +289,6 @@ class BrowsingDataImpl {
         return clearIndexedDB(options);
       case "localStorage":
         return clearLocalStorage(options);
-#ifdef MOZ_PASSWORD_MANAGER
-      case "passwords":
-        return clearPasswords(options);
-#endif
 
       case "pluginData":
         this.extension?.logger.warn(
@@ -419,9 +395,6 @@ this.browsingData = class extends ExtensionAPI {
         },
         removeLocalStorage(options) {
           return impl.doRemoval(options, { localStorage: true });
-        },
-        removePasswords(options) {
-          return impl.doRemoval(options, { passwords: true });
         },
         removePluginData(options) {
           return impl.doRemoval(options, { pluginData: true });

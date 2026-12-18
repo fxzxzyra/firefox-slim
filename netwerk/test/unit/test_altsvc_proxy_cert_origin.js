@@ -163,7 +163,7 @@ add_setup(async function setup() {
     Services.prefs.clearUserPref("network.http.happy_eyeballs_proxy_enabled");
     Services.prefs.clearUserPref("network.proxy.allow_hijacking_localhost");
     override.clearOverrides();
-    Services.dns.clearCache(true);
+    Services.dns.clearCache();
   });
 });
 

@@ -13,43 +13,12 @@ MOZ_SRC_FILES += [
 
 uniffi_features = ["mozbuild"]
 
-if CONFIG["MOZ_NEWTAB"]:
-    MOZ_SRC_FILES += ["generated/RustAdsClient.sys.mjs"]
-    uniffi_features += ["ads"]
 
-if CONFIG["MOZ_SERVICES_SYNC"]:
-    MOZ_SRC_FILES += [
-        "generated/RustSync15.sys.mjs",
-        "generated/RustTabs.sys.mjs",
-    ]
-    uniffi_features += ["sync"]
 
-if CONFIG["MOZ_QUICKSUGGEST"]:
-    MOZ_SRC_FILES += [
-        "generated/RustRelevancy.sys.mjs",
-        "generated/RustSuggest.sys.mjs",
-    ]
-    uniffi_features += ["quicksuggest"]
 
-if CONFIG["MOZ_CONTEXTUAL_SERVICES"]:
-    MOZ_SRC_FILES += ["generated/RustContextId.sys.mjs"]
 
-if CONFIG["MOZ_FORM_AUTOFILL"]:
-    MOZ_SRC_FILES += ["generated/RustAutofill.sys.mjs"]
-    uniffi_features += ["form_autofill"]
 
-if CONFIG["MOZ_PASSWORD_MANAGER"]:
-    MOZ_SRC_FILES += [
-        "generated/RustBreachAlerts.sys.mjs",
-        "generated/RustLogins.sys.mjs",
-    ]
-    uniffi_features += ["password_manager"]
 
-if CONFIG["MOZ_CREDENTIAL_STORAGE"]:
-    MOZ_SRC_FILES += [
-        "generated/RustDbCrypto.sys.mjs",
-        "generated/RustInitRustComponents.sys.mjs",
-    ]
 
 OBJDIR_PP_FILES["dist/bin/moz-src"].toolkit.components["uniffi-bindgen-gecko-js"].components.generated += [
     "generated/RustWebextstorage.sys.mjs",
@@ -61,8 +30,3 @@ with Files("**"):
 RustLibrary(
     "gkrust-uniffi-components", features=uniffi_features, output_category="uniffi-target"
 )
-
-if CONFIG["MOZ_APPSERVICES_IN_TREE"]:
-    USE_LIBS += [
-        "megazord-so",
-    ]

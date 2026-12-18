@@ -35,9 +35,6 @@
  *
  */
 
-#if defined(_WIN32) && defined(__MINGW32__)
-#include <minmax.h>
-#endif
 
 #include <stdio.h>
 #include <string.h>
@@ -268,7 +265,7 @@ m_clget(struct mbuf *m, int how)
 #if !defined(SCTP_SIMPLE_ALLOCATOR)
 	/*	mclust_ret = SCTP_ZONE_GET(zone_clust, char);
 		mb_ctor_clust(mclust_ret, &clust_mb_args, 0);
-#else*/
+#else
 		umem_reap();
 		mclust_ret = SCTP_ZONE_GET(zone_clust, char);
 #endif
@@ -716,18 +713,6 @@ m_tag_delete_chain(struct mbuf *m, struct m_tag *t)
 	m_tag_delete(m, p);
 }
 
-#if 0
-static void
-sctp_print_mbuf_chain(struct mbuf *m)
-{
-	SCTP_DEBUG_USR(SCTP_DEBUG_USR, "Printing mbuf chain %p.\n", (void *)m);
-	for(; m; m=m->m_next) {
-		SCTP_DEBUG_USR(SCTP_DEBUG_USR, "%p: m_len = %ld, m_type = %x, m_next = %p.\n", (void *)m, m->m_len, m->m_type, (void *)m->m_next);
-		if (m->m_flags & M_EXT)
-			SCTP_DEBUG_USR(SCTP_DEBUG_USR, "%p: extend_size = %d, extend_buffer = %p, ref_cnt = %d.\n", (void *)m, m->m_ext.ext_size, (void *)m->m_ext.ext_buf, *(m->m_ext.ref_cnt));
-	}
-}
-#endif
 
 /*
  * Free an entire chain of mbufs and associated external buffers, if

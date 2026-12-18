@@ -57,7 +57,6 @@
 #  include "prtime.h"
 #endif
 
-#ifdef XP_LINUX
 #  ifdef __GLIBC__
 #    include <gnu/libc-version.h>
 #  endif
@@ -66,16 +65,7 @@
 #  include <sys/mman.h>
 #  include <sys/resource.h>
 #  include <sys/time.h>
-#endif
 
-#ifdef XP_WIN
-#  include <winbase.h>
-
-#  include "mozilla/DynamicallyLinkedFunctionPtr.h"
-
-using GetCurrentThreadStackLimitsFn = void(WINAPI*)(PULONG_PTR LowLimit,
-                                                    PULONG_PTR HighLimit);
-#endif
 
 #define HAVE_UALARM                                                        \
   _BSD_SOURCE ||                                                           \
@@ -86,13 +76,6 @@ using GetCurrentThreadStackLimitsFn = void(WINAPI*)(PULONG_PTR LowLimit,
 #  define HAVE_SCHED_SETAFFINITY
 #endif
 
-#ifdef XP_MACOSX
-#  include <mach/mach.h>
-#  include <mach/thread_policy.h>
-#  include <sys/qos.h>
-
-#  include "nsCocoaFeatures.h"
-#endif
 
 #ifdef MOZ_CANARY
 #  include <execinfo.h>
@@ -311,21 +294,6 @@ static void SetThreadAffinity(unsigned int cpu) {
   sched_setaffinity(0, sizeof(cpus), &cpus);
   // Don't assert sched_setaffinity's return value because it intermittently (?)
   // fails with EINVAL on Linux x64 try runs.
-#elif defined(XP_MACOSX)
-  // OS X does not provide APIs to pin threads to specific processors, but you
-  // can tag threads as belonging to the same "affinity set" and the OS will try
-  // to run them on the same processor. To run threads on different processors,
-  // tag them as belonging to different affinity sets. Tag 0, the default, means
-  // "no affinity" so let's pretend each CPU has its own tag `cpu+1`.
-  thread_affinity_policy_data_t policy;
-  policy.affinity_tag = cpu + 1;
-  kern_return_t kr = thread_policy_set(
-      mach_thread_self(), THREAD_AFFINITY_POLICY, &policy.affinity_tag, 1);
-  // Setting the thread affinity is not supported on ARM.
-  MOZ_ALWAYS_TRUE(kr == KERN_SUCCESS || kr == KERN_NOT_SUPPORTED);
-#elif defined(XP_WIN)
-  MOZ_ALWAYS_TRUE(SetThreadIdealProcessor(GetCurrentThread(), cpu) !=
-                  (DWORD)-1);
 #endif
 }
 
@@ -334,7 +302,6 @@ static void SetupCurrentThreadForChaosMode() {
     return;
   }
 
-#ifdef XP_LINUX
   // PR_SetThreadPriority doesn't really work since priorities >
   // PR_PRIORITY_NORMAL can't be set by non-root users. Instead we'll just use
   // setpriority(2) to set random 'nice values'. In regular Linux this is only
@@ -348,12 +315,6 @@ static void SetupCurrentThreadForChaosMode() {
   // Use just 4 priorities so there's a reasonable chance of any two threads
   // having equal priority.
   setpriority(PRIO_PROCESS, 0, ChaosMode::randomUint32LessThan(4));
-#else
-  // We should set the affinity here but NSPR doesn't provide a way to expose
-  // it.
-  uint32_t priority = ChaosMode::randomUint32LessThan(PR_PRIORITY_LAST + 1);
-  PR_SetThreadPriority(PR_GetCurrentThread(), PRThreadPriority(priority));
-#endif
 
   // Force half the threads to CPU 0 so they compete for CPU
   if (ChaosMode::randomUint32LessThan(2)) {
@@ -400,13 +361,6 @@ void nsThread::ThreadFunc(void* aArg) {
 
   self->InitCommon();
 
-#ifdef XP_MACOSX
-  if (nsCocoaFeatures::OnTahoeOrLater()) {
-    // On macOS 26+, use "User Initiated" as the default quality of service.
-    // It may make sense to do this on all versions of macOS.
-    pthread_set_qos_class_self_np(QOS_CLASS_USER_INITIATED, 0);
-  }
-#endif
 
   // Inform the ThreadManager
   nsThreadManager::get().RegisterCurrentThread(*self);
@@ -424,12 +378,7 @@ void nsThread::ThreadFunc(void* aArg) {
   {
     // Scope for MessageLoop.
     MessageLoop loop(
-#if defined(XP_WIN) || defined(XP_MACOSX)
-        self->mIsUiThread ? MessageLoop::TYPE_MOZILLA_NONMAINUITHREAD
-                          : MessageLoop::TYPE_MOZILLA_NONMAINTHREAD,
-#else
         MessageLoop::TYPE_MOZILLA_NONMAINTHREAD,
-#endif
         self);
 
     // Now, process incoming events...
@@ -520,7 +469,6 @@ void nsThread::InitCommon() {
   mThreadId = uint32_t(PlatformThread::CurrentId());
 
   {
-#if defined(XP_LINUX)
     pthread_attr_t attr;
     int res = pthread_attr_init(&attr);
     MOZ_RELEASE_ASSERT(!res);
@@ -541,7 +489,7 @@ void nsThread::InitCommon() {
       unsigned major, minor;
       sscanf(gnu_get_libc_version(), "%u.%u", &major, &minor) < 2 ||
           major < 2 || (major == 2 && minor < 27);
-#  else
+#else
       false;
 #  endif
     });
@@ -577,18 +525,6 @@ void nsThread::InitCommon() {
 
     res = pthread_attr_destroy(&attr);
     MOZ_RELEASE_ASSERT(!res);
-#elif defined(XP_WIN)
-    static const StaticDynamicallyLinkedFunctionPtr<
-        GetCurrentThreadStackLimitsFn>
-        sGetStackLimits(L"kernel32.dll", "GetCurrentThreadStackLimits");
-
-    if (sGetStackLimits) {
-      ULONG_PTR stackBottom, stackTop;
-      sGetStackLimits(&stackBottom, &stackTop);
-      mStackBase = reinterpret_cast<void*>(stackBottom);
-      mStackSize = stackTop - stackBottom;
-    }
-#endif
   }
 
   InitThreadLocalVariables();
@@ -621,10 +557,8 @@ nsThread::nsThread(NotNull<SynchronizedEventQueue*> aQueue,
       mCanInvokeJS(false),
       mPerformanceCounterState(mNestedEventLoopDepth, mIsMainThread,
                                aOptions.longTaskLength) {
-#if !(defined(XP_WIN) || defined(XP_MACOSX))
   MOZ_ASSERT(!mIsUiThread,
              "Non-main UI threads are only supported on Windows and macOS");
-#endif
   if (mIsMainThread) {
     MOZ_ASSERT(!mIsUiThread,
                "Setting isUIThread is not supported for main threads");
@@ -1118,21 +1052,6 @@ NS_IMETHODIMP nsThread::SetThreadQoS(nsIThread::QoSPriority aPriority) {
   // so we assert if we aren't on the current thread.
   MOZ_ASSERT(IsOnCurrentThread(), "Can only change the current thread's QoS");
 
-#if defined(XP_MACOSX)
-  // Only arm64 macs may possess heterogeneous cores. On these, we can tell
-  // a thread to set its own QoS status. On intel macs things should behave
-  // normally, and the OS will ignore the QoS state of the thread.
-  if (aPriority == nsIThread::QOS_PRIORITY_LOW) {
-    pthread_set_qos_class_self_np(QOS_CLASS_BACKGROUND, 0);
-  } else if (NS_IsMainThread()) {
-    // MacOS documentation specifies that a main thread should be initialized at
-    // the USER_INTERACTIVE priority, so when we restore thread priorities the
-    // main thread should be setting itself to this.
-    pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
-  } else {
-    pthread_set_qos_class_self_np(QOS_CLASS_DEFAULT, 0);
-  }
-#endif
   // Do nothing if an OS-specific implementation is unavailable.
   return NS_OK;
 }

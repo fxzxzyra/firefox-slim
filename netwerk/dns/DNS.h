@@ -14,13 +14,7 @@
 #include "prio.h"
 #include "prnetdb.h"
 
-#if !defined(XP_WIN)
-#  include <arpa/inet.h>
-#endif
-
-#ifdef XP_WIN
-#  include "winsock2.h"
-#endif
+#include <arpa/inet.h>
 
 #ifndef AF_LOCAL
 #  define AF_LOCAL 1  // used for named pipe
@@ -70,17 +64,10 @@ enum HTTPSSVC_RECEIVED_STAGE : uint32_t {
 // because we don't want higher-level code depending on things
 // like INET6_ADDRSTRLEN and having to include the associated
 // platform-specific headers.
-#ifdef XP_WIN
-// Windows requires longer buffers for some reason.
-const int kIPv4CStrBufSize = 22;
-const int kIPv6CStrBufSize = 65;
-const int kNetAddrMaxCStrBufSize = kIPv6CStrBufSize;
-#else
 const int kIPv4CStrBufSize = 16;
 const int kIPv6CStrBufSize = 46;
 const int kLocalCStrBufSize = 108;
 const int kNetAddrMaxCStrBufSize = kLocalCStrBufSize;
-#endif
 
 // This was all created at a time in which we were using NSPR for host
 // resolution and we were propagating NSPR types like "PRAddrInfo" and
@@ -118,13 +105,11 @@ union NetAddr {
     IPv6Addr ip;       /* the actual 128 bits of address */
     uint32_t scope_id; /* set of interfaces for a scope */
   } inet6;
-#if defined(XP_UNIX) || defined(XP_WIN)
   struct {           /* Unix domain socket or
                         Windows Named Pipes address */
     uint16_t family; /* address family (AF_UNIX) */
     char path[104];  /* null-terminated pathname */
   } local;
-#endif
   // introduced to support nsTArray<NetAddr> comparisons and sorting
   bool operator==(const NetAddr& other) const;
   bool operator<(const NetAddr& other) const;
@@ -159,8 +144,6 @@ union NetAddr {
   nsILoadInfo::IPAddressSpace GetIpAddressSpace() const;
 };
 
-enum class DNSResolverType : uint32_t { Native = 0, TRR };
-
 class AddrInfo {
   NS_INLINE_DECL_THREADSAFE_REFCOUNTING(AddrInfo)
 
@@ -172,30 +155,17 @@ class AddrInfo {
                     bool disableIPv4, bool filterNameCollision,
                     const nsACString& cname);
 
-  // Creates a basic AddrInfo object (initialize only the host, cname and TRR
-  // type).
+  // Creates an AddrInfo object from addresses and a canonical name.
   explicit AddrInfo(const nsACString& host, const nsACString& cname,
-                    DNSResolverType aResolverType, unsigned int aTRRType,
                     nsTArray<NetAddr>&& addresses);
 
-  // Creates a basic AddrInfo object (initialize only the host and TRR
-  // status).
-  explicit AddrInfo(const nsACString& host, DNSResolverType aResolverType,
-                    unsigned int aTRRType, nsTArray<NetAddr>&& addresses,
+  // Creates an AddrInfo object from addresses.
+  explicit AddrInfo(const nsACString& host, nsTArray<NetAddr>&& addresses,
                     uint32_t aTTL = NO_TTL_DATA);
 
   explicit AddrInfo(const AddrInfo* src);  // copy
 
   size_t SizeOfIncludingThis(mozilla::MallocSizeOf mallocSizeOf) const;
-
-  bool IsTRR() const { return mResolverType == DNSResolverType::TRR; }
-  DNSResolverType ResolverType() const { return mResolverType; }
-  unsigned int TRRType() { return mTRRType; }
-
-  double GetTrrFetchDuration() { return mTrrFetchDuration; }
-  double GetTrrFetchDurationNetworkOnly() {
-    return mTrrFetchDurationNetworkOnly;
-  }
 
   const nsTArray<NetAddr>& Addresses() { return mAddresses; }
   const nsCString& Hostname() { return mHostName; }
@@ -207,12 +177,6 @@ class AddrInfo {
     explicit AddrInfoBuilder(AddrInfo* aInfo) {
       mInfo = new AddrInfo(aInfo);  // Clone it
     }
-
-    void SetTrrFetchDurationNetworkOnly(double aTime) {
-      mInfo->mTrrFetchDurationNetworkOnly = aTime;
-    }
-
-    void SetTrrFetchDuration(double aTime) { mInfo->mTrrFetchDuration = aTime; }
 
     void SetTTL(uint32_t aTTL) { mInfo->ttl = aTTL; }
 
@@ -243,10 +207,6 @@ class AddrInfo {
 
   nsCString mHostName;
   nsCString mCanonicalName;
-  DNSResolverType mResolverType = DNSResolverType::Native;
-  unsigned int mTRRType = 0;
-  double mTrrFetchDuration = 0;
-  double mTrrFetchDurationNetworkOnly = 0;
 
   nsTArray<NetAddr> mAddresses;
 };

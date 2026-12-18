@@ -12,7 +12,7 @@
 
 "use strict";
 
-var { setTimeout } = ChromeUtils.importESModule(
+var { setTimeout, clearTimeout } = ChromeUtils.importESModule(
   "resource://gre/modules/Timer.sys.mjs"
 );
 
@@ -20,30 +20,22 @@ const { NodeHTTPSServer } = ChromeUtils.importESModule(
   "resource://testing-common/NodeServer.sys.mjs"
 );
 
-let trrServer;
+const dnsOverride = Cc["@mozilla.org/network/native-dns-override;1"].getService(
+  Ci.nsINativeDNSResolverOverride
+);
 
-add_setup(async function () {
+add_setup(function () {
+  do_get_profile();
   Services.prefs.setBoolPref("network.http.happy_eyeballs_enabled", true);
   Services.prefs.setBoolPref("network.dns.disableIPv6", true);
   Services.prefs.setIntPref("network.http.speculative-parallel-limit", 0);
 
-  trrServer = new TRRServer();
-  await trrServer.start();
-  trr_test_setup();
-  Services.prefs.setIntPref("network.trr.mode", 3);
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${trrServer.port()}/dns-query`
-  );
-
-  registerCleanupFunction(async () => {
+  registerCleanupFunction(() => {
     Services.prefs.clearUserPref("network.http.happy_eyeballs_enabled");
     Services.prefs.clearUserPref("network.dns.disableIPv6");
     Services.prefs.clearUserPref("network.http.speculative-parallel-limit");
-    trr_clear_prefs();
-    if (trrServer) {
-      await trrServer.stop();
-    }
+    dnsOverride.clearOverrides();
+    Services.dns.clearCache();
   });
 });
 
@@ -100,22 +92,14 @@ async function createDelayProxy(server, backendPort, delayMs) {
   return proxyPort;
 }
 
-async function closeDelayProxy(server) {
-  await server.execute(`
-    if (global.delayProxy) {
-      global.delayProxy.close();
-      global.delayProxy = null;
-    }
-  `);
-}
-
 add_task(async function test_cancel_claimed_transaction() {
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
   Services.obs.notifyObservers(null, "net:cancel-all-connections");
   // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
   await new Promise(resolve => setTimeout(resolve, 500));
 
   let server = new NodeHTTPSServer();
+  registerCleanupFunction(() => server.stop());
   await server.start();
 
   await server.registerPathHandler("/test", (_req, resp) => {
@@ -137,11 +121,7 @@ add_task(async function test_cancel_claimed_transaction() {
 
   let host = "alt1.example.com";
 
-  await trrServer.registerDoHAnswers(host, "A", {
-    answers: [
-      { name: host, ttl: 55, type: "A", flush: false, data: "127.0.0.1" },
-    ],
-  });
+  dnsOverride.addIPOverride(host, "127.0.0.1");
 
   // Channel A connects to the proxy port. TCP handshake completes fast,
   // but TLS is stalled for 3s. HE creates the connection attempt.
@@ -198,18 +178,22 @@ add_task(async function test_cancel_claimed_transaction() {
   chanA.cancel(Cr.NS_BINDING_ABORTED);
 
   let statusA = await promiseA;
+  Assert.equal(statusA, Cr.NS_BINDING_ABORTED, "channel A was cancelled");
   info(`Channel A finished with status=0x${statusA.toString(16)}`);
 
   // Channel B should complete when the proxy releases data after 3s.
   // With the bug, channel B hangs forever.
   info("Waiting for channel B");
+  let timer;
   let resultB = await Promise.race([
     promiseB,
-    new Promise(resolve =>
+    new Promise(resolve => {
       // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
-      setTimeout(() => resolve({ status: "TIMEOUT" }), 15000)
-    ),
+      timer = setTimeout(() => resolve({ status: "TIMEOUT" }), 15000);
+    }),
   ]);
+
+  clearTimeout(timer);
 
   // The critical check: channel B must not hang forever. Before the fix,
   // channel B would be stranded in the pending queue and never complete.
@@ -219,11 +203,4 @@ add_task(async function test_cancel_claimed_transaction() {
     "Channel B should not hang (stranded by cancelled channel A)"
   );
   Assert.equal(resultB.status, Cr.NS_OK, "Channel B should succeed");
-
-  try {
-    await closeDelayProxy(server);
-  } catch (e) {}
-  try {
-    await server.stop();
-  } catch (e) {}
 });

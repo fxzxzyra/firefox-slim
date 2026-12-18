@@ -99,6 +99,4 @@ support-files = [
 
 ["browser_overflow_anchor.js"]
 
-["browser_pdfjs_preview.js"]
-
 ["browser_tempfilename.js"]

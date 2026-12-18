@@ -474,17 +474,6 @@ nsresult LookupHelper::ConstructHTTPSRRAnswer(LookupArgument* aArgument) {
                                nextRecord->mEchConfig.Value().mEchConfig);
             break;
           }
-          case SvcParamKeyODoHConfig: {
-            nextRecord->mODoHConfig.Construct();
-            nextRecord->mODoHConfig.Value().mType = type;
-            nsCOMPtr<nsISVCParamODoHConfig> ODoHConfigParam =
-                do_QueryInterface(value);
-            nsCString ODoHConfigStr;
-            (void)ODoHConfigParam->GetODoHConfig(ODoHConfigStr);
-            CStringToHexString(ODoHConfigStr,
-                               nextRecord->mODoHConfig.Value().mODoHConfig);
-            break;
-          }
           default:
             break;
         }
@@ -964,7 +953,6 @@ nsresult Dashboard::GetDNSCacheEntries(DnsData* dnsData) {
 
     CopyASCIItoUTF16(dnsData->mData[i].hostname, entry.mHostname);
     entry.mExpiration = dnsData->mData[i].expiration;
-    entry.mTrr = dnsData->mData[i].TRR;
 
     for (uint32_t j = 0; j < dnsData->mData[i].hostaddr.Length(); j++) {
       nsString* addr = addrs.AppendElement(fallible);
@@ -1017,7 +1005,7 @@ Dashboard::RequestDNSLookup(const nsACString& aHost,
   OriginAttributes attrs;
   rv = mDnsService->AsyncResolveNative(
       aHost, nsIDNSService::RESOLVE_TYPE_DEFAULT,
-      nsIDNSService::RESOLVE_DEFAULT_FLAGS, nullptr, helper.get(),
+      nsIDNSService::RESOLVE_DEFAULT_FLAGS, -1, helper.get(),
       NS_GetCurrentThread(), attrs, getter_AddRefs(helper->mCancel));
   return rv;
 }
@@ -1041,7 +1029,7 @@ Dashboard::RequestDNSHTTPSRRLookup(const nsACString& aHost,
   OriginAttributes attrs;
   rv = mDnsService->AsyncResolveNative(
       aHost, nsIDNSService::RESOLVE_TYPE_HTTPSSVC,
-      nsIDNSService::RESOLVE_DEFAULT_FLAGS, nullptr, helper.get(),
+      nsIDNSService::RESOLVE_DEFAULT_FLAGS, -1, helper.get(),
       NS_GetCurrentThread(), attrs, getter_AddRefs(helper->mCancel));
   return rv;
 }

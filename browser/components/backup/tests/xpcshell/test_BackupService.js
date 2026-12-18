@@ -9,9 +9,6 @@ const { BasePromiseWorker } = ChromeUtils.importESModule(
 const { JsonSchema } = ChromeUtils.importESModule(
   "resource://gre/modules/JsonSchema.sys.mjs"
 );
-const { UIState } = ChromeUtils.importESModule(
-  "resource://services-sync/UIState.sys.mjs"
-);
 const { ClientID } = ChromeUtils.importESModule(
   "resource://gre/modules/ClientID.sys.mjs"
 );
@@ -61,7 +58,7 @@ add_setup(function () {
  * @param {object} sandbox
  *   The Sinon sandbox to be used stubs and mocks. The test using this helper
  *   is responsible for creating and resetting this sandbox.
- * @param {function(BackupService, BackupManifest): void} taskFn
+ * @param {function(BackupService, BackupManifest): void} [taskFn]
  *   A function that is run once all default checks are done.
  *   After this function returns, all resources will be cleaned up.
  * @returns {Promise<undefined>}
@@ -358,7 +355,7 @@ async function testCreateBackupHelper(sandbox, taskFn) {
     "The telemetry state was cleared."
   );
 
-  await taskFn(bs, manifest);
+  await taskFn?.(bs, manifest);
 
   await maybeRemovePath(backupFilePath);
   await maybeRemovePath(fakeProfilePath);
@@ -467,62 +464,16 @@ async function testDeleteLastBackupHelper(taskFn) {
 /**
  * Tests that calling BackupService.createBackup will call backup on each
  * registered BackupResource, and that each BackupResource will have a folder
- * created for them to write into. Tests in the signed-out state.
+ * created for them to write into.
  */
-add_task(async function test_createBackup_signed_out() {
+add_task(async function test_createBackup() {
   let sandbox = sinon.createSandbox();
 
-  sandbox
-    .stub(UIState, "get")
-    .returns({ status: UIState.STATUS_NOT_CONFIGURED });
-  await testCreateBackupHelper(sandbox, (_bs, manifest) => {
-    Assert.equal(
-      manifest.meta.accountID,
-      undefined,
-      "Account ID should be undefined."
-    );
-    Assert.equal(
-      manifest.meta.accountEmail,
-      undefined,
-      "Account email should be undefined."
-    );
-  });
+  await testCreateBackupHelper(sandbox);
 
   sandbox.restore();
 });
 
-/**
- * Tests that calling BackupService.createBackup will call backup on each
- * registered BackupResource, and that each BackupResource will have a folder
- * created for them to write into. Tests in the signed-in state.
- */
-add_task(async function test_createBackup_signed_in() {
-  let sandbox = sinon.createSandbox();
-
-  const TEST_UID = "ThisIsMyTestUID";
-  const TEST_EMAIL = "foxy@mozilla.org";
-
-  sandbox.stub(UIState, "get").returns({
-    status: UIState.STATUS_SIGNED_IN,
-    uid: TEST_UID,
-    email: TEST_EMAIL,
-  });
-
-  await testCreateBackupHelper(sandbox, (_bs, manifest) => {
-    Assert.equal(
-      manifest.meta.accountID,
-      TEST_UID,
-      "Account ID should be set properly."
-    );
-    Assert.equal(
-      manifest.meta.accountEmail,
-      TEST_EMAIL,
-      "Account email should be set properly."
-    );
-  });
-
-  sandbox.restore();
-});
 
 /**
  * Tests that createBackup calls maybeAddToEnabledListPref after a successful
@@ -531,9 +482,6 @@ add_task(async function test_createBackup_signed_in() {
 add_task(async function test_createBackup_calls_maybeAddToEnabledListPref() {
   let sandbox = sinon.createSandbox();
 
-  sandbox
-    .stub(UIState, "get")
-    .returns({ status: UIState.STATUS_NOT_CONFIGURED });
 
   let spy = sandbox.spy(BackupService, "maybeAddToEnabledListPref");
 
@@ -596,14 +544,7 @@ add_task(
     let sandbox = sinon.createSandbox();
     Services.fog.testResetFOG();
 
-    const TEST_UID = "ThisIsMyTestUID";
-    const TEST_EMAIL = "foxy@mozilla.org";
 
-    sandbox.stub(UIState, "get").returns({
-      status: UIState.STATUS_SIGNED_IN,
-      uid: TEST_UID,
-      email: TEST_EMAIL,
-    });
 
     // Create a read-only fake profile folder to which the backup service
     // won't be able to make writes
@@ -651,14 +592,7 @@ add_task(
   async function test_createBackup_override_readonly() {
     let sandbox = sinon.createSandbox();
 
-    const TEST_UID = "ThisIsMyTestUID";
-    const TEST_EMAIL = "foxy@mozilla.org";
 
-    sandbox.stub(UIState, "get").returns({
-      status: UIState.STATUS_SIGNED_IN,
-      uid: TEST_UID,
-      email: TEST_EMAIL,
-    });
 
     // Create a fake profile folder that contains a read-only file.  We do this
     // because Windows does not respect read-only status on folders. The
@@ -786,14 +720,7 @@ async function checkBackupWithUnremovableItems(unremovableItemsLimit) {
 
   let sandbox = sinon.createSandbox();
 
-  const TEST_UID = "ThisIsMyTestUID";
-  const TEST_EMAIL = "foxy@mozilla.org";
 
-  sandbox.stub(UIState, "get").returns({
-    status: UIState.STATUS_SIGNED_IN,
-    uid: TEST_UID,
-    email: TEST_EMAIL,
-  });
   const backupService = new BackupService({});
 
   let profilePath = await IOUtils.createUniqueDirectory(
@@ -881,14 +808,7 @@ add_task(async function test_createBackup_deletesStaleStagingItems() {
 
   let sandbox = sinon.createSandbox();
 
-  const TEST_UID = "ThisIsMyTestUID";
-  const TEST_EMAIL = "foxy@mozilla.org";
 
-  sandbox.stub(UIState, "get").returns({
-    status: UIState.STATUS_SIGNED_IN,
-    uid: TEST_UID,
-    email: TEST_EMAIL,
-  });
   const backupService = new BackupService({});
 
   let profilePath = await IOUtils.createUniqueDirectory(

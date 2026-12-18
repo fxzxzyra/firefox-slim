@@ -24,12 +24,11 @@ add_task(async function () {
     set: [["ui.prefersReducedMotion", 0]],
   });
 
-  await ensureNoPreloadedBrowser();
-  await disableFxaBadge();
+  await ensureBlankNewTabPage();
 
   // The test starts on about:blank and opens an about:blank
   // tab which triggers opening the toolbar since
-  // ensureNoPreloadedBrowser sets AboutNewTab.newTabURL to about:blank.
+  // ensureBlankNewTabPage sets AboutNewTab.newTabURL to about:blank.
   await SpecialPowers.pushPrefEnv({
     set: [["browser.toolbars.bookmarks.visibility", "never"]],
   });

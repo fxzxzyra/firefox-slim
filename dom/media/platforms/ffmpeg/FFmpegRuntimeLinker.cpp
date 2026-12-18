@@ -36,19 +36,7 @@ static FFmpegLibWrapper sLibAV;
 
 static const char* sLibs[] = {
 // clang-format off
-#if defined(XP_DARWIN)
-  "libavcodec." FFMPEG_MAX_MAJOR_VERSION_STR(FFMPEG_MAX_MAJOR_VERSION) ".dylib",
-  "libavcodec.62.dylib",
-  "libavcodec.61.dylib",
-  "libavcodec.60.dylib",
-  "libavcodec.59.dylib",
-  "libavcodec.58.dylib",
-  "libavcodec.57.dylib",
-  "libavcodec.56.dylib",
-  "libavcodec.55.dylib",
-  "libavcodec.54.dylib",
-  "libavcodec.53.dylib",
-#elif defined(XP_OPENBSD)
+#if defined(XP_OPENBSD)
   "libavcodec.so", // OpenBSD port controls the major/minor library version
                    // of ffmpeg and update it regulary on ABI/API changes
 #else

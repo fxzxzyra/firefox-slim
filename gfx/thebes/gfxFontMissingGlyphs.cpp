@@ -397,7 +397,7 @@ void gfxFontMissingGlyphs::Purge() {
   PurgeWRGlyphAtlas();
 }
 
-#else  // MOZ_GFX_OPTIMIZE_MOBILE
+#else
 
 void gfxFontMissingGlyphs::Purge() {}
 

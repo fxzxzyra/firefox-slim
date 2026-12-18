@@ -285,9 +285,6 @@ nsresult RemoteDecoderChild::GetCrashedErrorCode() const {
       mLocation == RemoteMediaIn::RddProcess) {
     return NS_ERROR_DOM_MEDIA_REMOTE_CRASHED_RDD_OR_GPU_ERR;
   }
-  if (mLocation == RemoteMediaIn::UtilityProcess_MFMediaEngineCDM) {
-    return NS_ERROR_DOM_MEDIA_REMOTE_CRASHED_MF_CDM_ERR;
-  }
   return NS_ERROR_DOM_MEDIA_REMOTE_CRASHED_UTILITY_ERR;
 }
 

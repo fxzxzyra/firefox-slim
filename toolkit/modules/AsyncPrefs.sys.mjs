@@ -13,12 +13,6 @@ const kPrivilegedAboutPrefs = new Set([
   "testing.allowed-prefs.some-int-pref",
 
   "browser.aboutpdf.promo.dismissed",
-#ifdef MOZ_MORE_FROM_MOZILLA
-  "browser.contentblocking.report.hide_vpn_banner",
-#endif
-#ifdef MOZ_MORE_FROM_MOZILLA
-  "browser.contentblocking.report.show_mobile_app",
-#endif
   "browser.privatebrowsing.introAnimationShown",
 ]);
 

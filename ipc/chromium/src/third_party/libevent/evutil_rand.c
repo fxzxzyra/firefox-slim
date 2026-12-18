@@ -114,7 +114,7 @@ ev_arc4random_buf(void *buf, size_t n)
 #endif
 }
 
-#else /* !EVENT__HAVE_ARC4RANDOM { */
+#else
 
 #ifdef EVENT__ssize_t
 #define ssize_t EVENT__ssize_t

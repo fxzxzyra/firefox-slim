@@ -41,11 +41,6 @@ class ChildDNSRecord : public nsIDNSAddrRecord {
   nsTArray<NetAddr> mAddresses;
   uint32_t mCurrent = 0;  // addr iterator
   nsIDNSService::DNSFlags mFlags = nsIDNSService::RESOLVE_DEFAULT_FLAGS;
-  double mTrrFetchDuration = 0;
-  double mTrrFetchDurationNetworkOnly = 0;
-  bool mIsTRR = false;
-  nsIRequest::TRRMode mEffectiveTRRMode = nsIRequest::TRR_DEFAULT_MODE;
-  nsITRRSkipReason::value mTRRSkipReason = nsITRRSkipReason::TRR_UNSET;
   uint32_t mTTL = 0;
   TimeStamp mLastUpdate = mozilla::TimeStamp::NowLoRes();
   bool mFromStaleCache = false;
@@ -57,10 +52,6 @@ ChildDNSRecord::ChildDNSRecord(const DNSRecord& reply,
                                nsIDNSService::DNSFlags flags)
     : mFlags(flags) {
   mCanonicalName = reply.canonicalName();
-  mTrrFetchDuration = reply.trrFetchDuration();
-  mTrrFetchDurationNetworkOnly = reply.trrFetchDurationNetworkOnly();
-  mIsTRR = reply.isTRR();
-  mEffectiveTRRMode = reply.effectiveTRRMode();
 
   // A shame IPDL gives us no way to grab ownership of array: so copy it.
   const nsTArray<NetAddr>& addrs = reply.addrs();
@@ -81,24 +72,6 @@ ChildDNSRecord::GetCanonicalName(nsACString& result) {
   }
 
   result = mCanonicalName;
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-ChildDNSRecord::IsTRR(bool* retval) {
-  *retval = mIsTRR;
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-ChildDNSRecord::GetTrrFetchDuration(double* aTime) {
-  *aTime = mTrrFetchDuration;
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-ChildDNSRecord::GetTrrFetchDurationNetworkOnly(double* aTime) {
-  *aTime = mTrrFetchDurationNetworkOnly;
   return NS_OK;
 }
 
@@ -173,18 +146,6 @@ ChildDNSRecord::ReportUnusable(uint16_t aPort) {
 }
 
 NS_IMETHODIMP
-ChildDNSRecord::GetEffectiveTRRMode(nsIRequest::TRRMode* aMode) {
-  *aMode = mEffectiveTRRMode;
-  return NS_OK;
-}
-
-NS_IMETHODIMP ChildDNSRecord::GetTrrSkipReason(
-    nsITRRSkipReason::value* aTrrSkipReason) {
-  *aTrrSkipReason = mTRRSkipReason;
-  return NS_OK;
-}
-
-NS_IMETHODIMP
 ChildDNSRecord::GetTtl(uint32_t* aTtl) {
   *aTtl = mTTL;
   return NS_OK;
@@ -203,19 +164,17 @@ ChildDNSRecord::GetFromStaleCache(bool* aResult) {
 }
 
 class ChildDNSByTypeRecord : public nsIDNSByTypeRecord,
-                             public nsIDNSTXTRecord,
                              public nsIDNSHTTPSSVCRecord,
                              public DNSHTTPSSVCRecordBase {
  public:
   NS_DECL_THREADSAFE_ISUPPORTS
   NS_DECL_NSIDNSRECORD
   NS_DECL_NSIDNSBYTYPERECORD
-  NS_DECL_NSIDNSTXTRECORD
   NS_DECL_NSIDNSHTTPSSVCRECORD
 
   explicit ChildDNSByTypeRecord(const TypeRecordResultType& reply,
                                 const nsACString& aHost, uint32_t aTTL,
-                                bool aIsTRR, bool aFromStaleCache);
+                                bool aFromStaleCache);
 
  private:
   virtual ~ChildDNSByTypeRecord() = default;
@@ -223,21 +182,19 @@ class ChildDNSByTypeRecord : public nsIDNSByTypeRecord,
   TypeRecordResultType mResults = AsVariant(mozilla::Nothing());
   bool mAllRecordsExcluded = false;
   uint32_t mTTL = 0;
-  bool mIsTRR = false;
   bool mFromStaleCache = false;
 };
 
 NS_IMPL_ISUPPORTS(ChildDNSByTypeRecord, nsIDNSByTypeRecord, nsIDNSRecord,
-                  nsIDNSTXTRecord, nsIDNSHTTPSSVCRecord)
+                  nsIDNSHTTPSSVCRecord)
 
 ChildDNSByTypeRecord::ChildDNSByTypeRecord(const TypeRecordResultType& reply,
                                            const nsACString& aHost,
-                                           uint32_t aTTL, bool aIsTRR,
+                                           uint32_t aTTL,
                                            bool aFromStaleCache)
     : DNSHTTPSSVCRecordBase(aHost) {
   mResults = reply;
   mTTL = aTTL;
-  mIsTRR = aIsTRR;
   mFromStaleCache = aFromStaleCache;
 }
 
@@ -249,35 +206,7 @@ ChildDNSByTypeRecord::GetFromStaleCache(bool* aResult) {
 
 NS_IMETHODIMP
 ChildDNSByTypeRecord::GetType(uint32_t* aType) {
-  *aType = mResults.match(
-      [](TypeRecordEmpty&) {
-        MOZ_ASSERT(false, "This should never be the case");
-        return nsIDNSService::RESOLVE_TYPE_DEFAULT;
-      },
-      [](TypeRecordTxt&) { return nsIDNSService::RESOLVE_TYPE_TXT; },
-      [](TypeRecordHTTPSSVC&) { return nsIDNSService::RESOLVE_TYPE_HTTPSSVC; });
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-ChildDNSByTypeRecord::GetRecords(CopyableTArray<nsCString>& aRecords) {
-  if (!mResults.is<TypeRecordTxt>()) {
-    return NS_ERROR_NOT_AVAILABLE;
-  }
-  aRecords = mResults.as<CopyableTArray<nsCString>>();
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-ChildDNSByTypeRecord::GetRecordsAsOneString(nsACString& aRecords) {
-  // deep copy
-  if (!mResults.is<TypeRecordTxt>()) {
-    return NS_ERROR_NOT_AVAILABLE;
-  }
-  auto& results = mResults.as<CopyableTArray<nsCString>>();
-  for (uint32_t i = 0; i < results.Length(); i++) {
-    aRecords.Append(results[i]);
-  }
+  *aType = nsIDNSService::RESOLVE_TYPE_HTTPSSVC;
   return NS_OK;
 }
 
@@ -300,12 +229,6 @@ NS_IMETHODIMP
 ChildDNSByTypeRecord::GetServiceModeRecord(bool aNoHttp2, bool aNoHttp3,
                                            nsISVCBRecord** aRecord) {
   return GetServiceModeRecordWithCname(aNoHttp2, aNoHttp3, ""_ns, aRecord);
-}
-
-NS_IMETHODIMP
-ChildDNSByTypeRecord::IsTRR(bool* aResult) {
-  *aResult = mIsTRR;
-  return NS_OK;
 }
 
 NS_IMETHODIMP
@@ -402,8 +325,7 @@ ChildDNSByTypeRecord::GetTtl(uint32_t* aResult) {
 
 NS_IMPL_ISUPPORTS(DNSRequestSender, nsICancelable)
 
-DNSRequestSender::DNSRequestSender(const nsACString& aHost,
-                                   const nsACString& aTrrServer, int32_t aPort,
+DNSRequestSender::DNSRequestSender(const nsACString& aHost, int32_t aPort,
                                    const uint16_t& aType,
                                    const OriginAttributes& aOriginAttributes,
                                    const nsIDNSService::DNSFlags& aFlags,
@@ -413,7 +335,6 @@ DNSRequestSender::DNSRequestSender(const nsACString& aHost,
       mTarget(target),
       mResultStatus(NS_OK),
       mHost(aHost),
-      mTrrServer(aTrrServer),
       mPort(aPort),
       mType(aType),
       mOriginAttributes(aOriginAttributes),
@@ -440,7 +361,7 @@ DNSRequestSender::Cancel(nsresult reason) {
     return NS_OK;
   }
 
-  (void)mIPCActor->SendCancelDNSRequest(mHost, mTrrServer, mPort, mType,
+  (void)mIPCActor->SendCancelDNSRequest(mHost, mPort, mType,
                                         mOriginAttributes, mFlags, reason);
 
   return NS_OK;
@@ -465,8 +386,7 @@ void DNSRequestSender::StartRequest() {
       }
 
       // Send request to Parent process.
-      gNeckoChild->SendPDNSRequestConstructor(mIPCActor, mHost, mTrrServer,
-                                              mPort, mType, mOriginAttributes,
+      gNeckoChild->SendPDNSRequestConstructor(mIPCActor, mHost, mPort, mType, mOriginAttributes,
                                               mFlags);
     } else {
       MOZ_ASSERT(false, "Wrong process");
@@ -496,7 +416,7 @@ bool DNSRequestSender::OnRecvLookupCompleted(const DNSRequestResponse& reply) {
       MOZ_ASSERT(mType != nsIDNSService::RESOLVE_TYPE_DEFAULT);
       mResultRecord = new ChildDNSByTypeRecord(
           reply.get_IPCTypeRecord().mData, mHost,
-          reply.get_IPCTypeRecord().mTTL, reply.get_IPCTypeRecord().mIsTRR,
+          reply.get_IPCTypeRecord().mTTL,
           reply.get_IPCTypeRecord().mFromStaleCache);
       break;
     }

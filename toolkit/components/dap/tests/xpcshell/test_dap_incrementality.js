@@ -18,10 +18,6 @@ const { PlacesUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/PlacesUtils.sys.mjs"
 );
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-
 const { NimbusTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/NimbusTestUtils.sys.mjs"
 );
@@ -153,7 +149,7 @@ async function getReferrerState(db, taskId) {
 add_task(
   {
     // Requires Normandy.
-    skip_if: () => !AppConstants.MOZ_NORMANDY,
+    skip_if: () => !false,
   },
   async function testVisitMeasurementNimbus() {
     resetServerRequests();
@@ -269,7 +265,7 @@ add_task(
 add_task(
   {
     // Requires Normandy.
-    skip_if: () => !AppConstants.MOZ_NORMANDY,
+    skip_if: () => !false,
   },
   async function testParsingMultiUrlVisitMeasurementNimbus() {
     resetServerRequests();
@@ -341,7 +337,7 @@ add_task(
 add_task(
   {
     // Requires Normandy.
-    skip_if: () => !AppConstants.MOZ_NORMANDY,
+    skip_if: () => !false,
   },
   async function testReferrerMeasurementNimbus() {
     resetServerRequests();
@@ -448,7 +444,7 @@ add_task(
 add_task(
   {
     // Requires Normandy.
-    skip_if: () => !AppConstants.MOZ_NORMANDY,
+    skip_if: () => !false,
   },
   async function testReferrerMeasurementParsingMultiTargetNimbus() {
     resetServerRequests();
@@ -518,7 +514,7 @@ add_task(
 add_task(
   {
     // Requires Normandy.
-    skip_if: () => !AppConstants.MOZ_NORMANDY,
+    skip_if: () => !false,
   },
   async function testReferrerMeasurementUnknownBucketNotSetNimbus() {
     resetServerRequests();
@@ -596,7 +592,7 @@ add_task(
 add_task(
   {
     // Requires Normandy.
-    skip_if: () => !AppConstants.MOZ_NORMANDY,
+    skip_if: () => !false,
   },
   async function testReferrerMeasurementUnknownBucketSet() {
     resetServerRequests();
@@ -695,7 +691,7 @@ add_task(
 add_task(
   {
     // Requires Normandy.
-    skip_if: () => !AppConstants.MOZ_NORMANDY,
+    skip_if: () => !false,
   },
   async function testMultiReferrerMeasurementUnknownBucketNotSetNimbus() {
     resetServerRequests();

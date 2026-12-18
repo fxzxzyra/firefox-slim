@@ -8,7 +8,6 @@
 #include "mozilla/DataMutex.h"
 #include "mozilla/layers/CompositorTypes.h"
 #include "mozilla/layers/LayersTypes.h"  // for LayersBackend
-#include "mozilla/layers/SyncObject.h"
 
 namespace mozilla::layers {
 
@@ -28,15 +27,6 @@ class KnowsCompositor {
   virtual ~KnowsCompositor();
 
   void IdentifyTextureHost(const TextureFactoryIdentifier& aIdentifier);
-
-  // The sync object for the global content device.
-  RefPtr<SyncObjectClient> GetSyncObject() {
-    auto lock = mData.Lock();
-    if (lock.ref().mSyncObject) {
-      lock.ref().mSyncObject->EnsureInitialized();
-    }
-    return lock.ref().mSyncObject;
-  }
 
   /// And by "thread-safe" here we merely mean "okay to hold strong references
   /// to from multiple threads". Not all methods actually are thread-safe.
@@ -192,7 +182,6 @@ class KnowsCompositor {
  protected:
   struct SharedData {
     TextureFactoryIdentifier mTextureFactoryIdentifier;
-    RefPtr<SyncObjectClient> mSyncObject;
   };
   mutable DataMutex<SharedData> mData;
 

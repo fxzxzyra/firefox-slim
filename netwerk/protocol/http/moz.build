@@ -164,7 +164,6 @@ UNIFIED_SOURCES += [
     "SpeculativeTransaction.cpp",
     "TlsHandshaker.cpp",
     "TLSTransportLayer.cpp",
-    "TRRServiceChannel.cpp",
     "WebTransportCertificateVerifier.cpp",
     "WebTransportFlowControl.cpp",
     "WebTransportSessionBase.cpp",
@@ -172,24 +171,7 @@ UNIFIED_SOURCES += [
     "ZeroRttHandle.cpp",
 ]
 
-if CONFIG["MOZ_WIDGET_TOOLKIT"] == "windows":
-    UNIFIED_SOURCES += [
-        "HttpWinUtils.cpp",
-    ]
-    SOURCE_HEADERS += [
-        "HttpWinUtils.h",
-    ]
 
-if CONFIG["TARGET_OS"] == "OSX":
-    UNIFIED_SOURCES += [
-        "MicrosoftEntraSSOUtils.mm",
-    ]
-    SOURCE_HEADERS += [
-        "MicrosoftEntraSSOUtils.h",
-    ]
-    OS_LIBS += [
-        "-framework AuthenticationServices",
-    ]
 
 # These files cannot be built in unified mode because of OS X headers.
 SOURCES += [
@@ -304,7 +286,6 @@ SOURCE_HEADERS += [
     "QuicSocketControl.h",
     "TlsHandshaker.h",
     "TLSTransportLayer.h",
-    "TRRServiceChannel.h",
     "WebTransportCertificateVerifier.h",
     "WebTransportFlowControl.h",
     "WebTransportSessionBase.h",

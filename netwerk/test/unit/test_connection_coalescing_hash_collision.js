@@ -161,7 +161,7 @@ add_task(
     }
 
     override.clearOverrides();
-    Services.dns.clearCache(true);
+    Services.dns.clearCache();
     override.addIPOverride("foo.example.com", PEER);
     override.addIPOverride("alt1.example.com", PEER);
 

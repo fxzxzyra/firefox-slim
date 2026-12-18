@@ -6,7 +6,6 @@
 #include "nsILoadInfo.idl"
 #include "nsIReplacedHttpResponse.idl"
 #include "nsIRequest.idl"
-#include "nsITRRSkipReason.idl"
 
 %{C++
 #include "nsStringFwd.h"
@@ -266,42 +265,6 @@ interface nsIHttpChannelInternal : nsISupports
       PROXY_DNS_STRATEGY_PROXY = 2,
     };
     [must_use, noscript] readonly attribute nsIHttpChannelInternal_ProxyDNSStrategy proxyDNSStrategy;
-
-    /**
-     * True if channel is used by the internal trusted recursive resolver
-     * This flag places data for the request in a cache segment specific to TRR
-     */
-    [must_use] attribute boolean isTRRServiceChannel;
-
-    /**
-     * If the channel's remote IP was resolved using TRR.
-     * Is false for resources loaded from the cache or resources that have an
-     * IP literal host.
-     */
-    [must_use] readonly attribute boolean isResolvedByTRR;
-
-
-    /**
-     * The effective TRR mode used to resolve this channel.
-     * This is computed by taking the value returned by nsIRequest.getTRRMode()
-     * and the state of the TRRService. If the domain is excluded from TRR
-     * or the TRRService is disabled, the effective mode would be TRR_DISABLED_MODE
-     * even if the initial mode set on the request was TRR_ONLY_MODE.
-     */
-    [must_use] readonly attribute nsIRequest_TRRMode effectiveTRRMode;
-
-    /**
-     * If the DNS request triggered by this channel didn't use TRR, this value
-     * contains the reason why that was skipped.
-     */
-    [must_use] readonly attribute nsITRRSkipReason_value trrSkipReason;
-
-    /**
-     * Set to true if the channel is an OCSP check.
-     * Channels with this flag set will skip TRR in mode3 (because the circular
-     * dependency with checking OCSP for the TRR server will cause a failure)
-     */
-    [must_use] attribute boolean isOCSP;
 
     /**
      * An opaque flags for non-standard behavior of the TLS system.

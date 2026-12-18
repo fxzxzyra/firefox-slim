@@ -106,7 +106,7 @@ async function do_test(ip, expected, srcPort, dstPort) {
   );
   verifyGleanValues(`test ip=${ip}`, expected);
 
-  Services.dns.clearCache(false);
+  Services.dns.clearCache();
   override.clearOverrides();
   mockNetwork.clearNetAddrOverrides();
   Services.obs.notifyObservers(null, "net:prune-all-connections");

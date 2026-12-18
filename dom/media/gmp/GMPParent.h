@@ -65,9 +65,6 @@ class GMPParent final : public PGMPParent,
 
   explicit GMPParent(nsISerialEventTarget* aGMPEventTarget);
 
-#ifdef MOZ_WIDGET_ANDROID
-  void InitForClearkey(GeckoMediaPluginServiceParent* aService);
-#endif
 
   RefPtr<GenericPromise> Init(GeckoMediaPluginServiceParent* aService,
                               nsIFile* aPluginDir);
@@ -173,11 +170,6 @@ class GMPParent final : public PGMPParent,
 
   mozilla::ipc::IPCResult RecvFOGData(ByteBuf&& aBuf);
 
-#if defined(XP_WIN)
-  mozilla::ipc::IPCResult RecvGetModulesTrust(
-      ModuleIdentifiers&& aModIdents, bool aRunAtNormalPriority,
-      GetModulesTrustResolver&& aResolver);
-#endif  // defined(XP_WIN)
 
   bool IsUsed() {
     return mGMPContentChildCount > 0 || !mGetContentParentPromises.IsEmpty();
@@ -186,22 +178,7 @@ class GMPParent final : public PGMPParent,
   void ResolveGetContentParentPromises();
   void RejectGetContentParentPromises();
 
-#if defined(XP_MACOSX) && defined(__aarch64__)
-  // We pre-translate XUL and our plugin file to avoid x64 child process
-  // startup delays caused by translation for instances when the child
-  // process binary translations have not already been cached. i.e., the
-  // first time we launch an x64 child process after installation or
-  // update. Measured by binary size of a recent XUL and Widevine plugin,
-  // this makes up 94% of the translation needed. Re-translating the
-  // same binary does not cause translation to occur again.
-  void PreTranslateBins();
-  void PreTranslateBinsWorker();
-#endif
 
-#if defined(XP_WIN) || defined(XP_MACOSX)
-  nsresult GetPluginFileArch(nsIFile* aPluginDir, const nsString& aBaseName,
-                             uint32_t& aArchSet);
-#endif
 
   Atomic<GMPState> mState;
   nsCOMPtr<nsIFile> mDirectory;  // plugin directory on disk
@@ -209,9 +186,7 @@ class GMPParent final : public PGMPParent,
   nsCString mDisplayName;  // name of plugin displayed to users
   nsCString mDescription;  // description of plugin for display to users
   nsCString mVersion;
-#if defined(XP_WIN) || defined(XP_LINUX)
   nsCString mLibs;
-#endif
   nsString mAdapter;
   const uint32_t mPluginId;
   GMPPluginType mPluginType = GMPPluginType::Unknown;
@@ -238,9 +213,6 @@ class GMPParent final : public PGMPParent,
 #ifdef ALLOW_GECKO_CHILD_PROCESS_ARCH
   // The child process architecture to use.
   uint32_t mChildLaunchArch;
-#endif
-#if defined(XP_MACOSX) && defined(__aarch64__)
-  nsCString mPluginFilePath;
 #endif
 
   const nsCOMPtr<nsISerialEventTarget> mMainThread;

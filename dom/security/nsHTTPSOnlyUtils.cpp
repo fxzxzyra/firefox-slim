@@ -1149,8 +1149,7 @@ TestHTTPAnswerRunnable::Run() {
     mozilla::OriginAttributes originAttributes;
     mozilla::StoragePrincipalHelper::GetOriginAttributesForHTTPSRR(
         origChannel, originAttributes);
-    RefPtr<nsDNSPrefetch> resolver =
-        new nsDNSPrefetch(mURI, originAttributes, origChannel->GetTRRMode());
+    RefPtr<nsDNSPrefetch> resolver = new nsDNSPrefetch(mURI, originAttributes);
     nsCOMPtr<nsIHttpChannelInternal> internalChannel =
         do_QueryInterface(origChannel);
     // If the channel will be proxied and the proxy is responsible for DNS

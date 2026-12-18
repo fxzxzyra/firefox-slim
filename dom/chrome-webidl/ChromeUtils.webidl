@@ -4,7 +4,6 @@
  */
 
 interface imgIContainer;
-interface nsIContentParentKeepAlive;
 interface nsIDOMProcessChild;
 interface nsIDOMProcessParent;
 interface nsIRFPTargetSetIDL;
@@ -64,12 +63,6 @@ dictionary InteractionData {
  * Confidence value of credit card fields. This is used by the native
  * Fathom Credit Card model to return the score to JS.
  */
-#ifdef MOZ_FORM_AUTOFILL
-dictionary FormAutofillConfidences {
-  double ccNumber = 0;
-  double ccName = 0;
-};
-#endif
 
 enum ResourceCacheType {
   "stylesheet",
@@ -480,21 +473,11 @@ namespace ChromeUtils {
   undefined defineLazyGetter(object aTarget, any aName, object aLambda);
 
 
-#ifdef XP_UNIX
   /**
    * Return platform-specific libc constants, such as errno values.
    */
   LibcConstants getLibcConstants();
-#endif
 
-#ifdef MOZ_WMF_CDM
-  /**
-   * Returns the information about all Media Foundation based content decryption
-   * modules, which would include key system names and their capabilities.
-   */
-  [NewObject]
-  Promise<sequence<CDMInformation>> getWMFContentDecryptionModuleInformation();
-#endif
 
   /**
    * Returns the information about the GMP based content decryption
@@ -864,22 +847,6 @@ partial namespace ChromeUtils {
   [ChromeOnly, Throws]
   undefined unregisterProcessActor(UTF8String aName);
 
-  /**
-   * Ensure a content process with the given remote type is running, and return
-   * a "KeepAlive" object for it. While this object is kept alive, the
-   * process will not intentionally exit.
-   *
-   * This follows the same process selection logic as creating a remote browser,
-   * allowing up to `dom.ipc.processCount.<aRemoteType>` processes (default 1)
-   * to be created per remote type. Once the limit has been reached, a new
-   * KeepAlive for an existing process will be returned instead.
-   *
-   * This can be used to start a content process for non-browser use cases, such
-   * as running sandboxed JS/WASM operations in a content process.
-   */
-  [ChromeOnly, Throws]
-  Promise<nsIContentParentKeepAlive> ensureHeadlessContentProcess(UTF8String aRemoteType);
-
   [ChromeOnly]
   // aError should a nsresult.
   boolean isClassifierBlockingErrorCode(unsigned long aError);
@@ -924,10 +891,6 @@ partial namespace ChromeUtils {
   [NewObject]
   Promise<InteractionData> collectScrollingData();
 
-#ifdef MOZ_FORM_AUTOFILL
-  [Throws]
-  sequence<FormAutofillConfidences> getFormAutofillConfidences(sequence<Element> elements);
-#endif
 
   /**
    * Returns whether the background of the element is dark.
@@ -1051,7 +1014,6 @@ enum WebIDLProcType {
  "gpu",
  "vr",
  "rdd",
- "inference",
 #ifdef MOZ_ENABLE_FORKSERVER
  "forkServer",
 #endif
@@ -1099,14 +1061,8 @@ dictionary WindowInfoDictionary {
 enum WebIDLUtilityActorName {
   "unknown",
   "audioDecoder_Generic",
-  "audioDecoder_AppleMedia",
-  "audioDecoder_WMF",
-  "mfMediaEngineCDM",
   "jSOracle",
-  "windowsUtils",
-  "windowsFileDialog",
   "pkcs11Module",
-  "hwInference",
 };
 
 dictionary UtilityActorsDictionary {
@@ -1347,7 +1303,6 @@ enum JSRFPTarget {
   "HttpUserAgent",
 };
 
-#ifdef XP_UNIX
 dictionary LibcConstants {
   long EPERM;
   long EINTR;
@@ -1376,12 +1331,9 @@ dictionary LibcConstants {
 
   long WNOHANG;
 
-#ifdef XP_LINUX
   long PR_CAPBSET_READ;
   long O_PATH;
-#endif
 };
-#endif
 
 dictionary CDMInformation {
   required DOMString keySystemName;

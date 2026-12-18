@@ -3,23 +3,6 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 import { BackupResource } from "moz-src:///browser/components/backup/resources/BackupResource.sys.mjs";
-#ifdef MOZ_FORM_AUTOFILL
-import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
-
-const lazy = {};
-
-ChromeUtils.defineESModuleGetters(lazy, {
-  BackupService: "moz-src:///browser/components/backup/BackupService.sys.mjs",
-  OSKeyStore: "resource://gre/modules/OSKeyStore.sys.mjs",
-});
-
-XPCOMUtils.defineLazyServiceGetter(
-  lazy,
-  "nativeOSKeyStore",
-  "@mozilla.org/security/oskeystore;1",
-  Ci.nsIOSKeyStore
-);
-#endif
 
 /**
  * Class representing files needed for logins, payment methods and form autofill within a user profile.
@@ -40,12 +23,6 @@ export class CredentialsAndSecurityBackupResource extends BackupResource {
   ) {
     const simpleCopyFiles = [
       "pkcs11.txt",
-#ifdef MOZ_PASSWORD_MANAGER
-      "logins.json", "logins-backup.json",
-#endif
-#ifdef MOZ_FORM_AUTOFILL
-      "autofill-profiles.json",
-#endif
     ];
     await BackupResource.copyFiles(profilePath, stagingPath, simpleCopyFiles);
 
@@ -53,12 +30,6 @@ export class CredentialsAndSecurityBackupResource extends BackupResource {
       "cert9.db",
       "key4.db",
       "credentialstate.sqlite",
-#ifdef MOZ_PASSWORD_MANAGER
-      "logins.db",
-#endif
-#ifdef MOZ_FORM_AUTOFILL
-      "autofill.db",
-#endif
     ];
     await BackupResource.copySqliteDatabases(
       profilePath,
@@ -78,79 +49,20 @@ export class CredentialsAndSecurityBackupResource extends BackupResource {
     // to decrypt the payment methods using the old secret used at backup
     // time. We should then re-encrypt those with the current OSKeyStore.
 
-#ifdef MOZ_FORM_AUTOFILL
-    const AUTOFILL_RECORDS_PATH = PathUtils.join(
-      recoveryPath,
-      "autofill-profiles.json"
-    );
-#endif
 
     const files = [
       "pkcs11.txt",
-#ifdef MOZ_PASSWORD_MANAGER
-      "logins.json", "logins-backup.json",
-#endif
       "cert9.db",
       "key4.db",
       "credentialstate.sqlite",
-#ifdef MOZ_PASSWORD_MANAGER
-      "logins.db",
-#endif
-#ifdef MOZ_FORM_AUTOFILL
-      "autofill.db",
-#endif
     ];
 
-#ifdef MOZ_FORM_AUTOFILL
-    if (await IOUtils.exists(AUTOFILL_RECORDS_PATH)) {
-      await this.encryptAutofillData(AUTOFILL_RECORDS_PATH);
-      files.push("autofill-profiles.json");
-    }
-#endif
 
     await BackupResource.copyFiles(recoveryPath, destProfilePath, files);
 
     return null;
   }
 
-#ifdef MOZ_FORM_AUTOFILL
-  async encryptAutofillData(AUTOFILL_RECORDS_PATH) {
-    let autofillRecords = await IOUtils.readJSON(AUTOFILL_RECORDS_PATH);
-
-    for (let creditCard of autofillRecords.creditCards) {
-      let oldEncryptedCard = creditCard["cc-number-encrypted"];
-      if (oldEncryptedCard) {
-        let plaintextCard;
-        // We use the native OSKeyStore backend to decrypt the bytes with the
-        // original secret in order to skip authentication dialogs.
-        if (
-          await lazy.nativeOSKeyStore.asyncSecretAvailable(
-            lazy.BackupService.RECOVERY_OSKEYSTORE_LABEL
-          )
-        ) {
-          let plaintextCardBytes =
-            await lazy.nativeOSKeyStore.asyncDecryptBytes(
-              lazy.BackupService.RECOVERY_OSKEYSTORE_LABEL,
-              oldEncryptedCard
-            );
-          plaintextCard = String.fromCharCode.apply(String, plaintextCardBytes);
-        } else {
-          plaintextCard = await lazy.OSKeyStore.decrypt(
-            oldEncryptedCard,
-            "backup_cc"
-          );
-        }
-
-        // We're accessing the "real" OSKeyStore for this device here, and
-        // encrypting the card with it.
-        let newEncryptedCard = await lazy.OSKeyStore.encrypt(plaintextCard);
-        creditCard["cc-number-encrypted"] = newEncryptedCard;
-      }
-    }
-
-    await IOUtils.writeJSON(AUTOFILL_RECORDS_PATH, autofillRecords);
-  }
-#endif
 
   async measure(profilePath = PathUtils.profileDir) {
     const securityFiles = ["cert9.db", "pkcs11.txt"];
@@ -168,20 +80,8 @@ export class CredentialsAndSecurityBackupResource extends BackupResource {
 
     const credentialsFiles = [
       "key4.db",
-#ifdef MOZ_PASSWORD_MANAGER
-      "logins.json", "logins-backup.json",
-#endif
-#ifdef MOZ_FORM_AUTOFILL
-      "autofill-profiles.json",
-#endif
 
       "credentialstate.sqlite",
-#ifdef MOZ_PASSWORD_MANAGER
-      "logins.db",
-#endif
-#ifdef MOZ_FORM_AUTOFILL
-      "autofill.db",
-#endif
     ];
     let credentialsSize = 0;
 

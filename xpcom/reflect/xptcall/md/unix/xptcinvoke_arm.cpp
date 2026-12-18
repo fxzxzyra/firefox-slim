@@ -180,7 +180,7 @@ NS_InvokeByIndex(nsISupports* that, uint32_t methodIndex,
                     stack_space[base_size * 2 - 1]);
 }
 
-#else /* __ARM_PCS_VFP */
+#else
 
 /* "Procedure Call Standard for the ARM Architecture" document, sections
  * "5.5 Parameter Passing" and "6.1.2 Procedure Calling" contain all the

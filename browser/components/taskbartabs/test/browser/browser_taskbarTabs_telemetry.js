@@ -4,7 +4,6 @@ http://creativecommons.org/publicdomain/zero/1.0/ */
 "use strict";
 
 ChromeUtils.defineESModuleGetters(this, {
-  AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
   FileTestUtils: "resource://testing-common/FileTestUtils.sys.mjs",
   TaskbarTabsRegistry:
     "moz-src:///browser/components/taskbartabs/TaskbarTabsRegistry.sys.mjs",
@@ -40,25 +39,13 @@ const exposeDeleteResult = async () => {
   }
 };
 
-const proxyNativeShellService = {
-  ...ShellService.shellService,
-  createShortcut: sinon.stub().resolves("dummy_path"),
-  deleteShortcut: sinon.stub().callsFake(exposeDeleteResult),
-  pinShortcutToTaskbar: sinon.stub().callsFake(exposePinResult),
-  unpinShortcutFromTaskbar: sinon.stub().callsFake(exposePinResult),
-};
-
-sinon.stub(ShellService, "shellService").value(proxyNativeShellService);
-sinon.stub(ShellService, "writeShortcutIcon").resolves();
-sinon.stub(ShellService, "createLinuxDesktopEntry").resolves();
+sinon
+  .stub(ShellService, "writeShortcutIcon")
+  .callsFake(file => IOUtils.write(file.path, new Uint8Array()));
+sinon.stub(ShellService, "createLinuxDesktopEntry").callsFake(exposePinResult);
 sinon
   .stub(ShellService, "deleteLinuxDesktopEntry")
   .callsFake(exposeDeleteResult);
-sinon.stub(ShellService, "requestCreateAndPinSecondaryTile").resolves();
-sinon
-  .stub(ShellService, "requestDeleteSecondaryTile")
-  .callsFake(exposeDeleteResult);
-
 registerCleanupFunction(() => {
   sinon.restore();
 });
@@ -115,41 +102,28 @@ add_task(async function testPinMetricSuccess() {
 
 add_task(async function testPinMetricFail() {
   await testPinMetricCustom("Pin fail!");
-}).skip(AppConstants.platform !== "win" || TaskbarTabsUtils.isMSIX()); // Pinning shortcuts is Windows-non-MSIX-only.
+});
 
 add_task(async function testPinMetricInvalid() {
   await testPinMetricCustom(undefined, "Unknown exception");
-}).skip(AppConstants.platform !== "win" || TaskbarTabsUtils.isMSIX()); // Pinning shortcuts is Windows-non-MSIX-only.
+});
 
-async function testUnpinMetricCustom(
-  aUnpinResult,
-  aDeleteResult,
-  aUnpinMessage = null,
-  aDeleteMessage = null
-) {
+async function testUnpinMetricCustom(aDeleteResult, aDeleteMessage = null) {
   let snapshot;
 
   const taskbarTab = createTaskbarTab(gRegistry, PARSED_URL, 0);
-  Services.fog.testResetFOG();
-
-  gShortcutPinResult = aUnpinResult;
-  gShortcutDeleteResult = aDeleteResult;
-
-  // We've mocked out so much that calling pinTaskbarTab should be irrelevant.
-  // However, we still need to specify the shortcut path, since otherwise
-  // deleteShortcut et al won't be called.
+  gShortcutPinResult = null;
+  const { shortcut } = await TaskbarTabsPin.pinTaskbarTab(taskbarTab);
   gRegistry.patchTaskbarTab(taskbarTab, {
-    shortcutRelativePath: "whatever",
+    shortcutRelativePath: shortcut,
   });
+
+  gShortcutDeleteResult = aDeleteResult;
+  Services.fog.testResetFOG();
 
   await TaskbarTabsPin.unpinTaskbarTab(taskbarTab);
   snapshot = Glean.webApp.unpin.testGetValue();
   is(snapshot.length, 1, "A single unpin event was recorded");
-  Assert.strictEqual(
-    snapshot[0].extra.result,
-    aUnpinMessage ?? aUnpinResult ?? "Success",
-    `Should record the unpin ${aUnpinResult ? "exception" : "success"}`
-  );
   Assert.strictEqual(
     snapshot[0].extra.removal_result,
     aDeleteMessage ?? aDeleteResult ?? "Success",
@@ -160,26 +134,15 @@ async function testUnpinMetricCustom(
 }
 
 add_task(async function testPinAndUnpinMetric_UnpinSuccessDeleteSuccess() {
-  await testUnpinMetricCustom(null, null);
-});
-
-add_task(async function testPinAndUnpinMetric_UnpinFailDeleteSuccess() {
-  await testUnpinMetricCustom("Unpin fail!", null);
-}).skip(AppConstants.platform !== "win" || TaskbarTabsUtils.isMSIX()); // Unpinning shortcuts is Windows-non-MSIX-only.
-
-add_task(async function testPinAndUnpinMetric_UnpinSuccessDeleteFail() {
-  await testUnpinMetricCustom(null, "Deletion fail!");
+  await testUnpinMetricCustom(null);
 });
 
 add_task(async function testPinAndUnpinMetric_UnpinSuccessDeleteFail() {
-  await testUnpinMetricCustom("Unpin fail!", "Deletion fail!");
-}).skip(AppConstants.platform !== "win" || TaskbarTabsUtils.isMSIX()); // Unpinning shortcuts is Windows-non-MSIX-only.
-add_task(async function testPinAndUnpinMetric_UnpinInvalid() {
-  await testUnpinMetricCustom(undefined, null, "Unknown exception", null);
-}).skip(AppConstants.platform !== "win" || TaskbarTabsUtils.isMSIX()); // Unpinning shortcuts is Windows-non-MSIX-only.
+  await testUnpinMetricCustom("Deletion fail!");
+});
 
 add_task(async function testPinAndUnpinMetric_DeleteInvalid() {
-  await testUnpinMetricCustom(null, undefined, null, "Unknown exception");
+  await testUnpinMetricCustom(undefined, "Unknown exception");
 });
 
 add_task(async function testActivateWhenWindowOpened() {

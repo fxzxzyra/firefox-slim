@@ -8,12 +8,6 @@ set-desktop-background-window =
 set-desktop-background-accept =
   .label = Set Desktop Background
 
-open-desktop-prefs =
-  .label = Open Desktop Preferences
-
-set-desktop-background-downloading =
-  .label = Saving Picture…
-
 set-background-preview-unavailable = Preview unavailable
 
 # Name of the file that will be used as the desktop background. The

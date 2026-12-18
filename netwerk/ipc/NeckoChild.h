@@ -54,7 +54,6 @@ class NeckoChild : public PNeckoChild {
   mozilla::ipc::IPCResult RecvSpeculativeConnectRequest();
   mozilla::ipc::IPCResult RecvNetworkChangeNotification(nsCString const& type);
 
-  mozilla::ipc::IPCResult RecvSetTRRDomain(const nsCString& domain);
 };
 
 /**

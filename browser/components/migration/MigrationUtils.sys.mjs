@@ -10,7 +10,6 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   AMBrowserExtensionsImport: "resource://gre/modules/AddonManager.sys.mjs",
   FormHistory: "resource://gre/modules/FormHistory.sys.mjs",
-  LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
   PlacesUIUtils: "moz-src:///browser/components/places/PlacesUIUtils.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
   Sqlite: "resource://gre/modules/Sqlite.sys.mjs",
@@ -142,12 +141,6 @@ const MIGRATOR_MODULES = Object.freeze({
 });
 
 const FILE_MIGRATOR_MODULES = Object.freeze({
-#ifdef MOZ_PASSWORD_MANAGER
-  PasswordFileMigrator: {
-    moduleURI: "moz-src:///browser/components/migration/FileMigrators.sys.mjs",
-  },
-#endif
-
   BookmarksFileMigrator: {
     moduleURI: "moz-src:///browser/components/migration/FileMigrators.sys.mjs",
   },
@@ -197,7 +190,6 @@ class MigrationUtils {
         "about:preferences",
         "about:settings",
         "chrome://browser/content/migration/migration-dialog-window.html",
-        "chrome://browser/content/spotlight.html",
         "about:firefoxview",
       ],
       remoteTypes: ["parent", "privilegedabout"],
@@ -832,7 +824,7 @@ class MigrationUtils {
    *
    * @type {string|null}
    */
-#literal   #pendingPreferencesEntrypoint = null;
+  #pendingPreferencesEntrypoint = null;
 
   /**
    * Returns and clears the entrypoint stored by showMigrationWizard when it
@@ -921,25 +913,6 @@ class MigrationUtils {
     });
   }
 
-#ifdef MOZ_PASSWORD_MANAGER
-  async insertLoginsWrapper(logins) {
-    let inserted = await lazy.LoginHelper.maybeImportLogins(logins);
-    this._importQuantities.logins += inserted.filter(
-      entry => entry.result == "added"
-    ).length;
-    // Note that this means that if we import a login that has a newer password
-    // than we know about, we will update the login, and an undo of the import
-    // will not revert this. This seems preferable over removing the login
-    // outright or storing the old password in the undo file.
-    if (gKeepUndoData) {
-      for (let { guid, timePasswordChanged } of inserted) {
-        gUndoData.get("logins").push({ guid, timePasswordChanged });
-      }
-    }
-  }
-#endif
-
-
   /**
    * Called by MigrationWizardParent during a migration to indicate that a
    * manual migration of logins occurred via import from a CSV / TSV file, and
@@ -1005,25 +978,6 @@ class MigrationUtils {
       }
     }
   }
-
-#ifdef MOZ_FORM_AUTOFILL
-  async insertCreditCardsWrapper(cards) {
-    let { formAutofillStorage } = ChromeUtils.importESModule(
-      "resource://autofill/FormAutofillStorage.sys.mjs"
-    );
-
-    await formAutofillStorage.initialize();
-    for (let card of cards) {
-      try {
-        await formAutofillStorage.creditCards.add(card);
-        this._importQuantities.cards++;
-      } catch (e) {
-        console.error("Failed to insert credit card due to error: ", e, card);
-      }
-    }
-  }
-#endif
-
 
   async insertFormHistoryWrapper(addOps) {
     await lazy.FormHistory.update(addOps);
@@ -1124,7 +1078,7 @@ class MigrationUtils {
     return this.#postProcessUndoData(undoData);
   }
 
-#literal   #updateHistoryUndo(pageInfos) {
+  #updateHistoryUndo(pageInfos) {
     let visits = gUndoData.get("visits");
     let visitMap = new Map(visits.map(v => [v.url, v]));
     for (let pageInfo of pageInfos) {
@@ -1186,7 +1140,7 @@ class MigrationUtils {
    * @readonly
    * @enum {string}
    */
-#literal   #MIGRATION_ENTRYPOINTS_ENUM = Object.freeze({
+  #MIGRATION_ENTRYPOINTS_ENUM = Object.freeze({
     /** The entrypoint was not supplied */
     UNKNOWN: "unknown",
 
@@ -1242,7 +1196,7 @@ class MigrationUtils {
    * @readonly
    * @enum {number}
    */
-#literal   #SOURCE_NAME_TO_ID_MAPPING_ENUM = Object.freeze({
+  #SOURCE_NAME_TO_ID_MAPPING_ENUM = Object.freeze({
     nothing: 1,
     firefox: 2,
     edge: 3,

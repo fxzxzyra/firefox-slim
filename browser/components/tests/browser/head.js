@@ -27,7 +27,7 @@ const BROWSER_GLUE =
 // Helpers for mocking various shell states.
 
 let didMockShell = false;
-function mockShell(overrides = {}) {
+function mockShell() {
   if (!didMockShell) {
     sinon.stub(window, "getShellService");
     registerCleanupFunction(() => {
@@ -36,36 +36,13 @@ function mockShell(overrides = {}) {
     didMockShell = true;
   }
 
-  const sharedPinStub = sinon.stub().resolves(undefined);
-  const startMenuPinStub = sinon.stub().resolves(true);
   let mock = {
-    canPin: false,
     isDefault: false,
-    isPinned: false,
-    isPinnedToStartMenu: false,
-
-    canPinToTaskbar() {
-      if (!this.canPin) {
-        throw Error;
-      }
-    },
-    get isAppInDock() {
-      return this.isPinned;
-    },
-    isCurrentAppPinnedToTaskbar() {
-      return Promise.resolve(this.isPinned);
-    },
-    isCurrentAppPinnedToStartMenu() {
-      return Promise.resolve(this.isPinnedToStartMenu);
-    },
     isDefaultBrowser() {
       return this.isDefault;
     },
     async isDefaultBrowserAsync() {
       return this.isDefault;
-    },
-    get macDockSupport() {
-      return this;
     },
     // eslint-disable-next-line mozilla/use-chromeutils-generateqi
     QueryInterface() {
@@ -75,11 +52,7 @@ function mockShell(overrides = {}) {
       return this;
     },
 
-    ensureAppIsPinnedToDock: sharedPinStub,
-    pinCurrentAppToTaskbar: sharedPinStub,
-    pinCurrentAppToStartMenu: startMenuPinStub,
     setAsDefault: sinon.stub(),
-    ...overrides,
   };
 
   // Prefer the mocked implementation and fall back to the original version,

@@ -5,9 +5,4 @@
 toolkit.jar:
 % resource messaging-system %res/messaging-system/
   res/messaging-system/lib/Logger.sys.mjs (./lib/Logger.sys.mjs)
-#ifdef MOZ_BROWSER_MESSAGING
-  res/messaging-system/lib/MessagingSystemAllowlists.sys.mjs (./lib/MessagingSystemAllowlists.sys.mjs)
-  res/messaging-system/lib/MessagingSystemBlocklists.sys.mjs (./lib/MessagingSystemBlocklists.sys.mjs)
-  res/messaging-system/lib/SpecialMessageActions.sys.mjs (./lib/SpecialMessageActions.sys.mjs)
-#endif
   res/messaging-system/targeting/Targeting.sys.mjs (./targeting/Targeting.sys.mjs)

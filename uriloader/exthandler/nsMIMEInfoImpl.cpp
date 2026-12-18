@@ -29,29 +29,6 @@ mozilla::StaticRefPtr<nsIFile> sOurAppFile;
 already_AddRefed<nsIFile> nsMIMEInfoBase::GetCanonicalExecutable(
     nsIFile* aFile) {
   nsCOMPtr<nsIFile> binary = aFile;
-#ifdef XP_MACOSX
-  nsAutoString path;
-  if (binary) {
-    binary->GetPath(path);
-  }
-  if (!StringEndsWith(path, u".app"_ns) && path.RFind(u".app/"_ns) == -1) {
-    // This shouldn't ever happen with Firefox's own binary, tracked in
-    // sOurAppFile, but might happen when called with other files.
-    return binary.forget();
-  }
-  nsAutoString leafName;
-  if (binary) {
-    binary->GetLeafName(leafName);
-  }
-  while (binary && !StringEndsWith(leafName, u".app"_ns)) {
-    nsCOMPtr<nsIFile> parent;
-    binary->GetParent(getter_AddRefs(parent));
-    binary = std::move(parent);
-    if (binary) {
-      binary->GetLeafName(leafName);
-    }
-  }
-#endif
   return binary.forget();
 }
 
@@ -325,13 +302,11 @@ nsMIMEInfoBase::LaunchWithFile(nsIFile* aFile) {
   if (mPreferredAction == useHelperApp) {
     if (!mPreferredApplication) return NS_ERROR_FILE_NOT_FOUND;
 
-#ifdef XP_UNIX
     nsCOMPtr<nsIGIOHandlerApp> handler =
         do_QueryInterface(mPreferredApplication, &rv);
     if (NS_SUCCEEDED(rv)) {
       return handler->LaunchFile(aFile->NativePath());
     }
-#endif
     // at the moment, we only know how to hand files off to local handlers
     nsCOMPtr<nsILocalHandlerApp> localHandler =
         do_QueryInterface(mPreferredApplication, &rv);

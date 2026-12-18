@@ -28,27 +28,6 @@ class GMPProcessParent final : public mozilla::ipc::GeckoChildProcessHost {
   const std::string& GetPluginFilePath() { return mGMPPath; }
   bool UseXPCOM() const { return mUseXpcom; }
 
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-  // Init static members on the main thread
-  static void InitStaticMainThread();
-
-  // Read prefs and environment variables to determine
-  // when and if to start the Mac sandbox for the child
-  // process. Starting the sandbox at launch is the new
-  // preferred method. Code to support starting the sandbox
-  // later at plugin start time should be removed once
-  // starting at launch is stable and shipping.
-  bool IsMacSandboxLaunchEnabled() override;
-
-  // For process sandboxing purposes, set whether or not this
-  // instance of the GMP process requires access to the macOS
-  // window server. At present, Widevine requires window server
-  // access, but OpenH264 decoding does not.
-  void SetRequiresWindowServer(bool aRequiresWindowServer);
-
-  // Return the sandbox type to be used with this process type.
-  static MacSandboxType GetMacSandboxType() { return MacSandboxType_GMP; };
-#endif
 
   using mozilla::ipc::GeckoChildProcessHost::GetChildProcessHandle;
 
@@ -60,27 +39,6 @@ class GMPProcessParent final : public mozilla::ipc::GeckoChildProcessHost {
   // Whether or not XPCOM is enabled in the GMP process.
   bool mUseXpcom;
 
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-  // Indicates whether we'll start the Mac GMP sandbox during
-  // process launch (earlyinit) which is the new preferred method
-  // or later in the process lifetime.
-  static bool sLaunchWithMacSandbox;
-
-  // Whether or not Mac sandbox violation logging is enabled.
-  static bool sMacSandboxGMPLogging;
-
-  // Override so we can set GMP-specific sandbox parameters
-  bool FillMacSandboxInfo(MacSandboxInfo& aInfo) override;
-
-  // Controls whether or not the sandbox will be configured with
-  // window service access.
-  bool mRequiresWindowServer;
-
-#  if defined(DEBUG)
-  // Used to assert InitStaticMainThread() is called before the constructor.
-  static bool sIsMainThreadInitDone;
-#  endif
-#endif
 
   // Ticket for blocking shutdown while the process is live.
   UniquePtr<media::ShutdownBlockingTicket> mShutdownBlocker;

@@ -5,14 +5,13 @@
 use anyhow::{bail, Context, Result};
 use crash_helper_common::{
     messages::{self, Header, Message, PathType, ProcessRendezVous},
-    AncillaryData, GeckoChildId, IPCConnector, IPCConnectorKey, IPCEvent, IPCListener, IPCQueue,
-    Pid, ProcessHandle,
+    AncillaryData, GeckoChildId, IPCConnector, IPCConnectorKey, IPCEvent, IPCQueue, Pid, ProcessHandle,
 };
 use std::{collections::HashMap, ffi::OsString, mem, rc::Rc, sync::Mutex};
 
 use crate::{
     breakpad_crash_generator::BreakpadCrashGenerator, crash_generation::CrashGenerator,
-    finalize_breakpad_minidump, platform, BreakpadData,
+    finalize_breakpad_minidump, BreakpadData,
 };
 
 #[derive(PartialEq)]
@@ -27,15 +26,11 @@ enum IPCEndpoint {
     Parent,
     /// A connection to the child process
     Child,
-    #[allow(dead_code)]
-    /// A connection to an external process
-    External,
 }
 
 struct ProcessId {
     /// The pid of a process.
     pid: Pid,
-    #[allow(unused)]
     /// A handle natively representing a process.
     handle: ProcessHandle,
 }
@@ -51,14 +46,10 @@ struct IPCConnection {
     connector: Rc<IPCConnector>,
     /// The type of process on the other side of this connection
     endpoint: IPCEndpoint,
-    /// The Gecko-assigned id of this process. This has a 0 value for the main
-    /// process and `None`` for external connections.
-    id: Option<GeckoChildId>,
-    /// The native identifiers of a process, this is the pid plus a
-    /// platform-dependent type. It is `None` upon child process registration
-    /// then gets populated by a `ProcessRendezVous` message. It remains as
-    /// `None` for external processes.
-    process: Option<ProcessId>,
+    /// The Gecko-assigned id, or 0 for the parent process.
+    id: GeckoChildId,
+    /// The native identifiers obtained during rendezvous.
+    process: ProcessId,
 }
 
 pub(crate) struct IPCServer {
@@ -76,22 +67,14 @@ pub(crate) struct IPCServer {
 impl IPCServer {
     pub(crate) fn new(
         client_pid: Pid,
-        client_handle: Option<ProcessHandle>,
-        listener: IPCListener,
-        mut connector: IPCConnector,
+        connector: IPCConnector,
         breakpad_data: BreakpadData,
         minidump_path: OsString,
     ) -> Result<IPCServer> {
-        // If the client process handle was not provided at launch then it will
-        // be sent by the client using a regular `ProcessRendezVous` message.
-        let client_handle = match client_handle {
-            Some(handle) => handle,
-            None => connector
-                .recv_reply::<ProcessRendezVous>()
-                .context("Client failed to rendez-vous")?
-                .get_process_handle(),
-        };
-        connector.set_process(client_handle.clone());
+        let client_handle = connector
+            .recv_reply::<ProcessRendezVous>()
+            .context("Client failed to rendez-vous")?
+            .get_process_handle();
 
         let crash_generator = Box::new(Mutex::new(CrashGenerator::new(
             client_handle.clone(),
@@ -115,8 +98,8 @@ impl IPCServer {
         )?;
 
         let connector = Rc::new(connector);
-        let mut queue = IPCQueue::new(listener)?;
-        queue.add_connector(&connector)?;
+        let mut queue = IPCQueue::new();
+        queue.add_connector(&connector);
 
         let mut connections = HashMap::with_capacity(10);
         connections.insert(
@@ -124,11 +107,11 @@ impl IPCServer {
             IPCConnection {
                 connector,
                 endpoint: IPCEndpoint::Parent,
-                id: Some(0),
-                process: Some(ProcessId {
+                id: 0,
+                process: ProcessId {
                     pid: client_pid,
                     handle: client_handle,
-                }),
+                },
             },
         );
 
@@ -145,17 +128,6 @@ impl IPCServer {
 
         for event in events.into_iter() {
             match event {
-                IPCEvent::Connect(connector) => {
-                    self.connections.insert(
-                        connector.key(),
-                        IPCConnection {
-                            connector,
-                            endpoint: IPCEndpoint::External,
-                            id: None,
-                            process: None,
-                        },
-                    );
-                }
                 IPCEvent::Message(key, header, payload, ancillary_data) => {
                     if let Err(error) = self.handle_message(key, &header, payload, ancillary_data) {
                         log::error!(
@@ -170,13 +142,10 @@ impl IPCServer {
                         .remove(&key)
                         .expect("Disconnection event but no corresponding connection");
 
-                    if let Some(process) = connection.process {
-                        // `connection.id` always contains a value if `process` did.
-                        self.generator
-                            .lock()
-                            .unwrap()
-                            .move_report_to_id(process.pid, connection.id.unwrap());
-                    }
+                    self.generator
+                        .lock()
+                        .unwrap()
+                        .move_report_to_id(connection.process.pid, connection.id);
 
                     if connection.endpoint == IPCEndpoint::Parent {
                         // The main process disconnected, leave
@@ -239,15 +208,11 @@ impl IPCServer {
                 messages::Kind::GenerateMinidump => {
                     let message = messages::GenerateMinidump::decode(data, ancillary_data)?;
                     let crash_report = self.find_connection(message.id).and_then(|connection| {
-                        if let Some(process) = &connection.process {
-                            self.generator.lock().unwrap().generate_minidump(
-                                message.id,
-                                &process.handle,
-                                &message.target_thread,
-                            )
-                        } else {
-                            None
-                        }
+                        self.generator.lock().unwrap().generate_minidump(
+                            message.id,
+                            &connection.process.handle,
+                            &message.target_thread,
+                        )
                     });
 
                     let reply = crash_report
@@ -261,31 +226,16 @@ impl IPCServer {
                     let message = messages::RegisterChildProcess::decode(data, ancillary_data)?;
                     self.register_child_process(message)?;
                 }
-                #[cfg(any(target_os = "android", target_os = "linux"))]
                 messages::Kind::RegisterAuxvInfo => {
                     let message = messages::RegisterAuxvInfo::decode(data, ancillary_data)?;
                     self.generator.lock().unwrap().register_auxv_info(message)?;
                 }
-                #[cfg(any(target_os = "android", target_os = "linux"))]
                 messages::Kind::UnregisterAuxvInfo => {
                     let message = messages::UnregisterAuxvInfo::decode(data, ancillary_data)?;
                     self.generator
                         .lock()
                         .unwrap()
                         .unregister_auxv_info(message)?;
-                }
-                #[cfg(target_os = "windows")]
-                messages::Kind::ProcessRendezVous => {
-                    let message = messages::ProcessRendezVous::decode(data, ancillary_data)?;
-                    for connection in self.connections.values_mut() {
-                        if connection.id.is_some_and(|value| value == message.id) {
-                            connection.process = Some(ProcessId {
-                                pid: message.child_pid,
-                                handle: message.get_process_handle(),
-                            });
-                            break;
-                        }
-                    }
                 }
                 kind => {
                     bail!("Unexpected message {kind:?} from parent process");
@@ -294,28 +244,6 @@ impl IPCServer {
             IPCEndpoint::Child => {
                 bail!("Unexpected message {:?} from child process", header.kind);
             }
-            IPCEndpoint::External => match header.kind {
-                #[cfg(target_os = "windows")]
-                messages::Kind::WindowsErrorReporting => {
-                    let message =
-                        messages::WindowsErrorReportingMinidump::decode(data, ancillary_data)?;
-                    let res = self
-                        .generator
-                        .lock()
-                        .unwrap()
-                        .generate_wer_minidump(message);
-                    match res {
-                        Ok(_) => {}
-                        Err(error) => log::error!(
-                            "Could not generate a minidump requested via WER, error: {error:?}"
-                        ),
-                    }
-                    connector.send_message(messages::WindowsErrorReportingMinidumpReply::new())?;
-                }
-                kind => {
-                    bail!("Unexpected message {kind:?} from external process");
-                }
-            },
         };
 
         Ok(())
@@ -341,34 +269,30 @@ impl IPCServer {
     fn register_child_process(&mut self, message: messages::RegisterChildProcess) -> Result<()> {
         let connector = IPCConnector::from_ancillary(message.ancillary_data)?;
 
-        let process = if platform::PROXY_RENDEZ_VOUS {
-            None
-        } else {
-            let reply = connector.recv_reply::<messages::ProcessRendezVous>()?;
+        let reply = connector.recv_reply::<messages::ProcessRendezVous>()?;
 
-            if !reply.dumpable {
-                bail!("Child process {} is not dumpable", reply.id);
-            }
+        if !reply.dumpable {
+            bail!("Child process {} is not dumpable", reply.id);
+        }
 
-            if reply.id != message.id {
-                bail!(
-                    "Child process id {} does not match the one sent from the parent {}",
-                    reply.id,
-                    message.id
-                );
-            }
+        if reply.id != message.id {
+            bail!(
+                "Child process id {} does not match the one sent from the parent {}",
+                reply.id,
+                message.id
+            );
+        }
 
-            Some(ProcessId::new(reply.child_pid, reply.get_process_handle()))
-        };
+        let process = ProcessId::new(reply.child_pid, reply.get_process_handle());
 
         let connector = Rc::new(connector);
-        self.queue.add_connector(&connector)?;
+        self.queue.add_connector(&connector);
         self.connections.insert(
             connector.key(),
             IPCConnection {
                 connector,
                 endpoint: IPCEndpoint::Child,
-                id: Some(message.id),
+                id: message.id,
                 process,
             },
         );
@@ -377,18 +301,13 @@ impl IPCServer {
     }
 
     fn find_pid(&self, id: GeckoChildId) -> Option<Pid> {
-        for connection in self.connections.values() {
-            if connection.id.is_some_and(|value| value == id) {
-                return connection.process.as_ref().map(|p| p.pid);
-            }
-        }
-
-        None
+        self.find_connection(id)
+            .map(|connection| connection.process.pid)
     }
 
     fn find_connection(&self, id: GeckoChildId) -> Option<&IPCConnection> {
         self.connections
             .values()
-            .find(|&connection| connection.id.is_some_and(|value| value == id))
+            .find(|connection| connection.id == id)
     }
 }

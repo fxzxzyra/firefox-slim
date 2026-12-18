@@ -22,9 +22,6 @@ let lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
-#ifdef MOZ_CONTENT_ANALYSIS
-  ContentAnalysisUtils: "resource://gre/modules/ContentAnalysisUtils.sys.mjs",
-#endif
   Finder: "resource://gre/modules/Finder.sys.mjs",
   FinderParent: "resource://gre/modules/FinderParent.sys.mjs",
   PopupAndRedirectBlocker:
@@ -193,77 +190,6 @@ export class MozBrowser extends MozElements.MozElementMixin(XULFrameElement) {
     this.addEventListener(
       "drop",
       event => {
-#ifdef MOZ_CONTENT_ANALYSIS
-        const contentAnalysis = Cc["@mozilla.org/contentanalysis;1"].getService(
-          Ci.nsIContentAnalysis
-        );
-        if (contentAnalysis.isActive) {
-          let dragService = Cc["@mozilla.org/widget/dragservice;1"].getService(
-            Ci.nsIDragService
-          );
-          let dragSession = dragService.getCurrentSession(window);
-          if (!dragSession) {
-            return;
-          }
-
-          try {
-            // Submit a content analysis request for the DataTransfer and
-            // stop dispatching this drop event.  Reissue the drop if all
-            // requests are permitted, otherwise issue a dragexit.
-            let request =
-              lazy.ContentAnalysisUtils.createContentAnalysisRequest(
-                {
-                  analysisType: Ci.nsIContentAnalysisRequest.eBulkDataEntry,
-                  operationTypeForDisplay:
-                    Ci.nsIContentAnalysisRequest.eDroppedText,
-                  reason: Ci.nsIContentAnalysisRequest.eDragAndDrop,
-                  url: contentAnalysis.getURIForDropEvent(event),
-                  windowGlobalParent: this.browsingContext.currentWindowContext,
-                },
-                {
-                  dataTransfer: event.dataTransfer,
-                  sourceWindowGlobal: dragSession.sourceWindowContext,
-                }
-              );
-
-            // Tell browser to record the event target and to delay EndDragSession
-            // until the content analysis results are given.
-            dragSession.sendStoreDropTargetAndDelayEndDragSession(event);
-
-            contentAnalysis.analyzeBatchContentRequest(request, true).then(
-              caResult => {
-                let shouldAllowContent = true;
-                if (caResult.length > 1) {
-                  shouldAllowContent = caResult[1].shouldAllowContent;
-                }
-                dragSession.sendDispatchToDropTargetAndResumeEndDragSession(
-                  shouldAllowContent,
-                  caResult[0]
-                );
-              },
-              () => {
-                dragSession.sendDispatchToDropTargetAndResumeEndDragSession(
-                  false,
-                  []
-                );
-              }
-            );
-
-            // Do not allow this drop to continue dispatch.
-            event.preventDefault();
-            event.stopPropagation();
-          } catch (e) {
-            console.error(`content analysis dnd error: ${e}`);
-
-            // On internal error, deny any drop.  CA has its own behavior to
-            // handle internal errors, like a lost connection to the agent, but
-            // we are more strict when facing errors here.
-            event.preventDefault();
-            event.stopPropagation();
-          }
-        }
-
-#endif
         // No need to handle "drop" in e10s, since nsDocShellTreeOwner.cpp in the child process
         // handles that case using "@mozilla.org/content/dropped-link-handler;1" service.
         if (

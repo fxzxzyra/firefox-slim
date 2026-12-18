@@ -27,12 +27,6 @@
 #include "event2/event-config.h"
 #include "evconfig-private.h"
 
-#ifdef _WIN32
-#include <winsock2.h>
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#undef WIN32_LEAN_AND_MEAN
-#endif
 #include <sys/types.h>
 #if !defined(_WIN32) && defined(EVENT__HAVE_SYS_TIME_H)
 #include <sys/time.h>
@@ -95,9 +89,6 @@ extern const struct eventop kqops;
 #ifdef EVENT__HAVE_DEVPOLL
 extern const struct eventop devpollops;
 #endif
-#ifdef _WIN32
-extern const struct eventop win32ops;
-#endif
 
 /* Array of backends in order of preference. */
 static const struct eventop *eventops[] = {
@@ -118,9 +109,6 @@ static const struct eventop *eventops[] = {
 #endif
 #ifdef EVENT__HAVE_SELECT
 	&selectops,
-#endif
-#ifdef _WIN32
-	&win32ops,
 #endif
 	NULL
 };
@@ -378,14 +366,12 @@ static void event_debug_assert_socket_nonblocking_(evutil_socket_t fd)
 	if (fd < 0)
 		return;
 
-#ifndef _WIN32
 	{
 		int flags;
 		if ((flags = fcntl(fd, F_GETFL, NULL)) >= 0) {
 			EVUTIL_ASSERT(flags & O_NONBLOCK);
 		}
 	}
-#endif
 }
 #else
 static void event_debug_note_setup_(const struct event *ev) { (void)ev; }
@@ -732,10 +718,6 @@ event_base_new_with_config(const struct event_config *cfg)
 	}
 #endif
 
-#ifdef _WIN32
-	if (cfg && (cfg->flags & EVENT_BASE_FLAG_STARTUP_IOCP))
-		event_base_start_iocp_(base, cfg->n_cpus_hint);
-#endif
 
 	return (base);
 }
@@ -743,32 +725,12 @@ event_base_new_with_config(const struct event_config *cfg)
 int
 event_base_start_iocp_(struct event_base *base, int n_cpus)
 {
-#ifdef _WIN32
-	if (base->iocp)
-		return 0;
-	base->iocp = event_iocp_port_launch_(n_cpus);
-	if (!base->iocp) {
-		event_warnx("%s: Couldn't launch IOCP", __func__);
-		return -1;
-	}
-	return 0;
-#else
 	return -1;
-#endif
 }
 
 void
 event_base_stop_iocp_(struct event_base *base)
 {
-#ifdef _WIN32
-	int rv;
-
-	if (!base->iocp)
-		return;
-	rv = event_iocp_shutdown_(base->iocp, -1);
-	EVUTIL_ASSERT(rv >= 0);
-	base->iocp = NULL;
-#endif
 }
 
 static int
@@ -853,9 +815,6 @@ event_base_free_(struct event_base *base, int run_finalizers)
 	}
 	/* XXX(niels) - check for internal events first */
 
-#ifdef _WIN32
-	event_base_stop_iocp_(base);
-#endif
 
 	/* threading fds if we have them */
 	if (base->th_notify_fd[0] != -1) {
@@ -1446,17 +1405,6 @@ get_common_timeout_list(struct event_base *base, const struct timeval *tv)
 	return base->common_timeout_queues[COMMON_TIMEOUT_IDX(tv)];
 }
 
-#if 0
-static inline int
-common_timeout_ok(const struct timeval *tv,
-    struct event_base *base)
-{
-	const struct timeval *expect =
-	    &get_common_timeout_list(base, tv)->duration;
-	return tv->tv_sec == expect->tv_sec &&
-	    tv->tv_usec == expect->tv_usec;
-}
-#endif
 
 /* Add the timeout for the first event in given common timeout list to the
  * event_base's minheap. */
@@ -2523,11 +2471,7 @@ evthread_notify_base_default(struct event_base *base)
 	char buf[1];
 	int r;
 	buf[0] = (char) 0;
-#ifdef _WIN32
-	r = send(base->th_notify_fd[1], buf, 1, 0);
-#else
 	r = write(base->th_notify_fd[1], buf, 1);
-#endif
 	return (r < 0 && ! EVUTIL_ERR_IS_EAGAIN(errno)) ? -1 : 0;
 }
 
@@ -3522,11 +3466,6 @@ event_mm_calloc_(size_t count, size_t size)
 			return memset(p, 0, sz);
 	} else {
 		void *p = calloc(count, size);
-#ifdef _WIN32
-		/* Windows calloc doesn't reliably set ENOMEM */
-		if (p == NULL)
-			goto error;
-#endif
 		return p;
 	}
 
@@ -3552,11 +3491,7 @@ event_mm_strdup_(const char *str)
 		if (p)
 			return memcpy(p, str, ln+1);
 	} else
-#ifdef _WIN32
-		return _strdup(str);
-#else
 		return strdup(str);
-#endif
 
 error:
 	errno = ENOMEM;
@@ -3615,13 +3550,8 @@ evthread_notify_drain_default(evutil_socket_t fd, short what, void *arg)
 {
 	unsigned char buf[1024];
 	struct event_base *base = arg;
-#ifdef _WIN32
-	while (recv(fd, (char*)buf, sizeof(buf), 0) > 0)
-		;
-#else
 	while (read(fd, (char*)buf, sizeof(buf)) > 0)
 		;
-#endif
 
 	EVBASE_ACQUIRE_LOCK(base, th_base_lock);
 	base->is_notify_pending = 0;

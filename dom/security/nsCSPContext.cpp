@@ -1501,13 +1501,7 @@ void nsCSPContext::HandleInternalPageViolation(
   if (!selfURI) {
     return;
   }
-  if (nsContentUtils::IsPDFJS(mLoadingPrincipal)) {
-    // The pdf.js viewer is loaded via a stream converter that keeps the PDF
-    // URL as the document URI, so mSelfURI is not the internal-page URL.
-    // Use the loading principal's URI (resource://pdf.js/web/viewer.html)
-    // instead.
-    selfURI = mLoadingPrincipal->GetURI();
-  } else if (!selfURI->SchemeIs("chrome")) {
+  if (!selfURI->SchemeIs("chrome")) {
     return;
   }
 
@@ -2008,18 +2002,6 @@ nsCSPContext::Permits(Element* aTriggeringElement,
   // Can't perform check without aURI
   if (aURI == nullptr) {
     return NS_ERROR_FAILURE;
-  }
-
-  if (aURI->SchemeIs("resource")) {
-    // XXX Ideally we would call SubjectToCSP() here but that would also
-    // allowlist e.g. javascript: URIs which should not be allowlisted here.
-    // As a hotfix we just allowlist pdf.js internals here explicitly.
-    nsAutoCString uriSpec;
-    aURI->GetSpec(uriSpec);
-    if (StringBeginsWith(uriSpec, "resource://pdf.js/"_ns)) {
-      *outPermits = true;
-      return NS_OK;
-    }
   }
 
   *outPermits = permitsInternal(aDir, aTriggeringElement, aCSPEventListener,

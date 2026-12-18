@@ -2,50 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-#if defined(MOZ_WIDGET_GTK)
-#  define GET_NATIVE_WINDOW_FROM_REAL_WIDGET(aWidget) \
-    ((EGLNativeWindowType)aWidget->GetNativeData(NS_NATIVE_EGL_WINDOW))
-#  define GET_NATIVE_WINDOW_FROM_COMPOSITOR_WIDGET(aWidget) \
-    (aWidget->AsGTK()->GetEGLNativeWindow())
-#elif defined(MOZ_WIDGET_ANDROID)
-#  define GET_NATIVE_WINDOW_FROM_REAL_WIDGET(aWidget) \
-    ((EGLNativeWindowType)aWidget->GetNativeData(NS_JAVA_SURFACE))
-#  define GET_NATIVE_WINDOW_FROM_COMPOSITOR_WIDGET(aWidget) \
-    (aWidget->AsAndroid()->GetEGLNativeWindow())
-#elif defined(XP_WIN)
-#  define GET_NATIVE_WINDOW_FROM_REAL_WIDGET(aWidget) \
-    ((EGLNativeWindowType)aWidget->GetNativeData(NS_NATIVE_WINDOW))
-#  define GET_NATIVE_WINDOW_FROM_COMPOSITOR_WIDGET(aWidget) \
-    ((EGLNativeWindowType)aWidget->AsWindows()->GetHwnd())
-#else
-#  define GET_NATIVE_WINDOW_FROM_REAL_WIDGET(aWidget) \
-    ((EGLNativeWindowType)aWidget->GetNativeData(NS_NATIVE_WINDOW))
-#  define GET_NATIVE_WINDOW_FROM_COMPOSITOR_WIDGET(aWidget)     \
-    ((EGLNativeWindowType)aWidget->RealWidget()->GetNativeData( \
-        NS_NATIVE_WINDOW))
-#endif
-
-#if defined(XP_UNIX)
-#  ifdef MOZ_WIDGET_ANDROID
-#    include <android/native_window.h>
-#    include <android/native_window_jni.h>
-
-#    include "mozilla/jni/Utils.h"
-#    include "mozilla/widget/AndroidCompositorWidget.h"
-#  endif
-
-#elif defined(XP_WIN)
-#  include "mozilla/widget/WinCompositorWidget.h"
-#  include "nsIFile.h"
-
-#  ifndef WIN32_LEAN_AND_MEAN
-#    define WIN32_LEAN_AND_MEAN 1
-#  endif
-
-#  include <windows.h>
-#else
-#  error "Platform not recognized"
-#endif
+#define GET_NATIVE_WINDOW_FROM_REAL_WIDGET(aWidget) \
+  ((EGLNativeWindowType)aWidget->GetNativeData(NS_NATIVE_EGL_WINDOW))
+#define GET_NATIVE_WINDOW_FROM_COMPOSITOR_WIDGET(aWidget) \
+  (aWidget->AsGTK()->GetEGLNativeWindow())
 
 #include "GLBlitHelper.h"
 #include "GLContextEGL.h"
@@ -70,15 +30,13 @@
 #include "nsIWidget.h"
 #include "nsThreadUtils.h"
 
-#if defined(MOZ_WIDGET_GTK)
-#  include "mozilla/widget/GtkCompositorWidget.h"
-#  if defined(MOZ_WAYLAND)
-#    include <gdk/gdkwayland.h>
-#    include <wayland-egl.h>
+#include "mozilla/widget/GtkCompositorWidget.h"
+#if defined(MOZ_WAYLAND)
+#  include <gdk/gdkwayland.h>
+#  include <wayland-egl.h>
 
-#    include "mozilla/WidgetUtilsGtk.h"
-#    include "mozilla/widget/nsWaylandDisplay.h"
-#  endif
+#  include "mozilla/WidgetUtilsGtk.h"
+#  include "mozilla/widget/nsWaylandDisplay.h"
 #endif
 
 struct wl_egl_window;
@@ -177,20 +135,7 @@ static EGLSurface CreateSurfaceFromNativeWindow(
   MOZ_ASSERT(window);
   EGLSurface newSurface = EGL_NO_SURFACE;
 
-#ifdef MOZ_WIDGET_ANDROID
-  JNIEnv* const env = jni::GetEnvForThread();
-  ANativeWindow* const nativeWindow =
-      ANativeWindow_fromSurface(env, reinterpret_cast<jobject>(window));
-  if (!nativeWindow) {
-    gfxCriticalNote << "Failed to obtain native window from Surface";
-    return EGL_NO_SURFACE;
-  }
-  newSurface =
-      egl.mLib->fCreateWindowSurface(egl.mDisplay, config, nativeWindow, 0);
-  ANativeWindow_release(nativeWindow);
-#else
   newSurface = egl.fCreateWindowSurface(config, window, nullptr);
-#endif
   if (!newSurface) {
     const auto err = egl.mLib->fGetError();
     gfxCriticalNote << "Failed to create EGLSurface!: " << gfx::hexa(err);
@@ -295,12 +240,10 @@ already_AddRefed<GLContext> GLContextEGLFactory::CreateImpl(
   gl->MakeCurrent();
   gl->SetIsDoubleBuffered(doubleBuffered);
 
-#ifdef MOZ_WIDGET_GTK
   if (surface) {
     const int interval = gfxVars::SwapIntervalEGL() ? 1 : 0;
     egl->fSwapInterval(interval);
   }
-#endif
   if (aHardwareWebRender && egl->mLib->IsANGLE()) {
     MOZ_ASSERT(doubleBuffered);
     const int interval = gfxVars::SwapIntervalEGL() ? 1 : 0;
@@ -313,19 +256,13 @@ already_AddRefed<GLContext> GLContextEGLFactory::Create(
     EGLNativeWindowType aWindow, bool aHardwareWebRender,
     const std::shared_ptr<EglDisplay>& aEgl) {
   bool preferGles;
-#if defined(MOZ_WIDGET_ANDROID)
-  preferGles = true;
-#else
   preferGles = StaticPrefs::gfx_egl_prefer_gles_enabled_AtStartup();
-#endif  // defined(MOZ_WIDGET_ANDROID)
 
   RefPtr<GLContext> glContext =
       CreateImpl(aWindow, aHardwareWebRender, preferGles, aEgl);
-#if !defined(MOZ_WIDGET_ANDROID)
   if (!glContext) {
     glContext = CreateImpl(aWindow, aHardwareWebRender, !preferGles, aEgl);
   }
-#endif  // !defined(MOZ_WIDGET_ANDROID)
   return glContext.forget();
 }
 
@@ -394,15 +331,6 @@ bool GLContextEGL::Init() {
       mEgl->HasKHRImageBase() &&
       mEgl->IsExtensionSupported(EGLExtension::KHR_gl_texture_2D_image) &&
       IsExtensionSupported(OES_EGL_image);
-
-#if MOZ_WIDGET_ANDROID
-  // We see crashes in eglTerminate on devices with Xclipse GPUs running
-  // Android 14. Choose to leak the EGLDisplays in order to avoid the crashes.
-  // See bug 1868825 and bug 1903810.
-  if (Renderer() == GLRenderer::SamsungXclipse && jni::GetAPIVersion() >= 34) {
-    mEgl->SetShouldLeakEGLDisplay();
-  }
-#endif
 
   return true;
 }
@@ -488,12 +416,10 @@ bool GLContextEGL::RenewSurface(CompositorWidget* aWidget) {
   }
   const bool ok = MakeCurrent(true);
   MOZ_ASSERT(ok);
-#ifdef MOZ_WIDGET_GTK
   if (mSurface) {
     const int interval = gfxVars::SwapIntervalEGL() ? 1 : 0;
     mEgl->fSwapInterval(interval);
   }
-#endif
   return ok;
 }
 
@@ -551,10 +477,8 @@ void GLContextEGL::GetWSIInfo(nsCString* const out) const {
   out->AppendLiteral("\nEGL_EXTENSIONS: ");
   out->Append(mEgl->mLib->fQueryString(mEgl->mDisplay, LOCAL_EGL_EXTENSIONS));
 
-#ifndef ANDROID  // This query will crash some old android.
   out->AppendLiteral("\nEGL_EXTENSIONS(nullptr): ");
   out->Append(mEgl->mLib->fQueryString(nullptr, LOCAL_EGL_EXTENSIONS));
-#endif
 }
 
 bool GLContextEGL::HasExtBufferAge() const {
@@ -563,49 +487,6 @@ bool GLContextEGL::HasExtBufferAge() const {
 
 bool GLContextEGL::HasKhrPartialUpdate() const {
   return mEgl->IsExtensionSupported(EGLExtension::KHR_partial_update);
-}
-
-EGLint GLContextEGL::GetBindToTextureTargetANGLE() const {
-  if (mBindToTextureTargetANGLE) {
-    return *mBindToTextureTargetANGLE;
-  }
-
-  if (!mEgl->IsExtensionSupported(
-          mozilla::gl::EGLExtension::ANGLE_iosurface_client_buffer)) {
-    gfxCriticalErrorOnce()
-        << "Extension EGL_ANGLE_iosurface_client_buffer not supported";
-    mBindToTextureTargetANGLE.emplace(LOCAL_EGL_TEXTURE_2D);
-    return LOCAL_EGL_TEXTURE_2D;
-  }
-
-  EGLint eglTarget;
-  if (!mEgl->fGetConfigAttrib(
-          mSurfaceConfig, LOCAL_EGL_BIND_TO_TEXTURE_TARGET_ANGLE, &eglTarget)) {
-    const EGLint err = mEgl->mLib->fGetError();
-    gfxCriticalErrorOnce()
-        << "Querying EGL_BIND_TO_TEXTURE_TARGET_ANGLE failed: "
-        << gfx::hexa(err);
-    mBindToTextureTargetANGLE.emplace(LOCAL_EGL_TEXTURE_2D);
-    return LOCAL_EGL_TEXTURE_2D;
-  }
-  mBindToTextureTargetANGLE.emplace(eglTarget);
-  return eglTarget;
-}
-
-GLenum GLContextEGL::GetPreferredMacIOSurfaceTextureTarget() const {
-  const auto eglTarget = GetBindToTextureTargetANGLE();
-  switch (eglTarget) {
-    case LOCAL_EGL_TEXTURE_2D:
-      return LOCAL_GL_TEXTURE_2D;
-      break;
-    case LOCAL_EGL_TEXTURE_RECTANGLE_ANGLE:
-      return LOCAL_GL_TEXTURE_RECTANGLE_ARB;
-      break;
-    default:
-      gfxCriticalErrorOnce() << "Unexpected EGL_BIND_TO_TEXTURE_TARGET_ANGLE: "
-                             << gfx::hexa(eglTarget);
-      return LOCAL_GL_TEXTURE_2D;
-  }
 }
 
 GLint GLContextEGL::GetBufferAge() const {
@@ -989,41 +870,8 @@ static bool CreateConfigScreen(EglDisplay& egl, EGLConfig* const aConfig,
   if (CreateConfig(egl, aConfig, depth, aEnableDepthBuffer, aUseGles)) {
     return true;
   }
-#ifdef MOZ_WIDGET_ANDROID
-  // Bug 736005
-  // Android doesn't always support 16 bit so also try 24 bit
-  if (depth == 16) {
-    return CreateConfig(egl, aConfig, 24, aEnableDepthBuffer, aUseGles);
-  }
-  // Bug 970096
-  // Some devices that have 24 bit screens only support 16 bit OpenGL?
-  if (depth == 24) {
-    return CreateConfig(egl, aConfig, 16, aEnableDepthBuffer, aUseGles);
-  }
-#endif
   return false;
 }
-
-#ifdef MOZ_WIDGET_ANDROID
-/* static */
-already_AddRefed<GLContext> GLContextProviderEGL::CreateForCompositorANGLE(
-    bool aHardwareWebRender, nsACString* const out_failureId) {
-  const auto lib = GLLibraryEGL::Get(out_failureId);
-  if (!lib) {
-    return nullptr;
-  }
-  const auto egl = lib->CreateDisplayForWebRenderAndroidGLES(out_failureId);
-  if (!egl) {
-    return nullptr;
-  }
-  RefPtr<GLContext> gl =
-      GLContextEGLFactory::Create(nullptr, aHardwareWebRender, egl);
-  if (!gl) {
-    *out_failureId = "FEATURE_FAILURE_WR_ANGLE_CONTEXT"_ns;
-  }
-  return gl.forget();
-}
-#endif
 
 already_AddRefed<GLContext> GLContextProviderEGL::CreateForCompositorWidget(
     CompositorWidget* aCompositorWidget, bool aHardwareWebRender,
@@ -1161,7 +1009,6 @@ RefPtr<GLContextEGL> GLContextEGL::CreateWithoutSurface(
     const std::shared_ptr<EglDisplay> egl, const GLContextCreateDesc& desc,
     nsACString* const out_failureId) {
   const auto WithUseGles = [&](const bool useGles) -> RefPtr<GLContextEGL> {
-#ifdef MOZ_WIDGET_GTK
     // First try creating a context with no config and no surface, this is what
     // we really want, and seems to be the only way to make selecting software
     // Mesa init properly when it's not the first device.
@@ -1181,7 +1028,6 @@ RefPtr<GLContextEGL> GLContextEGL::CreateWithoutSurface(
           "Failed to create GLContext with no config and no surface, will try "
           "ChooseConfig");
     }
-#endif
 
     const EGLConfig surfaceConfig = ChooseConfig(*egl, desc, useGles);
     if (surfaceConfig == EGL_NO_CONFIG) {
@@ -1234,17 +1080,11 @@ RefPtr<GLContextEGL> GLContextEGL::CreateWithoutSurface(
   };
 
   bool preferGles;
-#if defined(MOZ_WIDGET_ANDROID)
-  preferGles = true;
-#else
   preferGles = StaticPrefs::gfx_egl_prefer_gles_enabled_AtStartup();
-#endif  // defined(MOZ_WIDGET_ANDROID)
   RefPtr<GLContextEGL> gl = WithUseGles(preferGles);
-#if !defined(MOZ_WIDGET_ANDROID)
   if (!gl) {
     gl = WithUseGles(!preferGles);
   }
-#endif  // !defined(MOZ_WIDGET_ANDROID)
   return gl;
 }
 
@@ -1288,27 +1128,6 @@ already_AddRefed<GLContext> GLContextProviderEGL::CreateHeadless(
   auto ret = GLContextEGL::CreateWithoutSurface(display, desc, out_failureId);
   return ret.forget();
 }
-
-#ifdef MOZ_WIDGET_ANDROID
-/* static */
-already_AddRefed<GLContext> GLContextProviderEGL::CreateHeadlessNative(
-    const GLContextCreateDesc& desc, nsACString* const out_failureId) {
-  if (desc.flags & CreateContextFlags::FORBID_HARDWARE) {
-    *out_failureId = "FEATURE_FAILURE_NATIVE_EGL_SOFTWARE_UNSUPPORTED"_ns;
-    return nullptr;
-  }
-  const auto lib = GLLibraryEGL::GetNative(out_failureId);
-  if (!lib) {
-    return nullptr;
-  }
-  const auto display = lib->DefaultDisplay(out_failureId);
-  if (!display) {
-    return nullptr;
-  }
-  auto ret = GLContextEGL::CreateWithoutSurface(display, desc, out_failureId);
-  return ret.forget();
-}
-#endif
 
 // Don't want a global context on Android as 1) share groups across 2 threads
 // fail on many Tegra drivers (bug 759225) and 2) some mobile devices have a

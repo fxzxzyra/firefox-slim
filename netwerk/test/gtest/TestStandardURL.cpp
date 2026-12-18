@@ -307,7 +307,6 @@ MOZ_GTEST_BENCH(TestStandardURL, DISABLED_NormalizePerf, [] {
 });
 
 // Bug 1394785 - ignore unstable test on OSX
-#ifndef XP_MACOSX
 // Note the five calls in the loop, so divide by 100k
 MOZ_GTEST_BENCH(TestStandardURL, DISABLED_NormalizePerfFails, [] {
   nsAutoCString result;
@@ -324,7 +323,6 @@ MOZ_GTEST_BENCH(TestStandardURL, DISABLED_NormalizePerfFails, [] {
     ASSERT_EQ(NS_ERROR_FAILURE, Test_NormalizeIPv4(encHost5, result));
   }
 });
-#endif
 
 TEST(TestStandardURL, Mutator)
 {

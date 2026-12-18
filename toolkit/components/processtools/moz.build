@@ -27,6 +27,7 @@ EXPORTS += [
 UNIFIED_SOURCES += [
     "ProcessToolsService.cpp",
     "ProcInfo_common.cpp",
+    "ProcInfo_linux.cpp",
 ]
 
 FINAL_LIBRARY = "xul"
@@ -34,40 +35,5 @@ FINAL_LIBRARY = "xul"
 XPCSHELL_TESTS_MANIFESTS += ["tests/xpcshell/xpcshell.toml"]
 BROWSER_CHROME_MANIFESTS += ["tests/browser/browser.toml"]
 MOCHITEST_MANIFESTS += ["tests/mochitest/mochitest.toml"]
-
-# Platform-specific implementations of `ProcInfo`.
-toolkit = CONFIG["MOZ_WIDGET_TOOLKIT"]
-if toolkit == "gtk":
-    if CONFIG["OS_TARGET"] in ("FreeBSD", "OpenBSD"):
-        UNIFIED_SOURCES += ["ProcInfo_bsd.cpp"]
-    elif CONFIG["OS_TARGET"] == "SunOS":
-        UNIFIED_SOURCES += ["ProcInfo_solaris.cpp"]
-    else:
-        UNIFIED_SOURCES += ["ProcInfo_linux.cpp"]
-elif toolkit == "windows":
-    EXPORTS.mozilla += [
-        "CpuInfo.h",
-    ]
-
-    UNIFIED_SOURCES += [
-        "CpuInfo_win.cpp",
-        "ProcInfo_win.cpp",
-    ]
-elif toolkit in ("cocoa", "uikit"):
-    UNIFIED_SOURCES += ["ProcInfo.mm"]
-elif toolkit == "android":
-    EXPORTS.mozilla += [
-        "ProcInfoChild.h",
-        "ProcInfoIPCUtils.h",
-        "ProcInfoParent.h",
-    ]
-
-    UNIFIED_SOURCES += [
-        "ProcInfo_linux.cpp",
-        "ProcInfoChild.cpp",
-        "ProcInfoParent.cpp",
-    ]
-
-    IPDL_SOURCES += ["PProcInfo.ipdl"]
 
 include("/ipc/chromium/chromium-config.mozbuild")

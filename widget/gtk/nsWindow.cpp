@@ -2300,16 +2300,6 @@ gboolean nsWindow::OnExposeEvent(cairo_t* cr) {
   gfxUtils::ClipToRegion(dt, region.ToUnknownRegion());
   ctx.emplace(dt, /* aPreserveTransform */ true);
 
-#  if 0
-    // NOTE: Paint flashing region would be wrong for cairo, since
-    // cairo inflates the update region, etc.  So don't paint flash
-    // for cairo.
-#    ifdef DEBUG
-    // XXX aEvent->region may refer to a newly-invalid area.  FIXME
-    if (0 && WANT_PAINT_FLASHING && gtk_widget_get_window(aEvent))
-        gdk_window_flash(mGdkWindow, 1, 100, aEvent->region);
-#    endif
-#  endif
 
 #endif  // MOZ_X11
 

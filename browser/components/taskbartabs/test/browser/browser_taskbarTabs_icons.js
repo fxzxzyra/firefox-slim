@@ -48,15 +48,8 @@ add_setup(async function setup() {
   // Note: we don't want to stub out creating the icon file, so we need to stub
   // out everything else.
   let sandbox = sinon.createSandbox();
-  sandbox.stub(ShellService, "shellService").value({
-    ...ShellService.shellService,
-    createShortcut: sinon.stub().resolves(),
-    deleteShortcut: sinon.stub().resolves(),
-    pinShortcutToTaskbar: sinon.stub().resolves(),
-    unpinShortcutFromTaskbar: sinon.stub().resolves(),
-  });
-  sandbox.stub(ShellService, "requestCreateAndPinSecondaryTile").resolves();
-  sandbox.stub(ShellService, "requestDeleteSecondaryTile").resolves();
+  sandbox.stub(ShellService, "createLinuxDesktopEntry").resolves();
+  sandbox.stub(ShellService, "deleteLinuxDesktopEntry").resolves();
   registerCleanupFunction(() => sandbox.restore());
 
   gGoodFaviconImg = encodeImagePNG(

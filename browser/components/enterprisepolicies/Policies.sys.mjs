@@ -30,15 +30,11 @@ ChromeUtils.defineESModuleGetters(lazy, {
   HomePage: "resource:///modules/HomePage.sys.mjs",
   ProxyPolicies: "resource:///modules/policies/ProxyPolicies.sys.mjs",
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
-#ifdef MOZ_QUICKSUGGEST
-  QuickSuggest: "moz-src:///browser/components/urlbar/QuickSuggest.sys.mjs",
-#endif
   ContextualIdentityService:
     "moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs",
   EphemeralContainerWatcher:
     "resource:///modules/policies/EphemeralContainerWatcher.sys.mjs",
   WebsiteFilter: "resource:///modules/policies/WebsiteFilter.sys.mjs",
-  LaunchOnLogin: "resource://gre/modules/LaunchOnLogin.sys.mjs",
 
   PoliciesUtils: "resource://gre/modules/PoliciesHelpers.sys.mjs",
   addAllowDenyPermissions: "resource://gre/modules/PoliciesHelpers.sys.mjs",
@@ -157,68 +153,6 @@ export var Policies = {
     },
   },
 
-  AIControls: {
-    onBeforeAddons(manager, param) {
-      const features = [
-        [
-          "SidebarChatbot",
-          ["browser.ml.chat.enabled", "browser.ml.chat.page"],
-          "browser.ai.control.sidebarChatbot",
-        ],
-        [
-          "Translations",
-          ["browser.translations.enable"],
-          "browser.ai.control.translations",
-        ],
-        [
-          "PDFAltText",
-          ["pdfjs.enableAltText"],
-          "browser.ai.control.pdfjsAltText",
-        ],
-        [
-          "LinkPreviewKeyPoints",
-          ["browser.ml.linkPreview.enabled"],
-          "browser.ai.control.linkPreviewKeyPoints",
-        ],
-        [
-          "SmartTabGroups",
-          ["browser.tabs.groups.smart.userEnabled"],
-          "browser.ai.control.smartTabGroups",
-        ],
-        ["SmartWindow", [], "browser.ai.control.smartWindow"],
-        ["SpeechRecognition", [], "browser.ai.control.speechRecognition"],
-      ];
-
-      const defaultItem = param.Default;
-      const defaultLocked = defaultItem?.Locked ?? false;
-
-      for (const [key, prefs, aiControlPref] of features) {
-        const item = param[key] ?? defaultItem;
-        if (!item) {
-          continue;
-        }
-        const value = item.Value;
-        const locked = item.Locked ?? defaultLocked;
-        lazy.PoliciesUtils.setDefaultPref(aiControlPref, value, locked);
-        for (const pref of prefs) {
-          lazy.PoliciesUtils.setDefaultPref(
-            pref,
-            value === "available",
-            locked
-          );
-        }
-      }
-
-      if (defaultItem) {
-        lazy.PoliciesUtils.setDefaultPref(
-          "browser.ai.control.default",
-          defaultItem.Value,
-          defaultLocked
-        );
-      }
-    },
-  },
-
   AllowedDomainsForApps: {
     onBeforeAddons(manager, param) {
       Services.obs.addObserver(function (subject) {
@@ -245,117 +179,6 @@ export var Policies = {
         manager.disallowFeature("filepickers");
       }
     },
-  },
-
-  AppAutoUpdate: {
-    onBeforeUIStartup(manager, param) {
-      // Logic feels a bit reversed here, but it's correct. If AppAutoUpdate is
-      // true, we disallow turning off auto updating, and visa versa.
-      if (param) {
-        manager.disallowFeature("app-auto-updates-off");
-      } else {
-        manager.disallowFeature("app-auto-updates-on");
-      }
-    },
-  },
-
-  AppUpdatePin: {
-    validate(param) {
-      // This is the version when pinning was introduced. Attempting to set a
-      // pin before this will not work, because Balrog's pinning table will
-      // never have the necessary entry.
-      const earliestPinMajorVersion = 102;
-      const earliestPinMinorVersion = 0;
-
-      const pinParts = param.split(".");
-
-      if (pinParts.length < 2) {
-        lazy.log.error("AppUpdatePin has too few dots.");
-        return false;
-      }
-      if (pinParts.length > 3) {
-        lazy.log.error("AppUpdatePin has too many dots.");
-        return false;
-      }
-
-      const trailingPinPart = pinParts.pop();
-      if (trailingPinPart != "") {
-        lazy.log.error("AppUpdatePin does not end with a trailing dot.");
-        return false;
-      }
-
-      const pinMajorVersionStr = pinParts.shift();
-      if (!pinMajorVersionStr.length) {
-        lazy.log.error("AppUpdatePin's major version is empty.");
-        return false;
-      }
-      if (!/^\d+$/.test(pinMajorVersionStr)) {
-        lazy.log.error(
-          "AppUpdatePin's major version contains a non-numeric character."
-        );
-        return false;
-      }
-      if (/^0/.test(pinMajorVersionStr)) {
-        lazy.log.error("AppUpdatePin's major version contains a leading 0.");
-        return false;
-      }
-      const pinMajorVersionInt = parseInt(pinMajorVersionStr, 10);
-      if (isNaN(pinMajorVersionInt)) {
-        lazy.log.error(
-          "AppUpdatePin's major version could not be parsed to an integer."
-        );
-        return false;
-      }
-      if (pinMajorVersionInt < earliestPinMajorVersion) {
-        lazy.log.error(
-          `AppUpdatePin must not be earlier than '${earliestPinMajorVersion}.${earliestPinMinorVersion}.'.`
-        );
-        return false;
-      }
-
-      if (pinParts.length) {
-        const pinMinorVersionStr = pinParts.shift();
-        if (!pinMinorVersionStr.length) {
-          lazy.log.error("AppUpdatePin's minor version is empty.");
-          return false;
-        }
-        if (!/^\d+$/.test(pinMinorVersionStr)) {
-          lazy.log.error(
-            "AppUpdatePin's minor version contains a non-numeric character."
-          );
-          return false;
-        }
-        if (/^0\d/.test(pinMinorVersionStr)) {
-          lazy.log.error("AppUpdatePin's minor version contains a leading 0.");
-          return false;
-        }
-        const pinMinorVersionInt = parseInt(pinMinorVersionStr, 10);
-        if (isNaN(pinMinorVersionInt)) {
-          lazy.log.error(
-            "AppUpdatePin's minor version could not be parsed to an integer."
-          );
-          return false;
-        }
-        if (
-          pinMajorVersionInt == earliestPinMajorVersion &&
-          pinMinorVersionInt < earliestPinMinorVersion
-        ) {
-          lazy.log.error(
-            `AppUpdatePin must not be earlier than '${earliestPinMajorVersion}.${earliestPinMinorVersion}.'.`
-          );
-          return false;
-        }
-      }
-
-      return true;
-    },
-    // No additional implementation needed here. UpdateService.sys.mjs will check
-    // for this policy directly when determining the update URL.
-  },
-
-  AppUpdateURL: {
-    // No implementation needed here. UpdateService.sys.mjs will check for this
-    // policy directly when determining the update URL.
   },
 
   Authentication: {
@@ -429,30 +252,6 @@ export var Policies = {
     },
   },
 
-#ifdef MOZ_FORM_AUTOFILL
-  AutofillAddressEnabled: {
-    onBeforeAddons(manager, param) {
-      lazy.PoliciesUtils.setAndLockPref(
-        "extensions.formautofill.addresses.enabled",
-        param
-      );
-    },
-  },
-#endif
-
-
-#ifdef MOZ_FORM_AUTOFILL
-  AutofillCreditCardEnabled: {
-    onBeforeAddons(manager, param) {
-      lazy.PoliciesUtils.setAndLockPref(
-        "extensions.formautofill.creditCards.enabled",
-        param
-      );
-    },
-  },
-#endif
-
-
   AutoLaunchProtocolsFromOrigins: {
     onBeforeAddons(manager, param) {
       for (const info of param) {
@@ -460,16 +259,6 @@ export var Policies = {
           `open-protocol-handler^${info.protocol}`,
           info.allowed_origins
         );
-      }
-    },
-  },
-
-  BackgroundAppUpdate: {
-    onBeforeAddons(manager, param) {
-      if (param) {
-        manager.disallowFeature("app-background-update-off");
-      } else {
-        manager.disallowFeature("app-background-update-on");
       }
     },
   },
@@ -762,185 +551,6 @@ export var Policies = {
     // Queried directly by ContextualIdentityService.sys.mjs
   },
 
-#ifdef MOZ_CONTENT_ANALYSIS
-  ContentAnalysis: {
-    onBeforeAddons(manager, param) {
-      // For security reasons, all of the Content Analysis related prefs should be locked in
-      // this method, even if the values aren't specified in Enterprise Policies.
-      lazy.PoliciesUtils.setPrefIfPresentAndLock(
-        param,
-        "PipePathName",
-        "browser.contentanalysis.pipe_path_name"
-      );
-      if ("AgentTimeout" in param) {
-        if (!Number.isInteger(param.AgentTimeout)) {
-          lazy.log.error(
-            `Non-integer value for AgentTimeout: ${param.AgentTimeout}`
-          );
-        } else {
-          lazy.PoliciesUtils.setAndLockPref(
-            "browser.contentanalysis.agent_timeout",
-            param.AgentTimeout
-          );
-        }
-      } else {
-        Services.prefs.lockPref("browser.contentanalysis.agent_timeout");
-      }
-      lazy.PoliciesUtils.setPrefIfPresentAndLock(
-        param,
-        "AllowUrlRegexList",
-        "browser.contentanalysis.allow_url_regex_list"
-      );
-      lazy.PoliciesUtils.setPrefIfPresentAndLock(
-        param,
-        "DenyUrlRegexList",
-        "browser.contentanalysis.deny_url_regex_list"
-      );
-      lazy.PoliciesUtils.setPrefIfPresentAndLock(
-        param,
-        "AgentName",
-        "browser.contentanalysis.agent_name"
-      );
-      lazy.PoliciesUtils.setPrefIfPresentAndLock(
-        param,
-        "ClientSignature",
-        "browser.contentanalysis.client_signature"
-      );
-      lazy.PoliciesUtils.setPrefIfPresentAndLock(
-        param,
-        "MaxConnectionsCount",
-        "browser.contentanalysis.max_connections"
-      );
-      const resultPrefs = [
-        ["DefaultResult", "default_result"],
-        ["TimeoutResult", "timeout_result"],
-      ];
-      for (const pref of resultPrefs) {
-        if (pref[0] in param) {
-          if (
-            !Number.isInteger(param[pref[0]]) ||
-            param[pref[0]] < 0 ||
-            param[pref[0]] > 2
-          ) {
-            lazy.log.error(
-              `Non-integer or out of range value for ${pref[0]}: ${param[pref[0]]}`
-            );
-            Services.prefs.lockPref(`browser.contentanalysis.${pref[1]}`);
-          } else {
-            lazy.PoliciesUtils.setAndLockPref(
-              `browser.contentanalysis.${pref[1]}`,
-              param[pref[0]]
-            );
-          }
-        } else {
-          Services.prefs.lockPref(`browser.contentanalysis.${pref[1]}`);
-        }
-      }
-      const boolPrefs = [
-        ["IsPerUser", "is_per_user"],
-        ["ShowBlockedResult", "show_blocked_result"],
-        ["BypassForSameTabOperations", "bypass_for_same_tab_operations"],
-      ];
-      for (const pref of boolPrefs) {
-        if (pref[0] in param) {
-          lazy.PoliciesUtils.setAndLockPref(
-            `browser.contentanalysis.${pref[1]}`,
-            !!param[pref[0]]
-          );
-        } else {
-          Services.prefs.lockPref(`browser.contentanalysis.${pref[1]}`);
-        }
-      }
-      // The third element is the value to use when InterceptionPoints is
-      // present but this interception point is not mentioned in it.  It is
-      // true for everything that predates per-entry defaults; new
-      // interception points that are off by default must use false here so
-      // that policy files written before they existed don't silently opt in,
-      // and similarly we should not change any of these values to avoid
-      // changing existing clients.
-      const interceptionPointPrefs = [
-        ["Clipboard", "clipboard", true],
-        ["ClipboardCopy", "clipboard_copy", false],
-        ["Download", "download", true],
-        ["DragAndDrop", "drag_and_drop", true],
-        ["FileUpload", "file_upload", true],
-        ["Print", "print", true],
-      ];
-      if ("InterceptionPoints" in param) {
-        for (const pref of interceptionPointPrefs) {
-          let value = pref[2];
-          if (pref[0] in param.InterceptionPoints) {
-            if ("Enabled" in param.InterceptionPoints[pref[0]]) {
-              value = !!param.InterceptionPoints[pref[0]].Enabled;
-            }
-          }
-          lazy.PoliciesUtils.setAndLockPref(
-            `browser.contentanalysis.interception_point.${pref[1]}.enabled`,
-            value
-          );
-        }
-      } else {
-        for (const pref of interceptionPointPrefs) {
-          Services.prefs.lockPref(
-            `browser.contentanalysis.interception_point.${pref[1]}.enabled`
-          );
-        }
-      }
-      const plainTextOnlyPrefs = [
-        ["Clipboard", "clipboard"],
-        ["ClipboardCopy", "clipboard_copy"],
-        ["DragAndDrop", "drag_and_drop"],
-      ];
-      if ("InterceptionPoints" in param) {
-        for (const pref of plainTextOnlyPrefs) {
-          // Need to set and lock this value even if the enterprise
-          // policy isn't set so users can't change it
-          let value = true;
-          if (pref[0] in param.InterceptionPoints) {
-            if ("PlainTextOnly" in param.InterceptionPoints[pref[0]]) {
-              value = !!param.InterceptionPoints[pref[0]].PlainTextOnly;
-            }
-          }
-          lazy.PoliciesUtils.setAndLockPref(
-            `browser.contentanalysis.interception_point.${pref[1]}.plain_text_only`,
-            value
-          );
-        }
-      } else {
-        for (const pref of plainTextOnlyPrefs) {
-          Services.prefs.lockPref(
-            `browser.contentanalysis.interception_point.${pref[1]}.plain_text_only`
-          );
-        }
-      }
-      if ("Enabled" in param) {
-        const enabled = !!param.Enabled;
-        lazy.PoliciesUtils.setAndLockPref(
-          "browser.contentanalysis.enabled",
-          enabled
-        );
-        const ca = Cc["@mozilla.org/contentanalysis;1"].getService(
-          Ci.nsIContentAnalysis
-        );
-        ca.isSetByEnterprisePolicy = true;
-      } else {
-        // Probably not strictly necessary, but let's lock everything
-        // to be consistent.
-        Services.prefs.lockPref("browser.contentanalysis.enabled");
-      }
-      // This will eventually be set by policy.
-      lazy.PoliciesUtils.setAndLockPref(
-        "browser.contentanalysis.use_wasm_backend",
-        false
-      );
-      lazy.PoliciesUtils.setAndLockPref(
-        "browser.contentanalysis.wasm_module_extension_require_signature",
-        true
-      );
-    },
-  },
-#endif
-
   Cookies: {
     onBeforeUIStartup(manager, param) {
       lazy.addAllowDenyPermissions("cookie", param.Allow, param.Block);
@@ -1127,69 +737,6 @@ export var Policies = {
     },
   },
 
-  DisableAccounts: {
-    onBeforeAddons(manager, param) {
-      if (param) {
-        lazy.PoliciesUtils.setAndLockPref("identity.fxaccounts.enabled", false);
-        lazy.PoliciesUtils.setAndLockPref(
-          "browser.aboutwelcome.enabled",
-          false
-        );
-      }
-    },
-  },
-
-  DisableAppUpdate: {
-    onBeforeAddons(manager, param) {
-      if (param) {
-        manager.disallowFeature("appUpdate");
-      }
-    },
-  },
-
-#ifdef MOZ_PDFJS
-  DisableBuiltinPDFViewer: {
-    onBeforeAddons(manager, param) {
-      const policies = Services.policies.getActivePolicies();
-      if (
-        policies.Handlers?.mimeTypes?.["application/pdf"] ||
-        policies.Handlers?.extensions?.pdf
-      ) {
-        // If there is an existing Handlers policy modifying PDF behavior,
-        // don't do anything.
-        return;
-      }
-      if (!param) {
-        // Ensure PDF.js is not blocked by the pref (no UI exists for this pref).
-        Services.prefs.clearUserPref("pdfjs.disabled");
-        // Only set handleInternally once per policy value; don't override the
-        // user's handler choice on every subsequent startup.
-        lazy.runOncePerModification("disableBuiltinPDFViewer", "false", () => {
-          const pdfMIMEInfo = lazy.gMIMEService.getFromTypeAndExtension(
-            "application/pdf",
-            "pdf"
-          );
-          lazy.processMIMEInfo(
-            { action: "handleInternally" },
-            pdfMIMEInfo,
-            "DisableBuiltinPDFViewer"
-          );
-        });
-        return;
-      }
-      const pdfMIMEInfo = lazy.gMIMEService.getFromTypeAndExtension(
-        "application/pdf",
-        "pdf"
-      );
-      lazy.processMIMEInfo(
-        { action: "useSystemDefault" },
-        pdfMIMEInfo,
-        "DisableBuiltinPDFViewer"
-      );
-    },
-  },
-#endif
-
   DisabledCiphers: {
     onBeforeAddons(manager, param) {
       const cipherPrefs = {
@@ -1232,12 +779,6 @@ export var Policies = {
     },
   },
 
-  DisableDefaultBrowserAgent: {
-    // The implementation of this policy is in the default browser agent itself
-    // (/toolkit/mozapps/defaultagent); we need an entry for it here so that it
-    // shows up in about:policies as a real policy and not as an error.
-  },
-
   DisableDeveloperTools: {
     onBeforeAddons(manager, param) {
       if (param) {
@@ -1273,23 +814,6 @@ export var Policies = {
     onBeforeUIStartup(manager, param) {
       if (param) {
         manager.disallowFeature("feedbackCommands");
-      }
-    },
-  },
-
-  DisableFirefoxAccounts: {
-    onBeforeAddons(manager, param) {
-      // If DisableAccounts is set, let it take precedence.
-      if ("DisableAccounts" in manager.getActivePolicies()) {
-        return;
-      }
-
-      if (param) {
-        lazy.PoliciesUtils.setAndLockPref("identity.fxaccounts.enabled", false);
-        lazy.PoliciesUtils.setAndLockPref(
-          "browser.aboutwelcome.enabled",
-          false
-        );
       }
     },
   },
@@ -1337,22 +861,6 @@ export var Policies = {
     },
   },
 
-  DisableLaunchOnLogin: {
-    onBeforeAddons(manager, param) {
-      if (!param) {
-        return;
-      }
-      manager.disallowFeature("launchOnLogin");
-      lazy.PoliciesUtils.setAndLockPref(
-        "browser.startup.windowsLaunchOnLogin.enabled",
-        false
-      );
-      lazy.LaunchOnLogin.disable();
-    },
-  },
-
-  DisableMacOSUserPolicies: {},
-
   DisableMasterPasswordCreation: {
     onBeforeUIStartup(manager, param) {
       if (param) {
@@ -1360,21 +868,6 @@ export var Policies = {
       }
     },
   },
-
-#ifdef MOZ_PASSWORD_MANAGER
-  DisablePasswordReveal: {
-    onBeforeUIStartup(manager, param) {
-      if (param) {
-        manager.disallowFeature("passwordReveal");
-        lazy.PoliciesUtils.setAndLockPref(
-          "layout.forms.reveal-password-button.enabled",
-          false
-        );
-      }
-    },
-  },
-#endif
-
 
   DisablePrivateBrowsing: {
     onBeforeAddons(manager, param) {
@@ -1492,14 +985,6 @@ export var Policies = {
     },
   },
 
-  DisableThirdPartyModuleBlocking: {
-    onBeforeUIStartup(manager, param) {
-      if (param) {
-        manager.disallowFeature("thirdPartyModuleBlocking");
-      }
-    },
-  },
-
   DisplayBookmarksToolbar: {
     onBeforeUIStartup(manager, param) {
       let visibility;
@@ -1569,44 +1054,6 @@ export var Policies = {
           value ? "" : "-moz-missing\n"
         );
         manager.disallowFeature("hideShowMenuBar");
-      }
-    },
-  },
-
-  DNSOverHTTPS: {
-    onBeforeAddons(manager, param) {
-      if (
-        Services.prefs.prefIsLocked("network.trr.mode") &&
-        Services.prefs.getIntPref("network.trr.mode", 0) ==
-          Ci.nsIDNSService.MODE_TRROFF
-      ) {
-        return;
-      }
-      if ("Enabled" in param) {
-        let mode = param.Enabled ? 2 : 5;
-        // Fallback only matters if DOH is enabled.
-        if (param.Fallback === false) {
-          mode = 3;
-        }
-        lazy.PoliciesUtils.setDefaultPref(
-          "network.trr.mode",
-          mode,
-          param.Locked
-        );
-      }
-      if ("ProviderURL" in param) {
-        lazy.PoliciesUtils.setDefaultPref(
-          "network.trr.uri",
-          param.ProviderURL.href,
-          param.Locked
-        );
-      }
-      if ("ExcludedDomains" in param) {
-        lazy.PoliciesUtils.setDefaultPref(
-          "network.trr.excluded-domains",
-          param.ExcludedDomains.join(","),
-          param.Locked
-        );
       }
     },
   },
@@ -1863,19 +1310,7 @@ export var Policies = {
         ) {
           blockAllExtensions = true;
           // Turn off discovery pane in about:addons
-#ifdef MOZ_ADDON_RECOMMENDATIONS
-          lazy.PoliciesUtils.setAndLockPref(
-            "extensions.getAddons.showPane",
-            false
-          );
-#endif
           // Turn off recommendations
-#ifdef MOZ_ADDON_RECOMMENDATIONS
-          lazy.PoliciesUtils.setAndLockPref(
-            "extensions.htmlaboutaddons.recommendations.enabled",
-            false
-          );
-#endif
           manager.disallowFeature("installTemporaryAddon");
         }
         if ("restricted_domains" in extensionSettings["*"]) {
@@ -2047,197 +1482,6 @@ export var Policies = {
     onBeforeAddons(manager, param) {
       if (!param) {
         lazy.PoliciesUtils.setAndLockPref("extensions.update.enabled", param);
-      }
-    },
-  },
-
-  FirefoxHome: {
-    onBeforeAddons(manager, param) {
-      if ("Search" in param) {
-        lazy.PoliciesUtils.setDefaultPref(
-          "browser.newtabpage.activity-stream.showSearch",
-          param.Search,
-          param.Locked
-        );
-      }
-      if ("Weather" in param) {
-        lazy.PoliciesUtils.setDefaultPref(
-          "browser.newtabpage.activity-stream.showWeather",
-          param.Weather,
-          param.Locked
-        );
-        // The Nova layout (enabled by default) binds the weather toggle to a
-        // different pref, so set it too.
-        lazy.PoliciesUtils.setDefaultPref(
-          "browser.newtabpage.activity-stream.widgets.weather.enabled",
-          param.Weather,
-          param.Locked
-        );
-      }
-      if ("TopSites" in param) {
-        lazy.PoliciesUtils.setDefaultPref(
-          "browser.newtabpage.activity-stream.feeds.topsites",
-          param.TopSites,
-          param.Locked
-        );
-      }
-      if ("SponsoredTopSites" in param) {
-        lazy.PoliciesUtils.setDefaultPref(
-          "browser.newtabpage.activity-stream.showSponsoredTopSites",
-          param.SponsoredTopSites,
-          param.Locked
-        );
-      }
-      if ("Highlights" in param) {
-        lazy.PoliciesUtils.setDefaultPref(
-          "browser.newtabpage.activity-stream.feeds.section.highlights",
-          param.Highlights,
-          param.Locked
-        );
-      }
-      if ("Pocket" in param) {
-        lazy.PoliciesUtils.setDefaultPref(
-          "browser.newtabpage.activity-stream.feeds.section.topstories",
-          param.Pocket,
-          param.Locked
-        );
-      }
-      if ("Stories" in param) {
-        lazy.PoliciesUtils.setDefaultPref(
-          "browser.newtabpage.activity-stream.feeds.section.topstories",
-          param.Stories,
-          param.Locked
-        );
-      }
-      if ("SponsoredPocket" in param) {
-        lazy.PoliciesUtils.setDefaultPref(
-          "browser.newtabpage.activity-stream.showSponsored",
-          param.SponsoredPocket,
-          param.Locked
-        );
-      }
-      if ("SponsoredStories" in param) {
-        lazy.PoliciesUtils.setDefaultPref(
-          "browser.newtabpage.activity-stream.showSponsored",
-          param.SponsoredStories,
-          param.Locked
-        );
-      }
-      // The "Support Firefox" toggle in the settings UI is a parent control for
-      // the two sponsored child settings. When both are locked by policy, lock
-      // it to their combined value so it can't be toggled to no effect.
-      if (
-        param.Locked &&
-        "SponsoredTopSites" in param &&
-        "SponsoredStories" in param
-      ) {
-        lazy.PoliciesUtils.setDefaultPref(
-          "browser.newtabpage.activity-stream.showSponsoredCheckboxes",
-          param.SponsoredTopSites || param.SponsoredStories,
-          param.Locked
-        );
-      }
-      if (param.Widgets) {
-        if ("Enabled" in param.Widgets) {
-          lazy.PoliciesUtils.setDefaultPref(
-            "browser.newtabpage.activity-stream.widgets.enabled",
-            param.Widgets.Enabled,
-            param.Locked
-          );
-        }
-        // Blocked always locks, regardless of the Locked property: the lock is
-        // what blocks the widget, and it is enough on its own whatever the
-        // widget's system pref is set to. IDs aren't validated, so one policy
-        // file stays valid across versions that add or remove widgets.
-        for (const id of param.Widgets.Blocked ?? []) {
-          lazy.PoliciesUtils.setDefaultPref(
-            `browser.newtabpage.activity-stream.widgets.${id}.enabled`,
-            false,
-            true
-          );
-        }
-      }
-    },
-  },
-
-#ifdef MOZ_QUICKSUGGEST
-  FirefoxSuggest: {
-    onBeforeAddons(manager, param) {
-      (async () => {
-        await lazy.QuickSuggest.initPromise;
-        if ("WebSuggestions" in param) {
-          lazy.PoliciesUtils.setDefaultPref(
-            "browser.urlbar.suggest.quicksuggest.all",
-            param.WebSuggestions,
-            param.Locked
-          );
-        }
-        if ("SponsoredSuggestions" in param) {
-          lazy.PoliciesUtils.setDefaultPref(
-            "browser.urlbar.suggest.quicksuggest.sponsored",
-            param.SponsoredSuggestions,
-            param.Locked
-          );
-        }
-        // `ImproveSuggest` is deprecated and replaced with `OnlineEnabled`.
-        if ("OnlineEnabled" in param || "ImproveSuggest" in param) {
-          lazy.PoliciesUtils.setDefaultPref(
-            "browser.urlbar.quicksuggest.online.enabled",
-            param.OnlineEnabled ?? param.ImproveSuggest,
-            param.Locked
-          );
-        }
-      })();
-    },
-  },
-
-#endif
-
-  GenerativeAI: {
-    onBeforeAddons(manager, param) {
-      const policies = Services.policies.getActivePolicies();
-      if (policies.AIControls) {
-        lazy.log.warn("Ignoring GenerativeAI policy in favor of AIControls");
-        return;
-      }
-
-      const defaultValue = "Enabled" in param ? param.Enabled : undefined;
-
-      const features = [
-        [
-          "Chatbot",
-          ["browser.ml.chat.enabled", "browser.ml.chat.page"],
-          "browser.ai.control.sidebarChatbot",
-        ],
-        [
-          "LinkPreviews",
-          ["browser.ml.linkPreview.optin"],
-          "browser.ai.control.linkPreviewKeyPoints",
-        ],
-        [
-          "SmartWindow",
-          ["browser.smartwindow.enabled"],
-          "browser.ai.control.smartWindow",
-        ],
-        [
-          "TabGroups",
-          ["browser.tabs.groups.smart.userEnabled"],
-          "browser.ai.control.smartTabGroups",
-        ],
-      ];
-
-      for (const [key, prefs, aiControlPref] of features) {
-        const value = key in param ? param[key] : defaultValue;
-        if (value !== undefined) {
-          for (const pref of prefs) {
-            lazy.PoliciesUtils.setDefaultPref(pref, value, param.Locked);
-          }
-          lazy.PoliciesUtils.setDefaultPref(
-            aiControlPref,
-            value ? "enabled" : "blocked",
-            param.Locked
-          );
-        }
       }
     },
   },
@@ -2468,37 +1712,10 @@ export var Policies = {
             "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features",
             false
           );
-#ifdef MOZ_ADDON_RECOMMENDATIONS
-          lazy.PoliciesUtils.setAndLockPref(
-            "extensions.getAddons.showPane",
-            false
-          );
-#endif
-#ifdef MOZ_ADDON_RECOMMENDATIONS
-          lazy.PoliciesUtils.setAndLockPref(
-            "extensions.htmlaboutaddons.recommendations.enabled",
-            false
-          );
-#endif
           manager.disallowFeature("xpinstall");
         }
       }
     },
-  },
-
-  IPProtectionAvailable: {
-    onBeforeAddons(manager, param) {
-      if (!param) {
-        lazy.PoliciesUtils.setAndLockPref(
-          "browser.ipProtection.enabled",
-          false
-        );
-      }
-    },
-  },
-
-  LegacyProfiles: {
-    // Handled in nsToolkitProfileService.cpp (Windows only)
   },
 
   LegacySameSiteCookieBehaviorEnabled: {
@@ -2598,23 +1815,6 @@ export var Policies = {
 
   ManagedBookmarks: {},
 
-  ManualAppUpdateOnly: {
-    onBeforeAddons(manager, param) {
-      if (param) {
-        manager.disallowFeature("autoAppUpdateChecking");
-      }
-    },
-  },
-
-  MicrosoftEntraSSO: {
-    onBeforeAddons(manager, param) {
-      lazy.PoliciesUtils.setAndLockPref(
-        "network.http.microsoft-entra-sso.enabled",
-        param
-      );
-    },
-  },
-
   NetworkPrediction: {
     onBeforeAddons(manager, param) {
       lazy.PoliciesUtils.setAndLockPref("network.dns.disablePrefetch", !param);
@@ -2639,35 +1839,6 @@ export var Policies = {
     },
   },
 
-#ifdef MOZ_PASSWORD_MANAGER
-  OfferToSaveLogins: {
-    onBeforeUIStartup(manager, param) {
-      lazy.PoliciesUtils.setAndLockPref("signon.rememberSignons", param);
-      lazy.PoliciesUtils.setAndLockPref(
-        "services.passwordSavingEnabled",
-        param
-      );
-    },
-  },
-#endif
-
-
-#ifdef MOZ_PASSWORD_MANAGER
-  OfferToSaveLoginsDefault: {
-    onBeforeUIStartup(manager, param) {
-      const policies = Services.policies.getActivePolicies();
-      if ("OfferToSaveLogins" in policies) {
-        lazy.log.error(
-          `OfferToSaveLoginsDefault ignored because OfferToSaveLogins is present.`
-        );
-      } else {
-        lazy.PoliciesUtils.setDefaultPref("signon.rememberSignons", param);
-      }
-    },
-  },
-#endif
-
-
   OverrideFirstRunPage: {
     onProfileAfterChange(manager, param) {
       const url = param ? param : "";
@@ -2675,62 +1846,6 @@ export var Policies = {
       lazy.PoliciesUtils.setAndLockPref("browser.aboutwelcome.enabled", false);
     },
   },
-
-  OverridePostUpdatePage: {
-    onProfileAfterChange(manager, param) {
-      const url = param ? param.href : "";
-      lazy.PoliciesUtils.setAndLockPref("startup.homepage_override_url", url);
-      // The pref startup.homepage_override_url is only used
-      // as a fallback when the update.xml file hasn't provided
-      // a specific post-update URL.
-      manager.disallowFeature("postUpdateCustomPage");
-    },
-  },
-
-#ifdef MOZ_PASSWORD_MANAGER
-  PasswordManagerEnabled: {
-    onBeforeUIStartup(manager, param) {
-      if (!param) {
-        lazy.blockAboutPage(manager, "about:logins", true);
-        lazy.PoliciesUtils.setAndLockPref(
-          "pref.privacy.disable_button.view_passwords",
-          true
-        );
-        lazy.PoliciesUtils.setAndLockPref(
-          "browser.contextual-password-manager.enabled",
-          false
-        );
-      }
-      lazy.PoliciesUtils.setAndLockPref("signon.rememberSignons", param);
-    },
-  },
-#endif
-
-
-#ifdef MOZ_PASSWORD_MANAGER
-  PasswordManagerExceptions: {
-    onBeforeUIStartup(manager, param) {
-      lazy.addAllowDenyPermissions("login-saving", null, param);
-    },
-  },
-#endif
-
-
-#ifdef MOZ_PDFJS
-  PDFjs: {
-    onBeforeAddons(manager, param) {
-      if ("Enabled" in param) {
-        lazy.PoliciesUtils.setAndLockPref("pdfjs.disabled", !param.Enabled);
-      }
-      if ("EnablePermissions" in param) {
-        lazy.PoliciesUtils.setAndLockPref(
-          "pdfjs.enablePermissions",
-          param.EnablePermissions
-        );
-      }
-    },
-  },
-#endif
 
   Permissions: {
     onBeforeUIStartup(manager, param) {
@@ -2900,7 +2015,6 @@ export var Policies = {
         "mathml.disabled",
         "media.",
         "network.",
-        "pdfjs.",
         "places.",
         "pref.",
         "print.",
@@ -3134,45 +2248,6 @@ export var Policies = {
       );
     },
   },
-
-#if defined(MOZ_UPDATER) && defined(MOZ_BROWSER_MESSAGING)
-  RelaunchRequired: {
-    onBeforeUIStartup(_manager, param) {
-      let notificationPeriodHours = 24;
-      const restartTimeOfDay = { Hour: 12, Minute: 0 };
-      if (
-        typeof param.NotificationPeriodHours === "number" &&
-        param.NotificationPeriodHours >= 0
-      ) {
-        notificationPeriodHours = param.NotificationPeriodHours;
-      }
-      if (typeof param.RestartTimeOfDay === "object") {
-        try {
-          const timeOfDay = Temporal.PlainTime.from({
-            hour: param.RestartTimeOfDay.Hour,
-            minute: param.RestartTimeOfDay.Minute,
-          });
-          // Looks like it's a valid time.
-          restartTimeOfDay.Hour = timeOfDay.hour;
-          restartTimeOfDay.Minute = timeOfDay.minute;
-        } catch (ex) {
-          lazy.reportFailure(
-            "RelaunchRequired",
-            "Incorrect format for RestartTimeOfDay"
-          );
-        }
-      }
-      lazy.PoliciesUtils.setAndLockPref(
-        "app.update.compulsory_restart",
-        JSON.stringify({
-          NotificationPeriodHours: notificationPeriodHours,
-          RestartTimeOfDay: restartTimeOfDay,
-        })
-      );
-    },
-  },
-#endif
-
 
   RequestedLocales: {
     onBeforeAddons(manager, param) {
@@ -3910,23 +2985,6 @@ export var Policies = {
     },
   },
 
-  TranslateEnabled: {
-    onBeforeAddons(manager, param) {
-      const policies = Services.policies.getActivePolicies();
-      if (policies.AIControls?.Translations || policies.AIControls?.Default) {
-        lazy.log.warn(
-          "Ignoring TranslateEnabled policy in favor of AIControls"
-        );
-        return;
-      }
-      lazy.PoliciesUtils.setAndLockPref("browser.translations.enable", param);
-      lazy.PoliciesUtils.setAndLockPref(
-        "browser.ai.control.translations",
-        param ? "enabled" : "blocked"
-      );
-    },
-  },
-
   UserMessaging: {
     onBeforeAddons(manager, param) {
       if ("ExtensionRecommendations" in param) {
@@ -3942,24 +3000,6 @@ export var Policies = {
           param.FeatureRecommendations,
           param.Locked
         );
-
-        // We use the mostRecentTargetLanguages pref to control the
-        // translations panel intro. Setting a language value simulates a
-        // first translation, which skips the intro panel for users with
-        // FeatureRecommendations disabled.
-        const topWebPreferredLanguage = Services.locale.acceptLanguages
-          .split(",")[0]
-          .trim();
-
-        const preferredLanguage = topWebPreferredLanguage.length
-          ? topWebPreferredLanguage
-          : Services.locale.appLocaleAsBCP47;
-
-        lazy.PoliciesUtils.setDefaultPref(
-          "browser.translations.mostRecentTargetLanguages",
-          param.FeatureRecommendations ? "" : preferredLanguage,
-          param.Locked
-        );
       }
       if ("UrlbarInterventions" in param && !param.UrlbarInterventions) {
         manager.disallowFeature("urlbarinterventions");
@@ -3971,15 +3011,6 @@ export var Policies = {
           param.Locked
         );
       }
-#ifdef MOZ_MORE_FROM_MOZILLA
-      if ("MoreFromMozilla" in param) {
-        lazy.PoliciesUtils.setDefaultPref(
-          "browser.preferences.moreFromMozilla",
-          param.MoreFromMozilla,
-          param.Locked
-        );
-      }
-#endif
       if ("FirefoxLabs" in param && !param.FirefoxLabs) {
         manager.disallowFeature("FirefoxLabs");
       }
@@ -4004,15 +3035,6 @@ export var Policies = {
   WebsiteFilter: {
     onBeforeUIStartup(manager, param) {
       lazy.WebsiteFilter.init(param.Block || [], param.Exceptions || []);
-    },
-  },
-
-  WindowsSSO: {
-    onBeforeAddons(manager, param) {
-      lazy.PoliciesUtils.setAndLockPref(
-        "network.http.windows-sso.enabled",
-        param
-      );
     },
   },
 

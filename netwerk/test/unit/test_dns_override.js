@@ -45,16 +45,20 @@ class Listener {
 }
 Listener.prototype.QueryInterface = ChromeUtils.generateQI(["nsIDNSListener"]);
 
+let nativeDNS;
+
 const DOMAIN = "example.org";
 const OTHER = "example.com";
 
 add_setup(async function setup() {
-  trr_test_setup();
+  nativeDNS = await setupNativeDNS();
+  Services.prefs.setBoolPref("network.dns.native-is-localhost", true);
   // For canon-name flags
   Services.prefs.setBoolPref("network.dns.always_ai_canonname", false);
 
-  registerCleanupFunction(async () => {
-    trr_clear_prefs();
+  registerCleanupFunction(() => {
+    Services.prefs.clearUserPref("network.dns.always_ai_canonname");
+    Services.prefs.clearUserPref("network.dns.native-is-localhost");
   });
 });
 
@@ -88,14 +92,14 @@ add_task(async function test_ipv4() {
     DOMAIN,
     Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
     0,
-    null,
+    -1,
     listener,
     mainThread,
     defaultOriginAttributes
   );
   Assert.equal(await listener.firstAddress(), "1.2.3.4");
 
-  Services.dns.clearCache(false);
+  Services.dns.clearCache();
   override.clearOverrides();
 });
 
@@ -106,14 +110,14 @@ add_task(async function test_ipv6() {
     DOMAIN,
     Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
     0,
-    null,
+    -1,
     listener,
     mainThread,
     defaultOriginAttributes
   );
   Assert.equal(await listener.firstAddress(), "fe80::6a99:9b2b:6ccc:6e1b");
 
-  Services.dns.clearCache(false);
+  Services.dns.clearCache();
   override.clearOverrides();
 });
 
@@ -124,14 +128,14 @@ add_task(async function test_clearOverrides() {
     DOMAIN,
     Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
     0,
-    null,
+    -1,
     listener,
     mainThread,
     defaultOriginAttributes
   );
   Assert.equal(await listener.firstAddress(), "1.2.3.4");
 
-  Services.dns.clearCache(false);
+  Services.dns.clearCache();
   override.clearOverrides();
 
   listener = new Listener();
@@ -139,7 +143,7 @@ add_task(async function test_clearOverrides() {
     DOMAIN,
     Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
     0,
-    null,
+    -1,
     listener,
     mainThread,
     defaultOriginAttributes
@@ -147,7 +151,7 @@ add_task(async function test_clearOverrides() {
   Assert.notEqual(await listener.firstAddress(), "1.2.3.4");
 
   await new Promise(resolve => do_timeout(1000, resolve));
-  Services.dns.clearCache(false);
+  Services.dns.clearCache();
   override.clearOverrides();
 });
 
@@ -160,7 +164,7 @@ add_task(async function test_clearHostOverride() {
     DOMAIN,
     Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
     0,
-    null,
+    -1,
     listener,
     mainThread,
     defaultOriginAttributes
@@ -173,7 +177,7 @@ add_task(async function test_clearHostOverride() {
     OTHER,
     Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
     0,
-    null,
+    -1,
     listener,
     mainThread,
     defaultOriginAttributes
@@ -188,7 +192,7 @@ add_task(async function test_clearHostOverride() {
   // If the next task ever starts failing, with an IP that is not in this
   // file, then likely the timeout is too small.
   await new Promise(resolve => do_timeout(1000, resolve));
-  Services.dns.clearCache(false);
+  Services.dns.clearCache();
   override.clearOverrides();
 });
 
@@ -202,7 +206,7 @@ add_task(async function test_multiple_IPs() {
     DOMAIN,
     Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
     0,
-    null,
+    -1,
     listener,
     mainThread,
     defaultOriginAttributes
@@ -214,7 +218,7 @@ add_task(async function test_multiple_IPs() {
     "fe80::6a99:9b2b:6ccc:6e1b",
   ]);
 
-  Services.dns.clearCache(false);
+  Services.dns.clearCache();
   override.clearOverrides();
 });
 
@@ -228,7 +232,7 @@ add_task(async function test_address_family_flags() {
     DOMAIN,
     Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
     Ci.nsIDNSService.RESOLVE_DISABLE_IPV4,
-    null,
+    -1,
     listener,
     mainThread,
     defaultOriginAttributes
@@ -243,14 +247,14 @@ add_task(async function test_address_family_flags() {
     DOMAIN,
     Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
     Ci.nsIDNSService.RESOLVE_DISABLE_IPV6,
-    null,
+    -1,
     listener,
     mainThread,
     defaultOriginAttributes
   );
   Assert.deepEqual(await listener.addresses(), ["2.2.2.2", "1.1.1.1"]);
 
-  Services.dns.clearCache(false);
+  Services.dns.clearCache();
   override.clearOverrides();
 });
 
@@ -261,7 +265,7 @@ add_task(async function test_cname_flag() {
     DOMAIN,
     Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
     0,
-    null,
+    -1,
     listener,
     mainThread,
     defaultOriginAttributes
@@ -280,7 +284,7 @@ add_task(async function test_cname_flag() {
     DOMAIN,
     Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
     Ci.nsIDNSService.RESOLVE_CANONICAL_NAME,
-    null,
+    -1,
     listener,
     mainThread,
     defaultOriginAttributes
@@ -290,7 +294,7 @@ add_task(async function test_cname_flag() {
   Assert.equal(inRecord.canonicalName, DOMAIN, "No canonical name specified");
   Assert.equal(inRecord.getNextAddrAsString(), "2.2.2.2");
 
-  Services.dns.clearCache(false);
+  Services.dns.clearCache();
   override.clearOverrides();
 
   override.addIPOverride(DOMAIN, "2.2.2.2");
@@ -300,7 +304,7 @@ add_task(async function test_cname_flag() {
     DOMAIN,
     Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
     Ci.nsIDNSService.RESOLVE_CANONICAL_NAME,
-    null,
+    -1,
     listener,
     mainThread,
     defaultOriginAttributes
@@ -310,7 +314,7 @@ add_task(async function test_cname_flag() {
   Assert.equal(inRecord.canonicalName, OTHER, "Must have correct CNAME");
   Assert.equal(inRecord.getNextAddrAsString(), "2.2.2.2");
 
-  Services.dns.clearCache(false);
+  Services.dns.clearCache();
   override.clearOverrides();
 });
 
@@ -321,7 +325,7 @@ add_task(async function test_nxdomain() {
     DOMAIN,
     Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
     Ci.nsIDNSService.RESOLVE_CANONICAL_NAME,
-    null,
+    -1,
     listener,
     mainThread,
     defaultOriginAttributes
@@ -331,100 +335,54 @@ add_task(async function test_nxdomain() {
   equal(inStatus, Cr.NS_ERROR_UNKNOWN_HOST);
 });
 
-function makeChan(url) {
-  let chan = NetUtil.newChannel({
-    uri: url,
-    loadUsingSystemPrincipal: true,
-    contentPolicyType: Ci.nsIContentPolicy.TYPE_DOCUMENT,
-  }).QueryInterface(Ci.nsIHttpChannel);
-  return chan;
-}
-
-function channelOpenPromise(chan, flags) {
-  return new Promise(resolve => {
-    function finish(req, buffer) {
-      resolve([req, buffer]);
-    }
-    chan.asyncOpen(new ChannelListener(finish, null, flags));
-  });
-}
-
-function hexToUint8Array(hex) {
-  return new Uint8Array(hex.match(/.{1,2}/g).map(byte => parseInt(byte, 16)));
-}
-
 add_task(
   {
     skip_if: () => mozinfo.os == "win" || mozinfo.os == "android",
   },
   async function test_https_record_override() {
-    let trrServer = new TRRServer();
-    await trrServer.start();
-    registerCleanupFunction(async () => {
-      await trrServer.stop();
-    });
-
-    await trrServer.registerDoHAnswers("service.com", "HTTPS", {
-      answers: [
-        {
-          name: "service.com",
-          ttl: 55,
-          type: "HTTPS",
-          flush: false,
-          data: {
-            priority: 1,
-            name: ".",
-            values: [
-              { key: "alpn", value: ["h2", "h3"] },
-              { key: "no-default-alpn" },
-              { key: "port", value: 8888 },
-              { key: "ipv4hint", value: "1.2.3.4" },
-              { key: "echconfig", value: "123..." },
-              { key: "ipv6hint", value: "::1" },
-              { key: "odoh", value: "456..." },
-            ],
-          },
+    await nativeDNS.addHTTPSRecords("service.com", [
+      {
+        name: "service.com",
+        ttl: 55,
+        type: "HTTPS",
+        flush: false,
+        data: {
+          priority: 1,
+          name: ".",
+          values: [
+            { key: "alpn", value: ["h2", "h3"] },
+            { key: "no-default-alpn" },
+            { key: "port", value: 8888 },
+            { key: "ipv4hint", value: "1.2.3.4" },
+            { key: "echconfig", value: "123..." },
+            { key: "ipv6hint", value: "::1" },
+          ],
         },
-        {
-          name: "service.com",
-          ttl: 55,
-          type: "HTTPS",
-          flush: false,
-          data: {
-            priority: 2,
-            name: "test.com",
-            values: [
-              { key: "alpn", value: "h2" },
-              { key: "ipv4hint", value: ["1.2.3.4", "5.6.7.8"] },
-              { key: "echconfig", value: "abc..." },
-              { key: "ipv6hint", value: ["::1", "2001:db8::1"] },
-              { key: "odoh", value: "def..." },
-            ],
-          },
+      },
+      {
+        name: "service.com",
+        ttl: 55,
+        type: "HTTPS",
+        flush: false,
+        data: {
+          priority: 2,
+          name: "test.com",
+          values: [
+            { key: "alpn", value: "h2" },
+            { key: "ipv4hint", value: ["1.2.3.4", "5.6.7.8"] },
+            { key: "echconfig", value: "abc..." },
+            { key: "ipv6hint", value: ["::1", "2001:db8::1"] },
+          ],
         },
-      ],
-    });
-
-    let chan = makeChan(
-      `https://foo.example.com:${trrServer.port()}/dnsAnswer?host=service.com&type=HTTPS`
-    );
-    let [, buf] = await channelOpenPromise(chan);
-    let rawBuffer = hexToUint8Array(buf);
-
-    override.addHTTPSRecordOverride("service.com", rawBuffer, rawBuffer.length);
-
-    Services.prefs.setBoolPref("network.dns.native_https_query", true);
-    registerCleanupFunction(async () => {
-      Services.prefs.clearUserPref("network.dns.native_https_query");
-      Services.prefs.clearUserPref("network.trr.excluded-domains");
-    });
+      },
+    ]);
 
     let listener = new Listener();
     Services.dns.asyncResolve(
       "service.com",
       Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
       0,
-      null,
+      -1,
       listener,
       mainThread,
       defaultOriginAttributes
@@ -432,10 +390,6 @@ add_task(
 
     let [, inRecord, inStatus] = await listener;
     equal(inStatus, Cr.NS_OK);
-    Assert.ok(
-      !inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord).IsTRR(),
-      "resolved by Native"
-    );
     let answer = inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord).records;
     equal(answer[0].priority, 1);
     equal(answer[0].name, "service.com");
@@ -470,15 +424,10 @@ add_task(
       "::1",
       "got correct answer"
     );
-    Assert.equal(
-      answer[0].values[6].QueryInterface(Ci.nsISVCParamODoHConfig).ODoHConfig,
-      "456...",
-      "got correct answer"
-    );
 
     Assert.equal(answer[1].priority, 2);
     Assert.equal(answer[1].name, "test.com");
-    Assert.equal(answer[1].values.length, 5);
+    Assert.equal(answer[1].values.length, 4);
     Assert.deepEqual(
       answer[1].values[0].QueryInterface(Ci.nsISVCParamAlpn).alpn,
       ["h2"],
@@ -513,29 +462,71 @@ add_task(
       "2001:db8::1",
       "got correct answer"
     );
+
+    await nativeDNS.addHTTPSRecords("service.com", [
+      {
+        name: "service.com",
+        ttl: 55,
+        type: "HTTPS",
+        flush: false,
+        data: {
+          priority: 1,
+          name: ".",
+          values: [{ key: "port", value: 9999 }],
+        },
+      },
+    ]);
+
+    Services.obs.notifyObservers(null, "network:link-status-changed", "changed");
+
+    listener = new Listener();
+    Services.dns.asyncResolve(
+      "service.com",
+      Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
+      0,
+      -1,
+      listener,
+      mainThread,
+      defaultOriginAttributes
+    );
+    [, inRecord, inStatus] = await listener;
+    Assert.equal(inStatus, Cr.NS_OK);
+    answer = inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord).records;
     Assert.equal(
-      answer[1].values[4].QueryInterface(Ci.nsISVCParamODoHConfig).ODoHConfig,
-      "def...",
-      "got correct answer"
+      answer[0].values[0].QueryInterface(Ci.nsISVCParamPort).port,
+      9999,
+      "Network changes must refresh cached native HTTPS records"
     );
 
-    // Adding "service.com" into excluded-domains should fail
-    // native HTTPS query.
-    Services.prefs.setCharPref("network.trr.excluded-domains", "service.com");
-    listener = new Listener();
+    const { MockRegistrar } = ChromeUtils.importESModule(
+      "resource://testing-common/MockRegistrar.sys.mjs"
+    );
+    const cid = MockRegistrar.register(
+      "@mozilla.org/network/network-link-service;1",
+      {
+        QueryInterface: ChromeUtils.generateQI(["nsINetworkLinkService"]),
+        dnsSuffixList: ["service.com"],
+      }
+    );
     try {
-      Services.dns.asyncResolve(
-        "service.com",
-        Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
-        0,
-        null,
-        listener,
-        mainThread,
-        defaultOriginAttributes
+      Services.obs.notifyObservers(null, "network:dns-suffix-list-updated");
+      Assert.throws(
+        () =>
+          Services.dns.asyncResolve(
+            "service.com",
+            Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
+            0,
+            -1,
+            new Listener(),
+            mainThread,
+            defaultOriginAttributes
+          ),
+        /NS_ERROR_UNKNOWN_HOST/,
+        "A local DNS suffix must not reuse the cached HTTPS record"
       );
-      Assert.ok(false, "asyncResolve should fail");
-    } catch (e) {
-      Assert.equal(e.result, Cr.NS_ERROR_UNKNOWN_HOST);
+    } finally {
+      MockRegistrar.unregister(cid);
+      Services.obs.notifyObservers(null, "network:dns-suffix-list-updated");
     }
   }
 );
@@ -548,74 +539,37 @@ add_task(
     skip_if: () => mozinfo.os == "win" || mozinfo.os == "android",
   },
   async function test_https_record_alias_follow() {
-    let trrServer = new TRRServer();
-    await trrServer.start();
-    registerCleanupFunction(async () => {
-      await trrServer.stop();
-    });
-
     // The origin is an HTTPS AliasMode record pointing at a target.
-    await trrServer.registerDoHAnswers("alias-native.com", "HTTPS", {
-      answers: [
-        {
-          name: "alias-native.com",
-          ttl: 55,
-          type: "HTTPS",
-          flush: false,
-          data: { priority: 0, name: "target-native.com", values: [] },
-        },
-      ],
-    });
+    await nativeDNS.addHTTPSRecords("alias-native.com", [
+      {
+        name: "alias-native.com",
+        ttl: 55,
+        type: "HTTPS",
+        flush: false,
+        data: { priority: 0, name: "target-native.com", values: [] },
+      },
+    ]);
     // The target exposes a ServiceMode record.
-    await trrServer.registerDoHAnswers("target-native.com", "HTTPS", {
-      answers: [
-        {
-          name: "target-native.com",
-          ttl: 55,
-          type: "HTTPS",
-          flush: false,
-          data: {
-            priority: 1,
-            name: "h3pool",
-            values: [{ key: "alpn", value: ["h2", "h3"] }],
-          },
+    await nativeDNS.addHTTPSRecords("target-native.com", [
+      {
+        name: "target-native.com",
+        ttl: 55,
+        type: "HTTPS",
+        flush: false,
+        data: {
+          priority: 1,
+          name: "h3pool",
+          values: [{ key: "alpn", value: ["h2", "h3"] }],
         },
-      ],
-    });
-
-    let aliasChan = makeChan(
-      `https://foo.example.com:${trrServer.port()}/dnsAnswer?host=alias-native.com&type=HTTPS`
-    );
-    let [, aliasBuf] = await channelOpenPromise(aliasChan);
-    let aliasRaw = hexToUint8Array(aliasBuf);
-    override.addHTTPSRecordOverride(
-      "alias-native.com",
-      aliasRaw,
-      aliasRaw.length
-    );
-
-    let targetChan = makeChan(
-      `https://foo.example.com:${trrServer.port()}/dnsAnswer?host=target-native.com&type=HTTPS`
-    );
-    let [, targetBuf] = await channelOpenPromise(targetChan);
-    let targetRaw = hexToUint8Array(targetBuf);
-    override.addHTTPSRecordOverride(
-      "target-native.com",
-      targetRaw,
-      targetRaw.length
-    );
-
-    Services.prefs.setBoolPref("network.dns.native_https_query", true);
-    registerCleanupFunction(async () => {
-      Services.prefs.clearUserPref("network.dns.native_https_query");
-    });
+      },
+    ]);
 
     let listener = new Listener();
     Services.dns.asyncResolve(
       "alias-native.com",
       Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
       0,
-      null,
+      -1,
       listener,
       mainThread,
       defaultOriginAttributes
@@ -623,10 +577,6 @@ add_task(
 
     let [, inRecord, inStatus] = await listener;
     equal(inStatus, Cr.NS_OK, "native lookup should follow the HTTPS alias");
-    Assert.ok(
-      !inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord).IsTRR(),
-      "resolved by Native"
-    );
     let answer = inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord).records;
     equal(answer[0].priority, 1);
     equal(answer[0].name, "h3pool");
@@ -641,57 +591,33 @@ add_task(
     skip_if: () => mozinfo.os == "win" || mozinfo.os == "android",
   },
   async function test_https_record_alias_chain_limit() {
-    let trrServer = new TRRServer();
-    await trrServer.start();
-    registerCleanupFunction(async () => {
-      await trrServer.stop();
-    });
-
     // Two AliasMode records pointing at each other, so following never reaches
     // a ServiceMode record.
-    await trrServer.registerDoHAnswers("cycle-a.com", "HTTPS", {
-      answers: [
-        {
-          name: "cycle-a.com",
-          ttl: 55,
-          type: "HTTPS",
-          flush: false,
-          data: { priority: 0, name: "cycle-b.com", values: [] },
-        },
-      ],
-    });
-    await trrServer.registerDoHAnswers("cycle-b.com", "HTTPS", {
-      answers: [
-        {
-          name: "cycle-b.com",
-          ttl: 55,
-          type: "HTTPS",
-          flush: false,
-          data: { priority: 0, name: "cycle-a.com", values: [] },
-        },
-      ],
-    });
-
-    for (let host of ["cycle-a.com", "cycle-b.com"]) {
-      let chan = makeChan(
-        `https://foo.example.com:${trrServer.port()}/dnsAnswer?host=${host}&type=HTTPS`
-      );
-      let [, buf] = await channelOpenPromise(chan);
-      let raw = hexToUint8Array(buf);
-      override.addHTTPSRecordOverride(host, raw, raw.length);
-    }
-
-    Services.prefs.setBoolPref("network.dns.native_https_query", true);
-    registerCleanupFunction(async () => {
-      Services.prefs.clearUserPref("network.dns.native_https_query");
-    });
+    await nativeDNS.addHTTPSRecords("cycle-a.com", [
+      {
+        name: "cycle-a.com",
+        ttl: 55,
+        type: "HTTPS",
+        flush: false,
+        data: { priority: 0, name: "cycle-b.com", values: [] },
+      },
+    ]);
+    await nativeDNS.addHTTPSRecords("cycle-b.com", [
+      {
+        name: "cycle-b.com",
+        ttl: 55,
+        type: "HTTPS",
+        flush: false,
+        data: { priority: 0, name: "cycle-a.com", values: [] },
+      },
+    ]);
 
     let listener = new Listener();
     Services.dns.asyncResolve(
       "cycle-a.com",
       Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
       0,
-      null,
+      -1,
       listener,
       mainThread,
       defaultOriginAttributes
@@ -713,73 +639,47 @@ add_task(
     skip_if: () => mozinfo.os == "win" || mozinfo.os == "android",
   },
   async function test_https_record_alias_cname_chain() {
-    let trrServer = new TRRServer();
-    await trrServer.start();
-    registerCleanupFunction(async () => {
-      await trrServer.stop();
-    });
-
     // chain-origin.com (AliasMode) -> chain-mid.com (CNAME) -> chain-end.com
     // (ServiceMode).
-    await trrServer.registerDoHAnswers("chain-origin.com", "HTTPS", {
-      answers: [
-        {
-          name: "chain-origin.com",
-          ttl: 55,
-          type: "HTTPS",
-          flush: false,
-          data: { priority: 0, name: "chain-mid.com", values: [] },
+    await nativeDNS.addHTTPSRecords("chain-origin.com", [
+      {
+        name: "chain-origin.com",
+        ttl: 55,
+        type: "HTTPS",
+        flush: false,
+        data: { priority: 0, name: "chain-mid.com", values: [] },
+      },
+    ]);
+    await nativeDNS.addHTTPSRecords("chain-mid.com", [
+      {
+        name: "chain-mid.com",
+        type: "CNAME",
+        ttl: 55,
+        class: "IN",
+        flush: false,
+        data: "chain-end.com",
+      },
+    ]);
+    await nativeDNS.addHTTPSRecords("chain-end.com", [
+      {
+        name: "chain-end.com",
+        ttl: 55,
+        type: "HTTPS",
+        flush: false,
+        data: {
+          priority: 1,
+          name: "h3pool",
+          values: [{ key: "alpn", value: ["h2", "h3"] }],
         },
-      ],
-    });
-    await trrServer.registerDoHAnswers("chain-mid.com", "HTTPS", {
-      answers: [
-        {
-          name: "chain-mid.com",
-          type: "CNAME",
-          ttl: 55,
-          class: "IN",
-          flush: false,
-          data: "chain-end.com",
-        },
-      ],
-    });
-    await trrServer.registerDoHAnswers("chain-end.com", "HTTPS", {
-      answers: [
-        {
-          name: "chain-end.com",
-          ttl: 55,
-          type: "HTTPS",
-          flush: false,
-          data: {
-            priority: 1,
-            name: "h3pool",
-            values: [{ key: "alpn", value: ["h2", "h3"] }],
-          },
-        },
-      ],
-    });
-
-    for (let host of ["chain-origin.com", "chain-mid.com", "chain-end.com"]) {
-      let chan = makeChan(
-        `https://foo.example.com:${trrServer.port()}/dnsAnswer?host=${host}&type=HTTPS`
-      );
-      let [, buf] = await channelOpenPromise(chan);
-      let raw = hexToUint8Array(buf);
-      override.addHTTPSRecordOverride(host, raw, raw.length);
-    }
-
-    Services.prefs.setBoolPref("network.dns.native_https_query", true);
-    registerCleanupFunction(async () => {
-      Services.prefs.clearUserPref("network.dns.native_https_query");
-    });
+      },
+    ]);
 
     let listener = new Listener();
     Services.dns.asyncResolve(
       "chain-origin.com",
       Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
       0,
-      null,
+      -1,
       listener,
       mainThread,
       defaultOriginAttributes
@@ -790,10 +690,6 @@ add_task(
       inStatus,
       Cr.NS_OK,
       "native lookup should follow the alias/CNAME chain"
-    );
-    Assert.ok(
-      !inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord).IsTRR(),
-      "resolved by Native"
     );
     let answer = inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord).records;
     equal(answer[0].priority, 1);
@@ -873,40 +769,22 @@ add_task(
     skip_if: () => mozinfo.os == "win" || mozinfo.os == "android",
   },
   async function test_https_record_alias_decode_error_not_masked() {
-    let trrServer = new TRRServer();
-    await trrServer.start();
-    registerCleanupFunction(async () => {
-      await trrServer.stop();
-    });
-
     // A valid ServiceMode record cached under the alias target. If the decode
     // error in the origin response were ignored, following the alias would pick
     // this record up and hide the failure.
-    await trrServer.registerDoHAnswers("mask-target.com", "HTTPS", {
-      answers: [
-        {
-          name: "mask-target.com",
-          ttl: 55,
-          type: "HTTPS",
-          flush: false,
-          data: {
-            priority: 1,
-            name: "h3pool",
-            values: [{ key: "alpn", value: ["h2", "h3"] }],
-          },
+    await nativeDNS.addHTTPSRecords("mask-target.com", [
+      {
+        name: "mask-target.com",
+        ttl: 55,
+        type: "HTTPS",
+        flush: false,
+        data: {
+          priority: 1,
+          name: "h3pool",
+          values: [{ key: "alpn", value: ["h2", "h3"] }],
         },
-      ],
-    });
-    let targetChan = makeChan(
-      `https://foo.example.com:${trrServer.port()}/dnsAnswer?host=mask-target.com&type=HTTPS`
-    );
-    let [, targetBuf] = await channelOpenPromise(targetChan);
-    let targetRaw = hexToUint8Array(targetBuf);
-    override.addHTTPSRecordOverride(
-      "mask-target.com",
-      targetRaw,
-      targetRaw.length
-    );
+      },
+    ]);
 
     // The origin response aliases to mask-target.com but includes a malformed
     // record for it in the same response, so decoding the target fails.
@@ -920,17 +798,12 @@ add_task(
       originRaw.length
     );
 
-    Services.prefs.setBoolPref("network.dns.native_https_query", true);
-    registerCleanupFunction(async () => {
-      Services.prefs.clearUserPref("network.dns.native_https_query");
-    });
-
     let listener = new Listener();
     Services.dns.asyncResolve(
       "mask-origin.com",
       Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
       0,
-      null,
+      -1,
       listener,
       mainThread,
       defaultOriginAttributes
@@ -1004,17 +877,12 @@ add_task(
       partialRaw.length
     );
 
-    Services.prefs.setBoolPref("network.dns.native_https_query", true);
-    registerCleanupFunction(async () => {
-      Services.prefs.clearUserPref("network.dns.native_https_query");
-    });
-
     let listener = new Listener();
     Services.dns.asyncResolve(
       "partial-native.com",
       Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
       0,
-      null,
+      -1,
       listener,
       mainThread,
       defaultOriginAttributes
@@ -1096,17 +964,12 @@ add_task(
       targetRaw.length
     );
 
-    Services.prefs.setBoolPref("network.dns.native_https_query", true);
-    registerCleanupFunction(async () => {
-      Services.prefs.clearUserPref("network.dns.native_https_query");
-    });
-
     let listener = new Listener();
     Services.dns.asyncResolve(
       "alias-noh.com",
       Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
       0,
-      null,
+      -1,
       listener,
       mainThread,
       defaultOriginAttributes
@@ -1141,46 +1004,66 @@ add_task(
 // Resolves an HTTPS record through the given chain of registered answers (each
 // {name, type, data}) and returns the resolved nsIDNSHTTPSSVCRecord records.
 async function resolveHTTPSChain(entries, queryHost) {
-  let trrServer = new TRRServer();
-  await trrServer.start();
-  registerCleanupFunction(async () => {
-    await trrServer.stop();
-  });
-
   for (let entry of entries) {
-    await trrServer.registerDoHAnswers(entry.name, entry.type || "HTTPS", {
-      answers: entry.answers,
-    });
+    await nativeDNS.addHTTPSRecords(entry.name, entry.answers);
   }
-
-  for (let entry of entries) {
-    let chan = makeChan(
-      `https://foo.example.com:${trrServer.port()}/dnsAnswer?host=${
-        entry.name
-      }&type=HTTPS`
-    );
-    let [, buf] = await channelOpenPromise(chan);
-    let raw = hexToUint8Array(buf);
-    override.addHTTPSRecordOverride(entry.name, raw, raw.length);
-  }
-
-  Services.prefs.setBoolPref("network.dns.native_https_query", true);
-  registerCleanupFunction(async () => {
-    Services.prefs.clearUserPref("network.dns.native_https_query");
-  });
 
   let listener = new Listener();
   Services.dns.asyncResolve(
     queryHost,
     Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
     0,
-    null,
+    -1,
     listener,
     mainThread,
     defaultOriginAttributes
   );
   return listener;
 }
+
+add_task(async function test_https_record_port_cache() {
+  const host = "port-native.example";
+  const entries = [
+    [host, 1111],
+    [`_8443._https.${host}`, 2222],
+  ].map(([name, port]) => ({
+    name,
+    answers: [
+      {
+        name,
+        type: "HTTPS",
+        ttl: 55,
+        flush: false,
+        data: {
+          priority: 1,
+          name: ".",
+          values: [{ key: "port", value: port }],
+        },
+      },
+    ],
+  }));
+  await resolveHTTPSChain(entries, host);
+  for (const [port, expected] of [[-1, 1111], [8443, 2222], [-1, 1111]]) {
+    const listener = new Listener();
+    Services.dns.asyncResolve(
+      host,
+      Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
+      0,
+      port,
+      listener,
+      mainThread,
+      defaultOriginAttributes
+    );
+    const [, record, status] = await listener;
+    Assert.equal(status, Cr.NS_OK);
+    const answer = record.QueryInterface(Ci.nsIDNSHTTPSSVCRecord).records[0];
+    Assert.equal(answer.name, host);
+    Assert.equal(
+      answer.values[0].QueryInterface(Ci.nsISVCParamPort).port,
+      expected
+    );
+  }
+});
 
 function aliasAnswer(name, target) {
   return [
@@ -1294,3 +1177,72 @@ add_task(
     );
   }
 );
+
+add_task(async function test_https_record_cname_in_response() {
+  await nativeDNS.addHTTPSRecords("first.bar", [
+    {
+      name: "second.bar",
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: {
+        priority: 1,
+        name: "h3pool",
+        values: [
+          { key: "alpn", value: ["h2", "h3"] },
+          { key: "no-default-alpn" },
+          { key: "port", value: 8888 },
+          { key: "ipv4hint", value: "1.2.3.4" },
+          { key: "echconfig", value: "123..." },
+          { key: "ipv6hint", value: "::1" },
+        ],
+      },
+    },
+    {
+      name: "first.bar",
+      ttl: 55,
+      type: "CNAME",
+      flush: false,
+      data: "second.bar",
+    },
+  ]);
+
+  const { inRecord, inStatus } = await new DNSLookup("first.bar", {
+    type: Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
+  });
+  Assert.equal(inStatus, Cr.NS_OK);
+  const records = inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord).records;
+  Assert.equal(records[0].name, "h3pool");
+});
+
+add_task(async function test_clear_https_record_overrides() {
+  const host = "clear-https-native.example";
+  for (const clear of [
+    () => override.clearHostOverride(host),
+    () => override.clearOverrides(),
+  ]) {
+    await nativeDNS.addHTTPSRecords(host, [
+      {
+        name: host,
+        ttl: 55,
+        type: "HTTPS",
+        flush: false,
+        data: { priority: 1, name: host, values: [] },
+      },
+    ]);
+    Services.dns.clearCache();
+    const { inStatus } = await new DNSLookup(host, {
+      type: Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
+    });
+    Assert.equal(inStatus, Cr.NS_OK);
+
+    clear();
+    Services.dns.clearCache();
+    // Platform HTTPS queries are disabled in automation; no override remains.
+    const result = await new DNSLookup(host, {
+      type: Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
+      expectedSuccess: false,
+    });
+    Assert.equal(result.inStatus, Cr.NS_ERROR_UNKNOWN_HOST);
+  }
+});

@@ -5,54 +5,15 @@
 import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-
-const lazy = {};
-ChromeUtils.defineESModuleGetters(lazy, {
-  ICON_CATALOG: "moz-src:///browser/components/shell/CustomIconManager.sys.mjs",
-  resolvePreview:
-    "moz-src:///browser/components/shell/CustomIconManager.sys.mjs",
-});
-ChromeUtils.defineLazyGetter(lazy, "WindowsUIUtils", () =>
-  Cc["@mozilla.org/windows-ui-utils;1"].getService(Ci.nsIWindowsUIUtils)
-);
-
-const PREF_ICON_ID = "browser.shell.customIcon.id";
 const PREF_UI_DENSITY = "browser.uidensity";
 
 const FORCED_COLORS_QUERY = matchMedia("(forced-colors)");
-// The readout thumbnail follows this (chrome) document's color scheme, so a
-// theme-aware icon shows the variant matching the surface it's previewed on.
-const COLOR_SCHEME_QUERY = matchMedia("(prefers-color-scheme: dark)");
 
 // browser.uidensity mode values are defined by gUIDensity in browser.js;
 // reference them through the chrome window so the two stay in sync.
 function getUIDensity() {
   // @ts-ignore topChromeWindow global
   return window.browsingContext.topChromeWindow.gUIDensity;
-}
-
-const isWindows = AppConstants.platform == "win";
-// The auto-touch-mode checkbox is offered on Linux (GTK) and on Windows devices
-// that can enter tablet mode; macOS has no touch density. This asks about
-// capability rather than using the inWin*TabletMode getters.
-function isAutoTouchModeAvailable() {
-  return (
-    AppConstants.MOZ_WIDGET_GTK ||
-    (isWindows && lazy.WindowsUIUtils.isTabletCapable)
-  );
-}
-
-// The custom browser-icon picker is gated behind a feature pref, is
-// Windows-only, and is not yet offered on MSIX builds.
-function isBrowserIconAvailable() {
-  return (
-    isWindows &&
-    Services.prefs.getBoolPref("browser.shell.customIcon.enabled", false) &&
-    !Services.sysinfo.getProperty("hasWinPackageId")
-  );
 }
 
 Preferences.addAll([
@@ -159,14 +120,12 @@ Preferences.addSetting({
 
 // The "Use touch spacing" checkbox nested under the Standard option, controlling
 // whether the browser automatically switches to the touch density in tablet
-// mode. Only shown while the Standard option is selected, and only where touch
-// density can be applied automatically (see isAutoTouchModeAvailable).
+// mode. Only shown while the Standard option is selected.
 Preferences.addSetting({
   id: "uiDensityAutoTouchMode",
   pref: "browser.touchmode.auto",
   deps: ["uiDensity"],
-  visible: ({ uiDensity }) =>
-    isAutoTouchModeAvailable() && uiDensity.value === "standard",
+  visible: ({ uiDensity }) => uiDensity.value === "standard",
 });
 
 Preferences.addSetting({
@@ -211,51 +170,6 @@ Preferences.addSetting({
         Services.prefs.setIntPref(id, gUIDensity.MODE_NORMAL);
         break;
     }
-  },
-});
-
-Preferences.addSetting({
-  id: "browser-icon-button",
-  onUserClick: e => {
-    e.preventDefault();
-    window.gotoPref("browserIcon");
-  },
-});
-
-Preferences.addSetting({
-  id: "browser-icon-box-group",
-  visible: () => isBrowserIconAvailable(),
-});
-
-// Non-interactive readout of the currently selected browser icon (label +
-// thumbnail), shown above the "Change browser icon" button. Reads the active
-// icon from the catalog so the strings/preview stay in one place; re-renders
-// when the pref changes (including from the sub-pane picker).
-Preferences.addSetting({
-  id: "current-browser-icon",
-  setup(emitChange) {
-    let observer = () => emitChange();
-    Services.prefs.addObserver(PREF_ICON_ID, observer);
-    COLOR_SCHEME_QUERY.addEventListener("change", emitChange);
-    return () => {
-      Services.prefs.removeObserver(PREF_ICON_ID, observer);
-      COLOR_SCHEME_QUERY.removeEventListener("change", emitChange);
-    };
-  },
-  getControlConfig(config) {
-    if (!isBrowserIconAvailable()) {
-      return config;
-    }
-    let id = Services.prefs.getStringPref(PREF_ICON_ID, "");
-    // An unset/unknown pref is the "default" (no-override) state, which is
-    // itself a catalog entry, so the label/preview come from the catalog.
-    let entry = lazy.ICON_CATALOG[id] || lazy.ICON_CATALOG.default;
-    let scheme = COLOR_SCHEME_QUERY.matches ? "dark" : "light";
-    return {
-      ...config,
-      l10nId: entry.l10nId,
-      iconSrc: lazy.resolvePreview(entry, scheme),
-    };
   },
 });
 
@@ -324,12 +238,7 @@ SettingGroupManager.registerGroups({
         options: [
           {
             value: "auto",
-            // Touch spacing is only applied automatically (in tablet mode)
-            // where auto-touch-mode is available, so reflect that in the
-            // description.
-            l10nId: isAutoTouchModeAvailable()
-              ? "appearance-window-density-automatic"
-              : "appearance-window-density-automatic-no-touch",
+            l10nId: "appearance-window-density-automatic",
           },
           {
             value: "standard",
@@ -369,31 +278,7 @@ SettingGroupManager.registerGroups({
       },
     ],
   },
-  browserIconEntry: {
-    l10nId: "appearance-browser-icon-entry-group",
-    iconSrc: "chrome://browser/skin/sidebar/firefox.svg",
-    headingLevel: 2,
-    controlAttrs: { badge: "new" },
-    items: [
-      {
-        id: "browser-icon-box-group",
-        control: "moz-box-group",
-        items: [
-          {
-            id: "current-browser-icon",
-            control: "moz-box-item",
-            controlAttrs: { layout: "large-icon" },
-          },
-          {
-            id: "browser-icon-button",
-            l10nId: "appearance-browser-icon-button",
-            control: "moz-box-button",
-            loadPane: "browserIcon",
-          },
-        ],
-      },
-    ],
-  },
+
   relatedSettings: {
     l10nId: "related-settings-group",
     headingLevel: 2,

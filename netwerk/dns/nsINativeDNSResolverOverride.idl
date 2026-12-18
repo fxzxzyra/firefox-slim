@@ -4,7 +4,7 @@
 
 #include "nsISupports.idl"
 
-[scriptable, builtinclass, uuid(8e38d536-5501-48c0-a412-6c450040c8c8)]
+[scriptable, builtinclass, uuid(6d0c5d2e-565b-40ba-86df-bd1e9a10ea5a)]
 interface nsINativeDNSResolverOverride : nsISupports
 {
   /**
@@ -24,6 +24,18 @@ interface nsINativeDNSResolverOverride : nsISupports
    * Sets a CNAME override for this specific host.
    */
   void setCnameOverride(in AUTF8String aHost, in ACString aCNAME);
+
+  const unsigned short TYPE_UNSPEC = 0;
+  const unsigned short TYPE_IPV4 = 1;
+  const unsigned short TYPE_IPV6 = 2;
+  const unsigned short TYPE_HTTPS = 3;
+
+  /**
+   * Delays a native lookup of the selected type, in milliseconds.
+   * The delay runs on the resolver thread, without holding the override lock.
+   */
+  void setLookupDelay(in AUTF8String aHost, in unsigned short aType,
+                      in unsigned long aDelay);
 
   /**
    * Clears the overrides for this specific host

@@ -95,9 +95,7 @@ inline nsCString ErrorNameToLabel(const nsACString& aErrorName) {
   if (aErrorName.EqualsLiteral(
           "NS_ERROR_DOM_MEDIA_REMOTE_CRASHED_RDD_OR_GPU_ERR") ||
       aErrorName.EqualsLiteral(
-          "NS_ERROR_DOM_MEDIA_REMOTE_CRASHED_UTILITY_ERR") ||
-      aErrorName.EqualsLiteral(
-          "NS_ERROR_DOM_MEDIA_REMOTE_CRASHED_MF_CDM_ERR")) {
+          "NS_ERROR_DOM_MEDIA_REMOTE_CRASHED_UTILITY_ERR")) {
     return "crash"_ns;
   }
   if (aErrorName.EqualsLiteral("NS_ERROR_UNEXPECTED")) {

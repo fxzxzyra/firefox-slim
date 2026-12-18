@@ -45,7 +45,7 @@ add_task(async function test_config_renders_with_expected_cards() {
   );
 
   ok(vpnPromoCard, "VPN card is present");
-  is(!!relayPromoCard, AppConstants.MOZ_FIREFOX_RELAY, "Relay card follows its build capability");
+  is(!!relayPromoCard, false, "Relay card follows its build capability");
   ok(mdnCard, "MDN card is present");
   ok(thunderbirdCard, "Thunderbird card is present");
   ok(enterpriseCard, "Firefox Enterprise card is present");

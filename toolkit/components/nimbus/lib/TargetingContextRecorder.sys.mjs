@@ -2,8 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
@@ -94,8 +92,13 @@ function assertType(expectedType, attribute) {
  * type.
  */
 const typeAssertions = {
-  integer: attribute =>
-    assertType("number", attribute) && Number.isSafeInteger(attribute),
+  integer: attribute => {
+    assertType("number", attribute);
+    if (!Number.isSafeInteger(attribute)) {
+      throw new Error(`Expected a safe integer but got ${attribute}`);
+    }
+    return attribute;
+  },
   string: attribute => assertType("string", attribute),
   boolean: attribute => assertType("boolean", attribute),
   quantity: attribute => Math.floor(assertType("number", attribute)),
@@ -125,7 +128,6 @@ export const ATTRIBUTE_TRANSFORMS = Object.freeze({
     addons: Object.keys(addonsInfo?.addons ?? {}).sort(),
     hasInstalledAddons: !!addonsInfo?.hasInstalledAddons,
   }),
-  addressesSaved: typeAssertions.quantity,
   allowedNotificationOrigins: typeAssertions.quantity,
   archBits: typeAssertions.quantity,
   attributionData: pick("medium", "source", "ua"),
@@ -134,9 +136,7 @@ export const ATTRIBUTE_TRANSFORMS = Object.freeze({
   }),
   buildId: typeAssertions.integer,
   currentDate: typeAssertions.date,
-  defaultPDFHandler: pick("knownBrowser", "registered"),
   distributionId: typeAssertions.string,
-  doesAppNeedPin: typeAssertions.boolean,
   enrollmentsMap: enrollmentsMap =>
     Object.entries(enrollmentsMap).map(([experimentSlug, branchSlug]) => ({
       experimentSlug,
@@ -149,26 +149,11 @@ export const ATTRIBUTE_TRANSFORMS = Object.freeze({
   hasActiveEnterprisePolicies: typeAssertions.boolean,
   hasPinnedTabs: typeAssertions.boolean,
   homePageSettings: pick("isCustomUrl", "isDefault", "isLocked", "isWebExt"),
-  isDefaultHandler: pick("html", "pdf"),
   isDefaultBrowser: typeAssertions.boolean,
   isFirstStartup: typeAssertions.boolean,
-  isFxAEnabled: typeAssertions.boolean,
-  isFxASignedIn: typeAssertions.boolean,
-  isMSIX: typeAssertions.boolean,
-  launchOnLoginAllowedByPolicy: typeAssertions.boolean,
-  launchOnLoginEnabled: typeAssertions.boolean,
   locale: typeAssertions.string,
   memoryMB: typeAssertions.quantity,
-  os: pick(
-    "isLinux",
-    "isMac",
-    "isWindow",
-    "windowsBuildNumber",
-    "windowsVersion"
-  ),
-  ...(AppConstants.MOZ_BROWSER_MESSAGING
-    ? { previousSessionEnd: typeAssertions.quantity }
-    : {}),
+  os: pick("isLinux"),
   primaryResolution: pick("height", "width"),
   profileAgeCreated: typeAssertions.quantity,
   profileGroupProfileCount: typeAssertions.quantity,
@@ -184,7 +169,6 @@ export const ATTRIBUTE_TRANSFORMS = Object.freeze({
   // uses a stubbed nsIXULAppInfo (/testing/modules/AppInfo.sys.mjs).
   userPrefersReducedMotion: userPrefersReducedMotion =>
     userPrefersReducedMotion ?? false,
-  usesFirefoxSync: typeAssertions.boolean,
   version: typeAssertions.string,
 });
 
@@ -194,31 +178,15 @@ export const ATTRIBUTE_TRANSFORMS = Object.freeze({
  *
  * Glean metrics are defined in `snake_case` and are translated to `camelCase`
  * for JavaScript. Most of our targeting attributes and their Glean metric
- * equivalent have names that line up cleanly, but this falls apart when the
- * targeting attribute has a name with an all-uppercase acronym.
- *
- * For example, the metric corresponding to the `defaultPDFHandler` attribute
- * has the name `default_pdf_handler` in the metrics.yaml which would become
- * `defaultPdfhandler` in JavaScript.
+ * equivalent normalize uppercase sequences to match the generated names.
  *
  * @param {string} The attribute name.
  * @returns {string} The metric name.
  */
 export function normalizeAttributeName(attr) {
-  switch (attr) {
-    case "isFxAEnabled": // Would transform to `isFxAenabled`.
-    case "isFxASignedIn": // Would transform to `isFxAsignedIn`.
-      return attr;
-
-    case "defaultPDFHandler":
-      // Would transform to `defaultPdfhandler`.
-      return "defaultPdfHandler";
-
-    default:
-      return attr.replaceAll(/[A-Z]+/g, substr => {
-        return `${substr[0]}${substr.slice(1).toLowerCase()}`;
-      });
-  }
+  return attr.replaceAll(/[A-Z]+/g, substr => {
+    return `${substr[0]}${substr.slice(1).toLowerCase()}`;
+  });
 }
 
 /**
@@ -226,36 +194,19 @@ export function normalizeAttributeName(attr) {
  * Nimbus via the `getPrefValue` filter.
  */
 export const PREFS = Object.freeze({
-  "browser.ai.control.default": PREF_STRING,
-  "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons": PREF_BOOL,
-  "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features":
-    PREF_BOOL,
-  "browser.newtabpage.activity-stream.feeds.section.highlights": PREF_BOOL,
-  "browser.newtabpage.activity-stream.feeds.section.topstories": PREF_BOOL,
-  "browser.newtabpage.activity-stream.feeds.topsites": PREF_BOOL,
-  "browser.newtabpage.activity-stream.showSearch": PREF_BOOL,
-  "browser.newtabpage.activity-stream.showSponsoredTopSites": PREF_BOOL,
-  "browser.newtabpage.enabled": PREF_BOOL,
   "browser.profiles.created": PREF_BOOL,
   "browser.startup.page": PREF_INT,
   "browser.tabs.splitview.hasUsed": PREF_BOOL,
   "browser.toolbars.bookmarks.visibility": PREF_STRING,
   "browser.urlbar.lastUrlbarSearchSeconds": PREF_INT,
   "browser.urlbar.showSearchSuggestionsFirst": PREF_BOOL,
-  "browser.urlbar.suggest.quicksuggest.sponsored": PREF_BOOL,
   "media.videocontrols.picture-in-picture.enabled": PREF_BOOL,
   "media.videocontrols.picture-in-picture.video-toggle.enabled": PREF_BOOL,
   "media.videocontrols.picture-in-picture.video-toggle.has-used": PREF_BOOL,
-  "messaging-system-action.testday": PREF_STRING,
-  "network.trr.mode": PREF_INT,
   "nimbus.qa.pref-1": PREF_STRING,
   "nimbus.qa.pref-2": PREF_STRING,
   "security.sandbox.content.level": PREF_INT,
-  "termsofuse.acceptedDate": PREF_STRING,
-  "termsofuse.acceptedVersion": PREF_INT,
-  "termsofuse.bypassNotification": PREF_BOOL,
-  "termsofuse.firstAcceptedDate": PREF_STRING,
-  "trailhead.firstrun.didSeeAboutWelcome": PREF_BOOL,
+
 });
 
 /**

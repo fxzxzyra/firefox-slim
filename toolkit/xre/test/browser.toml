@@ -5,8 +5,3 @@ tags = "os_integration"
 run-if = [
   "os == 'win'",
 ]
-
-["browser_xdg_pref.js"]
-run-if = [
-  "os == 'linux'",
-]

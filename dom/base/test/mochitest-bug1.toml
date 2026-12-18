@@ -209,7 +209,6 @@ support-files = [
   "FAIL.html",
   "!/dom/animation/test/testcommon.js",
   "!/dom/events/test/event_leak_utils.js",
-  "../../../toolkit/components/pdfjs/test/file_pdfjs_test.pdf",
   "green.png",
   "slow.sjs",
 ]

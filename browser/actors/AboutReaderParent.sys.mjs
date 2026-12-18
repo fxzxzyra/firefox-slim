@@ -5,10 +5,6 @@
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-#ifdef MOZ_BROWSER_MESSAGING
-  PageActions: "resource:///modules/PageActions.sys.mjs",
-#endif
-
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
   ReaderMode: "moz-src:///toolkit/components/reader/ReaderMode.sys.mjs",
 });
@@ -199,13 +195,6 @@ export class AboutReaderParent extends JSWindowActorParent {
       if (browser.isArticle) {
         Services.obs.notifyObservers(null, "reader-mode-available");
       }
-    }
-
-    if (!button.hidden) {
-#ifdef MOZ_BROWSER_MESSAGING
-      lazy.PageActions.sendPlacedInUrlbarTrigger(button);
-#endif
-
     }
   }
 

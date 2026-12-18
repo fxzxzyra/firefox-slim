@@ -3,6 +3,8 @@
 
 "use strict";
 
+const HOME_URL = "https://home.example.com/";
+
 async function checkArgs(message, expect, prefs = {}) {
   info(`Setting prefs: ${JSON.stringify(prefs)}`);
   await SpecialPowers.pushPrefEnv({
@@ -99,23 +101,27 @@ add_task(async function test_once() {
     },
   });
 
-  await checkArgs("use homepage", "about:home", {
+  await checkArgs("use homepage", HOME_URL, {
     "browser.startup.page": 1,
+    "browser.startup.homepage": HOME_URL,
   });
 
-  await checkArgs("once with homepage", `${url}|about:home`, {
+  await checkArgs("once with homepage", `${url}|${HOME_URL}`, {
     "browser.startup.homepage_override.once": { url },
   });
 
-  await checkArgs("once cleared again", "about:home");
+  await checkArgs("once cleared again", HOME_URL);
 
-  await checkArgs("prefer major version override", `about:welcome|about:home`, {
-    "browser.startup.homepage_override.mstone": "1.0",
-    "browser.startup.homepage_override.once": { url },
-    "startup.homepage_override_url": "about:welcome",
-  });
+  await checkArgs(
+    "once override after a major version change",
+    `${url}|${HOME_URL}`,
+    {
+      "browser.startup.homepage_override.mstone": "1.0",
+      "browser.startup.homepage_override.once": { url },
+    }
+  );
 
-  await checkArgs("once after major", `${url}|about:home`);
+  await checkArgs("once consumed after major", HOME_URL);
 
-  await checkArgs("once cleared yet again", "about:home");
+  await checkArgs("once cleared yet again", HOME_URL);
 });

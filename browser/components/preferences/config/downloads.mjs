@@ -745,7 +745,7 @@ class PDFHandlerInfoWrapper extends InternalHandlerInfoWrapper {
   }
 
   get preventInternalViewing() {
-    return !AppConstants.MOZ_PDFJS || Services.prefs.getBoolPref("pdfjs.disabled");
+    return true;
   }
 
   get alwaysAskBeforeHandling() {
@@ -1806,22 +1806,11 @@ const ApplicationsHandler = (function () {
     }
 
     _isValidHandlerExecutable(aExecutable) {
-      let leafName;
-      if (AppConstants.platform == "win") {
-        leafName = `${AppConstants.MOZ_APP_NAME}.exe`;
-      } else if (AppConstants.platform == "macosx") {
-        leafName = AppConstants.MOZ_MACBUNDLE_NAME;
-      } else {
-        leafName = `${AppConstants.MOZ_APP_NAME}-bin`;
-      }
       return (
         aExecutable &&
         aExecutable.exists() &&
         aExecutable.isExecutable() &&
-        // XXXben - we need to compare this with the running instance executable
-        //          just don't know how to do that via script...
-        // XXXmano TBD: can probably add this to nsIShellService
-        aExecutable.leafName != leafName
+        !aExecutable.equals(Services.dirsvc.get("XREExeF", Ci.nsIFile))
       );
     }
   })();

@@ -26,7 +26,6 @@ namespace layers {
 class AndroidHardwareBuffer;
 class CompositorBridgeParent;
 class Fence;
-class SyncObjectHost;
 }  // namespace layers
 
 namespace widget {
@@ -71,9 +70,6 @@ class RendererOGL {
   void WaitForGPU();
 
   /// This can be called on the render thread only.
-  RefPtr<layers::Fence> GetAndResetReadFence();
-
-  /// This can be called on the render thread only.
   RenderedFrameId GetLastCompletedFrameId();
 
   /// This can be called on the render thread only.
@@ -91,15 +87,6 @@ class RendererOGL {
   void MaybeRecordFrame(const WebRenderPipelineInfo* aPipelineInfo);
 
   Maybe<layers::FrameRecording> EndRecording();
-
-#ifdef MOZ_WIDGET_ANDROID
-  using ScreenPixelsPromise = MozPromise<Ok, nsresult, true>;
-  // Captures the pixels for the next rendered frame. Returns a promise that
-  // resolves once the pixels are captured.
-  RefPtr<ScreenPixelsPromise> RequestScreenPixels(
-      gfx::IntRect aSourceRect,
-      RefPtr<layers::AndroidHardwareBuffer> aHardwareBuffer);
-#endif
 
   /// This can be called on the render thread only.
   ~RendererOGL();
@@ -121,8 +108,6 @@ class RendererOGL {
   /// This can be called on the render thread only.
   void CheckGraphicsResetStatus(gfx::DeviceResetDetectPlace aPlace,
                                 bool aForce);
-
-  layers::SyncObjectHost* GetSyncObject() const;
 
   layers::CompositorBridgeParent* GetCompositorBridge() { return mBridge; }
 
@@ -155,14 +140,6 @@ class RendererOGL {
    */
   bool DidPaintContent(const wr::WebRenderPipelineInfo* aFrameEpochs);
 
-#ifdef MOZ_WIDGET_ANDROID
-  // If mPendingScreenPixelsRequest is set, captures the pixels of the frame
-  // that has just been rendered and resolves the request. Must be called after
-  // the frame has been rendered but before RenderCompositor::EndFrame() (which
-  // swaps buffers).
-  void MaybeCaptureScreenPixels();
-#endif
-
   RefPtr<RenderThread> mThread;
   UniquePtr<RenderCompositor> mCompositor;
   UniquePtr<layers::CompositionRecorder> mCompositionRecorder;  // can be null
@@ -174,15 +151,6 @@ class RendererOGL {
   // false for normal GTK windows. Track the higher-level Pause/Resume lifecycle
   // separately so paused-window resource trimming is platform-independent.
   bool mPausedForResourceTrimming = false;
-
-#ifdef MOZ_WIDGET_ANDROID
-  struct ScreenPixelsRequest {
-    gfx::IntRect mSourceRect;
-    RefPtr<layers::AndroidHardwareBuffer> mHardwareBuffer;
-    RefPtr<ScreenPixelsPromise::Private> mPromise;
-  };
-  Maybe<ScreenPixelsRequest> mPendingScreenPixelsRequest;
-#endif
 
   RendererScreenshotGrabber mScreenshotGrabber;
 

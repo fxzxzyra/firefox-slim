@@ -6,9 +6,6 @@
 
 #include "xptcprivate.h"
 
-#if !defined(__arm__) && !(defined(LINUX) || defined(ANDROID) || defined(XP_DARWIN))
-#error "This code is for Linux/iOS ARM only. Please check if it works for you, too.\nDepends strongly on gcc behaviour."
-#endif
 
 #ifdef __ARM_EABI__
 #define DOUBLEWORD_ALIGN(p) ((uint32_t *)((((uint32_t)(p)) + 7) & 0xfffffff8))
@@ -17,15 +14,9 @@
 #endif
 
 // Apple's iOS toolchain is lame.
-#ifdef __APPLE__
-#define GNU(str)
-#define APPLE(str) str
-#define UNDERSCORE "__"
-#else
 #define GNU(str) str
 #define APPLE(str)
 #define UNDERSCORE "_"
-#endif
 
 #ifdef __thumb__
 #define THUMB_FUNC ".thumb_func\n"
@@ -198,21 +189,6 @@ UNDERSCORE "ZN14nsXPTCStubBase7Stub"#n"Ev:\n"			\
 "	mov	ip, #"#n"\n"					\
 "	b	SharedStub\n\t");
 
-#if 0
-/*
- * This part is left in as comment : this is how the method definition
- * should look like.
- */
-
-#define STUB_ENTRY(n)  \
-nsresult nsXPTCStubBase::Stub##n ()  \
-{ \
-  __asm__ (	  		        \
-"	mov	ip, #"#n"\n"					\
-"	b	SharedStub\n\t");                               \
-  return 0; /* avoid warnings */                                \
-}
-#endif
 
 
 #define SENTINEL_ENTRY(n) \

@@ -50,32 +50,6 @@ interface nsIKeychainMigrationUtils extends nsISupports {
   getGenericPassword(aServiceName: string, aAccountName: string): string;
 }
 
-// https://searchfox.org/firefox-main/source/browser/components/shell/nsIMacShellService.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIMacShellService) --> */
-interface nsIMacShellService extends nsIShellService {
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacShellService_showDesktopPreferences) --> */
-  showDesktopPreferences(): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacShellService_showSecurityPreferences) --> */
-  showSecurityPreferences(aPaneID: string): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacShellService_getAvailableApplicationsForProtocol) --> */
-  getAvailableApplicationsForProtocol(protocol: string): string[][];
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIMacShellService_canSetAsDefaultHandler) --> */
-  readonly canSetAsDefaultHandler: boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacShellService_setAsDefaultHandlerFor) --> */
-  setAsDefaultHandlerFor(aFileExtensionOrProtocol: string): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacShellService_isDefaultHandlerFor) --> */
-  isDefaultHandlerFor(aFileExtensionOrProtocol: string): boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacShellService_isDefaultHandlerAWebBrowserFor) --> */
-  isDefaultHandlerAWebBrowserFor(aFileExtensionOrProtocol: string): boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacShellService_enableLaunchOnLogin) --> */
-  enableLaunchOnLogin(): boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacShellService_disableLaunchOnLogin) --> */
-  disableLaunchOnLogin(): boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacShellService_getLaunchOnLoginEnabled) --> */
-  getLaunchOnLoginEnabled(): boolean;
-}
-
 // https://searchfox.org/firefox-main/source/widget/nsIMacDockSupport.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIAppBundleLaunchOptions) --> */
@@ -296,7 +270,6 @@ interface nsIXPCComponents_Interfaces {
   nsIAccessibleMacInterface: nsJSIID<nsIAccessibleMacInterface>;
   nsIAccessibleMacEvent: nsJSIID<nsIAccessibleMacEvent>;
   nsIKeychainMigrationUtils: nsJSIID<nsIKeychainMigrationUtils>;
-  nsIMacShellService: nsJSIID<nsIMacShellService>;
   nsIAppBundleLaunchOptions: nsJSIID<nsIAppBundleLaunchOptions>;
   nsIMacDockSupport: nsJSIID<nsIMacDockSupport>;
   nsIMacFinderProgressCanceledCallback: nsJSIID<nsIMacFinderProgressCanceledCallback>;

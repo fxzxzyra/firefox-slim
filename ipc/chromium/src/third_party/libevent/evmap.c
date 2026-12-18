@@ -26,12 +26,6 @@
 #include "event2/event-config.h"
 #include "evconfig-private.h"
 
-#ifdef _WIN32
-#include <winsock2.h>
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#undef WIN32_LEAN_AND_MEAN
-#endif
 #include <sys/types.h>
 #if !defined(_WIN32) && defined(EVENT__HAVE_SYS_TIME_H)
 #include <sys/time.h>
@@ -39,9 +33,7 @@
 #include <sys/queue.h>
 #include <stdio.h>
 #include <stdlib.h>
-#ifndef _WIN32
 #include <unistd.h>
-#endif
 #include <errno.h>
 #include <limits.h>
 #include <signal.h>
@@ -1059,4 +1051,3 @@ evmap_foreach_event_(struct event_base *base,
 		return r;
 	return evmap_signal_foreach_signal(base, evmap_signal_foreach_event_fn, &h);
 }
-

@@ -51,18 +51,7 @@ static nsIWidget* GetWidget(PresShell* aPresShell) {
     return nullptr;
   }
   if (nsIFrame* rootFrame = aPresShell->GetRootFrame()) {
-#if defined(MOZ_WIDGET_ANDROID)
-    // On Android in cases of about:XX pages loaded in the browser parent
-    // process we need to return the nearest widget since it's the widget owning
-    // an IAPZCTreeManager to communicate with the APZCTreeManager for the
-    // browser.
-    // In bug 1648427 we will apply this code to desktops as well to make
-    // about pages zoomable on desktops, but it will be involving more works,
-    // see https://bugzilla.mozilla.org/show_bug.cgi?id=1648427#c7 .
-    return rootFrame->GetNearestWidget();
-#else
     return rootFrame->GetOwnWidget();
-#endif
   }
   return nullptr;
 }
@@ -244,20 +233,11 @@ void ZoomConstraintsClient::RefreshZoomConstraints() {
     mZoomConstraints.mAllowDoubleTapZoom = false;
   }
 
-  if (nsContentUtils::IsPDFJS(mDocument->GetPrincipal())) {
-    ZCC_LOG("%p is pdf.js viewer, disallowing double tap zooming\n", this);
-    mZoomConstraints.mAllowDoubleTapZoom = false;
-  }
-
   // On macOS the OS can send us a double tap zoom event from the touchpad and
   // there are no touch screen macOS devices so we never wait to see if a second
   // tap is coming so we can always allow double tap zooming on mac. We need
   // this because otherwise the width check usually disables it.
   bool allow_double_tap_always = false;
-#ifdef XP_MACOSX
-  allow_double_tap_always =
-      StaticPrefs::apz_mac_enable_double_tap_zoom_touchpad_gesture();
-#endif
   if (!allow_double_tap_always && mZoomConstraints.mAllowDoubleTapZoom) {
     // If the CSS viewport is narrower than the screen (i.e. width <=
     // device-width) then we disable double-tap-to-zoom behaviour.

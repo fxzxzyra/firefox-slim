@@ -560,9 +560,6 @@ add_task(async function test_move_to_split_view_disabled_in_customize_mode() {
 });
 
 add_task(async function test_new_tab_to_right_of_tab_before_splitview() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.newtab.preload", false]],
-  });
   const tab1 = await addTabAndLoadBrowser();
   const tab2 = await addTabAndLoadBrowser();
   const tab3 = await addTabAndLoadBrowser();

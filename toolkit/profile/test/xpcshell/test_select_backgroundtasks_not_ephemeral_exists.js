@@ -6,13 +6,9 @@
  * salted profile locations from `profiles.ini`.
  */
 
-let condition = {
-  skip_if: () => !AppConstants.MOZ_BACKGROUNDTASKS,
-};
-
 let vendor = "Mozilla";
 
-add_task(condition, async () => {
+add_task(async () => {
   let hash = xreDirProvider.getInstallHash();
 
   let saltedPath = `saltSALT.${vendor}BackgroundTask-${hash}-not_ephemeral_profile`;

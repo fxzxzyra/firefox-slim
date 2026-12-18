@@ -81,7 +81,6 @@ class nsSocketTransport final : public nsASocketHandler,
   nsresult InitWithConnectedSocket(PRFileDesc* aFD, const NetAddr* aAddr,
                                    nsIInterfaceRequestor* aCallbacks);
 
-#ifdef XP_UNIX
   // This method instructs the socket transport to open a socket
   // connected to the given Unix domain address. We can only create
   // unlayered, simple, stream sockets.
@@ -93,7 +92,6 @@ class nsSocketTransport final : public nsASocketHandler,
   // name parameter has to be \0.
   // We can only create unlayered, simple, stream sockets.
   nsresult InitWithName(const char* name, size_t len);
-#endif
 
   // nsASocketHandler methods:
   void OnSocketReady(PRFileDesc*, int16_t outFlags) override;
@@ -107,7 +105,6 @@ class nsSocketTransport final : public nsASocketHandler,
 
   uint64_t ByteCountReceived() override;
   uint64_t ByteCountSent() override;
-  bool IsTRRConnection() override;
   static void CloseSocket(PRFileDesc* aFd);
 
  protected:
@@ -258,11 +255,6 @@ class nsSocketTransport final : public nsASocketHandler,
 
   nsCString mEchConfig MOZ_GUARDED_BY(mLock);
   Atomic<bool, Relaxed> mEchConfigUsed{false};
-  Atomic<bool, Relaxed> mResolvedByTRR{false};
-  Atomic<nsIRequest::TRRMode, Relaxed> mEffectiveTRRMode{
-      nsIRequest::TRR_DEFAULT_MODE};
-  Atomic<nsITRRSkipReason::value, Relaxed> mTRRSkipReason{
-      nsITRRSkipReason::TRR_UNSET};
 
   nsCOMPtr<nsISupports> mInputCopyContext;
   nsCOMPtr<nsISupports> mOutputCopyContext;
@@ -417,7 +409,6 @@ class nsSocketTransport final : public nsASocketHandler,
   bool mExternalDNSResolution = false;
   bool mRetryDnsIfPossible = false;
 
-  bool mIsTRRConnection = false;
 };
 
 class nsSocketInputStream : public nsIAsyncInputStream {

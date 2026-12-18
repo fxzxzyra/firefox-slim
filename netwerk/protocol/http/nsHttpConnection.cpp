@@ -42,10 +42,6 @@
 #include "sslt.h"
 
 namespace mozilla::net {
-extern const nsCString& TRRProviderKey();
-}
-
-namespace mozilla::net {
 
 //-----------------------------------------------------------------------------
 // nsHttpConnection <public>
@@ -70,20 +66,6 @@ nsHttpConnection::~nsHttpConnection() {
          mHttp1xTransactionCount));
     glean::http::request_per_conn.AccumulateSingleSample(
         mHttp1xTransactionCount);
-    nsHttpConnectionInfo* ci = nullptr;
-    if (mTransaction) {
-      ci = mTransaction->ConnectionInfo();
-    }
-    if (!ci) {
-      ci = mConnInfo;
-    }
-
-    MOZ_ASSERT(ci);
-    if (ci->GetIsTrrServiceChannel() && mHttp1xTransactionCount) {
-      mozilla::glean::networking::trr_request_count_per_conn
-          .Get(nsPrintfCString("%s_h1", ci->Origin()))
-          .Add(static_cast<int32_t>(mHttp1xTransactionCount));
-    }
   }
 
   if (mTotalBytesRead) {
@@ -427,7 +409,7 @@ void nsHttpConnection::StartSpdy(nsITLSSocketControl* sslControl,
          this, static_cast<uint32_t>(rv)));
   }
 
-  mIdleTimeout = gHttpHandler->SpdyTimeout() * mDefaultTimeoutFactor;
+  mIdleTimeout = gHttpHandler->SpdyTimeout();
 
   mTransaction = mSpdySession;
 
@@ -568,10 +550,6 @@ nsresult nsHttpConnection::Activate(nsAHttpTransaction* trans, uint32_t caps,
     }
   }
   HandOffConnectPhase(trans);
-
-  if (caps & NS_HTTP_LARGE_KEEPALIVE) {
-    mDefaultTimeoutFactor = StaticPrefs::network_http_largeKeepaliveFactor();
-  }
 
   mTransactionCaps = caps;
   mPriority = pri;
@@ -908,13 +886,6 @@ void nsHttpConnection::Close(nsresult reason, bool aIsShutdown) {
     }
     mKeepAlive = false;
   }
-
-  if (mConnInfo->GetIsTrrServiceChannel() && !mLastTRRResponseTime.IsNull() &&
-      NS_SUCCEEDED(reason) && !aIsShutdown) {
-    // Record telemetry keyed by TRR provider.
-    glean::network::trr_idle_close_time_h1.Get(TRRProviderKey())
-        .AccumulateRawDuration(TimeStamp::Now() - mLastTRRResponseTime);
-  }
 }
 
 void nsHttpConnection::MarkAsDontReuse() {
@@ -1146,7 +1117,7 @@ nsresult nsHttpConnection::OnHeadersAvailable(nsAHttpTransaction* trans,
       if (cp) {
         mIdleTimeout = PR_SecondsToInterval((uint32_t)atoi(cp + 8));
       } else {
-        mIdleTimeout = gHttpHandler->IdleTimeout() * mDefaultTimeoutFactor;
+        mIdleTimeout = gHttpHandler->IdleTimeout();
       }
 
       cp = nsCRT::strcasestr(keepAlive.get(), "max=");
@@ -1474,13 +1445,10 @@ nsresult nsHttpConnection::PushBack(const char* data, uint32_t length) {
   return NS_OK;
 }
 
-class HttpConnectionForceIO : public Runnable, public nsIRunnablePriority {
+class HttpConnectionForceIO : public Runnable {
  public:
   HttpConnectionForceIO(nsHttpConnection* aConn, bool doRecv)
       : Runnable("net::HttpConnectionForceIO"), mConn(aConn), mDoRecv(doRecv) {}
-
-  NS_DECL_ISUPPORTS_INHERITED
-  NS_DECL_NSIRUNNABLEPRIORITY
 
   NS_IMETHOD Run() override {
     MOZ_ASSERT(OnSocketThread(), "not on socket thread");
@@ -1505,21 +1473,6 @@ class HttpConnectionForceIO : public Runnable, public nsIRunnablePriority {
   RefPtr<nsHttpConnection> mConn;
   bool mDoRecv;
 };
-
-NS_IMPL_ISUPPORTS_INHERITED(HttpConnectionForceIO, Runnable,
-                            nsIRunnablePriority)
-
-NS_IMETHODIMP
-HttpConnectionForceIO::GetPriority(uint32_t* aPriority) {
-  if (StaticPrefs::network_trr_high_priority_events() &&
-      mConn->ConnectionInfo() &&
-      mConn->ConnectionInfo()->GetIsTrrServiceChannel()) {
-    *aPriority = nsIRunnablePriority::PRIORITY_MEDIUMHIGH;
-  } else {
-    *aPriority = nsIRunnablePriority::PRIORITY_NORMAL;
-  }
-  return NS_OK;
-}
 
 nsresult nsHttpConnection::ResumeSend() {
   LOG(("nsHttpConnection::ResumeSend [this=%p]\n", this));
@@ -1669,13 +1622,6 @@ void nsHttpConnection::CloseTransaction(nsAHttpTransaction* trans,
     mSpdySession->SetCleanShutdown(aIsShutdown);
     mUsingSpdyVersion = SpdyVersion::NONE;
     mSpdySession = nullptr;
-  }
-
-  if ((NS_SUCCEEDED(reason) || NS_BASE_STREAM_CLOSED == reason) &&
-      trans->ConnectionInfo() &&
-      trans->ConnectionInfo()->GetIsTrrServiceChannel()) {
-    // save time of last successful response
-    mLastTRRResponseTime = TimeStamp::Now();
   }
 
   if (mTransaction) {
@@ -2527,30 +2473,6 @@ nsresult nsHttpConnection::GetPeerAddr(NetAddr* addr) {
   return mSocketTransport->GetPeerAddr(addr);
 }
 
-bool nsHttpConnection::ResolvedByTRR() {
-  bool val = false;
-  if (mSocketTransport) {
-    mSocketTransport->ResolvedByTRR(&val);
-  }
-  return val;
-}
-
-nsIRequest::TRRMode nsHttpConnection::EffectiveTRRMode() {
-  nsIRequest::TRRMode mode = nsIRequest::TRR_DEFAULT_MODE;
-  if (mSocketTransport) {
-    mSocketTransport->GetEffectiveTRRMode(&mode);
-  }
-  return mode;
-}
-
-TRRSkippedReason nsHttpConnection::TRRSkipReason() {
-  TRRSkippedReason reason = nsITRRSkipReason::TRR_UNSET;
-  if (mSocketTransport) {
-    mSocketTransport->GetTrrSkipReason(&reason);
-  }
-  return reason;
-}
-
 bool nsHttpConnection::GetEchConfigUsed() {
   bool val = false;
   if (mSocketTransport) {
@@ -2685,10 +2607,8 @@ void nsHttpConnection::HandshakeDoneInternal() {
                       (tlsVersion < nsITLSSocketControl::TLS_VERSION_1_3) &&
                       (tlsVersion != nsITLSSocketControl::SSL_VERSION_UNKNOWN))
                   .Finalize();
-#ifndef ANDROID
   mTlsHandshaker->EarlyDataTelemetry(tlsVersion, earlyDataAccepted,
                                      mContentBytesWritten0RTT);
-#endif
   mTlsHandshaker->EarlyDataDone();
 
   if (!earlyDataAccepted) {

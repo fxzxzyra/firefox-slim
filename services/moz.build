@@ -10,34 +10,12 @@ with Files("app-services-tools/**"):
 
 DIRS += [
     "common",
-    "crypto",
     "interfaces",
     "settings",
 ]
 
-# The automation dir is only included in nightlies and debug
-if not CONFIG["RELEASE_OR_BETA"] or CONFIG["MOZ_DEBUG"]:
-    DIRS += ["automation"]
-
-if CONFIG["MOZ_WIDGET_TOOLKIT"] != "android":
-    DIRS += [
-        "application-services/components/viaduct-necko",
-    ]
-
-if CONFIG["MOZ_WIDGET_TOOLKIT"] == "android" or CONFIG["MOZ_APPSERVICES_IN_TREE"]:
-    DIRS += [
-        "app-services-tools/embedded-uniffi-bindgen",
-    ]
-
-if CONFIG["MOZ_WIDGET_TOOLKIT"] == "android":
-    DIRS += [
-        "app-services-tools/nimbus-fml",
-    ]
-
-if CONFIG["MOZ_SERVICES_SYNC"]:
-    DIRS += ["sync"]
+DIRS += [
+    "application-services/components/viaduct-necko",
+]
 
 SPHINX_TREES["/services"] = "docs"
-
-if CONFIG["MOZ_FXA"] and CONFIG["MOZ_WIDGET_TOOLKIT"] != "android":
-    DIRS += ["fxaccounts"]

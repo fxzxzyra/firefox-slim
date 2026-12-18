@@ -506,7 +506,6 @@ class WindowGlobalParent final : public WindowContext,
 
   ~WindowGlobalParent();
 
-  bool ShouldTrackSiteOriginTelemetry();
   enum class PageUseCounterResultBits : uint8_t {
     WAITING,
     DATA_RECEIVED,
@@ -575,19 +574,6 @@ class WindowGlobalParent final : public WindowContext,
   uint64_t mDocumentHistoryLoadId = 0;
 
   uint32_t mSandboxFlags;
-
-  struct OriginCounter {
-    void UpdateSiteOriginsFrom(WindowGlobalParent* aParent, bool aIncrease);
-    void Accumulate();
-
-    nsTHashMap<nsCStringHashKey, int32_t> mOriginMap;
-    uint32_t mMaxOrigins = 0;
-  };
-
-  // Used to collect unique site origin telemetry.
-  //
-  // Is only Some() on top-level content windows.
-  Maybe<OriginCounter> mOriginCounter;
 
   bool mDocumentHasLoaded;
   bool mDocumentHasUserInteracted;

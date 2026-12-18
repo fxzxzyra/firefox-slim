@@ -25,14 +25,10 @@
 #include "nsIURI.h"
 #include "nsCOMPtr.h"
 #include "nsString.h"
-#include "nsTArray.h"
 #include "nsNetCID.h"
 #include "nsProxyRelease.h"
-#include "plbase64.h"
-#include "mozilla/Atomics.h"
+#include "nsQueryObject.h"
 #include "mozilla/Base64.h"
-#include "mozilla/Tokenizer.h"
-#include "mozilla/Sprintf.h"
 #include "nsIChannel.h"
 #include "nsNetUtil.h"
 #include "nsThreadUtils.h"
@@ -42,12 +38,6 @@
 #include "mozilla/ClearOnShutdown.h"
 #include "mozilla/net/DNS.h"
 #include "mozilla/StaticPrefs_browser.h"
-#include "mozilla/StaticPrefs_network.h"
-
-#ifdef XP_WIN
-#  include "nsITransportSecurityInfo.h"
-#  include "nsIX509Cert.h"
-#endif
 
 using mozilla::Base64Decode;
 
@@ -67,63 +57,27 @@ static const char kSSOinPBmode[] = "network.auth.private-browsing-sso";
 mozilla::StaticRefPtr<nsHttpNegotiateAuth> nsHttpNegotiateAuth::gSingleton;
 
 #define kNegotiateLen (sizeof(kNegotiate) - 1)
-#define DEFAULT_THREAD_TIMEOUT_MS 30000
 
-// Wraps an nsIAuthModule that has not yet been initialized. Its InitAsync()
-// method starts the real module's InitAsync (which may resolve a canonical
-// hostname asynchronously), falling back to sync Init if not supported.
-// After init, GetNextToken/Wrap/Unwrap delegate to the inner module.
-//
-// This is created on the main thread and kept as the channel's continuation
-// state, but it is addrefed and used by GetNextTokenRunnable on a background
-// thread, so it needs threadsafe refcounting.
-class NegotiateAuthState final : public nsIAuthModule {
+#define NS_NEGOTIATEAUTHSTATE_IID \
+  {0x9f034dc9, 0x3490, 0x4fac, {0x96, 0x49, 0x3d, 0xfe, 0xf8, 0x30, 0xea, 0x02}}
+
+class NegotiateAuthState final : public nsISupports {
  public:
+  NS_INLINE_DECL_STATIC_IID(NS_NEGOTIATEAUTHSTATE_IID)
   NS_DECL_THREADSAFE_ISUPPORTS
 
   NegotiateAuthState(already_AddRefed<nsIAuthModule> aModule,
                      const nsACString& aServiceName, uint32_t aReqFlags)
       : mModule(aModule), mServiceName(aServiceName), mReqFlags(aReqFlags) {}
 
-  NS_IMETHODIMP Init(const nsACString&, uint32_t, const nsAString&,
-                     const nsAString&, const nsAString&) override {
-    return NS_ERROR_NOT_IMPLEMENTED;
-  }
-
-  NS_IMETHODIMP InitAsync(const nsACString&, uint32_t, const nsAString&,
-                          const nsAString&, const nsAString&,
-                          nsIAuthModuleInitCallback* aCallback) override {
-    if (!mInitDone.compareExchange(false, true)) {
-      aCallback->OnInitDone(NS_OK);
-      return NS_OK;
+  nsresult GetNextToken(const void* aInToken, uint32_t aInTokenLen,
+                        void** aOutToken, uint32_t* aOutTokenLen) {
+    if (!mInitialized) {
+      nsresult rv = mModule->Init(mServiceName, mReqFlags, u""_ns, u""_ns, u""_ns);
+      NS_ENSURE_SUCCESS(rv, rv);
+      mInitialized = true;
     }
-    nsresult rv = mModule->InitAsync(mServiceName, mReqFlags, u""_ns, u""_ns,
-                                     u""_ns, aCallback);
-    if (rv == NS_ERROR_NOT_IMPLEMENTED) {
-      rv = mModule->Init(mServiceName, mReqFlags, u""_ns, u""_ns, u""_ns);
-      aCallback->OnInitDone(rv);
-      return NS_OK;
-    }
-    return rv;
-  }
-
-  NS_IMETHODIMP GetNextToken(const void* aInToken, uint32_t aInTokenLen,
-                             void** aOutToken,
-                             uint32_t* aOutTokenLen) override {
-    return mModule->GetNextToken(aInToken, aInTokenLen, aOutToken,
-                                 aOutTokenLen);
-  }
-
-  NS_IMETHODIMP Wrap(const void* aInToken, uint32_t aInTokenLen,
-                     bool aConfidential, void** aOutToken,
-                     uint32_t* aOutTokenLen) override {
-    return mModule->Wrap(aInToken, aInTokenLen, aConfidential, aOutToken,
-                         aOutTokenLen);
-  }
-
-  NS_IMETHODIMP Unwrap(const void* aInToken, uint32_t aInTokenLen,
-                       void** aOutToken, uint32_t* aOutTokenLen) override {
-    return mModule->Unwrap(aInToken, aInTokenLen, aOutToken, aOutTokenLen);
+    return mModule->GetNextToken(aInToken, aInTokenLen, aOutToken, aOutTokenLen);
   }
 
  private:
@@ -132,10 +86,10 @@ class NegotiateAuthState final : public nsIAuthModule {
   nsCOMPtr<nsIAuthModule> mModule;
   nsCString mServiceName;
   const uint32_t mReqFlags;
-  mozilla::Atomic<bool> mInitDone{false};
+  bool mInitialized = false;
 };
 
-NS_IMPL_ISUPPORTS(NegotiateAuthState, nsIAuthModule)
+NS_IMPL_ISUPPORTS(NegotiateAuthState, NegotiateAuthState)
 
 //-----------------------------------------------------------------------------
 
@@ -172,40 +126,6 @@ static bool TestNotInPBMode(nsIHttpAuthenticableChannel* authChannel,
 
   return false;
 }
-
-#ifdef XP_WIN
-// Retrieves the DER encoded server certificate, from which the SSPI module
-// builds the tls-server-end-point channel binding token that servers with
-// Extended Protection enabled require. Must run on the main thread.
-//
-// Not having a security info object is a valid case rather than an error: it
-// happens for plain http, and for an https site reached through a proxy before
-// the tunnel has been created.
-static void GetServerCertDER(nsIHttpAuthenticableChannel* authChannel,
-                             nsTArray<uint8_t>& certDER) {
-  MOZ_ASSERT(NS_IsMainThread());
-
-  nsCOMPtr<nsIChannel> channel = do_QueryInterface(authChannel);
-  if (!channel) {
-    return;
-  }
-
-  nsCOMPtr<nsITransportSecurityInfo> securityInfo;
-  if (NS_FAILED(channel->GetSecurityInfo(getter_AddRefs(securityInfo))) ||
-      !securityInfo) {
-    return;
-  }
-
-  nsCOMPtr<nsIX509Cert> cert;
-  if (NS_FAILED(securityInfo->GetServerCert(getter_AddRefs(cert))) || !cert) {
-    return;
-  }
-
-  if (NS_FAILED(cert->GetRawDER(certDER))) {
-    certDER.Clear();
-  }
-}
-#endif
 
 already_AddRefed<nsIHttpAuthenticator> nsHttpNegotiateAuth::GetOrCreate() {
   nsCOMPtr<nsIHttpAuthenticator> authenticator;
@@ -251,7 +171,7 @@ nsHttpNegotiateAuth::ChallengeReceived(nsIHttpAuthenticableChannel* authChannel,
                                        bool* identityInvalid) {
   *identityInvalid = false;
   if (*continuationState) {
-    nsCOMPtr<nsIAuthModule> existing = do_QueryInterface(*continuationState);
+    RefPtr<NegotiateAuthState> existing = do_QueryObject(*continuationState);
     return existing ? NS_OK : NS_ERROR_UNEXPECTED;
   }
 
@@ -311,19 +231,12 @@ nsHttpNegotiateAuth::ChallengeReceived(nsIHttpAuthenticableChannel* authChannel,
   service.InsertLiteral("HTTP@", 0);
 
   const char* authType = "negotiate-gss";
-#ifdef XP_WIN
-  if (mozilla::StaticPrefs::network_auth_use_sspi()) {
-    authType = "negotiate-sspi";
-  }
-#endif
   LOG(("  using %s\n", authType));
 
   MOZ_ALWAYS_TRUE(module = nsIAuthModule::CreateInstance(authType));
 
-  // Don't call Init here -- it is deferred to the background thread
-  // (via InitAsync) so that DNS canonical name resolution and credential
-  // acquisition don't block the main thread.
-  nsCOMPtr<nsIAuthModule> state =
+  // Initialize with the first token on the background credential task.
+  nsCOMPtr<nsISupports> state =
       new NegotiateAuthState(module.forget(), service, req_flags);
   state.forget(continuationState);
   return NS_OK;
@@ -332,15 +245,10 @@ nsHttpNegotiateAuth::ChallengeReceived(nsIHttpAuthenticableChannel* authChannel,
 NS_IMPL_ISUPPORTS(nsHttpNegotiateAuth, nsIHttpAuthenticator)
 
 // Shared by GenerateCredentials and the background runnable used by
-// GenerateCredentialsAsync. aCertDER is the DER encoded server certificate
-// used to build the channel binding token, and may be empty, in which case no
-// channel binding is sent.
+// GenerateCredentialsAsync.
 static nsresult GenerateCredentialsInternal(
-    nsIHttpAuthenticableChannel* authChannel, const nsACString& aChallenge,
-    bool isProxyAuth, const nsAString& domain, const nsAString& username,
-    const nsAString& password, nsISupports** sessionState,
-    nsISupports** continuationState, const nsTArray<uint8_t>& aCertDER,
-    uint32_t* flags, nsACString& creds);
+    const nsACString& aChallenge, nsISupports* continuationState, uint32_t* flags,
+    nsACString& creds);
 
 namespace {
 
@@ -406,7 +314,7 @@ class GetNextTokenCompleteEvent final : public nsIRunnable,
     mCancelled = true;
     nsCOMPtr<nsIHttpAuthenticatorCallback> callback = std::move(mCallback);
     if (callback) {
-      callback->OnCredsGenerated(mCreds, mFlags, aReason, nullptr, nullptr);
+      callback->OnCredsGenerated(EmptyCString(), 0, aReason, nullptr, nullptr);
     }
     return NS_OK;
   }
@@ -435,64 +343,25 @@ NS_IMPL_ISUPPORTS(GetNextTokenCompleteEvent, nsIRunnable, nsICancelable)
 // This runnable is created by GenerateCredentialsAsync and it runs
 // on the background thread pool and calls GenerateCredentials.
 //
-class GetNextTokenRunnable final : public mozilla::Runnable,
-                                   public nsIAuthModuleInitCallback {
+class GetNextTokenRunnable final : public mozilla::Runnable {
  public:
-  NS_DECL_ISUPPORTS_INHERITED
-
   GetNextTokenRunnable(
-      nsMainThreadPtrHandle<nsIHttpAuthenticableChannel>& authChannel,
-      const nsACString& challenge, bool isProxyAuth, const nsAString& domain,
-      const nsAString& username, const nsAString& password,
-      nsTArray<uint8_t>&& certDER, nsISupports* sessionState,
-      nsISupports* continuationState,
+      const nsACString& aChallenge, nsISupports* aSessionState,
+      nsISupports* aContinuationState,
       nsMainThreadPtrHandle<GetNextTokenCompleteEvent>& aCompleteEvent)
       : mozilla::Runnable("GetNextTokenRunnable"),
-        mAuthChannel(authChannel),
-        mChallenge(challenge),
-        mIsProxyAuth(isProxyAuth),
-        mDomain(domain),
-        mUsername(username),
-        mPassword(password),
-        mCertDER(std::move(certDER)),
-        mSessionState(sessionState),
-        mContinuationState(continuationState),
+        mChallenge(aChallenge),
+        mSessionState(aSessionState),
+        mContinuationState(aContinuationState),
         mCompleteEvent(aCompleteEvent) {}
 
   NS_IMETHODIMP Run() override {
     MOZ_ASSERT(!NS_IsMainThread());
 
-    nsCOMPtr<nsIAuthModule> module = do_QueryInterface(mContinuationState);
-    if (!module) {
-      return mCompleteEvent->DispatchError(mSessionState.forget(),
-                                           mContinuationState.forget());
-    }
-
-    // InitAsync handles the async DNS canonical name resolution for
-    // Kerberos/SSPI. For modules that don't need async init (GSSAPI,
-    // already-initialized modules), it completes synchronously via
-    // the callback. NegotiateAuthState wraps this and falls back to
-    // sync Init if InitAsync is not supported.
-    nsresult rv = module->InitAsync(""_ns, 0, u""_ns, u""_ns, u""_ns, this);
-    if (rv == NS_ERROR_NOT_IMPLEMENTED) {
-      return OnInitDone(NS_OK);
-    }
-    if (NS_FAILED(rv)) {
-      return mCompleteEvent->DispatchError(mSessionState.forget(),
-                                           mContinuationState.forget());
-    }
-    return NS_OK;
-  }
-
-  NS_IMETHODIMP OnInitDone(nsresult aResult) override {
-    if (NS_FAILED(aResult)) {
-      return mCompleteEvent->DispatchError(mSessionState.forget(),
-                                           mContinuationState.forget());
-    }
-
     nsCString creds;
     uint32_t flags;
-    nsresult rv = ObtainCredentialsAndFlags(creds, &flags);
+    nsresult rv = GenerateCredentialsInternal(mChallenge, mContinuationState,
+                                               &flags, creds);
 
     if (NS_FAILED(rv)) {
       return mCompleteEvent->DispatchError(mSessionState.forget(),
@@ -506,84 +375,29 @@ class GetNextTokenRunnable final : public mozilla::Runnable,
  private:
   ~GetNextTokenRunnable() override = default;
 
-  nsresult ObtainCredentialsAndFlags(nsCString& aCreds, uint32_t* aFlags) {
-    nsISupports* sessionState = mSessionState;
-    nsISupports* continuationState = mContinuationState;
-    // The continuationState is for the sake of completeness propagated
-    // to the caller (despite it is not changed in any GenerateCredentials
-    // implementation).
-    //
-    // Should any of the session or continuation states change inside
-    // this method, they must be threadsafe.
-    nsresult rv = GenerateCredentialsInternal(
-        mAuthChannel, mChallenge, mIsProxyAuth, mDomain, mUsername, mPassword,
-        &sessionState, &continuationState, mCertDER, aFlags, aCreds);
-    // Passing session and continuation state this way to not touch
-    // referencing of the object that may not be thread safe.
-    // Not having a thread safe referencing doesn't mean the object
-    // cannot be used on multiple threads (one example is nsAuthSSPI.)
-    // This ensures state objects will be destroyed on the main thread
-    // when not changed by GenerateCredentials.
-    if (mSessionState != sessionState) {
-      mSessionState = sessionState;
-    }
-    if (mContinuationState != continuationState) {
-      mContinuationState = continuationState;
-    }
-    return rv;
-  }
-
-  nsMainThreadPtrHandle<nsIHttpAuthenticableChannel> mAuthChannel;
   nsCString mChallenge;
-  bool mIsProxyAuth;
-  nsString mDomain;
-  nsString mUsername;
-  nsString mPassword;
-  nsTArray<uint8_t> mCertDER;
   nsCOMPtr<nsISupports> mSessionState;
   nsCOMPtr<nsISupports> mContinuationState;
   nsMainThreadPtrHandle<GetNextTokenCompleteEvent> mCompleteEvent;
 };
 
-NS_IMPL_ISUPPORTS_INHERITED(GetNextTokenRunnable, mozilla::Runnable,
-                            nsIAuthModuleInitCallback)
-
 }  // anonymous namespace
 
 NS_IMETHODIMP
 nsHttpNegotiateAuth::GenerateCredentialsAsync(
-    nsIHttpAuthenticableChannel* authChannel,
-    nsIHttpAuthenticatorCallback* aCallback, const nsACString& challenge,
-    bool isProxyAuth, const nsAString& domain, const nsAString& username,
-    const nsAString& password, nsISupports* sessionState,
+    nsIHttpAuthenticableChannel*, nsIHttpAuthenticatorCallback* aCallback,
+    const nsACString& challenge, bool, const nsAString&, const nsAString&,
+    const nsAString&, nsISupports* sessionState,
     nsISupports* continuationState, nsICancelable** aCancelable) {
   NS_ENSURE_ARG(aCallback);
   NS_ENSURE_ARG_POINTER(aCancelable);
 
-  nsTArray<uint8_t> certDER;
-#ifdef XP_WIN
-  // The certificate has to be collected here because GenerateCredentials runs
-  // on a background thread. Only a challenge with no token of its own starts a
-  // sequence, and that is the only call nsAuthSSPI accepts a certificate on.
-  // Proxy auth is excluded because the channel's security info describes the
-  // origin server rather than the proxy.
-  if (!isProxyAuth && challenge.Length() <= kNegotiateLen &&
-      mozilla::StaticPrefs::network_auth_negotiate_channel_binding() &&
-      mozilla::StaticPrefs::network_auth_use_sspi()) {
-    GetServerCertDER(authChannel, certDER);
-  }
-#endif
-
-  nsMainThreadPtrHandle<nsIHttpAuthenticableChannel> handle(
-      new nsMainThreadPtrHolder<nsIHttpAuthenticableChannel>(
-          "nsIHttpAuthenticableChannel", authChannel, false));
   nsMainThreadPtrHandle<GetNextTokenCompleteEvent> cancelEvent(
       new nsMainThreadPtrHolder<GetNextTokenCompleteEvent>(
           "GetNextTokenRunnable::mCompleteEvent",
           new GetNextTokenCompleteEvent(aCallback), false));
   nsCOMPtr<nsIRunnable> getNextTokenRunnable = new GetNextTokenRunnable(
-      handle, challenge, isProxyAuth, domain, username, password,
-      std::move(certDER), sessionState, continuationState, cancelEvent);
+      challenge, sessionState, continuationState, cancelEvent);
 
   nsresult rv = NS_DispatchBackgroundTask(
       getNextTokenRunnable, nsIEventTarget::DISPATCH_EVENT_MAY_BLOCK);
@@ -602,27 +416,19 @@ nsHttpNegotiateAuth::GenerateCredentialsAsync(
 //
 NS_IMETHODIMP
 nsHttpNegotiateAuth::GenerateCredentials(
-    nsIHttpAuthenticableChannel* authChannel, const nsACString& aChallenge,
-    bool isProxyAuth, const nsAString& domain, const nsAString& username,
-    const nsAString& password, nsISupports** sessionState,
+    nsIHttpAuthenticableChannel*, const nsACString& aChallenge, bool,
+    const nsAString&, const nsAString&, const nsAString&, nsISupports**,
     nsISupports** continuationState, uint32_t* flags, nsACString& creds) {
-  // Only reachable when GenerateCredentialsAsync fails to dispatch, which in
-  // practice means shutdown. No certificate is passed, so this path sends no
-  // channel binding; the sequence is not going to complete anyway.
-  return GenerateCredentialsInternal(
-      authChannel, aChallenge, isProxyAuth, domain, username, password,
-      sessionState, continuationState, nsTArray<uint8_t>(), flags, creds);
+  // Used if the background credential task cannot be dispatched.
+  return GenerateCredentialsInternal(aChallenge, *continuationState, flags, creds);
 }
 
 static nsresult GenerateCredentialsInternal(
-    nsIHttpAuthenticableChannel* authChannel, const nsACString& aChallenge,
-    bool isProxyAuth, const nsAString& domain, const nsAString& username,
-    const nsAString& password, nsISupports** sessionState,
-    nsISupports** continuationState, const nsTArray<uint8_t>& aCertDER,
-    uint32_t* flags, nsACString& creds) {
+    const nsACString& aChallenge, nsISupports* continuationState, uint32_t* flags,
+    nsACString& creds) {
   // ChallengeReceived must have been called previously.
-  nsCOMPtr<nsIAuthModule> module = do_QueryInterface(*continuationState);
-  NS_ENSURE_TRUE(module, NS_ERROR_NOT_INITIALIZED);
+  RefPtr<NegotiateAuthState> state = do_QueryObject(continuationState);
+  NS_ENSURE_TRUE(state, NS_ERROR_NOT_INITIALIZED);
 
   *flags = nsIHttpAuthenticator::USING_INTERNAL_IDENTITY;
 
@@ -671,17 +477,8 @@ static nsresult GenerateCredentialsInternal(
 
   void* outToken = nullptr;
   uint32_t outTokenLen = 0;
-  nsresult rv;
-  if (inToken.IsEmpty() && !aCertDER.IsEmpty()) {
-    // On the first call of a sequence the SSPI module expects the server
-    // certificate in place of the input token, so that it can compute the
-    // channel binding token. See nsAuthSSPI::GetNextToken.
-    rv = module->GetNextToken(aCertDER.Elements(), aCertDER.Length(), &outToken,
-                              &outTokenLen);
-  } else {
-    rv = module->GetNextToken(inToken.get(), inToken.Length(), &outToken,
-                              &outTokenLen);
-  }
+  nsresult rv = state->GetNextToken(inToken.get(), inToken.Length(), &outToken,
+                                    &outTokenLen);
   if (NS_FAILED(rv)) {
     if (outToken) {
       // Technically if the call fails we shouln't have allocated, but

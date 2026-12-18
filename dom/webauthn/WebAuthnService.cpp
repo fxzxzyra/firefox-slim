@@ -19,54 +19,6 @@ already_AddRefed<nsIWebAuthnService> NewWebAuthnService() {
   return webauthnService.forget();
 }
 
-#if defined(XP_MACOSX)
-namespace {
-
-// True when the request wants the PRF extension and is likely to be
-// served by a security key rather than a platform authenticator. Used
-// only to decide whether to route around a macOS version that cannot
-// evaluate PRF for security keys; the cost of a false positive is a
-// slower path, of a false negative a silently missing PRF output.
-bool PrfRequestedForSecurityKey(nsIWebAuthnRegisterArgs* aArgs) {
-  bool prf = false;
-  if (NS_FAILED(aArgs->GetPrf(&prf)) || !prf) {
-    return false;
-  }
-  // An explicit "platform" request is one we must not redirect: authrs
-  // has no platform authenticator to offer.
-  nsAutoString attachment;
-  if (NS_SUCCEEDED(aArgs->GetAuthenticatorAttachment(attachment)) &&
-      attachment.EqualsLiteral(
-          MOZ_WEBAUTHN_AUTHENTICATOR_ATTACHMENT_PLATFORM)) {
-    return false;
-  }
-  return true;
-}
-
-bool PrfRequestedForSecurityKey(nsIWebAuthnSignArgs* aArgs) {
-  bool prf = false;
-  if (NS_FAILED(aArgs->GetPrf(&prf)) || !prf) {
-    return false;
-  }
-  // Mirrors the AppID heuristic below: a non-empty allow list with no
-  // "internal" or "hybrid" credential is a security-key request.
-  nsTArray<uint8_t> allowListTransports;
-  (void)aArgs->GetAllowListTransports(allowListTransports);
-  if (allowListTransports.IsEmpty()) {
-    return false;
-  }
-  uint8_t transportSet = 0;
-  for (const uint8_t& transport : allowListTransports) {
-    transportSet |= transport;
-  }
-  uint8_t passkeyTransportMask =
-      MOZ_WEBAUTHN_AUTHENTICATOR_TRANSPORT_ID_INTERNAL |
-      MOZ_WEBAUTHN_AUTHENTICATOR_TRANSPORT_ID_HYBRID;
-  return (transportSet & passkeyTransportMask) == 0;
-}
-
-}  // namespace
-#endif
 
 NS_IMPL_ISUPPORTS(WebAuthnService, nsIWebAuthnService)
 
@@ -74,16 +26,6 @@ void WebAuthnService::ShowAttestationConsentPrompt(
     const nsString& aOrigin, uint64_t aTransactionId,
     uint64_t aBrowsingContextId) {
   RefPtr<WebAuthnService> self = this;
-#ifdef MOZ_WIDGET_ANDROID
-  // We don't have a way to prompt the user for consent on Android, so just
-  // assume consent not granted.
-  nsCOMPtr<nsIRunnable> runnable(
-      NS_NewRunnableFunction(__func__, [self, aTransactionId]() {
-        self->SetHasAttestationConsent(
-            aTransactionId,
-            StaticPrefs::security_webauthn_always_allow_direct_attestation());
-      }));
-#else
   nsCOMPtr<nsIRunnable> runnable(NS_NewRunnableFunction(
       __func__, [self, aOrigin, aTransactionId, aBrowsingContextId]() {
         if (StaticPrefs::security_webauthn_always_allow_direct_attestation()) {
@@ -104,7 +46,6 @@ void WebAuthnService::ShowAttestationConsentPrompt(
         MOZ_ALWAYS_SUCCEEDS(
             os->NotifyObservers(nullptr, "webauthn-prompt", json.get()));
       }));
-#endif
   NS_DispatchToMainThread(runnable.forget());
 }
 
@@ -123,23 +64,6 @@ WebAuthnService::MakeCredential(uint64_t aTransactionId,
                             .transactionId = aTransactionId,
                             .parentRegisterPromise = Some(aPromise)});
 
-#if defined(XP_MACOSX)
-  if (__builtin_available(macos 26.4, *)) {
-    // This branch is intentionally empty; using `!__builtin_available(...)`
-    // results in a compiler warning.
-  } else {
-    // Below macOS 26.4 the security key API cannot evaluate the PRF
-    // extension -- `ASAuthorizationSecurityKeyPublicKeyCredentialRegistration`
-    // grew a `prf` property only then, and platform passkeys only got one
-    // in 15.0. A PRF request that the platform silently drops leaves the
-    // caller with a credential it cannot derive from, so route it to
-    // authenticator-rs instead. Only do this when the request is not
-    // asking for a platform authenticator, which we cannot serve.
-    if (PrfRequestedForSecurityKey(aArgs)) {
-      mActiveTransaction.ref().service = AuthrsService();
-    }
-  }
-#endif
 
   // We may need to show an attestation consent prompt before we return a
   // credential to WebAuthnTransactionParent, so we insert a new promise that
@@ -273,47 +197,6 @@ WebAuthnService::GetAssertion(uint64_t aTransactionId,
   mActiveTransaction = Some(TransactionState{.service = DefaultService(),
                                              .transactionId = aTransactionId});
 
-#if defined(XP_MACOSX)
-  if (__builtin_available(macos 14.5, *)) {
-    // This branch is intentionally empty; using `!__builtin_available(...)`
-    // results in a compiler warning.
-  } else {
-    // On macOS < 14.5 the security key API doesn't handle the AppID
-    // extension. So we'll use authenticator-rs if it's likely that the
-    // request requires AppID. We consider it likely if 1) the AppID
-    // extension is present, 2) the allow list is non-empty, and 3) none of
-    // the allowed credentials use the "internal" or "hybrid" transport.
-    nsString appId;
-    nsresult rv = aArgs->GetAppId(appId);
-    if (rv == NS_OK) {  // AppID is set
-      uint8_t transportSet = 0;
-      nsTArray<uint8_t> allowListTransports;
-      (void)aArgs->GetAllowListTransports(allowListTransports);
-      for (const uint8_t& transport : allowListTransports) {
-        transportSet |= transport;
-      }
-      uint8_t passkeyTransportMask =
-          MOZ_WEBAUTHN_AUTHENTICATOR_TRANSPORT_ID_INTERNAL |
-          MOZ_WEBAUTHN_AUTHENTICATOR_TRANSPORT_ID_HYBRID;
-      if (allowListTransports.Length() > 0 &&
-          (transportSet & passkeyTransportMask) == 0) {
-        mActiveTransaction.ref().service = AuthrsService();
-      }
-    }
-  }
-
-  if (__builtin_available(macos 26.4, *)) {
-    // This branch is intentionally empty; using `!__builtin_available(...)`
-    // results in a compiler warning.
-  } else {
-    // Same reasoning as in MakeCredential: below macOS 26.4 the security
-    // key API cannot evaluate PRF, and a dropped PRF request is worse
-    // than a slower one, so hand it to authenticator-rs.
-    if (PrfRequestedForSecurityKey(aArgs)) {
-      mActiveTransaction.ref().service = AuthrsService();
-    }
-  }
-#endif
 
   nsresult rv = ActiveService()->GetAssertion(
       aTransactionId, aBrowsingContextId, aArgs, aPromise);

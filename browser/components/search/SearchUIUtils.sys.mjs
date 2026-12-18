@@ -14,13 +14,7 @@
 
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
-#ifdef MOZ_NEWTAB
-import {
-  AboutNewTabComponentRegistry,
-  BaseAboutNewTabComponentRegistrant,
-} from "moz-src:///browser/components/newtab/AboutNewTabComponents.sys.mjs";
 
-#endif
 const lazy = XPCOMUtils.declareLazy({
   BrowserSearchTelemetry:
     "moz-src:///browser/components/search/BrowserSearchTelemetry.sys.mjs",
@@ -35,7 +29,7 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///toolkit/components/search/SearchUtils.sys.mjs",
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
   SearchUtils: "moz-src:///toolkit/components/search/SearchUtils.sys.mjs",
-  UrlbarPrefs: "moz-src:///browser/components/urlbar/UrlbarPrefs.sys.mjs",
+
   SearchUIUtilsL10n: () => {
     return new Localization(["browser/search.ftl", "branding/brand.ftl"]);
   },
@@ -554,73 +548,3 @@ export var SearchUIUtils = {
     });
   },
 };
-
-#ifdef MOZ_NEWTAB
-/**
- * A registrant that adds the handoff search bar to about:newtab / about:home.
- * It stands down while the urlbar's `newtabFeatureGate` Nimbus variable is
- * enabled, which puts `<moz-urlbar>` on those pages instead. New Tab admits only
- * one component per type, so both sides have to honor the gate: without this one
- * standing down, whichever registrant the category happens to enumerate first
- * would win.
- */
-export class SearchNewTabComponentsRegistrant extends BaseAboutNewTabComponentRegistrant {
-  constructor() {
-    super();
-    // Wire up a lazy preference getter, primarily so that we have an easy way
-    // of updating our external component registration if the pref changes.
-    this.lazy = XPCOMUtils.declareLazy({
-      prefHandoffToAwesomebar: {
-        pref: "browser.newtabpage.activity-stream.improvesearch.handoffToAwesomebar",
-        default: true,
-        onUpdate: () => {
-          this.updated();
-        },
-      },
-    });
-    lazy.UrlbarPrefs.addObserver(this);
-  }
-
-  destroy() {
-    lazy.UrlbarPrefs.removeObserver(this);
-  }
-
-  onNimbusChanged(variable) {
-    if (variable == "newtabFeatureGate") {
-      this.updated();
-    }
-  }
-
-  onPrefChanged(pref) {
-    if (pref == "browser.nova.enabled") {
-      this.updated();
-    }
-  }
-
-  getComponents() {
-    if (lazy.UrlbarPrefs.get("newtabFeatureGate")) {
-      return [];
-    }
-
-    const { caretBlinkCount, caretBlinkTime } = Services.appinfo;
-
-    return [
-      {
-        type: AboutNewTabComponentRegistry.TYPES.SEARCH,
-        l10nURLs: [],
-        componentURL: "chrome://browser/content/contentSearchHandoffUI.mjs",
-        tagName: "content-search-handoff-ui",
-        cssVariables: {
-          "--caret-blink-count":
-            caretBlinkCount > -1 ? caretBlinkCount : "infinite",
-          "--caret-blink-time":
-            caretBlinkTime > 0 ? `${caretBlinkTime * 2}ms` : `${1134}ms`,
-        },
-        attributes: {
-          nonhandoff: !this.lazy.prefHandoffToAwesomebar,
-        },
-      },
-    ];
-  }
-}
-#endif

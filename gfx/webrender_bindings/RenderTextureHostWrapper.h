@@ -30,32 +30,14 @@ class RenderTextureHostWrapper final : public RenderTextureHostSWGL {
   wr::WrExternalImage Lock(uint8_t aChannelIndex, gl::GLContext* aGL) override;
   void Unlock() override;
   void ClearCachedResources() override;
-  void PrepareForUse() override;
-  void NotifyForUse() override;
-  void NotifyNotUsed() override;
-  bool SyncObjectNeeded() override;
   RefPtr<layers::TextureSource> CreateTextureSource(
       layers::TextureSourceProvider* aProvider) override;
-  RenderMacIOSurfaceTextureHost* AsRenderMacIOSurfaceTextureHost() override;
-  RenderDXGITextureHost* AsRenderDXGITextureHost() override;
-  RenderDXGIYCbCrTextureHost* AsRenderDXGIYCbCrTextureHost() override;
-  RenderDcompSurfaceTextureHost* AsRenderDcompSurfaceTextureHost() override;
-  RenderAndroidHardwareBufferTextureHost*
-  AsRenderAndroidHardwareBufferTextureHost() override;
-  RenderAndroidImageReaderImageTextureHost*
-  AsRenderAndroidImageReaderImageTextureHost() override;
-  RenderAndroidSurfaceTextureHost* AsRenderAndroidSurfaceTextureHost() override;
   RenderEGLImageTextureHost* AsRenderEGLImageTextureHost() override;
   RenderTextureHostSWGL* AsRenderTextureHostSWGL() override;
   RenderDMABUFTextureHost* AsRenderDMABUFTextureHost() override;
   RenderWaylandTextureHost* AsRenderWaylandTextureHost() override;
   void SetIsSoftwareDecodedVideo() override;
   bool IsSoftwareDecodedVideo() override;
-  RefPtr<RenderTextureHostUsageInfo> GetOrMergeUsageInfo(
-      const MutexAutoLock& aProofOfMapLock,
-      RefPtr<RenderTextureHostUsageInfo> aUsageInfo) override;
-  RefPtr<RenderTextureHostUsageInfo> GetTextureHostUsageInfo(
-      const MutexAutoLock& aProofOfMapLock) override;
 
   // RenderTextureHostSWGL
   size_t GetPlaneCount() const override;
@@ -74,8 +56,6 @@ class RenderTextureHostWrapper final : public RenderTextureHostSWGL {
   bool LockSWGLCompositeSurface(void* aContext,
                                 wr::SWGLCompositeSurfaceInfo* aInfo) override;
   void UnlockSWGLCompositeSurface() override;
-
-  void SetReadFenceFd(UniqueFileHandle&& aFenceFd) override;
 
   // This is just a wrapper, so doesn't need to report the
   // size of the wrapped object (which reports itself).

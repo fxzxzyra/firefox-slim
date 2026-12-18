@@ -31,17 +31,8 @@
 #include "nsXULAppAPI.h"  // for GeckoProcessType
 #include "nsString.h"
 
-#if defined(XP_IOS)
-#  include "mozilla/ipc/ExtensionKitUtils.h"
-#endif
 
-#if defined(XP_WIN) && defined(MOZ_SANDBOX)
-#  include "sandboxBroker.h"
-#endif
 
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-#  include "mozilla/Sandbox.h"
-#endif
 
 #if (defined(XP_WIN) && defined(_ARM64_)) || \
     (defined(XP_MACOSX) && defined(__aarch64__))
@@ -188,9 +179,6 @@ class GeckoChildProcessHost
 
   GeckoProcessType GetProcessType() { return mProcessType; }
 
-#ifdef XP_MACOSX
-  task_t GetChildTask();
-#endif
 
 #ifdef ALLOW_GECKO_CHILD_PROCESS_ARCH
   void SetLaunchArchitecture(uint32_t aArch) { mLaunchArch = aArch; }
@@ -199,26 +187,6 @@ class GeckoChildProcessHost
   // For bug 943174: Skip the EnsureProcessTerminated call in the destructor.
   void SetAlreadyDead();
 
-#if defined(MOZ_SANDBOX) && defined(XP_MACOSX)
-  // Start the sandbox from the child process.
-  static bool StartMacSandbox(int aArgc, char** aArgv,
-                              std::string& aErrorMessage);
-
-  // The sandbox type that will be use when sandboxing is
-  // enabled in the derived class and FillMacSandboxInfo
-  // has not been overridden.
-  static MacSandboxType GetDefaultMacSandboxType() {
-    return MacSandboxType_Utility;
-  };
-
-  // Must be called before the process is launched. Determines if
-  // child processes will be launched with OS_ACTIVITY_MODE set to
-  // "disabled" or not. When |mDisableOSActivityMode| is set to true,
-  // child processes will be launched with OS_ACTIVITY_MODE
-  // disabled to avoid connection attempts to diagnosticd(8) which are
-  // blocked in child processes due to sandboxing.
-  void DisableOSActivityMode();
-#endif  // defined(MOZ_SANDBOX) && defined(XP_MACOSX)
 
   // Captures a snapshot view of the list of all processes.
   static nsTArray<RefPtr<GeckoChildProcessHost>> GetAll();
@@ -270,16 +238,6 @@ class GeckoChildProcessHost
 
   bool PrepareLaunch(geckoargs::ChildProcessArgs& aExtraOpts);
 
-#ifdef XP_WIN
-  void InitWindowsGroupID();
-  nsString mGroupId;
-#  ifdef MOZ_SANDBOX
-  UniquePtr<SandboxBroker> mSandboxBroker;
-  std::vector<std::wstring> mAllowedFilesRead;
-  bool mEnableSandboxLogging;
-  int32_t mSandboxLevel;
-#  endif
-#endif  // XP_WIN
 
   // Only set by UtilityProcessHost. The sandbox policy associated with
   // mUtilitySandbox will only be honored under MOZ_SANDBOX. However, on macOS,
@@ -290,37 +248,11 @@ class GeckoChildProcessHost
 
   mozilla::RWLock mHandleLock;
   ProcessHandle mChildProcessHandle MOZ_GUARDED_BY(mHandleLock);
-#if defined(XP_MACOSX)
-  task_t mChildTask MOZ_GUARDED_BY(mHandleLock);
-#endif
-#if defined(MOZ_WIDGET_UIKIT)
-  Maybe<ExtensionKitProcess> mExtensionKitProcess MOZ_GUARDED_BY(mHandleLock);
-  DarwinObjectPtr<xpc_connection_t> mXPCConnection MOZ_GUARDED_BY(mHandleLock);
-  UniqueBEProcessCapabilityGrant mForegroundCapabilityGrant
-      MOZ_GUARDED_BY(mHandleLock);
-#endif
   RefPtr<ProcessHandlePromise> mHandlePromise;
 
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-  bool mDisableOSActivityMode;
-#endif
 
   bool OpenPrivilegedHandle(base::ProcessId aPid) MOZ_REQUIRES(mHandleLock);
 
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-  // Override this method to return true to launch the child process
-  // using the Mac utility (by default) sandbox. Override
-  // FillMacSandboxInfo() to change the sandbox type and settings.
-  virtual bool IsMacSandboxLaunchEnabled() { return false; }
-
-  // Fill a MacSandboxInfo to configure the sandbox
-  virtual bool FillMacSandboxInfo(MacSandboxInfo& aInfo);
-
-  // Adds the command line arguments needed to enable
-  // sandboxing of the child process at startup before
-  // the child event loop is up.
-  virtual bool AppendMacSandboxParams(StringVector& aArgs);
-#endif
 
   virtual void OnProcessLaunchError(const LaunchError aError);
 
@@ -335,18 +267,6 @@ class GeckoChildProcessHost
 
 nsCOMPtr<nsISerialEventTarget> GetIPCLauncher();
 
-#ifdef MOZ_WIDGET_COCOA
-enum class MacOSChildProcessBundleType { EME, GPU, PKCS11, Default, Count };
-
-nsLiteralCString GetChildProcessBundleNameForTesting(
-    MacOSChildProcessBundleType aBundleType);
-
-// In order to catch cases during testing where the plist path resolution fails,
-// this function resolves the executable by reading the bundle's Info.plist
-// without falling back to the branding macros.
-bool ResolveChildProcessPathFromPlistForTesting(
-    MacOSChildProcessBundleType aBundleType, nsACString& aExecutablePath);
-#endif  // MOZ_WIDGET_COCOA
 
 } /* namespace ipc */
 } /* namespace mozilla */

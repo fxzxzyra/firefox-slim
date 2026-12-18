@@ -52,9 +52,6 @@ document.addEventListener(
         case "context-openlinkprivate":
           gContextMenu.openLinkInPrivateWindow();
           break;
-        case "context-openlinksmartwindow":
-          gContextMenu.openLinkInSmartWindow();
-          break;
         case "context-bookmarklink":
           gContextMenu.bookmarkLink();
           break;
@@ -69,9 +66,6 @@ document.addEventListener(
           break;
         case "context-copylink":
           gContextMenu.copyLink();
-          break;
-        case "context-previewlink":
-          gContextMenu.previewLink();
           break;
         case "context-stripOnShareLink":
           gContextMenu.copyStrippedLink();
@@ -171,23 +165,6 @@ document.addEventListener(
         case "context-savepage":
           gContextMenu.savePageAs();
           break;
-#ifdef MOZ_PASSWORD_MANAGER
-        case "fill-login-generated-password":
-          gContextMenu.useGeneratedPassword();
-          break;
-#endif
-
-#ifdef MOZ_FIREFOX_RELAY
-        case "use-relay-mask":
-          gContextMenu.useRelayMask();
-          break;
-#endif
-
-#ifdef MOZ_PASSWORD_MANAGER
-        case "manage-saved-logins":
-          gContextMenu.openPasswordManager();
-          break;
-#endif
 
         case "context-reveal-password":
           gContextMenu.toggleRevealPassword();
@@ -221,15 +198,6 @@ document.addEventListener(
           });
           break;
         }
-        case "context-translate-selection":
-          gContextMenu.openSelectTranslationsPanel(event);
-          break;
-        case "context-turn-on-highlight-menu":
-          gContextMenu.turnOnHighlightMenu();
-          break;
-        case "context-create-aitab":
-          gContextMenu.createAITab();
-          break;
         case "context-showonlythisframe":
           gContextMenu.showOnlyThisFrame();
           break;
@@ -292,9 +260,7 @@ document.addEventListener(
           gContextMenu.removeAllTextFragments();
           break;
       }
-      if (AppConstants.MOZ_PDFJS && event.target.id.startsWith("context-pdfjs-")) {
-        gContextMenu.pdfjsContextMenu.cmd(event.target.id);
-      }
+
     });
     contextMenuPopup.addEventListener("popupshowing", event => {
       switch (event.target.id) {
@@ -321,26 +287,6 @@ document.addEventListener(
         case "context-openlinkinusercontext-popup":
           gContextMenu.createContainerMenu(event);
           break;
-        case "context-sendlinktodevice-popup":
-          gSync.populateSendTabToDevicesMenu(
-            event.target,
-            gContextMenu.linkURI,
-            gContextMenu.linkTextStr,
-            {
-              contextMenuType: "link",
-            }
-          );
-          break;
-        case "context-sendpagetodevice-popup":
-          gSync.populateSendTabToDevicesMenu(
-            event.target,
-            gBrowser.currentURI,
-            gBrowser.contentTitle,
-            {
-              contextMenuType: "page",
-            }
-          );
-          break;
       }
     });
     contextMenuPopup.addEventListener("popuphiding", event => {
@@ -355,7 +301,6 @@ document.addEventListener(
         updateEditUIVisibility();
       }
       // Reset Send Tab exposure tracking when context menu closes
-      window.gSync?._resetSendTabExposureTracking();
     });
 
     // The command events bubble up to the popup element.

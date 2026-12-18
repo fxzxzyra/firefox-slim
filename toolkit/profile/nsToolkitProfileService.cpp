@@ -23,30 +23,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#ifdef XP_WIN
-#  include "mozilla/PolicyChecks.h"
-#  include <shlobj.h>
-#  include <windows.h>
-#endif
-#ifdef XP_UNIX
-#  include <unistd.h>
-#endif
+#include <unistd.h>
 
 #include "CmdLineAndEnvUtils.h"
 #include "nsToolkitProfileService.h"
 #include "nsIFile.h"
 
-#ifdef XP_MACOSX
-#  ifdef NIGHTLY_BUILD
-#    include "AppGroupPath.h"
-#  endif
-#  include <CoreFoundation/CoreFoundation.h>
-#  include "nsILocalFileMac.h"
-#endif
-
-#ifdef MOZ_WIDGET_GTK
-#  include "mozilla/WidgetUtilsGtk.h"
-#endif
+#include "mozilla/WidgetUtilsGtk.h"
 
 #include "nsAppDirectoryServiceDefs.h"
 #include "nsDirectoryServiceDefs.h"
@@ -54,10 +37,8 @@
 #include "nsThreadUtils.h"
 #include "nsXULAppAPI.h"
 
-#ifdef MOZ_BACKGROUNDTASKS
-#  include "mozilla/BackgroundTasks.h"
-#  include "SpecialSystemDirectory.h"
-#endif
+#include "mozilla/BackgroundTasks.h"
+#include "SpecialSystemDirectory.h"
 
 #include "nsIObserverService.h"
 #include "nsIRunnable.h"
@@ -496,10 +477,6 @@ nsToolkitProfile::SetShowProfileSelector(bool aShowProfileSelector) {
   NS_ENSURE_SUCCESS(rv, rv);
 
   mShowProfileSelector = aShowProfileSelector;
-#  ifdef XP_WIN
-  nsCOMPtr<nsIObserverService> obs = mozilla::services::GetObserverService();
-  obs->NotifyObservers(nullptr, "profile-show-selector-changed", nullptr);
-#  endif
   return NS_OK;
 #else
   return NS_ERROR_FAILURE;
@@ -805,43 +782,6 @@ bool nsToolkitProfileService::IsProfileForCurrentInstall(
                                                getter_AddRefs(lastGreDir));
   NS_ENSURE_SUCCESS(rv, false);
 
-#ifdef XP_WIN
-#  if defined(MOZ_THUNDERBIRD) || defined(MOZ_SUITE)
-  mozilla::PathString lastGreDirPath, currentGreDirPath;
-  lastGreDirPath = lastGreDir->NativePath();
-  currentGreDirPath = currentGreDir->NativePath();
-  if (lastGreDirPath.Equals(currentGreDirPath,
-                            nsCaseInsensitiveStringComparator)) {
-    return true;
-  }
-
-  // Convert a 64-bit install path to what would have been the 32-bit install
-  // path to allow users to migrate their profiles from one to the other.
-  PWSTR pathX86 = nullptr;
-  HRESULT hres =
-      SHGetKnownFolderPath(FOLDERID_ProgramFilesX86, 0, nullptr, &pathX86);
-  if (SUCCEEDED(hres)) {
-    nsDependentString strPathX86(pathX86);
-    if (!StringBeginsWith(currentGreDirPath, strPathX86,
-                          nsCaseInsensitiveStringComparator)) {
-      PWSTR path = nullptr;
-      hres = SHGetKnownFolderPath(FOLDERID_ProgramFiles, 0, nullptr, &path);
-      if (SUCCEEDED(hres)) {
-        if (StringBeginsWith(currentGreDirPath, nsDependentString(path),
-                             nsCaseInsensitiveStringComparator)) {
-          currentGreDirPath.Replace(0, wcslen(path), strPathX86);
-        }
-      }
-      CoTaskMemFree(path);
-    }
-  }
-  CoTaskMemFree(pathX86);
-
-  return lastGreDirPath.Equals(currentGreDirPath,
-                               nsCaseInsensitiveStringComparator);
-#  endif
-#endif
-
   bool equal;
   rv = lastGreDir->Equals(currentGreDir, &equal);
   NS_ENSURE_SUCCESS(rv, false);
@@ -1012,13 +952,17 @@ nsresult nsToolkitProfileService::Init() {
   rv = nsXREDirProvider::GetUserLocalDataDirectory(getter_AddRefs(mTempData));
   NS_ENSURE_SUCCESS(rv, rv);
 
-  rv = mAppData->Clone(getter_AddRefs(mProfileDBFile));
+  nsCOMPtr<nsIFile> configDir;
+  rv = nsXREDirProvider::GetUserAppConfigDirectory(getter_AddRefs(configDir));
+  NS_ENSURE_SUCCESS(rv, rv);
+
+  rv = configDir->Clone(getter_AddRefs(mProfileDBFile));
   NS_ENSURE_SUCCESS(rv, rv);
 
   rv = mProfileDBFile->AppendNative("profiles.ini"_ns);
   NS_ENSURE_SUCCESS(rv, rv);
 
-  rv = mAppData->Clone(getter_AddRefs(mInstallDBFile));
+  rv = configDir->Clone(getter_AddRefs(mInstallDBFile));
   NS_ENSURE_SUCCESS(rv, rv);
 
   rv = mInstallDBFile->AppendNative("installs.ini"_ns);
@@ -1419,17 +1363,6 @@ nsToolkitProfileService::GetProfileDescriptor(nsIFile* aRootDir,
   bool isRelative;
   nsresult rv = mAppData->Contains(aRootDir, &isRelative);
 
-#if defined(XP_MACOSX) && defined(NIGHTLY_BUILD)
-  // relative to the app group container
-  if (NS_SUCCEEDED(rv) && !isRelative) {
-    nsCOMPtr<nsIFile> agBase;
-    if (NS_SUCCEEDED(GetAppGroupContainerBase(getter_AddRefs(agBase))) &&
-        agBase) {
-      agBase->Contains(aRootDir, &isRelative);
-    }
-  }
-#endif
-
   nsCString profilePath;
   if (NS_SUCCEEDED(rv) && isRelative) {
     // we use a relative descriptor
@@ -1785,7 +1718,6 @@ nsresult nsToolkitProfileService::SelectStartupProfile(
                                 : NS_ERROR_SHOW_PROFILE_MANAGER;
   }
 
-#ifdef MOZ_BACKGROUNDTASKS
   if (BackgroundTasks::IsBackgroundTaskMode()) {
     // There are two cases:
     // 1. ephemeral profile: create a new one in temporary directory.
@@ -1897,7 +1829,6 @@ nsresult nsToolkitProfileService::SelectStartupProfile(
 
     return NS_OK;
   }
-#endif
 
   if (mProfileDBReadFailed) {
     return NS_ERROR_NOT_AVAILABLE;
@@ -2007,19 +1938,6 @@ nsresult nsToolkitProfileService::SelectStartupProfile(
                                   : "firstrun-created-default"_ns,
                               getter_AddRefs(mCurrent));
     if (NS_SUCCEEDED(rv)) {
-#ifdef MOZ_CREATE_LEGACY_PROFILE
-      // If there is only one profile and it isn't meant to be the profile that
-      // older versions of Firefox use then we must create a default profile
-      // for older versions of Firefox to avoid the existing profile being
-      // auto-selected.
-      if ((mUseDedicatedProfile || mUseDevEditionProfile) &&
-          mProfiles.getFirst() == mProfiles.getLast()) {
-        RefPtr<nsToolkitProfile> newProfile;
-        CreateProfile(nullptr, nsLiteralCString(DEFAULT_NAME), "legacy"_ns,
-                      getter_AddRefs(newProfile));
-        SetNormalDefault(newProfile);
-      }
-#endif
 
       rv = Flush();
       NS_ENSURE_SUCCESS(rv, rv);
@@ -2376,11 +2294,7 @@ nsresult nsToolkitProfileService::CreateProfile(nsIFile* aRootDir,
  * get essentially the same benefits as dedicated profiles provides.
  */
 bool nsToolkitProfileService::IsSnapEnvironment() {
-#ifdef MOZ_WIDGET_GTK
   return widget::IsRunningUnderSnap();
-#else
-  return false;
-#endif
 }
 
 /**
@@ -2394,9 +2308,6 @@ bool nsToolkitProfileService::IsSnapEnvironment() {
  */
 bool nsToolkitProfileService::UseLegacyProfiles() {
   bool legacyProfiles = !!PR_GetEnv("MOZ_LEGACY_PROFILES");
-#ifdef XP_WIN
-  legacyProfiles |= PolicyCheckBoolean(L"LegacyProfiles");
-#endif
   return legacyProfiles;
 }
 
@@ -2943,41 +2854,8 @@ nsToolkitProfileService::GetLocalDirFromRootDir(nsIFile* aRootDir,
       aRootDir, &isRelative, path);
   NS_ENSURE_SUCCESS(rv, rv);
 
-  nsCOMPtr<nsIFile> baseDir;
-  nsCString relDesc;
-
-#if defined(XP_MACOSX) && defined(NIGHTLY_BUILD)
-  if (isRelative) {
-    nsCOMPtr<nsIFile> agBase;
-    if (NS_SUCCEEDED(GetAppGroupContainerBase(getter_AddRefs(agBase))) &&
-        agBase) {
-      bool underAG = false;
-      rv = agBase->Contains(aRootDir, &underAG);
-      NS_ENSURE_SUCCESS(rv, rv);
-
-      if (underAG) {
-        rv = aRootDir->GetRelativeDescriptor(agBase, relDesc);
-        NS_ENSURE_SUCCESS(rv, rv);
-        const nsCString kProfiles = "Profiles/"_ns;
-        int32_t idx = relDesc.Find(kProfiles);
-        if (idx != kNotFound) {
-          relDesc = Substring(relDesc, idx);
-        }
-        rv = agBase->AppendNative("Library"_ns);
-        NS_ENSURE_SUCCESS(rv, rv);
-        rv = agBase->AppendNative("Caches"_ns);
-        NS_ENSURE_SUCCESS(rv, rv);
-        baseDir = agBase;
-      }
-    }
-  }
-#endif
   nsCOMPtr<nsIFile> localDir;
-  if (baseDir) {
-    rv = NS_NewLocalFileWithRelativeDescriptor(baseDir, relDesc,
-                                               getter_AddRefs(localDir));
-    NS_ENSURE_SUCCESS(rv, rv);
-  } else if (isRelative) {
+  if (isRelative) {
     rv = NS_NewLocalFileWithRelativeDescriptor(
         nsToolkitProfileService::gService->mTempData, path,
         getter_AddRefs(localDir));
@@ -3015,33 +2893,9 @@ already_AddRefed<nsToolkitProfileService> NS_GetToolkitProfileService() {
 }
 
 nsresult XRE_GetFileFromPath(const char* aPath, nsIFile** aResult) {
-#if defined(XP_MACOSX)
-  int32_t pathLen = strlen(aPath);
-  if (pathLen > MAXPATHLEN) return NS_ERROR_INVALID_ARG;
-
-  CFURLRef fullPath = CFURLCreateFromFileSystemRepresentation(
-      nullptr, (const UInt8*)aPath, pathLen, true);
-  if (!fullPath) return NS_ERROR_FAILURE;
-
-  nsCOMPtr<nsILocalFileMac> lfMac;
-  nsresult rv = NS_NewLocalFileWithCFURL(fullPath, getter_AddRefs(lfMac));
-  lfMac.forget(aResult);
-  CFRelease(fullPath);
-  return rv;
-#elif defined(XP_UNIX)
   char fullPath[MAXPATHLEN];
 
   if (!realpath(aPath, fullPath)) return NS_ERROR_FAILURE;
 
   return NS_NewNativeLocalFile(nsDependentCString(fullPath), aResult);
-#elif defined(XP_WIN)
-  WCHAR fullPath[MAXPATHLEN];
-
-  if (!_wfullpath(fullPath, NS_ConvertUTF8toUTF16(aPath).get(), MAXPATHLEN))
-    return NS_ERROR_FAILURE;
-
-  return NS_NewLocalFile(nsDependentString(fullPath), aResult);
-#else
-#  error Platform-specific logic needed here.
-#endif
 }

@@ -3,9 +3,6 @@
 
 "use strict";
 
-const { ASRouterTriggerListeners } = ChromeUtils.importESModule(
-  "resource:///modules/asrouter/ASRouterTriggerListeners.sys.mjs"
-);
 const { sinon } = ChromeUtils.importESModule(
   "resource://testing-common/Sinon.sys.mjs"
 );
@@ -63,12 +60,6 @@ async function createTabGroupAndOpenEditPanel(tabs = [], label = "") {
  * Tests behavior of the group management panel.
  */
 add_task(async function test_tabGroupCreatePanel() {
-  const triggerHandler = sinon.stub();
-  const tabGroupCreatedTrigger =
-    ASRouterTriggerListeners.get("tabGroupCreated");
-  tabGroupCreatedTrigger.uninit();
-  tabGroupCreatedTrigger.init(triggerHandler);
-
   let tabgroupEditor = document.getElementById("tab-group-editor");
   let tabgroupPanel = tabgroupEditor.panel;
   let nameField = tabgroupPanel.querySelector("#tab-group-name");
@@ -88,6 +79,10 @@ add_task(async function test_tabGroupCreatePanel() {
   let group = await openCreatePanel();
   Assert.equal(tabgroupPanel.state, "open", "Create panel is visible");
   Assert.ok(tabgroupEditor.createMode, "Group editor is in create mode");
+  Assert.ok(
+    BrowserTestUtils.isVisible(tabgroupPanel.querySelector("#tab-group-default-actions")),
+    "Creation actions are visible in create mode"
+  );
   // Edit panel should be populated with correct group details
   Assert.equal(
     document.activeElement,
@@ -169,7 +164,6 @@ add_task(async function test_tabGroupCreatePanel() {
   tabgroupPanel.querySelector("#tab-group-editor-button-create").click();
   await panelHidden;
   await done;
-  Assert.ok(triggerHandler.called, "Called after tab group created");
   Assert.equal(tabgroupPanel.state, "closed", "Tabgroup edit panel is closed");
   Assert.equal(group.label, "Shopping");
   Assert.equal(group.color, "red");
@@ -185,6 +179,10 @@ add_task(async function test_tabGroupCreatePanel() {
     await panelShown;
     Assert.equal(tabgroupPanel.state, "open", "Tabgroup edit panel is open");
     Assert.ok(!tabgroupEditor.createMode, "Group editor is not in create mode");
+    Assert.ok(
+      BrowserTestUtils.isHidden(tabgroupPanel.querySelector("#tab-group-default-actions")),
+      "Creation actions are hidden in edit mode"
+    );
   };
 
   info("Panel should be dismissed after hitting Enter and group should remain");
@@ -217,7 +215,6 @@ add_task(async function test_tabGroupCreatePanel() {
     EventUtils.synthesizeKey("VK_RETURN");
   }
   await Promise.all([panelHidden, removePromise]);
-  tabGroupCreatedTrigger.uninit();
 });
 
 add_task(async function test_tabGroupPanelAddTab() {
@@ -380,11 +377,6 @@ add_task(async function test_saveDisabledForUnimportantGroup() {
 add_task(async function test_saveAndCloseGroup() {
   // Suppress the confirmation hint so it doesn't bleed into the next test.
   await SpecialPowers.pushPrefEnv({ set: [[SAVE_HINT_SHOWN_COUNT_PREF, 3]] });
-  const triggerHandler = sinon.stub();
-  const tabGroupSavedTrigger = ASRouterTriggerListeners.get("tabGroupSaved");
-  tabGroupSavedTrigger.uninit();
-  tabGroupSavedTrigger.init(triggerHandler);
-
   let tab = await addTab("about:mozilla");
   let { tabgroupEditor, group } = await createTabGroupAndOpenEditPanel(
     [tab],
@@ -409,7 +401,6 @@ add_task(async function test_saveAndCloseGroup() {
   saveAndCloseGroupButton.click();
   await Promise.all(events);
 
-  Assert.ok(triggerHandler.calledOnce, "Called once after tab group saved");
   Assert.ok(
     !gBrowser.getTabGroupById(group.id),
     "Group was removed from browser"
@@ -445,7 +436,6 @@ add_task(async function test_saveAndCloseGroup() {
   SessionStore.forgetSavedTabGroup(group.id);
 
   BrowserTestUtils.removeTab(tab);
-  tabGroupSavedTrigger.uninit();
   await SpecialPowers.popPrefEnv();
 });
 

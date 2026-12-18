@@ -170,14 +170,6 @@ void RemoteTextureOwnerClient::PushTexture(
     }
     textureHost = RemoteTextureMap::CreateRemoteTexture(textureData.get(),
                                                         TextureFlags::DEFAULT);
-    if (textureHost) {
-      if (aDesc.type() == SurfaceDescriptor::TSurfaceDescriptorD3D10 ||
-          aDesc.type() == SurfaceDescriptor::TSurfaceDescriptorMacIOSurface ||
-          aDesc.type() == layers::SurfaceDescriptor::
-                              TSurfaceDescriptorAndroidHardwareBuffer) {
-        aSharedSurface->SetTextureHost(textureHost);
-      }
-    }
     return textureHost.forget();
   }();
 
@@ -209,14 +201,6 @@ void RemoteTextureOwnerClient::PushTexture(
     }
     textureHost = RemoteTextureMap::CreateRemoteTexture(textureData.get(),
                                                         TextureFlags::DEFAULT);
-    if (textureHost) {
-      if (aDesc.type() == SurfaceDescriptor::TSurfaceDescriptorD3D10 ||
-          aDesc.type() == SurfaceDescriptor::TSurfaceDescriptorMacIOSurface ||
-          aDesc.type() == layers::SurfaceDescriptor::
-                              TSurfaceDescriptorAndroidHardwareBuffer) {
-        aSharedTexture->SetTextureHost(textureHost);
-      }
-    }
     return textureHost.forget();
   }();
 

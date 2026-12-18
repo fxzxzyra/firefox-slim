@@ -2,8 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-
 /**
  * This module exports a component used to register search providers and manage
  * the connection between such providers and a UrlbarParentController.
@@ -41,7 +39,7 @@ var localProviderModules = [
     name: "UrlbarProviderAboutPages",
     module:
       "moz-src:///browser/components/urlbar/UrlbarProviderAboutPages.sys.mjs",
-    supportedSAPs: ["smartbar", "urlbar"],
+    supportedSAPs: ["urlbar"],
   },
   {
     name: "UrlbarProviderActionsSearchMode",
@@ -53,7 +51,7 @@ var localProviderModules = [
     name: "UrlbarProviderGlobalActions",
     module:
       "moz-src:///browser/components/urlbar/UrlbarProviderGlobalActions.sys.mjs",
-    supportedSAPs: ["searchbar", "urlbar", "smartbar"],
+    supportedSAPs: ["searchbar", "urlbar"],
   },
   {
     name: "UrlbarProviderAddonsShortcutMoved",
@@ -65,13 +63,13 @@ var localProviderModules = [
     name: "UrlbarProviderAliasEngines",
     module:
       "moz-src:///browser/components/urlbar/UrlbarProviderAliasEngines.sys.mjs",
-    supportedSAPs: ["newtab_searchbar", "searchbar", "urlbar"],
+    supportedSAPs: ["searchbar", "urlbar"],
   },
   {
     name: "UrlbarProviderAutofill",
     module:
       "moz-src:///browser/components/urlbar/UrlbarProviderAutofill.sys.mjs",
-    supportedSAPs: ["newtab_searchbar", "smartbar", "urlbar"],
+    supportedSAPs: ["urlbar"],
   },
   {
     name: "UrlbarProviderBookmarkKeywords",
@@ -83,13 +81,7 @@ var localProviderModules = [
     name: "UrlbarProviderCalculator",
     module:
       "moz-src:///browser/components/urlbar/UrlbarProviderCalculator.sys.mjs",
-    supportedSAPs: ["newtab_searchbar", "searchbar", "smartbar", "urlbar"],
-  },
-  {
-    name: "UrlbarProviderAiChat",
-    enabled: AppConstants.MOZ_ML,
-    module: "moz-src:///browser/components/urlbar/UrlbarProviderAiChat.sys.mjs",
-    supportedSAPs: ["smartbar", "urlbar"],
+    supportedSAPs: ["searchbar", "urlbar"],
   },
   {
     name: "UrlbarProviderClipboard",
@@ -101,19 +93,19 @@ var localProviderModules = [
     name: "UrlbarProviderHeuristicFallback",
     module:
       "moz-src:///browser/components/urlbar/UrlbarProviderHeuristicFallback.sys.mjs",
-    supportedSAPs: ["newtab_searchbar", "searchbar", "smartbar", "urlbar"],
+    supportedSAPs: ["searchbar", "urlbar"],
   },
   {
     name: "UrlbarProviderHistoryUrlHeuristic",
     module:
       "moz-src:///browser/components/urlbar/UrlbarProviderHistoryUrlHeuristic.sys.mjs",
-    supportedSAPs: ["newtab_searchbar", "smartbar", "urlbar"],
+    supportedSAPs: ["urlbar"],
   },
   {
     name: "UrlbarProviderInputHistory",
     module:
       "moz-src:///browser/components/urlbar/UrlbarProviderInputHistory.sys.mjs",
-    supportedSAPs: ["smartbar", "urlbar"],
+    supportedSAPs: ["urlbar"],
   },
   {
     name: "UrlbarProviderInterventions",
@@ -130,7 +122,7 @@ var localProviderModules = [
   {
     name: "UrlbarProviderPlaces",
     module: "moz-src:///browser/components/urlbar/UrlbarProviderPlaces.sys.mjs",
-    supportedSAPs: ["smartbar", "urlbar"],
+    supportedSAPs: ["urlbar"],
   },
   {
     name: "UrlbarProviderPrivateSearch",
@@ -138,28 +130,13 @@ var localProviderModules = [
       "moz-src:///browser/components/urlbar/UrlbarProviderPrivateSearch.sys.mjs",
     supportedSAPs: ["searchbar", "urlbar"],
   },
-#ifdef MOZ_QUICKSUGGEST
-  {
-    name: "UrlbarProviderQuickSuggest",
-    module:
-      "moz-src:///browser/components/urlbar/UrlbarProviderQuickSuggest.sys.mjs",
-    supportedSAPs: ["newtab_searchbar", "smartbar", "urlbar"],
-  },
-#endif
-
   {
     name: "UrlbarProviderRecentSearches",
     module:
       "moz-src:///browser/components/urlbar/UrlbarProviderRecentSearches.sys.mjs",
-    supportedSAPs: ["newtab_searchbar", "searchbar", "smartbar", "urlbar"],
+    supportedSAPs: ["searchbar", "urlbar"],
   },
-  {
-    name: "UrlbarProviderRemoteTabs",
-    enabled: AppConstants.MOZ_SERVICES_SYNC,
-    module:
-      "moz-src:///browser/components/urlbar/UrlbarProviderRemoteTabs.sys.mjs",
-    supportedSAPs: ["smartbar", "urlbar"],
-  },
+
   {
     name: "UrlbarProviderRestrictKeywords",
     module:
@@ -182,15 +159,9 @@ var localProviderModules = [
     name: "UrlbarProviderSearchSuggestions",
     module:
       "moz-src:///browser/components/urlbar/UrlbarProviderSearchSuggestions.sys.mjs",
-    supportedSAPs: ["newtab_searchbar", "searchbar", "smartbar", "urlbar"],
+    supportedSAPs: ["searchbar", "urlbar"],
   },
-  {
-    name: "UrlbarProviderSemanticHistorySearch",
-    enabled: AppConstants.MOZ_ML,
-    module:
-      "moz-src:///browser/components/urlbar/UrlbarProviderSemanticHistorySearch.sys.mjs",
-    supportedSAPs: ["smartbar", "urlbar"],
-  },
+
   {
     name: "UrlbarProviderTabToSearch",
     module:
@@ -201,20 +172,14 @@ var localProviderModules = [
     name: "UrlbarProviderTokenAliasEngines",
     module:
       "moz-src:///browser/components/urlbar/UrlbarProviderTokenAliasEngines.sys.mjs",
-    supportedSAPs: ["newtab_searchbar", "searchbar", "urlbar"],
+    supportedSAPs: ["searchbar", "urlbar"],
   },
-  {
-    name: "UrlbarProviderTopSites",
-    enabled: AppConstants.MOZ_NEWTAB,
-    module:
-      "moz-src:///browser/components/urlbar/UrlbarProviderTopSites.sys.mjs",
-    supportedSAPs: ["urlbar"],
-  },
+
   {
     name: "UrlbarProviderUnitConversion",
     module:
       "moz-src:///browser/components/urlbar/UrlbarProviderUnitConversion.sys.mjs",
-    supportedSAPs: ["newtab_searchbar", "searchbar", "smartbar", "urlbar"],
+    supportedSAPs: ["searchbar", "urlbar"],
   },
 ];
 
@@ -279,8 +244,8 @@ export class ProvidersManager {
       onSearchSessionEnd: new Set(),
     };
 
-    for (let providerInfo of localProviderModules.filter(info =>
-      info.enabled !== false && info.supportedSAPs.includes(sapName)
+    for (let providerInfo of localProviderModules.filter(
+      info => info.enabled !== false && info.supportedSAPs.includes(sapName)
     )) {
       let { [providerInfo.name]: providerClass } = ChromeUtils.importESModule(
         providerInfo.module

@@ -7,7 +7,6 @@
 
 #include <atomic>
 
-#include "AndroidSurfaceTexture.h"
 #include "FFmpegDataDecoder.h"
 #include "FFmpegDecodeStats.h"
 #include "FFmpegLibWrapper.h"
@@ -20,14 +19,10 @@
 #  ifdef MOZ_USE_HWDECODE_VULKAN
 #    include "VulkanDeviceHolder.h"
 #  endif
-#endif
+#  endif
 #include "libavutil/pixfmt.h"
 #if LIBAVCODEC_VERSION_MAJOR < 54
 #  define AVPixelFormat PixelFormat
-#endif
-
-#ifdef MOZ_WIDGET_ANDROID
-#  include "mozilla/java/GeckoSurfaceWrappers.h"
 #endif
 
 #if LIBAVCODEC_VERSION_MAJOR >= 57 && LIBAVUTIL_VERSION_MAJOR >= 56
@@ -46,7 +41,7 @@
 #  include "nsTHashSet.h"
 #endif
 
-#if LIBAVCODEC_VERSION_MAJOR < 58 || defined(MOZ_WIDGET_ANDROID)
+#if LIBAVCODEC_VERSION_MAJOR < 58
 #  define MOZ_FFMPEG_USE_INPUT_INFO_MAP
 #endif
 
@@ -70,10 +65,6 @@ class ImageBufferTracker;
 class ImageBufferWrapper;
 #endif
 
-#ifdef MOZ_ENABLE_D3D11VA
-class DXVA2Manager;
-#endif
-
 template <int V>
 class FFmpegVideoDecoder : public FFmpegDataDecoder<V> {};
 
@@ -95,7 +86,7 @@ class FFmpegVideoDecoder<LIBAV_VER>
                      KnowsCompositor* aAllocator,
                      ImageContainer* aImageContainer, bool aLowLatency,
                      bool aDisableHardwareDecoding, bool a8BitOutput,
-                     Maybe<TrackingId> aTrackingId, PRemoteCDMActor* aCDM);
+                     Maybe<TrackingId> aTrackingId);
 
   ~FFmpegVideoDecoder();
 
@@ -110,11 +101,6 @@ class FFmpegVideoDecoder<LIBAV_VER>
   }
   nsCString GetCodecName() const override;
   ConversionRequired NeedsConversion() const override {
-#ifdef MOZ_WIDGET_ANDROID
-    return mCodecID == AV_CODEC_ID_H264 || mCodecID == AV_CODEC_ID_HEVC
-               ? ConversionRequired::kNeedAnnexB
-               : ConversionRequired::kNeedNone;
-#else
 #  if LIBAVCODEC_VERSION_MAJOR >= 55
     if (mCodecID == AV_CODEC_ID_HEVC) {
       return ConversionRequired::kNeedHVCC;
@@ -122,27 +108,9 @@ class FFmpegVideoDecoder<LIBAV_VER>
 #  endif
     return mCodecID == AV_CODEC_ID_H264 ? ConversionRequired::kNeedAVCC
                                         : ConversionRequired::kNeedNone;
-#endif
   }
 
-#ifdef MOZ_WIDGET_ANDROID
-  Maybe<MediaDataDecoder::PropertyValue> GetDecodeProperty(
-      MediaDataDecoder::PropertyName aName) const override;
-#endif
-
   static AVCodecID GetCodecId(const nsACString& aMimeType);
-
-#ifdef MOZ_WIDGET_ANDROID
-  // Returns true if MediaCodec can decode aCodec with aColorDepth.
-  static bool MediaCodecSupportsColorDepth(AVCodecID aCodec,
-                                           const nsACString& aMimeType,
-                                           gfx::ColorDepth aColorDepth);
-
-  // Whether or not platform decoding must be performed in the GPU process
-  // instead of this process. We only fallback to the RDD process if the GPU
-  // process is disabled.
-  static bool ShouldDecodeInGPUProcess();
-#endif
 
 #ifdef CUSTOMIZED_BUFFER_ALLOCATION
   int GetVideoBuffer(struct AVCodecContext* aCodecContext, AVFrame* aFrame,
@@ -211,11 +179,9 @@ class FFmpegVideoDecoder<LIBAV_VER>
   void InitHWDecoderIfAllowed();
 
   enum class ContextType {
-    D3D11VA,     // Windows
-    MediaCodec,  // Android
-    VAAPI,       // Linux Desktop
-    V4L2,        // Linux embedded
-    Vulkan,      // Linux Vulkan Video
+    VAAPI,   // Linux Desktop
+    V4L2,    // Linux embedded
+    Vulkan,  // Linux Vulkan Video
   };
   void InitHWCodecContext(ContextType aType);
 
@@ -223,44 +189,6 @@ class FFmpegVideoDecoder<LIBAV_VER>
 
   // True if hardware decoding is disabled explicitly.
   const bool mHardwareDecodingDisabled;
-#endif
-
-#ifdef MOZ_ENABLE_D3D11VA
-  MediaResult InitD3D11VADecoder();
-
-  MediaResult CreateImageD3D11(int64_t aOffset, int64_t aPts, int64_t aDuration,
-                               MediaDataDecoder::DecodedData& aResults);
-  bool CanUseZeroCopyVideoFrame() const;
-
-  AVBufferRef* mD3D11VADeviceContext = nullptr;
-  RefPtr<ID3D11Device> mDevice;
-  UniquePtr<DXVA2Manager> mDXVA2Manager;
-  // Number of HW Textures are already in use by Gecko
-  std::atomic<uint8_t> mNumOfHWTexturesInUse{0};
-#endif
-
-#ifdef MOZ_WIDGET_ANDROID
-#  ifdef USING_MOZFFVPX
-  MediaResult AllocateExtraData();
-  MediaResult AllocateH264ExtraData();
-  MediaResult AllocateHEVCExtraData();
-#  endif
-  MediaResult InitMediaCodecDecoder();
-  MediaResult CreateImageMediaCodec(int64_t aOffset, int64_t aPts,
-                                    int64_t aTimecode, int64_t aDuration,
-                                    MediaDataDecoder::DecodedData& aResults);
-  bool ReleaseFrameMediaCodec(void* aKey, bool aRender);
-  void ReleaseFramesMediaCodec();
-  void ReleaseSurfaceMediaCodec();
-  int32_t mTextureAlignment;
-  AVBufferRef* mMediaCodecDeviceContext = nullptr;
-  // Only used for the SurfaceTexture case
-  java::GeckoSurface::GlobalRef mSurfaceTextureSurface;
-  // Only used for the ImageReader case
-  java::sdk::Surface::GlobalRef mImageReaderSurface;
-  AndroidSurfaceTextureHandle mSurfaceHandle{};
-  SimpleMap<void*, AVFrame*, ThreadSafePolicy> mFrameMap;
-  RefPtr<layers::AndroidImageReader> mAndroidImageReader;
 #endif
 
 #if defined(MOZ_USE_HWDECODE) && defined(MOZ_WIDGET_GTK)
@@ -346,35 +274,20 @@ class FFmpegVideoDecoder<LIBAV_VER>
   struct InputInfo {
     explicit InputInfo(const MediaRawData* aSample)
         : mDuration(aSample->mDuration.ToMicroseconds())
-#  ifdef MOZ_WIDGET_ANDROID
-          ,
-          mTimecode(aSample->mTimecode.ToMicroseconds())
-#  endif
     {
     }
 
     int64_t mDuration;
-#  ifdef MOZ_WIDGET_ANDROID
-    int64_t mTimecode;
-#  endif
   };
 
   SimpleMap<int64_t, InputInfo, ThreadSafePolicy> mInputInfo;
 
   static int64_t GetSampleInputKey(const MediaRawData* aSample) {
-#  ifdef MOZ_WIDGET_ANDROID
-    return aSample->mTime.ToMicroseconds();
-#  else
     return aSample->mTimecode.ToMicroseconds();
-#  endif
   }
 
   static int64_t GetFrameInputKey(const AVFrame* aFrame) {
-#  ifdef MOZ_WIDGET_ANDROID
-    return aFrame->pts;
-#  else
     return aFrame->pkt_dts;
-#  endif
   }
 
   void InsertInputInfo(const MediaRawData* aSample) {
@@ -409,14 +322,6 @@ class FFmpegVideoDecoder<LIBAV_VER>
   void RecordFrame(const MediaRawData* aSample, const MediaData* aData);
 
   PerformanceRecorderMulti<DecodeStage> mPerformanceRecorder;
-
-  bool MaybeQueueDrain(const MediaDataDecoder::DecodedData& aData);
-#ifdef MOZ_WIDGET_ANDROID
-  void QueueResumeDrain();
-  void ResumeDrain() override;
-
-  Atomic<bool> mShouldResumeDrain{false};
-#endif
 
   // True if we're allocating shmem for ffmpeg decode buffer.
   Maybe<Atomic<bool>> mIsUsingShmemBufferForDecode;

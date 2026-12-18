@@ -14,12 +14,6 @@
 #include "mozilla/layers/LayersTypes.h"
 #include "mozilla/layers/TextureClient.h"
 #include "mozilla/layers/TextureHost.h"
-#ifdef XP_WIN
-#  include "IMFYCbCrImage.h"
-#  include "mozilla/gfx/DeviceManagerDx.h"
-#  include "mozilla/layers/D3D11YCbCrImage.h"
-#  include "mozilla/layers/TextureD3D11.h"
-#endif
 
 namespace mozilla {
 namespace layers {
@@ -33,7 +27,6 @@ using gfx::SurfaceFormat;
  */
 static already_AddRefed<TextureClient> CreateYCbCrTextureClientWithBackend(
     LayersBackend aLayersBackend) {
-  TextureData* data = nullptr;
   IntSize size = IntSize(200, 150);
   IntSize ySize = IntSize(400, 300);
 
@@ -56,7 +49,6 @@ static already_AddRefed<TextureClient> CreateYCbCrTextureClientWithBackend(
   clientData.mYSkip = 0;
   clientData.mCbSkip = 0;
   clientData.mCrSkip = 0;
-  clientData.mCrSkip = 0;
   const auto sizes = clientData.GetPlaneSizes();
   MOZ_ASSERT(sizes && sizes->mY == ySize && sizes->mCbCr == size);
 
@@ -68,11 +60,6 @@ static already_AddRefed<TextureClient> CreateYCbCrTextureClientWithBackend(
         gfx::YUVColorSpace::BT601, gfx::ColorRange::LIMITED,
         gfx::TransferFunction::BT709, clientData.mChromaSubsampling,
         TextureFlags::DEALLOCATE_CLIENT);
-  }
-
-  if (data) {
-    return MakeAndAddRef<TextureClient>(data, TextureFlags::DEALLOCATE_CLIENT,
-                                        nullptr);
   }
 
   return nullptr;

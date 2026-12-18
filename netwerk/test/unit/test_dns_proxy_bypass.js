@@ -81,7 +81,7 @@ add_task(async function test_dns_websocket_channel() {
 add_task(async function test_dns_resolve_proxy() {
   dnsRequestObserver.register();
 
-  let { error } = await new TRRDNSListener("dnsleak.example.com", {
+  let { error } = await new DNSLookup("dnsleak.example.com", {
     expectEarlyFail: true,
   });
   Assert.equal(

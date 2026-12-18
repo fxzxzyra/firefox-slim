@@ -12,7 +12,7 @@ impl CrashHelperClient {
     pub(crate) fn prepare_for_minidump(
         crash_helper_pid: Option<Pid>,
         id: GeckoChildId,
-    ) -> Option<ProcessRendezVous> {
+    ) -> ProcessRendezVous {
         let dumpable = if let Some(crash_helper_pid) = crash_helper_pid {
             // SAFETY: Calling `prctl()` is always safe.
             unsafe { prctl(PR_SET_PTRACER, crash_helper_pid) >= 0 }
@@ -20,11 +20,11 @@ impl CrashHelperClient {
             false
         };
 
-        Some(ProcessRendezVous::new(
+        ProcessRendezVous::new(
             dumpable,
             process::id() as Pid,
             id,
             [],
-        ))
+        )
     }
 }

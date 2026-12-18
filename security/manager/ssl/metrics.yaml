@@ -896,24 +896,16 @@ tls_handshake:
     type: labeled_counter
     description: >
       What combination of privacy features protected the TLS handshake?
-      (TLS 1.3? Revocation privacy? DNS privacy? ECH?)
+      (TLS 1.3? Revocation privacy? ECH?)
     labels:
       - none
       - TLS1.3
       - Revocation
       - TLS1.3_Revocation
-      - DNS
-      - TLS1.3_DNS
-      - Revocation_DNS
-      - TLS1.3_Revocation_DNS
       - ECH
       - TLS1.3_ECH
       - Revocation_ECH
       - TLS1.3_Revocation_ECH
-      - DNS_ECH
-      - TLS1.3_DNS_ECH
-      - Revocation_DNS_ECH
-      - all
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1788290
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2049858

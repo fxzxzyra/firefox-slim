@@ -21,14 +21,9 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///browser/components/migration/FirefoxProfileMigrator.sys.mjs",
   InternalTestingProfileMigrator:
     "moz-src:///browser/components/migration/InternalTestingProfileMigrator.sys.mjs",
-#ifdef MOZ_PASSWORD_MANAGER
-  LoginCSVImport: "resource://gre/modules/LoginCSVImport.sys.mjs",
-#endif
 
   MigrationWizardConstants:
     "chrome://browser/content/migration/migration-wizard-constants.mjs",
-  PasswordFileMigrator:
-    "moz-src:///browser/components/migration/FileMigrators.sys.mjs",
 });
 
 if (AppConstants.platform == "macosx") {
@@ -154,15 +149,6 @@ export class MigrationWizardParent extends JSWindowActorParent {
         );
       }
 
-#ifdef MOZ_PASSWORD_MANAGER
-      case "SelectManualPasswordFile": {
-        return this.#selectManualPasswordFile(
-          this.browsingContext.topChromeWindow
-        );
-      }
-#endif
-
-
       case "RecordEvent": {
         this.#recordEvent(message.data.type, message.data.args);
         break;
@@ -207,7 +193,7 @@ export class MigrationWizardParent extends JSWindowActorParent {
    * @param {object} args
    *   The data to pass to telemetry when the event is recorded.
    */
-#literal   #recordEvent(type, args) {
+  #recordEvent(type, args) {
     Glean.browserMigration[type + "Wizard"].record(args);
   }
 
@@ -312,41 +298,6 @@ export class MigrationWizardParent extends JSWindowActorParent {
    *   cannot be null. See nsIFilePicker.init for more details.
    * @returns {Promise<string|null>}
    */
-#ifdef MOZ_PASSWORD_MANAGER
-  async #selectManualPasswordFile(window) {
-    let fileMigrator = MigrationUtils.getFileMigrator(
-      lazy.PasswordFileMigrator.key
-    );
-    let filePickerConfig = await fileMigrator.getFilePickerConfig();
-
-    let { result, path } = await new Promise(resolve => {
-      let fp = Cc["@mozilla.org/filepicker;1"].createInstance(Ci.nsIFilePicker);
-      fp.init(
-        window.browsingContext,
-        filePickerConfig.title,
-        Ci.nsIFilePicker.modeOpen
-      );
-
-      for (let filter of filePickerConfig.filters) {
-        fp.appendFilter(filter.title, filter.extensionPattern);
-      }
-      fp.appendFilters(Ci.nsIFilePicker.filterAll);
-      fp.open(async fileOpenResult => {
-        resolve({ result: fileOpenResult, path: fp.file.path });
-      });
-    });
-
-    if (result == Ci.nsIFilePicker.returnCancel) {
-      // If the user cancels out of the file picker, the migration wizard should
-      // still be in the state that lets the user re-open the file picker if
-      // they closed it by accident, so we don't have to do anything else here.
-      return null;
-    }
-
-    return path;
-  }
-#endif
-
 
   /**
    * Calls into MigrationUtils to perform a migration given the parameters
@@ -403,70 +354,6 @@ export class MigrationWizardParent extends JSWindowActorParent {
         }
       }
     }
-
-#ifdef MOZ_PASSWORD_MANAGER
-    if (migrationDetails.manualPasswordFilePath) {
-      // The caller supplied a password export file for another browser. We're
-      // going to pretend that there was a PASSWORDS resource to represent the
-      // state of importing from that file.
-      progress[
-        lazy.MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PASSWORDS
-      ] = {
-        value: lazy.MigrationWizardConstants.PROGRESS_VALUE.LOADING,
-        message: "",
-      };
-
-      this.sendAsyncMessage("UpdateProgress", {
-        key: migrationDetails.key,
-        progress,
-      });
-
-      try {
-        let summary = await lazy.LoginCSVImport.importFromCSV(
-          migrationDetails.manualPasswordFilePath
-        );
-        let quantity = summary.filter(entry => entry.result == "added").length;
-
-        MigrationUtils.notifyLoginsManuallyImported(quantity);
-        this.#recordResourceMigrated(
-          migrator,
-          entrypoint,
-          lazy.MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PASSWORDS,
-          summary.length,
-          quantity
-        );
-
-        progress[
-          lazy.MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PASSWORDS
-        ] = {
-          value: lazy.MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-          message: await lazy.gFluentStrings.formatValue(
-            "migration-wizard-progress-success-passwords",
-            {
-              quantity,
-            }
-          ),
-        };
-      } catch (e) {
-        this.#recordResourceMigrated(
-          migrator,
-          entrypoint,
-          lazy.MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PASSWORDS,
-          undefined,
-          0
-        );
-        progress[
-          lazy.MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PASSWORDS
-        ] = {
-          value: lazy.MigrationWizardConstants.PROGRESS_VALUE.WARNING,
-          message: await lazy.gFluentStrings.formatValue(
-            "migration-passwords-from-file-no-valid-data"
-          ),
-        };
-      }
-    }
-#endif
-
 
     this.sendAsyncMessage("UpdateProgress", {
       key: migrationDetails.key,
@@ -615,7 +502,7 @@ export class MigrationWizardParent extends JSWindowActorParent {
    *   The number of migrated items, or undefined if they aren't counted for
    *   this resource type.
    */
-#literal   #getImportedCount(resourceTypeStr) {
+  #getImportedCount(resourceTypeStr) {
     let importedCountKey = {
       HISTORY: "history",
       FORMDATA: "formdata",
@@ -649,7 +536,7 @@ export class MigrationWizardParent extends JSWindowActorParent {
    *   The number of items that were migrated, or undefined if that is not
    *   known.
    */
-#literal   #recordResourceMigrated(
+  #recordResourceMigrated(
     migrator,
     entrypoint,
     resourceTypeStr,
@@ -812,7 +699,7 @@ export class MigrationWizardParent extends JSWindowActorParent {
           (MigrationUtils.resourceTypes[resourceType] ==
             MigrationUtils.resourceTypes.PASSWORDS &&
             migrator.showsManualPasswordImport &&
-            AppConstants.MOZ_PASSWORD_MANAGER)
+            false)
         ) {
           availableResourceTypes.push(resourceType);
         }
@@ -857,7 +744,7 @@ export class MigrationWizardParent extends JSWindowActorParent {
    * @returns {Promise<string>}
    *   The success string for the resource type after migration has completed.
    */
-#literal   #getStringForImportQuantity(migratorKey, resourceTypeStr) {
+  #getStringForImportQuantity(migratorKey, resourceTypeStr) {
     if (migratorKey == lazy.FirefoxProfileMigrator.key) {
       return "";
     }
@@ -948,7 +835,7 @@ export class MigrationWizardParent extends JSWindowActorParent {
    * @param {ChromeWindow} window
    *   The window requesting that about:addons opens.
    */
-#literal   #openAboutAddons(window) {
+  #openAboutAddons(window) {
     window.openTrustedLinkIn("about:addons", "tab", { inBackground: true });
   }
 
@@ -963,7 +850,7 @@ export class MigrationWizardParent extends JSWindowActorParent {
    * @param {string} where
    *   Where the URL will be opened. Defaults to current tab.
    */
-#literal   #openURL(browser, url, where) {
+  #openURL(browser, url, where) {
     let window = browser.documentGlobal;
     window.openLinkIn(
       Services.urlFormatter.formatURL(url),

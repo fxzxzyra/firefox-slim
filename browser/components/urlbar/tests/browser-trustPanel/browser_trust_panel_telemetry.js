@@ -8,11 +8,8 @@
 "use strict";
 
 ChromeUtils.defineESModuleGetters(this, {
-  BreachAlertStorage: "resource://gre/modules/BreachAlertStore.sys.mjs",
   ContentBlockingAllowList:
     "resource://gre/modules/ContentBlockingAllowList.sys.mjs",
-  RemoteSettings: "resource://services-settings/remote-settings.sys.mjs",
-  sinon: "resource://testing-common/Sinon.sys.mjs",
   SiteDataTestUtils: "resource://testing-common/SiteDataTestUtils.sys.mjs",
   UrlClassifierTestUtils:
     "resource://testing-common/UrlClassifierTestUtils.sys.mjs",
@@ -27,20 +24,6 @@ const TRACKING_PAGE =
   "http://tracking.example.org/browser/browser/base/content/test/browser-protectionsUI/trackingPage.html";
 const BREACHED_ORIGIN = "https://example.org";
 const NAVIGATION_TARGET = `${TEST_ORIGIN}/?navigated`;
-
-const TEST_BREACH = {
-  // Breaches older than a year are not taken into account.
-  AddedDate: Temporal.Now.plainDateTimeISO().toString(),
-  BreachDate: Temporal.Now.plainDateISO().toString(),
-  Domain: "example.org",
-  Name: "TestBreach",
-  PwnCount: 42,
-  DataClasses: ["Email addresses", "Passwords"],
-  _status: "synced",
-  id: "047940fe-d2fd-4314-b636-b4a952ee1234",
-  last_modified: "1541615610052",
-  schema: "1541615609018",
-};
 
 async function toggleETP(tab) {
   await UrlbarTestUtils.openTrustPanel(window);
@@ -708,66 +691,6 @@ add_task(async function test_action_closing_reason_survives_navigation() {
 
   Services.perms.removeAll();
   await BrowserTestUtils.removeTab(tab);
-  await SpecialPowers.popPrefEnv();
-});
-
-add_task(async function test_closed_by_breach_alert_cta_telemetry() {
-  await RemoteSettings("fxmonitor-breaches").emit("sync", {
-    data: { current: [TEST_BREACH] },
-  });
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.urlbar.trustPanel.breachAlerts", true]],
-  });
-  Services.fog.testResetFOG();
-
-  const tab = await BrowserTestUtils.openNewForegroundTab({
-    gBrowser,
-    opening: BREACHED_ORIGIN,
-    waitForLoad: true,
-  });
-
-  await UrlbarTestUtils.openTrustPanel(window);
-
-  const breachAlertSection = document.getElementById(
-    "trustpanel-breach-alert-section"
-  );
-  let ctaButton = await TestUtils.waitForCondition(
-    () =>
-      !breachAlertSection.hidden &&
-      breachAlertSection.shadowRoot?.querySelector("moz-button[type=primary]"),
-    "Waiting for the breach alert's Check Mozilla Monitor button"
-  );
-
-  // Stub the tab switch out: it would try to reach monitor.mozilla.org, and it
-  // is what would close the panel by moving focus away from it.
-  const sandbox = sinon.createSandbox();
-  sandbox.stub(window, "switchToTabHavingURI");
-  try {
-    info("Click through to Mozilla Monitor");
-    ctaButton.click();
-    await TestUtils.waitForCondition(
-      () => window.switchToTabHavingURI.called,
-      "Waiting for the tab switch to Mozilla Monitor"
-    );
-  } finally {
-    sandbox.restore();
-  }
-
-  await UrlbarTestUtils.closeTrustPanel(window);
-
-  Assert.deepEqual(
-    eventExtras("trustpanel", "closed").map(extra => extra.closing_reason),
-    ["monitorOpened"],
-    "Clicking through to Monitor is not counted as abandonment"
-  );
-
-  await BrowserTestUtils.removeTab(tab);
-  await RemoteSettings("fxmonitor-breaches").emit("sync", {
-    data: { current: [] },
-  });
-  const storage = new BreachAlertStorage();
-  await storage.initialize();
-  await storage.clearAllBreachAlertDismissals();
   await SpecialPowers.popPrefEnv();
 });
 

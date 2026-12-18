@@ -311,38 +311,4 @@
       "  hash TEXT PRIMARY KEY "                              \
       ") WITHOUT ROWID")
 
-#define CREATE_MOZ_NEWTAB_STORY_CLICK            \
-  nsLiteralCString(                              \
-      "CREATE TABLE moz_newtab_story_click ( "   \
-      "  feature TEXT NOT NULL, "                \
-      "  timestamp_s INTEGER NOT NULL, "         \
-      "  card_format_enum INTEGER NOT NULL, "    \
-      "  position INTEGER NOT NULL, "            \
-      "  section_position INTEGER NOT NULL, "    \
-      "  feature_value REAL NOT NULL DEFAULT 1 " \
-      ")")
-
-#define CREATE_MOZ_NEWTAB_STORY_IMPRESSION          \
-  nsLiteralCString(                                 \
-      "CREATE TABLE moz_newtab_story_impression ( " \
-      "  feature TEXT NOT NULL, "                   \
-      "  timestamp_s INTEGER NOT NULL, "            \
-      "  card_format_enum INTEGER NOT NULL, "       \
-      "  position INTEGER NOT NULL, "               \
-      "  section_position INTEGER NOT NULL, "       \
-      "  feature_value REAL NOT NULL DEFAULT 1 "    \
-      ")")
-
-#define CREATE_MOZ_NEWTAB_SHORTCUTS_INTERACTION                          \
-  nsLiteralCString(                                                      \
-      "CREATE TABLE moz_newtab_shortcuts_interaction ( "                 \
-      "  id INTEGER PRIMARY KEY, "                                       \
-      "  place_id INTEGER NOT NULL REFERENCES moz_places(id) ON DELETE " \
-      "CASCADE, "                                                        \
-      "  event_type INTEGER NOT NULL, "                                  \
-      "  timestamp_s INTEGER NOT NULL, "                                 \
-      "  pinned INTEGER NOT NULL CHECK (pinned IN (0, 1)), "             \
-      "  tile_position INTEGER NOT NULL"                                 \
-      ")")
-
 #endif  // _nsPlacesTables_h_

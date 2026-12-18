@@ -56,12 +56,6 @@ class FakeRequest final : public nsIRequest {
     return NS_OK;
   }
   NS_IMETHOD SetLoadFlags(nsLoadFlags aLoadFlags) override { return NS_OK; }
-  NS_IMETHOD GetTRRMode(nsIRequest::TRRMode* aTRRMode) override {
-    return NS_ERROR_NOT_IMPLEMENTED;
-  }
-  NS_IMETHOD SetTRRMode(nsIRequest::TRRMode aTRRMode) override {
-    return NS_ERROR_NOT_IMPLEMENTED;
-  }
 
  private:
   ~FakeRequest() = default;

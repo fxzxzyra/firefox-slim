@@ -870,7 +870,7 @@ class nsHttpChannel final : public HttpBaseChannel,
 
   void SetHTTPSSVCRecord(already_AddRefed<nsIDNSHTTPSSVCRecord> aRecord);
 
-  void RecordOnStartTelemetry(nsresult aStatus, bool aIsNavigation);
+  void RecordOnStartTelemetry(nsresult aStatus);
 
   void MaybeGenerateNELReport();
 

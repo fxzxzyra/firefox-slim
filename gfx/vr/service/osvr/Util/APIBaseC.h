@@ -35,7 +35,7 @@
 #  define OSVR_EXTERN_C_BEGIN extern "C" {
 #  define OSVR_EXTERN_C_END }
 #  define OSVR_INLINE inline
-#else
+#  else
 #  define OSVR_C_ONLY(X) X
 #  define OSVR_CPP_ONLY(X)
 #  define OSVR_EXTERN_C_BEGIN

@@ -110,12 +110,6 @@ function saveBrowser(aBrowser, aSkipPrompt, aBrowsingContext = null) {
     throw new Error("Must have a browser when calling saveBrowser");
   }
   let persistable = aBrowser.frameLoader;
-  // PDF.js has its own way to handle saving PDFs since it may need to
-  // generate a new PDF to save modified form data.
-  if (aBrowser.contentPrincipal.spec == "resource://pdf.js/web/viewer.html") {
-    aBrowser.sendMessageToActor("PDFJS:Save", {}, "PdfJs");
-    return;
-  }
   let stack = Components.stack.caller;
   persistable.startPersistence(aBrowsingContext, {
     onDocumentReady(document) {

@@ -29,15 +29,11 @@
 #include "util-internal.h"
 
 #include <sys/types.h>
-#ifdef _WIN32
-#include <winsock2.h>
-#else
 #include <sys/socket.h>
 #include <netinet/in.h>
 # ifdef _XOPEN_SOURCE_EXTENDED
 #  include <arpa/inet.h>
 # endif
-#endif
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
@@ -182,10 +178,6 @@ main(int argc, char **argv)
 	long long usec;
 	double throughput;
 
-#ifdef _WIN32
-	WSADATA WSAData;
-	WSAStartup(0x101, &WSAData);
-#endif
 
 	resource = "/ref";
 
@@ -215,13 +207,8 @@ main(int argc, char **argv)
 	throughput = total_n_handled /
 	    (total.tv_sec+ ((double)total.tv_usec)/1000000.0);
 
-#ifdef _WIN32
-#define I64_FMT "%I64d"
-#define I64_TYP __int64
-#else
 #define I64_FMT "%lld"
 #define I64_TYP long long int
-#endif
 
 	printf("\n%d requests in %d.%06d sec. (%.2f throughput)\n"
 	    "Each took about %.02f msec latency\n"
@@ -232,9 +219,6 @@ main(int argc, char **argv)
 	    (double)(usec/1000) / total_n_handled,
 	    (I64_TYP)total_n_bytes, n_errors);
 
-#ifdef _WIN32
-	WSACleanup();
-#endif
 
 	return 0;
 }

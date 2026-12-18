@@ -14,17 +14,8 @@
 #include "nsThread.h"
 #include "nsXULAppAPI.h"
 
-#if defined(XP_WIN)
-#  include "OculusSession.h"
-#endif
-
-#if defined(XP_WIN) || defined(XP_MACOSX) || \
-    (defined(XP_LINUX) && !defined(MOZ_WIDGET_ANDROID))
-#  include "OpenVRSession.h"
-#endif
-#if !defined(MOZ_WIDGET_ANDROID)
-#  include "OSVRSession.h"
-#endif
+#include "OpenVRSession.h"
+#include "OSVRSession.h"
 
 using namespace mozilla;
 using namespace mozilla::gfx;
@@ -189,19 +180,7 @@ void VRService::ServiceInitialize() {
     // We try Oculus first to ensure we use Oculus
     // devices trough the most native interface
     // when possible.
-#if defined(XP_WIN)
-    // Try Oculus
-    if (!session) {
-      session = std::make_unique<OculusSession>();
-      if (!session->Initialize(mSystemState,
-                               mBrowserState.detectRuntimesOnly)) {
-        session = nullptr;
-      }
-    }
-#endif
 
-#if defined(XP_WIN) || defined(XP_MACOSX) || \
-    (defined(XP_LINUX) && !defined(MOZ_WIDGET_ANDROID))
     // Try OpenVR
     if (!session) {
       session = std::make_unique<OpenVRSession>();
@@ -210,8 +189,6 @@ void VRService::ServiceInitialize() {
         session = nullptr;
       }
     }
-#endif
-#if !defined(MOZ_WIDGET_ANDROID)
     // Try OSVR
     if (!session) {
       session = std::make_unique<OSVRSession>();
@@ -220,7 +197,6 @@ void VRService::ServiceInitialize() {
         session = nullptr;
       }
     }
-#endif
 
   }  // if (staticPrefs:VRPuppetEnabled())
 

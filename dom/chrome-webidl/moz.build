@@ -128,16 +128,10 @@ GENERATED_EVENTS_WEBIDL_FILES = [
     "StyleSheetRemovedEvent.webidl",
 ]
 
-if CONFIG["MOZ_BUILD_APP"] != "mobile/android":
-    WEBIDL_FILES += [
-        "UniFFI.webidl",
-    ]
+WEBIDL_FILES += [
+    "UniFFI.webidl",
+]
 
-if CONFIG["MOZ_ML"] and CONFIG["MOZ_WIDGET_TOOLKIT"] != "android":
-    WEBIDL_FILES += [
-        "HWInference.webidl",
-        "TextGenerator.webidl",
-    ]
 
 if CONFIG["MOZ_PLACES"]:
     WEBIDL_FILES += [
@@ -145,15 +139,8 @@ if CONFIG["MOZ_PLACES"]:
         "PlacesObservers.webidl",
     ]
 
-if CONFIG["MOZ_WIDGET_TOOLKIT"] == "windows":
-    WEBIDL_FILES += [
-        "WindowsJumpListShortcutDescription.webidl",
-    ]
 
 if CONFIG["MOZ_WEBRTC"]:
     WEBIDL_FILES += [
         "WebrtcGlobalInformation.webidl",
     ]
-
-if CONFIG["MOZ_CONTENT_ANALYSIS"]:
-    WEBIDL_FILES += ["ContentAnalysis.webidl"]

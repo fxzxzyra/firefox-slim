@@ -35,28 +35,16 @@ const CURLOPT_POSTFIELDSIZE: CurlOption = CURLOPTTYPE_LONG + 60;
 const CURLINFO_LONG: CurlInfo = 0x200000;
 const CURLINFO_RESPONSE_CODE: CurlInfo = CURLINFO_LONG + 2;
 
-const CURL_LIB_NAMES: &[&str] = if cfg!(target_os = "linux") {
-    &[
-        "libcurl.so",
-        "libcurl.so.4",
-        // Debian gives libcurl a different name when it is built against GnuTLS
-        "libcurl-gnutls.so",
-        "libcurl-gnutls.so.4",
-        // Older versions in case we find nothing better
-        "libcurl.so.3",
-        "libcurl-gnutls.so.3", // See above for Debian
-    ]
-} else if cfg!(target_os = "macos") {
-    &[
-        "/usr/lib/libcurl.dylib",
-        "/usr/lib/libcurl.4.dylib",
-        "/usr/lib/libcurl.3.dylib",
-    ]
-} else if cfg!(target_os = "windows") {
-    &["libcurl.dll", "curl.dll"]
-} else {
-    &[]
-};
+const CURL_LIB_NAMES: &[&str] = &[
+    "libcurl.so",
+    "libcurl.so.4",
+    // Debian gives libcurl a different name when it is built against GnuTLS
+    "libcurl-gnutls.so",
+    "libcurl-gnutls.so.4",
+    // Older versions in case we find nothing better
+    "libcurl.so.3",
+    "libcurl-gnutls.so.3", // See above for Debian
+];
 
 #[repr(transparent)]
 #[derive(Clone, Copy)]

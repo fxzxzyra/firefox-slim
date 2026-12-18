@@ -4,6 +4,7 @@
 
 #include "nsAppFileLocationProvider.h"
 
+#include "mozilla/ResultExtensions.h"
 #include "nsAppDirectoryServiceDefs.h"
 #include "nsAtom.h"
 #include "nsCRT.h"
@@ -14,34 +15,15 @@
 #include "nsSimpleEnumerator.h"
 #include "nsString.h"
 #include "nsXREDirProvider.h"
+#include "nsXULAppAPI.h"
 #include "prenv.h"
-#if defined(MOZ_WIDGET_COCOA)
-#  include <Carbon/Carbon.h>
-
-#  include "CocoaFileUtils.h"
-#  include "nsILocalFileMac.h"
-#elif defined(XP_WIN)
-#  include <shlobj.h>
-#  include <windows.h>
-#elif defined(XP_UNIX)
-#  include <sys/param.h>
-#  include <unistd.h>
-#endif
+#include <sys/param.h>
+#include <unistd.h>
 
 // WARNING: These hard coded names need to go away. They need to
 // come from localizable resources
 
-#if defined(MOZ_WIDGET_COCOA)
-#  define APP_REGISTRY_NAME "Application Registry"_ns
-#  define ESSENTIAL_FILES "Essential Files"_ns
-#elif defined(XP_WIN)
-#  define APP_REGISTRY_NAME "registry.dat"_ns
-#else
-#  define APP_REGISTRY_NAME "appreg"_ns
-#endif
-
-// define default product directory
-#define DEFAULT_PRODUCT_DIR nsLiteralCString(MOZ_USER_DIR)
+#define APP_REGISTRY_NAME "appreg"_ns
 
 #define DEFAULTS_DIR_NAME "defaults"_ns
 #define DEFAULTS_PREF_DIR_NAME "pref"_ns
@@ -126,184 +108,42 @@ nsAppFileLocationProvider::GetFile(const char* aProp, bool* aPersistent,
 }
 
 nsresult nsAppFileLocationProvider::CloneMozBinDirectory(nsIFile** aLocalFile) {
-  if (NS_WARN_IF(!aLocalFile)) {
-    return NS_ERROR_INVALID_ARG;
-  }
-  nsresult rv;
-
+  NS_ENSURE_ARG_POINTER(aLocalFile);
   if (!mMozBinDirectory) {
-    // Get the mozilla bin directory
-    // 1. Check the directory service first for NS_XPCOM_CURRENT_PROCESS_DIR
-    //    This will be set if a directory was passed to NS_InitXPCOM
-    // 2. If that doesn't work, set it to be the current process directory
-    nsCOMPtr<nsIProperties> directoryService(
-        do_GetService(NS_DIRECTORY_SERVICE_CONTRACTID, &rv));
-    if (NS_FAILED(rv)) {
-      return rv;
-    }
-
-    rv =
-        directoryService->Get(NS_XPCOM_CURRENT_PROCESS_DIR, NS_GET_IID(nsIFile),
-                              getter_AddRefs(mMozBinDirectory));
-    if (NS_FAILED(rv)) {
-      rv = directoryService->Get(NS_OS_CURRENT_PROCESS_DIR, NS_GET_IID(nsIFile),
-                                 getter_AddRefs(mMozBinDirectory));
-      if (NS_FAILED(rv)) {
-        return rv;
-      }
-    }
+    MOZ_TRY(XRE_GetRuntimeDirectory(getter_AddRefs(mMozBinDirectory)));
   }
-
-  nsCOMPtr<nsIFile> aFile;
-  rv = mMozBinDirectory->Clone(getter_AddRefs(aFile));
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-
-  NS_IF_ADDREF(*aLocalFile = aFile);
-  return NS_OK;
+  return mMozBinDirectory->Clone(aLocalFile);
 }
 
 //----------------------------------------------------------------------------------------
 // GetProductDirectory - Gets the directory which contains the application data
 // folder
 //
-// UNIX   : ~/.mozilla/ or ${XDG_CONFIG_HOME:-~/.config}/mozilla
-//          if env var MOZ_LEGACY_HOME is set to 1, then ~/.mozilla/ is used
-// WIN    : <Application Data folder on user's machine>\Mozilla
-// Mac    : :Documents:Mozilla:
+// Uses the application's XDG data or cache directory.
 //----------------------------------------------------------------------------------------
 nsresult nsAppFileLocationProvider::GetProductDirectory(nsIFile** aLocalFile,
-                                                        bool aLocal) {
-  if (NS_WARN_IF(!aLocalFile)) {
+                                                       bool aLocal) {
+  if (!aLocalFile) {
     return NS_ERROR_INVALID_ARG;
   }
-
-  nsresult rv;
-  bool exists;
-  nsCOMPtr<nsIFile> localDir;
-
-#if defined(MOZ_WIDGET_COCOA)
-  nsCOMPtr<nsILocalFileMac> localDirMac;
-  rv = NS_NewLocalFileWithCFURL(
-      CocoaFileUtils::GetProductDirectory(aLocal).get(),
-      getter_AddRefs(localDirMac));
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-  localDir = localDirMac.forget();
-#elif defined(XP_WIN)
-  nsCOMPtr<nsIProperties> directoryService =
-      do_GetService(NS_DIRECTORY_SERVICE_CONTRACTID, &rv);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-  const char* prop = aLocal ? NS_WIN_LOCAL_APPDATA_DIR : NS_WIN_APPDATA_DIR;
-  rv = directoryService->Get(prop, NS_GET_IID(nsIFile),
-                             getter_AddRefs(localDir));
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-#elif defined(XP_UNIX)
-  const char* homeDir = PR_GetEnv("HOME");
-  rv = NS_NewNativeLocalFile(nsDependentCString(homeDir),
-                             getter_AddRefs(localDir));
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-
-#  if defined(MOZ_WIDGET_GTK)
-  rv = nsXREDirProvider::GetLegacyOrXDGHomePath(homeDir,
-                                                getter_AddRefs(localDir));
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-#  endif
-
-#else
-#  error dont_know_how_to_get_product_dir_on_your_platform
-#endif
-
-#if defined(MOZ_WIDGET_GTK)
-  bool legacyExists = nsXREDirProvider::LegacyHomeExists(nullptr);
-  if (legacyExists || nsXREDirProvider::IsForceLegacyHome()) {
-    nsAutoCString productDir;
-    nsAutoCString mozUserDir;
-    mozUserDir = nsLiteralCString(MOZ_USER_DIR);
-    if (mozUserDir.get()[0] != '.') {
-      productDir = "."_ns + DEFAULT_PRODUCT_DIR;
-    } else {
-      productDir = DEFAULT_PRODUCT_DIR;
-    }
-    rv = localDir->AppendNative(productDir);
-  } else {
-    rv = localDir->AppendNative(DEFAULT_PRODUCT_DIR);
-  }
-#else
-  rv = localDir->AppendNative(DEFAULT_PRODUCT_DIR);
-#endif
-
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-
-  rv = localDir->Exists(&exists);
-  if (NS_SUCCEEDED(rv) && !exists) {
-    rv = localDir->Create(nsIFile::DIRECTORY_TYPE, 0700);
-  }
-
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-
-  localDir.forget(aLocalFile);
-
-  return rv;
+  return aLocal ? nsXREDirProvider::GetUserLocalDataDirectory(aLocalFile)
+                : nsXREDirProvider::GetUserAppDataDirectory(aLocalFile);
 }
 
 //----------------------------------------------------------------------------------------
 // GetDefaultUserProfileRoot - Gets the directory which contains each user
 // profile dir
 //
-// UNIX   : ~/.mozilla/ or ${XDG_CONFIG_HOME:-~/.config}/mozilla
-//          if env var MOZ_LEGACY_HOME is set to 1, then ~/.mozilla/ is used
-// WIN    : <Application Data folder on user's machine>\Mozilla\Profiles
-// Mac    : :Documents:Mozilla:Profiles:
+// Uses the application's XDG data or cache directory.
 //----------------------------------------------------------------------------------------
 nsresult nsAppFileLocationProvider::GetDefaultUserProfileRoot(
     nsIFile** aLocalFile, bool aLocal) {
-  if (NS_WARN_IF(!aLocalFile)) {
-    return NS_ERROR_INVALID_ARG;
-  }
-
-  nsresult rv;
-  nsCOMPtr<nsIFile> localDir;
-
-  rv = GetProductDirectory(getter_AddRefs(localDir), aLocal);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-
-#if defined(MOZ_WIDGET_COCOA) || defined(XP_WIN)
-  // These 3 platforms share this part of the path - do them as one
-  rv = localDir->AppendRelativeNativePath("Profiles"_ns);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-
-  bool exists;
-  rv = localDir->Exists(&exists);
-  if (NS_SUCCEEDED(rv) && !exists) {
-    rv = localDir->Create(nsIFile::DIRECTORY_TYPE, 0775);
-  }
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-#endif
-
-  localDir.forget(aLocalFile);
-
-  return rv;
+  NS_ENSURE_ARG_POINTER(aLocalFile);
+  nsCOMPtr<nsIFile> file;
+  MOZ_TRY(GetProductDirectory(getter_AddRefs(file), aLocal));
+  MOZ_TRY(file->AppendNative("profiles"_ns));
+  file.forget(aLocalFile);
+  return NS_OK;
 }
 
 //*****************************************************************************

@@ -73,8 +73,7 @@ browser.Context = class {
     this.window = window;
     this.driver = driver;
 
-    // In Firefox this is <xul:tabbrowser> (not <xul:browser>!)
-    // and MobileTabBrowser in GeckoView.
+    // This is <xul:tabbrowser>, not <xul:browser>.
     this.tabBrowser = lazy.TabManager.getTabBrowser(this.window);
 
     // Used to set curFrameId upon new session

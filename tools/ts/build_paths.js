@@ -61,6 +61,9 @@ function emitPaths(files, uris, modules, relativeBasePath) {
   for (let uri of [...uris].sort()) {
     // Fixed URIs need to go at the end, with their own URIs
     if (uri in fixed) {
+      if (!fixed[uri]) {
+        modules.delete(uri);
+      }
       continue;
     }
     let parts = uri.split("/");
@@ -128,6 +131,12 @@ function main(root_dir, paths_json, lib_lazy) {
           uris.add(uri);
         }
         if (method?.match(/importESModule|ModuleGetter|Lazy/)) {
+          if (
+            proto === "moz-src" &&
+            !fs.existsSync(`${root_dir}/${uri.slice("moz-src:///".length)}`)
+          ) {
+            continue;
+          }
           modules.add(uri);
         }
       }

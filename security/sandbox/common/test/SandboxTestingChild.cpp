@@ -88,11 +88,6 @@ void SandboxTestingChild::Bind(Endpoint<PSandboxTestingChild>&& aEndpoint) {
         RunTestsGenericUtility(this);
         RunTestsUtilityMediaService(this, s->mSandbox);
         break;
-#ifdef MOZ_APPLEMEDIA
-      case ipc::SandboxingKind::UTILITY_AUDIO_DECODING_APPLE_MEDIA:
-        RunTestsUtilityMediaService(this, s->mSandbox);
-        break;
-#endif
 #ifdef XP_WIN
       case ipc::SandboxingKind::UTILITY_AUDIO_DECODING_WMF:
         RunTestsUtilityMediaService(this, s->mSandbox);

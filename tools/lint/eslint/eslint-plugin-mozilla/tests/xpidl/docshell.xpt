@@ -5503,20 +5503,6 @@
         "value": 8388608
       },
       {
-        "name": "LOAD_FLAGS_DISABLE_TRR",
-        "type": {
-          "tag": "TD_UINT32"
-        },
-        "value": 16777216
-      },
-      {
-        "name": "LOAD_FLAGS_FORCE_TRR",
-        "type": {
-          "tag": "TD_UINT32"
-        },
-        "value": 33554432
-      },
-      {
         "name": "LOAD_FLAGS_BYPASS_LOAD_URI_DELEGATE",
         "type": {
           "tag": "TD_UINT32"
@@ -5562,6 +5548,23 @@
           "hasretval"
         ],
         "name": "canGoBack",
+        "params": [
+          {
+            "flags": [
+              "out"
+            ],
+            "type": {
+              "tag": "TD_BOOL"
+            }
+          }
+        ]
+      },
+      {
+        "flags": [
+          "getter",
+          "hasretval"
+        ],
+        "name": "canGoBackIgnoringUserInteraction",
         "params": [
           {
             "flags": [
@@ -5672,6 +5675,31 @@
               "in"
             ],
             "type": {
+              "name": "nsIURI",
+              "tag": "TD_INTERFACE_TYPE"
+            }
+          },
+          {
+            "flags": [
+              "in"
+            ],
+            "type": {
+              "tag": "TD_JSVAL"
+            }
+          }
+        ]
+      },
+      {
+        "flags": [
+          "jscontext"
+        ],
+        "name": "fixupAndLoadURIString",
+        "params": [
+          {
+            "flags": [
+              "in"
+            ],
+            "type": {
               "tag": "TD_ASTRING"
             }
           },
@@ -5686,8 +5714,35 @@
         ]
       },
       {
-        "flags": [],
+        "flags": [
+          "hidden"
+        ],
         "name": "binaryLoadURI",
+        "params": [
+          {
+            "flags": [
+              "in"
+            ],
+            "type": {
+              "name": "nsIURI",
+              "tag": "TD_INTERFACE_TYPE"
+            }
+          },
+          {
+            "flags": [
+              "in"
+            ],
+            "type": {
+              "tag": "TD_VOID"
+            }
+          }
+        ]
+      },
+      {
+        "flags": [
+          "hidden"
+        ],
+        "name": "binaryFixupAndLoadURIString",
         "params": [
           {
             "flags": [
@@ -5802,19 +5857,14 @@
             "type": {
               "tag": "TD_UINT64"
             }
-          },
-          {
-            "flags": [
-              "in"
-            ],
-            "type": {
-              "tag": "TD_INT32"
-            }
           }
         ]
       }
     ],
     "name": "nsIWebNavigation",
+    "needs_scriptable": [
+      "nsIURI"
+    ],
     "parent": "nsISupports",
     "uuid": "3ade79d4-8cb9-4952-b18d-4f9b63ca0d31"
   },

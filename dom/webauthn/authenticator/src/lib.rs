@@ -9,14 +9,7 @@
 #[macro_use]
 mod util;
 
-#[cfg(target_os = "linux")]
 extern crate libudev;
-
-#[cfg(target_os = "freebsd")]
-extern crate devd_rs;
-
-#[cfg(target_os = "macos")]
-extern crate core_foundation;
 
 extern crate libc;
 #[macro_use]

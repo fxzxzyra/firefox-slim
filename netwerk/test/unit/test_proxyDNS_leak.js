@@ -100,7 +100,7 @@ add_task(async function test_proxyDNS_do_leak() {
 });
 
 add_task(async function test_proxyDNS_dont_leak() {
-  Services.dns.clearCache(false);
+  Services.dns.clearCache();
 
   let filter = new NodeProxyFilter(
     "socks",

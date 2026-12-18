@@ -6,16 +6,8 @@ import { BackupResource } from "moz-src:///browser/components/backup/resources/B
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
-#ifdef MOZ_BROWSER_MESSAGING
-  ASRouterStorage: "resource:///modules/asrouter/ASRouterStorage.sys.mjs",
-#endif
-
   ProfileAge: "resource://gre/modules/ProfileAge.sys.mjs",
 });
-
-#ifdef MOZ_BROWSER_MESSAGING
-const SNIPPETS_TABLE_NAME = "snippets";
-#endif
 
 const FILES_FOR_BACKUP = [
   "enumerate_devices.txt",
@@ -25,8 +17,7 @@ const FILES_FOR_BACKUP = [
 
 /**
  * Class representing miscellaneous files for telemetry, site storage,
- * media device origin mapping, chrome privileged IndexedDB databases,
- * and Mozilla Accounts within a user profile.
+ * media device origin mapping within a user profile.
  */
 export class MiscDataBackupResource extends BackupResource {
   static get key() {
@@ -52,31 +43,6 @@ export class MiscDataBackupResource extends BackupResource {
       sqliteDatabases
     );
 
-    // Bug 1890585 - we don't currently have the ability to copy the
-    // chrome-privileged IndexedDB databases under storage/permanent/chrome.
-    // Instead, we'll manually export any IndexedDB data we need to backup
-    // to a separate JSON file.
-
-#ifdef MOZ_BROWSER_MESSAGING
-    // The first IndexedDB database we want to back up is the ASRouter
-    // one - specifically, the "snippets" table, as this contains information
-    // on ASRouter impressions, blocked messages, message group impressions,
-    // etc.
-    let storage = new lazy.ASRouterStorage({
-      storeNames: [SNIPPETS_TABLE_NAME],
-    });
-    let snippetsTable = await storage.getDbTable(SNIPPETS_TABLE_NAME);
-    let snippetsObj = {};
-    for (let key of await snippetsTable.getAllKeys()) {
-      snippetsObj[key] = await snippetsTable.get(key);
-    }
-    let snippetsBackupFile = PathUtils.join(
-      stagingPath,
-      "activity-stream-snippets.json"
-    );
-    await IOUtils.writeJSON(snippetsBackupFile, snippetsObj);
-
-#endif
     return null;
   }
 
@@ -91,42 +57,8 @@ export class MiscDataBackupResource extends BackupResource {
     let profileAge = await lazy.ProfileAge(destProfilePath);
     await profileAge.recordRecoveredFromBackup();
 
-#ifdef MOZ_BROWSER_MESSAGING
-    // The activity-stream-snippets data will need to be written during the
-    // postRecovery phase, so we'll stash the path to the JSON file in the
-    // post recovery entry.
-    let snippetsBackupFile = PathUtils.join(
-      recoveryPath,
-      "activity-stream-snippets.json"
-    );
-    return { snippetsBackupFile };
-#else
     return null;
-#endif
   }
-
-#ifdef MOZ_BROWSER_MESSAGING
-  async postRecovery(postRecoveryEntry) {
-    let { snippetsBackupFile } = postRecoveryEntry;
-
-    // If for some reason, the activity-stream-snippets data file has been
-    // removed already, there's nothing to do.
-    if (!IOUtils.exists(snippetsBackupFile)) {
-      return;
-    }
-
-    let snippetsData = await IOUtils.readJSON(snippetsBackupFile);
-    let storage = new lazy.ASRouterStorage({
-      storeNames: [SNIPPETS_TABLE_NAME],
-    });
-    let snippetsTable = await storage.getDbTable(SNIPPETS_TABLE_NAME);
-    for (let key in snippetsData) {
-      let value = snippetsData[key];
-      await snippetsTable.set(key, value);
-    }
-  }
-#endif
-
 
   async measure(profilePath = PathUtils.profileDir) {
     let fullSize = 0;

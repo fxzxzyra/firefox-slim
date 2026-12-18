@@ -59,12 +59,6 @@ int32_t TaskController::GetPoolThreadCount() {
   }
 
   int32_t numCores = 0;
-#if defined(XP_MACOSX) && defined(__aarch64__)
-  if (const auto& cpuInfo = hal::GetHeterogeneousCpuInfo()) {
-    // -1 because of the main thread.
-    numCores = cpuInfo->mBigCpus.Count() + cpuInfo->mMediumCpus.Count() - 1;
-  } else
-#endif
   {
     numCores = std::max<int32_t>(1, PR_GetNumberOfProcessors());
   }

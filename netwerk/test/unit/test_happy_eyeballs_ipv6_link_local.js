@@ -79,7 +79,7 @@ async function runTest(aHappyEyeballs) {
     "network.http.happy_eyeballs_enabled",
     aHappyEyeballs
   );
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
   Services.obs.notifyObservers(null, "net:cancel-all-connections");
 
   let { status, buffer } = await load();

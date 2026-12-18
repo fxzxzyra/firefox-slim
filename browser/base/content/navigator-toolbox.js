@@ -2,12 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-#ifdef MOZ_ML
-ChromeUtils.defineESModuleGetters(this, {
-  AIWindowUI:
-    "moz-src:///browser/components/aiwindow/ui/modules/AIWindowUI.sys.mjs",
-});
-#endif
 
 document.addEventListener(
   "DOMContentLoaded",
@@ -98,11 +92,6 @@ document.addEventListener(
           break;
 
         default:
-#ifdef MOZ_CONTENT_ANALYSIS
-          if (element.classList.contains("content-analysis-indicator")) {
-            ContentAnalysis.showPanel(element, PanelUI);
-          } else
-#endif
           if (
             element.classList.contains("private-browsing-indicator-button")
           ) {
@@ -139,9 +128,6 @@ document.addEventListener(
           "#alltabs-button",
           "#pageActionButton",
           "#downloads-button",
-#ifdef MOZ_FXA
-          "#fxa-toolbar-menu-button",
-#endif
           "#unified-extensions-button",
           "#library-button",
         ].join(",")
@@ -167,11 +153,6 @@ document.addEventListener(
           DownloadsIndicatorView.onCommand(event);
           break;
 
-#ifdef MOZ_FXA
-        case "fxa-toolbar-menu-button":
-          gSync.toggleAccountPanel(element, event);
-          break;
-#endif
 
         case "unified-extensions-button":
           gUnifiedExtensions.togglePanel(event);
@@ -233,12 +214,6 @@ document.addEventListener(
           "#tracking-protection-icon-container",
           "#identity-icon-box",
           "#identity-permission-box",
-#ifdef MOZ_ML
-          "#translations-button",
-#endif
-#ifdef MOZ_ML
-          "#smartwindow-ask-button",
-#endif
           "#split-view-button",
         ].join(",")
       );
@@ -325,11 +300,6 @@ document.addEventListener(
           PageProxyClickHandler(event);
           break;
 
-#ifdef MOZ_ML
-        case "translations-button":
-          FullPageTranslationsPanel.open(event);
-          break;
-#endif
 
         case "split-view-button":
           if (isLeftClick) {
@@ -337,13 +307,6 @@ document.addEventListener(
           }
           break;
 
-#ifdef MOZ_ML
-        case "smartwindow-ask-button":
-          if (isLeftClick) {
-            AIWindowUI.toggleSidebar(window);
-          }
-          break;
-#endif
 
         default:
           throw new Error(`Missing case for #${element.id}`);
@@ -370,23 +333,11 @@ document.addEventListener(
           "#trust-icon-container",
           "#identity-icon-box",
           "#identity-permission-box",
-#ifdef MOZ_ML
-          "#translations-button",
-#endif
           "#alltabs-button",
           "#pageActionButton",
           "#downloads-button",
-#ifdef MOZ_FXA
-          "#fxa-toolbar-menu-button",
-#endif
           "#unified-extensions-button",
           "#library-button",
-#ifdef MOZ_FXA
-          "#ipprotection-button",
-#endif
-#ifdef MOZ_ML
-          "#smartwindow-ask-button",
-#endif
           "#split-view-button",
         ].join(",")
       );
@@ -450,11 +401,6 @@ document.addEventListener(
           gPermissionPanel.handleIdentityButtonEvent(event);
           break;
 
-#ifdef MOZ_ML
-        case "translations-button":
-          FullPageTranslationsPanel.open(event);
-          break;
-#endif
 
         case "alltabs-button":
           gTabsPanel.showAllTabsPanel(event, "alltabs-button");
@@ -468,11 +414,6 @@ document.addEventListener(
           DownloadsIndicatorView.onCommand(event);
           break;
 
-#ifdef MOZ_FXA
-        case "fxa-toolbar-menu-button":
-          gSync.toggleAccountPanel(element, event);
-          break;
-#endif
 
         case "unified-extensions-button":
           gUnifiedExtensions.togglePanel(event);
@@ -482,11 +423,6 @@ document.addEventListener(
           PanelUI.showSubView("appMenu-libraryView", element, event);
           break;
 
-#ifdef MOZ_FXA
-        case "ipprotection-button":
-          PanelUI.showSubView("PanelUI-ipprotection", element, event);
-          break;
-#endif
 
         case "split-view-button":
           if (isLikeLeftClick) {
@@ -494,13 +430,6 @@ document.addEventListener(
           }
           break;
 
-#ifdef MOZ_ML
-        case "smartwindow-ask-button":
-          if (isLikeLeftClick) {
-            AIWindowUI.toggleSidebar(window);
-          }
-          break;
-#endif
 
         default:
           throw new Error(`Missing case for #${element.id}`);

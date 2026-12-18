@@ -8,8 +8,6 @@ import { TelemetryUtils } from "resource://gre/modules/TelemetryUtils.sys.mjs";
 
 import { ObjectUtils } from "resource://gre/modules/ObjectUtils.sys.mjs";
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-import { UpdateUtils } from "resource://gre/modules/UpdateUtils.sys.mjs";
-import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const Utils = TelemetryUtils;
 
@@ -25,23 +23,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///browser/components/attribution/AttributionCode.sys.mjs",
   ProfileAge: "resource://gre/modules/ProfileAge.sys.mjs",
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
-  WindowsRegistry: "resource://gre/modules/WindowsRegistry.sys.mjs",
 });
-
-ChromeUtils.defineLazyGetter(lazy, "fxAccounts", () => {
-  return ChromeUtils.importESModule(
-    "resource://gre/modules/FxAccounts.sys.mjs"
-  ).getFxAccountsSingleton();
-});
-
-if (AppConstants.MOZ_UPDATER) {
-  XPCOMUtils.defineLazyServiceGetter(
-    lazy,
-    "UpdateServiceStub",
-    "@mozilla.org/updates/update-service-stub;1",
-    Ci.nsIApplicationUpdateServiceStub
-  );
-}
 
 // The maximum length of a string value in the settings.attribution object.
 const MAX_ATTRIBUTION_STRING_LENGTH = 100;
@@ -271,7 +253,6 @@ const DEFAULT_ENVIRONMENT_PREFS = new Map([
   ["devtools.chrome.enabled", { what: RECORD_PREF_VALUE }],
   ["devtools.debugger.enabled", { what: RECORD_PREF_VALUE }],
   ["devtools.debugger.remote-enabled", { what: RECORD_PREF_VALUE }],
-  ["doh-rollout.doorhanger-decision", { what: RECORD_PREF_VALUE }],
   ["dom.ipc.processCount", { what: RECORD_PREF_VALUE }],
   ["dom.max_script_run_time", { what: RECORD_PREF_VALUE }],
   ["dom.popup_allowed_events", { what: RECORD_PREF_VALUE }],
@@ -338,7 +319,6 @@ const DEFAULT_ENVIRONMENT_PREFS = new Map([
   ["network.proxy.ssl", { what: RECORD_PREF_STATE }],
   ["network.trr.mode", { what: RECORD_PREF_VALUE }],
   ["network.trr.strict_native_fallback", { what: RECORD_DEFAULTPREF_VALUE }],
-  ["pdfjs.disabled", { what: RECORD_PREF_VALUE }],
   ["places.history.enabled", { what: RECORD_PREF_VALUE }],
   ["privacy.firstparty.isolate", { what: RECORD_PREF_VALUE }],
   ["privacy.resistFingerprinting", { what: RECORD_PREF_VALUE }],
@@ -357,9 +337,7 @@ const DEFAULT_ENVIRONMENT_PREFS = new Map([
   ["signon.autofillForms", { what: RECORD_PREF_VALUE }],
   ["signon.generation.enabled", { what: RECORD_PREF_VALUE }],
   ["signon.rememberSignons", { what: RECORD_PREF_VALUE }],
-  ...(AppConstants.MOZ_FIREFOX_RELAY
-    ? [["signon.firefoxRelay.feature", { what: RECORD_PREF_VALUE }]]
-    : []),
+  ...[],
   [
     "widget.content.gtk-high-contrast.enabled",
     { what: RECORD_DEFAULTPREF_VALUE },
@@ -398,12 +376,6 @@ const SEARCH_ENGINE_MODIFIED_TOPIC = "browser-search-engine-modified";
 const SEARCH_SERVICE_TOPIC = "browser-search-service";
 const SESSIONSTORE_WINDOWS_RESTORED_TOPIC = "sessionstore-windows-restored";
 const PREF_CHANGED_TOPIC = "nsPref:changed";
-const AUTO_UPDATE_PREF_CHANGE_TOPIC =
-  UpdateUtils.PER_INSTALLATION_PREFS["app.update.auto"].observerTopic;
-const BACKGROUND_UPDATE_PREF_CHANGE_TOPIC =
-  UpdateUtils.PER_INSTALLATION_PREFS["app.update.background.enabled"]
-    .observerTopic;
-const SERVICES_INFO_CHANGE_TOPIC = "sync-ui-state:update";
 
 /**
  * Get the current browser locale.
@@ -611,7 +583,7 @@ function EnvironmentCache() {
   if (AppConstants.MOZ_BUILD_APP == "browser") {
     p.push(this._loadAttributionAsync());
   }
-  p.push(this._loadAsyncUpdateSettings());
+
   p.push(this._loadIntlData());
 
   for (const [
@@ -638,6 +610,7 @@ function EnvironmentCache() {
     }
   );
 }
+
 EnvironmentCache.prototype = {
   /**
    * The current environment data. The returned data is cloned to avoid
@@ -690,38 +663,6 @@ EnvironmentCache.prototype = {
     this._cpuData = { ...processData, ...this._cpuData };
 
     this._currentEnvironment.system.cpu = this._getCPUData();
-
-    if (AppConstants.platform == "win") {
-      this._hddData = await Services.sysinfo.diskInfo;
-      for (const [name, disk] of Object.entries(this._hddData)) {
-        if (!disk) {
-          continue;
-        }
-        // Glean `object` metrics don't like `type` as it's a reserved word.
-        let diskData = { ...disk, diskType: disk.type };
-        delete diskData.type;
-        Glean.hdd[name].set(diskData);
-      }
-
-      if (!this._initTask) {
-        // We've finished creating the initial env, so notify for the update
-        // This is all a bit awkward because `currentEnvironment` clones
-        // the object, which we need to pass to the notification, but we
-        // should only notify once we've updated the current environment...
-        // Ideally, _onEnvironmentChange should somehow deal with all this
-        // instead of all the consumers.
-        oldEnv = this.currentEnvironment;
-      }
-
-      this._osData = this._getOSData();
-
-      this._currentEnvironment.system.os = this._getOSData();
-
-      // Windows only values stored in processData
-      this._currentEnvironment.system.isWow64 = this._processData.isWow64;
-      Glean.system.isWow64.set(this._processData.isWow64);
-      Glean.system.isWowArm64.set(this._processData.isWowARM64);
-    }
 
     if (!this._initTask) {
       this._onEnvironmentChange("system-info", oldEnv);
@@ -970,9 +911,7 @@ EnvironmentCache.prototype = {
     Services.obs.addObserver(this, GFX_FEATURES_READY_TOPIC);
     Services.obs.addObserver(this, SEARCH_ENGINE_MODIFIED_TOPIC);
     Services.obs.addObserver(this, SEARCH_SERVICE_TOPIC);
-    Services.obs.addObserver(this, AUTO_UPDATE_PREF_CHANGE_TOPIC);
-    Services.obs.addObserver(this, BACKGROUND_UPDATE_PREF_CHANGE_TOPIC);
-    Services.obs.addObserver(this, SERVICES_INFO_CHANGE_TOPIC);
+
     Services.obs.addObserver(this, TELEMETRY_ENVIRONMENT_ADDONS_CHANGED_TOPIC);
   },
 
@@ -989,9 +928,7 @@ EnvironmentCache.prototype = {
     Services.obs.removeObserver(this, GFX_FEATURES_READY_TOPIC);
     Services.obs.removeObserver(this, SEARCH_ENGINE_MODIFIED_TOPIC);
     Services.obs.removeObserver(this, SEARCH_SERVICE_TOPIC);
-    Services.obs.removeObserver(this, AUTO_UPDATE_PREF_CHANGE_TOPIC);
-    Services.obs.removeObserver(this, BACKGROUND_UPDATE_PREF_CHANGE_TOPIC);
-    Services.obs.removeObserver(this, SERVICES_INFO_CHANGE_TOPIC);
+
     Services.obs.removeObserver(
       this,
       TELEMETRY_ENVIRONMENT_ADDONS_CHANGED_TOPIC
@@ -1060,15 +997,7 @@ EnvironmentCache.prototype = {
         }
         break;
       }
-      case AUTO_UPDATE_PREF_CHANGE_TOPIC:
-        Glean.updateSettings.autoDownload.set(aData == "true");
-        break;
-      case BACKGROUND_UPDATE_PREF_CHANGE_TOPIC:
-        Glean.updateSettings.background.set(aData == "true");
-        break;
-      case SERVICES_INFO_CHANGE_TOPIC:
-        this._updateServicesInfo();
-        break;
+
       case TELEMETRY_ENVIRONMENT_ADDONS_CHANGED_TOPIC:
         this._onAddonsChanged();
         break;
@@ -1170,7 +1099,6 @@ EnvironmentCache.prototype = {
     };
 
     Glean.xpcom.abi.set(Services.appinfo.XPCOMABI);
-    Glean.updater.available.set(AppConstants.MOZ_UPDATER);
 
     return buildData;
   },
@@ -1224,10 +1152,6 @@ EnvironmentCache.prototype = {
   },
 
   async _updateDefaultBrowser() {
-    if (AppConstants.platform === "android") {
-      return;
-    }
-
     if (!this._sessionWasRestored) {
       this._log.trace("_updateDefaultBrowser - ignoring early call");
       return;
@@ -1249,11 +1173,6 @@ EnvironmentCache.prototype = {
    * Update the cached settings data.
    */
   async _updateSettings() {
-    let updateChannel = null;
-    try {
-      updateChannel = Utils.getUpdateChannel();
-    } catch (e) {}
-
     // We need to wait for browser-delayed-startup-finished to ensure that the locales
     // have settled, once that's happened we can get the intl data directly.
     if (Policy._intlLoaded) {
@@ -1262,25 +1181,14 @@ EnvironmentCache.prototype = {
 
     this._currentEnvironment.settings = {
       locale: getBrowserLocale(),
-      update: {
-        channel: updateChannel,
-        enabled:
-          AppConstants.MOZ_UPDATER && !lazy.UpdateServiceStub.updateDisabled,
-      },
+
       userPrefs: this._getPrefData(),
     };
     this._recordSandboxMetrics();
-    Glean.updateSettings.channel.set(updateChannel);
-    Glean.updateSettings.enabled.set(
-      this._currentEnvironment.settings.update.enabled
-    );
 
-    if (AppConstants.MOZ_BUILD_APP == "browser") {
-      this._updateAttribution();
-    }
+    this._updateAttribution();
     await this._updateDefaultBrowser();
     this._updateSearchEngine();
-    this._loadAsyncUpdateSettingsFromCache();
 
     Glean.addonsManager.compatibilityCheckEnabled.set(
       AddonManager.checkCompatibility
@@ -1432,32 +1340,11 @@ EnvironmentCache.prototype = {
    * Load the per-installation update settings, cache them, and add them to the
    * environment.
    */
-  async _loadAsyncUpdateSettings() {
-    if (AppConstants.MOZ_UPDATER) {
-      this._updateAutoDownloadCache =
-        await UpdateUtils.getAppUpdateAutoEnabled();
-      this._updateBackgroundCache = await UpdateUtils.readUpdateConfigSetting(
-        "app.update.background.enabled"
-      );
-    } else {
-      this._updateAutoDownloadCache = false;
-      this._updateBackgroundCache = false;
-    }
-    this._loadAsyncUpdateSettingsFromCache();
-  },
 
   /**
    * Update the environment with the cached values for per-installation update
    * settings.
    */
-  _loadAsyncUpdateSettingsFromCache() {
-    if (this._updateAutoDownloadCache !== undefined) {
-      Glean.updateSettings.autoDownload.set(this._updateAutoDownloadCache);
-    }
-    if (this._updateBackgroundCache !== undefined) {
-      Glean.updateSettings.background.set(this._updateBackgroundCache);
-    }
-  },
 
   /**
    * Get i18n data about the system.
@@ -1471,37 +1358,6 @@ EnvironmentCache.prototype = {
     Policy._intlLoaded = true;
   },
   // This exists as a separate function for testing.
-  async _getFxaSignedInUser() {
-    return lazy.fxAccounts.getSignedInUser();
-  },
-
-  async _updateServicesInfo() {
-    if (!AppConstants.MOZ_FXA) {
-      return;
-    }
-    let syncEnabled = false;
-    let accountEnabled = false;
-    let weaveService =
-      Cc["@mozilla.org/weave/service;1"].getService().wrappedJSObject;
-    syncEnabled = weaveService && weaveService.enabled;
-    if (syncEnabled) {
-      // All sync users are account users, definitely.
-      accountEnabled = true;
-    } else {
-      // Not all account users are sync users. See if they're signed into FxA.
-      try {
-        let user = await this._getFxaSignedInUser();
-        if (user) {
-          accountEnabled = true;
-        }
-      } catch (e) {
-        this._log.error("_updateServicesInfo() caught error", e);
-        return;
-      }
-    }
-    Glean.fxa.syncEnabled.set(syncEnabled);
-    Glean.fxa.accountEnabled.set(accountEnabled);
-  },
 
   /**
    * Get the partner data in object form.
@@ -1615,50 +1471,14 @@ EnvironmentCache.prototype = {
     Glean.systemOs.version.set(this._osData.version);
     Glean.systemOs.locale.set(forceToStringOrNull(getSystemLocale()));
 
-    if (AppConstants.platform == "android") {
-      this._osData.kernelVersion = forceToStringOrNull(
-        getSysinfoProperty("kernel_version", null)
-      );
-    } else if (AppConstants.platform == "linux") {
-      this._osData.distro = forceToStringOrNull(
-        getSysinfoProperty("distro", null)
-      );
-      this._osData.distroVersion = forceToStringOrNull(
-        getSysinfoProperty("distroVersion", null)
-      );
-      Glean.systemOs.distro.set(this._osData.distro);
-      Glean.systemOs.distroVersion.set(this._osData.distroVersion);
-    } else if (AppConstants.platform === "win") {
-      // The path to the "UBR" key, queried to get additional version details on Windows.
-      const CURRENT_VERSION_PATH =
-        "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion";
-
-      // To make sure the telemetry data is as accurate as possible, use the
-      // build number from the registry. This avoids a future compatibility shim
-      // giving us the wrong value, and we aren't changing behaviour depending
-      // on this so this doesn't circumvent any shim.
-      // See: https://randomascii.wordpress.com/2022/01/06/determinism-bugs-part-two/
-      // Its type is REG_SZ for some reason, so coerce it to a Number.
-      let build = Number(
-        lazy.WindowsRegistry.readRegKey(
-          Ci.nsIWindowsRegKey.ROOT_KEY_LOCAL_MACHINE,
-          CURRENT_VERSION_PATH,
-          "CurrentBuild",
-          Ci.nsIWindowsRegKey.WOW64_64
-        )
-      );
-      this._osData.windowsBuildNumber = Number.isInteger(build) ? build : null;
-      Glean.systemOs.windowsBuildNumber.set(this._osData.windowsBuildNumber);
-
-      // The UBR value is already a REG_DWORD, so don't coerce it.
-      let ubr = lazy.WindowsRegistry.readRegKey(
-        Ci.nsIWindowsRegKey.ROOT_KEY_LOCAL_MACHINE,
-        CURRENT_VERSION_PATH,
-        "UBR",
-        Ci.nsIWindowsRegKey.WOW64_64
-      );
-      Glean.systemOs.windowsUbr.set(ubr);
-    }
+    this._osData.distro = forceToStringOrNull(
+      getSysinfoProperty("distro", null)
+    );
+    this._osData.distroVersion = forceToStringOrNull(
+      getSysinfoProperty("distroVersion", null)
+    );
+    Glean.systemOs.distro.set(this._osData.distro);
+    Glean.systemOs.distroVersion.set(this._osData.distroVersion);
 
     return this._osData;
   },
@@ -1728,7 +1548,7 @@ EnvironmentCache.prototype = {
       Glean.gfx.textScaleFactor.set(gfxData.textScaleFactor);
     }
 
-    if (AppConstants.platform !== "android") {
+    {
       let gfxInfo = Cc["@mozilla.org/gfx/info;1"].getService(Ci.nsIGfxInfo);
       try {
         gfxData.monitors = gfxInfo.getMonitors();
@@ -1814,22 +1634,6 @@ EnvironmentCache.prototype = {
     const hasWinPackageId = getSysinfoProperty("hasWinPackageId", null);
     if (hasWinPackageId !== null) {
       Glean.system.hasWinPackageId.set(hasWinPackageId);
-    }
-
-    if (AppConstants.platform === "win") {
-      // This is only sent for Mozilla produced MSIX packages
-      let winPackageFamilyName = getSysinfoProperty("winPackageFamilyName", "");
-      if (
-        winPackageFamilyName.startsWith("Mozilla.") ||
-        winPackageFamilyName.startsWith("MozillaCorporation.")
-      ) {
-        Glean.system.winPackageFamilyName.set(winPackageFamilyName);
-      }
-      const processData = this._getProcessData();
-      data.isWow64 = processData.isWow64;
-      Glean.system.isWow64.set(processData.isWow64);
-      Glean.system.isWowArm64.set(processData.isWowARM64);
-      this._recordSecurityAppData();
     }
 
     return data;

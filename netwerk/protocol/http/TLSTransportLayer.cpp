@@ -622,30 +622,6 @@ TLSTransportLayer::SetEchConfig(const nsACString& aEchConfig) {
   return mSocketTransport->SetEchConfig(aEchConfig);
 }
 
-NS_IMETHODIMP
-TLSTransportLayer::ResolvedByTRR(bool* aResolvedByTRR) {
-  if (!mSocketTransport) {
-    return NS_ERROR_FAILURE;
-  }
-  return mSocketTransport->ResolvedByTRR(aResolvedByTRR);
-}
-
-NS_IMETHODIMP TLSTransportLayer::GetEffectiveTRRMode(
-    nsIRequest::TRRMode* aEffectiveTRRMode) {
-  if (!mSocketTransport) {
-    return NS_ERROR_FAILURE;
-  }
-  return mSocketTransport->GetEffectiveTRRMode(aEffectiveTRRMode);
-}
-
-NS_IMETHODIMP TLSTransportLayer::GetTrrSkipReason(
-    nsITRRSkipReason::value* aTrrSkipReason) {
-  if (!mSocketTransport) {
-    return NS_ERROR_FAILURE;
-  }
-  return mSocketTransport->GetTrrSkipReason(aTrrSkipReason);
-}
-
 #define FWD_TS_PTR(fx, ts)                          \
   NS_IMETHODIMP                                     \
   TLSTransportLayer::fx(ts* arg) {                  \
@@ -678,8 +654,6 @@ FWD_TS_ADDREF(GetScriptableSelfAddr, nsINetAddr);
 FWD_TS_PTR(IsAlive, bool);
 FWD_TS_PTR(GetConnectionFlags, uint32_t);
 FWD_TS(SetConnectionFlags, uint32_t);
-FWD_TS(SetIsTRRConnection, bool);
-FWD_TS_PTR(GetIsTRRConnection, bool);
 FWD_TS_PTR(GetTlsFlags, uint32_t);
 FWD_TS(SetTlsFlags, uint32_t);
 FWD_TS_PTR(GetRecvBufferSize, uint32_t);

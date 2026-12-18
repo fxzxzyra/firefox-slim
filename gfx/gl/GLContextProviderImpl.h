@@ -9,9 +9,6 @@
 #ifndef GL_CONTEXT_PROVIDER_NAME
 #  error GL_CONTEXT_PROVIDER_NAME not defined
 #endif
-#if defined(MOZ_WIDGET_ANDROID)
-#  include "GLTypes.h"  // for EGLSurface and EGLConfig
-#endif                  // defined(MOZ_WIDGET_ANDROID)
 
 class GL_CONTEXT_PROVIDER_NAME {
  public:
@@ -45,19 +42,6 @@ class GL_CONTEXT_PROVIDER_NAME {
   /// Just create a context. We'll add offscreen stuff ourselves.
   static already_AddRefed<GLContext> CreateHeadless(
       const GLContextCreateDesc&, nsACString* const out_failureId);
-
-#if defined(MOZ_WIDGET_ANDROID) && defined(GL_CONTEXT_PROVIDER_EGL)
-  // Create a compositor context without a window using a dedicated ANGLE
-  // WebRender display.
-  static already_AddRefed<GLContext> CreateForCompositorANGLE(
-      bool aHardwareWebRender, nsACString* const out_failureId);
-
-  // Create a headless context using Android's system EGL/GLES libraries,
-  // independently of the default EGL implementation. FORBID_HARDWARE is not
-  // supported. The Android system may itself select ANGLE as its GLES driver.
-  static already_AddRefed<GLContext> CreateHeadlessNative(
-      const GLContextCreateDesc&, nsACString* const out_failureId);
-#endif
 
   /**
    * Get a pointer to the global context, creating it if it doesn't exist.

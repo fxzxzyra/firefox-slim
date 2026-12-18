@@ -290,18 +290,15 @@ add_task(async function test_sidebar_context_menu() {
 });
 
 add_task(async function test_tool_context_menu() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.ml.chat.page", true]],
-  });
   const contextMenu = document.getElementById("sidebar-context-menu");
   const { sidebarMain } = SidebarController;
-  const aichatTool = sidebarMain.shadowRoot.querySelector(
-    'moz-button[view="viewGenaiChatSidebar"]'
+  const historyTool = sidebarMain.shadowRoot.querySelector(
+    'moz-button[view="viewHistorySidebar"]'
   );
 
   await Promise.all([
     BrowserTestUtils.waitForEvent(sidebarMain, "sidebar-contextmenu-ready"),
-    openAndWaitForContextMenu(contextMenu, aichatTool),
+    openAndWaitForContextMenu(contextMenu, historyTool),
   ]);
 
   Assert.ok(

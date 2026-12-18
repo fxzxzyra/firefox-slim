@@ -11,7 +11,6 @@
 #include "mozilla/TimeStamp.h"
 #include "nsIDNSListener.h"
 #include "nsIDNSService.h"
-#include "nsIRequest.h"
 #include "nsIWeakReferenceUtils.h"
 #include "nsString.h"
 
@@ -26,11 +25,7 @@ class nsDNSPrefetch final : public nsIDNSListener {
   NS_DECL_NSIDNSLISTENER
 
   nsDNSPrefetch(nsIURI* aURI, mozilla::OriginAttributes& aOriginAttributes,
-                nsIRequest::TRRMode aTRRMode, nsIDNSListener* aListener,
-                bool storeTiming);
-  // For fetching HTTPS RR.
-  nsDNSPrefetch(nsIURI* aURI, mozilla::OriginAttributes& aOriginAttributes,
-                nsIRequest::TRRMode aTRRMode);
+                nsIDNSListener* aListener = nullptr, bool storeTiming = false);
   bool TimingsValid() const {
     return !mStartTimestamp.IsNull() && !mEndTimestamp.IsNull();
   }
@@ -64,7 +59,6 @@ class nsDNSPrefetch final : public nsIDNSListener {
   int32_t mPort{-1};
   mozilla::OriginAttributes mOriginAttributes;
   bool mStoreTiming;
-  nsIRequest::TRRMode mTRRMode;
   mozilla::TimeStamp mStartTimestamp;
   mozilla::TimeStamp mEndTimestamp;
   nsWeakPtr mListener;

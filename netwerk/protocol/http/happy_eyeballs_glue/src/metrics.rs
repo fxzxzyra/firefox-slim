@@ -48,8 +48,6 @@ pub(crate) struct Metrics {
     https_rr_ech: bool,
     https_rr_ipv4hint: bool,
     https_rr_ipv6hint: bool,
-    // The resolver type (DoH/TRR vs native) that produced the HTTPS record.
-    is_trr: bool,
     outcome: Option<Outcome>,
 }
 
@@ -81,7 +79,6 @@ impl Metrics {
             https_rr_ech: false,
             https_rr_ipv4hint: false,
             https_rr_ipv6hint: false,
-            is_trr: false,
             outcome: None,
         }
     }
@@ -100,12 +97,7 @@ impl Metrics {
         );
     }
 
-    pub(crate) fn dns_response(&mut self, id: happy_eyeballs::Id, positive: bool, is_trr: bool) {
-        // Any record resolved via TRR marks the connection as DoH-resolved. The
-        // resolver is consistent across a connection's lookups, so OR-ing is
-        // order-independent and robust to failed responses that carry no
-        // resolver signal.
-        self.is_trr |= is_trr;
+    pub(crate) fn dns_response(&mut self, id: happy_eyeballs::Id, positive: bool) {
         let Some(info) = self.dns_infos.remove(&id) else {
             return;
         };
@@ -141,7 +133,6 @@ impl Metrics {
         &mut self,
         id: happy_eyeballs::Id,
         infos: &[happy_eyeballs::ServiceInfo],
-        is_trr: bool,
     ) {
         self.https_record_received |= !infos.is_empty();
         self.https_rr_h3 |= infos.iter().any(|i| {
@@ -155,7 +146,7 @@ impl Metrics {
         });
         self.https_rr_ipv4hint |= infos.iter().any(|i| !i.ipv4_hints.is_empty());
         self.https_rr_ipv6hint |= infos.iter().any(|i| !i.ipv6_hints.is_empty());
-        self.dns_response(id, !infos.is_empty(), is_trr);
+        self.dns_response(id, !infos.is_empty());
     }
 
     pub(crate) fn connection_attempt_started(&mut self, id: happy_eyeballs::Id) {
@@ -289,26 +280,24 @@ impl Drop for Metrics {
             (false, true) => "https_rr_only",
             (true, true) => "both",
         };
-        let resolver = if self.is_trr { "doh" } else { "native" };
-        glean::happy_eyeballs_h3_discovery_by_resolver
-            .get(resolver, h3_discovery_label)
+        glean::happy_eyeballs_h3_discovery
+            .get(h3_discovery_label)
             .add(1);
 
         if self.https_record_received {
-            let resolver = if self.is_trr { "doh" } else { "native" };
-            let metric = &glean::happy_eyeballs_https_rr_features_by_resolver;
-            metric.get(resolver, "total").add(1);
+            let metric = &glean::happy_eyeballs_https_rr_features;
+            metric.get("total").add(1);
             if self.https_rr_h3 {
-                metric.get(resolver, "h3_alpn").add(1);
+                metric.get("h3_alpn").add(1);
             }
             if self.https_rr_ech {
-                metric.get(resolver, "ech").add(1);
+                metric.get("ech").add(1);
             }
             if self.https_rr_ipv4hint {
-                metric.get(resolver, "ipv4hint").add(1);
+                metric.get("ipv4hint").add(1);
             }
             if self.https_rr_ipv6hint {
-                metric.get(resolver, "ipv6hint").add(1);
+                metric.get("ipv6hint").add(1);
             }
         }
     }

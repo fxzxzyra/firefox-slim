@@ -7,12 +7,6 @@
 #include "js/Initialization.h"
 #include "mozilla/Preferences.h"
 
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-#  include <stdlib.h>
-
-#  include "mozilla/Sandbox.h"
-#  include "mozilla/SandboxSettings.h"
-#endif
 
 #include "mozilla/GeckoArgs.h"
 #include "mozilla/Omnijar.h"
@@ -28,15 +22,7 @@ static nsresult GetGREDir(nsIFile** aResult) {
   nsresult rv = XRE_GetBinaryPath(getter_AddRefs(current));
   NS_ENSURE_SUCCESS(rv, rv);
 
-#if defined(XP_MACOSX)
-  // Walk out of [subprocess].app/Contents/MacOS to the real GRE dir
-  const int depth = 4;
-#elif defined(XP_IOS)
-  // Walk out of Extensions/[subprocess].appex to the real GRE dir
-  const int depth = 3;
-#else
   const int depth = 1;
-#endif
 
   for (int i = 0; i < depth; ++i) {
     nsCOMPtr<nsIFile> parent;
@@ -47,21 +33,6 @@ static nsresult GetGREDir(nsIFile** aResult) {
     NS_ENSURE_TRUE(current, NS_ERROR_UNEXPECTED);
   }
 
-#if defined(XP_MACOSX)
-  rv = current->SetNativeLeafName("Resources"_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-#elif defined(XP_IOS)
-  // FIXME: Consider looking up the GeckoView.framework bundle directly, rather
-  // than deriving it from XRE_GetBinaryPath on iOS. This may be more resilient
-  // especially once we properly bundle XUL into a separate framework or support
-  // multiple embedders.
-  rv = current->AppendNative("Frameworks"_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv = current->AppendNative("GeckoView.framework"_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv = current->AppendNative("Frameworks"_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-#endif
 
   current.forget(aResult);
 
@@ -116,22 +87,6 @@ void ContentProcess::InfallibleInit(int aArgc, char* aArgv[]) {
     isForBrowser = Some(false);
   }
 
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-  nsCOMPtr<nsIFile> profileDir;
-  bool flag;
-  Maybe<const char*> profile = geckoargs::sProfile.Get(aArgc, aArgv);
-  // xpcshell self-test on macOS will hit this, so check isSome() otherwise
-  // Maybe<> assertions will MOZ_CRASH() us.
-  if (profile.isSome()) {
-    nsresult rv = XRE_GetFileFromPath(*profile, getter_AddRefs(profileDir));
-    if (NS_FAILED(rv) || NS_FAILED(profileDir->Exists(&flag)) || !flag) {
-      NS_WARNING("Invalid profile directory passed to content process.");
-      profileDir = nullptr;
-    }
-  } else {
-    NS_WARNING("No profile directory passed to content process.");
-  }
-#endif /* XP_MACOSX && MOZ_SANDBOX */
 
   // Did we find all the mandatory flags?
   if (isForBrowser.isNothing()) {
@@ -184,14 +139,6 @@ void ContentProcess::InfallibleInit(int aArgc, char* aArgv[]) {
   // "app-startup" is the name of both the category and the event
   NS_CreateServicesFromCategory("app-startup", nullptr, "app-startup", nullptr);
 
-#if (defined(XP_MACOSX)) && defined(MOZ_SANDBOX)
-  mContent.SetProfileDir(profileDir);
-#  if defined(DEBUG)
-  if (IsContentSandboxEnabled()) {
-    AssertMacSandboxEnabled();
-  }
-#  endif /* DEBUG */
-#endif   /* XP_MACOSX && MOZ_SANDBOX */
 
   // Do this as early as possible to get the parent process to initialize the
   // background thread since we'll likely need database information very soon.

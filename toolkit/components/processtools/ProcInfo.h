@@ -55,7 +55,6 @@ enum class ProcType {
   PrivilegedMozilla,
   WebCOOPCOEP,
   WebServiceWorker,
-  Inference,
 // the rest matches GeckoProcessTypes.inc
 #define GECKO_PROCESS_TYPE(enum_value, enum_name, string_name, proc_typename, \
                            process_bin_type, procinfo_typename,               \
@@ -176,10 +175,6 @@ struct ProcInfoRequest {
   ProcInfoRequest(base::ProcessId aPid, ProcType aProcessType,
                   const nsACString& aOrigin, nsTArray<WindowInfo>&& aWindowInfo,
                   nsTArray<UtilityInfo>&& aUtilityInfo, uint32_t aChildId = 0
-#ifdef XP_MACOSX
-                  ,
-                  mach_port_t aChildTask = 0
-#endif  // XP_DARWIN
                   )
       : pid(aPid),
         processType(aProcessType),
@@ -187,10 +182,6 @@ struct ProcInfoRequest {
         windowInfo(std::move(aWindowInfo)),
         utilityInfo(std::move(aUtilityInfo)),
         childId(aChildId)
-#ifdef XP_MACOSX
-        ,
-        childTask(aChildTask)
-#endif  // XP_DARWIN
   {
   }
   const base::ProcessId pid;
@@ -200,9 +191,6 @@ struct ProcInfoRequest {
   const nsTArray<UtilityInfo> utilityInfo;
   // If the process is a child, its child id, otherwise `0`.
   const int32_t childId;
-#ifdef XP_MACOSX
-  const mach_port_t childTask;
-#endif  // XP_DARWIN
 };
 
 /**

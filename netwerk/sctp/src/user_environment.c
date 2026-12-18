@@ -30,14 +30,8 @@
 
 /* __Userspace__ */
 
-#if defined(_WIN32)
-#if !defined(_CRT_RAND_S) && !defined(FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION)
-#define _CRT_RAND_S
-#endif
-#else
 #include <stdint.h>
 #include <netinet/sctp_os_userspace.h>
-#endif
 #ifdef INVARIANTS
 #include <netinet/sctp_pcb.h>
 #endif
@@ -141,37 +135,6 @@ finish_random(void)
 {
 	return;
 }
-#elif defined(_WIN32)
-#include <stdlib.h>
-
-void
-init_random(void)
-{
-	return;
-}
-
-void
-read_random(void *buf, size_t size)
-{
-	unsigned int randval;
-	size_t position, remaining;
-
-	position = 0;
-	while (position < size) {
-		if (rand_s(&randval) == 0) {
-			remaining = MIN(size - position, sizeof(unsigned int));
-			memcpy((char *)buf + position, &randval, remaining);
-			position += sizeof(unsigned int);
-		}
-	}
-	return;
-}
-
-void
-finish_random(void)
-{
-	return;
-}
 #elif (defined(__ANDROID__) && (__ANDROID_API__ < 28)) || defined(__QNX__) || defined(__EMSCRIPTEN__)
 #include <fcntl.h>
 
@@ -206,37 +169,7 @@ finish_random(void)
 	close(fd);
 	return;
 }
-#elif defined(__ANDROID__) && (__ANDROID_API__ >= 28)
-#include <sys/random.h>
-
-void
-init_random(void)
-{
-	return;
-}
-
-void
-read_random(void *buf, size_t size)
-{
-	size_t position;
-	ssize_t n;
-
-	position = 0;
-	while (position < size) {
-		n = getrandom((char *)buf + position, size - position, 0);
-		if (n > 0) {
-			position += n;
-		}
-	}
-	return;
-}
-
-void
-finish_random(void)
-{
-	return;
-}
-#elif defined(__linux__)
+#else
 #include <fcntl.h>
 #include <unistd.h>
 #include <sys/syscall.h>
@@ -329,56 +262,4 @@ finish_random(void)
 	}
 	return;
 }
-#elif defined(__Fuchsia__)
-#include <zircon/syscalls.h>
-
-void
-init_random(void)
-{
-	return;
-}
-
-void
-read_random(void *buf, size_t size)
-{
-	zx_cprng_draw(buf, size);
-	return;
-}
-
-void
-finish_random(void)
-{
-	return;
-}
-#elif defined(__native_client__)
-#include <nacl/nacl_random.h>
-
-void
-init_random(void)
-{
-	return;
-}
-
-void
-read_random(void *buf, size_t size)
-{
-	size_t position;
-	size_t n;
-
-	position = 0;
-	while (position < size) {
-		if (nacl_secure_random((char *)buf + position, size - position, &n) == 0) {
-			position += n;
-		}
-	}
-	return;
-}
-
-void
-finish_random(void)
-{
-	return;
-}
-#else
-#error "Unknown platform. Please provide platform specific RNG."
 #endif

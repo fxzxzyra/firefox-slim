@@ -4,9 +4,6 @@
 
 include protocol PBackgroundStarter;
 include protocol PBrowser;
-#ifdef MOZ_CONTENT_ANALYSIS
-include protocol PClipboardContentAnalysis;
-#endif
 include protocol PClipboardReadRequest;
 include protocol PClipboardWriteRequest;
 include protocol PCompositorManager;
@@ -43,15 +40,9 @@ include protocol PURLClassifierLocal;
 include protocol PURLClassifierLocalByName;
 include protocol PVRManager;
 include protocol PRemoteMediaManager;
-#if defined(MOZ_ML) && !defined(ANDROID) && defined(MOZ_WEBSPEECH)
-include protocol PSpeechRecognition;
-#endif  // MOZ_ML && !ANDROID && MOZ_WEBSPEECH
 include protocol PRemoteWorkerDebuggerManager;
 include protocol PRemoteWorkerService;
 include protocol PProfiler;
-#ifdef MOZ_WIDGET_ANDROID
-include protocol PProcInfo;
-#endif
 include protocol PScriptCache;
 include protocol PSessionStorageObserver;
 include CrashReporterInitArgs;
@@ -139,12 +130,6 @@ using mozilla::dom::geolocation::GeolocationPermissionStatus from "mozilla/dom/G
 using mozilla::dom::PermissionName from "mozilla/dom/PermissionMessageUtils.h";
 using mozilla::dom::PermissionState from "mozilla/dom/PermissionMessageUtils.h";
 
-#if defined(XP_WIN)
-[MoveOnly] using mozilla::UntrustedModulesData from "mozilla/UntrustedModulesData.h";
-[MoveOnly] using mozilla::ModuleIdentifiers from "mozilla/UntrustedModulesData.h";
-[MoveOnly] using mozilla::ModulesMapResult from "mozilla/UntrustedModulesData.h";
-#endif  // defined(XP_WIN)
-
 using mozilla::Telemetry::DiscardedData from "mozilla/TelemetryComms.h";
 using mozilla::performance::pageload_event::PageloadEventData from "mozilla/PageloadEvent.h";
 [MoveOnly] using mozilla::CrossProcessMutexHandle from "mozilla/ipc/CrossProcessMutex.h";
@@ -186,16 +171,11 @@ using mozilla::dom::PerformanceTimingData from "mozilla/dom/PerformanceTiming.h"
 using mozilla::dom::MaybePermissionsPolicyInfo from "mozilla/dom/PermissionsPolicy.h";
 using mozilla::dom::Wireframe from "mozilla/dom/DocumentBinding.h";
 using mozilla::PerfStats::MetricMask from "mozilla/PerfStats.h";
-using nsIDNSService::ResolverMode from "nsIDNSService.h";
 using mozilla::dom::UserActivation::Modifiers from "mozilla/dom/UserActivation.h";
 using nsIClipboard::ClipboardType from "nsIClipboard.h";
 using nsIUrlClassifierFeature::listType from "nsIUrlClassifierFeature.h";
 using mozilla::dom::ReferrerPolicy from "mozilla/dom/ReferrerPolicyBinding.h";
 using struct mozilla::dom::RemoteType from "mozilla/dom/RemoteType.h";
-
-#ifdef MOZ_WMF_CDM
-using nsIOriginStatusEntry from "nsIWindowsMediaFoundationCDMOriginsListService.h";
-#endif
 
 union ChromeRegistryItem
 {
@@ -210,52 +190,23 @@ namespace dom {
 // SetXPCOMProcessAttributes passes an array of font data to the child,
 // but each platform needs different details so we have platform-specific
 // versions of the SystemFontListEntry type:
-#if defined(ANDROID)
-// Used on Android to pass the list of fonts on the device
-// to the child process
-struct SystemFontListEntry {
-    nsCString familyName;
-    nsCString faceName;
-    nsCString filepath;
-    uint32_t  weightRange;
-    uint32_t  widthRange;
-    uint32_t  styleRange;
-    uint8_t   index;
-    FontVisibility visibility;
-};
-#elif defined(XP_MACOSX) || defined(XP_IOS)
-// Used on Mac OS X to pass the list of font families (not faces)
-// from chrome to content processes.
-// The entryType field distinguishes several types of font family
-// record; see gfxMacPlatformFontList.h for values and meaning.
-struct SystemFontListEntry {
-    nsCString familyName;
-    FontVisibility visibility;
-    uint8_t   entryType;
-};
-#else
 // Used on Linux to pass list of font patterns from chrome to content.
 // (Unused on Windows, but there needs to be a definition of the type.)
 struct SystemFontListEntry {
     nsCString pattern;
     bool      appFontFamily;
 };
-#endif
 
-#ifdef MOZ_WIDGET_GTK
 struct SystemFontOptions {
     int32_t antialias; // cairo_antialias_t
     int32_t subpixelOrder; // cairo_subpixel_order_t
     int32_t hintStyle; // cairo_hint_style_t
     int32_t lcdFilter; // cairo_lcd_filter_t
 };
-#endif
 
 struct SystemFontList {
     SystemFontListEntry[] entries;
-#ifdef MOZ_WIDGET_GTK
     SystemFontOptions options;
-#endif
 };
 
 union SystemParameterValue {
@@ -412,10 +363,7 @@ struct XPCOMInitData
     L10nFileSourceDescriptor[] l10nFileSources;
     DynamicScalarDefinition[] dynamicScalarDefs;
     MetricMask perfStatsMask;
-    nsCString trrDomain;
-    ResolverMode trrMode;
-    // This is the value of network.trr.mode and can be diffrent than trrMode.
-    ResolverMode trrModeFromPref;
+
 };
 
 struct VisitedQueryResult
@@ -497,13 +445,6 @@ struct BroadcastBlobURLUnregistrationRequest {
     nsCString url;
     nullable nsIPrincipal principal;
 };
-
-#ifdef MOZ_WMF_CDM
-struct IPCOriginStatusEntry {
-    nsCString origin;
-    int32_t status;
-};
-#endif
 
 /**
  * The PContent protocol is a top-level protocol between the UI process
@@ -609,9 +550,6 @@ child:
     async InitGMPService(Endpoint<PGMPServiceChild> service);
     async InitProcessHangMonitor(Endpoint<PProcessHangMonitorChild> hangMonitor);
     async InitProfiler(Endpoint<PProfilerChild> aEndpoint);
-#ifdef MOZ_WIDGET_ANDROID
-    async InitProcInfo(Endpoint<PProcInfoChild> aEndpoint);
-#endif
 
     // Give the content process its endpoints to the compositor.
     async InitRendering(
@@ -655,21 +593,6 @@ child:
                       ColorScheme aColorScheme,
                       nsIPrincipal aPrincipal)
         returns (nsresult rv, IPCImage? image);
-
-#if defined(XP_WIN)
-    /**
-     * Used by third-party modules telemetry (aka "untrusted modules" telemetry)
-     * to pull data from content processes.
-     */
-    async GetUntrustedModulesData() returns (UntrustedModulesData? data);
-
-    /**
-    * This method is used to notifty a child process to start
-    * processing module loading events in UntrustedModulesProcessor.
-    * This should be called when the parent process has gone idle.
-    */
-    async UnblockUntrustedModulesThread();
-#endif  // defined(XP_WIN)
 
     /**
      * Communication between the PuppetBidiKeyboard and the actual
@@ -729,7 +652,6 @@ child:
     async SetOffline(bool offline);
     async SetConnectivity(bool connectivity);
     async SetCaptivePortalState(int32_t aState);
-    async SetTRRMode(ResolverMode aMode, ResolverMode aModeFromPref);
 
     async NotifyVisited(VisitedQueryResult[] uri);
 
@@ -933,7 +855,6 @@ child:
     async BlobURLUnregistration(nsCString[] aURIs);
 
     async GMPsChanged(GMPCapabilityData[] capabilities);
-
 
     async ProvideAnonymousTemporaryFile(uint64_t aID, FileDescOrError aFD);
 
@@ -1151,10 +1072,6 @@ child:
 
     async PRemotePrintJob();
 
-#ifdef MOZ_WMF_CDM
-    async UpdateMFCDMOriginEntries(IPCOriginStatusEntry[] aEntries);
-#endif
-
 both:
     // Update the "History Action Activation" timestamp for all parents in the
     // subtree beginning at `aTop`.
@@ -1193,10 +1110,6 @@ parent:
 
     async CreateGMPService();
 
-#ifdef MOZ_CONTENT_ANALYSIS
-    async CreateClipboardContentAnalysis(Endpoint<PClipboardContentAnalysisParent> aParentEndpoint);
-#endif
-
     async InitStreamFilter(uint64_t channelId, nsString addonId)
         returns (Endpoint<PStreamFilterChild> aEndpoint);
 
@@ -1227,17 +1140,6 @@ parent:
 #endif
 
     async CreateAudioIPCConnection() returns (FileDescOrError fd);
-
-#if defined(MOZ_ML) && !defined(ANDROID)
-    async AcquireHWInferenceProcess();
-#ifdef MOZ_WEBSPEECH
-    async CreateSpeechRecognition(Endpoint<PSpeechRecognitionParent> endpoint);
-#endif
-
-    // One call per AcquireHWInferenceProcess. The process is shut down once
-    // nothing holds it anymore.
-    async ReleaseHWInferenceConnection();
-#endif  // MOZ_ML && !ANDROID
 
     sync PURLClassifier(nullable nsIPrincipal principal)
         returns (bool success);
@@ -1670,7 +1572,7 @@ parent:
     /**
      * Messages for communicating child Glean data to the parent process
      */
-    async RecordPageLoadEvent(PageloadEventData event, TimeStamp navigationStartTime, MaybeDiscardedBrowsingContext aBrowsingContext);
+    async RecordPageLoadEvent(PageloadEventData event, TimeStamp navigationStartTime);
 
     /**
      * Messages for communicating child Telemetry to the parent process
@@ -1811,21 +1713,6 @@ parent:
      */
     async AddOrRemovePageAwakeRequest(MaybeDiscardedBrowsingContext aContext,
                                       bool aShouldAddCount);
-
-#if defined(XP_WIN)
-    /**
-     * Due to sandboxing, a child process's UntrustedModulesProcessor cannot
-     * obtain enough information about a DLL file to determine its
-     * trustworthiness. This API asks the chrome process to perform that
-     * evaluation.
-     *
-     * Each entry carries a handle to the file backing the module, captured by
-     * the DLL blocklist from the handle the loader opened. The parent derives
-     * the module's path from the handle and evaluates the module it targets.
-     */
-    async GetModulesTrust(ModuleIdentifiers aModIdents, bool aRunAtNormalPriority)
-        returns (ModulesMapResult? modMapResult);
-#endif  // defined(XP_WIN)
 
     /**
      * Used to route shutdown diagnostic info from the content process

@@ -8,9 +8,6 @@
 #include <mach/mach.h>
 #include <mach/message.h>
 #include <sys/types.h>
-#ifdef XP_MACOSX
-#  include <vector>
-#endif
 
 #include "mozilla/Maybe.h"
 #include "mozilla/MozPromise.h"
@@ -38,26 +35,5 @@ kern_return_t MachReceivePortSendRight(
     mozilla::UniqueMachSendRight* attachment,
     audit_token_t* audit_token = nullptr);
 
-#ifdef XP_MACOSX
-//==============================================================================
-// Called by XRE_InitChildProcess to check-in with the parent process, sending
-// the child process task port to the parent, and receiving any ports sent by
-// the parent process.
-bool MachChildProcessCheckIn(
-    const char* bootstrap_service_name, mach_msg_timeout_t timeout,
-    std::vector<mozilla::UniqueMachSendRight>& send_rights,
-    std::vector<mozilla::UniqueMachReceiveRight>& receive_rights);
-
-//==============================================================================
-// Called by MacProcessLauncher to transfer ports to the child process, and
-// acquire the child process task port.
-using MachHandleProcessCheckInPromise =
-    mozilla::MozPromise<task_t, mozilla::ipc::LaunchError, true>;
-RefPtr<MachHandleProcessCheckInPromise> MachHandleProcessCheckIn(
-    mozilla::UniqueMachReceiveRight endpoint, pid_t child_pid,
-    mozilla::TimeDuration timeout,
-    std::vector<mozilla::UniqueMachSendRight> send_rights,
-    std::vector<mozilla::UniqueMachReceiveRight> receive_rights);
-#endif
 
 #endif  // BASE_MACH_IPC_MAC_H_

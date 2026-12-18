@@ -17,15 +17,11 @@ namespace mozilla {
 
 namespace gl {
 class GLContext;
-#ifdef MOZ_WIDGET_ANDROID
-class GLContextEGL;
-#endif
 }  // namespace gl
 
 namespace layers {
 class AndroidHardwareBuffer;
 class CompositionRecorder;
-class SyncObjectHost;
 }  // namespace layers
 
 namespace widget {
@@ -120,8 +116,6 @@ class RenderCompositor {
   virtual LayoutDeviceIntSize GetBufferSize() = 0;
 
   widget::CompositorWidget* GetWidget() const { return mWidget; }
-
-  layers::SyncObjectHost* GetSyncObject() const { return mSyncObject.get(); }
 
   virtual gfx::DeviceResetReason IsContextLost(bool aForce);
 
@@ -251,22 +245,8 @@ class RenderCompositor {
     return false;
   }
   virtual bool MaybeProcessScreenshotQueue() { return false; }
-#ifdef MOZ_WIDGET_ANDROID
-  // Copies aSourceRect of the most recently rendered frame into
-  // aHardwareBuffer, flipping and scaling as required. Returns whether the
-  // capture succeeded.
-  virtual bool CaptureScreenPixels(
-      const gfx::IntRect& aSourceRect,
-      layers::AndroidHardwareBuffer* aHardwareBuffer) {
-    return false;
-  }
-#endif
-
-  virtual RefPtr<layers::Fence> GetAndResetReadFence() { return nullptr; }
 
   virtual bool IsPaused() { return false; }
-
-  virtual void MaybeWaitingForPendingReadFence(RenderTextureHost* aTexture) {}
 
  protected:
   // We default this to 2, so that mLatestRenderFrameId.Prev() is always valid.
@@ -276,18 +256,7 @@ class RenderCompositor {
     return mLatestRenderFrameId;
   }
 
-#ifdef MOZ_WIDGET_ANDROID
-  // Copies aSourceRect from aGL's default framebuffer into aHardwareBuffer,
-  // flipping and scaling as required. Returns whether the capture succeeded.
-  static bool CaptureScreenPixelsFromGL(
-      gl::GLContextEGL* aGL, const gfx::IntRect& aSourceRect,
-      const LayoutDeviceIntSize& aFramebufferSize,
-      gl::OriginPos aFramebufferOrigin,
-      layers::AndroidHardwareBuffer* aHardwareBuffer);
-#endif
-
   RefPtr<widget::CompositorWidget> mWidget;
-  RefPtr<layers::SyncObjectHost> mSyncObject;
 };
 
 }  // namespace wr

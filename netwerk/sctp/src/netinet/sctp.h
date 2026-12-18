@@ -35,17 +35,10 @@
 #ifndef _NETINET_SCTP_H_
 #define _NETINET_SCTP_H_
 
-#if defined(__APPLE__) || defined(__linux__)
 #include <stdint.h>
-#endif
 #include <sys/types.h>
 
-#if !defined(_WIN32)
 #define SCTP_PACKED __attribute__((packed))
-#else
-#pragma pack (push, 1)
-#define SCTP_PACKED
-#endif
 
 /*
  * SCTP protocol - RFC4960.
@@ -281,14 +274,6 @@ struct sctp_paramhdr {
 #define SCTP_PEELOFF                    0x0000800a
 /* the real worker for sctp_getaddrlen() */
 #define SCTP_GET_ADDR_LEN               0x0000800b
-#if defined(__APPLE__) && !defined(__Userspace__)
-/* temporary workaround for Apple listen() issue, no args used */
-#define SCTP_LISTEN_FIX			0x0000800c
-#endif
-#if defined(_WIN32) && !defined(__Userspace__)
-/* workaround for Cygwin on Windows: returns the SOCKET handle */
-#define SCTP_GET_HANDLE			0x0000800d
-#endif
 /* Debug things that need to be purged */
 #define SCTP_SET_INITIAL_DBG_SEQ	0x00009f00
 
@@ -612,9 +597,6 @@ struct sctp_error_auth_invalid_hmac {
 /* Largest PMTU allowed when disabling PMTU discovery */
 #define SCTP_LARGEST_PMTU  65536
 
-#if defined(_WIN32)
-#pragma pack(pop)
-#endif
 #undef SCTP_PACKED
 
 #include <netinet/sctp_uio.h>

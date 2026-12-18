@@ -718,37 +718,6 @@ WidgetWheelEvent PinchGestureInput::ToWidgetEvent(nsIWidget* aWidget) const {
 }
 
 double PinchGestureInput::ComputeDeltaY(nsIWidget* aWidget) const {
-#if defined(XP_DARWIN)
-  // This converts the pinch gesture value to a fake wheel event that has the
-  // control key pressed so that pages can implement custom pinch gesture
-  // handling. It may seem strange that this doesn't use a wheel event with
-  // the deltaZ property set, but this matches Chrome's behavior as described
-  // at https://code.google.com/p/chromium/issues/detail?id=289887
-  //
-  // The intent of the formula below is to produce numbers similar to Chrome's
-  // implementation of this feature. Chrome implements deltaY using the formula
-  // "-100 * log(1 + [event magnification])" which is unfortunately incorrect.
-  // All deltas for a single pinch gesture should sum to 0 if the start and end
-  // of a pinch gesture end up in the same place. This doesn't happen in Chrome
-  // because they followed Apple's misleading documentation, which implies that
-  // "1 + [event magnification]" is the scale factor. The scale factor is
-  // instead "pow(ratio, [event magnification])" so "[event magnification]" is
-  // already in log space.
-  //
-  // The multiplication by the backing scale factor below counteracts the
-  // division by the backing scale factor in WheelEvent.
-
-  // We want to set deltaY to |-100.0 * M * GetDefaultScaleInternal()| where M
-  // is [event magnification] but [event magnification] is only available in the
-  // macOS widget code so we have to reverse engineer from mCurrentSpan and
-  // mPreviousSpan (which are derived from [event magnification]) to get it.
-  // Specifically, we know |mCurrentSpan == 100.0| and |mPreviousSpan == 100.0 *
-  // (1.0 - M)|. We can calculate deltaY by solving the mPreviousSpan equation
-  // for M in terms of mPreviousSpan and plugging that into to the formula for
-  // deltaY.
-  return (mPreviousSpan - 100.0) *
-         (aWidget ? aWidget->GetDefaultScaleInternal() : 1.f);
-#else
   // This calculation is based on what the Windows and Linux widget code does.
   // Specifically, it creates a PinchGestureInput with |mCurrentSpan == 100.0 *
   // currentScale| and |mPreviousSpan == 100.0 * lastScale| where currentScale
@@ -763,7 +732,6 @@ double PinchGestureInput::ComputeDeltaY(nsIWidget* aWidget) const {
 
   return (mPreviousSpan - mCurrentSpan) *
          (aWidget ? aWidget->GetDefaultScaleInternal() : 1.f);
-#endif
 }
 
 bool PinchGestureInput::SetLineOrPageDeltaY(nsIWidget* aWidget) {
@@ -786,11 +754,7 @@ bool PinchGestureInput::SetLineOrPageDeltaY(nsIWidget* aWidget) {
     // mLineOrPageDeltaY to the smallest nonzero amount in the relevant
     // direction.
     if (mType == PINCHGESTURE_START) {
-#ifdef XP_WIN
-      return false;
-#else
       mLineOrPageDeltaY = (deltaY >= 0) ? 1 : -1;
-#endif
     }
     // For PINCHGESTURE_END events, not dispatching a DOMMouseScroll for them is
     // fine.

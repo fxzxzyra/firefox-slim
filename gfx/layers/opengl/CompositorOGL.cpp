@@ -49,15 +49,7 @@
 #include "nsRect.h"                 // for mozilla::gfx::IntRect
 #include "nsServiceManagerUtils.h"  // for do_GetService
 #include "nsString.h"               // for nsString, nsAutoCString, etc
-#ifdef MOZ_WIDGET_GTK
-#  include "mozilla/widget/GtkCompositorWidget.h"
-#endif
-#if MOZ_WIDGET_ANDROID
-#  include "GLContextEGL.h"
-#  include "GLLibraryEGL.h"
-#  include "mozilla/java/GeckoSurfaceTextureWrappers.h"
-#  include "mozilla/layers/AndroidHardwareBuffer.h"
-#endif
+#include "mozilla/widget/GtkCompositorWidget.h"
 
 namespace mozilla {
 
@@ -212,14 +204,6 @@ already_AddRefed<mozilla::gl::GLContext> CompositorOGL::CreateContext() {
     return already_AddRefed<GLContext>(alreadyRefed);
   }
 
-#ifdef XP_WIN
-  if (gfxEnv::MOZ_LAYERS_PREFER_EGL()) {
-    printf_stderr("Trying GL layers...\n");
-    context = gl::GLContextProviderEGL::CreateForCompositorWidget(
-        mWidget, /* aHardwareWebRender */ false, /* aForceAccelerated */ false);
-  }
-#endif
-
   // Allow to create offscreen GL context for main Layer Manager
   if (!context && gfxEnv::MOZ_LAYERS_PREFER_OFFSCREEN()) {
     nsCString discardFailureId;
@@ -288,7 +272,6 @@ void CompositorOGL::CleanupResources() {
   mNativeLayersReferenceRT = nullptr;
   mFullWindowRenderTarget = nullptr;
 
-#ifdef MOZ_WIDGET_GTK
   // TextureSources might hold RefPtr<gl::GLContext>.
   // All of them needs to be released to destroy GLContext.
   // GLContextGLX has to be destroyed before related gtk window is destroyed.
@@ -296,7 +279,6 @@ void CompositorOGL::CleanupResources() {
     textureSource->DeallocateDeviceData();
   }
   mRegisteredTextureSources.clear();
-#endif
 
   ctx->fBindFramebuffer(LOCAL_GL_FRAMEBUFFER, 0);
 
@@ -358,13 +340,6 @@ bool CompositorOGL::Initialize(nsCString* const out_failureReason) {
     MOZ_ASSERT(mOwnsGLContext);
     mGLContext = CreateContext();
   }
-
-#ifdef MOZ_WIDGET_ANDROID
-  if (!mGLContext) {
-    *out_failureReason = "FEATURE_FAILURE_OPENGL_NO_ANDROID_CONTEXT";
-    MOZ_CRASH("We need a context on Android");
-  }
-#endif
 
   if (!mGLContext) {
     *out_failureReason = "FEATURE_FAILURE_OPENGL_CREATE_CONTEXT";
@@ -747,11 +722,6 @@ Maybe<IntRect> CompositorOGL::BeginFrame(const nsIntRegion& aInvalidRegion,
     MakeCurrent();
   }
 
-#ifdef MOZ_WIDGET_ANDROID
-  java::GeckoSurfaceTexture::DestroyUnused((int64_t)mGLContext.get());
-  mGLContext->MakeCurrent();  // DestroyUnused can change the current context!
-#endif
-
   // Default blend function implements "OVER"
   mGLContext->fBlendFuncSeparate(LOCAL_GL_ONE, LOCAL_GL_ONE_MINUS_SRC_ALPHA,
                                  LOCAL_GL_ONE, LOCAL_GL_ONE_MINUS_SRC_ALPHA);
@@ -791,21 +761,8 @@ Maybe<IntRect> CompositorOGL::BeginFrame(const nsIntRegion& aInvalidRegion,
     clearBits |= LOCAL_GL_COLOR_BUFFER_BIT;
   }
 
-#if defined(MOZ_WIDGET_ANDROID)
-  if ((mSurfaceOrigin.x > 0) || (mSurfaceOrigin.y > 0)) {
-    mGLContext->fClearColor(
-        StaticPrefs::gfx_compositor_override_clear_color_r(),
-        StaticPrefs::gfx_compositor_override_clear_color_g(),
-        StaticPrefs::gfx_compositor_override_clear_color_b(),
-        StaticPrefs::gfx_compositor_override_clear_color_a());
-  } else {
-    mGLContext->fClearColor(mClearColor.r, mClearColor.g, mClearColor.b,
-                            mClearColor.a);
-  }
-#else
   mGLContext->fClearColor(mClearColor.r, mClearColor.g, mClearColor.b,
                           mClearColor.a);
-#endif  // defined(MOZ_WIDGET_ANDROID)
   mGLContext->fClear(clearBits);
 
   return Some(rect);
@@ -1465,33 +1422,7 @@ void CompositorOGL::EndFrame() {
   Compositor::EndFrame();
 }
 
-void CompositorOGL::InsertFrameDoneSync() {
-#ifdef XP_MACOSX
-  // Only do this on macOS.
-  // On other platforms, SwapBuffers automatically applies back-pressure.
-  if (mThisFrameDoneSync) {
-    mGLContext->fDeleteSync(mThisFrameDoneSync);
-  }
-  mThisFrameDoneSync =
-      mGLContext->fFenceSync(LOCAL_GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
-#elif defined(MOZ_WIDGET_ANDROID)
-  const auto& gle = gl::GLContextEGL::Cast(mGLContext);
-  const auto& egl = gle->mEgl;
-
-  EGLSync sync = nullptr;
-  if (AndroidHardwareBufferManager::Get()) {
-    sync = egl->fCreateSyncKHR(LOCAL_EGL_SYNC_NATIVE_FENCE_ANDROID, nullptr);
-  }
-  if (sync) {
-    int fenceFd = egl->fDupNativeFenceFDANDROID(sync);
-    if (fenceFd >= 0) {
-      mReleaseFenceFd = ipc::FileDescriptor(UniqueFileHandle(fenceFd));
-    }
-    egl->fDestroySync(sync);
-    sync = nullptr;
-  }
-#endif
-}
+void CompositorOGL::InsertFrameDoneSync() {}
 
 ipc::FileDescriptor CompositorOGL::GetReleaseFence() { return mReleaseFenceFd; }
 
@@ -1555,26 +1486,15 @@ void CompositorOGL::CopyToTarget(DrawTarget* aTarget,
 }
 
 void CompositorOGL::Pause() {
-#ifdef MOZ_WIDGET_ANDROID
-  if (!gl() || gl()->IsDestroyed()) return;
   // ReleaseSurface internally calls MakeCurrent
   gl()->ReleaseSurface();
-#elif defined(MOZ_WIDGET_GTK)
-  // ReleaseSurface internally calls MakeCurrent
-  gl()->ReleaseSurface();
-#endif
 }
 
 bool CompositorOGL::Resume() {
-#if defined(MOZ_WIDGET_ANDROID) || defined(MOZ_WIDGET_UIKIT) || \
-    defined(MOZ_WIDGET_GTK)
   if (!gl() || gl()->IsDestroyed()) return false;
 
   // RenewSurface internally calls MakeCurrent.
   return gl()->RenewSurface(GetWidget());
-#else
-  return true;
-#endif
 }
 
 already_AddRefed<DataTextureSource> CompositorOGL::CreateDataTextureSource(
@@ -1649,21 +1569,17 @@ void PerUnitTexturePoolOGL::DestroyTextures() {
 }
 
 void CompositorOGL::RegisterTextureSource(TextureSource* aTextureSource) {
-#ifdef MOZ_WIDGET_GTK
   if (mDestroyed) {
     return;
   }
   mRegisteredTextureSources.insert(aTextureSource);
-#endif
 }
 
 void CompositorOGL::UnregisterTextureSource(TextureSource* aTextureSource) {
-#ifdef MOZ_WIDGET_GTK
   if (mDestroyed) {
     return;
   }
   mRegisteredTextureSources.erase(aTextureSource);
-#endif
 }
 
 }  // namespace layers

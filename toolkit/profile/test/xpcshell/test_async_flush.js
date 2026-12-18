@@ -68,7 +68,7 @@ add_task(async () => {
   });
 
   // Change the modified time.
-  let profilesini = gDataHome.clone();
+  let profilesini = gConfigHome.clone();
   profilesini.append("profiles.ini");
   let oldTime = profilesini.lastModifiedTime;
   profilesini.lastModifiedTime = oldTime - 10000;

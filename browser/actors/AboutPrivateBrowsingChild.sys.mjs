@@ -7,7 +7,6 @@ import { RemotePageChild } from "moz-src:///toolkit/actors/RemotePageChild.sys.m
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  EnrollmentType: "resource://nimbus/ExperimentAPI.sys.mjs",
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
 });
 
@@ -16,23 +15,6 @@ export class AboutPrivateBrowsingChild extends RemotePageChild {
     super.actorCreated();
     let window = this.contentWindow;
 
-    Cu.exportFunction(
-      this.PrivateBrowsingIsEnrolledInExperiment.bind(this),
-      window,
-      { defineAs: "PrivateBrowsingIsEnrolledInExperiment" }
-    );
-    Cu.exportFunction(
-      this.PrivateBrowsingShouldHideDefault.bind(this),
-      window,
-      {
-        defineAs: "PrivateBrowsingShouldHideDefault",
-      }
-    );
-    Cu.exportFunction(
-      this.PrivateBrowsingPromoExposureTelemetry.bind(this),
-      window,
-      { defineAs: "PrivateBrowsingPromoExposureTelemetry" }
-    );
     Cu.exportFunction(this.PrivateBrowsingRedesignEnabled.bind(this), window, {
       defineAs: "PrivateBrowsingRedesignEnabled",
     });
@@ -40,34 +22,10 @@ export class AboutPrivateBrowsingChild extends RemotePageChild {
       defineAs: "PrivateBrowsingRedesignExposure",
     });
     Cu.exportFunction(
-      this.PrivateBrowsingRecordRedesignClick.bind(this),
-      window,
-      { defineAs: "PrivateBrowsingRecordRedesignClick" }
-    );
-    Cu.exportFunction(
       this.PrivateBrowsingRecordIntroAnimation.bind(this),
       window,
       { defineAs: "PrivateBrowsingRecordIntroAnimation" }
     );
-  }
-
-  PrivateBrowsingIsEnrolledInExperiment() {
-    return !!lazy.NimbusFeatures.pbNewtab.getEnrollmentMetadata(
-      lazy.EnrollmentType.EXPERIMENT
-    );
-  }
-
-  PrivateBrowsingShouldHideDefault() {
-    const config = lazy.NimbusFeatures.pbNewtab.getAllVariables() || {};
-    return config?.content?.hideDefault;
-  }
-
-  PrivateBrowsingPromoExposureTelemetry() {
-    lazy.NimbusFeatures.pbNewtab.recordExposureEvent({ once: false });
-  }
-
-  PrivateBrowsingRecordRedesignClick(source) {
-    Glean.aboutprivatebrowsing["click" + source].record();
   }
 
   PrivateBrowsingRecordIntroAnimation() {

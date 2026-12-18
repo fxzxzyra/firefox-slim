@@ -65,7 +65,6 @@ export class NetErrorCard extends MozLitElement {
     certificateErrorText: { type: String },
     showPrefReset: { type: Boolean },
     showTlsNotice: { type: Boolean },
-    showTrrSettingsButton: { type: Boolean },
     searchCTAResolved: { type: Boolean },
     searchCTAHasEngine: { type: Boolean },
     searchCTAQuery: { type: String },
@@ -121,18 +120,6 @@ export class NetErrorCard extends MozLitElement {
       vpnActive: VPN_ACTIVE,
     });
 
-    // Bug 2038887: the felt privacy error page does not surface the DoH
-    // domain, learn-more link, exclude-domain button, or settings shortcut
-    // that the legacy page provides for TRR-only failures. Fall back to the
-    // legacy page until the felt privacy page supports this case.
-    if (
-      resolvedErrorId === "dnsNotFound" &&
-      !gNoConnectivity &&
-      RPMIsTRROnlyFailure()
-    ) {
-      return false;
-    }
-
     return resolvedErrorId !== null;
   }
 
@@ -148,8 +135,6 @@ export class NetErrorCard extends MozLitElement {
     this.showCustomNetErrorCard = false;
     this.showPrefReset = false;
     this.showTlsNotice = false;
-    this.showTrrSettingsButton = false;
-    this.trrTelemetryData = null;
     this.searchCTAResolved = false;
     this.searchCTAHasEngine = false;
     this.searchCTAQuery = "";
@@ -325,7 +310,6 @@ export class NetErrorCard extends MozLitElement {
       this.toggleAdvancedShowing();
     }
 
-    this.checkAndRecordTRRTelemetry();
 
     // Eligibility rather than shouldShowSearchCTA(): a frame still asks, so its
     // decision is still recorded, and only the layout is suppressed.
@@ -336,14 +320,11 @@ export class NetErrorCard extends MozLitElement {
 
   // Check for alternate host for dnsNotFound errors.
   checkForDomainSuggestions() {
-    if (this.resolvedErrorId === "dnsNotFound" && !this.isTRROnlyFailure()) {
+    if (this.resolvedErrorId === "dnsNotFound") {
       RPMCheckAlternateHostAvailable();
     }
   }
 
-  isTRROnlyFailure() {
-    return this.resolvedErrorId === "dnsNotFound" && RPMIsTRROnlyFailure();
-  }
 
   // Whether this load is in scope for the search CTA at all. Use this one to
   // decide whether to ask the parent, and shouldShowSearchCTA() to decide
@@ -353,8 +334,7 @@ export class NetErrorCard extends MozLitElement {
       SEARCH_CTA_ENABLED &&
       this.resolvedErrorId === "dnsNotFound" &&
       !gNoConnectivity &&
-      !isCaptive() &&
-      !this.isTRROnlyFailure()
+      !isCaptive()
     );
   }
 
@@ -478,34 +458,7 @@ export class NetErrorCard extends MozLitElement {
     });
   }
 
-  checkAndRecordTRRTelemetry() {
-    if (!this.isTRROnlyFailure() || isCaptive()) {
-      return;
-    }
 
-    this.recordTRRLoadTelemetry();
-    this.showTrrSettingsButton = true;
-  }
-
-  recordTRRLoadTelemetry() {
-    const trrMode = RPMGetIntPref("network.trr.mode");
-    const trrDomain = RPMGetTRRDomain();
-    const skipReason = RPMGetTRRSkipReason();
-
-    this.trrTelemetryData = {
-      value: "TRROnlyFailure",
-      mode: trrMode.toString(),
-      provider_key: trrDomain,
-      skip_reason: skipReason,
-    };
-
-    RPMRecordGleanEvent("securityDohNeterror", "loadDohwarning", {
-      value: "TRROnlyFailure",
-      mode: trrMode,
-      provider_key: trrDomain,
-      skip_reason: skipReason,
-    });
-  }
 
   handlePrefChangeDetected() {
     this.showPrefReset = true;
@@ -1120,15 +1073,6 @@ export class NetErrorCard extends MozLitElement {
       ${tryAgain
         ? html`<moz-button-group>
             ${this.tryAgainButtonTemplate()}
-            ${this.showTrrSettingsButton
-              ? html`<moz-button
-                  id="trrSettingsButton"
-                  type="default"
-                  data-l10n-id="neterror-settings-button"
-                  data-telemetry-id="settings_button"
-                  @click=${this.handleTRRSettingsClick}
-                ></moz-button>`
-              : null}
           </moz-button-group>`
         : null}
       ${goBack
@@ -1244,10 +1188,6 @@ export class NetErrorCard extends MozLitElement {
     retryThis(e);
   }
 
-  handleTRRSettingsClick(e) {
-    this.handleTelemetryClick(e);
-    RPMSendAsyncMessage("OpenTRRPreferences");
-  }
 
   toggleAdvancedShowing(e) {
     if (e) {
@@ -1346,36 +1286,24 @@ export class NetErrorCard extends MozLitElement {
     }
     let telemetryId = target.dataset.telemetryId;
 
-    if (this.trrTelemetryData) {
-      RPMRecordGleanEvent(
-        "securityDohNeterror",
-        "click" +
-          telemetryId
-            .split("_")
-            .map(word => word[0].toUpperCase() + word.slice(1))
-            .join(""),
-        this.trrTelemetryData
-      );
-    } else {
-      const category = gIsCertError
-        ? "securityUiCerterror"
-        : "securityUiNeterror";
-      let errorInfo = this.errorInfo;
-      if (!gIsCertError && !errorInfo.errorCodeString) {
-        errorInfo = Object.assign({}, errorInfo, {
-          errorCodeString: gErrorCode,
-        });
-      }
-      void recordSecurityUITelemetry(
-        category,
-        "click" +
-          telemetryId
-            .split("_")
-            .map(word => word[0].toUpperCase() + word.slice(1))
-            .join(""),
-        errorInfo
-      );
+    const category = gIsCertError
+      ? "securityUiCerterror"
+      : "securityUiNeterror";
+    let errorInfo = this.errorInfo;
+    if (!gIsCertError && !errorInfo.errorCodeString) {
+      errorInfo = Object.assign({}, errorInfo, {
+        errorCodeString: gErrorCode,
+      });
     }
+    void recordSecurityUITelemetry(
+      category,
+      "click" +
+        telemetryId
+          .split("_")
+          .map(word => word[0].toUpperCase() + word.slice(1))
+          .join(""),
+      errorInfo
+    );
   }
 
   containerContentTemplate(title) {

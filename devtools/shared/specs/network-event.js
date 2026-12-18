@@ -95,7 +95,6 @@ types.addDictType("netevent.secinfo", {
   usedEch: "boolean",
   usedDelegatedCredentials: "boolean",
   usedOcsp: "boolean",
-  usedPrivateDns: "boolean",
 });
 
 const networkEventSpec = generateActorSpec({

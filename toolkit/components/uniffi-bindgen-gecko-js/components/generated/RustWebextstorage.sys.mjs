@@ -33,9 +33,6 @@ export var UnitTestObjs = {
     uniffiObjectPtr,
 };
 
-
-
-
 export class FfiConverterTypeJsonValue extends FfiConverter {
     static lift(value) {
         return FfiConverterString.lift(value);
@@ -106,12 +103,12 @@ export class FfiConverterOptionalTypeJsonValue extends FfiConverterArrayBuffer {
 export class StorageValueChange {
     constructor(
         {
-            key, 
-            oldValue, 
+            key,
+            oldValue,
             newValue
         } = {
-            key: undefined, 
-            oldValue: undefined, 
+            key: undefined,
+            oldValue: undefined,
             newValue: undefined
         }
     ) {
@@ -326,99 +323,8 @@ export class FfiConverterTypeStorageChanges extends FfiConverterArrayBuffer {
 /**
  * SyncedExtensionChange
  */
-#ifdef MOZ_SERVICES_SYNC
-export class SyncedExtensionChange {
-    constructor(
-        {
-            extId, 
-            changes
-        } = {
-            extId: undefined, 
-            changes: undefined
-        }
-    ) {
-        try {
-            FfiConverterString.checkType(extId)
-        } catch (e) {
-            if (e instanceof UniFFITypeError) {
-                e.addItemDescriptionPart("extId");
-            }
-            throw e;
-        }
-        try {
-            FfiConverterString.checkType(changes)
-        } catch (e) {
-            if (e instanceof UniFFITypeError) {
-                e.addItemDescriptionPart("changes");
-            }
-            throw e;
-        }
-        /**
-         * @type {string}
-         */
-        this.extId = extId;
-        /**
-         * @type {string}
-         */
-        this.changes = changes;
-    }
-
-    equals(other) {
-        return (
-            this.extId == other.extId
-            && this.changes == other.changes
-        )
-    }
-}
-#endif
-
 
 // Export the FFIConverter object to make external types work.
-#ifdef MOZ_SERVICES_SYNC
-export class FfiConverterTypeSyncedExtensionChange extends FfiConverterArrayBuffer {
-    static read(dataStream) {
-        return new SyncedExtensionChange({
-            extId: FfiConverterString.read(dataStream),
-            changes: FfiConverterString.read(dataStream),
-        });
-    }
-    static write(dataStream, value) {
-        FfiConverterString.write(dataStream, value.extId);
-        FfiConverterString.write(dataStream, value.changes);
-    }
-
-    static computeSize(value) {
-        let totalSize = 0;
-        totalSize += FfiConverterString.computeSize(value.extId);
-        totalSize += FfiConverterString.computeSize(value.changes);
-        return totalSize
-    }
-
-    static checkType(value) {
-        super.checkType(value);
-        if (!(value instanceof SyncedExtensionChange)) {
-            throw new UniFFITypeError(`Expected 'SyncedExtensionChange', found '${typeof value}'`);
-        }
-        try {
-            FfiConverterString.checkType(value.extId);
-        } catch (e) {
-            if (e instanceof UniFFITypeError) {
-                e.addItemDescriptionPart(".extId");
-            }
-            throw e;
-        }
-        try {
-            FfiConverterString.checkType(value.changes);
-        } catch (e) {
-            if (e instanceof UniFFITypeError) {
-                e.addItemDescriptionPart(".changes");
-            }
-            throw e;
-        }
-    }
-}
-#endif
-
 
 /**
  * QuotaReason
@@ -489,7 +395,6 @@ export class FfiConverterTypeQuotaReason extends FfiConverterArrayBuffer {
  * WebExtStorageApiError
  */
 export class WebExtStorageApiError extends Error {}
-
 
 /**
  * UnexpectedError
@@ -604,7 +509,6 @@ export class FfiConverterTypeWebExtStorageApiError extends FfiConverterArrayBuff
     static errorClass = WebExtStorageApiError;
 }
 
-
 // Export the FFIConverter object to make external types work.
 export class FfiConverterSequenceString extends FfiConverterArrayBuffer {
     static read(dataStream) {
@@ -685,442 +589,15 @@ export class FfiConverterOptionalString extends FfiConverterArrayBuffer {
     }
 }
 
-/**
- * WebExtStorageBridgedEngineInterface
- */
-#ifdef MOZ_SERVICES_SYNC
-export class WebExtStorageBridgedEngineInterface {
-    /**
-     * apply
-     * @param {number} serverModifiedMillis
-     * @returns {Promise<Array.<string>>}}
-     */
-    async apply(
-        serverModifiedMillis) {
-      throw Error("apply not implemented");
-    }
-    /**
-     * ensureCurrentSyncId
-     * @param {string} newSyncId
-     * @returns {Promise<string>}}
-     */
-    async ensureCurrentSyncId(
-        newSyncId) {
-      throw Error("ensureCurrentSyncId not implemented");
-    }
-    /**
-     * lastSync
-     * @returns {Promise<number>}}
-     */
-    async lastSync() {
-      throw Error("lastSync not implemented");
-    }
-    /**
-     * reset
-     */
-    async reset() {
-      throw Error("reset not implemented");
-    }
-    /**
-     * resetLastSync
-     */
-    async resetLastSync() {
-      throw Error("resetLastSync not implemented");
-    }
-    /**
-     * resetSyncId
-     * @returns {Promise<string>}}
-     */
-    async resetSyncId() {
-      throw Error("resetSyncId not implemented");
-    }
-    /**
-     * setUploaded
-     * @param {number} serverModifiedMillis
-     * @param {Array.<string>} guids
-     */
-    async setUploaded(
-        serverModifiedMillis, 
-        guids) {
-      throw Error("setUploaded not implemented");
-    }
-    /**
-     * storeIncoming
-     * @param {Array.<string>} incoming
-     */
-    async storeIncoming(
-        incoming) {
-      throw Error("storeIncoming not implemented");
-    }
-    /**
-     * syncFinished
-     */
-    async syncFinished() {
-      throw Error("syncFinished not implemented");
-    }
-    /**
-     * syncId
-     * @returns {Promise<?string>}}
-     */
-    async syncId() {
-      throw Error("syncId not implemented");
-    }
-    /**
-     * syncStarted
-     */
-    async syncStarted() {
-      throw Error("syncStarted not implemented");
-    }
-    /**
-     * wipe
-     */
-    async wipe() {
-      throw Error("wipe not implemented");
-    }
-
-}
-#endif
-
-
-/**
- * WebExtStorageBridgedEngine
- */
-#ifdef MOZ_SERVICES_SYNC
-export class WebExtStorageBridgedEngine extends WebExtStorageBridgedEngineInterface {
-    // Use `init` to instantiate this class.
-    // DO NOT USE THIS CONSTRUCTOR DIRECTLY
-    constructor(opts) {
-        super();
-        if (!Object.prototype.hasOwnProperty.call(opts, constructUniffiObject)) {
-            throw new UniFFIError("Attempting to construct an int using the JavaScript constructor directly" +
-            "Please use a UDL defined constructor, or the init function for the primary constructor")
-        }
-        if (!(opts[constructUniffiObject] instanceof UniFFIPointer)) {
-            throw new UniFFIError("Attempting to create a UniFFI object with a pointer that is not an instance of UniFFIPointer")
-        }
-        this[uniffiObjectPtr] = opts[constructUniffiObject];
-    }
-
-    /**
-     * apply
-     * @param {number} serverModifiedMillis
-     * @returns {Promise<Array.<string>>}}
-     */
-    async apply(
-        serverModifiedMillis) {
-       
-        FfiConverterInt64.checkType(serverModifiedMillis);
-        const result = await UniFFIScaffolding.callAsyncWrapper(
-            289, // uniffi_webext_storage_fn_method_webextstoragebridgedengine_apply
-            FfiConverterTypeWebExtStorageBridgedEngine.lowerReceiver(this),
-            FfiConverterInt64.lower(serverModifiedMillis),
-        )
-        return handleRustResult(
-            result,
-            FfiConverterSequenceString.lift.bind(FfiConverterSequenceString),
-            FfiConverterTypeWebExtStorageApiError.lift.bind(FfiConverterTypeWebExtStorageApiError),
-        )
-    }
-
-    /**
-     * ensureCurrentSyncId
-     * @param {string} newSyncId
-     * @returns {Promise<string>}}
-     */
-    async ensureCurrentSyncId(
-        newSyncId) {
-       
-        FfiConverterString.checkType(newSyncId);
-        const result = await UniFFIScaffolding.callAsyncWrapper(
-            290, // uniffi_webext_storage_fn_method_webextstoragebridgedengine_ensure_current_sync_id
-            FfiConverterTypeWebExtStorageBridgedEngine.lowerReceiver(this),
-            FfiConverterString.lower(newSyncId),
-        )
-        return handleRustResult(
-            result,
-            FfiConverterString.lift.bind(FfiConverterString),
-            FfiConverterTypeWebExtStorageApiError.lift.bind(FfiConverterTypeWebExtStorageApiError),
-        )
-    }
-
-    /**
-     * lastSync
-     * @returns {Promise<number>}}
-     */
-    async lastSync() {
-       
-        const result = await UniFFIScaffolding.callAsyncWrapper(
-            291, // uniffi_webext_storage_fn_method_webextstoragebridgedengine_last_sync
-            FfiConverterTypeWebExtStorageBridgedEngine.lowerReceiver(this),
-        )
-        return handleRustResult(
-            result,
-            FfiConverterInt64.lift.bind(FfiConverterInt64),
-            FfiConverterTypeWebExtStorageApiError.lift.bind(FfiConverterTypeWebExtStorageApiError),
-        )
-    }
-
-    /**
-     * reset
-     */
-    async reset() {
-       
-        const result = await UniFFIScaffolding.callAsyncWrapper(
-            292, // uniffi_webext_storage_fn_method_webextstoragebridgedengine_reset
-            FfiConverterTypeWebExtStorageBridgedEngine.lowerReceiver(this),
-        )
-        return handleRustResult(
-            result,
-            (result) => undefined,
-            FfiConverterTypeWebExtStorageApiError.lift.bind(FfiConverterTypeWebExtStorageApiError),
-        )
-    }
-
-    /**
-     * resetLastSync
-     */
-    async resetLastSync() {
-       
-        const result = await UniFFIScaffolding.callAsyncWrapper(
-            293, // uniffi_webext_storage_fn_method_webextstoragebridgedengine_reset_last_sync
-            FfiConverterTypeWebExtStorageBridgedEngine.lowerReceiver(this),
-        )
-        return handleRustResult(
-            result,
-            (result) => undefined,
-            FfiConverterTypeWebExtStorageApiError.lift.bind(FfiConverterTypeWebExtStorageApiError),
-        )
-    }
-
-    /**
-     * resetSyncId
-     * @returns {Promise<string>}}
-     */
-    async resetSyncId() {
-       
-        const result = await UniFFIScaffolding.callAsyncWrapper(
-            294, // uniffi_webext_storage_fn_method_webextstoragebridgedengine_reset_sync_id
-            FfiConverterTypeWebExtStorageBridgedEngine.lowerReceiver(this),
-        )
-        return handleRustResult(
-            result,
-            FfiConverterString.lift.bind(FfiConverterString),
-            FfiConverterTypeWebExtStorageApiError.lift.bind(FfiConverterTypeWebExtStorageApiError),
-        )
-    }
-
-    /**
-     * setUploaded
-     * @param {number} serverModifiedMillis
-     * @param {Array.<string>} guids
-     */
-    async setUploaded(
-        serverModifiedMillis, 
-        guids) {
-       
-        FfiConverterInt64.checkType(serverModifiedMillis);
-        FfiConverterSequenceString.checkType(guids);
-        const result = await UniFFIScaffolding.callAsyncWrapper(
-            295, // uniffi_webext_storage_fn_method_webextstoragebridgedengine_set_uploaded
-            FfiConverterTypeWebExtStorageBridgedEngine.lowerReceiver(this),
-            FfiConverterInt64.lower(serverModifiedMillis),
-            FfiConverterSequenceString.lower(guids),
-        )
-        return handleRustResult(
-            result,
-            (result) => undefined,
-            FfiConverterTypeWebExtStorageApiError.lift.bind(FfiConverterTypeWebExtStorageApiError),
-        )
-    }
-
-    /**
-     * storeIncoming
-     * @param {Array.<string>} incoming
-     */
-    async storeIncoming(
-        incoming) {
-       
-        FfiConverterSequenceString.checkType(incoming);
-        const result = await UniFFIScaffolding.callAsyncWrapper(
-            296, // uniffi_webext_storage_fn_method_webextstoragebridgedengine_store_incoming
-            FfiConverterTypeWebExtStorageBridgedEngine.lowerReceiver(this),
-            FfiConverterSequenceString.lower(incoming),
-        )
-        return handleRustResult(
-            result,
-            (result) => undefined,
-            FfiConverterTypeWebExtStorageApiError.lift.bind(FfiConverterTypeWebExtStorageApiError),
-        )
-    }
-
-    /**
-     * syncFinished
-     */
-    async syncFinished() {
-       
-        const result = await UniFFIScaffolding.callAsyncWrapper(
-            297, // uniffi_webext_storage_fn_method_webextstoragebridgedengine_sync_finished
-            FfiConverterTypeWebExtStorageBridgedEngine.lowerReceiver(this),
-        )
-        return handleRustResult(
-            result,
-            (result) => undefined,
-            FfiConverterTypeWebExtStorageApiError.lift.bind(FfiConverterTypeWebExtStorageApiError),
-        )
-    }
-
-    /**
-     * syncId
-     * @returns {Promise<?string>}}
-     */
-    async syncId() {
-       
-        const result = await UniFFIScaffolding.callAsyncWrapper(
-            298, // uniffi_webext_storage_fn_method_webextstoragebridgedengine_sync_id
-            FfiConverterTypeWebExtStorageBridgedEngine.lowerReceiver(this),
-        )
-        return handleRustResult(
-            result,
-            FfiConverterOptionalString.lift.bind(FfiConverterOptionalString),
-            FfiConverterTypeWebExtStorageApiError.lift.bind(FfiConverterTypeWebExtStorageApiError),
-        )
-    }
-
-    /**
-     * syncStarted
-     */
-    async syncStarted() {
-       
-        const result = await UniFFIScaffolding.callAsyncWrapper(
-            299, // uniffi_webext_storage_fn_method_webextstoragebridgedengine_sync_started
-            FfiConverterTypeWebExtStorageBridgedEngine.lowerReceiver(this),
-        )
-        return handleRustResult(
-            result,
-            (result) => undefined,
-            FfiConverterTypeWebExtStorageApiError.lift.bind(FfiConverterTypeWebExtStorageApiError),
-        )
-    }
-
-    /**
-     * wipe
-     */
-    async wipe() {
-       
-        const result = await UniFFIScaffolding.callAsyncWrapper(
-            300, // uniffi_webext_storage_fn_method_webextstoragebridgedengine_wipe
-            FfiConverterTypeWebExtStorageBridgedEngine.lowerReceiver(this),
-        )
-        return handleRustResult(
-            result,
-            (result) => undefined,
-            FfiConverterTypeWebExtStorageApiError.lift.bind(FfiConverterTypeWebExtStorageApiError),
-        )
-    }
-
-}
-#endif
-
+// Export the FFIConverter object to make external types work.
 
 // Export the FFIConverter object to make external types work.
-#ifdef MOZ_SERVICES_SYNC
-export class FfiConverterTypeWebExtStorageBridgedEngine extends FfiConverter {
-    static lift(value) {
-        const opts = {};
-        opts[constructUniffiObject] = value;
-        return new WebExtStorageBridgedEngine(opts);
-    }
-
-    static lower(value) {
-        const ptr = value[uniffiObjectPtr];
-        if (!(ptr instanceof UniFFIPointer)) {
-            throw new UniFFITypeError("Object is not a 'WebExtStorageBridgedEngine' instance");
-        }
-        return ptr;
-    }
-
-    static lowerReceiver(value) {
-        // This works exactly the same as lower for non-trait interfaces
-        return this.lower(value);
-    }
-
-    static read(dataStream) {
-        return this.lift(dataStream.readPointer(27));
-    }
-
-    static write(dataStream, value) {
-        dataStream.writePointer(27, this.lower(value));
-    }
-
-    static computeSize(value) {
-        return 8;
-    }
-}
-#endif
-
-
-
-
-// Export the FFIConverter object to make external types work.
-#ifdef MOZ_SERVICES_SYNC
-export class FfiConverterSequenceTypeSyncedExtensionChange extends FfiConverterArrayBuffer {
-    static read(dataStream) {
-        const len = dataStream.readInt32();
-        const arr = [];
-        for (let i = 0; i < len; i++) {
-            arr.push(FfiConverterTypeSyncedExtensionChange.read(dataStream));
-        }
-        return arr;
-    }
-
-    static write(dataStream, value) {
-        dataStream.writeInt32(value.length);
-        value.forEach((innerValue) => {
-            FfiConverterTypeSyncedExtensionChange.write(dataStream, innerValue);
-        })
-    }
-
-    static computeSize(value) {
-        // The size of the length
-        let size = 4;
-        for (const innerValue of value) {
-            size += FfiConverterTypeSyncedExtensionChange.computeSize(innerValue);
-        }
-        return size;
-    }
-
-    static checkType(value) {
-        if (!Array.isArray(value)) {
-            throw new UniFFITypeError(`${value} is not an array`);
-        }
-        value.forEach((innerValue, idx) => {
-            try {
-                FfiConverterTypeSyncedExtensionChange.checkType(innerValue);
-            } catch (e) {
-                if (e instanceof UniFFITypeError) {
-                    e.addItemDescriptionPart(`[${idx}]`);
-                }
-                throw e;
-            }
-        })
-    }
-}
-#endif
-
 
 /**
  * WebExtStorageStoreInterface
  */
 export class WebExtStorageStoreInterface {
-    /**
-     * bridgedEngine
-     * @returns {Promise<WebExtStorageBridgedEngine>}}
-     */
-#ifdef MOZ_SERVICES_SYNC
-    async bridgedEngine() {
-      throw Error("bridgedEngine not implemented");
-    }
-#endif
+
 
     /**
      * clear
@@ -1144,7 +621,7 @@ export class WebExtStorageStoreInterface {
      * @returns {Promise<JsonValue>}}
      */
     async get(
-        extId, 
+        extId,
         keys) {
       throw Error("get not implemented");
     }
@@ -1155,7 +632,7 @@ export class WebExtStorageStoreInterface {
      * @returns {Promise<number>}}
      */
     async getBytesInUse(
-        extId, 
+        extId,
         keys) {
       throw Error("getBytesInUse not implemented");
     }
@@ -1168,15 +645,7 @@ export class WebExtStorageStoreInterface {
         extId) {
       throw Error("getKeys not implemented");
     }
-    /**
-     * getSyncedChanges
-     * @returns {Promise<Array.<SyncedExtensionChange>>}}
-     */
-#ifdef MOZ_SERVICES_SYNC
-    async getSyncedChanges() {
-      throw Error("getSyncedChanges not implemented");
-    }
-#endif
+
 
     /**
      * remove
@@ -1185,7 +654,7 @@ export class WebExtStorageStoreInterface {
      * @returns {Promise<StorageChanges>}}
      */
     async remove(
-        extId, 
+        extId,
         keys) {
       throw Error("remove not implemented");
     }
@@ -1196,7 +665,7 @@ export class WebExtStorageStoreInterface {
      * @returns {Promise<StorageChanges>}}
      */
     async set(
-        extId, 
+        extId,
         val) {
       throw Error("set not implemented");
     }
@@ -1227,7 +696,7 @@ export class WebExtStorageStore extends WebExtStorageStoreInterface {
      */
     static async init(
         path) {
-       
+
         FfiConverterString.checkType(path);
         const result = await UniFFIScaffolding.callAsyncWrapper(
             301, // uniffi_webext_storage_fn_constructor_webextstoragestore_new
@@ -1240,24 +709,6 @@ export class WebExtStorageStore extends WebExtStorageStoreInterface {
         )
     }
 
-    /**
-     * bridgedEngine
-     * @returns {Promise<WebExtStorageBridgedEngine>}}
-     */
-#ifdef MOZ_SERVICES_SYNC
-    async bridgedEngine() {
-       
-        const result = await UniFFIScaffolding.callAsyncWrapper(
-            302, // uniffi_webext_storage_fn_method_webextstoragestore_bridged_engine
-            FfiConverterTypeWebExtStorageStore.lowerReceiver(this),
-        )
-        return handleRustResult(
-            result,
-            FfiConverterTypeWebExtStorageBridgedEngine.lift.bind(FfiConverterTypeWebExtStorageBridgedEngine),
-            null,
-        )
-    }
-#endif
 
 
     /**
@@ -1267,7 +718,7 @@ export class WebExtStorageStore extends WebExtStorageStoreInterface {
      */
     async clear(
         extId) {
-       
+
         FfiConverterString.checkType(extId);
         const result = await UniFFIScaffolding.callAsyncWrapper(
             303, // uniffi_webext_storage_fn_method_webextstoragestore_clear
@@ -1285,7 +736,7 @@ export class WebExtStorageStore extends WebExtStorageStoreInterface {
      * close
      */
     async close() {
-       
+
         const result = await UniFFIScaffolding.callAsyncWrapper(
             304, // uniffi_webext_storage_fn_method_webextstoragestore_close
             FfiConverterTypeWebExtStorageStore.lowerReceiver(this),
@@ -1304,9 +755,9 @@ export class WebExtStorageStore extends WebExtStorageStoreInterface {
      * @returns {Promise<JsonValue>}}
      */
     async get(
-        extId, 
+        extId,
         keys) {
-       
+
         FfiConverterString.checkType(extId);
         FfiConverterTypeJsonValue.checkType(keys);
         const result = await UniFFIScaffolding.callAsyncWrapper(
@@ -1329,9 +780,9 @@ export class WebExtStorageStore extends WebExtStorageStoreInterface {
      * @returns {Promise<number>}}
      */
     async getBytesInUse(
-        extId, 
+        extId,
         keys) {
-       
+
         FfiConverterString.checkType(extId);
         FfiConverterTypeJsonValue.checkType(keys);
         const result = await UniFFIScaffolding.callAsyncWrapper(
@@ -1354,7 +805,7 @@ export class WebExtStorageStore extends WebExtStorageStoreInterface {
      */
     async getKeys(
         extId) {
-       
+
         FfiConverterString.checkType(extId);
         const result = await UniFFIScaffolding.callAsyncWrapper(
             307, // uniffi_webext_storage_fn_method_webextstoragestore_get_keys
@@ -1368,24 +819,6 @@ export class WebExtStorageStore extends WebExtStorageStoreInterface {
         )
     }
 
-    /**
-     * getSyncedChanges
-     * @returns {Promise<Array.<SyncedExtensionChange>>}}
-     */
-#ifdef MOZ_SERVICES_SYNC
-    async getSyncedChanges() {
-       
-        const result = await UniFFIScaffolding.callAsyncWrapper(
-            308, // uniffi_webext_storage_fn_method_webextstoragestore_get_synced_changes
-            FfiConverterTypeWebExtStorageStore.lowerReceiver(this),
-        )
-        return handleRustResult(
-            result,
-            FfiConverterSequenceTypeSyncedExtensionChange.lift.bind(FfiConverterSequenceTypeSyncedExtensionChange),
-            FfiConverterTypeWebExtStorageApiError.lift.bind(FfiConverterTypeWebExtStorageApiError),
-        )
-    }
-#endif
 
 
     /**
@@ -1395,9 +828,9 @@ export class WebExtStorageStore extends WebExtStorageStoreInterface {
      * @returns {Promise<StorageChanges>}}
      */
     async remove(
-        extId, 
+        extId,
         keys) {
-       
+
         FfiConverterString.checkType(extId);
         FfiConverterTypeJsonValue.checkType(keys);
         const result = await UniFFIScaffolding.callAsyncWrapper(
@@ -1420,9 +853,9 @@ export class WebExtStorageStore extends WebExtStorageStoreInterface {
      * @returns {Promise<StorageChanges>}}
      */
     async set(
-        extId, 
+        extId,
         val) {
-       
+
         FfiConverterString.checkType(extId);
         FfiConverterTypeJsonValue.checkType(val);
         const result = await UniFFIScaffolding.callAsyncWrapper(
@@ -1473,4 +906,3 @@ export class FfiConverterTypeWebExtStorageStore extends FfiConverter {
         return 8;
     }
 }
-

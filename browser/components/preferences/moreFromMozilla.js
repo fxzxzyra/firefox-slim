@@ -137,22 +137,6 @@ var gMoreFromMozillaPane = {
       products.push(vpn);
     }
 
-#ifdef MOZ_FIREFOX_RELAY
-    if (BrowserUtils.shouldShowPromo(BrowserUtils.PromoType.RELAY)) {
-      const relay = {
-        id: "firefox-relay",
-        title_string_id: "more-from-moz-firefox-relay-title",
-        description_string_id: "more-from-moz-firefox-relay-description",
-        region: "global",
-        button: {
-          id: "firefoxRelay",
-          label_string_id: "more-from-moz-firefox-relay-button",
-          actionURL: "https://relay.firefox.com/",
-        },
-      };
-      products.push(relay);
-    }
-#endif
 
     products.push({
       id: "mdn",

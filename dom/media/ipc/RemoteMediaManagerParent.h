@@ -12,8 +12,6 @@
 namespace mozilla {
 
 class PDMFactory;
-class PMFCDMParent;
-class PMFMediaEngineParent;
 
 class RemoteMediaManagerParent final : public PRemoteMediaManagerParent,
                                        public layers::IGPUVideoSurfaceManager {
@@ -69,18 +67,10 @@ class RemoteMediaManagerParent final : public PRemoteMediaManagerParent,
   already_AddRefed<PRemoteDecoderParent> AllocPRemoteDecoderParent(
       const RemoteDecoderInfoIPDL& aRemoteDecoderInfo,
       const CreateDecoderParams::OptionSet& aOptions,
-      const Maybe<uint64_t>& aMediaEngineId,
-      const Maybe<TrackingId>& aTrackingId, PRemoteCDMParent* aCDM);
+      const Maybe<TrackingId>& aTrackingId);
 
   already_AddRefed<PRemoteEncoderParent> AllocPRemoteEncoderParent(
       const EncoderConfig& aConfig);
-
-  already_AddRefed<PMFMediaEngineParent> AllocPMFMediaEngineParent();
-
-  already_AddRefed<PMFCDMParent> AllocPMFCDMParent(const nsAString& aKeySystem);
-
-  already_AddRefed<PRemoteCDMParent> AllocPRemoteCDMParent(
-      const nsAString& aKeySystem);
 
   mozilla::ipc::IPCResult RecvReadback(const SurfaceDescriptorGPUVideo& aSD,
                                        SurfaceDescriptor* aResult);

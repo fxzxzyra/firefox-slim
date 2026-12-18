@@ -6,11 +6,7 @@
 
 #include <prio.h>
 #include <prproces.h>
-#if defined(XP_UNIX) && !defined(XP_DARWIN)
 #  include <time.h>
-#else
-#  include <chrono>
-#endif
 #include "base/pickle.h"
 #include "base/process_util.h"
 #include "ipc/TelemetryIPCAccumulator.h"
@@ -23,9 +19,7 @@
 #include "mozilla/glean/TelemetryMetrics.h"
 #include "mozilla/Atomics.h"
 #include "mozilla/BackgroundHangMonitor.h"
-#ifdef MOZ_BACKGROUNDTASKS
-#  include "mozilla/BackgroundTasks.h"
-#endif
+#include "mozilla/BackgroundTasks.h"
 #include "mozilla/Components.h"
 #include "mozilla/DataMutex.h"
 #include "mozilla/IOInterposer.h"
@@ -35,9 +29,6 @@
 #include "mozilla/PoisonIOInterposer.h"
 #include "mozilla/StartupTimeline.h"
 #include "mozilla/StaticPtr.h"
-#if defined(XP_WIN)
-#  include "mozilla/WinDllServices.h"
-#endif
 #include "nsAppDirectoryServiceDefs.h"
 #include "nsCOMArray.h"
 #include "nsCOMPtr.h"
@@ -49,9 +40,6 @@
 #include "nsIObserverService.h"
 #include "nsISeekableStream.h"
 #include "nsITelemetry.h"
-#if defined(XP_WIN)
-#  include "other/UntrustedModules.h"
-#endif
 #include "nsCRTGlue.h"
 #include "nsJSUtils.h"
 #include "nsNativeCharsetUtils.h"
@@ -61,9 +49,6 @@
 #include "nsReadableUtils.h"
 #include "nsString.h"
 #include "nsThreadUtils.h"
-#if defined(XP_WIN)
-#  include "nsUnicharUtils.h"
-#endif
 #include "nsVersionComparator.h"
 #include "nsXPCOMCIDInternal.h"
 #include "other/TelemetryIOInterposeObserver.h"
@@ -494,36 +479,6 @@ TelemetryImpl::GetSnapshotForKeyedScalars(
 }
 
 NS_IMETHODIMP
-TelemetryImpl::SubmitAndGetUntrustedModulePayload(JSContext* aCx,
-                                                  Promise** aPromise) {
-#if defined(XP_WIN)
-  return Telemetry::SubmitAndGetUntrustedModulePayload(aCx, aPromise);
-#else
-  return NS_ERROR_NOT_IMPLEMENTED;
-#endif
-}
-
-NS_IMETHODIMP
-TelemetryImpl::GetUntrustedModuleLoadEvents(uint32_t aFlags, JSContext* cx,
-                                            Promise** aPromise) {
-#if defined(XP_WIN)
-  return Telemetry::GetUntrustedModuleLoadEvents(aFlags, cx, aPromise);
-#else
-  return NS_ERROR_NOT_IMPLEMENTED;
-#endif
-}
-
-NS_IMETHODIMP
-TelemetryImpl::GetAreUntrustedModuleLoadEventsReady(bool* ret) {
-#if defined(XP_WIN)
-  *ret = DllServices::Get()->IsReadyForBackgroundProcessing();
-  return NS_OK;
-#else
-  return NS_ERROR_NOT_IMPLEMENTED;
-#endif
-}
-
-NS_IMETHODIMP
 TelemetryImpl::GetHistogramById(const nsACString& name, JSContext* cx,
                                 JS::MutableHandle<JS::Value> ret) {
   return TelemetryHistogram::GetHistogramById(name, cx, ret);
@@ -626,12 +581,10 @@ already_AddRefed<nsITelemetry> TelemetryImpl::CreateTelemetryInstance() {
     useTelemetry = true;
   }
 #endif
-#ifdef MOZ_BACKGROUNDTASKS
   if (BackgroundTasks::IsBackgroundTaskMode()) {
     // Background tasks collect per-task metrics with Glean.
     useTelemetry = false;
   }
-#endif
 
   // First, initialize the TelemetryHistogram and TelemetryScalar global states.
   TelemetryHistogram::InitializeGlobalState(useTelemetry, useTelemetry);
@@ -750,16 +703,9 @@ TelemetryImpl::MsSinceProcessStartExcludingSuspend(double* aResult) {
 
 NS_IMETHODIMP
 TelemetryImpl::MsSystemNow(double* aResult) {
-#if defined(XP_UNIX) && !defined(XP_DARWIN)
   timespec ts;
   clock_gettime(CLOCK_REALTIME, &ts);
   *aResult = ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
-#else
-  using namespace std::chrono;
-  milliseconds ms =
-      duration_cast<milliseconds>(system_clock::now().time_since_epoch());
-  *aResult = static_cast<double>(ms.count());
-#endif  // XP_UNIX && !XP_DARWIN
 
   return NS_OK;
 }

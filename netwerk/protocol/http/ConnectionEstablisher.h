@@ -22,16 +22,6 @@ class nsISocketTransport;
 namespace mozilla {
 namespace net {
 
-struct DnsMetadata {
-  bool mIsTRR = false;
-  double mTrrFetchDuration = 0.0;
-  double mTrrFetchDurationNetworkOnly = 0.0;
-  nsIRequest::TRRMode mEffectiveTRRMode = nsIRequest::TRR_DEFAULT_MODE;
-  nsITRRSkipReason::value mTrrSkipReason = nsITRRSkipReason::TRR_UNSET;
-
-  void Fill(nsIDNSAddrRecord* aRecord);
-};
-
 // What a ConnectionEstablisher connects to. Mirrors
 // happy_eyeballs::EndpointTarget.
 struct ByNameTarget {
@@ -67,9 +57,6 @@ class ConnectionEstablisher : public nsITransportEventSink,
   }
   void SetLnaCheckCallback(LnaCheckCallback&& aCallback) {
     mLnaCheckCallback = std::move(aCallback);
-  }
-  void SetDnsMetadata(const DnsMetadata& aMetadata) {
-    mDnsMetadata = aMetadata;
   }
 
   virtual void Close(nsresult aReason) = 0;
@@ -132,7 +119,6 @@ class ConnectionEstablisher : public nsITransportEventSink,
   RefPtr<ConnectionHandle> mHandle;
   RefPtr<HttpConnectionBase> mResultConn;
   RefPtr<HappyEyeballsTransaction> mTransaction;
-  DnsMetadata mDnsMetadata;
 };
 
 class TCPConnectionEstablisher : public ConnectionEstablisher,

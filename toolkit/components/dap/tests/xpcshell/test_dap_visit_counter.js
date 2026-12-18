@@ -18,10 +18,6 @@ const { PlacesUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/PlacesUtils.sys.mjs"
 );
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-
 const { NimbusTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/NimbusTestUtils.sys.mjs"
 );
@@ -125,7 +121,7 @@ async function getFreqCapCount(db) {
 add_task(
   {
     // Requires Normandy.
-    skip_if: () => !AppConstants.MOZ_NORMANDY,
+    skip_if: () => !false,
   },
   async function testVisitCounterNimbus() {
     const { cleanup } = await NimbusTestUtils.setupTest();

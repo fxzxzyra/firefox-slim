@@ -139,8 +139,6 @@ nsReflowStatus nsPageFrame::ReflowPageContent(
         // do not scale.
         const nscoord computed =
             kidReflowInput.ComputedPhysicalMargin().Side(side);
-        // Respecting a zero margin is particularly important when the client
-        // is PDF.js where the PDF already contains the margins.
         // User could also be asking to ignore unwriteable margins (Though
         // currently, it is impossible through the print UI to set both
         // `HonorPageRuleMargins` and `IgnoreUnwriteableMargins`).
@@ -686,9 +684,7 @@ static gfx::Matrix4x4 ComputePagesPerSheetAndPageSizeTransform(
     // then center the page on the sheet.
     const float scale =
         pageFrame->ComputeSinglePPSPageSizeScale(contentPageSize);
-    MOZ_ASSERT(scale > 0.0f &&
-                   scale <= pageFrame->GetSharedPageData()->mMaxPageZoomRatio,
-               "Scale must be between 0 and the maximum page zoom ratio");
+    MOZ_ASSERT(scale > 0.0f && scale <= 1.0f, "Scale must be between 0 and 1");
     const float centeringOffset = OffsetToCenterPage(
         contentPageSize.width, sheetSize.width, scale, aAppUnitsPerPixel);
 
@@ -843,8 +839,6 @@ float nsPageFrame::ComputeSinglePPSPageSizeScale(
     const nsSize aContentPageSize) const {
   MOZ_ASSERT(GetSharedPageData()->PagesPerSheetInfo()->mNumPages == 1,
              "Only intended for the pps==1 case");
-  MOZ_ASSERT(GetSharedPageData()->mMaxPageZoomRatio >= 1.0f,
-             "Max zoom ratio should be >= 1.0");
   MOZ_ASSERT(aContentPageSize == ComputePageSize(),
              "Incorrect content page size");
 
@@ -861,21 +855,13 @@ float nsPageFrame::ComputeSinglePPSPageSizeScale(
   // printing to (from the pres context) and the specified page size when the
   // content uses "@page {size: ...}" to specify a page size for the content.
   const nsSize sheetSize = sheet->GetSizeForChildren();
-  // Find the scale factors to shrink or grow the page to match the sheet's
-  // width and height, respectively. This scale factor is then limited by the
-  // max zoom, which will be 1.0 by default.
-  //
-  // When the max zoom is 1.0, the page is never scaled above its size as given
-  // by the "@page {size: ...}" value.
-  // When the max zoom is above 1.0, the page can be scaled above its size
-  // within the sheet. This currently only occurs when printing a PDF scaled
-  // above 100% by user settings in the print dialog.
+  // Fit within the sheet without growing beyond the CSS page size.
   const float widthScale =
       float(sheetSize.width) / float(aContentPageSize.width);
   const float heightScale =
       float(sheetSize.height) / float(aContentPageSize.height);
   const float scale = std::min(widthScale, heightScale);
-  return std::min(scale, GetSharedPageData()->mMaxPageZoomRatio);
+  return std::min(scale, 1.0f);
 }
 
 double nsPageFrame::GetPageOrientationRotation(nsSharedPageData* aPD) const {

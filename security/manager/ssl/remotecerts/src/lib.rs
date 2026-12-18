@@ -20,7 +20,7 @@ use backend::Backend;
 /// at a time, but there is no restriction on which threads may use it.
 static MANAGER: Mutex<Option<Manager<Backend>>> = Mutex::new(None);
 
-// See osclientcerts for documentation on these same macros.
+// These macros access the shared PKCS#11 manager through the mutex.
 macro_rules! try_to_get_manager_guard {
     () => {
         match MANAGER.lock() {

@@ -38,9 +38,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
-#ifndef _WIN32
 #include <unistd.h>
-#endif
 #include <errno.h>
 
 #include <event.h>
@@ -48,18 +46,9 @@
 int
 main(int argc, char **argv)
 {
-#ifdef _WIN32
-	WORD wVersionRequested;
-	WSADATA wsaData;
-
-	wVersionRequested = MAKEWORD(2, 2);
-
-	(void) WSAStartup(wVersionRequested, &wsaData);
-#endif
 
 	/* Initialize the event library */
 	event_init();
 
 	return (0);
 }
-

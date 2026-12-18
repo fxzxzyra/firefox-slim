@@ -3,10 +3,6 @@
 
 "use strict";
 
-const { ASRouter } = ChromeUtils.importESModule(
-  "resource:///modules/asrouter/ASRouter.sys.mjs"
-);
-
 add_task(async function test_urlbar_toggle_multiple_contexts() {
   await BrowserTestUtils.withNewTab(
     {
@@ -341,7 +337,7 @@ add_task(async function test_urlbar_toggle_telemetry() {
         "PiP urlbar toggle is visible"
       );
 
-      // open for first time after seeing feature callout message
+      // Open Picture-in-Picture for the first time.
       await SpecialPowers.pushPrefEnv({
         set: [
           [
@@ -350,26 +346,6 @@ add_task(async function test_urlbar_toggle_telemetry() {
           ],
         ],
       });
-      let fakeMessage = {
-        template: "feature_callout",
-        id: "FAKE_PIP_FEATURE_CALLOUT",
-        content: {
-          screens: [{ anchors: [{ selector: "#picture-in-picture-button" }] }],
-        },
-      };
-      await ASRouter.waitForInitialized;
-      let originalASRouterState;
-      await ASRouter.setState(state => {
-        originalASRouterState = state;
-        return {
-          messages: [...state.messages, fakeMessage],
-          messageImpressions: {
-            ...state.messageImpressions,
-            [fakeMessage.id]: [Date.now()],
-          },
-        };
-      });
-
       ({ totalPipCount } = PictureInPicture.getEligiblePipVideoCount(browser));
       is(totalPipCount, 1, "Total PiP count is 1");
 
@@ -387,14 +363,11 @@ add_task(async function test_urlbar_toggle_telemetry() {
       Assert.equal(ev.length, 1);
       Assert.deepEqual(ev[0].extra, {
         firstTimeToggle: "true",
-        callout: "true",
       });
 
       let domWindowClosed = BrowserTestUtils.domWindowClosed(win);
       pipUrlbarToggle.click();
       await domWindowClosed;
-
-      await ASRouter.setState(originalASRouterState);
     }
   );
 });

@@ -4,211 +4,195 @@
 
 "use strict";
 
-// Verifies that negative A/AAAA DNS cache entries are served from cache for
-// their TTL without an asynchronous re-resolution on every use (bug 2049178),
-// and that network.dns.refresh_negative_addr_on_use restores the old
-// refresh-on-use behavior.
-
-/* import-globals-from head_trr.js */
-
+const { TestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/TestUtils.sys.mjs"
+);
 var { setTimeout } = ChromeUtils.importESModule(
   "resource://gre/modules/Timer.sys.mjs"
 );
 
-let trrServer;
+const dnsOverride = Cc["@mozilla.org/network/native-dns-override;1"].getService(
+  Ci.nsINativeDNSResolverOverride
+);
 
-// A host that only has an A record, so the AAAA family resolves NODATA. This
-// mirrors the common case in the bug: an IPv4-only host whose AAAA lookup is
-// permanently negative.
 const HOST = "negative-refresh.example.com";
+const AAAA_FLAGS = Ci.nsIDNSService.RESOLVE_DISABLE_IPV4;
 
-add_setup(async function setup() {
-  trr_test_setup();
+function resolve(host, flags = 0) {
+  return new Promise(done => {
+    Services.dns.asyncResolve(
+      host,
+      Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
+      flags,
+      -1,
+      {
+        onLookupComplete(request, record, status) {
+          done({ record, status });
+        },
+        QueryInterface: ChromeUtils.generateQI(["nsIDNSListener"]),
+      },
+      Services.tm.currentThread,
+      {}
+    );
+  });
+}
 
-  // Negative addr results are only reused (and thus eligible for the
-  // refresh-on-use path) when Happy Eyeballs is enabled; otherwise high
-  // priority negatives bypass the cache entirely (see
-  // AddrHostRecord::HasUsableResultInternal).
+add_setup(function setup() {
+  do_get_profile();
   Services.prefs.setBoolPref("network.http.happy_eyeballs_enabled", true);
-
-  trrServer = new TRRServer();
-  await trrServer.start();
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${trrServer.port()}/dns-query`
-  );
-  Services.prefs.setIntPref("network.trr.mode", Ci.nsIDNSService.MODE_TRRONLY);
-
-  registerCleanupFunction(async () => {
+  registerCleanupFunction(() => {
     Services.prefs.clearUserPref("network.http.happy_eyeballs_enabled");
     Services.prefs.clearUserPref("network.dns.refresh_negative_addr_on_use");
-    if (trrServer) {
-      await trrServer.stop();
-    }
-    trr_clear_prefs();
+    dnsOverride.clearOverrides();
+    Services.dns.clearCache();
   });
 });
 
 async function primeNegativeAAAA() {
-  Services.dns.clearCache(true);
-  await trrServer.execute("global.dns_query_counts = {}");
-  await trrServer.registerDoHAnswers(HOST, "A", {
-    answers: [
-      { name: HOST, ttl: 55, type: "A", flush: false, data: "1.2.3.4" },
-    ],
-  });
+  Services.dns.clearCache();
+  dnsOverride.clearHostOverride(HOST);
+  dnsOverride.addIPOverride(HOST, "1.2.3.4");
 
-  // Prime a positive A too: a negative for one family is only reused when the
-  // host still resolves in the other family (mirrors HE, which looks up both).
-  let a = await new TRRDNSListener(HOST, {
-    flags: Ci.nsIDNSService.RESOLVE_DISABLE_IPV6,
-    expectedAnswer: "1.2.3.4",
-  });
-  Assert.equal(a.inStatus, Cr.NS_OK, "A lookup succeeds");
-
-  // Prime the negative AAAA cache entry with a single real query.
-  let { inStatus } = await new TRRDNSListener(HOST, {
-    flags: Ci.nsIDNSService.RESOLVE_DISABLE_IPV4,
-    expectedSuccess: false,
-  });
-  Assert.equal(inStatus, Cr.NS_ERROR_UNKNOWN_HOST, "AAAA lookup is negative");
+  const a = await resolve(HOST, Ci.nsIDNSService.RESOLVE_DISABLE_IPV6);
+  Assert.equal(a.status, Cr.NS_OK, "A lookup succeeds");
   Assert.equal(
-    await trrServer.requestCount(HOST, "AAAA"),
-    1,
-    "the first lookup performs exactly one AAAA query"
+    a.record.QueryInterface(Ci.nsIDNSAddrRecord).getNextAddrAsString(),
+    "1.2.3.4",
+  );
+  const aaaa = await resolve(HOST, AAAA_FLAGS);
+  Assert.equal(
+    aaaa.status,
+    Cr.NS_ERROR_UNKNOWN_HOST,
+    "AAAA lookup is negative",
   );
 }
 
 async function useNegativeAAAA(times) {
   for (let i = 0; i < times; i++) {
-    await new TRRDNSListener(HOST, {
-      flags: Ci.nsIDNSService.RESOLVE_DISABLE_IPV4,
-      expectedSuccess: false,
-    });
+    const result = await resolve(HOST, AAAA_FLAGS);
+    Assert.equal(
+      result.status,
+      Cr.NS_ERROR_UNKNOWN_HOST,
+      "cached AAAA stays negative",
+    );
   }
-  // Let any background re-resolution reach the server before we count.
+  // Allow an unintended background refresh to become visible.
   // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
-  await new Promise(resolve => setTimeout(resolve, 500));
+  await new Promise(done => setTimeout(done, 500));
+  const result = await resolve(HOST, AAAA_FLAGS);
+  Assert.equal(
+    result.status,
+    Cr.NS_ERROR_UNKNOWN_HOST,
+    "negative is reused without refreshing",
+  );
 }
 
-// Default behavior: the cached negative is reused without re-resolving.
 add_task(async function default_does_not_refresh_negative_on_use() {
   await primeNegativeAAAA();
+  dnsOverride.addIPOverride(HOST, "::1");
   await useNegativeAAAA(4);
 
+  const fresh = await resolve(
+    HOST,
+    AAAA_FLAGS | Ci.nsIDNSService.RESOLVE_BYPASS_CACHE,
+  );
   Assert.equal(
-    await trrServer.requestCount(HOST, "AAAA"),
-    1,
-    "negative AAAA entry is served from cache without re-resolving on use"
+    fresh.status,
+    Cr.NS_OK,
+    "bypassing the cache obtains the new AAAA",
+  );
+  Assert.equal(
+    fresh.record.QueryInterface(Ci.nsIDNSAddrRecord).getNextAddrAsString(),
+    "::1",
   );
 });
 
-// With the pref set, each use kicks off a background re-resolution again.
 add_task(async function pref_restores_refresh_on_use() {
   Services.prefs.setBoolPref("network.dns.refresh_negative_addr_on_use", true);
   await primeNegativeAAAA();
-  await useNegativeAAAA(4);
+  dnsOverride.addIPOverride(HOST, "::1");
 
-  Assert.greater(
-    await trrServer.requestCount(HOST, "AAAA"),
-    1,
-    "with the pref set, using a negative AAAA entry re-resolves in the background"
+  const cached = await resolve(HOST, AAAA_FLAGS);
+  Assert.equal(
+    cached.status,
+    Cr.NS_ERROR_UNKNOWN_HOST,
+    "first use still serves the cached negative",
   );
-
+  const fresh = await TestUtils.waitForCondition(async () => {
+    const result = await resolve(HOST, AAAA_FLAGS);
+    return result.status === Cr.NS_OK ? result : false;
+  }, "refresh-on-use obtains the newly available AAAA");
+  Assert.equal(
+    fresh.record.QueryInterface(Ci.nsIDNSAddrRecord).getNextAddrAsString(),
+    "::1",
+  );
   Services.prefs.clearUserPref("network.dns.refresh_negative_addr_on_use");
 });
 
-// A total negative (both families negative, e.g. a transient failure) must not
-// be reused; the host must re-resolve on the next use instead.
 add_task(async function total_negative_reresolves_on_use() {
-  const TOTAL = "total-negative.example.com";
-  Services.dns.clearCache(true);
-  await trrServer.execute("global.dns_query_counts = {}");
+  const host = "total-negative.example.com";
+  Services.dns.clearCache();
+  dnsOverride.addIPOverride(host, "N/A");
 
-  // No answers registered: both families resolve negative -> a total failure.
-  let a = await new TRRDNSListener(TOTAL, {
-    flags: Ci.nsIDNSService.RESOLVE_DISABLE_IPV6,
-    expectedSuccess: false,
-  });
-  Assert.equal(a.inStatus, Cr.NS_ERROR_UNKNOWN_HOST, "A lookup is negative");
-  let aaaa = await new TRRDNSListener(TOTAL, {
-    flags: Ci.nsIDNSService.RESOLVE_DISABLE_IPV4,
-    expectedSuccess: false,
-  });
+  const a = await resolve(host, Ci.nsIDNSService.RESOLVE_DISABLE_IPV6);
+  Assert.equal(a.status, Cr.NS_ERROR_UNKNOWN_HOST, "A lookup is negative");
+  const aaaa = await resolve(host, AAAA_FLAGS);
   Assert.equal(
-    aaaa.inStatus,
+    aaaa.status,
     Cr.NS_ERROR_UNKNOWN_HOST,
-    "AAAA lookup is negative"
+    "AAAA lookup is negative",
   );
 
-  // Compare relative counts: a negative lookup also probes the other family.
-  let countBefore = await trrServer.requestCount(TOTAL, "AAAA");
-
-  // The transient failure clears: the host now resolves over AAAA.
-  await trrServer.registerDoHAnswers(TOTAL, "AAAA", {
-    answers: [
-      { name: TOTAL, ttl: 55, type: "AAAA", flush: false, data: "::1" },
-    ],
-  });
-
-  // Must re-resolve (not reuse the total negative) and now succeed.
-  let retry = await new TRRDNSListener(TOTAL, {
-    flags: Ci.nsIDNSService.RESOLVE_DISABLE_IPV4,
-    expectedAnswer: "::1",
-  });
+  dnsOverride.addIPOverride(host, "::1");
+  const retry = await resolve(host, AAAA_FLAGS);
   Assert.equal(
-    retry.inStatus,
+    retry.status,
     Cr.NS_OK,
-    "total-negative host re-resolves and succeeds instead of reusing the negative"
+    "total-negative host re-resolves instead of reusing the negative",
   );
-  Assert.greater(
-    await trrServer.requestCount(TOTAL, "AAAA"),
-    countBefore,
-    "using a total negative re-resolves (a fresh AAAA query runs)"
+  Assert.equal(
+    retry.record.QueryInterface(Ci.nsIDNSAddrRecord).getNextAddrAsString(),
+    "::1",
   );
 });
 
-// An AF_UNSPEC lookup (the ordinary connect path, e.g. DnsAndConnectSocket) is
-// not a Happy Eyeballs per-family lookup, so its negative must be reused from
-// cache rather than re-resolved on every use. Regression test for bug 2052794,
-// where forcing a refresh here made a dead host re-resolve on each connection.
 add_task(async function unspec_negative_is_reused() {
-  const UNSPEC = "unspec-negative.example.com";
-  Services.dns.clearCache(true);
-  await trrServer.execute("global.dns_query_counts = {}");
-
-  // No answers registered: a default (AF_UNSPEC) lookup resolves negative.
-  let first = await new TRRDNSListener(UNSPEC, { expectedSuccess: false });
+  const host = "unspec-negative.example.com";
+  Services.dns.clearCache();
+  dnsOverride.addIPOverride(host, "N/A");
+  const first = await resolve(host);
   Assert.equal(
-    first.inStatus,
+    first.status,
     Cr.NS_ERROR_UNKNOWN_HOST,
-    "default (AF_UNSPEC) lookup is negative"
+    "AF_UNSPEC lookup is negative",
   );
 
-  let aBefore = await trrServer.requestCount(UNSPEC, "A");
-  let aaaaBefore = await trrServer.requestCount(UNSPEC, "AAAA");
-
-  // Repeated default lookups must be served from the cached negative.
+  dnsOverride.addIPOverride(host, "127.0.0.1");
   for (let i = 0; i < 4; i++) {
-    let again = await new TRRDNSListener(UNSPEC, { expectedSuccess: false });
+    const again = await resolve(host);
     Assert.equal(
-      again.inStatus,
+      again.status,
       Cr.NS_ERROR_UNKNOWN_HOST,
-      "default (AF_UNSPEC) lookup stays negative"
+      "AF_UNSPEC lookup reuses its negative",
     );
   }
-  // Let any background re-resolution reach the server before we count.
   // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
-  await new Promise(resolve => setTimeout(resolve, 500));
-
+  await new Promise(done => setTimeout(done, 500));
+  const cached = await resolve(host);
   Assert.equal(
-    await trrServer.requestCount(UNSPEC, "A"),
-    aBefore,
-    "AF_UNSPEC negative is reused without a fresh A query"
+    cached.status,
+    Cr.NS_ERROR_UNKNOWN_HOST,
+    "AF_UNSPEC does not refresh in the background",
+  );
+
+  const fresh = await resolve(host, Ci.nsIDNSService.RESOLVE_BYPASS_CACHE);
+  Assert.equal(
+    fresh.status,
+    Cr.NS_OK,
+    "bypassing the cache obtains the new address",
   );
   Assert.equal(
-    await trrServer.requestCount(UNSPEC, "AAAA"),
-    aaaaBefore,
-    "AF_UNSPEC negative is reused without a fresh AAAA query"
+    fresh.record.QueryInterface(Ci.nsIDNSAddrRecord).getNextAddrAsString(),
+    "127.0.0.1",
   );
 });

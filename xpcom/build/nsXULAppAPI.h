@@ -10,9 +10,6 @@
 #include "mozilla/TimeStamp.h"
 #include "nscore.h"
 
-#if defined(MOZ_WIDGET_ANDROID)
-#  include <jni.h>
-#endif
 
 class JSString;
 class MessageLoop;
@@ -29,36 +26,15 @@ class XREAppData;
 struct BootstrapConfig;
 }  // namespace mozilla
 
-/**
- * A directory service key which provides the platform-correct "application
- * data" directory as follows, where $name and $vendor are as defined above and
- * $vendor is optional:
- *
- * Windows:
- *   HOME = Documents and Settings\$USER\Application Data
- *   UAppData = $HOME[\$vendor]\$name
- *
- * Unix:
- *   HOME = ~
- *   UAppData = $HOME/.[$vendor/]$name
- *
- * Mac:
- *   HOME = ~
- *   UAppData = $HOME/Library/Application Support/$name
- *
- * Note that the "profile" member above will change the value of UAppData as
- * follows:
- *
- * Windows:
- *   UAppData = $HOME\$profile
- *
- * Unix:
- *   UAppData = $HOME/.$profile
- *
- * Mac:
- *   UAppData = $HOME/Library/Application Support/$profile
- */
+/** Application data directory under XDG_DATA_HOME. */
 #define XRE_USER_APP_DATA_DIR "UAppData"
+
+/** User configuration directory under XDG_CONFIG_HOME. */
+#define XRE_USER_APP_CONFIG_DIR "UAppCfg"
+
+/** Internal executables and architecture-independent application resources. */
+#define XRE_APP_LIBEXEC_DIR "XREAppLibExec"
+#define XRE_APP_RESOURCE_DIR "XREAppResources"
 
 /**
  * A directory service key which provides the executable file used to
@@ -105,7 +81,6 @@ struct BootstrapConfig;
  */
 #define XRE_SYS_SHARE_EXTENSION_PARENT_DIR "XRESysSExtPD"
 
-#if defined(XP_UNIX) || defined(XP_MACOSX)
 /**
  * Directory service keys for the system-wide and user-specific
  * directories where native manifests used by the WebExtensions
@@ -113,7 +88,6 @@ struct BootstrapConfig;
  */
 #  define XRE_SYS_NATIVE_MANIFESTS "XRESysNativeManifests"
 #  define XRE_USER_NATIVE_MANIFESTS "XREUserNativeManifests"
-#endif
 
 /**
  * A directory service key which specifies the user system extension
@@ -139,9 +113,8 @@ struct BootstrapConfig;
 #define XRE_ADDON_APP_DIR "XREAddonAppDir"
 
 /**
- * A directory service key which specifies the distribution specific files for
- * the application unique for each user.
- * It's located at /run/user/$UID/<product name>/
+ * A directory service key for per-user runtime files under XDG_RUNTIME_DIR.
+ * Native installations use firefox; Flatpak uses app/org.mozilla.firefox.
  */
 #define XRE_USER_RUNTIME_DIR "XREUserRunTimeDir"
 
@@ -218,6 +191,15 @@ nsresult XRE_GetFileFromPath(const char* aPath, nsIFile** aResult);
  */
 nsresult XRE_GetBinaryPath(nsIFile** aResult);
 
+/** Directory containing the loaded Gecko library. */
+nsresult XRE_GetRuntimeDirectory(nsIFile** aResult);
+
+/** Directory containing internal helper executables. */
+nsresult XRE_GetLibExecDirectory(nsIFile** aResult);
+
+/** Directory containing architecture-independent application data. */
+nsresult XRE_GetResourceDirectory(nsIFile** aResult);
+
 /**
  * Register XPCOM components found in an array of files/directories.
  * This method may be called at any time before or after XRE_main or
@@ -252,9 +234,6 @@ nsresult XRE_ParseAppData(nsIFile* aINIFile, mozilla::XREAppData& aAppData);
 const char* XRE_GeckoProcessTypeToString(GeckoProcessType aProcessType);
 const char* XRE_ChildProcessTypeToAnnotation(GeckoProcessType aProcessType);
 
-#if defined(MOZ_WIDGET_ANDROID)
-void XRE_SetAndroidChildFds(JNIEnv* env, jintArray fds);
-#endif  // defined(MOZ_WIDGET_ANDROID)
 
 nsresult XRE_InitChildProcess(int aArgc, char* aArgv[],
                               const XREChildData* aChildData);

@@ -178,30 +178,6 @@ DEFINE_IPC_SERIALIZER_WITH_FIELDS(
     mozilla::layers::CompositeProcessFencesHolderId, mId);
 
 template <>
-struct ParamTraits<mozilla::layers::GpuProcessAndroidImageReaderId> {
-  typedef mozilla::layers::GpuProcessAndroidImageReaderId paramType;
-
-  static void Write(MessageWriter* writer, const paramType& param) {
-    WriteParam(writer, param.mId);
-  }
-  static bool Read(MessageReader* reader, paramType* result) {
-    return ReadParam(reader, &result->mId);
-  }
-};
-
-template <>
-struct ParamTraits<mozilla::layers::AndroidMediaCodecFrameId> {
-  typedef mozilla::layers::AndroidMediaCodecFrameId paramType;
-
-  static void Write(MessageWriter* writer, const paramType& param) {
-    WriteParam(writer, param.mId);
-  }
-  static bool Read(MessageReader* reader, paramType* result) {
-    return ReadParam(reader, &result->mId);
-  }
-};
-
-template <>
 struct ParamTraits<mozilla::layers::FrameMetrics>
     : BitfieldHelper<mozilla::layers::FrameMetrics> {
   typedef mozilla::layers::FrameMetrics paramType;
@@ -507,8 +483,7 @@ DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::layers::TextureFactoryIdentifier,
                                   mCompositorUseDComp, mUseLayerCompositor,
                                   mUseCompositorWnd, mSupportsTextureBlitting,
                                   mSupportsPartialUploads,
-                                  mSupportsComponentAlpha, mSupportsD3D11NV12,
-                                  mSyncHandle);
+                                  mSupportsComponentAlpha, mSupportsD3D11NV12);
 
 DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::layers::TextureInfo,
                                   mCompositableType, mUsageType, mTextureFlags);

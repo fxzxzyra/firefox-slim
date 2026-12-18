@@ -4,8 +4,6 @@
 
 #include "mozilla/net/ChildDNSService.h"
 
-#include "DNSAdditionalInfo.h"
-#include "TRRService.h"
 #include "mozilla/ClearOnShutdown.h"
 #include "mozilla/StaticPtr.h"
 #include "mozilla/SyncRunnable.h"
@@ -50,12 +48,11 @@ NS_IMPL_ISUPPORTS_INHERITED(ChildDNSService, DNSServiceBase, nsIDNSService,
 ChildDNSService::ChildDNSService() { MOZ_ASSERT(XRE_IsContentProcess()); }
 
 void ChildDNSService::GetDNSRecordHashKey(
-    const nsACString& aHost, const nsACString& aTrrServer, int32_t aPort,
-    uint16_t aType, const OriginAttributes& aOriginAttributes,
+    const nsACString& aHost, int32_t aPort, uint16_t aType,
+    const OriginAttributes& aOriginAttributes,
     nsIDNSService::DNSFlags aFlags, uintptr_t aListenerAddr,
     nsACString& aHashKey) {
   aHashKey.Assign(aHost);
-  aHashKey.Append(aTrrServer);
   aHashKey.AppendInt(aPort);
   aHashKey.AppendInt(aType);
 
@@ -69,7 +66,7 @@ void ChildDNSService::GetDNSRecordHashKey(
 
 nsresult ChildDNSService::AsyncResolveInternal(
     const nsACString& hostname, uint16_t type, nsIDNSService::DNSFlags flags,
-    nsIDNSAdditionalInfo* aInfo, nsIDNSListener* listener,
+    int32_t aPort, nsIDNSListener* listener,
     nsIEventTarget* target_, const OriginAttributes& aOriginAttributes,
     nsICancelable** result) {
   if (XRE_IsContentProcess()) {
@@ -103,15 +100,13 @@ nsresult ChildDNSService::AsyncResolveInternal(
   }
 
   RefPtr<DNSRequestSender> sender = new DNSRequestSender(
-      hostname, DNSAdditionalInfo::URL(aInfo), DNSAdditionalInfo::Port(aInfo),
-      type, aOriginAttributes, flags, listener, target);
+      hostname, aPort, type, aOriginAttributes, flags, listener, target);
   RefPtr<DNSRequestChild> dnsReq = new DNSRequestChild(sender);
 
   {
     MutexAutoLock lock(mPendingRequestsLock);
     nsCString key;
-    GetDNSRecordHashKey(hostname, DNSAdditionalInfo::URL(aInfo),
-                        DNSAdditionalInfo::Port(aInfo), type, aOriginAttributes,
+    GetDNSRecordHashKey(hostname, aPort, type, aOriginAttributes,
                         flags, originalListenerAddr, key);
     mPendingRequests.GetOrInsertNew(key)->AppendElement(sender);
   }
@@ -124,7 +119,7 @@ nsresult ChildDNSService::AsyncResolveInternal(
 
 nsresult ChildDNSService::CancelAsyncResolveInternal(
     const nsACString& aHostname, uint16_t aType, nsIDNSService::DNSFlags aFlags,
-    nsIDNSAdditionalInfo* aInfo, nsIDNSListener* aListener, nsresult aReason,
+    int32_t aPort, nsIDNSListener* aListener, nsresult aReason,
     const OriginAttributes& aOriginAttributes) {
   if (mDisablePrefetch && (aFlags & RESOLVE_SPECULATE)) {
     return NS_ERROR_DNS_LOOKUP_QUEUE_FULL;
@@ -134,8 +129,7 @@ nsresult ChildDNSService::CancelAsyncResolveInternal(
   nsTArray<RefPtr<DNSRequestSender>>* hashEntry;
   nsCString key;
   uintptr_t listenerAddr = reinterpret_cast<uintptr_t>(aListener);
-  GetDNSRecordHashKey(aHostname, DNSAdditionalInfo::URL(aInfo),
-                      DNSAdditionalInfo::Port(aInfo), aType, aOriginAttributes,
+  GetDNSRecordHashKey(aHostname, aPort, aType, aOriginAttributes,
                       aFlags, listenerAddr, key);
   if (mPendingRequests.Get(key, &hashEntry)) {
     // We cancel just one.
@@ -153,7 +147,7 @@ NS_IMETHODIMP
 ChildDNSService::AsyncResolve(const nsACString& hostname,
                               nsIDNSService::ResolveType aType,
                               nsIDNSService::DNSFlags flags,
-                              nsIDNSAdditionalInfo* aInfo,
+                              int32_t aPort,
                               nsIDNSListener* listener, nsIEventTarget* target_,
                               JS::Handle<JS::Value> aOriginAttributes,
                               JSContext* aCx, uint8_t aArgc,
@@ -166,33 +160,25 @@ ChildDNSService::AsyncResolve(const nsACString& hostname,
     }
   }
 
-  return AsyncResolveInternal(hostname, aType, flags, aInfo, listener, target_,
+  return AsyncResolveInternal(hostname, aType, flags, aPort, listener, target_,
                               attrs, result);
 }
 
 NS_IMETHODIMP
 ChildDNSService::AsyncResolveNative(
     const nsACString& hostname, nsIDNSService::ResolveType aType,
-    nsIDNSService::DNSFlags flags, nsIDNSAdditionalInfo* aInfo,
+    nsIDNSService::DNSFlags flags, int32_t aPort,
     nsIDNSListener* listener, nsIEventTarget* target_,
     const OriginAttributes& aOriginAttributes, nsICancelable** result) {
-  return AsyncResolveInternal(hostname, aType, flags, aInfo, listener, target_,
+  return AsyncResolveInternal(hostname, aType, flags, aPort, listener, target_,
                               aOriginAttributes, result);
-}
-
-NS_IMETHODIMP
-ChildDNSService::NewAdditionalInfo(const nsACString& aTrrURL, int32_t aPort,
-                                   nsIDNSAdditionalInfo** aInfo) {
-  RefPtr<DNSAdditionalInfo> res = new DNSAdditionalInfo(aTrrURL, aPort);
-  res.forget(aInfo);
-  return NS_OK;
 }
 
 NS_IMETHODIMP
 ChildDNSService::CancelAsyncResolve(const nsACString& aHostname,
                                     nsIDNSService::ResolveType aType,
                                     nsIDNSService::DNSFlags aFlags,
-                                    nsIDNSAdditionalInfo* aInfo,
+                                    int32_t aPort,
                                     nsIDNSListener* aListener, nsresult aReason,
                                     JS::Handle<JS::Value> aOriginAttributes,
                                     JSContext* aCx, uint8_t aArgc) {
@@ -204,17 +190,17 @@ ChildDNSService::CancelAsyncResolve(const nsACString& aHostname,
     }
   }
 
-  return CancelAsyncResolveInternal(aHostname, aType, aFlags, aInfo, aListener,
+  return CancelAsyncResolveInternal(aHostname, aType, aFlags, aPort, aListener,
                                     aReason, attrs);
 }
 
 NS_IMETHODIMP
 ChildDNSService::CancelAsyncResolveNative(
     const nsACString& aHostname, nsIDNSService::ResolveType aType,
-    nsIDNSService::DNSFlags aFlags, nsIDNSAdditionalInfo* aInfo,
+    nsIDNSService::DNSFlags aFlags, int32_t aPort,
     nsIDNSListener* aListener, nsresult aReason,
     const OriginAttributes& aOriginAttributes) {
-  return CancelAsyncResolveInternal(aHostname, aType, aFlags, aInfo, aListener,
+  return CancelAsyncResolveInternal(aHostname, aType, aFlags, aPort, aListener,
                                     aReason, aOriginAttributes);
 }
 
@@ -237,63 +223,7 @@ ChildDNSService::GetDNSCacheEntries(
 }
 
 NS_IMETHODIMP
-ChildDNSService::ClearCache(bool aTrrToo) { return NS_ERROR_NOT_AVAILABLE; }
-
-NS_IMETHODIMP
-ChildDNSService::ReloadParentalControlEnabled() {
-  return NS_ERROR_NOT_AVAILABLE;
-}
-
-NS_IMETHODIMP
-ChildDNSService::SetDetectedTrrURI(const nsACString& aURI) {
-  return NS_ERROR_NOT_AVAILABLE;
-}
-
-NS_IMETHODIMP
-ChildDNSService::SetHeuristicDetectionResult(nsITRRSkipReason::value aValue) {
-  return NS_ERROR_NOT_IMPLEMENTED;
-}
-
-NS_IMETHODIMP
-ChildDNSService::GetHeuristicDetectionResult(nsITRRSkipReason::value* aValue) {
-  return NS_ERROR_NOT_IMPLEMENTED;
-}
-
-NS_IMETHODIMP
-ChildDNSService::GetTRRSkipReasonName(nsITRRSkipReason::value aValue,
-                                      nsACString& aName) {
-  return mozilla::net::GetTRRSkipReasonName(aValue, aName);
-}
-
-NS_IMETHODIMP
-ChildDNSService::GetCurrentTrrURI(nsACString& aURI) {
-  return NS_ERROR_NOT_AVAILABLE;
-}
-
-NS_IMETHODIMP
-ChildDNSService::GetCurrentTrrMode(nsIDNSService::ResolverMode* aMode) {
-  if (XRE_IsContentProcess()) {
-    *aMode = mTRRMode;
-    return NS_OK;
-  }
-  return NS_ERROR_NOT_AVAILABLE;
-}
-
-void ChildDNSService::SetTRRModeInChild(
-    nsIDNSService::ResolverMode mode,
-    nsIDNSService::ResolverMode modeFromPref) {
-  if (!XRE_IsContentProcess()) {
-    MOZ_ASSERT(false, "Why are we calling this?");
-    return;
-  }
-  mTRRMode = mode;
-  TRRService::SetCurrentTRRMode(modeFromPref);
-}
-
-NS_IMETHODIMP
-ChildDNSService::GetCurrentTrrConfirmationState(uint32_t* aConfirmationState) {
-  return NS_ERROR_NOT_AVAILABLE;
-}
+ChildDNSService::ClearCache() { return NS_ERROR_NOT_AVAILABLE; }
 
 NS_IMETHODIMP
 ChildDNSService::GetMyHostName(nsACString& result) {
@@ -315,8 +245,7 @@ void ChildDNSService::NotifyRequestDone(DNSRequestSender* aDnsRequest) {
   MutexAutoLock lock(mPendingRequestsLock);
 
   nsCString key;
-  GetDNSRecordHashKey(aDnsRequest->mHost, aDnsRequest->mTrrServer,
-                      aDnsRequest->mPort, aDnsRequest->mType,
+  GetDNSRecordHashKey(aDnsRequest->mHost, aDnsRequest->mPort, aDnsRequest->mType,
                       aDnsRequest->mOriginAttributes, originalFlags,
                       originalListenerAddr, key);
 
@@ -338,6 +267,7 @@ void ChildDNSService::NotifyRequestDone(DNSRequestSender* aDnsRequest) {
 //-----------------------------------------------------------------------------
 
 nsresult ChildDNSService::Init() {
+  NeckoChild::InitNeckoChild();
   ReadPrefs(nullptr);
 
   nsCOMPtr<nsIPrefBranch> prefs = do_GetService(NS_PREFSERVICE_CONTRACTID);
@@ -392,39 +322,6 @@ ChildDNSService::Observe(nsISupports* subject, const char* topic,
     ReadPrefs(NS_ConvertUTF16toUTF8(data).get());
   }
   return NS_OK;
-}
-
-void ChildDNSService::SetTRRDomain(const nsACString& aTRRDomain) {
-  mTRRDomain = aTRRDomain;
-  TRRService::SetProviderDomain(aTRRDomain);
-}
-
-nsresult ChildDNSService::GetTRRDomainKey(nsACString& aTRRDomain) {
-  aTRRDomain = TRRService::ProviderKey();
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-ChildDNSService::GetTrrDomain(nsACString& aTRRDomain) {
-  aTRRDomain = mTRRDomain;
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-ChildDNSService::GetLastConfirmationStatus(nsresult* aConfirmationStatus) {
-  *aConfirmationStatus = NS_OK;
-  return NS_OK;
-}
-
-NS_IMETHODIMP ChildDNSService::GetLastConfirmationSkipReason(
-    TRRSkippedReason* aSkipReason) {
-  *aSkipReason = nsITRRSkipReason::TRR_UNSET;
-  return NS_OK;
-}
-
-NS_IMETHODIMP ChildDNSService::SetHttp3FirstForServer(const nsACString& aServer,
-                                                      bool aEnabled) {
-  return NS_ERROR_NOT_IMPLEMENTED;
 }
 
 }  // namespace net

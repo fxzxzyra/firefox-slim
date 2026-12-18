@@ -2,11 +2,6 @@
    http://creativecommons.org/publicdomain/zero/1.0/ */
 
 add_task(async function () {
-  await SpecialPowers.pushPrefEnv({
-    // Ensure we can wait for about:newtab to load.
-    set: [["browser.newtab.preload", false]],
-  });
-
   const tab1 = await addTab();
   const tab2 = await addTab();
   const tab3 = await addTab();

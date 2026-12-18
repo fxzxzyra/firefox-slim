@@ -7,15 +7,6 @@
 
 #include "chrome/common/ipc_message_utils.h"
 
-#ifdef XP_DARWIN
-#  include "mozilla/UniquePtrExtensions.h"
-
-template <typename T>
-class CFTypeRefPtr;
-struct __IOSurface;
-typedef __IOSurface* IOSurfaceRef;
-#endif
-
 // This header file defines an IOSurface struct.
 //
 // It is a separate file for the following reasons:
@@ -29,16 +20,7 @@ namespace mozilla::layers {
 // The IPC descriptor for an IOSurface.
 // As long as the port is alive, the IOSurface is automatically marked as "in
 // use", including while the port is in IPC transit.
-struct IOSurfacePort {
-#ifdef XP_DARWIN
-  UniqueMachSendRight mPort;
-
-  CFTypeRefPtr<IOSurfaceRef> GetSurface() const;
-  static IOSurfacePort FromSurface(const CFTypeRefPtr<IOSurfaceRef>& aSurface);
-
-  bool operator==(const IOSurfacePort& aOther) const;
-#endif
-};
+struct IOSurfacePort {};
 
 }  // namespace mozilla::layers
 
@@ -48,18 +30,8 @@ template <>
 struct ParamTraits<mozilla::layers::IOSurfacePort> {
   using paramType = mozilla::layers::IOSurfacePort;
 
-  static void Write(MessageWriter* writer, paramType&& param) {
-#ifdef XP_DARWIN
-    WriteParam(writer, std::move(param.mPort));
-#endif
-  }
-  static bool Read(MessageReader* reader, paramType* result) {
-#ifdef XP_DARWIN
-    return ReadParam(reader, &result->mPort);
-#else
-    return true;
-#endif
-  }
+  static void Write(MessageWriter* writer, paramType&& param) {}
+  static bool Read(MessageReader* reader, paramType* result) { return true; }
 };
 
 }  // namespace IPC

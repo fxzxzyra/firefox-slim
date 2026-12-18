@@ -2,16 +2,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-#[cfg(any(target_os = "android", target_os = "linux"))]
 use crate::platform::linux::{set_socket_cloexec, set_socket_default_flags};
-#[cfg(target_os = "macos")]
-use crate::platform::macos::{set_socket_cloexec, set_socket_default_flags};
 use crate::{
     errors::IPCError,
     ignore_eintr,
     messages::{self, Message},
     platform::PlatformError,
-    ProcessHandle, IO_TIMEOUT,
+    IO_TIMEOUT,
 };
 
 use nix::{
@@ -78,8 +75,6 @@ impl IPCConnector {
     pub unsafe fn from_raw_connector(connector: RawIPCConnector) -> Result<IPCConnector, IPCError> {
         IPCConnector::from_fd(OwnedFd::from_raw_fd(connector.socket))
     }
-
-    pub fn set_process(&mut self, _process: ProcessHandle) {}
 
     /// Serialize this connector into a string that can be passed on the
     /// command-line to a child process. This only works for newly

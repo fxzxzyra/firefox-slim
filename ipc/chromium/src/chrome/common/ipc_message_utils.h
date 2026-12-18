@@ -29,9 +29,6 @@
 #include "mozilla/CheckedInt.h"
 #include "mozilla/ipc/SharedMemoryMapping.h"
 
-#if defined(XP_WIN)
-#  include <windows.h>
-#endif
 
 template <typename T>
 class RefPtr;
@@ -126,15 +123,6 @@ class MOZ_STACK_CLASS MessageWriter final {
     message_.WritePort(std::move(port));
   }
 
-#if defined(XP_DARWIN)
-  bool WriteMachSendRight(mozilla::UniqueMachSendRight port) {
-    return message_.WriteMachSendRight(std::move(port));
-  }
-
-  bool WriteMachReceiveRight(mozilla::UniqueMachReceiveRight port) {
-    return message_.WriteMachReceiveRight(std::move(port));
-  }
-#endif
 
   void FatalError(const char* aErrorMsg) const {
     mozilla::ipc::PickleFatalError(aErrorMsg, actor_);
@@ -224,16 +212,6 @@ class MOZ_STACK_CLASS MessageReader final {
     return message_.ConsumePort(&iter_, port);
   }
 
-#if defined(XP_DARWIN)
-  [[nodiscard]] bool ConsumeMachSendRight(mozilla::UniqueMachSendRight* port) {
-    return message_.ConsumeMachSendRight(&iter_, port);
-  }
-
-  [[nodiscard]] bool ConsumeMachReceiveRight(
-      mozilla::UniqueMachReceiveRight* port) {
-    return message_.ConsumeMachReceiveRight(&iter_, port);
-  }
-#endif
 
   void FatalError(const char* aErrorMsg) const {
     mozilla::ipc::PickleFatalError(aErrorMsg, actor_);
@@ -1254,31 +1232,6 @@ struct ParamTraitsStd<std::bitset<N>> {
 template <class P>
 struct ParamTraitsWindows : ParamTraitsStd<P> {};
 
-#if defined(XP_WIN)
-template <>
-struct ParamTraitsWindows<HANDLE> {
-  static_assert(sizeof(HANDLE) == sizeof(intptr_t), "Wrong size for HANDLE?");
-
-  static void Write(MessageWriter* writer, HANDLE p) {
-    writer->WriteIntPtr(reinterpret_cast<intptr_t>(p));
-  }
-  static bool Read(MessageReader* reader, HANDLE* r) {
-    return reader->ReadIntPtr(reinterpret_cast<intptr_t*>(r));
-  }
-};
-
-template <>
-struct ParamTraitsWindows<HWND> {
-  static_assert(sizeof(HWND) == sizeof(intptr_t), "Wrong size for HWND?");
-
-  static void Write(MessageWriter* writer, HWND p) {
-    writer->WriteIntPtr(reinterpret_cast<intptr_t>(p));
-  }
-  static bool Read(MessageReader* reader, HWND* r) {
-    return reader->ReadIntPtr(reinterpret_cast<intptr_t*>(r));
-  }
-};
-#endif  // defined(XP_WIN)
 
 // Various ipc/chromium types.
 
@@ -1328,93 +1281,6 @@ struct ParamTraitsIPC<mozilla::UniqueFileHandle> {
   }
 };
 
-#if defined(XP_DARWIN)
-// `UniqueMachSendRight` may be serialized over IPC channels. On the receiving
-// side, the UniqueMachSendRight is the local name of the right which was
-// transmitted.
-//
-// When sending a UniqueMachSendRight, the right must be valid at the time of
-// transmission. As transmission is asynchronous, this requires passing
-// ownership of the handle to IPC.
-//
-// A UniqueMachSendRight may only be read once. After it has been read once, it
-// will be consumed, and future reads will return an invalid right.
-template <>
-struct ParamTraitsIPC<mozilla::UniqueMachSendRight> {
-  typedef mozilla::UniqueMachSendRight param_type;
-  static void Write(MessageWriter* writer, param_type&& p) {
-    const bool valid = p != nullptr;
-    WriteParam(writer, valid);
-    if (valid) {
-      if (!writer->WriteMachSendRight(std::move(p))) {
-        writer->FatalError("Too many mach send rights for one message!");
-        NOTREACHED() << "Too many mach send rights for one message!";
-      }
-    }
-  }
-  static bool Read(MessageReader* reader, param_type* r) {
-    bool valid;
-    if (!ReadParam(reader, &valid)) {
-      reader->FatalError("Error reading mach send right validity");
-      return false;
-    }
-
-    if (!valid) {
-      *r = nullptr;
-      return true;
-    }
-
-    if (!reader->ConsumeMachSendRight(r)) {
-      reader->FatalError("Mach send right not found in message!");
-      return false;
-    }
-    return true;
-  }
-};
-
-// `UniqueMachReceiveRight` may be serialized over IPC channels. On the
-// receiving side, the UniqueMachReceiveRight is the local name of the right
-// which was transmitted.
-//
-// When sending a UniqueMachReceiveRight, the right must be valid at the time of
-// transmission. As transmission is asynchronous, this requires passing
-// ownership of the handle to IPC.
-//
-// A UniqueMachReceiveRight may only be read once. After it has been read once,
-// it will be consumed, and future reads will return an invalid right.
-template <>
-struct ParamTraitsIPC<mozilla::UniqueMachReceiveRight> {
-  typedef mozilla::UniqueMachReceiveRight param_type;
-  static void Write(MessageWriter* writer, param_type&& p) {
-    const bool valid = p != nullptr;
-    WriteParam(writer, valid);
-    if (valid) {
-      if (!writer->WriteMachReceiveRight(std::move(p))) {
-        writer->FatalError("Too many mach receive rights for one message!");
-        NOTREACHED() << "Too many mach receive rights for one message!";
-      }
-    }
-  }
-  static bool Read(MessageReader* reader, param_type* r) {
-    bool valid;
-    if (!ReadParam(reader, &valid)) {
-      reader->FatalError("Error reading mach receive right validity");
-      return false;
-    }
-
-    if (!valid) {
-      *r = nullptr;
-      return true;
-    }
-
-    if (!reader->ConsumeMachReceiveRight(r)) {
-      reader->FatalError("Mach receive right not found in message!");
-      return false;
-    }
-    return true;
-  }
-};
-#endif
 
 // Mozilla-specific types.
 

@@ -572,35 +572,6 @@ HTMLInputElement::nsFilePickerShownCallback::Done(
 
   if (StaticPrefs::dom_webkitBlink_dirPicker_enabled() &&
       mInput->HasAttr(nsGkAtoms::webkitdirectory)) {
-#ifdef MOZ_WIDGET_ANDROID
-    // Android 13 or later cannot enumerate files into user directory due to
-    // no permission. So we store file list into file picker.
-    FallibleTArray<RefPtr<BlobImpl>> filesInWebKitDirectory;
-
-    nsCOMPtr<nsISimpleEnumerator> iter;
-    if (NS_SUCCEEDED(
-            mFilePicker->GetDomFilesInWebKitDirectory(getter_AddRefs(iter))) &&
-        iter) {
-      nsCOMPtr<nsISupports> supports;
-
-      bool loop = true;
-      while (NS_SUCCEEDED(iter->HasMoreElements(&loop)) && loop) {
-        iter->GetNext(getter_AddRefs(supports));
-        if (supports) {
-          RefPtr<BlobImpl> file = static_cast<File*>(supports.get())->Impl();
-          MOZ_ASSERT(file);
-          if (!filesInWebKitDirectory.AppendElement(file, fallible)) {
-            return nsresult::NS_ERROR_OUT_OF_MEMORY;
-          }
-        }
-      }
-    }
-
-    if (!filesInWebKitDirectory.IsEmpty()) {
-      dispatchChangeEventCallback->Callback(NS_OK, filesInWebKitDirectory);
-      return NS_OK;
-    }
-#endif
 
     ErrorResult error;
     GetFilesHelper* helper = mInput->GetOrCreateGetFilesHelper(true, error);
@@ -875,12 +846,10 @@ nsresult HTMLInputElement::InitColorPicker() {
   // NOTE(krosylight): Android doesn't support HTML widgets. We can modify
   // GeckoView to handle MozOpenColorPicker and let it keep using its current
   // picker, but for now this is ok.
-#ifndef ANDROID
   if (StaticPrefs::dom_forms_html_color_picker_enabled()) {
     OpenColorPicker();
     return NS_OK;
   }
-#endif
 
   // Get Loc title
   nsAutoString title;
@@ -1587,12 +1556,6 @@ void HTMLInputElement::BeforeSetForm(HTMLFormElement* aForm, bool aBindToTree) {
     RemoveFromRadioGroup();
   }
 
-#ifdef MOZ_PASSWORD_MANAGER
-  // Dispatch event when <input> @form is set
-  if (!aBindToTree) {
-    MaybeDispatchLoginManagerEvents(aForm);
-  }
-#endif
 }
 
 void HTMLInputElement::AfterClearForm(bool aUnbindOrDelete) {
@@ -3238,7 +3201,6 @@ void HTMLInputElement::SetCheckedInternal(bool aChecked, bool aNotify,
   }
 }
 
-#if !defined(ANDROID) && !defined(XP_MACOSX)
 bool HTMLInputElement::IsNodeApzAwareInternal() const {
   // Tell APZC we may handle mouse wheel event and do preventDefault when input
   // type is number.
@@ -3246,7 +3208,6 @@ bool HTMLInputElement::IsNodeApzAwareInternal() const {
          mType == FormControlType::InputRange ||
          nsINode::IsNodeApzAwareInternal();
 }
-#endif
 
 bool HTMLInputElement::IsInteractiveHTMLContent() const {
   return mType != FormControlType::InputHidden ||
@@ -3789,13 +3750,11 @@ static bool IgnoreInputEventWithModifier(const WidgetInputEvent& aEvent,
                                          bool ignoreControl) {
   return (ignoreControl && aEvent.IsControl()) ||
          aEvent.IsAltGraph()
-#if defined(XP_WIN) || defined(MOZ_WIDGET_GTK)
          // Meta key is the Windows Logo key on Windows and Linux which may
          // assign some special meaning for the events while it's pressed.
          // On the other hand, it's a normal modifier in macOS and Android.
          // Therefore, We should ignore it only in Win/Linux.
          || aEvent.IsMeta()
-#endif
          || aEvent.IsFn();
 }
 
@@ -4563,9 +4522,6 @@ nsresult HTMLInputElement::BindToTree(BindContext& aContext, nsINode& aParent) {
     SetupShadowTree(/* aNotify = */ false);
   }
 
-#ifdef MOZ_PASSWORD_MANAGER
-  MaybeDispatchLoginManagerEvents(mForm);
-#endif
 
   return rv;
 }
@@ -4612,77 +4568,8 @@ ShadowRoot* HTMLInputElement::CreateShadowTreeFromLayoutIfNeeded() {
   return GetShadowRoot();
 }
 
-#ifdef MOZ_PASSWORD_MANAGER
-void HTMLInputElement::MaybeDispatchLoginManagerEvents(HTMLFormElement* aForm) {
-  // Don't dispatch the event if the <input> is disconnected
-  // or belongs to a disconnected form
-  if (!IsInComposedDoc()) {
-    return;
-  }
-
-  nsString eventType;
-  EventTarget* target = nullptr;
-
-  if (mType == FormControlType::InputPassword) {
-    // Don't fire another event if we have a pending event.
-    if (aForm && aForm->mHasPendingPasswordEvent) {
-      return;
-    }
-
-    // TODO(Bug 1864404): Use one event for formless and form inputs.
-    eventType = aForm ? u"DOMFormHasPassword"_ns : u"DOMInputPasswordAdded"_ns;
-
-    if (aForm) {
-      target = aForm;
-      aForm->mHasPendingPasswordEvent = true;
-    } else {
-      target = this;
-    }
-
-  } else if (mType == FormControlType::InputEmail ||
-             mType == FormControlType::InputText) {
-    // Don't fire a username event if:
-    // - we have a pending event
-    // - username only forms are not supported
-    // fire event if we have a username field without a form with the
-    // autcomplete value of username
-
-    if (!StaticPrefs::signon_usernameOnlyForm_enabled()) {
-      return;
-    }
-
-    if (aForm) {
-      if (aForm->mHasPendingPossibleUsernameEvent) {
-        return;
-      }
-      aForm->mHasPendingPossibleUsernameEvent = true;
-      target = aForm;
-    } else {
-      nsAutoString autocompleteValue;
-      GetAutocomplete(autocompleteValue);
-      if (!autocompleteValue.EqualsASCII("username") &&
-          !autocompleteValue.EqualsASCII("webauthn")) {
-        return;
-      }
-      target = GetComposedDoc();
-    }
-    eventType = u"DOMPossibleUsernameInputAdded"_ns;
-  } else {
-    return;
-  }
-
-  RefPtr<AsyncEventDispatcher> dispatcher = new AsyncEventDispatcher(
-      target, eventType, CanBubble::eYes, ChromeOnlyDispatch::eYes);
-  dispatcher->PostDOMEvent();
-}
-#endif
 
 void HTMLInputElement::UnbindFromTree(UnbindContext& aContext) {
-#ifdef MOZ_CREDENTIAL_STORAGE
-  if (mType == FormControlType::InputPassword) {
-    MaybeFireInputPasswordRemoved();
-  }
-#endif
 
   // If we have a form and are unbound from it,
   // nsGenericHTMLFormControlElementWithState::UnbindFromTree() will unset the
@@ -4950,9 +4837,6 @@ void HTMLInputElement::HandleTypeChange(FormControlType aNewType,
     }
   }
 
-#ifdef MOZ_PASSWORD_MANAGER
-  MaybeDispatchLoginManagerEvents(mForm);
-#endif
 
   if (IsInComposedDoc()) {
     if (mDoneCreating) {
@@ -6123,12 +6007,10 @@ void HTMLInputElement::ShowPicker(ErrorResult& aRv) {
 }
 
 void HTMLInputElement::UpdateApzAwareFlag() {
-#if !defined(ANDROID) && !defined(XP_MACOSX)
   if (mType == FormControlType::InputNumber ||
       mType == FormControlType::InputRange) {
     SetMayBeApzAware();
   }
-#endif
 }
 
 nsresult HTMLInputElement::SetDefaultValueAsValue() {
@@ -6774,7 +6656,7 @@ HTMLInputElement::ValueModeType HTMLInputElement::GetValueMode() const {
     default:
       MOZ_ASSERT_UNREACHABLE("Unexpected input type in GetValueMode()");
       return VALUE_MODE_VALUE;
-#else   // DEBUG
+#else
     default:
       return VALUE_MODE_VALUE;
 #endif  // DEBUG
@@ -6816,7 +6698,7 @@ bool HTMLInputElement::DoesRequiredApply() const {
     default:
       MOZ_ASSERT_UNREACHABLE("Unexpected input type in DoesRequiredApply()");
       return true;
-#else   // DEBUG
+#else
     default:
       return true;
 #endif  // DEBUG
@@ -6860,7 +6742,7 @@ bool HTMLInputElement::DoesMinMaxApply() const {
     default:
       MOZ_ASSERT_UNREACHABLE("Unexpected input type in DoesMinMaxApply()");
       return false;
-#else   // DEBUG
+#else
     default:
       return false;
 #endif  // DEBUG
@@ -6898,7 +6780,7 @@ bool HTMLInputElement::DoesAutocompleteApply() const {
       MOZ_ASSERT_UNREACHABLE(
           "Unexpected input type in DoesAutocompleteApply()");
       return false;
-#else   // DEBUG
+#else
     default:
       return false;
 #endif  // DEBUG
@@ -7677,29 +7559,6 @@ already_AddRefed<NodeList> HTMLInputElement::GetLabelsInternal() {
   return nsGenericHTMLElement::LabelsInternal();
 }
 
-#ifdef MOZ_CREDENTIAL_STORAGE
-void HTMLInputElement::MaybeFireInputPasswordRemoved() {
-  // We want this event to be fired only when the password field is removed
-  // from the DOM tree, not when it is released (ex, tab is closed). So don't
-  // fire an event when the password input field doesn't have a docshell.
-  Document* doc = GetComposedDoc();
-  nsIDocShell* container = doc ? doc->GetDocShell() : nullptr;
-  if (!container) {
-    return;
-  }
-
-  // Right now, only the password manager listens to the event and only listen
-  // to it under certain circumstances. So don't fire this event unless
-  // necessary.
-  if (!doc->ShouldNotifyFormOrPasswordRemoved()) {
-    return;
-  }
-
-  AsyncEventDispatcher::RunDOMEventWhenSafe(
-      *this, u"DOMInputPasswordRemoved"_ns, CanBubble::eNo,
-      ChromeOnlyDispatch::eYes);
-}
-#endif
 
 void HTMLInputElement::UpdateRadioGroupState() {
   VisitGroup([](HTMLInputElement* aRadio) {

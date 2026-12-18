@@ -79,29 +79,6 @@ function loadTestSubscript(filePath) {
   Services.scriptloader.loadSubScript(new URL(filePath, gTestPath).href, this);
 }
 
-// Ensure when we turn off topsites in the next few lines,
-// we don't hit any remote endpoints.
-Services.prefs
-  .getDefaultBranch("browser.newtabpage.activity-stream.")
-  .setStringPref("discoverystream.endpointSpocsClear", "");
-// Leaving Top Sites enabled during these tests would create site screenshots
-// and update pinned Top Sites unnecessarily.
-Services.prefs
-  .getDefaultBranch("browser.newtabpage.activity-stream.")
-  .setBoolPref("feeds.topsites", false);
-Services.prefs
-  .getDefaultBranch("browser.newtabpage.activity-stream.")
-  .setBoolPref("feeds.system.topsites", false);
-
-{
-  // Touch the recipeParentPromise lazy getter so we don't get
-  // `this._recipeManager is undefined` errors during tests.
-  const { LoginManagerParent } = ChromeUtils.importESModule(
-    "resource://gre/modules/LoginManagerParent.sys.mjs"
-  );
-  void LoginManagerParent.recipeParentPromise;
-}
-
 // Persistent Listener test functionality
 const { assertPersistentListeners } = ExtensionTestUtils.testAssertions;
 

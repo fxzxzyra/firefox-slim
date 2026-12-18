@@ -9,25 +9,14 @@ DEFINES['VR_API_PUBLIC'] = True
 # Windows.h wrappers conflict with internal methods in openvr
 DEFINES['MOZ_DISABLE_WINDOWS_WRAPPER'] = True
 
-if CONFIG['OS_ARCH'] == 'WINNT':
-    if CONFIG['HAVE_64BIT_BUILD']:
-        DEFINES['WIN64'] = True
-    else:
-        DEFINES['WIN32'] = True
 
-if CONFIG['OS_ARCH'] == 'Darwin':
-    DEFINES['POSIX'] = True
-    DEFINES['OSX'] = True
-    if CONFIG['CC_TYPE'] in ('clang', 'gcc'):
-        CXXFLAGS += ['-xobjective-c++']
 
-if CONFIG['OS_ARCH'] == 'Linux':
-    DEFINES['POSIX'] = True
-    DEFINES['LINUX'] = True
-    if CONFIG['HAVE_64BIT_BUILD']:
-        DEFINES['LINUX64'] = True
-    else:
-        DEFINES['LINUX32'] = True
+DEFINES['POSIX'] = True
+DEFINES['LINUX'] = True
+if CONFIG['HAVE_64BIT_BUILD']:
+    DEFINES['LINUX64'] = True
+else:
+    DEFINES['LINUX32'] = True
 
 LOCAL_INCLUDES += [
     '/toolkit/components/jsoncpp/include',

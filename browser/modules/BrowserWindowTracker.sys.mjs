@@ -19,8 +19,7 @@ XPCOMUtils.defineLazyServiceGetters(lazy, {
 });
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  AIWindow:
-    "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
+
   HomePage: "resource:///modules/HomePage.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
 });
@@ -345,9 +344,7 @@ export const BrowserWindowTracker = {
       fission = undefined,
     } = options;
 
-    if (AppConstants.MOZ_ML) {
-      args = lazy.AIWindow.handleAIWindowOptions(options);
-    }
+
 
     let windowFeatures = "chrome,dialog=no";
     if (all) {

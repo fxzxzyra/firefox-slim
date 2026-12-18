@@ -20,13 +20,12 @@ struct Nothing;
 namespace net {
   struct SVCB;
   using TypeRecordResultType =
-    Variant<Nothing, CopyableTArray<nsCString>, CopyableTArray<SVCB>>;
+    Variant<Nothing, CopyableTArray<SVCB>>;
 }
 }
 
 %}
 
-[ref] native CStringArrayRef(CopyableTArray<nsCString>);
 native TypeResult(mozilla::net::TypeRecordResultType);
 
 native MaybePort(mozilla::Maybe<uint16_t>);
@@ -48,17 +47,6 @@ interface nsIDNSByTypeRecord : nsIDNSRecord
    * revalidate the answer with a cache-bypassing lookup (Optimistic DNS).
    */
   readonly attribute boolean fromStaleCache;
-};
-
-[scriptable, builtinclass, uuid(2a71750d-cb21-45f1-9e1c-666d18dd7645)]
-interface nsIDNSTXTRecord : nsISupports
-{
-  [noscript] CStringArrayRef getRecords();
-
-  /*
-   * Return concatenated strings.
-   */
-  ACString getRecordsAsOneString();
 };
 
 [scriptable, uuid(2979ceaa-9c7e-49de-84b8-ea81c16aebf1)]
@@ -95,11 +83,6 @@ interface nsISVCParamIPv6Hint : nsISupports {
   readonly attribute Array<nsINetAddr> ipv6Hint;
 };
 
-[scriptable, uuid(bdcef040-452e-11eb-b378-0242ac130002)]
-interface nsISVCParamODoHConfig : nsISupports {
-  readonly attribute ACString ODoHConfig;
-};
-
 [scriptable, builtinclass, uuid(a4da5645-2160-4439-bd11-540a2d26c989)]
 interface nsISVCBRecord : nsISupports {
   readonly attribute uint16_t priority;
@@ -108,7 +91,6 @@ interface nsISVCBRecord : nsISupports {
   [noscript, nostdcall, notxpcom] readonly attribute MaybeAlpnTuple alpn;
   readonly attribute ACString selectedAlpn;
   readonly attribute ACString echConfig;
-  readonly attribute ACString ODoHConfig;
   readonly attribute boolean hasIPHintAddress;
   readonly attribute Array<nsISVCParam> values;
 };
@@ -135,11 +117,6 @@ interface nsIDNSHTTPSSVCRecord : nsISupports
    * Returns the ttl of this record.
    */
   readonly attribute uint32_t ttl;
-
-  /**
-   * Record retreived with TRR.
-   */
-  boolean IsTRR();
 
   Array<nsISVCBRecord> GetAllRecordsWithEchConfig(in boolean aNoHttp2,
                                                   in boolean aNoHttp3,

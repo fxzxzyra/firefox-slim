@@ -20,9 +20,7 @@ class TextureHost;
 
 namespace webgpu {
 
-class SharedTextureD3D11;
 class SharedTextureDMABuf;
-class SharedTextureMacIOSurface;
 class WebGPUParent;
 
 // A texture is created and owned by Gecko but is shared with the WebGPU
@@ -45,12 +43,6 @@ class SharedTexture {
   virtual FrontBufferSnapshot GetSnapshot() { return {}; }
 
   virtual SharedTextureDMABuf* AsSharedTextureDMABuf() { return nullptr; }
-
-  virtual SharedTextureMacIOSurface* AsSharedTextureMacIOSurface() {
-    return nullptr;
-  }
-
-  virtual SharedTextureD3D11* AsSharedTextureD3D11() { return nullptr; }
 
   gfx::IntSize GetSize() { return gfx::IntSize(mWidth, mHeight); }
 

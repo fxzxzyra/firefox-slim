@@ -1,6 +1,4 @@
 #include "HostRecordQueue.h"
-#include "TRR.h"
-#include "TRRQuery.h"
 #include "gtest/gtest.h"
 
 using namespace mozilla;
@@ -38,7 +36,7 @@ class HostRecordQueueTest : public ::testing::Test {
 static RefPtr<nsHostRecord> CreateAndInsertMockRecord(
     nsRefPtrHashtable<nsGenericHashKey<nsHostKey>, nsHostRecord>& aDB,
     const char* hostName) {
-  nsHostKey key(nsCString(hostName), ""_ns, 0,
+  nsHostKey key(nsCString(hostName), 0,
                 nsIDNSService::RESOLVE_DEFAULT_FLAGS, 0, false, ""_ns);
   return aDB.LookupOrInsertWith(key, [&] { return new MockHostRecord(key); });
 }

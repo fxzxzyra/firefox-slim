@@ -42,7 +42,7 @@ support-files = [ "send.js" ]
 ["browser_send_more_info.js"]
 support-files = [
   "send_more_info.js",
-  "../../../../../toolkit/components/gfx/content/videotest.mp4",
+  "videotest.mp4",
 ]
 
 ["browser_tab_key_order.js"]
@@ -54,5 +54,5 @@ support-files = [
 ["browser_webcompat.com_fallback.js"]
 support-files = [
   "send_more_info.js",
-  "../../../../../toolkit/components/gfx/content/videotest.mp4",
+  "videotest.mp4",
 ]

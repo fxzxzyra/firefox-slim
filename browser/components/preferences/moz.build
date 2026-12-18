@@ -5,7 +5,6 @@
 DIRS += ["dialogs"]
 
 BROWSER_CHROME_MANIFESTS += [
-    "tests/aiFeatures/browser.toml",
     "tests/applications/browser.toml",
     "tests/browser.toml",
     "tests/credentials/browser.toml",
@@ -22,7 +21,6 @@ BROWSER_CHROME_MANIFESTS += [
     "tests/searchResults/browser.toml",
     "tests/security/browser.toml",
     "tests/siteData/browser.toml",
-    "tests/sync/browser.toml",
     "tests/telemetry/browser.toml",
 ]
 MOCHITEST_CHROME_MANIFESTS += ["tests/chrome/chrome.toml"]
@@ -30,8 +28,7 @@ MOCHITEST_CHROME_MANIFESTS += ["tests/chrome/chrome.toml"]
 for var in ("MOZ_APP_NAME", "MOZ_MACBUNDLE_NAME"):
     DEFINES[var] = CONFIG[var]
 
-if CONFIG["MOZ_WIDGET_TOOLKIT"] in ("windows", "gtk", "cocoa"):
-    DEFINES["HAVE_SHELL_SERVICE"] = 1
+DEFINES["HAVE_SHELL_SERVICE"] = 1
 
 if CONFIG["MOZ_UPDATE_AGENT"]:
     DEFINES["MOZ_UPDATE_AGENT"] = True
@@ -40,6 +37,3 @@ JAR_MANIFESTS += ["jar.mn"]
 
 with Files("**"):
     BUG_COMPONENT = ("Firefox", "Settings UI")
-
-if CONFIG["MOZ_MORE_FROM_MOZILLA"]:
-    BROWSER_CHROME_MANIFESTS += ["tests/moreFromMozilla/browser.toml"]

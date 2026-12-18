@@ -48,8 +48,6 @@
 namespace mozilla {
 namespace net {
 
-extern const nsCString& TRRProviderKey();
-
 Http2StreamQueueManager::StreamQueue& Http2StreamQueueManager::GetQueue(
     Http2StreamQueueType aType) {
   switch (aType) {
@@ -218,8 +216,7 @@ Http2Session::Http2Session(nsISocketTransport* aSocketTransport,
       mOriginFrameActivated(false),
       mCntActivated(0),
       mTlsHandshakeFinished(false),
-      mPeerFailedHandshake(false),
-      mTrrStreams(0) {
+      mPeerFailedHandshake(false) {
   MOZ_ASSERT(OnSocketThread(), "not on socket thread");
 
   static uint64_t sSerial;
@@ -292,11 +289,6 @@ Http2Session::~Http2Session() {
 
   Shutdown(NS_OK);
 
-  if (mTrrStreams) {
-    mozilla::glean::networking::trr_request_count_per_conn
-        .Get(nsPrintfCString("%s_h2", mTrrHost.get()))
-        .Add(static_cast<int32_t>(mTrrStreams));
-  }
   glean::spdy::parallel_streams.AccumulateSingleSample(mConcurrentHighWater);
   glean::spdy::request_per_conn.AccumulateSingleSample(mCntActivated);
   glean::spdy::server_initiated_streams.AccumulateSingleSample(
@@ -462,9 +454,7 @@ uint32_t Http2Session::ReadTimeoutTick(PRIntervalTime now) {
   }
 
   if (mPingSentEpoch) {
-    bool isTrr = (mTrrStreams > 0);
-    uint32_t pingTimeout = isTrr ? StaticPrefs::network_trr_ping_timeout()
-                                 : gHttpHandler->SpdyPingTimeout();
+    uint32_t pingTimeout = gHttpHandler->SpdyPingTimeout();
     LOG3(
         ("Http2Session::ReadTimeoutTick %p handle outstanding ping, "
          "timeout=%d\n",
@@ -475,19 +465,7 @@ uint32_t Http2Session::ReadTimeoutTick(PRIntervalTime now) {
         mConnection->SetCloseReason(ConnectionCloseReason::IDLE_TIMEOUT);
       }
       mPingSentEpoch = 0;
-      if (isTrr) {
-        // These must be set this way to ensure we gracefully restart all
-        // streams
-        mGoAwayID = 0;
-        mCleanShutdown = true;
-        // If TRR is mode 2, this Http2Session will be closed due to TRR request
-        // timeout, so we won't reach this code. If we are in mode 3, the
-        // request timeout is usually larger than the ping timeout. We close the
-        // stream with NS_ERROR_NET_RESET, so the transactions can be restarted.
-        Close(NS_ERROR_NET_RESET);
-      } else {
-        Close(NS_ERROR_NET_TIMEOUT);
-      }
+      Close(NS_ERROR_NET_TIMEOUT);
       return UINT32_MAX;
     }
     return 1;  // run the tick aggressively while ping is outstanding
@@ -542,16 +520,6 @@ uint32_t Http2Session::RegisterStreamID(Http2StreamBase* stream,
 
   mStreamIDHash.InsertOrUpdate(aNewID, stream);
 
-  if (aNewID & 1) {
-    // don't count push streams here
-    RefPtr<nsHttpConnectionInfo> ci(stream->ConnectionInfo());
-    if (ci && ci->GetIsTrrServiceChannel()) {
-      if (mTrrHost.IsEmpty()) {
-        mTrrHost = ci->GetOrigin();
-      }
-      IncrementTrrCounter();
-    }
-  }
   return aNewID;
 }
 
@@ -1480,13 +1448,6 @@ void Http2Session::CloseStream(Http2StreamBase* aStream, nsresult aResult,
 
   if (aRemoveFromQueue) {
     RemoveStreamFromQueues(aStream);
-  }
-
-  RefPtr<nsHttpConnectionInfo> ci(aStream->ConnectionInfo());
-  if ((NS_SUCCEEDED(aResult) || NS_BASE_STREAM_CLOSED == aResult) && ci &&
-      ci->GetIsTrrServiceChannel()) {
-    // save time of last successful response
-    mLastTRRResponseTime = TimeStamp::Now();
   }
 
   // Send the stream the close() indication
@@ -3578,17 +3539,6 @@ void Http2Session::Close(nsresult aReason) {
         static_cast<uint32_t>(aReason)));
 
   mClosed = true;
-
-  if (!mLastTRRResponseTime.IsNull()) {
-    RefPtr<nsHttpConnectionInfo> ci;
-    GetConnectionInfo(getter_AddRefs(ci));
-    if (ci && ci->GetIsTrrServiceChannel() && mCleanShutdown) {
-      // Record telemetry keyed by TRR provider.
-      glean::network::trr_idle_close_time_h2.Get(TRRProviderKey())
-          .AccumulateRawDuration(TimeStamp::Now() - mLastTRRResponseTime);
-    }
-    mLastTRRResponseTime = TimeStamp();
-  }
 
   Shutdown(aReason);
 

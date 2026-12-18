@@ -6,13 +6,9 @@
  * `profiles.ini` with a salted profile location.
  */
 
-let condition = {
-  skip_if: () => !AppConstants.MOZ_BACKGROUNDTASKS,
-};
-
 let vendor = "Mozilla";
 
-add_task(condition, async () => {
+add_task(async () => {
   let hash = xreDirProvider.getInstallHash();
 
   writeProfilesIni(BACKGROUNDTASKS_PROFILE_DATA);

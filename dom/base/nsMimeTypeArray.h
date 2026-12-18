@@ -14,16 +14,10 @@
 class nsMimeType;
 class nsPluginElement;
 
-/**
- * Array class backing HTML's navigator.mimeTypes.  This always holds
- * references to the hard-coded set of PDF MIME types defined by HTML but it
- * only consults them if "pdfjs.disabled" is false.  There is never more
- * than one of these per DOM window.
- */
+/** Empty collection backing HTML's navigator.mimeTypes. */
 class nsMimeTypeArray final : public nsISupports, public nsWrapperCache {
  public:
-  nsMimeTypeArray(nsPIDOMWindowInner* aWindow,
-                  const mozilla::Array<RefPtr<nsMimeType>, 2>& aMimeTypes);
+  explicit nsMimeTypeArray(nsPIDOMWindowInner* aWindow);
 
   NS_DECL_CYCLE_COLLECTING_ISUPPORTS_FINAL
   NS_DECL_CYCLE_COLLECTION_WRAPPERCACHE_CLASS(nsMimeTypeArray)
@@ -33,7 +27,7 @@ class nsMimeTypeArray final : public nsISupports, public nsWrapperCache {
                        JS::Handle<JSObject*> aGivenProto) override;
 
   // MimeTypeArray WebIDL methods
-  uint32_t Length() { return ForceNoPlugins() ? 0 : std::size(mMimeTypes); }
+  uint32_t Length() { return 0; }
 
   nsMimeType* Item(uint32_t aIndex) {
     bool unused;
@@ -54,10 +48,7 @@ class nsMimeTypeArray final : public nsISupports, public nsWrapperCache {
  protected:
   ~nsMimeTypeArray();
 
-  bool ForceNoPlugins();
-
   nsCOMPtr<nsPIDOMWindowInner> mWindow;
-  mozilla::Array<RefPtr<nsMimeType>, 2> mMimeTypes;
 };
 
 /**
@@ -93,12 +84,6 @@ class nsMimeType final : public nsWrapperCache {
  protected:
   ~nsMimeType();
 
-  // Note that this creates an explicit reference cycle:
-  //
-  // nsMimeType -> nsPluginElement -> nsPluginArray ->
-  //    nsMimeTypeArray -> nsMimeType
-  //
-  // We rely on the cycle collector to break this cycle.
   RefPtr<nsPluginElement> mPluginElement;
   nsString mName;
 };

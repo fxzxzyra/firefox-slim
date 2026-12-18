@@ -8,19 +8,11 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  AIWindow:
-    "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
-  AsyncShutdown: "resource://gre/modules/AsyncShutdown.sys.mjs",
-  AuthProvider:
-    "moz-src:///browser/components/aiwindow/models/AuthProvider.sys.mjs",
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
   FirstStartup: "resource://gre/modules/FirstStartup.sys.mjs",
   HeadlessShell: "moz-src:///browser/components/shell/HeadlessShell.sys.mjs",
   HomePage: "resource:///modules/HomePage.sys.mjs",
-#ifdef MOZ_BROWSER_MESSAGING
-  LaterRun: "resource:///modules/LaterRun.sys.mjs",
-#endif
 
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
@@ -28,39 +20,9 @@ ChromeUtils.defineESModuleGetters(lazy, {
   SessionStartup:
     "moz-src:///browser/components/sessionstore/SessionStartup.sys.mjs",
   ShellService: "moz-src:///browser/components/shell/ShellService.sys.mjs",
-#ifdef MOZ_BROWSER_MESSAGING
-  SpecialMessageActions:
-    "resource://messaging-system/lib/SpecialMessageActions.sys.mjs",
-#endif
-
 });
 
-/**
- * Whether `openBrowserWindow` should open the window as Smart Window: the
- * feature is on and set as default, it's not an explicitly private window, and
- * the user previously signed in (approximated synchronously via the ToU consent
- * timestamp; the async FxA check happens later in `onFirstWindowReady`, which
- * prompts sign-in if they've since signed out). It deliberately avoids
- * `SessionStartup.willRestore()`/`sessionType`: called this early, before the
- * session file is read, that getter memoizes NO_SESSION and SessionStore then
- * discards the session it was about to restore. Restore keeps the saved window
- * type (`restoreWindowFeatures`); Smart-by-default only forces brand-new
- * windows. See bug 2052953.
- *
- * @param {boolean} forcePrivate
- * @returns {boolean}
- */
-function canOpenAsSmartWindow(forcePrivate = false) {
-  return (
-    AppConstants.MOZ_ML &&
-    !forcePrivate &&
-    lazy.AIWindow.shouldOpenAsSmartWindow() &&
-    lazy.AuthProvider.hasToUConsent
-  );
-}
-
 XPCOMUtils.defineLazyServiceGetters(lazy, {
-  UpdateManager: ["@mozilla.org/updates/update-manager;1", Ci.nsIUpdateManager],
   WinTaskbar: ["@mozilla.org/windows-taskbar;1", Ci.nsIWinTaskbar],
   WindowsUIUtils: ["@mozilla.org/windows-ui-utils;1", Ci.nsIWindowsUIUtils],
 });
@@ -219,57 +181,6 @@ function needHomepageOverride(updateMilestones = true) {
 }
 
 /**
- * Gets the override page for the first run after the application has been
- * updated.
- *
- * @param  update
- *         The nsIUpdate for the update that has been applied.
- * @param  defaultOverridePage
- *         The default override page
- * @param  nimbusOverridePage
- *         Nimbus provided URL
- * @param  disableWnp
- *         Boolean, disables all WNPs if true
- * @return The override page.
- */
-function getPostUpdateOverridePage(
-  update,
-  defaultOverridePage,
-  nimbusOverridePage,
-  disableWnp
-) {
-  if (disableWnp) {
-    return "";
-  }
-
-  update = update.QueryInterface(Ci.nsIWritablePropertyBag);
-  let actions = update.getProperty("actions");
-  // When the update doesn't specify actions fallback to the original behavior
-  // of displaying the default override page.
-  if (!actions) {
-    return defaultOverridePage;
-  }
-
-  // The existence of silent or the non-existence of showURL in the actions both
-  // mean that an override page should not be displayed.
-  if (actions.includes("silent") || !actions.includes("showURL")) {
-    return "";
-  }
-
-  // If a policy was set to not allow the update.xml-provided URL to be used,
-  // use the default fallback (which will also be provided by the policy).
-  if (!Services.policies.isAllowed("postUpdateCustomPage")) {
-    return defaultOverridePage;
-  }
-
-  if (nimbusOverridePage) {
-    return nimbusOverridePage;
-  }
-
-  return update.getProperty("openURL") || defaultOverridePage;
-}
-
-/**
  * Open a browser window. If this is the initial launch, this function will
  * attempt to use the navigator:blank window opened by BrowserGlue.sys.mjs during
  * early startup.
@@ -308,7 +219,6 @@ function openBrowserWindow(
 ) {
   const isStartup =
     cmdLine && cmdLine.state == Ci.nsICommandLine.STATE_INITIAL_LAUNCH;
-  const openAsSmart = canOpenAsSmartWindow(forcePrivate);
 
   let args;
   if (!urlOrUrlList) {
@@ -382,16 +292,8 @@ function openBrowserWindow(
     );
     string.data = url;
 
-    // Smart Window needs args as an nsIMutableArray so handleAIWindowOptions can append its attributes
-    if (openAsSmart) {
-      let array = Cc["@mozilla.org/array;1"].createInstance(Ci.nsIMutableArray);
-      array.appendElement(string);
-      args = array;
-    } else {
-      // Single string guaranteed to not contain '|' can simply be wrapped
-      // in an nsISupportsString object.
-      args = string;
-    }
+    // A single URL does not need the array used for multiple arguments.
+    args = string;
   } else {
     // Otherwise, pass an nsIArray.
     if (args.length > 1) {
@@ -412,7 +314,6 @@ function openBrowserWindow(
     args,
     features: gBrowserContentHandler.getFeatures(cmdLine),
     private: forcePrivate,
-    aiWindow: openAsSmart,
   });
 }
 
@@ -442,43 +343,6 @@ async function doSearch(searchText, cmdLine) {
     policyContainer: win.gBrowser.selectedBrowser.policyContainer,
     sapSource: "system",
   }).catch(console.error);
-}
-
-function spinForLastUpdateInstalled() {
-  return spinResolve(lazy.UpdateManager.lastUpdateInstalled());
-}
-
-function spinForUpdateInstalledAtStartup() {
-  return spinResolve(lazy.UpdateManager.updateInstalledAtStartup());
-}
-
-function spinResolve(promise) {
-  if (!(promise instanceof Promise)) {
-    return promise;
-  }
-  let done = false;
-  let result = null;
-  let error = null;
-  promise
-    .catch(e => {
-      error = e;
-    })
-    .then(r => {
-      result = r;
-      done = true;
-    });
-
-  Services.tm.spinEventLoopUntil(
-    "BrowserContentHandler.sys.mjs:BCH_spinResolve",
-    () => done
-  );
-  if (!done) {
-    throw new Error("Forcefully exited event loop.");
-  } else if (error) {
-    throw error;
-  } else {
-    return result;
-  }
 }
 
 export function nsBrowserContentHandler() {
@@ -784,57 +648,21 @@ nsBrowserContentHandler.prototype = {
   // For the startup version of this function, please use getFirstWindowArgs().
   // See Bug 1642039 for more information.
   getNewWindowArgs(skipStartPage = false) {
-#ifdef MOZ_BROWSER_MESSAGING
-    var page = lazy.LaterRun.getURL();
-#else
-    var page = "";
-#endif
-    if (page == "about:blank") {
-      page = "";
+    if (skipStartPage) {
+      return "about:blank";
     }
-    var startPage = "";
-    var prefb = Services.prefs;
     try {
-      var choice = prefb.getIntPref("browser.startup.page");
+      let choice = Services.prefs.getIntPref("browser.startup.page");
       if (choice == 1 || choice == 3) {
-        startPage = lazy.HomePage.get();
+        return lazy.HomePage.get() || "about:blank";
       }
-    } catch (e) {
-      console.error(e);
+    } catch (error) {
+      console.error(error);
     }
-
-    if (startPage == "about:blank") {
-      startPage = "";
-    }
-
-    // Substitute about:home with the Smart Window URL when the user has
-    // chosen Smart Window as default. Done here (rather than in
-    // getFirstWindowArgs) so that BrowserHandler.defaultArgs — which
-    // browser-init.js compares against to decide session-restore /
-    // crash-recovery overrides — reflects the same URL. A user with
-    // browser.startup.page=0 has explicitly chosen blank startup, which we
-    // respect — they'll get Smart Window chrome with about:blank content.
-    if (startPage === "about:home" && canOpenAsSmartWindow()) {
-      startPage = lazy.AIWindow.initialStartupURL;
-    }
-
-    if (!skipStartPage && startPage) {
-      if (page) {
-        page += "|" + startPage;
-      } else {
-        page = startPage;
-      }
-    } else if (!page) {
-      page = startPage;
-    }
-
-    return page || "about:blank";
+    return "about:blank";
   },
 
-  // This function is expected to be called very early during Firefox startup,
-  // It will retrieve a WNP if avaliable, before calling getNewWindowsArg()
-  // to retrieve any other startup pages that needs to be displayed.
-  // See Bug 1642039 for more information.
+  // Return configured startup pages and any one-time startup override.
   getFirstWindowArgs() {
     var prefb = Services.prefs;
 
@@ -847,240 +675,13 @@ nsBrowserContentHandler.prototype = {
 
     var override;
     var overridePage = "";
-    var additionalPage = "";
     var willRestoreSession = false;
     try {
-      // Read the old value of homepage_override.mstone before
-      // needHomepageOverride updates it, so that we can later add it to the
-      // URL if we do end up showing an overridePage. This makes it possible
-      // to have the overridePage's content vary depending on the version we're
-      // upgrading from.
-      let old_mstone = Services.prefs.getCharPref(
-        "browser.startup.homepage_override.mstone",
-        "unknown"
-      );
-      let old_buildId = Services.prefs.getCharPref(
-        "browser.startup.homepage_override.buildID",
-        "unknown"
-      );
       override = needHomepageOverride();
-      // An object to measure the progress of handleUpdateSuccess
-      let progress = {
-        updateFetched: false,
-        payloadCreated: false,
-        pingFailed: false,
-      };
-
-      if (override != OVERRIDE_NONE) {
-        switch (override) {
-          case OVERRIDE_NEW_PROFILE:
-            // New profile.
-            gFirstRunProfile = true;
-#ifdef MOZ_BROWSER_MESSAGING
-            overridePage = Services.urlFormatter.formatURLPref(
-              "startup.homepage_welcome_url"
-            );
-            additionalPage = Services.urlFormatter.formatURLPref(
-              "startup.homepage_welcome_url.additional"
-            );
-            // Turn on 'later run' pages for new profiles.
-            lazy.LaterRun.enable(lazy.LaterRun.ENABLE_REASON_NEW_PROFILE);
-
-#endif
-            break;
-          case OVERRIDE_NEW_MSTONE: {
-            // Check whether we will restore a session. If we will, we assume
-            // that this is an "update" session. This does not take crashes
-            // into account because that requires waiting for the session file
-            // to be read. If a crash occurs after updating, before restarting,
-            // we may open the startPage in addition to restoring the session.
-            willRestoreSession =
-              lazy.SessionStartup.isAutomaticRestoreEnabled();
-
-#ifdef MOZ_BROWSER_MESSAGING
-            overridePage = Services.urlFormatter.formatURLPref(
-              "startup.homepage_override_url"
-            );
-
-            /*
-            The update manager loads its data asynchronously, off of the main thread.
-            However, making this function asynchronous would be very difficult and
-            wouldn't provide any benefit. This code is part of the sequence of operations
-            that must run before the first tab and its contents can be displayed.
-            The user has to wait for this to complete regardless of the method or thread of execution,
-            and the browser will be practically unusable until it finishes.
-            Therefore, asynchronous execution does not offer any real advantages in this context.
-            */
-            let update = spinForLastUpdateInstalled();
-
-            // Make sure the update is newer than the last WNP version
-            // and the update is not newer than the current Firefox version.
-            if (
-              update &&
-              (Services.vc.compare(update.platformVersion, old_mstone) <= 0 ||
-                Services.vc.compare(
-                  update.appVersion,
-                  Services.appinfo.version
-                ) > 0)
-            ) {
-              update = null;
-              overridePage = null;
-            }
-
-            /**
-             * If the override URL is provided by an experiment, is a valid
-             * Firefox What's New Page URL, and the update version is less than
-             * or equal to the maxVersion set by the experiment, we'll try to use
-             * the experiment override URL instead of the default or the
-             * update-provided URL. Additional policy checks are done in
-             *
-             * @see getPostUpdateOverridePage
-             */
-            const nimbusOverrideUrl = Services.urlFormatter.formatURLPref(
-              "startup.homepage_override_url_nimbus"
-            );
-            // This defines the maximum allowed Fx update version to see the
-            // nimbus WNP. For ex, if maxVersion is set to 127 but user updates
-            // to 128, they will not qualify.
-            const maxVersion = Services.prefs.getCharPref(
-              "startup.homepage_override_nimbus_maxVersion",
-              ""
-            );
-            // This defines the minimum allowed Fx update version to see the
-            // nimbus WNP. For ex, if minVersion is set to 126 but user updates
-            // to 124, they will not qualify.
-            const minVersion = Services.prefs.getCharPref(
-              "startup.homepage_override_nimbus_minVersion",
-              ""
-            );
-            // Pref used to disable all WNPs
-            const disableWNP = Services.prefs.getBoolPref(
-              "startup.homepage_override_nimbus_disable_wnp",
-              false
-            );
-            let nimbusWNP;
-            // minVersion and maxVersion optional variables
-            const versionMatch =
-              (!maxVersion ||
-                Services.vc.compare(update.appVersion, maxVersion) <= 0) &&
-              (!minVersion ||
-                Services.vc.compare(update.appVersion, minVersion) >= 0);
-
-            // The update version should be less than or equal to maxVersion and
-            // greater or equal to minVersion set by the experiment.
-            if (nimbusOverrideUrl && versionMatch) {
-              try {
-                let uri = Services.io.newURI(
-                  nimbusOverrideUrl.split("|")[0].trim()
-                );
-                // Only allow https://www.mozilla.org, https://www.mozilla.com, and https://www.firefox.com
-                if (
-                  uri.scheme === "https" &&
-                  [
-                    "www.mozilla.org",
-                    "www.mozilla.com",
-                    "www.firefox.com",
-                  ].includes(uri.host)
-                ) {
-                  nimbusWNP = nimbusOverrideUrl;
-                } else {
-                  throw new Error("Bad URL");
-                }
-              } catch {
-                console.error("Invalid WNP URL: ", nimbusOverrideUrl);
-              }
-            }
-
-            if (
-              update &&
-              Services.vc.compare(update.appVersion, old_mstone) > 0
-            ) {
-              overridePage = getPostUpdateOverridePage(
-                update,
-                overridePage,
-                nimbusWNP,
-                disableWNP
-              );
-              // Record a Nimbus exposure event for the whatsNewPage feature.
-              // The override page could be set in 3 ways: 1. set by Nimbus; 2.
-              // set by the update file (openURL); 3. defaulting to the
-              // evergreen page (set by the startup.homepage_override_url pref,
-              // value depends on the Fx channel). This is done to record that
-              // the control cohort could have seen the experimental What's New
-              // Page (and will instead see the default What's New Page, or
-              // won't see a WNP if the experiment disabled it by setting
-              // disable_wnp). `recordExposureEvent` only records an event if
-              // the user is enrolled in an experiment or rollout on the
-              // whatsNewPage feature, so it's safe to call it unconditionally.
-              if (overridePage || (versionMatch && disableWNP)) {
-                let nimbusWNPFeature = lazy.NimbusFeatures.whatsNewPage;
-                nimbusWNPFeature
-                  .ready()
-                  .then(() => nimbusWNPFeature.recordExposureEvent());
-              }
-
-              lazy.LaterRun.enable(lazy.LaterRun.ENABLE_REASON_UPDATE_APPLIED);
-
-            }
-
-#endif
-            // Send the update ping to signal that the update was successful.
-            // Only do this if the update is installed right now.
-            // The following code is ran asynchronously, but we won't await on it
-            // since the user may be still waiting for the browser to start up at this point.
-            let handleUpdateSuccessTask =
-              lazy.UpdateManager.updateInstalledAtStartup().then(
-                async updateInstalledAtStartup => {
-                  if (updateInstalledAtStartup) {
-                    Glean.update.previousChannel.set(
-                      updateInstalledAtStartup.channel
-                    );
-                    Glean.update.previousVersion.set(old_mstone);
-                    Glean.update.previousBuildId.set(old_buildId);
-                    GleanPings.update.submit("success");
-                    progress.updateFetched = true;
-                    progress.payloadCreated = true;
-                  }
-                }
-              );
-
-            // Adding a shutdown blocker to ensure the
-            // update ping will be sent before Firefox exits.
-            lazy.AsyncShutdown.profileBeforeChange.addBlocker(
-              "BrowserContentHandler: running handleUpdateSuccess",
-              handleUpdateSuccessTask,
-              { fetchState: () => ({ progress }) }
-            );
-
-#ifdef MOZ_BROWSER_MESSAGING
-            overridePage = overridePage.replace("%OLD_VERSION%", old_mstone);
-#endif
-
-            break;
-          }
-          case OVERRIDE_NEW_BUILD_ID: {
-            // We must spin the events loop because `getFirstWindowArgs` cannot be
-            // easily made asynchronous, having too many synchronous callers. Additionally
-            // we must know the value of `updateInstalledAtStartup` immediately,
-            // in order to properly enable `lazy.LaterRun`, that will be invoked shortly after this.
-            let updateInstalledAtStartup = spinForUpdateInstalledAtStartup();
-
-            if (updateInstalledAtStartup) {
-              Glean.update.previousChannel.set(
-                updateInstalledAtStartup.channel
-              );
-              Glean.update.previousVersion.set(old_mstone);
-              Glean.update.previousBuildId.set(old_buildId);
-              GleanPings.update.submit("success");
-
-#ifdef MOZ_BROWSER_MESSAGING
-              lazy.LaterRun.enable(lazy.LaterRun.ENABLE_REASON_UPDATE_APPLIED);
-#endif
-
-            }
-            break;
-          }
-        }
+      if (override == OVERRIDE_NEW_PROFILE) {
+        gFirstRunProfile = true;
+      } else if (override == OVERRIDE_NEW_MSTONE) {
+        willRestoreSession = lazy.SessionStartup.isAutomaticRestoreEnabled();
       }
     } catch (ex) {}
 
@@ -1131,22 +732,6 @@ nsBrowserContentHandler.prototype = {
         console.error("Invalid once pref:", ex);
       } finally {
         prefb.clearUserPref(ONCE_PREF);
-      }
-    }
-
-#ifdef MOZ_BROWSER_MESSAGING
-    if (!additionalPage) {
-      additionalPage = lazy.LaterRun.getURL() || "";
-
-    }
-#endif
-
-
-    if (additionalPage && additionalPage != "about:blank") {
-      if (overridePage) {
-        overridePage += "|" + additionalPage;
-      } else {
-        overridePage = additionalPage;
       }
     }
 
@@ -1691,31 +1276,11 @@ nsDefaultCommandLineHandler.prototype = {
     // modified to populate `opaqueRelaunchData` or the Messaging System
     // modified to use the callback directly, we will need to revisit
     // this assumption.
-#ifdef MOZ_BROWSER_MESSAGING
-    if (opaqueRelaunchData && winForAction) {
-      // Without dispatch, `OPEN_URL` with `where: "tab"` does not work on relaunch.
-      Services.tm.dispatchToMainThread(() => {
-        lazy.SpecialMessageActions.handleAction(
-          opaqueRelaunchData,
-          winForAction.gBrowser
-        );
-      });
-    }
-#endif
-
   },
 
   /* nsICommandLineHandler */
   handle: function dch_handle(cmdLine) {
     let urls = [];
-
-    if (
-      cmdLine.state != Ci.nsICommandLine.STATE_INITIAL_LAUNCH &&
-      cmdLine.findFlag("os-autostart", true) != -1
-    ) {
-      // Relaunching after reboot (or quickly opening the application on reboot) and launch-on-login interact.  If we see an after reboot command line while already running, ignore it.
-      return;
-    }
 
     if (this.handleNotification(cmdLine)) {
       // This command is about notification and is handled already

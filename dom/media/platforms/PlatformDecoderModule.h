@@ -15,7 +15,6 @@
 #  include "mozilla/EnumSet.h"
 #  include "mozilla/EnumTypeTraits.h"
 #  include "mozilla/MozPromise.h"
-#  include "mozilla/PRemoteCDMActor.h"
 #  include "mozilla/RefPtr.h"
 #  include "mozilla/TaskQueue.h"
 #  include "mozilla/ipc/UtilityMediaService.h"
@@ -134,7 +133,6 @@ struct CreateDecoderParamsForAsync {
   const RefPtr<layers::ImageContainer> mImageContainer;
   const RefPtr<layers::KnowsCompositor> mKnowsCompositor;
   const RefPtr<GMPCrashHelper> mCrashHelper;
-  const RefPtr<PRemoteCDMActor> mCDM;
   const media::UseNullDecoder mUseNullDecoder;
   const media::WrapperSet mWrappers;
   const TrackInfo::TrackType mType = TrackInfo::kUndefinedTrack;
@@ -142,7 +140,6 @@ struct CreateDecoderParamsForAsync {
       mOnWaitingForKeyEvent;
   const OptionSet mOptions = OptionSet(Option::Default);
   const media::VideoFrameRate mRate;
-  const Maybe<uint64_t> mMediaEngineId;
   const Maybe<TrackingId> mTrackingId;
 };
 
@@ -166,14 +163,12 @@ struct MOZ_STACK_CLASS CreateDecoderParams final {
         mImageContainer(aParams.mImageContainer),
         mKnowsCompositor(aParams.mKnowsCompositor),
         mCrashHelper(aParams.mCrashHelper),
-        mCDM(aParams.mCDM),
         mUseNullDecoder(aParams.mUseNullDecoder),
         mWrappers(aParams.mWrappers),
         mType(aParams.mType),
         mOnWaitingForKeyEvent(aParams.mOnWaitingForKeyEvent),
         mOptions(aParams.mOptions),
         mRate(aParams.mRate),
-        mMediaEngineId(aParams.mMediaEngineId),
         mTrackingId(aParams.mTrackingId) {}
 
   template <typename T1, typename... Ts>
@@ -215,7 +210,6 @@ struct MOZ_STACK_CLASS CreateDecoderParams final {
     str.AppendPrintf(", mImageContainer = %p", mImageContainer);
     str.AppendPrintf(", mKnowsCompositor = %p", mKnowsCompositor);
     str.AppendPrintf(", mCrashHelper = %p", mCrashHelper);
-    str.AppendPrintf(", mCDM = %p", mCDM);
     str.AppendPrintf(", mUseNullDecoder = %s",
                      mUseNullDecoder.mUse ? "yes" : "no");
     str.AppendPrintf(", mWrappers = %s", EnumSetToString(mWrappers).get());
@@ -224,9 +218,6 @@ struct MOZ_STACK_CLASS CreateDecoderParams final {
                      mOnWaitingForKeyEvent ? "yes" : "no");
     str.AppendPrintf(", mOptions = %s", EnumSetToString(mOptions).get());
     str.AppendPrintf(", mRate = %f", mRate.mValue);
-    str.AppendPrintf(
-        ", mMediaEngineId = %s",
-        mMediaEngineId ? std::to_string(*mMediaEngineId).c_str() : "None");
     str.AppendPrintf(", mTrackingId = %s",
                      mTrackingId ? mTrackingId->ToString().get() : "None");
     str.AppendPrintf(
@@ -242,7 +233,6 @@ struct MOZ_STACK_CLASS CreateDecoderParams final {
   layers::ImageContainer* mImageContainer = nullptr;
   layers::KnowsCompositor* mKnowsCompositor = nullptr;
   GMPCrashHelper* mCrashHelper = nullptr;
-  PRemoteCDMActor* mCDM = nullptr;
   media::UseNullDecoder mUseNullDecoder;
   WrapperSet mWrappers;
   TrackInfo::TrackType mType = TrackInfo::kUndefinedTrack;
@@ -250,8 +240,6 @@ struct MOZ_STACK_CLASS CreateDecoderParams final {
       mOnWaitingForKeyEvent;
   OptionSet mOptions = OptionSet(Option::Default);
   media::VideoFrameRate mRate;
-  // Used on Windows when the MF media engine playback is enabled.
-  Maybe<uint64_t> mMediaEngineId;
   Maybe<TrackingId> mTrackingId;
   EncryptedCustomIdent mEncryptedCustomIdent = EncryptedCustomIdent::False;
 
@@ -260,7 +248,6 @@ struct MOZ_STACK_CLASS CreateDecoderParams final {
     mImageContainer = aImageContainer;
   }
   void Set(GMPCrashHelper* aCrashHelper) { mCrashHelper = aCrashHelper; }
-  void Set(PRemoteCDMActor* aCDM) { mCDM = aCDM; }
   void Set(UseNullDecoder aUseNullDecoder) {
     mUseNullDecoder = aUseNullDecoder;
   }
@@ -282,9 +269,6 @@ struct MOZ_STACK_CLASS CreateDecoderParams final {
                aOnWaitingForKey) {
     mOnWaitingForKeyEvent = aOnWaitingForKey;
   }
-  void Set(const Maybe<uint64_t>& aMediaEngineId) {
-    mMediaEngineId = aMediaEngineId;
-  }
   void Set(const Maybe<TrackingId>& aTrackingId) { mTrackingId = aTrackingId; }
   void Set(const EncryptedCustomIdent aEncryptedCustomIdent) {
     mEncryptedCustomIdent = aEncryptedCustomIdent;
@@ -294,14 +278,12 @@ struct MOZ_STACK_CLASS CreateDecoderParams final {
     mImageContainer = aParams.mImageContainer;
     mKnowsCompositor = aParams.mKnowsCompositor;
     mCrashHelper = aParams.mCrashHelper;
-    mCDM = aParams.mCDM;
     mUseNullDecoder = aParams.mUseNullDecoder;
     mWrappers = aParams.mWrappers;
     mType = aParams.mType;
     mOnWaitingForKeyEvent = aParams.mOnWaitingForKeyEvent;
     mOptions = aParams.mOptions;
     mRate = aParams.mRate;
-    mMediaEngineId = aParams.mMediaEngineId;
     mTrackingId = aParams.mTrackingId;
   }
   template <typename T1, typename T2, typename... Ts>
@@ -324,12 +306,10 @@ struct MOZ_STACK_CLASS SupportDecoderParams final {
   explicit SupportDecoderParams(const CreateDecoderParams& aParams)
       : mConfig(aParams.mConfig),
         mKnowsCompositor(aParams.mKnowsCompositor),
-        mCDM(aParams.mCDM),
         mUseNullDecoder(aParams.mUseNullDecoder),
         mWrappers(aParams.mWrappers),
         mOptions(aParams.mOptions),
-        mRate(aParams.mRate),
-        mMediaEngineId(aParams.mMediaEngineId) {}
+        mRate(aParams.mRate) {}
 
   template <typename T1, typename... Ts>
   SupportDecoderParams(const TrackInfo& aConfig, T1&& a1, Ts&&... args)
@@ -342,18 +322,15 @@ struct MOZ_STACK_CLASS SupportDecoderParams final {
   const TrackInfo& mConfig;
   DecoderDoctorDiagnostics* mDiagnostics = nullptr;
   RefPtr<layers::KnowsCompositor> mKnowsCompositor;
-  PRemoteCDMActor* mCDM = nullptr;
   UseNullDecoder mUseNullDecoder;
   WrapperSet mWrappers;
   OptionSet mOptions = OptionSet(Option::Default);
   VideoFrameRate mRate;
-  Maybe<uint64_t> mMediaEngineId;
 
  private:
   void Set(DecoderDoctorDiagnostics* aDiagnostics) {
     mDiagnostics = aDiagnostics;
   }
-  void Set(PRemoteCDMActor* aCDM) { mCDM = aCDM; }
   void Set(media::UseNullDecoder aUseNullDecoder) {
     mUseNullDecoder = aUseNullDecoder;
   }
@@ -365,9 +342,6 @@ struct MOZ_STACK_CLASS SupportDecoderParams final {
       mKnowsCompositor = aKnowsCompositor;
       MOZ_ASSERT(aKnowsCompositor->IsThreadSafe());
     }
-  }
-  void Set(const Maybe<uint64_t>& aMediaEngineId) {
-    mMediaEngineId = aMediaEngineId;
   }
 
   template <typename T1, typename T2, typename... Ts>

@@ -9,14 +9,9 @@
 #include <event2/event-config.h>
 
 #include <sys/stat.h>
-#ifndef _WIN32
 #include <sys/queue.h>
 #include <unistd.h>
 #include <sys/time.h>
-#else
-#include <winsock2.h>
-#include <windows.h>
-#endif
 #include <signal.h>
 #include <fcntl.h>
 #include <stdlib.h>
@@ -47,14 +42,6 @@ main(int argc, char **argv)
 	struct event *signal_int = NULL;
 	struct event_base* base;
 	int ret = 0;
-#ifdef _WIN32
-	WORD wVersionRequested;
-	WSADATA wsaData;
-
-	wVersionRequested = MAKEWORD(2, 2);
-
-	(void) WSAStartup(wVersionRequested, &wsaData);
-#endif
 
 	/* Initialize the event library */
 	base = event_base_new();
@@ -80,4 +67,3 @@ out:
 		event_base_free(base);
 	return ret;
 }
-

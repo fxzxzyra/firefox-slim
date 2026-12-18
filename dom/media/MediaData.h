@@ -777,10 +777,6 @@ class MediaRawData final : public MediaData {
   // the decoder should crop the content accordingly.
   Maybe<media::TimeInterval> mOriginalPresentationWindow;
 
-  // If it's true, the `mCrypto` should be copied into the remote data as well.
-  // Currently this is only used for the media engine DRM playback.
-  bool mShouldCopyCryptoToRemoteRawData = false;
-
   // Config used to encode this packet.
   UniquePtr<const EncoderConfig> mConfig;
 

@@ -184,14 +184,6 @@ bool HTMLDNSPrefetch::IsAllowed(Document* aDocument) {
   return aDocument->IsDNSPrefetchAllowed() && aDocument->GetWindow();
 }
 
-static nsIDNSService::DNSFlags GetDNSFlagsFromElement(Element& aElement) {
-  nsIChannel* channel = aElement.OwnerDoc()->GetChannel();
-  if (!channel) {
-    return nsIDNSService::RESOLVE_DEFAULT_FLAGS;
-  }
-  return nsIDNSService::GetFlagsFromTRRMode(channel->GetTRRMode());
-}
-
 nsIDNSService::DNSFlags HTMLDNSPrefetch::PriorityToDNSServiceFlags(
     Priority aPriority) {
   switch (aPriority) {
@@ -213,7 +205,7 @@ nsresult HTMLDNSPrefetch::DeferPrefetch(SupportsDNSPrefetch& aSupports,
     return NS_ERROR_NOT_AVAILABLE;
   }
   return sPrefetches->Add(
-      GetDNSFlagsFromElement(aElement) | PriorityToDNSServiceFlags(aPriority),
+      PriorityToDNSServiceFlags(aPriority),
       aSupports, aElement);
 }
 
@@ -228,7 +220,7 @@ static nsresult IssueSpeculativeAddrPrefetch(
     nsCOMPtr<nsICancelable> tmpOutstanding;
     return sDNSService->AsyncResolveNative(
         aHost, nsIDNSService::RESOLVE_TYPE_DEFAULT,
-        aResolveFlags | nsIDNSService::RESOLVE_SPECULATE, nullptr, sDNSListener,
+        aResolveFlags | nsIDNSService::RESOLVE_SPECULATE, -1, sDNSListener,
         nullptr, aOriginAttributes, getter_AddRefs(tmpOutstanding));
   };
 
@@ -254,7 +246,7 @@ static nsresult CancelSpeculativeAddrPrefetch(
   auto cancel = [&](nsIDNSService::DNSFlags aResolveFlags) -> nsresult {
     return sDNSService->CancelAsyncResolveNative(
         aHost, nsIDNSService::RESOLVE_TYPE_DEFAULT,
-        aResolveFlags | nsIDNSService::RESOLVE_SPECULATE, nullptr, sDNSListener,
+        aResolveFlags | nsIDNSService::RESOLVE_SPECULATE, -1, sDNSListener,
         aReason, aOriginAttributes);
   };
 
@@ -295,7 +287,7 @@ nsresult HTMLDNSPrefetch::Prefetch(
     nsCOMPtr<nsICancelable> tmpOutstanding;
     (void)sDNSService->AsyncResolveNative(
         NS_ConvertUTF16toUTF8(hostname), nsIDNSService::RESOLVE_TYPE_HTTPSSVC,
-        flags | nsIDNSService::RESOLVE_SPECULATE, nullptr, sDNSListener,
+        flags | nsIDNSService::RESOLVE_SPECULATE, -1, sDNSListener,
         nullptr, aPartitionedPrincipalOriginAttributes,
         getter_AddRefs(tmpOutstanding));
   }
@@ -307,10 +299,9 @@ nsresult HTMLDNSPrefetch::Prefetch(
 nsresult HTMLDNSPrefetch::Prefetch(
     const nsAString& hostname, bool isHttps,
     const OriginAttributes& aPartitionedPrincipalOriginAttributes,
-    nsIRequest::TRRMode aMode, Priority aPriority) {
+    Priority aPriority) {
   return Prefetch(hostname, isHttps, aPartitionedPrincipalOriginAttributes,
-                  nsIDNSService::GetFlagsFromTRRMode(aMode) |
-                      PriorityToDNSServiceFlags(aPriority));
+                  PriorityToDNSServiceFlags(aPriority));
 }
 
 nsresult HTMLDNSPrefetch::CancelPrefetch(SupportsDNSPrefetch& aSupports,
@@ -322,8 +313,7 @@ nsresult HTMLDNSPrefetch::CancelPrefetch(SupportsDNSPrefetch& aSupports,
     return NS_ERROR_NOT_AVAILABLE;
   }
 
-  nsIDNSService::DNSFlags flags =
-      GetDNSFlagsFromElement(aElement) | PriorityToDNSServiceFlags(aPriority);
+  nsIDNSService::DNSFlags flags = PriorityToDNSServiceFlags(aPriority);
 
   nsIURI* uri = aSupports.GetURIForDNSPrefetch(aElement);
   if (!uri) {
@@ -378,7 +368,7 @@ nsresult HTMLDNSPrefetch::CancelPrefetch(
     (void)sDNSService->CancelAsyncResolveNative(
         NS_ConvertUTF16toUTF8(hostname), nsIDNSService::RESOLVE_TYPE_HTTPSSVC,
         flags | nsIDNSService::RESOLVE_SPECULATE,
-        nullptr,  // AdditionalInfo
+        -1,  // port
         sDNSListener, aReason, aPartitionedPrincipalOriginAttributes);
   }
   return rv;
@@ -387,11 +377,10 @@ nsresult HTMLDNSPrefetch::CancelPrefetch(
 nsresult HTMLDNSPrefetch::CancelPrefetch(
     const nsAString& hostname, bool isHttps,
     const OriginAttributes& aPartitionedPrincipalOriginAttributes,
-    nsIRequest::TRRMode aTRRMode, Priority aPriority, nsresult aReason) {
+    Priority aPriority, nsresult aReason) {
   return CancelPrefetch(hostname, isHttps,
                         aPartitionedPrincipalOriginAttributes,
-                        nsIDNSService::GetFlagsFromTRRMode(aTRRMode) |
-                            PriorityToDNSServiceFlags(aPriority),
+                        PriorityToDNSServiceFlags(aPriority),
                         aReason);
 }
 
@@ -446,7 +435,7 @@ void HTMLDNSPrefetch::SendRequest(Element& aElement,
       nsCOMPtr<nsICancelable> tmpOutstanding;
       sDNSService->AsyncResolveNative(
           hostName, nsIDNSService::RESOLVE_TYPE_HTTPSSVC,
-          aFlags | nsIDNSService::RESOLVE_SPECULATE, nullptr, sDNSListener,
+          aFlags | nsIDNSService::RESOLVE_SPECULATE, -1, sDNSListener,
           nullptr, oa, getter_AddRefs(tmpOutstanding));
     }
 
@@ -473,9 +462,8 @@ void SupportsDNSPrefetch::TryDNSPrefetch(
                                      HTMLDNSPrefetch::Priority::Low);
     } else if (aSource == HTMLDNSPrefetch::PrefetchSource::LinkDnsPrefetch) {
       HTMLDNSPrefetch::SendRequest(
-          aOwner, GetDNSFlagsFromElement(aOwner) |
-                      HTMLDNSPrefetch::PriorityToDNSServiceFlags(
-                          HTMLDNSPrefetch::Priority::High));
+          aOwner, HTMLDNSPrefetch::PriorityToDNSServiceFlags(
+                      HTMLDNSPrefetch::Priority::High));
     } else {
       MOZ_ASSERT_UNREACHABLE("Unknown DNS prefetch type");
     }

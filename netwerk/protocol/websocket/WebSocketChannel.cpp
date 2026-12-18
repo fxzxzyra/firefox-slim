@@ -2914,7 +2914,7 @@ nsresult WebSocketChannel::DoAdmissionDNS() {
   nsCOMPtr<nsIEventTarget> main = GetMainThreadSerialEventTarget();
   nsCOMPtr<nsICancelable> cancelable;
   rv = dns->AsyncResolveNative(hostName, nsIDNSService::RESOLVE_TYPE_DEFAULT,
-                               nsIDNSService::RESOLVE_DEFAULT_FLAGS, nullptr,
+                               nsIDNSService::RESOLVE_DEFAULT_FLAGS, -1,
                                this, main, mLoadInfo->GetOriginAttributes(),
                                getter_AddRefs(cancelable));
   if (NS_FAILED(rv)) {

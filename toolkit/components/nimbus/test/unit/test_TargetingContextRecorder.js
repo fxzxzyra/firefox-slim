@@ -156,14 +156,12 @@ add_setup(async function test_setup() {
 });
 
 add_task(async function testAttributeTransforms() {
-  info(
-    "testing all attributes in ATTRIBUTE_TRANSFORMS have callable transforms"
-  );
-  for (const [attribute, transform] of Object.entries(ATTRIBUTE_TRANSFORMS)) {
-    Assert.strictEqual(
-      typeof transform,
-      "function",
-      `Attribute ${attribute} has a callable transform`
+  const buildId = 20261218010101;
+  Assert.strictEqual(ATTRIBUTE_TRANSFORMS.buildId(buildId), buildId);
+  for (const value of [NaN, Infinity, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+    Assert.throws(
+      () => ATTRIBUTE_TRANSFORMS.buildId(value),
+      /Expected a safe integer/
     );
   }
 });

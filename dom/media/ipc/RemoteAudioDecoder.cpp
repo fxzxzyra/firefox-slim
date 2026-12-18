@@ -5,10 +5,8 @@
 
 #include "MediaDataDecoderProxy.h"
 #include "PDMFactory.h"
-#include "RemoteCDMParent.h"
 #include "RemoteMediaManagerChild.h"
 #include "RemoteMediaManagerParent.h"
-#include "mozilla/PRemoteCDMChild.h"
 #include "mozilla/StaticPrefs_media.h"
 
 namespace mozilla {
@@ -36,8 +34,8 @@ MediaResult RemoteAudioDecoderChild::ProcessOutput(
 }
 
 MediaResult RemoteAudioDecoderChild::InitIPDL(
-    const AudioInfo& aAudioInfo, const CreateDecoderParams::OptionSet& aOptions,
-    const Maybe<uint64_t>& aMediaEngineId, PRemoteCDMActor* aCDM) {
+    const AudioInfo& aAudioInfo,
+    const CreateDecoderParams::OptionSet& aOptions) {
   RefPtr<RemoteMediaManagerChild> manager =
       RemoteMediaManagerChild::GetSingleton(mLocation);
 
@@ -54,33 +52,8 @@ MediaResult RemoteAudioDecoderChild::InitIPDL(
                        RESULT_DETAIL("RemoteMediaManager unable to send."));
   }
 
-  // If we are given a remote CDM, we need to make sure that it has been remoted
-  // into the same process as the decoder.
-  PRemoteCDMChild* cdm = nullptr;
-  if (aCDM) {
-    if (aCDM->GetLocation() != mLocation) {
-      return MediaResult(
-          NS_ERROR_DOM_MEDIA_FATAL_ERR,
-          RESULT_DETAIL("PRemoteCDMActor is not in same process."));
-    }
-
-    cdm = aCDM->AsPRemoteCDMChild();
-    if (!cdm) {
-      return MediaResult(
-          NS_ERROR_DOM_MEDIA_FATAL_ERR,
-          RESULT_DETAIL("PRemoteCDMActor is not PRemoteCDMChild."));
-    }
-
-    // If the CDM's process crashed, then the CDM must be recreated by the
-    // caller, and we cannot send it.
-    if (!cdm->CanSend() || cdm->Manager() != manager) {
-      return MediaResult(NS_ERROR_DOM_MEDIA_FATAL_ERR,
-                         RESULT_DETAIL("PRemoteCDMChild is in stale process."));
-    }
-  }
-
   if (!manager->SendPRemoteDecoderConstructor(this, aAudioInfo, aOptions,
-                                              aMediaEngineId, Nothing(), cdm)) {
+                                              Nothing())) {
     return MediaResult(
         NS_ERROR_DOM_MEDIA_FATAL_ERR,
         RESULT_DETAIL("RemoteMediaManager unable to construct."));
@@ -92,16 +65,15 @@ MediaResult RemoteAudioDecoderChild::InitIPDL(
 RemoteAudioDecoderParent::RemoteAudioDecoderParent(
     RemoteMediaManagerParent* aParent, const AudioInfo& aAudioInfo,
     const CreateDecoderParams::OptionSet& aOptions,
-    nsISerialEventTarget* aManagerThread, TaskQueue* aDecodeTaskQueue,
-    Maybe<uint64_t> aMediaEngineId, RemoteCDMParent* aCDM)
+    nsISerialEventTarget* aManagerThread, TaskQueue* aDecodeTaskQueue)
     : RemoteDecoderParent(aParent, aOptions, aManagerThread, aDecodeTaskQueue,
-                          aMediaEngineId, Nothing(), aCDM),
+                          Nothing()),
       mAudioInfo(aAudioInfo) {}
 
 IPCResult RemoteAudioDecoderParent::RecvConstruct(
     ConstructResolver&& aResolver) {
-  if (XRE_IsGPUProcess() && !mCDM) {
-    return IPC_FAIL(this, "Audio decoding in GPU process requires a CDM");
+  if (XRE_IsGPUProcess()) {
+    return IPC_FAIL(this, "Audio decoding in GPU process is not supported");
   }
 
   if (mDecoder || mShutdown) {
@@ -109,15 +81,9 @@ IPCResult RemoteAudioDecoderParent::RecvConstruct(
     return IPC_OK();
   }
 
-  if (!IsMediaEngineIdAllowed()) {
-    aResolver(MediaResult(NS_ERROR_DOM_MEDIA_FATAL_ERR, __func__));
-    return IPC_OK();
-  }
-
   auto params = CreateDecoderParams{
-      mAudioInfo,     static_cast<PRemoteCDMActor*>(mCDM.get()),
-      mOptions,       CreateDecoderParams::WrapperSet({/* No wrapper */}),
-      mMediaEngineId, mTrackingId};
+      mAudioInfo, mOptions, CreateDecoderParams::WrapperSet({/* No wrapper */}),
+      mTrackingId};
 
   mParent->EnsurePDMFactory().CreateDecoder(params)->Then(
       GetCurrentSerialEventTarget(), __func__,

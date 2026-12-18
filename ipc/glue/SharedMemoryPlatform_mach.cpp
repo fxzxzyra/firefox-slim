@@ -8,23 +8,11 @@
 
 #include <mach/vm_map.h>
 #include <mach/mach_port.h>
-#if defined(XP_IOS)
-#  include <mach/vm_map.h>
-#  define mach_vm_address_t vm_address_t
-#  define mach_vm_map vm_map
-#  define mach_vm_read vm_read
-#  define mach_vm_region_recurse vm_region_recurse_64
-#  define mach_vm_size_t vm_size_t
-#else
 #  include <mach/mach_vm.h>
-#endif
 #include <pthread.h>
 #include <sys/mman.h>  // mprotect
 #include <unistd.h>
 
-#if defined(XP_MACOSX) && defined(__x86_64__)
-#  include "prenv.h"
-#endif
 #include <prtypes.h>
 
 #include "mozilla/IntegerPrintfMacros.h"
@@ -205,20 +193,7 @@ void* Platform::FindFreeAddressSpace(size_t aSize) {
 }
 
 size_t Platform::PageSize() {
-#if defined(XP_MACOSX) && defined(__x86_64__)
-  static std::atomic<size_t> sPageSizeOverride = 0;
-
-  if (sPageSizeOverride == 0) {
-    if (PR_GetEnv("MOZ_SHMEM_PAGESIZE_16K")) {
-      sPageSizeOverride = 16 * 1024;
-    } else {
-      sPageSizeOverride = sysconf(_SC_PAGESIZE);
-    }
-  }
-  return sPageSizeOverride;
-#else
   return sysconf(_SC_PAGESIZE);
-#endif
 }
 
 size_t Platform::AllocationGranularity() { return PageSize(); }

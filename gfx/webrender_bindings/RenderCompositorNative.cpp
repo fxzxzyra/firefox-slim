@@ -117,9 +117,7 @@ bool RenderCompositorNative::Resume() { return true; }
 inline layers::WebRenderCompositor RenderCompositorNative::CompositorType()
     const {
   if (gfx::gfxVars::UseWebRenderCompositor()) {
-#if defined(XP_DARWIN)
-    return layers::WebRenderCompositor::CORE_ANIMATION;
-#elif defined(MOZ_WAYLAND)
+#if defined(MOZ_WAYLAND)
     return layers::WebRenderCompositor::WAYLAND;
 #endif
   }
@@ -137,9 +135,6 @@ bool RenderCompositorNative::ShouldUseNativeCompositor() {
 void RenderCompositorNative::GetCompositorCapabilities(
     CompositorCapabilities* aCaps) {
   RenderCompositor::GetCompositorCapabilities(aCaps);
-#if defined(XP_DARWIN)
-  aCaps->supports_surface_for_backdrop = !gfx::gfxVars::UseSoftwareWebRender();
-#endif
 }
 
 RenderCompositorNative::Surface::~Surface() = default;
@@ -299,11 +294,6 @@ void RenderCompositorNative::CompositorEndFrame() {
     }
   }
   mDrawnPixelCount = 0;
-
-#if defined(XP_DARWIN)
-  // MacOS fails rendering without the flush here.
-  DoFlush();
-#endif
 
   mNativeLayerRoot->SetLayers(mAddedLayers);
   mNativeLayerRoot->CommitToScreen();
@@ -607,19 +597,7 @@ void RenderCompositorNativeOGL::DoFlush() {
   mGL->fFlush();
 }
 
-void RenderCompositorNativeOGL::InsertFrameDoneSync() {
-#ifdef XP_DARWIN
-  // Only do this on macOS.
-  // On other platforms, SwapBuffers automatically applies back-pressure.
-  if (mThisFrameDoneFences && mThisFrameDoneFences->mSync) {
-    mGL->fDeleteSync(mThisFrameDoneFences->mSync);
-  }
-  mThisFrameDoneFences =
-      std::make_unique<BackPressureFences>(std::move(mPendingGpuFences));
-  mThisFrameDoneFences->mSync =
-      mGL->fFenceSync(LOCAL_GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
-#endif
-}
+void RenderCompositorNativeOGL::InsertFrameDoneSync() {}
 
 bool RenderCompositorNativeOGL::WaitForGPU() {
   if (mPreviousFrameDoneFences) {

@@ -97,9 +97,6 @@ const USED_DELEGATED_CREDENTIALS_LABEL = L10N.getStr(
   "netmonitor.security.usedDelegatedCredentials"
 );
 const USED_OCSP_LABEL = L10N.getStr("netmonitor.security.usedOcsp");
-const USED_PRIVATE_DNS_LABEL = L10N.getStr(
-  "netmonitor.security.usedPrivateDns"
-);
 
 /*
  * Localize special values for key exchange group name,
@@ -160,7 +157,6 @@ const getConnectionLabel = securityInfo => ({
   [USED_ECH_LABEL]: securityInfo.usedEch,
   [USED_DELEGATED_CREDENTIALS_LABEL]: securityInfo.usedDelegatedCredentials,
   [USED_OCSP_LABEL]: securityInfo.usedOcsp,
-  [USED_PRIVATE_DNS_LABEL]: securityInfo.usedPrivateDns,
 });
 
 const getHostHeaderLabel = securityInfo => ({

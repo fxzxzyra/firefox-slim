@@ -531,18 +531,6 @@ class HistoryDownload {
     await this.refresh();
   }
 
-#ifdef MOZ_CONTENT_ANALYSIS
-  /**
-   * This method mimicks the "respondToContentAnalysisWarnWithBlock"
-   * method of session downloads.
-   */
-  async respondToContentAnalysisWarnWithBlock() {
-    // A history download cannot be pending a content
-    // analysis response (since it doesn't persist after Firefox
-    // is closed), so just do nothing.
-    console.warn("attempted to block via Content Analysis a history download");
-  }
-#endif
 }
 
 /**

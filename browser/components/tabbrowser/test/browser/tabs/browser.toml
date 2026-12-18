@@ -379,10 +379,6 @@ tags = "vertical-tabs"
 ["browser_positional_attributes.js"]
 tags = "vertical-tabs"
 
-["browser_preloadedBrowser_zoom.js"]
-
-["browser_preloading_tab_moving.js"]
-
 ["browser_privilegedmozilla_process_pref.js"]
 https_first_disabled = true
 

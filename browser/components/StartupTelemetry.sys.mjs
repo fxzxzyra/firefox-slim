@@ -6,18 +6,11 @@ import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 
 let lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
-  BrowserInitState: "moz-src:///browser/components/BrowserGlue.sys.mjs",
-  BrowserUsageTelemetry: "resource:///modules/BrowserUsageTelemetry.sys.mjs",
-#ifdef MOZ_FORM_AUTOFILL
-  FormAutofillUtils: "resource://gre/modules/shared/FormAutofillUtils.sys.mjs",
-#endif
 
-  LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
   OsEnvironment: "resource://gre/modules/OsEnvironment.sys.mjs",
-  LaunchOnLogin: "resource://gre/modules/LaunchOnLogin.sys.mjs",
   PlacesDBUtils: "resource://gre/modules/PlacesDBUtils.sys.mjs",
-  ShellService: "moz-src:///browser/components/shell/ShellService.sys.mjs",
+
   TelemetryReportingPolicy:
     "resource://gre/modules/TelemetryReportingPolicy.sys.mjs",
   UsageReporting: "resource://gre/modules/UsageReporting.sys.mjs",
@@ -75,25 +68,11 @@ export let StartupTelemetry = {
       () => this.dataSanitization(),
       () => this.pipEnabled(),
       () => this.sslKeylogFile(),
-#ifdef MOZ_CREDENTIAL_STORAGE
-      () => this.osAuthEnabled(),
-#endif
-      () => this.startupConditions(),
       () => this.httpsOnlyState(),
       () => this.globalPrivacyControl(),
-      () => this.aiControlBlocking(),
-      () => this.launchOnLoginState(),
     ];
     if (this._willUseExpensiveTelemetry) {
       tasks.push(() => lazy.PlacesDBUtils.telemetry());
-    }
-    if (AppConstants.platform == "win") {
-      tasks.push(
-        () => this.pinningStatus(),
-        () => this.isDefaultHandler()
-      );
-    } else if (AppConstants.platform == "macosx") {
-      tasks.push(() => this.macDockStatus());
     }
 
     this._runIdleTasks(tasks, "startupTelemetryIdleTask");
@@ -113,12 +92,7 @@ export let StartupTelemetry = {
       () => this.primaryPasswordEnabled(),
       () => lazy.OsEnvironment.reportAllowedAppSources(),
     ];
-    if (AppConstants.platform == "win" && this._willUseExpensiveTelemetry) {
-      tasks.push(
-        () => lazy.BrowserUsageTelemetry.reportProfileCount(),
-        () => lazy.BrowserUsageTelemetry.reportInstallationTelemetry()
-      );
-    }
+
     this._runIdleTasks(tasks, "startupTelemetryLateIdleTask");
   },
 
@@ -168,35 +142,6 @@ export let StartupTelemetry = {
         }
       }
     });
-  },
-
-  startupConditions() {
-    let nowSeconds = Math.round(Date.now() / 1000);
-    // Don't include cases where we don't have the pref. This rules out the first install
-    // as well as the first run of a build since this was introduced. These could by some
-    // definitions be referred to as "cold" startups, but probably not since we likely
-    // just wrote many of the files we use to disk. This way we should approximate a lower
-    // bound to the number of cold startups rather than an upper bound.
-    let lastCheckSeconds = Services.prefs.getIntPref(
-      "browser.startup.lastColdStartupCheck",
-      nowSeconds
-    );
-    Services.prefs.setIntPref(
-      "browser.startup.lastColdStartupCheck",
-      nowSeconds
-    );
-    try {
-      let secondsSinceLastOSRestart =
-        Services.startup.secondsSinceLastOSRestart;
-      let isColdStartup =
-        nowSeconds - secondsSinceLastOSRestart > lastCheckSeconds;
-      Glean.startup.isCold.set(isColdStartup);
-      Glean.startup.secondsSinceLastOsRestart.set(secondsSinceLastOSRestart);
-    } catch (ex) {
-      if (ex.name !== "NS_ERROR_NOT_IMPLEMENTED") {
-        console.error(ex);
-      }
-    }
   },
 
   contentBlocking() {
@@ -363,181 +308,9 @@ export let StartupTelemetry = {
     _checkGPCPref();
   },
 
-  aiControlBlocking() {
-    const GLOBAL_AI_PREF = "browser.ai.control.default";
-    const AI_CONTROL_FEATURES = {
-      "browser.ai.control.translations": "translations",
-      "browser.ai.control.pdfjsAltText": "pdfjsAltText",
-      "browser.ai.control.smartTabGroups": "smartTabGroups",
-      "browser.ai.control.linkPreviewKeyPoints": "linkPreviewKeyPoints",
-      "browser.ai.control.sidebarChatbot": "sidebarChatbot",
-      "browser.ai.control.smartWindow": "smartWindow",
-      "browser.ai.control.speechRecognition": "speechRecognition",
-    };
-    const _checkAiControlPrefs = async () => {
-      const globalIsBlocked =
-        Services.prefs.getStringPref(GLOBAL_AI_PREF, null) === "blocked";
-      Glean.browser.globalAiControlIsBlocking.set(globalIsBlocked);
-
-      for (let [pref, key] of Object.entries(AI_CONTROL_FEATURES)) {
-        let controlState = Services.prefs.getStringPref(pref, "");
-        let isBlocked =
-          controlState === "blocked" ||
-          (controlState == "default" && globalIsBlocked);
-        Glean.browser.aiControlIsBlocking[key].set(isBlocked);
-      }
-    };
-
-    Services.prefs.addObserver(GLOBAL_AI_PREF, _checkAiControlPrefs);
-    for (let pref in AI_CONTROL_FEATURES) {
-      Services.prefs.addObserver(pref, _checkAiControlPrefs);
-    }
-    _checkAiControlPrefs();
-    return () => {
-      Services.prefs.removeObserver(GLOBAL_AI_PREF, _checkAiControlPrefs);
-      for (let pref in AI_CONTROL_FEATURES) {
-        Services.prefs.removeObserver(pref, _checkAiControlPrefs);
-      }
-    };
-  },
-
-  // check if the launcher was used to open firefox
-  isUsingLauncher() {
-    if (Services.env.get("FIREFOX_LAUNCHED_BY_DESKTOP_LAUNCHER") == "TRUE") {
-      return true;
-    }
-
-    return false;
-  },
-
-  async pinningStatus() {
-    let shellService = Cc["@mozilla.org/browser/shell-service;1"].getService(
-      Ci.nsIWindowsShellService
-    );
-    let winTaskbar = Cc["@mozilla.org/windows-taskbar;1"].getService(
-      Ci.nsIWinTaskbar
-    );
-
-    try {
-      Glean.osEnvironment.isTaskbarPinned.set(
-        await shellService.isCurrentAppPinnedToTaskbar(
-          winTaskbar.defaultGroupId
-        )
-      );
-      // Bug 1911343: Pinning regular browsing on MSIX
-      // causes false positives when checking for private
-      // browsing.
-      if (
-        AppConstants.platform === "win" &&
-        !Services.sysinfo.getProperty("hasWinPackageId")
-      ) {
-        Glean.osEnvironment.isTaskbarPinnedPrivate.set(
-          await shellService.isCurrentAppPinnedToTaskbar(
-            winTaskbar.defaultPrivateGroupId
-          )
-        );
-      }
-    } catch (ex) {
-      console.error(ex);
-    }
-
-    let classification;
-    let shortcut;
-    try {
-      shortcut = Services.appinfo.processStartupShortcut;
-      classification = shellService.classifyShortcut(shortcut);
-    } catch (ex) {
-      console.error(ex);
-    }
-
-    if (!classification) {
-      if (lazy.BrowserInitState.isLaunchOnLogin) {
-        classification = "Autostart";
-      } else if (shortcut) {
-        classification = "OtherShortcut";
-      } else if (this.isUsingLauncher()) {
-        classification = "DesktopLauncher";
-      } else {
-        classification = "Other";
-      }
-    }
-    // Because of how taskbar tabs work, it may be classifed as a taskbar
-    // shortcut, in which case we want to overwrite it.
-    if (lazy.BrowserInitState.isTaskbarTab) {
-      classification = "TaskbarTab";
-    }
-    Glean.osEnvironment.launchMethod.set(classification);
-  },
-
-  isDefaultHandler() {
-    // Report whether Firefox is the default handler for various files types
-    // and protocols, in particular, ".pdf" and "mailto"
-    [".pdf", "mailto"].every(x => {
-      Glean.osEnvironment.isDefaultHandler[x].set(
-        lazy.ShellService.isDefaultHandlerFor(x)
-      );
-      return true;
-    });
-  },
-
-  async launchOnLoginState() {
-    let state;
-    if (!lazy.LaunchOnLogin.isSupported()) {
-      state = "not_supported";
-    } else {
-      try {
-        const enablementDetails = await lazy.LaunchOnLogin.enablementDetails();
-        if (enablementDetails.isEnabled) {
-          state = "enabled";
-        } else if (!enablementDetails.isSupported) {
-          state = "not_supported";
-        } else if (!enablementDetails.isAllowedByPolicy) {
-          state = "disabled_by_settings";
-        } else {
-          state = "disabled";
-        }
-      } catch (ex) {
-        console.error(ex);
-        state = "error";
-      }
-    }
-    Glean.osEnvironment.launchOnLoginState.set(state);
-  },
-
-  macDockStatus() {
-    // Report macOS Dock status
-    Glean.osEnvironment.isKeptInDock.set(
-      Cc["@mozilla.org/widget/macdocksupport;1"].getService(
-        Ci.nsIMacDockSupport
-      ).isAppInDock
-    );
-  },
-
   sslKeylogFile() {
     Glean.sslkeylogging.enabled.set(Services.env.exists("SSLKEYLOGFILE"));
   },
-
-#ifdef MOZ_CREDENTIAL_STORAGE
-  osAuthEnabled() {
-#ifdef MOZ_FORM_AUTOFILL
-    const osAuthForCc = lazy.FormAutofillUtils.getOSAuthEnabled();
-#endif
-
-#ifdef MOZ_PASSWORD_MANAGER
-    const osAuthForPw = lazy.LoginHelper.getOSAuthEnabled();
-#endif
-
-#ifdef MOZ_FORM_AUTOFILL
-    Glean.formautofill.osAuthEnabled.set(osAuthForCc);
-#endif
-
-#ifdef MOZ_PASSWORD_MANAGER
-    Glean.pwmgr.osAuthEnabled.set(osAuthForPw);
-#endif
-
-  },
-#endif
-
 
   primaryPasswordEnabled() {
     let token = Cc["@mozilla.org/security/internalkeytoken;1"].createInstance(

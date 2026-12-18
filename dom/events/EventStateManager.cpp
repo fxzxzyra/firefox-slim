@@ -128,9 +128,6 @@
 #include "nsTreeBodyFrame.h"
 #include "nsUnicharUtils.h"
 
-#ifdef XP_MACOSX
-#  import <ApplicationServices/ApplicationServices.h>
-#endif
 
 namespace mozilla {
 
@@ -2520,14 +2517,6 @@ void EventStateManager::FireContextClick() {
     return;
   }
 
-#ifdef XP_MACOSX
-  // Hack to ensure that we don't show a context menu when the user
-  // let go of the mouse after a long cpu-hogging operation prevented
-  // us from handling any OS events. See bug 117589.
-  if (!CGEventSourceButtonState(kCGEventSourceStateCombinedSessionState,
-                                kCGMouseButtonLeft))
-    return;
-#endif
 
   nsEventStatus status = nsEventStatus_eIgnore;
 
@@ -3952,36 +3941,6 @@ void EventStateManager::DecideGestureEvent(WidgetGestureNotifyEvent* aEvent,
   aEvent->mPanDirection = panDirection;
 }
 
-#ifdef XP_MACOSX
-static nsINode* GetCrossDocParentNode(nsINode* aChild) {
-  MOZ_ASSERT(aChild, "The child is null!");
-  MOZ_ASSERT(XRE_IsParentProcess());
-
-  nsINode* parent = aChild->GetParentNode();
-  if (parent && parent->IsContent() && aChild->IsContent()) {
-    parent = aChild->AsContent()->GetFlattenedTreeParent();
-  }
-
-  if (parent || !aChild->IsDocument()) {
-    return parent;
-  }
-
-  return aChild->AsDocument()->GetEmbedderElement();
-}
-
-static bool NodeAllowsClickThrough(nsINode* aNode) {
-  while (aNode) {
-    if (aNode->IsAnyOfXULElements(nsGkAtoms::browser, nsGkAtoms::tree)) {
-      return false;
-    }
-    if (aNode->IsAnyOfXULElements(nsGkAtoms::scrollbar, nsGkAtoms::resizer)) {
-      return true;
-    }
-    aNode = GetCrossDocParentNode(aNode);
-  }
-  return true;
-}
-#endif
 
 void EventStateManager::PostHandleKeyboardEvent(
     WidgetKeyboardEvent* aKeyboardEvent, nsIFrame* aTargetFrame,
@@ -4289,9 +4248,6 @@ nsresult EventStateManager::PostHandleEvent(nsPresContext* aPresContext,
             EnsureDocument(mPresContext);
             if (mDocument) {
               nsCOMPtr<nsPIDOMWindowOuter> outerWindow = mDocument->GetWindow();
-#ifdef XP_MACOSX
-              if (!activeContent || !activeContent->IsXULElement())
-#endif
                 fm->ClearFocus(outerWindow);
               // Prevent switch frame if we're already not in the foreground tab
               // and we're in a content process.
@@ -4793,17 +4749,6 @@ nsresult EventStateManager::PostHandleEvent(nsPresContext* aPresContext,
           "Should've already been handled in PreHandleEvent()");
       break;
 
-#ifdef XP_MACOSX
-    case eMouseActivate:
-      if (mCurrentTarget) {
-        nsCOMPtr<nsIContent> targetContent =
-            mCurrentTarget->GetExplicitEventTargetContent(aEvent);
-        if (!NodeAllowsClickThrough(targetContent)) {
-          *aStatus = nsEventStatus_eConsumeNoDefault;
-        }
-      }
-      break;
-#endif
 
     default:
       break;

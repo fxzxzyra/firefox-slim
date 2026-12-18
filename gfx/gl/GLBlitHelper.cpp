@@ -26,31 +26,9 @@
 #include "mozilla/layers/ImageDataSerializer.h"
 #include "mozilla/layers/LayersSurfaces.h"
 
-#ifdef MOZ_WIDGET_ANDROID
-#  include "AndroidSurfaceTexture.h"
-#  include "GLContextEGL.h"
-#  include "GLImages.h"
-#  include "GLLibraryEGL.h"
-#  include "mozilla/layers/AndroidHardwareBuffer.h"
-#  include "mozilla/layers/AndroidImageReader.h"
-#endif
-
-#ifdef XP_MACOSX
-#  include "GLContextCGL.h"
-#  include "MacIOSurfaceImage.h"
-#endif
-
-#ifdef XP_WIN
-#  include "mozilla/layers/D3D11ShareHandleImage.h"
-#  include "mozilla/layers/D3D11YCbCrImage.h"
-#  include "mozilla/layers/D3D11ZeroCopyTextureImage.h"
-#endif
-
-#ifdef MOZ_WIDGET_GTK
-#  include "mozilla/layers/DMABUFSurfaceImage.h"
-#  include "mozilla/widget/DMABufDevice.h"
-#  include "mozilla/widget/DMABufSurface.h"
-#endif
+#include "mozilla/layers/DMABUFSurfaceImage.h"
+#include "mozilla/widget/DMABufDevice.h"
+#include "mozilla/widget/DMABufSurface.h"
 
 using mozilla::layers::PlanarYCbCrData;
 using mozilla::layers::PlanarYCbCrImage;
@@ -206,7 +184,6 @@ const char* const kFragConvert_ColorMatrix = R"(
     return (uColorMatrix * vec4(src, 1)).rgb;
   }
 )";
-#ifdef MOZ_WIDGET_GTK
 const char* const kFragConvert_ColorMatrixBGR = R"(
   uniform mediump MAT4X3 uColorMatrix;
 
@@ -214,7 +191,6 @@ const char* const kFragConvert_ColorMatrixBGR = R"(
     return (uColorMatrix * vec4(src, 1)).bgr;
   }
 )";
-#endif
 const char* const kFragConvert_ColorLut3d = R"(
   uniform PRECISION sampler3D uColorLut;
 
@@ -923,17 +899,6 @@ std::unique_ptr<const DrawBlitProg> GLBlitHelper::CreateDrawBlitProg(
 
 // -----------------------------------------------------------------------------
 
-#ifdef XP_MACOSX
-static RefPtr<MacIOSurface> LookupSurface(
-    const layers::SurfaceDescriptorMacIOSurface& sd) {
-  MacIOSurface::AllowAlpha allowAlpha = sd.isOpaque()
-                                            ? MacIOSurface::AllowAlpha::No
-                                            : MacIOSurface::AllowAlpha::Yes;
-  return MacIOSurface::LookupSurface(sd.surfaceId(), sd.yUVColorSpace(),
-                                     gfx::TransferFunction::SRGB, allowAlpha);
-}
-#endif
-
 bool GLBlitHelper::BlitSdToFramebuffer(const layers::SurfaceDescriptor& asd,
                                        const gfx::IntRect& destRect,
                                        const OriginPos destOrigin,
@@ -953,86 +918,6 @@ bool GLBlitHelper::BlitSdToFramebuffer(const layers::SurfaceDescriptor& asd,
       return BlitPlanarYCbCr(*yuvData, destRect, destOrigin, fbSize,
                              convertAlpha);
     }
-#ifdef XP_WIN
-    case layers::SurfaceDescriptor::TSurfaceDescriptorD3D10: {
-      const auto& sd = asd.get_SurfaceDescriptorD3D10();
-      return BlitDescriptor(sd, destRect, destOrigin, fbSize, convertAlpha);
-    }
-    case layers::SurfaceDescriptor::TSurfaceDescriptorDXGIYCbCr: {
-      const auto& sd = asd.get_SurfaceDescriptorDXGIYCbCr();
-      return BlitDescriptor(sd, destRect, destOrigin, fbSize, convertAlpha);
-    }
-#endif
-#ifdef XP_MACOSX
-    case layers::SurfaceDescriptor::TSurfaceDescriptorMacIOSurface: {
-      const auto& sd = asd.get_SurfaceDescriptorMacIOSurface();
-      if (sd.fencesHolderId().isSome()) {
-        auto* fencesHolderMap = layers::CompositeProcessFencesHolderMap::Get();
-        RefPtr<layers::Fence> fence =
-            fencesHolderMap->GetWriteFence(sd.fencesHolderId().ref());
-        RefPtr<layers::GpuFence> gpuFence =
-            fence ? fence->AsGpuFence() : nullptr;
-        if (gpuFence && gpuFence->ServerWait(mGL, TimeDuration::Forever())) {
-          return false;
-        }
-      }
-      const auto surf = LookupSurface(sd);
-      if (!surf) {
-        NS_WARNING("LookupSurface(MacIOSurface) failed");
-        // Sometimes that frame for our handle gone already. That's life, for
-        // now.
-        return false;
-      }
-      return BlitImage(surf, destRect, destOrigin, fbSize, convertAlpha);
-    }
-#endif
-#ifdef MOZ_WIDGET_ANDROID
-    case layers::SurfaceDescriptor::TSurfaceDescriptorAndroidHardwareBuffer: {
-      const auto& sd = asd.get_SurfaceDescriptorAndroidHardwareBuffer();
-
-      auto* manager = layers::AndroidHardwareBufferManager::Get();
-      if (!manager) {
-        return false;
-      }
-
-      RefPtr<layers::AndroidHardwareBuffer> buffer =
-          manager->GetBuffer(sd.bufferId());
-      if (!buffer) {
-        return false;
-      }
-
-      return Blit(buffer, destRect, destOrigin, fbSize, convertAlpha);
-    }
-    case layers::SurfaceDescriptor::TAndroidImageReaderImageDescriptor: {
-      const auto& sd = asd.get_AndroidImageReaderImageDescriptor();
-
-      auto* imageReaderMap = layers::GpuProcessAndroidImageReaderMap::Get();
-      if (!imageReaderMap) {
-        return false;
-      }
-
-      RefPtr<layers::AndroidImageReader> imageReader =
-          imageReaderMap->GetImageReader(sd.imageReaderId());
-      if (!imageReader) {
-        return false;
-      }
-
-      return Blit(imageReader, sd.frameId(), sd.size(), destRect, destOrigin,
-                  fbSize, convertAlpha);
-    }
-    case layers::SurfaceDescriptor::TSurfaceTextureDescriptor: {
-      const auto& sd = asd.get_SurfaceTextureDescriptor();
-      auto surfaceTexture = java::GeckoSurfaceTexture::Lookup(sd.handle());
-      return Blit(surfaceTexture, sd.size(), destRect, destOrigin, fbSize,
-                  convertAlpha);
-    }
-    case layers::SurfaceDescriptor::TEGLImageDescriptor: {
-      const auto& sd = asd.get_EGLImageDescriptor();
-      return Blit((EGLImage)sd.image(), (EGLSync)sd.fence(), sd.size(),
-                  destRect, destOrigin, fbSize, convertAlpha);
-    }
-#endif
-#ifdef MOZ_WIDGET_GTK
     case layers::SurfaceDescriptor::TSurfaceDescriptorDMABuf: {
       const auto& sd = asd.get_SurfaceDescriptorDMABuf();
       RefPtr<DMABufSurface> surface = DMABufSurface::CreateDMABufSurface(sd);
@@ -1042,7 +927,6 @@ bool GLBlitHelper::BlitSdToFramebuffer(const layers::SurfaceDescriptor& asd,
       return Blit(surface, destRect, destOrigin, fbSize, convertAlpha,
                   aDestFormat);
     }
-#endif
     default:
       return false;
   }
@@ -1066,204 +950,6 @@ const char* GLBlitHelper::GetAlphaMixin(
       return nullptr;
   }
 }
-
-#ifdef MOZ_WIDGET_ANDROID
-bool GLBlitHelper::Blit(layers::AndroidHardwareBuffer* const buffer,
-                        const gfx::IntRect& destRect,
-                        const OriginPos destOrigin, const gfx::IntSize& fbSize,
-                        const Maybe<gfxAlphaType> convertAlpha) const {
-  MOZ_ASSERT(buffer);
-
-  if (!buffer) {
-    return false;
-  }
-
-  if (!mGL->MakeCurrent()) {
-    return false;
-  }
-
-  const auto& gle = GLContextEGL::Cast(mGL);
-  const auto& egl = gle->mEgl;
-
-  auto fenceFd = buffer->GetAcquireFence();
-  if (fenceFd) {
-    const EGLint attribs[] = {
-        LOCAL_EGL_SYNC_NATIVE_FENCE_FD_ANDROID,
-        // eglCreateSyncKHR takes ownership of the fd even on failure.
-        // Release it here to prevent the caller from closing it again.
-        fenceFd.release(),
-        LOCAL_EGL_NONE,
-    };
-
-    EGLSync sync =
-        egl->fCreateSyncKHR(LOCAL_EGL_SYNC_NATIVE_FENCE_ANDROID, attribs);
-    if (!sync) {
-      gfxCriticalNote
-          << "GLBlitHelper::Blit: Failed to create EGLSync from acquire fence";
-      return false;
-    }
-
-    if (egl->IsExtensionSupported(EGLExtension::KHR_wait_sync)) {
-      egl->fWaitSync(sync, 0);
-    } else {
-      egl->fClientWaitSync(sync, 0, LOCAL_EGL_FOREVER);
-    }
-    egl->fDestroySync(sync);
-  }
-
-  EGLClientBuffer clientBuffer =
-      egl->mLib->fGetNativeClientBufferANDROID(buffer->GetNativeBuffer());
-  if (!clientBuffer) {
-    gfxCriticalNote
-        << "GLBlitHelper::Blit: eglGetNativeClientBufferANDROID failed";
-    return false;
-  }
-
-  const EGLint attrs[] = {
-      LOCAL_EGL_IMAGE_PRESERVED,
-      LOCAL_EGL_TRUE,
-      LOCAL_EGL_NONE,
-  };
-
-  const EGLImage image = egl->fCreateImage(
-      EGL_NO_CONTEXT, LOCAL_EGL_NATIVE_BUFFER_ANDROID, clientBuffer, attrs);
-  if (!image) {
-    gfxCriticalNote << "GLBlitHelper::Blit: eglCreateImage failed";
-    return false;
-  }
-
-  const bool ret = Blit(image, EGL_NO_SYNC, buffer->mSize, destRect, destOrigin,
-                        fbSize, convertAlpha);
-
-  egl->fDestroyImage(image);
-
-  return ret;
-}
-
-bool GLBlitHelper::Blit(layers::AndroidImageReader* imageReader,
-                        const layers::AndroidMediaCodecFrameId frameId,
-                        const gfx::IntSize& texSize,
-                        const gfx::IntRect& destRect, OriginPos destOrigin,
-                        const gfx::IntSize& fbSize,
-                        Maybe<gfxAlphaType> convertAlpha) const {
-  MOZ_ASSERT(imageReader);
-
-  if (!mGL->MakeCurrent()) {
-    return false;
-  }
-
-  const ScopedBindTextureUnit boundTU(mGL, LOCAL_GL_TEXTURE0);
-  ScopedTexture tex(mGL);
-  ScopedBindTexture bindTex(mGL, tex.Texture(), LOCAL_GL_TEXTURE_EXTERNAL);
-
-  mGL->TexParams_SetClampNoMips(LOCAL_GL_TEXTURE_EXTERNAL);
-
-  RefPtr<layers::AndroidImageWrapper> image;
-  if (!imageReader->UpdateTexImage(frameId, mGL, tex.Texture(),
-                                   getter_AddRefs(image))) {
-    return false;
-  }
-
-  const auto srcOrigin = OriginPos::BottomLeft;
-  const bool yFlip = (srcOrigin != destOrigin);
-
-  const auto& prog = GetDrawBlitProg(
-      {kFragHeader_TexExt,
-       {kFragSample_OnePlane, kFragConvert_None, GetAlphaMixin(convertAlpha)}});
-
-  const DrawBlitProg::BaseArgs baseArgs = {SubRectMat3(0, 0, 1, 1), yFlip,
-                                           fbSize, destRect, texSize};
-  prog.Draw(baseArgs);
-
-  return true;
-}
-
-bool GLBlitHelper::Blit(const java::GeckoSurfaceTexture::Ref& surfaceTexture,
-                        const gfx::IntSize& texSize,
-                        const gfx::IntRect& destRect,
-                        const OriginPos destOrigin, const gfx::IntSize& fbSize,
-                        Maybe<gfxAlphaType> convertAlpha) const {
-  MOZ_ASSERT(!gfx::gfxVars::ForceAImageReaderAndroid());
-
-  if (gfx::gfxVars::ForceAImageReaderAndroid()) {
-    MOZ_ASSERT_UNREACHABLE("unexpected to be called");
-    return false;
-  }
-
-  if (!surfaceTexture) {
-    return false;
-  }
-
-  const ScopedBindTextureUnit boundTU(mGL, LOCAL_GL_TEXTURE0);
-
-  if (!surfaceTexture->IsAttachedToGLContext((int64_t)mGL)) {
-    GLuint tex;
-    mGL->MakeCurrent();
-    mGL->fGenTextures(1, &tex);
-
-    if (NS_FAILED(surfaceTexture->AttachToGLContext((int64_t)mGL, tex))) {
-      mGL->fDeleteTextures(1, &tex);
-      return false;
-    }
-  }
-
-  const ScopedBindTexture savedTex(mGL, surfaceTexture->GetTexName(),
-                                   LOCAL_GL_TEXTURE_EXTERNAL);
-  surfaceTexture->UpdateTexImage();
-
-  gfx::Matrix4x4 transform;
-  const auto surf = java::sdk::SurfaceTexture::LocalRef::From(surfaceTexture);
-  gl::AndroidSurfaceTexture::GetTransformMatrix(surf, &transform);
-  // SurfaceTexture transforms should always be 2D
-  MOZ_DIAGNOSTIC_ASSERT(transform.Is2D());
-  const auto transform3 = MatrixToMat3(transform.As2D());
-
-  // The origin is top-left here due to the transform supplied in the surface.
-  const auto srcOrigin = OriginPos::TopLeft;
-  const bool yFlip = (srcOrigin != destOrigin);
-  const auto& prog = GetDrawBlitProg(
-      {kFragHeader_TexExt,
-       {kFragSample_OnePlane, kFragConvert_None, GetAlphaMixin(convertAlpha)}});
-  const DrawBlitProg::BaseArgs baseArgs = {transform3, yFlip, fbSize, destRect,
-                                           texSize};
-  prog.Draw(baseArgs, nullptr);
-
-  if (surfaceTexture->IsSingleBuffer()) {
-    surfaceTexture->ReleaseTexImage();
-  }
-
-  return true;
-}
-
-bool GLBlitHelper::Blit(EGLImage image, EGLSync fence,
-                        const gfx::IntSize& texSize,
-                        const gfx::IntRect& destRect,
-                        const OriginPos destOrigin, const gfx::IntSize& fbSize,
-                        Maybe<gfxAlphaType> convertAlpha) const {
-  if (!image) {
-    return false;
-  }
-
-  GLenum target = mGL->GetPreferredEGLImageTextureTarget();
-  const ScopedBindTextureUnit boundTU(mGL, LOCAL_GL_TEXTURE0);
-  ScopedTexture tex(mGL);
-  ScopedBindTexture bindTex(mGL, tex.Texture(), target);
-
-  mGL->TexParams_SetClampNoMips(target);
-  mGL->fEGLImageTargetTexture2D(target, image);
-
-  const auto srcOrigin = OriginPos::BottomLeft;
-  const bool yFlip = (srcOrigin != destOrigin);
-  const auto& prog = GetDrawBlitProg(
-      {target == LOCAL_GL_TEXTURE_2D ? kFragHeader_Tex2D : kFragHeader_TexExt,
-       {kFragSample_OnePlane, kFragConvert_None, GetAlphaMixin(convertAlpha)}});
-  const DrawBlitProg::BaseArgs baseArgs = {SubRectMat3(0, 0, 1, 1), yFlip,
-                                           fbSize, destRect, texSize};
-  prog.Draw(baseArgs);
-
-  return true;
-}
-#endif
 
 // -------------------------------------
 
@@ -1404,150 +1090,6 @@ bool GLBlitHelper::BlitPlanarYCbCr(const PlanarYCbCrData& yuvData,
 
 // -------------------------------------
 
-#ifdef XP_MACOSX
-static std::string IntAsAscii(const int x) {
-  std::string str;
-  str.reserve(6);
-  auto u = static_cast<unsigned int>(x);
-  while (u) {
-    str.insert(str.begin(), u & 0xff);
-    u >>= 8;
-  }
-  str.insert(str.begin(), '\'');
-  str.push_back('\'');
-  return str;
-}
-
-bool GLBlitHelper::BlitImage(MacIOSurface* const iosurf,
-                             const gfx::IntRect& destRect,
-                             const OriginPos destOrigin,
-                             const gfx::IntSize& fbSize,
-                             Maybe<gfxAlphaType> convertAlpha) const {
-  if (!iosurf) {
-    gfxCriticalError() << "Null MacIOSurface for GLBlitHelper::BlitImage";
-    return false;
-  }
-  if (mGL->GetContextType() != GLContextType::CGL &&
-      mGL->GetContextType() != GLContextType::EGL) {
-    MOZ_ASSERT_UNREACHABLE();
-    return false;
-  }
-
-  const auto& srcOrigin = OriginPos::BottomLeft;
-
-  DrawBlitProg::BaseArgs baseArgs;
-  baseArgs.yFlip = (destOrigin != srcOrigin);
-  baseArgs.fbSize = fbSize;
-  baseArgs.destRect = destRect;
-
-  // TODO: The colorspace is known by the IOSurface, why override it?
-  // See GetYUVColorSpace/GetFullRange()
-  DrawBlitProg::YUVArgs yuvArgs;
-  yuvArgs.colorSpaceForMatrix = Some(iosurf->GetYUVColorSpace());
-
-  auto planes = iosurf->GetPlaneCount();
-  if (!planes) {
-    planes = 1;  // Bad API. No cookie.
-  }
-
-  const auto pixelFormat = iosurf->GetPixelFormat();
-  if (mGL->ShouldSpew()) {
-    const auto formatStr = IntAsAscii(pixelFormat);
-    printf_stderr("iosurf format: %s (0x%08x)\n", formatStr.c_str(),
-                  pixelFormat);
-  }
-
-  const char* fragSample = nullptr;
-  bool yuv = true;
-  switch (planes) {
-    case 1:
-      switch (pixelFormat) {
-        case kCVPixelFormatType_24RGB:
-        case kCVPixelFormatType_24BGR:
-        case kCVPixelFormatType_32ARGB:
-        case kCVPixelFormatType_32BGRA:
-        case kCVPixelFormatType_32ABGR:
-        case kCVPixelFormatType_32RGBA:
-        case kCVPixelFormatType_64ARGB:
-        case kCVPixelFormatType_48RGB:
-          fragSample = kFragSample_OnePlane;
-          yuv = false;
-          break;
-        case kCVPixelFormatType_422YpCbCr8:
-        case kCVPixelFormatType_422YpCbCr8_yuvs:
-          fragSample = kFragSample_OnePlane_YUV_via_GBR;
-          break;
-        default: {
-          std::string str;
-          if (pixelFormat <= 0xff) {
-            str = std::to_string(pixelFormat);
-          } else {
-            str = IntAsAscii(pixelFormat);
-          }
-          gfxCriticalError() << "Unhandled kCVPixelFormatType_*: " << str;
-          // Probably YUV though
-          fragSample = kFragSample_OnePlane_YUV_via_GBR;
-          break;
-        }
-      }
-      break;
-    case 2:
-      fragSample = kFragSample_TwoPlane;
-      break;
-    case 3:
-      fragSample = kFragSample_ThreePlane;
-      break;
-    default:
-      gfxCriticalError() << "Unexpected plane count: " << planes;
-      return false;
-  }
-
-  const GLenum texTarget = mGL->GetPreferredMacIOSurfaceTextureTarget();
-  const ScopedSaveMultiTex saveTex(mGL, planes, texTarget);
-  Maybe<ScopedTexture> texs[3];
-
-  for (uint32_t p = 0; p < planes; p++) {
-    texs[p].emplace(mGL);
-    mGL->fActiveTexture(LOCAL_GL_TEXTURE0 + p);
-    mGL->fBindTexture(texTarget, texs[p]->Texture());
-    mGL->TexParams_SetClampNoMips(texTarget);
-
-    if (!iosurf->BindTexImage(mGL, p)) {
-      return false;
-    }
-  }
-
-  const auto width = iosurf->GetDevicePixelWidth(0);
-  const auto height = iosurf->GetDevicePixelHeight(0);
-  baseArgs.texSize = gfx::IntSize(width, height);
-  const char* texHeader;
-  switch (texTarget) {
-    case LOCAL_GL_TEXTURE_RECTANGLE_ARB:
-      texHeader = kFragHeader_Tex2DRect;
-      baseArgs.texMatrix0 = SubRectMat3(0, 0, width, height);
-      yuvArgs.texMatrix1 = SubRectMat3(0, 0, iosurf->GetDevicePixelWidth(1),
-                                       iosurf->GetDevicePixelHeight(1));
-      break;
-    case LOCAL_GL_TEXTURE_2D:
-      texHeader = kFragHeader_Tex2D;
-      baseArgs.texMatrix0 = Mat3::I();
-      yuvArgs.texMatrix1 = Mat3::I();
-      break;
-    default:
-      MOZ_ASSERT_UNREACHABLE();
-      return false;
-  }
-
-  const char* fragConvert = yuv ? kFragConvert_ColorMatrix : kFragConvert_None;
-  const auto& prog = GetDrawBlitProg({
-      texHeader,
-      {fragSample, fragConvert, GetAlphaMixin(convertAlpha)},
-  });
-  prog.Draw(baseArgs, yuv ? &yuvArgs : nullptr);
-  return true;
-}
-#endif
-
 // -----------------------------------------------------------------------------
 
 void GLBlitHelper::DrawBlitTextureToFramebuffer(
@@ -1665,7 +1207,6 @@ void GLBlitHelper::BlitTextureToTexture(GLuint srcTex, GLuint destTex,
 }
 
 // -------------------------------------
-#ifdef MOZ_WIDGET_GTK
 bool GLBlitHelper::Blit(DMABufSurface* surface, const gfx::IntRect& destRect,
                         OriginPos destOrigin, const gfx::IntSize& fbSize,
                         Maybe<gfxAlphaType> convertAlpha,
@@ -1836,7 +1377,6 @@ bool GLBlitHelper::BlitYCbCrTexturesToDMABuf(BufferSurface* aSource,
 
   return true;
 }
-#endif
 
 // -
 
@@ -2006,9 +1546,6 @@ std::optional<color::ColorProfileDesc> GLBlitHelper::ToColorProfileDesc(
   switch (cspace) {
     case gfx::ColorSpace2::Display:
       if (kIsWindows) {
-#ifdef XP_WIN
-        return gfx::QueryOutputColorProfile();
-#endif
       }
       return {};
 

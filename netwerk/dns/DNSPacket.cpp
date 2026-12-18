@@ -5,10 +5,11 @@
 #include "DNSPacket.h"
 
 #include "DNS.h"
-#include "mozilla/StaticPrefs_network.h"
+#include "mozilla/CheckedInt.h"
 // Put DNSLogging.h at the end to avoid LOG being overwritten by other headers.
 #include "DNSLogging.h"
-#include "nsIInputStream.h"
+#include "nsIDNSService.h"
+#include "nsReadableUtils.h"
 
 namespace mozilla {
 namespace net {
@@ -25,49 +26,30 @@ static uint32_t get32bit(const unsigned char* aData, unsigned int index) {
          static_cast<uint32_t>(aData[index + 3]);
 }
 
-// https://datatracker.ietf.org/doc/html/rfc8914#name-defined-extended-dns-errors
-// This is a list of errors for which we should not fallback to Do53.
-// These are normally explicit filtering performed by the recursive resolver.
-bool hardFail(uint16_t code) {
-  const uint16_t noFallbackErrors[] = {
-      4,   // Forged answer (malware filtering)
-      17,  // Filtered
-  };
-
-  for (const auto& err : noFallbackErrors) {
-    if (code == err) {
-      return true;
-    }
-  }
-  return false;
-}
-
 nsresult DNSPacket::FillBuffer(
     std::function<int(unsigned char response[MAX_SIZE])>&& aPredicate) {
   int response_length = aPredicate(mResponse);
   if (response_length < 0) {
     LOG(("FillBuffer response len < 0"));
     mBodySize = 0;
-    mStatus = NS_ERROR_UNEXPECTED;
-    return mStatus;
+    return NS_ERROR_UNEXPECTED;
   }
 
   if (static_cast<uint32_t>(response_length) > MAX_SIZE) {
     LOG(("FillBuffer response len %d > MAX_SIZE %u", response_length,
          MAX_SIZE));
     mBodySize = 0;
-    mStatus = NS_ERROR_UNEXPECTED;
-    return mStatus;
+    return NS_ERROR_UNEXPECTED;
   }
 
   mBodySize = response_length;
   return NS_OK;
 }
+
 // static
 nsresult DNSPacket::ParseSvcParam(unsigned int svcbIndex, uint16_t key,
                                   SvcFieldValue& field, uint16_t length,
-                                  const unsigned char* aBuffer,
-                                  bool aAllowRFC1918) {
+                                  const unsigned char* aBuffer) {
   switch (key) {
     case SvcParamKeyMandatory: {
       if (length % 2 != 0) {
@@ -134,9 +116,7 @@ nsresult DNSPacket::ParseSvcParam(unsigned int svcbIndex, uint16_t key,
         addr.inet.family = AF_INET;
         addr.inet.port = 0;
         addr.inet.ip = ntohl(get32bit(aBuffer, svcbIndex));
-        if (aAllowRFC1918 || !addr.IsIPAddrLocal()) {
-          ipv4array.AppendElement(addr);
-        }
+        ipv4array.AppendElement(addr);
         length -= 4;
         svcbIndex += 4;
       }
@@ -164,17 +144,10 @@ nsresult DNSPacket::ParseSvcParam(unsigned int svcbIndex, uint16_t key,
         for (int i = 0; i < 16; i++, svcbIndex++) {
           addr.inet6.ip.u8[i] = aBuffer[svcbIndex];
         }
-        if (aAllowRFC1918 || !addr.IsIPAddrLocal()) {
-          ipv6array.AppendElement(addr);
-        }
+        ipv6array.AppendElement(addr);
         length -= 16;
         // no need to increase svcbIndex - we did it in the for above.
       }
-      break;
-    }
-    case SvcParamKeyODoHConfig: {
-      field.mValue = AsVariant(SvcParamODoHConfig{
-          .mValue = nsCString((const char*)(&aBuffer[svcbIndex]), length)});
       break;
     }
     default: {
@@ -191,7 +164,7 @@ nsresult DNSPacket::PassQName(unsigned int& index,
   uint8_t length;
   do {
     if (mBodySize < (index + 1)) {
-      LOG(("TRR: PassQName:%d fail at index %d\n", __LINE__, index));
+      LOG(("DNS: PassQName:%d fail at index %d\n", __LINE__, index));
       return NS_ERROR_ILLEGAL_VALUE;
     }
     length = static_cast<uint8_t>(aBuffer[index]);
@@ -204,12 +177,12 @@ nsresult DNSPacket::PassQName(unsigned int& index,
       break;
     }
     if (length & 0xc0) {
-      LOG(("TRR: illegal label length byte (%x) at index %d\n", length, index));
+      LOG(("DNS: illegal label length byte (%x) at index %d\n", length, index));
       return NS_ERROR_ILLEGAL_VALUE;
     }
     // pass label
     if (mBodySize < (index + 1 + length)) {
-      LOG(("TRR: PassQName:%d fail at index %d\n", __LINE__, index));
+      LOG(("DNS: PassQName:%d fail at index %d\n", __LINE__, index));
       return NS_ERROR_ILLEGAL_VALUE;
     }
     index += 1 + length;
@@ -229,7 +202,7 @@ nsresult DNSPacket::GetQname(nsACString& aQname, unsigned int& aIndex,
   unsigned int endindex = 0;  // index position after this data
   do {
     if (cindex >= aBodySize) {
-      LOG(("TRR: bad Qname packet\n"));
+      LOG(("DNS: bad Qname packet\n"));
       return NS_ERROR_ILLEGAL_VALUE;
     }
     clength = static_cast<uint8_t>(aBuffer[cindex]);
@@ -249,7 +222,7 @@ nsresult DNSPacket::GetQname(nsACString& aQname, unsigned int& aIndex,
     }
     if (clength & 0xc0) {
       // any of those bits set individually is an error
-      LOG(("TRR: bad Qname packet\n"));
+      LOG(("DNS: bad Qname packet\n"));
       return NS_ERROR_ILLEGAL_VALUE;
     }
 
@@ -268,7 +241,7 @@ nsresult DNSPacket::GetQname(nsACString& aQname, unsigned int& aIndex,
   } while (clength && --loop);
 
   if (!loop) {
-    LOG(("DNSPacket::DohDecode pointer loop error\n"));
+    LOG(("DNSPacket::DecodeHTTPS pointer loop error\n"));
     return NS_ERROR_ILLEGAL_VALUE;
   }
   if (!endindex) {
@@ -279,67 +252,9 @@ nsresult DNSPacket::GetQname(nsACString& aQname, unsigned int& aIndex,
   return NS_OK;
 }
 
-nsresult DOHresp::Add(uint32_t TTL, unsigned char const* dns,
-                      unsigned int index, uint16_t len, bool aLocalAllowed) {
-  NetAddr addr;
-  if (4 == len) {
-    // IPv4
-    addr.inet.family = AF_INET;
-    addr.inet.port = 0;  // unknown
-    addr.inet.ip = ntohl(get32bit(dns, index));
-  } else if (16 == len) {
-    // IPv6
-    addr.inet6.family = AF_INET6;
-    addr.inet6.port = 0;      // unknown
-    addr.inet6.flowinfo = 0;  // unknown
-    addr.inet6.scope_id = 0;  // unknown
-    for (int i = 0; i < 16; i++, index++) {
-      addr.inet6.ip.u8[i] = dns[index];
-    }
-  } else {
-    return NS_ERROR_UNEXPECTED;
-  }
-
-  if (addr.IsIPAddrLocal() && !aLocalAllowed) {
-    return NS_ERROR_FAILURE;
-  }
-
-  // While the DNS packet might return individual TTLs for each address,
-  // we can only return one value in the AddrInfo class so pick the
-  // lowest number. Seed from the first successful add (mAddresses
-  // empty means no record's TTL is in mTtl yet), otherwise take the
-  // running minimum. mTtl stays at 0 if no record is ever added so
-  // downstream callers that read it as a "don't cache" sentinel
-  // continue to work.
-  if (mAddresses.IsEmpty() || TTL < mTtl) {
-    mTtl = TTL;
-  }
-
-  if (LOG_ENABLED()) {
-    LOG(("DOHresp:Add %s\n", addr.ToString().get()));
-  }
-  mAddresses.AppendElement(addr);
-  return NS_OK;
-}
-
-nsresult DNSPacket::OnDataAvailable(nsIRequest* aRequest,
-                                    nsIInputStream* aInputStream,
-                                    uint64_t aOffset, const uint32_t aCount) {
-  if (aCount > MAX_SIZE - mBodySize) {
-    LOG(("DNSPacket::OnDataAvailable:%d fail\n", __LINE__));
-    return NS_ERROR_FAILURE;
-  }
-  uint32_t count;
-  nsresult rv =
-      aInputStream->Read((char*)mResponse + mBodySize, aCount, &count);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-  mBodySize += count;
-  return NS_OK;
-}
-
 const uint8_t kDNS_CLASS_IN = 1;
+const uint16_t kDNS_TYPE_CNAME = 5;
+const uint16_t kDNS_TYPE_HTTPS = nsIDNSService::RESOLVE_TYPE_HTTPSSVC;
 
 // static
 nsresult DNSPacket::EncodeHost(nsCString& aBody, const nsACString& aHost) {
@@ -379,131 +294,12 @@ nsresult DNSPacket::EncodeHost(nsCString& aBody, const nsACString& aHost) {
   return NS_OK;
 }
 
-nsresult DNSPacket::EncodeRequest(nsCString& aBody, const nsACString& aHost,
-                                  uint16_t aType, bool aDisableECS) {
-  aBody.Truncate();
-  // Header
-  aBody += '\0';
-  aBody += '\0';  // 16 bit id
-  aBody += 0x01;  // |QR|   Opcode  |AA|TC|RD| Set the RD bit
-  aBody += '\0';  // |RA|   Z    |   RCODE   |
-  aBody += '\0';
-  aBody += 1;  // QDCOUNT (number of entries in the question section)
-  aBody += '\0';
-  aBody += '\0';  // ANCOUNT
-  aBody += '\0';
-  aBody += '\0';  // NSCOUNT
-
-  char additionalRecords =
-      (aDisableECS || StaticPrefs::network_trr_padding()) ? 1 : 0;
-  aBody += '\0';               // ARCOUNT
-  aBody += additionalRecords;  // ARCOUNT low byte for EDNS(0)
-
-  // Question
-
-  nsresult rv = EncodeHost(aBody, aHost);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-
-  // Followed by 16 bit QTYPE and 16 bit QCLASS
-  aBody += static_cast<uint8_t>(aType >> 8);  // upper 8 bit TYPE
-  aBody += static_cast<uint8_t>(aType);
-  aBody += '\0';           // upper 8 bit CLASS
-  aBody += kDNS_CLASS_IN;  // IN - "the Internet"
-
-  if (additionalRecords) {
-    // EDNS(0) is RFC 6891, ECS is RFC 7871
-    aBody += '\0';  // NAME       | domain name  | MUST be 0 (root domain) |
-    aBody += '\0';
-    aBody += 41;  // TYPE       | u_int16_t    | OPT (41)                     |
-    aBody += 16;  // CLASS      | u_int16_t    | requestor's UDP payload size |
-    aBody +=
-        '\0';  // advertise 4K (high-byte: 16 | low-byte: 0), ignored by DoH
-    aBody += '\0';  // TTL        | u_int32_t    | extended RCODE and flags |
-    aBody += '\0';
-    aBody += '\0';
-    aBody += '\0';
-
-    // calculate padding length
-    unsigned int paddingLen = 0;
-    unsigned int rdlen = 0;
-    bool padding = StaticPrefs::network_trr_padding();
-    if (padding) {
-      // always add padding specified in rfc 7830 when this config is enabled
-      // to allow the reponse to be padded as well
-
-      // two bytes RDLEN, 4 bytes padding header
-      unsigned int packetLen = aBody.Length() + 2 + 4;
-      if (aDisableECS) {
-        // 8 bytes for disabling ecs
-        packetLen += 8;
-      }
-
-      // clamp the padding length, because the padding extension only allows up
-      // to 2^16 - 1 bytes padding and adding too much padding wastes resources
-      uint32_t padTo = std::clamp<uint32_t>(
-          StaticPrefs::network_trr_padding_length(), 0, 1024);
-
-      // Calculate number of padding bytes. The second '%'-operator is necessary
-      // because we prefer to add 0 bytes padding rather than padTo bytes
-      if (padTo > 0) {
-        paddingLen = (padTo - (packetLen % padTo)) % padTo;
-      }
-      // padding header + padding length
-      rdlen += 4 + paddingLen;
-    }
-    if (aDisableECS) {
-      rdlen += 8;
-    }
-
-    // RDLEN      | u_int16_t    | length of all RDATA          |
-    aBody += (char)((rdlen >> 8) & 0xff);  // upper 8 bit RDLEN
-    aBody += (char)(rdlen & 0xff);
-
-    // RDATA      | octet stream | {attribute,value} pairs      |
-    // The RDATA is just the ECS option setting zero subnet prefix
-
-    if (aDisableECS) {
-      aBody += '\0';  // upper 8 bit OPTION-CODE ECS
-      aBody += 8;     // OPTION-CODE, 2 octets, for ECS is 8
-
-      aBody += '\0';  // upper 8 bit OPTION-LENGTH
-      aBody += 4;     // OPTION-LENGTH, 2 octets, contains the length of the
-                      // payload after OPTION-LENGTH
-      aBody += '\0';  // upper 8 bit FAMILY. IANA Address Family Numbers
-                      // registry, not the AF_* constants!
-      aBody += 1;     // FAMILY (Ipv4), 2 octets
-
-      aBody += '\0';  // SOURCE PREFIX-LENGTH      |     SCOPE PREFIX-LENGTH |
-      aBody += '\0';
-
-      // ADDRESS, minimum number of octets == nothing because zero bits
-    }
-
-    if (padding) {
-      aBody += '\0';  // upper 8 bit option OPTION-CODE PADDING
-      aBody += 12;    // OPTION-CODE, 2 octets, for PADDING is 12
-
-      // OPTION-LENGTH, 2 octets
-      aBody += (char)((paddingLen >> 8) & 0xff);
-      aBody += (char)(paddingLen & 0xff);
-      for (unsigned int i = 0; i < paddingLen; i++) {
-        aBody += '\0';
-      }
-    }
-  }
-
-  return NS_OK;
-}
-
 // static
 nsresult DNSPacket::ParseHTTPS(uint16_t aRDLen, struct SVCB& aParsed,
                                unsigned int aIndex,
                                const unsigned char* aBuffer,
                                unsigned int aBodySize,
-                               const nsACString& aOriginHost,
-                               bool aAllowRFC1918) {
+                               const nsACString& aOriginHost) {
   int32_t lastSvcParamKey = -1;
   nsresult rv = NS_OK;
   unsigned int svcbIndex = aIndex;
@@ -567,7 +363,7 @@ nsresult DNSPacket::ParseHTTPS(uint16_t aRDLen, struct SVCB& aParsed,
       return NS_ERROR_UNEXPECTED;
     }
 
-    rv = ParseSvcParam(svcbIndex, key, value, len, aBuffer, aAllowRFC1918);
+    rv = ParseSvcParam(svcbIndex, key, value, len, aBuffer);
     if (NS_FAILED(rv)) {
       return rv;
     }
@@ -591,38 +387,15 @@ nsresult DNSPacket::ParseHTTPS(uint16_t aRDLen, struct SVCB& aParsed,
       aParsed.mHasEchConfig = true;
       aParsed.mEchConfig = value.mValue.as<SvcParamEchConfig>().mValue;
     }
-    if (value.mValue.is<SvcParamODoHConfig>()) {
-      aParsed.mODoHConfig = value.mValue.as<SvcParamODoHConfig>().mValue;
-    }
     aParsed.mSvcFieldValue.AppendElement(value);
   }
 
   return NS_OK;
 }
 
-Result<uint8_t, nsresult> DNSPacket::GetRCode() const {
-  if (mBodySize < 12) {
-    LOG(("DNSPacket::GetRCode - packet too small"));
-    return Err(NS_ERROR_ILLEGAL_VALUE);
-  }
-
-  return mResponse[3] & 0x0F;
-}
-
-Result<bool, nsresult> DNSPacket::RecursionAvailable() const {
-  if (mBodySize < 12) {
-    LOG(("DNSPacket::GetRCode - packet too small"));
-    return Err(NS_ERROR_ILLEGAL_VALUE);
-  }
-
-  return mResponse[3] & 0x80;
-}
-
-nsresult DNSPacket::DecodeInternal(
-    nsCString& aHost, enum TrrType aType, nsCString& aCname, bool aAllowRFC1918,
-    DOHresp& aResp, TypeRecordResultType& aTypeResult,
-    nsClassHashtable<nsCStringHashKey, DOHresp>& aAdditionalRecords,
-    uint32_t& aTTL, const unsigned char* aBuffer, uint32_t aLen) {
+nsresult DNSPacket::DecodeHTTPS(const nsACString& aHost, nsCString& aCname,
+                                TypeRecordResultType& aTypeResult,
+                                uint32_t& aTTL) {
   // The response has a 12 byte header followed by the question (returned)
   // and then the answer. The answer section itself contains the name, type
   // and class again and THEN the record data.
@@ -639,9 +412,8 @@ nsresult DNSPacket::DecodeInternal(
   unsigned int index = 12;
   nsAutoCString host;
   nsresult rv;
-  uint16_t extendedError = UINT16_MAX;
 
-  LOG(("doh decode %s %d bytes\n", aHost.get(), aLen));
+  LOG(("decode HTTPS %s %d bytes\n", PromiseFlatCString(aHost).get(), mBodySize));
 
   aCname.Truncate();
   mCnameIsHTTPSAlias = false;
@@ -649,20 +421,15 @@ nsresult DNSPacket::DecodeInternal(
   // Reset any type record accumulated by a previous decode of this packet.
   aTypeResult = mozilla::AsVariant(Nothing());
 
-  if (aLen < 12) {
-    LOG(("TRR bad incoming DOH, eject!\n"));
-    return NS_ERROR_ILLEGAL_VALUE;
-  }
-
-  if (!mNativePacket && (aBuffer[0] || aBuffer[1])) {
-    LOG(("Packet ID is unexpectedly non-zero"));
+  if (mBodySize < 12) {
+    LOG(("DNS invalid packet, eject!\n"));
     return NS_ERROR_ILLEGAL_VALUE;
   }
 
   uint8_t rcode = mResponse[3] & 0x0F;
-  LOG(("TRR Decode %s RCODE %d\n", PromiseFlatCString(aHost).get(), rcode));
+  LOG(("DNS Decode %s RCODE %d\n", PromiseFlatCString(aHost).get(), rcode));
 
-  uint16_t questionRecords = get16bit(aBuffer, 4);  // qdcount
+  uint16_t questionRecords = get16bit(mResponse, 4);  // qdcount
   // iterate over the host name(s) in the question. Use GetQname so a
   // server-side compression pointer (a label byte with the top two
   // bits set, legal per RFC 1035 4.1.4) is followed instead of being
@@ -670,7 +437,7 @@ nsresult DNSPacket::DecodeInternal(
   // the answer-section parsing below read at the wrong offset.
   while (questionRecords) {
     nsAutoCString qname;
-    rv = GetQname(qname, index, aBuffer, mBodySize);
+    rv = GetQname(qname, index, mResponse, mBodySize);
     if (NS_FAILED(rv)) {
       return rv;
     }
@@ -680,8 +447,8 @@ nsresult DNSPacket::DecodeInternal(
       host.Append(".");
       host.Append(qname);
     }
-    if (aLen < (index + 4)) {
-      LOG(("TRR Decode 3 index: %u size: %u", index, aLen));
+    if (mBodySize < (index + 4)) {
+      LOG(("DNS Decode 3 index: %u size: %u", index, mBodySize));
       return NS_ERROR_ILLEGAL_VALUE;
     }
     index += 4;  // skip question's type, class
@@ -689,66 +456,34 @@ nsresult DNSPacket::DecodeInternal(
   }
 
   // Figure out the number of answer records from ANCOUNT
-  uint16_t answerRecords = get16bit(aBuffer, 6);
+  uint16_t answerRecords = get16bit(mResponse, 6);
 
-  LOG(("TRR Decode: %d answer records (%u bytes body) %s index=%u\n",
-       answerRecords, aLen, host.get(), index));
+  LOG(("DNS Decode: %d answer records (%u bytes body) %s index=%u\n",
+       answerRecords, mBodySize, host.get(), index));
 
   while (answerRecords) {
     nsAutoCString qname;
-    rv = GetQname(qname, index, aBuffer, mBodySize);
+    rv = GetQname(qname, index, mResponse, mBodySize);
     if (NS_FAILED(rv)) {
       return rv;
     }
-    // 16 bit TYPE
-    if (aLen < (index + 2)) {
-      LOG(("TRR: Dohdecode:%d fail at index %d\n", __LINE__, index + 2));
+    if (mBodySize < index + 10) {
       return NS_ERROR_ILLEGAL_VALUE;
     }
-    uint16_t TYPE = get16bit(aBuffer, index);
-
-    index += 2;
-
-    // 16 bit class
-    if (aLen < (index + 2)) {
-      LOG(("TRR: Dohdecode:%d fail at index %d\n", __LINE__, index + 2));
-      return NS_ERROR_ILLEGAL_VALUE;
-    }
-    uint16_t CLASS = get16bit(aBuffer, index);
-    if (kDNS_CLASS_IN != CLASS) {
-      LOG(("TRR bad CLASS (%u) at index %d\n", CLASS, index));
+    uint16_t type = get16bit(mResponse, index);
+    uint16_t recordClass = get16bit(mResponse, index + 2);
+    uint32_t ttl = get32bit(mResponse, index + 4);
+    uint16_t recordLength = get16bit(mResponse, index + 8);
+    index += 10;
+    if (recordClass != kDNS_CLASS_IN) {
       return NS_ERROR_UNEXPECTED;
     }
-    index += 2;
-
-    // 32 bit TTL (seconds)
-    if (aLen < (index + 4)) {
-      LOG(("TRR: Dohdecode:%d fail at index %d\n", __LINE__, index));
-      return NS_ERROR_ILLEGAL_VALUE;
-    }
-    uint32_t TTL = get32bit(aBuffer, index);
-    index += 4;
-
-    // 16 bit RDLENGTH
-    if (aLen < (index + 2)) {
-      LOG(("TRR: Dohdecode:%d fail at index %d\n", __LINE__, index));
-      return NS_ERROR_ILLEGAL_VALUE;
-    }
-    uint16_t RDLENGTH = get16bit(aBuffer, index);
-    index += 2;
-
-    if (aLen < (index + RDLENGTH)) {
-      LOG(("TRR: Dohdecode:%d fail RDLENGTH=%d at index %d\n", __LINE__,
-           RDLENGTH, index));
+    if (mBodySize < index + recordLength) {
       return NS_ERROR_ILLEGAL_VALUE;
     }
 
-    if ((TYPE != TRRTYPE_CNAME) && (TYPE != TRRTYPE_HTTPSSVC) &&
-        (TYPE != static_cast<uint16_t>(aType))) {
-      // Not the same type as was asked for nor CNAME
-      LOG(("TRR: Dohdecode:%d asked for type %d got %d\n", __LINE__, aType,
-           TYPE));
-      index += RDLENGTH;
+    if (type != kDNS_TYPE_CNAME && type != kDNS_TYPE_HTTPS) {
+      index += recordLength;
       answerRecords--;
       continue;
     }
@@ -761,106 +496,33 @@ nsresult DNSPacket::DecodeInternal(
         StringBeginsWith(aHost, qname, nsCaseInsensitiveCStringComparator);
 
     if (responseMatchesQuestion) {
-      // RDATA
-      // - A (TYPE 1):  4 bytes
-      // - AAAA (TYPE 28): 16 bytes
-      // - NS (TYPE 2): N bytes
-
-      switch (TYPE) {
-        case TRRTYPE_A:
-          if (RDLENGTH != 4) {
-            LOG(("TRR bad length for A (%u)\n", RDLENGTH));
-            return NS_ERROR_UNEXPECTED;
-          }
-          rv = aResp.Add(TTL, aBuffer, index, RDLENGTH, aAllowRFC1918);
-          if (NS_FAILED(rv)) {
-            LOG(
-                ("TRR:DohDecode failed: local IP addresses or unknown IP "
-                 "family\n"));
-            return rv;
-          }
-          break;
-        case TRRTYPE_AAAA:
-          if (RDLENGTH != 16) {
-            LOG(("TRR bad length for AAAA (%u)\n", RDLENGTH));
-            return NS_ERROR_UNEXPECTED;
-          }
-          rv = aResp.Add(TTL, aBuffer, index, RDLENGTH, aAllowRFC1918);
-          if (NS_FAILED(rv)) {
-            LOG(("TRR got unique/local IPv6 address!\n"));
-            return rv;
-          }
-          break;
-
-        case TRRTYPE_NS:
-          break;
-        case TRRTYPE_CNAME:
+      switch (type) {
+        case kDNS_TYPE_CNAME:
           if (aCname.IsEmpty()) {
             nsAutoCString qname;
             unsigned int qnameindex = index;
-            rv = GetQname(qname, qnameindex, aBuffer, mBodySize);
+            rv = GetQname(qname, qnameindex, mResponse, mBodySize);
             if (NS_FAILED(rv)) {
               return rv;
             }
             if (!qname.IsEmpty()) {
               ToLowerCase(qname);
               aCname = qname;
-              LOG(("DNSPacket::DohDecode CNAME host %s => %s\n", host.get(),
+              LOG(("DNSPacket::DecodeHTTPS CNAME host %s => %s\n", host.get(),
                    aCname.get()));
             } else {
-              LOG(("DNSPacket::DohDecode empty CNAME for host %s!\n",
+              LOG(("DNSPacket::DecodeHTTPS empty CNAME for host %s!\n",
                    host.get()));
             }
           } else {
-            LOG(("DNSPacket::DohDecode CNAME - ignoring another entry\n"));
+            LOG(("DNSPacket::DecodeHTTPS CNAME - ignoring another entry\n"));
           }
           break;
-        case TRRTYPE_TXT: {
-          // TXT record RRDATA sections are a series of character-strings
-          // each character string is a length byte followed by that many data
-          // bytes
-          nsAutoCString txt;
-          unsigned int txtIndex = index;
-          uint16_t available = RDLENGTH;
-
-          while (available > 0) {
-            uint8_t characterStringLen = aBuffer[txtIndex++];
-            available--;
-            if (characterStringLen > available) {
-              LOG(("DNSPacket::DohDecode MALFORMED TXT RECORD\n"));
-              break;
-            }
-            txt.Append((const char*)(&aBuffer[txtIndex]), characterStringLen);
-            txtIndex += characterStringLen;
-            available -= characterStringLen;
-          }
-
-          if (!aTypeResult.is<TypeRecordTxt>()) {
-            aTypeResult = AsVariant(CopyableTArray<nsCString>());
-          }
-
-          {
-            auto& results = aTypeResult.as<TypeRecordTxt>();
-            results.AppendElement(txt);
-          }
-          if (aTTL > TTL) {
-            aTTL = TTL;
-          }
-          LOG(("DNSPacket::DohDecode TXT host %s => %s\n", host.get(),
-               txt.get()));
-
-          break;
-        }
-        case TRRTYPE_HTTPSSVC: {
+        case kDNS_TYPE_HTTPS: {
           struct SVCB parsed;
 
-          if (aType != TRRTYPE_HTTPSSVC) {
-            // Ignore the entry that we just parsed if we didn't ask for it.
-            break;
-          }
-
-          rv = ParseHTTPS(RDLENGTH, parsed, index, aBuffer, mBodySize,
-                          mOriginHost ? *mOriginHost : qname, aAllowRFC1918);
+          rv = ParseHTTPS(recordLength, parsed, index, mResponse, mBodySize,
+                          mOriginHost ? *mOriginHost : qname);
           if (NS_FAILED(rv)) {
             return rv;
           }
@@ -869,7 +531,7 @@ nsresult DNSPacket::DecodeInternal(
               parsed.mSvcFieldPriority == 0) {
             // For AliasMode SVCB RRs, a TargetName of "." indicates that the
             // service is not available or does not exist.
-            continue;
+            break;
           }
 
           // Check for AliasForm
@@ -883,12 +545,12 @@ nsresult DNSPacket::DecodeInternal(
             // If aliasForm is present, Service form must be ignored.
             aTypeResult = mozilla::AsVariant(Nothing());
             ToLowerCase(aCname);
-            LOG(("DNSPacket::DohDecode HTTPSSVC AliasForm host %s => %s\n",
+            LOG(("DNSPacket::DecodeHTTPS HTTPSSVC AliasForm host %s => %s\n",
                  host.get(), aCname.get()));
             break;
           }
 
-          aTTL = TTL;
+          aTTL = ttl;
 
           if (!aTypeResult.is<TypeRecordHTTPSSVC>()) {
             aTypeResult = mozilla::AsVariant(CopyableTArray<SVCB>());
@@ -900,202 +562,46 @@ nsresult DNSPacket::DecodeInternal(
 
           break;
         }
-        default:
-          // skip unknown record types
-          LOG(("TRR unsupported TYPE (%u) RDLENGTH %u\n", TYPE, RDLENGTH));
-          break;
       }
     } else {
-      LOG(("TRR asked for %s data but got %s\n", aHost.get(), qname.get()));
+      LOG(("DNS asked for %s data but got %s\n", PromiseFlatCString(aHost).get(), qname.get()));
     }
 
-    index += RDLENGTH;
-    LOG(("done with record type %u len %u index now %u of %u\n", TYPE, RDLENGTH,
-         index, aLen));
+    index += recordLength;
+    LOG(("done with record type %u len %u index now %u of %u\n", type, recordLength,
+         index, mBodySize));
     answerRecords--;
   }
 
-  // NSCOUNT
-  uint16_t nsRecords = get16bit(aBuffer, 8);
-  LOG(("TRR Decode: %d ns records (%u bytes body)\n", nsRecords, aLen));
-  while (nsRecords) {
-    rv = PassQName(index, aBuffer);
+  // Address lookups use the system resolver, so skip authority and additional
+  // records after checking their framing.
+  uint32_t remainingRecords = static_cast<uint32_t>(get16bit(mResponse, 8)) +
+                              get16bit(mResponse, 10);
+  while (remainingRecords) {
+    rv = PassQName(index, mResponse);
     if (NS_FAILED(rv)) {
       return rv;
     }
-
-    if (aLen < (index + 8)) {
+    if (mBodySize < index + 10) {
       return NS_ERROR_ILLEGAL_VALUE;
     }
-    index += 2;  // type
-    index += 2;  // class
-    index += 4;  // ttl
-
-    // 16 bit RDLENGTH
-    if (aLen < (index + 2)) {
+    uint16_t recordLength = get16bit(mResponse, index + 8);
+    index += 10;
+    if (mBodySize < index + recordLength) {
       return NS_ERROR_ILLEGAL_VALUE;
     }
-    uint16_t RDLENGTH = get16bit(aBuffer, index);
-    index += 2;
-    if (aLen < (index + RDLENGTH)) {
-      return NS_ERROR_ILLEGAL_VALUE;
-    }
-    index += RDLENGTH;
-    LOG(("done with nsRecord now %u of %u\n", index, aLen));
-    nsRecords--;
+    index += recordLength;
+    remainingRecords--;
   }
 
-  // additional resource records
-  uint16_t arRecords = get16bit(aBuffer, 10);
-  LOG(("TRR Decode: %d additional resource records (%u bytes body)\n",
-       arRecords, aLen));
-
-  while (arRecords) {
-    nsAutoCString qname;
-    rv = GetQname(qname, index, aBuffer, mBodySize);
-    if (NS_FAILED(rv)) {
-      LOG(("Bad qname for additional record"));
-      return rv;
-    }
-
-    if (aLen < (index + 8)) {
-      return NS_ERROR_ILLEGAL_VALUE;
-    }
-    uint16_t type = get16bit(aBuffer, index);
-    index += 2;
-    // The next two bytes encode class
-    // (or udpPayloadSize when type is TRRTYPE_OPT)
-    uint16_t cls = get16bit(aBuffer, index);
-    index += 2;
-    // The next 4 bytes encode TTL
-    // (or extRCode + ednsVersion + flags when type is TRRTYPE_OPT)
-    uint32_t ttl = get32bit(aBuffer, index);
-    index += 4;
-    // cls and ttl are unused when type is TRRTYPE_OPT
-
-    // 16 bit RDLENGTH
-    if (aLen < (index + 2)) {
-      LOG(("Record too small"));
-      return NS_ERROR_ILLEGAL_VALUE;
-    }
-
-    uint16_t rdlength = get16bit(aBuffer, index);
-    index += 2;
-    if (aLen < (index + rdlength)) {
-      LOG(("rdlength too big"));
-      return NS_ERROR_ILLEGAL_VALUE;
-    }
-
-    auto parseRecord = [&]() {
-      LOG(("Parsing additional record type: %u", type));
-      auto* entry = aAdditionalRecords.GetOrInsertNew(qname);
-
-      switch (type) {
-        case TRRTYPE_A:
-          if (kDNS_CLASS_IN != cls) {
-            LOG(("NOT IN - returning"));
-            return;
-          }
-          if (rdlength != 4) {
-            LOG(("TRR bad length for A (%u)\n", rdlength));
-            return;
-          }
-          rv = entry->Add(ttl, aBuffer, index, rdlength, aAllowRFC1918);
-          if (NS_FAILED(rv)) {
-            LOG(
-                ("TRR:DohDecode failed: local IP addresses or unknown IP "
-                 "family\n"));
-            return;
-          }
-          break;
-        case TRRTYPE_AAAA:
-          if (kDNS_CLASS_IN != cls) {
-            LOG(("NOT IN - returning"));
-            return;
-          }
-          if (rdlength != 16) {
-            LOG(("TRR bad length for AAAA (%u)\n", rdlength));
-            return;
-          }
-          rv = entry->Add(ttl, aBuffer, index, rdlength, aAllowRFC1918);
-          if (NS_FAILED(rv)) {
-            LOG(("TRR got unique/local IPv6 address!\n"));
-            return;
-          }
-          break;
-        case TRRTYPE_OPT: {  // OPT
-          LOG(("Parsing opt rdlen: %u", rdlength));
-          unsigned int offset = 0;
-          while (offset + 2 <= rdlength) {
-            uint16_t optCode = get16bit(aBuffer, index + offset);
-            LOG(("optCode: %u", optCode));
-            offset += 2;
-            if (offset + 2 > rdlength) {
-              break;
-            }
-            uint16_t optLen = get16bit(aBuffer, index + offset);
-            LOG(("optLen: %u", optLen));
-            offset += 2;
-            if (offset + optLen > rdlength) {
-              LOG(("offset: %u, optLen: %u, rdlen: %u", offset, optLen,
-                   rdlength));
-              break;
-            }
-
-            LOG(("OPT: code: %u len:%u", optCode, optLen));
-
-            if (optCode != 15) {
-              offset += optLen;
-              continue;
-            }
-
-            // optCode == 15; Extended DNS error
-
-            if (offset + 2 > rdlength || optLen < 2) {
-              break;
-            }
-            extendedError = get16bit(aBuffer, index + offset);
-
-            LOG(("Extended error code: %u message: %s", extendedError,
-                 nsAutoCString((char*)aBuffer + index + offset + 2, optLen - 2)
-                     .get()));
-            offset += optLen;
-          }
-          break;
-        }
-        default:
-          break;
-      }
-    };
-
-    parseRecord();
-
-    index += rdlength;
-    LOG(("done with additional rr now %u of %u\n", index, aLen));
-    arRecords--;
-  }
-
-  if (index != aLen) {
-    LOG(("DohDecode failed to parse entire response body, %u out of %u bytes\n",
-         index, aLen));
+  if (index != mBodySize) {
+    LOG(("DecodeHTTPS failed to parse entire response body, %u out of %u bytes\n",
+         index, mBodySize));
     // failed to parse 100%, do not continue
     return NS_ERROR_ILLEGAL_VALUE;
   }
 
-  if (aType == TRRTYPE_NS && rcode != 0) {
-    return NS_ERROR_UNKNOWN_HOST;
-  }
-
-  if ((aType != TRRTYPE_NS) && aCname.IsEmpty() && aResp.mAddresses.IsEmpty() &&
-      aTypeResult.is<TypeRecordEmpty>()) {
-    // no entries were stored!
-    LOG(("TRR: No entries were stored!\n"));
-
-    if (extendedError != UINT16_MAX &&
-        StaticPrefs::network_trr_hard_fail_on_extended_error() &&
-        hardFail(extendedError)) {
-      return NS_ERROR_DEFINITIVE_UNKNOWN_HOST;
-    }
+  if (aCname.IsEmpty() && aTypeResult.is<TypeRecordEmpty>()) {
     return NS_ERROR_UNKNOWN_HOST;
   }
 
@@ -1109,21 +615,6 @@ nsresult DNSPacket::DecodeInternal(
   }
 
   return NS_OK;
-}
-
-//
-// DohDecode() collects the TTL and the IP addresses in the response
-//
-nsresult DNSPacket::Decode(
-    nsCString& aHost, enum TrrType aType, nsCString& aCname, bool aAllowRFC1918,
-    DOHresp& aResp, TypeRecordResultType& aTypeResult,
-    nsClassHashtable<nsCStringHashKey, DOHresp>& aAdditionalRecords,
-    uint32_t& aTTL) {
-  nsresult rv =
-      DecodeInternal(aHost, aType, aCname, aAllowRFC1918, aResp, aTypeResult,
-                     aAdditionalRecords, aTTL, mResponse, mBodySize);
-  mStatus = rv;
-  return rv;
 }
 
 }  // namespace net

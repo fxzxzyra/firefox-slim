@@ -54,10 +54,6 @@ using namespace image;
 static void GP(const char* fmt, ...) {
   va_list args;
   va_start(args, fmt);
-#if 0
-    for (int i = 0; i < sIndent; i++) { printf(" "); }
-    vprintf(fmt, args);
-#endif
   va_end(args);
 }
 

@@ -16,14 +16,9 @@
 #include "mozilla/layers/Fence.h"
 #include "mozilla/layers/LayersTypes.h"
 #include "mozilla/layers/ProfilerScreenshots.h"
-#include "mozilla/layers/SyncObject.h"
 #include "mozilla/webrender/RenderCompositor.h"
 #include "mozilla/webrender/RenderTextureHost.h"
 #include "mozilla/widget/CompositorWidget.h"
-
-#ifdef MOZ_WIDGET_ANDROID
-#  include "mozilla/layers/AndroidHardwareBuffer.h"
-#endif
 
 namespace mozilla {
 namespace wr {
@@ -75,8 +70,6 @@ wr::WrExternalImage wr_renderer_lock_external_image(void* aObj,
                         << AsUint64(aId);
     return InvalidToWrExternalImage();
   }
-
-  renderer->GetCompositor()->MaybeWaitingForPendingReadFence(texture);
 
 #if defined(MOZ_WAYLAND)
   // Wayland native compositor doesn't use textures for direct compositing.
@@ -133,11 +126,6 @@ RendererOGL::RendererOGL(RefPtr<RenderThread>&& aThread,
 
 RendererOGL::~RendererOGL() {
   MOZ_COUNT_DTOR(RendererOGL);
-#ifdef MOZ_WIDGET_ANDROID
-  if (mPendingScreenPixelsRequest) {
-    mPendingScreenPixelsRequest->mPromise->Reject(NS_ERROR_ABORT, __func__);
-  }
-#endif
   if (!mCompositor->MakeCurrent()) {
     gfxCriticalNote
         << "Failed to make render context current during destroying.";
@@ -171,10 +159,6 @@ RenderedFrameId RendererOGL::UpdateAndRender(
     const Maybe<Range<uint8_t>>& aReadbackBuffer, bool* aNeedsYFlip,
     const wr::FrameReadyParams& aFrameParams, RendererStats* aOutStats) {
   mozilla::widget::WidgetRenderingContext widgetContext;
-
-#if defined(XP_MACOSX)
-  widgetContext.mGL = mCompositor->gl();
-#endif
 
   // If present is false, WebRender needs to render some offscreen content
   // but we don't want to touch the window, so we avoid most interactions
@@ -227,22 +211,6 @@ RenderedFrameId RendererOGL::UpdateAndRender(
   }
 
   wr_renderer_update(mRenderer);
-
-  // Order the frame after producers that synchronize with the sync object,
-  // once the frame's external images are all known.
-  layers::SyncObjectHost* syncObject = mCompositor->GetSyncObject();
-  if (syncObject && mThread->SyncObjectNeeded() &&
-      !syncObject->Synchronize(/* aFallible */ true)) {
-    mThread->HandleDeviceReset(gfx::DeviceResetDetectPlace::WR_SYNC_OBJRCT,
-                               gfx::DeviceResetReason::UNKNOWN);
-    if (present) {
-      mCompositor->CancelFrame();
-    }
-    if (needPostRenderCall) {
-      mCompositor->GetWidget()->PostRender(&widgetContext);
-    }
-    return RenderedFrameId();
-  }
 
   if (fullRender) {
     wr_renderer_force_redraw(mRenderer);
@@ -297,10 +265,6 @@ RenderedFrameId RendererOGL::UpdateAndRender(
         }
       }
     }
-
-#ifdef MOZ_WIDGET_ANDROID
-    MaybeCaptureScreenPixels();
-#endif
 
     if (size.Width() != 0 && size.Height() != 0) {
       if (!mCompositor->MaybeGrabScreenshot(size.ToUnknownSize())) {
@@ -367,10 +331,6 @@ void RendererOGL::WaitForGPU() {
   }
 }
 
-RefPtr<layers::Fence> RendererOGL::GetAndResetReadFence() {
-  return mCompositor->GetAndResetReadFence();
-}
-
 RenderedFrameId RendererOGL::GetLastCompletedFrameId() {
   return mCompositor->GetLastCompletedFrameId();
 }
@@ -407,10 +367,6 @@ bool RendererOGL::Resume() {
 }
 
 bool RendererOGL::IsPaused() { return mCompositor->IsPaused(); }
-
-layers::SyncObjectHost* RendererOGL::GetSyncObject() const {
-  return mCompositor->GetSyncObject();
-}
 
 gl::GLContext* RendererOGL::gl() const { return mCompositor->gl(); }
 
@@ -509,44 +465,6 @@ Maybe<layers::FrameRecording> RendererOGL::EndRecording() {
 
   return maybeRecording;
 }
-
-#ifdef MOZ_WIDGET_ANDROID
-RefPtr<RendererOGL::ScreenPixelsPromise> RendererOGL::RequestScreenPixels(
-    gfx::IntRect aSourceRect,
-    RefPtr<layers::AndroidHardwareBuffer> aHardwareBuffer) {
-  if (!aHardwareBuffer) {
-    return ScreenPixelsPromise::CreateAndReject(NS_ERROR_ILLEGAL_VALUE,
-                                                __func__);
-  }
-
-  // If a new request is made we no longer care about the result of the previous
-  // one, so just reject it if it exists.
-  if (mPendingScreenPixelsRequest) {
-    mPendingScreenPixelsRequest.extract().mPromise->Reject(NS_ERROR_ABORT,
-                                                           __func__);
-  }
-  mPendingScreenPixelsRequest.emplace(ScreenPixelsRequest{
-      .mSourceRect = aSourceRect,
-      .mHardwareBuffer = std::move(aHardwareBuffer),
-      .mPromise = new ScreenPixelsPromise::Private(__func__),
-  });
-  return mPendingScreenPixelsRequest->mPromise;
-}
-
-void RendererOGL::MaybeCaptureScreenPixels() {
-  if (!mPendingScreenPixelsRequest || !EnsureAsyncScreenshot()) {
-    return;
-  }
-
-  auto request = mPendingScreenPixelsRequest.extract();
-  if (mCompositor->CaptureScreenPixels(request.mSourceRect,
-                                       request.mHardwareBuffer)) {
-    request.mPromise->Resolve(Ok{}, __func__);
-  } else {
-    request.mPromise->Reject(NS_ERROR_FAILURE, __func__);
-  }
-}
-#endif
 
 void RendererOGL::FlushPipelineInfo() {
   RefPtr<WebRenderPipelineInfo> info = new WebRenderPipelineInfo;

@@ -65,7 +65,6 @@ TESTING_JS_MODULES += [
 ]
 
 TESTING_JS_MODULES.backgroundtasks += [
-    "tests/BackgroundTask_automaticrestart.sys.mjs",
     "tests/BackgroundTask_backgroundtask_specific_pref.sys.mjs",
     "tests/BackgroundTask_console.sys.mjs",
     "tests/BackgroundTask_crash.sys.mjs",
@@ -78,24 +77,15 @@ TESTING_JS_MODULES.backgroundtasks += [
     "tests/BackgroundTask_not_ephemeral_profile.sys.mjs",
     "tests/BackgroundTask_policies.sys.mjs",
     "tests/BackgroundTask_profile_is_slim.sys.mjs",
-    "tests/BackgroundTask_shouldnotprocessupdates.sys.mjs",
-    "tests/BackgroundTask_shouldprocessupdates.sys.mjs",
     "tests/BackgroundTask_timeout.sys.mjs",
+    "tests/BackgroundTask_targeting.sys.mjs",
     "tests/BackgroundTask_unique_profile.sys.mjs",
-    "tests/BackgroundTask_update_sync_manager.sys.mjs",
     "tests/BackgroundTask_wait.sys.mjs",
 ]
 
-if CONFIG["MOZ_BUILD_APP"] == "browser":
-    # ASRouter is Firefox-only.
-    if CONFIG["MOZ_BROWSER_MESSAGING"]:
-        TESTING_JS_MODULES.backgroundtasks += [
-            "tests/BackgroundTask_targeting.sys.mjs",
-        ]
-
-    FINAL_TARGET_PP_FILES.browser.defaults.backgroundtasks += [
-        "defaults/backgroundtasks_browser.js",
-    ]
+FINAL_TARGET_PP_FILES.browser.defaults.backgroundtasks += [
+    "defaults/backgroundtasks_browser.js",
+]
 
 FINAL_TARGET_PP_FILES.defaults.backgroundtasks += [
     "defaults/backgroundtasks.js",
@@ -105,6 +95,3 @@ FINAL_TARGET_PP_FILES.defaults.backgroundtasks += [
 include("/ipc/chromium/chromium-config.mozbuild")
 
 EXTRA_PP_JS_MODULES += ["BackgroundTasksUtils.sys.mjs"]
-
-if CONFIG["MOZ_BROWSER_MESSAGING"]:
-    EXTRA_JS_MODULES.backgroundtasks += ["BackgroundTask_message.sys.mjs"]

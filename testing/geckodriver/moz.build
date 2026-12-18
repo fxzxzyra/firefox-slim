@@ -12,7 +12,6 @@ RUST_TESTS = [
     "marionette",
     # TODO: Move to mozbase/rust/moz.build once those crates can be
     # tested separately.
-    "mozdevice",
     "mozprofile",
     "mozrunner",
     "mozversion",

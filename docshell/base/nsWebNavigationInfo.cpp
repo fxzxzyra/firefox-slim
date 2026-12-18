@@ -21,13 +21,6 @@ nsWebNavigationInfo::IsTypeSupported(const nsACString& aType,
 }
 
 uint32_t nsWebNavigationInfo::IsTypeSupported(const nsACString& aType) {
-  // We want to claim that the type for PDF documents is unsupported,
-  // so that the internal PDF viewer's stream converted will get used.
-  if (aType.LowerCaseEqualsLiteral("application/pdf") &&
-      nsContentUtils::IsPDFJSEnabled()) {
-    return nsIWebNavigationInfo::UNSUPPORTED;
-  }
-
   const nsCString& flatType = PromiseFlatCString(aType);
   return IsTypeSupportedInternal(flatType);
 }

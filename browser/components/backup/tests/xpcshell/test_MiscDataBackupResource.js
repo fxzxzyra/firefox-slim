@@ -7,10 +7,6 @@ const { MiscDataBackupResource } = ChromeUtils.importESModule(
   "moz-src:///browser/components/backup/resources/MiscDataBackupResource.sys.mjs"
 );
 
-const { ASRouterStorage } = ChromeUtils.importESModule(
-  "resource:///modules/asrouter/ASRouterStorage.sys.mjs"
-);
-
 /**
  * Tests that we can measure miscellaneous files in the profile directory.
  */
@@ -85,18 +81,6 @@ add_task(async function test_backup() {
   };
   sandbox.stub(Sqlite, "openConnection").returns(fakeConnection);
 
-  let snippetsTableStub = {
-    getAllKeys: sandbox.stub().resolves(["key1", "key2"]),
-    get: sandbox.stub().callsFake(key => {
-      return { key: `value for ${key}` };
-    }),
-  };
-
-  sandbox
-    .stub(ASRouterStorage.prototype, "getDbTable")
-    .withArgs("snippets")
-    .resolves(snippetsTableStub);
-
   let manifestEntry = await miscDataBackupResource.backup(
     stagingPath,
     sourcePath
@@ -120,28 +104,6 @@ add_task(async function test_backup() {
       PathUtils.join(stagingPath, "protections.sqlite")
     ),
     "Called backup on the protections.sqlite Sqlite connection"
-  );
-
-  // Bug 1890585 - we don't currently have the generalized ability to copy the
-  // chrome-privileged IndexedDB databases under storage/permanent/chrome, but
-  // we do support copying individual IndexedDB databases by manually exporting
-  // and re-importing their contents.
-  let snippetsBackupPath = PathUtils.join(
-    stagingPath,
-    "activity-stream-snippets.json"
-  );
-  Assert.ok(
-    await IOUtils.exists(snippetsBackupPath),
-    "The activity-stream-snippets.json file should exist"
-  );
-  let snippetsBackupContents = await IOUtils.readJSON(snippetsBackupPath);
-  Assert.deepEqual(
-    snippetsBackupContents,
-    {
-      key1: { key: "value for key1" },
-      key2: { key: "value for key2" },
-    },
-    "The contents of the activity-stream-snippets.json file should be as expected"
   );
 
   await maybeRemovePath(stagingPath);
@@ -172,91 +134,20 @@ add_task(async function test_recover() {
   ];
   await createTestFiles(recoveryPath, simpleCopyFiles);
 
-  const SNIPPETS_BACKUP_FILE = "activity-stream-snippets.json";
-
-  // We'll also separately create the activity-stream-snippets.json file, which
-  // is not expected to be copied into the profile directory, but is expected
-  // to exist in the recovery path.
-  await createTestFiles(recoveryPath, [{ path: SNIPPETS_BACKUP_FILE }]);
-
   // The backup method is expected to have returned a null ManifestEntry
   let postRecoveryEntry = await miscBackupResource.recover(
     null /* manifestEntry */,
     recoveryPath,
     destProfilePath
   );
-  Assert.deepEqual(
+  Assert.equal(
     postRecoveryEntry,
-    {
-      snippetsBackupFile: PathUtils.join(recoveryPath, SNIPPETS_BACKUP_FILE),
-    },
-    "MiscDataBackupResource.recover should return the snippets backup data " +
-      "path as its post recovery entry"
+    null,
+    "MiscDataBackupResource.recover should return no post recovery data"
   );
 
   await assertFilesExist(destProfilePath, simpleCopyFiles);
 
-  // The activity-stream-snippets.json path should _not_ have been written to
-  // the profile path.
-  Assert.ok(
-    !(await IOUtils.exists(
-      PathUtils.join(destProfilePath, SNIPPETS_BACKUP_FILE)
-    )),
-    "Snippets backup data should not have gone into the profile directory"
-  );
-
   await maybeRemovePath(recoveryPath);
   await maybeRemovePath(destProfilePath);
-});
-
-/**
- * Test that the postRecovery method correctly writes the snippets backup data
- * into the snippets IndexedDB table.
- */
-add_task(async function test_postRecovery() {
-  let sandbox = sinon.createSandbox();
-
-  let fakeProfilePath = await IOUtils.createUniqueDirectory(
-    PathUtils.tempDir,
-    "MiscDataBackupResource-test-profile"
-  );
-  let fakeSnippetsData = {
-    key1: "value1",
-    key2: "value2",
-  };
-  const SNIPPEST_BACKUP_FILE = PathUtils.join(
-    fakeProfilePath,
-    "activity-stream-snippets.json"
-  );
-
-  await IOUtils.writeJSON(SNIPPEST_BACKUP_FILE, fakeSnippetsData);
-
-  let snippetsTableStub = {
-    set: sandbox.stub(),
-  };
-
-  sandbox
-    .stub(ASRouterStorage.prototype, "getDbTable")
-    .withArgs("snippets")
-    .resolves(snippetsTableStub);
-
-  let miscBackupResource = new MiscDataBackupResource();
-  await miscBackupResource.postRecovery({
-    snippetsBackupFile: SNIPPEST_BACKUP_FILE,
-  });
-
-  Assert.ok(
-    snippetsTableStub.set.calledTwice,
-    "The snippets table's set method was called twice"
-  );
-  Assert.ok(
-    snippetsTableStub.set.firstCall.calledWith("key1", "value1"),
-    "The snippets table's set method was called with the first key-value pair"
-  );
-  Assert.ok(
-    snippetsTableStub.set.secondCall.calledWith("key2", "value2"),
-    "The snippets table's set method was called with the second key-value pair"
-  );
-
-  sandbox.restore();
 });

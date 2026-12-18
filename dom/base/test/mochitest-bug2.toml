@@ -209,7 +209,6 @@ support-files = [
   "FAIL.html",
   "!/dom/animation/test/testcommon.js",
   "!/dom/events/test/event_leak_utils.js",
-  "../../../toolkit/components/pdfjs/test/file_pdfjs_test.pdf",
   "green.png",
   "slow.sjs",
 ]
@@ -593,11 +592,6 @@ skip-if = [
 ]
 
 ["test_bug1472427.html"]
-
-["test_bug1499169.html"]
-skip-if = [
-  "os == 'android'", # Timeouts on android due to page closing issues with embedded pdf
-]
 
 ["test_bug1576154.html"]
 

@@ -13,7 +13,6 @@
 #include "nsIEarlyHintObserver.h"
 #include "nsILoadInfo.h"
 #include "nsISupports.h"
-#include "nsITRRSkipReason.h"
 #include "nsITransportSecurityInfo.h"
 #include "nsInputStreamPump.h"
 
@@ -108,9 +107,6 @@ class HttpTransactionShell : public nsISupports {
   virtual void SetSecurityCallbacks(nsIInterfaceRequestor* aCallbacks) = 0;
 
   virtual void GetNetworkAddresses(NetAddr& self, NetAddr& peer,
-                                   bool& aResolvedByTRR,
-                                   nsIRequest::TRRMode& aEffectiveTRRMode,
-                                   TRRSkippedReason& aSkipReason,
                                    bool& aEchConfigUsed) = 0;
 
   virtual nsILoadInfo::IPAddressSpace GetTargetIPAddressSpace() = 0;
@@ -173,8 +169,6 @@ class HttpTransactionShell : public nsISupports {
   // (e.g. a JS ReadableStream). Such a body has no length known up front,
   // and retry or restart logic must not attempt to re-send it.
   virtual void SetRequestBodyIsStreaming(bool aIsStreaming) = 0;
-
-  virtual void SetIsTRRTransaction() {}
 };
 
 #define NS_DECL_HTTPTRANSACTIONSHELL                                           \
@@ -196,10 +190,8 @@ class HttpTransactionShell : public nsISupports {
   virtual already_AddRefed<nsITransportSecurityInfo> SecurityInfo() override;  \
   virtual void SetSecurityCallbacks(nsIInterfaceRequestor* aCallbacks)         \
       override;                                                                \
-  virtual void GetNetworkAddresses(                                            \
-      NetAddr& self, NetAddr& peer, bool& aResolvedByTRR,                      \
-      nsIRequest::TRRMode& aEffectiveTRRMode, TRRSkippedReason& aSkipReason,   \
-      bool& aEchConfigUsed) override;                                          \
+  virtual void GetNetworkAddresses(NetAddr& self, NetAddr& peer,               \
+                                   bool& aEchConfigUsed) override;             \
   virtual mozilla::TimeStamp GetDomainLookupStart() override;                  \
   virtual mozilla::TimeStamp GetDomainLookupEnd() override;                    \
   virtual mozilla::TimeStamp GetConnectStart() override;                       \

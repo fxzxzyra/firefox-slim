@@ -29,14 +29,14 @@ let profileData = {
 };
 
 function replaceProfilesIniWithDirectory() {
-  let target = gDataHome.clone();
+  let target = gConfigHome.clone();
   target.append("profiles.ini");
   target.remove(false);
   target.create(Ci.nsIFile.DIRECTORY_TYPE, 0o755);
 }
 
 function removeProfilesIniDirectory() {
-  let target = gDataHome.clone();
+  let target = gConfigHome.clone();
   target.append("profiles.ini");
   target.remove(true);
 }
@@ -83,7 +83,7 @@ add_task(async () => {
   );
 
   // profiles.ini should still be a directory, not overwritten.
-  let target = gDataHome.clone();
+  let target = gConfigHome.clone();
   target.append("profiles.ini");
   Assert.ok(target.exists(), "profiles.ini should still exist.");
   Assert.ok(target.isDirectory(), "profiles.ini should still be a directory.");

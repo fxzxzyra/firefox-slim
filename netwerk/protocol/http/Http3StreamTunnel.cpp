@@ -439,21 +439,6 @@ Http3TransportLayer::SetEchConfig(const nsACString& aEchConfig) {
   return NS_ERROR_NOT_IMPLEMENTED;
 }
 
-NS_IMETHODIMP
-Http3TransportLayer::ResolvedByTRR(bool* aResolvedByTRR) {
-  return NS_ERROR_NOT_IMPLEMENTED;
-}
-
-NS_IMETHODIMP Http3TransportLayer::GetEffectiveTRRMode(
-    nsIRequest::TRRMode* aEffectiveTRRMode) {
-  return NS_ERROR_NOT_IMPLEMENTED;
-}
-
-NS_IMETHODIMP Http3TransportLayer::GetTrrSkipReason(
-    nsITRRSkipReason::value* aTrrSkipReason) {
-  return NS_ERROR_NOT_IMPLEMENTED;
-}
-
 #define FWD_H3ST_PTR(fx, ts) \
   NS_IMETHODIMP              \
   Http3TransportLayer::fx(ts* arg) { return NS_OK; }
@@ -475,8 +460,6 @@ FWD_H3ST_ADDREF(GetScriptablePeerAddr, nsINetAddr);
 FWD_H3ST_ADDREF(GetScriptableSelfAddr, nsINetAddr);
 FWD_H3ST_PTR(GetConnectionFlags, uint32_t);
 FWD_H3ST(SetConnectionFlags, uint32_t);
-FWD_H3ST(SetIsTRRConnection, bool);
-FWD_H3ST_PTR(GetIsTRRConnection, bool);
 FWD_H3ST_PTR(GetTlsFlags, uint32_t);
 FWD_H3ST(SetTlsFlags, uint32_t);
 FWD_H3ST_PTR(GetRecvBufferSize, uint32_t);

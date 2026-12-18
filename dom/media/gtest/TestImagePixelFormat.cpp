@@ -14,10 +14,6 @@
 #include "mozilla/gfx/Types.h"
 #include "mozilla/layers/LayersSurfaces.h"
 
-#ifdef XP_MACOSX
-#  include "MacIOSurfaceImage.h"
-#  include "mozilla/gfx/MacIOSurface.h"
-#endif
 
 using namespace mozilla;
 using namespace mozilla::gfx;
@@ -129,47 +125,3 @@ TEST(TestImagePixelFormat, RemoteImages)
   RefPtr<GPUVideoImage> image10 = MakeRemoteImage(ColorDepth::COLOR_10);
   EXPECT_EQ(ImageToPixelFormat(image10), Some(ImagePixelFormat::BGRX));
 }
-
-#ifdef XP_MACOSX
-static RefPtr<MacIOSurfaceImage> MakeBiPlanarImage(
-    ChromaSubsampling aSubsampling, ColorDepth aDepth) {
-  RefPtr<MacIOSurface> surface = MacIOSurface::CreateBiPlanarSurface(
-      kSize, ChromaSize(kSize, aSubsampling), aSubsampling,
-      YUVColorSpace::BT709, TransferFunction::BT709, ColorRange::LIMITED,
-      aDepth, MacIOSurface::AllowAlpha::No);
-  return surface ? MakeRefPtr<MacIOSurfaceImage>(surface) : nullptr;
-}
-
-static RefPtr<MacIOSurfaceImage> MakeBGRAImage(
-    MacIOSurface::AllowAlpha aAllowAlpha) {
-  RefPtr<MacIOSurface> surface =
-      MacIOSurface::CreateIOSurface(kSize.width, kSize.height, aAllowAlpha);
-  return surface ? MakeRefPtr<MacIOSurfaceImage>(surface) : nullptr;
-}
-
-TEST(TestImagePixelFormat, MacIOSurfaceImages)
-{
-  RefPtr<MacIOSurfaceImage> bgra = MakeBGRAImage(MacIOSurface::AllowAlpha::Yes);
-  ASSERT_TRUE(bgra);
-  EXPECT_EQ(ImageToPixelFormat(bgra), Some(ImagePixelFormat::BGRA));
-
-  RefPtr<MacIOSurfaceImage> bgrx = MakeBGRAImage(MacIOSurface::AllowAlpha::No);
-  ASSERT_TRUE(bgrx);
-  EXPECT_EQ(ImageToPixelFormat(bgrx), Some(ImagePixelFormat::BGRX));
-
-  RefPtr<MacIOSurfaceImage> nv12 = MakeBiPlanarImage(
-      ChromaSubsampling::HALF_WIDTH_AND_HEIGHT, ColorDepth::COLOR_8);
-  ASSERT_TRUE(nv12);
-  EXPECT_EQ(ImageToPixelFormat(nv12), Some(ImagePixelFormat::NV12));
-
-  RefPtr<MacIOSurfaceImage> p010 = MakeBiPlanarImage(
-      ChromaSubsampling::HALF_WIDTH_AND_HEIGHT, ColorDepth::COLOR_10);
-  ASSERT_TRUE(p010);
-  EXPECT_EQ(ImageToPixelFormat(p010), Nothing());
-
-  RefPtr<MacIOSurfaceImage> nv16 =
-      MakeBiPlanarImage(ChromaSubsampling::HALF_WIDTH, ColorDepth::COLOR_8);
-  ASSERT_TRUE(nv16);
-  EXPECT_EQ(ImageToPixelFormat(nv16), Nothing());
-}
-#endif

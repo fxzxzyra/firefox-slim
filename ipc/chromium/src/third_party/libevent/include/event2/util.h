@@ -61,18 +61,10 @@ extern "C" {
 #include <netdb.h>
 #endif
 
-#ifdef _WIN32
-#include <winsock2.h>
-#ifdef EVENT__HAVE_GETADDRINFO
-/* for EAI_* definitions. */
-#include <ws2tcpip.h>
-#endif
-#else
 #ifdef EVENT__HAVE_ERRNO_H
 #include <errno.h>
 #endif
 #include <sys/socket.h>
-#endif
 
 #include <time.h>
 
@@ -113,9 +105,6 @@ extern "C" {
 #ifdef EVENT__HAVE_UINT64_T
 #define ev_uint64_t uint64_t
 #define ev_int64_t int64_t
-#elif defined(_WIN32)
-#define ev_uint64_t unsigned __int64
-#define ev_int64_t signed __int64
 #elif EVENT__SIZEOF_LONG_LONG == 8
 #define ev_uint64_t unsigned long long
 #define ev_int64_t long long
@@ -132,9 +121,6 @@ extern "C" {
 #ifdef EVENT__HAVE_UINT32_T
 #define ev_uint32_t uint32_t
 #define ev_int32_t int32_t
-#elif defined(_WIN32)
-#define ev_uint32_t unsigned int
-#define ev_int32_t signed int
 #elif EVENT__SIZEOF_LONG == 4
 #define ev_uint32_t unsigned long
 #define ev_int32_t signed long
@@ -151,9 +137,6 @@ extern "C" {
 #ifdef EVENT__HAVE_UINT16_T
 #define ev_uint16_t uint16_t
 #define ev_int16_t  int16_t
-#elif defined(_WIN32)
-#define ev_uint16_t unsigned short
-#define ev_int16_t  signed short
 #elif EVENT__SIZEOF_INT == 2
 #define ev_uint16_t unsigned int
 #define ev_int16_t  signed int
@@ -207,9 +190,7 @@ extern "C" {
  * at runtime, and so putting in any dependency on off_t would risk API
  * mismatch.
  */
-#ifdef _WIN32
-#define ev_off_t ev_int64_t
-#elif EVENT__SIZEOF_OFF_T == 8
+#if EVENT__SIZEOF_OFF_T == 8
 #define ev_off_t ev_int64_t
 #elif EVENT__SIZEOF_OFF_T == 4
 #define ev_off_t ev_int32_t
@@ -286,9 +267,7 @@ extern "C" {
 #define EV_SSIZE_MIN ((-EV_SSIZE_MAX) - 1)
 /**@}*/
 
-#ifdef _WIN32
-#define ev_socklen_t int
-#elif defined(EVENT__socklen_t)
+#if defined(EVENT__socklen_t)
 #define ev_socklen_t EVENT__socklen_t
 #else
 #define ev_socklen_t socklen_t
@@ -304,11 +283,7 @@ extern "C" {
 /**
  * A type wide enough to hold the output of "socket()" or "accept()".  On
  * Windows, this is an intptr_t; elsewhere, it is an int. */
-#ifdef _WIN32
-#define evutil_socket_t intptr_t
-#else
 #define evutil_socket_t int
-#endif
 
 /**
  * Structure to hold information about a monotonic timer
@@ -469,20 +444,7 @@ int evutil_closesocket(evutil_socket_t sock);
 EVENT2_EXPORT_SYMBOL
 int evutil_make_tcp_listen_socket_deferred(evutil_socket_t sock);
 
-#ifdef _WIN32
-/** Return the most recent socket error.  Not idempotent on all platforms. */
-#define EVUTIL_SOCKET_ERROR() WSAGetLastError()
-/** Replace the most recent socket error with errcode */
-#define EVUTIL_SET_SOCKET_ERROR(errcode)		\
-	do { WSASetLastError(errcode); } while (0)
-/** Return the most recent socket error to occur on sock. */
-EVENT2_EXPORT_SYMBOL
-int evutil_socket_geterror(evutil_socket_t sock);
-/** Convert a socket error to a string. */
-EVENT2_EXPORT_SYMBOL
-const char *evutil_socket_error_to_string(int errcode);
-#define EVUTIL_INVALID_SOCKET INVALID_SOCKET
-#elif defined(EVENT_IN_DOXYGEN_)
+#if defined(EVENT_IN_DOXYGEN_)
 /**
    @name Socket error functions
 
@@ -507,7 +469,7 @@ const char *evutil_socket_error_to_string(int errcode);
 #define evutil_socket_error_to_string(errcode) ...
 #define EVUTIL_INVALID_SOCKET -1
 /**@}*/
-#else /** !EVENT_IN_DOXYGEN_ && !_WIN32 */
+#else
 #define EVUTIL_SOCKET_ERROR() (errno)
 #define EVUTIL_SET_SOCKET_ERROR(errcode)		\
 		do { errno = (errcode); } while (0)

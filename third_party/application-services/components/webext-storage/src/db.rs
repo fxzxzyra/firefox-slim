@@ -141,16 +141,6 @@ impl AsRef<SqlInterruptHandle> for ThreadSafeStorageDb {
     }
 }
 
-#[cfg(feature = "sync")]
-pub(crate) mod sql_fns {
-    use rusqlite::{functions::Context, Result};
-    use sync_guid::Guid as SyncGuid;
-
-    #[inline(never)]
-    pub fn generate_guid(_ctx: &Context<'_>) -> Result<SyncGuid> {
-        Ok(SyncGuid::random())
-    }
-}
 
 // These should be somewhere else...
 pub fn put_meta(db: &Connection, key: &str, value: &dyn ToSql) -> Result<()> {

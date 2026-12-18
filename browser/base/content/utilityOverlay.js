@@ -12,8 +12,7 @@ var { XPCOMUtils } = ChromeUtils.importESModule(
 
 ChromeUtils.defineESModuleGetters(this, {
   AboutNewTab: "resource:///modules/AboutNewTab.sys.mjs",
-  AIWindow:
-    "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
+
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   ContainerCreationPanel:
@@ -24,7 +23,7 @@ ChromeUtils.defineESModuleGetters(this, {
     "resource://gre/modules/ExtensionSettingsStore.sys.mjs",
   ExtensionUtils: "resource://gre/modules/ExtensionUtils.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
-  Referrals: "moz-src:///browser/components/referrals/Referrals.sys.mjs",
+
   ShellService: "moz-src:///browser/components/shell/ShellService.sys.mjs",
   URILoadingHelper: "resource:///modules/URILoadingHelper.sys.mjs",
 });
@@ -67,9 +66,7 @@ Object.defineProperty(this, "BROWSER_NEW_TAB_URL", {
         return "about:privatebrowsing";
       }
     }
-    if (AppConstants.MOZ_ML && AIWindow.isAIWindowActive(window)) {
-      return AIWindow.newTabURL;
-    }
+
     return AboutNewTab.newTabURL;
   },
 });
@@ -431,12 +428,6 @@ function openAboutDialog() {
   win.openDialog("chrome://browser/content/aboutDialog.xhtml", "", features);
 }
 
-function openReferralsPage() {
-  if (AppConstants.MOZ_REFERRALS) {
-    Referrals.openReferralsTab(window, "help_menu");
-  }
-}
-
 async function openPreferences(paneID, extraArgs) {
   // This function is duplicated from preferences.js.
   function internalPrefCategoryNameToFriendlyName(aName) {
@@ -540,18 +531,6 @@ function openFeedbackPage() {
 /**
  * Appends UTM parameters to then opens the SUMO URL for device migration.
  */
-#ifdef MOZ_BROWSER_MESSAGING
-function openSwitchingDevicesPage() {
-  let url = getHelpLinkURL("switching-devices");
-  let parsedUrl = new URL(url);
-  parsedUrl.searchParams.set("utm_content", "switch-to-new-device");
-  parsedUrl.searchParams.set("utm_source", "help-menu");
-  parsedUrl.searchParams.set("utm_medium", "firefox-desktop");
-  parsedUrl.searchParams.set("utm_campaign", "migration");
-  openTrustedLinkIn(parsedUrl.href, "tab");
-}
-#endif
-
 
 function buildHelpMenu() {
   document.getElementById("feedbackPage").disabled =
@@ -564,8 +543,7 @@ function buildHelpMenu() {
     !Services.policies.isAllowed("aboutSupport");
 
   document.getElementById("menu_referralsPage").hidden =
-    !AppConstants.MOZ_REFERRALS ||
-    !Services.prefs.getBoolPref("browser.referrals.enabled");
+    true;
 
   let supportMenu = Services.policies.getSupportMenu();
   if (supportMenu) {

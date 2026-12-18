@@ -963,8 +963,6 @@ toolkit/components/printing/tests/simplifyArticleSample.html
 toolkit/components/processtools/tests/browser/dummy.html
 toolkit/components/reader/tests/browser/readerModeArticleMedium.html
 toolkit/components/reader/tests/browser/readerModeArticleShort.html
-toolkit/components/translations/content/translations.html
-toolkit/components/translations/tests/browser/translations-tester-no-tag.html
 toolkit/components/url-classifier/tests/mochitest/classifiedAnnotatedFrame.html
 toolkit/components/url-classifier/tests/mochitest/classifiedAnnotatedPBFrame.html
 toolkit/components/url-classifier/tests/mochitest/classifierFrame.html
@@ -1221,14 +1219,12 @@ toolkit/components/enterprisepolicies/tests/browser/config_broken_json.json
 toolkit/mozapps/extensions/test/xpcshell/data/test_AddonRepository_fail.json
 
 # Built files
-toolkit/components/pdfjs/content/build
-toolkit/components/pdfjs/content/web
 
 # Uses preprocessing
 toolkit/components/reader/Readerable.sys.mjs
 
 # Generated & special files in cld2
-toolkit/components/translations/cld2/
+toolkit/components/languagedetector/cld2/
 
 # Uses preprocessing
 toolkit/mozapps/update/tests/data/xpcshellConstantsPP.js
@@ -1333,9 +1329,6 @@ netwerk/test/mochitests/test2.css
 python/mozbuild/mozbuild/test/backend/data/build/foo.css
 
 # This is third-party in a way:
-toolkit/components/pdfjs/content/web/debugger.css
-toolkit/components/pdfjs/content/web/viewer.css
-toolkit/components/pdfjs/content/web/viewer-geckoview.css
 build/pgo/blueprint/**/*.css
 
 # Ignore web-platform tests as they are not necessarily under our control.
@@ -1538,9 +1531,7 @@ toolkit/components/protobuf/
 toolkit/components/reader/readability/
 toolkit/components/reputationservice/chromium/
 toolkit/components/resistfingerprinting/content/gl-matrix.js
-toolkit/components/translations/cld2/
-toolkit/components/translations/bergamot-translator/thirdparty
-toolkit/components/translations/bergamot-translator/bergamot-translator.js
+toolkit/components/languagedetector/cld2/
 toolkit/components/url-classifier/chromium/
 toolkit/components/utils/mozjexl.sys.mjs
 toolkit/content/vendor/react/
@@ -1796,8 +1787,6 @@ testing/raptor/browsertime/utils/doh_busy_sites.json
 toolkit/components/nimbus/schemas/ExperimentFeature.schema.json
 toolkit/components/nimbus/schemas/ExperimentFeatureManifest.schema.json
 toolkit/components/nimbus/schemas/NimbusExperiment.schema.json
-toolkit/components/pdfjs/PdfJsDefaultPrefs.js
-toolkit/components/pdfjs/PdfJsOverridePrefs.js
 toolkit/components/uniffi-js/GeneratedScaffolding.cpp
 toolkit/components/uniffi-bindgen-gecko-js/fixtures/generated
 tools/@types/generated/
@@ -1808,3 +1797,5 @@ tools/ts/test/baselines/
 try_task_config.json
 xpcom/idl-parser/xpidl/fixtures/xpctest.d.json
 **/package-lock.json
+
+testing/modules/pdfjs/

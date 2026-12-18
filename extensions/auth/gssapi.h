@@ -42,23 +42,12 @@
  */
 
 #ifndef GSS_CALLCONV
-#  if defined(_WIN32)
-#    define GSS_CALLCONV __stdcall
-#    define GSS_CALLCONV_C __cdecl
-#  else
 #    define GSS_CALLCONV
 #    define GSS_CALLCONV_C
-#  endif
 #endif /* GSS_CALLCONV */
 
 #ifdef GSS_USE_FUNCTION_POINTERS
-#  ifdef _WIN32
-#    undef GSS_CALLCONV
-#    define GSS_CALLCONV
-#    define GSS_FUNC(f) (__stdcall * f##_type)
-#  else
 #    define GSS_FUNC(f) (*f##_type)
-#  endif
 #  define GSS_MAKE_TYPEDEF typedef
 #else
 #  define GSS_FUNC(f) f
@@ -85,7 +74,7 @@
 #  ifdef __cplusplus
 #    define EXTERN_C_BEGIN extern "C" {
 #    define EXTERN_C_END }
-#  else
+#else
 #    define EXTERN_C_BEGIN
 #    define EXTERN_C_END
 #  endif
@@ -93,9 +82,6 @@
 
 EXTERN_C_BEGIN
 
-#if defined(XP_MACOSX) && !defined(__aarch64__)
-#  pragma pack(push, 2)
-#endif
 
 /*
  * If the platform supports the xom.h header file, it should be
@@ -138,7 +124,7 @@ typedef unsigned int gss_uint32;
 
 typedef OM_object_identifier gss_OID_desc, *gss_OID;
 
-#else /* !OM_STRING */
+#else
 
 /*
  * We can't use X/Open definitions, so roll our own.
@@ -781,9 +767,6 @@ OM_uint32 GSS_CALLCONV GSS_FUNC(gss_unseal)(
     int*          /* qop_state */
 );
 
-#if defined(XP_MACOSX) && !defined(__aarch64__)
-#  pragma pack(pop)
-#endif
 
 EXTERN_C_END
 

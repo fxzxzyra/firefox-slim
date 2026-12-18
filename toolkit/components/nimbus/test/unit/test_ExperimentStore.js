@@ -389,7 +389,7 @@ add_task(async function test_sync_features_only() {
 
   NimbusTestUtils.addEnrollmentForRecipe(
     NimbusTestUtils.factories.recipe.withFeatureConfig("foo", {
-      featureId: "cfr",
+      featureId: "nimbus-qa-1",
     })
   );
 
@@ -397,7 +397,7 @@ add_task(async function test_sync_features_only() {
   Assert.equal(
     newStore.getAll().length,
     0,
-    "cfr is not a sync access experiment"
+    "nimbus-qa-1 is not a sync access experiment"
   );
 
   store.deactivateEnrollment("foo");

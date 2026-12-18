@@ -9,9 +9,6 @@
  * callback based.
  */
 
-// This file uses ContentTask & frame scripts, where these are available.
-/* global ContentTaskUtils */
-
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 import { clearTimeout, setTimeout } from "resource://gre/modules/Timer.sys.mjs";
@@ -21,7 +18,6 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
-  ContentTask: "resource://testing-common/ContentTask.sys.mjs",
 });
 
 XPCOMUtils.defineLazyServiceGetters(lazy, {
@@ -1043,28 +1039,6 @@ export var BrowserTestUtils = {
   loadURIString({ browser, uriString, finalURI = uriString }) {
     this.startLoadingURIString(browser, uriString);
     return this.browserLoaded(browser, { wantLoad: finalURI });
-  },
-
-  /**
-   * Maybe create a preloaded browser and ensure it's finished loading.
-   *
-   * @param gBrowser (<xul:tabbrowser>)
-   *        The tabbrowser in which to preload a browser.
-   */
-  async maybeCreatePreloadedBrowser(gBrowser) {
-    let win = gBrowser.documentGlobal;
-    win.NewTabPagePreloading.maybeCreatePreloadedBrowser(win);
-
-    // We cannot use the regular BrowserTestUtils helper for waiting here, since that
-    // would try to insert the preloaded browser, which would only break things.
-    await lazy.ContentTask.spawn(gBrowser.preloadedBrowser, [], async () => {
-      await ContentTaskUtils.waitForCondition(() => {
-        return (
-          this.content.document &&
-          this.content.document.readyState == "complete"
-        );
-      });
-    });
   },
 
   /**

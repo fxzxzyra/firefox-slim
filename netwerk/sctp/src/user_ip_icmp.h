@@ -53,23 +53,6 @@ struct icmphdr {
 	u_short	icmp_cksum;		/* ones complement cksum of struct */
 };
 
-#if defined(_WIN32)
-#pragma pack (push, 1)
-struct icmp6_hdr {
-	uint8_t icmp6_type;
-	uint8_t icmp6_code;
-	uint16_t icmp6_cksum;
-	union {
-		uint32_t icmp6_un_data32[1];
-		uint16_t icmp6_un_data16[2];
-		uint8_t icmp6_un_data8[4];
-	} icmp6_dataun;
-};
-#pragma pack(pop)
-
-#define icmp6_data32 icmp6_dataun.icmp6_un_data32
-#define icmp6_mtu icmp6_data32[0]
-#endif
 
 /*
  * Structure of an icmp packet.

@@ -42,10 +42,9 @@ if CONFIG["TARGET_KERNEL"] == "Linux":
     UNIFIED_SOURCES += [
         'libevent/epoll.c',
     ]
-    if CONFIG['OS_TARGET'] != 'Android':
-        UNIFIED_SOURCES += [
-            'libevent/epoll_sub.c',
-        ]
+    UNIFIED_SOURCES += [
+        'libevent/epoll_sub.c',
+    ]
 
 if CONFIG["TARGET_KERNEL"] == "SunOS":
     SOURCES += [

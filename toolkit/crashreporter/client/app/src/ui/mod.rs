@@ -20,14 +20,9 @@ use ui_impl::UI;
 
 mod model;
 
-#[cfg(all(not(test), any(target_os = "linux", target_os = "windows")))]
+#[cfg(not(test))]
 mod icon {
-    // Must be DWORD-aligned for Win32 CreateIconFromResource.
-    #[repr(align(4))]
-    struct Aligned<Bytes: ?Sized>(Bytes);
-    static PNG_DATA_ALIGNMENT: &'static Aligned<[u8]> =
-        &Aligned(*include_bytes!("crashreporter.png"));
-    pub static PNG_DATA: &'static [u8] = &PNG_DATA_ALIGNMENT.0;
+    pub static PNG_DATA: &[u8] = include_bytes!("crashreporter.png");
 }
 
 #[cfg(test)]
@@ -37,36 +32,13 @@ pub mod test {
     }
 }
 
-cfg_if::cfg_if! {
-    if #[cfg(test)] {
-        #[path = "test.rs"]
-        pub mod ui_impl;
-    } else if #[cfg(target_os = "linux")] {
-        #[path = "gtk.rs"]
-        mod ui_impl;
-    } else if #[cfg(target_os = "windows")] {
-        #[path = "windows/mod.rs"]
-        mod ui_impl;
-    } else if #[cfg(target_os = "macos")] {
-        #[path = "macos/mod.rs"]
-        mod ui_impl;
-    } else {
-        mod ui_impl {
-            #[derive(Default)]
-            pub struct UI;
+#[cfg(test)]
+#[path = "test.rs"]
+pub mod ui_impl;
 
-            impl UI {
-                pub fn run_loop(&self, _app: super::model::Application) {
-                    unimplemented!();
-                }
-
-                pub fn invoke(&self, _f: super::model::InvokeFn) {
-                    unimplemented!();
-                }
-            }
-        }
-    }
-}
+#[cfg(not(test))]
+#[path = "gtk.rs"]
+mod ui_impl;
 
 /// Display an error dialog with the given message.
 #[cfg_attr(mock, allow(unused))]

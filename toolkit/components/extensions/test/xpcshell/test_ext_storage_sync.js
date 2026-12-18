@@ -1,7 +1,5 @@
 "use strict";
 
-Services.prefs.setBoolPref("webextensions.storage.sync.kinto", false);
-
 AddonTestUtils.init(this);
 
 add_task(async function setup() {
@@ -22,7 +20,7 @@ add_task(async function test_storage_sync() {
 add_task(test_storage_sync_requires_real_id);
 
 add_task(async function test_bytes_in_use() {
-  await test_background_storage_area_with_bytes_in_use("sync", true);
+  await test_background_storage_area_with_bytes_in_use("sync");
 });
 
 add_task(async function test_storage_onChanged_event_page() {

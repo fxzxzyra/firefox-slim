@@ -56,7 +56,7 @@ function resolveMyHostName() {
       Services.dns.myHostName,
       Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
       Ci.nsIDNSService.RESOLVE_DISABLE_IPV6,
-      null,
+      -1,
       {
         onLookupComplete(request, record, status) {
           let addresses = [];

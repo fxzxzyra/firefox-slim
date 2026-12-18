@@ -85,7 +85,6 @@ UNIFIED_SOURCES += [
     "TestRemoteImageHolder.cpp",
     "TestRust.cpp",
     "TestSimpleMap.cpp",
-    "TestTelemetryProbesReporter.cpp",
     "TestTimeUnit.cpp",
     "TestUnboundedMPSCQueue.cpp",
     "TestVideoData.cpp",
@@ -102,8 +101,6 @@ UNIFIED_SOURCES += [
     "YUVBufferGenerator.cpp",
 ]
 
-# Not in UNIFIED_SOURCES: on macOS it includes MacIOSurface.h, which pulls in
-# CoreVideo, see the MOZ_APPLEMEDIA block.
 SOURCES += [
     "TestImagePixelFormat.cpp",
 ]
@@ -123,37 +120,12 @@ if CONFIG["MOZ_WEBRTC"]:
         "TestWebrtcTaskQueueWrapper.cpp",
     ]
 
-if CONFIG["OS_TARGET"] != "Android":
-    UNIFIED_SOURCES += [
-        "TestCDMStorage.cpp",
-        "TestGMPCrossOrigin.cpp",
-        "TestGMPPluginScan.cpp",
-        "TestGMPRemoveAndDelete.cpp",
-        "TestSpeechModelMapping.cpp",
-    ]
-
-if CONFIG["MOZ_APPLEMEDIA"]:
-    LOCAL_INCLUDES += [
-        "/dom/media/platforms/apple",
-    ]
-    # Not in UNIFIED_SOURCES: CoreVideo pulls in CoreServices, whose
-    # AERegistry.h declares a global TextRange that is ambiguous against
-    # mozilla::TextRange once a preceding unit's `using namespace mozilla`
-    # is in scope.
-    SOURCES += [
-        "TestAppleVTColorSpace.cpp",
-    ]
-
-if CONFIG["OS_TARGET"] == "WINNT":
-    LOCAL_INCLUDES += [
-        "/dom/media/platforms/wmf",
-    ]
-    # Not in UNIFIED_SOURCES: WMF.h pulls in <windows.h> which defines a
-    # StrCat macro that conflicts with absl::StrCat in WebRTC unified units.
-    SOURCES += [
-        "TestWMFDeadlock.cpp",
-        "TestWMFEncoderModule.cpp",
-    ]
+UNIFIED_SOURCES += [
+    "TestCDMStorage.cpp",
+    "TestGMPCrossOrigin.cpp",
+    "TestGMPPluginScan.cpp",
+    "TestGMPRemoveAndDelete.cpp",
+]
 
 if CONFIG["MOZ_WEBRTC"] and CONFIG["OS_TARGET"] != "Android":
     UNIFIED_SOURCES += [

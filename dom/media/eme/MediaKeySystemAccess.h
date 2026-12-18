@@ -33,11 +33,6 @@ class MediaKeySystemAccess final : public nsISupports, public nsWrapperCache {
                                 const nsAString& aKeySystem,
                                 const MediaKeySystemConfiguration& aConfig);
 
-#ifdef MOZ_WMF_CDM
-  static void UpdateMFCDMOriginEntries(
-      const nsTArray<IPCOriginStatusEntry>& aEntries);
-#endif
-
  protected:
   ~MediaKeySystemAccess();
 

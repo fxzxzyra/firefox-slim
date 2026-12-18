@@ -37,17 +37,9 @@
 #if defined(HAVE_SCTP_PEELOFF_SOCKOPT)
 /* socket option peeloff */
 struct sctp_peeloff_opt {
-#if !(defined(_WIN32) && !defined(__Userspace__))
 	int s;
-#else
-	HANDLE s;
-#endif
 	sctp_assoc_t assoc_id;
-#if !(defined(_WIN32) && !defined(__Userspace__))
 	int new_sd;
-#else
-	HANDLE new_sd;
-#endif
 };
 #endif /* HAVE_SCTP_PEELOFF_SOCKOPT */
 #if defined(_KERNEL)

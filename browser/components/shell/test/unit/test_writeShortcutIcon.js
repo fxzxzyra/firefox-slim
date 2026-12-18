@@ -4,7 +4,6 @@
 "use strict";
 
 ChromeUtils.defineESModuleGetters(this, {
-  AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
   FileTestUtils: "resource://testing-common/FileTestUtils.sys.mjs",
   ShellService: "moz-src:///browser/components/shell/ShellService.sys.mjs",
   XPCOMUtils: "resource://gre/modules/XPCOMUtils.sys.mjs",
@@ -40,21 +39,14 @@ add_setup(async function loadImages() {
 add_task(async function test_shortcutIconType() {
   let type = ShellService.shortcutIconType;
 
-  if (AppConstants.platform === "win") {
-    Assert.deepEqual(type, {
-      extension: "ico",
-      mimeType: "image/vnd.microsoft.icon",
-    });
-  } else if (AppConstants.platform === "linux") {
-    Assert.deepEqual(type, {
-      extension: "png",
-      mimeType: "image/png",
-    });
-  }
+  Assert.deepEqual(type, {
+    extension: "png",
+    mimeType: "image/png",
+  });
 });
 
 /**
- * Ensures that the file is an ICO file with the correct dimensions.
+ * Ensures that the file is a PNG file with the correct dimensions.
  *
  * Currently, this doesn't actually check the file's image data, since that's
  * (a) difficult to do from JavaScript for raster files (especially given the

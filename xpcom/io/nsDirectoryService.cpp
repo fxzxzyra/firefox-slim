@@ -17,19 +17,14 @@
 #include "nsLocalFile.h"
 #include "nsThreadUtils.h"
 
-#if defined(XP_WIN)
-#  include <shlobj.h>
-#  include <stdlib.h>
-#  include <windows.h>
-#elif defined(XP_UNIX)
 #  include <stdlib.h>
 #  include <sys/param.h>
 #  include <unistd.h>
 
 #  include "prenv.h"
-#endif
 
 #include "BinaryPath.h"
+#include "nsXULAppAPI.h"
 #include "SpecialSystemDirectory.h"
 #include "nsAppFileLocationProvider.h"
 
@@ -47,19 +42,6 @@ nsresult nsDirectoryService::GetCurrentProcessDirectory(nsIFile** aFile) {
   }
 
   if (!mXCurProcD) {
-#if defined(ANDROID)
-    // Some callers relying on this fallback make assumptions that don't
-    // hold on Android for BinaryPath::GetFile, so use GRE_HOME instead.
-    const char* greHome = getenv("GRE_HOME");
-    if (!greHome) {
-      return NS_ERROR_FAILURE;
-    }
-    nsresult rv = NS_NewNativeLocalFile(nsDependentCString(greHome),
-                                        getter_AddRefs(mXCurProcD));
-    if (NS_FAILED(rv)) {
-      return rv;
-    }
-#else
     nsCOMPtr<nsIFile> file;
     if (NS_SUCCEEDED(BinaryPath::GetFile(getter_AddRefs(file)))) {
       nsresult rv = file->GetParent(getter_AddRefs(mXCurProcD));
@@ -67,7 +49,6 @@ nsresult nsDirectoryService::GetCurrentProcessDirectory(nsIFile** aFile) {
         return rv;
       }
     }
-#endif
   }
   return mXCurProcD->Clone(aFile);
 }
@@ -330,11 +311,14 @@ nsDirectoryService::GetFile(const char* aProp, bool* aPersistent,
     rv = GetCurrentProcessDirectory(getter_AddRefs(localFile));
   }
 
-  // Unless otherwise set, the core pieces of the GRE exist
-  // in the current process directory.
+  // Gecko files follow the loaded runtime, independently of the executable.
   else if (inAtom == nsGkAtoms::DirectoryService_GRE_Directory ||
            inAtom == nsGkAtoms::DirectoryService_GRE_BinDirectory) {
-    rv = GetCurrentProcessDirectory(getter_AddRefs(localFile));
+    rv = XRE_GetRuntimeDirectory(getter_AddRefs(localFile));
+  } else if (!strcmp(aProp, XRE_APP_LIBEXEC_DIR)) {
+    rv = XRE_GetLibExecDirectory(getter_AddRefs(localFile));
+  } else if (!strcmp(aProp, XRE_APP_RESOURCE_DIR)) {
+    rv = XRE_GetResourceDirectory(getter_AddRefs(localFile));
   } else if (inAtom == nsGkAtoms::DirectoryService_OS_TemporaryDirectory) {
     rv = GetSpecialSystemDirectory(OS_TemporaryDirectory,
                                    getter_AddRefs(localFile));
@@ -342,74 +326,6 @@ nsDirectoryService::GetFile(const char* aProp, bool* aPersistent,
     rv = GetSpecialSystemDirectory(OS_CurrentWorkingDirectory,
                                    getter_AddRefs(localFile));
   }
-#if defined(MOZ_WIDGET_COCOA)
-  else if (inAtom == nsGkAtoms::DirectoryService_SystemDirectory) {
-    rv = GetSpecialSystemDirectory(Mac_SystemDirectory,
-                                   getter_AddRefs(localFile));
-  } else if (inAtom == nsGkAtoms::DirectoryService_UserLibDirectory) {
-    rv = GetSpecialSystemDirectory(Mac_UserLibDirectory,
-                                   getter_AddRefs(localFile));
-  } else if (inAtom == nsGkAtoms::Home) {
-    rv =
-        GetSpecialSystemDirectory(Mac_HomeDirectory, getter_AddRefs(localFile));
-  } else if (inAtom == nsGkAtoms::DirectoryService_DefaultDownloadDirectory) {
-    rv = GetSpecialSystemDirectory(Mac_DefaultDownloadDirectory,
-                                   getter_AddRefs(localFile));
-  } else if (inAtom == nsGkAtoms::DirectoryService_OS_DesktopDirectory) {
-    rv = GetSpecialSystemDirectory(Mac_UserDesktopDirectory,
-                                   getter_AddRefs(localFile));
-  } else if (inAtom == nsGkAtoms::DirectoryService_OS_DocumentsDirectory) {
-    rv = GetSpecialSystemDirectory(Mac_UserDocumentsDirectory,
-                                   getter_AddRefs(localFile));
-  } else if (inAtom == nsGkAtoms::DirectoryService_LocalApplicationsDirectory) {
-    rv = GetSpecialSystemDirectory(Mac_LocalApplicationsDirectory,
-                                   getter_AddRefs(localFile));
-  } else if (inAtom == nsGkAtoms::DirectoryService_UserPreferencesDirectory) {
-    rv = GetSpecialSystemDirectory(Mac_UserPreferencesDirectory,
-                                   getter_AddRefs(localFile));
-  } else if (inAtom == nsGkAtoms::DirectoryService_PictureDocumentsDirectory) {
-    rv = GetSpecialSystemDirectory(Mac_PictureDocumentsDirectory,
-                                   getter_AddRefs(localFile));
-  } else if (inAtom == nsGkAtoms::DirectoryService_DefaultScreenshotDirectory) {
-    rv = GetSpecialSystemDirectory(Mac_DefaultScreenshotDirectory,
-                                   getter_AddRefs(localFile));
-  }
-#elif defined(XP_WIN)
-  else if (inAtom == nsGkAtoms::DirectoryService_SystemDirectory) {
-    rv = GetSpecialSystemDirectory(Win_SystemDirectory,
-                                   getter_AddRefs(localFile));
-  } else if (inAtom == nsGkAtoms::DirectoryService_WindowsDirectory) {
-    rv = GetSpecialSystemDirectory(Win_WindowsDirectory,
-                                   getter_AddRefs(localFile));
-  } else if (inAtom == nsGkAtoms::DirectoryService_WindowsProgramFiles) {
-    rv = GetSpecialSystemDirectory(Win_ProgramFiles, getter_AddRefs(localFile));
-  } else if (inAtom == nsGkAtoms::Home) {
-    rv =
-        GetSpecialSystemDirectory(Win_HomeDirectory, getter_AddRefs(localFile));
-  } else if (inAtom == nsGkAtoms::DirectoryService_Programs) {
-    rv = GetSpecialSystemDirectory(Win_Programs, getter_AddRefs(localFile));
-  } else if (inAtom == nsGkAtoms::DirectoryService_Favorites) {
-    rv = GetSpecialSystemDirectory(Win_Favorites, getter_AddRefs(localFile));
-  } else if (inAtom == nsGkAtoms::DirectoryService_OS_DesktopDirectory) {
-    rv = GetSpecialSystemDirectory(Win_Desktopdirectory,
-                                   getter_AddRefs(localFile));
-  } else if (inAtom == nsGkAtoms::DirectoryService_OS_DocumentsDirectory) {
-    rv = GetSpecialSystemDirectory(Win_Documents, getter_AddRefs(localFile));
-  } else if (inAtom == nsGkAtoms::DirectoryService_Appdata) {
-    rv = GetSpecialSystemDirectory(Win_Appdata, getter_AddRefs(localFile));
-  } else if (inAtom == nsGkAtoms::DirectoryService_LocalAppdata) {
-    rv = GetSpecialSystemDirectory(Win_LocalAppdata, getter_AddRefs(localFile));
-  } else if (inAtom == nsGkAtoms::DirectoryService_WinCookiesDirectory) {
-    rv = GetSpecialSystemDirectory(Win_Cookies, getter_AddRefs(localFile));
-  } else if (inAtom == nsGkAtoms::DirectoryService_DefaultDownloadDirectory) {
-    rv = GetSpecialSystemDirectory(Win_Downloads, getter_AddRefs(localFile));
-  } else if (inAtom == nsGkAtoms::DirectoryService_OneDrivePersonalDirectory) {
-    // OneDrives can be added, removed or even moved at any time.
-    *aPersistent = false;
-    rv = GetSpecialSystemDirectory(Win_OneDrivePersonal,
-                                   getter_AddRefs(localFile));
-  }
-#elif defined(XP_UNIX)
   else if (inAtom == nsGkAtoms::Home) {
     rv = GetSpecialSystemDirectory(Unix_HomeDirectory,
                                    getter_AddRefs(localFile));
@@ -427,7 +343,6 @@ nsDirectoryService::GetFile(const char* aProp, bool* aPersistent,
     rv = GetSpecialSystemDirectory(Unix_XDG_Documents,
                                    getter_AddRefs(localFile));
   }
-#endif
 
   if (NS_FAILED(rv)) {
     return rv;
@@ -447,16 +362,5 @@ nsDirectoryService::GetFiles(const char* aProp, nsISimpleEnumerator** aResult) {
   NS_ENSURE_ARG(aResult);
   *aResult = nullptr;
 
-#ifdef XP_WIN
-  if (!strcmp(aProp, NS_WIN_ONEDRIVE_BUSINESS_DIR_LIST)) {
-    nsCOMArray<nsIFile> directories;
-    nsresult rv =
-        GetSpecialSystemDirectoryList(Win_OneDriveBusiness, directories);
-    NS_ENSURE_SUCCESS(rv, rv);
-    rv = NS_NewArrayEnumerator(aResult, directories, NS_GET_IID(nsIFile));
-    NS_ENSURE_SUCCESS(rv, rv);
-    return NS_SUCCESS_AGGREGATE_RESULT;
-  }
-#endif  // XP_WIN
   return NS_ERROR_FAILURE;
 }

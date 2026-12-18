@@ -4,13 +4,8 @@
 
 #include "ContentParent.h"
 
-#include <functional>
 #include <map>
 #include <utility>
-
-#ifdef MOZ_GECKOVIEW_HISTORY
-#  include "GeckoViewHistory.h"
-#endif
 
 #include "BrowserParent.h"
 #include "ContentProcessManager.h"
@@ -36,9 +31,6 @@
 #include "mozilla/BasePrincipal.h"
 #include "mozilla/Casting.h"
 #include "mozilla/ClearOnShutdown.h"
-#ifdef MOZ_CONTENT_ANALYSIS
-#include "mozilla/ClipboardContentAnalysisParent.h"
-#endif
 #include "mozilla/ClipboardReadRequestParent.h"
 #include "mozilla/ClipboardWriteRequestParent.h"
 #include "mozilla/CmdLineAndEnvUtils.h"
@@ -57,9 +49,6 @@
 #include "mozilla/PageloadEvent.h"
 #include "mozilla/Preferences.h"
 #include "mozilla/PresShell.h"
-#ifdef MOZ_WIDGET_ANDROID
-#  include "mozilla/ProcInfoParent.h"
-#endif
 #include "mozilla/ProcessHangMonitor.h"
 #include "mozilla/ProcessHangMonitorIPC.h"
 #include "mozilla/ProfilerLabels.h"
@@ -147,22 +136,12 @@
 #include "mozilla/extensions/StreamFilterParent.h"
 #include "mozilla/gfx/GPUProcessManager.h"
 #include "mozilla/gfx/gfxVars.h"
-#ifdef MOZ_WMF
-#  include "mozilla/glean/DomMediaPlatformsWmfMetrics.h"
-#endif
 #include "mozilla/glean/DomMetrics.h"
 #include "mozilla/glean/FOGTransportParent.h"
 #include "mozilla/glean/GleanPings.h"
 #include "mozilla/glean/IpcMetrics.h"
 #include "mozilla/glean/PFOGTransport.h"
 #include "mozilla/hal_sandbox/PHalParent.h"
-#if defined(MOZ_ML) && !defined(ANDROID)
-#  include "mozilla/hwinference/HWInferenceParent.h"
-#  include "mozilla/hwinference/HWInferenceProcess.h"
-#  ifdef MOZ_WEBSPEECH
-#    include "mozilla/hwinference/PSpeechRecognitionChild.h"
-#  endif
-#endif  // MOZ_ML && !ANDROID
 #include "mozilla/intl/L10nRegistry.h"
 #include "mozilla/intl/LocaleService.h"
 #include "mozilla/intl/OSPreferences.h"
@@ -191,7 +170,6 @@
 #include "mozilla/net/NeckoMessageUtils.h"
 #include "mozilla/net/NeckoParent.h"
 #include "mozilla/net/PCookieServiceParent.h"
-#include "mozilla/net/TRRService.h"
 #include "mozilla/net/UrlClassifierFeatureFactory.h"
 #include "mozilla/widget/RemoteLookAndFeel.h"
 #include "mozilla/widget/ScreenManager.h"
@@ -226,9 +204,6 @@
 #include "nsIBrowserDOMWindow.h"
 #include "nsICaptivePortalService.h"
 #include "nsIClipboard.h"
-#ifdef MOZ_CONTENT_ANALYSIS
-#include "nsIContentAnalysis.h"
-#endif
 #include "nsIContentSecurityPolicy.h"
 #include "nsICookie.h"
 #include "nsICookieNotification.h"
@@ -257,9 +232,7 @@
 #include "nsIWebBrowserChrome.h"
 #include "nsIXULRuntime.h"
 #include "nsPIDNSService.h"
-#if defined(MOZ_WIDGET_GTK) || defined(XP_WIN)
 #  include "nsIconChannel.h"
-#endif
 #include "XPCSelfHostedShmem.h"
 #include "nsFrameLoaderOwner.h"
 #include "nsMemoryInfoDumper.h"
@@ -290,36 +263,15 @@
 #  include "jsapi/WebrtcGlobalParent.h"
 #endif
 
-#if defined(XP_MACOSX)
-#  include "mozilla/AvailableMemoryWatcher.h"
-#  include "nsMacUtilsImpl.h"
-#endif
-
-#if defined(ANDROID) || defined(LINUX)
 #  include "nsSystemInfo.h"
-#endif
 
-#if defined(XP_LINUX)
 #  include "mozilla/Hal.h"
-#endif
-
-#ifdef ANDROID
-#  include "gfxAndroidPlatform.h"
-#endif
 
 #include "mozilla/PermissionManager.h"
 
-#ifdef MOZ_WIDGET_ANDROID
-#  include "AndroidBridge.h"
-#  include "mozilla/java/GeckoProcessManagerWrappers.h"
-#  include "mozilla/java/GeckoProcessTypeWrappers.h"
-#endif
-
-#ifdef MOZ_WIDGET_GTK
 #  include <gdk/gdk.h>
 
 #  include "mozilla/WidgetUtilsGtk.h"
-#endif
 
 #include "Crypto.h"
 #include "mozilla/RemoteSpellCheckEngineParent.h"
@@ -330,18 +282,9 @@
 
 #if defined(MOZ_SANDBOX)
 #  include "mozilla/SandboxSettings.h"
-#  if defined(XP_LINUX)
 #    include "mozilla/SandboxBroker.h"
 #    include "mozilla/SandboxBrokerPolicyFactory.h"
 #    include "mozilla/SandboxInfo.h"
-#  endif
-#  if defined(XP_MACOSX)
-#    include "mozilla/Sandbox.h"
-#  endif
-#endif
-
-#ifdef XP_WIN
-#  include "mozilla/WinDllServices.h"
 #endif
 
 #ifdef MOZ_CODE_COVERAGE
@@ -360,61 +303,6 @@
 #include "mozilla/RemoteDecodeUtils.h"
 #include "nsIToolkitProfile.h"
 #include "nsIToolkitProfileService.h"
-
-#ifdef MOZ_WMF_CDM
-#  include "mozilla/EMEUtils.h"
-#  include "nsIWindowsMediaFoundationCDMOriginsListService.h"
-
-namespace mozilla {
-class OriginsListLoadCallback final : public nsIOriginsListLoadCallback {
- public:
-  explicit OriginsListLoadCallback(ContentParent* aContentParent)
-      : mContentParent(aContentParent) {
-    MOZ_ASSERT(mContentParent);
-  }
-
-  NS_DECL_ISUPPORTS
-
-  // nsIOriginsListLoadCallback
-  NS_IMETHODIMP OnOriginsListLoaded(nsIArray* aEntries) {
-    if (NS_WARN_IF(!mContentParent)) {
-      return NS_ERROR_FAILURE;
-    }
-
-    uint32_t length = 0;
-    nsresult rv = aEntries->GetLength(&length);
-    if (NS_FAILED(rv)) {
-      return rv;
-    }
-
-    nsTArray<dom::IPCOriginStatusEntry> ipcEntries;
-    for (uint32_t i = 0; i < length; ++i) {
-      nsCOMPtr<nsIOriginStatusEntry> entry;
-      aEntries->QueryElementAt(i, NS_GET_IID(nsIOriginStatusEntry),
-                               getter_AddRefs(entry));
-      if (!entry) {
-        NS_WARNING("OriginsListLoadCallback, skip bad entry?");
-        continue;
-      }
-      nsAutoCString origin;
-      int32_t status = 0;
-      entry->GetOrigin(origin);
-      entry->GetStatus(&status);
-      dom::IPCOriginStatusEntry ipcEntry(origin, status);
-      ipcEntries.AppendElement(ipcEntry);
-    }
-    (void)mContentParent->SendUpdateMFCDMOriginEntries(ipcEntries);
-    return NS_OK;
-  }
-
- private:
-  ~OriginsListLoadCallback() = default;
-
-  RefPtr<ContentParent> mContentParent;
-};
-NS_IMPL_ISUPPORTS(OriginsListLoadCallback, nsIOriginsListLoadCallback)
-}  // namespace mozilla
-#endif
 
 static NS_DEFINE_CID(kCClipboardCID, NS_CLIPBOARD_CID);
 
@@ -614,9 +502,6 @@ StaticAutoPtr<LinkedList<ContentParent>> ContentParent::sContentParents;
 StaticAutoPtr<SandboxBrokerPolicyFactory>
     ContentParent::sSandboxBrokerPolicyFactory;
 #endif
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-StaticAutoPtr<std::vector<std::string>> ContentParent::sMacSandboxParams;
-#endif
 
 // Set to true when the first content process gets created.
 static bool sCreatedFirstContentProcess = false;
@@ -650,7 +535,6 @@ static const char* sObserverTopics[] = {
     "cookie-changed",
     "private-cookie-changed",
     NS_NETWORK_LINK_TYPE_TOPIC,
-    NS_NETWORK_TRR_MODE_CHANGED_TOPIC,
     DEFAULT_TIMEZONE_CHANGED_OBSERVER_TOPIC,
 };
 
@@ -697,9 +581,6 @@ void ContentParent::StartUp() {
   sSandboxBrokerPolicyFactory = new SandboxBrokerPolicyFactory();
 #endif
 
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-  sMacSandboxParams = new std::vector<std::string>();
-#endif
 }
 
 /*static*/
@@ -711,9 +592,6 @@ void ContentParent::ShutDown() {
   sSandboxBrokerPolicyFactory = nullptr;
 #endif
 
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-  sMacSandboxParams = nullptr;
-#endif
 }
 
 /*static*/
@@ -1146,40 +1024,6 @@ static nsIDocShell* GetOpenerDocShellHelper(Element* aFrameElement) {
   return docShell;
 }
 
-#ifdef MOZ_CONTENT_ANALYSIS
-mozilla::ipc::IPCResult ContentParent::RecvCreateClipboardContentAnalysis(
-    Endpoint<PClipboardContentAnalysisParent>&& aParentEndpoint) {
-  if (mClipboardContentAnalysisCreated) {
-    return IPC_FAIL(this, "ClipboardContentAnalysisParent already created");
-  }
-  mClipboardContentAnalysisCreated = true;
-
-  if (!mClipboardContentAnalysisThread) {
-    nsresult rv = NS_NewNamedThread(
-        "BkgrndClipboard", getter_AddRefs(mClipboardContentAnalysisThread));
-    if (NS_WARN_IF(NS_FAILED(rv))) {
-      return IPC_FAIL(this, "NS_NewNamedThread failed");
-    }
-  }
-
-  // Bind the new endpoint to the backgroundClipboardContentAnalysis thread.
-  mClipboardContentAnalysisThread->Dispatch(
-      NS_NewRunnableFunction(
-          "Create ClipboardContentAnalysisParent",
-          [threadsafeHandle = RefPtr{ThreadsafeHandle()},
-           parentEndpoint = std::move(aParentEndpoint)]() mutable {
-            // Use a threadsafe handle here, so that it can
-            // be used to validate that the WindowContext comes from the
-            // correct content process.
-            RefPtr<ClipboardContentAnalysisParent> actor =
-                new ClipboardContentAnalysisParent(std::move(threadsafeHandle));
-            parentEndpoint.Bind(actor);
-          }),
-      NS_DISPATCH_NORMAL);
-  return IPC_OK();
-}
-
-#endif
 mozilla::ipc::IPCResult ContentParent::RecvCreateGMPService() {
   Endpoint<PGMPServiceParent> parent;
   Endpoint<PGMPServiceChild> child;
@@ -1513,15 +1357,6 @@ void ContentParent::BroadcastMediaCodecsSupportedUpdate(
   // Merge incoming support with existing support list from other locations
   media::MCSInfo::AddSupport(aSupported);
 
-#ifdef MOZ_WMF
-  if (aSupported.contains(media::MediaCodecsSupport::AV1LackOfExtension)) {
-    glean::media::wmf_codec_no_extension.Get("av1"_ns).Set(true);
-  }
-  if (aSupported.contains(media::MediaCodecsSupport::HEVCLackOfExtension)) {
-    glean::media::wmf_codec_no_extension.Get("hevc"_ns).Set(true);
-  }
-#endif
-
   auto fullSupport = media::MCSInfo::GetSupport();
 
   // Generate + save FULL support string for display in about:support
@@ -1570,21 +1405,6 @@ void ContentParent::Init() {
 #endif  // #ifdef ACCESSIBILITY
 
   (void)SendInitProfiler(ProfilerParent::CreateForProcess(OtherPid()));
-
-#ifdef MOZ_WIDGET_ANDROID
-  // On Android content processes may be isolated, meaning we must create a
-  // ProcInfoParent to allow GetProcInfo() to query the process info remotely.
-  Endpoint<PProcInfoParent> procInfoParent;
-  Endpoint<PProcInfoChild> procInfoChild;
-  if (NS_SUCCEEDED(PProcInfo::CreateEndpoints(
-          mozilla::ipc::EndpointProcInfo::Current(), OtherEndpointProcInfo(),
-          &procInfoParent, &procInfoChild))) {
-    mProcInfoParent = ProcInfoParent::Create(std::move(procInfoParent));
-    if (mProcInfoParent) {
-      (void)SendInitProcInfo(std::move(procInfoChild));
-    }
-  }
-#endif
 
   RefPtr<GeckoMediaPluginServiceParent> gmps(
       GeckoMediaPluginServiceParent::GetSingleton());
@@ -1846,31 +1666,6 @@ void ContentParent::MarkAsDead() {
   // Prevent this process from being re-used.
   PreallocatedProcessManager::Erase(this);
 
-#if defined(MOZ_WIDGET_ANDROID) && !defined(MOZ_PROFILE_GENERATE)
-  if (IsAlive()) {
-    // We're intentionally killing the content process at this point to ensure
-    // that we never have a "dead" content process sitting around and occupying
-    // an Android Service.
-    //
-    // The exception is in MOZ_PROFILE_GENERATE builds where we must allow the
-    // process to shutdown cleanly so that profile data can be dumped. This is
-    // okay as we will not reach our process limit during the profile run.
-    nsCOMPtr<nsIEventTarget> launcherThread(GetIPCLauncher());
-    MOZ_ASSERT(launcherThread);
-
-    auto procType = java::GeckoProcessType::CONTENT();
-    auto selector =
-        java::GeckoProcessManager::Selector::New(procType, OtherPid());
-
-    launcherThread->Dispatch(NS_NewRunnableFunction(
-        "ContentParent::MarkAsDead",
-        [selector =
-             java::GeckoProcessManager::Selector::GlobalRef(selector)]() {
-          java::GeckoProcessManager::ShutdownProcess(selector);
-        }));
-  }
-#endif
-
   mLifecycleState = LifecycleState::DEAD;
 }
 
@@ -1910,23 +1705,10 @@ void ContentParent::ActorDestroy(ActorDestroyReason why) {
     mHangMonitorActor = nullptr;
   }
 
-#ifdef MOZ_WIDGET_ANDROID
-  if (mProcInfoParent) {
-    mProcInfoParent->Shutdown();
-    mProcInfoParent = nullptr;
-  }
-#endif
-
   RefPtr<FileSystemSecurity> fss = FileSystemSecurity::Get();
   if (fss) {
     fss->Forget(ChildID());
   }
-
-#if defined(MOZ_ML) && !defined(ANDROID)
-  // A process that dies never sends its ReleaseHWInferenceConnection.
-  mHWInferenceConnections = 0;
-  mHWInferenceKeepAlive = nullptr;
-#endif  // MOZ_ML && !ANDROID
 
   if (why == NormalShutdown && !mCalledClose) {
     // If we shut down normally but haven't called Close, assume somebody
@@ -1957,17 +1739,6 @@ void ContentParent::ActorDestroy(ActorDestroyReason why) {
 
   RecvRemoveGeolocationListener();
 
-#ifdef MOZ_WMF_CDM
-  if (mOriginsListCallback) {
-    nsCOMPtr<nsIWindowsMediaFoundationCDMOriginsListService> rsService =
-        do_GetService("@mozilla.org/media/wmfcdm-origins-list;1");
-    if (rsService) {
-      rsService->RemoveCallback(mOriginsListCallback);
-    }
-    mOriginsListCallback = nullptr;
-  }
-#endif
-
   // Destroy our JSProcessActors, and reject any pending queries.
   JSActorDidDestroy();
 
@@ -1990,11 +1761,6 @@ void ContentParent::ActorDestroy(ActorDestroyReason why) {
         // if mCreatedPairedMinidumps is true, we've already generated
         // parent/child dumps for desktop crashes.
         if (!mCreatedPairedMinidumps) {
-#if defined(XP_MACOSX)
-          RefPtr<nsAvailableMemoryWatcherBase> memWatcher;
-          memWatcher = nsAvailableMemoryWatcherBase::GetSingleton();
-          memWatcher->AddChildAnnotations(mCrashReporter);
-#endif
 
           mCrashReporter->GenerateCrashReport();
         }
@@ -2283,130 +2049,6 @@ already_AddRefed<TestShellParent> ContentParent::GetTestShellSingleton() {
   return do_AddRef(static_cast<TestShellParent*>(p));
 }
 
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-// Append the sandbox command line parameters that are not static. i.e.,
-// parameters that can be different for different child processes.
-void ContentParent::AppendDynamicSandboxParams(
-    std::vector<std::string>& aArgs) {
-  // For file content processes
-  if (GetRemoteType().IsFile()) {
-    MacSandboxInfo::AppendFileAccessParam(aArgs, true);
-  }
-}
-
-// Generate the static sandbox command line parameters and store
-// them in the provided params vector to be used each time a new
-// content process is launched.
-static void CacheSandboxParams(std::vector<std::string>& aCachedParams) {
-  // This must only be called once and we should
-  // be starting with an empty list of parameters.
-  MOZ_ASSERT(aCachedParams.empty());
-
-  MacSandboxInfo info;
-  info.type = MacSandboxType_Content;
-  info.level = GetEffectiveContentSandboxLevel();
-
-  // Sandbox logging
-  if (Preferences::GetBool("security.sandbox.logging.enabled") ||
-      PR_GetEnv("MOZ_SANDBOX_LOGGING")) {
-    info.shouldLog = true;
-  }
-
-  // Audio access
-  if (!StaticPrefs::media_cubeb_sandbox()) {
-    info.hasAudio = true;
-  }
-
-  // Window server access. If the disconnect-windowserver pref is not
-  // "true" or out-of-process WebGL is not enabled, allow window server
-  // access in the sandbox policy.
-  if (!Preferences::GetBool(
-          "security.sandbox.content.mac.disconnect-windowserver")) {
-    info.hasWindowServer = true;
-  }
-
-  // .app path (normalized)
-  nsAutoCString appPath;
-  if (!nsMacUtilsImpl::GetAppPath(appPath)) {
-    MOZ_CRASH("Failed to get app dir paths");
-  }
-  info.appPath = appPath.get();
-
-  // TESTING_READ_PATH1
-  nsAutoCString testingReadPath1;
-  Preferences::GetCString("security.sandbox.content.mac.testing_read_path1",
-                          testingReadPath1);
-  if (!testingReadPath1.IsEmpty()) {
-    info.testingReadPath1 = testingReadPath1.get();
-  }
-
-  // TESTING_READ_PATH2
-  nsAutoCString testingReadPath2;
-  Preferences::GetCString("security.sandbox.content.mac.testing_read_path2",
-                          testingReadPath2);
-  if (!testingReadPath2.IsEmpty()) {
-    info.testingReadPath2 = testingReadPath2.get();
-  }
-
-  // TESTING_READ_PATH3, TESTING_READ_PATH4. In non-packaged builds,
-  // these are used to whitelist the repo dir and object dir respectively.
-  nsresult rv;
-  if (!mozilla::IsPackagedBuild()) {
-    // Repo dir
-    nsCOMPtr<nsIFile> repoDir;
-    rv = nsMacUtilsImpl::GetRepoDir(getter_AddRefs(repoDir));
-    if (NS_FAILED(rv)) {
-      MOZ_CRASH("Failed to get path to repo dir");
-    }
-    nsCString repoDirPath;
-    (void)repoDir->GetNativePath(repoDirPath);
-    info.testingReadPath3 = repoDirPath.get();
-
-    // Object dir
-    nsCOMPtr<nsIFile> objDir;
-    rv = nsMacUtilsImpl::GetObjDir(getter_AddRefs(objDir));
-    if (NS_FAILED(rv)) {
-      MOZ_CRASH("Failed to get path to build object dir");
-    }
-    nsCString objDirPath;
-    (void)objDir->GetNativePath(objDirPath);
-    info.testingReadPath4 = objDirPath.get();
-  }
-
-  // DEBUG_WRITE_DIR
-#  ifdef DEBUG
-  // For bloat/leak logging or when a content process dies intentionally
-  // (|NoteIntentionalCrash|) for tests, it wants to log that it did this.
-  // Allow writing to this location.
-  nsAutoCString bloatLogDirPath;
-  if (NS_SUCCEEDED(nsMacUtilsImpl::GetBloatLogDir(bloatLogDirPath))) {
-    info.debugWriteDir = bloatLogDirPath.get();
-  }
-#  endif  // DEBUG
-
-  info.AppendAsParams(aCachedParams);
-}
-
-// Append sandboxing command line parameters.
-void ContentParent::AppendSandboxParams(std::vector<std::string>& aArgs) {
-  MOZ_ASSERT(sMacSandboxParams != nullptr);
-
-  // An empty sMacSandboxParams indicates this is the
-  // first invocation and we don't have cached params yet.
-  if (sMacSandboxParams->empty()) {
-    CacheSandboxParams(*sMacSandboxParams);
-    MOZ_ASSERT(!sMacSandboxParams->empty());
-  }
-
-  // Append cached arguments.
-  aArgs.insert(aArgs.end(), sMacSandboxParams->begin(),
-               sMacSandboxParams->end());
-
-  // Append remaining arguments.
-  AppendDynamicSandboxParams(aArgs);
-}
-#endif  // XP_MACOSX && MOZ_SANDBOX
-
 bool ContentParent::BeginSubprocessLaunch(ProcessPriority aPriority) {
   AUTO_PROFILER_LABEL("ContentParent::LaunchSubprocess", OTHER);
 
@@ -2456,22 +2098,13 @@ bool ContentParent::BeginSubprocessLaunch(ProcessPriority aPriority) {
   geckoargs::sSafeMode.Put(gSafeMode, extraArgs);
   geckoargs::sDisableJit.Put(mRemoteType.IsJitDisabled(), extraArgs);
 
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-  if (IsContentSandboxEnabled()) {
-    AppendSandboxParams(extraArgs.mArgs);
-    mSubprocess->DisableOSActivityMode();
-  }
-#endif
-
   nsCString parentBuildID(mozilla::PlatformBuildID());
   geckoargs::sParentBuildID.Put(parentBuildID.get(), extraArgs);
 
-#ifdef MOZ_WIDGET_GTK
   // This is X11-only pending a solution for WebGL in Wayland mode.
   if (StaticPrefs::dom_ipc_avoid_gtk() && widget::GdkIsX11Display()) {
     mSubprocess->SetEnv("MOZ_HEADLESS", "1");
   }
-#endif
 
   MOZ_LOG(mozilla::ipc::gChildProcessLifecycleLog, LogLevel::Info,
           ("REMOTETYPE [childID = %" PRIi32 "] [remoteType = %s]",
@@ -2619,9 +2252,6 @@ ContentParent::ContentParent(const RemoteType& aRemoteType)
       mIsInputPriorityEventEnabled(false),
       mIsInPool(false),
       mGMPCreated(false),
-#ifdef MOZ_CONTENT_ANALYSIS
-      mClipboardContentAnalysisCreated(false),
-#endif
 #ifdef MOZ_DIAGNOSTIC_ASSERT_ENABLED
       mBlockShutdownCalled(false),
 #endif
@@ -2635,14 +2265,6 @@ ContentParent::ContentParent(const RemoteType& aRemoteType)
   sContentParents->insertBack(this);
 
   mMessageManager = nsFrameMessageManager::NewProcessMessageManager(true);
-
-#if defined(XP_WIN)
-  // Request Windows message deferral behavior on our side of the PContent
-  // channel. Generally only applies to the situation where we get caught in
-  // a deadlock with the plugin process when sending CPOWs.
-  GetIPCChannel()->SetChannelFlags(
-      MessageChannel::REQUIRE_DEFERRED_MESSAGE_PROTECTION);
-#endif
 
   MOZ_LOG(ContentParent::GetLog(), LogLevel::Verbose,
           ("CreateSubprocess: ContentParent id=%p mSubprocess id=%p childID=%d",
@@ -2686,15 +2308,6 @@ ContentParent::~ContentParent() {
          mSubprocess ? (uintptr_t)mSubprocess->GetChildProcessHandle() : -1));
     mSubprocess = nullptr;
   }
-}
-
-static nsIDNSService::ResolverMode TrrModeFromPref() {
-  auto mode =
-      static_cast<nsIDNSService::ResolverMode>(StaticPrefs::network_trr_mode());
-  if (mode > nsIDNSService::MODE_TRROFF) {
-    mode = nsIDNSService::MODE_TRROFF;
-  }
-  return mode;
 }
 
 bool ContentParent::InitInternal(ProcessPriority aInitialPriority) {
@@ -2868,20 +2481,8 @@ bool ContentParent::InitInternal(ProcessPriority aInitialPriority) {
   }
 
   bool isReadyForBackgroundProcessing = false;
-#if defined(XP_WIN)
-  RefPtr<DllServices> dllSvc(DllServices::Get());
-  isReadyForBackgroundProcessing = dllSvc->IsReadyForBackgroundProcessing();
-#endif
 
   xpcomInit.perfStatsMask() = PerfStats::GetCollectionMask();
-
-  nsCOMPtr<nsIDNSService> dns = do_GetService(NS_DNSSERVICE_CONTRACTID);
-  dns->GetTrrDomain(xpcomInit.trrDomain());
-
-  nsIDNSService::ResolverMode mode;
-  dns->GetCurrentTrrMode(&mode);
-  xpcomInit.trrMode() = mode;
-  xpcomInit.trrModeFromPref() = TrrModeFromPref();
 
   (void)SendSetXPCOMProcessAttributes(
       xpcomInit, initialData, lnf, fontList, std::move(sharedUASheetHandle),
@@ -3031,17 +2632,6 @@ bool ContentParent::InitInternal(ProcessPriority aInitialPriority) {
     }
   }
 
-#ifdef MOZ_WMF_CDM
-  if (!mOriginsListCallback && IsMediaFoundationCDMPlaybackEnabled()) {
-    mOriginsListCallback = new OriginsListLoadCallback(this);
-    nsCOMPtr<nsIWindowsMediaFoundationCDMOriginsListService> rsService =
-        do_GetService("@mozilla.org/media/wmfcdm-origins-list;1");
-    if (rsService) {
-      rsService->SetCallback(mOriginsListCallback);
-    }
-  }
-#endif
-
 #ifdef MOZ_SANDBOX
   bool shouldSandbox = true;
   Maybe<FileDescriptor> brokerFd;
@@ -3050,11 +2640,8 @@ bool ContentParent::InitInternal(ProcessPriority aInitialPriority) {
   // purpose. If the decision is made to permanently rely on the pref, this
   // should be changed so that it is required to restart firefox for the change
   // of value to take effect. Always send SetProcessSandbox message on macOS.
-#  if !defined(XP_MACOSX)
   shouldSandbox = IsContentSandboxEnabled();
-#  endif
 
-#  ifdef XP_LINUX
   if (shouldSandbox) {
     MOZ_ASSERT(!mSandboxBroker);
     bool isFileProcess = mRemoteType.IsFile();
@@ -3071,7 +2658,6 @@ bool ContentParent::InitInternal(ProcessPriority aInitialPriority) {
       MOZ_ASSERT(brokerFd.ref().IsValid());
     }
   }
-#  endif
   if (shouldSandbox && !SendSetProcessSandbox(brokerFd)) {
     KillHard("SandboxInitFailed");
   }
@@ -3561,22 +3147,6 @@ ContentParent::AllocPClipboardWriteRequestParent(
 mozilla::ipc::IPCResult ContentParent::RecvGetIconForExtension(
     const nsACString& aFileExt, const uint32_t& aIconSize,
     nsTArray<uint8_t>* bits) {
-#ifdef MOZ_WIDGET_ANDROID
-  NS_ASSERTION(AndroidBridge::Bridge() != nullptr,
-               "AndroidBridge is not available");
-  if (AndroidBridge::Bridge() == nullptr) {
-    // Do not fail - just no icon will be shown
-    return IPC_OK();
-  }
-
-  // Explicitly zero-initialize the output to ensure we do not send
-  // uninitialized heap memory over IPC to the child process to avoid heap data
-  // leakage.
-  bits->InsertElementsAt(0, aIconSize * aIconSize * 4, 0);
-
-  AndroidBridge::Bridge()->GetIconForExtension(aFileExt, aIconSize,
-                                               bits->Elements());
-#endif
   return IPC_OK();
 }
 
@@ -4061,11 +3631,6 @@ ContentParent::Observe(nsISupports* aSubject, const char* aTopic,
     UpdateNetworkLinkType();
   } else if (!strcmp(aTopic, DEFAULT_TIMEZONE_CHANGED_OBSERVER_TOPIC)) {
     (void)SendSystemTimezoneChanged();
-  } else if (!strcmp(aTopic, NS_NETWORK_TRR_MODE_CHANGED_TOPIC)) {
-    nsCOMPtr<nsIDNSService> dns = do_GetService(NS_DNSSERVICE_CONTRACTID);
-    nsIDNSService::ResolverMode mode;
-    dns->GetCurrentTrrMode(&mode);
-    (void)SendSetTRRMode(mode, TrrModeFromPref());
   }
 
   return NS_OK;
@@ -5220,55 +4785,6 @@ mozilla::ipc::IPCResult ContentParent::RecvCreateAudioIPCConnection(
   return IPC_OK();
 }
 
-#if defined(MOZ_ML) && !defined(ANDROID)
-void ContentParent::EnsureHWInferenceConnection() {
-  // Re-acquiring unconditionally: a no-op when the process and its actor are
-  // up, and what recovers when either went away under us.
-  mHWInferenceKeepAlive = hwinference::HWInferenceProcess::Content().Acquire();
-}
-
-mozilla::ipc::IPCResult ContentParent::RecvAcquireHWInferenceProcess() {
-  ++mHWInferenceConnections;
-  EnsureHWInferenceConnection();
-  return IPC_OK();
-}
-
-#  ifdef MOZ_WEBSPEECH
-mozilla::ipc::IPCResult ContentParent::RecvCreateSpeechRecognition(
-    Endpoint<hwinference::PSpeechRecognitionParent>&& aEndpoint) {
-  if (!mHWInferenceConnections) {
-    return IPC_FAIL(this, "Must be holding a HWInference connection");
-  }
-
-  EnsureHWInferenceConnection();
-
-  // Launch failed: dropping the endpoint tears down the child's session actor,
-  // which reports "service-not-allowed" to the page.
-  if (!mHWInferenceKeepAlive) {
-    return IPC_OK();
-  }
-
-  hwinference::HWInferenceProcess::Content()
-      .Actor()
-      ->StartContentSpeechRecognition(std::move(aEndpoint), mChildID);
-  return IPC_OK();
-}
-#  endif  // MOZ_WEBSPEECH
-
-mozilla::ipc::IPCResult ContentParent::RecvReleaseHWInferenceConnection() {
-  if (mHWInferenceConnections == 0) {
-    return IPC_FAIL(this,
-                    "ReleaseHWInferenceConnection without a matching "
-                    "AcquireHWInferenceProcess");
-  }
-
-  if (--mHWInferenceConnections == 0) {
-    mHWInferenceKeepAlive = nullptr;
-  }
-  return IPC_OK();
-}
-#endif  // MOZ_ML && !ANDROID
-
 already_AddRefed<extensions::PExtensionsParent>
 ContentParent::AllocPExtensionsParent() {
   return MakeAndAddRef<extensions::ExtensionsParent>();
@@ -6289,169 +5805,15 @@ static bool WebDriverSessionRunning() {
   return false;
 }
 
-#ifdef MOZ_GECKOVIEW_HISTORY
-// Local midnight (start of the current day in local time) as milliseconds since
-// the Unix epoch.
-static int64_t LocalMidnightEpochMillis() {
-  PRExplodedTime exploded;
-  PR_ExplodeTime(PR_Now(), PR_LocalTimeParameters, &exploded);
-  exploded.tm_hour = 0;
-  exploded.tm_min = 0;
-  exploded.tm_sec = 0;
-  exploded.tm_usec = 0;
-  return PR_ImplodeTime(&exploded) / PR_USEC_PER_MSEC;
-}
-#endif
-
-// Determines whether this is the first load of aDomain (an ETLD+1) today, up to
-// aNavigationStartTime, and invokes aCallback with the result. On desktop the
-// in-process Places history is queried synchronously and aCallback runs before
-// returning; on GeckoView the embedding app's history is queried asynchronously
-// and aCallback runs on completion (false when the answer is unavailable).
-static void QueryFirstDailyLoad(const nsACString& aDomain,
-                                const TimeStamp& aNavigationStartTime,
-                                const MaybeDiscarded<BrowsingContext>& aContext,
-                                std::function<void(bool)>&& aCallback) {
-#ifdef MOZ_GECKOVIEW_HISTORY
-  if (aNavigationStartTime.IsNull() || aContext.IsNullOrDiscarded()) {
-    aCallback(false);
-    return;
-  }
-
-  RefPtr<nsIWidget> widget =
-      aContext.get_canonical()->GetParentProcessWidgetContaining();
-  RefPtr<GeckoViewHistory> history = GeckoViewHistory::GetSingleton();
-  if (!widget || !history) {
-    aCallback(false);
-    return;
-  }
-
-  // Convert the monotonic navigation start to wall-clock epoch milliseconds to
-  // bound the lookup, excluding this load's own (and any later) visits.
-  int64_t beforeEpochMillis =
-      (PR_Now() -
-       static_cast<PRTime>(
-           (TimeStamp::Now() - aNavigationStartTime).ToMicroseconds())) /
-      PR_USEC_PER_MSEC;
-
-  // The delegate reports whether the domain was already visited today: this is
-  // the first daily load only if history is known and reports it was not. An
-  // unknown result (Nothing) must not be treated as a first load.
-  history->QueryHostVisitedSince(
-      widget, aDomain, LocalMidnightEpochMillis(), beforeEpochMillis,
-      [callback = std::move(aCallback)](mozilla::Maybe<bool> aVisitedToday) {
-        callback(aVisitedToday.isSome() && !*aVisitedToday);
-      });
-#else
-  aCallback(mozilla::performance::pageload_event::FirstDailyLoadFromPlaces(
-      aDomain, aNavigationStartTime));
-#endif
-}
-
-#ifdef ANDROID
-void ContentParent::RecordAndroidAppLinkTelemetry(
-    mozilla::performance::pageload_event::PageloadEventData* aPageloadData,
-    const TimeStamp& aNavStartTime, CanonicalBrowsingContext* cbc) {
-  MOZ_ASSERT(aPageloadData);
-  MOZ_ASSERT(cbc);
-  uint32_t appLinkLaunchType = cbc->GetAndroidAppLinkLaunchType();
-  if (appLinkLaunchType == 0 /* Unknown applink type */) {
-    return;
-  }
-  // Clear so only the first page load in this context is attributed as an app
-  // link launch; subsequent navigations should not inherit it.
-  cbc->SetAndroidAppLinkLaunchType(0);
-
-  aPageloadData->set_androidAppLinkLaunchType(appLinkLaunchType);
-
-  //  ProcessStart to navigationStart is only meaningful for cold applink
-  //  launches
-  if (appLinkLaunchType != 1 /* Cold applink */) {
-    return;
-  }
-
-  const TimeStamp parentProcessCreationTime = TimeStamp::ProcessCreation();
-  if (parentProcessCreationTime.IsNull() || aNavStartTime.IsNull()) {
-    return;
-  }
-
-  const TimeDuration delta = aNavStartTime - parentProcessCreationTime;
-  if (delta.IsZero()) {
-    return;
-  }
-
-  aPageloadData->set_androidAppLinkToNavigationStart(
-      static_cast<uint32_t>(delta.ToMilliseconds()));
-
-  if (profiler_thread_is_being_profiled_for_markers()) {
-    PROFILER_MARKER_FMT("Applink Startup", NETWORK,
-                        MarkerOptions(MarkerTiming::Interval(
-                            parentProcessCreationTime, aNavStartTime)),
-                        "ContentParent::RecordAndroidAppLinkTelemetry - Parent "
-                        "Process Start To "
-                        "Navigation Start for appLinkLaunchType {}",
-                        appLinkLaunchType);
-  }
-}
-#endif
-
 mozilla::ipc::IPCResult ContentParent::RecvRecordPageLoadEvent(
     mozilla::performance::pageload_event::PageloadEventData&&
         aPageloadEventData,
-    const TimeStamp& aNavigationStartTime,
-    const MaybeDiscarded<BrowsingContext>& aBrowsingContext) {
+    const TimeStamp& aNavigationStartTime) {
   // Check whether a webdriver is running.
   aPageloadEventData.set_usingWebdriver(WebDriverSessionRunning());
 
-#ifndef MOZ_GECKOVIEW_HISTORY
   aPageloadEventData.set_isActiveClient(
       mozilla::performance::pageload_event::IsActiveClient());
-#endif
-
-#if defined(ANDROID)
-  // Get network link type iff android.
-  aPageloadEventData.set_networkType(UpdateNetworkLinkType());
-#endif
-
-#if defined(XP_WIN)
-  // The "hasSSD" property is only set on Windows during the first
-  // call to nsISystemInfo.diskInfo - which is done before
-  // browser-startup-idle-tasks-finished
-  // Other platforms do not compute hasSSD, so there's no reason to
-  // query this on other platforms.
-  nsresult rv;
-  nsCOMPtr<nsIPropertyBag2> infoService =
-      mozilla::components::SystemInfo::Service();
-  bool hasSSD;
-  rv = infoService->GetPropertyAsBool(u"hasSSD"_ns, &hasSSD);
-  if (NS_SUCCEEDED(rv)) {
-    aPageloadEventData.set_hasSsd(hasSSD);
-  }
-#endif
-
-#ifdef ANDROID
-  if (!aBrowsingContext.IsNullOrDiscarded()) {
-    RefPtr<CanonicalBrowsingContext> cbc = aBrowsingContext.get_canonical();
-    if (cbc->IsOwnedByProcess(ChildID())) {
-      RecordAndroidAppLinkTelemetry(&aPageloadEventData, aNavigationStartTime,
-                                    cbc);
-    }
-  }
-
-  // Set the process isolation category based on the remote type for Android.
-  using namespace mozilla::performance::pageload_event;
-  AndroidIsolationCategory isolationCategory;
-  if (mRemoteType.IsSharedWeb()) {
-    isolationCategory = AndroidIsolationCategory::SHARED_WEB;
-  } else if (mRemoteType.IsWebCoopCoep()) {
-    isolationCategory = AndroidIsolationCategory::COOP_ISOLATED;
-  } else if (mRemoteType.IsIsolatedWeb()) {
-    isolationCategory = AndroidIsolationCategory::SITE_ISOLATED;
-  } else {
-    isolationCategory = AndroidIsolationCategory::OTHER;
-  }
-  aPageloadEventData.set_androidIsolationCategory(isolationCategory);
-#endif
 
   // If the domain information exists, then we need to send it using a special
   // page load event ping that is sent via ohttp and stripped of any information
@@ -6459,12 +5821,10 @@ mozilla::ipc::IPCResult ContentParent::RecvRecordPageLoadEvent(
   // pageload event ping.
   if (aPageloadEventData.HasDomain()) {
     nsCString domain(aPageloadEventData.GetDomain());
-    QueryFirstDailyLoad(
-        domain, aNavigationStartTime, aBrowsingContext,
-        [data = std::move(aPageloadEventData)](bool aIsFirstDailyLoad) mutable {
-          data.SetIsFirstDailyLoad(aIsFirstDailyLoad);
-          data.SendAsPageLoadDomainEvent();
-        });
+    aPageloadEventData.SetIsFirstDailyLoad(
+        mozilla::performance::pageload_event::FirstDailyLoadFromPlaces(
+            domain, aNavigationStartTime));
+    aPageloadEventData.SendAsPageLoadDomainEvent();
   } else {
     aPageloadEventData.SendAsPageLoadEvent();
   }
@@ -6945,22 +6305,6 @@ mozilla::ipc::IPCResult ContentParent::RecvAddOrRemovePageAwakeRequest(
   }
   return IPC_OK();
 }
-
-#if defined(XP_WIN)
-mozilla::ipc::IPCResult ContentParent::RecvGetModulesTrust(
-    ModuleIdentifiers&& aModIdents, bool aRunAtNormalPriority,
-    GetModulesTrustResolver&& aResolver) {
-  RefPtr<DllServices> dllSvc(DllServices::Get());
-  dllSvc->GetModulesTrust(std::move(aModIdents), aRunAtNormalPriority)
-      ->Then(
-          GetMainThreadSerialEventTarget(), __func__,
-          [aResolver](ModulesMapResult&& aResult) {
-            aResolver(Some(ModulesMapResult(std::move(aResult))));
-          },
-          [aResolver](nsresult aRv) { aResolver(Nothing()); });
-  return IPC_OK();
-}
-#endif  // defined(XP_WIN)
 
 mozilla::ipc::IPCResult ContentParent::RecvCreateBrowsingContext(
     uint64_t aGroupId, BrowsingContext::IPCInitializer&& aInit) {
@@ -8180,7 +7524,6 @@ IPCResult ContentParent::RecvGetSystemIcon(nsIURI* aURI,
     return IPC_OK();
   }
 
-#if defined(MOZ_WIDGET_GTK)
   Maybe<ByteBuf> bytebuf = Some(ByteBuf{});
   nsresult rv = nsIconChannel::GetIcon(aURI, bytebuf.ptr());
   if (NS_WARN_IF(NS_FAILED(rv))) {
@@ -8188,23 +7531,6 @@ IPCResult ContentParent::RecvGetSystemIcon(nsIURI* aURI,
   }
   aResolver(ResolverArgs(rv, std::move(bytebuf)));
   return IPC_OK();
-#elif defined(XP_WIN)
-  nsIconChannel::GetIconAsync(aURI)->Then(
-      GetCurrentSerialEventTarget(), __func__,
-      [aResolver](ByteBuf&& aByteBuf) {
-        Maybe<ByteBuf> bytebuf = Some(std::move(aByteBuf));
-        aResolver(ResolverArgs(NS_OK, std::move(bytebuf)));
-      },
-      [aResolver](nsresult aErr) {
-        Maybe<ByteBuf> bytebuf = Nothing();
-        aResolver(ResolverArgs(aErr, std::move(bytebuf)));
-      });
-  return IPC_OK();
-#else
-  MOZ_CRASH(
-      "This message is currently implemented only on GTK and Windows "
-      "platforms");
-#endif
 }
 
 IPCResult ContentParent::RecvGetSystemGeolocationPermissionBehavior(

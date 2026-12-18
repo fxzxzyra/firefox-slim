@@ -15,28 +15,20 @@ const { NodeHTTP2Server } = ChromeUtils.importESModule(
   "resource://testing-common/NodeServer.sys.mjs"
 );
 
-let trrServer;
+const dnsOverride = Cc["@mozilla.org/network/native-dns-override;1"].getService(
+  Ci.nsINativeDNSResolverOverride
+);
 
-add_setup(async function () {
+add_setup(function () {
+  do_get_profile();
   Services.prefs.setBoolPref("network.http.happy_eyeballs_enabled", true);
   Services.prefs.setIntPref("network.http.speculative-parallel-limit", 6);
 
-  trrServer = new TRRServer();
-  await trrServer.start();
-  trr_test_setup();
-  Services.prefs.setIntPref("network.trr.mode", 3);
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${trrServer.port()}/dns-query`
-  );
-
-  registerCleanupFunction(async () => {
+  registerCleanupFunction(() => {
     Services.prefs.clearUserPref("network.http.happy_eyeballs_enabled");
     Services.prefs.clearUserPref("network.http.speculative-parallel-limit");
-    trr_clear_prefs();
-    if (trrServer) {
-      await trrServer.stop();
-    }
+    dnsOverride.clearOverrides();
+    Services.dns.clearCache();
   });
 });
 
@@ -56,7 +48,7 @@ async function pauseFirstConnection(server, delayMs) {
 }
 
 // Scenario:
-// 1. Use TRR with a 500ms delay for the A record of alt1.example.com.
+// 1. Delay the native IPv4 lookup for alt1.example.com by 500ms.
 //    This keeps the speculative HE attempt in DNS resolution phase.
 // 2. A real channel arrives and Claim()s the speculative attempt while
 //    DNS is still pending. The NullTransaction is replaced with the real one.
@@ -68,12 +60,13 @@ async function pauseFirstConnection(server, delayMs) {
 //    MakeAllDontReuseExcept -> CloseAllConnectionAttempts abandons #1.
 // 6. The proxy transaction is orphaned. Without the fix, it hangs.
 add_task(async function test_requeue_on_sibling_abandon() {
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
   Services.obs.notifyObservers(null, "net:cancel-all-connections");
   // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
   await new Promise(resolve => setTimeout(resolve, 500));
 
   let server = new NodeHTTP2Server();
+  registerCleanupFunction(() => server.stop());
   await server.start();
   await server.registerPathHandler("/test", (_req, resp) => {
     resp.writeHead(200, { "Content-Type": "text/plain" });
@@ -85,12 +78,13 @@ add_task(async function test_requeue_on_sibling_abandon() {
   let serverPort = server.port();
   let host = "alt1.example.com";
 
-  await trrServer.registerDoHAnswers(host, "A", {
-    answers: [
-      { name: host, ttl: 55, type: "A", flush: false, data: "127.0.0.1" },
-    ],
-    delay: 500,
-  });
+  dnsOverride.addIPOverride(host, "127.0.0.1");
+  dnsOverride.setLookupDelay(host, Ci.nsINativeDNSResolverOverride.TYPE_IPV4, 500);
+  dnsOverride.setLookupDelay(
+    host,
+    Ci.nsINativeDNSResolverOverride.TYPE_UNSPEC,
+    500
+  );
 
   let numChannels = 5;
   let promises = [];
@@ -134,6 +128,4 @@ add_task(async function test_requeue_on_sibling_abandon() {
     numChannels,
     `All channels should succeed (got ${successCount}/${numChannels})`
   );
-
-  await server.stop();
 });

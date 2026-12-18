@@ -51,7 +51,7 @@ function run_test() {
       "localhost",
       Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
       0,
-      null, // resolverInfo
+      -1, // port
       listener1,
       mainThread,
       defaultOriginAttributes
@@ -77,7 +77,7 @@ function test2Continued() {
     "localhost",
     Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
     0,
-    null, // resolverInfo
+    -1, // port
     listener2,
     mainThread,
     defaultOriginAttributes
@@ -96,7 +96,7 @@ function test3Continued() {
     "localhost",
     Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
     0,
-    null, // resolverInfo
+    -1, // port
     listener3,
     mainThread,
     defaultOriginAttributes

@@ -25,18 +25,6 @@
 #include "nsString.h"
 #include "nsThreadUtils.h"
 
-#ifdef XP_MACOSX
-#  include <CoreFoundation/CFNumber.h>
-#  include <IOKit/IOKitLib.h>
-#  include <IOKit/serial/IOSerialKeys.h>
-#  include <IOKit/serial/ioss.h>
-#  include <IOKit/usb/IOUSBLib.h>
-
-#  include "MacBluetoothServiceClassId.h"
-#  ifndef kIOMainPortDefault
-#    define kIOMainPortDefault kIOMasterPortDefault
-#  endif
-#endif
 
 #ifdef TCGETS2
 // Support non-standard baud rates through TCGETS2/TCSETS2
@@ -49,9 +37,7 @@
 #  include <termios.h>
 #endif
 
-#ifdef XP_LINUX
 #  include <linux/serial.h>
-#endif
 
 namespace mozilla::dom {
 
@@ -60,9 +46,6 @@ constexpr int kPollTimeoutMs = 100;
 // Prevents indefinite blocking when a serial port's buffer is full (e.g.
 // due to flow control), which would block all other serial ports.
 constexpr int kWriteTimeoutMs = 5000;
-#ifdef XP_MACOSX
-constexpr size_t kDeviceNameBufferSize = 256;
-#endif
 
 // Returns Ok if aDevpath refers to a real serial device by attempting
 // to open it and issuing a TIOCMGET ioctl, and errno otherwise.
@@ -94,33 +77,10 @@ static Result<Ok, int> IsRealSerialPort(const char* aDevpath) {
   return Err(ioctlErrno);
 }
 
-#ifdef XP_MACOSX
-// macOS exposes built-in serial ports used for WiFi debugging and kernel
-// debugging via IOKit. They are not useful targets for WebSerial, so
-// hide them from enumeration. Bluetooth ports are intentionally not filtered.
-static bool IsMacOSSystemSerialPort(const char* aDevicePath) {
-  static constexpr const char* kSystemPortPaths[] = {
-      "/dev/tty.wlan-debug",
-      "/dev/tty.debug-console",
-  };
-  for (const char* p : kSystemPortPaths) {
-    if (strcmp(aDevicePath, p) == 0) {
-      return true;
-    }
-  }
-  return false;
-}
-#endif
 
 PosixSerialPlatformService::PosixSerialPlatformService()
-#ifdef XP_LINUX
     : mMonitor(nullptr),
       mMonitorSourceID(0)
-#elif defined(XP_MACOSX)
-    : mNotificationPort(nullptr),
-      mAddedIterator(0),
-      mRemovedIterator(0)
-#endif
 {
   MOZ_LOG(gWebSerialLog, LogLevel::Debug,
           ("PosixSerialPlatformService[%p] created", this));
@@ -143,50 +103,21 @@ void PosixSerialPlatformService::Shutdown() {
 
   SerialPlatformService::Shutdown();
 
-#ifdef XP_LINUX
   if (mMonitorSourceID) {
     g_source_remove(mMonitorSourceID);
     mMonitorSourceID = 0;
   }
-#elif defined(XP_MACOSX)
-  if (mAddedIterator) {
-    IOObjectRelease(mAddedIterator);
-    mAddedIterator = 0;
-  }
-
-  if (mRemovedIterator) {
-    IOObjectRelease(mRemovedIterator);
-    mRemovedIterator = 0;
-  }
-
-  if (mNotificationPort) {
-    CFRunLoopSourceRef runLoopSource =
-        IONotificationPortGetRunLoopSource(mNotificationPort);
-    if (runLoopSource) {
-      CFRunLoopRemoveSource(CFRunLoopGetMain(), runLoopSource,
-                            kCFRunLoopDefaultMode);
-      MOZ_LOG(gWebSerialLog, LogLevel::Debug,
-              ("PosixSerialPlatformService[%p]::Shutdown removed run "
-               "loop source from main run loop",
-               this));
-    }
-    IONotificationPortDestroy(mNotificationPort);
-    mNotificationPort = nullptr;
-  }
-#endif
 
   RefPtr<PosixSerialPlatformService> self = this;
   SyncRunnable::DispatchToThread(
       IOThread(), NS_NewRunnableFunction(
                       "PosixSerialPlatformService::Shutdown:IOCleanup", [self] {
                         self->mOpenPorts.Clear();
-#ifdef XP_LINUX
                         if (self->mMonitor && self->mUdevLib) {
                           self->mUdevLib->udev_monitor_unref(self->mMonitor);
                           self->mMonitor = nullptr;
                         }
                         self->mUdevLib = nullptr;
-#endif
                       }));
 
   MOZ_LOG(gWebSerialLog, LogLevel::Info,
@@ -202,54 +133,6 @@ nsresult PosixSerialPlatformService::EnumeratePortsImpl(
       ("PosixSerialPlatformService[%p]::EnumeratePorts starting enumeration",
        this));
 
-#ifdef XP_MACOSX
-  io_iterator_t serialPortIterator;
-  CFMutableDictionaryRef classesToMatch =
-      IOServiceMatching(kIOSerialBSDServiceValue);
-
-  if (classesToMatch == nullptr) {
-    MOZ_LOG(gWebSerialLog, LogLevel::Error,
-            ("PosixSerialPlatformService[%p]::EnumeratePorts IOServiceMatching "
-             "failed",
-             this));
-    return NS_ERROR_FAILURE;
-  }
-
-  // The call to IOServiceGetMatchingServices consumes a ref to classesToMatch.
-  if (IOServiceGetMatchingServices(kIOMainPortDefault, classesToMatch,
-                                   &serialPortIterator) != KERN_SUCCESS) {
-    MOZ_LOG(gWebSerialLog, LogLevel::Error,
-            ("PosixSerialPlatformService[%p]::EnumeratePorts "
-             "IOServiceGetMatchingServices failed",
-             this));
-    return NS_ERROR_FAILURE;
-  }
-
-  io_object_t serialService;
-  while ((serialService = IOIteratorNext(serialPortIterator))) {
-    IPCSerialPortInfo info;
-    if (ExtractDeviceInfo(serialService, info)) {
-      MOZ_LOG(
-          gWebSerialLog, LogLevel::Debug,
-          ("PosixSerialPlatformService[%p]::EnumeratePorts found port: "
-           "path=%s, friendlyName=%s, VID=0x%04x, PID=0x%04x, BT:%s",
-           this, NS_ConvertUTF16toUTF8(info.path()).get(),
-           NS_ConvertUTF16toUTF8(info.friendlyName()).get(),
-           info.usbVendorId().valueOr(0), info.usbProductId().valueOr(0),
-           info.bluetoothServiceClassId().isSome()
-               ? NS_ConvertUTF16toUTF8(info.bluetoothServiceClassId().value())
-                     .get()
-               : "none"));
-
-      aPorts.AppendElement(std::move(info));
-    }
-
-    IOObjectRelease(serialService);
-  }
-
-  IOObjectRelease(serialPortIterator);
-
-#elif defined(XP_LINUX)
   // Tracks whether every device we failed to access during udev enumeration
   // failed with EACCES. Combined with an empty port list below, this signals
   // the user likely lacks permission to access serial ports (e.g. is not in
@@ -438,32 +321,6 @@ nsresult PosixSerialPlatformService::EnumeratePortsImpl(
     *aLikelyAccessDenied =
         aPorts.IsEmpty() && (errors == ErrorKind::eAccessDenied);
   }
-#elif defined(XP_FREEBSD)
-  DIR* devDir = opendir("/dev");
-  if (devDir) {
-    auto cleanupDir = MakeScopeExit([&]() { closedir(devDir); });
-    while (struct dirent* ent = readdir(devDir)) {
-      const char* name = ent->d_name;
-      bool isTtyU = strncmp(name, "ttyU", 4) == 0;
-      bool isTtyu = strncmp(name, "ttyu", 4) == 0;
-      if ((!isTtyU && !isTtyu) || name[4] < '0' || name[4] > '9') {
-        continue;
-      }
-      nsAutoCString devpath("/dev/");
-      devpath.Append(name);
-      auto isReal = IsRealSerialPort(devpath.get());
-      if (isReal.isErr()) {
-        continue;
-      }
-      NS_ConvertUTF8toUTF16 path(devpath);
-      IPCSerialPortInfo info;
-      info.id() = path;
-      info.path() = path;
-      info.friendlyName() = NS_ConvertUTF8toUTF16(nsDependentCString(name));
-      aPorts.AppendElement(info);
-    }
-  }
-#endif
 
   MOZ_LOG(gWebSerialLog, LogLevel::Debug,
           ("PosixSerialPlatformService[%p]::EnumeratePorts found %zu ports",
@@ -625,32 +482,9 @@ nsresult PosixSerialPlatformService::ConfigurePort(
   tty.c_cc[VTIME] = 0;
 
   speed_t speed;
-#if defined(XP_MACOSX)
-  // The IOSSIOSPEED ioctl() is only available on Mac.
-  bool need_speedioctl = false;
-#endif
   if (ConvertBaudRate(aOptions.baudRate(), speed)) {
-#ifdef XP_LINUX
     tty.c_cflag &= ~CBAUD;
     tty.c_cflag |= speed;
-#else
-    if (cfsetispeed(&tty, speed) != 0) {
-      MOZ_LOG(
-          gWebSerialLog, LogLevel::Error,
-          ("PosixSerialPlatformService[%p]::ConfigurePort cfsetispeed failed: "
-           "errno=%d",
-           this, errno));
-      return NS_ERROR_FAILURE;
-    }
-    if (cfsetospeed(&tty, speed) != 0) {
-      MOZ_LOG(
-          gWebSerialLog, LogLevel::Error,
-          ("PosixSerialPlatformService[%p]::ConfigurePort cfsetospeed failed: "
-           "errno=%d",
-           this, errno));
-      return NS_ERROR_FAILURE;
-    }
-#endif
   } else {
     // Attempt to use a custom baud rate
     MOZ_LOG(gWebSerialLog, LogLevel::Verbose,
@@ -662,11 +496,6 @@ nsresult PosixSerialPlatformService::ConfigurePort(
     tty.c_cflag |= CBAUDEX;
     tty.c_ispeed = aOptions.baudRate();
     tty.c_ospeed = aOptions.baudRate();
-#elif defined(XP_MACOSX)
-    // cfsetispeed() and cfsetospeed() sometimes work for custom baud rates
-    // on Mac, but the ioctl is more reliable. But we have to set it after
-    // setting everything else or it will get overwritten.
-    need_speedioctl = true;
 #else
   // User requested a custom baud rate but we don't have TCSETS2 or
   // IOSSIOSPEED ioctl's, so there's nothing we can do.
@@ -690,19 +519,6 @@ nsresult PosixSerialPlatformService::ConfigurePort(
     return NS_ERROR_FAILURE;
   }
 
-#if defined(XP_MACOSX)
-  if (need_speedioctl) {
-    speed = aOptions.baudRate();
-    if (ioctl(aFd, IOSSIOSPEED, &speed) == -1) {
-      MOZ_LOG(gWebSerialLog, LogLevel::Error,
-              ("PosixSerialPlatformService[%p]::ConfigurePort IOSSIOSPEED "
-               "ioctl failed to set baudRate %u: "
-               "errno=%d",
-               this, aOptions.baudRate(), errno));
-      return NS_ERROR_FAILURE;
-    }
-  }
-#endif
 
   MOZ_LOG(
       gWebSerialLog, LogLevel::Debug,
@@ -1150,107 +966,10 @@ nsresult PosixSerialPlatformService::GetReadStreamImpl(
 }
 
 nsresult PosixSerialPlatformService::StartMonitoring() {
-#ifdef XP_LINUX
   return InitializeUdev();
-#elif defined(XP_MACOSX)
-  return InitializeMacOS();
-#else
-  return NS_OK;
-#endif
 }
 
-#ifdef XP_MACOSX
-nsresult PosixSerialPlatformService::InitializeMacOS() {
-  MOZ_LOG(gWebSerialLog, LogLevel::Debug,
-          ("PosixSerialPlatformService[%p]::InitializeMacOS setting up IOKit "
-           "notifications",
-           this));
 
-  mNotificationPort = IONotificationPortCreate(kIOMainPortDefault);
-  if (!mNotificationPort) {
-    MOZ_LOG(gWebSerialLog, LogLevel::Error,
-            ("PosixSerialPlatformService[%p]::InitializeMacOS "
-             "IONotificationPortCreate failed",
-             this));
-    return NS_ERROR_FAILURE;
-  }
-
-  CFRunLoopAddSource(CFRunLoopGetMain(),
-                     IONotificationPortGetRunLoopSource(mNotificationPort),
-                     kCFRunLoopDefaultMode);
-  MOZ_LOG(gWebSerialLog, LogLevel::Debug,
-          ("PosixSerialPlatformService[%p]::InitializeMacOS added run loop "
-           "source to main run loop",
-           this));
-
-  CFMutableDictionaryRef matchingDict =
-      IOServiceMatching(kIOSerialBSDServiceValue);
-  if (!matchingDict) {
-    MOZ_LOG(
-        gWebSerialLog, LogLevel::Error,
-        ("PosixSerialPlatformService[%p]::InitializeMacOS IOServiceMatching "
-         "failed",
-         this));
-    return NS_ERROR_FAILURE;
-  }
-
-  // The call to IOServiceAddMatchingNotification consumes a ref to
-  // matchingDict.
-  kern_return_t kr = IOServiceAddMatchingNotification(
-      mNotificationPort, kIOMatchedNotification, matchingDict,
-      DeviceAddedCallback, this, &mAddedIterator);
-  if (kr != KERN_SUCCESS) {
-    MOZ_LOG(gWebSerialLog, LogLevel::Error,
-            ("PosixSerialPlatformService[%p]::InitializeMacOS "
-             "IOServiceAddMatchingNotification for added devices failed: %d",
-             this, kr));
-    return NS_ERROR_FAILURE;
-  }
-
-  MOZ_LOG(gWebSerialLog, LogLevel::Debug,
-          ("PosixSerialPlatformService[%p]::InitializeMacOS draining initial "
-           "added device iterator",
-           this));
-  OnDeviceAdded(mAddedIterator, true);
-
-  // The call to IOServiceAddMatchingNotification consumes a ref to
-  // matchingDict2.
-  CFMutableDictionaryRef matchingDict2 =
-      IOServiceMatching(kIOSerialBSDServiceValue);
-  if (!matchingDict2) {
-    MOZ_LOG(
-        gWebSerialLog, LogLevel::Error,
-        ("PosixSerialPlatformService[%p]::InitializeMacOS IOServiceMatching "
-         "failed for removed devices",
-         this));
-    return NS_ERROR_FAILURE;
-  }
-
-  kr = IOServiceAddMatchingNotification(
-      mNotificationPort, kIOTerminatedNotification, matchingDict2,
-      DeviceRemovedCallback, this, &mRemovedIterator);
-  if (kr != KERN_SUCCESS) {
-    MOZ_LOG(gWebSerialLog, LogLevel::Error,
-            ("PosixSerialPlatformService[%p]::InitializeMacOS "
-             "IOServiceAddMatchingNotification for removed devices failed: %d",
-             this, kr));
-    return NS_ERROR_FAILURE;
-  }
-
-  MOZ_LOG(gWebSerialLog, LogLevel::Debug,
-          ("PosixSerialPlatformService[%p]::InitializeMacOS draining initial "
-           "removed device iterator",
-           this));
-  OnDeviceRemoved(mRemovedIterator, true);
-
-  MOZ_LOG(gWebSerialLog, LogLevel::Info,
-          ("PosixSerialPlatformService[%p]::InitializeMacOS monitoring started",
-           this));
-  return NS_OK;
-}
-#endif
-
-#ifdef XP_LINUX
 nsresult PosixSerialPlatformService::InitializeUdev() {
   mUdevLib = std::make_unique<udev_lib>();
   if (!*mUdevLib) {
@@ -1450,251 +1169,7 @@ void PosixSerialPlatformService::ReadUdevChange() {
     NotifyPortDisconnected(NS_ConvertUTF8toUTF16(devnode));
   }
 }
-#endif
 
-#ifdef XP_MACOSX
-bool PosixSerialPlatformService::ExtractDeviceInfo(
-    io_service_t device, IPCSerialPortInfo& portInfo) {
-  if (!device) {
-    MOZ_LOG(
-        gWebSerialLog, LogLevel::Debug,
-        ("PosixSerialPlatformService[%p]::ExtractDeviceInfo device is null, "
-         "device may be terminated",
-         this));
-    return false;
-  }
-
-  CFTypeRef pathRef = IORegistryEntryCreateCFProperty(
-      device, CFSTR(kIODialinDeviceKey), kCFAllocatorDefault, 0);
-
-  auto cleanupPath = MakeScopeExit([&]() {
-    if (pathRef) CFRelease(pathRef);
-  });
-
-  if (!pathRef) {
-    MOZ_LOG(gWebSerialLog, LogLevel::Debug,
-            ("PosixSerialPlatformService[%p]::ExtractDeviceInfo failed to get "
-             "device path, device may be terminated",
-             this));
-    return false;
-  }
-
-  if (CFGetTypeID(pathRef) != CFStringGetTypeID()) {
-    MOZ_LOG(gWebSerialLog, LogLevel::Warning,
-            ("PosixSerialPlatformService[%p]::ExtractDeviceInfo device path is "
-             "not a string",
-             this));
-    return false;
-  }
-
-  char devicePath[PATH_MAX];
-  if (!CFStringGetCString((CFStringRef)pathRef, devicePath, sizeof(devicePath),
-                          kCFStringEncodingUTF8)) {
-    return false;
-  }
-
-  if (IsMacOSSystemSerialPort(devicePath)) {
-    MOZ_LOG(gWebSerialLog, LogLevel::Debug,
-            ("PosixSerialPlatformService[%p]::ExtractDeviceInfo filtering "
-             "macOS system port: %s",
-             this, devicePath));
-    return false;
-  }
-
-  NS_ConvertUTF8toUTF16 path(devicePath);
-  portInfo.id() = path;
-  portInfo.path() = path;
-
-  CFTypeRef baseNameRef = IORegistryEntryCreateCFProperty(
-      device, CFSTR(kIOTTYBaseNameKey), kCFAllocatorDefault, 0);
-  auto cleanupBaseName = MakeScopeExit([&]() {
-    if (baseNameRef) CFRelease(baseNameRef);
-  });
-
-  if (baseNameRef) {
-    if (CFGetTypeID(baseNameRef) == CFStringGetTypeID()) {
-      char baseName[kDeviceNameBufferSize];
-      if (CFStringGetCString((CFStringRef)baseNameRef, baseName,
-                             sizeof(baseName), kCFStringEncodingUTF8)) {
-        NS_ConvertUTF8toUTF16 friendlyName(baseName);
-        portInfo.friendlyName() = friendlyName;
-      }
-    }
-  }
-
-  // We search for these properties on all ancestors, because the registry tree
-  // can have a serial service with a USB service as its ancestor.
-  CFTypeRef vendorIdRef = IORegistryEntrySearchCFProperty(
-      device, kIOServicePlane, CFSTR("idVendor"), kCFAllocatorDefault,
-      kIORegistryIterateRecursively | kIORegistryIterateParents);
-  CFTypeRef productIdRef = IORegistryEntrySearchCFProperty(
-      device, kIOServicePlane, CFSTR("idProduct"), kCFAllocatorDefault,
-      kIORegistryIterateRecursively | kIORegistryIterateParents);
-
-  auto cleanupVendorIdAndProductId = MakeScopeExit([&]() {
-    if (vendorIdRef) CFRelease(vendorIdRef);
-    if (productIdRef) CFRelease(productIdRef);
-  });
-
-  if (vendorIdRef && productIdRef &&
-      CFGetTypeID(vendorIdRef) == CFNumberGetTypeID() &&
-      CFGetTypeID(productIdRef) == CFNumberGetTypeID()) {
-    SInt32 vendorId, productId;
-    if (CFNumberGetValue((CFNumberRef)vendorIdRef, kCFNumberSInt32Type,
-                         &vendorId) &&
-        CFNumberGetValue((CFNumberRef)productIdRef, kCFNumberSInt32Type,
-                         &productId)) {
-      portInfo.usbVendorId() = Some(static_cast<uint16_t>(vendorId));
-      portInfo.usbProductId() = Some(static_cast<uint16_t>(productId));
-    }
-  }
-
-  // Detect Bluetooth serial ports by walking the parent chain in the
-  // IOService plane and looking for a class whose name contains "Bluetooth"
-  // (e.g. IOBluetoothSerialClient).
-  bool isBluetooth = false;
-  io_iterator_t parentIterator = 0;
-  if (IORegistryEntryCreateIterator(
-          device, kIOServicePlane,
-          kIORegistryIterateRecursively | kIORegistryIterateParents,
-          &parentIterator) == KERN_SUCCESS) {
-    io_object_t parent;
-    while (!isBluetooth && (parent = IOIteratorNext(parentIterator))) {
-      io_name_t className;
-      if (IOObjectGetClass(parent, className) == KERN_SUCCESS &&
-          strstr(className, "Bluetooth")) {
-        isBluetooth = true;
-      }
-      IOObjectRelease(parent);
-    }
-    IOObjectRelease(parentIterator);
-  }
-  if (isBluetooth) {
-    // Try to find the actual service class UUID by correlating the
-    // IOBluetoothSerialClient's RFCOMM channel to the matching SDP record on
-    // the IOBluetoothDevice ancestor. If that fails for any reason (missing
-    // registry properties, no SDP record, framework error), fall back to
-    // SPP, which is correct for the overwhelmingly common case.
-    Maybe<nsString> resolvedUuid = LookupMacBluetoothServiceClassId(device);
-    portInfo.bluetoothServiceClassId() =
-        Some(resolvedUuid.valueOr(nsString(kBluetoothSerialPortProfileUUID)));
-    // Bluetooth ports should not also report USB IDs even if a USB Bluetooth
-    // adapter shows up as a USB ancestor in the registry.
-    portInfo.usbVendorId() = Nothing();
-    portInfo.usbProductId() = Nothing();
-  }
-
-  CFTypeRef productNameRef = IORegistryEntrySearchCFProperty(
-      device, kIOServicePlane, CFSTR(kUSBProductString), kCFAllocatorDefault,
-      kIORegistryIterateRecursively | kIORegistryIterateParents);
-  auto cleanupProductName = MakeScopeExit([&]() {
-    if (productNameRef) CFRelease(productNameRef);
-  });
-
-  if (productNameRef) {
-    if (CFGetTypeID(productNameRef) == CFStringGetTypeID()) {
-      char productName[kDeviceNameBufferSize];
-      if (CFStringGetCString((CFStringRef)productNameRef, productName,
-                             sizeof(productName), kCFStringEncodingUTF8)) {
-        NS_ConvertUTF8toUTF16 friendlyName(productName);
-        portInfo.friendlyName() = friendlyName;
-      }
-    }
-  }
-
-  if (portInfo.friendlyName().IsEmpty()) {
-    portInfo.friendlyName() = path;
-  }
-
-  return true;
-}
-
-void PosixSerialPlatformService::DeviceAddedCallback(void* context,
-                                                     io_iterator_t iterator) {
-  PosixSerialPlatformService* service =
-      static_cast<PosixSerialPlatformService*>(context);
-  MOZ_LOG(
-      gWebSerialLog, LogLevel::Debug,
-      ("PosixSerialPlatformService[%p]::DeviceAddedCallback invoked", service));
-  service->OnDeviceAdded(iterator, false);
-}
-
-void PosixSerialPlatformService::DeviceRemovedCallback(void* context,
-                                                       io_iterator_t iterator) {
-  PosixSerialPlatformService* service =
-      static_cast<PosixSerialPlatformService*>(context);
-  MOZ_LOG(gWebSerialLog, LogLevel::Debug,
-          ("PosixSerialPlatformService[%p]::DeviceRemovedCallback invoked",
-           service));
-  service->OnDeviceRemoved(iterator, false);
-}
-
-void PosixSerialPlatformService::OnDeviceAdded(io_iterator_t iterator,
-                                               bool aSkipNotify) {
-  io_service_t device;
-  int deviceCount = 0;
-  while ((device = IOIteratorNext(iterator))) {
-    deviceCount++;
-    IPCSerialPortInfo portInfo;
-    if (ExtractDeviceInfo(device, portInfo)) {
-      MOZ_LOG(gWebSerialLog, LogLevel::Debug,
-              ("PosixSerialPlatformService[%p]::OnDeviceAdded skip=%d device "
-               ": path=%s, friendlyName=%s, VID=0x%04x, PID=0x%04x, BT:%s",
-               this, aSkipNotify, NS_ConvertUTF16toUTF8(portInfo.path()).get(),
-               NS_ConvertUTF16toUTF8(portInfo.friendlyName()).get(),
-               portInfo.usbVendorId().valueOr(0),
-               portInfo.usbProductId().valueOr(0),
-               portInfo.bluetoothServiceClassId().isSome()
-                   ? NS_ConvertUTF16toUTF8(
-                         portInfo.bluetoothServiceClassId().value())
-                         .get()
-                   : "none"));
-      if (!aSkipNotify) {
-        NotifyPortConnected(portInfo);
-      }
-    }
-
-    IOObjectRelease(device);
-  }
-
-  MOZ_LOG(gWebSerialLog, LogLevel::Debug,
-          ("PosixSerialPlatformService[%p]::OnDeviceAdded processed %d devices "
-           "(skipNotify=%d)",
-           this, deviceCount, aSkipNotify));
-}
-
-void PosixSerialPlatformService::OnDeviceRemoved(io_iterator_t iterator,
-                                                 bool aSkipNotify) {
-  io_service_t device;
-  int deviceCount = 0;
-  while ((device = IOIteratorNext(iterator))) {
-    deviceCount++;
-    IPCSerialPortInfo portInfo;
-    if (ExtractDeviceInfo(device, portInfo)) {
-      MOZ_LOG(
-          gWebSerialLog, LogLevel::Debug,
-          ("PosixSerialPlatformService[%p]::OnDeviceRemoved skip=%d "
-           "device: path=%s",
-           this, aSkipNotify, NS_ConvertUTF16toUTF8(portInfo.path()).get()));
-      if (!aSkipNotify) {
-        NotifyPortDisconnected(portInfo.path());
-      }
-    } else {
-      MOZ_LOG(gWebSerialLog, LogLevel::Warning,
-              ("PosixSerialPlatformService[%p]::OnDeviceRemoved failed to "
-               "extract device info, device may have been terminated",
-               this));
-    }
-
-    IOObjectRelease(device);
-  }
-
-  MOZ_LOG(gWebSerialLog, LogLevel::Debug,
-          ("PosixSerialPlatformService[%p]::OnDeviceRemoved processed %d "
-           "devices (skipNotify=%d)",
-           this, deviceCount, aSkipNotify));
-}
-#endif
 
 already_AddRefed<SerialPlatformService>
 SerialPlatformService::GetInstanceImpl() {

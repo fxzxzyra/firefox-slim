@@ -78,6 +78,7 @@ defProflLRt.append("DefProfLRt");
 
 ProfilesDatastoreService.overrideDirectoryService({
   UAppData: uAppData,
+  UAppCfg: uAppData,
   DefProfRt: defProfRt,
   DefProfLRt: defProflLRt,
   ProfileGroups: testRoot.path,

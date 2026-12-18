@@ -40,10 +40,7 @@ const permissionExceptionsL10n = {
     window: "permissions-exceptions-popup-window3",
     description: "permissions-exceptions-popup-desc2",
   },
-  "login-saving": {
-    window: "permissions-exceptions-saved-passwords-window",
-    description: "permissions-exceptions-saved-passwords-desc",
-  },
+
   "https-only-load-insecure": {
     window: "permissions-exceptions-https-only-window2",
     description: "permissions-exceptions-https-only-desc2",
@@ -52,10 +49,7 @@ const permissionExceptionsL10n = {
     window: "permissions-exceptions-addons-window2",
     description: "permissions-exceptions-addons-desc",
   },
-  "ipp-vpn": {
-    window: "ip-protection-exceptions-dialog-window",
-    description: "ip-protection-exclusions-desc",
-  },
+
   "persist-data-on-shutdown": {
     window: "permissions-exceptions-shutdown-clearing-window",
     description: "permissions-exceptions-shutdown-clearing-desc",
@@ -95,7 +89,6 @@ var gPermissionManager = {
    * @param {boolean} params.sessionVisible Display the "Allow for Session" button in the dialog (Only for Cookie & HTTPS-Only permissions)
    * @param {boolean} params.allowVisible Display the "Allow" button in the dialog
    * @param {boolean} params.disableETPVisible Display the "Add Exception" button in the dialog (Only for ETP permissions)
-   * @param {boolean} params.addVisible Display the "Add" button in the dialog (Only for ipp-vpn permissions)
    * @param {boolean} params.hideStatusColumn Hide the "Status" column in the dialog
    * @param {boolean} params.forcedHTTP Save inputs whose URI has a HTTPS scheme with a HTTP scheme (Used by HTTPS-Only)
    * @param {number} params.capabilityFilter Display permissions that have the specified capability only. See Ci.nsIPermissionManager.
@@ -119,7 +112,6 @@ var gPermissionManager = {
     this._btnAllow = document.getElementById("btnAllow");
     this._btnHttpsOnlyOff = document.getElementById("btnHttpsOnlyOff");
     this._btnHttpsOnlyOffTmp = document.getElementById("btnHttpsOnlyOffTmp");
-    this._btnAdd = document.getElementById("btnAdd");
 
     this._capabilityFilter = params.capabilityFilter;
 
@@ -134,8 +126,7 @@ var gPermissionManager = {
       params.blockVisible ||
       params.sessionVisible ||
       params.allowVisible ||
-      params.disableETPVisible ||
-      params.addVisible;
+      params.disableETPVisible;
 
     this._urlField = document.getElementById("url");
     this._urlField.value = params.prefilledHost;
@@ -157,7 +148,6 @@ var gPermissionManager = {
       params.sessionVisible && this._type == "https-only-load-insecure"
     );
     document.getElementById("btnAllow").hidden = !params.allowVisible;
-    document.getElementById("btnAdd").hidden = !params.addVisible;
 
     this.onHostInput(this._urlField);
 
@@ -248,10 +238,7 @@ var gPermissionManager = {
             Ci.nsIHttpsOnlyModePermission.LOAD_INSECURE_ALLOW_SESSION
           );
           break;
-        case "btnAdd":
-          // This button is for ipp-vpn, which only supports
-          // site exclusions at this time.
-          gPermissionManager.addPermission(Ci.nsIPermissionManager.DENY_ACTION);
+
       }
     });
   },
@@ -619,8 +606,6 @@ var gPermissionManager = {
         document.getElementById("btnHttpsOnlyOff").click();
       } else if (!document.getElementById("btnDisableETP").hidden) {
         document.getElementById("btnDisableETP").click();
-      } else if (!document.getElementById("btnAdd").hidden) {
-        document.getElementById("btnAdd").click();
       }
     }
   },
@@ -636,7 +621,6 @@ var gPermissionManager = {
     this._btnDisableETP.disabled =
       this._btnDisableETP.hidden || !siteField.value;
     this._btnAllow.disabled = this._btnAllow.hidden || !siteField.value;
-    this._btnAdd.disabled = this._btnAdd.hidden || !siteField.value;
   },
 
   _setRemoveButtonState() {

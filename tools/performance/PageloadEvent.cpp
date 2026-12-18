@@ -94,7 +94,6 @@ PageloadEventType GetPageloadEventType() {
   return PageloadEventType::kNone;
 }
 
-#ifndef MOZ_GECKOVIEW_HISTORY
 // Runs a history query and reports how many results it produced, or Nothing if
 // the query could not be run.
 static Maybe<uint32_t> CountHistoryResults(
@@ -121,7 +120,7 @@ static Maybe<uint32_t> CountHistoryResults(
 
 // Whether aDomain (an ETLD+1) was unvisited today, until aNavigationStartTime,
 // per the in-process Places history. Returns false when history is
-// unavailable. Desktop only; GeckoView history lives in the embedding app.
+// unavailable.
 bool FirstDailyLoadFromPlaces(const nsACString& aDomain,
                               const TimeStamp& aNavigationStartTime) {
   if (aNavigationStartTime.IsNull()) {
@@ -243,7 +242,6 @@ bool IsActiveClient() {
 
   return sIsActiveClient;
 }
-#endif
 
 void PageloadEventData::SetDocumentFeature(DocumentFeature aFeature) {
   uint32_t value = 0;

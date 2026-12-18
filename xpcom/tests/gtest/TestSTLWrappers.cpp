@@ -49,11 +49,7 @@ void ShouldAbort() {
   fputs("TEST-FAIL | TestSTLWrappers.cpp | didn't abort()?\n", stderr);
 }
 
-#if defined(XP_WIN) || (defined(XP_MACOSX) && !defined(MOZ_DEBUG))
-TEST(STLWrapper, DISABLED_ShouldAbortDeathTest)
-#else
 TEST(STLWrapper, ShouldAbortDeathTest)
-#endif
 {
   ASSERT_DEATH_IF_SUPPORTED(ShouldAbort(),
 #ifdef __GLIBCXX__

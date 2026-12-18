@@ -1310,9 +1310,8 @@ split-view-footer {
     max-height: var(--box-max-height-requested, var(--box-max-height-default));
   }
 
-  :not(.content-prompt-dialog) > .dialogOverlay > &:not(.spotlightBox) {
-    /* Make dialogs overlap with upper chrome UI. Not necessary for Spotlight
-    dialogs that are intended to be centered above the window or content area. */
+  :not(.content-prompt-dialog) > .dialogOverlay > & {
+    /* Make dialogs overlap with upper chrome UI. */
     margin-top: -5px;
 
     /* When the dialog is in a splitview, the offset is a little larger */
@@ -1321,16 +1320,9 @@ split-view-footer {
     }
   }
 
-  /* Spotlight dialogs are full-size on the content or window area */
-  &.spotlightBox {
-    max-width: none;
-    max-height: none;
-    border-radius: inherit;
-  }
-
   /* For window-modal dialogs, we allow overlapping the urlbar if the window is
    * small enough. */
-  #window-modal-dialog > .dialogOverlay > &:not(.spotlightBox) {
+  #window-modal-dialog > .dialogOverlay > & {
     /* Do not go below 3px (as otherwise the top of the dialog would be
      * adjacent to or clipped by the top of the window), or above the window
      * size. */
@@ -1354,21 +1346,7 @@ split-view-footer {
    */
   outline: none;
 
-  &.spotlight {
-    /* Spotlight window modal dialogs should be equal in size to the window. */
-    inset: 0;
-    height: auto;
-    width: auto;
-    max-height: none;
-    max-width: none;
-    border-radius: inherit;
-    overflow: clip;
 
-    > .dialogOverlay {
-      width: 100%;
-      height: 100%;
-    }
-  }
 }
 
 .dialogFrame {

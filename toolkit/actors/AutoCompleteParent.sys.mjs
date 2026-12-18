@@ -2,12 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  GeckoViewAutocomplete: "resource://gre/modules/GeckoViewAutocomplete.sys.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
@@ -206,8 +203,6 @@ function getSavedRecordType(style, comment) {
 }
 
 export class AutoCompleteParent extends JSWindowActorParent {
-  #reportedTelemetryInputs = new Set();
-
   /**
    * Identifies the current dropdown open, so that its close can be correlated
    * with it in telemetry.
@@ -415,7 +410,6 @@ export class AutoCompleteParent extends JSWindowActorParent {
     );
     this.openedPopup.invalidate();
     this.openedPopup.selectedIndex = selectedIndex;
-    this._maybeRecordTelemetryEvents(results, inputElementIdentifier);
     this.#recordDropdownShown(
       results,
       inputElementIdentifier
@@ -496,84 +490,6 @@ export class AutoCompleteParent extends JSWindowActorParent {
     }, REMOVAL_REOPEN_TIMEOUT_MS);
   }
 
-  /**
-   * @param {object[]} results - Non-empty array of autocomplete results.
-   */
-  _maybeRecordTelemetryEvents(results, inputElementIdentifier = null) {
-#ifdef MOZ_PASSWORD_MANAGER
-    let actor =
-      this.browsingContext.currentWindowGlobal.getActor("LoginManager");
-    actor.maybeRecordPasswordGenerationShownTelemetryEvent(results);
-
-#endif
-    if (!inputElementIdentifier) {
-      return;
-    }
-    const inputKey = `${inputElementIdentifier.browsingContextId}|${inputElementIdentifier.id}`;
-    // The event is recorded once per input element: reopening the popup on the
-    // same field tells us nothing new and would skew the duration data.
-    if (this.#reportedTelemetryInputs.has(inputKey)) {
-      return;
-    }
-    this.#reportedTelemetryInputs.add(inputKey);
-
-    // Assume the result with the start time (loginsFooter) is last.
-    let lastResult = results[results.length - 1];
-    if (lastResult.style != "loginsFooter") {
-      return;
-    }
-
-    // The comment field of `loginsFooter` results have many additional pieces of
-    // information for telemetry purposes. After bug 1555209, this information
-    // can be passed to the parent process outside of nsIAutoCompleteResult APIs
-    // so we won't need this hack.
-    let rawExtraData = JSON.parse(lastResult.comment).telemetryEventData;
-    if (!rawExtraData.searchStartTimeMS) {
-      throw new Error("Invalid autocomplete search start time");
-    }
-
-    let duration =
-      Services.telemetry.msSystemNow() - rawExtraData.searchStartTimeMS;
-    delete rawExtraData.searchStartTimeMS;
-
-    // Add counts by result style to rawExtraData.
-    results.reduce((accumulated, r) => {
-      // Ignore learn more as it is only added after importable logins.
-      // Do not track generic items in the telemetry.
-      if (r.style === "importableLearnMore" || r.style === "generic") {
-        return accumulated;
-      }
-
-      // Keys can be a maximum of 15 characters and values must be strings.
-      // Also treat both "loginWithOrigin" and "login" as "login" as extra_keys
-      // is limited to 10.
-      let truncatedStyle = r.style.substring(
-        0,
-        r.style === "loginWithOrigin" ? 5 : 15
-      );
-      accumulated[truncatedStyle] = (accumulated[truncatedStyle] || 0) + 1;
-      return accumulated;
-    }, rawExtraData);
-
-    // Even though Glean events do not require converting extra values to
-    // strings, keep doing it so booleans keep being encoded as they were for
-    // Telemetry recordEvent.
-    let extraStrings = Object.fromEntries(
-      Object.entries(rawExtraData).map(([key, val]) => {
-        let stringVal = "";
-        if (typeof val == "boolean") {
-          stringVal += val ? "1" : "0";
-        } else {
-          stringVal += val;
-        }
-        return [key, stringVal];
-      })
-    );
-
-    extraStrings.value = duration;
-    Glean.formAutocomplete.showLogins.record(extraStrings);
-  }
-
   invalidate(results) {
     if (!this.openedPopup) {
       return;
@@ -596,7 +512,6 @@ export class AutoCompleteParent extends JSWindowActorParent {
       AutoCompleteResultView.setResults(this, results);
       this.openedPopup.invalidate();
       this.#notifyAutoCompletePopupUpdated();
-      this._maybeRecordTelemetryEvents(results);
     }
   }
 
@@ -610,23 +525,9 @@ export class AutoCompleteParent extends JSWindowActorParent {
   }
 
   async receiveMessage(message) {
-    // Handled before the browser/popup guard below because the delegated
-    // GeckoView prompt must be torn down even when its document (and browser)
-    // is going away. Only sent on GeckoView (see the actor registration).
-    if (
-      AppConstants.MOZ_GECKOVIEW &&
-      message.name == "AutoComplete:DocumentHidden"
-    ) {
-      lazy.GeckoViewAutocomplete.reset(this.manager?.innerWindowId);
-      return false;
-    }
-
     let browser = this.browsingContext.top.embedderElement;
 
-    if (
-      !browser ||
-      (!AppConstants.MOZ_GECKOVIEW && !browser.autoCompletePopup)
-    ) {
+    if (!browser || !browser.autoCompletePopup) {
       // If there is no browser or popup, just make sure that the popup has been closed.
       if (this.openedPopup) {
         this.openedPopup.closePopup();
@@ -665,31 +566,22 @@ export class AutoCompleteParent extends JSWindowActorParent {
           dir,
           isDarkBackground,
           inputElementIdentifier,
-          formOrigin,
+
           selectedIndex,
         } = message.data;
-        if (AppConstants.MOZ_GECKOVIEW) {
-          lazy.GeckoViewAutocomplete.delegateSelection({
-            browsingContext: this.browsingContext,
-            options: results,
-            inputElementIdentifier,
-            formOrigin,
-          });
-        } else {
-          this.showPopupWithResults({
-            results,
-            rect,
-            dir,
-            isDarkBackground,
-            selectedIndex,
-            inputElementIdentifier,
-          });
-          this.notifyListeners();
+        this.showPopupWithResults({
+          results,
+          rect,
+          dir,
+          isDarkBackground,
+          selectedIndex,
+          inputElementIdentifier,
+        });
+        this.notifyListeners();
 
-          this.notifyAutoCompletePopupOpened(
-            JSON.stringify(inputElementIdentifier)
-          );
-        }
+        this.notifyAutoCompletePopupOpened(
+          JSON.stringify(inputElementIdentifier)
+        );
         break;
       }
 
@@ -700,10 +592,6 @@ export class AutoCompleteParent extends JSWindowActorParent {
       }
 
       case "AutoComplete:ClosePopup": {
-        if (AppConstants.MOZ_GECKOVIEW) {
-          lazy.GeckoViewAutocomplete.delegateDismiss();
-          break;
-        }
         this.closePopup();
         break;
       }
@@ -787,18 +675,7 @@ export class AutoCompleteParent extends JSWindowActorParent {
   // entry. LoginManager is prioritized to handle potential username fields first,
   // allowing FormAutofill to safely support single email fields without
   // manual exclusions.
-  #AUTOCOMPLETE_PROVIDERS = [
-#ifdef MOZ_PASSWORD_MANAGER
-    "LoginManager",
-#endif
-#ifdef MOZ_FORM_AUTOFILL
-    "FormAutofill",
-#endif
-    "FormHistory",
-#if defined(MOZ_ML) && defined(MOZ_FORM_AUTOFILL)
-    "SmartFormFill",
-#endif
-  ];
+  #AUTOCOMPLETE_PROVIDERS = ["FormHistory"];
 
   /**
    * Search across multiple module to gather autocomplete entries for a given search string.
@@ -841,18 +718,8 @@ export class AutoCompleteParent extends JSWindowActorParent {
   // to process a given message.
   #getActorByMessagePrefix(message) {
     const prefixToActor = [
-#ifdef MOZ_PASSWORD_MANAGER
-      { prefix: "PasswordManager", actor: "LoginManager" },
-#else
       { prefix: "PasswordManager", actor: "FormHistory" },
-#endif
-#ifdef MOZ_FORM_AUTOFILL
-      { prefix: "FormAutofill", actor: "FormAutofill" },
-#endif
       { prefix: "FormHistory", actor: "FormHistory" },
-#if defined(MOZ_ML) && defined(MOZ_FORM_AUTOFILL)
-      { prefix: "SmartFormFill", actor: "SmartFormFill" },
-#endif
     ];
 
     const name = prefixToActor.find(x => message.startsWith(x.prefix))?.actor;

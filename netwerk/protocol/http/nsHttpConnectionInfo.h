@@ -12,7 +12,6 @@
 #include "mozilla/net/happy_eyeballs_glue.h"
 #include "nsCOMPtr.h"
 #include "nsHttp.h"
-#include "nsIRequest.h"
 #include "nsProxyInfo.h"
 #include "nsStringFwd.h"
 
@@ -221,8 +220,6 @@ class nsHttpConnectionInfo final : public ARefBase {
   }
 
   uint32_t GetTlsFlags() const { return mTlsFlags; }
-  bool GetIsTrrServiceChannel() const { return mIsTrrServiceChannel; }
-  nsIRequest::TRRMode GetTRRMode() const { return mTRRMode; }
   bool GetIPv4Disabled() const { return mIPv4Disabled; }
   bool GetIPv6Disabled() const { return mIPv6Disabled; }
 
@@ -316,10 +313,6 @@ class nsHttpConnectionInfo final : public ARefBase {
     }
   }
   void SetTlsFlags(uint32_t aTlsFlags);
-  void SetIsTrrServiceChannel(bool aIsTRRChannel) {
-    mIsTrrServiceChannel = aIsTRRChannel;
-  }
-  void SetTRRMode(nsIRequest::TRRMode aTRRMode);
   void SetIPv4Disabled(bool aNoIPv4);
   void SetIPv6Disabled(bool aNoIPv6);
   void SetHttp3Policy(Http3Policy aPolicy);
@@ -359,10 +352,8 @@ class nsHttpConnectionInfo final : public ARefBase {
   nsCString mNPNToken;
   nsCString mProxyNPNToken;
   OriginAttributes mOriginAttributes;
-  nsIRequest::TRRMode mTRRMode;
 
   uint32_t mTlsFlags = 0;
-  uint16_t mIsTrrServiceChannel : 1;
   uint16_t mIPv4Disabled : 1;
   uint16_t mIPv6Disabled : 1;
 
@@ -422,14 +413,6 @@ class MOZ_STACK_CLASS nsHttpConnectionInfoMutator {
   }
   nsHttpConnectionInfoMutator& SetTlsFlags(uint32_t aFlags) {
     mCI->SetTlsFlags(aFlags);
-    return *this;
-  }
-  nsHttpConnectionInfoMutator& SetIsTrrServiceChannel(bool aIsTrr) {
-    mCI->SetIsTrrServiceChannel(aIsTrr);
-    return *this;
-  }
-  nsHttpConnectionInfoMutator& SetTRRMode(nsIRequest::TRRMode aMode) {
-    mCI->SetTRRMode(aMode);
     return *this;
   }
   nsHttpConnectionInfoMutator& SetIPv4Disabled(bool aDisabled) {

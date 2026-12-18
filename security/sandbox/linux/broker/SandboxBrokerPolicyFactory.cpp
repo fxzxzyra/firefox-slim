@@ -12,9 +12,7 @@
 #include <sys/stat.h>
 #include <sys/sysmacros.h>
 #include <sys/types.h>
-#ifndef ANDROID
 #  include <glob.h>
-#endif
 #ifdef MOZ_ENABLE_V4L2
 #  include <fcntl.h>
 #  include <linux/videodev2.h>
@@ -27,9 +25,7 @@
 #  undef CHECK
 #  undef DCHECK
 #endif  // MOZ_ENABLE_VULKAN_VIDEO
-#ifdef MOZ_WIDGET_GTK
 #  include <glib.h>
-#endif
 
 #include "SandboxInfo.h"
 #include "SandboxLogging.h"
@@ -59,12 +55,7 @@
 #include "nsThreadUtils.h"
 #include "nsXULAppAPI.h"
 #include "prenv.h"
-#ifdef MOZ_WIDGET_GTK
 #  include "mozilla/WidgetUtilsGtk.h"
-#endif
-#ifdef ANDROID
-#  include "cutils/properties.h"
-#endif
 
 #include <memory>
 
@@ -81,6 +72,18 @@ static const int deny = SandboxBroker::FORCE_DENY;
 
 using CacheE = std::pair<nsCString, int>;
 using FileCacheT = nsTArray<CacheE>;
+
+static void AddApplicationResources(SandboxBroker::Policy* aPolicy) {
+  for (const char* key : {NS_GRE_DIR, XRE_APP_RESOURCE_DIR}) {
+    nsCOMPtr<nsIFile> directory;
+    if (NS_SUCCEEDED(NS_GetSpecialDirectory(key, getter_AddRefs(directory)))) {
+      nsAutoCString path;
+      if (NS_SUCCEEDED(directory->GetNativePath(path))) {
+        aPolicy->AddTree(rdonly, path.get());
+      }
+    }
+  }
+}
 
 static void AddDriPaths(SandboxBroker::Policy* aPolicy) {
   // Bug 1401666: Mesa driver loader part 2: Mesa <= 12 using libudev
@@ -388,7 +391,6 @@ static void AddX11Dependencies(SandboxBroker::Policy* policy) {
 #endif
 }
 
-#if defined(MOZ_WIDGET_GTK)
 static void AddWaylandDependencies(SandboxBroker::Policy* policy) {
   static const bool kIsWayland =
       mozilla::widget::GdkIsWaylandDisplay() && PR_GetEnv("WAYLAND_DISPLAY");
@@ -410,7 +412,6 @@ static void AddWaylandDependencies(SandboxBroker::Policy* policy) {
     }
   }
 }
-#endif
 
 static void AddGLDependencies(SandboxBroker::Policy* policy) {
   // Devices
@@ -684,20 +685,7 @@ void SandboxBrokerPolicyFactory::InitContentPolicy() {
     }
   }
 
-  // Firefox binary dir.
-  // Note that unlike the previous cases, we use NS_GetSpecialDirectory
-  // instead of GetSpecialSystemDirectory. The former requires a working XPCOM
-  // system, which may not be the case for some tests. For querying for the
-  // location of XPCOM things, we can use it anyway.
-  nsCOMPtr<nsIFile> ffDir;
-  rv = NS_GetSpecialDirectory(NS_GRE_DIR, getter_AddRefs(ffDir));
-  if (NS_SUCCEEDED(rv)) {
-    nsAutoCString tmpPath;
-    rv = ffDir->GetNativePath(tmpPath);
-    if (NS_SUCCEEDED(rv)) {
-      policy->AddTree(rdonly, tmpPath.get());
-    }
-  }
+  AddApplicationResources(policy.get());
 
   if (!mozilla::IsPackagedBuild()) {
     // If this is not a packaged build the resources are likely symlinks to
@@ -800,7 +788,6 @@ void SandboxBrokerPolicyFactory::InitContentPolicy() {
   }
 
   if (allowPulse) {
-#ifdef MOZ_WIDGET_GTK
     if (const auto userDir = g_get_user_runtime_dir()) {
       // PulseAudio, if it can't get server info from X11, will break
       // unless it can open this directory (or create it, but in our use
@@ -808,7 +795,6 @@ void SandboxBrokerPolicyFactory::InitContentPolicy() {
       nsPrintfCString pulsePath("%s/pulse", userDir);
       policy->AddPath(rdonly, pulsePath.get());
     }
-#endif  // MOZ_WIDGET_GTK
 
     // PulseAudio also needs access to read the $XAUTHORITY file (see
     // bug 1384986 comment #1), but that's already allowed for hybrid
@@ -1028,20 +1014,7 @@ SandboxBrokerPolicyFactory::GetRDDPolicy(int aPid) {
   // Bug 1647957: memory reporting.
   AddMemoryReporting(policy.get(), aPid);
 
-  // Firefox binary dir.
-  // Note that unlike the previous cases, we use NS_GetSpecialDirectory
-  // instead of GetSpecialSystemDirectory. The former requires a working XPCOM
-  // system, which may not be the case for some tests. For querying for the
-  // location of XPCOM things, we can use it anyway.
-  nsCOMPtr<nsIFile> ffDir;
-  nsresult rv = NS_GetSpecialDirectory(NS_GRE_DIR, getter_AddRefs(ffDir));
-  if (NS_SUCCEEDED(rv)) {
-    nsAutoCString tmpPath;
-    rv = ffDir->GetNativePath(tmpPath);
-    if (NS_SUCCEEDED(rv)) {
-      policy->AddTree(rdonly, tmpPath.get());
-    }
-  }
+  AddApplicationResources(policy.get());
 
   if (!mozilla::IsPackagedBuild()) {
     // If this is not a packaged build the resources are likely symlinks to
@@ -1067,11 +1040,9 @@ SandboxBrokerPolicyFactory::GetRDDPolicy(int aPid) {
   // access when the feature is blocked or disabled.
   if (gfx::gfxVars::CanUseVulkanHardwareVideoDecoding()) {
     AddVulkanDependencies(policy.get(), aPid);
-#  if defined(MOZ_WIDGET_GTK)
     // EGL needs display server sockets for EGL_MESA_image_dma_buf_export
     // (bug 2021722).
     AddWaylandDependencies(policy.get());
-#  endif
     // Vulkan on X11/XWayland needs display server socket access.
     AddX11Dependencies(policy.get());
 #  if defined(MOZ_WIDGET_GTK) && defined(MOZ_X11)
@@ -1154,20 +1125,7 @@ SandboxBrokerPolicyFactory::GetUtilityProcessPolicy(int aPid) {
   // Bug 1647957: memory reporting.
   AddMemoryReporting(policy.get(), aPid);
 
-  // Firefox binary dir.
-  // Note that unlike the previous cases, we use NS_GetSpecialDirectory
-  // instead of GetSpecialSystemDirectory. The former requires a working XPCOM
-  // system, which may not be the case for some tests. For querying for the
-  // location of XPCOM things, we can use it anyway.
-  nsCOMPtr<nsIFile> ffDir;
-  nsresult rv = NS_GetSpecialDirectory(NS_GRE_DIR, getter_AddRefs(ffDir));
-  if (NS_SUCCEEDED(rv)) {
-    nsAutoCString tmpPath;
-    rv = ffDir->GetNativePath(tmpPath);
-    if (NS_SUCCEEDED(rv)) {
-      policy->AddTree(rdonly, tmpPath.get());
-    }
-  }
+  AddApplicationResources(policy.get());
 
 #if defined(MOZ_PROFILE_GENERATE)
   AddLLVMProfilePathDirectory(policy.get());
@@ -1179,76 +1137,5 @@ SandboxBrokerPolicyFactory::GetUtilityProcessPolicy(int aPid) {
   return policy;
 }
 
-#if defined(MOZ_ML) && !defined(ANDROID)
-/* static */
-UniquePtr<SandboxBroker::Policy>
-SandboxBrokerPolicyFactory::GetHWInferencePolicy(int aPid) {
-  auto policy = std::make_unique<SandboxBroker::Policy>();
-
-  AddSharedMemoryPaths(policy.get(), aPid);
-
-  policy->AddPath(rdonly, "/dev/urandom");
-  // FIXME (bug 1662321): we should fix nsSystemInfo so that every
-  // child process doesn't need to re-read these files to get the info
-  // the parent process already has.
-  policy->AddPath(rdonly, "/proc/cpuinfo");
-  policy->AddPath(rdonly,
-                  "/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq");
-  policy->AddPath(rdonly, "/sys/devices/system/cpu/cpu0/cache/index2/size");
-  policy->AddPath(rdonly, "/sys/devices/system/cpu/cpu0/cache/index3/size");
-  policy->AddTree(rdonly, "/sys/devices/cpu");
-  policy->AddTree(rdonly, "/sys/devices/system/cpu");
-  policy->AddTree(rdonly, "/sys/devices/system/node");
-  policy->AddTree(rdonly, "/lib");
-  policy->AddTree(rdonly, "/lib64");
-  policy->AddTree(rdonly, "/usr/lib");
-  policy->AddTree(rdonly, "/usr/lib32");
-  policy->AddTree(rdonly, "/usr/lib64");
-  policy->AddTree(rdonly, "/run/opengl-driver/lib");
-  policy->AddTree(rdonly, "/nix/store");
-
-  // Bug 1647957: memory reporting.
-  AddMemoryReporting(policy.get(), aPid);
-
-  // Firefox binary dir.
-  // Note that unlike the previous cases, we use NS_GetSpecialDirectory
-  // instead of GetSpecialSystemDirectory. The former requires a working XPCOM
-  // system, which may not be the case for some tests. For querying for the
-  // location of XPCOM things, we can use it anyway.
-  nsCOMPtr<nsIFile> ffDir;
-  nsresult rv = NS_GetSpecialDirectory(NS_GRE_DIR, getter_AddRefs(ffDir));
-  if (NS_SUCCEEDED(rv)) {
-    nsAutoCString tmpPath;
-    rv = ffDir->GetNativePath(tmpPath);
-    if (NS_SUCCEEDED(rv)) {
-      policy->AddTree(rdonly, tmpPath.get());
-    }
-  }
-
-  if (!mozilla::IsPackagedBuild()) {
-    // If this is not a packaged build the resources are likely symlinks to
-    // outside the binary dir. Therefore in non-release builds we allow reads
-    // from the whole repository. MOZ_DEVELOPER_REPO_DIR is set by mach run.
-    const char* developer_repo_dir = PR_GetEnv("MOZ_DEVELOPER_REPO_DIR");
-    if (developer_repo_dir) {
-      policy->AddTree(rdonly, developer_repo_dir);
-    }
-  }
-
-  // GPU compute backends need GPU access and GL context creation (but not
-  // display server access, as of bug 1769499).
-  AddGLDependencies(policy.get());
-
-  // GPU drivers may need general-case library loading.
-  AddLdconfigPaths(policy.get());
-  AddLdLibraryEnvPaths(policy.get());
-
-#  if defined(MOZ_PROFILE_GENERATE)
-  AddLLVMProfilePathDirectory(policy.get());
-#  endif
-
-  return policy;
-}
-#endif  // MOZ_ML && !ANDROID
 
 }  // namespace mozilla

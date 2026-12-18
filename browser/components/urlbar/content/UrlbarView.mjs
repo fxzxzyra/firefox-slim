@@ -370,9 +370,7 @@ export class UrlbarView {
         if (result.providerName == "UrlbarProviderTabToSearch") {
           return "tabtosearch";
         }
-        if (result.providerName == "UrlbarProviderAiChat") {
-          return "ai_search_fallback";
-        }
+
         if (result.payload.suggestion) {
           let type = result.payload.trending ? "trending" : "searchsuggestion";
           if (result.isRichSuggestion) {
@@ -400,9 +398,7 @@ export class UrlbarView {
         ) {
           return "visiturl";
         }
-        if (result.providerName == "UrlbarProviderQuickSuggest") {
-          return "quicksuggest";
-        }
+
         if (result.providerName == "UrlbarProviderClipboard") {
           return "clipboard";
         }
@@ -444,8 +440,6 @@ export class UrlbarView {
           return "restrict_keyword_actions";
         }
         break;
-      case UrlbarShared.RESULT_TYPE.AI_CHAT:
-        return "ai_chat";
     }
     return "unknown";
   }
@@ -847,12 +841,7 @@ export class UrlbarView {
       this.input.getAttribute("pageproxystate") == "valid"
     ) {
       if (!this.isOpen && ["mousedown", "command"].includes(event.type)) {
-        // Try to reuse the cached top-sites context. If it's not cached, then
-        // there will be a gap of time between when the input is focused and
-        // when the view opens that can be perceived as flicker.
-        if (!this.input.searchMode && this.queryContextCache.topSitesContext) {
-          this.onQueryResults(this.queryContextCache.topSitesContext);
-        }
+
         this.input.startQuery(queryOptions);
         if (suppressFocusBorder) {
           this.input.toggleAttribute("suppress-focus-border", true);
@@ -2427,17 +2416,6 @@ export class UrlbarView {
       return true;
     }
 
-    if (
-      newResult.providerName == "UrlbarProviderQuickSuggest" &&
-      // Check if the `RESULT_TYPE` is `DYNAMIC` because otherwise the
-      // `suggestionType` and `items` checks aren't relevant.
-      newResult.type == UrlbarShared.RESULT_TYPE.DYNAMIC &&
-      (oldResult.payload.suggestionType != newResult.payload.suggestionType ||
-        oldResult.payload.items?.length != newResult.payload.items?.length)
-    ) {
-      return true;
-    }
-
     if (newResult.type == UrlbarShared.RESULT_TYPE.DYNAMIC) {
       if (oldResult.providerName != newResult.providerName) {
         return true;
@@ -2555,9 +2533,7 @@ export class UrlbarView {
     if (
       result.type == UrlbarShared.RESULT_TYPE.SEARCH &&
       !result.payload.providesSearchMode &&
-      !result.payload.inPrivateWindow &&
-      (result.providerName != "UrlbarProviderQuickSuggest" ||
-        result.payload.suggestionObject?.suggestionType == "temporal")
+      !result.payload.inPrivateWindow
     ) {
       item.setAttribute(
         "type",
@@ -2602,15 +2578,8 @@ export class UrlbarView {
       return;
     } else if (result.providerName == "UrlbarProviderTabToSearch") {
       item.setAttribute("type", "tabtosearch");
-    } else if (result.providerName == "UrlbarProviderSemanticHistorySearch") {
-      item.setAttribute("type", "semantic-history");
     } else if (result.providerName == "UrlbarProviderInputHistory") {
       item.setAttribute("type", "adaptive-history");
-    } else if (
-      result.providerName == "UrlbarProviderTopSites" &&
-      result.source == UrlbarShared.RESULT_SOURCE.HISTORY
-    ) {
-      item.setAttribute("type", "history");
     } else {
       item.setAttribute(
         "type",
@@ -2689,13 +2658,7 @@ export class UrlbarView {
         };
         setURL = true;
         break;
-      case UrlbarShared.RESULT_TYPE.AI_CHAT:
-        actionSetter = () => {
-          this.#l10nCache.setElementL10n(action, {
-            id: "urlbar-result-action-ai-chat",
-          });
-        };
-        break;
+
       case UrlbarShared.RESULT_TYPE.SEARCH:
         if (
           result.payload.suggestionObject?.suggestionType == "important_dates"
@@ -2781,8 +2744,6 @@ export class UrlbarView {
         ) {
           isVisitAction = true;
         } else if (
-          (result.providerName != "UrlbarProviderQuickSuggest" ||
-            result.payload.shouldShowUrl) &&
           !result.payload.providesSearchMode
         ) {
           setURL = true;
@@ -2801,8 +2762,7 @@ export class UrlbarView {
 
     let sponsored =
       result.payload.isSponsored &&
-      result.type != UrlbarShared.RESULT_TYPE.TAB_SWITCH &&
-      result.providerName != "UrlbarProviderQuickSuggest";
+      result.type != UrlbarShared.RESULT_TYPE.TAB_SWITCH;
     item.toggleAttribute("sponsored", !!sponsored);
     if (sponsored) {
       actionSetter = () => {
@@ -3293,23 +3253,11 @@ export class UrlbarView {
       return { id: "urlbar-group-recent-searches" };
     }
 
-    if (row.result.providerName == "UrlbarProviderQuickSuggest") {
-      return row.result.isBestMatch
-        ? null
-        : { id: "urlbar-group-firefox-suggest" };
-    }
-
     if (row.result.isBestMatch) {
       return { id: "urlbar-group-best-match" };
     }
 
     // Show "Shortcuts" if there's another result before that group.
-    if (
-      row.result.providerName == "UrlbarProviderTopSites" &&
-      this.#queryContext.results[0].providerName != "UrlbarProviderTopSites"
-    ) {
-      return { id: "urlbar-group-shortcuts" };
-    }
 
     if (!this.#queryContext?.searchString || row.result.heuristic) {
       return null;
@@ -3442,10 +3390,6 @@ export class UrlbarView {
       }
       // Keep the selected row in view in the inputs whose results list is
       // scrollable. `block: "nearest"` is a no-op when the row is already
-      // visible. Scoped to those to avoid changing classic urlbar behavior.
-      if (["smartbar", "newtab_searchbar"].includes(this.input.sapName)) {
-        (row ?? element).scrollIntoView({ block: "nearest" });
-      }
     }
 
     let result = row?.result;
@@ -4952,10 +4896,6 @@ export class UrlbarView {
     this.resultMenu.toggle(event);
   }
 
-  clearTopSitesCache() {
-    this.queryContextCache.clearTopSitesCache();
-  }
-
   clearL10nCache() {
     this.#l10nCache.clear();
   }
@@ -4974,14 +4914,6 @@ class QueryContextCache {
   #cache = [];
 
   /**
-   * We store the top-sites context separately since it will often be needed
-   * and therefore shouldn't be evicted except when the top sites change.
-   *
-   * @type {?UrlbarQueryContext}
-   */
-  #topSitesContext;
-
-  /**
    * Constructor.
    *
    * @param {number} size The number of entries to keep in the cache.
@@ -4997,30 +4929,18 @@ class QueryContextCache {
     return this.#size;
   }
 
-  // The cached top-sites context or null if none.
-  get topSitesContext() {
-    return this.#topSitesContext;
-  }
-
-  clearTopSitesCache() {
-    this.#topSitesContext = null;
-  }
-
   /**
-   * Removes all entries from the cache, including the top-sites context.
+   * Removes all entries from the cache.
    */
   clear() {
     this.#cache = [];
-    this.clearTopSitesCache();
   }
 
   /**
    * Adds a new entry to the cache.
    *
    * @param {UrlbarQueryContext} queryContext The UrlbarQueryContext to add.
-   * Note: QueryContexts without results are ignored and not added. Contexts
-   *       with an empty searchString that are not the top-sites context are
-   *       also ignored.
+   * Note: QueryContexts without results or a search string are ignored.
    */
   put(queryContext) {
     if (!queryContext.results.length) {
@@ -5029,17 +4949,6 @@ class QueryContextCache {
 
     let searchString = queryContext.searchString;
     if (!searchString) {
-      // Cache the context if it's the top-sites context. An empty search string
-      // doesn't necessarily imply top sites since there are other queries that
-      // use it too, like search mode. If any result is from the top-sites
-      // provider, assume the context is top sites.
-      if (
-        queryContext.results?.some(
-          r => r.providerName == "UrlbarProviderTopSites"
-        )
-      ) {
-        this.#topSitesContext = queryContext;
-      }
       return;
     }
 

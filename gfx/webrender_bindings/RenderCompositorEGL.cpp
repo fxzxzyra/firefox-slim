@@ -11,24 +11,11 @@
 #include "mozilla/StaticPrefs_gfx.h"
 #include "mozilla/gfx/Logging.h"
 #include "mozilla/gfx/gfxVars.h"
-#include "mozilla/layers/BuildConstants.h"
 #include "mozilla/webrender/RenderThread.h"
 #include "mozilla/widget/CompositorWidget.h"
 
-#ifdef MOZ_WIDGET_GTK
-#  include "mozilla/WidgetUtilsGtk.h"
-#  include "mozilla/widget/GtkCompositorWidget.h"
-#endif
-
-#ifdef MOZ_WIDGET_ANDROID
-#  include <android/native_window.h>
-#  include <android/native_window_jni.h>
-
-#  include "mozilla/java/GeckoSurfaceTextureWrappers.h"
-#  include "mozilla/layers/AndroidHardwareBuffer.h"
-#  include "mozilla/layers/AndroidImageReader.h"
-#  include "mozilla/widget/AndroidCompositorWidget.h"
-#endif
+#include "mozilla/WidgetUtilsGtk.h"
+#include "mozilla/widget/GtkCompositorWidget.h"
 
 namespace mozilla::wr {
 
@@ -38,7 +25,7 @@ extern LazyLogModule gRenderThreadLog;
 /* static */
 UniquePtr<RenderCompositor> RenderCompositorEGL::Create(
     const RefPtr<widget::CompositorWidget>& aWidget, nsACString& aError) {
-  if (kIsLinux && !gfx::gfxVars::UseEGL()) {
+  if (!gfx::gfxVars::UseEGL()) {
     return nullptr;
   }
   RefPtr<gl::GLContext> gl = RenderThread::Get()->SingletonGL(aError);
@@ -95,15 +82,12 @@ RenderCompositorEGL::RenderCompositorEGL(
 
 RenderCompositorEGL::~RenderCompositorEGL() {
   LOG("RenderCompositorEGL::~RenderCompositorEGL()");
-#ifdef MOZ_WIDGET_ANDROID
-  java::GeckoSurfaceTexture::DestroyUnused((int64_t)gl());
-#endif
   DestroyEGLSurface();
 }
 
 bool RenderCompositorEGL::BeginFrame() {
   LOG("RenderCompositorEGL::BeginFrame()");
-  if (kIsLinux && mEGLSurface == EGL_NO_SURFACE) {
+  if (mEGLSurface == EGL_NO_SURFACE) {
     gfxCriticalNote
         << "We don't have EGLSurface to draw into. Called too early?";
     return false;
@@ -118,42 +102,17 @@ bool RenderCompositorEGL::BeginFrame() {
     return false;
   }
 
-#ifdef MOZ_WIDGET_ANDROID
-  java::GeckoSurfaceTexture::DestroyUnused((int64_t)gl());
-  gl()->MakeCurrent();  // DestroyUnused can change the current context!
-#endif
-
   return true;
 }
 
 RenderedFrameId RenderCompositorEGL::EndFrame(
     const nsTArray<DeviceIntRect>& aDirtyRects) {
   LOG("RenderCompositorEGL::EndFrame()");
-#ifdef MOZ_WIDGET_ANDROID
-  const auto& gle = gl::GLContextEGL::Cast(gl());
-  const auto& egl = gle->mEgl;
-
-  EGLSync sync = nullptr;
-  if (layers::AndroidHardwareBufferManager::Get() ||
-      layers::GpuProcessAndroidImageReaderMap::Get()) {
-    sync = egl->fCreateSyncKHR(LOCAL_EGL_SYNC_NATIVE_FENCE_ANDROID, nullptr);
-  }
-  if (sync) {
-    int fenceFd = egl->fDupNativeFenceFDANDROID(sync);
-    if (fenceFd >= 0) {
-      mReleaseFence = new layers::FenceFileHandle(UniqueFileHandle(fenceFd));
-    }
-    egl->fDestroySync(sync);
-    sync = nullptr;
-  }
-#endif
 
   RenderedFrameId frameId = GetNextRenderFrameId();
-#ifdef MOZ_WIDGET_GTK
   if (mWidget->IsHidden()) {
     return frameId;
   }
-#endif
   if (mEGLSurface != EGL_NO_SURFACE && aDirtyRects.Length() > 0) {
     gfx::IntRegion bufferInvalid;
     const auto bufferSize = GetBufferSize();
@@ -186,72 +145,29 @@ RenderedFrameId RenderCompositorEGL::EndFrame(
   return frameId;
 }
 
-void RenderCompositorEGL::Pause() {
-  if (kIsAndroid) {
-    DestroyEGLSurface();
-  }
-}
-
 bool RenderCompositorEGL::Resume() {
   LOG("RenderCompositorEGL::Resume()");
-  if (kIsAndroid) {
-    // Destroy EGLSurface if it exists.
-    DestroyEGLSurface();
-
-    auto size = GetBufferSize();
-    GLint maxTextureSize = 0;
-    gl()->fGetIntegerv(LOCAL_GL_MAX_TEXTURE_SIZE, (GLint*)&maxTextureSize);
-
-    // When window size is too big, hardware buffer allocation could fail.
-    if (maxTextureSize < size.width || maxTextureSize < size.height) {
-      gfxCriticalNote << "Too big ANativeWindow size(" << size.width << ", "
-                      << size.height << ") MaxTextureSize " << maxTextureSize;
-      return false;
-    }
-
-    mEGLSurface = CreateEGLSurface();
-    if (mEGLSurface == EGL_NO_SURFACE) {
-      // Often when we fail to create an EGL surface it is because the Java
-      // Surface we have been provided is invalid. Therefore the on the first
-      // occurence we don't raise a WebRenderError and instead just return
-      // failure. This allows the widget a chance to request a new Java
-      // Surface. On subsequent failures, raising the WebRenderError will
-      // result in the compositor being recreated, falling back through
-      // webrender configurations, and eventually crashing if we still do not
-      // succeed.
-      if (!mHandlingNewSurfaceError) {
-        mHandlingNewSurfaceError = true;
-      } else {
-        RenderThread::Get()->HandleWebRenderError(WebRenderError::NEW_SURFACE);
-      }
-      return false;
-    }
-    mHandlingNewSurfaceError = false;
-
-    gl::GLContextEGL::Cast(gl())->SetEGLSurfaceOverride(mEGLSurface);
-  } else if (kIsLinux) {
 #ifdef MOZ_X11
-    if (widget::GdkIsX11Display()) {
-      DestroyEGLSurface();
-      mEGLSurface = CreateEGLSurface();
-      if (mEGLSurface != EGL_NO_SURFACE) {
-        // We have a new EGL surface, which on wayland needs to be configured
-        // for non-blocking buffer swaps. We need MakeCurrent() to set our
-        // current EGL context before we call eglSwapInterval, which is why we
-        // do it here rather than where the surface was created.
-        const auto& gle = gl::GLContextEGL::Cast(gl());
-        const auto& egl = gle->mEgl;
-        MakeCurrent();
+  if (widget::GdkIsX11Display()) {
+    DestroyEGLSurface();
+    mEGLSurface = CreateEGLSurface();
+    if (mEGLSurface != EGL_NO_SURFACE) {
+      // We have a new EGL surface, which on wayland needs to be configured
+      // for non-blocking buffer swaps. We need MakeCurrent() to set our
+      // current EGL context before we call eglSwapInterval, which is why we
+      // do it here rather than where the surface was created.
+      const auto& gle = gl::GLContextEGL::Cast(gl());
+      const auto& egl = gle->mEgl;
+      MakeCurrent();
 
-        const int interval = gfx::gfxVars::SwapIntervalEGL() ? 1 : 0;
-        egl->fSwapInterval(interval);
-      } else {
-        RenderThread::Get()->HandleWebRenderError(WebRenderError::NEW_SURFACE);
-        return false;
-      }
+      const int interval = gfx::gfxVars::SwapIntervalEGL() ? 1 : 0;
+      egl->fSwapInterval(interval);
+    } else {
+      RenderThread::Get()->HandleWebRenderError(WebRenderError::NEW_SURFACE);
+      return false;
     }
-#endif
   }
+#endif
   return true;
 }
 
@@ -282,34 +198,6 @@ void RenderCompositorEGL::DestroyEGLSurface() {
     gl::GLContextEGL::DestroySurface(*egl, mEGLSurface);
     mEGLSurface = nullptr;
   }
-}
-
-void RenderCompositorEGL::MaybeWaitingForPendingReadFence(
-    RenderTextureHost* aTexture) {
-  if (!aTexture || !aTexture->AsRenderAndroidImageReaderImageTextureHost()) {
-    return;
-  }
-  mWaitingForPendingReadFence.emplace_back(aTexture);
-}
-
-RefPtr<layers::Fence> RenderCompositorEGL::GetAndResetReadFence() {
-#ifdef MOZ_WIDGET_ANDROID
-  if (mReleaseFence && !mWaitingForPendingReadFence.empty()) {
-    auto* fileFence = mReleaseFence->AsFenceFileHandle();
-    MOZ_ASSERT(fileFence);
-
-    for (auto& textureHost : mWaitingForPendingReadFence) {
-      auto fence = fileFence->DuplicateFileHandle();
-      textureHost->SetReadFenceFd(std::move(fence));
-    }
-  }
-  mWaitingForPendingReadFence.clear();
-
-  MOZ_ASSERT(!layers::AndroidHardwareBufferManager::Get() || mReleaseFence);
-  return mReleaseFence.forget();
-#else
-  return nullptr;
-#endif
 }
 
 LayoutDeviceIntSize RenderCompositorEGL::GetBufferSize() {
@@ -366,17 +254,5 @@ void RenderCompositorEGL::SetBufferDamageRegion(const wr::DeviceIntRect* aRects,
     }
   }
 }
-
-#ifdef MOZ_WIDGET_ANDROID
-bool RenderCompositorEGL::CaptureScreenPixels(
-    const gfx::IntRect& aSourceRect,
-    layers::AndroidHardwareBuffer* aHardwareBuffer) {
-  return CaptureScreenPixelsFromGL(
-      gl::GLContextEGL::Cast(mGL), aSourceRect, GetBufferSize(),
-      SurfaceOriginIsTopLeft() ? gl::OriginPos::TopLeft
-                               : gl::OriginPos::BottomLeft,
-      aHardwareBuffer);
-}
-#endif
 
 }  // namespace mozilla::wr

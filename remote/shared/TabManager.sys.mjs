@@ -5,9 +5,7 @@
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  AppInfo: "chrome://remote/content/shared/AppInfo.sys.mjs",
   EventPromise: "chrome://remote/content/shared/Sync.sys.mjs",
-  MobileTabBrowser: "chrome://remote/content/shared/MobileTabBrowser.sys.mjs",
   UserContextManager:
     "chrome://remote/content/shared/UserContextManager.sys.mjs",
   windowManager: "chrome://remote/content/shared/WindowManager.sys.mjs",
@@ -87,17 +85,7 @@ class TabManagerClass {
    *     Tab browser or `null` if it's not a browser window.
    */
   getTabBrowser(win) {
-    if (!win) {
-      return null;
-    }
-
-    if (lazy.AppInfo.isAndroid) {
-      return new lazy.MobileTabBrowser(win);
-    } else if (lazy.AppInfo.isFirefox) {
-      return win.gBrowser;
-    }
-
-    return null;
+    return win?.gBrowser ?? null;
   }
 
   /**
@@ -208,9 +196,6 @@ class TabManagerClass {
   }
 
   getWindowForTab(tab) {
-    // This works both with Firefox Desktop and Mobile.
-    // Other accessors (eg `.documentGlobal` or `.browser.documentGlobal`) fail
-    // on one of the platforms.
     return tab.linkedBrowser.documentGlobal;
   }
 
@@ -292,7 +277,7 @@ class TabManagerClass {
   }
 
   supportsTabs() {
-    return lazy.AppInfo.isAndroid || lazy.AppInfo.isFirefox;
+    return true;
   }
 }
 

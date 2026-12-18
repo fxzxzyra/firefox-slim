@@ -162,6 +162,3 @@ with Files("docs/**"):
     SCHEDULES.exclusive = ["docs"]
 
 include("/ipc/chromium/chromium-config.mozbuild")
-
-if CONFIG["MOZ_SERVICES_SYNC"]:
-    EXTRA_JS_MODULES += ["ExtensionStorageSyncKinto.sys.mjs"]

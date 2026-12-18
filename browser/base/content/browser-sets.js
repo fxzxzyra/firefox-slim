@@ -7,14 +7,8 @@ document.addEventListener(
   () => {
     const lazy = {};
     ChromeUtils.defineESModuleGetters(lazy, {
-#ifdef MOZ_ML
-      TranslationsParent: "resource://gre/actors/TranslationsParent.sys.mjs",
-#endif
-      AIWindowUI:
-        "moz-src:///browser/components/aiwindow/ui/modules/AIWindowUI.sys.mjs",
       ContainerCreationPanel:
         "chrome://browser/content/usercontext/ContainerCreationPanel.mjs",
-      Referrals: "moz-src:///browser/components/referrals/Referrals.sys.mjs",
     });
 
     // <commandset id="mainCommandSet"> defined in browser-sets.inc.xhtml
@@ -24,15 +18,8 @@ document.addEventListener(
       .addEventListener("command", event => {
         switch (event.target.id) {
           case "cmd_newNavigator":
-            if (AppConstants.MOZ_ML && AIWindow.isDefaultWindow) {
-              AIWindow.launchWindow(
-                gBrowser?.selectedBrowser,
-                true,
-                "keyboard_shortcut"
-              );
-            } else {
-              OpenBrowserWindow();
-            }
+            OpenBrowserWindow();
+
             break;
           case "cmd_handleBackspace":
             BrowserCommands.handleBackspace();
@@ -150,26 +137,7 @@ document.addEventListener(
           case "cmd_findSelection":
             gLazyFindCommand("onFindSelectionCommand");
             break;
-#ifdef MOZ_ML
-          case "cmd_translate":
-            FullPageTranslationsPanel.open(event);
-            break;
-          case "cmd_openAboutTranslations":
-            lazy.TranslationsParent.openAboutTranslationsPage({
-              browserWindow: window,
-              targetLanguage: "derive",
-            }).catch(console.error);
-            break;
-#endif
-#ifdef MOZ_PDFJS
-          case "cmd_editPDF":
-            switchToTabHavingURI("about:pdf", true);
-            break;
-#endif
           case "cmd_openReferrals":
-            if (AppConstants.MOZ_REFERRALS) {
-              lazy.Referrals.openReferralsTab(window, "app_menu");
-            }
             break;
           case "Browser:AddBookmarkAs":
             PlacesCommandHook.bookmarkPage();
@@ -315,9 +283,6 @@ document.addEventListener(
             OpenBrowserWindow({ aiWindow: false });
             break;
           case "Tools:AIWindow":
-            if (AppConstants.MOZ_ML) {
-              AIWindow.launchWindow(gBrowser?.selectedBrowser, true, "menu");
-            }
             break;
           case "Tools:ChatsHistory":
             FirefoxViewHandler.openTab("chats");
@@ -394,32 +359,7 @@ document.addEventListener(
         case "viewBookmarksToolbarKb":
           BookmarkingUI.toggleBookmarksToolbar("shortcut");
           break;
-        case "viewGenaiChatSidebarKb": {
-          if (!AppConstants.MOZ_ML) {
-            break;
-          }
-          const currentURI = window.gBrowser.selectedBrowser.currentURI;
-          const isSmartWindowFullPageMode =
-            AIWindow.isAIWindowContentPage(currentURI);
-          if (
-            AIWindow.isAIWindowActive(window) &&
-            !isSmartWindowFullPageMode
-          ) {
-            lazy.AIWindowUI.toggleSidebar(window);
-            break;
-          }
 
-          const pref = "browser.ml.chat.enabled";
-          const enabled = Services.prefs.getBoolPref(pref);
-          Glean.genaiChatbot.keyboardShortcut.record({
-            enabled,
-            sidebar: SidebarController.currentID,
-          });
-          if (enabled) {
-            SidebarController.toggle("viewGenaiChatSidebar");
-          }
-          break;
-        }
         case "toggleSidebarKb":
           if (SIDEBAR_REVAMP_ENABLED) {
             SidebarController.handleToolbarButtonClick().then(() => {

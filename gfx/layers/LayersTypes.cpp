@@ -9,11 +9,6 @@
 #include "mozilla/gfx/gfxVars.h"
 #include "nsPrintfCString.h"
 
-#ifdef XP_WIN
-#  include "gfxConfig.h"
-#  include "mozilla/StaticPrefs_gfx.h"
-#endif
-
 namespace mozilla {
 namespace layers {
 
@@ -31,12 +26,6 @@ const char* GetLayersBackendName(LayersBackend aBackend) {
       return "none";
     case LayersBackend::LAYERS_WR:
       if (gfx::gfxVars::UseSoftwareWebRender()) {
-#ifdef XP_WIN
-        if (gfx::gfxVars::AllowSoftwareWebRenderD3D11() &&
-            gfx::gfxConfig::IsEnabled(gfx::Feature::D3D11_COMPOSITING)) {
-          return "webrender_software_d3d11";
-        }
-#endif
         return "webrender_software";
       }
       return "webrender";
@@ -94,23 +83,6 @@ CompositeProcessFencesHolderId CompositeProcessFencesHolderId::GetNext() {
 
   static std::atomic<uint64_t> sCounter = 0;
   return CompositeProcessFencesHolderId{++sCounter};
-}
-
-/* static */
-GpuProcessAndroidImageReaderId GpuProcessAndroidImageReaderId::GetNext() {
-  if (!XRE_IsGPUProcess()) {
-    MOZ_ASSERT_UNREACHABLE("unexpected to be called");
-    return GpuProcessAndroidImageReaderId{};
-  }
-
-  static std::atomic<uint64_t> sCounter = 0;
-  return GpuProcessAndroidImageReaderId{++sCounter};
-}
-
-/* static */
-AndroidMediaCodecFrameId AndroidMediaCodecFrameId::GetNext() {
-  static std::atomic<uint64_t> sCounter = 0;
-  return AndroidMediaCodecFrameId{++sCounter};
 }
 
 std::ostream& operator<<(std::ostream& os, ScrollDirection aDirection) {

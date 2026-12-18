@@ -3,17 +3,6 @@
 
 "use strict";
 
-add_setup(async () => {
-  // New tab preloading breaks BrowserTestUtils.waitForNewTab.
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.newtab.preload", false]],
-  });
-
-  registerCleanupFunction(async () => {
-    await SpecialPowers.popPrefEnv();
-  });
-});
-
 add_task(
   async function test_browser_remains_open_after_closing_last_profiles_tab() {
     if (!AppConstants.MOZ_SELECTABLE_PROFILES) {

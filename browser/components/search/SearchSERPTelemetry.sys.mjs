@@ -390,10 +390,6 @@ class TelemetryHandler {
     this.#browserContentSourceMap.set(browser, source);
   }
 
-  // _browserNewtabSessionMap is a map of the newtab session id for particular
-  // browsers.
-  _browserNewtabSessionMap = new WeakMap();
-
   constructor() {
     this._contentHandler = new ContentHandler({
       findItemForBrowser: this.findItemForBrowser.bind(this),
@@ -505,19 +501,6 @@ class TelemetryHandler {
   }
 
   /**
-   * Records the newtab source for particular browsers, in case it needs
-   * to be associated with a SERP.
-   *
-   * @param {MozBrowser} browser
-   *   The browser where the search originated.
-   * @param {string} newtabSessionId
-   *    The sessionId of the newtab session the search originated from.
-   */
-  recordBrowserNewtabSession(browser, newtabSessionId) {
-    this._browserNewtabSessionMap.set(browser, newtabSessionId);
-  }
-
-  /**
    * Helper function for recording the reason for a Glean abandonment event.
    *
    * @param {string} impressionId
@@ -551,7 +534,6 @@ class TelemetryHandler {
       return;
     }
 
-    this._browserNewtabSessionMap.delete(event.target.linkedBrowser);
     this.stopTrackingBrowser(
       event.target.linkedBrowser,
       SearchSERPTelemetryUtils.ABANDONMENTS.TAB_CLOSE
@@ -691,7 +673,7 @@ class TelemetryHandler {
     }
     let info = this._checkURLForSerpMatch(url);
     if (!info) {
-      this._browserNewtabSessionMap.delete(browser);
+
       this.stopTrackingBrowser(browser);
       return;
     }
@@ -705,13 +687,6 @@ class TelemetryHandler {
     } else if (this._browserSourceMap.has(browser)) {
       source = this._browserSourceMap.get(browser);
       this._browserSourceMap.delete(browser);
-    }
-
-    let newtabSessionId;
-    if (this._browserNewtabSessionMap.has(browser)) {
-      newtabSessionId = this._browserNewtabSessionMap.get(browser);
-      // We leave the newtabSessionId in the map for this browser
-      // until we stop loading SERP pages or the tab is closed.
     }
 
     // Generate metadata for the SERP impression.
@@ -751,7 +726,7 @@ class TelemetryHandler {
       });
       item.count++;
       item.source = source;
-      item.newtabSessionId = newtabSessionId;
+
     } else {
       item = {
         browserTelemetryStateMap: new WeakMap().set(browser, {
@@ -774,7 +749,7 @@ class TelemetryHandler {
         info,
         count: 1,
         source,
-        newtabSessionId,
+
         majorVersion: parseInt(Services.appinfo.version),
         channel: lazy.SearchUtils.MODIFIED_APP_CHANNEL,
         region: lazy.Region.home,
@@ -1752,15 +1727,6 @@ class ContentHandler {
           ].add(1);
         }
         wrappedChannel._adClickRecorded = true;
-        if (item.newtabSessionId) {
-          Glean.newtabSearchAd.click.record({
-            newtab_visit_id: item.newtabSessionId,
-            search_access_point: item.source,
-            is_follow_on: item.info.type.endsWith("follow-on"),
-            is_tagged: item.info.type.startsWith("tagged"),
-            telemetry_id: item.info.provider,
-          });
-        }
 
         lazy.logConsole.debug("Counting ad click in page for:", {
           source: item.source,
@@ -2037,15 +2003,6 @@ class ContentHandler {
 
     telemetryState.adsReported = true;
 
-    if (item.newtabSessionId) {
-      Glean.newtabSearchAd.impression.record({
-        newtab_visit_id: item.newtabSessionId,
-        search_access_point: item.source,
-        is_follow_on: item.info.type.endsWith("follow-on"),
-        is_tagged: item.info.type.startsWith("tagged"),
-        telemetry_id: item.info.provider,
-      });
-    }
   }
 
   /**

@@ -10,35 +10,15 @@
 #include "mozilla/StaticPrefs_gfx.h"
 #include "mozilla/gfx/Logging.h"
 #include "mozilla/gfx/gfxVars.h"
-#include "mozilla/layers/SyncObject.h"
 #include "mozilla/webrender/RenderCompositorLayerNative.h"
 #include "mozilla/webrender/RenderCompositorLayersSWGL.h"
 #include "mozilla/webrender/RenderCompositorOGL.h"
 #include "mozilla/webrender/RenderCompositorSWGL.h"
 #include "mozilla/widget/CompositorWidget.h"
 
-#ifdef MOZ_WIDGET_ANDROID
-#  include "GLContextEGL.h"
-#  include "ScopedGLHelpers.h"
-#  include "mozilla/ScopeExit.h"
-#  include "mozilla/gfx/2D.h"
-#  include "mozilla/layers/AndroidHardwareBuffer.h"
-#endif
-
-#ifdef XP_WIN
-#  include "mozilla/webrender/RenderCompositorANGLE.h"
-#  include "mozilla/widget/WinCompositorWidget.h"
-#endif
-
-#if defined(MOZ_WIDGET_ANDROID) || defined(MOZ_WIDGET_GTK)
-#  include "mozilla/webrender/RenderCompositorEGL.h"
-#endif
+#include "mozilla/webrender/RenderCompositorEGL.h"
 
 #ifdef MOZ_WAYLAND
-#  include "mozilla/webrender/RenderCompositorNative.h"
-#endif
-
-#ifdef XP_DARWIN
 #  include "mozilla/webrender/RenderCompositorNative.h"
 #endif
 
@@ -215,12 +195,7 @@ UniquePtr<RenderCompositor> RenderCompositor::Create(
   }
 
   if (aWidget->GetCompositorOptions().UseSoftwareWebRender()) {
-#ifdef XP_DARWIN
-    // Mac uses NativeLayerCA
-    if (!gfxPlatform::IsHeadless()) {
-      return RenderCompositorNativeSWGL::Create(aWidget, aError);
-    }
-#elif defined(MOZ_WAYLAND)
+#if defined(MOZ_WAYLAND)
     // Some widgets on Wayland (D&D popups for instance) can't use native
     // compositor due to system limitations.
     if (gfx::gfxVars::UseWebRenderCompositor() &&
@@ -233,21 +208,8 @@ UniquePtr<RenderCompositor> RenderCompositor::Create(
     if (comp) {
       return comp;
     }
-#if defined(MOZ_WIDGET_ANDROID)
-    // On Android, we do not want to fallback from RenderCompositorOGLSWGL to
-    // RenderCompositorSWGL.
-    if (aWidget->GetCompositorOptions().AllowSoftwareWebRenderOGL()) {
-      return nullptr;
-    }
-#endif
     return RenderCompositorSWGL::Create(aWidget, aError);
   }
-
-#ifdef XP_WIN
-  if (gfx::gfxVars::UseWebRenderANGLE()) {
-    return RenderCompositorANGLE::Create(aWidget, aError);
-  }
-#endif
 
 #if defined(MOZ_WAYLAND)
   if (gfx::gfxVars::UseWebRenderCompositor() &&
@@ -260,33 +222,13 @@ UniquePtr<RenderCompositor> RenderCompositor::Create(
   }
 #endif
 
-#if defined(MOZ_WIDGET_ANDROID) || defined(MOZ_WIDGET_GTK)
   UniquePtr<RenderCompositor> eglCompositor =
       RenderCompositorEGL::Create(aWidget, aError);
   if (eglCompositor) {
     return eglCompositor;
   }
-#endif
 
-#if defined(MOZ_WIDGET_ANDROID)
-  // RenderCompositorOGL is not used on android
-  return nullptr;
-#elif defined(XP_DARWIN)
-  if (gfx::gfxVars::UseWebRenderCompositor() &&
-      aWidget->GetCompositorOptions().AllowNativeCompositor()) {
-    if (StaticPrefs::gfx_webrender_layer_compositor()) {
-      UniquePtr<RenderCompositor> compositor =
-          RenderCompositorLayerNativeOGL::Create(aWidget, aError);
-      if (compositor) {
-        return compositor;
-      }
-    }
-  }
-  // Mac uses NativeLayerCA
-  return RenderCompositorNativeOGL::Create(aWidget, aError);
-#else
   return RenderCompositorOGL::Create(aWidget, aError);
-#endif
 }
 
 RenderCompositor::RenderCompositor(
@@ -306,15 +248,7 @@ void RenderCompositor::GetCompositorCapabilities(
   }
 }
 
-void RenderCompositor::GetWindowVisibility(WindowVisibility* aVisibility) {
-#ifdef XP_WIN
-  auto* widget = mWidget->AsWindows();
-  if (!widget) {
-    return;
-  }
-  aVisibility->is_fully_occluded = widget->GetWindowIsFullyOccluded();
-#endif
-}
+void RenderCompositor::GetWindowVisibility(WindowVisibility* aVisibility) {}
 
 void RenderCompositor::GetWindowProperties(WindowProperties* aProperties) {
   aProperties->is_opaque = true;
@@ -346,110 +280,5 @@ gfx::DeviceResetReason RenderCompositor::IsContextLost(bool aForce) {
   }
   return gfx::DeviceResetReason::OTHER;
 }
-
-#ifdef MOZ_WIDGET_ANDROID
-/* static */
-bool RenderCompositor::CaptureScreenPixelsFromGL(
-    gl::GLContextEGL* aGL, const gfx::IntRect& aSourceRect,
-    const LayoutDeviceIntSize& aFramebufferSize,
-    gl::OriginPos aFramebufferOrigin,
-    layers::AndroidHardwareBuffer* aHardwareBuffer) {
-  const auto& egl = aGL->mEgl;
-  const bool needsYFlip = aFramebufferOrigin != gl::OriginPos::TopLeft;
-  gl::ScopedBindFramebuffer scopedBind(aGL);
-
-  const bool canBlit =
-      aGL->IsSupported(gl::GLFeature::framebuffer_blit) &&
-      aGL->IsExtensionSupported(gl::GLContext::OES_EGL_image) &&
-      egl->IsExtensionSupported(gl::EGLExtension::KHR_fence_sync) &&
-      egl->IsExtensionSupported(gl::EGLExtension::ANDROID_native_fence_sync);
-
-  if (!canBlit) {
-    // Fallback path for devices which cannot blit directly to the hardware
-    // buffer. Use glReadPixels to read the source rect into a buffer, then draw
-    // into the CPU-mapped hardware buffer, flipping and scaling as required.
-    const int bpp = gfx::BytesPerPixel(aHardwareBuffer->mFormat);
-    const RefPtr<gfx::DataSourceSurface> surface =
-        gfx::Factory::CreateDataSourceSurfaceWithStride(
-            aSourceRect.Size(), gfx::SurfaceFormat::R8G8B8A8,
-            aSourceRect.width * bpp);
-    if (!surface) {
-      return false;
-    }
-    {
-      const gfx::DataSourceSurface::ScopedMap map(
-          surface, gfx::DataSourceSurface::WRITE);
-      if (!map.IsMapped()) {
-        return false;
-      }
-      aGL->BindReadFB(0);
-      const int srcY = needsYFlip ? aFramebufferSize.height - aSourceRect.y -
-                                        aSourceRect.height
-                                  : aSourceRect.y;
-      aGL->fReadPixels(aSourceRect.x, srcY, aSourceRect.width,
-                       aSourceRect.height, LOCAL_GL_RGBA,
-                       LOCAL_GL_UNSIGNED_BYTE, map.GetData());
-    }
-
-    uint8_t* destBuf = nullptr;
-    if (aHardwareBuffer->Lock(AHARDWAREBUFFER_USAGE_CPU_WRITE_OFTEN, nullptr,
-                              reinterpret_cast<void**>(&destBuf))) {
-      return false;
-    }
-    const auto hardwareBufferUnlock =
-        MakeScopeExit([&]() { aHardwareBuffer->Unlock(); });
-    const RefPtr<gfx::DrawTarget> dt = gfx::Factory::CreateDrawTargetForData(
-        gfx::BackendType::SKIA, destBuf, aHardwareBuffer->mSize,
-        aHardwareBuffer->mStride * bpp, aHardwareBuffer->mFormat);
-    if (!dt) {
-      return false;
-    }
-    if (needsYFlip) {
-      dt->SetTransform(
-          gfx::Matrix::Scaling(1.0, -1.0) *
-          gfx::Matrix::Translation(0, aHardwareBuffer->mSize.height));
-    }
-    dt->DrawSurface(surface, gfx::Rect({}, gfx::Size(aHardwareBuffer->mSize)),
-                    gfx::Rect({}, gfx::Size(aSourceRect.Size())),
-                    gfx::DrawSurfaceOptions(gfx::SamplingFilter::LINEAR),
-                    gfx::DrawOptions(1.0f, gfx::CompositionOp::OP_SOURCE));
-    return true;
-  }
-
-  // Attach the hardware buffer to a framebuffer, then blit the source rect to
-  // it from the main framebuffer, flipping and scaling as required.
-  gl::ScopedEGLImageForAndroidHardwareBuffer eglImage(aGL, aHardwareBuffer);
-  if (eglImage.Image() == EGL_NO_IMAGE) {
-    return false;
-  }
-  gl::ScopedRenderbuffer rb(aGL);
-  aGL->fBindRenderbuffer(LOCAL_GL_RENDERBUFFER, rb);
-  aGL->fEGLImageTargetRenderbufferStorage(LOCAL_GL_RENDERBUFFER, eglImage);
-  gl::ScopedFramebufferForRenderbuffer fb(aGL, rb);
-
-  const auto srcRect =
-      needsYFlip
-          ? gfx::IntRect(aSourceRect.x, aFramebufferSize.height - aSourceRect.y,
-                         aSourceRect.width, -aSourceRect.height)
-          : aSourceRect;
-  const auto destRect = gfx::IntRect({}, aHardwareBuffer->mSize);
-  aGL->BindReadFB(0);
-  aGL->BindDrawFB(fb.FB());
-  aGL->fBlitFramebuffer(srcRect.x, srcRect.y, srcRect.XMost(), srcRect.YMost(),
-                        destRect.x, destRect.y, destRect.XMost(),
-                        destRect.YMost(), LOCAL_GL_COLOR_BUFFER_BIT,
-                        LOCAL_GL_LINEAR);
-
-  if (EGLSync sync =
-          egl->fCreateSyncKHR(LOCAL_EGL_SYNC_NATIVE_FENCE_ANDROID, nullptr)) {
-    auto fence = UniqueFileHandle(egl->fDupNativeFenceFDANDROID(sync));
-    if (fence) {
-      aHardwareBuffer->SetAcquireFence(std::move(fence));
-    }
-    egl->fDestroySync(sync);
-  }
-  return true;
-}
-#endif
 
 }  // namespace mozilla::wr

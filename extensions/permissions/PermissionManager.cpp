@@ -5,9 +5,7 @@
 #include "ErrorList.h"
 #include "mozilla/AbstractThread.h"
 #include "mozilla/AppShutdown.h"
-#ifdef MOZ_BACKGROUNDTASKS
-#  include "mozilla/BackgroundTasks.h"
-#endif
+#include "mozilla/BackgroundTasks.h"
 #include "mozilla/BasePrincipal.h"
 #include "mozilla/ClearOnShutdown.h"
 #include "mozilla/Components.h"

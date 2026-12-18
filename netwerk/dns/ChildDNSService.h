@@ -30,28 +30,25 @@ class ChildDNSService final : public DNSServiceBase, public nsPIDNSService {
 
   void NotifyRequestDone(DNSRequestSender* aDnsRequest);
 
-  void SetTRRDomain(const nsACString& aTRRDomain);
-  void SetTRRModeInChild(nsIDNSService::ResolverMode mode,
-                         nsIDNSService::ResolverMode modeFromPref);
 
  private:
   virtual ~ChildDNSService() = default;
 
   void MOZ_ALWAYS_INLINE GetDNSRecordHashKey(
-      const nsACString& aHost, const nsACString& aTrrServer, int32_t aPort,
-      uint16_t aType, const OriginAttributes& aOriginAttributes,
+      const nsACString& aHost, int32_t aPort, uint16_t aType,
+      const OriginAttributes& aOriginAttributes,
       nsIDNSService::DNSFlags aFlags, uintptr_t aListenerAddr,
       nsACString& aHashKey);
   nsresult AsyncResolveInternal(const nsACString& hostname, uint16_t type,
                                 nsIDNSService::DNSFlags flags,
-                                nsIDNSAdditionalInfo* aInfo,
+                                int32_t aPort,
                                 nsIDNSListener* listener,
                                 nsIEventTarget* target_,
                                 const OriginAttributes& aOriginAttributes,
                                 nsICancelable** result);
   nsresult CancelAsyncResolveInternal(
       const nsACString& aHostname, uint16_t aType,
-      nsIDNSService::DNSFlags aFlags, nsIDNSAdditionalInfo* aInfo,
+      nsIDNSService::DNSFlags aFlags, int32_t aPort,
       nsIDNSListener* aListener, nsresult aReason,
       const OriginAttributes& aOriginAttributes);
 
@@ -60,10 +57,7 @@ class ChildDNSService final : public DNSServiceBase, public nsPIDNSService {
       mPendingRequests MOZ_GUARDED_BY(mPendingRequestsLock);
   Mutex mPendingRequestsLock{"DNSPendingRequestsLock"};
 
-  nsCString mTRRDomain;
-  // Only set in the content process.
-  nsIDNSService::ResolverMode mTRRMode =
-      nsIDNSService::ResolverMode::MODE_NATIVEONLY;
+
 };
 
 }  // namespace net

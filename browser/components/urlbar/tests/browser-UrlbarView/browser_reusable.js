@@ -5,11 +5,6 @@
 
 // Tests that the elements for results are reusable.
 
-ChromeUtils.defineESModuleGetters(this, {
-  UrlbarProviderQuickSuggest:
-    "moz-src:///browser/components/urlbar/UrlbarProviderQuickSuggest.sys.mjs",
-});
-
 const SIMPLE_GET_VIEW_TEMPLATE = () => {
   return {
     children: [
@@ -569,104 +564,6 @@ add_task(async function dynamic_template() {
           }),
         ],
         getViewTemplate: result => result.payload.template,
-        getViewUpdate: SIMPLE_GET_VIEW_UPDATE,
-      }),
-      expectedReused,
-    });
-  }
-});
-
-add_task(async function quickSuggest_suggestionType() {
-  const TEST_DATA = [
-    {
-      first: "same_type",
-      second: "same_type",
-      expectedReused: true,
-    },
-    {
-      first: "first_type",
-      second: "second_type",
-      expectedReused: false,
-    },
-  ];
-
-  for (let { first, second, expectedReused } of TEST_DATA) {
-    await doTest({
-      firstProvider: new UrlbarTestUtils.TestProvider({
-        name: UrlbarProviderQuickSuggest.name,
-        results: [
-          makeDynamicResult({
-            payload: {
-              dynamicType: "testDynamic",
-              suggestionType: first,
-              value: "first provider",
-            },
-          }),
-        ],
-        getViewTemplate: SIMPLE_GET_VIEW_TEMPLATE,
-        getViewUpdate: SIMPLE_GET_VIEW_UPDATE,
-      }),
-      secondProvider: new UrlbarTestUtils.TestProvider({
-        name: UrlbarProviderQuickSuggest.name,
-        results: [
-          makeDynamicResult({
-            payload: {
-              dynamicType: "testDynamic",
-              suggestionType: second,
-              value: "second provider",
-            },
-          }),
-        ],
-        getViewTemplate: SIMPLE_GET_VIEW_TEMPLATE,
-        getViewUpdate: SIMPLE_GET_VIEW_UPDATE,
-      }),
-      expectedReused,
-    });
-  }
-});
-
-add_task(async function quickSuggest_items() {
-  const TEST_DATA = [
-    {
-      first: [1, 2],
-      second: ["one", "two"],
-      expectedReused: true,
-    },
-    {
-      first: [1, 2],
-      second: ["one", "two", "three"],
-      expectedReused: false,
-    },
-  ];
-
-  for (let { first, second, expectedReused } of TEST_DATA) {
-    await doTest({
-      firstProvider: new UrlbarTestUtils.TestProvider({
-        name: UrlbarProviderQuickSuggest.name,
-        results: [
-          makeDynamicResult({
-            payload: {
-              dynamicType: "testDynamic",
-              items: first,
-              value: "first provider",
-            },
-          }),
-        ],
-        getViewTemplate: SIMPLE_GET_VIEW_TEMPLATE,
-        getViewUpdate: SIMPLE_GET_VIEW_UPDATE,
-      }),
-      secondProvider: new UrlbarTestUtils.TestProvider({
-        name: UrlbarProviderQuickSuggest.name,
-        results: [
-          makeDynamicResult({
-            payload: {
-              dynamicType: "testDynamic",
-              items: second,
-              value: "second provider",
-            },
-          }),
-        ],
-        getViewTemplate: SIMPLE_GET_VIEW_TEMPLATE,
         getViewUpdate: SIMPLE_GET_VIEW_UPDATE,
       }),
       expectedReused,

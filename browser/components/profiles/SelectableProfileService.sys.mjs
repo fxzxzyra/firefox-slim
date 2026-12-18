@@ -24,7 +24,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   ClientID: "resource://gre/modules/ClientID.sys.mjs",
   LightweightThemeManager:
     "resource://gre/modules/LightweightThemeManager.sys.mjs",
-  CryptoUtils: "moz-src:///services/crypto/modules/utils.sys.mjs",
+
   DownloadPaths: "resource://gre/modules/DownloadPaths.sys.mjs",
   EveryWindow: "resource:///modules/EveryWindow.sys.mjs",
   ExperimentAPI: "resource://nimbus/ExperimentAPI.sys.mjs",
@@ -33,8 +33,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
   TelemetryUtils: "resource://gre/modules/TelemetryUtils.sys.mjs",
-  PushNotificationHelper:
-    "resource://gre/modules/PushNotificationHelper.sys.mjs",
 });
 
 ChromeUtils.defineLazyGetter(lazy, "profilesLocalization", () => {
@@ -366,9 +364,7 @@ class SelectableProfileServiceClass extends EventEmitter {
   static permanentSharedPrefs = [
     "app.shield.optoutstudies.enabled",
     "browser.crashReports.unsubmittedCheck.autoSubmit2",
-    ...(AppConstants.MOZ_ADDON_RECOMMENDATIONS
-      ? ["browser.discovery.enabled"]
-      : []),
+    ...[],
     "browser.shell.checkDefaultBrowser",
     // Profiles on one install share a taskbar button, so whether the custom
     // icon feature works is a property of the install, not of the profile.
@@ -1461,14 +1457,9 @@ class SelectableProfileServiceClass extends EventEmitter {
    * @returns {string} The path for the given profile
    */
   async createProfileDirs(aProfileName) {
-    const salt = btoa(
-      lazy.CryptoUtils.generateRandomBytesLegacy(
-        PROFILES_CRYPTO_SALT_LENGTH_BYTES
-      )
-    );
-    // Sometimes the string from CryptoUtils.generateRandomBytesLegacy will
-    // contain non-word characters that we don't want to include in the profile
-    // directory name. So we match only word characters for the directory name.
+    const salt = crypto
+      .getRandomValues(new Uint8Array(PROFILES_CRYPTO_SALT_LENGTH_BYTES))
+      .toBase64();
     const safeSalt = salt.match(/\w/g).join("").slice(0, 8);
 
     const profileDir = lazy.DownloadPaths.sanitize(
@@ -1742,11 +1733,6 @@ class SelectableProfileServiceClass extends EventEmitter {
       );
     }
 
-    if (AppConstants.MOZ_PUSH_NOTIFICATION_HELPER) {
-      // The helper has to be stopped before the profile directory is removed
-      await lazy.PushNotificationHelper.stopForProfile(aProfile.path);
-    }
-
     // First attempt to remove the profile's directories. This will attempt to
     // locate the directories and so will throw an exception if the profile is
     // currently in use.
@@ -1781,15 +1767,6 @@ class SelectableProfileServiceClass extends EventEmitter {
     let newDefault = profiles.find(p => p.id !== this.currentProfile.id);
     await this.setDefaultProfileForGroup(newDefault);
 
-    await this.currentProfile.removeDesktopShortcut();
-
-    if (AppConstants.MOZ_PUSH_NOTIFICATION_HELPER) {
-      // The helper has to be stopped before the profile directory is removed
-      await lazy.PushNotificationHelper.stopForProfile(
-        this.currentProfile.path
-      );
-    }
-
     await this.#connection.executeBeforeShutdown(
       "SelectableProfileService: deleteCurrentProfile",
       async db => {
@@ -1823,19 +1800,17 @@ class SelectableProfileServiceClass extends EventEmitter {
       }
     );
 
-    if (AppConstants.MOZ_BACKGROUNDTASKS) {
-      // Schedule deletion of the profile directories.
-      const runner = Cc["@mozilla.org/backgroundtasksrunner;1"].getService(
-        Ci.nsIBackgroundTasksRunner
-      );
-      let rootDir = Services.dirsvc.get("ProfD", Ci.nsIFile);
-      let localDir = Services.dirsvc.get("ProfLD", Ci.nsIFile);
-      runner.runInDetachedProcess("removeProfileFiles", [
-        rootDir.path,
-        localDir.path,
-        180,
-      ]);
-    }
+    // Schedule deletion of the profile directories.
+    const runner = Cc["@mozilla.org/backgroundtasksrunner;1"].getService(
+      Ci.nsIBackgroundTasksRunner
+    );
+    let rootDir = Services.dirsvc.get("ProfD", Ci.nsIFile);
+    let localDir = Services.dirsvc.get("ProfLD", Ci.nsIFile);
+    runner.runInDetachedProcess("removeProfileFiles", [
+      rootDir.path,
+      localDir.path,
+      180,
+    ]);
   }
 
   /**
@@ -2174,7 +2149,9 @@ export class CommandLineHandler {
       let profilesRoot =
         ProfilesDatastoreService.constructor.getDirectory("UAppData");
 
-      let iniPath = PathUtils.join(profilesRoot.path, "profiles.ini");
+      let configRoot =
+        ProfilesDatastoreService.constructor.getDirectory("UAppCfg");
+      let iniPath = PathUtils.join(configRoot.path, "profiles.ini");
 
       let iniData = await IOUtils.readUTF8(iniPath);
 

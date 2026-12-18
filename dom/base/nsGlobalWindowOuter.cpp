@@ -236,16 +236,7 @@
 #  include "mozilla/dom/SpeechSynthesis.h"
 #endif
 
-#ifdef ANDROID
-#  include <android/log.h>
-#endif
-
-#ifdef XP_WIN
-#  include <process.h>
-#  define getpid _getpid
-#else
 #  include <unistd.h>  // for getpid()
-#endif
 
 using namespace mozilla;
 using namespace mozilla::dom;
@@ -528,27 +519,6 @@ class nsOuterWindowProxy : public MaybeCrossOriginObject<js::Wrapper> {
   using MaybeCrossOriginObjectMixins::EnsureHolder;
   bool EnsureHolder(JSContext* cx, JS::Handle<JSObject*> proxy,
                     JS::MutableHandle<JSObject*> holder) const override;
-
-  // Helper method for creating a special "print" method that allows printing
-  // our PDF-viewer documents even if you're not same-origin with them.
-  //
-  // aProxy must be our nsOuterWindowProxy.  It will not be same-compartment
-  // with aCx, since we only use this on the different-origin codepath!
-  //
-  // Can return true without filling in aDesc, which corresponds to not exposing
-  // a "print" method.
-  static bool MaybeGetPDFJSPrintMethod(
-      JSContext* cx, JS::Handle<JSObject*> proxy,
-      JS::MutableHandle<Maybe<JS::PropertyDescriptor>> desc);
-
-  // The actual "print" method we use for the PDFJS case.
-  static bool PDFJSPrintMethod(JSContext* cx, unsigned argc, JS::Value* vp);
-
-  // Helper method to get the pre-PDF-viewer-messing-with-it principal from an
-  // inner window.  Will return null if this is not a PDF-viewer inner or if the
-  // principal could not be found for some reason.
-  static already_AddRefed<nsIPrincipal> GetNoPDFJSPrincipal(
-      nsGlobalWindowInner* inner);
 };
 
 const char* nsOuterWindowProxy::className(JSContext* cx,
@@ -638,13 +608,6 @@ bool nsOuterWindowProxy::getOwnPropertyDescriptor(
         return false;
       }
 
-#if 0
-      // See https://github.com/tc39/ecma262/issues/672 for more information.
-      if (desc.isSome() &&
-          !IsNonConfigurableReadonlyPrimitiveGlobalProp(cx, id)) {
-        (*desc).setConfigurable(true);
-      }
-#endif
     }
 
     // Now wrap our descriptor back into the Realm that asked for it.
@@ -659,19 +622,6 @@ bool nsOuterWindowProxy::getOwnPropertyDescriptor(
   // Step 5
   if (desc.isSome()) {
     return true;
-  }
-
-  // Non-spec step for the PDF viewer's window.print().  This comes before we
-  // check for named subframes, because in the same-origin case print() would
-  // shadow those.
-  if (id == GetJSIDByIndex(cx, XPCJSContext::IDX_PRINT)) {
-    if (!MaybeGetPDFJSPrintMethod(cx, proxy, desc)) {
-      return false;
-    }
-
-    if (desc.isSome()) {
-      return true;
-    }
   }
 
   // Step 6 -- check for named subframes.
@@ -756,17 +706,6 @@ bool nsOuterWindowProxy::definePropertySameOrigin(
     }
   }
 
-#if 0
-  // See https://github.com/tc39/ecma262/issues/672 for more information.
-  if (desc.hasConfigurable() && !desc.configurable() &&
-      !IsNonConfigurableReadonlyPrimitiveGlobalProp(cx, id)) {
-    // Give callers a way to detect that they failed to "really" define a
-    // non-configurable property.
-    result.failCantDefineWindowNonConfigurable();
-    return true;
-  }
-#endif
-
   result.succeed();
   return true;
 }
@@ -811,22 +750,6 @@ bool nsOuterWindowProxy::ownPropertyKeys(
                            &crossOriginProps) ||
       !js::AppendUnique(cx, props, crossOriginProps)) {
     return false;
-  }
-
-  // Add the "print" property if needed.
-  nsGlobalWindowOuter* outer = GetOuterWindow(proxy);
-  nsGlobalWindowInner* inner =
-      nsGlobalWindowInner::Cast(outer->GetCurrentInnerWindow());
-  if (inner) {
-    nsCOMPtr<nsIPrincipal> targetPrincipal = GetNoPDFJSPrincipal(inner);
-    if (targetPrincipal &&
-        nsContentUtils::SubjectPrincipal(cx)->Equals(targetPrincipal)) {
-      JS::RootedVector<jsid> printProp(cx);
-      if (!printProp.append(GetJSIDByIndex(cx, XPCJSContext::IDX_PRINT)) ||
-          !js::AppendUnique(cx, props, printProp)) {
-        return false;
-      }
-    }
   }
 
   return xpc::AppendCrossOriginWhitelistedPropNames(cx, props);
@@ -1113,172 +1036,6 @@ size_t nsOuterWindowProxy::objectMoved(JSObject* obj, JSObject* old) const {
     }
   }
   return 0;
-}
-
-enum { PDFJS_SLOT_CALLEE = 0 };
-
-// static
-bool nsOuterWindowProxy::MaybeGetPDFJSPrintMethod(
-    JSContext* cx, JS::Handle<JSObject*> proxy,
-    JS::MutableHandle<Maybe<JS::PropertyDescriptor>> desc) {
-  MOZ_ASSERT(proxy);
-  MOZ_ASSERT(!desc.isSome());
-
-  nsGlobalWindowOuter* outer = GetOuterWindow(proxy);
-  nsGlobalWindowInner* inner =
-      nsGlobalWindowInner::Cast(outer->GetCurrentInnerWindow());
-  if (!inner) {
-    // No print method to expose.
-    return true;
-  }
-
-  nsCOMPtr<nsIPrincipal> targetPrincipal = GetNoPDFJSPrincipal(inner);
-  if (!targetPrincipal) {
-    // Nothing special to be done.
-    return true;
-  }
-
-  if (!nsContentUtils::SubjectPrincipal(cx)->Equals(targetPrincipal)) {
-    // Not our origin's PDF document.
-    return true;
-  }
-
-  // Get the function we plan to actually call.
-  JS::Rooted<JSObject*> innerObj(cx, inner->GetGlobalJSObject());
-  if (!innerObj) {
-    // Really should not happen, but ok, let's just return.
-    return true;
-  }
-
-  JS::Rooted<JS::Value> targetFunc(cx);
-  {
-    JSAutoRealm ar(cx, innerObj);
-    if (!JS_GetProperty(cx, innerObj, "print", &targetFunc)) {
-      return false;
-    }
-  }
-
-  if (!targetFunc.isObject()) {
-    // Who knows what's going on.  Just return.
-    return true;
-  }
-
-  // The Realm of cx is the realm our caller is in and the realm we
-  // should create our function in.  Note that we can't use the
-  // standard XPConnect function forwarder machinery because our
-  // "this" is cross-origin, so we have to do thus by hand.
-
-  // Make sure targetFunc is wrapped into the right compartment.
-  if (!MaybeWrapValue(cx, &targetFunc)) {
-    return false;
-  }
-
-  JSFunction* fun =
-      js::NewFunctionWithReserved(cx, PDFJSPrintMethod, 0, 0, "print");
-  if (!fun) {
-    return false;
-  }
-
-  JS::Rooted<JSObject*> funObj(cx, JS_GetFunctionObject(fun));
-  js::SetFunctionNativeReserved(funObj, PDFJS_SLOT_CALLEE, targetFunc);
-
-  // { value: <print>, writable: true, enumerable: true, configurable: true }
-  // because that's what it would have been in the same-origin case without
-  // the PDF viewer messing with things.
-  desc.set(Some(JS::PropertyDescriptor::Data(
-      JS::ObjectValue(*funObj),
-      {JS::PropertyAttribute::Configurable, JS::PropertyAttribute::Enumerable,
-       JS::PropertyAttribute::Writable})));
-  return true;
-}
-
-// static
-bool nsOuterWindowProxy::PDFJSPrintMethod(JSContext* cx, unsigned argc,
-                                          JS::Value* vp) {
-  JS::CallArgs args = CallArgsFromVp(argc, vp);
-
-  JS::Rooted<JSObject*> realCallee(
-      cx, &js::GetFunctionNativeReserved(&args.callee(), PDFJS_SLOT_CALLEE)
-               .toObject());
-  // Unchecked unwrap, because we want to extract the thing we really had
-  // before.
-  realCallee = js::UncheckedUnwrap(realCallee);
-
-  JS::Rooted<JS::Value> thisv(cx, args.thisv());
-  if (thisv.isNullOrUndefined()) {
-    // Replace it with the global of our stashed callee, simulating the
-    // global-assuming behavior of DOM methods.
-    JS::Rooted<JSObject*> global(cx, JS::GetNonCCWObjectGlobal(realCallee));
-    if (!MaybeWrapObject(cx, &global)) {
-      return false;
-    }
-    thisv.setObject(*global);
-  } else if (!thisv.isObject()) {
-    return ThrowInvalidThis(cx, args, false, prototypes::id::Window);
-  }
-
-  // We want to do an UncheckedUnwrap here, because we're going to directly
-  // examine the principal of the inner window, if we have an inner window.
-  JS::Rooted<JSObject*> unwrappedObj(cx,
-                                     js::UncheckedUnwrap(&thisv.toObject()));
-  nsGlobalWindowInner* inner = nullptr;
-  {
-    // Do the unwrap in the Realm of the object we're looking at.
-    JSAutoRealm ar(cx, unwrappedObj);
-    UNWRAP_MAYBE_CROSS_ORIGIN_OBJECT(Window, &unwrappedObj, inner, cx);
-  }
-  if (!inner) {
-    return ThrowInvalidThis(cx, args, false, prototypes::id::Window);
-  }
-
-  nsIPrincipal* callerPrincipal = nsContentUtils::SubjectPrincipal(cx);
-  if (!callerPrincipal->SubsumesConsideringDomain(inner->GetPrincipal())) {
-    // Check whether it's a PDF viewer from our origin.
-    nsCOMPtr<nsIPrincipal> pdfPrincipal = GetNoPDFJSPrincipal(inner);
-    if (!pdfPrincipal || !callerPrincipal->Equals(pdfPrincipal)) {
-      // Security error.
-      return ThrowInvalidThis(cx, args, true, prototypes::id::Window);
-    }
-  }
-
-  // Go ahead and enter the Realm of our real callee to call it.  We'll pass it
-  // our "thisv", just in case someone grabs a "print" method off one PDF
-  // document and .call()s it on another one.
-  {
-    JSAutoRealm ar(cx, realCallee);
-    if (!MaybeWrapValue(cx, &thisv)) {
-      return false;
-    }
-
-    // Don't bother passing through the args; they will get ignored anyway.
-
-    if (!JS::Call(cx, thisv, realCallee, JS::HandleValueArray::empty(),
-                  args.rval())) {
-      return false;
-    }
-  }
-
-  // Wrap the return value (not that there should be any!) into the right
-  // compartment.
-  return MaybeWrapValue(cx, args.rval());
-}
-
-// static
-already_AddRefed<nsIPrincipal> nsOuterWindowProxy::GetNoPDFJSPrincipal(
-    nsGlobalWindowInner* inner) {
-  if (!nsContentUtils::IsPDFJS(inner->GetPrincipal())) {
-    return nullptr;
-  }
-
-  if (Document* doc = inner->GetExtantDoc()) {
-    if (nsCOMPtr<nsIPropertyBag2> propBag =
-            do_QueryInterface(doc->GetChannel())) {
-      nsCOMPtr<nsIPrincipal> principal(
-          do_GetProperty(propBag, u"noPDFJSPrincipal"_ns));
-      return principal.forget();
-    }
-  }
-  return nullptr;
 }
 
 const nsOuterWindowProxy nsOuterWindowProxy::singleton;
@@ -3785,18 +3542,7 @@ void nsGlobalWindowOuter::CheckSecurityLeftAndTop(int32_t* aLeft, int32_t* aTop,
       int32_t screenLeft = screen->AvailLeft();
       int32_t screenWidth = screen->AvailWidth();
       int32_t screenHeight = screen->AvailHeight();
-#if defined(XP_MACOSX)
-      /* The mac's coordinate system is different from the assumed Windows'
-         system. It offsets by the height of the menubar so that a window
-         placed at (0,0) will be entirely visible. Unfortunately that
-         correction is made elsewhere (in Widget) and the meaning of
-         the Avail... coordinates is overloaded. Here we allow a window
-         to be placed at (0,0) because it does make sense to do so.
-      */
-      int32_t screenTop = screen->Top();
-#else
       int32_t screenTop = screen->AvailTop();
-#endif
 
       if (aLeft) {
         if (screenLeft + screenWidth < *aLeft + winRect.width)
@@ -4450,9 +4196,7 @@ void nsGlobalWindowOuter::FinishFullscreenChange(bool aIsFullscreen) {
     if (!aIsFullscreen) {
       mFullscreen.reset();
     } else {
-#ifndef XP_MACOSX
       MOZ_ASSERT_UNREACHABLE("Failed to exit fullscreen?");
-#endif
       // Restore fullscreen state with FullscreenReason::ForFullscreenAPI reason
       // in order to make subsequent DOM fullscreen exit request can exit
       // browser fullscreen mode.

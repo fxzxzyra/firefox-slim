@@ -80,7 +80,6 @@ export class PromptCollection {
 
     let originNoSuffix =
       browsingContext.embedderElement?.contentPrincipal.originNoSuffix;
-    const isPDFjs = originNoSuffix === "resource://pdf.js";
     const isProfilePage =
       originNoSuffix === "about:newprofile" ||
       originNoSuffix === "about:editprofile";
@@ -94,22 +93,7 @@ export class PromptCollection {
     };
 
     try {
-      if (isPDFjs) {
-        title = this.stringBundles.dom.GetStringFromName(
-          "OnBeforeUnloadPDFjsTitle"
-        );
-        message = this.stringBundles.dom.GetStringFromName(
-          "OnBeforeUnloadPDFjsMessage"
-        );
-        buttonFlags =
-          Ci.nsIPromptService.BUTTON_POS_0_DEFAULT |
-          (Ci.nsIPrompt.BUTTON_TITLE_SAVE * Ci.nsIPrompt.BUTTON_POS_0) |
-          (Ci.nsIPrompt.BUTTON_TITLE_CANCEL * Ci.nsIPrompt.BUTTON_POS_1) |
-          (Ci.nsIPrompt.BUTTON_TITLE_DONT_SAVE * Ci.nsIPrompt.BUTTON_POS_2);
-        args.useTitle = true;
-        args.headerIconCSSValue =
-          "url('chrome://branding/content/document_pdf.svg')";
-      } else if (isProfilePage) {
+      if (isProfilePage) {
         title = this.stringBundles.dom.GetStringFromName(
           "OnBeforeUnloadAboutNewProfileTitle"
         );
@@ -170,27 +154,7 @@ export class PromptCollection {
     const buttonNumClicked = result
       .QueryInterface(Ci.nsIPropertyBag2)
       .get("buttonNumClicked");
-    if (isPDFjs) {
-      if (buttonNumClicked === 0) {
-        const savePdfPromise = new Promise(resolve => {
-          Services.obs.addObserver(
-            {
-              observe(_aSubject, aTopic) {
-                if (aTopic === "pdfjs:saveComplete") {
-                  Services.obs.removeObserver(this, aTopic);
-                  resolve();
-                }
-              },
-            },
-            "pdfjs:saveComplete"
-          );
-        });
-        const actor = browsingContext.currentWindowGlobal.getActor("PdfJs");
-        actor.sendAsyncMessage("PDFJS:Save");
-        await savePdfPromise;
-      }
-      return buttonNumClicked !== 1;
-    } else if (isProfilePage) {
+    if (isProfilePage) {
       if (buttonNumClicked === 0) {
         Services.prefs.setBoolPref(
           "browser.profiles.profile-name.updated",

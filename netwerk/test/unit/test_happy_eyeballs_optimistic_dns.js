@@ -15,8 +15,7 @@
 // shared host record, and a lookup that lands after it sees the new address. So
 // the revalidated answer is delayed here, which keeps the renewal from
 // completing before Happy Eyeballs has consumed the stale answer and failed on
-// it. TRR_ONLY mode keeps native resolution, which answers 127.0.0.1 for
-// everything in TRR tests, out of the picture as well.
+// it.
 
 var { setTimeout } = ChromeUtils.importESModule(
   "resource://gre/modules/Timer.sys.mjs"
@@ -42,11 +41,12 @@ const STALE_TTL_SECONDS = 1;
 const STALE_WAIT_MS = STALE_TTL_SECONDS * 1000 + 100;
 const FRESH_TTL_SECONDS = 55;
 // How long the revalidated answer is held back. Long enough that a lookup
-// served from the stale entry cannot observe it, and well short of the TRR
-// request timeout in TRR_ONLY mode.
+// served from the stale entry cannot observe it.
 const REVALIDATION_DELAY_MS = 1000;
 
-let trrServer;
+const dnsOverride = Cc["@mozilla.org/network/native-dns-override;1"].getService(
+  Ci.nsINativeDNSResolverOverride
+);
 let server;
 let originURL;
 let originPort;
@@ -70,20 +70,22 @@ function openChan(expectFailure) {
 }
 
 function registerAnswer(addr, ttl, delay) {
-  return trrServer.registerDoHAnswers(HOST, "A", {
-    answers: [{ name: HOST, ttl, type: "A", flush: false, data: addr }],
-    delay,
-  });
+  Services.prefs.setIntPref("network.dnsCacheExpiration", ttl);
+  dnsOverride.clearHostOverride(HOST);
+  dnsOverride.addIPOverride(HOST, addr);
+  for (const type of [
+    Ci.nsINativeDNSResolverOverride.TYPE_IPV4,
+    Ci.nsINativeDNSResolverOverride.TYPE_UNSPEC,
+  ]) {
+    dnsOverride.setLookupDelay(HOST, type, delay);
+  }
 }
 
 add_setup(async function setup() {
-  trr_test_setup();
+  do_get_profile();
 
   Services.prefs.setBoolPref("network.http.happy_eyeballs_enabled", true);
   Services.prefs.setBoolPref("network.socket.attach_mock_network_layer", true);
-  // TRR_ONLY: every answer then comes from the DoH server, which is what lets
-  // the test control when the revalidated one shows up.
-  Services.prefs.setIntPref("network.trr.mode", 3);
 
   let certdb = Cc["@mozilla.org/security/x509certdb;1"].getService(
     Ci.nsIX509CertDB
@@ -91,6 +93,15 @@ add_setup(async function setup() {
   addCertFromFile(certdb, "http2-ca.pem", "CTu,u,u");
 
   server = new NodeHTTP2Server();
+  registerCleanupFunction(async () => {
+    Services.prefs.clearUserPref("network.http.happy_eyeballs_enabled");
+    Services.prefs.clearUserPref("network.socket.attach_mock_network_layer");
+    Services.prefs.clearUserPref("network.dnsCacheExpiration");
+    dnsOverride.clearOverrides();
+    Services.dns.clearCache();
+    mockController.clearBlockedTCPConnect();
+    await server.stop();
+  });
   await server.start(0, [HOST]);
   originPort = server.port();
   originURL = `https://${HOST}:${originPort}/`;
@@ -99,43 +110,16 @@ add_setup(async function setup() {
     resp.end("ok");
   });
 
-  trrServer = new TRRServer();
-  await trrServer.start();
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${trrServer.port()}/dns-query`
-  );
-  // A single address family keeps the stale answer and its revalidation
-  // unambiguous.
-  await trrServer.registerDoHAnswers(HOST, "AAAA", { answers: [] });
-
   mockController.blockTCPConnect(
     mockController.createScriptableNetAddr(STALE_ADDR, originPort)
   );
-
-  registerCleanupFunction(async () => {
-    // Turn TRR off before dropping its URI, so that nothing looks up the
-    // default (non-local) resolver on the way out.
-    Services.prefs.clearUserPref("network.trr.mode");
-    Services.prefs.clearUserPref("network.trr.uri");
-    trr_clear_prefs();
-    Services.prefs.clearUserPref("network.http.happy_eyeballs_enabled");
-    Services.prefs.clearUserPref("network.socket.attach_mock_network_layer");
-    mockController.clearBlockedTCPConnect();
-    try {
-      await trrServer.stop();
-      await server.stop();
-    } catch (e) {
-      info("Error stopping servers: " + e);
-    }
-  });
 });
 
 add_task(async function test_stale_answer_revalidated_and_raced() {
   // Seed the cache with the address that cannot be connected to, driving the
   // request through Happy Eyeballs so the entry is keyed exactly as the one the
   // real request below is served from.
-  await registerAnswer(STALE_ADDR, STALE_TTL_SECONDS, 0);
+  registerAnswer(STALE_ADDR, STALE_TTL_SECONDS, 0);
   let seed = await openChan(true);
   Assert.equal(
     seed.status,
@@ -145,7 +129,7 @@ add_task(async function test_stale_answer_revalidated_and_raced() {
 
   // From now on the name resolves to the working address, but only for a query
   // that reaches the resolver, and only after a delay.
-  await registerAnswer(FRESH_ADDR, FRESH_TTL_SECONDS, REVALIDATION_DELAY_MS);
+  registerAnswer(FRESH_ADDR, FRESH_TTL_SECONDS, REVALIDATION_DELAY_MS);
 
   // Age the seeded entry past its TTL so the next lookup is served from its
   // grace period.

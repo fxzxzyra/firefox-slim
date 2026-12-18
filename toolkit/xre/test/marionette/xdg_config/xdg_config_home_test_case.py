@@ -21,6 +21,8 @@ class XdgConfigHomeTestCase(MarionetteTestCase):
         self.homedir = self.get_home_root()
 
         self._env = os.environ.copy()
+        for key in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "FLATPAK_ID"):
+            self._env.pop(key, None)
         self._env.update({"HOME": self.homedir, "MOZ_REMOTE_ALLOW_SYSTEM_ACCESS": "1"})
 
         self.process_handler = None
@@ -56,7 +58,6 @@ class XdgConfigHomeTestCase(MarionetteTestCase):
 
     def start(self):
         self.assert_safe_homedir()
-        _env = self._env.copy()
         self.process_handler = subprocess.Popen(self._cmd, env=self._env)
 
     def assert_safe_homedir(self):
@@ -119,21 +120,31 @@ Version=2
             )
         return rv
 
-    def get_profile_dir(self):
+    def get_directory(self, key):
         with self.client.using_context(self.client.CONTEXT_CHROME):
-            rv = self.client.execute_script(
-                """
-                return Services.dirsvc.get("ProfD", Ci.nsIFile).path;
-                """
+            return self.client.execute_script(
+                "return Services.dirsvc.get(arguments[0], Ci.nsIFile).path;",
+                script_args=[key],
             )
-        return rv
+
+    def get_profile_dir(self):
+        return self.get_directory("ProfD")
+
+    def assert_xdg_directories(self, config, data, cache):
+        for key, path in (("UAppCfg", config), ("UAppData", data), ("DefProfLRt", os.path.join(cache, "profiles"))):
+            self.assertEqual(self.get_directory(key), os.path.join(self.homedir, path))
+        self.assertTrue(os.path.isfile(os.path.join(self.homedir, config, "profiles.ini")))
+        self.assertFalse(os.path.exists(os.path.join(self.homedir, data, "profiles.ini")))
+        self.assertEqual(
+            os.path.commonpath((self.get_profile_dir(), os.path.join(self.homedir, data, "profiles"))),
+            os.path.join(self.homedir, data, "profiles"),
+        )
+        self.assertEqual(
+            os.path.commonpath((self.get_directory("ProfLD"), os.path.join(self.homedir, cache, "profiles"))),
+            os.path.join(self.homedir, cache, "profiles"),
+        )
 
     def get_asserted_profile_subdir(self):
         profile_dir = self.get_profile_dir()
-        common = os.path.commonpath((self.homedir, profile_dir))
-        self.assertTrue(
-            len(common) > 0,
-            f"Profile dir {profile_dir} is a subdir of homedir: {self.homedir}",
-        )
-
+        self.assertEqual(os.path.commonpath((self.homedir, profile_dir)), self.homedir)
         return os.path.relpath(profile_dir, self.homedir)

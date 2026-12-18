@@ -10,7 +10,6 @@
 #include "mozilla/StaticPrefs_network.h"
 #include "nsAHttpTransaction.h"
 #include "nsHttpConnectionInfo.h"
-#include "nsIDNSAdditionalInfo.h"
 #include "nsIDNSByTypeRecord.h"
 #include "nsIDNSService.h"
 #include "nsNetCID.h"
@@ -67,21 +66,14 @@ nsresult HTTPSRecordResolver::FetchHTTPSRRInternal(
     return NS_ERROR_NOT_AVAILABLE;
   }
 
-  nsIDNSService::DNSFlags flags =
-      nsIDNSService::GetFlagsFromTRRMode(mConnInfo->GetTRRMode());
+  nsIDNSService::DNSFlags flags = nsIDNSService::RESOLVE_DEFAULT_FLAGS;
   if (mTransaction->Caps() & NS_HTTP_REFRESH_DNS) {
     flags |= nsIDNSService::RESOLVE_BYPASS_CACHE;
   }
 
-  nsCOMPtr<nsIDNSAdditionalInfo> info;
-  if (mConnInfo->OriginPort() != NS_HTTPS_DEFAULT_PORT) {
-    dns->NewAdditionalInfo(""_ns, mConnInfo->OriginPort(),
-                           getter_AddRefs(info));
-  }
-
   nsresult rv = dns->AsyncResolveNative(
-      mConnInfo->GetOrigin(), nsIDNSService::RESOLVE_TYPE_HTTPSSVC, flags, info,
-      this, aTarget, mConnInfo->GetOriginAttributes(),
+      mConnInfo->GetOrigin(), nsIDNSService::RESOLVE_TYPE_HTTPSSVC, flags,
+      mConnInfo->OriginPort(), this, aTarget, mConnInfo->GetOriginAttributes(),
       getter_AddRefs(mHTTPSRecordRequest));
 
   if (NS_FAILED(rv)) {
@@ -97,7 +89,7 @@ nsresult HTTPSRecordResolver::FetchHTTPSRRInternal(
 
   rv = dns->AsyncResolveNative(
       mConnInfo->GetOrigin(), nsIDNSService::RESOLVE_TYPE_DEFAULT,
-      flags | nsIDNSService::RESOLVE_CANONICAL_NAME, nullptr, this, aTarget,
+      flags | nsIDNSService::RESOLVE_CANONICAL_NAME, -1, this, aTarget,
       mConnInfo->GetOriginAttributes(), getter_AddRefs(mCnameRequest));
   return rv;
 }
@@ -214,8 +206,7 @@ void HTTPSRecordResolver::PrefetchAddrRecord(const nsACString& aTargetName,
     return;
   }
 
-  nsIDNSService::DNSFlags flags =
-      nsIDNSService::GetFlagsFromTRRMode(connInfo->GetTRRMode());
+  nsIDNSService::DNSFlags flags = nsIDNSService::RESOLVE_DEFAULT_FLAGS;
   if (aRefreshDNS) {
     flags |= nsIDNSService::RESOLVE_BYPASS_CACHE;
   }
@@ -224,7 +215,7 @@ void HTTPSRecordResolver::PrefetchAddrRecord(const nsACString& aTargetName,
 
   (void)dns->AsyncResolveNative(
       aTargetName, nsIDNSService::RESOLVE_TYPE_DEFAULT,
-      flags | nsIDNSService::RESOLVE_SPECULATE, nullptr, this,
+      flags | nsIDNSService::RESOLVE_SPECULATE, -1, this,
       GetCurrentSerialEventTarget(), connInfo->GetOriginAttributes(),
       getter_AddRefs(tmpOutstanding));
 }

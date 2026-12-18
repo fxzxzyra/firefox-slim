@@ -5,39 +5,18 @@
 #ifndef mozilla_net_ObliviousHttpService_h
 #define mozilla_net_ObliviousHttpService_h
 
-#include "mozilla/DataMutex.h"
-#include "nsCOMPtr.h"
 #include "nsIObliviousHttp.h"
-#include "nsIObserver.h"
-#include "nsIStreamLoader.h"
+#include "nsISupportsImpl.h"
 
 namespace mozilla::net {
 
-class ObliviousHttpConfig {
- public:
-  nsCOMPtr<nsIURI> mRelayURI;
-  nsTArray<uint8_t> mEncodedConfig;
-};
-
-class ObliviousHttpService final : public nsIObliviousHttpService,
-                                   public nsIObserver,
-                                   public nsIStreamLoaderObserver {
+class ObliviousHttpService final : public nsIObliviousHttpService {
  public:
   NS_DECL_THREADSAFE_ISUPPORTS
   NS_DECL_NSIOBLIVIOUSHTTPSERVICE
-  NS_DECL_NSIOBSERVER
-  NS_DECL_NSISTREAMLOADEROBSERVER
-
-  ObliviousHttpService();
-  nsresult Init();
 
  private:
   ~ObliviousHttpService() = default;
-  void ReadPrefs(const nsACString& whichPref);
-  void FetchConfig(bool aConfigURIChanged);
-  void FetchConfigInternal(bool aConfigURIChanged);
-
-  DataMutex<ObliviousHttpConfig> mTRRConfig;
 };
 
 }  // namespace mozilla::net

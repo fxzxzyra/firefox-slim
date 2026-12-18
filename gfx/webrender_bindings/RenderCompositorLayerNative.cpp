@@ -91,9 +91,7 @@ bool RenderCompositorLayerNative::Resume() { return true; }
 
 inline layers::WebRenderCompositor RenderCompositorLayerNative::CompositorType()
     const {
-#if defined(XP_DARWIN)
-  return layers::WebRenderCompositor::CORE_ANIMATION;
-#elif defined(MOZ_WAYLAND)
+#if defined(MOZ_WAYLAND)
   return layers::WebRenderCompositor::WAYLAND;
 #else
   MOZ_ASSERT_UNREACHABLE("Unexpected to be called!");
@@ -114,11 +112,6 @@ bool RenderCompositorLayerNative::ShouldUseLayerCompositor() const {
 bool RenderCompositorLayerNative::UseLayerCompositor() const { return true; }
 
 bool RenderCompositorLayerNative::EnableAsyncScreenshot() {
-#if defined(XP_DARWIN)
-  // On macOS, NativeLayerRootSnapshotterCA supports to take snapshot with
-  // multiple layers.
-  return true;
-#else
   // Request WebRender to use only one layer for content rendering during taking
   // snapshot. In addition to the content layer, one debug layer could exist.
   mAsyncScreenshotLastFrameUsed = mCurrentFrame;
@@ -127,7 +120,6 @@ bool RenderCompositorLayerNative::EnableAsyncScreenshot() {
     return false;
   }
   return true;
-#endif
 }
 
 void RenderCompositorLayerNative::GetCompositorCapabilities(
@@ -258,11 +250,6 @@ void RenderCompositorLayerNative::CompositorBeginFrame() {
 }
 
 void RenderCompositorLayerNative::CompositorEndFrame() {
-#if defined(XP_DARWIN)
-  // MacOS fails rendering without the flush here.
-  DoFlush();
-#endif
-
   mNativeLayerRoot->SetLayers(mAddedLayers);
   mNativeLayerRoot->CommitToScreen();
   mSurfacePoolHandle->OnEndFrame();
@@ -490,19 +477,7 @@ void RenderCompositorLayerNativeOGL::DoFlush() {
   mGL->fFlush();
 }
 
-void RenderCompositorLayerNativeOGL::InsertFrameDoneSync() {
-#ifdef XP_DARWIN
-  // Only do this on macOS.
-  // On other platforms, SwapBuffers automatically applies back-pressure.
-  if (mThisFrameDoneFences && mThisFrameDoneFences->mSync) {
-    mGL->fDeleteSync(mThisFrameDoneFences->mSync);
-  }
-  mThisFrameDoneFences =
-      std::make_unique<BackPressureFences>(std::move(mPendingGpuFences));
-  mThisFrameDoneFences->mSync =
-      mGL->fFenceSync(LOCAL_GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
-#endif
-}
+void RenderCompositorLayerNativeOGL::InsertFrameDoneSync() {}
 
 bool RenderCompositorLayerNativeOGL::WaitForGPU() {
   if (mPreviousFrameDoneFences) {

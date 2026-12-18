@@ -98,13 +98,6 @@ button:disabled {
   left: 0;
 }
 
-.trr-message-container {
-  background-color: var(--background-color-box);
-  border: 1px solid var(--border-color);
-  border-radius: var(--border-radius-small);
-  padding: 10px;
-}
-
 #badCertAdvancedPanel {
   background-color: var(--background-color-box);
   border: 1px solid var(--border-color);

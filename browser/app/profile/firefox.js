@@ -12,15 +12,7 @@
 // improves readability, particular for conditional blocks that exceed a single
 // screen.
 
-#ifdef XP_UNIX
-  #ifndef XP_MACOSX
     #define UNIX_BUT_NOT_MAC
-  #endif
-#endif
-
-#ifdef XP_MACOSX
-  pref("browser.hiddenWindowChromeURL", "chrome://browser/content/hiddenWindowMac.xhtml");
-#endif
 
 // Set add-ons abuse report related prefs specific to Firefox Desktop.
 pref("extensions.abuseReport.enabled", true);
@@ -41,20 +33,7 @@ pref("extensions.getAddons.get.url", "https://services.addons.mozilla.org/api/v4
 pref("extensions.getAddons.search.browseURL", "https://addons.mozilla.org/%LOCALE%/firefox/search?q=%TERMS%&platform=%OS%&appver=%VERSION%");
 pref("extensions.getAddons.link.url", "https://addons.mozilla.org/%LOCALE%/firefox/");
 pref("extensions.getAddons.langpacks.url", "https://services.addons.mozilla.org/api/v4/addons/language-tools/?app=firefox&type=language&appversion=%VERSION%");
-#ifdef MOZ_ADDON_RECOMMENDATIONS
-pref("extensions.getAddons.discovery.api_url", "https://services.addons.mozilla.org/api/v4/discovery/?lang=%LOCALE%&edition=%DISTRIBUTION%");
-#endif
 pref("extensions.getAddons.browserMappings.url", "https://services.addons.mozilla.org/api/v5/addons/browser-mappings/?browser=%BROWSER%");
-
-#ifdef MOZ_ADDON_RECOMMENDATIONS
-// The URL for the privacy policy related to recommended extensions.
-pref("extensions.recommendations.privacyPolicyUrl", "https://www.mozilla.org/privacy/firefox/?utm_source=firefox-browser&utm_medium=firefox-browser&utm_content=privacy-policy-link#addons");
-// The URL for Firefox Color, recommended on the theme page in about:addons.
-// NOTE: the link to Firefox Color is always hidden when Nova is enabled,
-// consider removing it along with cleaning up about:addons parts conditioned
-// on the browser.nova.enabled pref.
-pref("extensions.recommendations.themeRecommendationUrl", "https://color.firefox.com/?utm_source=firefox-browser&utm_medium=firefox-browser&utm_content=theme-footer-link");
-#endif
 
 pref("extensions.update.autoUpdateDefault", true);
 
@@ -155,9 +134,7 @@ pref("app.update.notifyDuringDownload", false);
 // (which is in a file in the update directory). Because of this, this pref
 // should no longer be used directly. Instead, getAppUpdateAutoEnabled and
 // getAppUpdateAutoEnabled from UpdateUtils.sys.mjs should be used.
-#ifndef XP_WIN
   pref("app.update.auto", true);
-#endif
 
 // If set to true, the Update Service will apply updates in the background
 // when it finishes downloading them.
@@ -172,63 +149,7 @@ pref("app.update.staging.enabled", true);
 // app.update.interval is in branding section
 // app.update.promptWaitTime is in branding section
 
-// Whether or not to attempt using the service for updates.
-#ifdef MOZ_MAINTENANCE_SERVICE
-  pref("app.update.service.enabled", true);
-#endif
-
-#ifdef MOZ_BITS_DOWNLOAD
-  // If set to true, the Update Service will attempt to use Windows BITS to
-  // download updates and will fallback to downloading internally if that fails.
-  pref("app.update.BITS.enabled", true);
-#endif
-
 pref("app.update.langpack.enabled", true);
-
-#if defined(MOZ_UPDATE_AGENT)
-  pref("app.update.background.loglevel", "error");
-  pref("app.update.background.timeoutSec", 600);
-  // By default, check for updates when the browser is not running every 7 hours.
-  pref("app.update.background.interval", 25200);
-  // By default, snapshot Firefox Messaging System targeting for use by the
-  // background update task every 60 minutes.
-  pref("app.update.background.messaging.targeting.snapshot.intervalSec", 3600);
-  // For historical reasons, the background update process requires the Mozilla
-  // Maintenance Service to be available and enabled via the service registry
-  // key.  When this value is `true`, allow the background update process to
-  // update unelevated installations (that are writeable, etc).
-  //
-  // N.b. This feature impacts the `applications: firefox_desktop` Nimbus
-  // application ID (and not the `firefox_desktop_background_task` application
-  // ID).  However, the pref will be automatically mirrored to the background
-  // update task profile. This means that experiments and enrollment impact the
-  // Firefox Desktop browsing profile that _schedules_ the background update
-  // task, and then the background update task collects telemetry in accordance
-  // with the mirrored pref.
-  pref("app.update.background.allowUpdatesForUnelevatedInstallations", false);
-#endif
-
-#ifdef XP_MACOSX
-  // If set to true, Firefox will automatically restart if it is left running
-  // with no browser windows open.
-  pref("app.update.noWindowAutoRestart.enabled", true);
-  // How long to wait after all browser windows are closed before restarting,
-  // in milliseconds. 5 min = 300000 ms
-  pref("app.update.noWindowAutoRestart.delayMs", 300000);
-#endif
-
-#if defined(MOZ_BACKGROUNDTASKS)
-  // The amount of time, in seconds, before background tasks time out and exit.
-  // Tasks can override this default (10 minutes).
-  pref("toolkit.backgroundtasks.defaultTimeoutSec", 600);
-
-  #if defined(ENABLE_TESTS)
-    // Test prefs to verify background tasks inheret and override browser prefs
-    // correctly.
-    pref("toolkit.backgroundtasks.tests.browserPrefsInherited", 15);
-    pref("toolkit.backgroundtasks.tests.browserPrefsOverriden", 16);
-  #endif
-#endif
 
 // Symmetric (can be overridden by individual extensions) update preferences.
 // e.g.
@@ -296,56 +217,12 @@ pref("browser.shell.mostRecentDateSetAsDefault", "");
 pref("browser.shell.skipDefaultBrowserCheckOnFirstRun", true);
 pref("browser.shell.didSkipDefaultBrowserCheckOnFirstRun", false);
 pref("browser.shell.defaultBrowserCheckCount", 0);
-#if defined(XP_WIN)
-// Attempt to set the default browser on Windows 10 using the UserChoice registry keys,
-// before falling back to launching the modern Settings dialog.
-pref("browser.shell.setDefaultBrowserUserChoice", true);
-// When setting default via UserChoice, temporarily rename an ancestor registry key to
-// prevent kernel drivers from locking the UserChoice subkeys.
-pref("browser.shell.setDefaultBrowserUserChoice.regRename", true);
-// When setting the default browser on Windows 10 using the UserChoice
-// registry keys, also try to set Firefox as the default PDF handler.
-pref("browser.shell.setDefaultPDFHandler", true);
-// When setting Firefox as the default PDF handler (subject to conditions
-// above), only set Firefox as the default PDF handler when the existing handler
-// is a known browser, and not when existing handler is another PDF handler such
-// as Acrobat Reader or Nitro PDF.
-pref("browser.shell.setDefaultPDFHandler.onlyReplaceBrowsers", true);
-// Will be set to `true` if the user indicates that they don't want to be asked
-// again about Firefox being their default PDF handler any more.
-pref("browser.shell.checkDefaultPDF.silencedByUser", false);
-// Whether or not the user should be shown the guidance notifications when
-// setting Firefox as their default browser.
-pref("browser.shell.setDefaultGuidanceNotifications", true);
-pref("browser.shell.focusSetDefaultBrowserButton", false);
-
-// Whether to display a Kit image behind the set default browser button in
-// Windows Settings. It can take the following values:
-// - "off": Don't display the image.
-// - "static": Display a static image.
-// - "animated": Display an animated image.
-pref("browser.shell.displayKitImageBehindSetDefaultBrowserButton", "off");
-
-pref("browser.shell.customIcon.enabled", true);
-
-// After a failed UserChoice attempt, show the OS "Open with" picker via the
-// undocumented IOpenWithLauncher API so the user can pick Firefox themselves.
-pref("browser.shell.setDefaultPDFHandler.useOpenWith", true);
-// Delay between invoking a default-handler method (UserChoice / Open with /
-// modern settings) and sampling whether Firefox is actually the default.
-// The sample is reported via the set_default_pdf_handler_attempt event.
-pref("browser.shell.setDefaultPDFHandler.attemptWaitTimeMs", 30000);
-#endif
 
 // 0 = blank, 1 = home (browser.startup.homepage), 2 = last visited page, 3 = resume previous browser session
 // The behavior of option 3 is detailed at: http://wiki.mozilla.org/Session_Restore
 pref("browser.startup.page",                1);
-#ifdef MOZ_NEWTAB
-pref("browser.startup.homepage",            "about:home");
-#else
 pref("browser.startup.homepage", "about:blank");
 pref("browser.newtabpage.enabled", false);
-#endif
 pref("browser.startup.homepage.abouthome_cache.enabled", true);
 pref("browser.startup.homepage.abouthome_cache.loglevel", "Warn");
 
@@ -357,26 +234,6 @@ pref("browser.startup.couldRestoreSession.count", 0);
 
 // Show a skeleton UI window prior to loading libxul. Only visible for windows
 // users as it is not implemented anywhere else.
-#if defined(XP_WIN)
-pref("browser.startup.preXulSkeletonUI", true);
-#endif
-
-#ifndef XP_LINUX
-// These are called browser.startup.windowsLaunchOnLogin.* because they originated
-// on Windows, but they now operate on macOS as well.
-// They can't be changed until there are no experiments running that are using the
-// old name - https://bugzilla.mozilla.org/show_bug.cgi?id=2059749
-
-// Whether the checkbox to enable Launch on login is shown
-pref("browser.startup.windowsLaunchOnLogin.enabled", true);
-// Whether new installs default to launching Firefox on Windows login when the
-// user is not enrolled in Nimbus for this feature. When false, launch-on-login
-// is enabled only by a Nimbus rollout or experiment; when true, it is enabled
-// by default for everyone. A Nimbus enrollment overrides this in either
-// direction.
-pref("browser.startup.windowsLaunchOnLogin.defaultEnabled", false);
-pref("browser.startup.windowsLaunchOnLogin.alreadyApplied", false);
-#endif
 
 // Show an upgrade dialog on major upgrades.
 pref("browser.startup.upgradeDialog.enabled", false);
@@ -386,26 +243,14 @@ pref("browser.chrome.site_icons", true);
 pref("browser.warnOnQuit", true);
 
 // Whether to warn when quitting when using the shortcut key.
-#if defined(XP_WIN)
-  pref("browser.warnOnQuitShortcut", false);
-#else
   pref("browser.warnOnQuitShortcut", true);
-#endif
 
 // TODO bug 1702563: Renable fullscreen autohide by default on macOS.
-#ifdef XP_MACOSX
-  pref("browser.fullscreen.autohide", false);
-#else
   pref("browser.fullscreen.autohide", true);
-#endif
 
 pref("browser.overlink-delay", 80);
 
-#if defined(XP_WIN)
-  pref("browser.taskbarTabs.enabled", true);
-#else
   pref("browser.taskbarTabs.enabled", false);
-#endif
 
 // How the shell service should create desktop entries on Unix-likes.
 // See ShellService.sys.mjs for the valid APIs.
@@ -470,26 +315,9 @@ pref("browser.urlbar.focusContentDocumentOnEsc", true);
 // pref-on CI variant and local testing of the actor path.
 pref("browser.urlbar.ipc.chromeMessagePassing", false);
 
-// Feature gate for the <moz-urlbar> on about:newtab and about:home. When
-// enabled, it supersedes New Tab's handoff search bar.
-#ifdef NIGHTLY_BUILD
-pref("browser.urlbar.newtab.featureGate", true);
-#else
-pref("browser.urlbar.newtab.featureGate", false);
-#endif
-pref("browser.urlbar.newtab.variantA", false);
-pref("browser.urlbar.newtab.variantB", false);
-
 // Enable a certain level of urlbar logging to the Browser Console. See
 // ConsoleInstance.webidl.
 pref("browser.urlbar.loglevel", "Error");
-
-// The maximum number of mentions to show.
-pref("browser.urlbar.mentions.maxResults", 5);
-
-// The maximum number of tab groups to show in the mentions panel. Capped
-// separately from maxResults so groups and tabs are limited independently.
-pref("browser.urlbar.mentions.maxGroupResults", 5);
 
 // the maximum number of results to show in autocomplete when doing richResults
 pref("browser.urlbar.maxRichResults", 10);
@@ -688,13 +516,6 @@ pref("browser.urlbar.unitConversion.enabled", true);
 // bookmarks.
 pref("browser.urlbar.showSearchSuggestionsFirst", true);
 
-// Whether to show search suggestions before general results like history and
-// bookmarks in the smartbar.
-pref("browser.urlbar.smartbar.showSearchSuggestionsFirst", false);
-
-// The maximum number of results to show in the smartbar.
-pref("browser.urlbar.smartbar.maxResults", 7);
-
 // As a user privacy measure, don't fetch search suggestions if a pasted string
 // is longer than this.
 pref("browser.urlbar.maxCharsForSearchSuggestions", 100);
@@ -788,31 +609,6 @@ pref("browser.urlbar.contextualSearch.enabled", true);
 
 // Feature gate pref for addon suggestions in the urlbar.
 pref("browser.urlbar.addons.featureGate", false);
-
-// Feature gate pref for semanticHistory
-#if defined(EARLY_BETA_OR_EARLIER) || defined(MOZ_DEV_EDITION)
-pref("places.semanticHistory.featureGate", true);
-#else
-pref("places.semanticHistory.featureGate", false);
-#endif
-pref("places.semanticHistory.supportedRegions", "[[\"AU\",[\"en-*\"]],[\"CA\",[\"en-*\"]],[\"GB\",[\"en-*\"]],[\"IE\",[\"en-*\"]],[\"NZ\",[\"en-*\"]],[\"PH\",[\"en-*\"]],[\"US\",[\"en-*\"]],[\"FR\",[\"en-*\",\"fr-*\"]]]");
-
-// Embedding family used by Places semantic history. "static" or "contextual".
-// Settable via Nimbus (semanticHistoryEmbeddingType). An empty (or invalid)
-// value lets the family be picked from the home region, the locale and the OS.
-pref("places.semanticHistory.embeddingType", "");
-
-// Region / locale pairs that get multilingual (contextual) embeddings. Same
-// format as supportedRegions, except a "*" region matches any region, so the
-// entries below read as "France in English or French, or French anywhere".
-pref("places.semanticHistory.multilingualEmbeddingRegions", "[[\"FR\",[\"en-*\",\"fr-*\"]],[\"*\",[\"fr-*\"]]]");
-
-// Dev / debug overrides for the contextual engine. Not exposed via Nimbus.
-pref("browser.ml.embedGen.textEmbeddingSize", 384);
-pref("browser.ml.embedGen.textEmbeddingFeatureModel", "");
-
-// Minimum length threshold for semantic history search
-pref("browser.urlbar.suggest.semanticHistory.minLength", 5);
 
 // If `browser.urlbar.addons.featureGate` is true, this controls whether
 // addons suggestions are turned on.
@@ -974,16 +770,13 @@ pref("browser.download.alwaysOpenPanel", true);
 //   2 - Remove the download from both session list and history.
 pref("browser.download.clearHistoryOnDelete", 0);
 
-#ifndef XP_MACOSX
   pref("browser.helperApps.deleteTempFileOnExit", true);
-#endif
 
 // This controls the visibility of the radio button in the
 // Unknown Content Type (Helper App) dialog that will open
-// the content in the browser for PDF and for other
+// the content in the browser for
 // Viewable Internally types
 // (see browser.download.viewableInternally.enabledTypes)
-pref("browser.helperApps.showOpenOptionForPdfJS", true);
 pref("browser.helperApps.showOpenOptionForViewableInternally", true);
 
 // search engines URL
@@ -1050,9 +843,6 @@ pref("browser.highlightToSearch.callout.seen", false);
 pref("browser.spin_cursor_while_busy", false);
 
 // Enable display of contextual-password-manager option in browser sidebar
-#ifdef MOZ_PASSWORD_MANAGER
-pref("browser.contextual-password-manager.enabled", true);
-#endif
 
 // Whether the user has opted-in to recommended settings for data features.
 pref("browser.dataFeatureRecommendations.enabled", false);
@@ -1136,11 +926,7 @@ pref("browser.link.open_newwindow.restriction", 2);
 // window.open arguments) when the browser is in fullscreen mode.
 // We set this differently on Mac because the fullscreen implementation there is
 // different.
-#ifdef XP_MACOSX
-  pref("browser.link.open_newwindow.disabled_in_fullscreen", true);
-#else
   pref("browser.link.open_newwindow.disabled_in_fullscreen", false);
-#endif
 
 // If true, opening javscript: URLs using middle-click, CTRL+click etc. are blocked.
 pref("browser.link.alternative_click.block_javascript", true);
@@ -1247,11 +1033,7 @@ pref("browser.tabs.groups.smart.userEnabled", true);
 pref("security.allow_parent_unrestricted_js_loads", false);
 
 // Unload tabs when available memory is running low
-#if defined(XP_MACOSX) || defined(XP_WIN)
-    pref("browser.tabs.unloadOnLowMemory", true);
-#else
     pref("browser.tabs.unloadOnLowMemory", false);
-#endif
 
 // Tab Unloader does not unload tabs whose last inactive period is longer than
 // this value (in milliseconds).
@@ -1266,40 +1048,6 @@ pref("browser.tabs.searchclipboardfor.middleclick", false);
 
 // Use default or new-and-improved tab context menu structure
 pref("browser.tabs.contextmenu.altstructure.enabled", false);
-
-#if defined(XP_MACOSX)
-  // During low memory periods, poll with this frequency (milliseconds)
-  // until memory is no longer low. Changes to the pref take effect immediately.
-  // Browser restart not required. Chosen to be consistent with the windows
-  // implementation, but otherwise the 10s value is arbitrary.
-  pref("browser.lowMemoryPollingIntervalMS", 10000);
-
-  // Pref to control the reponse taken on macOS when the OS is under memory
-  // pressure. Changes to the pref take effect immediately. Browser restart not
-  // required. The pref value is a bitmask:
-  // 0x0: No response (other than recording for telemetry, crash reporting)
-  // 0x1: Use the tab unloading feature to reduce memory use. Requires that
-  //      the above "browser.tabs.unloadOnLowMemory" pref be set to true for tab
-  //      unloading to occur.
-  // 0x2: Issue the internal "memory-pressure" notification to reduce memory use
-  // 0x3: Both 0x1 and 0x2.
-  #if defined(NIGHTLY_BUILD)
-  pref("browser.lowMemoryResponseMask", 3);
-  #else
-  pref("browser.lowMemoryResponseMask", 0);
-  #endif
-
-  // Controls which macOS memory-pressure level triggers the browser low memory
-  // response. Changes to the pref take effect immediately. Browser restart not
-  // required. By default, use the "critical" level as that occurs after "warn"
-  // and we only want to trigger the low memory reponse when necessary.
-  // The macOS system memory-pressure level is either none, "warn", or
-  // "critical". The OS notifies the browser when the level changes. A false
-  // value for the pref indicates the low memory response should occur when
-  // reaching the "critical" level. A true value indicates the response should
-  // occur when reaching the "warn" level.
-  pref("browser.lowMemoryResponseOnWarn", false);
-#endif
 
 pref("browser.ctrlTab.sortByRecentlyUsed", false);
 
@@ -1430,29 +1178,17 @@ pref("browser.gesture.swipe.up", "cmd_scrollTop");
 pref("browser.gesture.swipe.down", "cmd_scrollBottom");
 pref("browser.gesture.pinch.latched", false);
 pref("browser.gesture.pinch.threshold", 25);
-#if defined(XP_WIN) || defined(MOZ_WIDGET_GTK)
   // Enabled for touch input display zoom.
   pref("browser.gesture.pinch.out", "cmd_fullZoomEnlarge");
   pref("browser.gesture.pinch.in", "cmd_fullZoomReduce");
   pref("browser.gesture.pinch.out.shift", "cmd_fullZoomReset");
   pref("browser.gesture.pinch.in.shift", "cmd_fullZoomReset");
-#else
-  // Disabled by default due to issues with track pad input.
-  pref("browser.gesture.pinch.out", "");
-  pref("browser.gesture.pinch.in", "");
-  pref("browser.gesture.pinch.out.shift", "");
-  pref("browser.gesture.pinch.in.shift", "");
-#endif
 pref("browser.gesture.twist.latched", false);
 pref("browser.gesture.twist.threshold", 0);
 pref("browser.gesture.twist.right", "cmd_gestureRotateRight");
 pref("browser.gesture.twist.left", "cmd_gestureRotateLeft");
 pref("browser.gesture.twist.end", "cmd_gestureRotateEnd");
-#if defined(XP_WIN) || defined(MOZ_WIDGET_GTK)
   pref("browser.gesture.tap", "cmd_fullZoomReset");
-#else
-  pref("browser.gesture.tap", "");
-#endif
 
 pref("browser.history_swipe_animation.disabled", false);
 
@@ -1462,14 +1198,6 @@ pref("browser.history_swipe_animation.disabled", false);
 // 3: Zoom in or out (reflowing zoom).
 // 4: Treat vertical wheel as horizontal scroll
 // 5: Zoom in or out (pinch zoom).
-#ifdef XP_MACOSX
-  // On macOS, if the wheel has one axis only, shift+wheel comes through as a
-  // horizontal scroll event. Thus, we can't assign anything other than normal
-  // scrolling to shift+wheel.
-  pref("mousewheel.with_shift.action", 1);
-  pref("mousewheel.with_alt.action", 2);
-  pref("mousewheel.with_control.action", 1);
-#else
   // On the other platforms (non-macOS), user may use legacy mouse which
   // supports only vertical wheel but want to scroll horizontally.  For such
   // users, we should provide horizontal scroll with shift+wheel (same as
@@ -1478,7 +1206,6 @@ pref("browser.history_swipe_animation.disabled", false);
   // is better for consistency with macOS users.
   pref("mousewheel.with_shift.action", 4);
   pref("mousewheel.with_alt.action", 2);
-#endif
 
 pref("mousewheel.with_meta.action", 1);
 
@@ -1546,9 +1273,6 @@ pref("accessibility.typeaheadfind.flashBar", 1);
 // Whether we had to hide the "Firefox Labs" section because it would be empty.
 pref("browser.preferences.experimental.hidden", false);
 // Whether we show the "More from Mozilla" section.
-#ifdef MOZ_MORE_FROM_MOZILLA
-pref("browser.preferences.moreFromMozilla", true);
-#endif
 // Whether we show the "AI Controls" pane.
 pref("browser.preferences.aiControls", true);
 // Whether to show unavailable AI controls regardless of region/locale
@@ -1683,14 +1407,6 @@ pref("places.frecency.origins.alternative.featureGate", false);
 // Whether to warm up network connections for places: menus and places: toolbar.
 pref("browser.places.speculativeConnect.enabled", true);
 
-#ifdef XP_MACOSX
-// Limit query results in the native macOS menu. Set to 0 to disable the limit.
-// Restart for changes to fully apply to cached queries.
-pref("browser.places.nativeMenu.maxResults", 100);
-// Limit entries in each native bookmark folder menu. Set to 0 to disable.
-pref("browser.places.nativeMenu.maxFolderResults", 500);
-#endif
-
 // if true, use full page zoom instead of text zoom
 pref("browser.zoom.full", true);
 
@@ -1725,47 +1441,6 @@ pref("browser.bookmarks.editDialog.firstEditField", "namePicker");
 // The number of recently selected folders in the edit bookmarks dialog.
 pref("browser.bookmarks.editDialog.maxRecentFolders", 7);
 
-#if defined(XP_WIN) && defined(MOZ_SANDBOX)
-  // This controls the strength of the Windows content process sandbox for
-  // testing purposes. This will require a restart.
-  // On windows these levels are:
-  // See - security/sandbox/win/src/sandboxbroker/sandboxBroker.cpp
-  // SetSecurityLevelForContentProcess() for what the different settings mean.
-  pref("security.sandbox.content.level", 9);
-
-  // Pref controlling if messages relevant to sandbox violations are logged.
-  pref("security.sandbox.logging.enabled", false);
-#endif
-
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-  // This pref is discussed in bug 1083344, the naming is inspired from its
-  // Windows counterpart, but on Mac it's an integer which means:
-  // 0 -> "no sandbox" (nightly only)
-  // 1 -> "preliminary content sandboxing enabled: write access to
-  //       home directory is prevented"
-  // 2 -> "preliminary content sandboxing enabled with profile protection:
-  //       write access to home directory is prevented, read and write access
-  //       to ~/Library and profile directories are prevented (excluding
-  //       $PROFILE/{extensions,chrome})"
-  // 3 -> "no global read/write access, read access permitted to
-  //       $PROFILE/{extensions,chrome}"
-  // This setting is read when the content process is started. On Mac the
-  // content process is killed when all windows are closed, so a change will
-  // take effect when the 1st window is opened.
-  pref("security.sandbox.content.level", 3);
-
-  // Disconnect content processes from the window server. Depends on
-  // out-of-process WebGL and non-native theming. i.e., both in-process WebGL
-  // and native theming depend on content processes having a connection to the
-  // window server. Window server disconnection is automatically disabled (and
-  // this pref overridden) if OOP WebGL is disabled. OOP WebGL is disabled
-  // for some tests.
-  pref("security.sandbox.content.mac.disconnect-windowserver", true);
-
-  // Pref controlling if messages relevant to sandbox violations are logged.
-  pref("security.sandbox.logging.enabled", false);
-#endif
-
 #if defined(XP_LINUX) && defined(MOZ_SANDBOX)
   // This pref is introduced as part of bug 742434, the naming is inspired from
   // its Windows/Mac counterpart, but on Linux it's an integer which means:
@@ -1791,20 +1466,6 @@ pref("browser.bookmarks.editDialog.maxRecentFolders", 7);
 
 #if defined(XP_OPENBSD) && defined(MOZ_SANDBOX)
   pref("security.sandbox.content.level", 1);
-#endif
-
-#ifdef XP_WIN
-  pref("browser.taskbar.previews.enable", false);
-  pref("browser.taskbar.previews.max", 20);
-  pref("browser.taskbar.previews.cachetime", 5);
-
-  pref("browser.taskbar.lists.enabled", true);
-  pref("browser.taskbar.lists.frequent.enabled", true);
-  pref("browser.taskbar.lists.recent.enabled", false);
-  pref("browser.taskbar.lists.maxListItemCount", 7);
-  pref("browser.taskbar.lists.tasks.enabled", true);
-  pref("browser.taskbar.lists.refreshInSeconds", 120);
-  pref("browser.startMenu.msixPinnedWhenLastChecked", false);
 #endif
 
 // Preferences to be synced by default.
@@ -1851,7 +1512,6 @@ pref("services.sync.prefs.sync.browser.newtabpage.activity-stream.section.highli
 pref("services.sync.prefs.sync.browser.newtabpage.activity-stream.section.highlights.rows", true);
 pref("services.sync.prefs.sync.browser.newtabpage.enabled", true);
 pref("services.sync.prefs.sync.browser.newtabpage.pinned", true);
-pref("services.sync.prefs.sync.browser.pdfjs.feature-tour", true);
 pref("services.sync.prefs.sync.browser.safebrowsing.downloads.enabled", true);
 pref("services.sync.prefs.sync.browser.safebrowsing.downloads.remote.block_potentially_unwanted", true);
 pref("services.sync.prefs.sync.browser.safebrowsing.malware.enabled", true);
@@ -1866,11 +1526,6 @@ pref("services.sync.prefs.sync.browser.tabs.warnOnOpen", true);
 pref("services.sync.prefs.sync.browser.taskbar.previews.enable", true);
 pref("services.sync.prefs.sync.browser.urlbar.maxRichResults", true);
 pref("services.sync.prefs.sync.browser.urlbar.showSearchSuggestionsFirst", true);
-pref("services.sync.prefs.sync.browser.urlbar.smartbar.maxResults", true);
-pref(
-  "services.sync.prefs.sync.browser.urlbar.smartbar.showSearchSuggestionsFirst",
-  true
-);
 pref("services.sync.prefs.sync.browser.urlbar.suggest.bookmark", true);
 pref("services.sync.prefs.sync.browser.urlbar.suggest.history", true);
 pref("services.sync.prefs.sync.browser.urlbar.suggest.openpage", true);
@@ -1969,15 +1624,7 @@ pref("prompts.defaultModalType", 3);
 // Whether to use the discrete Top Sites component.
 pref("browser.topsites.component.enabled", false);
 
-#ifdef MOZ_NEWTAB
-pref("browser.topsites.useRemoteSetting", true);
-// Fetch sponsored Top Sites from Mozilla Tiles Service (Contile)
-pref("browser.topsites.contile.enabled", true);
-pref("browser.topsites.contile.endpoint", "https://contile.services.mozilla.com/v1/tiles");
-#endif
-
 // Activates preloading of the new tab url.
-pref("browser.newtab.preload", true);
 
 // For further detail on the TOU prefs below, see the `preonboarding` feature in
 // FeatureManifest.yaml
@@ -2335,17 +1982,6 @@ pref("toolkit.startup.max_resumed_crashes", 3);
 
 // Whether to use RegisterApplicationRestart to restart the browser and resume
 // the session on next Windows startup
-#if defined(XP_WIN)
-  pref("toolkit.winRegisterApplicationRestart", true);
-#endif
-
-// The values of preferredAction and alwaysAskBeforeHandling before pdf.js
-// became the default.
-pref("pdfjs.previousHandler.preferredAction", 0);
-pref("pdfjs.previousHandler.alwaysAskBeforeHandling", false);
-
-// Try to convert PDFs sent as octet-stream
-pref("pdfjs.handleOctetStream", true);
 
 // Is the sidebar positioned ahead of the content browser
 pref("sidebar.position_start", true);
@@ -2375,11 +2011,7 @@ pref("sidebar.expandOnHover", true);
 pref("sidebar.old-sidebar.has-used", false);
 pref("sidebar.new-sidebar.has-used", false);
 pref("sidebar.history.sortOption", "date");
-#if defined(NIGHTLY_BUILD) || !defined(MOZ_PLACES_LIBRARY)
 pref("sidebar.updatedBookmarks.enabled", true);
-#else
-pref("sidebar.updatedBookmarks.enabled", false);
-#endif
 pref("sidebar.openTabsPanel.enabled", false);
 pref("sidebar.openTabsPanel.collapsedWindows", "{}");
 pref("sidebar.openTabsPanel.sortOption", "tabStripOrder");
@@ -2390,12 +2022,6 @@ pref("sidebar.notification.badge.aichat", false);
 // Adds the contextual password manager to the launcher for existing sidebar
 // users, as long as browser.contextual-password-manager.enabled is true.
 // See browser/components/sidebar/docs/index.md.
-#ifdef MOZ_PASSWORD_MANAGER
-pref(
-  "sidebar.newTool.migration.passwords",
-  '{"visibilityPref":"browser.contextual-password-manager.enabled"}'
-);
-#endif
 
 pref("browser.resourceMonitor.enabled", false);
 // Registers the Resource Monitor for sidebar new-tool migration. When
@@ -2405,45 +2031,6 @@ pref(
   "sidebar.newTool.migration.resourcemonitor",
   '{"visibilityPref":"browser.resourceMonitor.enabled"}'
 );
-
-pref("browser.ml.chat.enabled", true);
-pref("browser.ml.chat.hideLocalhost", true);
-pref("browser.ml.chat.maxLength", 7000);
-pref("browser.ml.chat.menu", true);
-pref("browser.ml.chat.page", true);
-pref("browser.ml.chat.page.footerBadge", true);
-pref("browser.ml.chat.page.menuBadge", true);
-pref("browser.ml.chat.prompt.prefix", '{"l10nId":"genai-prompt-prefix-selection"}');
-pref("browser.ml.chat.prompts.0", '{"id":"summarize","l10nId":"genai-prompts-summarize"}');
-pref("browser.ml.chat.prompts.1", '{"id":"explain","l10nId":"genai-prompts-explain","targeting":"contentType != \'page\'"}');
-pref("browser.ml.chat.prompts.3", '{"id":"quiz","l10nId":"genai-prompts-quiz","targeting":"(!provider|regExpMatch(\'gemini\') || region == \'US\') && contentType != \'page\'"}');
-pref("browser.ml.chat.prompts.4", '{"id":"proofread", "l10nId":"genai-prompts-proofread","targeting":"contentType != \'page\'"}');
-pref("browser.ml.chat.provider", "");
-pref("browser.ml.chat.shortcuts", true);
-pref("browser.ml.chat.shortcuts.custom", true);
-pref("browser.ml.chat.shortcuts.smartwindow", true);
-pref("browser.ml.chat.shortcuts.longPress", 60000);
-pref("browser.ml.chat.shortcuts.debounce", 200);
-pref("browser.ml.chat.shortcut.onboardingMouseoverCount", 0);
-pref("browser.ml.chat.sidebar", true);
-
-pref("browser.ml.linkPreview.allowedLanguages", "en");
-pref("browser.ml.linkPreview.blockListEnabled", true);
-pref("browser.ml.linkPreview.collapsed", false);
-pref("browser.ml.linkPreview.enabled", true);
-pref("browser.ml.linkPreview.ignoreMs", 2000);
-pref("browser.ml.linkPreview.longPress", true);
-pref("browser.ml.linkPreview.longPressMs", 1000);
-pref("browser.ml.linkPreview.noKeyPointsRegions", "");
-pref("browser.ml.linkPreview.optin", false);
-pref("browser.ml.linkPreview.outputSentences", 3);
-pref("browser.ml.linkPreview.recentTypingMs", 1000);
-pref("browser.ml.linkPreview.shift", false);
-pref("browser.ml.linkPreview.shiftAlt", false);
-pref("browser.ml.linkPreview.smokeTest.lastBuildID", "");
-pref("browser.ml.linkPreview.supportedLocales", "en");
-
-pref("browser.ml.pageAssist.enabled", false);
 
 // Smart Window Feature
 pref("browser.smartwindow.enabled", false);
@@ -2466,10 +2053,8 @@ pref("browser.smartwindow.showThemesNotice", true);
 pref("browser.smartwindow.sidebar.openByDefault", true);
 pref("browser.smartwindow.isDefaultWindow", false);
 pref("browser.smartwindow.firstrun.explainerURL", "https://www.firefox.com/smart-window/?v=product");
-pref("places.semanticHistory.smartwindow.featureGate", false);
 
 // Semantic distance threshold for Smart Window history search only.
-pref("places.semanticHistory.smartwindow.distanceThreshold", "0.6");
 
 // Smart Window: Auto Tab Grouping (bug 2054500).
 pref("browser.smartwindow.autoTabGrouping.enabled", true);
@@ -2544,7 +2129,6 @@ pref("browser.smartwindow.chatStore.loglevel", "Error");
 pref("browser.smartwindow.conversation.logLevel", "Error");
 pref("browser.smartwindow.conversationHistory.logLevel", "Error");
 pref("browser.smartwindow.conversationStore.logLevel", "Error");
-pref("browser.smartwindow.smartbarMentions.loglevel", "Error");
 pref("browser.smartwindow.telemetryLogLevel", "Error");
 
 pref("browser.widgets.generated.enabled", false);
@@ -2646,20 +2230,6 @@ pref("identity.fxaccounts.telemetry.clientInfoPing.enabled", true);
   pref("media.gmp-widevinecdm.allow-chromium-update", true);
   pref("media.gmp-widevinecdm.force-chromium-update", false);
   pref("media.gmp-widevinecdm.force-chromium-beta", false);
-#if defined(MOZ_WMF_CDM) && defined(_M_AMD64)
-  pref("media.gmp-widevinecdm-l1.forceInstall", false);
-  pref("media.gmp-widevinecdm-l1.chromium-guid", "neifaoindggfcjicffkgpmnlppeffabd");
-  pref("media.gmp-widevinecdm-l1.allow-chromium-update", true);
-  pref("media.gmp-widevinecdm-l1.force-chromium-update", false);
-  pref("media.gmp-widevinecdm-l1.force-chromium-beta", false);
-#ifdef NIGHTLY_BUILD
-  pref("media.gmp-widevinecdm-l1.visible", true);
-  pref("media.gmp-widevinecdm-l1.enabled", true);
-#else
-  pref("media.gmp-widevinecdm-l1.visible", false);
-  pref("media.gmp-widevinecdm-l1.enabled", false);
-#endif
-#endif
 #endif
 
 pref("media.gmp-gmpopenh264.visible", true);
@@ -2679,24 +2249,13 @@ pref("media.videocontrols.picture-in-picture.auto-close.timeoutMs", 1000);
 
 pref("media.contextmenu.video-overlay-detection", true);
 
-// Enable Firefox translations powered by the Bergamot translations
-// engine https://browser.mt/.
-pref("browser.translations.enable", true);
-
-// Enable Firefox Select translations powered by Bergamot translations
-// engine https://browser.mt/.
-pref("browser.translations.select.enable", true);
-
-// Enable the Translations QuickAction in the URL bar.
-pref("browser.translations.quickAction.enabled", true);
-
 // Telemetry settings.
 // Determines if Telemetry pings can be archived locally.
 pref("toolkit.telemetry.archive.enabled", true);
 // Enables sending the shutdown ping when Firefox shuts down.
 pref("toolkit.telemetry.shutdownPingSender.enabled", true);
 // Enables using the `pingsender` background task.
-pref("toolkit.telemetry.shutdownPingSender.backgroundtask.enabled", false);
+pref("toolkit.telemetry.shutdownPingSender.backgroundtask.enabled", true);
 // Enables sending the shutdown ping using the pingsender from the first session.
 pref("toolkit.telemetry.shutdownPingSender.enabledFirstSession", false);
 // Enables sending a duplicate of the first shutdown ping from the first session.
@@ -2818,90 +2377,29 @@ pref("browser.contentblocking.report.lockwise.enabled", true);
 
 // Disable rotections report's Monitor card by default. The new Monitor API does
 // not support this feature as of now. See Bug 1815751.
-#ifdef MOZ_MORE_FROM_MOZILLA
-pref("browser.contentblocking.report.monitor.enabled", false);
-#endif
 
 // Disable Protections report's Privacy Metrics card.
 pref("browser.contentblocking.report.privacy_metrics.enabled", false);
 
 // Disable the mobile promotion by default.
-#ifdef MOZ_MORE_FROM_MOZILLA
-pref("browser.contentblocking.report.show_mobile_app", true);
-#endif
 
 // Locales in which Send to Device emails are supported
 // The most recent list of supported locales can be found at https://github.com/mozilla/bedrock/blob/6a08c876f65924651554decc57b849c00874b4e7/bedrock/settings/base.py#L963
 pref("browser.send_to_device_locales", "de,en-GB,en-US,es-AR,es-CL,es-ES,es-MX,fr,id,pl,pt-BR,ru,zh-TW");
 
 // Avoid advertising in certain regions. Comma separated string of two letter ISO 3166-1 country codes.
-#ifdef MOZ_MORE_FROM_MOZILLA
-pref("browser.vpn_promo.disallowed_regions", "ae,by,cn,cu,iq,ir,kp,om,ru,sd,sy,tm,tr");
-#endif
 
 // Default to enabling VPN promo messages to be shown when specified and allowed
-#ifdef MOZ_MORE_FROM_MOZILLA
-pref("browser.vpn_promo.enabled", true);
-#endif
 // Only show vpn card to certain regions. Comma separated string of two letter ISO 3166-1 country codes.
 // The most recent list of supported countries can be found at https://support.mozilla.org/en-US/kb/mozilla-vpn-countries-available-subscribe
 // The full lists of supported country codes can also be found at https://github.com/mozilla/bedrock/search?q=VPN_COUNTRY_CODES and https://github.com/mozilla/bedrock/search?q=VPN_MOBILE_SUB_COUNTRY_CODES
-#ifdef MOZ_MORE_FROM_MOZILLA
-pref("browser.contentblocking.report.vpn_regions", "as,at,au,bd,be,bg,br,ca,ch,cl,co,cy,cz,de,dk,ee,eg,es,fi,fr,gb,gg,gr,hr,hu,id,ie,im,in,io,it,je,ke,kr,lt,lu,lv,ma,mp,mt,mx,my,ng,nl,no,nz,pl,pr,pt,ro,sa,se,sg,si,sk,sn,th,tr,tw,ua,ug,uk,um,us,vg,vi,vn,za");
-#endif
 
 // Default to enabling pin promos to be shown where allowed.
 pref("browser.promo.pin.enabled", true);
 
 // Default to enabling Relay promos to be shown where allowed.
-#ifdef MOZ_FIREFOX_RELAY
-pref("browser.promo.relay.enabled", true);
-#endif
 
-#ifdef MOZ_MORE_FROM_MOZILLA
-pref("browser.contentblocking.report.hide_vpn_banner", false);
-#endif
-#ifdef MOZ_MORE_FROM_MOZILLA
-pref("browser.contentblocking.report.vpn_sub_id", "sub_HrfCZF7VPHzZkA");
-#endif
-
-#ifdef MOZ_MORE_FROM_MOZILLA
-pref("browser.contentblocking.report.monitor.url", "https://monitor.firefox.com/?entrypoint=protection_report_monitor&utm_source=about-protections");
-#endif
-#ifdef MOZ_MORE_FROM_MOZILLA
-pref("browser.contentblocking.report.monitor.how_it_works.url", "https://monitor.firefox.com/about");
-#endif
-#ifdef MOZ_MORE_FROM_MOZILLA
-pref("browser.contentblocking.report.monitor.sign_in_url", "https://monitor.firefox.com/oauth/init?entrypoint=protection_report_monitor&utm_source=about-protections&email=");
-#endif
-#ifdef MOZ_MORE_FROM_MOZILLA
-pref("browser.contentblocking.report.monitor.preferences_url", "https://monitor.firefox.com/user/preferences");
-#endif
-#ifdef MOZ_MORE_FROM_MOZILLA
-pref("browser.contentblocking.report.monitor.home_page_url", "https://monitor.firefox.com/user/dashboard");
-#endif
 pref("browser.contentblocking.report.manage_devices.url", "https://accounts.firefox.com/settings/clients");
-#ifdef MOZ_MORE_FROM_MOZILLA
-pref("browser.contentblocking.report.endpoint_url", "https://monitor.firefox.com/user/breach-stats?includeResolved=true");
-#endif
-#ifdef MOZ_MORE_FROM_MOZILLA
-pref("browser.contentblocking.report.mobile-ios.url", "https://apps.apple.com/app/firefox-private-safe-browser/id989804926");
-#endif
-#ifdef MOZ_MORE_FROM_MOZILLA
-pref("browser.contentblocking.report.mobile-android.url", "https://play.google.com/store/apps/details?id=org.mozilla.firefox&referrer=utm_source%3Dprotection_report%26utm_content%3Dmobile_promotion");
-#endif
-#ifdef MOZ_MORE_FROM_MOZILLA
-pref("browser.contentblocking.report.vpn.url", "https://vpn.mozilla.org/?utm_source=firefox-browser&utm_medium=firefox-browser&utm_campaign=about-protections-card");
-#endif
-#ifdef MOZ_MORE_FROM_MOZILLA
-pref("browser.contentblocking.report.vpn-promo.url", "https://vpn.mozilla.org/?utm_source=firefox-browser&utm_medium=firefox-browser&utm_campaign=about-protections-top-promo");
-#endif
-#ifdef MOZ_MORE_FROM_MOZILLA
-pref("browser.contentblocking.report.vpn-android.url", "https://play.google.com/store/apps/details?id=org.mozilla.firefox.vpn&referrer=utm_source%3Dfirefox-browser%26utm_medium%3Dfirefox-browser%26utm_campaign%3Dabout-protections-mobile-vpn%26anid%3D--");
-#endif
-#ifdef MOZ_MORE_FROM_MOZILLA
-pref("browser.contentblocking.report.vpn-ios.url", "https://apps.apple.com/us/app/firefox-private-network-vpn/id1489407738");
-#endif
 
 // Protection Report's SUMO urls
 pref("browser.contentblocking.report.lockwise.how_it_works.url", "https://support.mozilla.org/1/firefox/%VERSION%/%OS%/%LOCALE%/password-manager-report");
@@ -3010,10 +2508,6 @@ pref("browser.tabs.remoteSVGIconDecoding", true);
 // nightly and developer edition.
 pref("extensions.experiments.enabled", false);
 
-#if defined(XP_WIN)
-  pref("dom.ipc.processPriorityManager.backgroundUsesEcoQoS", true);
-#endif
-
 // Don't limit how many nodes we care about on desktop:
 pref("reader.parse-node-limit", 0);
 
@@ -3089,31 +2583,6 @@ pref("browser.migrate.preferences-entrypoint.enabled", true);
 // "offered"        - we have offered feature to user and they have not yet made a decision.
 // "enabled"        - user opted in to the feature.
 // "disabled"       - user opted out of the feature.
-#ifdef MOZ_FIREFOX_RELAY
-pref("signon.firefoxRelay.feature", "available");
-#endif
-#ifdef MOZ_PASSWORD_MANAGER
-pref("signon.management.page.breach-alerts.enabled", true);
-pref("signon.management.page.vulnerable-passwords.enabled", true);
-pref("signon.management.page.sort", "name");
-
-pref("signon.management.page.os-auth.locked.enabled", false);
-
-// The utm_creative value is appended within the code (specific to the location on
-// where it is clicked). Be sure that if these two prefs are updated, that
-// the utm_creative param be last.
-pref("signon.management.page.breachAlertUrl",
-     "https://monitor.firefox.com/breach-details/");
-pref("signon.passwordEditCapture.enabled", true);
-pref("signon.relatedRealms.enabled", false);
-pref("signon.showAutoCompleteFooter", true);
-pref("signon.showAutoCompleteImport", "import");
-pref("signon.suggestImportCount", 3);
-
-#endif
-#ifdef MOZ_FORM_AUTOFILL
-pref("extensions.formautofill.creditCards.os-auth.locked.enabled", false);
-#endif
 
 // Whether the autocomplete dropdown lets users remove saved records
 // (logins, credit cards, and addresses) directly from the panel.
@@ -3179,12 +2648,6 @@ pref("browser.mini-window.toolbar.edge-zone-px", 12);
 // Dwell before a hover on the top edge reveals the toolbar.
 pref("browser.mini-window.toolbar.hover-reveal-delay-ms", 50);
 
-// DoH Rollout: whether to clear the mode value at shutdown.
-pref("doh-rollout.clearModeOnShutdown", false);
-
-// DoH UI: default the fallback checkbox to on.
-pref("network.trr_ui.fallback_was_checked", true);
-
 // Normandy client preferences
 pref("app.normandy.api_url", "https://normandy.cdn.mozilla.net/api/v1");
 pref("app.normandy.dev_mode", false);
@@ -3228,9 +2691,6 @@ pref("app.normandy.onsync_skew_sec", 600);
 #endif
 
 // Enable personalized extension recommendations
-#ifdef MOZ_ADDON_RECOMMENDATIONS
-pref("browser.discovery.enabled", true);
-#endif
 
 pref("browser.engagement.recent_visited_origins.expiry", 86400); // 24 * 60 * 60 (24 hours in seconds)
 pref("browser.engagement.downloads-button.has-used", false);
@@ -3284,13 +2744,7 @@ pref("identity.fxaccounts.toolbar.defaultVisible", true);
 // Prefs to control Firefox Account panels that shows call to actions
 // for other supported Mozilla products
 pref("identity.fxaccounts.toolbar.pxiToolbarEnabled", true);
-#ifdef MOZ_MORE_FROM_MOZILLA
-pref("identity.fxaccounts.toolbar.pxiToolbarEnabled.monitorEnabled", true);
-#endif
 pref("identity.fxaccounts.toolbar.pxiToolbarEnabled.relayEnabled", true);
-#ifdef MOZ_MORE_FROM_MOZILLA
-pref("identity.fxaccounts.toolbar.pxiToolbarEnabled.vpnEnabled", true);
-#endif
 
 // Prefs to control Mozilla account panels that shows an updated flow
 // for users who don't have sync enabled
@@ -3720,22 +3174,6 @@ pref("first-startup.category-tasks-enabled", true);
 // Enable the default browser agent.
 // The agent still runs as scheduled if this pref is disabled,
 // but it exits immediately before taking any action.
-#ifdef XP_WIN
-  pref("default-browser-agent.enabled", true);
-#endif
-
-#ifdef XP_WIN
-  // Timeouts used to receive push messages with --receive-push-messages
-  pref("app.backgroundNotifications.receivePushMessages.perMessageTimeoutMs", 5000);
-  pref("app.backgroundNotifications.receivePushMessages.totalTimeoutMs", 60000);
-
-  // The helper runs only while both of these are true; available is Nimbus's
-  // and enabled is the user's. See pushNotificationHelper in
-  // FeatureManifest.yaml.
-  pref("app.backgroundNotifications.helper.available", false);
-  pref("app.backgroundNotifications.helper.enabled", false);
-  pref("app.backgroundNotifications.helper.loglevel", "Error");
-#endif
 
 // Shows 'View Image Info' item in the image context menu
 #ifdef MOZ_DEV_EDITION
@@ -3766,13 +3204,6 @@ pref("svg.context-properties.content.allowed-domains", "profile.accounts.firefox
   pref("extensions.translations.disabled", true);
 #endif
 
-#if defined(XP_MACOSX) || defined(XP_WIN)
-pref("browser.firefoxbridge.enabled", false);
-pref("browser.firefoxbridge.extensionOrigins",
-    "chrome-extension://gkcbmfjnnjoambnfmihmnkneakghogca/"
-);
-#endif
-
 // Turn on interaction measurements
 pref("browser.places.interactions.enabled", true);
 
@@ -3787,7 +3218,6 @@ pref("browser.firefox-view.virtual-list.enabled", true);
 
 // If the user has seen the pdf.js feature tour this value reflects the tour
 // message id, the id of the last screen they saw, and whether they completed the tour
-pref("browser.pdfjs.feature-tour", "{\"screen\":\"\",\"complete\":false}");
 
 // Parameters for the swipe-to-navigation icon.
 //
@@ -3800,17 +3230,10 @@ pref("browser.pdfjs.feature-tour", "{\"screen\":\"\",\"complete\":false}");
 // `navigation-icon-{min|max}-radius` is the minimum or the maximum radius of
 // the icon's outer circle size in response to the user's swipe gesture.  `-1`
 // means that the circle radius never changes.
-#ifdef XP_MACOSX
-  pref("browser.swipe.navigation-icon-start-position", -20);
-  pref("browser.swipe.navigation-icon-end-position", 0);
-  pref("browser.swipe.navigation-icon-min-radius", -1);
-  pref("browser.swipe.navigation-icon-max-radius", -1);
-#else
   pref("browser.swipe.navigation-icon-start-position", -40);
   pref("browser.swipe.navigation-icon-end-position", 60);
   pref("browser.swipe.navigation-icon-min-radius", 12);
   pref("browser.swipe.navigation-icon-max-radius", 20);
-#endif
 
 pref("ui.new-webcompat-reporter.enabled", true);
 
@@ -3832,17 +3255,6 @@ pref("browser.fireButton.enabled", false);
 // Which flow the fire button starts. "panel" shows the confirmation panel;
 // "direct" skips it and opens the clear browsing data dialog straight away.
 pref("browser.fireButton.flow", "panel");
-
-// the preferences related to the Nimbus experiment, to activate and deactivate
-// the the entire rollout (see: bug 1864216 - two prompts, 1877500 - set two in one prompt)
-pref("browser.mailto.dualPrompt", false);
-// Display a reminder prompt for known webmailers if the prompt was not
-// dismissed before the next visit of that webmailer.
-pref("browser.mailto.dualPrompt.onLocationChange", false);
-// configures after how many minutes is the prompt shown again after it was
-// dismissed. This differs from clicking the 'x' button and 'not now' (forever=0)
-pref("browser.mailto.dualPrompt.dismissNotNowMinutes", 525600); // one year
-pref("browser.mailto.dualPrompt.dismissXClickMinutes", 1440); // one day
 
 // Pref to initialize the BackupService soon after startup.
 pref("browser.backup.enabled", true);
@@ -3891,76 +3303,6 @@ pref("startup.homepage_override_nimbus_minVersion", "");
 // Pref to disable all What's New pages
 pref("startup.homepage_override_nimbus_disable_wnp", false);
 
-// Pref to enable the content relevancy feature.
-pref("toolkit.contentRelevancy.enabled", false);
-// Pref to enable the ingestion through the Rust component.
-pref("toolkit.contentRelevancy.ingestEnabled", false);
-// Pref to enable extra logging for the content relevancy feature
-pref("toolkit.contentRelevancy.log", false);
-
-// The number of days after which to rotate the context ID. 0 means to disable
-// rotation altogether.
-pref("browser.contextual-services.contextId.rotation-in-days", 3);
-pref("browser.contextual-services.contextId.rust-component.enabled", true);
-// Pref to block feature callout messages related to IP protection
-pref("browser.ipProtection.blockIPProtectionCallouts", false);
-// Pref to enable the IP protection feature
-pref("browser.ipProtection.enabled", false);
-// Pref to track whether the user has opted out of using IP Protection
-pref("browser.ipProtection.optedOut", false);
-// Pref to enable the autoStart feature
-pref("browser.ipProtection.features.autoStart", false);
-// Prefs to track the user turning on autostart preference
-pref("browser.ipProtection.autoStartEnabled", false);
-pref("browser.ipProtection.autoStartPrivateEnabled", false);
-pref("browser.ipProtection.autoRestoreEnabled", false);
-// Pref to track whether the user has turned IP protection on
-pref("browser.ipProtection.userEnabled", false);
-// Pref to track the number of times the user has enabled IP protection (max 3)
-pref("browser.ipProtection.userEnableCount", 0);
-// Pref to track if user has ever opened the VPN panel
-pref("browser.ipProtection.everOpenedPanel", false);
-// Pref to track if the user has opened the panel since release 160
-pref("browser.ipProtection.openedPanelSince160", false);
-// Pref to track if the VPN UI has ever been exposed to the user. Once it is
-// true the UI is shown regardless of the l10n coverage of
-// browser/ipProtection.ftl. A profile data upgrade sets it to true on profiles
-// that predate the gate, so the gate only applies to new profiles. On Nightly
-// the gate is off: translations always lag there.
-#ifdef NIGHTLY_BUILD
-pref("browser.ipProtection.hasSeenFeature", true);
-#else
-pref("browser.ipProtection.hasSeenFeature", false);
-#endif
-// Firefox major version that the l10n coverage gate was last enforced for, 0
-// when it never hid the feature. The gate stops applying as soon as the browser
-// is updated to a different major version.
-pref("browser.ipProtection.l10nGateVersion", 0);
-// Pref to enable support for site exceptions
-pref("browser.ipProtection.features.siteExceptions", true);
-// Pref to enable support for site inclusions
-pref("browser.ipProtection.features.siteInclusions", true);
-// Pref to track if the site inclusion prompt has been shown in the VPN panel
-pref("browser.ipProtection.siteInclusionPromptShown", false);
-pref("browser.ipProtection.log", false);
-pref("browser.ipProtection.guardian.endpoint", "https://vpn.mozilla.org/");
-pref("browser.ipProtection.added", false);
-// Pref to track whether the user has upgraded to Mozilla VPN
-pref("browser.ipProtection.hasUpgraded", false);
-// Pref to disable upgrade-related messaging when VPN upgrade is not available
-pref("browser.ipProtection.upgradeNotAvailable", false);
-// Pref that enables bandwidth usage feature
-pref("browser.ipProtection.bandwidth.enabled", true);
-// Pref for messaging the maximum bandwidth allowance in GB
-pref("browser.ipProtection.bandwidth.maxInGb", 50);
-// Pref that stores the current egress location for the VPN
-pref("browser.ipProtection.egressLocation", "");
-// Pref that flips at 50%, 75%, and 90% bandwidth usage thresholds
-pref("browser.ipProtection.bandwidthThreshold", 0);
-// Tracks the highest bandwidth warning threshold (75 or 90) dismissed per surface.
-// Stored as JSON: { infobar: <number>, panel: <number> }. Reset when bandwidth resets.
-pref("browser.ipProtection.bandwidthWarningDismissedThreshold", "");
-
 // Pref to enable aboug:glean redesign.
 pref("about.glean.redesign.enabled", false);
 
@@ -3984,9 +3326,6 @@ pref("browser.preferences.notifications-section.enabled", false);
 // A preference that will be locked to reflect whether this build has support
 // for XDG Config Home handling. Mostly used to be able to keep tests around
 // in case of a backout of the feature
-#if defined(MOZ_WIDGET_GTK)
-pref("widget.support-xdg-config", true, locked);
-#endif
 
 // A preference that enables Content Sharing
 pref("browser.contentsharing.enabled", false);
@@ -4003,10 +3342,6 @@ pref("browser.referrals.pingSubmitted", false);
 // When enabled, Firefox ignores the distribution.ini file if global.id is MozillaOnline.
 pref("distribution.mozillaonline.ignore", true);
 
-#ifdef XP_MACOSX
-  pref("browser.macAppMenu.setAsDefaultShown", false);
-#endif
-
 pref("browser.shell.checkDefaultBrowser", false, locked);
 
 // Pinning promotions.
@@ -4014,17 +3349,10 @@ pref("browser.promo.pin.enabled", false, locked);
 
 // Preserve standard form metadata for WebExtensions.
 pref("dom.forms.autocomplete.formautofill", true);
-// Disable the browser's encrypted DNS feature, retaining the system resolver.
-pref("network.trr.mode", 5, locked);
-pref("doh-rollout.enabled", false, locked);
-pref("doh-rollout.trrRace.enabled", false, locked);
 
-
-#if defined(MOZ_WIDGET_GTK)
 // Request camera access through the desktop portal and PipeWire.
 pref("media.webrtc.camera.allow-pipewire", true);
 // Import decoded video frames into Canvas2D without a CPU readback.
 pref("gfx.canvas.remote.use-draw-image-fast-path-dmabuf", true);
 // Use the host native-messaging proxy in sandboxed desktop environments.
 pref("widget.use-xdg-desktop-portal.native-messaging-proxy", 2);
-#endif

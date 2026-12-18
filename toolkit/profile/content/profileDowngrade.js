@@ -18,8 +18,7 @@ function init() {
    */
   gParams = window.arguments[0].QueryInterface(Ci.nsIDialogParamBlock);
   let hasSync =
-    AppConstants.MOZ_SERVICES_SYNC &&
-    gParams.GetInt(0) & Ci.nsIToolkitProfileService.hasSync;
+    false;
 
   document.getElementById("sync").hidden = !hasSync;
   document.getElementById("nosync").hidden = hasSync;

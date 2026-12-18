@@ -380,30 +380,11 @@ RefPtr<MP4TrackDemuxer::SeekPromise> MP4TrackDemuxer::Seek(
 
   mIterator->Seek(seekTime);
 
-#ifdef MOZ_APPLEMEDIA
-  bool hasSeenValidSamples = false, seekingFromFirstSyncSample = false;
-#endif
   // Check what time we actually seeked to.
   do {
     auto next = GetNextSample();
     if (next.isErr()) {
       auto error = next.unwrapErr();
-#ifdef MOZ_APPLEMEDIA
-      // On macOS VideoToolbox can return a bad data error if a non-IDR I-frame
-      // (H.264) or a CRA frame (HEVC) is the first sample fed after seeking.
-      // GetNextSample() strips those from being keyframes, so if we reached EOS
-      // without finding one we retry from the first sync sample in the stss,
-      // which is always an IDR.
-      if ((mType == kH264 || mType == kHEVC) &&
-          error == NS_ERROR_DOM_MEDIA_END_OF_STREAM && hasSeenValidSamples &&
-          !seekingFromFirstSyncSample) {
-        LOG("Can not find a key frame from the closet sync sample, try again "
-            "from the first sync sample");
-        seekingFromFirstSyncSample = true;
-        mIterator->Seek(seekTime, SampleIterator::SyncSampleMode::First);
-        continue;
-      }
-#endif
       return SeekPromise::CreateAndReject(error, __func__);
     }
     RefPtr<MediaRawData> sample = next.unwrap();
@@ -416,9 +397,6 @@ RefPtr<MP4TrackDemuxer::SeekPromise> MP4TrackDemuxer::Seek(
       mQueuedSample = sample;
       seekTime = mQueuedSample->mTime;
     }
-#ifdef MOZ_APPLEMEDIA
-    hasSeenValidSamples = true;
-#endif
   } while (!mQueuedSample);
 
   SetNextKeyFrameTime();
@@ -443,13 +421,11 @@ MP4TrackDemuxer::GetNextSample() {
         case H264::FrameType::I_FRAME_OTHER:
         case H264::FrameType::OTHER: {
           bool keyframe = type == H264::FrameType::I_FRAME_IDR;
-#ifndef MOZ_APPLEMEDIA
           // The Apple VideoToolbox H.264 decoder could return a bad data error
           // if a non-IDR I-frame is provided as the first sample to the decoder
           // after seeking. Therefore, only IDR frames should be marked as key
           // frames.
           keyframe = keyframe || type == H264::FrameType::I_FRAME_OTHER;
-#endif
           if (sample->mKeyframe != keyframe) {
             NS_WARNING(nsPrintfCString("Frame incorrectly marked as %skeyframe "
                                        "@ pts:%" PRId64 " dur:%" PRId64
@@ -477,22 +453,6 @@ MP4TrackDemuxer::GetNextSample() {
           break;
       }
     } else if (mType == kHEVC && !sample->mCrypto.IsEncrypted()) {
-#ifdef MOZ_APPLEMEDIA
-      // VideoToolbox can return a bad data error if a CRA frame is the first
-      // sample after a seek. Only IDR_W_RADL/IDR_N_LP are safe starting points.
-      auto isIDR = H265::IsKeyFrame(sample);
-      bool keyframe = isIDR.isOk() && isIDR.unwrap();
-      if (sample->mKeyframe != keyframe) {
-        NS_WARNING(nsPrintfCString(
-                       "HEVC frame incorrectly marked as %skeyframe "
-                       "@ pts:%" PRId64 " dur:%" PRId64 " dts:%" PRId64,
-                       keyframe ? "" : "non-", sample->mTime.ToMicroseconds(),
-                       sample->mDuration.ToMicroseconds(),
-                       sample->mTimecode.ToMicroseconds())
-                       .get());
-        sample->mKeyframe = keyframe;
-      }
-#endif
     } else if (mType == kVP9 && !sample->mCrypto.IsEncrypted()) {
       bool keyframe = VPXDecoder::IsKeyframe(
           Span<const uint8_t>(sample->Data(), sample->Size()),

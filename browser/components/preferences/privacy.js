@@ -14,17 +14,6 @@ const { PRIVACY_SEGMENTATION_PREF } = ChromeUtils.importESModule(
   "chrome://browser/content/preferences/config/permissions-data.mjs",
   { global: "current" }
 );
-#ifdef MOZ_PASSWORD_MANAGER
-ChromeUtils.defineLazyGetter(
-  this,
-  "PasswordSettingHelpers",
-  () =>
-    ChromeUtils.importESModule(
-      "chrome://browser/content/preferences/config/passwords-autofill.mjs",
-      { global: "current" }
-    ).PasswordSettingHelpers
-);
-#endif
 const { PrivacySettingHelpers } = ChromeUtils.importESModule(
   "chrome://browser/content/preferences/config/privacy.mjs",
   { global: "current" }
@@ -53,20 +42,6 @@ const CONTENT_BLOCKING_PREFS = [
 const PREF_PASSWORD_GENERATION_AVAILABLE = "signon.generation.available";
 const { BEHAVIOR_PARTITION_FOREIGN } = Ci.nsICookieService;
 
-const PASSWORD_MANAGER_PREF_ID = "services.passwordSavingEnabled";
-
-ChromeUtils.defineLazyGetter(lazy, "AboutLoginsL10n", () => {
-  return new Localization(["branding/brand.ftl", "browser/aboutLogins.ftl"]);
-});
-
-ChromeUtils.defineLazyGetter(lazy, "gParentalControlsService", () =>
-  "@mozilla.org/parental-controls-service;1" in Cc
-    ? Cc["@mozilla.org/parental-controls-service;1"].getService(
-        Ci.nsIParentalControlsService
-      )
-    : null
-);
-
 XPCOMUtils.defineLazyPreferenceGetter(
   this,
   "gIsFirstPartyIsolated",
@@ -75,16 +50,11 @@ XPCOMUtils.defineLazyPreferenceGetter(
 );
 
 ChromeUtils.defineESModuleGetters(this, {
-  AppUpdater: "resource://gre/modules/AppUpdater.sys.mjs",
-  DoHConfigController: "moz-src:///toolkit/components/doh/DoHConfig.sys.mjs",
   PreferencesBackupResource:
     "moz-src:///browser/components/backup/resources/PreferencesBackupResource.sys.mjs",
   Sanitizer: "resource:///modules/Sanitizer.sys.mjs",
   SelectableProfileService:
     "resource:///modules/profiles/SelectableProfileService.sys.mjs",
-  IPProtection:
-    "moz-src:///browser/components/ipprotection/IPProtection.sys.mjs",
-  BANDWIDTH: "chrome://browser/content/ipprotection/ipprotection-constants.mjs",
 });
 
 const SANITIZE_ON_SHUTDOWN_MAPPINGS = {
@@ -265,362 +235,6 @@ var gPrivacyPane = {
     exceptionListService.maybeMigrateCategoryPrefs();
   },
 
-  get dnsOverHttpsResolvers() {
-    let providers = DoHConfigController.currentConfig.providerList;
-    // if there's no default, we'll hold its position with an empty string
-    let defaultURI = DoHConfigController.currentConfig.fallbackProviderURI;
-    let defaultIndex = providers.findIndex(p => p.uri == defaultURI);
-    if (defaultIndex == -1 && defaultURI) {
-      // the default value for the pref isn't included in the resolvers list
-      // so we'll make a stub for it. Without an id, we'll have to use the url as the label
-      providers.unshift({ uri: defaultURI });
-    }
-    return providers;
-  },
-
-  updateDoHResolverList(mode) {
-    let resolvers = this.dnsOverHttpsResolvers;
-    let currentURI = Preferences.get("network.trr.uri").value;
-    if (!currentURI) {
-      currentURI = Preferences.get("network.trr.default_provider_uri").value;
-    }
-    let menu = document.getElementById(`${mode}ResolverChoices`);
-
-    let selectedIndex = currentURI
-      ? resolvers.findIndex(r => r.uri == currentURI)
-      : 0;
-    if (selectedIndex == -1) {
-      // select the last "Custom" item
-      selectedIndex = menu.itemCount - 1;
-    }
-    menu.selectedIndex = selectedIndex;
-
-    let customInput = document.getElementById(`${mode}InputField`);
-    customInput.hidden = menu.value != "custom";
-  },
-
-  populateDoHResolverList(mode) {
-    let resolvers = this.dnsOverHttpsResolvers;
-    let defaultURI = DoHConfigController.currentConfig.fallbackProviderURI;
-    let menu = document.getElementById(`${mode}ResolverChoices`);
-
-    // populate the DNS-Over-HTTPS resolver list
-    menu.removeAllItems();
-    for (let resolver of resolvers) {
-      let item = menu.appendItem(undefined, resolver.uri);
-      if (resolver.uri == defaultURI) {
-        document.l10n.setAttributes(
-          item,
-          "connection-dns-over-https-url-item-default",
-          {
-            name: resolver.UIName || resolver.uri,
-          }
-        );
-      } else {
-        item.label = resolver.UIName || resolver.uri;
-      }
-    }
-    let lastItem = menu.appendItem(undefined, "custom");
-    document.l10n.setAttributes(
-      lastItem,
-      "connection-dns-over-https-url-custom"
-    );
-
-    // set initial selection in the resolver provider picker
-    this.updateDoHResolverList(mode);
-
-    let customInput = document.getElementById(`${mode}InputField`);
-
-    function updateURIPref() {
-      if (customInput.value == "") {
-        // Setting the pref to empty string will make it have the default
-        // pref value which makes us fallback to using the default TRR
-        // resolver in network.trr.default_provider_uri.
-        // If the input is empty we set it to "(space)" which is essentially
-        // the same.
-        Services.prefs.setStringPref("network.trr.uri", " ");
-      } else {
-        Services.prefs.setStringPref("network.trr.uri", customInput.value);
-      }
-    }
-
-    menu.addEventListener("command", () => {
-      if (menu.value == "custom") {
-        customInput.hidden = false;
-        updateURIPref();
-      } else {
-        customInput.hidden = true;
-        Services.prefs.setStringPref("network.trr.uri", menu.value);
-      }
-      Glean.securityDohSettings.providerChoiceValue.record({
-        value: menu.value,
-      });
-
-      // Update other menu too.
-      let otherMode = mode == "dohEnabled" ? "dohStrict" : "dohEnabled";
-      let otherMenu = document.getElementById(`${otherMode}ResolverChoices`);
-      let otherInput = document.getElementById(`${otherMode}InputField`);
-      otherMenu.value = menu.value;
-      otherInput.hidden = otherMenu.value != "custom";
-    });
-
-    // Change the URL when you press ENTER in the input field it or loses focus
-    customInput.addEventListener("change", () => {
-      updateURIPref();
-    });
-  },
-
-  async updateDoHStatus() {
-    let trrURI = Services.dns.currentTrrURI;
-    let hostname = URL.parse(trrURI)?.hostname;
-    if (!hostname) {
-      hostname = await document.l10n.formatValue("preferences-doh-bad-url");
-    }
-
-    let steering = document.getElementById("dohSteeringStatus");
-    steering.hidden = true;
-
-    let dohResolver = document.getElementById("dohResolver");
-    dohResolver.hidden = true;
-
-    let status = document.getElementById("dohStatus");
-
-    async function setStatus(localizedStringName, options) {
-      let opts = options || {};
-      let statusString = await document.l10n.formatValue(
-        localizedStringName,
-        opts
-      );
-      document.l10n.setAttributes(status, "preferences-doh-status", {
-        status: statusString,
-      });
-    }
-
-    function computeStatus() {
-      let mode = Services.dns.currentTrrMode;
-      if (
-        mode == Ci.nsIDNSService.MODE_TRRFIRST ||
-        mode == Ci.nsIDNSService.MODE_TRRONLY
-      ) {
-        if (lazy.gParentalControlsService?.parentalControlsEnabled) {
-          return "preferences-doh-status-not-active";
-        }
-        let confirmationState = Services.dns.currentTrrConfirmationState;
-        switch (confirmationState) {
-          case Ci.nsIDNSService.CONFIRM_TRYING_OK:
-          case Ci.nsIDNSService.CONFIRM_OK:
-          case Ci.nsIDNSService.CONFIRM_DISABLED:
-            return "preferences-doh-status-active";
-          default:
-            return "preferences-doh-status-not-active";
-        }
-      }
-
-      return "preferences-doh-status-disabled";
-    }
-
-    let errReason = "";
-    let confirmationStatus = Services.dns.lastConfirmationStatus;
-    let mode = Services.dns.currentTrrMode;
-    if (
-      (mode == Ci.nsIDNSService.MODE_TRRFIRST ||
-        mode == Ci.nsIDNSService.MODE_TRRONLY) &&
-      lazy.gParentalControlsService?.parentalControlsEnabled
-    ) {
-      errReason = Services.dns.getTRRSkipReasonName(
-        Ci.nsITRRSkipReason.TRR_PARENTAL_CONTROL
-      );
-    } else if (confirmationStatus != Cr.NS_OK) {
-      errReason = ChromeUtils.getXPCOMErrorName(confirmationStatus);
-    } else {
-      errReason = Services.dns.getTRRSkipReasonName(
-        Services.dns.lastConfirmationSkipReason
-      );
-    }
-    let statusLabel = computeStatus();
-    // setStatus will format and set the statusLabel asynchronously.
-    setStatus(statusLabel, { reason: errReason });
-    dohResolver.hidden = statusLabel == "preferences-doh-status-disabled";
-
-    let statusLearnMore = document.getElementById("dohStatusLearnMore");
-    statusLearnMore.hidden = statusLabel != "preferences-doh-status-not-active";
-
-    // No need to set the resolver name since we're not going to show it.
-    if (statusLabel == "preferences-doh-status-disabled") {
-      return;
-    }
-
-    function nameOrDomain() {
-      for (let resolver of DoHConfigController.currentConfig.providerList) {
-        if (resolver.uri == trrURI) {
-          return resolver.UIName || hostname || trrURI;
-        }
-      }
-
-      // Also check if this is a steering provider.
-      for (let resolver of DoHConfigController.currentConfig.providerSteering
-        .providerList) {
-        if (resolver.uri == trrURI) {
-          steering.hidden = false;
-          return resolver.UIName || hostname || trrURI;
-        }
-      }
-
-      return hostname;
-    }
-
-    let resolverNameOrDomain = nameOrDomain();
-    document.l10n.setAttributes(dohResolver, "preferences-doh-resolver", {
-      name: resolverNameOrDomain,
-    });
-  },
-
-  highlightDoHCategoryAndUpdateStatus() {
-    let value = Preferences.get("network.trr.mode").value;
-    let defaultOption = document.getElementById("dohOptionDefault");
-    let enabledOption = document.getElementById("dohOptionEnabled");
-    let strictOption = document.getElementById("dohOptionStrict");
-    let offOption = document.getElementById("dohOptionOff");
-    defaultOption.classList.remove("selected");
-    enabledOption.classList.remove("selected");
-    strictOption.classList.remove("selected");
-    offOption.classList.remove("selected");
-
-    switch (value) {
-      case Ci.nsIDNSService.MODE_NATIVEONLY:
-        defaultOption.classList.add("selected");
-        break;
-      case Ci.nsIDNSService.MODE_TRRFIRST:
-        enabledOption.classList.add("selected");
-        break;
-      case Ci.nsIDNSService.MODE_TRRONLY:
-        strictOption.classList.add("selected");
-        break;
-      case Ci.nsIDNSService.MODE_TRROFF:
-        offOption.classList.add("selected");
-        break;
-      default:
-        // The pref is set to a random value.
-        // This shouldn't happen, but let's make sure off is selected.
-        offOption.classList.add("selected");
-        document.getElementById("dohCategoryRadioGroup").selectedIndex = 3;
-        break;
-    }
-
-    // When the mode is set to 0 we need to clear the URI so
-    // doh-rollout can kick in.
-    if (value == Ci.nsIDNSService.MODE_NATIVEONLY) {
-      Services.prefs.clearUserPref("network.trr.uri");
-      Services.prefs.clearUserPref("doh-rollout.disable-heuristics");
-    }
-
-    // Bug 1861285
-    // When the mode is set to 2 or 3, we need to check if network.trr.uri is a empty string.
-    // In this case, we need to update network.trr.uri to default to fallbackProviderURI.
-    // This occurs when the mode is previously set to 0 (Default Protection).
-    if (
-      value == Ci.nsIDNSService.MODE_TRRFIRST ||
-      value == Ci.nsIDNSService.MODE_TRRONLY
-    ) {
-      if (!Services.prefs.getStringPref("network.trr.uri")) {
-        Services.prefs.setStringPref(
-          "network.trr.uri",
-          DoHConfigController.currentConfig.fallbackProviderURI
-        );
-      }
-    }
-
-    // Bug 1900672
-    // When the mode is set to 5, clear the pref to ensure that
-    // network.trr.uri is set to fallbackProviderURIwhen the mode is set to 2 or 3 afterwards
-    if (value == Ci.nsIDNSService.MODE_TRROFF) {
-      Services.prefs.clearUserPref("network.trr.uri");
-    }
-
-    gPrivacyPane.updateDoHStatus();
-  },
-
-  /**
-   * Init DoH corresponding prefs
-   */
-  initDoH() {
-    if (!PANE_FEATURES.dnsOverHttps) {
-      return;
-    }
-    setEventListener("dohDefaultArrow", "command", this.toggleExpansion);
-    setEventListener("dohEnabledArrow", "command", this.toggleExpansion);
-    setEventListener("dohStrictArrow", "command", this.toggleExpansion);
-
-    function modeButtonPressed(e) {
-      // Clicking the active mode again should not generate another event
-      if (
-        parseInt(e.target.value) == Preferences.get("network.trr.mode").value
-      ) {
-        return;
-      }
-      Glean.securityDohSettings.modeChangedButton.record({
-        value: e.target.id,
-      });
-    }
-
-    setEventListener("dohDefaultRadio", "command", modeButtonPressed);
-    setEventListener("dohEnabledRadio", "command", modeButtonPressed);
-    setEventListener("dohStrictRadio", "command", modeButtonPressed);
-    setEventListener("dohOffRadio", "command", modeButtonPressed);
-
-    this.populateDoHResolverList("dohEnabled");
-    this.populateDoHResolverList("dohStrict");
-
-    Preferences.get("network.trr.uri").on("change", () => {
-      gPrivacyPane.updateDoHResolverList("dohEnabled");
-      gPrivacyPane.updateDoHResolverList("dohStrict");
-      gPrivacyPane.updateDoHStatus();
-    });
-
-    // Update status box and hightlightling when the pref changes
-    Preferences.get("network.trr.mode").on(
-      "change",
-      gPrivacyPane.highlightDoHCategoryAndUpdateStatus
-    );
-    this.highlightDoHCategoryAndUpdateStatus();
-
-    Services.obs.addObserver(this, "network:trr-uri-changed");
-    Services.obs.addObserver(this, "network:trr-mode-changed");
-    Services.obs.addObserver(this, "network:trr-confirmation");
-    let unload = () => {
-      Services.obs.removeObserver(this, "network:trr-uri-changed");
-      Services.obs.removeObserver(this, "network:trr-mode-changed");
-      Services.obs.removeObserver(this, "network:trr-confirmation");
-    };
-    window.addEventListener("unload", unload, { once: true });
-
-    let uriPref = Services.prefs.getStringPref("network.trr.uri");
-    // If the value isn't one of the providers, we need to update the
-    // custom_uri pref to make sure the input box contains the correct URL.
-    if (uriPref && !this.dnsOverHttpsResolvers.some(e => e.uri == uriPref)) {
-      Services.prefs.setStringPref(
-        "network.trr.custom_uri",
-        Services.prefs.getStringPref("network.trr.uri")
-      );
-    }
-
-    if (Services.prefs.prefIsLocked("network.trr.mode")) {
-      document.getElementById("dohCategoryRadioGroup").disabled = true;
-      Services.prefs.setStringPref("network.trr.custom_uri", uriPref);
-    }
-  },
-
-#ifdef MOZ_PASSWORD_MANAGER
-  initWebAuthn() {
-    document.getElementById("openWindowsPasskeySettings").hidden =
-      !Services.prefs.getBoolPref(
-        "security.webauthn.show_ms_settings_link",
-        true
-      );
-  },
-#endif
-
-
   /**
    * Sets up the UI for the number of days of history to keep, and updates the
    * label of the "Clear Now..." button.
@@ -635,19 +249,12 @@ var gPrivacyPane = {
     initSettingGroup("cookiesAndSiteData");
     initSettingGroup("cookiesAndSiteData2");
     initSettingGroup("certificates");
-    if (AppConstants.MOZ_FXA) {
-      initSettingGroup("ipprotection");
-    }
+
     initSettingGroup("history");
     initSettingGroup("history2");
     initSettingGroup("permissions");
     initSettingGroup("dataCollection");
-#ifdef MOZ_PASSWORD_MANAGER
-    initSettingGroup("privacyPanel");
-#endif
 
-    initSettingGroup("dnsOverHttps", PANE_FEATURES.dnsOverHttps);
-    initSettingGroup("dnsOverHttpsAdvanced", PANE_FEATURES.dnsOverHttps);
     initSettingGroup("etpStatus");
     initSettingGroup("etpBanner");
     initSettingGroup("etpAdvanced");
@@ -702,41 +309,7 @@ var gPrivacyPane = {
       gPrivacyPane.showTrackingProtectionExceptions
     );
 
-    setEventListener(
-      "dohExceptionsButton",
-      "command",
-      gPrivacyPane.showDoHExceptions
-    );
     this._pane = document.getElementById("panePrivacy");
-
-#ifdef MOZ_PASSWORD_MANAGER
-    setEventListener(
-      "passwordExceptions",
-      "command",
-      gPrivacyPane.showPasswordExceptions
-    );
-    setEventListener(
-      "useMasterPassword",
-      "command",
-      gPrivacyPane.updateMasterPasswordButton
-    );
-    setEventListener(
-      "changeMasterPassword",
-      "command",
-      gPrivacyPane.changeMasterPassword
-    );
-    setEventListener("showPasswords", "command", gPrivacyPane.showPasswords);
-
-    this._initPasswordGenerationUI();
-#ifdef MOZ_FIREFOX_RELAY
-    this._initRelayIntegrationUI();
-#endif
-    this._initMasterPasswordUI();
-    this._initOSAuthentication();
-    initSettingGroup("passwords");
-
-    this.initListenersForExtensionControllingPasswordManager();
-#endif
 
     setSyncFromPrefListener("contentBlockingBlockCookiesCheckbox", () =>
       this.readBlockCookies()
@@ -751,19 +324,7 @@ var gPrivacyPane = {
       this.writeBlockCookiesFrom()
     );
 
-#ifdef MOZ_PASSWORD_MANAGER
-    setSyncFromPrefListener("savePasswords", () => this.readSavePasswords());
-#endif
-
     this.initPrivacySegmentation();
-
-#ifdef MOZ_PASSWORD_MANAGER
-    let signonBundle = document.getElementById("signonBundle");
-    appendSearchKeywords("showPasswords", [
-      signonBundle.getString("loginsDescriptionAll2"),
-    ]);
-
-#endif
 
     setEventListener(
       "contentBlockingBaselineExceptionsStrict",
@@ -788,13 +349,6 @@ var gPrivacyPane = {
       "change",
       gPrivacyPane.maybeNotifyUserToReload
     );
-
-    this.initDoH();
-
-#ifdef MOZ_PASSWORD_MANAGER
-    this.initWebAuthn();
-#endif
-
 
     // Notify observers that the UI is now ready
     Services.obs.notifyObservers(window, "privacy-pane-loaded");
@@ -1574,10 +1128,6 @@ var gPrivacyPane = {
     PrivacySettingHelpers.showHttpsOnlyModeExceptions();
   },
 
-  showDoHExceptions() {
-    PrivacySettingHelpers.showDoHExceptions();
-  },
-
   // GEOLOCATION
 
   /**
@@ -1698,219 +1248,6 @@ var gPrivacyPane = {
 
   // POP-UPS
 
-#ifdef MOZ_PASSWORD_MANAGER
-  /**
-   * Displays a dialog in which the user can view and modify the list of sites
-   * where passwords are never saved.
-   */
-  showPasswordExceptions() {
-    PasswordSettingHelpers.showPasswordExceptions();
-  },
-
-  /**
-   * Initializes master password UI: the "use master password" checkbox, selects
-   * the master password button to show, and enables/disables it as necessary.
-   * The master password is controlled by various bits of NSS functionality, so
-   * the UI for it can't be controlled by the normal preference bindings.
-   */
-  _initMasterPasswordUI() {
-    PasswordSettingHelpers._initMasterPasswordUI();
-  },
-
-  /**
-   * Enables/disables the master password button depending on the state of the
-   * "use master password" checkbox, and prompts for master password removal if
-   * one is set.
-   */
-  async updateMasterPasswordButton() {
-    let checkbox = document.getElementById("useMasterPassword");
-    let button = document.getElementById("changeMasterPassword");
-    button.disabled = !checkbox.checked;
-    if (!checkbox.checked) {
-      await PasswordSettingHelpers._removeMasterPassword();
-    } else {
-      await PasswordSettingHelpers.changeMasterPassword();
-    }
-    this._initMasterPasswordUI();
-  },
-
-  async _removeMasterPassword() {
-    await PasswordSettingHelpers._removeMasterPassword();
-  },
-
-  async changeMasterPassword() {
-    await PasswordSettingHelpers.changeMasterPassword();
-  },
-
-  /**
-   * Set up the initial state for the password generation UI.
-   * It will be hidden unless the .available pref is true
-   */
-  _initPasswordGenerationUI() {
-    // we don't watch the .available pref for runtime changes
-    let prefValue = Services.prefs.getBoolPref(
-      PREF_PASSWORD_GENERATION_AVAILABLE,
-      false
-    );
-    document.getElementById("generatePasswordsBox").hidden = !prefValue;
-  },
-
-#ifdef MOZ_FIREFOX_RELAY
-  toggleRelayIntegration() {
-    const checkbox = document.getElementById("relayIntegration");
-    if (checkbox.checked) {
-      FirefoxRelay.markAsAvailable();
-      Glean.relayIntegration.enabledPrefChange.record();
-    } else {
-      FirefoxRelay.markAsDisabled();
-      Glean.relayIntegration.disabledPrefChange.record();
-    }
-  },
-#endif
-
-#ifdef MOZ_FIREFOX_RELAY
-  _updateRelayIntegrationUI() {
-    document.getElementById("relayIntegrationBox").hidden =
-      !FirefoxRelay.isAvailable;
-    document.getElementById("relayIntegration").checked =
-      FirefoxRelay.isAvailable && !FirefoxRelay.isDisabled;
-  },
-#endif
-
-#ifdef MOZ_FIREFOX_RELAY
-  _initRelayIntegrationUI() {
-    document
-      .getElementById("relayIntegrationLearnMoreLink")
-      .setAttribute("href", FirefoxRelay.learnMoreUrl);
-
-    setEventListener(
-      "relayIntegration",
-      "command",
-      gPrivacyPane.toggleRelayIntegration.bind(gPrivacyPane)
-    );
-    Preferences.get("signon.firefoxRelay.feature").on(
-      "change",
-      gPrivacyPane._updateRelayIntegrationUI.bind(gPrivacyPane)
-    );
-
-    this._updateRelayIntegrationUI();
-  },
-#endif
-
-  async _toggleOSAuth() {
-    let osReauthCheckbox = document.getElementById("osReauthCheckbox");
-
-    const messageText = await lazy.AboutLoginsL10n.formatValue(
-      "about-logins-os-auth-dialog-message"
-    );
-    const captionText = await lazy.AboutLoginsL10n.formatValue(
-      "about-logins-os-auth-dialog-caption"
-    );
-    let win =
-      osReauthCheckbox.documentGlobal.docShell.chromeEventHandler
-        .documentGlobal;
-
-    // Calling OSKeyStore.ensureLoggedIn() instead of LoginHelper.verifyOSAuth()
-    // since we want to authenticate user each time this setting is changed.
-
-    // Note on Glean collection: because OSKeyStore.ensureLoggedIn() is not wrapped in
-    // verifyOSAuth(), it will be documenting "success" for unsupported platforms
-    // and won't record "fail_error", only "fail_user_canceled"
-    let isAuthorized = (
-      await OSKeyStore.ensureLoggedIn(messageText, captionText, win, false)
-    ).authenticated;
-
-    Glean.pwmgr.promptShownOsReauth.record({
-      trigger: "toggle_pref_os_auth",
-      result: isAuthorized ? "success" : "fail_user_canceled",
-    });
-
-    if (!isAuthorized) {
-      osReauthCheckbox.checked = !osReauthCheckbox.checked;
-      return;
-    }
-
-    // If osReauthCheckbox is checked enable osauth.
-    LoginHelper.setOSAuthEnabled(osReauthCheckbox.checked);
-
-    Glean.pwmgr.requireOsReauthToggle.record({
-      toggle_state: osReauthCheckbox.checked,
-    });
-  },
-
-  _initOSAuthentication() {
-    let osReauthCheckbox = document.getElementById("osReauthCheckbox");
-    if (
-      !OSKeyStore.canReauth() ||
-      Services.prefs.getBoolPref("security.nocertdb", false)
-    ) {
-      osReauthCheckbox.hidden = true;
-      return;
-    }
-
-    osReauthCheckbox.toggleAttribute("checked", LoginHelper.getOSAuthEnabled());
-
-    setEventListener(
-      "osReauthCheckbox",
-      "command",
-      gPrivacyPane._toggleOSAuth.bind(gPrivacyPane)
-    );
-  },
-
-  /**
-   * Shows the sites where the user has saved passwords and the associated login
-   * information.
-   */
-  showPasswords() {
-    PasswordSettingHelpers.showPasswords();
-  },
-
-  /**
-   * Enables/disables dependent controls related to password saving
-   * When password saving is not enabled, we need to also disable the password generation checkbox
-   * The Exceptions button is used to configure sites where passwords are never saved.
-   */
-  readSavePasswords() {
-    var prefValue = Preferences.get("signon.rememberSignons").value;
-    document.getElementById("passwordExceptions").disabled = !prefValue;
-    document.getElementById("generatePasswords").disabled = !prefValue;
-    document.getElementById("passwordAutofillCheckbox").disabled = !prefValue;
-#ifdef MOZ_FIREFOX_RELAY
-    document.getElementById("relayIntegration").disabled =
-      !prefValue || Services.prefs.prefIsLocked("signon.firefoxRelay.feature");
-#endif
-    // don't override pref value in UI
-    return undefined;
-  },
-
-  /**
-   * Initalizes pref listeners for the password manager.
-   *
-   * This ensures that the user is always notified if an extension is controlling the password manager.
-   */
-  initListenersForExtensionControllingPasswordManager() {
-    this._passwordManagerCheckbox = document.getElementById("savePasswords");
-    this._disableExtensionButton = document.getElementById(
-      "disablePasswordManagerExtension"
-    );
-
-    this._disableExtensionButton.addEventListener(
-      "command",
-      makeDisableControllingExtension(
-        PREF_SETTING_TYPE,
-        PASSWORD_MANAGER_PREF_ID
-      )
-    );
-
-    initListenersForPrefChange(
-      PREF_SETTING_TYPE,
-      PASSWORD_MANAGER_PREF_ID,
-      this._passwordManagerCheckbox
-    );
-  },
-
-#endif
-
   /**
    * Displays the exceptions lists for add-on installation warnings.
    */
@@ -1959,16 +1296,6 @@ var gPrivacyPane = {
     });
 
     updatePrivacySegmentationSectionVisibilityState();
-  },
-
-  observe(aSubject, aTopic) {
-    switch (aTopic) {
-      case "network:trr-uri-changed":
-      case "network:trr-mode-changed":
-      case "network:trr-confirmation":
-        gPrivacyPane.updateDoHStatus();
-        break;
-    }
   },
 
   /**

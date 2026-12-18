@@ -18,58 +18,30 @@ macro_rules! try_or {
     };
 }
 
-#[cfg(all(
-    not(test),
-    any(target_os = "linux", target_os = "freebsd", target_os = "openbsd")
-))]
+#[cfg(not(test))]
 pub trait Signed {
     fn is_negative(&self) -> bool;
 }
 
-#[cfg(all(
-    not(test),
-    any(target_os = "linux", target_os = "freebsd", target_os = "openbsd")
-))]
+#[cfg(not(test))]
 impl Signed for i32 {
     fn is_negative(&self) -> bool {
         *self < 0
     }
 }
 
-#[cfg(all(
-    not(test),
-    any(target_os = "linux", target_os = "freebsd", target_os = "openbsd")
-))]
+#[cfg(not(test))]
 impl Signed for usize {
     fn is_negative(&self) -> bool {
         (*self as isize) < 0
     }
 }
 
-#[cfg(all(target_os = "linux", not(test)))]
+#[cfg(not(test))]
 pub fn from_unix_result<T: Signed>(rv: T) -> io::Result<T> {
     if rv.is_negative() {
         let errno = unsafe { *libc::__errno_location() };
         Err(io::Error::from_raw_os_error(errno))
-    } else {
-        Ok(rv)
-    }
-}
-
-#[cfg(all(target_os = "freebsd", not(test)))]
-pub fn from_unix_result<T: Signed>(rv: T) -> io::Result<T> {
-    if rv.is_negative() {
-        let errno = unsafe { *libc::__error() };
-        Err(io::Error::from_raw_os_error(errno))
-    } else {
-        Ok(rv)
-    }
-}
-
-#[cfg(all(target_os = "openbsd", not(test)))]
-pub fn from_unix_result<T: Signed>(rv: T) -> io::Result<T> {
-    if rv.is_negative() {
-        Err(io::Error::last_os_error())
     } else {
         Ok(rv)
     }

@@ -38,7 +38,7 @@ add_task(async () => {
 
   Assert.ok(!service.isListOutdated, "Should not be modified yet.");
 
-  let profilesini = gDataHome.clone();
+  let profilesini = gConfigHome.clone();
   profilesini.append("profiles.ini");
 
   Assert.ok(!profilesini.exists(), "File should not exist yet.");

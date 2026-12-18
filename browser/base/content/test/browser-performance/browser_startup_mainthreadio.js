@@ -100,7 +100,7 @@ const startupPhases = {
     },
     {
       // At least the read seems unavoidable for a regular startup.
-      path: "UAppData:profiles.ini",
+      path: "UAppCfg:profiles.ini",
       ignoreIfUnused: true,
       condition: MAC,
       stat: 1,
@@ -109,7 +109,7 @@ const startupPhases = {
     },
     {
       // At least the read seems unavoidable for a regular startup.
-      path: "UAppData:profiles.ini",
+      path: "UAppCfg:profiles.ini",
       condition: WIN,
       ignoreIfUnused: true, // only if a real profile exists on the system.
       read: 1,

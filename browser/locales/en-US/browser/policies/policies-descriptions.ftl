@@ -11,8 +11,6 @@
 
 policy-3rdparty = Set policies that WebExtensions can access via chrome.storage.managed.
 
-policy-AIControls = Configure AI controls.
-
 policy-AllowedDomainsForApps = Define domains allowed to access Google Workspace.
 
 policy-AllowFileSelectionDialogs = Allow file selection dialogs.
@@ -97,7 +95,6 @@ policy-DisableForgetButton = Prevent access to the Forget button.
 
 policy-DisableFormHistory = Don’t remember search and form history.
 
-policy-DisableLaunchOnLogin = Prevent { -brand-short-name } from launching automatically when the user logs in.
 
 policy-DisableMacOSUserPolicies = Ignore policies from the user’s preferences and from user-scope configuration profiles on macOS.
 
@@ -131,8 +128,6 @@ policy-DisplayBookmarksToolbar = Display the Bookmarks Toolbar by default.
 
 policy-DisplayMenuBar = Display the Menu Bar by default.
 
-policy-DNSOverHTTPS = Configure DNS over HTTPS.
-
 policy-DontCheckDefaultBrowser = Disable check for default browser on startup.
 
 policy-DownloadDirectory = Set and lock the download directory.
@@ -157,8 +152,6 @@ policy-ExtensionUpdate = Enable or disable automatic extension updates.
 policy-FirefoxHome2 = Configure { -firefox-home-brand-name }.
 
 policy-FirefoxSuggest = Configure { -firefox-suggest-brand-name }.
-
-policy-GenerativeAI = Configure generative AI features.
 
 policy-GoToIntranetSiteForSingleWordEntryInAddressBar = Force direct intranet site navigation instead of searching when typing single word entries in the address bar.
 
@@ -267,8 +260,6 @@ policy-SSLVersionMin = Set the minimum SSL version.
 policy-StartDownloadsInTempDirectory = Force downloads to start off in a local, temporary location rather than the default download directory.
 
 policy-SupportMenu = Add a custom support menu item to the help menu.
-
-policy-TranslateEnabled = Enable or disable webpage translation.
 
 policy-UserMessaging = Don’t show certain messages to the user.
 

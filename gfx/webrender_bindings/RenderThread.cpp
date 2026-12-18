@@ -25,7 +25,6 @@
 #include "mozilla/layers/Fence.h"
 #include "mozilla/layers/SharedSurfacesParent.h"
 #include "mozilla/layers/SurfacePool.h"
-#include "mozilla/layers/SyncObject.h"
 #include "mozilla/layers/SynchronousTask.h"
 #include "mozilla/layers/WebRenderBridgeParent.h"
 #include "mozilla/webrender/RenderTextureHost.h"
@@ -35,37 +34,12 @@
 #include "nsThreadUtils.h"
 #include "transport/runnable_utils.h"
 
-#ifdef XP_WIN
-#  include "GLContextEGL.h"
-#  include "GLLibraryEGL.h"
-#  include "mozilla/WindowsUserHandleValidation.h"
-#  include "mozilla/gfx/DeviceManagerDx.h"
-#  include "mozilla/webrender/DCLayerTree.h"
-#  include "mozilla/widget/WinCompositorWindowThread.h"
-// #  include "nsWindowsHelpers.h"
-// #  include <d3d11.h>
-#endif
-
-#ifdef MOZ_WIDGET_ANDROID
-#  include "GLLibraryEGL.h"
-#  include "mozilla/webrender/RenderAndroidSurfaceTextureHost.h"
-#endif
-
-#ifdef MOZ_WIDGET_GTK
-#  include "GLLibraryEGL.h"
-#  include "mozilla/WidgetUtilsGtk.h"
-#endif
-
-#ifdef XP_DARWIN
-#  include "GLContextEGL.h"
-#  include "GLLibraryEGL.h"
-#  include "mozilla/webrender/MetalDeviceManager.h"
-#endif
+#include "GLLibraryEGL.h"
+#include "mozilla/WidgetUtilsGtk.h"
 
 using namespace mozilla;
 
-static already_AddRefed<gl::GLContext> CreateGLContext(
-    nsACString& aError, RefPtr<layers::SyncObjectHost>* aOutSyncObject);
+static already_AddRefed<gl::GLContext> CreateGLContext(nsACString& aError);
 
 MOZ_DEFINE_MALLOC_SIZE_OF(WebRenderRendererMallocSizeOf)
 MOZ_DEFINE_MALLOC_SIZE_OF(WebRenderPoolMallocSizeOf)
@@ -85,11 +59,7 @@ static bool sRenderThreadEverStarted = false;
 size_t RenderThread::sRendererCount = 0;
 size_t RenderThread::sActiveRendererCount = 0;
 
-#if defined(MOZ_WIDGET_ANDROID) || defined(MOZ_WIDGET_GTK)
 static bool USE_DEDICATED_GLYPH_RASTER_THREAD = true;
-#else
-static bool USE_DEDICATED_GLYPH_RASTER_THREAD = false;
-#endif
 
 RenderThread::RenderThread(RefPtr<nsIThread> aThread)
     : mThread(std::move(aThread)),
@@ -200,9 +170,6 @@ void RenderThread::Start(uint32_t aNamespace) {
             nsThread* nsthread = static_cast<nsThread*>(thread.get());
             nsthread->SetUseHangMonitor(true);
             nsthread->SetPriority(nsISupportsPriority::PRIORITY_HIGH);
-#ifdef XP_WIN
-            mozilla::ForceToGuiThreadAndFixTebValidateHandlesFlag();
-#endif
           }),
       {.stackSize = stackSize});
 
@@ -218,9 +185,6 @@ void RenderThread::Start(uint32_t aNamespace) {
   CrashReporter::RegisterAnnotationUSize(
       CrashReporter::Annotation::GraphicsNumActiveRenderers,
       &sActiveRendererCount);
-#ifdef XP_WIN
-  widget::WinCompositorWindowThread::Start();
-#endif
   layers::SharedSurfacesParent::Initialize();
 
   RefPtr<Runnable> runnable = WrapRunnable(
@@ -254,12 +218,6 @@ void RenderThread::ShutDown() {
 
   layers::SharedSurfacesParent::Shutdown();
 
-#ifdef XP_WIN
-  if (widget::WinCompositorWindowThread::Get()) {
-    widget::WinCompositorWindowThread::ShutDown();
-  }
-#endif
-
   // We null this out only after we finished shutdown to give everbody the
   // chance to check for sRenderThread->mHasShutdown. Hopefully everybody
   // checks this before using us!
@@ -277,8 +235,6 @@ void RenderThread::ShutDownTask() {
     MutexAutoLock lock(mRenderTextureMapLock);
     mRenderTexturesDeferred.clear();
     mRenderTextures.clear();
-    mSyncObjectNeededRenderTextures.clear();
-    mRenderTextureOps.clear();
   }
 
   // These must be destroyed before the thread pools as they hold a reference to
@@ -300,10 +256,6 @@ void RenderThread::ShutDownTask() {
   // Releasing on the render thread will allow us to avoid dispatching to remove
   // remaining textures from the texture map.
   layers::SharedSurfacesParent::ShutdownRenderThread();
-
-#ifdef XP_WIN
-  DCLayerTree::Shutdown();
-#endif
 
   ClearAllBlobImageResources();
   ClearSingletonGL();
@@ -712,10 +664,6 @@ void RenderThread::HandleFrameOneDocInner(wr::WindowId aWindowId,
   glean::wr::time_to_render_start.AccumulateRawDuration(TimeStamp::Now() -
                                                         frame.mStartTime);
 
-  // It is for ensuring that PrepareForUse() is called before
-  // RenderTextureHost::Lock().
-  HandleRenderTextureOps();
-
   if (aPublishId.isSome()) {
     SetFramePublishId(aWindowId, aPublishId.ref());
   }
@@ -927,11 +875,7 @@ void RenderThread::UpdateAndRender(
                           renderer->GetCompositorBridge(), info, aStartId,
                           aStartTime, start, end, render, *aStats));
 
-  RefPtr<layers::Fence> readFence;
-
   if (latestFrameId.IsValid()) {
-    readFence = renderer->GetAndResetReadFence();
-
     // Wait for GPU after posting NotifyDidRender, since the wait is not
     // necessary for the NotifyDidRender.
     // The wait is necessary for Textures recycling of AsyncImagePipelineManager
@@ -958,8 +902,8 @@ void RenderThread::UpdateAndRender(
   // removed the relevant renderer. And after that happens we should never reach
   // this code at all; it would bail out at the mRenderers.find check above.
   MOZ_ASSERT(pipelineMgr);
-  pipelineMgr->NotifyPipelinesUpdated(info, latestFrameId, lastCompletedFrameId,
-                                      std::move(readFence));
+  pipelineMgr->NotifyPipelinesUpdated(info, latestFrameId,
+                                      lastCompletedFrameId);
 }
 
 void RenderThread::Pause(wr::WindowId aWindowId) {
@@ -1098,9 +1042,6 @@ void RenderThread::RegisterExternalImage(
   }
   MOZ_ASSERT(mRenderTextures.find(aExternalImageId) == mRenderTextures.end());
   RefPtr<RenderTextureHost> texture = aTexture;
-  if (texture->SyncObjectNeeded()) {
-    mSyncObjectNeededRenderTextures.emplace(aExternalImageId, texture);
-  }
   auto [it, inserted] = mRenderTextures.emplace(aExternalImageId, texture);
   MOZ_RELEASE_ASSERT(inserted, "ExternalImageId collision");
 
@@ -1129,12 +1070,6 @@ void RenderThread::UnregisterExternalImage(
   auto it = mRenderTextures.find(aExternalImageId);
   if (it == mRenderTextures.end()) {
     return;
-  }
-
-  auto& texture = it->second;
-  if (texture->SyncObjectNeeded()) {
-    MOZ_RELEASE_ASSERT(
-        mSyncObjectNeededRenderTextures.erase(aExternalImageId) == 1);
   }
 
   if (!IsInRenderThread()) {
@@ -1200,101 +1135,6 @@ void RenderThread::DestroyExternalImages(
   }
 }
 
-void RenderThread::PrepareForUse(const wr::ExternalImageId& aExternalImageId) {
-  AddRenderTextureOp(RenderTextureOp::PrepareForUse, aExternalImageId);
-}
-
-void RenderThread::NotifyNotUsed(const wr::ExternalImageId& aExternalImageId) {
-  AddRenderTextureOp(RenderTextureOp::NotifyNotUsed, aExternalImageId);
-}
-
-void RenderThread::NotifyForUse(const wr::ExternalImageId& aExternalImageId) {
-  AddRenderTextureOp(RenderTextureOp::NotifyForUse, aExternalImageId);
-}
-
-void RenderThread::AddRenderTextureOp(
-    RenderTextureOp aOp, const wr::ExternalImageId& aExternalImageId) {
-  MOZ_RELEASE_ASSERT(!IsInRenderThread());
-
-  MutexAutoLock lock(mRenderTextureMapLock);
-
-  auto it = mRenderTextures.find(aExternalImageId);
-  MOZ_ASSERT(it != mRenderTextures.end());
-  if (it == mRenderTextures.end()) {
-    return;
-  }
-
-  RefPtr<RenderTextureHost> texture = it->second;
-  mRenderTextureOps.emplace_back(aOp, std::move(texture));
-
-  if (mRenderTextureOpsRunnable) {
-    // Runnable was already triggered
-    return;
-  }
-
-  RefPtr<nsIRunnable> runnable =
-      NewRunnableMethod("RenderThread::HandleRenderTextureOps", this,
-                        &RenderThread::HandleRenderTextureOps);
-  mRenderTextureOpsRunnable = runnable;
-  PostRunnable(runnable.forget());
-}
-
-void RenderThread::HandleRenderTextureOps() {
-  MOZ_RELEASE_ASSERT(IsInRenderThread());
-
-  std::list<std::pair<RenderTextureOp, RefPtr<RenderTextureHost>>>
-      renderTextureOps;
-  {
-    MutexAutoLock lock(mRenderTextureMapLock);
-    mRenderTextureOps.swap(renderTextureOps);
-    mRenderTextureOpsRunnable = nullptr;
-  }
-
-  for (auto& it : renderTextureOps) {
-    switch (it.first) {
-      case RenderTextureOp::PrepareForUse:
-        it.second->PrepareForUse();
-        break;
-      case RenderTextureOp::NotifyForUse:
-        it.second->NotifyForUse();
-        break;
-      case RenderTextureOp::NotifyNotUsed:
-        it.second->NotifyNotUsed();
-        break;
-    }
-  }
-}
-
-RefPtr<RenderTextureHostUsageInfo> RenderThread::GetOrMergeUsageInfo(
-    const wr::ExternalImageId& aExternalImageId,
-    RefPtr<RenderTextureHostUsageInfo> aUsageInfo) {
-  MutexAutoLock lock(mRenderTextureMapLock);
-  if (mHasShutdown) {
-    return nullptr;
-  }
-  auto it = mRenderTextures.find(aExternalImageId);
-  if (it == mRenderTextures.end()) {
-    return nullptr;
-  }
-
-  auto& texture = it->second;
-  return texture->GetOrMergeUsageInfo(lock, aUsageInfo);
-}
-
-void RenderThread::UnregisterExternalImageDuringShutdown(
-    const wr::ExternalImageId& aExternalImageId) {
-  MOZ_RELEASE_ASSERT(IsInRenderThread());
-  MutexAutoLock lock(mRenderTextureMapLock);
-  MOZ_ASSERT(mHasShutdown);
-  mRenderTextures.erase(aExternalImageId);
-}
-
-bool RenderThread::SyncObjectNeeded() {
-  MOZ_RELEASE_ASSERT(IsInRenderThread());
-  MutexAutoLock lock(mRenderTextureMapLock);
-  return !mSyncObjectNeededRenderTextures.empty();
-}
-
 void RenderThread::DeferredRenderTextureHostDestroy() {
   MutexAutoLock lock(mRenderTextureMapLock);
   mRenderTexturesDeferred.clear();
@@ -1309,18 +1149,6 @@ RenderTextureHost* RenderThread::GetRenderTexture(
     return nullptr;
   }
   return it->second;
-}
-
-std::tuple<RenderTextureHost*, RefPtr<RenderTextureHostUsageInfo>>
-RenderThread::GetRenderTextureAndUsageInfo(
-    const wr::ExternalImageId& aExternalImageId) {
-  MutexAutoLock lock(mRenderTextureMapLock);
-  auto it = mRenderTextures.find(aExternalImageId);
-  MOZ_ASSERT(it != mRenderTextures.end());
-  if (it == mRenderTextures.end()) {
-    return {};
-  }
-  return {it->second, it->second->GetTextureHostUsageInfo(lock)};
 }
 
 void RenderThread::InitDeviceTask() {
@@ -1343,23 +1171,6 @@ void RenderThread::InitDeviceTask() {
   // Query the shared GL context to force the
   // lazy initialization to happen now.
   SingletonGL();
-
-#ifdef MOZ_WIDGET_ANDROID
-  // On Android we must report the GL context's strings to gfxInfo. This allows
-  // gfxInfo to avoid creating a GL context during startup.
-  if (mSingletonGL) {
-    gfx::GfxInfoGLStrings strings(mSingletonGL->VendorString(),
-                                  mSingletonGL->RendererString(),
-                                  mSingletonGL->VersionString(),
-                                  mSingletonGL->ExtensionStrings().Clone());
-    if (XRE_IsGPUProcess()) {
-      gfx::GPUParent::GetSingleton()->ReportGLStrings(std::move(strings));
-    } else if (nsCOMPtr<nsIGfxInfo> gfxInfo = components::GfxInfo::Service()) {
-      static_cast<widget::GfxInfoBase*>(gfxInfo.get())
-          ->ReportGLStrings(std::move(strings));
-    }
-  }
-#endif
 
   const auto maxDurationMs = 3 * 1000;
   const auto end = TimeStamp::Now();
@@ -1502,8 +1313,7 @@ void RenderThread::CreateSingletonGL(nsACString& aError) {
   MOZ_RELEASE_ASSERT(IsInRenderThread());
   LOG("RenderThread::CreateSingletonGL()");
 
-  mSingletonGLSyncObject = nullptr;
-  mSingletonGL = CreateGLContext(aError, &mSingletonGLSyncObject);
+  mSingletonGL = CreateGLContext(aError);
   mSingletonGLIsForHardwareWebRender = !gfx::gfxVars::UseSoftwareWebRender();
 }
 
@@ -1544,7 +1354,6 @@ void RenderThread::ClearSingletonGL() {
   }
   mShaders = nullptr;
   mSingletonGL = nullptr;
-  mSingletonGLSyncObject = nullptr;
 }
 
 RefPtr<layers::ShaderProgramOGLsHolder>
@@ -1681,99 +1490,6 @@ WebRenderProgramCache::~WebRenderProgramCache() {
 
 }  // namespace mozilla::wr
 
-#if defined(XP_WIN) || defined(XP_DARWIN)
-static already_AddRefed<gl::GLContext> CreateGLContextANGLE(
-    nsACString& aError, RefPtr<layers::SyncObjectHost>* aOutSyncObject) {
-  nsCString failureId;
-  const auto lib = gl::GLLibraryEGL::Get(&failureId);
-  if (!lib) {
-    aError.Assign(
-        nsPrintfCString("RcANGLE(load EGL lib failed: %s)", failureId.get()));
-    return nullptr;
-  }
-
-#  if defined(XP_WIN)
-  RefPtr<ID3D11Device> d3d11Device;
-  RefPtr<layers::SyncObjectHost> syncObject;
-  gfx::DeviceManagerDx::Get()->GetCompositorDeviceAndSyncObject(&d3d11Device,
-                                                                &syncObject);
-  if (!d3d11Device) {
-    aError.Assign("RcANGLE(no compositor device for EGLDisplay)"_ns);
-    return nullptr;
-  }
-
-  const auto egl = lib->CreateDisplay(d3d11Device.get());
-#  elif defined(XP_DARWIN)
-  // Providing an explicit device ID ensures ANGLE's display cache returns to us
-  // a different EGLDisplay than if we simply called CreateDisplay(), even if it
-  // would have selected the same underlying device. Importantly, this ensures a
-  // different display is used for webrender than for WebGL, avoiding rendering
-  // glitches presumably due to lack of thread safety.
-  //
-  // Note that on systems with multiple GPUs the "system default" is the
-  // discrete GPU. We currently block webrender on Metal ANGLE on systems with
-  // multiple GPUs, so this is moot. But in order to support systems with
-  // multiple GPUs we will probably want to do something smarter.
-  auto registryId = wr::MetalDeviceManager::GetSystemDefaultDeviceRegistryId();
-  if (!registryId) {
-    aError.Assign("RcANGLE(no Metal device for EGLDisplay)"_ns);
-    return nullptr;
-  }
-  const auto egl = lib->CreateDisplayForMetalDevice(*registryId);
-#  endif
-
-  if (!egl) {
-    aError.Assign(nsPrintfCString("RcANGLE(create EGLDisplay failed: %s)",
-                                  failureId.get()));
-    return nullptr;
-  }
-
-  gl::CreateContextFlags flags = gl::CreateContextFlags::PREFER_ES3;
-
-  if (StaticPrefs::gfx_webrender_prefer_robustness_AtStartup()) {
-    flags |= gl::CreateContextFlags::PREFER_ROBUSTNESS;
-  }
-
-  // Create GLContext with dummy EGLSurface, the EGLSurface is not used.
-  // Instread we override it with EGLSurface of SwapChain's back buffer.
-
-  auto gl = gl::GLContextEGL::CreateWithoutSurface(egl, {flags}, &failureId);
-  if (!gl || !gl->IsANGLE()) {
-    aError.Assign(nsPrintfCString("RcANGLE(create GL context failed: %p, %s)",
-                                  gl.get(), failureId.get()));
-    return nullptr;
-  }
-
-  if (!gl->MakeCurrent()) {
-    aError.Assign(
-        nsPrintfCString("RcANGLE(make current GL context failed: %p, %x)",
-                        gl.get(), gl->mEgl->mLib->fGetError()));
-    return nullptr;
-  }
-
-#  if defined(XP_WIN)
-  *aOutSyncObject = std::move(syncObject);
-#  endif
-  return gl.forget();
-}
-#endif
-
-#ifdef MOZ_WIDGET_ANDROID
-static already_AddRefed<gl::GLContext> CreateGLContextANGLEAndroid(
-    nsACString& aError) {
-  nsCString failureId;
-  RefPtr<gl::GLContext> gl = gl::GLContextProviderEGL::CreateForCompositorANGLE(
-      !gfx::gfxVars::UseSoftwareWebRender(), &failureId);
-  if (!gl || !gl->IsANGLE() || !gl->MakeCurrent()) {
-    aError.Assign(nsPrintfCString(
-        "RcANGLE(create compositor context failed: %s)", failureId.get()));
-    return nullptr;
-  }
-  return gl.forget();
-}
-#endif
-
-#if defined(MOZ_WIDGET_ANDROID) || defined(MOZ_WIDGET_GTK)
 static already_AddRefed<gl::GLContext> CreateGLContextEGL() {
   // Create GLContext with dummy EGLSurface.
   bool forHardwareWebRender = true;
@@ -1791,44 +1507,13 @@ static already_AddRefed<gl::GLContext> CreateGLContextEGL() {
   }
   return gl.forget();
 }
-#endif
 
-#ifdef XP_DARWIN
-static already_AddRefed<gl::GLContext> CreateGLContextCGL() {
-  nsCString failureUnused;
-  return gl::GLContextProvider::CreateHeadless(
-      {gl::CreateContextFlags::ALLOW_OFFLINE_RENDERER |
-       gl::CreateContextFlags::FORBID_SOFTWARE},
-      &failureUnused);
-}
-#endif
-
-static already_AddRefed<gl::GLContext> CreateGLContext(
-    nsACString& aError, RefPtr<layers::SyncObjectHost>* aOutSyncObject) {
+static already_AddRefed<gl::GLContext> CreateGLContext(nsACString& aError) {
   RefPtr<gl::GLContext> gl;
 
-#ifdef XP_WIN
-  if (gfx::gfxVars::UseWebRenderANGLE()) {
-    gl = CreateGLContextANGLE(aError, aOutSyncObject);
-  }
-#elif defined(MOZ_WIDGET_ANDROID)
-  if (gfx::gfxVars::UseWebRenderANGLE() &&
-      gl::GLLibraryEGL::IsANGLEAvailable()) {
-    gl = CreateGLContextANGLEAndroid(aError);
-  } else {
-    gl = CreateGLContextEGL();
-  }
-#elif defined(MOZ_WIDGET_GTK)
   if (gfx::gfxVars::UseEGL()) {
     gl = CreateGLContextEGL();
   }
-#elif XP_DARWIN
-  if (gfx::gfxVars::UseWebRenderANGLE()) {
-    gl = CreateGLContextANGLE(aError, aOutSyncObject);
-  } else {
-    gl = CreateGLContextCGL();
-  }
-#endif
 
   wr::RenderThread::MaybeEnableGLDebugMessage(gl);
 

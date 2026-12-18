@@ -7,12 +7,12 @@
 
 #include "PLDHashTable.h"
 #include "mozilla/AtomicBitfields.h"
-#include "mozilla/DataMutex.h"
 #include "mozilla/LinkedList.h"
+#include "mozilla/Mutex.h"
+#include "mozilla/RefPtr.h"
 #include "mozilla/net/HTTPSSVC.h"
 #include "nsIDNSByTypeRecord.h"
 #include "nsIDNSService.h"
-#include "nsITRRSkipReason.h"
 
 class nsHostRecord;
 class nsHostResolver;
@@ -20,8 +20,6 @@ class nsHostResolver;
 namespace mozilla {
 namespace net {
 class HostRecordQueue;
-class TRR;
-class TRRQuery;
 }  // namespace net
 }  // namespace mozilla
 
@@ -82,16 +80,15 @@ class nsResolveHostCallback
 
 struct nsHostKey {
   const nsCString host;
-  const nsCString mTrrServer;
   uint16_t type = 0;
   mozilla::Atomic<nsIDNSService::DNSFlags> flags{
       nsIDNSService::RESOLVE_DEFAULT_FLAGS};
   uint16_t af = 0;
   bool pb = false;
   const nsCString originSuffix;
-  explicit nsHostKey(const nsACString& host, const nsACString& aTrrServer,
-                     uint16_t type, nsIDNSService::DNSFlags flags, uint16_t af,
-                     bool pb, const nsACString& originSuffix);
+  explicit nsHostKey(const nsACString& host, uint16_t type,
+                     nsIDNSService::DNSFlags flags, uint16_t af, bool pb,
+                     const nsACString& originSuffix);
   explicit nsHostKey(const nsHostKey& other);
   bool operator==(const nsHostKey& other) const;
   size_t SizeOfExcludingThis(mozilla::MallocSizeOf mallocSizeOf) const;
@@ -104,23 +101,11 @@ struct nsHostKey {
 class nsHostRecord : public mozilla::LinkedListElement<RefPtr<nsHostRecord>>,
                      public nsHostKey,
                      public nsISupports {
-  using TRRSkippedReason = mozilla::net::TRRSkippedReason;
-
  public:
   NS_DECL_THREADSAFE_ISUPPORTS
 
   virtual size_t SizeOfIncludingThis(mozilla::MallocSizeOf mallocSizeOf) const {
     return 0;
-  }
-
-  // Returns the TRR mode encoded by the flags
-  nsIRequest::TRRMode TRRMode();
-
-  // Records the first reason that caused TRR to be skipped or to fail.
-  void RecordReason(TRRSkippedReason reason) {
-    if (mTRRSkippedReason == TRRSkippedReason::TRR_UNSET) {
-      mTRRSkippedReason = reason;
-    }
   }
 
   enum DnsPriority {
@@ -132,10 +117,6 @@ class nsHostRecord : public mozilla::LinkedListElement<RefPtr<nsHostRecord>>,
  protected:
   friend class nsHostResolver;
   friend class mozilla::net::HostRecordQueue;
-  friend class mozilla::net::TRR;
-  friend class mozilla::net::TRRQuery;
-
-  using DNSResolverType = mozilla::net::DNSResolverType;
 
   explicit nsHostRecord(const nsHostKey& key);
   virtual ~nsHostRecord() = default;
@@ -164,7 +145,7 @@ class nsHostRecord : public mozilla::LinkedListElement<RefPtr<nsHostRecord>>,
 
   static DnsPriority GetPriority(nsIDNSService::DNSFlags aFlags);
 
-  virtual void Cancel();
+  bool RemoveOrRefresh();
   virtual bool HasUsableResultInternal(
       const mozilla::TimeStamp& now,
       nsIDNSService::DNSFlags queryFlags) const = 0;
@@ -176,16 +157,7 @@ class nsHostRecord : public mozilla::LinkedListElement<RefPtr<nsHostRecord>>,
     return type == nsIDNSService::RESOLVE_TYPE_DEFAULT;
   }
 
-  virtual void Reset() {
-    mTRRSkippedReason = TRRSkippedReason::TRR_UNSET;
-    mFirstTRRSkippedReason = TRRSkippedReason::TRR_UNSET;
-    mTrrAttempts = 0;
-    mTRRSuccess = false;
-    mNativeSuccess = false;
-    mResolverType = DNSResolverType::Native;
-  }
-
-  virtual void OnCompleteLookup() {}
+  virtual void Reset() { mNativeSuccess = false; }
 
   virtual void ResolveComplete() = 0;
 
@@ -205,33 +177,10 @@ class nsHostRecord : public mozilla::LinkedListElement<RefPtr<nsHostRecord>>,
   // but a request to refresh it will be made.
   mozilla::TimeStamp mGraceStart;
 
-  mozilla::TimeDuration mTrrDuration;
-
   mozilla::Atomic<uint32_t, mozilla::Relaxed> mTtl{0};
-
-  // The computed TRR mode that is actually used by the request.
-  // It is set in nsHostResolver::NameLookup and is based on the mode of the
-  // default resolver and the TRRMode encoded in the flags.
-  // The mode into account if the TRR service is disabled,
-  // parental controls are on, domain matches exclusion list, etc.
-  mozilla::Atomic<nsIRequest::TRRMode> mEffectiveTRRMode{
-      nsIRequest::TRR_DEFAULT_MODE};
-
-  mozilla::Atomic<TRRSkippedReason> mTRRSkippedReason{
-      TRRSkippedReason::TRR_UNSET};
-  TRRSkippedReason mFirstTRRSkippedReason = TRRSkippedReason::TRR_UNSET;
-
-  mozilla::DataMutex<RefPtr<mozilla::net::TRRQuery>> mTRRQuery;
 
   // counter of outstanding resolving calls
   mozilla::Atomic<int32_t> mResolving{0};
-
-  // Number of times we've attempted TRR. Reset when we refresh.
-  // TRR is attempted at most twice - first attempt and retry.
-  mozilla::Atomic<int32_t> mTrrAttempts{0};
-
-  // TRR was used on this record
-  mozilla::Atomic<DNSResolverType> mResolverType{DNSResolverType::Native};
 
   // True if this record is a cache of a failed lookup.  Negative cache
   // entries are valid just like any other (though never for more than 60
@@ -244,9 +193,6 @@ class nsHostRecord : public mozilla::LinkedListElement<RefPtr<nsHostRecord>>,
   // Whether this record is currently linked into HostRecordQueue::mEvictionQ
   // (as opposed to a pending queue, or no queue).
   bool mInEvictionQueue = false;
-
-  // Whether this is resolved by TRR successfully or not.
-  bool mTRRSuccess = false;
 
   // Whether this is resolved by native resolver successfully or not.
   bool mNativeSuccess = false;
@@ -263,7 +209,6 @@ class nsHostRecord : public mozilla::LinkedListElement<RefPtr<nsHostRecord>>,
     (uint16_t, NativeUsed, 1),
     // true if off queue and contributing to mActiveAnyThreadCount
     (uint16_t, UsingAnyThread, 1),
-    (uint16_t, GetTtl, 1),
     (uint16_t, ResolveAgain, 1)
   ))
   // clang-format on
@@ -306,17 +251,12 @@ class AddrHostRecord final : public nsHostRecord {
 
   size_t SizeOfIncludingThis(mozilla::MallocSizeOf mallocSizeOf) const override;
 
-  nsIRequest::TRRMode EffectiveTRRMode() const { return mEffectiveTRRMode; }
-  nsITRRSkipReason::value TrrSkipReason() const { return mTRRSkippedReason; }
-
   nsresult GetTtl(uint32_t* aResult);
   nsresult GetLastUpdate(mozilla::TimeStamp* aLastUpdate);
 
  private:
   friend class nsHostResolver;
   friend class mozilla::net::HostRecordQueue;
-  friend class mozilla::net::TRR;
-  friend class mozilla::net::TRRQuery;
 
   explicit AddrHostRecord(const nsHostKey& key);
   ~AddrHostRecord();
@@ -326,24 +266,11 @@ class AddrHostRecord final : public nsHostRecord {
       const mozilla::TimeStamp& now,
       nsIDNSService::DNSFlags queryFlags) const override;
 
-  bool RemoveOrRefresh(bool aTrrToo);  // Mark records currently being resolved
-                                       // as needed to resolve again.
-
-  // Saves the skip reason of a first-attempt TRR lookup and clears
-  // it to prepare for a retry attempt.
-  void NotifyRetryingTrr();
-
   static DnsPriority GetPriority(nsIDNSService::DNSFlags aFlags);
 
   virtual void Reset() override {
     nsHostRecord::Reset();
     StoreNativeUsed(false);
-  }
-
-  virtual void OnCompleteLookup() override {
-    nsHostRecord::OnCompleteLookup();
-    // This should always be cleared when a request is completed.
-    StoreNative(false);
   }
 
   void ResolveComplete() override;
@@ -359,13 +286,11 @@ class AddrHostRecord final : public nsHostRecord {
   {0x77b786a7, 0x04be, 0x44f2, {0x98, 0x7c, 0xab, 0x8a, 0xa9, 0x66, 0x76, 0xe0}}
 
 class TypeHostRecord final : public nsHostRecord,
-                             public nsIDNSTXTRecord,
                              public nsIDNSHTTPSSVCRecord,
                              public mozilla::net::DNSHTTPSSVCRecordBase {
  public:
   NS_INLINE_DECL_STATIC_IID(TYPEHOSTRECORD_IID)
   NS_DECL_ISUPPORTS_INHERITED
-  NS_DECL_NSIDNSTXTRECORD
   NS_DECL_NSIDNSHTTPSSVCRECORD
 
   size_t SizeOfIncludingThis(mozilla::MallocSizeOf mallocSizeOf) const override;
@@ -374,8 +299,6 @@ class TypeHostRecord final : public nsHostRecord,
 
  private:
   friend class nsHostResolver;
-  friend class mozilla::net::TRR;
-  friend class mozilla::net::TRRQuery;
 
   explicit TypeHostRecord(const nsHostKey& key);
   ~TypeHostRecord();

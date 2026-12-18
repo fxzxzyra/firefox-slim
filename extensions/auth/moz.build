@@ -7,29 +7,18 @@ UNIFIED_SOURCES += [
 ]
 
 SOURCES += [
-    "nsAuthSASL.cpp",
     "nsHttpNegotiateAuth.cpp",  # contains constants whose names conflict with constants in other files
-    "nsIAuthModule.cpp",  # includes windows.h recursively which conflicts with TimeStamp.h
+    "nsIAuthModule.cpp",
 ]
 
-if CONFIG["OS_ARCH"] == "WINNT":
-    SOURCES += [
-        "nsAuthSSPI.cpp",
-    ]
-    SOURCE_HEADERS += [
-        "nsAuthSSPI.h",
-    ]
-    DEFINES["USE_SSPI"] = True
-else:
-    UNIFIED_SOURCES += [
-        "nsAuthSambaNTLM.cpp",
-    ]
-    SOURCE_HEADERS += [
-        "nsAuthSambaNTLM.h",
-    ]
+UNIFIED_SOURCES += [
+    "nsAuthSambaNTLM.cpp",
+]
+SOURCE_HEADERS += [
+    "nsAuthSambaNTLM.h",
+]
 
 LOCAL_INCLUDES += [
-    "/netwerk/dns",  # For nsDNSService2.h
     "/security/manager/ssl",
 ]
 
@@ -50,6 +39,5 @@ LICENSED_UNDER["openvision"].paths = [
 SOURCE_HEADERS += [
     "nsAuth.h",
     "nsAuthGSSAPI.h",
-    "nsAuthSASL.h",
     "nsHttpNegotiateAuth.h",
 ]

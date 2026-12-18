@@ -108,7 +108,7 @@ add_task(async function test_bug1724345() {
   override.clearOverrides();
   override.addIPOverride("example.org", "N/A");
   override.addIPOverride("null", "127.0.0.1");
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
   let chan = NetUtil.newChannel({
     uri: `http://example.org:1234/`,

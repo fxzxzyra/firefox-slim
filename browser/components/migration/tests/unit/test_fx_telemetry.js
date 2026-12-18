@@ -8,22 +8,11 @@ const { FirefoxProfileMigrator } = ChromeUtils.importESModule(
 const { InternalTestingProfileMigrator } = ChromeUtils.importESModule(
   "moz-src:///browser/components/migration/InternalTestingProfileMigrator.sys.mjs"
 );
-const { LoginCSVImport } = ChromeUtils.importESModule(
-  "resource://gre/modules/LoginCSVImport.sys.mjs"
-);
-const { PasswordFileMigrator } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/migration/FileMigrators.sys.mjs"
-);
-const { sinon } = ChromeUtils.importESModule(
-  "resource://testing-common/Sinon.sys.mjs"
-);
 
 // These preferences are set to true anytime MigratorBase.migrate
 // successfully completes a migration of their type.
 const BOOKMARKS_PREF = "browser.migrate.interactions.bookmarks";
-const CSV_PASSWORDS_PREF = "browser.migrate.interactions.csvpasswords";
 const HISTORY_PREF = "browser.migrate.interactions.history";
-const PASSWORDS_PREF = "browser.migrate.interactions.passwords";
 
 function readFile(file) {
   let stream = Cc["@mozilla.org/network/file-input-stream;1"].createInstance(
@@ -288,7 +277,7 @@ add_task(async function test_times_migration() {
 });
 
 /**
- * Tests that when importing bookmarks, history, or passwords, we
+ * Tests that when importing bookmarks or history, we
  * set interaction prefs. These preferences are sent using
  * TelemetryEnvironment.sys.mjs.
  */
@@ -299,12 +288,10 @@ add_task(async function test_interaction_telemetry() {
 
   Services.prefs.clearUserPref(BOOKMARKS_PREF);
   Services.prefs.clearUserPref(HISTORY_PREF);
-  Services.prefs.clearUserPref(PASSWORDS_PREF);
 
   // Ensure that these prefs start false.
   Assert.ok(!Services.prefs.getBoolPref(BOOKMARKS_PREF));
   Assert.ok(!Services.prefs.getBoolPref(HISTORY_PREF));
-  Assert.ok(!Services.prefs.getBoolPref(PASSWORDS_PREF));
 
   await testingMigrator.migrate(
     MigrationUtils.resourceTypes.BOOKMARKS,
@@ -316,7 +303,6 @@ add_task(async function test_interaction_telemetry() {
     "Bookmarks pref should have been set."
   );
   Assert.ok(!Services.prefs.getBoolPref(HISTORY_PREF));
-  Assert.ok(!Services.prefs.getBoolPref(PASSWORDS_PREF));
 
   await testingMigrator.migrate(
     MigrationUtils.resourceTypes.HISTORY,
@@ -331,31 +317,11 @@ add_task(async function test_interaction_telemetry() {
     Services.prefs.getBoolPref(HISTORY_PREF),
     "History pref should have been set."
   );
-  Assert.ok(!Services.prefs.getBoolPref(PASSWORDS_PREF));
-
-  await testingMigrator.migrate(
-    MigrationUtils.resourceTypes.PASSWORDS,
-    false,
-    InternalTestingProfileMigrator.testProfile
-  );
-  Assert.ok(
-    Services.prefs.getBoolPref(BOOKMARKS_PREF),
-    "Bookmarks pref should have been set."
-  );
-  Assert.ok(
-    Services.prefs.getBoolPref(HISTORY_PREF),
-    "History pref should have been set."
-  );
-  Assert.ok(
-    Services.prefs.getBoolPref(PASSWORDS_PREF),
-    "Passwords pref should have been set."
-  );
 
   // Now make sure that we still record these if we migrate a
   // series of resources at the same time.
   Services.prefs.clearUserPref(BOOKMARKS_PREF);
   Services.prefs.clearUserPref(HISTORY_PREF);
-  Services.prefs.clearUserPref(PASSWORDS_PREF);
 
   await testingMigrator.migrate(
     MigrationUtils.resourceTypes.ALL,
@@ -369,10 +335,6 @@ add_task(async function test_interaction_telemetry() {
   Assert.ok(
     Services.prefs.getBoolPref(HISTORY_PREF),
     "History pref should have been set."
-  );
-  Assert.ok(
-    Services.prefs.getBoolPref(PASSWORDS_PREF),
-    "Passwords pref should have been set."
   );
 });
 
@@ -389,8 +351,6 @@ add_task(async function test_import_duration_telemetry() {
   let durationMetrics = [
     Glean.browserMigration.bookmarksImportDuration,
     Glean.browserMigration.historyImportDuration,
-    Glean.browserMigration.loginsImportDuration,
-    Glean.browserMigration.cardsImportDuration,
     Glean.browserMigration.extensionsImportDuration,
   ];
 
@@ -418,42 +378,13 @@ add_task(async function test_import_duration_telemetry() {
 });
 
 /**
- * Tests that when importing passwords from a CSV file using the
- * migration wizard, we set an interaction pref. This preference
- * is sent using TelemetryEnvironment.sys.mjs.
- */
-add_task(async function test_csv_password_interaction_telemetry() {
-  let sandbox = sinon.createSandbox();
-  registerCleanupFunction(() => {
-    sandbox.restore();
-  });
-
-  let testingMigrator = new PasswordFileMigrator();
-
-  Services.prefs.clearUserPref(CSV_PASSWORDS_PREF);
-  Assert.ok(!Services.prefs.getBoolPref(CSV_PASSWORDS_PREF));
-
-  sandbox.stub(LoginCSVImport, "importFromCSV").resolves([]);
-  await testingMigrator.migrate("some/fake/path.csv");
-
-  Assert.ok(
-    Services.prefs.getBoolPref(CSV_PASSWORDS_PREF),
-    "CSV import pref should have been set."
-  );
-
-  sandbox.restore();
-});
-
-/**
  * Tests that interaction preferences used for TelemetryEnvironment are
  * persisted across profile resets.
  */
 add_task(async function test_interaction_telemetry_persist_across_reset() {
   const PREFS = `
 user_pref("${BOOKMARKS_PREF}", true);
-user_pref("${CSV_PASSWORDS_PREF}", true);
 user_pref("${HISTORY_PREF}", true);
-user_pref("${PASSWORDS_PREF}", true);
   `;
 
   let [srcDir, targetDir] = getTestDirs();
@@ -465,12 +396,7 @@ user_pref("${PASSWORDS_PREF}", true);
   let prefsPath = PathUtils.join(targetDir.path, "prefs.js");
   Assert.ok(await IOUtils.exists(prefsPath), "Prefs should have been written.");
   let writtenPrefsString = await IOUtils.readUTF8(prefsPath);
-  for (let prefKey of [
-    BOOKMARKS_PREF,
-    CSV_PASSWORDS_PREF,
-    HISTORY_PREF,
-    PASSWORDS_PREF,
-  ]) {
+  for (let prefKey of [BOOKMARKS_PREF, HISTORY_PREF]) {
     const EXPECTED = `user_pref("${prefKey}", true);`;
     Assert.ok(writtenPrefsString.includes(EXPECTED), "Found persisted pref.");
   }

@@ -42,30 +42,6 @@ constexpr const char* kInvalidatingPrefs_CrossPlatform[] = {
     nullptr,
 };
 
-#ifdef MOZ_WMF
-constexpr const char* kInvalidatingPrefs_WMF[] = {
-    "media.wmf.enabled",
-    "media.rdd-wmf.enabled",
-    "media.wmf.media-engine.enabled",
-    nullptr,
-};
-#endif
-
-#ifdef MOZ_APPLEMEDIA
-constexpr const char* kInvalidatingPrefs_AppleMedia[] = {
-    "media.rdd-applemedia.enabled",
-    nullptr,
-};
-#endif
-
-#ifdef ANDROID
-constexpr const char* kInvalidatingPrefs_Android[] = {
-    "media.android-media-codec.preferred",
-    "media.utility-android-media-codec.enabled",
-    nullptr,
-};
-#endif
-
 #ifdef MOZ_FFMPEG
 constexpr const char* kInvalidatingPrefs_FFmpeg[] = {
     "media.ffmpeg.enabled",
@@ -219,18 +195,6 @@ bool PDMFactorySupport::EnsureInvalidationListenersRegistered() {
 
     Preferences::RegisterCallbacks(OnInvalidatingPrefChanged,
                                    kInvalidatingPrefs_CrossPlatform);
-#ifdef MOZ_WMF
-    Preferences::RegisterCallbacks(OnInvalidatingPrefChanged,
-                                   kInvalidatingPrefs_WMF);
-#endif
-#ifdef MOZ_APPLEMEDIA
-    Preferences::RegisterCallbacks(OnInvalidatingPrefChanged,
-                                   kInvalidatingPrefs_AppleMedia);
-#endif
-#ifdef ANDROID
-    Preferences::RegisterCallbacks(OnInvalidatingPrefChanged,
-                                   kInvalidatingPrefs_Android);
-#endif
 #ifdef MOZ_FFMPEG
     Preferences::RegisterCallbacks(OnInvalidatingPrefChanged,
                                    kInvalidatingPrefs_FFmpeg);

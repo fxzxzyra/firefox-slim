@@ -200,15 +200,6 @@ nsAuthSambaNTLM::Init(const nsACString& serviceName, uint32_t serviceFlags,
 }
 
 NS_IMETHODIMP
-nsAuthSambaNTLM::InitAsync(const nsACString& aServiceName,
-                           uint32_t aServiceFlags, const nsAString& aDomain,
-                           const nsAString& aUsername,
-                           const nsAString& aPassword,
-                           nsIAuthModuleInitCallback* aCallback) {
-  return NS_ERROR_NOT_IMPLEMENTED;
-}
-
-NS_IMETHODIMP
 nsAuthSambaNTLM::GetNextToken(const void* inToken, uint32_t inTokenLen,
                               void** outToken, uint32_t* outTokenLen) {
   if (!inToken) {
@@ -243,17 +234,4 @@ nsAuthSambaNTLM::GetNextToken(const void* inToken, uint32_t inTokenLen,
   // process.
   Shutdown();
   return NS_SUCCESS_AUTH_FINISHED;
-}
-
-NS_IMETHODIMP
-nsAuthSambaNTLM::Unwrap(const void* inToken, uint32_t inTokenLen,
-                        void** outToken, uint32_t* outTokenLen) {
-  return NS_ERROR_NOT_IMPLEMENTED;
-}
-
-NS_IMETHODIMP
-nsAuthSambaNTLM::Wrap(const void* inToken, uint32_t inTokenLen,
-                      bool confidential, void** outToken,
-                      uint32_t* outTokenLen) {
-  return NS_ERROR_NOT_IMPLEMENTED;
 }

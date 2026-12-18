@@ -5,7 +5,9 @@
 with Files("**"):
     BUG_COMPONENT = ("Core", "Graphics")
 
-EXPORTS.mozilla += ["D3DMessageUtils.h", "GfxMessageUtils.h"]
+EXPORTS.mozilla += [
+    "GfxMessageUtils.h",
+]
 
 EXPORTS.mozilla.gfx += [
     "CanvasManagerChild.h",
@@ -46,7 +48,6 @@ UNIFIED_SOURCES += [
     "CompositorSession.cpp",
     "CompositorWidgetVsyncObserver.cpp",
     "CrossProcessPaint.cpp",
-    "D3DMessageUtils.cpp",
     "FileHandleWrapper.cpp",
     "GPUChild.cpp",
     "GPUProcessHost.cpp",
@@ -85,8 +86,7 @@ include("/ipc/chromium/chromium-config.mozbuild")
 
 FINAL_LIBRARY = "xul"
 
-if CONFIG["MOZ_WIDGET_TOOLKIT"] == "gtk":
-    CXXFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]
+CXXFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]
 
 COMPILE_FLAGS["WARNINGS_CXXFLAGS"] += ["-Werror=switch"]
 

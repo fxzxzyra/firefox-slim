@@ -27,12 +27,6 @@
       rel="shortcut icon"
       href="chrome://mozapps/skin/extensions/extension.svg"
     />
-#ifdef MOZ_ML
-    <link
-      href="chrome://mozapps/content/extensions/components/addon-mlmodel-details.css"
-      rel="stylesheet"
-    />
-#endif
 
     <link rel="localization" href="branding/brand.ftl" />
     <link rel="localization" href="toolkit/about/aboutAddons.ftl" />
@@ -96,12 +90,6 @@
       type="module"
       src="chrome://mozapps/content/extensions/components/addon-list.mjs"
     ></script>
-#ifdef MOZ_ML
-    <script
-      type="module"
-      src="chrome://mozapps/content/extensions/components/addon-mlmodel-details.mjs"
-    ></script>
-#endif
     <script
       type="module"
       src="chrome://mozapps/content/extensions/components/addon-options.mjs"
@@ -138,44 +126,6 @@
       type="module"
       src="chrome://mozapps/content/extensions/components/categories-box.mjs"
     ></script>
-#ifdef MOZ_ADDON_RECOMMENDATIONS
-    <script
-      type="module"
-      src="chrome://mozapps/content/extensions/components/discovery-pane.mjs"
-    ></script>
-    <script
-      type="module"
-      src="chrome://mozapps/content/extensions/components/recommended-addon-card.mjs"
-    ></script>
-    <script
-      type="module"
-      src="chrome://mozapps/content/extensions/components/recommended-addon-list.mjs"
-    ></script>
-    <script
-      type="module"
-      src="chrome://mozapps/content/extensions/components/recommended-extensions-section.mjs"
-    ></script>
-    <script
-      type="module"
-      src="chrome://mozapps/content/extensions/components/recommended-extensions-footer.mjs"
-    ></script>
-    <script
-      type="module"
-      src="chrome://mozapps/content/extensions/components/recommended-footer.mjs"
-    ></script>
-    <script
-      type="module"
-      src="chrome://mozapps/content/extensions/components/recommended-themes-footer.mjs"
-    ></script>
-    <script
-      type="module"
-      src="chrome://mozapps/content/extensions/components/recommended-themes-section.mjs"
-    ></script>
-    <script
-      type="module"
-      src="chrome://mozapps/content/extensions/components/taar-notice.mjs"
-    ></script>
-#endif
     <script
       type="module"
       src="chrome://mozapps/content/extensions/components/drag-drop-addon-installer.mjs"
@@ -192,20 +142,6 @@
       type="module"
       src="chrome://mozapps/content/extensions/components/inline-options-browser.mjs"
     ></script>
-#ifdef MOZ_ML
-    <script
-      type="module"
-      src="chrome://mozapps/content/extensions/components/mlmodel-card-header-additions.mjs"
-    ></script>
-    <script
-      type="module"
-      src="chrome://mozapps/content/extensions/components/mlmodel-card-list-additions.mjs"
-    ></script>
-    <script
-      type="module"
-      src="chrome://mozapps/content/extensions/components/mlmodel-list-intro.mjs"
-    ></script>
-#endif
     <script
       type="module"
       src="chrome://mozapps/content/extensions/components/native-theme-colors-checkbox.mjs"

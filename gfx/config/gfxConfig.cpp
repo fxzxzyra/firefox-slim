@@ -159,9 +159,6 @@ void gfxConfig::Inherit(EnumSet<Feature> aFeatures,
       case Feature::HW_COMPOSITING:
         status = aDevicePrefs.hwCompositing();
         break;
-      case Feature::D3D11_COMPOSITING:
-        status = aDevicePrefs.d3d11Compositing();
-        break;
       case Feature::OPENGL_COMPOSITING:
         status = aDevicePrefs.oglCompositing();
         break;

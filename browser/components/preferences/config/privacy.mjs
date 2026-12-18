@@ -18,39 +18,23 @@ const PrivateBrowsingUtils = ChromeUtils.importESModule(
 const lazy = XPCOMUtils.declareLazy({
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
   AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
-  AppUpdater: "resource://gre/modules/AppUpdater.sys.mjs",
+
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
-  DoHConfigController: "moz-src:///toolkit/components/doh/DoHConfig.sys.mjs",
+
   DownloadUtils: "resource://gre/modules/DownloadUtils.sys.mjs",
   ExtensionSettingsStore:
     "resource://gre/modules/ExtensionSettingsStore.sys.mjs",
-#ifdef MOZ_FIREFOX_RELAY
-  FirefoxRelay: "resource://gre/modules/FirefoxRelay.sys.mjs",
-#endif
 
   Management: "resource://gre/modules/Extension.sys.mjs",
   PrivacyMetricsService:
     "moz-src:///browser/components/protections/PrivacyMetricsService.sys.mjs",
   Sanitizer: "resource:///modules/Sanitizer.sys.mjs",
   SiteDataManager: "resource:///modules/SiteDataManager.sys.mjs",
-  IPProtection:
-    "moz-src:///browser/components/ipprotection/IPProtection.sys.mjs",
-  IPPPermissionRules:
-    "moz-src:///toolkit/components/ipprotection/IPPSiteRuleManager.sys.mjs",
-  IPPPrincipalRules:
-    "moz-src:///toolkit/components/ipprotection/IPPSiteRuleManager.sys.mjs",
-  BANDWIDTH: "chrome://browser/content/ipprotection/ipprotection-constants.mjs",
+
   listManager: {
     service: "@mozilla.org/url-classifier/listmanager;1",
     iid: Ci.nsIUrlListManager,
   },
-  gParentalControlsService: () =>
-    "@mozilla.org/parental-controls-service;1" in Cc
-      ? Cc["@mozilla.org/parental-controls-service;1"].getService(
-          Ci.nsIParentalControlsService
-        )
-      : null,
-  isPackagedApp: () => Services.sysinfo.getProperty("isPackagedApp"),
 });
 
 const SANITIZE_ON_SHUTDOWN_PREFS_ONLY_V2 = [
@@ -135,13 +119,6 @@ export class PrivacySettingHelpers {
    */
   static showSecurityDevices() {
     gSubDialog.open("chrome://pippki/content/device_manager.xhtml");
-  }
-
-  static showDoHExceptions() {
-    gSubDialog.open(
-      "chrome://browser/content/preferences/dialogs/dohExceptions.xhtml",
-      undefined
-    );
   }
 
   /**
@@ -312,22 +289,6 @@ export class PrivacySettingHelpers {
   }
 }
 
-const PASSWORD_SAVING_ENABLED = lazy.AppConstants.MOZ_PASSWORD_MANAGER;
-
-#ifdef MOZ_FIREFOX_RELAY
-const RELAY_INTEGRATION_ENABLED =
-  PASSWORD_SAVING_ENABLED &&
-  Services.prefs.getStringPref("signon.firefoxRelay.feature", "disabled") !=
-    "disabled";
-#endif
-
-if (PASSWORD_SAVING_ENABLED) {
-  ChromeUtils.importESModule(
-    "chrome://browser/content/preferences/config/passwords-autofill.mjs",
-    { global: "current" }
-  );
-}
-
 const SECURITY_PRIVACY_STATUS_CARD_ENABLED =
   Services.prefs.getBoolPref("browser.settings-redesign.enabled", false) ||
   Services.prefs.getBoolPref(
@@ -425,24 +386,10 @@ Preferences.addAll([
     type: "bool",
   },
 
-  // Firefox VPN
-  { id: "browser.ipProtection.enabled", type: "bool" },
-  { id: "browser.ipProtection.entitlementCache", type: "string" },
-  { id: "browser.ipProtection.features.siteExceptions", type: "bool" },
-  { id: "browser.ipProtection.features.siteInclusions", type: "bool" },
-  { id: "browser.ipProtection.features.autoStart", type: "bool" },
-  { id: "browser.ipProtection.autoStartEnabled", type: "bool" },
-  { id: "browser.ipProtection.autoStartPrivateEnabled", type: "bool" },
-  { id: "browser.ipProtection.bandwidth.enabled", type: "bool" },
-  { id: "browser.ipProtection.usageCache", type: "string" },
-  { id: "browser.ipProtection.upgradeNotAvailable", type: "bool" },
-
   // Media
   { id: "media.autoplay.default", type: "int" },
 
   // Buttons
-  { id: "pref.privacy.disable_button.view_passwords", type: "bool" },
-  { id: "pref.privacy.disable_button.view_passwords_exceptions", type: "bool" },
 
   /* Certificates tab
    * security.default_personal_cert
@@ -484,14 +431,6 @@ Preferences.addAll([
   { id: "dom.security.https_first", type: "bool" },
   { id: "dom.security.https_first_pbm", type: "bool" },
 
-  // DoH
-  { id: "network.trr.mode", type: "int" },
-  { id: "network.trr.uri", type: "string" },
-  { id: "network.trr.default_provider_uri", type: "string" },
-  { id: "network.trr.custom_uri", type: "string" },
-  { id: "network.trr_ui.fallback_was_checked", type: "bool" },
-  { id: "doh-rollout.disable-heuristics", type: "bool" },
-
   // Security and Privacy Warnings
   { id: "browser.preferences.config_warning.dismissAll", type: "bool" },
   {
@@ -519,14 +458,7 @@ if (SECURITY_PRIVACY_STATUS_CARD_ENABLED) {
       id: "browser.preferences.config_warning.warningThirdPartyCookies.dismissed",
       type: "bool",
     },
-    ...(PASSWORD_SAVING_ENABLED
-      ? [
-          {
-            id: "browser.preferences.config_warning.warningPasswordManager.dismissed",
-            type: "bool",
-          },
-        ]
-      : []),
+    ...[],
     {
       id: "browser.preferences.config_warning.warningPopupBlocker.dismissed",
       type: "bool",
@@ -535,10 +467,7 @@ if (SECURITY_PRIVACY_STATUS_CARD_ENABLED) {
       id: "browser.preferences.config_warning.warningExtensionInstall.dismissed",
       type: "bool",
     },
-    {
-      id: "browser.preferences.config_warning.warningDoH.dismissed",
-      type: "bool",
-    },
+
     {
       id: "browser.preferences.config_warning.warningECH.dismissed",
       type: "bool",
@@ -704,17 +633,6 @@ SettingGroupManager.registerGroups({
           "search-l10n-ids": "global-privacy-control-search",
         },
       },
-#ifdef MOZ_FIREFOX_RELAY
-      ...(RELAY_INTEGRATION_ENABLED
-        ? [
-            {
-              id: "relayIntegration",
-              l10nId: "preferences-privacy-relay-available",
-              supportPage: "firefox-relay-integration",
-            },
-          ]
-        : []),
-#endif
       {
         id: "dntRemoval",
         l10nId: "do-not-track-removal3",
@@ -1134,94 +1052,7 @@ SettingGroupManager.registerGroups({
       },
     ],
   },
-  dnsOverHttps: {
-    subcategory: "dnsOverHttps",
-    l10nId: "dns-over-https-group2",
-    supportPage: "dns-over-https",
-    headingLevel: 1,
-    inProgress: true,
-    items: [
-      {
-        id: "dohBox",
-        control: "moz-box-group",
-        controlAttrs: { searchkeywords: "doh trr" },
-        items: [
-          {
-            id: "dohModeBoxItem",
-            control: "moz-box-item",
-          },
-          {
-            id: "dohAdvancedButton",
-            loadPane: "dnsOverHttps",
-            l10nId: "preferences-doh-advanced-button",
-            control: "moz-box-button",
-          },
-        ],
-      },
-    ],
-  },
-  dnsOverHttpsAdvanced: {
-    inProgress: true,
-    l10nId: "preferences-doh-advanced-section",
-    supportPage: "dns-over-https",
-    headingLevel: 2,
-    items: [
-      {
-        id: "dohStatusBox",
-        control: "moz-message-bar",
-        controlAttrs: {
-          role: "status",
-        },
-      },
-      {
-        id: "dohRadioGroup",
-        control: "moz-radio-group",
-        l10nId: "preferences-doh-radio-group",
-        options: [
-          {
-            id: "dohRadioDefault",
-            value: "default",
-            l10nId: "preferences-doh-radio-default",
-          },
-          {
-            id: "dohRadioCustom",
-            value: "custom",
-            l10nId: "preferences-doh-radio-custom",
-            items: [
-              {
-                id: "dohFallbackIfCustom",
-                l10nId: "preferences-doh-fallback-label",
-              },
-              {
-                id: "dohProviderSelect",
-                l10nId: "preferences-doh-select-resolver-label",
-                control: "moz-select",
-              },
-              {
-                id: "dohCustomProvider",
-                control: "moz-input-text",
-                l10nId: "preferences-doh-custom-provider-label",
-              },
-            ],
-          },
-          {
-            id: "dohRadioOff",
-            value: "off",
-            l10nId: "preferences-doh-radio-off",
-          },
-        ],
-      },
-      {
-        id: "dohExceptionsButton",
-        l10nId: "preferences-doh-manage-exceptions2",
-        control: "moz-box-button",
-        controlAttrs: {
-          "search-l10n-ids":
-            "permissions-doh-entry-field,permissions-doh-add-exception.label,permissions-doh-remove.label,permissions-doh-remove-all.label,permissions-exceptions-doh-window.title,permissions-exceptions-manage-doh-desc,",
-        },
-      },
-    ],
-  },
+
   etpStatus: {
     inProgress: true,
     subcategory: "etpStatus",
@@ -1541,159 +1372,12 @@ SettingGroupManager.registerGroups({
       },
     ],
   },
-#ifdef MOZ_FXA
-  ipprotection: {
-    subcategory: "vpn",
-    l10nId: "ip-protection-description-1",
-    headingLevel: 2,
-    supportPage: "built-in-vpn",
-    items: [
-      {
-        id: "ipProtectionNotOptedInSection",
-        l10nId: "ip-protection-not-opted-in-4",
-        control: "moz-promo",
-        controlAttrs: {
-          imagesrc:
-            "chrome://browser/content/ipprotection/assets/vpn-settings-get-started.svg",
-          imagealignment: "end",
-          type: "vibrant",
-        },
-        items: [
-          {
-            id: "getStartedButton",
-            l10nId: "ip-protection-not-opted-in-button",
-            control: "moz-button",
-            slot: "actions",
-            controlAttrs: {
-              type: "primary",
-            },
-          },
-        ],
-      },
-      {
-        id: "ipProtectionNotOptedInV2",
-        l10nId: "ip-protection-not-opted-in-inclusions-enabled",
-        l10nArgs: { maxUsage: "50" },
-        control: "moz-promo",
-        controlAttrs: {
-          imagesrc:
-            "chrome://browser/content/ipprotection/assets/vpn-settings-get-started.svg",
-          imagealignment: "end",
-          type: "vibrant",
-        },
-        items: [
-          {
-            id: "getStartedButtonV2",
-            l10nId: "ip-protection-not-opted-in-button",
-            control: "moz-button",
-            slot: "actions",
-            controlAttrs: {
-              type: "primary",
-            },
-          },
-        ],
-      },
-      {
-        id: "ipProtectionExceptions",
-        control: "moz-fieldset",
-        headingLevel: 3,
-        items: [
-          {
-            id: "ipProtectionExceptionAllListButton",
-            control: "moz-box-button",
-          },
-        ],
-      },
-      {
-        id: "ipProtectionSiteRules",
-        l10nId: "ip-protection-site-rules-button-1",
-        control: "moz-box-button",
-        loadPane: "vpnSiteRules",
-      },
-      {
-        id: "ipProtectionAutoStart",
-        l10nId: "ip-protection-autostart",
-        control: "moz-fieldset",
-        items: [
-          {
-            id: "ipProtectionAutoStartCheckbox",
-            l10nId: "ip-protection-autostart-checkbox",
-            control: "moz-checkbox",
-          },
-          {
-            id: "ipProtectionAutoStartPrivateCheckbox",
-            l10nId: "ip-protection-autostart-private-checkbox",
-            control: "moz-checkbox",
-          },
-        ],
-      },
-      {
-        id: "ipProtectionBandwidthSection",
-        control: "moz-box-item",
-        items: [{ id: "ipProtectionBandwidth", control: "bandwidth-usage" }],
-      },
-      {
-        id: "ipProtectionLinks",
-        control: "moz-box-link",
-        l10nId: "ip-protection-vpn-upgrade-link",
-        controlAttrs: {
-          href: "https://www.mozilla.org/products/vpn/?utm_medium=fx-desktop&utm_campaign=fx-vpn&utm_source=settings",
-        },
-      },
-    ],
-  },
-  vpnSiteRules: {
-    headingLevel: 2,
-    l10nId: "ip-protection-site-rules-list-section-1",
-    supportPage: "built-in-vpn",
-    items: [
-      {
-        id: "ipProtectionSiteRulesList",
-        control: "vpn-site-rules-list",
-      },
-    ],
-  },
-#endif
-#ifdef MOZ_PASSWORD_MANAGER
-  privacyPanel: {
-    iconSrc: "chrome://devtools/skin/images/globe.svg",
-    l10nId: "privacy-panel-settings-header",
-    headingLevel: 2,
-    supportPage: "breach-alerts-privacy-panel",
-    items: [
-      {
-        id: "trustPanelBreachAlertsMain",
-        l10nId: "privacy-panel-breach-alerts",
-      },
-    ],
-  },
-#endif
-
 });
 
 Preferences.addSetting({
   id: "trustPanelFeatureGate",
   pref: "browser.urlbar.trustPanel.featureGate",
 });
-
-#ifdef MOZ_PASSWORD_MANAGER
-Preferences.addSetting({
-  id: "trustPanelBreachAlertsFeatureGate",
-  pref: "browser.urlbar.trustPanel.breachAlerts.featureGate",
-});
-#endif
-
-
-#ifdef MOZ_PASSWORD_MANAGER
-Preferences.addSetting({
-  id: "trustPanelBreachAlertsMain",
-  pref: "browser.urlbar.trustPanel.breachAlerts",
-  deps: ["trustPanelFeatureGate", "trustPanelBreachAlertsFeatureGate"],
-  visible: ({ trustPanelFeatureGate, trustPanelBreachAlertsFeatureGate }) =>
-    trustPanelFeatureGate.value && trustPanelBreachAlertsFeatureGate.value,
-});
-#endif
-
 
 /**
  * This class is used to create Settings that are used to warn the user about
@@ -1890,20 +1574,6 @@ if (SECURITY_PRIVACY_STATUS_CARD_ENABLED) {
     )
   );
 
-  if (PASSWORD_SAVING_ENABLED) {
-    Preferences.addSetting(
-      new WarningSettingConfig(
-        "warningPasswordManager",
-        {
-          enabled: "signon.rememberSignons",
-        },
-        ({ enabled }) => !enabled.value && !enabled.locked,
-        true,
-        "services.passwordSavingEnabled"
-      )
-    );
-  }
-
   Preferences.addSetting(
     new WarningSettingConfig(
       "warningPopupBlocker",
@@ -1922,17 +1592,6 @@ if (SECURITY_PRIVACY_STATUS_CARD_ENABLED) {
         blockInstalls: "xpinstall.whitelist.required",
       },
       ({ blockInstalls }) => !blockInstalls.value && !blockInstalls.locked,
-      true
-    )
-  );
-
-  Preferences.addSetting(
-    new WarningSettingConfig(
-      "warningDoH",
-      {
-        dohMode: "network.trr.mode",
-      },
-      ({ dohMode }) => dohMode.value == 5 && !dohMode.locked,
       true
     )
   );
@@ -1976,14 +1635,7 @@ if (SECURITY_PRIVACY_STATUS_CARD_ENABLED) {
       l10nId: "security-privacy-issue-warning-third-party-cookies",
       id: "warningThirdPartyCookies",
     },
-    ...(PASSWORD_SAVING_ENABLED
-      ? [
-          {
-            l10nId: "security-privacy-issue-warning-password-manager",
-            id: "warningPasswordManager",
-          },
-        ]
-      : []),
+    ...[],
     {
       l10nId: "security-privacy-issue-warning-popup-blocker",
       id: "warningPopupBlocker",
@@ -1996,10 +1648,7 @@ if (SECURITY_PRIVACY_STATUS_CARD_ENABLED) {
       l10nId: "security-privacy-issue-warning-safe-browsing",
       id: "warningSafeBrowsing",
     },
-    {
-      l10nId: "security-privacy-issue-warning-doh2",
-      id: "warningDoH",
-    },
+
     {
       l10nId: "security-privacy-issue-warning-ech2",
       id: "warningECH",
@@ -2076,52 +1725,9 @@ if (SECURITY_PRIVACY_STATUS_CARD_ENABLED) {
     })
   );
 
-  Preferences.addSetting(
-    /** @type {{ cachedValue: any } & SettingConfig} */ ({
-      id: "appUpdateStatus",
-      cachedValue: undefined,
-      setup(emitChange) {
-        if (!lazy.AppConstants.MOZ_UPDATER || lazy.isPackagedApp) {
-          return () => {};
-        }
-        // Reuse the AppUpdater driven by about-firefox.mjs's updateState
-        // setting so we don't kick off a parallel update check and download.
-        let sharedAppUpdater = window.gAppUpdater?._appUpdater;
-        let appUpdater = sharedAppUpdater ?? new lazy.AppUpdater();
-        /**
-         * @param {number} appStatus
-         * @param {any[]} _args
-         */
-        let listener = (appStatus, ..._args) => {
-          this.cachedValue = appStatus;
-          emitChange();
-        };
-        appUpdater.addListener(listener);
-        if (sharedAppUpdater) {
-          this.cachedValue = appUpdater.status;
-        } else {
-          appUpdater.check();
-        }
-        return () => {
-          appUpdater.removeListener(listener);
-          if (!sharedAppUpdater) {
-            appUpdater.stop();
-          }
-        };
-      },
-      get() {
-        return this.cachedValue;
-      },
-      set(value) {
-        this.cachedValue = value;
-      },
-    })
-  );
-
   Preferences.addSetting({
     id: "privacyCard",
     deps: [
-      "appUpdateStatus",
       "trackerCount",
       "etpStrictEnabled",
       "etpCustomEnabled",
@@ -2145,483 +1751,10 @@ if (SECURITY_PRIVACY_STATUS_CARD_ENABLED) {
     },
   });
 }
-#ifdef MOZ_FXA
-Preferences.addSetting({
-  id: "ipProtectionVisible",
-  pref: "browser.ipProtection.enabled",
-});
-Preferences.addSetting({
-  id: "ipProtectionNotOptedIn",
-  pref: "browser.ipProtection.entitlementCache",
-  get: prefVal => !prefVal,
-});
-Preferences.addSetting({
-  id: "ipProtectionSubscribedToVpn",
-  pref: "browser.ipProtection.entitlementCache",
-  get: cacheObj => {
-    try {
-      // subscribed property should be a boolean, so assume not subscribed
-      // if the property is somehow an invalid type (eg. string).
-      return JSON.parse(cacheObj)?.subscribed === true;
-    } catch {
-      // Assume not subscribed if cache is missing or malformed.
-      return false;
-    }
-  },
-});
-Preferences.addSetting({
-  id: "ipProtectionUpgradeNotAvailable",
-  pref: "browser.ipProtection.upgradeNotAvailable",
-});
-function ipProtectionNotOptedInVisible(inclusionsEnabled) {
-  return ({
-    ipProtectionVisible,
-    ipProtectionNotOptedIn,
-    ipProtectionSiteInclusionsFeatureEnabled,
-  }) =>
-    ipProtectionVisible.value &&
-    ipProtectionNotOptedIn.value &&
-    ipProtectionSiteInclusionsFeatureEnabled.value == inclusionsEnabled;
-}
-function enrollFromIPProtectionSettings() {
-  lazy.IPProtection.getPanel(window.browsingContext.topChromeWindow)?.enroll({
-    entrypoint: "vpn_integration_settings",
-    utm_source: "settings",
-  });
-}
-const IPP_NOT_OPTED_IN_DEPS = [
-  "ipProtectionVisible",
-  "ipProtectionNotOptedIn",
-  "ipProtectionSiteInclusionsFeatureEnabled",
-];
-Preferences.addSetting({
-  id: "ipProtectionNotOptedInSection",
-  deps: IPP_NOT_OPTED_IN_DEPS,
-  visible: ipProtectionNotOptedInVisible(false),
-});
-Preferences.addSetting({
-  id: "getStartedButton",
-  deps: IPP_NOT_OPTED_IN_DEPS,
-  visible: ipProtectionNotOptedInVisible(false),
-  onUserClick: enrollFromIPProtectionSettings,
-});
-Preferences.addSetting({
-  id: "ipProtectionNotOptedInV2",
-  deps: IPP_NOT_OPTED_IN_DEPS,
-  visible: ipProtectionNotOptedInVisible(true),
-});
-Preferences.addSetting({
-  id: "getStartedButtonV2",
-  deps: IPP_NOT_OPTED_IN_DEPS,
-  visible: ipProtectionNotOptedInVisible(true),
-  onUserClick: enrollFromIPProtectionSettings,
-});
-
-Preferences.addSetting({
-  id: "ipProtectionSiteExceptionsFeatureEnabled",
-  pref: "browser.ipProtection.features.siteExceptions",
-});
-Preferences.addSetting({
-  id: "ipProtectionSiteInclusionsFeatureEnabled",
-  pref: "browser.ipProtection.features.siteInclusions",
-});
-Preferences.addSetting({
-  id: "settingsRedesignEnabled",
-  pref: "browser.settings-redesign.enabled",
-});
-Preferences.addSetting({
-  id: "ipProtectionExceptions",
-  deps: [
-    "ipProtectionVisible",
-    "ipProtectionSiteExceptionsFeatureEnabled",
-    "ipProtectionSiteInclusionsFeatureEnabled",
-    "ipProtectionNotOptedIn",
-  ],
-  visible: ({
-    ipProtectionVisible,
-    ipProtectionSiteExceptionsFeatureEnabled,
-    ipProtectionSiteInclusionsFeatureEnabled,
-    ipProtectionNotOptedIn,
-  }) =>
-    ipProtectionVisible.value &&
-    ipProtectionSiteExceptionsFeatureEnabled.value &&
-    !ipProtectionSiteInclusionsFeatureEnabled.value &&
-    !ipProtectionNotOptedIn.value,
-});
-
-const IPP_VPN_PERMISSION = "ipp-vpn";
-const ippSiteRuleCollator = new Intl.Collator();
-
-/**
- * A Setting's setup() that re-reads it whenever a VPN site rule changes,
- * whether the change came from this pane or from the VPN panel.
- *
- * @param {() => void} emitChange
- * @returns {() => void}
- */
-function observeIPPVPNPermissions(emitChange) {
-  let permObserver = {
-    /**
-     * @param {any} subject
-     * @param {string} topic
-     */
-    observe(subject, topic) {
-      if (topic !== "perm-changed") {
-        return;
-      }
-      let permission = subject?.QueryInterface(Ci.nsIPermission);
-      if (permission?.type === IPP_VPN_PERMISSION) {
-        emitChange();
-      }
-    },
-  };
-  Services.obs.addObserver(permObserver, "perm-changed");
-  return () => {
-    Services.obs.removeObserver(permObserver, "perm-changed");
-  };
-}
-
-Preferences.addSetting({
-  id: "ipProtectionExceptionAllListButton",
-  deps: [
-    "ipProtectionVisible",
-    "ipProtectionSiteExceptionsFeatureEnabled",
-    "ipProtectionSiteInclusionsFeatureEnabled",
-    "ipProtectionNotOptedIn",
-  ],
-  setup: observeIPPVPNPermissions,
-  visible: ({
-    ipProtectionVisible,
-    ipProtectionSiteExceptionsFeatureEnabled,
-    ipProtectionSiteInclusionsFeatureEnabled,
-    ipProtectionNotOptedIn,
-  }) =>
-    ipProtectionVisible.value &&
-    ipProtectionSiteExceptionsFeatureEnabled.value &&
-    !ipProtectionSiteInclusionsFeatureEnabled.value &&
-    !ipProtectionNotOptedIn.value,
-  onUserClick() {
-    let params = {
-      addVisible: true,
-      hideStatusColumn: true,
-      prefilledHost: "",
-      permissionType: "ipp-vpn",
-      capabilityFilter: Ci.nsIPermissionManager.DENY_ACTION,
-    };
-
-    gSubDialog.open(
-      "chrome://browser/content/preferences/dialogs/permissions.xhtml",
-      { features: "resizable=yes" },
-      params
-    );
-  },
-  getControlConfig(config) {
-    let l10nId = "ip-protection-site-exceptions-all-sites-button";
-
-    let savedExceptions = Services.perms.getAllByTypes(["ipp-vpn"]);
-    let numberOfExclusions = savedExceptions.filter(
-      perm => perm.capability === Ci.nsIPermissionManager.DENY_ACTION
-    ).length;
-
-    let l10nArgs = {
-      count: numberOfExclusions,
-    };
-
-    return {
-      ...config,
-      l10nId,
-      l10nArgs,
-    };
-  },
-});
-Preferences.addSetting({
-  id: "ipProtectionSiteRules",
-  deps: [
-    "ipProtectionVisible",
-    "ipProtectionSiteInclusionsFeatureEnabled",
-    "ipProtectionNotOptedIn",
-    "settingsRedesignEnabled",
-  ],
-  visible: ({
-    ipProtectionVisible,
-    ipProtectionSiteInclusionsFeatureEnabled,
-    ipProtectionNotOptedIn,
-    settingsRedesignEnabled,
-  }) =>
-    ipProtectionVisible.value &&
-    ipProtectionSiteInclusionsFeatureEnabled.value &&
-    !ipProtectionNotOptedIn.value &&
-    settingsRedesignEnabled.value,
-  onUserClick(e) {
-    e.preventDefault();
-    Glean.ipprotection.rulesPageOpened.record({ entrypoint: "settings" });
-    gotoPref("vpnSiteRules");
-  },
-});
-
-/**
- * The websites the user has set a VPN rule for, sorted by origin.
- *
- * @returns {{ origin: string, rule: string }[]}
- */
-function getIPPSiteRules() {
-  let { INCLUDED, EXCLUDED } = lazy.IPPPrincipalRules;
-  let { ALLOW_ACTION, DENY_ACTION } = Ci.nsIPermissionManager;
-  return Services.perms
-    .getAllByTypes([IPP_VPN_PERMISSION])
-    .filter(
-      perm =>
-        perm.capability === ALLOW_ACTION || perm.capability === DENY_ACTION
-    )
-    .map(perm => ({
-      origin: perm.principal.origin,
-      rule: perm.capability === ALLOW_ACTION ? INCLUDED : EXCLUDED,
-    }))
-    .sort((a, b) => ippSiteRuleCollator.compare(a.origin, b.origin));
-}
-
-/**
- * Open the dialog for setting a website's VPN rule.
- *
- * @param {{ origin: string }} [params]
- *  The origin of the existing rule to edit. Omit to create a new rule.
- */
-function openIPPSiteRuleDialog(params) {
-  let dialog = gSubDialog.open(
-    "chrome://browser/content/preferences/dialogs/vpnSiteRule.xhtml",
-    { features: "resizable=no" },
-    params
-  );
-  // The frame around a sub-dialog belongs to this document, so its
-  // corners can only be rounded from here.
-  dialog?._box.classList.add("vpnSiteRuleDialogBox");
-}
-
-/**
- * Delete a website's VPN rule once the user confirms it.
- *
- * @param {HTMLElement} button The delete button that was clicked.
- * @param {string} website
- */
-function deleteIPPSiteRule(button, website) {
-  let list = /** @type {any} */ (button.closest("vpn-site-rules-list"));
-  list.confirmDelete(website, () =>
-    lazy.IPPPermissionRules.setRule(
-      Services.scriptSecurityManager.createContentPrincipalFromOrigin(website),
-      lazy.IPPPrincipalRules.DEFAULT
-    )
-  );
-}
-
-/**
- * Delete every VPN site rule once the user confirms it.
- *
- * @param {HTMLElement} button The delete all button that was clicked.
- */
-function deleteAllIPPSiteRules(button) {
-  let list = /** @type {any} */ (button.closest("vpn-site-rules-list"));
-  list.confirmDeleteAll(() => Services.perms.removeByType(IPP_VPN_PERMISSION));
-}
-
-Preferences.addSetting({
-  id: "ipProtectionSiteRulesList",
-  deps: [
-    "ipProtectionVisible",
-    "ipProtectionSiteInclusionsFeatureEnabled",
-    "ipProtectionNotOptedIn",
-  ],
-  visible: ({
-    ipProtectionVisible,
-    ipProtectionSiteInclusionsFeatureEnabled,
-    ipProtectionNotOptedIn,
-  }) =>
-    ipProtectionVisible.value &&
-    ipProtectionSiteInclusionsFeatureEnabled.value &&
-    !ipProtectionNotOptedIn.value,
-  setup: observeIPPVPNPermissions,
-  get: () => getIPPSiteRules(),
-  onUserClick(e) {
-    let target = /** @type {HTMLElement} */ (e.target);
-    let dataset = target.dataset;
-    let website = dataset.origin ?? "";
-    switch (dataset.action) {
-      case "add":
-        openIPPSiteRuleDialog();
-        break;
-      case "edit":
-        openIPPSiteRuleDialog({ origin: website });
-        break;
-      case "delete":
-        deleteIPPSiteRule(target, website);
-        break;
-      case "delete-all":
-        deleteAllIPPSiteRules(target);
-        break;
-    }
-  },
-});
-
-Preferences.addSetting({
-  id: "ipProtectionAutoStartFeatureEnabled",
-  pref: "browser.ipProtection.features.autoStart",
-  get: prefVal => prefVal,
-});
-Preferences.addSetting({
-  id: "ipProtectionAutoStart",
-  deps: [
-    "ipProtectionVisible",
-    "ipProtectionAutoStartFeatureEnabled",
-    "ipProtectionNotOptedIn",
-  ],
-  visible: ({
-    ipProtectionVisible,
-    ipProtectionAutoStartFeatureEnabled,
-    ipProtectionNotOptedIn,
-  }) =>
-    ipProtectionVisible.value &&
-    ipProtectionAutoStartFeatureEnabled.value &&
-    !ipProtectionNotOptedIn.value,
-});
-Preferences.addSetting({
-  id: "ipProtectionAutoStartCheckbox",
-  pref: "browser.ipProtection.autoStartEnabled",
-  deps: [
-    "ipProtectionVisible",
-    "ipProtectionAutoStart",
-    "ipProtectionNotOptedIn",
-  ],
-  visible: ({ ipProtectionVisible, ipProtectionNotOptedIn }) =>
-    ipProtectionVisible.value && !ipProtectionNotOptedIn.value,
-});
-Preferences.addSetting({
-  id: "ipProtectionAutoStartPrivateCheckbox",
-  pref: "browser.ipProtection.autoStartPrivateEnabled",
-  deps: [
-    "ipProtectionVisible",
-    "ipProtectionAutoStart",
-    "ipProtectionNotOptedIn",
-  ],
-  visible: ({ ipProtectionVisible, ipProtectionNotOptedIn }) =>
-    ipProtectionVisible.value && !ipProtectionNotOptedIn.value,
-});
-Preferences.addSetting({
-  id: "ipProtectionBandwidthVisible",
-  deps: ["ipProtectionVisible"],
-  pref: "browser.ipProtection.bandwidth.enabled",
-});
-Preferences.addSetting({
-  id: "ipProtectionBandwidthSection",
-  deps: [
-    "ipProtectionVisible",
-    "ipProtectionBandwidthVisible",
-    "ipProtectionNotOptedIn",
-  ],
-  visible: ({
-    ipProtectionVisible,
-    ipProtectionBandwidthVisible,
-    ipProtectionNotOptedIn,
-  }) =>
-    ipProtectionVisible.value &&
-    ipProtectionBandwidthVisible.value &&
-    !ipProtectionNotOptedIn.value,
-});
-Preferences.addSetting({
-  id: "ipProtectionBandwidth",
-  deps: [
-    "ipProtectionVisible",
-    "ipProtectionBandwidthVisible",
-    "ipProtectionBandwidthSection",
-    "ipProtectionNotOptedIn",
-  ],
-  visible: ({
-    ipProtectionVisible,
-    ipProtectionBandwidthVisible,
-    ipProtectionNotOptedIn,
-  }) =>
-    ipProtectionVisible.value &&
-    ipProtectionBandwidthVisible.value &&
-    !ipProtectionNotOptedIn.value,
-  pref: "browser.ipProtection.usageCache",
-  getControlConfig: config => {
-    const usagePref = Services.prefs.getStringPref(
-      "browser.ipProtection.usageCache",
-      ""
-    );
-    let usage;
-    if (usagePref) {
-      usage = JSON.parse(usagePref);
-    } else {
-      usage = {
-        max: lazy.BANDWIDTH.MAX_IN_GB * lazy.BANDWIDTH.BYTES_IN_GB,
-        remaining: lazy.BANDWIDTH.MAX_IN_GB * lazy.BANDWIDTH.BYTES_IN_GB,
-      };
-    }
-
-    return {
-      ...config,
-      controlAttrs: usage,
-    };
-  },
-});
-Preferences.addSetting({
-  id: "ipProtectionLinks",
-  deps: [
-    "ipProtectionVisible",
-    "ipProtectionNotOptedIn",
-    "ipProtectionSubscribedToVpn",
-    "ipProtectionUpgradeNotAvailable",
-  ],
-  visible: ({
-    ipProtectionVisible,
-    ipProtectionNotOptedIn,
-    ipProtectionSubscribedToVpn,
-    ipProtectionUpgradeNotAvailable,
-  }) =>
-    ipProtectionVisible.value &&
-    !ipProtectionNotOptedIn.value &&
-    !ipProtectionSubscribedToVpn.value &&
-    !ipProtectionUpgradeNotAvailable.value,
-});
-#endif
 Preferences.addSetting({
   id: "gpcEnabled",
   pref: "privacy.globalprivacycontrol.enabled",
 });
-#ifdef MOZ_FIREFOX_RELAY
-if (RELAY_INTEGRATION_ENABLED) {
-  Preferences.addSetting({
-    id: "relayFeature",
-    pref: "signon.firefoxRelay.feature",
-  });
-  Preferences.addSetting({
-    id: "relayIntegration",
-    deps: ["savePasswords", "relayFeature"],
-    visible: () => {
-      return lazy.FirefoxRelay.isAvailable;
-    },
-    disabled: ({ savePasswords, relayFeature }) => {
-      return !savePasswords.value || relayFeature.pref.locked;
-    },
-    get() {
-      return lazy.FirefoxRelay.isAvailable && !lazy.FirefoxRelay.isDisabled;
-    },
-    set(checked) {
-      if (checked) {
-        lazy.FirefoxRelay.markAsAvailable();
-      } else {
-        lazy.FirefoxRelay.markAsDisabled();
-      }
-    },
-    onUserChange(checked) {
-      if (checked) {
-        Glean.relayIntegration.enabledPrefChange.record();
-      } else {
-        Glean.relayIntegration.disabledPrefChange.record();
-      }
-    },
-  });
-}
-#endif
 
 Preferences.addSetting({
   id: "dntHeaderEnabled",
@@ -3469,433 +2602,6 @@ Preferences.addSetting({
       typeof Services.policies.getActivePolicies()?.Certificates
         ?.ImportEnterpriseRoots == "undefined"
     );
-  },
-});
-
-Preferences.addSetting({
-  id: "dohBox",
-});
-
-Preferences.addSetting({
-  id: "dohAdvancedButton",
-  onUserClick(e) {
-    e.preventDefault();
-    gotoPref("paneDnsOverHttps");
-  },
-});
-
-Preferences.addSetting({
-  id: "dohExceptionsButton",
-  deps: ["dohMode"],
-  disabled: ({ dohMode }) => dohMode.locked,
-  onUserClick: () => PrivacySettingHelpers.showDoHExceptions(),
-});
-
-Preferences.addSetting({
-  id: "dohMode",
-  pref: "network.trr.mode",
-  setup(emitChange) {
-    Services.obs.addObserver(emitChange, "network:trr-mode-changed");
-    Services.obs.addObserver(emitChange, "network:trr-confirmation");
-    return () => {
-      Services.obs.removeObserver(emitChange, "network:trr-mode-changed");
-      Services.obs.removeObserver(emitChange, "network:trr-confirmation");
-    };
-  },
-});
-
-Preferences.addSetting({
-  id: "dohURL",
-  pref: "network.trr.uri",
-  setup(emitChange) {
-    Services.obs.addObserver(emitChange, "network:trr-uri-changed");
-    Services.obs.addObserver(emitChange, "network:trr-confirmation");
-    return () => {
-      Services.obs.removeObserver(emitChange, "network:trr-uri-changed");
-      Services.obs.removeObserver(emitChange, "network:trr-confirmation");
-    };
-  },
-});
-
-Preferences.addSetting({
-  id: "dohDefaultURL",
-  pref: "network.trr.default_provider_uri",
-});
-
-Preferences.addSetting({
-  id: "dohDisableHeuristics",
-  pref: "doh-rollout.disable-heuristics",
-});
-
-Preferences.addSetting({
-  id: "dohModeBoxItem",
-  deps: ["dohMode"],
-  getControlConfig: (config, deps) => {
-    let l10nId = "preferences-doh-overview-off";
-    if (deps.dohMode.value == Ci.nsIDNSService.MODE_NATIVEONLY) {
-      l10nId = "preferences-doh-overview-default";
-    } else if (
-      deps.dohMode.value == Ci.nsIDNSService.MODE_TRRFIRST ||
-      deps.dohMode.value == Ci.nsIDNSService.MODE_TRRONLY
-    ) {
-      l10nId = "preferences-doh-overview-custom";
-    }
-    return {
-      ...config,
-      l10nId,
-    };
-  },
-});
-
-Preferences.addSetting({
-  id: "dohStatusBox",
-  deps: ["dohMode", "dohURL"],
-  getControlConfig: config => {
-    let l10nId = "preferences-doh-status-item-off";
-    let l10nArgs = {};
-    let supportPage = "";
-    let controlAttrs = { type: "info" };
-
-    let trrURI = Services.dns.currentTrrURI;
-    let hostname = URL.parse(trrURI)?.hostname;
-
-    let displayName = hostname || trrURI;
-    let nameFound = false;
-    let steering = false;
-    for (let resolver of lazy.DoHConfigController.currentConfig.providerList) {
-      if (resolver.uri == trrURI) {
-        displayName = resolver.UIName || displayName;
-        nameFound = true;
-        break;
-      }
-    }
-    if (!nameFound) {
-      for (let resolver of lazy.DoHConfigController.currentConfig
-        .providerSteering.providerList) {
-        if (resolver.uri == trrURI) {
-          steering = true;
-          displayName = resolver.UIName || displayName;
-          break;
-        }
-      }
-    }
-
-    let mode = Services.dns.currentTrrMode;
-    if (
-      (mode == Ci.nsIDNSService.MODE_TRRFIRST ||
-        mode == Ci.nsIDNSService.MODE_TRRONLY) &&
-      lazy.gParentalControlsService?.parentalControlsEnabled
-    ) {
-      l10nId = "preferences-doh-status-item-not-active";
-      supportPage = "doh-status";
-      l10nArgs = {
-        reason: Services.dns.getTRRSkipReasonName(
-          Ci.nsITRRSkipReason.TRR_PARENTAL_CONTROL
-        ),
-        name: displayName,
-      };
-    } else {
-      let confirmationState = Services.dns.currentTrrConfirmationState;
-      if (
-        mode != Ci.nsIDNSService.MODE_TRRFIRST &&
-        mode != Ci.nsIDNSService.MODE_TRRONLY
-      ) {
-        l10nId = "preferences-doh-status-item-off";
-      } else if (
-        confirmationState == Ci.nsIDNSService.CONFIRM_TRYING_OK ||
-        confirmationState == Ci.nsIDNSService.CONFIRM_OK ||
-        confirmationState == Ci.nsIDNSService.CONFIRM_DISABLED
-      ) {
-        if (steering) {
-          l10nId = "preferences-doh-status-item-active-local";
-          controlAttrs = { type: "success" };
-        } else {
-          l10nId = "preferences-doh-status-item-active";
-          controlAttrs = { type: "success" };
-        }
-      } else if (steering) {
-        l10nId = "preferences-doh-status-item-not-active-local";
-        supportPage = "doh-status";
-        controlAttrs = { type: "warning" };
-      } else {
-        l10nId = "preferences-doh-status-item-not-active";
-        supportPage = "doh-status";
-        controlAttrs = { type: "warning" };
-      }
-
-      let confirmationStatus = Services.dns.lastConfirmationStatus;
-      if (confirmationStatus != Cr.NS_OK) {
-        l10nArgs = {
-          reason: ChromeUtils.getXPCOMErrorName(confirmationStatus),
-          name: displayName,
-        };
-      } else {
-        l10nArgs = {
-          reason: Services.dns.getTRRSkipReasonName(
-            Services.dns.lastConfirmationSkipReason
-          ),
-          name: displayName,
-        };
-        if (
-          Services.dns.lastConfirmationSkipReason ==
-            Ci.nsITRRSkipReason.TRR_BAD_URL ||
-          !displayName
-        ) {
-          l10nId = "preferences-doh-status-item-not-active-bad-url";
-          supportPage = "doh-status";
-          controlAttrs = { type: "warning" };
-        }
-      }
-    }
-
-    return {
-      ...config,
-      l10nId,
-      l10nArgs,
-      supportPage,
-      controlAttrs,
-    };
-  },
-});
-
-Preferences.addSetting({
-  id: "dohRadioGroup",
-  // These deps are complicated:
-  // this radio group, along with dohFallbackIfCustom controls the mode and URL.
-  // Therefore, we set dohMode and dohURL as deps here. This is a smell, but needed
-  // for the mismatch of control-to-pref.
-  deps: ["dohFallbackIfCustom", "dohMode", "dohURL"],
-  disabled: ({ dohMode }) => dohMode.locked,
-  onUserChange: (val, deps) => {
-    let value = null;
-    if (val == "default") {
-      value = "dohDefaultRadio";
-    } else if (val == "off") {
-      value = "dohOffRadio";
-    } else if (val == "custom" && deps.dohFallbackIfCustom.value) {
-      value = "dohStrictRadio";
-    } else if (val == "custom" && !deps.dohFallbackIfCustom.value) {
-      value = "dohEnabledRadio";
-    }
-    if (value) {
-      Glean.securityDohSettings.modeChangedButton.record({
-        value,
-      });
-    }
-  },
-  get: (_val, deps) => {
-    switch (deps.dohMode.value) {
-      case Ci.nsIDNSService.MODE_NATIVEONLY:
-        return "default";
-      case Ci.nsIDNSService.MODE_TRRFIRST:
-      case Ci.nsIDNSService.MODE_TRRONLY:
-        return "custom";
-      case Ci.nsIDNSService.MODE_TRROFF:
-      case Ci.nsIDNSService.MODE_RESERVED1:
-      case Ci.nsIDNSService.MODE_RESERVED4:
-      default:
-        return "off";
-    }
-  },
-  set: (val, deps) => {
-    if (val == "custom") {
-      if (deps.dohFallbackIfCustom.value) {
-        deps.dohMode.value = Ci.nsIDNSService.MODE_TRRONLY;
-      } else {
-        deps.dohMode.value = Ci.nsIDNSService.MODE_TRRFIRST;
-      }
-    } else if (val == "off") {
-      deps.dohMode.value = Ci.nsIDNSService.MODE_TRROFF;
-    } else {
-      deps.dohMode.value = Ci.nsIDNSService.MODE_NATIVEONLY;
-    }
-
-    // When the mode is set to 0 we need to clear the URI so
-    // doh-rollout can kick in.
-    if (deps.dohMode.value == Ci.nsIDNSService.MODE_NATIVEONLY) {
-      deps.dohURL.pref.value = undefined;
-      Services.prefs.clearUserPref("doh-rollout.disable-heuristics");
-    }
-
-    // Bug 1861285
-    // When the mode is set to 2 or 3, we need to check if network.trr.uri is a empty string.
-    // In this case, we need to update network.trr.uri to default to fallbackProviderURI.
-    // This occurs when the mode is previously set to 0 (Default Protection).
-    if (
-      deps.dohMode.value == Ci.nsIDNSService.MODE_TRRFIRST ||
-      deps.dohMode.value == Ci.nsIDNSService.MODE_TRRONLY
-    ) {
-      if (!deps.dohURL.value) {
-        deps.dohURL.value =
-          lazy.DoHConfigController.currentConfig.fallbackProviderURI;
-      }
-    }
-
-    // Bug 1900672
-    // When the mode is set to 5, clear the pref to ensure that
-    // network.trr.uri is set to fallbackProviderURIwhen the mode is set to 2 or 3 afterwards
-    if (deps.dohMode.value == Ci.nsIDNSService.MODE_TRROFF) {
-      deps.dohURL.pref.value = undefined;
-    }
-  },
-});
-
-Preferences.addSetting({
-  id: "dohFallbackIfCustom",
-  pref: "network.trr_ui.fallback_was_checked",
-  // These deps are complicated:
-  // this checkbox, along with dohRadioGroup controls the mode and URL.
-  // Therefore, we set dohMode as a dep here. This is a smell, but needed
-  // for the mismatch of control-to-pref.
-  deps: ["dohMode"],
-  disabled: ({ dohMode }) => dohMode.locked,
-  onUserChange: val => {
-    if (val) {
-      Glean.securityDohSettings.modeChangedButton.record({
-        value: "dohStrictRadio",
-      });
-    } else {
-      Glean.securityDohSettings.modeChangedButton.record({
-        value: "dohEnabledRadio",
-      });
-    }
-  },
-  get: (val, deps) => {
-    // If we are in a custom mode, we need to get the value from the Setting
-    if (deps.dohMode.value == Ci.nsIDNSService.MODE_TRRONLY) {
-      return true;
-    }
-    if (deps.dohMode.value == Ci.nsIDNSService.MODE_TRRFIRST) {
-      return false;
-    }
-
-    // Propagate the preference otherwise
-    return val;
-  },
-  set: (val, deps) => {
-    // Toggle the preference that controls the setting if are in a custom mode
-    // This should be the only case where the checkbox is enabled, but we can be
-    // careful and test.
-    if (deps.dohMode.value == Ci.nsIDNSService.MODE_TRRONLY && !val) {
-      deps.dohMode.value = Ci.nsIDNSService.MODE_TRRFIRST;
-    } else if (deps.dohMode.value == Ci.nsIDNSService.MODE_TRRFIRST && val) {
-      deps.dohMode.value = Ci.nsIDNSService.MODE_TRRONLY;
-    }
-    // Propagate to the real preference
-    return val;
-  },
-});
-
-Preferences.addSetting({
-  id: "dohCustomProvider",
-  pref: "network.trr.custom_uri",
-  deps: ["dohProviderSelect", "dohMode", "dohURL"],
-  visible: deps => {
-    return deps.dohProviderSelect.value == "custom";
-  },
-  disabled: ({ dohMode, dohURL }) => dohMode.locked || dohURL.locked,
-  set(val) {
-    // Empty string is ignored by the DoH service; use a space instead.
-    return val?.trim() || " ";
-  },
-  onUserChange(val, deps, setting) {
-    // Keep network.trr.uri in sync with the value set() just committed, so
-    // dohProviderSelect doesn't flip off "custom". Reading it back (rather
-    // than recomputing it here) keeps the two prefs from falling out of sync.
-    deps.dohURL.value = setting.pref.value;
-  },
-});
-
-Preferences.addSetting({
-  id: "dohProviderSelect",
-  deps: ["dohURL", "dohCustomProvider", "dohDefaultURL", "dohMode"],
-  disabled: ({ dohMode, dohURL }) => dohMode.locked || dohURL.locked,
-  onUserChange: value => {
-    Glean.securityDohSettings.providerChoiceValue.record({
-      value,
-    });
-  },
-  getControlConfig(config) {
-    let options = [];
-
-    let resolvers = lazy.DoHConfigController.currentConfig.providerList;
-    // if there's no default, we'll hold its position with an empty string
-    let defaultURI = lazy.DoHConfigController.currentConfig.fallbackProviderURI;
-    let defaultFound = resolvers.some(p => p.uri == defaultURI);
-    if (!defaultFound && defaultURI) {
-      // the default value for the pref isn't included in the resolvers list
-      // so we'll make a stub for it. Without an id, we'll have to use the url as the label
-      resolvers.unshift({ uri: defaultURI });
-    }
-
-    options = resolvers.map(resolver => {
-      let option = {
-        value: resolver.uri,
-        l10nArgs: {
-          name: resolver.UIName || resolver.uri,
-        },
-      };
-      if (resolver.uri == defaultURI) {
-        option.l10nId = "connection-dns-over-https-url-item-default";
-      } else {
-        option.l10nId = "connection-dns-over-https-url-item";
-      }
-      return option;
-    });
-    options.push({
-      value: "custom",
-      l10nId: "connection-dns-over-https-url-custom",
-    });
-
-    return {
-      options,
-      ...config,
-    };
-  },
-  get(_val, deps) {
-    let currentURI = deps.dohURL.value || deps.dohDefaultURL.value;
-    let resolvers = lazy.DoHConfigController.currentConfig.providerList;
-    // We always show the custom state if the current URI matches the custom pref,
-    // or if it is not in the list of resolvers.
-    if (
-      currentURI == deps.dohCustomProvider.value ||
-      !resolvers.some(p => p.uri == currentURI)
-    ) {
-      return "custom";
-    }
-    return currentURI;
-  },
-  set(val, deps, setting) {
-    if (val == "custom") {
-      let customURI = Services.prefs.getStringPref(
-        "network.trr.custom_uri",
-        ""
-      );
-      // If we have a value from the pref, take it.
-      // Otherwise, steal the current provider's URI.
-      if (customURI?.trim()) {
-        deps.dohURL.value = customURI?.trim();
-      } else {
-        deps.dohCustomProvider.value = deps.dohURL.value;
-      }
-    } else {
-      deps.dohURL.value = val;
-      // Clear the custom pref if it matches one of the resolvers in the dropdown
-      let resolvers = lazy.DoHConfigController.currentConfig.providerList;
-      if (resolvers.some(p => p.uri == deps.dohCustomProvider.value)) {
-        // Setting the pref to empty string will make it have the default
-        // pref value which makes us fallback to using the default TRR
-        // resolver in network.trr.default_provider_uri.
-        // Instead, we set it to "(space)" which is then
-        // treated as an entered value that fails to parse as a URI.
-        // Regardless, this should never be actually assigned to
-        // network.trr.uri, and this is just used to clear out a URI
-        // taken from a provider in the list.
-        deps.dohCustomProvider.value = " ";
-      }
-    }
-    setting.emit("change");
-    return val;
   },
 });
 

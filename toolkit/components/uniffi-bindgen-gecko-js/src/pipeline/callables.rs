@@ -147,11 +147,6 @@ pub fn map_callable(input: general::Callable, context: &Context) -> Result<Calla
     };
 
     Ok(Callable {
-        cpp_ifdef: context
-            .current_namespace_config()?
-            .cpp_ifdefs
-            .get(&spec)
-            .cloned(),
         id: context.map_callable_id(input.id),
         name,
         async_data: input.async_data.map_node(context)?,

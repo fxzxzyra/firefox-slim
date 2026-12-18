@@ -97,8 +97,6 @@ void nsHttpConnectionInfo::Init(const nsACString& host, int32_t port,
   mWebTransport = aWebTransport;
   mOriginAttributes = originAttributes;
   mTlsFlags = 0x0;
-  mIsTrrServiceChannel = false;
-  mTRRMode = nsIRequest::TRR_DEFAULT_MODE;
   mIPv4Disabled = false;
   mIPv6Disabled = false;
   mHttp3Policy = Http3Policy::Allowed;
@@ -247,15 +245,6 @@ void nsHttpConnectionInfo::BuildHashKey() {
     }
   }
 
-  if (GetTRRMode() != nsIRequest::TRR_DEFAULT_MODE) {
-    // When connecting with another TRR mode, we enforce a separate connection
-    // hashkey so that we also can trigger a fresh DNS resolver that then
-    // doesn't use TRR as the previous connection might have.
-    mHashKey.AppendLiteral("[TRR:");
-    mHashKey.AppendInt(GetTRRMode());
-    mHashKey.AppendLiteral("]");
-  }
-
   if (GetIPv4Disabled()) {
     mHashKey.AppendLiteral("[!v4]");
   }
@@ -351,8 +340,6 @@ already_AddRefed<nsHttpConnectionInfo> nsHttpConnectionInfo::Clone() const {
   clone->SetAnonymousAllowClientCert(GetAnonymousAllowClientCert());
   clone->SetFallbackConnection(GetFallbackConnection());
   clone->SetTlsFlags(GetTlsFlags());
-  clone->SetIsTrrServiceChannel(GetIsTrrServiceChannel());
-  clone->SetTRRMode(GetTRRMode());
   clone->SetIPv4Disabled(GetIPv4Disabled());
   clone->SetIPv6Disabled(GetIPv6Disabled());
   clone->SetHttp3Policy(GetHttp3Policy());
@@ -410,8 +397,6 @@ nsHttpConnectionInfo::CloneAndAdoptHTTPSSVCRecord(
   clone->SetAnonymousAllowClientCert(GetAnonymousAllowClientCert());
   clone->SetFallbackConnection(GetFallbackConnection());
   clone->SetTlsFlags(GetTlsFlags());
-  clone->SetIsTrrServiceChannel(GetIsTrrServiceChannel());
-  clone->SetTRRMode(GetTRRMode());
   clone->SetIPv4Disabled(GetIPv4Disabled());
   clone->SetIPv6Disabled(GetIPv6Disabled());
   clone->SetHttp3Policy(GetHttp3Policy());
@@ -463,8 +448,6 @@ nsHttpConnectionInfo::CloneAndAdoptPortAndAlpn(
   clone->SetAnonymousAllowClientCert(GetAnonymousAllowClientCert());
   clone->SetFallbackConnection(GetFallbackConnection());
   clone->SetTlsFlags(GetTlsFlags());
-  clone->SetIsTrrServiceChannel(GetIsTrrServiceChannel());
-  clone->SetTRRMode(GetTRRMode());
   clone->SetIPv4Disabled(GetIPv4Disabled());
   clone->SetIPv6Disabled(GetIPv6Disabled());
   clone->SetHttp3Policy(GetHttp3Policy());
@@ -496,8 +479,6 @@ void nsHttpConnectionInfo::CloneAsDirectRoute(nsHttpConnectionInfo** outCI,
   clone->SetAnonymousAllowClientCert(GetAnonymousAllowClientCert());
   clone->SetFallbackConnection(GetFallbackConnection());
   clone->SetTlsFlags(GetTlsFlags());
-  clone->SetIsTrrServiceChannel(GetIsTrrServiceChannel());
-  clone->SetTRRMode(GetTRRMode());
   clone->SetIPv4Disabled(GetIPv4Disabled());
   clone->SetIPv6Disabled(GetIPv6Disabled());
   // This clone is deliberately not h3 (empty npnToken, isHttp3 = false), so an
@@ -548,13 +529,6 @@ nsresult nsHttpConnectionInfo::CreateWildCard(nsHttpConnectionInfo** outParam) {
   clone->SetHappyEyeballsEnabled(GetHappyEyeballsEnabled());
   clone.forget(outParam);
   return NS_OK;
-}
-
-void nsHttpConnectionInfo::SetTRRMode(nsIRequest::TRRMode aTRRMode) {
-  if (mTRRMode != aTRRMode) {
-    mTRRMode = aTRRMode;
-    RebuildHashKey();
-  }
 }
 
 void nsHttpConnectionInfo::SetIPv4Disabled(bool aNoIPv4) {

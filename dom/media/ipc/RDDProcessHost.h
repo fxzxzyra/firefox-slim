@@ -88,10 +88,6 @@ class RDDProcessHost final : public mozilla::ipc::GeckoChildProcessHost {
 
   void SetListener(Listener* aListener);
 
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-  // Return the sandbox type to be used with this process type.
-  static MacSandboxType GetMacSandboxType();
-#endif
 
  private:
   ~RDDProcessHost();
@@ -106,15 +102,6 @@ class RDDProcessHost final : public mozilla::ipc::GeckoChildProcessHost {
   // Kill the remote process, triggering IPC shutdown.
   void KillHard(const char* aReason);
 
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-  static bool sLaunchWithMacSandbox;
-
-  // Sandbox the RDD process at launch for all instances
-  bool IsMacSandboxLaunchEnabled() override { return sLaunchWithMacSandbox; }
-
-  // Override so we can turn on RDD process-specific sandbox logging
-  bool FillMacSandboxInfo(MacSandboxInfo& aInfo) override;
-#endif
 
   DISALLOW_COPY_AND_ASSIGN(RDDProcessHost);
 

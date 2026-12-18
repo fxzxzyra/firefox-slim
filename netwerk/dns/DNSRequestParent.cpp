@@ -4,7 +4,6 @@
 
 #include "mozilla/net/DNSRequestParent.h"
 
-#include "DNSAdditionalInfo.h"
 #include "mozilla/Components.h"
 #include "nsHostResolver.h"
 #include "nsICancelable.h"
@@ -32,7 +31,6 @@ void DNSRequestHandler::SetIPCActor(DNSRequestParent* aActor) {
 }
 
 void DNSRequestHandler::DoAsyncResolve(const nsACString& hostname,
-                                       const nsACString& trrServer,
                                        int32_t port, uint16_t type,
                                        const OriginAttributes& originAttributes,
                                        nsIDNSService::DNSFlags flags) {
@@ -43,12 +41,8 @@ void DNSRequestHandler::DoAsyncResolve(const nsACString& hostname,
   if (NS_SUCCEEDED(rv)) {
     nsCOMPtr<nsIEventTarget> main = GetMainThreadSerialEventTarget();
     nsCOMPtr<nsICancelable> unused;
-    RefPtr<DNSAdditionalInfo> info;
-    if (!trrServer.IsEmpty() || port != -1) {
-      info = new DNSAdditionalInfo(trrServer, port);
-    }
     rv = dns->AsyncResolveNative(
-        hostname, static_cast<nsIDNSService::ResolveType>(type), flags, info,
+        hostname, static_cast<nsIDNSService::ResolveType>(type), flags, port,
         this, main, originAttributes, getter_AddRefs(unused));
   }
 
@@ -58,19 +52,15 @@ void DNSRequestHandler::DoAsyncResolve(const nsACString& hostname,
 }
 
 void DNSRequestHandler::OnRecvCancelDNSRequest(
-    const nsCString& hostName, const nsCString& aTrrServer, const int32_t& port,
+    const nsCString& hostName, const int32_t& port,
     const uint16_t& type, const OriginAttributes& originAttributes,
     const nsIDNSService::DNSFlags& flags, const nsresult& reason) {
   nsresult rv;
   nsCOMPtr<nsIDNSService> dns;
   dns = mozilla::components::DNS::Service(&rv);
   if (NS_SUCCEEDED(rv)) {
-    RefPtr<DNSAdditionalInfo> info;
-    if (!aTrrServer.IsEmpty() || port != -1) {
-      info = new DNSAdditionalInfo(aTrrServer, port);
-    }
     rv = dns->CancelAsyncResolveNative(
-        hostName, static_cast<nsIDNSService::ResolveType>(type), flags, info,
+        hostName, static_cast<nsIDNSService::ResolveType>(type), flags, port,
         this, reason, originAttributes);
   }
 }
@@ -97,7 +87,6 @@ DNSRequestHandler::OnLookupComplete(nsICancelable* request,
       byTypeRec->GetFromStaleCache(&result.mFromStaleCache);
       if (nsCOMPtr<nsIDNSHTTPSSVCRecord> rec = do_QueryInterface(aRecord)) {
         rec->GetTtl(&result.mTTL);
-        rec->IsTRR(&result.mIsTRR);
       }
       (void)mIPCActor->SendLookupCompleted(DNSRequestResponse(result));
       return NS_OK;
@@ -117,18 +106,6 @@ DNSRequestHandler::OnLookupComplete(nsICancelable* request,
       array.AppendElement(addr);
     }
 
-    double trrFetchDuration;
-    rec->GetTrrFetchDuration(&trrFetchDuration);
-
-    double trrFetchDurationNetworkOnly;
-    rec->GetTrrFetchDurationNetworkOnly(&trrFetchDurationNetworkOnly);
-
-    bool isTRR = false;
-    rec->IsTRR(&isTRR);
-
-    nsIRequest::TRRMode effectiveTRRMode = nsIRequest::TRR_DEFAULT_MODE;
-    rec->GetEffectiveTRRMode(&effectiveTRRMode);
-
     uint32_t ttl = 0;
     rec->GetTtl(&ttl);
 
@@ -139,8 +116,7 @@ DNSRequestHandler::OnLookupComplete(nsICancelable* request,
     rec->GetFromStaleCache(&fromStaleCache);
 
     (void)mIPCActor->SendLookupCompleted(DNSRequestResponse(
-        DNSRecord(cname, array, trrFetchDuration, trrFetchDurationNetworkOnly,
-                  isTRR, effectiveTRRMode, ttl, lastUpdate, fromStaleCache)));
+        DNSRecord(cname, array, ttl, lastUpdate, fromStaleCache)));
   } else {
     (void)mIPCActor->SendLookupCompleted(DNSRequestResponse(status));
   }
@@ -160,11 +136,11 @@ DNSRequestParent::DNSRequestParent(DNSRequestHandler* aRequest)
 }
 
 mozilla::ipc::IPCResult DNSRequestParent::RecvCancelDNSRequest(
-    const nsCString& hostName, const nsCString& trrServer, const int32_t& port,
+    const nsCString& hostName, const int32_t& port,
     const uint16_t& type, const OriginAttributes& originAttributes,
     const nsIDNSService::DNSFlags& flags, const nsresult& reason) {
-  mDNSRequest->OnRecvCancelDNSRequest(hostName, trrServer, port, type,
-                                      originAttributes, flags, reason);
+  mDNSRequest->OnRecvCancelDNSRequest(hostName, port, type, originAttributes,
+                                      flags, reason);
   return IPC_OK();
 }
 

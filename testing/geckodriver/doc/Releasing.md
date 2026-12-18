@@ -29,7 +29,6 @@ central by using relative paths. Here an excerpt from its `Cargo.toml`:
 …
 marionette = { path = "./marionette" }
 …
-mozdevice = { path = "../mozbase/rust/mozdevice" }
 mozprofile = { path = "../mozbase/rust/mozprofile" }
 mozrunner = { path = "../mozbase/rust/mozrunner" }
 mozversion = { path = "../mozbase/rust/mozversion" }
@@ -43,7 +42,6 @@ crates in the specified order if they have had any changes in the
 interim since the last release.  If they have received no changes,
 you can skip them:
 
-- `testing/mozbase/rust/mozdevice`
 - `testing/mozbase/rust/mozprofile`
 - `testing/mozbase/rust/mozrunner`
 - `testing/mozbase/rust/mozversion`
@@ -103,7 +101,7 @@ If a feature was added but removed before release, there is no reason
 to list it as a change.
 
 It is good practice to also include relevant information from the
-[webdriver], [marionette], [rust-mozrunner], and [rust-mozdevice] crates,
+[webdriver], [marionette], and [rust-mozrunner] crates,
 since these are the most important dependencies of geckodriver and a lot
 of its functionality is implemented there.
 
@@ -132,7 +130,6 @@ fmt(1) does a splendid job at text formatting.
 [webdriver]: https://searchfox.org/firefox-main/source/testing/webdriver
 [marionette]: https://searchfox.org/firefox-main/source/testing/geckodriver/marionette
 [rust-mozrunner]: https://searchfox.org/firefox-main/source/testing/mozbase/rust/mozrunner
-[rust-mozdevice]: https://searchfox.org/firefox-main/source/testing/mozbase/rust/mozdevice
 
 ### Bump the version number and update the support page
 

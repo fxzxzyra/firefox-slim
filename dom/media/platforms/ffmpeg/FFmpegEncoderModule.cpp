@@ -32,15 +32,8 @@ template <int V>
      defined(MOZ_WIDGET_ANDROID)) &&                              \
     defined(MOZ_USE_HWDECODE) && !defined(MOZ_FFVPX_AUDIOONLY) && \
     LIBAVCODEC_VERSION_MAJOR >= 58
-#  ifdef XP_WIN
-  if (!XRE_IsGPUProcess())
-#  else
   if (!XRE_IsRDDProcess() &&
-#    ifdef MOZ_WIDGET_ANDROID
-      !XRE_IsGPUProcess() &&
-#    endif
       !(XRE_IsParentProcess() && PR_GetEnv("MOZ_RUN_GTEST")))
-#  endif
   {
     MOZ_LOG_FMT(sPEMLog, LogLevel::Debug, "No support in {} process",
                 XRE_GetProcessTypeString());
@@ -64,21 +57,13 @@ template <int V>
       {AV_CODEC_ID_AV1, gfx::gfxVars::UseAV1HwEncode()},
 #  endif
       {AV_CODEC_ID_VP9, gfx::gfxVars::UseVP9HwEncode()},
-#  if defined(MOZ_WIDGET_GTK) || defined(MOZ_WIDGET_ANDROID)
       {AV_CODEC_ID_VP8, gfx::gfxVars::UseVP8HwEncode()},
-#  endif
 
 #  if defined(MOZ_WIDGET_GTK) && !defined(FFVPX_VERSION)
       // These proprietary video codecs can only be encoded via hardware by
       // using the system ffmpeg, not supported by ffvpx.
       {AV_CODEC_ID_HEVC, gfx::gfxVars::UseHEVCHwEncode()},
       {AV_CODEC_ID_H264, gfx::gfxVars::UseH264HwEncode()},
-#  endif
-#  if defined(MOZ_WIDGET_ANDROID)
-      // These proprietary codecs can only be encoded via MediaCodec encoders,
-      // but the underlying implementation may be software or hardware.
-      {AV_CODEC_ID_HEVC, true},
-      {AV_CODEC_ID_H264, true},
 #  endif
   };
 
@@ -129,14 +114,6 @@ EncodeSupportSet FFmpegEncoderModule<V>::Supports(
     }
   }
   auto support = SupportsCodec(aConfig.mCodec);
-#ifdef MOZ_WIDGET_ANDROID
-  // mediacodecenc doesn't expose MediaCodec temporal layering (ts-schema), and
-  // per-frame layer ids are only reported on Android 17+ by encoders supporting
-  // a webrtc.svc schema.
-  if (aConfig.mScalabilityMode != ScalabilityMode::None) {
-    support -= EncodeSupport::HardwareEncode;
-  }
-#endif
   if (aConfig.mHardwarePreference == HardwarePreference::RequireHardware &&
       !support.contains(EncodeSupport::HardwareEncode)) {
     return {};
@@ -162,50 +139,12 @@ EncodeSupportSet FFmpegEncoderModule<V>::SupportsCodec(CodecType aCodec) const {
   EncodeSupportSet supports;
 #ifdef MOZ_USE_HWDECODE
   if (StaticPrefs::media_ffvpx_hw_enabled()
-#  ifdef MOZ_WIDGET_ANDROID
-      && !ShouldEncodeInGPUProcess()
-#  endif
   ) {
     // We don't need to check the gfxVars again because we check them when we
     // populated sSupportedHWCodecs.
     auto hwCodecs = sSupportedHWCodecs.Lock();
     if (hwCodecs->Contains(static_cast<uint32_t>(id))) {
-#  ifdef MOZ_WIDGET_ANDROID
-      // We don't provide software implementations of H264 or HEVC on Android,
-      // so advertise whichever of MediaCodec's software and hardware encoders
-      // are available.
-      switch (id) {
-        case AV_CODEC_ID_H264:
-          if (media::MCSInfo::SupportsSoftwareEncode(
-                  gfx::gfxVars::PlatformMediaCodecsSupported(),
-                  media::MediaCodec::H264)) {
-            supports += EncodeSupport::SoftwareEncode;
-          }
-          if (gfx::gfxVars::UseH264HwEncode()) {
-            supports += EncodeSupport::HardwareEncode;
-          }
-          break;
-        case AV_CODEC_ID_HEVC:
-          if (media::MCSInfo::SupportsSoftwareEncode(
-                  gfx::gfxVars::PlatformMediaCodecsSupported(),
-                  media::MediaCodec::HEVC)) {
-            supports += EncodeSupport::SoftwareEncode;
-          }
-          if (gfx::gfxVars::UseHEVCHwEncode()) {
-            supports += EncodeSupport::HardwareEncode;
-          }
-          break;
-        default:
-          // FFmpegVideoEncoder::ShouldTryHardware will refuse to use
-          // MediaCodec for these codecs when minimal.
-          if (!StaticPrefs::media_ffvpx_hw_minimal()) {
-            supports += EncodeSupport::HardwareEncode;
-          }
-          break;
-      }
-#  else
       supports += EncodeSupport::HardwareEncode;
-#  endif
     }
   }
 #endif
@@ -219,15 +158,6 @@ EncodeSupportSet FFmpegEncoderModule<V>::SupportsCodec(CodecType aCodec) const {
   return supports;
 }
 
-#ifdef MOZ_WIDGET_ANDROID
-template <int V>
-/* static */ bool FFmpegEncoderModule<V>::ShouldEncodeInGPUProcess() {
-  return XRE_IsRDDProcess() &&
-         StaticPrefs::media_use_remote_encoder_video_platform() &&
-         StaticPrefs::media_gpu_process_encoder() &&
-         gfx::gfxVars::GPUProcessEnabled();
-}
-#endif
 
 template <int V>
 RefPtr<PlatformEncoderModule::CreateEncoderPromise>

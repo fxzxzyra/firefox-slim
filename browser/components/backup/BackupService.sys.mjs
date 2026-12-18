@@ -65,11 +65,6 @@ ChromeUtils.defineLazyGetter(lazy, "logConsole", function () {
   });
 });
 
-ChromeUtils.defineLazyGetter(lazy, "fxAccounts", () => {
-  return ChromeUtils.importESModule(
-    "resource://gre/modules/FxAccounts.sys.mjs"
-  ).getFxAccountsSingleton();
-});
 
 ChromeUtils.defineESModuleGetters(lazy, {
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
@@ -89,7 +84,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   ProfileAge: "resource://gre/modules/ProfileAge.sys.mjs",
   SelectableProfileService:
     "resource:///modules/profiles/SelectableProfileService.sys.mjs",
-  UIState: "resource://services-sync/UIState.sys.mjs",
 });
 
 ChromeUtils.defineLazyGetter(lazy, "ZipWriter", () =>
@@ -264,14 +258,6 @@ XPCOMUtils.defineLazyServiceGetter(
   Ci.nsIUserIdleService
 );
 
-#ifdef MOZ_FORM_AUTOFILL
-XPCOMUtils.defineLazyServiceGetter(
-  lazy,
-  "nativeOSKeyStore",
-  "@mozilla.org/security/oskeystore;1",
-  Ci.nsIOSKeyStore
-);
-#endif
 
 
 /**
@@ -285,7 +271,7 @@ XPCOMUtils.defineLazyServiceGetter(
  * indicate the end of a (potentially encrypted and) base64 encoded block.
  */
 class BinaryReadableStream {
-#literal   #channel = null;
+  #channel = null;
 
   /**
    * Constructs a BinaryReadableStream.
@@ -443,8 +429,8 @@ class BinaryReadableStream {
  * until we see those breaks - only decoding once we have a full block.
  */
 export class DecoderDecryptorTransformer {
-#literal   #buffer = "";
-#literal   #decryptor = null;
+  #buffer = "";
+  #decryptor = null;
 
   /**
    * Constructs the DecoderDecryptorTransformer.
@@ -558,7 +544,7 @@ export class FileWriterStream {
   /**
    * @type {ArchiveDecryptor}
    */
-#literal   #decryptor = null;
+  #decryptor = null;
 
   /**
    * Constructor for FileWriterStream.
@@ -654,7 +640,7 @@ export class BackupService extends EventTarget {
    *
    * @type {Map<string, BackupResource>}
    */
-#literal   #resources = new Map();
+  #resources = new Map();
 
   /**
    * The name of the backup folder. Should be localized.
@@ -1256,11 +1242,6 @@ export class BackupService extends EventTarget {
    *
    * @type {string}
    */
-#ifdef MOZ_FORM_AUTOFILL
-  static get RECOVERY_OSKEYSTORE_LABEL() {
-    return AppConstants.MOZ_APP_BASENAME + " Backup Recovery Storage";
-  }
-#endif
 
 
   /**
@@ -3021,14 +3002,6 @@ export class BackupService extends EventTarget {
           );
     }
 
-#ifdef MOZ_FORM_AUTOFILL
-    if (decryptor) {
-      await lazy.nativeOSKeyStore.asyncRecoverSecret(
-        BackupService.RECOVERY_OSKEYSTORE_LABEL,
-        decryptor.OSKeyStoreSecret
-      );
-    }
-#endif
 
 
     return { isEncrypted };
@@ -3138,9 +3111,7 @@ export class BackupService extends EventTarget {
       buildID: AppConstants.MOZ_BUILDID,
       profileName,
       deviceName: Services.sysinfo.get("device") || Services.dns.myHostName,
-      machineName: AppConstants.MOZ_FXA
-        ? lazy.fxAccounts.device.getLocalName()
-        : Services.dns.myHostName,
+      machineName: Services.dns.myHostName,
       osName: Services.sysinfo.getProperty("name"),
       osVersion: Services.sysinfo.getProperty("version"),
       osBuildNumber: (() => {
@@ -3163,11 +3134,6 @@ export class BackupService extends EventTarget {
       isSelectableProfile: !!lazy.SelectableProfileService.currentProfile,
     };
 
-    let fxaState = AppConstants.MOZ_SERVICES_SYNC ? lazy.UIState.get() : null;
-    if (fxaState && fxaState.status == lazy.UIState.STATUS_SIGNED_IN) {
-      meta.accountID = fxaState.uid;
-      meta.accountEmail = fxaState.email;
-    }
 
     return {
       version: lazy.ArchiveUtils.SCHEMA_VERSION,
@@ -3295,9 +3261,6 @@ export class BackupService extends EventTarget {
         lazy.logConsole.warn("Could not remove ", RECOVERY_FILE_DEST_PATH);
       }
 
-#ifdef MOZ_FORM_AUTOFILL
-      try
-#endif
       {
         // We're using a try/finally here to clean up the temporary OSKeyStore.
         // We need to make sure that cleanup occurs _after_ the recovery has
@@ -3399,24 +3362,6 @@ export class BackupService extends EventTarget {
 
         return newProfile;
       }
-#ifdef MOZ_FORM_AUTOFILL
-      finally {
-        // If we had decrypted a backup, we would have created the temporary
-        // recovery OSKeyStore row with the label
-        // BackupService.RECOVERY_OSKEYSTORE_LABEL, which we will now delete,
-        // no matter if we succeeded or failed to recover.
-        //
-        // Note that according to nsIOSKeyStore, this is a no-op in the event that
-        // no secret exists at BackupService.RECOVERY_OSKEYSTORE_LABEL, so we're
-        // fine to do this even if we were recovering from an unencrypted
-        // backup.
-        if (recoveryCode) {
-          await lazy.nativeOSKeyStore.asyncDeleteSecret(
-            BackupService.RECOVERY_OSKEYSTORE_LABEL
-          );
-        }
-      }
-#endif
     } catch (ex) {
       let restoreStep = ex.resourceKey
         ? "RECOVER_RESOURCE:" + ex.resourceKey
@@ -4652,7 +4597,7 @@ export class BackupService extends EventTarget {
    * @see BackupService.initBackupScheduler()
    * @type {Function}
    */
-#literal   #observer = null;
+  #observer = null;
 
   /**
    * True if the backup scheduler system has been initted via
@@ -4723,9 +4668,6 @@ export class BackupService extends EventTarget {
     lazy.AddonManager.addAddonListener(this);
 
     Services.obs.addObserver(this.#observer, "passwordmgr-storage-changed");
-#ifdef MOZ_FORM_AUTOFILL
-    Services.obs.addObserver(this.#observer, "formautofill-storage-changed");
-#endif
 
     Services.obs.addObserver(this.#observer, "sanitizer-sanitization-complete");
     Services.obs.addObserver(this.#observer, "perm-changed");
@@ -4760,9 +4702,6 @@ export class BackupService extends EventTarget {
     lazy.AddonManager.removeAddonListener(this);
 
     Services.obs.removeObserver(this.#observer, "passwordmgr-storage-changed");
-#ifdef MOZ_FORM_AUTOFILL
-    Services.obs.removeObserver(this.#observer, "formautofill-storage-changed");
-#endif
 
     Services.obs.removeObserver(
       this.#observer,
@@ -4813,18 +4752,6 @@ export class BackupService extends EventTarget {
         }
         break;
       }
-#ifdef MOZ_FORM_AUTOFILL
-      case "formautofill-storage-changed": {
-        if (
-          data == "remove" &&
-          (subject.wrappedJSObject.collectionName == "creditCards" ||
-            subject.wrappedJSObject.collectionName == "addresses")
-        ) {
-          this.#debounceRegeneration();
-        }
-        break;
-      }
-#endif
 
       case "newtab-linkBlocked":
       // Intentional fall-through

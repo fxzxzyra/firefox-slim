@@ -39,7 +39,7 @@ MOZ_SRC_FILES += [
     "resources/SiteSettingsBackupResource.sys.mjs",
 ]
 
-OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.backup += [
+OBJDIR_FILES['dist/bin/moz-src'].browser.components.backup += [
     "BackupService.sys.mjs",
 ]
 

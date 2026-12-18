@@ -187,7 +187,7 @@ add_setup(async function setup() {
     Services.prefs.clearUserPref("network.lna.address_space.public.override");
     Services.prefs.clearUserPref("network.lna.address_space.private.override");
     override.clearOverrides();
-    Services.dns.clearCache(true);
+    Services.dns.clearCache();
   });
 });
 
@@ -198,7 +198,7 @@ add_task(async function same_origin_altsvc_to_private_blocked() {
   await fetchOrigin();
   for (let i = 0; i < 5; i++) {
     Services.obs.notifyObservers(null, "net:cancel-all-connections");
-    Services.dns.clearCache(true);
+    Services.dns.clearCache();
     await new Promise(res => do_timeout(200, res));
     await fetchOrigin();
   }

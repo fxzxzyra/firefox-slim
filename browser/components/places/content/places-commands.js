@@ -15,11 +15,8 @@ document.getElementById("placesCommands").addEventListener("command", event => {
       PlacesCommandHook.showPlacesOrganizer("UnfiledBookmarks");
       break;
     case "Browser:ShowAllHistory":
-      if (AppConstants.MOZ_ML && AIWindow.isAIWindowActive(window)) {
-        FirefoxViewHandler.openTab("history");
-      } else {
-        PlacesCommandHook.showPlacesOrganizer("History");
-      }
+      PlacesCommandHook.showPlacesOrganizer("History");
+
       break;
 
     case "placesCmd_open":

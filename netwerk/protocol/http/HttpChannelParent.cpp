@@ -1329,7 +1329,6 @@ HttpChannelParent::OnStartRequest(nsIRequest* aRequest) {
     responseHead->ClearHeaders();
   }
 
-  chan->GetIsResolvedByTRR(&args.isResolvedByTRR());
   chan->GetAllRedirectsSameOrigin(&args.allRedirectsSameOrigin());
   chan->GetAllRedirectsSameOriginIgnoringInternal(
       &args.allRedirectsSameOriginIgnoringInternal());
@@ -1370,14 +1369,6 @@ HttpChannelParent::OnStartRequest(nsIRequest* aRequest) {
       }
     }
   }
-
-  nsIRequest::TRRMode effectiveMode = nsIRequest::TRR_DEFAULT_MODE;
-  mChannel->GetEffectiveTRRMode(&effectiveMode);
-  args.effectiveTRRMode() = effectiveMode;
-
-  TRRSkippedReason reason = TRRSkippedReason::TRR_UNSET;
-  mChannel->GetTrrSkipReason(&reason);
-  args.trrSkipReason() = reason;
 
   if (mIPCClosed) {
     rv = NS_ERROR_UNEXPECTED;
@@ -1454,10 +1445,8 @@ HttpChannelParent::OnStopRequest(nsIRequest* aRequest, nsresult aStatusCode) {
     bool isLocal = false;
     NetAddr peerAddr = mChannel->GetPeerAddr();
 
-#if defined(XP_UNIX)
     // Unix-domain sockets are always local.
     isLocal = (peerAddr.raw.family == PR_AF_LOCAL);
-#endif
 
     isLocal = isLocal || peerAddr.IsLoopbackAddr();
 

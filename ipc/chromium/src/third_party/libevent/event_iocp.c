@@ -286,9 +286,5 @@ event_iocp_activate_overlapped_(
 struct event_iocp_port *
 event_base_get_iocp_(struct event_base *base)
 {
-#ifdef _WIN32
-	return base->iocp;
-#else
 	return NULL;
-#endif
 }

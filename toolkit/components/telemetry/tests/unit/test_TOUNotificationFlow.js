@@ -1211,46 +1211,6 @@ add_task(
   }
 );
 
-add_task(
-  skipIfNotBrowser(),
-  async function test_showModal_passes_browser_element_to_handleAction() {
-    const { BrowserWindowTracker } = ChromeUtils.importESModule(
-      "resource:///modules/BrowserWindowTracker.sys.mjs"
-    );
-    const { SpecialMessageActions } = ChromeUtils.importESModule(
-      "resource://messaging-system/lib/SpecialMessageActions.sys.mjs"
-    );
-
-    const browser = {};
-    const win = { gBrowser: { selectedBrowser: browser } };
-
-    sinon.stub(BrowserWindowTracker, "getTopWindow").returns(win);
-    const handleActionStub = sinon
-      .stub(SpecialMessageActions, "handleAction")
-      .resolves();
-
-    await Policy.showModal({
-      id: "TEST_MODAL",
-      screens: [{ id: "SCREEN_1" }],
-      requireAction: true,
-    });
-
-    Assert.equal(handleActionStub.callCount, 1, "handleAction called once");
-    Assert.strictEqual(
-      handleActionStub.firstCall.args[1],
-      browser,
-      "handleAction receives win.gBrowser.selectedBrowser"
-    );
-    Assert.notEqual(
-      handleActionStub.firstCall.args[1],
-      win,
-      "handleAction does not receive the chrome window"
-    );
-
-    sinon.restore();
-  }
-);
-
 add_task(async function test_shouldEnableTOUAtRuntime() {
   const defaultBranch = Services.prefs.getDefaultBranch(null);
 

@@ -3,14 +3,8 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 EXPORTS.mozilla.net += [
-    "AppleFastDatapathProbe.h",
     "NeqoHttp3Conn.h",
 ]
-
-if CONFIG["OS_TARGET"] == "Darwin":
-    UNIFIED_SOURCES += [
-        "AppleFastDatapathProbe.cpp",
-    ]
 
 LOCAL_INCLUDES += [
     "/security/manager/ssl",

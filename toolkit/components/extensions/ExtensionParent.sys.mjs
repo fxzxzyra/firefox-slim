@@ -21,7 +21,7 @@ const lazy = XPCOMUtils.declareLazy({
   ExtensionActivityLog: "resource://gre/modules/ExtensionActivityLog.sys.mjs",
   ExtensionData: "resource://gre/modules/Extension.sys.mjs",
   ExtensionDocumentId: "resource://gre/modules/ExtensionDocumentId.sys.mjs",
-  GeckoViewConnection: "resource://gre/modules/GeckoViewWebExtension.sys.mjs",
+
   MessageManagerProxy: "resource://gre/modules/MessageManagerProxy.sys.mjs",
   NativeApp: "resource://gre/modules/NativeMessaging.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
@@ -263,14 +263,7 @@ const ProxyMessenger = {
 
   openNative(nativeApp, sender) {
     let context = ParentAPIManager.getContext(sender.childId, sender.actor);
-    if (context.extension.hasPermission("geckoViewAddons")) {
-      return new lazy.GeckoViewConnection(
-        this.getSender(context.extension, sender),
-        sender.actor.browsingContext.top.embedderElement,
-        nativeApp,
-        context.extension.hasPermission("nativeMessagingFromContent")
-      );
-    } else if (sender.verified) {
+    if (sender.verified) {
       return new lazy.NativeApp(context, nativeApp);
     }
     sender = this.getSender(context.extension, sender);

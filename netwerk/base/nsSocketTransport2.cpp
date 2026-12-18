@@ -50,24 +50,10 @@
 #  include "mozilla/StaticPrefs_fuzzing.h"
 #endif
 
-#if defined(XP_WIN)
-#  include "ShutdownLayer.h"
-#endif
-
-#if defined(MOZ_WIDGET_ANDROID)
-#  include "AndroidLocalNetworkPermission.h"
-#  include "AndroidNetworkBlockedReason.h"
-#endif
-
 /* Following inclusions required for keepalive config not supported by NSPR. */
 #include "private/pprio.h"
-#if defined(XP_WIN)
-#  include <mstcpip.h>
-#  include <winsock2.h>
-#elif defined(XP_UNIX)
-#  include <errno.h>
-#  include <netinet/tcp.h>
-#endif
+#include <errno.h>
+#include <netinet/tcp.h>
 /* End keepalive config inclusions. */
 
 #define SUCCESSFUL_CONNECTING_TO_IPV4_ADDRESS 0
@@ -84,7 +70,7 @@ static NS_DEFINE_CID(kDNSServiceCID, NS_DNSSERVICE_CID);
 namespace mozilla {
 namespace net {
 
-class nsSocketEvent : public Runnable, public nsIRunnablePriority {
+class nsSocketEvent : public Runnable {
  public:
   nsSocketEvent(nsSocketTransport* transport, uint32_t type,
                 nsresult status = NS_OK, nsISupports* param = nullptr,
@@ -95,9 +81,6 @@ class nsSocketEvent : public Runnable, public nsIRunnablePriority {
         mStatus(status),
         mParam(param),
         mTask(std::move(task)) {}
-
-  NS_DECL_ISUPPORTS_INHERITED
-  NS_DECL_NSIRUNNABLEPRIORITY
 
   NS_IMETHOD Run() override {
     mTransport->OnSocketEvent(mType, mStatus, mParam, std::move(mTask));
@@ -114,18 +97,6 @@ class nsSocketEvent : public Runnable, public nsIRunnablePriority {
   nsCOMPtr<nsISupports> mParam;
   std::function<void()> mTask;
 };
-
-NS_IMPL_ISUPPORTS_INHERITED(nsSocketEvent, Runnable, nsIRunnablePriority)
-
-NS_IMETHODIMP
-nsSocketEvent::GetPriority(uint32_t* aPriority) {
-  if (mTransport->IsTRRConnection()) {
-    *aPriority = nsIRunnablePriority::PRIORITY_MEDIUMHIGH;
-  } else {
-    *aPriority = nsIRunnablePriority::PRIORITY_NORMAL;
-  }
-  return NS_OK;
-}
 
 //-----------------------------------------------------------------------------
 
@@ -739,15 +710,6 @@ nsresult nsSocketTransport::Init(const nsTArray<nsCString>& types,
   if (dnsRecord) {
     mExternalDNSResolution = true;
     mDNSRecord = do_QueryInterface(dnsRecord);
-    bool resolvedByTRR;
-    mDNSRecord->IsTRR(&resolvedByTRR);
-    mResolvedByTRR = resolvedByTRR;
-    nsIRequest::TRRMode effectiveTRRMode;
-    mDNSRecord->GetEffectiveTRRMode(&effectiveTRRMode);
-    mEffectiveTRRMode = effectiveTRRMode;
-    nsITRRSkipReason::value trrSkipReason;
-    mDNSRecord->GetTrrSkipReason(&trrSkipReason);
-    mTRRSkipReason = trrSkipReason;
   }
 
   // init socket type info
@@ -838,7 +800,6 @@ nsresult nsSocketTransport::Init(const nsTArray<nsCString>& types,
   return NS_OK;
 }
 
-#if defined(XP_UNIX)
 nsresult nsSocketTransport::InitWithFilename(const char* filename) {
   return InitWithName(filename, strlen(filename));
 }
@@ -850,11 +811,7 @@ nsresult nsSocketTransport::InitWithName(const char* name, size_t length) {
 
   if (!name[0] && length > 1) {
     // name is abstract address name that is supported on Linux only
-#  if defined(XP_LINUX)
     mHost.Assign(name + 1, length - 1);
-#  else
-    return NS_ERROR_SOCKET_ADDRESS_NOT_SUPPORTED;
-#  endif
   } else {
     // The name isn't abstract socket address.  So this is Unix domain
     // socket that has file path.
@@ -869,7 +826,6 @@ nsresult nsSocketTransport::InitWithName(const char* name, size_t length) {
 
   return NS_OK;
 }
-#endif
 
 nsresult nsSocketTransport::InitWithConnectedSocket(PRFileDesc* fd,
                                                     const NetAddr* addr) {
@@ -989,10 +945,8 @@ nsresult nsSocketTransport::ResolveHost() {
 
   if (!mProxyHost.IsEmpty()) {
     if (!mProxyTransparent || mProxyTransparentResolvesHost) {
-#if defined(XP_UNIX)
       MOZ_ASSERT(!mNetAddrIsSet || mNetAddr.raw.family != AF_LOCAL,
                  "Unix domain sockets can't be used with proxies");
-#endif
       // When not resolving mHost locally, we still want to ensure that
       // it only contains valid characters.  See bug 304904 for details.
       // Sometimes the end host is not yet known and mHost is *
@@ -1058,16 +1012,10 @@ nsresult nsSocketTransport::ResolveHost() {
   if (mConnectionFlags & nsSocketTransport::DISABLE_IPV4) {
     dnsFlags |= nsIDNSService::RESOLVE_DISABLE_IPV4;
   }
-  if (mConnectionFlags & nsSocketTransport::DISABLE_TRR) {
-    dnsFlags |= nsIDNSService::RESOLVE_DISABLE_TRR;
-  }
 
   if (mConnectionFlags & nsSocketTransport::USE_IP_HINT_ADDRESS) {
     dnsFlags |= nsIDNSService::RESOLVE_IP_HINT;
   }
-
-  dnsFlags |= nsIDNSService::GetFlagsFromTRRMode(
-      nsISocketTransport::GetTRRModeFromFlags(mConnectionFlags));
 
   // When we get here, we are not resolving using any configured proxy likely
   // because of individual proxy setting on the request or because the host is
@@ -1087,7 +1035,7 @@ nsresult nsSocketTransport::ResolveHost() {
   }
   rv =
       dns->AsyncResolveNative(SocketHost(), nsIDNSService::RESOLVE_TYPE_DEFAULT,
-                              dnsFlags, nullptr, this, mSocketTransportService,
+                              dnsFlags, -1, this, mSocketTransportService,
                               mOriginAttributes, getter_AddRefs(mDNSRequest));
 
   if (NS_SUCCEEDED(rv)) {
@@ -1116,10 +1064,8 @@ nsresult nsSocketTransport::BuildSocket(PRFileDesc*& fd, bool& proxyTransparent,
     return NS_OK;
   }
 
-#if defined(XP_UNIX)
   MOZ_ASSERT(!mNetAddrIsSet || mNetAddr.raw.family != AF_LOCAL,
              "Unix domain sockets can't be used with socket types");
-#endif
 
   fd = nullptr;
 
@@ -1155,10 +1101,6 @@ nsresult nsSocketTransport::BuildSocket(PRFileDesc*& fd, bool& proxyTransparent,
 
   if (mConnectionFlags & nsISocketTransport::IS_SPECULATIVE_CONNECTION) {
     controlFlags |= nsISocketProvider::IS_SPECULATIVE_CONNECTION;
-  }
-
-  if (mResolvedByTRR) {
-    controlFlags |= nsISocketProvider::USED_PRIVATE_DNS;
   }
 
   // by setting host to mOriginHost, instead of mHost we send the
@@ -1525,19 +1467,6 @@ nsresult nsSocketTransport::InitiateSocket() {
     PR_SetSocketOption(fd, &opt);
   }
 
-#if defined(XP_WIN)
-  // The linger is turned off by default. This is not a hard close, but
-  // closesocket should return immediately and operating system tries to send
-  // remaining data for certain, implementation specific, amount of time.
-  // https://msdn.microsoft.com/en-us/library/ms739165.aspx
-  //
-  // Turn the linger option on an set the interval to 0. This will cause hard
-  // close of the socket.
-  opt.option = PR_SockOpt_Linger;
-  opt.value.linger.polarity = 1;
-  opt.value.linger.linger = 0;
-  PR_SetSocketOption(fd, &opt);
-#endif
 
 #if defined(TCP_USER_TIMEOUT)
   {
@@ -1618,19 +1547,6 @@ nsresult nsSocketTransport::InitiateSocket() {
 
   NetAddrToPRNetAddr(&mNetAddr, &prAddr);
 
-#ifdef XP_WIN
-  // Find the real tcp socket and set non-blocking once again!
-  // Bug 1158189.
-  PRFileDesc* bottom = PR_GetIdentitiesLayer(fd, PR_NSPR_IO_LAYER);
-  if (bottom) {
-    PROsfd osfd = PR_FileDesc2NativeHandle(bottom);
-    u_long nonblocking = 1;
-    if (ioctlsocket(osfd, FIONBIO, &nonblocking) != 0) {
-      NS_WARNING("Socket could not be set non-blocking!");
-      return NS_ERROR_FAILURE;
-    }
-  }
-#endif
 
   if (mTLSSocketControl) {
     nsCString echConfig;
@@ -1668,14 +1584,6 @@ nsresult nsSocketTransport::InitiateSocket() {
     }
   }
 
-#if defined(MOZ_WIDGET_ANDROID)
-  // Android 17+ refuses connections to the local network unless the app holds
-  // ACCESS_LOCAL_NETWORK. Ask for it here, as the connection is made, rather
-  // than after a 30 second connect timeout.
-  if (mNetAddr.GetIpAddressSpace() == nsILoadInfo::IPAddressSpace::Private) {
-    RequestAndroidLocalNetworkPermission();
-  }
-#endif
 
   status = PR_Connect(fd, &prAddr, NS_SOCKET_CONNECT_TIMEOUT);
   PRErrorCode code = PR_GetError();
@@ -1766,11 +1674,9 @@ bool nsSocketTransport::RecoverFromError() {
     return false;
   }
 
-#if defined(XP_UNIX)
   // Unix domain connections don't have multiple addresses to try,
   // so the recovery techniques here don't apply.
   if (mNetAddrIsSet && mNetAddr.raw.family == AF_LOCAL) return false;
-#endif
 
   if ((mConnectionFlags & nsSocketTransport::USE_IP_HINT_ADDRESS) &&
       mCondition == NS_ERROR_UNKNOWN_HOST &&
@@ -1846,33 +1752,11 @@ bool nsSocketTransport::RecoverFromError() {
   // try next ip address only if past the resolver stage...
   if (mState == STATE_CONNECTING && mDNSRecord) {
     nsresult rv = mDNSRecord->GetNextAddr(SocketPort(), &mNetAddr);
-    {
-      bool resolvedByTRR;
-      mDNSRecord->IsTRR(&resolvedByTRR);
-      mResolvedByTRR = resolvedByTRR;
-      nsIRequest::TRRMode effectiveTRRMode;
-      mDNSRecord->GetEffectiveTRRMode(&effectiveTRRMode);
-      mEffectiveTRRMode = effectiveTRRMode;
-      nsITRRSkipReason::value trrSkipReason;
-      mDNSRecord->GetTrrSkipReason(&trrSkipReason);
-      mTRRSkipReason = trrSkipReason;
-    }
     if (NS_SUCCEEDED(rv)) {
       SOCKET_LOG(("  trying again with next ip address\n"));
       tryAgain = true;
     } else if (mExternalDNSResolution) {
       mRetryDnsIfPossible = true;
-      bool trrEnabled;
-      mDNSRecord->IsTRR(&trrEnabled);
-      // Bug 1648147 - If the server responded with `0.0.0.0` or `::` then we
-      // should intentionally not fallback to regular DNS.
-      if (trrEnabled && !StaticPrefs::network_trr_fallback_on_zero_response() &&
-          ((mNetAddr.raw.family == AF_INET && mNetAddr.inet.ip == 0) ||
-           (mNetAddr.raw.family == AF_INET6 && mNetAddr.inet6.ip.u64[0] == 0 &&
-            mNetAddr.inet6.ip.u64[1] == 0))) {
-        SOCKET_LOG(("  TRR returned 0.0.0.0 and there are no other IPs"));
-        mRetryDnsIfPossible = false;
-      }
     } else if (mConnectionFlags & RETRY_WITH_DIFFERENT_IP_FAMILY) {
       SOCKET_LOG(("  failed to connect, trying with opposite ip family\n"));
       // Drop state to closed.  This will trigger new round of DNS
@@ -1884,31 +1768,6 @@ bool nsSocketTransport::RecoverFromError() {
       // connection entry
       mResetFamilyPreference = true;
       tryAgain = true;
-    } else if (!(mConnectionFlags & DISABLE_TRR)) {
-      bool trrEnabled;
-      mDNSRecord->IsTRR(&trrEnabled);
-
-      // Bug 1648147 - If the server responded with `0.0.0.0` or `::` then we
-      // should intentionally not fallback to regular DNS.
-      if (!StaticPrefs::network_trr_fallback_on_zero_response() &&
-          ((mNetAddr.raw.family == AF_INET && mNetAddr.inet.ip == 0) ||
-           (mNetAddr.raw.family == AF_INET6 && mNetAddr.inet6.ip.u64[0] == 0 &&
-            mNetAddr.inet6.ip.u64[1] == 0))) {
-        SOCKET_LOG(("  TRR returned 0.0.0.0 and there are no other IPs"));
-      } else if (trrEnabled) {
-        nsIRequest::TRRMode trrMode = nsIRequest::TRR_DEFAULT_MODE;
-        mDNSRecord->GetEffectiveTRRMode(&trrMode);
-        // If current trr mode is trr only, we should not retry.
-        if (trrMode != nsIRequest::TRR_ONLY_MODE) {
-          // Drop state to closed.  This will trigger a new round of
-          // DNS resolving. Bypass the cache this time since the
-          // cached data came from TRR and failed already!
-          SOCKET_LOG(("  failed to connect with TRR enabled, try w/o\n"));
-          mState = STATE_CLOSED;
-          mConnectionFlags |= DISABLE_TRR | BYPASS_CACHE | REFRESH_CACHE;
-          tryAgain = true;
-        }
-      }
     }
   }
 
@@ -2137,13 +1996,9 @@ void nsSocketTransport::OnSocketEvent(uint32_t type, nsresult status,
         // Unix domain sockets are ready to connect; mNetAddr is all we
         // need. Internet address families require a DNS lookup (or possibly
         // several) before we can connect.
-#if defined(XP_UNIX)
         if (mNetAddrIsSet && mNetAddr.raw.family == AF_LOCAL) {
           mCondition = InitiateSocket();
         } else {
-#else
-        {
-#endif
           mCondition = ResolveHost();
         }
 
@@ -2162,15 +2017,6 @@ void nsSocketTransport::OnSocketEvent(uint32_t type, nsresult status,
 
       if (mDNSRecord) {
         mDNSRecord->GetNextAddr(SocketPort(), &mNetAddr);
-        bool resolvedByTRR;
-        mDNSRecord->IsTRR(&resolvedByTRR);
-        mResolvedByTRR = resolvedByTRR;
-        nsIRequest::TRRMode effectiveTRRMode;
-        mDNSRecord->GetEffectiveTRRMode(&effectiveTRRMode);
-        mEffectiveTRRMode = effectiveTRRMode;
-        nsITRRSkipReason::value trrSkipReason;
-        mDNSRecord->GetTrrSkipReason(&trrSkipReason);
-        mTRRSkipReason = trrSkipReason;
       }
       // status contains DNS lookup status
       if (NS_FAILED(status)) {
@@ -2241,8 +2087,6 @@ uint64_t nsSocketTransport::ByteCountReceived() { return mInput->ByteCount(); }
 
 uint64_t nsSocketTransport::ByteCountSent() { return mOutput->ByteCount(); }
 
-bool nsSocketTransport::IsTRRConnection() { return mIsTRRConnection; }
-
 //-----------------------------------------------------------------------------
 // socket handler impl
 
@@ -2254,17 +2098,6 @@ void nsSocketTransport::OnSocketReady(PRFileDesc* fd, int16_t outFlags) {
   if (outFlags == -1) {
     SOCKET_LOG(("socket timeout expired\n"));
     mCondition = NS_ERROR_NET_TIMEOUT;
-#if defined(MOZ_WIDGET_ANDROID)
-    // A TCP connect blocked by Android's Local Network Protection reaches
-    // us as a plain timeout, with no distinguishing errno, so we must ask
-    // the OS directly whether that's what happened. Only applies while
-    // still connecting -- a read/write timeout on an already-established
-    // socket can't be an LNP block. See bug 2053432.
-    if (mState == STATE_CONNECTING &&
-        IsConnectBlockedByAndroidLocalNetworkPermission(fd)) {
-      mCondition = NS_ERROR_OS_LOCAL_NETWORK_ACCESS_DENIED;
-    }
-#endif
     return;
   }
 
@@ -2346,15 +2179,6 @@ void nsSocketTransport::OnSocketReady(PRFileDesc* fd, int16_t outFlags) {
             !mProxyHost.IsEmpty()) {
           mCondition = NS_ERROR_PROXY_CONNECTION_REFUSED;
         }
-#if defined(MOZ_WIDGET_ANDROID)
-        // Defensive: per Android's docs a blocked TCP connect should only
-        // ever manifest as a timeout (handled above), but some OEMs/API
-        // levels may surface a synchronous failure instead. See bug
-        // 2053432.
-        else if (IsConnectBlockedByAndroidLocalNetworkPermission(fd)) {
-          mCondition = NS_ERROR_OS_LOCAL_NETWORK_ACCESS_DENIED;
-        }
-#endif
         SOCKET_LOG(("  connection failed! [reason=%" PRIx32 "]\n",
                     static_cast<uint32_t>(mCondition)));
       }
@@ -2467,13 +2291,11 @@ void nsSocketTransport::IsLocal(bool* aIsLocal) {
   {
     MutexAutoLock lock(mLock);
 
-#if defined(XP_UNIX)
     // Unix-domain sockets are always local.
     if (mNetAddr.raw.family == PR_AF_LOCAL) {
       *aIsLocal = true;
       return;
     }
-#endif
 
     *aIsLocal = mNetAddr.IsLoopbackAddr();
   }
@@ -2933,18 +2755,6 @@ nsSocketTransport::OnLookupComplete(nsICancelable* request, nsIDNSRecord* rec,
     MOZ_ASSERT(mDNSRecord);
   }
 
-  if (nsCOMPtr<nsIDNSAddrRecord> addrRecord = do_QueryInterface(rec)) {
-    bool resolvedByTRR;
-    addrRecord->IsTRR(&resolvedByTRR);
-    mResolvedByTRR = resolvedByTRR;
-    nsIRequest::TRRMode effectiveTRRMode;
-    addrRecord->GetEffectiveTRRMode(&effectiveTRRMode);
-    mEffectiveTRRMode = effectiveTRRMode;
-    nsITRRSkipReason::value trrSkipReason;
-    addrRecord->GetTrrSkipReason(&trrSkipReason);
-    mTRRSkipReason = trrSkipReason;
-  }
-
   // flag host lookup complete for the benefit of the ResolveHost method.
   mResolving = false;
   nsresult rv = PostEvent(MSG_DNS_LOOKUP_COMPLETE, status, nullptr);
@@ -3023,12 +2833,6 @@ nsSocketTransport::SetConnectionFlags(uint32_t value) {
       ("nsSocketTransport::SetConnectionFlags %p flags=%u", this, value));
 
   mConnectionFlags = value;
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsSocketTransport::SetIsTRRConnection(bool aIsTRRConnection) {
-  mIsTRRConnection = aIsTRRConnection;
   return NS_OK;
 }
 
@@ -3128,7 +2932,6 @@ nsresult nsSocketTransport::EnsureKeepaliveValsAreInitialized() {
 
 NS_IMETHODIMP
 nsSocketTransport::SetKeepaliveEnabled(bool aEnable) {
-#if defined(XP_WIN) || defined(XP_UNIX) || defined(XP_MACOSX)
   MOZ_ASSERT(OnSocketThread(), "not on socket thread");
 
   if (aEnable == mKeepaliveEnabled) {
@@ -3169,15 +2972,10 @@ nsSocketTransport::SetKeepaliveEnabled(bool aEnable) {
   }
 
   return NS_OK;
-#else /* !(defined(XP_WIN) || defined(XP_UNIX) || defined(XP_MACOSX)) */
-  SOCKET_LOG(("nsSocketTransport::SetKeepaliveEnabled unsupported platform"));
-  return NS_ERROR_NOT_IMPLEMENTED;
-#endif
 }
 
 NS_IMETHODIMP
 nsSocketTransport::SetKeepaliveVals(int32_t aIdleTime, int32_t aRetryInterval) {
-#if defined(XP_WIN) || defined(XP_UNIX) || defined(XP_MACOSX)
   MOZ_ASSERT(OnSocketThread(), "not on socket thread");
   if (NS_WARN_IF(aIdleTime <= 0 || kMaxTCPKeepIdle < aIdleTime)) {
     return NS_ERROR_INVALID_ARG;
@@ -3225,10 +3023,6 @@ nsSocketTransport::SetKeepaliveVals(int32_t aIdleTime, int32_t aRetryInterval) {
     return rv;
   }
   return NS_OK;
-#else
-  SOCKET_LOG(("nsSocketTransport::SetKeepaliveVals unsupported platform"));
-  return NS_ERROR_NOT_IMPLEMENTED;
-#endif
 }
 
 #ifdef ENABLE_SOCKET_TRACING
@@ -3341,20 +3135,6 @@ static void LogOSError(const char* aPrefix, const void* aObjPtr) {
 #if defined(DEBUG)
   MOZ_ASSERT(OnSocketThread(), "not on socket thread");
 
-#  ifdef XP_WIN
-  DWORD errCode = WSAGetLastError();
-  char* errMessage;
-  FormatMessageA(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM |
-                     FORMAT_MESSAGE_IGNORE_INSERTS,
-                 NULL, errCode, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
-                 (LPSTR)&errMessage, 0, NULL);
-  NS_WARNING(nsPrintfCString("%s [%p] OS error[0x%lx] %s",
-                             aPrefix ? aPrefix : "nsSocketTransport", aObjPtr,
-                             errCode,
-                             errMessage ? errMessage : "<no error text>")
-                 .get());
-  LocalFree(errMessage);
-#  else
   int errCode = errno;
   char* errMessage = strerror(errno);
   NS_WARNING(nsPrintfCString("%s [%p] OS error[0x%x] %s",
@@ -3362,7 +3142,6 @@ static void LogOSError(const char* aPrefix, const void* aObjPtr) {
                              errCode,
                              errMessage ? errMessage : "<no error text>")
                  .get());
-#  endif
 #endif
 }
 
@@ -3373,7 +3152,6 @@ static void LogOSError(const char* aPrefix, const void* aObjPtr) {
 
 nsresult nsSocketTransport::PRFileDescAutoLock::SetKeepaliveVals(
     bool aEnabled, int aIdleTime, int aRetryInterval, int aProbeCount) {
-#if defined(XP_WIN) || defined(XP_UNIX) || defined(XP_MACOSX)
   MOZ_ASSERT(OnSocketThread(), "not on socket thread");
   if (NS_WARN_IF(aIdleTime <= 0 || kMaxTCPKeepIdle < aIdleTime)) {
     return NS_ERROR_INVALID_ARG;
@@ -3391,36 +3169,7 @@ nsresult nsSocketTransport::PRFileDescAutoLock::SetKeepaliveVals(
                  mSocketTransport);
     return ErrorAccordingToNSPR(PR_GetError());
   }
-#endif
 
-#if defined(XP_WIN)
-  // Windows allows idle time and retry interval to be set; NOT ping count.
-  struct tcp_keepalive keepalive_vals = {(u_long)aEnabled,
-                                         // Windows uses msec.
-                                         (u_long)(aIdleTime * 1000UL),
-                                         (u_long)(aRetryInterval * 1000UL)};
-  DWORD bytes_returned;
-  int err =
-      WSAIoctl(sock, SIO_KEEPALIVE_VALS, &keepalive_vals,
-               sizeof(keepalive_vals), NULL, 0, &bytes_returned, NULL, NULL);
-  if (NS_WARN_IF(err)) {
-    LogOSError("nsSocketTransport WSAIoctl failed", mSocketTransport);
-    return NS_ERROR_UNEXPECTED;
-  }
-  return NS_OK;
-
-#elif defined(XP_DARWIN)
-  // Darwin uses sec; only supports idle time being set.
-  int err = setsockopt(sock, IPPROTO_TCP, TCP_KEEPALIVE, &aIdleTime,
-                       sizeof(aIdleTime));
-  if (NS_WARN_IF(err)) {
-    LogOSError("nsSocketTransport Failed setting TCP_KEEPALIVE",
-               mSocketTransport);
-    return NS_ERROR_UNEXPECTED;
-  }
-  return NS_OK;
-
-#elif defined(XP_UNIX)
   // Not all *nix OSes support the following setsockopt() options
   // ... but we assume they are supported in the Android kernel;
   // build errors will tell us if they are not.
@@ -3459,18 +3208,9 @@ nsresult nsSocketTransport::PRFileDescAutoLock::SetKeepaliveVals(
 
 #  endif
   return NS_OK;
-#else
-  MOZ_ASSERT(false,
-             "nsSocketTransport::PRFileDescAutoLock::SetKeepaliveVals "
-             "called on unsupported platform!");
-  return NS_ERROR_UNEXPECTED;
-#endif
 }
 
 void nsSocketTransport::CloseSocket(PRFileDesc* aFd) {
-#if defined(XP_WIN)
-  AttachShutdownLayer(aFd);
-#endif
 
   PR_Close(aFd);
 }
@@ -3495,24 +3235,6 @@ nsSocketTransport::SetEchConfig(const nsACString& aEchConfig) {
 }
 
 NS_IMETHODIMP
-nsSocketTransport::ResolvedByTRR(bool* aResolvedByTRR) {
-  *aResolvedByTRR = mResolvedByTRR;
-  return NS_OK;
-}
-
-NS_IMETHODIMP nsSocketTransport::GetEffectiveTRRMode(
-    nsIRequest::TRRMode* aEffectiveTRRMode) {
-  *aEffectiveTRRMode = mEffectiveTRRMode;
-  return NS_OK;
-}
-
-NS_IMETHODIMP nsSocketTransport::GetTrrSkipReason(
-    nsITRRSkipReason::value* aSkipReason) {
-  *aSkipReason = mTRRSkipReason;
-  return NS_OK;
-}
-
-NS_IMETHODIMP
 nsSocketTransport::GetRetryDnsIfPossible(bool* aRetryDns) {
   *aRetryDns = mRetryDnsIfPossible;
   return NS_OK;
@@ -3523,12 +3245,6 @@ nsSocketTransport::GetStatus(nsresult* aStatus) {
   MOZ_ASSERT(OnSocketThread(), "not on socket thread");
 
   *aStatus = mCondition;
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsSocketTransport::GetIsTRRConnection(bool* aIsTRRConnection) {
-  *aIsTRRConnection = mIsTRRConnection;
   return NS_OK;
 }
 

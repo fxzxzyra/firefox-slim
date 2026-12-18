@@ -1764,6 +1764,8 @@ interface nsIAppStartup extends nsISupports, Enums<typeof nsIAppStartup_IDLShutd
   setImpendingShutdown(): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIAppStartup_isInOrBeyondShutdownPhase) --> */
   isInOrBeyondShutdownPhase(aPhase: nsIAppStartup.IDLShutdownPhase): boolean;
+  /** <!-- binding_to(idl, method, XPIDL_nsIAppStartup_collectShutdownHangAnnotations) --> */
+  collectShutdownHangAnnotations(): void;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIAppStartup_shuttingDown) --> */
   readonly shuttingDown: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIAppStartup_attemptingQuit) --> */
@@ -1776,10 +1778,6 @@ interface nsIAppStartup extends nsISupports, Enums<typeof nsIAppStartup_IDLShutd
   readonly wasRestarted: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIAppStartup_wasSilentlyStarted) --> */
   readonly wasSilentlyStarted: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIAppStartup_secondsSinceLastOSRestart) --> */
-  readonly secondsSinceLastOSRestart: i64;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIAppStartup_showedPreXULSkeletonUI) --> */
-  readonly showedPreXULSkeletonUI: boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIAppStartup_getStartupInfo) --> */
   getStartupInfo(): any;
 }
@@ -3375,10 +3373,6 @@ interface nsIWebNavigation extends nsISupports {
   readonly LOAD_FLAGS_FORCE_ALLOW_DATA_URI?: 4194304;
   /** <!-- binding_to(idl, const, XPIDL_nsIWebNavigation_LOAD_FLAGS_IS_REDIRECT) --> */
   readonly LOAD_FLAGS_IS_REDIRECT?: 8388608;
-  /** <!-- binding_to(idl, const, XPIDL_nsIWebNavigation_LOAD_FLAGS_DISABLE_TRR) --> */
-  readonly LOAD_FLAGS_DISABLE_TRR?: 16777216;
-  /** <!-- binding_to(idl, const, XPIDL_nsIWebNavigation_LOAD_FLAGS_FORCE_TRR) --> */
-  readonly LOAD_FLAGS_FORCE_TRR?: 33554432;
   /** <!-- binding_to(idl, const, XPIDL_nsIWebNavigation_LOAD_FLAGS_BYPASS_LOAD_URI_DELEGATE) --> */
   readonly LOAD_FLAGS_BYPASS_LOAD_URI_DELEGATE?: 67108864;
   /** <!-- binding_to(idl, const, XPIDL_nsIWebNavigation_LOAD_FLAGS_USER_ACTIVATION) --> */
@@ -4034,14 +4028,6 @@ interface nsIDOMProcessParent extends nsISupports {
   readonly remoteType: string;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMProcessParent_validatePrincipal) --> */
   validatePrincipal(principal: nsIPrincipal): boolean;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIContentParentKeepAlive) --> */
-interface nsIContentParentKeepAlive extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentParentKeepAlive_domProcess) --> */
-  readonly domProcess: nsIDOMProcessParent;
-  /** <!-- binding_to(idl, method, XPIDL_nsIContentParentKeepAlive_invalidateKeepAlive) --> */
-  invalidateKeepAlive(): void;
 }
 
 // https://searchfox.org/firefox-main/source/dom/ipc/nsIHangReport.idl
@@ -11989,8 +11975,6 @@ interface nsINetworkConnectivityService extends nsISupports, Enums<typeof nsINet
   IPv4: nsINetworkConnectivityService.ConnectivityState;
   /** <!-- binding_to(idl, attribute, XPIDL_nsINetworkConnectivityService_IPv6) --> */
   IPv6: nsINetworkConnectivityService.ConnectivityState;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsINetworkConnectivityService_NAT64) --> */
-  NAT64: nsINetworkConnectivityService.ConnectivityState;
   /** <!-- binding_to(idl, method, XPIDL_nsINetworkConnectivityService_recheckDNS) --> */
   recheckDNS(): void;
   /** <!-- binding_to(idl, method, XPIDL_nsINetworkConnectivityService_recheckIPConnectivity) --> */
@@ -12607,28 +12591,8 @@ interface nsIRedirectResultListener extends nsISupports {
 
 // https://searchfox.org/firefox-main/source/netwerk/base/nsIRequest.idl
 
-}  // global
-
-/** <!-- binding_to(idl, class, XPIDL_nsIRequest_TRRMode) --> */
-declare enum nsIRequest_TRRMode {
-  /** <!-- binding_to(idl, const, XPIDL_nsIRequest_TRRMode_TRR_DEFAULT_MODE) --> */
-  TRR_DEFAULT_MODE = 0,
-  /** <!-- binding_to(idl, const, XPIDL_nsIRequest_TRRMode_TRR_DISABLED_MODE) --> */
-  TRR_DISABLED_MODE = 1,
-  /** <!-- binding_to(idl, const, XPIDL_nsIRequest_TRRMode_TRR_FIRST_MODE) --> */
-  TRR_FIRST_MODE = 2,
-  /** <!-- binding_to(idl, const, XPIDL_nsIRequest_TRRMode_TRR_ONLY_MODE) --> */
-  TRR_ONLY_MODE = 3,
-}
-
-declare global {
-
-namespace nsIRequest {
-  type TRRMode = nsIRequest_TRRMode;
-}
-
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIRequest) --> */
-interface nsIRequest extends nsISupports, Enums<typeof nsIRequest_TRRMode> {
+interface nsIRequest extends nsISupports {
   /** <!-- binding_to(idl, const, XPIDL_nsIRequest_LOAD_REQUESTMASK) --> */
   readonly LOAD_REQUESTMASK?: 65535;
   /** <!-- binding_to(idl, const, XPIDL_nsIRequest_LOAD_NORMAL) --> */
@@ -12639,14 +12603,6 @@ interface nsIRequest extends nsISupports, Enums<typeof nsIRequest_TRRMode> {
   readonly LOAD_HTML_OBJECT_DATA?: 2;
   /** <!-- binding_to(idl, const, XPIDL_nsIRequest_LOAD_DOCUMENT_NEEDS_COOKIE) --> */
   readonly LOAD_DOCUMENT_NEEDS_COOKIE?: 4;
-  /** <!-- binding_to(idl, const, XPIDL_nsIRequest_LOAD_TRR_MASK) --> */
-  readonly LOAD_TRR_MASK?: 24;
-  /** <!-- binding_to(idl, const, XPIDL_nsIRequest_LOAD_TRR_DISABLED_MODE) --> */
-  readonly LOAD_TRR_DISABLED_MODE?: 8;
-  /** <!-- binding_to(idl, const, XPIDL_nsIRequest_LOAD_TRR_FIRST_MODE) --> */
-  readonly LOAD_TRR_FIRST_MODE?: 16;
-  /** <!-- binding_to(idl, const, XPIDL_nsIRequest_LOAD_TRR_ONLY_MODE) --> */
-  readonly LOAD_TRR_ONLY_MODE?: 24;
   /** <!-- binding_to(idl, const, XPIDL_nsIRequest_LOAD_ANONYMOUS_ALLOW_CLIENT_CERT) --> */
   readonly LOAD_ANONYMOUS_ALLOW_CLIENT_CERT?: 32;
   /** <!-- binding_to(idl, const, XPIDL_nsIRequest_INHIBIT_CACHING) --> */
@@ -12684,10 +12640,6 @@ interface nsIRequest extends nsISupports, Enums<typeof nsIRequest_TRRMode> {
   loadGroup: nsILoadGroup;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIRequest_loadFlags) --> */
   loadFlags: nsLoadFlags;
-  /** <!-- binding_to(idl, method, XPIDL_nsIRequest_getTRRMode) --> */
-  getTRRMode(): nsIRequest.TRRMode;
-  /** <!-- binding_to(idl, method, XPIDL_nsIRequest_setTRRMode) --> */
-  setTRRMode(mode: nsIRequest.TRRMode): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIRequest_cancelWithReason) --> */
   cancelWithReason(aStatus: nsresult, aReason: string): void;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIRequest_canceledReason) --> */
@@ -12881,16 +12833,12 @@ interface nsISocketTransport extends nsITransport {
   readonly DISABLE_RFC1918?: 32;
   /** <!-- binding_to(idl, const, XPIDL_nsISocketTransport_BE_CONSERVATIVE) --> */
   readonly BE_CONSERVATIVE?: 64;
-  /** <!-- binding_to(idl, const, XPIDL_nsISocketTransport_DISABLE_TRR) --> */
-  readonly DISABLE_TRR?: 128;
   /** <!-- binding_to(idl, const, XPIDL_nsISocketTransport_REFRESH_CACHE) --> */
   readonly REFRESH_CACHE?: 256;
   /** <!-- binding_to(idl, const, XPIDL_nsISocketTransport_RETRY_WITH_DIFFERENT_IP_FAMILY) --> */
   readonly RETRY_WITH_DIFFERENT_IP_FAMILY?: 512;
   /** <!-- binding_to(idl, const, XPIDL_nsISocketTransport_DONT_TRY_ECH) --> */
   readonly DONT_TRY_ECH?: 1024;
-  /** <!-- binding_to(idl, const, XPIDL_nsISocketTransport_TRR_MODE_FLAGS) --> */
-  readonly TRR_MODE_FLAGS?: 6144;
   /** <!-- binding_to(idl, const, XPIDL_nsISocketTransport_USE_IP_HINT_ADDRESS) --> */
   readonly USE_IP_HINT_ADDRESS?: 8192;
   /** <!-- binding_to(idl, const, XPIDL_nsISocketTransport_ANONYMOUS_CONNECT_ALLOW_CLIENT_CERT) --> */
@@ -12944,16 +12892,8 @@ interface nsISocketTransport extends nsITransport {
   readonly echConfigUsed: boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsISocketTransport_setEchConfig) --> */
   setEchConfig(echConfig: string): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsISocketTransport_resolvedByTRR) --> */
-  resolvedByTRR(): boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsISocketTransport_effectiveTRRMode) --> */
-  readonly effectiveTRRMode: nsIRequest.TRRMode;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsISocketTransport_trrSkipReason) --> */
-  readonly trrSkipReason: nsITRRSkipReason.value;
   /** <!-- binding_to(idl, attribute, XPIDL_nsISocketTransport_retryDnsIfPossible) --> */
   readonly retryDnsIfPossible: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsISocketTransport_isTRRConnection) --> */
-  readonly isTRRConnection: boolean;
 }
 
 // https://searchfox.org/firefox-main/source/netwerk/base/nsISocketTransportService.idl
@@ -14176,16 +14116,6 @@ interface nsIThirdPartyCookieExceptionEntry extends nsISupports {
   serialize(): string;
 }
 
-// https://searchfox.org/firefox-main/source/netwerk/dns/nsIDNSAdditionalInfo.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIDNSAdditionalInfo) --> */
-interface nsIDNSAdditionalInfo extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIDNSAdditionalInfo_port) --> */
-  readonly port: i32;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIDNSAdditionalInfo_resolverURL) --> */
-  readonly resolverURL: string;
-}
-
 // https://searchfox.org/firefox-main/source/netwerk/dns/nsIDNSByTypeRecord.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIDNSByTypeRecord) --> */
@@ -14194,12 +14124,6 @@ interface nsIDNSByTypeRecord extends nsIDNSRecord {
   readonly type: u32;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIDNSByTypeRecord_fromStaleCache) --> */
   readonly fromStaleCache: boolean;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIDNSTXTRecord) --> */
-interface nsIDNSTXTRecord extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIDNSTXTRecord_getRecordsAsOneString) --> */
-  getRecordsAsOneString(): string;
 }
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsISVCParam) --> */
@@ -14242,12 +14166,6 @@ interface nsISVCParamIPv6Hint extends nsISupports {
   readonly ipv6Hint: nsINetAddr[];
 }
 
-/** <!-- binding_to(idl, interface_name, XPIDL_nsISVCParamODoHConfig) --> */
-interface nsISVCParamODoHConfig extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsISVCParamODoHConfig_ODoHConfig) --> */
-  readonly ODoHConfig: string;
-}
-
 /** <!-- binding_to(idl, interface_name, XPIDL_nsISVCBRecord) --> */
 interface nsISVCBRecord extends nsISupports {
   /** <!-- binding_to(idl, attribute, XPIDL_nsISVCBRecord_priority) --> */
@@ -14258,8 +14176,6 @@ interface nsISVCBRecord extends nsISupports {
   readonly selectedAlpn: string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsISVCBRecord_echConfig) --> */
   readonly echConfig: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsISVCBRecord_ODoHConfig) --> */
-  readonly ODoHConfig: string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsISVCBRecord_hasIPHintAddress) --> */
   readonly hasIPHintAddress: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsISVCBRecord_values) --> */
@@ -14280,8 +14196,6 @@ interface nsIDNSHTTPSSVCRecord extends nsISupports {
   readonly allRecordsExcluded: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIDNSHTTPSSVCRecord_ttl) --> */
   readonly ttl: u32;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDNSHTTPSSVCRecord_IsTRR) --> */
-  IsTRR(): boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIDNSHTTPSSVCRecord_GetAllRecordsWithEchConfig) --> */
   GetAllRecordsWithEchConfig(aNoHttp2: boolean, aNoHttp3: boolean, aCName: string, aAllRecordsHaveEchConfig: OutParam<boolean>, aAllRecordsInH3ExcludedList: OutParam<boolean>): nsISVCBRecord[];
   /** <!-- binding_to(idl, method, XPIDL_nsIDNSHTTPSSVCRecord_GetAllRecords) --> */
@@ -14316,18 +14230,6 @@ interface nsIDNSAddrRecord extends nsIDNSRecord {
   rewind(): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIDNSAddrRecord_reportUnusable) --> */
   reportUnusable(aPort: u16): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDNSAddrRecord_IsTRR) --> */
-  IsTRR(): boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDNSAddrRecord_resolvedInSocketProcess) --> */
-  resolvedInSocketProcess(): boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIDNSAddrRecord_trrFetchDuration) --> */
-  readonly trrFetchDuration: double;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIDNSAddrRecord_trrFetchDurationNetworkOnly) --> */
-  readonly trrFetchDurationNetworkOnly: double;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIDNSAddrRecord_effectiveTRRMode) --> */
-  readonly effectiveTRRMode: nsIRequest.TRRMode;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIDNSAddrRecord_trrSkipReason) --> */
-  readonly trrSkipReason: nsITRRSkipReason.value;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIDNSAddrRecord_ttl) --> */
   readonly ttl: u32;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIDNSAddrRecord_fromStaleCache) --> */
@@ -14342,26 +14244,8 @@ interface nsIDNSAddrRecord extends nsIDNSRecord {
 declare enum nsIDNSService_ResolveType {
   /** <!-- binding_to(idl, const, XPIDL_nsIDNSService_ResolveType_RESOLVE_TYPE_DEFAULT) --> */
   RESOLVE_TYPE_DEFAULT = 0,
-  /** <!-- binding_to(idl, const, XPIDL_nsIDNSService_ResolveType_RESOLVE_TYPE_TXT) --> */
-  RESOLVE_TYPE_TXT = 16,
   /** <!-- binding_to(idl, const, XPIDL_nsIDNSService_ResolveType_RESOLVE_TYPE_HTTPSSVC) --> */
   RESOLVE_TYPE_HTTPSSVC = 65,
-}
-
-/** <!-- binding_to(idl, class, XPIDL_nsIDNSService_ResolverMode) --> */
-declare enum nsIDNSService_ResolverMode {
-  /** <!-- binding_to(idl, const, XPIDL_nsIDNSService_ResolverMode_MODE_NATIVEONLY) --> */
-  MODE_NATIVEONLY = 0,
-  /** <!-- binding_to(idl, const, XPIDL_nsIDNSService_ResolverMode_MODE_RESERVED1) --> */
-  MODE_RESERVED1 = 1,
-  /** <!-- binding_to(idl, const, XPIDL_nsIDNSService_ResolverMode_MODE_TRRFIRST) --> */
-  MODE_TRRFIRST = 2,
-  /** <!-- binding_to(idl, const, XPIDL_nsIDNSService_ResolverMode_MODE_TRRONLY) --> */
-  MODE_TRRONLY = 3,
-  /** <!-- binding_to(idl, const, XPIDL_nsIDNSService_ResolverMode_MODE_RESERVED4) --> */
-  MODE_RESERVED4 = 4,
-  /** <!-- binding_to(idl, const, XPIDL_nsIDNSService_ResolverMode_MODE_TRROFF) --> */
-  MODE_TRROFF = 5,
 }
 
 /** <!-- binding_to(idl, class, XPIDL_nsIDNSService_DNSFlags) --> */
@@ -14386,14 +14270,8 @@ declare enum nsIDNSService_DNSFlags {
   RESOLVE_DISABLE_IPV4 = 128,
   /** <!-- binding_to(idl, const, XPIDL_nsIDNSService_DNSFlags_RESOLVE_ALLOW_NAME_COLLISION) --> */
   RESOLVE_ALLOW_NAME_COLLISION = 256,
-  /** <!-- binding_to(idl, const, XPIDL_nsIDNSService_DNSFlags_RESOLVE_DISABLE_TRR) --> */
-  RESOLVE_DISABLE_TRR = 512,
   /** <!-- binding_to(idl, const, XPIDL_nsIDNSService_DNSFlags_RESOLVE_REFRESH_CACHE) --> */
   RESOLVE_REFRESH_CACHE = 1024,
-  /** <!-- binding_to(idl, const, XPIDL_nsIDNSService_DNSFlags_RESOLVE_TRR_MODE_MASK) --> */
-  RESOLVE_TRR_MODE_MASK = 6144,
-  /** <!-- binding_to(idl, const, XPIDL_nsIDNSService_DNSFlags_RESOLVE_TRR_DISABLED_MODE) --> */
-  RESOLVE_TRR_DISABLED_MODE = 2048,
   /** <!-- binding_to(idl, const, XPIDL_nsIDNSService_DNSFlags_RESOLVE_IGNORE_SOCKS_DNS) --> */
   RESOLVE_IGNORE_SOCKS_DNS = 8192,
   /** <!-- binding_to(idl, const, XPIDL_nsIDNSService_DNSFlags_RESOLVE_IP_HINT) --> */
@@ -14407,74 +14285,26 @@ declare enum nsIDNSService_DNSFlags {
   /** <!-- binding_to(idl, const, XPIDL_nsIDNSService_DNSFlags_RESOLVE_CREATE_MOCK_HTTPS_RR) --> */
   RESOLVE_CREATE_MOCK_HTTPS_RR = 262144,
   /** <!-- binding_to(idl, const, XPIDL_nsIDNSService_DNSFlags_ALL_DNSFLAGS_BITS) --> */
-  ALL_DNSFLAGS_BITS = 524287,
-}
-
-/** <!-- binding_to(idl, class, XPIDL_nsIDNSService_ConfirmationState) --> */
-declare enum nsIDNSService_ConfirmationState {
-  /** <!-- binding_to(idl, const, XPIDL_nsIDNSService_ConfirmationState_CONFIRM_OFF) --> */
-  CONFIRM_OFF = 0,
-  /** <!-- binding_to(idl, const, XPIDL_nsIDNSService_ConfirmationState_CONFIRM_TRYING_OK) --> */
-  CONFIRM_TRYING_OK = 1,
-  /** <!-- binding_to(idl, const, XPIDL_nsIDNSService_ConfirmationState_CONFIRM_OK) --> */
-  CONFIRM_OK = 2,
-  /** <!-- binding_to(idl, const, XPIDL_nsIDNSService_ConfirmationState_CONFIRM_FAILED) --> */
-  CONFIRM_FAILED = 3,
-  /** <!-- binding_to(idl, const, XPIDL_nsIDNSService_ConfirmationState_CONFIRM_TRYING_FAILED) --> */
-  CONFIRM_TRYING_FAILED = 4,
-  /** <!-- binding_to(idl, const, XPIDL_nsIDNSService_ConfirmationState_CONFIRM_DISABLED) --> */
-  CONFIRM_DISABLED = 5,
+  ALL_DNSFLAGS_BITS = 517631,
 }
 
 declare global {
 
 namespace nsIDNSService {
   type ResolveType = nsIDNSService_ResolveType;
-  type ResolverMode = nsIDNSService_ResolverMode;
   type DNSFlags = nsIDNSService_DNSFlags;
-  type ConfirmationState = nsIDNSService_ConfirmationState;
 }
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIDNSService) --> */
-interface nsIDNSService extends nsISupports, Enums<typeof nsIDNSService_ResolveType & typeof nsIDNSService_ResolverMode & typeof nsIDNSService_DNSFlags & typeof nsIDNSService_ConfirmationState> {
+interface nsIDNSService extends nsISupports, Enums<typeof nsIDNSService_ResolveType & typeof nsIDNSService_DNSFlags> {
   /** <!-- binding_to(idl, method, XPIDL_nsIDNSService_asyncResolve) --> */
-  asyncResolve(aHostName: string, aType: nsIDNSService.ResolveType, aFlags: nsIDNSService.DNSFlags, aInfo: nsIDNSAdditionalInfo, aListener: nsIDNSListener, aListenerTarget: nsIEventTarget, aOriginAttributes?: any): nsICancelable;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDNSService_newAdditionalInfo) --> */
-  newAdditionalInfo(aTrrURL: string, aPort: i32): nsIDNSAdditionalInfo;
+  asyncResolve(aHostName: string, aType: nsIDNSService.ResolveType, aFlags: nsIDNSService.DNSFlags, aPort: i32, aListener: nsIDNSListener, aListenerTarget: nsIEventTarget, aOriginAttributes?: any): nsICancelable;
   /** <!-- binding_to(idl, method, XPIDL_nsIDNSService_cancelAsyncResolve) --> */
-  cancelAsyncResolve(aHostName: string, aType: nsIDNSService.ResolveType, aFlags: nsIDNSService.DNSFlags, aResolver: nsIDNSAdditionalInfo, aListener: nsIDNSListener, aReason: nsresult, aOriginAttributes?: any): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDNSService_resolve) --> */
-  resolve(aHostName: string, aFlags: nsIDNSService.DNSFlags, aOriginAttributes?: any): nsIDNSRecord;
+  cancelAsyncResolve(aHostName: string, aType: nsIDNSService.ResolveType, aFlags: nsIDNSService.DNSFlags, aPort: i32, aListener: nsIDNSListener, aReason: nsresult, aOriginAttributes?: any): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIDNSService_clearCache) --> */
-  clearCache(aTrrToo: boolean): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDNSService_reloadParentalControlEnabled) --> */
-  reloadParentalControlEnabled(): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDNSService_setDetectedTrrURI) --> */
-  setDetectedTrrURI(aURI: string): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDNSService_setHeuristicDetectionResult) --> */
-  setHeuristicDetectionResult(value: nsITRRSkipReason.value): void;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIDNSService_heuristicDetectionResult) --> */
-  readonly heuristicDetectionResult: nsITRRSkipReason.value;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDNSService_getTRRSkipReasonName) --> */
-  getTRRSkipReasonName(value: nsITRRSkipReason.value): string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIDNSService_lastConfirmationStatus) --> */
-  readonly lastConfirmationStatus: nsresult;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIDNSService_lastConfirmationSkipReason) --> */
-  readonly lastConfirmationSkipReason: nsITRRSkipReason.value;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIDNSService_currentTrrURI) --> */
-  readonly currentTrrURI: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIDNSService_currentTrrMode) --> */
-  readonly currentTrrMode: nsIDNSService.ResolverMode;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIDNSService_currentTrrConfirmationState) --> */
-  readonly currentTrrConfirmationState: u32;
+  clearCache(): void;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIDNSService_myHostName) --> */
   readonly myHostName: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIDNSService_trrDomain) --> */
-  readonly trrDomain: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIDNSService_TRRDomainKey) --> */
-  readonly TRRDomainKey: string;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDNSService_setHttp3FirstForServer) --> */
-  setHttp3FirstForServer(aServer: string, aEnabled: boolean): void;
 }
 
 // https://searchfox.org/firefox-main/source/netwerk/dns/nsIEffectiveTLDService.idl
@@ -14529,138 +14359,27 @@ interface nsIIDNService extends nsISupports {
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsINativeDNSResolverOverride) --> */
 interface nsINativeDNSResolverOverride extends nsISupports {
+  /** <!-- binding_to(idl, const, XPIDL_nsINativeDNSResolverOverride_TYPE_UNSPEC) --> */
+  readonly TYPE_UNSPEC?: 0;
+  /** <!-- binding_to(idl, const, XPIDL_nsINativeDNSResolverOverride_TYPE_IPV4) --> */
+  readonly TYPE_IPV4?: 1;
+  /** <!-- binding_to(idl, const, XPIDL_nsINativeDNSResolverOverride_TYPE_IPV6) --> */
+  readonly TYPE_IPV6?: 2;
+  /** <!-- binding_to(idl, const, XPIDL_nsINativeDNSResolverOverride_TYPE_HTTPS) --> */
+  readonly TYPE_HTTPS?: 3;
+
   /** <!-- binding_to(idl, method, XPIDL_nsINativeDNSResolverOverride_addIPOverride) --> */
   addIPOverride(aHost: string, aIPLiteral: string): void;
   /** <!-- binding_to(idl, method, XPIDL_nsINativeDNSResolverOverride_addHTTPSRecordOverride) --> */
   addHTTPSRecordOverride(aHost: string, aData: u8[], aLength: u32): void;
   /** <!-- binding_to(idl, method, XPIDL_nsINativeDNSResolverOverride_setCnameOverride) --> */
   setCnameOverride(aHost: string, aCNAME: string): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsINativeDNSResolverOverride_setLookupDelay) --> */
+  setLookupDelay(aHost: string, aType: u16, aDelay: u32): void;
   /** <!-- binding_to(idl, method, XPIDL_nsINativeDNSResolverOverride_clearHostOverride) --> */
   clearHostOverride(aHost: string): void;
   /** <!-- binding_to(idl, method, XPIDL_nsINativeDNSResolverOverride_clearOverrides) --> */
   clearOverrides(): void;
-}
-
-// https://searchfox.org/firefox-main/source/netwerk/dns/nsITRRSkipReason.idl
-
-}  // global
-
-/** <!-- binding_to(idl, class, XPIDL_nsITRRSkipReason_value) --> */
-declare enum nsITRRSkipReason_value {
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_UNSET) --> */
-  TRR_UNSET = 0,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_OK) --> */
-  TRR_OK = 1,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_NO_GSERVICE) --> */
-  TRR_NO_GSERVICE = 2,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_PARENTAL_CONTROL) --> */
-  TRR_PARENTAL_CONTROL = 3,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_OFF_EXPLICIT) --> */
-  TRR_OFF_EXPLICIT = 4,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_REQ_MODE_DISABLED) --> */
-  TRR_REQ_MODE_DISABLED = 5,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_MODE_NOT_ENABLED) --> */
-  TRR_MODE_NOT_ENABLED = 6,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_FAILED) --> */
-  TRR_FAILED = 7,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_MODE_UNHANDLED_DEFAULT) --> */
-  TRR_MODE_UNHANDLED_DEFAULT = 8,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_MODE_UNHANDLED_DISABLED) --> */
-  TRR_MODE_UNHANDLED_DISABLED = 9,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_DISABLED_FLAG) --> */
-  TRR_DISABLED_FLAG = 10,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_TIMEOUT) --> */
-  TRR_TIMEOUT = 11,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_CHANNEL_DNS_FAIL) --> */
-  TRR_CHANNEL_DNS_FAIL = 12,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_BROWSER_IS_OFFLINE) --> */
-  TRR_BROWSER_IS_OFFLINE = 13,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_NOT_CONFIRMED) --> */
-  TRR_NOT_CONFIRMED = 14,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_DID_NOT_MAKE_QUERY) --> */
-  TRR_DID_NOT_MAKE_QUERY = 15,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_UNKNOWN_CHANNEL_FAILURE) --> */
-  TRR_UNKNOWN_CHANNEL_FAILURE = 16,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_HOST_BLOCKED_TEMPORARY) --> */
-  TRR_HOST_BLOCKED_TEMPORARY = 17,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_SEND_FAILED) --> */
-  TRR_SEND_FAILED = 18,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_NET_RESET) --> */
-  TRR_NET_RESET = 19,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_NET_TIMEOUT) --> */
-  TRR_NET_TIMEOUT = 20,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_NET_REFUSED) --> */
-  TRR_NET_REFUSED = 21,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_NET_INTERRUPT) --> */
-  TRR_NET_INTERRUPT = 22,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_NET_INADEQ_SEQURITY) --> */
-  TRR_NET_INADEQ_SEQURITY = 23,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_NO_ANSWERS) --> */
-  TRR_NO_ANSWERS = 24,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_DECODE_FAILED) --> */
-  TRR_DECODE_FAILED = 25,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_EXCLUDED) --> */
-  TRR_EXCLUDED = 26,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_SERVER_RESPONSE_ERR) --> */
-  TRR_SERVER_RESPONSE_ERR = 27,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_RCODE_FAIL) --> */
-  TRR_RCODE_FAIL = 28,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_NO_CONNECTIVITY) --> */
-  TRR_NO_CONNECTIVITY = 29,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_NXDOMAIN) --> */
-  TRR_NXDOMAIN = 30,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_REQ_CANCELLED) --> */
-  TRR_REQ_CANCELLED = 31,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_ODOH_KEY_NOT_USABLE) --> */
-  ODOH_KEY_NOT_USABLE = 32,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_ODOH_UPDATE_KEY_FAILED) --> */
-  ODOH_UPDATE_KEY_FAILED = 33,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_ODOH_KEY_NOT_AVAILABLE) --> */
-  ODOH_KEY_NOT_AVAILABLE = 34,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_ODOH_ENCRYPTION_FAILED) --> */
-  ODOH_ENCRYPTION_FAILED = 35,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_ODOH_DECRYPTION_FAILED) --> */
-  ODOH_DECRYPTION_FAILED = 36,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_HEURISTIC_TRIPPED_GOOGLE_SAFESEARCH) --> */
-  TRR_HEURISTIC_TRIPPED_GOOGLE_SAFESEARCH = 37,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_HEURISTIC_TRIPPED_YOUTUBE_SAFESEARCH) --> */
-  TRR_HEURISTIC_TRIPPED_YOUTUBE_SAFESEARCH = 38,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_HEURISTIC_TRIPPED_ZSCALER_CANARY) --> */
-  TRR_HEURISTIC_TRIPPED_ZSCALER_CANARY = 39,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_HEURISTIC_TRIPPED_CANARY) --> */
-  TRR_HEURISTIC_TRIPPED_CANARY = 40,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_HEURISTIC_TRIPPED_MODIFIED_ROOTS) --> */
-  TRR_HEURISTIC_TRIPPED_MODIFIED_ROOTS = 41,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_HEURISTIC_TRIPPED_PARENTAL_CONTROLS) --> */
-  TRR_HEURISTIC_TRIPPED_PARENTAL_CONTROLS = 42,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_HEURISTIC_TRIPPED_THIRD_PARTY_ROOTS) --> */
-  TRR_HEURISTIC_TRIPPED_THIRD_PARTY_ROOTS = 43,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_HEURISTIC_TRIPPED_ENTERPRISE_POLICY) --> */
-  TRR_HEURISTIC_TRIPPED_ENTERPRISE_POLICY = 44,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_HEURISTIC_TRIPPED_VPN) --> */
-  TRR_HEURISTIC_TRIPPED_VPN = 45,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_HEURISTIC_TRIPPED_PROXY) --> */
-  TRR_HEURISTIC_TRIPPED_PROXY = 46,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_HEURISTIC_TRIPPED_NRPT) --> */
-  TRR_HEURISTIC_TRIPPED_NRPT = 47,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_BAD_URL) --> */
-  TRR_BAD_URL = 48,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_SYSTEM_SLEEP_MODE) --> */
-  TRR_SYSTEM_SLEEP_MODE = 49,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_TRR_HEURISTIC_TRIPPED_PRIVATE_DNS) --> */
-  TRR_HEURISTIC_TRIPPED_PRIVATE_DNS = 50,
-  /** <!-- binding_to(idl, const, XPIDL_nsITRRSkipReason_value_eLAST_VALUE) --> */
-  eLAST_VALUE = 50,
-}
-
-declare global {
-
-namespace nsITRRSkipReason {
-  type value = nsITRRSkipReason_value;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsITRRSkipReason) --> */
-interface nsITRRSkipReason extends nsISupports, Enums<typeof nsITRRSkipReason_value> {
 }
 
 // https://searchfox.org/firefox-main/source/netwerk/dns/nsPIDNSService.idl
@@ -15069,26 +14788,12 @@ interface nsIHttpChannelInternal extends nsISupports, Enums<typeof nsIHttpChanne
   responseTimeoutEnabled: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIHttpChannelInternal_initialRwin) --> */
   initialRwin: u32;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIHttpChannelInternal_apiRedirectToURI) --> */
-  readonly apiRedirectToURI: nsIURI;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIHttpChannelInternal_allowAltSvc) --> */
   allowAltSvc: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIHttpChannelInternal_beConservative) --> */
   beConservative: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIHttpChannelInternal_bypassProxy) --> */
   bypassProxy: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIHttpChannelInternal_isTRRServiceChannel) --> */
-  isTRRServiceChannel: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIHttpChannelInternal_isResolvedByTRR) --> */
-  readonly isResolvedByTRR: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIHttpChannelInternal_effectiveTRRMode) --> */
-  readonly effectiveTRRMode: nsIRequest.TRRMode;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIHttpChannelInternal_trrSkipReason) --> */
-  readonly trrSkipReason: nsITRRSkipReason.value;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIHttpChannelInternal_isLoadedBySocketProcess) --> */
-  readonly isLoadedBySocketProcess: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIHttpChannelInternal_isOCSP) --> */
-  isOCSP: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIHttpChannelInternal_tlsFlags) --> */
   tlsFlags: u32;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIHttpChannelInternal_lastModifiedTime) --> */
@@ -15247,10 +14952,6 @@ interface nsIObliviousHttp extends nsISupports {
 interface nsIObliviousHttpService extends nsISupports {
   /** <!-- binding_to(idl, method, XPIDL_nsIObliviousHttpService_newChannel) --> */
   newChannel(relayURI: nsIURI, targetURI: nsIURI, encodedConfig: u8[]): nsIChannel;
-  /** <!-- binding_to(idl, method, XPIDL_nsIObliviousHttpService_getTRRSettings) --> */
-  getTRRSettings(relayURI: OutParam<nsIURI>, encodedConfig: OutParam<u8[]>): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIObliviousHttpService_clearTRRConfig) --> */
-  clearTRRConfig(): void;
 }
 
 // https://searchfox.org/firefox-main/source/netwerk/protocol/http/nsIObliviousHttpChannel.idl
@@ -15348,8 +15049,6 @@ interface nsISocketProvider extends nsISupports {
   readonly DONT_TRY_ECH?: 1024;
   /** <!-- binding_to(idl, const, XPIDL_nsISocketProvider_IS_RETRY) --> */
   readonly IS_RETRY?: 2048;
-  /** <!-- binding_to(idl, const, XPIDL_nsISocketProvider_USED_PRIVATE_DNS) --> */
-  readonly USED_PRIVATE_DNS?: 4096;
 }
 
 // https://searchfox.org/firefox-main/source/netwerk/socket/nsISocketProviderService.idl
@@ -16845,8 +16544,6 @@ interface nsITransportSecurityInfo extends nsISupports, Enums<typeof nsITranspor
   readonly overridableErrorCategory: nsITransportSecurityInfo.OverridableErrorCategory;
   /** <!-- binding_to(idl, attribute, XPIDL_nsITransportSecurityInfo_madeOCSPRequests) --> */
   readonly madeOCSPRequests: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsITransportSecurityInfo_usedPrivateDNS) --> */
-  readonly usedPrivateDNS: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsITransportSecurityInfo_isExtendedValidation) --> */
   readonly isExtendedValidation: boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsITransportSecurityInfo_toString) --> */
@@ -19014,14 +18711,6 @@ interface nsITelemetry extends nsISupports {
   readonly DATASET_ALL_CHANNELS?: 0;
   /** <!-- binding_to(idl, const, XPIDL_nsITelemetry_DATASET_PRERELEASE_CHANNELS) --> */
   readonly DATASET_PRERELEASE_CHANNELS?: 1;
-  /** <!-- binding_to(idl, const, XPIDL_nsITelemetry_INCLUDE_OLD_LOADEVENTS) --> */
-  readonly INCLUDE_OLD_LOADEVENTS?: 1;
-  /** <!-- binding_to(idl, const, XPIDL_nsITelemetry_KEEP_LOADEVENTS_NEW) --> */
-  readonly KEEP_LOADEVENTS_NEW?: 2;
-  /** <!-- binding_to(idl, const, XPIDL_nsITelemetry_INCLUDE_PRIVATE_FIELDS_IN_LOADEVENTS) --> */
-  readonly INCLUDE_PRIVATE_FIELDS_IN_LOADEVENTS?: 4;
-  /** <!-- binding_to(idl, const, XPIDL_nsITelemetry_EXCLUDE_STACKINFO_FROM_LOADEVENTS) --> */
-  readonly EXCLUDE_STACKINFO_FROM_LOADEVENTS?: 8;
 
   /** <!-- binding_to(idl, method, XPIDL_nsITelemetry_getCategoricalLabels) --> */
   getCategoricalLabels(): any;
@@ -19037,16 +18726,6 @@ interface nsITelemetry extends nsISupports {
   readonly lastShutdownDuration: u32;
   /** <!-- binding_to(idl, attribute, XPIDL_nsITelemetry_failedProfileLockCount) --> */
   readonly failedProfileLockCount: u32;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsITelemetry_slowSQL) --> */
-  readonly slowSQL: any;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsITelemetry_debugSlowSQL) --> */
-  readonly debugSlowSQL: any;
-  /** <!-- binding_to(idl, method, XPIDL_nsITelemetry_submitAndGetUntrustedModulePayload) --> */
-  submitAndGetUntrustedModulePayload(): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsITelemetry_getUntrustedModuleLoadEvents) --> */
-  getUntrustedModuleLoadEvents(aFlags?: u32): Promise<any>;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsITelemetry_areUntrustedModuleLoadEventsReady) --> */
-  readonly areUntrustedModuleLoadEventsReady: boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsITelemetry_getHistogramById) --> */
   getHistogramById(id: string): any;
   /** <!-- binding_to(idl, method, XPIDL_nsITelemetry_getKeyedHistogramById) --> */
@@ -20096,35 +19775,6 @@ interface nsIFinalizationWitnessService extends nsISupports {
 interface nsIGeolocationService extends nsISupports {
   /** <!-- binding_to(idl, method, XPIDL_nsIGeolocationService_stopDevice) --> */
   stopDevice(): void;
-}
-
-// https://searchfox.org/firefox-main/source/toolkit/components/media/nsIWindowsMediaFoundationCDMOriginsListService.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIOriginStatusEntry) --> */
-interface nsIOriginStatusEntry extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIOriginStatusEntry_origin) --> */
-  readonly origin: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIOriginStatusEntry_status) --> */
-  readonly status: i32;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIOriginsListLoadCallback) --> */
-interface nsIOriginsListLoadCallback extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIOriginsListLoadCallback_onOriginsListLoaded) --> */
-  onOriginsListLoaded(aEntries: nsIArray): void;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIWindowsMediaFoundationCDMOriginsListService) --> */
-interface nsIWindowsMediaFoundationCDMOriginsListService extends nsISupports {
-  /** <!-- binding_to(idl, const, XPIDL_nsIWindowsMediaFoundationCDMOriginsListService_ORIGIN_BLOCKED) --> */
-  readonly ORIGIN_BLOCKED?: 0;
-  /** <!-- binding_to(idl, const, XPIDL_nsIWindowsMediaFoundationCDMOriginsListService_ORIGIN_ALLOWED) --> */
-  readonly ORIGIN_ALLOWED?: 1;
-
-  /** <!-- binding_to(idl, method, XPIDL_nsIWindowsMediaFoundationCDMOriginsListService_setCallback) --> */
-  setCallback(aCallback: nsIOriginsListLoadCallback): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIWindowsMediaFoundationCDMOriginsListService_removeCallback) --> */
-  removeCallback(aCallback: nsIOriginsListLoadCallback): void;
 }
 
 // https://searchfox.org/firefox-main/source/toolkit/modules/nsIBrowserWindowTracker.idl
@@ -26667,7 +26317,6 @@ interface nsIXPCComponents_Interfaces {
   mozIRemoteLazyInputStream: nsJSIID<mozIRemoteLazyInputStream>;
   nsIDOMProcessChild: nsJSIID<nsIDOMProcessChild>;
   nsIDOMProcessParent: nsJSIID<nsIDOMProcessParent>;
-  nsIContentParentKeepAlive: nsJSIID<nsIContentParentKeepAlive>;
   nsIHangReport: nsJSIID<nsIHangReport>;
   nsILoginDetectionService: nsJSIID<nsILoginDetectionService>;
   nsISuspendedTypes: nsJSIID<nsISuspendedTypes>;
@@ -27047,7 +26696,7 @@ interface nsIXPCComponents_Interfaces {
   nsIRedirectChannelRegistrar: nsJSIID<nsIRedirectChannelRegistrar>;
   nsIRedirectHistoryEntry: nsJSIID<nsIRedirectHistoryEntry>;
   nsIRedirectResultListener: nsJSIID<nsIRedirectResultListener>;
-  nsIRequest: nsJSIID<nsIRequest, typeof nsIRequest_TRRMode>;
+  nsIRequest: nsJSIID<nsIRequest>;
   nsIRequestObserver: nsJSIID<nsIRequestObserver>;
   nsIRequestObserverProxy: nsJSIID<nsIRequestObserverProxy>;
   nsIResumableChannel: nsJSIID<nsIResumableChannel>;
@@ -27122,9 +26771,7 @@ interface nsIXPCComponents_Interfaces {
   nsICookieValidation: nsJSIID<nsICookieValidation, typeof nsICookieValidation_ValidationError>;
   nsIThirdPartyCookieBlockingExceptionListService: nsJSIID<nsIThirdPartyCookieBlockingExceptionListService>;
   nsIThirdPartyCookieExceptionEntry: nsJSIID<nsIThirdPartyCookieExceptionEntry>;
-  nsIDNSAdditionalInfo: nsJSIID<nsIDNSAdditionalInfo>;
   nsIDNSByTypeRecord: nsJSIID<nsIDNSByTypeRecord>;
-  nsIDNSTXTRecord: nsJSIID<nsIDNSTXTRecord>;
   nsISVCParam: nsJSIID<nsISVCParam>;
   nsISVCParamAlpn: nsJSIID<nsISVCParamAlpn>;
   nsISVCParamNoDefaultAlpn: nsJSIID<nsISVCParamNoDefaultAlpn>;
@@ -27132,17 +26779,15 @@ interface nsIXPCComponents_Interfaces {
   nsISVCParamIPv4Hint: nsJSIID<nsISVCParamIPv4Hint>;
   nsISVCParamEchConfig: nsJSIID<nsISVCParamEchConfig>;
   nsISVCParamIPv6Hint: nsJSIID<nsISVCParamIPv6Hint>;
-  nsISVCParamODoHConfig: nsJSIID<nsISVCParamODoHConfig>;
   nsISVCBRecord: nsJSIID<nsISVCBRecord>;
   nsIDNSHTTPSSVCRecord: nsJSIID<nsIDNSHTTPSSVCRecord>;
   nsIDNSListener: nsJSIID<nsIDNSListener>;
   nsIDNSRecord: nsJSIID<nsIDNSRecord>;
   nsIDNSAddrRecord: nsJSIID<nsIDNSAddrRecord>;
-  nsIDNSService: nsJSIID<nsIDNSService, typeof nsIDNSService_ResolveType & typeof nsIDNSService_ResolverMode & typeof nsIDNSService_DNSFlags & typeof nsIDNSService_ConfirmationState>;
+  nsIDNSService: nsJSIID<nsIDNSService, typeof nsIDNSService_ResolveType & typeof nsIDNSService_DNSFlags>;
   nsIEffectiveTLDService: nsJSIID<nsIEffectiveTLDService>;
   nsIIDNService: nsJSIID<nsIIDNService>;
   nsINativeDNSResolverOverride: nsJSIID<nsINativeDNSResolverOverride>;
-  nsITRRSkipReason: nsJSIID<nsITRRSkipReason, typeof nsITRRSkipReason_value>;
   nsPIDNSService: nsJSIID<nsPIDNSService>;
   nsIFileChannel: nsJSIID<nsIFileChannel>;
   nsIFileProtocolHandler: nsJSIID<nsIFileProtocolHandler>;
@@ -27381,9 +27026,6 @@ interface nsIXPCComponents_Interfaces {
   nsICrashService: nsJSIID<nsICrashService>;
   nsIFinalizationWitnessService: nsJSIID<nsIFinalizationWitnessService>;
   nsIGeolocationService: nsJSIID<nsIGeolocationService>;
-  nsIOriginStatusEntry: nsJSIID<nsIOriginStatusEntry>;
-  nsIOriginsListLoadCallback: nsJSIID<nsIOriginsListLoadCallback>;
-  nsIWindowsMediaFoundationCDMOriginsListService: nsJSIID<nsIWindowsMediaFoundationCDMOriginsListService>;
   nsIVisibleTab: nsJSIID<nsIVisibleTab>;
   nsIBrowserWindowTracker: nsJSIID<nsIBrowserWindowTracker>;
   nsIRegion: nsJSIID<nsIRegion>;

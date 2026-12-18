@@ -41,7 +41,7 @@ add_task(async function test_dns_localhost() {
     "localhost",
     Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
     0,
-    null, // resolverInfo
+    -1, // port
     listener,
     mainThread,
     defaultOriginAttributes
@@ -58,7 +58,7 @@ add_task(async function test_idn_cname() {
     DOMAIN_IDN,
     Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
     Ci.nsIDNSService.RESOLVE_CANONICAL_NAME,
-    null, // resolverInfo
+    -1, // port
     listener,
     mainThread,
     defaultOriginAttributes
@@ -81,7 +81,7 @@ add_task(
       domain,
       Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
       Ci.nsIDNSService.RESOLVE_CANONICAL_NAME,
-      null, // resolverInfo
+      -1, // port
       listener,
       mainThread,
       defaultOriginAttributes
@@ -99,7 +99,7 @@ add_task(
           domain,
           Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
           Ci.nsIDNSService.RESOLVE_CANONICAL_NAME,
-          null, // resolverInfo
+          -1, // port
           listener,
           mainThread,
           defaultOriginAttributes
@@ -129,7 +129,7 @@ add_task(
       "example.com",
       Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
       Ci.nsIDNSService.RESOLVE_CANONICAL_NAME,
-      null, // resolverInfo
+      -1, // port
       listener,
       mainThread,
       defaultOriginAttributes
@@ -152,7 +152,7 @@ add_task(async function bug2024251() {
     "bug2024251.com",
     Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
     Ci.nsIDNSService.RESOLVE_CANONICAL_NAME,
-    null, // resolverInfo
+    -1, // port
     listener,
     mainThread,
     defaultOriginAttributes
@@ -170,7 +170,7 @@ add_task(async function bug2024251() {
     Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
     Ci.nsIDNSService.RESOLVE_BYPASS_CACHE |
       Ci.nsIDNSService.RESOLVE_CANONICAL_NAME,
-    null, // resolverInfo
+    -1, // port
     listener,
     mainThread,
     defaultOriginAttributes

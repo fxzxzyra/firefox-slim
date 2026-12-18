@@ -34,10 +34,6 @@ interface nsINetworkConnectivityService : nsISupports
   [infallible]
   attribute nsINetworkConnectivityService_ConnectivityState IPv6;
 
-  /* If a NAT64 gateway was detected on the current network */
-  [infallible]
-  attribute nsINetworkConnectivityService_ConnectivityState NAT64;
-
   /* Starts the DNS request to check for DNS v4/v6 availability */
   void recheckDNS();
 

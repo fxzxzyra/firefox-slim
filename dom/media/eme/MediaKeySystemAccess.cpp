@@ -28,21 +28,11 @@
 #include "nsServiceManagerUtils.h"
 #include "nsUnicharUtils.h"
 
-#ifdef XP_WIN
-#  include "PDMFactory.h"
-#  include "WMFDecoderModule.h"
-#endif
-#if defined(MOZ_WIDGET_ANDROID) || defined(MOZ_WMF_CDM)
+#if defined(MOZ_WIDGET_ANDROID)
 #  include "mozilla/gfx/gfxVars.h"
 #endif
 
 namespace mozilla::dom {
-
-#ifdef MOZ_WMF_CDM
-#  include "nsIWindowsMediaFoundationCDMOriginsListService.h"
-
-constinit static nsTArray<IPCOriginStatusEntry> sOriginStatusEntries;
-#endif
 
 #define LOG(msg, ...) \
   EME_LOG("MediaKeySystemAccess::{} " msg, __func__, ##__VA_ARGS__)
@@ -103,26 +93,6 @@ static MediaKeySystemStatus EnsureCDMInstalled(const nsAString& aKeySystem,
     return MediaKeySystemStatus::Cdm_not_installed;
   }
 
-#ifdef MOZ_WMF_CDM
-  if (aSecure == SecureLevel::Hardware) {
-    // Ensure we check the hardware key system name.
-    nsAutoString hardwareKeySystem;
-    if (IsWidevineKeySystem(aKeySystem) ||
-        IsWidevineExperimentKeySystemAndSupported(aKeySystem)) {
-      hardwareKeySystem =
-          NS_ConvertUTF8toUTF16(kWidevineExperimentKeySystemName);
-    } else if (IsPlayReadyKeySystemAndSupported(aKeySystem)) {
-      hardwareKeySystem = NS_ConvertUTF8toUTF16(kPlayReadyKeySystemHardware);
-    } else {
-      MOZ_ASSERT_UNREACHABLE("Not supported key system for HWDRM!");
-    }
-    if (!KeySystemConfig::Supports(hardwareKeySystem)) {
-      aOutMessage = "CDM is not installed"_ns;
-      return MediaKeySystemStatus::Cdm_not_installed;
-    }
-  }
-#endif
-
   return MediaKeySystemStatus::Available;
 }
 
@@ -142,13 +112,6 @@ MediaKeySystemStatus MediaKeySystemAccess::GetKeySystemStatus(
 
   // This is used to determine if we need to download Widevine L1.
   bool shouldCheckL1Installation = false;
-#ifdef MOZ_WMF_CDM
-  if (StaticPrefs::media_eme_widevine_experiment_enabled()) {
-    shouldCheckL1Installation =
-        CheckIfHarewareDRMConfigExists(aRequest.mConfigs) ||
-        IsWidevineExperimentKeySystemAndSupported(keySystem);
-  }
-#endif
 
   // Check Widevine L3
   if (IsWidevineKeySystem(keySystem) && !shouldCheckL1Installation) {
@@ -158,45 +121,8 @@ MediaKeySystemStatus MediaKeySystemAccess::GetKeySystemStatus(
         return MediaKeySystemStatus::Cdm_disabled;
       }
       return EnsureCDMInstalled(keySystem, SecureLevel::Software, aOutMessage);
-#ifdef MOZ_WIDGET_ANDROID
-    } else if (Preferences::GetBool("media.mediadrm-widevinecdm.visible",
-                                    false)) {
-      media::DrmSchemeSupport support = gfx::gfxVars::WidevineSupport();
-      if (support == media::DrmSchemeSupport::Unknown) {
-        aOutMessage = "Waiting for MediaDrm Widevine support"_ns;
-        return MediaKeySystemStatus::Cdm_not_installed;
-      }
-      if (support != media::DrmSchemeSupport::Supported) {
-        aOutMessage = nsLiteralCString(
-            "KeySystem or Minimum API level not met for Widevine EME");
-        return MediaKeySystemStatus::Cdm_not_supported;
-      }
-      return MediaKeySystemStatus::Available;
-#endif
     }
   }
-
-#ifdef MOZ_WMF_CDM
-  // Check PlayReady, which is a built-in CDM on most Windows versions.
-  if (IsPlayReadyKeySystemAndSupported(keySystem) &&
-      KeySystemConfig::Supports(keySystem)) {
-    return MediaKeySystemStatus::Available;
-  }
-
-  // Check Widevine L1. This can be a request for experimental key systems, or
-  // for a normal key system with hardware robustness.
-  if ((IsWidevineExperimentKeySystemAndSupported(keySystem) ||
-       IsWidevineKeySystem(keySystem)) &&
-      shouldCheckL1Installation) {
-    // TODO : if L3 hasn't been installed as well, should we fallback to install
-    // L3?
-    if (!Preferences::GetBool("media.gmp-widevinecdm-l1.enabled", false)) {
-      aOutMessage = "Widevine L1 EME disabled"_ns;
-      return MediaKeySystemStatus::Cdm_disabled;
-    }
-    return EnsureCDMInstalled(keySystem, SecureLevel::Hardware, aOutMessage);
-  }
-#endif
 
   return MediaKeySystemStatus::Cdm_not_supported;
 }
@@ -227,135 +153,8 @@ static KeySystemConfig::EMECodecString ToEMEAPICodecString(
   if (IsVP9CodecString(aCodec)) {
     return KeySystemConfig::EME_CODEC_VP9;
   }
-#ifdef MOZ_WMF
-  if (IsH265CodecString(aCodec)) {
-    return KeySystemConfig::EME_CODEC_HEVC;
-  }
-#endif
   return ""_ns;
 }
-
-#ifdef MOZ_WMF_CDM
-/* static */
-void MediaKeySystemAccess::UpdateMFCDMOriginEntries(
-    const nsTArray<IPCOriginStatusEntry>& aEntries) {
-  MOZ_ASSERT(NS_IsMainThread());
-  static bool sXPCOMShutdown = false;
-  if (sXPCOMShutdown) {
-    EME_LOG("XPCOM shutdown detected; entry update aborted");
-    return;
-  }
-  sOriginStatusEntries.Clear();
-  sOriginStatusEntries.AppendElements(aEntries);
-  EME_LOG("UpdateMFCDMOriginEntries");
-  for (const auto& entry : sOriginStatusEntries) {
-    EME_LOG("-- Origin: {}, Status: {}\n", entry.origin().get(),
-            entry.status());
-  }
-  RunOnShutdown([&] {
-    sOriginStatusEntries.Clear();
-    sXPCOMShutdown = true;
-  });
-}
-
-static bool IsMFCDMAllowedByOrigin(const Maybe<nsCString>& aOrigin) {
-  // TODO: Remove hardcoded allowed and blocked lists once the Remote Settings
-  // lists are verified to be reliable in bug 1964811.
-  // 0 : disabled, 1 : enabled allowed list, 2 : enabled blocked list,
-  // 3 : enabled list status control via Remote Setting
-  enum Filer : uint32_t {
-    eDisable = 0,
-    eAllowedListEnabled = 1,
-    eBlockedListEnabled = 2,
-    eAllowedByDefaultRemoteSettings = 3,
-    eBlockedByDefaultRemoteSettings = 4,
-  };
-  const auto prefValue = StaticPrefs::media_eme_mfcdm_origin_filter_enabled();
-  if (prefValue == Filer::eDisable || !aOrigin ||
-      !IsMediaFoundationCDMPlaybackEnabled()) {
-    // No need to check the origin.
-    return true;
-  }
-
-  // Check if the origin is allowed to use MFCDM.
-  if (prefValue == Filer::eAllowedListEnabled) {
-    static nsTArray<nsCString> kAllowedOrigins({
-        "https://www.netflix.com"_ns,
-    });
-    for (const auto& allowedOrigin : kAllowedOrigins) {
-      if (FindInReadable(allowedOrigin, *aOrigin)) {
-        EME_LOG(
-            "MediaKeySystemAccess::IsMFCDMAllowedByOrigin, origin "
-            "({}) is ALLOWED to use MFCDM",
-            aOrigin->get());
-        return true;
-      }
-    }
-    EME_LOG(
-        "MediaKeySystemAccess::IsMFCDMAllowedByOrigin, origin ({}) is "
-        "not allowed to use MFCDM",
-        aOrigin->get());
-    return false;
-  }
-
-  // Check if the origin is blocked to use MFCDM.
-  if (prefValue == Filer::eBlockedListEnabled) {
-    static nsTArray<nsCString> kBlockedOrigins({
-        "https://on.orf.at"_ns,
-        "https://www.hulu.com"_ns,
-    });
-    for (const auto& blockedOrigin : kBlockedOrigins) {
-      if (FindInReadable(blockedOrigin, *aOrigin)) {
-        EME_LOG(
-            "MediaKeySystemAccess::IsMFCDMAllowedByOrigin, origin ({}) "
-            "is BLOCKED to use MFCDM",
-            aOrigin->get());
-        return false;
-      }
-    }
-    EME_LOG(
-        "MediaKeySystemAccess::IsMFCDMAllowedByOrigin, origin ({}) "
-        "is allowed to use MFCDM",
-        aOrigin->get());
-    return true;
-  }
-
-  // List from Remote Settings. No duplicated origins; suborigins follow the
-  // main origin's result.
-  bool isAllowed = prefValue == Filer::eAllowedByDefaultRemoteSettings;
-  bool isFound = false;
-  for (const auto& entry : sOriginStatusEntries) {
-    // Check if the given origin matches the entry, or if it's a suborigin.
-    if (FindInReadable(entry.origin(), *aOrigin)) {
-      isAllowed =
-          entry.status() ==
-          nsIWindowsMediaFoundationCDMOriginsListService::ORIGIN_ALLOWED;
-      isFound = true;
-      break;
-    }
-  }
-  EME_LOG(
-      "MediaKeySystemAccess::IsMFCDMAllowedByOrigin, origin ({}) "
-      "is {} to use MFCDM {}(Remote)",
-      aOrigin->get(), isAllowed ? "ALLOWED" : "BLOCKED",
-      isFound ? "" : "by default ");
-  return isAllowed;
-}
-
-// The media engine only decodes video in hardware, so it refuses every stream
-// when hardware video decoding is unavailable. Offering a CDM that lives in it
-// would let the page set keys for playback that cannot start.
-static bool CanUseHardwareVideoDecodingForMFCDM() {
-  if (gfx::gfxVars::CanUseHardwareVideoDecoding() ||
-      StaticPrefs::media_wmf_media_engine_bypass_gfx_blocklist()) {
-    return true;
-  }
-  EME_LOG(
-      "MediaKeySystemAccess::CanUseHardwareVideoDecodingForMFCDM, Media "
-      "Foundation CDMs are unavailable without hardware video decoding");
-  return false;
-}
-#endif
 
 static RefPtr<KeySystemConfig::SupportedConfigsPromise>
 GetSupportedKeySystemConfigs(const nsAString& aKeySystem,
@@ -370,50 +169,6 @@ GetSupportedKeySystemConfigs(const nsAString& aKeySystem,
     requests.AppendElement(KeySystemConfigRequest{
         aKeySystem, DecryptionInfo::Software, aIsPrivateBrowsing});
   }
-#ifdef MOZ_WMF_CDM
-  if (IsMFCDMAllowedByOrigin(aOrigin) &&
-      CanUseHardwareVideoDecodingForMFCDM()) {
-    if (IsPlayReadyEnabled()) {
-      // PlayReady software and hardware
-      if (aKeySystem.EqualsLiteral(kPlayReadyKeySystemName) ||
-          aKeySystem.EqualsLiteral(kPlayReadyKeySystemHardware)) {
-        requests.AppendElement(KeySystemConfigRequest{
-            NS_ConvertUTF8toUTF16(kPlayReadyKeySystemName),
-            DecryptionInfo::Software, aIsPrivateBrowsing});
-        if (aIsHardwareDecryption) {
-          requests.AppendElement(KeySystemConfigRequest{
-              NS_ConvertUTF8toUTF16(kPlayReadyKeySystemName),
-              DecryptionInfo::Hardware, aIsPrivateBrowsing});
-          requests.AppendElement(KeySystemConfigRequest{
-              NS_ConvertUTF8toUTF16(kPlayReadyKeySystemHardware),
-              DecryptionInfo::Hardware, aIsPrivateBrowsing});
-        }
-      }
-      // PlayReady clearlead
-      if (aKeySystem.EqualsLiteral(kPlayReadyHardwareClearLeadKeySystemName)) {
-        requests.AppendElement(KeySystemConfigRequest{
-            NS_ConvertUTF8toUTF16(kPlayReadyHardwareClearLeadKeySystemName),
-            DecryptionInfo::Hardware, aIsPrivateBrowsing});
-      }
-    }
-
-    if (IsWidevineHardwareDecryptionEnabled()) {
-      // Widevine hardware
-      if (aKeySystem.EqualsLiteral(kWidevineExperimentKeySystemName) ||
-          (IsWidevineKeySystem(aKeySystem) && aIsHardwareDecryption)) {
-        requests.AppendElement(KeySystemConfigRequest{
-            NS_ConvertUTF8toUTF16(kWidevineExperimentKeySystemName),
-            DecryptionInfo::Hardware, aIsPrivateBrowsing});
-      }
-      // Widevine clearlead
-      if (aKeySystem.EqualsLiteral(kWidevineExperiment2KeySystemName)) {
-        requests.AppendElement(KeySystemConfigRequest{
-            NS_ConvertUTF8toUTF16(kWidevineExperiment2KeySystemName),
-            DecryptionInfo::Hardware, aIsPrivateBrowsing});
-      }
-    }
-  }
-#endif
   return KeySystemConfig::CreateKeySystemConfigs(requests);
 }
 
@@ -474,20 +229,6 @@ static bool CanDecryptAndDecode(
     // Neither the GMP nor Gecko can both decrypt and decode. We don't
     // support this codec.
 
-#if defined(XP_WIN)
-    // Widevine CDM doesn't include an AAC decoder. So if WMF can't
-    // decode AAC, and a codec wasn't specified, be conservative
-    // and reject the MediaKeys request, since we assume Widevine
-    // will be used with AAC.
-    if (codec == KeySystemConfig::EME_CODEC_AAC &&
-        IsWidevineKeySystem(aKeySystem) && aDiagnostics) {
-      auto pdmFactory = MakeRefPtr<PDMFactory>();
-      if (pdmFactory->SupportsMimeType("audio/mp4a-latm"_ns).isEmpty()) {
-        aDiagnostics->SetKeySystemIssue(
-            DecoderDoctorDiagnostics::eWidevineWithNoWMF);
-      }
-    }
-#endif
     return false;
   }
   return true;
@@ -1152,28 +893,6 @@ static bool GetSupportedConfig(const KeySystemConfig& aKeySystem,
 
   // Note: Omitting steps 20-22. We don't ask for consent.
 
-#if defined(XP_WIN)
-  // Widevine CDM doesn't include an AAC decoder. So if WMF can't decode AAC,
-  // and a codec wasn't specified, be conservative and reject the MediaKeys
-  // request.
-  if (IsWidevineKeySystem(aKeySystem.mKeySystem) &&
-      (aCandidate.mAudioCapabilities.IsEmpty() ||
-       aCandidate.mVideoCapabilities.IsEmpty())) {
-    auto pdmFactory = MakeRefPtr<PDMFactory>();
-    if (pdmFactory->SupportsMimeType("audio/mp4a-latm"_ns).isEmpty()) {
-      if (aDiagnostics) {
-        aDiagnostics->SetKeySystemIssue(
-            DecoderDoctorDiagnostics::eWidevineWithNoWMF);
-      }
-      EME_LOG(
-          "MediaKeySystemConfiguration (label='{}') rejected; "
-          "WMF required for Widevine decoding, but it's not available.",
-          NS_ConvertUTF16toUTF8(aCandidate.mLabel).get());
-      return false;
-    }
-  }
-#endif
-
   // Return accumulated configuration.
   aOutConfig = config;
 
@@ -1187,8 +906,7 @@ MediaKeySystemAccess::GetSupportedConfig(MediaKeySystemAccessRequest* aRequest,
                                          const Document* aDocument) {
   nsTArray<KeySystemConfig> implementations;
   const bool containsHardwareDecryptionConfig =
-      CheckIfHarewareDRMConfigExists(aRequest->mConfigs) ||
-      DoesKeySystemSupportHardwareDecryption(aRequest->mKeySystem);
+      CheckIfHarewareDRMConfigExists(aRequest->mConfigs);
 
   RefPtr<KeySystemConfig::KeySystemConfigPromise::Private> promise =
       new KeySystemConfig::KeySystemConfigPromise::Private(__func__);

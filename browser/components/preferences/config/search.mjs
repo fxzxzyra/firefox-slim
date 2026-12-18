@@ -16,13 +16,10 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///toolkit/components/search/ConfigSearchEngine.sys.mjs",
   CustomizableUI:
     "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
-#ifdef MOZ_QUICKSUGGEST
-  QuickSuggest: "moz-src:///browser/components/urlbar/QuickSuggest.sys.mjs",
-#endif
 
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
   SearchUtils: "moz-src:///toolkit/components/search/SearchUtils.sys.mjs",
-  UrlbarPrefs: "moz-src:///browser/components/urlbar/UrlbarPrefs.sys.mjs",
+
   UrlbarShared: "chrome://browser/content/urlbar/UrlbarShared.mjs",
 });
 
@@ -62,16 +59,6 @@ Preferences.addAll([
   { id: "browser.urlbar.suggest.engines", type: "bool" },
   { id: "browser.urlbar.quickactions.showPrefs", type: "bool" },
   { id: "browser.urlbar.suggest.quickactions", type: "bool" },
-#ifdef MOZ_QUICKSUGGEST
-  { id: "browser.urlbar.quicksuggest.settingsUi", type: "int" },
-  { id: "browser.urlbar.quicksuggest.enabled", type: "bool" },
-  { id: "browser.urlbar.suggest.quicksuggest.all", type: "bool" },
-  { id: "browser.urlbar.suggest.quicksuggest.sponsored", type: "bool" },
-  { id: "browser.urlbar.temporal.featureGate", type: "bool" },
-  { id: "browser.urlbar.suggest.temporal.seasonal", type: "bool" },
-  { id: "browser.urlbar.quicksuggest.online.enabled", type: "bool" },
-#endif
-
 ]);
 
 /**
@@ -446,51 +433,8 @@ Preferences.addSetting({
   },
 });
 
-#ifdef MOZ_QUICKSUGGEST
-Preferences.addSetting({
-  id: "quickSuggestEnabledPref",
-  pref: "browser.urlbar.quicksuggest.enabled",
-});
-
-Preferences.addSetting({
-  id: "quickSuggestSettingsUiPref",
-  pref: "browser.urlbar.quicksuggest.settingsUi",
-});
-
-Preferences.addSetting({
-  id: "nimbusListener",
-  setup(onChange) {
-    window.NimbusFeatures.urlbar.onUpdate(onChange);
-    return () => window.NimbusFeatures.urlbar.offUpdate(onChange);
-  },
-});
-
-#endif
-
 Preferences.addSetting({
   id: "locationBarGroupHeader",
-#ifdef MOZ_QUICKSUGGEST
-  deps: [
-    "quickSuggestEnabledPref",
-    "quickSuggestSettingsUiPref",
-    "nimbusListener",
-  ],
-#endif
-
-#ifdef MOZ_QUICKSUGGEST
-  getControlConfig(config) {
-    let l10nId =
-      lazy.UrlbarPrefs.get("quickSuggestEnabled") &&
-      lazy.UrlbarPrefs.get("quickSuggestSettingsUi") !=
-        lazy.QuickSuggest.SETTINGS_UI.NONE
-        ? "addressbar-header-firefox-suggest-2"
-        : "addressbar-header-1";
-
-    /** @type {Partial<SettingControlConfig>} */
-    return { ...config, l10nId };
-  },
-#endif
-
 });
 
 Preferences.addSetting({
@@ -559,132 +503,6 @@ Preferences.addSetting({
     return deps.quickActionsShowPrefs.value || deps.scotchBonnetEnabled.value;
   },
 });
-
-#ifdef MOZ_QUICKSUGGEST
-function determineSuggestionSettingsVisibility() {
-  if (!lazy.UrlbarPrefs.get("quickSuggestEnabled")) {
-    return false;
-  } else if (
-    lazy.UrlbarPrefs.get("quickSuggestSettingsUi") ==
-    lazy.QuickSuggest.SETTINGS_UI.NONE
-  ) {
-    return false;
-  }
-  return true;
-}
-
-Preferences.addSetting({
-  id: "firefoxSuggestAll",
-  pref: "browser.urlbar.suggest.quicksuggest.all",
-  deps: [
-    "quickSuggestEnabledPref",
-    "quickSuggestSettingsUiPref",
-    "nimbusListener",
-  ],
-  visible: determineSuggestionSettingsVisibility,
-});
-
-Preferences.addSetting({
-  id: "firefoxSuggestSponsored",
-  pref: "browser.urlbar.suggest.quicksuggest.sponsored",
-  deps: [
-    "firefoxSuggestAll",
-    "quickSuggestEnabledPref",
-    "quickSuggestSettingsUiPref",
-    "nimbusListener",
-  ],
-  visible: determineSuggestionSettingsVisibility,
-  disabled: deps => {
-    return !deps.firefoxSuggestAll.value;
-  },
-});
-
-Preferences.addSetting({
-  id: "temporalFeatureGate",
-  pref: "browser.urlbar.temporal.featureGate",
-});
-
-Preferences.addSetting({
-  id: "temporalSeasonalSuggestions",
-  pref: "browser.urlbar.suggest.temporal.seasonal",
-  deps: [
-    "firefoxSuggestAll",
-    "temporalFeatureGate",
-    "quickSuggestEnabledPref",
-    "quickSuggestSettingsUiPref",
-    "nimbusListener",
-  ],
-  visible: deps =>
-    deps.temporalFeatureGate.value && determineSuggestionSettingsVisibility(),
-  disabled: deps => {
-    return !deps.firefoxSuggestAll.value;
-  },
-});
-
-Preferences.addSetting({
-  id: "firefoxSuggestOnlineEnabledToggle",
-  pref: "browser.urlbar.quicksuggest.online.enabled",
-  deps: [
-    "firefoxSuggestAll",
-    "quickSuggestEnabledPref",
-    "quickSuggestSettingsUiPref",
-    "nimbusListener",
-  ],
-  visible: () => {
-    if (!lazy.UrlbarPrefs.get("quickSuggestEnabled")) {
-      return false;
-    } else if (
-      lazy.UrlbarPrefs.get("quickSuggestSettingsUi") ==
-      lazy.QuickSuggest.SETTINGS_UI.NONE
-    ) {
-      return false;
-    }
-    return (
-      lazy.UrlbarPrefs.get("quickSuggestSettingsUi") ==
-      lazy.QuickSuggest.SETTINGS_UI.FULL
-    );
-  },
-  disabled: deps => {
-    return !deps.firefoxSuggestAll.value;
-  },
-});
-
-Preferences.addSetting(
-  class extends Preferences.AsyncSetting {
-    static id = "restoreDismissedSuggestions";
-    setup() {
-      Services.obs.addObserver(
-        this.emitChange,
-        "quicksuggest-dismissals-changed"
-      );
-      return () => {
-        Services.obs.removeObserver(
-          this.emitChange,
-          "quicksuggest-dismissals-changed"
-        );
-      };
-    }
-    async disabled() {
-      return !(await lazy.QuickSuggest.canClearDismissedSuggestions());
-    }
-    onUserClick() {
-      lazy.QuickSuggest.clearDismissedSuggestions();
-    }
-  }
-);
-
-Preferences.addSetting({
-  id: "dismissedSuggestionsDescription",
-  deps: [
-    "firefoxSuggestAll",
-    "quickSuggestEnabledPref",
-    "quickSuggestSettingsUiPref",
-    "nimbusListener",
-  ],
-  visible: determineSuggestionSettingsVisibility,
-});
-
-#endif
 
 /**
  * @type {?() => void}
@@ -1256,9 +1074,6 @@ SettingGroupManager.registerGroups({
       {
         id: "locationBarGroupHeader",
         l10nId: "addressbar-header-1",
-#ifdef MOZ_QUICKSUGGEST
-        supportPage: "firefox-suggest",
-#endif
 
         control: "moz-fieldset",
         headingLevel: 2,
@@ -1296,47 +1111,6 @@ SettingGroupManager.registerGroups({
             l10nId: "addressbar-locbar-quickactions-option",
             supportPage: "quick-actions-firefox-search-bar",
           },
-#ifdef MOZ_QUICKSUGGEST
-          {
-            id: "firefoxSuggestAll",
-            l10nId: "addressbar-locbar-suggest-all-option-2",
-            items: [
-              {
-                id: "firefoxSuggestSponsored",
-                l10nId: "addressbar-locbar-suggest-sponsored-option-2",
-              },
-              {
-                id: "firefoxSuggestOnlineEnabledToggle",
-                l10nId: "addressbar-firefox-suggest-online",
-                supportPage: "firefox-suggest",
-                subcategory: "w_what-is-firefox-suggest",
-              },
-              {
-                id: "temporalSeasonalSuggestions",
-                l10nId: "addressbar-locbar-suggest-temporal-seasonal-option",
-              },
-            ],
-          },
-#endif
-
-#ifdef MOZ_QUICKSUGGEST
-          {
-            id: "dismissedSuggestionsDescription",
-            l10nId: "addressbar-dismissed-suggestions-label-2",
-            control: "moz-fieldset",
-            headingLevel: 3,
-            items: [
-              {
-                id: "restoreDismissedSuggestions",
-                l10nId: "addressbar-restore-dismissed-suggestions-button-2",
-                control: "moz-button",
-                iconSrc:
-                  "chrome://global/skin/icons/arrow-counterclockwise-16.svg",
-              },
-            ],
-          },
-#endif
-
         ],
       },
     ],

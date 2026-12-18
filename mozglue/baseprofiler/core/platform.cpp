@@ -48,10 +48,6 @@
 #include "mozilla/SharedLibraries.h"
 #include "mozilla/Span.h"
 #include "mozilla/StackWalk.h"
-#ifdef XP_WIN
-#  include "mozilla/StackWalkThread.h"
-#  include "mozilla/WindowsStackWalkInitialization.h"
-#endif
 #include "mozilla/StaticPtr.h"
 #include "mozilla/ThreadLocal.h"
 #include "mozilla/TimeStamp.h"
@@ -71,33 +67,17 @@
 
 // Win32 builds always have frame pointers, so FramePointerStackWalk() always
 // works.
-#if defined(GP_PLAT_x86_windows)
-#  define HAVE_NATIVE_UNWIND
-#  define USE_FRAME_POINTER_STACK_WALK
-#endif
 
 // Win64 builds always omit frame pointers, so we use the slower
 // MozStackWalk(), which works in that case.
-#if defined(GP_PLAT_amd64_windows)
-#  define HAVE_NATIVE_UNWIND
-#  define USE_MOZ_STACK_WALK
-#endif
 
 // AArch64 Win64 doesn't seem to use frame pointers, so we use the slower
 // MozStackWalk().
-#if defined(GP_PLAT_arm64_windows)
-#  define HAVE_NATIVE_UNWIND
-#  define USE_MOZ_STACK_WALK
-#endif
 
 // Mac builds use FramePointerStackWalk(). Even if we build without
 // frame pointers, we'll still get useful stacks in system libraries
 // because those always have frame pointers.
 // We don't use MozStackWalk() on Mac.
-#if defined(GP_OS_darwin)
-#  define HAVE_NATIVE_UNWIND
-#  define USE_FRAME_POINTER_STACK_WALK
-#endif
 
 // We can only stackwalk without expensive initialization on platforms which
 // support FramePointerStackWalk or MozStackWalk. LUL Stackwalking requires
@@ -113,10 +93,8 @@
 #  define VALGRIND_MAKE_MEM_DEFINED(_addr, _len) ((void)0)
 #endif
 
-#if defined(GP_OS_linux) || defined(GP_OS_android) || defined(GP_OS_freebsd)
-#  include <signal.h>
-#  include <ucontext.h>
-#endif
+#include <signal.h>
+#include <ucontext.h>
 
 namespace mozilla {
 namespace baseprofiler {
@@ -134,11 +112,7 @@ bool LogTest(int aLevelToTest) {
 void PrintToConsole(const char* aFmt, ...) {
   va_list args;
   va_start(args, aFmt);
-#if defined(ANDROID)
-  __android_log_vprint(ANDROID_LOG_INFO, "Gecko", aFmt, args);
-#else
   vfprintf(stderr, aFmt, args);
-#endif
   va_end(args);
 }
 
@@ -192,9 +166,7 @@ static uint32_t AvailableFeatures() {
 #if !defined(HAVE_NATIVE_UNWIND)
   ProfilerFeature::ClearStackWalk(features);
 #endif
-#if !defined(GP_OS_windows)
   ProfilerFeature::ClearNoTimerResolutionChange(features);
-#endif
 
   return features;
 }
@@ -1126,17 +1098,14 @@ static const char* const kMainThreadName = "GeckoMain";
 // BEGIN sampling/unwinding code
 
 // Additional registers that have to be saved when thread is paused.
-#if defined(GP_PLAT_x86_linux) || defined(GP_PLAT_x86_android) || \
-    defined(GP_ARCH_x86)
+#if defined(GP_PLAT_x86_linux) || defined(GP_ARCH_x86)
 #  define UNWINDING_REGS_HAVE_ECX_EDX
-#elif defined(GP_PLAT_amd64_linux) || defined(GP_PLAT_amd64_android) || \
-    defined(GP_PLAT_amd64_freebsd) || defined(GP_ARCH_amd64) ||         \
+#elif defined(GP_PLAT_amd64_linux) || defined(GP_ARCH_amd64) || \
     defined(__x86_64__)
 #  define UNWINDING_REGS_HAVE_R10_R12
-#elif defined(GP_PLAT_arm_linux) || defined(GP_PLAT_arm_android)
+#elif defined(GP_PLAT_arm_linux)
 #  define UNWINDING_REGS_HAVE_LR_R7
-#elif defined(GP_PLAT_arm64_linux) || defined(GP_PLAT_arm64_android) || \
-    defined(GP_PLAT_arm64_freebsd) || defined(GP_ARCH_arm64) ||         \
+#elif defined(GP_PLAT_arm64_linux) || defined(GP_ARCH_arm64) || \
     defined(__aarch64__)
 #  define UNWINDING_REGS_HAVE_LR_R11
 #elif defined(GP_PLAT_loongarch64_linux) || defined(GP_PLAT_riscv64_linux)
@@ -1174,13 +1143,11 @@ class Registers {
   Address mT3{nullptr};  // Temp for frame pointer.
 #endif
 
-#if defined(GP_OS_linux) || defined(GP_OS_android) || defined(GP_OS_freebsd)
   // This contains all the registers, which means it duplicates the four fields
   // above. This is ok.
 
   // The context from the signal handler.
   ucontext_t* mContext{nullptr};
-#endif
 };
 
 // Setting MAX_NATIVE_FRAMES too high risks the unwinder wasting a lot of time
@@ -1309,10 +1276,6 @@ static void MergeStacks(bool aIsSynchronous,
     }
   }
 }
-
-#if defined(GP_OS_windows) && defined(USE_MOZ_STACK_WALK)
-static HANDLE GetThreadHandle(PlatformData* aData);
-#endif
 
 #if defined(USE_FRAME_POINTER_STACK_WALK) || defined(USE_MOZ_STACK_WALK)
 static void StackWalkCallback(uint32_t aFrameNumber, void* aPC, void* aSP,
@@ -1586,23 +1549,9 @@ static int64_t MicrosecondsSince1970();
 
 static void MaybeWriteRawStartTimeValue(SpliceableJSONWriter& aWriter,
                                         const TimeStamp& aStartTime) {
-#ifdef XP_LINUX
   aWriter.DoubleProperty(
       "startTimeAsClockMonotonicNanosecondsSinceBoot",
       static_cast<double>(aStartTime.RawClockMonotonicNanosecondsSinceBoot()));
-#endif
-
-#ifdef XP_DARWIN
-  aWriter.DoubleProperty(
-      "startTimeAsMachAbsoluteTimeNanoseconds",
-      static_cast<double>(aStartTime.RawMachAbsoluteTimeNanoseconds()));
-#endif
-
-#ifdef XP_WIN
-  uint64_t startTimeQPC = aStartTime.RawQueryPerformanceCounterValue();
-  aWriter.DoubleProperty("startTimeAsQueryPerformanceCounterValue",
-                         static_cast<double>(startTimeQPC));
-#endif
 }
 
 static void StreamMetaJSCustomObject(PSLockRef aLock,
@@ -1929,9 +1878,7 @@ static void PrintUsage() {
 ////////////////////////////////////////////////////////////////////////
 // BEGIN Sampler
 
-#if defined(GP_OS_linux) || defined(GP_OS_android)
 struct SigHandlerCoordinator;
-#endif
 
 // Sampler performs setup and teardown of the state required to sample with the
 // profiler. Sampler may exist when ActivePS is not present.
@@ -1966,7 +1913,6 @@ class Sampler {
       const TimeStamp& aNow, const Func& aProcessRegs);
 
  private:
-#if defined(GP_OS_linux) || defined(GP_OS_android) || defined(GP_OS_freebsd)
   // Used to restore the SIGPROF handler when ours is removed.
   struct sigaction mOldSigprofHandler;
 
@@ -1983,7 +1929,6 @@ class Sampler {
   // thread and the samplee thread's signal handler. It's static because the
   // samplee thread's signal handler is static.
   static struct SigHandlerCoordinator* sSigHandlerCoordinator;
-#endif
 };
 
 // END Sampler
@@ -2027,17 +1972,7 @@ class SamplerThread {
   const int mIntervalMicroseconds;
 
   // The OS-specific handle for the sampler thread.
-#if defined(GP_OS_windows)
-  HANDLE mThread;
-#elif defined(GP_OS_darwin) || defined(GP_OS_linux) || \
-    defined(GP_OS_android) || defined(GP_OS_freebsd)
   pthread_t mThread;
-#endif
-
-#if defined(GP_OS_windows)
-  bool mNoTimerResolutionChange = true;
-  HANDLE mHiResTimer;
-#endif
 };
 
 // This function is required because we need to create a SamplerThread within
@@ -2249,15 +2184,7 @@ void SamplerThread::Run() {
 // We #include these files directly because it means those files can use
 // declarations from this file trivially.  These provide target-specific
 // implementations of all SamplerThread methods except Run().
-#if defined(GP_OS_windows)
-#  include "platform-win32.cpp"
-#elif defined(GP_OS_darwin)
-#  include "platform-macos.cpp"
-#elif defined(GP_OS_linux) || defined(GP_OS_android) || defined(GP_OS_freebsd)
-#  include "platform-linux-android.cpp"
-#else
-#  include "platform-noop.cpp"
-#endif
+#include "platform-linux-android.cpp"
 
 namespace mozilla {
 namespace baseprofiler {
@@ -2875,10 +2802,6 @@ static void locked_profiler_start(PSLockRef aLock, PowerOfTwo32 aCapacity,
   MOZ_RELEASE_ASSERT(CorePS::Exists() && !ActivePS::Exists(aLock));
 
   mozilla::base_profiler_markers_detail::EnsureBufferForMainThreadAddMarker();
-
-#if defined(GP_PLAT_amd64_windows) || defined(GP_PLAT_arm64_windows)
-  mozilla::WindowsStackWalkInitialization();
-#endif
 
   // Fall back to the default values if the passed-in values are unreasonable.
   // We want to be able to store at least one full stack.

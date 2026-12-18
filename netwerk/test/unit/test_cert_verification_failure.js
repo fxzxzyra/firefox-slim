@@ -30,7 +30,7 @@ add_task(async function setup() {
 
 function resetConnections() {
   Services.obs.notifyObservers(null, "net:cancel-all-connections");
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
   return new Promise(resolve => do_timeout(500, resolve));
 }
 

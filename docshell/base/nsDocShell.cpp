@@ -8,12 +8,7 @@
 #include "mozilla/CycleCollectedJSContext.h"
 #include "mozilla/dom/HTMLFormElement.h"
 
-#ifdef XP_WIN
-#  include <process.h>
-#  define getpid _getpid
-#else
 #  include <unistd.h>  // for getpid()
-#endif
 
 #include "nsDeviceContext.h"
 #include "mozilla/Attributes.h"
@@ -775,15 +770,6 @@ nsresult nsDocShell::LoadURI(nsDocShellLoadState* aLoadState,
     return NS_OK;  // JS may not handle returning of an error code
   }
 
-  nsLoadFlags defaultLoadFlags = mBrowsingContext->GetDefaultLoadFlags();
-  if (aLoadState->HasLoadFlags(LOAD_FLAGS_FORCE_TRR)) {
-    defaultLoadFlags |= nsIRequest::LOAD_TRR_ONLY_MODE;
-  } else if (aLoadState->HasLoadFlags(LOAD_FLAGS_DISABLE_TRR)) {
-    defaultLoadFlags |= nsIRequest::LOAD_TRR_DISABLED_MODE;
-  }
-
-  MOZ_ALWAYS_SUCCEEDS(mBrowsingContext->SetDefaultLoadFlags(defaultLoadFlags));
-
   if (!StartupTimeline::HasRecord(StartupTimeline::FIRST_LOAD_URI) &&
       mItemType == typeContent && !NS_IsAboutBlank(aLoadState->URI())) {
     StartupTimeline::RecordOnce(StartupTimeline::FIRST_LOAD_URI);
@@ -969,16 +955,6 @@ NS_IMETHODIMP
 StopDetector::GetLoadFlags(nsLoadFlags* aLoadFlags) {
   *aLoadFlags = nsIRequest::LOAD_NORMAL;
   return NS_OK;
-}
-
-NS_IMETHODIMP
-StopDetector::GetTRRMode(nsIRequest::TRRMode* aTRRMode) {
-  return GetTRRModeImpl(aTRRMode);
-}
-
-NS_IMETHODIMP
-StopDetector::SetTRRMode(nsIRequest::TRRMode aTRRMode) {
-  return SetTRRModeImpl(aTRRMode);
 }
 
 NS_IMETHODIMP
@@ -7681,10 +7657,8 @@ class InternalLoadEvent : public Runnable {
 
   NS_IMETHOD
   Run() override {
-#ifndef ANDROID
     MOZ_ASSERT(mLoadState->TriggeringPrincipal(),
                "InternalLoadEvent: Should always have a principal here");
-#endif
     return mDocShell->InternalLoad(mLoadState);
   }
 
@@ -12466,9 +12440,7 @@ nsresult nsDocShell::OnLinkClick(
     nsIInputStream* aHeadersDataStream, bool aIsUserTriggered,
     UserNavigationInvolvement aUserInvolvement,
     nsIPrincipal* aTriggeringPrincipal, nsIPolicyContainer* aPolicyContainer) {
-#ifndef ANDROID
   MOZ_ASSERT(aTriggeringPrincipal, "Need a valid triggeringPrincipal");
-#endif
   NS_ASSERTION(NS_IsMainThread(), "wrong thread");
 
   if (!IsNavigationAllowed() || !IsOKToLoadURI(aURI)) {

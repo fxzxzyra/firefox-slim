@@ -5,7 +5,6 @@
 # and do not need to be listed here. Their external dependencies are vendored
 # into `third_party/rust` by `mach vendor rust`.
 members = [
-  "browser/app/nmhproxy/",
   "js/src/rust",
   "netwerk/base/idna_glue",
   "netwerk/test/http3server",
@@ -13,69 +12,33 @@ members = [
   "security/lockstore/lockstore_rs",
   "security/manager/ssl/tests/unit/pkcs11testmodule",
   "security/manager/ssl/tests/unit/test_trust_anchors",
-  "services/app-services-tools/embedded-uniffi-bindgen",
   "services/app-services-tools/nimbus-fml",
   "testing/geckodriver",
-  "third_party/application-services/tools/embedded-uniffi-bindgen",
   "third_party/application-services/tools/uniffi-bindgen-library-mode",
-  "third_party/application-services/components/ads-client",
-  "third_party/application-services/components/autofill",
   "third_party/application-services/components/fxcontainers",
-  "third_party/application-services/components/context_id",
-  "third_party/application-services/components/crashtest",
-  "third_party/application-services/components/example",
   "third_party/application-services/components/filter_adult",
-  "third_party/application-services/components/fxa-client",
-  "third_party/application-services/components/init_rust_components",
-  "third_party/application-services/components/logins",
-  "third_party/application-services/components/merino",
-  "third_party/application-services/components/places",
-  "third_party/application-services/components/push",
-  "third_party/application-services/components/relay",
-  "third_party/application-services/components/relevancy",
   "third_party/application-services/components/remote_settings",
   "third_party/application-services/components/search",
-  "third_party/application-services/components/suggest",
-  "third_party/application-services/components/support/db-crypto",
   "third_party/application-services/components/support/error",
-  "third_party/application-services/components/support/find-places-db",
   "third_party/application-services/components/support/firefox-versioning",
-  "third_party/application-services/components/support/guid",
   "third_party/application-services/components/support/interrupt",
-  "third_party/application-services/components/support/jwcrypto",
-  "third_party/application-services/components/support/payload",
   "third_party/application-services/components/support/nimbus-fml",
-  "third_party/application-services/components/support/rand_rccrypto",
-  "third_party/application-services/components/support/rate-limiter",
-  "third_party/application-services/components/support/restmail-client",
   "third_party/application-services/components/support/rc_crypto",
   "third_party/application-services/components/support/rc_crypto/nss",
   "third_party/application-services/components/support/rc_crypto/nss/nss_build_common",
   "third_party/application-services/components/support/rc_crypto/nss/nss_sys",
-  "third_party/application-services/components/support/rust-log-forwarder",
   "third_party/application-services/components/support/sql",
   "third_party/application-services/components/support/text-table",
   "third_party/application-services/components/support/tracing",
-  "third_party/application-services/components/support/types",
-  "third_party/application-services/components/sync_manager",
-  "third_party/application-services/components/sync15",
-  "third_party/application-services/components/tabs",
   "third_party/application-services/components/viaduct",
   "third_party/application-services/components/webext-storage",
-  "third_party/application-services/components/webext-storage/ffi",
-  "third_party/application-services/megazords/full",
   "toolkit/components/uniffi-bindgen-gecko-js",
-  "toolkit/crashreporter/android/export",
   "toolkit/crashreporter/client/app",
   "toolkit/crashreporter/crash_helper_server",
   "toolkit/crashreporter/crash_helper_client",
   "toolkit/crashreporter/crashping",
-  "toolkit/crashreporter/mozwer-rust",
   "toolkit/library/gtest/rust",
   "toolkit/library/rust/",
-  "toolkit/components/taskscheduler/rust",
-  "toolkit/mozapps/msixcomserver-rust",
-  "toolkit/mozapps/pushnotificationhelper",
   "services/application-services/components/viaduct-necko",
   "js/src/builtin/normalizer_glue",
 ]
@@ -114,42 +77,13 @@ exclude = [
   # This is not ideal, but we are willing accept the trade-off for now.
   #
   # These depend on `native-tls` and we do not want to bring in the subdependencies, like `openssl`
-  "third_party/application-services/components/support/viaduct-backend-rust",
-  "third_party/application-services/components/support/viaduct-reqwest",
   # Excluded because it depends on `hyper` and having it as top-level member would make
   # `cargo vet` require it to be `safe-to-deploy`.  However, since we only use it as a dev-dependency, we want
   # it to be `safe-to-run`.
   "third_party/application-services/components/support/viaduct-dev",
-  # CLIs that depend on `viaduct-backend-rust`
-  "third_party/application-services/examples/autofill-utils/",
-  "third_party/application-services/examples/cli-support/",
-  "third_party/application-services/examples/example-cli/",
-  "third_party/application-services/examples/fxa-client/",
-  "third_party/application-services/examples/merino-cli/",
-  "third_party/application-services/examples/places-autocomplete/",
-  "third_party/application-services/examples/places-utils/",
-  "third_party/application-services/examples/push-livetest/",
-  "third_party/application-services/examples/relay-cli/",
-  "third_party/application-services/examples/relevancy-cli/",
-  "third_party/application-services/examples/remote-settings-cli/",
-  "third_party/application-services/examples/suggest-cli/",
-  "third_party/application-services/examples/sync-pass/",
-  "third_party/application-services/examples/tabs-sync/",
-  "third_party/application-services/examples/viaduct-cli/",
-  "third_party/application-services/components/example/cli",
-  "third_party/application-services/components/support/nimbus-cli",
   "third_party/application-services/components/support/nimbus-fml",
   # Excluded to avoid vendoring in `trybuild` and its subdependencies
   "third_party/application-services/components/support/error/tests",
-  # Temporarily in excludes until we can land some nimbus fixes:
-  # * Remove unicode_segmentation dependency
-  # * Split off the `examples` code into a separate crate
-  "third_party/application-services/components/nimbus",
-  "third_party/application-services/megazords/full",
-  # Temporarily in excludes until everyone is on the same `ohttp`/`bhttp` version
-  "third_party/application-services/components/as-ohttp-client",
-  # Excluded because of the `viaduct-reqwest` dependency
-  "third_party/application-services/megazords/ios-rust",
 ]
 
 # Use the new dependency resolver to reduce some of the platform-specific dependencies.
@@ -199,16 +133,6 @@ opt-level = 2
 
 [profile.release.package.glsl]
 opt-level = 2
-
-# Megazord profiles: same as dev/release but with panic=unwind for parity with
-# how app-services is currently built.
-[profile.dev-megazord]
-inherits = "dev"
-panic = "unwind"
-
-[profile.release-megazord]
-inherits = "release"
-panic = "unwind"
 
 [patch.crates-io]
 # The build system doesn't want those to be used, but they are pulled anyways (because
@@ -395,25 +319,14 @@ objc = { git = "https://github.com/glandium/rust-objc", rev = "4de89f5aa9851ceca
 allocator-api2 = { git = "https://github.com/glandium/allocator-api2", rev = "ad5f3d56a5a4519eff52af4ff85293431466ef5c" }
 
 # application-services overrides to make updating them all simpler.
-ads-client = { path = "third_party/application-services/components/ads-client" }
-context_id = { path = "third_party/application-services/components/context_id" }
 error-support = { path = "third_party/application-services/components/support/error" }
 filter_adult = { path = "third_party/application-services/components/filter_adult" }
 interrupt-support = { path = "third_party/application-services/components/support/interrupt" }
-relevancy = { path = "third_party/application-services/components/relevancy" }
 search = { path = "third_party/application-services/components/search" }
 sql-support = { path = "third_party/application-services/components/support/sql" }
-suggest = { path = "third_party/application-services/components/suggest" }
-sync15 = { path = "third_party/application-services/components/sync15" }
-tabs = { path = "third_party/application-services/components/tabs" }
 tracing-support = { path = "third_party/application-services/components/support/tracing" }
 viaduct = { path = "third_party/application-services/components/viaduct" }
 webext-storage = { path = "third_party/application-services/components/webext-storage" }
-logins = { path = "third_party/application-services/components/logins" }
-autofill = { path = "third_party/application-services/components/autofill" }
-init_rust_components = { path = "third_party/application-services/components/init_rust_components" }
-breach-alerts = { path = "third_party/application-services/components/breach-alerts" }
-db-crypto = { path = "third_party/application-services/components/support/db-crypto" }
 fxcontainers = { path = "third_party/application-services/components/fxcontainers" }
 # temporary ohttp override enabling app-services build-related hacks while we wait for a new version.
 ohttp = { git = "https://github.com/martinthomson/ohttp", rev = "600931b5a1e947776cbaad931ed78f1e89005352" }

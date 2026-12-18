@@ -233,7 +233,6 @@ const UPDATE_PROPS = [
   "formDataSections",
   "stacktrace",
   "isThirdPartyTrackingResource",
-  "isResolvedByTRR",
   "isRedirect",
   "referrerPolicy",
   "priority",

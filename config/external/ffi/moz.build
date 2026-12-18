@@ -31,19 +31,17 @@ else:
             "/js/src/ctypes/libffi/src/debug.c",
         ]
 
-    if CONFIG["OS_TARGET"] != "WINNT":
-        DEFINES["HAVE_HIDDEN_VISIBILITY_ATTRIBUTE"] = True
+    DEFINES["HAVE_HIDDEN_VISIBILITY_ATTRIBUTE"] = True
 
     if CONFIG["INTEL_ARCHITECTURE"]:
         DEFINES["HAVE_AS_X86_PCREL"] = True
 
     # Don't bother setting EH_FRAME_FLAGS on Windows.
     # Quoted defines confuse msvcc.sh, and the value isn't used there.
-    if CONFIG["OS_TARGET"] != "WINNT":
-        if CONFIG["FFI_TARGET"] == "ARM":
-            DEFINES["EH_FRAME_FLAGS"] = '"aw"'
-        else:
-            DEFINES["EH_FRAME_FLAGS"] = '"a"'
+    if CONFIG["FFI_TARGET"] == "ARM":
+        DEFINES["EH_FRAME_FLAGS"] = '"aw"'
+    else:
+        DEFINES["EH_FRAME_FLAGS"] = '"a"'
 
     # Common source files.
     SOURCES += [
@@ -113,15 +111,6 @@ else:
     else:
         ffi_srcs = ("ffi.c", "sysv.S")
 
-    if CONFIG["OS_ARCH"] == "Darwin" and CONFIG["TARGET_CPU"] in ("arm", "aarch64"):
-        DEFINES["FFI_EXEC_TRAMPOLINE_TABLE"] = True
-        ffi_h_defines.append("FFI_EXEC_TRAMPOLINE_TABLE")
-
-    elif (
-        CONFIG["OS_ARCH"] in ("Darwin", "FreeBSD", "GNU_kFreeBSD", "OpenBSD", "SunOS")
-        or CONFIG["OS_TARGET"] == "Android"
-    ):
-        DEFINES["FFI_MMAP_EXEC_WRIT"] = True
 
     SOURCES += [
         "/js/src/ctypes/libffi/src/%s/%s" % (CONFIG["FFI_TARGET_DIR"], s)

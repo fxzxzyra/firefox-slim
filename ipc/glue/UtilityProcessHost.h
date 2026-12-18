@@ -92,11 +92,6 @@ class UtilityProcessHost final : public mozilla::ipc::GeckoChildProcessHost {
   // Called on the IO thread.
   void OnChannelConnected(base::ProcessId peer_pid) override;
 
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-  // Return the sandbox type to be used with this process type.
-  static MacSandboxType GetMacSandboxType();
-#endif
-
  private:
   ~UtilityProcessHost();
 
@@ -114,14 +109,6 @@ class UtilityProcessHost final : public mozilla::ipc::GeckoChildProcessHost {
   // Kill the process if it does not acknowledge our shutdown request within
   // dom.ipc.utilityProcess.shutdownTimeoutSecs, so it cannot hang shutdown.
   void StartForceKillTimer();
-
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-  // Sandbox utility processes based on IsUtilitySandboxEnabled()
-  bool IsMacSandboxLaunchEnabled() override { return mDisableOSActivityMode; }
-
-  // Override so we can turn on Utility process-specific sandbox logging
-  bool FillMacSandboxInfo(MacSandboxInfo& aInfo) override;
-#endif
 
   DISALLOW_COPY_AND_ASSIGN(UtilityProcessHost);
 
@@ -143,14 +130,6 @@ class UtilityProcessHost final : public mozilla::ipc::GeckoChildProcessHost {
 
   void ResolvePromise();
   void RejectPromise(LaunchError);
-
-#if defined(MOZ_WMF_CDM) && defined(MOZ_SANDBOX) && !defined(MOZ_ASAN)
-  void EnsureWidevineL1PathForSandbox(geckoargs::ChildProcessArgs& aExtraOpts);
-#endif
-
-#if defined(MOZ_WMF_CDM) && defined(MOZ_SANDBOX)
-  void EnanbleMFCDMTelemetryEventIfNeeded() const;
-#endif
 
   RefPtr<LaunchPromiseType::Private> mLaunchPromise{};
   bool mLaunchPromiseSettled = false;

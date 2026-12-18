@@ -26,8 +26,7 @@ class DNSRequestSender final : public nsICancelable {
   NS_DECL_THREADSAFE_ISUPPORTS
   NS_DECL_NSICANCELABLE
 
-  DNSRequestSender(const nsACString& aHost, const nsACString& aTrrServer,
-                   int32_t aPort, const uint16_t& aType,
+  DNSRequestSender(const nsACString& aHost, int32_t aPort, const uint16_t& aType,
                    const OriginAttributes& aOriginAttributes,
                    const nsIDNSService::DNSFlags& aFlags,
                    nsIDNSListener* aListener, nsIEventTarget* target);
@@ -50,7 +49,6 @@ class DNSRequestSender final : public nsICancelable {
   nsCOMPtr<nsIDNSRecord> mResultRecord;
   nsresult mResultStatus = NS_OK;
   nsCString mHost;
-  nsCString mTrrServer;
   int32_t mPort;
   uint16_t mType = 0;
   const OriginAttributes mOriginAttributes;
@@ -67,13 +65,12 @@ class DNSRequestHandler final : public nsIDNSListener {
   DNSRequestHandler() = default;
 
   void SetIPCActor(DNSRequestParent* aActor);
-  void DoAsyncResolve(const nsACString& hostname, const nsACString& trrServer,
-                      int32_t port, uint16_t type,
+  void DoAsyncResolve(const nsACString& hostname, int32_t port, uint16_t type,
                       const OriginAttributes& originAttributes,
                       nsIDNSService::DNSFlags flags);
 
   void OnRecvCancelDNSRequest(const nsCString& hostName,
-                              const nsCString& trrServer, const int32_t& port,
+                              const int32_t& port,
                               const uint16_t& type,
                               const OriginAttributes& originAttributes,
                               const nsIDNSService::DNSFlags& flags,

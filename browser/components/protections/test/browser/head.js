@@ -14,49 +14,11 @@ const { SearchTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/SearchTestUtils.sys.mjs"
 );
 
-
-
 // Used to replace AboutProtectionsHandler.getLoginData in front-end tests.
-const mockGetLoginDataWithSyncedDevices = (
-  mobileDeviceConnected = false,
-  potentiallyBreachedLogins = 0
-) => {
-  return {
-    getLoginData: async () => {
-      return {
-        numLogins: await Services.logins.countLoginsAsync("", "", ""),
-        potentiallyBreachedLogins,
-        mobileDeviceConnected,
-      };
-    },
-  };
-};
 
 // Used to replace AboutProtectionsHandler.getMonitorData in front-end tests.
-const mockGetMonitorData = data => {
-  return {
-    getMonitorData: () => {
-      if (data.error) {
-        return data;
-      }
 
-      return {
-        monitoredEmails: 1,
-        numBreaches: data.numBreaches,
-        passwords: 8,
-        numBreachesResolved: data.numBreachesResolved,
-        passwordsResolved: 1,
-        error: false,
-      };
-    },
-  };
-};
-
-registerCleanupFunction(async function head_cleanup() {
-  if (AppConstants.MOZ_PASSWORD_MANAGER) {
-    await Services.logins.removeAllUserFacingLoginsAsync();
-  }
-});
+registerCleanupFunction(async function head_cleanup() {});
 
 // Used to replace AboutProtectionsParent.VPNSubStatus
 const getVPNOverrides = (hasSubscription = false) => {
@@ -72,27 +34,3 @@ const promiseSetHomeRegion = async region => {
   Region._setHomeRegion(region);
   await promise;
 };
-
-if (AppConstants.MOZ_PASSWORD_MANAGER) {
-  const nsLoginInfo = new Components.Constructor(
-    "@mozilla.org/login-manager/loginInfo;1", Ci.nsILoginInfo, "init"
-  );
-  this.TEST_LOGIN1 = new nsLoginInfo(
-    "https://example.com/",
-    "https://example.com/",
-    null,
-    "user1",
-    "pass1",
-    "username",
-    "password"
-  );
-  this.TEST_LOGIN2 = new nsLoginInfo(
-    "https://2.example.com/",
-    "https://2.example.com/",
-    null,
-    "user2",
-    "pass2",
-    "username",
-    "password"
-  );
-}

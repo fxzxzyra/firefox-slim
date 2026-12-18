@@ -16,22 +16,9 @@
 
 #define PREF_BDM_ADDTORECENTDOCS "browser.download.manager.addToRecentDocs"
 
-#ifdef XP_WIN
-#  include <shlobj.h>
-#  include <urlmon.h>
-#  include "nsILocalFileWin.h"
-#  include "WinTaskbar.h"
-#  include "WinUtils.h"
-#endif
 
-#ifdef XP_MACOSX
-#  include <CoreFoundation/CoreFoundation.h>
-#  include "../../../xpcom/io/CocoaFileUtils.h"
-#endif
 
-#ifdef MOZ_WIDGET_GTK
 #  include <gtk/gtk.h>
-#endif
 
 using namespace mozilla;
 using dom::Promise;
@@ -50,7 +37,6 @@ DownloadPlatform* DownloadPlatform::GetDownloadPlatform() {
   return gDownloadPlatformService;
 }
 
-#ifdef MOZ_WIDGET_GTK
 static void gio_set_metadata_done(GObject* source_obj, GAsyncResult* res,
                                   [[maybe_unused]] gpointer user_data) {
   GError* err = nullptr;
@@ -63,54 +49,8 @@ static void gio_set_metadata_done(GObject* source_obj, GAsyncResult* res,
     g_error_free(err);
   }
 }
-#endif
 
-#ifdef XP_MACOSX
-// Caller is responsible for freeing any result (CF Create Rule)
-CFURLRef CreateCFURLFromNSIURI(nsIURI* aURI) {
-  nsAutoCString spec;
-  if (aURI) {
-    aURI->GetSpec(spec);
-  }
 
-  CFStringRef urlStr = ::CFStringCreateWithCString(
-      kCFAllocatorDefault, spec.get(), kCFStringEncodingUTF8);
-  if (!urlStr) {
-    return nullptr;
-  }
-
-  CFURLRef url = ::CFURLCreateWithString(kCFAllocatorDefault, urlStr, nullptr);
-
-  ::CFRelease(urlStr);
-
-  return url;
-}
-#endif
-
-#ifdef XP_WIN
-static void AddToRecentDocs(nsIFile* aTarget, nsAutoString& aPath) {
-  nsString modelId;
-  if (mozilla::widget::WinTaskbar::GetAppUserModelID(modelId)) {
-    nsCOMPtr<nsIURI> uri;
-    if (NS_SUCCEEDED(NS_NewFileURI(getter_AddRefs(uri), aTarget)) && uri) {
-      nsCString spec;
-      if (NS_SUCCEEDED(uri->GetSpec(spec))) {
-        IShellItem2* psi = nullptr;
-        if (SUCCEEDED(
-                SHCreateItemFromParsingName(NS_ConvertASCIItoUTF16(spec).get(),
-                                            nullptr, IID_PPV_ARGS(&psi)))) {
-          SHARDAPPIDINFO info = {psi, modelId.get()};
-          ::SHAddToRecentDocs(SHARD_APPIDINFO, &info);
-          psi->Release();
-          return;
-        }
-      }
-    }
-  }
-
-  ::SHAddToRecentDocs(SHARD_PATHW, aPath.get());
-}
-#endif
 
 nsresult DownloadPlatform::DownloadDone(
     nsIURI* aSource, [[maybe_unused]] nsIURI* aReferrer, nsIFile* aTarget,
@@ -138,16 +78,11 @@ nsresult DownloadPlatform::DownloadDone(
 
   nsAutoString path;
   if (aTarget && NS_SUCCEEDED(aTarget->GetPath(path))) {
-#  if defined(XP_WIN) || defined(MOZ_WIDGET_GTK) || defined(MOZ_WIDGET_ANDROID)
     // On Windows and Gtk, add the download to the system's "recent documents"
     // list, with a pref to disable.
     {
-#    ifndef MOZ_WIDGET_ANDROID
       bool addToRecentDocs = Preferences::GetBool(PREF_BDM_ADDTORECENTDOCS);
       if (addToRecentDocs && !aIsPrivate) {
-#      ifdef XP_WIN
-        AddToRecentDocs(aTarget, path);
-#      elif defined(MOZ_WIDGET_GTK)
         GtkRecentManager* manager = gtk_recent_manager_get_default();
 
         gchar* uri = g_filename_to_uri(NS_ConvertUTF16toUTF8(path).get(),
@@ -156,10 +91,7 @@ nsresult DownloadPlatform::DownloadDone(
           gtk_recent_manager_add_item(manager, uri);
           g_free(uri);
         }
-#      endif
       }
-#    endif
-#    ifdef MOZ_WIDGET_GTK
       // Private window should not leak URI to the system (Bug 1535950)
       if (!aIsPrivate) {
         // Use GIO to store the source URI for later display in the file
@@ -178,72 +110,8 @@ nsresult DownloadPlatform::DownloadDone(
         g_object_unref(file_info);
         g_object_unref(gio_file);
       }
-#    endif
     }
-#  endif
 
-#  ifdef XP_MACOSX
-    // On OS X, make the downloads stack bounce.
-    CFStringRef observedObject = ::CFStringCreateWithCString(
-        kCFAllocatorDefault, NS_ConvertUTF16toUTF8(path).get(),
-        kCFStringEncodingUTF8);
-    CFNotificationCenterRef center =
-        ::CFNotificationCenterGetDistributedCenter();
-    ::CFNotificationCenterPostNotification(
-        center, CFSTR("com.apple.DownloadFileFinished"), observedObject,
-        nullptr, TRUE);
-    ::CFRelease(observedObject);
-
-    // Add OS X origin and referrer file metadata
-    CFStringRef pathCFStr = nullptr;
-    if (!path.IsEmpty()) {
-      pathCFStr = ::CFStringCreateWithCharacters(
-          kCFAllocatorDefault, (const UniChar*)path.get(), path.Length());
-    }
-    if (pathCFStr && !aIsPrivate) {
-      bool isFromWeb = IsURLPossiblyFromWeb(aSource);
-      nsCOMPtr<nsIURI> source(aSource);
-      nsCOMPtr<nsIURI> referrer(aReferrer);
-
-      rv = NS_DispatchBackgroundTask(
-          NS_NewRunnableFunction(
-              "DownloadPlatform::DownloadDone",
-              [pathCFStr, isFromWeb, source, referrer, promise]() mutable {
-                CFURLRef sourceCFURL = CreateCFURLFromNSIURI(source);
-                CFURLRef referrerCFURL = CreateCFURLFromNSIURI(referrer);
-
-                CocoaFileUtils::AddOriginMetadataToFile(pathCFStr, sourceCFURL,
-                                                        referrerCFURL);
-                CocoaFileUtils::AddQuarantineMetadataToFile(
-                    pathCFStr, sourceCFURL, referrerCFURL, isFromWeb);
-                ::CFRelease(pathCFStr);
-                if (sourceCFURL) {
-                  ::CFRelease(sourceCFURL);
-                }
-                if (referrerCFURL) {
-                  ::CFRelease(referrerCFURL);
-                }
-
-                DebugOnly<nsresult> rv =
-                    NS_DispatchToMainThread(NS_NewRunnableFunction(
-                        "DownloadPlatform::DownloadDoneResolve",
-                        [promise = std::move(promise)]() {
-                          promise->MaybeResolveWithUndefined();
-                        }));
-                MOZ_ASSERT(NS_SUCCEEDED(rv));
-                // In non-debug builds, if we've for some reason failed to
-                // dispatch a runnable to the main thread to resolve the
-                // Promise, then it's unlikely we can reject it either. At that
-                // point, the Promise is going to remain in pending limbo until
-                // its global goes away.
-              }),
-          NS_DISPATCH_EVENT_MAY_BLOCK);
-
-      if (NS_SUCCEEDED(rv)) {
-        pendingAsyncOperations = true;
-      }
-    }
-#  endif
   }
 
 #endif
@@ -274,22 +142,8 @@ nsresult DownloadPlatform::MaybeWriteDownloadOriginInformation(
     return result.StealNSResult();
   }
 
-#ifdef XP_WIN
-  NS_ENSURE_ARG(aTargetFile);
-  NS_ENSURE_ARG(aSourceUrl);
-
-  RefPtr mozPromise = widget::WinUtils::MaybeWriteFileZoneId(
-      aTargetFile, aSourceUrl, aReferrerInfo, !aIsPrivate);
-  MOZ_ASSERT(mozPromise);
-
-  mozPromise->Then(
-      GetCurrentSerialEventTarget(), __func__,
-      [domPromise](bool aSuccess) { domPromise->MaybeResolve(aSuccess); },
-      [domPromise](nsresult aRv) { domPromise->MaybeReject(aRv); });
-#else
   // Not an error but nothing was written.
   domPromise->MaybeResolve(false);
-#endif
 
   domPromise.forget(aPromise);
   return NS_OK;

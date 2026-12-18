@@ -4,76 +4,67 @@
 
 "use strict";
 
-trr_test_setup();
-registerCleanupFunction(async () => {
-  trr_clear_prefs();
+let nativeDNS;
+
+add_setup(async function setup() {
+  nativeDNS = await setupNativeDNS();
+});
+
+registerCleanupFunction(() => {
   Services.prefs.clearUserPref("network.dns.echconfig.enabled");
 });
 
 add_task(async function testPriorityAndECHConfig() {
-  let trrServer = new TRRServer();
-  registerCleanupFunction(async () => {
-    await trrServer.stop();
-  });
-  await trrServer.start();
-
   Services.prefs.setBoolPref("network.dns.echconfig.enabled", false);
-  Services.prefs.setIntPref("network.trr.mode", 3);
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${trrServer.port()}/dns-query`
-  );
 
-  await trrServer.registerDoHAnswers("test.priority.com", "HTTPS", {
-    answers: [
-      {
-        name: "test.priority.com",
-        ttl: 55,
-        type: "HTTPS",
-        flush: false,
-        data: {
-          priority: 1,
-          name: "test.p1.com",
-          values: [{ key: "alpn", value: ["h2", "h3"] }],
-        },
+  await nativeDNS.addHTTPSRecords("test.priority.com", [
+    {
+      name: "test.priority.com",
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: {
+        priority: 1,
+        name: "test.p1.com",
+        values: [{ key: "alpn", value: ["h2", "h3"] }],
       },
-      {
-        name: "test.priority.com",
-        ttl: 55,
-        type: "HTTPS",
-        flush: false,
-        data: {
-          priority: 4,
-          name: "test.p4.com",
-          values: [{ key: "echconfig", value: "456..." }],
-        },
+    },
+    {
+      name: "test.priority.com",
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: {
+        priority: 4,
+        name: "test.p4.com",
+        values: [{ key: "echconfig", value: "456..." }],
       },
-      {
-        name: "test.priority.com",
-        ttl: 55,
-        type: "HTTPS",
-        flush: false,
-        data: {
-          priority: 3,
-          name: "test.p3.com",
-          values: [{ key: "ipv4hint", value: "1.2.3.4" }],
-        },
+    },
+    {
+      name: "test.priority.com",
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: {
+        priority: 3,
+        name: "test.p3.com",
+        values: [{ key: "ipv4hint", value: "1.2.3.4" }],
       },
-      {
-        name: "test.priority.com",
-        ttl: 55,
-        type: "HTTPS",
-        flush: false,
-        data: {
-          priority: 2,
-          name: "test.p2.com",
-          values: [{ key: "echconfig", value: "123..." }],
-        },
+    },
+    {
+      name: "test.priority.com",
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: {
+        priority: 2,
+        name: "test.p2.com",
+        values: [{ key: "echconfig", value: "123..." }],
       },
-    ],
-  });
+    },
+  ]);
 
-  let { inRecord } = await new TRRDNSListener("test.priority.com", {
+  let { inRecord } = await new DNSLookup("test.priority.com", {
     type: Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
   });
 
@@ -93,8 +84,8 @@ add_task(async function testPriorityAndECHConfig() {
   Assert.equal(answer[3].name, "test.p4.com");
 
   Services.prefs.setBoolPref("network.dns.echconfig.enabled", true);
-  Services.dns.clearCache(true);
-  ({ inRecord } = await new TRRDNSListener("test.priority.com", {
+  Services.dns.clearCache();
+  ({ inRecord } = await new DNSLookup("test.priority.com", {
     type: Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
   }));
 

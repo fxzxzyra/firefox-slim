@@ -28,12 +28,8 @@ urlbar:
         description: |
           `sap` is the meaning of `search access point`. It records where the
           user started the search action from. The possible values are: `urlbar`
-          , `handoff`, `urlbar_newtab`, `urlbar_addonpage`, `newtab_searchbar`,
+          , `handoff`, `urlbar_newtab`, `urlbar_addonpage`,
           and `searchbar`.
-        type: string
-      location:
-        description: |
-          Which input was used: fullpage, sidebar, or urlbar.
         type: string
       window_mode:
         description: |
@@ -129,8 +125,6 @@ urlbar:
           `history_adaptive`,
           `history_adaptive_serp`,
           `history_autofill_fallback_origin`,
-          `history_semantic`,
-          `history_semantic_serp`,
           `history_serp`,
           `intervention_clear`,
           `intervention_refresh`,
@@ -165,8 +159,6 @@ urlbar:
           `tab`,
           `tab_adaptive`,
           `tab_adaptive_serp`,
-          `tab_semantic`,
-          `tab_semantic_serp`,
           `tab_serp`,
           `tab_to_search`,
           `tip_dismissal_acknowledgment`,
@@ -188,34 +180,6 @@ urlbar:
           `refresh`, `restart`, `savepdf`, `screenshot`, `settings`, `tabswitch`,
           `themes`, `update`, `viewsource`.
           If there is no action shown in a position that is denoted with `none`.
-        type: string
-      available_semantic_sources:
-        description: |
-          Comma separated list of semantic sources that were available to search.
-          This indicates general availability of the source, not whether it was
-          queried.
-          The possible values are: `history`, `none`.
-        type: string
-      semantic_distances: &semantic_distances
-        description: |
-          Comma separated list, aligned with `results`, of the cosine distance
-          between the search string and each semantic history result, converted
-          to an integer between 0 and 100. Non-semantic results have an empty
-          entry. Only recorded when semantic results were shown.
-        type: string
-      chat_id: &chat_id
-        description: |
-          UUID for this smart window session. Unique identifier for each chat
-          conversation. Only set when sap is `smartbar`.
-        type: string
-      intent: &intent
-        description: |
-          What was the detected intent for the request: navigate, search,
-          chat, or empty string. Only set when sap is `smartbar`.
-        type: string
-      model: &model
-        description: |
-          Model selected by the user. Only set when sap is `smartbar`.
         type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1800414
@@ -249,12 +213,8 @@ urlbar:
         description: |
           `sap` is the meaning of `search access point`. It records where the
           user started the search action from. The possible values are: `urlbar`
-          , `handoff`, `urlbar_newtab`, `urlbar_addonpage`, `newtab_searchbar`,
+          , `handoff`, `urlbar_newtab`, `urlbar_addonpage`,
           and `searchbar`.
-        type: string
-      location:
-        description: |
-          Which input was used: fullpage, sidebar, or urlbar.
         type: string
       window_mode:
         description: |
@@ -356,9 +316,6 @@ urlbar:
         description: |
           The view time threshold for bounce detection, in seconds.
         type: quantity
-      chat_id: *chat_id
-      intent: *intent
-      model: *model
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1959741
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2009615
@@ -373,114 +330,6 @@ urlbar:
       - fx-search-telemetry@mozilla.com
     expires: never
 
-
-  disable:
-    type: event
-    description: |
-      Recorded after a search containing a Suggest result is engaged
-      or abandoned. Number of seconds is controlled by hidden
-      browser.urlbar.disableSuggestEvent.maxSecondsFromLastSearch pref.
-      Reported values refer to the last search.
-    extra_keys:
-      sap:
-        description: |
-          `sap` is the meaning of `search access point`. It records where the
-          user started the search action from. The possible values are: `urlbar`
-          , `handoff`, `urlbar_newtab`, `urlbar_addonpage`, `newtab_searchbar`,
-          and `searchbar`.
-        type: string
-      location:
-        description: |
-          Which input was used: fullpage, sidebar, or urlbar.
-        type: string
-      window_mode:
-        description: |
-          The window mode: classic, private, or smartwindow.
-        type: string
-      interaction:
-        description: |
-          How the user started the search action. The possible values are:
-          `typed`, `pasted`, `topsite_search` (clicked on a topsite search
-          shortcut), `topsites` (selected a topsite result with empty search
-          string), `returned` (The user abandoned a search, then returned to it)
-          , `restarted` (The user abandoned a search, then returned to it,
-          cleared it and typed a completely different string), `refined` (The
-          user abandoned a search, then returned to it, and partially modified
-          the string), `persisted_search_terms` (The user returned to a previous
-          successful search that persisted terms in the urlbar),
-          `persisted_search_terms_restarted` (The user returned to a previous
-          successful search that persisted terms in the urlbar, then cleared it
-          and typed a completely different string) and
-          `persisted_search_terms_refined` (The user returned to a previous
-          successful search that persisted terms in the urlbar, and partially
-          modified the string).
-        type: string
-      search_mode:
-        description: |
-          If the urlbar is in search mode, thus restricting results to a
-          specific search engine or local source, this is set to the search mode
-          source. The possible sources are: `actions`, `bookmarks`, `history`,
-          `search_engine`, and `tabs`. If search mode is active but the source
-          did not fall into any of these categories, this will be `unknown`. If
-          search mode is not active, this will be an empty string.
-        type: string
-      search_engine_default_id:
-        description: |
-          The telemetry id of the search engine.
-          Reflects `search.engine.default.engine_id`.
-        type: string
-      n_chars:
-        description: |
-          The length of string used for the search. It includes whitespaces.
-        type: quantity
-      n_words:
-        description: |
-          The length of words used for the search. The words are made by
-          splitting the search string by whitespaces, thus this doesn’t support
-          CJK languages. For performance reasons a maximum of 255 characters are
-          considered when splitting.
-        type: quantity
-      n_results:
-        description: |
-          The number of results shown to the user. If this is high the results
-          list below may be truncated due to technical limitations. Also note in
-          that case not all the results may be physically visible due to the
-          screen size limitation.
-        type: quantity
-      selected_result:
-        description: |
-          The type of the result the user selected. If the last search was an engagement,
-          it will be set to the selected_result value of the engagement event, otherwise in
-          the case of the abandonment event, it will be set to `none`.
-        type: string
-      results:
-        description: |
-          Comma separated list of result types in the order they were shown to
-          the user. The `unknown` type should not occur and indicates a bug. The
-          types are one of the values defined for the engagement event results property.
-        type: string
-      feature:
-        description: |
-          The specific feature that is being disabled. The possible types are:
-          `suggest`
-          More values may be added in the future.
-        type: string
-      chat_id: *chat_id
-      intent: *intent
-      model: *model
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1960836
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2009615
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2027637
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1960836
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2009615
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2027637
-    data_sensitivity:
-      - interaction
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-    expires: never
 
   engagement:
     type: event
@@ -490,12 +339,8 @@ urlbar:
         description: |
           `sap` is the meaning of `search access point`. It records where the
           user started the search action from. The possible values are: `urlbar`
-          , `handoff`, `urlbar_newtab`, `urlbar_addonpage`, `newtab_searchbar`,
+          , `handoff`, `urlbar_newtab`, `urlbar_addonpage`,
           and `searchbar`.
-        type: string
-      location:
-        description: |
-          Which input was used: fullpage, sidebar, or urlbar.
         type: string
       window_mode:
         description: |
@@ -578,8 +423,6 @@ urlbar:
           `history_adaptive`,
           `history_adaptive_serp`,
           `history_autofill_fallback_origin`,
-          `history_semantic`,
-          `history_semantic_serp`,
           `history_serp`,
           `input_field`,
           `intervention_clear`,
@@ -617,8 +460,6 @@ urlbar:
           `tab`,
           `tab_adaptive`,
           `tab_adaptive_serp`,
-          `tab_semantic`,
-          `tab_semantic_serp`,
           `tab_serp`,
           `tab_to_search`,
           `tip_dismissal_acknowledgment`,
@@ -735,8 +576,6 @@ urlbar:
           `history_adaptive`,
           `history_adaptive_serp`,
           `history_autofill_fallback_origin`,
-          `history_semantic`,
-          `history_semantic_serp`,
           `history_serp`,
           `intervention_clear`,
           `intervention_refresh`,
@@ -771,8 +610,6 @@ urlbar:
           `tab`,
           `tab_adaptive`,
           `tab_adaptive_serp`,
-          `tab_semantic`,
-          `tab_semantic_serp`,
           `tab_serp`,
           `tab_to_search`,
           `tip_dismissal_acknowledgment`,
@@ -795,17 +632,6 @@ urlbar:
           `themes`, `update`, `viewsource`.
           If there is no action shown in a position that is denoted with `none`.
         type: string
-      available_semantic_sources:
-        description: |
-          Comma separated list of semantic sources that were available to search.
-          This indicates general availability of the source, not whether it was
-          queried.
-          The possible values are: `history`, `none`.
-        type: string
-      semantic_distances: *semantic_distances
-      chat_id: *chat_id
-      intent: *intent
-      model: *model
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1797265
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1805717
@@ -872,7 +698,7 @@ urlbar:
         description: |
           The search access point. It records where the exposure happened.
           The possible values are: `urlbar`, `handoff`, `urlbar_newtab`,
-          `urlbar_addonpage`, `newtab_searchbar`, and `searchbar`.
+          `urlbar_addonpage`, and `searchbar`.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1819766
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1918299
@@ -914,7 +740,7 @@ urlbar:
         description: |
           The search access point. It records where the exposure happened.
           The possible values are: `urlbar`, `handoff`, `urlbar_newtab`,
-          `urlbar_addonpage`, `newtab_searchbar`, and `searchbar`.
+          `urlbar_addonpage`, and `searchbar`.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1881875
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1915507
@@ -936,116 +762,6 @@ urlbar:
     description: |
       Maximum results to show in the Address Bar.
       Corresponds to the value of the `browser.urlbar.maxRichResults` pref.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1817196
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2014318
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1817196
-    data_sensitivity:
-      - interaction
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-    expires: never
-    send_in_pings:
-      - events
-      - metrics
-
-  pref_suggest_all:
-    lifetime: application
-    type: boolean
-    description: |
-      Whether Suggest results are shown in the urlbar.
-      Corresponds to the value of the
-      `browser.urlbar.suggest.quicksuggest.all` pref.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1995574
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2014318
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1995574
-    data_sensitivity:
-      - interaction
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-    expires: never
-    send_in_pings:
-      - events
-      - metrics
-
-  pref_suggest_online_available:
-    lifetime: application
-    type: boolean
-    description: |
-      Whether online Suggest is available to the user.
-      Corresponds to the Nimbus variable `quickSuggestOnlineAvailable` and its
-      fallback pref `browser.urlbar.quicksuggest.online.available`.
-      NOTE: "Online Suggest" in this context means the new version of online
-      Suggest introduced in 146 with Terms of Use and OHTTP.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1995362
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2014318
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1995362
-    data_sensitivity:
-      - interaction
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-    expires: never
-    send_in_pings:
-      - events
-      - metrics
-
-  pref_suggest_online_enabled:
-    lifetime: application
-    type: boolean
-    description: |
-      This pref is true for all users by default! You probably want to use this
-      in conjunction with pref_suggest_online_available and/or restrict your
-      analysis to user populations where you know online Suggest is available.
-      Corresponds to `browser.urlbar.quicksuggest.online.enabled`.
-      NOTE: "Online Suggest" in this context means the new version of online
-      Suggest introduced in 146 with Terms of Use and OHTTP.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1995362
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2014318
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1995362
-    data_sensitivity:
-      - interaction
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-    expires: never
-    send_in_pings:
-      - events
-      - metrics
-
-  pref_suggest_sponsored:
-    lifetime: application
-    type: boolean
-    description: |
-      Whether sponsored quick suggest results are shown in the urlbar.
-      Corresponds to the value of the
-      `browser.urlbar.suggest.quicksuggest.sponsored` pref.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1847855
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1849726
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2014318
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1847855
-    data_sensitivity:
-      - interaction
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-    expires: never
-    send_in_pings:
-      - events
-      - metrics
-
-  pref_suggest_topsites:
-    lifetime: application
-    type: boolean
-    description: |
-      Whether topsite results are enabled in the urlbar.
-      Corresponds to the value of the `browser.urlbar.suggest.topsites` pref.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1817196
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2014318
@@ -1620,8 +1336,6 @@ urlbar.zeroprefix2:
     labels:
       - urlbar
       - searchbar
-      - newtab_searchbar
-      - smartbar
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1806765
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2066165
@@ -1642,8 +1356,6 @@ urlbar.zeroprefix2:
     labels:
       - urlbar
       - searchbar
-      - newtab_searchbar
-      - smartbar
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1806765
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2066165
@@ -1664,8 +1376,6 @@ urlbar.zeroprefix2:
     labels:
       - urlbar
       - searchbar
-      - newtab_searchbar
-      - smartbar
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1806765
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2066165

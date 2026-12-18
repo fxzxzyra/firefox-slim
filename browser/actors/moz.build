@@ -140,14 +140,14 @@ FINAL_TARGET_PP_FILES.actors += ["AboutProtectionsParent.sys.mjs"]
 
 FINAL_TARGET_PP_FILES.actors += ["ContextMenuChild.sys.mjs"]
 
-FINAL_TARGET_PP_FILES.actors += ["ContextMenuParent.sys.mjs"]
+FINAL_TARGET_FILES.actors += [
+    "ContextMenuParent.sys.mjs",
+]
 
 BROWSER_CHROME_MANIFESTS += [
     "test/browser/browser.toml",
 ]
 
-if CONFIG["MOZ_NEWTAB"]:
-    FINAL_TARGET_FILES.actors += ["AboutNewTabChild.sys.mjs", "AboutNewTabParent.sys.mjs"]
 
 FINAL_TARGET_PP_FILES.actors += ["BrowserProcessChild.sys.mjs"]
 

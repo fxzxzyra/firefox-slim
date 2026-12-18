@@ -6,9 +6,8 @@
 
 // Optimistic DNS for negative entries, end-to-end through Happy Eyeballs
 // (bug 2072592). A negative family (here A) is served from its grace period as
-// a stale negative; the resolver does not refresh it, so the connection can
-// only succeed if Happy Eyeballs revalidates it (a cache-bypassing refresh) and
-// uses the fresh address.
+// a stale negative. Delay its background refresh so the connection can only
+// succeed if Happy Eyeballs subscribes to revalidation and races the new address.
 //
 // The other family (AAAA) resolves to an address whose connect is blocked by
 // the mock network layer. That keeps A eligible to be served stale (a negative
@@ -38,7 +37,9 @@ const BLOCKED_ADDR = "::1";
 const NEG_TTL = 1; // seconds
 const GRACE = 600; // seconds
 
-let trrServer;
+const dnsOverride = Cc["@mozilla.org/network/native-dns-override;1"].getService(
+  Ci.nsINativeDNSResolverOverride
+);
 let server;
 let originURL;
 let originPort;
@@ -62,10 +63,10 @@ function openChan(expectFailure) {
 }
 
 add_setup(async function setup() {
-  trr_test_setup();
+  do_get_profile();
   Services.prefs.setBoolPref("network.http.happy_eyeballs_enabled", true);
   Services.prefs.setBoolPref("network.socket.attach_mock_network_layer", true);
-  Services.prefs.setIntPref("network.trr.mode", 3);
+  Services.prefs.setIntPref("network.dnsCacheExpiration", 55);
   Services.prefs.setIntPref("network.dnsNegativeCacheExpiration", NEG_TTL);
   Services.prefs.setIntPref(
     "network.dnsNegativeCacheExpirationGracePeriod",
@@ -78,6 +79,19 @@ add_setup(async function setup() {
   addCertFromFile(certdb, "http2-ca.pem", "CTu,u,u");
 
   server = new NodeHTTP2Server();
+  registerCleanupFunction(async () => {
+    Services.prefs.clearUserPref("network.http.happy_eyeballs_enabled");
+    Services.prefs.clearUserPref("network.socket.attach_mock_network_layer");
+    Services.prefs.clearUserPref("network.dnsCacheExpiration");
+    dnsOverride.clearOverrides();
+    Services.dns.clearCache();
+    mockController.clearBlockedTCPConnect();
+    Services.prefs.clearUserPref("network.dnsNegativeCacheExpiration");
+    Services.prefs.clearUserPref(
+      "network.dnsNegativeCacheExpirationGracePeriod"
+    );
+    await server.stop();
+  });
   await server.start(0, [HOST]);
   originPort = server.port();
   originURL = `https://${HOST}:${originPort}/`;
@@ -86,47 +100,15 @@ add_setup(async function setup() {
     resp.end("ok");
   });
 
-  trrServer = new TRRServer();
-  await trrServer.start();
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${trrServer.port()}/dns-query`
-  );
-  // AAAA is a usable-but-unreachable positive: it keeps the A negative eligible
-  // to be served stale, and its connect is blocked below.
-  await trrServer.registerDoHAnswers(HOST, "AAAA", {
-    answers: [
-      { name: HOST, ttl: 55, type: "AAAA", flush: false, data: BLOCKED_ADDR },
-    ],
-  });
+  dnsOverride.addIPOverride(HOST, BLOCKED_ADDR);
   mockController.blockTCPConnect(
     mockController.createScriptableNetAddr(BLOCKED_ADDR, originPort)
   );
-
-  registerCleanupFunction(async () => {
-    Services.prefs.clearUserPref("network.http.happy_eyeballs_enabled");
-    Services.prefs.clearUserPref("network.socket.attach_mock_network_layer");
-    Services.prefs.clearUserPref("network.trr.mode");
-    Services.prefs.clearUserPref("network.trr.uri");
-    Services.prefs.clearUserPref("network.dnsNegativeCacheExpiration");
-    Services.prefs.clearUserPref(
-      "network.dnsNegativeCacheExpirationGracePeriod"
-    );
-    trr_clear_prefs();
-    mockController.clearBlockedTCPConnect();
-    try {
-      await trrServer.stop();
-      await server.stop();
-    } catch (e) {
-      info("Error stopping servers: " + e);
-    }
-  });
 });
 
 add_task(async function test_stale_negative_revalidated_by_happy_eyeballs() {
   // Seed a negative A entry: A resolves to nothing and AAAA's connect is
   // blocked, so the request fails and a negative A record is cached.
-  await trrServer.registerDoHAnswers(HOST, "A", { answers: [] });
   let seed = await openChan(true);
   Assert.equal(
     seed.status,
@@ -136,11 +118,13 @@ add_task(async function test_stale_negative_revalidated_by_happy_eyeballs() {
 
   // A now has a working address, reachable only if the stale negative is
   // revalidated by Happy Eyeballs.
-  await trrServer.registerDoHAnswers(HOST, "A", {
-    answers: [
-      { name: HOST, ttl: 55, type: "A", flush: false, data: FRESH_ADDR },
-    ],
-  });
+  dnsOverride.addIPOverride(HOST, FRESH_ADDR);
+  for (const type of [
+    Ci.nsINativeDNSResolverOverride.TYPE_IPV4,
+    Ci.nsINativeDNSResolverOverride.TYPE_UNSPEC,
+  ]) {
+    dnsOverride.setLookupDelay(HOST, type, 1000);
+  }
 
   // Age the negative A entry past its TTL into its grace period.
   // eslint-disable-next-line mozilla/no-arbitrary-setTimeout

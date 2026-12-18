@@ -40,7 +40,6 @@
 #include "mozilla/Hal.h"
 #include "mozilla/StaticPrefs_media.h"
 #include "mozilla/StaticPrefs_network.h"
-#include "mozilla/StaticPrefs_pdfjs.h"
 #include "mozilla/StaticPrefs_privacy.h"
 #include "mozilla/StaticPtr.h"
 #include "mozilla/StorageAccess.h"
@@ -103,10 +102,6 @@
 #include "nsIUploadChannel2.h"
 #include "nsJSUtils.h"
 #include "nsStreamUtils.h"
-
-#if defined(XP_WIN)
-#  include "mozilla/WindowsVersion.h"
-#endif
 
 #include "AutoplayPolicy.h"
 #include "mozilla/DetailedPromise.h"
@@ -521,13 +516,7 @@ nsPluginArray* Navigator::GetPlugins(ErrorResult& aRv) {
 }
 
 bool Navigator::PdfViewerEnabled() {
-#ifdef MOZ_PDFJS
-  return !StaticPrefs::pdfjs_disabled() ||
-         nsContentUtils::ShouldResistFingerprinting(GetDocShell(),
-                                                    RFPTarget::PdfjsSpoof);
-#else
   return false;
-#endif
 }
 
 Permissions* Navigator::GetPermissions(ErrorResult& aRv) {
@@ -2030,12 +2019,7 @@ bool Navigator::HasShareSupport(JSContext* cx, JSObject* obj) {
   if (!StaticPrefs::dom_webshare_enabled()) {
     return false;
   }
-#if defined(XP_WIN) && !defined(__MINGW32__)
-  // The first public build that supports ShareCanceled API
-  return IsWindows10BuildOrLater(18956);
-#else
   return true;
-#endif
 }
 
 /* static */
@@ -2083,16 +2067,7 @@ nsresult Navigator::GetPlatform(nsAString& aPlatform, Document* aCallerDoc,
     }
   }
 
-#if defined(WIN32)
-  aPlatform.AssignLiteral("Win32");
-#elif defined(XP_MACOSX)
-  // Always return "MacIntel", even on ARM64 macOS like Safari does.
-  aPlatform.AssignLiteral("MacIntel");
-#elif defined(ANDROID)
-  aPlatform.AssignLiteral("Linux armv81");
-#else
   aPlatform.AssignLiteral("Linux x86_64");
-#endif
 
   return NS_OK;
 }

@@ -33,11 +33,6 @@
 #include "mozilla/layers/TextureClient.h"
 #include "mozilla/layers/VideoBridgeParent.h"
 
-#if defined(XP_WIN)
-#  include "mozilla/gfx/DeviceManagerDx.h"
-#  include "mozilla/layers/TextureD3D11.h"
-#endif
-
 namespace mozilla {
 namespace layers {
 
@@ -1566,8 +1561,6 @@ static bool SDIsSupportedRemoteDecoder(const SurfaceDescriptor& sd) {
   const auto& sdrd = sdv.get_SurfaceDescriptorRemoteDecoder();
 
   if (sdrd.videoType() == RemoteDecoderVideoType::Buffer ||
-      sdrd.videoType() == RemoteDecoderVideoType::MacIOSurface ||
-      sdrd.videoType() == RemoteDecoderVideoType::D3D10 ||
       sdrd.videoType() == RemoteDecoderVideoType::DMABuf) {
     return true;
   }
@@ -1622,15 +1615,8 @@ CanvasTranslator::MaybeRecycleDataSurfaceForSurfaceDescriptor(
     }
   }
 
-  bool isYuvVideo = false;
-  if (aTextureHost->AsMacIOSurfaceTextureHost()) {
-    if (aTextureHost->GetFormat() == SurfaceFormat::NV12 ||
-        aTextureHost->GetFormat() == SurfaceFormat::YUY2) {
-      isYuvVideo = true;
-    }
-  } else if (aTextureHost->GetFormat() == gfx::SurfaceFormat::YUV420) {
-    isYuvVideo = true;
-  }
+  const bool isYuvVideo =
+      aTextureHost->GetFormat() == gfx::SurfaceFormat::YUV420;
 
   // Reuse previously used DataSourceSurface if it is not used and same
   // size/format.
@@ -1651,7 +1637,6 @@ CanvasTranslator::MaybeRecycleDataSurfaceForSurfaceDescriptor(
   return do_AddRef(usedWrapper);
 }
 
-#ifdef MOZ_WIDGET_GTK
 already_AddRefed<gfx::SourceSurface>
 CanvasTranslator::GetZeroCopySurfaceFromDMABuf(gfx::DrawTarget* aDT,
                                                TextureHost* aTextureHost) {
@@ -1695,7 +1680,6 @@ CanvasTranslator::GetZeroCopySurfaceFromDMABuf(gfx::DrawTarget* aDT,
   }
   return nullptr;
 }
-#endif
 
 already_AddRefed<gfx::SourceSurface>
 CanvasTranslator::LookupSourceSurfaceFromSurfaceDescriptor(
@@ -1721,50 +1705,12 @@ CanvasTranslator::LookupSourceSurfaceFromSurfaceDescriptor(
     return nullptr;
   }
 
-#if defined(XP_WIN)
-  if (sdrd.videoType() == RemoteDecoderVideoType::D3D10) {
-    auto* textureHostD3D11 = texture->AsDXGITextureHostD3D11();
-    if (!textureHostD3D11) {
-      MOZ_ASSERT_UNREACHABLE("unexpected to be called");
-      return nullptr;
-    }
-    auto& usedSurf = mUsedDataSurfaceForSurfaceDescriptor;
-    auto& usedDescriptor = mUsedSurfaceDescriptorForSurfaceDescriptor;
-
-    // TODO reuse DataSourceSurface if no update.
-
-    if (RefPtr<ID3D11Device> device =
-            gfx::DeviceManagerDx::Get()->GetCanvasDevice()) {
-      usedSurf = textureHostD3D11->GetAsSurfaceWithDevice(device);
-    } else {
-      usedSurf = nullptr;
-    }
-    if (!usedSurf) {
-      MOZ_ASSERT_UNREACHABLE("unexpected to be called");
-      usedDescriptor = Nothing();
-      return nullptr;
-    }
-    usedDescriptor = Some(sdrd);
-
-    return do_AddRef(usedSurf);
-  }
-#endif
-
-  if (sdrd.videoType() == RemoteDecoderVideoType::MacIOSurface) {
-    MOZ_RELEASE_ASSERT(texture->AsMacIOSurfaceTextureHost());
-
-    RefPtr<gfx::DataSourceSurface> surf =
-        MaybeRecycleDataSurfaceForSurfaceDescriptor(texture, sdrd);
-    return surf.forget();
-  }
-
   if (sdrd.videoType() == RemoteDecoderVideoType::Buffer) {
     RefPtr<gfx::DataSourceSurface> surf =
         MaybeRecycleDataSurfaceForSurfaceDescriptor(texture, sdrd);
     return surf.forget();
   }
 
-#ifdef MOZ_WIDGET_GTK
   if (sdrd.videoType() == RemoteDecoderVideoType::DMABuf) {
     if (RefPtr<gfx::SourceSurface> surf =
             GetZeroCopySurfaceFromDMABuf(aDT, texture)) {
@@ -1776,7 +1722,6 @@ CanvasTranslator::LookupSourceSurfaceFromSurfaceDescriptor(
         MaybeRecycleDataSurfaceForSurfaceDescriptor(texture, sdrd);
     return surf.forget();
   }
-#endif
 
   MOZ_ASSERT_UNREACHABLE("unexpected to be called");
   return nullptr;

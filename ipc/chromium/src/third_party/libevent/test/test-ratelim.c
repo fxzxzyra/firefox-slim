@@ -31,16 +31,11 @@
 #include <assert.h>
 #include <math.h>
 
-#ifdef _WIN32
-#include <winsock2.h>
-#include <ws2tcpip.h>
-#else
 #include <sys/socket.h>
 #include <netinet/in.h>
 # ifdef _XOPEN_SOURCE_EXTENDED
 #  include <arpa/inet.h>
 # endif
-#endif
 #include <signal.h>
 
 #include "event2/bufferevent.h"
@@ -71,9 +66,6 @@ static int cfg_connlimit_tolerance = -1;
 static int cfg_grouplimit_tolerance = -1;
 static int cfg_stddev_tolerance = -1;
 
-#ifdef _WIN32
-static int cfg_enable_iocp = 0;
-#endif
 
 static struct timeval cfg_tick = { 0, 500*1000 };
 
@@ -362,14 +354,6 @@ test_ratelimiting(void)
 
 	base_cfg = event_config_new();
 
-#ifdef _WIN32
-	if (cfg_enable_iocp) {
-#ifdef EVTHREAD_USE_WINDOWS_THREADS_IMPLEMENTED
-		evthread_use_windows_threads();
-#endif
-		event_config_set_flag(base_cfg, EVENT_BASE_FLAG_STARTUP_IOCP);
-	}
-#endif
 
 	base = event_base_new_with_config(base_cfg);
 	event_config_free(base_cfg);
@@ -571,9 +555,6 @@ static struct option {
 	{ "--check-connlimit", &cfg_connlimit_tolerance, 0, 0 },
 	{ "--check-grouplimit", &cfg_grouplimit_tolerance, 0, 0 },
 	{ "--check-stddev", &cfg_stddev_tolerance, 0, 0 },
-#ifdef _WIN32
-	{ "--iocp", &cfg_enable_iocp, 0, 1 },
-#endif
 	{ NULL, NULL, -1, 0 },
 };
 
@@ -630,19 +611,11 @@ main(int argc, char **argv)
 	int i,j;
 	double ratio;
 
-#ifdef _WIN32
-	WORD wVersionRequested = MAKEWORD(2,2);
-	WSADATA wsaData;
-
-	(void) WSAStartup(wVersionRequested, &wsaData);
-#endif
 
 	evutil_weakrand_seed_(&weakrand_state, 0);
 
-#ifndef _WIN32
 	if (signal(SIGPIPE, SIG_IGN) == SIG_ERR)
 		return 1;
-#endif
 	for (i = 1; i < argc; ++i) {
 		for (j = 0; options[j].name; ++j) {
 			if (!strcmp(argv[i],options[j].name)) {
@@ -673,11 +646,7 @@ main(int argc, char **argv)
 	{
 		struct timeval tv;
 		evutil_gettimeofday(&tv, NULL);
-#ifdef _WIN32
-		srand(tv.tv_usec);
-#else
 		srandom(tv.tv_usec);
-#endif
 	}
 
 #ifndef EVENT__DISABLE_THREAD_SUPPORT

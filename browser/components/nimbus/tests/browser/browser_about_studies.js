@@ -123,6 +123,21 @@ decorate_task(
   }),
   withAboutStudies(),
   async function testStudyListingStudiesOptOut({ browser }) {
+    Assert.ok(
+      !(await AboutStudies.aboutStudies.getStudiesEnabled()),
+      "Opting out prevents new studies"
+    );
+    await SpecialPowers.pushPrefEnv({
+      set: [["app.shield.optoutstudies.enabled", true]],
+    });
+    try {
+      Assert.ok(
+        await AboutStudies.aboutStudies.getStudiesEnabled(),
+        "Enabling studies with telemetry allows new studies"
+      );
+    } finally {
+      await SpecialPowers.popPrefEnv();
+    }
     await SpecialPowers.spawn(browser, [], async () => {
       const doc = content.document;
       await ContentTaskUtils.waitForCondition(() => {

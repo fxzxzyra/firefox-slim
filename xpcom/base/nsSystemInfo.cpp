@@ -21,66 +21,25 @@
 #include "prio.h"
 #include "prsystem.h"
 
-#ifdef XP_WIN
-#  include <comutil.h>
-#  include <time.h>
-#  ifndef __MINGW32__
-#    include <iwscapi.h>
-#  endif  // __MINGW32__
-#  include <windows.h>
-#  include <winioctl.h>
-#  ifndef __MINGW32__
-#    include <wrl.h>
-#    include <wscapi.h>
-#  endif  // __MINGW32__
-#  include "WinUtils.h"
-#  include "base/scoped_handle_win.h"
-#  include "mozilla/DynamicallyLinkedFunctionPtr.h"
-#  include "mozilla/NotNull.h"
-#  include "mozilla/WindowsVersion.h"
-#  include "nsAppDirectoryServiceDefs.h"
-#  include "nsDirectoryServiceDefs.h"
-#  include "nsDirectoryServiceUtils.h"
-#  include "nsIWindowsRegKey.h"
-#  include "nsWindowsHelpers.h"
 
-#endif
 
-#ifdef XP_MACOSX
-#  include "MacHelpers.h"
-#endif
-
-#ifdef MOZ_WIDGET_GTK
 #  include <dlfcn.h>
 #  include <gtk/gtk.h>
 
 #  include "mozilla/WidgetUtilsGtk.h"
-#endif
 
-#if defined(XP_LINUX)
 #  include <unistd.h>
 
 #  include <fstream>
-#  ifndef ANDROID
 #    include <link.h>
-#  endif
 #  include <map>
 #  include <string>
 
 #  include "mozilla/Tokenizer.h"
 #  include "mozilla/widget/LSBUtils.h"
 #  include "nsCharSeparatedTokenizer.h"
-#endif
 
-#ifdef MOZ_WIDGET_ANDROID
-#  include "AndroidBuild.h"
-#  include "mozilla/java/GeckoAppShellWrappers.h"
-#  include "mozilla/jni/Utils.h"
-#endif
 
-#ifdef XP_MACOSX
-#  include <sys/sysctl.h>
-#endif
 
 #if defined(XP_LINUX) && defined(MOZ_SANDBOX)
 #  include "mozilla/SandboxInfo.h"
@@ -95,17 +54,7 @@ uint32_t nsSystemInfo::gUserUmask = 0;
 
 using namespace mozilla::dom;
 
-#if defined(XP_WIN)
-#  define RuntimeClass_Windows_System_Profile_WindowsIntegrityPolicy \
-    L"Windows.System.Profile.WindowsIntegrityPolicy"
-#  ifndef __MINGW32__
-using namespace Microsoft::WRL;
-using namespace Microsoft::WRL::Wrappers;
-using namespace ABI::Windows::Foundation;
-#  endif  // __MINGW32__
-#endif
 
-#if defined(XP_LINUX)
 static void SimpleParseKeyValuePairs(
     const std::string& aFilename,
     std::map<nsCString, nsCString>& aKeyValuePairs) {
@@ -129,467 +78,11 @@ static void SimpleParseKeyValuePairs(
     }
   }
 }
-#endif
 
-#ifdef XP_WIN
-// Lifted from media/webrtc/trunk/webrtc/base/systeminfo.cc,
-// so keeping the _ instead of switching to camel case for now.
-static void GetProcessorInformation(int* physical_cpus, int* cache_size_L2,
-                                    int* cache_size_L3) {
-  MOZ_ASSERT(physical_cpus && cache_size_L2 && cache_size_L3);
 
-  *physical_cpus = 0;
-  *cache_size_L2 = 0;  // This will be in kbytes
-  *cache_size_L3 = 0;  // This will be in kbytes
 
-  // Determine buffer size, allocate and get processor information.
-  // Size can change between calls (unlikely), so a loop is done.
-  SYSTEM_LOGICAL_PROCESSOR_INFORMATION info_buffer[32];
-  SYSTEM_LOGICAL_PROCESSOR_INFORMATION* infos = &info_buffer[0];
-  DWORD return_length = sizeof(info_buffer);
-  while (!::GetLogicalProcessorInformation(infos, &return_length)) {
-    if (GetLastError() == ERROR_INSUFFICIENT_BUFFER &&
-        infos == &info_buffer[0]) {
-      infos = new SYSTEM_LOGICAL_PROCESSOR_INFORMATION
-          [return_length / sizeof(SYSTEM_LOGICAL_PROCESSOR_INFORMATION)];
-    } else {
-      return;
-    }
-  }
 
-  for (size_t i = 0;
-       i < return_length / sizeof(SYSTEM_LOGICAL_PROCESSOR_INFORMATION); ++i) {
-    if (infos[i].Relationship == RelationProcessorCore) {
-      ++*physical_cpus;
-    } else if (infos[i].Relationship == RelationCache) {
-      // Only care about L2 and L3 cache
-      switch (infos[i].Cache.Level) {
-        case 2:
-          *cache_size_L2 = static_cast<int>(infos[i].Cache.Size / 1024);
-          break;
-        case 3:
-          *cache_size_L3 = static_cast<int>(infos[i].Cache.Size / 1024);
-          break;
-        default:
-          break;
-      }
-    }
-  }
-  if (infos != &info_buffer[0]) {
-    delete[] infos;
-  }
-  return;
-}
-#endif
 
-#if defined(XP_WIN)
-namespace {
-static nsresult GetFolderDiskInfo(nsIFile* file, FolderDiskInfo& info) {
-  info.model.Truncate();
-  info.revision.Truncate();
-  info.isSSD = false;
-
-  nsAutoString filePath;
-  nsresult rv = file->GetPath(filePath);
-  NS_ENSURE_SUCCESS(rv, rv);
-  wchar_t volumeMountPoint[MAX_PATH] = {L'\\', L'\\', L'.', L'\\'};
-  const size_t PREFIX_LEN = 4;
-  if (!::GetVolumePathNameW(filePath.get(), volumeMountPoint + PREFIX_LEN,
-                            std::size(volumeMountPoint) - PREFIX_LEN)) {
-    return NS_ERROR_UNEXPECTED;
-  }
-  size_t volumeMountPointLen = wcslen(volumeMountPoint);
-  // Since we would like to open a drive and not a directory, we need to
-  // remove any trailing backslash. A drive handle is valid for
-  // DeviceIoControl calls, a directory handle is not.
-  if (volumeMountPoint[volumeMountPointLen - 1] == L'\\') {
-    volumeMountPoint[volumeMountPointLen - 1] = L'\0';
-  }
-  ScopedHandle handle(::CreateFileW(volumeMountPoint, 0,
-                                    FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
-                                    OPEN_EXISTING, 0, nullptr));
-  if (!handle.IsValid()) {
-    return NS_ERROR_UNEXPECTED;
-  }
-  STORAGE_PROPERTY_QUERY queryParameters = {StorageDeviceProperty,
-                                            PropertyStandardQuery};
-  STORAGE_DEVICE_DESCRIPTOR outputHeader = {sizeof(STORAGE_DEVICE_DESCRIPTOR)};
-  DWORD bytesRead = 0;
-  if (!::DeviceIoControl(handle, IOCTL_STORAGE_QUERY_PROPERTY, &queryParameters,
-                         sizeof(queryParameters), &outputHeader,
-                         sizeof(outputHeader), &bytesRead, nullptr)) {
-    return NS_ERROR_FAILURE;
-  }
-  PSTORAGE_DEVICE_DESCRIPTOR deviceOutput =
-      (PSTORAGE_DEVICE_DESCRIPTOR)malloc(outputHeader.Size);
-  if (!::DeviceIoControl(handle, IOCTL_STORAGE_QUERY_PROPERTY, &queryParameters,
-                         sizeof(queryParameters), deviceOutput,
-                         outputHeader.Size, &bytesRead, nullptr)) {
-    free(deviceOutput);
-    return NS_ERROR_FAILURE;
-  }
-
-  queryParameters.PropertyId = StorageDeviceTrimProperty;
-  bytesRead = 0;
-  bool isSSD = false;
-  DEVICE_TRIM_DESCRIPTOR trimDescriptor = {sizeof(DEVICE_TRIM_DESCRIPTOR)};
-  if (::DeviceIoControl(handle, IOCTL_STORAGE_QUERY_PROPERTY, &queryParameters,
-                        sizeof(queryParameters), &trimDescriptor,
-                        sizeof(trimDescriptor), &bytesRead, nullptr)) {
-    if (trimDescriptor.TrimEnabled) {
-      isSSD = true;
-    }
-  }
-
-  if (isSSD) {
-    // Get Seek Penalty
-    queryParameters.PropertyId = StorageDeviceSeekPenaltyProperty;
-    bytesRead = 0;
-    DEVICE_SEEK_PENALTY_DESCRIPTOR seekPenaltyDescriptor = {
-        sizeof(DEVICE_SEEK_PENALTY_DESCRIPTOR)};
-    if (::DeviceIoControl(handle, IOCTL_STORAGE_QUERY_PROPERTY,
-                          &queryParameters, sizeof(queryParameters),
-                          &seekPenaltyDescriptor, sizeof(seekPenaltyDescriptor),
-                          &bytesRead, nullptr)) {
-      // It is possible that the disk has TrimEnabled, but also
-      // IncursSeekPenalty; In this case, this is an HDD
-      if (seekPenaltyDescriptor.IncursSeekPenalty) {
-        isSSD = false;
-      }
-    }
-  }
-
-  // Some HDDs are including product ID info in the vendor field. Since PNP
-  // IDs include vendor info and product ID concatenated together, we'll do
-  // that here and interpret the result as a unique ID for the HDD model.
-  if (deviceOutput->VendorIdOffset) {
-    info.model =
-        reinterpret_cast<char*>(deviceOutput) + deviceOutput->VendorIdOffset;
-  }
-  if (deviceOutput->ProductIdOffset) {
-    info.model +=
-        reinterpret_cast<char*>(deviceOutput) + deviceOutput->ProductIdOffset;
-  }
-  info.model.CompressWhitespace();
-  if (deviceOutput->ProductRevisionOffset) {
-    info.revision = reinterpret_cast<char*>(deviceOutput) +
-                    deviceOutput->ProductRevisionOffset;
-    info.revision.CompressWhitespace();
-  }
-  info.isSSD = isSSD;
-  free(deviceOutput);
-  return NS_OK;
-}
-
-static nsresult CollectDiskInfo(nsIFile* greDir, nsIFile* winDir,
-                                nsIFile* profDir, DiskInfo& info) {
-  nsresult rv = GetFolderDiskInfo(greDir, info.binary);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-  rv = GetFolderDiskInfo(winDir, info.system);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-  return GetFolderDiskInfo(profDir, info.profile);
-}
-
-static nsresult CollectOSInfo(OSInfo& info) {
-  HKEY installYearHKey;
-  LONG status = RegOpenKeyExW(
-      HKEY_LOCAL_MACHINE, L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion", 0,
-      KEY_READ | KEY_WOW64_64KEY, &installYearHKey);
-
-  if (status != ERROR_SUCCESS) {
-    return NS_ERROR_UNEXPECTED;
-  }
-
-  nsAutoRegKey installYearKey(installYearHKey);
-
-  DWORD type = 0;
-  time_t raw_time = 0;
-  DWORD time_size = sizeof(time_t);
-
-  status = RegQueryValueExW(installYearHKey, L"InstallDate", nullptr, &type,
-                            (LPBYTE)&raw_time, &time_size);
-
-  if (status != ERROR_SUCCESS) {
-    return NS_ERROR_UNEXPECTED;
-  }
-
-  if (type != REG_DWORD) {
-    return NS_ERROR_UNEXPECTED;
-  }
-
-  tm time;
-  if (localtime_s(&time, &raw_time) != 0) {
-    return NS_ERROR_UNEXPECTED;
-  }
-
-  info.installYear = 1900UL + time.tm_year;
-
-  nsAutoServiceHandle scm(
-      OpenSCManager(nullptr, SERVICES_ACTIVE_DATABASE, SC_MANAGER_CONNECT));
-
-  if (!scm) {
-    return NS_ERROR_UNEXPECTED;
-  }
-
-  bool superfetchServiceRunning = false;
-
-  // Superfetch was introduced in Windows Vista as a service with the name
-  // SysMain. The service display name was also renamed to SysMain after Windows
-  // 10 build 1809.
-  nsAutoServiceHandle hService(OpenService(scm, L"SysMain", GENERIC_READ));
-
-  if (hService) {
-    SERVICE_STATUS superfetchStatus;
-    LPSERVICE_STATUS pSuperfetchStatus = &superfetchStatus;
-
-    if (!QueryServiceStatus(hService, pSuperfetchStatus)) {
-      return NS_ERROR_UNEXPECTED;
-    }
-
-    superfetchServiceRunning =
-        superfetchStatus.dwCurrentState == SERVICE_RUNNING;
-  }
-
-  // If the SysMain (Superfetch) service is available, but not configured using
-  // the defaults, then it's disabled for our purposes, since it's not going to
-  // be operating as expected.
-  bool superfetchUsingDefaultParams = true;
-  bool prefetchUsingDefaultParams = true;
-
-  static const WCHAR prefetchParamsKeyName[] =
-      L"SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory "
-      L"Management\\PrefetchParameters";
-  static const DWORD SUPERFETCH_DEFAULT_PARAM = 3;
-  static const DWORD PREFETCH_DEFAULT_PARAM = 3;
-
-  HKEY prefetchParamsHKey;
-
-  LONG prefetchParamsStatus =
-      RegOpenKeyExW(HKEY_LOCAL_MACHINE, prefetchParamsKeyName, 0,
-                    KEY_READ | KEY_WOW64_64KEY, &prefetchParamsHKey);
-
-  if (prefetchParamsStatus == ERROR_SUCCESS) {
-    DWORD valueSize = sizeof(DWORD);
-    DWORD superfetchValue = 0;
-    nsAutoRegKey prefetchParamsKey(prefetchParamsHKey);
-    LONG superfetchParamStatus = RegQueryValueExW(
-        prefetchParamsHKey, L"EnableSuperfetch", nullptr, &type,
-        reinterpret_cast<LPBYTE>(&superfetchValue), &valueSize);
-
-    // If the EnableSuperfetch registry key doesn't exist, then it's using the
-    // default configuration.
-    if (superfetchParamStatus == ERROR_SUCCESS &&
-        superfetchValue != SUPERFETCH_DEFAULT_PARAM) {
-      superfetchUsingDefaultParams = false;
-    }
-
-    DWORD prefetchValue = 0;
-
-    LONG prefetchParamStatus = RegQueryValueExW(
-        prefetchParamsHKey, L"EnablePrefetcher", nullptr, &type,
-        reinterpret_cast<LPBYTE>(&prefetchValue), &valueSize);
-
-    // If the EnablePrefetcher registry key doesn't exist, then we interpret
-    // that as the Prefetcher being disabled (since Prefetch behaviour when
-    // the key is not available appears to be undefined).
-    if (prefetchParamStatus != ERROR_SUCCESS ||
-        prefetchValue != PREFETCH_DEFAULT_PARAM) {
-      prefetchUsingDefaultParams = false;
-    }
-  }
-
-  info.hasSuperfetch = superfetchServiceRunning && superfetchUsingDefaultParams;
-  info.hasPrefetch = prefetchUsingDefaultParams;
-
-  return NS_OK;
-}
-
-nsresult CollectCountryCode(nsAString& aCountryCode) {
-  GEOID geoid = GetUserGeoID(GEOCLASS_NATION);
-  if (geoid == GEOID_NOT_AVAILABLE) {
-    return NS_ERROR_NOT_AVAILABLE;
-  }
-  // Get required length
-  int numChars = GetGeoInfoW(geoid, GEO_ISO2, nullptr, 0, 0);
-  if (!numChars) {
-    return NS_ERROR_FAILURE;
-  }
-  // Now get the string for real
-  aCountryCode.SetLength(numChars);
-  numChars =
-      GetGeoInfoW(geoid, GEO_ISO2, char16ptr_t(aCountryCode.BeginWriting()),
-                  aCountryCode.Length(), 0);
-  if (!numChars) {
-    return NS_ERROR_FAILURE;
-  }
-
-  // numChars includes null terminator
-  aCountryCode.Truncate(numChars - 1);
-  return NS_OK;
-}
-
-}  // namespace
-
-#  ifndef __MINGW32__
-
-static HRESULT EnumWSCProductList(
-    nsAString& aOutput, mozilla::NotNull<IWSCProductList*> aProdList) {
-  MOZ_ASSERT(aOutput.IsEmpty());
-
-  LONG count;
-  HRESULT hr = aProdList->get_Count(&count);
-  if (FAILED(hr)) {
-    return hr;
-  }
-
-  for (LONG index = 0; index < count; ++index) {
-    RefPtr<IWscProduct> product;
-    hr = aProdList->get_Item(index, getter_AddRefs(product));
-    if (FAILED(hr)) {
-      return hr;
-    }
-
-    WSC_SECURITY_PRODUCT_STATE state;
-    hr = product->get_ProductState(&state);
-    if (FAILED(hr)) {
-      return hr;
-    }
-
-    // We only care about products that are active
-    if (state == WSC_SECURITY_PRODUCT_STATE_OFF ||
-        state == WSC_SECURITY_PRODUCT_STATE_SNOOZED) {
-      continue;
-    }
-
-    _bstr_t bName;
-    hr = product->get_ProductName(bName.GetAddress());
-    if (FAILED(hr)) {
-      return hr;
-    }
-
-    if (!aOutput.IsEmpty()) {
-      aOutput.AppendLiteral(u";");
-    }
-
-    aOutput.Append((wchar_t*)bName, bName.length());
-  }
-
-  return S_OK;
-}
-
-static nsresult GetWindowsSecurityCenterInfo(nsAString& aAVInfo,
-                                             nsAString& aAntiSpyInfo,
-                                             nsAString& aFirewallInfo) {
-  aAVInfo.Truncate();
-  aAntiSpyInfo.Truncate();
-  aFirewallInfo.Truncate();
-
-  if (!XRE_IsParentProcess()) {
-    return NS_ERROR_NOT_AVAILABLE;
-  }
-
-  const CLSID clsid = __uuidof(WSCProductList);
-  const IID iid = __uuidof(IWSCProductList);
-
-  // NB: A separate instance of IWSCProductList is needed for each distinct
-  // security provider type; MSDN says that we cannot reuse the same object
-  // and call Initialize() to pave over the previous data.
-
-  WSC_SECURITY_PROVIDER providerTypes[] = {WSC_SECURITY_PROVIDER_ANTIVIRUS,
-                                           WSC_SECURITY_PROVIDER_ANTISPYWARE,
-                                           WSC_SECURITY_PROVIDER_FIREWALL};
-
-  // Each output must match the corresponding entry in providerTypes.
-  nsAString* outputs[] = {&aAVInfo, &aAntiSpyInfo, &aFirewallInfo};
-
-  static_assert(std::size(providerTypes) == std::size(outputs),
-                "Length of providerTypes and outputs arrays must match");
-
-  for (uint32_t index = 0; index < std::size(providerTypes); ++index) {
-    RefPtr<IWSCProductList> prodList;
-    HRESULT hr = ::CoCreateInstance(clsid, nullptr, CLSCTX_INPROC_SERVER, iid,
-                                    getter_AddRefs(prodList));
-    if (FAILED(hr)) {
-      return NS_ERROR_NOT_AVAILABLE;
-    }
-
-    hr = prodList->Initialize(providerTypes[index]);
-    if (FAILED(hr)) {
-      return NS_ERROR_UNEXPECTED;
-    }
-
-    hr = EnumWSCProductList(*outputs[index],
-                            mozilla::WrapNotNull(prodList.get()));
-    if (FAILED(hr)) {
-      return NS_ERROR_UNEXPECTED;
-    }
-  }
-
-  return NS_OK;
-}
-
-#  endif  // __MINGW32__
-
-#endif  // defined(XP_WIN)
-
-#ifdef XP_MACOSX
-static nsresult GetAppleModelId(nsAutoCString& aModelId) {
-  size_t numChars = 0;
-  size_t result = sysctlbyname("hw.model", nullptr, &numChars, nullptr, 0);
-  if (result != 0 || !numChars) {
-    return NS_ERROR_FAILURE;
-  }
-  aModelId.SetLength(numChars);
-  result =
-      sysctlbyname("hw.model", aModelId.BeginWriting(), &numChars, nullptr, 0);
-  if (result != 0) {
-    return NS_ERROR_FAILURE;
-  }
-  // numChars includes null terminator
-  aModelId.Truncate(numChars - 1);
-  return NS_OK;
-}
-
-static nsresult ProcessIsRosettaTranslated(bool& isRosetta) {
-#  if defined(__aarch64__)
-  // There is no need to call sysctlbyname() if we are running as arm64.
-  isRosetta = false;
-#  else
-  int ret = 0;
-  size_t size = sizeof(ret);
-  if (sysctlbyname("sysctl.proc_translated", &ret, &size, nullptr, 0) == -1) {
-    if (errno != ENOENT) {
-      fprintf(stderr, "Failed to check for translation environment\n");
-    }
-    isRosetta = false;
-  } else {
-    isRosetta = (ret == 1);
-  }
-#  endif
-  return NS_OK;
-}
-#endif
-
-#ifdef XP_WIN
-static nsresult GetWinModelId(nsAutoString& aModelId) {
-  nsCOMPtr<nsIWindowsRegKey> regKey =
-      do_GetService("@mozilla.org/windows-registry-key;1");
-  NS_ENSURE_TRUE(regKey, NS_ERROR_FAILURE);
-  const nsString regPath(
-      u"SYSTEM\\CurrentControlSet\\Control\\SystemInformation");
-  nsresult rv = regKey->Open(nsIWindowsRegKey::ROOT_KEY_LOCAL_MACHINE, regPath,
-                             nsIWindowsRegKey::ACCESS_READ);
-  NS_ENSURE_SUCCESS(rv, rv);
-  auto defer = mozilla::MakeScopeExit([&] { regKey->Close(); });
-  return regKey->ReadStringValue(u"SystemProductName"_ns, aModelId);
-}
-#endif
-
-#if defined(XP_LINUX)
 static nsresult GetLinuxProductName(nsAutoCString& aProductName) {
   std::ifstream input("/sys/devices/virtual/dmi/id/product_name");
   if (!input.is_open()) {
@@ -615,7 +108,6 @@ static nsresult GetLinuxProductSku(nsAutoCString& aProductSku) {
   aProductSku = line.c_str();
   return NS_OK;
 }
-#endif
 
 using namespace mozilla;
 
@@ -658,192 +150,6 @@ nsresult CollectProcessInfo(ProcessInfo& info) {
   int cacheSizeL2 = -1;
   int cacheSizeL3 = -1;
 
-#if defined(XP_WIN)
-  // IsWow64Process2 is only available on Windows 10+, so we have to dynamically
-  // check for its existence.
-  typedef BOOL(WINAPI * LPFN_IWP2)(HANDLE, USHORT*, USHORT*);
-  LPFN_IWP2 iwp2 = reinterpret_cast<LPFN_IWP2>(
-      GetProcAddress(GetModuleHandle(L"kernel32"), "IsWow64Process2"));
-  BOOL isWow64 = FALSE;
-  USHORT processMachine = IMAGE_FILE_MACHINE_UNKNOWN;
-  USHORT nativeMachine = IMAGE_FILE_MACHINE_UNKNOWN;
-  BOOL gotWow64Value;
-  if (iwp2) {
-    gotWow64Value = iwp2(GetCurrentProcess(), &processMachine, &nativeMachine);
-    if (gotWow64Value) {
-      isWow64 = (processMachine != IMAGE_FILE_MACHINE_UNKNOWN);
-    }
-  } else {
-    gotWow64Value = IsWow64Process(GetCurrentProcess(), &isWow64);
-    // The function only indicates a WOW64 environment if it's 32-bit x86
-    // running on x86-64, so emulate what IsWow64Process2 would have given.
-    if (gotWow64Value && isWow64) {
-      processMachine = IMAGE_FILE_MACHINE_I386;
-      nativeMachine = IMAGE_FILE_MACHINE_AMD64;
-    }
-  }
-  NS_WARNING_ASSERTION(gotWow64Value, "IsWow64Process failed");
-  if (gotWow64Value) {
-    // Set this always, even for the x86-on-arm64 case.
-    info.isWow64 = !!isWow64;
-    // Additional information if we're running x86-on-arm64
-    info.isWowARM64 = (processMachine == IMAGE_FILE_MACHINE_I386 &&
-                       nativeMachine == IMAGE_FILE_MACHINE_ARM64);
-  }
-
-  // S Mode
-
-#  ifndef __MINGW32__
-  // WindowsIntegrityPolicy is only available on newer versions
-  // of Windows 10, so there's no point in trying to check this
-  // on earlier versions. We know GetActivationFactory crashes on
-  // Windows 7 when trying to retrieve this class, and may also
-  // crash on very old versions of Windows 10.
-  if (IsWin10Sep2018UpdateOrLater()) {
-    ComPtr<IWindowsIntegrityPolicyStatics> wip;
-    HRESULT hr = GetActivationFactory(
-        HStringReference(
-            RuntimeClass_Windows_System_Profile_WindowsIntegrityPolicy)
-            .Get(),
-        &wip);
-    if (SUCCEEDED(hr)) {
-      // info.isWindowsSMode ends up true if Windows is in S mode, otherwise
-      // false
-      // https://docs.microsoft.com/en-us/uwp/api/windows.system.profile.windowsintegritypolicy.isenabled?view=winrt-22000
-      hr = wip->get_IsEnabled(&info.isWindowsSMode);
-      NS_WARNING_ASSERTION(SUCCEEDED(hr),
-                           "WindowsIntegrityPolicy.IsEnabled failed");
-    }
-  }
-#  endif  // __MINGW32__
-
-  // CPU speed
-  HKEY key;
-  static const WCHAR keyName[] =
-      L"HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0";
-
-  if (RegOpenKeyEx(HKEY_LOCAL_MACHINE, keyName, 0, KEY_QUERY_VALUE, &key) ==
-      ERROR_SUCCESS) {
-    DWORD data, len, vtype;
-    len = sizeof(data);
-
-    if (RegQueryValueEx(key, L"~Mhz", 0, 0, reinterpret_cast<LPBYTE>(&data),
-                        &len) == ERROR_SUCCESS) {
-      cpuSpeed = static_cast<int>(data);
-    }
-
-    // Limit to 64 double byte characters, should be plenty, but create
-    // a buffer one larger as the result may not be null terminated. If
-    // it is more than 64, we will not get the value.
-    wchar_t cpuVendorStr[64 + 1];
-    len = sizeof(cpuVendorStr) - 2;
-    if (RegQueryValueExW(key, L"VendorIdentifier", 0, &vtype,
-                         reinterpret_cast<LPBYTE>(cpuVendorStr),
-                         &len) == ERROR_SUCCESS &&
-        vtype == REG_SZ && len % 2 == 0 && len > 1) {
-      cpuVendorStr[len / 2] = 0;  // In case it isn't null terminated
-      CopyUTF16toUTF8(nsDependentString(cpuVendorStr), cpuVendor);
-    }
-
-    // Limit to 64 double byte characters, should be plenty, but create
-    // a buffer one larger as the result may not be null terminated. If
-    // it is more than 64, we will not get the value.
-    // The expected string size is 48 characters or less.
-    wchar_t cpuNameStr[64 + 1];
-    len = sizeof(cpuNameStr) - 2;
-    if (RegQueryValueExW(key, L"ProcessorNameString", 0, &vtype,
-                         reinterpret_cast<LPBYTE>(cpuNameStr),
-                         &len) == ERROR_SUCCESS &&
-        vtype == REG_SZ && len % 2 == 0 && len > 1) {
-      cpuNameStr[len / 2] = 0;  // In case it isn't null terminated
-      CopyUTF16toUTF8(nsDependentString(cpuNameStr), cpuName);
-    }
-
-    RegCloseKey(key);
-  }
-
-  // Other CPU attributes:
-  SYSTEM_INFO si;
-  GetNativeSystemInfo(&si);
-  logicalCPUs = si.dwNumberOfProcessors;
-  GetProcessorInformation(&physicalCPUs, &cacheSizeL2, &cacheSizeL3);
-  if (physicalCPUs <= 0) {
-    physicalCPUs = logicalCPUs;
-  }
-  cpuFamily = si.wProcessorLevel;
-  cpuModel = si.wProcessorRevision >> 8;
-  cpuStepping = si.wProcessorRevision & 0xFF;
-#elif defined(XP_MACOSX)
-  // CPU speed
-  uint64_t sysctlValue64 = 0;
-  uint32_t sysctlValue32 = 0;
-  size_t len = 0;
-  len = sizeof(sysctlValue64);
-  if (!sysctlbyname("hw.cpufrequency_max", &sysctlValue64, &len, nullptr, 0)) {
-    cpuSpeed = static_cast<int>(sysctlValue64 / 1000000);
-  }
-  MOZ_ASSERT(sizeof(sysctlValue64) == len);
-
-  len = sizeof(sysctlValue32);
-  if (!sysctlbyname("hw.physicalcpu_max", &sysctlValue32, &len, nullptr, 0)) {
-    physicalCPUs = static_cast<int>(sysctlValue32);
-  }
-  MOZ_ASSERT(sizeof(sysctlValue32) == len);
-
-  len = sizeof(sysctlValue32);
-  if (!sysctlbyname("hw.logicalcpu_max", &sysctlValue32, &len, nullptr, 0)) {
-    logicalCPUs = static_cast<int>(sysctlValue32);
-  }
-  MOZ_ASSERT(sizeof(sysctlValue32) == len);
-
-  len = sizeof(sysctlValue64);
-  if (!sysctlbyname("hw.l2cachesize", &sysctlValue64, &len, nullptr, 0)) {
-    cacheSizeL2 = static_cast<int>(sysctlValue64 / 1024);
-  }
-  MOZ_ASSERT(sizeof(sysctlValue64) == len);
-
-  len = sizeof(sysctlValue64);
-  if (!sysctlbyname("hw.l3cachesize", &sysctlValue64, &len, nullptr, 0)) {
-    cacheSizeL3 = static_cast<int>(sysctlValue64 / 1024);
-  }
-  MOZ_ASSERT(sizeof(sysctlValue64) == len);
-
-  if (!sysctlbyname("machdep.cpu.vendor", nullptr, &len, nullptr, 0)) {
-    char* cpuVendorStr = new char[len];
-    if (!sysctlbyname("machdep.cpu.vendor", cpuVendorStr, &len, nullptr, 0)) {
-      cpuVendor = cpuVendorStr;
-    }
-    delete[] cpuVendorStr;
-  }
-
-  if (!sysctlbyname("machdep.cpu.brand_string", nullptr, &len, nullptr, 0)) {
-    char* cpuNameStr = new char[len];
-    if (!sysctlbyname("machdep.cpu.brand_string", cpuNameStr, &len, nullptr,
-                      0)) {
-      cpuName = cpuNameStr;
-    }
-    delete[] cpuNameStr;
-  }
-
-  len = sizeof(sysctlValue32);
-  if (!sysctlbyname("machdep.cpu.family", &sysctlValue32, &len, nullptr, 0)) {
-    cpuFamily = static_cast<int>(sysctlValue32);
-  }
-  MOZ_ASSERT(sizeof(sysctlValue32) == len);
-
-  len = sizeof(sysctlValue32);
-  if (!sysctlbyname("machdep.cpu.model", &sysctlValue32, &len, nullptr, 0)) {
-    cpuModel = static_cast<int>(sysctlValue32);
-  }
-  MOZ_ASSERT(sizeof(sysctlValue32) == len);
-
-  len = sizeof(sysctlValue32);
-  if (!sysctlbyname("machdep.cpu.stepping", &sysctlValue32, &len, nullptr, 0)) {
-    cpuStepping = static_cast<int>(sysctlValue32);
-  }
-  MOZ_ASSERT(sizeof(sysctlValue32) == len);
-
-#elif defined(XP_LINUX)
   // Get vendor, family, model, stepping, physical cores
   // from /proc/cpuinfo file
   {
@@ -1175,7 +481,7 @@ nsresult CollectProcessInfo(ProcessInfo& info) {
         }
       }
     }
-#  else
+#else
     // cpuVendor from "vendor_id"
     cpuVendor.Assign(keyValuePairs["vendor_id"_ns]);
 
@@ -1326,12 +632,6 @@ nsresult CollectProcessInfo(ProcessInfo& info) {
     return cores;
   }();
 
-#else
-  info.cpuCount = PR_GetNumberOfProcessors();
-  if (XRE_IsParentProcess()) {
-    glean::system_cpu::logical_cores.Set(info.cpuCount);
-  }
-#endif
   if (const Maybe<hal::HeterogeneousCpuInfo>& hetCpuInfo =
           hal::GetHeterogeneousCpuInfo()) {
     info.cpuPCount = int32_t(hetCpuInfo->mBigCpus.Count());
@@ -1426,7 +726,6 @@ BOOL WINAPI IsUserCetAvailableInEnvironment(_In_ DWORD UserCetEnvironment);
 #  define USER_CET_ENVIRONMENT_WIN32_PROCESS 0x00000000
 #endif
 
-#if defined(XP_LINUX) && !defined(ANDROID)
 static constexpr char kGlibcxxPrefix[] = "GLIBCXX_";
 static constexpr size_t kGlibcxxPrefixLen = sizeof(kGlibcxxPrefix) - 1;
 
@@ -1524,7 +823,6 @@ static bool GetLibStdCxxVersion(nsCString& aVersion) {
   dl_iterate_phdr(LibStdCxxVersionCallback, &aVersion);
   return !aVersion.IsEmpty();
 }
-#endif
 
 nsresult nsSystemInfo::Init() {
   // check that it is called from the main thread on all platforms.
@@ -1570,14 +868,6 @@ nsresult nsSystemInfo::Init() {
 
   uint64_t virtualMem = 0;
 
-#if defined(XP_WIN)
-  // Virtual memory:
-  MEMORYSTATUSEX memStat;
-  memStat.dwLength = sizeof(memStat);
-  if (GlobalMemoryStatusEx(&memStat)) {
-    virtualMem = memStat.ullTotalVirtual;
-  }
-#endif
   if (virtualMem) SetUint64Property(u"virtualmemsize"_ns, virtualMem);
 
   for (auto cpuPropItem : cpuPropItems) {
@@ -1588,112 +878,10 @@ nsresult nsSystemInfo::Init() {
     }
   }
 
-#ifdef XP_WIN
-  bool isMinGW =
-#  ifdef __MINGW32__
-      true;
-#  else
-      false;
-#  endif
-  rv = SetPropertyAsBool(u"isMinGW"_ns, !!isMinGW);
-  if (NS_WARN_IF(NS_FAILED(rv))) {
-    return rv;
-  }
 
-  boolean hasPackageIdentity = widget::WinUtils::HasPackageIdentity();
 
-  rv = SetPropertyAsBool(u"hasWinPackageId"_ns, hasPackageIdentity);
-  if (NS_WARN_IF(NS_FAILED(rv))) {
-    return rv;
-  }
 
-  rv = SetPropertyAsAString(u"winPackageFamilyName"_ns,
-                            widget::WinUtils::GetPackageFamilyName());
-  if (NS_WARN_IF(NS_FAILED(rv))) {
-    return rv;
-  }
 
-  rv = SetPropertyAsBool(u"isPackagedApp"_ns, hasPackageIdentity);
-  if (NS_WARN_IF(NS_FAILED(rv))) {
-    return rv;
-  }
-
-#  ifndef __MINGW32__
-  nsAutoString avInfo, antiSpyInfo, firewallInfo;
-  if (NS_SUCCEEDED(
-          GetWindowsSecurityCenterInfo(avInfo, antiSpyInfo, firewallInfo))) {
-    if (!avInfo.IsEmpty()) {
-      rv = SetPropertyAsAString(u"registeredAntiVirus"_ns, avInfo);
-      if (NS_WARN_IF(NS_FAILED(rv))) {
-        return rv;
-      }
-    }
-
-    if (!antiSpyInfo.IsEmpty()) {
-      rv = SetPropertyAsAString(u"registeredAntiSpyware"_ns, antiSpyInfo);
-      if (NS_WARN_IF(NS_FAILED(rv))) {
-        return rv;
-      }
-    }
-
-    if (!firewallInfo.IsEmpty()) {
-      rv = SetPropertyAsAString(u"registeredFirewall"_ns, firewallInfo);
-      if (NS_WARN_IF(NS_FAILED(rv))) {
-        return rv;
-      }
-    }
-  }
-#  endif  // __MINGW32__
-
-  mozilla::DynamicallyLinkedFunctionPtr<
-      decltype(&IsUserCetAvailableInEnvironment)>
-      isUserCetAvailable(L"api-ms-win-core-sysinfo-l1-2-6.dll",
-                         "IsUserCetAvailableInEnvironment");
-  bool hasUserCET = isUserCetAvailable &&
-                    isUserCetAvailable(USER_CET_ENVIRONMENT_WIN32_PROCESS);
-  rv = SetPropertyAsBool(u"hasUserCET"_ns, hasUserCET);
-  if (NS_WARN_IF(NS_FAILED(rv))) {
-    return rv;
-  }
-
-#endif
-
-#if defined(XP_WIN) || defined(ANDROID)
-  // TODO(krosylight): Enable this on other platforms too when implemented
-  if (XRE_IsParentProcess()) {
-    auto kinds = static_cast<LookAndFeel::PointingDeviceKinds>(
-        LookAndFeel::GetInt(LookAndFeel::IntID::PointingDeviceKinds, 0));
-    MOZ_TRY(SetPropertyAsBool(
-        u"hasMouse"_ns, !!(kinds & LookAndFeel::PointingDeviceKinds::Mouse)));
-    MOZ_TRY(SetPropertyAsBool(
-        u"hasTouch"_ns, !!(kinds & LookAndFeel::PointingDeviceKinds::Touch)));
-    MOZ_TRY(SetPropertyAsBool(
-        u"hasPen"_ns, !!(kinds & LookAndFeel::PointingDeviceKinds::Pen)));
-  }
-#endif
-
-#if defined(XP_MACOSX)
-  nsAutoCString modelId;
-  if (NS_SUCCEEDED(GetAppleModelId(modelId))) {
-    rv = SetPropertyAsACString(u"appleModelId"_ns, modelId);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
-  bool isRosetta;
-  if (NS_SUCCEEDED(ProcessIsRosettaTranslated(isRosetta))) {
-    rv = SetPropertyAsBool(u"rosettaStatus"_ns, isRosetta);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
-#endif
-
-#if defined(XP_WIN)
-  nsAutoString modelId;
-  if (NS_SUCCEEDED(GetWinModelId(modelId))) {
-    rv = SetPropertyAsAString(u"winModelId"_ns, modelId);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
-#endif
-
-#if defined(XP_LINUX)
   nsAutoCString productName;
   if (NS_SUCCEEDED(GetLinuxProductName(productName))) {
     rv = SetPropertyAsACString(u"linuxProductName"_ns, productName);
@@ -1705,7 +893,6 @@ nsresult nsSystemInfo::Init() {
     rv = SetPropertyAsACString(u"linuxProductSku"_ns, productSku);
     NS_ENSURE_SUCCESS(rv, rv);
   }
-#endif
 
   {
     nsAutoCString themeInfo;
@@ -1713,7 +900,6 @@ nsresult nsSystemInfo::Init() {
     MOZ_TRY(SetPropertyAsACString(u"osThemeInfo"_ns, themeInfo));
   }
 
-#if defined(MOZ_WIDGET_GTK)
   // This must be done here because NSPR can only separate OS's when compiled,
   // not libraries. 64 bytes is going to be well enough for "GTK " followed by 3
   // integers separated with dots.
@@ -1762,15 +948,8 @@ nsresult nsSystemInfo::Init() {
   if (NS_WARN_IF(NS_FAILED(rv))) {
     return rv;
   }
-#endif
 
-#ifdef MOZ_WIDGET_ANDROID
-  AndroidSystemInfo info;
-  GetAndroidSystemInfo(&info);
-  SetupAndroidInfo(info);
-#endif
 
-#if defined(XP_LINUX) && !defined(ANDROID)
   nsCString dist, desc, release, codename;
   if (widget::lsb::GetLSBRelease(dist, desc, release, codename)) {
     SetPropertyAsACString(u"distro"_ns, dist);
@@ -1784,7 +963,6 @@ nsresult nsSystemInfo::Init() {
         GetLibStdCxxVersion(libstdcxxVersion) ? libstdcxxVersion
                                               : nsDependentCString("unknown"));
   }
-#endif
 
 #if defined(XP_LINUX) && defined(MOZ_SANDBOX)
   SandboxInfo sandInfo = SandboxInfo::Get();
@@ -1810,79 +988,6 @@ nsresult nsSystemInfo::Init() {
   return NS_OK;
 }
 
-#ifdef MOZ_WIDGET_ANDROID
-// Prerelease versions of Android use a letter instead of version numbers.
-// Unfortunately this breaks websites due to the user agent.
-// Chrome works around this by hardcoding an Android version when a
-// numeric version can't be obtained. We're doing the same.
-// This version will need to be updated whenever there is a new official
-// Android release. Search for "kDefaultAndroidMajorVersion" in:
-// https://source.chromium.org/chromium/chromium/src/+/master:base/system/sys_info_android.cc
-#  define DEFAULT_ANDROID_VERSION u"10.0.99"
-
-/* static */
-void nsSystemInfo::GetAndroidSystemInfo(AndroidSystemInfo* aInfo) {
-  if (!jni::IsAvailable()) {
-    // called from xpcshell etc.
-    aInfo->sdk_version() = 0;
-    return;
-  }
-
-  jni::String::LocalRef model = java::sdk::Build::MODEL();
-  aInfo->device() = model->ToString();
-
-  jni::String::LocalRef manufacturer =
-      mozilla::java::sdk::Build::MANUFACTURER();
-  aInfo->manufacturer() = manufacturer->ToString();
-
-  jni::String::LocalRef hardware = java::sdk::Build::HARDWARE();
-  aInfo->hardware() = hardware->ToString();
-
-  jni::String::LocalRef release = java::sdk::Build::VERSION::RELEASE();
-  nsString str(release->ToString());
-  int major_version;
-  int minor_version;
-  int bugfix_version;
-  int num_read = sscanf(NS_ConvertUTF16toUTF8(str).get(), "%d.%d.%d",
-                        &major_version, &minor_version, &bugfix_version);
-  if (num_read == 0) {
-    aInfo->release_version() = nsLiteralString(DEFAULT_ANDROID_VERSION);
-  } else {
-    aInfo->release_version() = str;
-  }
-
-  aInfo->sdk_version() = jni::GetAPIVersion();
-  aInfo->isTablet() = java::GeckoAppShell::IsTablet();
-}
-
-void nsSystemInfo::SetupAndroidInfo(const AndroidSystemInfo& aInfo) {
-  if (!aInfo.device().IsEmpty()) {
-    SetPropertyAsAString(u"device"_ns, aInfo.device());
-  }
-  if (!aInfo.manufacturer().IsEmpty()) {
-    SetPropertyAsAString(u"manufacturer"_ns, aInfo.manufacturer());
-  }
-  if (!aInfo.release_version().IsEmpty()) {
-    SetPropertyAsAString(u"release_version"_ns, aInfo.release_version());
-  }
-  SetPropertyAsBool(u"tablet"_ns, aInfo.isTablet());
-  // NSPR "version" is the kernel version. For Android we want the Android
-  // version. Rename SDK version to version and put the kernel version into
-  // kernel_version.
-  nsAutoString str;
-  nsresult rv = GetPropertyAsAString(u"version"_ns, str);
-  if (NS_SUCCEEDED(rv)) {
-    SetPropertyAsAString(u"kernel_version"_ns, str);
-  }
-  // When JNI is not available (eg. in xpcshell tests), sdk_version is 0.
-  if (aInfo.sdk_version() != 0) {
-    if (!aInfo.hardware().IsEmpty()) {
-      SetPropertyAsAString(u"hardware"_ns, aInfo.hardware());
-    }
-    SetPropertyAsInt32(u"version"_ns, aInfo.sdk_version());
-  }
-}
-#endif  // MOZ_WIDGET_ANDROID
 
 void nsSystemInfo::SetInt32Property(const nsAString& aPropertyName,
                                     const int32_t aValue) {
@@ -1919,81 +1024,10 @@ void nsSystemInfo::SetUint64Property(const nsAString& aPropertyName,
   }
 }
 
-#ifdef XP_WIN
-
-static bool GetJSObjForDiskInfo(JSContext* aCx, JS::Handle<JSObject*> aParent,
-                                const FolderDiskInfo& info,
-                                const char* propName) {
-  JS::Rooted<JSObject*> jsInfo(aCx, JS_NewPlainObject(aCx));
-  if (!jsInfo) {
-    return false;
-  }
-
-  JSString* strModel =
-      JS_NewStringCopyN(aCx, info.model.get(), info.model.Length());
-  if (!strModel) {
-    return false;
-  }
-  JS::Rooted<JS::Value> valModel(aCx, JS::StringValue(strModel));
-  if (!JS_SetProperty(aCx, jsInfo, "model", valModel)) {
-    return false;
-  }
-
-  JSString* strRevision =
-      JS_NewStringCopyN(aCx, info.revision.get(), info.revision.Length());
-  if (!strRevision) {
-    return false;
-  }
-  JS::Rooted<JS::Value> valRevision(aCx, JS::StringValue(strRevision));
-  if (!JS_SetProperty(aCx, jsInfo, "revision", valRevision)) {
-    return false;
-  }
-
-  JSString* strSSD = JS_NewStringCopyZ(aCx, info.isSSD ? "SSD" : "HDD");
-  if (!strSSD) {
-    return false;
-  }
-  JS::Rooted<JS::Value> valSSD(aCx, JS::StringValue(strSSD));
-  if (!JS_SetProperty(aCx, jsInfo, "type", valSSD)) {
-    return false;
-  }
-
-  JS::Rooted<JS::Value> val(aCx, JS::ObjectValue(*jsInfo));
-  return JS_SetProperty(aCx, aParent, propName, val);
-}
-
-JSObject* GetJSObjForOSInfo(JSContext* aCx, const OSInfo& info) {
-  JS::Rooted<JSObject*> jsInfo(aCx, JS_NewPlainObject(aCx));
-
-  JS::Rooted<JS::Value> valInstallYear(aCx, JS::Int32Value(info.installYear));
-  JS_SetProperty(aCx, jsInfo, "installYear", valInstallYear);
-
-  JS::Rooted<JS::Value> valHasSuperfetch(aCx,
-                                         JS::BooleanValue(info.hasSuperfetch));
-  JS_SetProperty(aCx, jsInfo, "hasSuperfetch", valHasSuperfetch);
-
-  JS::Rooted<JS::Value> valHasPrefetch(aCx, JS::BooleanValue(info.hasPrefetch));
-  JS_SetProperty(aCx, jsInfo, "hasPrefetch", valHasPrefetch);
-
-  return jsInfo;
-}
-
-#endif
 
 JSObject* GetJSObjForProcessInfo(JSContext* aCx, const ProcessInfo& info) {
   JS::Rooted<JSObject*> jsInfo(aCx, JS_NewPlainObject(aCx));
 
-#if defined(XP_WIN)
-  JS::Rooted<JS::Value> valisWow64(aCx, JS::BooleanValue(info.isWow64));
-  JS_SetProperty(aCx, jsInfo, "isWow64", valisWow64);
-
-  JS::Rooted<JS::Value> valisWowARM64(aCx, JS::BooleanValue(info.isWowARM64));
-  JS_SetProperty(aCx, jsInfo, "isWowARM64", valisWowARM64);
-
-  JS::Rooted<JS::Value> valisWindowsSMode(
-      aCx, JS::BooleanValue(info.isWindowsSMode));
-  JS_SetProperty(aCx, jsInfo, "isWindowsSMode", valisWindowsSMode);
-#endif
 
   JS::Rooted<JS::Value> valCountInfo(aCx, JS::Int32Value(info.cpuCount));
   JS_SetProperty(aCx, jsInfo, "count", valCountInfo);
@@ -2060,61 +1094,6 @@ nsSystemInfo::GetOsInfo(JSContext* aCx, Promise** aResult) {
   if (!XRE_IsParentProcess()) {
     return NS_ERROR_FAILURE;
   }
-#if defined(XP_WIN)
-  nsIGlobalObject* global = xpc::CurrentNativeGlobal(aCx);
-  if (NS_WARN_IF(!global)) {
-    return NS_ERROR_FAILURE;
-  }
-
-  ErrorResult erv;
-  RefPtr<Promise> promise = Promise::Create(global, erv);
-  if (NS_WARN_IF(erv.Failed())) {
-    return erv.StealNSResult();
-  }
-
-  if (!mOSInfoPromise) {
-    RefPtr<nsISerialEventTarget> backgroundET = GetBackgroundTarget();
-
-    mOSInfoPromise = InvokeAsync(backgroundET, __func__, []() {
-      OSInfo info;
-      nsresult rv = CollectOSInfo(info);
-      if (NS_SUCCEEDED(rv)) {
-        return OSInfoPromise::CreateAndResolve(info, __func__);
-      }
-      return OSInfoPromise::CreateAndReject(rv, __func__);
-    });
-  };
-
-  auto requestHolder =
-      MakeRefPtr<dom::DOMMozPromiseRequestHolder<OSInfoPromise>>(global);
-
-  // Chain the new promise to the extant mozpromise
-  RefPtr<Promise> capturedPromise = promise;
-  mOSInfoPromise
-      ->Then(
-          GetMainThreadSerialEventTarget(), __func__,
-          [requestHolder, capturedPromise](const OSInfo& info) {
-            requestHolder->Complete();
-            AutoJSAPI jsapi;
-            if (NS_WARN_IF(!jsapi.Init(capturedPromise->GetGlobalObject()))) {
-              capturedPromise->MaybeReject(NS_ERROR_UNEXPECTED);
-              return;
-            }
-            JSContext* cx = jsapi.cx();
-            JS::Rooted<JS::Value> val(
-                cx, JS::ObjectValue(*GetJSObjForOSInfo(cx, info)));
-            capturedPromise->MaybeResolve(val);
-          },
-          [requestHolder, capturedPromise](const nsresult rv) {
-            requestHolder->Complete();
-            // Resolve with null when installYear is not available from the
-            // system
-            capturedPromise->MaybeResolve(JS::NullHandleValue);
-          })
-      ->Track(*requestHolder);
-
-  promise.forget(aResult);
-#endif
   return NS_OK;
 }
 
@@ -2125,93 +1104,6 @@ nsSystemInfo::GetDiskInfo(JSContext* aCx, Promise** aResult) {
   if (!XRE_IsParentProcess()) {
     return NS_ERROR_FAILURE;
   }
-#ifdef XP_WIN
-  nsIGlobalObject* global = xpc::CurrentNativeGlobal(aCx);
-  if (NS_WARN_IF(!global)) {
-    return NS_ERROR_FAILURE;
-  }
-  ErrorResult erv;
-  RefPtr<Promise> promise = Promise::Create(global, erv);
-  if (NS_WARN_IF(erv.Failed())) {
-    return erv.StealNSResult();
-  }
-
-  if (!mDiskInfoPromise) {
-    RefPtr<nsISerialEventTarget> backgroundET = GetBackgroundTarget();
-    nsCOMPtr<nsIFile> greDir;
-    nsCOMPtr<nsIFile> winDir;
-    nsCOMPtr<nsIFile> profDir;
-    nsresult rv = NS_GetSpecialDirectory(NS_GRE_DIR, getter_AddRefs(greDir));
-    if (NS_FAILED(rv)) {
-      return rv;
-    }
-    rv = NS_GetSpecialDirectory(NS_WIN_WINDOWS_DIR, getter_AddRefs(winDir));
-    if (NS_FAILED(rv)) {
-      return rv;
-    }
-    rv = NS_GetSpecialDirectory(NS_APP_USER_PROFILE_50_DIR,
-                                getter_AddRefs(profDir));
-    if (NS_FAILED(rv)) {
-      return rv;
-    }
-
-    mDiskInfoPromise =
-        InvokeAsync(backgroundET, __func__, [greDir, winDir, profDir]() {
-          DiskInfo info;
-          nsresult rv = CollectDiskInfo(greDir, winDir, profDir, info);
-          if (NS_SUCCEEDED(rv)) {
-            return DiskInfoPromise::CreateAndResolve(info, __func__);
-          }
-          return DiskInfoPromise::CreateAndReject(rv, __func__);
-        });
-  }
-
-  auto requestHolder =
-      MakeRefPtr<dom::DOMMozPromiseRequestHolder<DiskInfoPromise>>(global);
-
-  // Chain the new promise to the extant mozpromise.
-  RefPtr<Promise> capturedPromise = promise;
-  mDiskInfoPromise
-      ->Then(
-          GetMainThreadSerialEventTarget(), __func__,
-          [requestHolder, capturedPromise,
-           self = RefPtr{this}](const DiskInfo& info) {
-            requestHolder->Complete();
-            AutoJSAPI jsapi;
-            if (NS_WARN_IF(!jsapi.Init(capturedPromise->GetGlobalObject()))) {
-              capturedPromise->MaybeReject(NS_ERROR_UNEXPECTED);
-              return;
-            }
-            JSContext* cx = jsapi.cx();
-            JS::Rooted<JSObject*> jsInfo(cx, JS_NewPlainObject(cx));
-            // Store data in the rv:
-            bool succeededSettingAllObjects =
-                jsInfo &&
-                GetJSObjForDiskInfo(cx, jsInfo, info.binary, "binary") &&
-                GetJSObjForDiskInfo(cx, jsInfo, info.profile, "profile") &&
-                GetJSObjForDiskInfo(cx, jsInfo, info.system, "system");
-            // The above can fail due to OOM
-            if (!succeededSettingAllObjects) {
-              JS_ClearPendingException(cx);
-              capturedPromise->MaybeReject(NS_ERROR_FAILURE);
-              return;
-            }
-
-            bool hasSSD =
-                info.binary.isSSD || info.system.isSSD || info.profile.isSSD;
-            self->SetPropertyAsBool(u"hasSSD"_ns, hasSSD);
-
-            JS::Rooted<JS::Value> val(cx, JS::ObjectValue(*jsInfo));
-            capturedPromise->MaybeResolve(val);
-          },
-          [requestHolder, capturedPromise](const nsresult rv) {
-            requestHolder->Complete();
-            capturedPromise->MaybeReject(rv);
-          })
-      ->Track(*requestHolder);
-
-  promise.forget(aResult);
-#endif
   return NS_OK;
 }
 
@@ -2225,68 +1117,6 @@ nsSystemInfo::GetCountryCode(JSContext* aCx, Promise** aResult) {
   if (!XRE_IsParentProcess()) {
     return NS_ERROR_FAILURE;
   }
-#if defined(XP_MACOSX) || defined(XP_WIN)
-  nsIGlobalObject* global = xpc::CurrentNativeGlobal(aCx);
-  if (NS_WARN_IF(!global)) {
-    return NS_ERROR_FAILURE;
-  }
-
-  ErrorResult erv;
-  RefPtr<Promise> promise = Promise::Create(global, erv);
-  if (NS_WARN_IF(erv.Failed())) {
-    return erv.StealNSResult();
-  }
-
-  if (!mCountryCodePromise) {
-    RefPtr<nsISerialEventTarget> backgroundET = GetBackgroundTarget();
-
-    mCountryCodePromise = InvokeAsync(backgroundET, __func__, []() {
-      nsAutoString countryCode;
-#  ifdef XP_MACOSX
-      nsresult rv = GetSelectedCityInfo(countryCode);
-#  endif
-#  ifdef XP_WIN
-      nsresult rv = CollectCountryCode(countryCode);
-#  endif
-
-      if (NS_SUCCEEDED(rv)) {
-        return CountryCodePromise::CreateAndResolve(countryCode, __func__);
-      }
-      return CountryCodePromise::CreateAndReject(rv, __func__);
-    });
-  }
-
-  auto requestHolder =
-      MakeRefPtr<dom::DOMMozPromiseRequestHolder<CountryCodePromise>>(global);
-
-  RefPtr<Promise> capturedPromise = promise;
-  mCountryCodePromise
-      ->Then(
-          GetMainThreadSerialEventTarget(), __func__,
-          [requestHolder, capturedPromise](const nsString& countryCode) {
-            requestHolder->Complete();
-            AutoJSAPI jsapi;
-            if (NS_WARN_IF(!jsapi.Init(capturedPromise->GetGlobalObject()))) {
-              capturedPromise->MaybeReject(NS_ERROR_UNEXPECTED);
-              return;
-            }
-            JSContext* cx = jsapi.cx();
-            JS::Rooted<JSString*> jsCountryCode(
-                cx, JS_NewUCStringCopyZ(cx, countryCode.get()));
-
-            JS::Rooted<JS::Value> val(cx, JS::StringValue(jsCountryCode));
-            capturedPromise->MaybeResolve(val);
-          },
-          [requestHolder, capturedPromise](const nsresult rv) {
-            requestHolder->Complete();
-            // Resolve with null when countryCode is not available from the
-            // system
-            capturedPromise->MaybeResolve(JS::NullHandleValue);
-          })
-      ->Track(*requestHolder);
-
-  promise.forget(aResult);
-#endif
   return NS_OK;
 }
 
@@ -2358,11 +1188,5 @@ nsSystemInfo::GetProcessInfo(JSContext* aCx, Promise** aResult) {
 
 NS_IMETHODIMP
 nsSystemInfo::IsWindows10BuildOrLater(uint32_t aBuildNumber, bool* aResult) {
-#ifdef XP_WIN
-  NS_ENSURE_ARG_POINTER(aResult);
-  *aResult = mozilla::IsWindows10BuildOrLater(aBuildNumber);
-  return NS_OK;
-#else
   return NS_ERROR_NOT_AVAILABLE;
-#endif
 }

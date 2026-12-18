@@ -244,19 +244,16 @@ impl Runner for FirefoxRunner {
         let stdout = self.stdout.unwrap_or_else(Stdio::inherit);
         let stderr = self.stderr.unwrap_or_else(Stdio::inherit);
 
-        let binary_path = platform::resolve_binary_path(&mut self.path);
-        let mut cmd = Command::new(binary_path);
+        let mut cmd = Command::new(&self.path);
         cmd.args(&self.args[..])
             .envs(&self.envs)
             .stdout(stdout)
             .stderr(stderr);
 
-        let mut seen_foreground = false;
         let mut seen_no_remote = false;
         let mut seen_profile = false;
         for arg in self.args.iter() {
             match arg.into() {
-                Arg::Foreground => seen_foreground = true,
                 Arg::NoRemote => seen_no_remote = true,
                 Arg::Profile | Arg::NamedProfile | Arg::ProfileManager => seen_profile = true,
                 Arg::Marionette
@@ -267,11 +264,6 @@ impl Runner for FirefoxRunner {
                 | Arg::RemoteAllowSystemAccess
                 | Arg::RemoteDebuggingPort => {}
             }
-        }
-        // -foreground is only supported on Mac, and shouldn't be passed
-        // to Firefox on other platforms (bug 1720502).
-        if cfg!(target_os = "macos") && !seen_foreground {
-            cmd.arg("-foreground");
         }
         if !seen_no_remote {
             cmd.arg("-no-remote");
@@ -291,197 +283,10 @@ impl Runner for FirefoxRunner {
     }
 }
 
-#[cfg(all(not(target_os = "macos"), unix))]
-pub mod platform {
-    use crate::path::find_binary;
-    use std::path::PathBuf;
-
-    pub fn resolve_binary_path(path: &mut PathBuf) -> &PathBuf {
-        path
+/// Searches the system path for `firefox`.
+pub fn firefox_default_path() -> Option<PathBuf> {
+    if std::env::var("SNAP_INSTANCE_NAME").is_ok_and(|name| !name.is_empty()) {
+        return Some(PathBuf::from("/snap/firefox/current/usr/lib/firefox/firefox"));
     }
-
-    fn running_as_snap() -> bool {
-        std::env::var("SNAP_INSTANCE_NAME")
-            .or_else(|_| {
-                // Compatibility for snapd <= 2.35
-                std::env::var("SNAP_NAME")
-            })
-            .map(|name| !name.is_empty())
-            .unwrap_or(false)
-    }
-
-    /// Searches the system path for `firefox`.
-    pub fn firefox_default_path() -> Option<PathBuf> {
-        if running_as_snap() {
-            return Some(PathBuf::from(
-                "/snap/firefox/current/usr/lib/firefox/firefox",
-            ));
-        }
-        find_binary("firefox")
-    }
-
-    pub fn arg_prefix_char(c: char) -> bool {
-        c == '-'
-    }
-}
-
-#[cfg(target_os = "macos")]
-pub mod platform {
-    use crate::path::{find_binary, is_app_bundle, is_binary};
-    use plist::Value;
-    use std::path::PathBuf;
-
-    /// Searches for the binary file inside the path passed as parameter.
-    /// If the binary is not found, the path remains unaltered.
-    /// Else, it gets updated by the new binary path.
-    pub fn resolve_binary_path(path: &mut PathBuf) -> &PathBuf {
-        if path.as_path().is_dir() {
-            let mut info_plist = path.clone();
-            info_plist.push("Contents");
-            info_plist.push("Info.plist");
-            if let Ok(plist) = Value::from_file(&info_plist) {
-                if let Some(dict) = plist.as_dictionary() {
-                    if let Some(Value::String(s)) = dict.get("CFBundleExecutable") {
-                        path.push("Contents");
-                        path.push("MacOS");
-                        path.push(s);
-                    }
-                }
-            }
-        }
-        path
-    }
-
-    /// Searches the system path for `firefox`, then looks for
-    /// `Applications/Firefox.app/Contents/MacOS/firefox` as well
-    /// as `Applications/Firefox Nightly.app/Contents/MacOS/firefox`
-    /// and `Applications/Firefox Developer Edition.app/Contents/MacOS/firefox`
-    /// under both `/` (system root) and the user home directory.
-    pub fn firefox_default_path() -> Option<PathBuf> {
-        if let Some(path) = find_binary("firefox") {
-            return Some(path);
-        }
-        let home = dirs::home_dir();
-        for &(prefix_home, trial_path) in [
-            (false, "/Applications/Firefox.app"),
-            (true, "Applications/Firefox.app"),
-            (false, "/Applications/Firefox Developer Edition.app"),
-            (true, "Applications/Firefox Developer Edition.app"),
-            (false, "/Applications/Firefox Nightly.app"),
-            (true, "Applications/Firefox Nightly.app"),
-        ]
-        .iter()
-        {
-            let path = match (home.as_ref(), prefix_home) {
-                (Some(home_dir), true) => home_dir.join(trial_path),
-                (None, true) => continue,
-                (_, false) => PathBuf::from(trial_path),
-            };
-
-            if is_binary(&path) || is_app_bundle(&path) {
-                return Some(path);
-            }
-        }
-
-        None
-    }
-
-    pub fn arg_prefix_char(c: char) -> bool {
-        c == '-'
-    }
-}
-
-#[cfg(target_os = "windows")]
-pub mod platform {
-    use crate::path::{find_binary, is_binary};
-    use std::io::Error;
-    use std::path::{Path, PathBuf};
-    use winreg::RegKey;
-    use winreg::enums::*;
-
-    pub fn resolve_binary_path(path: &mut PathBuf) -> &PathBuf {
-        path
-    }
-
-    /// Searches the Windows registry, then the system path for `firefox.exe`.
-    ///
-    /// It _does not_ currently check the `HKEY_CURRENT_USER` tree.
-    pub fn firefox_default_path() -> Option<PathBuf> {
-        if let Ok(Some(path)) = firefox_registry_path() {
-            if is_binary(&path) {
-                return Some(path);
-            }
-        };
-        find_binary("firefox.exe")
-    }
-
-    /// Other Gecko applications, such as Thunderbird, register themselves under
-    /// `HKLM\SOFTWARE\Mozilla` with the same `GeckoVer` as the Firefox build of
-    /// the same Gecko version, so matching on the version alone is not enough to
-    /// tell them apart. Firefox ships a `browser` application directory next to
-    /// the executable, which non-browser applications do not, and which keeps
-    /// Firefox forks discoverable.
-    fn is_browser_dir(path: &Path) -> bool {
-        path.parent()
-            .is_some_and(|install_dir| install_dir.join("browser").is_dir())
-    }
-
-    fn firefox_registry_path() -> Result<Option<PathBuf>, Error> {
-        let hklm = RegKey::predef(HKEY_LOCAL_MACHINE);
-        for subtree_key in ["SOFTWARE", "SOFTWARE\\WOW6432Node"].iter() {
-            let subtree = hklm.open_subkey_with_flags(subtree_key, KEY_READ)?;
-            let mozilla_org = match subtree.open_subkey_with_flags("mozilla.org\\Mozilla", KEY_READ)
-            {
-                Ok(val) => val,
-                Err(_) => continue,
-            };
-            let current_version: String = mozilla_org.get_value("CurrentVersion")?;
-            let mozilla = subtree.open_subkey_with_flags("Mozilla", KEY_READ)?;
-            for key_res in mozilla.enum_keys() {
-                let key = key_res?;
-                let section_data = mozilla.open_subkey_with_flags(&key, KEY_READ)?;
-                let version: Result<String, _> = section_data.get_value("GeckoVer");
-                if let Ok(ver) = version {
-                    if ver == current_version {
-                        let mut bin_key = key.to_owned();
-                        bin_key.push_str("\\bin");
-                        if let Ok(bin_subtree) = mozilla.open_subkey_with_flags(bin_key, KEY_READ) {
-                            let path_to_exe: Result<String, _> = bin_subtree.get_value("PathToExe");
-                            if let Ok(path_to_exe) = path_to_exe {
-                                let path = PathBuf::from(path_to_exe);
-                                if is_browser_dir(&path) && is_binary(&path) {
-                                    return Ok(Some(path));
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        Ok(None)
-    }
-
-    pub fn arg_prefix_char(c: char) -> bool {
-        c == '/' || c == '-'
-    }
-}
-
-#[cfg(not(any(unix, target_os = "windows")))]
-pub mod platform {
-    use std::path::PathBuf;
-
-    /// Returns an unaltered path for all operating systems other than macOS.
-    pub fn resolve_binary_path(path: &mut PathBuf) -> &PathBuf {
-        path
-    }
-
-    /// Returns `None` for all other operating systems than Linux, macOS, and
-    /// Windows.
-    pub fn firefox_default_path() -> Option<PathBuf> {
-        None
-    }
-
-    pub fn arg_prefix_char(c: char) -> bool {
-        c == '-'
-    }
+    crate::path::find_binary("firefox")
 }

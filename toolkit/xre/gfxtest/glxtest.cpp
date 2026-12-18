@@ -148,17 +148,10 @@ typedef struct _drmDevice {
 } drmDevice, *drmDevicePtr;
 
 // Open libGL and load needed symbols
-#if defined(__OpenBSD__) || defined(__NetBSD__)
-#  define LIBGL_FILENAME "libGL.so"
-#  define LIBGLES_FILENAME "libGLESv2.so"
-#  define LIBEGL_FILENAME "libEGL.so"
-#  define LIBDRM_FILENAME "libdrm.so"
-#else
 #  define LIBGL_FILENAME "libGL.so.1"
 #  define LIBGLES_FILENAME "libGLESv2.so.2"
 #  define LIBEGL_FILENAME "libEGL.so.1"
 #  define LIBDRM_FILENAME "libdrm.so.2"
-#endif
 
 #ifdef MOZ_X11
 static int x_error_handler(Display*, XErrorEvent* ev) {
@@ -795,7 +788,7 @@ void glx_probe() {
     if (dpy) {
 #  ifdef MOZ_ASAN
       XCloseDisplay(dpy);
-#  else
+#else
       // This XSync call wanted to be instead:
       //   XCloseDisplay(dpy);
       // but this can cause 1-minute stalls on certain setups using Nouveau, see

@@ -1,10 +1,6 @@
 /* This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
-const FXA_ENABLED_PREF = "identity.fxaccounts.enabled";
-const TOPIC_SELECTION_MODAL_LAST_DISPLAYED_PREF =
-  "browser.newtabpage.activity-stream.discoverystream.topicSelection.onboarding.lastDisplayed";
-const NOTIFICATION_INTERVAL_AFTER_TOPIC_MODAL_MS = 60000; // Assuming avoid notification up to 1 minute after newtab Topic Notification Modal
 
 // We use importESModule here instead of static import so that
 // the Karma test environment won't choke on this module. This
@@ -44,10 +40,6 @@ const { PlacesUtils } = ChromeUtils.importESModule(
 );
 
 // eslint-disable-next-line mozilla/use-static-import
-#ifdef MOZ_FIREFOX_RELAY
-const { FirefoxRelay, RELAY_PROFILE_CACHE_INTERVAL } =
-  ChromeUtils.importESModule("resource://gre/modules/FirefoxRelay.sys.mjs");
-#endif
 
 const lazy = {};
 
@@ -63,31 +55,17 @@ const WEB_PUSH_SUBSCRIPTION_COUNT_PREF =
   "messaging-system.activeWebPushSubscriptionCount";
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  AboutNewTabResourceMapping:
-    "resource:///modules/AboutNewTabResourceMapping.sys.mjs",
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
-  AgentPageDetector:
-    "moz-src:///browser/components/aiwindow/ui/modules/AgentPageDetector.sys.mjs",
-  AIWindow:
-    "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
+
   AboutNewTab: "resource:///modules/AboutNewTab.sys.mjs",
   AppProvidedConfigEngine:
     "moz-src:///toolkit/components/search/ConfigSearchEngine.sys.mjs",
-#ifdef MOZ_BROWSER_MESSAGING
-  ASRouter: "resource:///modules/asrouter/ASRouter.sys.mjs",
-#endif
-
-#ifdef MOZ_BROWSER_MESSAGING
-  ASRouterPreferences:
-    "resource:///modules/asrouter/ASRouterPreferences.sys.mjs",
-#endif
 
   AttributionCode:
     "moz-src:///browser/components/attribution/AttributionCode.sys.mjs",
-  AutoTabGroupingSuggestions:
-    "moz-src:///browser/components/aiwindow/ui/modules/AutoTabGroupingSuggestions.sys.mjs",
+
   BackupService: "moz-src:///browser/components/backup/BackupService.sys.mjs",
-  BrowserInitState: "moz-src:///browser/components/BrowserGlue.sys.mjs",
+
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   ClientEnvironmentBase:
     "resource://gre/modules/components-utils/ClientEnvironment.sys.mjs",
@@ -95,10 +73,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
   ExperimentAPI: "resource://nimbus/ExperimentAPI.sys.mjs",
   ExtensionUtils: "resource://gre/modules/ExtensionUtils.sys.mjs",
-#ifdef MOZ_BROWSER_MESSAGING
-  FeatureCalloutBroker:
-    "resource:///modules/asrouter/FeatureCalloutBroker.sys.mjs",
-#endif
 
   FormHistory: "resource://gre/modules/FormHistory.sys.mjs",
   HomePage: "resource:///modules/HomePage.sys.mjs",
@@ -118,16 +92,9 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
   TargetingContext: "resource://messaging-system/targeting/Targeting.sys.mjs",
   TabNotes: "moz-src:///browser/components/tabnotes/TabNotes.sys.mjs",
-  TaskbarTabs: "moz-src:///browser/components/taskbartabs/TaskbarTabs.sys.mjs",
+
   TelemetryEnvironment: "resource://gre/modules/TelemetryEnvironment.sys.mjs",
   TelemetrySession: "resource://gre/modules/TelemetrySession.sys.mjs",
-  LaunchOnLogin: "resource://gre/modules/LaunchOnLogin.sys.mjs",
-});
-
-ChromeUtils.defineLazyGetter(lazy, "fxAccounts", () => {
-  return ChromeUtils.importESModule(
-    "resource://gre/modules/FxAccounts.sys.mjs"
-  ).getFxAccountsSingleton();
 });
 
 ChromeUtils.defineLazyGetter(
@@ -141,52 +108,11 @@ ChromeUtils.defineLazyGetter(
 
 XPCOMUtils.defineLazyPreferenceGetter(
   lazy,
-  "cfrFeaturesUserPref",
-  "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features",
-  true
-);
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "cfrAddonsUserPref",
-  "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons",
-  true
-);
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "hasAccessedFxAPanel",
-  "identity.fxaccounts.toolbar.accessed",
-  false
-);
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "clientsDevicesDesktop",
-  "services.sync.clients.devices.desktop",
-  0
-);
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "clientsDevicesMobile",
-  "services.sync.clients.devices.mobile",
-  0
-);
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "syncNumClients",
-  "services.sync.numClients",
-  0
-);
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
   "devtoolsSelfXSSCount",
   "devtools.selfxss.count",
   0
 );
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "isFxAEnabled",
-  FXA_ENABLED_PREF,
-  true
-);
+
 XPCOMUtils.defineLazyPreferenceGetter(
   lazy,
   "isXPIInstallEnabled",
@@ -199,86 +125,37 @@ XPCOMUtils.defineLazyPreferenceGetter(
   "browser.migrate.interactions.bookmarks",
   false
 );
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "hasMigratedCSVPasswords",
-  "browser.migrate.interactions.csvpasswords",
-  false
-);
+
 XPCOMUtils.defineLazyPreferenceGetter(
   lazy,
   "hasMigratedHistory",
   "browser.migrate.interactions.history",
   false
 );
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "hasMigratedPasswords",
-  "browser.migrate.interactions.passwords",
-  false
-);
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "useEmbeddedMigrationWizard",
-  "browser.migrate.content-modal.about-welcome-behavior",
-  "default",
-  null,
-  behaviorString => {
-    return behaviorString === "embedded";
-  }
-);
+
 XPCOMUtils.defineLazyPreferenceGetter(
   lazy,
   "totalSearches",
   "browser.search.totalSearches",
   0
 );
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "newTabTopicModalLastSeen",
-  TOPIC_SELECTION_MODAL_LAST_DISPLAYED_PREF,
-  null,
-  lastSeenString => {
-    return Number.isInteger(parseInt(lastSeenString, 10))
-      ? parseInt(lastSeenString, 10)
-      : 0;
-  }
-);
+
 XPCOMUtils.defineLazyPreferenceGetter(
   lazy,
   "profilesCreated",
   "browser.profiles.created",
   false
 );
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "didHandleCampaignAction",
-  "trailhead.firstrun.didHandleCampaignAction",
-  false
-);
 
 XPCOMUtils.defineLazyServiceGetters(lazy, {
-  AUS: [
-    "@mozilla.org/updates/update-service;1",
-    Ci.nsIApplicationUpdateService,
-  ],
   BrowserHandler: ["@mozilla.org/browser/clh;1", Ci.nsIBrowserHandler],
-  ExternalProtocolService: [
-    "@mozilla.org/uriloader/external-protocol-service;1",
-    Ci.nsIExternalProtocolService,
-  ],
+
   ScreenManager: ["@mozilla.org/gfx/screenmanager;1", Ci.nsIScreenManager],
   TrackingDBService: [
     "@mozilla.org/tracking-db-service;1",
     Ci.nsITrackingDBService,
   ],
-  UpdateCheckSvc: [
-    "@mozilla.org/updates/update-checker;1",
-    Ci.nsIUpdateChecker,
-  ],
 });
-
-const FXA_USERNAME_PREF = "services.sync.username";
 
 const { activityStreamProvider: asProvider } = NewTabUtils;
 
@@ -294,18 +171,6 @@ const FRECENT_SITES_MIN_FRECENCY = PlacesUtils.history.pageFrecencyThreshold(
 
 const CACHE_EXPIRATION = 5 * 60 * 1000;
 const jexlEvaluationCache = new Map();
-
-function _extractMailDomainFromURI(uriTemplate) {
-  if (!uriTemplate) {
-    return null;
-  }
-  try {
-    return Services.io.newURI(uriTemplate).host;
-  } catch (e) {
-    // Ignore parse errors
-  }
-  return null;
-}
 
 /**
  * CachedTargetingGetter
@@ -339,89 +204,6 @@ export function CachedTargetingGetter(
   };
 }
 
-function CacheUnhandledCampaignAction() {
-  return {
-    _lastUpdated: 0,
-    _value: null,
-    expire() {
-      this._lastUpdated = 0;
-      this._value = null;
-    },
-    get() {
-      const now = Date.now();
-      // Don't get cached value until the action has been handled to ensure
-      // proper screen targeting in about:welcome
-      if (
-        now - this._lastUpdated >= FRECENT_SITES_UPDATE_INTERVAL ||
-        !lazy.didHandleCampaignAction
-      ) {
-        this._value = null;
-        if (!lazy.didHandleCampaignAction) {
-          const attributionData =
-            lazy.AttributionCode.getCachedAttributionData();
-          const ALLOWED_CAMPAIGN_ACTIONS = [
-            "PIN_AND_DEFAULT",
-            "PIN_FIREFOX_TO_TASKBAR",
-            "SET_DEFAULT_BROWSER",
-          ];
-          const campaign = attributionData?.campaign?.toUpperCase();
-          if (campaign && ALLOWED_CAMPAIGN_ACTIONS.includes(campaign)) {
-            this._value = campaign;
-          }
-        }
-        this._lastUpdated = now;
-      }
-      return this._value;
-    },
-  };
-}
-
-function CheckBrowserNeedsUpdate(
-  updateInterval = FRECENT_SITES_UPDATE_INTERVAL
-) {
-  const checker = {
-    _lastUpdated: 0,
-    _value: null,
-    // For testing. Avoid update check network call.
-    setUp(value) {
-      this._lastUpdated = Date.now();
-      this._value = value;
-    },
-    expire() {
-      this._lastUpdated = 0;
-      this._value = null;
-    },
-    async get() {
-      const now = Date.now();
-      if (
-        !AppConstants.MOZ_UPDATER ||
-        now - this._lastUpdated < updateInterval
-      ) {
-        return this._value;
-      }
-      if (!lazy.AUS.canCheckForUpdates) {
-        return false;
-      }
-      this._lastUpdated = now;
-      let check = lazy.UpdateCheckSvc.checkForUpdates(
-        lazy.UpdateCheckSvc.FOREGROUND_CHECK
-      );
-      let result = await check.result;
-      if (!result.succeeded) {
-        lazy.log.error(
-          "CheckBrowserNeedsUpdate failed :>> ",
-          result.request
-        );
-        return false;
-      }
-      checker._value = !!result.updates.length;
-      return checker._value;
-    },
-  };
-
-  return checker;
-}
-
 export const QueryCache = {
   expireAll() {
     Object.keys(this.queries).forEach(query => {
@@ -440,104 +222,25 @@ export const QueryCache = {
       includeFavicon: false,
     }),
     TotalBookmarksCount: new CachedTargetingGetter("getTotalBookmarksCount"),
-    CheckBrowserNeedsUpdate: new CheckBrowserNeedsUpdate(),
+
     RecentBookmarks: new CachedTargetingGetter("getRecentBookmarks"),
     UserMonthlyActivity: new CachedTargetingGetter("getUserMonthlyActivity"),
-    UnhandledCampaignAction: new CacheUnhandledCampaignAction(),
   },
   getters: {
-    doesAppNeedPin: new CachedTargetingGetter(
-      "doesAppNeedPin",
-      null,
-      FRECENT_SITES_UPDATE_INTERVAL,
-      ShellService
-    ),
-    doesAppNeedPrivatePin: new CachedTargetingGetter(
-      "doesAppNeedPin",
-      true,
-      FRECENT_SITES_UPDATE_INTERVAL,
-      ShellService
-    ),
-    doesAppNeedStartMenuPin: new CachedTargetingGetter(
-      "doesAppNeedStartMenuPin",
-      null,
-      FRECENT_SITES_UPDATE_INTERVAL,
-      ShellService
-    ),
     isDefaultBrowser: new CachedTargetingGetter(
       "isDefaultBrowserAsync",
       null,
       FRECENT_SITES_UPDATE_INTERVAL,
       ShellService
     ),
-    isOneClickSetDefaultEnabled: new CachedTargetingGetter(
-      "isOneClickSetDefaultEnabled",
-      null,
-      FRECENT_SITES_UPDATE_INTERVAL,
-      ShellService
-    ),
+
     currentThemes: new CachedTargetingGetter(
       "getAddonsByTypes",
       ["theme"],
       FRECENT_SITES_UPDATE_INTERVAL,
       lazy.AddonManager // eslint-disable-line mozilla/valid-lazy
     ),
-    isDefaultHTMLHandler: new CachedTargetingGetter(
-      "isDefaultHandlerFor",
-      [".html"],
-      FRECENT_SITES_UPDATE_INTERVAL,
-      ShellService
-    ),
-    isDefaultPDFHandler: new CachedTargetingGetter(
-      "isDefaultHandlerFor",
-      [".pdf"],
-      FRECENT_SITES_UPDATE_INTERVAL,
-      ShellService
-    ),
-    isDefaultMailtoHandler: new CachedTargetingGetter(
-      "isDefaultHandlerFor",
-      ["mailto"],
-      FRECENT_SITES_UPDATE_INTERVAL,
-      ShellService
-    ),
-    defaultPDFHandler: new CachedTargetingGetter(
-      "getDefaultPDFHandler",
-      null,
-      FRECENT_SITES_UPDATE_INTERVAL,
-      ShellService
-    ),
-    mailtoHandlerHost: new CachedTargetingGetter(
-      "getMailtoHandlerHost",
-      null,
-      FRECENT_SITES_UPDATE_INTERVAL,
-      {
-        getMailtoHandlerHost() {
-          if (AppConstants.platform !== "win") {
-            return null;
-          }
-          try {
-            const handlerInfo =
-              lazy.ExternalProtocolService.getProtocolHandlerInfo("mailto");
-            if (
-              handlerInfo.alwaysAskBeforeHandling ||
-              handlerInfo.preferredAction !== Ci.nsIHandlerInfo.useHelperApp ||
-              !(
-                handlerInfo.preferredApplicationHandler instanceof
-                Ci.nsIWebHandlerApp
-              )
-            ) {
-              return null;
-            }
-            return _extractMailDomainFromURI(
-              handlerInfo.preferredApplicationHandler.uriTemplate
-            );
-          } catch (e) {
-            // No configured handler, or a non-web (local app) handler.
-            return null;
-          }
-        },
-      }
-    ),
+
     profileGroupId: new CachedTargetingGetter(
       "getCachedProfileGroupID",
       null,
@@ -579,18 +282,6 @@ export const QueryCache = {
         },
       }
     ),
-#ifdef MOZ_FIREFOX_RELAY
-    relayProfileInfo: new CachedTargetingGetter(
-      "getRelayProfileInfo",
-      null,
-      RELAY_PROFILE_CACHE_INTERVAL,
-      {
-        async getRelayProfileInfo() {
-          return FirefoxRelay.getRelayProfileInfo();
-        },
-      }
-    ),
-#endif
 
     crashData: new CachedTargetingGetter(
       "getCrashData",
@@ -743,25 +434,6 @@ function parseAboutPageURL(url) {
  * @returns {Promise<number>} The number of matched records.
  * @see FormAutofillParent._getRecords
  */
-#ifdef MOZ_FORM_AUTOFILL
-async function getAutofillRecords(data) {
-  let actor;
-  try {
-    const win = Services.wm.getMostRecentBrowserWindow();
-    actor =
-      win.gBrowser.selectedBrowser.browsingContext.currentWindowGlobal.getActor(
-        "FormAutofill"
-      );
-  } catch (error) {
-    // If the actor is not available, we can't get the records. We could import
-    // the records directly from FormAutofillStorage to avoid the messiness of
-    // JSActors, but that would import a lot of code for a targeting attribute.
-    return 0;
-  }
-  let records = await actor?.getRecords(data);
-  return records?.length ?? 0;
-}
-#endif
 
 // Attribution data can be encoded multiple times so we need this function to
 // get a cleartext value.
@@ -787,23 +459,6 @@ function decodeAttributionValue(value) {
   return decodedValue;
 }
 
-async function getPinStatus() {
-  return await ShellService.doesAppNeedPin();
-}
-
-function getSelectedTabURI() {
-  const win = lazy.BrowserWindowTracker.getTopWindow({
-    private: false,
-    allowFromInactiveWorkspace: true,
-  });
-
-  // null in private windows
-  if (!win || lazy.PrivateBrowsingUtils.isWindowPrivate(win)) {
-    return null;
-  }
-  return win.gBrowser?.selectedBrowser?.currentURI ?? null;
-}
-
 const TargetingGetters = {
   get locale() {
     return Services.locale.appLocaleAsBCP47;
@@ -827,12 +482,7 @@ const TargetingGetters = {
   get currentDate() {
     return new Date();
   },
-  // The category of the page open in the active tab ("product-detail",
-  // "shopping-home", "news-home"), or null when it is in none of them.
-  get currentTabPageCategory() {
-    const uri = getSelectedTabURI();
-    return uri ? lazy.AgentPageDetector.getPageCategory(uri) : null;
-  },
+
   get canCreateSelectableProfiles() {
     if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
       return false;
@@ -864,55 +514,11 @@ const TargetingGetters = {
   get isFirefoxReinstalled() {
     return lazy.ReinstallCheck.wasReinstalled;
   },
-  get usesFirefoxSync() {
-    return Services.prefs.prefHasUserValue(FXA_USERNAME_PREF);
-  },
-  get isFxAEnabled() {
-    return AppConstants.MOZ_FXA && lazy.isFxAEnabled;
-  },
-  get isFxASignedIn() {
-    return new Promise(resolve => {
-      if (!AppConstants.MOZ_FXA || !lazy.isFxAEnabled) {
-        resolve(false);
-        return;
-      }
-      if (Services.prefs.getStringPref(FXA_USERNAME_PREF, "")) {
-        resolve(true);
-      }
-      lazy.fxAccounts
-        .getSignedInUser()
-        .then(data => resolve(!!data))
-        .catch(() => resolve(false));
-    });
-  },
-  get isFxASignedInMozilla() {
-    if (!AppConstants.MOZ_FXA || !lazy.isFxAEnabled) {
-      return Promise.resolve(false);
-    }
-    return lazy.fxAccounts.getSignedInUser().then(
-      data => data?.email?.endsWith("@mozilla.com") ?? false,
-      () => false
-    );
-  },
-  get sync() {
-    return {
-      desktopDevices: lazy.clientsDevicesDesktop,
-      mobileDevices: lazy.clientsDevicesMobile,
-      totalDevices: lazy.syncNumClients,
-    };
-  },
+
   get xpinstallEnabled() {
-    // This is needed for all add-on recommendations, to know if we allow xpi installs in the first place
     return lazy.isXPIInstallEnabled;
   },
   get addonsInfo() {
-    let bts = Cc["@mozilla.org/backgroundtasks;1"]?.getService(
-      Ci.nsIBackgroundTasks
-    );
-    if (bts?.isBackgroundTaskMode) {
-      return { addons: {}, isFullData: true };
-    }
-
     return lazy.AddonManager.getActiveAddons(["extension", "service"]).then(
       ({ addons, fullData }) => {
         const info = {};
@@ -953,12 +559,7 @@ const TargetingGetters = {
   },
   get searchEngines() {
     const NONE = { installed: [], current: "" };
-    let bts = Cc["@mozilla.org/backgroundtasks;1"]?.getService(
-      Ci.nsIBackgroundTasks
-    );
-    if (bts?.isBackgroundTaskMode) {
-      return Promise.resolve(NONE);
-    }
+
     return new Promise(resolve => {
       // Note: calling getAppProvidedEngines, calls SearchService.init which
       // ensures this code is only executed after Search has been initialized.
@@ -1003,11 +604,7 @@ const TargetingGetters = {
   get hasAttemptedSetDefault() {
     return ShellService.attemptedSetDefaultThisSession;
   },
-  get isOneClickSetDefaultEnabled() {
-    return QueryCache.getters.isOneClickSetDefaultEnabled
-      .get()
-      .catch(() => null);
-  },
+
   get devToolsOpenedCount() {
     return lazy.devtoolsSelfXSSCount;
   },
@@ -1024,25 +621,6 @@ const TargetingGetters = {
   get recentBookmarks() {
     return QueryCache.queries.RecentBookmarks.get();
   },
-  get pinnedSites() {
-    return NewTabUtils.pinnedLinks.links.map(site =>
-      site
-        ? {
-            url: site.url,
-            host: new URL(site.url).hostname,
-            searchTopSite: site.searchTopSite,
-          }
-        : {}
-    );
-  },
-#ifdef MOZ_BROWSER_MESSAGING
-  get providerCohorts() {
-    return lazy.ASRouterPreferences.providers.reduce((prev, current) => {
-      prev[current.id] = current.cohort || "";
-      return prev;
-    }, {});
-  },
-#endif
 
   get totalBookmarksCount() {
     return QueryCache.queries.TotalBookmarksCount.get();
@@ -1053,9 +631,7 @@ const TargetingGetters = {
   get region() {
     return lazy.Region.home || "";
   },
-  get needsUpdate() {
-    return QueryCache.queries.CheckBrowserNeedsUpdate.get();
-  },
+
   get savedTabGroups() {
     return lazy.SessionStore.getSavedTabGroups().length;
   },
@@ -1079,30 +655,7 @@ const TargetingGetters = {
     }
     return win.gBrowser.tabs.length;
   },
-  get installedWebAppsCount() {
-    return lazy.TaskbarTabs.countTaskbarTabs();
-  },
-  get currentTabInstalledAsWebApp() {
-    let win = lazy.BrowserWindowTracker.getTopWindow({
-      allowFromInactiveWorkspace: true,
-    });
-    if (!win) {
-      // There is no active tab, so it isn't a web app.
-      return false;
-    }
 
-    // Note: this is a promise!
-    return (
-      lazy.TaskbarTabs.findTaskbarTab(
-        win.gBrowser.selectedBrowser.currentURI,
-        win.gBrowser.selectedTab.userContextId
-      )
-        .then(aTaskbarTab => aTaskbarTab !== null)
-        // If this is not an nsIURL (e.g. if it's about:blank), then this will
-        // throw; in that case there isn't a matching web app.
-        .catch(() => false)
-    );
-  },
   get hasPinnedTabs() {
     for (let win of Services.wm.getEnumerator("navigator:browser")) {
       if (win.closed || !win.gBrowser) {
@@ -1115,21 +668,7 @@ const TargetingGetters = {
 
     return false;
   },
-  get hasActiveAIWindow() {
-    return !!lazy.AIWindow?.hasActiveAIWindows?.();
-  },
-  get isAutoTabGroupingAvailable() {
-    return !!lazy.AutoTabGroupingSuggestions?.isAvailable;
-  },
-  get hasAccessedFxAPanel() {
-    return lazy.hasAccessedFxAPanel;
-  },
-  get userPrefs() {
-    return {
-      cfrFeatures: lazy.cfrFeaturesUserPref,
-      cfrAddons: lazy.cfrAddonsUserPref,
-    };
-  },
+
   get totalBlockedCount() {
     return lazy.TrackingDBService.sumAllEvents();
   },
@@ -1160,37 +699,6 @@ const TargetingGetters = {
       }
     );
   },
-  get attachedFxAOAuthClients() {
-    return this.usesFirefoxSync
-      ? new Promise(resolve =>
-          lazy.fxAccounts
-            .listAttachedOAuthClients()
-            .then(clients => resolve(clients))
-            .catch(() => resolve([]))
-        )
-      : [];
-  },
-#ifdef MOZ_FIREFOX_RELAY
-  get relayProfileInfo() {
-    return QueryCache.getters.relayProfileInfo.get();
-  },
-#endif
-
-#ifdef MOZ_FIREFOX_RELAY
-  get relayEmailMasksCount() {
-    return QueryCache.getters.relayProfileInfo
-      .get()
-      .then(info => info?.masksCount || 0);
-  },
-#endif
-
-#ifdef MOZ_FIREFOX_RELAY
-  get isRelayFreeTier() {
-    return QueryCache.getters.relayProfileInfo
-      .get()
-      .then(info => info !== null && !info.has_premium);
-  },
-#endif
 
   get platformName() {
     return AppConstants.platform;
@@ -1199,12 +707,6 @@ const TargetingGetters = {
     return lazy.ClientEnvironmentBase.legacyRandomizationId;
   },
   get profileRestartCount() {
-    let bts = Cc["@mozilla.org/backgroundtasks;1"]?.getService(
-      Ci.nsIBackgroundTasks
-    );
-    if (bts?.isBackgroundTaskMode) {
-      return 0;
-    }
     // Counter starts at 1 when a profile is created, substract 1 so the value
     // returned matches expectations
     return (
@@ -1231,63 +733,11 @@ const TargetingGetters = {
     return {
       isWebExt,
       isCustomUrl,
-      isDefault:
-        AppConstants.MOZ_NEWTAB && lazy.AboutNewTab.activityStreamEnabled,
+      isDefault: url === "about:blank",
       url: urls[0].url,
       host: urls[0].host,
     };
   },
-#ifdef MOZ_BROWSER_MESSAGING
-  get activeNotifications() {
-    let bts = Cc["@mozilla.org/backgroundtasks;1"]?.getService(
-      Ci.nsIBackgroundTasks
-    );
-    if (bts?.isBackgroundTaskMode) {
-      // This might need to hook into the alert service to enumerate relevant
-      // persistent native notifications.
-      return false;
-    }
-
-    let window = lazy.BrowserWindowTracker.getTopWindow({
-      allowFromInactiveWorkspace: true,
-    });
-
-    // Technically this doesn't mean we have active notifications,
-    // but because we use !activeNotifications to check for conflicts, this should return true
-    if (!window) {
-      return true;
-    }
-
-    let duration = Date.now() - lazy.newTabTopicModalLastSeen;
-    let isDialogShowing =
-      window.gBrowser?.selectedBrowser.hasAttribute("tabDialogShowing") ||
-      window.gDialogBox?.isOpen;
-    let isFeatureCalloutShowing = lazy.FeatureCalloutBroker.isCalloutShowing;
-
-    if (
-      isDialogShowing ||
-      isFeatureCalloutShowing ||
-      window.gURLBar?.view.isOpen ||
-      window.gNotificationBox?.currentNotification ||
-      window.gBrowser.readNotificationBox()?.currentNotification ||
-      // Avoid showing messages if the newtab Topic selection modal was shown in
-      // the past 1 minute
-      duration <= NOTIFICATION_INTERVAL_AFTER_TOPIC_MODAL_MS
-    ) {
-      return true;
-    }
-    // use observer service to query Newtab
-    const subjectWithBrowser = {
-      browser: window.gBrowser,
-      activeNewtabMessage: false,
-    };
-    Services.obs.notifyObservers(subjectWithBrowser, "newtab-message-query");
-    if (subjectWithBrowser.activeNewtabMessage) {
-      return true;
-    }
-    return false;
-  },
-#endif
 
   get isMajorUpgrade() {
     return lazy.BrowserHandler.majorUpgrade;
@@ -1328,95 +778,6 @@ const TargetingGetters = {
     })();
   },
 
-  get doesAppNeedPin() {
-    return (async () => {
-      return (
-        (await QueryCache.getters.doesAppNeedPin.get()) ||
-        (await QueryCache.getters.doesAppNeedStartMenuPin.get())
-      );
-    })();
-  },
-
-  get doesAppNeedPinUncached() {
-    return getPinStatus();
-  },
-
-  get doesAppNeedPrivatePin() {
-    return QueryCache.getters.doesAppNeedPrivatePin.get();
-  },
-
-  get launchOnLoginEnabled() {
-    if (!lazy.LaunchOnLogin.isSupported()) {
-      return false;
-    }
-    return lazy.LaunchOnLogin.isEnabled();
-  },
-
-  // Whether launch on login could be enabled, i.e. it isn't overridden by
-  // Windows Settings or enterprise policy. Used to avoid offering launch on
-  // login to users for whom enabling it would silently no-op.
-  get launchOnLoginAllowedByPolicy() {
-    if (!lazy.LaunchOnLogin.isSupported()) {
-      return false;
-    }
-    return lazy.LaunchOnLogin.isAllowed();
-  },
-
-  get isMSIX() {
-    if (AppConstants.platform !== "win") {
-      return false;
-    }
-    // While we can write registry keys using external programs, we have no
-    // way of cleanup on uninstall. If we are on an MSIX build
-    // launch on login should never be enabled.
-    // Default to false so that the feature isn't unnecessarily
-    // disabled.
-    // See Bug 1888263.
-    return Services.sysinfo.getProperty("hasWinPackageId", false);
-  },
-
-  get packageFamilyName() {
-    if (AppConstants.platform !== "win") {
-      // PackageFamilyNames are an MSIX feature, so they won't be available on non-Windows platforms.
-      return null;
-    }
-
-    let packageFamilyName = Services.sysinfo.getProperty(
-      "winPackageFamilyName"
-    );
-    if (packageFamilyName === "") {
-      return null;
-    }
-
-    return packageFamilyName;
-  },
-
-  /**
-   * Is this invocation running in background task mode?
-   *
-   * @return {boolean} `true` if running in background task mode.
-   */
-  get isBackgroundTaskMode() {
-    let bts = Cc["@mozilla.org/backgroundtasks;1"]?.getService(
-      Ci.nsIBackgroundTasks
-    );
-    return !!bts?.isBackgroundTaskMode;
-  },
-
-  /**
-   * A non-empty task name if this invocation is running in background
-   * task mode, or `null` if this invocation is not running in
-   * background task mode.
-   *
-   * @return {string|null} background task name or `null`.
-   */
-  get backgroundTaskName() {
-    let bts = Cc["@mozilla.org/backgroundtasks;1"]?.getService(
-      Ci.nsIBackgroundTasks
-    );
-    return bts?.backgroundTaskName();
-  },
-
   get userPrefersReducedMotion() {
     return Services.appinfo.prefersReducedMotion;
   },
@@ -1453,38 +814,6 @@ const TargetingGetters = {
     return button.areaType;
   },
 
-  isDefaultHandler: {
-    get html() {
-      return QueryCache.getters.isDefaultHTMLHandler.get();
-    },
-    get pdf() {
-      return QueryCache.getters.isDefaultPDFHandler.get();
-    },
-    get mailto() {
-      return QueryCache.getters.isDefaultMailtoHandler.get();
-    },
-  },
-
-  get defaultPDFHandler() {
-    return QueryCache.getters.defaultPDFHandler.get();
-  },
-
-  get mailtoHandlerHost() {
-    return QueryCache.getters.mailtoHandlerHost.get();
-  },
-
-#ifdef MOZ_FORM_AUTOFILL
-  get creditCardsSaved() {
-    return getAutofillRecords({ collectionName: "creditCards" });
-  },
-#endif
-
-#ifdef MOZ_FORM_AUTOFILL
-  get addressesSaved() {
-    return getAutofillRecords({ collectionName: "addresses" });
-  },
-#endif
-
   /**
    * Has the user ever used the Migration Wizard to migrate bookmarks?
    *
@@ -1495,56 +824,12 @@ const TargetingGetters = {
   },
 
   /**
-   * Has the user ever used the Migration Wizard to migrate passwords from
-   * a CSV file?
-   *
-   * @return {boolean} `true` if CSV passwords have been imported via the
-   *   migration wizard.
-   */
-  get hasMigratedCSVPasswords() {
-    return lazy.hasMigratedCSVPasswords;
-  },
-
-  /**
    * Has the user ever used the Migration Wizard to migrate history?
    *
    * @return {boolean} `true` if history migration has occurred.
    */
   get hasMigratedHistory() {
     return lazy.hasMigratedHistory;
-  },
-
-  /**
-   * Has the user ever used the Migration Wizard to migrate passwords?
-   *
-   * @return {boolean} `true` if password migration has occurred.
-   */
-  get hasMigratedPasswords() {
-    return lazy.hasMigratedPasswords;
-  },
-
-  /**
-   * Returns true if the user is configured to use the embedded migration
-   * wizard in about:welcome by having
-   * "browser.migrate.content-modal.about-welcome-behavior" be equal to
-   * "embedded".
-   *
-   * @return {boolean} `true` if the embedded migration wizard is enabled.
-   */
-  get useEmbeddedMigrationWizard() {
-    return lazy.useEmbeddedMigrationWizard;
-  },
-
-  /**
-   * Returns the version number of the New Tab built-in addon being used
-   * by the build.
-   *
-   * @return {string}
-   */
-  get newtabAddonVersion() {
-    return AppConstants.MOZ_NEWTAB
-      ? lazy.AboutNewTabResourceMapping.addonVersion
-      : null;
   },
 
   /**
@@ -1574,30 +859,6 @@ const TargetingGetters = {
     return attributionData?.campaign === "migration";
   },
 
-  /**
-   * Whether the user installed via the Smart Window marketing site.
-   *
-   * @return {boolean} `true` when the link to download the browser was part
-   * of the Smart Window campaign. `false` otherwise.
-   */
-  get isSmartWindowOnboarding() {
-    const { attributionData } = this;
-
-    return attributionData?.campaign === "smart_window";
-  },
-
-  /**
-   * Whether the user opted into a special message action represented by an
-   * installer attribution campaign and this choice still needs to be honored.
-   *
-   * @return {string} A special message action to be executed on first-run. For
-   * example, `"SET_DEFAULT_BROWSER"` when the user selected to set as default
-   * via the install marketing page and set default has not yet been
-   * automatically triggered, 'null' otherwise.
-   */
-  get unhandledCampaignAction() {
-    return QueryCache.queries.UnhandledCampaignAction.get();
-  },
   /**
    * The values of the height and width available to the browser to display
    * web content. The available height and width are each calculated taking
@@ -1684,14 +945,6 @@ const TargetingGetters = {
   },
 
   get backupsInfo() {
-    // We're going to skip searching for backups on MacOS and as such not show the
-    // restore screen in about:welcome - Bug 2033325
-    if (AppConstants.platform === "macosx") {
-      return Promise.resolve({
-        found: false,
-      });
-    }
-
     return QueryCache.getters.backupsInfo.get().catch(() => null);
   },
 
@@ -1728,69 +981,17 @@ const TargetingGetters = {
     let win = lazy.BrowserWindowTracker.getTopWindow({
       allowFromInactiveWorkspace: true,
     });
-    // If there's no window (like in backgroundTask mode), return false
+    // There may be no browser window during startup.
     if (!win) {
       return false;
     }
     return lazy.PrivateBrowsingUtils.isWindowPrivate(win);
   },
 
-  get isTaskbarTabWindow() {
-    let win = lazy.BrowserWindowTracker.getTopWindow({
-      allowFromInactiveWorkspace: true,
-    });
-    if (!win) {
-      return false;
-    }
-    return win.document.documentElement.hasAttribute("taskbartab");
-  },
-
   get canRestoreLastSession() {
     return lazy.SessionStore.canRestoreLastSession;
   },
 
-  // "previousSessionEnd", "messageImpressions", and "screenImpressions" are
-  // stored in ASRouter state and merged into the targeting context after init.
-  // Exposing them here also makes them available to consumers that import and
-  // use ASRouterTargeting directly without that extra context, such as
-  // RemoteSettingsExperimentLoader when it evaluates Nimbus enrollment
-  // targeting. These getters intentionally read state synchronously rather than
-  // awaiting ASRouter.waitForInitialized: ASRouter.init() itself reads
-  // ASRouterTargeting.Environment, so awaiting initialization here could
-  // deadlock. Until init has loaded the persisted values they return
-  // undefined, so targeting expressions treat them as absent rather than
-  // matching against the INITIAL_STATE defaults. previousSessionEnd will
-  // return 0 instead to be consistent with the quantity type assertion in the
-  // Nimbus targeting context recorder.
-#ifdef MOZ_BROWSER_MESSAGING
-  get previousSessionEnd() {
-    return lazy.ASRouter.initialized
-      ? lazy.ASRouter.state.previousSessionEnd
-      : 0;
-  },
-#endif
-
-#ifdef MOZ_BROWSER_MESSAGING
-  get messageImpressions() {
-    return lazy.ASRouter.initialized
-      ? lazy.ASRouter.state.messageImpressions
-      : undefined;
-  },
-#endif
-
-#ifdef MOZ_BROWSER_MESSAGING
-  get screenImpressions() {
-    return lazy.ASRouter.initialized
-      ? lazy.ASRouter.state.screenImpressions
-      : undefined;
-  },
-#endif
-
-  // This is implemented as a targeting attribute because it is needed for
-  // background task messages, which don't share preferences with the main
-  // browser profile (aside from a short allowlist of synced prefs, but we don't
-  // want to sync this pref and possibly affect behavior in the background
-  // task).
   get autoRestoreSessionEnabled() {
     return Services.prefs.getIntPref("browser.startup.page") === 3;
   },
@@ -1837,10 +1038,7 @@ const TargetingGetters = {
       const hasUpdated = lazy.ExperimentAPI._rsLoader?._hasUpdatedOnce ?? false;
       return hasUpdated;
     } catch (e) {
-      lazy.log.error(
-        "nimbusExperimentsLoaded check failed",
-        e
-      );
+      lazy.log.error("nimbusExperimentsLoaded check failed", e);
       return false;
     }
   },
@@ -1901,15 +1099,6 @@ const TargetingGetters = {
   },
 
   /**
-   * Whether this Firefox launch was initiated by the OS on login.
-   *
-   * @returns {boolean}
-   */
-  get isLaunchOnLogin() {
-    return lazy.BrowserInitState.isLaunchOnLogin;
-  },
-
-  /**
    * Whether the previous browser session ended in a crash.
    *
    * @returns {boolean}
@@ -1918,19 +1107,6 @@ const TargetingGetters = {
     return lazy.SessionStartup.previousSessionCrashed;
   },
 };
-
-function addAIWindowTargeting(targeting) {
-  if (!targeting || targeting === "true") {
-    // Default behavior: Classic-only if no targeting is specified
-    return `!isAIWindow`;
-  }
-
-  if (/\bisAIWindow\b/.test(targeting)) {
-    return targeting;
-  }
-
-  return `((${targeting}) && !isAIWindow)`;
-}
 
 /**
  * Sentinel rejection thrown by per-property promises in
@@ -2132,8 +1308,7 @@ export const ASRouterTargeting = {
       Array.from(arguments) // eslint-disable-line prefer-rest-params
     );
 
-    let { targeting } = message;
-    targeting = addAIWindowTargeting(targeting);
+    const targeting = message.targeting || "true";
 
     let result;
     try {
@@ -2210,10 +1385,7 @@ export const ASRouterTargeting = {
     returnAll = false,
   }) {
     const sortedMessages = getSortedMessages(messages, { ordered });
-    lazy.log.debug(
-      "in findMatchingMessage, sortedMessages = ",
-      sortedMessages
-    );
+    lazy.log.debug("in findMatchingMessage, sortedMessages = ", sortedMessages);
     const matching = returnAll ? [] : null;
     const targetingContext = new lazy.TargetingContext(
       lazy.TargetingContext.combineContexts(

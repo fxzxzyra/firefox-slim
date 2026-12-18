@@ -171,10 +171,6 @@ var FullZoom = {
       return;
     }
 
-    if (this._isPDFViewer(browser)) {
-      return;
-    }
-
     let ctxt = this._loadContextFromBrowser(browser);
     let domain = this._cps2.extractDomain(browser.currentURI.spec);
     if (aGroup) {
@@ -273,18 +269,6 @@ var FullZoom = {
       return;
     }
 
-    // The PDF viewer zooming isn't handled by `ZoomManager`, ensure that the
-    // browser zoom level always gets reset to 100% on load (to prevent the
-    // UI elements of the PDF viewer from being zoomed in/out on load).
-    if (this._isPDFViewer(browser)) {
-      this._applyPrefToZoom(
-        1,
-        browser,
-        this._notifyOnLocationChange.bind(this, browser)
-      );
-      return;
-    }
-
     // See if the zoom pref is cached.
     let ctxt = this._loadContextFromBrowser(browser);
     let pref = this._cps2.getCachedByDomainAndName(aURI.spec, this.name, ctxt);
@@ -363,14 +347,6 @@ var FullZoom = {
 
   // Setting & Pref Manipulation
 
-  sendMessageToPDFViewer(browser, name) {
-    try {
-      browser.sendMessageToActor(name, {}, "PdfJs");
-    } catch (ex) {
-      console.error(ex);
-    }
-  },
-
   /**
    * If browser in reader mode sends message to reader in order to decrease font size,
    * Otherwise reduces the zoom level of the page in the passed browser.
@@ -382,8 +358,6 @@ var FullZoom = {
   async reduce(aBrowser = gBrowser.selectedBrowser) {
     if (aBrowser.currentURI.spec.startsWith("about:reader")) {
       aBrowser.sendMessageToActor("Reader:ZoomOut", {}, "AboutReader");
-    } else if (this._isPDFViewer(aBrowser)) {
-      this.sendMessageToPDFViewer(aBrowser, "PDFJS:ZoomOut");
     } else {
       ZoomManager.reduceForBrowser(aBrowser);
       this._ignorePendingZoomAccesses(aBrowser);
@@ -402,8 +376,6 @@ var FullZoom = {
   async enlarge(aBrowser = gBrowser.selectedBrowser) {
     if (aBrowser.currentURI.spec.startsWith("about:reader")) {
       aBrowser.sendMessageToActor("Reader:ZoomIn", {}, "AboutReader");
-    } else if (this._isPDFViewer(aBrowser)) {
-      this.sendMessageToPDFViewer(aBrowser, "PDFJS:ZoomIn");
     } else {
       ZoomManager.enlargeForBrowser(aBrowser);
       this._ignorePendingZoomAccesses(aBrowser);
@@ -416,9 +388,6 @@ var FullZoom = {
    * point value, where 1 is the default zoom level.
    */
   setZoom(value, browser = gBrowser.selectedBrowser) {
-    if (this._isPDFViewer(browser)) {
-      return;
-    }
     ZoomManager.setZoomForBrowser(browser, value);
     this._ignorePendingZoomAccesses(browser);
     this._applyZoomToPref(browser);
@@ -431,19 +400,13 @@ var FullZoom = {
    * @return A promise which resolves when the zoom reset has been applied.
    */
   reset: function FullZoom_reset(browser = gBrowser.selectedBrowser) {
-    let forceValue;
     if (browser.currentURI.spec.startsWith("about:reader")) {
       browser.sendMessageToActor("Reader:ResetZoom", {}, "AboutReader");
-    } else if (this._isPDFViewer(browser)) {
-      this.sendMessageToPDFViewer(browser, "PDFJS:ZoomReset");
-      // Ensure that the UI elements of the PDF viewer won't be zoomed in/out
-      // on reset, even if/when browser default zoom value is not set to 100%.
-      forceValue = 1;
     }
     let token = this._getBrowserToken(browser);
     let result = ZoomUI.getGlobalValue().then(value => {
       if (token.isCurrent) {
-        ZoomManager.setZoomForBrowser(browser, forceValue || value);
+        ZoomManager.setZoomForBrowser(browser, value);
         this._ignorePendingZoomAccesses(browser);
       }
     });
@@ -694,11 +657,5 @@ var FullZoom = {
       return;
     }
     Services.tm.dispatchToMainThread(callback);
-  },
-
-  _isPDFViewer(browser) {
-    return !!(
-      browser.contentPrincipal.spec == "resource://pdf.js/web/viewer.html"
-    );
   },
 };

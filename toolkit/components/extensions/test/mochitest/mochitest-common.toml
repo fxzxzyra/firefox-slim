@@ -75,7 +75,7 @@ support-files = [
   "slow_response.sjs",
   "webrequest_worker.js",
   "!/dom/geolocation/test/mochitest/network_geolocation.sjs",
-  "!/toolkit/components/passwordmgr/test/authenticate.sjs",
+  "!/toolkit/components/prompts/test/authenticate.sjs",
   "file_redirect_data_uri.html",
   "file_redirect_cors_bypass.html",
   "file_tabs_permission_page1.html",

@@ -110,11 +110,6 @@ impl Command {
         })
     }
 
-    #[cfg(windows)]
-    pub fn creation_flags(&mut self, _flags: u32) -> &mut Self {
-        self
-    }
-
     pub fn output_from_real_command(&self) -> std::io::Result<Output> {
         let mut spawned_child = self.spawned_child.lock().unwrap();
         if spawned_child.is_none() {
@@ -211,18 +206,11 @@ impl std::io::Write for ChildStdin {
     }
 }
 
-#[cfg(unix)]
 pub fn exit_status(status: i32) -> ExitStatus {
     use std::os::unix::process::ExitStatusExt;
     // ExitStatus::from_raw actually takes a *wait status*, which stores the exit status in the
     // second byte on BSDs and Linux.
     ExitStatus::from_raw(status << 8)
-}
-
-#[cfg(windows)]
-pub fn exit_status(status: i32) -> ExitStatus {
-    use std::os::windows::process::ExitStatusExt;
-    ExitStatus::from_raw(status as u32)
 }
 
 pub fn success_output() -> Output {

@@ -7,11 +7,6 @@
 #include "mozilla/Try.h"
 #include "prsystem.h"
 
-#ifdef XP_MACOSX
-#  include <mach/clock.h>
-#  include <mach/mach_host.h>
-#  include <sys/resource.h>
-#endif
 
 #ifdef CPU_USAGE_WATCHER_ACTIVE
 #  include "mozilla/BackgroundHangMonitor.h"
@@ -35,122 +30,7 @@ struct CPUStats {
   uint64_t updateTime;
 };
 
-#  ifdef XP_MACOSX
 
-static const uint64_t kMicrosecondsPerSecond = 1000000LL;
-static const uint64_t kNanosecondsPerMicrosecond = 1000LL;
-
-static uint64_t GetMicroseconds(timeval time) {
-  return ((uint64_t)time.tv_sec) * kMicrosecondsPerSecond +
-         (uint64_t)time.tv_usec;
-}
-
-static uint64_t GetMicroseconds(mach_timespec_t time) {
-  return ((uint64_t)time.tv_sec) * kMicrosecondsPerSecond +
-         ((uint64_t)time.tv_nsec) / kNanosecondsPerMicrosecond;
-}
-
-static Result<CPUStats, CPUUsageWatcherError> GetProcessCPUStats(
-    int32_t numCPUs) {
-  CPUStats result = {};
-  rusage usage;
-  int32_t rusageResult = getrusage(RUSAGE_SELF, &usage);
-  if (rusageResult == -1) {
-    return Err(GetProcessTimesError);
-  }
-  result.usageTime =
-      GetMicroseconds(usage.ru_utime) + GetMicroseconds(usage.ru_stime);
-
-  clock_serv_t realtimeClock;
-  kern_return_t errorResult =
-      host_get_clock_service(mach_host_self(), REALTIME_CLOCK, &realtimeClock);
-  if (errorResult != KERN_SUCCESS) {
-    return Err(GetProcessTimesError);
-  }
-  mach_timespec_t time;
-  errorResult = clock_get_time(realtimeClock, &time);
-  if (errorResult != KERN_SUCCESS) {
-    return Err(GetProcessTimesError);
-  }
-  result.updateTime = GetMicroseconds(time);
-
-  // getrusage will give us the sum of the values across all
-  // of our cores. Divide by the number of CPUs to get an average.
-  result.usageTime /= numCPUs;
-  return result;
-}
-
-static Result<CPUStats, CPUUsageWatcherError> GetGlobalCPUStats() {
-  CPUStats result = {};
-  host_cpu_load_info_data_t loadInfo;
-  mach_msg_type_number_t loadInfoCount = HOST_CPU_LOAD_INFO_COUNT;
-  kern_return_t statsResult =
-      host_statistics(mach_host_self(), HOST_CPU_LOAD_INFO,
-                      (host_info_t)&loadInfo, &loadInfoCount);
-  if (statsResult != KERN_SUCCESS) {
-    return Err(HostStatisticsError);
-  }
-
-  result.usageTime = loadInfo.cpu_ticks[CPU_STATE_USER] +
-                     loadInfo.cpu_ticks[CPU_STATE_NICE] +
-                     loadInfo.cpu_ticks[CPU_STATE_SYSTEM];
-  result.updateTime = result.usageTime + loadInfo.cpu_ticks[CPU_STATE_IDLE];
-  return result;
-}
-
-#  endif  // XP_MACOSX
-
-#  ifdef XP_WIN
-
-// A FILETIME represents the number of 100-nanosecond ticks since 1/1/1601 UTC
-uint64_t FiletimeToInteger(FILETIME filetime) {
-  return ((uint64_t)filetime.dwLowDateTime) | (uint64_t)filetime.dwHighDateTime
-                                                  << 32;
-}
-
-Result<CPUStats, CPUUsageWatcherError> GetProcessCPUStats(int32_t numCPUs) {
-  CPUStats result = {};
-  FILETIME creationFiletime;
-  FILETIME exitFiletime;
-  FILETIME kernelFiletime;
-  FILETIME userFiletime;
-  bool success = GetProcessTimes(GetCurrentProcess(), &creationFiletime,
-                                 &exitFiletime, &kernelFiletime, &userFiletime);
-  if (!success) {
-    return Err(GetProcessTimesError);
-  }
-
-  result.usageTime =
-      FiletimeToInteger(kernelFiletime) + FiletimeToInteger(userFiletime);
-
-  FILETIME nowFiletime;
-  GetSystemTimeAsFileTime(&nowFiletime);
-  result.updateTime = FiletimeToInteger(nowFiletime);
-
-  result.usageTime /= numCPUs;
-
-  return result;
-}
-
-Result<CPUStats, CPUUsageWatcherError> GetGlobalCPUStats() {
-  CPUStats result = {};
-  FILETIME idleFiletime;
-  FILETIME kernelFiletime;
-  FILETIME userFiletime;
-  bool success = GetSystemTimes(&idleFiletime, &kernelFiletime, &userFiletime);
-
-  if (!success) {
-    return Err(GetSystemTimesError);
-  }
-
-  result.usageTime =
-      FiletimeToInteger(kernelFiletime) + FiletimeToInteger(userFiletime);
-  result.updateTime = result.usageTime + FiletimeToInteger(idleFiletime);
-
-  return result;
-}
-
-#  endif  // XP_WIN
 
 Result<Ok, CPUUsageWatcherError> CPUUsageWatcher::Init() {
   mNumCPUs = PR_GetNumberOfProcessors();
@@ -230,7 +110,7 @@ void CPUUsageWatcher::AnnotateHang(BackgroundHangAnnotations& aAnnotations) {
   }
 }
 
-#else  // !CPU_USAGE_WATCHER_ACTIVE
+#else
 
 Result<Ok, CPUUsageWatcherError> CPUUsageWatcher::Init() { return Ok(); }
 

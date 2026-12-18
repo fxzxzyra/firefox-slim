@@ -7,11 +7,9 @@ extern crate clap;
 extern crate lazy_static;
 extern crate http;
 extern crate marionette as marionette_rs;
-extern crate mozdevice;
 extern crate mozprofile;
 extern crate mozrunner;
 extern crate mozversion;
-extern crate regex;
 extern crate serde;
 #[macro_use]
 extern crate serde_derive;
@@ -44,7 +42,6 @@ macro_rules! try_opt {
     }};
 }
 
-mod android;
 mod browser;
 mod build;
 mod capabilities;
@@ -61,7 +58,6 @@ use crate::logging::Level;
 use crate::marionette::{MarionetteHandler, MarionetteSettings};
 use anyhow::{bail, Result as ProgramResult};
 use clap::ArgMatches;
-use mozdevice::AndroidStorageInput;
 use url::{Host, Url};
 
 const EXIT_USAGE: u8 = 64;
@@ -78,7 +74,6 @@ enum Operation {
         allow_hosts: Vec<Host>,
         allow_origins: Vec<Url>,
         settings: MarionetteSettings,
-        deprecated_storage_arg: bool,
     },
 }
 
@@ -193,11 +188,6 @@ fn parse_args(args: &ArgMatches) -> ProgramResult<Operation> {
         }
     };
 
-    let android_storage = args
-        .get_one::<String>("android_storage")
-        .and_then(|arg| AndroidStorageInput::from_str(arg).ok())
-        .unwrap_or(AndroidStorageInput::Auto);
-
     let binary = args.get_one::<String>("binary").map(PathBuf::from);
 
     let profile_root = args.get_one::<String>("profile_root").map(PathBuf::from);
@@ -225,8 +215,6 @@ fn parse_args(args: &ArgMatches) -> ProgramResult<Operation> {
         None => None,
     };
 
-    // For Android the port on the device must be the same as the one on the
-    // host. For now default to 9222, which is the default for --remote-debugging-port.
     let websocket_port = match args.get_one::<String>("websocket_port") {
         Some(s) => match u16::from_str(s) {
             Ok(n) => n,
@@ -256,7 +244,6 @@ fn parse_args(args: &ArgMatches) -> ProgramResult<Operation> {
         allow_hosts: allow_hosts.clone(),
         allow_origins: allow_origins.clone(),
         jsdebugger: args.get_flag("jsdebugger"),
-        android_storage,
         system_access: args.get_flag("allow_system_access"),
     };
     Ok(Operation::Server {
@@ -266,7 +253,6 @@ fn parse_args(args: &ArgMatches) -> ProgramResult<Operation> {
         allow_origins,
         address,
         settings,
-        deprecated_storage_arg: args.contains_id("android_storage"),
     })
 }
 
@@ -282,17 +268,12 @@ fn inner_main(operation: Operation, cmd: &mut Command) -> ProgramResult<()> {
             allow_hosts,
             allow_origins,
             settings,
-            deprecated_storage_arg,
         } => {
             if let Some(ref level) = log_level {
                 logging::init_with_level(*level, log_truncate).unwrap();
             } else {
                 logging::init(log_truncate).unwrap();
             }
-
-            if deprecated_storage_arg {
-                warn!("--android-storage argument is deprecated and will be removed soon.");
-            };
 
             let handler = MarionetteHandler::new(settings);
             let listening = webdriver::server::start(
@@ -365,13 +346,6 @@ fn make_command() -> Command {
                 .long("allow-system-access")
                 .action(ArgAction::SetTrue)
                 .help("Enable privileged access to the application's parent process"),
-        )
-        .arg(
-            Arg::new("android_storage")
-                .long("android-storage")
-                .value_parser(["auto", "app", "internal", "sdcard"])
-                .value_name("ANDROID_STORAGE")
-                .help("Selects storage location to be used for test data (deprecated)."),
         )
         .arg(
             Arg::new("binary")

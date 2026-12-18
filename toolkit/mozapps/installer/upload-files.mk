@@ -65,17 +65,6 @@ CHECKSUM_ALGORITHM_PARAM = -d sha512 -d md5 -d sha1
 # This variable defines where the checksum file will be located
 CHECKSUM_FILE = '$(ABS_DIST)/$(PKG_PATH)/$(CHECKSUMS_FILE_BASENAME).checksums'
 
-# Upload MAR tools only if AB_CD is unset or en_US
-ifeq (,$(AB_CD:en-US=))
-  ifeq (WINNT,$(OS_TARGET))
-    UPLOAD_EXTRA_FILES += host/bin/mar.exe
-    UPLOAD_EXTRA_FILES += host/bin/mbsdiff.exe
-  else
-    UPLOAD_EXTRA_FILES += host/bin/mar
-    UPLOAD_EXTRA_FILES += host/bin/mbsdiff
-  endif
-endif
-
 UPLOAD_FILES= \
   $(call QUOTED_WILDCARD,$(DIST)/$(PACKAGE)) \
   $(call QUOTED_WILDCARD,$(INSTALLER_PACKAGE)) \
@@ -128,11 +117,6 @@ endif
 
 ifdef MOZ_STUB_INSTALLER
   UPLOAD_FILES += $(call QUOTED_WILDCARD,$(DIST)/$(PKG_PATH)$(PKG_STUB_BASENAME).exe)
-endif
-
-ifdef MOZ_APPSERVICES_IN_TREE
-# Upload `libmegazord.so` artifacts for use in artifact builds.
-UPLOAD_FILES += $(call QUOTED_WILDCARD,$(DIST)/$(PKG_PATH)$(LIBMEGAZORD_SO_ARTIFACTS_ARCHIVE_BASENAME).zip)
 endif
 
 # Upload `.xpt` artifacts for use in artifact builds.

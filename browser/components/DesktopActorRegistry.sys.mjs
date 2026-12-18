@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { ActorManagerParent } from "resource://gre/modules/ActorManagerParent.sys.mjs";
 
 const lazy = {};
@@ -80,82 +79,6 @@ let JSPROCESSACTORS = {
  * available at https://firefox-source-docs.mozilla.org/dom/ipc/jsactors.html
  */
 let JSWINDOWACTORS = {
-#ifdef MOZ_PASSWORD_MANAGER
-  Megalist: {
-    parent: {
-      esModuleURI: "resource://gre/actors/MegalistParent.sys.mjs",
-    },
-    child: {
-      esModuleURI: "resource://gre/actors/MegalistChild.sys.mjs",
-      events: {
-        DOMContentLoaded: {},
-      },
-    },
-    includeChrome: true,
-    matches: ["chrome://global/content/megalist/megalist.html"],
-    allFrames: true,
-    enablePreference: "browser.contextual-password-manager.enabled",
-    remoteTypes: ["parent"],
-  },
-#endif
-
-
-#ifdef MOZ_PASSWORD_MANAGER
-  AboutLogins: {
-    parent: {
-      esModuleURI:
-        "moz-src:///browser/components/aboutlogins/AboutLoginsParent.sys.mjs",
-    },
-    child: {
-      esModuleURI:
-        "moz-src:///browser/components/aboutlogins/AboutLoginsChild.sys.mjs",
-      events: {
-        AboutLoginsCopyLoginDetail: { wantUntrusted: true },
-        AboutLoginsCreateLogin: { wantUntrusted: true },
-        AboutLoginsDeleteLogin: { wantUntrusted: true },
-        AboutLoginsDismissBreachAlert: { wantUntrusted: true },
-        AboutLoginsImportFromBrowser: { wantUntrusted: true },
-        AboutLoginsImportFromFile: { wantUntrusted: true },
-        AboutLoginsImportReportInit: { wantUntrusted: true },
-        AboutLoginsImportReportReady: { wantUntrusted: true },
-        AboutLoginsInit: { wantUntrusted: true },
-        AboutLoginsGetHelp: { wantUntrusted: true },
-        AboutLoginsOpenPreferences: { wantUntrusted: true },
-        AboutLoginsOpenSite: { wantUntrusted: true },
-        AboutLoginsRecordTelemetryEvent: { wantUntrusted: true },
-        AboutLoginsRemoveAllLogins: { wantUntrusted: true },
-        AboutLoginsSortChanged: { wantUntrusted: true },
-        AboutLoginsSyncEnable: { wantUntrusted: true },
-        AboutLoginsUpdateLogin: { wantUntrusted: true },
-        AboutLoginsExportPasswords: { wantUntrusted: true },
-      },
-    },
-    matches: ["about:logins", "about:logins?*", "about:loginsimportreport"],
-    allFrames: true,
-    remoteTypes: ["privilegedabout"],
-  },
-#endif
-
-
-#ifdef MOZ_BROWSER_MESSAGING
-  AboutMessagePreview: {
-    parent: {
-      esModuleURI: "resource:///actors/AboutMessagePreviewParent.sys.mjs",
-    },
-    child: {
-      esModuleURI: "resource:///actors/AboutMessagePreviewChild.sys.mjs",
-      events: {
-        DOMDocElementInserted: { capture: true },
-      },
-    },
-    matches: ["about:messagepreview", "about:messagepreview?*"],
-    remoteTypes: ["privilegedabout"],
-    enablePreference:
-      "browser.newtabpage.activity-stream.asrouter.devtoolsEnabled",
-  },
-#endif
-
-
   AboutPrivateBrowsing: {
     parent: {
       esModuleURI: "resource:///actors/AboutPrivateBrowsingParent.sys.mjs",
@@ -221,144 +144,6 @@ let JSWINDOWACTORS = {
     remoteTypes: ["parent"],
   },
 
-#ifdef MOZ_BROWSER_MESSAGING
-  AboutWelcome: {
-    parent: {
-      esModuleURI: "resource:///actors/AboutWelcomeParent.sys.mjs",
-    },
-    child: {
-      esModuleURI: "resource:///actors/AboutWelcomeChild.sys.mjs",
-      events: {
-        // This is added so the actor instantiates immediately and makes
-        // methods available to the page js on load.
-        DOMDocElementInserted: {},
-      },
-    },
-    matches: ["about:welcome"],
-    remoteTypes: ["privilegedabout"],
-
-    // See Bug 1618306
-    // Remove this preference check when we turn on separate about:welcome for all users.
-    enablePreference: "browser.aboutwelcome.enabled",
-  },
-#endif
-
-
-#ifdef MOZ_ML
-  AIChatContent: {
-    parent: {
-      esModuleURI:
-        "moz-src:///browser/components/aiwindow/ui/actors/AIChatContentParent.sys.mjs",
-    },
-    child: {
-      esModuleURI:
-        "moz-src:///browser/components/aiwindow/ui/actors/AIChatContentChild.sys.mjs",
-      events: {
-        "AIChatContent:DispatchFollowUp": { wantUntrusted: true },
-        "AIChatContent:Ready": { wantUntrusted: true },
-        "AIChatContent:DispatchAction": { wantUntrusted: true },
-        "AIChatContent:OpenLink": { wantUntrusted: true },
-        "AIChatContent:OpenTabGroup": { wantUntrusted: true },
-        "AIChatContent:DispatchNewChat": { wantUntrusted: true },
-        "AIChatContent:AccountSignIn": { wantUntrusted: true },
-        "AIChatContent:ToolUIUpdate": { wantUntrusted: true },
-        "AIChatContent:RequestAssets": { wantUntrusted: true },
-        "AIChatContent:HistoryGridRender": { wantUntrusted: true },
-        "AIChatContent:HistoryGridItemClick": { wantUntrusted: true },
-        "AIChatContent:FirstCharacterDisplayed": { wantUntrusted: true },
-        "AIChatContent:ClientError": { wantUntrusted: true },
-      },
-    },
-    allFrames: true,
-    matches: ["about:aichatcontent"],
-    remoteTypes: ["privilegedabout"],
-    enablePreference: "browser.smartwindow.enabled",
-  },
-
-  AISmartBar: {
-    parent: {
-      esModuleURI:
-        "moz-src:///browser/components/aiwindow/ui/actors/AISmartBarParent.sys.mjs",
-    },
-    child: {
-      esModuleURI:
-        "moz-src:///browser/components/aiwindow/ui/actors/AISmartBarChild.sys.mjs",
-    },
-    matches: ["chrome://browser/content/aiwindow/aiWindow.html"],
-    includeChrome: true,
-    allFrames: true,
-    enablePreference: "browser.smartwindow.enabled",
-    remoteTypes: ["parent"],
-  },
-
-  AITab: {
-    parent: {
-      esModuleURI:
-        "moz-src:///browser/components/aiwindow/ui/actors/AITabParent.sys.mjs",
-    },
-    child: {
-      esModuleURI:
-        "moz-src:///browser/components/aiwindow/ui/actors/AITabChild.sys.mjs",
-      events: {
-        "AITab:GetPage": { wantUntrusted: true },
-        "AITab:GetHeadingFont": { wantUntrusted: true },
-        "AITab:DeletePage": { wantUntrusted: true },
-        "AITab:OpenLink": { wantUntrusted: true },
-        "AITab:RecordView": { wantUntrusted: true },
-      },
-    },
-    matches: ["about:smartpage", "about:smartpage?*"],
-    remoteTypes: ["privilegedabout"],
-    enablePreference: "browser.smartwindow.aitab.enabled",
-  },
-
-  AgentMonitorItem: {
-    parent: {
-      esModuleURI:
-        "moz-src:///browser/components/aiwindow/ui/actors/AgentMonitorItemParent.sys.mjs",
-    },
-    child: {
-      esModuleURI:
-        "moz-src:///browser/components/aiwindow/ui/actors/AgentMonitorItemChild.sys.mjs",
-      events: {
-        "agent-monitor-item:resolve-titles": { wantUntrusted: true },
-      },
-    },
-    allFrames: true,
-    matches: ["about:aichatcontent", "about:smartwindowtasks"],
-    remoteTypes: ["privilegedabout"],
-    enablePreference: "browser.smartwindow.enabled",
-  },
-
-  SmartWindowTasks: {
-    parent: {
-      esModuleURI:
-        "moz-src:///browser/components/aiwindow/ui/actors/SmartWindowTasksParent.sys.mjs",
-    },
-    child: {
-      esModuleURI:
-        "moz-src:///browser/components/aiwindow/ui/actors/SmartWindowTasksChild.sys.mjs",
-      events: {
-        "SmartWindowTasks:RequestListMonitors": { wantUntrusted: true },
-        "SmartWindowTasks:RequestCreateMonitor": { wantUntrusted: true },
-        "SmartWindowTasks:RequestDeleteMonitor": { wantUntrusted: true },
-        "SmartWindowTasks:RequestUpdateMonitor": { wantUntrusted: true },
-        "SmartWindowTasks:RequestRunMonitor": { wantUntrusted: true },
-        "SmartWindowTasks:RequestPauseMonitor": { wantUntrusted: true },
-        "SmartWindowTasks:RequestConstants": { wantUntrusted: true },
-        "SmartWindowTasks:RequestOpenUrl": { wantUntrusted: true },
-      },
-    },
-    allFrames: true,
-    // TODO: Remove chrome:// URL and "parent" remoteType before landing
-    // These are only for development while about:smartwindowtasks registration lands
-    matches: ["about:smartwindowtasks"],
-    includeChrome: true,
-    remoteTypes: ["privilegedabout"],
-    enablePreference: "browser.smartwindow.enabled",
-  },
-#endif
-
   BackupUI: {
     parent: {
       esModuleURI:
@@ -395,7 +180,6 @@ let JSWINDOWACTORS = {
       "about:preferences*",
       "about:settings*",
       "about:welcome*",
-      "chrome://browser/content/spotlight.html",
       "about:newtab*",
       "about:home*",
     ],
@@ -633,65 +417,6 @@ let JSWINDOWACTORS = {
     safeForUntrustedWebProcess: true,
   },
 
-#ifdef MOZ_ML
-  GenAI: {
-    parent: {
-      esModuleURI: "moz-src:///browser/components/genai/GenAIParent.sys.mjs",
-    },
-    child: {
-      esModuleURI: "moz-src:///browser/components/genai/GenAIChild.sys.mjs",
-      events: {
-        mousedown: {},
-        mouseup: {},
-      },
-    },
-    allFrames: true,
-    onAddActor(register, unregister) {
-      let isRegistered = false;
-
-      // Register the actor if an external chat provider is set, page summarization is enabled, shortcuts are enabled, or the selection menu is enabled.
-      const maybeRegister = () => {
-        if (
-          Services.prefs.getCharPref("browser.ml.chat.provider", "") ||
-          Services.prefs.getBoolPref("browser.ml.chat.page") ||
-          Services.prefs.getBoolPref("browser.ml.chat.shortcuts") ||
-          Services.prefs.getBoolPref("browser.ml.chat.shortcuts.smartwindow") ||
-          (Services.prefs.getBoolPref(
-            "browser.highlightToSearch.featureGate"
-          ) &&
-            Services.prefs.getBoolPref("browser.highlightToSearch.enabled"))
-        ) {
-          if (!isRegistered) {
-            register();
-            isRegistered = true;
-          }
-        } else if (isRegistered) {
-          unregister();
-          isRegistered = false;
-        }
-      };
-
-      Services.prefs.addObserver("browser.ml.chat.page", maybeRegister);
-      Services.prefs.addObserver("browser.ml.chat.provider", maybeRegister);
-      Services.prefs.addObserver("browser.ml.chat.shortcuts", maybeRegister);
-      Services.prefs.addObserver(
-        "browser.ml.chat.shortcuts.smartwindow",
-        maybeRegister
-      );
-      Services.prefs.addObserver(
-        "browser.highlightToSearch.featureGate",
-        maybeRegister
-      );
-      Services.prefs.addObserver(
-        "browser.highlightToSearch.enabled",
-        maybeRegister
-      );
-      maybeRegister();
-    },
-    safeForUntrustedWebProcess: true,
-  },
-#endif
-
   LightweightTheme: {
     child: {
       esModuleURI: "resource:///actors/LightweightThemeChild.sys.mjs",
@@ -747,36 +472,6 @@ let JSWINDOWACTORS = {
     safeForUntrustedWebProcess: true,
   },
 
-#ifdef MOZ_ML
-  LinkPreview: {
-    parent: {
-      esModuleURI:
-        "moz-src:///browser/components/genai/LinkPreviewParent.sys.mjs",
-    },
-    child: {
-      esModuleURI:
-        "moz-src:///browser/components/genai/LinkPreviewChild.sys.mjs",
-    },
-    includeChrome: true,
-    enablePreference: "browser.ml.linkPreview.enabled",
-    safeForUntrustedWebProcess: true,
-  },
-
-  PageAssist: {
-    parent: {
-      esModuleURI:
-        "moz-src:///browser/components/genai/PageAssistParent.sys.mjs",
-    },
-    child: {
-      esModuleURI:
-        "moz-src:///browser/components/genai/PageAssistChild.sys.mjs",
-    },
-    includeChrome: true,
-    enablePreference: "browser.ml.pageAssist.enabled",
-    safeForUntrustedWebProcess: true,
-  },
-#endif
-
   PageInfo: {
     child: {
       esModuleURI: "resource:///actors/PageInfoChild.sys.mjs",
@@ -808,19 +503,6 @@ let JSWINDOWACTORS = {
     allFrames: true,
     safeForUntrustedWebProcess: true,
   },
-
-#ifdef MOZ_PDFJS
-  PdfJs: {
-    parent: {
-      esModuleURI: "resource://pdf.js/PdfJsParent.sys.mjs",
-    },
-    child: {
-      esModuleURI: "resource://pdf.js/PdfJsChild.sys.mjs",
-    },
-    allFrames: true,
-    safeForUntrustedWebProcess: true,
-  },
-#endif
 
   // GMP crash reporting
   Plugin: {
@@ -989,77 +671,6 @@ let JSWINDOWACTORS = {
     remoteTypes: ["privilegedabout"],
   },
 
-#if defined(MOZ_ML) && defined(MOZ_FORM_AUTOFILL)
-  SmartFormFill: {
-    parent: {
-      esModuleURI:
-        "moz-src:///browser/components/aiwindow/ui/actors/SmartFormFillParent.sys.mjs",
-    },
-    child: {
-      esModuleURI:
-        "moz-src:///browser/components/aiwindow/ui/actors/SmartFormFillChild.sys.mjs",
-      events: {
-        DOMContentLoaded: {},
-      },
-    },
-    safeForUntrustedWebProcess: true,
-
-    // SmartFormFill should only work on HTTPS urls
-    matches: ["https://*/*"],
-    messageManagerGroups: ["browsers"],
-
-    onAddActor(register, unregister) {
-      let isRegistered = false;
-
-      const maybeRegister = () => {
-        if (
-          Services.prefs.getBoolPref("browser.smartwindow.enabled") &&
-          Services.prefs.getBoolPref(
-            "browser.smartwindow.smartformfill.enabled",
-            false
-          )
-        ) {
-          if (!isRegistered) {
-            register();
-            isRegistered = true;
-          }
-        } else if (isRegistered) {
-          unregister();
-          isRegistered = false;
-        }
-      };
-
-      Services.prefs.addObserver("browser.smartwindow.enabled", maybeRegister);
-      Services.prefs.addObserver(
-        "browser.smartwindow.smartformfill.enabled",
-        maybeRegister
-      );
-      maybeRegister();
-    },
-  },
-
-  SmartFormFillReview: {
-    parent: {
-      esModuleURI:
-        "moz-src:///browser/components/aiwindow/ui/actors/SmartFormFillReviewParent.sys.mjs",
-    },
-    child: {
-      esModuleURI:
-        "moz-src:///browser/components/aiwindow/ui/actors/SmartFormFillReviewChild.sys.mjs",
-      events: {
-        "SmartFormFillReview:Ready": { wantUntrusted: true },
-        "fill-form": { wantUntrusted: true },
-        cancel: { wantUntrusted: true },
-        stop: { wantUntrusted: true },
-        close: { wantUntrusted: true },
-      },
-    },
-    matches: ["about:smartformfillreview"],
-    remoteTypes: ["privilegedabout"],
-    enablePreference: "browser.smartwindow.smartformfill.enabled",
-  },
-#endif
-
   SpeechDispatcher: {
     parent: {
       esModuleURI: "resource:///actors/SpeechDispatcherParent.sys.mjs",
@@ -1075,58 +686,12 @@ let JSWINDOWACTORS = {
     safeForUntrustedWebProcess: true,
   },
 
-#ifdef MOZ_BROWSER_MESSAGING
-  ASRouter: {
-    parent: {
-      esModuleURI: "resource:///actors/ASRouterParent.sys.mjs",
-    },
-    child: {
-      esModuleURI: "resource:///actors/ASRouterChild.sys.mjs",
-      events: {
-        // This is added so the actor instantiates immediately and makes
-        // methods available to the page js on load.
-        DOMDocElementInserted: {},
-      },
-    },
-    matches: [
-      "about:asrouter*",
-      "about:welcome*",
-      "about:privatebrowsing*",
-      "about:newtab*",
-      "about:home*",
-    ],
-    remoteTypes: ["privilegedabout"],
-  },
-#endif
-
-
   SwitchDocumentDirection: {
     child: {
       esModuleURI: "resource:///actors/SwitchDocumentDirectionChild.sys.mjs",
     },
 
     allFrames: true,
-    safeForUntrustedWebProcess: true,
-  },
-
-  UITour: {
-    onAddActor(register) {
-      if (AppConstants.MOZ_UITOUR) {
-        register();
-      }
-    },
-    parent: {
-      esModuleURI: "moz-src:///browser/components/uitour/UITourParent.sys.mjs",
-    },
-    child: {
-      esModuleURI: "moz-src:///browser/components/uitour/UITourChild.sys.mjs",
-      events: {
-        mozUITour: { wantUntrusted: true },
-      },
-    },
-
-    enablePreference: "browser.uitour.enabled",
-    messageManagerGroups: ["browsers"],
     safeForUntrustedWebProcess: true,
   },
 

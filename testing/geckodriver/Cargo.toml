@@ -32,11 +32,9 @@ icu_segmenter = { version = "2.0", default-features = false, features = ["auto",
 lazy_static = "1.0"
 log = { version = "0.4", features = ["std"] }
 marionette = { path = "./marionette", version="0.8.0" }
-mozdevice = { path = "../mozbase/rust/mozdevice", version="0.5.5" }
 mozprofile = { path = "../mozbase/rust/mozprofile", version="0.9.5" }
 mozrunner = { path = "../mozbase/rust/mozrunner", version="0.16.0" }
 mozversion = { path = "../mozbase/rust/mozversion", version="0.5.4" }
-regex = { version="1.0", default-features = false, features = ["perf", "std"] }
 serde = "1.0"
 serde_derive = "1.0"
 serde_json = "1.0"

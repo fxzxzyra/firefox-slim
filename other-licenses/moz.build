@@ -11,9 +11,6 @@ with Files('7zstub/**'):
 with Files('atk-1.0/**'):
     BUG_COMPONENT = ('Core', 'Disability Access APIs')
 
-with Files('bsdiff/**'):
-    BUG_COMPONENT = ('Core', 'XPCOM')
-
 with Files('ia2/**'):
     BUG_COMPONENT = ('Core', 'Disability Access APIs')
 

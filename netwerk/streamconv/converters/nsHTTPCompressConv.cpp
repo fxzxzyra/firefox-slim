@@ -430,8 +430,6 @@ nsHTTPCompressConv::OnStopRequest(nsIRequest* request, nsresult aStatus) {
 nsresult nsHTTPCompressConv::DoOnStopRequest(nsIRequest* request,
                                              nsresult aStatus) {
   nsresult status = aStatus;
-  // Bug 1886237 : TRRServiceChannel calls OnStopRequest OMT
-  // MOZ_ASSERT(NS_IsMainThread());
   LOG(("nsHttpCompresssConv %p onstop %" PRIx32 " mDispatchToMainThread %d\n",
        this, static_cast<uint32_t>(aStatus), bool(mDispatchToMainThread)));
 

@@ -3,17 +3,3 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #include "mozilla/Debug.h"
-
-#ifdef XP_WIN
-#  include <windows.h>
-#endif
-
-#ifdef XP_WIN
-
-void mozilla::PrintToDebugger(const char* aStr) {
-  if (::IsDebuggerPresent()) {
-    ::OutputDebugStringA(aStr);
-  }
-}
-
-#endif

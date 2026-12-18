@@ -27,7 +27,7 @@ function run_test() {
     "local.vingtetun.org",
     Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
     0,
-    null, // resolverInfo
+    -1, // port
     listener,
     mainThread,
     defaultOriginAttributes
@@ -44,7 +44,7 @@ function do_test_2() {
     "www.example.com",
     Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
     0,
-    null, // resolverInfo
+    -1, // port
     listener,
     mainThread,
     defaultOriginAttributes

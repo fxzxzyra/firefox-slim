@@ -18,10 +18,8 @@ toolkit.jar:
    content/global/net-error-card.mjs
    content/global/aboutNetworking.js
    content/global/aboutNetworking.html
-#ifndef ANDROID
    content/global/aboutProfiles.js
    content/global/aboutProfiles.xhtml
-#endif
    content/global/aboutServiceWorkers.js
    content/global/aboutServiceWorkers.xhtml
    content/global/aboutSyncLog.css               (/services/sync/content/aboutSyncLog.css)
@@ -226,12 +224,8 @@ toolkit.jar:
    content/global/errors/ssl-errors.mjs                             (errors/ssl-errors.mjs)
    content/global/errors/net-errors.mjs                             (errors/net-errors.mjs)
    content/global/errors/net-error-illustrations.mjs                (errors/net-error-illustrations.mjs)
-#ifdef XP_MACOSX
-   content/global/macWindowMenu.js
-#endif
    content/global/gmp-sources/openh264.json    (gmp-sources/openh264.json)
    content/global/gmp-sources/widevinecdm.json (gmp-sources/widevinecdm.json)
-   content/global/gmp-sources/widevinecdm_l1.json (gmp-sources/widevinecdm_l1.json)
 
 # Third party files
    content/global/third_party/d3/d3.js                (/third_party/js/d3/d3.js)

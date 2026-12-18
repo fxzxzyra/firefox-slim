@@ -547,13 +547,7 @@ layers::TextureType ClientWebGLContext::GetTexTypeForSwapChain() const {
   const RefPtr<layers::ImageBridgeChild> imageBridge =
       layers::ImageBridgeChild::GetSingleton();
 
-  RefPtr<webgl::NotLostData> notLost(mNotLost);
-  if (!notLost) {
-    return layers::TexTypeForWebgl(imageBridge, false);
-  }
-
-  const bool isOutOfProcess = notLost->outOfProcess != nullptr;
-  return layers::TexTypeForWebgl(imageBridge, isOutOfProcess);
+  return layers::TexTypeForWebgl(imageBridge);
 }
 
 void ClientWebGLContext::Present(WebGLFramebufferJS* const xrFb,
@@ -4835,13 +4829,6 @@ void ClientWebGLContext::TexImage(uint8_t funcDims, GLenum imageTarget,
           if (sdrd.videoType() == layers::RemoteDecoderVideoType::TypeNone) {
             return Some(
                 std::string{"SurfaceDescriptorRemoteDecoder type is none."});
-          }
-          if (sdrd.videoType() == layers::RemoteDecoderVideoType::D3D10 ||
-              sdrd.videoType() == layers::RemoteDecoderVideoType::DXGIYCbCr ||
-              sdrd.videoType() ==
-                  layers::RemoteDecoderVideoType::MacIOSurface) {
-            MOZ_ASSERT(desc->image);
-            keepAliveImage = desc->image;
           }
         } break;
         case layers::SurfaceDescriptor::TSurfaceDescriptorExternalImage: {

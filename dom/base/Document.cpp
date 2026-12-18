@@ -987,16 +987,6 @@ OnloadBlocker::GetLoadFlags(nsLoadFlags* aLoadFlags) {
 }
 
 NS_IMETHODIMP
-OnloadBlocker::GetTRRMode(nsIRequest::TRRMode* aTRRMode) {
-  return GetTRRModeImpl(aTRRMode);
-}
-
-NS_IMETHODIMP
-OnloadBlocker::SetTRRMode(nsIRequest::TRRMode aTRRMode) {
-  return SetTRRModeImpl(aTRRMode);
-}
-
-NS_IMETHODIMP
 OnloadBlocker::SetLoadFlags(nsLoadFlags aLoadFlags) { return NS_OK; }
 
 // ==================================================================
@@ -1693,7 +1683,6 @@ Document::Document(const char* aContentType,
       StaticPrefs::dom_security_trusted_types_readiness_telemetry_enabled();
 }
 
-#ifndef ANDROID
 // unused by GeckoView
 static bool IsAboutErrorPage(nsGlobalWindowInner* aWin, const char* aSpec) {
   if (NS_WARN_IF(!aWin)) {
@@ -1716,29 +1705,16 @@ static bool IsAboutErrorPage(nsGlobalWindowInner* aWin, const char* aSpec) {
 
   return aboutSpec.EqualsASCII(aSpec);
 }
-#endif
 
 bool Document::CallerIsTrustedAboutNetError(JSContext* aCx, JSObject* aObject) {
   nsGlobalWindowInner* win = xpc::WindowOrNull(aObject);
-#ifdef ANDROID
-  // GeckoView uses data URLs for error pages, so for now just check for any
-  // error page
-  return win && win->GetDocument() && win->GetDocument()->IsErrorPage();
-#else
   return win && IsAboutErrorPage(win, "neterror");
-#endif
 }
 
 bool Document::CallerIsTrustedAboutHttpsOnlyError(JSContext* aCx,
                                                   JSObject* aObject) {
   nsGlobalWindowInner* win = xpc::WindowOrNull(aObject);
-#ifdef ANDROID
-  // GeckoView uses data URLs for error pages, so for now just check for any
-  // error page
-  return win && win->GetDocument() && win->GetDocument()->IsErrorPage();
-#else
   return win && IsAboutErrorPage(win, "httpsonlyerror");
-#endif
 }
 
 already_AddRefed<mozilla::dom::Promise> Document::AddCertException(
@@ -1858,13 +1834,7 @@ void Document::GetNetErrorInfo(NetErrorInfo& aInfo, ErrorResult& aRv) {
 bool Document::CallerIsTrustedAboutCertError(JSContext* aCx,
                                              JSObject* aObject) {
   nsGlobalWindowInner* win = xpc::WindowOrNull(aObject);
-#ifdef ANDROID
-  // GeckoView uses data URLs for error pages, so for now just check for any
-  // error page
-  return win && win->GetDocument() && win->GetDocument()->IsErrorPage();
-#else
   return win && IsAboutErrorPage(win, "certerror");
-#endif
 }
 
 bool Document::CallerIsSystemPrincipalOrWebCompatAddon(JSContext* aCx,
@@ -2316,8 +2286,7 @@ void Document::ReportPageLoadEvent() {
     if (GetNavigationTiming()) {
       cc->SendRecordPageLoadEvent(
           mPageloadEventData,
-          GetNavigationTiming()->GetNavigationStartTimeStamp(),
-          GetBrowsingContext());
+          GetNavigationTiming()->GetNavigationStartTimeStamp());
     }
   }
 }
@@ -2443,24 +2412,10 @@ void Document::AccumulatePageLoadTelemetry() {
     responseStart = navigationStart;
   }
 
-  nsAutoCString dnsKey("Native");
   nsAutoCString earlyHintKey;
   nsCOMPtr<nsIHttpChannelInternal> httpChannel =
       do_QueryInterface(GetChannel());
   if (httpChannel) {
-    bool resolvedByTRR = false;
-    (void)httpChannel->GetIsResolvedByTRR(&resolvedByTRR);
-    if (resolvedByTRR) {
-      if (nsCOMPtr<nsIDNSService> dns =
-              do_GetService(NS_DNSSERVICE_CONTRACTID)) {
-        dns->GetTRRDomainKey(dnsKey);
-      } else {
-        // Failed to get the DNS service.
-        dnsKey = "(fail)"_ns;
-      }
-      mPageloadEventData.set_trrDomain(dnsKey);
-    }
-
     uint32_t major;
     uint32_t minor;
     if (NS_SUCCEEDED(httpChannel->GetResponseVersion(&major, &minor))) {
@@ -2562,7 +2517,7 @@ void Document::AccumulatePageLoadTelemetry() {
   TimeStamp asyncOpen;
   timedChannel->GetAsyncOpen(&asyncOpen);
   if (asyncOpen) {
-    glean::perf::dns_first_byte.Get(dnsKey).AccumulateRawDuration(
+    glean::perf::dns_first_byte.AccumulateRawDuration(
         responseStart - asyncOpen);
   }
 
@@ -3712,16 +3667,8 @@ static void CheckIsBadPolicy(nsILoadInfo::CrossOriginOpenerPolicy aPolicy,
 
   bool isViewSource = hasURI && uri->SchemeIs("view-source");
 
-  nsCString contentType;
-  nsCOMPtr<nsIPropertyBag2> bag = do_QueryInterface(aChannel);
-  bool isPDFJS = bag &&
-                 NS_SUCCEEDED(bag->GetPropertyAsACString(u"contentType"_ns,
-                                                         contentType)) &&
-                 contentType.EqualsLiteral(APPLICATION_PDF);
-
   MOZ_DIAGNOSTIC_ASSERT(!isViewSource,
                         "Bug 1834864: Assert due to view-source.");
-  MOZ_DIAGNOSTIC_ASSERT(!isPDFJS, "Bug 1834864: Assert due to  pdfjs.");
   MOZ_DIAGNOSTIC_ASSERT(aPolicy == requireCORP,
                         "Assert due to clearing REQUIRE_CORP.");
   MOZ_DIAGNOSTIC_ASSERT(aContext->GetOpenerPolicy() == requireCORP,
@@ -5562,35 +5509,6 @@ void Document::EnsureInitializeInternalCommandDataHashtable() {
           ExecCommandParam::Boolean,
           SetDocumentStateCommand::GetInstance,
           CommandOnTextEditor::FallThrough));
-#if 0
-  // with empty string
-  sInternalCommandDataHashtable->InsertOrUpdate(
-      u"justifynone"_ns,
-      InternalCommandData(
-          "cmd_align",
-          Command::Undefined,
-          ExecCommandParam::Ignore,
-          nullptr,
-          CommandOnTextEditor::Disabled));  // Not implemented yet.
-  // REQUIRED SPECIAL REVIEW special review
-  sInternalCommandDataHashtable->InsertOrUpdate(
-      u"saveas"_ns,
-      InternalCommandData(
-          "cmd_saveAs",
-          Command::Undefined,
-          ExecCommandParam::Boolean,
-          nullptr,
-          CommandOnTextEditor::FallThrough));  // Not implemented yet.
-  // REQUIRED SPECIAL REVIEW special review
-  sInternalCommandDataHashtable->InsertOrUpdate(
-      u"print"_ns,
-      InternalCommandData(
-          "cmd_print",
-          Command::Undefined,
-          ExecCommandParam::Boolean,
-          nullptr,
-          CommandOnTextEditor::FallThrough));  // Not implemented yet.
-#endif  // #if 0
   // clang-format on
 }
 
@@ -11647,10 +11565,8 @@ nsViewportInfo Document::GetViewportInfo(const ScreenIntSize& aDisplaySize) {
                               : nsViewportInfo::ZoomBehaviour::Desktop);
   }
 
-  // Special behaviour for desktop mode, provided we are not on an about: page
-  // or a PDF.js page.
-  if (bc && bc->ForceDesktopViewport() && !IsAboutPage() &&
-      !nsContentUtils::IsPDFJS(NodePrincipal())) {
+  // Special behaviour for desktop mode, provided we are not on an about: page.
+  if (bc && bc->ForceDesktopViewport() && !IsAboutPage()) {
     CSSCoord viewportWidth =
         StaticPrefs::browser_viewport_desktopWidth() / fullZoom;
     // Do not use a desktop viewport size less wide than the display.

@@ -645,19 +645,12 @@ void GfxInfo::GetData() {
 
 int GfxInfo::FireTestProcess(const nsAString& aBinaryFile, int* aOutPipe,
                              const char** aStringArgs) {
-  nsCOMPtr<nsIFile> appFile;
-  nsresult rv = XRE_GetBinaryPath(getter_AddRefs(appFile));
-  if (NS_FAILED(rv)) {
-    gfxCriticalNote << "Couldn't find application file.\n";
-    return false;
-  }
   nsCOMPtr<nsIFile> exePath;
-  rv = appFile->GetParent(getter_AddRefs(exePath));
-  if (NS_FAILED(rv)) {
-    gfxCriticalNote << "Couldn't get application directory.\n";
+  nsresult rv = XRE_GetLibExecDirectory(getter_AddRefs(exePath));
+  if (NS_FAILED(rv) || NS_FAILED(exePath->Append(aBinaryFile))) {
+    gfxCriticalNote << "Couldn't find graphics probe executable.\n";
     return false;
   }
-  exePath->Append(aBinaryFile);
 
 #define MAX_ARGS 8
   char* argv[MAX_ARGS + 2];

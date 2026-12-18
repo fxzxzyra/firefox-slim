@@ -977,7 +977,6 @@ const QuotaCleaner = {
     );
 
     if (
-      !AppConstants.MOZ_BACKGROUNDTASKS ||
       !Services.prefs.getBoolPref("dom.quotaManager.backgroundTask.enabled")
     ) {
       // Our behavior in this case differs from our use of the background-task below because
@@ -1770,64 +1769,6 @@ const ContentBlockingCleaner = {
   },
 };
 
-/**
- * The about:home startup cache, if it exists, might contain information
- * about where the user has been, or what they've downloaded.
- */
-const AboutHomeStartupCacheCleaner = {
-  async deleteByPrincipal(aPrincipal, aIsUserRequest) {
-    if (!aIsUserRequest) {
-      return;
-    }
-    await this.deleteAll();
-  },
-
-  async deleteBySite(
-    _aSchemelessSite,
-    _aOriginAttributesPattern,
-    aIsUserRequest
-  ) {
-    if (!aIsUserRequest) {
-      return;
-    }
-    await this.deleteAll();
-  },
-
-  deleteAll() {
-    // This cleaner only makes sense on Firefox desktop, which is the only
-    // application that uses the about:home startup cache.
-    if (!AppConstants.MOZ_BUILD_APP == "browser") {
-      return Promise.resolve();
-    }
-
-    return new Promise((aResolve, aReject) => {
-      let lci = Services.loadContextInfo.default;
-      let storage = Services.cache2.diskCacheStorage(lci);
-      let uri = Services.io.newURI("about:home");
-      try {
-        storage.asyncDoomURI(uri, "", {
-          onCacheEntryDoomed(aResult) {
-            if (
-              Components.isSuccessCode(aResult) ||
-              aResult == Cr.NS_ERROR_NOT_AVAILABLE
-            ) {
-              aResolve();
-            } else {
-              aReject({
-                message: "asyncDoomURI for about:home failed",
-              });
-            }
-          },
-        });
-      } catch (e) {
-        aReject({
-          message: "Failed to doom about:home startup cache entry",
-        });
-      }
-    });
-  },
-};
-
 const PreflightCacheCleaner = {
   // TODO: Bug 1727141: We should call the cache to clear by principal, rather
   // than over-clearing for user requests or bailing out for programmatic calls.
@@ -2191,7 +2132,7 @@ const FLAGS_MAP = [
 
   {
     flag: Ci.nsIClearDataService.CLEAR_DOWNLOADS,
-    cleaners: [DownloadsCleaner, AboutHomeStartupCacheCleaner],
+    cleaners: [DownloadsCleaner],
   },
 
   {
@@ -2208,11 +2149,7 @@ const FLAGS_MAP = [
 
   {
     flag: Ci.nsIClearDataService.CLEAR_HISTORY,
-    cleaners: [
-      HistoryCleaner,
-      SessionHistoryCleaner,
-      AboutHomeStartupCacheCleaner,
-    ],
+    cleaners: [HistoryCleaner, SessionHistoryCleaner],
   },
 
   {

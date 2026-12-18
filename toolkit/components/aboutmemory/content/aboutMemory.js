@@ -1550,12 +1550,6 @@ function dumpGCLogAndCCLog(aVerbose) {
             tabMap.set(id, browser);
           }
         }
-        if (tabbrowser.preloadedBrowser) {
-          let browser = tabbrowser.preloadedBrowser;
-          if (browser.outerWindowID) {
-            tabMap.set(browser.outerWindowID, browser);
-          }
-        }
       }
 
       for (let log of logs) {

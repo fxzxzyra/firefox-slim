@@ -391,7 +391,6 @@ class gfxFcPlatformFontList final : public gfxPlatformFontList {
   RefPtr<FcConfig> mLastConfig;
 
   // The current system font options in effect.
-#ifdef MOZ_WIDGET_GTK
   // NOTE(emilio): This is a *system cairo* cairo_font_options_t object. As
   // such, it can't be used outside of the few functions defined here.
   cairo_font_options_t* mSystemFontOptions = nullptr;
@@ -412,8 +411,6 @@ class gfxFcPlatformFontList final : public gfxPlatformFontList {
   void SubstituteSystemFontOptions(FcPattern*);
 
  private:
-#endif
-
   // Cache for most recently used language code in FindAndAddFamiliesLocked,
   // and the result of checking whether to use lang-specific lookups.
   RefPtr<nsAtom> mPrevLanguage MOZ_GUARDED_BY(mLock);

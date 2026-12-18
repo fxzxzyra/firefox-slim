@@ -15,10 +15,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
 export var DefaultBrowserCheck = {
   async prompt(win) {
     const shellService = win.getShellService();
-    const needPin =
-      (await shellService.doesAppNeedPin()) ||
-      (await shellService.doesAppNeedStartMenuPin());
-
     win.MozXULElement.insertFTLIfNeeded("branding/brand.ftl");
     win.MozXULElement.insertFTLIfNeeded(
       "browser/defaultBrowserNotification.ftl"
@@ -33,32 +29,17 @@ export var DefaultBrowserCheck = {
     // Resolve the translations for the prompt elements and return only the
     // string values
 
-    let pinMessage;
-    if (AppConstants.platform == "macosx") {
-      pinMessage = "default-browser-prompt-message-pin-mac";
-    } else if (
-      AppConstants.platform == "win" &&
-      Services.sysinfo.getProperty("hasWinPackageId", false)
-    ) {
-      pinMessage = "default-browser-prompt-message-pin-msix";
-    } else {
-      pinMessage = "default-browser-prompt-message-pin";
-    }
     let [promptTitle, promptMessage, askLabel, yesButton, notNowButton] = (
       await win.document.l10n.formatMessages([
         {
-          id: needPin
-            ? "default-browser-prompt-title-pin"
-            : "default-browser-prompt-title-alt",
+          id: "default-browser-prompt-title-alt",
         },
         {
-          id: needPin ? pinMessage : "default-browser-prompt-message-alt",
+          id: "default-browser-prompt-message-alt",
         },
         { id: "default-browser-prompt-checkbox-not-again-label" },
         {
-          id: needPin
-            ? "default-browser-prompt-button-primary-set"
-            : "default-browser-prompt-button-primary-alt",
+          id: "default-browser-prompt-button-primary-alt",
         },
         { id: "default-browser-prompt-button-secondary" },
       ])
@@ -87,21 +68,6 @@ export var DefaultBrowserCheck = {
     let buttonNumClicked = rv.get("buttonNumClicked");
     let checkboxState = rv.get("checked");
     if (buttonNumClicked == 0) {
-      // We must explicitly await pinning to the taskbar before
-      // trying to set as default. If we fall back to setting
-      // as default through the Windows Settings menu that interferes
-      // with showing the pinning notification as we no longer have
-      // window focus.
-      try {
-        await shellService.pinToTaskbar();
-      } catch (e) {
-        this.log.error("Failed to pin to taskbar", e);
-      }
-      try {
-        await shellService.pinToStartMenu();
-      } catch (e) {
-        this.log.error("Failed to pin to Start Menu", e);
-      }
       try {
         await shellService.setAsDefault();
       } catch (e) {

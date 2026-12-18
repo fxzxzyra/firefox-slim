@@ -12,10 +12,8 @@
 #include "mozilla/gfx/gfxVars.h"
 #include "nsICanvasRenderingContextInternal.h"
 
-#ifdef MOZ_WIDGET_GTK
-#  include "mozilla/widget/DMABufDevice.h"
-#  include "mozilla/widget/DMABufSurface.h"
-#endif
+#include "mozilla/widget/DMABufDevice.h"
+#include "mozilla/widget/DMABufSurface.h"
 
 namespace mozilla {
 namespace layers {
@@ -85,8 +83,7 @@ void CanvasRenderer::FireDidTransactionCallback() const {
   context->OnDidPaintTransaction();
 }
 
-TextureType TexTypeForWebgl(KnowsCompositor* const knowsCompositor,
-                            bool aIsWebglOop) {
+TextureType TexTypeForWebgl(KnowsCompositor* const knowsCompositor) {
   if (!knowsCompositor) return TextureType::Unknown;
   const auto layersBackend = knowsCompositor->GetCompositorBackendType();
 
@@ -101,34 +98,9 @@ TextureType TexTypeForWebgl(KnowsCompositor* const knowsCompositor,
       break;
   }
 
-  if (kIsWindows) {
-    if (knowsCompositor->SupportsD3D11()) {
-      return TextureType::D3D11;
-    }
-  }
-  if (kIsMacOS) {
-    return TextureType::MacIOSurface;
-  }
-
-#ifdef MOZ_WIDGET_GTK
-  if (kIsLinux) {
-    if (!knowsCompositor->UsingSoftwareWebRender() &&
-        widget::DMABufDevice::IsDMABufWebGLEnabled()) {
-      return TextureType::DMABUF;
-    }
-  }
-#endif
-
-  if (kIsAndroid) {
-    if (gfx::gfxVars::UseAHardwareBufferSharedSurfaceWebglOop()) {
-      return TextureType::AndroidHardwareBuffer;
-    }
-    // EGLimages cannot be shared cross-process, so only use if webgl is
-    // out-of-process.
-    if (aIsWebglOop && !gfx::gfxVars::UseWebRenderANGLE() &&
-        StaticPrefs::webgl_enable_egl_image()) {
-      return TextureType::EGLImage;
-    }
+  if (!knowsCompositor->UsingSoftwareWebRender() &&
+      widget::DMABufDevice::IsDMABufWebGLEnabled()) {
+    return TextureType::DMABUF;
   }
 
   return TextureType::Unknown;

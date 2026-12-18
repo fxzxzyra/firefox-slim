@@ -36,7 +36,6 @@ search.engine.default:
     lifetime: application
     send_in_pings:
       - 'metrics'
-      - 'newtab'
 
   provider_id:
     type: string
@@ -64,7 +63,6 @@ search.engine.default:
     lifetime: application
     send_in_pings:
       - 'metrics'
-      - 'newtab'
       - 'events'
 
   partner_code:
@@ -96,7 +94,6 @@ search.engine.default:
     lifetime: application
     send_in_pings:
       - 'metrics'
-      - 'newtab'
       - 'events'
 
   overridden_by_third_party:
@@ -124,7 +121,6 @@ search.engine.default:
     lifetime: application
     send_in_pings:
       - 'metrics'
-      - 'newtab'
       - 'events'
 
   display_name:
@@ -278,7 +274,6 @@ search.engine.private:
     lifetime: application
     send_in_pings:
       - 'metrics'
-      - 'newtab'
 
   provider_id:
     type: string
@@ -306,7 +301,6 @@ search.engine.private:
     lifetime: application
     send_in_pings:
       - 'metrics'
-      - 'newtab'
       - 'events'
 
   partner_code:
@@ -338,7 +332,6 @@ search.engine.private:
     lifetime: application
     send_in_pings:
       - 'metrics'
-      - 'newtab'
       - 'events'
 
   overridden_by_third_party:
@@ -366,7 +359,6 @@ search.engine.private:
     lifetime: application
     send_in_pings:
       - 'metrics'
-      - 'newtab'
       - 'events'
 
   display_name:

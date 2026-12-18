@@ -3,6 +3,8 @@ http://creativecommons.org/publicdomain/zero/1.0/ */
 
 "use strict";
 
+ChromeUtils.importGlobalProperties(["DOMException"]);
+
 ChromeUtils.defineESModuleGetters(this, {
   MockRegistrar: "resource://testing-common/MockRegistrar.sys.mjs",
   sinon: "resource://testing-common/Sinon.sys.mjs",
@@ -20,19 +22,14 @@ XPCOMUtils.defineLazyServiceGetters(this, {
 
 const gRegistry = createInMemoryRegistry();
 
-sinon.stub(ShellService, "writeShortcutIcon").resolves();
+sinon
+  .stub(ShellService, "writeShortcutIcon")
+  .callsFake(file => IOUtils.write(file.path, new Uint8Array()));
 sinon.stub(ShellService, "createLinuxDesktopEntry").resolves();
 sinon.stub(ShellService, "deleteLinuxDesktopEntry").resolves();
 sinon.stub(ShellService, "shellService").value({
   getGlibPrgname() {
     return "glib.mock.prgname";
-  },
-});
-
-sinon.stub(TaskbarTabsPin, "_getLocalization").returns({
-  formatValue(msg) {
-    // Slash must also be sanitized, so it should appear as '_' in paths.
-    return `[formatValue/${msg}]`;
   },
 });
 
@@ -71,14 +68,22 @@ add_task(async function test_pinCreatesDesktopEntry() {
   const parsedURI = Services.io.newURI("https://www.example.com");
   const taskbarTab = createTaskbarTab(gRegistry, parsedURI, 0);
   sinon.resetHistory();
+  const owner = {};
 
   Assert.equal(
-    (await TaskbarTabsPin.pinTaskbarTab(taskbarTab)).shortcut,
+    (await TaskbarTabsPin.pinTaskbarTab(taskbarTab, undefined, {
+      window: owner,
+    })).shortcut,
     "glib.mock.prgname.webapp-" + taskbarTab.id + ".desktop",
     "Expected shortcut path is returned"
   );
 
   checkCreateLinuxDesktopEntryCall(taskbarTab);
+  Assert.strictEqual(
+    ShellService.createLinuxDesktopEntry.firstCall.args[4].window,
+    owner,
+    "Pass the owning window to the desktop-entry portal"
+  );
   gRegistry.removeTaskbarTab(taskbarTab.id);
 });
 
@@ -100,6 +105,27 @@ add_task(async function test_pinUnusualName() {
 
   checkCreateLinuxDesktopEntryCall(invalidTaskbarTab);
   gRegistry.removeTaskbarTab(invalidTaskbarTab.id);
+});
+
+add_task(async function test_pinCancelled() {
+  const taskbarTab = createTaskbarTab(
+    gRegistry,
+    Services.io.newURI("https://example.com"),
+    0
+  );
+  ShellService.createLinuxDesktopEntry.rejects(
+    new DOMException("Portal request cancelled", "AbortError")
+  );
+  try {
+    Assert.deepEqual(
+      await TaskbarTabsPin.pinTaskbarTab(taskbarTab),
+      { shortcut: null, rejected: true },
+      "Report a cancelled portal request without saving a shortcut"
+    );
+  } finally {
+    ShellService.createLinuxDesktopEntry.resolves();
+    gRegistry.removeTaskbarTab(taskbarTab.id);
+  }
 });
 
 add_task(async function test_unpin() {

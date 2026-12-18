@@ -35,11 +35,6 @@
 #define _IP_VHL
 #include <netinet/sctp_os.h>
 #include <netinet/sctp_pcb.h>
-#if defined(__FreeBSD__) && defined(__Userspace__)
-#ifdef INET6
-#include <netinet6/sctp6_var.h>
-#endif
-#endif
 #include <netinet/sctp_var.h>
 #include <netinet/sctp_sysctl.h>
 #include <netinet/sctp_timer.h>
@@ -52,9 +47,7 @@
 #include <netinet/sctp.h>
 #include <netinet/sctp_uio.h>
 #if defined(INET) || defined(INET6)
-#if !(defined(_WIN32) && defined(__Userspace__))
 #include <netinet/udp.h>
-#endif
 #endif
 
 void
@@ -334,11 +327,7 @@ sctp_find_alternate_net(struct sctp_tcb *stcb,
 				break;
 			}
 		}
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		if (alt->ro.ro_nh == NULL) {
-#else
 		if (alt->ro.ro_rt == NULL) {
-#endif
 			if (alt->ro._s_addr) {
 				sctp_free_ifa(alt->ro._s_addr);
 				alt->ro._s_addr = NULL;
@@ -346,11 +335,7 @@ sctp_find_alternate_net(struct sctp_tcb *stcb,
 			alt->src_addr_selected = 0;
 		}
 		if (((alt->dest_state & SCTP_ADDR_REACHABLE) == SCTP_ADDR_REACHABLE) &&
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		    (alt->ro.ro_nh != NULL) &&
-#else
 		    (alt->ro.ro_rt != NULL) &&
-#endif
 		    ((alt->dest_state & SCTP_ADDR_UNCONFIRMED) == 0) &&
 		    (alt != net)) {
 			/* Found an alternate net, which is reachable. */
@@ -525,12 +510,7 @@ sctp_mark_all_for_resend(struct sctp_tcb *stcb,
 	}
 	tv.tv_sec = cur_rto / 1000000;
 	tv.tv_usec = cur_rto % 1000000;
-#if !(defined(__FreeBSD__) && !defined(__Userspace__))
 	timersub(&now, &tv, &min_wait);
-#else
-	min_wait = now;
-	timevalsub(&min_wait, &tv);
-#endif
 	if (min_wait.tv_sec < 0 || min_wait.tv_usec < 0) {
 		/*
 		 * if we hit here, we don't have enough seconds on the clock
@@ -622,11 +602,7 @@ sctp_mark_all_for_resend(struct sctp_tcb *stcb,
 			}
 			if (stcb->asoc.prsctp_supported && PR_SCTP_TTL_ENABLED(chk->flags)) {
 				/* Is it expired? */
-#if !(defined(__FreeBSD__) && !defined(__Userspace__))
 				if (timercmp(&now, &chk->rec.data.timetodrop, >)) {
-#else
-				if (timevalcmp(&now, &chk->rec.data.timetodrop, >)) {
-#endif
 					/* Yes so drop it */
 					if (chk->data) {
 						(void)sctp_release_pr_sctp_chunk(stcb,
@@ -949,14 +925,10 @@ sctp_t3rxt_timer(struct sctp_inpcb *inp,
 		net->src_addr_selected = 0;
 
 		/* Force a route allocation too */
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		RO_NHFREE(&net->ro);
-#else
 		if (net->ro.ro_rt != NULL) {
 			RTFREE(net->ro.ro_rt);
 			net->ro.ro_rt = NULL;
 		}
-#endif
 
 		/* Was it our primary? */
 		if ((stcb->asoc.primary_destination == net) && (alt != net)) {
@@ -1455,17 +1427,10 @@ sctp_heartbeat_timer(struct sctp_inpcb *inp, struct sctp_tcb *stcb,
 
 		if ((net->last_sent_time.tv_sec > 0) ||
 		    (net->last_sent_time.tv_usec > 0)) {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			struct timeval diff;
-
-			SCTP_GETTIME_TIMEVAL(&diff);
-			timevalsub(&diff, &net->last_sent_time);
-#else
 			struct timeval diff, now;
 
 			SCTP_GETTIME_TIMEVAL(&now);
 			timersub(&now, &net->last_sent_time, &diff);
-#endif
 			ms_gone_by = (uint32_t)(diff.tv_sec * 1000) +
 			             (uint32_t)(diff.tv_usec / 1000);
 		} else {
@@ -1502,13 +1467,7 @@ sctp_pathmtu_timer(struct sctp_inpcb *inp,
 				if (net->ro._l_addr.sa.sa_family == AF_INET6) {
 					struct sockaddr_in6 *sin6 = (struct sockaddr_in6 *)&net->ro._l_addr;
 					/* KAME hack: embed scopeid */
-#if defined(__APPLE__) && !defined(__Userspace__)
-#if defined(APPLE_LEOPARD) || defined(APPLE_SNOWLEOPARD)
-					(void)in6_embedscope(&sin6->sin6_addr, sin6, NULL, NULL);
-#else
-					(void)in6_embedscope(&sin6->sin6_addr, sin6, NULL, NULL, NULL);
-#endif
-#elif defined(SCTP_KAME)
+#if defined(SCTP_KAME)
 					(void)sa6_embedscope(sin6, MODULE_GLOBAL(ip6_use_defzone));
 #else
 					(void)in6_embedscope(&sin6->sin6_addr, sin6);
@@ -1535,11 +1494,7 @@ sctp_pathmtu_timer(struct sctp_inpcb *inp,
 				net->src_addr_selected = 1;
 		}
 		if (net->ro._s_addr) {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			mtu = SCTP_GATHER_MTU_FROM_ROUTE(net->ro._s_addr, &net->ro._s_addr.sa, net->ro.ro_nh);
-#else
 			mtu = SCTP_GATHER_MTU_FROM_ROUTE(net->ro._s_addr, &net->ro._s_addr.sa, net->ro.ro_rt);
-#endif
 #if defined(INET) || defined(INET6)
 			if (net->port) {
 				mtu -= sizeof(struct udphdr);
@@ -1631,4 +1586,3 @@ sctp_autoclose_timer(struct sctp_inpcb *inp, struct sctp_tcb *stcb)
 		}
 	}
 }
-

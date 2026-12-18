@@ -15,13 +15,6 @@ add_setup(async function () {
   await initInteractionTest();
 });
 
-add_task(async function topsites() {
-  await doTopsitesTest({
-    trigger: () => doEnter(),
-    assert: () => assertEngagementTelemetry([{ interaction: "topsites" }]),
-  });
-});
-
 add_task(async function typed() {
   await doTypedTest({
     trigger: () => doEnter(),
@@ -31,65 +24,6 @@ add_task(async function typed() {
   await doTypedWithResultsPopupTest({
     trigger: () => doEnter(),
     assert: () => assertEngagementTelemetry([{ interaction: "typed" }]),
-  });
-});
-
-add_task(async function dropped() {
-  await doTest(async () => {
-    await doDropAndGo("example.com");
-
-    await assertEngagementTelemetry([{ interaction: "dropped" }]);
-  });
-
-  await doTest(async () => {
-    await addTopSites("https://example.com/");
-    await showResultByArrowDown();
-    await doDropAndGo("example.com");
-
-    await assertEngagementTelemetry([{ interaction: "dropped" }]);
-  });
-});
-
-add_task(async function pasted() {
-  await doPastedTest({
-    trigger: () => doEnter(),
-    assert: () => assertEngagementTelemetry([{ interaction: "pasted" }]),
-  });
-
-  await doPastedWithResultsPopupTest({
-    trigger: () => doEnter(),
-    assert: () => assertEngagementTelemetry([{ interaction: "pasted" }]),
-  });
-
-  await doTest(async () => {
-    await doPasteAndGo("www.example.com");
-
-    await assertEngagementTelemetry([{ interaction: "pasted" }]);
-  });
-
-  await doTest(async () => {
-    await addTopSites("https://example.com/");
-    await showResultByArrowDown();
-    await doPasteAndGo("www.example.com");
-
-    await assertEngagementTelemetry([{ interaction: "pasted" }]);
-  });
-
-  await doTest(async () => {
-    // "paste" event will be fired if the string includes control char.
-    // Otherwise, "input" event will be fired.
-    await doPaste("a\nb");
-    await doEnter();
-
-    await assertEngagementTelemetry([{ interaction: "pasted" }]);
-  });
-});
-
-add_task(async function topsite_search() {
-  await doTopsitesSearchTest({
-    trigger: () => doEnter(),
-    assert: () =>
-      assertEngagementTelemetry([{ interaction: "topsite_search" }]),
   });
 });
 

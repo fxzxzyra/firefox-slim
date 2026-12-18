@@ -56,14 +56,13 @@ add_task(async function test_allowRemoteSuggestions() {
   Services.prefs.clearUserPref(KEYWORD_ENABLED);
 });
 
-// A URL typed in New Tab's search bar is a visit, so it keeps the address
-// bar's restriction; the toolbar's search bar can only search, so it doesn't.
+// The address bar treats a URL as navigation; the search bar searches it.
 add_task(async function test_allowRemoteSuggestionsForURL() {
   let suggestionsProvider = new UrlbarProviderSearchSuggestions();
 
   for (let [sapName, expected] of [
     ["searchbar", true],
-    ["newtab_searchbar", false],
+    ["urlbar", false],
   ]) {
     let context = createContext("https://example.com/", {
       isPrivate: false,

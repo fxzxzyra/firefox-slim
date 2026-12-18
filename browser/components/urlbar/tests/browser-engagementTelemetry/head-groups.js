@@ -169,44 +169,6 @@ async function doTailSearchSuggestTest({ trigger, assert }) {
   await cleanup();
 }
 
-async function doTopPickTest({ trigger, assert }) {
-  const cleanupQuickSuggest = await ensureQuickSuggestInit({
-    merinoSuggestions: [
-      {
-        title: "Navigational suggestion",
-        url: "https://example.com/navigational-suggestion",
-        provider: "top_picks",
-        is_sponsored: false,
-        score: 0.25,
-        block_id: 0,
-        is_top_pick: true,
-      },
-    ],
-  });
-
-  await doTest(async () => {
-    await openPopup("navigational");
-    await selectRowByURL("https://example.com/navigational-suggestion");
-
-    await trigger();
-    await assert();
-  });
-
-  await cleanupQuickSuggest();
-}
-
-async function doTopSiteTest({ trigger, assert }) {
-  await doTest(async () => {
-    await addTopSites("https://example.com/");
-
-    await showResultByArrowDown();
-    await selectRowByURL("https://example.com/");
-
-    await trigger();
-    await assert();
-  });
-}
-
 async function doClipboardTest({ trigger, assert }) {
   await SpecialPowers.pushPrefEnv({
     set: [
@@ -228,20 +190,6 @@ async function doClipboardTest({ trigger, assert }) {
     .getProvider("UrlbarProviderClipboard")
     .setPreviousClipboardValue("");
   await SpecialPowers.popPrefEnv();
-}
-
-async function doRemoteTabTest({ trigger, assert }) {
-  const remoteTab = await loadRemoteTab("https://example.com");
-
-  await doTest(async () => {
-    await openPopup("example");
-    await selectRowByProvider("UrlbarProviderRemoteTabs");
-
-    await trigger();
-    await assert();
-  });
-
-  await remoteTab.unload();
 }
 
 async function doAddonTest({ trigger, assert }) {
@@ -290,66 +238,6 @@ async function doGeneralHistoryTest({ trigger, assert }) {
   });
 
   await SpecialPowers.popPrefEnv();
-}
-
-async function doSuggestTest({ trigger, assert }) {
-  const cleanupQuickSuggest = await ensureQuickSuggestInit();
-
-  await doTest(async () => {
-    await openPopup("wikipedia");
-    await selectRowByURL("https://example.com/wikipedia");
-
-    await trigger();
-    await assert();
-  });
-
-  await cleanupQuickSuggest();
-}
-
-async function doTemporalTest({ trigger, assert }) {
-  await doTest(async () => {
-    await SpecialPowers.pushPrefEnv({
-      set: [
-        ["browser.search.suggest.enabled", true],
-        ["browser.urlbar.suggest.searches", true],
-        ["browser.urlbar.suggest.topsites", false],
-      ],
-    });
-    let today = Temporal.Now.plainDateISO();
-    const cleanupQuickSuggest = await ensureQuickSuggestInit({
-      remoteSettingsRecords: [
-        {
-          type: "dynamic-suggestions",
-          suggestion_type: "temporal",
-          attachment: [
-            {
-              keywords: [""],
-              dismissal_key: "temporal",
-              data: {
-                group: "test-group",
-                title: "Test group",
-                type: "seasonal",
-                startDate: today.subtract({ days: 1 }).toString(),
-                endDate: today.add({ days: 1 }).toString(),
-                engines: [SearchService.defaultEngine.id],
-                query: "temporal",
-              },
-            },
-          ],
-        },
-      ],
-      prefs: [["temporal.featureGate", true]],
-    });
-
-    await openPopup("");
-    await selectRowByProvider("UrlbarProviderQuickSuggest");
-
-    await trigger();
-    await assert();
-
-    await cleanupQuickSuggest();
-    await SpecialPowers.popPrefEnv();
-  });
 }
 
 async function doAboutPageTest({ trigger, assert }) {
@@ -416,29 +304,6 @@ async function doRestrictKeywordsTest({ trigger, assert }) {
   });
 
   await SpecialPowers.popPrefEnv();
-}
-
-async function doSemanticHistoryTest({ trigger, assert }) {
-  const historyUrl = "https://www.example.com/semantic/";
-  await doTestWithSemantic(
-    [
-      {
-        id: 1,
-        title: "Test Page",
-        url: historyUrl,
-        frecency: 100,
-        distance: 0.25,
-      },
-    ],
-    async () => {
-      // Must be longer than `browser.urlbar.suggest.semanticHistory.minLength`.
-      await openPopup("testing semantic");
-      await selectRowByURL(historyUrl);
-
-      await trigger();
-      await assert();
-    }
-  );
 }
 
 async function doSerpHistoryTest({ trigger, assert }) {

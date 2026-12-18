@@ -12,10 +12,6 @@
 #include "nsIObserver.h"
 #include "nsIObserverService.h"
 
-#if defined(XP_DARWIN)
-#  include "MemoryPressureLevelMac.h"
-#  include "mozilla/UniquePtr.h"
-#endif  // defined(XP_DARWIN)
 
 namespace mozilla {
 
@@ -23,7 +19,6 @@ namespace ipc {
 class CrashReporterHost;
 }
 
-#if defined(XP_LINUX) && !defined(ANDROID)
 // PSIInfo struct holds parsed data from /proc/pressure/memory
 //
 // The values in /proc/pressure/memory are floating point numbers, but
@@ -49,7 +44,6 @@ nsresult GetLastPSISnapshot(PSIInfo& aResult);
 
 // Start sampling PSI data for non-OOM scenario once
 void StartNonOOMPSISampling();
-#endif
 
 // This class implements a platform-independent part to watch the system's
 // memory situation and invoke the registered callbacks when we detect
@@ -93,11 +87,6 @@ class nsAvailableMemoryWatcherBase : public nsIAvailableMemoryWatcherBase,
 
   nsAvailableMemoryWatcherBase();
 
-#if defined(XP_DARWIN)
-  virtual void OnMemoryPressureChanged(MacMemoryPressureLevel aNewLevel) {};
-  virtual void AddChildAnnotations(
-      const UniquePtr<ipc::CrashReporterHost>& aCrashReporter) {};
-#endif
 
   NS_DECL_THREADSAFE_ISUPPORTS
   NS_DECL_NSIAVAILABLEMEMORYWATCHERBASE

@@ -13,7 +13,7 @@ class TestXdgConfigHomeNewExisting(XdgConfigHomeTestCase):
         assert "XDG_CONFIG_HOME" not in self._env.keys()
         self._env.update({"XDG_CONFIG_HOME": f"{self.homedir}/.config-test/"})
         self.product_root = self.make_product_root(
-            os.path.join(".config-test", "mozilla", "firefox")
+            os.path.join(".config-test", "firefox")
         )
         super().setUp()
 
@@ -27,6 +27,8 @@ class TestXdgConfigHomeNewExisting(XdgConfigHomeTestCase):
 
         profile_subdir = self.get_asserted_profile_subdir()
         self.assertTrue(
-            profile_subdir.startswith(".config-test/mozilla/firefox"),
-            "Profile is under '.config-test/mozilla/firefox'",
+            profile_subdir.startswith(".local/share/firefox/profiles"),
+            "Profile is under '.local/share/firefox/profiles'",
         )
+
+        self.assert_xdg_directories('.config-test/firefox', '.local/share/firefox', '.cache/firefox')

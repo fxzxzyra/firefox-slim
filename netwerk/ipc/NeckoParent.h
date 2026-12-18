@@ -127,13 +127,12 @@ class NeckoParent : public PNeckoParent {
       const nsACString& aFilter) override;
 
   already_AddRefed<PDNSRequestParent> AllocPDNSRequestParent(
-      const nsACString& aHost, const nsACString& aTrrServer,
-      const int32_t& aPort, const uint16_t& aType,
+      const nsACString& aHost, const int32_t& aPort, const uint16_t& aType,
       const OriginAttributes& aOriginAttributes,
       const nsIDNSService::DNSFlags& aFlags);
   virtual mozilla::ipc::IPCResult RecvPDNSRequestConstructor(
       PDNSRequestParent* actor, const nsACString& aHost,
-      const nsACString& trrServer, const int32_t& aPort, const uint16_t& type,
+      const int32_t& aPort, const uint16_t& type,
       const OriginAttributes& aOriginAttributes,
       const nsIDNSService::DNSFlags& flags) override;
   mozilla::ipc::IPCResult RecvSpeculativeConnect(
@@ -159,17 +158,6 @@ class NeckoParent : public PNeckoParent {
 
   mozilla::ipc::IPCResult RecvConnectBaseChannel(const uint32_t& channelId);
 
-#ifdef MOZ_WIDGET_ANDROID
-  already_AddRefed<PGeckoViewContentChannelParent>
-  AllocPGeckoViewContentChannelParent(
-      PBrowserParent* aBrowser, const SerializedLoadContext& aSerialized,
-      const GeckoViewContentChannelArgs& aOpenArgs);
-
-  virtual mozilla::ipc::IPCResult RecvPGeckoViewContentChannelConstructor(
-      PGeckoViewContentChannelParent* aActor, PBrowserParent* aBrowser,
-      const SerializedLoadContext& aSerialized,
-      const GeckoViewContentChannelArgs& args) override;
-#endif
 
   mozilla::ipc::IPCResult RecvNotifyFileChannelOpened(
       const FileChannelInfo& aInfo);

@@ -23,23 +23,14 @@
 </linkset>
 
 <dialog id="SetDesktopBackgroundDialog"
-#ifndef XP_MACOSX
         buttons="accept,cancel"
-#else
-        buttons="accept"
-#endif
         buttonidaccept="set-desktop-background-accept">
 
-#ifdef XP_MACOSX
-#include ../../../base/content/macWindow.inc.xhtml
-#else
     <script src="chrome://browser/content/utilityOverlay.js"/>
-#endif
 
     <script src="chrome://browser/content/setDesktopBackground.js"/>
     <script src="chrome://global/content/contentAreaUtils.js"/>
 
-#ifndef XP_MACOSX
     <hbox align="center">
       <label data-l10n-id="set-background-position"/>
       <menulist id="menuPosition" native="true">
@@ -56,7 +47,6 @@
       <label data-l10n-id="set-background-color"/>
       <html:input id="desktopColor" type="color"/>
     </hbox>
-#endif
 
     <vbox align="center">
       <!-- default to 16:9, will be adjusted to match user's actual screen -->
@@ -69,17 +59,6 @@
       <image id="monitor-base"/>
     </vbox>
 
-#ifdef XP_MACOSX
-    <separator/>
-
-    <hbox pack="end">
-      <button id="setDesktopBackground"
-              data-l10n-id="set-desktop-background-accept"/>
-      <button id="showDesktopPreferences"
-              data-l10n-id="open-desktop-prefs"
-              hidden="true"/>
-    </hbox>
-#endif
 
 </dialog>
 </window>

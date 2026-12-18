@@ -50,9 +50,6 @@ class DecoderTraits {
   // vice versa.
   static bool IsSupportedInVideoDocument(const nsACString& aType);
 
-  // Returns true if aType is MIME type of hls.
-  static bool IsHttpLiveStreamingType(const MediaContainerType& aType);
-
   // Returns an array of all TrackInfo objects described by this type.
   static nsTArray<UniquePtr<TrackInfo>> GetTracksInfo(
       const MediaContainerType& aType);

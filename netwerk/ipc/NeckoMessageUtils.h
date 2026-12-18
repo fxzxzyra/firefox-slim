@@ -14,7 +14,6 @@
 #include "nsICacheInfoChannel.h"
 #include "nsIDNSService.h"
 #include "nsIHttpChannel.h"
-#include "nsITRRSkipReason.h"
 #include "nsPrintfCString.h"
 #include "nsString.h"
 #include "prio.h"
@@ -65,14 +64,12 @@ struct ParamTraits<mozilla::net::NetAddr> {
       WriteParam(aWriter, aParam.inet6.ip.u64[0]);
       WriteParam(aWriter, aParam.inet6.ip.u64[1]);
       WriteParam(aWriter, aParam.inet6.scope_id);
-#if defined(XP_UNIX)
     } else if (aParam.raw.family == AF_LOCAL) {
       // Train's already off the rails:  let's get a stack trace at least...
       MOZ_CRASH(
           "Error: please post stack trace to "
           "https://bugzilla.mozilla.org/show_bug.cgi?id=661158");
       aWriter->WriteBytes(aParam.local.path, sizeof(aParam.local.path));
-#endif
     } else {
       if (XRE_IsParentProcess()) {
         CrashReporter::RecordAnnotationU32(
@@ -107,29 +104,10 @@ struct ParamTraits<mozilla::net::NetAddr> {
 };
 
 template <>
-struct ParamTraits<nsIRequest::TRRMode>
-    : public ContiguousEnumSerializerInclusive<nsIRequest::TRRMode,
-                                               nsIRequest::TRR_DEFAULT_MODE,
-                                               nsIRequest::TRR_ONLY_MODE> {};
-
-template <>
-struct ParamTraits<nsITRRSkipReason::value>
-    : public ContiguousEnumSerializerInclusive<
-          nsITRRSkipReason::value, nsITRRSkipReason::value::TRR_UNSET,
-          nsITRRSkipReason::value::eLAST_VALUE> {};
-
-template <>
 struct ParamTraits<nsIDNSService::DNSFlags>
     : public BitFlagsEnumSerializer<
           nsIDNSService::DNSFlags, nsIDNSService::DNSFlags::ALL_DNSFLAGS_BITS> {
 };
-
-template <>
-struct ParamTraits<nsIDNSService::ResolverMode>
-    : public ContiguousEnumSerializerInclusive<
-          nsIDNSService::ResolverMode,
-          nsIDNSService::ResolverMode::MODE_NATIVEONLY,
-          nsIDNSService::ResolverMode::MODE_TRROFF> {};
 
 template <>
 struct ParamTraits<nsIClassOfService::FetchPriority>

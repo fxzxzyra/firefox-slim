@@ -24,15 +24,8 @@ else:
     UNIFIED_SOURCES += ['minidump_writer/minidump_writer.cc']
 
 # On Linux we override the guid_creator.h header and use our own instead
-if CONFIG['OS_TARGET'] == 'Linux' or CONFIG['OS_TARGET'] == 'Android':
-    DEFINES['COMMON_LINUX_GUID_CREATOR_H__'] = 1
+DEFINES['COMMON_LINUX_GUID_CREATOR_H__'] = 1
 
-if CONFIG['OS_TARGET'] == 'Android':
-    DEFINES['ANDROID_NDK_MAJOR_VERSION'] = CONFIG['ANDROID_NDK_MAJOR_VERSION']
-    DEFINES['ANDROID_NDK_MINOR_VERSION'] = CONFIG['ANDROID_NDK_MINOR_VERSION']
-    LOCAL_INCLUDES += [
-        '/toolkit/crashreporter/google-breakpad/src/common/android/include',
-    ]
 
 FINAL_LIBRARY = 'breakpad_client'
 

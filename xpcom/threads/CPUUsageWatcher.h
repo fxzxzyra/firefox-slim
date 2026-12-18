@@ -13,9 +13,6 @@
 // We only support OSX and Windows, because on Linux we're forced to read
 // from /proc/stat in order to get global CPU values. We would prefer to not
 // eat that cost for this.
-#if defined(NIGHTLY_BUILD) && (defined(XP_WIN) || defined(XP_MACOSX))
-#  define CPU_USAGE_WATCHER_ACTIVE
-#endif
 
 namespace mozilla {
 

@@ -5,8 +5,6 @@
 #ifndef MOZILLA_GFX_RENDERCOMPOSITOR_EGL_H
 #define MOZILLA_GFX_RENDERCOMPOSITOR_EGL_H
 
-#include <list>
-
 #include "GLTypes.h"
 #include "mozilla/webrender/RenderCompositor.h"
 #include "mozilla/webrender/RenderTextureHost.h"
@@ -26,7 +24,6 @@ class RenderCompositorEGL : public RenderCompositor {
 
   bool BeginFrame() override;
   RenderedFrameId EndFrame(const nsTArray<DeviceIntRect>& aDirtyRects) final;
-  void Pause() override;
   bool Resume() override;
   bool IsPaused() override;
 
@@ -46,16 +43,6 @@ class RenderCompositorEGL : public RenderCompositor {
   void SetBufferDamageRegion(const wr::DeviceIntRect* aRects,
                              size_t aNumRects) override;
 
-  RefPtr<layers::Fence> GetAndResetReadFence() override;
-
-#ifdef MOZ_WIDGET_ANDROID
-  bool CaptureScreenPixels(
-      const gfx::IntRect& aSourceRect,
-      layers::AndroidHardwareBuffer* aHardwareBuffer) override;
-#endif
-
-  void MaybeWaitingForPendingReadFence(RenderTextureHost* aTexture) override;
-
  protected:
   EGLSurface CreateEGLSurface();
 
@@ -64,19 +51,6 @@ class RenderCompositorEGL : public RenderCompositor {
   RefPtr<gl::GLContext> mGL;
 
   EGLSurface mEGLSurface;
-
-  // Whether we are in the process of handling a NEW_SURFACE error. On Android
-  // this is used to allow the widget an opportunity to recover from the first
-  // instance, before raising a WebRenderError on subsequent occurences.
-  bool mHandlingNewSurfaceError = false;
-
-  // FileDescriptor of release fence.
-  // Release fence is a fence that is used for waiting until usage/composite of
-  // AHardwareBuffer is ended. The fence is delivered to client side via
-  // ImageBridge. It is used only on android.
-  RefPtr<layers::Fence> mReleaseFence;
-
-  std::list<RefPtr<RenderTextureHost>> mWaitingForPendingReadFence;
 };
 
 }  // namespace wr

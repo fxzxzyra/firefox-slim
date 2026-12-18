@@ -89,7 +89,7 @@ async function resetConnections() {
     Ci.nsISSLTokensCache
   );
   await nssComponent.asyncClearSSLExternalAndInternalSessionCache();
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
   override.clearOverrides();
   mockController.clearPausedTCPConnect();
   mockController.clearBlockedUDPAddr();

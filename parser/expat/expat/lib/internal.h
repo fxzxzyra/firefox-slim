@@ -71,7 +71,7 @@
 #  if ! defined(XML_NONTESTING_STATIC)
 #    if defined(XML_TESTING)
 #      define XML_NONTESTING_STATIC // empty i.e. not static
-#    else
+#else
 #      define XML_NONTESTING_STATIC static
 #    endif
 #  endif
@@ -84,14 +84,9 @@
           || (1 - __USE_MINGW_ANSI_STDIO - 1 == 0))
 #    define EXPAT_FMT_LLX(midpart) "%" midpart "I64x"
 #    define EXPAT_FMT_ULL(midpart) "%" midpart "I64u"
-#    if defined(_WIN64) // Note: modifiers "td" and "zu" do not work for MinGW
-#      define EXPAT_FMT_PTRDIFF_T(midpart) "%" midpart "I64d"
-#      define EXPAT_FMT_SIZE_T(midpart) "%" midpart "I64u"
-#    else
 #      define EXPAT_FMT_PTRDIFF_T(midpart) "%" midpart "d"
 #      define EXPAT_FMT_SIZE_T(midpart) "%" midpart "u"
-#    endif
-#  else
+#else
 #    include <inttypes.h> // PRIdPTR, PRIuPTR
 #    define EXPAT_FMT_LLX(midpart) "%" midpart "llx"
 #    define EXPAT_FMT_ULL(midpart) "%" midpart "llu"

@@ -43,9 +43,7 @@ export class PreferencesBackupResource extends BackupResource {
 
   static get dataCollectionPrefs() {
     return [
-      ...(AppConstants.MOZ_ADDON_RECOMMENDATIONS
-        ? ["browser.discovery.enabled"]
-        : []),
+      ...([]),
       "app.shield.optoutstudies.enabled",
       "datareporting.healthreport.uploadEnabled",
       "datareporting.usage.uploadEnabled",
@@ -67,8 +65,6 @@ export class PreferencesBackupResource extends BackupResource {
       "app.normandy.user_id",
       "toolkit.telemetry.cachedClientID",
       "toolkit.telemetry.cachedProfileGroupID",
-      // We don't want any recovered profiles to manage the original profile's shortcut.
-      "browser.profiles.shortcutFileName",
       PROFILE_RESTORATION_DATE_PREF,
     ];
 

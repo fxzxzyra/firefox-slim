@@ -68,25 +68,11 @@
 # Remove the toplevel chrome.manifest added by bug 1295542.
 #ifndef MOZ_GTK
   @DIR_MACOS@chrome.manifest
-  #ifdef XP_MACOSX
-    @DIR_RESOURCES@chrome.manifest
-  #endif
 #endif
 
 # channel-prefs.js has been removed on macOS.
-#ifdef XP_MACOSX
-@DIR_RESOURCES@defaults/pref/channel-prefs.js
-@DIR_RESOURCES@defaults/pref/
-@DIR_RESOURCES@defaults/
-#endif
 
 # update-settings.ini has been removed on macOS.
-#ifdef XP_MACOSX
-@DIR_RESOURCES@update-settings.ini
-#endif
 
 # update_telemetry.json was accidentally added invalidating the code signature on macOS.
 # See Bug 2071880.
-#ifdef XP_MACOSX
-update_telemetry.json
-#endif

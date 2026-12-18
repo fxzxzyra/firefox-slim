@@ -48,7 +48,6 @@ add_setup(async function () {
       ["browser.sessionstore.restore_tabs_lazily", true],
       // don't preload tabs so we don't have extra XULFrameLoaderCreated events
       // firing
-      ["browser.newtab.preload", false],
     ],
   });
 

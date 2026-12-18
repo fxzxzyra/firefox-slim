@@ -73,7 +73,6 @@ class Http3ConnectUDPStream final : public Http3TunnelStreamBase,
   uint64_t ByteCountSent() override { return mByteWriteCount; }
   uint64_t ByteCountReceived() override { return mByteReadCount; }
 
-  bool IsTRRConnection() override { return mIsTRRServiceChannel; }
 
   already_AddRefed<HttpConnectionUDP> CreateUDPConnection(
       nsIInterfaceRequestor* aCallbacks);
@@ -96,7 +95,6 @@ class Http3ConnectUDPStream final : public Http3TunnelStreamBase,
   mozilla::Queue<UniquePtr<UDPPayload>> mOutputData;
   uint64_t mTrackingId{1};
 
-  bool mIsTRRServiceChannel{false};
 };
 
 }  // namespace mozilla::net

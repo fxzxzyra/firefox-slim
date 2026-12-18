@@ -543,7 +543,6 @@ void nsContentSink::PrefetchDNS(const nsAString& aHref) {
     StoragePrincipalHelper::GetOriginAttributesForNetworkState(mDocument, oa);
 
     HTMLDNSPrefetch::Prefetch(hostname, isHttps, oa,
-                              mDocument->GetChannel()->GetTRRMode(),
                               HTMLDNSPrefetch::Priority::Low);
   }
 }

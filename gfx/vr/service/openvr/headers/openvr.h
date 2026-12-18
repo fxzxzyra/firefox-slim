@@ -5,11 +5,9 @@
 // Dynamically generated file. Do not modify this file directly.
 
 #ifndef _OPENVR_API
-#define _OPENVR_API
+#  define _OPENVR_API
 
-#include <stdint.h>
-
-
+#  include <stdint.h>
 
 // version.h
 namespace vr
@@ -20,8 +18,8 @@ namespace vr
 } // namespace vr
 
 // vrtypes.h
-#ifndef _INCLUDE_VRTYPES_H
-#define _INCLUDE_VRTYPES_H
+#  ifndef _INCLUDE_VRTYPES_H
+#    define _INCLUDE_VRTYPES_H
 
 // Forward declarations to avoid requiring vulkan.h
 struct VkDevice_T;
@@ -35,7 +33,7 @@ struct ID3D12CommandQueue;
 
 namespace vr
 {
-#pragma pack( push, 8 )
+#    pragma pack(push, 8)
 
 /** A handle for a spatial anchor.  This handle is only valid during the session it was created in.
 * Anchors that live beyond one session should be saved by their string descriptors. */
@@ -158,7 +156,7 @@ struct Texture_t
 
 // Handle to a shared texture (HANDLE on Windows obtained using OpenSharedResource).
 typedef uint64_t SharedTextureHandle_t;
-#define INVALID_SHARED_TEXTURE_HANDLE	((vr::SharedTextureHandle_t)0)
+#    define INVALID_SHARED_TEXTURE_HANDLE ((vr::SharedTextureHandle_t)0)
 
 enum ETrackingResult
 {
@@ -259,7 +257,7 @@ enum EAdditionalRadioFeatures
 };
 
 typedef uint64_t WebConsoleHandle_t;
-#define INVALID_WEB_CONSOLE_HANDLE	((vr::WebConsoleHandle_t)0)
+#    define INVALID_WEB_CONSOLE_HANDLE ((vr::WebConsoleHandle_t)0)
 
 // Refers to a single container of properties
 typedef uint64_t PropertyContainerHandle_t;
@@ -1216,12 +1214,9 @@ typedef union
     /** NOTE!!! If you change this you MUST manually update openvr_interop.cs.py */
 } VREvent_Data_t;
 
-
-#if defined(__linux__) || defined(__APPLE__) 
-// This structure was originally defined mis-packed on Linux, preserved for 
-// compatibility. 
-#pragma pack( push, 4 )
-#endif
+// This structure was originally defined mis-packed on Linux, preserved for
+// compatibility.
+#    pragma pack(push, 4)
 
 /** An event posted by the server to all running applications */
 struct VREvent_t
@@ -1233,9 +1228,7 @@ struct VREvent_t
 	VREvent_Data_t data;
 };
 
-#if defined(__linux__) || defined(__APPLE__) 
-#pragma pack( pop )
-#endif
+#    pragma pack(pop)
 
 typedef uint32_t VRComponentProperties;
 
@@ -1348,12 +1341,9 @@ struct VRControllerAxis_t
 /** the number of axes in the controller state */
 static const uint32_t k_unControllerStateAxisCount = 5;
 
-
-#if defined(__linux__) || defined(__APPLE__) 
-// This structure was originally defined mis-packed on Linux, preserved for 
-// compatibility. 
-#pragma pack( push, 4 )
-#endif
+// This structure was originally defined mis-packed on Linux, preserved for
+// compatibility.
+#    pragma pack(push, 4)
 
 /** Holds all the state of a controller at one moment in time. */
 struct VRControllerState001_t
@@ -1369,10 +1359,7 @@ struct VRControllerState001_t
 	// Axis data for the controller's analog inputs
 	VRControllerAxis_t rAxis[ k_unControllerStateAxisCount ];
 };
-#if defined(__linux__) || defined(__APPLE__) 
-#pragma pack( pop )
-#endif
-
+#    pragma pack(pop)
 
 typedef VRControllerState001_t VRControllerState_t;
 
@@ -1784,7 +1771,7 @@ enum EVRDistortionFunctionType
 static const uint32_t k_unMaxDistortionFunctionParameters = 8;
 
 typedef uint64_t TrackedCameraHandle_t;
-#define INVALID_TRACKED_CAMERA_HANDLE	((vr::TrackedCameraHandle_t)0)
+#    define INVALID_TRACKED_CAMERA_HANDLE ((vr::TrackedCameraHandle_t)0)
 
 struct CameraVideoStreamFrameHeader_t
 {
@@ -1828,8 +1815,10 @@ const uint32_t VRCompositor_ThrottleMask = 0xC0;	// Number of frames the composi
 															// Use the VR_COMPOSITOR_NUMBER_OF_THROTTLED_FRAMES macro to read from
 															// the latest frame timing entry.
 
-#define VR_COMPOSITOR_ADDITIONAL_PREDICTED_FRAMES( timing ) ( ( ( timing ).m_nReprojectionFlags & vr::VRCompositor_PredictionMask ) >> 4 )
-#define VR_COMPOSITOR_NUMBER_OF_THROTTLED_FRAMES( timing ) ( ( ( timing ).m_nReprojectionFlags & vr::VRCompositor_ThrottleMask ) >> 6 )
+#    define VR_COMPOSITOR_ADDITIONAL_PREDICTED_FRAMES(timing) \
+      (((timing).m_nReprojectionFlags & vr::VRCompositor_PredictionMask) >> 4)
+#    define VR_COMPOSITOR_NUMBER_OF_THROTTLED_FRAMES(timing) \
+      (((timing).m_nReprojectionFlags & vr::VRCompositor_ThrottleMask) >> 6)
 
 /** Provides a single frame's timing information to the app */
 struct Compositor_FrameTiming
@@ -1930,9 +1919,9 @@ struct ImuSample_t
 	uint32_t unOffScaleFlags;
 };
 
-#pragma pack( pop )
+#    pragma pack(pop)
 
-#define VR_INTERFACE
+#    define VR_INTERFACE
 
 // Mozilla: see mozilla.patch for more details
 // figure out how to import from the VR API dll
@@ -1960,36 +1949,35 @@ struct ImuSample_t
 //   #error "Unsupported Platform."
 // #endif
 
-
-#if defined( _WIN32 )
-  #define VR_CALLTYPE __cdecl
-#else
-  #define VR_CALLTYPE 
-#endif
+#    define VR_CALLTYPE
 
 } // namespace vr
 
-#endif // _INCLUDE_VRTYPES_H
-
+#  endif  // _INCLUDE_VRTYPES_H
 
 // vrannotation.h
-#ifdef API_GEN
-# define VR_CLANG_ATTR(ATTR) __attribute__((annotate( ATTR )))
-#else
-# define VR_CLANG_ATTR(ATTR)
-#endif
+#  ifdef API_GEN
+#    define VR_CLANG_ATTR(ATTR) __attribute__((annotate(ATTR)))
+#  else
+#    define VR_CLANG_ATTR(ATTR)
+#  endif
 
-#define VR_METHOD_DESC(DESC) VR_CLANG_ATTR( "desc:" #DESC ";" )
-#define VR_IGNOREATTR() VR_CLANG_ATTR( "ignore" )
-#define VR_OUT_STRUCT() VR_CLANG_ATTR( "out_struct: ;" )
-#define VR_OUT_STRING() VR_CLANG_ATTR( "out_string: ;" )
-#define VR_OUT_ARRAY_CALL(COUNTER,FUNCTION,PARAMS) VR_CLANG_ATTR( "out_array_call:" #COUNTER "," #FUNCTION "," #PARAMS ";" )
-#define VR_OUT_ARRAY_COUNT(COUNTER) VR_CLANG_ATTR( "out_array_count:" #COUNTER ";" )
-#define VR_ARRAY_COUNT(COUNTER) VR_CLANG_ATTR( "array_count:" #COUNTER ";" )
-#define VR_ARRAY_COUNT_D(COUNTER, DESC) VR_CLANG_ATTR( "array_count:" #COUNTER ";desc:" #DESC )
-#define VR_BUFFER_COUNT(COUNTER) VR_CLANG_ATTR( "buffer_count:" #COUNTER ";" )
-#define VR_OUT_BUFFER_COUNT(COUNTER) VR_CLANG_ATTR( "out_buffer_count:" #COUNTER ";" )
-#define VR_OUT_STRING_COUNT(COUNTER) VR_CLANG_ATTR( "out_string_count:" #COUNTER ";" )
+#  define VR_METHOD_DESC(DESC) VR_CLANG_ATTR("desc:" #DESC ";")
+#  define VR_IGNOREATTR() VR_CLANG_ATTR("ignore")
+#  define VR_OUT_STRUCT() VR_CLANG_ATTR("out_struct: ;")
+#  define VR_OUT_STRING() VR_CLANG_ATTR("out_string: ;")
+#  define VR_OUT_ARRAY_CALL(COUNTER, FUNCTION, PARAMS) \
+    VR_CLANG_ATTR("out_array_call:" #COUNTER "," #FUNCTION "," #PARAMS ";")
+#  define VR_OUT_ARRAY_COUNT(COUNTER) \
+    VR_CLANG_ATTR("out_array_count:" #COUNTER ";")
+#  define VR_ARRAY_COUNT(COUNTER) VR_CLANG_ATTR("array_count:" #COUNTER ";")
+#  define VR_ARRAY_COUNT_D(COUNTER, DESC) \
+    VR_CLANG_ATTR("array_count:" #COUNTER ";desc:" #DESC)
+#  define VR_BUFFER_COUNT(COUNTER) VR_CLANG_ATTR("buffer_count:" #COUNTER ";")
+#  define VR_OUT_BUFFER_COUNT(COUNTER) \
+    VR_CLANG_ATTR("out_buffer_count:" #COUNTER ";")
+#  define VR_OUT_STRING_COUNT(COUNTER) \
+    VR_CLANG_ATTR("out_string_count:" #COUNTER ";")
 
 // ivrsystem.h
 namespace vr
@@ -2515,7 +2503,7 @@ namespace vr
 } // namespace vr
 
 // ivrsettings.h
-#include <string>
+#  include <string>
 
 namespace vr
 {
@@ -2918,7 +2906,7 @@ namespace vr
 namespace vr
 {
 
-#pragma pack( push, 8 )
+#  pragma pack(push, 8)
 
 enum ChaperoneCalibrationState
 {
@@ -2981,8 +2969,7 @@ public:
 
 static const char * const IVRChaperone_Version = "IVRChaperone_003";
 
-#pragma pack( pop )
-
+#  pragma pack(pop)
 }
 
 // ivrchaperonesetup.h
@@ -3087,7 +3074,7 @@ static const char * const IVRChaperoneSetup_Version = "IVRChaperoneSetup_006";
 namespace vr
 {
 
-#pragma pack( push, 8 )
+#  pragma pack(push, 8)
 
 /** Errors that can occur with the VR compositor */
 enum EVRCompositorError
@@ -3191,7 +3178,7 @@ static inline Compositor_StageRenderSettings DefaultStageRenderSettings()
 	return settings;
 }
 
-#pragma pack( pop )
+#  pragma pack(pop)
 
 /** Allows the application to interact with the compositor */
 class IVRCompositor
@@ -3485,7 +3472,7 @@ namespace vr
 namespace vr
 {
 
-#pragma pack( push, 8 )
+#  pragma pack(push, 8)
 
 // Used for passing graphic data
 struct NotificationBitmap_t
@@ -3544,9 +3531,7 @@ static const uint32_t k_unNotificationTextMaxSize = 256;
 
 typedef uint32_t VRNotificationId;
 
-
-
-#pragma pack( pop )
+#  pragma pack(pop)
 
 /** Allows notification sources to interact with the VR system
 	This current interface is not yet implemented. Do not use yet. */
@@ -4153,7 +4138,7 @@ static const char * const k_pch_Controller_Component_Tip = "tip";           // F
 static const char * const k_pch_Controller_Component_HandGrip = "handgrip"; // Neutral, ambidextrous hand-pose when holding controller. On plane between neutrally posed index finger and thumb
 static const char * const k_pch_Controller_Component_Status = "status";		// 1:1 aspect ratio status area, with canonical [0,1] uv mapping
 
-#pragma pack( push, 8 )
+#  pragma pack(push, 8)
 
 /** Errors that can occur with the VR compositor */
 enum EVRRenderModelError
@@ -4192,11 +4177,9 @@ struct RenderModel_Vertex_t
 };
 
 /** A texture map for use on a render model */
-#if defined(__linux__) || defined(__APPLE__) 
-// This structure was originally defined mis-packed on Linux, preserved for 
-// compatibility. 
-#pragma pack( push, 4 )
-#endif
+// This structure was originally defined mis-packed on Linux, preserved for
+// compatibility.
+#  pragma pack(push, 4)
 
 struct RenderModel_TextureMap_t
 {
@@ -4204,9 +4187,7 @@ struct RenderModel_TextureMap_t
 	const uint8_t *rubTextureMapData;	// Map texture data.
 	EVRRenderModelTextureFormat format; // Refer to EVRRenderModelTextureFormat
 };
-#if defined(__linux__) || defined(__APPLE__) 
-#pragma pack( pop )
-#endif
+#  pragma pack(pop)
 
 /**  Session unique texture identifier. Rendermodels which share the same texture will have the same id.
 IDs <0 denote the texture is not present */
@@ -4215,11 +4196,9 @@ typedef int32_t TextureID_t;
 
 const TextureID_t INVALID_TEXTURE_ID = -1;
 
-#if defined(__linux__) || defined(__APPLE__) 
-// This structure was originally defined mis-packed on Linux, preserved for 
-// compatibility. 
-#pragma pack( push, 4 )
-#endif
+// This structure was originally defined mis-packed on Linux, preserved for
+// compatibility.
+#  pragma pack(push, 4)
 
 struct RenderModel_t
 {
@@ -4229,17 +4208,14 @@ struct RenderModel_t
 	uint32_t unTriangleCount;					// Number of triangles in the mesh. Index count is 3 * TriangleCount
 	TextureID_t diffuseTextureId;				// Session unique texture identifier. Rendermodels which share the same texture will have the same id. <0 == texture not present
 };
-#if defined(__linux__) || defined(__APPLE__) 
-#pragma pack( pop )
-#endif
-
+#  pragma pack(pop)
 
 struct RenderModel_ControllerMode_State_t
 {
 	bool bScrollWheelVisible; // is this controller currently set to be in a scroll wheel mode
 };
 
-#pragma pack( pop )
+#  pragma pack(pop)
 
 class IVRRenderModels
 {

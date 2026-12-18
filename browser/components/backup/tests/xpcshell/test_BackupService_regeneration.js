@@ -24,14 +24,8 @@ const { AddonTestUtils } = ChromeUtils.importESModule(
 const { ExtensionTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/ExtensionXPCShellUtils.sys.mjs"
 );
-const { formAutofillStorage } = ChromeUtils.importESModule(
-  "resource://autofill/FormAutofillStorage.sys.mjs"
-);
 const { Sanitizer } = ChromeUtils.importESModule(
   "resource:///modules/Sanitizer.sys.mjs"
-);
-const { NewTabUtils } = ChromeUtils.importESModule(
-  "resource://gre/modules/NewTabUtils.sys.mjs"
 );
 const { CookieXPCShellUtils } = ChromeUtils.importESModule(
   "resource://testing-common/CookieXPCShellUtils.sys.mjs"
@@ -40,12 +34,6 @@ const { CookieXPCShellUtils } = ChromeUtils.importESModule(
 ExtensionTestUtils.init(this);
 AddonTestUtils.init(this);
 AddonTestUtils.createAppInfo("xpcshell@tests.mozilla.org", "XPCShell", "1");
-
-const nsLoginInfo = new Components.Constructor(
-  "@mozilla.org/login-manager/loginInfo;1",
-  Ci.nsILoginInfo,
-  "init"
-);
 
 /**
  * This suite of tests ensures that the current backup will be deleted, and
@@ -358,53 +346,10 @@ add_task(async function test_all_downloads_removed() {
 /**
  * Tests that backup regeneration occurs when removing a password.
  */
-add_task(async function test_password_removed() {
-  let login = new nsLoginInfo(
-    "https://example.com",
-    "https://example.com",
-    null,
-    "notifyu1",
-    "notifyp1",
-    "user",
-    "pass"
-  );
-  await Services.logins.addLoginAsync(login);
-
-  await expectRegeneration(async () => {
-    await Services.logins.removeLoginAsync(login);
-  }, "Saw regeneration on password removed.");
-});
 
 /**
  * Tests that backup regeneration occurs when all passwords are removed.
  */
-add_task(async function test_all_passwords_removed() {
-  let login1 = new nsLoginInfo(
-    "https://example.com",
-    "https://example.com",
-    null,
-    "notifyu1",
-    "notifyp1",
-    "user",
-    "pass"
-  );
-  let login2 = new nsLoginInfo(
-    "https://example.com",
-    "https://example.com",
-    null,
-    "",
-    "notifyp1",
-    "",
-    "pass"
-  );
-
-  await Services.logins.addLoginAsync(login1);
-  await Services.logins.addLoginAsync(login2);
-
-  await expectRegeneration(async () => {
-    await Services.logins.removeAllLoginsAsync();
-  }, "Saw regeneration on all passwords removed.");
-});
 
 /**
  * Tests that backup regeneration occurs when removing a bookmark.
@@ -467,43 +412,10 @@ add_task(async function test_addon_uninstalled() {
 /**
  * Tests that backup regeneration occurs when removing a payment method.
  */
-add_task(async function test_payment_method_removed() {
-  await formAutofillStorage.initialize();
-  let guid = await formAutofillStorage.creditCards.add({
-    "cc-name": "Foxy the Firefox",
-    "cc-number": "5555555555554444",
-    "cc-exp-month": 5,
-    "cc-exp-year": 2099,
-  });
-
-  await expectRegeneration(async () => {
-    await formAutofillStorage.creditCards.remove(guid);
-  }, "Saw regeneration on payment method removal.");
-});
 
 /**
  * Tests that backup regeneration occurs when removing an address.
  */
-add_task(async function test_address_removed() {
-  await formAutofillStorage.initialize();
-  let guid = await formAutofillStorage.addresses.add({
-    "given-name": "John",
-    "additional-name": "R.",
-    "family-name": "Smith",
-    organization: "World Wide Web Consortium",
-    "street-address": "32 Vassar Street\\\nMIT Room 32-G524",
-    "address-level2": "Cambridge",
-    "address-level1": "MA",
-    "postal-code": "02139",
-    country: "US",
-    tel: "+15195555555",
-    email: "user@example.com",
-  });
-
-  await expectRegeneration(async () => {
-    await formAutofillStorage.addresses.remove(guid);
-  }, "Saw regeneration on address removal.");
-});
 
 /**
  * Tests that backup regeneration occurs after any kind of data sanitization.
@@ -618,13 +530,6 @@ add_task(async function test_cookies_not_removed_expiry() {
 /**
  * Tests that backup regeneration occurs when newtab links are blocked.
  */
-add_task(async function test_newtab_link_blocked() {
-  NewTabUtils.init();
-
-  await expectRegeneration(async () => {
-    NewTabUtils.activityStreamLinks.blockURL("https://example.com");
-  }, "Saw regeneration on the blocking of a newtab link");
-});
 
 /**
  * Tests that backup regeneration occurs when sanitizeOnShutdown is enabled

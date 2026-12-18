@@ -2,8 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-
 import {
   classMap,
   html,
@@ -11,7 +9,7 @@ import {
   when,
 } from "chrome://global/content/vendor/lit.all.mjs";
 import { MozLitElement } from "chrome://global/content/lit-utils.mjs";
-import { getLogger, MAX_TABS_FOR_RECENT_BROWSING } from "./helpers.mjs";
+import { MAX_TABS_FOR_RECENT_BROWSING } from "./helpers.mjs";
 import { searchTabList } from "./search-helpers.mjs";
 import { ViewPage, ViewPageContent } from "./viewpage.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
@@ -24,37 +22,14 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   BookmarkList: "resource://gre/modules/BookmarkList.sys.mjs",
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
-  FxAccounts: "resource://gre/modules/FxAccounts.sys.mjs",
+
   NonPrivateTabs: "resource:///modules/OpenTabs.sys.mjs",
   OpenTabsController: "resource:///modules/OpenTabsController.sys.mjs",
   getTabsTargetForWindow: "resource:///modules/OpenTabs.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
-#ifdef MOZ_BROWSER_MESSAGING
-  SpecialMessageActions:
-    "resource://messaging-system/lib/SpecialMessageActions.sys.mjs",
-#endif
 
   TabMetrics: "moz-src:///browser/components/tabbrowser/TabMetrics.sys.mjs",
 });
-
-ChromeUtils.defineLazyGetter(lazy, "fxAccounts", () => {
-  return ChromeUtils.importESModule(
-    "resource://gre/modules/FxAccounts.sys.mjs"
-  ).getFxAccountsSingleton();
-});
-
-const { XPCOMUtils } = ChromeUtils.importESModule(
-  "resource://gre/modules/XPCOMUtils.sys.mjs"
-);
-
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "FXA_ENABLED",
-  "identity.fxaccounts.enabled"
-);
-
-const TOPIC_DEVICESTATE_CHANGED = "firefox-view.devicestate.changed";
-const TOPIC_DEVICELIST_UPDATED = "fxaccounts:devicelist_updated";
 
 /**
  * A collection of open tabs grouped by window.
@@ -671,7 +646,6 @@ customElements.define("view-opentabs-card", OpenTabsInViewCard);
  */
 class OpenTabsContextMenu extends MozLitElement {
   static properties = {
-    devices: { type: Array },
     triggerNode: { hasChanged: () => true, type: Object },
   };
 
@@ -682,50 +656,10 @@ class OpenTabsContextMenu extends MozLitElement {
   constructor() {
     super();
     this.triggerNode = null;
-    this.boundObserve = (...args) => this.observe(...args);
-    this.devices = [];
-  }
-
-  get logger() {
-    return getLogger("OpenTabsContextMenu");
   }
 
   get ownerViewPage() {
     return this.ownerDocument.querySelector("view-opentabs");
-  }
-
-  connectedCallback() {
-    super.connectedCallback();
-    this.fetchDevicesPromise = this.fetchDevices();
-    Services.obs.addObserver(this.boundObserve, TOPIC_DEVICELIST_UPDATED);
-    Services.obs.addObserver(this.boundObserve, TOPIC_DEVICESTATE_CHANGED);
-  }
-
-  disconnectedCallback() {
-    super.disconnectedCallback();
-    Services.obs.removeObserver(this.boundObserve, TOPIC_DEVICELIST_UPDATED);
-    Services.obs.removeObserver(this.boundObserve, TOPIC_DEVICESTATE_CHANGED);
-  }
-
-  observe(_subject, topic, _data) {
-    if (
-      topic == TOPIC_DEVICELIST_UPDATED ||
-      topic == TOPIC_DEVICESTATE_CHANGED
-    ) {
-      this.fetchDevicesPromise = this.fetchDevices();
-    }
-  }
-
-  async fetchDevices() {
-    const currentWindow = this.ownerViewPage.getWindow();
-    if (currentWindow?.gSync) {
-      try {
-        await lazy.fxAccounts.device.refreshDeviceList();
-      } catch (e) {
-        this.logger.warn("Could not refresh the FxA device list", e);
-      }
-      this.devices = currentWindow.gSync.getSendTabTargets();
-    }
   }
 
   async toggle({ triggerNode, originalEvent }) {
@@ -735,15 +669,8 @@ class OpenTabsContextMenu extends MozLitElement {
       return;
     }
     this.triggerNode = triggerNode;
-    await this.fetchDevicesPromise;
     await this.getUpdateComplete();
     this.panelList.toggle(originalEvent);
-
-    if (this.devices.length >= 1) {
-      Glean.firefoxview.sendTabExposed.record({
-        device_count: String(this.devices.length),
-      });
-    }
   }
 
   copyLink(e) {
@@ -832,208 +759,6 @@ class OpenTabsContextMenu extends MozLitElement {
     `;
   }
 
-  async sendTabToDevice(e) {
-    let deviceId = e.target.getAttribute("device-id");
-    let device = this.devices.find(dev => dev.id == deviceId);
-    const viewPage = this.ownerViewPage;
-    viewPage.recordContextMenuTelemetry("send-tab-device", e);
-
-    Glean.firefoxview.clickSendTab.record({
-      device_count: String(this.devices.length),
-      action: "device",
-    });
-
-    if (device && this.triggerNode) {
-      let chromeWindow = viewPage.getWindow();
-      let tab = {
-        url: this.triggerNode.url,
-        title: this.triggerNode.title,
-        private: lazy.PrivateBrowsingUtils.isWindowPrivate(chromeWindow),
-      };
-      await chromeWindow.gSync.sendTabToDevice(tab, [device]);
-    }
-  }
-
-  onSendTabSubmenuClick() {
-    Glean.firefoxview.sendTabOpened.record({
-      device_count: String(this.devices.length),
-    });
-  }
-
-  onSendTabSignedOutItemClick() {
-    (async () => {
-      let browser = this.ownerViewPage.getWindow().gBrowser;
-      let data = {
-        entrypoint: "send-tab-firefox-view-three-dots",
-      };
-
-      await lazy.SpecialMessageActions.fxaSignInFlow(data, browser);
-    })();
-  }
-
-  onSendTabSyncDisabledItemClick() {
-    this.ownerViewPage
-      .getWindow()
-      .openTrustedLinkIn("about:preferences#sync", "tab");
-  }
-
-  onSendTabConnectPhoneItemClick() {
-    (async () => {
-      const url = await lazy.FxAccounts.config.promisePairingURI({
-        entrypoint: "send-tab-firefox-view-three-dots",
-      });
-
-      this.ownerViewPage.getWindow().switchToTabHavingURI(url, true, {});
-    })();
-  }
-
-  onSendTabNoDeviceItemClick() {
-    const url = Services.urlFormatter.formatURLPref(
-      "identity.sendtab.deviceissues.url"
-    );
-
-    this.ownerViewPage.getWindow().switchToTabHavingURI(url, true, {
-      replaceQueryString: true,
-    });
-  }
-
-  onSendTabVerifyAccountClick() {
-    this.ownerViewPage
-      .getWindow()
-      .openTrustedLinkIn("about:preferences#sync", "tab");
-  }
-
-  sendTabDevicesTemplate() {
-    return html` <panel-list slot="submenu" id="send-tab-menu">
-      ${this.devices.map(device => {
-        return html`
-          <panel-item @click=${this.sendTabToDevice} device-id=${device.id}
-            >${device.name}</panel-item
-          >
-        `;
-      })}
-    </panel-list>`;
-  }
-
-  sendTabAccountUnverifiedTemplate() {
-    return html`<panel-item
-      data-l10n-id="fxviewtabrow-send-to-mobile"
-      data-l10n-attrs="accesskey"
-      submenu="send-tab-menu4"
-    >
-      <panel-list slot="submenu" id="send-tab-menu4">
-        <panel-item
-          data-l10n-id="fxviewtabrow-send-to-mobile-not-verified"
-          disabled="true"
-        >
-        </panel-item>
-        <hr />
-        <panel-item
-          data-l10n-id="fxviewtabrow-send-to-mobile-verify-account"
-          @click=${this.onSendTabVerifyAccountClick}
-        >
-        </panel-item>
-      </panel-list>
-    </panel-item>`;
-  }
-
-  sendTabSignedOutTemplate() {
-    return html`<panel-item
-      data-l10n-id="fxviewtabrow-send-to-mobile"
-      data-l10n-attrs="accesskey"
-      submenu="send-tab-menu3"
-    >
-      <panel-list slot="submenu" id="send-tab-menu3">
-        <panel-item
-          data-l10n-id="fxviewtabrow-send-to-mobile-sign-in"
-          @click=${this.onSendTabSignedOutItemClick}
-        >
-        </panel-item>
-      </panel-list>
-    </panel-item>`;
-  }
-
-  sendTabSyncDisabledTemplate() {
-    return html`<panel-item
-      data-l10n-id="fxviewtabrow-send-to-mobile"
-      data-l10n-attrs="accesskey"
-      submenu="send-tab-menu1"
-    >
-      <panel-list slot="submenu" id="send-tab-menu1">
-        <panel-item
-          data-l10n-id="fxviewtabrow-send-to-mobile-turn-on-sync"
-          @click=${this.onSendTabSyncDisabledItemClick}
-        >
-        </panel-item>
-      </panel-list>
-    </panel-item>`;
-  }
-
-  sendTabSingleDeviceTemplate() {
-    return html`<panel-item
-      data-l10n-id="fxviewtabrow-send-to-mobile"
-      data-l10n-attrs="accesskey"
-      submenu="send-tab-menu2"
-    >
-      <panel-list slot="submenu" id="send-tab-menu2">
-        <panel-item
-          data-l10n-id="fxviewtabrow-send-to-mobile-connect-device"
-          @click=${this.onSendTabConnectPhoneItemClick}
-        >
-        </panel-item>
-        <hr />
-        <panel-item
-          data-l10n-id="fxviewtabrow-send-to-mobile-device-missing2"
-          @click=${this.onSendTabNoDeviceItemClick}
-        >
-        </panel-item>
-      </panel-list>
-    </panel-item>`;
-  }
-
-  sendTabMultiDeviceTemplate(hasMobileOnlyTargets) {
-    let multiDevicePanelItemId = hasMobileOnlyTargets
-      ? "fxviewtabrow-send-to-mobile"
-      : "fxviewtabrow-send-to-device";
-    return html`<panel-item
-      data-l10n-id=${multiDevicePanelItemId}
-      data-l10n-attrs="accesskey"
-      submenu="send-tab-menu"
-      @click=${this.onSendTabSubmenuClick}
-      >${this.sendTabDevicesTemplate()}</panel-item
-    >`;
-  }
-
-  sendTabTemplate() {
-    var sendTabPanel = null;
-
-    // Ensure send tab is not displayed when FxA is disabled, particularly for Enterprise.
-    if (!AppConstants.MOZ_SERVICES_SYNC || !lazy.FXA_ENABLED) {
-      return sendTabPanel;
-    }
-    let gSync = this.ownerViewPage.getWindow().gSync;
-
-    switch (true) {
-      case gSync.isUnverified:
-        sendTabPanel = this.sendTabAccountUnverifiedTemplate();
-        break;
-      case gSync.isSignedIn === false:
-        sendTabPanel = this.sendTabSignedOutTemplate();
-        break;
-      case gSync.isSignedInWithSyncDisabled:
-        sendTabPanel = this.sendTabSyncDisabledTemplate();
-        break;
-      case gSync.hasNoSendTabTargets:
-        sendTabPanel = this.sendTabSingleDeviceTemplate();
-        break;
-      default:
-        var hasMobileOnlyTargets = gSync.hasOnlyMobileSendTabTargets();
-        sendTabPanel = this.sendTabMultiDeviceTemplate(hasMobileOnlyTargets);
-    }
-
-    return sendTabPanel;
-  }
-
   render() {
     const tab = this.triggerNode?.tabElement;
     if (!tab) {
@@ -1072,7 +797,6 @@ class OpenTabsContextMenu extends MozLitElement {
           data-l10n-attrs="accesskey"
           @click=${this.copyLink}
         ></panel-item>
-        ${this.sendTabTemplate()}
       </panel-list>
     `;
   }

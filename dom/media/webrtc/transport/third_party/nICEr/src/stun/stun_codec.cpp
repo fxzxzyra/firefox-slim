@@ -33,14 +33,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <errno.h>
 #include <csi_platform.h>
 
-#ifdef WIN32
-#include <winsock2.h>
-#include <stdlib.h>
-#include <io.h>
-#include <time.h>
-#else   /* UNIX */
 #include <string.h>
-#endif  /* end UNIX */
 #include <assert.h>
 #include <sstream>
 #include <stddef.h>
@@ -1540,4 +1533,3 @@ nr_stun_decode_message(nr_stun_message *msg, int (*get_password)(void *arg, nr_s
   abort:
     return _status;
 }
-

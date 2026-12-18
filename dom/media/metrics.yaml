@@ -341,10 +341,6 @@ media.playback:
           (1) Non-MSE playback
           (2) MSE playback
           (3) EME playback
-          // Following are Windows-only
-          (4) Non-MSE media-engine playback
-          (5) MSE media-engine playback
-          (6) EME media-engine playback
         type: string
       video_codec:
         description: The video codec used for playback

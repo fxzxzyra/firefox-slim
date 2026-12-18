@@ -10,10 +10,6 @@ UNIFIED_SOURCES += [
     "getline_interposer.cpp",
 ]
 
-if CONFIG["MOZ_CRASHREPORTER"]:
-    UNIFIED_SOURCES += [
-        "pthread_create_interposer.cpp",
-    ]
 
 if CONFIG["MOZ_SANDBOX"]:
     EXPORTS.mozilla += [

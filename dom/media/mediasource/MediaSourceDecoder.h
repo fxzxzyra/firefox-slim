@@ -73,8 +73,7 @@ class MediaSourceDecoder : public MediaDecoder,
   void NotifyDataArrived();
 
  private:
-  already_AddRefed<MediaDecoderStateMachineBase> CreateStateMachine(
-      bool aDisableExternalEngine) override;
+  already_AddRefed<MediaDecoderStateMachineBase> CreateStateMachine() override;
 
   template <typename IntervalType>
   IntervalType GetSeekableImpl();
@@ -82,11 +81,6 @@ class MediaSourceDecoder : public MediaDecoder,
   void DoSetMediaSourceDuration(double aDuration);
   media::TimeInterval ClampIntervalToEnd(const media::TimeInterval& aInterval);
   bool CanPlayThroughImpl() override;
-
-#ifdef MOZ_WMF_MEDIA_ENGINE
-  void MetadataLoaded(UniquePtr<MediaInfo> aInfo, UniquePtr<MetadataTags> aTags,
-                      MediaDecoderEventVisibility aEventVisibility) override;
-#endif
 
   RefPtr<nsIPrincipal> mPrincipal;
 

@@ -69,7 +69,7 @@ function makeChan(uri) {
 }
 
 async function bench(extraRequestCount, iterGen) {
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
   let N = extraRequestCount;
   let requests = [];
   for (let i = 0; i < N; i++) {

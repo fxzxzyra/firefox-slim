@@ -662,12 +662,6 @@ TEST(MP4Demuxer, SeekHEVC)
                 RefPtr<MediaRawData> first = aSamples->GetSamples()[0];
                 EXPECT_TRUE(first->mKeyframe);
                 EXPECT_EQ(first->mTime, aActualTime);
-#ifdef MOZ_APPLEMEDIA
-                // CRA keyframe flags are stripped on Apple platforms, so the
-                // seek falls back to the preceding IDR.
-                auto isIDR = H265::IsKeyFrame(first);
-                EXPECT_TRUE(isIDR.isOk() && isIDR.unwrap());
-#endif
                 binding->mTaskQueue->BeginShutdown();
               },
               [binding](const MediaResult&) {

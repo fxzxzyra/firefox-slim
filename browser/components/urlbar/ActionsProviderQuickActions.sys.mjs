@@ -12,10 +12,6 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 const lazy = XPCOMUtils.declareLazy({
   QuickActionsLoaderDefault:
     "moz-src:///browser/components/urlbar/QuickActionsLoaderDefault.sys.mjs",
-#ifdef MOZ_BROWSER_MESSAGING
-  QuickActionsLoaderMessaging:
-    "moz-src:///browser/components/urlbar/QuickActionsLoaderMessaging.sys.mjs",
-#endif
 
   UrlbarPrefs: "moz-src:///browser/components/urlbar/UrlbarPrefs.sys.mjs",
 });
@@ -155,14 +151,6 @@ class ProviderQuickActions extends ActionsProvider {
     }
   }
 
-#ifdef MOZ_BROWSER_MESSAGING
-  onSearchSessionEnd(_queryContext, _controller, _details) {
-    // Refresh actions from messages, whose targeting may depend on state that
-    // changed, e.g. whether backups are enabled.
-    lazy.QuickActionsLoaderMessaging.reload();
-
-  }
-#endif
 
 
   /**
@@ -218,23 +206,23 @@ class ProviderQuickActions extends ActionsProvider {
    *
    * @type {Map<string, Array>}
    */
-#literal   #keywords = new Map();
+  #keywords = new Map();
 
   /**
    * A map of all prefixes to an array of actions.
    *
    * @type {Map<string, Set>}
    */
-#literal   #prefixes = new Map();
+  #prefixes = new Map();
 
   /**
    * The actions that have been added.
    *
    * @type {Map<string, QuickActionsDefinition>}
    */
-#literal   #actions = new Map();
+  #actions = new Map();
 
-#literal   #loopOverPrefixes(commands, fun) {
+  #loopOverPrefixes(commands, fun) {
     for (const command of commands) {
       // Loop over all the prefixes of the word, ie
       // "", "w", "wo", "wor", stopping just before the full

@@ -15,7 +15,6 @@ EXPORTS.mozilla.net += [
     "NeckoTargetHolder.h",
     "ParentChannelWrapper.h",
     "ParentProcessDocumentChannel.h",
-    "ProxyConfigLookup.h",
 ]
 
 UNIFIED_SOURCES += [
@@ -30,7 +29,6 @@ UNIFIED_SOURCES += [
     "NeckoTargetHolder.cpp",
     "ParentChannelWrapper.cpp",
     "ParentProcessDocumentChannel.cpp",
-    "ProxyConfigLookup.cpp",
 ]
 
 

@@ -28,11 +28,6 @@
 #include "event2/event-config.h"
 #include "evconfig-private.h"
 
-#ifdef _WIN32
-#include <winsock2.h>
-#include <windows.h>
-#include <io.h>
-#endif
 
 #ifdef EVENT__HAVE_VASPRINTF
 /* If we have vasprintf, we need to define _GNU_SOURCE before we include
@@ -106,12 +101,6 @@
 #if defined(EVENT__HAVE_SYS_SENDFILE_H) && defined(EVENT__HAVE_SENDFILE) && defined(__linux__)
 #define USE_SENDFILE		1
 #define SENDFILE_IS_LINUX	1
-#elif defined(EVENT__HAVE_SENDFILE) && defined(__FreeBSD__)
-#define USE_SENDFILE		1
-#define SENDFILE_IS_FREEBSD	1
-#elif defined(EVENT__HAVE_SENDFILE) && defined(__APPLE__)
-#define USE_SENDFILE		1
-#define SENDFILE_IS_MACOSX	1
 #elif defined(EVENT__HAVE_SENDFILE) && defined(__sun__) && defined(__svr4__)
 #define USE_SENDFILE		1
 #define SENDFILE_IS_SOLARIS	1
@@ -226,10 +215,6 @@ evbuffer_chain_free(struct evbuffer_chain *chain)
 			    struct evbuffer_chain_file_segment,
 			    chain);
 		if (info->segment) {
-#ifdef _WIN32
-			if (info->segment->is_mapping)
-				UnmapViewOfFile(chain->buffer);
-#endif
 			evbuffer_file_segment_free(info->segment);
 		}
 	}
@@ -2267,13 +2252,7 @@ evbuffer_read_setup_vecs_(struct evbuffer *buf, ev_ssize_t howmuch,
 static int
 get_n_bytes_readable_on_socket(evutil_socket_t fd)
 {
-#if defined(FIONREAD) && defined(_WIN32)
-	unsigned long lng = EVBUFFER_MAX_READ;
-	if (ioctlsocket(fd, FIONREAD, &lng) < 0)
-		return -1;
-	/* Can overflow, but mostly harmlessly. XXXX */
-	return (int)lng;
-#elif defined(FIONREAD)
+#if defined(FIONREAD)
 	int n = EVBUFFER_MAX_READ;
 	if (ioctl(fd, FIONREAD, &n) < 0)
 		return -1;
@@ -2334,26 +2313,10 @@ evbuffer_read(struct evbuffer *buf, evutil_socket_t fd, int howmuch)
 			WSABUF_FROM_EVBUFFER_IOV(&vecs[i], &ev_vecs[i]);
 #endif
 
-#ifdef _WIN32
-		{
-			DWORD bytesRead;
-			DWORD flags=0;
-			if (WSARecv(fd, vecs, nvecs, &bytesRead, &flags, NULL, NULL)) {
-				/* The read failed. It might be a close,
-				 * or it might be an error. */
-				if (WSAGetLastError() == WSAECONNABORTED)
-					n = 0;
-				else
-					n = -1;
-			} else
-				n = bytesRead;
-		}
-#else
 		n = readv(fd, vecs, nvecs);
-#endif
 	}
 
-#else /*!USE_IOVEC_IMPL*/
+#else
 	/* If we don't have FIONREAD, we might waste some space here */
 	/* XXX we _will_ waste some space here if there is any space left
 	 * over on buf->last. */
@@ -2365,11 +2328,7 @@ evbuffer_read(struct evbuffer *buf, evutil_socket_t fd, int howmuch)
 	/* We can append new data at this point */
 	p = chain->buffer + chain->misalign + chain->off;
 
-#ifndef _WIN32
 	n = read(fd, p, howmuch);
-#else
-	n = recv(fd, p, howmuch, 0);
-#endif
 #endif /* USE_IOVEC_IMPL */
 
 	if (n == -1) {
@@ -2453,17 +2412,7 @@ evbuffer_write_iovec(struct evbuffer *buffer, evutil_socket_t fd,
 	if (! i)
 		return 0;
 
-#ifdef _WIN32
-	{
-		DWORD bytesSent;
-		if (WSASend(fd, iov, i, &bytesSent, 0, NULL, NULL))
-			n = -1;
-		else
-			n = bytesSent;
-	}
-#else
 	n = writev(fd, iov, i);
-#endif
 	return (n);
 }
 #endif
@@ -2549,12 +2498,6 @@ evbuffer_write_atmost(struct evbuffer *buffer, evutil_socket_t fd,
 #endif
 #ifdef USE_IOVEC_IMPL
 		n = evbuffer_write_iovec(buffer, fd, howmuch);
-#elif defined(_WIN32)
-		/* XXX(nickm) Don't disable this code until we know if
-		 * the WSARecv code above works. */
-		void *p = evbuffer_pullup(buffer, howmuch);
-		EVUTIL_ASSERT(p || !howmuch);
-		n = send(fd, p, howmuch, 0);
 #else
 		void *p = evbuffer_pullup(buffer, howmuch);
 		EVUTIL_ASSERT(p || !howmuch);
@@ -2866,12 +2809,6 @@ evbuffer_add_vprintf(struct evbuffer *buf, const char *fmt, va_list ap)
 		goto done;
 
 	for (;;) {
-#if 0
-		size_t used = chain->misalign + chain->off;
-		buffer = (char *)chain->buffer + chain->misalign + chain->off;
-		EVUTIL_ASSERT(chain->buffer_len >= used);
-		space = chain->buffer_len - used;
-#endif
 		buffer = (char*) CHAIN_SPACE_PTR(chain);
 		space = (size_t) CHAIN_SPACE_LEN(chain);
 
@@ -2979,17 +2916,6 @@ evbuffer_file_segment_new(
 	seg->file_offset = offset;
 	seg->cleanup_cb = NULL;
 	seg->cleanup_cb_arg = NULL;
-#ifdef _WIN32
-#ifndef lseek
-#define lseek _lseeki64
-#endif
-#ifndef fstat
-#define fstat _fstat
-#endif
-#ifndef stat
-#define stat _stat
-#endif
-#endif
 	if (length == -1) {
 		struct stat st;
 		if (fstat(fd, &st) < 0)
@@ -3087,24 +3013,6 @@ evbuffer_file_segment_materialize(struct evbuffer_file_segment *seg)
 		}
 	}
 #endif
-#ifdef _WIN32
-	if (!(flags & EVBUF_FS_DISABLE_MMAP)) {
-		intptr_t h = _get_osfhandle(fd);
-		HANDLE m;
-		ev_uint64_t total_size = length+offset;
-		if ((HANDLE)h == INVALID_HANDLE_VALUE)
-			goto err;
-		m = CreateFileMapping((HANDLE)h, NULL, PAGE_READONLY,
-		    (total_size >> 32), total_size & 0xfffffffful,
-		    NULL);
-		if (m != INVALID_HANDLE_VALUE) { /* Does h leak? */
-			seg->mapping_handle = m;
-			seg->mmap_offset = offset;
-			seg->is_mapping = 1;
-			goto done;
-		}
-	}
-#endif
 	{
 		ev_off_t start_pos = lseek(fd, 0, SEEK_CUR), pos;
 		ev_off_t read_so_far = 0;
@@ -3168,9 +3076,7 @@ evbuffer_file_segment_free(struct evbuffer_file_segment *seg)
 	EVUTIL_ASSERT(refcnt == 0);
 
 	if (seg->is_mapping) {
-#ifdef _WIN32
-		CloseHandle(seg->mapping_handle);
-#elif defined (EVENT__HAVE_MMAP)
+#if defined (EVENT__HAVE_MMAP)
 		off_t offset_leftover;
 		offset_leftover = seg->file_offset % get_page_size();
 		if (munmap(seg->mapping, seg->length + offset_leftover) == -1)
@@ -3243,36 +3149,9 @@ evbuffer_add_file_segment(struct evbuffer *buf,
 		chain->off = length;
 		chain->buffer_len = chain->misalign + length;
 	} else if (seg->is_mapping) {
-#ifdef _WIN32
-		ev_uint64_t total_offset = seg->mmap_offset+offset;
-		ev_uint64_t offset_rounded=0, offset_remaining=0;
-		LPVOID data;
-		if (total_offset) {
-			SYSTEM_INFO si;
-			memset(&si, 0, sizeof(si)); /* cargo cult */
-			GetSystemInfo(&si);
-			offset_remaining = total_offset % si.dwAllocationGranularity;
-			offset_rounded = total_offset - offset_remaining;
-		}
-		data = MapViewOfFile(
-			seg->mapping_handle,
-			FILE_MAP_READ,
-			offset_rounded >> 32,
-			offset_rounded & 0xfffffffful,
-			length + offset_remaining);
-		if (data == NULL) {
-			mm_free(chain);
-			goto err;
-		}
-		chain->buffer = (unsigned char*) data;
-		chain->buffer_len = length+offset_remaining;
-		chain->misalign = offset_remaining;
-		chain->off = length;
-#else
 		chain->buffer = (unsigned char*)(seg->contents + offset);
 		chain->buffer_len = length;
 		chain->off = length;
-#endif
 	} else {
 		chain->buffer = (unsigned char*)(seg->contents + offset);
 		chain->buffer_len = length;
@@ -3426,31 +3305,6 @@ evbuffer_unfreeze(struct evbuffer *buffer, int start)
 	return 0;
 }
 
-#if 0
-void
-evbuffer_cb_suspend(struct evbuffer *buffer, struct evbuffer_cb_entry *cb)
-{
-	if (!(cb->flags & EVBUFFER_CB_SUSPENDED)) {
-		cb->size_before_suspend = evbuffer_get_length(buffer);
-		cb->flags |= EVBUFFER_CB_SUSPENDED;
-	}
-}
-
-void
-evbuffer_cb_unsuspend(struct evbuffer *buffer, struct evbuffer_cb_entry *cb)
-{
-	if ((cb->flags & EVBUFFER_CB_SUSPENDED)) {
-		unsigned call = (cb->flags & EVBUFFER_CB_CALL_ON_UNSUSPEND);
-		size_t sz = cb->size_before_suspend;
-		cb->flags &= ~(EVBUFFER_CB_SUSPENDED|
-			       EVBUFFER_CB_CALL_ON_UNSUSPEND);
-		cb->size_before_suspend = 0;
-		if (call && (cb->flags & EVBUFFER_CB_ENABLED)) {
-			cb->cb(buffer, sz, evbuffer_get_length(buffer), cb->cbarg);
-		}
-	}
-}
-#endif
 
 int
 evbuffer_get_callbacks_(struct evbuffer *buffer, struct event_callback **cbs,

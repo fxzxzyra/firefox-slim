@@ -85,66 +85,12 @@ void RenderTextureHostWrapper::ClearCachedResources() {
   }
 }
 
-void RenderTextureHostWrapper::PrepareForUse() {
-  if (!mTextureHost) {
-    return;
-  }
-  mTextureHost->PrepareForUse();
-}
-
-void RenderTextureHostWrapper::NotifyForUse() {
-  if (!mTextureHost) {
-    return;
-  }
-  mTextureHost->NotifyForUse();
-}
-
-void RenderTextureHostWrapper::NotifyNotUsed() {
-  if (!mTextureHost) {
-    return;
-  }
-  mTextureHost->NotifyNotUsed();
-}
-
-bool RenderTextureHostWrapper::SyncObjectNeeded() { return false; }
-
 RefPtr<layers::TextureSource> RenderTextureHostWrapper::CreateTextureSource(
     layers::TextureSourceProvider* aProvider) {
   if (!mTextureHost) {
     return nullptr;
   }
   return mTextureHost->CreateTextureSource(aProvider);
-}
-
-RenderMacIOSurfaceTextureHost*
-RenderTextureHostWrapper::AsRenderMacIOSurfaceTextureHost() {
-  if (!mTextureHost) {
-    return nullptr;
-  }
-  return mTextureHost->AsRenderMacIOSurfaceTextureHost();
-}
-
-RenderDXGITextureHost* RenderTextureHostWrapper::AsRenderDXGITextureHost() {
-  if (!mTextureHost) {
-    return nullptr;
-  }
-  return mTextureHost->AsRenderDXGITextureHost();
-}
-
-RenderDXGIYCbCrTextureHost*
-RenderTextureHostWrapper::AsRenderDXGIYCbCrTextureHost() {
-  if (!mTextureHost) {
-    return nullptr;
-  }
-  return mTextureHost->AsRenderDXGIYCbCrTextureHost();
-}
-
-RenderDcompSurfaceTextureHost*
-RenderTextureHostWrapper::AsRenderDcompSurfaceTextureHost() {
-  if (!mTextureHost) {
-    return nullptr;
-  }
-  return mTextureHost->AsRenderDcompSurfaceTextureHost();
 }
 
 RenderTextureHostSWGL* RenderTextureHostWrapper::AsRenderTextureHostSWGL() {
@@ -169,30 +115,6 @@ RenderTextureHostWrapper::AsRenderWaylandTextureHost() {
   return mTextureHost->AsRenderWaylandTextureHost();
 }
 
-RenderAndroidHardwareBufferTextureHost*
-RenderTextureHostWrapper::AsRenderAndroidHardwareBufferTextureHost() {
-  if (!mTextureHost) {
-    return nullptr;
-  }
-  return mTextureHost->AsRenderAndroidHardwareBufferTextureHost();
-}
-
-RenderAndroidImageReaderImageTextureHost*
-RenderTextureHostWrapper::AsRenderAndroidImageReaderImageTextureHost() {
-  if (!mTextureHost) {
-    return nullptr;
-  }
-  return mTextureHost->AsRenderAndroidImageReaderImageTextureHost();
-}
-
-RenderAndroidSurfaceTextureHost*
-RenderTextureHostWrapper::AsRenderAndroidSurfaceTextureHost() {
-  if (!mTextureHost) {
-    return nullptr;
-  }
-  return mTextureHost->AsRenderAndroidSurfaceTextureHost();
-}
-
 RenderEGLImageTextureHost*
 RenderTextureHostWrapper::AsRenderEGLImageTextureHost() {
   if (!mTextureHost) {
@@ -209,13 +131,6 @@ RenderTextureHostSWGL* RenderTextureHostWrapper::EnsureRenderTextureHostSWGL()
   return mTextureHost->AsRenderTextureHostSWGL();
 }
 
-void RenderTextureHostWrapper::SetReadFenceFd(UniqueFileHandle&& aFenceFd) {
-  if (!mTextureHost) {
-    return;
-  }
-  mTextureHost->SetReadFenceFd(std::move(aFenceFd));
-}
-
 void RenderTextureHostWrapper::SetIsSoftwareDecodedVideo() {
   if (!mTextureHost) {
     return;
@@ -228,25 +143,6 @@ bool RenderTextureHostWrapper::IsSoftwareDecodedVideo() {
     return false;
   }
   return mTextureHost->IsSoftwareDecodedVideo();
-}
-
-RefPtr<RenderTextureHostUsageInfo>
-RenderTextureHostWrapper::GetOrMergeUsageInfo(
-    const MutexAutoLock& aProofOfMapLock,
-    RefPtr<RenderTextureHostUsageInfo> aUsageInfo) {
-  if (!mTextureHost) {
-    return nullptr;
-  }
-  return mTextureHost->GetOrMergeUsageInfo(aProofOfMapLock, aUsageInfo);
-}
-
-RefPtr<RenderTextureHostUsageInfo>
-RenderTextureHostWrapper::GetTextureHostUsageInfo(
-    const MutexAutoLock& aProofOfMapLock) {
-  if (!mTextureHost) {
-    return nullptr;
-  }
-  return mTextureHost->GetTextureHostUsageInfo(aProofOfMapLock);
 }
 
 size_t RenderTextureHostWrapper::GetPlaneCount() const {

@@ -128,12 +128,6 @@ ifeq (Darwin_cocoa, $(OS_ARCH)_$(MOZ_WIDGET_TOOLKIT))
 	$(call py_action,zip $(UPDATE_FRAMEWORK_ARTIFACTS_ARCHIVE_BASENAME).zip,--error-if-empty -C $(ABS_DIST)/update_framework_artifacts '$(ABS_DIST)/$(PKG_PATH)$(UPDATE_FRAMEWORK_ARTIFACTS_ARCHIVE_BASENAME).zip' '*.framework')
 endif # Darwin_cocoa
 endif # MOZ_ARTIFACT_BUILDS
-ifdef MOZ_APPSERVICES_IN_TREE
-ifdef MOZ_LIBMEGAZORD_ARTIFACTS
-	@echo 'Generating libmegazord.so artifacts archive ($(LIBMEGAZORD_SO_ARTIFACTS_ARCHIVE_BASENAME).zip)'
-	$(call py_action,package_libmegazord_artifacts $(LIBMEGAZORD_SO_ARTIFACTS_ARCHIVE_BASENAME).zip,--dist-bin '$(ABS_DIST)/bin' '$(ABS_DIST)/$(PKG_PATH)$(LIBMEGAZORD_SO_ARTIFACTS_ARCHIVE_BASENAME).zip')
-endif
-endif
 
 make-package-internal: prepare-package make-sourcestamp-file
 	@echo 'Compressing...'
@@ -163,17 +157,40 @@ GARBAGE += make-package
 make-sourcestamp-file::
 	$(call py_action,make_sourcestamp_file,--output $(MOZ_SOURCESTAMP_FILE) --buildid-header $(DEPTH)/buildid.h $(if $(MOZ_INCLUDE_SOURCE_INFO),--source-repo-header $(DEPTH)/source-repo.h))
 
-# The install target will install the application to prefix/lib/appname-version
-install:: prepare-package
-ifneq (,$(filter WINNT Darwin,$(OS_TARGET)))
-	$(error "make install" is not supported on this platform. Use "make package" instead.)
+INSTALL_DATA_DIRS = fonts dictionaries hyphenation res contentaccessible localization browser/localization browser/defaults/settings browser/chrome/icons
+INSTALL_HELPER_PROGRAMS = gfxtest pingsender $(MOZ_CHILD_PROCESS_NAME)
+ifdef MOZ_CRASHREPORTER
+INSTALL_HELPER_PROGRAMS += crashreporter crashhelper
 endif
-	$(NSINSTALL) -D $(DESTDIR)$(installdir)
-	(cd $(DIST)/$(MOZ_PKG_DIR) && $(TAR) --exclude=precomplete $(TAR_CREATE_FLAGS) - .) | \
-	  (cd $(DESTDIR)$(installdir) && tar -xf -)
-	$(NSINSTALL) -D $(DESTDIR)$(bindir)
-	$(RM) -f $(DESTDIR)$(bindir)/$(MOZ_APP_NAME)
-	ln -s $(installdir)/$(MOZ_APP_NAME) $(DESTDIR)$(bindir)
+INSTALL_MAIN_PROGRAM = $(MOZ_APP_NAME)$(if $(MOZ_NO_PIE_COMPAT),-bin)
+
+install:: prepare-package
+	install -d "$(DESTDIR)$(installdir)"
+	(cd $(DIST)/$(MOZ_PKG_DIR) && $(TAR) --exclude=precomplete \
+	  --exclude='./$(MOZ_APP_NAME)' --exclude='./$(MOZ_APP_NAME)-bin' \
+	  $(foreach file,$(INSTALL_HELPER_PROGRAMS),--exclude='./$(file)') \
+	  $(foreach dir,$(INSTALL_DATA_DIRS),--exclude='./$(dir)') $(TAR_CREATE_FLAGS) - .) | \
+	  (cd "$(DESTDIR)$(installdir)" && tar -xf -)
+	install -Dm755 "$(DIST)/$(MOZ_PKG_DIR)/$(INSTALL_MAIN_PROGRAM)" "$(DESTDIR)$(bindir)/$(MOZ_APP_NAME)"
+	set -e; for program in $(INSTALL_HELPER_PROGRAMS); do \
+	  if test -f "$(DIST)/$(MOZ_PKG_DIR)/$${program}"; then \
+	    install -Dm755 "$(DIST)/$(MOZ_PKG_DIR)/$${program}" "$(DESTDIR)$(libexec)/$(MOZ_APP_NAME)/$${program}"; \
+	  fi; \
+	done
+	set -e; for dir in $(INSTALL_DATA_DIRS); do \
+	  if test -d "$(DIST)/$(MOZ_PKG_DIR)/$${dir}"; then \
+	    install -d "$(DESTDIR)$(datadir)/$(MOZ_APP_NAME)/$${dir}"; \
+	    cp -a "$(DIST)/$(MOZ_PKG_DIR)/$${dir}/." "$(DESTDIR)$(datadir)/$(MOZ_APP_NAME)/$${dir}/"; \
+	    install -d "$(DESTDIR)$(installdir)/$$(dirname "$${dir}")"; \
+	    ln -sfnr "$(DESTDIR)$(datadir)/$(MOZ_APP_NAME)/$${dir}" "$(DESTDIR)$(installdir)/$${dir}"; \
+	  fi; \
+	done
+	install -Dm644 "$(topsrcdir)/build-aux/org.mozilla.firefox.desktop" "$(DESTDIR)$(datadir)/applications/org.mozilla.firefox.desktop"
+	install -Dm644 "$(topsrcdir)/build-aux/org.mozilla.firefox.metainfo.xml" "$(DESTDIR)$(datadir)/metainfo/org.mozilla.firefox.metainfo.xml"
+	set -e; for size in 16 32 48 64 128; do \
+	  install -Dm644 "$(DESTDIR)$(datadir)/$(MOZ_APP_NAME)/browser/chrome/icons/default/default$${size}.png" \
+	    "$(DESTDIR)$(datadir)/icons/hicolor/$${size}x$${size}/apps/org.mozilla.firefox.png"; \
+	done
 
 upload:
 	$(PYTHON3) -u $(MOZILLA_DIR)/build/upload.py --base-path $(ABS_DIST) $(UPLOAD_FILES)

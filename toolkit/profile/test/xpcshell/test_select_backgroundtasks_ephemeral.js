@@ -6,11 +6,7 @@
  * tasks.
  */
 
-let condition = {
-  skip_if: () => !AppConstants.MOZ_BACKGROUNDTASKS,
-};
-
-add_task(condition, async () => {
+add_task(async () => {
   writeProfilesIni(BACKGROUNDTASKS_PROFILE_DATA);
 
   // Pretend that this is a background task.  For a task that uses an ephemeral

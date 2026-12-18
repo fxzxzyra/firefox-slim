@@ -7,7 +7,7 @@
 //! # Architecture
 //! The application uses a simple declarative [UI model](ui::model) to define the UI. This model
 //! contains [data bindings](data) which provide the dynamic behaviors of the UI. Separate UI
-//! implementations for linux (gtk), macos (cocoa), and windows (win32) exist, as well as a test UI
+//! implementations use GTK, as well as a test UI
 //! which is virtual (no actual interface is presented) but allows runtime introspection.
 //!
 //! # Mocking
@@ -28,9 +28,6 @@
 //! actually use `crate::std`. If mocked functions/types are missing, they should be added with
 //! appropriate mocking hooks.
 
-// Use the WINDOWS windows subsystem. This prevents a console window from opening with the
-// application.
-#![cfg_attr(windows, windows_subsystem = "windows")]
 
 use crate::std::sync::Arc;
 #[cfg(not(test))]
@@ -70,7 +67,6 @@ mod logic;
 mod memory_test;
 mod net;
 mod prefs;
-mod process;
 mod send_ping;
 mod settings;
 mod std;
@@ -292,11 +288,7 @@ mod fd_cleanup {
     pub fn cleanup_unused_fds() -> anyhow::Result<()> {
         use anyhow::Context;
 
-        let fd_dir: &str = match std::env::consts::OS {
-            "linux" => "/proc/self/fd",
-            "macos" => "/dev/fd",
-            os => anyhow::bail!("unimplemented for target os {os}"),
-        };
+        let fd_dir = "/proc/self/fd";
 
         let dir =
             std::fs::read_dir(fd_dir).with_context(|| format!("failed to enumerate {fd_dir}"))?;

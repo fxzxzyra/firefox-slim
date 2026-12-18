@@ -10,28 +10,16 @@
 #include "mozilla/dom/ContentParent.h"
 #include "mozilla/ipc/ProcessUtils.h"
 
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-#  include "mozilla/Sandbox.h"
-#endif
 
 namespace mozilla {
 
 using namespace ipc;
 
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-bool RDDProcessHost::sLaunchWithMacSandbox = false;
-#endif
 
 RDDProcessHost::RDDProcessHost(Listener* aListener)
     : GeckoChildProcessHost(GeckoProcessType_RDD), mListener(aListener) {
   MOZ_COUNT_CTOR(RDDProcessHost);
 
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-  if (!sLaunchWithMacSandbox) {
-    sLaunchWithMacSandbox = (PR_GetEnv("MOZ_DISABLE_RDD_SANDBOX") == nullptr);
-  }
-  mDisableOSActivityMode = sLaunchWithMacSandbox;
-#endif
 }
 
 RDDProcessHost::~RDDProcessHost() { MOZ_COUNT_DTOR(RDDProcessHost); }
@@ -249,19 +237,5 @@ void RDDProcessHost::RejectPromise() {
   mTimerChecked = true;
 }
 
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-bool RDDProcessHost::FillMacSandboxInfo(MacSandboxInfo& aInfo) {
-  GeckoChildProcessHost::FillMacSandboxInfo(aInfo);
-  if (!aInfo.shouldLog && PR_GetEnv("MOZ_SANDBOX_RDD_LOGGING")) {
-    aInfo.shouldLog = true;
-  }
-  return true;
-}
-
-/* static */
-MacSandboxType RDDProcessHost::GetMacSandboxType() {
-  return MacSandboxType_RDD;
-}
-#endif
 
 }  // namespace mozilla

@@ -428,9 +428,6 @@ void HttpChannelChild::OnStartRequest(
   mAvailableCachedAltDataType = aArgs.altDataType();
   StoreDeliveringAltData(aArgs.deliveringAltData());
   mAltDataLength = aArgs.altDataLength();
-  StoreResolvedByTRR(aArgs.isResolvedByTRR());
-  mEffectiveTRRMode = aArgs.effectiveTRRMode();
-  mTRRSkipReason = aArgs.trrSkipReason();
 
   SetApplyConversion(aArgs.applyConversion());
 

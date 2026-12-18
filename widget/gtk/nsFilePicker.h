@@ -68,9 +68,6 @@ class nsFilePicker final : public nsBaseFilePicker {
 #endif
 
   void DoneCommon(ResultCode, nsCOMPtr<nsIFilePickerShownCallback>);
-#ifdef MOZ_CONTENT_ANALYSIS
-  nsCOMArray<nsIFile> GetSelectedFilesOrFolder();
-#endif
   void ClearSelection();
 
   RefPtr<nsWindow> mParentWidget;

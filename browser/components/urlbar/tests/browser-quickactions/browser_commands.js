@@ -7,10 +7,6 @@
 
 "use strict";
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-
 ChromeUtils.defineESModuleGetters(this, {
   AboutAddonsTestUtils:
     "resource://testing-common/AboutAddonsTestUtils.sys.mjs",
@@ -251,7 +247,7 @@ add_task(async function test_pages() {
     testFun,
     numTabPress = 1,
   } of COMMANDS_TESTS) {
-    if (uri === "about:pdf" && !AppConstants.MOZ_PDFJS) {
+    if (uri === "about:pdf" && !false) {
       continue;
     }
     info(`Testing ${cmd} command is triggered`);

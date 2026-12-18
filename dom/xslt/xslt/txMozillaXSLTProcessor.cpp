@@ -665,16 +665,6 @@ XSLTProcessRequest::GetLoadFlags(nsLoadFlags* aLoadFlags) {
 NS_IMETHODIMP
 XSLTProcessRequest::SetLoadFlags(nsLoadFlags aLoadFlags) { return NS_OK; }
 
-NS_IMETHODIMP
-XSLTProcessRequest::GetTRRMode(nsIRequest::TRRMode* aTRRMode) {
-  return GetTRRModeImpl(aTRRMode);
-}
-
-NS_IMETHODIMP
-XSLTProcessRequest::SetTRRMode(nsIRequest::TRRMode aTRRMode) {
-  return SetTRRModeImpl(aTRRMode);
-}
-
 nsresult txMozillaXSLTProcessor::TransformToDoc(Document** aResult,
                                                 bool aCreateDataDocument) {
   Maybe<txXPathNode> sourceNode(txXPathNativeNode::createXPathNode(mSource));

@@ -116,7 +116,6 @@
 #include "mozilla/StaticPrefs_clipboard.h"
 #include "mozilla/StaticPrefs_dom.h"
 #include "mozilla/StaticPrefs_network.h"
-#include "mozilla/StaticPrefs_pdfjs.h"
 #include "mozilla/dom/ReportDeliver.h"
 #include "mozilla/extensions/WebExtensionPolicy.h"
 #include "nsIOService.h"
@@ -425,11 +424,6 @@
 #include "prinrval.h"
 #include "xpcprivate.h"
 #include "xpcpublic.h"
-
-#if defined(XP_WIN)
-// Undefine LoadImage to prevent naming conflict with Windows.
-#  undef LoadImage
-#endif
 
 extern "C" int MOZ_XMLTranslateEntity(const char* ptr, const char* end,
                                       const char** next, char16_t* result);
@@ -1260,19 +1254,6 @@ nsresult nsContentUtils::Init() {
 
   if (XRE_IsParentProcess()) {
     AsyncPrecreateStringBundles();
-
-#if defined(MOZ_WIDGET_ANDROID)
-    // On Android, at-shutdown ping submission isn't reliable
-    // (( because, on Android, we usually get killed, not shut down )).
-    // To have a chance at submitting the ping, aim for idle after startup.
-    nsresult rv = NS_DispatchToCurrentThreadQueue(
-        NS_NewRunnableFunction(
-            "AndroidUseCounterPingSubmitter",
-            []() { glean_pings::UseCounters.Submit("idle_startup"_ns); }),
-        EventQueuePriority::Idle);
-    // This is mostly best-effort, so if it goes awry, just log.
-    (void)NS_WARN_IF(NS_FAILED(rv));
-#endif  // defined(MOZ_WIDGET_ANDROID)
 
     RunOnShutdown(
         [&] { glean_pings::UseCounters.Submit("app_shutdown_confirmed"_ns); },
@@ -2755,12 +2736,6 @@ inline already_AddRefed<nsICookieJarSettings> GetCookieJarSettings(
   nsCOMPtr<nsICookieJarSettings> cookieJarSettings;
   nsresult rv =
       aLoadInfo->GetCookieJarSettings(getter_AddRefs(cookieJarSettings));
-  if (rv == NS_ERROR_NOT_IMPLEMENTED) {
-    // The TRRLoadInfo in particular does not implement this method
-    // In that instance.  We will return false and let other code decide if
-    // we shouldRFP for this connection
-    return nullptr;
-  }
   if (NS_WARN_IF(NS_FAILED(rv))) {
     MOZ_LOG(nsContentUtils::ResistFingerprintingLog(), LogLevel::Info,
             ("Called CookieJarSettingsSaysShouldResistFingerprinting but the "
@@ -2995,21 +2970,6 @@ bool nsContentUtils::ShouldResistFingerprinting(nsIChannel* aChannel,
     return false;
   }
 
-  auto contentType = loadInfo->GetExternalContentPolicyType();
-
-  if (sSecurityManager && (contentType == ExtContentPolicy::TYPE_DOCUMENT ||
-                           contentType == ExtContentPolicy::TYPE_SUBDOCUMENT)) {
-    nsCOMPtr<nsIPrincipal> resultPrincipal;
-    nsresult rv = sSecurityManager->GetChannelResultPrincipal(
-        aChannel, getter_AddRefs(resultPrincipal));
-    if (NS_SUCCEEDED(rv) && IsPDFJS(resultPrincipal)) {
-      MOZ_LOG(nsContentUtils::ResistFingerprintingLog(), LogLevel::Debug,
-              ("Inside ShouldResistFingerprinting(nsIChannel*)"
-               " PDF.js document exempted"));
-      return false;
-    }
-  }
-
   if (ETPSaysShouldNotResistFingerprinting(aChannel, loadInfo)) {
     MOZ_LOG(nsContentUtils::ResistFingerprintingLog(), LogLevel::Debug,
             ("Inside ShouldResistFingerprinting(nsIChannel*)"
@@ -3225,7 +3185,6 @@ void nsContentUtils::CalcRoundedWindowSizeForResistingFingerprinting(
 
   availContentWidth = std::min(StaticPrefs::privacy_window_maxInnerWidth(),
                                aScreenWidth - aChromeWidth);
-#ifdef MOZ_WIDGET_GTK
   // In the GTK window, it will not report outside system decorations
   // when we get available window size, see Bug 581863. So, we leave a
   // 40 pixels space for them when calculating the available content
@@ -3233,10 +3192,6 @@ void nsContentUtils::CalcRoundedWindowSizeForResistingFingerprinting(
   // is usually pretty much the same as the chrome width.
   availContentHeight = std::min(StaticPrefs::privacy_window_maxInnerHeight(),
                                 (-40 + aScreenHeight) - aChromeHeight);
-#else
-  availContentHeight = std::min(StaticPrefs::privacy_window_maxInnerHeight(),
-                                aScreenHeight - aChromeHeight);
-#endif
 
   // Ideally, we'd like to round window size to 1000x1000, but the
   // screen space could be too small to accommodate this size in some
@@ -8726,33 +8681,6 @@ bool nsContentUtils::AllowXULXBLForPrincipal(nsIPrincipal* aPrincipal) {
   return xpc::IsInAutomation() && IsSitePermAllow(aPrincipal, "allowXULXBL"_ns);
 }
 
-bool nsContentUtils::IsPDFJSEnabled() {
-#ifdef MOZ_PDFJS
-  return !StaticPrefs::pdfjs_disabled();
-#else
-  return false;
-#endif
-}
-
-bool nsContentUtils::IsPDFJS(nsIPrincipal* aPrincipal) {
-#ifdef MOZ_PDFJS
-  if (!aPrincipal || !aPrincipal->SchemeIs("resource")) {
-    return false;
-  }
-  nsAutoCString originNoSuffix;
-  nsresult rv = aPrincipal->GetOriginNoSuffix(originNoSuffix);
-  NS_ENSURE_SUCCESS(rv, false);
-  return originNoSuffix.Equals("resource://pdf.js"_ns);
-#else
-  return false;
-#endif
-}
-
-bool nsContentUtils::IsSystemOrPDFJS(JSContext* aCx, JSObject*) {
-  nsIPrincipal* principal = SubjectPrincipal(aCx);
-  return principal && (principal->IsSystemPrincipal() || IsPDFJS(principal));
-}
-
 bool nsContentUtils::IsSecureContextOrWebExtension(JSContext* aCx,
                                                    JSObject* aGlobal) {
   nsIPrincipal* principal = SubjectPrincipal(aCx);
@@ -9793,9 +9721,6 @@ nsresult nsContentUtils::IPCTransferableDataToTransferable(
       if ((item.flavor().EqualsLiteral(kFilePromiseMime) ||
            item.flavor().EqualsLiteral(kFilePromiseURLMime) ||
            item.flavor().EqualsLiteral(kFilePromiseDestFilename))
-#ifdef XP_WIN
-          && !StaticPrefs::clipboard_imageAsFile_enabled()
-#endif
       ) {
         NS_WARNING(
             "Ignoring unknown flavor in "
@@ -13003,19 +12928,6 @@ uint32_t nsContentUtils::HtmlObjectContentTypeForMIMEType(
   if (imgLoader::SupportImageWithMimeType(aMIMEType)) {
     return nsIObjectLoadingContent::TYPE_DOCUMENT;
   }
-
-#ifdef MOZ_PDFJS
-  // Faking support of the PDF content as a document for EMBED tags when the
-  // internal PDF viewer or the embedded PDF fallback is enabled.
-  if (aMIMEType.LowerCaseEqualsLiteral(APPLICATION_PDF) &&
-      (IsPDFJSEnabled() || StaticPrefs::pdfjs_embedFallback())) {
-    // Sandboxed iframes are just never allowed to display plugins. In the
-    // modern world, this just means "application/pdf".
-    return aIsSandboxed ? nsIObjectLoadingContent::TYPE_FALLBACK
-                        : nsIObjectLoadingContent::TYPE_DOCUMENT;
-  }
-
-#endif
 
   if (HtmlObjectContentSupportsDocument(aMIMEType)) {
     return nsIObjectLoadingContent::TYPE_DOCUMENT;

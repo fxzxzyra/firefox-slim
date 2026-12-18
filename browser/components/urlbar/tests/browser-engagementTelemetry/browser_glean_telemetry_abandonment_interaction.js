@@ -10,13 +10,6 @@ add_setup(async function () {
   await initInteractionTest();
 });
 
-add_task(async function topsites() {
-  await doTopsitesTest({
-    trigger: () => doBlur(),
-    assert: () => assertAbandonmentTelemetry([{ interaction: "topsites" }]),
-  });
-});
-
 add_task(async function typed() {
   await doTypedTest({
     trigger: () => doBlur(),
@@ -38,14 +31,6 @@ add_task(async function pasted() {
   await doPastedWithResultsPopupTest({
     trigger: () => doBlur(),
     assert: () => assertAbandonmentTelemetry([{ interaction: "pasted" }]),
-  });
-});
-
-add_task(async function topsite_search() {
-  await doTopsitesSearchTest({
-    trigger: () => doBlur(),
-    assert: () =>
-      assertAbandonmentTelemetry([{ interaction: "topsite_search" }]),
   });
 });
 

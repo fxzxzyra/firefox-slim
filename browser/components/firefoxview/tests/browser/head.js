@@ -18,17 +18,8 @@ const {
 
 /* exported testVisibility */
 
-const { ASRouter } = ChromeUtils.importESModule(
-  "resource:///modules/asrouter/ASRouter.sys.mjs"
-);
-const { UIState } = ChromeUtils.importESModule(
-  "resource://services-sync/UIState.sys.mjs"
-);
 const { sinon } = ChromeUtils.importESModule(
   "resource://testing-common/Sinon.sys.mjs"
-);
-const { FeatureCalloutMessages } = ChromeUtils.importESModule(
-  "resource:///modules/asrouter/FeatureCalloutMessages.sys.mjs"
 );
 const { NonPrivateTabs } = ChromeUtils.importESModule(
   "resource:///modules/OpenTabs.sys.mjs"
@@ -44,9 +35,8 @@ SessionStoreTestUtils.init(this, window);
 FirefoxViewTestUtilsInit(this, window);
 
 ChromeUtils.defineESModuleGetters(this, {
-  AboutWelcomeParent: "resource:///actors/AboutWelcomeParent.sys.mjs",
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
-  SyncedTabs: "resource://services-sync/SyncedTabs.sys.mjs",
+
   TabStateFlusher:
     "moz-src:///browser/components/sessionstore/TabStateFlusher.sys.mjs",
 });
@@ -62,59 +52,6 @@ const URLs = [
   "https://example.org/",
   "about:robots",
   "https://www.mozilla.org/",
-];
-
-const syncedTabsData1 = [
-  {
-    id: 1,
-    type: "client",
-    name: "My desktop",
-    clientType: "desktop",
-    lastModified: 1655730486760,
-    tabs: [
-      {
-        type: "tab",
-        title: "Sandboxes - Sinon.JS",
-        url: "https://sinonjs.org/releases/latest/sandbox/",
-        icon: "https://sinonjs.org/assets/images/favicon.png",
-        lastUsed: 1655391592, // Thu Jun 16 2022 14:59:52 GMT+0000
-        client: 1,
-      },
-      {
-        type: "tab",
-        title: "Internet for people, not profits - Mozilla",
-        url: "https://www.mozilla.org/",
-        icon: "https://www.mozilla.org/media/img/favicons/mozilla/favicon.d25d81d39065.ico",
-        lastUsed: 1655730486, // Mon Jun 20 2022 13:08:06 GMT+0000
-        client: 1,
-      },
-    ],
-  },
-  {
-    id: 2,
-    type: "client",
-    name: "My iphone",
-    clientType: "phone",
-    lastModified: 1655727832930,
-    tabs: [
-      {
-        type: "tab",
-        title: "The Guardian",
-        url: "https://www.theguardian.com/",
-        icon: "page-icon:https://www.theguardian.com/",
-        lastUsed: 1655291890, // Wed Jun 15 2022 11:18:10 GMT+0000
-        client: 2,
-      },
-      {
-        type: "tab",
-        title: "The Times",
-        url: "https://www.thetimes.co.uk/",
-        icon: "page-icon:https://www.thetimes.co.uk/",
-        lastUsed: 1655727485, // Mon Jun 20 2022 12:18:05 GMT+0000
-        client: 2,
-      },
-    ],
-  },
 ];
 
 function testVisibility(browser, expected) {
@@ -155,183 +92,6 @@ async function waitForElementVisible(browser, selector, isVisible = true) {
   );
 }
 
-async function waitForVisibleSetupStep(browser, expected) {
-  const { document } = browser.contentWindow;
-
-  const deck = document.querySelector(".sync-setup-container");
-  const nextStepElem = deck.querySelector(expected.expectedVisible);
-  const stepElems = deck.querySelectorAll(".setup-step");
-
-  await BrowserTestUtils.waitForMutationCondition(
-    deck,
-    {
-      attributeFilter: ["selected-view"],
-    },
-    () => {
-      return BrowserTestUtils.isVisible(nextStepElem);
-    }
-  );
-
-  for (let elem of stepElems) {
-    if (elem == nextStepElem) {
-      ok(
-        BrowserTestUtils.isVisible(elem),
-        `Expected ${elem.id || elem.className} to be visible`
-      );
-    } else {
-      ok(
-        BrowserTestUtils.isHidden(elem),
-        `Expected ${elem.id || elem.className} to be hidden`
-      );
-    }
-  }
-}
-
-var gMockFxaDevices = null;
-var gUIStateStatus;
-var gSandbox;
-function setupSyncFxAMocks({ fxaDevices = null, state, syncEnabled = true }) {
-  gUIStateStatus = state || UIState.STATUS_SIGNED_IN;
-  if (gSandbox) {
-    gSandbox.restore();
-  }
-  const sandbox = (gSandbox = sinon.createSandbox());
-  gMockFxaDevices = fxaDevices;
-  sandbox.stub(fxAccounts.device, "recentDeviceList").get(() => fxaDevices);
-  sandbox.stub(UIState, "get").callsFake(() => {
-    return {
-      status: gUIStateStatus,
-      syncEnabled,
-      email:
-        gUIStateStatus === UIState.STATUS_NOT_CONFIGURED
-          ? undefined
-          : "email@example.com",
-    };
-  });
-
-  return sandbox;
-}
-
-function setupRecentDeviceListMocks() {
-  const sandbox = sinon.createSandbox();
-  sandbox.stub(fxAccounts.device, "recentDeviceList").get(() => [
-    {
-      id: 1,
-      name: "My desktop",
-      isCurrentDevice: true,
-      type: "desktop",
-      availableCommands: {},
-    },
-    {
-      id: 2,
-      name: "My iphone",
-      type: "mobile",
-      availableCommands: {},
-    },
-  ]);
-
-  sandbox.stub(UIState, "get").returns({
-    status: UIState.STATUS_SIGNED_IN,
-    syncEnabled: true,
-    email: "email@example.com",
-  });
-
-  // whatever was passed in was the "found" client
-  sandbox
-    .stub(SyncedTabs._internal, "_getClientFxaDeviceId")
-    .callsFake(clientId => clientId);
-
-  return sandbox;
-}
-
-function getMockTabData(clients) {
-  return SyncedTabs._internal._createRecentTabsList(clients, 10);
-}
-
-async function setupListState(browser) {
-  // Skip the synced tabs sign up flow to get to a loaded list state
-  await SpecialPowers.pushPrefEnv({
-    set: [["services.sync.engine.tabs", true]],
-  });
-
-  UIState.refresh();
-  const recentFetchTime = Math.floor(Date.now() / 1000);
-  info("updating lastFetch:" + recentFetchTime);
-  Services.prefs.setIntPref("services.sync.lastTabFetch", recentFetchTime);
-
-  Services.obs.notifyObservers(null, UIState.ON_UPDATE);
-
-  await waitForElementVisible(browser, "#tabpickup-steps", false);
-  await waitForElementVisible(browser, "#tabpickup-tabs-container", true);
-
-  const tabsContainer = browser.contentWindow.document.querySelector(
-    "#tabpickup-tabs-container"
-  );
-  await tabsContainer.tabListAdded;
-  await BrowserTestUtils.waitForMutationCondition(
-    tabsContainer,
-    { attributeFilter: ["class"], attributes: true },
-    () => {
-      return !tabsContainer.classList.contains("loading");
-    }
-  );
-  info("tabsContainer isn't loading anymore, returning");
-}
-
-async function touchLastTabFetch() {
-  // lastTabFetch stores a timestamp in *seconds*.
-  const nowSeconds = Math.floor(Date.now() / 1000);
-  info("updating lastFetch:" + nowSeconds);
-  Services.prefs.setIntPref("services.sync.lastTabFetch", nowSeconds);
-  // wait so all pref observers can complete
-  await TestUtils.waitForTick();
-}
-
-let gUIStateSyncEnabled;
-function setupMocks({ fxaDevices = null, state, syncEnabled = true }) {
-  gUIStateStatus = state || UIState.STATUS_SIGNED_IN;
-  gUIStateSyncEnabled = syncEnabled;
-  if (gSandbox) {
-    gSandbox.restore();
-  }
-  const sandbox = (gSandbox = sinon.createSandbox());
-  gMockFxaDevices = fxaDevices;
-  sandbox.stub(fxAccounts.device, "recentDeviceList").get(() => fxaDevices);
-  sandbox.stub(UIState, "get").callsFake(() => {
-    return {
-      status: gUIStateStatus,
-      // Sometimes syncEnabled is not present on UIState, for example when the user signs
-      // out the state is just { status: "not_configured" }
-      ...(gUIStateSyncEnabled != undefined && {
-        syncEnabled: gUIStateSyncEnabled,
-      }),
-    };
-  });
-
-  // whatever was passed in was the "found" client
-  sandbox
-    .stub(SyncedTabs._internal, "_getClientFxaDeviceId")
-    .callsFake(clientId => clientId);
-  // This is converting the device list to a client list.
-  // There are two primary differences:
-  // 1. The client list doesn't return the current device.
-  // 2. It uses clientType instead of type.
-  let tabClients = fxaDevices ? [...fxaDevices] : [];
-  for (let client of tabClients) {
-    client.clientType = client.type;
-  }
-  tabClients = tabClients.filter(device => !device.isCurrentDevice);
-  sandbox.stub(SyncedTabs, "getTabClients").callsFake(() => {
-    return Promise.resolve(tabClients);
-  });
-  return sandbox;
-}
-
-async function tearDown(sandbox) {
-  sandbox?.restore();
-  Services.prefs.clearUserPref("services.sync.lastTabFetch");
-}
-
 /**
  * Helper function to open and close a tab so the recently
  * closed tabs list can have data.
@@ -356,10 +116,6 @@ function clearHistory() {
  * Cleanup function for tab pickup tests.
  *
  */
-function cleanup_tab_pickup() {
-  Services.prefs.clearUserPref("services.sync.engine.tabs");
-  Services.prefs.clearUserPref("services.sync.lastTabFetch");
-}
 
 function isFirefoxViewTabSelected(win = window) {
   return isFirefoxViewTabSelectedInWindow(win);
@@ -374,12 +130,6 @@ function promiseAllButPrimaryWindowClosed() {
   }
   return Promise.all(windows.map(BrowserTestUtils.closeWindow));
 }
-
-registerCleanupFunction(() => {
-  // ensure all the stubs are restored, regardless of any exceptions
-  // that might have prevented it
-  gSandbox?.restore();
-});
 
 async function navigateToViewAndWait(document, view) {
   info(`navigateToViewAndWait, for ${view}`);

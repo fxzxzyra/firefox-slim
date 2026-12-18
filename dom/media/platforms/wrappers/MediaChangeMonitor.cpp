@@ -73,12 +73,7 @@ class H264ChangeMonitor : public MediaChangeMonitor::CodecChangeMonitor {
   explicit H264ChangeMonitor(const CreateDecoderParams& aParams)
       : mCurrentConfig(aParams.VideoConfig()),
         mFullParsing(aParams.mOptions.contains(
-            CreateDecoderParams::Option::FullH264Parsing))
-#ifdef MOZ_WMF_MEDIA_ENGINE
-        ,
-        mIsMediaEnginePlayback(aParams.mMediaEngineId.isSome())
-#endif
-  {
+            CreateDecoderParams::Option::FullH264Parsing)) {
     if (CanBeInstantiated()) {
       UpdateConfigFromExtraData(mCurrentConfig.mExtraData);
       auto avcc = AVCCConfig::Parse(mCurrentConfig.mExtraData);
@@ -141,9 +136,6 @@ class H264ChangeMonitor : public MediaChangeMonitor::CodecChangeMonitor {
       extra_data = aSample->mExtraData;
     } else {
       // A situation where inband SPS exists in the sample.
-#ifdef MOZ_WMF_MEDIA_ENGINE
-      extra_data = MergeParameterSetsWhenInbandSPSExists(extra_data);
-#endif
       if (H264::CompareExtraData(extra_data, mCurrentConfig.mExtraData)) {
         return NS_OK;
       }
@@ -178,20 +170,6 @@ class H264ChangeMonitor : public MediaChangeMonitor::CodecChangeMonitor {
     aSample->mTrackInfo = mTrackInfo;
 
     bool appendExtradata = aNeedKeyFrame;
-#ifdef MOZ_WMF_MEDIA_ENGINE
-    // The error SPR_E_INVALID_H264_SLICE_HEADERS is caused by the media engine
-    // being unable to handle an IDR frame without a valid SPS. Therefore, we
-    // ensure that SPS should always be presented in the bytestream for all IDR
-    // frames.
-    if (mIsMediaEnginePlayback &&
-        H264::GetFrameType(aSample) == H264::FrameType::I_FRAME_IDR) {
-      RefPtr<MediaByteBuffer> extradata = H264::ExtractExtraData(aSample);
-      appendExtradata = aNeedKeyFrame || !H264::HasSPS(extradata);
-      LOG("{} need to append extradata for IDR sample [{},{}]",
-          appendExtradata ? "Do" : "No", aSample->mTime.ToMicroseconds(),
-          aSample->GetEndTime().ToMicroseconds());
-    }
-#endif
 
     if (aConversion == MediaDataDecoder::ConversionRequired::kNeedAnnexB) {
       auto res = AnnexB::ConvertAVCCSampleToAnnexB(aSample, appendExtradata);
@@ -234,61 +212,9 @@ class H264ChangeMonitor : public MediaChangeMonitor::CodecChangeMonitor {
     mTrackInfo = new TrackInfoSharedPtr(mCurrentConfig, mStreamID++);
   }
 
-#ifdef MOZ_WMF_MEDIA_ENGINE
-  // Merge aExtraData, containing in-band parameter set updates having at least
-  // one SPS, with mCurrentConfig.mExtraData, and return the merged
-  // AVCDecoderConfigurationRecord. The existing PPSs (if any) are retained iff
-  // no new PPSs are in aExtraData. Partial updates of only some SPSs or of
-  // only some PPSs are not yet supported.
-  RefPtr<MediaByteBuffer> MergeParameterSetsWhenInbandSPSExists(
-      MediaByteBuffer* aExtraData) const {
-    // TODO : consider to enable this for other decoders if necessary in bug
-    // 1973611
-    if (!mIsMediaEnginePlayback) {
-      return aExtraData;
-    }
-
-    auto res = AVCCConfig::Parse(aExtraData);
-    MOZ_ASSERT(res.isOk());
-    auto avccNew = res.unwrap();
-    if (avccNew.NumPPS() != 0) {
-      // New extradata already has PPS.
-      return aExtraData;
-    }
-
-    // A case where the new extradata includes an SPS change but lacks a
-    // PPS. This implies that the PPS might be present in the previous
-    // extradata, making it a candidate for reuse. This refinement could
-    // potentially resolve the DRM_E_H264_SH_PPS_NOT_FOUND error.
-    res = AVCCConfig::Parse(mCurrentConfig.mExtraData);
-    if (res.isErr()) {
-      return aExtraData;
-    }
-    const auto avccOld = res.unwrap();
-    if (avccOld.NumPPS() == 0) {
-      // Still no PPS, there is nothing we can do.
-      return aExtraData;
-    }
-
-    // Reuse the previous PPS then generate a new extradata.
-    MOZ_ASSERT(avccNew.NumPPS() == 0 && avccOld.NumPPS() != 0);
-    avccNew.mPPSs.AppendElements(avccOld.mPPSs);
-    if (RefPtr<MediaByteBuffer> newExtraData = avccNew.CreateNewExtraData()) {
-      LOG("Refining extradata by inserting PPS to ensure both SPS and PPS "
-          "are present");
-      return newExtraData;
-    }
-    return aExtraData;
-  }
-#endif
-
   VideoInfo mCurrentConfig;
   uint32_t mStreamID = 0;
   const bool mFullParsing;
-#ifdef MOZ_WMF_MEDIA_ENGINE
-  // True if the playback is performed by Windows Media Foundation Engine.
-  const bool mIsMediaEnginePlayback;
-#endif
   bool mGotSPS = false;
   RefPtr<TrackInfoSharedPtr> mTrackInfo;
   RefPtr<MediaByteBuffer> mPreviousExtraData;
@@ -1131,14 +1057,7 @@ bool MediaChangeMonitor::IsHardwareAccelerated(
                  CreateDecoderParams::Option::AssertCanInstantiate),
              "Should not get here if the underlying decoder could not be "
              "instantiated");
-#ifdef MOZ_APPLEMEDIA
-  // On mac, we can assume H264 is hardware accelerated for now.
-  // This allows MediaCapabilities to report that playback will be smooth.
-  // Which will always be.
-  return true;
-#else
   return mChangeMonitor->IsHardwareAccelerated(aFailureReason);
-#endif
 }
 
 void MediaChangeMonitor::SetSeekThreshold(const media::TimeUnit& aTime) {

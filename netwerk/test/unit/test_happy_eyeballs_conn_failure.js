@@ -8,12 +8,15 @@ var { setTimeout } = ChromeUtils.importESModule(
   "resource://gre/modules/Timer.sys.mjs"
 );
 
-let trrServer;
+const dnsOverride = Cc["@mozilla.org/network/native-dns-override;1"].getService(
+  Ci.nsINativeDNSResolverOverride
+);
 let h3NoResponsePort;
 let tcpNoResponseSocket;
 let tcpNoResponsePort;
 
-add_setup(async function () {
+add_setup(function () {
+  do_get_profile();
   h3NoResponsePort = Services.env.get("MOZHTTP3_PORT_NO_RESPONSE");
   Assert.notEqual(h3NoResponsePort, null);
   Assert.notEqual(h3NoResponsePort, "");
@@ -33,25 +36,15 @@ add_setup(async function () {
 
   Services.prefs.setBoolPref("network.http.happy_eyeballs_enabled", true);
 
-  trrServer = new TRRServer();
-  await trrServer.start();
-  trr_test_setup();
-  Services.prefs.setIntPref("network.trr.mode", 3);
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${trrServer.port()}/dns-query`
-  );
-
-  registerCleanupFunction(async () => {
+  registerCleanupFunction(() => {
+    Services.prefs.clearUserPref("network.http.connection-timeout");
     Services.prefs.clearUserPref("network.http.happy_eyeballs_enabled");
     Services.prefs.clearUserPref("network.http.speculative-parallel-limit");
     Services.prefs.clearUserPref(
       "network.http.http3.alt-svc-mapping-for-testing"
     );
-    trr_clear_prefs();
-    if (trrServer) {
-      await trrServer.stop();
-    }
+    dnsOverride.clearOverrides();
+    Services.dns.clearCache();
     if (tcpNoResponseSocket) {
       tcpNoResponseSocket.close();
     }
@@ -64,7 +57,7 @@ async function resetConnections() {
     Ci.nsISSLTokensCache
   );
   await nssComponent.asyncClearSSLExternalAndInternalSessionCache();
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
   // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
   await new Promise(resolve => setTimeout(resolve, 1000));
 }
@@ -109,11 +102,7 @@ add_task(async function test_h3_connection_no_response() {
     "network.http.http3.alt-svc-mapping-for-testing",
     `${host};h3=:${h3NoResponsePort}`
   );
-  await trrServer.registerDoHAnswers(host, "A", {
-    answers: [
-      { name: host, ttl: 55, type: "A", flush: false, data: "127.0.0.1" },
-    ],
-  });
+  dnsOverride.addIPOverride(host, "127.0.0.1");
 
   Services.prefs.setIntPref("network.http.speculative-parallel-limit", 0);
   await do_test_h3_no_response(host);

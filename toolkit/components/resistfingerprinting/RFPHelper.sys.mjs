@@ -358,8 +358,6 @@ class _RFPHelper {
     return (
       // ... privileged pages
       contentPrincipal.isSystemPrincipal ||
-      // pdf.js
-      contentPrincipal.origin.startsWith("resource://pdf.js") ||
       // ... about: URIs EXCEPT about:blank and about:srcdoc
       // (see IsContentAccessibleAboutURI)
       (currentURI.schemeIs("about") &&

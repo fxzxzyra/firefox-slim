@@ -103,12 +103,6 @@ EXPORTS.mozilla.dom += [
 
 # The speech recognition backend isn't built on Android; see
 # dom/media/webspeech/moz.build.
-if (
-    CONFIG["MOZ_ML"]
-    and CONFIG["MOZ_WEBSPEECH"]
-    and CONFIG["MOZ_WIDGET_TOOLKIT"] != "android"
-):
-    EXPORTS.mozilla.dom += ["SpeechRecognitionErrorEvent.h"]
 
 UNIFIED_SOURCES += [
     "AnimationEvent.cpp",
@@ -176,12 +170,6 @@ SOURCES += [
     "EventStateManager.cpp",
 ]
 
-if (
-    CONFIG["MOZ_ML"]
-    and CONFIG["MOZ_WEBSPEECH"]
-    and CONFIG["MOZ_WIDGET_TOOLKIT"] != "android"
-):
-    UNIFIED_SOURCES += ["SpeechRecognitionErrorEvent.cpp"]
 
 include("/ipc/chromium/chromium-config.mozbuild")
 

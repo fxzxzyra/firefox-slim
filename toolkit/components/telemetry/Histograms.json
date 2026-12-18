@@ -294,16 +294,6 @@
     "kind": "boolean",
     "description": "2D canvas used"
   },
-  "CANVAS_WEBGL_ACCL_FAILURE_ID": {
-    "record_in_processes": ["main", "content", "gpu"],
-    "products": ["firefox", "fennec"],
-    "alert_emails": ["gfx-telemetry-alerts@mozilla.com", "rhunt@mozilla.com"],
-    "expires_in_version": "never",
-    "kind": "count",
-    "keyed": true,
-    "description": "Track the failure IDs that lead us to reject attempting to create an accelerated context. CANVAS_WEBGL_FAILURE_ID reports the overall WebGL status with the attempt to fallback.",
-    "bug_numbers": [1272808]
-  },
   "CANVAS_WEBGL_FAILURE_ID": {
     "record_in_processes": ["main", "content"],
     "products": ["firefox", "fennec"],

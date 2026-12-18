@@ -27,8 +27,7 @@ class DNSRequestParent : public PDNSRequestParent {
   // Pass args here rather than storing them in the parent; they are only
   // needed if the request is to be canceled.
   mozilla::ipc::IPCResult RecvCancelDNSRequest(
-      const nsCString& hostName, const nsCString& trrServer,
-      const int32_t& port, const uint16_t& type,
+      const nsCString& hostName, const int32_t& port, const uint16_t& type,
       const OriginAttributes& originAttributes,
       const nsIDNSService::DNSFlags& flags, const nsresult& reason);
   void ActorDestroy(ActorDestroyReason) override;

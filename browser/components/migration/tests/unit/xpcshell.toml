@@ -39,30 +39,11 @@ run-if = [
 
 ["test_Chrome_corrupt_history.js"]
 
-["test_Chrome_credit_cards.js"]
-run-if = [
-  "os == 'mac'",
-  "os == 'win'",
-]
-
 ["test_Chrome_extensions.js"]
 
 ["test_Chrome_formdata.js"]
 
 ["test_Chrome_history.js"]
-
-["test_Chrome_passwords.js"]
-run-if = [
-  "os == 'mac'",
-  "os == 'win'",
-]
-
-["test_Chrome_passwords_emptySource.js"]
-support-files = ["LibraryWithNoData/**"]
-run-if = [
-  "os == 'mac'",
-  "os == 'win'",
-]
 
 ["test_Chrome_permissions.js"]
 
@@ -81,8 +62,6 @@ run-if = [
 ]
 
 ["test_MigrationUtils_timedRetry.js"]
-
-["test_PasswordFileMigrator.js"]
 
 ["test_Safari_bookmarks.js"]
 run-if = [

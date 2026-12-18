@@ -38,7 +38,7 @@ class nsAuthGSSAPI final : public nsIAuthModule {
   NS_DECL_THREADSAFE_ISUPPORTS
   NS_DECL_NSIAUTHMODULE
 
-  explicit nsAuthGSSAPI(pType package);
+  nsAuthGSSAPI();
 
   static void Shutdown();
 
@@ -46,15 +46,13 @@ class nsAuthGSSAPI final : public nsIAuthModule {
   ~nsAuthGSSAPI() { Reset(); }
 
   void Reset();
-  gss_OID GetOID() { return mMechOID; }
 
  private:
-  gss_ctx_id_t mCtx;
-  gss_OID mMechOID;
+  gss_ctx_id_t mCtx = GSS_C_NO_CONTEXT;
+  gss_OID mMechOID = GSS_C_NO_OID;
   nsCString mServiceName;
-  uint32_t mServiceFlags;
-  nsString mUsername;
-  bool mComplete;
+  uint32_t mServiceFlags = REQ_DEFAULT;
+  bool mComplete = false;
 };
 
 #endif /* nsAuthGSSAPI_h_ */

@@ -62,10 +62,6 @@ class CommonSocketControl : public nsITLSSocketControl {
     COMMON_SOCKET_CONTROL_ASSERT_ON_OWNING_THREAD();
     return mMadeOCSPRequests;
   }
-  bool GetUsedPrivateDNS() {
-    COMMON_SOCKET_CONTROL_ASSERT_ON_OWNING_THREAD();
-    return mUsedPrivateDNS;
-  }
 
   void SetServerCert(const nsCOMPtr<nsIX509Cert>& aServerCert,
                      mozilla::psm::EVStatus aEVStatus);
@@ -171,7 +167,6 @@ class CommonSocketControl : public nsITLSSocketControl {
   mozilla::Maybe<nsITransportSecurityInfo::OverridableErrorCategory>
       mOverridableErrorCategory;
   bool mMadeOCSPRequests;
-  bool mUsedPrivateDNS;
   mozilla::Maybe<bool> mIsEV;
   bool mNPNCompleted;
   nsCString mNegotiatedNPN;

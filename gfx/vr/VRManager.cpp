@@ -22,29 +22,7 @@
 #include "mozilla/layers/CompositorThread.h"
 #include "mozilla/layers/TextureHost.h"
 #include "nsIObserverService.h"
-#if !defined(MOZ_WIDGET_ANDROID)
-#  include "VRServiceHost.h"
-#endif
-
-#ifdef XP_WIN
-#  include <d3d11.h>
-
-#  include "CompositorD3D11.h"
-#  include "TextureD3D11.h"
-#  include "gfxWindowsPlatform.h"
-#  include "mozilla/gfx/DeviceManagerDx.h"
-#elif defined(XP_MACOSX)
-#  include <errno.h>
-
-#  include "mozilla/gfx/MacIOSurface.h"
-#elif defined(MOZ_WIDGET_ANDROID)
-#  include <pthread.h>
-#  include <string.h>
-
-#  include "GeckoVRManager.h"
-#  include "mozilla/java/GeckoSurfaceTextureWrappers.h"
-#  include "mozilla/layers/CompositorThread.h"
-#endif  // defined(MOZ_WIDGET_ANDROID)
+#include "VRServiceHost.h"
 
 using namespace mozilla;
 using namespace mozilla::gfx;
@@ -151,7 +129,6 @@ VRManager::VRManager()
   MOZ_RELEASE_ASSERT(NS_IsMainThread());
   MOZ_RELEASE_ASSERT(ValidVRManagerProcess());
 
-#if !defined(MOZ_WIDGET_ANDROID)
   // XRE_IsGPUProcess() is helping us to check some platforms like
   // Win 7 try which are not using GPU process but VR process is enabled.
   mVRProcessEnabled = StaticPrefs::dom_vr_process_enabled_AtStartup() &&
@@ -162,11 +139,6 @@ VRManager::VRManager()
   // on ShutdownPhase::XPCOMShutdownFinal, potentially before VRManager.
   // We hold a reference to VRServiceHost to ensure it stays
   // alive until we have shut down.
-#else
-  // For Android, there is no VRProcess available and no VR service is
-  // created, so default to false.
-  mVRProcessEnabled = false;
-#endif  // !defined(MOZ_WIDGET_ANDROID)
 
   nsCOMPtr<nsIObserverService> service = services::GetObserverService();
   if (service) {
@@ -179,7 +151,6 @@ void VRManager::OpenShmem() {
   if (mShmem == nullptr) {
     mShmem = new VRShMem(nullptr, true /*aRequiresMutex*/);
 
-#if !defined(MOZ_WIDGET_ANDROID)
     mShmem->CreateShMem(mVRProcessEnabled /*aCreateOnSharedMemory*/);
     // The VR Service accesses all hardware from a separate process
     // and replaces the other VRManager when enabled.
@@ -190,9 +161,6 @@ void VRManager::OpenShmem() {
       mServiceHost->CreateService(mShmem->GetExternalShmem());
       return;
     }
-#else
-    mShmem->CreateShMemForAndroid();
-#endif
   } else {
     mShmem->ClearShMem();
   }
@@ -225,9 +193,7 @@ VRManager::~VRManager() {
     service->RemoveObserver(this, "application-foreground");
   }
 
-#if !defined(MOZ_WIDGET_ANDROID)
   mServiceHost->Shutdown();
-#endif
   CloseShmem();
 }
 
@@ -449,10 +415,8 @@ void VRManager::Run100msTasks() {
   // Note that enumeration itself may activate display hardware, such
   // as Oculus, so we only do this when we know we are displaying content
   // that is looking for VR displays.
-#if !defined(MOZ_WIDGET_ANDROID)
   mServiceHost->Refresh();
   CheckForPuppetCompletion();
-#endif
   ProcessManagerState();
 }
 
@@ -487,7 +451,6 @@ void VRManager::CheckForShutdown() {
   }
 }
 
-#if !defined(MOZ_WIDGET_ANDROID)
 void VRManager::CheckForPuppetCompletion() {
   // Notify content process about completion of puppet test resets
   if (mState != VRManagerState::Active) {
@@ -510,8 +473,6 @@ void VRManager::NotifyPuppetComplete() {
     mManagerParentRunningPuppet = nullptr;
   }
 }
-
-#endif  // !defined(MOZ_WIDGET_ANDROID)
 
 void VRManager::StartFrame() {
   if (mState != VRManagerState::Active) {
@@ -634,11 +595,6 @@ void VRManager::ProcessManagerState_Stopping() {
    * this flag and transitions out of the VRManagerState::Stopping
    * state to VRManagerState::Idle.
    */
-#if defined(MOZ_WIDGET_ANDROID)
-  // On Android, the VR service never actually shuts
-  // down or requests VRManager to stop.
-  Shutdown();
-#endif  // defined(MOZ_WIDGET_ANDROID)
 }
 
 void VRManager::ProcessManagerState_Idle_StartEnumeration() {
@@ -677,21 +633,6 @@ void VRManager::ProcessManagerState_Idle_StartEnumeration() {
   // We must block until enumeration has completed in order
   // to signal that the WebVR promise should be resolved at the
   // right time.
-#if defined(MOZ_WIDGET_ANDROID)
-  // In Android, we need to make sure calling
-  // GeckoVRManager::SetExternalContext() from an external VR service
-  // before doing enumeration.
-  if (!mShmem->GetExternalShmem()) {
-    mShmem->CreateShMemForAndroid();
-  }
-  if (mShmem->GetExternalShmem()) {
-    mState = VRManagerState::Enumeration;
-  } else {
-    // Not connected to shmem, so no devices to enumerate.
-    mDisplayInfo.Clear();
-    DispatchVRDisplayInfoUpdate();
-  }
-#else
 
   PushState();
 
@@ -706,7 +647,6 @@ void VRManager::ProcessManagerState_Idle_StartEnumeration() {
    */
   mServiceHost->StartService();
   mState = VRManagerState::Enumeration;
-#endif  // MOZ_WIDGET_ANDROID
 }
 
 void VRManager::ProcessManagerState_Idle_StartRuntimeDetection() {
@@ -719,22 +659,6 @@ void VRManager::ProcessManagerState_Idle_StartRuntimeDetection() {
   // We must block until enumeration has completed in order
   // to signal that the WebVR promise should be resolved at the
   // right time.
-#if defined(MOZ_WIDGET_ANDROID)
-  // In Android, we need to make sure calling
-  // GeckoVRManager::SetExternalContext() from an external VR service
-  // before doing enumeration.
-  if (!mShmem->GetExternalShmem()) {
-    mShmem->CreateShMemForAndroid();
-  }
-  if (mShmem->GetExternalShmem()) {
-    mState = VRManagerState::RuntimeDetection;
-  } else {
-    // Not connected to shmem, so no runtimes to detect.
-    mRuntimeSupportFlags = VRDisplayCapabilityFlags::Cap_None;
-    mRuntimeDetectionCompleted = true;
-    DispatchRuntimeCapabilitiesUpdate();
-  }
-#else
 
   PushState();
 
@@ -749,7 +673,6 @@ void VRManager::ProcessManagerState_Idle_StartRuntimeDetection() {
    */
   mServiceHost->StartService();
   mState = VRManagerState::RuntimeDetection;
-#endif  // MOZ_WIDGET_ANDROID
 }
 
 void VRManager::ProcessManagerState_Idle() {
@@ -996,8 +919,6 @@ void VRManager::StopVRNavigation(const uint32_t& aDisplayID,
   mVRNavigationTransitionEnd = TimeStamp::Now() + aTimeout;
 }
 
-#if !defined(MOZ_WIDGET_ANDROID)
-
 bool VRManager::RunPuppet(const nsTArray<uint64_t>& aBuffer,
                           VRManagerParent* aManagerParent) {
   if (!StaticPrefs::dom_vr_puppet_enabled()) {
@@ -1033,8 +954,6 @@ void VRManager::ResetPuppet(VRManagerParent* aManagerParent) {
   // We can simply call it once here to handle that case.
   CheckForPuppetCompletion();
 }
-
-#endif  // !defined(MOZ_WIDGET_ANDROID)
 
 void VRManager::PullState(
     const std::function<bool()>& aWaitCondition /* = nullptr */) {
@@ -1106,9 +1025,7 @@ void VRManager::Shutdown() {
     DispatchVRDisplayInfoUpdate();
   }
 
-#if !defined(MOZ_WIDGET_ANDROID)
   mServiceHost->StopService();
-#endif
   mState = VRManagerState::Idle;
 
   // We will close Shmem in the DTOR to avoid
@@ -1320,15 +1237,11 @@ void VRManager::SubmitFrame(VRLayerParent* aLayer,
 
   if (!mCurrentSubmitTask) {
     mCurrentSubmitTask = task;
-#if !defined(MOZ_WIDGET_ANDROID)
     if (!mSubmitThread) {
       mSubmitThread = new VRThread("VR_SubmitFrame"_ns);
     }
     mSubmitThread->Start();
     mSubmitThread->PostTask(task.forget());
-#else
-    CompositorThread()->Dispatch(task.forget());
-#endif  // defined(MOZ_WIDGET_ANDROID)
   }
 }
 
@@ -1338,109 +1251,15 @@ bool VRManager::SubmitFrame(const layers::SurfaceDescriptor& aTexture,
   if (mState != VRManagerState::Active) {
     return false;
   }
-#if defined(XP_WIN) || defined(XP_MACOSX) || defined(MOZ_WIDGET_ANDROID)
-  MOZ_RELEASE_ASSERT(mBrowserState.layerState[0].type ==
-                     VRLayerType::LayerType_Stereo_Immersive);
-  VRLayer_Stereo_Immersive& layer =
-      mBrowserState.layerState[0].layer_stereo_immersive;
-
-  switch (aTexture.type()) {
-#  if defined(XP_WIN)
-    case SurfaceDescriptor::TSurfaceDescriptorD3D10: {
-      const SurfaceDescriptorD3D10& surf =
-          aTexture.get_SurfaceDescriptorD3D10();
-      auto handle = surf.handle()->ClonePlatformHandle();
-      layer.textureType =
-          VRLayerTextureType::LayerTextureType_D3D10SurfaceDescriptor;
-      layer.textureHandle = (void*)handle.release();
-      layer.textureSize.width = surf.size().width;
-      layer.textureSize.height = surf.size().height;
-    } break;
-#  elif defined(XP_MACOSX)
-    case SurfaceDescriptor::TSurfaceDescriptorMacIOSurface: {
-      // MacIOSurface ptr can't be fetched or used at different threads.
-      // Both of fetching and using this MacIOSurface are at the VRService
-      // thread.
-      const auto& desc = aTexture.get_SurfaceDescriptorMacIOSurface();
-      layer.textureType = VRLayerTextureType::LayerTextureType_MacIOSurface;
-      layer.textureHandle = desc.surfaceId();
-      MacIOSurface::AllowAlpha allowAlpha = desc.isOpaque()
-                                                ? MacIOSurface::AllowAlpha::No
-                                                : MacIOSurface::AllowAlpha::Yes;
-      RefPtr<MacIOSurface> surf =
-          MacIOSurface::LookupSurface(desc.surfaceId(), desc.yUVColorSpace(),
-                                      gfx::TransferFunction::SRGB, allowAlpha);
-      if (surf) {
-        layer.textureSize.width = surf->GetDevicePixelWidth();
-        layer.textureSize.height = surf->GetDevicePixelHeight();
-      }
-    } break;
-#  elif defined(MOZ_WIDGET_ANDROID)
-    case SurfaceDescriptor::TSurfaceTextureDescriptor: {
-      const SurfaceTextureDescriptor& desc =
-          aTexture.get_SurfaceTextureDescriptor();
-      java::GeckoSurfaceTexture::LocalRef surfaceTexture =
-          java::GeckoSurfaceTexture::Lookup(desc.handle());
-      if (!surfaceTexture) {
-        NS_WARNING("VRManager::SubmitFrame failed to get a SurfaceTexture");
-        return false;
-      }
-      layer.textureType =
-          VRLayerTextureType::LayerTextureType_GeckoSurfaceTexture;
-      layer.textureHandle = desc.handle();
-      layer.textureSize.width = desc.size().width;
-      layer.textureSize.height = desc.size().height;
-    } break;
-#  endif
-    default: {
-      MOZ_RELEASE_ASSERT(false);
-      return false;
-    }
-  }
-
-  layer.frameId = aFrameId;
-  layer.inputFrameId =
-      mDisplayInfo.mLastSensorState[mDisplayInfo.mFrameId % kVRMaxLatencyFrames]
-          .inputFrameID;
-
-  layer.leftEyeRect.x = aLeftEyeRect.x;
-  layer.leftEyeRect.y = aLeftEyeRect.y;
-  layer.leftEyeRect.width = aLeftEyeRect.width;
-  layer.leftEyeRect.height = aLeftEyeRect.height;
-  layer.rightEyeRect.x = aRightEyeRect.x;
-  layer.rightEyeRect.y = aRightEyeRect.y;
-  layer.rightEyeRect.width = aRightEyeRect.width;
-  layer.rightEyeRect.height = aRightEyeRect.height;
-
-  PushState(true);
-
-  PullState([&]() {
-    return (mDisplayInfo.mDisplayState.lastSubmittedFrameId >= aFrameId) ||
-           mDisplayInfo.mDisplayState.suppressFrames ||
-           !mDisplayInfo.mDisplayState.isConnected;
-  });
-
-  if (mDisplayInfo.mDisplayState.suppressFrames ||
-      !mDisplayInfo.mDisplayState.isConnected) {
-    // External implementation wants to suppress frames, service has shut
-    // down or hardware has been disconnected.
-    return false;
-  }
-
-  return mDisplayInfo.mDisplayState.lastSubmittedFrameSuccessful;
-#else
   MOZ_ASSERT(false);  // Not implmented for this platform
   return false;
-#endif
 }
 
 void VRManager::SubmitFrameInternal(const layers::SurfaceDescriptor& aTexture,
                                     uint64_t aFrameId,
                                     const gfx::Rect& aLeftEyeRect,
                                     const gfx::Rect& aRightEyeRect) {
-#if !defined(MOZ_WIDGET_ANDROID)
   MOZ_RELEASE_ASSERT(mSubmitThread->GetThread() == NS_GetCurrentThread());
-#endif  // !defined(MOZ_WIDGET_ANDROID)
   AUTO_PROFILER_MARKER("SubmitFrameAtVRDisplayExternal", OTHER);
 
   {  // scope lock
@@ -1452,25 +1271,6 @@ void VRManager::SubmitFrameInternal(const layers::SurfaceDescriptor& aTexture,
     }
     mCurrentSubmitTask = nullptr;
   }
-
-#if defined(XP_WIN) || defined(XP_MACOSX)
-
-  /**
-   * Trigger the next VSync immediately after we are successfully
-   * submitting frames.  As SubmitFrame is responsible for throttling
-   * the render loop, if we don't successfully call it, we shouldn't trigger
-   * StartFrame immediately, as it will run unbounded.
-   * If StartFrame is not called here due to SubmitFrame failing, the
-   * fallback "watchdog" code in VRManager::NotifyVSync() will cause
-   * frames to continue at a lower refresh rate until frame submission
-   * succeeds again.
-   */
-  CompositorThread()->Dispatch(NewRunnableMethod("gfx::VRManager::StartFrame",
-                                                 this, &VRManager::StartFrame));
-#elif defined(MOZ_WIDGET_ANDROID)
-  // We are already in the CompositorThreadHolder event loop on Android.
-  StartFrame();
-#endif
 }
 
 void VRManager::CancelCurrentSubmitTask() {

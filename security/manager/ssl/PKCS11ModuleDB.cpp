@@ -686,7 +686,6 @@ PKCS11ModuleDB::ListModules(JSContext* aCx, Promise** aPromise) {
 
 const nsLiteralCString kBuiltInModuleNames[] = {
     kNSSInternalModuleName,
-    kOSClientCertsModuleName,
     kRemoteCertsModuleName,
     kRootModuleName,
 };

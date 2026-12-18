@@ -25,12 +25,6 @@ support-files = [
 ["test_taskbarTabs_pinLinux.js"]
 run-if = ["os == 'linux'"]
 
-["test_taskbarTabs_pinMsix.js"]
-run-if = ["os == 'win' && msix"]
-
-["test_taskbarTabs_pinWindows.js"]
-run-if = ["os == 'win' && !msix"]
-
 ["test_taskbarTabs_utils.js"]
 support-files = [
     "../../../places/tests/browser/favicon-normal16.png",

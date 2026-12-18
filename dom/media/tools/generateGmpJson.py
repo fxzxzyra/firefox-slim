@@ -310,31 +310,10 @@ def calculate_widevinecdm_component_json(
     )
 
 
-def calculate_widevinecdm_l1_component_json(
-    url_base: str, allow_version_mismatch: bool, skip_targets
-) -> str:
-    # fmt: off
-    cdms = [
-        {"target": "WINNT_x86_64-msvc", "fileName": "{url_base}&os=win&arch=x64&os_arch=x64"},
-        {"target": "WINNT_x86_64-msvc-x64", "alias": "WINNT_x86_64-msvc"},
-        {"target": "WINNT_x86_64-msvc-x64-asan", "alias": "WINNT_x86_64-msvc"},
-    ]
-    # fmt: on
-    cdms = remove_skipped_targets(cdms, skip_targets)
-    return calculate_chrome_component_json(
-        "Widevine-L1",
-        "widevinecdm-l1",
-        url_base.format_map({"guid": "neifaoindggfcjicffkgpmnlppeffabd"}),
-        allow_version_mismatch,
-        cdms,
-    )
-
-
 def main():
     examples = """examples:
   python dom/media/tools/generateGmpJson.py --url http://localhost:8080 openh264 2.3.1 0a48f4d2e9be2abb4fb01b4c3be83cf44ce91a6e
-  python dom/media/tools/generateGmpJson.py widevine --skip-targets Linux_aarch64-gcc3
-  python dom/media/tools/generateGmpJson.py widevine_l1"""
+  python dom/media/tools/generateGmpJson.py widevine --skip-targets Linux_aarch64-gcc3"""
 
     parser = argparse.ArgumentParser(
         description="Generate JSON for GMP plugin updates",
@@ -343,7 +322,7 @@ def main():
     )
     parser.add_argument(
         "plugin",
-        help="which plugin: openh264, widevine, widevine_l1",
+        help="which plugin: openh264, widevine",
     )
     parser.add_argument("version", help="version of plugin", nargs="?")
     parser.add_argument("revision", help="revision hash of plugin", nargs="?")
@@ -376,7 +355,7 @@ def main():
         url_base = "https://ciscobinary.openh264.org"
         if args.version is None or args.revision is None:
             parser.error("openh264 requires version and revision")
-    elif args.plugin in ("widevine", "widevine_l1"):
+    elif args.plugin == "widevine":
         url_base = "https://update.googleapis.com/service/update2/crx?response=redirect&x=id%3D{guid}%26uc&acceptformat=crx3&updaterversion=999"
         if args.testrequest:
             url_base += "&testrequest=1"
@@ -404,10 +383,6 @@ def main():
             result = calculate_widevinecdm_component_json(
                 url_base, args.allow_version_mismatch, args.skip_targets
             )
-    elif args.plugin == "widevine_l1":
-        result = calculate_widevinecdm_l1_component_json(
-            url_base, args.allow_version_mismatch, args.skip_targets
-        )
 
     if not args.yml:
         try:

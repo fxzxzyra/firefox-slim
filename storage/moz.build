@@ -104,8 +104,7 @@ if not CONFIG["MOZ_AVOID_DISK_REMNANT_ON_CLOSE"]:
 
 # The vector extension is enabled only for Firefox, it could be opened up
 # to other products in the future.
-if CONFIG["MOZ_BUILD_APP"] == "browser":
-    DEFINES["MOZ_SQLITE_VEC0_EXT"] = 1
+DEFINES["MOZ_SQLITE_VEC0_EXT"] = 1
 
 LOCAL_INCLUDES += [
     "/dom/base",

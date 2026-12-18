@@ -4,19 +4,46 @@
 
 "use strict";
 
+const { NodeHTTP2Server } = ChromeUtils.importESModule(
+  "resource://testing-common/NodeServer.sys.mjs"
+);
+
 let h2Port;
-let trrServer;
+let server;
+let nativeDNS;
 
 const certOverrideService = Cc[
   "@mozilla.org/security/certoverride;1"
 ].getService(Ci.nsICertOverrideService);
 
 add_setup(async function setup() {
-  trrServer = new TRRServer();
-  await trrServer.start();
-  h2Port = trrServer.port();
-  trr_test_setup();
+  nativeDNS = await setupNativeDNS();
+  server = new NodeHTTP2Server();
+  registerCleanupFunction(() => server.stop());
+  await server.start();
+  h2Port = server.port();
+  await server.registerPathHandler("/server-timing", (req, res) => {
+    if (req.httpVersionMajor === 2) {
+      res.setHeader("X-Connection-Http2", "yes");
+      res.setHeader("X-Http2-StreamId", "" + req.stream.id);
+    } else {
+      res.setHeader("X-Connection-Http2", "no");
+    }
 
+    res.setHeader("Content-Type", "text/plain");
+    res.setHeader("Content-Length", "12");
+    res.setHeader("Trailer", "Server-Timing");
+    res.setHeader(
+      "Server-Timing",
+      "metric; dur=123.4; desc=description, metric2; dur=456.78; desc=description1"
+    );
+    res.write("data reached");
+    res.addTrailers({
+      "Server-Timing":
+        "metric3; dur=789.11; desc=description2, metric4; dur=1112.13; desc=description3",
+    });
+    res.end();
+  });
   Services.prefs.setBoolPref("network.dns.upgrade_with_https_rr", true);
   Services.prefs.setBoolPref("network.dns.use_https_rr_as_altsvc", true);
   Services.prefs.setBoolPref(
@@ -24,164 +51,20 @@ add_setup(async function setup() {
     false
   );
 
-  registerCleanupFunction(async () => {
-    trr_clear_prefs();
+  certOverrideService.setDisableAllSecurityChecksAndLetAttackersInterceptMyData(
+    true
+  );
+  registerCleanupFunction(() => {
+    certOverrideService.setDisableAllSecurityChecksAndLetAttackersInterceptMyData(
+      false
+    );
     Services.prefs.clearUserPref("network.dns.upgrade_with_https_rr");
     Services.prefs.clearUserPref("network.dns.use_https_rr_as_altsvc");
     Services.prefs.clearUserPref("network.dns.disablePrefetch");
     Services.prefs.clearUserPref(
       "network.dns.https_rr.check_record_with_cname"
     );
-    await trrServer.stop();
   });
-});
-
-// Test if IP hint addresses can be accessed as regular A/AAAA records.
-add_task(async function testStoreiphint() {
-  Services.prefs.setIntPref("network.trr.mode", 3);
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${trrServer.port()}/dns-query`
-  );
-
-  await trrServer.registerDoHAnswers("test.iphint.com", "HTTPS", {
-    answers: [
-      {
-        name: "test.iphint.com",
-        ttl: 999,
-        type: "HTTPS",
-        flush: false,
-        data: {
-          priority: 1,
-          name: "test.iphint.com",
-          values: [
-            { key: "alpn", value: ["h2", "h3"] },
-            { key: "port", value: 8888 },
-            { key: "ipv4hint", value: ["1.2.3.4", "5.6.7.8"] },
-            { key: "ipv6hint", value: ["::1", "2001:db8::1"] },
-          ],
-        },
-      },
-    ],
-  });
-
-  let { inRecord } = await new TRRDNSListener("test.iphint.com", {
-    type: Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
-  });
-
-  let answer = inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord).records;
-  Assert.equal(inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord).ttl, 999);
-  Assert.equal(answer[0].priority, 1);
-  Assert.equal(answer[0].name, "test.iphint.com");
-  Assert.equal(answer[0].values.length, 4);
-  Assert.deepEqual(
-    answer[0].values[0].QueryInterface(Ci.nsISVCParamAlpn).alpn,
-    ["h2", "h3"],
-    "got correct answer"
-  );
-  Assert.equal(
-    answer[0].values[1].QueryInterface(Ci.nsISVCParamPort).port,
-    8888,
-    "got correct answer"
-  );
-  Assert.equal(
-    answer[0].values[2].QueryInterface(Ci.nsISVCParamIPv4Hint).ipv4Hint[0]
-      .address,
-    "1.2.3.4",
-    "got correct answer"
-  );
-  Assert.equal(
-    answer[0].values[2].QueryInterface(Ci.nsISVCParamIPv4Hint).ipv4Hint[1]
-      .address,
-    "5.6.7.8",
-    "got correct answer"
-  );
-  Assert.equal(
-    answer[0].values[3].QueryInterface(Ci.nsISVCParamIPv6Hint).ipv6Hint[0]
-      .address,
-    "::1",
-    "got correct answer"
-  );
-  Assert.equal(
-    answer[0].values[3].QueryInterface(Ci.nsISVCParamIPv6Hint).ipv6Hint[1]
-      .address,
-    "2001:db8::1",
-    "got correct answer"
-  );
-
-  async function verifyAnswer(domain, flags, expectedAddresses) {
-    // eslint-disable-next-line no-shadow
-    let { inRecord } = await new TRRDNSListener(domain, {
-      flags,
-      expectedSuccess: false,
-    });
-    Assert.ok(inRecord);
-    inRecord.QueryInterface(Ci.nsIDNSAddrRecord);
-    let addresses = [];
-    while (inRecord.hasMore()) {
-      addresses.push(inRecord.getNextAddrAsString());
-    }
-    Assert.deepEqual(addresses, expectedAddresses);
-    Assert.equal(inRecord.ttl, 999);
-  }
-
-  await verifyAnswer("test.iphint.com", Ci.nsIDNSService.RESOLVE_IP_HINT, [
-    "1.2.3.4",
-    "5.6.7.8",
-    "::1",
-    "2001:db8::1",
-  ]);
-
-  await verifyAnswer(
-    "test.iphint.com",
-    Ci.nsIDNSService.RESOLVE_IP_HINT | Ci.nsIDNSService.RESOLVE_DISABLE_IPV4,
-    ["::1", "2001:db8::1"]
-  );
-
-  await verifyAnswer(
-    "test.iphint.com",
-    Ci.nsIDNSService.RESOLVE_IP_HINT | Ci.nsIDNSService.RESOLVE_DISABLE_IPV6,
-    ["1.2.3.4", "5.6.7.8"]
-  );
-
-  info("checking that IPv6 hints are ignored when disableIPv6 is true");
-  Services.prefs.setBoolPref("network.dns.disableIPv6", true);
-  await trrServer.registerDoHAnswers("testv6.iphint.com", "HTTPS", {
-    answers: [
-      {
-        name: "testv6.iphint.com",
-        ttl: 999,
-        type: "HTTPS",
-        flush: false,
-        data: {
-          priority: 1,
-          name: "testv6.iphint.com",
-          values: [
-            { key: "alpn", value: ["h2", "h3"] },
-            { key: "port", value: 8888 },
-            { key: "ipv4hint", value: ["1.2.3.4", "5.6.7.8"] },
-            { key: "ipv6hint", value: ["::1", "2001:db8::1"] },
-          ],
-        },
-      },
-    ],
-  });
-
-  ({ inRecord } = await new TRRDNSListener("testv6.iphint.com", {
-    type: Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
-  }));
-  Services.prefs.setBoolPref("network.dns.disableIPv6", false);
-
-  await verifyAnswer("testv6.iphint.com", Ci.nsIDNSService.RESOLVE_IP_HINT, [
-    "1.2.3.4",
-    "5.6.7.8",
-  ]);
-
-  await verifyAnswer(
-    "testv6.iphint.com",
-    Ci.nsIDNSService.RESOLVE_IP_HINT | Ci.nsIDNSService.RESOLVE_DISABLE_IPV6,
-    ["1.2.3.4", "5.6.7.8"]
-  );
 });
 
 function makeChan(url) {
@@ -204,26 +87,36 @@ function channelOpenPromise(chan, flags) {
 
 // Test if we can connect to the server with the IP hint address.
 add_task(async function testConnectionWithiphint() {
-  Services.dns.clearCache(true);
-  // Happy Eyeballs uses the HTTPS RR's IP hint only while A/AAAA haven't
-  // answered yet; once an answer arrives -- even a negative one -- the hint is
-  // dropped. Delay A/AAAA so they stay pending and the connection uses the
-  // hint. The non-HE path doesn't start these lookups this early, so it skips
-  // the delay.
-  let dohQuery = "/doh?httpssvc_use_iphint=1";
-  if (
-    Services.prefs.getBoolPref("network.http.happy_eyeballs_enabled", false)
-  ) {
-    dohQuery += "&delayIPv4=1000&delayIPv6=1000";
-  }
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    "https://127.0.0.1:" + h2Port + dohQuery
+  Services.dns.clearCache();
+  nativeDNS.override.addIPOverride("test.iphint.com", "N/A");
+  await nativeDNS.addHTTPSRecords("_8080._https.test.iphint.com", [
+    {
+      name: "_8080._https.test.iphint.com",
+      type: "HTTPS",
+      ttl: 55,
+      data: {
+        priority: 1,
+        name: ".",
+        values: [
+          { key: "alpn", value: "h2" },
+          { key: "port", value: h2Port },
+          { key: "ipv4hint", value: "127.0.0.1" },
+        ],
+      },
+    },
+  ]);
+  const { inRecord } = await new DNSLookup("test.iphint.com", {
+    type: Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
+    port: 8080,
+  });
+  Assert.equal(
+    inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord).records[0].name,
+    "test.iphint.com",
+    "a root service target uses the origin host without the port prefix"
   );
-  Services.prefs.setIntPref("network.trr.mode", 3);
 
   // Resolving test.iphint.com should be failed.
-  let { inStatus } = await new TRRDNSListener("test.iphint.com", {
+  let { inStatus } = await new DNSLookup("test.iphint.com", {
     expectedSuccess: false,
   });
   Assert.equal(
@@ -232,9 +125,16 @@ add_task(async function testConnectionWithiphint() {
     "status is NS_ERROR_UNKNOWN_HOST"
   );
 
-  certOverrideService.setDisableAllSecurityChecksAndLetAttackersInterceptMyData(
-    true
-  );
+  // Keep address lookups pending while HE connects using the hint.
+  if (Services.prefs.getBoolPref("network.http.happy_eyeballs_enabled", false)) {
+    for (const type of [
+      Ci.nsINativeDNSResolverOverride.TYPE_IPV4,
+      Ci.nsINativeDNSResolverOverride.TYPE_IPV6,
+      Ci.nsINativeDNSResolverOverride.TYPE_UNSPEC,
+    ]) {
+      nativeDNS.override.setLookupDelay("test.iphint.com", type, 1000);
+    }
+  }
 
   // The connection should be succeeded since the IP hint is 127.0.0.1.
   let chan = makeChan(`http://test.iphint.com:8080/server-timing`);
@@ -245,10 +145,6 @@ add_task(async function testConnectionWithiphint() {
   let [req] = await channelOpenPromise(chan);
   req.QueryInterface(Ci.nsIHttpChannel);
   Assert.equal(req.getResponseHeader("x-connection-http2"), "yes");
-
-  certOverrideService.setDisableAllSecurityChecksAndLetAttackersInterceptMyData(
-    false
-  );
 });
 
 // Test the case that we failed to use IP Hint address because DNS cache
@@ -257,65 +153,54 @@ add_task(async function testConnectionWithiphint() {
 // so NS_HTTP_REFRESH_DNS has no effect here.
 add_task(
   {
-    skip_if: () =>
-      Services.prefs.getBoolPref("network.http.happy_eyeballs_enabled", false),
+    pref_set: [["network.http.happy_eyeballs_enabled", false]],
   },
   async function testiphintWithFreshDNS() {
-    Services.prefs.setIntPref("network.trr.mode", 3);
-    Services.prefs.setCharPref(
-      "network.trr.uri",
-      `https://foo.example.com:${trrServer.port()}/dns-query`
-    );
+    nativeDNS.override.addIPOverride("test.iphint.org", "N/A");
+    nativeDNS.override.addIPOverride("svc.iphint.net", "N/A");
+
     // To make sure NS_HTTP_REFRESH_DNS not be cleared.
     Services.prefs.setBoolPref("network.dns.disablePrefetch", true);
 
-    await trrServer.registerDoHAnswers("test.iphint.org", "HTTPS", {
-      answers: [
-        {
-          name: "test.iphint.org",
-          ttl: 55,
-          type: "HTTPS",
-          flush: false,
-          data: {
-            priority: 0,
-            name: "svc.iphint.net",
-            values: [],
-          },
-        },
-      ],
-    });
-
-    await trrServer.registerDoHAnswers("svc.iphint.net", "HTTPS", {
-      answers: [
-        {
+    await nativeDNS.addHTTPSRecords("test.iphint.org", [
+      {
+        name: "test.iphint.org",
+        ttl: 55,
+        type: "HTTPS",
+        flush: false,
+        data: {
+          priority: 0,
           name: "svc.iphint.net",
-          ttl: 55,
-          type: "HTTPS",
-          flush: false,
-          data: {
-            priority: 1,
-            name: "svc.iphint.net",
-            values: [
-              { key: "alpn", value: "h2" },
-              { key: "port", value: h2Port },
-              { key: "ipv4hint", value: "127.0.0.1" },
-            ],
-          },
+          values: [],
         },
-      ],
-    });
+      },
+    ]);
 
-    let { inRecord } = await new TRRDNSListener("test.iphint.org", {
+    await nativeDNS.addHTTPSRecords("svc.iphint.net", [
+      {
+        name: "svc.iphint.net",
+        ttl: 55,
+        type: "HTTPS",
+        flush: false,
+        data: {
+          priority: 1,
+          name: "svc.iphint.net",
+          values: [
+            { key: "alpn", value: "h2" },
+            { key: "port", value: h2Port },
+            { key: "ipv4hint", value: "127.0.0.1" },
+          ],
+        },
+      },
+    ]);
+
+    let { inRecord } = await new DNSLookup("test.iphint.org", {
       type: Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
     });
 
     let answer = inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord).records;
     Assert.equal(answer[0].priority, 1);
     Assert.equal(answer[0].name, "svc.iphint.net");
-
-    certOverrideService.setDisableAllSecurityChecksAndLetAttackersInterceptMyData(
-      true
-    );
 
     let chan = makeChan(`https://test.iphint.org/server-timing`);
     chan.loadFlags |= Ci.nsIRequest.LOAD_FRESH_CONNECTION;
@@ -326,17 +211,7 @@ add_task(
     // Failed because there no A record for "svc.iphint.net".
     Assert.equal(req.status, Cr.NS_ERROR_UNKNOWN_HOST);
 
-    await trrServer.registerDoHAnswers("svc.iphint.net", "A", {
-      answers: [
-        {
-          name: "svc.iphint.net",
-          ttl: 55,
-          type: "A",
-          flush: false,
-          data: "127.0.0.1",
-        },
-      ],
-    });
+    nativeDNS.override.addIPOverride("svc.iphint.net", "127.0.0.1");
 
     chan = makeChan(`https://test.iphint.org/server-timing`);
     chan.loadFlags |= Ci.nsIRequest.LOAD_FRESH_CONNECTION;
@@ -344,9 +219,5 @@ add_task(
     Assert.equal(req.protocolVersion, "h2");
     let internal = req.QueryInterface(Ci.nsIHttpChannelInternal);
     Assert.equal(internal.remotePort, h2Port);
-
-    certOverrideService.setDisableAllSecurityChecksAndLetAttackersInterceptMyData(
-      false
-    );
   }
 );

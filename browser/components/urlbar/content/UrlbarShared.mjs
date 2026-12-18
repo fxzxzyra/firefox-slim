@@ -101,7 +101,6 @@ export const UrlbarShared = {
       ? element =>
           element.documentGlobal.windowUtils.getBoundsWithoutFlushing(element)
       : element => element.getBoundingClientRect(),
-
   /**
    * Checks whether a value implements a DOM interface. `isInstance` is
    * chrome-only, and unlike `instanceof` it holds for a value from another
@@ -120,13 +119,11 @@ export const UrlbarShared = {
     }
     return value instanceof iface;
   },
-
   // REGEXP_ constants are duplicated from UrlUtils.sys.mjs
   // Regex matching on whitespaces.
   REGEXP_SPACES: /\s+/,
   // Regex matching scheme and colon, plus, if present, two slashes.
   REGEXP_PREFIX: /^[a-z-]+:(?:\/){0,2}/i,
-
   // The notifications the controller dispatches to its listeners. Defined here
   // so both the parent controller and the content-side child controller name
   // them identically without the child reaching into the parent module.
@@ -152,7 +149,6 @@ export const UrlbarShared = {
     // round-trip on the message path.
     PROVIDER_ENGAGEMENT: "onProviderEngagement",
   }),
-
   /**
    * The UrlbarChildController/UrlbarInput/UrlbarView methods the parent may
    * invoke over the `UrlbarChild` actor as an `InvokeContentAction` message.
@@ -165,13 +161,11 @@ export const UrlbarShared = {
     view: /** @type {const} */ ([
       "acknowledgeFeedback",
       "clearL10nCache",
-      "clearTopSitesCache",
       "close",
       "startTail150",
       "updateResultMenuCommands",
     ]),
   }),
-
   TOKEN_TYPE: Object.freeze({
     TEXT: 1,
     // `looksLikeOrigin()` returned a value for this token that was neither
@@ -191,7 +185,6 @@ export const UrlbarShared = {
     // It may or may not be an origin.
     POSSIBLE_ORIGIN_BUT_SEARCH_ALLOWED: 12,
   }),
-
   /**
    * Special characters that can be typed to restrict the search to a certain
    * category, like history, bookmarks or open pages; or to force a match on
@@ -211,7 +204,6 @@ export const UrlbarShared = {
     URL: "$",
     ACTION: ">",
   }),
-
   // Defines UrlbarResult types.
   RESULT_TYPE: Object.freeze({
     // An open tab.
@@ -232,14 +224,10 @@ export const UrlbarShared = {
     DYNAMIC: 8,
     // A restrict keyword result, could be @bookmarks, @history, or @tabs.
     RESTRICT: 9,
-    // An AI chat result.
-    AI_CHAT: 10,
-
     // When you add a new type, also add its schema to
     // UrlbarUtils.RESULT_PAYLOAD_SCHEMA. Also consider checking if
     // consumers of "urlbar-user-start-navigation" need updating.
   }),
-
   // This defines the source of results returned by a provider. Each provider
   // can return results from more than one source. This is used by the
   // ProvidersManager to decide which providers must be queried and which
@@ -256,7 +244,6 @@ export const UrlbarShared = {
     ADDON: 7,
     ACTIONS: 8,
   }),
-
   // Results are categorized into groups to help the muxer compose them.  See
   // getResultGroup.  Since result groups are stored in result
   // groups and result groups are stored in prefs, additions and changes to
@@ -270,7 +257,6 @@ export const UrlbarShared = {
     GENERAL_PARENT: "generalParent",
     FORM_HISTORY: "formHistory",
     HEURISTIC_AUTOFILL: "heuristicAutofill",
-    HEURISTIC_AI_CHAT: "heuristicAiChat",
     HEURISTIC_ENGINE_ALIAS: "heuristicEngineAlias",
     HEURISTIC_EXTENSION: "heuristicExtension",
     HEURISTIC_FALLBACK: "heuristicFallback",
@@ -287,12 +273,11 @@ export const UrlbarShared = {
     REMOTE_SUGGESTION: "remoteSuggestion",
     REMOTE_TAB: "remoteTab",
     RESTRICT_SEARCH_KEYWORD: "restrictSearchKeyword",
-    SEMANTIC_HISTORY: "semanticHistory",
+
     SUGGESTED_INDEX: "suggestedIndex",
     TAIL_SUGGESTION: "tailSuggestion",
     TEMPORAL_SUGGESTION: "temporalSuggestion",
   }),
-
   // Defines provider types.
   PROVIDER_TYPE: Object.freeze({
     // Should be executed immediately, because it returns heuristic results
@@ -308,36 +293,13 @@ export const UrlbarShared = {
     // Can be delayed, contains results coming from unknown sources.
     EXTENSION: 4,
   }),
-
   // The tip types UrlbarProviderInterventions can show, i.e. the `type` in the
   // payload of its results.
   INTERVENTION_TIP_TYPE: Object.freeze({
     NONE: "",
     CLEAR: "intervention_clear",
     REFRESH: "intervention_refresh",
-
-    // There's an update available, but the user's pref says we should ask them
-    // to download and apply it.
-    UPDATE_ASK: "intervention_update_ask",
-
-    // The updater is currently checking.  We don't actually show a tip for this,
-    // but we use it to tell whether we should wait for the check to complete in
-    // startQuery.  See startQuery for details.
-    UPDATE_CHECKING: "intervention_update_checking",
-
-    // The user's browser is up to date, but they triggered the update
-    // intervention. We show this special refresh intervention instead.
-    UPDATE_REFRESH: "intervention_update_refresh",
-
-    // There's an update and it's been downloaded and applied. The user needs to
-    // restart to finish.
-    UPDATE_RESTART: "intervention_update_restart",
-
-    // We can't update the browser or possibly even check for updates for some
-    // reason, so the user should download the latest version from the web.
-    UPDATE_WEB: "intervention_update_web",
   }),
-
   // The tip types UrlbarProviderSearchTips can show, i.e. the `type` in the
   // payload of its results.
   SEARCH_TIP_TYPE: Object.freeze({
@@ -345,7 +307,6 @@ export const UrlbarShared = {
     ONBOARD: "searchTip_onboard",
     REDIRECT: "searchTip_redirect",
   }),
-
   // Per-result exposure telemetry.
   EXPOSURE_TELEMETRY: {
     // Exposure telemetry will not be recorded for the result.
@@ -357,7 +318,6 @@ export const UrlbarShared = {
     // not be present in the view.
     HIDDEN: 2,
   },
-
   // This defines icon locations that are commonly used in the UI.
   ICON: {
     EXTENSION: "chrome://mozapps/skin/extensions/extension.svg",
@@ -368,11 +328,9 @@ export const UrlbarShared = {
     GLOBE: "chrome://global/skin/icons/defaultFavicon.svg",
     DEFAULT: "chrome://global/skin/icons/defaultFavicon.svg",
   },
-
   // Size in `px` of icons in top-pick rows in the view. Should be kept in sync
   // with the `--urlbarview-top-pick-icon-size` CSS variable.
   TOP_PICK_ICON_SIZE: 58,
-
   // Possible best-match types for results. These types map to the
   // `top-pick-type` attribute that `UrlbarView` sets on rows.
   BEST_MATCH_TYPE: {
@@ -380,10 +338,8 @@ export const UrlbarShared = {
     SMALL: "small",
     LARGE: "large",
   },
-
   // The number of results by which Page Up/Down move the selection.
   PAGE_UP_DOWN_DELTA: 5,
-
   // IME composition states.
   COMPOSITION: {
     NONE: 1,
@@ -391,11 +347,9 @@ export const UrlbarShared = {
     COMMIT: 3,
     CANCELED: 4,
   },
-
   // Limit the length of titles and URLs we display so layout doesn't spend too
   // much time building text runs.
   MAX_TEXT_LENGTH: 255,
-
   // Whether a result should be highlighted up to the point the user has typed
   // or after that point.
   HIGHLIGHT: Object.freeze({
@@ -403,18 +357,15 @@ export const UrlbarShared = {
     SUGGESTED: 2,
     ALL: 3,
   }),
-
   // UrlbarProviderPlaces's autocomplete results store their titles and tags
   // together in their comments.  This separator is used to separate them.
   // After bug 1717511, we should stop using this old hack and store titles and
   // tags separately.  It's important that this be a character that no title
   // would ever have.  We use \x1F, the non-printable unit separator.
   TITLE_TAGS_SEPARATOR: "\x1F",
-
   // Regex matching single word hosts with an optional port; no spaces, auth or
   // path-like chars are admitted.
   REGEXP_SINGLE_WORD: /^[^\s@:/?#]+(:\d+)?$/,
-
   // Valid entry points for search mode. If adding a value here, please update
   // telemetry documentation and metrics.yaml.
   SEARCH_MODE_ENTRY: new Set([
@@ -435,10 +386,8 @@ export const UrlbarShared = {
     "touchbar",
     "typed",
   ]),
-
   // The favicon service stores icons for URLs with the following protocols.
   PROTOCOLS_WITH_ICONS: ["about:", "http:", "https:", "file:"],
-
   // Valid URI schemes that are considered safe but don't contain
   // an authority component (e.g host:port). There are many URI schemes
   // that do not contain an authority, but these in particular have
@@ -451,7 +400,6 @@ export const UrlbarShared = {
     "javascript:",
     "view-source:",
   ],
-
   // Search mode objects corresponding to the local shortcuts in the view, in
   // order they appear.  Pref names are relative to the `browser.urlbar` branch.
   get LOCAL_SEARCH_MODES() {
@@ -491,7 +439,6 @@ export const UrlbarShared = {
       },
     ]);
   },
-
   /**
    * Set of characters in RESTRICT_TOKENS that will enter search mode.
    */
@@ -508,9 +455,7 @@ export const UrlbarShared = {
     }
     return new Set(keys);
   },
-
   PRIVATE_USER_CONTEXT_ID,
-
   /**
    * Return userContextId that is used in the moz_openpages_temp table and
    * returned as part of the payload. It differs only for private windows.
@@ -522,7 +467,6 @@ export const UrlbarShared = {
   getUserContextIdForOpenPagesTable(userContextId, isInPrivateWindow) {
     return isInPrivateWindow ? PRIVATE_USER_CONTEXT_ID : userContextId;
   },
-
   /**
    * Normalizes a raw container id to the id the open-pages table is keyed by,
    * for the given private state, falling back to the default container id.
@@ -541,7 +485,6 @@ export const UrlbarShared = {
       ) || DEFAULT_USER_CONTEXT_ID
     );
   },
-
   /**
    * Return whether the provided userContextId is for a non-private tab.
    *
@@ -551,7 +494,6 @@ export const UrlbarShared = {
   isNonPrivateUserContextId(userContextId) {
     return userContextId != PRIVATE_USER_CONTEXT_ID;
   },
-
   /**
    * Return whether the provided userContextId is for a container.
    *
@@ -561,7 +503,6 @@ export const UrlbarShared = {
   isContainerUserContextId(userContextId) {
     return userContextId > 0;
   },
-
   /**
    * Creates a console logger.
    *
@@ -592,7 +533,6 @@ export const UrlbarShared = {
     loggers.set(prefix, logger);
     return logger;
   },
-
   /**
    * Extracts the URL from a result.
    *
@@ -633,7 +573,6 @@ export const UrlbarShared = {
       },
     };
   },
-
   /**
    * Deep-equality check for plain JSON-like data (arrays, objects, primitives),
    * so content-realm modules needn't import ObjectUtils (a system module). Not a
@@ -660,7 +599,6 @@ export const UrlbarShared = {
       )
     );
   },
-
   /**
    * Given a string, checks if it looks like a single word host, not containing
    * spaces nor dots (apart from a possible trailing one).
@@ -677,7 +615,6 @@ export const UrlbarShared = {
     let str = value.trim();
     return this.REGEXP_SINGLE_WORD.test(str);
   },
-
   /**
    * Returns whether a URL is an origin URL, i.e. it has no path beyond "/",
    * no query string, and no hash.
@@ -694,14 +631,12 @@ export const UrlbarShared = {
       !!parsed && parsed.pathname === "/" && !parsed.search && !parsed.hash
     );
   },
-
   /**
    * The SAPs that are inputs dedicated to querying a search engine -- the
    * toolbar search bar and New Tab's -- as opposed to the address bar and its
    * variants, whose search also covers history and bookmarks.
    */
-  SEARCHBAR_SAPS: ["searchbar", "newtab_searchbar"],
-
+  SEARCHBAR_SAPS: ["searchbar"],
   /**
    * Whether a SAP is one of SEARCHBAR_SAPS.
    *
@@ -713,7 +648,6 @@ export const UrlbarShared = {
   isSearchbarSAP(sapName) {
     return this.SEARCHBAR_SAPS.includes(sapName);
   },
-
   /**
    * Whether a string that isn't a URL may be searched for. `keyword.enabled`
    * disambiguates input in a bar that also takes an address, so a search bar
@@ -727,7 +661,6 @@ export const UrlbarShared = {
   keywordEnabled(sapName) {
     return this.isSearchbarSAP(sapName) || UrlbarPrefs.get("keyword.enabled");
   },
-
   /**
    * Whether a string that is a URL may be navigated to. The toolbar search bar
    * only searches; the address bar and New Tab's bar both navigate.
@@ -740,7 +673,6 @@ export const UrlbarShared = {
   navigationEnabled(sapName) {
     return sapName != "searchbar";
   },
-
   /**
    * Whether a string that is a URL may be navigated to in an engine search
    * mode, as it would be outside of search mode, rather than searched for. This
@@ -758,7 +690,6 @@ export const UrlbarShared = {
         UrlbarPrefs.get("unifiedSearchButton.always"))
     );
   },
-
   /**
    * Gets a default icon for a URL.
    *
@@ -780,7 +711,6 @@ export const UrlbarShared = {
     }
     return this.ICON.DEFAULT;
   },
-
   /**
    * Returns the name of a result source.  The name is the lowercase name of the
    * corresponding property in the RESULT_SOURCE object.
@@ -801,7 +731,6 @@ export const UrlbarShared = {
     }
     return this._resultSourceNamesBySource.get(source);
   },
-
   /**
    * Strips parts of a URL defined in `options`.
    *
@@ -860,7 +789,6 @@ export const UrlbarShared = {
     }
     return [spec, prefix, suffix];
   },
-
   /**
    * Unescape the given uri to use as UI.
    * NOTE: If the length of uri is over MAX_TEXT_LENGTH,
@@ -874,7 +802,6 @@ export const UrlbarShared = {
       ? uri
       : UrlbarContentUtils.unEscapeURIForUI(uri);
   },
-
   /**
    * Unescape, decode punycode, and trim (both protocol and trailing slash)
    * the URL. Use for displaying purposes only!
@@ -916,7 +843,6 @@ export const UrlbarShared = {
 
     return this.unEscapeURIForUI(displayString);
   },
-
   /**
    * Returns whether a URL can be autofilled from a candidate string. This
    * function is specifically designed for origin and up-to-the-next-slash URL
@@ -984,7 +910,6 @@ export const UrlbarShared = {
 
     return url.hash.startsWith(candidate.hash);
   },
-
   /**
    * Whether the passed-in input event is paste event.
    *
@@ -998,7 +923,6 @@ export const UrlbarShared = {
         event.inputType == "insertFromYank")
     );
   },
-
   /**
    * Sanitize and process data retrieved from the clipboard
    *
@@ -1038,7 +962,6 @@ export const UrlbarShared = {
 
     return this.stripUnsafeProtocolOnPaste(pasteData);
   },
-
   /**
    * Used to filter out the javascript protocol from URIs, since we don't
    * support LOAD_FLAGS_DISALLOW_INHERIT_PRINCIPAL for those.
@@ -1052,7 +975,6 @@ export const UrlbarShared = {
     }
     return pasteData;
   },
-
   /**
    * Gets the number of rows a result should span in the view.
    *
@@ -1082,7 +1004,6 @@ export const UrlbarShared = {
     }
     return 1;
   },
-
   /**
    * Returns the group for a result.
    *
@@ -1102,8 +1023,7 @@ export const UrlbarShared = {
     }
     if (result.heuristic) {
       switch (result.providerName) {
-        case "UrlbarProviderAiChat":
-          return UrlbarShared.RESULT_GROUP.HEURISTIC_AI_CHAT;
+
         case "UrlbarProviderAliasEngines":
           return UrlbarShared.RESULT_GROUP.HEURISTIC_ENGINE_ALIAS;
         case "UrlbarProviderAutofill":
@@ -1143,8 +1063,7 @@ export const UrlbarShared = {
         return UrlbarShared.RESULT_GROUP.ABOUT_PAGES;
       case "UrlbarProviderInputHistory":
         return UrlbarShared.RESULT_GROUP.INPUT_HISTORY;
-      case "UrlbarProviderQuickSuggest":
-        return UrlbarShared.RESULT_GROUP.GENERAL_PARENT;
+
       default:
         break;
     }
@@ -1169,22 +1088,10 @@ export const UrlbarShared = {
         return UrlbarShared.RESULT_GROUP.REMOTE_TAB;
       case UrlbarShared.RESULT_TYPE.RESTRICT:
         return UrlbarShared.RESULT_GROUP.RESTRICT_SEARCH_KEYWORD;
-      case UrlbarShared.RESULT_TYPE.AI_CHAT:
-        return UrlbarShared.RESULT_GROUP.AI;
     }
-    // When enabled, semantic history results (both history URLs and
-    // switch-to-tab results) get their own group so they fill only the space
-    // left after, and never evict, the plain (non-semantic) results that would
-    // otherwise share the general group.
-    if (
-      result.providerName == "UrlbarProviderSemanticHistorySearch" &&
-      UrlbarPrefs.get("suggest.semanticHistory.separateGroup")
-    ) {
-      return UrlbarShared.RESULT_GROUP.SEMANTIC_HISTORY;
-    }
+
     return UrlbarShared.RESULT_GROUP.GENERAL;
   },
-
   /**
    * Extracts a group for search engagement telemetry from a result.
    *
@@ -1197,9 +1104,6 @@ export const UrlbarShared = {
     }
     if (result.isBestMatch) {
       return "top_pick";
-    }
-    if (result.providerName === "UrlbarProviderTopSites") {
-      return "top_site";
     }
 
     switch (this.getResultGroup(result)) {
@@ -1230,10 +1134,7 @@ export const UrlbarShared = {
       case UrlbarShared.RESULT_GROUP.OMNIBOX: {
         return "addon";
       }
-      // Semantic history results have their own group for sorting purposes but
-      // are reported as "general" results, as they were before the group split.
-      case UrlbarShared.RESULT_GROUP.GENERAL:
-      case UrlbarShared.RESULT_GROUP.SEMANTIC_HISTORY: {
+      case UrlbarShared.RESULT_GROUP.GENERAL: {
         return "general";
       }
       // GENERAL_PARENT is the group for typical Suggest results.
@@ -1259,7 +1160,6 @@ export const UrlbarShared = {
 
     return result.heuristic ? "heuristic" : "unknown";
   },
-
   /**
    * Extracts an action for search engagement telemetry from a result.
    *
@@ -1276,7 +1176,6 @@ export const UrlbarShared = {
     }
     return result.payload.actionsResults.map(({ key }) => key).join(",");
   },
-
   /**
    * Extracts a type for search engagement telemetry from a result.
    *
@@ -1298,16 +1197,10 @@ export const UrlbarShared = {
       return "experimental_addon";
     }
 
-    if (result.providerName == "UrlbarProviderQuickSuggest") {
-      return this._getQuickSuggestTelemetryType(result);
-    }
-
     // Appends subtype to certain result types.
     function checkForSubType(type, res) {
       if (res.providerName == "UrlbarProviderInputHistory") {
         type += "_adaptive";
-      } else if (res.providerName == "UrlbarProviderSemanticHistorySearch") {
-        type += "_semantic";
       }
       if (
         res.isSERP &&
@@ -1353,9 +1246,7 @@ export const UrlbarShared = {
             ? "recent_search"
             : "search_history";
         }
-        if (result.providerName === "UrlbarProviderAiChat") {
-          return "ai_search_fallback";
-        }
+
         if (result.payload.suggestion) {
           let type = result.payload.trending
             ? "trending_search"
@@ -1375,12 +1266,7 @@ export const UrlbarShared = {
               return "intervention_clear";
             case UrlbarShared.INTERVENTION_TIP_TYPE.REFRESH:
               return "intervention_refresh";
-            case UrlbarShared.INTERVENTION_TIP_TYPE.UPDATE_ASK:
-            case UrlbarShared.INTERVENTION_TIP_TYPE.UPDATE_CHECKING:
-            case UrlbarShared.INTERVENTION_TIP_TYPE.UPDATE_REFRESH:
-            case UrlbarShared.INTERVENTION_TIP_TYPE.UPDATE_RESTART:
-            case UrlbarShared.INTERVENTION_TIP_TYPE.UPDATE_WEB:
-              return "intervention_update";
+
             default:
               return "intervention_unknown";
           }
@@ -1405,9 +1291,7 @@ export const UrlbarShared = {
         if (result.autofill) {
           return `autofill_${result.autofill.type ?? "unknown"}`;
         }
-        if (result.providerName === "UrlbarProviderTopSites") {
-          return "top_site";
-        }
+
         if (result.providerName === "UrlbarProviderClipboard") {
           return "clipboard";
         }
@@ -1432,24 +1316,12 @@ export const UrlbarShared = {
           return "restrict_keyword_actions";
         }
         break;
-      case UrlbarShared.RESULT_TYPE.AI_CHAT:
-        return "ai_chat";
     }
 
     return "unknown";
   },
 
-  _getQuickSuggestTelemetryType(result) {
-    if (result.payload.telemetryType == "weather") {
-      // Return "weather" without the usual source prefix for consistency with
-      // past reporting of weather suggestions.
-      return "weather";
-    }
-    return result.payload.source + "_" + result.payload.telemetryType;
-  },
-
   _compareIgnoringDiacritics: null,
-
   /**
    * Returns a list of all the token substring matches in a string.  Matching is
    * case insensitive.  Each match in the returned list is a tuple: [matchIndex,
@@ -1587,7 +1459,6 @@ export const UrlbarShared = {
     }
     return ranges;
   },
-
   /**
    * Adds text content to a node, placing substrings that should be highlighted
    * inside <strong> nodes.
@@ -1627,7 +1498,6 @@ export const UrlbarShared = {
       index = highlightIndex + highlightLength;
     }
   },
-
   /**
    * Formats a date and time for display. This is not a general formatting
    * function. It uses some heuristics to generate formatted strings as used in
@@ -1761,7 +1631,6 @@ export const UrlbarShared = {
       parseDateResult,
     };
   },
-
   // Date format types returned by `formatDate()`.
   DATE_FORMAT_TYPE: Object.freeze({
     // "yesterday", "today", or "tomorrow"
@@ -1771,7 +1640,6 @@ export const UrlbarShared = {
     // "Mon" (this coming Monday), "May 11" (this year), or "May 11, 2013"
     ABSOLUTE: "absolute",
   }),
-
   /**
    * Parses a `Date` and returns some info about it relative to today.
    *
@@ -1840,20 +1708,17 @@ export const UrlbarShared = {
       monthsAgo,
     };
   },
-
   // Thin wrapper around `zonedDateTimeISO` so that tests can easily set a mock
   // "now" date and time. See `UrlbarTestUtils.stubNowZonedDateTime()`.
   zonedDateTimeISO() {
     return Temporal.Now.zonedDateTimeISO();
   },
-
   // Thin wrapper around the locale passed to `Intl` formatters so that tests can
   // force a locale that doesn't depend on the OS regional settings. `undefined`
   // means the default locale. See `UrlbarTestUtils.stubLocale()`.
   locale() {
     return undefined;
   },
-
   // Thin wrapper around `getWeekInfo` so that tests can easily set a mock first
   // day of the week. See `UrlbarTestUtils.stubFirstDayOfWeek()`.
   _firstDayOfWeek() {
@@ -1871,7 +1736,6 @@ export const UrlbarShared = {
     }
     return this.__firstDayOfWeek;
   },
-
   /**
    * Escapes a string for safe interpolation into an HTML document.
    *

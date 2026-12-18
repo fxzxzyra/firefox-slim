@@ -349,41 +349,6 @@ netwerk:
       - necko@mozilla.com
     expires: never
 
-  happy_eyeballs_h3_discovery_by_resolver:
-    type: dual_labeled_counter
-    description: >
-      Happy Eyeballs: how HTTP/3 (h3) reachability was advertised for a
-      connection (the same crossing of Alt-Svc h3 and HTTPS-record h3 as
-      happy_eyeballs_h3_discovery), split by the resolver type (DoH/TRR vs
-      native) that resolved the connection. Only the HTTPS-record axis
-      (https_rr_only, both) depends on the resolver; Alt-Svc comes from a prior
-      response header and is resolver-independent, so altsvc_only and none serve
-      as control categories. Used to measure how often each resolver yields a
-      first-connection-capable h3 opportunity, and to tell a resolver mechanism
-      apart from site/network selection. The resolver is attributed from whether
-      any of the connection's DNS records were resolved via TRR. This is the
-      resolver-split companion of happy_eyeballs_h3_discovery.
-    dual_labels:
-      key:
-        labels:
-          - doh
-          - native
-        description: The resolver type that resolved the connection.
-      category:
-        labels:
-          - none
-          - altsvc_only
-          - https_rr_only
-          - both
-        description: How h3 reachability was advertised for the connection.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2054503
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2054503
-    notification_emails:
-      - necko@mozilla.com
-    expires: never
-
   happy_eyeballs_https_rr_features:
     type: labeled_counter
     description: >
@@ -401,43 +366,6 @@ netwerk:
       - ech
       - ipv4hint
       - ipv6hint
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2043832
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2043832
-    notification_emails:
-      - necko@mozilla.com
-    expires: never
-
-  happy_eyeballs_https_rr_features_by_resolver:
-    type: dual_labeled_counter
-    description: >
-      Happy Eyeballs: which connection-bootstrapping features the HTTPS DNS
-      records carried, combined across all HTTPS records received for a
-      connection (the union of features over every record, not per record),
-      split by the resolver type (DoH/TRR vs native) that produced the HTTPS
-      response. The "total" category is incremented once per connection that
-      saw at least one non-empty HTTPS record and serves as the denominator;
-      each feature category is incremented once per connection whose combined
-      records carried that feature. "ech" and the address hints can only be
-      delivered ahead of the first connection via the DNS record, not via an
-      Alt-Svc header. Used to compare how often DoH versus native resolution
-      yields a usable (and h3-capable) HTTPS record. This is the resolver-split
-      companion of happy_eyeballs_https_rr_features.
-    dual_labels:
-      key:
-        labels:
-          - doh
-          - native
-        description: The resolver type that produced the HTTPS DNS response.
-      category:
-        labels:
-          - total
-          - h3_alpn
-          - ech
-          - ipv4hint
-          - ipv6hint
-        description: Which bootstrapping feature the HTTPS records carried.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2043832
     data_reviews:
@@ -1414,48 +1342,6 @@ network:
       - necko@mozilla.com
     expires: never
 
-  trr_idle_close_time_h1: &trr_idle_close_time
-    type: labeled_timing_distribution
-    description: >
-      Time (in seconds) that it takes for an idle TRR connection to be closed by the server (HTTP/1.1)
-    time_unit: second
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1948639
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1948639
-    notification_emails:
-      - necko@mozilla.com
-    expires: never
-    labels:
-      - mozilla.cloudflare-dns.com
-      - firefox.dns.nextdns.io
-      - private.canadianshield.cira.ca
-      - doh.xfinity.com
-      - dns.shaw.ca
-      - dooh.cloudflare-dns.com
-      - mozilla.cloudflare-dns.com_2
-      - firefox.dns.nextdns.io_2
-      - private.canadianshield.cira.ca_2
-      - doh.xfinity.com_2
-      - dns.shaw.ca_2
-      - dooh.cloudflare-dns.com_2
-      - mozilla.cloudflare-dns.com_3
-      - firefox.dns.nextdns.io_3
-      - private.canadianshield.cira.ca_3
-      - doh.xfinity.com_3
-      - dns.shaw.ca_3
-      - dooh.cloudflare-dns.com_3
-
-  trr_idle_close_time_h2:
-    <<: *trr_idle_close_time
-    description: >
-      Time (in seconds) that it takes for an idle TRR connection to be closed by the server (HTTP/2)
-
-  trr_idle_close_time_h3:
-    <<: *trr_idle_close_time
-    description: >
-      Time (in seconds) that it takes for an idle TRR connection to be closed by the server (HTTP/3)
-
 networking:
   http3_enabled:
     type: boolean
@@ -2111,44 +1997,6 @@ http:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1587226
     notification_emails:
       - necko@mozilla.com
-    expires: never
-
-  channel_page_onstart_success_trr:
-    type: labeled_custom_distribution
-    description: >
-      Successfully started HTTP channels for page loading when TRR is enabled;
-      Keyed by TRR domain
-    range_min: 0
-    range_max: 16
-    bucket_count: 17
-    histogram_type: linear
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1767417
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2037081
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1767417
-    notification_emails:
-      - necko@mozilla.com
-      - kershaw@mozilla.com
-    expires: never
-
-  channel_sub_onstart_success_trr:
-    type: labeled_custom_distribution
-    description: >
-      Successfully started HTTP channels for resource loading when TRR is
-      enabled; Keyed by TRR domain
-    range_min: 0
-    range_max: 16
-    bucket_count: 17
-    histogram_type: linear
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1767417
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2037081
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1767417
-    notification_emails:
-      - necko@mozilla.com
-      - kershaw@mozilla.com
     expires: never
 
   connection_entry_cache_hit:

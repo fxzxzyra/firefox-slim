@@ -3,14 +3,9 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 #include "RemoteMediaManagerParent.h"
 
-#if XP_WIN
-#  include <objbase.h>
-#endif
-
 #include "ImageContainer.h"
 #include "PDMFactory.h"
 #include "RemoteAudioDecoder.h"
-#include "RemoteCDMParent.h"
 #include "RemoteMediaDataEncoderParent.h"
 #include "RemoteVideoDecoder.h"
 #include "VideoUtils.h"  // for MediaThreadType
@@ -25,18 +20,6 @@
 #include "mozilla/layers/VideoBridgeChild.h"
 #include "mozilla/layers/VideoBridgeParent.h"
 #include "nsIObserverService.h"
-
-#ifdef MOZ_WMF_MEDIA_ENGINE
-#  include "MFMediaEngineParent.h"
-#endif
-
-#ifdef MOZ_WMF_CDM
-#  include "MFCDMParent.h"
-#endif
-
-#ifdef MOZ_WIDGET_ANDROID
-#  include "mozilla/MediaDrmRemoteCDMParent.h"
-#endif
 
 namespace mozilla {
 
@@ -173,13 +156,7 @@ bool RemoteMediaManagerParent::CreateVideoBridgeToOtherProcess(
   LOG("Create video bridge");
   // We never want to decode in the GPU process, but output
   // frames to the parent process.
-  MOZ_ASSERT(XRE_GetProcessType() == GeckoProcessType_RDD ||
-             XRE_GetProcessType() == GeckoProcessType_Utility);
-#ifdef MOZ_WMF_MEDIA_ENGINE
-  MOZ_ASSERT_IF(
-      XRE_GetProcessType() == GeckoProcessType_Utility,
-      GetCurrentSandboxingKind() == SandboxingKind::MF_MEDIA_ENGINE_CDM);
-#endif
+  MOZ_ASSERT(XRE_IsRDDProcess());
   MOZ_ASSERT(NS_IsMainThread());
 
   if (!StartupThreads()) {
@@ -226,13 +203,10 @@ already_AddRefed<PRemoteDecoderParent>
 RemoteMediaManagerParent::AllocPRemoteDecoderParent(
     const RemoteDecoderInfoIPDL& aRemoteDecoderInfo,
     const CreateDecoderParams::OptionSet& aOptions,
-    const Maybe<uint64_t>& aMediaEngineId, const Maybe<TrackingId>& aTrackingId,
-    PRemoteCDMParent* aCDM) {
+    const Maybe<TrackingId>& aTrackingId) {
   RefPtr<TaskQueue> decodeTaskQueue =
       TaskQueue::Create(GetMediaThreadPool(MediaThreadType::PLATFORM_DECODER),
                         "RemoteVideoDecoderParent::mDecodeTaskQueue");
-
-  auto* cdm = static_cast<RemoteCDMParent*>(aCDM);
 
   if (aRemoteDecoderInfo.type() ==
       RemoteDecoderInfoIPDL::TVideoDecoderInfoIPDL) {
@@ -240,14 +214,13 @@ RemoteMediaManagerParent::AllocPRemoteDecoderParent(
         aRemoteDecoderInfo.get_VideoDecoderInfoIPDL();
     return MakeAndAddRef<RemoteVideoDecoderParent>(
         this, decoderInfo.videoInfo(), decoderInfo.framerate(), aOptions,
-        sRemoteMediaManagerParentThread, decodeTaskQueue, aMediaEngineId,
-        aTrackingId, cdm);
+        sRemoteMediaManagerParentThread, decodeTaskQueue, aTrackingId);
   }
 
   if (aRemoteDecoderInfo.type() == RemoteDecoderInfoIPDL::TAudioInfo) {
     return MakeAndAddRef<RemoteAudioDecoderParent>(
         this, aRemoteDecoderInfo.get_AudioInfo(), aOptions,
-        sRemoteMediaManagerParentThread, decodeTaskQueue, aMediaEngineId, cdm);
+        sRemoteMediaManagerParentThread, decodeTaskQueue);
   }
 
   MOZ_CRASH("unrecognized type of RemoteDecoderInfoIPDL union");
@@ -258,35 +231,6 @@ already_AddRefed<PRemoteEncoderParent>
 RemoteMediaManagerParent::AllocPRemoteEncoderParent(
     const EncoderConfig& aConfig) {
   return MakeAndAddRef<RemoteMediaDataEncoderParent>(aConfig);
-}
-
-already_AddRefed<PMFMediaEngineParent>
-RemoteMediaManagerParent::AllocPMFMediaEngineParent() {
-#ifdef MOZ_WMF_MEDIA_ENGINE
-  return MakeAndAddRef<MFMediaEngineParent>(this,
-                                            sRemoteMediaManagerParentThread);
-#else
-  return nullptr;
-#endif
-}
-
-already_AddRefed<PMFCDMParent> RemoteMediaManagerParent::AllocPMFCDMParent(
-    const nsAString& aKeySystem) {
-#ifdef MOZ_WMF_CDM
-  return MakeAndAddRef<MFCDMParent>(aKeySystem, this,
-                                    sRemoteMediaManagerParentThread);
-#else
-  return nullptr;
-#endif
-}
-
-already_AddRefed<PRemoteCDMParent>
-RemoteMediaManagerParent::AllocPRemoteCDMParent(const nsAString& aKeySystem) {
-#ifdef MOZ_WIDGET_ANDROID
-  return MakeAndAddRef<MediaDrmRemoteCDMParent>(aKeySystem);
-#else
-  return nullptr;
-#endif
 }
 
 void RemoteMediaManagerParent::Open(

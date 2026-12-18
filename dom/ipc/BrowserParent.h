@@ -474,10 +474,6 @@ class BrowserParent final : public PBrowserParent,
 
   void DynamicToolbarMaxHeightChanged(ScreenIntCoord aHeight);
   void DynamicToolbarOffsetChanged(ScreenIntCoord aOffset);
-#ifdef MOZ_WIDGET_ANDROID
-  void KeyboardHeightChanged(ScreenIntCoord aHeight);
-  void AndroidPipModeChanged(bool);
-#endif
 
   void Activate(uint64_t aActionId);
 
@@ -757,9 +753,6 @@ class BrowserParent final : public PBrowserParent,
   mozilla::ipc::IPCResult RecvVisitURI(nsIURI* aURI, nsIURI* aLastVisitedURI,
                                        const uint32_t& aFlags,
                                        const uint64_t& aBrowserId);
-
-  mozilla::ipc::IPCResult RecvQueryVisitedState(
-      nsTArray<RefPtr<nsIURI>>&& aURIs);
 
   mozilla::ipc::IPCResult RecvMaybeFireEmbedderLoadEvents(
       EmbedderElementEventType aFireEventAtEmbeddingElement);

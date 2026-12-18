@@ -26,12 +26,7 @@
 
 #include "event2/event-config.h"
 
-#ifdef _WIN32
-#include <winsock2.h>
-#include <windows.h>
-#else
 #include <unistd.h>
-#endif
 #include <sys/types.h>
 #include <sys/stat.h>
 #ifdef EVENT__HAVE_SYS_TIME_H
@@ -52,79 +47,27 @@
 #include <time.h>
 
 struct cpu_usage_timer {
-#ifdef _WIN32
-	HANDLE thread;
-	FILETIME usertimeBegin;
-	FILETIME kerneltimeBegin;
-#else
 	clock_t ticksBegin;
-#endif
 	struct timeval timeBegin;
 };
 static void
 start_cpu_usage_timer(struct cpu_usage_timer *timer)
 {
-#ifdef _WIN32
-	int r;
-	FILETIME createtime, exittime;
-	timer->thread = GetCurrentThread();
-	r = GetThreadTimes(timer->thread, &createtime, &exittime,
-	    &timer->usertimeBegin, &timer->kerneltimeBegin);
-	if (r==0) printf("GetThreadTimes failed.");
-#else
 	timer->ticksBegin = clock();
-#endif
 
 	evutil_gettimeofday(&timer->timeBegin, NULL);
 }
-#ifdef _WIN32
-static ev_int64_t
-filetime_to_100nsec(const FILETIME *ft)
-{
-	/* Number of 100-nanosecond units */
-	ev_int64_t n = ft->dwHighDateTime;
-	n <<= 32;
-	n += ft->dwLowDateTime;
-	return n;
-}
-static double
-filetime_diff(const FILETIME *ftStart, const FILETIME *ftEnd)
-{
-	ev_int64_t s, e, diff;
-	double r;
-	s = filetime_to_100nsec(ftStart);
-	e = filetime_to_100nsec(ftEnd);
-	diff = e - s;
-	r = (double) diff;
-	return r / 1.0e7;
-}
-#endif
 
 static void
 get_cpu_usage(struct cpu_usage_timer *timer, double *secElapsedOut,
     double *secUsedOut, double *usageOut)
 {
-#ifdef _WIN32
-	double usertime_seconds, kerneltime_seconds;
-	FILETIME createtime, exittime, usertimeEnd, kerneltimeEnd;
-	int r;
-#else
 	clock_t ticksEnd;
-#endif
 	struct timeval timeEnd, timeDiff;
 	double secondsPassed, secondsUsed;
 
-#ifdef _WIN32
-	r = GetThreadTimes(timer->thread, &createtime, &exittime,
-	    &usertimeEnd, &kerneltimeEnd);
-	if (r==0) printf("GetThreadTimes failed.");
-	usertime_seconds = filetime_diff(&timer->usertimeBegin, &usertimeEnd);
-	kerneltime_seconds = filetime_diff(&timer->kerneltimeBegin, &kerneltimeEnd);
-	secondsUsed = kerneltime_seconds + usertime_seconds;
-#else
 	ticksEnd = clock();
 	secondsUsed = (ticksEnd - timer->ticksBegin) / (double)CLOCKS_PER_SEC;
-#endif
 	evutil_gettimeofday(&timeEnd, NULL);
 	evutil_timersub(&timeEnd, &timer->timeBegin, &timeDiff);
 	secondsPassed = timeDiff.tv_sec + (timeDiff.tv_usec / 1.0e6);
@@ -171,14 +114,6 @@ main(int argc, char **argv)
 
 	double usage, secPassed, secUsed;
 
-#ifdef _WIN32
-	WORD wVersionRequested;
-	WSADATA wsaData;
-
-	wVersionRequested = MAKEWORD(2, 2);
-
-	(void) WSAStartup(wVersionRequested, &wsaData);
-#endif
 	if (evutil_socketpair(AF_UNIX, SOCK_STREAM, 0, pair) == -1)
 		return (1);
 
@@ -221,4 +156,3 @@ main(int argc, char **argv)
 
 	return 0;
 }
-

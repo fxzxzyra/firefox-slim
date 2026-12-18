@@ -71,13 +71,6 @@ DIRS += ["build"]
 if CONFIG["MOZ_SELECTABLE_PROFILES"]:
     DIRS += ["profiles"]
 
-if CONFIG["MOZ_WIDGET_TOOLKIT"] == "cocoa":
-    DIRS += ["defaultlaunchonlogin", "textrecognition", "touchbar"]
-elif CONFIG["MOZ_WIDGET_TOOLKIT"] == "windows":
-    DIRS += [
-        "defaultlaunchonlogin",
-        "installerprefs",
-    ]
 
 XPIDL_SOURCES += [
     "nsIBrowserHandler.idl",
@@ -89,8 +82,6 @@ XPCOM_MANIFESTS += [
     "components.conf",
 ]
 
-if CONFIG["MOZ_DEFAULT_BROWSER_AGENT"] and CONFIG["OS_ARCH"] == "WINNT":
-    DEFINES["MOZ_DEFAULT_BROWSER_AGENT"] = CONFIG["MOZ_DEFAULT_BROWSER_AGENT"]
 
 EXTRA_PP_COMPONENTS += [
     "BrowserComponents.manifest",
@@ -115,30 +106,15 @@ BROWSER_CHROME_MANIFESTS += [
     "tests/browser/eval/browser.toml",
 ]
 
-if CONFIG["MOZ_UPDATER"]:
-    BROWSER_CHROME_MANIFESTS += [
-        "tests/browser/whats_new_page/browser.toml",
-    ]
 
 MARIONETTE_MANIFESTS += ["tests/marionette/manifest.toml"]
 
 XPCSHELL_TESTS_MANIFESTS += ["tests/unit/xpcshell.toml"]
 
-if CONFIG["MOZ_ML"]:
-    DIRS += ["aiwindow", "genai", "multilineeditor", "translations", "widgets"]
 
-if CONFIG["MOZ_FXA"]:
-    DIRS += ["ipprotection", "syncedtabs"]
-    MOZ_SRC_FILES += ["AccountsGlue.sys.mjs"]
 
-if CONFIG["MOZ_UITOUR"]:
-    DIRS += ["uitour"]
 
-if CONFIG["MOZ_REFERRALS"]:
-    DIRS += ["referrals"]
 
-if CONFIG["MOZ_PAGEDATA"]:
-    DIRS += ["pagedata"]
 
 # moz-src resolves from dist/bin, independent of the browser DIST_SUBDIR.
 OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components += [
@@ -148,19 +124,7 @@ OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components += [
     "StartupTelemetry.sys.mjs",
 ]
 
-if CONFIG["MOZ_CONTENT_ANALYSIS"]:
-    DIRS += ["contentanalysis"]
 
-if CONFIG["MOZ_NEWTAB"]:
-    DIRS += ["newtab"]
 
-if CONFIG["MOZ_BROWSER_MESSAGING"]:
-    DIRS += ["aboutwelcome", "messagepreview"]
 
 OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components += ["BrowserContentHandler.sys.mjs"]
-
-if CONFIG["MOZ_PASSWORD_MANAGER"]:
-    DIRS += [
-        "aboutlogins",
-        "passwordmgr",
-    ]

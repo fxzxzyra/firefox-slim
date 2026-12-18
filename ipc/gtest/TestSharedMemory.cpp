@@ -18,18 +18,13 @@
 
 #include <bit>
 
-#ifdef XP_LINUX
 #  include <errno.h>
 #  include <linux/magic.h>
 #  include <stdio.h>
 #  include <string.h>
 #  include <sys/statfs.h>
 #  include <sys/utsname.h>
-#endif
 
-#ifdef XP_WIN
-#  include <windows.h>
-#endif
 
 namespace mozilla::ipc {
 
@@ -344,7 +339,6 @@ TEST(IPCSharedMemory, FreezeAndReprotect)
       (char*)roMem, 1, ipc::shared_memory::AccessReadWrite));
 }
 
-#if !defined(XP_WIN) && !defined(XP_DARWIN)
 // This essentially tests whether FreezeAndReprotect would have failed
 // without the freeze.
 //
@@ -382,40 +376,7 @@ TEST(IPCSharedMemory, Reprotect)
   EXPECT_TRUE(ipc::shared_memory::LocalProtect(
       (char*)cmem, 1, ipc::shared_memory::AccessReadWrite));
 }
-#endif
 
-#ifdef XP_WIN
-// Try to regain write permissions on a read-only handle using
-// DuplicateHandle; this will succeed if the object has no DACL.
-// See also https://crbug.com/338538
-TEST(IPCSharedMemory, WinUnfreeze)
-{
-  // Create
-  auto handle = ipc::shared_memory::CreateFreezable(1);
-  ASSERT_TRUE(handle);
-
-  // Initialize
-  auto mapping = std::move(handle).Map();
-  ASSERT_TRUE(mapping);
-  auto* mem = mapping.DataAs<char>();
-  ASSERT_TRUE(mem);
-  *mem = 'A';
-
-  // Freeze
-  auto roHandle = std::move(mapping).Freeze();
-  ASSERT_TRUE(roHandle);
-
-  // Extract handle.
-  auto platformHandle = std::move(roHandle).TakePlatformHandle();
-
-  // Unfreeze.
-  HANDLE newHandle = INVALID_HANDLE_VALUE;
-  bool unfroze = ::DuplicateHandle(
-      GetCurrentProcess(), platformHandle.release(), GetCurrentProcess(),
-      &newHandle, FILE_MAP_ALL_ACCESS, false, DUPLICATE_CLOSE_SOURCE);
-  ASSERT_FALSE(unfroze);
-}
-#endif
 
 // Test that a read-only copy sees changes made to the writeable
 // mapping in the case that the page wasn't accessed before the copy.
@@ -485,7 +446,6 @@ TEST(IPCSharedMemory, BasicIsZero)
 }
 #endif
 
-#if defined(XP_LINUX) && !defined(ANDROID)
 class IPCSharedMemoryLinuxTest : public ::testing::Test {
   int mMajor = 0;
   int mMinor = 0;
@@ -547,7 +507,6 @@ TEST_F(IPCSharedMemoryLinuxTest, MemfdNoExec) {
   // Chech the exec bit
   EXPECT_EQ(sb.st_mode & S_IXUSR, mode_t(expectExec ? S_IXUSR : 0));
 }
-#endif
 
 TEST(IPCSharedMemory, CursorWriteRead)
 {
@@ -645,13 +604,7 @@ TEST_F(SharedMemoryInternalTest, SizeChangeMsg) {
   UnsafeSetSize(handle, kFakeSize);
   ASSERT_SHMEM(handle, kFakeSize);
 
-#if defined(XP_UNIX) && !defined(XP_DARWIN)
   EXPECT_FALSE(SerializeAndDeserialize(std::move(handle), &handle));
-#else  // Win/Mac
-  ASSERT_TRUE(SerializeAndDeserialize(std::move(handle), &handle));
-  auto mapping = handle.Map();
-  EXPECT_FALSE(mapping.IsValid());
-#endif
 }
 
 // If the claimed size is lower than the real size, that's fine; it doesn't

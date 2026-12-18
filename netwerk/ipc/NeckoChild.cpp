@@ -13,7 +13,6 @@
 #include "mozilla/ipc/URIUtils.h"
 #include "mozilla/net/AltDataOutputStreamChild.h"
 #include "mozilla/net/CacheEntryWriteHandleChild.h"
-#include "mozilla/net/ChildDNSService.h"
 #include "mozilla/net/CookieServiceChild.h"
 #include "mozilla/net/DNSRequestChild.h"
 #include "mozilla/net/HttpChannelChild.h"
@@ -179,15 +178,6 @@ mozilla::ipc::IPCResult NeckoChild::RecvNetworkChangeNotification(
   if (obsService) {
     obsService->NotifyObservers(nullptr, NS_NETWORK_LINK_TOPIC,
                                 NS_ConvertUTF8toUTF16(type).get());
-  }
-  return IPC_OK();
-}
-
-mozilla::ipc::IPCResult NeckoChild::RecvSetTRRDomain(const nsCString& domain) {
-  RefPtr<net::ChildDNSService> dnsServiceChild =
-      dont_AddRef(net::ChildDNSService::GetSingleton());
-  if (dnsServiceChild) {
-    dnsServiceChild->SetTRRDomain(domain);
   }
   return IPC_OK();
 }

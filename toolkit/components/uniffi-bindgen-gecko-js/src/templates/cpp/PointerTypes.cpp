@@ -6,9 +6,6 @@
 {%- for lib in root.libraries() %}
 {{ lib.ifdef_start() }}
 {%- for pointer_type in lib.pointer_types %}
-{%- if let Some(cpp_ifdef) = pointer_type.cpp_ifdef %}
-#ifdef {{ cpp_ifdef }}
-{%- endif %}
 
 const static mozilla::uniffi::UniFFIPointerType {{ pointer_type.name }} {
   "{{ pointer_type.label }}"_ns,
@@ -203,10 +200,6 @@ class {{ pointer_type.ffi_value_class }} {
 };
 {%- endmatch %}
 
-
-{%- if pointer_type.cpp_ifdef.is_some() %}
-#endif
-{%- endif %}
 {%- endfor %}
 {{ lib.ifdef_end() }}
 {%- endfor %}
@@ -217,18 +210,11 @@ Maybe<already_AddRefed<UniFFIPointer>> ReadPointer(const GlobalObject& aGlobal, 
     {%- for lib in root.libraries() %}
 {{ lib.ifdef_start() }}
     {%- for pointer_type in lib.pointer_types %}
-{%- if let Some(cpp_ifdef) = pointer_type.cpp_ifdef %}
-#ifdef {{ cpp_ifdef }}
-{%- endif %}
     case {{ pointer_type.id }}: {
       type = &{{ pointer_type.name }};
       break;
     }
-
-{%- if pointer_type.cpp_ifdef.is_some() %}
-#endif
-{%- endif %}
-{%- endfor %}
+    {%- endfor %}
 {{ lib.ifdef_end() }}
     {%- endfor %}
     default:
@@ -243,18 +229,11 @@ bool WritePointer(const GlobalObject& aGlobal, uint64_t aId, const UniFFIPointer
     {%- for lib in root.libraries() %}
 {{ lib.ifdef_start() }}
     {%- for pointer_type in lib.pointer_types %}
-{%- if let Some(cpp_ifdef) = pointer_type.cpp_ifdef %}
-#ifdef {{ cpp_ifdef }}
-{%- endif %}
     case {{ pointer_type.id }}: {
       type = &{{ pointer_type.name }};
       break;
     }
-
-{%- if pointer_type.cpp_ifdef.is_some() %}
-#endif
-{%- endif %}
-{%- endfor %}
+    {%- endfor %}
 {{ lib.ifdef_end() }}
     {%- endfor %}
     default:

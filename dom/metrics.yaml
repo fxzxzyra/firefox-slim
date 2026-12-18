@@ -392,11 +392,10 @@ perf:
       - pageload-base-domain
 
   dns_first_byte:
-    type: labeled_timing_distribution
+    type: timing_distribution
     description: >
       The time from a top-level document's HTTP channel open to the first byte
-      of the reply is received (ms). Keyed by TRR domain for DoH or 'Native'
-      otherwise
+      of the reply is received (ms).
     time_unit: millisecond
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1803671

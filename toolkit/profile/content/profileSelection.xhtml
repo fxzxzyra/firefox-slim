@@ -18,9 +18,6 @@
   prefwidth="min-width"
   style="min-width: 30em"
 >
-#ifdef XP_MACOSX
-#include ../../content/editMenubar.inc.xhtml
-#endif
 
   <dialog
     id="profileWindow"
@@ -44,10 +41,6 @@
     </linkset>
 
     <script src="chrome://global/content/customElements.js" />
-#ifdef XP_MACOSX
-    <script src="chrome://global/content/globalOverlay.js" />
-    <script src="chrome://global/content/editMenuOverlay.js" />
-#endif
 
     <stringbundle
       id="bundle_profileManager"

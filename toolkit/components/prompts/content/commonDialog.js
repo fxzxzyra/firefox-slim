@@ -14,9 +14,6 @@ const { AppConstants } = ChromeUtils.importESModule(
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-#ifdef MOZ_CONTENT_ANALYSIS
-  ContentAnalysisUtils: "resource://gre/modules/ContentAnalysisUtils.sys.mjs",
-#endif
 });
 
 // imported by adjustableTitle.js loaded in the same context:
@@ -155,25 +152,6 @@ function commonDialogOnLoad() {
   // If the icon hasn't loaded yet, size the window to the content again when
   // it does, as its layout can change.
   ui.infoIcon.addEventListener("load", () => window.sizeToContent());
-#ifdef MOZ_CONTENT_ANALYSIS
-  if (args.owningBrowsingContext?.isContent) {
-    lazy.ContentAnalysisUtils.setupContentAnalysisEventsForTextElement(
-      ui.loginTextbox,
-      args.owningBrowsingContext
-    );
-    // The message text comes from the page and is selectable, so copying out of
-    // alert()/confirm()/prompt() needs to be analyzed as well.
-    // This is registered on the root rather than on #infoBody because the
-    // copy event is dispatched at the element holding the
-    // start of the selection, so a selection spanning #infoTitle into
-    // #infoBody would otherwise slip past unanalyzed.
-    lazy.ContentAnalysisUtils.setupContentAnalysisEventsForCopyFromElement(
-      document.documentElement,
-      args.owningBrowsingContext
-    );
-  }
-
-#endif
 
   window.getAttention();
 }

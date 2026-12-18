@@ -6,19 +6,6 @@
 
 #include "PlatformEncoderModule.h"
 
-#ifdef MOZ_APPLEMEDIA
-#  include "AppleEncoderModule.h"
-#endif
-
-#ifdef MOZ_WIDGET_ANDROID
-#  include "AndroidDecoderModule.h"
-#  include "AndroidEncoderModule.h"
-#endif
-
-#ifdef XP_WIN
-#  include "WMFEncoderModule.h"
-#endif
-
 #ifdef MOZ_FFMPEG
 #  include "FFmpegRuntimeLinker.h"
 #endif
@@ -78,20 +65,6 @@ void PEMFactory::InitGpuPEMs() {
     return;
   }
 
-#ifdef MOZ_APPLEMEDIA
-  if (StaticPrefs::media_gpu_process_encoder()) {
-    RefPtr<PlatformEncoderModule> m(new AppleEncoderModule());
-    mCurrentPEMs.AppendElement(m);
-  }
-#endif
-
-#ifdef XP_WIN
-  if (StaticPrefs::media_wmf_enabled() &&
-      StaticPrefs::media_gpu_process_encoder()) {
-    mCurrentPEMs.AppendElement(new WMFEncoderModule());
-  }
-#endif
-
 #ifndef MOZ_FFVPX_AUDIOONLY
   if (StaticPrefs::media_ffmpeg_encoder_enabled() &&
       StaticPrefs::media_gpu_process_encoder()) {
@@ -114,22 +87,6 @@ void PEMFactory::InitGpuPEMs() {
 }
 
 void PEMFactory::InitRddPEMs() {
-#ifdef MOZ_APPLEMEDIA
-  if (StaticPrefs::media_use_remote_encoder_video_platform() &&
-      StaticPrefs::media_rdd_applemedia_enabled()) {
-    RefPtr<PlatformEncoderModule> m(new AppleEncoderModule());
-    mCurrentPEMs.AppendElement(m);
-  }
-#endif
-
-#ifdef XP_WIN
-  if (StaticPrefs::media_use_remote_encoder_video_platform() &&
-      StaticPrefs::media_wmf_enabled() &&
-      StaticPrefs::media_rdd_wmf_enabled()) {
-    mCurrentPEMs.AppendElement(new WMFEncoderModule());
-  }
-#endif
-
 #ifdef MOZ_FFVPX_AUDIOONLY
   if (StaticPrefs::media_use_remote_encoder_audio_software() &&
       StaticPrefs::media_ffmpeg_encoder_enabled() &&
@@ -156,7 +113,7 @@ void PEMFactory::InitRddPEMs() {
       StaticPrefs::media_ffmpeg_encoder_enabled() &&
       !StaticPrefs::media_utility_process_enabled() &&
       StaticPrefs::media_rdd_ffmpeg_enabled())
-#  else
+#else
   if (((StaticPrefs::media_use_remote_encoder_audio_software() &&
         !StaticPrefs::media_utility_process_enabled()) ||
        StaticPrefs::media_use_remote_encoder_video_software() ||
@@ -194,11 +151,6 @@ void PEMFactory::InitUtilityPEMs() {
   }
 #endif
 
-#ifdef MOZ_WIDGET_ANDROID
-  if (StaticPrefs::media_utility_android_media_codec_enabled()) {
-    mCurrentPEMs.AppendElement(new AndroidEncoderModule());
-  }
-#endif
 }
 
 void PEMFactory::InitContentPEMs() {
@@ -222,20 +174,6 @@ void PEMFactory::InitContentPEMs() {
 
   if (StaticPrefs::media_use_remote_encoder_audio_software() &&
       StaticPrefs::media_utility_process_enabled()) {
-#ifdef MOZ_APPLEMEDIA
-    if (RefPtr<PlatformEncoderModule> pem = RemoteEncoderModule::Create(
-            RemoteMediaIn::UtilityProcess_AppleMedia)) {
-      mCurrentPEMs.AppendElement(std::move(pem));
-    }
-#endif
-
-#ifdef XP_WIN
-    if (RefPtr<PlatformEncoderModule> pem =
-            RemoteEncoderModule::Create(RemoteMediaIn::UtilityProcess_WMF)) {
-      mCurrentPEMs.AppendElement(std::move(pem));
-    }
-#endif
-
     if (RefPtr<PlatformEncoderModule> pem = RemoteEncoderModule::Create(
             RemoteMediaIn::UtilityProcess_Generic)) {
       mCurrentPEMs.AppendElement(std::move(pem));
@@ -243,20 +181,6 @@ void PEMFactory::InitContentPEMs() {
   }
 
   if (!StaticPrefs::media_use_remote_encoder_video_platform()) {
-#ifdef MOZ_APPLEMEDIA
-    RefPtr<PlatformEncoderModule> m(new AppleEncoderModule());
-    mCurrentPEMs.AppendElement(m);
-#endif
-
-#ifdef MOZ_WIDGET_ANDROID
-    if (AndroidDecoderModule::IsJavaDecoderModuleAllowed()) {
-      mCurrentPEMs.AppendElement(new AndroidEncoderModule());
-    }
-#endif
-
-#ifdef XP_WIN
-    mCurrentPEMs.AppendElement(new WMFEncoderModule());
-#endif
   }
 
 #ifdef MOZ_FFVPX_AUDIOONLY
@@ -279,7 +203,7 @@ void PEMFactory::InitContentPEMs() {
   if (!StaticPrefs::media_use_remote_encoder_audio_software() &&
       StaticPrefs::media_ffmpeg_enabled() &&
       StaticPrefs::media_ffmpeg_encoder_enabled())
-#  else
+#else
   if ((!StaticPrefs::media_use_remote_encoder_audio_software() ||
        !StaticPrefs::media_use_remote_encoder_video_software()) &&
       StaticPrefs::media_ffmpeg_enabled() &&
@@ -304,21 +228,6 @@ void PEMFactory::InitContentPEMs() {
 }
 
 void PEMFactory::InitDefaultPEMs() {
-#ifdef MOZ_APPLEMEDIA
-  RefPtr<PlatformEncoderModule> m(new AppleEncoderModule());
-  mCurrentPEMs.AppendElement(m);
-#endif
-
-#ifdef MOZ_WIDGET_ANDROID
-  if (AndroidDecoderModule::IsJavaDecoderModuleAllowed()) {
-    mCurrentPEMs.AppendElement(new AndroidEncoderModule());
-  }
-#endif
-
-#ifdef XP_WIN
-  mCurrentPEMs.AppendElement(new WMFEncoderModule());
-#endif
-
   if (StaticPrefs::media_ffmpeg_encoder_enabled()) {
     if (RefPtr<PlatformEncoderModule> pem =
             FFVPXRuntimeLinker::CreateEncoder()) {

@@ -7,7 +7,6 @@
 #include "BaseMediaResource.h"
 #include "ChannelMediaResource.h"
 #include "DecoderTraits.h"
-#include "ExternalEngineStateMachine.h"
 #include "MediaDecoderStateMachine.h"
 #include "MediaFormatReader.h"
 #include "MediaShutdownManager.h"
@@ -207,7 +206,7 @@ already_AddRefed<ChannelMediaDecoder> ChannelMediaDecoder::Clone(
 }
 
 already_AddRefed<MediaDecoderStateMachineBase>
-ChannelMediaDecoder::CreateStateMachine(bool aDisableExternalEngine) {
+ChannelMediaDecoder::CreateStateMachine() {
   MOZ_ASSERT(NS_IsMainThread());
   MediaFormatReaderInit init;
   init.mVideoFrameContainer = GetVideoFrameContainer();
@@ -224,17 +223,6 @@ ChannelMediaDecoder::CreateStateMachine(bool aDisableExternalEngine) {
     return nullptr;
   }
 
-#ifdef MOZ_WMF_MEDIA_ENGINE
-  // This state machine is mainly used for the encrypted playback. However, for
-  // testing purpose we would also use it the non-encrypted playback.
-  // 1=enabled encrypted and clear, 3=enabled clear
-  if ((StaticPrefs::media_wmf_media_engine_enabled() == 1 ||
-       StaticPrefs::media_wmf_media_engine_enabled() == 3) &&
-      StaticPrefs::media_wmf_media_engine_channel_decoder_enabled() &&
-      !aDisableExternalEngine) {
-    return MakeAndAddRef<ExternalEngineStateMachine>(this, mReader);
-  }
-#endif
   return MakeAndAddRef<MediaDecoderStateMachine>(this, mReader);
 }
 

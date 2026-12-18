@@ -99,9 +99,6 @@
 #include "transport/mediapacket.h"
 #include "video/config/video_encoder_config.h"
 
-#ifdef MOZ_WIDGET_ANDROID
-#  include "VideoEngine.h"
-#endif
 
 // for ntohs
 #ifdef _MSC_VER
@@ -1363,12 +1360,6 @@ MediaConduitErrorCode WebrtcVideoConduit::Init() {
 
   CSFLogDebug(LOGTAG, "%s this=%p", __FUNCTION__, this);
 
-#ifdef MOZ_WIDGET_ANDROID
-  if (mozilla::camera::VideoEngine::SetAndroidObjects() != 0) {
-    CSFLogError(LOGTAG, "%s: could not set Android objects", __FUNCTION__);
-    return kMediaConduitSessionNotInited;
-  }
-#endif  // MOZ_WIDGET_ANDROID
 
   mSendPluginCreated = mEncoderFactory->CreatedGmpPluginEvent().Connect(
       GetMainThreadSerialEventTarget(),

@@ -10,12 +10,6 @@ const SHOWN_PREF = "browser.privatebrowsing.introAnimationShown";
 // so nothing applies unless both are on.
 const NOVA_PREF = "browser.nova.enabled";
 
-add_setup(async function () {
-  registerCleanupFunction(async () => {
-    await ASRouter.resetMessageState();
-  });
-});
-
 // Without the experiment the intro stays hidden and the static logo shows.
 add_task(async function test_intro_absent_without_experiment() {
   await SpecialPowers.pushPrefEnv({
@@ -262,107 +256,12 @@ add_task(async function test_intro_sequence_is_ordered() {
       `The sub-header wipe ends at its bottom edge (${lastFrame.clipPath})`
     );
 
-    const searchBar = timing(
-      content.document.querySelector(".search-inner-wrapper")
-    );
-    const basicsLink = timing(
-      content.document.getElementById("private-window-basics")
-    );
-    is(
-      basicsLink.delay,
-      searchBar.delay,
-      "The basics link starts with the search bar"
-    );
-    is(
-      basicsLink.duration,
-      searchBar.duration,
-      "The basics link fades over the same duration as the search bar"
-    );
-
-    const promo = content.document.querySelector(".nova-promo-wrapper");
-    ok(
-      !promo ||
-        !content.getComputedStyle(promo).animationName.startsWith("intro-"),
-      "The promo takes no part in the sequence"
-    );
   });
 
   await BrowserTestUtils.closeWindow(win);
   await SpecialPowers.popPrefEnv();
 });
 
-// Suppressing the promo must not spend its frequency allocation.
-add_task(async function test_no_promo_alongside_the_intro() {
-  await ASRouter.resetMessageState();
-
-  const promoId = `PB_NEWTAB_INTRO_PROMO_${Math.random()}`;
-  let cleanupExperiment = await setupMSExperimentWithMessage({
-    id: promoId,
-    template: "pb_newtab",
-    content: {
-      hideDefault: true,
-      promoEnabled: true,
-      promoLinkText: "fluent:about-private-browsing-prominent-cta",
-      promoLinkType: "link",
-      promoButton: {
-        action: {
-          type: "OPEN_URL",
-          data: { args: "https://example.com/", where: "tabshifted" },
-        },
-      },
-    },
-  });
-
-  // By id, not template: hideDefault removes the default ones legitimately.
-  const enrolledInState = () =>
-    ASRouter.state.messages.filter(m => m.id.includes(promoId)).length;
-
-  Assert.greater(enrolledInState(), 0, "The enrolled message is in state");
-
-  let suppressed = await ASRouter.sendPBNewTabMessage({
-    hideDefault: true,
-    introPlaying: true,
-  });
-  ok(!suppressed.message, "No message is served while the intro is playing");
-  Assert.greater(
-    enrolledInState(),
-    0,
-    "Suppressing leaves the message in state, so it is not stranded"
-  );
-  is(
-    Object.keys(ASRouter.state.messageImpressions).length,
-    0,
-    "Suppressing the promo records no impression, so its allocation is intact"
-  );
-
-  let served = await ASRouter.sendPBNewTabMessage({
-    hideDefault: true,
-    introPlaying: false,
-  });
-  Assert.greater(
-    enrolledInState(),
-    0,
-    "The pb_newtab message is back in state on the next request"
-  );
-  ok(served.message, "A message is served once the intro is not playing");
-  is(
-    served.message.template,
-    "pb_newtab",
-    "The message served on the second run is the pb_newtab one"
-  );
-
-  let again = await ASRouter.sendPBNewTabMessage({
-    hideDefault: true,
-    introPlaying: false,
-  });
-  ok(again.message, "The message is still served on subsequent runs");
-
-  await cleanupExperiment();
-  await ASRouter.resetMessageState();
-});
-
-// Nothing anywhere on the page animates on a later run, in the page or in the
-// component's shadow tree, and everything is left in its final visible state.
 add_task(async function test_nothing_animates_after_the_first_run() {
   await SpecialPowers.pushPrefEnv({
     set: [
@@ -390,10 +289,6 @@ add_task(async function test_nothing_animates_after_the_first_run() {
       [
         ".search-inner-wrapper",
         content.document.querySelector(".search-inner-wrapper"),
-      ],
-      [
-        "#private-window-basics",
-        content.document.getElementById("private-window-basics"),
       ],
       [".circle", intro.shadowRoot.querySelector(".circle")],
       [".kit", intro.shadowRoot.querySelector(".kit")],

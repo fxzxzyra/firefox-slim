@@ -59,8 +59,6 @@ prefs = [
   "dom.script_loader.experimental.navigation_cache.check_memory_pressure=false",
 ]
 
-["browser_aboutnewtab_process_selection.js"]
-
 ["browser_blocking_image.js"]
 
 ["browser_bug902350.js"]

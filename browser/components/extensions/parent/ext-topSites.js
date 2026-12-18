@@ -14,8 +14,6 @@ ChromeUtils.defineESModuleGetters(this, {
 
 const SHORTCUTS_PREF =
   "browser.newtabpage.activity-stream.improvesearch.topSiteSearchShortcuts";
-const TOPSITES_FEED_PREF =
-  "browser.newtabpage.activity-stream.feeds.system.topsites";
 
 this.topSites = class extends ExtensionAPI {
   getAPI() {
@@ -24,10 +22,7 @@ this.topSites = class extends ExtensionAPI {
         get: async function (options) {
           // We fallback to newtab = false behavior if the user disabled their
           // Top Sites feed.
-          let getNewtabSites =
-            AppConstants.MOZ_NEWTAB &&
-            options.newtab &&
-            Services.prefs.getBoolPref(TOPSITES_FEED_PREF, false);
+          let getNewtabSites = false;
           let links = getNewtabSites
             ? AboutNewTab.getTopSites()
             : await NewTabUtils.activityStreamLinks.getTopSites({

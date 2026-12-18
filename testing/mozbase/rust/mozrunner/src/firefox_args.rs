@@ -4,16 +4,12 @@
 
 //! Argument string parsing and matching functions for Firefox.
 //!
-//! Which arguments Firefox accepts and in what style depends on the platform.
-//! On Windows only, arguments can be prefixed with `/` (slash), such as
-//! `/screenshot`.  Elsewhere, including Windows, arguments may be prefixed
-//! with both single (`-screenshot`) and double (`--screenshot`) dashes.
+//! Arguments can use a single (`-screenshot`) or double (`--screenshot`) dash.
 //!
 //! An argument's name is determined by a space or an assignment operator (`=`)
 //! so that for the string `-foo=bar`, `foo` is considered the argument's
 //! basename.
 
-use crate::runner::platform;
 use std::ffi::{OsStr, OsString};
 use std::fmt;
 
@@ -37,7 +33,7 @@ where
     // string
     for (i, c) in arg_str.chars().enumerate() {
         if i == 0 {
-            if !platform::arg_prefix_char(c) {
+            if c != '-' {
                 break;
             }
         } else if i == 1 {
@@ -90,10 +86,6 @@ fn name_end_char(c: char) -> bool {
 /// Represents a Firefox command-line argument.
 #[derive(Debug, PartialEq)]
 pub enum Arg {
-    /// `-foreground` ensures application window gets focus, which is not the
-    /// default on macOS. As such Firefox only supports it on MacOS.
-    Foreground,
-
     /// --marionette enables Marionette in the application which is used
     /// by WebDriver HTTP.
     Marionette,
@@ -122,10 +114,8 @@ pub enum Arg {
     /// to allow for incoming WebSocket requests of the Remote Agent.
     RemoteAllowOrigins,
 
-    /// --remote-allow-system-access allows the remote agent to access privileged
-    /// contexts. The argument was removed in Firefox 159, which only supports the
-    /// MOZ_REMOTE_ALLOW_SYSTEM_ACCESS environment variable.
-    /// This can be removed once Firefox 158 and earlier are no longer supported.
+    /// Reserved privilege flag rejected in session capabilities.
+    /// Firefox uses MOZ_REMOTE_ALLOW_SYSTEM_ACCESS instead.
     RemoteAllowSystemAccess,
 
     /// --remote-debugging-port enables the Remote Agent in the application
@@ -139,7 +129,6 @@ pub enum Arg {
 impl Arg {
     pub fn new(name: &str) -> Arg {
         match name {
-            "foreground" => Arg::Foreground,
             "marionette" => Arg::Marionette,
             "no-remote" => Arg::NoRemote,
             "profile" => Arg::Profile,
@@ -167,7 +156,6 @@ impl From<&OsString> for Arg {
 impl fmt::Display for Arg {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&match self {
-            Arg::Foreground => "--foreground".to_string(),
             Arg::Marionette => "--marionette".to_string(),
             Arg::NamedProfile => "-P".to_string(),
             Arg::None => "".to_string(),
@@ -266,23 +254,13 @@ mod tests {
         parse("-profile /foo", Some("profile"));
     }
 
-    #[cfg(target_os = "windows")]
     #[test]
-    fn test_parse_arg_name_value_windows() {
-        parse("/profile", Some("profile"));
-    }
-
-    #[cfg(not(target_os = "windows"))]
-    #[test]
-    fn test_parse_arg_name_value_non_windows() {
+    fn test_parse_arg_name_value_slash() {
         parse("/profile", None);
     }
 
     #[test]
     fn test_arg_from_osstring() {
-        assert_eq!(Arg::from(&OsString::from("--foreground")), Arg::Foreground);
-        assert_eq!(Arg::from(&OsString::from("-foreground")), Arg::Foreground);
-
         assert_eq!(Arg::from(&OsString::from("--marionette")), Arg::Marionette);
         assert_eq!(Arg::from(&OsString::from("-marionette")), Arg::Marionette);
 

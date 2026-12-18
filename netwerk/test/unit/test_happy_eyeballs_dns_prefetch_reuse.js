@@ -7,9 +7,8 @@
 // Verifies that a Happy Eyeballs channel reuses the speculative DNS prefetch
 // instead of issuing duplicate per-family lookups. Both the channel prefetch
 // and HE issue per-family A/AAAA lookups; since the prefetch now matches HE's
-// af, HE's lookups hit the same cache key (cache hit or coalesce), so the TRR
-// server should see exactly one A and one AAAA query (two of each without
-// reuse).
+// af, HE's lookups hit the same cache key (cache hit or coalesce). Count native
+// resolver cache misses to detect duplicate lookups.
 
 const { NodeHTTP2Server } = ChromeUtils.importESModule(
   "resource://testing-common/NodeServer.sys.mjs"
@@ -19,16 +18,24 @@ var { setTimeout } = ChromeUtils.importESModule(
   "resource://gre/modules/Timer.sys.mjs"
 );
 
-let trrServer;
+const dnsOverride = Cc["@mozilla.org/network/native-dns-override;1"].getService(
+  Ci.nsINativeDNSResolverOverride
+);
 let h2Server;
-
-// The origin host. Must differ from the TRR endpoint host below, which is
-// resolved via the bootstrap address (no TRR query): only a distinct host is
-// actually resolved through TRR and thus counted by the server.
+let misses;
 const HOST = "alt1.example.com";
-const TRR_HOST = "foo.example.com";
+
+function missCount(family) {
+  return Glean.dns.cacheMissReason.get(family, "absent").testGetValue() ?? 0;
+}
+
+function queryCount(family) {
+  return missCount(family) - misses[family];
+}
 
 add_setup(async function () {
+  do_get_profile();
+  Services.fog.initializeFOG();
   let certdb = Cc["@mozilla.org/security/x509certdb;1"].getService(
     Ci.nsIX509CertDB
   );
@@ -36,36 +43,22 @@ add_setup(async function () {
 
   Services.prefs.setBoolPref("network.http.happy_eyeballs_enabled", true);
   // Avoid speculative connections issuing their own lookups and muddying the
-  // per-host query counts.
+  // resolver cache-miss counts.
   Services.prefs.setIntPref("network.http.speculative-parallel-limit", 0);
 
-  trrServer = new TRRServer();
-  await trrServer.start();
-  trr_test_setup();
-  Services.prefs.setIntPref("network.trr.mode", 3);
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://${TRR_HOST}:${trrServer.port()}/dns-query`
-  );
-
   h2Server = new NodeHTTP2Server();
-  await h2Server.start();
-  await h2Server.registerPathHandler("/", (_req, resp) => {
-    resp.writeHead(200, { "Content-Type": "text/plain" });
-    resp.end("ok");
-  });
-
   registerCleanupFunction(async () => {
     Services.prefs.clearUserPref("network.http.happy_eyeballs_enabled");
     Services.prefs.clearUserPref("network.http.speculative-parallel-limit");
     Services.prefs.clearUserPref("network.dns.disableIPv6");
-    trr_clear_prefs();
-    if (trrServer) {
-      await trrServer.stop();
-    }
-    if (h2Server) {
-      await h2Server.stop();
-    }
+    dnsOverride.clearOverrides();
+    Services.dns.clearCache();
+    await h2Server.stop();
+  });
+  await h2Server.start();
+  await h2Server.registerPathHandler("/", (_req, resp) => {
+    resp.writeHead(200, { "Content-Type": "text/plain" });
+    resp.end("ok");
   });
 });
 
@@ -75,28 +68,28 @@ async function resetState() {
     Ci.nsISSLTokensCache
   );
   await nssComponent.asyncClearSSLExternalAndInternalSessionCache();
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
   // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
   await new Promise(resolve => setTimeout(resolve, 1000));
-  // Reset the TRR server's per-host request counts.
-  await trrServer.execute("global.dns_query_counts = {}");
+  misses = { ipv4: missCount("ipv4"), ipv6: missCount("ipv6") };
 }
 
-async function registerAnswers(aOpts = {}) {
-  await trrServer.registerDoHAnswers(HOST, "A", {
-    answers: [
-      { name: HOST, ttl: 55, type: "A", flush: false, data: "127.0.0.1" },
-    ],
-    delay: aOpts.aDelay,
-  });
+function registerAnswers(aOpts = {}) {
+  dnsOverride.clearHostOverride(HOST);
+  dnsOverride.addIPOverride(HOST, "127.0.0.1");
   if (!aOpts.noAAAA) {
-    await trrServer.registerDoHAnswers(HOST, "AAAA", {
-      answers: [
-        { name: HOST, ttl: 55, type: "AAAA", flush: false, data: "::1" },
-      ],
-      delay: aOpts.aaaaDelay,
-    });
+    dnsOverride.addIPOverride(HOST, "::1");
   }
+  dnsOverride.setLookupDelay(
+    HOST,
+    Ci.nsINativeDNSResolverOverride.TYPE_IPV4,
+    aOpts.aDelay ?? 0
+  );
+  dnsOverride.setLookupDelay(
+    HOST,
+    Ci.nsINativeDNSResolverOverride.TYPE_IPV6,
+    aOpts.aaaaDelay ?? 0
+  );
 }
 
 async function openChannel() {
@@ -119,11 +112,10 @@ async function openChannel() {
   return { chan, status };
 }
 
-// HE reuses the per-family prefetch: only one A and one AAAA query reach the
-// server even though both the prefetch and HE issue per-family lookups.
+// HE reuses the per-family prefetch: only one A and one AAAA lookup starts even though both the prefetch and HE issue per-family lookups.
 add_task(async function test_he_reuses_prefetch() {
   await resetState();
-  await registerAnswers();
+  registerAnswers();
 
   let { chan, status } = await openChannel();
   Assert.equal(status, Cr.NS_OK, "request should succeed");
@@ -134,14 +126,14 @@ add_task(async function test_he_reuses_prefetch() {
   );
 
   Assert.equal(
-    await trrServer.requestCount(HOST, "A"),
+    queryCount("ipv4"),
     1,
-    "HE coalesced onto the prefetch: only one A query reached the server"
+    "HE coalesced onto the prefetch: only one A query started"
   );
   Assert.equal(
-    await trrServer.requestCount(HOST, "AAAA"),
+    queryCount("ipv6"),
     1,
-    "HE coalesced onto the prefetch: only one AAAA query reached the server"
+    "HE coalesced onto the prefetch: only one AAAA query started"
   );
 });
 
@@ -149,7 +141,7 @@ add_task(async function test_he_reuses_prefetch() {
 // ready IPv4 family without waiting for IPv6, still one query per family.
 add_task(async function test_early_start_preserved_with_slow_ipv6() {
   await resetState();
-  await registerAnswers({ aaaaDelay: 2000 });
+  registerAnswers({ aaaaDelay: 2000 });
 
   let { chan, status } = await openChannel();
   Assert.equal(status, Cr.NS_OK, "request should succeed via the ready family");
@@ -161,15 +153,26 @@ add_task(async function test_early_start_preserved_with_slow_ipv6() {
     "should connect over IPv4 without waiting for the delayed IPv6 lookup"
   );
 
+  const { error } = await new DNSLookup(HOST, {
+    flags:
+      Ci.nsIDNSService.RESOLVE_DISABLE_IPV4 | Ci.nsIDNSService.RESOLVE_OFFLINE,
+    expectEarlyFail: true,
+    originAttributes: {
+      ...chan.loadInfo.originAttributes,
+      partitionKey: chan.loadInfo.cookieJarSettings.partitionKey,
+    },
+  });
+  Assert.equal(error.result, Cr.NS_ERROR_OFFLINE, "IPv6 is still pending");
+
   Assert.equal(
-    await trrServer.requestCount(HOST, "A"),
+    queryCount("ipv4"),
     1,
-    "only one A query reached the server"
+    "only one A query started"
   );
   Assert.equal(
-    await trrServer.requestCount(HOST, "AAAA"),
+    queryCount("ipv6"),
     1,
-    "only one AAAA query reached the server (counted on receipt)"
+    "only one AAAA query started (counted at lookup start)"
   );
 });
 
@@ -178,20 +181,20 @@ add_task(async function test_early_start_preserved_with_slow_ipv6() {
 add_task(async function test_ipv6_disabled_skips_aaaa() {
   Services.prefs.setBoolPref("network.dns.disableIPv6", true);
   await resetState();
-  await registerAnswers({ noAAAA: true });
+  registerAnswers({ noAAAA: true });
 
   let { status } = await openChannel();
   Assert.equal(status, Cr.NS_OK, "request should succeed");
 
   Assert.equal(
-    await trrServer.requestCount(HOST, "AAAA"),
+    queryCount("ipv6"),
     0,
     "no AAAA query should be sent when IPv6 is disabled"
   );
   Assert.equal(
-    await trrServer.requestCount(HOST, "A"),
+    queryCount("ipv4"),
     1,
-    "only one A query reached the server"
+    "only one A query started"
   );
 
   Services.prefs.clearUserPref("network.dns.disableIPv6");
@@ -203,7 +206,7 @@ add_task(async function test_ipv6_disabled_skips_aaaa() {
 add_task(async function test_non_he_path_unaffected() {
   Services.prefs.setBoolPref("network.http.happy_eyeballs_enabled", false);
   await resetState();
-  await registerAnswers();
+  registerAnswers();
 
   let { status } = await openChannel();
   Assert.equal(status, Cr.NS_OK, "request should succeed on the non-HE path");

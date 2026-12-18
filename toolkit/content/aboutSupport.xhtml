@@ -43,7 +43,6 @@
         </div>
       </div>
 
-#ifndef ANDROID
       <div class="action-box">
         <div id="reset-box" hidden="hidden">
           <h3 data-l10n-id="refresh-profile"/>
@@ -58,7 +57,6 @@
           <button id="clear-startup-cache-button" data-l10n-id="clear-startup-cache-label"/>
         </div>
       </div>
-#endif
     </div>
     <div id="contents">
 
@@ -92,34 +90,7 @@
             <td id="distributionid-box"></td>
           </tr>
 
-#ifndef ANDROID
-#ifdef MOZ_UPDATER
-          <tr id="update-dir-row" class="no-copy">
-            <th class="column" data-l10n-id="app-basics-update-dir"/>
 
-            <td>
-              <button id="update-dir-button" data-l10n-id="show-dir-label"/>
-               <span id="update-dir-box" dir="ltr">
-               </span>
-            </td>
-          </tr>
-
-          <tr id="update-history-row" class="no-copy">
-            <th class="column" data-l10n-id="app-basics-update-history"/>
-
-            <td>
-              <button id="show-update-history-button" data-l10n-id="app-basics-show-update-history"/>
-            </td>
-          </tr>
-#endif
-#endif
-
-#ifdef MOZ_UPDATER
-          <tr>
-            <th class="column" data-l10n-id="app-basics-update-channel"/>
-            <td id="updatechannel-box"></td>
-          </tr>
-#endif
 
           <tr>
             <th class="column" data-l10n-id="app-basics-user-agent"/>
@@ -142,14 +113,6 @@
             </td>
           </tr>
 
-#ifdef XP_MACOSX
-          <tr>
-            <th class="column" data-l10n-id="app-basics-rosetta"/>
-
-            <td id="rosetta-box">
-            </td>
-          </tr>
-#endif
 
           <tr class="no-copy">
             <th class="column" data-l10n-id="app-basics-binary"/>
@@ -158,7 +121,6 @@
             </td>
           </tr>
 
-#ifndef ANDROID
           <tr id="profile-row" class="no-copy">
             <th class="column" data-l10n-id="app-basics-profile-dir"/>
 
@@ -168,7 +130,6 @@
                </span>
             </td>
           </tr>
-#endif
 
           <tr class="no-copy">
             <th class="column" data-l10n-id="app-basics-build-config"/>
@@ -202,24 +163,7 @@
             </td>
           </tr>
 
-#if defined(XP_WIN)
-          <tr class="no-copy">
-            <th class="column" data-l10n-id="app-basics-third-party"/>
 
-            <td>
-              <a href="about:third-party">about:third-party</a>
-            </td>
-          </tr>
-#endif
-
-#if defined(XP_WIN) && defined(MOZ_LAUNCHER_PROCESS)
-          <tr>
-            <th class="column" data-l10n-id="app-basics-launcher-process-status"/>
-
-            <td id="launcher-process-box">
-            </td>
-          </tr>
-#endif
 
           <tr>
             <th class="column" data-l10n-id="app-basics-multi-process-support"/>
@@ -295,7 +239,6 @@
             </td>
           </tr>
 
-#ifndef ANDROID
           <tr class="no-copy">
             <th class="column" data-l10n-id="app-basics-profiles"/>
 
@@ -303,16 +246,7 @@
               <a href="about:profiles">about:profiles</a>
             </td>
           </tr>
-#endif
 
-#if defined(XP_WIN)
-          <tr>
-            <th class="column" data-l10n-id="app-basics-pointing-devices"/>
-
-            <td id="pointing-devices-box">
-            </td>
-          </tr>
-#endif
 
         </tbody>
       </table>
@@ -340,22 +274,6 @@
 
 #endif
 
-#ifdef MOZ_NORMANDY
-      <!-- - - - - - - - - - - - - - - - - - - - - -->
-
-      <h2 class="major-section" id="remote-features" data-l10n-id="support-remote-features-title"/>
-
-      <table class="prefs-table">
-        <thead class="no-copy">
-          <th data-l10n-id="support-remote-features-name"/>
-          <th data-l10n-id="support-remote-features-status"/>
-        </thead>
-
-        <tbody id="remote-features-tbody">
-        </tbody>
-      </table>
-
-#endif
       <!-- - - - - - - - - - - - - - - - - - - - - -->
 
       <h2 class="major-section" data-l10n-id="processes-title" id="remote-processes"/>
@@ -630,27 +548,6 @@
         </tbody>
       </table>
 
-#ifdef MOZ_NORMANDY
-      <!-- - - - - - - - - - - - - - - - - - - - - -->
-      <h2 class="major-section" id="remote-experiments" data-l10n-id="support-remote-experiments-title"/>
-
-      <table class="prefs-table">
-        <thead class="no-copy">
-          <th data-l10n-id="support-remote-experiments-name"/>
-          <th data-l10n-id="support-remote-experiments-branch"/>
-        </thead>
-
-        <tbody id="remote-experiments-tbody">
-        </tbody>
-      </table>
-
-      <section id="about-studies-section" class="no-copy">
-        <p data-l10n-id="support-remote-experiments-see-about-studies">
-          <a data-l10n-name="support-about-studies-link" href="about:studies"></a>
-        </p>
-      </section>
-
-#endif
       <!-- - - - - - - - - - - - - - - - - - - - - -->
 
       <h2 class="major-section" id="modified-key-prefs" data-l10n-id="modified-key-prefs-title"/>
@@ -755,47 +652,10 @@
             <td id="a11y-force-disabled">
             </td>
           </tr>
-#if defined(XP_WIN) || defined(XP_MACOSX)
-          <tr id="a11y-instantiator" hidden="hidden">
-            <th class="column" data-l10n-id="a11y-instantiator"/>
-
-            <td>
-            </td>
-          </tr>
-#endif
         </tbody>
       </table>
 
       <!-- - - - - - - - - - - - - - - - - - - - - -->
-#ifdef MOZ_PDFJS
-      <h2 class="major-section" id="pdfjs" data-l10n-id="pdfjs-title"/>
-
-      <table>
-        <tbody>
-          <tr>
-            <th class="column" data-l10n-id="pdfjs-version"/>
-            <td id="pdfjs-version-box"></td>
-          </tr>
-          <tr>
-            <th class="column" data-l10n-id="pdfjs-enabled"/>
-            <td id="pdfjs-enabled-box"></td>
-          </tr>
-          <tr>
-            <th class="column" data-l10n-id="pdfjs-enabled-annotation-editor"/>
-            <td id="pdfjs-enabled-annotation-editor-box"></td>
-          </tr>
-          <tr>
-            <th class="column" data-l10n-id="pdfjs-enabled-xfa"/>
-            <td id="pdfjs-enabled-xfa-box"></td>
-          </tr>
-          <tr>
-            <th class="column" data-l10n-id="pdfjs-open-attachments-inline"/>
-            <td id="pdfjs-open-attachments-inline-box"></td>
-          </tr>
-        </tbody>
-      </table>
-
-#endif
       <!-- - - - - - - - - - - - - - - - - - - - - -->
       <h2 class="major-section" id="library-version" data-l10n-id="library-version-title"/>
 
@@ -814,7 +674,6 @@
 	</tbody>
       </table>
 
-#if defined(XP_LINUX)
       <h4 data-l10n-id="sandbox-sys-call-log-title"/>
       <table>
 	<thead>
@@ -831,7 +690,6 @@
 	<tbody id="sandbox-syscalls-tbody">
 	</tbody>
       </table>
-#endif
 #endif
 
       <h2 class="major-section" id="startup-cache" data-l10n-id="startup-cache-title"/>
@@ -934,7 +792,6 @@
       </table>
 #endif
 
-#ifndef ANDROID
       <!-- - - - - - - - - - - - - - - - - - - - - -->
 
       <h2 class="major-section" id="printing" data-l10n-id="support-printing-title"/>
@@ -960,39 +817,7 @@
         <tbody id="support-printing-prefs-tbody">
         </tbody>
       </table>
-#endif
 
-#ifdef MOZ_CONTENT_ANALYSIS
-      <!-- - - - - - - - - - - - - - - - - - - - - -->
-
-      <h2 class="major-section" id="content-analysis" data-l10n-id="content-analysis-title"/>
-
-      <table>
-        <tbody>
-          <tr>
-            <th class="column" data-l10n-id="content-analysis-active"/>
-            <td id="content-analysis-active"/>
-          </tr>
-          <tr>
-            <th class="column" data-l10n-id="content-analysis-connected-to-agent"/>
-            <td id="content-analysis-connected-to-agent"/>
-          </tr>
-          <tr>
-            <th class="column" data-l10n-id="content-analysis-agent-path"/>
-            <td id="content-analysis-agent-path"/>
-          </tr>
-          <tr>
-            <th class="column" data-l10n-id="content-analysis-agent-failed-signature-verification"/>
-            <td id="content-analysis-agent-failed-signature-verification"/>
-          </tr>
-          <tr>
-            <th class="column" data-l10n-id="content-analysis-request-count"/>
-            <td id="content-analysis-request-count"/>
-          </tr>
-        </tbody>
-      </table>
-
-#endif
 
     </div>
 

@@ -38,7 +38,7 @@ function run_test() {
       "example.com",
       Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
       Ci.nsIDNSService.RESOLVE_DISABLE_IPV6,
-      null, // resolverInfo
+      -1, // port
       listener,
       null,
       defaultOriginAttributes

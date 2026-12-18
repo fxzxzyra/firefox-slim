@@ -5,6 +5,8 @@
 // Regression test for Bug 2031968: deadlock when DNS completion callbacks are
 // invoked while nsHostResolver's mDBLock write lock is held.
 
+#include <cstring>
+
 #include "GetAddrInfo.h"
 #include "gtest/gtest.h"
 #include "mozilla/CondVar.h"
@@ -45,7 +47,7 @@ class ReentrantCallback final : public nsResolveHostCallback {
       RefPtr<ReentrantCallback> inner = new ReentrantCallback(
           mResolver, /* aShouldReenter */ false, mMutex, mCondVar, mCompleted);
       mResolver->ResolveHost(
-          "localhost"_ns, ""_ns, -1, nsIDNSService::RESOLVE_TYPE_DEFAULT,
+          "localhost"_ns, -1, nsIDNSService::RESOLVE_TYPE_DEFAULT,
           OriginAttributes(), nsIDNSService::RESOLVE_DEFAULT_FLAGS,
           PR_AF_UNSPEC, inner);
     }
@@ -86,7 +88,7 @@ static void WorkerThread(void* aArg) {
       new ReentrantCallback(args->resolver, /* aShouldReenter */ true,
                             *args->mutex, *args->condVar, *args->completed);
   args->resolver->ResolveHost(
-      "localhost"_ns, ""_ns, -1, nsIDNSService::RESOLVE_TYPE_DEFAULT,
+      "localhost"_ns, -1, nsIDNSService::RESOLVE_TYPE_DEFAULT,
       OriginAttributes(), nsIDNSService::RESOLVE_DEFAULT_FLAGS, PR_AF_UNSPEC,
       callback);
 }
@@ -196,6 +198,14 @@ nsCString BuildHTTPSServicePacket(const nsACString& aOrigin) {
   return buf;
 }
 
+void FillDNSPacket(DNSPacket& aPacket, const nsCString& aBuffer) {
+  ASSERT_LE(aBuffer.Length(), DNSPacket::MAX_SIZE);
+  ASSERT_NS_SUCCEEDED(aPacket.FillBuffer([&](unsigned char* response) {
+    std::memcpy(response, aBuffer.BeginReading(), aBuffer.Length());
+    return aBuffer.Length();
+  }));
+}
+
 void AddHTTPSOverride(nsINativeDNSResolverOverride* aOverride,
                       const nsACString& aHost, const nsCString& aPacket) {
   aOverride->AddHTTPSRecordOverride(
@@ -229,8 +239,8 @@ TEST(TestDNS, HTTPSAliasSelfReferenceIsCaseInsensitive)
 
   TypeRecordResultType result = AsVariant(Nothing());
   uint32_t ttl = 0;
-  nsresult rv = ResolveHTTPSRecord(kMixed, nsIDNSService::RESOLVE_DEFAULT_FLAGS,
-                                   result, ttl);
+  nsresult rv = ResolveHTTPSRecord(
+      kMixed, Nothing(), nsIDNSService::RESOLVE_DEFAULT_FLAGS, result, ttl);
 
   EXPECT_TRUE(NS_FAILED(rv))
       << "a case-only self-referencing HTTPS alias must not be followed";
@@ -238,6 +248,46 @@ TEST(TestDNS, HTTPSAliasSelfReferenceIsCaseInsensitive)
       << "no record should be surfaced for a self-referencing alias";
 
   override->ClearOverrides();
+}
+
+TEST(TestDNS, HTTPSPacketNativeIDAndAdditionalRecordBounds)
+{
+  constexpr auto kOrigin = "packet-native.example"_ns;
+  nsCString buffer = BuildHTTPSServicePacket(kOrigin);
+  buffer.SetCharAt(0x12, 0);
+  buffer.SetCharAt(0x34, 1);
+  buffer.SetCharAt(1, 11);  // ARCOUNT
+  AppendHTTPSAnswerHeader(buffer, "additional.example"_ns);
+  AppendU16(buffer, 3);
+  AppendU16(buffer, 1);
+  buffer += '\0';
+
+  DNSPacket packet;
+  FillDNSPacket(packet, buffer);
+  nsCString cname;
+  TypeRecordResultType result = AsVariant(Nothing());
+  uint32_t ttl = 0;
+  EXPECT_NS_SUCCEEDED(packet.DecodeHTTPS(kOrigin, cname, result, ttl));
+  ASSERT_TRUE(result.is<TypeRecordHTTPSSVC>());
+  EXPECT_EQ(result.as<TypeRecordHTTPSSVC>().Length(), 1u);
+
+  buffer.Truncate(buffer.Length() - 1);
+  FillDNSPacket(packet, buffer);
+  EXPECT_EQ(packet.DecodeHTTPS(kOrigin, cname, result, ttl),
+            NS_ERROR_ILLEGAL_VALUE);
+}
+
+TEST(TestDNS, HTTPSAliasDotIsUnavailable)
+{
+  constexpr auto kOrigin = "alias-unavailable.example"_ns;
+  DNSPacket packet;
+  FillDNSPacket(packet, BuildHTTPSAliasPacket(kOrigin, ""_ns));
+  nsCString cname;
+  TypeRecordResultType result = AsVariant(Nothing());
+  uint32_t ttl = 0;
+  EXPECT_EQ(packet.DecodeHTTPS(kOrigin, cname, result, ttl),
+            NS_ERROR_UNKNOWN_HOST);
+  EXPECT_TRUE(result.is<TypeRecordEmpty>());
 }
 
 // RFC 9460: an AliasMode TargetName must be used as the connection target even
@@ -258,7 +308,7 @@ TEST(TestDNS, HTTPSAliasTargetWithoutHTTPSRecord)
   TypeRecordResultType result = AsVariant(Nothing());
   uint32_t ttl = 0;
   nsresult rv = ResolveHTTPSRecord(
-      kOrigin, nsIDNSService::RESOLVE_DEFAULT_FLAGS, result, ttl);
+      kOrigin, Nothing(), nsIDNSService::RESOLVE_DEFAULT_FLAGS, result, ttl);
 
   EXPECT_NS_SUCCEEDED(rv);
   ASSERT_TRUE(result.is<TypeRecordHTTPSSVC>());
@@ -267,5 +317,72 @@ TEST(TestDNS, HTTPSAliasTargetWithoutHTTPSRecord)
   EXPECT_EQ(records[0].mSvcFieldPriority, 0);
   EXPECT_TRUE(records[0].mSvcDomainName.Equals(kTarget));
 
+  override->ClearOverrides();
+}
+
+TEST(TestDNS, HTTPSPortPrefixUsesOriginalHost)
+{
+  nsCOMPtr<nsINativeDNSResolverOverride> override =
+      do_GetService("@mozilla.org/network/native-dns-override;1");
+  ASSERT_TRUE(override);
+  constexpr auto kOrigin = "port-prefix.example"_ns;
+  constexpr auto kQuery = "_8443._https.port-prefix.example"_ns;
+  AddHTTPSOverride(override, kQuery, BuildHTTPSServicePacket(kQuery));
+
+  TypeRecordResultType result = AsVariant(Nothing());
+  uint32_t ttl = 0;
+  nsresult rv = ResolveHTTPSRecord(
+      kQuery, Some(nsCString(kOrigin)), nsIDNSService::RESOLVE_DEFAULT_FLAGS,
+      result, ttl);
+  EXPECT_NS_SUCCEEDED(rv);
+  ASSERT_TRUE(result.is<TypeRecordHTTPSSVC>());
+  ASSERT_EQ(result.as<TypeRecordHTTPSSVC>().Length(), 1u);
+  EXPECT_TRUE(result.as<TypeRecordHTTPSSVC>()[0].mSvcDomainName.Equals(kOrigin));
+
+  result = AsVariant(Nothing());
+  rv = CreateAndResolveMockHTTPSRecord(
+      kQuery, Some(nsCString(kOrigin)), nsIDNSService::RESOLVE_DEFAULT_FLAGS,
+      result, ttl);
+  EXPECT_NS_SUCCEEDED(rv);
+  ASSERT_TRUE(result.is<TypeRecordHTTPSSVC>());
+  ASSERT_EQ(result.as<TypeRecordHTTPSSVC>().Length(), 1u);
+  EXPECT_TRUE(result.as<TypeRecordHTTPSSVC>()[0].mSvcDomainName.Equals(kOrigin));
+  override->ClearOverrides();
+}
+
+TEST(TestDNS, HTTPSPortPrefixDoesNotOverrideAliasTarget)
+{
+  nsCOMPtr<nsINativeDNSResolverOverride> override =
+      do_GetService("@mozilla.org/network/native-dns-override;1");
+  ASSERT_TRUE(override);
+  constexpr auto kOrigin = "port-prefix-alias.example"_ns;
+  constexpr auto kQuery = "_8443._https.port-prefix-alias.example"_ns;
+  constexpr auto kTarget = "port-prefix-target.example"_ns;
+  AddHTTPSOverride(override, kQuery, BuildHTTPSAliasPacket(kQuery, kTarget));
+  AddHTTPSOverride(override, kTarget, BuildHTTPSServicePacket(kTarget));
+
+  TypeRecordResultType result = AsVariant(Nothing());
+  uint32_t ttl = 0;
+  nsresult rv = ResolveHTTPSRecord(
+      kQuery, Some(nsCString(kOrigin)), nsIDNSService::RESOLVE_DEFAULT_FLAGS,
+      result, ttl);
+  EXPECT_NS_SUCCEEDED(rv);
+  ASSERT_TRUE(result.is<TypeRecordHTTPSSVC>());
+  ASSERT_EQ(result.as<TypeRecordHTTPSSVC>().Length(), 1u);
+  EXPECT_TRUE(result.as<TypeRecordHTTPSSVC>()[0].mSvcDomainName.Equals(kTarget));
+
+  nsCString combined = BuildHTTPSAliasPacket(kQuery, kTarget);
+  combined.SetCharAt(2, 7);  // Two answers in this response.
+  const auto service = BuildHTTPSServicePacket(kTarget);
+  combined.Append(Substring(service, 12));
+  AddHTTPSOverride(override, kQuery, combined);
+  result = AsVariant(Nothing());
+  rv = ResolveHTTPSRecord(
+      kQuery, Some(nsCString(kOrigin)), nsIDNSService::RESOLVE_DEFAULT_FLAGS,
+      result, ttl);
+  EXPECT_NS_SUCCEEDED(rv);
+  ASSERT_TRUE(result.is<TypeRecordHTTPSSVC>());
+  ASSERT_EQ(result.as<TypeRecordHTTPSSVC>().Length(), 1u);
+  EXPECT_TRUE(result.as<TypeRecordHTTPSSVC>()[0].mSvcDomainName.Equals(kTarget));
   override->ClearOverrides();
 }

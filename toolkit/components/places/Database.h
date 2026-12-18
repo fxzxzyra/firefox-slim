@@ -329,10 +329,6 @@ class Database final : public nsIObserver, public nsSupportsWeakReference {
   nsresult MigrateV75Up();
   nsresult MigrateV77Up();
   nsresult MigrateV78Up();
-  nsresult MigrateV79Up();
-  nsresult MigrateV80Up();
-  nsresult MigrateV81Up();
-  nsresult MigrateV82Up();
   nsresult MigrateV83Up();
   nsresult MigrateV85Up();
   nsresult MigrateV86Up();

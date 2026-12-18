@@ -139,14 +139,7 @@ export class DeleteProfileCard extends MozLitElement {
                 <b>${this.data.historyCount}</b>
               </div>
               ${
-#ifdef MOZ_FORM_AUTOFILL
-                html`<div class="data-list-item" id="autofill">
-                  <span data-l10n-id="delete-profile-autofill"></span>
-                  <b>${this.data.autofillCount}</b>
-                </div>`
-#else
                 null
-#endif
               }
               <div class="data-list-item" id="logins">
                 <span data-l10n-id="delete-profile-logins"></span>

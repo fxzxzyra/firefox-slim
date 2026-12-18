@@ -2287,7 +2287,7 @@ function pdfjsHasLoadedPromise() {
       let doc = g.containingWindow.document;
       const script = doc.createElement("script");
       script.type = "module";
-      script.src = "resource://pdf.js/build/pdf.mjs";
+      script.src = "resource://testing-common/pdfjs/pdf.mjs";
       script.onload = resolve;
       script.onerror = () => reject(new Error("PDF.js script load failed."));
       doc.documentElement.appendChild(script);
@@ -2303,7 +2303,7 @@ function readPdf(path, callback) {
   IOUtils.read(path).then(
     function (data) {
       win.pdfjsLib.GlobalWorkerOptions.workerSrc =
-        "resource://pdf.js/build/pdf.worker.mjs";
+        "resource://testing-common/pdfjs/pdf.worker.mjs";
       win.pdfjsLib
         .getDocument({
           data,

@@ -6,22 +6,9 @@ import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 
 import { Subprocess } from "resource://gre/modules/Subprocess.sys.mjs";
 
-function getFirefoxExecutableFilename() {
-  if (AppConstants.platform === "win") {
-    return AppConstants.MOZ_APP_NAME + ".exe";
-  }
-  if (AppConstants.platform == "linux") {
-    return AppConstants.MOZ_APP_NAME + "-bin";
-  }
-  return AppConstants.MOZ_APP_NAME;
-}
-
-// Returns a nsIFile to the firefox.exe (really, application) executable file.
 function getFirefoxExecutableFile() {
-  let file = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
-  file = Services.dirsvc.get("GreBinD", Ci.nsIFile);
-
-  file.append(getFirefoxExecutableFilename());
+  const file = Services.dirsvc.get("XREExeF", Ci.nsIFile);
+  file.leafName = AppConstants.MOZ_APP_NAME;
   return file;
 }
 

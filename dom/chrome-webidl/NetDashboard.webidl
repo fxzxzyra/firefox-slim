@@ -66,7 +66,6 @@ dictionary DnsCacheEntry {
   sequence<DOMString> hostaddr;
   DOMString family = "";
   double expiration = 0;
-  boolean trr = false;
   DOMString originAttributesSuffix = "";
   DOMString flags = "";
   unsigned short type = 0;
@@ -111,10 +110,6 @@ dictionary SVCParamEchConfig : SVCParam {
   DOMString echConfig = "";
 };
 
-dictionary SVCParamODoHConfig : SVCParam {
-  DOMString ODoHConfig = "";
-};
-
 dictionary HTTPSRecord {
   unsigned short priority = 0;
   DOMString targetName = "";
@@ -124,7 +119,6 @@ dictionary HTTPSRecord {
   SVCParamIPv4Hint ipv4Hint;
   SVCParamIPv6Hint ipv6Hint;
   SVCParamEchConfig echConfig;
-  SVCParamODoHConfig ODoHConfig;
 };
 
 [GenerateConversionToJS]

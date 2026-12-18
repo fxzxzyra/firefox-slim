@@ -27,9 +27,7 @@
 #include "mozilla/dom/WebCodecsUtils.h"
 #include "nsPrintfCString.h"
 
-#ifdef XP_MACOSX
-#  include "MacIOSurfaceImage.h"
-#elif MOZ_WAYLAND
+#if MOZ_WAYLAND
 #  include "mozilla/layers/DMABUFSurfaceImage.h"
 #  include "mozilla/widget/DMABufSurface.h"
 #endif
@@ -354,37 +352,6 @@ static VideoColorSpaceInternal GuessColorSpace(
   return colorSpace;
 }
 
-#ifdef XP_MACOSX
-static VideoColorSpaceInternal GuessColorSpace(const MacIOSurface* aSurface) {
-  if (!aSurface) {
-    return {};
-  }
-  VideoColorSpaceInternal colorSpace;
-  colorSpace.mFullRange = Some(aSurface->IsFullRange());
-  if (Maybe<dom::VideoMatrixCoefficients> m =
-          ToMatrixCoefficients(aSurface->GetYUVColorSpace())) {
-    colorSpace.mMatrix = Some(*m);
-  }
-  if (Maybe<VideoColorPrimaries> p = ToPrimaries(aSurface->mColorPrimaries)) {
-    colorSpace.mPrimaries = Some(*p);
-  }
-  // Make an educated guess based on the coefficients.
-  if (aSurface->GetYUVColorSpace() == gfx::YUVColorSpace::Identity) {
-    colorSpace.mTransfer = Some(VideoTransferCharacteristics::Iec61966_2_1);
-  } else if (aSurface->GetYUVColorSpace() == gfx::YUVColorSpace::BT709) {
-    colorSpace.mTransfer = Some(VideoTransferCharacteristics::Bt709);
-  } else if (aSurface->GetYUVColorSpace() == gfx::YUVColorSpace::BT2020) {
-    colorSpace.mTransfer = Some(VideoTransferCharacteristics::Pq);
-  } else {
-    LOGW(
-        "Warning: Falling back to BT709 when attempting to determine the "
-        "transfer function of a MacIOSurface");
-    colorSpace.mTransfer = Some(VideoTransferCharacteristics::Bt709);
-  }
-
-  return colorSpace;
-}
-#endif
 #ifdef MOZ_WAYLAND
 // TODO: Set DMABufSurface::IsFullRange() to const so aSurface can be const.
 static VideoColorSpaceInternal GuessColorSpace(DMABufSurface* aSurface) {
@@ -441,13 +408,6 @@ static VideoColorSpaceInternal GuessColorSpace(layers::Image* aImage) {
       }
       return colorSpace;
     }
-#ifdef XP_MACOSX
-    // TODO: Make sure VideoFrame can interpret its internal data in different
-    // formats.
-    if (layers::MacIOSurfaceImage* image = aImage->AsMacIOSurfaceImage()) {
-      return GuessColorSpace(image->GetSurface());
-    }
-#endif
 #ifdef MOZ_WAYLAND
     // TODO: Make sure VideoFrame can interpret its internal data in different
     // formats.

@@ -10,10 +10,6 @@
 
 #include "2D.h"
 
-#ifdef XP_DARWIN
-#  include <CoreGraphics/CGColorSpace.h>
-#endif
-
 class SkCanvas;
 class SkShader;
 class SkSurface;
@@ -208,22 +204,6 @@ class DrawTargetSkia : public DrawTarget {
   Mutex mSnapshotLock MOZ_UNANNOTATED;
   bool mIsClear = false;
   bool mSupportsGlyphSourceText = false;
-
-#ifdef XP_DARWIN
-  friend class BorrowedCGContext;
-
-  CGContextRef BorrowCGContext(const DrawOptions& aOptions);
-  void ReturnCGContext(CGContextRef);
-  bool FillGlyphsWithCG(ScaledFont* aFont, const GlyphBuffer& aBuffer,
-                        const Pattern& aPattern,
-                        const DrawOptions& aOptions = DrawOptions());
-
-  CGContextRef mCG;
-  CGColorSpaceRef mColorSpace;
-  uint8_t* mCanvasData;
-  IntSize mCGSize;
-  bool mNeedLayer;
-#endif
 };
 
 }  // namespace gfx

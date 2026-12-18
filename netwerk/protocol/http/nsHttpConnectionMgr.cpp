@@ -364,13 +364,8 @@ nsresult nsHttpConnectionMgr::AddTransaction(HttpTransactionShell* trans,
   LOG(("nsHttpConnectionMgr::AddTransaction [trans=%p %d]\n", trans, priority));
   // Make sure a transaction is not in a pending queue.
   CheckTransInPendingQueue(trans->AsHttpTransaction());
-  uint32_t runnablePriority = nsIRunnablePriority::PRIORITY_NORMAL;
-  nsHttpTransaction* httpTrans = trans->AsHttpTransaction();
-  if (httpTrans && httpTrans->IsTRRTransaction()) {
-    runnablePriority = nsIRunnablePriority::PRIORITY_MEDIUMHIGH;
-  }
   return PostEvent(&nsHttpConnectionMgr::OnMsgNewTransaction, priority,
-                   trans->AsHttpTransaction(), runnablePriority);
+                   trans->AsHttpTransaction());
 }
 
 class NewTransactionData : public ARefBase {
@@ -404,26 +399,16 @@ nsresult nsHttpConnectionMgr::AddTransactionWithStickyConn(
   RefPtr<NewTransactionData> data =
       new NewTransactionData(trans->AsHttpTransaction(), priority,
                              transWithStickyConn->AsHttpTransaction());
-  uint32_t runnablePriority = nsIRunnablePriority::PRIORITY_NORMAL;
-  nsHttpTransaction* httpTrans = trans->AsHttpTransaction();
-  if (httpTrans && httpTrans->IsTRRTransaction()) {
-    runnablePriority = nsIRunnablePriority::PRIORITY_MEDIUMHIGH;
-  }
   return PostEvent(&nsHttpConnectionMgr::OnMsgNewTransactionWithStickyConn, 0,
-                   data, runnablePriority);
+                   data);
 }
 
 nsresult nsHttpConnectionMgr::RescheduleTransaction(HttpTransactionShell* trans,
                                                     int32_t priority) {
   LOG(("nsHttpConnectionMgr::RescheduleTransaction [trans=%p %d]\n", trans,
        priority));
-  uint32_t runnablePriority = nsIRunnablePriority::PRIORITY_NORMAL;
-  nsHttpTransaction* httpTrans = trans->AsHttpTransaction();
-  if (httpTrans && httpTrans->IsTRRTransaction()) {
-    runnablePriority = nsIRunnablePriority::PRIORITY_MEDIUMHIGH;
-  }
   return PostEvent(&nsHttpConnectionMgr::OnMsgReschedTransaction, priority,
-                   trans->AsHttpTransaction(), runnablePriority);
+                   trans->AsHttpTransaction());
 }
 
 void nsHttpConnectionMgr::UpdateClassOfServiceOnTransaction(
@@ -1510,12 +1495,6 @@ nsresult nsHttpConnectionMgr::MakeNewConnection(
     auto iter = mCT.ConstIter();
     while (mNumIdleConns + mNumActiveConns + 1 >= mMaxConns && !iter.Done()) {
       RefPtr<ConnectionEntry> entry = iter.Data();
-      // Losing the TRR connection stalls every pending DNS lookup until it is
-      // rebuilt, so it is not worth the connection slot it frees.
-      if (entry->mConnInfo->GetIsTrrServiceChannel()) {
-        iter.Next();
-        continue;
-      }
       entry->CloseIdleConnections((mNumIdleConns + mNumActiveConns + 1) -
                                   mMaxConns);
       iter.Next();
@@ -1528,9 +1507,6 @@ nsresult nsHttpConnectionMgr::MakeNewConnection(
     // connections to a host without idle connections, then close any spdy
     // ASAP.
     for (const RefPtr<ConnectionEntry>& entry : mCT.Values()) {
-      if (entry->mConnInfo->GetIsTrrServiceChannel()) {
-        continue;
-      }
       while (entry->MakeFirstActiveSpdyConnDontReuse()) {
         // Stop on <= (particularly =) because this dontreuse
         // causes async close.
@@ -2431,17 +2407,10 @@ void nsHttpConnectionMgr::OnMsgShutdown(int32_t, ARefBase* param) {
 
   mCoalescingHash.Clear();
 
-  uint32_t priority = nsIRunnablePriority::PRIORITY_NORMAL;
-  if (StaticPrefs::network_trr_high_priority_events()) {
-    // This doesn't technically need to be under the TRR pref
-    // but it's safer to be under some pref in case the reordering
-    // causes any regressions. Can be removed after a few months on release.
-    priority = nsIRunnablePriority::PRIORITY_MEDIUMHIGH;
-  }
-
   // signal shutdown complete
   nsCOMPtr<nsIRunnable> runnable = new ConnEvent(
-      this, &nsHttpConnectionMgr::OnMsgShutdownConfirm, 0, param, priority);
+      this, &nsHttpConnectionMgr::OnMsgShutdownConfirm, 0, param,
+      nsIRunnablePriority::PRIORITY_MEDIUMHIGH);
   NS_DispatchToMainThread(runnable);
 }
 
@@ -2764,11 +2733,7 @@ void nsHttpConnectionMgr::OnMsgDoShiftReloadConnectionCleanup(int32_t aIdleOnly,
     mCoalescingHash.Clear();
   }
 
-  bool preserveTRR = StaticPrefs::network_trr_preserve_on_background();
   for (const auto& entry : mCT.Values()) {
-    if (preserveTRR && entry->mConnInfo->GetIsTrrServiceChannel()) {
-      continue;
-    }
     if (ci &&
         entry->mConnInfo->GetOriginAttributes() != ci->GetOriginAttributes()) {
       continue;

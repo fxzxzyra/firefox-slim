@@ -4,11 +4,11 @@
 
 extern crate mozrunner;
 
-use mozrunner::runner::platform;
+use mozrunner::firefox_default_path;
 use std::io::Write;
 
 fn main() {
-    let (path, code) = platform::firefox_default_path()
+    let (path, code) = firefox_default_path()
         .map(|x| (x.to_string_lossy().into_owned(), 0))
         .unwrap_or(("Firefox binary not found".to_owned(), 1));
 

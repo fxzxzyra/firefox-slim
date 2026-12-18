@@ -19,7 +19,6 @@ pub mod client;
 pub mod command;
 pub mod error;
 pub mod server;
-pub mod telemetry;
 
 use std::marker::PhantomData;
 use std::{borrow::Cow, mem, slice};
@@ -235,15 +234,6 @@ pub struct RemoteTextureTxnType(u32);
 pub struct RemoteTextureTxnId(u64);
 
 #[derive(serde::Serialize, serde::Deserialize)]
-#[repr(C)]
-#[derive(Copy, Clone, Debug)]
-#[cfg(target_os = "windows")]
-pub struct FfiLUID {
-    low_part: core::ffi::c_ulong,
-    high_part: core::ffi::c_long,
-}
-
-#[derive(serde::Serialize, serde::Deserialize)]
 pub enum QueueWriteDataSource {
     DataBuffer(usize),
     Shmem(usize),
@@ -422,8 +412,6 @@ struct RequestDeviceError {
 }
 
 impl RequestDeviceError {
-    /// Only the Vulkan/dmabuf device-creation path constructs these directly.
-    #[cfg(target_os = "linux")]
     fn operation_error(message: String) -> Self {
         Self {
             ty: FfiRequestDeviceErrorType::OperationError,

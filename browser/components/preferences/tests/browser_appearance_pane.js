@@ -114,23 +114,6 @@ add_task(async function test_related_settings_tabs_browsing_link_navigates() {
   BrowserTestUtils.removeTab(gBrowser.selectedTab);
 });
 
-// Mirrors isAutoTouchModeAvailable() in appearance.mjs: the auto-touch-mode
-// checkbox is only offered on Linux (GTK) and on tablet-capable Windows devices,
-// so the checkbox stays hidden everywhere else regardless of the selected
-// density. The visibility tests skip where it returns false rather than assert
-// against a permanently hidden checkbox, which would pass without testing
-// anything.
-function autoTouchModeAvailable() {
-  if (AppConstants.MOZ_WIDGET_GTK) {
-    return true;
-  }
-  if (AppConstants.platform != "win") {
-    return false;
-  }
-  return Cc["@mozilla.org/windows-ui-utils;1"].getService(Ci.nsIWindowsUIUtils)
-    .isTabletCapable;
-}
-
 async function withWindowDensityPane(callback) {
   await SpecialPowers.pushPrefEnv({
     set: [["browser.nova.enabled", true]],
@@ -345,14 +328,6 @@ async function assertAutoTouchCheckboxVisibility(win, expectVisible, desc) {
 // The "Use touch spacing for tablet mode" checkbox is nested under the Standard
 // density option and should only be shown while that option is selected.
 add_task(async function test_window_density_auto_touch_checkbox_visibility() {
-  if (!autoTouchModeAvailable()) {
-    info(
-      "Auto-touch mode is unavailable on this device, so the checkbox is " +
-        "always hidden and there is nothing to assert. Note that this leaves " +
-        "the shown path uncovered here; Linux (GTK) is where it runs."
-    );
-    return;
-  }
   await withWindowDensityPane(async ({ win }) => {
     let control = getSettingControl("uiDensity", win);
     await control.updateComplete;
@@ -388,14 +363,6 @@ add_task(async function test_window_density_auto_touch_checkbox_visibility() {
 // example from another window), which has no radio click to piggyback on.
 add_task(
   async function test_window_density_auto_touch_checkbox_follows_pref_changes() {
-    if (!autoTouchModeAvailable()) {
-      info(
-        "Auto-touch mode is unavailable on this device, so the checkbox is " +
-          "always hidden and there is nothing to assert. Note that this " +
-          "leaves the shown path uncovered here; Linux (GTK) is where it runs."
-      );
-      return;
-    }
     await withWindowDensityPane(async ({ win }) => {
       let control = getSettingControl("uiDensity", win);
       await control.updateComplete;

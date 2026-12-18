@@ -33,29 +33,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
-name = "ads-client"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "context_id",
- "error-support",
- "mockito",
- "once_cell",
- "parking_lot",
- "rusqlite 0.37.0",
- "serde",
- "serde_json",
- "sql-support",
- "thiserror 2.0.12",
- "uniffi",
- "url",
- "url-macro",
- "uuid",
- "viaduct",
- "viaduct-dev",
-]
-
-[[package]]
 name = "aho-corasick"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -307,12 +284,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "atomic"
-version = "0.4.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "64f46ca51dca4837f1520754d1c8c36636356b81553d928dc9c177025369a06e"
-
-[[package]]
 name = "atomic-waker"
 version = "1.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -323,15 +294,6 @@ name = "atomic_refcell"
 version = "0.1.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "857253367827bd9d0fd973f0ef15506a96e79e41b0ad7aa691203a4e3214f6c8"
-
-[[package]]
-name = "audio-mixer"
-version = "0.2.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cf78962ee76f34ed49c735158f1e8b2bad267cb49f79f4eee4ee36e5768bf94f"
-dependencies = [
- "bitflags 1.999.999",
-]
 
 [[package]]
 name = "audio_thread_priority"
@@ -403,8 +365,6 @@ version = "0.6.2"
 dependencies = [
  "base64 0.21.999",
  "bitflags 1.999.999",
- "core-foundation 0.10.0",
- "devd-rs",
  "env_logger",
  "icu_segmenter",
  "libc",
@@ -420,7 +380,6 @@ dependencies = [
  "serde_cbor_2",
  "serde_json",
  "sha2",
- "winapi",
 ]
 
 [[package]]
@@ -448,53 +407,8 @@ name = "autocfg"
 version = "1.1.0"
 
 [[package]]
-name = "autofill"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "db-crypto",
- "error-support",
- "interrupt-support",
- "jwcrypto",
- "lazy_static",
- "libsqlite3-sys",
- "nss-as",
- "parking_lot",
- "rusqlite 0.37.0",
- "serde",
- "serde_derive",
- "serde_json",
- "sql-support",
- "sync-guid",
- "sync15",
- "thiserror 2.0.12",
- "types",
- "uniffi",
-]
-
-[[package]]
-name = "backgroundtaskregistrar"
-version = "0.1.0"
-dependencies = [
- "log",
- "mozbuild",
- "mozilla-central-workspace-hack",
- "nserror",
- "nsstring",
- "windows",
- "windows-collections",
- "xpcom",
-]
-
-[[package]]
 name = "backtrace"
 version = "0.3.999"
-
-[[package]]
-name = "base16"
-version = "0.2.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d27c3610c36aee21ce8ac510e6224498de4228ad772a171ed65643a24693a5a8"
 
 [[package]]
 name = "base64"
@@ -618,47 +532,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "bits"
-version = "0.2.0"
-dependencies = [
- "comedy",
- "filetime_win",
- "guid_win",
- "serde",
- "serde_derive",
- "winapi",
-]
-
-[[package]]
-name = "bits_client"
-version = "0.2.0"
-dependencies = [
- "bits",
- "comedy",
- "guid_win",
- "lazy_static",
- "rand",
- "regex",
- "tempfile",
- "thiserror 1.999.999",
-]
-
-[[package]]
-name = "bitsdownload"
-version = "0.1.0"
-dependencies = [
- "bits_client",
- "comedy",
- "crossbeam-utils",
- "libc",
- "log",
- "moz_task",
- "nserror",
- "nsstring",
- "xpcom",
-]
-
-[[package]]
 name = "block"
 version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -671,46 +544,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "69cce20737498f97b993470a6e536b8523f0af7892a4f928cceb1ac5e52ebe7e"
 dependencies = [
  "generic-array",
-]
-
-[[package]]
-name = "block2"
-version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cdeb9d870516001442e364c5220d3574d2da8dc765554b4a617230d33fa58ef5"
-dependencies = [
- "objc2",
-]
-
-[[package]]
-name = "bookmark_sync"
-version = "0.1.0"
-dependencies = [
- "atomic_refcell",
- "cstr",
- "dogear",
- "libc",
- "log",
- "moz_task",
- "nserror",
- "nsstring",
- "storage",
- "storage_variant",
- "url",
- "xpcom",
-]
-
-[[package]]
-name = "breach-alerts"
-version = "0.1.0"
-dependencies = [
- "error-support",
- "interrupt-support",
- "parking_lot",
- "rusqlite 0.37.0",
- "sql-support",
- "thiserror 2.0.12",
- "uniffi",
 ]
 
 [[package]]
@@ -800,12 +633,6 @@ name = "bytes"
 version = "1.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1e748733b7cbc798e1434b6ac524f0c1ff2ab456fe201501e6497c8417a4fc33"
-
-[[package]]
-name = "cache-padded"
-version = "1.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c1db59621ec70f09c5e9b597b220c7a2b43611f4710dc03ceb8748637775692c"
 
 [[package]]
 name = "cachemap2"
@@ -1080,16 +907,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "cocoabind"
-version = "0.1.0"
-dependencies = [
- "bindgen 0.73.1",
- "block",
- "mozbuild",
- "objc",
-]
-
-[[package]]
 name = "codespan-reporting"
 version = "0.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1111,15 +928,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "comedy"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "74428ae4f7f05f32f4448e9f42d371538196919c4834979f4f96d1fdebffcb47"
-dependencies = [
- "winapi",
-]
-
-[[package]]
 name = "content_classifier_engine"
 version = "0.0.1"
 dependencies = [
@@ -1130,25 +938,6 @@ dependencies = [
  "thin-vec",
  "wr_malloc_size_of",
  "xpcom",
-]
-
-[[package]]
-name = "context_id"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "error-support",
- "lazy_static",
- "mockito",
- "parking_lot",
- "serde",
- "serde_json",
- "thiserror 2.0.12",
- "uniffi",
- "url",
- "uuid",
- "viaduct",
- "viaduct-dev",
 ]
 
 [[package]]
@@ -1243,24 +1032,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "coreaudio-sys"
-version = "0.2.18"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b9b4739a805a62757a83e5654fa3faabec0442666b263bb2287d5a8185bfd953"
-dependencies = [
- "bindgen 0.72.999",
-]
-
-[[package]]
-name = "coreaudio-sys-utils"
-version = "0.1.0"
-source = "git+https://github.com/mozilla/cubeb-coreaudio-rs?rev=076ecf68dbf20087d2fa8e9210a1965e341f66d0#076ecf68dbf20087d2fa8e9210a1965e341f66d0"
-dependencies = [
- "core-foundation-sys",
- "coreaudio-sys",
-]
-
-[[package]]
 name = "coremidi"
 version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1323,13 +1094,11 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "crash_helper_common",
- "mach2 0.6.0",
  "minidump-writer",
  "nix",
  "num-derive",
  "num-traits",
  "rust_minidump_writer_linux",
- "windows-sys",
 ]
 
 [[package]]
@@ -1337,10 +1106,7 @@ name = "crash_helper_common"
 version = "0.1.0"
 dependencies = [
  "bytes",
- "getrandom 0.3.3",
  "linked-hash-map",
- "log",
- "mach2 0.6.0",
  "minidump-writer",
  "mozannotation_server",
  "mozbuild",
@@ -1349,7 +1115,6 @@ dependencies = [
  "num-traits",
  "process_reader",
  "thiserror 2.0.12",
- "windows-sys",
  "yaml-rust2",
 ]
 
@@ -1357,10 +1122,7 @@ dependencies = [
 name = "crash_helper_server"
 version = "0.1.0"
 dependencies = [
- "android_logger",
  "anyhow",
- "cc",
- "cfg-if",
  "crash_helper_common",
  "dirs",
  "env_logger",
@@ -1375,8 +1137,6 @@ dependencies = [
  "rust_minidump_writer_linux",
  "thiserror 2.0.12",
  "uuid",
- "win32_process_mitigations",
- "windows-sys",
 ]
 
 [[package]]
@@ -1399,13 +1159,9 @@ version = "1.0.0"
 dependencies = [
  "anyhow",
  "bindgen 0.73.1",
- "block",
  "buildid_reader",
  "bytes",
- "cfg-if",
- "cocoabind",
  "crashping",
- "embed-manifest",
  "env_logger",
  "flate2",
  "fluent",
@@ -1418,7 +1174,6 @@ dependencies = [
  "minidump-analyzer",
  "mozbuild",
  "mozilla-central-workspace-hack",
- "objc",
  "once_cell",
  "phf",
  "phf_codegen",
@@ -1433,30 +1188,8 @@ dependencies = [
  "unic-langid",
  "uuid",
  "warp",
- "windows-sys",
  "yaml-rust2",
  "zip",
-]
-
-[[package]]
-name = "crashreporter-android-export"
-version = "0.1.0"
-dependencies = [
- "android_logger",
- "crashping",
- "log",
- "minidump-analyzer",
- "mozilla-central-workspace-hack",
- "serde_json",
-]
-
-[[package]]
-name = "crashtest"
-version = "0.1.0"
-dependencies = [
- "log",
- "thiserror 2.0.12",
- "uniffi",
 ]
 
 [[package]]
@@ -1605,25 +1338,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "cubeb-coreaudio"
-version = "0.1.0"
-source = "git+https://github.com/mozilla/cubeb-coreaudio-rs?rev=076ecf68dbf20087d2fa8e9210a1965e341f66d0#076ecf68dbf20087d2fa8e9210a1965e341f66d0"
-dependencies = [
- "atomic",
- "audio-mixer",
- "bitflags 2.10.0",
- "coreaudio-sys-utils",
- "cubeb-backend",
- "float-cmp",
- "libc",
- "mach2 0.4.999",
- "num",
- "ringbuf",
- "triple_buffer",
- "whatsys",
-]
-
-[[package]]
 name = "cubeb-pulse"
 version = "0.5.0"
 source = "git+https://github.com/mozilla/cubeb-pulse-rs?rev=43e6ffe0dcaace8e02093abc738fb80cc93db8db#43e6ffe0dcaace8e02093abc738fb80cc93db8db"
@@ -1734,22 +1448,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "db-crypto"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "async-trait",
- "error-support",
- "futures",
- "jwcrypto",
- "nss-as",
- "parking_lot",
- "serde_json",
- "thiserror 2.0.12",
- "uniffi",
-]
-
-[[package]]
 name = "dbus"
 version = "0.9.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1817,16 +1515,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn",
-]
-
-[[package]]
-name = "devd-rs"
-version = "0.3.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9313f104b590510b46fc01c0a324fc76505c13871454d3c48490468d04c8d395"
-dependencies = [
- "libc",
- "nom",
 ]
 
 [[package]]
@@ -1939,16 +1627,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dogear"
-version = "0.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3f430ca247b6a905681a3cce3eb4f1a72062f3e8dc178e7660c1acd06c64ecce"
-dependencies = [
- "log",
- "smallbitvec",
-]
-
-[[package]]
 name = "dom"
 version = "0.1.0"
 dependencies = [
@@ -2048,27 +1726,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7fcaabb2fef8c910e7f4c7ce9f67a1283a1715879a7c230ca9d6d1ae31f16d91"
 
 [[package]]
-name = "embed-manifest"
-version = "1.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "41cd446c890d6bed1d8b53acef5f240069ebef91d6fae7c5f52efe61fe8b5eae"
-
-[[package]]
-name = "embedded-uniffi-bindgen"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "camino",
- "clap",
- "glob",
- "mozilla-central-workspace-hack",
- "serde",
- "toml 1.1.5+spec-1.1.0",
- "uniffi_bindgen",
- "uniffi_pipeline",
-]
-
-[[package]]
 name = "encoding_c"
 version = "0.9.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2160,7 +1817,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "85cdab6a89accf66733ad5a1693a4dcced6aeff64602b634530dd73c1f3ee9f0"
 dependencies = [
  "log",
- "regex",
  "termcolor",
 ]
 
@@ -2262,23 +1918,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "example-component"
-version = "0.1.0"
-dependencies = [
- "error-support",
- "interrupt-support",
- "parking_lot",
- "rusqlite 0.37.0",
- "serde",
- "serde_json",
- "sql-support",
- "thiserror 2.0.12",
- "uniffi",
- "url",
- "viaduct",
-]
-
-[[package]]
 name = "expect-test"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2343,16 +1982,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "filetime_win"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b12c2c8d7d9f04d7952cc33bac89b7425fb3cf4c44773b06ea49ac3df259ac57"
-dependencies = [
- "comedy",
- "winapi",
-]
-
-[[package]]
 name = "filter_adult"
 version = "0.1.0"
 dependencies = [
@@ -2370,15 +1999,6 @@ name = "find-msvc-tools"
 version = "0.1.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3e0f1c7c3a72c66fd80abe965175f7523475c0489a87d3ff9d6e8c87d87a9d2d"
-
-[[package]]
-name = "find-places-db"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "dirs",
- "error-support",
-]
 
 [[package]]
 name = "firefox-on-glean"
@@ -2435,15 +2055,6 @@ checksum = "dc5a4e564e38c699f2880d3fda590bedc2e69f3f84cd48b457bd892ce61d0aa9"
 dependencies = [
  "crc32fast",
  "miniz_oxide",
-]
-
-[[package]]
-name = "float-cmp"
-version = "0.6.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "da62c4f1b81918835a8c6a484a397775fff5953fe83529afd51b05f5c6a6617d"
-dependencies = [
- "num-traits",
 ]
 
 [[package]]
@@ -2771,36 +2382,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "fxa-client"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "base64 0.21.999",
- "error-support",
- "hex",
- "jwcrypto",
- "lazy_static",
- "log",
- "mockall",
- "mockito",
- "nss-as",
- "parking_lot",
- "payload-support",
- "rate-limiter",
- "rc_crypto",
- "serde",
- "serde_derive",
- "serde_json",
- "sync-guid",
- "sync15",
- "thiserror 2.0.12",
- "uniffi",
- "url",
- "viaduct",
- "viaduct-dev",
-]
-
-[[package]]
 name = "fxcontainers"
 version = "0.1.0"
 dependencies = [
@@ -2891,12 +2472,10 @@ dependencies = [
  "lazy_static",
  "log",
  "marionette",
- "mozdevice",
  "mozilla-central-workspace-hack",
  "mozprofile",
  "mozrunner",
  "mozversion",
- "regex",
  "serde",
  "serde_derive",
  "serde_json",
@@ -3018,10 +2597,7 @@ dependencies = [
  "audioipc2-client",
  "audioipc2-server",
  "authrs_bridge",
- "backgroundtaskregistrar",
  "binary_http",
- "bitsdownload",
- "bookmark_sync",
  "buildid_reader_ffi",
  "cascade_bloom_filter",
  "cert_storage",
@@ -3030,7 +2606,6 @@ dependencies = [
  "cose-c",
  "crash_helper_client",
  "crypto_hash",
- "cubeb-coreaudio",
  "cubeb-pulse",
  "cubeb-sys",
  "dap_ffi",
@@ -3091,10 +2666,8 @@ dependencies = [
  "nsstring",
  "oblivious_http",
  "origin-trials-ffi",
- "osclientcerts",
  "oxilangtag",
  "oxilangtag-ffi",
- "pdf-trust-anchors",
  "prefs_parser",
  "processtools",
  "profiler_helper",
@@ -3105,7 +2678,6 @@ dependencies = [
  "rure",
  "rusqlite 0.37.0",
  "rust_minidump_writer_linux",
- "shell_windows",
  "signature_cache",
  "sitecategories",
  "static_prefs",
@@ -3125,8 +2697,6 @@ dependencies = [
  "webext-storage",
  "webrender_bindings",
  "wgpu_bindings",
- "widget_windows",
- "win32_process_mitigations",
  "wpf-gpu-raster",
  "xdg_alerts",
  "xpcom",
@@ -3137,22 +2707,12 @@ dependencies = [
 name = "gkrust-uniffi-components"
 version = "0.1.0"
 dependencies = [
- "ads-client",
- "autofill",
- "breach-alerts",
- "context_id",
- "db-crypto",
  "error-support",
  "filter_adult",
  "fxcontainers",
- "init_rust_components",
- "logins",
  "mozilla-central-workspace-hack",
  "rc_crypto",
- "relevancy",
  "search",
- "suggest",
- "tabs",
  "tracing-support",
  "uniffi",
  "webext-storage",
@@ -3316,7 +2876,6 @@ dependencies = [
  "log",
  "presser",
  "thiserror 2.0.12",
- "windows",
 ]
 
 [[package]]
@@ -3325,16 +2884,6 @@ version = "0.1.0"
 dependencies = [
  "bindgen 0.73.1",
  "mozbuild",
-]
-
-[[package]]
-name = "guid_win"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d87f4be87a557b98b4e4316f2009834f4448652938a950c1e8b33ae25f6f183b"
-dependencies = [
- "comedy",
- "winapi",
 ]
 
 [[package]]
@@ -3999,16 +3548,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "init_rust_components"
-version = "0.1.0"
-dependencies = [
- "error-support",
- "nss-as",
- "uniffi",
- "viaduct",
-]
-
-[[package]]
 name = "interrupt-support"
 version = "0.1.0"
 dependencies = [
@@ -4170,20 +3709,6 @@ dependencies = [
  "normalizer_glue",
  "properties_glue",
  "unicode-bidi-ffi",
-]
-
-[[package]]
-name = "jwcrypto"
-version = "0.1.0"
-dependencies = [
- "base64 0.21.999",
- "error-support",
- "nss-as",
- "rc_crypto",
- "serde",
- "serde_derive",
- "serde_json",
- "thiserror 2.0.12",
 ]
 
 [[package]]
@@ -4581,34 +4106,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5e5032e24019045c762d3c0f28f5b6b8bbf38563a65908389bf7978758920897"
 
 [[package]]
-name = "logins"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "async-trait",
- "db-crypto",
- "error-support",
- "futures",
- "interrupt-support",
- "jwcrypto",
- "lazy_static",
- "nss-as",
- "parking_lot",
- "rusqlite 0.37.0",
- "serde",
- "serde_derive",
- "serde_json",
- "sql-support",
- "sync-guid",
- "sync15",
- "tempfile",
- "thiserror 2.0.12",
- "types",
- "uniffi",
- "url",
-]
-
-[[package]]
 name = "mach2"
 version = "0.4.999"
 dependencies = [
@@ -4735,39 +4232,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "megazord"
-version = "0.1.0"
-dependencies = [
- "ads-client",
- "autofill",
- "crashtest",
- "db-crypto",
- "error-support",
- "fxa-client",
- "fxcontainers",
- "glean-sym",
- "init_rust_components",
- "lazy_static",
- "logins",
- "merino",
- "mozilla-central-workspace-hack",
- "nimbus-sdk",
- "places",
- "push",
- "rc_crypto",
- "relay",
- "remote_settings",
- "rust-log-forwarder",
- "search",
- "suggest",
- "sync_manager",
- "tabs",
- "tracing-support",
- "uniffi",
- "viaduct",
-]
-
-[[package]]
 name = "memchr"
 version = "2.7.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4804,19 +4268,6 @@ dependencies = [
  "serde_json",
  "tracing",
  "windows",
-]
-
-[[package]]
-name = "merino"
-version = "0.1.0"
-dependencies = [
- "error-support",
- "serde",
- "serde_json",
- "thiserror 2.0.12",
- "uniffi",
- "url",
- "viaduct",
 ]
 
 [[package]]
@@ -5266,20 +4717,6 @@ name = "mozbuild"
 version = "0.1.0"
 
 [[package]]
-name = "mozdevice"
-version = "0.5.5"
-dependencies = [
- "log",
- "once_cell",
- "regex",
- "tempfile",
- "thiserror 1.999.999",
- "unix_path",
- "uuid",
- "walkdir",
-]
-
-[[package]]
 name = "mozglue-static"
 version = "0.1.0"
 dependencies = [
@@ -5386,12 +4823,10 @@ dependencies = [
 name = "mozrunner"
 version = "0.16.0"
 dependencies = [
- "dirs",
  "log",
  "mozprofile",
- "plist",
+ "tempfile",
  "thiserror 1.999.999",
- "winreg",
 ]
 
 [[package]]
@@ -5414,21 +4849,6 @@ dependencies = [
  "rust-ini",
  "semver",
  "thiserror 1.999.999",
-]
-
-[[package]]
-name = "mozwer_s"
-version = "0.1.0"
-dependencies = [
- "crash_helper_client",
- "crash_helper_common",
- "libc",
- "mozilla-central-workspace-hack",
- "rust-ini",
- "serde",
- "serde_json",
- "uuid",
- "windows-sys",
 ]
 
 [[package]]
@@ -5458,18 +4878,6 @@ dependencies = [
  "log",
  "mp4parse",
  "num-traits",
-]
-
-[[package]]
-name = "msixcomserver_s"
-version = "0.1.0"
-dependencies = [
- "futures-executor",
- "mozbuild",
- "mozilla-central-workspace-hack",
- "windows",
- "windows-core",
- "windows-future",
 ]
 
 [[package]]
@@ -5684,13 +5092,11 @@ dependencies = [
  "nss-rs",
  "nsstring",
  "qlog",
- "rustix",
  "static_assertions",
  "static_prefs",
  "thin-vec",
  "tracing",
  "uuid",
- "winapi",
  "xpcom",
  "zlib-rs",
 ]
@@ -5702,7 +5108,6 @@ dependencies = [
  "nserror",
  "nsstring",
  "thin-vec",
- "windows-sys",
 ]
 
 [[package]]
@@ -5740,32 +5145,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "nimbus-sdk"
-version = "0.10.0"
-dependencies = [
- "anyhow",
- "cfg-if",
- "chrono",
- "error-support",
- "firefox-versioning",
- "hex",
- "icu_segmenter",
- "jexl-eval",
- "once_cell",
- "regex",
- "remote_settings",
- "rkv",
- "serde",
- "serde_derive",
- "serde_json",
- "sha2",
- "thiserror 2.0.12",
- "uniffi",
- "url",
- "uuid",
-]
-
-[[package]]
 name = "nix"
 version = "0.30.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5776,19 +5155,6 @@ dependencies = [
  "cfg_aliases",
  "libc",
  "memoffset",
-]
-
-[[package]]
-name = "nmhproxy"
-version = "0.1.0"
-dependencies = [
- "dirs",
- "mozbuild",
- "mozilla-central-workspace-hack",
- "serde",
- "serde_json",
- "tempfile",
- "url",
 ]
 
 [[package]]
@@ -5897,35 +5263,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "num"
-version = "0.4.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "35bd024e8b2ff75562e5f34e7f4905839deb4b22955ef5e73d2fea1b9813cb23"
-dependencies = [
- "num-bigint",
- "num-complex",
- "num-integer",
- "num-iter",
- "num-rational",
- "num-traits",
-]
-
-[[package]]
 name = "num-bigint"
 version = "0.4.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a5e44f723f1133c9deac646763579fdb3ac745e418f2a7af9cd0c431da1f20b9"
 dependencies = [
  "num-integer",
- "num-traits",
-]
-
-[[package]]
-name = "num-complex"
-version = "0.4.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "73f88a1307638156682bada9d7604135552957b7818057dcef22705b4d509495"
-dependencies = [
  "num-traits",
 ]
 
@@ -5952,28 +5295,6 @@ version = "0.1.46"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7969661fd2958a5cb096e56c8e1ad0444ac2bbcd0061bd28660485a44879858f"
 dependencies = [
- "num-traits",
-]
-
-[[package]]
-name = "num-iter"
-version = "0.1.45"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1429034a0490724d0075ebb2bc9e875d6503c3cf69e235a8941aa757d83ef5bf"
-dependencies = [
- "autocfg",
- "num-integer",
- "num-traits",
-]
-
-[[package]]
-name = "num-rational"
-version = "0.4.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f83d14da390562dca69fc84082e73e548e1ad308d24accdedd2720017cb37824"
-dependencies = [
- "num-bigint",
- "num-integer",
  "num-traits",
 ]
 
@@ -6026,18 +5347,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "objc2-core-graphics"
-version = "0.3.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e022c9d066895efa1345f8e33e584b9f958da2fd4cd116792e15e07e4720a807"
-dependencies = [
- "dispatch2",
- "objc2",
- "objc2-core-foundation",
- "objc2-io-surface",
-]
-
-[[package]]
 name = "objc2-encode"
 version = "4.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6055,27 +5364,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "objc2-io-surface"
-version = "0.3.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "180788110936d59bab6bd83b6060ffdfffb3b922ba1396b312ae795e1de9d81d"
-dependencies = [
- "bitflags 2.10.0",
- "objc2",
- "objc2-core-foundation",
-]
-
-[[package]]
 name = "objc2-metal"
 version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a0125f776a10d00af4152d74616409f0d4a2053a6f57fa5b7d6aa2854ac04794"
 dependencies = [
  "bitflags 2.10.0",
- "block2",
  "objc2",
  "objc2-foundation",
- "objc2-io-surface",
 ]
 
 [[package]]
@@ -6087,7 +5383,6 @@ dependencies = [
  "bitflags 2.10.0",
  "objc2",
  "objc2-core-foundation",
- "objc2-core-graphics",
  "objc2-foundation",
  "objc2-metal",
 ]
@@ -6167,27 +5462,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "osclientcerts"
-version = "0.1.4"
-dependencies = [
- "android_logger",
- "core-foundation 0.9.999",
- "cstr",
- "env_logger",
- "futures-executor",
- "lazy_static",
- "libloading",
- "log",
- "moz_task",
- "nserror",
- "pkcs11-bindings",
- "rsclientcerts",
- "rsclientcerts-util",
- "winapi",
- "xpcom",
-]
-
-[[package]]
 name = "oslog"
 version = "0.1.999"
 dependencies = [
@@ -6236,24 +5510,6 @@ name = "pastey"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4"
-
-[[package]]
-name = "payload-support"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_derive",
- "serde_json",
-]
-
-[[package]]
-name = "pdf-trust-anchors"
-version = "0.1.0"
-dependencies = [
- "static_prefs",
- "thin-vec",
- "trust-anchor-build-util",
-]
 
 [[package]]
 name = "pe-unwind-info"
@@ -6416,38 +5672,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
-name = "places"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "bitflags 1.999.999",
- "dogear",
- "error-support",
- "glean",
- "glean-build",
- "glean-sym",
- "icu_casemap",
- "idna",
- "interrupt-support",
- "lazy_static",
- "memchr",
- "parking_lot",
- "percent-encoding",
- "rusqlite 0.37.0",
- "serde",
- "serde_derive",
- "serde_json",
- "sql-support",
- "sync-guid",
- "sync15",
- "tempfile",
- "thiserror 2.0.12",
- "types",
- "uniffi",
- "url",
-]
-
-[[package]]
 name = "plain"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6462,19 +5686,6 @@ dependencies = [
  "euclid",
  "log",
  "smallvec",
-]
-
-[[package]]
-name = "plist"
-version = "1.10.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7da1d65da6dd5d1e44199ac0f58712d241c0f439f80adea8924d832384087f85"
-dependencies = [
- "base64 0.22.1",
- "indexmap",
- "quick-xml",
- "serde",
- "time",
 ]
 
 [[package]]
@@ -6618,11 +5829,8 @@ dependencies = [
  "goblin 0.9.2",
  "libc",
  "log",
- "mach2 0.6.0",
- "mozilla-central-workspace-hack",
  "scroll",
  "thiserror 2.0.12",
- "windows-sys",
 ]
 
 [[package]]
@@ -6632,7 +5840,6 @@ dependencies = [
  "libc",
  "log",
  "nserror",
- "winapi",
  "xpcom",
 ]
 
@@ -6729,47 +5936,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "push"
-version = "0.1.0"
-dependencies = [
- "base64 0.21.999",
- "bincode",
- "error-support",
- "hex",
- "lazy_static",
- "mockall",
- "mockito",
- "nss-as",
- "rc_crypto",
- "rusqlite 0.37.0",
- "serde",
- "serde_json",
- "sql-support",
- "tempfile",
- "thiserror 2.0.12",
- "types",
- "uniffi",
- "url",
- "viaduct",
- "viaduct-dev",
-]
-
-[[package]]
-name = "pushnotificationhelper"
-version = "0.1.0"
-dependencies = [
- "clap",
- "fnv",
- "mozbuild",
- "mozilla-central-workspace-hack",
- "serde_json",
- "tempfile",
- "thiserror 2.0.12",
- "url",
- "windows-sys",
-]
-
-[[package]]
 name = "qcms"
 version = "0.3.0"
 dependencies = [
@@ -6793,15 +5959,6 @@ name = "quick-error"
 version = "1.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a1d01941d82fa2ab50be1e79e6714289dd7cde78eba4c074bc5a4374f650dfe0"
-
-[[package]]
-name = "quick-xml"
-version = "0.41.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e660451e55124f798a69a5af3f49ccfbefbd41910eefd25caf2393e1f3473ec1"
-dependencies = [
- "memchr",
-]
 
 [[package]]
 name = "quinn-udp"
@@ -6869,31 +6026,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "rand_distr"
-version = "0.4.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "32cb0b9bc82b0a0876c2dd994a7e7a2683d3e7390ca40e6886785ef0c7e3ee31"
-dependencies = [
- "num-traits",
- "rand",
-]
-
-[[package]]
-name = "rand_rccrypto"
-version = "0.1.0"
-dependencies = [
- "rand",
- "rand_core",
- "rc_crypto",
-]
-
-[[package]]
-name = "range-alloc"
-version = "0.1.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9c8a99fddc9f0ba0a85884b8d14e3592853e787d581ca1816c91349b10e4eeab"
-
-[[package]]
 name = "range-map"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6901,10 +6033,6 @@ checksum = "12a5a2d6c7039059af621472a4389be1215a816df61aa4d531cfe85264aee95f"
 dependencies = [
  "num-traits",
 ]
-
-[[package]]
-name = "rate-limiter"
-version = "0.1.0"
 
 [[package]]
 name = "raw-window-handle"
@@ -7026,47 +6154,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2b15c43186be67a4fd63bee50d0303afffcef381492ebe2c5d87f324e1b8815c"
 
 [[package]]
-name = "relay"
-version = "0.1.0"
-dependencies = [
- "error-support",
- "expect-test",
- "log",
- "mockito",
- "remote_settings",
- "serde",
- "serde_json",
- "thiserror 2.0.12",
- "uniffi",
- "url",
- "viaduct",
- "viaduct-dev",
-]
-
-[[package]]
-name = "relevancy"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "base64 0.21.999",
- "error-support",
- "interrupt-support",
- "md-5",
- "parking_lot",
- "rand",
- "rand_distr",
- "remote_settings",
- "rusqlite 0.37.0",
- "serde",
- "serde_json",
- "serde_path_to_error",
- "sql-support",
- "thiserror 2.0.12",
- "uniffi",
- "url",
-]
-
-[[package]]
 name = "remote_settings"
 version = "0.1.0"
 dependencies = [
@@ -7112,17 +6199,6 @@ name = "replace_with"
 version = "0.1.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "51743d3e274e2b18df81c4dc6caf8a5b8e15dbe799e0dca05c7617380094e884"
-
-[[package]]
-name = "restmail-client"
-version = "0.1.0"
-dependencies = [
- "error-support",
- "serde_json",
- "thiserror 2.0.12",
- "url",
- "viaduct",
-]
 
 [[package]]
 name = "ringbuf"
@@ -7262,17 +6338,6 @@ name = "rust-ini"
 version = "0.10.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8a654c5bda722c699be6b0fe4c0d90de218928da5b724c3e467fc48865c37263"
-
-[[package]]
-name = "rust-log-forwarder"
-version = "0.1.0"
-dependencies = [
- "error-support",
- "tracing",
- "tracing-subscriber",
- "tracing-support",
- "uniffi",
-]
 
 [[package]]
 name = "rust_cascade"
@@ -7513,15 +6578,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "serde_path_to_error"
-version = "0.1.11"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f7f05c1d5476066defcdfacce1f52fc3cae3af1d3089727100c02ae92e5abbe0"
-dependencies = [
- "serde",
-]
-
-[[package]]
 name = "serde_repr"
 version = "0.1.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7646,25 +6702,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f40ca3c46823713e0d4209592e8d6e826aa57e928f09752619fc696c499637f6"
 dependencies = [
  "lazy_static",
-]
-
-[[package]]
-name = "shell_windows"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "firefox-on-glean",
- "futures",
- "log",
- "moz_task",
- "nserror",
- "nsstring",
- "scopeguard",
- "sha2",
- "thin-vec",
- "windows",
- "windows-core",
- "xpcom",
 ]
 
 [[package]]
@@ -8009,36 +7046,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
 
 [[package]]
-name = "suggest"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "chrono",
- "error-support",
- "expect-test",
- "extend",
- "hex",
- "icu_casemap",
- "icu_normalizer",
- "icu_properties",
- "interrupt-support",
- "itertools 0.14.999",
- "once_cell",
- "parking_lot",
- "rc_crypto",
- "remote_settings",
- "rusqlite 0.37.0",
- "serde",
- "serde_json",
- "sql-support",
- "tempfile",
- "thiserror 2.0.12",
- "uniffi",
- "url",
- "viaduct",
-]
-
-[[package]]
 name = "svg_fmt"
 version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8066,64 +7073,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "sync-guid"
-version = "0.1.0"
-dependencies = [
- "base64 0.21.999",
- "rand",
- "rusqlite 0.37.0",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "sync15"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "base16",
- "base64 0.21.999",
- "error-support",
- "interrupt-support",
- "lazy_static",
- "nss-as",
- "payload-support",
- "rc_crypto",
- "serde",
- "serde_derive",
- "serde_json",
- "serde_path_to_error",
- "sync-guid",
- "thiserror 2.0.12",
- "uniffi",
- "url",
- "viaduct",
-]
-
-[[package]]
-name = "sync_manager"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "autofill",
- "error-support",
- "interrupt-support",
- "lazy_static",
- "logins",
- "parking_lot",
- "places",
- "serde",
- "serde_derive",
- "serde_json",
- "sql-support",
- "sync15",
- "tabs",
- "thiserror 2.0.12",
- "uniffi",
- "url",
-]
-
-[[package]]
 name = "synstructure"
 version = "0.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8141,29 +7090,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e801cf239ecd6ccd71f03d270d67dd53d13e90aab208bf4b8fe4ad957ea949b0"
 dependencies = [
  "libc",
-]
-
-[[package]]
-name = "tabs"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "error-support",
- "interrupt-support",
- "lazy_static",
- "payload-support",
- "rusqlite 0.37.0",
- "serde",
- "serde_derive",
- "serde_json",
- "sql-support",
- "sync-guid",
- "sync15",
- "tempfile",
- "thiserror 2.0.12",
- "types",
- "uniffi",
- "url",
 ]
 
 [[package]]
@@ -8452,14 +7378,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7d56353a2a665ad0f41a421187180aab746c8c325620617ad883a99a1cbe66d2"
 
 [[package]]
-name = "toolchain-embedded-uniffi-bindgen"
-version = "0.1.0"
-dependencies = [
- "embedded-uniffi-bindgen",
- "mozilla-central-workspace-hack",
-]
-
-[[package]]
 name = "toolchain-nimbus-fml"
 version = "0.1.0"
 dependencies = [
@@ -8534,15 +7452,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ce607aae8ab0ab3abf3a2723a9ab6f09bb8639ed83fdd888d857b8e556c868d8"
 
 [[package]]
-name = "triple_buffer"
-version = "5.0.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "803966e5a8397a70d3d8111afa1597ba8381346d7de4720e9f539471d371a1a3"
-dependencies = [
- "cache-padded",
-]
-
-[[package]]
 name = "trust-anchor-build-util"
 version = "0.1.0"
 dependencies = [
@@ -8594,16 +7503,6 @@ name = "typenum"
 version = "1.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "497961ef93d974e23eb6f433eb5fe1b7930b659f06d12dec6fc44a8f554c0bba"
-
-[[package]]
-name = "types"
-version = "0.1.0"
-dependencies = [
- "rusqlite 0.37.0",
- "serde",
- "serde_derive",
- "serde_json",
-]
 
 [[package]]
 name = "uluru"
@@ -8895,21 +7794,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "unix_path"
-version = "1.0.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "af8e291873ae77c4c8d9c9b34d0bee68a35b048fb39c263a5155e0e353783eaf"
-dependencies = [
- "unix_str",
-]
-
-[[package]]
-name = "unix_str"
-version = "1.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2ace0b4755d0a2959962769239d56267f8a024fef2d9b32666b3dcd0946b0906"
-
-[[package]]
 name = "unsafe-libyaml"
 version = "0.2.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8944,16 +7828,6 @@ dependencies = [
  "idna",
  "percent-encoding",
  "serde",
-]
-
-[[package]]
-name = "url-macro"
-version = "0.1.0"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn",
- "url",
 ]
 
 [[package]]
@@ -9220,7 +8094,6 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "error-support",
- "ffi-support",
  "interrupt-support",
  "lazy_static",
  "parking_lot",
@@ -9229,23 +8102,10 @@ dependencies = [
  "serde_derive",
  "serde_json",
  "sql-support",
- "sync-guid",
- "sync15",
  "tempfile",
  "thiserror 2.0.12",
  "uniffi",
  "url",
-]
-
-[[package]]
-name = "webext-storage-ffi"
-version = "0.1.0"
-dependencies = [
- "error-support",
- "ffi-support",
- "lazy_static",
- "serde_json",
- "webext-storage",
 ]
 
 [[package]]
@@ -9400,21 +8260,12 @@ dependencies = [
  "serde",
  "smallvec",
  "thiserror 2.0.12",
- "wgpu-core-deps-apple",
  "wgpu-core-deps-linux-android-bsd",
  "wgpu-core-deps-windows",
  "wgpu-hal",
  "wgpu-naga-bridge",
  "wgpu-sync",
  "wgpu-types",
-]
-
-[[package]]
-name = "wgpu-core-deps-apple"
-version = "30.0.0"
-source = "git+https://github.com/gfx-rs/wgpu?rev=6b6eded1f08e91eab2b53ef3efe3b0c4fe00b255#6b6eded1f08e91eab2b53ef3efe3b0c4fe00b255"
-dependencies = [
- "wgpu-hal",
 ]
 
 [[package]]
@@ -9467,9 +8318,7 @@ dependencies = [
  "android_system_properties",
  "arrayvec",
  "ash",
- "bit-set",
  "bitflags 2.10.0",
- "block2",
  "bytemuck",
  "cfg-if",
  "cfg_aliases",
@@ -9480,15 +8329,8 @@ dependencies = [
  "log",
  "naga",
  "naga-types",
- "objc2",
- "objc2-core-foundation",
- "objc2-core-graphics",
- "objc2-foundation",
- "objc2-metal",
- "objc2-quartz-core",
  "ordered-float",
  "profiling",
- "range-alloc",
  "raw-window-handle",
  "raw-window-metal",
  "smallvec",
@@ -9545,17 +8387,11 @@ dependencies = [
  "arrayvec",
  "ash",
  "bincode",
- "firefox-on-glean",
  "futures-channel",
  "futures-util",
- "glean",
  "log",
  "moz_task",
  "nsstring",
- "objc2",
- "objc2-foundation",
- "objc2-io-surface",
- "objc2-metal",
  "parking_lot",
  "scopeguard",
  "serde",
@@ -9567,7 +8403,6 @@ dependencies = [
  "wgpu-core-remote-types",
  "wgpu-hal",
  "wgpu-types",
- "windows",
 ]
 
 [[package]]
@@ -9579,29 +8414,6 @@ dependencies = [
  "cc",
  "cfg-if",
  "libc",
-]
-
-[[package]]
-name = "widget_windows"
-version = "0.1.0"
-dependencies = [
- "libc",
- "moz_task",
- "nserror",
- "nsstring",
- "thin-vec",
- "windows",
- "windows-collections",
- "xpcom",
-]
-
-[[package]]
-name = "win32_process_mitigations"
-version = "0.1.0"
-dependencies = [
- "log",
- "thiserror 2.0.12",
- "winapi",
 ]
 
 [[package]]
@@ -9767,15 +8579,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0592e1c9d151f854e6fd382574c3a0855250e1d9b2f99d9281c6e6391af352f1"
 dependencies = [
  "memchr",
-]
-
-[[package]]
-name = "winreg"
-version = "0.10.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "80d0f4e272c85def139476380b12f9ac60926689dd2e01d4923222f40580869d"
-dependencies = [
- "winapi",
 ]
 
 [[package]]

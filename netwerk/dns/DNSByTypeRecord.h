@@ -12,15 +12,12 @@
 namespace mozilla {
 namespace net {
 
-// The types of nsIDNSByTypeRecord: Nothing, TXT, HTTPSSVC
+// A native HTTPS lookup has either no result or HTTPS service records.
 using TypeRecordEmpty = Nothing;
-using TypeRecordTxt = CopyableTArray<nsCString>;
 using TypeRecordHTTPSSVC = CopyableTArray<SVCB>;
 
-// This variant reflects the multiple types of data a nsIDNSByTypeRecord
-// can hold.
 using TypeRecordResultType =
-    Variant<TypeRecordEmpty, TypeRecordTxt, TypeRecordHTTPSSVC>;
+    Variant<TypeRecordEmpty, TypeRecordHTTPSSVC>;
 
 // TypeRecordResultType is a variant, but since it doesn't have a default
 // constructor it's not a type we can pass directly over IPC.
@@ -31,7 +28,6 @@ struct IPCTypeRecord {
   explicit IPCTypeRecord() : mData(Nothing{}) {}
   TypeRecordResultType mData;
   uint32_t mTTL = 0;
-  bool mIsTRR = false;
   bool mFromStaleCache = false;
 };
 
@@ -41,10 +37,10 @@ struct IPCTypeRecord {
 namespace IPC {
 
 DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::net::IPCTypeRecord, mData, mTTL,
-                                  mIsTRR, mFromStaleCache);
+                                  mFromStaleCache);
 
 DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::net::SVCB, mSvcFieldPriority,
-                                  mSvcDomainName, mEchConfig, mODoHConfig,
+                                  mSvcDomainName, mEchConfig,
                                   mHasIPHints, mHasEchConfig, mSvcFieldValue);
 
 DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::net::SvcParamAlpn, mValue);
@@ -58,8 +54,6 @@ DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::net::SvcParamIpv4Hint, mValue);
 DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::net::SvcParamEchConfig, mValue);
 
 DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::net::SvcParamIpv6Hint, mValue);
-
-DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::net::SvcParamODoHConfig, mValue);
 
 DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::net::SvcFieldValue, mValue);
 

@@ -14,9 +14,6 @@
 #include "mozIGeckoMediaPluginService.h"
 #include "mozilla/Casting.h"
 #include "mozilla/FOGIPC.h"
-#ifdef MOZ_WIDGET_ANDROID
-#  include "mozilla/ProcInfoParent.h"
-#endif
 #include "mozilla/dom/KeySystemNames.h"
 #include "mozilla/dom/WidevineCDMManifestBinding.h"
 #include "mozilla/ipc/Endpoint.h"
@@ -39,20 +36,6 @@
 #include "nsPrintfCString.h"
 #include "nsThreadUtils.h"
 #include "runnable_utils.h"
-#ifdef XP_WIN
-#  include "PDMFactory.h"
-#  include "WMFDecoderModule.h"
-#  include "mozilla/FileUtilsWin.h"
-#  include "mozilla/WinDllServices.h"
-#endif
-#if defined(MOZ_WIDGET_ANDROID)
-#  include "mozilla/java/GeckoProcessManagerWrappers.h"
-#  include "mozilla/java/GeckoProcessTypeWrappers.h"
-#endif  // defined(MOZ_WIDGET_ANDROID)
-#if defined(XP_MACOSX)
-#  include "base/process_util.h"
-#  include "nsMacUtilsImpl.h"
-#endif  // defined(XP_MACOSX)
 
 using mozilla::ipc::GeckoChildProcessHost;
 
@@ -104,9 +87,7 @@ void GMPParent::CloneFrom(const GMPParent* aOther) {
   mDescription = aOther->mDescription;
   mDisplayName = aOther->mDisplayName;
   mPluginType = aOther->mPluginType;
-#if defined(XP_WIN) || defined(XP_LINUX)
   mLibs = aOther->mLibs;
-#endif
   for (const GMPCapability& cap : aOther->mCapabilities) {
     mCapabilities.AppendElement(cap);
   }
@@ -116,79 +97,6 @@ void GMPParent::CloneFrom(const GMPParent* aOther) {
   mChildLaunchArch = aOther->mChildLaunchArch;
 #endif
 }
-
-#if defined(XP_WIN) || defined(XP_MACOSX)
-nsresult GMPParent::GetPluginFileArch(nsIFile* aPluginDir,
-                                      const nsString& aBaseName,
-                                      uint32_t& aArchSet) {
-  // Build up the plugin filename
-#  if defined(XP_MACOSX)
-  nsAutoString pluginFileName = u"lib"_ns + aBaseName + u".dylib"_ns;
-#  elif defined(XP_WIN)
-  nsAutoString pluginFileName = aBaseName + u".dll"_ns;
-#  endif
-  GMP_PARENT_LOG_DEBUG("{}: pluginFileName: {}", __FUNCTION__,
-                       NS_LossyConvertUTF16toASCII(pluginFileName).get());
-
-  // Create an nsIFile representing the plugin
-  nsCOMPtr<nsIFile> pluginFile;
-  nsresult rv = aPluginDir->Clone(getter_AddRefs(pluginFile));
-  NS_ENSURE_SUCCESS(rv, rv);
-  pluginFile->AppendRelativePath(pluginFileName);
-
-#  if defined(XP_MACOSX)
-  // Get the full plugin path
-  nsAutoCString pluginPath;
-  rv = pluginFile->GetNativePath(pluginPath);
-  NS_ENSURE_SUCCESS(rv, rv);
-  GMP_PARENT_LOG_DEBUG("{}: pluginPath: {}", __FUNCTION__, pluginPath.get());
-
-  rv = nsMacUtilsImpl::GetArchitecturesForBinary(pluginPath.get(), &aArchSet);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-#    if defined(__aarch64__)
-  mPluginFilePath = pluginPath;
-#    endif
-#  elif defined(XP_WIN)
-  // Get the full plugin path
-  nsAutoString pluginPath;
-  rv = pluginFile->GetTarget(pluginPath);
-  NS_ENSURE_SUCCESS(rv, rv);
-  GMP_PARENT_LOG_DEBUG("{}: pluginPath: {}", __FUNCTION__,
-                       NS_LossyConvertUTF16toASCII(pluginPath).get());
-
-  aArchSet = GetExecutableArchitecture(pluginPath.get());
-  if (aArchSet == base::PROCESS_ARCH_INVALID) {
-    return NS_ERROR_FAILURE;
-  }
-#  endif
-
-  return NS_OK;
-}
-#endif  // defined(XP_WIN) || defined(XP_MACOSX)
-
-#ifdef MOZ_WIDGET_ANDROID
-void GMPParent::InitForClearkey(GeckoMediaPluginServiceParent* aService) {
-  MOZ_ASSERT(aService);
-  MOZ_ASSERT(GMPEventTarget()->IsOnCurrentThread());
-
-  mService = aService;
-  mName = u"clearkey"_ns;
-  mDisplayName = "clearkey"_ns;
-  mVersion = "0.1"_ns;
-  mDescription = "ClearKey Gecko Media Plugin"_ns;
-  mPluginType = GMPPluginType::Clearkey;
-  mAdapter = u"chromium"_ns;
-
-  mCapabilities.SetCapacity(1);
-  auto& video = *mCapabilities.AppendElement();
-  video.mAPIName = nsLiteralCString(CHROMIUM_CDM_API);
-  video.mAPITags.SetCapacity(2);
-  video.mAPITags.AppendElement(nsCString{kClearKeyKeySystemName});
-  video.mAPITags.AppendElement(
-      nsCString{kClearKeyWithProtectionQueryKeySystemName});
-}
-#endif
 
 RefPtr<GenericPromise> GMPParent::Init(GeckoMediaPluginServiceParent* aService,
                                        nsIFile* aPluginDir) {
@@ -216,93 +124,6 @@ RefPtr<GenericPromise> GMPParent::Init(GeckoMediaPluginServiceParent* aService,
 
   MOZ_ASSERT(parentLeafName.Length() > 4);
   mName = Substring(parentLeafName, 4);
-
-#if defined(XP_WIN) || defined(XP_MACOSX)
-  uint32_t pluginArch = base::PROCESS_ARCH_INVALID;
-  rv = GetPluginFileArch(
-      aPluginDir,
-#  ifdef MOZ_WMF_CDM
-      mName.Equals(u"widevinecdm-l1"_ns) ? u"Google.Widevine.CDM"_ns : mName,
-#  else
-      mName,
-#  endif
-      pluginArch);
-  if (NS_FAILED(rv)) {
-    GMP_PARENT_LOG_DEBUG("{}: Plugin arch error: {}", __FUNCTION__,
-                         uint32_t(rv));
-  } else {
-    GMP_PARENT_LOG_DEBUG("{}: Plugin arch: 0x{:x}", __FUNCTION__, pluginArch);
-  }
-
-  const uint32_t x86 = base::PROCESS_ARCH_X86_64 | base::PROCESS_ARCH_I386;
-#  ifdef ALLOW_GECKO_CHILD_PROCESS_ARCH
-  const uint32_t arm64 = base::PROCESS_ARCH_ARM_64;
-
-  mChildLaunchArch = pluginArch;
-  // When executing in an ARM64 process, if the library is x86 or x64,
-  // set |mChildLaunchArch| to x64 and allow the library to be used as long
-  // as this process is a universal binary.
-  if (!(pluginArch & arm64) && (pluginArch & x86)) {
-    bool isWidevine = parentLeafName.Find(u"widevine") != kNotFound;
-    bool isWidevineAllowed =
-        StaticPrefs::media_gmp_widevinecdm_allow_x64_plugin_on_arm64();
-    bool isH264 = parentLeafName.Find(u"openh264") != kNotFound;
-    bool isH264Allowed =
-        StaticPrefs::media_gmp_gmpopenh264_allow_x64_plugin_on_arm64();
-    bool isClearkey = parentLeafName.Find(u"clearkey") != kNotFound;
-    bool isClearkeyAllowed =
-        StaticPrefs::media_gmp_gmpclearkey_allow_x64_plugin_on_arm64();
-
-    // Only allow x64 child GMP processes for Widevine, OpenH264 and Clearkey
-    if (!isWidevine && !isH264 && !isClearkey) {
-      return GenericPromise::CreateAndReject(NS_ERROR_NOT_IMPLEMENTED,
-                                             __func__);
-    }
-    // And only if prefs permit it.
-    if ((isWidevine && !isWidevineAllowed) || (isH264 && !isH264Allowed) ||
-        (isClearkey && !isClearkeyAllowed)) {
-      return GenericPromise::CreateAndReject(NS_ERROR_PLUGIN_DISABLED,
-                                             __func__);
-    }
-
-#    ifdef XP_MACOSX
-    // We have an x64 library. Get the bundle architecture to determine
-    // if we are a universal binary and hence if we can launch an x64
-    // child process to host this plugin.
-    uint32_t bundleArch = base::PROCESS_ARCH_INVALID;
-    rv = nsMacUtilsImpl::GetArchitecturesForBundle(&bundleArch);
-    if (NS_FAILED(rv)) {
-      // If we fail here, continue as if this is not a univeral binary.
-      GMP_PARENT_LOG_DEBUG("{}: Bundle arch error: {}", __FUNCTION__,
-                           uint32_t(rv));
-    } else {
-      GMP_PARENT_LOG_DEBUG("{}: Bundle arch: 0x{:x}", __FUNCTION__, bundleArch);
-    }
-
-    bool isUniversalBinary = (bundleArch & base::PROCESS_ARCH_X86_64) &&
-                             (bundleArch & base::PROCESS_ARCH_ARM_64);
-    if (isUniversalBinary) {
-      mChildLaunchArch = base::PROCESS_ARCH_X86_64;
-      PreTranslateBins();
-    } else {
-      return GenericPromise::CreateAndReject(NS_ERROR_NOT_IMPLEMENTED,
-                                             __func__);
-    }
-#    endif
-  }
-#  else
-  // When executing in a non-ARM process, if the library is not x86 or x64,
-  // remove it and return an error. This prevents a child process crash due
-  // to loading an incompatible library and forces a new plugin version to be
-  // downloaded when the check is next performed. This could occur if a profile
-  // is moved from an ARM64 system to an x64 system.
-  if ((pluginArch & x86) == 0) {
-    GMP_PARENT_LOG_DEBUG("{}: Removing plugin directory", __FUNCTION__);
-    aPluginDir->Remove(true);
-    return GenericPromise::CreateAndReject(NS_ERROR_NOT_IMPLEMENTED, __func__);
-  }
-#  endif  // defined(ALLOW_GECKO_CHILD_PROCESS_ARCH)
-#endif    // defined(XP_WIN) || defined(XP_MACOSX)
 
   return ReadGMPMetaData();
 }
@@ -339,16 +160,6 @@ class NotifyGMPProcessLoadedTask : public Runnable {
       return NS_ERROR_FAILURE;
     }
 
-#if defined(XP_WIN)
-    RefPtr<DllServices> dllSvc(DllServices::Get());
-    bool isReadyForBackgroundProcessing =
-        dllSvc->IsReadyForBackgroundProcessing();
-    gmpEventTarget->Dispatch(NewRunnableMethod<bool, bool>(
-        "GMPParent::SendInitDllServices", mGMPParent,
-        &GMPParent::SendInitDllServices, isReadyForBackgroundProcessing,
-        Telemetry::CanRecordReleaseData()));
-#endif
-
     if (canProfile) {
       ipc::Endpoint<PProfilerChild> profilerParent(
           ProfilerParent::CreateForProcess(mProcessId));
@@ -370,31 +181,16 @@ nsresult GMPParent::LoadProcess() {
   MOZ_ASSERT(GMPEventTarget()->IsOnCurrentThread());
   MOZ_ASSERT(mState == GMPState::NotLoaded);
 
-  if (NS_WARN_IF(mPluginType == GMPPluginType::WidevineL1)) {
-    GMP_PARENT_LOG_DEBUG("{}: cannot load process for WidevineL1",
-                         __FUNCTION__);
-    return NS_ERROR_NOT_IMPLEMENTED;
-  }
-
   nsAutoString path;
-#ifdef MOZ_WIDGET_ANDROID
-  // We need to bundle any CDMs with the APK, so we can just supply the library
-  // name to the child process.
-  path = mName;
-#else
   if (NS_WARN_IF(!mDirectory) ||
       NS_WARN_IF(NS_FAILED(mDirectory->GetPath(path)))) {
     return NS_ERROR_FAILURE;
   }
-#endif
   GMP_PARENT_LOG_DEBUG("{}: for {}", __FUNCTION__,
                        NS_ConvertUTF16toUTF8(path).get());
 
   if (!mProcess) {
     mProcess = new GMPProcessParent(NS_ConvertUTF16toUTF8(path).get());
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-    mProcess->SetRequiresWindowServer(mAdapter.EqualsLiteral("chromium"));
-#endif
 
 #ifdef ALLOW_GECKO_CHILD_PROCESS_ARCH
     mProcess->SetLaunchArchitecture(mChildLaunchArch);
@@ -440,7 +236,6 @@ nsresult GMPParent::LoadProcess() {
     }
     GMP_PARENT_LOG_DEBUG("{}: Sent storage id to child process", __FUNCTION__);
 
-#if defined(XP_WIN) || defined(XP_LINUX)
     if (!mLibs.IsEmpty()) {
       bool ok = SendPreloadLibs(mLibs);
       if (!ok) {
@@ -451,25 +246,6 @@ nsresult GMPParent::LoadProcess() {
       GMP_PARENT_LOG_DEBUG("{}: Sent preload-libs ('{}') to child process",
                            __FUNCTION__, mLibs.get());
     }
-#endif
-
-#ifdef MOZ_WIDGET_ANDROID
-    // On Android the GMP process may be isolated, meaning we must create a
-    // ProcInfoParent to allow GetProcInfo() to query the process info remotely.
-    Endpoint<PProcInfoParent> procInfoParent;
-    Endpoint<PProcInfoChild> procInfoChild;
-    if (NS_SUCCEEDED(PProcInfo::CreateEndpoints(
-            mozilla::ipc::EndpointProcInfo::Current(), OtherEndpointProcInfo(),
-            &procInfoParent, &procInfoChild)) &&
-        SendInitProcInfo(std::move(procInfoChild))) {
-      NS_DispatchToMainThread(NS_NewRunnableFunction(
-          "GMPParent::CreateProcInfoParent",
-          [endpoint = std::move(procInfoParent)]() mutable {
-            RefPtr<ProcInfoParent> actor =
-                ProcInfoParent::Create(std::move(endpoint));
-          }));
-    }
-#endif
 
     NS_DispatchToMainThread(new NotifyGMPProcessLoadedTask(OtherPid(), this));
 
@@ -511,50 +287,6 @@ mozilla::ipc::IPCResult GMPParent::RecvFOGData(ByteBuf&& aBuf) {
   glean::FOGData(std::move(aBuf));
   return IPC_OK();
 }
-
-#if defined(XP_WIN)
-mozilla::ipc::IPCResult GMPParent::RecvGetModulesTrust(
-    ModuleIdentifiers&& aModIdents, bool aRunAtNormalPriority,
-    GetModulesTrustResolver&& aResolver) {
-  class ModulesTrustRunnable final : public Runnable {
-   public:
-    ModulesTrustRunnable(ModuleIdentifiers&& aModIdents,
-                         bool aRunAtNormalPriority,
-                         GetModulesTrustResolver&& aResolver)
-        : Runnable("GMPParent::RecvGetModulesTrust::ModulesTrustRunnable"),
-          mModIdents(std::move(aModIdents)),
-          mResolver(std::move(aResolver)),
-          mEventTarget(GetCurrentSerialEventTarget()),
-          mRunAtNormalPriority(aRunAtNormalPriority) {}
-
-    NS_IMETHOD Run() override {
-      RefPtr<DllServices> dllSvc(DllServices::Get());
-      dllSvc->GetModulesTrust(std::move(mModIdents), mRunAtNormalPriority)
-          ->Then(
-              mEventTarget, __func__,
-              [self = RefPtr{this}](ModulesMapResult&& aResult) {
-                self->mResolver(Some(ModulesMapResult(std::move(aResult))));
-              },
-              [self = RefPtr{this}](nsresult aRv) {
-                self->mResolver(Nothing());
-              });
-      return NS_OK;
-    }
-
-   private:
-    ~ModulesTrustRunnable() override = default;
-
-    ModuleIdentifiers mModIdents;
-    GetModulesTrustResolver mResolver;
-    nsCOMPtr<nsISerialEventTarget> mEventTarget;
-    bool mRunAtNormalPriority;
-  };
-
-  NS_DispatchToMainThread(MakeAndAddRef<ModulesTrustRunnable>(
-      std::move(aModIdents), aRunAtNormalPriority, std::move(aResolver)));
-  return IPC_OK();
-}
-#endif  // defined(XP_WIN)
 
 void GMPParent::CloseIfUnused() {
   MOZ_ASSERT(GMPEventTarget()->IsOnCurrentThread());
@@ -710,24 +442,6 @@ void GMPParent::DeleteProcess() {
   GMP_PARENT_LOG_DEBUG("{}: Shutting down process.", __FUNCTION__);
   mProcess = nullptr;
 
-#if defined(MOZ_WIDGET_ANDROID)
-  if (mState != GMPState::NotLoaded) {
-    nsCOMPtr<nsIEventTarget> launcherThread(ipc::GetIPCLauncher());
-    MOZ_ASSERT(launcherThread);
-
-    auto procType = java::GeckoProcessType::GMPLUGIN();
-    auto selector =
-        java::GeckoProcessManager::Selector::New(procType, OtherPid());
-
-    launcherThread->Dispatch(NS_NewRunnableFunction(
-        "GMPParent::DeleteProcess",
-        [selector =
-             java::GeckoProcessManager::Selector::GlobalRef(selector)]() {
-          java::GeckoProcessManager::ShutdownProcess(selector);
-        }));
-  }
-#endif  // defined(MOZ_WIDGET_ANDROID)
-
   mState = GMPState::NotLoaded;
 
   nsCOMPtr<nsIRunnable> r =
@@ -762,20 +476,6 @@ bool GMPCapability::Supports(const nsTArray<GMPCapability>& aCapabilities,
     }
     for (const nsCString& tag : capabilities.mAPITags) {
       if (tag.Equals(aTag)) {
-#ifdef XP_WIN
-        // Clearkey on Windows advertises that it can decode in its GMP info
-        // file, but uses Windows Media Foundation to decode. That's not present
-        // on Windows XP, and on some Vista, Windows N, and KN variants without
-        // certain services packs.
-        if (tag.EqualsLiteral(kClearKeyKeySystemName)) {
-          if (capabilities.mAPIName.EqualsLiteral(GMP_API_VIDEO_DECODER)) {
-            auto pdmFactory = MakeRefPtr<PDMFactory>();
-            if (pdmFactory->SupportsMimeType("video/avc"_ns).isEmpty()) {
-              continue;
-            }
-          }
-        }
-#endif
         return true;
       }
     }
@@ -926,7 +626,6 @@ RefPtr<GenericPromise> GMPParent::ReadGMPMetaData() {
   return ReadChromiumManifestFile(manifestFile);
 }
 
-#if defined(XP_LINUX)
 static void ApplyGlibcWorkaround(nsCString& aLibs) {
   // These glibc libraries were merged into libc.so.6 as of glibc
   // 2.34; they now exist only as stub libraries for compatibility and
@@ -938,24 +637,6 @@ static void ApplyGlibcWorkaround(nsCString& aLibs) {
   }
   aLibs.AppendLiteral("libdl.so.2, libpthread.so.0, librt.so.1");
 }
-#endif
-
-#if defined(XP_WIN)
-static void ApplyOleaut32(nsCString& aLibs) {
-  // In the libwebrtc update in bug 1766646 an include of comdef.h for using
-  // _bstr_t was introduced. This resulted in a dependency on comsupp.lib which
-  // contains a `_variant_t vtMissing` that would get cleared in an exit
-  // handler. VariantClear is defined in oleaut32.dll, and so we'd try to load
-  // oleaut32.dll on exit but get denied by the sandbox.
-  // Note that we had includes of comdef.h before bug 1766646 but it is the use
-  // of _bstr_t that triggers the vtMissing exit handler.
-  // See bug 1788592 for details.
-  if (!aLibs.IsEmpty()) {
-    aLibs.AppendLiteral(", ");
-  }
-  aLibs.AppendLiteral("oleaut32.dll");
-}
-#endif
 
 static constexpr uint64_t MakeVersion(uint16_t aA, uint16_t aB, uint16_t aC,
                                       uint16_t aD) {
@@ -1008,10 +689,8 @@ RefPtr<GenericPromise> GMPParent::ReadGMPInfoFile(nsIFile* aFile) {
     return GenericPromise::CreateAndReject(NS_ERROR_FAILURE, __func__);
   }
 
-#if defined(XP_WIN) || defined(XP_LINUX)
   // "Libraries" field is optional.
   ReadInfoField(parser, "libraries"_ns, mLibs);
-#endif
 
   UpdatePluginType();
 
@@ -1034,17 +713,11 @@ RefPtr<GenericPromise> GMPParent::ReadGMPInfoFile(nsIFile* aFile) {
     addMozSupportsH264TemporalSVC = parsedVersion > MakeVersion(2, 5, 0, 0);
   }
 
-#ifdef XP_LINUX
   // The glibc workaround (see above) isn't needed for clearkey
   // because it's built along with the browser.
   if (mPluginType != GMPPluginType::Clearkey) {
     ApplyGlibcWorkaround(mLibs);
   }
-#endif
-
-#ifdef XP_WIN
-  ApplyOleaut32(mLibs);
-#endif
 
   nsTArray<nsCString> apiTokens;
   SplitAt(", ", apis, apiTokens);
@@ -1172,11 +845,6 @@ RefPtr<GenericPromise> GMPParent::ParseChromiumManifest(
   if (IsCDMAPISupported(m)) {
     video.mAPIName = nsLiteralCString(CHROMIUM_CDM_API);
     mAdapter = u"chromium"_ns;
-#ifdef MOZ_WMF_CDM
-  } else if (mPluginType == GMPPluginType::WidevineL1) {
-    video.mAPIName = nsCString(kWidevineExperimentAPIName);
-    mAdapter = NS_ConvertUTF8toUTF16(kWidevineExperimentAPIName);
-#endif
   } else {
     GMP_PARENT_LOG_DEBUG("{}: CDM API not supported, failing.", __FUNCTION__);
     return GenericPromise::CreateAndReject(NS_ERROR_FAILURE, __func__);
@@ -1189,35 +857,14 @@ RefPtr<GenericPromise> GMPParent::ParseChromiumManifest(
       video.mAPITags.AppendElement(nsCString{kClearKeyKeySystemName});
       video.mAPITags.AppendElement(
           nsCString{kClearKeyWithProtectionQueryKeySystemName});
-#if XP_WIN
-      mLibs = nsLiteralCString(
-          "dxva2.dll, evr.dll, freebl3.dll, mfh264dec.dll, mfplat.dll, "
-          "msmpeg2vdec.dll, nss3.dll, softokn3.dll");
-#elif XP_LINUX
       mLibs = "libfreeblpriv3.so, libsoftokn3.so"_ns;
-#endif
       break;
     case GMPPluginType::Widevine:
       video.mAPITags.AppendElement(nsCString{kWidevineKeySystemName});
-#if XP_WIN
-      // psapi.dll added for GetMappedFileNameW, which could possibly be avoided
-      // in future versions, see bug 1383611 for details.
-      mLibs = "dxva2.dll, ole32.dll, psapi.dll, shell32.dll, winmm.dll"_ns;
-#endif
       break;
-#ifdef MOZ_WMF_CDM
-    case GMPPluginType::WidevineL1:
-      video.mAPITags.AppendElement(nsCString{kWidevineExperimentKeySystemName});
-      video.mAPITags.AppendElement(
-          nsCString{kWidevineExperiment2KeySystemName});
-      break;
-#endif
     case GMPPluginType::Fake:
       // The fake CDM just exposes a key system with id "fake".
       video.mAPITags.AppendElement(nsCString{"fake"});
-#if XP_WIN
-      mLibs = "dxva2.dll, ole32.dll"_ns;
-#endif
       break;
     default:
       GMP_PARENT_LOG_DEBUG("{}: Unrecognized key system: {}, failing.",
@@ -1225,13 +872,7 @@ RefPtr<GenericPromise> GMPParent::ParseChromiumManifest(
       return GenericPromise::CreateAndReject(NS_ERROR_FAILURE, __func__);
   }
 
-#ifdef XP_LINUX
   ApplyGlibcWorkaround(mLibs);
-#endif
-
-#ifdef XP_WIN
-  ApplyOleaut32(mLibs);
-#endif
 
   nsTArray<nsCString> codecs;
 
@@ -1299,10 +940,6 @@ void GMPParent::SetNodeId(const nsACString& aNodeId) {
 void GMPParent::UpdatePluginType() {
   if (mDisplayName.EqualsLiteral("WidevineCdm")) {
     mPluginType = GMPPluginType::Widevine;
-#ifdef MOZ_WMF_CDM
-  } else if (mDisplayName.EqualsLiteral(kWidevineExperimentAPIName)) {
-    mPluginType = GMPPluginType::WidevineL1;
-#endif
   } else if (mDisplayName.EqualsLiteral("gmpopenh264")) {
     mPluginType = GMPPluginType::OpenH264;
   } else if (mDisplayName.EqualsLiteral("clearkey")) {
@@ -1413,27 +1050,6 @@ bool GMPParent::EnsureProcessLoaded(base::ProcessId* aID) {
 void GMPParent::IncrementGMPContentChildCount() { ++mGMPContentChildCount; }
 
 nsString GMPParent::GetPluginBaseName() const { return u"gmp-"_ns + mName; }
-
-#if defined(XP_MACOSX) && defined(__aarch64__)
-void GMPParent::PreTranslateBins() {
-  nsCOMPtr<nsIRunnable> event = mozilla::NewRunnableMethod(
-      "RosettaTranslation", this, &GMPParent::PreTranslateBinsWorker);
-
-  DebugOnly<nsresult> rv =
-      NS_DispatchBackgroundTask(event.forget(), NS_DISPATCH_EVENT_MAY_BLOCK);
-
-  MOZ_ASSERT(NS_SUCCEEDED(rv));
-}
-
-void GMPParent::PreTranslateBinsWorker() {
-  int rv = nsMacUtilsImpl::PreTranslateXUL();
-  GMP_PARENT_LOG_DEBUG("{}: XUL translation result: {}", __FUNCTION__, rv);
-
-  rv = nsMacUtilsImpl::PreTranslateBinary(mPluginFilePath);
-  GMP_PARENT_LOG_DEBUG("{}: {} translation result: {}", __FUNCTION__,
-                       mPluginFilePath.get(), rv);
-}
-#endif
 
 }  // namespace mozilla::gmp
 

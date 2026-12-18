@@ -10,9 +10,9 @@ browser.jar:
     content/browser/sidebar/sidebar-bookmarks.mjs
     content/browser/sidebar/sidebar-customize.css
     content/browser/sidebar/sidebar-customize.html
-*   content/browser/sidebar/sidebar-customize.mjs
+    content/browser/sidebar/sidebar-customize.mjs
     content/browser/sidebar/sidebar-main.css
-*   content/browser/sidebar/sidebar-main.mjs
+    content/browser/sidebar/sidebar-main.mjs
     content/browser/sidebar/sidebar-history.css
     content/browser/sidebar/sidebar-history.html
     content/browser/sidebar/sidebar-history.mjs
@@ -30,8 +30,6 @@ browser.jar:
     content/browser/sidebar/sidebar-permissions-ui.mjs
     content/browser/sidebar/sidebar-pins-promo.css
     content/browser/sidebar/sidebar-pins-promo.mjs
-    content/browser/sidebar/sidebar-syncedtabs.html
-    content/browser/sidebar/sidebar-syncedtabs.mjs
     content/browser/sidebar/sidebar-tab-list.css
     content/browser/sidebar/sidebar-tab-list.mjs
     content/browser/sidebar/sidebar-tab-row.css

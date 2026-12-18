@@ -21,7 +21,6 @@ DIRS += [
     "apppicker",
     "asyncshutdown",
     "backgroundhangmonitor",
-    "bitsdownload",
     "browser",
     "captchadetection",
     "cascade_bloom_filter",
@@ -37,7 +36,6 @@ DIRS += [
     "crashmonitor",
     "credentialmanagement",
     "dap",
-    "doh",
     "downloads",
     "enterprisepolicies",
     "extensions",
@@ -51,7 +49,6 @@ DIRS += [
     "jsoncpp",
     "jsoncpp/src/lib_json",
     "kvstore",
-    "media",
     "mediasniffer",
     "mozintl",
     "mozprotocol",
@@ -93,92 +90,57 @@ DIRS += [
     "xulstore",
 ]
 
-if CONFIG["MOZ_BUILD_APP"] != "mobile/android":
-    DIRS += [
-        "aboutconfig",
-        "narrate",
-        "pictureinpicture",
-        "uniffi-js",
-        "uniffi-bindgen-gecko-js/components",
-    ]
+DIRS += [
+    "aboutconfig",
+    "narrate",
+    "pictureinpicture",
+    "uniffi-js",
+    "uniffi-bindgen-gecko-js/components",
+]
 
-    # `output_category="uniffi-target"` dependencies for `mach uniffi generate`.
-    DIRS += [
-        "uniffi-bindgen-gecko-js",
-        "uniffi-bindgen-gecko-js/test-fixtures",
-    ]
+# `output_category="uniffi-target"` dependencies for `mach uniffi generate`.
+DIRS += [
+    "uniffi-bindgen-gecko-js",
+    "uniffi-bindgen-gecko-js/test-fixtures",
+]
 
 if CONFIG["BUILD_CTYPES"]:
     DIRS += ["ctypes"]
 
 DIRS += ["autocomplete", "printingui", "satchel", "captivedetect"]
 
-if CONFIG["OS_TARGET"] != "Android":
-    DIRS += ["terminator"]
+DIRS += ["terminator"]
 
-if CONFIG["MOZ_BACKGROUNDTASKS"] and CONFIG["OS_TARGET"] in ("WINNT", "Darwin"):
-    DIRS += ["taskscheduler"]
 
 DIRS += ["build"]
 
-if CONFIG["MOZ_WIDGET_TOOLKIT"] == "windows":
-    DIRS += ["aboutthirdparty", "aboutwindowsmessages", "gfx"]
 
-if CONFIG["TARGET_OS"] not in ("Android", "iOS"):
-    EXTRA_JS_MODULES += [
-        "DefaultCLH.sys.mjs",
-    ]
+EXTRA_JS_MODULES += [
+    "DefaultCLH.sys.mjs",
+]
 
-    XPCOM_MANIFESTS += [
-        "components.conf",
-    ]
+XPCOM_MANIFESTS += [
+    "components.conf",
+]
 
-if CONFIG["MOZ_WIDGET_TOOLKIT"] not in ("android", "windows"):
-    DIRS += ["aboutwebauthn"]
+DIRS += ["aboutwebauthn"]
 
-if CONFIG["MOZ_BUILD_APP"] == "browser":
-    DIRS += ["messaging-system"]
+DIRS += ["messaging-system"]
 
-if CONFIG["MOZ_NORMANDY"]:
-    DIRS += ["normandy"]
 
-if CONFIG["MOZ_BUILD_APP"] != "comm/mail" and CONFIG["MOZ_FXA"]:
-    DIRS += ["ipprotection"]
 
-DIRS += ["nimbus"]
+DIRS += ["nimbus", "backgroundtasks"]
 
-if CONFIG["MOZ_BACKGROUNDTASKS"]:
-    DIRS += ["backgroundtasks"]
 
 if CONFIG["MOZ_UNIFFI_FIXTURES"]:
     DIRS += ["uniffi-bindgen-gecko-js/tests"]
 
-if CONFIG["NIGHTLY_BUILD"] and CONFIG["MOZ_ML"]:
-    DIRS += ["aboutinference"]
 
-if CONFIG["OS_ARCH"] == "WINNT":
-    DIRS += ["push"]
 
 UNIFIED_SOURCES += [
     "/toolkit/components/antitracking/ContentBlockingAllowList.cpp",
 ]
 
-if CONFIG["MOZ_ML"]:
-    DIRS += ["ml", "pageextractor"]
 
 # LanguageDetector is shared with extensions and Reader Mode.
-DIRS += ["translations"]
-
-if CONFIG["MOZ_PDFJS"]:
-    DIRS += ["pdfjs"]
-    if CONFIG["MOZ_BUILD_APP"] != "mobile/android":
-        DIRS += ["aboutpdf"]
-
-if CONFIG["MOZ_CONTENT_ANALYSIS"]:
-    DIRS += ["contentanalysis"]
-
-if CONFIG["MOZ_QUICKSUGGEST"]:
-    DIRS += ["contentrelevancy"]
-
-if CONFIG["MOZ_FORM_AUTOFILL"]:
-    DIRS += ["formautofill"]
+DIRS += ["languagedetector"]

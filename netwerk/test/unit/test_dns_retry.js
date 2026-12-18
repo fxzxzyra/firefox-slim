@@ -3,15 +3,16 @@
 const { HttpServer } = ChromeUtils.importESModule(
   "resource://testing-common/httpd.sys.mjs"
 );
-trr_test_setup();
+do_get_profile();
 let httpServerIPv4 = new HttpServer();
 let httpServerIPv6 = new HttpServer();
-let trrServer;
+const dnsOverride = Cc["@mozilla.org/network/native-dns-override;1"].getService(
+  Ci.nsINativeDNSResolverOverride
+);
 let testpath = "/simple";
 let httpbody = "0123456789";
 let CC_IPV4 = "example_cc_ipv4.com";
 let CC_IPV6 = "example_cc_ipv6.com";
-Services.prefs.clearUserPref("network.dns.native-is-localhost");
 
 ChromeUtils.defineLazyGetter(this, "URL_CC_IPV4", function () {
   return `http://${CC_IPV4}:${httpServerIPv4.identity.primaryPort}${testpath}`;
@@ -37,10 +38,10 @@ registerCleanupFunction(async () => {
   Services.prefs.clearUserPref("network.connectivity-service.IPv4.url");
   Services.prefs.clearUserPref("network.dns.localDomains");
 
-  trr_clear_prefs();
+  dnsOverride.clearOverrides();
+  Services.dns.clearCache();
   await httpServerIPv4.stop();
   await httpServerIPv6.stop();
-  await trrServer.stop();
 });
 
 function makeChan(url) {
@@ -50,7 +51,6 @@ function makeChan(url) {
   }).QueryInterface(Ci.nsIHttpChannel);
   chan.loadFlags |= Ci.nsIRequest.LOAD_BYPASS_CACHE;
   chan.loadFlags |= Ci.nsIRequest.INHIBIT_CACHING;
-  chan.setTRRMode(Ci.nsIRequest.TRR_DEFAULT_MODE);
   return chan;
 }
 
@@ -66,59 +66,25 @@ add_task(async function test_setup() {
   httpServerIPv6.start_ipv6(-1);
   Services.prefs.setCharPref(
     "network.dns.localDomains",
-    `foo.example.com, ${CC_IPV4}, ${CC_IPV6}`
+    `${CC_IPV4}, ${CC_IPV6}`
   );
 
-  trrServer = new TRRServer();
-  await trrServer.start();
+  dnsOverride.addIPOverride("donotexist.example.com", "N/A");
 
-  Services.prefs.setIntPref("network.trr.mode", 3);
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${trrServer.port()}/dns-query`
-  );
-
-  await registerDoHAnswers(true, true);
+  registerDNSAnswers(true, true);
 });
 
-async function registerDoHAnswers(ipv4, ipv6) {
-  let hosts = ["example6a.com", "example6b.com"];
-  for (const host of hosts) {
-    let ipv4answers = [];
-    if (ipv4) {
-      ipv4answers = [
-        {
-          name: host,
-          ttl: 55,
-          type: "A",
-          flush: false,
-          data: "127.0.0.1",
-        },
-      ];
-    }
-    await trrServer.registerDoHAnswers(host, "A", {
-      answers: ipv4answers,
-    });
-
-    let ipv6answers = [];
+function registerDNSAnswers(ipv4, ipv6) {
+  for (const host of ["example6a.com", "example6b.com"]) {
+    dnsOverride.clearHostOverride(host);
     if (ipv6) {
-      ipv6answers = [
-        {
-          name: host,
-          ttl: 55,
-          type: "AAAA",
-          flush: false,
-          data: "::1",
-        },
-      ];
+      dnsOverride.addIPOverride(host, "::1");
     }
-
-    await trrServer.registerDoHAnswers(host, "AAAA", {
-      answers: ipv6answers,
-    });
+    if (ipv4) {
+      dnsOverride.addIPOverride(host, "127.0.0.1");
+    }
   }
-
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 }
 
 let StatusCounter = function () {
@@ -249,9 +215,9 @@ async function setup_connectivity(ipv6, ipv4) {
 // This test that we retry to connect using IPv4 when IPv6 connecivity is not
 // present, but a ConnectionEntry have IPv6 prefered set.
 // Speculative connections are disabled.
-add_task(async function test_prefer_address_version_fail_trr3_1() {
+add_task(async function test_prefer_address_version_fail_1() {
   Services.prefs.setIntPref("network.http.speculative-parallel-limit", 0);
-  await registerDoHAnswers(true, true);
+  registerDNSAnswers(true, true);
 
   // Make a request to setup the address version preference to a ConnectionEntry.
   await make_request(URL6a, true, true);
@@ -262,13 +228,13 @@ add_task(async function test_prefer_address_version_fail_trr3_1() {
   // Make IPv6 connectivity check fail
   await setup_connectivity(false, true);
 
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
   // This will succeed as we query both DNS records
   await make_request(URL6a, true, true);
 
   // Now make the DNS server only return IPv4 records
-  await registerDoHAnswers(true, false);
+  registerDNSAnswers(true, false);
   // This will fail, because the server is not lisenting to IPv4 address as well,
   // We should still get NS_NET_STATUS_RESOLVED_HOST and
   // NS_NET_STATUS_CONNECTING_TO notification.
@@ -281,9 +247,9 @@ add_task(async function test_prefer_address_version_fail_trr3_1() {
 // This test that we retry to connect using IPv4 when IPv6 connecivity is not
 // present, but a ConnectionEntry have IPv6 prefered set.
 // Speculative connections are enabled.
-add_task(async function test_prefer_address_version_fail_trr3_2() {
+add_task(async function test_prefer_address_version_fail_2() {
   Services.prefs.setIntPref("network.http.speculative-parallel-limit", 6);
-  await registerDoHAnswers(true, true);
+  registerDNSAnswers(true, true);
 
   // Make a request to setup the address version preference to a ConnectionEntry.
   await make_request(URL6b, false, true);
@@ -294,13 +260,13 @@ add_task(async function test_prefer_address_version_fail_trr3_2() {
   // Make IPv6 connectivity check fail
   await setup_connectivity(false, true);
 
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
   // This will succeed as we query both DNS records
   await make_request(URL6b, false, true);
 
   // Now make the DNS server only return IPv4 records
-  await registerDoHAnswers(true, false);
+  registerDNSAnswers(true, false);
   // This will fail, because the server is not lisenting to IPv4 address as well,
   // We should still get NS_NET_STATUS_RESOLVED_HOST and
   // NS_NET_STATUS_CONNECTING_TO notification.

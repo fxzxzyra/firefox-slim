@@ -266,14 +266,10 @@
   inset-block-start: 0.65em;
 }
 
-.content-blocking-label,
-.doh-label {
+.content-blocking-label {
   display: list-item;
 }
 
-#dohExceptionsButton {
-  align-self: end;
-}
 
 .content-blocking-warning-image {
   list-style-image: url("chrome://global/skin/icons/warning.svg");

@@ -944,9 +944,6 @@ NS_IMETHODIMP_(MozExternalRefCountType) Connection::Release(void) {
     }
   } else if (0 == count) {
     mRefCnt = 1; /* stabilize */
-#if 0            /* enable this to find non-threadsafe destructors: */
-    NS_ASSERT_OWNINGTHREAD(Connection);
-#endif
     delete (this);
     return 0;
   }
@@ -1473,13 +1470,8 @@ nsresult Connection::initializeInternal() {
 
   // Set the default synchronous value. Each consumer can switch this
   // accordingly to their needs.
-#if defined(ANDROID)
-  // Android prefers synchronous = OFF for performance reasons.
-  (void)ExecuteSimpleSQL("PRAGMA synchronous = OFF;"_ns);
-#else
   // Normal is the suggested value for WAL journals.
   (void)ExecuteSimpleSQL("PRAGMA synchronous = NORMAL;"_ns);
-#endif
 
   // Asynchronous connections never execute statements on the main thread, so
   // they can wait for locks held by other connections, rather than failing

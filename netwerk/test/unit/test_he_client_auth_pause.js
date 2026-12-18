@@ -150,13 +150,6 @@ add_setup(async function setup() {
   );
   Services.prefs.setIntPref("network.http.speculative-parallel-limit", 0);
 
-  // Keep client-cert discovery confined to the test pkcs11 module. Otherwise
-  // on macOS the osclientcerts module queries the system keychain, which pops
-  // a native OS authorization/cert-selection dialog that xpcshell can't
-  // dismiss (the test would hang until timeout). This is separate from the
-  // mocked nsIClientAuthDialogService.
-  Services.prefs.setBoolPref("security.osclientcerts.autoload", false);
-
   // Load the pkcs11 test module so the cert candidate list isn't empty.
   // PSM bypasses the dialog entirely when no candidates exist. The dylib is
   // built and installed only in PSM's test working directory; reach across
@@ -190,7 +183,6 @@ add_setup(async function setup() {
       "network.http.happy_eyeballs_connection_attempt_delay"
     );
     Services.prefs.clearUserPref("network.http.speculative-parallel-limit");
-    Services.prefs.clearUserPref("security.osclientcerts.autoload");
     await gServer.stop();
   });
 });
@@ -206,7 +198,7 @@ add_task(async function test_he_pauses_other_racers_on_client_auth() {
       "localhost",
       Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
       Ci.nsIDNSService.RESOLVE_DEFAULT_FLAGS,
-      null,
+      -1,
       {
         QueryInterface: ChromeUtils.generateQI(["nsIDNSListener"]),
         onLookupComplete(_req, rec, status) {

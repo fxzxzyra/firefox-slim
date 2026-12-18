@@ -1100,11 +1100,9 @@ bool ConnectionEntry::MaybeProcessCoalescingKeys(
 
 nsresult ConnectionEntry::CreateDnsAndConnectSocket(
     nsAHttpTransaction* trans, uint32_t caps, bool speculative,
-    bool urgentStart, bool allow1918, PendingTransactionInfo* pendingTransInfo,
-    bool retryWithoutTRR) {
+    bool urgentStart, bool allow1918, PendingTransactionInfo* pendingTransInfo) {
   return mConnectionAttemptPool->StartConnectionEstablishment(
-      this, trans, caps, speculative, urgentStart, allow1918, pendingTransInfo,
-      retryWithoutTRR);
+      this, trans, caps, speculative, urgentStart, allow1918, pendingTransInfo);
 }
 
 bool ConnectionEntry::AllowToRetryDifferentIPFamilyForHttp3(nsresult aError) {

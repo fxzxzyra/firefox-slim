@@ -213,38 +213,11 @@ void GPUVideoTextureHost::NotifyNotUsed() {
   TextureHost::NotifyNotUsed();
 }
 
-void GPUVideoTextureHost::SetReadFence(Fence* aReadFence) {
-  if (EnsureWrappedTextureHost()) {
-    EnsureWrappedTextureHost()->SetReadFence(aReadFence);
-  }
-}
-
 BufferTextureHost* GPUVideoTextureHost::AsBufferTextureHost() {
   if (EnsureWrappedTextureHost()) {
     return EnsureWrappedTextureHost()->AsBufferTextureHost();
   }
   return nullptr;
-}
-
-DXGITextureHostD3D11* GPUVideoTextureHost::AsDXGITextureHostD3D11() {
-  if (EnsureWrappedTextureHost()) {
-    return EnsureWrappedTextureHost()->AsDXGITextureHostD3D11();
-  }
-  return nullptr;
-}
-
-DXGIYCbCrTextureHostD3D11* GPUVideoTextureHost::AsDXGIYCbCrTextureHostD3D11() {
-  if (EnsureWrappedTextureHost()) {
-    return mWrappedTextureHost->AsDXGIYCbCrTextureHostD3D11();
-  }
-  return nullptr;
-}
-
-bool GPUVideoTextureHost::IsWrappingSurfaceTextureHost() {
-  if (EnsureWrappedTextureHost()) {
-    return EnsureWrappedTextureHost()->IsWrappingSurfaceTextureHost();
-  }
-  return false;
 }
 
 TextureHostType GPUVideoTextureHost::GetTextureHostType() {

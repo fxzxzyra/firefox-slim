@@ -36,31 +36,11 @@ var gExceptionPaths = [
   "chrome://activity-stream/content/data/content/assets/euo-chatbot.svg",
   "chrome://browser/content/assets/moz-vpn.svg",
   "chrome://browser/content/assets/vpn-logo.svg",
-  "chrome://browser/content/asrouter/assets/fox-with-box-on-cloud.svg",
-  "chrome://browser/content/asrouter/assets/fox-with-devices.svg",
-  "chrome://browser/content/asrouter/assets/fox-with-locked-box.svg",
-  "chrome://browser/content/asrouter/assets/fox-with-mobile.svg",
-  "chrome://browser/content/asrouter/assets/desktop-to-mobile-banner.svg",
-  "chrome://browser/content/asrouter/assets/desktop-to-mobile-non-eu-QR.svg",
-  "chrome://browser/content/asrouter/assets/desktop-to-mobile-eu-QR.svg",
   "chrome://activity-stream/content/data/content/assets/fox-doodle-backup-restore.svg",
-  "chrome://browser/content/asrouter/assets/kit-peek-bottom.svg",
-  "chrome://browser/content/asrouter/assets/kit-peek.svg",
-  "chrome://browser/content/asrouter/assets/tabgroups/vert-animated-dark.svg",
-  "chrome://browser/content/asrouter/assets/tabgroups/vert-animated-light.svg",
-  "chrome://browser/content/asrouter/assets/tabgroups/vert-static-dark.svg",
-  "chrome://browser/content/asrouter/assets/tabgroups/vert-static-light.svg",
   "chrome://activity-stream/content/data/content/assets/backdrop-adaptive.svg",
   "chrome://activity-stream/content/data/content/assets/kit-sit-look-up.svg",
   "chrome://activity-stream/content/data/content/assets/pic-cursor.svg",
   "chrome://activity-stream/content/data/content/assets/pic-shield.svg",
-
-  // toolkit/components/pdfjs/content/build/pdf.js
-  "resource://pdf.js/web/images/",
-  // These files are only loaded in using a dynamic import in pdf.js in case
-  // wasm is not available.
-  "resource://pdf.js/web/wasm/openjpeg_nowasm_fallback.js",
-  "resource://pdf.js/web/wasm/jbig2_nowasm_fallback.js",
 
   // Exclude the form autofill path that has been moved out of the extensions to
   // toolkit, see bug 1691821.
@@ -87,12 +67,6 @@ var gExceptionPaths = [
 
   // Normandy schemas are referenced programmatically.
   "resource://normandy/schemas/",
-
-  // ASRouter schemas are referenced programmatically.
-  "chrome://browser/content/asrouter/schemas/",
-
-  // Localization file added programatically in FeatureCallout.sys.mjs
-  "resource://app/localization/en-US/browser/featureCallout.ftl",
 
   // Localization file added programatically in ContentAnalysis.sys.mjs
   "resource://gre/localization/en-US/toolkit/contentanalysis/",
@@ -155,15 +129,6 @@ if (AppConstants.platform == "win") {
 if (AppConstants.platform == "macosx") {
   gExceptionPaths.push("resource://gre/res/cursors/");
   gExceptionPaths.push("resource://gre/res/touchbar/");
-}
-
-if (AppConstants.MOZ_BACKGROUNDTASKS) {
-  // These preferences are active only when we're in background task mode.
-  gExceptionPaths.push("resource://gre/defaults/backgroundtasks/");
-  gExceptionPaths.push("resource://app/defaults/backgroundtasks/");
-  // `BackgroundTask_*.sys.mjs` are loaded at runtime by `app --backgroundtask id ...`.
-  gExceptionPaths.push("resource://gre/modules/backgroundtasks/");
-  gExceptionPaths.push("resource://app/modules/backgroundtasks/");
 }
 
 // Each allowlist entry should have a comment indicating which file is
@@ -246,10 +211,6 @@ var allowlist = [
     platforms: ["linux", "macosx"],
   },
 
-  // Files from upstream library
-  { file: "resource://pdf.js/web/debugger.mjs" },
-  { file: "resource://pdf.js/web/debugger.css" },
-
   // File from the ipp-activator add-on
   { file: "resource://builtin-addons/ipp-activator/breakages/tab.json" },
 
@@ -291,11 +252,6 @@ var allowlist = [
 
   // dom/xml/nsXMLPrettyPrinter.cpp
   { file: "resource://gre/localization/en-US/dom/XMLPrettyPrint.ftl" },
-
-  // tookit/mozapps/update/BackgroundUpdate.sys.mjs
-  {
-    file: "resource://gre/localization/en-US/toolkit/updates/backgroundupdate.ftl",
-  },
 
   // Bug 1713242 - referenced by aboutThirdParty.html which is only for Windows
   {
@@ -385,13 +341,6 @@ if (AppConstants.platform == "android") {
   // Referenced by aboutGlean.html
   allowlist.push({
     file: "resource://gre/localization/en-US/toolkit/about/aboutGlean.ftl",
-  });
-}
-
-if (AppConstants.MOZ_UPDATE_AGENT && !AppConstants.MOZ_BACKGROUNDTASKS) {
-  // Task scheduling is only used for background updates right now.
-  allowlist.push({
-    file: "resource://gre/modules/TaskScheduler.sys.mjs",
   });
 }
 

@@ -6,9 +6,6 @@
 
 #include <algorithm>
 
-#ifdef MOZ_CONTENT_ANALYSIS
-#include "ContentAnalysis.h"
-#endif
 #include "ErrorList.h"
 #include "SessionHistoryEntry.h"
 #include "mozilla/CheckedInt.h"
@@ -58,9 +55,6 @@
 #include "nsFrameLoader.h"
 #include "nsFrameLoaderOwner.h"
 #include "nsGlobalWindowOuter.h"
-#ifdef MOZ_CONTENT_ANALYSIS
-#include "nsIContentAnalysis.h"
-#endif
 #include "nsIWebBrowserChrome.h"
 #include "nsIXULRuntime.h"
 #include "nsAboutProtocolUtils.h"
@@ -359,8 +353,6 @@ void CanonicalBrowsingContext::ReplacedBy(
     txn.SetTextZoom(GetTextZoom());
   }
 
-  // Propagate the default load flags so that the TRR mode flags are forwarded
-  // to the new browsing context. See bug 1828643.
   txn.SetDefaultLoadFlags(GetDefaultLoadFlags());
 
   // As this is a different BrowsingContext, set InitialSandboxFlags to the
@@ -406,11 +398,6 @@ void CanonicalBrowsingContext::ReplacedBy(
 
   BackgroundSessionStorageManager::PropagateManager(Id(), aNewContext->Id());
 
-#ifdef ANDROID
-  // Transfer the app link launch type to the replacement BC (e.g., COOP swap).
-  aNewContext->mAndroidAppLinkLaunchType =
-      std::exchange(mAndroidAppLinkLaunchType, 0);
-#endif
 
   // Transfer the ownership of the priority active status from the old context
   // to the new context.
@@ -1022,50 +1009,6 @@ already_AddRefed<Promise> CanonicalBrowsingContext::PrintJS(
 
 RefPtr<PrintPromise> CanonicalBrowsingContext::Print(
     nsIPrintSettings* aPrintSettings) {
-#ifdef MOZ_CONTENT_ANALYSIS
-  bool needContentAnalysis = false;
-  nsCOMPtr<nsIContentAnalysis> contentAnalysis =
-      mozilla::components::nsIContentAnalysis::Service();
-  (void)NS_WARN_IF(!contentAnalysis);
-  if (contentAnalysis) {
-    nsresult rv = contentAnalysis->GetIsActive(&needContentAnalysis);
-    (void)NS_WARN_IF(NS_FAILED(rv));
-  }
-  if (needContentAnalysis) {
-    auto done = MakeRefPtr<PrintPromise::Private>(__func__);
-    contentanalysis::ContentAnalysis::PrintToPDFToDetermineIfPrintAllowed(
-        this, aPrintSettings)
-        ->Then(
-            GetCurrentSerialEventTarget(), __func__,
-            [done, aPrintSettings = RefPtr{aPrintSettings},
-             self = RefPtr{this}](
-                contentanalysis::ContentAnalysis::PrintAllowedResult aResponse)
-                MOZ_CAN_RUN_SCRIPT_BOUNDARY_LAMBDA mutable {
-                  if (aResponse.mAllowed) {
-                    self->PrintWithNoContentAnalysis(
-                            aPrintSettings, false,
-                            aResponse.mCachedStaticDocumentBrowsingContext)
-                        ->ChainTo(done.forget(), __func__);
-                  } else {
-                    // Since we are not doing the second print in this case,
-                    // release the clone that is no longer needed.
-                    self->ReleaseClonedPrint(
-                        aResponse.mCachedStaticDocumentBrowsingContext);
-                    done->Reject(NS_ERROR_CONTENT_BLOCKED, __func__);
-                  }
-                },
-            [done, self = RefPtr{this}](
-                contentanalysis::ContentAnalysis::PrintAllowedError
-                    aErrorResponse) MOZ_CAN_RUN_SCRIPT_BOUNDARY_LAMBDA {
-              // Since we are not doing the second print in this case, release
-              // the clone that is no longer needed.
-              self->ReleaseClonedPrint(
-                  aErrorResponse.mCachedStaticDocumentBrowsingContext);
-              done->Reject(aErrorResponse.mError, __func__);
-            });
-    return done;
-  }
-#endif
   return PrintWithNoContentAnalysis(aPrintSettings, false, nullptr);
 }
 

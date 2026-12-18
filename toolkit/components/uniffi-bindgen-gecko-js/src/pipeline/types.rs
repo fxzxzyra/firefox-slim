@@ -5,69 +5,6 @@
 use super::*;
 use heck::ToUpperCamelCase;
 
-pub fn map_type_node(input: general::TypeNode, context: &Context) -> Result<TypeNode> {
-    let mut flags = HashSet::new();
-    if let Some(config) = &context.current_namespace_config {
-        collect_type_flags(&input.ty, config, &mut flags);
-    }
-    if flags.len() > 1 {
-        bail!(
-            "Type {:?} depends on multiple optional features: {:?}",
-            input.ty,
-            flags,
-        );
-    }
-    Ok(TypeNode {
-        cpp_ifdef: flags.into_iter().next(),
-        id: input.id,
-        ty: input.ty,
-        canonical_name: input.canonical_name,
-        is_used_as_error: input.is_used_as_error,
-        ffi_type: input.ffi_type.map_node(context)?,
-    })
-}
-
-fn collect_type_flags(ty: &Type, config: &Config, flags: &mut HashSet<String>) {
-    match ty {
-        Type::Optional { inner_type }
-        | Type::Sequence { inner_type }
-        | Type::Set { inner_type }
-        | Type::Box { inner_type } => collect_type_flags(inner_type, config, flags),
-        Type::Map {
-            key_type,
-            value_type,
-        } => {
-            collect_type_flags(key_type, config, flags);
-            collect_type_flags(value_type, config, flags);
-        }
-        _ => {
-            if let Some(flag) = ty.name().and_then(|name| config.cpp_ifdefs.get(name)) {
-                flags.insert(flag.clone());
-            }
-        }
-    }
-}
-
-impl TypeDefinition {
-    pub fn cpp_ifdef(&self) -> Option<&str> {
-        let ty = match self {
-            Self::Simple(ty) => ty,
-            Self::Optional(ty) => &ty.self_type,
-            Self::Sequence(ty) => &ty.self_type,
-            Self::Map(ty) => &ty.self_type,
-            Self::Set(ty) => &ty.self_type,
-            Self::Box(ty) => &ty.self_type,
-            Self::Record(ty) => &ty.self_type,
-            Self::Enum(ty) => &ty.self_type,
-            Self::Interface(ty) => &ty.self_type,
-            Self::Custom(ty) => &ty.self_type,
-            Self::CallbackInterface(ty) => &ty.self_type,
-            Self::External(ty) => &ty.self_type,
-        };
-        ty.cpp_ifdef.as_deref()
-    }
-}
-
 pub fn map_external_type(input: general::ExternalType, context: &Context) -> Result<ExternalType> {
     Ok(ExternalType {
         self_type: input.self_type.map_node(context)?,

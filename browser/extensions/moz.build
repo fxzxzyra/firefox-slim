@@ -9,12 +9,3 @@ DIRS += [
 ]
 
 JAR_MANIFESTS += ["jar.mn"]
-
-if CONFIG["MOZ_FXA"]:
-    DIRS += ["ipp-activator"]
-
-if CONFIG["MOZ_NEWTAB"]:
-    DIRS += ["newtab"]
-
-if CONFIG["MOZ_FORM_AUTOFILL"]:
-    DIRS += ["formautofill"]

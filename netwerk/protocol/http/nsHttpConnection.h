@@ -197,10 +197,7 @@ class nsHttpConnection final : public HttpConnectionBase,
 
   nsresult GetSelfAddr(NetAddr* addr) override;
   nsresult GetPeerAddr(NetAddr* addr) override;
-  bool ResolvedByTRR() override;
   bool GetEchConfigUsed() override;
-  nsIRequest::TRRMode EffectiveTRRMode() override;
-  TRRSkippedReason TRRSkipReason() override;
   bool IsForWebSocket() { return mForWebSocket; }
 
   // The following functions are related to setting up a tunnel.
@@ -303,7 +300,6 @@ class nsHttpConnection final : public HttpConnectionBase,
   PRIntervalTime mIdleTimeout;  // value of keep-alive: timeout=
   PRIntervalTime mConsiderReusedAfterInterval{0};
   PRIntervalTime mConsiderReusedAfterEpoch{0};
-  TimeStamp mLastTRRResponseTime;   // Time of the last successful TRR response
   int64_t mCurrentBytesRead{0};     // data read per activation
   int64_t mMaxBytesRead{0};         // max read in 1 activation
   int64_t mTotalBytesRead{0};       // total data read
@@ -363,10 +359,6 @@ class nsHttpConnection final : public HttpConnectionBase,
   // Set in PostProcessNPNSetup on SSL_ERROR_ECH_RETRY_WITH_ECH. See
   // CachedRetryEchConfig().
   nsCString mRetryEchConfig;
-
-  // If a large keepalive has been requested for any trans,
-  // scale the default by this factor
-  uint32_t mDefaultTimeoutFactor{1};
 
   bool mResponseTimeoutEnabled{false};
 

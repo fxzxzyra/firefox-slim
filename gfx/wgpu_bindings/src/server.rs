@@ -5,7 +5,6 @@
 use crate::{
     error::{pipeline_error_to_ffi, request_device_error_to_ffi, GPUError},
     make_byte_buf,
-    telemetry::build_telemetry_struct,
     wgpu_string, AdapterInformation, BufferMapResult, ByteBuf, DeviceAction, FfiDeviceLostReason,
     FfiErrorFilter, FfiPopErrorScopeResultType, FfiSlice, FfiTextureDescriptor, Message,
     QueueWriteAction, QueueWriteDataSource, RequestDeviceError, ServerMessage,
@@ -20,8 +19,6 @@ use wgc::{
     error::EmptyErrorScopeStack,
     resource::{BufferAccessError, BufferAccessResult, BufferMapCallback},
 };
-#[allow(unused_imports)]
-use wgh::Instance;
 use wgpu_core_remote_types::{
     encoders::{CommandBufferDescriptor, TexelCopyBufferInfo, TexelCopyTextureInfo},
     id, BufferDescriptor, DeviceDescriptor, ShaderModuleDescriptor, TextureDescriptor,
@@ -34,22 +31,14 @@ use wgt::{
 
 use std::borrow::Cow;
 use std::collections::HashMap;
-#[allow(unused_imports)]
-use std::mem;
-#[cfg(target_os = "linux")]
 use std::os::fd::{AsRawFd, FromRawFd, IntoRawFd, OwnedFd, RawFd};
-use std::os::raw::{c_char, c_void};
+use std::os::raw::c_char;
 use std::ptr;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
-#[allow(unused_imports)]
 use std::ffi::CString;
 
-#[cfg(target_os = "windows")]
-use windows::Win32::{Foundation, Graphics::Direct3D12};
-
-#[cfg(target_os = "linux")]
 use ash::{khr, vk};
 
 // The seemingly redundant u64 suffix helps cbindgen with generating the right C++ code.
@@ -76,14 +65,6 @@ const MAX_TEXTURE_EXTENT: u32 = i16::MAX as u32;
 // Then we may have to ignore the spec or get it changed.
 const MAX_BINDINGS_PER_RESOURCE_TYPE: u32 = 64;
 
-#[cfg(target_os = "macos")]
-fn emit_critical_invalid_note(what: &'static str) {
-    // SAFETY: We ensure that the pointer provided is not null.
-    let msg = CString::new(format!("{what} is invalid")).unwrap();
-    unsafe { gfx_critical_note(msg.as_ptr()) }
-}
-
-#[cfg(target_os = "linux")]
 fn get_linux_dmabuf_modifiers() -> Option<Vec<u64>> {
     let mut modifiers_ptr: *const u64 = ptr::null();
     let mut modifier_count = 0u32;
@@ -105,7 +86,6 @@ fn get_linux_dmabuf_modifiers() -> Option<Vec<u64>> {
     Some(modifiers.to_vec())
 }
 
-#[cfg(target_os = "linux")]
 const DMABUF_DEVICE_EXTENSIONS: &[&'static std::ffi::CStr] = &[
     khr::external_memory_fd::NAME,
     ash::ext::external_memory_dma_buf::NAME,
@@ -115,7 +95,6 @@ const DMABUF_DEVICE_EXTENSIONS: &[&'static std::ffi::CStr] = &[
     khr::get_memory_requirements2::NAME,
 ];
 
-#[cfg(target_os = "linux")]
 fn unsupported_dmabuf_extensions(
     hal_adapter: &wgh::vulkan::Adapter,
 ) -> Vec<&'static std::ffi::CStr> {
@@ -323,14 +302,7 @@ pub extern "C" fn wgpu_server_new(owner: WebGPUParentPtr) -> *mut Global {
     log::info!("Initializing WGPU server");
     let backends_pref = static_prefs::pref!("dom.webgpu.wgpu-backend").to_string();
     let backends = if backends_pref.is_empty() {
-        #[cfg(windows)]
-        {
-            wgt::Backends::DX12
-        }
-        #[cfg(not(windows))]
-        {
-            wgt::Backends::PRIMARY
-        }
+        wgt::Backends::PRIMARY
     } else {
         log::info!(
             "Selecting backends based on dom.webgpu.wgpu-backend pref: {:?}",
@@ -347,34 +319,19 @@ pub extern "C" fn wgpu_server_new(owner: WebGPUParentPtr) -> *mut Global {
         instance_flags.insert(wgt::InstanceFlags::DISCARD_HAL_LABELS);
     }
 
-    let dx12_shader_compiler = wgt::Dx12Compiler::DynamicDxc {
-        dxc_path: "dxcompiler.dll".into(),
-    };
-
     let global = wgpu_core_remote::global::Global::new(
         "wgpu",
         wgt::InstanceDescriptor {
             backends,
             flags: instance_flags,
-            backend_options: wgt::BackendOptions {
-                gl: wgt::GlBackendOptions {
-                    gles_minor_version: wgt::Gles3MinorVersion::Automatic,
-                    fence_behavior: wgt::GlFenceBehavior::Normal,
-                    debug_fns: wgt::GlDebugFns::Auto,
-                },
-                dx12: wgt::Dx12BackendOptions {
-                    shader_compiler: dx12_shader_compiler,
-                    ..Default::default()
-                },
-                noop: wgt::NoopBackendOptions::default(),
-            },
+            backend_options: wgt::BackendOptions::default(),
             memory_budget_thresholds: wgt::MemoryBudgetThresholds {
                 for_resource_creation: Some(95),
                 for_device_loss: Some(99),
             },
             display: None,
         },
-        Some(build_telemetry_struct()),
+        None,
     );
     let global = Global {
         owner,
@@ -417,133 +374,54 @@ pub extern "C" fn wgpu_server_device_poll(
     global.device_poll(device_id, maintain).unwrap();
 }
 
-#[cfg(target_os = "macos")]
-fn ns_os_version_at_least(
-    lhs: &objc2_foundation::NSOperatingSystemVersion,
-    rhs_mac_version: (isize, isize),
-    rhs_ios_version: (isize, isize),
-    is_mac: bool,
-) -> bool {
-    let rhs = if is_mac {
-        rhs_mac_version
-    } else {
-        rhs_ios_version
-    };
-
-    lhs.majorVersion
-        .cmp(&rhs.0)
-        .then_with(|| lhs.minorVersion.cmp(&rhs.1))
-        .is_ge()
-}
-
-#[allow(unreachable_code)]
-#[allow(unused_variables)]
 fn support_use_shared_texture_in_swap_chain(
     global: &Global,
     self_id: id::AdapterId,
     backend: wgt::Backend,
-    is_hardware: bool,
 ) -> bool {
-    #[cfg(target_os = "windows")]
-    {
-        if backend != wgt::Backend::Dx12 {
-            log::info!(concat!(
-                "WebGPU: disabling SharedTexture swapchain: \n",
-                "wgpu backend is not Dx12"
-            ));
-            return false;
-        }
-        if !is_hardware {
-            log::info!(concat!(
-                "WebGPU: disabling SharedTexture swapchain: \n",
-                "Dx12 backend is not hardware"
-            ));
-            return false;
-        }
-        return true;
+    if backend != wgt::Backend::Vulkan {
+        log::info!(concat!(
+            "WebGPU: disabling SharedTexture swapchain: \n",
+            "wgpu backend is not Vulkan"
+        ));
+        return false;
     }
 
-    #[cfg(target_os = "linux")]
-    {
-        if backend != wgt::Backend::Vulkan {
-            log::info!(concat!(
-                "WebGPU: disabling SharedTexture swapchain: \n",
-                "wgpu backend is not Vulkan"
-            ));
-            return false;
-        }
+    let adapter = global.resolve_adapter_id(self_id);
+    let hal_adapter = unsafe { adapter.as_hal::<wgc::api::Vulkan>() }
+        .expect("Vulkan backend adapter on linux");
 
-        let adapter = global.resolve_adapter_id(self_id);
-        let hal_adapter = unsafe { adapter.as_hal::<wgc::api::Vulkan>() }
-            .expect("Vulkan backend adapter on linux");
+    if !unsupported_dmabuf_extensions(&hal_adapter).is_empty() {
+        return false;
+    }
 
-        if !unsupported_dmabuf_extensions(&hal_adapter).is_empty() {
-            return false;
-        }
-
-        // We need to be able to export the semaphore that gets signalled
-        // when the GPU is done drawing on the ExternalTextureDMABuf.
-        let semaphore_info = vk::PhysicalDeviceExternalSemaphoreInfo::default()
-            .handle_type(vk::ExternalSemaphoreHandleTypeFlags::OPAQUE_FD);
-        let mut semaphore_props = vk::ExternalSemaphoreProperties::default();
-        unsafe {
-            hal_adapter
-                .shared_instance()
-                .raw_instance()
-                .get_physical_device_external_semaphore_properties(
-                    hal_adapter.raw_physical_device(),
-                    &semaphore_info,
-                    &mut semaphore_props,
-                );
-        }
-        if !semaphore_props
-            .external_semaphore_features
-            .contains(vk::ExternalSemaphoreFeatureFlags::EXPORTABLE)
-        {
-            log::info!(
-                "WebGPU: disabling ExternalTexture swapchain: \n\
-                        device can't export opaque file descriptor semaphores"
+    // We need to be able to export the semaphore that gets signalled
+    // when the GPU is done drawing on the ExternalTextureDMABuf.
+    let semaphore_info = vk::PhysicalDeviceExternalSemaphoreInfo::default()
+        .handle_type(vk::ExternalSemaphoreHandleTypeFlags::OPAQUE_FD);
+    let mut semaphore_props = vk::ExternalSemaphoreProperties::default();
+    unsafe {
+        hal_adapter
+            .shared_instance()
+            .raw_instance()
+            .get_physical_device_external_semaphore_properties(
+                hal_adapter.raw_physical_device(),
+                &semaphore_info,
+                &mut semaphore_props,
             );
-            return false;
-        }
-
-        return true;
     }
-
-    #[cfg(target_os = "macos")]
+    if !semaphore_props
+        .external_semaphore_features
+        .contains(vk::ExternalSemaphoreFeatureFlags::EXPORTABLE)
     {
-        use objc2_foundation::NSProcessInfo;
-
-        if backend != wgt::Backend::Metal {
-            log::info!(concat!(
-                "WebGPU: disabling SharedTexture swapchain: \n",
-                "wgpu backend is not Metal"
-            ));
-            return false;
-        }
-        if !is_hardware {
-            log::info!(concat!(
-                "WebGPU: disabling SharedTexture swapchain: \n",
-                "Metal backend is not hardware"
-            ));
-            return false;
-        }
-
-        let version = NSProcessInfo::processInfo().operatingSystemVersion();
-
-        if !ns_os_version_at_least(&version, (10, 14), (12, 0), /* os_is_mac */ true) {
-            log::info!(concat!(
-                "WebGPU: disabling SharedTexture swapchain:\n",
-                "operating system version is not at least 10.14 (macOS) or 12.0 (iOS)\n",
-                "shared event not supported"
-            ));
-            return false;
-        }
-
-        return true;
+        log::info!(
+            "WebGPU: disabling ExternalTexture swapchain: \n\
+                    device can't export opaque file descriptor semaphores"
+        );
+        return false;
     }
 
-    false
+    true
 }
 
 fn create_next_numbered_dir(dir: &std::path::Path) -> std::io::Result<std::path::PathBuf> {
@@ -606,7 +484,6 @@ fn adapter_request_device(
         }
     }
 
-    #[cfg(target_os = "linux")]
     {
         let adapter = global.resolve_adapter_id(self_id);
         let hal_adapter = unsafe { adapter.as_hal::<wgc::api::Vulkan>() }
@@ -1254,33 +1131,6 @@ pub extern "C" fn wgpu_server_texture_view_drop(global: &Global, id: id::Texture
     global.texture_view_remove(id);
 }
 
-#[allow(unused_variables)]
-#[no_mangle]
-#[cfg(target_os = "windows")]
-pub extern "C" fn wgpu_server_get_device_fence_handle(
-    global: &Global,
-    device_id: id::DeviceId,
-) -> *mut core::ffi::c_void {
-    let device = global.resolve_device_id(device_id);
-
-    let dx12_device = unsafe { device.clone().as_hal::<wgc::api::Dx12>() }
-        .expect("D3D12 backend device on windows")
-        .raw_device()
-        .clone();
-
-    let dx12_fence = unsafe { device.fence_as_hal::<wgc::api::Dx12>() }
-        .expect("D3D12 backend fence on windows")
-        .raw_fence()
-        .clone();
-
-    match unsafe {
-        dx12_device.CreateSharedHandle(&dx12_fence, None, Foundation::GENERIC_ALL.0, None)
-    } {
-        Ok(handle) => handle.0,
-        Err(_) => ptr::null_mut(),
-    }
-}
-
 #[derive(Debug, Default)]
 #[repr(C)]
 pub struct DMABufInfo {
@@ -1293,14 +1143,12 @@ pub struct DMABufInfo {
 
 /// Destroys a `VkImage` and its dedicated `VkDeviceMemory` unless ownership has
 /// been handed over with [`ScopedVkImage::release`].
-#[cfg(target_os = "linux")]
 struct ScopedVkImage<'a> {
     device: &'a ash::Device,
     image: vk::Image,
     memory: vk::DeviceMemory,
 }
 
-#[cfg(target_os = "linux")]
 impl<'a> ScopedVkImage<'a> {
     fn new(device: &'a ash::Device, image: vk::Image) -> Self {
         Self {
@@ -1316,7 +1164,6 @@ impl<'a> ScopedVkImage<'a> {
     }
 }
 
-#[cfg(target_os = "linux")]
 impl Drop for ScopedVkImage<'_> {
     fn drop(&mut self) {
         if self.image != vk::Image::null() {
@@ -1335,7 +1182,6 @@ impl Drop for ScopedVkImage<'_> {
 /// Queries the memory requirements of `image` through
 /// `vkGetImageMemoryRequirements2`. The caller always makes a dedicated
 /// allocation, so the dedicated requirements are only reported, never acted on.
-#[cfg(target_os = "linux")]
 unsafe fn dedicated_image_memory_requirements(
     instance: &ash::Instance,
     device: &ash::Device,
@@ -1375,7 +1221,6 @@ unsafe fn dedicated_image_memory_requirements(
 /// `VUID-vkDestroyImage-image-01000` or `VUID-vkFreeMemory-memory-00677` to
 /// wait on.
 #[no_mangle]
-#[cfg(target_os = "linux")]
 pub extern "C" fn wgpu_vkimage_create_with_dma_buf(
     global: &Global,
     device_id: id::DeviceId,
@@ -1396,7 +1241,6 @@ pub extern "C" fn wgpu_vkimage_create_with_dma_buf(
     }
 }
 
-#[cfg(target_os = "linux")]
 fn create_dma_buf(
     global: &Global,
     device_id: id::DeviceId,
@@ -1636,36 +1480,7 @@ fn create_dma_buf(
     }
 }
 
-/// The caller assumes responsibility for one reference to the returned shared
-/// event, and must release it when no longer required.
-#[no_mangle]
-#[allow(unreachable_code)]
-#[allow(unused_variables)]
-pub extern "C" fn wgpu_server_get_device_fence_metal_shared_event(
-    global: &Global,
-    device_id: id::DeviceId,
-) -> *mut c_void {
-    #[cfg(target_os = "macos")]
-    {
-        use objc2::Message as _;
-
-        let device = global.resolve_device_id(device_id);
-        let shared_event = unsafe { device.fence_as_hal::<wgc::api::Metal>() }
-            .map(|fence| fence.raw_shared_event().unwrap().retain());
-        let shared_event = match shared_event {
-            Some(shared_event) => shared_event,
-            None => {
-                return ptr::null_mut();
-            }
-        };
-        return objc2::rc::Retained::into_raw(shared_event).cast();
-    }
-
-    ptr::null_mut()
-}
-
 extern "C" {
-    #[allow(dead_code)]
     fn gfx_critical_note(msg: *const c_char);
     fn wgpu_server_use_shared_texture_for_swap_chain(
         parent: WebGPUParentPtr,
@@ -1675,7 +1490,6 @@ extern "C" {
         parent: WebGPUParentPtr,
         swap_chain_id: SwapChainId,
     );
-    #[allow(dead_code)]
     fn wgpu_server_ensure_shared_texture_for_swap_chain(
         parent: WebGPUParentPtr,
         swap_chain_id: SwapChainId,
@@ -1696,22 +1510,12 @@ extern "C" {
         format: wgt::TextureFormat,
         usage: wgt::TextureUsages,
     );
-    #[cfg(target_os = "windows")]
-    fn wgpu_server_get_shared_texture_handle(
-        parent: WebGPUParentPtr,
-        id: id::TextureId,
-    ) -> *mut core::ffi::c_void;
-    #[cfg(target_os = "linux")]
     fn wgpu_server_get_dma_buf_info(parent: WebGPUParentPtr, id: id::TextureId) -> DMABufInfo;
-    #[cfg(target_os = "linux")]
     fn wgpu_server_get_dma_buf_fd(parent: WebGPUParentPtr, id: id::TextureId) -> i32;
-    #[cfg(target_os = "linux")]
     fn wgpu_server_get_linux_dmabuf_modifiers(
         modifiers: *mut *const u64,
         modifier_count: *mut u32,
     ) -> bool;
-    #[cfg(target_os = "macos")]
-    fn wgpu_server_get_external_io_surface_id(parent: WebGPUParentPtr, id: id::TextureId) -> u32;
     fn wgpu_server_remove_shared_texture(parent: WebGPUParentPtr, id: id::TextureId);
     fn wgpu_parent_is_external_texture_enabled() -> bool;
     fn wgpu_parent_external_texture_source_get_external_texture_descriptor<'a>(
@@ -1781,8 +1585,6 @@ extern "C" {
         txn_type: crate::RemoteTextureTxnType,
         txn_id: crate::RemoteTextureTxnId,
     );
-    #[cfg(target_os = "windows")]
-    fn wgpu_parent_get_compositor_device_luid(out_luid: *mut crate::FfiLUID) -> bool;
     fn wgpu_parent_post_request_device(parent: WebGPUParentPtr, device_id: id::DeviceId);
     fn wgpu_parent_build_buffer_map_closure(
         parent: WebGPUParentPtr,
@@ -1803,7 +1605,6 @@ extern "C" {
     fn wgpu_texture_format_is_valid_for_webidl(format: *const nsCString) -> bool;
 }
 
-#[cfg(target_os = "linux")]
 pub unsafe fn is_dmabuf_supported(
     instance: &ash::Instance,
     physical_device: vk::PhysicalDevice,
@@ -1859,7 +1660,6 @@ pub unsafe fn is_dmabuf_supported(
         )
 }
 
-#[cfg(target_os = "linux")]
 pub fn select_memory_type(
     props: &vk::PhysicalDeviceMemoryProperties,
     flags: vk::MemoryPropertyFlags,
@@ -1882,92 +1682,6 @@ pub fn select_memory_type(
 }
 
 impl Global {
-    /// Import a D3D texture (`ID3D11Resource`) shared handle to a wgpu texture.
-    ///
-    /// Three outcomes are possible:
-    /// - The texture is imported successfully. Return value is `None`.
-    /// - The import fails before the call to `create_texture_from_hal`.
-    ///   Return value is `Some`, containing the provided `ScopeGuard`,
-    ///   which should populate the texture as invalid.
-    /// - The import failed within the call to `create_texture_from_hal`.
-    ///   In this case `create_texture_from_hal` populates an invalid
-    ///   texture. The `ScopeGuard` is defused and the return value is
-    ///   `None`.
-    ///
-    /// This function only supports plain 2D color textures. Multisampled,
-    /// depth/stencil, layered, mipmapped, and volume textures are not
-    /// supported.
-    #[cfg(target_os = "windows")]
-    fn create_texture_with_imported_d3d11_resource<'a, F: FnOnce(()) + 'a>(
-        &self,
-        device_id: id::DeviceId,
-        texture_id: id::TextureId,
-        desc: &TextureDescriptor,
-        handle: *mut core::ffi::c_void,
-        guard: ScopeGuard<(), F>,
-    ) -> Option<ScopeGuard<(), F>> {
-        assert!(desc.dimension == wgt::TextureDimension::D2);
-        assert!(desc.sample_count == 1);
-        assert!(desc.size.depth_or_array_layers == 1);
-        assert!(desc.mip_level_count == 1);
-
-        let device = self.resolve_device_id(device_id);
-        let dx12_device = unsafe { device.as_hal::<wgc::api::Dx12>() }
-            .expect("D3D12 backend device on windows")
-            .raw_device()
-            .clone();
-        let mut resource: Option<Direct3D12::ID3D12Resource> = None;
-        let res =
-            unsafe { dx12_device.OpenSharedHandle(Foundation::HANDLE(handle), &mut resource) };
-        if res.is_err() || resource.is_none() {
-            let msg = c"Failed to open shared handle";
-            unsafe {
-                gfx_critical_note(msg.as_ptr());
-            }
-            return Some(guard);
-        }
-
-        let hal_texture = unsafe {
-            <wgh::api::Dx12 as wgh::Api>::Device::texture_from_raw(
-                resource.unwrap(),
-                desc.format,
-                wgt::TextureDimension::D2,
-                desc.size,
-                1,
-                1,
-                None,
-            )
-        };
-
-        // `create_texture_from_hal` populates an invalid texture on failure, so
-        // defuse the guard now.
-        ScopeGuard::into_inner(guard);
-
-        let (_, error) = unsafe {
-            self.create_texture_from_hal(
-                Box::new(hal_texture),
-                device_id,
-                &desc,
-                wgt::TextureUses::UNINITIALIZED,
-                texture_id,
-                // NOTE: For swapchain textures (but not external textures), we want `false`,
-                // but we can't yet, because upstream's API isn't quite right yet.
-                /* cleared */
-                true,
-            )
-        };
-        if let Some(err) = error {
-            let msg = CString::new(format!("create_texture_from_hal() failed: {:?}", err)).unwrap();
-            unsafe {
-                gfx_critical_note(msg.as_ptr());
-            }
-            // Texture was already populated as invalid.
-        }
-
-        None
-    }
-
-    #[cfg(target_os = "linux")]
     fn create_texture_with_imported_dmabuf<'a, F: FnOnce(()) + 'a>(
         &self,
         device_id: id::DeviceId,
@@ -2264,60 +1978,7 @@ impl Global {
             return Some(guard);
         }
 
-        // TODO: Use `cfg_select!` when we adopt Rust 1.95+.
-
-        #[cfg(target_os = "windows")]
-        {
-            let handle = unsafe { wgpu_server_get_shared_texture_handle(self.owner, texture_id) };
-            if handle.is_null() {
-                let msg = c"Failed to get shared texture handle";
-                unsafe {
-                    gfx_critical_note(msg.as_ptr());
-                }
-                return Some(guard);
-            }
-
-            self.create_texture_with_imported_d3d11_resource(
-                device_id, texture_id, &desc, handle, guard,
-            )
-        }
-
-        #[cfg(target_os = "linux")]
-        {
-            self.create_texture_with_imported_dmabuf(device_id, texture_id, &desc, guard)
-        }
-
-        #[cfg(target_os = "macos")]
-        {
-            let io_surface_id =
-                unsafe { wgpu_server_get_external_io_surface_id(self.owner, texture_id) };
-            if io_surface_id == 0 {
-                let msg = c"Failed to get io surface id";
-                unsafe {
-                    gfx_critical_note(msg.as_ptr());
-                }
-                return Some(guard);
-            }
-
-            self.create_texture_with_imported_iosurface(
-                device_id,
-                texture_id,
-                &desc,
-                io_surface_id,
-                0,
-                guard,
-            )
-        }
-
-        #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
-        {
-            unreachable!()
-        }
-
-        // Our return value comes directly from whichever `create_texture_with_imported_*` we
-        // called, and is `None`, if the texture was created (either successfully or as an
-        // invalid texture), or is `Some`, containing a `ScopeGuard` that will populate an
-        // invalid texture, if there was an error.
+        self.create_texture_with_imported_dmabuf(device_id, texture_id, &desc, guard)
     }
 
     fn device_action(
@@ -2381,7 +2042,6 @@ impl Global {
                     }
                 }
             }
-            #[allow(unused_variables)]
             DeviceAction::CreateTexture(id, desc, swap_chain_id) => {
                 let desc = if let Some(swap_chain_id) = swap_chain_id {
                     // This should have been checked on the content timeline.
@@ -2804,122 +2464,67 @@ unsafe fn process_message(
 
     match message {
         Message::RequestAdapter { adapter_id, desc } => {
-            let mut result = None;
-
-            // Prefer to use the dx12 backend, if one exists, and use the same DXGI adapter as WebRender.
-            // If wgpu uses a different adapter than WebRender, textures created by
-            // webgpu::SharedTexture do not work with wgpu.
-            #[cfg(target_os = "windows")]
-            {
-                let mut adapter_luid = crate::FfiLUID {
-                    low_part: 0,
-                    high_part: 0,
-                };
-                if wgpu_parent_get_compositor_device_luid(&mut adapter_luid)
-                    && !desc.force_fallback_adapter
-                {
-                    // We can't unwrap here since instance creation could have failed.
-                    if let Some(instance) = global.instance().as_hal::<wgc::api::Dx12>() {
-                        for adapter in instance.enumerate_adapters(None) {
-                            let raw_adapter = adapter.adapter.raw_adapter();
-                            let desc = unsafe { raw_adapter.GetDesc() };
-                            if let Ok(desc) = desc {
-                                if desc.AdapterLuid.LowPart == adapter_luid.low_part
-                                    && desc.AdapterLuid.HighPart == adapter_luid.high_part
-                                {
-                                    global.create_adapter_from_hal(
-                                        wgh::DynExposedAdapter::from(adapter),
-                                        adapter_id,
-                                    );
-                                    result = Some(true);
-                                    break;
-                                }
-                            }
-                        }
-                        if result.is_none() {
-                            log::error!(concat!(
-                                "Failed to find D3D12 adapter with the same LUID ",
-                                "that the compositor is using!"
-                            ));
-                            result = Some(false);
-                        }
-                    }
-                }
-            }
-
-            if result.is_none() {
-                let created = match global.request_adapter(
-                    &desc,
-                    false,
-                    wgt::Backends::PRIMARY,
-                    adapter_id,
-                ) {
-                    Ok(_) => true,
-                    Err(e) => {
-                        log::warn!("{e}");
-                        false
-                    }
-                };
-                result = Some(created);
-            }
-
-            let response = if result.unwrap() {
-                let wgt::AdapterInfo {
-                    name,
-                    vendor,
-                    device,
-                    device_type,
-                    driver,
-                    driver_info,
-                    backend,
-                    transient_saves_memory: _,
-                    device_pci_bus_id: _,
-                    subgroup_min_size,
-                    subgroup_max_size,
-                    limit_bucket: _,
-                } = global.adapter_get_info(adapter_id);
-
-                let is_hardware = match device_type {
-                    wgt::DeviceType::IntegratedGpu | wgt::DeviceType::DiscreteGpu => true,
-                    _ => false,
-                };
-
-                if static_prefs::pref!("dom.webgpu.testing.assert-hardware-adapter")
-                    && !desc.force_fallback_adapter
-                {
-                    assert!(
-                        is_hardware,
-                        "Expected a hardware gpu adapter, got {:?}",
-                        device_type
-                    );
-                }
-
-                let support_use_shared_texture_in_swap_chain =
-                    support_use_shared_texture_in_swap_chain(
-                        global,
-                        adapter_id,
+            let response = match global.request_adapter(
+                &desc,
+                false,
+                wgt::Backends::PRIMARY,
+                adapter_id,
+            ) {
+                Ok(_) => {
+                    let wgt::AdapterInfo {
+                        name,
+                        vendor,
+                        device,
+                        device_type,
+                        driver,
+                        driver_info,
                         backend,
-                        is_hardware,
-                    );
+                        transient_saves_memory: _,
+                        device_pci_bus_id: _,
+                        subgroup_min_size,
+                        subgroup_max_size,
+                        limit_bucket: _,
+                    } = global.adapter_get_info(adapter_id);
 
-                let info = AdapterInformation {
-                    id: adapter_id,
-                    limits: restrict_limits(global.adapter_limits(adapter_id)),
-                    features: global.adapter_features(adapter_id).features_webgpu,
-                    name: Cow::Owned(name),
-                    vendor,
-                    device,
-                    device_type,
-                    driver: Cow::Owned(driver),
-                    driver_info: Cow::Owned(driver_info),
-                    backend,
-                    support_use_shared_texture_in_swap_chain,
-                    subgroup_min_size,
-                    subgroup_max_size,
-                };
-                Some(info)
-            } else {
-                None
+                    let is_hardware = match device_type {
+                        wgt::DeviceType::IntegratedGpu | wgt::DeviceType::DiscreteGpu => true,
+                        _ => false,
+                    };
+
+                    if static_prefs::pref!("dom.webgpu.testing.assert-hardware-adapter")
+                        && !desc.force_fallback_adapter
+                    {
+                        assert!(
+                            is_hardware,
+                            "Expected a hardware gpu adapter, got {:?}",
+                            device_type
+                        );
+                    }
+
+                    let support_use_shared_texture_in_swap_chain =
+                        support_use_shared_texture_in_swap_chain(global, adapter_id, backend);
+
+                    let info = AdapterInformation {
+                        id: adapter_id,
+                        limits: restrict_limits(global.adapter_limits(adapter_id)),
+                        features: global.adapter_features(adapter_id).features_webgpu,
+                        name: Cow::Owned(name),
+                        vendor,
+                        device,
+                        device_type,
+                        driver: Cow::Owned(driver),
+                        driver_info: Cow::Owned(driver_info),
+                        backend,
+                        support_use_shared_texture_in_swap_chain,
+                        subgroup_min_size,
+                        subgroup_max_size,
+                    };
+                    Some(info)
+                }
+                Err(e) => {
+                    log::warn!("{e}");
+                    None
+                }
             };
 
             *response_byte_buf =
@@ -3310,8 +2915,7 @@ pub unsafe extern "C" fn wgpu_server_queue_write_texture(
     }
 }
 
-/// A raw `VkSemaphore`, or 0 for null. Defined on all platforms so that
-/// `wgpu_server_queue_submit` keeps a single signature.
+/// A raw `VkSemaphore`, or 0 for null.
 #[repr(transparent)]
 #[derive(Clone, Copy)]
 pub struct VkSemaphoreHandle(pub u64);
@@ -3321,7 +2925,6 @@ pub struct VkSemaphoreHandle(pub u64);
 /// the submission they belong to has been attempted. The actual
 /// `vkDestroySemaphore` calls happen later, from an `on_submitted_work_done`
 /// closure.
-#[cfg(target_os = "linux")]
 fn enqueue_signal_semaphores_destruction(
     queue: &Arc<wgc::device::queue::Queue>,
     device: Arc<wgc::device::Device>,
@@ -3385,7 +2988,6 @@ pub unsafe extern "C" fn wgpu_server_queue_submit(
     let submission_index_opt =
         global.queue_submit(queue_id, unsafe { command_buffer_ids.as_slice() });
 
-    #[cfg(target_os = "linux")]
     {
         use wgc::resource::ParentDevice as _;
 
@@ -3395,8 +2997,6 @@ pub unsafe extern "C" fn wgpu_server_queue_submit(
             signal_semaphores.as_slice()
         });
     }
-    #[cfg(not(target_os = "linux"))]
-    let _ = signal_semaphores;
 
     // NOTE: `0` means "no index to follow up with".
     submission_index_opt.unwrap_or(0)
@@ -3414,7 +3014,6 @@ pub struct SubmittedWorkDoneClosure {
 /// Ownership of the semaphore itself stays here: `wgpu_server_queue_submit`
 /// destroys it once the submission it signals has completed.
 #[no_mangle]
-#[cfg(target_os = "linux")]
 pub extern "C" fn wgpu_vksemaphore_create_signal_semaphore(
     global: &Global,
     queue_id: id::QueueId,
@@ -3475,248 +3074,4 @@ pub extern "C" fn wgpu_vksemaphore_create_signal_semaphore(
 #[no_mangle]
 pub extern "C" fn wgpu_server_buffer_drop(global: &Global, self_id: id::BufferId) {
     global.buffer_remove(self_id);
-}
-
-/// Imports a Direct3D texture from a shared handle.
-#[cfg(target_os = "windows")]
-#[no_mangle]
-#[allow(unsafe_op_in_unsafe_fn)]
-pub unsafe extern "C" fn wgpu_server_device_import_texture_from_d3d11_resource(
-    global: &Global,
-    device_id: id::DeviceId,
-    id_in: id::TextureId,
-    desc: &FfiTextureDescriptor,
-    handle: *mut core::ffi::c_void,
-) {
-    let desc = desc.to_wgpu();
-
-    global.create_texture_with_imported_d3d11_resource(
-        device_id,
-        id_in,
-        &desc,
-        handle,
-        guard((), |_| {
-            global.create_texture_error(device_id, id_in, &desc);
-        }),
-    );
-}
-
-/// Imports a fence from a shared handle and queues a GPU-side wait on the
-/// specified queue for the fence to reach a specific value.
-#[cfg(target_os = "windows")]
-#[no_mangle]
-#[allow(unsafe_op_in_unsafe_fn)]
-pub unsafe extern "C" fn wgpu_server_device_wait_fence_from_shared_handle(
-    global: &Global,
-    queue_id: id::QueueId,
-    fence_handle: *mut core::ffi::c_void,
-    fence_value: u64,
-) -> bool {
-    use wgc::resource::ParentDevice as _;
-
-    let queue = global.resolve_queue_id(queue_id);
-    let device = queue.device().clone();
-
-    let hal_device =
-        unsafe { device.as_hal::<wgc::api::Dx12>() }.expect("D3D12 backend device on windows");
-    let hal_queue =
-        unsafe { queue.as_hal::<wgc::api::Dx12>() }.expect("D3D12 backend queue on windows");
-
-    let mut fence: Option<Direct3D12::ID3D12Fence> = None;
-    let res = hal_device
-        .raw_device()
-        .OpenSharedHandle(Foundation::HANDLE(fence_handle), &mut fence);
-    let fence = match (res, fence) {
-        (Ok(_), Some(fence)) => fence,
-        _ => return false,
-    };
-
-    let res = hal_queue.as_raw().Wait(&fence, fence_value);
-    res.is_ok()
-}
-
-#[cfg(target_os = "macos")]
-mod macos {
-    use std::ffi::CString;
-
-    use super::{emit_critical_invalid_note, gfx_critical_note, Global};
-    use crate::FfiTextureDescriptor;
-
-    use objc2::{rc::autoreleasepool, runtime::ProtocolObject};
-    use objc2_foundation::NSString;
-    use objc2_io_surface::IOSurfaceRef;
-    use objc2_metal::{
-        MTLDevice as _, MTLPixelFormat, MTLResource, MTLStorageMode, MTLTextureDescriptor,
-        MTLTextureType, MTLTextureUsage,
-    };
-    use scopeguard::{guard, ScopeGuard};
-    use wgpu_core_remote_types::{id, TextureDescriptor};
-
-    /// Imports a Metal texture from the specified plane of an IOSurface.
-    ///
-    /// This is used for external textures.
-    #[no_mangle]
-    #[allow(unsafe_op_in_unsafe_fn)]
-    pub unsafe extern "C" fn wgpu_server_device_import_texture_from_iosurface(
-        global: &Global,
-        device_id: id::DeviceId,
-        id_in: id::TextureId,
-        desc: &FfiTextureDescriptor,
-        io_surface_id: u32,
-        plane: usize,
-    ) {
-        let desc = desc.to_wgpu();
-
-        global.create_texture_with_imported_iosurface(
-            device_id,
-            id_in,
-            &desc,
-            io_surface_id,
-            plane,
-            guard((), |_| {
-                global.create_texture_error(device_id, id_in, &desc);
-            }),
-        );
-    }
-
-    impl super::Global {
-        /// Import an `IOSurface` as a `wgpu` texture.
-        ///
-        /// Three outcomes are possible:
-        /// - The texture is imported successfully. Return value is `None`.
-        /// - The import fails before the call to `create_texture_from_hal`.
-        ///   Return value is `Some`, containing the provided `ScopeGuard`,
-        ///   which should populate the texture as invalid.
-        /// - The import failed within the call to `create_texture_from_hal`.
-        ///   In this case `create_texture_from_hal` populates an invalid
-        ///   texture. The `ScopeGuard` is defused and the return value is
-        ///   `None`.
-        ///
-        /// This function only supports plain 2D color textures. Multisampled,
-        /// depth/stencil, layered, mipmapped, and volume textures are not
-        /// supported.
-        ///
-        /// This function also only handles a basic set of color formats.
-        pub(super) fn create_texture_with_imported_iosurface<'a, F: FnOnce(()) + 'a>(
-            &self,
-            device_id: id::DeviceId,
-            texture_id: id::TextureId,
-            desc: &'a TextureDescriptor,
-            io_surface_id: u32,
-            plane: usize,
-            guard: ScopeGuard<(), F>,
-        ) -> Option<ScopeGuard<(), F>> {
-            let Some(io_surface) = IOSurfaceRef::lookup(io_surface_id) else {
-                emit_critical_invalid_note("IOSurface");
-                return Some(guard);
-            };
-
-            assert!(desc.dimension == wgt::TextureDimension::D2);
-            assert!(desc.sample_count == 1);
-            assert!(desc.size.depth_or_array_layers == 1);
-            assert!(desc.mip_level_count == 1);
-
-            let raw_texture = unsafe {
-                let device = self.resolve_device_id(device_id);
-                let Some(hal_device) = device.as_hal::<wgc::api::Metal>() else {
-                    emit_critical_invalid_note("metal device");
-                    return Some(guard);
-                };
-
-                let device = hal_device.raw_device();
-
-                let texture = autoreleasepool(|_| {
-                    use wgt::TextureUsages as Tu;
-
-                    let descriptor = MTLTextureDescriptor::new();
-
-                    let format = match desc.format {
-                        wgt::TextureFormat::Rgba8Unorm => MTLPixelFormat::RGBA8Unorm,
-                        wgt::TextureFormat::Bgra8Unorm => MTLPixelFormat::BGRA8Unorm,
-                        wgt::TextureFormat::R8Unorm => MTLPixelFormat::R8Unorm,
-                        wgt::TextureFormat::Rg8Unorm => MTLPixelFormat::RG8Unorm,
-                        wgt::TextureFormat::R16Unorm => MTLPixelFormat::R16Unorm,
-                        wgt::TextureFormat::Rg16Unorm => MTLPixelFormat::RG16Unorm,
-                        _ => unimplemented!(),
-                    };
-
-                    let mut usage = MTLTextureUsage::Unknown;
-                    usage.set(
-                        MTLTextureUsage::RenderTarget,
-                        desc.usage.intersects(Tu::RENDER_ATTACHMENT),
-                    );
-                    usage.set(
-                        MTLTextureUsage::ShaderRead,
-                        desc.usage
-                            .intersects(Tu::TEXTURE_BINDING | Tu::STORAGE_BINDING),
-                    );
-                    usage.set(
-                        MTLTextureUsage::ShaderWrite,
-                        desc.usage.intersects(Tu::STORAGE_BINDING),
-                    );
-
-                    descriptor.setWidth(desc.size.width as usize);
-                    descriptor.setHeight(desc.size.height as usize);
-                    descriptor.setPixelFormat(format);
-                    descriptor.setUsage(usage);
-                    descriptor.setStorageMode(MTLStorageMode::Private);
-
-                    device.newTextureWithDescriptor_iosurface_plane(&descriptor, &io_surface, plane)
-                });
-
-                let Some(texture) = texture else {
-                    let msg = c"Failed to create MTLTexture from imported IOSurface";
-                    gfx_critical_note(msg.as_ptr());
-                    return Some(guard);
-                };
-
-                texture
-            };
-
-            if let Some(ref label) = desc.label {
-                ProtocolObject::<dyn MTLResource>::from_ref(&*raw_texture)
-                    .setLabel(Some(&NSString::from_str(label)));
-            }
-
-            let hal_texture = unsafe {
-                <wgh::api::Metal as wgh::Api>::Device::texture_from_raw(
-                    raw_texture,
-                    desc.format,
-                    MTLTextureType::Type2D,
-                    1,
-                    1,
-                    wgh::CopyExtent::map_extent_to_copy_size(&desc.size, desc.dimension),
-                    None,
-                )
-            };
-
-            // `create_texture_from_hal` populates an invalid texture on failure, so
-            // defuse the guard now.
-            ScopeGuard::into_inner(guard);
-
-            let (_, error) = unsafe {
-                self.create_texture_from_hal(
-                    Box::new(hal_texture),
-                    device_id,
-                    &desc,
-                    wgt::TextureUses::UNINITIALIZED,
-                    texture_id,
-                    // NOTE: For swapchain textures (but not external textures), we want `false`,
-                    // but we can't yet, because upstream's API isn't quite right yet.
-                    /* cleared */
-                    true,
-                )
-            };
-            if let Some(err) = error {
-                let msg =
-                    CString::new(format!("create_texture_from_hal() failed: {:?}", err)).unwrap();
-                unsafe {
-                    gfx_critical_note(msg.as_ptr());
-                }
-                // Texture was already populated as invalid.
-            }
-
-            None
-        }
-    }
 }

@@ -228,10 +228,7 @@ export class UrlbarQueryContext {
         return this._getShowSearchSuggestionsFirst(
           "showSearchSuggestionsFirst"
         );
-      case "smartbar":
-        return this._getShowSearchSuggestionsFirst(
-          "smartbar.showSearchSuggestionsFirst"
-        );
+
       default:
         return true;
     }

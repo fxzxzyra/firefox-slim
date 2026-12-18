@@ -84,11 +84,7 @@ sctp_sha1_final(unsigned char *digest, struct sctp_sha1_context *ctx)
 #else
 
 #include <string.h>
-#if defined(_WIN32) && defined(__Userspace__)
-#include <winsock2.h>
-#elif !(defined(_WIN32) && !defined(__Userspace__))
 #include <arpa/inet.h>
-#endif
 
 #define F1(B,C,D) (((B & C) | ((~B) & D)))	/* 0  <= t <= 19 */
 #define F2(B,C,D) (B ^ C ^ D)	/* 20 <= t <= 39 */

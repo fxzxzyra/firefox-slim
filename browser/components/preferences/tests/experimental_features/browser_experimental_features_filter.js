@@ -6,8 +6,8 @@
 const AVAILABLE = "available";
 const BLOCKED = "blocked";
 
-const AI_FEATURES_ENABLED_PREF = "browser.ai.control.default";
-const AI_TARGETING = `'${AI_FEATURES_ENABLED_PREF}'|preferenceValue == '${AVAILABLE}'`;
+const TARGETING_PREF = "test.labs.targeting-state";
+const PREF_TARGETING = `'${TARGETING_PREF}'|preferenceValue == '${AVAILABLE}'`;
 
 // This test verifies that searching filters the features to just that subset that
 // contains the search terms.
@@ -194,7 +194,7 @@ add_task(async function testFilterFeatures() {
 });
 
 add_task(async function testUpdateTriggersRerender() {
-  Services.prefs.setStringPref(AI_FEATURES_ENABLED_PREF, AVAILABLE);
+  Services.prefs.setStringPref(TARGETING_PREF, AVAILABLE);
 
   const recipes = [
     {
@@ -205,7 +205,7 @@ add_task(async function testUpdateTriggersRerender() {
     {
       ...DEFAULT_LABS_RECIPES[1],
       slug: "requires-pref",
-      targeting: AI_TARGETING,
+      targeting: PREF_TARGETING,
     },
   ];
 
@@ -234,9 +234,10 @@ add_task(async function testUpdateTriggersRerender() {
   );
 
   {
-    info("Disabling AI features pref");
+    info("Changing the targeting preference");
     const promise = promiseRecipesUpdated();
-    Services.prefs.setStringPref(AI_FEATURES_ENABLED_PREF, BLOCKED);
+    Services.prefs.setStringPref(TARGETING_PREF, BLOCKED);
+    await ExperimentAPI._rsLoader.updateRecipes("test-targeting-change");
     await promise;
   }
 
@@ -252,9 +253,10 @@ add_task(async function testUpdateTriggersRerender() {
   );
 
   {
-    info("Re-enabling AI features pref");
+    info("Restoring the targeting preference");
     const promise = promiseRecipesUpdated();
-    Services.prefs.setStringPref(AI_FEATURES_ENABLED_PREF, AVAILABLE);
+    Services.prefs.setStringPref(TARGETING_PREF, AVAILABLE);
+    await ExperimentAPI._rsLoader.updateRecipes("test-targeting-change");
     await promise;
   }
 
@@ -272,7 +274,7 @@ add_task(async function testUpdateTriggersRerender() {
 
   await cleanup();
 
-  Services.prefs.clearUserPref(AI_FEATURES_ENABLED_PREF);
+  Services.prefs.clearUserPref(TARGETING_PREF);
 });
 
 async function promiseRecipesUpdated() {

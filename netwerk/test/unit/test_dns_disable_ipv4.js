@@ -24,7 +24,7 @@ add_task(async function test_none() {
       "example.org",
       Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
       Ci.nsIDNSService.RESOLVE_DISABLE_IPV4,
-      null, // resolverInfo
+      -1, // port
       listener,
       null,
       defaultOriginAttributes
@@ -40,7 +40,7 @@ add_task(async function test_none() {
 });
 
 add_task(async function test_some() {
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
   gOverride.addIPOverride("example.com", "1.1.1.1");
   gOverride.addIPOverride("example.org", "::1:2:3");
   let [, inRecord] = await new Promise(resolve => {
@@ -55,7 +55,7 @@ add_task(async function test_some() {
       "example.org",
       Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
       Ci.nsIDNSService.RESOLVE_DISABLE_IPV4,
-      null, // resolverInfo
+      -1, // port
       listener,
       null,
       defaultOriginAttributes

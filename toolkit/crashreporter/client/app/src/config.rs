@@ -14,73 +14,55 @@ use once_cell::sync::Lazy;
 
 #[cfg(test)]
 pub mod test {
-    cfg_if::cfg_if! {
-        if #[cfg(target_os = "linux")] {
-            use crate::std::{mock, env, fs::MockFS, fs::MockFiles};
+    use crate::std::{env, mock};
 
-            fn cfg_get_data_dir_root() -> crate::std::path::PathBuf {
-                let cfg = super::Config::new();
-                cfg.get_data_dir_root("vendor").unwrap()
-            }
+    fn config() -> super::Config {
+        super::Config::new()
+    }
 
-            #[test]
-            fn data_dir_root_xdg_default() {
-                mock::builder()
-                    .set(env::MockHomeDir, "home_dir".into())
-                    .run(|| {
-                        let path = cfg_get_data_dir_root();
-                        assert_eq!(path, crate::std::path::PathBuf::from("home_dir/.config/vendor"));
-                     });
-            }
+    #[test]
+    fn data_dir_root_xdg_default() {
+        mock::builder()
+            .set(env::MockEnv("HOME".into()), "/home/user".into())
+            .run(|| {
+                assert_eq!(config().get_data_dir_root("vendor").unwrap(),
+                    crate::std::path::PathBuf::from("/home/user/.local/share"));
+            });
+    }
 
-            #[test]
-            fn data_dir_root_xdg_home() {
-                mock::builder()
-                    .set(env::MockHomeDir, "home_dir".into())
-                    .set(env::MockEnv("XDG_CONFIG_HOME".into()), "home_dir/xdg/config".into())
-                    .run(|| {
-                        let path = cfg_get_data_dir_root();
-                        assert_eq!(path, crate::std::path::PathBuf::from("home_dir/xdg/config/vendor"));
-                    });
-            }
+    #[test]
+    fn data_dir_root_xdg_home() {
+        mock::builder()
+            .set(env::MockEnv("HOME".into()), "/home/user".into())
+            .set(env::MockEnv("XDG_DATA_HOME".into()), "/data".into())
+            .run(|| {
+                assert_eq!(config().get_data_dir_root("vendor").unwrap(),
+                    crate::std::path::PathBuf::from("/data"));
+            });
+    }
 
-            #[test]
-            fn data_dir_root_legacy_force() {
-                mock::builder()
-                    .set(env::MockHomeDir, "home_dir".into())
-                    .set(env::MockEnv("MOZ_LEGACY_HOME".into()), "1".into())
-                    .run(|| {
-                        let path = cfg_get_data_dir_root();
-                        assert_eq!(path, crate::std::path::PathBuf::from("home_dir/.vendor"));
-                    });
-            }
+    #[test]
+    fn data_dir_root_relative_xdg_ignored() {
+        mock::builder()
+            .set(env::MockEnv("HOME".into()), "/home/user".into())
+            .set(env::MockEnv("XDG_DATA_HOME".into()), "relative".into())
+            .run(|| {
+                assert_eq!(config().get_data_dir_root("vendor").unwrap(),
+                    crate::std::path::PathBuf::from("/home/user/.local/share"));
+            });
+    }
 
-            #[test]
-            fn data_dir_root_legacy_existing() {
-                let mock_files = MockFiles::new();
-                mock_files.add_dir("home_dir").add_dir("home_dir/.vendor");
-
-                mock::builder()
-                    .set(env::MockHomeDir, "home_dir".into())
-                    .set(MockFS, mock_files.clone())
-                    .run(|| {
-                        let path = cfg_get_data_dir_root();
-                        assert_eq!(path, crate::std::path::PathBuf::from("home_dir/.vendor"));
-                    });
-            }
-        }
+    #[test]
+    fn data_dir_root_missing_home() {
+        mock::builder().run(|| {
+            assert!(config().get_data_dir_root("vendor").is_err());
+        });
     }
 
     #[test]
     fn restart_command_no_extra() {
         let extra = serde_json::from_str("{}").unwrap();
         assert!(!super::Config::should_suppress_restart(&extra));
-    }
-
-    #[test]
-    fn restart_command_wer() {
-        let extra = serde_json::from_str(r#"{"WindowsErrorReporting": "1"}"#).unwrap();
-        assert!(super::Config::should_suppress_restart(&extra));
     }
 
     #[test]
@@ -191,10 +173,7 @@ impl Config {
 
         self.update_log_file();
 
-        // Only support `MOZ_APP_LAUNCHER` on linux and macos.
-        if cfg!(not(target_os = "windows")) {
-            self.restart_command = std::env::var_os("MOZ_APP_LAUNCHER");
-        }
+        self.restart_command = std::env::var_os("MOZ_APP_LAUNCHER");
 
         if self.restart_command.is_none() {
             self.restart_command =
@@ -290,12 +269,10 @@ impl Config {
         Ok(extra)
     }
 
-    // Clear the restart command if the browser was already shutting down or if WER handled the
-    // crash. This prevents restarting the program. See bugs 1872920 and 2012347.
+    // Do not restart a browser that was shutting down, except for an intentional restart.
     fn should_suppress_restart(extra: &serde_json::Value) -> bool {
-        extra.get("WindowsErrorReporting").is_some()
-            || (extra.get("ShutdownProgress").is_some()
-                && extra.get("ShutdownReason").and_then(|v| v.as_str()) != Some("AppRestart"))
+        extra.get("ShutdownProgress").is_some()
+            && extra.get("ShutdownReason").and_then(|v| v.as_str()) != Some("AppRestart")
     }
 
     /// Load the profile directory from the extra file information.
@@ -471,175 +448,68 @@ impl Config {
     }
 
     #[cfg(all(target_os = "linux", any(not(mock), test)))]
-    fn get_data_dir_root(&self, vendor: &str) -> anyhow::Result<PathBuf> {
-        // home_dir is deprecated due to incorrect behavior on windows, but we only use it on linux
-        #[allow(deprecated)]
-        let home_dir = std::env::home_dir();
+    fn get_data_dir_root(&self, _vendor: &str) -> anyhow::Result<PathBuf> {
+        let data_path = std::env::var_os("XDG_DATA_HOME")
+            .map(std::path::PathBuf::from)
+            .filter(|path| path.is_absolute())
+            .or_else(|| {
+                std::env::var_os("HOME").map(|home| {
+                    std::path::PathBuf::from(home).join(".local/share")
+                })
+            })
+            .with_context(|| self.string("crashreporter-error-no-home-dir"))?;
+        Ok(data_path.into())
+    }
 
-        let legacy_data = home_dir
-            .clone()
-            .map(|h| h.join(format!(".{}", vendor.to_lowercase())));
-        let data_path = if std::env::var_os("MOZ_LEGACY_HOME").is_some()
-            || legacy_data.as_ref().expect("No HOME env?").exists()
-        {
-            legacy_data
-        } else {
-            std::env::var_os("XDG_CONFIG_HOME")
-                .map(PathBuf::from)
-                .or_else(|| home_dir.map(|home| home.join(".config")))
-                .map(|h| h.join(format!("{}", vendor.to_lowercase())))
+    #[cfg(mock)]
+    fn get_data_dir(&self, vendor: &str, product: &str) -> anyhow::Result<PathBuf> {
+        let mut path = PathBuf::from("data_dir");
+        path.push(vendor);
+        path.push(product);
+        path.push("Crash Reports");
+        Ok(path)
+    }
+
+    #[cfg(not(mock))]
+    fn get_data_dir(&self, vendor: &str, product: &str) -> anyhow::Result<PathBuf> {
+        let mut data_path = self.get_data_dir_root(vendor)?;
+        if std::env::var_os("FLATPAK_ID").as_deref() != Some(OsStr::new("org.mozilla.firefox")) {
+            data_path.push(product.to_lowercase());
         }
-        .with_context(|| self.string("crashreporter-error-no-home-dir"))?;
+        data_path.push("Crash Reports");
         Ok(data_path)
     }
 
-    cfg_if::cfg_if! {
-        if #[cfg(mock)] {
-            fn get_data_dir(&self, vendor: &str, product: &str) -> anyhow::Result<PathBuf> {
-                let mut path = PathBuf::from("data_dir");
-                path.push(vendor);
-                path.push(product);
-                path.push("Crash Reports");
-                Ok(path)
-            }
-        } else if #[cfg(target_os = "linux")] {
-            fn get_data_dir(&self, vendor: &str, product: &str) -> anyhow::Result<PathBuf> {
-            let mut data_path = self.get_data_dir_root(vendor)?;
-                data_path.push(product.to_lowercase());
-                data_path.push("Crash Reports");
-                Ok(data_path)
-            }
-        } else if #[cfg(target_os = "macos")] {
-            fn get_data_dir(&self, _vendor: &str, product: &str) -> anyhow::Result<PathBuf> {
-                use objc::{
-                    rc::autoreleasepool,
-                    runtime::{Object, BOOL, YES},
-                    *,
-                };
-                #[link(name = "Foundation", kind = "framework")]
-                extern "system" {
-                    fn NSSearchPathForDirectoriesInDomains(
-                        directory: usize,
-                        domain_mask: usize,
-                        expand_tilde: BOOL,
-                    ) -> *mut Object /* NSArray<NSString*>* */;
-                }
-                #[allow(non_upper_case_globals)]
-                const NSApplicationSupportDirectory: usize = 14;
-                #[allow(non_upper_case_globals)]
-                const NSUserDomainMask: usize = 1;
-
-                let mut data_path = autoreleasepool(|| {
-                    let paths /* NSArray<NSString*>* */ = unsafe {
-                                NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES)
-                            };
-                    if paths.is_null() {
-                        anyhow::bail!("NSSearchPathForDirectoriesInDomains returned nil");
-                    }
-                    let path: *mut Object /* NSString* */ = unsafe { msg_send![paths, firstObject] };
-                    if path.is_null() {
-                        anyhow::bail!("NSSearchPathForDirectoriesInDomains returned no paths");
-                    }
-
-                    let str_pointer: *const i8 = unsafe { msg_send![path, UTF8String] };
-                    // # Safety
-                    // The pointer is a readable C string with a null terminator.
-                    let Ok(s) = unsafe { std::ffi::CStr::from_ptr(str_pointer) }.to_str() else {
-                        anyhow::bail!("NSString wasn't valid UTF8");
-                    };
-                    Ok(PathBuf::from(s))
-                })?;
-                data_path.push(product);
-                std::fs::create_dir_all(&data_path).with_context(|| {
-                    self.build_string("crashreporter-error-creating-dir")
-                        .arg("path", data_path.display().to_string())
-                        .get()
-                })?;
-                data_path.push("Crash Reports");
-                Ok(data_path)
-            }
-        } else if #[cfg(target_os = "windows")] {
-            fn get_data_dir(&self, vendor: &str, product: &str) -> anyhow::Result<PathBuf> {
-                use crate::std::os::windows::ffi::OsStringExt;
-                use windows_sys::{
-                    core::PWSTR,
-                    Win32::{
-                        Globalization::lstrlenW,
-                        System::Com::CoTaskMemFree,
-                        UI::Shell::{FOLDERID_RoamingAppData, SHGetKnownFolderPath},
-                    },
-                };
-
-                let mut path: PWSTR = std::ptr::null_mut();
-                let result = unsafe { SHGetKnownFolderPath(&FOLDERID_RoamingAppData, 0, std::ptr::null_mut(), &mut path) };
-                if result != 0 {
-                    unsafe { CoTaskMemFree(path as _) };
-                    anyhow::bail!("failed to get known path for roaming appdata");
-                }
-
-                let length = unsafe { lstrlenW(path) };
-                let slice = unsafe { std::slice::from_raw_parts(path, length as usize) };
-                let osstr = OsString::from_wide(slice);
-                unsafe { CoTaskMemFree(path as _) };
-                let mut path = PathBuf::from(osstr);
-                path.push(vendor);
-                path.push(product);
-                path.push("Crash Reports");
-                Ok(path)
-            }
-        }
-    }
 }
 
 /// Get the path of resources for the Firefox installation containing the crashreporter.
 pub fn installation_resource_path() -> &'static Path {
-    static PATH: Lazy<PathBuf> = Lazy::new(|| {
-        if cfg!(all(not(mock), target_os = "macos")) {
-            installation_path().parent().unwrap().join("Resources")
-        } else {
-            installation_path().to_owned()
-        }
-    });
-    &*PATH
+    installation_path()
 }
 
 /// Get the path of a program in the installation.
 ///
 /// The returned path isn't guaranteed to exist.
 pub fn installation_program_path<N: AsRef<OsStr>>(program: N) -> PathBuf {
-    let self_path = self_path();
-    let exe_extension = self_path.extension().unwrap_or_default();
-    let mut p = program.as_ref().to_os_string();
-    if !exe_extension.is_empty() {
-        p.push(".");
-        p.push(exe_extension);
+    let directory = self_path().parent().expect("program invoked based on PATH");
+    if directory == installation_path() {
+        directory.join(program.as_ref())
+    } else {
+        directory
+            .join(mozbuild::config::MOZ_APP_BINDIR_FROM_LIBEXEC)
+            .join(program.as_ref())
     }
-    installation_path().join(p)
 }
 
-/// Get the path of the Firefox installation containing the crashreporter.
-///
-/// On MacOS, this assumes that the crashreporter is its own application bundle within the main
-/// program bundle. It returns the MacOS directory of the Firefox application bundle.
+/// Get the private library directory containing the Firefox installation.
 pub fn installation_path() -> &'static Path {
-    static PATH: Lazy<&'static Path> = Lazy::new(|| {
-        // Expect shouldn't panic as we don't invoke the program without a parent directory.
-        let dir_path = self_path().parent().expect("program invoked based on PATH");
-
-        if cfg!(all(not(mock), target_os = "macos")) {
-            // On macOS the crash reporter client is shipped as an application bundle contained
-            // within Firefox's main application bundle. So when it's invoked its current working
-            // directory looks like:
-            // Firefox.app/Contents/MacOS/crashreporter.app/Contents/MacOS/
-
-            // 3rd ancestor (the 0th element of ancestors has no paths removed) to remove
-            // `crashreporter.app/Contents/MacOS`.
-            if let Some(ancestor) = dir_path.ancestors().nth(3) {
-                return ancestor;
-            }
+    static PATH: Lazy<PathBuf> = Lazy::new(|| {
+        let directory = self_path().parent().expect("program invoked based on PATH");
+        if cfg!(mock) || directory.join("libxul.so").exists() {
+            directory.to_owned()
+        } else {
+            directory.join(mozbuild::config::MOZ_APP_LIBDIR_FROM_LIBEXEC)
         }
-
-        dir_path
     });
     &*PATH
 }
@@ -650,13 +520,7 @@ pub fn installation_path() -> &'static Path {
 pub fn buildid() -> Option<&'static str> {
     static BUILDID: Lazy<Option<String>> = Lazy::new(|| {
         let section_name = buildid_section::MOZ_BUILDID_SECTION_NAME.to_str().ok()?;
-        let xul_path = installation_path().join(if cfg!(target_os = "macos") {
-            "XUL"
-        } else if cfg!(target_os = "windows") {
-            "xul.dll"
-        } else {
-            "libxul.so"
-        });
+        let xul_path = installation_path().join("libxul.so");
         #[cfg(mock)]
         let xul_path = xul_path.as_ref();
         match buildid_reader::BuildIdReader::new(&xul_path)
@@ -682,7 +546,7 @@ fn self_path() -> &'static Path {
         //
         // We use argv[0] rather than `std::env::current_exe` because `current_exe` doesn't define
         // how symlinks are treated, and we want to support running directly from the local build
-        // directory (which uses symlinks on linux and macos).
+        // directory (which uses symlinks).
         PathBuf::from(std::env::args_os().next().expect("failed to get argv[0]"))
     });
     &*PATH

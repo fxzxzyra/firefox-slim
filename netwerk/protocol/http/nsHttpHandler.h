@@ -61,8 +61,6 @@ class nsHttpConnectionInfo;
 class HttpBaseChannel;
 class HttpTransactionShell;
 class AltSvcMapping;
-class DNSUtils;
-class TRRServiceChannel;
 
 /*
  * FRAMECHECK_LAX - no check
@@ -312,8 +310,8 @@ class nsHttpHandler final : public nsIHttpProtocolHandler,
                                             uint32_t caps,
                                             SpeculativeTransaction* aTrans);
 
-  // Alternate Services Maps are updated on the main thread, but they can also
-  // be read on the TRR thread.
+  // Alternate Services maps are updated on the main thread and may be read
+  // from other threads.
   void UpdateAltServiceMapping(AltSvcMapping* map, nsProxyInfo* proxyInfo,
                                nsIInterfaceRequestor* callbacks, uint32_t caps,
                                const OriginAttributes& originAttributes) {
@@ -526,9 +524,6 @@ class nsHttpHandler final : public nsIHttpProtocolHandler,
   //
   void BuildUserAgent();
   void InitUserAgentComponents();
-#ifdef XP_MACOSX
-  void InitMSAuthorities();
-#endif
   static void PrefsChanged(const char* pref, void* self);
   void PrefsChanged(const char* pref);
 
@@ -540,13 +535,6 @@ class nsHttpHandler final : public nsIHttpProtocolHandler,
 
   void NotifyObservers(nsIChannel* chan, const char* event);
 
-  // We only allow DNSUtils and TRRServiceChannel itself to create
-  // TRRServiceChannel.
-  friend class TRRServiceChannel;
-  friend class DNSUtils;
-  nsresult CreateTRRServiceChannel(nsIURI* uri, nsIProxyInfo* givenProxyInfo,
-                                   uint32_t proxyResolveFlags, nsIURI* proxyURI,
-                                   nsILoadInfo* aLoadInfo, nsIChannel** result);
   nsresult SetupChannelInternal(HttpBaseChannel* aChannel, nsIURI* uri,
                                 nsIProxyInfo* givenProxyInfo,
                                 uint32_t proxyResolveFlags, nsIURI* proxyURI,
@@ -830,9 +818,6 @@ class nsHttpHandler final : public nsIHttpProtocolHandler,
   void ExcludeHTTPSRRHost(const nsACString& aHost);
   [[nodiscard]] bool IsHostExcludedForHTTPSRR(const nsACString& aHost);
 
-#ifdef XP_MACOSX
-  [[nodiscard]] bool IsHostMSAuthority(const nsACString& aHost);
-#endif
 
  private:
   nsTHashSet<nsCString> mExcludedHttp2Origins
@@ -843,10 +828,6 @@ class nsHttpHandler final : public nsIHttpProtocolHandler,
   // A set of hosts that we should not upgrade to HTTPS with HTTPS RR.
   nsTHashSet<nsCString> mExcludedHostsForHTTPSRRUpgrade;
 
-#ifdef XP_MACOSX
-  // A list of trusted Microsoft SSO authority URLs
-  nsTHashSet<nsCString> mMSAuthorities;
-#endif
 
   // The mapping of channel id and the weak pointer of nsHttpChannel.
   nsTHashMap<nsUint64HashKey, nsWeakPtr> mIDToHttpChannelMap;

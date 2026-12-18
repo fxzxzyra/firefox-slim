@@ -395,9 +395,7 @@ class Http3Session final : public Http3SessionBase,
   void CallCertVerification(Maybe<nsCString> aEchPublicName);
   void SetSecInfo();
 
-#ifndef ANDROID
   void EchOutcomeTelemetry();
-#endif
 
   void StreamReadyToWrite(Http3StreamBase* aStream);
   void MaybeResumeSend();
@@ -478,7 +476,6 @@ class Http3Session final : public Http3SessionBase,
   Maybe<uint64_t> mFirstStreamIdReuseIdleConnection;
   TimeStamp mTimerShouldTrigger;
   TimeStamp mZeroRttStarted;
-  TimeStamp mLastTRRResponseTime;  // Time of the last successful TRR response
   uint64_t mBlockedByStreamLimitCount = 0;
   uint64_t mTransactionsBlockedByStreamLimitCount = 0;
   uint64_t mTransactionsSenderBlockedByFlowControlCount = 0;
@@ -488,9 +485,6 @@ class Http3Session final : public Http3SessionBase,
   RefPtr<nsHttpTransaction> mFirstHttpTransaction;
 
   RefPtr<nsHttpConnectionInfo> mConnInfo;
-  // Copy of mConnInfo->GetIsTrrServiceChannel() that DontReuse can read off
-  // the socket thread.
-  Atomic<bool, Relaxed> mIsTrrServiceChannel{false};
 
   int64_t mTotalBytesRead = 0;     // total data read
   int64_t mTotalBytesWritten = 0;  // total data read
@@ -555,7 +549,6 @@ class Http3Session final : public Http3SessionBase,
   // is only used in Http3Session::ProcessOutput. Using raw pointer here to
   // improve performance.
   nsIUDPSocket* mSocket;
-  uint32_t mTrrStreams = 0;
   bool mIsInTunnel = false;
 };
 

@@ -81,8 +81,7 @@ interface nsINetworkLinkService : nsISupports
   const unsigned long PRIVATE_DNS_DETECTED = 1 << 3;
 
   /**
-   * A bitfield that encodes the platform attributes we detected which
-   * indicate that we should only use DNS, not TRR.
+   * A bitfield of detected platform attributes such as VPNs and proxies.
    */
   readonly attribute unsigned long platformDNSIndications;
 

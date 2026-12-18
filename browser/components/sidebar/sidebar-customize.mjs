@@ -15,15 +15,9 @@ const { XPCOMUtils } = ChromeUtils.importESModule(
 );
 
 const l10nMap = new Map([
-  ["viewGenaiChatSidebar", "sidebar-menu-genai-chat-label"],
-  ["viewGenaiPageAssistSidebar", "sidebar-menu-genai-page-assist-label"],
   ["viewHistorySidebar", "sidebar-menu-history-label"],
-  ["viewTabsSidebar", "sidebar-menu-synced-tabs-label"],
   ["viewBookmarksSidebar", "sidebar-menu-bookmarks-label"],
   ["viewOpenTabsSidebar", "sidebar-menu-open-tabs-label"],
-#ifdef MOZ_PASSWORD_MANAGER
-  ["viewCPMSidebar", "sidebar-menu-contextual-password-manager-label"],
-#endif
   ["viewResourceMonitorSidebar", "sidebar-menu-resource-monitor-label"],
 ]);
 const VISIBILITY_SETTING_PREF = "sidebar.visibility";
@@ -88,7 +82,7 @@ export class SidebarCustomize extends SidebarPage {
     this.boundObserve = (...args) => this.observe(...args);
   }
 
-#literal   #prefValues = {};
+  #prefValues = {};
 
   static properties = {
     visibility: { type: String },
@@ -149,16 +143,6 @@ export class SidebarCustomize extends SidebarPage {
     e.preventDefault();
     this.getWindow().SidebarController.toggleTool(commandID);
     switch (commandID) {
-      case "viewGenaiChatSidebar":
-        Glean.sidebarCustomize.chatbotEnabled.record({
-          checked: e.target.checked,
-        });
-        break;
-      case "viewTabsSidebar":
-        Glean.sidebarCustomize.syncedTabsEnabled.record({
-          checked: e.target.checked,
-        });
-        break;
       case "viewHistorySidebar":
         Glean.sidebarCustomize.historyEnabled.record({
           checked: e.target.checked,
@@ -166,11 +150,6 @@ export class SidebarCustomize extends SidebarPage {
         break;
       case "viewBookmarksSidebar":
         Glean.sidebarCustomize.bookmarksEnabled.record({
-          checked: e.target.checked,
-        });
-        break;
-      case "viewCPMSidebar":
-        Glean.contextualManager.passwordsEnabled.record({
           checked: e.target.checked,
         });
         break;
@@ -365,7 +344,7 @@ export class SidebarCustomize extends SidebarPage {
     `;
   }
 
-#literal   #handleVisibilityChange(e) {
+  #handleVisibilityChange(e) {
     e.stopPropagation();
     this.visibility = e.target.checked ? "hide-sidebar" : "always-show";
     Services.prefs.setStringPref(
@@ -377,7 +356,7 @@ export class SidebarCustomize extends SidebarPage {
     });
   }
 
-#literal   #handleOpenToolsFromSidebarChange(e) {
+  #handleOpenToolsFromSidebarChange(e) {
     e.stopPropagation();
     // Checked: tools open from the launcher (the horizontal-tabs default).
     // Unchecked: the launcher is replaced by the panel switcher dropdown.
@@ -388,7 +367,7 @@ export class SidebarCustomize extends SidebarPage {
     });
   }
 
-#literal   #toggleExpandOnHover(e) {
+  #toggleExpandOnHover(e) {
     e.stopPropagation();
     if (e.target.checked) {
       Services.prefs.setStringPref("sidebar.visibility", "expand-on-hover");
@@ -400,12 +379,12 @@ export class SidebarCustomize extends SidebarPage {
     }
   }
 
-#literal   #toggleHoverPreview(e) {
+  #toggleHoverPreview(e) {
     e.stopPropagation();
     Services.prefs.setBoolPref(HOVER_PREVIEW_PREF, e.target.checked);
   }
 
-#literal   #handleTabDirectionChange({ target: { checked } }) {
+  #handleTabDirectionChange({ target: { checked } }) {
     const verticalTabsEnabled = checked;
     Services.prefs.setBoolPref(TAB_DIRECTION_SETTING_PREF, verticalTabsEnabled);
     Glean.sidebarCustomize.tabsLayout.record({

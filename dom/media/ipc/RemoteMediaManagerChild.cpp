@@ -11,7 +11,6 @@
 #include "PlatformDecoderModule.h"
 #include "PlatformEncoderModule.h"
 #include "RemoteAudioDecoder.h"
-#include "RemoteCDMProxy.h"
 #include "RemoteMediaDataDecoder.h"
 #include "RemoteMediaDataEncoder.h"
 #include "RemoteVideoDecoder.h"
@@ -35,14 +34,6 @@
 #include "nsContentUtils.h"
 #include "nsIObserver.h"
 #include "nsPrintfCString.h"
-
-#ifdef MOZ_WMF_MEDIA_ENGINE
-#  include "MFMediaEngineChild.h"
-#endif
-
-#ifdef MOZ_WMF_CDM
-#  include "MFCDMChild.h"
-#endif
 
 namespace mozilla {
 
@@ -289,9 +280,6 @@ RemoteMediaManagerChild* RemoteMediaManagerChild::GetSingleton(
     case RemoteMediaIn::GpuProcess:
     case RemoteMediaIn::RddProcess:
     case RemoteMediaIn::UtilityProcess_Generic:
-    case RemoteMediaIn::UtilityProcess_AppleMedia:
-    case RemoteMediaIn::UtilityProcess_WMF:
-    case RemoteMediaIn::UtilityProcess_MFMediaEngineCDM:
       return sRemoteMediaManagerChildForProcesses[aLocation];
     default:
       MOZ_CRASH("Unexpected RemoteMediaIn variant");
@@ -318,10 +306,7 @@ media::DecodeSupportSet RemoteMediaManagerChild::Supports(
   switch (aLocation) {
     case RemoteMediaIn::GpuProcess:
     case RemoteMediaIn::RddProcess:
-    case RemoteMediaIn::UtilityProcess_AppleMedia:
-    case RemoteMediaIn::UtilityProcess_Generic:
-    case RemoteMediaIn::UtilityProcess_WMF:
-    case RemoteMediaIn::UtilityProcess_MFMediaEngineCDM: {
+    case RemoteMediaIn::UtilityProcess_Generic: {
       StaticMutexAutoLock lock(sProcessSupportedMutex);
       supported = sCodecSupportState[aLocation].mSupported;
       break;
@@ -329,24 +314,10 @@ media::DecodeSupportSet RemoteMediaManagerChild::Supports(
     default:
       return {};
   }
-#ifdef MOZ_WIDGET_ANDROID
-  // The GPU process reports its support without a CDM. With a CDM, audio may
-  // be decoded there, and video may use the MediaCodec software decoders,
-  // since decoding always uses MediaCodec.
-  if (aLocation == RemoteMediaIn::GpuProcess && aParams.mCDM) {
-    // This matches what KeySystemConfig uses. If the GPU process is unable to
-    // create the decoder, creation fails since it cannot fallback to software
-    // decoding.
-    supported = Some(gfx::gfxVars::PlatformMediaCodecsSupported());
-  }
-#endif
   if (!supported) {
     // We haven't received the correct information yet from either the GPU or
     // the RDD process nor the Utility process.
-    if (aLocation == RemoteMediaIn::UtilityProcess_Generic ||
-        aLocation == RemoteMediaIn::UtilityProcess_AppleMedia ||
-        aLocation == RemoteMediaIn::UtilityProcess_WMF ||
-        aLocation == RemoteMediaIn::UtilityProcess_MFMediaEngineCDM) {
+    if (aLocation == RemoteMediaIn::UtilityProcess_Generic) {
       LaunchUtilityProcessIfNeeded(aLocation);
     }
     if (aLocation == RemoteMediaIn::RddProcess) {
@@ -369,19 +340,10 @@ media::DecodeSupportSet RemoteMediaManagerChild::Supports(
         if (!StaticPrefs::media_hevc_enabled()) {
           return {};
         }
-#if defined(XP_WIN)
-        if (aLocation == RemoteMediaIn::UtilityProcess_MFMediaEngineCDM ||
-            aLocation == RemoteMediaIn::GpuProcess) {
-          // No software support in most cases for HEVC so guess hardware.
-          return {media::DecodeSupport::HardwareDecode};
-        }
-        return {};
-#else
         return trackSupport.contains(TrackSupport::DecodeVideo)
                    ? media::
                          DecodeSupportSet{media::DecodeSupport::SoftwareDecode}
                    : media::DecodeSupportSet{};
-#endif
       }
       return trackSupport.contains(TrackSupport::DecodeVideo)
                  ? media::DecodeSupportSet{media::DecodeSupport::SoftwareDecode}
@@ -422,34 +384,11 @@ RemoteMediaManagerChild::CreateAudioDecoder(const CreateDecoderParams& aParams,
         __func__);
   }
 
-  if (!aParams.mMediaEngineId &&
-      aLocation == RemoteMediaIn::UtilityProcess_MFMediaEngineCDM) {
-    return PlatformDecoderModule::CreateDecoderPromise::CreateAndReject(
-        MediaResult(NS_ERROR_DOM_MEDIA_NOT_SUPPORTED_ERR,
-                    nsPrintfCString("%s only support for media engine playback",
-                                    RemoteMediaInToStr(aLocation))
-                        .get()),
-        __func__);
-  }
-
-  if (aLocation == RemoteMediaIn::GpuProcess && !aParams.mCDM) {
-    return PlatformDecoderModule::CreateDecoderPromise::CreateAndReject(
-        MediaResult(NS_ERROR_DOM_MEDIA_NOT_SUPPORTED_ERR,
-                    "GPU process requires a CDM to perform audio decoding"),
-        __func__);
-  }
-
   RefPtr<GenericNonExclusivePromise> launchPromise;
   if (StaticPrefs::media_utility_process_enabled() &&
-      (aLocation == RemoteMediaIn::UtilityProcess_Generic ||
-       aLocation == RemoteMediaIn::UtilityProcess_AppleMedia ||
-       aLocation == RemoteMediaIn::UtilityProcess_WMF)) {
+      aLocation == RemoteMediaIn::UtilityProcess_Generic) {
     launchPromise = LaunchUtilityProcessIfNeeded(aLocation);
-  } else if (aLocation == RemoteMediaIn::UtilityProcess_MFMediaEngineCDM) {
-    launchPromise = LaunchUtilityProcessIfNeeded(aLocation);
-  } else if (aLocation == RemoteMediaIn::GpuProcess) {
-    launchPromise = EnsureGPUProcessReady();
-  } else if (StaticPrefs::media_allow_audio_non_utility() || aParams.mCDM) {
+  } else if (StaticPrefs::media_allow_audio_non_utility()) {
     launchPromise = LaunchRDDProcessIfNeeded();
   } else {
     return PlatformDecoderModule::CreateDecoderPromise::CreateAndReject(
@@ -467,13 +406,12 @@ RemoteMediaManagerChild::CreateAudioDecoder(const CreateDecoderParams& aParams,
       [params = CreateDecoderParamsForAsync(aParams), aLocation](bool) mutable {
         auto child = MakeRefPtr<RemoteAudioDecoderChild>(aLocation);
         MediaResult result =
-            child->InitIPDL(params.AudioConfig(), params.mOptions,
-                            params.mMediaEngineId, params.mCDM);
+            child->InitIPDL(params.AudioConfig(), params.mOptions);
         if (NS_FAILED(result)) {
           return PlatformDecoderModule::CreateDecoderPromise::CreateAndReject(
               result, __func__);
         }
-        return Construct(std::move(child), std::move(params), aLocation);
+        return Construct(std::move(child), aLocation);
       },
       [aLocation](nsresult aResult) {
         return PlatformDecoderModule::CreateDecoderPromise::CreateAndReject(
@@ -512,23 +450,11 @@ RemoteMediaManagerChild::CreateVideoDecoder(const CreateDecoderParams& aParams,
         __func__);
   }
 
-  if (!aParams.mMediaEngineId &&
-      aLocation == RemoteMediaIn::UtilityProcess_MFMediaEngineCDM) {
-    return PlatformDecoderModule::CreateDecoderPromise::CreateAndReject(
-        MediaResult(NS_ERROR_DOM_MEDIA_NOT_SUPPORTED_ERR,
-                    nsPrintfCString("%s only support for media engine playback",
-                                    RemoteMediaInToStr(aLocation))
-                        .get()),
-        __func__);
-  }
-
   MOZ_ASSERT(aLocation != RemoteMediaIn::Unspecified);
 
   RefPtr<GenericNonExclusivePromise> p;
   if (aLocation == RemoteMediaIn::GpuProcess) {
     p = EnsureGPUProcessReady();
-  } else if (aLocation == RemoteMediaIn::UtilityProcess_MFMediaEngineCDM) {
-    p = LaunchUtilityProcessIfNeeded(aLocation);
   } else {
     p = LaunchRDDProcessIfNeeded();
   }
@@ -538,14 +464,14 @@ RemoteMediaManagerChild::CreateVideoDecoder(const CreateDecoderParams& aParams,
       managerThread, __func__,
       [aLocation, params = CreateDecoderParamsForAsync(aParams)](bool) mutable {
         auto child = MakeRefPtr<RemoteVideoDecoderChild>(aLocation);
-        MediaResult result = child->InitIPDL(
-            params.VideoConfig(), params.mRate.mValue, params.mOptions,
-            params.mMediaEngineId, params.mTrackingId, params.mCDM);
+        MediaResult result =
+            child->InitIPDL(params.VideoConfig(), params.mRate.mValue,
+                            params.mOptions, params.mTrackingId);
         if (NS_FAILED(result)) {
           return PlatformDecoderModule::CreateDecoderPromise::CreateAndReject(
               result, __func__);
         }
-        return Construct(std::move(child), std::move(params), aLocation);
+        return Construct(std::move(child), aLocation);
       },
       [aLocation](nsresult aResult) {
         return PlatformDecoderModule::CreateDecoderPromise::CreateAndReject(
@@ -558,44 +484,8 @@ RemoteMediaManagerChild::CreateVideoDecoder(const CreateDecoderParams& aParams,
 }
 
 /* static */
-RefPtr<RemoteCDMProxy> RemoteMediaManagerChild::CreateCDM(
-    dom::MediaKeys* aKeys, const nsAString& aKeySystem,
-    bool aDistinctiveIdentifierRequired, bool aPersistentStateRequired) {
-  MOZ_ASSERT(NS_IsMainThread());
-
-  if (!StaticPrefs::media_ffvpx_hw_enabled()) {
-    return nullptr;
-  }
-
-  nsCOMPtr<nsISerialEventTarget> managerThread = GetManagerThread();
-  if (!managerThread) {
-    // We got shutdown.
-    return nullptr;
-  }
-
-  // The CDM must be in the same process as the audio and video decoders which
-  // use it. We use the GPU process if enabled, and RemoteCDMProxy will fallback
-  // to the RDD process if it becomes disabled before it initializes.
-  RemoteMediaIn location;
-  RefPtr<GenericNonExclusivePromise> p;
-  if (IsGpuProcessDecodingAvailable()) {
-    location = RemoteMediaIn::GpuProcess;
-    p = EnsureGPUProcessReady();
-  } else {
-    location = RemoteMediaIn::RddProcess;
-    p = LaunchRDDProcessIfNeeded();
-  }
-  LOG("Create CDM in {}", RemoteMediaInToStr(location));
-
-  return MakeRefPtr<RemoteCDMProxy>(
-      std::move(managerThread), std::move(p), location, aKeys, aKeySystem,
-      aDistinctiveIdentifierRequired, aPersistentStateRequired);
-}
-
-/* static */
 RefPtr<PlatformDecoderModule::CreateDecoderPromise>
 RemoteMediaManagerChild::Construct(RefPtr<RemoteDecoderChild>&& aChild,
-                                   CreateDecoderParamsForAsync&& aParams,
                                    RemoteMediaIn aLocation) {
   nsCOMPtr<nsISerialEventTarget> managerThread = GetManagerThread();
   if (!managerThread) {
@@ -608,26 +498,12 @@ RemoteMediaManagerChild::Construct(RefPtr<RemoteDecoderChild>&& aChild,
   RefPtr<PlatformDecoderModule::CreateDecoderPromise> p =
       aChild->SendConstruct()->Then(
           managerThread, __func__,
-          [child = std::move(aChild),
-           params = std::move(aParams)](MediaResult aResult) {
+          [child = std::move(aChild)](MediaResult aResult) {
             if (NS_FAILED(aResult)) {
               // We will never get to use this remote decoder, tear it down.
               child->DestroyIPDL();
               return PlatformDecoderModule::CreateDecoderPromise::
                   CreateAndReject(aResult, __func__);
-            }
-            if (params.mCDM) {
-              if (auto* cdm = params.mCDM->AsRemoteCDMProxy()) {
-                return PlatformDecoderModule::CreateDecoderPromise::
-                    CreateAndResolve(
-                        MakeRefPtr<EMEMediaDataDecoderProxy>(
-                            params,
-                            MakeAndAddRef<RemoteMediaDataDecoder>(child), cdm),
-                        __func__);
-              }
-              return PlatformDecoderModule::CreateDecoderPromise::
-                  CreateAndReject(
-                      NS_ERROR_DOM_MEDIA_CDM_PROXY_NOT_SUPPORTED_ERR, __func__);
             }
             return PlatformDecoderModule::CreateDecoderPromise::
                 CreateAndResolve(MakeRefPtr<RemoteMediaDataDecoder>(child),
@@ -639,9 +515,6 @@ RemoteMediaManagerChild::Construct(RefPtr<RemoteDecoderChild>&& aChild,
             if (aLocation == RemoteMediaIn::GpuProcess ||
                 aLocation == RemoteMediaIn::RddProcess) {
               err = NS_ERROR_DOM_MEDIA_REMOTE_CRASHED_RDD_OR_GPU_ERR;
-            } else if (aLocation ==
-                       RemoteMediaIn::UtilityProcess_MFMediaEngineCDM) {
-              err = NS_ERROR_DOM_MEDIA_REMOTE_CRASHED_MF_CDM_ERR;
             }
             return PlatformDecoderModule::CreateDecoderPromise::CreateAndReject(
                 err, __func__);
@@ -661,10 +534,7 @@ EncodeSupportSet RemoteMediaManagerChild::Supports(RemoteMediaIn aLocation,
   switch (aLocation) {
     case RemoteMediaIn::GpuProcess:
     case RemoteMediaIn::RddProcess:
-    case RemoteMediaIn::UtilityProcess_AppleMedia:
-    case RemoteMediaIn::UtilityProcess_Generic:
-    case RemoteMediaIn::UtilityProcess_WMF:
-    case RemoteMediaIn::UtilityProcess_MFMediaEngineCDM: {
+    case RemoteMediaIn::UtilityProcess_Generic: {
       StaticMutexAutoLock lock(sProcessSupportedMutex);
       supported = sCodecSupportState[aLocation].mSupported;
       break;
@@ -675,10 +545,7 @@ EncodeSupportSet RemoteMediaManagerChild::Supports(RemoteMediaIn aLocation,
   if (!supported) {
     // We haven't received the correct information yet from either the GPU or
     // the RDD process nor the Utility process.
-    if (aLocation == RemoteMediaIn::UtilityProcess_Generic ||
-        aLocation == RemoteMediaIn::UtilityProcess_AppleMedia ||
-        aLocation == RemoteMediaIn::UtilityProcess_WMF ||
-        aLocation == RemoteMediaIn::UtilityProcess_MFMediaEngineCDM) {
+    if (aLocation == RemoteMediaIn::UtilityProcess_Generic) {
       LaunchUtilityProcessIfNeeded(aLocation);
     }
     if (aLocation == RemoteMediaIn::RddProcess) {
@@ -699,9 +566,6 @@ EncodeSupportSet RemoteMediaManagerChild::Supports(RemoteMediaIn aLocation,
         if (!StaticPrefs::media_hevc_enabled()) {
           return EncodeSupportSet{};
         }
-#if defined(XP_WIN)
-        supported = aLocation == RemoteMediaIn::GpuProcess;
-#endif
       }
       return supported ? EncodeSupportSet{EncodeSupport::SoftwareEncode}
                        : EncodeSupportSet{};
@@ -758,9 +622,7 @@ RemoteMediaManagerChild::InitializeEncoder(
   MOZ_ASSERT(location != RemoteMediaIn::Unspecified);
 
   RefPtr<GenericNonExclusivePromise> p;
-  if (location == RemoteMediaIn::UtilityProcess_Generic ||
-      location == RemoteMediaIn::UtilityProcess_AppleMedia ||
-      location == RemoteMediaIn::UtilityProcess_WMF) {
+  if (location == RemoteMediaIn::UtilityProcess_Generic) {
     p = LaunchUtilityProcessIfNeeded(location);
   } else if (location == RemoteMediaIn::GpuProcess) {
     p = EnsureGPUProcessReady();
@@ -920,10 +782,7 @@ RemoteMediaManagerChild::LaunchUtilityProcessIfNeeded(RemoteMediaIn aLocation) {
                                                        __func__);
   }
 
-  MOZ_ASSERT(aLocation == RemoteMediaIn::UtilityProcess_Generic ||
-             aLocation == RemoteMediaIn::UtilityProcess_AppleMedia ||
-             aLocation == RemoteMediaIn::UtilityProcess_WMF ||
-             aLocation == RemoteMediaIn::UtilityProcess_MFMediaEngineCDM);
+  MOZ_ASSERT(aLocation == RemoteMediaIn::UtilityProcess_Generic);
   StaticMutexAutoLock lock(sLaunchMutex);
   auto& utilityLaunchPromise = sLaunchPromises[aLocation];
 
@@ -1020,12 +879,6 @@ TrackSupportSet RemoteMediaManagerChild::GetTrackSupport(
       if (StaticPrefs::media_use_remote_encoder_video_platform()) {
         s += TrackSupport::EncodeVideo;
       }
-#ifdef ANDROID
-      // Audio decoding is only permitted with a CDM, so that the CDM may be
-      // shared with the video decoder. RemoteDecoderModule::Supports enforces
-      // this.
-      s += TrackSupport::DecodeAudio;
-#endif
       break;
     case RemoteMediaIn::RddProcess:
       s = TrackSupport::DecodeVideo;
@@ -1033,13 +886,8 @@ TrackSupportSet RemoteMediaManagerChild::GetTrackSupport(
           StaticPrefs::media_use_remote_encoder_video_platform()) {
         s += TrackSupport::EncodeVideo;
       }
-#ifndef ANDROID
-      // Only use RDD for audio coding if we don't have the utility process. If
-      // we have a CDM (which we can't determine here) on Android, and the GPU
-      // process is not available, then we want to perform both the video and
-      // audio decoding in the RDD so that they can share the CDM instance.
+      // Only use RDD for audio coding if we don't have the utility process.
       if (!StaticPrefs::media_utility_process_enabled())
-#endif
       {
         s += TrackSupport::DecodeAudio;
         if (StaticPrefs::media_use_remote_encoder_audio_software()) {
@@ -1048,24 +896,12 @@ TrackSupportSet RemoteMediaManagerChild::GetTrackSupport(
       }
       break;
     case RemoteMediaIn::UtilityProcess_Generic:
-    case RemoteMediaIn::UtilityProcess_AppleMedia:
-    case RemoteMediaIn::UtilityProcess_WMF:
       if (StaticPrefs::media_utility_process_enabled()) {
         s = TrackSupport::DecodeAudio;
         if (StaticPrefs::media_use_remote_encoder_audio_software()) {
           s += TrackSupport::EncodeAudio;
         }
       }
-      break;
-    case RemoteMediaIn::UtilityProcess_MFMediaEngineCDM:
-#ifdef MOZ_WMF_MEDIA_ENGINE
-      // When we enable the media engine, it would need both tracks to
-      // synchronize the a/v playback.
-      if (StaticPrefs::media_wmf_media_engine_enabled()) {
-        s = TrackSupportSet{TrackSupport::DecodeAudio,
-                            TrackSupport::DecodeVideo};
-      }
-#endif
       break;
     default:
       MOZ_ASSERT_UNREACHABLE("Undefined location!");
@@ -1078,10 +914,7 @@ RemoteMediaManagerChild::RemoteMediaManagerChild(RemoteMediaIn aLocation)
     : mLocation(aLocation) {
   MOZ_ASSERT(mLocation == RemoteMediaIn::GpuProcess ||
              mLocation == RemoteMediaIn::RddProcess ||
-             mLocation == RemoteMediaIn::UtilityProcess_Generic ||
-             mLocation == RemoteMediaIn::UtilityProcess_AppleMedia ||
-             mLocation == RemoteMediaIn::UtilityProcess_WMF ||
-             mLocation == RemoteMediaIn::UtilityProcess_MFMediaEngineCDM);
+             mLocation == RemoteMediaIn::UtilityProcess_Generic);
 }
 
 /* static */
@@ -1318,8 +1151,6 @@ void RemoteMediaManagerChild::OnSetCurrent(
   nsresult err = NS_ERROR_DOM_MEDIA_REMOTE_CRASHED_UTILITY_ERR;
   if (aLocation == RemoteMediaIn::RddProcess) {
     err = NS_ERROR_DOM_MEDIA_REMOTE_CRASHED_RDD_OR_GPU_ERR;
-  } else if (aLocation == RemoteMediaIn::UtilityProcess_MFMediaEngineCDM) {
-    err = NS_ERROR_DOM_MEDIA_REMOTE_CRASHED_MF_CDM_ERR;
   }
   // The RDD/utility process is restarted on demand and asynchronously, we can
   // immediately inform the caller that a new en/decoder is needed. The process
@@ -1355,10 +1186,7 @@ void RemoteMediaManagerChild::SetSupported(
   switch (aLocation) {
     case RemoteMediaIn::GpuProcess:
     case RemoteMediaIn::RddProcess:
-    case RemoteMediaIn::UtilityProcess_AppleMedia:
-    case RemoteMediaIn::UtilityProcess_Generic:
-    case RemoteMediaIn::UtilityProcess_WMF:
-    case RemoteMediaIn::UtilityProcess_MFMediaEngineCDM: {
+    case RemoteMediaIn::UtilityProcess_Generic: {
       StaticMutexAutoLock lock(sProcessSupportedMutex);
       CodecSupportState& state = sCodecSupportState[aLocation];
       state.mSupported = Some(aSupported);
@@ -1394,9 +1222,6 @@ RemoteMediaManagerChild::EnsureCodecSupportFor(RemoteMediaIn aLocation,
   RefPtr<GenericNonExclusivePromise> launchPromise;
   switch (aLocation) {
     case RemoteMediaIn::UtilityProcess_Generic:
-    case RemoteMediaIn::UtilityProcess_AppleMedia:
-    case RemoteMediaIn::UtilityProcess_WMF:
-    case RemoteMediaIn::UtilityProcess_MFMediaEngineCDM:
       launchPromise = LaunchUtilityProcessIfNeeded(aLocation);
       break;
     case RemoteMediaIn::RddProcess:

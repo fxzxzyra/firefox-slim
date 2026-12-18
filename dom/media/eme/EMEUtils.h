@@ -15,9 +15,6 @@
 namespace mozilla {
 
 enum class CryptoScheme : uint8_t;
-#ifdef MOZ_WMF_CDM
-class MFCDMCapabilitiesIPDL;
-#endif
 struct KeySystemConfig;
 
 namespace dom {
@@ -58,20 +55,6 @@ bool IsClearkeyKeySystem(const nsAString& aKeySystem);
 
 bool IsWidevineKeySystem(const nsAString& aKeySystem);
 
-#ifdef MOZ_WMF_CDM
-bool IsMediaFoundationCDMPlaybackEnabled();
-
-bool IsPlayReadyEnabled();
-
-bool IsPlayReadyKeySystemAndSupported(const nsAString& aKeySystem);
-
-bool IsWidevineHardwareDecryptionEnabled();
-
-bool IsWidevineExperimentKeySystemAndSupported(const nsAString& aKeySystem);
-
-bool IsWMFClearKeySystemAndSupported(const nsAString& aKeySystem);
-#endif
-
 // Note: Primetime is now unsupported, but we leave it in the enum so
 // that the telemetry enum values are not changed; doing so would break
 // existing telemetry probes.
@@ -91,19 +74,12 @@ bool IsHardwareDecryptionSupported(
     const dom::MediaKeySystemConfiguration& aConfig);
 bool IsHardwareDecryptionSupported(const KeySystemConfig& aConfig);
 
-#ifdef MOZ_WMF_CDM
-void MFCDMCapabilitiesIPDLToKeySystemConfig(
-    const MFCDMCapabilitiesIPDL& aCDMConfig, KeySystemConfig& aKeySystemConfig);
-#endif
-
 bool DoesKeySystemSupportClearLead(const nsAString& aKeySystem);
 
 // Return true if there is any config in the given configs has hardware DRM
 // associated robustness.
 bool CheckIfHarewareDRMConfigExists(
     const nsTArray<dom::MediaKeySystemConfiguration>& aConfigs);
-
-bool DoesKeySystemSupportHardwareDecryption(const nsAString& aKeySystem);
 
 void DeprecationWarningLog(const dom::Document* aDocument,
                            const char* aMsgName);

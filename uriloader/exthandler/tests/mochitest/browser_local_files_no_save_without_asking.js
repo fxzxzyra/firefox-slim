@@ -5,7 +5,7 @@
 
 /**
  * Check that loading a local PDF file
- * prompts the user when pdfjs.disabled is set to true,
+ * prompts the user
  * and alwaysAsk is false;
  */
 add_task(
@@ -13,8 +13,6 @@ add_task(
     // Get a ref to the pdf we want to open.
     let file = getChromeDir(getResolvedURI(gTestPath));
     file.append("file_pdf_binary_octet_stream.pdf");
-
-    await SpecialPowers.pushPrefEnv({ set: [["pdfjs.disabled", true]] });
 
     const mimeSvc = Cc["@mozilla.org/mime;1"].getService(Ci.nsIMIMEService);
     const handlerSvc = Cc[

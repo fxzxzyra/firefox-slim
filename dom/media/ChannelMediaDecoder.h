@@ -126,8 +126,7 @@ class ChannelMediaDecoder
   void DownloadProgressed();
 
   // Create a new state machine to run this decoder.
-  already_AddRefed<MediaDecoderStateMachineBase> CreateStateMachine(
-      bool aDisableExternalEngine) override;
+  already_AddRefed<MediaDecoderStateMachineBase> CreateStateMachine() override;
 
   nsresult Load(BaseMediaResource* aOriginal);
 

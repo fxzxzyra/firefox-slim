@@ -125,7 +125,7 @@ Listener.prototype = {
       // connection and be wrongly tagged as alt-svc-routed. Drop connections so
       // the retry re-resolves the alt-svc from scratch.
       Services.obs.notifyObservers(null, "net:cancel-all-connections");
-      Services.dns.clearCache(true);
+      Services.dns.clearCache();
       do_timeout(waitFor, doTest);
       waitFor = 0;
       xaltsvc = "NA";

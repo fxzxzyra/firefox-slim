@@ -13,7 +13,6 @@ add_task(async function test_create_options() {
     set: [
       // Using pre-loaded new tab pages interferes with onUpdated events.
       // It probably shouldn't.
-      ["browser.newtab.preload", false],
       // Some test cases below load http and check the behavior of https-first.
       ["dom.security.https_first", true],
     ],

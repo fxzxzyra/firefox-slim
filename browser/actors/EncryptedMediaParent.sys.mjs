@@ -257,19 +257,9 @@ export class EncryptedMediaParent extends JSWindowActorParent {
     let hasHardwareDecryption = false;
     let hasSoftwareClearlead = false;
     let hasHardwareClearlead = false;
-    let hasWMF = false;
 
     // Get CDM capabilities from the GMP process.
-    let infos = [];
-    let cdmInfo = await ChromeUtils.getGMPContentDecryptionModuleInformation();
-    infos.push(...cdmInfo);
-
-    // Get CDM capabilities from the MFCDM process, if exists.
-    if (ChromeUtils.getWMFContentDecryptionModuleInformation !== undefined) {
-      hasWMF = true;
-      cdmInfo = await ChromeUtils.getWMFContentDecryptionModuleInformation();
-      infos.push(...cdmInfo);
-    }
+    let infos = await ChromeUtils.getGMPContentDecryptionModuleInformation();
 
     for (let info of infos) {
       if (info.isHardwareDecryption) {
@@ -288,6 +278,5 @@ export class EncryptedMediaParent extends JSWindowActorParent {
     );
     Glean.mediadrm.decryption.has_hardware_clearlead.set(hasHardwareClearlead);
     Glean.mediadrm.decryption.has_software_clearlead.set(hasSoftwareClearlead);
-    Glean.mediadrm.decryption.has_wmf.set(hasWMF);
   }
 }

@@ -4,18 +4,7 @@
 
 #include "GetAddrInfo.h"
 
-#ifdef DNSQUERY_AVAILABLE
-// There is a bug in windns.h where the type of parameter ppQueryResultsSet for
-// DnsQuery_A is dependent on UNICODE being set. It should *always* be
-// PDNS_RECORDA, but if UNICODE is set it is PDNS_RECORDW. To get around this
-// we make sure that UNICODE is unset.
-#  undef UNICODE
-#  include <ws2tcpip.h>
-#  undef GetAddrInfo
-#  include <windns.h>
-#endif  // DNSQUERY_AVAILABLE
-
-#include <algorithm>
+#include <utility>
 
 #include "mozilla/ClearOnShutdown.h"
 #include "mozilla/Logging.h"
@@ -28,7 +17,9 @@
 #include "nsIDNSService.h"
 #include "nsINetworkLinkService.h"
 #include "prerror.h"
+#include "prinrval.h"
 #include "prnetdb.h"
+#include "prthread.h"
 
 namespace mozilla::net {
 
@@ -39,8 +30,6 @@ static Atomic<bool, Relaxed> gOverrideServiceUsed{false};
 LazyLogModule gGetAddrInfoLog("GetAddrInfo");
 #define LOG(msg, ...) \
   MOZ_LOG(gGetAddrInfoLog, LogLevel::Debug, ("[DNS]: " msg, ##__VA_ARGS__))
-#define LOG_WARNING(msg, ...) \
-  MOZ_LOG(gGetAddrInfoLog, LogLevel::Warning, ("[DNS]: " msg, ##__VA_ARGS__))
 
 static already_AddRefed<NativeDNSResolverOverride> GetOverrideSingleton() {
   StaticMutexAutoLock lock(gOverrideServiceMutex);
@@ -56,170 +45,13 @@ static already_AddRefed<NativeDNSResolverOverride> GetOverrideSingleton() {
   return do_AddRef(gOverrideService);
 }
 
-#ifdef DNSQUERY_AVAILABLE
-
-#  define COMPUTER_NAME_BUFFER_SIZE 100
-static char sDNSComputerName[COMPUTER_NAME_BUFFER_SIZE];
-static char sNETBIOSComputerName[MAX_COMPUTERNAME_LENGTH + 1];
-
-////////////////////////////
-// WINDOWS IMPLEMENTATION //
-////////////////////////////
-
-// Ensure consistency of PR_* and AF_* constants to allow for legacy usage of
-// PR_* constants with this API.
-static_assert(PR_AF_INET == AF_INET && PR_AF_INET6 == AF_INET6 &&
-                  PR_AF_UNSPEC == AF_UNSPEC,
-              "PR_AF_* must match AF_*");
-
-// If successful, returns in aResult a TTL value that is smaller or
-// equal with the one already there. Gets the TTL value by calling
-// to DnsQuery_A and iterating through the returned
-// records to find the one with the smallest TTL value.
-static MOZ_ALWAYS_INLINE nsresult _CallDnsQuery_A_Windows(
-    const nsACString& aHost, uint16_t aAddressFamily, DWORD aFlags,
-    std::function<void(PDNS_RECORDA)> aCallback) {
-  NS_ConvertASCIItoUTF16 name(aHost);
-
-  auto callDnsQuery_A = [&](uint16_t reqFamily) {
-    PDNS_RECORDA dnsData = nullptr;
-    DNS_STATUS status = DnsQuery_A(PromiseFlatCString(aHost).get(), reqFamily,
-                                   aFlags, nullptr, &dnsData, nullptr);
-    if (status == DNS_INFO_NO_RECORDS || status == DNS_ERROR_RCODE_NAME_ERROR ||
-        !dnsData) {
-      LOG("No DNS records found for %s. status=%lX. reqFamily = %X\n",
-          PromiseFlatCString(aHost).get(), status, reqFamily);
-      return NS_ERROR_FAILURE;
-    } else if (status != NOERROR) {
-      LOG_WARNING("DnsQuery_A failed with status %lX.\n", status);
-      return NS_ERROR_UNEXPECTED;
-    }
-
-    for (PDNS_RECORDA curRecord = dnsData; curRecord;
-         curRecord = curRecord->pNext) {
-      // Only records in the answer section are important
-      if (curRecord->Flags.S.Section != DnsSectionAnswer) {
-        continue;
-      }
-      if (curRecord->wType != reqFamily) {
-        continue;
-      }
-
-      aCallback(curRecord);
-    }
-
-    DnsFree(dnsData, DNS_FREE_TYPE::DnsFreeRecordList);
-    return NS_OK;
-  };
-
-  if (aAddressFamily == PR_AF_UNSPEC || aAddressFamily == PR_AF_INET) {
-    callDnsQuery_A(DNS_TYPE_A);
-  }
-
-  if (aAddressFamily == PR_AF_UNSPEC || aAddressFamily == PR_AF_INET6) {
-    callDnsQuery_A(DNS_TYPE_AAAA);
-  }
-  return NS_OK;
-}
-
-bool recordTypeMatchesRequest(uint16_t wType, uint16_t aAddressFamily) {
-  if (aAddressFamily == PR_AF_UNSPEC) {
-    return wType == DNS_TYPE_A || wType == DNS_TYPE_AAAA;
-  }
-  if (aAddressFamily == PR_AF_INET) {
-    return wType == DNS_TYPE_A;
-  }
-  if (aAddressFamily == PR_AF_INET6) {
-    return wType == DNS_TYPE_AAAA;
-  }
-  return false;
-}
-
-static MOZ_ALWAYS_INLINE nsresult _GetTTLData_Windows(const nsACString& aHost,
-                                                      uint32_t* aResult,
-                                                      uint16_t aAddressFamily) {
-  MOZ_ASSERT(!aHost.IsEmpty());
-  MOZ_ASSERT(aResult);
-  if (aAddressFamily != PR_AF_UNSPEC && aAddressFamily != PR_AF_INET &&
-      aAddressFamily != PR_AF_INET6) {
-    return NS_ERROR_UNEXPECTED;
-  }
-
-  // In order to avoid using ANY records which are not always implemented as a
-  // "Gimme what you have" request in hostname resolvers, we should send A
-  // and/or AAAA requests, based on the address family requested.
-  const DWORD ttlFlags =
-      (DNS_QUERY_STANDARD | DNS_QUERY_NO_NETBT | DNS_QUERY_NO_HOSTS_FILE |
-       DNS_QUERY_NO_MULTICAST | DNS_QUERY_ACCEPT_TRUNCATED_RESPONSE |
-       DNS_QUERY_DONT_RESET_TTL_VALUES);
-  unsigned int ttl = (unsigned int)-1;
-  _CallDnsQuery_A_Windows(
-      aHost, aAddressFamily, ttlFlags,
-      [&ttl, &aHost, aAddressFamily](PDNS_RECORDA curRecord) {
-        if (recordTypeMatchesRequest(curRecord->wType, aAddressFamily)) {
-          ttl = std::min<unsigned int>(ttl, curRecord->dwTtl);
-        } else {
-          LOG("Received unexpected record type %u in response for %s.\n",
-              curRecord->wType, PromiseFlatCString(aHost).get());
-        }
-      });
-
-  if (ttl == (unsigned int)-1) {
-    LOG("No useable TTL found.");
-    return NS_ERROR_FAILURE;
-  }
-
-  *aResult = ttl;
-  return NS_OK;
-}
-
-static MOZ_ALWAYS_INLINE nsresult
-_DNSQuery_A_SingleLabel(const nsACString& aCanonHost, uint16_t aAddressFamily,
-                        uint16_t aFlags, AddrInfo** aAddrInfo) {
-  bool setCanonName = aFlags & nsIDNSService::RESOLVE_CANONICAL_NAME;
-  nsAutoCString canonName;
-  const DWORD flags = (DNS_QUERY_STANDARD | DNS_QUERY_NO_MULTICAST |
-                       DNS_QUERY_ACCEPT_TRUNCATED_RESPONSE);
-  nsTArray<NetAddr> addresses;
-
-  nsPromiseFlatCString canonHost(aCanonHost);
-  _CallDnsQuery_A_Windows(
-      canonHost, aAddressFamily, flags, [&](PDNS_RECORDA curRecord) {
-        MOZ_DIAGNOSTIC_ASSERT(curRecord->wType == DNS_TYPE_A ||
-                              curRecord->wType == DNS_TYPE_AAAA);
-        if (setCanonName) {
-          canonName.Assign(curRecord->pName);
-        }
-        NetAddr addr{};
-        addr.inet.family = AF_INET;
-        addr.inet.ip = curRecord->Data.A.IpAddress;
-        addresses.AppendElement(addr);
-      });
-
-  LOG("Query for: %s has %zu results", canonHost.get(), addresses.Length());
-  if (addresses.IsEmpty()) {
-    return NS_ERROR_UNKNOWN_HOST;
-  }
-  RefPtr<AddrInfo> ai(new AddrInfo(
-      canonHost, canonName, DNSResolverType::Native, 0, std::move(addresses)));
-  ai.forget(aAddrInfo);
-
-  return NS_OK;
-}
-
-#endif
-
 ////////////////////////////////////
 // PORTABLE RUNTIME IMPLEMENTATION//
 ////////////////////////////////////
 
 static bool SkipIPv6DNSLookup() {
-#if defined(XP_WIN) || defined(XP_LINUX) || defined(XP_MACOSX)
   return StaticPrefs::network_dns_skip_ipv6_when_no_addresses() &&
          !nsINetworkLinkService::HasNonLocalIPv6Address();
-#else
-  return false;
-#endif
 }
 
 static MOZ_ALWAYS_INLINE nsresult
@@ -252,24 +84,6 @@ _GetAddrInfo_Portable(const nsACString& aCanonHost, uint16_t aAddressFamily,
       aAddressFamily = PR_AF_INET;
     }
   }
-
-#if defined(DNSQUERY_AVAILABLE)
-  if (StaticPrefs::network_dns_dns_query_single_label() &&
-      !aCanonHost.Contains('.') && aCanonHost != "localhost"_ns) {
-    // For some reason we can't use DnsQuery_A to get the computer's IP.
-    if (!aCanonHost.Equals(nsDependentCString(sDNSComputerName),
-                           nsCaseInsensitiveCStringComparator) &&
-        !aCanonHost.Equals(nsDependentCString(sNETBIOSComputerName),
-                           nsCaseInsensitiveCStringComparator)) {
-      // This is a single label name resolve without a dot.
-      // We use DNSQuery_A for these.
-      LOG("Resolving %s using DnsQuery_A (computername: %s)\n",
-          PromiseFlatCString(aCanonHost).get(), sDNSComputerName);
-      return _DNSQuery_A_SingleLabel(aCanonHost, aAddressFamily, aFlags,
-                                     aAddrInfo);
-    }
-  }
-#endif
 
   LOG("Resolving %s using PR_GetAddrInfoByName",
       PromiseFlatCString(aCanonHost).get());
@@ -306,29 +120,6 @@ _GetAddrInfo_Portable(const nsACString& aCanonHost, uint16_t aAddressFamily,
 //////////////////////////////////////
 // COMMON/PLATFORM INDEPENDENT CODE //
 //////////////////////////////////////
-nsresult GetAddrInfoInit() {
-  LOG("Initializing GetAddrInfo.\n");
-
-#ifdef DNSQUERY_AVAILABLE
-  DWORD namesize = COMPUTER_NAME_BUFFER_SIZE;
-  if (!GetComputerNameExA(ComputerNameDnsHostname, sDNSComputerName,
-                          &namesize)) {
-    sDNSComputerName[0] = 0;
-  }
-  namesize = MAX_COMPUTERNAME_LENGTH + 1;
-  if (!GetComputerNameExA(ComputerNameNetBIOS, sNETBIOSComputerName,
-                          &namesize)) {
-    sNETBIOSComputerName[0] = 0;
-  }
-#endif
-  return NS_OK;
-}
-
-nsresult GetAddrInfoShutdown() {
-  LOG("Shutting down GetAddrInfo.\n");
-  return NS_OK;
-}
-
 bool FindAddrOverride(const nsACString& aHost, uint16_t aAddressFamily,
                       nsIDNSService::DNSFlags aFlags, AddrInfo** aAddrInfo) {
   if (!gOverrideServiceUsed) {
@@ -339,40 +130,46 @@ bool FindAddrOverride(const nsACString& aHost, uint16_t aAddressFamily,
   if (!overrideService) {
     return false;
   }
-  AutoReadLock lock(overrideService->mLock);
-  auto overrides = overrideService->mOverrides.Lookup(aHost);
-  if (!overrides) {
-    return false;
-  }
-  nsCString* cname = nullptr;
-  if (aFlags & nsIDNSService::RESOLVE_CANONICAL_NAME) {
-    cname = overrideService->mCnames.Lookup(aHost).DataPtrOrNull();
-  }
-
-  RefPtr<AddrInfo> ai;
-
-  nsTArray<NetAddr> addresses;
-  for (const auto& ip : *overrides) {
-    if (aAddressFamily != AF_UNSPEC && ip.raw.family != aAddressFamily) {
-      continue;
+  {
+    AutoReadLock lock(overrideService->mLock);
+    auto overrides = overrideService->mOverrides.Lookup(aHost);
+    if (!overrides) {
+      return false;
     }
-    addresses.AppendElement(ip);
-  }
+    nsCString* cname = nullptr;
+    if (aFlags & nsIDNSService::RESOLVE_CANONICAL_NAME) {
+      cname = overrideService->mCnames.Lookup(aHost).DataPtrOrNull();
+    }
 
-  if (!cname) {
-    ai = new AddrInfo(aHost, DNSResolverType::Native, 0, std::move(addresses));
-  } else {
-    ai = new AddrInfo(aHost, *cname, DNSResolverType::Native, 0,
-                      std::move(addresses));
-  }
+    RefPtr<AddrInfo> ai;
 
-  ai.forget(aAddrInfo);
+    nsTArray<NetAddr> addresses;
+    for (const auto& ip : *overrides) {
+      if (aAddressFamily != AF_UNSPEC && ip.raw.family != aAddressFamily) {
+        continue;
+      }
+      addresses.AppendElement(ip);
+    }
+
+    if (!cname) {
+      ai = new AddrInfo(aHost, std::move(addresses));
+    } else {
+      ai = new AddrInfo(aHost, *cname, std::move(addresses));
+    }
+
+    ai.forget(aAddrInfo);
+  }
+  const auto type = aAddressFamily == AF_INET
+                        ? nsINativeDNSResolverOverride::TYPE_IPV4
+                    : aAddressFamily == AF_INET6
+                        ? nsINativeDNSResolverOverride::TYPE_IPV6
+                        : nsINativeDNSResolverOverride::TYPE_UNSPEC;
+  overrideService->DelayLookup(aHost, type);
   return true;
 }
 
 nsresult GetAddrInfo(const nsACString& aHost, uint16_t aAddressFamily,
-                     nsIDNSService::DNSFlags aFlags, AddrInfo** aAddrInfo,
-                     bool aGetTtl) {
+                     nsIDNSService::DNSFlags aFlags, AddrInfo** aAddrInfo) {
   if (NS_WARN_IF(aHost.IsEmpty()) || NS_WARN_IF(!aAddrInfo)) {
     return NS_ERROR_NULL_POINTER;
   }
@@ -381,13 +178,6 @@ nsresult GetAddrInfo(const nsACString& aHost, uint16_t aAddressFamily,
   if (StaticPrefs::network_dns_disabled()) {
     return NS_ERROR_UNKNOWN_HOST;
   }
-
-#ifdef DNSQUERY_AVAILABLE
-  // The GetTTLData needs the canonical name to function properly
-  if (aGetTtl) {
-    aFlags |= nsIDNSService::RESOLVE_CANONICAL_NAME;
-  }
-#endif
 
   // If there is an override for this host, then we synthetize a result.
   if (gOverrideServiceUsed &&
@@ -414,38 +204,13 @@ nsresult GetAddrInfo(const nsACString& aHost, uint16_t aAddressFamily,
   nsresult rv =
       _GetAddrInfo_Portable(host, aAddressFamily, aFlags, getter_AddRefs(info));
 
-#ifdef DNSQUERY_AVAILABLE
-  if (aGetTtl && NS_SUCCEEDED(rv)) {
-    // Figure out the canonical name, or if that fails, just use the host name
-    // we have.
-    nsAutoCString name;
-    if (info && !info->CanonicalHostname().IsEmpty()) {
-      name = info->CanonicalHostname();
-    } else {
-      name = host;
-    }
-
-    LOG("Getting TTL for %s (cname = %s).", host.get(), name.get());
-    uint32_t ttl = 0;
-    nsresult ttlRv = _GetTTLData_Windows(name, &ttl, aAddressFamily);
-    if (NS_SUCCEEDED(ttlRv)) {
-      auto builder = info->Build();
-      builder.SetTTL(ttl);
-      info = builder.Finish();
-      LOG("Got TTL %u for %s (name = %s).", ttl, host.get(), name.get());
-    } else {
-      LOG_WARNING("Could not get TTL for %s (cname = %s).", host.get(),
-                  name.get());
-    }
-  }
-#endif
-
   info.forget(aAddrInfo);
   return rv;
 }
 
 bool FindHTTPSRecordOverride(const nsACString& aHost,
-                             TypeRecordResultType& aResult,
+                             const Maybe<nsCString>& aOriginHost,
+                             TypeRecordResultType& aResult, uint32_t& aTTL,
                              HTTPSAliasTarget& aAlias) {
   LOG("FindHTTPSRecordOverride aHost=%s", PromiseFlatCString(aHost).get());
   if (!gOverrideServiceUsed) {
@@ -456,36 +221,40 @@ bool FindHTTPSRecordOverride(const nsACString& aHost,
     return false;
   }
 
-  AutoReadLock lock(overrideService->mLock);
-  auto overrides = overrideService->mHTTPSRecordOverrides.Lookup(aHost);
-  if (!overrides) {
-    // No override entry for this host. Return false so the caller falls back to
-    // a real platform lookup, mirroring FindAddrOverride / the A/AAAA path.
-    return false;
-  }
-
-  // From here on the host has an override entry, so it is authoritative: we
-  // always return true and never fall through to a real lookup, even if the
-  // override yields no usable record (aResult/aAlias carry the outcome).
   DNSPacket packet;
+  packet.SetOriginHost(aOriginHost);
   nsAutoCString host(aHost);
+  nsresult rv;
+  {
+    AutoReadLock lock(overrideService->mLock);
+    auto overrides = overrideService->mHTTPSRecordOverrides.Lookup(aHost);
+    if (!overrides) {
+      // No override entry for this host. Return false so the caller falls back to
+      // a real platform lookup, mirroring FindAddrOverride / the A/AAAA path.
+      return false;
+    }
 
-  LOG("resolving %s\n", host.get());
-  // Perform the query
-  nsresult rv = packet.FillBuffer(
-      [&](unsigned char response[DNSPacket::MAX_SIZE]) -> int {
-        if (overrides->Length() > DNSPacket::MAX_SIZE) {
-          return -1;
-        }
-        memcpy(response, overrides->Elements(), overrides->Length());
-        return overrides->Length();
-      });
+    // From here on the host has an override entry, so it is authoritative: we
+    // always return true and never fall through to a real lookup, even if the
+    // override yields no usable record (aResult/aAlias carry the outcome).
+    LOG("resolving %s\n", host.get());
+    // Perform the query
+    rv = packet.FillBuffer(
+        [&](unsigned char response[DNSPacket::MAX_SIZE]) -> int {
+          if (overrides->Length() > DNSPacket::MAX_SIZE) {
+            return -1;
+          }
+          memcpy(response, overrides->Elements(), overrides->Length());
+          return overrides->Length();
+        });
+  }
+  overrideService->DelayLookup(aHost,
+                              nsINativeDNSResolverOverride::TYPE_HTTPS);
   if (NS_FAILED(rv)) {
     return true;
   }
 
-  uint32_t ttl = 0;
-  rv = ParseHTTPSRecord(host, packet, aResult, ttl, aAlias);
+  rv = ParseHTTPSRecord(host, packet, aResult, aTTL, aAlias);
   if (NS_FAILED(rv)) {
     // ParseHTTPSRecord may leave partial data (e.g. a valid record parsed
     // before a malformed one) or a stale alias behind. Don't let the caller
@@ -503,15 +272,10 @@ nsresult ParseHTTPSRecord(nsCString& aHost, DNSPacket& aDNSPacket,
   nsAutoCString cname;
   nsresult rv;
 
-  aDNSPacket.SetNativePacket(true);
-
   int32_t loopCount = 64;
   while (loopCount > 0 && aResult.is<Nothing>()) {
     loopCount--;
-    DOHresp resp;
-    nsClassHashtable<nsCStringHashKey, DOHresp> additionalRecords;
-    rv = aDNSPacket.Decode(aHost, TRRTYPE_HTTPSSVC, cname, true, resp, aResult,
-                           additionalRecords, aTTL);
+    rv = aDNSPacket.DecodeHTTPS(aHost, cname, aResult, aTTL);
     if (NS_FAILED(rv)) {
       // If we were following a target whose records are not present in this
       // response, surface it so the caller can re-query it.
@@ -531,6 +295,7 @@ nsresult ParseHTTPSRecord(nsCString& aHost, DNSPacket& aDNSPacket,
           aAlias.mFromAliasMode || aDNSPacket.CnameIsHTTPSAlias();
       aAlias.mName = cname;
       aHost = cname;
+      aDNSPacket.SetOriginHost(Nothing());
       cname.Truncate();
       continue;
     }
@@ -553,6 +318,7 @@ nsresult ParseHTTPSRecord(nsCString& aHost, DNSPacket& aDNSPacket,
 }
 
 nsresult ResolveHTTPSRecord(const nsACString& aHost,
+                            Maybe<nsCString> aOriginHost,
                             nsIDNSService::DNSFlags aFlags,
                             TypeRecordResultType& aResult, uint32_t& aTTL) {
   nsAutoCString host(aHost);
@@ -567,11 +333,12 @@ nsresult ResolveHTTPSRecord(const nsACString& aHost,
     aResult = AsVariant(Nothing());
     HTTPSAliasTarget alias;
     nsresult rv;
-    if (gOverrideServiceUsed && FindHTTPSRecordOverride(host, aResult, alias)) {
+    if (gOverrideServiceUsed &&
+        FindHTTPSRecordOverride(host, aOriginHost, aResult, aTTL, alias)) {
       // The host has an override entry; treat it as authoritative.
       rv = NS_OK;
     } else {
-      rv = ResolveHTTPSRecordImpl(host, aFlags, aResult, aTTL, alias);
+      rv = ResolveHTTPSRecordImpl(host, aOriginHost, aFlags, aResult, aTTL, alias);
     }
 
     if (NS_FAILED(rv) && rv != NS_ERROR_UNKNOWN_HOST) {
@@ -597,6 +364,7 @@ nsresult ResolveHTTPSRecord(const nsACString& aHost,
           alias.mName.get());
       aliasTarget = alias.mName;
       host = std::move(alias.mName);
+      aOriginHost = Nothing();
       continue;
     }
 
@@ -625,6 +393,7 @@ nsresult ResolveHTTPSRecord(const nsACString& aHost,
 }
 
 nsresult CreateAndResolveMockHTTPSRecord(const nsACString& aHost,
+                                         const Maybe<nsCString>& aOriginHost,
                                          nsIDNSService::DNSFlags aFlags,
                                          TypeRecordResultType& aResult,
                                          uint32_t& aTTL) {
@@ -664,6 +433,7 @@ nsresult CreateAndResolveMockHTTPSRecord(const nsACString& aHost,
   buffer += '\0';
 
   DNSPacket packet;
+  packet.SetOriginHost(aOriginHost);
   nsAutoCString host(aHost);
 
   LOG("resolving %s\n", host.get());
@@ -723,6 +493,34 @@ NS_IMETHODIMP NativeDNSResolverOverride::AddHTTPSRecordOverride(
   return NS_OK;
 }
 
+NS_IMETHODIMP NativeDNSResolverOverride::SetLookupDelay(
+    const nsACString& aHost, uint16_t aType, uint32_t aDelay) {
+  if (aType > TYPE_HTTPS) {
+    return NS_ERROR_INVALID_ARG;
+  }
+  AutoWriteLock lock(mLock);
+  auto& delays = mDelays.LookupOrInsertWith(
+      aHost, [] { return std::array<uint32_t, 4>{}; });
+  delays[aType] = aDelay;
+  return NS_OK;
+}
+
+void NativeDNSResolverOverride::DelayLookup(const nsACString& aHost,
+                                           uint16_t aType) {
+  uint32_t delay;
+  {
+    AutoReadLock lock(mLock);
+    auto delays = mDelays.Lookup(aHost);
+    if (!delays) {
+      return;
+    }
+    delay = (*delays)[aType];
+  }
+  if (delay) {
+    PR_Sleep(PR_MillisecondsToInterval(delay));
+  }
+}
+
 NS_IMETHODIMP NativeDNSResolverOverride::SetCnameOverride(
     const nsACString& aHost, const nsACString& aCNAME) {
   if (aCNAME.IsEmpty()) {
@@ -739,6 +537,8 @@ NS_IMETHODIMP NativeDNSResolverOverride::ClearHostOverride(
     const nsACString& aHost) {
   AutoWriteLock lock(mLock);
   mCnames.Remove(aHost);
+  mHTTPSRecordOverrides.Remove(aHost);
+  mDelays.Remove(aHost);
   auto overrides = mOverrides.Extract(aHost);
   if (!overrides) {
     return NS_OK;
@@ -752,23 +552,9 @@ NS_IMETHODIMP NativeDNSResolverOverride::ClearOverrides() {
   AutoWriteLock lock(mLock);
   mOverrides.Clear();
   mCnames.Clear();
+  mHTTPSRecordOverrides.Clear();
+  mDelays.Clear();
   return NS_OK;
 }
-
-#ifdef MOZ_NO_HTTPS_IMPL
-
-// If there is no platform specific implementation of ResolveHTTPSRecordImpl
-// we link a dummy implementation here.
-// Otherwise this is implemented in PlatformDNSWin/Linux/etc
-nsresult ResolveHTTPSRecordImpl(const nsACString& aHost,
-                                nsIDNSService::DNSFlags aFlags,
-                                TypeRecordResultType& aResult, uint32_t& aTTL,
-                                HTTPSAliasTarget& aAlias) {
-  return NS_ERROR_NOT_IMPLEMENTED;
-}
-
-void DNSThreadShutdown() {}
-
-#endif  // MOZ_NO_HTTPS_IMPL
 
 }  // namespace mozilla::net

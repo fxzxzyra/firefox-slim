@@ -20,7 +20,7 @@ struct CrashReporterInitArgs {
     AuxvInfo auxvInfo;
 };
 
-#else // defined(XP_LINUX) && defined(MOZ_CRASHREPORTER) && defined(MOZ_OXIDIZED_BREAKPAD)
+#else
 
 struct CrashReporterInitArgs {
     NativeThreadId threadId;

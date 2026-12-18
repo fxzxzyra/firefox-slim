@@ -67,22 +67,6 @@ ChromeUtils.defineLazyGetter(this, "SearchTestUtils", () => {
 });
 
 /**
- * Adds enough visits to a URL for it to become a top site, and waits for the
- * top sites to carry it.
- *
- * @param {string} url
- *   The URL to make a top site.
- */
-async function addTopSites(url) {
-  for (let i = 0; i < 5; i++) {
-    await PlacesTestUtils.addVisits(url);
-  }
-  await updateTopSites(sites => {
-    return sites && sites[0] && sites[0].url == url;
-  });
-}
-
-/**
  * Initializes an HTTP Server, and runs a task with it.
  *
  * @param {object} details {scheme, host, port}

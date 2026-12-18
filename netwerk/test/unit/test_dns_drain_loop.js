@@ -31,7 +31,7 @@ add_task(async function drain_loop_single_thread() {
     Services.prefs.clearUserPref("network.dns.max_high_priority_threads");
   });
 
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
   const COUNT = 10;
   const flags =
@@ -47,7 +47,7 @@ add_task(async function drain_loop_single_thread() {
       `drain-loop-${i}.test`,
       Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
       flags,
-      null,
+      -1,
       listener,
       Services.tm.mainThread,
       {}
@@ -81,7 +81,7 @@ add_task(async function drain_loop_priority_limit() {
     Services.prefs.clearUserPref("network.dns.max_high_priority_threads");
   });
 
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
   const COUNT = 10;
   // Default flags = medium priority, subject to the any-priority limit.
@@ -97,7 +97,7 @@ add_task(async function drain_loop_priority_limit() {
       `drain-prio-${i}.test`,
       Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
       flags,
-      null,
+      -1,
       listener,
       Services.tm.mainThread,
       {}

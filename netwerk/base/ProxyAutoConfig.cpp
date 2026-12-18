@@ -32,9 +32,6 @@
 #include "nsThreadUtils.h"
 #include "prnetdb.h"
 
-#if defined(XP_MACOSX)
-#  include "nsMacUtilsImpl.h"
-#endif
 
 #include "XPCSelfHostedShmem.h"
 
@@ -215,15 +212,10 @@ bool ProxyAutoConfig::ResolveAddress(const nsACString& aHostName,
   RefPtr<PACResolver> helper = new PACResolver(mMainThreadEventTarget);
   OriginAttributes attrs;
 
-  // When the PAC script attempts to resolve a domain, we must make sure we
-  // don't use TRR, otherwise the TRR channel might also attempt to resolve
-  // a name and we'll have a deadlock.
-  nsIDNSService::DNSFlags flags =
-      nsIDNSService::RESOLVE_PRIORITY_MEDIUM |
-      nsIDNSService::GetFlagsFromTRRMode(nsIRequest::TRR_DISABLED_MODE);
+  nsIDNSService::DNSFlags flags = nsIDNSService::RESOLVE_PRIORITY_MEDIUM;
 
   if (NS_FAILED(dns->AsyncResolveNative(
-          aHostName, nsIDNSService::RESOLVE_TYPE_DEFAULT, flags, nullptr,
+          aHostName, nsIDNSService::RESOLVE_TYPE_DEFAULT, flags, -1,
           helper, GetCurrentSerialEventTarget(), attrs,
           getter_AddRefs(helper->mRequest)))) {
     return false;
@@ -510,9 +502,6 @@ nsresult ProxyAutoConfig::SetupJS() {
     return NS_ERROR_ALREADY_INITIALIZED;
   }
 
-#if defined(XP_MACOSX)
-  nsMacUtilsImpl::EnableTCSMIfAvailable();
-#endif
 
   delete mJSContext;
   mJSContext = nullptr;

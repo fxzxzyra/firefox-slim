@@ -25,7 +25,7 @@ class ConnectionAttemptPool final {
   nsresult StartConnectionEstablishment(
       ConnectionEntry* entry, nsAHttpTransaction* trans, uint32_t caps,
       bool speculative, bool urgentStart, bool allow1918,
-      PendingTransactionInfo* pendingTransInfo, bool retryWithoutTRR = false);
+      PendingTransactionInfo* pendingTransInfo);
   size_t Length() const { return mAttempts.Length(); }
   void RemoveConnectionAttempt(ConnectionAttempt* attempt, bool abandon);
   void CloseAllConnectionAttempts();

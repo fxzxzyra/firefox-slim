@@ -8,17 +8,7 @@
 #include "mozilla/layers/TextureHost.h"
 #include "mozilla/webgpu/WebGPUParent.h"
 
-#ifdef XP_WIN
-#  include "mozilla/webgpu/SharedTextureD3D11.h"
-#endif
-
-#if defined(XP_LINUX) && !defined(MOZ_WIDGET_ANDROID)
-#  include "mozilla/webgpu/SharedTextureDMABuf.h"
-#endif
-
-#ifdef XP_MACOSX
-#  include "mozilla/webgpu/SharedTextureMacIOSurface.h"
-#endif
+#include "mozilla/webgpu/SharedTextureDMABuf.h"
 
 namespace mozilla::webgpu {
 
@@ -30,18 +20,8 @@ UniquePtr<SharedTexture> SharedTexture::Create(
     const ffi::WGPUTextureUsages aUsage) {
   MOZ_ASSERT(aParent);
 
-  UniquePtr<SharedTexture> texture;
-#ifdef XP_WIN
-  texture = SharedTextureD3D11::Create(aParent, aDeviceId, aWidth, aHeight,
-                                       aFormat, aUsage);
-#elif defined(XP_LINUX) && !defined(MOZ_WIDGET_ANDROID)
-  texture = SharedTextureDMABuf::Create(aParent, aDeviceId, aWidth, aHeight,
-                                        aFormat, aUsage);
-#elif defined(XP_MACOSX)
-  texture = SharedTextureMacIOSurface::Create(aParent, aDeviceId, aWidth,
-                                              aHeight, aFormat, aUsage);
-#endif
-  return texture;
+  return SharedTextureDMABuf::Create(aParent, aDeviceId, aWidth, aHeight, aFormat,
+                                    aUsage);
 }
 
 SharedTexture::SharedTexture(const uint32_t aWidth, const uint32_t aHeight,

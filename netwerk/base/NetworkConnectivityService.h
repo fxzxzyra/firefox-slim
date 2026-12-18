@@ -5,8 +5,7 @@
 #ifndef NetworkConnectivityService_h_
 #define NetworkConnectivityService_h_
 
-#include "mozilla/Mutex.h"
-#include "mozilla/net/DNS.h"
+#include "mozilla/Atomics.h"
 #include "nsCOMPtr.h"
 #include "nsIDNSListener.h"
 #include "nsINetworkConnectivityService.h"
@@ -28,8 +27,6 @@ class NetworkConnectivityService : public nsINetworkConnectivityService,
   NS_DECL_NSISTREAMLISTENER
   NS_DECL_NSIREQUESTOBSERVER
 
-  already_AddRefed<AddrInfo> MapNAT64IPs(AddrInfo* aNewRRSet);
-
   static already_AddRefed<NetworkConnectivityService> GetSingleton();
 
  private:
@@ -39,8 +36,6 @@ class NetworkConnectivityService : public nsINetworkConnectivityService,
   nsresult Init();
   // Calls all the check methods
   void PerformChecks();
-
-  void SaveNAT64Prefixes(nsIDNSRecord* aRecord);
 
   already_AddRefed<nsIChannel> SetupIPCheckChannel(bool ipv4);
 
@@ -54,15 +49,9 @@ class NetworkConnectivityService : public nsINetworkConnectivityService,
   Atomic<ConnectivityState, Relaxed> mIPv4{ConnectivityState::UNKNOWN};
   Atomic<ConnectivityState, Relaxed> mIPv6{ConnectivityState::UNKNOWN};
 
-  Atomic<ConnectivityState, Relaxed> mNAT64{ConnectivityState::UNKNOWN};
-
-  nsTArray<NetAddr> mNAT64Prefixes MOZ_GUARDED_BY(mLock){
-      ConnectivityState::UNKNOWN};
-
   nsCOMPtr<nsICancelable> mDNSv4Request;
   nsCOMPtr<nsICancelable> mDNSv6Request;
   nsCOMPtr<nsICancelable> mDNS_HTTPSRequest;
-  nsCOMPtr<nsICancelable> mNAT64Request;
 
   nsCOMPtr<nsIChannel> mIPv4Channel;
   nsCOMPtr<nsIChannel> mIPv6Channel;
@@ -70,8 +59,6 @@ class NetworkConnectivityService : public nsINetworkConnectivityService,
   bool mCheckedNetworkId = false;
   bool mHasNetworkId = false;
   bool mIdleStartupDone{false};
-
-  Mutex mLock{"nat64prefixes"};
 };
 
 }  // namespace net

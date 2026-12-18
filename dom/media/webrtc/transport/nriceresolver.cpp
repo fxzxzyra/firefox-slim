@@ -170,7 +170,7 @@ int NrIceResolver::resolve(nr_resolver_resource* resource,
 
   if (NS_FAILED(dns_->AsyncResolveNative(
           nsAutoCString(resource->domain_name),
-          nsIDNSService::RESOLVE_TYPE_DEFAULT, resolve_flags, nullptr, pr,
+          nsIDNSService::RESOLVE_TYPE_DEFAULT, resolve_flags, -1, pr,
           sts_thread_, attrs, getter_AddRefs(pr->request_)))) {
     MOZ_MTLOG(ML_ERROR, "AsyncResolve failed.");
     ABORT(R_NOT_FOUND);

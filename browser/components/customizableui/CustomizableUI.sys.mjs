@@ -269,28 +269,6 @@ XPCOMUtils.defineLazyPreferenceGetter(
   ""
 );
 
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "ippEnabled",
-  "browser.ipProtection.enabled",
-  false,
-  (_pref, _oldVal, newVal) => {
-    if (!AppConstants.MOZ_FXA || !newVal) {
-      return;
-    }
-    let navbarPlacements = gAreas
-      .get(CustomizableUI.AREA_NAVBAR)
-      .get("defaultPlacements");
-
-    // If IPP wasn't available when the navbar area was registered,
-    // we need to add the buttons default placement now.
-    if (navbarPlacements && !navbarPlacements.includes("ipprotection-button")) {
-      let index = navbarPlacements.indexOf("fxa-toolbar-menu-button");
-      navbarPlacements.splice(index, 0, "ipprotection-button");
-    }
-  }
-);
-
 ChromeUtils.defineLazyGetter(lazy, "log", () => {
   let { ConsoleAPI } = ChromeUtils.importESModule(
     "resource://gre/modules/Console.sys.mjs"
@@ -372,8 +350,8 @@ var CustomizableUIInternal = {
       "spring",
       "downloads-button",
       AppConstants.MOZ_DEV_EDITION ? "developer-button" : null,
-      AppConstants.MOZ_FXA && lazy.ippEnabled ? "ipprotection-button" : null,
-      AppConstants.MOZ_FXA ? "fxa-toolbar-menu-button" : null,
+      null,
+      null,
       lazy.resetPBMToolbarButtonEnabled ? "reset-pbm-toolbar-button" : null,
       lazy.fireButtonEnabled ? "fire-button" : null,
     ].filter(name => name);
@@ -769,13 +747,6 @@ var CustomizableUIInternal = {
     }
 
     // Add the FxA toolbar menu as the right most button item
-    if (AppConstants.MOZ_FXA && currentVersion < 16) {
-      let navbarPlacements = gSavedState.placements[CustomizableUI.AREA_NAVBAR];
-      // Place the menu item as the first item to the left of the hamburger menu
-      if (navbarPlacements) {
-        navbarPlacements.push("fxa-toolbar-menu-button");
-      }
-    }
 
     // Add firefox-view if not present
     if (currentVersion < 18) {

@@ -4321,7 +4321,8 @@ inline bool RecordedFontData::GetFontDetails(RecordedFontDetails& fontDetails) {
 template <class S>
 RecordedFontData::RecordedFontData(S& aStream)
     : RecordedEventDerived(FONTDATA), mType(FontType::UNKNOWN) {
-  ReadElementConstrained(aStream, mType, FontType::DWRITE, FontType::UNKNOWN);
+  ReadElementConstrained(aStream, mType, FontType::FONTCONFIG,
+                         FontType::UNKNOWN);
   ReadElement(aStream, mFontDetails.fontDataKey);
   uint32_t dataSize;
   ReadElement(aStream, dataSize);
@@ -4377,7 +4378,8 @@ inline void RecordedFontDescriptor::SetFontDescriptor(const uint8_t* aData,
 template <class S>
 RecordedFontDescriptor::RecordedFontDescriptor(S& aStream)
     : RecordedEventDerived(FONTDESC) {
-  ReadElementConstrained(aStream, mType, FontType::DWRITE, FontType::UNKNOWN);
+  ReadElementConstrained(aStream, mType, FontType::FONTCONFIG,
+                         FontType::UNKNOWN);
   ReadElement(aStream, mRefPtr);
   ReadElement(aStream, mIndex);
 

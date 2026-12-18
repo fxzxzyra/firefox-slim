@@ -4,7 +4,3 @@
 
 browser.jar:
 * content/browser/customizableui/panelUI.js
-#ifdef MOZ_SERVICES_SYNC
-  content/browser/customizableui/sync-promo.mjs
-  content/browser/customizableui/sync-promo.css
-#endif

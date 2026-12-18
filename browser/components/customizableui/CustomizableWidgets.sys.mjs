@@ -11,7 +11,7 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   CustomizableUI:
     "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
-  LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
+
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
   PanelMultiView:
     "moz-src:///browser/components/customizableui/PanelMultiView.sys.mjs",
@@ -466,17 +466,6 @@ export const CustomizableWidgets = [
       win.MailIntegration.sendLinkForBrowser(win.gBrowser.selectedBrowser);
     },
   },
-#ifdef MOZ_PASSWORD_MANAGER
-  {
-    id: "logins-button",
-    l10nId: "toolbar-button-logins",
-    onCommand(aEvent) {
-      let window = aEvent.view;
-      lazy.LoginHelper.openPasswordManager(window, { entryPoint: "Toolbar" });
-    },
-  },
-#endif
-
 ];
 
 if (
@@ -519,179 +508,6 @@ if (
 
         lazy.SharingUtils.populateSharePopup(popup);
       });
-
-      node.appendChild(popup);
-
-      return node;
-    },
-  });
-}
-
-if (AppConstants.MOZ_FXA &&
-    Services.prefs.getBoolPref("identity.fxaccounts.enabled")) {
-  CustomizableWidgets.push({
-    id: "sync-button",
-    l10nId: "toolbar-button-synced-tabs",
-    type: "view",
-    viewId: "PanelUI-remotetabs",
-    onViewShowing(aEvent) {
-      let panelview = aEvent.target;
-      let doc = panelview.ownerDocument;
-
-      let syncNowBtn = panelview.querySelector(".syncnow-label");
-      let l10nId = syncNowBtn.getAttribute(
-        panelview.documentGlobal.gSync._isCurrentlySyncing
-          ? "syncing-data-l10n-id"
-          : "sync-now-data-l10n-id"
-      );
-      doc.l10n.setAttributes(syncNowBtn, l10nId);
-
-      let SyncedTabsPanelList = doc.defaultView.SyncedTabsPanelList;
-      panelview.syncedTabsPanelList = new SyncedTabsPanelList(
-        panelview,
-        lazy.PanelMultiView.getViewNode(doc, "PanelUI-remotetabs-deck"),
-        lazy.PanelMultiView.getViewNode(doc, "PanelUI-remotetabs-tabslist")
-      );
-      panelview.addEventListener("command", this);
-      panelview.addEventListener("click", this);
-      let syncNowButton = lazy.PanelMultiView.getViewNode(
-        aEvent.target.ownerDocument,
-        "PanelUI-remotetabs-syncnow"
-      );
-      syncNowButton.addEventListener("mouseover", this);
-    },
-    onViewHiding(aEvent) {
-      let panelview = aEvent.target;
-      panelview.syncedTabsPanelList.destroy();
-      panelview.syncedTabsPanelList = null;
-      panelview.removeEventListener("command", this);
-      panelview.removeEventListener("click", this);
-      let syncNowButton = lazy.PanelMultiView.getViewNode(
-        aEvent.target.ownerDocument,
-        "PanelUI-remotetabs-syncnow"
-      );
-      syncNowButton.removeEventListener("mouseover", this);
-    },
-    handleEvent(aEvent) {
-      let button = aEvent.target;
-      let { gSync } = button.documentGlobal;
-      switch (aEvent.type) {
-        case "mouseover":
-          gSync.refreshSyncButtonsTooltip();
-          break;
-        case "command": {
-          switch (button.id) {
-            case "PanelUI-remotetabs-syncnow":
-              gSync.doSync();
-              break;
-            case "PanelUI-remotetabs-view-managedevices":
-              gSync.openDevicesManagementPage("syncedtabs-menupanel");
-              break;
-          }
-          break;
-        }
-        case "click": {
-          switch (button.id) {
-            case "PanelUI-remotetabs-tabsdisabledpane-button":
-            case "PanelUI-remotetabs-setupsync-button":
-            case "PanelUI-remotetabs-syncdisabled-button":
-            case "PanelUI-remotetabs-reauthsync-button":
-            case "PanelUI-remotetabs-unverified-button":
-              gSync.openPrefs("synced-tabs");
-              break;
-            case "PanelUI-remotetabs-connect-device-button":
-              gSync.openConnectAnotherDevice("synced-tabs");
-              break;
-          }
-          break;
-        }
-      }
-    },
-  });
-
-  CustomizableWidgets.push({
-    id: "send-tab-button",
-    l10nId: "toolbar-button-send-tab",
-    type: "custom",
-    tabSpecific: true,
-    locationSpecific: true,
-    onBuild(aDocument) {
-      const node = aDocument.createXULElement("toolbarbutton");
-      node.setAttribute("id", this.id);
-      aDocument.l10n.setAttributes(node, "toolbar-button-send-tab");
-
-      node.classList.add("toolbarbutton-1");
-
-      node.setAttribute("type", "menu");
-
-      const enableDisableButton = () => {
-        node.disabled =
-          !aDocument.documentGlobal.gSync.sendTabToolbarButtonShouldBeEnabled(
-            aDocument.documentGlobal.gBrowser.currentURI
-          );
-      };
-
-      Services.obs.addObserver(
-        enableDisableButton,
-        "fxaccounts:devicelist_updated"
-      );
-      Services.obs.addObserver(enableDisableButton, "sync-ui-state:update");
-      Services.prefs.addObserver(
-        "identity.fxaccounts.enabled",
-        enableDisableButton
-      );
-      aDocument.documentGlobal.addEventListener(
-        "TabSelect",
-        enableDisableButton
-      );
-
-      const locationListener = {
-        onLocationChange(_browser, webProgress, _request, _uri) {
-          if (webProgress.isTopLevel) {
-            enableDisableButton();
-          }
-        },
-      };
-      aDocument.documentGlobal.gBrowser.addTabsProgressListener(
-        locationListener
-      );
-
-      enableDisableButton();
-
-      const widgetListener = {
-        onWidgetInstanceRemoved: (aWidgetId, aDoc) => {
-          if (aWidgetId != this.id || aDoc != aDocument) {
-            return;
-          }
-          lazy.CustomizableUI.removeListener(widgetListener);
-          Services.obs.removeObserver(
-            enableDisableButton,
-            "fxaccounts:devicelist_updated"
-          );
-          Services.obs.removeObserver(
-            enableDisableButton,
-            "sync-ui-state:update"
-          );
-          Services.prefs.removeObserver(
-            "identity.fxaccounts.enabled",
-            enableDisableButton
-          );
-          aDocument.documentGlobal.removeEventListener(
-            "TabSelect",
-            enableDisableButton
-          );
-          aDocument.documentGlobal.gBrowser.removeTabsProgressListener(
-            locationListener
-          );
-        },
-      };
-      lazy.CustomizableUI.addListener(widgetListener);
-
-      const popup = aDocument.createXULElement("menupopup");
-      popup.setAttribute("id", "send-tab-popup");
-      popup.addEventListener("popupshowing", () =>
-        aDocument.documentGlobal.gSync.populateSendTabToolbarButton(popup)
-      );
 
       node.appendChild(popup);
 

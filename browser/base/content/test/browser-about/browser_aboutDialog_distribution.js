@@ -3,42 +3,30 @@
 
 "use strict";
 
-Services.scriptloader.loadSubScript(
-  "chrome://mochitests/content/browser/toolkit/mozapps/update/tests/browser/head.js",
-  this
-);
+async function waitForAboutDialog() {
+  let loaded = BrowserTestUtils.waitForNewWindow({
+    url: "chrome://browser/content/aboutDialog.xhtml",
+  });
+  openAboutDialog();
+  return loaded;
+}
 
 add_task(async function verify_distribution_info_hides() {
   let defaultBranch = Services.prefs.getDefaultBranch(null);
 
   defaultBranch.setCharPref("distribution.id", "mozilla-test-distribution-id");
   defaultBranch.setCharPref("distribution.version", "1.0");
-  if (
-    !(
-      AppConstants.platform === "win" &&
-      Services.sysinfo.getProperty("hasWinPackageId")
-    )
-  ) {
-    defaultBranch.setCharPref("distribution.about", "");
-  }
+
+  defaultBranch.setCharPref("distribution.about", "");
 
   let aboutDialog = await waitForAboutDialog();
 
   let distroIdField = aboutDialog.document.getElementById("distributionId");
   let distroField = aboutDialog.document.getElementById("distribution");
 
-  if (
-    AppConstants.platform === "win" &&
-    Services.sysinfo.getProperty("hasWinPackageId")
-  ) {
-    is(distroIdField.value, "mozilla-test-distribution-id - 1.0");
-    is(distroIdField.style.display, "block");
-    is(distroField.style.display, "block");
-  } else {
-    is(distroIdField.value, "");
-    isnot(distroIdField.style.display, "block");
-    isnot(distroField.style.display, "block");
-  }
+  is(distroIdField.value, "");
+  isnot(distroIdField.style.display, "block");
+  isnot(distroField.style.display, "block");
 
   aboutDialog.close();
 });

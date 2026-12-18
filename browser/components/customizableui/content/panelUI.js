@@ -9,13 +9,6 @@ ChromeUtils.importESModule(
 
 ChromeUtils.defineESModuleGetters(this, {
   AppMenuNotifications: "resource://gre/modules/AppMenuNotifications.sys.mjs",
-#ifdef MOZ_BROWSER_MESSAGING
-  ASRouter: "resource:///modules/asrouter/ASRouter.sys.mjs",
-#endif
-
-#ifdef MOZ_BROWSER_MESSAGING
-  MenuMessage: "resource:///modules/asrouter/MenuMessage.sys.mjs",
-#endif
 
   NewTabUtils: "resource://gre/modules/NewTabUtils.sys.mjs",
   PanelMultiView:
@@ -52,7 +45,7 @@ const HELP_VIEW_GROUPS = [
     "helpPolicySupport",
   ],
   ["helpSafeMode", "troubleShooting"],
-  ["feedbackPage", "helpSwitchDevice"],
+  ["feedbackPage"],
   ["aboutName", "menu_referralsPage"],
 ];
 
@@ -132,7 +125,6 @@ const PanelUI = {
     this.menuButton.addEventListener("mousedown", this);
     this.menuButton.addEventListener("keypress", this);
 
-    Services.obs.addObserver(this, "ai-window-state-changed");
     Services.obs.addObserver(this, "fullscreen-nav-toolbox");
     Services.obs.addObserver(this, "appMenu-notifications");
     Services.obs.addObserver(this, "show-update-progress");
@@ -161,36 +153,6 @@ const PanelUI = {
         this.updateNotifications(false);
       },
       autoHidePref => autoHidePref && Services.appinfo.OS !== "Darwin"
-    );
-
-    XPCOMUtils.defineLazyPreferenceGetter(
-      this,
-      "isAIWindowEnabled",
-      "browser.smartwindow.enabled",
-      false,
-      (_pref, _previousValue, _newValue) => {
-        this._showAIMenuItem();
-      }
-    );
-
-    XPCOMUtils.defineLazyPreferenceGetter(
-      this,
-      "AIControlDefault",
-      "browser.ai.control.default",
-      "available",
-      (_pref, _previousValue, _newValue) => {
-        this._showAIMenuItem();
-      }
-    );
-
-    XPCOMUtils.defineLazyPreferenceGetter(
-      this,
-      "AIControlSmartWindow",
-      "browser.ai.control.smartWindow",
-      "default",
-      (_pref, _previousValue, _newValue) => {
-        this._showAIMenuItem();
-      }
     );
 
     XPCOMUtils.defineLazyPreferenceGetter(
@@ -239,8 +201,6 @@ const PanelUI = {
       "appMenu-notifications-request",
       "refresh"
     );
-
-    this._showAIMenuItem();
     this._showTabGroupsMenuItem();
     this._showReferralsMenuItem();
     this._initialized = true;
@@ -280,7 +240,6 @@ const PanelUI = {
       "appMenu-libraryView"
     ).addEventListener("command", this._onLibraryCommand);
     this.mainView.addEventListener("command", this);
-    this.mainView.addEventListener("click", this);
     this.mainView.addEventListener("ViewShowing", this._onMainViewShow);
     this._eventListenersAdded = true;
   },
@@ -297,7 +256,6 @@ const PanelUI = {
       "appMenu-libraryView"
     ).removeEventListener("command", this._onLibraryCommand);
     this.mainView.removeEventListener("command", this);
-    this.mainView.removeEventListener("click", this);
     this._eventListenersAdded = false;
   },
 
@@ -313,7 +271,6 @@ const PanelUI = {
       }
     }
 
-    Services.obs.removeObserver(this, "ai-window-state-changed");
     Services.obs.removeObserver(this, "fullscreen-nav-toolbox");
     Services.obs.removeObserver(this, "appMenu-notifications");
     Services.obs.removeObserver(this, "show-update-progress");
@@ -366,16 +323,6 @@ const PanelUI = {
         return;
       }
 
-#ifdef MOZ_BROWSER_MESSAGING
-      if (ASRouter.initialized) {
-        await ASRouter.sendTriggerMessage({
-          browser: gBrowser.selectedBrowser,
-          id: "menuOpened",
-          context: { source: MenuMessage.SOURCES.APP_MENU },
-        });
-      }
-
-#endif
       let domEvent = null;
       if (aEvent && aEvent.type != "command") {
         domEvent = aEvent;
@@ -401,12 +348,6 @@ const PanelUI = {
 
   observe(subject, topic, status) {
     switch (topic) {
-      case "ai-window-state-changed":
-        if (subject == window) {
-          this._showAIMenuItem();
-        }
-        break;
-
       case "fullscreen-nav-toolbox":
         if (this._notifications) {
           this.updateNotifications(false);
@@ -450,10 +391,6 @@ const PanelUI = {
         this._updatePanelButton(aEvent.target);
         if (aEvent.type == "popuphidden") {
           CustomizableUI.removePanelCloseListeners(this.panel);
-#ifdef MOZ_BROWSER_MESSAGING
-          MenuMessage.hideAppMenuMessage(gBrowser.selectedBrowser);
-#endif
-
         }
         break;
       case "mousedown":
@@ -478,13 +415,7 @@ const PanelUI = {
       case "activate":
         this.updateNotifications();
         break;
-      case "click": {
-        let novaFxaButton = aEvent.target.closest("#appMenu-nova-fxa-label");
-        if (novaFxaButton) {
-          gSync.toggleAccountPanel(novaFxaButton, aEvent);
-        }
-        break;
-      }
+
       case "command":
         this.onCommand(aEvent);
         break;
@@ -512,9 +443,7 @@ const PanelUI = {
       case "appMenu-update-banner":
         this._onBannerItemSelected(aEvent);
         break;
-      case "appMenu-fxa-label2":
-        gSync.toggleAccountPanel(target, aEvent);
-        break;
+
       case "appMenu-bookmarks-button":
         BookmarkingUI.showSubView(target);
         break;
@@ -524,11 +453,6 @@ const PanelUI = {
       case "appMenu-tab-groups-button":
         this.showSubView("appMenu-tabGroupsListView", target);
         break;
-#ifdef MOZ_PASSWORD_MANAGER
-      case "appMenu-passwords-button":
-        LoginHelper.openPasswordManager(window, { entryPoint: "Mainmenu" });
-        break;
-#endif
 
       case "appMenu-fullscreen-button2":
         // Note that we're custom-handling the hiding of the panel to make
@@ -822,25 +746,10 @@ const PanelUI = {
   _onMainViewShow(event) {
     let panelview = event.target;
 
-    if (!AppConstants.MOZ_FXA) {
-      for (const item of panelview.querySelectorAll(".sync-ui-item")) {
-        item.hidden = true;
-      }
+    for (const item of panelview.querySelectorAll(".sync-ui-item")) {
+      item.hidden = true;
     }
-#ifdef MOZ_BROWSER_MESSAGING
-    let messageId = panelview.getAttribute(
-      MenuMessage.SHOWING_FXA_MENU_MESSAGE_ATTR
-    );
-    if (messageId) {
-      MenuMessage.recordMenuMessageTelemetry(
-        "IMPRESSION",
-        MenuMessage.SOURCES.APP_MENU,
-        messageId
-      );
-      let message = ASRouter.getMessageById(messageId);
-      ASRouter.addImpression(message);
-    }
-#endif
+
     updateZoomUI(gBrowser.selectedBrowser);
   },
 
@@ -893,34 +802,6 @@ const PanelUI = {
     }
 
     items.appendChild(fragment);
-
-    if (Services.prefs.getBoolPref("browser.nova.enabled", false)) {
-      let switchDeviceButton = items.querySelector("#appMenu_helpSwitchDevice");
-      if (switchDeviceButton) {
-        const HTML_NS = "http://www.w3.org/1999/xhtml";
-        let novaPromo = document.createElementNS(HTML_NS, "moz-promo");
-        novaPromo.id = "appMenu-nova-switch-device-promo";
-        novaPromo.setAttribute("type", "vibrant");
-        novaPromo.setAttribute(
-          "data-l10n-id",
-          "appmenu-nova-switch-device-promo"
-        );
-        novaPromo.setAttribute("data-l10n-attrs", "message");
-
-        let link = document.createElementNS(HTML_NS, "a");
-        link.id = "appMenu-nova-switch-device-link";
-        link.slot = "support-link";
-        link.href = "#";
-        link.setAttribute("data-l10n-id", "appmenu-nova-switch-device-link");
-        link.addEventListener("click", e => {
-          e.preventDefault();
-          openSwitchingDevicesPage();
-        });
-        novaPromo.appendChild(link);
-
-        switchDeviceButton.replaceWith(novaPromo);
-      }
-    }
   },
 
   _onHelpCommand(aEvent) {
@@ -955,9 +836,7 @@ const PanelUI = {
       case "appMenu_menu_HelpPopup_reportPhishingErrortoolmenu":
         gSafeBrowsing.reportFalseDeceptiveSite();
         break;
-      case "appMenu_helpSwitchDevice":
-        openSwitchingDevicesPage();
-        break;
+
       case "appMenu_aboutName":
         openAboutDialog();
         break;
@@ -1251,36 +1130,6 @@ const PanelUI = {
     popupnotification.show();
   },
 
-  _showAIMenuItem() {
-    if (!AppConstants.MOZ_ML) {
-      return;
-    }
-    const isAIWindowActive = document.documentElement.hasAttribute("ai-window");
-    const isBlocked =
-      (this.AIControlSmartWindow === "default" &&
-        this.AIControlDefault === "blocked") ||
-      this.AIControlSmartWindow === "blocked";
-    const isSmartWindowAvailable =
-      AppConstants.MOZ_ML && this.isAIWindowEnabled && !isBlocked;
-    const aiMenuItem = PanelMultiView.getViewNode(
-      document,
-      "appMenu-new-ai-window-button"
-    );
-    const classicWindowMenuItem = PanelMultiView.getViewNode(
-      document,
-      "appMenu-new-classic-window-button"
-    );
-    const chatHistoryMenuItem = PanelMultiView.getViewNode(
-      document,
-      "appMenu-chats-history-button"
-    );
-
-    aiMenuItem.hidden = !isSmartWindowAvailable || isAIWindowActive;
-    classicWindowMenuItem.hidden = !isSmartWindowAvailable || !isAIWindowActive;
-
-    chatHistoryMenuItem.hidden = !isSmartWindowAvailable || !isAIWindowActive;
-  },
-
   _showTabGroupsMenuItem() {
     const button = PanelMultiView.getViewNode(
       document,
@@ -1298,7 +1147,7 @@ const PanelUI = {
       document,
       "appMenu-referrals-separator"
     );
-    const hidden = !AppConstants.MOZ_REFERRALS || !this.referralsEnabled;
+    const hidden = true;
     button.hidden = hidden;
     separator.hidden = hidden;
   },

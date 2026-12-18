@@ -120,11 +120,6 @@ class GMPServiceCreateHelper final : public mozilla::Runnable {
           return nullptr;
         }
         sSingletonService = service;
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-        // GMPProcessParent should only be instantiated in the parent
-        // so initialization only needs to be done in the parent.
-        GMPProcessParent::InitStaticMainThread();
-#endif
       } else {
         RefPtr<GeckoMediaPluginServiceChild> service =
             new GeckoMediaPluginServiceChild();

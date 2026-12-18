@@ -21,7 +21,4 @@ skip-if = [
 ["browser_captivePortal_lna.js"]
 support-files = ["head.js", "file_captivePortal_lna.html"]
 
-["browser_captivePortal_trr_mode3.js"]
-https_first_disabled = true
-
 ["browser_closeCapPortalTabCanonicalURL.js"]

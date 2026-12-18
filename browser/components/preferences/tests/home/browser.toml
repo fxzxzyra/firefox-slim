@@ -94,6 +94,4 @@ tags = "os_integration"
 
 ["browser_homepage_homepage_restore_defaults_2.js"]
 
-["browser_newtab_menu.js"]
-
 ["browser_startup_browser_restore_session.js"]

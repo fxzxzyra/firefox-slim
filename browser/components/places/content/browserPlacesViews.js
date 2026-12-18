@@ -777,38 +777,6 @@ class PlacesViewBase {
       });
       aPopup.appendChild(aPopup._endOptOpenAllInTabs);
     }
-
-    // Share Folder should be visible if there is at least one uri and the feature is enabled.
-    if (
-      numURINodes > 0 &&
-      AppConstants.MOZ_FXA &&
-      ContentSharingUtils.isEnabled &&
-      !aPopup._endOptShareFolder
-    ) {
-      // Add the "Share Folder" menuitem.
-      aPopup._endOptShareFolder = document.createXULElement("menuitem");
-      aPopup._endOptShareFolder.className = "openintabs-menuitem badge-new";
-      aPopup._endOptShareFolder.setAttribute(
-        "data-l10n-id",
-        "places-share-folder3"
-      );
-      aPopup._endOptShareFolder.setAttribute("data-l10n-attrs", "badge");
-
-      aPopup._endOptShareFolder.addEventListener("command", event => {
-        ContentSharingUtils.createShareableLinkFromBookmarkFolders([
-          PlacesUtils.getConcreteItemGuid(
-            event.currentTarget.parentNode._placesNode
-          ),
-        ]);
-      });
-      aPopup.appendChild(aPopup._endOptShareFolder);
-    } else if (
-      aPopup._endOptShareFolder &&
-      (!AppConstants.MOZ_FXA || !ContentSharingUtils.isEnabled || !numURINodes)
-    ) {
-      aPopup.removeChild(aPopup._endOptShareFolder);
-      aPopup._endOptShareFolder = null;
-    }
   }
 
   _ensureMarkers(aPopup) {

@@ -49,7 +49,6 @@ http/resource_tailing.md
 ```{toctree}
 :maxdepth: 1
 http/lifecycle
-dns/dns-over-https-trr
 url_parsers.md
 webtransport/webtransport
 captive_portals.md
@@ -62,6 +61,5 @@ early_hints.md
 new_to_necko_resources
 neqo_triage_guideline.md
 necko_lingo.md
-dns/trr-skip-reasons
 webtransport/webtransportsessionproxy
 ```

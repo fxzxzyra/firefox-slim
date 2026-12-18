@@ -13,9 +13,11 @@
 const PAGE_SIZE_PREF =
   "print.save_as_pdf.use_page_rule_size_as_paper_size.enabled";
 
-const pdfjsLib = ChromeUtils.importESModule("resource://pdf.js/build/pdf.mjs");
+const pdfjsLib = ChromeUtils.importESModule(
+  "resource://testing-common/pdfjs/pdf.mjs"
+);
 pdfjsLib.GlobalWorkerOptions.workerSrc =
-  "resource://pdf.js/build/pdf.worker.mjs";
+  "resource://testing-common/pdfjs/pdf.worker.mjs";
 
 const LETTER = [612, 792];
 const LABEL_4x6 = [288, 432];

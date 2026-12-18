@@ -9,7 +9,6 @@ import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  CLIENT_NOT_CONFIGURED: "resource://services-sync/constants.sys.mjs",
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   ContentSharingUtils:
@@ -23,7 +22,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   PlacesTransactions: "resource://gre/modules/PlacesTransactions.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
-  Weave: "resource://services-sync/main.sys.mjs",
   WebNavigationManager: "resource://gre/modules/WebNavigation.sys.mjs",
 });
 const ITEM_CHANGED_BATCH_NOTIFICATION_THRESHOLD = 10;
@@ -1066,9 +1064,7 @@ export var PlacesUIUtils = {
 
   shouldShowTabsFromOtherComputersMenuitem() {
     let weaveOK =
-      AppConstants.MOZ_SERVICES_SYNC &&
-      lazy.Weave.Status.checkSetup() != lazy.CLIENT_NOT_CONFIGURED &&
-      lazy.Weave.Svc.PrefBranch.getCharPref("firstSync", "") != "notReady";
+      false;
     return weaveOK;
   },
 
@@ -1390,7 +1386,7 @@ export var PlacesUIUtils = {
 
     if (
       item.hasAttribute("hide-if-content-sharing-disabled") &&
-      (!AppConstants.MOZ_FXA || !lazy.ContentSharingUtils.isEnabled)
+      (true)
     ) {
       return true;
     }

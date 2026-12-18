@@ -43,11 +43,6 @@ struct MediaPlaybackEvent {
     VideoOnlySeekBegin,
     VideoOnlySeekCompleted,
     PlaybackRateFallback,
-#ifdef MOZ_WMF_CDM
-    // [TEST-ONLY] The media engine renders video internally and delivers frames
-    // via OnVideoStreamTick() callbacks; used when a WMFClearKey CDM is active.
-    FrameServerMode,
-#endif
   } mType;
 
   using DataType = Variant<Nothing, int64_t>;
@@ -100,9 +95,8 @@ class MediaDecoderStateMachineBase {
   // Sets the video decode mode. Used by the suspend-video-decoder feature.
   virtual void SetVideoDecodeMode(VideoDecodeMode aMode) = 0;
 
-  // Set new sink device.  ExternalEngineStateMachine will reject the returned
-  // promise with NS_ERROR_ABORT to indicate that the action is not supported.
-  // MediaDecoderStateMachine will resolve the promise when the previous
+  // Set a new sink device. MediaDecoderStateMachine resolves the promise when
+  // the previous
   // device is no longer in use and an attempt to open the new device
   // completes (successfully or not) or is deemed unnecessary because the
   // device is not required for output at this time.  MediaDecoderStateMachine
@@ -175,8 +169,6 @@ class MediaDecoderStateMachineBase {
   virtual RefPtr<SetCDMPromise> SetCDMProxy(CDMProxy* aProxy);
 
   virtual nsresult IsCDMProxySupported(CDMProxy* aProxy) = 0;
-
-  virtual bool IsExternalEngineStateMachine() const { return false; }
 
   bool IsLiveStream() const;
 

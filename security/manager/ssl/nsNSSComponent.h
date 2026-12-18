@@ -64,7 +64,7 @@ class AutoSearchingForCertificates {
 };
 
 // Similarly, but just for client authentication certificates.
-// osclientcerts will call IsGeckoSearchingForClientAuthCertificates() to
+// remotecerts calls IsGeckoSearchingForClientAuthCertificates() to
 // determine if gecko is searching for client auth certificates. If so, the
 // module knows to refresh its list of certificates and keys (which can be
 // costly).

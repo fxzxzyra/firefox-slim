@@ -106,7 +106,7 @@ async function resetState() {
     Ci.nsISSLTokensCache
   );
   await tokenCache.asyncClearSSLExternalAndInternalSessionCache();
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
   override.clearOverrides();
   // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
   await new Promise(resolve => setTimeout(resolve, 1000));
@@ -179,7 +179,7 @@ async function primeSessionTicket() {
   await new Promise(resolve => setTimeout(resolve, 1000));
 
   mockController.clearBlockedTCPConnect();
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
   override.clearOverrides();
 }
 

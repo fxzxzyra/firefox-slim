@@ -7,25 +7,13 @@
 #include "nsXULAppAPI.h"
 
 #include <stdlib.h>
-#if defined(MOZ_WIDGET_GTK)
 #  include <glib.h>
-#endif
 
 #include "prenv.h"
 
 #include "nsIAppShell.h"
 #include "nsIToolkitProfile.h"
 
-#ifdef XP_WIN
-#  include <process.h>
-#  include <shobjidl.h>
-#  include "mozilla/ipc/WindowsMessageLoop.h"
-#  ifdef MOZ_SANDBOX
-#  endif
-#  include "mozilla/ScopeExit.h"
-#  include "mozilla/WinDllServices.h"
-#  include "WinUtils.h"
-#endif
 
 #include "nsAppRunner.h"
 #include "nsExceptionHandler.h"
@@ -40,23 +28,11 @@
 #endif
 
 #include "mozilla/Omnijar.h"
-#if defined(XP_MACOSX)
-#  include <mach/mach.h>
-#  include <servers/bootstrap.h>
-#  include "nsVersionComparator.h"
-#  include "chrome/common/mach_ipc_mac.h"
-#  include "gfxPlatformMac.h"
-#endif
 #include "nsX11ErrorHandler.h"
 #include "nsGDKErrorHandler.h"
 #include "base/at_exit.h"
 #include "base/message_loop.h"
 #include "base/process_util.h"
-#if defined(MOZ_WIDGET_ANDROID)
-#  include "chrome/common/ipc_channel.h"
-#  include "mozilla/jni/Utils.h"
-#  include "mozilla/ipc/ProcessUtils.h"
-#endif  //  defined(MOZ_WIDGET_ANDROID)
 
 #include "mozilla/AbstractThread.h"
 #include "mozilla/FilePreferences.h"
@@ -74,20 +50,12 @@
 #include "mozilla/dom/ContentParent.h"
 
 #include "mozilla/ipc/TestShellParent.h"
-#if defined(XP_WIN)
-#  include "mozilla/WindowsConsole.h"
-#  include "mozilla/WindowsDllBlocklist.h"
-#endif
 
 #include "GMPProcessChild.h"
 #include "mozilla/gfx/GPUProcessImpl.h"
 
 #include "ProfilerControl.h"
 
-#if defined(MOZ_SANDBOX) && defined(XP_WIN)
-#  include "mozilla/sandboxTarget.h"
-#  include "mozilla/sandboxing/TargetGeckoServicesImpl.h"
-#endif
 
 #if defined(MOZ_SANDBOX)
 #  include "XREChildData.h"
@@ -98,7 +66,6 @@
 #  include "mozilla/Sandbox.h"
 #endif
 
-#if defined(XP_LINUX)
 #  include <sys/prctl.h>
 #  ifndef PR_SET_PTRACER
 #    define PR_SET_PTRACER 0x59616d61
@@ -106,11 +73,7 @@
 #  ifndef PR_SET_PTRACER_ANY
 #    define PR_SET_PTRACER_ANY ((unsigned long)-1)
 #  endif
-#endif
 
-#if defined(XP_WIN) && defined(MOZ_SANDBOX)
-#  include "mozilla/sandboxing/SandboxInitialization.h"
-#endif
 
 #if defined(MOZ_ENABLE_FORKSERVER)
 #  include "mozilla/ipc/ForkServer.h"
@@ -173,26 +136,7 @@ const char* XRE_ChildProcessTypeToAnnotation(GeckoProcessType aProcessType) {
   }
 }
 
-#if defined(MOZ_WIDGET_ANDROID)
-void XRE_SetAndroidChildFds(JNIEnv* env, jintArray jfds) {
-  mozilla::jni::SetGeckoThreadEnv(env);
 
-  // Copy passed file handles from the JNI environment into geckoargs.
-  jsize size = env->GetArrayLength(jfds);
-  jint* fds = env->GetIntArrayElements(jfds, nullptr);
-  geckoargs::SetPassedFileHandles(Span(fds, size));
-  env->ReleaseIntArrayElements(jfds, fds, JNI_ABORT);
-}
-#endif  // defined(MOZ_WIDGET_ANDROID)
-
-#if defined(XP_WIN)
-void SetTaskbarGroupId(const nsString& aId) {
-  if (FAILED(SetCurrentProcessExplicitAppUserModelID(aId.get()))) {
-    NS_WARNING(
-        "SetCurrentProcessExplicitAppUserModelID failed for child process.");
-  }
-}
-#endif
 
 #if defined(MOZ_SANDBOX)
 void AddContentSandboxLevelAnnotation() {
@@ -215,19 +159,10 @@ int GetDebugChildPauseTime() {
   if (pauseStr && *pauseStr) {
     int pause = atoi(pauseStr);
     if (pause != 1) {  // must be !=1 since =1 enables the default pause time
-#if defined(XP_WIN)
-      pause *= 1000;  // convert to ms
-#endif
       return pause;
     }
   }
-#ifdef XP_UNIX
   return 30;  // seconds
-#elif defined(XP_WIN)
-  return 10000;  // milliseconds
-#else
-  return 0;
-#endif
 }
 
 }  // namespace
@@ -273,15 +208,6 @@ nsresult XRE_InitChildProcess(int aArgc, char* aArgv[],
   mozilla::GetNumberOfProcessors();
 #endif
 
-#if defined(XP_WIN)
-  // From the --attach-console support in nsNativeAppSupportWin.cpp, but
-  // here we are a content child process, so we always attempt to attach
-  // to the parent's (ie, the browser's) console.
-  // Try to attach console to the parent process.
-  // It will succeed when the parent process is a command line,
-  // so that stdio will be displayed in it.
-  UseParentConsole();
-#endif
 
   // NB: This must be called before profiler_init
   ScopedLogging logger;
@@ -294,18 +220,7 @@ nsresult XRE_InitChildProcess(int aArgc, char* aArgv[],
   AUTO_PROFILER_INIT;
   AUTO_PROFILER_LABEL("XRE_InitChildProcess", OTHER);
 
-#if defined(XP_WIN) && defined(MOZ_SANDBOX)
-  mozilla::sandboxing::InitTargetGeckoServices(
-      aChildData->setTargetGeckoServices);
-  if (aChildData->sandboxTargetServices) {
-    SandboxTarget::Instance()->SetTargetServices(
-        aChildData->sandboxTargetServices);
-  }
-#endif
 
-#ifdef XP_MACOSX
-  auto _supplementalFontThread = gfxPlatformMac::RegisterSupplementalFonts();
-#endif
 
   // Ensure AbstractThread is minimally setup, so async IPC messages
   // work properly.
@@ -313,40 +228,6 @@ nsresult XRE_InitChildProcess(int aArgc, char* aArgv[],
 
   // Complete 'task_t' exchange for Mac OS X. This structure has the same size
   // regardless of architecture so we don't have any cross-arch issues here.
-#ifdef XP_MACOSX
-  if (aArgc < 1) return NS_ERROR_FAILURE;
-
-#  if defined(MOZ_SANDBOX)
-  // Save the original number of arguments to pass to the sandbox
-  // setup routine which also uses the crash server argument.
-  int allArgc = aArgc;
-#  endif /* MOZ_SANDBOX */
-
-  // Acquire the mach bootstrap port name from our command line, and send our
-  // task_t to the parent process.
-  const char* const mach_port_name = aArgv[--aArgc];
-
-  const int kTimeoutMs = 1000;
-
-  std::vector<mozilla::UniqueMachSendRight> sendRights;
-  std::vector<mozilla::UniqueMachReceiveRight> receiveRights;
-  if (NS_WARN_IF(!MachChildProcessCheckIn(mach_port_name, kTimeoutMs,
-                                          sendRights, receiveRights))) {
-    return NS_ERROR_FAILURE;
-  }
-
-  geckoargs::SetPassedMachSendRights(std::move(sendRights));
-  geckoargs::SetPassedMachReceiveRights(std::move(receiveRights));
-
-#  if defined(MOZ_SANDBOX)
-  std::string sandboxError;
-  if (!GeckoChildProcessHost::StartMacSandbox(allArgc, aArgv, sandboxError)) {
-    printf_stderr("Sandbox error: %s\n", sandboxError.c_str());
-    MOZ_CRASH("Sandbox initialization failed");
-  }
-#  endif /* MOZ_SANDBOX */
-
-#endif /* XP_MACOSX */
 
   SetupErrorHandling(aArgv[0]);
 
@@ -372,12 +253,9 @@ nsresult XRE_InitChildProcess(int aArgc, char* aArgv[],
 #ifdef MOZ_X11
   XInitThreads();
 #endif
-#ifdef MOZ_WIDGET_GTK
   // Setting the name here avoids the need to pass this through to gtk_init().
   g_set_prgname(aArgv[0]);
-#endif
 
-#ifdef XP_UNIX
   if (PR_GetEnv("MOZ_DEBUG_CHILD_PROCESS") ||
       PR_GetEnv("MOZ_DEBUG_CHILD_PAUSE")) {
 #  if defined(XP_LINUX) && defined(DEBUG)
@@ -390,45 +268,8 @@ nsresult XRE_InitChildProcess(int aArgc, char* aArgv[],
         XRE_GetProcessTypeString(), base::GetCurrentProcId());
     sleep(GetDebugChildPauseTime());
   }
-#elif defined(XP_WIN)
-  if (PR_GetEnv("MOZ_DEBUG_CHILD_PROCESS")) {
-    NS_DebugBreak(NS_DEBUG_BREAK,
-                  "Invoking NS_DebugBreak() to debug child process", nullptr,
-                  __FILE__, __LINE__);
-  } else if (PR_GetEnv("MOZ_DEBUG_CHILD_PAUSE")) {
-    printf_stderr(
-        "\n\nCHILDCHILDCHILDCHILD (process type %s)\n  debug me @ %lu\n\n",
-        XRE_GetProcessTypeString(), base::GetCurrentProcId());
-    ::Sleep(GetDebugChildPauseTime());
-  }
-#endif
 
-#ifdef MOZ_WIDGET_ANDROID
-  // The parent process already did this, but Gecko child processes on
-  // Android aren't descendants of the parent process, so they don't
-  // inherit its rlimits.
-  mozilla::startup::IncreaseDescriptorLimits();
-#endif
 
-#if defined(XP_WIN)
-  // On Win7+, when not running as an MSIX package, register the application
-  // user model id passed in by parent. This ensures windows created by the
-  // container properly group with the parent app on the Win7 taskbar.
-  // MSIX packages explicitly do not support setting the appid from within
-  // the app, as it is set in the package manifest instead.
-  const char* const appModelUserId = aArgv[--aArgc];
-  if (appModelUserId && !mozilla::widget::WinUtils::HasPackageIdentity()) {
-    // '-' implies no support
-    if (*appModelUserId != '-') {
-      nsString appId;
-      CopyASCIItoUTF16(nsDependentCString(appModelUserId), appId);
-      // The version string is encased in quotes
-      appId.Trim("\"");
-      // Set the id
-      SetTaskbarGroupId(appId);
-    }
-  }
-#endif
 
   Maybe<base::ProcessId> parentPID = geckoargs::sParentPid.Get(aArgc, aArgv);
   Maybe<const char*> initialChannelIdString =
@@ -439,12 +280,6 @@ nsresult XRE_InitChildProcess(int aArgc, char* aArgv[],
 
   Maybe<IPC::Channel::ChannelHandle> clientChannel =
       geckoargs::sIPCHandle.Get(aArgc, aArgv);
-#ifdef XP_DARWIN
-  MOZ_ASSERT_IF(clientChannel, !geckoargs::sIPCPort.IsPresent(aArgc, aArgv));
-  if (!clientChannel) {
-    clientChannel = geckoargs::sIPCPort.Get(aArgc, aArgv);
-  }
-#endif
   if (NS_WARN_IF(!clientChannel)) {
     return NS_ERROR_FAILURE;
   }
@@ -552,16 +387,6 @@ nsresult XRE_InitChildProcess(int aArgc, char* aArgv[],
         return NS_ERROR_FAILURE;
       }
 
-#if defined(XP_WIN)
-      // Set child processes up such that they will get killed after the
-      // chrome process is killed in cases where the user shuts the system
-      // down or logs off.
-      ::SetProcessShutdownParameters(0x280 - 1, SHUTDOWN_NORETRY);
-
-      RefPtr<DllServices> dllSvc(DllServices::Get());
-      auto dllSvcDisable =
-          MakeScopeExit([&dllSvc]() { dllSvc->DisableFull(); });
-#endif
 
       mozilla::FilePreferences::InitDirectoriesAllowlist();
       mozilla::FilePreferences::InitPrefs();
@@ -592,47 +417,6 @@ nsISerialEventTarget* XRE_GetAsyncIOEventTarget() {
 nsresult XRE_RunAppShell() {
   nsCOMPtr<nsIAppShell> appShell(do_GetService(kAppShellCID));
   NS_ENSURE_TRUE(appShell, NS_ERROR_FAILURE);
-#if defined(XP_MACOSX)
-  if (XRE_UseNativeEventProcessing()) {
-    // In content processes that want XPCOM (and hence want
-    // AppShell), we usually run our hybrid event loop through
-    // MessagePump::Run(), by way of nsBaseAppShell::Run().  The
-    // Cocoa nsAppShell impl, however, implements its own Run()
-    // that's unaware of MessagePump.  That's all rather suboptimal,
-    // but oddly enough not a problem... usually.
-    //
-    // The problem with this setup comes during startup.
-    // XPCOM-in-subprocesses depends on IPC, e.g. to init the pref
-    // service, so we have to init IPC first.  But, IPC also
-    // indirectly kinda-depends on XPCOM, because MessagePump
-    // schedules work from off-main threads (e.g. IO thread) by
-    // using NS_DispatchToMainThread().  If the IO thread receives a
-    // Message from the parent before nsThreadManager is
-    // initialized, then DispatchToMainThread() will fail, although
-    // MessagePump will remember the task.  This race condition
-    // isn't a problem when appShell->Run() ends up in
-    // MessagePump::Run(), because MessagePump will immediate see it
-    // has work to do.  It *is* a problem when we end up in [NSApp
-    // run], because it's not aware that MessagePump has work that
-    // needs to be processed; that was supposed to be signaled by
-    // nsIRunnable(s).
-    //
-    // So instead of hacking Cocoa nsAppShell or rewriting the
-    // event-loop system, we compromise here by processing any tasks
-    // that might have been enqueued on MessagePump, *before*
-    // MessagePump::ScheduleWork was able to successfully
-    // DispatchToMainThread().
-    MessageLoop* loop = MessageLoop::current();
-    bool couldNest = loop->NestableTasksAllowed();
-
-    loop->SetNestableTasksAllowed(true);
-    RefPtr<Runnable> task = new MessageLoop::QuitTask();
-    loop->PostTask(task.forget());
-    loop->Run();
-
-    loop->SetNestableTasksAllowed(couldNest);
-  }
-#endif  // XP_MACOSX
   return appShell->Run();
 }
 
@@ -651,16 +435,6 @@ void XRE_ShutdownChildProcess() {
   //  (5) exit()
   MessageLoop::current()->Quit();
 
-#if defined(XP_MACOSX)
-  nsCOMPtr<nsIAppShell> appShell(do_GetService(kAppShellCID));
-  if (appShell) {
-    // On Mac, we might be only above nsAppShell::Run(), not
-    // MessagePump::Run().  See XRE_RunAppShell(). To account for
-    // that case, we fire off an Exit() here.  If we were indeed
-    // above MessagePump::Run(), this Exit() is just superfluous.
-    appShell->Exit();
-  }
-#endif  // XP_MACOSX
 }
 
 namespace {
@@ -730,9 +504,7 @@ bool XRE_ShutdownTestShell() {
 
 #ifdef MOZ_X11
 void XRE_InstallX11ErrorHandler() {
-#  ifdef MOZ_WIDGET_GTK
   InstallGdkErrorHandler();
-#  endif
 
   // Ensure our X11 error handler overrides the default GDK error handler such
   // that errors are ignored by default. GDK will install its own error handler

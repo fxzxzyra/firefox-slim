@@ -32,35 +32,17 @@
 
 #filter substitution
 
-#ifdef XP_MACOSX
-; Mac bundle stuff
-@APPNAME@/Contents/Info.plist
-#ifdef MOZ_UPDATER
-@APPNAME@/Contents/Library/LaunchServices
-#endif
-@APPNAME@/Contents/Frameworks
-@APPNAME@/Contents/PkgInfo
-@RESPATH@/firefox.icns
-@RESPATH@/document.icns
-@RESPATH@/Assets.car
-@RESPATH@/@LPROJ_ROOT@.lproj/*
-#endif
 
 [@AB_CD@]
 @RESPATH@/dictionaries/*
 @RESPATH@/browser/localization/*
 @RESPATH@/localization/*
-#if defined(XP_WIN) || defined(MOZ_WIDGET_GTK)
 @RESPATH@/fonts/*
-#endif
 @RESPATH@/hyphenation/*
 #ifdef HAVE_MAKENSISU
 @BINPATH@/uninstall/helper.exe
 #endif
 @RESPATH@/default.locale
-#ifdef MOZ_UPDATER
-@RESPATH@/updater.ini
-#endif
 
 [xpcom]
 @RESPATH@/dependentlibs.list
@@ -77,45 +59,7 @@
 @BINPATH@/@DLL_PREFIX@plds4@DLL_SUFFIX@
 #endif
 #endif
-#ifdef XP_MACOSX
-@BINPATH@/XUL
-#else
 @BINPATH@/@DLL_PREFIX@xul@DLL_SUFFIX@
-#endif
-#ifdef XP_MACOSX
-@BINPATH@/@MOZ_CHILD_PROCESS_NAME@.app/
-@BINPATH@/@MOZ_EME_PROCESS_NAME@.app/
-@BINPATH@/@MOZ_GPU_PROCESS_NAME@.app/
-#ifdef NIGHTLY_BUILD
-#ifndef MOZ_NO_SMART_CARDS
-@BINPATH@/@MOZ_PKCS11_PROCESS_NAME@.app/
-#endif
-#endif
-#endif
-#ifdef XP_WIN
-@BINPATH@/@MOZ_CHILD_PROCESS_NAME@
-@BINPATH@/@DLL_PREFIX@InstallationDirLayout@DLL_SUFFIX@
-@BINPATH@/installation_dir_layout/versioned/@DLL_PREFIX@InstallationDirLayout@DLL_SUFFIX@
-#if MOZ_PACKAGE_MSVC_DLLS
-@BINPATH@/@MSVC_C_RUNTIME_DLL@
-#ifdef MSVC_C_RUNTIME_1_DLL
-@BINPATH@/@MSVC_C_RUNTIME_1_DLL@
-#endif
-@BINPATH@/@MSVC_CXX_RUNTIME_DLL@
-@BINPATH@/@MSVC_CXX_RUNTIME_ATOMIC_WAIT_DLL@
-#endif
-; Windows App SDK DLLs
-@BINPATH@/@DLL_PREFIX@CoreMessagingXP@DLL_SUFFIX@
-@BINPATH@/@DLL_PREFIX@marshal@DLL_SUFFIX@
-@BINPATH@/@DLL_PREFIX@Microsoft.InputStateManager@DLL_SUFFIX@
-@BINPATH@/@DLL_PREFIX@Microsoft.Internal.FrameworkUdk@DLL_SUFFIX@
-@BINPATH@/@DLL_PREFIX@Microsoft.UI.Composition.OSSupport@DLL_SUFFIX@
-@BINPATH@/@DLL_PREFIX@Microsoft.UI.Input@DLL_SUFFIX@
-@BINPATH@/@DLL_PREFIX@Microsoft.UI.Windowing.Core@DLL_SUFFIX@
-@BINPATH@/@DLL_PREFIX@Microsoft.UI.Windowing@DLL_SUFFIX@
-@BINPATH@/@DLL_PREFIX@Microsoft.WindowsAppRuntime@DLL_SUFFIX@
-@BINPATH@/@DLL_PREFIX@Microsoft.WindowsAppRuntime.Insights.Resource@DLL_SUFFIX@
-#endif
 #ifdef MOZ_GTK
 ; This is a standalone binary launched by Firefox on Linux to verify
 ; the system's graphics capabilities and behavior.
@@ -132,14 +76,6 @@
 ; build because we haven't run the relevant parts of configure, so we guess
 ; here and trust what came from our source build.
 #ifdef MOZ_ARTIFACT_BUILDS
-#ifdef XP_WIN
-@BINPATH@/vcruntime*.dll
-@BINPATH@/msvcp*.dll
-#endif
-#if defined(XP_WIN) || defined(XP_MACOSX)
-@BINPATH@/libEGL@DLL_SUFFIX@
-@BINPATH@/libGLESv2@DLL_SUFFIX@
-#endif
 #endif
 
 #ifdef ONNX_RUNTIME
@@ -148,28 +84,10 @@
 
 [browser]
 ; [Base Browser Files]
-#ifndef XP_UNIX
-@BINPATH@/@MOZ_APP_NAME@.exe
-@BINPATH@/firefox.VisualElementsManifest.xml
-@BINPATH@/browser/VisualElements/VisualElements_150.png
-@BINPATH@/browser/VisualElements/VisualElements_70.png
-@BINPATH@/private_browsing.exe
-@BINPATH@/private_browsing.VisualElementsManifest.xml
-@BINPATH@/browser/VisualElements/PrivateBrowsing_150.png
-@BINPATH@/browser/VisualElements/PrivateBrowsing_70.png
-#else
-#ifndef XP_MACOSX
 @BINPATH@/@MOZ_APP_NAME@-bin
-#endif
 @BINPATH@/@MOZ_APP_NAME@
-#endif
+@BINPATH@/@MOZ_CHILD_PROCESS_NAME@
 @RESPATH@/application.ini
-#ifdef MOZ_UPDATER
-# update-settings.ini has been removed on macOS.
-#ifndef XP_MACOSX
-@RESPATH@/update-settings.ini
-#endif
-#endif
 @RESPATH@/platform.ini
 #ifndef MOZ_FOLD_LIBS
 @BINPATH@/@DLL_PREFIX@mozsqlite3@DLL_SUFFIX@
@@ -178,15 +96,9 @@
 @BINPATH@/@DLL_PREFIX@gkcodecs@DLL_SUFFIX@
 @BINPATH@/@DLL_PREFIX@mozavutil@DLL_SUFFIX@
 @BINPATH@/@DLL_PREFIX@mozavcodec@DLL_SUFFIX@
-#ifdef MOZ_ML
-@BINPATH@/@DLL_PREFIX@mozinference@DLL_SUFFIX@
-#endif
 
 ; [Components]
 #ifdef ACCESSIBILITY
-#ifdef XP_WIN
-@BINPATH@/AccessibleMarshal.dll
-#endif
 #endif
 
 ; JavaScript components
@@ -218,10 +130,6 @@
 
 ; Bundled stub PDFs handed to the OS "Open with" picker by the
 ; set-default-PDF-handler flow (see WindowsSetDefaultAppCmdHandler).
-#ifdef XP_WIN
-@RESPATH@/browser/confused_fox.pdf
-@RESPATH@/browser/blank.pdf
-#endif
 
 ; [Browser Chrome Files]
 @RESPATH@/browser/chrome.manifest
@@ -246,27 +154,10 @@
 @RESPATH@/browser/chrome/devtools.manifest
 @RESPATH@/browser/@PREF_DIR@/debugger.js
 
-#ifdef MOZ_PDFJS
-; PdfJs
-@RESPATH@/chrome/pdfjs.manifest
-@RESPATH@/chrome/pdfjs/*
-@RESPATH@/defaults/pref/PdfJsDefaultPrefs.js
-#endif
 
 ; shell icons
-#ifdef XP_UNIX
-#ifndef XP_MACOSX
-#ifdef MOZ_UPDATER
-; updater icon
-@RESPATH@/icons/updater.png
-#endif
-#endif
-#endif
 
 ; shell assets
-#ifdef XP_WIN
-@RESPATH@/browser/components/shell/assets/kit.gif
-#endif
 
 ; [Default Preferences]
 ; All the pref files must be part of base to prevent migration bugs
@@ -279,21 +170,17 @@
 @RESPATH@/browser/defaults/settings
 
 # channel-prefs.js has been removed on macOS.
-#ifndef XP_MACOSX
 ; Warning: changing the path to channel-prefs.js can cause bugs (Bug 756325)
 ; Technically this is an app pref file, but we are keeping it in the original
 ; gre location for now.
 @RESPATH@/defaults/pref/channel-prefs.js
-#endif
 
 ; Background tasks-specific preferences.
 ; These are in the GRE location since they apply to all tasks at this time.
-#ifdef MOZ_BACKGROUNDTASKS
 ; These are in the GRE location since they apply to all tasks at this time.
 @RESPATH@/defaults/backgroundtasks/backgroundtasks.js
 ; While these override browser-specific prefs in `firefox.js`.
 @RESPATH@/browser/defaults/backgroundtasks/backgroundtasks_browser.js
-#endif
 
 ; [Layout Engine Resources]
 ; Style Sheets, Graphics and other Resources used by the layout engine.
@@ -319,9 +206,6 @@
 @RESPATH@/res/table-remove-row-hover.gif
 @RESPATH@/res/table-remove-row.gif
 @RESPATH@/res/grabber.gif
-#ifdef XP_MACOSX
-@RESPATH@/res/cursors/*
-#endif
 @RESPATH@/res/fonts/*
 @RESPATH@/res/dtd/*
 @RESPATH@/res/language.properties
@@ -330,9 +214,6 @@
 @RESPATH@/res/locale/layout/xmlparser.properties
 @RESPATH@/res/locale/dom/dom.properties
 @RESPATH@/res/locale/necko/necko.properties
-#ifdef XP_MACOSX
-@RESPATH@/res/MainMenu.nib/
-#endif
 
 ; Content-accessible resources.
 @RESPATH@/contentaccessible/*
@@ -352,14 +233,7 @@
 ; meaning their .chk files are created there directly.
 ;
 #ifndef MOZ_SYSTEM_NSS
-#if defined(XP_LINUX) && !defined(ANDROID)
 @BINPATH@/@DLL_PREFIX@freeblpriv3@DLL_SUFFIX@
-#elif defined(XP_SOLARIS) && defined(SPARC64)
-bin/libfreebl_64fpu_3.so
-bin/libfreebl_64int_3.so
-#else
-@BINPATH@/@DLL_PREFIX@freebl3@DLL_SUFFIX@
-#endif
 @BINPATH@/@DLL_PREFIX@nss3@DLL_SUFFIX@
 #ifndef MOZ_FOLD_LIBS
 @BINPATH@/@DLL_PREFIX@nssutil3@DLL_SUFFIX@
@@ -373,20 +247,11 @@ bin/libfreebl_64int_3.so
 
 ; For process sandboxing
 #if defined(MOZ_SANDBOX)
-#if defined(XP_LINUX)
 @BINPATH@/@DLL_PREFIX@mozsandbox@DLL_SUFFIX@
-#endif
 #endif
 
 ; [Updater]
 ;
-#ifdef MOZ_UPDATER
-#ifdef XP_MACOSX
-@BINPATH@/updater.app/
-#else
-@BINPATH@/updater@BIN_SUFFIX@
-#endif
-#endif
 
 ; [MaintenanceService]
 ;
@@ -398,14 +263,7 @@ bin/libfreebl_64int_3.so
 ; [Crash Reporter]
 ;
 #ifdef MOZ_CRASHREPORTER
-#ifdef XP_MACOSX
-@BINPATH@/crashreporter.app/
-#else
 @BINPATH@/crashreporter@BIN_SUFFIX@
-#if defined(XP_WIN)
-@BINPATH@/@DLL_PREFIX@mozwer@DLL_SUFFIX@
-#endif
-#endif
 #endif
 
 ; [ crashhelper ]
@@ -420,9 +278,6 @@ bin/libfreebl_64int_3.so
 
 ; [ Native Messaging Host Proxy ]
 ;
-#if defined(XP_WIN) || defined(XP_MACOSX)
-@BINPATH@/nmhproxy@BIN_SUFFIX@
-#endif
 
 ; [ Notification COM Server ]
 ;
@@ -432,9 +287,6 @@ bin/libfreebl_64int_3.so
 
 ; [ MSIX Background Task COM Server ]
 ;
-#if defined(XP_WIN) && defined(MOZ_BACKGROUNDTASKS)
-@BINPATH@/@DLL_PREFIX@msixcomserver@DLL_SUFFIX@
-#endif
 
 ; [ Push Notification Helper ]
 ;
@@ -453,17 +305,11 @@ bin/libfreebl_64int_3.so
 ; media
 @RESPATH@/gmp-clearkey/0.1/@DLL_PREFIX@clearkey@DLL_SUFFIX@
 @RESPATH@/gmp-clearkey/0.1/manifest.json
-#if defined(MOZ_WMF_CDM) && defined(ENABLE_TESTS)
-@BINPATH@/@DLL_PREFIX@wmfclearkey@DLL_SUFFIX@
-#endif
 
 #ifdef PKG_LOCALE_MANIFEST
 #include @PKG_LOCALE_MANIFEST@
 #endif
 
-#if defined(XP_WIN) && defined(MOZ_DEFAULT_BROWSER_AGENT)
-@BINPATH@/default-browser-agent@BIN_SUFFIX@
-#endif
 
 #ifdef MOZ_ARTIFACT_BUILDS
 ; Test workers unpack artifact build packages and need `jogfile.json`

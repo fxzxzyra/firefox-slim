@@ -10,7 +10,6 @@ support-files = [
   "subtst_contextmenu_xul.xhtml",
   "ctxmenu-image.png",
   "../browser-general/audio.ogg",
-  "../../../../../toolkit/components/pdfjs/test/file_pdfjs_test.pdf",
   "contextmenu_common.js",
   "file_bug1798178.html",
   "bug1798178.sjs",

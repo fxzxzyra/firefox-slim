@@ -2,17 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-if CONFIG["MOZ_BUILD_APP"] == "browser":
-    DEFINES["MOZ_BUILD_APP_IS_BROWSER"] = True
-
-if CONFIG["MOZ_PASSWORD_MANAGER"]:
-    MOCHITEST_MANIFESTS += ["test/mochitest/mochitest.toml"]
-    BROWSER_CHROME_MANIFESTS += ["test/browser/browser.toml"]
-    XPCSHELL_TESTS_MANIFESTS += ["test/unit/xpcshell.toml"]
-
-    TESTING_JS_MODULES += [
-        "test/LoginTestUtils.sys.mjs",
-    ]
+DEFINES["MOZ_BUILD_APP_IS_BROWSER"] = True
 
 XPIDL_SOURCES += [
     "nsILoginInfo.idl",
@@ -28,57 +18,8 @@ XPIDL_MODULE = "loginmgr"
 
 EXTRA_PP_JS_MODULES += [
     "LoginHelper.sys.mjs",
-    "LoginManager.shared.sys.mjs",
     "LoginManagerAuthPrompter.sys.mjs",
 ]
-
-if CONFIG["MOZ_PASSWORD_MANAGER"]:
-    MOZ_SRC_FILES += [
-        "BreachAlertsData.sys.mjs",
-    ]
-
-    EXTRA_JS_MODULES += [
-        "BreachAlertStore.sys.mjs",
-        "crypto-SDR.sys.mjs",
-        "InsecurePasswordUtils.sys.mjs",
-        "LoginAutoComplete.sys.mjs",
-        "LoginInfo.sys.mjs",
-        "LoginManager.sys.mjs",
-        "LoginManagerPrompter.sys.mjs",
-        "LoginRecipes.sys.mjs",
-        "LoginRelatedRealms.sys.mjs",
-        "LoginStorageMigrator.sys.mjs",
-        "storage-json.sys.mjs",
-        "storage-rust.sys.mjs",
-    ]
-
-    EXTRA_PP_JS_MODULES += [
-        "LoginManagerChild.sys.mjs",
-        "LoginManagerParent.sys.mjs",
-    ]
-
-    EXTRA_JS_MODULES.shared += [
-        "shared/LoginFormFactory.sys.mjs",
-        "shared/PasswordGenerator.sys.mjs",
-    ]
-
-    if CONFIG["OS_TARGET"] != "Android":
-        EXTRA_JS_MODULES += [
-            "CSV.sys.mjs",
-            "LoginCSVImport.sys.mjs",
-            "LoginExport.sys.mjs",
-            "LoginStore.sys.mjs",
-        ]
-
-    if CONFIG["OS_TARGET"] == "WINNT":
-        EXTRA_JS_MODULES += [
-            "OSCrypto_win.sys.mjs",
-        ]
-
-    if CONFIG["MOZ_BUILD_APP"] == "browser" or CONFIG["MOZ_SUITE"]:
-        EXTRA_JS_MODULES += [
-            "LoginManagerContextMenu.sys.mjs",
-        ]
 
 XPCOM_MANIFESTS += [
     "components.conf",
@@ -88,22 +29,3 @@ JAR_MANIFESTS += ["jar.mn"]
 
 with Files("**"):
     BUG_COMPONENT = ("Toolkit", "Password Manager")
-
-if CONFIG["MOZ_PASSWORD_RULES"]:
-    LICENSED_UNDER += ["apple-password-rules-parser"]
-    LICENSED_UNDER["apple-password-rules-parser"].paths = [
-        "shared/PasswordRulesParser.sys.mjs",
-    ]
-
-if CONFIG["MOZ_PASSWORD_MANAGER"]:
-    LICENSED_UNDER += ["chromium"]
-    LICENSED_UNDER["chromium"].paths = [
-        "shared/PasswordGenerator.sys.mjs",
-    ]
-
-if CONFIG["MOZ_PASSWORD_RULES"]:
-    EXTRA_JS_MODULES += ["PasswordRulesManager.sys.mjs"]
-    EXTRA_JS_MODULES.shared += ["shared/PasswordRulesParser.sys.mjs"]
-
-if CONFIG["MOZ_CREDENTIAL_STORAGE"]:
-    EXTRA_JS_MODULES.shared += ["shared/NewPasswordModel.sys.mjs"]

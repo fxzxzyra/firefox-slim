@@ -42,48 +42,6 @@
 #include <stdio.h>
 #include <sys/types.h>
 
-#if defined(__APPLE__) || defined(_WIN32)
-#if defined(_WIN32)
-#define atomic_add_int(addr, val) InterlockedExchangeAdd((LPLONG)addr, (LONG)val)
-#define atomic_fetchadd_int(addr, val) InterlockedExchangeAdd((LPLONG)addr, (LONG)val)
-#define atomic_subtract_int(addr, val)   InterlockedExchangeAdd((LPLONG)addr,-((LONG)val))
-#define atomic_cmpset_int(dst, exp, src) InterlockedCompareExchange((LPLONG)dst, src, exp)
-#define SCTP_DECREMENT_AND_CHECK_REFCOUNT(addr) (InterlockedExchangeAdd((LPLONG)addr, (-1L)) == 1)
-#else
-#include <libkern/OSAtomic.h>
-#define atomic_add_int(addr, val) OSAtomicAdd32Barrier(val, (int32_t *)addr)
-#define atomic_fetchadd_int(addr, val) OSAtomicAdd32Barrier(val, (int32_t *)addr)
-#define atomic_subtract_int(addr, val) OSAtomicAdd32Barrier(-val, (int32_t *)addr)
-#define atomic_cmpset_int(dst, exp, src) OSAtomicCompareAndSwapIntBarrier(exp, src, (int *)dst)
-#define SCTP_DECREMENT_AND_CHECK_REFCOUNT(addr) (atomic_fetchadd_int(addr, -1) == 0)
-#endif
-
-#if defined(INVARIANTS)
-#define SCTP_SAVE_ATOMIC_DECREMENT(addr, val) \
-{ \
-	int32_t newval; \
-	newval = atomic_fetchadd_int(addr, -val); \
-	if (newval < 0) { \
-		panic("Counter goes negative"); \
-	} \
-}
-#else
-#define SCTP_SAVE_ATOMIC_DECREMENT(addr, val) \
-{ \
-	int32_t newval; \
-	newval = atomic_fetchadd_int(addr, -val); \
-	if (newval < 0) { \
-		*addr = 0; \
-	} \
-}
-#endif
-#if defined(_WIN32)
-static void atomic_init(void) {} /* empty when we are not using atomic_mtx */
-#else
-static inline void atomic_init(void) {} /* empty when we are not using atomic_mtx */
-#endif
-
-#else
 /* Using gcc built-in functions for atomic memory operations
    Reference: http://gcc.gnu.org/onlinedocs/gcc-4.1.0/gcc/Atomic-Builtins.html
    Requires gcc version 4.1.0
@@ -133,7 +91,6 @@ static inline void atomic_init(void) {} /* empty when we are not using atomic_mt
 }
 #endif
 static inline void atomic_init(void) {} /* empty when we are not using atomic_mtx */
-#endif
 
 #if 0 /* using libatomic_ops */
 #include "user_include/atomic_ops.h"
@@ -173,20 +130,6 @@ static inline void atomic_init() {} /* empty when we are not using atomic_mtx */
 
 extern userland_mutex_t atomic_mtx;
 
-#if defined(_WIN32)
-static inline void atomic_init() {
-	InitializeCriticalSection(&atomic_mtx);
-}
-static inline void atomic_destroy() {
-	DeleteCriticalSection(&atomic_mtx);
-}
-static inline void atomic_lock() {
-	EnterCriticalSection(&atomic_mtx);
-}
-static inline void atomic_unlock() {
-	LeaveCriticalSection(&atomic_mtx);
-}
-#else
 static inline void atomic_init() {
 	pthread_mutexattr_t mutex_attr;
 
@@ -214,7 +157,6 @@ static inline void atomic_unlock() {
 	(void)pthread_mutex_unlock(&atomic_mtx);
 #endif
 }
-#endif
 /*
  * For userland, always use lock prefixes so that the binaries will run
  * on both SMP and !SMP systems.
@@ -273,7 +215,7 @@ atomic_cmpset_int(volatile u_int *dst, u_int exp, u_int src)
 	return (res);
 }
 
-#else /* !CPU_DISABLE_CMPXCHG */
+#else
 
 static __inline int
 atomic_cmpset_int(volatile u_int *dst, u_int exp, u_int src)

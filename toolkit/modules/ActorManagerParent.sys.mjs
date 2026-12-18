@@ -29,19 +29,6 @@ let JSPROCESSACTORS = {
   // Runs the content-analysis DLP WebAssembly module in the privilegedabout
   // process. The module is compiled there under a non-system principal
   // because the parent process forbids wasm/eval regardless of principal.
-#ifdef MOZ_CONTENT_ANALYSIS
-  ContentAnalysisWasm: {
-    enablePreference: "browser.contentanalysis.enabled",
-    remoteTypes: ["privilegedabout"],
-    parent: {
-      esModuleURI: "resource://gre/modules/ContentAnalysisWasmParent.sys.mjs",
-    },
-    child: {
-      esModuleURI: "resource://gre/modules/ContentAnalysisWasmChild.sys.mjs",
-    },
-  },
-
-#endif
   ContentPrefs: {
     parent: {
       esModuleURI: "resource://gre/modules/ContentPrefServiceParent.sys.mjs",
@@ -67,22 +54,6 @@ let JSPROCESSACTORS = {
     },
   },
 
-#ifdef MOZ_ML
-  // A single process (shared with translations) that manages machine learning engines.
-  MLEngine: {
-    remoteTypes: ["inference"],
-    parent: {
-      esModuleURI:
-        "moz-src:///toolkit/components/ml/actors/MLEngineParent.sys.mjs",
-    },
-    child: {
-      esModuleURI:
-        "moz-src:///toolkit/components/ml/actors/MLEngineChild.sys.mjs",
-    },
-    enablePreference: "browser.ml.enable",
-  },
-
-#endif
   ProcessConduits: {
     // "parent" remoteTypes is currently needed to support MV3 background service workers
     // also when extensions.webextensions.remote is set to false.
@@ -98,21 +69,6 @@ let JSPROCESSACTORS = {
     // and gated by this about:config preference).
     enablePreference: "extensions.backgroundServiceWorker.enabled",
   },
-
-#ifdef MOZ_ML
-  // A single process (shared with MLEngine) that controls all of the translations.
-  TranslationsEngine: {
-    remoteTypes: ["inference"],
-    parent: {
-      esModuleURI: "resource://gre/actors/TranslationsEngineParent.sys.mjs",
-    },
-    child: {
-      esModuleURI: "resource://gre/actors/TranslationsEngineChild.sys.mjs",
-    },
-    enablePreference: "browser.translations.enable",
-  },
-#endif
-
 };
 
 /**
@@ -196,16 +152,6 @@ let JSWINDOWACTORS = {
 
     child: {
       esModuleURI: "moz-src:///toolkit/actors/AutoCompleteChild.sys.mjs",
-      // On GeckoView the autocomplete popup is a delegated native prompt; we
-      // listen for pagehide (which also fires for bfcache) to tear it down so
-      // it can't outlive its document. Other platforms close the popup via
-      // nsFormFillController, so the listener is GeckoView-only to avoid
-      // instantiating the actor on every navigation elsewhere.
-      ...(AppConstants.MOZ_GECKOVIEW && {
-        events: {
-          pagehide: { mozSystemGroup: true },
-        },
-      }),
     },
 
     allFrames: true,
@@ -401,24 +347,6 @@ let JSWINDOWACTORS = {
     safeForUntrustedWebProcess: true,
   },
 
-#ifdef MOZ_CREDENTIAL_STORAGE
-  FormHandler: {
-    parent: {
-      esModuleURI: "resource://gre/actors/FormHandlerParent.sys.mjs",
-    },
-    child: {
-      esModuleURI: "resource://gre/actors/FormHandlerChild.sys.mjs",
-      events: {
-        DOMFormBeforeSubmit: { createActor: false },
-      },
-    },
-
-    allFrames: true,
-    safeForUntrustedWebProcess: true,
-  },
-#endif
-
-
   InlineSpellChecker: {
     parent: {
       esModuleURI: "moz-src:///toolkit/actors/InlineSpellCheckerParent.sys.mjs",
@@ -444,34 +372,6 @@ let JSWINDOWACTORS = {
     allFrames: true,
     safeForUntrustedWebProcess: true,
   },
-
-#ifdef MOZ_PASSWORD_MANAGER
-  LoginManager: {
-    parent: {
-      esModuleURI: "resource://gre/modules/LoginManagerParent.sys.mjs",
-    },
-    child: {
-      esModuleURI: "resource://gre/modules/LoginManagerChild.sys.mjs",
-      events: {
-        "form-submission-detected": { createActor: false },
-        "before-form-submission": { createActor: false },
-        DOMFormHasPassword: {},
-        DOMPossibleUsernameInputAdded: {},
-        DOMInputPasswordAdded: {},
-      },
-    },
-
-    allFrames: true,
-    messageManagerGroups: [
-      "browsers",
-      "webext-browsers",
-      "chatbot-browser",
-      "",
-    ],
-    safeForUntrustedWebProcess: true,
-  },
-#endif
-
 
   ManifestMessages: {
     child: {
@@ -506,28 +406,6 @@ let JSWINDOWACTORS = {
     messageManagerGroups: ["opensearch"],
     safeForUntrustedWebProcess: true,
   },
-
-#ifdef MOZ_ML
-  PageExtractor: {
-    parent: {
-      esModuleURI: "resource://gre/actors/PageExtractorParent.sys.mjs",
-    },
-    child: {
-      esModuleURI: "resource://gre/actors/PageExtractorChild.sys.mjs",
-    },
-    matches: [
-      "http://*/*",
-      "https://*/*",
-      "file:///*",
-      "moz-extension://*",
-      "data:text/html,*",
-      "about:reader?*",
-      "about:smartpage?*",
-    ],
-    messageManagerGroups: ["browsers", "headless-browsers"],
-    safeForUntrustedWebProcess: true,
-  },
-#endif
 
   PopupAndRedirectBlocking: {
     parent: {
@@ -637,37 +515,6 @@ let JSWINDOWACTORS = {
     safeForUntrustedWebProcess: true,
   },
 
-#ifdef MOZ_ML
-  // Determines if a page can be translated, and coordinates communication with the
-  // translations engine.
-  Translations: {
-    parent: {
-      esModuleURI: "resource://gre/actors/TranslationsParent.sys.mjs",
-    },
-    child: {
-      esModuleURI: "resource://gre/actors/TranslationsChild.sys.mjs",
-    },
-    matches: [
-      "about:blank",
-      "about:srcdoc",
-      "file:///*",
-      "http://*/*",
-      "https://*/*",
-      "moz-extension://*",
-    ],
-    messageManagerGroups: ["browsers"],
-    allFrames: true,
-    enablePreference: "browser.translations.enable",
-    onPreferenceChanged(isEnabled) {
-      const { TranslationsParent } = ChromeUtils.importESModule(
-        "resource://gre/actors/TranslationsParent.sys.mjs"
-      );
-      TranslationsParent.onIsEnabledChanged(isEnabled);
-    },
-    safeForUntrustedWebProcess: true,
-  },
-
-#endif
   UAWidgets: {
     child: {
       esModuleURI: "moz-src:///toolkit/actors/UAWidgetsChild.sys.mjs",
@@ -703,39 +550,25 @@ let JSWINDOWACTORS = {
  * Note that turning on page data collection for snapshots currently disables
  * collection of generic page info for normal history entries. See bug 1740234.
  */
-if (
-  !AppConstants.MOZ_PAGEDATA ||
-  !Services.prefs.getBoolPref("browser.pagedata.enabled", false)
-) {
-  JSWINDOWACTORS.ContentMeta = {
-    parent: {
-      esModuleURI: "moz-src:///toolkit/actors/ContentMetaParent.sys.mjs",
-    },
 
-    child: {
-      esModuleURI: "moz-src:///toolkit/actors/ContentMetaChild.sys.mjs",
-      events: {
-        DOMContentLoaded: {},
-        DOMMetaAdded: { createActor: false },
-      },
-    },
+JSWINDOWACTORS.ContentMeta = {
+  parent: {
+    esModuleURI: "moz-src:///toolkit/actors/ContentMetaParent.sys.mjs",
+  },
 
-    messageManagerGroups: ["browsers"],
-    safeForUntrustedWebProcess: true,
-  };
-}
+  child: {
+    esModuleURI: "moz-src:///toolkit/actors/ContentMetaChild.sys.mjs",
+    events: {
+      DOMContentLoaded: {},
+      DOMMetaAdded: { createActor: false },
+    },
+  },
+
+  messageManagerGroups: ["browsers"],
+  safeForUntrustedWebProcess: true,
+};
 
 if (AppConstants.platform != "android") {
-  // The stream converter sends this message from the scriptless fallback page,
-  // so no child module is needed.
-  JSWINDOWACTORS.PdfEmbedFallback = {
-    parent: {
-      esModuleURI: "resource://pdf.js/PdfEmbedFallbackParent.sys.mjs",
-    },
-    allFrames: true,
-    safeForUntrustedWebProcess: true,
-  };
-
   // Note that GeckoView has another implementation in mobile/android/actors.
   JSWINDOWACTORS.Select = {
     parent: {
@@ -820,40 +653,6 @@ if (AppConstants.platform != "android") {
     allFrames: true,
     safeForUntrustedWebProcess: true,
   };
-
-#ifdef MOZ_PDFJS
-  JSWINDOWACTORS.AboutPDF = {
-    parent: {
-      esModuleURI: "moz-src:///toolkit/actors/AboutPDFParent.sys.mjs",
-    },
-    child: {
-      esModuleURI: "moz-src:///toolkit/actors/AboutPDFChild.sys.mjs",
-      events: {
-        DOMDocElementInserted: {},
-      },
-    },
-    matches: ["about:pdf", "about:pdf?*", "about:pdf#*"],
-    remoteTypes: ["privilegedabout"],
-  };
-#endif
-
-#ifdef MOZ_ML
-  JSWINDOWACTORS.AboutTranslations = {
-    parent: {
-      esModuleURI: "resource://gre/actors/AboutTranslationsParent.sys.mjs",
-    },
-    child: {
-      esModuleURI: "resource://gre/actors/AboutTranslationsChild.sys.mjs",
-      events: {
-        // Run the actor before any content of the page appears to inject functions.
-        DOMDocElementInserted: {},
-        DOMContentLoaded: {},
-      },
-    },
-    matches: ["about:translations"],
-    remoteTypes: ["privilegedabout"],
-  };
-#endif
 
   JSWINDOWACTORS.ColorPicker = {
     parent: {

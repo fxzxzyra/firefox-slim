@@ -6,9 +6,8 @@ add_setup(async () => {
     set: [
       [VERTICAL_TABS_PREF, true],
       [SIDEBAR_VISIBILITY_PREF, "always-show"],
-      ["browser.ml.chat.enabled", true],
-      ["browser.contextual-password-manager.enabled", true],
-      ["sidebar.main.tools", "aichat,passwords,syncedtabs,history"],
+      ["browser.resourceMonitor.enabled", true],
+      ["sidebar.main.tools", "opentabs,history,bookmarks"],
     ],
   });
 });
@@ -90,9 +89,7 @@ add_task(async function test_resize_of_tools() {
   });
 
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["sidebar.main.tools", "aichat,passwords,syncedtabs,history,bookmarks"],
-    ],
+    set: [["sidebar.main.tools", "opentabs,history,bookmarks,resourcemonitor"]],
   });
 
   await resetToolsHeight();
@@ -141,9 +138,7 @@ add_task(async function test_overflow_menu() {
   });
 
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["sidebar.main.tools", "aichat,passwords,syncedtabs,history,bookmarks"],
-    ],
+    set: [["sidebar.main.tools", "opentabs,history,bookmarks,resourcemonitor"]],
   });
 
   await resetToolsHeight();
@@ -221,9 +216,7 @@ add_task(async function test_overflow_menu_with_keyboard() {
   });
 
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["sidebar.main.tools", "aichat,passwords,syncedtabs,history,bookmarks"],
-    ],
+    set: [["sidebar.main.tools", "opentabs,history,bookmarks,resourcemonitor"]],
   });
 
   await resetToolsHeight();
@@ -324,7 +317,7 @@ add_task(
 
     await SpecialPowers.pushPrefEnv({
       set: [
-        ["sidebar.main.tools", "aichat,passwords,syncedtabs,history,bookmarks"],
+        ["sidebar.main.tools", "opentabs,history,bookmarks,resourcemonitor"],
       ],
     });
 
@@ -413,9 +406,7 @@ add_task(async function test_tools_overflow() {
   );
 
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["sidebar.main.tools", "aichat,passwords,syncedtabs,history,bookmarks"],
-    ],
+    set: [["sidebar.main.tools", "opentabs,history,bookmarks,resourcemonitor"]],
   });
   await sidebar.updateComplete;
   Assert.strictEqual(

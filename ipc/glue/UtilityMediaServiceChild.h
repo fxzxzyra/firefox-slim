@@ -15,10 +15,6 @@
 #include "mozilla/ipc/PUtilityMediaServiceChild.h"
 #include "mozilla/gfx/gfxVarReceiver.h"
 
-#ifdef MOZ_WMF_MEDIA_ENGINE
-#  include "mozilla/gfx/GPUProcessListener.h"
-#endif
-
 #include "PDMFactory.h"
 
 namespace mozilla::ipc {
@@ -42,12 +38,7 @@ class UtilityMediaServiceChildShutdownObserver : public nsIObserver {
 // This controls performing audio decoding on the utility process and it is
 // intended to live on the main process side
 class UtilityMediaServiceChild final : public PUtilityMediaServiceChild,
-                                       public gfx::gfxVarReceiver
-#ifdef MOZ_WMF_MEDIA_ENGINE
-    ,
-                                       public gfx::GPUProcessListener
-#endif
-{
+                                       public gfx::gfxVarReceiver {
  public:
   NS_INLINE_DECL_THREADSAFE_REFCOUNTING(UtilityMediaServiceChild, override);
   mozilla::ipc::IPCResult RecvUpdateMediaCodecsSupported(
@@ -68,34 +59,11 @@ class UtilityMediaServiceChild final : public PUtilityMediaServiceChild,
 
   void OnVarChanged(const nsTArray<gfx::GfxVarUpdate>& aVar) override;
 
-#ifdef MOZ_WMF_MEDIA_ENGINE
-  mozilla::ipc::IPCResult RecvCompleteCreatedVideoBridge();
-
-  void OnCompositorUnexpectedShutdown() override;
-
-  // True if creating a video bridge sucessfully. Currently only used for media
-  // engine cdm.
-  bool CreateVideoBridge(mozilla::ipc::EndpointProcInfo aOtherProcess);
-#endif
-
-#ifdef MOZ_WMF_CDM
-  void GetKeySystemCapabilities(dom::Promise* aPromise);
-
-  mozilla::ipc::IPCResult RecvDisableHardwareDRM();
-#endif
-
  private:
   explicit UtilityMediaServiceChild(SandboxingKind aKind);
   ~UtilityMediaServiceChild() = default;
 
   const SandboxingKind mSandbox;
-
-#ifdef MOZ_WMF_MEDIA_ENGINE
-  // True if the utility process has created a video bridge with the GPU prcess.
-  // Currently only used for media egine cdm. Main thread only.
-  enum class State { None, Creating, Created };
-  State mHasCreatedVideoBridge = State::None;
-#endif
 
   TimeStamp mAudioDecoderChildStart;
 };

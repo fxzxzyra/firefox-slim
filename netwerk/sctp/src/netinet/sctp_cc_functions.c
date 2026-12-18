@@ -45,13 +45,7 @@
 #include <netinet/sctp_timer.h>
 #include <netinet/sctp_auth.h>
 #include <netinet/sctp_asconf.h>
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-#include <netinet/sctp_kdtrace.h>
-#endif
 
-#if defined(_WIN32) && defined(__MINGW32__)
-#include <minmax.h>
-#endif
 
 #define SHIFT_MPTCP_MULTI_N 40
 #define SHIFT_MPTCP_MULTI_Z 16
@@ -106,11 +100,6 @@ sctp_set_initial_cc_param(struct sctp_tcb *stcb, struct sctp_nets *net)
 	}
 	sctp_enforce_cwnd_limit(assoc, net);
 	net->ssthresh = assoc->peers_rwnd;
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	SDT_PROBE5(sctp, cwnd, net, init,
-	           stcb->asoc.my_vtag, ((stcb->sctp_ep->sctp_lport << 16) | (stcb->rport)), net,
-	           0, net->cwnd);
-#endif
 	if (SCTP_BASE_SYSCTL(sctp_logging_level) &
 	    (SCTP_CWND_MONITOR_ENABLE|SCTP_CWND_LOGGING_ENABLE)) {
 		sctp_log_cwnd(stcb, net, 0, SCTP_CWND_INITIALIZATION);
@@ -200,11 +189,6 @@ sctp_cwnd_update_after_fr(struct sctp_tcb *stcb,
 				}
 				net->cwnd = net->ssthresh;
 				sctp_enforce_cwnd_limit(asoc, net);
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-				SDT_PROBE5(sctp, cwnd, net, fr,
-				           stcb->asoc.my_vtag, ((stcb->sctp_ep->sctp_lport << 16) | (stcb->rport)), net,
-				           old_cwnd, net->cwnd);
-#endif
 				if (SCTP_BASE_SYSCTL(sctp_logging_level) & SCTP_CWND_MONITOR_ENABLE) {
 					sctp_log_cwnd(stcb, net, (net->cwnd - old_cwnd),
 						SCTP_CWND_LOG_FROM_FR);
@@ -255,39 +239,17 @@ sctp_cwnd_update_after_fr(struct sctp_tcb *stcb,
 #define SCTP_INST_NEUTRAL 2 /* Neutral, no indication */
 #define SCTP_INST_GAINING 3 /* Gaining, step down possible */
 
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-static int
-cc_bw_same(struct sctp_tcb *stcb, struct sctp_nets *net, uint64_t nbw,
-           uint64_t rtt_offset, uint64_t vtag, uint8_t inst_ind)
-#else
 static int
 cc_bw_same(struct sctp_tcb *stcb SCTP_UNUSED, struct sctp_nets *net, uint64_t nbw,
            uint64_t rtt_offset, uint8_t inst_ind)
-#endif
 {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	uint64_t oth __dtrace, probepoint __dtrace;
-#endif
 
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	probepoint = (((uint64_t)net->cwnd) << 32);
-#endif
 	if (net->rtt > net->cc_mod.rtcc.lbw_rtt + rtt_offset) {
 		/*
 		 * rtt increased
 		 * we don't update bw.. so we don't
 		 * update the rtt either.
 		 */
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		/* Probe point 5 */
-		probepoint |=  ((5 << 16) | 1);
-		SDT_PROBE5(sctp, cwnd, net, rttvar,
-		           vtag,
-		           ((net->cc_mod.rtcc.lbw << 32) | nbw),
-		           ((net->cc_mod.rtcc.lbw_rtt << 32) | net->rtt),
-		           net->flight_size,
-		           probepoint);
-#endif
 		if ((net->cc_mod.rtcc.steady_step) && (inst_ind != SCTP_INST_LOOSING)) {
 			if (net->cc_mod.rtcc.last_step_state == 5)
 				net->cc_mod.rtcc.step_cnt++;
@@ -298,19 +260,6 @@ cc_bw_same(struct sctp_tcb *stcb SCTP_UNUSED, struct sctp_nets *net, uint64_t nb
 			    ((net->cc_mod.rtcc.step_cnt > net->cc_mod.rtcc.steady_step) &&
 			     ((net->cc_mod.rtcc.step_cnt % net->cc_mod.rtcc.steady_step) == 0))) {
 				/* Try a step down */
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-				oth = net->cc_mod.rtcc.vol_reduce;
-				oth <<= 16;
-				oth |= net->cc_mod.rtcc.step_cnt;
-				oth <<= 16;
-				oth |= net->cc_mod.rtcc.last_step_state;
-				SDT_PROBE5(sctp, cwnd, net, rttstep,
-				           vtag,
-				           ((net->cc_mod.rtcc.lbw << 32) | nbw),
-				           ((net->cc_mod.rtcc.lbw_rtt << 32) | net->rtt),
-				           oth,
-				           probepoint);
-#endif
 				if (net->cwnd > (4 * net->mtu)) {
 					net->cwnd -= net->mtu;
 					net->cc_mod.rtcc.vol_reduce++;
@@ -327,30 +276,7 @@ cc_bw_same(struct sctp_tcb *stcb SCTP_UNUSED, struct sctp_nets *net, uint64_t nb
 		 * we update both the bw and the rtt here to
 		 * lock this in as a good step down.
 		 */
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		/* Probe point 6 */
-		probepoint |=  ((6 << 16) | 0);
-		SDT_PROBE5(sctp, cwnd, net, rttvar,
-		           vtag,
-		           ((net->cc_mod.rtcc.lbw << 32) | nbw),
-		           ((net->cc_mod.rtcc.lbw_rtt << 32) | net->rtt),
-		           net->flight_size,
-		           probepoint);
-#endif
 		if (net->cc_mod.rtcc.steady_step) {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			oth = net->cc_mod.rtcc.vol_reduce;
-			oth <<= 16;
-			oth |= net->cc_mod.rtcc.step_cnt;
-			oth <<= 16;
-			oth |= net->cc_mod.rtcc.last_step_state;
-			SDT_PROBE5(sctp, cwnd, net, rttstep,
-			           vtag,
-			           ((net->cc_mod.rtcc.lbw << 32) | nbw),
-			           ((net->cc_mod.rtcc.lbw_rtt << 32) | net->rtt),
-			           oth,
-			           probepoint);
-#endif
 			if ((net->cc_mod.rtcc.last_step_state == 5) &&
 			    (net->cc_mod.rtcc.step_cnt > net->cc_mod.rtcc.steady_step)) {
 				/* Step down worked */
@@ -373,16 +299,6 @@ cc_bw_same(struct sctp_tcb *stcb SCTP_UNUSED, struct sctp_nets *net, uint64_t nb
 	}
 	/* Ok bw and rtt remained the same .. no update to any
 	 */
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	/* Probe point 7 */
-	probepoint |=  ((7 << 16) | net->cc_mod.rtcc.ret_from_eq);
-	SDT_PROBE5(sctp, cwnd, net, rttvar,
-	           vtag,
-	           ((net->cc_mod.rtcc.lbw << 32) | nbw),
-	           ((net->cc_mod.rtcc.lbw_rtt << 32) | net->rtt),
-	           net->flight_size,
-	           probepoint);
-#endif
 	if ((net->cc_mod.rtcc.steady_step) && (inst_ind != SCTP_INST_LOOSING)) {
 		if (net->cc_mod.rtcc.last_step_state == 5)
 			net->cc_mod.rtcc.step_cnt++;
@@ -410,40 +326,18 @@ cc_bw_same(struct sctp_tcb *stcb SCTP_UNUSED, struct sctp_nets *net, uint64_t nb
 		return ((int)net->cc_mod.rtcc.ret_from_eq);
 }
 
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-static int
-cc_bw_decrease(struct sctp_tcb *stcb, struct sctp_nets *net, uint64_t nbw, uint64_t rtt_offset,
-               uint64_t vtag, uint8_t inst_ind)
-#else
 static int
 cc_bw_decrease(struct sctp_tcb *stcb SCTP_UNUSED, struct sctp_nets *net, uint64_t nbw, uint64_t rtt_offset,
                uint8_t inst_ind)
-#endif
 {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	uint64_t oth __dtrace, probepoint __dtrace;
-#endif
 
 	/* Bandwidth decreased.*/
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	probepoint = (((uint64_t)net->cwnd) << 32);
-#endif
 	if (net->rtt  > net->cc_mod.rtcc.lbw_rtt+rtt_offset) {
 		/* rtt increased */
 		/* Did we add more */
 		if ((net->cwnd > net->cc_mod.rtcc.cwnd_at_bw_set) &&
 		    (inst_ind != SCTP_INST_LOOSING)) {
 			/* We caused it maybe.. back off? */
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			/* PROBE POINT 1 */
-			probepoint |=  ((1 << 16) | 1);
-			SDT_PROBE5(sctp, cwnd, net, rttvar,
-			           vtag,
-			           ((net->cc_mod.rtcc.lbw << 32) | nbw),
-			           ((net->cc_mod.rtcc.lbw_rtt << 32) | net->rtt),
-			           net->flight_size,
-			           probepoint);
-#endif
 			if (net->cc_mod.rtcc.ret_from_eq) {
 				/* Switch over to CA if we are less aggressive */
 				net->ssthresh = net->cwnd-1;
@@ -451,31 +345,8 @@ cc_bw_decrease(struct sctp_tcb *stcb SCTP_UNUSED, struct sctp_nets *net, uint64_
 			}
 			return (1);
 		}
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		/* Probe point 2 */
-		probepoint |=  ((2 << 16) | 0);
-		SDT_PROBE5(sctp, cwnd, net, rttvar,
-		           vtag,
-		           ((net->cc_mod.rtcc.lbw << 32) | nbw),
-		           ((net->cc_mod.rtcc.lbw_rtt << 32) | net->rtt),
-		           net->flight_size,
-		           probepoint);
-#endif
 		/* Someone else - fight for more? */
 		if (net->cc_mod.rtcc.steady_step) {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			oth = net->cc_mod.rtcc.vol_reduce;
-			oth <<= 16;
-			oth |= net->cc_mod.rtcc.step_cnt;
-			oth <<= 16;
-			oth |= net->cc_mod.rtcc.last_step_state;
-			SDT_PROBE5(sctp, cwnd, net, rttstep,
-			           vtag,
-			           ((net->cc_mod.rtcc.lbw << 32) | nbw),
-			           ((net->cc_mod.rtcc.lbw_rtt << 32) | net->rtt),
-			           oth,
-				  probepoint);
-#endif
 			/* Did we voluntarily give up some? if so take
 			 * one back please
 			 */
@@ -491,30 +362,7 @@ cc_bw_decrease(struct sctp_tcb *stcb SCTP_UNUSED, struct sctp_nets *net, uint64_
 		goto out_decision;
 	} else  if (net->rtt  < net->cc_mod.rtcc.lbw_rtt-rtt_offset) {
 		/* bw & rtt decreased */
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		/* Probe point 3 */
-		probepoint |=  ((3 << 16) | 0);
-		SDT_PROBE5(sctp, cwnd, net, rttvar,
-		           vtag,
-		           ((net->cc_mod.rtcc.lbw << 32) | nbw),
-		           ((net->cc_mod.rtcc.lbw_rtt << 32) | net->rtt),
-		           net->flight_size,
-		           probepoint);
-#endif
 		if (net->cc_mod.rtcc.steady_step) {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			oth = net->cc_mod.rtcc.vol_reduce;
-			oth <<= 16;
-			oth |= net->cc_mod.rtcc.step_cnt;
-			oth <<= 16;
-			oth |= net->cc_mod.rtcc.last_step_state;
-			SDT_PROBE5(sctp, cwnd, net, rttstep,
-			           vtag,
-			           ((net->cc_mod.rtcc.lbw << 32) | nbw),
-			           ((net->cc_mod.rtcc.lbw_rtt << 32) | net->rtt),
-			           oth,
-			           probepoint);
-#endif
 			if ((net->cc_mod.rtcc.vol_reduce) &&
 			    (inst_ind != SCTP_INST_GAINING)) {
 				net->cwnd += net->mtu;
@@ -527,30 +375,7 @@ cc_bw_decrease(struct sctp_tcb *stcb SCTP_UNUSED, struct sctp_nets *net, uint64_
 		goto out_decision;
 	}
 	/* The bw decreased but rtt stayed the same */
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	/* Probe point 4 */
-	probepoint |=  ((4 << 16) | 0);
-	SDT_PROBE5(sctp, cwnd, net, rttvar,
-	           vtag,
-	           ((net->cc_mod.rtcc.lbw << 32) | nbw),
-	           ((net->cc_mod.rtcc.lbw_rtt << 32) | net->rtt),
-	           net->flight_size,
-	           probepoint);
-#endif
 	if (net->cc_mod.rtcc.steady_step) {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		oth = net->cc_mod.rtcc.vol_reduce;
-		oth <<= 16;
-		oth |= net->cc_mod.rtcc.step_cnt;
-		oth <<= 16;
-		oth |= net->cc_mod.rtcc.last_step_state;
-		SDT_PROBE5(sctp, cwnd, net, rttstep,
-		           vtag,
-		           ((net->cc_mod.rtcc.lbw << 32) | nbw),
-		           ((net->cc_mod.rtcc.lbw_rtt << 32) | net->rtt),
-		           oth,
-		           probepoint);
-#endif
 		if ((net->cc_mod.rtcc.vol_reduce) &&
 		    (inst_ind != SCTP_INST_GAINING)) {
 			net->cwnd += net->mtu;
@@ -571,48 +396,16 @@ out_decision:
 	}
 }
 
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-static int
-cc_bw_increase(struct sctp_tcb *stcb, struct sctp_nets *net, uint64_t nbw, uint64_t vtag)
-#else
 static int
 cc_bw_increase(struct sctp_tcb *stcb SCTP_UNUSED, struct sctp_nets *net, uint64_t nbw)
-#endif
 {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	uint64_t oth __dtrace, probepoint __dtrace;
-
-#endif
 	/* BW increased, so update and
 	 * return 0, since all actions in
 	 * our table say to do the normal CC
 	 * update. Note that we pay no attention to
 	 * the inst_ind since our overall sum is increasing.
 	 */
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	/* PROBE POINT 0 */
-	probepoint = (((uint64_t)net->cwnd) << 32);
-	SDT_PROBE5(sctp, cwnd, net, rttvar,
-	           vtag,
-	           ((net->cc_mod.rtcc.lbw << 32) | nbw),
-	           ((net->cc_mod.rtcc.lbw_rtt << 32) | net->rtt),
-	           net->flight_size,
-	           probepoint);
-#endif
 	if (net->cc_mod.rtcc.steady_step) {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		oth = net->cc_mod.rtcc.vol_reduce;
-		oth <<= 16;
-		oth |= net->cc_mod.rtcc.step_cnt;
-		oth <<= 16;
-		oth |= net->cc_mod.rtcc.last_step_state;
-		SDT_PROBE5(sctp, cwnd, net, rttstep,
-		           vtag,
-		           ((net->cc_mod.rtcc.lbw << 32) | nbw),
-		           ((net->cc_mod.rtcc.lbw_rtt << 32) | net->rtt),
-		           oth,
-		           probepoint);
-#endif
 		net->cc_mod.rtcc.last_step_state = 0;
 		net->cc_mod.rtcc.step_cnt = 0;
 		net->cc_mod.rtcc.vol_reduce = 0;
@@ -630,9 +423,6 @@ static int
 cc_bw_limit(struct sctp_tcb *stcb, struct sctp_nets *net, uint64_t nbw)
 {
 	uint64_t bw_offset, rtt_offset;
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	uint64_t probepoint __dtrace, rtt, vtag;
-#endif
 	uint64_t bytes_for_this_rtt, inst_bw;
 	uint64_t div, inst_off;
 	int bw_shift;
@@ -676,12 +466,6 @@ cc_bw_limit(struct sctp_tcb *stcb, struct sctp_nets *net, uint64_t nbw)
 	 * change within 1/32nd
 	 */
 	bw_shift = SCTP_BASE_SYSCTL(sctp_rttvar_bw);
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	rtt = stcb->asoc.my_vtag;
-	vtag = (rtt << 32) | (((uint32_t)(stcb->sctp_ep->sctp_lport)) << 16) | (stcb->rport);
-	probepoint = (((uint64_t)net->cwnd) << 32);
-	rtt = net->rtt;
-#endif
 	if (net->cc_mod.rtcc.rtt_set_this_sack) {
 		net->cc_mod.rtcc.rtt_set_this_sack = 0;
 		bytes_for_this_rtt = net->cc_mod.rtcc.bw_bytes - net->cc_mod.rtcc.bw_bytes_at_last_rttc;
@@ -697,64 +481,31 @@ cc_bw_limit(struct sctp_tcb *stcb, struct sctp_nets *net, uint64_t nbw)
 					inst_ind = SCTP_INST_LOOSING;
 				else
 					inst_ind = SCTP_INST_NEUTRAL;
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-				probepoint |=  ((0xb << 16) | inst_ind);
-#endif
 			} else {
 				inst_ind = net->cc_mod.rtcc.last_inst_ind;
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-				inst_bw = bytes_for_this_rtt / (uint64_t)(net->rtt);
-				/* Can't determine do not change */
-				probepoint |=  ((0xc << 16) | inst_ind);
-#endif
 			}
 		} else {
 			inst_ind = net->cc_mod.rtcc.last_inst_ind;
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			inst_bw = bytes_for_this_rtt;
-			/* Can't determine do not change */
-			probepoint |=  ((0xd << 16) | inst_ind);
-#endif
 		}
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		SDT_PROBE5(sctp, cwnd, net, rttvar,
-		           vtag,
-		           ((nbw << 32) | inst_bw),
-		           ((net->cc_mod.rtcc.lbw_rtt << 32) | rtt),
-		           net->flight_size,
-		           probepoint);
-#endif
 	} else {
 		/* No rtt measurement, use last one */
 		inst_ind = net->cc_mod.rtcc.last_inst_ind;
 	}
 	bw_offset = net->cc_mod.rtcc.lbw >> bw_shift;
 	if (nbw > net->cc_mod.rtcc.lbw + bw_offset) {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		ret = cc_bw_increase(stcb, net, nbw, vtag);
-#else
 		ret = cc_bw_increase(stcb, net, nbw);
-#endif
 		goto out;
 	}
 	rtt_offset = net->cc_mod.rtcc.lbw_rtt >> SCTP_BASE_SYSCTL(sctp_rttvar_rtt);
 	if (nbw < net->cc_mod.rtcc.lbw - bw_offset) {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		ret = cc_bw_decrease(stcb, net, nbw, rtt_offset, vtag, inst_ind);
-#else
 		ret = cc_bw_decrease(stcb, net, nbw, rtt_offset, inst_ind);
-#endif
 		goto out;
 	}
 	/* If we reach here then
 	 * we are in a situation where
 	 * the bw stayed the same.
 	 */
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	ret = cc_bw_same(stcb, net, nbw, rtt_offset, vtag, inst_ind);
-#else
 	ret = cc_bw_same(stcb, net, nbw, rtt_offset, inst_ind);
-#endif
 out:
 	net->cc_mod.rtcc.last_inst_ind = inst_ind;
 	return (ret);
@@ -766,9 +517,6 @@ sctp_cwnd_update_after_sack_common(struct sctp_tcb *stcb,
 				   int accum_moved, int reneged_all SCTP_UNUSED, int will_exit, int use_rtcc)
 {
 	struct sctp_nets *net;
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	int old_cwnd __dtrace;
-#endif
 	uint32_t t_ssthresh, incr;
 	uint64_t t_ucwnd_sbw;
 	uint64_t t_path_mptcp;
@@ -879,22 +627,6 @@ sctp_cwnd_update_after_sack_common(struct sctp_tcb *stcb,
 					continue;
 				}
 			} else {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-				uint64_t vtag __dtrace, probepoint __dtrace;
-
-				probepoint = (((uint64_t)net->cwnd) << 32);
-				probepoint |=  ((0xa << 16) | 0);
-				vtag = (net->rtt << 32) |
-					(((uint32_t)(stcb->sctp_ep->sctp_lport)) << 16) |
-					(stcb->rport);
-
-				SDT_PROBE5(sctp, cwnd, net, rttvar,
-				           vtag,
-				           nbw,
-				           ((net->cc_mod.rtcc.lbw_rtt << 32) | net->rtt),
-				           net->flight_size,
-				           probepoint);
-#endif
 				net->cc_mod.rtcc.lbw = nbw;
 				net->cc_mod.rtcc.lbw_rtt = net->rtt;
 				if (net->cc_mod.rtcc.rtt_set_this_sack) {
@@ -915,9 +647,6 @@ sctp_cwnd_update_after_sack_common(struct sctp_tcb *stcb,
 				if (net->flight_size + net->net_ack >= net->cwnd) {
 					uint32_t limit;
 
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-					old_cwnd = net->cwnd;
-#endif
 					switch (asoc->sctp_cmt_on_off) {
 					case SCTP_CMT_RPV1:
 						limit = (uint32_t)(((uint64_t)net->mtu *
@@ -987,13 +716,6 @@ sctp_cwnd_update_after_sack_common(struct sctp_tcb *stcb,
 						sctp_log_cwnd(stcb, net, incr,
 						              SCTP_CWND_LOG_FROM_SS);
 					}
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-					SDT_PROBE5(sctp, cwnd, net, ack,
-					           stcb->asoc.my_vtag,
-					           ((stcb->sctp_ep->sctp_lport << 16) | (stcb->rport)),
-					           net,
-					           old_cwnd, net->cwnd);
-#endif
 				} else {
 					if (SCTP_BASE_SYSCTL(sctp_logging_level) & SCTP_CWND_LOGGING_ENABLE) {
 						sctp_log_cwnd(stcb, net, net->net_ack,
@@ -1010,9 +732,6 @@ sctp_cwnd_update_after_sack_common(struct sctp_tcb *stcb,
 				if ((net->flight_size + net->net_ack >= net->cwnd) &&
 				    (net->partial_bytes_acked >= net->cwnd)) {
 					net->partial_bytes_acked -= net->cwnd;
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-					old_cwnd = net->cwnd;
-#endif
 					switch (asoc->sctp_cmt_on_off) {
 					case SCTP_CMT_RPV1:
 						incr = (uint32_t)(((uint64_t)net->mtu *
@@ -1051,13 +770,6 @@ sctp_cwnd_update_after_sack_common(struct sctp_tcb *stcb,
 					}
 					net->cwnd += incr;
 					sctp_enforce_cwnd_limit(asoc, net);
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-					SDT_PROBE5(sctp, cwnd, net, ack,
-					           stcb->asoc.my_vtag,
-					           ((stcb->sctp_ep->sctp_lport << 16) | (stcb->rport)),
-					           net,
-					           old_cwnd, net->cwnd);
-#endif
 					if (SCTP_BASE_SYSCTL(sctp_logging_level) & SCTP_CWND_MONITOR_ENABLE) {
 						sctp_log_cwnd(stcb, net, net->mtu,
 							      SCTP_CWND_LOG_FROM_CA);
@@ -1078,25 +790,10 @@ sctp_cwnd_update_after_sack_common(struct sctp_tcb *stcb,
 	}
 }
 
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-static void
-sctp_cwnd_update_exit_pf_common(struct sctp_tcb *stcb, struct sctp_nets *net)
-#else
 static void
 sctp_cwnd_update_exit_pf_common(struct sctp_tcb *stcb SCTP_UNUSED, struct sctp_nets *net)
-#endif
 {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	int old_cwnd __dtrace;
-
-	old_cwnd = net->cwnd;
-#endif
 	net->cwnd = net->mtu;
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	SDT_PROBE5(sctp, cwnd, net, ack,
-	           stcb->asoc.my_vtag, ((stcb->sctp_ep->sctp_lport << 16) | (stcb->rport)), net,
-	           old_cwnd, net->cwnd);
-#endif
 	SCTPDBG(SCTP_DEBUG_INDATA1, "Destination %p moved from PF to reachable with cwnd %d.\n",
 	        (void *)net, net->cwnd);
 }
@@ -1164,13 +861,6 @@ sctp_cwnd_update_after_timeout(struct sctp_tcb *stcb, struct sctp_nets *net)
 	}
 	net->cwnd = net->mtu;
 	net->partial_bytes_acked = 0;
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	SDT_PROBE5(sctp, cwnd, net, to,
-	           stcb->asoc.my_vtag,
-	           ((stcb->sctp_ep->sctp_lport << 16) | (stcb->rport)),
-	           net,
-	           old_cwnd, net->cwnd);
-#endif
 	if (SCTP_BASE_SYSCTL(sctp_logging_level) & SCTP_CWND_MONITOR_ENABLE) {
 		sctp_log_cwnd(stcb, net, net->cwnd - old_cwnd, SCTP_CWND_LOG_FROM_RTX);
 	}
@@ -1218,13 +908,6 @@ sctp_cwnd_update_after_ecn_echo_common(struct sctp_tcb *stcb, struct sctp_nets *
 				net->RTO <<= 1;
 			}
 			net->cwnd = net->ssthresh;
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-			SDT_PROBE5(sctp, cwnd, net, ecn,
-			           stcb->asoc.my_vtag,
-			           ((stcb->sctp_ep->sctp_lport << 16) | (stcb->rport)),
-			           net,
-			           old_cwnd, net->cwnd);
-#endif
 			if (SCTP_BASE_SYSCTL(sctp_logging_level) & SCTP_CWND_MONITOR_ENABLE) {
 				sctp_log_cwnd(stcb, net, (net->cwnd - old_cwnd), SCTP_CWND_LOG_FROM_SAT);
 			}
@@ -1339,13 +1022,6 @@ sctp_cwnd_update_after_packet_dropped(struct sctp_tcb *stcb,
 	sctp_enforce_cwnd_limit(&stcb->asoc, net);
 	if (net->cwnd - old_cwnd != 0) {
 		/* log only changes */
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		SDT_PROBE5(sctp, cwnd, net, pd,
-		           stcb->asoc.my_vtag,
-		           ((stcb->sctp_ep->sctp_lport << 16) | (stcb->rport)),
-		           net,
-		           old_cwnd, net->cwnd);
-#endif
 		if (SCTP_BASE_SYSCTL(sctp_logging_level) & SCTP_CWND_MONITOR_ENABLE) {
 			sctp_log_cwnd(stcb, net, (net->cwnd - old_cwnd),
 				SCTP_CWND_LOG_FROM_SAT);
@@ -1364,13 +1040,6 @@ sctp_cwnd_update_after_output(struct sctp_tcb *stcb,
 	if (burst_limit) {
 		net->cwnd = (net->flight_size + (burst_limit * net->mtu));
 		sctp_enforce_cwnd_limit(&stcb->asoc, net);
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		SDT_PROBE5(sctp, cwnd, net, bl,
-		           stcb->asoc.my_vtag,
-		           ((stcb->sctp_ep->sctp_lport << 16) | (stcb->rport)),
-		           net,
-		           old_cwnd, net->cwnd);
-#endif
 		if (SCTP_BASE_SYSCTL(sctp_logging_level) & SCTP_CWND_MONITOR_ENABLE) {
 			sctp_log_cwnd(stcb, net, (net->cwnd - old_cwnd), SCTP_CWND_LOG_FROM_BRST);
 		}
@@ -1429,25 +1098,7 @@ static void
 sctp_cwnd_new_rtcc_transmission_begins(struct sctp_tcb *stcb,
                                        struct sctp_nets *net)
 {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	uint64_t vtag __dtrace, probepoint __dtrace;
-
-#endif
 	if (net->cc_mod.rtcc.lbw) {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-		/* Clear the old bw.. we went to 0 in-flight */
-		vtag = (net->rtt << 32) | (((uint32_t)(stcb->sctp_ep->sctp_lport)) << 16) |
-			(stcb->rport);
-		probepoint = (((uint64_t)net->cwnd) << 32);
-		/* Probe point 8 */
-		probepoint |=  ((8 << 16) | 0);
-		SDT_PROBE5(sctp, cwnd, net, rttvar,
-		           vtag,
-		           ((net->cc_mod.rtcc.lbw << 32) | 0),
-		           ((net->cc_mod.rtcc.lbw_rtt << 32) | net->rtt),
-		           net->flight_size,
-		           probepoint);
-#endif
 		net->cc_mod.rtcc.lbw_rtt = 0;
 		net->cc_mod.rtcc.cwnd_at_bw_set = 0;
 		net->cc_mod.rtcc.lbw = 0;
@@ -1490,25 +1141,8 @@ static void
 sctp_set_rtcc_initial_cc_param(struct sctp_tcb *stcb,
                                struct sctp_nets *net)
 {
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	uint64_t vtag __dtrace, probepoint __dtrace;
-
-#endif
 	sctp_set_initial_cc_param(stcb, net);
 	stcb->asoc.use_precise_time = 1;
-#if defined(__FreeBSD__) && !defined(__Userspace__)
-	probepoint = (((uint64_t)net->cwnd) << 32);
-	probepoint |=  ((9 << 16) | 0);
-	vtag = (net->rtt << 32) |
-		(((uint32_t)(stcb->sctp_ep->sctp_lport)) << 16) |
-		(stcb->rport);
-	SDT_PROBE5(sctp, cwnd, net, rttvar,
-	           vtag,
-	           0,
-	           0,
-	           0,
-	           probepoint);
-#endif
 	net->cc_mod.rtcc.lbw_rtt = 0;
 	net->cc_mod.rtcc.cwnd_at_bw_set = 0;
 	net->cc_mod.rtcc.vol_reduce = 0;
@@ -2400,16 +2034,6 @@ sctp_htcp_cwnd_update_after_ecn_echo(struct sctp_tcb *stcb,
 
 const struct sctp_cc_functions sctp_cc_functions[] = {
 {
-#if defined(_WIN32) && !defined(__MINGW32__)
-	sctp_set_initial_cc_param,
-	sctp_cwnd_update_after_sack,
-	sctp_cwnd_update_exit_pf_common,
-	sctp_cwnd_update_after_fr,
-	sctp_cwnd_update_after_timeout,
-	sctp_cwnd_update_after_ecn_echo,
-	sctp_cwnd_update_after_packet_dropped,
-	sctp_cwnd_update_after_output,
-#else
 	.sctp_set_initial_cc_param = sctp_set_initial_cc_param,
 	.sctp_cwnd_update_after_sack = sctp_cwnd_update_after_sack,
 	.sctp_cwnd_update_exit_pf = sctp_cwnd_update_exit_pf_common,
@@ -2418,19 +2042,8 @@ const struct sctp_cc_functions sctp_cc_functions[] = {
 	.sctp_cwnd_update_after_ecn_echo = sctp_cwnd_update_after_ecn_echo,
 	.sctp_cwnd_update_after_packet_dropped = sctp_cwnd_update_after_packet_dropped,
 	.sctp_cwnd_update_after_output = sctp_cwnd_update_after_output,
-#endif
 },
 {
-#if defined(_WIN32) && !defined(__MINGW32__)
-	sctp_set_initial_cc_param,
-	sctp_hs_cwnd_update_after_sack,
-	sctp_cwnd_update_exit_pf_common,
-	sctp_hs_cwnd_update_after_fr,
-	sctp_cwnd_update_after_timeout,
-	sctp_cwnd_update_after_ecn_echo,
-	sctp_cwnd_update_after_packet_dropped,
-	sctp_cwnd_update_after_output,
-#else
 	.sctp_set_initial_cc_param = sctp_set_initial_cc_param,
 	.sctp_cwnd_update_after_sack = sctp_hs_cwnd_update_after_sack,
 	.sctp_cwnd_update_exit_pf = sctp_cwnd_update_exit_pf_common,
@@ -2439,19 +2052,8 @@ const struct sctp_cc_functions sctp_cc_functions[] = {
 	.sctp_cwnd_update_after_ecn_echo = sctp_cwnd_update_after_ecn_echo,
 	.sctp_cwnd_update_after_packet_dropped = sctp_cwnd_update_after_packet_dropped,
 	.sctp_cwnd_update_after_output = sctp_cwnd_update_after_output,
-#endif
 },
 {
-#if defined(_WIN32) && !defined(__MINGW32__)
-	sctp_htcp_set_initial_cc_param,
-	sctp_htcp_cwnd_update_after_sack,
-	sctp_cwnd_update_exit_pf_common,
-	sctp_htcp_cwnd_update_after_fr,
-	sctp_htcp_cwnd_update_after_timeout,
-	sctp_htcp_cwnd_update_after_ecn_echo,
-	sctp_cwnd_update_after_packet_dropped,
-	sctp_cwnd_update_after_output,
-#else
 	.sctp_set_initial_cc_param = sctp_htcp_set_initial_cc_param,
 	.sctp_cwnd_update_after_sack = sctp_htcp_cwnd_update_after_sack,
 	.sctp_cwnd_update_exit_pf = sctp_cwnd_update_exit_pf_common,
@@ -2460,25 +2062,8 @@ const struct sctp_cc_functions sctp_cc_functions[] = {
 	.sctp_cwnd_update_after_ecn_echo = sctp_htcp_cwnd_update_after_ecn_echo,
 	.sctp_cwnd_update_after_packet_dropped = sctp_cwnd_update_after_packet_dropped,
 	.sctp_cwnd_update_after_output = sctp_cwnd_update_after_output,
-#endif
 },
 {
-#if defined(_WIN32) && !defined(__MINGW32__)
-	sctp_set_rtcc_initial_cc_param,
-	sctp_cwnd_update_rtcc_after_sack,
-	sctp_cwnd_update_exit_pf_common,
-	sctp_cwnd_update_after_fr,
-	sctp_cwnd_update_after_timeout,
-	sctp_cwnd_update_rtcc_after_ecn_echo,
-	sctp_cwnd_update_after_packet_dropped,
-	sctp_cwnd_update_after_output,
-	sctp_cwnd_update_rtcc_packet_transmitted,
-	sctp_cwnd_update_rtcc_tsn_acknowledged,
-	sctp_cwnd_new_rtcc_transmission_begins,
-	sctp_cwnd_prepare_rtcc_net_for_sack,
-	sctp_cwnd_rtcc_socket_option,
-	sctp_rtt_rtcc_calculated
-#else
 	.sctp_set_initial_cc_param = sctp_set_rtcc_initial_cc_param,
 	.sctp_cwnd_update_after_sack = sctp_cwnd_update_rtcc_after_sack,
 	.sctp_cwnd_update_exit_pf = sctp_cwnd_update_exit_pf_common,
@@ -2493,6 +2078,5 @@ const struct sctp_cc_functions sctp_cc_functions[] = {
 	.sctp_cwnd_prepare_net_for_sack = sctp_cwnd_prepare_rtcc_net_for_sack,
 	.sctp_cwnd_socket_option = sctp_cwnd_rtcc_socket_option,
 	.sctp_rtt_calculated = sctp_rtt_rtcc_calculated
-#endif
 }
 };

@@ -539,43 +539,14 @@ SOURCES['skia/src/core/SkSwizzler_opts.cpp'].flags += skia_opt_flags
 SOURCES['skia/src/core/SkSwizzler_opts_lasx.cpp'].flags += skia_opt_flags
 SOURCES['skia/src/core/SkSwizzler_opts_ml3.cpp'].flags += skia_opt_flags
 SOURCES['skia/src/core/SkSwizzler_opts_ssse3.cpp'].flags += skia_opt_flags
-if CONFIG['MOZ_WIDGET_TOOLKIT'] == 'android':
-    UNIFIED_SOURCES += [
-        'skia/src/ports/SkLog_android.cpp',
-        'skia/src/ports/SkOSFile_posix.cpp',
-    ]
-    SOURCES += [
-        'skia/src/ports/SkFontHost_cairo.cpp',
-        'skia/src/ports/SkFontHost_FreeType_common.cpp',
-    ]
-if CONFIG['MOZ_WIDGET_TOOLKIT'] in ('cocoa', 'uikit'):
-    UNIFIED_SOURCES += [
-        'skia/src/ports/SkFontMgr_mac_ct.cpp',
-        'skia/src/ports/SkLog_stdio.cpp',
-        'skia/src/ports/SkOSFile_posix.cpp',
-        'skia/src/ports/SkScalerContext_mac_ct.cpp',
-    ]
-    SOURCES += [
-        'skia/src/ports/SkTypeface_mac_ct.cpp',
-    ]
-if CONFIG['MOZ_WIDGET_TOOLKIT'] == 'gtk':
-    UNIFIED_SOURCES += [
-        'skia/src/ports/SkLog_stdio.cpp',
-        'skia/src/ports/SkOSFile_posix.cpp',
-    ]
-    SOURCES += [
-        'skia/src/ports/SkFontHost_cairo.cpp',
-        'skia/src/ports/SkFontHost_FreeType_common.cpp',
-    ]
-if CONFIG['MOZ_WIDGET_TOOLKIT'] == 'windows':
-    SOURCES += [
-        'skia/src/ports/SkFontHost_win.cpp',
-        'skia/src/ports/SkFontMgr_win_dw.cpp',
-        'skia/src/ports/SkLog_win.cpp',
-        'skia/src/ports/SkOSFile_win.cpp',
-        'skia/src/ports/SkScalerContext_win_dw.cpp',
-        'skia/src/ports/SkTypeface_win_dw.cpp',
-    ]
+UNIFIED_SOURCES += [
+    'skia/src/ports/SkLog_stdio.cpp',
+    'skia/src/ports/SkOSFile_posix.cpp',
+]
+SOURCES += [
+    'skia/src/ports/SkFontHost_cairo.cpp',
+    'skia/src/ports/SkFontHost_FreeType_common.cpp',
+]
 if CONFIG['INTEL_ARCHITECTURE']:
     SOURCES += [
         'skia/modules/skcms/src/skcms_TransformHsw.cc',
@@ -593,12 +564,6 @@ LOCAL_INCLUDES += [
     'skia',
 ]
 
-if CONFIG['MOZ_WIDGET_TOOLKIT'] == 'windows':
-    DEFINES['UNICODE'] = True
-    DEFINES['_UNICODE'] = True
-    SOURCES += [
-        'gdi/SkGDIDocument.cpp',
-    ]
 
 # We should autogenerate these SSE related flags.
 
@@ -653,14 +618,12 @@ LOCAL_INCLUDES += [
     "/gfx/harfbuzz/src",
 ]
 
-if CONFIG['MOZ_WIDGET_TOOLKIT'] in ('gtk', 'android'):
-    LOCAL_INCLUDES += [
-        "/gfx/cairo/cairo/src",
-    ]
-    CXXFLAGS += CONFIG['CAIRO_FT_CFLAGS']
+LOCAL_INCLUDES += [
+    "/gfx/cairo/cairo/src",
+]
+CXXFLAGS += CONFIG['CAIRO_FT_CFLAGS']
 
-if CONFIG['MOZ_WIDGET_TOOLKIT'] == 'gtk':
-    CXXFLAGS += CONFIG['MOZ_PANGO_CFLAGS']
+CXXFLAGS += CONFIG['MOZ_PANGO_CFLAGS']
 
 if CONFIG['TARGET_CPU'] in ('mips32', 'mips64'):
     # The skia code uses `mips` as a variable, but it's a builtin preprocessor

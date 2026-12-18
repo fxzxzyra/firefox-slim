@@ -5,7 +5,7 @@ const { SearchService } = ChromeUtils.importESModule(
 );
 
 let contextMenu;
-let LOGIN_FILL_ITEMS = ["---", null, "manage-saved-logins", true];
+
 let NAVIGATION_ITEMS =
   AppConstants.platform == "macosx"
     ? [
@@ -38,13 +38,6 @@ let NAVIGATION_ITEMS =
         null,
       ];
 
-const askChatMenu = [
-  "context-ask-chat",
-  true,
-  // Need a blank entry here because the Ask Chat submenu is dynamically built with no ids.
-  "",
-  null,
-];
 let hasStripOnShare = Services.prefs.getBoolPref(
   "privacy.query_stripping.strip_on_share.enabled"
 );
@@ -55,10 +48,6 @@ let hasSplitViews = Services.prefs.getBoolPref(
   "browser.tabs.splitView.enabled",
   false
 );
-
-const hasSelectTranslations =
-  Services.prefs.getBoolPref("browser.translations.enable") &&
-  Services.prefs.getBoolPref("browser.translations.select.enable");
 
 const example_base =
   // eslint-disable-next-line sdl/no-insecure-url
@@ -119,8 +108,6 @@ add_task(async function test_xul_text_link_label() {
       true,
       "context-openlinkprivate",
       true,
-      "context-previewlink",
-      true,
       "---",
       null,
       "context-bookmarklink",
@@ -132,24 +119,11 @@ add_task(async function test_xul_text_link_label() {
       ...(hasStripOnShare ? ["context-stripOnShareLink", false] : []),
       "---",
       null,
-      "context-sendlinktodevice",
-      true,
-      // This entry will be blank because the submenu is dynamically generated.
-      [],
-      null,
-      "---",
-      null,
       "context-searchselect",
       true,
       "context-searchselect-private",
       true,
-      ...askChatMenu,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 
   // Clean up so won't affect HTML element test cases.
@@ -211,18 +185,10 @@ add_task(async function test_plaintext() {
     true,
     "---",
     null,
-    ...askChatMenu,
     "---",
     null,
     "context-viewsource",
     true,
-    "---",
-    null,
-    "context-sendpagetodevice",
-    true,
-    // This entry will be blank because the submenu is dynamically generated.
-    [],
-    null,
   ]);
 });
 
@@ -238,8 +204,6 @@ const kLinkItems = [
   true,
   "context-openlinkprivate",
   true,
-  "context-previewlink",
-  true,
   "---",
   null,
   "context-bookmarklink",
@@ -249,13 +213,6 @@ const kLinkItems = [
   "context-copylink",
   true,
   ...(hasStripOnShare ? ["context-stripOnShareLink", false] : []),
-  "---",
-  null,
-  "context-sendlinktodevice",
-  true,
-  // This entry will be blank because the submenu is dynamically generated.
-  [],
-  null,
   "---",
   null,
   "context-searchselect",
@@ -269,14 +226,7 @@ add_task(async function test_link() {
     "#test-link",
     [
       ...kLinkItems,
-      ...(hasSelectTranslations ? ["context-translate-selection", true] : []),
-      ...askChatMenu,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 });
 
@@ -285,188 +235,23 @@ add_task(async function test_link_in_shadow_dom() {
     "#shadow-host",
     [
       ...kLinkItems,
-      ...(hasSelectTranslations ? ["context-translate-selection", true] : []),
-      ...askChatMenu,
     ],
     {
       offsetX: 6,
       offsetY: 6,
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
+
     }
   );
-});
-
-add_task(async function test_linkpreviewcommand() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.ml.linkPreview.prefetchOnEnable", false]],
-  });
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.ml.linkPreview.enabled", true]],
-  });
-  await test_contextmenu(
-    "#test-link",
-    [
-      "context-openlinkintab",
-      true,
-      ...(hasSplitViews ? ["context-openlinkinsplitview", true] : []),
-      ...(hasContainers ? ["context-openlinkinusercontext-menu", true] : []),
-      // We need a blank entry here because the containers submenu is
-      // dynamically generated with no ids.
-      ...(hasContainers ? ["", null] : []),
-      "context-openlink",
-      true,
-      "context-openlinkprivate",
-      true,
-      "context-previewlink",
-      true,
-      "---",
-      null,
-      "context-bookmarklink",
-      true,
-      "context-savelink",
-      true,
-      "context-copylink",
-      true,
-      ...(hasStripOnShare ? ["context-stripOnShareLink", false] : []),
-      "---",
-      null,
-      "context-sendlinktodevice",
-      true,
-      // This entry will be blank because the submenu is dynamically generated.
-      [],
-      null,
-      "---",
-      null,
-      "context-searchselect",
-      true,
-      "context-searchselect-private",
-      true,
-      ...(hasSelectTranslations ? ["context-translate-selection", true] : []),
-      ...askChatMenu,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
-  );
-
-  await SpecialPowers.popPrefEnv();
-});
-
-add_task(async function test_linkpreviewcommand_disabled() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.ml.linkPreview.enabled", false]],
-  });
-  await test_contextmenu(
-    "#test-link",
-    [
-      "context-openlinkintab",
-      true,
-      ...(hasSplitViews ? ["context-openlinkinsplitview", true] : []),
-      ...(hasContainers ? ["context-openlinkinusercontext-menu", true] : []),
-      // We need a blank entry here because the containers submenu is
-      // dynamically generated with no ids.
-      ...(hasContainers ? ["", null] : []),
-      "context-openlink",
-      true,
-      "context-openlinkprivate",
-      true,
-      //missing context-previewlink is expected
-      "---",
-      null,
-      "context-bookmarklink",
-      true,
-      "context-savelink",
-      true,
-      "context-copylink",
-      true,
-      ...(hasStripOnShare ? ["context-stripOnShareLink", false] : []),
-      "---",
-      null,
-      "context-sendlinktodevice",
-      true,
-      // This entry will be blank because the submenu is dynamically generated.
-      [],
-      null,
-      "---",
-      null,
-      "context-searchselect",
-      true,
-      "context-searchselect-private",
-      true,
-      ...(hasSelectTranslations ? ["context-translate-selection", true] : []),
-      ...askChatMenu,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
-  );
-  await SpecialPowers.popPrefEnv();
-});
-
-add_task(async function test_linkpreviewcommand_not_on_text() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.ml.linkPreview.prefetchOnEnable", false]],
-  });
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.ml.linkPreview.enabled", true]],
-  });
-
-  // Verify that context-previewlink doesn't appear in the context menu for text elements
-  await test_contextmenu(
-    "#test-text",
-    [
-      ...NAVIGATION_ITEMS,
-      "context-savepage",
-      true,
-      "context-selectall",
-      true,
-      "---",
-      null,
-      "context-take-screenshot",
-      true,
-      "context-use-mini-window",
-      true,
-      "---",
-      null,
-      ...askChatMenu,
-      "---",
-      null,
-      "context-viewsource",
-      true,
-      "---",
-      null,
-      "context-sendpagetodevice",
-      true,
-      // This entry will be blank because the submenu is dynamically generated.
-      [],
-      null,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
-  );
-
-  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_link_over_shadow_dom() {
   await test_contextmenu(
     "#shadow-host-in-link",
-    [...kLinkItems, ...askChatMenu],
+    [...kLinkItems],
     {
       offsetX: 6,
       offsetY: 6,
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
+
     }
   );
 });
@@ -483,14 +268,7 @@ add_task(async function test_mailto() {
       true,
       "context-searchselect-private",
       true,
-      ...(hasSelectTranslations ? ["context-translate-selection", true] : []),
-      ...askChatMenu,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 });
 
@@ -506,14 +284,7 @@ add_task(async function test_tel() {
       true,
       "context-searchselect-private",
       true,
-      ...(hasSelectTranslations ? ["context-translate-selection", true] : []),
-      ...askChatMenu,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 });
 
@@ -553,7 +324,6 @@ add_task(async function test_image() {
         true,
         "---",
         null,
-        ...askChatMenu,
       ],
       {
         onContextMenuShown() {
@@ -568,9 +338,7 @@ add_task(async function test_image() {
             "Should have width"
           );
         },
-        awaitOnMenuBuilt: {
-          id: "context-ask-chat",
-        },
+
       }
     );
   }
@@ -602,13 +370,7 @@ add_task(async function test_canvas() {
       true,
       "---",
       null,
-      ...askChatMenu,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 });
 
@@ -669,13 +431,7 @@ add_task(async function test_video_ok() {
       true,
       "---",
       null,
-      ...askChatMenu,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 
   await SpecialPowers.popPrefEnv();
@@ -734,13 +490,7 @@ add_task(async function test_video_ok() {
       true,
       "---",
       null,
-      ...askChatMenu,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 
   await SpecialPowers.popPrefEnv();
@@ -806,13 +556,7 @@ add_task(async function test_video_with_overlay() {
       true,
       "---",
       null,
-      ...askChatMenu,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 
   await SpecialPowers.popPrefEnv();
@@ -855,13 +599,7 @@ add_task(async function test_audio_in_video() {
       true,
       "---",
       null,
-      ...askChatMenu,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 });
 
@@ -920,13 +658,7 @@ add_task(async function test_video_bad() {
       true,
       "---",
       null,
-      ...askChatMenu,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 
   await SpecialPowers.popPrefEnv();
@@ -983,18 +715,7 @@ add_task(async function test_video_bad() {
       true,
       "context-use-mini-window",
       true,
-      "---",
-      null,
-      "context-ask-chat",
-      true,
-      "",
-      null,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 
   await SpecialPowers.popPrefEnv();
@@ -1055,13 +776,7 @@ add_task(async function test_video_bad2() {
       true,
       "---",
       null,
-      ...askChatMenu,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 
   await SpecialPowers.popPrefEnv();
@@ -1120,13 +835,7 @@ add_task(async function test_video_bad2() {
       true,
       "---",
       null,
-      ...askChatMenu,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 
   await SpecialPowers.popPrefEnv();
@@ -1149,7 +858,6 @@ add_task(async function test_iframe() {
       true,
       "---",
       null,
-      ...askChatMenu,
       "frame",
       null,
       getThisFrameSubMenu([
@@ -1185,19 +893,7 @@ add_task(async function test_iframe() {
       null,
       "context-viewsource",
       true,
-      "---",
-      null,
-      "context-sendpagetodevice",
-      true,
-      // This entry will be blank because the submenu is dynamically generated.
-      [],
-      null,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 });
 
@@ -1258,7 +954,6 @@ add_task(async function test_video_in_iframe() {
       true,
       "---",
       null,
-      ...askChatMenu,
       "frame",
       null,
       getThisFrameSubMenu([
@@ -1288,12 +983,7 @@ add_task(async function test_video_in_iframe() {
         true,
       ]),
       null,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 
   await SpecialPowers.popPrefEnv();
@@ -1352,7 +1042,6 @@ add_task(async function test_video_in_iframe() {
       true,
       "---",
       null,
-      ...askChatMenu,
       "frame",
       null,
       getThisFrameSubMenu([
@@ -1382,12 +1071,7 @@ add_task(async function test_video_in_iframe() {
         true,
       ]),
       null,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 
   await SpecialPowers.popPrefEnv();
@@ -1428,7 +1112,6 @@ add_task(async function test_audio_in_iframe() {
       true,
       "---",
       null,
-      ...askChatMenu,
       "frame",
       null,
       getThisFrameSubMenu([
@@ -1458,12 +1141,7 @@ add_task(async function test_audio_in_iframe() {
         true,
       ]),
       null,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 });
 
@@ -1500,7 +1178,6 @@ add_task(async function test_image_in_iframe() {
       true,
       "---",
       null,
-      ...askChatMenu,
       "frame",
       null,
       getThisFrameSubMenu([
@@ -1530,80 +1207,7 @@ add_task(async function test_image_in_iframe() {
         true,
       ]),
       null,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
-  );
-});
-
-add_task(async function test_pdf_viewer_in_iframe() {
-  await test_contextmenu(
-    "#test-pdf-viewer-in-frame",
-    [
-      ...NAVIGATION_ITEMS,
-      "context-savepage",
-      true,
-      "context-selectall",
-      true,
-      "---",
-      null,
-      "context-take-screenshot",
-      true,
-      "context-use-mini-window",
-      true,
-      "---",
-      null,
-      ...askChatMenu,
-      "frame",
-      null,
-      getThisFrameSubMenu([
-        "context-showonlythisframe",
-        true,
-        "context-openframeintab",
-        true,
-        "context-openframe",
-        true,
-        "---",
-        null,
-        "context-reloadframe",
-        true,
-        "---",
-        null,
-        "context-bookmarkframe",
-        true,
-        "context-saveframe",
-        true,
-        "---",
-        null,
-        "context-printframe",
-        true,
-        "---",
-        null,
-        "context-viewframeinfo",
-        true,
-      ]),
-      null,
-      "---",
-      null,
-      "context-viewsource",
-      true,
-      "---",
-      null,
-      "context-sendpagetodevice",
-      true,
-      // This entry will be blank because the submenu is dynamically generated.
-      [],
-      null,
-    ],
-    {
-      shiftkey: true,
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 });
 
@@ -1797,18 +1401,10 @@ add_task(async function test_dom_full_screen() {
     true,
     "---",
     null,
-    ...askChatMenu,
     "---",
     null,
     "context-viewsource",
     true,
-    "---",
-    null,
-    "context-sendpagetodevice",
-    true,
-    // This entry will be blank because the submenu is dynamically generated.
-    [],
-    null,
   ]);
   if (AppConstants.platform == "macosx") {
     // Put the bookmarks item next to save page:
@@ -1864,9 +1460,7 @@ add_task(async function test_dom_full_screen() {
         }
       );
     },
-    awaitOnMenuBuilt: {
-      id: "context-ask-chat",
-    },
+
   });
   await exited;
 
@@ -1906,24 +1500,14 @@ add_task(async function test_pagemenu2() {
       true,
       "---",
       null,
-      ...askChatMenu,
       "---",
       null,
       "context-viewsource",
       true,
-      "---",
-      null,
-      "context-sendpagetodevice",
-      true,
-      // This entry will be blank because the submenu is dynamically generated.
-      [],
-      null,
     ],
     {
       shiftkey: true,
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
+
     }
   );
 });
@@ -1956,8 +1540,6 @@ add_task(async function test_select_text() {
       true,
       "context-searchselect-private",
       true,
-      ...(hasSelectTranslations ? ["context-translate-selection", true] : []),
-      ...askChatMenu,
       "---",
       null,
       "context-viewpartialsource-selection",
@@ -1969,9 +1551,7 @@ add_task(async function test_select_text() {
       async preCheckContextMenuFn() {
         await selectText("#test-select-text");
       },
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
+
     }
   );
 });
@@ -2001,10 +1581,6 @@ add_task(async function test_select_text_search_service_not_initialized() {
         true,
         "context-use-mini-window",
         true,
-        ...(hasSelectTranslations
-          ? ["---", null, "context-translate-selection", true]
-          : []),
-        ...askChatMenu,
         "---",
         null,
         "context-viewpartialsource-selection",
@@ -2016,9 +1592,7 @@ add_task(async function test_select_text_search_service_not_initialized() {
         async preCheckContextMenuFn() {
           await selectText("#test-select-text");
         },
-        awaitOnMenuBuilt: {
-          id: "context-ask-chat",
-        },
+
       }
     );
   }
@@ -2043,8 +1617,6 @@ add_task(async function test_select_text_link() {
       true,
       "context-openlinkprivate",
       true,
-      "context-previewlink",
-      true,
       "---",
       null,
       "context-bookmarklink",
@@ -2052,13 +1624,6 @@ add_task(async function test_select_text_link() {
       "context-savelink",
       true,
       ...(hasStripOnShare ? ["context-stripOnShareLink", false] : []),
-      "---",
-      null,
-      "context-sendlinktodevice",
-      true,
-      // This entry will be blank because the submenu is dynamically generated.
-      [],
-      null,
       "---",
       null,
       "context-copy",
@@ -2079,8 +1644,6 @@ add_task(async function test_select_text_link() {
       true,
       "context-searchselect-private",
       true,
-      ...(hasSelectTranslations ? ["context-translate-selection", true] : []),
-      ...askChatMenu,
       "---",
       null,
       "context-viewpartialsource-selection",
@@ -2102,9 +1665,7 @@ add_task(async function test_select_text_link() {
           }
         );
       },
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
+
     }
   );
 });
@@ -2124,8 +1685,6 @@ add_task(async function test_imagelink() {
       true,
       "context-openlinkprivate",
       true,
-      "context-previewlink",
-      true,
       "---",
       null,
       "context-bookmarklink",
@@ -2135,13 +1694,6 @@ add_task(async function test_imagelink() {
       "context-copylink",
       true,
       ...(hasStripOnShare ? ["context-stripOnShareLink", false] : []),
-      "---",
-      null,
-      "context-sendlinktodevice",
-      true,
-      // This entry will be blank because the submenu is dynamically generated.
-      [],
-      null,
       "---",
       null,
       "context-viewimage",
@@ -2167,13 +1719,7 @@ add_task(async function test_imagelink() {
       true,
       "---",
       null,
-      ...askChatMenu,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 });
 
@@ -2195,7 +1741,7 @@ add_task(async function test_select_input_text() {
      "context-searchselect-private", true,
      "---",                          null,
      "spell-check-enabled",          true
-    ].concat(LOGIN_FILL_ITEMS),
+    ],
     {
       *preCheckContextMenuFn() {
         yield SpecialPowers.spawn(
@@ -2233,7 +1779,7 @@ add_task(async function test_select_input_text_password() {
          ["spell-check-dictionary-en-US", true,
           "---",                          null,
           "spell-add-dictionaries",       true], null
-    ].concat(LOGIN_FILL_ITEMS),
+    ],
     {
       *preCheckContextMenuFn() {
         yield SpecialPowers.spawn(
@@ -2294,13 +1840,7 @@ add_task(async function test_longdesc() {
       true,
       "---",
       null,
-      ...askChatMenu,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 });
 
@@ -2321,7 +1861,6 @@ add_task(async function test_srcdoc() {
       true,
       "---",
       null,
-      ...askChatMenu,
       "frame",
       null,
       getThisFrameSubMenu([
@@ -2347,19 +1886,7 @@ add_task(async function test_srcdoc() {
       null,
       "context-viewsource",
       true,
-      "---",
-      null,
-      "context-sendpagetodevice",
-      true,
-      // This entry will be blank because the submenu is dynamically generated.
-      [],
-      null,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 });
 
@@ -2396,8 +1923,6 @@ add_task(async function test_svg_link() {
       true,
       "context-openlinkprivate",
       true,
-      "context-previewlink",
-      true,
       "---",
       null,
       "context-bookmarklink",
@@ -2409,24 +1934,11 @@ add_task(async function test_svg_link() {
       ...(hasStripOnShare ? ["context-stripOnShareLink", false] : []),
       "---",
       null,
-      "context-sendlinktodevice",
-      true,
-      // This entry will be blank because the submenu is dynamically generated.
-      [],
-      null,
-      "---",
-      null,
       "context-searchselect",
       true,
       "context-searchselect-private",
       true,
-      ...askChatMenu,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 
   await test_contextmenu(
@@ -2443,8 +1955,6 @@ add_task(async function test_svg_link() {
       true,
       "context-openlinkprivate",
       true,
-      "context-previewlink",
-      true,
       "---",
       null,
       "context-bookmarklink",
@@ -2456,24 +1966,11 @@ add_task(async function test_svg_link() {
       ...(hasStripOnShare ? ["context-stripOnShareLink", false] : []),
       "---",
       null,
-      "context-sendlinktodevice",
-      true,
-      // This entry will be blank because the submenu is dynamically generated.
-      [],
-      null,
-      "---",
-      null,
       "context-searchselect",
       true,
       "context-searchselect-private",
       true,
-      ...askChatMenu,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 
   await test_contextmenu(
@@ -2490,8 +1987,6 @@ add_task(async function test_svg_link() {
       true,
       "context-openlinkprivate",
       true,
-      "context-previewlink",
-      true,
       "---",
       null,
       "context-bookmarklink",
@@ -2503,24 +1998,11 @@ add_task(async function test_svg_link() {
       ...(hasStripOnShare ? ["context-stripOnShareLink", false] : []),
       "---",
       null,
-      "context-sendlinktodevice",
-      true,
-      // This entry will be blank because the submenu is dynamically generated.
-      [],
-      null,
-      "---",
-      null,
       "context-searchselect",
       true,
       "context-searchselect-private",
       true,
-      ...askChatMenu,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 });
 
@@ -2539,8 +2021,6 @@ add_task(async function test_svg_relative_link() {
       true,
       "context-openlinkprivate",
       true,
-      "context-previewlink",
-      true,
       "---",
       null,
       "context-bookmarklink",
@@ -2552,24 +2032,11 @@ add_task(async function test_svg_relative_link() {
       ...(hasStripOnShare ? ["context-stripOnShareLink", false] : []),
       "---",
       null,
-      "context-sendlinktodevice",
-      true,
-      // This entry will be blank because the submenu is dynamically generated.
-      [],
-      null,
-      "---",
-      null,
       "context-searchselect",
       true,
       "context-searchselect-private",
       true,
-      ...askChatMenu,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 
   await test_contextmenu(
@@ -2586,8 +2053,6 @@ add_task(async function test_svg_relative_link() {
       true,
       "context-openlinkprivate",
       true,
-      "context-previewlink",
-      true,
       "---",
       null,
       "context-bookmarklink",
@@ -2599,24 +2064,11 @@ add_task(async function test_svg_relative_link() {
       ...(hasStripOnShare ? ["context-stripOnShareLink", false] : []),
       "---",
       null,
-      "context-sendlinktodevice",
-      true,
-      // This entry will be blank because the submenu is dynamically generated.
-      [],
-      null,
-      "---",
-      null,
       "context-searchselect",
       true,
       "context-searchselect-private",
       true,
-      ...askChatMenu,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 
   await test_contextmenu(
@@ -2633,8 +2085,6 @@ add_task(async function test_svg_relative_link() {
       true,
       "context-openlinkprivate",
       true,
-      "context-previewlink",
-      true,
       "---",
       null,
       "context-bookmarklink",
@@ -2646,24 +2096,11 @@ add_task(async function test_svg_relative_link() {
       ...(hasStripOnShare ? ["context-stripOnShareLink", false] : []),
       "---",
       null,
-      "context-sendlinktodevice",
-      true,
-      // This entry will be blank because the submenu is dynamically generated.
-      [],
-      null,
-      "---",
-      null,
       "context-searchselect",
       true,
       "context-searchselect-private",
       true,
-      ...askChatMenu,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 });
 
@@ -2672,14 +2109,7 @@ add_task(async function test_mathml_link() {
     "#mathml-with-link > a",
     [
       ...kLinkItems,
-      ...(hasSelectTranslations ? ["context-translate-selection", true] : []),
-      ...askChatMenu,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
   if (
     !Services.prefs.getBoolPref(
@@ -2690,14 +2120,7 @@ add_task(async function test_mathml_link() {
       "#deprecated-mathml-with-link > mrow",
       [
         ...kLinkItems,
-        ...(hasSelectTranslations ? ["context-translate-selection", true] : []),
-        ...askChatMenu,
-      ],
-      {
-        awaitOnMenuBuilt: {
-          id: "context-ask-chat",
-        },
-      }
+      ]
     );
   }
 });
@@ -2724,18 +2147,10 @@ add_task(async function test_background_image() {
     true,
     "---",
     null,
-    ...askChatMenu,
     "---",
     null,
     "context-viewsource",
     true,
-    "---",
-    null,
-    "context-sendpagetodevice",
-    true,
-    // This entry will be blank because the submenu is dynamically generated.
-    [],
-    null,
   ];
   if (AppConstants.platform == "macosx") {
     // Back/fwd/(stop|reload) and their separator go before the image items,
@@ -2750,11 +2165,7 @@ add_task(async function test_background_image() {
   } else {
     bgImageItems = NAVIGATION_ITEMS.concat(bgImageItems);
   }
-  await test_contextmenu("#test-background-image", bgImageItems, {
-    awaitOnMenuBuilt: {
-      id: "context-ask-chat",
-    },
-  });
+  await test_contextmenu("#test-background-image", bgImageItems);
 
   // Don't show image related context menu commands for links with background images.
   await test_contextmenu(
@@ -2771,8 +2182,6 @@ add_task(async function test_background_image() {
       true,
       "context-openlinkprivate",
       true,
-      "context-previewlink",
-      true,
       "---",
       null,
       "context-bookmarklink",
@@ -2788,14 +2197,7 @@ add_task(async function test_background_image() {
       true,
       "context-searchselect-private",
       true,
-      ...(hasSelectTranslations ? ["context-translate-selection", true] : []),
-      ...askChatMenu,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 
   // Don't show image related context menu commands when there is a selection
@@ -2827,8 +2229,6 @@ add_task(async function test_background_image() {
       true,
       "context-searchselect-private",
       true,
-      ...(hasSelectTranslations ? ["context-translate-selection", true] : []),
-      ...askChatMenu,
       "---",
       null,
       "context-viewpartialsource-selection",
@@ -2838,9 +2238,7 @@ add_task(async function test_background_image() {
       async preCheckContextMenuFn() {
         await selectText("#test-background-image");
       },
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
+
     }
   );
 });
@@ -2888,8 +2286,6 @@ add_task(async function test_strip_on_share_on_secure_about_page() {
       true,
       "context-openlinkprivate",
       true,
-      "context-previewlink",
-      true,
       "---",
       null,
       "context-bookmarklink",
@@ -2900,25 +2296,11 @@ add_task(async function test_strip_on_share_on_secure_about_page() {
       true,
       "---",
       null,
-      "context-sendlinktodevice",
-      true,
-      // This entry will be blank because the submenu is dynamically generated.
-      [],
-      null,
-      "---",
-      null,
       "context-searchselect",
       true,
       "context-searchselect-private",
       true,
-      ...(hasSelectTranslations ? ["context-translate-selection", true] : []),
-      ...askChatMenu,
-    ],
-    {
-      awaitOnMenuBuilt: {
-        id: "context-ask-chat",
-      },
-    }
+    ]
   );
 
   // Clean up

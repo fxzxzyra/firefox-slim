@@ -4,37 +4,36 @@
 
 "use strict";
 
-let h2Port;
+/* import-globals-from head_dns_by_type.js */
 
-add_setup(async function setup() {
-  let trrServer = new TRRServer();
-  await trrServer.start();
-  h2Port = trrServer.port();
-
-  trr_test_setup();
-  registerCleanupFunction(async () => {
-    trr_clear_prefs();
-    await trrServer.stop();
-  });
-
-  Services.prefs.setIntPref("network.trr.mode", Ci.nsIDNSService.MODE_TRRFIRST);
+add_setup(function setup() {
+  if (runningInParent) {
+    setupDNSByTypeTest();
+  }
 });
 
-let test_answer = "bXkgdm9pY2UgaXMgbXkgcGFzc3dvcmQ=";
-
-add_task(async function testTXTResolve() {
-  // use the h2 server as DOH provider
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    "https://foo.example.com:" + h2Port + "/doh"
-  );
-
-  let { inRecord } = await new TRRDNSListener("_esni.example.com", {
-    type: Ci.nsIDNSService.RESOLVE_TYPE_TXT,
+add_task(async function testHTTPSResolve() {
+  const { record, status } = await new Promise(resolve => {
+    Services.dns.asyncResolve(
+      DNS_BY_TYPE_HOST,
+      Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
+      0,
+      -1,
+      {
+        onLookupComplete(_request, record, status) {
+          resolve({ record, status });
+        },
+      },
+      Services.tm.currentThread
+    );
   });
-
-  let answer = inRecord
-    .QueryInterface(Ci.nsIDNSTXTRecord)
-    .getRecordsAsOneString();
-  Assert.equal(answer, test_answer, "got correct answer");
+  Assert.equal(status, Cr.NS_OK);
+  Assert.equal(
+    record.QueryInterface(Ci.nsIDNSByTypeRecord).type,
+    Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC
+  );
+  const records = record.QueryInterface(Ci.nsIDNSHTTPSSVCRecord).records;
+  Assert.equal(records.length, 1);
+  Assert.equal(records[0].name, DNS_BY_TYPE_HOST);
+  Assert.equal(records[0].values[0].QueryInterface(Ci.nsISVCParamPort).port, 8443);
 });

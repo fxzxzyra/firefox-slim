@@ -166,18 +166,9 @@ var Settings = {
     for (let el of elements) {
       el.parentElement.addEventListener("click", function (event) {
         if (event.target.localName === "a") {
-          if (AppConstants.platform == "android") {
-            var { EventDispatcher } = ChromeUtils.importESModule(
-              "resource://gre/modules/Messaging.sys.mjs"
-            );
-            EventDispatcher.instance.sendRequest("Settings:Show", {
-              resource: "preferences_privacy",
-            });
-          } else {
-            // Show the data choices preferences on desktop.
-            let mainWindow = getMainWindowWithPreferencesPane();
-            mainWindow.openPreferences("privacy-reports");
-          }
+          // Show the data choices preferences on desktop.
+          let mainWindow = getMainWindowWithPreferencesPane();
+          mainWindow.openPreferences("privacy-reports");
         }
       });
     }

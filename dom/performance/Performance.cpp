@@ -6,10 +6,8 @@
 
 #include <sstream>
 
-#if defined(XP_LINUX)
 #  include <fcntl.h>
 #  include <sys/mman.h>
-#endif
 
 #include "ETWTools.h"
 #include "GeckoProfiler.h"
@@ -593,11 +591,7 @@ static std::string GetMarkerFilename() {
   if (char* markerDir = getenv("MOZ_PERFORMANCE_MARKER_DIR")) {
     s << markerDir << "/";
   }
-#ifdef XP_WIN
-  s << "marker-" << GetCurrentProcessId() << ".txt";
-#else
   s << "marker-" << getpid() << ".txt";
-#endif
   return s.str();
 }
 
@@ -653,7 +647,6 @@ static bool MaybeOpenMarkerFile() {
     return true;
   }
 
-#ifdef XP_LINUX
   // We treat marker files similar to Jitdump files (see PerfSpewer.cpp) and
   // mmap them if needed.
   int fd = open(GetMarkerFilename().c_str(), O_CREAT | O_TRUNC | O_RDWR, 0666);
@@ -672,9 +665,7 @@ static bool MaybeOpenMarkerFile() {
   // wants to know about vdex files for Java JIT profiling, see
   // SetRecordNotExecutableMaps).
   int protection = PROT_READ;
-#  ifndef ANDROID
   protection |= PROT_EXEC;
-#  endif
 
   // Mmap just the first page - that's enough to ensure the path makes it into
   // the recording.
@@ -685,18 +676,6 @@ static bool MaybeOpenMarkerFile() {
     sMarkerFile = nullptr;
     return false;
   }
-#else
-  // On macOS, we just need to `open` or `fopen` the marker file, and samply
-  // will know its path because it hooks those functions - no mmap needed.
-  // On Windows, there's no need to use MOZ_USE_PERFORMANCE_MARKER_FILE because
-  // we have ETW trace events for UserTiming measures. Still, we want this code
-  // to compile successfully on Windows, so we use fopen rather than
-  // open+fdopen.
-  sMarkerFile = fopen(GetMarkerFilename().c_str(), "w+");
-  if (!sMarkerFile) {
-    return false;
-  }
-#endif
   return true;
 }
 
@@ -709,29 +688,15 @@ void Performance::MaybeEmitExternalProfilerMarker(
     return;
   }
 
-#if defined(XP_LINUX) || defined(XP_WIN) || defined(XP_MACOSX)
   Maybe<std::pair<TimeStamp, TimeStamp>> tsPair =
       GetTimeStampsForMarker(aStartMark, aEndMark, aOptions);
   if (tsPair.isNothing()) {
     return;
   }
   auto [startTimeStamp, endTimeStamp] = tsPair.value();
-#endif
 
-#ifdef XP_LINUX
   uint64_t rawStart = startTimeStamp.RawClockMonotonicNanosecondsSinceBoot();
   uint64_t rawEnd = endTimeStamp.RawClockMonotonicNanosecondsSinceBoot();
-#elif XP_WIN
-  uint64_t rawStart = startTimeStamp.RawQueryPerformanceCounterValue();
-  uint64_t rawEnd = endTimeStamp.RawQueryPerformanceCounterValue();
-#elif XP_MACOSX
-  uint64_t rawStart = startTimeStamp.RawMachAbsoluteTimeNanoseconds();
-  uint64_t rawEnd = endTimeStamp.RawMachAbsoluteTimeNanoseconds();
-#else
-  uint64_t rawStart = 0;
-  uint64_t rawEnd = 0;
-  MOZ_CRASH("no timestamp");
-#endif
   // Write a line for this measure to the marker file. The marker file uses a
   // text-based format where every line is one marker, and each line has the
   // format:

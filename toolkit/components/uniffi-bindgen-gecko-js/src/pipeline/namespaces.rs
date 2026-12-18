@@ -17,7 +17,6 @@ pub fn map_namespace(input: general::Namespace, context: &Context) -> Result<Nam
         .collect();
 
     Ok(Namespace {
-        cpp_ifdef: config.cpp_ifdef.clone(),
         name: input.name,
         docstring: input.docstring,
         functions: input.functions.map_node(&context)?,

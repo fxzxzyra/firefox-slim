@@ -10,31 +10,7 @@
 #include "mozilla/webrender/RenderThread.h"
 #include "mozilla/webrender/WebRenderAPI.h"
 
-#ifdef MOZ_WIDGET_ANDROID
-#  include "mozilla/layers/TextureHostOGL.h"
-#endif
-
-#ifdef XP_WIN
-#  include "mozilla/layers/TextureD3D11.h"
-#endif
-
 namespace mozilla::layers {
-
-class ScheduleHandleRenderTextureOps : public wr::NotificationHandler {
- public:
-  explicit ScheduleHandleRenderTextureOps() = default;
-
-  virtual void Notify(wr::Checkpoint aCheckpoint) override {
-    if (aCheckpoint == wr::Checkpoint::FrameTexturesUpdated) {
-      MOZ_RELEASE_ASSERT(wr::RenderThread::IsInRenderThread());
-      wr::RenderThread::Get()->HandleRenderTextureOps();
-    } else {
-      MOZ_ASSERT(aCheckpoint == wr::Checkpoint::TransactionDropped);
-    }
-  }
-
- protected:
-};
 
 WebRenderTextureHost::WebRenderTextureHost(
     TextureFlags aFlags, TextureHost* aTexture,
@@ -117,43 +93,8 @@ void WebRenderTextureHost::MaybeDestroyRenderTexture() {
 }
 
 void WebRenderTextureHost::NotifyNotUsed() {
-#ifdef MOZ_WIDGET_ANDROID
-  // When SurfaceTextureHost is wrapped by RemoteTextureHostWrapper,
-  // NotifyNotUsed() is handled by SurfaceTextureHost.
-  if (IsWrappingSurfaceTextureHost() &&
-      !mWrappedTextureHost->AsRemoteTextureHostWrapper()) {
-    wr::RenderThread::Get()->NotifyNotUsed(GetExternalImageKey());
-  }
-#endif
   mWrappedTextureHost->NotifyNotUsed();
   TextureHost::NotifyNotUsed();
-}
-
-void WebRenderTextureHost::MaybeNotifyForUse(wr::TransactionBuilder& aTxn) {
-#if defined(MOZ_WIDGET_ANDROID)
-  if (IsWrappingSurfaceTextureHost() &&
-      !mWrappedTextureHost->AsRemoteTextureHostWrapper()) {
-    wr::RenderThread::Get()->NotifyForUse(GetExternalImageKey());
-    aTxn.Notify(wr::Checkpoint::FrameTexturesUpdated,
-                std::make_unique<ScheduleHandleRenderTextureOps>());
-  }
-#endif
-}
-
-bool WebRenderTextureHost::IsWrappingSurfaceTextureHost() {
-  return mWrappedTextureHost->IsWrappingSurfaceTextureHost();
-}
-
-void WebRenderTextureHost::PrepareForUse() {
-  // When SurfaceTextureHost is wrapped by RemoteTextureHostWrapper,
-  // PrepareForUse() is handled by SurfaceTextureHost.
-  if ((IsWrappingSurfaceTextureHost() &&
-       !mWrappedTextureHost->AsRemoteTextureHostWrapper()) ||
-      mWrappedTextureHost->AsBufferTextureHost()) {
-    // Call PrepareForUse on render thread.
-    // See RenderAndroidSurfaceTextureHostOGL::PrepareForUse.
-    wr::RenderThread::Get()->PrepareForUse(GetExternalImageKey());
-  }
 }
 
 gfx::SurfaceFormat WebRenderTextureHost::GetReadFormat() const {
@@ -189,14 +130,6 @@ void WebRenderTextureHost::PushDisplayItems(
 bool WebRenderTextureHost::SupportsExternalCompositing(
     WebRenderBackend aBackend) {
   return mWrappedTextureHost->SupportsExternalCompositing(aBackend);
-}
-
-void WebRenderTextureHost::SetReadFence(Fence* aReadFence) {
-  return mWrappedTextureHost->SetReadFence(aReadFence);
-}
-
-AndroidHardwareBuffer* WebRenderTextureHost::GetAndroidHardwareBuffer() const {
-  return mWrappedTextureHost->GetAndroidHardwareBuffer();
 }
 
 TextureHostType WebRenderTextureHost::GetTextureHostType() {

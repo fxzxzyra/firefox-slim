@@ -4,8 +4,6 @@
 
 #![expect(clippy::missing_panics_doc, reason = "OK here")]
 
-#[cfg(feature = "fuzzing")]
-use std::time::Duration;
 use std::{
     borrow::Cow,
     cell::RefCell,
@@ -14,6 +12,7 @@ use std::{
     ffi::c_void,
     io,
     net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr},
+    os::fd::{BorrowedFd, RawFd},
     path::PathBuf,
     ptr,
     rc::Rc,
@@ -25,9 +24,7 @@ use firefox_on_glean::{
     metrics::networking,
     private::{LocalCustomDistribution, LocalMemoryDistribution},
 };
-#[cfg(not(windows))]
-use libc::{c_int, AF_INET, AF_INET6};
-use libc::{c_uchar, size_t};
+use libc::{c_int, c_uchar, size_t, AF_INET, AF_INET6};
 use neqo_common::{
     datagram, event::Provider as _, qlog::Qlog, Datagram, Decoder, Encoder, Header, Role, Tos,
 };
@@ -54,11 +51,6 @@ use nsstring::{nsACString, nsCString};
 use thin_vec::ThinVec;
 use tracing::{debug, error, warn};
 use uuid::Uuid;
-#[cfg(windows)]
-use winapi::{
-    ctypes::c_int,
-    shared::ws2def::{AF_INET, AF_INET6},
-};
 use xpcom::{AtomicRefcnt, RefCounted, RefPtr};
 use zlib_rs::{decompress_slice, InflateConfig, ReturnCode};
 
@@ -72,12 +64,6 @@ std::thread_local! {
 /// the cap is hit: buffered events are delivered to the upper layer right after, and the
 /// level-triggered poll re-fires `RecvData` to read the rest.
 const MAX_BYTES_READ_PER_PASS: usize = 50 * 1024 * 1024;
-
-#[cfg(target_vendor = "apple")]
-use std::sync::atomic::{AtomicBool, Ordering};
-
-#[cfg(target_vendor = "apple")]
-static APPLE_FAST_PATH: AtomicBool = AtomicBool::new(false);
 
 #[allow(clippy::cast_possible_truncation, reason = "see check below")]
 const AF_INET_U16: u16 = AF_INET as u16;
@@ -124,10 +110,10 @@ pub struct NeqoHttp3Conn {
     ///
     /// When [`None`], NSPR is used for IO.
     //
-    // Use a `BorrowedSocket` instead of e.g. `std::net::UdpSocket`. The latter
+    // Use a `BorrowedFd` instead of e.g. `std::net::UdpSocket`. The latter
     // would close the file descriptor on `Drop`. The lifetime of the underlying
     // OS socket is managed not by `neqo_glue` but `NSPR`.
-    socket: Option<neqo_udp::Socket<BorrowedSocket>>,
+    socket: Option<neqo_udp::Socket<BorrowedFd<'static>>>,
     /// Buffered outbound datagram from previous send that failed with
     /// WouldBlock. To be sent once UDP socket has write-availability again.
     buffered_outbound_datagram: Option<datagram::Batch>,
@@ -146,7 +132,6 @@ pub struct NeqoHttp3Conn {
     /// A connection may surface a `Closing` state change followed later by a
     /// `Closed` one; this guards against counting the same close twice while
     /// still catching closes that skip `Closing` entirely (idle timeout).
-    #[cfg(not(target_os = "android"))]
     close_reason_recorded: bool,
 }
 
@@ -369,11 +354,6 @@ type SendFunc = extern "C" fn(
 
 type SetTimerFunc = extern "C" fn(context: *mut c_void, timeout: u64);
 
-#[cfg(unix)]
-type BorrowedSocket = std::os::fd::BorrowedFd<'static>;
-#[cfg(windows)]
-type BorrowedSocket = std::os::windows::io::BorrowedSocket<'static>;
-
 impl NeqoHttp3Conn {
     /// Create a new [`NeqoHttp3Conn`].
     ///
@@ -399,7 +379,6 @@ impl NeqoHttp3Conn {
         webtransport: bool,
         qlog_dir: &nsACString,
         idle_timeout: u32,
-        fast_pto: u32,
         pmtud_enabled: bool,
         socket: Option<i64>,
     ) -> Result<RefPtr<Self>, nsresult> {
@@ -408,9 +387,7 @@ impl NeqoHttp3Conn {
 
         let socket = socket
             .map(|socket| {
-                #[cfg(unix)]
                 let borrowed = {
-                    use std::os::fd::{BorrowedFd, RawFd};
                     if socket == -1 {
                         error!("got invalid socked {}", socket);
                         return Err(NS_ERROR_INVALID_ARG);
@@ -421,33 +398,11 @@ impl NeqoHttp3Conn {
                     })?;
                     unsafe { BorrowedFd::borrow_raw(raw) }
                 };
-                #[cfg(windows)]
-                let borrowed = {
-                    use std::os::windows::io::{BorrowedSocket, RawSocket};
-                    if socket as usize == winapi::um::winsock2::INVALID_SOCKET {
-                        error!("got invalid socked {}", socket);
-                        return Err(NS_ERROR_INVALID_ARG);
-                    }
-                    let raw: RawSocket = socket.try_into().map_err(|e| {
-                        error!("got invalid socked {}: {}", socket, e);
-                        NS_ERROR_INVALID_ARG
-                    })?;
-                    unsafe { BorrowedSocket::borrow_raw(raw) }
-                };
+
                 let s = neqo_udp::Socket::new(borrowed).map_err(|e| {
                     error!("failed to initialize socket {}: {}", socket, e);
                     into_nsresult(&e)
                 })?;
-                // Called after Socket::new (which sets up IP_RECVTOS etc.) since
-                // enable_apple_fast_path only sets the fast-path flag on the
-                // already-constructed UdpSocketState.
-                #[cfg(target_vendor = "apple")]
-                if APPLE_FAST_PATH.load(Ordering::Relaxed)
-                    && static_prefs::pref!("network.http.http3.apple_fast_datapath")
-                {
-                    // SAFETY: The probe has verified the APIs work on this OS version.
-                    unsafe { s.enable_apple_fast_path() }
-                }
                 Ok(s)
             })
             .transpose()?;
@@ -519,22 +474,13 @@ impl NeqoHttp3Conn {
             .sni_slicing(static_prefs::pref!("network.http.http3.sni-slicing"))
             .idle_timeout(Duration::from_secs(idle_timeout.into()))
             // Disabled on OpenBSD. See <https://bugzilla.mozilla.org/show_bug.cgi?id=1952304>.
-            .pmtud_iface_mtu(cfg!(not(target_os = "openbsd")))
+            .pmtud_iface_mtu(true)
             // MLKEM support is configured further below. By default, disable it.
             .mlkem(false)
             .pmtud(pmtud_enabled)
             .spurious_recovery(spurious_recovery)
             .abe(static_prefs::pref!("network.http.http3.abe"))
             .hystart_css_baseline(css_baseline);
-
-        // 0 means "use neqo's spec-compliant default PTO scaling".
-        if fast_pto > 0 {
-            if let Ok(v) = u8::try_from(fast_pto) {
-                params = params.fast_pto(v);
-            } else {
-                debug_assert!(false, "fast_pto value {fast_pto} exceeds u8::MAX");
-            }
-        }
 
         // Set a short timeout when fuzzing.
         #[cfg(feature = "fuzzing")]
@@ -648,7 +594,6 @@ impl NeqoHttp3Conn {
             buffered_outbound_datagram: None,
             would_block_counter: WouldBlockCounter::new(),
             webtransport_send_groups: HashMap::new(),
-            #[cfg(not(target_os = "android"))]
             close_reason_recorded: false,
         }));
         unsafe { RefPtr::from_raw(conn).ok_or(NS_ERROR_NOT_CONNECTED) }
@@ -658,7 +603,6 @@ impl NeqoHttp3Conn {
     /// per connection. Called from both the `Closing` and `Closed` state
     /// changes: closes that go through a closing handshake surface `Closing`
     /// first, while closes that skip it (idle timeout) surface only `Closed`.
-    #[cfg(not(target_os = "android"))]
     fn record_close_reason(&mut self, reason: &neqo_transport::CloseReason) {
         if self.close_reason_recorded {
             return;
@@ -1120,7 +1064,6 @@ pub extern "C" fn neqo_http3conn_new(
     webtransport: bool,
     qlog_dir: &nsACString,
     idle_timeout: u32,
-    fast_pto: u32,
     socket: i64,
     pmtud_enabled: bool,
     result: &mut *const NeqoHttp3Conn,
@@ -1140,7 +1083,6 @@ pub extern "C" fn neqo_http3conn_new(
         webtransport,
         qlog_dir,
         idle_timeout,
-        fast_pto,
         pmtud_enabled,
         Some(socket),
     ) {
@@ -1167,7 +1109,6 @@ pub extern "C" fn neqo_http3conn_new_use_nspr_for_io(
     webtransport: bool,
     qlog_dir: &nsACString,
     idle_timeout: u32,
-    fast_pto: u32,
     result: &mut *const NeqoHttp3Conn,
 ) -> nsresult {
     *result = ptr::null_mut();
@@ -1185,7 +1126,6 @@ pub extern "C" fn neqo_http3conn_new_use_nspr_for_io(
         webtransport,
         qlog_dir,
         idle_timeout,
-        fast_pto,
         false,
         None,
     ) {
@@ -1846,7 +1786,6 @@ impl From<TransportError> for CloseError {
 }
 
 // Keep in sync with `netwerk/metrics.yaml` `http_3_connection_close_reason` metric labels.
-#[cfg(not(target_os = "android"))]
 const fn transport_error_to_glean_label(error: &TransportError) -> &'static str {
     match error {
         TransportError::None => "NoError",
@@ -2317,7 +2256,6 @@ pub extern "C" fn neqo_http3conn_event(
                         data.extend_from_slice(c.as_ref());
                     }
 
-                    #[cfg(not(target_os = "android"))]
                     conn.record_close_reason(&reason);
 
                     Http3Event::ConnectionClosing {
@@ -2333,7 +2271,6 @@ pub extern "C" fn neqo_http3conn_event(
                         data.extend_from_slice(c.as_ref());
                     }
 
-                    #[cfg(not(target_os = "android"))]
                     conn.record_close_reason(&error_code);
 
                     Http3Event::ConnectionClosed {
@@ -3381,89 +3318,6 @@ pub unsafe extern "C" fn neqo_decoder_remaining(decoder: &mut NeqoDecoder) -> u6
 pub unsafe extern "C" fn neqo_decoder_offset(decoder: &mut NeqoDecoder) -> u64 {
     let decoder = decoder.decoder.as_mut().unwrap();
     decoder.offset() as u64
-}
-
-/// Enables the Apple fast datapath (`sendmsg_x`/`recvmsg_x`) for all
-/// subsequently created QUIC sockets. Must only be called after the caller
-/// has verified that these private APIs are available and functional.
-#[cfg(target_vendor = "apple")]
-#[no_mangle]
-pub extern "C" fn neqo_glue_enable_apple_fast_path() {
-    APPLE_FAST_PATH.store(true, Ordering::Relaxed);
-}
-
-/// Inner implementation for [`neqo_glue_probe_apple_fast_path`].
-#[cfg(target_vendor = "apple")]
-fn probe_apple_fast_path_inner(send_fd: c_int, recv_fd: c_int) -> io::Result<()> {
-    use std::os::fd::BorrowedFd;
-
-    use neqo_common::Ecn;
-    use rustix::{
-        fs::{fcntl_getfl, fcntl_setfl, OFlags},
-        net::{getsockname, sockopt::{set_socket_timeout, Timeout}},
-    };
-
-    // Wrap a raw fd in neqo_udp::Socket, enable the fast path, restore blocking
-    // mode (UdpSocketState::new sets non-blocking), and return the socket's
-    // local address.
-    let make_socket = |fd: c_int| -> io::Result<(neqo_udp::Socket<BorrowedFd<'static>>, SocketAddr)> {
-        let bfd = unsafe { BorrowedFd::borrow_raw(fd) };
-        let socket = neqo_udp::Socket::new(bfd)?;
-        // SAFETY: The C++ caller has verified via dlsym that the APIs are present.
-        unsafe { socket.enable_apple_fast_path() };
-        fcntl_setfl(bfd, fcntl_getfl(bfd)? & !OFlags::NONBLOCK)?;
-        set_socket_timeout(bfd, Timeout::Recv, Some(Duration::from_secs(1)))?;
-        let addr: SocketAddr = getsockname(bfd)?
-            .try_into()
-            .map_err(|e: rustix::io::Errno| io::Error::from_raw_os_error(e.raw_os_error()))?;
-        Ok((socket, addr))
-    };
-    let (sender, send_addr) = make_socket(send_fd)?;
-    let (receiver, recv_addr) = make_socket(recv_fd)?;
-
-    if sender.max_gso_segments() <= 1 {
-        return Err(io::Error::other("max_gso_segments not increased"));
-    }
-
-    // Send two datagrams with distinct single-byte payloads and ECN codepoints,
-    // then receive them across one or more recvmsg_x calls, in any order.
-    let mut remaining: Vec<(u8, Ecn)> = vec![(0, Ecn::Ect0), (1, Ecn::Ect1)];
-    for &(byte, ecn) in &remaining {
-        sender.send(&Datagram::new(send_addr, recv_addr, Tos::from(ecn), vec![byte]).into())?;
-    }
-    let mut recv_buf = neqo_udp::RecvBuf::default();
-    while !remaining.is_empty() {
-        for d in receiver.recv(recv_addr, &mut recv_buf)? {
-            let &byte = d
-                .as_ref()
-                .first()
-                .ok_or_else(|| io::Error::other("empty datagram"))?;
-            let idx = remaining
-                .iter()
-                .position(|&(b, _)| b == byte)
-                .ok_or_else(|| io::Error::other("unexpected datagram payload"))?;
-            let (_, expected_ecn) = remaining.swap_remove(idx);
-            if Ecn::from(d.tos()) != expected_ecn {
-                return Err(io::Error::other("ECN mismatch"));
-            }
-            if d.source() != send_addr {
-                return Err(io::Error::other("source address mismatch"));
-            }
-        }
-    }
-
-    Ok(())
-}
-
-/// Tests the Apple fast UDP datapath end-to-end using the same neqo-udp code
-/// path used in production. Called on a background thread in the parent
-/// process with two pre-created, loopback-bound UDP sockets. Returns `true`
-/// only if a datagram with ECN bits set survives the send/receive round-trip
-/// through the `sendmsg_x`/`recvmsg_x` APIs.
-#[cfg(target_vendor = "apple")]
-#[no_mangle]
-pub extern "C" fn neqo_glue_probe_apple_fast_path(send_fd: c_int, recv_fd: c_int) -> bool {
-    probe_apple_fast_path_inner(send_fd, recv_fd).is_ok()
 }
 
 // Test function called from C++ gtest

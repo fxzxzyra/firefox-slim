@@ -92,10 +92,6 @@ if CONFIG["MOZ_PLACES"]:
         "TaggingService.sys.mjs",
     ]
 
-    if CONFIG["MOZ_SERVICES_SYNC"]:
-        XPIDL_SOURCES += ["mozISyncedBookmarksMirror.idl"]
-        EXPORTS.mozilla.places += ["SyncedBookmarksMirror.h"]
-        EXTRA_JS_MODULES += ["SyncedBookmarksMirror.sys.mjs"]
 
     XPCOM_MANIFESTS += [
         "components.conf",
@@ -107,9 +103,3 @@ include("/ipc/chromium/chromium-config.mozbuild")
 
 with Files("**"):
     BUG_COMPONENT = ("Toolkit", "Places")
-
-if CONFIG["MOZ_ML"] and CONFIG["MOZ_PLACES"]:
-    EXTRA_JS_MODULES += [
-        "PlacesSemanticHistoryDatabase.sys.mjs",
-        "PlacesSemanticHistoryManager.sys.mjs",
-    ]

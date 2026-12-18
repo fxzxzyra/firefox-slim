@@ -22,7 +22,6 @@ preferences-privacy-relay-available =
     .label = Suggest { -relay-brand-name } email masks
     .description = Hides your real email address to protect your inbox from spam.
 
-
 # Do not translate.
 # "Global Privacy Control" or "GPC" are a web platform feature name and abbreviation
 # included to facilitate power-user search of the about:preferences page.
@@ -195,13 +194,8 @@ always-check-default =
 startup-restore-windows-and-tabs =
     .label = Open previous windows and tabs
     .accesskey = s
-windows-launch-on-login =
-    .label = Open { -brand-short-name } automatically when your computer starts up
-    .accesskey = O
-windows-launch-on-login-disabled = This preference has been disabled in Windows. To change, visit <a data-l10n-name="startup-link">Startup Apps</a> in System settings.
-
 # Option to also opens a new tab, in addition to restoring previous tabs and windows
-windows-launch-on-login-open-new-tab =
+startup-restore-open-new-tab =
     .label = Also open a new tab
     .accesskey = n
 
@@ -2115,12 +2109,7 @@ notifications-list-header-empty =
     .label = Websites
 
 # Read-only state shown on each row of the website notifications list, in the
-# column headed "Allow notifications". "Always" is used where notifications can
-# also be delivered while Firefox is closed.
-notifications-state-always = Always
-# Read-only state shown on each row of the website notifications list, in the
-# column headed "Allow notifications". "Allow" is used where notifications
-# cannot be delivered while Firefox is closed.
+# column headed "Allow notifications", for websites allowed to send notifications.
 notifications-state-allow = Allow
 # Read-only state shown on each row of the website notifications list, in the
 # column headed "Allow notifications", for websites blocked from sending
@@ -2343,161 +2332,6 @@ httpsonly-radio-disabled3 =
     .label = Don’t enable HTTPS-Only Mode
     .description = { -brand-short-name } may still upgrade some connections
 
-## DoH Section
-
-preferences-doh-header = DNS over HTTPS
-dns-over-https-group2 =
-    .label = DNS over HTTPS
-    .description = Domain Name System over HTTPS (DoH) encrypts site lookups so it’s harder for your internet provider or others to see what websites you’re about to visit.
-
-preferences-doh-description2 = Domain Name System (DNS) over HTTPS sends your request for a domain name through an encrypted connection, providing a secure DNS and making it harder for others to see which website you’re about to access.
-
-# Variables:
-#   $status (string) - The status of the DoH connection
-preferences-doh-status = Status: { $status }
-# Variables:
-#   $name (string) - The name of the DNS over HTTPS resolver. If a custom resolver is used, the name will be the domain of the URL.
-preferences-doh-resolver = Provider: { $name }
-# This is displayed instead of $name in preferences-doh-resolver
-# when the DoH URL is not a valid URL
-preferences-doh-bad-url = Invalid URL
-preferences-doh-steering-status = Using local provider
-
-preferences-doh-status-active = Active
-preferences-doh-status-disabled = Off
-# Variables:
-#   $reason (string) - A string representation of the reason DoH is not active. For example NS_ERROR_UNKNOWN_HOST or TRR_RCODE_FAIL.
-preferences-doh-status-not-active = Not active ({ $reason })
-
-preferences-doh-group-message2 = Enable DNS over HTTPS using:
-
-preferences-doh-radio-group =
-    .aria-label = Enable DNS over HTTPS using:
-
-preferences-doh-expand-section =
-  .tooltiptext = More information
-
-preferences-doh-setting-default =
-  .label = Default Protection
-  .accesskey = D
-preferences-doh-default-desc = { -brand-short-name } decides when to use secure DNS to protect your privacy.
-preferences-doh-default-detailed-desc-1 = Use secure DNS in regions where it’s available
-preferences-doh-default-detailed-desc-2 = Use your default DNS resolver if there is a problem with the secure DNS provider
-preferences-doh-default-detailed-desc-3 = Use a local provider, if possible
-preferences-doh-default-detailed-desc-4 = Turn off when VPN, parental control, or enterprise policies are active
-preferences-doh-default-detailed-desc-5 = Turn off when a network tells { -brand-short-name } it shouldn’t use secure DNS
-
-preferences-doh-setting-enabled =
-  .label = Increased Protection
-  .accesskey = I
-preferences-doh-enabled-desc = You control when to use secure DNS and choose your provider.
-preferences-doh-enabled-detailed-desc-1 = Use the provider you select
-preferences-doh-enabled-detailed-desc-2 = Only use your default DNS resolver if there is a problem with secure DNS
-
-preferences-doh-setting-strict =
-  .label = Max Protection
-  .accesskey = M
-preferences-doh-strict-desc = { -brand-short-name } will always use secure DNS. You’ll see a security risk warning before we use your system DNS.
-preferences-doh-strict-detailed-desc-1 = Only use the provider you select
-preferences-doh-strict-detailed-desc-2 = Always warn if secure DNS isn’t available
-preferences-doh-strict-detailed-desc-3 = If secure DNS is not available sites will not load or function properly
-
-preferences-doh-setting-off =
-  .label = Off
-  .accesskey = O
-preferences-doh-off-desc = Use your default DNS resolver
-
-preferences-doh-select-resolver = Choose provider:
-
-preferences-doh-manage-exceptions =
-    .label = Manage Exceptions…
-    .accesskey = x
-
-preferences-doh-overview-default =
-    .label = Default protection
-    .description = Use secure DNS in regions where it’s available.
-
-preferences-doh-overview-custom =
-    .label = Custom
-    .description = Always use secure DNS with control over your provider and fallback behavior.
-
-preferences-doh-overview-off =
-    .label = Off
-    .description = Use your default DNS resolver.
-
-preferences-doh-advanced-button =
-    .label = Advanced settings
-
-preferences-doh-advanced-section =
-    .label = Advanced settings
-    .description = Domain Name System over HTTPS (DoH) encrypts site lookups so it’s harder for your internet provider or others to see what websites you’re about to visit.
-
-preferences-doh-manage-exceptions2 =
-    .label = Manage exceptions
-    .accesskey = x
-
-preferences-doh-radio-default =
-    .label = Default
-    .description = Use secure DNS in regions where it’s available
-
-preferences-doh-radio-custom =
-    .label = Custom
-    .description = Always use secure DNS with control over your provider and fallback behavior
-
-preferences-doh-radio-off =
-    .label = Off
-    .description = Use your default DNS resolver
-
-preferences-doh-fallback-label =
-    .label = Always warn me if secure DNS isn’t available
-
-preferences-doh-status-item-off =
-    .message = DNS over HTTPS is off
-
-# Variables:
-#   $reason (string) - A string representation of the reason DoH is not active. For example NS_ERROR_UNKNOWN_HOST or TRR_RCODE_FAIL.
-#   $name (string) - The name of the DNS over HTTPS resolver. If a custom resolver is used, the name will be the domain of the URL.
-preferences-doh-status-item-not-active =
-    .message = DNS over HTTPS is not working because we encountered an error ({ $reason }) while trying to use the provider { $name }
-
-
-# Variables:
-#   $reason (string) - A string representation of the reason DoH is not active. For example NS_ERROR_UNKNOWN_HOST or TRR_RCODE_FAIL.
-preferences-doh-status-item-not-active-bad-url =
-    .message = DNS over HTTPS is not working because we received an invalid URL ({ $reason })
-
-
-# Variables:
-#   $name (string) - The name of the DNS over HTTPS resolver. If a custom resolver is used, the name will be the domain of the URL.
-preferences-doh-status-item-active =
-    .message = DNS over HTTPS is using the provider { $name }
-
-# Variables:
-#   $reason (string) - A string representation of the reason DoH is not active. For example NS_ERROR_UNKNOWN_HOST or TRR_RCODE_FAIL.
-#   $name (string) - The name of the DNS over HTTPS resolver. If a custom resolver is used, the name will be the domain of the URL.
-preferences-doh-status-item-not-active-local =
-    .message = DNS over HTTPS is not working because we encountered an error ({ $reason }) while trying to use the local provider { $name }
-
-# Variables:
-#   $name (string) - The name of the DNS over HTTPS resolver. If a custom resolver is used, the name will be the domain of the URL.
-preferences-doh-status-item-active-local =
-    .message = DNS over HTTPS is using the local provider { $name }
-
-preferences-doh-select-resolver-label =
-    .label = Choose provider:
-
-# Variables:
-#   $name (String) - Display name or URL for the DNS over HTTPS provider
-connection-dns-over-https-url-item =
-    .label = { $name }
-    .tooltiptext = Use this provider for resolving DNS over HTTPS
-
-preferences-doh-custom-provider-label =
-    .aria-label = Enter a custom provider URL
-
-preferences-doh-header2 =
-  .heading = DNS over HTTPS
-
 ## Connection and software security section
 
 preferences-connection-header =
@@ -2537,10 +2371,6 @@ appearance-window-density-radio-group =
 appearance-window-density-automatic =
     .label = Automatic (default)
     .description = Standard, compact, or touch spacing is applied automatically
-
-appearance-window-density-automatic-no-touch =
-    .label = Automatic (default)
-    .description = Standard or compact spacing is applied automatically
 
 appearance-window-density-standard =
     .label = Standard
@@ -2700,14 +2530,6 @@ security-privacy-status-trackers-label = { $trackerCount ->
 security-privacy-status-strict-enabled-label = You have <a data-l10n-name="strict-tracking-protection">strict protection</a>
 # This string appears under "Enhanced Tracking Protection is on" when a user has enabled "Custom" in Enhanced Tracking Protection advanced settings
 security-privacy-status-custom-enabled-label = You have <a data-l10n-name="custom-tracking-protection">custom protection</a>
-security-privacy-status-up-to-date-label = You’ve got the latest, safest version of { -brand-short-name }
-security-privacy-status-update-needed-label = A new version of { -brand-short-name } is available.
-security-privacy-status-update-error-label = { -brand-short-name } is having trouble updating itself
-security-privacy-status-update-checking-label = { -brand-short-name } is checking for updates
-security-privacy-status-update-needed-description = Update for the latest speed, stability, and security updates.
-security-privacy-status-update-button-label =
-  .label = Update { -brand-short-name }
-
 security-privacy-image-warning =
   .alt = A shield with an exclamation mark, expressing concern over your security warnings
 security-privacy-image-ok =
@@ -2842,10 +2664,6 @@ security-privacy-issue-warning-third-party-cookies =
   .label = Third-party cookies are enabled
   .description = Third-party cookies are used to track you across websites.
 
-security-privacy-issue-warning-password-manager =
-  .label = Password manager is disabled
-  .description = Password managers help you store strong passwords for your accounts.
-
 security-privacy-issue-warning-popup-blocker =
   .label = Popup blocker is disabled
   .description = Popups are interruptive and potentially harmful.
@@ -2857,10 +2675,6 @@ security-privacy-issue-warning-extension-install =
 security-privacy-issue-warning-safe-browsing =
   .label = Dangerous and deceptive content is not blocked
   .description = Your exposure to scams and malware from websites is increased.
-
-security-privacy-issue-warning-doh2 =
-  .label = DNS over HTTPS is disabled
-  .description = DNS over HTTPS helps hide what sites you’re about to visit from your network provider.
 
 security-privacy-issue-warning-ech2 =
   .label = Encrypted Client Hello is disabled

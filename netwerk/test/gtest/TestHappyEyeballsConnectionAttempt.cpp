@@ -103,13 +103,6 @@ class FakeHttpConnection final : public HttpConnectionBase {
     *aAddr = NetAddr();
     return NS_OK;
   }
-  bool ResolvedByTRR() override { return false; }
-  nsIRequest::TRRMode EffectiveTRRMode() override {
-    return nsIRequest::TRR_DEFAULT_MODE;
-  }
-  TRRSkippedReason TRRSkipReason() override {
-    return nsITRRSkipReason::TRR_UNSET;
-  }
   bool GetEchConfigUsed() override { return false; }
   PRIntervalTime LastWriteTime() override { return 0; }
   [[nodiscard]] nsresult CreateTunnelStream(nsAHttpTransaction*,
@@ -259,9 +252,8 @@ class RecordingConnMgrDelegate final : public HappyEyeballsConnMgrDelegate {
     return false;
   }
   nsresult StartRetry(ConnectionEntry*, nsHttpTransaction*, uint32_t, bool,
-                      bool, bool, bool aRetryWithoutTRR) override {
-    mCalls.AppendElement(aRetryWithoutTRR ? "StartRetryWithoutTRR"_ns
-                                          : "StartRetryForLocalAddress"_ns);
+                      bool, bool) override {
+    mCalls.AppendElement("StartRetryForLocalAddress"_ns);
     return mStartRetryRv;
   }
 

@@ -149,19 +149,7 @@ bool ArrayOfRemoteMediaRawData::Fill(
         MediaDataIPDL(entry->mOffset, entry->mTime, entry->mTimecode,
                       entry->mDuration, entry->mKeyframe),
         entry->mEOS, height, entry->mTemporalLayerId,
-        entry->mOriginalPresentationWindow,
-        entry->mCrypto.IsEncrypted() && entry->mShouldCopyCryptoToRemoteRawData
-            ? Some(CryptoInfo{
-                  entry->mCrypto.mCryptoScheme,
-                  entry->mCrypto.mIV,
-                  entry->mCrypto.mConstantIV,
-                  entry->mCrypto.mKeyId,
-                  entry->mCrypto.mPlainSizes,
-                  entry->mCrypto.mEncryptedSizes,
-                  entry->mCrypto.mCryptByteBlock,
-                  entry->mCrypto.mSkipByteBlock,
-              })
-            : Nothing()});
+        entry->mOriginalPresentationWindow});
   }
   PerformanceRecorder<PlaybackStage> perfRecorder(MediaStage::CopyDemuxedData,
                                                   height);
@@ -218,18 +206,7 @@ already_AddRefed<MediaRawData> ArrayOfRemoteMediaRawData::ElementAt(
   rawData->mEOS = sample.mEOS;
   rawData->mTemporalLayerId = sample.mTemporalLayerId;
   rawData->mExtraData = mExtraDatas.MediaByteBufferAt(aIndex);
-  if (sample.mCryptoConfig) {
-    CryptoSample& cypto = rawData->GetWritableCrypto();
-    cypto.mCryptoScheme = sample.mCryptoConfig->mEncryptionScheme();
-    cypto.mIV = std::move(sample.mCryptoConfig->mIV());
-    cypto.mConstantIV = std::move(sample.mCryptoConfig->mConstantIV());
-    cypto.mIVSize = cypto.mIV.Length();
-    cypto.mKeyId = std::move(sample.mCryptoConfig->mKeyId());
-    cypto.mPlainSizes = std::move(sample.mCryptoConfig->mClearBytes());
-    cypto.mEncryptedSizes = std::move(sample.mCryptoConfig->mCipherBytes());
-    cypto.mCryptByteBlock = sample.mCryptoConfig->mCryptByteBlock();
-    cypto.mSkipByteBlock = sample.mCryptoConfig->mSkipByteBlock();
-  }
+
   perfRecorder.Record();
   return rawData.forget();
 }
@@ -265,7 +242,7 @@ already_AddRefed<MediaRawData> ArrayOfRemoteMediaRawData::ElementAt(
 namespace IPC {
 IMPLEMENT_IPC_SERIALIZER_WITH_FIELDS(
     mozilla::ArrayOfRemoteMediaRawData::RemoteMediaRawData, mBase, mEOS,
-    mHeight, mTemporalLayerId, mOriginalPresentationWindow, mCryptoConfig);
+    mHeight, mTemporalLayerId, mOriginalPresentationWindow);
 }
 
 namespace mozilla {

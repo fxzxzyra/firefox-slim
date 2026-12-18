@@ -3,17 +3,8 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 browser.jar:
-#ifdef MOZ_PASSWORD_MANAGER
-    content/browser/lockwise-card.mjs                      (content/lockwise-card.mjs)
-#endif
-#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
-    content/browser/monitor-card.mjs                       (content/monitor-card.mjs)
-#endif
     content/browser/privacy-metrics-card.mjs               (content/privacy-metrics-card.mjs)
     content/browser/privacy-metrics-card.css               (content/privacy-metrics-card.css)
 *   content/browser/protections.css                       (content/protections.css)
 *   content/browser/protections.html                      (content/protections.html)
 *   content/browser/protections.mjs                        (content/protections.mjs)
-#if defined(MOZ_MORE_FROM_MOZILLA) && defined(MOZ_FXA)
-    content/browser/vpn-card.mjs                           (content/vpn-card.mjs)
-#endif

@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-use crate::android::AndroidHandler;
 use crate::capabilities::{FirefoxOptions, ProfileType};
 use crate::logging;
 use crate::prefs;
@@ -31,7 +30,6 @@ pub(crate) enum BrowserStatus {
 #[allow(clippy::large_enum_variant)]
 pub(crate) enum Browser {
     Local(LocalBrowser),
-    Remote(RemoteBrowser),
 
     /// An existing browser instance not controlled by GeckoDriver
     Existing(u16),
@@ -43,7 +41,6 @@ impl Browser {
     pub(crate) fn close(self, shutdown_timeout: Option<time::Duration>) -> WebDriverResult<()> {
         match self {
             Browser::Local(x) => x.close(shutdown_timeout),
-            Browser::Remote(x) => x.close(shutdown_timeout),
             Browser::Existing(_) => Ok(()),
         }
     }
@@ -51,7 +48,6 @@ impl Browser {
     pub(crate) fn marionette_port(&mut self) -> WebDriverResult<Option<u16>> {
         match self {
             Browser::Local(x) => x.marionette_port(),
-            Browser::Remote(x) => x.marionette_port(),
             Browser::Existing(x) => Ok(Some(*x)),
         }
     }
@@ -59,7 +55,6 @@ impl Browser {
     pub(crate) fn check_status(&mut self) -> Option<(u32, BrowserStatus)> {
         match self {
             Browser::Local(x) => Some(x.check_status()),
-            Browser::Remote(x) => Some(x.check_status()),
             Browser::Existing(_) => None,
         }
     }
@@ -67,7 +62,6 @@ impl Browser {
     pub(crate) fn update_marionette_port(&mut self, port: u16) {
         match self {
             Browser::Local(x) => x.update_marionette_port(port),
-            Browser::Remote(x) => x.update_marionette_port(port),
             Browser::Existing(x) => {
                 if port != *x {
                     error!(
@@ -262,151 +256,6 @@ fn read_marionette_port(profile_path: &Path) -> Option<u16> {
         warn!("Failed fo convert {} to u16", &port_str);
     }
     port
-}
-
-#[derive(Debug)]
-/// A remote instance, running on a (target) Android device.
-pub(crate) struct RemoteBrowser {
-    pub(crate) handler: AndroidHandler,
-    marionette_port: u16,
-    pid: u32,
-    prefs_backup: Option<PrefsBackup>,
-}
-
-impl RemoteBrowser {
-    pub(crate) fn new(
-        options: FirefoxOptions,
-        marionette_port: u16,
-        websocket_port: Option<u16>,
-        system_access: bool,
-        profile_root: Option<&Path>,
-    ) -> WebDriverResult<RemoteBrowser> {
-        let android_options = options.android.unwrap();
-
-        let handler = AndroidHandler::new(
-            &android_options,
-            marionette_port,
-            system_access,
-            websocket_port,
-        )?;
-
-        // Profile management.
-        let (mut profile, is_custom_profile) = match options.profile {
-            ProfileType::Named => {
-                return Err(WebDriverError::new(
-                    ErrorStatus::SessionNotCreated,
-                    "Cannot use a named profile on Android",
-                ));
-            }
-            ProfileType::Path(x) => (x, true),
-            ProfileType::Temporary => (Profile::new(profile_root)?, false),
-        };
-
-        let prefs_backup = set_prefs(
-            handler.marionette_target_port,
-            &mut profile,
-            is_custom_profile,
-            options.prefs,
-            false,
-        )
-        .map_err(|e| {
-            WebDriverError::new(
-                ErrorStatus::SessionNotCreated,
-                format!("Failed to set preferences: {}", e),
-            )
-        })?;
-
-        handler.prepare(&profile, options.args, options.env.unwrap_or_default())?;
-
-        let pid = handler.launch()?;
-
-        Ok(RemoteBrowser {
-            handler,
-            marionette_port,
-            pid,
-            prefs_backup,
-        })
-    }
-
-    fn close(&self, shutdown_timeout: Option<time::Duration>) -> WebDriverResult<()> {
-        if let Some(timeout) = shutdown_timeout {
-            let poll_interval = time::Duration::from_millis(100);
-            let start = time::Instant::now();
-
-            debug!(
-                "Waiting {}s for Android process {} (package {}) to exit",
-                timeout.as_secs_f64(),
-                self.pid,
-                &self.handler.process.package
-            );
-
-            loop {
-                let (_, status) = self.check_status();
-                if matches!(status, BrowserStatus::Exited(_)) {
-                    debug!(
-                        "Android package {} has exited",
-                        &self.handler.process.package
-                    );
-                    break;
-                }
-
-                if start.elapsed() >= timeout {
-                    warn!(
-                        "Timed out waiting for Android package {} to exit",
-                        &self.handler.process.package
-                    );
-                    break;
-                }
-
-                std::thread::sleep(poll_interval);
-            }
-        }
-        self.handler.force_stop()?;
-        Ok(())
-    }
-
-    fn marionette_port(&mut self) -> WebDriverResult<Option<u16>> {
-        Ok(Some(self.marionette_port))
-    }
-
-    fn update_marionette_port(&mut self, port: u16) {
-        self.marionette_port = port;
-    }
-
-    pub(crate) fn check_status(&self) -> (u32, BrowserStatus) {
-        let command = format!("test -d /proc/{} && echo 0 || echo 1", self.pid);
-        let status = match self
-            .handler
-            .process
-            .device
-            .execute_host_shell_command(&command)
-        {
-            Ok(output) if output.trim() == "0" => BrowserStatus::Running,
-            Ok(_) => BrowserStatus::Exited(None),
-            Err(e) => {
-                warn!("Failed to check browser status via adb: {}", e);
-                BrowserStatus::Running
-            }
-        };
-        (self.pid, status)
-    }
-}
-
-impl Drop for RemoteBrowser {
-    fn drop(&mut self) {
-        // Restore preferences which had custom values set.
-        if let Some(prefs_backup) = self.prefs_backup.take() {
-            prefs_backup.restore();
-        }
-
-        // Save minidump files of potential crashes from the profile if requested.
-        if let Err(e) = self.handler.copy_minidumps_files() {
-            error!(
-                "Failed to save crash minidumps to the specified location: {}",
-                e
-            );
-        }
-    }
 }
 
 fn set_prefs(

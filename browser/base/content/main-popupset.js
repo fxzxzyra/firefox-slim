@@ -7,8 +7,6 @@ document.addEventListener(
   () => {
     const lazy = {};
     ChromeUtils.defineESModuleGetters(lazy, {
-      AIWindow:
-        "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
       ContentSharingUtils:
         "moz-src:///browser/components/sharing/ContentSharingUtils.sys.mjs",
       MiniWindowManager:
@@ -130,15 +128,6 @@ document.addEventListener(
           break;
         case "context_shareSelectedTabs":
           lazy.ContentSharingUtils.handleShareTabs(TabContextMenu.contextTabs);
-          break;
-        case "context_createAITab":
-          lazy.AIWindow.createAITab(
-            window,
-            TabContextMenu.contextTabs.map(
-              tab => tab.linkedBrowser.currentURI.spec
-            ),
-            "tab_list"
-          );
           break;
         case "context_bookmarkTab":
           PlacesCommandHook.bookmarkTabs([TabContextMenu.contextTab]);
@@ -430,11 +419,6 @@ document.addEventListener(
           BrowserPageActions.removeExtensionForContextAction();
           break;
 
-        // == SyncedTabsSidebarContext ==
-        case "syncedTabsManageDevices":
-          gSync.openDevicesManagementPage("syncedtabs-sidebar");
-          break;
-
         // == unified-extensions-context-menu ==
         case "unified-extensions-context-menu-pin-to-toolbar":
           gUnifiedExtensions.onPinToToolbarChange(
@@ -456,34 +440,6 @@ document.addEventListener(
           break;
         case "unified-extensions-context-menu-report-extension":
           gUnifiedExtensions.reportExtension(event.target.parentElement);
-          break;
-
-        // == full-page-translations-panel-settings-menupopup ==
-        case "translations-panel-settings-always-offer-translation":
-          FullPageTranslationsPanel.onAlwaysOfferTranslations();
-          break;
-        case "translations-panel-settings-always-translate":
-          FullPageTranslationsPanel.onAlwaysTranslateLanguage();
-          break;
-        case "translations-panel-settings-never-translate":
-          FullPageTranslationsPanel.onNeverTranslateLanguage();
-          break;
-        case "translations-panel-settings-never-translate-site":
-          FullPageTranslationsPanel.onNeverTranslateSite();
-          break;
-        case "translations-panel-manage-languages":
-          FullPageTranslationsPanel.openManageLanguages();
-          break;
-        case "translations-panel-about":
-          FullPageTranslationsPanel.onAboutTranslations();
-          break;
-
-        // == select-translations-panel-settings-menupopup ==
-        case "select-translations-panel-open-settings-page-menuitem":
-          SelectTranslationsPanel.openTranslationsSettingsPage();
-          break;
-        case "select-translations-panel-about-translations-menuitem":
-          SelectTranslationsPanel.onAboutTranslations();
           break;
 
         // == customizationPanelItemContextMenu ==
@@ -570,22 +526,6 @@ document.addEventListener(
       )
     );
 
-    const containerSyncedTabsPopup = document.getElementById(
-      "sidebar-synced-tabs-context-menu-container-popup"
-    );
-    containerSyncedTabsPopup.addEventListener("command", event =>
-      PlacesUIUtils.openInContainerTab(
-        event,
-        "sidebar_synced_tabs_context_menu"
-      )
-    );
-    containerSyncedTabsPopup.addEventListener("popupshowing", event =>
-      PlacesUIUtils.createContainerTabMenu(
-        event,
-        "sidebar_synced_tabs_context_menu"
-      )
-    );
-
     document
       .getElementById("sidebar-bookmarks-context-container-tab-popup")
       .addEventListener("popupshowing", event =>
@@ -656,17 +596,6 @@ document.addEventListener(
 
     mainPopupSet.addEventListener("popupshowing", event => {
       switch (event.target.id) {
-        case "context_sendTabToDevicePopupMenu":
-          gSync.populateSendTabToDevicesMenu(
-            event.target,
-            TabContextMenu.contextTab.linkedBrowser.currentURI,
-            TabContextMenu.contextTab.linkedBrowser.contentTitle,
-            {
-              multiselected: TabContextMenu.contextTab.multiselected,
-              contextMenuType: "tab",
-            }
-          );
-          break;
         case "context_reopenInContainerPopupMenu":
           TabContextMenu.createReopenInContainerMenu(event);
           break;
@@ -699,12 +628,6 @@ document.addEventListener(
           break;
         case "dynamic-shortcut-tooltip":
           DynamicShortcutTooltip.updateText(event.target);
-          break;
-        case "SyncedTabsOpenSelectedInContainerTabMenu":
-          createUserContextMenu(event, {
-            isContextMenu: true,
-            containerSource: "synced_tabs_context_menu",
-          });
           break;
         case "unified-extensions-context-menu":
           gUnifiedExtensions.updateContextMenu(event.target, event);
@@ -758,7 +681,7 @@ document.addEventListener(
           event.target.querySelector(
             "#open-tab-group-context-menu_share"
           ).hidden =
-            !AppConstants.MOZ_FXA || !lazy.ContentSharingUtils.isEnabled;
+            true;
         }
       });
 
@@ -766,9 +689,6 @@ document.addEventListener(
       switch (event.target.id) {
         case "sharing-tabs-warning-panel":
           gSharedTabWarning.sharedTabWarningShown();
-          break;
-        case "full-page-translations-panel-settings-menupopup":
-          FullPageTranslationsPanel.handleSettingsPopupShownEvent();
           break;
       }
     });
@@ -779,20 +699,9 @@ document.addEventListener(
         case "bhTooltip":
           event.target.removeAttribute("position");
           break;
-        case "tabContextMenu":
-          // Reset Send Tab exposure tracking when tab context menu closes
-          window.gSync?._resetSendTabExposureTracking();
-          break;
       }
     });
 
-    mainPopupSet.addEventListener("popuphidden", event => {
-      switch (event.target.id) {
-        case "full-page-translations-panel-settings-menupopup":
-          FullPageTranslationsPanel.handleSettingsPopupHiddenEvent();
-          break;
-      }
-    });
   },
   { once: true }
 );

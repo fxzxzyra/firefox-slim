@@ -26,10 +26,6 @@
  */
 #include "util-internal.h"
 
-#ifdef _WIN32
-#include <winsock2.h>
-#include <windows.h>
-#endif
 
 #include "event2/event-config.h"
 
@@ -39,14 +35,12 @@
 #include <sys/time.h>
 #endif
 #include <sys/queue.h>
-#ifndef _WIN32
 #include <sys/socket.h>
 #include <sys/wait.h>
 #include <limits.h>
 #include <signal.h>
 #include <unistd.h>
 #include <netdb.h>
-#endif
 #include <fcntl.h>
 #include <signal.h>
 #include <stdlib.h>
@@ -71,9 +65,7 @@
 #include "regress.h"
 #include "regress_thread.h"
 
-#ifndef _WIN32
 #include "regress.gen.h"
-#endif
 
 evutil_socket_t pair[2];
 int test_ok;
@@ -91,10 +83,6 @@ static struct timeval tcalled;
 
 #define TEST1	"this is a test"
 
-#ifdef _WIN32
-#define write(fd,buf,len) send((fd),(buf),(int)(len),0)
-#define read(fd,buf,len) recv((fd),(buf),(int)(len),0)
-#endif
 
 struct basic_cb_args
 {
@@ -398,11 +386,7 @@ test_simpleclose_rw(void *ptr)
 	short got_read_on_close = 0, got_write_on_close = 0;
 	char buf[1024];
 	memset(buf, 99, sizeof(buf));
-#ifdef _WIN32
-#define LOCAL_SOCKETPAIR_AF AF_INET
-#else
 #define LOCAL_SOCKETPAIR_AF AF_UNIX
-#endif
 	if (evutil_socketpair(LOCAL_SOCKETPAIR_AF, SOCK_STREAM, 0, pair1)<0)
 		TT_DIE(("socketpair: %s", strerror(errno)));
 	if (evutil_socketpair(LOCAL_SOCKETPAIR_AF, SOCK_STREAM, 0, pair2)<0)
@@ -864,7 +848,6 @@ end:
 	data->base = NULL;
 }
 
-#ifndef _WIN32
 
 #define current_base event_global_current_base_
 extern struct event_base *current_base;
@@ -1329,16 +1312,7 @@ test_signal_assert(void)
 	evsignal_del(&ev);
 
 	kill(getpid(), SIGCONT);
-#if 0
-	/* only way to verify we were in evsig_handler() */
-	/* XXXX Now there's no longer a good way. */
-	if (base->sig.evsig_caught)
-		test_ok = 0;
-	else
-		test_ok = 1;
-#else
 	test_ok = 1;
-#endif
 
 	event_base_free(base);
 	cleanup_test();
@@ -1427,7 +1401,6 @@ test_signal_while_processing(void)
 	cleanup_test();
 	return;
 }
-#endif
 
 static void
 test_free_active_base(void *ptr)
@@ -2945,7 +2918,6 @@ end:
 	}
 }
 
-#ifndef _WIN32
 /* You can't do this test on windows, since dup2 doesn't work on sockets */
 
 /* Regression test for our workaround for a fun epoll/linux related bug
@@ -3008,7 +2980,6 @@ end:
 	if (dfd >= 0)
 		close(dfd);
 }
-#endif
 
 #ifdef EVENT__DISABLE_MM_REPLACEMENT
 static void
@@ -3358,10 +3329,8 @@ test_evmap_invalid_slots(void *arg)
 	struct event_base *base = data->base;
 	struct event *ev1 = NULL, *ev2 = NULL;
 	int e1, e2;
-#ifndef _WIN32
 	struct event *ev3 = NULL, *ev4 = NULL;
 	int e3, e4;
-#endif
 
 	ev1 = evsignal_new(base, -1, dummy_read_cb, (void *)base);
 	ev2 = evsignal_new(base, NSIG, dummy_read_cb, (void *)base);
@@ -3371,7 +3340,6 @@ test_evmap_invalid_slots(void *arg)
 	e2 = event_add(ev2, NULL);
 	tt_int_op(e1, !=, 0);
 	tt_int_op(e2, !=, 0);
-#ifndef _WIN32
 	ev3 = event_new(base, INT_MAX, EV_READ, dummy_read_cb, (void *)base);
 	ev4 = event_new(base, INT_MAX / 2, EV_READ, dummy_read_cb, (void *)base);
 	tt_assert(ev3);
@@ -3380,15 +3348,12 @@ test_evmap_invalid_slots(void *arg)
 	e4 = event_add(ev4, NULL);
 	tt_int_op(e3, !=, 0);
 	tt_int_op(e4, !=, 0);
-#endif
 
 end:
 	event_free(ev1);
 	event_free(ev2);
-#ifndef _WIN32
 	event_free(ev3);
 	event_free(ev4);
-#endif
 }
 
 static void
@@ -3398,10 +3363,8 @@ test_active_by_fd(void *arg)
 	struct event_base *base = data->base;
 	struct event *ev1 = NULL, *ev2 = NULL, *ev3 = NULL, *ev4 = NULL;
 	int e1,e2,e3,e4;
-#ifndef _WIN32
 	struct event *evsig = NULL;
 	int es;
-#endif
 	struct timeval tenmin = { 600, 0 };
 
 	/* Ensure no crash on nonexistent FD. */
@@ -3425,11 +3388,9 @@ test_active_by_fd(void *arg)
 	tt_assert(ev2);
 	tt_assert(ev3);
 	tt_assert(ev4);
-#ifndef _WIN32
 	evsig = event_new(base, SIGHUP, EV_SIGNAL, tabf_cb, &es);
 	tt_assert(evsig);
 	event_add(evsig, &tenmin);
-#endif
 
 	event_add(ev1, &tenmin);
 	event_add(ev2, NULL);
@@ -3443,9 +3404,7 @@ test_active_by_fd(void *arg)
 	event_base_active_by_fd(base, data->pair[0], EV_WRITE);
 	event_base_active_by_fd(base, data->pair[1], EV_READ);
 	event_base_active_by_fd(base, data->pair[1], EV_TIMEOUT);
-#ifndef _WIN32
 	event_base_active_by_signal(base, SIGHUP);
-#endif
 
 	event_base_assert_ok_(base);
 
@@ -3456,9 +3415,7 @@ test_active_by_fd(void *arg)
 	tt_int_op(e3, ==, EV_READ | 0x10000);
 	/* Mask out EV_WRITE here, since it could be genuinely writeable. */
 	tt_int_op((e4 & ~EV_WRITE), ==, EV_READ | EV_TIMEOUT | 0x10000);
-#ifndef _WIN32
 	tt_int_op(es, ==, EV_SIGNAL | 0x10000);
-#endif
 
 end:
 	if (ev1)
@@ -3469,10 +3426,8 @@ end:
 		event_free(ev3);
 	if (ev4)
 		event_free(ev4);
-#ifndef _WIN32
 	if (evsig)
 		event_free(evsig);
-#endif
 }
 
 struct testcase_t main_testcases[] = {
@@ -3557,9 +3512,7 @@ struct testcase_t main_testcases[] = {
 	{ "event_closed_fd_poll", test_event_closed_fd_poll, TT_ISOLATED, &basic_setup,
 	  NULL },
 
-#ifndef _WIN32
 	{ "dup_fd", test_dup_fd, TT_ISOLATED, &basic_setup, NULL },
-#endif
 	{ "mm_functions", test_mm_functions, TT_FORK, NULL, NULL },
 	{ "many_events", test_many_events, TT_ISOLATED, &basic_setup, NULL },
 	{ "many_events_slow_add", test_many_events, TT_ISOLATED, &basic_setup, (void*)1 },
@@ -3576,9 +3529,7 @@ struct testcase_t main_testcases[] = {
 
 	BASIC(active_by_fd, TT_FORK|TT_NEED_BASE|TT_NEED_SOCKETPAIR),
 
-#ifndef _WIN32
 	LEGACY(fork, TT_ISOLATED),
-#endif
 
 #ifdef EVTHREAD_USE_PTHREADS_IMPLEMENTED
 	LEGACY(del_wait, TT_ISOLATED|TT_NEED_THREADS|TT_RETRIABLE),
@@ -3598,7 +3549,6 @@ struct testcase_t evtag_testcases[] = {
 };
 
 struct testcase_t signal_testcases[] = {
-#ifndef _WIN32
 	LEGACY(simplestsignal, TT_ISOLATED),
 	LEGACY(simplesignal, TT_ISOLATED),
 	LEGACY(multiplesignal, TT_ISOLATED),
@@ -3609,7 +3559,5 @@ struct testcase_t signal_testcases[] = {
 	LEGACY(signal_restore, TT_ISOLATED),
 	LEGACY(signal_assert, TT_ISOLATED),
 	LEGACY(signal_while_processing, TT_ISOLATED),
-#endif
 	END_OF_TESTCASES
 };
-

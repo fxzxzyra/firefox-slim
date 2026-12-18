@@ -79,7 +79,7 @@ add_setup(async function () {
 
 // Test dns-prefetch on https
 add_task(async function test_https_dns_prefetch() {
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
   await BrowserTestUtils.withNewTab(
     {
@@ -101,7 +101,7 @@ add_task(async function test_https_dns_prefetch() {
 
 // Test dns-prefetch on http
 add_task(async function test_http_dns_prefetch() {
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
   await BrowserTestUtils.withNewTab(
     {
@@ -123,7 +123,7 @@ add_task(async function test_http_dns_prefetch() {
 
 // Test dns-prefetch on https with the feature disabled
 add_task(async function test_https_dns_prefetch_disabled() {
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
   // Disable the feature to verify that it will not prefetch
   Services.prefs.setBoolPref("network.dns.disablePrefetchFromHTTPS", true);
@@ -148,7 +148,7 @@ add_task(async function test_https_dns_prefetch_disabled() {
 
 // Test dns-prefetch on http with the feature disabled
 add_task(async function test_http_dns_prefetch_disabled() {
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
   // Disable the feature to verify, but this test is http, and so prefetch will execute
   Services.prefs.setBoolPref("network.dns.disablePrefetchFromHTTPS", true);
@@ -175,7 +175,7 @@ add_task(async function test_http_dns_prefetch_disabled() {
 
 // Test if we speculatively prefetch dns for anchor elements on https documents
 add_task(async function test_https_anchor_speculative_dns_prefetch() {
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
   await BrowserTestUtils.withNewTab(
     {
@@ -200,7 +200,7 @@ add_task(async function test_https_anchor_speculative_dns_prefetch() {
     "dom.prefetch_dns_for_anchor_https_document",
     true
   );
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
   await BrowserTestUtils.withNewTab(
     {
@@ -228,7 +228,7 @@ add_task(async function test_https_anchor_speculative_dns_prefetch() {
 
 // Test that we speculatively prefetch dns for anchor elements on http documents
 add_task(async function test_http_anchor_speculative_dns_prefetch() {
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
   await BrowserTestUtils.withNewTab(
     {
@@ -264,7 +264,7 @@ add_task(async function test_http_anchor_speculative_dns_prefetch() {
     "dom.prefetch_dns_for_anchor_http_document",
     false
   );
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
   await BrowserTestUtils.withNewTab(
     {

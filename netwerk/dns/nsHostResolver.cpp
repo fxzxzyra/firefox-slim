@@ -18,9 +18,6 @@
 
 #include "GetAddrInfo.h"
 #include "PLDHashTable.h"
-#include "TRR.h"
-#include "TRRQuery.h"
-#include "TRRService.h"
 #include "mozilla/Atomics.h"
 #include "mozilla/DebugOnly.h"
 #include "mozilla/Logging.h"
@@ -32,7 +29,6 @@
 #include "nsComponentManagerUtils.h"
 #include "nsError.h"
 #include "nsHostResolver.h"
-#include "nsIOService.h"
 #include "nsISupports.h"
 #include "nsISupportsUtils.h"
 #include "nsIThreadManager.h"
@@ -49,13 +45,6 @@
 // Put DNSLogging.h at the end to avoid LOG being overwritten by other headers.
 #include "DNSLogging.h"
 
-#ifdef XP_WIN
-#  include "mozilla/WindowsVersion.h"
-#endif  // XP_WIN
-
-#ifdef MOZ_WIDGET_ANDROID
-#  include "mozilla/jni/Utils.h"
-#endif
 
 #define IS_ADDR_TYPE(_type) ((_type) == nsIDNSService::RESOLVE_TYPE_DEFAULT)
 #define IS_OTHER_TYPE(_type) ((_type) != nsIDNSService::RESOLVE_TYPE_DEFAULT)
@@ -132,14 +121,9 @@ void nsHostResolver::FireCallbacks(const CallbackArray& aCallbacks,
 
 nsresult nsHostResolver::Init() MOZ_NO_THREAD_SAFETY_ANALYSIS {
   MOZ_ASSERT(NS_IsMainThread());
-  if (NS_FAILED(GetAddrInfoInit())) {
-    return NS_ERROR_FAILURE;
-  }
-
   LOG(("nsHostResolver::Init this=%p", this));
 
   mShutdown = false;
-  mNCS = NetworkConnectivityService::GetSingleton();
 
 #if defined(HAVE_RES_NINIT)
   // We want to make sure the system is using the correct resolver settings,
@@ -168,17 +152,7 @@ nsresult nsHostResolver::Init() MOZ_NO_THREAD_SAFETY_ANALYSIS {
         std::clamp<uint32_t>(poolTimeoutSecs * 1000, 0, 3600 * 1000);
   }
 
-#if defined(XP_WIN)
-  // For some reason, the DNSQuery_A API doesn't work on Windows 10.
-  // It returns a success code, but no records. We only allow
-  // native HTTPS records on Win 11 for now.
-  sNativeHTTPSSupported = mozilla::IsWin11OrLater();
-#elif defined(MOZ_WIDGET_ANDROID)
-  // android_res_nquery only got added in API level 29
-  sNativeHTTPSSupported = jni::GetAPIVersion() >= 29;
-#elif defined(XP_LINUX) || defined(XP_MACOSX) || defined(XP_FREEBSD)
   sNativeHTTPSSupported = true;
-#endif
   LOG(("Native HTTPS records supported=%d", bool(sNativeHTTPSSupported)));
 
   nsCOMPtr<nsIThreadPool> threadPool = new nsThreadPool();
@@ -196,35 +170,13 @@ nsresult nsHostResolver::Init() MOZ_NO_THREAD_SAFETY_ANALYSIS {
   return NS_OK;
 }
 
-void nsHostResolver::ClearPendingQueue(
-    LinkedList<RefPtr<nsHostRecord>>& aPendingQ) {
-  // loop through pending queue, erroring out pending lookups.
-  if (!aPendingQ.isEmpty()) {
-    for (const RefPtr<nsHostRecord>& rec : aPendingQ) {
-      rec->Cancel();
-      if (rec->IsAddrRecord()) {
-        CompleteLookup(rec, NS_ERROR_ABORT, nullptr, rec->pb, rec->originSuffix,
-                       rec->mTRRSkippedReason, nullptr);
-      } else {
-        mozilla::net::TypeRecordResultType empty(Nothing{});
-        CompleteLookupByType(rec, NS_ERROR_ABORT, empty, rec->mTRRSkippedReason,
-                             0, rec->pb);
-      }
-    }
-  }
-}
-
-//
-// FlushCache() is what we call when the network has changed. We must not
-// trust names that were resolved before this change. They may resolve
-// differently now.
 //
 // This function removes all existing resolved host entries from the hash.
 // Names that are in the pending queues can be left there. Entries in the
 // cache that have 'Resolve' set true but not 'OnQueue' are being resolved
 // right now, so we need to mark them to get re-resolved on completion!
 
-void nsHostResolver::FlushCache(bool aTrrToo, bool aFlushEvictionQueue) {
+void nsHostResolver::FlushCache(bool aFlushEvictionQueue) {
   MutexAutoLock dbLock(mDBLock);
   MutexAutoLock queueLock(mQueue.mLock);
 
@@ -235,20 +187,9 @@ void nsHostResolver::FlushCache(bool aTrrToo, bool aFlushEvictionQueue) {
   // Refresh the cache entries that are resolving RIGHT now, remove the rest.
   for (auto iter = mRecordDB.Iter(); !iter.Done(); iter.Next()) {
     nsHostRecord* record = iter.UserData();
-    // Try to remove the record, or mark it for refresh.
-    // By-type records are from TRR. We do not need to flush those entry
-    // when the network has change, because they are not local.
-    if (record->IsAddrRecord()) {
-      RefPtr<AddrHostRecord> addrRec = do_QueryObject(record);
-      MOZ_ASSERT(addrRec);
-      if (addrRec->RemoveOrRefresh(aTrrToo)) {
-        mQueue.MaybeRemoveFromQ(record);
-        LOG(("Removing (%s) Addr record from mRecordDB", record->host.get()));
-        iter.Remove();
-      }
-    } else if (aTrrToo) {
-      // remove by type records
-      LOG(("Removing (%s) type record from mRecordDB", record->host.get()));
+    if (record->RemoveOrRefresh()) {
+      mQueue.MaybeRemoveFromQ(record);
+      LOG(("Removing (%s) record from mRecordDB", record->host.get()));
       iter.Remove();
     }
   }
@@ -277,13 +218,10 @@ void nsHostResolver::Shutdown() {
       CallbackArray cbs;
       nsresult status = NS_ERROR_ABORT;
       if (aRec->IsAddrRecord()) {
-        CompleteLookupLocked(aRec, status, nullptr, aRec->pb,
-                             aRec->originSuffix, aRec->mTRRSkippedReason,
-                             nullptr, cbs);
+        CompleteLookupLocked(aRec, status, nullptr, cbs);
       } else {
         mozilla::net::TypeRecordResultType empty(Nothing{});
-        CompleteLookupByTypeLocked(aRec, status, empty, aRec->mTRRSkippedReason,
-                                   0, aRec->pb, cbs);
+        CompleteLookupByTypeLocked(aRec, status, empty, 0, cbs);
       }
       if (!cbs.IsEmpty()) {
         shutdownCallbacks.AppendElement(
@@ -291,9 +229,6 @@ void nsHostResolver::Shutdown() {
       }
     });
 
-    for (const auto& data : mRecordDB.Values()) {
-      data->Cancel();
-    }
     // empty host database
     mRecordDB.Clear();
   }
@@ -303,41 +238,11 @@ void nsHostResolver::Shutdown() {
     FireCallbacks(pending.cbs, pending.rec, pending.status);
   }
 
-  mNCS = nullptr;
-
   // Shutdown the resolver threads, but with a timeout of 5 seconds (prefable).
   // If the timeout is exceeded, any stuck threads will be leaked.
   mResolverThreads->ShutdownWithTimeout(
       StaticPrefs::network_dns_resolver_shutdown_timeout_ms());
 
-  {
-    mozilla::DebugOnly<nsresult> rv = GetAddrInfoShutdown();
-    NS_WARNING_ASSERTION(NS_SUCCEEDED(rv), "Failed to shutdown GetAddrInfo");
-  }
-}
-
-nsresult nsHostResolver::GetHostRecord(
-    const nsACString& host, const nsACString& aTrrServer, uint16_t type,
-    nsIDNSService::DNSFlags flags, uint16_t af, bool pb,
-    const nsCString& originSuffix, nsHostRecord** result) {
-  MutexAutoLock dbLock(mDBLock);
-  nsHostKey key(host, aTrrServer, type, flags, af, pb, originSuffix);
-
-  RefPtr<nsHostRecord> rec =
-      mRecordDB.LookupOrInsertWith(key, [&] { return InitRecord(key); });
-  if (rec->IsAddrRecord()) {
-    RefPtr<AddrHostRecord> addrRec = do_QueryObject(rec);
-    if (addrRec->addr) {
-      return NS_ERROR_FAILURE;
-    }
-  }
-
-  if (rec->mResolving) {
-    return NS_ERROR_FAILURE;
-  }
-
-  *result = rec.forget().take();
-  return NS_OK;
 }
 
 nsHostRecord* nsHostResolver::InitRecord(const nsHostKey& key) {
@@ -385,7 +290,7 @@ already_AddRefed<nsHostRecord> nsHostResolver::InitLoopbackRecord(
   }
 
   RefPtr<AddrInfo> ai =
-      new AddrInfo(rec->host, DNSResolverType::Native, 0, std::move(addresses));
+      new AddrInfo(rec->host, std::move(addresses));
 
   RefPtr<AddrHostRecord> addrRec = do_QueryObject(rec);
   MutexAutoLock lock(addrRec->addr_info_lock);
@@ -403,7 +308,7 @@ already_AddRefed<nsHostRecord> nsHostResolver::InitLoopbackRecord(
 }
 
 already_AddRefed<nsHostRecord> nsHostResolver::InitMockHTTPSRecord(
-    const nsHostKey& key) {
+    const nsHostKey& key, const Maybe<nsCString>& aOriginHost) {
   MOZ_ASSERT(IS_OTHER_TYPE(key.type));
   if (key.type != nsIDNSService::RESOLVE_TYPE_HTTPSSVC) {
     return nullptr;
@@ -414,14 +319,15 @@ already_AddRefed<nsHostRecord> nsHostResolver::InitMockHTTPSRecord(
 
   TypeRecordResultType result = AsVariant(mozilla::Nothing());
   uint32_t ttl = UINT32_MAX;
-  nsresult rv =
-      CreateAndResolveMockHTTPSRecord(rec->host, rec->flags, result, ttl);
+  nsresult rv = CreateAndResolveMockHTTPSRecord(
+      rec->host, aOriginHost, rec->flags, result, ttl);
   if (NS_FAILED(rv)) {
     return nullptr;
   }
 
   RefPtr<TypeHostRecord> typeRec = do_QueryObject(rec);
   MutexAutoLock lock(typeRec->mResultsLock);
+  typeRec->mOriginHost = aOriginHost;
   typeRec->mResults = result;
   typeRec->negative = false;
   return rec.forget();
@@ -432,19 +338,22 @@ bool nsHostResolver::IsNativeHTTPSEnabled() {
   if (!StaticPrefs::network_dns_native_https_query()) {
     return false;
   }
-#ifdef XP_WIN
-  if (StaticPrefs::network_dns_native_https_query_win10()) {
-    // If this pref is true, we allow resolving HTTPS records.
-    // It might not work, or we might use the HTTPS override records.
-    return true;
-  }
-#endif
   return sNativeHTTPSSupported;
 }
 
-nsresult nsHostResolver::ResolveHost(const nsACString& aHost,
-                                     const nsACString& aTrrServer,
-                                     int32_t aPort, uint16_t type,
+static nsCString GetLookupHost(const nsACString& aHost, uint16_t aType,
+                               int32_t aPort) {
+  if (StaticPrefs::network_dns_port_prefixed_qname_https_rr() &&
+      aType == nsIDNSService::RESOLVE_TYPE_HTTPSSVC && aPort != -1 &&
+      aPort != 443) {
+    return nsPrintfCString("_%d._https.%s", aPort,
+                           PromiseFlatCString(aHost).get());
+  }
+  return nsCString(aHost);
+}
+
+nsresult nsHostResolver::ResolveHost(const nsACString& aHost, int32_t aPort,
+                                     uint16_t type,
                                      const OriginAttributes& aOriginAttributes,
                                      nsIDNSService::DNSFlags flags, uint16_t af,
                                      nsResolveHostCallback* aCallback) {
@@ -471,9 +380,7 @@ nsresult nsHostResolver::ResolveHost(const nsACString& aHost,
     return NS_ERROR_UNKNOWN_HOST;
   }
 
-  // If TRR is disabled we can return immediately if the native API is disabled
-  if (!IsNativeHTTPSEnabled() && IS_OTHER_TYPE(type) &&
-      Mode() == nsIDNSService::MODE_TRROFF) {
+  if (IS_OTHER_TYPE(type) && !IsNativeHTTPSEnabled()) {
     return NS_ERROR_UNKNOWN_HOST;
   }
 
@@ -510,28 +417,14 @@ nsresult nsHostResolver::ResolveHost(const nsACString& aHost,
     // callback, and proceed to do the lookup.
 
     Maybe<nsCString> originHost;
-    if (StaticPrefs::network_dns_port_prefixed_qname_https_rr() &&
-        type == nsIDNSService::RESOLVE_TYPE_HTTPSSVC && aPort != -1 &&
-        aPort != 443) {
+    nsCString lookupHost = GetLookupHost(host, type, aPort);
+    if (lookupHost != host) {
       originHost = Some(host);
-      host = nsPrintfCString("_%d._https.%s", aPort, host.get());
+      host = std::move(lookupHost);
       LOG(("  Using port prefixed host name [%s]", host.get()));
     }
 
-    bool excludedFromTRR = false;
-    if (TRRService::Get() &&
-        TRRService::Get()->IsExcludedFromTRR(
-            host, nsIDNSService::GetTRRModeFromFlags(flags))) {
-      flags |= nsIDNSService::RESOLVE_DISABLE_TRR;
-      flags |= nsIDNSService::RESOLVE_DISABLE_NATIVE_HTTPS_QUERY;
-      excludedFromTRR = true;
-
-      if (!aTrrServer.IsEmpty()) {
-        return NS_ERROR_UNKNOWN_HOST;
-      }
-    }
-
-    nsHostKey key(host, aTrrServer, type, flags, af,
+    nsHostKey key(host, type, flags, af,
                   (aOriginAttributes.IsPrivateBrowsing()), originSuffix);
 
     // Fast paths: resolve directly without touching the record DB.
@@ -544,8 +437,11 @@ nsresult nsHostResolver::ResolveHost(const nsACString& aHost,
       }
       MOZ_ASSERT(result);
     } else if (flags & nsIDNSService::RESOLVE_CREATE_MOCK_HTTPS_RR) {
-      result = InitMockHTTPSRecord(key);
+      result = InitMockHTTPSRecord(key, originHost);
       status = result ? NS_OK : NS_ERROR_UNKNOWN_HOST;
+    } else if (type == nsIDNSService::RESOLVE_TYPE_HTTPSSVC &&
+               IsLocalDomain(host)) {
+      return NS_ERROR_UNKNOWN_HOST;
     } else {
       RefPtr<nsHostRecord> rec =
           mRecordDB.LookupOrInsertWith(key, [&] { return InitRecord(key); });
@@ -559,10 +455,6 @@ nsresult nsHostResolver::ResolveHost(const nsACString& aHost,
         RefPtr<TypeHostRecord> typeRec = do_QueryObject(rec);
         MutexAutoLock lock(typeRec->mResultsLock);
         typeRec->mOriginHost = std::move(originHost);
-      }
-
-      if (excludedFromTRR) {
-        rec->RecordReason(TRRSkippedReason::TRR_EXCLUDED);
       }
 
       TimeStamp now = TimeStamp::NowLoRes();
@@ -617,7 +509,7 @@ nsresult nsHostResolver::ResolveHost(const nsACString& aHost,
         // Otherwise we need to start a new query.
       } else if (!rec->mResolving) {
         result = FromUnspecEntry(
-            rec, host, aTrrServer, originSuffix, type, flags, af,
+            rec, host, originSuffix, type, flags, af,
             aOriginAttributes.IsPrivateBrowsing(), status, fromStaleCache);
         // If this is a by-type request or if no valid record was found
         // in the cache or this is an AF_UNSPEC request, then start a
@@ -658,7 +550,7 @@ nsresult nsHostResolver::ResolveHost(const nsACString& aHost,
           } else {
             LOG(
                 ("  DNS lookup for host [%s] blocking "
-                 "pending 'getaddrinfo' or trr query: "
+                 "pending DNS lookup: "
                  "callback [%p]",
                  host.get(), callback.get()));
           }
@@ -769,9 +661,8 @@ bool nsHostResolver::OtherFamilyHasUsablePositiveResult(
     return false;
   }
 
-  const nsHostKey key(aKey.host, aKey.mTrrServer,
-                      nsIDNSService::RESOLVE_TYPE_DEFAULT, aFlags, otherAf,
-                      aKey.pb, aKey.originSuffix);
+  const nsHostKey key(aKey.host, nsIDNSService::RESOLVE_TYPE_DEFAULT, aFlags,
+                      otherAf, aKey.pb, aKey.originSuffix);
   RefPtr<nsHostRecord> rec = mRecordDB.Get(key);
   if (!rec) {
     return false;
@@ -781,8 +672,7 @@ bool nsHostResolver::OtherFamilyHasUsablePositiveResult(
 }
 
 already_AddRefed<nsHostRecord> nsHostResolver::FromUnspecEntry(
-    nsHostRecord* aRec, const nsACString& aHost, const nsACString& aTrrServer,
-    const nsACString& aOriginSuffix, uint16_t aType,
+    nsHostRecord* aRec, const nsACString& aHost, const nsACString& aOriginSuffix, uint16_t aType,
     nsIDNSService::DNSFlags aFlags, uint16_t af, bool aPb, nsresult& aStatus,
     bool& aFromStaleCache) {
   RefPtr<nsHostRecord> result = nullptr;
@@ -793,8 +683,7 @@ already_AddRefed<nsHostRecord> nsHostResolver::FromUnspecEntry(
       ((af == PR_AF_INET) || (af == PR_AF_INET6))) {
     // Check for an AF_UNSPEC entry.
 
-    const nsHostKey unspecKey(aHost, aTrrServer,
-                              nsIDNSService::RESOLVE_TYPE_DEFAULT, aFlags,
+    const nsHostKey unspecKey(aHost, nsIDNSService::RESOLVE_TYPE_DEFAULT, aFlags,
                               PR_AF_UNSPEC, aPb, aOriginSuffix);
     RefPtr<nsHostRecord> unspecRec = mRecordDB.Get(unspecKey);
 
@@ -832,8 +721,7 @@ already_AddRefed<nsHostRecord> nsHostResolver::FromUnspecEntry(
             filteredAddrInfo = new AddrInfo(
                 addrUnspecRec->addr_info->Hostname(),
                 addrUnspecRec->addr_info->CanonicalHostname(),
-                addrUnspecRec->addr_info->ResolverType(),
-                addrUnspecRec->addr_info->TRRType(), std::move(addresses));
+                std::move(addresses));
           }
         }
       }
@@ -885,7 +773,7 @@ already_AddRefed<nsHostRecord> nsHostResolver::FromUnspecEntry(
 }
 
 void nsHostResolver::DetachCallback(
-    const nsACString& host, const nsACString& aTrrServer, uint16_t aType,
+    const nsACString& host, int32_t aPort, uint16_t aType,
     const OriginAttributes& aOriginAttributes, nsIDNSService::DNSFlags flags,
     uint16_t af, nsResolveHostCallback* aCallback, nsresult status) {
   RefPtr<nsHostRecord> rec;
@@ -898,7 +786,7 @@ void nsHostResolver::DetachCallback(
     nsAutoCString originSuffix;
     aOriginAttributes.CreateSuffix(originSuffix);
 
-    nsHostKey key(host, aTrrServer, aType, flags, af,
+    nsHostKey key(GetLookupHost(host, aType, aPort), aType, flags, af,
                   (aOriginAttributes.IsPrivateBrowsing()), originSuffix);
     RefPtr<nsHostRecord> entry = mRecordDB.Get(key);
     if (entry) {
@@ -926,12 +814,8 @@ void nsHostResolver::DetachCallback(
 already_AddRefed<nsHostRecord> nsHostResolver::DequeueNextRecord() {
   mQueue.mLock.AssertCurrentThreadOwns();
 
-#define SET_GET_TTL(var, val) \
-  (var)->StoreGetTtl(StaticPrefs::network_dns_get_ttl() && (val))
-
   RefPtr<nsHostRecord> rec = mQueue.Dequeue(true);
   if (rec) {
-    SET_GET_TTL(rec, false);
     return rec.forget();
   }
 
@@ -941,12 +825,9 @@ already_AddRefed<nsHostRecord> nsHostResolver::DequeueNextRecord() {
       MOZ_ASSERT(IsMediumPriority(rec->flags) || IsLowPriority(rec->flags));
       mActiveAnyThreadCount++;
       rec->StoreUsingAnyThread(true);
-      SET_GET_TTL(rec, true);
       return rec.forget();
     }
   }
-
-#undef SET_GET_TTL
 
   return nullptr;
 }
@@ -965,130 +846,40 @@ void nsHostResolver::MaybeDispatchResolveHostTask() {
                        "MaybeDispatchResolveHostTask: Dispatch failed");
 }
 
-nsresult nsHostResolver::TrrLookup_unlocked(nsHostRecord* rec, TRR* pushedTRR) {
-  MutexAutoLock queueLock(mQueue.mLock);
-  return TrrLookup(rec, pushedTRR);
+void nsHostResolver::AddEtcHosts(const nsTArray<nsCString>& aHosts) {
+  MutexAutoLock lock(mQueue.mLock);
+  for (const auto& host : aHosts) {
+    mEtcHostsDomains.Insert(host);
+  }
 }
 
-void nsHostResolver::MaybeRenewHostRecord(nsHostRecord* aRec) {
-  MutexAutoLock queueLock(mQueue.mLock);
-  mQueue.MaybeRenewHostRecord(aRec);
+void nsHostResolver::SetDNSSuffixDomains(const nsTArray<nsCString>& aDomains) {
+  MutexAutoLock lock(mQueue.mLock);
+  mDNSSuffixDomains.Clear();
+  for (const auto& domain : aDomains) {
+    mDNSSuffixDomains.Insert(domain);
+  }
 }
 
-bool nsHostResolver::TRRServiceEnabledForRecord(nsHostRecord* aRec) {
-  MOZ_ASSERT(aRec, "Record must not be empty");
-  MOZ_ASSERT(aRec->mEffectiveTRRMode != nsIRequest::TRR_DEFAULT_MODE,
-             "effective TRR mode must be computed before this call");
-  if (!TRRService::Get()) {
-    aRec->RecordReason(TRRSkippedReason::TRR_NO_GSERVICE);
-    return false;
-  }
-
-  // We always try custom resolvers.
-  if (!aRec->mTrrServer.IsEmpty()) {
-    return true;
-  }
-
-  nsIRequest::TRRMode reqMode = aRec->mEffectiveTRRMode;
-  if (TRRService::Get()->Enabled(reqMode)) {
-    return true;
-  }
-
-  if (gIOService->InSleepMode()) {
-    aRec->RecordReason(TRRSkippedReason::TRR_SYSTEM_SLEEP_MODE);
-    return false;
-  }
-  if (NS_IsOffline()) {
-    // If we are in the NOT_CONFIRMED state _because_ we lack connectivity,
-    // then we should report that the browser is offline instead.
-    aRec->RecordReason(TRRSkippedReason::TRR_BROWSER_IS_OFFLINE);
-    return false;
-  }
-
-  auto hasConnectivity = [this]() -> bool {
-    mQueue.mLock.AssertCurrentThreadOwns();
-    if (!mNCS) {
-      return true;
-    }
-    nsINetworkConnectivityService::ConnectivityState ipv4 = mNCS->GetIPv4();
-    nsINetworkConnectivityService::ConnectivityState ipv6 = mNCS->GetIPv6();
-
-    if (ipv4 == nsINetworkConnectivityService::OK ||
-        ipv6 == nsINetworkConnectivityService::OK) {
-      return true;
-    }
-
-    if (ipv4 == nsINetworkConnectivityService::UNKNOWN ||
-        ipv6 == nsINetworkConnectivityService::UNKNOWN) {
-      // One of the checks hasn't completed yet. Optimistically assume we'll
-      // have network connectivity.
-      return true;
-    }
-
-    return false;
-  };
-
-  if (!hasConnectivity()) {
-    aRec->RecordReason(TRRSkippedReason::TRR_NO_CONNECTIVITY);
-    return false;
-  }
-
-  bool isConfirmed = TRRService::Get()->IsConfirmed();
-  if (!isConfirmed) {
-    aRec->RecordReason(TRRSkippedReason::TRR_NOT_CONFIRMED);
-  }
-
-  return isConfirmed;
-}
-
-// returns error if no TRR resolve is issued
-// it is impt this is not called while a native lookup is going on
-nsresult nsHostResolver::TrrLookup(nsHostRecord* aRec, TRR* pushedTRR) {
-  if (Mode() == nsIDNSService::MODE_TRROFF ||
-      StaticPrefs::network_dns_disabled()) {
-    return NS_ERROR_UNKNOWN_HOST;
-  }
-  LOG(("TrrLookup host:%s af:%" PRId16, aRec->host.get(), aRec->af));
-
-  RefPtr<nsHostRecord> rec(aRec);
+bool nsHostResolver::IsLocalDomain(const nsACString& aHost) const {
   mQueue.mLock.AssertCurrentThreadOwns();
-
-  RefPtr<AddrHostRecord> addrRec;
-  RefPtr<TypeHostRecord> typeRec;
-
-  if (rec->IsAddrRecord()) {
-    addrRec = do_QueryObject(rec);
-    MOZ_ASSERT(addrRec);
-  } else {
-    typeRec = do_QueryObject(rec);
-    MOZ_ASSERT(typeRec);
+  int32_t dot = 0;
+  while (dot < static_cast<int32_t>(aHost.Length())) {
+    nsDependentCSubstring subdomain =
+        Substring(aHost, dot, aHost.Length() - dot);
+    if (subdomain.EqualsLiteral("localhost") ||
+        subdomain.EqualsLiteral("local") ||
+        mEtcHostsDomains.Contains(subdomain) ||
+        mDNSSuffixDomains.Contains(subdomain)) {
+      return true;
+    }
+    dot = aHost.FindChar('.', dot + 1);
+    if (dot == kNotFound) {
+      break;
+    }
+    dot++;
   }
-
-  MOZ_ASSERT(!rec->mResolving);
-
-  if (!TRRServiceEnabledForRecord(aRec)) {
-    return NS_ERROR_UNKNOWN_HOST;
-  }
-
-  mQueue.MaybeRenewHostRecord(rec);
-
-  RefPtr<TRRQuery> query = new TRRQuery(this, rec);
-  nsresult rv = query->DispatchLookup(pushedTRR);
-  if (NS_FAILED(rv)) {
-    rec->RecordReason(TRRSkippedReason::TRR_DID_NOT_MAKE_QUERY);
-    return rv;
-  }
-
-  {
-    auto lock = rec->mTRRQuery.Lock();
-    MOZ_ASSERT(!lock.ref(), "TRR already in progress");
-    lock.ref() = query;
-  }
-
-  rec->mResolving++;
-  rec->mTrrAttempts++;
-  rec->StoreNative(false);
-  return NS_OK;
+  return false;
 }
 
 nsresult nsHostResolver::NativeLookup(nsHostRecord* aRec) {
@@ -1102,11 +893,7 @@ nsresult nsHostResolver::NativeLookup(nsHostRecord* aRec) {
   mQueue.mLock.AssertCurrentThreadOwns();
 
   if (aRec->type == nsIDNSService::RESOLVE_TYPE_HTTPSSVC &&
-      TRRService::Get()->IsExcludedFromTRR(aRec->host, aRec->TRRMode())) {
-    // If the host should be excluded from TRR
-    // (meaning it's a local domain or in /etc/hosts)
-    // then we probably shouldn't be using the HTTPS record for it either.
-    // Or otherwise we shouldn't use the record for ECH.
+      IsLocalDomain(aRec->host)) {
     return NS_ERROR_UNKNOWN_HOST;
   }
 
@@ -1131,165 +918,25 @@ nsresult nsHostResolver::NativeLookup(nsHostRecord* aRec) {
   return NS_OK;
 }
 
-// static
-nsIDNSService::ResolverMode nsHostResolver::Mode() {
-  if (TRRService::Get()) {
-    return TRRService::Get()->Mode();
-  }
-
-  // If we don't have a TRR service just return MODE_TRROFF so we don't make
-  // any TRR requests by mistake.
-  return nsIDNSService::MODE_TRROFF;
-}
-
-nsIRequest::TRRMode nsHostRecord::TRRMode() {
-  return nsIDNSService::GetTRRModeFromFlags(flags);
-}
-
-// static
-void nsHostResolver::ComputeEffectiveTRRMode(nsHostRecord* aRec) {
-  nsIDNSService::ResolverMode resolverMode = nsHostResolver::Mode();
-  nsIRequest::TRRMode requestMode = aRec->TRRMode();
-
-  // For domains that are excluded from TRR or when parental control is enabled,
-  // we fallback to NativeLookup. This happens even in MODE_TRRONLY. By default
-  // localhost and local are excluded (so we cover *.local hosts) See the
-  // network.trr.excluded-domains pref.
-
-  if (!TRRService::Get()) {
-    aRec->RecordReason(TRRSkippedReason::TRR_NO_GSERVICE);
-    aRec->mEffectiveTRRMode = requestMode;
-    return;
-  }
-
-  if (!aRec->mTrrServer.IsEmpty()) {
-    aRec->mEffectiveTRRMode = nsIRequest::TRR_ONLY_MODE;
-    return;
-  }
-
-  if (TRRService::Get()->IsExcludedFromTRR(aRec->host, requestMode)) {
-    aRec->RecordReason(TRRSkippedReason::TRR_EXCLUDED);
-    aRec->mEffectiveTRRMode = nsIRequest::TRR_DISABLED_MODE;
-    return;
-  }
-
-  if (TRRService::Get()->ParentalControlEnabled()) {
-    aRec->RecordReason(TRRSkippedReason::TRR_PARENTAL_CONTROL);
-    aRec->mEffectiveTRRMode = nsIRequest::TRR_DISABLED_MODE;
-    return;
-  }
-
-  if (resolverMode == nsIDNSService::MODE_TRROFF) {
-    aRec->RecordReason(TRRSkippedReason::TRR_OFF_EXPLICIT);
-    aRec->mEffectiveTRRMode = nsIRequest::TRR_DISABLED_MODE;
-    return;
-  }
-
-  if (requestMode == nsIRequest::TRR_DISABLED_MODE) {
-    aRec->RecordReason(TRRSkippedReason::TRR_REQ_MODE_DISABLED);
-    aRec->mEffectiveTRRMode = nsIRequest::TRR_DISABLED_MODE;
-    return;
-  }
-
-  if ((requestMode == nsIRequest::TRR_DEFAULT_MODE &&
-       resolverMode == nsIDNSService::MODE_NATIVEONLY)) {
-    aRec->RecordReason(TRRSkippedReason::TRR_MODE_NOT_ENABLED);
-    aRec->mEffectiveTRRMode = nsIRequest::TRR_DISABLED_MODE;
-    return;
-  }
-
-  if (requestMode == nsIRequest::TRR_DEFAULT_MODE &&
-      resolverMode == nsIDNSService::MODE_TRRFIRST) {
-    aRec->mEffectiveTRRMode = nsIRequest::TRR_FIRST_MODE;
-    return;
-  }
-
-  if (requestMode == nsIRequest::TRR_DEFAULT_MODE &&
-      resolverMode == nsIDNSService::MODE_TRRONLY) {
-    aRec->mEffectiveTRRMode = nsIRequest::TRR_ONLY_MODE;
-    return;
-  }
-
-  aRec->mEffectiveTRRMode = requestMode;
-}
-
-// Kick-off a name resolve operation, using native resolver and/or TRR
 nsresult nsHostResolver::NameLookup(nsHostRecord* rec) {
   LOG(("NameLookup host:%s af:%" PRId16, rec->host.get(), rec->af));
   mQueue.mLock.AssertCurrentThreadOwns();
 
   if (rec->flags & nsIDNSService::RESOLVE_IP_HINT) {
-    LOG(("Skip lookup if nsIDNSService::RESOLVE_IP_HINT is set\n"));
+    return NS_ERROR_UNKNOWN_HOST;
+  }
+  if (rec->mResolving) {
+    return NS_OK;
+  }
+  if (!rec->IsAddrRecord() &&
+      (rec->type != nsIDNSService::RESOLVE_TYPE_HTTPSSVC ||
+       !IsNativeHTTPSEnabled() ||
+       (rec->flags & nsIDNSService::RESOLVE_DISABLE_NATIVE_HTTPS_QUERY))) {
     return NS_ERROR_UNKNOWN_HOST;
   }
 
-  nsresult rv = NS_ERROR_UNKNOWN_HOST;
-  if (rec->mResolving) {
-    LOG(("NameLookup %s while already resolving\n", rec->host.get()));
-    return NS_OK;
-  }
-
-  // Make sure we reset the reason each time we attempt to do a new lookup
-  // so we don't wrongly report the reason for the previous one.
   rec->Reset();
-
-  ComputeEffectiveTRRMode(rec);
-
-  if (!rec->mTrrServer.IsEmpty()) {
-    LOG(("NameLookup: %s use trr:%s", rec->host.get(), rec->mTrrServer.get()));
-    if (rec->mEffectiveTRRMode != nsIRequest::TRR_ONLY_MODE) {
-      return NS_ERROR_UNKNOWN_HOST;
-    }
-
-    if (rec->flags & nsIDNSService::RESOLVE_DISABLE_TRR) {
-      LOG(("TRR with server and DISABLE_TRR flag. Returning error."));
-      return NS_ERROR_UNKNOWN_HOST;
-    }
-    return TrrLookup(rec);
-  }
-
-  LOG(("NameLookup: %s effectiveTRRmode: %d flags: %X", rec->host.get(),
-       static_cast<nsIRequest::TRRMode>(rec->mEffectiveTRRMode),
-       static_cast<uint32_t>(rec->flags)));
-
-  if (rec->flags & nsIDNSService::RESOLVE_DISABLE_TRR) {
-    rec->RecordReason(TRRSkippedReason::TRR_DISABLED_FLAG);
-  }
-
-  bool serviceNotReady = !TRRServiceEnabledForRecord(rec);
-
-  if (rec->mEffectiveTRRMode != nsIRequest::TRR_DISABLED_MODE &&
-      !((rec->flags & nsIDNSService::RESOLVE_DISABLE_TRR)) &&
-      !serviceNotReady) {
-    rv = TrrLookup(rec);
-  }
-
-  if (rec->mEffectiveTRRMode == nsIRequest::TRR_DISABLED_MODE ||
-      (rec->mEffectiveTRRMode == nsIRequest::TRR_FIRST_MODE &&
-       (rec->flags & nsIDNSService::RESOLVE_DISABLE_TRR || serviceNotReady ||
-        NS_FAILED(rv)))) {
-    if (!rec->IsAddrRecord()) {
-      if (!IsNativeHTTPSEnabled()) {
-        return NS_ERROR_UNKNOWN_HOST;
-      }
-
-      if (rec->flags & nsIDNSService::RESOLVE_DISABLE_NATIVE_HTTPS_QUERY) {
-        return NS_ERROR_UNKNOWN_HOST;
-      }
-    }
-
-#ifdef DEBUG
-    // If we use this branch then the mTRRUsed flag should not be set
-    // Even if we did call TrrLookup above, the fact that it failed sync-ly
-    // means that we didn't actually succeed in opening the channel.
-    RefPtr<AddrHostRecord> addrRec = do_QueryObject(rec);
-    MOZ_ASSERT_IF(addrRec, addrRec->mResolverType == DNSResolverType::Native);
-#endif
-
-    rv = NativeLookup(rec);
-  }
-
-  return rv;
+  return NativeLookup(rec);
 }
 
 nsresult nsHostResolver::ConditionallyRefreshRecord(nsHostRecord* rec,
@@ -1362,14 +1009,6 @@ static bool different_rrset(AddrInfo* rrset1, AddrInfo* rrset2) {
 
   LOG(("different_rrset %s\n", rrset1->Hostname().get()));
 
-  if (rrset1->ResolverType() != rrset2->ResolverType()) {
-    return true;
-  }
-
-  if (rrset1->TRRType() != rrset2->TRRType()) {
-    return true;
-  }
-
   if (rrset1->Addresses().Length() != rrset2->Addresses().Length()) {
     LOG(("different_rrset true due to length change\n"));
     return true;
@@ -1390,122 +1029,26 @@ void nsHostResolver::AddToEvictionQ(nsHostRecord* rec) {
   mQueue.AddToEvictionQ(rec, StaticPrefs::network_dnsCacheEntries(), mRecordDB);
 }
 
-// After a first lookup attempt with TRR in mode 2, we may:
-// - If network.trr.retry_on_recoverable_errors is false, retry with native.
-// - If network.trr.retry_on_recoverable_errors is true:
-//   - Retry with native if the first attempt failed because we got NXDOMAIN, an
-//     unreachable address (TRR_DISABLED_FLAG), or we skipped TRR because
-//     Confirmation failed.
-//   - Trigger a "RetryTRR" Confirmation which will start a fresh
-//     connection for TRR, and then retry the lookup with TRR.
-//   - If the second attempt failed, fallback to native if
-//     network.trr.strict_native_fallback is false.
-// Returns true if we retried with either TRR or Native.
-bool nsHostResolver::MaybeRetryTRRLookup(
-    AddrHostRecord* aAddrRec, nsresult aFirstAttemptStatus,
-    TRRSkippedReason aFirstAttemptSkipReason, nsresult aChannelStatus) {
-  if (NS_FAILED(aFirstAttemptStatus) &&
-      (aChannelStatus == NS_ERROR_PROXY_UNAUTHORIZED ||
-       aChannelStatus == NS_ERROR_PROXY_AUTHENTICATION_FAILED) &&
-      aAddrRec->mEffectiveTRRMode == nsIRequest::TRR_ONLY_MODE) {
-    LOG(("MaybeRetryTRRLookup retry because of proxy connect failed"));
-    TRRService::Get()->DontUseTRRThread();
-    return DoRetryTRR(aAddrRec);
-  }
-
-  if (NS_SUCCEEDED(aFirstAttemptStatus) ||
-      aAddrRec->mEffectiveTRRMode != nsIRequest::TRR_FIRST_MODE ||
-      aFirstAttemptStatus == NS_ERROR_DEFINITIVE_UNKNOWN_HOST) {
-    return false;
-  }
-
-  MOZ_ASSERT(!aAddrRec->mResolving);
-  if (!StaticPrefs::network_trr_retry_on_recoverable_errors()) {
-    LOG(("nsHostResolver::MaybeRetryTRRLookup retrying with native"));
-
-    // Trigger a confirmation retry, in order to cycle connection if needed
-    TRRService::Get()->RetryTRRConfirm();
-    return NS_SUCCEEDED(NativeLookup(aAddrRec));
-  }
-
-  if (IsFailedConfirmationOrNoConnectivity(aFirstAttemptSkipReason) ||
-      IsNonRecoverableTRRSkipReason(aFirstAttemptSkipReason) ||
-      IsBlockedTRRRequest(aFirstAttemptSkipReason)) {
-    LOG(
-        ("nsHostResolver::MaybeRetryTRRLookup retrying with native in strict "
-         "mode, skip reason was %d",
-         static_cast<uint32_t>(aFirstAttemptSkipReason)));
-    return NS_SUCCEEDED(NativeLookup(aAddrRec));
-  }
-
-  if (aAddrRec->mTrrAttempts > 1) {
-    if (!StaticPrefs::network_trr_strict_native_fallback()) {
-      LOG(
-          ("nsHostResolver::MaybeRetryTRRLookup retry failed. Using "
-           "native."));
-      return NS_SUCCEEDED(NativeLookup(aAddrRec));
-    }
-
-    if (aFirstAttemptSkipReason == TRRSkippedReason::TRR_TIMEOUT &&
-        StaticPrefs::network_trr_strict_native_fallback_allow_timeouts()) {
-      LOG(
-          ("nsHostResolver::MaybeRetryTRRLookup retry timed out. Using "
-           "native."));
-      return NS_SUCCEEDED(NativeLookup(aAddrRec));
-    }
-    LOG(("nsHostResolver::MaybeRetryTRRLookup mTrrAttempts>1, not retrying."));
-    return false;
-  }
-
-  LOG(
-      ("nsHostResolver::MaybeRetryTRRLookup triggering Confirmation and "
-       "retrying with TRR, skip reason was %d",
-       static_cast<uint32_t>(aFirstAttemptSkipReason)));
-  TRRService::Get()->RetryTRRConfirm();
-
-  return DoRetryTRR(aAddrRec);
-}
-
-bool nsHostResolver::DoRetryTRR(AddrHostRecord* aAddrRec) {
-  {
-    // Clear out the old query
-    auto trrQuery = aAddrRec->mTRRQuery.Lock();
-    trrQuery.ref() = nullptr;
-  }
-
-  if (NS_SUCCEEDED(TrrLookup(aAddrRec, nullptr /* pushedTRR */))) {
-    aAddrRec->NotifyRetryingTrr();
-    return true;
-  }
-
-  return false;
-}
-
 //
 // CompleteLookup() checks if the resolving should be redone and if so it
 // returns LOOKUP_RESOLVEAGAIN, but only if 'status' is not NS_ERROR_ABORT.
 nsHostResolver::LookupStatus nsHostResolver::CompleteLookup(
-    nsHostRecord* rec, nsresult status, AddrInfo* aNewRRSet, bool pb,
-    const nsACString& aOriginsuffix, TRRSkippedReason aReason,
-    mozilla::net::TRR* aTRRRequest) {
+    nsHostRecord* rec, nsresult status, AddrInfo* aNewRRSet) {
   CallbackArray callbacks;
   LookupStatus result;
   {
     MutexAutoLock dbLock(mDBLock);
     MutexAutoLock queueLock(mQueue.mLock);
-    result = CompleteLookupLocked(rec, status, aNewRRSet, pb, aOriginsuffix,
-                                  aReason, aTRRRequest, callbacks);
+    result = CompleteLookupLocked(rec, status, aNewRRSet, callbacks);
   }
   FireCallbacks(callbacks, rec, status);
   return result;
 }
 
 nsHostResolver::LookupStatus nsHostResolver::CompleteLookupLocked(
-    nsHostRecord* rec, nsresult& status, AddrInfo* aNewRRSet, bool pb,
-    const nsACString& aOriginsuffix, TRRSkippedReason aReason,
-    mozilla::net::TRR* aTRRRequest, CallbackArray& aCallbacks) {
+    nsHostRecord* rec, nsresult& status, AddrInfo* aNewRRSet,
+    CallbackArray& aCallbacks) {
   MOZ_ASSERT(rec);
-  MOZ_ASSERT(rec->pb == pb);
   MOZ_ASSERT(rec->IsAddrRecord());
 
   RefPtr<AddrHostRecord> addrRec = do_QueryObject(rec);
@@ -1514,85 +1057,28 @@ nsHostResolver::LookupStatus nsHostResolver::CompleteLookupLocked(
   RefPtr<AddrInfo> newRRSet(aNewRRSet);
   MOZ_ASSERT(NS_FAILED(status) || newRRSet->Addresses().Length() > 0);
 
-  DNSResolverType type =
-      newRRSet ? newRRSet->ResolverType() : DNSResolverType::Native;
-
   if (NS_FAILED(status)) {
     newRRSet = nullptr;
   }
 
-  if (addrRec->LoadResolveAgain() && (status != NS_ERROR_ABORT) &&
-      type == DNSResolverType::Native) {
+  if (addrRec->LoadResolveAgain() && status != NS_ERROR_ABORT) {
     LOG(("nsHostResolver record %p resolve again due to flushcache\n",
          addrRec.get()));
     addrRec->StoreResolveAgain(false);
     return LOOKUP_RESOLVEAGAIN;
   }
 
-  MOZ_ASSERT(addrRec->mResolving);
-  addrRec->mResolving--;
-  LOG((
-      "nsHostResolver::CompleteLookup %s %p %X resolver=%d stillResolving=%d\n",
-      addrRec->host.get(), aNewRRSet, (unsigned int)status, (int)type,
-      int(addrRec->mResolving)));
+  FinishLookup(addrRec);
+  LOG(("nsHostResolver::CompleteLookup %s %p %X stillResolving=%d\n",
+       addrRec->host.get(), aNewRRSet, (unsigned int)status,
+       int(addrRec->mResolving)));
 
-  if (type != DNSResolverType::Native) {
-    if (NS_FAILED(status) && status != NS_ERROR_UNKNOWN_HOST &&
-        status != NS_ERROR_DEFINITIVE_UNKNOWN_HOST) {
-      // the errors are not failed resolves, that means
-      // something else failed, consider this as *TRR not used*
-      // for actually trying to resolve the host
-      addrRec->mResolverType = DNSResolverType::Native;
-    }
-
-    if (NS_FAILED(status)) {
-      if (aReason != TRRSkippedReason::TRR_UNSET) {
-        addrRec->RecordReason(aReason);
-      } else {
-        // Unknown failed reason.
-        addrRec->RecordReason(TRRSkippedReason::TRR_FAILED);
-      }
-    } else {
-      addrRec->mTRRSuccess = true;
-      addrRec->RecordReason(TRRSkippedReason::TRR_OK);
-    }
-
-    nsresult channelStatus = aTRRRequest->ChannelStatus();
-    if (MaybeRetryTRRLookup(addrRec, status, aReason, channelStatus)) {
-      MOZ_ASSERT(addrRec->mResolving);
-      return LOOKUP_OK;
-    }
-
-    if (!addrRec->mTRRSuccess) {
-      // no TRR success
-      newRRSet = nullptr;
-    }
-
-    if (NS_FAILED(status)) {
-      // This is the error that consumers expect.
-      status = NS_ERROR_UNKNOWN_HOST;
-    }
-  } else {  // native resolve completed
-    if (addrRec->LoadUsingAnyThread()) {
-      mActiveAnyThreadCount--;
-      addrRec->StoreUsingAnyThread(false);
-      // An any-priority slot freed up. Dispatch a new task to pick up
-      // blocked med/low work rather than looping in the current task,
-      // so the pool manages thread scheduling.
-      MaybeDispatchResolveHostTask();
-    }
-
-    addrRec->mNativeSuccess = static_cast<bool>(newRRSet);
-    if (addrRec->mNativeSuccess) {
-      addrRec->mNativeDuration = TimeStamp::Now() - addrRec->mNativeStart;
-    }
+  addrRec->mNativeSuccess = static_cast<bool>(newRRSet);
+  if (addrRec->mNativeSuccess) {
+    addrRec->mNativeDuration = TimeStamp::Now() - addrRec->mNativeStart;
   }
 
-  addrRec->OnCompleteLookup();
-
-  // update record fields.  We might have a addrRec->addr_info already if a
-  // previous lookup result expired and we're reresolving it or we get
-  // a late second TRR response.
+  // Update record fields. A previous lookup result may have expired.
   if (!mShutdown) {
     // Use a raw pointer so MOZ_REQUIRES(rec->addr_info_lock) on
     // PrepareRecordExpirationAddrRecord can be verified by the analyzer.
@@ -1610,11 +1096,6 @@ nsHostResolver::LookupStatus nsHostResolver::CompleteLookupLocked(
       if (rawPtr->addr_info && newRRSet) {
         auto builder = rawPtr->addr_info->Build();
         builder.SetTTL(newRRSet->TTL());
-        // Update trr timings
-        builder.SetTrrFetchDuration(newRRSet->GetTrrFetchDuration());
-        builder.SetTrrFetchDurationNetworkOnly(
-            newRRSet->GetTrrFetchDurationNetworkOnly());
-
         rawPtr->addr_info = builder.Finish();
         rawPtr->addr_info_gencnt++;
       }
@@ -1654,41 +1135,18 @@ nsHostResolver::LookupStatus nsHostResolver::CompleteLookupLocked(
 
   OnResolveComplete(rec);
 
-#ifdef DNSQUERY_AVAILABLE
-  // Unless the result is from TRR, resolve again to get TTL
-  bool hasNativeResult = false;
-  {
-    MutexAutoLock lock(addrRec->addr_info_lock);
-    if (addrRec->addr_info && !addrRec->addr_info->IsTRR()) {
-      hasNativeResult = true;
-    }
-  }
-  if (hasNativeResult && !mShutdown && !addrRec->LoadGetTtl() &&
-      !rec->mResolving && StaticPrefs::network_dns_get_ttl()) {
-    LOG(("Issuing second async lookup for TTL for host [%s].",
-         addrRec->host.get()));
-    addrRec->flags =
-        (addrRec->flags & ~nsIDNSService::RESOLVE_PRIORITY_MEDIUM) |
-        nsIDNSService::RESOLVE_PRIORITY_LOW;
-    DebugOnly<nsresult> rv = NativeLookup(rec);
-    NS_WARNING_ASSERTION(NS_SUCCEEDED(rv),
-                         "Could not issue second async lookup for TTL.");
-  }
-#endif
   return LOOKUP_OK;
 }
 
 nsHostResolver::LookupStatus nsHostResolver::CompleteLookupByType(
     nsHostRecord* rec, nsresult status,
-    mozilla::net::TypeRecordResultType& aResult, TRRSkippedReason aReason,
-    uint32_t aTtl, bool pb) {
+    mozilla::net::TypeRecordResultType& aResult, uint32_t aTtl) {
   CallbackArray callbacks;
   LookupStatus result;
   {
     MutexAutoLock dbLock(mDBLock);
     MutexAutoLock queueLock(mQueue.mLock);
-    result = CompleteLookupByTypeLocked(rec, status, aResult, aReason, aTtl, pb,
-                                        callbacks);
+    result = CompleteLookupByTypeLocked(rec, status, aResult, aTtl, callbacks);
   }
   FireCallbacks(callbacks, rec, status);
   return result;
@@ -1696,36 +1154,22 @@ nsHostResolver::LookupStatus nsHostResolver::CompleteLookupByType(
 
 nsHostResolver::LookupStatus nsHostResolver::CompleteLookupByTypeLocked(
     nsHostRecord* rec, nsresult& status,
-    mozilla::net::TypeRecordResultType& aResult, TRRSkippedReason aReason,
-    uint32_t aTtl, bool pb, CallbackArray& aCallbacks) {
+    mozilla::net::TypeRecordResultType& aResult, uint32_t aTtl,
+    CallbackArray& aCallbacks) {
   MOZ_ASSERT(rec);
-  MOZ_ASSERT(rec->pb == pb);
   MOZ_ASSERT(!rec->IsAddrRecord());
 
-  if (rec->LoadNative()) {
-    // If this was resolved using the native resolver
-    // we also need to update the global count.
-    if (rec->LoadUsingAnyThread()) {
-      mActiveAnyThreadCount--;
-      rec->StoreUsingAnyThread(false);
-      // See comment in CompleteLookupLocked.
-      MaybeDispatchResolveHostTask();
-    }
+  if (rec->LoadResolveAgain() && status != NS_ERROR_ABORT) {
+    rec->StoreResolveAgain(false);
+    return LOOKUP_RESOLVEAGAIN;
   }
 
   RefPtr<TypeHostRecord> typeRec = do_QueryObject(rec);
   MOZ_ASSERT(typeRec);
 
-  MOZ_ASSERT(typeRec->mResolving);
-  typeRec->mResolving--;
+  FinishLookup(typeRec);
 
   if (NS_FAILED(status)) {
-    if (status != NS_ERROR_UNKNOWN_HOST &&
-        status != NS_ERROR_DEFINITIVE_UNKNOWN_HOST) {
-      // See nsHostResolver::CompleteLookupLocked. Use the same logic as
-      // AddrRecord here.
-      typeRec->mResolverType = DNSResolverType::Native;
-    }
     LOG(("nsHostResolver::CompleteLookupByType record %p [%s] status %x\n",
          typeRec.get(), typeRec->host.get(), (unsigned int)status));
     // A grace period lets the expired negative entry be served optimistically.
@@ -1740,33 +1184,26 @@ nsHostResolver::LookupStatus nsHostResolver::CompleteLookupByTypeLocked(
     MOZ_ASSERT(aResult.is<TypeRecordEmpty>());
     status = NS_ERROR_UNKNOWN_HOST;
     typeRec->negative = true;
-    if (aReason != TRRSkippedReason::TRR_UNSET) {
-      typeRec->RecordReason(aReason);
-    } else {
-      // Unknown failed reason.
-      typeRec->RecordReason(TRRSkippedReason::TRR_FAILED);
-    }
   } else {
     size_t recordCount = 0;
-    if (aResult.is<TypeRecordTxt>()) {
-      recordCount = aResult.as<TypeRecordTxt>().Length();
-    } else if (aResult.is<TypeRecordHTTPSSVC>()) {
+    if (aResult.is<TypeRecordHTTPSSVC>()) {
       recordCount = aResult.as<TypeRecordHTTPSSVC>().Length();
     }
     LOG(
         ("nsHostResolver::CompleteLookupByType record %p [%s], number of "
          "records %zu\n",
          typeRec.get(), typeRec->host.get(), recordCount));
+    if (!mShutdown && aResult.is<TypeRecordHTTPSSVC>()) {
+      for (const auto& record : aResult.as<TypeRecordHTTPSSVC>()) {
+        CacheIPHintsLocked(typeRec, record, aTtl);
+      }
+    }
     MutexAutoLock typeLock(typeRec->mResultsLock);
     typeRec->mResults = aResult;
     typeRec->SetExpiration(
         TimeStamp::NowLoRes(), aTtl,
         StaticPrefs::network_dnsCacheExpirationGracePeriod());
     typeRec->negative = false;
-    typeRec->mTRRSuccess = !rec->LoadNative();
-    typeRec->mNativeSuccess = rec->LoadNative();
-    MOZ_ASSERT(aReason != TRRSkippedReason::TRR_UNSET);
-    typeRec->RecordReason(aReason);
   }
 
   LOG(("nsHostResolver::CompleteLookupByType record %p collecting callbacks\n",
@@ -1779,15 +1216,59 @@ nsHostResolver::LookupStatus nsHostResolver::CompleteLookupByTypeLocked(
   return LOOKUP_OK;
 }
 
+void nsHostResolver::CacheIPHintsLocked(const TypeHostRecord* aRec,
+                                        const SVCB& aRecord, uint32_t aTTL) {
+  CopyableTArray<NetAddr> addresses;
+  aRecord.GetIPHints(addresses);
+  if (StaticPrefs::network_dns_disableIPv6()) {
+    addresses.RemoveElementsBy(
+        [](const NetAddr& aAddress) { return !aAddress.IsIPAddrV4(); });
+  }
+  if (addresses.IsEmpty()) {
+    return;
+  }
+  if (StaticPrefs::network_dns_preferIPv6()) {
+    addresses.Sort(NetAddrIPv6FirstComparator());
+  }
+
+  // Hints are cache-only and kept separate from real A/AAAA answers.
+  nsHostKey key(aRecord.mSvcDomainName, nsIDNSService::RESOLVE_TYPE_DEFAULT,
+                aRec->flags | nsIDNSService::RESOLVE_IP_HINT, PR_AF_UNSPEC,
+                aRec->pb, aRec->originSuffix);
+  RefPtr<nsHostRecord> record =
+      mRecordDB.LookupOrInsertWith(key, [&] { return InitRecord(key); });
+  RefPtr<AddrHostRecord> addrRec = do_QueryObject(record);
+  MOZ_ASSERT(addrRec && !addrRec->mResolving && addrRec->mCallbacks.isEmpty());
+  mQueue.MaybeRenewHostRecord(addrRec);
+  {
+    auto* rawPtr = addrRec.get();
+    MutexAutoLock lock(rawPtr->addr_info_lock);
+    rawPtr->addr_info =
+        new AddrInfo(aRecord.mSvcDomainName, std::move(addresses), aTTL);
+    rawPtr->addr_info_gencnt++;
+    rawPtr->mLastUpdate = TimeStamp::NowLoRes();
+    rawPtr->negative = false;
+    rawPtr->mDoomed = false;
+    rawPtr->ResetBlocklist();
+    PrepareRecordExpirationAddrRecord(rawPtr);
+  }
+  AddToEvictionQ(addrRec);
+}
+
+void nsHostResolver::FinishLookup(nsHostRecord* aRec) {
+  mQueue.mLock.AssertCurrentThreadOwns();
+  MOZ_ASSERT(aRec->mResolving);
+  aRec->mResolving--;
+  aRec->StoreNative(false);
+  if (aRec->LoadUsingAnyThread()) {
+    mActiveAnyThreadCount--;
+    aRec->StoreUsingAnyThread(false);
+    MaybeDispatchResolveHostTask();
+  }
+}
+
 void nsHostResolver::OnResolveComplete(nsHostRecord* aRec) {
   if (!aRec->mResolving && !mShutdown) {
-    {
-      auto trrQuery = aRec->mTRRQuery.Lock();
-      if (trrQuery.ref()) {
-        aRec->mTrrDuration = trrQuery.ref()->Duration();
-      }
-      trrQuery.ref() = nullptr;
-    }
     aRec->ResolveComplete();
 
     AddToEvictionQ(aRec);
@@ -1795,11 +1276,9 @@ void nsHostResolver::OnResolveComplete(nsHostRecord* aRec) {
 }
 
 void nsHostResolver::CancelAsyncRequest(
-    const nsACString& host, const nsACString& aTrrServer, uint16_t aType,
+    const nsACString& host, int32_t aPort, uint16_t aType,
     const OriginAttributes& aOriginAttributes, nsIDNSService::DNSFlags flags,
-    uint16_t af, nsIDNSListener* aListener, nsresult status)
-
-{
+    uint16_t af, nsIDNSListener* aListener, nsresult status) {
   CallbackArray callbacks;
   RefPtr<nsHostRecord> rec;
 
@@ -1812,7 +1291,7 @@ void nsHostResolver::CancelAsyncRequest(
 
     // Lookup the host record associated with host, flags & address family
 
-    nsHostKey key(host, aTrrServer, aType, flags, af,
+    nsHostKey key(GetLookupHost(host, aType, aPort), aType, flags, af,
                   (aOriginAttributes.IsPrivateBrowsing()), originSuffix);
     rec = mRecordDB.Get(key);
     if (rec) {
@@ -1840,6 +1319,17 @@ size_t nsHostResolver::SizeOfIncludingThis(MallocSizeOf mallocSizeOf) const {
   MutexAutoLock dbLock(mDBLock);
 
   size_t n = mallocSizeOf(this);
+  {
+    MutexAutoLock queueLock(mQueue.mLock);
+    n += mEtcHostsDomains.ShallowSizeOfExcludingThis(mallocSizeOf);
+    n += mDNSSuffixDomains.ShallowSizeOfExcludingThis(mallocSizeOf);
+    for (const auto& host : mEtcHostsDomains) {
+      n += host.SizeOfExcludingThisIfUnshared(mallocSizeOf);
+    }
+    for (const auto& domain : mDNSSuffixDomains) {
+      n += domain.SizeOfExcludingThisIfUnshared(mallocSizeOf);
+    }
+  }
 
   n += mRecordDB.ShallowSizeOfExcludingThis(mallocSizeOf);
   for (const auto& entry : mRecordDB.Values()) {
@@ -1875,7 +1365,6 @@ void nsHostResolver::ResolveHostTask() {
           rec->host.get()));
 
     TimeStamp startTime = TimeStamp::Now();
-    bool getTtl = rec->LoadGetTtl();
     TimeDuration inQueue = startTime - rec->mNativeStart;
     glean::dns::native_queuing.AccumulateRawDuration(inQueue);
 
@@ -1883,23 +1372,30 @@ void nsHostResolver::ResolveHostTask() {
       LOG(("byType on DNS thread"));
       TypeRecordResultType result = AsVariant(mozilla::Nothing());
       uint32_t ttl = UINT32_MAX;
-      nsresult status = ResolveHTTPSRecord(rec->host, rec->flags, result, ttl);
+      RefPtr<TypeHostRecord> typeRec = do_QueryObject(rec);
+      Maybe<nsCString> originHost;
+      {
+        MutexAutoLock lock(typeRec->mResultsLock);
+        originHost = typeRec->mOriginHost;
+      }
+      nsresult status =
+          ResolveHTTPSRecord(rec->host, originHost, rec->flags, result, ttl);
       mozilla::glean::networking::dns_native_count
           .EnumGet(rec->pb
                        ? glean::networking::DnsNativeCountLabel::eHttpsPrivate
                        : glean::networking::DnsNativeCountLabel::eHttpsRegular)
           .Add(1);
-      // Capture native success/duration; ResolveComplete records it as the
-      // HTTPS RR lookup time (keyed "native").
+      // Capture native success/duration for HTTPS RR lookup telemetry.
       rec->mNativeSuccess = NS_SUCCEEDED(status);
       rec->mNativeDuration = TimeStamp::Now() - startTime;
-      CompleteLookupByType(rec, status, result, rec->mTRRSkippedReason, ttl,
-                           rec->pb);
+      if (CompleteLookupByType(rec, status, result, ttl) == LOOKUP_RESOLVEAGAIN) {
+        continue;
+      }
       return;
     }
 
     nsresult status =
-        GetAddrInfo(rec->host, rec->af, rec->flags, getter_AddRefs(ai), getTtl);
+        GetAddrInfo(rec->host, rec->af, rec->flags, getter_AddRefs(ai));
 
     mozilla::glean::networking::dns_native_count
         .EnumGet(rec->pb ? glean::networking::DnsNativeCountLabel::ePrivate
@@ -1917,11 +1413,8 @@ void nsHostResolver::ResolveHostTask() {
         if (NS_SUCCEEDED(status)) {
           if (!gencnt) {
             glean::networking::dns_lookup_time.AccumulateRawDuration(elapsed);
-          } else if (!getTtl) {
-            glean::networking::dns_renewal_time.AccumulateRawDuration(elapsed);
           } else {
-            glean::networking::dns_renewal_time_for_ttl.AccumulateRawDuration(
-                elapsed);
+            glean::networking::dns_renewal_time.AccumulateRawDuration(elapsed);
           }
         } else {
           glean::networking::dns_failed_lookup_time.AccumulateRawDuration(
@@ -1934,8 +1427,7 @@ void nsHostResolver::ResolveHostTask() {
           rec->host.get(), ai ? "success" : "failure: unknown host"));
 
     if (LOOKUP_RESOLVEAGAIN ==
-        CompleteLookup(rec, status, ai, rec->pb, rec->originSuffix,
-                       rec->mTRRSkippedReason, nullptr)) {
+        CompleteLookup(rec, status, ai)) {
       LOG(("DNS resolve task - Re-resolving host [%s].\n", rec->host.get()));
     } else {
       rec = nullptr;
@@ -1982,9 +1474,9 @@ void nsHostResolver::GetDNSCacheEntries(nsTArray<DNSCacheEntries>* args) {
     }
 
     info.originAttributesSuffix = recordEntry.GetKey().originSuffix;
-    info.flags = nsPrintfCString("%u|0x%x|%u|%d|%s", rec->type,
+    info.flags = nsPrintfCString("%u|0x%x|%u|%d", rec->type,
                                  static_cast<uint32_t>(rec->flags), rec->af,
-                                 rec->pb, rec->mTrrServer.get());
+                                 rec->pb);
 
     RefPtr<AddrHostRecord> addrRec = do_QueryObject(rec);
     if (addrRec) {
@@ -1996,7 +1488,6 @@ void nsHostResolver::GetDNSCacheEntries(nsTArray<DNSCacheEntries>* args) {
             info.hostaddr.AppendElement(std::move(addrStr));
           }
         }
-        info.TRR = addrRec->addr_info->IsTRR();
       }
     }
 

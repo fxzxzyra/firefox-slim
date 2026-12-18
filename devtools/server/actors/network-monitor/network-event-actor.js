@@ -672,7 +672,6 @@ class NetworkEventActor extends Actor {
       isRedirect: this._isRedirect,
       earlyHintsStatus: earlyHintsResponseRawHeaders ? "103" : "",
       waitingTime,
-      isResolvedByTRR: channel.isResolvedByTRR,
       priority,
       proxyHttpVersion: proxyInfo[0],
       proxyStatus: proxyInfo[1],

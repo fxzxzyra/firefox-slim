@@ -38,33 +38,9 @@ ChromeUtils.defineESModuleGetters(this, {
   sinon: "resource://testing-common/Sinon.sys.mjs",
 });
 
-ChromeUtils.defineLazyGetter(this, "QuickSuggestTestUtils", () => {
-  const { QuickSuggestTestUtils: module } = ChromeUtils.importESModule(
-    "resource://testing-common/QuickSuggestTestUtils.sys.mjs"
-  );
-  module.init(this);
-  return module;
-});
-
-ChromeUtils.defineLazyGetter(this, "MerinoTestUtils", () => {
-  const { MerinoTestUtils: module } = ChromeUtils.importESModule(
-    "resource://testing-common/MerinoTestUtils.sys.mjs"
-  );
-  module.init(this);
-  return module;
-});
-
 ChromeUtils.defineLazyGetter(this, "UrlbarTestUtils", () => {
   const { UrlbarTestUtils: module } = ChromeUtils.importESModule(
     "resource://testing-common/UrlbarTestUtils.sys.mjs"
-  );
-  module.init(this);
-  return module;
-});
-
-ChromeUtils.defineLazyGetter(this, "GeolocationTestUtils", () => {
-  const { GeolocationTestUtils: module } = ChromeUtils.importESModule(
-    "resource://testing-common/GeolocationTestUtils.sys.mjs"
   );
   module.init(this);
   return module;
@@ -1142,7 +1118,6 @@ async function check_results({
     controller: {
       removeResult() {},
     },
-    clearTopSitesCache() {},
   });
 
   if (incompleteSearch) {
@@ -1256,7 +1231,6 @@ async function check_results({
     bookmarkDateMs: optionalDateValidator,
     frecency: { optional: true },
     lastVisit: optionalDateValidator,
-    semanticDistance: { optional: true },
     // `suggestionObject` is only used for dismissing Suggest Rust results, and
     // important properties in this object are reflected in the top-level
     // payload object, so ignore it. There are Suggest tests specifically for

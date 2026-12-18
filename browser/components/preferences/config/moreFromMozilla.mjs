@@ -96,20 +96,6 @@ function getProducts() {
     });
   }
 
-#ifdef MOZ_FIREFOX_RELAY
-  if (lazy.BrowserUtils.shouldShowPromo(lazy.BrowserUtils.PromoType.RELAY)) {
-    products.push({
-      id: "firefox-relay",
-      l10nId: "more-from-moz-firefox-relay-card",
-      region: "global",
-      link: {
-        l10nId: "more-from-moz-firefox-relay-box-link",
-        iconSrc: "chrome://browser/content/logos/relay.svg",
-        actionURL: "https://relay.firefox.com/",
-      },
-    });
-  }
-#endif
 
   products.push(
     {

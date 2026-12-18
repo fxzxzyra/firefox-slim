@@ -137,7 +137,7 @@ add_task(async function test_h3_with_network_change_success() {
   // 127.0.0.1 is blocked.
   Services.prefs.setBoolPref("network.dns.preferIPv6", true);
   Services.prefs.setBoolPref("network.dns.disableIPv6", false);
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
   chan = makeChan(`https://foo.example.com:${h3Port}`);
   [req] = await channelOpenPromise(chan, CL_ALLOW_UNKNOWN_CL);

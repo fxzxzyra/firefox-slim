@@ -7,7 +7,6 @@
 
 #include "nsCOMPtr.h"
 #include "nsIDNSService.h"
-#include "nsIRequest.h"
 #include "nsString.h"
 
 class nsITimer;
@@ -63,11 +62,11 @@ class HTMLDNSPrefetch {
   static nsresult Prefetch(
       const nsAString& host, bool isHttps,
       const OriginAttributes& aPartitionedPrincipalOriginAttributes,
-      nsIRequest::TRRMode aTRRMode, Priority);
+      Priority);
   static nsresult CancelPrefetch(
       const nsAString& host, bool isHttps,
       const OriginAttributes& aPartitionedPrincipalOriginAttributes,
-      nsIRequest::TRRMode aTRRMode, Priority, nsresult aReason);
+      Priority, nsresult aReason);
   static nsresult CancelPrefetch(SupportsDNSPrefetch&, Element&, Priority,
                                  nsresult aReason);
   static void ElementDestroyed(Element&, SupportsDNSPrefetch&);

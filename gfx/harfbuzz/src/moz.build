@@ -107,14 +107,13 @@ UNIFIED_SOURCES += [
     'hb-zlib.cc',
 ]
 
-if CONFIG['MOZ_WIDGET_TOOLKIT'] == 'gtk':
-    EXPORTS.harfbuzz += [
-        'hb-glib.h',
-    ]
-    UNIFIED_SOURCES += [
-        'hb-glib.cc',
-    ]
-    CXXFLAGS += CONFIG['GLIB_CFLAGS']
+EXPORTS.harfbuzz += [
+    'hb-glib.h',
+]
+UNIFIED_SOURCES += [
+    'hb-glib.cc',
+]
+CXXFLAGS += CONFIG['GLIB_CFLAGS']
 
 # We allow warnings for third-party code that can be updated from upstream.
 AllowCompilerWarnings()
@@ -135,13 +134,10 @@ DEFINES['HB_NO_VAR_COMPOSITES'] = True
 # We want to use harfbuzz's mmap support for file access,
 # so we need to set the appropriate configuration flags as we're not
 # running harfbuzz's own configure script.
-if CONFIG['MOZ_WIDGET_TOOLKIT'] != 'windows':
-    DEFINES['HAVE_MMAP'] = 1
-    DEFINES['HAVE_SYS_MMAN_H'] = 1
-    DEFINES['HAVE_UNISTD_H'] = 1
+DEFINES['HAVE_MMAP'] = 1
+DEFINES['HAVE_SYS_MMAN_H'] = 1
+DEFINES['HAVE_UNISTD_H'] = 1
 
-if CONFIG['MOZ_WIDGET_TOOLKIT'] == 'windows':
-    DEFINES['UNICODE'] = True
 
 SOURCE_HEADERS += [
 	"hb-cairo.h",

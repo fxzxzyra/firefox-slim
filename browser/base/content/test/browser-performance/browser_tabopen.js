@@ -32,13 +32,12 @@ add_task(async function () {
   // to grow to include the shadow size.
   gBrowser.tabContainer.setAttribute("noshadowfortests", "true");
 
-  await ensureNoPreloadedBrowser();
-  await disableFxaBadge();
+  await ensureBlankNewTabPage();
   await ensureSearchIconVisible();
 
   // The test starts on about:blank and opens an about:blank
   // tab which triggers opening the toolbar since
-  // ensureNoPreloadedBrowser sets AboutNewTab.newTabURL to about:blank.
+  // ensureBlankNewTabPage sets AboutNewTab.newTabURL to about:blank.
   await SpecialPowers.pushPrefEnv({
     set: [["browser.toolbars.bookmarks.visibility", "never"]],
   });

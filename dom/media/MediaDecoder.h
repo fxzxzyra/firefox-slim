@@ -389,13 +389,6 @@ class MediaDecoder : public DecoderDoctorLifeLogger<MediaDecoder> {
 
   bool IsVideoDecodingSuspended() const;
 
-#  ifdef MOZ_WMF_CDM
-  // [TEST-ONLY] Returns true if WMFClearKey CDM is active. The media engine
-  // renders frames internally via OnVideoStreamTick() in this mode, so no
-  // decoded frames appear in the image container.
-  bool IsUsingWMFClearKey() const;
-#  endif
-
   // The MediaDecoderOwner of this decoder wants to resist fingerprinting.
   bool ShouldResistFingerprinting() const {
     return mShouldResistFingerprinting;
@@ -474,8 +467,6 @@ class MediaDecoder : public DecoderDoctorLifeLogger<MediaDecoder> {
 
   void GetDebugInfo(dom::MediaDecoderDebugInfo& aInfo);
 
-  virtual bool IsHLSDecoder() const { return false; }
-
  protected:
   virtual ~MediaDecoder();
 
@@ -485,13 +476,11 @@ class MediaDecoder : public DecoderDoctorLifeLogger<MediaDecoder> {
                                 MediaDecoderEventVisibility aEventVisibility);
 
   // Return error if fail to init the state machine.
-  nsresult CreateAndInitStateMachine(bool aIsLiveStream,
-                                     bool aDisableExternalEngine = false);
+  nsresult CreateAndInitStateMachine(bool aIsLiveStream);
 
-  // Always return a state machine. If the decoder supports using external
-  // engine, `aDisableExternalEngine` can disable the external engine if needed.
-  virtual already_AddRefed<MediaDecoderStateMachineBase> CreateStateMachine(
-      bool aDisableExternalEngine) = 0;
+  // Always return a state machine.
+  virtual already_AddRefed<MediaDecoderStateMachineBase>
+  CreateStateMachine() = 0;
 
   void SetStateMachineParameters();
 
@@ -557,13 +546,6 @@ class MediaDecoder : public DecoderDoctorLifeLogger<MediaDecoder> {
   // double.
   Variant<media::TimeUnit, double> mDuration;
 
-#  ifdef MOZ_WMF_MEDIA_ENGINE
-  // True when we need to update the newly created MDSM's status to make it
-  // consistent with the previous destroyed one.
-  bool mPendingStatusUpdateForNewlyCreatedStateMachine = false;
-  void SetStatusUpdateForNewlyCreatedStateMachineIfNeeded();
-#  endif
-
   /******
    * The following member variables can be accessed from any thread.
    ******/
@@ -599,10 +581,6 @@ class MediaDecoder : public DecoderDoctorLifeLogger<MediaDecoder> {
 
   void ConnectMirrors();
   void DisconnectMirrors();
-#  ifdef MOZ_WMF_MEDIA_ENGINE
-  // Return true if we switched to a new state machine.
-  bool SwitchStateMachine(const MediaResult& aError);
-#  endif
 
   virtual bool CanPlayThroughImpl() = 0;
 
@@ -706,10 +684,6 @@ class MediaDecoder : public DecoderDoctorLifeLogger<MediaDecoder> {
 
   // True if we have suspended video decoding.
   bool mIsVideoDecodingSuspended = false;
-
-#  ifdef MOZ_WMF_CDM
-  bool mIsFrameServerMode = false;
-#  endif
 
  protected:
   // PlaybackRate and pitch preservation status we should start at.

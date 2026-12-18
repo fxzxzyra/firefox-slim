@@ -119,7 +119,7 @@ add_task(async function test_proxy_ipv6_reset_keeps_alt_svc_mapping() {
 
   // The proxy now also resolves to IPv6, which Happy Eyeballs tries first.
   override.addIPOverride(PROXY_HOST, "::1");
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
   mockController.resetUDPAddrIO(
     mockController.createScriptableNetAddr("::1", proxyPort)
   );

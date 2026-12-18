@@ -1301,23 +1301,11 @@ toolbarbutton[constrain-size="true"][cui-areatype="panel"] > .toolbarbutton-badg
   margin-inline-end: var(--space-medium);
 }
 
-%ifdef MOZ_MORE_FROM_MOZILLA
-#PanelUI-fxa-menu-monitor-button {
-  list-style-image: url(chrome://browser/skin/fxa/monitor.svg);
-}
-%endif
 
 #PanelUI-fxa-menu-relay-button {
   list-style-image: url(chrome://browser/content/logos/relay-monochrome.svg);
 }
 
-%ifdef MOZ_MORE_FROM_MOZILLA
-#PanelUI-fxa-menu-vpn-button {
-  list-style-image: url("chrome://browser/skin/preferences/vpn-logo.svg");
-  -moz-context-properties: fill;
-  fill: currentColor;
-}
-%endif
 
 #PanelUI-fxa-menu-create-profile-button {
   list-style-image: url("chrome://global/skin/icons/users.svg");
@@ -1405,11 +1393,6 @@ panelmultiview[mainViewId="PanelUI-fxa"] #PanelUI-remotetabs-syncnow {
   list-style-image: url(chrome://browser/content/logos/send.svg);
 }
 
-%ifdef MOZ_MORE_FROM_MOZILLA
-.fxaMonitorLogo {
-  list-style-image: url(chrome://browser/content/logos/monitor.svg);
-}
-%endif
 
 #PanelUI-remotetabs {
   --panel-ui-sync-illustration-height: 141px;

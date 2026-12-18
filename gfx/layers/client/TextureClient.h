@@ -29,7 +29,6 @@
 #include "mozilla/layers/LayersSurfaces.h"  // for SurfaceDescriptor
 #include "mozilla/layers/LayersTypes.h"
 #include "mozilla/layers/PTextureChild.h"  // for PTextureChild
-#include "mozilla/layers/SyncObject.h"
 #include "mozilla/mozalloc.h"  // for operator delete
 #include "mozilla/webrender/WebRenderTypes.h"
 #include "nsCOMPtr.h"         // for already_AddRefed
@@ -198,11 +197,6 @@ class NonBlockingTextureReadLock : public TextureReadLock {
   NonBlockingTextureReadLock* AsNonBlockingLock() override { return this; }
 };
 
-#ifdef XP_WIN
-class D3D11TextureData;
-class DXGIYCbCrTextureData;
-#endif
-
 class TextureData {
  public:
   struct Info {
@@ -231,11 +225,6 @@ class TextureData {
                              BackendSelector aSelector,
                              TextureFlags aTextureFlags,
                              TextureAllocationFlags aAllocFlags);
-
-  static bool IsRemote(KnowsCompositor* aKnowsCompositor,
-                       BackendSelector aSelector,
-                       gfx::SurfaceFormat aFormat = gfx::SurfaceFormat::UNKNOWN,
-                       gfx::IntSize aSize = gfx::IntSize(1, 1));
 
   MOZ_COUNTED_DTOR_VIRTUAL(TextureData)
 
@@ -294,16 +283,9 @@ class TextureData {
     return false;
   };
 
-  virtual void SyncWithObject(RefPtr<SyncObjectClient> aSyncObject) {};
-
   virtual TextureFlags GetTextureFlags() const {
     return TextureFlags::NO_FLAGS;
   }
-
-#ifdef XP_WIN
-  virtual D3D11TextureData* AsD3D11TextureData() { return nullptr; }
-  virtual DXGIYCbCrTextureData* AsDXGIYCbCrTextureData() { return nullptr; }
-#endif
 
   virtual BufferTextureData* AsBufferTextureData() { return nullptr; }
 
@@ -612,10 +594,6 @@ class TextureClient : public AtomicRefCountedWithFinalize<TextureClient> {
    */
   void SetWaste(int aWasteArea) {
     mWasteTracker.Update(aWasteArea, BytesPerPixel(GetFormat()));
-  }
-
-  void SyncWithObject(RefPtr<SyncObjectClient> aSyncObject) {
-    mData->SyncWithObject(aSyncObject);
   }
 
   LayersIPCChannel* GetAllocator() { return mAllocator; }

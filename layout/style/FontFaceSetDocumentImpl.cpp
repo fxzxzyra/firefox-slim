@@ -238,7 +238,7 @@ bool FontFaceSetDocumentImpl::Add(FontFaceImpl* aFontFace, ErrorResult& aRv) {
   if (clonedDoc) {
     // The document is printing, copy the font to the static clone as well.
     nsCOMPtr<nsIPrincipal> principal = mDocument->GetPrincipal();
-    if (principal->IsSystemPrincipal() || nsContentUtils::IsPDFJS(principal)) {
+    if (principal->IsSystemPrincipal()) {
       ErrorResult rv;
       clonedDoc->Fonts()->Add(*aFontFace->GetOwner(), rv);
       MOZ_ASSERT(!rv.Failed());

@@ -46,43 +46,27 @@ const kOriginPort = 8765;
 const skipIfSystemNSS = () => ({ skip_if: () => AppConstants.MOZ_SYSTEM_NSS });
 
 let httpServer;
-let trrServer;
+let nativeDNS;
 let resumeCallbackCount = 0;
 
 async function registerHTTPSRR(host) {
-  await trrServer.registerDoHAnswers(
-    `_${kOriginPort}._https.${host}`,
-    "HTTPS",
+  await nativeDNS.addHTTPSRecords(`_${kOriginPort}._https.${host}`, [
     {
-      answers: [
-        {
-          name: `_${kOriginPort}._https.${host}`,
-          ttl: 55,
-          type: "HTTPS",
-          flush: false,
-          data: {
-            priority: 1,
-            name: host,
-            values: [
-              { key: "alpn", value: "h2" },
-              { key: "port", value: kAltPort },
-            ],
-          },
-        },
-      ],
-    }
-  );
-  await trrServer.registerDoHAnswers(host, "A", {
-    answers: [
-      {
+      name: `_${kOriginPort}._https.${host}`,
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: {
+        priority: 1,
         name: host,
-        ttl: 55,
-        type: "A",
-        flush: false,
-        data: "127.0.0.1",
+        values: [
+          { key: "alpn", value: "h2" },
+          { key: "port", value: kAltPort },
+        ],
       },
-    ],
-  });
+    },
+  ]);
+  nativeDNS.override.addIPOverride(host, "127.0.0.1");
 }
 
 // Local makeChan: HTTPS-RR routing is disallowed for system-principal
@@ -121,7 +105,7 @@ add_setup(skipIfSystemNSS(), async () => {
   registerCleanupFunction(async () => httpServer.stop());
   await asyncSetupFaultyServer(httpServer);
 
-  trr_test_setup();
+  nativeDNS = await setupNativeDNS();
   for (const [name, value] of [
     ["network.dns.upgrade_with_https_rr", true],
     ["network.dns.use_https_rr_as_altsvc", true],
@@ -130,16 +114,6 @@ add_setup(skipIfSystemNSS(), async () => {
     Services.prefs.setBoolPref(name, value);
     registerCleanupFunction(() => Services.prefs.clearUserPref(name));
   }
-
-  trrServer = new TRRServer();
-  await trrServer.start();
-  registerCleanupFunction(async () => trrServer.stop());
-  Services.prefs.setIntPref("network.trr.mode", 3);
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${trrServer.port()}/dns-query`
-  );
-  registerCleanupFunction(() => trr_clear_prefs());
 
   await registerHTTPSRR(kIllegalParameterHost);
   await registerHTTPSRR(kDecryptErrorHost);

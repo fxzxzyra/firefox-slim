@@ -3,23 +3,6 @@ let gInitialTabURL;
 
 const NUMBER_OF_TABS = 6;
 
-const syncedTabsData = [
-  {
-    id: 1,
-    name: "This Device",
-    isCurrentDevice: true,
-    type: "desktop",
-    tabs: Array(NUMBER_OF_TABS)
-      .fill({
-        type: "tab",
-        title: "Internet for people, not profits - Mozilla",
-        icon: "https://www.mozilla.org/media/img/favicons/mozilla/favicon.d25d81d39065.ico",
-        client: 1,
-      })
-      .map((tab, i) => ({ ...tab, url: URLs[i] })),
-  },
-];
-
 const cleanUp = () => {
   while (gBrowser.tabs.length > 1) {
     BrowserTestUtils.removeTab(gBrowser.tabs.at(-1));
@@ -96,21 +79,6 @@ add_task(async function test_search_initiated_telemetry() {
     searchEvents = Glean.firefoxviewNext.searchInitiatedSearch.testGetValue();
     Assert.equal(1, searchEvents.length, "Expected one search event.");
     Assert.deepEqual({ page: "recentlyclosed" }, searchEvents[0].extra);
-
-    await navigateToViewAndWait(document, "syncedtabs");
-    Services.fog.testResetFOG();
-    is(document.location.hash, "#syncedtabs", "Searching within synced tabs.");
-    const syncedTabs = document.querySelector("named-deck > view-syncedtabs");
-    info("Input a search query");
-    EventUtils.synthesizeMouseAtCenter(syncedTabs.searchTextbox, {}, content);
-    EventUtils.sendString("example.com", content);
-    await TestUtils.waitForCondition(
-      () => Glean.firefoxviewNext.searchInitiatedSearch.testGetValue(),
-      "Awaiting search to be reported."
-    );
-    searchEvents = Glean.firefoxviewNext.searchInitiatedSearch.testGetValue();
-    Assert.equal(1, searchEvents.length, "Expected one search event.");
-    Assert.deepEqual({ page: "syncedtabs" }, searchEvents[0].extra);
 
     await navigateToViewAndWait(document, "history");
     Services.fog.testResetFOG();
@@ -236,90 +204,6 @@ add_task(async function test_show_all_opentabs_telemetry() {
   await closeFirefoxViewTab(window);
 
   cleanUp();
-});
-
-add_task(async function test_show_all_syncedtabs_telemetry() {
-  TabsSetupFlowManager.resetInternalState();
-
-  const sandbox = setupRecentDeviceListMocks();
-  const syncedTabsMock = sandbox.stub(SyncedTabs, "getRecentTabs");
-  let mockTabs1 = getMockTabData(syncedTabsData);
-  let getRecentTabsResult = mockTabs1;
-  syncedTabsMock.callsFake(() => {
-    info(
-      `Stubbed SyncedTabs.getRecentTabs returning a promise that resolves to ${getRecentTabsResult.length} tabs\n`
-    );
-    return Promise.resolve(getRecentTabsResult);
-  });
-  sandbox.stub(SyncedTabs, "getTabClients").callsFake(() => {
-    return Promise.resolve(syncedTabsData);
-  });
-
-  await withFirefoxView({}, async browser => {
-    const { document } = browser.contentWindow;
-    Services.obs.notifyObservers(null, UIState.ON_UPDATE);
-    const recentBrowsing = document.querySelector("view-recentbrowsing");
-
-    info("Input a search query.");
-    EventUtils.synthesizeMouseAtCenter(
-      recentBrowsing.searchTextbox,
-      {},
-      content
-    );
-    EventUtils.sendString("mozilla", content);
-    const syncedtabsSlot = recentBrowsing.querySelector("[slot='syncedtabs']");
-    await TestUtils.waitForCondition(
-      () =>
-        syncedtabsSlot.fullyUpdated &&
-        syncedtabsSlot.tabLists.length === 1 &&
-        Promise.all(
-          Array.from(syncedtabsSlot.tabLists).map(
-            tabList => tabList.updateComplete
-          )
-        ),
-      "Synced Tabs component is done updating."
-    );
-    syncedtabsSlot.tabLists[0].scrollIntoView();
-    await TestUtils.waitForCondition(
-      () => syncedtabsSlot.tabLists[0].rowEls.length === 5,
-      "Expected search results are not shown yet."
-    );
-    Services.fog.testResetFOG();
-
-    const showAllButton = await TestUtils.waitForCondition(
-      () =>
-        syncedtabsSlot.shadowRoot.querySelector(
-          "[data-l10n-id='firefoxview-show-all']"
-        ),
-      "Waiting for the show all button to be available in the synced tabs slot"
-    );
-    info("Scroll show all button into view.");
-    showAllButton.scrollIntoView();
-    await TestUtils.waitForCondition(
-      () => !showAllButton.hidden,
-      "Waiting for the show all button to be visible"
-    );
-    ok(!showAllButton.hidden, "Show all button is visible");
-    info("Click the Show All link.");
-    await TestUtils.waitForCondition(() => {
-      EventUtils.synthesizeMouseAtCenter(showAllButton, {}, content);
-      if (syncedtabsSlot.tabLists[0].rowEls.length === NUMBER_OF_TABS) {
-        return true;
-      }
-      return false;
-    }, "All search results are not shown.");
-
-    const searchEvents =
-      Glean.firefoxviewNext.searchInitiatedSearch.testGetValue();
-    Assert.equal(1, searchEvents.length, "Expected one search event.");
-    Assert.deepEqual({ page: "recentbrowsing" }, searchEvents[0].extra);
-    const showAllEvents =
-      Glean.firefoxviewNext.searchShowAllShowallbutton.testGetValue();
-    Assert.equal(1, showAllEvents.length, "Expected one search event.");
-    Assert.deepEqual({ section: "syncedtabs" }, showAllEvents[0].extra);
-  });
-
-  await tearDown(sandbox);
 });
 
 add_task(async function test_sort_history_search_telemetry() {
@@ -543,68 +427,4 @@ add_task(async function test_cumulative_searches_history_telemetry() {
   });
 
   cleanUp();
-});
-
-add_task(async function test_cumulative_searches_syncedtabs_telemetry() {
-  await PlacesUtils.history.clear();
-  TabsSetupFlowManager.resetInternalState();
-
-  const sandbox = setupRecentDeviceListMocks();
-  const syncedTabsMock = sandbox.stub(SyncedTabs, "getRecentTabs");
-  let mockTabs1 = getMockTabData(syncedTabsData);
-  let getRecentTabsResult = mockTabs1;
-  syncedTabsMock.callsFake(() => {
-    info(
-      `Stubbed SyncedTabs.getRecentTabs returning a promise that resolves to ${getRecentTabsResult.length} tabs\n`
-    );
-    return Promise.resolve(getRecentTabsResult);
-  });
-  sandbox.stub(SyncedTabs, "getTabClients").callsFake(() => {
-    return Promise.resolve(syncedTabsData);
-  });
-
-  await withFirefoxView({}, async browser => {
-    const { document } = browser.contentWindow;
-    Services.obs.notifyObservers(null, UIState.ON_UPDATE);
-
-    await navigateToViewAndWait(document, "syncedtabs");
-    is(document.location.hash, "#syncedtabs", "Searching within synced tabs.");
-    let syncedTabs = document.querySelector(
-      "view-syncedtabs:not([slot=syncedtabs])"
-    );
-
-    info("Input a search query.");
-    EventUtils.synthesizeMouseAtCenter(syncedTabs.searchTextbox, {}, content);
-    EventUtils.sendString(URLs[0], content);
-    await TestUtils.waitForCondition(
-      () =>
-        syncedTabs.fullyUpdated &&
-        syncedTabs.tabLists.length === 1 &&
-        Promise.all(
-          Array.from(syncedTabs.tabLists).map(tabList => tabList.updateComplete)
-        ),
-      "Synced Tabs component is done updating."
-    );
-    await TestUtils.waitForCondition(
-      () =>
-        syncedTabs.tabLists[0].rowEls.length === 1 &&
-        syncedTabs.controller.searchQuery,
-      "Expected search results are not shown yet."
-    );
-
-    info("Click a search result tab");
-    EventUtils.synthesizeMouseAtCenter(
-      syncedTabs.tabLists[0].rowEls[0].mainEl,
-      {},
-      content
-    );
-
-    Assert.equal(
-      1,
-      Glean.firefoxview.cumulativeSearches.testGetValue().syncedtabs.sum
-    );
-  });
-
-  cleanUp();
-  await tearDown(sandbox);
 });

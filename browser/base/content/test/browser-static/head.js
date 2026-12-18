@@ -28,7 +28,6 @@ const kESModuleList = new Set([
   /toolkit\/content\/global\/certviewer\/components\/.*\.js$/,
   /toolkit\/content\/global\/certviewer\/.*\.js$/,
   /toolkit\/content\/global\/ml\/transformers.*\.js$/,
-  /chrome\/pdfjs\/content\/web\/.*\.js$/,
 ]);
 
 /**

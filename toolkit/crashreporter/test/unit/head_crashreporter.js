@@ -305,7 +305,7 @@ async function do_backgroundtask_crash(
   callback,
   canReturnZero
 ) {
-  Assert.ok(AppConstants.MOZ_BACKGROUNDTASKS);
+  Assert.ok(false);
 
   // Get full path to application (not xpcshell)
   let bin = Services.dirsvc.get("GreBinD", Ci.nsIFile);

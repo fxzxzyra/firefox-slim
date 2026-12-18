@@ -19,9 +19,6 @@ const toolsNameMap = {
   viewGenaiPageAssistSidebar: "aipageassist",
   viewHistorySidebar: "history",
   viewTabsSidebar: "syncedtabs",
-#ifdef MOZ_PASSWORD_MANAGER
-  viewCPMSidebar: "passwords",
-#endif
 
   viewResourceMonitorSidebar: "resourcemonitor",
 };
@@ -107,14 +104,10 @@ var SidebarController = {
     );
     Object.defineProperty(sidebar, "visible", {
       get: () =>
-        sidebar._prefVisible && !(config.hideInAIWindow && this.isAIWindow()),
+        sidebar._prefVisible,
       configurable: true,
     });
     this.promiseInitialized.then(() => sidebar._updateMenus?.());
-  },
-
-  isAIWindow() {
-    return AppConstants.MOZ_ML && this.AIWindow.isAIWindowActive(window);
   },
 
   get sidebars() {
@@ -149,29 +142,7 @@ var SidebarController = {
           recordSidebarVersion: true,
         }),
       ],
-      ...(AppConstants.MOZ_SERVICES_SYNC
-        ? [
-            [
-              "viewTabsSidebar",
-              this.makeSidebar({
-                name: "syncedtabs",
-                elementId: "sidebar-switcher-tabs",
-                url: this.sidebarRevampEnabled
-                  ? "chrome://browser/content/sidebar/sidebar-syncedtabs.html"
-                  : "chrome://browser/content/syncedtabs/sidebar.html",
-                menuId: "menu_tabsSidebar",
-                classAttribute: "sync-ui-item",
-                menuL10nId: "menu-view-synced-tabs-sidebar",
-                revampL10nId: "sidebar-menu-synced-tabs-label",
-                iconUrl: "chrome://browser/skin/synced-tabs.svg",
-                contextMenuId: this.sidebarRevampEnabled
-                  ? "sidebar-synced-tabs-context-menu"
-                  : undefined,
-                gleanClickEvent: Glean.sidebar.syncedTabsIconClick,
-              }),
-            ],
-          ]
-        : []),
+      ...([]),
       [
         "viewBookmarksSidebar",
         this.makeSidebar({
@@ -197,61 +168,8 @@ var SidebarController = {
       ],
     ]);
 
-    if (AppConstants.MOZ_ML) {
-      this.registerPrefSidebar(
-        "browser.ml.chat.enabled",
-        "viewGenaiChatSidebar",
-        {
-          name: "aichat",
-          elementId: "sidebar-switcher-genai-chat",
-          url: "chrome://browser/content/genai/chat.html",
-          keyId: "viewGenaiChatSidebarKb",
-          menuId: "menu_genaiChatSidebar",
-          menuL10nId: "menu-view-genai-chat",
-          // Bug 1900915 to expose as conditional tool
-          revampL10nId: "sidebar-menu-genai-chat-label",
-          iconUrl: "chrome://global/skin/icons/highlights.svg",
-          gleanClickEvent: Glean.sidebar.chatbotIconClick,
-          toolContextMenuId: "aichat",
-          hasCustomHeader: true,
-          permissions: true,
-          hideInAIWindow: true,
-        }
-      );
 
-      this.registerPrefSidebar(
-        "browser.ml.pageAssist.enabled",
-        "viewGenaiPageAssistSidebar",
-        {
-          name: "aipageassist",
-          elementId: "sidebar-switcher-genai-page-assist",
-          url: "chrome://browser/content/genai/pageAssist.html",
-          menuId: "menu_genaiPageAssistSidebar",
-          menuL10nId: "menu-view-genai-page-assist",
-          revampL10nId: "sidebar-menu-genai-page-assist-label",
-          iconUrl: "chrome://browser/skin/reader-mode.svg",
-        }
-      );
-    }
 
-#ifdef MOZ_PASSWORD_MANAGER
-    this.registerPrefSidebar(
-      "browser.contextual-password-manager.enabled",
-      "viewCPMSidebar",
-      {
-        name: "passwords",
-        elementId: "sidebar-switcher-megalist",
-        url: "chrome://global/content/megalist/megalist.html",
-        menuId: "menu_megalistSidebar",
-        menuL10nId: "menu-view-contextual-password-manager",
-        revampL10nId: "sidebar-menu-contextual-password-manager-label",
-        iconUrl: "chrome://browser/skin/login.svg",
-        gleanEvent: Glean.contextualManager.sidebarToggle,
-        gleanClickEvent: Glean.sidebar.passwordsIconClick,
-        recordSidebarVersion: true,
-      }
-    );
-#endif
 
 
     this.registerPrefSidebar(
@@ -1094,13 +1012,6 @@ var SidebarController = {
 
       // Ensure CPM isn't shown.
       this.lastOpenedId = this.DEFAULT_SIDEBAR_ID;
-#ifdef MOZ_PASSWORD_MANAGER
-      const cpmMenuItem = document.querySelector("#sidebar-switcher-megalist");
-      // The menu item can get removed or may not be created yet
-      if (cpmMenuItem) {
-        cpmMenuItem.hidden = true;
-      }
-#endif
     }
     if (!this._sidebars.get(this.lastOpenedId)) {
       this.lastOpenedId = this.DEFAULT_SIDEBAR_ID;
@@ -1365,13 +1276,6 @@ var SidebarController = {
 
     if (!this.sidebarRevampEnabled) {
       this.lastOpenedId = this.DEFAULT_SIDEBAR_ID;
-#ifdef MOZ_PASSWORD_MANAGER
-      const cpmMenuItem = document.querySelector("#sidebar-switcher-megalist");
-      // The menu item can get removed or may not be created yet
-      if (cpmMenuItem) {
-        cpmMenuItem.hidden = true;
-      }
-#endif
     }
 
     return this._showAnimated(commandID, triggerNode);
@@ -2880,8 +2784,6 @@ var SidebarController = {
 };
 
 ChromeUtils.defineESModuleGetters(SidebarController, {
-  AIWindow:
-    "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
   SidebarManager:
     "moz-src:///browser/components/sidebar/SidebarManager.sys.mjs",
   SidebarState: "moz-src:///browser/components/sidebar/SidebarState.sys.mjs",

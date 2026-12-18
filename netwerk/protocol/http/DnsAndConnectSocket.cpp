@@ -207,9 +207,6 @@ nsresult DnsAndConnectSocket::SetupDnsFlags(ConnectionEntry* ent) {
     }
   }
 
-  dnsFlags |=
-      nsIDNSService::GetFlagsFromTRRMode(NS_HTTP_TRR_MODE_FROM_FLAGS(mCaps));
-
   // When we get here, we are not resolving using any configured proxy likely
   // because of individual proxy setting on the request or because the host is
   // excluded from proxying.  Hence, force resolution despite global proxy-DNS
@@ -400,16 +397,6 @@ DnsAndConnectSocket::OnLookupComplete(nsICancelable* request, nsIDNSRecord* rec,
       "DnsAndConnectSocket::OnLookupComplete: this=%p mState=%d status %" PRIx32
       ".",
       this, mState, static_cast<uint32_t>(status)));
-
-  if (nsCOMPtr<nsIDNSAddrRecord> addrRecord = do_QueryInterface((rec))) {
-    nsIRequest::TRRMode effectivemode = nsIRequest::TRR_DEFAULT_MODE;
-    addrRecord->GetEffectiveTRRMode(&effectivemode);
-    nsITRRSkipReason::value skipReason = nsITRRSkipReason::TRR_UNSET;
-    addrRecord->GetTrrSkipReason(&skipReason);
-    if (mTransaction) {
-      mTransaction->SetTRRInfo(effectivemode, skipReason);
-    }
-  }
 
   MOZ_DIAGNOSTIC_ASSERT(request);
   RefPtr<DnsAndConnectSocket> deleteProtector(this);
@@ -1078,42 +1065,19 @@ nsresult DnsAndConnectSocket::TransportSetup::CheckConnectedResult(
     return NS_OK;
   }
 
-  bool retry = false;
-  if (ToggleIpFamilyFlagsIfRetryEnabled()) {
-    retry = true;
-  } else if (!(mDnsFlags & nsIDNSService::RESOLVE_DISABLE_TRR)) {
-    bool trrEnabled;
-    mDNSRecord->IsTRR(&trrEnabled);
-    if (trrEnabled) {
-      nsIRequest::TRRMode trrMode = nsIRequest::TRR_DEFAULT_MODE;
-      mDNSRecord->GetEffectiveTRRMode(&trrMode);
-      // If current trr mode is trr only, we should not retry.
-      if (trrMode != nsIRequest::TRR_ONLY_MODE) {
-        // Drop state to closed.  This will trigger a new round of
-        // DNS resolving. Bypass the cache this time since the
-        // cached data came from TRR and failed already!
-        LOG(("  failed to connect with TRR enabled, try w/o\n"));
-        mDnsFlags |= nsIDNSService::RESOLVE_DISABLE_TRR |
-                     nsIDNSService::RESOLVE_BYPASS_CACHE |
-                     nsIDNSService::RESOLVE_REFRESH_CACHE;
-        retry = true;
-      }
-    }
+  if (!ToggleIpFamilyFlagsIfRetryEnabled()) {
+    return NS_OK;
   }
 
-  if (retry) {
-    LOG(("  retry DNS, mDnsFlags=%u", mDnsFlags));
+  LOG(("  retry DNS, mDnsFlags=%u", mDnsFlags));
+  CloseAll();
+  mState = TransportSetup::TransportSetupState::RETRY_RESOLVING;
+  nsresult rv = ResolveHost(dnsAndSock);
+  if (NS_FAILED(rv)) {
     CloseAll();
-    mState = TransportSetup::TransportSetupState::RETRY_RESOLVING;
-    nsresult rv = ResolveHost(dnsAndSock);
-    if (NS_FAILED(rv)) {
-      CloseAll();
-      mState = TransportSetup::TransportSetupState::DONE;
-    }
-    return rv;
+    mState = TransportSetup::TransportSetupState::DONE;
   }
-
-  return NS_OK;
+  return rv;
 }
 
 nsresult DnsAndConnectSocket::TransportSetup::SetupConn(
@@ -1260,9 +1224,6 @@ nsresult DnsAndConnectSocket::TransportSetup::SetupStreams(
     tmpFlags = nsISocketTransport::BYPASS_CACHE;
   }
 
-  tmpFlags |= nsISocketTransport::GetFlagsFromTRRMode(
-      NS_HTTP_TRR_MODE_FROM_FLAGS(dnsAndSock->mCaps));
-
   if (dnsAndSock->mCaps & NS_HTTP_LOAD_ANONYMOUS) {
     tmpFlags |= nsISocketTransport::ANONYMOUS_CONNECT;
   }
@@ -1279,7 +1240,6 @@ nsresult DnsAndConnectSocket::TransportSetup::SetupStreams(
   }
 
   (void)socketTransport->SetOriginAttributes(ci->GetOriginAttributes());
-  (void)socketTransport->SetIsTRRConnection(ci->GetIsTrrServiceChannel());
 
   if (dnsAndSock->mCaps & NS_HTTP_DISALLOW_ECH) {
     tmpFlags |= nsISocketTransport::DONT_TRY_ECH;
@@ -1410,7 +1370,7 @@ nsresult DnsAndConnectSocket::TransportSetup::ResolveHost(
   do {
     rv = dns->AsyncResolveNative(
         mHost, nsIDNSService::RESOLVE_TYPE_DEFAULT,
-        mDnsFlags | nsIDNSService::RESOLVE_WANT_RECORD_ON_ERROR, nullptr,
+        mDnsFlags | nsIDNSService::RESOLVE_WANT_RECORD_ON_ERROR, -1,
         dnsAndSock, gSocketTransportService,
         dnsAndSock->mConnInfo->GetOriginAttributes(),
         getter_AddRefs(mDNSRequest));

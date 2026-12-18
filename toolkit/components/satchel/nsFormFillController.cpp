@@ -49,7 +49,6 @@ using mozilla::LogLevel;
 
 static mozilla::LazyLogModule sLogger("satchel");
 
-#ifndef MOZ_PASSWORD_MANAGER
 static bool IsWebAuthnInput(Element* aElement) {
   auto* input = HTMLInputElement::FromNodeOrNull(aElement);
   if (!input) {
@@ -59,7 +58,6 @@ static bool IsWebAuthnInput(Element* aElement) {
   input->GetAutocompleteInfo(info);
   return !info.IsNull() && info.Value().mCredentialType.EqualsLiteral("webauthn");
 }
-#endif
 
 NS_IMPL_CYCLE_COLLECTION(nsFormFillController, mController, mFocusedPopup,
                          mLastListener, mFocusListeners, mFocusPendingPromise)
@@ -83,8 +81,7 @@ nsFormFillController::nsFormFillController()
       mRestartAfterAttributeChangeTask(nullptr),
       mListNode(nullptr),
       // The amount of time a context menu event suppresses showing a
-      // popup from a focus event in ms. This matches the threshold in
-      // toolkit/components/passwordmgr/LoginManagerChild.sys.mjs.
+      // popup from a focus event in ms.
       mFocusAfterRightClickThreshold(400),
       mTimeout(50),
       mMinResultsForPopup(1),
@@ -266,7 +263,7 @@ nsFormFillController::MarkAsAutoCompletableField(Element* aElement) {
     if (!mControlledElement) {
       MaybeStartControllingInput(aElement);
     } else {
-      // See `MarkAsLoginManagerField` for why this is needed.
+      // Discard cached results when the focused input becomes autocompletable.
       nsCOMPtr<nsIAutoCompleteController> controller = mController;
       controller->ResetInternalState();
     }
@@ -902,9 +899,7 @@ nsresult nsFormFillController::HandleFocus(Element* aElement) {
   // If we have not seen a right click yet, just show the popup.
   if (mControlledElement) {
     if (HasBeenTypePassword(mControlledElement)
-#ifndef MOZ_PASSWORD_MANAGER
         || IsWebAuthnInput(mControlledElement)
-#endif
     ) {
       if (mLastRightClickTimeStamp.IsNull()) {
         mPasswordPopupAutomaticallyOpened = true;
@@ -1018,7 +1013,6 @@ nsresult nsFormFillController::KeyDown(Event* aEvent) {
       break;
     }
     case KeyboardEvent_Binding::DOM_VK_DELETE:
-#ifndef XP_MACOSX
     {
       nsCOMPtr<nsIAutoCompleteController> controller = mController;
       controller->HandleDelete(&cancel);
@@ -1029,18 +1023,6 @@ nsresult nsFormFillController::KeyDown(Event* aEvent) {
       controller->HandleText(&unused);
       break;
     }
-#else
-    case KeyboardEvent_Binding::DOM_VK_BACK_SPACE: {
-      if (keyEvent->ShiftKey()) {
-        nsCOMPtr<nsIAutoCompleteController> controller = mController;
-        controller->HandleDelete(&cancel);
-      } else {
-        nsCOMPtr<nsIAutoCompleteController> controller = mController;
-        controller->HandleText(&unused);
-      }
-      break;
-    }
-#endif
     case KeyboardEvent_Binding::DOM_VK_PAGE_UP:
     case KeyboardEvent_Binding::DOM_VK_PAGE_DOWN: {
       if (keyEvent->CtrlKey() || keyEvent->AltKey() || keyEvent->MetaKey()) {

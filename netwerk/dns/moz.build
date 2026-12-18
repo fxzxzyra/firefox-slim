@@ -6,7 +6,6 @@ with Files("**"):
     BUG_COMPONENT = ("Core", "Networking: DNS")
 
 XPIDL_SOURCES += [
-    "nsIDNSAdditionalInfo.idl",
     "nsIDNSByTypeRecord.idl",
     "nsIDNSListener.idl",
     "nsIDNSRecord.idl",
@@ -14,7 +13,6 @@ XPIDL_SOURCES += [
     "nsIEffectiveTLDService.idl",
     "nsIIDNService.idl",
     "nsINativeDNSResolverOverride.idl",
-    "nsITRRSkipReason.idl",
     "nsPIDNSService.idl",
 ]
 
@@ -38,39 +36,24 @@ EXPORTS.mozilla.net += [
     "DNSServiceBase.h",
     "HTTPSSVC.h",
     "IDNBlocklistUtils.h",
-    "TRRService.h",
-    "TRRServiceBase.h",
 ]
 
 SOURCES += [
-    "GetAddrInfo.cpp",  # Undefines UNICODE
+    "GetAddrInfo.cpp",
     "nsEffectiveTLDService.cpp",  # Excluded from UNIFIED_SOURCES due to special build flags.
 ]
 
-if CONFIG["MOZ_WIDGET_TOOLKIT"] == "windows":
-    SOURCES += ["PlatformDNSWin.cpp"]
-elif CONFIG["OS_TARGET"] == "Linux":
-    SOURCES += ["PlatformDNSUnix.cpp"]
-    OS_LIBS += ["resolv"]
-elif CONFIG["OS_TARGET"] == "FreeBSD":
-    SOURCES += ["PlatformDNSUnix.cpp"]
-elif CONFIG["MOZ_WIDGET_TOOLKIT"] == "cocoa":
-    SOURCES += ["PlatformDNSMac.cpp"]
-elif CONFIG["MOZ_WIDGET_TOOLKIT"] == "android":
-    SOURCES += ["PlatformDNSAndroid.cpp"]
-else:
-    DEFINES["MOZ_NO_HTTPS_IMPL"] = 1
+SOURCES += ["PlatformDNSUnix.cpp"]
+OS_LIBS += ["resolv"]
 
 UNIFIED_SOURCES += [
     "ChildDNSService.cpp",
     "DNS.cpp",
-    "DNSAdditionalInfo.cpp",
     "DNSListenerProxy.cpp",
     "DNSPacket.cpp",
     "DNSRequestChild.cpp",
     "DNSRequestParent.cpp",
     "DNSServiceBase.cpp",
-    "DNSUtils.cpp",
     "HostRecordQueue.cpp",
     "HTTPSSVC.cpp",
     "IDNBlocklistUtils.cpp",
@@ -78,10 +61,6 @@ UNIFIED_SOURCES += [
     "nsHostRecord.cpp",
     "nsHostResolver.cpp",
     "nsIDNService.cpp",
-    "TRR.cpp",
-    "TRRQuery.cpp",
-    "TRRService.cpp",
-    "TRRServiceBase.cpp",
 ]
 
 IPDL_SOURCES = [
@@ -118,15 +97,11 @@ LICENSED_UNDER += [
 ]
 
 SOURCE_HEADERS += [
-    "DNSAdditionalInfo.h",
     "DNSLogging.h",
-    "DNSUtils.h",
     "GetAddrInfo.h",
     "HostRecordQueue.h",
     "nsDNSService2.h",
     "nsHostRecord.h",
     "nsHostResolver.h",
     "nsIDNService.h",
-    "TRR.h",
-    "TRRQuery.h",
 ]

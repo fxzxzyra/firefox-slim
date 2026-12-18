@@ -10,9 +10,6 @@
 #include "nsComponentManagerUtils.h"
 #include "nsServiceManagerUtils.h"
 
-#ifdef MOZ_WIDGET_ANDROID
-#  include "AndroidLocationProvider.h"
-#endif
 
 #ifdef MOZ_ENABLE_DBUS
 #  include "GeoclueLocationProvider.h"
@@ -20,13 +17,7 @@
 #  include "mozilla/WidgetUtilsGtk.h"
 #endif
 
-#ifdef MOZ_WIDGET_COCOA
-#  include "CoreLocationLocationProvider.h"
-#endif
 
-#ifdef XP_WIN
-#  include "WindowsLocationProvider.h"
-#endif
 
 // XXX(krosylight): We should stop directly involving child process and
 // Geolocation API here. See also bug 2037074.
@@ -76,11 +67,7 @@ nsresult GeolocationService::Init(bool aIsOverride) {
 
   obs->AddObserver(this, "xpcom-shutdown", false);
 
-#ifdef MOZ_WIDGET_ANDROID
-  mProvider = new AndroidLocationProvider();
-#endif
 
-#ifdef MOZ_WIDGET_GTK
 #  ifdef MOZ_ENABLE_DBUS
   if (!mProvider && widget::ShouldUsePortal(widget::PortalKind::Location)) {
     mProvider = new PortalLocationProvider();
@@ -107,19 +94,8 @@ nsresult GeolocationService::Init(bool aIsOverride) {
     }
   }
 #  endif
-#endif
 
-#ifdef MOZ_WIDGET_COCOA
-  if (Preferences::GetBool("geo.provider.use_corelocation", true)) {
-    mProvider = new CoreLocationLocationProvider();
-  }
-#endif
 
-#ifdef XP_WIN
-  if (Preferences::GetBool("geo.provider.ms-windows-location", false)) {
-    mProvider = new WindowsLocationProvider();
-  }
-#endif
 
   if (Preferences::GetBool("geo.provider.use_mls", false)) {
     mProvider = do_CreateInstance("@mozilla.org/geolocation/mls-provider;1");

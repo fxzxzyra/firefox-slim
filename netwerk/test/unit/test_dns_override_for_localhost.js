@@ -55,7 +55,7 @@ DOMAINS.forEach(domain => {
       domain,
       Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
       0,
-      null,
+      -1,
       listener1,
       mainThread,
       defaultOriginAttributes
@@ -78,7 +78,7 @@ DOMAINS.forEach(domain => {
       domain,
       Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
       0,
-      null,
+      -1,
       listener2,
       mainThread,
       defaultOriginAttributes
@@ -92,7 +92,7 @@ DOMAINS.forEach(domain => {
     Services.prefs.clearUserPref(
       "network.proxy.testing_localhost_is_secure_when_hijacked"
     );
-    Services.dns.clearCache(false);
+    Services.dns.clearCache();
     override.clearOverrides();
   });
 });

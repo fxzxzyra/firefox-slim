@@ -6,9 +6,6 @@ const { FirstStartup } = ChromeUtils.importESModule(
 const { updateAppInfo } = ChromeUtils.importESModule(
   "resource://testing-common/AppInfo.sys.mjs"
 );
-const { sinon } = ChromeUtils.importESModule(
-  "resource://testing-common/Sinon.sys.mjs"
-);
 
 const PREF_CATEGORY_TASKS = "first-startup.category-tasks-enabled";
 const CATEGORY_NAME = "first-startup-new-profile";
@@ -25,16 +22,10 @@ add_setup(function test_setup() {
 
 /**
  * Test that category tasks registered with the first-startup-new-profile
- * category are invoked during FirstStartup initialization, and that they run
- * after Normandy initialization completes. Verifies that the
+ * category are invoked during FirstStartup initialization. Verifies that the
  * categoryTasksTime Glean metric is recorded.
  */
-add_task(async function test_categoryTasks_called_after_normandy() {
-  if (!AppConstants.MOZ_NORMANDY) {
-    info("Skipping test - MOZ_NORMANDY not enabled");
-    return;
-  }
-
+add_task(async function test_categoryTasks_called() {
   updateAppInfo();
   Services.prefs.setBoolPref(PREF_CATEGORY_TASKS, true);
   FirstStartup.resetForTesting();
@@ -49,30 +40,9 @@ add_task(async function test_categoryTasks_called_after_normandy() {
   );
   await catManUpdated;
 
-  const { Normandy } = ChromeUtils.importESModule(
-    "resource://normandy/Normandy.sys.mjs"
-  );
-  let sandbox = sinon.createSandbox();
-  let normandyInitComplete = false;
-  let originalInit = Normandy.init.bind(Normandy);
-
-  sandbox.stub(Normandy, "init").callsFake(function (...args) {
-    return originalInit(...args).finally(() => {
-      normandyInitComplete = true;
-    });
-  });
-
   let categoryTaskCalled = false;
   let categoryTaskPromise = TestUtils.topicObserved(CATEGORY_TASK_TOPIC).then(
     ([_subj, data]) => {
-      Assert.ok(
-        Normandy.init.calledOnce,
-        "Normandy.init should have been called"
-      );
-      Assert.ok(
-        normandyInitComplete,
-        "Normandy init should be complete before category task starts"
-      );
       categoryTaskCalled = true;
       return data;
     }
@@ -86,7 +56,6 @@ add_task(async function test_categoryTasks_called_after_normandy() {
         Glean.firstStartup.statusCode.testGetValue(),
         FirstStartup.SUCCESS
       );
-      Assert.greater(Glean.firstStartup.normandyInitTime.testGetValue(), 0);
       Assert.greater(
         Glean.firstStartup.categoryTasksTime.testGetValue(),
         0,
@@ -107,7 +76,6 @@ add_task(async function test_categoryTasks_called_after_normandy() {
   );
   Assert.ok(categoryTaskCalled, "Category task was invoked");
 
-  sandbox.restore();
   Services.catMan.deleteCategoryEntry(CATEGORY_NAME, TEST_MODULE, false);
   Services.prefs.clearUserPref(PREF_CATEGORY_TASKS);
 });
@@ -117,11 +85,6 @@ add_task(async function test_categoryTasks_called_after_normandy() {
  * disabled, even when tasks are registered with the category.
  */
 add_task(async function test_categoryTasks_disabled_by_pref() {
-  if (!AppConstants.MOZ_NORMANDY) {
-    info("Skipping test - MOZ_NORMANDY not enabled");
-    return;
-  }
-
   updateAppInfo();
   Services.prefs.setBoolPref(PREF_CATEGORY_TASKS, false);
   FirstStartup.resetForTesting();

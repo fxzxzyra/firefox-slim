@@ -1472,13 +1472,3 @@ nsNSSCertificateDB::GetAndroidCertificateFromAlias(
   return NS_OK;
 #endif  // MOZ_WIDGET_ANDROID
 }
-
-#ifndef MOZ_PDFJS
-NS_IMETHODIMP
-nsNSSCertificateDB::AsyncVerifyPKCS7Object(
-    const nsTArray<uint8_t>& pkcs7, const nsTArray<nsTArray<uint8_t>>& data,
-    nsIX509CertDB::PDFSignatureAlgorithm signatureType, JSContext* aCx,
-    mozilla::dom::Promise** aPromise) {
-  return NS_ERROR_NOT_IMPLEMENTED;
-}
-#endif

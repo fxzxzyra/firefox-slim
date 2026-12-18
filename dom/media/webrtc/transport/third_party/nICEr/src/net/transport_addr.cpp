@@ -35,14 +35,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <memory.h>
 #include <sys/types.h>
 #include <errno.h>
-#ifdef WIN32
-#include <winsock2.h>
-#else
 #include <unistd.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
-#endif
 #include <assert.h>
 #include "nr_api.h"
 #include "util.h"

@@ -72,31 +72,11 @@ function collectPanesAndSubcategories(doc, srdEnabled) {
   return pairs;
 }
 
-add_setup(async function setup() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["identity.fxaccounts.account.device.name", ""]],
-  });
-});
-
 add_task(async function test_newSubPaneDestinations() {
   const legacyPanePrivacy = "panePrivacy";
-  const legacyDoHSubcategory = "doh";
   const legacyETPSubcategory = "trackingprotection";
-  let expected = { category: "privacy", subcategory: "dnsOverHttps" };
-  let actual = resolveLegacyCategory(legacyPanePrivacy, legacyDoHSubcategory);
-  Assert.equal(
-    actual.category,
-    expected.category,
-    `panePrivacy should be mapped to ${expected.category}`
-  );
-  Assert.equal(
-    actual.subcategory,
-    expected.subcategory,
-    `doh should be mapped to ${expected.subcategory}`
-  );
-
-  expected = { category: "privacy", subcategory: "etpStatus" };
-  actual = resolveLegacyCategory(legacyPanePrivacy, legacyETPSubcategory);
+  let expected = { category: "privacy", subcategory: "etpStatus" };
+  let actual = resolveLegacyCategory(legacyPanePrivacy, legacyETPSubcategory);
   Assert.equal(
     actual.category,
     expected.category,
@@ -108,13 +88,13 @@ add_task(async function test_newSubPaneDestinations() {
     `trackingprotection should be mapped to ${expected.subcategory}`
   );
 
-  expected = { category: "sync", subcategory: null };
+  expected = { category: "general", subcategory: null };
   actual = resolveLegacyCategory("general");
 
   Assert.equal(
     actual.category,
     expected.category,
-    "general category should be mapped to sync"
+    "general category should remain general"
   );
   Assert.equal(
     actual.subcategory,
@@ -136,13 +116,13 @@ add_task(async function test_unchangedPanes() {
     "An empty subcategory should return a null subcategory"
   );
 
-  expected = { category: "sync", subcategory: null };
-  actual = resolveLegacyCategory("sync");
+  expected = { category: "search", subcategory: null };
+  actual = resolveLegacyCategory("search");
 
   Assert.equal(
     actual.category,
     expected.category,
-    "sync category should be unchanged"
+    "search category should be unchanged"
   );
   Assert.equal(
     actual.subcategory,
@@ -196,60 +176,21 @@ add_task(async function test_paneSearch_normalization() {
 /**
  * Assert that legacy names that have mapping entries route to the right pane.
  * Where the destination group has a data-subcategory attribute, we
- * also wait for it to render. For feature-gated groups (ipprotection/vpn) we
- * only assert the hash.
+ * also wait for it to render.
  */
 add_task(async function test_legacy_name_routing_and_subcategory_attr() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.newtabpage.activity-stream.feeds.system.topstories", true]],
-  });
-
   // [arg, expectedHash, expectedPane, expectedSubcategory | null]
   // null subcategory = feature-gated group; only assert hash and pane.
   for (let [arg, expectedHash, expectedPane, expectedSubcategory] of [
     ["general-layout", "#tabsBrowsing", "paneTabsBrowsing", "layout"],
-    ["home-homeOverride", "#home", "paneHome", "homeOverride"],
-    ["home-newtabOverride", "#home", "paneHome", "newtabOverride"],
-    ["home-contents", "#home", "paneHome", "contents"],
-    ["home-web-search", "#home", "paneHome", "web-search"],
-    ["home-weather", "#home", "paneHome", "weather"],
-    ["home-topsites", "#home", "paneHome", "topsites"],
-    ["home-topstories", "#home", "paneHome", "topstories"],
-    ["home-support-firefox", "#home", "paneHome", "support-firefox"],
-    ["home-highlights", "#home", "paneHome", "highlights"],
+
     ["privacy-trackingprotection", "#privacy", "panePrivacy", "etpStatus"],
-    ["privacy-doh", "#privacy", "panePrivacy", "dnsOverHttps"],
+
     ["privacy-sitedata", "#privacy", "panePrivacy", "sitedata"],
-    ["privacy-vpn", "#privacy", "panePrivacy", null],
-    ["privacy-vpnsiterules", "#vpnSiteRules", "paneVpnSiteRules", null],
-    ["privacy-logins", "#passwordsAutofill", "panePasswordsAutofill", "logins"],
+
     ["privacy-permissions", "#permissionsData", "panePermissionsData", null],
     ["search-firefoxSuggest", "#search", "paneSearch", "locationBar"],
-    [
-      "privacy-payment-methods-autofill",
-      "#passwordsAutofill",
-      "panePasswordsAutofill",
-      "payment-methods-autofill",
-    ],
-    [
-      "privacy-credit-card-autofill",
-      "#passwordsAutofill",
-      "panePasswordsAutofill",
-      "credit-card-autofill",
-    ],
-    [
-      "privacy-addresses-autofill",
-      "#passwordsAutofill",
-      "panePasswordsAutofill",
-      "addresses-autofill",
-    ],
-    [
-      "privacy-address-autofill",
-      "#passwordsAutofill",
-      "panePasswordsAutofill",
-      "address-autofill",
-    ],
-    ["privacy-logins", "#passwordsAutofill", "panePasswordsAutofill", "logins"],
+
   ]) {
     let friendlyCategoryName = getFriendlyPaneName(expectedPane);
     let loaded = TestUtils.topicObserved(`${friendlyCategoryName}-pane-loaded`);

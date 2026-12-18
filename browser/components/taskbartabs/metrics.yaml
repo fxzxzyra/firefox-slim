@@ -97,10 +97,6 @@ web_app:
           Error message from the cleanup process, i.e. deleting the shortcut
           and icon, or 'Success' if it succeeds.
         type: string
-      result:
-        description: >
-          Error message from the unpinning process, or 'Success' if it succeeds.
-        type: string
     bugs:
       - https://bugzilla.mozilla.org/1966476
       - https://bugzilla.mozilla.org/1990892

@@ -42,10 +42,6 @@
 #define __SANITIZE_ADDRESS__
 #endif
 
-#ifdef _WIN32
-#include <winsock2.h>
-#include <windows.h>
-#endif
 
 #include "event2/event-config.h"
 
@@ -55,14 +51,12 @@
 #include <sys/time.h>
 #endif
 #include <sys/queue.h>
-#ifndef _WIN32
 #include <sys/socket.h>
 #include <sys/wait.h>
 #include <signal.h>
 #include <unistd.h>
 #include <netdb.h>
 #include <netinet/in.h>
-#endif
 #include <fcntl.h>
 #include <signal.h>
 #include <stdlib.h>
@@ -90,9 +84,6 @@
 #include "bufferevent-internal.h"
 #include "evthread-internal.h"
 #include "util-internal.h"
-#ifdef _WIN32
-#include "iocp-internal.h"
-#endif
 
 #include "regress.h"
 #include "regress_testutils.h"
@@ -745,14 +736,6 @@ test_bufferevent_connect(void *arg)
 		be_flags |= BEV_OPT_THREADSAFE;
 	}
 	bufferevent_connect_test_flags = be_flags;
-#ifdef _WIN32
-	if (!strcmp((char*)data->setup_data, "unset_connectex")) {
-		struct win32_extension_fns *ext =
-		    (struct win32_extension_fns *)
-		    event_get_win32_extension_fns_();
-		ext->ConnectEx = NULL;
-	}
-#endif
 
 	memset(&localhost, 0, sizeof(localhost));
 

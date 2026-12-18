@@ -8,9 +8,6 @@
 #include "base/process.h"
 #include "mozilla/Mutex.h"
 
-#if defined(XP_WIN)
-#  include "mozilla/UniquePtrExtensions.h"
-#endif
 #if !defined(XP_WIN) && !defined(XP_NETBSD) && !defined(XP_OPENBSD)
 #  include <pthread.h>
 #  include "mozilla/ipc/SharedMemoryMapping.h"
@@ -34,9 +31,7 @@ struct ParamTraits;
 // preferred to making bare calls to CrossProcessMutex.Lock and Unlock.
 //
 namespace mozilla {
-#if defined(XP_WIN)
-typedef mozilla::UniqueFileHandle CrossProcessMutexHandle;
-#elif !defined(XP_NETBSD) && !defined(XP_OPENBSD)
+#if !defined(XP_NETBSD) && !defined(XP_OPENBSD)
 typedef mozilla::ipc::MutableSharedMemoryHandle CrossProcessMutexHandle;
 #else
 // Stub for other platforms. We can't use uintptr_t here since different
@@ -103,9 +98,7 @@ class CrossProcessMutex {
   CrossProcessMutex& operator=(const CrossProcessMutex&);
   // NOLINTEND(modernize-use-equals-delete)
 
-#if defined(XP_WIN)
-  HANDLE mMutex;
-#elif !defined(XP_NETBSD) && !defined(XP_OPENBSD)
+#if !defined(XP_NETBSD) && !defined(XP_OPENBSD)
   mozilla::ipc::SharedMemoryMappingWithHandle mSharedBuffer;
   pthread_mutex_t* mMutex;
   mozilla::Atomic<int32_t>* mCount;

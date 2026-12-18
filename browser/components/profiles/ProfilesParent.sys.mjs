@@ -7,22 +7,13 @@ import {
   PROFILE_THEMES_MAP,
 } from "resource:///modules/profiles/SelectableProfileService.sys.mjs";
 import { ProfileAge } from "resource://gre/modules/ProfileAge.sys.mjs";
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-#ifdef MOZ_BROWSER_MESSAGING
-  ASRouter: "resource:///modules/asrouter/ASRouter.sys.mjs",
-#endif
-
   BackupService: "moz-src:///browser/components/backup/BackupService.sys.mjs",
   EveryWindow: "resource:///modules/EveryWindow.sys.mjs",
-#ifdef MOZ_FORM_AUTOFILL
-  formAutofillStorage: "resource://autofill/FormAutofillStorage.sys.mjs",
-#endif
 
-  LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
   PlacesDBUtils: "resource://gre/modules/PlacesDBUtils.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
@@ -48,8 +39,6 @@ export class ProfilesParent extends JSWindowActorParent {
     return {
       currentProfile: await currentProfile.toContentSafeObject(),
       isInAutomation: Cu.isInAutomation,
-      hasDesktopShortcut: currentProfile.hasDesktopShortcut(),
-      platform: AppConstants.platform,
       profiles: await Promise.all(profiles.map(p => p.toContentSafeObject())),
       profileCreated: await profileAge.created,
       themes,
@@ -157,20 +146,6 @@ export class ProfilesParent extends JSWindowActorParent {
         SelectableProfileService.currentProfile.name = profileObj.name;
         break;
       }
-      case "Profiles:SetDesktopShortcut": {
-        let profile = SelectableProfileService.currentProfile;
-        let { shouldEnable } = message.data;
-        if (shouldEnable) {
-          await profile.ensureDesktopShortcut();
-          Glean.profilesExisting.shortcut.record({ value: "create" });
-        } else {
-          await profile.removeDesktopShortcut();
-          Glean.profilesExisting.shortcut.record({ value: "delete" });
-        }
-        return {
-          hasDesktopShortcut: profile.hasDesktopShortcut(),
-        };
-      }
       case "Profiles:GetDeleteProfileContent": {
         // Make sure SelectableProfileService is initialized
         await SelectableProfileService.init();
@@ -181,9 +156,7 @@ export class ProfilesParent extends JSWindowActorParent {
         let tabCount = lazy.EveryWindow.readyWindows
           .flatMap(win => win.gBrowser.openTabs.length)
           .reduce((total, current) => total + current);
-        let loginCount = AppConstants.MOZ_PASSWORD_MANAGER
-          ? (await lazy.LoginHelper.getAllUserFacingLogins()).length
-          : 0;
+        let loginCount = 0;
 
         let db = await lazy.PlacesUtils.promiseDBConnection();
         let bookmarksQuery = `SELECT count(*) FROM moz_bookmarks b
@@ -205,24 +178,12 @@ export class ProfilesParent extends JSWindowActorParent {
         let cookieCount = Services.cookies.cookies.length;
         let historyCount = visitCount + cookieCount;
 
-#ifdef MOZ_FORM_AUTOFILL
-        await lazy.formAutofillStorage.initialize();
-        const [addresses, creditCards] = await Promise.all([
-          lazy.formAutofillStorage.addresses.getAll(),
-          lazy.formAutofillStorage.creditCards.getAll(),
-        ]);
-        let autofillCount = addresses.length + creditCards.length;
-#endif
-
         return {
           profile: profileObj,
           windowCount,
           tabCount,
           bookmarkCount,
           historyCount,
-#ifdef MOZ_FORM_AUTOFILL
-          autofillCount,
-#endif
 
           loginCount,
         };
@@ -285,19 +246,6 @@ export class ProfilesParent extends JSWindowActorParent {
         }
         gBrowser.removeTab(this.tab);
         // Send a trigger to ASRouter on new profile creation
-#ifdef MOZ_BROWSER_MESSAGING
-        if (
-          source === "about:newprofile"
-        ) {
-          await lazy.ASRouter.waitForInitialized;
-          const browser = gBrowser.selectedBrowser;
-          await lazy.ASRouter.sendTriggerMessage({
-            browser,
-            id: "selectableProfileCreated",
-          });
-        }
-#endif
-
 
         break;
       }

@@ -462,7 +462,7 @@ void NSSSocketControl::ClientAuthCertificateSelected(
       const_cast<uint8_t*>(certBytes.Elements()),
       static_cast<unsigned int>(certBytes.Length()),
   };
-  // Ensure that osclientcerts will populate its list of certificates and keys.
+  // Ensure that remote PKCS#11 modules refresh their certificates and keys.
   AutoSearchingForClientAuthCertificates _;
   UniqueCERTCertificate cert(CERT_NewTempCertificate(
       CERT_GetDefaultCertDB(), &certItem, nullptr, false, true));

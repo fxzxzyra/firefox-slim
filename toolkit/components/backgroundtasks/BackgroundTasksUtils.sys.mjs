@@ -28,17 +28,7 @@ XPCOMUtils.defineLazyServiceGetter(
 );
 
 ChromeUtils.defineESModuleGetters(lazy, {
-#ifdef MOZ_BROWSER_MESSAGING
-  ASRouter:
-    // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
-    "resource:///modules/asrouter/ASRouter.sys.mjs",
-#endif
 
-#ifdef MOZ_BROWSER_MESSAGING
-  ASRouterDefaultConfig:
-    // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
-    "resource:///modules/asrouter/ASRouterDefaultConfig.sys.mjs",
-#endif
 
 
   ExperimentAPI: "resource://nimbus/ExperimentAPI.sys.mjs",
@@ -355,44 +345,5 @@ export var BackgroundTasksUtils = {
    * @param {object} defaultProfile - snapshot of Firefox Messaging System
    *                                  targeting from default browsing profile.
    */
-#ifdef MOZ_BROWSER_MESSAGING
-  async enableFirefoxMessagingSystem(defaultProfile = {}) {
-    function logArgs(tag, ...args) {
-      lazy.log.debug(`FxMS invoked ${tag}: ${JSON.stringify(args)}`);
-    }
-
-    let { messageHandler, router, createStorage } =
-      lazy.ASRouterDefaultConfig();
-
-    if (!router.initialized) {
-      const storage = await createStorage();
-      await router.init({
-        storage,
-        // Background tasks never send legacy telemetry.
-        sendTelemetry: logArgs.bind(null, "sendTelemetry"),
-        dispatchCFRAction: messageHandler.handleCFRAction.bind(messageHandler),
-        // There's no child process involved in background tasks, so swallow all
-        // of these messages.
-        clearChildMessages: logArgs.bind(null, "clearChildMessages"),
-        clearChildProviders: logArgs.bind(null, "clearChildProviders"),
-        updateAdminState: () => {},
-      });
-    }
-
-    await lazy.ASRouter.waitForInitialized;
-
-    const triggerId = "backgroundTask";
-    await lazy.ASRouter.sendTriggerMessage({
-      browser: null,
-      id: triggerId,
-      context: {
-        defaultProfile,
-      },
-    });
-    lazy.log.info(
-      "Triggered Firefox Messaging System with trigger id 'backgroundTask'"
-    );
-  },
-#endif
 
 };

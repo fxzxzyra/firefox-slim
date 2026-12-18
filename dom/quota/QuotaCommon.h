@@ -1326,9 +1326,6 @@ inline auto AnonymizedOriginString(const nsACString& aOriginString) {
   return result;
 }
 
-#ifdef XP_WIN
-void CacheUseDOSDevicePathSyntaxPrefValue();
-#endif
 
 Result<nsCOMPtr<nsIFile>, nsresult> QM_NewLocalFile(const nsAString& aPath);
 
@@ -1414,7 +1411,7 @@ using ResultType = Variant<QMResult, nsresult, Nothing>;
 void LogError(const nsACString& aExpr, const ResultType& aResult,
               const nsACString& aSourceFilePath, int32_t aSourceFileLine,
               Severity aSeverity)
-#  else
+#else
 void LogError(const nsACString& aExpr, Maybe<nsresult> aMaybeRv,
               const nsACString& aSourceFilePath, int32_t aSourceFileLine,
               Severity aSeverity)
@@ -1455,7 +1452,7 @@ MOZ_COLD MOZ_NEVER_INLINE void HandleError(const char* aExpr, const T& aRv,
         nsDependentCString(aExpr), ResultType(Nothing{}),
         nsDependentCString(aSourceFilePath), aSourceFileLine, aSeverity);
   }
-#  else
+#else
   if constexpr (std::is_same_v<T, nsresult>) {
     mozilla::dom::quota::LogError(nsDependentCString(aExpr), Some(aRv),
                                   nsDependentCString(aSourceFilePath),

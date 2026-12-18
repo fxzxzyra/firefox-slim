@@ -32,7 +32,7 @@ impl CrashHelperClient {
         build_id: *const c_char,
     ) -> Result<CrashHelperClient> {
         let channel = IPCChannel::new()?;
-        let (_listener, server_endpoint, client_endpoint) = channel.deconstruct();
+        let (server_endpoint, client_endpoint) = channel.deconstruct();
         // SAFETY: `program` is guaranteed to point to a valid nul-terminated
         // string by the caller.
         let program = unsafe { CStr::from_ptr(program) };
@@ -55,7 +55,7 @@ impl CrashHelperClient {
             build_id,
         )?;
 
-        let rendezvous = Self::prepare_for_minidump(Some(pid), /* id */ 0).unwrap();
+        let rendezvous = Self::prepare_for_minidump(Some(pid), /* id */ 0);
         client_endpoint.send_message(rendezvous)?;
 
         Ok(CrashHelperClient {

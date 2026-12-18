@@ -77,7 +77,7 @@ add_setup(async function setup() {
 add_task(async function test_fallback_on_dns_failure() {
   Services.fog.testResetFOG();
   Services.obs.notifyObservers(null, "net:cancel-all-connections");
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
   override.addIPOverride("aus5.mozilla.org", "N/A");
   override.addIPOverride("foo.example.com", "127.0.0.1");
 
@@ -97,7 +97,7 @@ add_task(async function test_fallback_on_dns_failure() {
 });
 
 add_task(async function test_dns_xhr() {
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
   override.clearOverrides();
   override.addIPOverride("aus5.mozilla.org", "N/A");
   override.addIPOverride("foo.example.com", "127.0.0.1");
@@ -119,7 +119,7 @@ add_task(async function test_dns_xhr() {
 });
 
 add_task(async function test_dns_service_request() {
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
   override.clearOverrides();
   override.addIPOverride("aus5.mozilla.org", "N/A");
   override.addIPOverride("foo.example.com", "127.0.0.1");
@@ -145,7 +145,7 @@ add_task(async function test_dns_service_request() {
 
 add_task(async function test_fallback_on_tls_failure() {
   Services.obs.notifyObservers(null, "net:cancel-all-connections");
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
   override.clearOverrides();
   override.addIPOverride("aus5.mozilla.org", "127.0.0.1");
@@ -156,7 +156,7 @@ add_task(async function test_fallback_on_tls_failure() {
 
 add_task(async function test_no_fallback_with_content_principal() {
   Services.obs.notifyObservers(null, "net:cancel-all-connections");
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
   let { req } = await openChannelPromise("https://aus5.mozilla.org/stuff", {
     loadingPrincipal: Services.scriptSecurityManager.createContentPrincipal(
@@ -177,7 +177,7 @@ add_task(async function test_no_fallback_with_content_principal() {
 // fallback domain.
 add_task(async function test_no_fallback_for_document_load() {
   Services.obs.notifyObservers(null, "net:cancel-all-connections");
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
   override.clearOverrides();
   override.addIPOverride("aus5.mozilla.org", "N/A");
@@ -193,7 +193,7 @@ add_task(async function test_no_fallback_for_document_load() {
 
 add_task(async function test_fallback_on_connection_failure() {
   Services.obs.notifyObservers(null, "net:cancel-all-connections");
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
   Services.prefs.setIntPref("network.http.connection-timeout", 1);
   override.clearOverrides();

@@ -30,25 +30,6 @@ canvas:
     expires: never
     telemetry_mirror: h#CANVAS_2D_USED
 
-  webgl_accl_failure_id:
-    type: labeled_counter
-    description: >
-      Track the failure IDs that lead us to reject attempting to create an
-      accelerated context. CANVAS_WEBGL_FAILURE_ID reports the overall WebGL
-      status with the attempt to fallback.
-
-      This metric was generated to correspond to the Legacy Telemetry count
-      histogram CANVAS_WEBGL_ACCL_FAILURE_ID.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1272808
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1272808
-    notification_emails:
-      - gfx-telemetry-alerts@mozilla.com
-      - rhunt@mozilla.com
-    expires: never
-    telemetry_mirror: h#CANVAS_WEBGL_ACCL_FAILURE_ID
-
   webgl_failure_id:
     type: labeled_counter
     description: >

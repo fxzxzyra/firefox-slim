@@ -650,31 +650,6 @@ export class NetErrorParent extends EscapablePageParent {
           }
         }
         break;
-      case "Browser:AddTRRExcludedDomain": {
-        let uri = this.browsingContext.currentURI;
-        if (uri instanceof Ci.nsINestedURI) {
-          uri = uri.QueryInterface(Ci.nsINestedURI).innermostURI;
-        }
-        let excludedDomains = Services.prefs.getStringPref(
-          "network.trr.excluded-domains"
-        );
-        excludedDomains += `, ${uri.asciiHost}`;
-        Services.prefs.setStringPref(
-          "network.trr.excluded-domains",
-          excludedDomains
-        );
-        break;
-      }
-      case "OpenTRRPreferences": {
-        let browser = this.browsingContext.top.embedderElement;
-        if (!browser) {
-          break;
-        }
-
-        let win = browser.documentGlobal;
-        win.openPreferences("privacy-doh");
-        break;
-      }
       case "SearchCTA:GetInfo":
         return this.getSearchCTAInfo(message.data.url);
       case "SearchCTA:Search":

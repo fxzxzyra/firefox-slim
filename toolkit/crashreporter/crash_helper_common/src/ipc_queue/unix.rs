@@ -7,7 +7,7 @@ use std::{collections::HashMap, os::fd::BorrowedFd, rc::Rc};
 
 use crate::{
     ignore_eintr, ipc_queue::IPCQueueError, platform::PlatformError, IPCConnector, IPCConnectorKey,
-    IPCEvent, IPCListener,
+    IPCEvent,
 };
 
 pub struct IPCQueue {
@@ -15,19 +15,14 @@ pub struct IPCQueue {
 }
 
 impl IPCQueue {
-    pub fn new(_listener: IPCListener) -> Result<IPCQueue, IPCQueueError> {
+    pub fn new() -> IPCQueue {
         let connectors = HashMap::with_capacity(10);
-        Ok(IPCQueue { connectors })
+        IPCQueue { connectors }
     }
 
-    pub fn add_connector(&mut self, connector: &Rc<IPCConnector>) -> Result<(), IPCQueueError> {
+    pub fn add_connector(&mut self, connector: &Rc<IPCConnector>) {
         let res = self.connectors.insert(connector.key(), connector.clone());
         debug_assert!(res.is_none());
-        Ok(())
-    }
-
-    pub fn add_listener(&self, _listener: &IPCListener) -> Result<(), IPCQueueError> {
-        Ok(())
     }
 
     pub fn wait_for_events(&mut self) -> Result<Vec<IPCEvent>, IPCQueueError> {

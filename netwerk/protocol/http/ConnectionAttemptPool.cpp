@@ -33,7 +33,7 @@ ConnectionAttemptPool::~ConnectionAttemptPool() {
 nsresult ConnectionAttemptPool::StartConnectionEstablishment(
     ConnectionEntry* entry, nsAHttpTransaction* trans, uint32_t caps,
     bool speculative, bool urgentStart, bool allow1918,
-    PendingTransactionInfo* pendingTransInfo, bool retryWithoutTRR) {
+    PendingTransactionInfo* pendingTransInfo) {
   MOZ_ASSERT(OnSocketThread(), "not on socket thread");
   MOZ_ASSERT((speculative && !pendingTransInfo) ||
              (!speculative && pendingTransInfo));
@@ -42,7 +42,7 @@ nsresult ConnectionAttemptPool::StartConnectionEstablishment(
   nsHttpConnectionInfo* ci = trans->ConnectionInfo();
   if (ci->GetHappyEyeballsEnabled()) {
     connAttempt = new HappyEyeballsConnectionAttempt(
-        ci, trans, caps, speculative, urgentStart, retryWithoutTRR);
+        ci, trans, caps, speculative, urgentStart);
   } else {
     connAttempt = new DnsAndConnectSocket(entry->mConnInfo, trans, caps,
                                           speculative, urgentStart);

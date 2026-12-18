@@ -12,12 +12,6 @@
  * `tools/@types/generated/tspaths.json` try running `mach ts paths` first.
  */
 exports.fixed = {
-  "chrome://global/content/ml/NLPUtils.sys.mjs": [
-    "toolkit/components/ml/content/nlp/Utils.sys.mjs",
-  ],
-  "chrome://global/content/ml/Utils.sys.mjs": [
-    "toolkit/components/ml/content/Utils.sys.mjs",
-  ],
   "chrome://mochikit/content/tests/SimpleTest/SimpleTest.js": [
     "testing/mochitest/tests/SimpleTest/SimpleTest.js",
   ],
@@ -31,15 +25,12 @@ exports.fixed = {
   "resource:///modules/ExtensionBrowsingData.sys.mjs": [
     "browser/components/extensions/ExtensionBrowsingData.sys.mjs",
   ],
-  "resource://autofill/FormAutofillPrompter.sys.mjs": [
-    "toolkit/components/formautofill/default/FormAutofillPrompter.sys.mjs",
-  ],
-  "resource://autofill/FormAutofillStorage.sys.mjs": [
-    "toolkit/components/formautofill/default/FormAutofillStorage.sys.mjs",
-  ],
   "resource://devtools/foo.js": undefined,
   "resource://devtools/server/actors/descriptors/webextension.js": [
     "devtools/server/actors/descriptors/webextension.js",
+  ],
+  "resource://gre/modules/EventEmitter.sys.mjs": [
+    "toolkit/modules/EventEmitter.sys.mjs",
   ],
   "resource://gre/modules/CrashManager.sys.mjs": [
     "toolkit/components/crashes/CrashManager.in.sys.mjs",
@@ -51,15 +42,9 @@ exports.fixed = {
   "resource://gre/modules/worker/myModule.js": undefined,
   "resource://gre/modules/workers/Logger.js": undefined,
   "resource://gre/modules/workers/SimpleTest.js": undefined,
-  "resource://passwordmgr/passwordstorage.sys.mjs": [
-    "toolkit/components/passwordmgr/storage-desktop.sys.mjs",
-  ],
   "resource://services-common/utils.sys.mjs": ["services/common/utils.sys.mjs"],
   "resource://services-settings/Utils.sys.mjs": [
     "services/settings/Utils.sys.mjs",
-  ],
-  "resource://services-sync/util.sys.mjs": [
-    "services/sync/modules/util.sys.mjs",
   ],
   "resource://test/es6module.js": ["js/xpconnect/tests/unit/es6module.js"],
   "resource://test/module.sys.mjs": undefined,
@@ -70,9 +55,6 @@ exports.fixed = {
   "resource://testing-common/AppInfo.sys.mjs": [
     "testing/modules/AppInfo.sys.mjs",
   ],
-  "resource://testing-common/AppUiTestDelegate.sys.mjs": [
-    "mobile/shared/modules/test/AppUiTestDelegate.sys.mjs",
-  ],
   "resource://testing-common/Assert.sys.mjs": [
     "testing/modules/Assert.sys.mjs",
   ],
@@ -82,9 +64,6 @@ exports.fixed = {
   ],
   "resource://testing-common/dom/quota/test/modules/Utils.sys.mjs": [
     "dom/quota/test/modules/system/Utils.sys.mjs",
-  ],
-  "resource://testing-common/services/sync/utils.sys.mjs": [
-    "services/sync/modules-testing/utils.sys.mjs",
   ],
   // Map types from node_modules into lit.all.mjs
   "chrome://global/content/vendor/lit.all.mjs": [

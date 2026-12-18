@@ -128,8 +128,6 @@ class HttpBaseChannel : public nsHashPropertyBag,
   NS_IMETHOD SetLoadGroup(nsILoadGroup* aLoadGroup) override;
   NS_IMETHOD GetLoadFlags(nsLoadFlags* aLoadFlags) override;
   NS_IMETHOD SetLoadFlags(nsLoadFlags aLoadFlags) override;
-  NS_IMETHOD GetTRRMode(nsIRequest::TRRMode* aTRRMode) override;
-  NS_IMETHOD SetTRRMode(nsIRequest::TRRMode aTRRMode) override;
   NS_IMETHOD SetDocshellUserAgentOverride();
 
   // nsIChannel
@@ -281,14 +279,6 @@ class HttpBaseChannel : public nsHashPropertyBag,
   NS_IMETHOD GetProxyDNSStrategy(
       nsIHttpChannelInternal::ProxyDNSStrategy* aStrategy) override;
 
-  NS_IMETHOD GetIsTRRServiceChannel(bool* aTRR) override;
-  NS_IMETHOD SetIsTRRServiceChannel(bool aTRR) override;
-  NS_IMETHOD GetIsResolvedByTRR(bool* aResolvedByTRR) override;
-  NS_IMETHOD GetEffectiveTRRMode(
-      nsIRequest::TRRMode* aEffectiveTRRMode) override;
-  NS_IMETHOD GetTrrSkipReason(nsITRRSkipReason::value* aTrrSkipReason) override;
-  NS_IMETHOD GetIsOCSP(bool* value) override;
-  NS_IMETHOD SetIsOCSP(bool value) override;
   NS_IMETHOD GetTlsFlags(uint32_t* aTlsFlags) override;
   NS_IMETHOD SetTlsFlags(uint32_t aTlsFlags) override;
   [[nodiscard]] virtual nsresult AddSecurityMessage(
@@ -904,11 +894,6 @@ class HttpBaseChannel : public nsHashPropertyBag,
   uint32_t mCaps{0};
 
   ClassOfService mClassOfService;
-  // This should be set the the actual TRR mode used to resolve the request.
-  // Is initially set to TRR_DEFAULT_MODE, but should be updated to the actual
-  // mode used by the request
-  nsIRequest::TRRMode mEffectiveTRRMode = nsIRequest::TRR_DEFAULT_MODE;
-  TRRSkippedReason mTRRSkipReason = TRRSkippedReason::TRR_UNSET;
 
  public:
   void SetEarlyHints(
@@ -954,12 +939,6 @@ class HttpBaseChannel : public nsHashPropertyBag,
     // classification. If this is changed or removed, make sure we also update
     // NS_ShouldClassifyChannel accordingly !!!
     (uint32_t, BeConservative, 1),
-    // If the current channel is used to as a TRR connection.
-    (uint32_t, IsTRRServiceChannel, 1),
-    // If the request was performed to a TRR resolved IP address.
-    // Will be false if loading the resource does not create a connection
-    // (for example when it's loaded from the cache).
-    (uint32_t, ResolvedByTRR, 1),
     (uint32_t, ResponseTimeoutEnabled, 1),
     // A flag that should be false only if a cross-domain redirect occurred
     (uint32_t, AllRedirectsSameOrigin, 1),
@@ -1016,7 +995,6 @@ class HttpBaseChannel : public nsHashPropertyBag,
     (uint32_t, TaintedOriginFlag, 1),
 
     // If the channel is being used to check OCSP
-    (uint32_t, IsOCSP, 1),
 
     // Used by system requests such as remote settings and updates to
     // retry requests without proxies.

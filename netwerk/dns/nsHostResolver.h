@@ -17,20 +17,18 @@
 #include "mozilla/net/DNS.h"
 #include "mozilla/net/DNSByTypeRecord.h"
 #include "mozilla/net/DashboardTypes.h"
-#include "mozilla/net/NetworkConnectivityService.h"
 #include "nsHostRecord.h"
 #include "nsIDNSListener.h"
 #include "nsISupportsImpl.h"
 #include "nsIThreadPool.h"
 #include "nsRefPtrHashtable.h"
 #include "nsTArray.h"
+#include "nsTHashSet.h"
 #include "nscore.h"
 #include "prnetdb.h"
 
 namespace mozilla {
 namespace net {
-class TRR;
-class TRRQuery;
 
 // Clamped to 1 so DequeueNextRecord can always make progress.
 static inline uint32_t MaxResolverThreadsAnyPriority() {
@@ -51,54 +49,22 @@ static inline uint32_t MaxResolverThreads() {
 }  // namespace net
 }  // namespace mozilla
 
-#define TRR_DISABLED(x)                       \
-  (((x) == nsIDNSService::MODE_NATIVEONLY) || \
-   ((x) == nsIDNSService::MODE_TRROFF))
-
 #define MAX_NON_PRIORITY_REQUESTS 150
-
-class AHostResolver {
- public:
-  AHostResolver() = default;
-  virtual ~AHostResolver() = default;
-  NS_INLINE_DECL_PURE_VIRTUAL_REFCOUNTING
-
-  enum LookupStatus {
-    LOOKUP_OK,
-    LOOKUP_RESOLVEAGAIN,
-  };
-
-  virtual LookupStatus CompleteLookup(nsHostRecord*, nsresult,
-                                      mozilla::net::AddrInfo*, bool pb,
-                                      const nsACString& aOriginsuffix,
-                                      mozilla::net::TRRSkippedReason aReason,
-                                      mozilla::net::TRR*) = 0;
-  virtual LookupStatus CompleteLookupByType(
-      nsHostRecord*, nsresult, mozilla::net::TypeRecordResultType& aResult,
-      mozilla::net::TRRSkippedReason aReason, uint32_t aTtl, bool pb) = 0;
-  virtual nsresult GetHostRecord(const nsACString& host,
-                                 const nsACString& aTrrServer, uint16_t type,
-                                 nsIDNSService::DNSFlags flags, uint16_t af,
-                                 bool pb, const nsCString& originSuffix,
-                                 nsHostRecord** result) {
-    return NS_ERROR_FAILURE;
-  }
-  virtual nsresult TrrLookup_unlocked(nsHostRecord*,
-                                      mozilla::net::TRR* pushedTRR = nullptr) {
-    return NS_ERROR_FAILURE;
-  }
-  virtual void MaybeRenewHostRecord(nsHostRecord* aRec) {}
-};
 
 /**
  * nsHostResolver - an asynchronous host name resolver.
  */
-class nsHostResolver : public nsISupports, public AHostResolver {
+class nsHostResolver : public nsISupports {
   using CondVar = mozilla::CondVar;
   using Mutex = mozilla::Mutex;
 
  public:
   NS_DECL_THREADSAFE_ISUPPORTS
+
+  enum LookupStatus {
+    LOOKUP_OK,
+    LOOKUP_RESOLVEAGAIN,
+  };
 
   /**
    * creates an addref'd instance of a nsHostResolver object.
@@ -117,17 +83,12 @@ class nsHostResolver : public nsISupports, public AHostResolver {
    * host lookup cannot be canceled (cancelation can be layered above this by
    * having the callback implementation return without doing anything).
    */
-  nsresult ResolveHost(const nsACString& aHost, const nsACString& trrServer,
-                       int32_t aPort, uint16_t type,
+  nsresult ResolveHost(const nsACString& aHost, int32_t aPort, uint16_t type,
                        const mozilla::OriginAttributes& aOriginAttributes,
                        nsIDNSService::DNSFlags flags, uint16_t af,
                        nsResolveHostCallback* callback);
 
   nsHostRecord* InitRecord(const nsHostKey& key);
-  mozilla::net::NetworkConnectivityService* GetNCS() {
-    return mNCS;
-  }  // This is actually a singleton
-
   /**
    * return a resolved hard coded loopback dns record for the specified key
    */
@@ -137,7 +98,8 @@ class nsHostResolver : public nsISupports, public AHostResolver {
   /**
    * return a mock HTTPS record
    */
-  already_AddRefed<nsHostRecord> InitMockHTTPSRecord(const nsHostKey& key);
+  already_AddRefed<nsHostRecord> InitMockHTTPSRecord(
+      const nsHostKey& key, const mozilla::Maybe<nsCString>& aOriginHost);
 
   /**
    * removes the specified callback from the nsHostRecord for the given
@@ -146,8 +108,7 @@ class nsHostResolver : public nsISupports, public AHostResolver {
    * executes the callback if the callback is still pending with the given
    * status.
    */
-  void DetachCallback(const nsACString& hostname, const nsACString& trrServer,
-                      uint16_t type,
+  void DetachCallback(const nsACString& hostname, int32_t aPort, uint16_t type,
                       const mozilla::OriginAttributes& aOriginAttributes,
                       nsIDNSService::DNSFlags flags, uint16_t af,
                       nsResolveHostCallback* callback, nsresult status);
@@ -159,8 +120,7 @@ class nsHostResolver : public nsISupports, public AHostResolver {
    * parameters passed to ResolveHost.  If this is the last callback associated
    * with the host record, it is removed from any request queues it might be on.
    */
-  void CancelAsyncRequest(const nsACString& host, const nsACString& trrServer,
-                          uint16_t type,
+  void CancelAsyncRequest(const nsACString& host, int32_t aPort, uint16_t type,
                           const mozilla::OriginAttributes& aOriginAttributes,
                           nsIDNSService::DNSFlags flags, uint16_t af,
                           nsIDNSListener* aListener, nsresult status);
@@ -170,31 +130,13 @@ class nsHostResolver : public nsISupports, public AHostResolver {
   /**
    * Flush the DNS cache.
    */
-  void FlushCache(bool aTrrToo, bool aFlushEvictionQueue = false);
+  void FlushCache(bool aFlushEvictionQueue = false);
 
-  LookupStatus CompleteLookup(nsHostRecord*, nsresult, mozilla::net::AddrInfo*,
-                              bool pb, const nsACString& aOriginsuffix,
-                              mozilla::net::TRRSkippedReason aReason,
-                              mozilla::net::TRR* aTRRRequest) override;
-  LookupStatus CompleteLookupByType(nsHostRecord*, nsresult,
-                                    mozilla::net::TypeRecordResultType& aResult,
-                                    mozilla::net::TRRSkippedReason aReason,
-                                    uint32_t aTtl, bool pb) override;
-  nsresult GetHostRecord(const nsACString& host, const nsACString& trrServer,
-                         uint16_t type, nsIDNSService::DNSFlags flags,
-                         uint16_t af, bool pb, const nsCString& originSuffix,
-                         nsHostRecord** result) override;
-  nsresult TrrLookup_unlocked(nsHostRecord*,
-                              mozilla::net::TRR* pushedTRR = nullptr) override;
-  static nsIDNSService::ResolverMode Mode();
-
-  virtual void MaybeRenewHostRecord(nsHostRecord* aRec) override;
-
-  // Records true if the TRR service is enabled for the record's effective
-  // TRR mode. Also records the TRRSkipReason when the TRR service is not
-  // available/enabled.
-  bool TRRServiceEnabledForRecord(nsHostRecord* aRec)
-      MOZ_REQUIRES(mQueue.mLock);
+  LookupStatus CompleteLookup(nsHostRecord*, nsresult,
+                              mozilla::net::AddrInfo*);
+  LookupStatus CompleteLookupByType(
+      nsHostRecord*, nsresult, mozilla::net::TypeRecordResultType& aResult,
+      uint32_t aTtl);
 
  private:
   explicit nsHostResolver();
@@ -212,40 +154,29 @@ class nsHostResolver : public nsISupports, public AHostResolver {
       mozilla::LinkedList<RefPtr<nsResolveHostCallback>>& aSrc,
       CallbackArray& aDst);
 
-  bool DoRetryTRR(AddrHostRecord* aAddrRec) MOZ_REQUIRES(mQueue.mLock);
-  bool MaybeRetryTRRLookup(
-      AddrHostRecord* aAddrRec, nsresult aFirstAttemptStatus,
-      mozilla::net::TRRSkippedReason aFirstAttemptSkipReason,
-      nsresult aChannelStatus) MOZ_REQUIRES(mQueue.mLock);
-
   LookupStatus CompleteLookupLocked(nsHostRecord*, nsresult&,
-                                    mozilla::net::AddrInfo*, bool pb,
-                                    const nsACString& aOriginsuffix,
-                                    mozilla::net::TRRSkippedReason aReason,
-                                    mozilla::net::TRR* aTRRRequest,
+                                    mozilla::net::AddrInfo*,
                                     CallbackArray& aCallbacks)
       MOZ_REQUIRES(mDBLock) MOZ_REQUIRES(mQueue.mLock);
   LookupStatus CompleteLookupByTypeLocked(
       nsHostRecord*, nsresult&, mozilla::net::TypeRecordResultType& aResult,
-      mozilla::net::TRRSkippedReason aReason, uint32_t aTtl, bool pb,
-      CallbackArray& aCallbacks) MOZ_REQUIRES(mDBLock)
+      uint32_t aTtl, CallbackArray& aCallbacks) MOZ_REQUIRES(mDBLock)
       MOZ_REQUIRES(mQueue.mLock);
+  void CacheIPHintsLocked(const TypeHostRecord* aRec,
+                          const mozilla::net::SVCB& aRecord, uint32_t aTTL)
+      MOZ_REQUIRES(mDBLock) MOZ_REQUIRES(mQueue.mLock);
+  void FinishLookup(nsHostRecord* aRec) MOZ_REQUIRES(mQueue.mLock);
   nsresult Init();
-  static void ComputeEffectiveTRRMode(nsHostRecord* aRec);
-  nsresult NativeLookup(nsHostRecord* aRec) MOZ_REQUIRES(mQueue.mLock);
-  nsresult TrrLookup(nsHostRecord*, mozilla::net::TRR* pushedTRR = nullptr)
+  bool IsLocalDomain(const nsACString& aHost) const
       MOZ_REQUIRES(mQueue.mLock);
+  nsresult NativeLookup(nsHostRecord* aRec) MOZ_REQUIRES(mQueue.mLock);
 
-  // Kick-off a name resolve operation, using native resolver and/or TRR
+  // Start a native name lookup.
   nsresult NameLookup(nsHostRecord* aRec) MOZ_REQUIRES(mQueue.mLock);
   // Try to dequeue the next record without blocking.
   already_AddRefed<nsHostRecord> DequeueNextRecord() MOZ_REQUIRES(mQueue.mLock);
   // Dispatch a ResolveHostTask if there's pending work.
   void MaybeDispatchResolveHostTask() MOZ_REQUIRES(mQueue.mLock);
-
-  // Cancels host records in the pending queue and also
-  // calls CompleteLookup with the NS_ERROR_ABORT result code.
-  void ClearPendingQueue(mozilla::LinkedList<RefPtr<nsHostRecord>>& aPendingQ);
 
   /**
    * Starts a new lookup in the background for cached entries that are in the
@@ -279,7 +210,7 @@ class nsHostResolver : public nsISupports, public AHostResolver {
       AddrHostRecord* aAddrRec, const mozilla::net::NetAddr& aAddr);
   // Called to check if we have an AF_UNSPEC entry in the cache.
   already_AddRefed<nsHostRecord> FromUnspecEntry(
-      nsHostRecord* aRec, const nsACString& aHost, const nsACString& aTrrServer,
+      nsHostRecord* aRec, const nsACString& aHost,
       const nsACString& aOriginSuffix, uint16_t aType,
       nsIDNSService::DNSFlags aFlags, uint16_t af, bool aPb, nsresult& aStatus,
       bool& aFromStaleCache) MOZ_REQUIRES(mDBLock) MOZ_REQUIRES(mQueue.mLock);
@@ -304,13 +235,13 @@ class nsHostResolver : public nsISupports, public AHostResolver {
   // mDBLock first.
   mutable Mutex mDBLock{"nsHostResolver.mDBLock"};
   mozilla::net::HostRecordQueue mQueue;
+  nsTHashSet<nsCString> mEtcHostsDomains MOZ_GUARDED_BY(mQueue.mLock);
+  nsTHashSet<nsCString> mDNSSuffixDomains MOZ_GUARDED_BY(mQueue.mLock);
   nsRefPtrHashtable<nsGenericHashKey<nsHostKey>, nsHostRecord> mRecordDB
       MOZ_GUARDED_BY(mDBLock);
   PRTime mCreationTime;
 
   RefPtr<nsIThreadPool> mResolverThreads;
-  RefPtr<mozilla::net::NetworkConnectivityService>
-      mNCS;  // reference to a singleton
   // TODO: mShutdown is set under mQueue.mLock but read without it in a
   // telemetry guard. Could be made non-atomic + MOZ_GUARDED_BY if that
   // guard is removed.
@@ -328,6 +259,8 @@ class nsHostResolver : public nsISupports, public AHostResolver {
   void GetDNSCacheEntries(nsTArray<mozilla::net::DNSCacheEntries>*);
 
   static bool IsNativeHTTPSEnabled();
+  void AddEtcHosts(const nsTArray<nsCString>& aHosts);
+  void SetDNSSuffixDomains(const nsTArray<nsCString>& aDomains);
 };
 
 #endif  // nsHostResolver_h_

@@ -13,27 +13,6 @@
            role="alert"
            remote="true"/>
 
-    <popupnotification id="speech-recognition-model-download-notification" hidden="true">
-      <popupnotificationheader id="speech-recognition-model-download-header">
-        <html:h1 id="speech-recognition-model-download-header-text"
-                 data-l10n-id="speech-recognition-model-download-header"/>
-      </popupnotificationheader>
-    </popupnotification>
-
-    <popupnotification id="speech-recognition-model-download-progress-notification"
-                       hidden="true">
-      <popupnotificationcontent id="speech-recognition-model-download-progress-content"
-                                orient="vertical"
-                                hidden="true">
-        <html:progress id="speech-recognition-model-download-progress"
-                       class="speech-recognition-model-download-progress"
-                       data-l10n-id="speech-recognition-model-download-progressbar"
-                       max="100"
-                       value="0"/>
-        <description id="speech-recognition-model-download-progress-status"/>
-      </popupnotificationcontent>
-    </popupnotification>
-
     <popupnotification id="webRTC-shareDevices-notification" hidden="true"
                        descriptionid="webRTC-shareDevices-notification-description">
       <popupnotificationcontent id="webRTC-selectCamera" orient="vertical">
@@ -117,26 +96,6 @@
       </popupnotificationcontent>
     </popupnotification>
 
-#ifdef MOZ_PASSWORD_MANAGER
-    <html:link rel="stylesheet" href="chrome://browser/content/passwordmgr/login-doorhanger-username-field.css"/>
-    <popupnotification id="password-notification" hidden="true">
-      <popupnotificationcontent orient="vertical">
-        <html:login-doorhanger-username-field id="password-notification-username"
-                                 data-l10n-id="panel-save-update-username-2"
-                                 data-l10n-attrs="label"
-                                 class="login-doorhanger-field"
-                                 autocompletesearch="login-doorhanger-username"
-                                 autocompletepopup="PopupAutoComplete"
-                                 maxrows="10"
-                                 maxdropmarkerrows="10"></html:login-doorhanger-username-field>
-        <html:moz-input-password id="password-notification-password"
-                                 data-l10n-id="panel-save-update-password-2"
-                                 data-l10n-attrs="label"
-                                 class="login-doorhanger-field"/>
-      </popupnotificationcontent>
-    </popupnotification>
-
-#endif
     <popupnotification id="addon-progress-notification" is="addon-progress-notification" hidden="true">
       <popupnotificationcontent orient="vertical">
         <html:progress id="addon-progress-notification-progressmeter" max="100"/>
@@ -261,48 +220,8 @@
       </popupnotificationcontent>
     </popupnotification>
 
-#ifdef MOZ_FIREFOX_RELAY
-    <popupnotification id="relay-integration-offer-notification" hidden="true">
-      <popupnotificationcontent orient="vertical">
-        <html:div>
-          <html:p data-l10n-id="firefox-relay-offer-why-to-use-relay-1">
-            <label class="firefox-relay-learn-more-url" is="text-link" data-l10n-name="firefox-relay-learn-more-url"/>
-            <label class="firefox-fxa-and-relay-offer-domain" data-l10n-name="firefox-fxa-and-relay-offer-domain"/>
-          </html:p>
-          <html:p id="firefox-relay-offer-what-relay-provides" data-l10n-id="firefox-relay-offer-what-relay-provides" data-l10n-args='{"useremail": ""}'></html:p>
-          <html:p id="firefox-relay-offer-legal-notice" data-l10n-id="firefox-relay-offer-legal-notice-1">
-            <label class="firefox-fxa-and-relay-offer-tos-url" is="text-link" data-l10n-name="tos-url"/>
-            <label class="firefox-fxa-and-relay-offer-privacy-url" is="text-link" data-l10n-name="privacy-url"/>
-          </html:p>
-        </html:div>
-      </popupnotificationcontent>
-    </popupnotification>
-#endif
 
-#ifdef MOZ_FIREFOX_RELAY
-    <popupnotification id="fxa-and-relay-integration-offer-with-domain-and-value-prop-notification" hidden="true">
-      <popupnotificationcontent orient="vertical">
-        <html:div>
-          <html:p data-l10n-id="firefox-relay-and-fxa-popup-notification-first-sentence">
-            <label class="firefox-relay-learn-more-url" is="text-link" data-l10n-name="firefox-relay-learn-more-url"/>
-            <label class="firefox-fxa-and-relay-offer-domain" data-l10n-name="firefox-fxa-and-relay-offer-domain"/>
-          </html:p>
-          <html:p class="firefox-relay-offer-what-fxa-and-relay-provides" data-l10n-id="firefox-relay-and-fxa-popup-notification-second-sentence-with-domain-and-value-prop"></html:p>
-        </html:div>
-      </popupnotificationcontent>
-    </popupnotification>
-#endif
 
-#ifdef MOZ_FIREFOX_RELAY
-    <popupnotification id="relay-integration-reuse-masks-notification" hidden="true">
-      <popupnotificationcontent orient="vertical">
-        <html:div>
-          <html:p class="error-message"></html:p>
-          <html:div class="reusable-relay-masks" />
-        </html:div>
-      </popupnotificationcontent>
-    </popupnotification>
-#endif
 
     <template id="firefox-relay-header-with-domain-and-value-prop">
       <html:div class="relay-integration-header-variation">

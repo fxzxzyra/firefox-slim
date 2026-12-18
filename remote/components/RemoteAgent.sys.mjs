@@ -396,7 +396,7 @@ class RemoteAgentParentProcess {
           hostname,
           Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
           Ci.nsIDNSService.RESOLVE_BYPASS_CACHE,
-          null,
+          -1,
           onLookupCompleteListener,
           null, //Services.tm.mainThread,
           {} /* defaultOriginAttributes */

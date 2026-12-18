@@ -2,37 +2,14 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-#ifdef MOZ_FIREFOX_RELAY
-  FirefoxRelay: "resource://gre/modules/FirefoxRelay.sys.mjs",
-#endif
-
   FormHistory: "resource://gre/modules/FormHistory.sys.mjs",
   LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
-#ifndef MOZ_PASSWORD_MANAGER
   WebAuthnFeature: "resource://gre/modules/WebAuthnFeature.sys.mjs",
-#endif
-});
-
-ChromeUtils.defineLazyGetter(lazy, "SmartFormFillAutocomplete", () => {
-  if (!AppConstants.MOZ_ML || AppConstants.MOZ_BUILD_APP != "browser") {
-    return undefined;
-  }
-
-  try {
-    return ChromeUtils.importESModule(
-      // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
-      "moz-src:///browser/components/aiwindow/ui/modules/SmartFormFillAutocomplete.sys.mjs"
-    ).SmartFormFillAutocomplete;
-  } catch (error) {
-    console.error(`Unable to load SmartFormFillAutocomplete.sys.mjs: ${error}`);
-  }
-  return undefined;
 });
 
 XPCOMUtils.defineLazyPreferenceGetter(
@@ -65,7 +42,7 @@ export class FormHistoryParent extends JSWindowActorParent {
     return undefined;
   }
 
-#literal   #onFormSubmitEntries(entries) {
+  #onFormSubmitEntries(entries) {
     // Don't store form history in private browsing sessions, or when the
     // browsing context cannot be determined.
     if (this.browsingContext?.usePrivateBrowsing ?? true) {
@@ -94,18 +71,11 @@ export class FormHistoryParent extends JSWindowActorParent {
   async #onAutoCompleteSearch({
     searchString,
     params,
-    inputType,
-#ifndef MOZ_PASSWORD_MANAGER
     isWebAuthn,
     hasBeenTypePassword,
-#endif
-#ifdef MOZ_FIREFOX_RELAY
-    scenarioName,
-#endif
   }) {
     searchString = searchString.trim().toLowerCase();
 
-#ifndef MOZ_PASSWORD_MANAGER
     const passkeyEntries = isWebAuthn
       ? await lazy.WebAuthnFeature.autocompleteItemsAsync(
           this.browsingContext.top.id,
@@ -114,18 +84,16 @@ export class FormHistoryParent extends JSWindowActorParent {
           isWebAuthn
         )
       : [];
-    if (hasBeenTypePassword || !Services.prefs.getBoolPref("browser.formfill.enable")) {
+    if (
+      hasBeenTypePassword ||
+      !Services.prefs.getBoolPref("browser.formfill.enable")
+    ) {
       return { formHistoryEntries: [], externalEntries: passkeyEntries };
     }
-#endif
 
     // The search bar manages its own history and is not served here.
     if (!lazy.FormHistory.isAllowedFieldname(params?.fieldname)) {
-      return { formHistoryEntries: [], externalEntries: [
-#ifndef MOZ_PASSWORD_MANAGER
-        ...passkeyEntries,
-#endif
-      ] };
+      return { formHistoryEntries: [], externalEntries: passkeyEntries };
     }
 
     let formHistoryPromise;
@@ -149,44 +117,8 @@ export class FormHistoryParent extends JSWindowActorParent {
       );
     }
 
-#ifdef MOZ_FIREFOX_RELAY
-    const relayPromise = lazy.FirefoxRelay.autocompleteItemsAsync({
-      origin: this.formOrigin,
-      scenarioName,
-      hasInput: !!searchString.length,
-    });
-#endif
-
-    const smartFormFillPromise =
-      lazy.SmartFormFillAutocomplete?.autocompleteItemsAsync({
-        browsingContext: this.browsingContext,
-        searchString,
-        inputType,
-      }) ?? [];
-
-    const [
-      formHistoryEntries,
-#ifdef MOZ_FIREFOX_RELAY
-      relayEntries,
-#endif
-      smartFormFillEntries,
-    ] =
-      await Promise.all([
-        formHistoryPromise,
-#ifdef MOZ_FIREFOX_RELAY
-        relayPromise,
-#endif
-        smartFormFillPromise,
-      ]);
-    const externalEntries = [
-#ifndef MOZ_PASSWORD_MANAGER
-      ...passkeyEntries,
-#endif
-#ifdef MOZ_FIREFOX_RELAY
-      ...relayEntries,
-#endif
-      ...smartFormFillEntries,
-    ];
+    const formHistoryEntries = await formHistoryPromise;
+    const externalEntries = passkeyEntries;
 
     this.previousSearchString = searchString;
     this.previousSearchResult = formHistoryEntries;
@@ -194,7 +126,7 @@ export class FormHistoryParent extends JSWindowActorParent {
     return { formHistoryEntries, externalEntries };
   }
 
-#literal   #onRemoveEntry({ inputName, value, guid }) {
+  #onRemoveEntry({ inputName, value, guid }) {
     // Removals must be scoped to a specific, allowed fieldname so the
     // fieldname always constrains the query.
     if (!inputName || !lazy.FormHistory.isAllowedFieldname(inputName)) {
@@ -214,15 +146,9 @@ export class FormHistoryParent extends JSWindowActorParent {
 
   async onAutoCompleteEntrySelected(message, data) {
     switch (message) {
-#ifndef MOZ_PASSWORD_MANAGER
       case "PasswordManager:promptForAuthenticator":
-        return lazy.WebAuthnFeature.promptForAuthenticator(
-          lazy.LoginHelper.getBrowserForPrompt(
-            this.browsingContext.top.embedderElement
-          ),
-          data.selection
-        );
-#endif
+        lazy.WebAuthnFeature.promptForAuthenticator(data.selection);
+        break;
       case "FormHistory:RemoveEntry": {
         await this.#onRemoveEntry(data);
         this.#repopulateAutocompletePopup();
@@ -231,7 +157,7 @@ export class FormHistoryParent extends JSWindowActorParent {
     }
   }
 
-#literal   #repopulateAutocompletePopup() {
+  #repopulateAutocompletePopup() {
     if (!this.manager || this.manager.isClosed) {
       return;
     }
@@ -240,31 +166,15 @@ export class FormHistoryParent extends JSWindowActorParent {
   }
 
   async searchAutoCompleteEntries(searchString, data) {
-    const {
-      inputName,
-      inputType,
-#ifndef MOZ_PASSWORD_MANAGER
-      isWebAuthn,
-      hasBeenTypePassword,
-#endif
-#ifdef MOZ_FIREFOX_RELAY
-      scenarioName,
-#endif
-    } = data;
+    const { inputName, isWebAuthn, hasBeenTypePassword } = data;
     const params = {
       fieldname: inputName,
     };
     return this.#onAutoCompleteSearch({
       searchString,
       params,
-      inputType,
-#ifndef MOZ_PASSWORD_MANAGER
       isWebAuthn,
       hasBeenTypePassword,
-#endif
-#ifdef MOZ_FIREFOX_RELAY
-      scenarioName,
-#endif
     });
   }
 

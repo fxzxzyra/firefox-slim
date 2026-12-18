@@ -122,7 +122,7 @@ class WebAuthnSupport {
     return result;
   }
 
-  async promptForAuthenticator(browser, selection) {
+  promptForAuthenticator(selection) {
     lazy.log.info("Prompting to authenticate with relying party.");
     if (selection.credentialId) {
       lazy.webauthnService.selectAutoFillEntry(

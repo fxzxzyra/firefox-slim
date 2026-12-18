@@ -36,7 +36,6 @@
 #include "nsTraceRefcnt.h"  // for MOZ_COUNT_CTOR, etc
 #include "nscore.h"         // for nsACString
 
-class MacIOSurface;
 namespace mozilla {
 namespace gfx {
 class DataSourceSurface;
@@ -54,23 +53,16 @@ class RenderTextureHost;
 
 namespace layers {
 
-class AndroidHardwareBuffer;
-class AndroidHardwareBufferTextureHost;
 class BufferDescriptor;
 class BufferTextureHost;
 class Compositor;
 class CompositableParentManager;
 class ReadLockDescriptor;
 class CompositorBridgeParent;
-class DXGITextureHostD3D11;
-class DXGIYCbCrTextureHostD3D11;
-class Fence;
 class SurfaceDescriptor;
 class HostIPCAllocator;
 class ISurfaceAllocator;
-class MacIOSurfaceTextureHostOGL;
 class ShmemTextureHost;
-class SurfaceTextureHost;
 class TextureHostOGL;
 class TextureReadLock;
 class TextureSourceOGL;
@@ -81,7 +73,6 @@ class RemoteTextureHostWrapper;
 class TextureParent;
 class WebRenderTextureHost;
 class WrappingTextureSourceYCbCrBasic;
-class TextureHostWrapperD3D11;
 
 /**
  * A view on a TextureHost where the texture is internally represented as tiles
@@ -360,13 +351,7 @@ class DataTextureSource : public TextureSource {
 enum class TextureHostType : int8_t {
   Unknown = 0,
   Buffer,
-  DXGI,
-  DXGIYCbCr,
-  DcompSurface,
   DMABUF,
-  MacIOSurface,
-  AndroidSurfaceTexture,
-  AndroidHardwareBuffer,
   EGLImage,
   GLTexture,
   Last
@@ -585,12 +570,7 @@ class TextureHost : public AtomicRefCountedWithFinalize<TextureHost> {
    */
   virtual bool NeedsDeferredDeletion() const { return true; }
 
-  void AddCompositableRef() {
-    ++mCompositableCount;
-    if (mCompositableCount == 1) {
-      PrepareForUse();
-    }
-  }
+  void AddCompositableRef() { ++mCompositableCount; }
 
   void ReleaseCompositableRef() {
     --mCompositableCount;
@@ -614,30 +594,10 @@ class TextureHost : public AtomicRefCountedWithFinalize<TextureHost> {
 
   virtual BufferTextureHost* AsBufferTextureHost() { return nullptr; }
   virtual ShmemTextureHost* AsShmemTextureHost() { return nullptr; }
-  virtual MacIOSurfaceTextureHostOGL* AsMacIOSurfaceTextureHost() {
-    return nullptr;
-  }
   virtual WebRenderTextureHost* AsWebRenderTextureHost() { return nullptr; }
-  virtual SurfaceTextureHost* AsSurfaceTextureHost() { return nullptr; }
-  virtual AndroidHardwareBufferTextureHost*
-  AsAndroidHardwareBufferTextureHost() {
-    return nullptr;
-  }
   virtual RemoteTextureHostWrapper* AsRemoteTextureHostWrapper() {
     return nullptr;
   }
-
-  virtual TextureHostWrapperD3D11* AsTextureHostWrapperD3D11() {
-    return nullptr;
-  }
-
-  virtual DXGITextureHostD3D11* AsDXGITextureHostD3D11() { return nullptr; }
-
-  virtual DXGIYCbCrTextureHostD3D11* AsDXGIYCbCrTextureHostD3D11() {
-    return nullptr;
-  }
-
-  virtual bool IsWrappingSurfaceTextureHost() { return false; }
 
   // Create the corresponding RenderTextureHost type of this texture, and
   // register the RenderTextureHost into render thread.
@@ -699,24 +659,13 @@ class TextureHost : public AtomicRefCountedWithFinalize<TextureHost> {
         "No PushDisplayItems() implementation for this TextureHost type.");
   }
 
-  /**
-   * Some API's can use the cross-process IOSurface directly, such as OpenVR
-   */
-  virtual MacIOSurface* GetMacIOSurface() { return nullptr; }
-
   virtual bool NeedsYFlip() const;
-
-  virtual AndroidHardwareBuffer* GetAndroidHardwareBuffer() const {
-    return nullptr;
-  }
 
   virtual bool SupportsExternalCompositing(WebRenderBackend aBackend) {
     return false;
   }
 
   virtual TextureHostType GetTextureHostType() { return mTextureHostType; }
-
-  virtual void SetReadFence(Fence* aReadFence) {}
 
   virtual SurfaceDescriptor GetSurfaceDescriptor() {
     return SurfaceDescriptor();
@@ -756,7 +705,6 @@ class TextureHost : public AtomicRefCountedWithFinalize<TextureHost> {
   /**
    * Called when mCompositableCount becomes from 0 to 1.
    */
-  virtual void PrepareForUse();
 
   /**
    * Called when mCompositableCount becomes 0.
@@ -783,7 +731,7 @@ class TextureHost : public AtomicRefCountedWithFinalize<TextureHost> {
   friend class TextureSourceProvider;
   friend class GPUVideoTextureHost;
   friend class WebRenderTextureHost;
-  friend class TextureHostWrapperD3D11;
+  friend
 };
 
 /**

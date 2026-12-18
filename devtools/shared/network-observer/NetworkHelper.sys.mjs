@@ -731,7 +731,6 @@ export var NetworkHelper = {
       info.usedDelegatedCredentials = false;
     }
     info.usedOcsp = securityInfo.madeOCSPRequests;
-    info.usedPrivateDns = securityInfo.usedPrivateDNS;
 
     return info;
   },

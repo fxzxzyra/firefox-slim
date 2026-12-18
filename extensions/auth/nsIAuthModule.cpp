@@ -3,33 +3,17 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #include "nsIAuthModule.h"
-#if defined(USE_SSPI)
-#  include "nsAuthSSPI.h"
-#else
-#  include "nsAuthSambaNTLM.h"
-#endif
+#include "nsAuthSambaNTLM.h"
 #include "nsCRT.h"
 #include "nsAuthGSSAPI.h"
-#include "nsAuthSASL.h"
 #include "nsNTLMAuthModule.h"
 #include "nsNSSComponent.h"
 
 // static
-already_AddRefed<nsIAuthModule> nsIAuthModule::CreateInstance(
-    const char* aType) {
+already_AddRefed<nsIAuthModule> nsIAuthModule::CreateInstance(const char* aType) {
   nsCOMPtr<nsIAuthModule> auth;
-  if (!nsCRT::strcmp(aType, "kerb-gss")) {
-    auth = new nsAuthGSSAPI(PACKAGE_TYPE_KERBEROS);
-  } else if (!nsCRT::strcmp(aType, "negotiate-gss")) {
-    auth = new nsAuthGSSAPI(PACKAGE_TYPE_NEGOTIATE);
-#if defined(USE_SSPI)
-  } else if (!nsCRT::strcmp(aType, "negotiate-sspi")) {
-    auth = new nsAuthSSPI();
-  } else if (!nsCRT::strcmp(aType, "kerb-sspi")) {
-    auth = new nsAuthSSPI(PACKAGE_TYPE_KERBEROS);
-  } else if (!nsCRT::strcmp(aType, "sys-ntlm")) {
-    auth = new nsAuthSSPI(PACKAGE_TYPE_NTLM);
-#elif !defined(XP_MACOSX)
+  if (!nsCRT::strcmp(aType, "negotiate-gss")) {
+    auth = new nsAuthGSSAPI();
   } else if (!nsCRT::strcmp(aType, "sys-ntlm")) {
     RefPtr<nsAuthSambaNTLM> sambaAuth = new nsAuthSambaNTLM();
 
@@ -40,9 +24,6 @@ already_AddRefed<nsIAuthModule> nsIAuthModule::CreateInstance(
     }
 
     auth = std::move(sambaAuth);
-#endif
-  } else if (!nsCRT::strcmp(aType, "sasl-gssapi")) {
-    auth = new nsAuthSASL();
   } else if (!nsCRT::strcmp(aType, "ntlm") && XRE_IsParentProcess() &&
              EnsureNSSInitializedChromeOrContent()) {
     RefPtr<nsNTLMAuthModule> ntlmAuth = new nsNTLMAuthModule();

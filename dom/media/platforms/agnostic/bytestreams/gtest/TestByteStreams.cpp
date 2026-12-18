@@ -1552,12 +1552,8 @@ TEST(H265, HVCCToAnnexBExtraDataSkipsUserDataUnregisteredPrefixSEIOnWindows)
   const size_t delimiterBytesSize = 4;
   const size_t spsAndPpsLength =
       (delimiterBytesSize + 8) + (delimiterBytesSize + 3);
-#ifdef MOZ_WMF
-  EXPECT_EQ(annexBExtraData->Length(), spsAndPpsLength);
-#else
   EXPECT_EQ(annexBExtraData->Length(),
             spsAndPpsLength + delimiterBytesSize + 37);
-#endif
 }
 
 TEST(H265, AnnexBToHVCC)

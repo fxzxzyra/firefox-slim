@@ -10,7 +10,7 @@
 add_task(async () => {
   let service = getProfileService();
 
-  let target = gDataHome.clone();
+  let target = gConfigHome.clone();
   target.append("profiles.ini");
   Assert.ok(!target.exists(), "profiles.ini should not exist yet.");
   target.leafName = "installs.ini";

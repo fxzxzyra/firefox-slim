@@ -14,7 +14,6 @@ LOCAL_INCLUDES += [
     "/dom/media",
     "/dom/media/encoder",
     "/dom/media/gmp",
-    "/dom/media/hls",
     "/dom/media/mp4",
     "/dom/media/ogg",
     "/dom/media/platforms",

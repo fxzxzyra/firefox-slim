@@ -165,32 +165,7 @@ class ExtensionProtocolHandler final : public nsISubstitutingProtocolHandler,
   static void NewSimpleChannel(nsIURI* aURI, nsILoadInfo* aLoadinfo,
                                nsIChannel* aChannel, nsIChannel** aRetVal);
 
-#if defined(XP_MACOSX)
-  /**
-   * Sets the aResult outparam to true if we are a developer build with the
-   * repo dir environment variable set and the requested file resides in the
-   * repo dir. Developer builds may load system extensions with web-accessible
-   * resources that are symlinks to files in the repo dir. This method is for
-   * checking if an unpacked resource requested by the child is from the repo.
-   * The requested file must be already Normalized(). Only compile this for
-   * Mac because the repo dir isn't always available on Linux.
-   *
-   * @param aRequestedFile the requested web-accessible resource file. Argument
-   *        must be an nsIFile for which Normalize() has already been called.
-   */
-  Result<bool, nsresult> DevRepoContains(nsIFile* aRequestedFile);
 
-  // On development builds, this points to development repo. Lazily set.
-  nsCOMPtr<nsIFile> mDevRepo;
-  // objdir is usually in mDevRepo but can be customized with MOZ_OBJDIR.
-  nsCOMPtr<nsIFile> mDevObjDir;
-
-  // Set to true once we've already tried to load the dev repo path,
-  // allowing for lazy initialization of |mDevRepo| and |mDevObjDir|.
-  bool mAlreadyCheckedDevRepo{false};
-#endif /* XP_MACOSX */
-
-#if !defined(XP_WIN)
   /**
    * Sets the aResult outparam to true if we are a developer build and the
    * provided directory is within the NS_GRE_DIR directory. Developer builds
@@ -213,7 +188,6 @@ class ExtensionProtocolHandler final : public nsISubstitutingProtocolHandler,
   // Set to true once we've already read the AppDir, allowing for lazy
   // initialization of |mAppDir|.
   bool mAlreadyCheckedAppDir{false};
-#endif /* !defined(XP_WIN) */
 
   // Used for opening JAR files off the main thread when we just need to
   // obtain a file descriptor to send back to the child.

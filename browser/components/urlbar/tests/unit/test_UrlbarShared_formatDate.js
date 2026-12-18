@@ -9,10 +9,16 @@
 add_setup(async function init() {
   // This test deals with `Intl` formating of dates and times, which depends on
   // the system locale, and assumes it's en-US. Make sure it's actually en-US.
-  await QuickSuggestTestUtils.setRegionAndLocale({
-    locale: "en-US",
-    skipSuggestReset: true,
+  const { availableLocales, requestedLocales } = Services.locale;
+  registerCleanupFunction(() => {
+    Services.locale.availableLocales = availableLocales;
+    Services.locale.requestedLocales = requestedLocales;
   });
+  Services.locale.availableLocales = ["en-US"];
+  Services.locale.requestedLocales = ["en-US"];
+  await TestUtils.waitForCondition(
+    () => Services.locale.appLocaleAsBCP47 === "en-US"
+  );
   UrlbarTestUtils.stubLocale("en-US");
 
   Assert.equal(

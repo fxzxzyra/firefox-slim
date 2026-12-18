@@ -16,20 +16,12 @@ using vr::IVRClientCore;
 using vr::VRInitError_None;
 
 // figure out how to import from the VR API dll
-#if defined(_WIN32)
+#if defined(__GNUC__) || defined(COMPILER_GCC) || defined(__APPLE__)
 
-#if !defined(OPENVR_BUILD_STATIC)
-#define VR_EXPORT_INTERFACE extern "C" __declspec( dllexport )
-#else
-#define VR_EXPORT_INTERFACE extern "C"
-#endif
-
-#elif defined(__GNUC__) || defined(COMPILER_GCC) || defined(__APPLE__)
-
-#define VR_EXPORT_INTERFACE extern "C" __attribute__((visibility("default")))
+#  define VR_EXPORT_INTERFACE extern "C" __attribute__((visibility("default")))
 
 #else
-#error "Unsupported Platform."
+#  error "Unsupported Platform."
 #endif
 
 namespace vr
@@ -348,5 +340,4 @@ const char *VR_GetStringForHmdError( EVRInitError error )
 	return VR_GetVRInitErrorAsEnglishDescription( error );
 }
 
-}
-
+}  // namespace vr

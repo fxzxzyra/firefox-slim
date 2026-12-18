@@ -93,12 +93,6 @@ class nsHttpTransaction final : public nsAHttpTransaction,
   bool IsHttp2Websocket() override { return mIsHttp2Websocket; }
   bool Closed() { return mClosed; }
 
-  void SetTRRInfo(nsIRequest::TRRMode aMode,
-                  TRRSkippedReason aSkipReason) override {
-    mEffectiveTRRMode = aMode;
-    mTRRSkipReason = aSkipReason;
-  }
-
   bool WaitingForHTTPSRR() const { return mCaps & NS_HTTP_FORCE_WAIT_HTTP_RR; }
   void MakeDontWaitHTTPSRR() { mCaps &= ~NS_HTTP_FORCE_WAIT_HTTP_RR; }
 
@@ -248,9 +242,6 @@ class nsHttpTransaction final : public nsAHttpTransaction,
 
   uint64_t ChannelId() { return mChannelId; }
 
-  void SetIsTRRTransaction() override { mIsTRRTransaction = true; }
-  bool IsTRRTransaction() { return mIsTRRTransaction; }
-
   // Marks this transaction as uploading a non-replayable streaming body,
   // whose length is not known when the transaction is initialised. Restart
   // and retry logic must not attempt to re-send it, because the body stream
@@ -398,18 +389,13 @@ class nsHttpTransaction final : public nsAHttpTransaction,
   }
 
  private:
-  class UpdateSecurityCallbacks : public Runnable, public nsIRunnablePriority {
+  class UpdateSecurityCallbacks : public Runnable {
    public:
     UpdateSecurityCallbacks(nsHttpTransaction* aTrans,
-                            nsIInterfaceRequestor* aCallbacks,
-                            uint32_t aPriority)
+                            nsIInterfaceRequestor* aCallbacks)
         : Runnable("net::nsHttpTransaction::UpdateSecurityCallbacks"),
           mTrans(aTrans),
-          mCallbacks(aCallbacks),
-          mPriority(aPriority) {}
-
-    NS_DECL_ISUPPORTS_INHERITED
-    NS_DECL_NSIRUNNABLEPRIORITY
+          mCallbacks(aCallbacks) {}
 
     NS_IMETHOD Run() override {
       if (mTrans->mConnection) {
@@ -423,7 +409,6 @@ class nsHttpTransaction final : public nsAHttpTransaction,
 
     RefPtr<nsHttpTransaction> mTrans;
     nsCOMPtr<nsIInterfaceRequestor> mCallbacks;
-    uint32_t mPriority;
   };
 
   // Fields annotated MOZ_GUARDED_BY(mLock) are accessed from multiple threads.
@@ -560,7 +545,6 @@ class nsHttpTransaction final : public nsAHttpTransaction,
   bool mDoNotRemoveAltSvc{false};
   bool mDoNotResetIPFamilyPreference{false};
   bool mIsHttp2Websocket{false};
-  bool mIsTRRTransaction{false};
 
   // mClosed           := transaction has been explicitly closed
   // mTransactionDone  := transaction ran to completion or was interrupted
@@ -653,10 +637,6 @@ class nsHttpTransaction final : public nsAHttpTransaction,
   NetAddr mPeerAddr;
   nsILoadInfo::IPAddressSpace mTargetIpAddressSpace{
       nsILoadInfo::IPAddressSpace::Unknown};
-  bool mResolvedByTRR{false};
-  Atomic<nsIRequest::TRRMode, Relaxed> mEffectiveTRRMode{
-      nsIRequest::TRR_DEFAULT_MODE};
-  Atomic<TRRSkippedReason, Relaxed> mTRRSkipReason{nsITRRSkipReason::TRR_UNSET};
   bool mEchConfigUsed = false;
 
   bool m0RTTInProgress{false};

@@ -2,12 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-const AUTH_TYPE = {
-  SCHEME_HTML: 0,
-  SCHEME_BASIC: 1,
-  SCHEME_DIGEST: 2,
-};
-
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { MigrationUtils } from "moz-src:///browser/components/migration/MigrationUtils.sys.mjs";
 import { MigratorBase } from "moz-src:///browser/components/migration/MigratorBase.sys.mjs";
@@ -105,7 +99,7 @@ export class ChromeProfileMigrator extends MigratorBase {
    *
    * @type {Map<string, string>}
    */
-#literal   #dataPathRemappings = new Map();
+  #dataPathRemappings = new Map();
 
   /**
    * True once the user has selected a folder in the file picker opened by
@@ -114,9 +108,9 @@ export class ChromeProfileMigrator extends MigratorBase {
    *
    * @type {boolean}
    */
-#literal   #hasUserSelectedDataFolder = false;
+  #hasUserSelectedDataFolder = false;
 
-#literal   #shouldAvoidReadingData() {
+  #shouldAvoidReadingData() {
     return (
       !this.#hasUserSelectedDataFolder &&
       MigratorBase.needsFolderSelectionToReadData()
@@ -289,18 +283,6 @@ export class ChromeProfileMigrator extends MigratorBase {
           GetFormdataResource(profileFolder),
           GetExtensionsResource(aProfile.id, this.constructor.key),
         ];
-#if defined(MOZ_PASSWORD_MANAGER) || defined(MOZ_FORM_AUTOFILL)
-        if (lazy.ChromeMigrationUtils.supportsLoginsForPlatform) {
-          possibleResourcePromises.push(
-#ifdef MOZ_PASSWORD_MANAGER
-            this._GetPasswordsResource(profileFolder),
-#endif
-#ifdef MOZ_FORM_AUTOFILL
-            this._GetPaymentMethodsResource(profileFolder, this.constructor.key)
-#endif
-          );
-        }
-#endif
 
         // Some of these Promises might reject due to things like database
         // corruptions. We absorb those rejections here and filter them
@@ -412,309 +394,6 @@ export class ChromeProfileMigrator extends MigratorBase {
       .map(({ profile }) => profile);
     return this.__sourceProfiles;
   }
-
-#ifdef MOZ_PASSWORD_MANAGER
-  async _GetPasswordsResource(aProfileFolder) {
-    let loginPath = PathUtils.join(aProfileFolder, "Login Data");
-    if (!(await IOUtils.exists(loginPath))) {
-      return null;
-    }
-
-    let tempFilePath = null;
-    if (MigrationUtils.IS_LINUX_SNAP_PACKAGE) {
-      tempFilePath = await IOUtils.createUniqueFile(
-        PathUtils.tempDir,
-        "Login Data"
-      );
-      await IOUtils.copy(loginPath, tempFilePath);
-      loginPath = tempFilePath;
-    }
-
-    let {
-      _chromeUserDataPathSuffix,
-      _keychainServiceName,
-      _keychainAccountName,
-      _keychainMockPassphrase = null,
-    } = this;
-
-    let countQuery = `SELECT COUNT(*) FROM logins WHERE blacklisted_by_user = 0`;
-
-    let countRows = await MigrationUtils.getRowsFromDBWithoutLocks(
-      loginPath,
-      "Chrome passwords",
-      countQuery
-    );
-
-    if (!countRows[0].getResultByName("COUNT(*)")) {
-      return null;
-    }
-
-    return {
-      type: MigrationUtils.resourceTypes.PASSWORDS,
-
-      async migrate(aCallback) {
-        let rows = await MigrationUtils.getRowsFromDBWithoutLocks(
-          loginPath,
-          "Chrome passwords",
-          `SELECT origin_url, action_url, username_element, username_value,
-          password_element, password_value, signon_realm, scheme, date_created,
-          times_used FROM logins WHERE blacklisted_by_user = 0`
-        )
-          .catch(ex => {
-            console.error(ex);
-            aCallback(false);
-          })
-          .finally(() => {
-            return tempFilePath && IOUtils.remove(tempFilePath);
-          });
-
-        // If the promise was rejected we will have already called aCallback,
-        // so we can just return here.
-        if (!rows) {
-          return;
-        }
-        this.available = rows.length;
-
-        // If there are no relevant rows, return before initializing crypto and
-        // thus prompting for Keychain access on macOS.
-        if (!rows.length) {
-          aCallback(true);
-          return;
-        }
-
-        let loginCrypto;
-        try {
-          if (AppConstants.platform == "win") {
-            let { ChromeWindowsLoginCrypto } = ChromeUtils.importESModule(
-              "moz-src:///browser/components/migration/ChromeWindowsLoginCrypto.sys.mjs"
-            );
-            loginCrypto = new ChromeWindowsLoginCrypto(
-              _chromeUserDataPathSuffix
-            );
-          } else if (AppConstants.platform == "macosx") {
-            let { ChromeMacOSLoginCrypto } = ChromeUtils.importESModule(
-              "moz-src:///browser/components/migration/ChromeMacOSLoginCrypto.sys.mjs"
-            );
-            loginCrypto = new ChromeMacOSLoginCrypto(
-              _keychainServiceName,
-              _keychainAccountName,
-              _keychainMockPassphrase
-            );
-          } else {
-            aCallback(false);
-            return;
-          }
-        } catch (ex) {
-          // Handle the user canceling Keychain access or other OSCrypto errors.
-          console.error(ex);
-          aCallback(false);
-          return;
-        }
-
-        let logins = [];
-        let fallbackCreationDate = new Date();
-        const kValidSchemes = new Set(["https", "http", "ftp"]);
-        for (let row of rows) {
-          try {
-            let origin_url = lazy.NetUtil.newURI(
-              row.getResultByName("origin_url")
-            );
-            // Ignore entries for non-http(s)/ftp URLs because we likely can't
-            // use them anyway.
-            if (!kValidSchemes.has(origin_url.scheme)) {
-              continue;
-            }
-            let loginInfo = {
-              username: row.getResultByName("username_value"),
-              password: await loginCrypto.decryptData(
-                row.getResultByName("password_value"),
-                null
-              ),
-              origin: origin_url.prePath,
-              formActionOrigin: null,
-              httpRealm: null,
-              usernameElement: row.getResultByName("username_element"),
-              passwordElement: row.getResultByName("password_element"),
-              timeCreated: lazy.ChromeMigrationUtils.chromeTimeToDate(
-                row.getResultByName("date_created") + 0,
-                fallbackCreationDate
-              ).getTime(),
-              timesUsed: row.getResultByName("times_used") + 0,
-            };
-
-            switch (row.getResultByName("scheme")) {
-              case AUTH_TYPE.SCHEME_HTML: {
-                let action_url = row.getResultByName("action_url");
-                if (!action_url) {
-                  // If there is no action_url, store the wildcard "" value.
-                  // See the `formActionOrigin` IDL comments.
-                  loginInfo.formActionOrigin = "";
-                  break;
-                }
-                let action_uri = lazy.NetUtil.newURI(action_url);
-                if (!kValidSchemes.has(action_uri.scheme)) {
-                  continue; // This continues the outer for loop.
-                }
-                loginInfo.formActionOrigin = action_uri.prePath;
-                break;
-              }
-              case AUTH_TYPE.SCHEME_BASIC:
-              case AUTH_TYPE.SCHEME_DIGEST:
-                // signon_realm format is URIrealm, so we need remove URI
-                loginInfo.httpRealm = row
-                  .getResultByName("signon_realm")
-                  .substring(loginInfo.origin.length + 1);
-                break;
-              default:
-                throw new Error(
-                  "Login data scheme type not supported: " +
-                    row.getResultByName("scheme")
-                );
-            }
-            logins.push(loginInfo);
-          } catch (e) {
-            console.error(e);
-          }
-        }
-        try {
-          if (logins.length) {
-            await MigrationUtils.insertLoginsWrapper(logins);
-          }
-        } catch (e) {
-          console.error(e);
-        }
-        if (crypto.finalize) {
-          crypto.finalize();
-        }
-        aCallback(true);
-      },
-    };
-  }
-#endif
-
-#ifdef MOZ_FORM_AUTOFILL
-  async _GetPaymentMethodsResource(aProfileFolder, aBrowserKey = "chrome") {
-    if (
-      !Services.prefs.getBoolPref(
-        "browser.migrate.chrome.payment_methods.enabled",
-        false
-      )
-    ) {
-      return null;
-    }
-
-    // We no longer support importing payment methods from Chrome or Edge on
-    // Windows.
-    if (
-      AppConstants.platform == "win" &&
-      (aBrowserKey == "chrome" || aBrowserKey == "chromium-edge")
-    ) {
-      return null;
-    }
-
-    let paymentMethodsPath = PathUtils.join(aProfileFolder, "Web Data");
-
-    if (!(await IOUtils.exists(paymentMethodsPath))) {
-      return null;
-    }
-
-    let tempFilePath = null;
-    if (MigrationUtils.IS_LINUX_SNAP_PACKAGE) {
-      tempFilePath = await IOUtils.createUniqueFile(
-        PathUtils.tempDir,
-        "Web Data"
-      );
-      await IOUtils.copy(paymentMethodsPath, tempFilePath);
-      paymentMethodsPath = tempFilePath;
-    }
-
-    let rows = await MigrationUtils.getRowsFromDBWithoutLocks(
-      paymentMethodsPath,
-      "Chrome Credit Cards",
-      "SELECT name_on_card, card_number_encrypted, expiration_month, expiration_year FROM credit_cards"
-    )
-      .catch(ex => {
-        console.error(ex);
-      })
-      .finally(() => {
-        return tempFilePath && IOUtils.remove(tempFilePath);
-      });
-
-    if (!rows?.length) {
-      return null;
-    }
-
-    let {
-      _chromeUserDataPathSuffix,
-      _keychainServiceName,
-      _keychainAccountName,
-      _keychainMockPassphrase = null,
-    } = this;
-
-    return {
-      type: MigrationUtils.resourceTypes.PAYMENT_METHODS,
-      available: rows.length,
-
-      async migrate(aCallback) {
-        let loginCrypto;
-        try {
-          if (AppConstants.platform == "win") {
-            let { ChromeWindowsLoginCrypto } = ChromeUtils.importESModule(
-              "moz-src:///browser/components/migration/ChromeWindowsLoginCrypto.sys.mjs"
-            );
-            loginCrypto = new ChromeWindowsLoginCrypto(
-              _chromeUserDataPathSuffix
-            );
-          } else if (AppConstants.platform == "macosx") {
-            let { ChromeMacOSLoginCrypto } = ChromeUtils.importESModule(
-              "moz-src:///browser/components/migration/ChromeMacOSLoginCrypto.sys.mjs"
-            );
-            loginCrypto = new ChromeMacOSLoginCrypto(
-              _keychainServiceName,
-              _keychainAccountName,
-              _keychainMockPassphrase
-            );
-          } else {
-            aCallback(false);
-            return;
-          }
-        } catch (ex) {
-          // Handle the user canceling Keychain access or other OSCrypto errors.
-          console.error(ex);
-          aCallback(false);
-          return;
-        }
-
-        let cards = [];
-        for (let row of rows) {
-          try {
-            cards.push({
-              "cc-name": row.getResultByName("name_on_card"),
-              "cc-number": await loginCrypto.decryptData(
-                row.getResultByName("card_number_encrypted"),
-                null
-              ),
-              "cc-exp-month": parseInt(
-                row.getResultByName("expiration_month"),
-                10
-              ),
-              "cc-exp-year": parseInt(
-                row.getResultByName("expiration_year"),
-                10
-              ),
-            });
-          } catch (e) {
-            console.error(e);
-          }
-        }
-
-        await MigrationUtils.insertCreditCardsWrapper(cards);
-        aCallback(true);
-      },
-    };
-  }
-#endif
-
 }
 
 async function GetBookmarksResource(aProfileFolder, aBrowserKey) {

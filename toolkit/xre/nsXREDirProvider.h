@@ -3,23 +3,21 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #ifndef _nsXREDirProvider_h_
-#define _nsXREDirProvider_h_
+#  define _nsXREDirProvider_h_
 
-#include "nsIDirectoryService.h"
-#include "nsIProfileMigrator.h"
-#include "nsIFile.h"
-#include "nsIXREDirProvider.h"
+#  include "nsIDirectoryService.h"
+#  include "nsIProfileMigrator.h"
+#  include "nsIFile.h"
+#  include "nsIXREDirProvider.h"
 
 #include "nsCOMPtr.h"
 #include "nsCOMArray.h"
-#ifdef MOZ_BACKGROUNDTASKS
-#  include "mozilla/BackgroundTasks.h"
-#endif
+#include "mozilla/BackgroundTasks.h"
 
 // {5573967d-f6cf-4c63-8e0e-9ac06e04d62b}
-#define NS_XREDIRPROVIDER_CID \
+#  define NS_XREDIRPROVIDER_CID \
   {0x5573967d, 0xf6cf, 0x4c63, {0x8e, 0x0e, 0x9a, 0xc0, 0x6e, 0x04, 0xd6, 0x2b}}
-#define NS_XREDIRPROVIDER_CONTRACTID "@mozilla.org/xre/directory-provider;1"
+#  define NS_XREDIRPROVIDER_CONTRACTID "@mozilla.org/xre/directory-provider;1"
 
 class nsXREDirProvider final : public nsIDirectoryServiceProvider2,
                                public nsIXREDirProvider,
@@ -44,11 +42,9 @@ class nsXREDirProvider final : public nsIDirectoryServiceProvider2,
 
   nsresult GetUserProfilesRootDir(nsIFile** aResult);
   nsresult GetUserProfilesLocalDir(nsIFile** aResult);
-#ifdef MOZ_BACKGROUNDTASKS
   // A special location for non-ephemeral background tasks profiles,
   // distinct from user profiles.
   nsresult GetBackgroundTasksProfilesRootDir(nsIFile** aResult);
-#endif
 
   nsresult GetLegacyInstallHash(nsAString& aPathHash);
 
@@ -68,32 +64,7 @@ class nsXREDirProvider final : public nsIDirectoryServiceProvider2,
 
   static nsresult GetUserDataDirectory(nsIFile** aFile, bool aLocal);
 
-#if defined(MOZ_WIDGET_GTK)
-  static nsresult GetLegacyOrXDGEnvValue(const char* aHomeDir,
-                                         const char* aEnvName,
-                                         nsCString aSubdir, nsIFile** aFile,
-                                         bool* aWasFromEnv);
-  static nsresult GetLegacyOrXDGCachePath(const char* aHomeDir,
-                                          nsIFile** aFile);
-  static nsresult GetLegacyOrXDGHomePath(const char* aHomeDir, nsIFile** aFile,
-                                         bool aForceLegacy = false);
-  static nsresult AppendFromAppData(nsIFile* aFile, bool aIsDotted);
-
-  static bool IsForceLegacyHome();
-
-  static bool LegacyHomeExists(nsIFile** aFile);
-
-  static nsresult GetLegacyOrXDGConfigHome(const char* aHomeDir,
-                                           nsIFile** aFile);
-
-  enum legacyOrXDGHomeTelemetry {
-    empty,
-    legacyExists,
-    legacyForced,
-    xdgDefault,
-    xdgConfigHome
-  };
-#endif  // defined(MOZ_WIDGET_GTK)
+  static nsresult GetUserAppConfigDirectory(nsIFile** aFile);
 
   /* make sure you clone it, if you need to do stuff to it */
   nsIFile* GetGREDir() { return mGREDir; }
@@ -144,27 +115,15 @@ class nsXREDirProvider final : public nsIDirectoryServiceProvider2,
   nsresult GetFilesInternal(const char* aProperty,
                             nsISimpleEnumerator** aResult);
 
-  // aForceLegacy will only act on !aLocal and make sure the path returned
-  // is directly under $HOME. Useful for UserNativeManifests and
-  // SysUserExtensionDir to keep legacy behavior with XDG support active.
-  static nsresult GetUserDataDirectoryHome(nsIFile** aFile, bool aLocal,
-                                           bool aForceLegacy = false);
-  static nsresult GetNativeUserManifestsDirectory(nsIFile** aFile);
+  static nsresult GetXDGDirectory(const char* aEnvName,
+                                 const nsACString& aDefaultPath,
+                                 nsIFile** aFile);
+  static nsresult GetUserDataDirectoryHome(nsIFile** aFile, bool aLocal);
   static nsresult GetSysUserExtensionsDirectory(nsIFile** aFile);
-#if defined(XP_UNIX) || defined(XP_MACOSX)
   static nsresult GetSystemExtensionsDirectory(nsIFile** aFile);
-#endif
   static nsresult EnsureDirectoryExists(nsIFile* aDirectory);
 
-  // Determine the profile path within the UAppData directory. This is different
-  // on every major platform.
-  static nsresult AppendProfilePath(nsIFile* aFile, bool aLocal);
-
-  static nsresult AppendSysUserExtensionPath(nsIFile* aFile);
-
-  // Internal helper that splits a path into components using the '/' and '\\'
-  // delimiters.
-  static inline nsresult AppendProfileString(nsIFile* aFile, const char* aPath);
+  static nsresult AppendAppDirectory(nsIFile* aFile);
 
   static nsresult SetUserDataProfileDirectory(nsCOMPtr<nsIFile>& aFile,
                                               bool aLocal);

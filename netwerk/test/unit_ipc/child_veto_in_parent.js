@@ -1,4 +1,4 @@
-/* import-globals-from ../unit/head_trr.js */
+/* import-globals-from head_channels_clone.js */
 
 "use strict";
 

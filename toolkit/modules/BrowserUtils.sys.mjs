@@ -931,12 +931,6 @@ export var BrowserUtils = {
    */
   PromoType: {
     DEFAULT: 0, // invalid
-#ifdef MOZ_MORE_FROM_MOZILLA
-    VPN: 1,
-#endif
-#ifdef MOZ_FIREFOX_RELAY
-    RELAY: 2,
-#endif
 
     PIN: 4,
   },
@@ -958,13 +952,7 @@ export var BrowserUtils = {
    */
   shouldShowPromo(promoType) {
     switch (promoType) {
-#ifdef MOZ_MORE_FROM_MOZILLA
-      case this.PromoType.VPN:
-#endif
       case this.PromoType.PIN:
-#ifdef MOZ_FIREFOX_RELAY
-      case this.PromoType.RELAY:
-#endif
         break;
       default:
         throw new Error("Unknown promo type: ", promoType);
@@ -1013,11 +1001,6 @@ export var BrowserUtils = {
   /**
    * @deprecated in favor of shouldShowPromo
    */
-#ifdef MOZ_MORE_FROM_MOZILLA
-  shouldShowVPNPromo() {
-    return this.shouldShowPromo(this.PromoType.VPN);
-  },
-#endif
 
 
   // Return true if Send to Device emails are supported for user's locale
@@ -1033,63 +1016,11 @@ export var BrowserUtils = {
  * getters for specified string set preferences.
  */
 let PromoInfo = {
-#ifdef MOZ_MORE_FROM_MOZILLA
-  [BrowserUtils.PromoType.VPN]: {
-    enabledPref: "browser.vpn_promo.enabled",
-    lazyStringSetPrefs: {
-      supportedRegions: {
-        name: "browser.contentblocking.report.vpn_regions",
-        default:
-          "as,at,au,bd,be,bg,br,ca,ch,cl,co,cy,cz,de,dk,ee,eg,es,fi,fr,gb,gg,gr,hr,hu,id,ie,im,in,io,it,je,ke,kr,lt,lu,lv,ma,mp,mt,mx,my,ng,nl,no,nz,pl,pr,pt,ro,sa,se,sg,si,sk,sn,th,tr,tw,ua,ug,uk,um,us,vg,vi,vn,za",
-      },
-      disallowedRegions: {
-        name: "browser.vpn_promo.disallowed_regions",
-        default: "ae,by,cn,cu,iq,ir,kp,om,ru,sd,sy,tm,tr",
-      },
-    },
-    //See https://github.com/search?q=repo%3Amozilla%2Fbedrock+VPN_EXCLUDED_COUNTRY_CODES&type=code
-    illegalRegions: [
-      "ae",
-      "by",
-      "cn",
-      "cu",
-      "iq",
-      "ir",
-      "kp",
-      "om",
-      "ru",
-      "sd",
-      "sy",
-      "tm",
-      "tr",
-    ],
-  },
-#endif
   [BrowserUtils.PromoType.PIN]: {
     enabledPref: "browser.promo.pin.enabled",
     lazyStringSetPrefs: {},
     illegalRegions: [],
   },
-#ifdef MOZ_FIREFOX_RELAY
-  [BrowserUtils.PromoType.RELAY]: {
-    enabledPref: "browser.promo.relay.enabled",
-    lazyStringSetPrefs: {},
-    illegalRegions: [],
-    // Returns true if user is using the FxA "production" instance, or returns
-    // false for custom FxA instance (such as accounts.firefox.com.cn for the
-    // China repack) which doesn't support authentication for addons like Relay.
-    extraCheck: () =>
-      !Services.prefs.getCharPref("identity.fxaccounts.autoconfig.uri", "") &&
-      [
-        "identity.fxaccounts.remote.root",
-        "identity.fxaccounts.auth.uri",
-        "identity.fxaccounts.remote.oauth.uri",
-        "identity.fxaccounts.remote.profile.uri",
-        "identity.fxaccounts.remote.pairing.uri",
-        "identity.sync.tokenserver.uri",
-      ].every(pref => !Services.prefs.prefHasUserValue(pref)),
-  },
-#endif
 
 };
 

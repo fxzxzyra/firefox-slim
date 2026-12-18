@@ -28,42 +28,15 @@ MOZ_SRC_FILES += [
     "ProfileMigrator.sys.mjs",
 ]
 
-OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.migration += ["MigrationWizardParent.sys.mjs"]
+OBJDIR_FILES['dist/bin/moz-src'].browser.components.migration += [
+    "MigrationWizardParent.sys.mjs",
+]
 
 OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.migration += ["ChromeMigrationUtils.sys.mjs"]
 
 OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.migration += ["FileMigrators.sys.mjs"]
 
-if CONFIG["OS_ARCH"] == "WINNT":
-    UNIFIED_SOURCES += [
-        "nsEdgeMigrationUtils.cpp",
-    ]
-    MOZ_SRC_FILES += [
-        "360seMigrationUtils.sys.mjs",
-        "ChromeWindowsLoginCrypto.sys.mjs",
-        "EdgeProfileMigrator.sys.mjs",
-        "ESEDBReader.sys.mjs",
-        "MSMigrationUtils.sys.mjs",
-    ]
 
-    SOURCE_HEADERS += [
-        "nsEdgeMigrationUtils.h",
-    ]
-
-if CONFIG["MOZ_WIDGET_TOOLKIT"] == "cocoa":
-    MOZ_SRC_FILES += [
-        "ChromeMacOSLoginCrypto.sys.mjs",
-        "SafariProfileMigrator.sys.mjs",
-    ]
-    UNIFIED_SOURCES += [
-        "nsKeychainMigrationUtils.mm",
-    ]
-    XPIDL_SOURCES += [
-        "nsIKeychainMigrationUtils.idl",
-    ]
-    SOURCE_HEADERS += [
-        "nsKeychainMigrationUtils.h",
-    ]
 
 
 XPCOM_MANIFESTS += [
@@ -75,8 +48,11 @@ FINAL_LIBRARY = "browsercomps"
 with Files("**"):
     BUG_COMPONENT = ("Firefox", "Migration")
 
-OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.migration += [
-    "ChromeProfileMigrator.sys.mjs",
+OBJDIR_PP_FILES['dist/bin/moz-src'].browser.components.migration += [
     "FirefoxProfileMigrator.sys.mjs",
+]
+
+OBJDIR_FILES['dist/bin/moz-src'].browser.components.migration += [
+    "ChromeProfileMigrator.sys.mjs",
     "MigrationUtils.sys.mjs",
 ]

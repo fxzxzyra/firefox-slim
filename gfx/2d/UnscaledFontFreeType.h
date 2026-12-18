@@ -46,25 +46,6 @@ class UnscaledFontFreeType : public UnscaledFont {
 
   RefPtr<SharedFTFace> InitFace();
 
-#ifdef MOZ_WIDGET_ANDROID
-  static bool ValidateFontDescriptor(const uint8_t* aName, size_t aNameLength,
-                                     std::string& aResultName,
-                                     uint32_t& aIndex);
-
-  static already_AddRefed<UnscaledFont> CreateFromFontDescriptor(
-      const uint8_t* aData, uint32_t aDataLength, uint32_t aIndex);
-
-  already_AddRefed<ScaledFont> CreateScaledFont(
-      Float aGlyphSize, const uint8_t* aInstanceData,
-      uint32_t aInstanceDataLength, const wr::FontVariation* aVariations,
-      uint32_t aNumVariations) override;
-
-  already_AddRefed<ScaledFont> CreateScaledFontFromWRFont(
-      Float aGlyphSize, const wr::FontInstanceOptions* aOptions,
-      const wr::FontInstancePlatformOptions* aPlatformOptions,
-      const wr::FontVariation* aVariations, uint32_t aNumVariations) override;
-#endif
-
  protected:
   RefPtr<SharedFTFace> mFace;
   std::string mFile;
@@ -80,7 +61,6 @@ class UnscaledFontFreeType : public UnscaledFont {
                                     uint32_t aNumVariations, FT_Face aFace);
 };
 
-#ifdef MOZ_WIDGET_GTK
 class UnscaledFontFontconfig : public UnscaledFontFreeType {
  public:
   MOZ_DECLARE_REFCOUNTED_VIRTUAL_TYPENAME(UnscaledFontFontconfig, override)
@@ -115,7 +95,6 @@ class UnscaledFontFontconfig : public UnscaledFontFreeType {
 
 extern bool FcPatternAllowsBitmaps(FcPattern* aPattern, bool aAntialias,
                                    bool aHinting);
-#endif
 
 }  // namespace gfx
 }  // namespace mozilla

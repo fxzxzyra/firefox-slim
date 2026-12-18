@@ -108,7 +108,7 @@ function openChan(path) {
 }
 
 add_task(async function test_local_address_retry_after_claim() {
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
   Services.obs.notifyObservers(null, "net:cancel-all-connections");
 
   // Warm a speculative connection to the local host: the speculative attempt

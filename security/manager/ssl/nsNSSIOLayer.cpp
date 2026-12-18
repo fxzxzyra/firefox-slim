@@ -590,9 +590,6 @@ static void reportHandshakeResult(int32_t bytesTransferred, bool wasReading,
     // Web Privacy Telemetry for successful connections.
     bool success = true;
 
-    bool usedPrivateDNS = false;
-    success &= securityInfo->GetUsedPrivateDNS(&usedPrivateDNS) == NS_OK;
-
     bool madeOCSPRequest = false;
     success &= securityInfo->GetMadeOCSPRequests(&madeOCSPRequest) == NS_OK;
 
@@ -610,8 +607,7 @@ static void reportHandshakeResult(int32_t bytesTransferred, bool wasReading,
       uint8_t TLSPrivacyResult = 0;
       TLSPrivacyResult |= usedTLS13 << 0;
       TLSPrivacyResult |= !madeOCSPRequest << 1;
-      TLSPrivacyResult |= usedPrivateDNS << 2;
-      TLSPrivacyResult |= usedECH << 3;
+      TLSPrivacyResult |= usedECH << 2;
 
       glean::tls_handshake::privacy
           .EnumGet(

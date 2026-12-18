@@ -70,7 +70,7 @@ add_task(async function test_dontCoalesce() {
   let server = await createServer();
   Services.prefs.setBoolPref("network.http.http2.aggressive_coalescing", false);
   override.clearOverrides();
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
   // foo and alt1 resolve to different single addresses, so Happy Eyeballs
   // connects them to different IPs and they must not coalesce.
@@ -92,7 +92,7 @@ add_task(async function test_doCoalesce() {
   let server = await createServer();
   Services.prefs.setBoolPref("network.http.http2.aggressive_coalescing", false);
   override.clearOverrides();
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
   override.addIPOverride("foo.example.com", IP1);
   override.addIPOverride("foo.example.com", IP2);
@@ -130,7 +130,7 @@ add_task(
       true
     );
     override.clearOverrides();
-    Services.dns.clearCache(true);
+    Services.dns.clearCache();
 
     override.addIPOverride("foo.example.com", IP1);
     override.addIPOverride("foo.example.com", IP2);
@@ -199,7 +199,7 @@ add_task(
       true
     );
     override.clearOverrides();
-    Services.dns.clearCache(true);
+    Services.dns.clearCache();
 
     override.addIPOverride("foo.example.com", IP1);
     override.addIPOverride("foo.example.com", IP2);

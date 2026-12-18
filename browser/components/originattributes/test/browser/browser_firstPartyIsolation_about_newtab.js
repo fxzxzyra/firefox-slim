@@ -1,9 +1,6 @@
 add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.newtab.preload", false],
-      ["privacy.firstparty.isolate", true],
-    ],
+    set: [["privacy.firstparty.isolate", true]],
   });
 });
 

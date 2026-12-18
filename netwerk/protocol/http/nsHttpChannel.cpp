@@ -70,7 +70,6 @@
 #include "mozilla/net/NoVarySearchUtils.h"
 #include "mozilla/net/OpaqueResponseUtils.h"
 #include "mozilla/net/SFVService.h"
-#include "mozilla/net/TRRService.h"
 #include "mozilla/net/URLPatternGlue.h"
 #include "mozilla/net/urlpattern_glue.h"
 #include "netCore.h"
@@ -145,12 +144,6 @@
 #include "nsUnknownDecoder.h"
 #include "prnetdb.h"
 #include "sslt.h"
-#ifdef XP_WIN
-#  include "HttpWinUtils.h"
-#endif
-#ifdef XP_MACOSX
-#  include "MicrosoftEntraSSOUtils.h"
-#endif
 #ifdef FUZZING
 #  include "mozilla/StaticPrefs_fuzzing.h"
 #endif
@@ -730,95 +723,8 @@ nsresult nsHttpChannel::PrepareToConnect() {
     AddCookiesToRequest();
   }
 
-#if defined(XP_WIN) || defined(XP_MACOSX)
 
-  auto prefEnabledForCurrentContainer = [&]() {
-    uint32_t containerId = mLoadInfo->GetOriginAttributes().mUserContextId;
-    // Make sure that the default container ID is 0
-    static_assert(nsIScriptSecurityManager::DEFAULT_USER_CONTEXT_ID == 0);
 
-    nsAutoCString prefName;
-#  ifdef XP_WIN
-    prefName = nsPrintfCString("network.http.windows-sso.container-enabled.%u",
-                               containerId);
-#  endif
-
-#  ifdef XP_MACOSX
-    prefName = nsPrintfCString(
-        "network.http.microsoft-entra-sso.container-enabled.%u", containerId);
-#  endif
-
-    bool enabled = false;
-    Preferences::GetBool(prefName.get(), &enabled);
-
-    LOG(("Pref for %s is %d\n", prefName.get(), enabled));
-
-    return enabled;
-  };
-
-#endif  // defined(XP_WIN) || defined(XP_MACOSX)
-
-#ifdef XP_WIN
-
-  // If Windows 10 SSO is enabled, we potentially add auth
-  // information to secure top level loads (DOCUMENTs) and iframes
-  // (SUBDOCUMENTs) that aren't anonymous or private browsing.
-  if (StaticPrefs::network_http_windows_sso_enabled() && IsHTTPS() &&
-      !(mLoadFlags & LOAD_ANONYMOUS) && !mPrivateBrowsing) {
-    ExtContentPolicyType type = mLoadInfo->GetExternalContentPolicyType();
-    if ((type == ExtContentPolicy::TYPE_DOCUMENT ||
-         type == ExtContentPolicy::TYPE_SUBDOCUMENT) &&
-        prefEnabledForCurrentContainer()) {
-      AddWindowsSSO(this);
-    }
-  }
-#endif
-
-#ifdef XP_MACOSX
-
-  auto isUriMSAuthority = [&]() {
-    nsAutoCString endPoint;
-    nsresult rv = mURI->GetHost(endPoint);
-    if (!NS_SUCCEEDED(rv)) {
-      return false;
-    }
-    LOG(("endPoint is %s\n", endPoint.get()));
-
-    return gHttpHandler->IsHostMSAuthority(endPoint);
-  };
-
-  // If macOS SSO is enabled, we potentially add auth
-  // information to secure top level loads (DOCUMENTs) and iframes
-  // (SUBDOCUMENTs) that aren't anonymous or private browsing.
-  if (StaticPrefs::network_http_microsoft_entra_sso_enabled() && IsHTTPS() &&
-      !(mLoadFlags & LOAD_ANONYMOUS) && !mPrivateBrowsing) {
-    ExtContentPolicyType type = mLoadInfo->GetExternalContentPolicyType();
-    if ((type == ExtContentPolicy::TYPE_DOCUMENT ||
-         type == ExtContentPolicy::TYPE_SUBDOCUMENT) &&
-        prefEnabledForCurrentContainer() && isUriMSAuthority()) {
-      nsMainThreadPtrHandle<nsHttpChannel> self(
-          new nsMainThreadPtrHolder<nsHttpChannel>(
-              "nsHttpChannel::PrepareToConnect::self", this));
-      auto resultCallback = [self(self)]() {
-        MOZ_ASSERT(NS_IsMainThread());
-        nsresult rv = self->ContinuePrepareToConnect();
-        if (NS_FAILED(rv)) {
-          self->CloseCacheEntry(false);
-          (void)self->AsyncAbort(rv);
-        }
-      };
-
-      nsresult rv = AddMicrosoftEntraSSO(this, std::move(resultCallback));
-
-      // Returns NS_OK if performRequests is called in MicrosoftEntraSSOUtils
-      // This temporarily stops the channel setup for the delegate.
-      if (NS_SUCCEEDED(rv)) {
-        return rv;
-      }
-    }
-  }
-
-#endif
 
   return ContinuePrepareToConnect();
 }
@@ -1017,34 +923,10 @@ nsresult nsHttpChannel::OnBeforeConnect() {
 
 // Returns true if the network connectivity checker indicated
 // that HTTPS records can be resolved on this network - false otherwise.
-// When TRR is enabled, we always return true, as resolving HTTPS
-// records don't depend on the network.
-static bool canUseHTTPSRRonNetwork(bool& aTRREnabled) {
+static bool canUseHTTPSRRonNetwork() {
   // Respect the pref.
   if (StaticPrefs::network_dns_force_use_https_rr()) {
-    aTRREnabled = true;
     return true;
-  }
-
-  aTRREnabled = false;
-
-  if (nsCOMPtr<nsIDNSService> dns = mozilla::components::DNS::Service()) {
-    nsIDNSService::ResolverMode mode;
-    // If the browser is currently using TRR/DoH, then it can
-    // definitely resolve HTTPS records.
-    if (NS_SUCCEEDED(dns->GetCurrentTrrMode(&mode))) {
-      if (mode == nsIDNSService::MODE_TRRFIRST) {
-        RefPtr<TRRService> trr = TRRService::Get();
-        if (trr && trr->IsConfirmed()) {
-          aTRREnabled = true;
-        }
-      } else if (mode == nsIDNSService::MODE_TRRONLY) {
-        aTRREnabled = true;
-      }
-      if (aTRREnabled) {
-        return true;
-      }
-    }
   }
 
   // With Happy Eyeballs enabled we can allow native HTTPS RR queries: HE's
@@ -1091,16 +973,8 @@ nsresult nsHttpChannel::MaybeUseHTTPSRRForUpgrade(bool aShouldUpgrade,
       return true;
     }
 
-    // If the network connectivity checker indicates the network is
-    // blocking HTTPS requests, then we should skip them so we don't
-    // needlessly wait for a timeout.
-    bool trrEnabled = false;
-    if (!canUseHTTPSRRonNetwork(trrEnabled)) {
-      return true;
-    }
-
-    // Don't block the channel when TRR is not used.
-    if (!trrEnabled) {
+    // Native HTTP-to-HTTPS upgrades wait for the record and require opt-in.
+    if (!StaticPrefs::network_dns_force_use_https_rr()) {
       return true;
     }
 
@@ -1139,8 +1013,7 @@ nsresult nsHttpChannel::MaybeUseHTTPSRRForUpgrade(bool aShouldUpgrade,
   OriginAttributes originAttributes;
   StoragePrincipalHelper::GetOriginAttributesForHTTPSRR(this, originAttributes);
 
-  RefPtr<nsDNSPrefetch> resolver =
-      new nsDNSPrefetch(mURI, originAttributes, nsIRequest::GetTRRMode());
+  RefPtr<nsDNSPrefetch> resolver = new nsDNSPrefetch(mURI, originAttributes);
   nsWeakPtr weakPtrThis(
       do_GetWeakReference(static_cast<nsIHttpChannel*>(this)));
   nsresult rv = resolver->FetchHTTPSSVC(
@@ -1229,11 +1102,6 @@ nsresult nsHttpChannel::ContinueOnBeforeConnect(bool aShouldUpgrade,
     }
   }
 
-  if (LoadIsTRRServiceChannel()) {
-    mCaps |= NS_HTTP_LARGE_KEEPALIVE;
-    DisallowHTTPSRR(mCaps);
-  }
-
   if (mTransactionSticky) {
     MOZ_ASSERT(LoadAuthRedirectedChannel());
     // this means this is a redirected channel channel due to auth retry and a
@@ -1242,8 +1110,6 @@ nsresult nsHttpChannel::ContinueOnBeforeConnect(bool aShouldUpgrade,
     // we need to use
     mCaps |= NS_HTTP_STICKY_CONNECTION;
   }
-
-  mCaps |= NS_HTTP_TRR_FLAGS_FROM_MODE(nsIRequest::GetTRRMode());
 
   // Finalize ConnectionInfo flags before SpeculativeConnect
   mConnectionInfo =
@@ -1254,8 +1120,6 @@ nsresult nsHttpChannel::ContinueOnBeforeConnect(bool aShouldUpgrade,
           .SetBeConservative((mCaps & NS_HTTP_BE_CONSERVATIVE) ||
                              LoadBeConservative())
           .SetTlsFlags(mTlsFlags)
-          .SetIsTrrServiceChannel(LoadIsTRRServiceChannel())
-          .SetTRRMode(nsIRequest::GetTRRMode())
           .SetIPv4Disabled(mCaps & NS_HTTP_DISABLE_IPV4)
           .SetIPv6Disabled(mCaps & NS_HTTP_DISABLE_IPV6)
           .SetHttp3Policy((mCaps & NS_HTTP_DISALLOW_HTTP3)
@@ -1472,12 +1336,6 @@ nsresult nsHttpChannel::Connect() {
     }
   }
 
-#ifdef MOZ_WIDGET_ANDROID
-  bool val = false;
-  if (nsIOService::ShouldAddAdditionalSearchHeaders(mURI, &val)) {
-    SetRequestHeader("X-Search-Subdivision"_ns, val ? "1"_ns : "0"_ns, false);
-  }
-#endif
 
   bool isTrackingResource = IsThirdPartyTrackingResource();
   LOG(("nsHttpChannel %p tracking resource=%d, cos=%lu, inc=%d", this,
@@ -1745,7 +1603,7 @@ void nsHttpChannel::SpeculativeConnect() {
                         !(mCaps & NS_HTTP_USE_HAPPY_EYEBALLS);
   (void)gHttpHandler->MaybeSpeculativeConnectWithHTTPSRR(
       mConnectionInfo, callbacks,
-      mCaps & (NS_HTTP_DISALLOW_SPDY | NS_HTTP_TRR_MODE_MASK |
+      mCaps & (NS_HTTP_DISALLOW_SPDY |
                NS_HTTP_DISABLE_IPV4 | NS_HTTP_DISABLE_IPV6 |
                NS_HTTP_DISALLOW_HTTP3 | NS_HTTP_REFRESH_DNS),
       nsHttpHandler::EchConfigEnabled() && httpsRRAllowed);
@@ -3375,9 +3233,6 @@ nsresult nsHttpChannel::ContinueProcessResponse3(nsresult rv) {
     case 303:
     case 307:
     case 308:
-#if 0
-    case 305: // disabled as a security measure (see bug 187996).
-#endif
       // RFC 9110: 303 responses are cacheable, but only with explicit
       // freshness information (max-age or Expires). Without these directives,
       // 303 should not be cached.
@@ -4956,14 +4811,10 @@ static bool IsSubRangeRequest(nsHttpRequestHead& aRequestHead) {
   }
 
   if (byteRange.EqualsLiteral("bytes=0-")) {
-#ifndef ANDROID
     glean::network::byte_range_request.Get("cacheable"_ns).Add(1);
-#endif
     return false;
   }
-#ifndef ANDROID
   glean::network::byte_range_request.Get("not_cacheable"_ns).Add(1);
-#endif
   return true;
 }
 
@@ -5060,9 +4911,6 @@ nsresult nsHttpChannel::OpenCacheEntryInternal(bool isHttps) {
 
   if (mPostID) {
     mCacheIdExtension.AppendInt(mPostID);
-  }
-  if (LoadIsTRRServiceChannel()) {
-    mCacheIdExtension.Append("TRR");
   }
   if (mRequestHead.IsHead()) {
     mCacheIdExtension.Append("HEAD");
@@ -6698,11 +6546,6 @@ nsresult nsHttpChannel::DoInstallCacheListener(bool aSaveDecompressed,
   }
 
   // XXX disk cache does not support overlapped i/o yet
-#if 0
-    // Mark entry valid inorder to allow simultaneous reading...
-    rv = mCacheEntry->MarkValid();
-    if (NS_FAILED(rv)) return rv;
-#endif
 
   nsCOMPtr<nsIStreamListenerTee> tee =
       do_CreateInstance(kStreamListenerTeeCID, &rv);
@@ -8315,7 +8158,6 @@ nsresult nsHttpChannel::BeginConnect() {
         .Add();
   }
 
-  bool trrEnabled = false;
   auto dnsStrategy = ComputeProxyDNSStrategy();
   bool httpsRRAllowed =
       !LoadBeConservative() && !(mCaps & NS_HTTP_BE_CONSERVATIVE) &&
@@ -8323,14 +8165,12 @@ nsresult nsHttpChannel::BeginConnect() {
         mLoadInfo->GetExternalContentPolicyType() !=
             ExtContentPolicy::TYPE_DOCUMENT) &&
       dnsStrategy == nsIHttpChannelInternal::PROXY_DNS_STRATEGY_ORIGIN &&
-      !mConnectionInfo->UsingConnect() && canUseHTTPSRRonNetwork(trrEnabled) &&
+      !mConnectionInfo->UsingConnect() && canUseHTTPSRRonNetwork() &&
       StaticPrefs::network_dns_use_https_rr_as_altsvc();
   if (!httpsRRAllowed) {
     DisallowHTTPSRR(mCaps);
-  } else if (trrEnabled) {
-    if (nsIRequest::GetTRRMode() != nsIRequest::TRR_DISABLED_MODE) {
-      mCaps |= NS_HTTP_FORCE_WAIT_HTTP_RR;
-    }
+  } else if (StaticPrefs::network_dns_force_use_https_rr()) {
+    mCaps |= NS_HTTP_FORCE_WAIT_HTTP_RR;
   }
 
   auto canUseHappyEyeballs = [&]() {
@@ -8406,11 +8246,10 @@ nsresult nsHttpChannel::BeginConnect() {
   // if this somehow fails we can go on without it
   (void)gHttpHandler->AddConnectionHeader(&mRequestHead, mCaps);
 
-  if (!LoadIsTRRServiceChannel() &&
-      ((mLoadFlags & LOAD_FRESH_CONNECTION) ||
-       (!StaticPrefs::network_dns_only_refresh_on_fresh_connection() &&
-        (mLoadFlags & VALIDATE_ALWAYS ||
-         BYPASS_LOCAL_CACHE(mLoadFlags, LoadPreferCacheLoadOverBypass()))))) {
+  if ((mLoadFlags & LOAD_FRESH_CONNECTION) ||
+      (!StaticPrefs::network_dns_only_refresh_on_fresh_connection() &&
+       (mLoadFlags & VALIDATE_ALWAYS ||
+        BYPASS_LOCAL_CACHE(mLoadFlags, LoadPreferCacheLoadOverBypass())))) {
     mCaps |= NS_HTTP_REFRESH_DNS;
   }
 
@@ -8543,17 +8382,15 @@ void nsHttpChannel::MaybeStartDNSPrefetch() {
     StoragePrincipalHelper::GetOriginAttributesForNetworkState(
         this, originAttributes);
 
-    mDNSPrefetch = new nsDNSPrefetch(mURI, originAttributes,
-                                     nsIRequest::GetTRRMode(), this, true);
+    mDNSPrefetch = new nsDNSPrefetch(mURI, originAttributes, this, true);
     nsIDNSService::DNSFlags dnsFlags = nsIDNSService::RESOLVE_DEFAULT_FLAGS;
     if (mCaps & NS_HTTP_REFRESH_DNS) {
       dnsFlags |= nsIDNSService::RESOLVE_BYPASS_CACHE;
     }
 
-    bool unused;
     if (StaticPrefs::network_dns_use_https_rr_as_altsvc() && !mHTTPSSVCRecord &&
         !(mCaps & NS_HTTP_DISALLOW_HTTPS_RR) &&
-        canUseHTTPSRRonNetwork(unused)) {
+        canUseHTTPSRRonNetwork()) {
       (void)mDNSPrefetch->FetchHTTPSSVC(mCaps & NS_HTTP_REFRESH_DNS, true,
                                         [](nsIDNSHTTPSSVCRecord*) {
                                           // Do nothing. This is a DNS prefetch.
@@ -9116,8 +8953,7 @@ nsHttpChannel::GetRequestMethod(nsACString& aMethod) {
 // nsHttpChannel::nsIRequestObserver
 //-----------------------------------------------------------------------------
 
-void nsHttpChannel::RecordOnStartTelemetry(nsresult aStatus,
-                                           bool aIsNavigation) {
+void nsHttpChannel::RecordOnStartTelemetry(nsresult aStatus) {
   glean::http::channel_onstart_success
       .EnumGet(static_cast<glean::http::ChannelOnstartSuccessLabel>(
           NS_SUCCEEDED(aStatus)))
@@ -9132,32 +8968,6 @@ void nsHttpChannel::RecordOnStartTelemetry(nsresult aStatus,
         .Get((mTransaction->IsHttp3Used()) ? "http3"_ns : "no_http3"_ns,
              NS_SUCCEEDED(aStatus) ? "true"_ns : "false"_ns)
         .Add();
-  }
-
-  enum class HttpOnStartState : uint32_t {
-    Success = 0,
-    DNSError = 1,
-    Others = 2,
-  };
-
-  if (TRRService::Get() && TRRService::Get()->IsConfirmed()) {
-    HttpOnStartState state = HttpOnStartState::Others;
-    if (NS_SUCCEEDED(aStatus)) {
-      state = HttpOnStartState::Success;
-    } else if (aStatus == NS_ERROR_UNKNOWN_HOST ||
-               aStatus == NS_ERROR_UNKNOWN_PROXY_HOST) {
-      state = HttpOnStartState::DNSError;
-    }
-
-    if (aIsNavigation) {
-      glean::http::channel_page_onstart_success_trr
-          .Get(TRRService::ProviderKey())
-          .AccumulateSingleSample(static_cast<uint32_t>(state));
-    } else {
-      glean::http::channel_sub_onstart_success_trr
-          .Get(TRRService::ProviderKey())
-          .AccumulateSingleSample(static_cast<uint32_t>(state));
-    }
   }
 
   mOnStartRequestStartTime = TimeStamp::Now();
@@ -9351,11 +9161,8 @@ void nsHttpChannel::UpdateCurrentIpAddressSpace() {
 
   if (mPeerAddr.GetIpAddressSpace() == nsILoadInfo::IPAddressSpace::Unknown) {
     // fetch peer address from transaction
-    bool isTrr;
     bool echConfigUsed;
-    mTransaction->GetNetworkAddresses(mSelfAddr, mPeerAddr, isTrr,
-                                      mEffectiveTRRMode, mTRRSkipReason,
-                                      echConfigUsed);
+    mTransaction->GetNetworkAddresses(mSelfAddr, mPeerAddr, echConfigUsed);
   }
 
   nsILoadInfo::IPAddressSpace docAddressSpace = mPeerAddr.GetIpAddressSpace();
@@ -9419,7 +9226,7 @@ nsHttpChannel::OnStartRequest(nsIRequest* request) {
        "]\n",
        this, request, static_cast<uint32_t>(static_cast<nsresult>(mStatus))));
 
-  RecordOnStartTelemetry(mStatus, IsNavigation());
+  RecordOnStartTelemetry(mStatus);
 
   // Make sure things are what we expect them to be...
   MOZ_ASSERT(request == mCachePump || request == mTransactionPump,
@@ -9466,11 +9273,8 @@ nsHttpChannel::OnStartRequest(nsIRequest* request) {
       StoreHasHTTPSRR(true);
     }
 
-    bool isTrr;
     bool echConfigUsed;
-    mTransaction->GetNetworkAddresses(mSelfAddr, mPeerAddr, isTrr,
-                                      mEffectiveTRRMode, mTRRSkipReason,
-                                      echConfigUsed);
+    mTransaction->GetNetworkAddresses(mSelfAddr, mPeerAddr, echConfigUsed);
     // update IP AddressSpace for non-proxy connections and tests
     // We need to update the browsing context for tests as browser tests
     // uses local proxy to connect to
@@ -9481,7 +9285,6 @@ nsHttpChannel::OnStartRequest(nsIRequest* request) {
       UpdateCurrentIpAddressSpace();
     }
 
-    StoreResolvedByTRR(isTrr);
     StoreEchConfigUsed(echConfigUsed);
   } else {  // !mTransaction
     MaybeUpdateDocumentIPAddressSpaceFromCache();
@@ -11042,25 +10845,18 @@ nsHttpChannel::OnTransportStatus(nsITransport* trans, nsresult status,
   mLastTransportStatus = status;
   if (status == NS_NET_STATUS_CONNECTED_TO ||
       status == NS_NET_STATUS_WAITING_FOR) {
-    bool isTrr = false;
     bool echConfigUsed = false;
     if (mTransaction) {
-      mTransaction->GetNetworkAddresses(mSelfAddr, mPeerAddr, isTrr,
-                                        mEffectiveTRRMode, mTRRSkipReason,
-                                        echConfigUsed);
-
+      mTransaction->GetNetworkAddresses(mSelfAddr, mPeerAddr, echConfigUsed);
     } else {
       nsCOMPtr<nsISocketTransport> socketTransport = do_QueryInterface(trans);
       if (socketTransport) {
         socketTransport->GetPeerAddr(&mPeerAddr);
         socketTransport->GetSelfAddr(&mSelfAddr);
-        socketTransport->ResolvedByTRR(&isTrr);
-        socketTransport->GetEffectiveTRRMode(&mEffectiveTRRMode);
         socketTransport->GetEchConfigUsed(&echConfigUsed);
       }
     }
 
-    StoreResolvedByTRR(isTrr);
     StoreEchConfigUsed(echConfigUsed);
   }
 

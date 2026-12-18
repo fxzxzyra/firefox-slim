@@ -5,7 +5,7 @@
 // Test implementations and utility functions that are used against multiple
 // storage areas (eg, a test which is run against browser.storage.local and
 // browser.storage.sync, or a test against browser.storage.sync but needs to
-// be run against both the kinto and rust implementations.)
+// be run in both background pages and content scripts.)
 
 /**
  * Utility function to ensure that all supported APIs for getting are
@@ -799,10 +799,8 @@ async function test_contentscript_storage_area_getBytesInUse(area) {
   await contentPage.close();
 }
 
-// Test for storage areas which do support getBytesInUse() (but which may or may
-// not support enforcement of the quota). Currently only works with `sync`
-// storage.
-async function check_storage_sync_getBytesInUse(area, expectQuota) {
+// Verify byte accounting and quota enforcement for storage.sync.
+async function check_storage_sync_getBytesInUse(area) {
   let impl = browser.storage[area];
 
   // QUOTA_* constants aren't currently exposed - see bug 1396810.
@@ -821,45 +819,31 @@ async function check_storage_sync_getBytesInUse(area, expectQuota) {
   // JSON" - ie, quotes not counted in the key, but are in the value.
   let value = "x".repeat(QUOTA_BYTES_PER_ITEM - 3);
 
-  await impl.set({ x: value }); // Shouldn't reject on either kinto or rust-based storage.sync.
+  await impl.set({ x: value });
   browser.test.assertEq(await impl.getBytesInUse(null), QUOTA_BYTES_PER_ITEM);
-  // kinto does implement getBytesInUse() but doesn't enforce a quota.
-  if (expectQuota) {
-    await browser.test.assertRejects(
-      impl.set({ x: value + "x" }),
-      "QuotaExceededError: storage.sync API call exceeded its quota limitations.",
-      "Got a rejection with the expected error message"
-    );
-    // MAX_ITEMS
-    await impl.clear();
-    let ob = {};
-    for (let i = 0; i < MAX_ITEMS; i++) {
-      ob[`key-${i}`] = "x";
-    }
-    await impl.set(ob); // should work.
-    await browser.test.assertRejects(
-      impl.set({ straw: "camel's back" }), // exceeds MAX_ITEMS
-      "QuotaExceededError: storage.sync API call exceeded its quota limitations.",
-      "Got a rejection with the expected error message"
-    );
-    // QUOTA_BYTES is being already tested for the underlying StorageSyncService
-    // so we don't duplicate those tests here.
-  } else {
-    // Exceeding quota should work on the previous kinto-based storage.sync implementation
-    await impl.set({ x: value + "x" }); // exceeds quota but should work.
-    browser.test.assertEq(
-      await impl.getBytesInUse(null),
-      QUOTA_BYTES_PER_ITEM + 1,
-      "Got the expected result from getBytesInUse"
-    );
+  await browser.test.assertRejects(
+    impl.set({ x: value + "x" }),
+    "QuotaExceededError: storage.sync API call exceeded its quota limitations.",
+    "Got a rejection with the expected error message"
+  );
+  // MAX_ITEMS
+  await impl.clear();
+  let ob = {};
+  for (let i = 0; i < MAX_ITEMS; i++) {
+    ob[`key-${i}`] = "x";
   }
+  await impl.set(ob); // should work.
+  await browser.test.assertRejects(
+    impl.set({ straw: "camel's back" }), // exceeds MAX_ITEMS
+    "QuotaExceededError: storage.sync API call exceeded its quota limitations.",
+    "Got a rejection with the expected error message"
+  );
+  // QUOTA_BYTES is being already tested for the underlying StorageSyncService
+  // so we don't duplicate those tests here.
   browser.test.sendMessage("test-complete");
 }
 
-async function test_background_storage_area_with_bytes_in_use(
-  area,
-  expectQuota
-) {
+async function test_background_storage_area_with_bytes_in_use(area) {
   const EXT_ID = "test-gbiu@mozilla.org";
 
   const extensionDef = {
@@ -867,7 +851,7 @@ async function test_background_storage_area_with_bytes_in_use(
       permissions: ["storage"],
       browser_specific_settings: { gecko: { id: EXT_ID } },
     },
-    background: `(${check_storage_sync_getBytesInUse})("${area}", ${expectQuota})`,
+    background: `(${check_storage_sync_getBytesInUse})("${area}")`,
   };
 
   const extension = ExtensionTestUtils.loadExtension(extensionDef);
@@ -877,26 +861,20 @@ async function test_background_storage_area_with_bytes_in_use(
   await extension.unload();
 }
 
-async function test_contentscript_storage_sync_getBytesInUse(
-  area,
-  expectQuota
-) {
+async function test_contentscript_storage_sync_getBytesInUse(area) {
   let contentPage = await ExtensionTestUtils.loadContentPage(
     "http://example.com/data/file_sample.html"
   );
 
   function contentScript(checkImpl) {
-    browser.test.onMessage.addListener(([area, expectQuota]) => {
-      if (
-        !["local", "sync"].includes(area) ||
-        typeof expectQuota !== "boolean"
-      ) {
-        browser.test.fail(`Unexpected test message: [${area}, ${expectQuota}]`);
+    browser.test.onMessage.addListener(area => {
+      if (area !== "sync") {
+        browser.test.fail(`Unexpected storage area: ${area}`);
         // Let the test to fail immediately instead of wait for a timeout failure.
         browser.test.sendMessage("test-complete");
         return;
       }
-      checkImpl(area, expectQuota);
+      checkImpl(area);
     });
     browser.test.sendMessage("ready");
   }
@@ -923,7 +901,7 @@ async function test_contentscript_storage_sync_getBytesInUse(
   await extension.startup();
   await extension.awaitMessage("ready");
 
-  extension.sendMessage([area, expectQuota]);
+  extension.sendMessage(area);
   await extension.awaitMessage("test-complete");
 
   await extension.unload();

@@ -2,15 +2,12 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 /**
  * @import {BrowserSearchTelemetry} from "moz-src:///browser/components/search/BrowserSearchTelemetry.sys.mjs"
  * @import {ProvidersManager} from "moz-src:///browser/components/urlbar/UrlbarProvidersManager.sys.mjs"
  * @import {SearchEngine, SearchSubmissionData} from "moz-src:///toolkit/components/search/SearchEngine.sys.mjs"
- * @import {SapLocation} from "moz-src:///browser/components/urlbar/content/SmartbarInput.mjs"
  * @import {UrlbarView} from "chrome://browser/content/urlbar/UrlbarView.mjs"
  * @import {WindowMode} from "moz-src:///browser/components/urlbar/content/UrlbarInputBase.mjs"
  * @import {SearchEngineInfo} from "chrome://browser/content/urlbar/SearchEngineStore.mjs"
@@ -19,13 +16,8 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
  */
 
 const lazy = XPCOMUtils.declareLazy({
-  AboutNewTab: "resource:///modules/AboutNewTab.sys.mjs",
   AppProvidedConfigEngine:
     "moz-src:///toolkit/components/search/ConfigSearchEngine.sys.mjs",
-#ifdef MOZ_BROWSER_MESSAGING
-  ASRouter: "resource:///modules/asrouter/ASRouter.sys.mjs",
-#endif
-
   ConfigSearchEngine:
     "moz-src:///toolkit/components/search/ConfigSearchEngine.sys.mjs",
   BrowserSearchTelemetry:
@@ -42,10 +34,7 @@ const lazy = XPCOMUtils.declareLazy({
   UrlbarPrefs: "moz-src:///browser/components/urlbar/UrlbarPrefs.sys.mjs",
   UrlbarProviderOpenTabs:
     "moz-src:///browser/components/urlbar/UrlbarProviderOpenTabs.sys.mjs",
-  UrlbarProviderSemanticHistorySearch:
-    "moz-src:///browser/components/urlbar/UrlbarProviderSemanticHistorySearch.sys.mjs",
-  UrlbarProviderTopSites:
-    "moz-src:///browser/components/urlbar/UrlbarProviderTopSites.sys.mjs",
+
   UrlbarQueryContext: "chrome://browser/content/urlbar/UrlbarQueryContext.mjs",
   UrlbarShared: "chrome://browser/content/urlbar/UrlbarShared.mjs",
   UrlbarTelemetryUtils:
@@ -115,7 +104,7 @@ export class UrlbarParentController {
    *
    * @type {UrlbarChildControllerProxy | UrlbarChildController}
    */
-#literal   #child = null;
+  #child = null;
 
   /**
    * The associated UrlbarParent actor.
@@ -123,13 +112,13 @@ export class UrlbarParentController {
    *
    * @type {?UrlbarParent}
    */
-#literal   #actor = null;
+  #actor = null;
 
   // Whether the controller serves the address bar.
-#literal   #isAddressbar = false;
+  #isAddressbar = false;
 
   /** @type {BrowserWindow} */
-#literal   #browserWindow;
+  #browserWindow;
 
   /**
    * Initialises the controller from standalone data; the live input/view are
@@ -168,9 +157,7 @@ export class UrlbarParentController {
       manager || lazy.ProvidersManager.getInstanceForSap(this.sapName);
 
     this.engagementEvent = new TelemetryEvent(this);
-    if (AppConstants.MOZ_NEWTAB) {
-      lazy.UrlbarProviderTopSites.addTopSitesListener(this.#topSitesListener);
-    }
+
     Services.obs.addObserver(this, "intl:app-locales-changed", true);
   }
 
@@ -595,7 +582,7 @@ export class UrlbarParentController {
    *   The search data, the browser where the search is loading and, if known,
    *   the submission that is being loaded.
    */
-#literal   #recordSearch({
+  #recordSearch({
     browser,
     engineId,
     query,
@@ -626,24 +613,6 @@ export class UrlbarParentController {
       );
     }
 
-    if (AppConstants.MOZ_NEWTAB && this.sapName == "newtab_searchbar") {
-      let newtabBrowser = this.#actor.browsingContext.top.embedderElement;
-      details.newtabSessionId = lazy.AboutNewTab.getVisitId(newtabBrowser);
-    }
-
-#ifdef MOZ_BROWSER_MESSAGING
-    lazy.ASRouter.sendTriggerMessage({
-      browser,
-      id: "onSearch",
-      context: {
-        isSuggestion: details.isSuggestion || false,
-        searchSource,
-        isOneOff: details.isOneOff,
-      },
-    });
-#endif
-
-
     lazy.BrowserSearchTelemetry.recordSearch(
       browser,
       engineId,
@@ -671,7 +640,7 @@ export class UrlbarParentController {
    * @returns {() => void}
    *   Removes the listener, for when the load fails before opening the tab.
    */
-#literal   #recordSearchInOpenedTab(searchData) {
+  #recordSearchInOpenedTab(searchData) {
     let { tabContainer } = this.browserWindow.gBrowser;
     let listener = tabEvent => {
       this.#recordSearch({
@@ -699,7 +668,7 @@ export class UrlbarParentController {
    * @param {?SearchSubmissionData} [search.submission]
    *   The submission being loaded.
    */
-#literal   #openTrustedLinkAndRecordSearch(
+  #openTrustedLinkAndRecordSearch(
     url,
     where,
     params,
@@ -1287,7 +1256,7 @@ export class UrlbarParentController {
    * @param {string} [loadData.userTypedValue]
    *   The value to record as the browser's typed value, for a `current` load.
    */
-#literal   #prepareAddressbarLoad({ browser, url, where, params, userTypedValue }) {
+  #prepareAddressbarLoad({ browser, url, where, params, userTypedValue }) {
     if (where == "current") {
       browser.userTypedValue = userTypedValue;
     }
@@ -1415,9 +1384,9 @@ export class UrlbarParentController {
     }
   }
 
-#literal   #engineStoreInitStarted = false;
+  #engineStoreInitStarted = false;
 
-#literal   #engineObserverRegistered = false;
+  #engineObserverRegistered = false;
 
   /**
    * Tears down the controller's process-wide registrations, so nothing reaches
@@ -1483,10 +1452,6 @@ export class UrlbarParentController {
     this.#engineObserverRegistered = true;
   }
 
-#literal   #topSitesListener = () => {
-    this.view.clearTopSitesCache();
-  };
-
   QueryInterface = ChromeUtils.generateQI([
     "nsIObserver",
     "nsISupportsWeakReference",
@@ -1515,7 +1480,7 @@ export class UrlbarParentController {
    * @param {{wrappedJSObject: SearchEngine}} subject
    * @param {string} data
    */
-#literal   #onSearchEngineModified(subject, data) {
+  #onSearchEngineModified(subject, data) {
     let engine = subject.wrappedJSObject;
     let sortedEngines = lazy.SearchService.visibleEngines;
     let index = sortedEngines.findIndex(e => e == engine);
@@ -1717,7 +1682,6 @@ export class TelemetryEvent {
     this._controller = controller;
     lazy.UrlbarPrefs.addObserver(this);
     this.#readPingPrefs();
-    this._lastSearchDetailsForDisableSuggestTracking = null;
   }
 
   /**
@@ -1782,10 +1746,7 @@ export class TelemetryEvent {
       "tabswitch",
       "focus",
     ];
-    if (this._controller.sapName === "smartbar") {
-      // The smartbar CTA can start a session when the input is not focused.
-      validEvents.push("aiwindow-input-cta:on-action");
-    }
+
     if (!validEvents.includes(event.type)) {
       console.error("Can't start recording from event type: ", event.type);
       return;
@@ -1832,9 +1793,6 @@ export class TelemetryEvent {
    *   One of "unknown", "autofill", "visiturl", "bookmark", "help", "history",
    *   "keyword", "searchengine", "searchsuggestion", "switchtab", "remotetab",
    *   "extension", "oneoff", "dismiss".
-   * @property {SapLocation} [location]
-   *   The location where the interaction occurred.
-   *   Required when sap is "smartbar".
    * @property {WindowMode} [windowMode]
    *   The window mode: classic, private, or smartwindow.
    */
@@ -1908,7 +1866,7 @@ export class TelemetryEvent {
    * @param {Event} event
    * @param {ActionDetails} details
    */
-#literal   #internalRecord(event, details) {
+  #internalRecord(event, details) {
     let snapshot = lazy.UrlbarTelemetryUtils.collectSnapshot(
       event,
       details,
@@ -1924,21 +1882,9 @@ export class TelemetryEvent {
       lazy.UrlbarTelemetryUtils.buildRecordedEngagement(
         snapshot,
         engagementData,
-        this.#smartbarData,
         this.#previousSearchWordsSet
       );
     this.#previousSearchWordsSet = previousSearchWords;
-
-    let disableBuilt = engagementData.visibleResults.some(
-      r => r.providerName == "UrlbarProviderQuickSuggest"
-    )
-      ? lazy.UrlbarTelemetryUtils.buildRecordedDisableCandidate(
-          snapshot,
-          engagementData,
-          this.#smartbarData,
-          this.#previousSearchWordsSet
-        )
-      : null;
 
     let { queryContext } = this._controller._lastQueryContextWrapper || {};
     let exposures = details.isSessionOngoing
@@ -1947,7 +1893,7 @@ export class TelemetryEvent {
 
     this.recordFromChild({
       built,
-      disableBuilt,
+
       method: snapshot.method,
       searchSource: snapshot.internalDetails.searchSource,
       internalDetails: snapshot.internalDetails,
@@ -1966,11 +1912,11 @@ export class TelemetryEvent {
    *
    * @param {string} searchSource
    *   The search source string to convert.
-   * @returns {null|"urlbar"|"newtab_searchbar"|"searchbar"|"smartbar"|"handoff"|"urlbar_newtab"|"urlbar_addonpage"}
+   * @returns {null|"urlbar"|"searchbar"|"handoff"|"urlbar_newtab"|"urlbar_addonpage"}
    *   The sap value for urlbar.* telemetry or null if the browser window
    *   already started closing. In that case, no telemetry should be recorded.
    */
-#literal   #searchSourceToSap(searchSource) {
+  #searchSourceToSap(searchSource) {
     if (searchSource === "urlbar_handoff") {
       return "handoff";
     }
@@ -1978,12 +1924,7 @@ export class TelemetryEvent {
     if (searchSource === "searchbar") {
       return "searchbar";
     }
-    if (searchSource === "newtab_searchbar") {
-      return "newtab_searchbar";
-    }
-    if (searchSource === "smartbar") {
-      return "smartbar";
-    }
+
     let browserWindow = this._controller.browserWindow;
     if (browserWindow.closed) {
       // If the browser window has already started closing, then we bail-out.
@@ -2004,7 +1945,7 @@ export class TelemetryEvent {
 
   /**
    * The input/view state the engagement-telemetry recording needs. Read from
-   * the live input/view: only the direct path and the parent-side bounce/disable
+   * the live input/view: only the direct path and the parent-side bounce
    * recording reach this getter, and both have the live objects. (Message-path
    * engagement builds its event content-side, so nothing is injected here.)
    *
@@ -2018,28 +1959,16 @@ export class TelemetryEvent {
   }
 
   /**
-   * The smartbar-only telemetry fields, from the live input.
-   *
-   * @type {{chatId: string, intent: string, model: string}}
-   */
-  get #smartbarData() {
-    return lazy.UrlbarTelemetryUtils.smartbarData(this._controller.input);
-  }
-
-  /**
    * Records an engagement a message-path child collector built and shipped via
    * `RecordEngagement`. The child already built the Glean event; the parent
    * fills the fields that need parent-only services and makes the `Glean` call,
    * records the shipped exposures, and runs the parent-side provider steps
-   * (disable-tracking and `notifyEngagementChange`) from the shipped result.
+   * (`notifyEngagementChange`) from the shipped result.
    *
    * @param {object} data
    *   The deserialized `recordedEngagementToWire()` payload.
    * @param {?{metric: string, eventInfo: object}} data.built
    *   The built Glean event (metric + partial event), or null.
-   * @param {?object} data.disableBuilt
-   *   The built disable-suggest candidate event when a Suggest result showed, or
-   *   null.
    * @param {"engagement"|"abandonment"} data.method
    *   The engagement method.
    * @param {string} data.searchSource
@@ -2055,7 +1984,6 @@ export class TelemetryEvent {
    */
   recordFromChild({
     built,
-    disableBuilt,
     method,
     searchSource,
     internalDetails,
@@ -2077,12 +2005,6 @@ export class TelemetryEvent {
 
       if (sap && exposures?.length) {
         this.#recordExposureList(exposures, sap);
-      }
-
-      // Start tracking for a disable event if a Suggest result showed during
-      // this engagement or abandonment (the candidate was built content-side).
-      if (disableBuilt) {
-        this.startTrackingDisableSuggest(disableBuilt, searchSource);
       }
 
       this._controller.manager.notifyEngagementChange(
@@ -2107,18 +2029,12 @@ export class TelemetryEvent {
    * @param {string} sap
    *   The already-resolved search access point.
    */
-#literal   #fillAndRecord(built, sap) {
+  #fillAndRecord(built, sap) {
     let { metric, eventInfo } = built;
     eventInfo.sap = sap;
     eventInfo.search_engine_default_id =
       lazy.SearchService.defaultEngine.telemetryId;
-    if (
-      AppConstants.MOZ_ML &&
-      (metric === "engagement" || metric === "abandonment")
-    ) {
-      eventInfo.available_semantic_sources =
-        this.#getAvailableSemanticSources().join();
-    }
+
     lazy.logger.info(`${metric} event:`, eventInfo);
     Glean.urlbar[metric].record(eventInfo);
 
@@ -2135,7 +2051,7 @@ export class TelemetryEvent {
    * typed string parses as a URL per URIFixup. Local search modes have no search
    * heuristic result and are therefore excluded.
    */
-#literal   #maybeRecordSearchModeUrlLikeQuery() {
+  #maybeRecordSearchModeUrlLikeQuery() {
     let { queryContext } = this._controller._lastQueryContextWrapper || {};
     let heuristicResult = queryContext?.heuristicResult;
     if (
@@ -2189,18 +2105,8 @@ export class TelemetryEvent {
    *   actions row, which can contain multiple action buttons.
    * @param {number} [details.viewTime]
    *   The length of the view time in milliseconds.
-   * @param {SapLocation} [details.location]
-   *   The location where the interaction occurred.
-   *   Required when sap is "smartbar".
    * @param {WindowMode} [details.windowMode]
    *   The window mode: classic, private, or smartwindow.
-   * @param {string} [details.chatId]
-   *   UUID for this smart window session. Unique identifier for each chat
-   *   conversation. Only set when sap is `smartbar`.
-   * @param {string} [details.intent]
-   *   The detected intent for the input. Only set when sap is `smartbar`.
-   * @param {string} [details.model]
-   *   Model selected by the user. Only set when sap is `smartbar`.
    * @param {?string} [details.engagementSap]
    *   The search access point. The address bar's `urlbar`, `urlbar_newtab` and
    *   `urlbar_addonpage` depend on the page loaded at the time the search was
@@ -2209,7 +2115,7 @@ export class TelemetryEvent {
    *   made at engagement time omits it, so the sap resolves from `searchSource`
    *   here.
    */
-#literal   #recordSearchEngagementTelemetry(
+  #recordSearchEngagementTelemetry(
     method,
     startEventInfo,
     {
@@ -2225,10 +2131,6 @@ export class TelemetryEvent {
       selType,
       pickedActionKey = null,
       viewTime = 0,
-      location = null,
-      chatId = "",
-      intent = "",
-      model = "",
       windowMode,
       engagementSap,
     }
@@ -2238,13 +2140,6 @@ export class TelemetryEvent {
       return;
     }
     let engagementData = this.#engagementData;
-    // The extra_key `location` is optional, but required for the smartbar.
-    // TODO (bug 2024631): Support location for all SAPs.
-    if (this._controller.sapName === "smartbar" && !location) {
-      throw new Error(
-        "Telemetry extra_key `location` is required for smartbar"
-      );
-    }
 
     // Distinguish user typed search strings from persisted search terms. The
     // "refined" check compares against the previous session's search words, so
@@ -2275,58 +2170,11 @@ export class TelemetryEvent {
       selType,
       pickedActionKey,
       viewTime,
-      location,
-      chatId,
-      intent,
-      model,
       windowMode,
     });
     if (built) {
       this.#fillAndRecord(built, sap);
     }
-  }
-
-  /**
-   * Returns Smart Window telemetry data for SAP `smartbar`.
-   *
-   * @returns {{ chatId: string, intent: string, model: string } | null}
-   *   Telemetry for the smartbar.
-   */
-#literal   #getOptionalSmartbarTelemetry() {
-    if (this._controller.sapName != "smartbar") {
-      return null;
-    }
-    return this.#smartbarData;
-  }
-
-  /**
-   * Retrieves available semantic search sources.
-   * Ensure it is the provider initializing the semantic manager, since it
-   * provides the right configuration for the singleton.
-   *
-   * @returns {Array<string>} Array of found sources, will contain just "none"
-   *   if no sources were found.
-   */
-#literal   #getAvailableSemanticSources() {
-    let sources = [];
-    try {
-      const semanticManager =
-        lazy.UrlbarProviderSemanticHistorySearch.semanticManager;
-      const isSmartbar = this._controller.sapName === "smartbar";
-      if (
-        isSmartbar
-          ? semanticManager.isEnabledForSmartWindow
-          : semanticManager.canUseSemanticSearch
-      ) {
-        sources.push("history");
-      }
-    } catch (e) {
-      lazy.logger.error("Error getting the semantic manager:", e);
-    }
-    if (!sources.length) {
-      sources.push("none");
-    }
-    return sources;
   }
 
   /**
@@ -2342,7 +2190,7 @@ export class TelemetryEvent {
    * @returns {Array<{resultType: string, keyword: ?string, terminal: boolean}>}
    *   The resolved exposures (empty when none were queued).
    */
-#literal   #resolveExposureList(queryContext, visibleResults) {
+  #resolveExposureList(queryContext, visibleResults) {
     let exposures = this.#exposures;
     this.#exposures = [];
     this.#tentativeExposures = [];
@@ -2373,7 +2221,7 @@ export class TelemetryEvent {
    * @param {string} sap
    *   The search access point.
    */
-#literal   #recordExposureList(list, sap) {
+  #recordExposureList(list, sap) {
     let terminalByType = new Map();
     let keywordExposureRecorded = false;
     for (let { resultType, keyword, terminal } of list) {
@@ -2476,7 +2324,7 @@ export class TelemetryEvent {
     }
   }
 
-#literal   #addExposureInternal(result, queryContext) {
+  #addExposureInternal(result, queryContext) {
     // If we haven't added an exposure for this result, add it now. The view can
     // add exposures for the same results again and again due to the nature of
     // its update process, but we should record at most one exposure per result.
@@ -2510,7 +2358,6 @@ export class TelemetryEvent {
    */
   reset() {
     this.#previousSearchWordsSet = null;
-    this._lastSearchDetailsForDisableSuggestTracking = null;
   }
 
   /**
@@ -2520,35 +2367,20 @@ export class TelemetryEvent {
    * instead of the pref. That way, the metric will record the variable value
    * when the variable is defined and the pref value otherwise.
    */
-#literal   #PING_PREFS = {
+  #PING_PREFS = {
     maxRichResults: Glean.urlbar.prefMaxResults,
-    quickSuggestOnlineAvailable: Glean.urlbar.prefSuggestOnlineAvailable,
-    "quicksuggest.online.enabled": Glean.urlbar.prefSuggestOnlineEnabled,
-    "suggest.quicksuggest.all": Glean.urlbar.prefSuggestAll,
-    "suggest.quicksuggest.sponsored": Glean.urlbar.prefSuggestSponsored,
-    "suggest.topsites": Glean.urlbar.prefSuggestTopsites,
   };
 
-#literal   #readPingPrefs() {
+  #readPingPrefs() {
     for (const p of Object.keys(this.#PING_PREFS)) {
       this.#recordPref(p);
     }
   }
 
-#literal   #recordPref(pref) {
+  #recordPref(pref) {
     const metric = this.#PING_PREFS[pref];
     if (metric) {
       metric.set(lazy.UrlbarPrefs.get(pref));
-    }
-
-    switch (pref) {
-      case "suggest.quicksuggest.all":
-      case "suggest.quicksuggest.sponsored":
-      case "quicksuggest.enabled":
-        if (!lazy.UrlbarPrefs.get(pref)) {
-          this.handleDisableSuggest();
-        }
-        break;
     }
   }
 
@@ -2561,9 +2393,9 @@ export class TelemetryEvent {
   }
 
   // Used to avoid re-entering `record()`.
-#literal   #handlingRecord = false;
+  #handlingRecord = false;
 
-#literal   #previousSearchWordsSet = null;
+  #previousSearchWordsSet = null;
 
   // These properties are used to record exposure telemetry. For general info on
   // exposures, see [1]. For keyword exposures, see [2] and [3]. Here's a
@@ -2599,48 +2431,9 @@ export class TelemetryEvent {
   // [1] https://dictionary.telemetry.mozilla.org/apps/firefox_desktop/metrics/urlbar_exposure
   // [2] https://dictionary.telemetry.mozilla.org/apps/firefox_desktop/pings/urlbar-keyword-exposure
   // [3] https://dictionary.telemetry.mozilla.org/apps/firefox_desktop/metrics/urlbar_keyword_exposure
-#literal   #exposures = [];
-#literal   #tentativeExposures = [];
-#literal   #exposureResults = new WeakSet();
-
-  /**
-   * Start tracking a potential disable suggest event after the user has seen a
-   * suggest result. The candidate event is built content-side at engagement
-   * time, so the deferred recording needs neither the DOM event nor an
-   * in-process input.
-   *
-   * @param {{metric: string, eventInfo: object}} built
-   *   The built disable event from `buildRecordedDisableCandidate()`.
-   * @param {string} searchSource
-   *   The search source, resolved to a sap when the event is recorded.
-   */
-  startTrackingDisableSuggest(built, searchSource) {
-    this._lastSearchDetailsForDisableSuggestTracking = {
-      // The time when a user interacts a suggest result, either through
-      // an engagement or an abandonment.
-      interactionTime: this.getCurrentTime(),
-      built,
-      searchSource,
-    };
-  }
-
-  handleDisableSuggest() {
-    let state = this._lastSearchDetailsForDisableSuggestTracking;
-    this._lastSearchDetailsForDisableSuggestTracking = null;
-    if (
-      !state ||
-      this.getCurrentTime() - state.interactionTime >
-        lazy.UrlbarPrefs.get("events.disableSuggest.maxSecondsFromLastSearch") *
-          1000
-    ) {
-      return;
-    }
-
-    let sap = this.#searchSourceToSap(state.searchSource);
-    if (sap) {
-      this.#fillAndRecord(state.built, sap);
-    }
-  }
+  #exposures = [];
+  #tentativeExposures = [];
+  #exposureResults = new WeakSet();
 
   getCurrentTime() {
     return ChromeUtils.now();
@@ -2750,7 +2543,7 @@ export class TelemetryEvent {
    *   The sap resolved when the engagement happened. A bounce never resolves
    *   its own.
    */
-#literal   #recordBounce(snapshot, viewTime, sap) {
+  #recordBounce(snapshot, viewTime, sap) {
     this.#recordSearchEngagementTelemetry("bounce", snapshot.startEventInfo, {
       engagementSap: sap,
       action: snapshot.action,
@@ -2764,9 +2557,7 @@ export class TelemetryEvent {
       visibleResults: snapshot.visibleResults,
       selType: snapshot.selType,
       viewTime: viewTime / 1000,
-      location: snapshot.location,
       windowMode: snapshot.windowMode,
-      ...this.#getOptionalSmartbarTelemetry(),
     });
   }
 }

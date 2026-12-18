@@ -10,7 +10,6 @@ ChromeUtils.defineESModuleGetters(this, {
   DownloadPaths: "resource://gre/modules/DownloadPaths.sys.mjs",
 });
 
-const PDF_JS_URI = "resource://pdf.js/web/viewer.html";
 const INPUT_DELAY_MS = Cu.isInAutomation ? 100 : 500;
 const MM_PER_POINT = 25.4 / 72;
 const INCHES_PER_POINT = 1 / 72;
@@ -181,10 +180,6 @@ var PrintEventHandler = {
       sourceBrowsingContext
     );
 
-    let sourcePrincipal =
-      sourceBrowsingContext.currentWindowGlobal.documentPrincipal;
-    let sourceIsPdf =
-      !sourcePrincipal.isNullPrincipal && sourcePrincipal.spec == PDF_JS_URI;
     this.activeContentTitle =
       sourceBrowsingContext.currentWindowContext.documentTitle;
     this.activeCurrentURI =
@@ -209,9 +204,6 @@ var PrintEventHandler = {
 
     this.printProgressIndicator = document.getElementById("print-progress");
     this.printForm = document.getElementById("print");
-    if (sourceIsPdf) {
-      this.printForm.removeNonPdfSettings();
-    }
 
     // Let the dialog appear before doing any potential main thread work.
     await ourBrowser._dialogReady;
@@ -1637,17 +1629,6 @@ class PrintUIForm extends PrintUIControlMixin(HTMLFormElement) {
 
     this._printerDestination = this.querySelector("#destination");
     this.printButton = this.querySelector("#print-button");
-  }
-
-  removeNonPdfSettings() {
-    let selectors = ["#backgrounds", "#source-version-selection"];
-    for (let selector of selectors) {
-      this.querySelector(selector).remove();
-    }
-    let moreSettings = this.querySelector("#more-settings-options");
-    if (moreSettings.children.length <= 1) {
-      moreSettings.remove();
-    }
   }
 
   requestPrint() {

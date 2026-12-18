@@ -97,21 +97,6 @@ class nsBaseFilePicker : public nsIFilePicker {
   // about: page) are also excluded.
   bool IsContentInitiated() const;
 
-#ifdef MOZ_CONTENT_ANALYSIS
-  using ContentAnalysisPromise =
-      mozilla::MozPromise<nsCOMArray<nsIFile>, nsresult, true>;
-
-  // True when a selection made in this picker must be checked by Content
-  // Analysis before it is returned.
-  bool ShouldRunContentAnalysis() const;
-
-  // Checks aFiles with Content Analysis. Entries may be folders, whose contents
-  // are checked recursively. Resolves with the subset of aFiles that may be
-  // uploaded; callers should treat an empty result or a rejection as a cancel.
-  RefPtr<ContentAnalysisPromise> CheckContentAnalysis(
-      nsCOMArray<nsIFile>&& aFiles);
-
-#endif
   bool mAddToRecentDocs = true;
   nsCOMPtr<nsIFile> mDisplayDirectory;
   nsString mDisplaySpecialDirectory;

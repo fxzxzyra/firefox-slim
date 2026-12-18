@@ -5,8 +5,6 @@
 import sys
 from os import path
 
-import mozunit
-
 # Shenanigans to import the metrics index's lists of yamls
 FOG_ROOT_PATH = path.abspath(
     path.join(path.dirname(__file__), path.pardir, path.pardir)
@@ -50,8 +48,6 @@ def test_no_metrics_file_duplicated():
 
     others = [
         "firefox_desktop_metrics",
-        "background_update_metrics",
-        "background_tasks_metrics",
     ]
 
     for other in others:
@@ -75,8 +71,6 @@ def test_no_pings_file_duplicated():
 
     others = [
         "firefox_desktop_pings",
-        "background_update_pings",
-        "background_tasks_pings",
     ]
 
     for other in others:
@@ -88,5 +82,14 @@ def test_no_pings_file_duplicated():
         )
 
 
+def test_yaml_files_exist():
+    source_root = path.abspath(path.join(FOG_ROOT_PATH, "..", "..", ".."))
+    for name in ("metrics_yamls", "pings_yamls", "tags_yamls"):
+        for filename in getattr(metrics_index, name):
+            assert path.isfile(path.join(source_root, filename)), filename
+
+
 if __name__ == "__main__":
+    import mozunit
+
     mozunit.main()

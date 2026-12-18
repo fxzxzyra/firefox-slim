@@ -9,15 +9,10 @@
 #include "mozilla/dom/SerialPlatformService.h"
 #include "nsTHashMap.h"
 
-#ifdef XP_LINUX
 #  include <glib.h>
 
 #  include "mozilla/UdevLib.h"
-#endif
 
-#ifdef XP_MACOSX
-#  include <IOKit/IOKitLib.h>
-#endif
 
 namespace mozilla::dom {
 
@@ -52,7 +47,6 @@ class PosixSerialPlatformService final : public SerialPlatformService {
 
   nsresult StartMonitoring();
 
-#ifdef XP_LINUX
   nsresult InitializeUdev();
   static gboolean OnUdevMonitor(GIOChannel* source, GIOCondition condition,
                                 gpointer data);
@@ -64,20 +58,7 @@ class PosixSerialPlatformService final : public SerialPlatformService {
   mozilla::UniquePtr<mozilla::udev_lib> mUdevLib;
   mozilla::udev_monitor* mMonitor;
   guint mMonitorSourceID;
-#endif
 
-#ifdef XP_MACOSX
-  nsresult InitializeMacOS();
-  static void DeviceAddedCallback(void* context, io_iterator_t iterator);
-  static void DeviceRemovedCallback(void* context, io_iterator_t iterator);
-  void OnDeviceAdded(io_iterator_t iterator, bool aSkipNotify);
-  void OnDeviceRemoved(io_iterator_t iterator, bool aSkipNotify);
-  bool ExtractDeviceInfo(io_service_t device, IPCSerialPortInfo& portInfo);
-
-  IONotificationPortRef mNotificationPort;
-  io_iterator_t mAddedIterator;
-  io_iterator_t mRemovedIterator;
-#endif
 
   // Should only be accessed on SerialPlatformService's thread
   nsTHashMap<nsString, mozilla::UniqueFileHandle> mOpenPorts;

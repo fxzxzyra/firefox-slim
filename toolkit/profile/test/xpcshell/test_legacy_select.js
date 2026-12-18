@@ -30,7 +30,7 @@ add_task(async () => {
   checkStartupReason("default");
 
   let profileData = readProfilesIni();
-  let installsINI = gDataHome.clone();
+  let installsINI = gConfigHome.clone();
   installsINI.append("installs.ini");
   Assert.ok(
     !installsINI.exists(),

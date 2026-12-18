@@ -216,16 +216,13 @@ class nsPtrHashKey;
 #define IDB_DEBUG_LOG(_args) \
   MOZ_LOG(IndexedDatabaseManager::GetLoggingModule(), LogLevel::Debug, _args)
 
-#if defined(MOZ_WIDGET_ANDROID)
-#  define IDB_MOBILE
-#endif
 
 // Helper macros to reduce assertion verbosity
 // AUUF == ASSERT_UNREACHABLE_UNLESS_FUZZING
 #ifdef DEBUG
 #  ifdef FUZZING
 #    define NS_AUUF_OR_WARN(...) NS_WARNING(__VA_ARGS__)
-#  else
+#else
 #    define NS_AUUF_OR_WARN(...) MOZ_ASSERT(false, __VA_ARGS__)
 #  endif
 #  define NS_AUUF_OR_WARN_IF(cond) \
@@ -6598,23 +6595,6 @@ class DeserializeIndexValueHelper final : public Runnable {
   nsresult DispatchAndWait() {
     // FIXME(Bug 1637530) Re-enable optimization using a non-system-principaled
     // JS context
-#if 0
-    // We don't need to go to the main-thread and use the sandbox. Let's create
-    // the updateInfo data here.
-    if (!mCloneReadInfo.Data().Size()) {
-      AutoJSAPI jsapi;
-      jsapi.Init();
-
-      JS::Rooted<JS::Value> value(jsapi.cx());
-      value.setUndefined();
-
-      ErrorResult rv;
-      IDBObjectStore::AppendIndexUpdateInfo(
-          mIndexID, mKeyPath, mMultiEntry, &mUpdateInfoArray,
-          /* aAutoIncrementedObjectStoreKeyPath */ VoidString(), &rv);
-      return rv.Failed() ? rv.StealNSResult() : NS_OK;
-    }
-#endif
 
     // The operation will continue on the main-thread.
 

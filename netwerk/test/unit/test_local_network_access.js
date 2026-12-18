@@ -383,7 +383,7 @@ add_task(async function lna_blocking_tests_local_network() {
 add_task(async function lna_domain_skip_tests() {
   // Add DNS overrides to map test domains to 127.0.0.1
   override.clearOverrides();
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
   override.addIPOverride("example.com", "127.0.0.1");
   override.addIPOverride("test.example.com", "127.0.0.1");
@@ -624,7 +624,7 @@ add_task(async function lna_domain_skip_tests() {
   Services.prefs.clearUserPref("network.lna.skip-domains");
   Services.prefs.clearUserPref("network.lna.address_space.private.override");
   override.clearOverrides();
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 });
 // Test the new network.lna.local-network-to-localhost.skip-checks preference
 add_task(async function lna_local_network_to_localhost_skip_checks() {

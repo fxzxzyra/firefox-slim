@@ -47,7 +47,6 @@ const MAX_STRING_LENGTH: usize = 250;
 
 const LOGGED_TARGETS: &[&str] = &[
     "geckodriver",
-    "mozdevice",
     "mozprofile",
     "mozrunner",
     "mozversion",

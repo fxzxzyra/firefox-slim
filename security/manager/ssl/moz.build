@@ -4,10 +4,6 @@
 
 DIRS += ["abridged_certs", "qwac_trust_anchors"]
 
-if CONFIG["MOZ_PDFJS"]:
-    DIRS += ["pdf_trust_anchors"]
-    UNIFIED_SOURCES += ["PDFSignatureVerification.cpp", "PDFTrustDomain.cpp"]
-    SOURCE_HEADERS += ["PDFTrustDomain.h"]
 
 TEST_DIRS += ["tests"]
 
@@ -176,41 +172,24 @@ SOURCE_HEADERS += [
     "X509CertValidity.h",
 ]
 
-if CONFIG["OS_ARCH"] == "Darwin":
-    # On macOS this file includes CoreFoundation.h, which contains definitions
-    # that conflict with headers included in other unified source files. We
-    # compile this one independently to prevent that interference.
-    SOURCES += [
-        "nsClientAuthRemember.cpp",
-    ]
-else:
-    UNIFIED_SOURCES += [
-        "nsClientAuthRemember.cpp",
-    ]
+UNIFIED_SOURCES += [
+    "nsClientAuthRemember.cpp",
+]
 
-if CONFIG["OS_ARCH"] == "WINNT":
-    # On Windows this file includes ntsecapi.h, which contains definitions that
-    # conflict with headers included in other unified source files. We compile
-    # this one independently to prevent that interference.
-    SOURCES += [
-        "OSReauthenticator.cpp",
-    ]
-else:
-    UNIFIED_SOURCES += [
-        "OSReauthenticator.cpp",
-    ]
+UNIFIED_SOURCES += [
+    "OSReauthenticator.cpp",
+]
 
-if CONFIG["MOZ_WIDGET_TOOLKIT"] == "gtk":
-    UNIFIED_SOURCES += [
-        "LibSecret.cpp",
-    ]
-    SOURCE_HEADERS += [
-        "LibSecret.h",
-    ]
-    CFLAGS += CONFIG["GLIB_CFLAGS"]
-    CXXFLAGS += CONFIG["GLIB_CFLAGS"]
-    CFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]
-    CXXFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]
+UNIFIED_SOURCES += [
+    "LibSecret.cpp",
+]
+SOURCE_HEADERS += [
+    "LibSecret.h",
+]
+CFLAGS += CONFIG["GLIB_CFLAGS"]
+CXXFLAGS += CONFIG["GLIB_CFLAGS"]
+CFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]
+CXXFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]
 
 if CONFIG["TARGET_KERNEL"] == "Darwin":
     UNIFIED_SOURCES += [
@@ -231,26 +210,6 @@ IPDL_SOURCES += [
 ]
 
 # Required by OSClientCerts and CredentialManagerSecret.
-if CONFIG["OS_ARCH"] == "WINNT":
-    OS_LIBS += [
-        "advapi32",
-        "bcrypt",
-        "credui",
-        "crypt32",
-        "kernel32",
-        "ncrypt",
-        "ntdll",
-        "synchronization",
-        "userenv",
-        "ws2_32",
-    ]
-
-    UNIFIED_SOURCES += [
-        "CredentialManagerSecret.cpp",
-    ]
-    SOURCE_HEADERS += [
-        "CredentialManagerSecret.h",
-    ]
 
 if CONFIG["NIGHTLY_BUILD"] and not CONFIG["MOZ_NO_SMART_CARDS"]:
     EXPORTS.mozilla.psm += [

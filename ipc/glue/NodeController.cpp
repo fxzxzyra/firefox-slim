@@ -321,15 +321,6 @@ void NodeController::ContactRemotePeer(const NodeName& aNode,
   // On Windows and macOS, messages holding HANDLEs or mach ports must be
   // relayed via the broker process so it can transfer ownership.
   bool needsRelay = false;
-#if defined(XP_WIN) || defined(XP_DARWIN)
-  if (aEvent && !IsBroker() && aNode != kBrokerNodeName &&
-      aEvent->type() == Event::kUserMessage) {
-    auto* userEvent = static_cast<UserMessageEvent*>(aEvent.get());
-    needsRelay = userEvent->HasMessage() &&
-                 mChannelKind->num_relayed_attachments(
-                     *userEvent->GetMessage<IPC::Message>()) > 0;
-  }
-#endif
 
   UniquePtr<IPC::Message> message;
   if (aEvent) {
@@ -468,72 +459,6 @@ void NodeController::OnEventMessage(const NodeName& aFromNode,
   }
 
   NodeName fromNode = aFromNode;
-#if defined(XP_WIN) || defined(XP_DARWIN)
-  if (isRelay) {
-    if (event->type() != Event::kUserMessage) {
-      NODECONTROLLER_WARNING(
-          "Unexpected relay of non-UserMessage event from peer %s!",
-          ToString(aFromNode).c_str());
-      DropPeer(aFromNode);
-      return;
-    }
-
-    // If we're the broker, then we'll need to forward this message on to the
-    // true recipient. To do this, we re-serialize the message, passing along
-    // the original source node, and send it to the final node.
-    if (IsBroker()) {
-      UniquePtr<IPC::Message> message =
-          SerializeEventMessage(std::move(event), &aFromNode);
-      if (!message) {
-        NODECONTROLLER_WARNING(
-            "Relaying EventMessage from peer %s failed to re-serialize!",
-            ToString(aFromNode).c_str());
-        DropPeer(aFromNode);
-        return;
-      }
-      MOZ_ASSERT(message->is_relay(), "Message stopped being a relay message?");
-      MOZ_ASSERT(mChannelKind->num_relayed_attachments(*message) > 0,
-                 "Message doesn't have relayed attachments?");
-
-      NODECONTROLLER_LOG(
-          LogLevel::Info,
-          "Relaying message '%s' from peer %s to peer %s (%" PRIu32
-          " attachments)",
-          message->name(), ToString(aFromNode).c_str(),
-          ToString(relayTarget).c_str(),
-          mChannelKind->num_relayed_attachments(*message));
-
-      RefPtr<NodeChannel> peer;
-      {
-        auto state = mState.Lock();
-        peer = state->mPeers.Get(relayTarget);
-      }
-      if (!peer) {
-        NODECONTROLLER_WARNING(
-            "Dropping relayed message from %s to unknown peer %s",
-            ToString(aFromNode).c_str(), ToString(relayTarget).c_str());
-        return;
-      }
-
-      peer->SendEventMessage(std::move(message));
-      return;
-    }
-
-    // Otherwise, we're the final recipient, so we can continue & process the
-    // message as usual.
-    if (aFromNode != kBrokerNodeName) {
-      NODECONTROLLER_WARNING(
-          "Unexpected relayed EventMessage from non-broker peer %s!",
-          ToString(aFromNode).c_str());
-      DropPeer(aFromNode);
-      return;
-    }
-    fromNode = relayTarget;
-
-    NODECONTROLLER_LOG(LogLevel::Info, "Got relayed message from peer %s",
-                       ToString(fromNode).c_str());
-  }
-#endif
 
   // If we're getting a requested port merge from another process, check to make
   // sure that we're expecting the request, and record that the merge has

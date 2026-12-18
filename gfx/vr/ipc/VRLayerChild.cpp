@@ -14,7 +14,6 @@
 #include "mozilla/dom/HTMLCanvasElement.h"
 #include "mozilla/layers/ImageBridgeChild.h"
 #include "mozilla/layers/LayersMessages.h"  // for TimedTexture
-#include "mozilla/layers/SyncObject.h"      // for SyncObjectClient
 
 namespace mozilla::gfx {
 
@@ -39,12 +38,7 @@ void VRLayerChild::SetXRFramebuffer(WebGLFramebufferJS* fb) {
   mFramebuffer = fb;
 }
 
-static constexpr bool kIsAndroid =
-#if defined(MOZ_WIDGET_ANDROID)
-    true;
-#else
-    false;
-#endif
+static constexpr bool kIsAndroid = false;
 
 void VRLayerChild::SubmitFrame(const VRDisplayInfo& aDisplayInfo) {
   uint64_t frameId = aDisplayInfo.GetFrameId();

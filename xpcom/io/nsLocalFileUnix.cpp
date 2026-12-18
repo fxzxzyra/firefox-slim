@@ -23,9 +23,6 @@
 #include "nsLocalFile.h"
 #include "prtime.h"
 
-#if defined(XP_MACOSX)
-#  include <sys/xattr.h>
-#endif
 
 #if defined(USE_LINUX_QUOTACTL)
 #  include <sys/mount.h>
@@ -46,28 +43,13 @@
 #include "private/pprio.h"
 #include "prlink.h"
 
-#ifdef MOZ_WIDGET_GTK
 #  include "nsIGIOService.h"
 #  ifdef MOZ_ENABLE_DBUS
 #    include "mozilla/WidgetUtilsGtk.h"
 #    include "mozilla/widget/AsyncDBus.h"
 #  endif
-#endif
 
-#ifdef MOZ_WIDGET_COCOA
-#  include <Carbon/Carbon.h>
 
-#  include "CocoaFileUtils.h"
-
-static nsresult MacErrorMapper(OSErr inErr);
-#endif
-
-#ifdef MOZ_WIDGET_ANDROID
-#  include <linux/magic.h>
-
-#  include "mozilla/java/GeckoAppShellWrappers.h"
-#  include "nsIMIMEService.h"
-#endif
 
 #include "nsNativeCharsetUtils.h"
 #include "nsTraceRefcnt.h"
@@ -91,13 +73,7 @@ extern "C" int statvfs(const char*, struct statvfs*);
 #  include <sys/vfs.h>
 #endif
 
-#if defined(HAVE_STATVFS64) && (!defined(LINUX) && !defined(__osf__))
-#  define STATFS statvfs64
-#  define F_BSIZE f_frsize
-#elif defined(HAVE_STATVFS) && (!defined(LINUX) && !defined(__osf__))
-#  define STATFS statvfs
-#  define F_BSIZE f_frsize
-#elif defined(HAVE_STATFS64)
+#if defined(HAVE_STATFS64)
 #  define STATFS statfs64
 #  define F_BSIZE f_bsize
 #elif defined(HAVE_STATFS)
@@ -107,11 +83,6 @@ extern "C" int statvfs(const char*, struct statvfs*);
 
 // Check for fast file copy functions:
 //
-#if defined(XP_DARWIN)
-// For macOS and iOS, use copyfile:
-// https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/copyfile.3.html
-#  include <copyfile.h>
-#elif defined(XP_LINUX)
 // Fox Linux, use sendfile.
 // It's faster than the previous naive implementation we had because it avoids
 // memory copies between the kernel and the userspace.
@@ -120,7 +91,6 @@ extern "C" int statvfs(const char*, struct statvfs*);
 // to sendfile on ext4 filesystems, but should provide better performance on
 // filesystems with reflink (Btrfs, XFS).
 #  include <sys/sendfile.h>
-#endif
 
 using namespace mozilla;
 
@@ -290,11 +260,7 @@ nsLocalFile::nsLocalFile() = default;
 
 nsLocalFile::nsLocalFile(const nsLocalFile& aOther) : mPath(aOther.mPath) {}
 
-#ifdef MOZ_WIDGET_COCOA
-NS_IMPL_ISUPPORTS(nsLocalFile, nsILocalFileMac, nsIFile)
-#else
 NS_IMPL_ISUPPORTS(nsLocalFile, nsIFile)
-#endif
 
 nsresult nsLocalFile::nsLocalFileConstructor(const nsIID& aIID,
                                              void** aInstancePtr) {
@@ -360,11 +326,7 @@ nsLocalFile::InitWithNativePath(const nsACString& aFilePath) {
       // filesystem I/O while creating an `nsIFile`.
 
       mPath =
-#ifdef XP_MACOSX
-          "/Users/"_ns
-#else
           "/home/"_ns
-#endif
           + Substring(aFilePath, 1);
     }
   } else {
@@ -1049,15 +1011,7 @@ nsresult CopyToFallback(PRFileDesc* oldFD, PRFileDesc* newFD) {
   return NS_OK;
 }
 
-#ifdef XP_DARWIN
-nsresult CopyFastDarwin(int aSrcFd, int aDstFd) {
-  return fcopyfile(aSrcFd, aDstFd, nullptr, COPYFILE_DATA) == 0
-             ? NS_OK
-             : NSRESULT_FOR_ERRNO();
-}
-#endif  // XP_DARWIN
 
-#ifdef XP_LINUX
 nsresult CopyFastLinux(int aSrcFd, int aDstFd) {
   // sendfile() does not return 0 once the input is fully drained: a further
   // call instead fails with EINVAL. So track the number of bytes written.
@@ -1074,7 +1028,6 @@ nsresult CopyFastLinux(int aSrcFd, int aDstFd) {
   }
   return NS_OK;
 }
-#endif  // XP_LINUX
 
 // Native, fast implementation of file copy.
 // Returns NS_OK in case of success, an NS_ERROR otherwise, which could indicate
@@ -1082,7 +1035,6 @@ nsresult CopyFastLinux(int aSrcFd, int aDstFd) {
 // or, if there is one, that it failed.
 nsresult CopyToFast(int aSrcFd, int aDstFd) {
   nsresult result = NS_ERROR_FAILURE;
-#if defined(XP_LINUX) || defined(XP_DARWIN)
   // Only attempt in the parent process. Content-process sandboxes prohibit
   // these calls and crash rather than returning an error:
   // - Linux: sendfile is not in the seccomp-bpf allowlist; an unrecognised
@@ -1091,13 +1043,8 @@ nsresult CopyToFast(int aSrcFd, int aDstFd) {
   // - macOS: fcopyfile is not allowed by Seatbelt; violations abort the
   //   process (security/sandbox/mac/SandboxPolicyContent.h).
   if (XRE_IsParentProcess()) [[likely]] {
-#  if defined(XP_LINUX)
     result = CopyFastLinux(aSrcFd, aDstFd);
-#  elif defined(XP_DARWIN)
-    result = CopyFastDarwin(aSrcFd, aDstFd);
-#  endif
   }
-#endif
   return result;
 }
 
@@ -1199,10 +1146,6 @@ nsLocalFile::CopyToNative(nsIFile* aNewParent, const nsACString& aNewName) {
       return NS_OK;
     }
 
-#if defined(XP_MACOSX)
-    bool quarantined = true;
-    (void)HasXAttr("com.apple.quarantine"_ns, &quarantined);
-#endif
 
     PRFileDesc* oldFD;
     rv = OpenNSPRFileDesc(PR_RDONLY, myPerms, &oldFD);
@@ -1256,13 +1199,6 @@ nsLocalFile::CopyToNative(nsIFile* aNewParent, const nsACString& aNewName) {
               errno);
 #endif
     }
-#if defined(XP_MACOSX)
-    else if (!quarantined) {
-      // If the original file was not in quarantine, lift the quarantine that
-      // file creation added because of LSFileQuarantineEnabled.
-      (void)newFile->DelXAttr("com.apple.quarantine"_ns);
-    }
-#endif  // defined(XP_MACOSX)
 
     if (PR_Close(oldFD) < 0) {
       saved_read_close_error = NSRESULT_FOR_ERRNO();
@@ -1406,19 +1342,11 @@ nsresult nsLocalFile::GetTimeImpl(PRTime* aTime,
   struct timespec* timespec;
   switch (aTimeField) {
     case TimeField::AccessedTime:
-#if (defined(__APPLE__) && defined(__MACH__))
-      timespec = &fileStats.st_atimespec;
-#else
       timespec = &fileStats.st_atim;
-#endif
       break;
 
     case TimeField::ModifiedTime:
-#if (defined(__APPLE__) && defined(__MACH__))
-      timespec = &fileStats.st_mtimespec;
-#else
       timespec = &fileStats.st_mtim;
-#endif
       break;
 
     default:
@@ -1469,14 +1397,8 @@ nsresult nsLocalFile::SetTimeImpl(PRTime aTime,
     return rv;
   }
 
-#if (defined(__APPLE__) && defined(__MACH__))
-  auto* copyFrom = aTimeField == TimeField::AccessedTime
-                       ? &statInfo.st_mtimespec
-                       : &statInfo.st_atimespec;
-#else
   auto* copyFrom = aTimeField == TimeField::AccessedTime ? &statInfo.st_mtim
                                                          : &statInfo.st_atim;
-#endif
 
   times[copyIndex].tv_sec = copyFrom->tv_sec;
   times[copyIndex].tv_usec = copyFrom->tv_nsec / 1000;
@@ -1618,19 +1540,6 @@ nsLocalFile::SetPermissions(uint32_t aPermissions) {
   if (chmod(mPath.get(), aPermissions) >= 0) {
     return NS_OK;
   }
-#if defined(ANDROID) && defined(STATFS)
-  // For the time being, this is restricted for use by Android, but we
-  // will figure out what to do for all platforms in bug 638503
-  struct STATFS sfs;
-  if (STATFS(mPath.get(), &sfs) < 0) {
-    return NSRESULT_FOR_ERRNO();
-  }
-
-  // if this is a FAT file system we can't set file permissions
-  if (sfs.f_type == MSDOS_SUPER_MAGIC) {
-    return NS_OK;
-  }
-#endif
   return NSRESULT_FOR_ERRNO();
 }
 
@@ -1664,20 +1573,7 @@ NS_IMETHODIMP
 nsLocalFile::SetFileSize(int64_t aFileSize) {
   CHECK_mPath();
 
-#if defined(ANDROID)
-  /* no truncate on bionic */
-  int fd = open(mPath.get(), O_WRONLY);
-  if (fd == -1) {
-    return NSRESULT_FOR_ERRNO();
-  }
-
-  int ret = ftruncate(fd, (off_t)aFileSize);
-  close(fd);
-
-  if (ret == -1) {
-    return NSRESULT_FOR_ERRNO();
-  }
-#elif defined(HAVE_TRUNCATE64)
+#if defined(HAVE_TRUNCATE64)
   if (truncate64(mPath.get(), (off64_t)aFileSize) == -1) {
     return NSRESULT_FOR_ERRNO();
   }
@@ -1846,7 +1742,7 @@ nsresult nsLocalFile::GetDiskInfo(StatInfoFunc&& aStatInfoFunc,
 
   return NS_OK;
 
-#else  // STATFS
+#else
   /*
    * This platform doesn't have statfs or statvfs.  I'm sure that there's
    * a way to check for free disk space and disk capacity on platforms that
@@ -2029,20 +1925,7 @@ nsLocalFile::IsExecutable(bool* aResult) {
   if (dotIdx != kNotFound) {
     // Search for any of the set of executable extensions.
     static const char* const executableExts[] = {
-#ifdef MOZ_WIDGET_COCOA
-        ".afploc",  // Can point to other files.
-#endif
         ".air",  // Adobe AIR installer
-#ifdef MOZ_WIDGET_COCOA
-        ".atloc",     // Can point to other files.
-        ".command",   // Mac script
-        ".fileloc",   // File location files can be used to point to other
-                      // files.
-        ".ftploc",    // Can point to other files.
-        ".inetloc",   // Shouldn't be able to do the same, but can, due to
-                      // macOS vulnerabilities.
-        ".terminal",  // macOS Terminal app configuration files
-#endif
         ".jar"  // java application bundle
     };
     nsDependentSubstring ext = Substring(path, dotIdx);
@@ -2055,27 +1938,6 @@ nsLocalFile::IsExecutable(bool* aResult) {
     }
   }
 
-#ifdef MOZ_WIDGET_COCOA
-  // Certain Mac applications, such as Classic applications, which
-  // run under Rosetta, might not have the +x mode bit but are still
-  // considered to be executable by Launch Services (bug 646748).
-  CFURLRef url;
-  if (NS_FAILED(GetCFURL(&url))) {
-    return NS_ERROR_FAILURE;
-  }
-
-  CFBooleanRef isApp = nullptr;
-  *aResult = ::CFURLCopyResourcePropertyForKey(url, kCFURLIsApplicationKey,
-                                               &isApp, nullptr) &&
-             (isApp == kCFBooleanTrue);
-  ::CFRelease(url);
-  if (isApp) {
-    ::CFRelease(isApp);
-  }
-  if (*aResult) {
-    return NS_OK;
-  }
-#endif
 
   // Then check the execute bit.
   *aResult = (access(mPath.get(), X_OK) == 0);
@@ -2401,23 +2263,11 @@ nsLocalFile::Reveal() {
     return NS_ERROR_FILE_ACCESS_DENIED;
   }
 
-#ifdef MOZ_WIDGET_GTK
   nsCOMPtr<nsIGIOService> giovfs = do_GetService(NS_GIOSERVICE_CONTRACTID);
   if (!giovfs) {
     return NS_ERROR_FAILURE;
   }
   return giovfs->RevealFile(this);
-#elif defined(MOZ_WIDGET_COCOA)
-  CFURLRef url;
-  if (NS_SUCCEEDED(GetCFURL(&url))) {
-    nsresult rv = CocoaFileUtils::RevealFileInFinder(url);
-    ::CFRelease(url);
-    return rv;
-  }
-  return NS_ERROR_FAILURE;
-#else
-  return NS_ERROR_FAILURE;
-#endif
 }
 
 NS_IMETHODIMP
@@ -2426,27 +2276,12 @@ nsLocalFile::Launch() {
     return NS_ERROR_FILE_ACCESS_DENIED;
   }
 
-#ifdef MOZ_WIDGET_GTK
   nsCOMPtr<nsIGIOService> giovfs = do_GetService(NS_GIOSERVICE_CONTRACTID);
   if (!giovfs) {
     return NS_ERROR_FAILURE;
   }
 
   return giovfs->LaunchFile(mPath);
-#elif defined(MOZ_WIDGET_ANDROID)
-  // Not supported on GeckoView
-  return NS_ERROR_NOT_IMPLEMENTED;
-#elif defined(MOZ_WIDGET_COCOA)
-  CFURLRef url;
-  if (NS_SUCCEEDED(GetCFURL(&url))) {
-    nsresult rv = CocoaFileUtils::OpenURL(url);
-    ::CFRelease(url);
-    return rv;
-  }
-  return NS_ERROR_FAILURE;
-#else
-  return NS_ERROR_FAILURE;
-#endif
 }
 
 nsresult NS_NewNativeLocalFile(const nsACString& aPath, nsIFile** aResult) {
@@ -2587,365 +2422,3 @@ nsresult NS_NewLocalFile(const nsAString& aPath, nsIFile** aResult) {
 }
 
 // nsILocalFileMac
-
-#ifdef MOZ_WIDGET_COCOA
-
-NS_IMETHODIMP
-nsLocalFile::HasXAttr(const nsACString& aAttrName, bool* aHasAttr) {
-  NS_ENSURE_ARG_POINTER(aHasAttr);
-
-  nsAutoCString attrName{aAttrName};
-
-  ssize_t size = getxattr(mPath.get(), attrName.get(), nullptr, 0, 0, 0);
-  if (size == -1) {
-    if (errno == ENOATTR) {
-      *aHasAttr = false;
-    } else {
-      return NSRESULT_FOR_ERRNO();
-    }
-  } else {
-    *aHasAttr = true;
-  }
-
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsLocalFile::GetXAttr(const nsACString& aAttrName,
-                      nsTArray<uint8_t>& aAttrValue) {
-  aAttrValue.Clear();
-
-  nsAutoCString attrName{aAttrName};
-
-  ssize_t size = getxattr(mPath.get(), attrName.get(), nullptr, 0, 0, 0);
-
-  if (size == -1) {
-    return NSRESULT_FOR_ERRNO();
-  }
-
-  for (;;) {
-    aAttrValue.SetCapacity(size);
-
-    // The attribute can change between our first call and this call, so we need
-    // to re-check the size and possibly call with a larger buffer.
-    ssize_t newSize = getxattr(mPath.get(), attrName.get(),
-                               aAttrValue.Elements(), size, 0, 0);
-    if (newSize == -1) {
-      return NSRESULT_FOR_ERRNO();
-    }
-
-    if (newSize <= size) {
-      aAttrValue.SetLength(newSize);
-      break;
-    } else {
-      size = newSize;
-    }
-  }
-
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsLocalFile::SetXAttr(const nsACString& aAttrName,
-                      const nsTArray<uint8_t>& aAttrValue) {
-  nsAutoCString attrName{aAttrName};
-
-  if (setxattr(mPath.get(), attrName.get(), aAttrValue.Elements(),
-               aAttrValue.Length(), 0, 0) == -1) {
-    return NSRESULT_FOR_ERRNO();
-  }
-
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsLocalFile::DelXAttr(const nsACString& aAttrName) {
-  nsAutoCString attrName{aAttrName};
-
-  // Ignore removing an attribute that does not exist.
-  if (removexattr(mPath.get(), attrName.get(), 0) == -1) {
-    return NSRESULT_FOR_ERRNO();
-  }
-
-  return NS_OK;
-}
-
-static nsresult MacErrorMapper(OSErr inErr) {
-  nsresult outErr;
-
-  switch (inErr) {
-    case noErr:
-      outErr = NS_OK;
-      break;
-
-    case fnfErr:
-    case afpObjectNotFound:
-    case afpDirNotFound:
-      outErr = NS_ERROR_FILE_NOT_FOUND;
-      break;
-
-    case dupFNErr:
-    case afpObjectExists:
-      outErr = NS_ERROR_FILE_ALREADY_EXISTS;
-      break;
-
-    case dskFulErr:
-    case afpDiskFull:
-      outErr = NS_ERROR_FILE_NO_DEVICE_SPACE;
-      break;
-
-    case fLckdErr:
-    case afpVolLocked:
-      outErr = NS_ERROR_FILE_IS_LOCKED;
-      break;
-
-    case afpAccessDenied:
-      outErr = NS_ERROR_FILE_ACCESS_DENIED;
-      break;
-
-    case afpDirNotEmpty:
-      outErr = NS_ERROR_FILE_DIR_NOT_EMPTY;
-      break;
-
-    // Can't find good map for some
-    case bdNamErr:
-      outErr = NS_ERROR_FAILURE;
-      break;
-
-    default:
-      outErr = NS_ERROR_FAILURE;
-      break;
-  }
-
-  return outErr;
-}
-
-NS_IMETHODIMP
-nsLocalFile::InitWithCFURL(CFURLRef aCFURL) {
-  UInt8 path[PATH_MAX];
-  if (::CFURLGetFileSystemRepresentation(aCFURL, true, path, PATH_MAX)) {
-    nsDependentCString nativePath((char*)path);
-    return InitWithNativePath(nativePath);
-  }
-
-  return NS_ERROR_FAILURE;
-}
-
-NS_IMETHODIMP
-nsLocalFile::InitWithFSRef(const FSRef* aFSRef) {
-  if (NS_WARN_IF(!aFSRef)) {
-    return NS_ERROR_INVALID_ARG;
-  }
-
-  CFURLRef newURLRef = ::CFURLCreateFromFSRef(kCFAllocatorDefault, aFSRef);
-  if (newURLRef) {
-    nsresult rv = InitWithCFURL(newURLRef);
-    ::CFRelease(newURLRef);
-    return rv;
-  }
-
-  return NS_ERROR_FAILURE;
-}
-
-NS_IMETHODIMP
-nsLocalFile::GetCFURL(CFURLRef* aResult) {
-  CHECK_mPath();
-
-  bool isDir;
-  IsDirectory(&isDir);
-  *aResult = ::CFURLCreateFromFileSystemRepresentation(
-      kCFAllocatorDefault, (UInt8*)mPath.get(), mPath.Length(), isDir);
-
-  return (*aResult ? NS_OK : NS_ERROR_FAILURE);
-}
-
-NS_IMETHODIMP
-nsLocalFile::GetFSRef(FSRef* aResult) {
-  if (NS_WARN_IF(!aResult)) {
-    return NS_ERROR_INVALID_ARG;
-  }
-
-  nsresult rv = NS_ERROR_FAILURE;
-
-  CFURLRef url = nullptr;
-  if (NS_SUCCEEDED(GetCFURL(&url))) {
-    if (::CFURLGetFSRef(url, aResult)) {
-      rv = NS_OK;
-    }
-    ::CFRelease(url);
-  }
-
-  return rv;
-}
-
-NS_IMETHODIMP
-nsLocalFile::GetFileType(OSType* aFileType) {
-  CFURLRef url;
-  if (NS_SUCCEEDED(GetCFURL(&url))) {
-    nsresult rv = CocoaFileUtils::GetFileTypeCode(url, aFileType);
-    ::CFRelease(url);
-    return rv;
-  }
-  return NS_ERROR_FAILURE;
-}
-
-NS_IMETHODIMP
-nsLocalFile::SetFileType(OSType aFileType) {
-  CFURLRef url;
-  if (NS_SUCCEEDED(GetCFURL(&url))) {
-    nsresult rv = CocoaFileUtils::SetFileTypeCode(url, aFileType);
-    ::CFRelease(url);
-    return rv;
-  }
-  return NS_ERROR_FAILURE;
-}
-
-NS_IMETHODIMP
-nsLocalFile::GetFileCreator(OSType* aFileCreator) {
-  CFURLRef url;
-  if (NS_SUCCEEDED(GetCFURL(&url))) {
-    nsresult rv = CocoaFileUtils::GetFileCreatorCode(url, aFileCreator);
-    ::CFRelease(url);
-    return rv;
-  }
-  return NS_ERROR_FAILURE;
-}
-
-NS_IMETHODIMP
-nsLocalFile::SetFileCreator(OSType aFileCreator) {
-  CFURLRef url;
-  if (NS_SUCCEEDED(GetCFURL(&url))) {
-    nsresult rv = CocoaFileUtils::SetFileCreatorCode(url, aFileCreator);
-    ::CFRelease(url);
-    return rv;
-  }
-  return NS_ERROR_FAILURE;
-}
-
-NS_IMETHODIMP
-nsLocalFile::LaunchWithDoc(nsIFile* aDocToLoad, bool aLaunchInBackground) {
-  bool isExecutable;
-  nsresult rv = IsExecutable(&isExecutable);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-  if (!isExecutable) {
-    return NS_ERROR_FILE_EXECUTION_FAILED;
-  }
-
-  FSRef appFSRef, docFSRef;
-  rv = GetFSRef(&appFSRef);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-
-  if (aDocToLoad) {
-    nsCOMPtr<nsILocalFileMac> macDoc = do_QueryInterface(aDocToLoad);
-    rv = macDoc->GetFSRef(&docFSRef);
-    if (NS_FAILED(rv)) {
-      return rv;
-    }
-  }
-
-  LSLaunchFlags theLaunchFlags = kLSLaunchDefaults;
-  LSLaunchFSRefSpec thelaunchSpec;
-
-  if (aLaunchInBackground) {
-    theLaunchFlags |= kLSLaunchDontSwitch;
-  }
-  memset(&thelaunchSpec, 0, sizeof(LSLaunchFSRefSpec));
-
-  thelaunchSpec.appRef = &appFSRef;
-  if (aDocToLoad) {
-    thelaunchSpec.numDocs = 1;
-    thelaunchSpec.itemRefs = &docFSRef;
-  }
-  thelaunchSpec.launchFlags = theLaunchFlags;
-
-  OSErr err = ::LSOpenFromRefSpec(&thelaunchSpec, nullptr);
-  if (err != noErr) {
-    return MacErrorMapper(err);
-  }
-
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsLocalFile::IsPackage(bool* aResult) {
-  if (NS_WARN_IF(!aResult)) {
-    return NS_ERROR_INVALID_ARG;
-  }
-  *aResult = false;
-
-  CFURLRef url;
-  nsresult rv = GetCFURL(&url);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-
-  CFBooleanRef isPackage = nullptr;
-  Boolean success = ::CFURLCopyResourcePropertyForKey(url, kCFURLIsPackageKey,
-                                                      &isPackage, nullptr);
-
-  ::CFRelease(url);
-
-  if (!success) {
-    return NS_ERROR_FAILURE;
-  }
-
-  *aResult = ::CFBooleanGetValue(isPackage);
-  ::CFRelease(isPackage);
-
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsLocalFile::GetBundleDisplayName(nsAString& aOutBundleName) {
-  bool isPackage = false;
-  nsresult rv = IsPackage(&isPackage);
-  if (NS_FAILED(rv) || !isPackage) {
-    return NS_ERROR_FAILURE;
-  }
-
-  nsAutoString name;
-  rv = GetLeafName(name);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-
-  int32_t length = name.Length();
-  if (Substring(name, length - 4, length).EqualsLiteral(".app")) {
-    // 4 characters in ".app"
-    aOutBundleName = Substring(name, 0, length - 4);
-  } else {
-    aOutBundleName = name;
-  }
-
-  return NS_OK;
-}
-
-nsresult NS_NewLocalFileWithFSRef(const FSRef* aFSRef,
-                                  nsILocalFileMac** aResult) {
-  RefPtr<nsLocalFile> file = new nsLocalFile();
-
-  nsresult rv = file->InitWithFSRef(aFSRef);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-  file.forget(aResult);
-  return NS_OK;
-}
-
-nsresult NS_NewLocalFileWithCFURL(const CFURLRef aURL,
-                                  nsILocalFileMac** aResult) {
-  RefPtr<nsLocalFile> file = new nsLocalFile();
-
-  nsresult rv = file->InitWithCFURL(aURL);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-  file.forget(aResult);
-  return NS_OK;
-}
-
-#endif

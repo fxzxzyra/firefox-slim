@@ -6,7 +6,6 @@ import { Preferences } from "chrome://global/content/preferences/Preferences.mjs
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
 import {
   getNotificationSites,
-  isClosedDeliveryAvailable,
   isNotificationChange,
 } from "chrome://browser/content/preferences/config/notification-permissions.mjs";
 
@@ -109,11 +108,6 @@ Preferences.addSetting(
         };
       }
 
-      // Where closed delivery is available, every allowed site reads as Always
-      // until bug 2073602 introduces the per-site closed-delivery exclusion.
-      let grantedL10nId = isClosedDeliveryAvailable()
-        ? "notifications-state-always"
-        : "notifications-state-allow";
       // The medium-icon layout draws favicons at 24px, larger than the 16px
       // page-icon defaults to.
       let iconSize = Math.ceil(24 * window.devicePixelRatio);
@@ -137,7 +131,7 @@ Preferences.addSetting(
                 slot: "actions",
                 l10nId:
                   site.capability === Services.perms.ALLOW_ACTION
-                    ? grantedL10nId
+                    ? "notifications-state-allow"
                     : "notifications-state-never",
               },
             ],

@@ -5,33 +5,9 @@
 use std::{env, path::Path};
 
 fn main() {
-    windows_manifest();
     crash_annotations();
     set_mock_cfg();
     generate_buildid_section();
-}
-
-fn windows_manifest() {
-    use embed_manifest::{embed_manifest, manifest, new_manifest};
-
-    if std::env::var_os("CARGO_CFG_WINDOWS").is_none() {
-        return;
-    }
-
-    // See https://docs.rs/embed-manifest/1.4.0/embed_manifest/fn.new_manifest.html for what the
-    // default manifest includes. The defaults include almost all of the settings used in the old
-    // crash reporter.
-    let manifest = new_manifest("CrashReporter")
-        // Use legacy active code page because GDI doesn't support per-process UTF8 (and older
-        // win10 may not support this setting anyway).
-        .active_code_page(manifest::ActiveCodePage::Legacy)
-        // We support WM_DPICHANGED for scaling, but need to set our DPI awareness to receive the
-        // messages.
-        .dpi_awareness(manifest::DpiAwareness::PerMonitorV2);
-
-    embed_manifest(manifest).expect("unable to embed windows manifest file");
-
-    println!("cargo:rerun-if-changed=build.rs");
 }
 
 /// Generate crash annotation information from the yaml definition file.

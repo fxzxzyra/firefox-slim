@@ -26,8 +26,6 @@ neterror-return-to-previous-page-button = Go Back
 neterror-return-to-previous-page-recommended-button = Go Back (Recommended)
 neterror-try-again-button-2 = Try Again
     .accesskey = T
-neterror-add-exception-button = Always continue for this site
-neterror-settings-button = Change DNS settings
 neterror-view-certificate-link = View Certificate
 
 ## Search call-to-action shown on the online dnsNotFound error page when
@@ -129,23 +127,6 @@ neterror-loopback-refused-wrong-port = If it is running, check that it is using 
 # and 127.0.0.1 in the text.
 neterror-loopback-refused-address = Check that the server accepts connections on this address. Some servers listen only on [::1] or only on 127.0.0.1.
 
-## TRR-only specific messages
-## Variables:
-##   $hostname (String) - Hostname of the website to which the user was trying to connect.
-##   $trrDomain (String) - Hostname of the DNS over HTTPS server that is currently in use.
-
-neterror-dns-not-found-trr-only-reason2 = { -brand-short-name } can’t protect your request for this site’s address through our secure DNS provider. Here’s why:
-neterror-dns-not-found-trr-third-party-warning2 = You can continue with your default DNS resolver. However, a third-party might be able to see what websites you visit.
-
-neterror-dns-not-found-trr-only-could-not-connect = { -brand-short-name } wasn’t able to connect to { $trrDomain }.
-neterror-dns-not-found-trr-only-timeout = The connection to { $trrDomain } took longer than expected.
-neterror-dns-not-found-trr-unknown-host2 = This website wasn’t found by { $trrDomain }.
-neterror-dns-not-found-trr-server-problem = There was a problem with { $trrDomain }.
-neterror-dns-not-found-bad-trr-url = Invalid URL.
-neterror-dns-not-found-system-sleep = System is in sleep mode.
-neterror-dns-not-found-trr-unknown-problem = Unexpected problem.
-
-##
 
 neterror-file-not-found-filename = Check the file name for capitalization or other typing errors.
 neterror-file-not-found-moved = Check to see if the file was moved, renamed or deleted.

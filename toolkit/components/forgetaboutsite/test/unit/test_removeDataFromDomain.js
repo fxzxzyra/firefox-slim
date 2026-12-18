@@ -25,11 +25,6 @@ const COOKIE_EXPIRY = Date.now() + 60000;
 const COOKIE_NAME = "testcookie";
 const COOKIE_PATH = "/";
 
-const LOGIN_USERNAME = "username";
-const LOGIN_PASSWORD = "password";
-const LOGIN_USERNAME_FIELD = "username_field";
-const LOGIN_PASSWORD_FIELD = "password_field";
-
 const PERMISSION_TYPE = "test-perm";
 const PERMISSION_VALUE = Ci.nsIPermissionManager.ALLOW_ACTION;
 
@@ -82,11 +77,6 @@ function check_cookie_exists(aDomain, aExists) {
  * @param aHost
  *        The host to add to the list of disabled hosts.
  */
-function add_disabled_host(aHost) {
-  check_disabled_host(aHost, false);
-  Services.logins.setLoginSavingEnabled(aHost, false);
-  check_disabled_host(aHost, true);
-}
 
 /**
  * Checks to see if a host is disabled for storing logins or not.
@@ -96,9 +86,6 @@ function add_disabled_host(aHost) {
  * @param aIsDisabled
  *        True if the host should be disabled, false otherwise.
  */
-function check_disabled_host(aHost, aIsDisabled) {
-  Assert.equal(!aIsDisabled, Services.logins.getLoginSavingEnabled(aHost));
-}
 
 /**
  * Adds a login for the specified host to the login manager.
@@ -106,23 +93,6 @@ function check_disabled_host(aHost, aIsDisabled) {
  * @param aHost
  *        The host to add the login for.
  */
-async function add_login(aHost) {
-  await check_login_exists(aHost, false);
-  let login = Cc["@mozilla.org/login-manager/loginInfo;1"].createInstance(
-    Ci.nsILoginInfo
-  );
-  login.init(
-    aHost,
-    "",
-    null,
-    LOGIN_USERNAME,
-    LOGIN_PASSWORD,
-    LOGIN_USERNAME_FIELD,
-    LOGIN_PASSWORD_FIELD
-  );
-  await Services.logins.addLoginAsync(login);
-  await check_login_exists(aHost, true);
-}
 
 /**
  * Checks to see if a login exists for a host.
@@ -132,10 +102,6 @@ async function add_login(aHost) {
  * @param aExists
  *        True if the login should exist, false otherwise.
  */
-async function check_login_exists(aHost, aExists) {
-  let logins = await Services.logins.searchLoginsAsync({ origin: aHost });
-  Assert.equal(logins.length, aExists ? 1 : 0);
-}
 
 /**
  * Adds a permission for the specified URI to the permission manager.
@@ -284,61 +250,6 @@ async function test_cookie_cleared_base_domain() {
 }
 
 // Login Manager
-async function test_login_manager_disabled_hosts_cleared_with_direct_match() {
-  const TEST_HOST = "http://mozilla.org";
-  add_disabled_host(TEST_HOST);
-  await ForgetAboutSite.removeDataFromBaseDomain("mozilla.org");
-  check_disabled_host(TEST_HOST, false);
-}
-
-async function test_login_manager_disabled_hosts_cleared_with_subdomain() {
-  const TEST_HOST = "http://www.mozilla.org";
-  add_disabled_host(TEST_HOST);
-  await ForgetAboutSite.removeDataFromBaseDomain("mozilla.org");
-  check_disabled_host(TEST_HOST, false);
-}
-
-async function test_login_manager_disabled_hosts_not_cleared_with_uri_contains_domain() {
-  const TEST_HOST = "http://ilovemozilla.org";
-  add_disabled_host(TEST_HOST);
-  await ForgetAboutSite.removeDataFromBaseDomain("mozilla.org");
-  check_disabled_host(TEST_HOST, true);
-
-  // Reset state
-  Services.logins.setLoginSavingEnabled(TEST_HOST, true);
-  check_disabled_host(TEST_HOST, false);
-}
-
-async function test_login_manager_logins_cleared_with_direct_match() {
-  const TEST_HOST = "http://mozilla.org";
-  await add_login(TEST_HOST);
-  await ForgetAboutSite.removeDataFromBaseDomain("mozilla.org");
-  await check_login_exists(TEST_HOST, true);
-}
-
-async function test_login_manager_logins_cleared_with_subdomain() {
-  const TEST_HOST = "http://www.mozilla.org";
-  await add_login(TEST_HOST);
-  await ForgetAboutSite.removeDataFromBaseDomain("mozilla.org");
-  await check_login_exists(TEST_HOST, true);
-}
-
-async function test_login_manager_logins_not_cleared_with_uri_contains_domain() {
-  const TEST_HOST = "http://ilovemozilla.org";
-  await add_login(TEST_HOST);
-  await ForgetAboutSite.removeDataFromBaseDomain("mozilla.org");
-  await check_login_exists(TEST_HOST, true);
-
-  await Services.logins.removeAllUserFacingLoginsAsync();
-  await check_login_exists(TEST_HOST, false);
-}
-
-async function test_login_manager_disabled_hosts_cleared_base_domain() {
-  const TEST_HOST = "http://mozilla.org";
-  add_disabled_host(TEST_HOST);
-  await ForgetAboutSite.removeDataFromBaseDomain("mozilla.org");
-  check_disabled_host(TEST_HOST, false);
-}
 
 // Permission Manager
 async function test_permission_manager_cleared_with_direct_match() {
@@ -508,43 +419,23 @@ async function helper_storage_cleared() {
 }
 
 var tests = [
-  // History
   test_history_cleared_with_direct_match,
   test_history_cleared_with_subdomain,
   test_history_not_cleared_with_uri_contains_domain,
   test_history_cleared_base_domain,
-
-  // Cookie Service
   test_cookie_cleared_with_direct_match,
   test_cookie_cleared_with_subdomain,
   test_cookie_not_cleared_with_uri_contains_domain,
   test_cookie_cleared_base_domain,
-
-  // Login Manager
-  test_login_manager_disabled_hosts_cleared_with_direct_match,
-  test_login_manager_disabled_hosts_cleared_with_subdomain,
-  test_login_manager_disabled_hosts_not_cleared_with_uri_contains_domain,
-  test_login_manager_logins_cleared_with_direct_match,
-  test_login_manager_logins_cleared_with_subdomain,
-  test_login_manager_logins_not_cleared_with_uri_contains_domain,
-  test_login_manager_disabled_hosts_cleared_base_domain,
-
-  // Permission Manager
   test_permission_manager_cleared_with_direct_match,
   test_permission_manager_cleared_with_subdomain,
   test_permission_manager_not_cleared_with_uri_contains_domain,
   test_permission_manager_cleared_base_domain,
-
-  // Content Preferences
   test_content_preferences_cleared_with_direct_match,
   test_content_preferences_cleared_with_subdomain,
   test_content_preferences_not_cleared_with_uri_contains_domain,
   test_content_preferences_cleared_base_domain,
-
-  // Push
   test_push_cleared_base_domain,
-
-  // Storage
   test_storage_cleared_base_domain,
 ];
 

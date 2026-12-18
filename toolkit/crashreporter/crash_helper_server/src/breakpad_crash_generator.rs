@@ -8,18 +8,14 @@
 
 use crate::crash_generation::CrashGenerator;
 
-#[cfg(any(target_os = "android", target_os = "linux"))]
 use super::crash_generation::get_auxv_info;
 
 use anyhow::{bail, Result};
-use cfg_if::cfg_if;
 use crash_helper_common::{
-    BreakpadChar, BreakpadData, BreakpadString, ExtraCrashData, GeckoChildId, Pid,
+    BreakpadChar, BreakpadData, BreakpadRawData, BreakpadString, ExtraCrashData, GeckoChildId, Pid,
     RawProcessHandle, RawThreadHandle,
 };
-#[cfg(any(target_os = "android", target_os = "linux"))]
 use minidump_writer::minidump_writer::DirectAuxvDumpInfo;
-#[cfg(any(target_os = "android", target_os = "linux"))]
 use std::os::fd::{FromRawFd, OwnedFd};
 use std::{
     ffi::{c_void, OsString},
@@ -28,42 +24,9 @@ use std::{
     sync::Mutex,
 };
 
-#[cfg(target_os = "windows")]
-type BreakpadInitType = std::os::windows::io::RawHandle;
-#[cfg(target_os = "windows")]
-type NativeProcessId = windows_sys::Win32::Foundation::HANDLE;
-
-#[cfg(target_os = "macos")]
-type BreakpadInitType = *const std::ffi::c_char;
-#[cfg(target_os = "macos")]
-type NativeProcessId = u32;
-
-#[cfg(any(target_os = "linux", target_os = "android"))]
-type BreakpadInitType = std::os::fd::RawFd;
-#[cfg(any(target_os = "linux", target_os = "android"))]
-type NativeProcessId = Pid;
-
 #[repr(C)]
 pub struct BreakpadProcessId {
     pub pid: Pid,
-    #[cfg(target_os = "macos")]
-    pub task: u32,
-    #[cfg(target_os = "windows")]
-    pub handle: windows_sys::Win32::Foundation::HANDLE,
-}
-
-impl BreakpadProcessId {
-    pub fn get_native(&self) -> NativeProcessId {
-        cfg_if! {
-            if #[cfg(any(target_os = "linux", target_os = "android"))] {
-                self.pid
-            } else if #[cfg(target_os = "windows")] {
-                self.handle
-            } else if  #[cfg(target_os = "macos")] {
-                self.task
-            }
-        }
-    }
 }
 
 // Note that the `generator` field and function parameter should be of type
@@ -85,14 +48,10 @@ pub struct BreakpadContext {
 extern "C" {
     #[allow(improper_ctypes)]
     fn CrashGenerationServer_init(
-        breakpad_data: BreakpadInitType,
+        breakpad_data: BreakpadRawData,
         minidump_path: *const BreakpadChar,
         context: *mut BreakpadContext,
-        #[cfg(any(target_os = "android", target_os = "linux"))] auxv_cb: extern "C" fn(
-            crash_helper_common::Pid,
-            *mut DirectAuxvDumpInfo,
-        )
-            -> bool,
+        auxv_cb: extern "C" fn(Pid, *mut DirectAuxvDumpInfo) -> bool,
     ) -> *mut c_void;
     fn CrashGenerationServer_shutdown(server: *mut c_void);
     fn CrashGenerationServer_set_path(server: *mut c_void, path: *const BreakpadChar);
@@ -100,11 +59,7 @@ extern "C" {
         aId: GeckoChildId,
         aPid: RawProcessHandle,
         aBlamedThread: RawThreadHandle,
-        #[cfg(any(target_os = "android", target_os = "linux"))] auxv_cb: extern "C" fn(
-            crash_helper_common::Pid,
-            *mut DirectAuxvDumpInfo,
-        )
-            -> bool,
+        auxv_cb: extern "C" fn(Pid, *mut DirectAuxvDumpInfo) -> bool,
         aDumpPath: *const BreakpadChar,
         aResultPath: *mut BreakpadChar,
         aResultLen: usize,
@@ -123,7 +78,6 @@ pub(crate) struct BreakpadCrashGenerator {
         unused,
         reason = "This socket is used by Breakpad so it must be closed on Drop() as we own it"
     )]
-    #[cfg(any(target_os = "linux", target_os = "android"))]
     breakpad_socket: OwnedFd,
 }
 
@@ -161,26 +115,17 @@ impl BreakpadCrashGenerator {
                 breakpad_raw_data,
                 path_ptr,
                 &mut *context,
-                #[cfg(any(target_os = "android", target_os = "linux"))]
                 get_auxv_info,
             )
         };
-
-        // Retake ownership of the raw data & strings so we don't leak them.
-        cfg_if! {
-            if #[cfg(target_os = "macos")] {
-                // SAFETY: We've allocated this object within this same block.
-                let _breakpad_data = unsafe { BreakpadData::new(breakpad_raw_data) };
-            }
-        }
 
         if breakpad_server.is_null() {
             bail!("Could not initialize Breakpad crash generator");
         }
 
-        // SAFETY: We already verified that the pointers are non-null. On Linux
-        // and Android the breakpad socket is also a valid file descriptor. We
-        // store it in an owned file descriptor because we're taking ownership
+        // SAFETY: We already verified that the pointers are non-null and the
+        // breakpad socket is a valid file descriptor. We store it in an owned
+        // file descriptor because we're taking ownership
         // of it and we want it closed when we shut down the crash generation
         // server.
         Ok(unsafe {
@@ -188,7 +133,6 @@ impl BreakpadCrashGenerator {
                 ptr: NonNull::new(breakpad_server).unwrap_unchecked(),
                 path: NonNull::new(path_ptr).unwrap_unchecked(),
                 context,
-                #[cfg(any(target_os = "linux", target_os = "android"))]
                 breakpad_socket: OwnedFd::from_raw_fd(breakpad_raw_data),
             }
         })
@@ -223,7 +167,6 @@ impl BreakpadCrashGenerator {
                 id,
                 process,
                 thread,
-                #[cfg(any(target_os = "android", target_os = "linux"))]
                 get_auxv_info,
                 raw_path,
                 output_path.as_mut_ptr(),

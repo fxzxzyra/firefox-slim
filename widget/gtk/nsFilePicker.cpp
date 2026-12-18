@@ -976,74 +976,12 @@ void nsFilePicker::DoneCommon(ResultCode aResult,
     }
   }
 
-#ifdef MOZ_CONTENT_ANALYSIS
-  if (aResult != nsIFilePicker::returnCancel && ShouldRunContentAnalysis()) {
-    CheckContentAnalysis(GetSelectedFilesOrFolder())
-        ->Then(
-            GetMainThreadSerialEventTarget(), __func__,
-            [self = RefPtr{this}, callback = aCallback,
-             aResult](nsCOMArray<nsIFile> aAllowedFiles) {
-              if (aAllowedFiles.IsEmpty()) {
-                self->ClearSelection();
-                if (callback) {
-                  callback->Done(nsIFilePicker::returnCancel);
-                }
-                return;
-              }
-              // If the mode is `modeOpen` (i.e. a single file), either:
-              //  - the file was blocked, so `aAllowedFiles` will be empty,
-              //    so we will have returned above
-              //  - the file was allowed, so the one file in `mFiles` and
-              //    `mFileURL` is still correct, so we don't need to do
-              //    any processing here.
-              if (self->mMode == nsIFilePicker::modeOpenMultiple) {
-                self->mFiles.Clear();
-                aAllowedFiles.SwapElements(self->mFiles);
-                // The portal also records the first selected file in
-                // mFileURL; keep it pointing at an allowed file.
-                if (!self->mFileURL.IsEmpty()) {
-                  NS_GetURLSpecFromFile(self->mFiles[0], self->mFileURL);
-                }
-              }
-              if (callback) {
-                callback->Done(aResult);
-              }
-            },
-            [self = RefPtr{this}, callback = aCallback](nsresult aError) {
-              self->ClearSelection();
-              if (callback) {
-                callback->Done(nsIFilePicker::returnCancel);
-              }
-            });
-    return;
-  }
-#endif
 
   if (aCallback) {
     aCallback->Done(aResult);
   }
 }
 
-#ifdef MOZ_CONTENT_ANALYSIS
-nsCOMArray<nsIFile> nsFilePicker::GetSelectedFilesOrFolder() {
-  nsCOMArray<nsIFile> files;
-  if (mMode == nsIFilePicker::modeOpenMultiple) {
-    for (nsIFile* file : mFiles) {
-      if (file) {
-        files.AppendElement(file);
-      }
-    }
-  } else {
-    // Fails for non-file: URIs, which leaves the list empty so that Content
-    // Analysis rejects the selection.
-    nsCOMPtr<nsIFile> file;
-    if (NS_SUCCEEDED(GetFile(getter_AddRefs(file))) && file) {
-      files.AppendElement(file);
-    }
-  }
-  return files;
-}
-#endif
 
 void nsFilePicker::ClearSelection() {
   mFiles.Clear();

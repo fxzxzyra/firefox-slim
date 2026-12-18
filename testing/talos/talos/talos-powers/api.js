@@ -9,14 +9,11 @@ const { ComponentUtils } = ChromeUtils.importESModule(
 );
 
 ChromeUtils.defineESModuleGetters(this, {
-  AboutHomeStartupCache: "resource:///modules/AboutHomeStartupCache.sys.mjs",
-  AboutNewTab: "resource:///modules/AboutNewTab.sys.mjs",
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   PerTestCoverageUtils:
     "resource://testing-common/PerTestCoverageUtils.sys.mjs",
   SessionStore:
     "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
-  setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
 
 XPCOMUtils.defineLazyServiceGetter(
@@ -279,36 +276,6 @@ TalosPowersService.prototype = {
         // We don't care if things go wrong here - let's just shut down.
       }
 
-      // We wait for the AboutNewTab's TopSitesFeed (and its "Contile"
-      // integration, which shows the sponsored Top Sites) to finish
-      // being enabled here. This is because it's possible for getInfo.html
-      // to run so quickly that the feed will still be initializing, and
-      // that would cause us to write a mostly empty cache to the
-      // about:home startup cache on shutdown, which causes that test
-      // to break periodically.
-      //
-      // There aren't currently any easily observable notifications or
-      // events to let us know when the feed is ready, so we'll just poll
-      // for now.
-      let pollForFeed = async function () {
-        let foundFeed = AboutNewTab.activityStream?.store.feeds.get(
-          "feeds.system.topsites"
-        );
-        if (!foundFeed) {
-          await new Promise(resolve => setTimeout(resolve, 500));
-          return pollForFeed();
-        }
-        return foundFeed;
-      };
-      let feed = await pollForFeed();
-      await feed._contile.refresh();
-      await feed.refresh({ broadcast: true });
-      // Only write the about:home cache if the cache machinery has been
-      // initialized. In tests where the about:home cache is disabled, init
-      // early-returns before this.log is set, so calling cacheNow() crashes.
-      if (AboutHomeStartupCache.initted) {
-        await AboutHomeStartupCache.cacheNow();
-      }
     }
 
     await SessionStore.promiseAllWindowsRestored;

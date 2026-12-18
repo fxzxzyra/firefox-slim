@@ -49,11 +49,8 @@ RefPtr<GPUChild::InitPromiseType> GPUChild::Init() {
 
   DevicePrefs devicePrefs;
   devicePrefs.hwCompositing() = gfxConfig::GetValue(Feature::HW_COMPOSITING);
-  devicePrefs.d3d11Compositing() =
-      gfxConfig::GetValue(Feature::D3D11_COMPOSITING);
   devicePrefs.oglCompositing() =
       gfxConfig::GetValue(Feature::OPENGL_COMPOSITING);
-  devicePrefs.d3d11HwAngle() = gfxConfig::GetValue(Feature::D3D11_HW_ANGLE);
 
   nsTArray<LayerTreeIdMapping> mappings;
   LayerTreeOwnerTracker::Get()->Iterate(
@@ -390,20 +387,8 @@ mozilla::ipc::IPCResult GPUChild::RecvUpdateMediaCodecsSupported(
     mozilla::TelemetryProbesReporter::ReportDeviceMediaCodecSupported(
         aSupported);
   }
-#if defined(XP_WIN)
-  // Do not propagate HEVC support if the pref is off
-  media::MediaCodecsSupported trimedSupported = aSupported;
-  if (aSupported.contains(
-          mozilla::media::MediaCodecsSupport::HEVCHardwareDecode) &&
-      !StaticPrefs::media_hevc_enabled()) {
-    trimedSupported -= mozilla::media::MediaCodecsSupport::HEVCHardwareDecode;
-  }
-  dom::ContentParent::BroadcastMediaCodecsSupportedUpdate(
-      RemoteMediaIn::GpuProcess, trimedSupported);
-#else
   dom::ContentParent::BroadcastMediaCodecsSupportedUpdate(
       RemoteMediaIn::GpuProcess, aSupported);
-#endif
   return IPC_OK();
 }
 

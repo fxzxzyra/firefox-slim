@@ -16,15 +16,17 @@
 
 "use strict";
 
-/* import-globals-from head_trr.js */
+/* import-globals-from head_native_dns.js */
 /* import-globals-from head_websocket.js */
 
 const { NodeWebSocketHttp2Server } = ChromeUtils.importESModule(
   "resource://testing-common/NodeServer.sys.mjs"
 );
 
+let nativeDNS;
+
 add_setup(async function setup() {
-  trr_test_setup();
+  nativeDNS = await setupNativeDNS();
 
   Services.prefs.setBoolPref("network.http.http2.websockets", true);
   Services.prefs.setBoolPref("network.http.happy_eyeballs_enabled", true);
@@ -35,8 +37,7 @@ add_setup(async function setup() {
   // HTTPS RR must be allowed as an alt-svc source for the port to be honored.
   Services.prefs.setBoolPref("network.dns.use_https_rr_as_altsvc", true);
 
-  registerCleanupFunction(async () => {
-    trr_clear_prefs();
+  registerCleanupFunction(() => {
     Services.prefs.clearUserPref("network.http.http2.websockets");
     Services.prefs.clearUserPref("network.http.happy_eyeballs_enabled");
     Services.prefs.clearUserPref("network.http.happy_eyeballs_upgrade_enabled");
@@ -103,55 +104,33 @@ add_task(async function test_wss_uses_https_rr_port() {
     ws.send(data);
   });
 
-  let trrServer = new TRRServer();
-  await trrServer.start();
-  registerCleanupFunction(async () => trrServer.stop());
-
-  Services.prefs.setIntPref("network.trr.mode", 3);
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${trrServer.port()}/dns-query`
-  );
-
   // Resolve alt1.example.com to localhost and advertise the real WebSocket
   // server port via the HTTPS RR. The wss:// URL below uses the default port.
-  await trrServer.registerDoHAnswers("alt1.example.com", "A", {
-    answers: [
-      {
+  nativeDNS.override.addIPOverride("alt1.example.com", "127.0.0.1");
+  await nativeDNS.addHTTPSRecords("alt1.example.com", [
+    {
+      name: "alt1.example.com",
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: {
+        priority: 1,
         name: "alt1.example.com",
-        ttl: 55,
-        type: "A",
-        flush: false,
-        data: "127.0.0.1",
+        values: [
+          { key: "alpn", value: ["h2"] },
+          { key: "port", value: wss.port() },
+          { key: "ipv4hint", value: ["127.0.0.1"] },
+        ],
       },
-    ],
-  });
-  await trrServer.registerDoHAnswers("alt1.example.com", "HTTPS", {
-    answers: [
-      {
-        name: "alt1.example.com",
-        ttl: 55,
-        type: "HTTPS",
-        flush: false,
-        data: {
-          priority: 1,
-          name: "alt1.example.com",
-          values: [
-            { key: "alpn", value: ["h2"] },
-            { key: "port", value: wss.port() },
-            { key: "ipv4hint", value: ["127.0.0.1"] },
-          ],
-        },
-      },
-    ],
-  });
+    },
+  ]);
 
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
-  // Sanity check that the TRR server serves the HTTPS RR, so a connection
+  // Sanity check the native HTTPS RR, so a connection
   // failure below is attributable to the port not being honored rather than a
   // missing record.
-  let { inRecord } = await new TRRDNSListener("alt1.example.com", {
+  let { inRecord } = await new DNSLookup("alt1.example.com", {
     type: Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
   });
   let records = inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord).records;
@@ -163,7 +142,4 @@ add_task(async function test_wss_uses_https_rr_port() {
   const msg = "happy eyeballs https rr websocket";
   let echoed = await echoWebSocket("wss://alt1.example.com/", msg);
   Assert.equal(echoed, msg, "echoed message matches (connected via HTTPS RR)");
-
-  await wss.stop();
-  await trrServer.stop();
 });

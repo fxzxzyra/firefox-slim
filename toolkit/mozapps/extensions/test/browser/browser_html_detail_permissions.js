@@ -145,7 +145,6 @@ async function getExtensions({ manifest_version = 2, expectGranted } = {}) {
         optional_permissions: [
           "file://*/*",
           "about:reader*",
-          "resource://pdf.js/*",
           "*://*.mozilla.com/*",
           "*://*/*",
           "<all_urls>",

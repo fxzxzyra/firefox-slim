@@ -5,14 +5,13 @@
 with Files("**"):
     SCHEDULES.exclusive = ["linux", "android"]
 
-if CONFIG["OS_ARCH"] == "Linux":
-    SOURCES += [
-        "NetlinkService.cpp",
-    ]
+SOURCES += [
+    "NetlinkService.cpp",
+]
 
-    SOURCE_HEADERS += [
-        "NetlinkService.h",
-    ]
+SOURCE_HEADERS += [
+    "NetlinkService.h",
+]
 
 # for socket
 OS_LIBS += CONFIG["SOCKET_LIBS"]

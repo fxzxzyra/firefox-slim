@@ -39,16 +39,10 @@ export var UnitTestObjs = {
 
 {%- for func in functions %}
 {%- let callable=func.callable %}
-{% if let Some(flag) = callable.cpp_ifdef %}
-#ifdef {{ flag }}
-{% endif %}
 {{ func.js_docstring }}
 export {% if callable.is_js_async %}async {% endif %}function {{ callable.name }}({%- filter indent(4) %}{% include "js/CallableArgs.sys.mjs" %}{% endfilter %}) {
    {% include "js/CallableBody.sys.mjs" %}
 }
-{% if callable.cpp_ifdef.is_some() %}
-#endif
-{% endif %}
 {% endfor %}
 
 {% include "Types.sys.mjs" %}

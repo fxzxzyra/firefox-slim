@@ -902,15 +902,6 @@ nsNTLMAuthModule::Init(const nsACString& serviceName, uint32_t serviceFlags,
 }
 
 NS_IMETHODIMP
-nsNTLMAuthModule::InitAsync(const nsACString& aServiceName,
-                            uint32_t aServiceFlags, const nsAString& aDomain,
-                            const nsAString& aUsername,
-                            const nsAString& aPassword,
-                            nsIAuthModuleInitCallback* aCallback) {
-  return NS_ERROR_NOT_IMPLEMENTED;
-}
-
-NS_IMETHODIMP
 nsNTLMAuthModule::GetNextToken(const void* inToken, uint32_t inTokenLen,
                                void** outToken, uint32_t* outTokenLen) {
   nsresult rv;
@@ -949,19 +940,6 @@ nsNTLMAuthModule::GetNextToken(const void* inToken, uint32_t inTokenLen,
   if (NS_SUCCEEDED(rv)) LogToken("out-token", *outToken, *outTokenLen);
 
   return rv;
-}
-
-NS_IMETHODIMP
-nsNTLMAuthModule::Unwrap(const void* inToken, uint32_t inTokenLen,
-                         void** outToken, uint32_t* outTokenLen) {
-  return NS_ERROR_NOT_IMPLEMENTED;
-}
-
-NS_IMETHODIMP
-nsNTLMAuthModule::Wrap(const void* inToken, uint32_t inTokenLen,
-                       bool confidential, void** outToken,
-                       uint32_t* outTokenLen) {
-  return NS_ERROR_NOT_IMPLEMENTED;
 }
 
 //-----------------------------------------------------------------------------

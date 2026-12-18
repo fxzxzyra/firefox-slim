@@ -10,7 +10,6 @@ import {
   GMPPrefs,
   GMPUtils,
   GMP_PLUGIN_IDS,
-  WIDEVINE_L1_ID,
   WIDEVINE_L3_ID,
 } from "resource://gre/modules/GMPUtils.sys.mjs";
 
@@ -41,11 +40,7 @@ const LOCAL_GMP_SOURCES = [
     src: "chrome://global/content/gmp-sources/widevinecdm.json",
     installByDefault: true,
   },
-  {
-    id: "gmp-widevinecdm-l1",
-    src: "chrome://global/content/gmp-sources/widevinecdm_l1.json",
-    installByDefault: false,
-  },
+
 ];
 
 function getLocalSources() {
@@ -767,7 +762,7 @@ GMPAddon.prototype = {
     );
   },
   get isEME() {
-    return this.id == WIDEVINE_L1_ID || this.id == WIDEVINE_L3_ID;
+    return this.id == WIDEVINE_L3_ID;
   },
   get isOpenH264() {
     return this.id == "gmp-gmpopenh264";
@@ -890,7 +885,7 @@ GMPDownloader.prototype = {
               // Remember our ABI, so that if the profile is migrated to another
               // platform or from 32 -> 64 bit, we notice and don't try to load the
               // unexecutable plugin library.
-              let abi = GMPUtils._expectedABI(gmpAddon);
+              let abi = lazy.UpdateUtils.ABI;
               log.info("Setting ABI to '" + abi + "' for " + gmpAddon.id);
               GMPPrefs.setString(GMPPrefs.KEY_PLUGIN_ABI, abi, gmpAddon.id);
               // We use the combination of the hash and version to ensure we are

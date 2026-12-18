@@ -476,62 +476,67 @@ add_task(async function test_install_error() {
 });
 
 add_task(async function test_negativeResponseFromPrepareInstall() {
-  await callDbusMethod(portalObjectPath, resetMethod, []);
-  await callDbusMethod(portalObjectPath, clearCallsMethod, []);
+  for (const [response, expectedName] of [
+    [1, "AbortError"],
+    [2, "OperationError"],
+  ]) {
+    await callDbusMethod(portalObjectPath, resetMethod, []);
+    await callDbusMethod(portalObjectPath, clearCallsMethod, []);
 
-  await callDbusMethod(portalObjectPath, addMethodMethod, [
-    portalInterfaceName,
-    "PrepareInstall",
-    "ssva{sv}",
-    "o",
-    `ret = "/should/not/be/used"`,
-  ]);
+    await callDbusMethod(portalObjectPath, addMethodMethod, [
+      portalInterfaceName,
+      "PrepareInstall",
+      "ssva{sv}",
+      "o",
+      `ret = "/should/not/be/used"`,
+    ]);
 
-  let object = {
-    Version: "1.5",
-    Type: "Application",
-    Name: "Example Launcher Name",
-    Icon:
-      Services.dirsvc.get("CurWorkD", Ci.nsIFile).path +
-      "/favicon-normal16.png",
-    Exec: "browser command",
-  };
-  let ini = desktopEntryFromObject(object);
+    let object = {
+      Version: "1.5",
+      Type: "Application",
+      Name: "Example Launcher Name",
+      Icon:
+        Services.dirsvc.get("CurWorkD", Ci.nsIFile).path +
+        "/favicon-normal16.png",
+      Exec: "browser command",
+    };
+    let ini = desktopEntryFromObject(object);
 
-  let { monitorReady, senderPromise } = sniffDbusMethodCaller("PrepareInstall");
-  await monitorReady;
+    let { monitorReady, senderPromise } = sniffDbusMethodCaller("PrepareInstall");
+    await monitorReady;
 
-  let promise = ShellService.requestInstallDynamicLauncher("a.b.c", ini, null);
+    let promise = ShellService.requestInstallDynamicLauncher("a.b.c", ini, null);
 
-  let senderName = await senderPromise;
-  let result = await expectDbusMockCall(portalObjectPath, "PrepareInstall", 0);
+    let senderName = await senderPromise;
+    let result = await expectDbusMockCall(portalObjectPath, "PrepareInstall", 0);
 
-  let match = result.params.match(/'handle_token': <'(?<token>.*)'>/);
-  ok(match, "Start arguments contain a handle token");
-  let handleToken = match.groups.token;
+    let match = result.params.match(/'handle_token': <'(?<token>.*)'>/);
+    ok(match, "Start arguments contain a handle token");
+    let handleToken = match.groups.token;
 
-  let requestPath = `${mockRequestObjectPath}/${senderName
-    .slice(1)
-    .replace(".", "_")}/${handleToken}`;
-  await callDbusMethod(portalObjectPath, addObjectMethod, [
-    requestPath,
-    "org.freedesktop.portal.Request",
-    "@a{sv} {}",
-    "@a(ssss) []",
-  ]);
-  await callDbusMethod(requestPath, emitSignalDetailedMethod, [
-    "org.freedesktop.portal.Request",
-    "Response",
-    "ua{sv}",
-    `[<uint32 2>, <@a{sv} {}>]`,
-    `{'destination': <'${senderName}'>}`,
-  ]);
+    let requestPath = `${mockRequestObjectPath}/${senderName
+      .slice(1)
+      .replace(".", "_")}/${handleToken}`;
+    await callDbusMethod(portalObjectPath, addObjectMethod, [
+      requestPath,
+      "org.freedesktop.portal.Request",
+      "@a{sv} {}",
+      "@a(ssss) []",
+    ]);
+    await callDbusMethod(requestPath, emitSignalDetailedMethod, [
+      "org.freedesktop.portal.Request",
+      "Response",
+      "ua{sv}",
+      `[<uint32 ${response}>, <@a{sv} {}>]`,
+      `{'destination': <'${senderName}'>}`,
+    ]);
 
-  await Assert.rejects(
-    promise,
-    /.*Response was non-zero.*/,
-    "Promise rejected with expected content."
-  );
+    await Assert.rejects(
+      promise,
+      error => error.name === expectedName,
+      "Report cancellation separately from portal failure"
+    );
+  }
 });
 
 add_task(async function test_missingTokenFromPrepareInstall() {

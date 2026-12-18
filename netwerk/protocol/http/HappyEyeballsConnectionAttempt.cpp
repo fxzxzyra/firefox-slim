@@ -19,7 +19,6 @@
 #include "nsHttpConnectionMgr.h"
 #include "nsHttpHandler.h"
 #include "nsHttpTransaction.h"
-#include "nsIDNSAdditionalInfo.h"
 #include "nsIHttpActivityObserver.h"
 #include "nsProxyInfo.h"
 #include "nsQueryObject.h"
@@ -132,25 +131,22 @@ class DefaultHappyEyeballsConnMgrDelegate final
   }
   nsresult StartRetry(ConnectionEntry* aEntry, nsHttpTransaction* aTrans,
                       uint32_t aCaps, bool aSpeculative, bool aUrgentStart,
-                      bool aAllow1918, bool aRetryWithoutTRR) override {
+                      bool aAllow1918) override {
     RefPtr<PendingTransactionInfo> pendingTransInfo =
         new PendingTransactionInfo(aTrans);
     return aEntry->CreateDnsAndConnectSocket(
-        aTrans, aCaps, aSpeculative, aUrgentStart, aAllow1918, pendingTransInfo,
-        aRetryWithoutTRR);
+        aTrans, aCaps, aSpeculative, aUrgentStart, aAllow1918, pendingTransInfo);
   }
 };
 
 HappyEyeballsConnectionAttempt::HappyEyeballsConnectionAttempt(
     nsHttpConnectionInfo* ci, nsAHttpTransaction* trans, uint32_t caps,
-    bool speculative, bool urgentStart, bool retryWithoutTRR)
+    bool speculative, bool urgentStart)
     : ConnectionAttempt(ci, trans, caps, speculative, urgentStart),
       mEstablisherFactory(new DefaultConnectionEstablisherFactory()),
       mConnMgrDelegate(new DefaultHappyEyeballsConnMgrDelegate()),
-      mRetryWithoutTRR(retryWithoutTRR),
       mZeroRttHandle(new ZeroRttHandle(this)) {
-  LOG(("HappyEyeballsConnectionAttempt ctor %p retryWithoutTRR=%d", this,
-       retryWithoutTRR));
+  LOG(("HappyEyeballsConnectionAttempt ctor %p", this));
   // mHost is the origin host: the base Happy Eyeballs resolves and falls back
   // to. An alt-svc route's alternate host is passed to Happy Eyeballs as an
   // alt-svc entry (see CreateHappyEyeballs) so it is attempted ahead of, but
@@ -736,10 +732,6 @@ nsresult HappyEyeballsConnectionAttempt::ProcessHappyEyeballsOutput() {
       case happy_eyeballs::Output::Tag::Failed: {
         LOG(("happy_eyeballs::Output::Tag::Failed reason=%d",
              static_cast<uint32_t>(event.failed.reason)));
-        if (ShouldRetryWithoutTRR(event.failed.reason)) {
-          RetryWithoutTRR();
-          return NS_OK;
-        }
         if (ShouldRetryForLocalAddress(event.failed.reason)) {
           RetryForLocalAddress();
           return NS_OK;
@@ -781,19 +773,8 @@ HappyEyeballsConnectionAttempt::SetupDnsFlags(
     dnsFlags |= nsIDNSService::RESOLVE_BYPASS_CACHE;
   }
 
-  // Fallback attempt after TRR-resolved addresses failed to connect: bypass TRR
-  // and the (TRR-populated) cache to re-resolve natively.
-  if (mRetryWithoutTRR) {
-    dnsFlags |= nsIDNSService::RESOLVE_DISABLE_TRR |
-                nsIDNSService::RESOLVE_BYPASS_CACHE |
-                nsIDNSService::RESOLVE_REFRESH_CACHE;
-  }
-
   switch (aType) {
     case happy_eyeballs::DnsRecordType::Https:
-      if (!mRetryWithoutTRR) {
-        dnsFlags |= nsIDNSService::GetFlagsFromTRRMode(mConnInfo->GetTRRMode());
-      }
       return dnsFlags;
     case happy_eyeballs::DnsRecordType::Aaaa:
       if (mCaps & NS_HTTP_DISABLE_IPV6) {
@@ -807,11 +788,6 @@ HappyEyeballsConnectionAttempt::SetupDnsFlags(
       }
       dnsFlags |= nsIDNSService::RESOLVE_DISABLE_IPV6;
       break;
-  }
-
-  if (!mRetryWithoutTRR) {
-    dnsFlags |=
-        nsIDNSService::GetFlagsFromTRRMode(NS_HTTP_TRR_MODE_FROM_FLAGS(mCaps));
   }
 
   // When we get here, we are not resolving using any configured proxy likely
@@ -954,19 +930,16 @@ void HappyEyeballsConnectionAttempt::DNSLookup(
              (mCaps & NS_HTTP_DISALLOW_HTTPS_RR))) {
           rv = NS_ERROR_NOT_AVAILABLE;
         } else {
-          nsCOMPtr<nsIDNSAdditionalInfo> info;
+
           uint16_t httpsRRPort =
               proxyRecord ? mConnInfo->ProxyPort() : mConnInfo->OriginPort();
-          if (httpsRRPort != NS_HTTPS_DEFAULT_PORT) {
-            dns->NewAdditionalInfo(""_ns, httpsRRPort, getter_AddRefs(info));
-          }
           // aHostname is already port-prefixed for a non-443 origin. Resolve
           // the origin instead and let nsHostResolver add the prefix, so it
           // also keeps the origin host for a "." TargetName.
           rv = dns->AsyncResolveNative(
               mHost, nsIDNSService::RESOLVE_TYPE_HTTPSSVC,
-              flags | nsIDNSService::RESOLVE_WANT_RECORD_ON_ERROR, info, this,
-              gSocketTransportService, mConnInfo->GetOriginAttributes(),
+              flags | nsIDNSService::RESOLVE_WANT_RECORD_ON_ERROR, httpsRRPort,
+              this, gSocketTransportService, mConnInfo->GetOriginAttributes(),
               getter_AddRefs(request));
         }
         break;
@@ -974,14 +947,14 @@ void HappyEyeballsConnectionAttempt::DNSLookup(
       case happy_eyeballs::DnsRecordType::Aaaa:
         rv = dns->AsyncResolveNative(
             aHostname, nsIDNSService::RESOLVE_TYPE_DEFAULT,
-            flags | nsIDNSService::RESOLVE_WANT_RECORD_ON_ERROR, nullptr, this,
+            flags | nsIDNSService::RESOLVE_WANT_RECORD_ON_ERROR, -1, this,
             gSocketTransportService, mConnInfo->GetOriginAttributes(),
             getter_AddRefs(request));
         break;
       case happy_eyeballs::DnsRecordType::A:
         rv = dns->AsyncResolveNative(
             aHostname, nsIDNSService::RESOLVE_TYPE_DEFAULT,
-            flags | nsIDNSService::RESOLVE_WANT_RECORD_ON_ERROR, nullptr, this,
+            flags | nsIDNSService::RESOLVE_WANT_RECORD_ON_ERROR, -1, this,
             gSocketTransportService, mConnInfo->GetOriginAttributes(),
             getter_AddRefs(request));
         break;
@@ -1252,7 +1225,6 @@ nsresult HappyEyeballsConnectionAttempt::EstablishTCPConnection(
   RefPtr<ConnectionEstablisher> establisher =
       mEstablisherFactory->Create(ConnectionEstablisherType::TCP, info, aTarget,
                                   caps, mSpeculative, mAllow1918);
-  establisher->SetDnsMetadata(mDnsMetadata);
   nsCOMPtr<nsIInterfaceRequestor> callbacks;
   mTransaction->GetSecurityCallbacks(getter_AddRefs(callbacks));
   establisher->SetSecurityCallbacks(callbacks);
@@ -1318,7 +1290,6 @@ nsresult HappyEyeballsConnectionAttempt::EstablishUDPConnection(
   RefPtr<ConnectionEstablisher> establisher = mEstablisherFactory->Create(
       ConnectionEstablisherType::UDP, info, AsVariant(aAddr), caps,
       mSpeculative, mAllow1918);
-  establisher->SetDnsMetadata(mDnsMetadata);
   establisher->SetTransportStatusCallback(
       [self = RefPtr{this}](nsITransport* trans, nsresult status,
                             int64_t progress) {
@@ -1435,59 +1406,19 @@ void HappyEyeballsConnectionAttempt::CloseHttpTransaction(
   ReleaseRealTransaction(reason, aEntry);
 }
 
-bool HappyEyeballsConnectionAttempt::ShouldRetryWithoutTRR(
-    happy_eyeballs::FailureReason aReason) const {
-  if (!StaticPrefs::network_http_happy_eyeballs_retry_without_trr()) {
-    return false;
-  }
-
-  // Only when TRR-resolved addresses all failed to *connect* (not a pure DNS
-  // failure), for a real transaction, outside TRR_ONLY mode, and only once (a
-  // TRR-disabled retry attempt must not retry again).
-  if (aReason != happy_eyeballs::FailureReason::Connection ||
-      mRetryWithoutTRR || !mDnsMetadata.mIsTRR ||
-      mDnsMetadata.mEffectiveTRRMode == nsIRequest::TRR_ONLY_MODE ||
-      !RealHttpTransaction()) {
-    return false;
-  }
-
-  // Don't fall back when TRR intentionally returned 0.0.0.0 / :: (a blocked
-  // answer), unless the pref opts in. Matches
-  // nsSocketTransport::RecoverFromError.
-  if (!StaticPrefs::network_trr_fallback_on_zero_response() &&
-      !mOriginAddresses.IsEmpty()) {
-    bool allZero = true;
-    for (const auto& addr : mOriginAddresses) {
-      bool isZero = (addr.raw.family == AF_INET && addr.inet.ip == 0) ||
-                    (addr.raw.family == AF_INET6 && addr.inet6.ip.u64[0] == 0 &&
-                     addr.inet6.ip.u64[1] == 0);
-      if (!isZero) {
-        allZero = false;
-        break;
-      }
-    }
-    if (allZero) {
-      return false;
-    }
-  }
-
-  return true;
-}
-
-void HappyEyeballsConnectionAttempt::DoRetry(bool aRetryWithoutTRR,
-                                             const char* aLogTag) {
+void HappyEyeballsConnectionAttempt::RetryForLocalAddress() {
   RefPtr<HappyEyeballsConnectionAttempt> self(this);
   RefPtr<ConnectionEntry> entry(mEntry);
   RefPtr<nsHttpTransaction> realTrans = RealHttpTransaction();
-  LOG(("HappyEyeballsConnectionAttempt::%s %p trans=%p", aLogTag, this,
+  LOG(("HappyEyeballsConnectionAttempt::RetryForLocalAddress %p trans=%p", this,
        realTrans.get()));
   MOZ_ASSERT(entry && realTrans);
 
   nsresult rv =
       mConnMgrDelegate->StartRetry(entry, realTrans, mCaps, mSpeculative,
-                                   mUrgentStart, mAllow1918, aRetryWithoutTRR);
+                                   mUrgentStart, mAllow1918);
   if (NS_FAILED(rv)) {
-    LOG(("  %s: StartRetry failed rv=%" PRIx32 "; failing normally", aLogTag,
+    LOG(("  RetryForLocalAddress: StartRetry failed rv=%" PRIx32,
          static_cast<uint32_t>(rv)));
     TransitionPayload payload;
     payload.mFailureReason = Some(happy_eyeballs::FailureReason::Connection);
@@ -1499,11 +1430,6 @@ void HappyEyeballsConnectionAttempt::DoRetry(bool aRetryWithoutTRR,
   // can't close or re-queue it, then remove ourselves and abandon.
   ForgetRealTransaction();
   mConnMgrDelegate->RemoveConnectionAttempt(entry, this, /* abandon = */ true);
-}
-
-void HappyEyeballsConnectionAttempt::RetryWithoutTRR() {
-  // Start a fresh attempt that re-resolves this transaction with TRR disabled.
-  DoRetry(/* aRetryWithoutTRR = */ true, "RetryWithoutTRR");
 }
 
 bool HappyEyeballsConnectionAttempt::ShouldRetryForLocalAddress(
@@ -1525,12 +1451,6 @@ bool HappyEyeballsConnectionAttempt::ShouldRetryForLocalAddress(
   return aReason == happy_eyeballs::FailureReason::Connection &&
          mLocalAddrRefused && mAllAttemptsRefusedLocal && mAllow1918 &&
          RealHttpTransaction();
-}
-
-void HappyEyeballsConnectionAttempt::RetryForLocalAddress() {
-  // Start a fresh attempt for this transaction; mAllow1918 is now true, so the
-  // establisher no longer refuses the local peer.
-  DoRetry(/* aRetryWithoutTRR = */ false, "RetryForLocalAddress");
 }
 
 void HappyEyeballsConnectionAttempt::Abandon() {
@@ -2219,15 +2139,6 @@ nsresult HappyEyeballsConnectionAttempt::OnARecord(nsIDNSRecord* aRecord,
   }
 
   nsCOMPtr<nsIDNSAddrRecord> addrRecord = do_QueryInterface(aRecord);
-  if (addrRecord) {
-    mDnsMetadata.Fill(addrRecord);
-    if (mTransaction && !mTRRInfoForwarded) {
-      mTransaction->SetTRRInfo(mDnsMetadata.mEffectiveTRRMode,
-                               mDnsMetadata.mTrrSkipReason);
-      mTRRInfoForwarded = true;
-    }
-  }
-
   nsresult rv;
   if (NS_FAILED(status) || !addrRecord) {
     if (mOriginDnsLookupIds.Contains(aId)) {
@@ -2244,7 +2155,7 @@ nsresult HappyEyeballsConnectionAttempt::OnARecord(nsIDNSRecord* aRecord,
     }
     nsTArray<happy_eyeballs::IpAddr> emptyArray;
     rv = happy_eyeballs_process_dns_response_a(
-        mHappyEyeballs, aId, &emptyArray, mDnsMetadata.mIsTRR, fromStaleCache);
+        mHappyEyeballs, aId, &emptyArray, fromStaleCache);
     if (NS_FAILED(rv)) {
       return rv;
     }
@@ -2275,7 +2186,7 @@ nsresult HappyEyeballsConnectionAttempt::OnARecord(nsIDNSRecord* aRecord,
   (void)addrRecord->GetFromStaleCache(&aFromStaleCache);
 
   rv = happy_eyeballs_process_dns_response_a(
-      mHappyEyeballs, aId, &ipv4IpAddrs, mDnsMetadata.mIsTRR, aFromStaleCache);
+      mHappyEyeballs, aId, &ipv4IpAddrs, aFromStaleCache);
   if (NS_FAILED(rv)) {
     return rv;
   }
@@ -2310,7 +2221,7 @@ nsresult HappyEyeballsConnectionAttempt::OnAAAARecord(nsIDNSRecord* aRecord,
     }
     nsTArray<happy_eyeballs::IpAddr> emptyArray;
     rv = happy_eyeballs_process_dns_response_aaaa(
-        mHappyEyeballs, aId, &emptyArray, mDnsMetadata.mIsTRR, fromStaleCache);
+        mHappyEyeballs, aId, &emptyArray, fromStaleCache);
     if (NS_FAILED(rv)) {
       return rv;
     }
@@ -2341,7 +2252,7 @@ nsresult HappyEyeballsConnectionAttempt::OnAAAARecord(nsIDNSRecord* aRecord,
   (void)addrRecord->GetFromStaleCache(&aaaaFromStaleCache);
 
   rv = happy_eyeballs_process_dns_response_aaaa(
-      mHappyEyeballs, aId, &ipv6IpAddrs, mDnsMetadata.mIsTRR,
+      mHappyEyeballs, aId, &ipv6IpAddrs,
       aaaaFromStaleCache);
   if (NS_FAILED(rv)) {
     return rv;
@@ -2410,28 +2321,13 @@ nsresult HappyEyeballsConnectionAttempt::OnHTTPSRecord(nsIDNSRecord* aRecord,
     }
     nsTArray<happy_eyeballs::ServiceInfo> emptyArray;
     (void)happy_eyeballs_process_dns_response_https(
-        mHappyEyeballs, aId, &emptyArray, mDnsMetadata.mIsTRR, fromStaleCache);
+        mHappyEyeballs, aId, &emptyArray, fromStaleCache);
     return ProcessHappyEyeballsOutput();
   }
-
-  bool httpsIsTRR = false;
-  (void)httpsRecord->IsTRR(&httpsIsTRR);
 
   bool httpsFromStaleCache = false;
   if (nsCOMPtr<nsIDNSByTypeRecord> byTypeRec = do_QueryInterface(aRecord)) {
     (void)byTypeRec->GetFromStaleCache(&httpsFromStaleCache);
-  }
-
-  if (httpsIsTRR) {
-    mDnsMetadata.mIsTRR = true;
-    mDnsMetadata.mEffectiveTRRMode =
-        static_cast<nsIRequest::TRRMode>(StaticPrefs::network_trr_mode());
-    mDnsMetadata.mTrrSkipReason = nsITRRSkipReason::TRR_OK;
-    if (mTransaction && !mTRRInfoForwarded) {
-      mTransaction->SetTRRInfo(mDnsMetadata.mEffectiveTRRMode,
-                               mDnsMetadata.mTrrSkipReason);
-      mTRRInfoForwarded = true;
-    }
   }
 
   nsTArray<RefPtr<nsISVCBRecord>> svcbRecords;
@@ -2440,7 +2336,7 @@ nsresult HappyEyeballsConnectionAttempt::OnHTTPSRecord(nsIDNSRecord* aRecord,
   if (svcbRecords.IsEmpty()) {
     nsTArray<happy_eyeballs::ServiceInfo> emptyArray;
     (void)happy_eyeballs_process_dns_response_https(
-        mHappyEyeballs, aId, &emptyArray, httpsIsTRR, httpsFromStaleCache);
+        mHappyEyeballs, aId, &emptyArray, httpsFromStaleCache);
     return ProcessHappyEyeballsOutput();
   }
 
@@ -2527,7 +2423,7 @@ nsresult HappyEyeballsConnectionAttempt::OnHTTPSRecord(nsIDNSRecord* aRecord,
   }
 
   (void)happy_eyeballs_process_dns_response_https(
-      mHappyEyeballs, aId, &serviceInfos, httpsIsTRR, httpsFromStaleCache);
+      mHappyEyeballs, aId, &serviceInfos, httpsFromStaleCache);
   return ProcessHappyEyeballsOutput();
 }
 

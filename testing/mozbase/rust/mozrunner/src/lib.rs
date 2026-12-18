@@ -4,16 +4,10 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 #[macro_use]
 extern crate log;
-#[cfg(target_os = "macos")]
-extern crate dirs;
 extern crate mozprofile;
-#[cfg(target_os = "macos")]
-extern crate plist;
-#[cfg(target_os = "windows")]
-extern crate winreg;
 
 pub mod firefox_args;
 pub mod path;
 pub mod runner;
 
-pub use crate::runner::platform::firefox_default_path;
+pub use crate::runner::firefox_default_path;

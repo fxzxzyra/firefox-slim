@@ -37,9 +37,6 @@ class GMPChild : public PGMPChild {
   GMPTimerChild* GetGMPTimers();
   GMPStorageChild* GetGMPStorage();
 
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-  bool SetMacSandboxInfo(bool aAllowWindowServer);
-#endif
 
  private:
   friend class GMPContentChild;
@@ -71,24 +68,11 @@ class GMPChild : public PGMPChild {
   mozilla::ipc::IPCResult RecvInitProfiler(
       Endpoint<mozilla::PProfilerChild>&& aEndpoint);
 
-#ifdef MOZ_WIDGET_ANDROID
-  mozilla::ipc::IPCResult RecvInitProcInfo(
-      Endpoint<mozilla::PProcInfoChild>&& aEndpoint);
-#endif
 
   mozilla::ipc::IPCResult RecvPreferenceUpdate(const Pref& aPref);
 
   mozilla::ipc::IPCResult RecvShutdown(ShutdownResolver&& aResolver);
 
-#if defined(XP_WIN)
-  mozilla::ipc::IPCResult RecvInitDllServices(
-      const bool& aCanRecordReleaseTelemetry,
-      const bool& aIsReadyForBackgroundProcessing);
-
-  mozilla::ipc::IPCResult RecvGetUntrustedModulesData(
-      GetUntrustedModulesDataResolver&& aResolver);
-  mozilla::ipc::IPCResult RecvUnblockUntrustedModulesThread();
-#endif  // defined(XP_WIN)
 
   void ActorDestroy(ActorDestroyReason aWhy) override;
   void ProcessingError(Result aCode, const char* aReason) override;
@@ -110,9 +94,7 @@ class GMPChild : public PGMPChild {
   nsString mPluginPath;
   nsCString mStorageId;
   UniquePtr<GMPLoader> mGMPLoader;
-#ifdef XP_LINUX
   nsTArray<void*> mLibHandles;
-#endif
 };
 
 }  // namespace gmp

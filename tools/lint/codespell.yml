@@ -3,7 +3,6 @@ codespell:
     description: Check code for common misspellings
     include:
         - browser/branding/
-        - browser/components/asrouter/docs/
         - browser/components/places/docs/
         - browser/components/search/docs/
         - browser/components/search/schema/

@@ -102,10 +102,7 @@ export class UrlbarChildTelemetry {
       "tabswitch",
       "focus",
     ];
-    if (this.#controller.input.sapName === "smartbar") {
-      // The smartbar CTA can start a session when the input is not focused.
-      validEvents.push("aiwindow-input-cta:on-action");
-    }
+
     if (!validEvents.includes(event.type)) {
       console.error("Can't start recording from event type: ", event.type);
       return;
@@ -154,30 +151,16 @@ export class UrlbarChildTelemetry {
       if (snapshot) {
         let { input, view } = this.#controller;
         let engagementData = UrlbarTelemetryUtils.engagementData(input, view);
-        let smartbarData = UrlbarTelemetryUtils.smartbarData(input);
 
         let { built, previousSearchWords } =
           UrlbarTelemetryUtils.buildRecordedEngagement(
             snapshot,
             engagementData,
-            smartbarData,
             this.#previousSearchWords
           );
         this.#previousSearchWords = previousSearchWords;
 
-        // If a Suggest result was shown, build the disable-tracking candidate
-        // now too, so the parent can record it should the user turn Suggest off
-        // shortly after, without needing the live input at that point.
-        let disableBuilt = engagementData.visibleResults.some(
-          r => r.providerName == "UrlbarProviderQuickSuggest"
-        )
-          ? UrlbarTelemetryUtils.buildRecordedDisableCandidate(
-              snapshot,
-              engagementData,
-              smartbarData,
-              this.#previousSearchWords
-            )
-          : null;
+
 
         // Exposures are recorded only when the session ends, alongside the
         // engagement, so resolve and ship them with it.
@@ -191,7 +174,7 @@ export class UrlbarChildTelemetry {
         this.#controller.parentController.recordEngagement(
           UrlbarTelemetryUtils.recordedEngagementToWire({
             built,
-            disableBuilt,
+
             method: snapshot.method,
             searchSource: snapshot.internalDetails.searchSource,
             internalDetails: snapshot.internalDetails,
@@ -321,7 +304,6 @@ export class UrlbarChildTelemetry {
   async startTrackingBounceEvent(browserId, event, details) {
     let { input, view } = this.#controller;
     let engagementData = UrlbarTelemetryUtils.engagementData(input, view);
-    let smartbarData = UrlbarTelemetryUtils.smartbarData(input);
 
     let snapshot = UrlbarTelemetryUtils.collectBounceSnapshot(
       event,
@@ -358,10 +340,6 @@ export class UrlbarChildTelemetry {
       visibleResults: snapshot.visibleResults,
       viewIsOpen: engagementData.viewIsOpen,
       selType: snapshot.selType,
-      location: snapshot.location,
-      chatId: smartbarData.chatId,
-      intent: smartbarData.intent,
-      model: smartbarData.model,
       windowMode: snapshot.windowMode,
     });
 

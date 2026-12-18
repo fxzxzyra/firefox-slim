@@ -38,8 +38,7 @@ class RemoteVideoDecoderChild : public RemoteDecoderChild {
   MOZ_IS_CLASS_INIT MediaResult
   InitIPDL(const VideoInfo& aVideoInfo, float aFramerate,
            const CreateDecoderParams::OptionSet& aOptions,
-           const Maybe<uint64_t>& aMediaEngineId,
-           const Maybe<TrackingId>& aTrackingId, PRemoteCDMActor* aCDM);
+           const Maybe<TrackingId>& aTrackingId);
 
   MediaResult ProcessOutput(DecodedOutputIPDL&& aDecodedData) override;
 
@@ -54,9 +53,7 @@ class RemoteVideoDecoderParent final : public RemoteDecoderParent {
                            const CreateDecoderParams::OptionSet& aOptions,
                            nsISerialEventTarget* aManagerThread,
                            TaskQueue* aDecodeTaskQueue,
-                           const Maybe<uint64_t>& aMediaEngineId,
-                           Maybe<TrackingId> aTrackingId,
-                           RemoteCDMParent* aCDM);
+                           Maybe<TrackingId> aTrackingId);
 
  protected:
   void ActorDestroy(ActorDestroyReason aWhy) override;

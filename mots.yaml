@@ -5013,12 +5013,10 @@ modules:
         machine_name: webextensions
     machine_name: toolkit
   - machine_name: translation
-    name: Translation
-    description: Support for translation in Firefox, and the infrastructure to train
-      new translation language models.
+    name: Language Detection
+    description: Language identification for extensions and Reader Mode.
     includes:
-      - toolkit/components/translations/**/*
-      - browser/components/translations/**/*
+      - toolkit/components/languagedetector/**/*
     excludes: []
     owners:
       - *nordzilla

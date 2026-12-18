@@ -5,7 +5,6 @@
 #ifndef nsPluginArray_h_
 #define nsPluginArray_h_
 
-#include "mozilla/Array.h"
 #include "nsCOMPtr.h"
 #include "nsString.h"
 #include "nsTArray.h"
@@ -17,12 +16,7 @@ class nsPluginElement;
 class nsMimeTypeArray;
 class nsMimeType;
 
-/**
- * Array class backing HTML's navigator.plugins.  This always holds references
- * to the hard-coded set of PDF plugins defined by HTML but it only consults
- * them if "pdfjs.disabled" is false.  There is never more than one of these
- * per DOM window.
- */
+/** Empty collection backing HTML's navigator.plugins. */
 class nsPluginArray final : public nsSupportsWeakReference,
                             public nsWrapperCache {
  public:
@@ -37,7 +31,7 @@ class nsPluginArray final : public nsSupportsWeakReference,
   nsMimeTypeArray* MimeTypeArray() { return mMimeTypeArray; }
 
   // PluginArray WebIDL methods
-  uint32_t Length() { return ForceNoPlugins() ? 0 : std::size(mPlugins); }
+  uint32_t Length() { return 0; }
 
   nsPluginElement* Item(uint32_t aIndex) {
     bool unused;
@@ -60,11 +54,8 @@ class nsPluginArray final : public nsSupportsWeakReference,
  private:
   ~nsPluginArray();
 
-  bool ForceNoPlugins();
-
   RefPtr<nsMimeTypeArray> mMimeTypeArray;
   nsCOMPtr<nsPIDOMWindowInner> mWindow;
-  mozilla::Array<RefPtr<nsPluginElement>, 5> mPlugins;
 };
 
 /**
@@ -119,11 +110,6 @@ class nsPluginElement final : public nsISupports, public nsWrapperCache {
       u"Portable Document Format"_ns;
   static constexpr nsLiteralString kFilename = u"internal-pdf-viewer"_ns;
 
-  // Note that this creates an explicit reference cycle:
-  //
-  // nsPluginElement -> nsPluginArray -> nsPluginElement
-  //
-  // We rely on the cycle collector to break this cycle.
   RefPtr<nsPluginArray> mPluginArray;
   nsCOMPtr<nsPIDOMWindowInner> mWindow;
   nsString mName;

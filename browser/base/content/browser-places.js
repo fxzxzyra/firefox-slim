@@ -557,22 +557,6 @@ var PlacesCommandHook = {
    *                      AllBookmarks, History, Downloads.
    */
   showPlacesOrganizer(item) {
-#ifdef MOZ_PLACES_LIBRARY
-    var organizer = Services.wm.getMostRecentWindow("Places:Organizer");
-    // Due to bug 528706, getMostRecentWindow can return closed windows.
-    if (!organizer || organizer.closed) {
-      // No currently open places window, so open one with the specified mode.
-      openDialog(
-        "chrome://browser/content/places/places.xhtml",
-        "",
-        "chrome,toolbar=yes,dialog=no,resizable",
-        item
-      );
-    } else {
-      organizer.PlacesOrganizer.selectLeftPaneContainerByHierarchy(item);
-      organizer.focus();
-    }
-#else
     switch (item) {
       case "History":
         FirefoxViewHandler.openTab("history");
@@ -584,7 +568,6 @@ var PlacesCommandHook = {
         SidebarController.show("viewBookmarksSidebar");
         break;
     }
-#endif
   },
 
   async searchBookmarks() {
@@ -735,9 +718,7 @@ class HistoryMenu extends PlacesMenu {
     // we stash in a data-action attribute for the command handler. When it
     // applies we hide the synced-tabs menuitem, so only one is ever visible.
     if (this.remoteTabsPromo) {
-      const promoState = AppConstants.MOZ_SERVICES_SYNC
-        ? gSync.getSyncPromoState(["tabs"])
-        : null;
+      const promoState = null;
       if (promoState) {
         this.remoteTabsPromo.dataset.action = promoState;
         this.remoteTabsPromo.hidden = false;
@@ -884,23 +865,13 @@ var BookmarksEventHandler = {
    */
   onCommand: function BEH_onCommand(aEvent) {
     var target = aEvent.originalTarget;
-    var eventAction = target.dataset.action;
 
     if (target._placesNode) {
       PlacesUIUtils.openNodeWithEvent(target._placesNode, aEvent);
       // Only record interactions through the Bookmarks Toolbar
       if (target.closest("#PersonalToolbar")) {
         Glean.browserEngagement.bookmarksToolbarBookmarkOpened.add(1);
-        if (
-          gBookmarksToolbarVisibility == "newtab" &&
-          (AppConstants.MOZ_ML && AIWindow.isAIWindowActive(window)) &&
-          (AppConstants.MOZ_ML && AIWindow.isAIWindowNewTabPage(gBrowser.currentURI))
-        ) {
-          Glean.smartWindow.bookmarkbar.opened.add(1);
-        }
       }
-    } else if (eventAction) {
-      gSync.handleSyncPromoAction(eventAction, "bookmarks-top-menu");
     }
   },
 
@@ -1585,7 +1556,7 @@ var BookmarkingUI = {
     return (
       newTabURLs.some(newTabUriString =>
         this._newTabURI(newTabUriString)?.equalsExceptRef(uri)
-      ) || (AppConstants.MOZ_ML && AIWindow.isAIWindowNewTabPage(uri))
+      ) || (false)
     );
   },
 
@@ -2071,9 +2042,7 @@ var BookmarkingUI = {
       return;
     }
 
-    var promoState = AppConstants.MOZ_SERVICES_SYNC
-      ? gSync.getSyncPromoState(["bookmarks"])
-      : null;
+    var promoState = null;
     var remoteTabsPromo = document.getElementById("bookmarksRemoteTabsPromo");
 
     remoteTabsPromo.dataset.action = promoState;

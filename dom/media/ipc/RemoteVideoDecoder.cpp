@@ -6,28 +6,20 @@
 #include "AOMDecoder.h"
 #include "DAV1DDecoder.h"
 #include "mozilla/layers/ImageDataSerializer.h"
-#ifdef XP_WIN
-#  include "WMFDecoderModule.h"
-#endif
 #include "GPUVideoImage.h"
 #include "ImageContainer.h"  // for PlanarYCbCrData and BufferRecycleBin
 #include "MediaDataDecoderProxy.h"
 #include "MediaInfo.h"
 #include "PDMFactory.h"
-#include "RemoteCDMParent.h"
 #include "RemoteDecodeUtils.h"
 #include "RemoteImageHolder.h"
 #include "RemoteMediaManagerParent.h"
-#include "mozilla/PRemoteCDMChild.h"
 #include "mozilla/StaticPrefs_media.h"
 #include "mozilla/gfx/Logging.h"
 #include "mozilla/layers/ImageClient.h"
 #include "mozilla/layers/TextureClient.h"
 #include "mozilla/layers/VideoBridgeChild.h"
 #include "nsPrintfCString.h"
-#ifdef MOZ_WIDGET_ANDROID
-#  include "mozilla/layers/VideoBridgeParent.h"
-#endif
 
 namespace mozilla {
 
@@ -96,8 +88,7 @@ MediaResult RemoteVideoDecoderChild::ProcessOutput(
 MediaResult RemoteVideoDecoderChild::InitIPDL(
     const VideoInfo& aVideoInfo, float aFramerate,
     const CreateDecoderParams::OptionSet& aOptions,
-    const Maybe<uint64_t>& aMediaEngineId, const Maybe<TrackingId>& aTrackingId,
-    PRemoteCDMActor* aCDM) {
+    const Maybe<TrackingId>& aTrackingId) {
   RefPtr<RemoteMediaManagerChild> manager =
       RemoteMediaManagerChild::GetSingleton(mLocation);
 
@@ -123,34 +114,9 @@ MediaResult RemoteVideoDecoderChild::InitIPDL(
                        RESULT_DETAIL("RemoteMediaManager unable to send."));
   }
 
-  // If we are given a remote CDM, we need to make sure that it has been remoted
-  // into the same process as the decoder.
-  PRemoteCDMChild* cdm = nullptr;
-  if (aCDM) {
-    if (aCDM->GetLocation() != mLocation) {
-      return MediaResult(
-          NS_ERROR_DOM_MEDIA_FATAL_ERR,
-          RESULT_DETAIL("PRemoteCDMActor is not in same process."));
-    }
-
-    cdm = aCDM->AsPRemoteCDMChild();
-    if (!cdm) {
-      return MediaResult(
-          NS_ERROR_DOM_MEDIA_FATAL_ERR,
-          RESULT_DETAIL("PRemoteCDMActor is not PRemoteCDMChild."));
-    }
-
-    // If the CDM's process crashed, then the CDM must be recreated by the
-    // caller, and we cannot send it.
-    if (!cdm->CanSend() || cdm->Manager() != manager) {
-      return MediaResult(NS_ERROR_DOM_MEDIA_FATAL_ERR,
-                         RESULT_DETAIL("PRemoteCDMChild is in stale process."));
-    }
-  }
-
   VideoDecoderInfoIPDL decoderInfo(aVideoInfo, aFramerate);
-  if (!manager->SendPRemoteDecoderConstructor(
-          this, decoderInfo, aOptions, aMediaEngineId, aTrackingId, cdm)) {
+  if (!manager->SendPRemoteDecoderConstructor(this, decoderInfo, aOptions,
+                                              aTrackingId)) {
     return MediaResult(
         NS_ERROR_DOM_MEDIA_FATAL_ERR,
         RESULT_DETAIL("RemoteMediaManager unable to construct."));
@@ -163,10 +129,9 @@ RemoteVideoDecoderParent::RemoteVideoDecoderParent(
     RemoteMediaManagerParent* aParent, const VideoInfo& aVideoInfo,
     float aFramerate, const CreateDecoderParams::OptionSet& aOptions,
     nsISerialEventTarget* aManagerThread, TaskQueue* aDecodeTaskQueue,
-    const Maybe<uint64_t>& aMediaEngineId, Maybe<TrackingId> aTrackingId,
-    RemoteCDMParent* aCDM)
+    Maybe<TrackingId> aTrackingId)
     : RemoteDecoderParent(aParent, aOptions, aManagerThread, aDecodeTaskQueue,
-                          aMediaEngineId, std::move(aTrackingId), aCDM),
+                          std::move(aTrackingId)),
       mVideoInfo(aVideoInfo),
       mFramerate(aFramerate) {}
 
@@ -182,11 +147,6 @@ IPCResult RemoteVideoDecoderParent::RecvConstruct(
   if (mDecoder || mShutdown || mVideoBridgeRequest.Exists() ||
       mIdentifierRequest.Exists()) {
     aResolver(MediaResult(NS_ERROR_ALREADY_INITIALIZED, __func__));
-    return IPC_OK();
-  }
-
-  if (!IsMediaEngineIdAllowed()) {
-    aResolver(MediaResult(NS_ERROR_DOM_MEDIA_FATAL_ERR, __func__));
     return IPC_OK();
   }
 
@@ -278,13 +238,10 @@ void RemoteVideoDecoderParent::CreateDecoder(
       mVideoInfo,
       mKnowsCompositor,
       imageContainer,
-      static_cast<PRemoteCDMActor*>(mCDM.get()),
       CreateDecoderParams::VideoFrameRate(mFramerate),
       mOptions,
       CreateDecoderParams::WrapperSet({/* No wrapper */}),
-      mMediaEngineId,
       mTrackingId,
-      mCDM,
   };
 
   mParent->EnsurePDMFactory().CreateDecoder(params)->Then(
@@ -436,12 +393,11 @@ MediaResult RemoteVideoDecoderParent::ProcessDecodedData(
                           video->mImage, texture);
     }
 
+    MOZ_ASSERT(XRE_IsGPUProcess() || XRE_IsRDDProcess());
     RemoteImageHolder imageHolder(
         mParent,
-        XRE_IsGPUProcess()
-            ? VideoBridgeSource::GpuProcess
-            : (XRE_IsRDDProcess() ? VideoBridgeSource::RddProcess
-                                  : VideoBridgeSource::MFMediaEngineCDMProcess),
+        XRE_IsGPUProcess() ? VideoBridgeSource::GpuProcess
+                           : VideoBridgeSource::RddProcess,
         size, video->mImage->GetColorDepth(), sd, yuvColorSpace, colorPrimaries,
         transferFunction, colorRange);
     MOZ_LOG_FMT(

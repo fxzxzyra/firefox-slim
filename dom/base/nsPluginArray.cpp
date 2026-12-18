@@ -4,10 +4,8 @@
 
 #include "nsPluginArray.h"
 
-#include "mozilla/StaticPrefs_pdfjs.h"
 #include "mozilla/dom/PluginArrayBinding.h"
 #include "mozilla/dom/PluginBinding.h"
-#include "nsContentUtils.h"
 #include "nsMimeTypeArray.h"
 #include "nsPIDOMWindow.h"
 #include "nsPIDOMWindowInlines.h"
@@ -15,35 +13,8 @@
 using namespace mozilla;
 using namespace mozilla::dom;
 
-// These plugin and mime types are hard-coded by the HTML spec.
-// The "main" plugin name is used with the only plugin that is
-// referenced by MIME types (via nsMimeType::GetEnabledPlugin).
-// The "extra" of the plugin names are associated with MIME types that
-// reference the main plugin.
-// This is all defined in the HTML spec, section 8.9.1.6
-// "PDF Viewing Support".
-static const nsLiteralString kMainPluginName = u"PDF Viewer"_ns;
-static const nsLiteralString kExtraPluginNames[] = {
-    u"Chrome PDF Viewer"_ns, u"Chromium PDF Viewer"_ns,
-    u"Microsoft Edge PDF Viewer"_ns, u"WebKit built-in PDF"_ns};
-static const nsLiteralString kMimeTypeNames[] = {u"application/pdf"_ns,
-                                                 u"text/pdf"_ns};
-
-nsPluginArray::nsPluginArray(nsPIDOMWindowInner* aWindow) : mWindow(aWindow) {
-  // Create the hard-coded PDF plugin types that share MIME type arrays.
-  mPlugins[0] = MakeRefPtr<nsPluginElement>(this, aWindow, kMainPluginName);
-
-  mozilla::Array<RefPtr<nsMimeType>, 2> mimeTypes;
-  for (uint32_t i = 0; i < std::size(kMimeTypeNames); ++i) {
-    mimeTypes[i] = MakeRefPtr<nsMimeType>(mPlugins[0], kMimeTypeNames[i]);
-  }
-  mMimeTypeArray = MakeRefPtr<nsMimeTypeArray>(aWindow, mimeTypes);
-
-  for (uint32_t i = 0; i < std::size(kExtraPluginNames); ++i) {
-    mPlugins[i + 1] =
-        MakeRefPtr<nsPluginElement>(this, aWindow, kExtraPluginNames[i]);
-  }
-}
+nsPluginArray::nsPluginArray(nsPIDOMWindowInner* aWindow)
+    : mMimeTypeArray(MakeRefPtr<nsMimeTypeArray>(aWindow)), mWindow(aWindow) {}
 
 nsPluginArray::~nsPluginArray() = default;
 
@@ -58,52 +29,17 @@ JSObject* nsPluginArray::WrapObject(JSContext* aCx,
 }
 
 nsPluginElement* nsPluginArray::IndexedGetter(uint32_t aIndex, bool& aFound) {
-  if (!ForceNoPlugins() && aIndex < std::size(mPlugins)) {
-    aFound = true;
-    return mPlugins[aIndex];
-  }
-
   aFound = false;
   return nullptr;
 }
 
 nsPluginElement* nsPluginArray::NamedGetter(const nsAString& aName,
                                             bool& aFound) {
-  if (ForceNoPlugins()) {
-    aFound = false;
-    return nullptr;
-  }
-
-  for (const auto& plugin : mPlugins) {
-    if (plugin->Name().Equals(aName)) {
-      aFound = true;
-      return plugin;
-    }
-  }
-
   aFound = false;
   return nullptr;
 }
 
-void nsPluginArray::GetSupportedNames(nsTArray<nsString>& aRetval) {
-  if (ForceNoPlugins()) {
-    return;
-  }
-
-  for (auto& plugin : mPlugins) {
-    aRetval.AppendElement(plugin->Name());
-  }
-}
-
-bool nsPluginArray::ForceNoPlugins() {
-#ifdef MOZ_PDFJS
-  return StaticPrefs::pdfjs_disabled() &&
-         !nsContentUtils::ShouldResistFingerprinting(
-             mWindow ? mWindow->GetDocShell() : nullptr, RFPTarget::PdfjsSpoof);
-#else
-  return true;
-#endif
-}
+void nsPluginArray::GetSupportedNames(nsTArray<nsString>& aRetval) {}
 
 NS_IMPL_CYCLE_COLLECTING_ADDREF(nsPluginArray)
 NS_IMPL_CYCLE_COLLECTING_RELEASE(nsPluginArray)
@@ -113,10 +49,8 @@ NS_INTERFACE_MAP_BEGIN_CYCLE_COLLECTION(nsPluginArray)
   NS_INTERFACE_MAP_ENTRY(nsISupportsWeakReference)
 NS_INTERFACE_MAP_END
 
-NS_IMPL_CYCLE_COLLECTION_WRAPPERCACHE_WEAK(nsPluginArray, mPlugins[0],
-                                           mPlugins[1], mPlugins[2],
-                                           mPlugins[3], mPlugins[4],
-                                           mMimeTypeArray, mWindow)
+NS_IMPL_CYCLE_COLLECTION_WRAPPERCACHE_WEAK(nsPluginArray, mMimeTypeArray,
+                                           mWindow)
 
 // nsPluginElement implementation.
 

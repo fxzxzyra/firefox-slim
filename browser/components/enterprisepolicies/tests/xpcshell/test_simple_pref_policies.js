@@ -490,52 +490,6 @@ const POLICIES_TESTS = [
     },
   },
 
-  // POLICY: DNSOverHTTPS Unlocked
-  {
-    policies: {
-      DNSOverHTTPS: {
-        Enabled: false,
-        ProviderURL: "https://example.com/provider",
-        ExcludedDomains: ["example.com", "example.org"],
-      },
-    },
-    unlockedPrefs: {
-      "network.trr.mode": 5,
-      "network.trr.uri": "https://example.com/provider",
-      "network.trr.excluded-domains": "example.com,example.org",
-    },
-  },
-
-  // POLICY: DNSOverHTTPS Fallback off
-  {
-    policies: {
-      DNSOverHTTPS: {
-        Enabled: true,
-        Fallback: false,
-      },
-    },
-    unlockedPrefs: {
-      "network.trr.mode": 3,
-    },
-  },
-
-  // POLICY: DNSOverHTTPS Locked
-  {
-    policies: {
-      DNSOverHTTPS: {
-        Enabled: true,
-        ProviderURL: "https://example.com/provider",
-        ExcludedDomains: ["example.com", "example.org"],
-        Locked: true,
-      },
-    },
-    lockedPrefs: {
-      "network.trr.mode": 2,
-      "network.trr.uri": "https://example.com/provider",
-      "network.trr.excluded-domains": "example.com,example.org",
-    },
-  },
-
   // POLICY: SSLVersionMin/SSLVersionMax (1)
   {
     policies: {
@@ -724,14 +678,6 @@ const POLICIES_TESTS = [
   },
 
   // POLICY: RememberPasswords
-  {
-    policies: { OfferToSaveLogins: false },
-    lockedPrefs: { "signon.rememberSignons": false },
-  },
-  {
-    policies: { OfferToSaveLogins: true },
-    lockedPrefs: { "signon.rememberSignons": true },
-  },
 
   // POLICY: UserMessaging
   {
@@ -888,45 +834,6 @@ const POLICIES_TESTS = [
     },
   },
 
-  // POLICY: PDFjs
-
-  {
-    policies: {
-      PDFjs: {
-        Enabled: false,
-      },
-    },
-    lockedPrefs: {
-      "pdfjs.disabled": true,
-    },
-  },
-
-  {
-    policies: {
-      PDFjs: {
-        Enabled: true,
-        EnablePermissions: true,
-      },
-    },
-    lockedPrefs: {
-      "pdfjs.disabled": false,
-      "pdfjs.enablePermissions": true,
-    },
-  },
-
-  {
-    policies: {
-      PDFjs: {
-        Enabled: true,
-        EnablePermissions: false,
-      },
-    },
-    lockedPrefs: {
-      "pdfjs.disabled": false,
-      "pdfjs.enablePermissions": false,
-    },
-  },
-
   // POLICY: PictureInPicture
 
   {
@@ -1038,15 +945,6 @@ const POLICIES_TESTS = [
       "security.tls13.chacha20_poly1305_sha256": false,
       "security.tls13.aes_128_gcm_sha256": false,
       "security.tls13.aes_256_gcm_sha384": false,
-    },
-  },
-
-  {
-    policies: {
-      WindowsSSO: true,
-    },
-    lockedPrefs: {
-      "network.http.windows-sso.enabled": true,
     },
   },
 
@@ -1166,26 +1064,6 @@ const POLICIES_TESTS = [
     },
     lockedPrefs: {
       "print.prefer_system_dialog": true,
-    },
-  },
-
-  // Bug 1820195
-  {
-    policies: {
-      Preferences: {
-        "pdfjs.cursorToolOnLoad": {
-          Value: 1,
-          Status: "default",
-        },
-        "pdfjs.sidebarViewOnLoad": {
-          Value: 0,
-          Status: "default",
-        },
-      },
-    },
-    unlockedPrefs: {
-      "pdfjs.cursorToolOnLoad": 1,
-      "pdfjs.sidebarViewOnLoad": 0,
     },
   },
 
@@ -1353,80 +1231,6 @@ const POLICIES_TESTS = [
     },
     lockedPrefs: {
       "dom.xslt.enabled": false,
-    },
-  },
-
-  // AIControls - all features locked via Default.Locked
-  {
-    policies: {
-      AIControls: {
-        Default: { Value: "blocked", Locked: true },
-        Translations: { Value: "available" },
-        PDFAltText: { Value: "available" },
-        SmartTabGroups: { Value: "blocked" },
-        LinkPreviewKeyPoints: { Value: "available" },
-        SidebarChatbot: { Value: "blocked" },
-        SpeechRecognition: { Value: "available" },
-      },
-    },
-    lockedPrefs: {
-      "browser.ai.control.default": "blocked",
-      "browser.ai.control.translations": "available",
-      "browser.translations.enable": true,
-      "browser.ai.control.pdfjsAltText": "available",
-      "pdfjs.enableAltText": true,
-      "browser.ai.control.smartTabGroups": "blocked",
-      "browser.tabs.groups.smart.userEnabled": false,
-      "browser.ai.control.linkPreviewKeyPoints": "available",
-      "browser.ml.linkPreview.enabled": true,
-      "browser.ai.control.sidebarChatbot": "blocked",
-      "browser.ml.chat.enabled": false,
-      "browser.ml.chat.page": false,
-      "browser.ai.control.speechRecognition": "available",
-    },
-  },
-
-  // AIControls - per-feature locked override
-  {
-    policies: {
-      AIControls: {
-        Default: { Value: "blocked", Locked: true },
-        Translations: { Value: "available", Locked: false },
-      },
-    },
-    lockedPrefs: {
-      "browser.ai.control.default": "blocked",
-      "browser.ai.control.pdfjsAltText": "blocked",
-      "pdfjs.enableAltText": false,
-      "browser.ai.control.smartTabGroups": "blocked",
-      "browser.tabs.groups.smart.userEnabled": false,
-      "browser.ai.control.linkPreviewKeyPoints": "blocked",
-      "browser.ml.linkPreview.enabled": false,
-      "browser.ai.control.sidebarChatbot": "blocked",
-      "browser.ml.chat.enabled": false,
-      "browser.ml.chat.page": false,
-      "browser.ai.control.speechRecognition": "blocked",
-    },
-    unlockedPrefs: {
-      "browser.ai.control.translations": "available",
-      "browser.translations.enable": true,
-    },
-  },
-
-  // GenerativeAI
-  {
-    policies: {
-      GenerativeAI: {
-        Enabled: false,
-        Chatbot: true,
-        Locked: true,
-      },
-    },
-    lockedPrefs: {
-      "browser.ml.chat.enabled": true,
-      "browser.ml.chat.page": true,
-      "browser.ml.linkPreview.optin": false,
-      "browser.tabs.groups.smart.userEnabled": false,
     },
   },
 ];

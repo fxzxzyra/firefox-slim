@@ -21,7 +21,6 @@ add_setup(async function () {
     set: [
       // Without this, goBack() below is intermittently a silent no-op, bug 1934364.
       ["browser.navigation.requireUserInteraction", false],
-      ["browser.newtab.preload", false],
       ["browser.tabs.remote.separatePrivilegedContentProcess", true],
       ["dom.ipc.processCount.privilegedabout", 1],
       ["dom.ipc.keepProcessesAlive.privilegedabout", 1],

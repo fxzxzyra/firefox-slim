@@ -6,8 +6,6 @@ use crate::api::{self, StorageChanges};
 use crate::db::{StorageDb, ThreadSafeStorageDb};
 use crate::error::*;
 use crate::migration::{migrate, MigrationInfo};
-#[cfg(feature = "sync")]
-use crate::sync;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -145,16 +143,6 @@ impl WebExtStorageStore {
         db.close()
     }
 
-    /// Gets the changes which the current sync applied. Should be used
-    /// immediately after the bridged engine is told to apply incoming changes,
-    /// and can be used to notify observers of the StorageArea of the changes
-    /// that were applied.
-    /// The result is a Vec of already JSON stringified changes.
-    #[cfg(feature = "sync")]
-    pub fn get_synced_changes(&self) -> Result<Vec<sync::SyncedExtensionChange>> {
-        let db = self.db.lock();
-        sync::get_synced_changes(&db)
-    }
 
     /// Migrates data from a database in the format of the "old" kinto
     /// implementation. Information about how the migration went is stored in

@@ -8,25 +8,9 @@ browser.jar:
 *  content/browser/preferences/preferences.xhtml
 
 *  content/browser/preferences/main.js
-#ifdef MOZ_ML
-   content/browser/preferences/translations.js
-#endif
    content/browser/preferences/search.js
 *  content/browser/preferences/privacy.js
-#ifdef MOZ_FXA
-   content/browser/preferences/sync.js
-#endif
-#ifdef MOZ_MORE_FROM_MOZILLA
-*  content/browser/preferences/moreFromMozilla.js
-#endif
-#ifdef MOZ_FXA
-   content/browser/preferences/fxaPairDevice.xhtml
-   content/browser/preferences/fxaPairDevice.js
-#endif
    content/browser/preferences/findInPage.js
-#ifdef MOZ_MORE_FROM_MOZILLA
-   content/browser/preferences/more-from-mozilla-qr-code-simple.svg
-#endif
    content/browser/preferences/browser-layout-horizontal.svg
    content/browser/preferences/browser-layout-vertical.svg
    content/browser/preferences/web-appearance-dark.svg
@@ -34,34 +18,15 @@ browser.jar:
    content/browser/preferences/etp-toggle-promo.svg
    content/browser/preferences/etp-advanced-banner.svg
    content/browser/preferences/spell-check-promo.svg
-#ifdef MOZ_ML
-   content/browser/preferences/OnDeviceModelManager.mjs
-#endif
    content/browser/preferences/FocusHistory.mjs
    content/browser/preferences/DefaultBrowserHelper.mjs
    content/browser/preferences/config/about-firefox.mjs                 (config/about-firefox.mjs)
    content/browser/preferences/config/containers.mjs                    (config/containers.mjs)
-#ifdef MOZ_FXA
-*  content/browser/preferences/config/account-sync.mjs                  (config/account-sync.mjs)
-#endif
    content/browser/preferences/config/accessibility.mjs                 (config/accessibility.mjs)
    content/browser/preferences/config/appearance.mjs                    (config/appearance.mjs)
-   content/browser/preferences/config/browser-icon.mjs                  (config/browser-icon.mjs)
-#ifdef MOZ_ML
-   content/browser/preferences/config/aiFeatures.mjs                    (config/aiFeatures.mjs)
-#endif
    content/browser/preferences/config/firefoxLabs.mjs                   (config/firefoxLabs.mjs)
-#ifdef MOZ_MORE_FROM_MOZILLA
-*  content/browser/preferences/config/moreFromMozilla.mjs               (config/moreFromMozilla.mjs)
-#endif
    content/browser/preferences/config/default-browser.mjs               (config/default-browser.mjs)
    content/browser/preferences/config/downloads.mjs                     (config/downloads.mjs)
-#if defined(MOZ_PASSWORD_MANAGER) || defined(MOZ_FORM_AUTOFILL)
-*  content/browser/preferences/config/passwords-autofill.mjs            (config/passwords-autofill.mjs)
-#endif
-#ifdef MOZ_ML
-   content/browser/preferences/config/block-ai-confirmation-dialog.css  (config/block-ai-confirmation-dialog.css)
-#endif
    content/browser/preferences/config/general.mjs                       (config/general.mjs)
    content/browser/preferences/config/home-startup.mjs                  (config/home-startup.mjs)
    content/browser/preferences/config/languages.mjs                     (config/languages.mjs)
@@ -72,9 +37,6 @@ browser.jar:
 *  content/browser/preferences/config/privacy.mjs                       (config/privacy.mjs)
    content/browser/preferences/config/LegacyPaneMappings.mjs            (config/LegacyPaneMappings.mjs)
 *  content/browser/preferences/config/search.mjs                        (config/search.mjs)
-#ifdef MOZ_ML
-   content/browser/preferences/config/translations.mjs                  (config/translations.mjs)
-#endif
    content/browser/preferences/config/SettingGroupManager.mjs           (config/SettingGroupManager.mjs)
    content/browser/preferences/config/SettingPaneManager.mjs            (config/SettingPaneManager.mjs)
    content/browser/preferences/widgets/browser-language-restart-message.mjs          (widgets/browser-language-restart-message/browser-language-restart-message.mjs)
@@ -93,12 +55,5 @@ browser.jar:
    content/browser/preferences/widgets/setting-pane.css                 (widgets/setting-pane/setting-pane.css)
    content/browser/preferences/widgets/security-privacy-card.mjs        (widgets/security-privacy/security-privacy-card/security-privacy-card.mjs)
    content/browser/preferences/widgets/security-privacy-card.css        (widgets/security-privacy/security-privacy-card/security-privacy-card.css)
-#ifdef MOZ_FXA
-   content/browser/preferences/widgets/sync-device-name.mjs          (widgets/sync-device-name/sync-device-name.mjs)
-   content/browser/preferences/widgets/sync-engines-list.mjs          (widgets/sync-engine-list/sync-engines-list.mjs)
-   content/browser/preferences/widgets/sync-engines-list.css          (widgets/sync-engine-list/sync-engines-list.css)
-#endif
-   content/browser/preferences/widgets/update-information.mjs          (widgets/update-information/update-information.mjs)
-   content/browser/preferences/widgets/update-information.css          (widgets/update-information/update-information.css)
-   content/browser/preferences/widgets/update-state.mjs          (widgets/update-state/update-state.mjs)
-   content/browser/preferences/widgets/update-state.css          (widgets/update-state/update-state.css)
+   content/browser/preferences/widgets/application-information.mjs          (widgets/application-information/application-information.mjs)
+   content/browser/preferences/widgets/application-information.css          (widgets/application-information/application-information.css)

@@ -49,7 +49,6 @@
             "canonical_name",
             "disable_ipv4",
             "disable_ipv6",
-            "disable_trr",
             "offline",
             "priority_low",
             "priority_medium",

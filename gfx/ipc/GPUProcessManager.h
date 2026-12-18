@@ -48,9 +48,6 @@ class BrowserParent;
 }  // namespace dom
 namespace ipc {
 class GeckoChildProcessHost;
-#ifdef MOZ_WMF_MEDIA_ENGINE
-class UtilityMediaServiceChild;
-#endif
 }  // namespace ipc
 namespace gfx {
 
@@ -126,11 +123,6 @@ class GPUProcessManager final : public GPUProcessHost::Listener {
       dom::ContentParentId aChildId, nsTArray<uint32_t>* aNamespaces);
 
   nsresult CreateRddVideoBridge(RDDProcessManager* aRDD, RDDChild* aChild);
-#ifdef MOZ_WMF_MEDIA_ENGINE
-  nsresult CreateUtilityMFCDMVideoBridge(
-      mozilla::ipc::UtilityMediaServiceChild* aChild,
-      mozilla::ipc::EndpointProcInfo aOtherProcess);
-#endif
 
   // Release compositor-thread resources referred to by |aID|.
   //
@@ -335,15 +327,6 @@ class GPUProcessManager final : public GPUProcessHost::Listener {
   bool EnsureCompositorManagerChild();
   bool EnsureImageBridgeChild();
   bool EnsureVRManager();
-
-#if defined(XP_WIN)
-  void SetProcessIsForeground();
-#endif
-
-#if defined(MOZ_WIDGET_ANDROID)
-  RefPtr<UiCompositorControllerChild> CreateUiCompositorController(
-      nsIWidget* aWidget, const LayersId aId);
-#endif  // defined(MOZ_WIDGET_ANDROID)
 
   RefPtr<CompositorSession> CreateRemoteSession(
       nsIWidget* aWidget, const LayersId& aRootLayerTreeId,

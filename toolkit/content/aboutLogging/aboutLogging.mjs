@@ -50,24 +50,6 @@ function moduleEnvVarPresent() {
  * https://searchfox.org/firefox-main/source/devtools/client/performance-new/shared/background.sys.mjs
  */
 
-const gOsSpecificLoggingPresets = (() => {
-  // Microsoft Windows
-  if (navigator.platform.startsWith("Win")) {
-    return {
-      windows: {
-        modules:
-          "timestamp,sync,Widget:5,BaseWidget:5,WindowsEvent:4,TaskbarConcealer:5,FileDialog:5",
-        l10nIds: {
-          label: "about-logging-preset-windows-label",
-          description: "about-logging-preset-windows-description",
-        },
-      },
-    };
-  }
-
-  return {};
-})();
-
 const gLoggingPresets = {
   networking: {
     // Keep these MOZ_LOG modules in sync with the "networking-with-logs"
@@ -166,15 +148,6 @@ const gLoggingPresets = {
     // We could add an extra preset for that if we miss it.
     profilerPreset: "graphics",
   },
-  ml: {
-    modules:
-      "GeckoMLEngineParent:4,GeckoMLEngineChild:4,GeckoMLUtils:4,GeckoMLUtils:4,GeckoMLModelHub:4,GeckoMLONNXPipeline:4,GeckoMLOPFS:4,GeckoMLEmbeddingsGenerator:4,GeckoML:4,GeckoMLONNXNative:4",
-    l10nIds: {
-      label: "about-logging-preset-ml-label",
-      description: "about-logging-preset-ml-description",
-    },
-    profilerPreset: "ml",
-  },
   webcompat: {
     modules: "console:5,PageMessages:5",
     l10nIds: {
@@ -190,19 +163,6 @@ const gLoggingPresets = {
       description: "about-logging-preset-navigation-description",
     },
   },
-  vpn: {
-    modules:
-      "IPP_ProxyManager:5,IPP_GuardianClient:5,IPP_GuardianTypes:5,IPP_Serverlist:5,IPP_NetworkUtils:5,IPP_AlwaysOn:5,IPP_EnterpriseAuthProvider:5,IPP_FxaActivateAuthProvider:5,IPP_SiteRuleManager:5,IPP_SiteRuleProviders:5,GeckoView.IPProtection:5",
-    l10nIds: {
-      label: "about-logging-preset-vpn-label",
-      description: "about-logging-preset-vpn-description",
-    },
-    // The IP Protection log modules all run on the parent process main thread;
-    // firefox-platform records GeckoMain so the log markers are captured.
-    profilerPreset: "firefox-platform",
-    javascriptTracing: true,
-  },
-  ...gOsSpecificLoggingPresets,
   custom: {
     modules: "",
     l10nIds: {
@@ -272,7 +232,6 @@ function populatePresets() {
     }
     setPresetAndDescription(dropdown.value);
     Services.prefs.setCharPref("logging.config.preset", dropdown.value);
-    updateJavascriptTracing();
   };
 
   $("#log-modules").value = gLoggingPresets[dropdown.value].modules;
@@ -281,13 +240,6 @@ function populatePresets() {
   $("#log-modules").oninput = () => {
     dropdown.value = "custom";
   };
-}
-
-function updateJavascriptTracing() {
-  const preset = gLoggingPresets[gLoggingSettings.loggingPreset];
-  $("#with-javascript-tracing-checkbox").checked =
-    !!preset?.javascriptTracing ||
-    Services.prefs.getBoolPref("logging.config.javascriptTracing", false);
 }
 
 function updateLoggingOutputType(profilerOutputType) {
@@ -599,7 +551,10 @@ function init() {
     false
   );
 
-  updateJavascriptTracing();
+  $("#with-javascript-tracing-checkbox").checked = Services.prefs.getBoolPref(
+    "logging.config.javascriptTracing",
+    false
+  );
 
   try {
     let running = Services.prefs.getBoolPref("logging.config.running");

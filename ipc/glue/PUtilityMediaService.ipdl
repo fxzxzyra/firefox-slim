@@ -10,10 +10,6 @@ using mozilla::dom::ContentParentId from "mozilla/dom/ipc/IdType.h";
 using mozilla::media::MediaCodecsSupported from "MediaCodecsSupport.h";
 using mozilla::RemoteMediaIn from "mozilla/RemoteMediaManagerChild.h";
 
-#ifdef MOZ_WMF_CDM
-using mozilla::MFCDMCapabilitiesIPDL from "mozilla/PMFCDM.h";
-#endif
-
 namespace mozilla {
 
 namespace ipc {
@@ -29,28 +25,10 @@ parent:
 
   async UpdateVar(GfxVarUpdate[] var);
 
-#ifdef MOZ_WMF_MEDIA_ENGINE
-  async InitVideoBridge(Endpoint<PVideoBridgeChild> endpoint,
-                        ContentDeviceData contentDeviceData);
-#endif
-
-#ifdef MOZ_WMF_CDM
-  async GetKeySystemCapabilities() returns (MFCDMCapabilitiesIPDL[] result);
-
-  async UpdateWidevineL1Path(nsString path);
-#endif
-
 child:
   async UpdateMediaCodecsSupported(RemoteMediaIn aLocation,
                                    MediaCodecsSupported aSupported);
 
-#ifdef MOZ_WMF_MEDIA_ENGINE
-  async CompleteCreatedVideoBridge();
-#endif
-
-#ifdef MOZ_WMF_CDM
-  async DisableHardwareDRM();
-#endif
 };
 
 } // namespace ipc

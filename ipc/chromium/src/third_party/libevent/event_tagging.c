@@ -35,12 +35,6 @@
 #include <sys/param.h>
 #endif
 
-#ifdef _WIN32
-#define WIN32_LEAN_AND_MEAN
-#include <winsock2.h>
-#include <windows.h>
-#undef WIN32_LEAN_AND_MEAN
-#endif
 
 #ifdef EVENT__HAVE_SYS_IOCTL_H
 #include <sys/ioctl.h>
@@ -54,9 +48,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#ifndef _WIN32
 #include <syslog.h>
-#endif
 #ifdef EVENT__HAVE_UNISTD_H
 #include <unistd.h>
 #endif

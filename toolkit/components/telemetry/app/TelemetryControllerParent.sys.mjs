@@ -46,8 +46,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   TelemetrySend: "resource://gre/modules/TelemetrySend.sys.mjs",
   TelemetrySession: "resource://gre/modules/TelemetrySession.sys.mjs",
   TelemetryStorage: "resource://gre/modules/TelemetryStorage.sys.mjs",
-  TelemetryUntrustedModulesPing:
-    "resource://gre/modules/UntrustedModulesPing.sys.mjs",
   UninstallPing: "resource://gre/modules/UninstallPing.sys.mjs",
   UsageReporting: "resource://gre/modules/UsageReporting.sys.mjs",
 });
@@ -830,16 +828,6 @@ var Impl = {
           // the profile directory. This is a temporary measure that we should drop
           // in the future.
           lazy.TelemetryStorage.removeFHRDatabase();
-
-          // The init sequence is forced to run on shutdown for short sessions and
-          // we don't want to start everything.
-          if (!this._shuttingDown) {
-            // Start the untrusted modules ping, which reports events where
-            // untrusted modules were loaded into the Firefox process.
-            if (AppConstants.platform == "win") {
-              lazy.TelemetryUntrustedModulesPing.start();
-            }
-          }
 
           lazy.TelemetryEventPing.startup();
 

@@ -68,7 +68,7 @@ static nsresult ResolveHost(const nsACString& host,
 
   nsCOMPtr<nsICancelable> tmpOutstanding;
   return dns->AsyncResolveNative(host, nsIDNSService::RESOLVE_TYPE_DEFAULT,
-                                 nsIDNSService::RESOLVE_DEFAULT_FLAGS, nullptr,
+                                 nsIDNSService::RESOLVE_DEFAULT_FLAGS, -1,
                                  listener, nullptr, aOriginAttributes,
                                  getter_AddRefs(tmpOutstanding));
 }
@@ -526,12 +526,6 @@ nsresult nsUDPSocket::GetRemoteAddr(NetAddr* addr) {
   return connUDP->GetPeerAddr(addr);
 }
 
-bool nsUDPSocket::IsTRRConnection() { return mIsTRRServiceChannel; }
-
-void nsUDPSocket::MarkAsTRRServiceChannel() { mIsTRRServiceChannel = true; }
-
-bool nsUDPSocket::IsTRRServiceChannel() { return mIsTRRServiceChannel; }
-
 void nsUDPSocket::SetOriginAttributes(
     const mozilla::OriginAttributes& aOriginAttributes) {
   mOriginAttributes = aOriginAttributes;
@@ -886,12 +880,6 @@ SocketListenerProxy::OnPacketReceived(nsIUDPSocket* aSocket,
   nsCOMPtr<nsIRunnable> r =
       new OnPacketReceivedRunnable(mListener, aSocket, aMessage);
 
-  if (StaticPrefs::network_trr_high_priority_events() &&
-      aSocket->IsTRRServiceChannel()) {
-    r = new PrioritizableRunnable(r.forget(),
-                                  nsIRunnablePriority::PRIORITY_MEDIUMHIGH);
-  }
-
   return mTarget->Dispatch(r, NS_DISPATCH_NORMAL);
 }
 
@@ -899,12 +887,6 @@ NS_IMETHODIMP
 SocketListenerProxy::OnStopListening(nsIUDPSocket* aSocket, nsresult aStatus) {
   nsCOMPtr<nsIRunnable> r =
       new OnStopListeningRunnable(mListener, aSocket, aStatus);
-
-  if (StaticPrefs::network_trr_high_priority_events() &&
-      aSocket->IsTRRServiceChannel()) {
-    r = new PrioritizableRunnable(r.forget(),
-                                  nsIRunnablePriority::PRIORITY_MEDIUMHIGH);
-  }
 
   return mTarget->Dispatch(r, NS_DISPATCH_NORMAL);
 }
@@ -992,12 +974,6 @@ SocketListenerProxyBackground::OnPacketReceived(nsIUDPSocket* aSocket,
   nsCOMPtr<nsIRunnable> r =
       new OnPacketReceivedRunnable(mListener, aSocket, aMessage);
 
-  if (StaticPrefs::network_trr_high_priority_events() &&
-      aSocket->IsTRRServiceChannel()) {
-    r = new PrioritizableRunnable(r.forget(),
-                                  nsIRunnablePriority::PRIORITY_MEDIUMHIGH);
-  }
-
   return mTarget->Dispatch(r, NS_DISPATCH_NORMAL);
 }
 
@@ -1006,12 +982,6 @@ SocketListenerProxyBackground::OnStopListening(nsIUDPSocket* aSocket,
                                                nsresult aStatus) {
   nsCOMPtr<nsIRunnable> r =
       new OnStopListeningRunnable(mListener, aSocket, aStatus);
-
-  if (StaticPrefs::network_trr_high_priority_events() &&
-      aSocket->IsTRRServiceChannel()) {
-    r = new PrioritizableRunnable(r.forget(),
-                                  nsIRunnablePriority::PRIORITY_MEDIUMHIGH);
-  }
 
   return mTarget->Dispatch(r, NS_DISPATCH_NORMAL);
 }

@@ -2,10 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-#[cfg(feature = "sync")]
-use crate::db::sql_fns;
 use crate::error::debug;
-#[cfg(any(feature = "sync", test))]
+#[cfg(test)]
 use crate::error::Result;
 use rusqlite::{Connection, Transaction};
 use sql_support::open_database::{
@@ -13,8 +11,6 @@ use sql_support::open_database::{
 };
 
 const CREATE_SCHEMA_SQL: &str = include_str!("../sql/create_schema.sql");
-#[cfg(feature = "sync")]
-const CREATE_SYNC_TEMP_TABLES_SQL: &str = include_str!("../sql/create_sync_temp_tables.sql");
 
 pub struct WebExtMigrationLogin;
 
@@ -32,8 +28,6 @@ impl MigrationLogic for WebExtMigrationLogin {
             PRAGMA foreign_keys = ON;
         ";
         conn.execute_batch(initial_pragmas)?;
-        #[cfg(feature = "sync")]
-        define_functions(conn)?;
         conn.set_prepared_statement_cache_capacity(128);
         Ok(())
     }
@@ -52,17 +46,6 @@ impl MigrationLogic for WebExtMigrationLogin {
     }
 }
 
-#[cfg(feature = "sync")]
-fn define_functions(c: &Connection) -> MigrationResult<()> {
-    use rusqlite::functions::FunctionFlags;
-    c.create_scalar_function(
-        "generate_guid",
-        0,
-        FunctionFlags::SQLITE_UTF8,
-        sql_fns::generate_guid,
-    )?;
-    Ok(())
-}
 
 fn upgrade_from_1(db: &Connection) -> MigrationResult<()> {
     // We changed a not null constraint
@@ -81,12 +64,6 @@ fn upgrade_from_1(db: &Connection) -> MigrationResult<()> {
 // Note that we expect this to be called before and after a sync - before to
 // ensure we are syncing with a clean state, after to be good memory citizens
 // given the temp tables are in memory.
-#[cfg(feature = "sync")]
-pub fn create_empty_sync_temp_tables(db: &Connection) -> Result<()> {
-    debug!("Initializing sync temp tables");
-    db.execute_batch(CREATE_SYNC_TEMP_TABLES_SQL)?;
-    Ok(())
-}
 
 #[cfg(test)]
 mod tests {
@@ -106,40 +83,6 @@ mod tests {
             .expect("should allow running twice");
     }
 
-    #[test]
-    #[cfg(feature = "sync")]
-    fn test_create_empty_sync_temp_tables_twice() {
-        let db = new_mem_db();
-        let conn = db.get_connection().expect("should retrieve connection");
-        create_empty_sync_temp_tables(conn).expect("should work first time");
-        // insert something into our new temp table and check it's there.
-        conn.execute_batch(
-            "INSERT INTO temp.storage_sync_staging
-                            (guid, ext_id) VALUES
-                            ('guid', 'ext_id');",
-        )
-        .expect("should work once");
-        let count = conn
-            .query_row_and_then(
-                "SELECT COUNT(*) FROM temp.storage_sync_staging;",
-                [],
-                |row| row.get::<_, u32>(0),
-            )
-            .expect("query should work");
-        assert_eq!(count, 1, "should be one row");
-
-        // re-execute
-        create_empty_sync_temp_tables(conn).expect("should second first time");
-        // and it should have deleted existing data.
-        let count = conn
-            .query_row_and_then(
-                "SELECT COUNT(*) FROM temp.storage_sync_staging;",
-                [],
-                |row| row.get::<_, u32>(0),
-            )
-            .expect("query should work");
-        assert_eq!(count, 0, "should be no rows");
-    }
 
     #[test]
     fn test_all_upgrades() -> Result<()> {

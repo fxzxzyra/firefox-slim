@@ -169,7 +169,6 @@ void HostRecordQueue::FlushEvictionQ(
   // Clear the evictionQ and remove all its corresponding entries from
   // the cache first
   for (const RefPtr<nsHostRecord>& rec : mEvictionQ) {
-    rec->Cancel();
     rec->mInEvictionQueue = false;
     aDB.Remove(*static_cast<nsHostKey*>(rec));
   }
@@ -240,7 +239,6 @@ void HostRecordQueue::ClearAll(
 
     // loop through pending queue, erroring out pending lookups.
     for (const RefPtr<nsHostRecord>& rec : aPendingQ) {
-      rec->Cancel();
       aCallback(rec);
     }
     aPendingQ.clear();
@@ -251,7 +249,6 @@ void HostRecordQueue::ClearAll(
   clearPendingQ(mLowQ);
 
   for (const RefPtr<nsHostRecord>& rec : mEvictionQ) {
-    rec->Cancel();
     rec->mInEvictionQueue = false;
   }
   mEvictionQ.clear();

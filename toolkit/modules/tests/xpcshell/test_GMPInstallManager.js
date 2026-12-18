@@ -38,10 +38,6 @@ Services.prefs.setBoolPref(
   "media.gmp-widevinecdm.allow-chromium-update",
   false
 );
-Services.prefs.setBoolPref(
-  "media.gmp-widevinecdm-l1.allow-chromium-update",
-  false
-);
 // Gather the telemetry even where the probes don't exist (i.e. Thunderbird).
 Services.prefs.setBoolPref(
   "toolkit.telemetry.testing.overrideProductsCheck",
@@ -52,10 +48,7 @@ registerCleanupFunction(() => {
   Services.prefs.clearUserPref("media.gmp-manager.updateEnabled");
   Services.prefs.clearUserPref("media.gmp-widevinecdm.allow-chromium-update");
   Services.prefs.clearUserPref("media.gmp-widevinecdm.force-chromium-update");
-  Services.prefs.clearUserPref(
-    "media.gmp-widevinecdm-l1.allow-chromium-update"
-  );
-  Services.prefs.clearUserPref(
+    Services.prefs.clearUserPref(
     "toolkit.telemetry.testing.overrideProductsCheck"
   );
 });
@@ -709,15 +702,7 @@ add_task(async function test_checkForAddons_contentSignatureFailure() {
       Assert.ok(
         res.addons[1].mirrorURLs[0].startsWith("https://www.google.com")
       );
-      if (res.addons.length >= 3) {
-        Assert.equal(res.addons[2].id, "gmp-widevinecdm-l1");
-        Assert.equal(res.addons[2].usedFallback, true);
-        Assert.ok(res.addons[2].URL.startsWith("https://edgedl.me.gvt1.com"));
-        Assert.equal(res.addons[2].mirrorURLs.length, 1);
-        Assert.ok(
-          res.addons[2].mirrorURLs[0].startsWith("https://www.google.com")
-        );
-      }
+
     }
   } catch (e) {
     Assert.ok(false, "checkForAddons should succeed");

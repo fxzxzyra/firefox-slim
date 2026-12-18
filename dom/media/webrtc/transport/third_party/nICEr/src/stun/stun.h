@@ -34,29 +34,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #ifndef _STUN_H
 #define _STUN_H
 
-#ifdef WIN32
-#include <winsock2.h>
-#else
 #include <sys/param.h>
 #include <sys/socket.h>
-#ifndef LINUX
-#ifdef DARWIN
-#include <net/if_var.h>
-#endif
-#include <net/if_dl.h>
-#include <net/if_types.h>
-#endif
 #ifndef BSD
 #include <net/route.h>
 #endif
 #include <netinet/in.h>
-#ifndef LINUX
-#include <net/if.h>
-#include <netinet/in_var.h>
-#endif
 #include <arpa/inet.h>
 #include <netdb.h>
-#endif
 #include <time.h>
 
 #include "nr_api.h"

@@ -123,28 +123,6 @@ TEST(MatroskaDemuxer, SeekHEVC)
                 taskQueue, __func__,
                 [videoTrack, taskQueue, seekTime, &seekSucceeded,
                  &firstKeyframe, &ran](TimeUnit aActualTime) {
-#ifdef MOZ_APPLEMEDIA
-                  // `seekTime` and `ran` are only asserted on other
-                  // platforms below.
-                  (void)seekTime;
-                  (void)ran;
-                  videoTrack->GetSamples()->Then(
-                      taskQueue, __func__,
-                      [taskQueue, aActualTime, &seekSucceeded, &firstKeyframe](
-                          RefPtr<MediaTrackDemuxer::SamplesHolder> aSamples) {
-                        if (!aSamples->GetSamples().IsEmpty()) {
-                          RefPtr<MediaRawData> first =
-                              aSamples->GetSamples()[0];
-                          seekSucceeded = true;
-                          firstKeyframe =
-                              first->mKeyframe && first->mTime == aActualTime;
-                        }
-                        taskQueue->BeginShutdown();
-                      },
-                      [taskQueue](const MediaResult&) {
-                        taskQueue->BeginShutdown();
-                      });
-#else
                   // `seekSucceeded` and `firstKeyframe` are only recorded
                   // on Mac above.
                   (void)seekSucceeded;
@@ -165,12 +143,9 @@ TEST(MatroskaDemuxer, SeekHEVC)
                         EXPECT_TRUE(false) << "GetSamples failed after seek";
                         taskQueue->BeginShutdown();
                       });
-#endif
                 },
                 [taskQueue](const MediaResult&) {
-#ifndef MOZ_APPLEMEDIA
                   EXPECT_TRUE(false) << "Seek failed";
-#endif
                   taskQueue->BeginShutdown();
                 });
           },
@@ -180,14 +155,7 @@ TEST(MatroskaDemuxer, SeekHEVC)
           });
 
   taskQueue->AwaitShutdownAndIdle();
-#ifdef MOZ_APPLEMEDIA
-  EXPECT_NONFATAL_FAILURE(
-      EXPECT_TRUE(seekSucceeded && firstKeyframe)
-          << "Mac CRA seek should succeed with IDR fallback",
-      "Mac CRA seek should succeed");
-#else
   EXPECT_TRUE(ran);
-#endif
 }
 
 // Bug 2000420: ReadMetadata for AAC-in-Matroska must not scan the whole

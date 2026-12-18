@@ -104,7 +104,7 @@ add_task(async function test_invoked_to_handle_registered_file_type() {
     [
       "-osint",
       "-url",
-      getTestFilePath("../../../../dom/security/test/csp/dummy.pdf"),
+      getTestFilePath("dummy.pdf"),
     ],
     Ci.nsICommandLine.STATE_REMOTE_EXPLICIT
   );
@@ -170,7 +170,7 @@ add_task(async function test_launched_to_handle_registered_file_type() {
     [
       "-osint",
       "-url",
-      getTestFilePath("../../../../dom/security/test/csp/dummy.pdf"),
+      getTestFilePath("dummy.pdf"),
     ],
     Ci.nsICommandLine.STATE_INITIAL_LAUNCH
   );

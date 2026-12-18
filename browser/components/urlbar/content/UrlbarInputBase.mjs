@@ -2,8 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-
 import { SearchModeSwitcher } from "chrome://browser/content/urlbar/SearchModeSwitcher.mjs";
 import { UrlbarChildController } from "chrome://browser/content/urlbar/UrlbarChildController.mjs";
 import { UrlbarEventBufferer } from "chrome://browser/content/urlbar/UrlbarEventBufferer.mjs";
@@ -16,7 +14,6 @@ import { UrlbarShared } from "chrome://browser/content/urlbar/UrlbarShared.mjs";
 /**
  * @import { UrlbarSearchOneOffs } from "moz-src:///browser/components/urlbar/UrlbarSearchOneOffs.sys.mjs"
  * @import { SearchEngine } from "moz-src:///toolkit/components/search/SearchEngine.sys.mjs"
- * @import { SuggestBackendMerino } from "moz-src:///browser/components/urlbar/private/SuggestBackendMerino.sys.mjs"
  * @import { PartialSearchEngine } from "chrome://browser/content/urlbar/SearchEngineStore.mjs"
  * @import { BrowserSearchTelemetry } from "moz-src:///browser/components/search/BrowserSearchTelemetry.sys.mjs"
  * @import { UrlbarLoadRequest, LoadURLParams } from "chrome://browser/content/urlbar/UrlbarShared.mjs"
@@ -27,7 +24,7 @@ import { UrlbarShared } from "chrome://browser/content/urlbar/UrlbarShared.mjs";
 /**
  * The current window mode.
  *
- * @typedef {"classic" | "private" | "smartwindow"} WindowMode
+ * @typedef {"classic" | "private"} WindowMode
  */
 
 /**
@@ -87,8 +84,6 @@ const { XPCOMUtils } =
     : ChromeUtils.importESModule("resource://gre/modules/XPCOMUtils.sys.mjs");
 
 const lazy = XPCOMUtils?.declareLazy({
-  AIWindow:
-    "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
   BrowserUIUtils: "resource:///modules/BrowserUIUtils.sys.mjs",
   CustomizableUI:
     "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
@@ -97,21 +92,16 @@ const lazy = XPCOMUtils?.declareLazy({
   ExtensionUtils: "resource://gre/modules/ExtensionUtils.sys.mjs",
   handleBounceEventTrigger:
     "moz-src:///browser/components/urlbar/UrlbarParentController.sys.mjs",
-#ifdef MOZ_QUICKSUGGEST
-  QuickSuggest: "moz-src:///browser/components/urlbar/QuickSuggest.sys.mjs",
-#endif
-
   ReaderMode: "moz-src:///toolkit/components/reader/ReaderMode.sys.mjs",
   SharingUtils: "moz-src:///browser/components/sharing/SharingUtils.sys.mjs",
   SearchUIUtils: "moz-src:///browser/components/search/SearchUIUtils.sys.mjs",
-  UrlbarTokenizer:
-    "moz-src:///browser/components/urlbar/UrlbarTokenizer.sys.mjs",
+
   UrlbarUtils: "moz-src:///browser/components/urlbar/UrlbarUtils.sys.mjs",
   UrlbarValueFormatter:
     "moz-src:///browser/components/urlbar/UrlbarValueFormatter.sys.mjs",
   UrlbarSearchTermsPersistence:
     "moz-src:///browser/components/urlbar/UrlbarSearchTermsPersistence.sys.mjs",
-  UrlUtils: "resource://gre/modules/UrlUtils.sys.mjs",
+
   ClipboardHelper: {
     service: "@mozilla.org/widget/clipboardhelper;1",
     iid: Ci.nsIClipboardHelper,
@@ -350,8 +340,6 @@ ${
    * The browser window or null in a child process.
    *
    * For the addressbar and searchbar, this is the same as the global `window`.
-   * For the smartbar, this is the browser window containing its content window.
-   * For the newtab search bar, this is null.
    *
    * @type {?BrowserWindow}
    */
@@ -523,25 +511,14 @@ ${
     // reflect value of keyword.enabled or set the searchbar placeholder.
     this._setPlaceholder(null);
 
-    if (this.sapName != "newtab_searchbar") {
-      if (this.controller.maybeInitEngineStore()) {
-        // Engine store is initialized now and placeholder with
-        // engine name will be set in connectedCallback.
-      } else {
-        // This happens on browser startup. We wait a bit before
-        // initializing the search service to improve startup times.
-        this.#initEngineStoreAfterPaint().then(
-          () => this.#deferUpdatePlaceholder(),
-          () => {} // Do nothing if search service failed.
-        );
-      }
+    if (this.controller.maybeInitEngineStore()) {
+      // Engine store is initialized now and placeholder with
+      // engine name will be set in connectedCallback.
     } else {
-      // In newtab, we don't wait before initializing the search service.
-      // We also don't use #deferUpdatePlaceholder in newtab. This causes
-      // flicker but it should be less often because of newtab preloading
-      // and it allows us to never show the magnifying glass placeholder.
-      this.controller.engineStore.init().then(
-        () => this.searchModeSwitcher.updateSearchIcon(),
+      // This happens on browser startup. We wait a bit before
+      // initializing the search service to improve startup times.
+      this.#initEngineStoreAfterPaint().then(
+        () => this.#deferUpdatePlaceholder(),
         () => {} // Do nothing if search service failed.
       );
     }
@@ -862,10 +839,7 @@ ${
     if (this.isPrivate) {
       return "private";
     }
-    return AppConstants.MOZ_ML &&
-      lazy.AIWindow.isAIWindowActive(this.browserWindow)
-      ? "smartwindow"
-      : "classic";
+    return "classic";
   }
 
   get parentController() {
@@ -2147,43 +2121,6 @@ ${
           opensInPrivateWindow: result.payload.inPrivateWindow,
         });
 
-#ifdef MOZ_QUICKSUGGEST
-        if (
-          this.#isAddressbar &&
-          !actionDetails.isFormHistory &&
-          !result.payload.inPrivateWindow &&
-          !this.isPrivate &&
-          engine.isAppProvided &&
-          engine == this.controller.engineStore.default
-        ) {
-          let merinoBackend = /** @type {?SuggestBackendMerino} */ (
-            lazy.QuickSuggest.getFeature("SuggestBackendMerino")
-          );
-          if (merinoBackend?.isEnabled) {
-            let selection = (
-              result.payload.suggestion || result.payload.query
-            )?.trim();
-            // Don't record an empty selection, or one that looks like an origin
-            // (e.g. "facebook.com"), which `allowRemoteResults` would otherwise
-            // allow.
-            if (
-              selection &&
-              lazy.UrlUtils.looksLikeOrigin(selection) ==
-                lazy.UrlUtils.LOOKS_LIKE_ORIGIN.NONE
-            ) {
-              // Build a context around the selection so all of
-              // `allowRemoteResults`'s checks apply to it rather than to the
-              // originally typed string.
-              let context = this.#makeQueryContext({ searchString: selection });
-              context.tokens = lazy.UrlbarTokenizer.tokenize(context);
-              merinoBackend
-                .query(selection, { queryContext: context })
-                .catch(console.error);
-            }
-          }
-        }
-#endif
-
         break;
       }
       case UrlbarShared.RESULT_TYPE.TIP: {
@@ -2273,18 +2210,6 @@ ${
           checkValue: false,
         });
 
-        return;
-      }
-      case UrlbarShared.RESULT_TYPE.AI_CHAT: {
-        // AI Chat results handle their own navigation.
-        this.controller.engagementEvent.record(event, {
-          result,
-          element,
-          searchString: this._lastSearchString,
-          selType: this.view.telemetryTypeFromElement(result, element),
-          searchSource: this.getSearchSource(event),
-          windowMode: this.windowMode,
-        });
         return;
       }
     }
@@ -3636,8 +3561,7 @@ ${
         );
       case UrlbarShared.RESULT_TYPE.RESTRICT:
         return result.payload.autofillKeyword + " ";
-      case UrlbarShared.RESULT_TYPE.AI_CHAT:
-        return result.payload.query ?? "";
+
       case UrlbarShared.RESULT_TYPE.TIP: {
         let value = element?.dataset.url || element?.dataset.input;
         if (value) {
@@ -4870,9 +4794,6 @@ ${
         searchMode.entry = entry;
       } else {
         switch (result.providerName) {
-          case "UrlbarProviderTopSites":
-            searchMode.entry = "topsites_urlbar";
-            break;
           case "UrlbarProviderTabToSearch":
             if (result.payload.dynamicType) {
               searchMode.entry = "tabtosearch_onboard";
@@ -5102,10 +5023,6 @@ ${
    * be naming a stale one, so it's updated right away.
    */
   async #deferUpdatePlaceholder() {
-    if (this.sapName == "smartbar") {
-      return;
-    }
-
     if (!this.value) {
       if (this.inputField.dataset.l10nId == "urlbar-placeholder-with-name") {
         // The switcher icon has no pre-saved value that could be stale, so it
@@ -5645,7 +5562,7 @@ ${
       // a tab preview was opened
       this.view.maybeRollupPopups();
 
-      if (!value && !UrlbarPrefs.get("suggest.topsites")) {
+      if (!value) {
         this.view.clear();
         if (!this.searchMode || !this.view.oneOffSearchButtons?.hasView) {
           this.view.close();

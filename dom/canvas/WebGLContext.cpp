@@ -84,9 +84,6 @@
 #include "WebGLValidateStrings.h"
 #include "WebGLVertexArray.h"
 
-#ifdef XP_WIN
-#  include "WGLLibrary.h"
-#endif
 
 // Generated
 #include "mozilla/dom/WebGLRenderingContextBinding.h"
@@ -343,29 +340,6 @@ bool WebGLContext::CreateAndInitGL(
   bool tryNativeGL = true;
   bool tryANGLE = false;
 
-#ifdef XP_WIN
-  tryNativeGL = false;
-  tryANGLE = true;
-
-  if (StaticPrefs::webgl_disable_wgl()) {
-    tryNativeGL = false;
-  }
-
-  if (StaticPrefs::webgl_disable_angle() ||
-      PR_GetEnv("MOZ_WEBGL_FORCE_OPENGL") || useEGL) {
-    tryNativeGL = true;
-    tryANGLE = false;
-  }
-#elif defined(XP_MACOSX)
-  if (gfx::gfxVars::AllowMetalAngleWebGL() &&
-      !StaticPrefs::webgl_disable_angle() &&
-      // Metal does not expose a software renderer. Fall back to native (CGL) if
-      // a hardware context is forbidden.
-      !(flags & gl::CreateContextFlags::FORBID_HARDWARE)) {
-    tryNativeGL = false;
-    tryANGLE = true;
-  }
-#endif
 
   if (tryNativeGL && !forceEnabled) {
     FailureReason reason;
@@ -582,13 +556,6 @@ RefPtr<WebGLContext> WebGLContext::Create(HostWebGLContext* host,
             " hardware-accelerated.");
       }
 
-#ifdef XP_WIN
-      if (webgl->gl->GetContextType() == gl::GLContextType::WGL &&
-          !gl::sWGLLib.HasDXInterop2()) {
-        failureId = "FEATURE_FAILURE_WEBGL_DXGL_INTEROP2"_ns;
-        return Err("failIfMajorPerformanceCaveat: WGL without DXGLInterop2.");
-      }
-#endif
     }
 
     const FuncScope funcScope(*webgl, "getContext/restoreContext");
@@ -791,20 +758,7 @@ void WebGLContext::InitUploadableSdTypes() {
   // block on the Compositor thread.
   types[layers::SurfaceDescriptor::TSurfaceDescriptorExternalImage] =
       offCompositorThread;
-  if (gl->IsANGLE()) {
-    types[layers::SurfaceDescriptor::TSurfaceDescriptorD3D10] = true;
-    types[layers::SurfaceDescriptor::TSurfaceDescriptorDXGIYCbCr] = true;
-  }
-  if (kIsMacOS) {
-    types[layers::SurfaceDescriptor::TSurfaceDescriptorMacIOSurface] = true;
-  }
-  if (kIsAndroid) {
-    types[layers::SurfaceDescriptor::TAndroidImageReaderImageDescriptor] = true;
-    types[layers::SurfaceDescriptor::TSurfaceTextureDescriptor] = true;
-  }
-  if (kIsLinux) {
-    types[layers::SurfaceDescriptor::TSurfaceDescriptorDMABuf] = true;
-  }
+  types[layers::SurfaceDescriptor::TSurfaceDescriptorDMABuf] = true;
 
   mUploadableSdTypes = types;
 }
@@ -1434,16 +1388,11 @@ bool WebGLContext::PushRemoteTexture(
     return true;
   }
 
-  // SharedSurfaces of SurfaceDescriptorD3D10 and SurfaceDescriptorMacIOSurface
-  // need to be kept alive. They will be recycled by
+  // Shared surfaces must be kept alive. They will be recycled by
   // RemoteTextureOwnerClient::GetRecycledSharedSurface() when their usages are
   // ended.
   std::shared_ptr<gl::SharedSurface> keepAlive;
   switch (desc->type()) {
-    case layers::SurfaceDescriptor::TSurfaceDescriptorD3D10:
-    case layers::SurfaceDescriptor::TSurfaceDescriptorMacIOSurface:
-    case layers::SurfaceDescriptor::TSurfaceTextureDescriptor:
-    case layers::SurfaceDescriptor::TSurfaceDescriptorAndroidHardwareBuffer:
     case layers::SurfaceDescriptor::TEGLImageDescriptor:
     case layers::SurfaceDescriptor::TSurfaceDescriptorDMABuf:
       keepAlive = surf;

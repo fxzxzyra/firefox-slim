@@ -11,9 +11,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   PolicyFailures: "resource://gre/modules/PoliciesHelpers.sys.mjs",
   PolicySchemaValidator:
     "resource://gre/modules/policies/PolicySchemaValidator.sys.mjs",
-  WindowsGPOParser: "resource://gre/modules/policies/WindowsGPOParser.sys.mjs",
-  macOSPoliciesParser:
-    "resource://gre/modules/policies/macOSPoliciesParser.sys.mjs",
   SitePolicyUtils: "resource://gre/modules/SitePolicyUtils.sys.mjs",
 });
 
@@ -28,8 +25,6 @@ const PREF_PER_USER_DIR = "toolkit.policies.perUserDir";
 // and set PREF_ALTERNATE_PATH in firefox.js as:
 // /your/repo/browser/components/enterprisepolicies/helpers/sample.json
 const PREF_ALTERNATE_PATH = "browser.policies.alternatePath";
-// For testing GPO, you can set an alternate location in testing
-const PREF_ALTERNATE_GPO = "browser.policies.alternateGPO";
 
 // For testing, we may want to set PREF_ALTERNATE_PATH to point to a file
 // relative to the test root directory. In order to enable this, the string
@@ -175,32 +170,9 @@ EnterprisePoliciesManager.prototype = {
     Glean.policies.isEnterprise.set(this.isEnterprise);
   },
 
-  /**
-   * Build the policies provider. Every available source (JSON, platform)
-   * is added to a single CombinedProvider, in increasing order of precedence.
-   *
-   * @returns {CombinedProvider} the combined policies provider
-   */
+  /** Build the provider for local JSON policies. */
   _buildProvider() {
-    const provider = new CombinedProvider();
-
-    // Providers are added from lowest to highest precedence; each one takes
-    // precedence over those added before it when top-level policies conflict.
-    lazy.log.debug("Adding JSON provider.");
-    provider.push(new JSONPoliciesProvider());
-
-    if (AppConstants.MOZ_SYSTEM_POLICIES) {
-      if (AppConstants.platform == "win") {
-        lazy.log.debug("Adding Windows GPO platform provider.");
-        provider.push(new WindowsGPOPoliciesProvider());
-      } else if (AppConstants.platform == "macosx") {
-        lazy.log.debug("Adding macOS platform provider.");
-        provider.push(new macOSPoliciesProvider());
-      }
-    }
-
-    provider.mergePolicies();
-    return provider;
+    return new JSONPoliciesProvider();
   },
 
   _activatePolicies(unparsedPolicies, previouslyApplied) {
@@ -728,13 +700,19 @@ let ExtensionPolicies = null;
 let ExtensionSettings = null;
 let InstallSources = null;
 
-/**
- * Basic policies provider
+/*
+ * JSON PROVIDER OF POLICIES
+ *
+ * This is a platform-agnostic provider which looks for
+ * policies specified through a policies.json file stored
+ * in the installation's distribution folder.
  */
-class PoliciesProvider {
+
+class JSONPoliciesProvider {
   constructor() {
     this._policies = null;
     this._failed = false;
+    this._readData();
   }
 
   get policies() {
@@ -749,35 +727,12 @@ class PoliciesProvider {
     return this._failed;
   }
 
-  /**
-   * Policies from sources a standard user can write. They rank below the
-   * policies of every provider.
-   */
-  get userPolicies() {
-    return null;
-  }
-}
-
-/*
- * JSON PROVIDER OF POLICIES
- *
- * This is a platform-agnostic provider which looks for
- * policies specified through a policies.json file stored
- * in the installation's distribution folder.
- */
-
-class JSONPoliciesProvider extends PoliciesProvider {
-  constructor() {
-    super();
-    this._readData();
-  }
-
   _getLocalConfigurationFile() {
     if (ignoreLocalPoliciesInAutomation()) {
       return null;
     }
 
-    if (AppConstants.platform == "linux" && AppConstants.MOZ_SYSTEM_POLICIES) {
+    if (AppConstants.MOZ_SYSTEM_POLICIES) {
       let systemConfigFile = Services.dirsvc.get("SysConfD", Ci.nsIFile);
       systemConfigFile.append("policies");
       systemConfigFile.append(POLICIES_FILENAME);
@@ -812,10 +767,7 @@ class JSONPoliciesProvider extends PoliciesProvider {
 
     // Check if we are in automation *before* we use the synchronous
     // nsIFile.exists() function or allow the config file to be overriden
-    // An alternate policy path can also be used in Nightly builds (for
-    // testing purposes), but the Background Update Agent will be unable to
-    // detect the alternate policy file so the DisableAppUpdate policy may not
-    // work as expected.
+    // Nightly builds also allow an alternate path for testing.
     if (
       alternatePath &&
       (Cu.isInAutomation || AppConstants.NIGHTLY_BUILD) &&
@@ -829,9 +781,6 @@ class JSONPoliciesProvider extends PoliciesProvider {
         let relativePath = alternatePath.substring(
           MAGIC_TEST_ROOT_PREFIX.length
         );
-        if (AppConstants.platform == "win") {
-          relativePath = relativePath.replace(/\//g, "\\");
-        }
         alternatePath = testRoot + relativePath;
       }
 
@@ -875,146 +824,5 @@ class JSONPoliciesProvider extends PoliciesProvider {
         this._failed = true;
       }
     }
-  }
-}
-
-class WindowsGPOPoliciesProvider extends PoliciesProvider {
-  constructor() {
-    super();
-
-    let wrk = Cc["@mozilla.org/windows-registry-key;1"].createInstance(
-      Ci.nsIWindowsRegKey
-    );
-
-    // Machine policies override user policies, so we read
-    // user policies first and then replace them if necessary.
-    this._readData(wrk, wrk.ROOT_KEY_CURRENT_USER);
-    // We don't access machine policies in testing
-    if (!Cu.isInAutomation) {
-      this._readData(wrk, wrk.ROOT_KEY_LOCAL_MACHINE);
-    }
-  }
-
-  _readData(wrk, root) {
-    try {
-      let regLocation = "SOFTWARE\\Policies";
-      if (Cu.isInAutomation) {
-        let altLocation = Services.prefs.getStringPref(PREF_ALTERNATE_GPO, "");
-        if (altLocation) {
-          regLocation = altLocation;
-        } else if (ignoreLocalPoliciesInAutomation()) {
-          return;
-        }
-      }
-      wrk.open(root, regLocation, wrk.ACCESS_READ);
-      if (wrk.hasChild("Mozilla\\" + Services.appinfo.name)) {
-        lazy.log.debug(
-          `root = ${
-            root == wrk.ROOT_KEY_CURRENT_USER
-              ? "HKEY_CURRENT_USER"
-              : "HKEY_LOCAL_MACHINE"
-          }`
-        );
-        this._policies = lazy.WindowsGPOParser.readPolicies(
-          wrk,
-          this._policies
-        );
-      }
-      wrk.close();
-    } catch (e) {
-      lazy.log.error("Unable to access registry - ", e);
-    }
-  }
-}
-
-class macOSPoliciesProvider extends PoliciesProvider {
-  /**
-   * @param {object} [options]
-   * @param {boolean} [options.allowUserPolicies] whether policies from the
-   *        user's preferences and user-scope profiles may be used.
-   */
-  constructor({ allowUserPolicies = true } = {}) {
-    super();
-    this._userPolicies = null;
-    if (ignoreLocalPoliciesInAutomation()) {
-      return;
-    }
-    let prefReader = Cc["@mozilla.org/mac-preferences-reader;1"].createInstance(
-      Ci.nsIMacPreferencesReader
-    );
-    if (!prefReader.policiesEnabled()) {
-      return;
-    }
-    let result = lazy.macOSPoliciesParser.readPolicies(prefReader, {
-      allowUserPolicies,
-    });
-    this._policies = result?.policies ?? null;
-    this._userPolicies = result?.userPolicies ?? null;
-  }
-
-  get userPolicies() {
-    return this._userPolicies;
-  }
-}
-
-export class CombinedProvider extends PoliciesProvider {
-  constructor() {
-    super();
-    this._providers = [];
-  }
-
-  /**
-   * Add a provider. It takes precedence over any previously added providers
-   * when merging conflicting top-level policies.
-   *
-   * @param {PoliciesProvider} provider provider to add
-   */
-  push(provider) {
-    this._providers.push(provider);
-  }
-
-  mergePolicies() {
-    // Combine the top-level policies of every provider, with providers added
-    // later taking precedence over those added earlier. User policies rank
-    // below all of them and are dropped when DisableMacOSUserPolicies is set.
-    let policies = Object.assign({}, ...this._providers.map(p => p.policies));
-    const userPolicies = Object.assign(
-      {},
-      ...this._providers.map(p => p.userPolicies)
-    );
-    // Drop the user entries an admin also sets, so every admin policy comes
-    // after the user-only ones and its callbacks run last.
-    let userOnly = Object.fromEntries(
-      Object.entries(userPolicies).filter(([name]) => !(name in policies))
-    );
-    if (this._disablesUserPolicies(policies)) {
-      let ignored = Object.keys(userOnly);
-      if (ignored.length) {
-        lazy.log.warn(`Ignoring user policies: ${ignored.join(", ")}`);
-      }
-      userOnly = {};
-    }
-    this._policies = { ...userOnly, ...policies };
-  }
-
-  _disablesUserPolicies(policies) {
-    if (!("DisableMacOSUserPolicies" in policies)) {
-      return false;
-    }
-    let { schema } = ChromeUtils.importESModule(
-      "resource:///modules/policies/schema.sys.mjs"
-    );
-    let { valid, parsedValue } = lazy.PolicySchemaValidator.validate(
-      policies.DisableMacOSUserPolicies,
-      schema.properties.DisableMacOSUserPolicies
-    );
-    return valid && parsedValue === true;
-  }
-
-  get failed() {
-    // A failed provider only fails the engine if it left us without any
-    // policies to apply. If any provider supplied policies we proceed
-    // and ignore the failed source.
-    return this._providers.some(p => p.failed) && !this.hasPolicies;
   }
 }

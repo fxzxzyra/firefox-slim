@@ -34,7 +34,6 @@ const PHRASES = new Set([
 ]);
 
 let gCUITestUtils = new CustomizableUITestUtils(window);
-let gLocalization = new Localization(["browser/newtab/asrouter.ftl"], true);
 
 /**
  * This recursive function will take the current main or subview, find all of

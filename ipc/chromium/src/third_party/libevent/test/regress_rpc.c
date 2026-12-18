@@ -28,10 +28,6 @@
 /* The old tests here need assertions to work. */
 #undef NDEBUG
 
-#ifdef _WIN32
-#include <winsock2.h>
-#include <windows.h>
-#endif
 
 #include "event2/event-config.h"
 
@@ -41,12 +37,10 @@
 #include <sys/time.h>
 #endif
 #include <sys/queue.h>
-#ifndef _WIN32
 #include <sys/socket.h>
 #include <signal.h>
 #include <unistd.h>
 #include <netdb.h>
-#endif
 #include <fcntl.h>
 #include <stdlib.h>
 #include <stdio.h>

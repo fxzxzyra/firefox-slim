@@ -2643,11 +2643,7 @@ nsresult nsFrameSelection::TableSelection::HandleMouseUpOrDown(
     // Any other mouseup actions require that Ctrl or Cmd key is pressed
     //  else stop table selection mode
     bool doMouseUpAction = false;
-#ifdef XP_MACOSX
-    doMouseUpAction = aMouseEvent->IsMeta();
-#else
     doMouseUpAction = aMouseEvent->IsControl();
-#endif
     if (!doMouseUpAction) {
 #ifdef DEBUG_TABLE_SELECTION
       printf(
@@ -3077,40 +3073,6 @@ nsresult nsFrameSelection::TableSelection::SelectRowOrColumn(
     return rv;
   }
 
-#if 0
-// This is a more efficient strategy that appends row to current selection,
-//  but doesn't allow dragging OFF of an existing selection to unselect!
-  do {
-    // Loop through all cells in column or row
-    result = tableLayout->GetCellDataAt(rowIndex, colIndex,
-                                        getter_AddRefs(cellElement),
-                                        curRowIndex, curColIndex,
-                                        rowSpan, colSpan,
-                                        actualRowSpan, actualColSpan,
-                                        isSelected);
-    if (NS_FAILED(result)) return result;
-    // We're done when cell is not found
-    if (!cellElement) break;
-
-
-    // Check spans else we infinitely loop
-    NS_ASSERTION(actualColSpan, "actualColSpan is 0!");
-    NS_ASSERTION(actualRowSpan, "actualRowSpan is 0!");
-
-    // Skip cells that are already selected or span from outside our region
-    if (!isSelected && rowIndex == curRowIndex && colIndex == curColIndex)
-    {
-      result = SelectCellElement(cellElement);
-      if (NS_FAILED(result)) return result;
-    }
-    // Move to next row or column in cellmap, skipping spanned locations
-    if (mMode == TableSelectionMode::Row)
-      colIndex += actualColSpan;
-    else
-      rowIndex += actualRowSpan;
-  }
-  while (cellElement);
-#endif
 
   return NS_OK;
 }
@@ -3345,14 +3307,9 @@ static nsresult MaybeUpdateSelectionCacheOnRepaintSelection(Selection* aSel) {
   if (aDoc && aSel && !aSel->IsCollapsed()) {
     return nsCopySupport::EncodeDocumentWithContextAndPutToClipboard(
         aSel, aDoc, nsIClipboard::kSelectionCache, false,
-#  ifdef XP_MACOSX
-        // Update the selection cache on macOS
-        nsCopySupport::UpdateClipboard::Yes
-#  else
         // Do not update the clipboard on the other platforms, just run the
         // serializer to detect assertion failures.
         nsCopySupport::UpdateClipboard::No
-#  endif
     );
   }
 

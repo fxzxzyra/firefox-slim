@@ -95,9 +95,6 @@
 #include "prlink.h"
 #include "xpcpublic.h"
 #include "js/RootingAPI.h"
-#ifdef MOZ_BACKGROUNDTASKS
-#  include "mozilla/BackgroundTasks.h"
-#endif
 
 #ifdef DEBUG
 #  include <map>
@@ -107,17 +104,7 @@
 #  include "mozmemory.h"
 #endif
 
-#ifdef XP_WIN
-#  include "windows.h"
-#endif
-
-#if defined(MOZ_WIDGET_GTK)
-#  include "mozilla/WidgetUtilsGtk.h"
-#endif  // defined(MOZ_WIDGET_GTK)
-
-#ifdef MOZ_WIDGET_COCOA
-#  include "ChannelPrefsUtil.h"
-#endif
+#include "mozilla/WidgetUtilsGtk.h"
 
 using namespace mozilla;
 
@@ -137,7 +124,7 @@ using ipc::FileDescriptor;
       }                                                                       \
     } while (0)
 
-#else  // DEBUG
+#else
 
 #  define ENSURE_PARENT_PROCESS(func, pref)     \
     if (MOZ_UNLIKELY(!XRE_IsParentProcess())) { \
@@ -4544,45 +4531,7 @@ class AddPreferencesMemoryReporterRunnable : public Runnable {
 }  // namespace
 
 static const char kTelemetryPref[] = "toolkit.telemetry.enabled";
-#if !(defined(MOZ_WIDGET_ANDROID) && defined(MOZ_TELEMETRY_ON_BY_DEFAULT))
 static const char kChannelPref[] = "app.update.channel";
-#endif
-
-#ifdef MOZ_WIDGET_ANDROID
-
-static Maybe<bool> TelemetryPrefValue() {
-  // Leave it unchanged if it's already set.
-  // XXX: how could it already be set?
-  if (Preferences::GetType(kTelemetryPref) != nsIPrefBranch::PREF_INVALID) {
-    return Nothing();
-  }
-
-  // Determine the correct default for toolkit.telemetry.enabled. If this
-  // build has MOZ_TELEMETRY_ON_BY_DEFAULT *or* we're on the beta channel,
-  // telemetry is on by default, otherwise not. This is necessary so that
-  // beta users who are testing final release builds don't flipflop defaults.
-#  ifdef MOZ_TELEMETRY_ON_BY_DEFAULT
-  return Some(true);
-#  else
-  nsAutoCString channelPrefValue;
-  (void)Preferences::GetCString(kChannelPref, channelPrefValue,
-                                PrefValueKind::Default);
-  return Some(channelPrefValue.EqualsLiteral("beta"));
-#  endif
-}
-
-/* static */
-void PreferencesImpl::SetupTelemetryPref() {
-  MOZ_ASSERT(XRE_IsParentProcess());
-
-  Maybe<bool> telemetryPrefValue = TelemetryPrefValue();
-  if (telemetryPrefValue.isSome()) {
-    Preferences::SetBool(kTelemetryPref, *telemetryPrefValue,
-                         PrefValueKind::Default);
-  }
-}
-
-#else  // !MOZ_WIDGET_ANDROID
 
 static bool TelemetryPrefValue() {
   // For platforms with Unified Telemetry (here meaning not-Android),
@@ -4597,12 +4546,12 @@ static bool TelemetryPrefValue() {
     return true;
   }
 
-#  ifndef MOZILLA_OFFICIAL
+#ifndef MOZILLA_OFFICIAL
   // Local developer builds: non-official builds on the "default" channel.
   if (channel.EqualsLiteral("default")) {
     return true;
   }
-#  endif
+#endif
 
   // Release Candidate builds: builds that think they are release builds, but
   // are shipped to beta users.
@@ -4626,8 +4575,6 @@ void PreferencesImpl::SetupTelemetryPref() {
                        PrefValueKind::Default);
   Preferences::Lock(kTelemetryPref);
 }
-
-#endif  // MOZ_WIDGET_ANDROID
 
 /* static */
 already_AddRefed<Preferences> Preferences::GetInstanceForService() {
@@ -6106,44 +6053,14 @@ nsresult PreferencesImpl::InitInitialObjects(bool aIsStartup) {
 
   RefPtr<nsZipArchive> jarReader = Omnijar::GetReader(Omnijar::GRE);
   if (jarReader) {
-#ifdef MOZ_WIDGET_ANDROID
-    // Try to load an architecture-specific greprefs.js first. This will be
-    // present in FAT AAR builds of GeckoView on Android.
-    const char* abi = getenv("MOZ_ANDROID_CPU_ABI");
-    if (abi) {
-      nsAutoCString path;
-      path.AppendPrintf("%s/greprefs.js", abi);
-      rv = pref_ReadPrefFromJar(jarReader, path.get());
-    }
-
-    if (NS_FAILED(rv)) {
-      // Fallback to toplevel greprefs.js if arch-specific load fails.
-      rv = pref_ReadPrefFromJar(jarReader, "greprefs.js");
-    }
-#else
     // Load jar:$gre/omni.jar!/greprefs.js.
     rv = pref_ReadPrefFromJar(jarReader, "greprefs.js");
-#endif
     NS_ENSURE_SUCCESS(rv, rv);
 
     // Load jar:$gre/omni.jar!/defaults/pref/*.js.
     rv = pref_ReadDefaultPrefs(jarReader, "defaults/pref/*.js$");
     NS_ENSURE_SUCCESS(rv, rv);
 
-#ifdef MOZ_BACKGROUNDTASKS
-    if (BackgroundTasks::IsBackgroundTaskMode()) {
-      rv = pref_ReadDefaultPrefs(jarReader, "defaults/backgroundtasks/*.js$");
-      NS_ENSURE_SUCCESS(rv, rv);
-    }
-#endif
-
-#ifdef MOZ_WIDGET_ANDROID
-    // Load jar:$gre/omni.jar!/defaults/pref/$MOZ_ANDROID_CPU_ABI/*.js.
-    nsAutoCString path;
-    path.AppendPrintf("jar:$gre/omni.jar!/defaults/pref/%s/*.js$", abi);
-    pref_ReadDefaultPrefs(jarReader, path.get());
-    NS_ENSURE_SUCCESS(rv, rv);
-#endif
   } else {
     // Load $gre/greprefs.js.
     nsCOMPtr<nsIFile> greprefsFile;
@@ -6172,27 +6089,6 @@ nsresult PreferencesImpl::InitInitialObjects(bool aIsStartup) {
     NS_WARNING("Error parsing application default preferences.");
   }
 
-#ifdef MOZ_WIDGET_COCOA
-  // On macOS, channel-prefs.js is no longer bundled with the application and
-  // the "app.update.channel" pref is now read from a Framework instead.
-  // Previously, channel-prefs.js was read as one of the files in
-  // NS_APP_PREF_DEFAULTS_50_DIR (see just above). See bug 1799332 for more
-  // info.
-  nsAutoCString appUpdatePrefKey;
-  appUpdatePrefKey.Assign(kChannelPref);
-  nsAutoCString appUpdatePrefValue;
-  PrefValue channelPrefValue;
-  channelPrefValue.mStringVal = MOZ_STRINGIFY(MOZ_UPDATE_CHANNEL);
-  if (ChannelPrefsUtil::GetChannelPrefValue(appUpdatePrefValue)) {
-    channelPrefValue.mStringVal = appUpdatePrefValue.get();
-  }
-  pref_SetPref(appUpdatePrefKey, PrefType::String, PrefValueKind::Default,
-               channelPrefValue,
-               /* isSticky */ false,
-               /* isLocked */ true,
-               /* fromInit */ true);
-#endif
-
   // Load jar:$app/omni.jar!/defaults/preferences/*.js
   // or jar:$gre/omni.jar!/defaults/preferences/*.js.
   RefPtr<nsZipArchive> appJarReader = Omnijar::GetReader(Omnijar::APP);
@@ -6219,24 +6115,6 @@ nsresult PreferencesImpl::InitInitialObjects(bool aIsStartup) {
       }
     }
 
-#ifdef MOZ_BACKGROUNDTASKS
-    if (BackgroundTasks::IsBackgroundTaskMode()) {
-      rv = appJarReader->FindInit("defaults/backgroundtasks/*.js$",
-                                  getter_Transfers(find));
-      NS_ENSURE_SUCCESS(rv, rv);
-      prefEntries.Clear();
-      while (NS_SUCCEEDED(find->FindNext(&entryName, &entryNameLen))) {
-        prefEntries.AppendElement(Substring(entryName, entryNameLen));
-      }
-      prefEntries.Sort();
-      for (uint32_t i = prefEntries.Length(); i--;) {
-        rv = pref_ReadPrefFromJar(appJarReader, prefEntries[i].get());
-        if (NS_FAILED(rv)) {
-          NS_WARNING("Error parsing preferences.");
-        }
-      }
-    }
-#endif
   }
 
   nsCOMPtr<nsIProperties> dirSvc(
@@ -7261,7 +7139,6 @@ static const PrefListEntry sRestrictFromWebContentProcesses[] = {
     PREF_LIST_ENTRY("app.normandy.user_id"),
     PREF_LIST_ENTRY("browser.newtabpage.activity-stream.impressionId"),
     PREF_LIST_ENTRY("browser.pageActions.persistedActions"),
-    PREF_LIST_ENTRY("browser.startup.lastColdStartupCheck"),
     PREF_LIST_ENTRY("dom.push.userAgentID"),
     PREF_LIST_ENTRY("extensions.webextensions.uuids"),
     PREF_LIST_ENTRY("privacy.userContext.extension"),
@@ -7341,7 +7218,6 @@ static const PrefListEntry sDynamicPrefOverrideList[]{
     PREF_LIST_ENTRY("media.cubeb.backend"),
     PREF_LIST_ENTRY("media.cubeb.output_device"),
     PREF_LIST_ENTRY("media.getusermedia.fake-camera-name"),
-    PREF_LIST_ENTRY("media.hls.server.url"),
     PREF_LIST_ENTRY("media.peerconnection.nat_simulator.filtering_type"),
     PREF_LIST_ENTRY("media.peerconnection.nat_simulator.mapping_type"),
     PREF_LIST_ENTRY("media.peerconnection.nat_simulator.redirect_address"),
@@ -7351,7 +7227,6 @@ static const PrefListEntry sDynamicPrefOverrideList[]{
     PREF_LIST_ENTRY("network.protocol-handler.external."),
     PREF_LIST_ENTRY("network.security.ports.banned"),
     PREF_LIST_ENTRY("nimbus.syncdatastore."),
-    PREF_LIST_ENTRY("pdfjs."),
     PREF_LIST_ENTRY("plugins.force.wmode"),
     PREF_LIST_ENTRY("print.printer_"),
     PREF_LIST_ENTRY("print_printer"),

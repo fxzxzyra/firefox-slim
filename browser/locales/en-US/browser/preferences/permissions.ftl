@@ -28,10 +28,6 @@ permissions-allow =
     .label = Allow
     .accesskey = A
 
-permissions-add =
-    .label = Add
-    .accesskey = A
-
 permissions-button-off =
     .label = Turn Off
     .accesskey = O
@@ -129,13 +125,6 @@ permissions-exceptions-popup-window3 =
     .style = { permissions-window2.style }
 permissions-exceptions-popup-desc2 = You can specify which websites are allowed to open pop-up windows and be redirected by third-party frames.
 
-## Exceptions - Saved Passwords
-
-permissions-exceptions-saved-passwords-window =
-    .title = Exceptions - saved passwords
-    .style = { permissions-window2.style }
-permissions-exceptions-saved-passwords-desc = { -brand-short-name } won’t save passwords for sites listed here.
-
 ## Exceptions - Add-ons
 
 permissions-exceptions-addons-window2 =
@@ -159,12 +148,6 @@ permissions-site-notification-desc = The following websites have requested to se
 permissions-site-notification-disable-label =
     .label = Block new requests asking to allow notifications
 permissions-site-notification-disable-desc = This will prevent any websites not listed above from requesting permission to send notifications. Blocking notifications may break some website features.
-# Shown only where notifications can be delivered while the browser is closed.
-permissions-site-notification-closed-delivery-label =
-    .label = Allow website notifications when { -brand-short-name } is closed
-# Notes that the operating system's own notification settings can still block
-# notifications delivered while the browser is closed.
-permissions-site-notification-closed-delivery-desc = Your OS notification settings also apply.
 
 ## Site Permissions - Location
 
@@ -246,26 +229,3 @@ permissions-site-speaker-window =
     .title = Settings - Speaker Permissions
     .style = { permissions-window2.style }
 permissions-site-speaker-desc = The following websites have requested to select an audio output device. You can specify which websites are allowed to select an audio output device.
-
-permissions-exceptions-doh-window =
-    .title = Website Exceptions for DNS over HTTPS
-    .style = { permissions-window2.style }
-permissions-exceptions-manage-doh-desc = { -brand-short-name } won’t use secure DNS on these sites and their subdomains.
-
-permissions-doh-entry-field = Enter website domain name
-    .accesskey = d
-
-permissions-doh-add-exception =
-    .label = Add
-    .accesskey = A
-
-permissions-doh-col =
-    .label = Domain
-
-permissions-doh-remove =
-    .label = Remove
-    .accesskey = R
-
-permissions-doh-remove-all =
-    .label = Remove All
-    .accesskey = e

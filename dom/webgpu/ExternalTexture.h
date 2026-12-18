@@ -27,10 +27,7 @@ class VideoFrame;
 }  // namespace dom
 namespace layers {
 class BufferDescriptor;
-class DXGITextureHostD3D11;
-class DXGIYCbCrTextureHostD3D11;
 class Image;
-class MacIOSurfaceTextureHostOGL;
 }  // namespace layers
 
 namespace webgpu {
@@ -247,19 +244,6 @@ class ExternalTextureSourceHost {
       WebGPUParent* aParent, RawId aDeviceId, RawId aQueueId,
       const ExternalTextureSourceDescriptor& aDesc,
       const layers::BufferDescriptor& aBufferDesc, Span<uint8_t> aBuffer);
-  static ExternalTextureSourceHost CreateFromDXGITextureHost(
-      WebGPUParent* aParent, RawId aDeviceId, RawId aQueueId,
-      const ExternalTextureSourceDescriptor& aDesc,
-      const layers::DXGITextureHostD3D11* aTextureHost);
-  static ExternalTextureSourceHost CreateFromDXGIYCbCrTextureHost(
-      WebGPUParent* aParent, RawId aDeviceId, RawId aQueueId,
-      const ExternalTextureSourceDescriptor& aDesc,
-      const layers::DXGIYCbCrTextureHostD3D11* aTextureHost);
-  static ExternalTextureSourceHost CreateFromMacIOSurfaceTextureHost(
-      WebGPUParent* aParent, RawId aDeviceId,
-      const ExternalTextureSourceDescriptor& aDesc,
-      const layers::MacIOSurfaceTextureHostOGL* aTextureHost);
-
   // Creates an external texture source in an error state that will be
   // propagated to any external textures created from it.
   static ExternalTextureSourceHost CreateError();
@@ -278,15 +262,6 @@ class ExternalTextureSourceHost {
   const std::array<float, 6> mSampleTransform;
   const std::array<float, 6> mLoadTransform;
 
-#ifdef XP_WIN
-  // ID used to obtain the texture's write fence from the
-  // CompositeProcessD3D11FencesHolderMap. The fence is created by the encoder,
-  // which will signal the fence with a value of FenceD3D11::mFenceValue when
-  // it has finished writing to the texture. We must therefore ensure we wait
-  // for the fence to reach this value prior to reading from the texture. A
-  // value of Nothing indicates that we do not need to wait at all.
-  Maybe<layers::CompositeProcessFencesHolderId> mFenceId;
-#endif
 };
 
 }  // namespace webgpu

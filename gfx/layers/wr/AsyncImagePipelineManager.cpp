@@ -12,7 +12,6 @@
 #include "mozilla/gfx/gfxVars.h"
 #include "mozilla/layers/AsyncImagePipelineOp.h"
 #include "mozilla/layers/CompositorThread.h"
-#include "mozilla/layers/Fence.h"
 #include "mozilla/layers/RemoteTextureHostWrapper.h"
 #include "mozilla/layers/SharedSurfacesParent.h"
 #include "mozilla/layers/WebRenderImageHost.h"
@@ -52,14 +51,6 @@ AsyncImagePipelineManager::AsyncImagePipelineManager(
       mAsyncImageEpoch{0},
       mWillGenerateFrame(false),
       mDestroyed(false),
-#ifdef XP_WIN
-      mUseWebRenderDCompVideoHwOverlayWin(
-          gfx::gfxVars::UseWebRenderDCompVideoHwOverlayWin()),
-      mUseWebRenderDCompVideoSwOverlayWin(
-          gfx::gfxVars::UseWebRenderDCompVideoSwOverlayWin()),
-      mUseWebRenderDCompositionTextureOverlayWin(
-          gfx::gfxVars::UseWebRenderDCompositionTextureOverlayWin()),
-#endif
       mRenderSubmittedUpdatesLock("SubmittedUpdatesLock"),
       mLastCompletedFrameId(0) {
   MOZ_COUNT_CTOR(AsyncImagePipelineManager);
@@ -264,22 +255,6 @@ Maybe<TextureHost::ResourceUpdateOp> AsyncImagePipelineManager::UpdateImageKeys(
   // the image keys than create new ones.
   auto backend = aSceneBuilderTxn.GetCapabilities().mBackendType;
 
-  bool videoOverlayDisabled = false;
-  RefPtr<wr::RenderTextureHostUsageInfo> usageInfo;
-  // video overlay of DXGITextureHostD3D11 may be disabled dynamically
-  const bool checkVideoOverlayDisabled = !!aTexture->AsDXGITextureHostD3D11();
-  if (checkVideoOverlayDisabled) {
-    auto externalImageKey = wrTexture->GetExternalImageKey();
-    usageInfo = wr::RenderThread::Get()->GetOrMergeUsageInfo(
-        externalImageKey,
-        aPipeline->mImageHost->GetRenderTextureHostUsageInfo());
-    if (usageInfo) {
-      videoOverlayDisabled = usageInfo->VideoOverlayDisabled();
-      aPipeline->mImageHost->SetRenderTextureHostUsageInfo(usageInfo);
-    }
-  }
-  MOZ_ASSERT_IF(aPipeline->mVideoOverlayDisabled, videoOverlayDisabled);
-
   bool canUpdate =
       !!previousTexture &&
       previousTexture->GetTextureHostType() == aTexture->GetTextureHostType() &&
@@ -289,13 +264,7 @@ Maybe<TextureHost::ResourceUpdateOp> AsyncImagePipelineManager::UpdateImageKeys(
       previousTexture->NeedsYFlip() == aTexture->NeedsYFlip() &&
       previousTexture->SupportsExternalCompositing(backend) ==
           aTexture->SupportsExternalCompositing(backend) &&
-      aPipeline->mKeys.Length() == numKeys &&
-      aPipeline->mVideoOverlayDisabled == videoOverlayDisabled;
-
-  if (videoOverlayDisabled) {
-    MOZ_ASSERT(usageInfo);
-    aPipeline->mVideoOverlayDisabled = true;
-  }
+      aPipeline->mKeys.Length() == numKeys;
 
   if (!canUpdate) {
     for (auto key : aPipeline->mKeys) {
@@ -317,8 +286,6 @@ Maybe<TextureHost::ResourceUpdateOp> AsyncImagePipelineManager::UpdateImageKeys(
   if (!useExternalImage) {
     return UpdateWithoutExternalImage(aTexture, aKeys[0], op, aMaybeFastTxn);
   }
-
-  wrTexture->MaybeNotifyForUse(aMaybeFastTxn);
 
   Range<wr::ImageKey> keys(&aKeys[0], aKeys.Length());
   auto externalImageKey = wrTexture->GetExternalImageKey();
@@ -375,28 +342,6 @@ void AsyncImagePipelineManager::ApplyAsyncImagesOfImageBridge(
     return;
   }
 
-#ifdef XP_WIN
-  // UseWebRenderDCompVideoHwOverlayWin(), UseWebRenderDCompVideoSwOverlayWin()
-  // and gfxVars::UseWebRenderDCompositionTextureOverlayWin() could be changed
-  // from true to false, when overlay task is failed. In this case, DisplayItems
-  // need to be re-pushed to WebRender for disabling video overlay.
-  bool isChanged = (mUseWebRenderDCompVideoHwOverlayWin !=
-                    gfx::gfxVars::UseWebRenderDCompVideoHwOverlayWin()) ||
-                   (mUseWebRenderDCompVideoSwOverlayWin !=
-                    gfx::gfxVars::UseWebRenderDCompVideoSwOverlayWin()) ||
-                   (mUseWebRenderDCompositionTextureOverlayWin !=
-                    gfx::gfxVars::UseWebRenderDCompositionTextureOverlayWin());
-
-  if (isChanged) {
-    mUseWebRenderDCompVideoHwOverlayWin =
-        gfx::gfxVars::UseWebRenderDCompVideoHwOverlayWin();
-    mUseWebRenderDCompVideoSwOverlayWin =
-        gfx::gfxVars::UseWebRenderDCompVideoSwOverlayWin();
-    mUseWebRenderDCompositionTextureOverlayWin =
-        gfx::gfxVars::UseWebRenderDCompositionTextureOverlayWin();
-  }
-#endif
-
   wr::Epoch epoch = GetNextImageEpoch();
 
   // We use a pipeline with a very small display list for each video element.
@@ -404,12 +349,6 @@ void AsyncImagePipelineManager::ApplyAsyncImagesOfImageBridge(
   for (const auto& entry : mAsyncImagePipelines) {
     wr::PipelineId pipelineId = wr::AsPipelineId(entry.GetKey());
     AsyncImagePipeline* pipeline = entry.GetWeak();
-
-#ifdef XP_WIN
-    if (isChanged) {
-      pipeline->mIsChanged = true;
-    }
-#endif
 
     // If aync image pipeline does not use ImageBridge, do not need to apply.
     if (!pipeline->mImageHost->GetAsyncRef()) {
@@ -488,12 +427,6 @@ void AsyncImagePipelineManager::ApplyAsyncImageForPipeline(
       Range<wr::ImageKey> range_keys(&keys[0], keys.Length());
       TextureHost::PushDisplayItemFlagSet flags;
       flags += TextureHost::PushDisplayItemFlag::PREFER_COMPOSITOR_SURFACE;
-      if (aPipeline->mVideoOverlayDisabled &&
-          aPipeline->mDLBuilder.GetBackendType() !=
-              WebRenderBackend::SOFTWARE) {
-        flags +=
-            TextureHost::PushDisplayItemFlag::EXTERNAL_COMPOSITING_DISABLED;
-      }
       if (mApi->GetCapabilities().mSupportsExternalBufferTextures) {
         flags +=
             TextureHost::PushDisplayItemFlag::SUPPORTS_EXTERNAL_BUFFER_TEXTURES;
@@ -663,7 +596,7 @@ void AsyncImagePipelineManager::HoldExternalImage(
 void AsyncImagePipelineManager::NotifyPipelinesUpdated(
     RefPtr<const wr::WebRenderPipelineInfo> aInfo,
     wr::RenderedFrameId aLatestFrameId,
-    wr::RenderedFrameId aLastCompletedFrameId, RefPtr<Fence>&& aReadFence) {
+    wr::RenderedFrameId aLastCompletedFrameId) {
   MOZ_RELEASE_ASSERT(wr::RenderThread::IsInRenderThread());
   MOZ_ASSERT(mLastCompletedFrameId <= aLastCompletedFrameId.mId);
   MOZ_ASSERT(aLatestFrameId.IsValid());
@@ -677,8 +610,7 @@ void AsyncImagePipelineManager::NotifyPipelinesUpdated(
 
     // Move the pending updates into the submitted ones.
     mRenderSubmittedUpdates.emplace_back(
-        aLatestFrameId,
-        WebRenderPipelineInfoHolder(std::move(aInfo), std::move(aReadFence)));
+        aLatestFrameId, WebRenderPipelineInfoHolder(std::move(aInfo)));
   }
 
   // Queue a runnable on the compositor thread to process the updates.
@@ -710,8 +642,6 @@ void AsyncImagePipelineManager::ProcessPipelineUpdates() {
     auto& holder = update.second;
     const auto& info = holder.mInfo->Raw();
 
-    mReadFence = std::move(holder.mReadFence);
-
     for (auto& epoch : info.epochs) {
       ProcessPipelineRendered(epoch.pipeline_id, epoch.epoch, update.first);
     }
@@ -734,18 +664,6 @@ void AsyncImagePipelineManager::ProcessPipelineRendered(
         holder->mTextureHostsUntilRenderSubmitted.end(),
         [&aEpoch](const auto& entry) { return aEpoch <= entry.mEpoch; });
 
-    // Set read fence if TextureHost owns AndroidHardwareBuffer.
-    // The TextureHost handled by mTextureHostsUntilRenderSubmitted instead of
-    // mTextureHostsUntilRenderCompleted, since android fence could be used
-    // to wait until its end of usage by GPU.
-    for (auto it = holder->mTextureHostsUntilRenderSubmitted.begin();
-         it != firstSubmittedHostToKeep; ++it) {
-      const auto& entry = it;
-      if (entry->mTexture->GetAndroidHardwareBuffer() && mReadFence) {
-        entry->mTexture->SetReadFence(mReadFence);
-      }
-    }
-
     holder->mTextureHostsUntilRenderSubmitted.erase(
         holder->mTextureHostsUntilRenderSubmitted.begin(),
         firstSubmittedHostToKeep);
@@ -758,15 +676,6 @@ void AsyncImagePipelineManager::ProcessPipelineRendered(
         holder->mTextureHostsUntilRenderCompleted.begin(),
         holder->mTextureHostsUntilRenderCompleted.end(),
         [&aEpoch](const auto& entry) { return aEpoch <= entry->mEpoch; });
-
-    for (auto it = holder->mTextureHostsUntilRenderCompleted.begin();
-         it != firstCompletedHostToKeep; ++it) {
-      const auto& entry = *it;
-      auto* texture = entry->mTexture.get();
-      if (texture && mReadFence) {
-        texture->SetReadFence(mReadFence);
-      }
-    }
 
     if (firstCompletedHostToKeep !=
         holder->mTextureHostsUntilRenderCompleted.begin()) {
@@ -838,9 +747,8 @@ wr::Epoch AsyncImagePipelineManager::GetNextImageEpoch() {
 }
 
 AsyncImagePipelineManager::WebRenderPipelineInfoHolder::
-    WebRenderPipelineInfoHolder(RefPtr<const wr::WebRenderPipelineInfo>&& aInfo,
-                                RefPtr<Fence>&& aReadFence)
-    : mInfo(aInfo), mReadFence(std::move(aReadFence)) {}
+    WebRenderPipelineInfoHolder(RefPtr<const wr::WebRenderPipelineInfo>&& aInfo)
+    : mInfo(std::move(aInfo)) {}
 
 AsyncImagePipelineManager::WebRenderPipelineInfoHolder::
     ~WebRenderPipelineInfoHolder() = default;

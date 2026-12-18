@@ -30,7 +30,6 @@ namespace layers {
 
 class GpuFence;
 class NativeLayer;
-class NativeLayerCA;
 class NativeLayerRemoteMac;
 class NativeLayerWayland;
 class NativeLayerRootCA;
@@ -138,7 +137,6 @@ class NativeLayer {
  public:
   NS_INLINE_DECL_THREADSAFE_REFCOUNTING(NativeLayer)
 
-  virtual NativeLayerCA* AsNativeLayerCA() { return nullptr; }
   virtual NativeLayerRemoteMac* AsNativeLayerRemoteMac() { return nullptr; }
   virtual NativeLayerWayland* AsNativeLayerWayland() { return nullptr; }
 

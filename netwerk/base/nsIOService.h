@@ -103,9 +103,6 @@ class nsIOService final : public nsIIOService,
   // Safe to call from any thread.
   ProtocolHandlerInfo LookupProtocolHandler(const nsACString& aScheme);
 
-#ifdef MOZ_WIDGET_ANDROID
-  static bool ShouldAddAdditionalSearchHeaders(nsIURI* aURI, bool* val);
-#endif
 
   // Returns true if this is an essential domain and a fallback domain
   // mapping exists.

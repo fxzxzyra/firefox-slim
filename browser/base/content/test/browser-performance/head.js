@@ -256,37 +256,11 @@ function reportUnexpectedReflows(reflows, expectedReflows = []) {
   );
 }
 
-async function ensureNoPreloadedBrowser(win = window) {
-  // If we've got a preloaded browser, get rid of it so that it
-  // doesn't interfere with the test if it's loading. We have to
-  // do this before we disable preloading or changing the new tab
-  // URL, otherwise _getPreloadedBrowser will return null, despite
-  // the preloaded browser existing.
-  NewTabPagePreloading.removePreloadedBrowser(win);
-
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.newtab.preload", false]],
-  });
-
+async function ensureBlankNewTabPage() {
   AboutNewTab.newTabURL = "about:blank";
 
   registerCleanupFunction(() => {
     AboutNewTab.resetNewTabURL();
-  });
-}
-
-// Onboarding puts a badge on the fxa toolbar button a while after startup
-// which confuses tests that look at repaints in the toolbar.  Use this
-// function to cancel the badge update.
-function disableFxaBadge() {
-  let { ToolbarBadgeHub } = ChromeUtils.importESModule(
-    "resource:///modules/asrouter/ToolbarBadgeHub.sys.mjs"
-  );
-  ToolbarBadgeHub.removeAllNotifications();
-
-  // Also prevent a new timer from being set
-  return SpecialPowers.pushPrefEnv({
-    set: [["identity.fxaccounts.toolbar.accessed", true]],
   });
 }
 
@@ -346,7 +320,7 @@ async function ensureAnimationsFinished(win = window) {
 
 async function prepareSettledWindow() {
   let win = await BrowserTestUtils.openNewBrowserWindow();
-  await ensureNoPreloadedBrowser(win);
+  await ensureBlankNewTabPage();
   await ensureAnimationsFinished(win);
   return win;
 }

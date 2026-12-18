@@ -70,13 +70,6 @@ projects:
     - name: rust-log-forwarder
       type: aar
     description: Forward logs from Rust
-  viaduct:
-    path: components/viaduct/android
-    artifactId: viaduct
-    publications:
-    - name: viaduct
-      type: aar
-    description: Rust HTTP bridge.
   push:
     path: components/push/android
     artifactId: push

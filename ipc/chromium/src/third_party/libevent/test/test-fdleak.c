@@ -26,10 +26,6 @@
 
 #include "event2/event-config.h"
 
-#ifdef _WIN32
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#endif
 #include <string.h>
 #include <stdlib.h>
 #include <errno.h>
@@ -50,11 +46,7 @@
 
 /* Number of requests to make. Setting this too high might result in the machine
    running out of ephemeral ports */
-#ifdef _WIN32
-#define MAX_REQUESTS 1000
-#else
 #define MAX_REQUESTS 4000
-#endif
 
 /* Provide storage for the address, both for the server & the clients */
 static struct sockaddr_in saddr;
@@ -233,10 +225,6 @@ main(int argc, char **argv)
 	}
 #endif
 
-#ifdef _WIN32
-	WSADATA WSAData;
-	WSAStartup(0x101, &WSAData);
-#endif
 
 	/* Set up an address, used by both client & server. */
 	memset(&saddr, 0, sizeof(saddr));

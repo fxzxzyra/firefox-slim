@@ -272,12 +272,7 @@ static nsresult MaybeThrottle(nsGlobalWindowOuter* aTargetWindow,
   if (!bc->IsLoading()) {
     return NS_ERROR_FAILURE;
   }
-  if (nsContentUtils::IsPDFJS(aTargetWindow->GetPrincipal())) {
-    // pdf.js is known to block the load event on a worker's postMessage event.
-    // Avoid throttling postMessage for pdf.js to avoid pathological wait times,
-    // see bug 1840762.
-    return NS_ERROR_FAILURE;
-  }
+
   if (!StaticPrefs::dom_separate_event_queue_for_post_message_enabled()) {
     return NS_ERROR_FAILURE;
   }

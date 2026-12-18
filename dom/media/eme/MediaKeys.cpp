@@ -27,17 +27,6 @@
 #include "nsPrintfCString.h"
 #include "nsServiceManagerUtils.h"
 
-#ifdef MOZ_WIDGET_ANDROID
-#  include "AndroidDecoderModule.h"
-#  include "mozilla/MediaDrmCDMProxy.h"
-#  include "mozilla/RemoteCDMProxy.h"
-#  include "mozilla/RemoteMediaManagerChild.h"
-#  include "mozilla/StaticPrefs_media.h"
-#endif
-#ifdef MOZ_WMF_CDM
-#  include "mozilla/WMFCDMProxy.h"
-#endif
-
 namespace mozilla::dom {
 
 // We don't use NS_IMPL_CYCLE_COLLECTION_WRAPPERCACHE because we need to
@@ -433,41 +422,11 @@ class MediaKeysGMPCrashHelper : public GMPCrashHelper {
 };
 
 already_AddRefed<CDMProxy> MediaKeys::CreateCDMProxy() {
-  const bool isHardwareDecryptionSupported =
-      IsHardwareDecryptionSupported(mConfig) ||
-      DoesKeySystemSupportHardwareDecryption(mKeySystem);
-  EME_LOG("MediaKeys[{}]::CreateCDMProxy(), isHardwareDecryptionSupported={}",
-          fmt::ptr(this), isHardwareDecryptionSupported);
-  RefPtr<CDMProxy> proxy;
-#ifdef MOZ_WIDGET_ANDROID
-  if (IsWidevineKeySystem(mKeySystem)) {
-    if (AndroidDecoderModule::IsJavaDecoderModuleAllowed()) {
-      proxy = new MediaDrmCDMProxy(
-          this, mKeySystem,
-          mConfig.mDistinctiveIdentifier == MediaKeysRequirement::Required,
-          mConfig.mPersistentState == MediaKeysRequirement::Required);
-    } else {
-      proxy = RemoteMediaManagerChild::CreateCDM(
-          this, mKeySystem,
-          mConfig.mDistinctiveIdentifier == MediaKeysRequirement::Required,
-          mConfig.mPersistentState == MediaKeysRequirement::Required);
-    }
-  } else
-#endif
-#ifdef MOZ_WMF_CDM
-      if (IsPlayReadyKeySystemAndSupported(mKeySystem) ||
-          IsWidevineExperimentKeySystemAndSupported(mKeySystem) ||
-          (IsWidevineKeySystem(mKeySystem) && isHardwareDecryptionSupported) ||
-          IsWMFClearKeySystemAndSupported(mKeySystem)) {
-    proxy = new WMFCDMProxy(this, mKeySystem, mConfig);
-  } else
-#endif
-  {
-    proxy = new ChromiumCDMProxy(
-        this, mKeySystem, new MediaKeysGMPCrashHelper(this),
-        mConfig.mDistinctiveIdentifier == MediaKeysRequirement::Required,
-        mConfig.mPersistentState == MediaKeysRequirement::Required);
-  }
+  EME_LOG("MediaKeys[{}]::CreateCDMProxy()", fmt::ptr(this));
+  RefPtr<CDMProxy> proxy = new ChromiumCDMProxy(
+      this, mKeySystem, new MediaKeysGMPCrashHelper(this),
+      mConfig.mDistinctiveIdentifier == MediaKeysRequirement::Required,
+      mConfig.mPersistentState == MediaKeysRequirement::Required);
   return proxy.forget();
 }
 
@@ -679,8 +638,7 @@ already_AddRefed<MediaKeySession> MediaKeys::CreateSession(
   EME_LOG("MediaKeys[{}] Creating session", fmt::ptr(this));
 
   const bool isHardwareDecryption =
-      IsHardwareDecryptionSupported(mConfig) ||
-      DoesKeySystemSupportHardwareDecryption(mKeySystem);
+      IsHardwareDecryptionSupported(mConfig);
   RefPtr<MediaKeySession> session =
       new MediaKeySession(GetParentObject(), this, mKeySystem, aSessionType,
                           isHardwareDecryption, aRv);

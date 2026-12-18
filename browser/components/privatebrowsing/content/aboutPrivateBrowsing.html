@@ -37,16 +37,6 @@
       type="module"
       src="chrome://browser/content/private-browsing-mask-intro.mjs"
     ></script>
-#ifdef MOZ_BROWSER_MESSAGING
-    <script
-      type="module"
-      src="chrome://global/content/elements/moz-promo.mjs"
-    ></script>
-    <script
-      type="module"
-      src="chrome://global/content/elements/moz-button.mjs"
-    ></script>
-#endif
   </head>
 
   <body>
@@ -120,56 +110,9 @@
             data-l10n-id="about-private-browsing-felt-privacy-v1-info-link"
             target="_blank"
           ></a>
-#ifdef MOZ_BROWSER_MESSAGING
-          <a
-            id="private-window-basics"
-            href="#"
-            data-l10n-id="about-private-browsing-private-window-basics-link"
-            hidden
-          ></a>
-#endif
         </div>
       </div>
     </div>
 
-#ifdef MOZ_BROWSER_MESSAGING
-    <div class="promo" hidden>
-      <div class="promo-image-large">
-        <img src="" alt="" role="presentation" />
-      </div>
-      <div class="promo-content">
-        <h1 id="promo-header"></h1>
-        <p id="private-browsing-promo-text" class="vpn-promo"></p>
-        <div class="promo-cta">
-          <button
-            id="private-browsing-promo-link"
-            class="vpn-promo primary"
-          ></button>
-          <div class="promo-image-small">
-            <img src="" alt="" />
-          </div>
-        </div>
-      </div>
-      <button
-        data-l10n-id="about-private-browsing-promo-close-button"
-        id="dismiss-btn"
-        class="promo-dismiss"
-      ></button>
-    </div>
-
-    <div class="nova-promo-wrapper" hidden>
-      <moz-promo
-        id="nova-promo"
-        type="vibrant"
-        imagealignment="start"
-        imagewidth="large"
-        imagedisplay="padded"
-      >
-        <a slot="support-link" id="nova-promo-link" href=""></a>
-        <moz-button slot="actions" id="nova-promo-button" type="primary">
-        </moz-button>
-      </moz-promo>
-    </div>
-#endif
   </body>
 </html>

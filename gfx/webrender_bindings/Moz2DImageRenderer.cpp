@@ -22,13 +22,7 @@
 #  include "prenv.h"
 #endif
 
-#ifdef XP_DARWIN
-#  include "mozilla/gfx/UnscaledFontMac.h"
-#elif defined(XP_WIN)
-#  include "mozilla/gfx/UnscaledFontDWrite.h"
-#else
-#  include "mozilla/gfx/UnscaledFontFreeType.h"
-#endif
+#include "mozilla/gfx/UnscaledFontFreeType.h"
 
 namespace std {
 template <>
@@ -178,25 +172,13 @@ void AddNativeFontHandle(WrFontKey aKey, void* aHandle, size_t aSize,
   auto i = sFontDataTable.find(aKey);
   if (i == sFontDataTable.end()) {
     FontTemplate& font = sFontDataTable[aKey];
-#ifdef XP_DARWIN
-    font.mUnscaledFont =
-        new UnscaledFontMac(reinterpret_cast<CGFontRef>(aHandle), false);
-#elif defined(XP_WIN)
-    font.mUnscaledFont = new UnscaledFontDWrite(
-        reinterpret_cast<IDWriteFontFace*>(aHandle), nullptr);
-#else
     CheckedUint32 size(aSize);
     if (!size.isValid()) {
       return;
     }
-#  ifdef ANDROID
-    FontType type = FontType::FREETYPE;
-#  else
     FontType type = FontType::FONTCONFIG;
-#  endif
     font.mUnscaledFont = Factory::CreateUnscaledFontFromFontDescriptor(
         type, reinterpret_cast<const uint8_t*>(aHandle), size.value(), aIndex);
-#endif
   }
 }
 
@@ -259,16 +241,7 @@ static RefPtr<UnscaledFont> GetUnscaledFont(Translator* aTranslator,
     return data.mUnscaledFont;
   }
   MOZ_ASSERT(data.mData);
-  FontType type =
-#ifdef XP_DARWIN
-      FontType::MAC;
-#elif defined(XP_WIN)
-      FontType::DWRITE;
-#elif defined(ANDROID)
-      FontType::FREETYPE;
-#else
-      FontType::FONTCONFIG;
-#endif
+  FontType type = FontType::FONTCONFIG;
   // makes a copy of the data
   CheckedUint32 size(data.mSize);
   RefPtr<NativeFontResource> fontResource;
@@ -517,13 +490,6 @@ static bool Moz2DRenderCallback(const Range<const uint8_t> aBlob,
   if (aDirtyRect) {
     dt->PopClip();
   }
-
-#if 0
-  static int i = 0;
-  char filename[40];
-  sprintf(filename, "out%d.png", i++);
-  gfxUtils::WriteAsPNG(dt, filename);
-#endif
 
   return ret;
 }

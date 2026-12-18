@@ -28,10 +28,6 @@
 #include "nsTHashSet.h"
 #include "nscore.h"
 
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-#  include "nsIFile.h"
-#endif
-
 #if defined(MOZ_SANDBOX) && defined(MOZ_DEBUG) && defined(ENABLE_TESTS)
 #  include "mozilla/PSandboxTestingChild.h"
 #endif
@@ -133,15 +129,6 @@ class ContentChild final : public PContentChild,
 
   void GetProcessName(nsACString& aName) const;
 
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-  void GetProfileDir(nsIFile** aProfileDir) const {
-    *aProfileDir = mProfileDir;
-    NS_IF_ADDREF(*aProfileDir);
-  }
-
-  void SetProfileDir(nsIFile* aProfileDir) { mProfileDir = aProfileDir; }
-#endif
-
   bool IsAlive() const;
 
   bool IsShuttingDown() const;
@@ -180,11 +167,6 @@ class ContentChild final : public PContentChild,
 
   mozilla::ipc::IPCResult RecvInitProfiler(
       Endpoint<PProfilerChild>&& aEndpoint);
-
-#ifdef MOZ_WIDGET_ANDROID
-  mozilla::ipc::IPCResult RecvInitProcInfo(
-      Endpoint<PProcInfoChild>&& aEndpoint);
-#endif
 
   mozilla::ipc::IPCResult RecvGMPsChanged(
       nsTArray<GMPCapabilityData>&& capabilities);
@@ -296,9 +278,6 @@ class ContentChild final : public PContentChild,
 
   mozilla::ipc::IPCResult RecvSetConnectivity(const bool& connectivity);
   mozilla::ipc::IPCResult RecvSetCaptivePortalState(const int32_t& state);
-  mozilla::ipc::IPCResult RecvSetTRRMode(
-      const nsIDNSService::ResolverMode& mode,
-      const nsIDNSService::ResolverMode& modeFromPref);
 
   mozilla::ipc::IPCResult RecvBidiKeyboardNotify(const bool& isLangRTL,
                                                  const bool& haveBidiKeyboards);
@@ -513,12 +492,6 @@ class ContentChild final : public PContentChild,
                                           const ColorScheme& aColoScheme,
                                           NotNull<nsIPrincipal*> aPrincipal,
                                           DecodeImageResolver&& aResolver);
-
-#if defined(XP_WIN)
-  mozilla::ipc::IPCResult RecvGetUntrustedModulesData(
-      GetUntrustedModulesDataResolver&& aResolver);
-  mozilla::ipc::IPCResult RecvUnblockUntrustedModulesThread();
-#endif  // defined(XP_WIN)
 
   mozilla::ipc::IPCResult RecvSetXPCOMProcessAttributes(
       XPCOMInitData&& aXPCOMInit, NotNull<StructuredCloneData*> aInitialData,
@@ -882,11 +855,6 @@ class ContentChild final : public PContentChild,
   mozilla::ipc::IPCResult RecvUpdateMediaCodecsSupported(
       RemoteMediaIn aLocation, const media::MediaCodecsSupported& aSupported);
 
-#ifdef MOZ_WMF_CDM
-  mozilla::ipc::IPCResult RecvUpdateMFCDMOriginEntries(
-      const nsTArray<IPCOriginStatusEntry>& aEntries);
-#endif
-
 #ifdef NIGHTLY_BUILD
   virtual void OnChannelReceivedMessage(const Message& aMsg) override;
 
@@ -932,10 +900,6 @@ class ContentChild final : public PContentChild,
 
   RefPtr<ChildProfilerController> mProfilerController;
 
-#if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
-  nsCOMPtr<nsIFile> mProfileDir;
-#endif
-
   // Hashtable to keep track of the pending GetFilesHelper objects.
   // This GetFilesHelperChild objects are removed when RecvGetFilesResponse is
   // received.
@@ -966,11 +930,6 @@ class ContentChild final : public PContentChild,
   // threads.) The work duration is reported by the RefreshDriverTimer.
   UniquePtr<hal::PerformanceHintSession> mPerformanceHintSession;
 
-#ifdef XP_WIN
-  // True when the main thread runs at THREAD_PRIORITY_ABOVE_NORMAL because
-  // the process is in the foreground.
-  bool mMainThreadPriorityRaised = false;
-#endif
 };
 
 inline nsISupports* ToSupports(mozilla::dom::ContentChild* aContentChild) {

@@ -5,12 +5,6 @@
 with Files("**"):
     BUG_COMPONENT = ("Firefox", "General")
 
-with Files("FirefoxBridgeExtensionUtils.sys.mjs"):
-    BUG_COMPONENT = ("Firefox", "Shell Integration")
-
-with Files("test/unit/test_FirefoxBridgeExtensionUtils.sys.mjs"):
-    BUG_COMPONENT = ("Firefox", "Shell Integration")
-
 with Files("test/browser/*Telemetry*"):
     BUG_COMPONENT = ("Toolkit", "Telemetry")
 
@@ -108,13 +102,6 @@ BROWSER_CHROME_MANIFESTS += [
 ]
 XPCSHELL_TESTS_MANIFESTS += ["test/unit/xpcshell.toml"]
 
-if CONFIG["MOZ_WIDGET_TOOLKIT"] == "cocoa":
-    MOZ_SRC_FILES += [
-        "ASWebAuthSessionService.sys.mjs",
-    ]
-    XPCOM_MANIFESTS += [
-        "components.conf",
-    ]
 
 EXTRA_JS_MODULES += [
     "BrowserDOMWindow.sys.mjs",
@@ -126,7 +113,6 @@ EXTRA_JS_MODULES += [
     "ExtensionsUI.sys.mjs",
     "FaviconLoader.sys.mjs",
     "FilterAdult.sys.mjs",
-    "FirefoxBridgeExtensionUtils.sys.mjs",
     "HomePage.sys.mjs",
     "LaterRun.sys.mjs",
     "LinksCache.sys.mjs",
@@ -147,6 +133,7 @@ EXTRA_JS_MODULES += [
 ]
 
 MOZ_SRC_FILES += [
+    "EventEmitter.sys.mjs",
     "CanvasPermissionPromptHelper.sys.mjs",
     "ObserverForwarder.sys.mjs",
     "PrivateBrowsingUI.sys.mjs",
@@ -154,26 +141,11 @@ MOZ_SRC_FILES += [
     "UIDensityTelemetry.sys.mjs",
 ]
 
-if CONFIG["MOZ_WIDGET_TOOLKIT"] == "windows":
-    EXTRA_JS_MODULES += [
-        "FilePickerCrashed.sys.mjs",
-        "WindowsJumpLists.sys.mjs",
-        "WindowsPreviewPerTab.sys.mjs",
-    ]
-
-    EXTRA_JS_MODULES.backgroundtasks += [
-        "BackgroundTask_install.sys.mjs",
-        "BackgroundTask_uninstall.sys.mjs",
-    ]
 
 EXTRA_PP_JS_MODULES += ["AboutNewTab.sys.mjs"]
 
-if CONFIG["MOZ_CONTEXTUAL_SERVICES"]:
-    MOZ_SRC_FILES += ["ContextId.sys.mjs"]
 
 EXTRA_PP_JS_MODULES += ["PageActions.sys.mjs"]
 
-if CONFIG["MOZ_UPDATER"] and CONFIG["MOZ_BROWSER_MESSAGING"]:
-    EXTRA_JS_MODULES += ["UpdatePolicyEnforcer.sys.mjs"]
 
 EXTRA_PP_JS_MODULES += ["BrowserUsageTelemetry.sys.mjs"]

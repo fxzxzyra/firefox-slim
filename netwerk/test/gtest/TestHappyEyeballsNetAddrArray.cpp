@@ -80,16 +80,16 @@ TEST(HappyEyeballsNetAddrArray, MultiAddressARecordIsNotCollapsed)
         if (event.send_dns_query.record_type ==
             happy_eyeballs::DnsRecordType::A) {
           happy_eyeballs::happy_eyeballs_process_dns_response_a(
-              he.get(), id, &aRecord, /* is_trr */ false, /* stale */ false);
+              he.get(), id, &aRecord, /* stale */ false);
         } else if (event.send_dns_query.record_type ==
                    happy_eyeballs::DnsRecordType::Aaaa) {
           nsTArray<happy_eyeballs::IpAddr> none;
           happy_eyeballs::happy_eyeballs_process_dns_response_aaaa(
-              he.get(), id, &none, /* is_trr */ false, /* stale */ false);
+              he.get(), id, &none, /* stale */ false);
         } else {
           nsTArray<happy_eyeballs::ServiceInfo> none;
           happy_eyeballs::happy_eyeballs_process_dns_response_https(
-              he.get(), id, &none, /* is_trr */ false, /* stale */ false);
+              he.get(), id, &none, /* stale */ false);
         }
         break;
       }

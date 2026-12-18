@@ -135,7 +135,6 @@ class MediaFormatReader final
 
   // Update ID for the external playback engine. Currently it's only used on
   // Windows when the media engine playback is enabled.
-  void UpdateMediaEngineId(uint64_t aMediaEngineId);
 
   // This function will be called if the media key is set before playback
   // starts, indicating the playback should be encrypted.
@@ -249,14 +248,6 @@ class MediaFormatReader final
   MediaEventProducer<VideoInfo, AudioInfo>& OnTrackInfoUpdatedEvent() {
     return mTrackInfoUpdatedEvent;
   }
-
-#  ifdef MOZ_WMF_CDM
-  // Called when the MFCDM encrypted playback path signals that a decryption key
-  // is needed before decoding can proceed.
-  void NotifyWaitingForKeyForMFCDM() {
-    NotifyWaitingForKey(TrackInfo::TrackType::kVideoTrack);
-  }
-#  endif
 
   template <typename T>
   friend struct DDLoggedTypeTraits;  // For DecoderData
@@ -562,9 +553,6 @@ class MediaFormatReader final
         // TODO: Telemetry?
         return tooManyConsecutiveCrashes ||
                StaticPrefs::media_playback_warnings_as_errors();
-      }
-      if (mError.ref() == NS_ERROR_DOM_MEDIA_REMOTE_CRASHED_MF_CDM_ERR) {
-        return false;
       }
       // All other error types are fatal
       return true;
@@ -938,7 +926,6 @@ class MediaFormatReader final
   void GetDebugInfo(dom::MediaFormatReaderDebugInfo& aInfo);
 
   // Only be used on Windows when the media engine playback is enabled.
-  Maybe<uint64_t> mMediaEngineId;
 
   const Maybe<TrackingId> mTrackingId;
 

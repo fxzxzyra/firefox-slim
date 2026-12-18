@@ -7,10 +7,6 @@
 
 "use strict";
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-
 requestLongerTimeout(3);
 
 const { AboutAddonsTestUtils } = ChromeUtils.importESModule(
@@ -71,7 +67,7 @@ add_task(async function test_about_pages() {
     aboutAddonsCategory,
     numTabPress = 1,
   } of testData) {
-    if (uri === "about:pdf" && !AppConstants.MOZ_PDFJS) {
+    if (uri === "about:pdf" && !false) {
       continue;
     }
     info("Setup initial state");

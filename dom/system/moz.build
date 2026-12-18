@@ -33,19 +33,11 @@ with Files("tests/*1197901*"):
 
 toolkit = CONFIG["MOZ_WIDGET_TOOLKIT"]
 
-if toolkit == "windows":
-    DIRS += ["windows"]
-elif toolkit == "cocoa":
-    DIRS += ["mac"]
-elif toolkit == "android":
-    DIRS += ["android"]
-elif toolkit == "gtk":
-    DIRS += ["linux"]
+DIRS += ["linux"]
 
-if toolkit != "cocoa":
-    EXPORTS += [
-        "nsOSPermissionRequest.h",
-    ]
+EXPORTS += [
+    "nsOSPermissionRequest.h",
+]
 
 XPIDL_SOURCES += [
     "nsIOSPermissionRequest.idl",

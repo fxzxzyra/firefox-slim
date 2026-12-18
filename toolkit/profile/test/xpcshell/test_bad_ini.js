@@ -6,7 +6,7 @@
  */
 
 add_task(async () => {
-  let target = gDataHome.clone();
+  let target = gConfigHome.clone();
   target.append("profiles.ini");
 
   await IOUtils.writeUTF8(target.path, "[General\r\nkey\r\n=value");

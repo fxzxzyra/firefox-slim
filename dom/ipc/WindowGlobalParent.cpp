@@ -10,9 +10,6 @@
 #  include "mozilla/a11y/DocAccessibleParent.h"
 #  include "mozilla/a11y/Platform.h"
 #  include "nsAccessibilityService.h"
-#  if defined(XP_WIN)
-#    include "mozilla/a11y/nsWinUtils.h"
-#  endif
 #endif
 #include "MMPrinter.h"
 #include "mozilla/AntiTrackingUtils.h"
@@ -70,7 +67,6 @@
 #include "mozilla/glean/DomMediaMetrics.h"
 #include "mozilla/glean/DomSecurityMetrics.h"
 #include "mozilla/glean/DomUseCounterMetrics.h"
-#include "mozilla/glean/GeckoviewMetrics.h"
 #include "mozilla/glean/NetwerkProtocolHttpMetrics.h"
 #include "mozilla/ipc/ProtocolUtils.h"
 #include "mozilla/net/CookieCommons.h"
@@ -299,41 +295,6 @@ void WindowGlobalParent::Init() {
   if (obs) {
     obs->NotifyObservers(ToSupports(this), "window-global-created", nullptr);
   }
-
-  if (!BrowsingContext()->IsDiscarded() && ShouldTrackSiteOriginTelemetry()) {
-    mOriginCounter.emplace();
-    mOriginCounter->UpdateSiteOriginsFrom(this, /* aIncrease = */ true);
-  }
-}
-
-void WindowGlobalParent::OriginCounter::UpdateSiteOriginsFrom(
-    WindowGlobalParent* aParent, bool aIncrease) {
-  MOZ_RELEASE_ASSERT(aParent);
-
-  if (aParent->DocumentPrincipal()->GetIsContentPrincipal()) {
-    nsAutoCString origin;
-    aParent->DocumentPrincipal()->GetSiteOrigin(origin);
-
-    if (aIncrease) {
-      int32_t& count = mOriginMap.LookupOrInsert(origin);
-      count += 1;
-      mMaxOrigins = std::max(mMaxOrigins, mOriginMap.Count());
-    } else if (auto entry = mOriginMap.Lookup(origin)) {
-      entry.Data() -= 1;
-
-      if (entry.Data() == 0) {
-        entry.Remove();
-      }
-    }
-  }
-}
-
-void WindowGlobalParent::OriginCounter::Accumulate() {
-  mozilla::glean::geckoview::per_document_site_origins.AccumulateSingleSample(
-      mMaxOrigins);
-
-  mMaxOrigins = 0;
-  mOriginMap.Clear();
 }
 
 /* static */
@@ -684,9 +645,6 @@ IPCResult WindowGlobalParent::RecvDestroy() {
       // as the owner element. For example, this allows us to gracefully fire
       // accessibility events notifying of the destruction.
       if (auto* docAcc = a11y::DocAccessibleParent::GetFrom(this)) {
-#  if defined(ANDROID)
-        MonitorAutoLock mal(nsAccessibilityService::GetAndroidMonitor());
-#  endif
         docAcc->Destroy();
       }
 #endif
@@ -1964,10 +1922,6 @@ void WindowGlobalParent::ActorDestroy(ActorDestroyReason aWhy) {
   if (obs) {
     obs->NotifyObservers(ToSupports(this), "window-global-destroyed", nullptr);
   }
-
-  if (mOriginCounter) {
-    mOriginCounter->Accumulate();
-  }
 }
 
 WindowGlobalParent::~WindowGlobalParent() = default;
@@ -2039,29 +1993,9 @@ nsIDOMProcessParent* WindowGlobalParent::GetDomProcess() {
 }
 
 void WindowGlobalParent::DidBecomeCurrentWindowGlobal(bool aCurrent) {
-  WindowGlobalParent* top = BrowsingContext()->GetTopWindowContext();
-  if (top && top->mOriginCounter) {
-    top->mOriginCounter->UpdateSiteOriginsFrom(this,
-                                               /* aIncrease = */ aCurrent);
-  }
-
   if (!aCurrent && Fullscreen()) {
     ExitTopChromeDocumentFullscreen();
   }
-}
-
-bool WindowGlobalParent::ShouldTrackSiteOriginTelemetry() {
-  CanonicalBrowsingContext* bc = BrowsingContext();
-
-  if (!bc->IsTopContent()) {
-    return false;
-  }
-
-  if (!GetRemoteType().IsWeb()) {
-    return false;
-  }
-
-  return DocumentPrincipal()->GetIsContentPrincipal();
 }
 
 mozilla::ipc::IPCResult WindowGlobalParent::RecvAddSecurityState(
@@ -2264,9 +2198,6 @@ WindowGlobalParent::AllocPDocAccessibleParent(const uint64_t&, const bool&) {
 mozilla::ipc::IPCResult WindowGlobalParent::RecvPDocAccessibleConstructor(
     a11y::PDocAccessibleParent* aDoc, const uint64_t& aParentID,
     const bool& aIsPrintDoc) {
-#  if defined(ANDROID)
-  MonitorAutoLock mal(nsAccessibilityService::GetAndroidMonitor());
-#  endif
   if (ManagedPDocAccessibleParent().Count() > 1) {
     return IPC_FAIL(
         this, "Attempt to construct second PDocAccessible for a PWindowGlobal");
@@ -2335,12 +2266,6 @@ mozilla::ipc::IPCResult WindowGlobalParent::RecvPDocAccessibleConstructor(
       return added;
     }
 
-#  ifdef XP_WIN
-    if (a11y::nsWinUtils::IsWindowEmulationStarted()) {
-      doc->SetEmulatedWindowHandle(parentDoc->GetEmulatedWindowHandle());
-    }
-#  endif
-
     return IPC_OK();
   }
 
@@ -2391,11 +2316,6 @@ mozilla::ipc::IPCResult WindowGlobalParent::RecvPDocAccessibleConstructor(
   MOZ_ASSERT(IsTop());
   doc->SetTopLevel();
   a11y::DocManager::RemoteDocAdded(doc);
-#  ifdef XP_WIN
-  if (!aIsPrintDoc) {
-    doc->MaybeInitWindowEmulation();
-  }
-#  endif
   return IPC_OK();
 }
 #endif  // ACCESSIBILITY

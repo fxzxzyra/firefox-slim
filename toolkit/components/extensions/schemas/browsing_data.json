@@ -108,11 +108,7 @@
             "optional": true,
             "description": "Server-bound certificates."
           },
-          "passwords": {
-            "type": "boolean",
-            "optional": true,
-            "description": "Stored passwords."
-          },
+
           "pluginData": {
             "type": "boolean",
             "optional": true,
@@ -375,25 +371,7 @@
           }
         ]
       },
-      {
-        "name": "removePasswords",
-        "description": "Clears the browser's stored passwords.",
-        "type": "function",
-        "async": "callback",
-        "parameters": [
-          {
-            "$ref": "RemovalOptions",
-            "name": "options"
-          },
-          {
-            "name": "callback",
-            "type": "function",
-            "description": "Called when the browser's passwords have been cleared.",
-            "optional": true,
-            "parameters": []
-          }
-        ]
-      },
+
       {
         "name": "removeWebSQL",
         "description": "Clears websites' WebSQL data.",

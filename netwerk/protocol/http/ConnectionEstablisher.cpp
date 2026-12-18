@@ -25,32 +25,14 @@ namespace mozilla::net {
 
 // -------------------- SingleDNSAddrRecord --------------------
 
-void DnsMetadata::Fill(nsIDNSAddrRecord* aRecord) {
-  if (!aRecord) {
-    return;
-  }
-  aRecord->IsTRR(&mIsTRR);
-  aRecord->GetTrrFetchDuration(&mTrrFetchDuration);
-  aRecord->GetTrrFetchDurationNetworkOnly(&mTrrFetchDurationNetworkOnly);
-  aRecord->GetEffectiveTRRMode(&mEffectiveTRRMode);
-  aRecord->GetTrrSkipReason(&mTrrSkipReason);
-}
-
 class SingleDNSAddrRecord final : public nsIDNSAddrRecord {
  public:
   NS_DECL_THREADSAFE_ISUPPORTS
   NS_DECL_NSIDNSRECORD
   NS_DECL_NSIDNSADDRRECORD
 
-  SingleDNSAddrRecord(NetAddr aAddr, const DnsMetadata& aMetadata)
-      : mAddress(aAddr),
-        mIsTRR(aMetadata.mIsTRR),
-        mTrrFetchDuration(aMetadata.mTrrFetchDuration),
-        mTrrFetchDurationNetworkOnly(aMetadata.mTrrFetchDurationNetworkOnly),
-        mEffectiveTRRMode(aMetadata.mEffectiveTRRMode),
-        mTrrSkipReason(aMetadata.mTrrSkipReason) {
-    LOG(("SingleDNSAddrRecord ctor:%p mIsTRR=%d mEffectiveTRRMode=%d", this,
-         mIsTRR, static_cast<uint32_t>(mEffectiveTRRMode)));
+  explicit SingleDNSAddrRecord(NetAddr aAddr) : mAddress(aAddr) {
+    LOG(("SingleDNSAddrRecord ctor:%p", this));
   }
 
  private:
@@ -59,11 +41,6 @@ class SingleDNSAddrRecord final : public nsIDNSAddrRecord {
   nsCString mCanonicalName;
   NetAddr mAddress;
 
-  bool mIsTRR = false;
-  double mTrrFetchDuration = 0.0;
-  double mTrrFetchDurationNetworkOnly = 0.0;
-  nsIRequest::TRRMode mEffectiveTRRMode = nsIRequest::TRR_DEFAULT_MODE;
-  nsITRRSkipReason::value mTrrSkipReason = nsITRRSkipReason::TRR_UNSET;
   uint32_t mTTL = 60;
   mozilla::TimeStamp mLastUpdate = TimeStamp::Now();
   bool mDone = false;
@@ -74,24 +51,6 @@ NS_IMPL_ISUPPORTS(SingleDNSAddrRecord, nsIDNSRecord, nsIDNSAddrRecord)
 NS_IMETHODIMP
 SingleDNSAddrRecord::GetCanonicalName(nsACString& aResult) {
   aResult.Assign(mCanonicalName);
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-SingleDNSAddrRecord::IsTRR(bool* aRetval) {
-  *aRetval = mIsTRR;
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-SingleDNSAddrRecord::GetTrrFetchDuration(double* aTime) {
-  *aTime = mTrrFetchDuration;
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-SingleDNSAddrRecord::GetTrrFetchDurationNetworkOnly(double* aTime) {
-  *aTime = mTrrFetchDurationNetworkOnly;
   return NS_OK;
 }
 
@@ -116,18 +75,6 @@ NS_IMETHODIMP
 SingleDNSAddrRecord::ReportUnusable(uint16_t aPort) {
   // TODO: should we block this address?
   return NS_ERROR_NOT_IMPLEMENTED;
-}
-
-NS_IMETHODIMP
-SingleDNSAddrRecord::GetEffectiveTRRMode(nsIRequest::TRRMode* aMode) {
-  *aMode = mEffectiveTRRMode;
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-SingleDNSAddrRecord::GetTrrSkipReason(nsITRRSkipReason::value* aReason) {
-  *aReason = mTrrSkipReason;
-  return NS_OK;
 }
 
 NS_IMETHODIMP
@@ -529,7 +476,7 @@ nsresult TCPConnectionEstablisher::CreateAndConfigureSocketTransport() {
   // hands over the single raced address.
   nsCOMPtr<nsIDNSAddrRecord> addrRecord;
   if (mTarget.is<NetAddr>()) {
-    addrRecord = new SingleDNSAddrRecord(mTarget.as<NetAddr>(), mDnsMetadata);
+    addrRecord = new SingleDNSAddrRecord(mTarget.as<NetAddr>());
   }
 
   // The origin pair drives SNI and certificate validation, so it stays the
@@ -576,9 +523,6 @@ nsresult TCPConnectionEstablisher::CreateAndConfigureSocketTransport() {
     tmpFlags = nsISocketTransport::BYPASS_CACHE;
   }
 
-  tmpFlags |= nsISocketTransport::GetFlagsFromTRRMode(
-      NS_HTTP_TRR_MODE_FROM_FLAGS(mCaps));
-
   if (mCaps & NS_HTTP_LOAD_ANONYMOUS) {
     tmpFlags |= nsISocketTransport::ANONYMOUS_CONNECT;
   }
@@ -623,11 +567,6 @@ nsresult TCPConnectionEstablisher::CreateAndConfigureSocketTransport() {
   socketTransport->SetConnectionFlags(tmpFlags);
   socketTransport->SetTlsFlags(mConnInfo->GetTlsFlags());
   socketTransport->SetOriginAttributes(mConnInfo->GetOriginAttributes());
-  // Must match DnsAndConnectSocket::TransportSetup::SetupStreams: without this
-  // TRR sockets established through Happy Eyeballs are not marked, so neither
-  // nsSocketEvent::GetPriority nor the socket thread's TRR-first servicing sees
-  // them.
-  socketTransport->SetIsTRRConnection(mConnInfo->GetIsTrrServiceChannel());
 
   socketTransport->SetQoSBits(gHttpHandler->GetQoSBits());
 
@@ -822,7 +761,7 @@ nsresult UDPConnectionEstablisher::CreateAndConfigureUDPConn() {
     return NS_ERROR_NOT_IMPLEMENTED;
   }
   nsCOMPtr<nsIDNSAddrRecord> addrRecord =
-      new SingleDNSAddrRecord(mTarget.as<NetAddr>(), mDnsMetadata);
+      new SingleDNSAddrRecord(mTarget.as<NetAddr>());
 
   RefPtr<HttpConnectionUDP> connUDP = new HttpConnectionUDP();
   connUDP->SetTransactionCaps(mCaps);

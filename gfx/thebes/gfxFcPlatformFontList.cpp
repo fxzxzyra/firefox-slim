@@ -41,13 +41,11 @@
 
 #include "mozilla/intl/Locale.h"
 
-#ifdef MOZ_WIDGET_GTK
 #  include <gdk/gdk.h>
 #  include <gtk/gtk.h>
 
 #  include "gfxPlatformGtk.h"
-#  include "mozilla/WidgetUtilsGtk.h"
-#endif
+#include "mozilla/WidgetUtilsGtk.h"
 
 #ifdef MOZ_X11
 #  include "mozilla/X11Util.h"
@@ -931,11 +929,9 @@ static void PreparePattern(FcPattern* aPattern, bool aIsPrinterFont) {
     cairo_ft_font_options_substitute(options, aPattern);
     cairo_font_options_destroy(options);
     FcPatternAddBool(aPattern, PRINTING_FC_PROPERTY, FcTrue);
-#ifdef MOZ_WIDGET_GTK
   } else {
     gfxFcPlatformFontList::PlatformFontList()->SubstituteSystemFontOptions(
         aPattern);
-#endif  // MOZ_WIDGET_GTK
   }
 
   FcDefaultSubstitute(aPattern);
@@ -1570,9 +1566,7 @@ gfxFcPlatformFontList::~gfxFcPlatformFontList() {
     mCheckFontUpdatesTimer->Cancel();
     mCheckFontUpdatesTimer = nullptr;
   }
-#ifdef MOZ_WIDGET_GTK
   ClearSystemFontOptions();
-#endif
 }
 
 static bool IsTrueTypeOrOpenTypeFont(FcPattern* aPattern) {
@@ -1780,9 +1774,7 @@ nsresult gfxFcPlatformFontList::InitFontListForPlatform() {
     // or in an UpdateFontList message.
     auto& fontList = dom::ContentChild::GetSingleton()->SystemFontList();
 
-#ifdef MOZ_WIDGET_GTK
     UpdateSystemFontOptionsFromIpc(fontList.options());
-#endif
 
     for (const FontPatternListEntry& fpe : fontList.entries()) {
       FcPattern* pattern = FcNameParse((const FcChar8*)fpe.pattern().get());
@@ -1839,9 +1831,7 @@ void gfxFcPlatformFontList::ReadSystemFontList(dom::SystemFontList* retValue) {
   // Fontconfig versions below 2.9 drop the FC_FILE element in FcNameUnparse
   // (see https://bugs.freedesktop.org/show_bug.cgi?id=26718), so when using
   // an older version, we manually append it to the unparsed pattern.
-#ifdef MOZ_WIDGET_GTK
   SystemFontOptionsToIpc(retValue->options());
-#endif
 
   if (FcGetVersion() < 20900) {
     for (const auto& entry : mFontFamilies) {
@@ -1917,19 +1907,15 @@ void gfxFcPlatformFontList::InitSharedFontListForPlatform() {
   mLastConfig = FcConfigGetCurrent();
 
   if (!XRE_IsParentProcess()) {
-#ifdef MOZ_WIDGET_GTK
     auto& fontList = dom::ContentChild::GetSingleton()->SystemFontList();
     UpdateSystemFontOptionsFromIpc(fontList.options());
-#endif
     // Content processes will access the shared-memory data created by the
     // parent, so they do not need to query fontconfig for the available
     // fonts themselves.
     return;
   }
 
-#ifdef MOZ_WIDGET_GTK
   UpdateSystemFontOptions();
-#endif
 
 #ifdef MOZ_BUNDLED_FONTS
   if (StaticPrefs::gfx_bundled_fonts_activate_AtStartup() != 0) {
@@ -3115,7 +3101,6 @@ void gfxFcPlatformFontList::ActivateBundledFonts() {
 }
 #endif
 
-#ifdef MOZ_WIDGET_GTK
 /***************************************************************************
  *
  * These functions must be last in the file because it uses the system cairo
@@ -3279,5 +3264,3 @@ void gfxFcPlatformFontList::SubstituteSystemFontOptions(FcPattern* aPattern) {
     }
   }
 }
-
-#endif  // MOZ_WIDGET_GTK

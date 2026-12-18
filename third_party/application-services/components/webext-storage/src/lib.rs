@@ -8,18 +8,13 @@
 mod api;
 mod db;
 pub mod error;
-mod ffi;
 mod migration;
 mod schema;
 pub mod store;
-#[cfg(feature = "sync")]
-mod sync;
 
 pub use migration::MigrationInfo;
 
 // We publish some constants from non-public modules.
-#[cfg(feature = "sync")]
-pub use sync::STORAGE_VERSION;
 
 pub use api::SYNC_MAX_ITEMS;
 pub use api::SYNC_QUOTA_BYTES;
@@ -27,8 +22,7 @@ pub use api::SYNC_QUOTA_BYTES_PER_ITEM;
 
 pub use crate::error::{QuotaReason, WebExtStorageApiError};
 pub use crate::store::WebExtStorageStore;
-#[cfg(feature = "sync")]
-pub use crate::sync::{bridge::WebExtStorageBridgedEngine, SyncedExtensionChange};
+;
 pub use api::UsageInfo;
 pub use api::{StorageChanges, StorageValueChange};
 

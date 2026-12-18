@@ -113,11 +113,8 @@ function constructOnePageCmdLine(aURL) {
 }
 
 add_setup(async function () {
-  NewTabPagePreloading.removePreloadedBrowser(window);
-
   await SpecialPowers.pushPrefEnv({
     set: [
-      ["browser.newtab.preload", false],
       ["browser.startup.homepage", "about:home"],
       ["browser.startup.page", 1],
       ["browser.link.open_newwindow", 3],

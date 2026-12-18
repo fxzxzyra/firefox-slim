@@ -155,8 +155,6 @@ RefPtr<PRemoteEncoderChild::EncodePromise> RemoteMediaDataEncoder::DoSendEncode(
     if (mLocation == RemoteMediaIn::GpuProcess ||
         mLocation == RemoteMediaIn::RddProcess) {
       err = NS_ERROR_DOM_MEDIA_REMOTE_CRASHED_RDD_OR_GPU_ERR;
-    } else if (mLocation == RemoteMediaIn::UtilityProcess_MFMediaEngineCDM) {
-      err = NS_ERROR_DOM_MEDIA_REMOTE_CRASHED_MF_CDM_ERR;
     }
     return PRemoteEncoderChild::EncodePromise::CreateAndResolve(
         MediaResult(err, "Remote process crashed"), __func__);

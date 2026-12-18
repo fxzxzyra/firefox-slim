@@ -5,14 +5,13 @@
 with Files("**"):
     SCHEDULES.exclusive = ["linux", "android"]
 
-if CONFIG["OS_ARCH"] == "Linux":
-    SOURCES += [
-        "nsNetworkLinkService.cpp",
-    ]
+SOURCES += [
+    "nsNetworkLinkService.cpp",
+]
 
-    SOURCE_HEADERS += [
-        "nsNetworkLinkService.h",
-    ]
+SOURCE_HEADERS += [
+    "nsNetworkLinkService.h",
+]
 
 LOCAL_INCLUDES += [
     "/netwerk/base",

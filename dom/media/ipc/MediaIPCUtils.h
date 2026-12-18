@@ -7,6 +7,7 @@
 
 #include "DecoderDoctorDiagnostics.h"
 #include "EncoderConfig.h"
+#include "MediaData.h"
 #include "MediaTrackConstraints.h"
 #include "PerformanceRecorder.h"
 #include "PlatformDecoderModule.h"
@@ -14,12 +15,56 @@
 #include "ipc/EnumSerializer.h"
 #include "mozilla/CDMProxy.h"
 #include "mozilla/GfxMessageUtils.h"
+#include "mozilla/KeySystemConfig.h"
 #include "mozilla/Maybe.h"
-#include "mozilla/dom/MFCDMSerializers.h"
+#include "mozilla/dom/BindingIPCUtils.h"
+#include "mozilla/dom/MediaKeyMessageEventBinding.h"
+#include "mozilla/dom/MediaKeySessionBinding.h"
+#include "mozilla/dom/MediaKeyStatusMapBinding.h"
 #include "mozilla/dom/MediaKeysBinding.h"
 #include "mozilla/gfx/Rect.h"
 
 namespace IPC {
+
+template <>
+struct ParamTraits<mozilla::KeySystemConfig::Requirement>
+    : public ContiguousEnumSerializerInclusive<
+          mozilla::KeySystemConfig::Requirement,
+          mozilla::KeySystemConfig::Requirement::Required,
+          mozilla::KeySystemConfig::Requirement::NotAllowed> {};
+
+template <>
+struct ParamTraits<mozilla::KeySystemConfig::SessionType>
+    : public ContiguousEnumSerializerInclusive<
+          mozilla::KeySystemConfig::SessionType,
+          mozilla::KeySystemConfig::SessionType::Temporary,
+          mozilla::KeySystemConfig::SessionType::PersistentLicense> {};
+
+template <>
+struct ParamTraits<mozilla::CryptoScheme>
+    : public ContiguousEnumSerializerInclusive<
+          mozilla::CryptoScheme, mozilla::CryptoScheme::None,
+          mozilla::CryptoScheme::Cbcs_1_9> {};
+
+template <>
+struct ParamTraits<mozilla::dom::MediaKeyMessageType>
+    : public mozilla::dom::WebIDLEnumSerializer<
+          mozilla::dom::MediaKeyMessageType> {};
+
+template <>
+struct ParamTraits<mozilla::dom::MediaKeyStatus>
+    : public mozilla::dom::WebIDLEnumSerializer<mozilla::dom::MediaKeyStatus> {
+};
+
+template <>
+struct ParamTraits<mozilla::dom::HDCPVersion>
+    : public mozilla::dom::WebIDLEnumSerializer<mozilla::dom::HDCPVersion> {};
+
+template <>
+struct ParamTraits<mozilla::dom::MediaKeySessionClosedReason>
+    : public mozilla::dom::WebIDLEnumSerializer<
+          mozilla::dom::MediaKeySessionClosedReason> {};
+
 template <>
 struct ParamTraits<mozilla::VideoInfo> {
   typedef mozilla::VideoInfo paramType;
@@ -244,16 +289,13 @@ struct ParamTraits<mozilla::MediaResult> {
   static void Write(MessageWriter* aWriter, const paramType& aParam) {
     WriteParam(aWriter, aParam.Code());
     WriteParam(aWriter, aParam.Message());
-    WriteParam(aWriter, aParam.GetPlatformErrorCode());
   }
 
   static bool Read(MessageReader* aReader, paramType* aResult) {
     nsresult result;
     nsCString message;
-    mozilla::Maybe<int32_t> platformErrorCode;
-    if (ReadParam(aReader, &result) && ReadParam(aReader, &message) &&
-        ReadParam(aReader, &platformErrorCode)) {
-      *aResult = paramType(result, std::move(message), platformErrorCode);
+    if (ReadParam(aReader, &result) && ReadParam(aReader, &message)) {
+      *aResult = paramType(result, std::move(message));
       return true;
     }
     return false;

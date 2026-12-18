@@ -47,8 +47,5 @@ class TestMutex : public mozilla::storage::SQLiteMutex {
 
 // Bug 1473531: the test storage_DeadlockDetectorTest.storage_Sanity5DeathTest
 // times out on macosx ccov builds
-#if defined(XP_MACOSX) && defined(MOZ_CODE_COVERAGE)
-#  define DISABLE_STORAGE_SANITY5_DEATH_TEST
-#endif
 
 #include "../../../xpcom/tests/gtest/TestDeadlockDetector.cpp"

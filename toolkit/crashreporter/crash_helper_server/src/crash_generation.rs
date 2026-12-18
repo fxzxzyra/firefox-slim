@@ -7,22 +7,9 @@ use super::{
     phc::{self, StackTrace},
 };
 
-#[cfg(any(target_os = "android", target_os = "linux"))]
 mod linux;
-#[cfg(any(target_os = "android", target_os = "linux"))]
 pub(crate) use linux::get_auxv_info;
-#[cfg(any(target_os = "android", target_os = "linux"))]
 use linux::{create_platform_specific_annotations, process_uptime};
-
-#[cfg(any(target_os = "ios", target_os = "macos"))]
-mod macos;
-#[cfg(any(target_os = "ios", target_os = "macos"))]
-use macos::{create_platform_specific_annotations, process_uptime};
-
-#[cfg(target_os = "windows")]
-mod windows;
-#[cfg(target_os = "windows")]
-use windows::{create_platform_specific_annotations, process_uptime};
 
 use anyhow::{Context, Result};
 use crash_helper_common::{
@@ -386,7 +373,7 @@ pub(crate) unsafe extern "C" fn finalize_breakpad_minidump(
 
     let mut generator = generator.as_ref().unwrap().lock().unwrap();
     let error = generator.finalize_crash_report(
-        process_id.get_native(),
+        process_id.pid,
         extra_data,
         &minidump_path,
         ProcessType::Child,

@@ -18,10 +18,6 @@ const internalKeyToken = Cc[
   "@mozilla.org/security/internalkeytoken;1"
 ].createInstance(Ci.nsIPKCS11Token);
 
-const { LoginTestUtils } = ChromeUtils.importESModule(
-  "resource://testing-common/LoginTestUtils.sys.mjs"
-);
-
 function testLoggedIn(isLoggedIn) {
   Assert.equal(
     internalKeyToken.isLoggedIn,
@@ -66,7 +62,7 @@ async function runTest({ deleteBy, hasUserInput }) {
   testLoggedIn(false);
 
   info("Setup primary password and login");
-  await LoginTestUtils.primaryPassword.enable(true);
+  await internalKeyToken.changePassword("", TEST_SECRET);
   testLoggedIn(true);
 
   info(
@@ -88,7 +84,7 @@ async function runTest({ deleteBy, hasUserInput }) {
     Ci.nsISecretDecoderRing
   );
   sdr.logoutAndTeardown();
-  await LoginTestUtils.primaryPassword.disable();
+  await internalKeyToken.changePassword(TEST_SECRET, "");
 }
 
 add_task(async function test_deleteAll() {

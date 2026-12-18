@@ -9,7 +9,6 @@
 #include "CertVerifier.h"  // For CertificateTransparencyInfo, EVStatus
 #include "ScopedNSSTypes.h"
 #include "mozilla/BasePrincipal.h"
-#include "mozilla/Components.h"
 #include "mozilla/Maybe.h"
 #include "mozilla/RefPtr.h"
 #include "mozilla/ipc/TransportSecurityInfoUtils.h"
@@ -39,8 +38,8 @@ class TransportSecurityInfo : public nsITransportSecurityInfo {
       uint16_t aCertificateTransparencyStatus, Maybe<bool> aIsAcceptedEch,
       Maybe<bool> aIsDelegatedCredential,
       Maybe<OverridableErrorCategory> aOverridableErrorCategory,
-      bool aMadeOCSPRequests, bool aUsedPrivateDNS, Maybe<bool> aIsEV,
-      bool aNPNCompleted, const nsCString& aNegotiatedNPN, bool aResumed,
+      bool aMadeOCSPRequests, Maybe<bool> aIsEV, bool aNPNCompleted,
+      const nsCString& aNegotiatedNPN, bool aResumed,
       bool aIsBuiltCertChainRootBuiltInRoot, const nsCString& aPeerId);
 
   NS_DECL_THREADSAFE_ISUPPORTS
@@ -73,7 +72,6 @@ class TransportSecurityInfo : public nsITransportSecurityInfo {
   const mozilla::Maybe<bool> mIsDelegatedCredential;
   const mozilla::Maybe<OverridableErrorCategory> mOverridableErrorCategory;
   const bool mMadeOCSPRequests;
-  const bool mUsedPrivateDNS;
   const mozilla::Maybe<bool> mIsEV;
   const bool mNPNCompleted;
   const nsCString mNegotiatedNPN;
@@ -81,21 +79,6 @@ class TransportSecurityInfo : public nsITransportSecurityInfo {
   const bool mIsBuiltCertChainRootBuiltInRoot;
   const nsCString mPeerId;
 
-  static nsresult ReadOldOverridableErrorBits(
-      nsIObjectInputStream* aStream,
-      OverridableErrorCategory& aOverridableErrorCategory);
-  static nsresult ReadSSLStatus(
-      nsIObjectInputStream* aStream, nsCOMPtr<nsIX509Cert>& aServerCert,
-      Maybe<uint16_t>& aCipherSuite, Maybe<uint16_t>& aProtocolVersion,
-      Maybe<OverridableErrorCategory>& aOverridableErrorCategory,
-      Maybe<bool>& aIsEV, uint16_t& aCertificateTransparencyStatus,
-      Maybe<nsCString>& aKeaGroupName, Maybe<nsCString>& aSignatureSchemeName,
-      nsTArray<RefPtr<nsIX509Cert>>& aSucceededCertChain);
-
-  // This function is used to read the binary that are serialized
-  // by using nsIX509CertList
-  static nsresult ReadCertList(nsIObjectInputStream* aStream,
-                               nsTArray<RefPtr<nsIX509Cert>>& aCertList);
   static nsresult ReadCertificatesFromStream(
       nsIObjectInputStream* aStream, uint32_t aSize,
       nsTArray<RefPtr<nsIX509Cert>>& aCertList);

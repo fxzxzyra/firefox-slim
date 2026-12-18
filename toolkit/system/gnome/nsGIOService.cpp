@@ -429,72 +429,6 @@ static RefPtr<GAppLaunchContext> GetLaunchContext(
   return context;
 }
 
-#ifdef __OpenBSD__
-// wrappers required for OpenBSD sandboxing with unveil()
-gboolean g_app_info_launch_uris_openbsd(GAppInfo* mApp, const char* uri,
-                                        GAppLaunchContext* context,
-                                        GError** error) {
-  gchar* path = g_filename_from_uri(uri, NULL, NULL);
-  auto releasePath = MakeScopeExit([&] { g_free(path); });
-  const gchar* bin = g_app_info_get_executable(mApp);
-  if (!bin) {
-    g_set_error(error, G_IO_ERROR, G_IO_ERROR_FAILED,
-                "no executable found for %s, maybe not unveiled ?",
-                g_app_info_get_name(mApp));
-    return FALSE;
-  }
-  g_debug("spawning %s %s for %s", bin, path, uri);
-  const gchar* const argv[] = {bin, path, NULL};
-
-  GSpawnFlags flags =
-      static_cast<GSpawnFlags>(G_SPAWN_SEARCH_PATH | G_SPAWN_DO_NOT_REAP_CHILD);
-  gboolean result =
-      g_spawn_async(NULL, (char**)argv, NULL, flags, NULL, NULL, NULL, error);
-
-  if (!result) {
-    g_warning("Cannot launch application %s with arg %s: %s", bin, path,
-              (*error)->message);
-    return FALSE;
-  }
-  return TRUE;
-}
-
-gboolean g_app_info_launch_default_for_uri_openbsd(const char* uri,
-                                                   GAppLaunchContext* context,
-                                                   GError** error) {
-  gboolean result_uncertain;
-  gchar* path = g_filename_from_uri(uri, NULL, NULL);
-  gchar* content_type = g_content_type_guess(path, NULL, 0, &result_uncertain);
-  gchar* scheme = g_uri_parse_scheme(uri);
-  auto release = MakeScopeExit([&] {
-    g_free(path);
-    g_free(content_type);
-    g_free(scheme);
-  });
-  if (g_strcmp0(scheme, "http") == 0 || g_strcmp0(scheme, "https") == 0)
-    return g_app_info_launch_default_for_uri(uri, context, error);
-
-  if (content_type != NULL && !result_uncertain) {
-    g_debug("content type for %s: %s", uri, content_type);
-    GAppInfo* app_info = g_app_info_get_default_for_type(content_type, false);
-    auto releaseAppInfo = MakeScopeExit([&] {
-      if (app_info) g_object_unref(app_info);
-    });
-    if (!app_info) {
-      g_set_error(error, G_IO_ERROR, G_IO_ERROR_FAILED,
-                  "Could not find default handler for content type %s",
-                  content_type);
-      return FALSE;
-    } else {
-      return g_app_info_launch_uris_openbsd(app_info, uri, context, error);
-    }
-  } else {
-    g_set_error(error, G_IO_ERROR, G_IO_ERROR_FAILED,
-                "Could not find content type for URI: %s", uri);
-    return FALSE;
-  }
-}
-#endif
 
 static NS_IMETHODIMP LaunchWithURIImpl(RefPtr<GAppInfo> aInfo, nsIURI* aUri,
                                        const char* aXDGToken = nullptr) {
@@ -505,14 +439,8 @@ static NS_IMETHODIMP LaunchWithURIImpl(RefPtr<GAppInfo> aInfo, nsIURI* aUri,
   uris.data = const_cast<char*>(spec.get());
 
   GUniquePtr<GError> error;
-#ifdef __OpenBSD__
-  gboolean result = g_app_info_launch_uris_openbsd(
-      aInfo, spec.get(), GetLaunchContext(aXDGToken).get(),
-      getter_Transfers(error));
-#else
   gboolean result = g_app_info_launch_uris(
       aInfo, &uris, GetLaunchContext(aXDGToken).get(), getter_Transfers(error));
-#endif
   if (!result) {
     g_warning("Cannot launch application: %s", error->message);
     return NS_ERROR_FAILURE;
@@ -883,19 +811,6 @@ nsGIOService::GetAppForMimeType(const nsACString& aMimeType,
   }
   LOG("  g_app_info_get_default_for_type() gives us %s : %s",
       g_app_info_get_name(app_info), g_app_info_get_executable(app_info));
-#ifdef __OpenBSD__
-  char* t;
-  t = g_find_program_in_path(g_app_info_get_executable(app_info));
-  if (t != nullptr) {
-    g_debug("%s is registered as handler for %s, binary available as %s",
-            g_app_info_get_executable(app_info), content_type.get(), t);
-  } else {
-    g_warning(
-        "%s is registered as handler for %s but not available in PATH "
-        "(missing unveil ?)",
-        g_app_info_get_executable(app_info), content_type.get());
-  }
-#endif
   RefPtr<nsGIOMimeApp> mozApp = new nsGIOMimeApp(app_info.forget());
   mozApp.forget(aApp);
   return NS_OK;
@@ -925,13 +840,8 @@ static nsresult ShowURIImpl(nsIURI* aURI, const char* aXDGToken = nullptr) {
   GUniquePtr<GError> error;
   LOG("ShowURIImpl() spec %s : aXDGToken %s", spec.get(),
       aXDGToken ? aXDGToken : "none");
-#ifdef __OpenBSD__
-  if (!g_app_info_launch_default_for_uri_openbsd(
-          spec.get(), GetLaunchContext(aXDGToken).get(),
-#else
   if (!g_app_info_launch_default_for_uri(spec.get(),
                                          GetLaunchContext(aXDGToken).get(),
-#endif
           getter_Transfers(error))) {
     g_warning("Could not launch default application for URI: %s",
               error->message);
@@ -970,13 +880,8 @@ static nsresult LaunchPathImpl(const nsACString& aPath,
   LOG("LaunchPathImpl() file %s : aXDGToken %s",
       PromiseFlatCString(aPath).get(), aXDGToken ? aXDGToken : "none");
   GUniquePtr<GError> error;
-#ifdef __OpenBSD__
-  g_app_info_launch_default_for_uri_openbsd(spec.get(),
-                                            GetLaunchContext(aXDGToken).get(),
-#else
   g_app_info_launch_default_for_uri(spec.get(),
                                     GetLaunchContext(aXDGToken).get(),
-#endif
                                             getter_Transfers(error));
   if (error) {
     g_warning("Cannot launch default application: %s", error->message);

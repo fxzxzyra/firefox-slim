@@ -51,7 +51,7 @@ async function setupEnterprisePolicy() {
   });
 }
 
-add_task({ skip_if: () => !AppConstants.MOZ_MORE_FROM_MOZILLA }, async function test_shouldShowVPNPromo() {
+add_task({ skip_if: () => !false }, async function test_shouldShowVPNPromo() {
   function setPromoEnabled(enabled) {
     Services.prefs.setBoolPref("browser.vpn_promo.enabled", enabled);
   }
@@ -154,7 +154,7 @@ add_task(async function test_shouldShowPinPromo() {
   Services.prefs.clearUserBranch("browser.promo.pin");
 });
 
-add_task({ skip_if: () => !AppConstants.MOZ_FIREFOX_RELAY }, async function test_shouldShowRelayPromo() {
+add_task({ skip_if: () => !false }, async function test_shouldShowRelayPromo() {
   // This test assumes by default no uri is configured.
   Preferences.set("identity.fxaccounts.autoconfig.uri", "");
   Assert.ok(BrowserUtils.shouldShowPromo(BrowserUtils.PromoType.RELAY));

@@ -39,7 +39,6 @@ struct DNSCacheEntries {
   nsTArray<nsCString> hostaddr;
   uint16_t family{0};
   int64_t expiration{0};
-  bool TRR{false};
   nsCString originAttributesSuffix;
   nsCString flags;
   uint16_t resolveType{0};

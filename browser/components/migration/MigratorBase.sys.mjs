@@ -582,13 +582,14 @@ export class MigratorBase {
     if (resources) {
       const { PASSWORDS, PAYMENT_METHODS } = lazy.MigrationUtils.resourceTypes;
       let excludedTypes = 0;
-      if (!AppConstants.MOZ_PASSWORD_MANAGER) {
-        excludedTypes |= PASSWORDS;
-      }
-      if (!AppConstants.MOZ_FORM_AUTOFILL) {
-        excludedTypes |= PAYMENT_METHODS;
-      }
-      resources = resources.filter(resource => !(resource.type & excludedTypes));
+
+      excludedTypes |= PASSWORDS;
+
+      excludedTypes |= PAYMENT_METHODS;
+
+      resources = resources.filter(
+        resource => !(resource.type & excludedTypes)
+      );
     }
     this._resourcesByProfile[profileKey] = resources;
     return this._resourcesByProfile[profileKey];

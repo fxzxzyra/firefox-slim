@@ -16,15 +16,9 @@
 #include <unistd.h>
 #endif
 
-#ifdef _WIN32
-#include <winsock2.h>
-#include <ws2tcpip.h>
-#include <getopt.h>
-#else
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
-#endif
 
 #include <event2/event.h>
 #include <event2/dns.h>
@@ -183,12 +177,6 @@ main(int c, char **v) {
 		}
 	}
 
-#ifdef _WIN32
-	{
-		WSADATA WSAData;
-		WSAStartup(0x101, &WSAData);
-	}
-#endif
 
 	event_base = event_base_new();
 	evdns_base = evdns_base_new(event_base, EVDNS_BASE_DISABLE_WHEN_INACTIVE);
@@ -214,11 +202,6 @@ main(int c, char **v) {
 	}
 	if (optind < c) {
 		int res;
-#ifdef _WIN32
-		if (o.resolv_conf == NULL && !o.ns)
-			res = evdns_base_config_windows_nameservers(evdns_base);
-		else
-#endif
 		if (o.ns)
 			res = evdns_base_nameserver_ip_add(evdns_base, o.ns);
 		else
@@ -261,4 +244,3 @@ main(int c, char **v) {
 	event_base_free(event_base);
 	return 0;
 }
-

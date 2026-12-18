@@ -2,19 +2,11 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-
-const lazy = {};
-ChromeUtils.defineESModuleGetters(lazy, {
-  UpdateUtils: "resource://gre/modules/UpdateUtils.sys.mjs",
-});
-
 // GMP IDs
 export const OPEN_H264_ID = "gmp-gmpopenh264";
-export const WIDEVINE_L1_ID = "gmp-widevinecdm-l1";
 export const WIDEVINE_L3_ID = "gmp-widevinecdm";
 
-export const GMP_PLUGIN_IDS = [OPEN_H264_ID, WIDEVINE_L1_ID, WIDEVINE_L3_ID];
+export const GMP_PLUGIN_IDS = [OPEN_H264_ID, WIDEVINE_L3_ID];
 
 export var GMPUtils = {
   /**
@@ -25,7 +17,7 @@ export var GMPUtils = {
    *          The plugin to check.
    */
   isPluginHidden(aPlugin) {
-    if (!this._isPluginSupported(aPlugin) || !this._isPluginVisible(aPlugin)) {
+    if (!this._isPluginVisible(aPlugin)) {
       return true;
     }
 
@@ -41,37 +33,6 @@ export var GMPUtils = {
   },
 
   /**
-   * Checks whether or not a given plugin is supported by the current OS.
-   *
-   * @param   aPlugin
-   *          The plugin to check.
-   */
-  _isPluginSupported(aPlugin) {
-    if (this._isPluginForceSupported(aPlugin)) {
-      return true;
-    }
-    if (aPlugin.id == WIDEVINE_L1_ID) {
-      // The Widevine L1 plugin is currently only available for Windows x64.
-      return (
-        AppConstants.MOZ_WMF_CDM &&
-        AppConstants.platform == "win" &&
-        lazy.UpdateUtils.ABI.match(/x64/)
-      );
-    }
-    if (aPlugin.id == WIDEVINE_L1_ID || aPlugin.id == WIDEVINE_L3_ID) {
-      // The Widevine plugin is available for Windows versions Vista and later,
-      // Mac OSX, and Linux.
-      return (
-        AppConstants.platform == "win" ||
-        AppConstants.platform == "macosx" ||
-        AppConstants.platform == "linux"
-      );
-    }
-
-    return true;
-  },
-
-  /**
    * Checks whether or not a given plugin is visible in the addons manager
    * UI and the "enable DRM" notification box. This can be used to test
    * plugins that aren't yet turned on in the mozconfig.
@@ -83,39 +44,8 @@ export var GMPUtils = {
     return GMPPrefs.getBool(GMPPrefs.KEY_PLUGIN_VISIBLE, false, aPlugin.id);
   },
 
-  /**
-   * Checks whether or not a given plugin is forced-supported. This is used
-   * in automated tests to override the checks that prevent GMPs running on an
-   * unsupported platform.
-   *
-   * @param   aPlugin
-   *          The plugin to check.
-   */
-  _isPluginForceSupported(aPlugin) {
-    return GMPPrefs.getBool(
-      GMPPrefs.KEY_PLUGIN_FORCE_SUPPORTED,
-      false,
-      aPlugin.id
-    );
-  },
-
-  _isWindowsOnARM64() {
-    return (
-      AppConstants.platform == "win" && lazy.UpdateUtils.ABI.match(/aarch64/)
-    );
-  },
-
   _getChromiumUpdateParameters(aPlugin) {
-    let params = "";
-    if (AppConstants.platform === "win") {
-      params += "&os=win";
-    } else if (AppConstants.platform === "macosx") {
-      params += "&os=mac";
-    } else if (AppConstants.platform === "linux") {
-      params += "&os=Linux";
-    } else {
-      throw new Error("Unknown platform " + AppConstants.platform);
-    }
+    let params = "&os=Linux";
 
     const abi = Services.appinfo.XPCOMABI;
     if (abi.match(/aarch64/)) {
@@ -141,16 +71,6 @@ export var GMPUtils = {
     return params;
   },
 
-  _expectedABI(aPlugin) {
-    let defaultABI = lazy.UpdateUtils.ABI;
-    let expectedABIs = [defaultABI];
-    if (aPlugin.id == WIDEVINE_L3_ID && this._isWindowsOnARM64()) {
-      // On Windows on aarch64, we may use either the x86 or the ARM64 plugin
-      // as we are still shipping the former to release.
-      expectedABIs.push(defaultABI.replace(/aarch64/g, "x86"));
-    }
-    return expectedABIs.join(",");
-  },
 };
 
 /**
@@ -171,9 +91,7 @@ export var GMPPrefs = {
   KEY_PLUGIN_AUTOUPDATE: "media.{0}.autoupdate",
   KEY_PLUGIN_VISIBLE: "media.{0}.visible",
   KEY_PLUGIN_ABI: "media.{0}.abi",
-  KEY_PLUGIN_FORCE_SUPPORTED: "media.{0}.forceSupported",
   KEY_PLUGIN_FORCE_INSTALL: "media.{0}.forceInstall",
-  KEY_PLUGIN_ALLOW_X64_ON_ARM64: "media.{0}.allow-x64-plugin-on-arm64",
   KEY_PLUGIN_CHROMIUM_GUID: "media.{0}.chromium-guid",
   KEY_PLUGIN_ALLOW_CHROMIUM_UPDATE: "media.{0}.allow-chromium-update",
   KEY_PLUGIN_FORCE_CHROMIUM_UPDATE: "media.{0}.force-chromium-update",

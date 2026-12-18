@@ -11,39 +11,15 @@ Services.scriptloader.loadSubScript(
 ChromeUtils.defineESModuleGetters(this, {
   CustomizableUITestUtils:
     "resource://testing-common/CustomizableUITestUtils.sys.mjs",
-  QuickSuggest: "moz-src:///browser/components/urlbar/QuickSuggest.sys.mjs",
+
   sinon: "resource://testing-common/Sinon.sys.mjs",
 });
 
 const lazy = {};
 
-ChromeUtils.defineLazyGetter(lazy, "QuickSuggestTestUtils", () => {
-  const { QuickSuggestTestUtils: module } = ChromeUtils.importESModule(
-    "resource://testing-common/QuickSuggestTestUtils.sys.mjs"
-  );
-  module.init(this);
-  return module;
-});
-
-ChromeUtils.defineLazyGetter(this, "MerinoTestUtils", () => {
-  const { MerinoTestUtils: module } = ChromeUtils.importESModule(
-    "resource://testing-common/MerinoTestUtils.sys.mjs"
-  );
-  module.init(this);
-  return module;
-});
-
-ChromeUtils.defineLazyGetter(this, "GeolocationTestUtils", () => {
-  const { GeolocationTestUtils: module } = ChromeUtils.importESModule(
-    "resource://testing-common/GeolocationTestUtils.sys.mjs"
-  );
-  module.init(this);
-  return module;
-});
-
 ChromeUtils.defineESModuleGetters(lazy, {
   UrlbarTestUtils: "resource://testing-common/UrlbarTestUtils.sys.mjs",
-  sinon: "resource://testing-common/Sinon.sys.mjs",
+
 });
 
 ChromeUtils.defineLazyGetter(this, "PlacesFrecencyRecalculator", () => {
@@ -51,71 +27,6 @@ ChromeUtils.defineLazyGetter(this, "PlacesFrecencyRecalculator", () => {
     Ci.nsIObserver
   ).wrappedJSObject;
 });
-
-async function ensureQuickSuggestInit({ ...args } = {}) {
-  return lazy.QuickSuggestTestUtils.ensureQuickSuggestInit({
-    remoteSettingsRecords: [
-      {
-        collection: lazy.QuickSuggestTestUtils.RS_COLLECTION.AMP,
-        type: lazy.QuickSuggestTestUtils.RS_TYPE.AMP,
-        attachment: [
-          lazy.QuickSuggestTestUtils.ampRemoteSettings({
-            keywords: ["amp", "amp and wikipedia"],
-          }),
-        ],
-      },
-      {
-        collection: lazy.QuickSuggestTestUtils.RS_COLLECTION.OTHER,
-        type: lazy.QuickSuggestTestUtils.RS_TYPE.WIKIPEDIA,
-        attachment: [
-          lazy.QuickSuggestTestUtils.wikipediaRemoteSettings({
-            keywords: ["wikipedia", "amp and wikipedia"],
-          }),
-        ],
-      },
-      lazy.QuickSuggestTestUtils.weatherRecord(),
-      {
-        type: "dynamic-suggestions",
-        suggestion_type: "test-exposure-aaa",
-        score: 1.0,
-        attachment: [
-          {
-            keywords: ["aaa keyword"],
-            data: {
-              result: {
-                isHiddenExposure: true,
-              },
-            },
-          },
-        ],
-      },
-      {
-        type: "dynamic-suggestions",
-        suggestion_type: "important_dates",
-        score: 1.0,
-        attachment: [
-          {
-            keywords: ["important dates"],
-            data: {
-              result: {
-                payload: {
-                  dates: [
-                    // These dates are always in the future, so that we will
-                    // always get a match in the test when we expect one.
-                    Temporal.Now.plainDateISO().add({ months: 1 }).toString(),
-                    Temporal.Now.plainDateISO().add({ years: 1 }).toString(),
-                  ],
-                  name: "Event 1",
-                },
-              },
-            },
-          },
-        ],
-      },
-    ],
-    ...args,
-  });
-}
 
 async function doBlur(testUtils = UrlbarTestUtils, win = window) {
   await testUtils.promisePopupClose(win, () => {
@@ -196,8 +107,7 @@ async function doTest(testFn) {
   await PlacesTestUtils.clearHistoryVisits();
   await PlacesTestUtils.clearInputHistory();
   await UrlbarTestUtils.formHistory.clear(window);
-  await QuickSuggest.clearDismissedSuggestions();
-  await updateTopSites(() => true);
+
   await BrowserTestUtils.withNewTab(gBrowser, testFn);
 }
 
@@ -256,11 +166,6 @@ async function initSearchModeTest() {
 }
 
 async function initExposureTest() {
-  /* import-globals-from head-exposure.js */
-  Services.scriptloader.loadSubScript(
-    "chrome://mochitests/content/browser/browser/components/urlbar/tests/browser-engagementTelemetry/head-exposure.js",
-    this
-  );
   await setup();
 }
 
@@ -285,69 +190,6 @@ function loadOmniboxAddon({ keyword }) {
       });
     },
   });
-}
-
-async function loadRemoteTab(url) {
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.urlbar.suggest.searches", false],
-      ["browser.urlbar.maxHistoricalSearchSuggestions", 0],
-      ["browser.urlbar.autoFill", false],
-      ["services.sync.username", "fake"],
-    ],
-  });
-
-  const REMOTE_TAB = {
-    id: "test",
-    type: "client",
-    lastModified: 1492201200,
-    name: "test",
-    clientType: "desktop",
-    tabs: [
-      {
-        type: "tab",
-        title: "tesrt",
-        url,
-        icon: UrlbarShared.ICON.DEFAULT,
-        client: "test",
-        lastUsed: Math.floor(Date.now() / 1000),
-      },
-    ],
-  };
-
-  const sandbox = lazy.sinon.createSandbox();
-  // eslint-disable-next-line no-undef
-  const syncedTabs = SyncedTabs;
-  const originalSyncedTabsInternal = syncedTabs._internal;
-  syncedTabs._internal = {
-    isConfiguredToSyncTabs: true,
-    hasSyncedThisSession: true,
-    getTabClients() {
-      return Promise.resolve([]);
-    },
-    syncTabs() {
-      return Promise.resolve();
-    },
-  };
-  const weaveXPCService = Cc["@mozilla.org/weave/service;1"].getService(
-    Ci.nsISupports
-  ).wrappedJSObject;
-  const oldWeaveServiceReady = weaveXPCService.ready;
-  weaveXPCService.ready = true;
-  sandbox
-    .stub(syncedTabs._internal, "getTabClients")
-    .callsFake(() => Promise.resolve(Cu.cloneInto([REMOTE_TAB], {})));
-
-  return {
-    async unload() {
-      sandbox.restore();
-      weaveXPCService.ready = oldWeaveServiceReady;
-      syncedTabs._internal = originalSyncedTabsInternal;
-      // Reset internal cache in UrlbarProviderRemoteTabs.
-      Services.obs.notifyObservers(null, "weave:engine:sync:finish", "tabs");
-      await SpecialPowers.popPrefEnv();
-    },
-  };
 }
 
 async function openPopup(input, testUtils = UrlbarTestUtils, win = window) {
@@ -456,51 +298,4 @@ async function expectNoConsoleErrors(task) {
   }
 
   return taskResult;
-}
-
-/**
- * Helper to run a semantic history test.
- *
- * @param {Array<UrlbarResult>} results array of results to return
- * @param {Function} task async function to wrap
- * @param {number} [embeddingSize] size of embeddings
- */
-async function doTestWithSemantic(results, task, embeddingSize = 16) {
-  /**
-   * A mock object that pretends to be an MLEngine.
-   */
-  class MockMLEngine {
-    async run(request) {
-      const texts = request.args[0];
-      return texts.map(text => {
-        if (typeof text !== "string" || text.trim() === "") {
-          throw new Error("Invalid input: text must be a non-empty string");
-        }
-        // Return a mock embedding vector (e.g., an array of zeros)
-        return Array(embeddingSize).fill(0);
-      });
-    }
-  }
-  const { getPlacesSemanticHistoryManager } = ChromeUtils.importESModule(
-    "resource://gre/modules/PlacesSemanticHistoryManager.sys.mjs"
-  );
-  let semanticManager = getPlacesSemanticHistoryManager();
-  let canUseSemanticStub = sinon.stub(semanticManager, "canUseSemanticSearch");
-  canUseSemanticStub.get(() => true);
-  let hasSufficientEntriesStub = sinon
-    .stub(semanticManager, "hasSufficientEntriesForSearching")
-    .resolves(true);
-  semanticManager.embedder.setEngine(new MockMLEngine());
-  let inferStub = sinon.stub(semanticManager, "infer").resolves({ results });
-  await SpecialPowers.pushPrefEnv({
-    set: [["places.semanticHistory.featureGate", true]],
-  });
-  try {
-    await doTest(task);
-  } finally {
-    await SpecialPowers.popPrefEnv();
-    hasSufficientEntriesStub.restore();
-    canUseSemanticStub.restore();
-    inferStub.restore();
-  }
 }

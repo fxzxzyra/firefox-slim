@@ -56,50 +56,6 @@ add_task(async function engagement_type_paste_go() {
   });
 });
 
-add_task(async function engagement_type_dismiss() {
-  const cleanupQuickSuggest = await ensureQuickSuggestInit();
-
-  await doTest(async () => {
-    await openPopup("amp");
-
-    const originalResultCount = UrlbarTestUtils.getResultCount(window);
-    await selectRowByURL("https://example.com/amp");
-    UrlbarTestUtils.openResultMenuAndPressAccesskey(window, "D");
-    await TestUtils.waitForCondition(
-      () => originalResultCount != UrlbarTestUtils.getResultCount(window)
-    );
-
-    await assertEngagementTelemetry([{ engagement_type: "dismiss" }]);
-
-    // The view should stay open after dismissing the result. Now pick the
-    // heuristic result. Another "click" engagement event should be recorded.
-    Assert.ok(
-      gURLBar.view.isOpen,
-      "View should remain open after dismissing result"
-    );
-    await doClick();
-    await assertEngagementTelemetry([
-      { engagement_type: "dismiss" },
-      { engagement_type: "click", interaction: "typed" },
-    ]);
-  });
-
-  await doTest(async () => {
-    await openPopup("amp");
-
-    const originalResultCount = UrlbarTestUtils.getResultCount(window);
-    await selectRowByURL("https://example.com/amp");
-    EventUtils.synthesizeKey("KEY_Delete", { shiftKey: true });
-    await TestUtils.waitForCondition(
-      () => originalResultCount != UrlbarTestUtils.getResultCount(window)
-    );
-
-    await assertEngagementTelemetry([{ engagement_type: "dismiss" }]);
-  });
-
-  await cleanupQuickSuggest();
-});
-
 add_task(async function engagement_type_dismiss_adaptive_autofill_origin() {
   await SpecialPowers.pushPrefEnv({
     set: [
@@ -294,25 +250,4 @@ add_task(async function engagement_type_help() {
   });
 
   providersManager.unregisterProvider(provider);
-});
-
-add_task(async function engagement_type_manage() {
-  const cleanupQuickSuggest = await ensureQuickSuggestInit();
-
-  await doTest(async () => {
-    await openPopup("amp");
-    await selectRowByURL("https://example.com/amp");
-
-    const onManagePageLoaded = BrowserTestUtils.browserLoaded(
-      browser,
-      false,
-      "about:preferences#search"
-    );
-    UrlbarTestUtils.openResultMenuAndPressAccesskey(window, "M");
-    await onManagePageLoaded;
-
-    await assertEngagementTelemetry([{ engagement_type: "manage" }]);
-  });
-
-  await cleanupQuickSuggest();
 });

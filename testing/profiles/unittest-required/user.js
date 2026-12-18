@@ -129,7 +129,6 @@ user_pref("media.dormant-on-pause-timeout-ms", 0); // Enter dormant immediately 
 user_pref("media.eme.chromium-api.video-shmems", 0);
 // Make sure GMPInstallManager won't hit the network.
 user_pref("media.gmp-manager.url.override", "http://{server}/dummy-gmp-manager.xml");
-user_pref("media.hls.server.url", "http://{server}/tests/dom/media/test/hls");
 // Don't block old libavcodec libraries when testing, because our test systems
 // cannot easily be upgraded.
 user_pref("media.libavcodec.allow-obsolete", true);

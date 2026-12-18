@@ -20,7 +20,6 @@ namespace mozilla {
 
 namespace wr {
 class DisplayListBuilder;
-class RenderTextureHostUsageInfo;
 class WebRenderAPI;
 class WebRenderPipelineInfo;
 }  // namespace wr
@@ -29,7 +28,6 @@ namespace layers {
 
 class CompositableHost;
 class CompositorVsyncScheduler;
-class Fence;
 class WebRenderImageHost;
 class WebRenderTextureHost;
 
@@ -68,8 +66,7 @@ class AsyncImagePipelineManager final {
   // @param aLastCompletedFrameId RenderedFrameId for the last completed frame
   void NotifyPipelinesUpdated(RefPtr<const wr::WebRenderPipelineInfo> aInfo,
                               wr::RenderedFrameId aLatestFrameId,
-                              wr::RenderedFrameId aLastCompletedFrameId,
-                              RefPtr<Fence>&& aReadFence);
+                              wr::RenderedFrameId aLastCompletedFrameId);
 
   // This is run on the compositor thread to process mRenderSubmittedUpdates. We
   // make this public because we need to invoke it from other places.
@@ -229,7 +226,6 @@ class AsyncImagePipelineManager final {
     CompositableTextureHostRef mCurrentTexture;
     nsTArray<wr::ImageKey> mKeys;
     wr::DisplayListBuilder mDLBuilder;
-    bool mVideoOverlayDisabled = false;
   };
 
   void ApplyAsyncImageForPipeline(const wr::Epoch& aEpoch,
@@ -264,12 +260,6 @@ class AsyncImagePipelineManager final {
   bool mWillGenerateFrame;
   bool mDestroyed;
 
-#ifdef XP_WIN
-  bool mUseWebRenderDCompVideoHwOverlayWin;
-  bool mUseWebRenderDCompVideoSwOverlayWin;
-  bool mUseWebRenderDCompositionTextureOverlayWin;
-#endif
-
   // Render time for the current composition.
   TimeStamp mCompositionTime;
 
@@ -284,12 +274,11 @@ class AsyncImagePipelineManager final {
   nsTArray<ImageCompositeNotificationInfo> mImageCompositeNotifications;
 
   struct WebRenderPipelineInfoHolder {
-    WebRenderPipelineInfoHolder(RefPtr<const wr::WebRenderPipelineInfo>&& aInfo,
-                                RefPtr<Fence>&& aReadFence);
+    explicit WebRenderPipelineInfoHolder(
+        RefPtr<const wr::WebRenderPipelineInfo>&& aInfo);
     ~WebRenderPipelineInfoHolder();
     WebRenderPipelineInfoHolder(WebRenderPipelineInfoHolder&&) = default;
     RefPtr<const wr::WebRenderPipelineInfo> mInfo;
-    RefPtr<Fence> mReadFence;
   };
 
   std::vector<std::pair<wr::RenderedFrameId, WebRenderPipelineInfoHolder>>
@@ -300,7 +289,6 @@ class AsyncImagePipelineManager final {
   std::vector<std::pair<wr::RenderedFrameId,
                         std::vector<UniquePtr<ForwardingTextureHost>>>>
       mTexturesInUseByGPU;
-  RefPtr<Fence> mReadFence;
 };
 
 }  // namespace layers

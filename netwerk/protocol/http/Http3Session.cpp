@@ -39,8 +39,6 @@
 
 namespace mozilla::net {
 
-extern const nsCString& TRRProviderKey();
-
 const uint64_t HTTP3_APP_ERROR_NO_ERROR = 0x100;
 // const uint64_t HTTP3_APP_ERROR_GENERAL_PROTOCOL_ERROR = 0x101;
 // const uint64_t HTTP3_APP_ERROR_INTERNAL_ERROR = 0x102;
@@ -107,7 +105,6 @@ nsresult Http3Session::Init(nsHttpConnectionInfo* aConnInfo,
   MOZ_ASSERT(udpConn);
 
   mConnInfo = aConnInfo;
-  mIsTrrServiceChannel = aConnInfo->GetIsTrrServiceChannel();
   mNetAddr = aPeerAddr;
 
   // When `isOuterConnection` is true, this Http3Session represents the *outer*
@@ -173,11 +170,6 @@ nsresult Http3Session::Init(nsHttpConnectionInfo* aConnInfo,
 
   uint32_t idleTimeout = StaticPrefs::network_http_http3_idle_timeout();
 
-  // 0 means "use neqo's spec-compliant default PTO scaling".
-  uint32_t fastPto = mConnInfo->GetIsTrrServiceChannel()
-                         ? StaticPrefs::network_trr_fast_pto_for_http3_conn()
-                         : 0;
-
   nsresult rv;
   if (mUseNSPRForIO) {
     rv = NeqoHttp3Conn::InitUseNSPRForIO(
@@ -188,7 +180,7 @@ nsresult Http3Session::Init(nsHttpConnectionInfo* aConnInfo,
         StaticPrefs::network_http_http3_max_stream_data(),
         StaticPrefs::network_http_http3_version_negotiation_enabled(),
         mConnInfo->GetWebTransport(), gHttpHandler->Http3QlogDir(), idleTimeout,
-        fastPto, getter_AddRefs(mHttp3Connection));
+        getter_AddRefs(mHttp3Connection));
   } else {
     rv = NeqoHttp3Conn::Init(
         mSocketControl->GetHostName(), alpn, selfAddr, peerAddr,
@@ -198,7 +190,7 @@ nsresult Http3Session::Init(nsHttpConnectionInfo* aConnInfo,
         StaticPrefs::network_http_http3_max_stream_data(),
         StaticPrefs::network_http_http3_version_negotiation_enabled(),
         mConnInfo->GetWebTransport(), gHttpHandler->Http3QlogDir(), idleTimeout,
-        fastPto, socket->GetFileDescriptor(), isOuterConnection,
+        socket->GetFileDescriptor(), isOuterConnection,
         getter_AddRefs(mHttp3Connection));
   }
   if (NS_FAILED(rv)) {
@@ -285,11 +277,6 @@ nsresult Http3Session::Init(nsHttpConnectionInfo* aConnInfo,
         nsCOMPtr<nsIRunnable> event =
             NS_NewRunnableFunction("Http3Session::ReportHttp3Connection",
                                    [self]() { self->ReportHttp3Connection(); });
-        if (StaticPrefs::network_trr_high_priority_events() &&
-            mConnInfo->GetIsTrrServiceChannel()) {
-          event = new PrioritizableRunnable(
-              event.forget(), nsIRunnablePriority::PRIORITY_MEDIUMHIGH);
-        }
         DebugOnly<nsresult> rv = DispatchToCurrent(event.forget());
         NS_WARNING_ASSERTION(NS_SUCCEEDED(rv), "Dispatch failed");
       }
@@ -321,7 +308,6 @@ void Http3Session::RekeyAfterHttp3OnlyHandOff(nsHttpConnectionInfo* aConnInfo) {
   LOG(("Http3Session::RekeyAfterHttp3OnlyHandOff [this=%p] %s -> %s", this,
        mConnInfo->HashKey().get(), aConnInfo->HashKey().get()));
   mConnInfo = aConnInfo;
-  mIsTrrServiceChannel = aConnInfo->GetIsTrrServiceChannel();
 }
 
 void Http3Session::DoSetEchConfig(const nsACString& aEchConfig) {
@@ -476,9 +462,7 @@ void Http3Session::Shutdown() {
 
 Http3Session::~Http3Session() {
   LOG3(("Http3Session::~Http3Session %p", this));
-#ifndef ANDROID
   EchOutcomeTelemetry();
-#endif
   glean::http3::request_per_conn.AccumulateSingleSample(mTransactionCount);
   glean::http3::blocked_by_stream_limit_per_conn.AccumulateSingleSample(
       mBlockedByStreamLimitCount);
@@ -487,12 +471,6 @@ Http3Session::~Http3Session() {
 
   glean::http3::trans_sending_blocked_by_flow_control_per_conn
       .AccumulateSingleSample(mTransactionsSenderBlockedByFlowControlCount);
-
-  if (mTrrStreams) {
-    mozilla::glean::networking::trr_request_count_per_conn
-        .Get(nsPrintfCString("%s_h3", mConnInfo->Origin()))
-        .Add(static_cast<int32_t>(mTrrStreams));
-  }
 
   Shutdown();
 }
@@ -1484,9 +1462,6 @@ bool Http3Session::AddStream(nsAHttpTransaction* aHttpTransaction,
           this, aHttpTransaction));
     stream = new Http3ConnectUDPStream(aHttpTransaction, this,
                                        NS_GetCurrentThread());
-    if (mConnInfo->GetIsTrrServiceChannel()) {
-      stream->GetHttp3ConnectUDPStream()->MarkAsTRRServiceChannel();
-    }
   } else if (trans && trans->IsForWebTransport()) {
     LOG3(("Http3Session::AddStream new  WeTransport session %p atrans=%p.\n",
           this, aHttpTransaction));
@@ -2415,13 +2390,6 @@ void Http3Session::CloseStream(Http3StreamBase* aStream, nsresult aResult) {
                                   HTTP3_APP_ERROR_REQUEST_CANCELLED);
   }
 
-  if ((NS_SUCCEEDED(aResult) || NS_BASE_STREAM_CLOSED == aResult) &&
-      mConnInfo->GetIsTrrServiceChannel()) {
-    // save time of last successful response
-    mLastTRRResponseTime = TimeStamp::Now();
-    mTrrStreams++;
-  }
-
   aStream->Close(aResult);
   CloseStreamInternal(aStream, aResult);
 }
@@ -2438,13 +2406,11 @@ void Http3Session::CloseStreamInternal(Http3StreamBase* aStream,
       MOZ_ASSERT(mConnectionIdleStart);
       MOZ_ASSERT(mConnectionIdleEnd);
 
-#ifndef ANDROID
       if (mConnectionIdleStart) {
         mozilla::glean::netwerk::http3_time_to_reuse_idle_connection
             .Get(NS_SUCCEEDED(aResult) ? "succeeded"_ns : "failed"_ns)
             .AccumulateRawDuration(mConnectionIdleEnd - mConnectionIdleStart);
       }
-#endif
 
       mConnectionIdleStart = TimeStamp();
       mConnectionIdleEnd = TimeStamp();
@@ -2534,11 +2500,6 @@ void Http3Session::DontReuse() {
     LOG3(("Http3Session %p not on socket thread\n", this));
     nsCOMPtr<nsIRunnable> event = NewRunnableMethod(
         "Http3Session::DontReuse", this, &Http3Session::DontReuse);
-    if (StaticPrefs::network_trr_high_priority_events() &&
-        mIsTrrServiceChannel) {
-      event = new PrioritizableRunnable(
-          event.forget(), nsIRunnablePriority::PRIORITY_MEDIUMHIGH);
-    }
     gSocketTransportService->Dispatch(event, NS_DISPATCH_NORMAL);
     return;
   }
@@ -2572,11 +2533,6 @@ void Http3Session::CloseWebTransportConn() {
           self->mUdpConn->CloseTransaction(self, NS_ERROR_ABORT);
         }
       });
-  if (StaticPrefs::network_trr_high_priority_events() &&
-      mConnInfo->GetIsTrrServiceChannel()) {
-    event = new PrioritizableRunnable(event.forget(),
-                                      nsIRunnablePriority::PRIORITY_MEDIUMHIGH);
-  }
   gSocketTransportService->Dispatch(event.forget(), NS_DISPATCH_NORMAL);
 }
 
@@ -2871,11 +2827,6 @@ void Http3Session::Authenticated(int32_t aError,
     nsCOMPtr<nsIRunnable> event =
         NewRunnableMethod("net::HttpConnectionUDP::OnQuicTimeoutExpired",
                           mUdpConn, &HttpConnectionUDP::OnQuicTimeoutExpired);
-    if (StaticPrefs::network_trr_high_priority_events() &&
-        mConnInfo->GetIsTrrServiceChannel()) {
-      event = new PrioritizableRunnable(
-          event.forget(), nsIRunnablePriority::PRIORITY_MEDIUMHIGH);
-    }
     DispatchToCurrent(event.forget());
     mUdpConn->ChangeConnectionState(ConnectionState::TRANSFERING);
   }
@@ -3076,20 +3027,6 @@ void Http3Session::CloseConnectionTelemetry(CloseError& aError, bool aClosing) {
   glean::http3::received_sent_dgrams
       .EnumGet(glean::http3::ReceivedSentDgramsLabel::eSent)
       .AccumulateSingleSample(stats.packets_tx);
-
-  if (aClosing) {
-    RefPtr<nsHttpConnectionInfo> ci;
-    GetConnectionInfo(getter_AddRefs(ci));
-    if (ci && ci->GetIsTrrServiceChannel() && !mLastTRRResponseTime.IsNull() &&
-        (mGoawayReceived ||
-         (aError.tag == CloseError::Tag::PeerAppError &&
-          aError.peer_app_error._0 == HTTP3_APP_ERROR_NO_ERROR))) {
-      // Record telemetry keyed by TRR provider.
-      glean::network::trr_idle_close_time_h3.Get(TRRProviderKey())
-          .AccumulateRawDuration(TimeStamp::Now() - mLastTRRResponseTime);
-      mLastTRRResponseTime = TimeStamp();
-    }
-  }
 }
 
 void Http3Session::Finish0Rtt(bool aRestart) {
@@ -3133,7 +3070,6 @@ void Http3Session::ReportHttp3Connection() {
   }
 }
 
-#ifndef ANDROID
 void Http3Session::EchOutcomeTelemetry() {
   MOZ_ASSERT(OnSocketThread(), "not on socket thread");
 
@@ -3153,7 +3089,6 @@ void Http3Session::EchOutcomeTelemetry() {
   glean::http3::ech_outcome.EnumGet(label).AccumulateSingleSample(
       mHandshakeSucceeded ? 0 : 1);
 }
-#endif
 
 void Http3Session::ZeroRttTelemetry(ZeroRttOutcome aOutcome) {
   nsAutoCString key;
@@ -3175,25 +3110,14 @@ void Http3Session::ZeroRttTelemetry(ZeroRttOutcome aOutcome) {
       break;
   }
 
-  bool isTrr = mConnInfo && mConnInfo->GetIsTrrServiceChannel();
-
   if (key.IsEmpty()) {
     mozilla::glean::netwerk::http3_0rtt_state.Get("not_used"_ns).Add(1);
-    if (isTrr) {
-      mozilla::glean::dns::trr_http3_0rtt_state.Get("not_used"_ns).Add(1);
-    }
   } else {
     MOZ_ASSERT(mZeroRttStarted);
     mozilla::TimeStamp zeroRttEnded = mozilla::TimeStamp::Now();
     mozilla::glean::netwerk::http3_0rtt_state_duration.Get(key)
         .AccumulateRawDuration(zeroRttEnded - mZeroRttStarted);
     mozilla::glean::netwerk::http3_0rtt_state.Get(key).Add(1);
-
-    if (isTrr) {
-      mozilla::glean::dns::trr_http3_0rtt_state_duration.Get(key)
-          .AccumulateRawDuration(zeroRttEnded - mZeroRttStarted);
-      mozilla::glean::dns::trr_http3_0rtt_state.Get(key).Add(1);
-    }
   }
 }
 
@@ -3394,9 +3318,6 @@ already_AddRefed<HttpConnectionUDP> Http3Session::CreateTunnelStream(
        aHttpTransaction));
   RefPtr<Http3StreamBase> stream =
       new Http3ConnectUDPStream(aHttpTransaction, this, NS_GetCurrentThread());
-  if (mConnInfo->GetIsTrrServiceChannel()) {
-    stream->GetHttp3ConnectUDPStream()->MarkAsTRRServiceChannel();
-  }
   mStreamTransactionHash.InsertOrUpdate(aHttpTransaction, RefPtr{stream});
   StreamHasDataToWrite(stream);
 

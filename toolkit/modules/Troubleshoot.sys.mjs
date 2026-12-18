@@ -8,9 +8,6 @@ import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-#ifdef MOZ_PDFJS
-  PDFJS_VERSION: "resource://pdf.js/PdfJsVersion.sys.mjs",
-#endif
   PlacesDBUtils: "resource://gre/modules/PlacesDBUtils.sys.mjs",
 });
 
@@ -61,7 +58,6 @@ const PREFS_FOR_DISPLAY = [
   "browser.toolbars.",
   "browser.urlbar.",
   "browser.zoom.",
-  "doh-rollout.",
   "dom.",
   "extensions.backgroundServiceWorker.enabled",
   "extensions.checkCompatibility",
@@ -238,12 +234,6 @@ var dataProviders = {
       if ((await Services.sysinfo.processInfo).isWindowsSMode) {
         data.osVersion += " S";
       }
-    }
-
-    if (AppConstants.MOZ_UPDATER) {
-      data.updateChannel = ChromeUtils.importESModule(
-        "resource://gre/modules/UpdateUtils.sys.mjs"
-      ).UpdateUtils.UpdateChannel;
     }
 
     // eslint-disable-next-line mozilla/use-default-preference-values
@@ -943,22 +933,6 @@ var dataProviders = {
     });
   },
 
-#ifdef MOZ_PDFJS
-  pdfjs: function pdfjs(done) {
-    done({
-      version: lazy.PDFJS_VERSION,
-      enabled: !Services.prefs.getBoolPref("pdfjs.disabled", false),
-      annotationEditorEnabled:
-        Services.prefs.getIntPref("pdfjs.annotationEditorMode", 0) !== -1,
-      enableXfa: Services.prefs.getBoolPref("pdfjs.enableXfa", true),
-      openPdfAttachmentsInline: Services.prefs.getBoolPref(
-        "browser.download.open_pdf_attachments_inline",
-        false
-      ),
-    });
-  },
-#endif
-
   libraryVersions: function libraryVersions(done) {
     let data = {};
     let verInfo = Cc["@mozilla.org/security/nssversion;1"].getService(
@@ -1002,37 +976,12 @@ var dataProviders = {
     });
   },
 
-#ifdef MOZ_CONTENT_ANALYSIS
-  contentAnalysis: async function contentAnalysis(done) {
-    const contentAnalysis = Cc["@mozilla.org/contentanalysis;1"].getService(
-      Ci.nsIContentAnalysis
-    );
-    if (!contentAnalysis.isActive) {
-      done({ active: false });
-      return;
-    }
-    let info = await contentAnalysis.getDiagnosticInfo();
-    done({
-      active: true,
-      connected: info.connectedToAgent,
-      agentPath: info.agentPath,
-      failedSignatureVerification: info.failedSignatureVerification,
-      requestCount: info.requestCount,
-    });
-  },
-#endif
-
-  async normandy(done) {
-    if (!AppConstants.MOZ_NORMANDY) {
-      done();
-      return;
-    }
-
+  async nimbus(done) {
     const { ExperimentAPI } = ChromeUtils.importESModule(
       "resource://nimbus/ExperimentAPI.sys.mjs"
     );
 
-    // Get Normandy data in parallel, and sort each group by slug.
+    // Get experiment and rollout data in parallel, sorted by slug.
     const [nimbusExperiments, nimbusRollouts] = await Promise.all(
       [
         ExperimentAPI.manager.store

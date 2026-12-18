@@ -5,9 +5,7 @@
 #include "XMLHttpRequestMainThread.h"
 
 #include <algorithm>
-#ifndef XP_WIN
 #  include <unistd.h>
-#endif
 #include "GeckoProfiler.h"
 #include "MultipartBlobImpl.h"
 #include "XMLHttpRequestUpload.h"
@@ -254,7 +252,7 @@ struct DebugWorkerRefs {
 #  if 1  // Disabling because bug 1855699
 #    define DEBUG_WORKERREFS void()
 #    define DEBUG_WORKERREFS1(x) void()
-#  else
+#else
 
 #    define DEBUG_WORKERREFS \
       DebugWorkerRefs MOZ_UNIQUE_VAR(debugWR__)(*this, __func__)

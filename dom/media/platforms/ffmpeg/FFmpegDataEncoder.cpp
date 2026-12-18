@@ -313,9 +313,6 @@ FFmpegDataEncoder<LIBAV_VER>::ProcessReconfigure(
           // Verified on x264. mediacodecenc forwards bit_rate changes with
           // setParameters.
           bool supported = !strcmp(mCodecContext->codec->name, "libx264");
-#ifdef MOZ_WIDGET_ANDROID
-          supported |= mIsMediaCodec;
-#endif
           if (!supported) {
             return false;
           }
@@ -404,9 +401,6 @@ void FFmpegDataEncoder<LIBAV_VER>::ShutdownInternal() {
 
 Result<AVCodecContext*, MediaResult>
 FFmpegDataEncoder<LIBAV_VER>::AllocateCodecContext(bool aHardware) {
-#ifdef MOZ_WIDGET_ANDROID
-  mIsMediaCodec = aHardware;
-#endif
   AVCodec* codec = nullptr;
   if (aHardware) {
 #ifdef MOZ_USE_HWDECODE

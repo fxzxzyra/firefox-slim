@@ -73,142 +73,123 @@ add_task(async () => {
 });
 
 // Tests that background task profile deletion works.
-add_task(
-  {
-    skip_if: () => !AppConstants.MOZ_BACKGROUNDTASKS,
-  },
-  async () => {
-    let service = getProfileService();
-    let profile = service.createProfile(null, "Test3", "tests");
+add_task(async () => {
+  let service = getProfileService();
+  let profile = service.createProfile(null, "Test3", "tests");
 
-    let testRootFile = PathUtils.join(profile.rootDir.path, "test.txt");
-    await IOUtils.writeUTF8(testRootFile, "hello");
-    let testLocalFile = PathUtils.join(profile.localDir.path, "test.txt");
-    await IOUtils.writeUTF8(testLocalFile, "goodbye");
+  let testRootFile = PathUtils.join(profile.rootDir.path, "test.txt");
+  await IOUtils.writeUTF8(testRootFile, "hello");
+  let testLocalFile = PathUtils.join(profile.localDir.path, "test.txt");
+  await IOUtils.writeUTF8(testLocalFile, "goodbye");
 
-    let exitCode = await runDeletionTask(profile.rootDir, profile.localDir, 0);
+  let exitCode = await runDeletionTask(profile.rootDir, profile.localDir, 0);
 
-    Assert.equal(
-      exitCode,
-      EXIT_CODE.SUCCESS,
-      "Process should have completed successfully"
-    );
-    Assert.ok(
-      !(await IOUtils.exists(profile.rootDir.path)),
-      "Should have deleted the root dir"
-    );
-    Assert.ok(
-      !(await IOUtils.exists(profile.localDir.path)),
-      "Should have deleted the local dir"
-    );
-  }
-);
+  Assert.equal(
+    exitCode,
+    EXIT_CODE.SUCCESS,
+    "Process should have completed successfully"
+  );
+  Assert.ok(
+    !(await IOUtils.exists(profile.rootDir.path)),
+    "Should have deleted the root dir"
+  );
+  Assert.ok(
+    !(await IOUtils.exists(profile.localDir.path)),
+    "Should have deleted the local dir"
+  );
+});
 
 // Tests that the background task cannot delete a locked profile directory.
-add_task(
-  {
-    skip_if: () => !AppConstants.MOZ_BACKGROUNDTASKS,
-  },
-  async () => {
-    let service = getProfileService();
-    let profile = service.createProfile(null, "Test4", "tests");
+add_task(async () => {
+  let service = getProfileService();
+  let profile = service.createProfile(null, "Test4", "tests");
 
-    let testRootFile = PathUtils.join(profile.rootDir.path, "test.txt");
-    await IOUtils.writeUTF8(testRootFile, "hello");
-    let testLocalFile = PathUtils.join(profile.localDir.path, "test.txt");
-    await IOUtils.writeUTF8(testLocalFile, "goodbye");
+  let testRootFile = PathUtils.join(profile.rootDir.path, "test.txt");
+  await IOUtils.writeUTF8(testRootFile, "hello");
+  let testLocalFile = PathUtils.join(profile.localDir.path, "test.txt");
+  await IOUtils.writeUTF8(testLocalFile, "goodbye");
 
-    let lock = profile.lock({});
+  let lock = profile.lock({});
 
-    // With no timeout the task will exit as soon as it fails to obtain the lock.
-    let exitCode = await runDeletionTask(profile.rootDir, profile.localDir, 0);
+  // With no timeout the task will exit as soon as it fails to obtain the lock.
+  let exitCode = await runDeletionTask(profile.rootDir, profile.localDir, 0);
 
-    Assert.equal(
-      exitCode,
-      EXIT_CODE.EXCEPTION,
-      "Process should not have completed successfully"
-    );
-    Assert.ok(
-      await IOUtils.exists(testRootFile),
-      "Should not have deleted the root dir"
-    );
-    Assert.ok(
-      await IOUtils.exists(testLocalFile),
-      "Should not have deleted the local dir"
-    );
+  Assert.equal(
+    exitCode,
+    EXIT_CODE.EXCEPTION,
+    "Process should not have completed successfully"
+  );
+  Assert.ok(
+    await IOUtils.exists(testRootFile),
+    "Should not have deleted the root dir"
+  );
+  Assert.ok(
+    await IOUtils.exists(testLocalFile),
+    "Should not have deleted the local dir"
+  );
 
-    lock.unlock();
+  lock.unlock();
 
-    // But now it can succeed.
-    exitCode = await runDeletionTask(profile.rootDir, profile.localDir, 0);
+  // But now it can succeed.
+  exitCode = await runDeletionTask(profile.rootDir, profile.localDir, 0);
 
-    Assert.equal(
-      exitCode,
-      EXIT_CODE.SUCCESS,
-      "Process should have completed successfully"
-    );
-    Assert.ok(
-      !(await IOUtils.exists(profile.rootDir.path)),
-      "Should have deleted the root dir"
-    );
-    Assert.ok(
-      !(await IOUtils.exists(profile.localDir.path)),
-      "Should have deleted the local dir"
-    );
-  }
-);
+  Assert.equal(
+    exitCode,
+    EXIT_CODE.SUCCESS,
+    "Process should have completed successfully"
+  );
+  Assert.ok(
+    !(await IOUtils.exists(profile.rootDir.path)),
+    "Should have deleted the root dir"
+  );
+  Assert.ok(
+    !(await IOUtils.exists(profile.localDir.path)),
+    "Should have deleted the local dir"
+  );
+});
 
 // Tests that the background task can wait for the profile lock.
-add_task(
-  {
-    skip_if: () => !AppConstants.MOZ_BACKGROUNDTASKS,
-  },
-  async () => {
-    let service = getProfileService();
-    let profile = service.createProfile(null, "Test5", "tests");
+add_task(async () => {
+  let service = getProfileService();
+  let profile = service.createProfile(null, "Test5", "tests");
 
-    let testRootFile = PathUtils.join(profile.rootDir.path, "test.txt");
-    await IOUtils.writeUTF8(testRootFile, "hello");
-    let testLocalFile = PathUtils.join(profile.localDir.path, "test.txt");
-    await IOUtils.writeUTF8(testLocalFile, "goodbye");
+  let testRootFile = PathUtils.join(profile.rootDir.path, "test.txt");
+  await IOUtils.writeUTF8(testRootFile, "hello");
+  let testLocalFile = PathUtils.join(profile.localDir.path, "test.txt");
+  await IOUtils.writeUTF8(testLocalFile, "goodbye");
 
-    let lock = profile.lock({});
+  let lock = profile.lock({});
 
-    let deletionPromise = runDeletionTask(
-      profile.rootDir,
-      profile.localDir,
-      20
-    );
+  let deletionPromise = runDeletionTask(profile.rootDir, profile.localDir, 20);
 
-    // Wait a few seconds to allow the background task to start running. Allow
-    // longer for debug builds.
-    await wait(AppConstants.DEBUG ? 4000 : 1000);
+  // Wait a few seconds to allow the background task to start running. Allow
+  // longer for debug builds.
+  await wait(AppConstants.DEBUG ? 4000 : 1000);
 
-    Assert.ok(
-      await IOUtils.exists(testRootFile),
-      "Should not have deleted the root dir"
-    );
-    Assert.ok(
-      await IOUtils.exists(testLocalFile),
-      "Should not have deleted the local dir"
-    );
+  Assert.ok(
+    await IOUtils.exists(testRootFile),
+    "Should not have deleted the root dir"
+  );
+  Assert.ok(
+    await IOUtils.exists(testLocalFile),
+    "Should not have deleted the local dir"
+  );
 
-    // Now unlock and the deletion should complete.
-    lock.unlock();
-    let exitCode = await deletionPromise;
+  // Now unlock and the deletion should complete.
+  lock.unlock();
+  let exitCode = await deletionPromise;
 
-    Assert.equal(
-      exitCode,
-      EXIT_CODE.SUCCESS,
-      "Process should have completed successfully"
-    );
-    Assert.ok(
-      !(await IOUtils.exists(profile.rootDir.path)),
-      "Should have deleted the root dir"
-    );
-    Assert.ok(
-      !(await IOUtils.exists(profile.localDir.path)),
-      "Should have deleted the local dir"
-    );
-  }
-);
+  Assert.equal(
+    exitCode,
+    EXIT_CODE.SUCCESS,
+    "Process should have completed successfully"
+  );
+  Assert.ok(
+    !(await IOUtils.exists(profile.rootDir.path)),
+    "Should have deleted the root dir"
+  );
+  Assert.ok(
+    !(await IOUtils.exists(profile.localDir.path)),
+    "Should have deleted the local dir"
+  );
+});

@@ -8,16 +8,8 @@ include ProfilerTypes;
 include protocol PGMPContent;
 include protocol PGMPTimer;
 include protocol PGMPStorage;
-#ifdef MOZ_WIDGET_ANDROID
-include protocol PProcInfo;
-#endif
 include protocol PProfiler;
 
-#if defined(XP_WIN)
-[MoveOnly] using mozilla::UntrustedModulesData from "mozilla/UntrustedModulesData.h";
-[MoveOnly] using mozilla::ModuleIdentifiers from "mozilla/UntrustedModulesData.h";
-[MoveOnly] using mozilla::ModulesMapResult from "mozilla/UntrustedModulesData.h";
-#endif
 
 include "mozilla/ipc/ByteBufUtils.h";
 include "GMPParent.h";
@@ -44,10 +36,6 @@ parent:
   // https://firefox-source-docs.mozilla.org/toolkit/components/glean/dev/ipc.html
   async FOGData(ByteBuf buf);
 
-#if defined(XP_WIN)
-  async GetModulesTrust(ModuleIdentifiers aModIdents, bool aRunAtNormalPriority)
-      returns (ModulesMapResult? modMapResult);
-#endif  // defined(XP_WIN)
 
 child:
   async CrashPluginNow();
@@ -57,9 +45,6 @@ child:
   async CloseActive();
   async InitGMPContentChild(Endpoint<PGMPContentChild> endpoint);
   async InitProfiler(Endpoint<PProfilerChild> endpoint);
-#ifdef MOZ_WIDGET_ANDROID
-  async InitProcInfo(Endpoint<PProcInfoChild> endpoint);
-#endif
   async PreferenceUpdate(Pref pref);
 
   // Tells the GMP process to flush any pending telemetry.
@@ -67,19 +52,6 @@ child:
   // https://firefox-source-docs.mozilla.org/toolkit/components/glean/dev/ipc.html
   async FlushFOGData() returns (ByteBuf buf);
 
-#if defined(XP_WIN)
-  async InitDllServices(bool canRecordReleaseTelemetry,
-                        bool aIsReadyForBackgroundProcessing);
-
-  async GetUntrustedModulesData() returns (UntrustedModulesData? data);
-
-  /**
-  * This method is used to notify a child process to start
-  * processing module loading events in UntrustedModulesProcessor.
-  * This should be called when the parent process has gone idle.
-  */
-  async UnblockUntrustedModulesThread();
-#endif  // defined(XP_WIN)
 
   // Test-only method.
   // Asks the GMP process to trigger test-only instrumentation.

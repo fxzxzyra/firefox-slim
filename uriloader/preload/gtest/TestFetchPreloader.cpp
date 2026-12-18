@@ -95,12 +95,6 @@ NS_IMETHODIMP FakeChannel::GetLoadFlags(nsLoadFlags* aLoadFlags) {
 NS_IMETHODIMP FakeChannel::SetLoadFlags(nsLoadFlags aLoadFlags) {
   return NS_OK;
 }
-NS_IMETHODIMP FakeChannel::GetTRRMode(nsIRequest::TRRMode* aTRRMode) {
-  return NS_ERROR_NOT_IMPLEMENTED;
-}
-NS_IMETHODIMP FakeChannel::SetTRRMode(nsIRequest::TRRMode aTRRMode) {
-  return NS_ERROR_NOT_IMPLEMENTED;
-}
 NS_IMETHODIMP FakeChannel::GetLoadGroup(nsILoadGroup** aLoadGroup) {
   return NS_OK;
 }

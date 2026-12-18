@@ -18,6 +18,3 @@ OBJDIR_PP_FILES["dist/bin/moz-src"].browser.components.sharing += [
     "SharePageAction.sys.mjs",
     "SharingUtils.sys.mjs",
 ]
-
-if CONFIG["MOZ_FXA"]:
-    MOZ_SRC_FILES += ["ContentSharingUtils.sys.mjs"]

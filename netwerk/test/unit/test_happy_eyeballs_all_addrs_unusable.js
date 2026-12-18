@@ -48,7 +48,7 @@ add_setup(async function () {
     override.clearOverrides();
     Services.prefs.clearUserPref("network.http.happy_eyeballs_enabled");
     Services.prefs.clearUserPref("network.http.speculative-parallel-limit");
-    Services.dns.clearCache(true);
+    Services.dns.clearCache();
     await new Promise(resolve => server.stop(resolve));
   });
 });
@@ -75,7 +75,7 @@ function asyncResolveARecord() {
       HOST,
       Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
       A_RECORD_FLAGS,
-      null,
+      -1,
       {
         onLookupComplete(request, record, status) {
           if (!Components.isSuccessCode(status)) {

@@ -26,18 +26,11 @@
 #include "nsISupports.h"
 #include "prlink.h"
 
-#ifdef MOZ_WIDGET_ANDROID
-#  include "AndroidBuild.h"
-#  include "mozilla/ProfilerLabels.h"
-#endif
-
 #if defined(MOZ_X11)
 #  define EGL_DEFAULT_DISPLAY ((EGLNativeDisplayType)mozilla::DefaultXDisplay())
 #else
 #  define EGL_DEFAULT_DISPLAY ((EGLNativeDisplayType)0)
 #endif
-
-struct ID3D11Device;
 
 extern "C" {
 struct AHardwareBuffer;
@@ -56,8 +49,6 @@ class DataSourceSurface;
 namespace gl {
 
 class SymbolLoader;
-
-PRLibrary* LoadApitraceLibrary();
 
 void BeforeEGLCall(const char* funcName);
 void AfterEGLCall(const char* funcName);
@@ -163,18 +154,8 @@ class GLLibraryEGL final {
   std::unordered_map<EGLDisplay, std::weak_ptr<EglDisplay>> mActiveDisplays;
 
  public:
-  // Return the default implementation, which may be bundled ANGLE.
-  // On Android, fall back to system EGL/GLES if ANGLE initialization fails.
+  // Return the system EGL implementation.
   static RefPtr<GLLibraryEGL> Get(nsACString* const out_failureId);
-#ifdef MOZ_WIDGET_ANDROID
-  // Return system EGL/GLES regardless of the default
-  // implementation.
-  static RefPtr<GLLibraryEGL> GetNative(nsACString* const out_failureId);
-  // Initialize the default library if necessary and report whether it is
-  // recognized as ANGLE. Does not create a display or a GLContext, and does
-  // not guarantee that their creation will succeed.
-  static bool IsANGLEAvailable();
-#endif
   static void Shutdown();
 
  private:
@@ -182,13 +163,9 @@ class GLLibraryEGL final {
 
   static StaticMutex sMutex;
   static StaticRefPtr<GLLibraryEGL> sInstance MOZ_GUARDED_BY(sMutex);
-  static StaticRefPtr<GLLibraryEGL> sNativeInstance MOZ_GUARDED_BY(sMutex);
 
-  enum class LibraryType { Default, Native, ANGLE };
-  static RefPtr<GLLibraryEGL> GetImpl(LibraryType,
-                                      nsACString* const out_failureId);
-  bool Init(LibraryType, nsACString* const out_failureId);
-  void InitLibExtensions(LibraryType);
+  bool Init(nsACString* const out_failureId);
+  void InitLibExtensions();
 
   std::shared_ptr<EglDisplay> CreateDisplayLocked(
       const EGLCreateDisplayFlags& aFlags, nsACString* const out_failureId,
@@ -199,13 +176,6 @@ class GLLibraryEGL final {
 
   std::shared_ptr<EglDisplay> CreateDisplay(const EGLCreateDisplayFlags& aFlags,
                                             nsACString* const out_failureId);
-  std::shared_ptr<EglDisplay> CreateDisplay(ID3D11Device*);
-  std::shared_ptr<EglDisplay> CreateDisplayForMetalDevice(
-      uint64_t aMetalDeviceRegistryID);
-#ifdef MOZ_WIDGET_ANDROID
-  std::shared_ptr<EglDisplay> CreateDisplayForWebRenderAndroidGLES(
-      nsACString* const out_failureId);
-#endif
   std::shared_ptr<EglDisplay> DefaultDisplay(nsACString* const out_failureId);
 
   bool IsExtensionSupported(EGLLibExtension aKnownExtension) const {
@@ -224,11 +194,7 @@ class GLLibraryEGL final {
   // -
   // PFN wrappers
 
-#ifdef MOZ_WIDGET_ANDROID
-#  define PROFILE_CALL AUTO_PROFILER_LABEL(__func__, GRAPHICS);
-#else
-#  define PROFILE_CALL
-#endif
+#define PROFILE_CALL
 
 #ifndef MOZ_FUNCTION_NAME
 #  ifdef __GNUC__

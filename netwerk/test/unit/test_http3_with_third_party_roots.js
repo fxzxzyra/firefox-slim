@@ -31,16 +31,17 @@ function channelOpenPromise(chan, flags) {
 
 let h2Port;
 let h3Port;
-let trrServer;
+let nativeDNS;
 
 add_setup(async function setup() {
   await http3_setup_tests("h3", true);
+  nativeDNS = await setupNativeDNS();
   Services.prefs.setBoolPref(
     "network.http.http3.disable_when_third_party_roots_found",
     true
   );
 
-  registerCleanupFunction(async () => {
+  registerCleanupFunction(() => {
     http3_clear_prefs();
 
     Services.prefs.clearUserPref(
@@ -51,9 +52,7 @@ add_setup(async function setup() {
     );
     Services.obs.notifyObservers(null, "network:reset_third_party_roots_check");
 
-    if (trrServer) {
-      await trrServer.stop();
-    }
+    Services.prefs.clearUserPref("network.dns.port_prefixed_qname_https_rr");
   });
 
   h2Port = Services.env.get("MOZHTTP2_PORT");
@@ -97,53 +96,31 @@ add_task(async function test_http3_with_no_third_party_roots() {
   await do_test("foo.example.com", "h3");
 });
 
-async function setup_trr_server() {
+async function setup_https_records() {
   http3_clear_prefs();
 
   Services.prefs.setBoolPref("network.dns.port_prefixed_qname_https_rr", false);
-  trr_test_setup();
 
-  trrServer = new TRRServer();
-  await trrServer.start();
-
-  Services.prefs.setIntPref("network.trr.mode", 3);
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${trrServer.port()}/dns-query`
-  );
-
-  await trrServer.registerDoHAnswers("alt1.example.com", "HTTPS", {
-    answers: [
-      {
+  await nativeDNS.addHTTPSRecords("alt1.example.com", [
+    {
+      name: "alt1.example.com",
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: {
+        priority: 1,
         name: "alt1.example.com",
-        ttl: 55,
-        type: "HTTPS",
-        flush: false,
-        data: {
-          priority: 1,
-          name: "alt1.example.com",
-          values: [
-            { key: "alpn", value: "h3" },
-            { key: "port", value: h3Port },
-          ],
-        },
+        values: [
+          { key: "alpn", value: "h3" },
+          { key: "port", value: h3Port },
+        ],
       },
-    ],
-  });
+    },
+  ]);
 
-  await trrServer.registerDoHAnswers("alt1.example.com", "A", {
-    answers: [
-      {
-        name: "alt1.example.com",
-        ttl: 55,
-        type: "A",
-        flush: false,
-        data: "127.0.0.1",
-      },
-    ],
-  });
+  nativeDNS.override.addIPOverride("alt1.example.com", "127.0.0.1");
 
-  let { inStatus } = await new TRRDNSListener("alt1.example.com", {
+  let { inStatus } = await new DNSLookup("alt1.example.com", {
     type: Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
   });
   Assert.ok(Components.isSuccessCode(inStatus), `${inStatus} should work`);
@@ -152,7 +129,7 @@ async function setup_trr_server() {
 // Similar to the previous test, but the difference is that we test this with
 // HTTPS RR.
 add_task(async function test_http3_with_third_party_roots_1() {
-  await setup_trr_server();
+  await setup_https_records();
 
   Services.prefs.setBoolPref(
     "network.http.http3.has_third_party_roots_found_in_automation",

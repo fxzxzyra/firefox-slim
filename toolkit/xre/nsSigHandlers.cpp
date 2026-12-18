@@ -9,7 +9,6 @@
 
 #include "nsSigHandlers.h"
 
-#ifdef XP_UNIX
 
 #  include <signal.h>
 #  include <stdio.h>
@@ -21,26 +20,20 @@
 #  include "nsXULAppAPI.h"
 #  include "nsCharSeparatedTokenizer.h"
 
-#  if defined(LINUX)
 #    include <sys/time.h>
 #    include <sys/resource.h>
 #    include <unistd.h>
 #    include <stdlib.h>  // atoi
 #    include <sys/prctl.h>
-#    ifndef ANDROID  // no Android impl
 #      include <ucontext.h>
-#    endif
-#  endif
 
 #  if defined(SOLARIS)
 #    include <sys/resource.h>
 #    include <ucontext.h>
 #  endif
 
-#  ifdef MOZ_WIDGET_GTK
 #    include <dlfcn.h>
 #    include "WidgetUtilsGtk.h"
-#  endif
 
 #  ifdef MOZ_WAYLAND
 #    include "wayland-proxy.h"
@@ -121,12 +114,9 @@ MOZ_NEVER_INLINE void child_ah_crap_handler(int signum) {
 
 #  endif  // CRAWL_STACK_ON_SIGSEGV
 
-#  ifdef MOZ_WIDGET_GTK
 // Need this include for version test below.
 #    include <glib.h>
-#  endif
 
-#  if defined(MOZ_WIDGET_GTK)
 
 #    if GLIB_MAJOR_VERSION == 2 && GLIB_MINOR_VERSION < 50
 // These types are only available in glib 2.50+
@@ -221,7 +211,7 @@ static void HandleGLibMessage(GLogLevelFlags aLogLevel,
         "(%s) %s Proxy: %s",
         mozilla::widget::GetDesktopEnvironmentIdentifier().get(), reason.get(),
         WaylandProxy::GetState());
-#    else
+#else
     MOZ_CRASH_UNSAFE_PRINTF(
         "(%s) %s", mozilla::widget::GetDesktopEnvironmentIdentifier().get(),
         reason.get());
@@ -272,7 +262,6 @@ GLogWriterOutput glib_log_writer_func(GLogLevelFlags flags,
   return sLogWriterDefault(flags, fields, n_fields, user_data);
 }
 
-#  endif
 
 #  ifdef SA_SIGINFO
 static void fpehandler(int signum, siginfo_t* si, void* context) {
@@ -283,25 +272,6 @@ static void fpehandler(int signum, siginfo_t* si, void* context) {
                   __LINE__);
   }
 
-#    ifdef XP_MACOSX
-#      if defined(__i386__) || defined(__amd64__)
-  ucontext_t* uc = (ucontext_t*)context;
-
-  _STRUCT_FP_CONTROL* ctrl = &uc->uc_mcontext->__fs.__fpu_fcw;
-  ctrl->__invalid = ctrl->__denorm = ctrl->__zdiv = ctrl->__ovrfl =
-      ctrl->__undfl = ctrl->__precis = 1;
-
-  _STRUCT_FP_STATUS* status = &uc->uc_mcontext->__fs.__fpu_fsw;
-  status->__invalid = status->__denorm = status->__zdiv = status->__ovrfl =
-      status->__undfl = status->__precis = status->__stkflt =
-          status->__errsumm = 0;
-
-  uint32_t* mxcsr = &uc->uc_mcontext->__fs.__fpu_mxcsr;
-  *mxcsr |= SSE_EXCEPTION_MASK; /* disable all SSE exceptions */
-  *mxcsr &= ~SSE_STATUS_FLAGS;  /* clear all pending SSE exceptions */
-#      endif
-#    endif
-#    if defined(LINUX) && !defined(ANDROID)
 
 #      if defined(__i386__)
   ucontext_t* uc = (ucontext_t*)context;
@@ -328,7 +298,6 @@ static void fpehandler(int signum, siginfo_t* si, void* context) {
   *mxcsr |= SSE_EXCEPTION_MASK; /* disable all SSE exceptions */
   *mxcsr &= ~SSE_STATUS_FLAGS;  /* clear all pending SSE exceptions */
 #      endif
-#    endif
 #    ifdef SOLARIS
   ucontext_t* uc = (ucontext_t*)context;
 
@@ -418,7 +387,6 @@ void InstallSignalHandlers(const char* aProgname) {
   }
 #  endif
 
-#  ifdef MOZ_WIDGET_GTK
   // Override the default glib logging function to intercept some crashes that
   // are uninterceptable otherwise. Also, when XPCOM_DEBUG_BREAK is set, we can
   // also get stacks for them, so we get stacks for it too.
@@ -434,79 +402,4 @@ void InstallSignalHandlers(const char* aProgname) {
   } else {
     orig_log_func = g_log_set_default_handler(glib_log_func, nullptr);
   }
-#  endif
 }
-
-#elif XP_WIN
-
-#  include <windows.h>
-
-#  ifdef _M_IX86
-/*
- * WinNT.h prior to SDK7 does not expose the structure of the ExtendedRegisters
- * for ia86. We known that MxCsr is at offset 0x18 and is a DWORD.
- */
-#    define MXCSR(ctx) (*(DWORD*)(((BYTE*)(ctx)->ExtendedRegisters) + 0x18))
-#  endif
-
-#  ifdef _M_X64
-#    define MXCSR(ctx) (ctx)->MxCsr
-#  endif
-
-#  if defined(_M_IX86) || defined(_M_X64)
-
-#    ifdef _M_X64
-#      define X87CW(ctx) (ctx)->FltSave.ControlWord
-#      define X87SW(ctx) (ctx)->FltSave.StatusWord
-#    else
-#      define X87CW(ctx) (ctx)->FloatSave.ControlWord
-#      define X87SW(ctx) (ctx)->FloatSave.StatusWord
-#    endif
-
-static LPTOP_LEVEL_EXCEPTION_FILTER gFPEPreviousFilter;
-
-LONG __stdcall FpeHandler(PEXCEPTION_POINTERS pe) {
-  PEXCEPTION_RECORD e = (PEXCEPTION_RECORD)pe->ExceptionRecord;
-  CONTEXT* c = (CONTEXT*)pe->ContextRecord;
-
-  switch (e->ExceptionCode) {
-    case STATUS_FLOAT_DENORMAL_OPERAND:
-    case STATUS_FLOAT_DIVIDE_BY_ZERO:
-    case STATUS_FLOAT_INEXACT_RESULT:
-    case STATUS_FLOAT_INVALID_OPERATION:
-    case STATUS_FLOAT_OVERFLOW:
-    case STATUS_FLOAT_STACK_CHECK:
-    case STATUS_FLOAT_UNDERFLOW:
-    case STATUS_FLOAT_MULTIPLE_FAULTS:
-    case STATUS_FLOAT_MULTIPLE_TRAPS:
-      X87CW(c) |= FPU_EXCEPTION_MASK; /* disable all FPU exceptions */
-      X87SW(c) &= ~FPU_STATUS_FLAGS;  /* clear all pending FPU exceptions */
-#    ifdef _M_IX86
-      if (c->ContextFlags & CONTEXT_EXTENDED_REGISTERS) {
-#    endif
-        MXCSR(c) |= SSE_EXCEPTION_MASK; /* disable all SSE exceptions */
-        MXCSR(c) &= ~SSE_STATUS_FLAGS;  /* clear all pending SSE exceptions */
-#    ifdef _M_IX86
-      }
-#    endif
-      return EXCEPTION_CONTINUE_EXECUTION;
-  }
-  LONG action = EXCEPTION_CONTINUE_SEARCH;
-  if (gFPEPreviousFilter) action = gFPEPreviousFilter(pe);
-
-  return action;
-}
-
-void InstallSignalHandlers(const char* aProgname) {
-  gFPEPreviousFilter = SetUnhandledExceptionFilter(FpeHandler);
-}
-
-#  else
-
-void InstallSignalHandlers(const char* aProgname) {}
-
-#  endif
-
-#else
-#  error No signal handling implementation for this platform.
-#endif

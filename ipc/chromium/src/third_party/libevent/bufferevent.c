@@ -42,9 +42,6 @@
 #include <stdarg.h>
 #endif
 
-#ifdef _WIN32
-#include <winsock2.h>
-#endif
 
 #include "event2/util.h"
 #include "event2/buffer.h"
@@ -684,23 +681,6 @@ bufferevent_incref_and_lock_(struct bufferevent *bufev)
 	++bufev_private->refcnt;
 }
 
-#if 0
-static void
-bufferevent_transfer_lock_ownership_(struct bufferevent *donor,
-    struct bufferevent *recipient)
-{
-	struct bufferevent_private *d = BEV_UPCAST(donor);
-	struct bufferevent_private *r = BEV_UPCAST(recipient);
-	if (d->lock != r->lock)
-		return;
-	if (r->own_lock)
-		return;
-	if (d->own_lock) {
-		d->own_lock = 0;
-		r->own_lock = 1;
-	}
-}
-#endif
 
 int
 bufferevent_decref_and_unlock_(struct bufferevent *bufev)

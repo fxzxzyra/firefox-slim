@@ -28,10 +28,12 @@ mozilla::StaticMutex sMutex MOZ_ANNOTATED;
   MOZ_LOG(gGetAddrInfoLog, LogLevel::Debug, ("[DNS]: " msg, ##__VA_ARGS__))
 
 nsresult ResolveHTTPSRecordImpl(const nsACString& aHost,
+                                const Maybe<nsCString>& aOriginHost,
                                 nsIDNSService::DNSFlags aFlags,
                                 TypeRecordResultType& aResult, uint32_t& aTTL,
                                 HTTPSAliasTarget& aAlias) {
   DNSPacket packet;
+  packet.SetOriginHost(aOriginHost);
   nsAutoCString host(aHost);
   nsAutoCString cname;
   nsresult rv;

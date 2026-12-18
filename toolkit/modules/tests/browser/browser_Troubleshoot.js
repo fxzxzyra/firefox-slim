@@ -752,32 +752,6 @@ const SNAPSHOT_SCHEMA = {
         },
       },
     },
-    pdfjs: {
-      required: true,
-      type: "object",
-      properties: {
-        version: {
-          required: true,
-          type: "string",
-        },
-        enabled: {
-          required: true,
-          type: "boolean",
-        },
-        annotationEditorEnabled: {
-          required: true,
-          type: "boolean",
-        },
-        enableXfa: {
-          required: true,
-          type: "boolean",
-        },
-        openPdfAttachmentsInline: {
-          required: true,
-          type: "boolean",
-        },
-      },
-    },
     libraryVersions: {
       required: true,
       type: "object",
@@ -1027,9 +1001,9 @@ const SNAPSHOT_SCHEMA = {
         },
       },
     },
-    normandy: {
+    nimbus: {
       type: "object",
-      required: AppConstants.MOZ_NORMANDY,
+      required: true,
       properties: {
         nimbusExperiments: {
           type: "array",

@@ -184,7 +184,7 @@ add_test(function test_categoryBackgroundTaskRegistration()
     ["Cat1RegisteredComponent", "@unit.test.com/cat1-registered-component;1"],
     ["Cat1BackgroundTaskNotRegisteredComponent", "@unit.test.com/cat1-backgroundtask-notregistered-component;1"],
   ];
-  if (!AppConstants.MOZ_BACKGROUNDTASKS) {
+  {
     expectedEntriesList.push(...[
       ["Cat1BackgroundTaskRegisteredComponent", "@unit.test.com/cat1-backgroundtask-registered-component;1"],
       ["Cat1BackgroundTaskAlwaysRegisteredComponent", "@unit.test.com/cat1-backgroundtask-alwaysregistered-component;1"],

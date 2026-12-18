@@ -37,7 +37,6 @@ registerCleanupFunction(async () => {
   Services.prefs.clearUserPref("network.captive-portal-service.testMode");
   Services.prefs.clearUserPref("network.connectivity-service.IPv4.url");
   Services.prefs.clearUserPref("network.connectivity-service.IPv6.url");
-  Services.prefs.clearUserPref("network.connectivity-service.nat64-check");
   await new Promise(resolve => httpserver.stop(resolve));
   await new Promise(resolve => httpserverv6.stop(resolve));
 });
@@ -51,7 +50,6 @@ add_task(async function test_idle_startup_only_checks_once() {
     true
   );
   Services.prefs.setBoolPref("network.captive-portal-service.testMode", true);
-  Services.prefs.setBoolPref("network.connectivity-service.nat64-check", false);
 
   httpserver = new HttpServer();
   httpserver.registerPathHandler("/content", contentHandler);

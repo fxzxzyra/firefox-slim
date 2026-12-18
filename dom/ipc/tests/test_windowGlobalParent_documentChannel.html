@@ -18,12 +18,10 @@
 <iframe name="same-site-xfo" src="/document-builder.sjs?html=same-site-xfo&headers=X-Frame-Options:DENY"></iframe>
 <iframe name="cross-site-xfo" src="https://example.com/document-builder.sjs?html=same-site-xfo&headers=X-Frame-Options:DENY"></iframe>
 <iframe name="data" src="data:text/html,data"></iframe>
-<iframe name="pdf" src="file_pdf.pdf"></iframe>
 <iframe name="same-site-sandbox" src="/document-builder.sjs?html=same-site-sandbox" sandbox></iframe>
 <iframe name="cross-site-sandbox" src="https://example.com/document-builder.sjs?html=same-site-sandbox" sandbox></iframe>
 <object name="object-same-site" data="/document-builder.sjs?html=object-same-site">same-site fallback</object>
 <object name="object-cross-site" data="https://example.com/document-builder.sjs?html=object-same-site">cross-site fallback</object>
-<object name="object-pdf" data="file_pdf.pdf">pdf fallback</object>
 
 <script>
 add_task(async function() {
@@ -177,18 +175,6 @@ add_task(async function() {
       originalURI: "javascript:'javascript'",
       origin: expectedOrigin,
     },
-  });
-
-  // The response principal of the response channel for PDFs is overridden
-  // within content, as the actual response document is rendered with the
-  // PDF.js stream converter.
-  noteDifference(["pdf", "document", "origin"], {
-    parent: expectedOrigin,
-    child: "resource://pdf.js",
-  });
-  noteDifference(["object-pdf", "document", "origin"], {
-    parent: expectedOrigin,
-    child: "resource://pdf.js",
   });
 
   // Data URIs have a null principal which varies between calls to

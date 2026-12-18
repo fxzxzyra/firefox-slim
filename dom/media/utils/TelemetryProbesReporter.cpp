@@ -16,7 +16,6 @@
 #include "mozilla/Telemetry.h"
 #include "mozilla/glean/DomMediaEmeMetrics.h"
 #include "mozilla/glean/DomMediaMetrics.h"
-#include "mozilla/glean/DomMediaPlatformsWmfMetrics.h"
 #include "nsThreadUtils.h"
 
 namespace mozilla {
@@ -260,28 +259,17 @@ void TelemetryProbesReporter::OnFirstFrameLoaded(
   DetermineResolutionForTelemetry(aInfo, resolution);
 
   const bool isMSE = aFlags.contains(FirstFrameLoadedFlag::IsMSE);
-  const bool isExternalEngineStateMachine =
-      aFlags.contains(FirstFrameLoadedFlag::IsExternalEngineStateMachine);
 
   glean::media_playback::FirstFrameLoadedExtra extraData;
   extraData.firstFrameLoadedTime = Some(aLoadedFirstFrameTime);
   extraData.metadataLoadedTime = Some(aLoadedMetadataTime);
   extraData.totalWaitingDataTime = Some(aTotalWaitingDataTime);
   extraData.bufferingTime = Some(aTotalBufferingTime);
-  if (!isMSE && !isExternalEngineStateMachine) {
+  if (!isMSE) {
     extraData.playbackType = Some("Non-MSE playback"_ns);
-  } else if (isMSE && !isExternalEngineStateMachine) {
+  } else {
     extraData.playbackType = !mOwner->IsEncrypted() ? Some("MSE playback"_ns)
                                                     : Some("EME playback"_ns);
-  } else if (!isMSE && isExternalEngineStateMachine) {
-    extraData.playbackType = Some("Non-MSE media-engine playback"_ns);
-  } else if (isMSE && isExternalEngineStateMachine) {
-    extraData.playbackType = !mOwner->IsEncrypted()
-                                 ? Some("MSE media-engine playback"_ns)
-                                 : Some("EME media-engine playback"_ns);
-  } else {
-    extraData.playbackType = Some("ERROR TYPE"_ns);
-    MOZ_ASSERT(false, "Unexpected playback type!");
   }
   extraData.videoCodec = Some(aInfo.mVideo.mMimeType);
   extraData.resolution = Some(resolution);
@@ -290,12 +278,6 @@ void TelemetryProbesReporter::OnFirstFrameLoaded(
   }
   extraData.isHardwareDecoding =
       Some(aFlags.contains(FirstFrameLoadedFlag::IsHardwareDecoding));
-
-#ifdef MOZ_WIDGET_ANDROID
-  if (aFlags.contains(FirstFrameLoadedFlag::IsHLS)) {
-    extraData.hlsDecoder = Some(true);
-  }
-#endif
 
   extraData.decoderName = Some(aVideoDecoderName);
   extraData.isHdr = Some(static_cast<bool>(
@@ -498,86 +480,10 @@ void TelemetryProbesReporter::ReportResultForVideo() {
       hiddenPercentage, key.get());
 
   ReportResultForVideoFrameStatistics(totalVideoPlayTimeS, key);
-#ifdef MOZ_WMF_CDM
-  if (mOwner->IsUsingWMFCDM()) {
-    ReportResultForMFCDMPlaybackIfNeeded(totalVideoPlayTimeS, key);
-  }
-#endif
   if (keySystem) {
     ReportPlaytimeForKeySystem(*keySystem, totalVideoPlayTimeS,
                                info.mVideo.mMimeType, key);
   }
-}
-
-#ifdef MOZ_WMF_CDM
-void TelemetryProbesReporter::ReportResultForMFCDMPlaybackIfNeeded(
-    double aTotalPlayTimeS, const nsCString& aResolution) {
-  const auto keySystem = mOwner->GetKeySystem();
-  if (!keySystem) {
-    NS_WARNING("Can not find key system to report telemetry for MFCDM!!");
-    ClearSessionErrorState();
-    return;
-  }
-  glean::mfcdm::EmePlaybackExtra extraData;
-  extraData.keySystem = Some(NS_ConvertUTF16toUTF8(*keySystem));
-  extraData.videoCodec = Some(mOwner->GetMediaInfo().mVideo.mMimeType);
-  extraData.resolution = Some(aResolution);
-  extraData.playedTime = Some(aTotalPlayTimeS);
-  extraData.endedInError = Some(mEndedInError);
-  if (mLastPlatformError) {
-    extraData.lastPlatformError = mLastPlatformError;
-  }
-
-  Maybe<uint64_t> renderedFrames;
-  Maybe<uint64_t> droppedFrames;
-  if (auto* stats = mOwner->GetFrameStatistics()) {
-    renderedFrames = Some(stats->GetPresentedFrames());
-    droppedFrames = Some(stats->GetDroppedFrames());
-    extraData.renderedFrames = Some(*renderedFrames);
-    extraData.droppedFrames = Some(*droppedFrames);
-  }
-  if (MOZ_LOG_TEST(gTelemetryProbesReporterLog, LogLevel::Debug)) {
-    nsPrintfCString logMessage{
-        "MFCDM EME_Playback event, keySystem=%s, videoCodec=%s, resolution=%s, "
-        "playedTime=%lf",
-        NS_ConvertUTF16toUTF8(*keySystem).get(),
-        mOwner->GetMediaInfo().mVideo.mMimeType.get(), aResolution.get(),
-        aTotalPlayTimeS};
-    if (renderedFrames) {
-      logMessage.AppendPrintf(", renderedFrames=%" PRIu64, *renderedFrames);
-    }
-    if (droppedFrames) {
-      logMessage.AppendPrintf(", droppedFrames=%" PRIu64, *droppedFrames);
-    }
-    LOG("{}", logMessage.get());
-  }
-  glean::mfcdm::eme_playback.Record(Some(extraData));
-
-  ClearSessionErrorState();
-}
-#endif
-
-void TelemetryProbesReporter::ClearSessionErrorState() {
-  AssertOnMainThreadAndNotShutdown();
-  mLastPlatformError = Nothing();
-  mEndedInError = false;
-}
-
-void TelemetryProbesReporter::OnDecodeError(const MediaResult& aError) {
-  AssertOnMainThreadAndNotShutdown();
-  if (!IsSessionEndingError(aError.Code())) {
-    return;
-  }
-  mEndedInError = true;
-  if (auto platformError = aError.GetPlatformErrorCode()) {
-    mLastPlatformError = platformError;
-  }
-}
-
-/* static */
-bool TelemetryProbesReporter::IsSessionEndingError(nsresult aError) {
-  return aError != NS_ERROR_DOM_MEDIA_WAITING_FOR_DATA &&
-         aError != NS_ERROR_DOM_MEDIA_CANCELED;
 }
 
 void TelemetryProbesReporter::ReportPlaytimeForKeySystem(

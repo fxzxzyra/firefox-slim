@@ -8,7 +8,7 @@ var { setTimeout } = ChromeUtils.importESModule(
   "resource://gre/modules/Timer.sys.mjs"
 );
 
-let trrServer;
+let nativeDNS;
 let h3Port;
 let h3EchConfig;
 
@@ -16,17 +16,12 @@ const certOverrideService = Cc[
   "@mozilla.org/security/certoverride;1"
 ].getService(Ci.nsICertOverrideService);
 
-function checkSecurityInfo(chan, expectPrivateDNS, expectAcceptedECH) {
+function checkSecurityInfo(chan, expectAcceptedECH) {
   let securityInfo = chan.securityInfo;
   Assert.equal(
     securityInfo.isAcceptedEch,
     expectAcceptedECH,
     "ECH Status == Expected Status"
-  );
-  Assert.equal(
-    securityInfo.usedPrivateDNS,
-    expectPrivateDNS,
-    "Private DNS Status == Expected Status"
   );
 }
 
@@ -38,16 +33,15 @@ add_setup(async function setup() {
     true
   );
 
-  trrServer = new TRRServer();
-  await trrServer.start();
-  trr_test_setup();
+  nativeDNS = await setupNativeDNS();
+  nativeDNS.override.addIPOverride("ech-private.example.com", "127.0.0.1");
+  nativeDNS.override.addIPOverride("public.example.com", "127.0.0.1");
 
   Services.prefs.setBoolPref("network.dns.upgrade_with_https_rr", true);
   Services.prefs.setBoolPref("network.dns.use_https_rr_as_altsvc", true);
   Services.prefs.setBoolPref("network.dns.echconfig.enabled", true);
   Services.prefs.setBoolPref("network.dns.http3_echconfig.enabled", true);
   Services.prefs.setIntPref("network.http.speculative-parallel-limit", 0);
-  Services.prefs.setIntPref("network.trr.mode", Ci.nsIDNSService.MODE_TRRONLY);
 
   await asyncStartTLSTestServer(
     "EncryptedClientHelloServer",
@@ -62,10 +56,7 @@ add_setup(async function setup() {
   Assert.notEqual(h3EchConfig, null);
   Assert.notEqual(h3EchConfig, "");
 
-  registerCleanupFunction(async () => {
-    trr_clear_prefs();
-    Services.prefs.clearUserPref("network.trr.mode");
-    Services.prefs.clearUserPref("network.trr.uri");
+  registerCleanupFunction(() => {
     Services.prefs.clearUserPref("network.dns.upgrade_with_https_rr");
     Services.prefs.clearUserPref("network.dns.use_https_rr_as_altsvc");
     Services.prefs.clearUserPref("network.dns.echconfig.enabled");
@@ -77,9 +68,6 @@ add_setup(async function setup() {
     Services.prefs.clearUserPref("network.dns.port_prefixed_qname_https_rr");
     Services.prefs.clearUserPref("security.tls.ech.grease_http3");
     Services.prefs.clearUserPref("security.tls.ech.grease_probability");
-    if (trrServer) {
-      await trrServer.stop();
-    }
   });
 });
 
@@ -169,8 +157,6 @@ function checkHttpActivities(activites, expectECH) {
 add_task(async function testConnectWithECH() {
   const ECH_CONFIG_FIXED =
     "AEn+DQBFTQAgACCKB1Y5SfrGIyk27W82xPpzWTDs3q72c04xSurDWlb9CgAEAAEAA2QWZWNoLXB1YmxpYy5leGFtcGxlLmNvbQAA";
-  trrServer = new TRRServer();
-  await trrServer.start();
 
   let observerService = Cc[
     "@mozilla.org/network/http-activity-distributor;1"
@@ -179,56 +165,36 @@ add_task(async function testConnectWithECH() {
   observerService.addObserver(observer);
   observerService.observeConnection = true;
 
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${trrServer.port()}/dns-query`
-  );
-
-  // Only the last record is valid to use.
-  await trrServer.registerDoHAnswers("ech-private.example.com", "HTTPS", {
-    answers: [
-      {
+  await nativeDNS.addHTTPSRecords("ech-private.example.com", [
+    {
+      name: "ech-private.example.com",
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: {
+        priority: 1,
         name: "ech-private.example.com",
-        ttl: 55,
-        type: "HTTPS",
-        flush: false,
-        data: {
-          priority: 1,
-          name: "ech-private.example.com",
-          values: [
-            { key: "alpn", value: "http/1.1" },
-            { key: "port", value: 8443 },
-            {
-              key: "echconfig",
-              value: ECH_CONFIG_FIXED,
-              needBase64Decode: true,
-            },
-          ],
-        },
+        values: [
+          { key: "alpn", value: "http/1.1" },
+          { key: "port", value: 8443 },
+          {
+            key: "echconfig",
+            value: ECH_CONFIG_FIXED,
+            needBase64Decode: true,
+          },
+        ],
       },
-    ],
-  });
+    },
+  ]);
 
-  await trrServer.registerDoHAnswers("ech-private.example.com", "A", {
-    answers: [
-      {
-        name: "ech-private.example.com",
-        ttl: 55,
-        type: "A",
-        flush: false,
-        data: "127.0.0.1",
-      },
-    ],
-  });
-
-  await new TRRDNSListener("ech-private.example.com", {
+  await new DNSLookup("ech-private.example.com", {
     type: Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
   });
 
   HandshakeTelemetryHelpers.resetHistograms();
   let chan = makeChan(`https://ech-private.example.com`);
   await channelOpenPromise(chan, CL_ALLOW_UNKNOWN_CL);
-  checkSecurityInfo(chan, true, true);
+  checkSecurityInfo(chan, true);
   HandshakeTelemetryHelpers.checkSuccess(["", "_ECH", "_FIRST_TRY"]);
   HandshakeTelemetryHelpers.checkEmpty(["_CONSERVATIVE", "_ECH_GREASE"]);
 
@@ -246,54 +212,34 @@ add_task(async function testEchRetry() {
   // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
   await new Promise(resolve => setTimeout(resolve, 1000));
 
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
 
   const ECH_CONFIG_TRUSTED_RETRY =
     "AEn+DQBFTQAgACCKB1Y5SfrGIyk27W82xPpzWTDs3q72c04xSurDWlb9CgAEAAMAA2QWZWNoLXB1YmxpYy5leGFtcGxlLmNvbQAA";
-  Services.prefs.setIntPref("network.trr.mode", 3);
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${trrServer.port()}/dns-query`
-  );
 
-  // Only the last record is valid to use.
-  await trrServer.registerDoHAnswers("ech-private.example.com", "HTTPS", {
-    answers: [
-      {
+  await nativeDNS.addHTTPSRecords("ech-private.example.com", [
+    {
+      name: "ech-private.example.com",
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: {
+        priority: 1,
         name: "ech-private.example.com",
-        ttl: 55,
-        type: "HTTPS",
-        flush: false,
-        data: {
-          priority: 1,
-          name: "ech-private.example.com",
-          values: [
-            { key: "alpn", value: "http/1.1" },
-            { key: "port", value: 8443 },
-            {
-              key: "echconfig",
-              value: ECH_CONFIG_TRUSTED_RETRY,
-              needBase64Decode: true,
-            },
-          ],
-        },
+        values: [
+          { key: "alpn", value: "http/1.1" },
+          { key: "port", value: 8443 },
+          {
+            key: "echconfig",
+            value: ECH_CONFIG_TRUSTED_RETRY,
+            needBase64Decode: true,
+          },
+        ],
       },
-    ],
-  });
+    },
+  ]);
 
-  await trrServer.registerDoHAnswers("ech-private.example.com", "A", {
-    answers: [
-      {
-        name: "ech-private.example.com",
-        ttl: 55,
-        type: "A",
-        flush: false,
-        data: "127.0.0.1",
-      },
-    ],
-  });
-
-  await new TRRDNSListener("ech-private.example.com", {
+  await new DNSLookup("ech-private.example.com", {
     type: Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
   });
 
@@ -302,7 +248,7 @@ add_task(async function testEchRetry() {
   HandshakeTelemetryHelpers.resetHistograms();
   let chan = makeChan(`https://ech-private.example.com`);
   await channelOpenPromise(chan, CL_ALLOW_UNKNOWN_CL);
-  checkSecurityInfo(chan, true, true);
+  checkSecurityInfo(chan, true);
   for (let f of ["", "_ECH"]) {
     HandshakeTelemetryHelpers.assertHistogramMap(
       HandshakeTelemetryHelpers.resultDelta(f),
@@ -326,16 +272,12 @@ async function H3ECHTest(
   expectedHistEntries,
   advertiseECH
 ) {
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
   Services.obs.notifyObservers(null, "net:cancel-all-connections");
   /* eslint-disable mozilla/no-arbitrary-setTimeout */
   await new Promise(resolve => setTimeout(resolve, 1000));
   resetEchTelemetry();
 
-  Services.prefs.setCharPref(
-    "network.trr.uri",
-    `https://foo.example.com:${trrServer.port()}/dns-query`
-  );
   Services.prefs.setBoolPref("network.dns.port_prefixed_qname_https_rr", true);
 
   let observerService = Cc[
@@ -360,37 +302,22 @@ async function H3ECHTest(
       needBase64Decode: true,
     });
   }
-  // Only the last record is valid to use.
 
-  await trrServer.registerDoHAnswers(portPrefixedName, "HTTPS", {
-    answers: [
-      {
-        name: portPrefixedName,
-        ttl: 55,
-        type: "HTTPS",
-        flush: false,
-        data: {
-          priority: 1,
-          name: ".",
-          values: vals,
-        },
+  await nativeDNS.addHTTPSRecords(portPrefixedName, [
+    {
+      name: portPrefixedName,
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: {
+        priority: 1,
+        name: ".",
+        values: vals,
       },
-    ],
-  });
+    },
+  ]);
 
-  await trrServer.registerDoHAnswers("public.example.com", "A", {
-    answers: [
-      {
-        name: "public.example.com",
-        ttl: 55,
-        type: "A",
-        flush: false,
-        data: "127.0.0.1",
-      },
-    ],
-  });
-
-  await new TRRDNSListener("public.example.com", {
+  await new DNSLookup("public.example.com", {
     type: Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
     port: h3Port,
   });
@@ -399,7 +326,7 @@ async function H3ECHTest(
   let [req] = await channelOpenPromise(chan, CL_ALLOW_UNKNOWN_CL);
   req.QueryInterface(Ci.nsIHttpChannel);
   Assert.equal(req.protocolVersion, "h3");
-  checkSecurityInfo(chan, true, advertiseECH);
+  checkSecurityInfo(chan, advertiseECH);
 
   observerService.removeObserver(observer);
   observerService.observeConnection = false;
@@ -466,7 +393,7 @@ add_task(async function testH3WithGreaseEch() {
 });
 
 add_task(async function testH3WithECHRetry() {
-  Services.dns.clearCache(true);
+  Services.dns.clearCache();
   Services.obs.notifyObservers(null, "net:cancel-all-connections");
   // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
   await new Promise(resolve => setTimeout(resolve, 1000));

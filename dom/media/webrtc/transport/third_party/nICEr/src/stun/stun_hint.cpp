@@ -33,14 +33,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <errno.h>
 #include <csi_platform.h>
 
-#ifdef WIN32
-#include <winsock2.h>
-#include <stdlib.h>
-#include <io.h>
-#include <time.h>
-#else   /* UNIX */
 #include <string.h>
-#endif  /* end UNIX */
 #include <assert.h>
 
 #include "stun.h"
@@ -193,6 +186,3 @@ nr_stun_message_length(UCHAR *buf, int buf_len, int *msg_len)
 
   return(0);
 }
-
-
-

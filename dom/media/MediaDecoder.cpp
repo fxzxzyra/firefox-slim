@@ -28,7 +28,6 @@
 #include "mozilla/dom/DOMTypes.h"
 #include "mozilla/gfx/gfxVars.h"
 #include "mozilla/glean/DomMediaMetrics.h"
-#include "mozilla/glean/DomMediaPlatformsWmfMetrics.h"
 #include "nsComponentManagerUtils.h"
 #include "nsContentUtils.h"
 #include "nsError.h"
@@ -363,22 +362,10 @@ void MediaDecoder::OnPlaybackEvent(const MediaPlaybackEvent& aEvent) {
     case MediaPlaybackEvent::VideoOnlySeekCompleted:
       GetOwner()->QueueEvent(u"mozvideoonlyseekcompleted"_ns);
       break;
-#ifdef MOZ_WMF_CDM
-    case MediaPlaybackEvent::FrameServerMode:
-      mIsFrameServerMode = true;
-      UpdateReadyState();
-      break;
-#endif
     default:
       break;
   }
 }
-
-#ifdef MOZ_WMF_CDM
-bool MediaDecoder::IsUsingWMFClearKey() const {
-  return mIsFrameServerMode && StaticPrefs::media_eme_wmf_clearkey_enabled();
-}
-#endif
 
 bool MediaDecoder::IsVideoDecodingSuspended() const {
   return mIsVideoDecodingSuspended;
@@ -386,114 +373,8 @@ bool MediaDecoder::IsVideoDecodingSuspended() const {
 
 void MediaDecoder::OnPlaybackErrorEvent(const MediaResult& aError) {
   MOZ_ASSERT(NS_IsMainThread());
-#ifdef MOZ_WMF_MEDIA_ENGINE
-  if (aError == NS_ERROR_DOM_MEDIA_EXTERNAL_ENGINE_NOT_SUPPORTED_ERR ||
-      aError == NS_ERROR_DOM_MEDIA_CDM_PROXY_NOT_SUPPORTED_ERR) {
-    (void)SwitchStateMachine(aError);
-    return;
-  }
-#endif
   DecodeError(aError);
 }
-
-#ifdef MOZ_WMF_MEDIA_ENGINE
-bool MediaDecoder::SwitchStateMachine(const MediaResult& aError) {
-  MOZ_ASSERT(aError == NS_ERROR_DOM_MEDIA_EXTERNAL_ENGINE_NOT_SUPPORTED_ERR ||
-             aError == NS_ERROR_DOM_MEDIA_CDM_PROXY_NOT_SUPPORTED_ERR);
-  // Already in shutting down decoder, no need to create another state machine.
-  if (mPlayState == PLAY_STATE_SHUTDOWN) {
-    return false;
-  }
-
-  // External engine can't play the resource or we intentionally disable it, try
-  // to use our own state machine again. Here we will create a new state machine
-  // immediately and asynchrously shutdown the old one because we don't want to
-  // dispatch any task to the old state machine. Therefore, we will disconnect
-  // anything related with the old state machine, create a new state machine and
-  // setup events/mirror/etc, then shutdown the old one and release its
-  // reference once it finishes shutdown.
-  RefPtr<MediaDecoderStateMachineBase> discardStateMachine =
-      mDecoderStateMachine;
-
-  // Disconnect mirror and events first.
-  SetStateMachine(nullptr);
-  DisconnectEvents();
-
-  // Recreate a state machine and shutdown the old one.
-  bool needExternalEngine = false;
-  if (aError == NS_ERROR_DOM_MEDIA_CDM_PROXY_NOT_SUPPORTED_ERR) {
-#  ifdef MOZ_WMF_CDM
-    if (aError.GetCDMProxy()->AsWMFCDMProxy()) {
-      needExternalEngine = true;
-    }
-#  endif
-  }
-  LOG("Need to create a new {} state machine",
-      needExternalEngine ? "external engine" : "normal");
-
-  nsresult rv = CreateAndInitStateMachine(
-      discardStateMachine->IsLiveStream(),
-      !needExternalEngine /* disable external engine */);
-  if (NS_WARN_IF(NS_FAILED(rv))) {
-    LOG("Failed to create a new state machine!");
-    glean::mfcdm::ErrorExtra extraData;
-    extraData.errorName = Some("FAILED_TO_FALLBACK_TO_STATE_MACHINE"_ns);
-    nsAutoCString resolution;
-    if (mInfo) {
-      if (mInfo->HasAudio()) {
-        extraData.audioCodec = Some(mInfo->mAudio.mMimeType);
-      }
-      if (mInfo->HasVideo()) {
-        extraData.videoCodec = Some(mInfo->mVideo.mMimeType);
-        DetermineResolutionForTelemetry(*mInfo, resolution);
-        extraData.resolution = Some(resolution);
-      }
-    }
-    // These gfxVars are populated once in the parent process before any content
-    // process starts and are not modified afterwards; copy the values out
-    // rather than holding a reference into the gfxVars singleton.
-    const nsCString adapterVendorID = gfx::gfxVars::AdapterVendorID();
-    if (!adapterVendorID.IsEmpty()) {
-      extraData.adapterVendorId = Some(adapterVendorID);
-      extraData.adapterDeviceId = Some(gfx::gfxVars::AdapterDeviceID());
-      extraData.adapterDriverVersion =
-          Some(gfx::gfxVars::AdapterDriverVersion());
-    }
-    glean::mfcdm::error.Record(Some(extraData));
-    if (MOZ_LOG_TEST(gMediaDecoderLog, LogLevel::Debug)) {
-      nsPrintfCString logMessage{"MFCDM Error event, error=%s",
-                                 extraData.errorName->get()};
-      if (mInfo) {
-        if (mInfo->HasAudio()) {
-          logMessage.Append(
-              nsPrintfCString{", audio=%s", mInfo->mAudio.mMimeType.get()});
-        }
-        if (mInfo->HasVideo()) {
-          logMessage.Append(nsPrintfCString{", video=%s, resolution=%s",
-                                            mInfo->mVideo.mMimeType.get(),
-                                            resolution.get()});
-        }
-      }
-      LOG("{}", logMessage.get());
-    }
-  }
-
-  // Some attributes might have been set on the destroyed state machine, and
-  // won't be reflected on the new MDSM by the state mirroring. We need to
-  // update them manually later, after MDSM finished reading the
-  // metadata because the MDSM might not be ready to perform the operations yet.
-  mPendingStatusUpdateForNewlyCreatedStateMachine = true;
-
-  // If there is ongoing seek performed on the old MDSM, cancel it because we
-  // will perform seeking later again and don't want the old seeking affecting
-  // us.
-  DiscardOngoingSeekIfExists();
-
-  discardStateMachine->BeginShutdown()->Then(
-      AbstractThread::MainThread(), __func__, [discardStateMachine] {});
-  return true;
-}
-#endif
 
 void MediaDecoder::OnDecoderDoctorEvent(DecoderDoctorEvent aEvent) {
   MOZ_ASSERT(NS_IsMainThread());
@@ -555,15 +436,14 @@ void MediaDecoder::FinishShutdown() {
   ShutdownInternal();
 }
 
-nsresult MediaDecoder::CreateAndInitStateMachine(bool aIsLiveStream,
-                                                 bool aDisableExternalEngine) {
+nsresult MediaDecoder::CreateAndInitStateMachine(bool aIsLiveStream) {
   MOZ_ASSERT(NS_IsMainThread());
   // The graphics devices are lazily initialized with WebRender, and decoders in
   // this process may need them.
   if (!PDMFactory::AllDecodersAreRemote()) {
     gfxPlatform::GetPlatform()->EnsureDevicesInitialized();
   }
-  SetStateMachine(CreateStateMachine(aDisableExternalEngine));
+  SetStateMachine(CreateStateMachine());
 
   NS_ENSURE_TRUE(GetStateMachine(), NS_ERROR_FAILURE);
   GetStateMachine()->DispatchIsLiveStream(aIsLiveStream);
@@ -777,30 +657,8 @@ void MediaDecoder::MetadataLoaded(
   // the media element has the latest dimensions.
   Invalidate();
 
-#ifdef MOZ_WMF_MEDIA_ENGINE
-  SetStatusUpdateForNewlyCreatedStateMachineIfNeeded();
-#endif
-
   EnsureTelemetryReported();
 }
-
-#ifdef MOZ_WMF_MEDIA_ENGINE
-void MediaDecoder::SetStatusUpdateForNewlyCreatedStateMachineIfNeeded() {
-  if (!mPendingStatusUpdateForNewlyCreatedStateMachine) {
-    return;
-  }
-  mPendingStatusUpdateForNewlyCreatedStateMachine = false;
-  LOG("Set pending statuses if necessary (mLogicallySeeking={}, "
-      "mLogicalPosition={:f}, mPlaybackRate={:f})",
-      mLogicallySeeking.Ref(), mLogicalPosition, mPlaybackRate);
-  if (mLogicallySeeking) {
-    Seek(mLogicalPosition, SeekTarget::Accurate);
-  }
-  if (mPlaybackRate != 0 && mPlaybackRate != 1.0) {
-    mDecoderStateMachine->DispatchSetPlaybackRate(mPlaybackRate);
-  }
-}
-#endif
 
 void MediaDecoder::EnsureTelemetryReported() {
   MOZ_ASSERT(NS_IsMainThread());
@@ -882,12 +740,6 @@ void MediaDecoder::FirstFrameLoaded(
           TelemetryProbesReporter::FirstFrameLoadedFlagSet flags;
           if (IsMSE()) {
             flags += FirstFrameLoadedFlag::IsMSE;
-          }
-          if (mDecoderStateMachine->IsExternalEngineStateMachine()) {
-            flags += FirstFrameLoadedFlag::IsExternalEngineStateMachine;
-          }
-          if (IsHLSDecoder()) {
-            flags += FirstFrameLoadedFlag::IsHLS;
           }
           if (result->mReader.mVideoHardwareAccelerated) {
             flags += FirstFrameLoadedFlag::IsHardwareDecoding;
@@ -1524,34 +1376,6 @@ bool MediaDecoder::CanPlayThrough() {
 
 RefPtr<SetCDMPromise> MediaDecoder::SetCDMProxy(CDMProxy* aProxy) {
   MOZ_ASSERT(NS_IsMainThread());
-#ifdef MOZ_WMF_CDM
-  if (aProxy) {
-    nsresult rv = GetStateMachine()->IsCDMProxySupported(aProxy);
-    if (rv == NS_ERROR_DOM_MEDIA_NOT_ALLOWED_ERR) {
-      // We can't switch to another state machine because this CDM proxy type is
-      // disabled by pref.
-      LOG("CDM proxy {} not allowed!",
-          NS_ConvertUTF16toUTF8(aProxy->KeySystem()).get());
-      return SetCDMPromise::CreateAndReject(rv, __func__);
-    }
-    if (rv == NS_ERROR_DOM_MEDIA_NOT_SUPPORTED_ERR) {
-      // Switch to another state machine if the current one doesn't support the
-      // given CDM proxy.
-      LOG("CDM proxy {} not supported! Switch to another state machine.",
-          NS_ConvertUTF16toUTF8(aProxy->KeySystem()).get());
-      [[maybe_unused]] bool switched = SwitchStateMachine(
-          MediaResult{NS_ERROR_DOM_MEDIA_CDM_PROXY_NOT_SUPPORTED_ERR, aProxy});
-      rv = GetStateMachine()->IsCDMProxySupported(aProxy);
-      if (NS_FAILED(rv)) {
-        MOZ_DIAGNOSTIC_ASSERT(
-            !switched, "We should only reach here if we failed to switch");
-        LOG("CDM proxy is still not supported!");
-        return SetCDMPromise::CreateAndReject(rv, __func__);
-      }
-    }
-    MOZ_DIAGNOSTIC_ASSERT(NS_SUCCEEDED(rv), "CDM proxy not supported!");
-  }
-#endif
   return GetStateMachine()->SetCDMProxy(aProxy);
 }
 

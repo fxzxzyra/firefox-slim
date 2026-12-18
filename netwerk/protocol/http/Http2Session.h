@@ -329,7 +329,6 @@ class Http2Session final : public ASpdySession,
   void Received421(nsHttpConnectionInfo* ci);
 
   void SendPriorityFrame(uint32_t streamID, uint32_t dependsOn, uint8_t weight);
-  void IncrementTrrCounter() { mTrrStreams++; }
 
   void SendPriorityUpdateFrame(uint32_t streamID, uint8_t urgency,
                                bool incremental);
@@ -659,9 +658,6 @@ class Http2Session final : public ASpdySession,
   uint32_t mOngoingWebTransportSessions = 0;
 
  private:
-  TimeStamp mLastTRRResponseTime;  // Time of the last successful TRR response
-  uint32_t mTrrStreams;
-  nsCString mTrrHost;
 
   // Whether we allow websockets, based on a pref
   bool mEnableWebsockets = false;

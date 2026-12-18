@@ -2,8 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-
 /**
  * This module exports the UrlbarUtils singleton, which contains constants and
  * helper functions that are useful to all components of the urlbar.
@@ -13,15 +11,12 @@ import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
  * @import {UrlbarLoadRequest, URIFixupPrimitives} from "chrome://browser/content/urlbar/UrlbarShared.mjs"
  * @import {Query} from "./UrlbarProvidersManager.sys.mjs"
  * @import {SearchEngine, SearchSubmissionData} from "moz-src:///toolkit/components/search/SearchEngine.sys.mjs"
- * @import {SmartbarInput} from "chrome://browser/content/urlbar/SmartbarInput.mjs"
  */
 
 import { UrlbarShared } from "chrome://browser/content/urlbar/UrlbarShared.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
-  AIWindow:
-    "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
   ContextualIdentityService:
     "moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs",
   CustomizableUI:
@@ -1343,28 +1338,15 @@ export var UrlbarUtils = {
 
   /**
    * Gets the URL bar element that should be focused for the given window.
-   * Returns window.gURLBar for regular browser windows, or the smartbar
-   * for AI windows in immersive view.
+   * Returns window.gURLBar for the browser window.
    *
    * @param {BrowserWindow} window
    *   The window to get the URL bar for.
-   * @returns {UrlbarInput | SmartbarInput }
+   * @returns {UrlbarInput}
    *   The URL bar element that should be focused.
    */
   getURLBarForFocus(window) {
-    /** @type {UrlbarInput | SmartbarInput} */
-    let urlbar = window.gURLBar;
-    // Check if we're in an AI window with immersive view (no address bar visible)
-    if (
-      (AppConstants.MOZ_ML && lazy.AIWindow.isAIWindowActive(window)) &&
-      (AppConstants.MOZ_ML && lazy.AIWindow.shouldUseImmersiveView(window.gBrowser.currentURI))
-    ) {
-      let smartbar = lazy.AIWindow.getSmartbarForWindow(window);
-      if (smartbar) {
-        urlbar = smartbar;
-      }
-    }
-    return urlbar;
+    return window.gURLBar;
   },
 
   /**
@@ -1491,9 +1473,7 @@ UrlbarUtils.RESULT_PAYLOAD_SCHEMA = {
       lastVisit: {
         type: "number",
       },
-      semanticDistance: {
-        type: "number",
-      },
+
       tabGroup: {
         type: "string",
       },
@@ -1661,9 +1641,7 @@ UrlbarUtils.RESULT_PAYLOAD_SCHEMA = {
       requestId: {
         type: "string",
       },
-      semanticDistance: {
-        type: "number",
-      },
+
       shouldShowUrl: {
         type: "boolean",
       },
@@ -1923,21 +1901,6 @@ UrlbarUtils.RESULT_PAYLOAD_SCHEMA = {
       },
       providesSearchMode: {
         type: "boolean",
-      },
-    },
-  },
-  [UrlbarShared.RESULT_TYPE.AI_CHAT]: {
-    type: "object",
-    required: ["icon", "query", "title"],
-    properties: {
-      icon: {
-        type: "string",
-      },
-      query: {
-        type: "string",
-      },
-      title: {
-        type: "string",
       },
     },
   },
