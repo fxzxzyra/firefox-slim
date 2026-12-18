@@ -101,100 +101,14 @@ let ShellServiceInternal = {
     );
   },
 
-  /**
-   * Used to determine whether or not to show a "Set Default Browser"
-   * query dialog. This attribute is true if the application is starting
-   * up and "browser.shell.checkDefaultBrowser" is true, otherwise it
-   * is false.
-   */
-  _checkedThisSession: false,
-  get shouldCheckDefaultBrowser() {
-    // If we've already checked, the browser has been started and this is a
-    // new window open, and we don't want to check again.
-    if (this._checkedThisSession) {
-      return false;
-    }
-
-    if (!Services.prefs.getBoolPref("browser.shell.checkDefaultBrowser")) {
-      return false;
-    }
-
-    return true;
+  isDefaultBrowser(forAllTypes = false) {
+    return this.shellService?.isDefaultBrowser(forAllTypes) ?? false;
   },
 
-  set shouldCheckDefaultBrowser(shouldCheck) {
-    Services.prefs.setBoolPref(
-      "browser.shell.checkDefaultBrowser",
-      !!shouldCheck
-    );
-  },
-
-  _attemptedSetDefaultThisSession: false,
-  get attemptedSetDefaultThisSession() {
-    return this._attemptedSetDefaultThisSession;
-  },
-
-  isDefaultBrowser(startupCheck, forAllTypes) {
-    // If this is the first browser window, maintain internal state that we've
-    // checked this session (so that subsequent window opens don't show the
-    // default browser dialog).
-    if (startupCheck) {
-      this._checkedThisSession = true;
-    }
-    if (this.shellService) {
-      return this.shellService.isDefaultBrowser(forAllTypes);
-    }
-    return false;
-  },
-
-  /**
-   * Asynchronously determines whether Firefox is the default browser.
-   *
-   * New callers should prefer this method over isDefaultBrowser(). The
-   * synchronous version may be removed once existing callers have been
-   * migrated to the asynchronous API. See bug 2074009.
-   *
-   */
-  isDefaultBrowserAsync(startupCheck, forAllTypes) {
-    // If this is the first browser window, maintain internal state that we've
-    // checked this session (so that subsequent window opens don't show the
-    // default browser dialog).
-    if (startupCheck) {
-      this._checkedThisSession = true;
-    }
-    if (this.shellService) {
-      return this.shellService.isDefaultBrowserAsync(forAllTypes);
-    }
-    return false;
-  },
-
-  // override nsIShellService.setDefaultBrowser() on the ShellService proxy.
-  async setDefaultBrowser(forAllUsers) {
-    if (!Services.policies.isAllowed("setDefaultBrowser")) {
-      lazy.log.warn("Setting the default browser is disallowed by policy");
-      return;
-    }
-
-    this._attemptedSetDefaultThisSession = true;
-
-    this.shellService.setDefaultBrowser(forAllUsers);
-
-  },
-
-  async setAsDefault() {
-    let setAsDefaultError = false;
-    try {
-      await ShellService.setDefaultBrowser(false);
-    } catch (ex) {
-      setAsDefaultError = true;
-      console.error(ex);
-    }
-    // Here isUserDefault and setUserDefaultError appear
-    // to be inverse of each other, but that is only because this function is
-    // called when the browser is set as the default. During startup we record
-    // the isUserDefault value without recording setUserDefaultError.
-    Glean.browser.isUserDefault[!setAsDefaultError ? "true" : "false"].add();
-    Glean.browser.setDefaultError[setAsDefaultError ? "true" : "false"].add();
+  async isDefaultBrowserAsync(forAllTypes = false) {
+    return this.shellService
+      ? await this.shellService.isDefaultBrowserAsync(forAllTypes)
+      : false;
   },
 
   get shortcutIconType() {

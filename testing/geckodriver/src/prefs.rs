@@ -36,7 +36,6 @@ lazy_static! {
         ("browser.sessionstore.resume_from_crash", Pref::new(false)),
 
         // Skip check for default browser on startup
-        ("browser.shell.checkDefaultBrowser", Pref::new(false)),
 
         // Do not redirect user when a milestone upgrade of Firefox
         // is detected

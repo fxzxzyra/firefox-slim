@@ -3,7 +3,7 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // Registers the platform-side setting groups for about:preferences#home:
-// defaultBrowserHome, startupHome, homepage, customHomepage. The
+// startupHome, homepage, customHomepage. The
 // homepage and customHomepage groups moved here from the newtab
 // extension as part of Bug 2048379 so downstream builds without the
 // newtab extension still get homepage configuration UI. The `home`
@@ -11,7 +11,6 @@
 
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
 import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
-import { createDefaultBrowserConfig } from "chrome://browser/content/preferences/config/default-browser.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -928,16 +927,11 @@ function createStartupConfig() {
           },
         ],
       },
-      {
-        id: "alwaysCheckDefault",
-        l10nId: "always-check-default",
-      },
     ],
   };
 }
 
 SettingGroupManager.registerGroups({
-  defaultBrowserHome: createDefaultBrowserConfig(),
   startupHome: createStartupConfig(),
   homepage: setupHomepageGroup(window),
   customHomepage: setupCustomHomepageGroup(window),

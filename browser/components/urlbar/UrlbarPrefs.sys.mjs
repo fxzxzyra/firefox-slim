@@ -351,10 +351,6 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   ["searchModeSwitcher.skipTabStop", false],
   // Feature gate pref for search restrict keywords being shown in the urlbar.
   ["searchRestrictKeywords.featureGate", false],
-  // Hidden pref. Disables checks that prevent search tips being shown, thus
-  // showing them every time the newtab page or the default search engine
-  // homepage is opened.
-  ["searchTips.test.ignoreShowLimits", false],
   // Feature gate pref for secondary actions being shown in the urlbar.
   ["secondaryActions.featureGate", false],
   // Maximum number of actions shown.
@@ -484,10 +480,6 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   // suggestions are enabled (see `TemporalSuggestions.isEnabled`). A user-set
   // `maxRichResults` takes precedence.
   ["temporal.zeroPrefixMaxRichResults", 13],
-  // The number of times the user has been shown the onboarding search tip.
-  ["tipShownCount.searchTip_onboard", 0],
-  // The number of times the user has been shown the redirect search tip.
-  ["tipShownCount.searchTip_redirect", 0],
   // Whether to show the tracker count pill in the urlbar.
   ["trackerCount.enabled", true],
   // Whether we've ever shown the pill in the address bar with the number of trackers (used to trigger a Feature Callout).
@@ -680,7 +672,6 @@ function makeDefaultResultGroups({
         children: [
           { group: lazy.UrlbarShared.RESULT_GROUP.HEURISTIC_TEST },
           { group: lazy.UrlbarShared.RESULT_GROUP.HEURISTIC_EXTENSION },
-          { group: lazy.UrlbarShared.RESULT_GROUP.HEURISTIC_SEARCH_TIP },
           { group: lazy.UrlbarShared.RESULT_GROUP.HEURISTIC_OMNIBOX },
           { group: lazy.UrlbarShared.RESULT_GROUP.HEURISTIC_ENGINE_ALIAS },
           { group: lazy.UrlbarShared.RESULT_GROUP.HEURISTIC_BOOKMARK_KEYWORD },

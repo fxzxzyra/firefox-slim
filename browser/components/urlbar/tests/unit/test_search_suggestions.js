@@ -114,7 +114,6 @@ function setResultGroups(groups) {
         children: [
           { group: UrlbarShared.RESULT_GROUP.HEURISTIC_TEST },
           { group: UrlbarShared.RESULT_GROUP.HEURISTIC_EXTENSION },
-          { group: UrlbarShared.RESULT_GROUP.HEURISTIC_SEARCH_TIP },
           { group: UrlbarShared.RESULT_GROUP.HEURISTIC_OMNIBOX },
           { group: UrlbarShared.RESULT_GROUP.HEURISTIC_AUTOFILL },
           { group: UrlbarShared.RESULT_GROUP.HEURISTIC_TOKEN_ALIAS_ENGINE },

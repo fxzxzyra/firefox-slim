@@ -37,15 +37,6 @@ interface nsIShellService : nsISupports
   Promise isDefaultBrowserAsync([optional] in boolean aForAllTypes);
 
   /**
-   * Registers Firefox as the "Default Browser."
-   *
-   * @param aForAllUsers   Whether or not Firefox should attempt
-   *                       to become the default browser for all
-   *                       users on a multi-user system.
-   */
-  void setDefaultBrowser(in boolean aForAllUsers);
-
-  /**
    * Flags for positioning/sizing of the Desktop Background image.
    */
   const long BACKGROUND_TILE      = 1;

@@ -202,47 +202,6 @@ add_task(async function newTab_alreadyOpen() {
   await BrowserTestUtils.closeWindow(win);
 });
 
-add_task(async function searchTip() {
-  const win = await BrowserTestUtils.openNewBrowserWindow();
-
-  info("Set a pref to show a search tip button.");
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.urlbar.searchTips.test.ignoreShowLimits", true]],
-  });
-
-  info("Open new tab.");
-  // Prevent the panel from closing on blur during page load: the search tip
-  // fires after a 200ms delay, and focus interference while the page loads
-  // could blur the urlbar and close the popup before we can interact.
-  await SpecialPowers.pushPrefEnv({
-    set: [["ui.popup.disable_autohide", true]],
-  });
-  let tab;
-  try {
-    tab = await openAboutNewTab(win);
-  } finally {
-    await SpecialPowers.popPrefEnv();
-  }
-
-  info("Click the tip button.");
-  const result = await UrlbarTestUtils.getDetailsOfResultAt(win, 0);
-  const button = result.element.row._buttons.get("0");
-  await UrlbarTestUtils.promisePopupClose(win, () => {
-    EventUtils.synthesizeMouseAtCenter(button, {}, win);
-  });
-
-  // The tip's engagement effects run parent-side, so over the message path the
-  // blur that clears the attribute lands asynchronously after the pick.
-  await TestUtils.waitForCondition(
-    () => !win.gURLBar.hasAttribute("suppress-focus-border"),
-    "The Urlbar no longer has the suppress-focus-border attribute after picking the tip."
-  );
-
-  BrowserTestUtils.removeTab(tab);
-  await BrowserTestUtils.closeWindow(win);
-  await SpecialPowers.popPrefEnv();
-});
-
 add_task(async function interactionOnNewTab() {
   const win = await BrowserTestUtils.openNewBrowserWindow();
 

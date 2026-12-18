@@ -162,8 +162,6 @@ urlbar:
           `tab_serp`,
           `tab_to_search`,
           `tip_dismissal_acknowledgment`,
-          `tip_onboard`,
-          `tip_redirect`,
           `tip_unknown`,
           `top_site`,
           `trending_search`,
@@ -288,7 +286,7 @@ urlbar:
           `HeuristicFallback`, `HistoryUrlHeuristic`, `InputHistory`,
           `UrlbarProviderInterventions`, `Omnibox`, `OpenTabs`, `Places`,
           `PrivateSearch`, `quickactions`, `UrlbarProviderQuickSuggest`,
-          `RemoteTabs`, `SearchSuggestions`, `UrlbarProviderSearchTips`,
+          `RemoteTabs`, `SearchSuggestions`,
           `TabToSearch`, `TokenAliasEngines`, `UrlbarProviderTopSites`,
           `UnitConversion` and `UnifiedComplete`.
           If engagement_type is `drop_go` or `paste_go`, this will be null
@@ -463,8 +461,6 @@ urlbar:
           `tab_serp`,
           `tab_to_search`,
           `tip_dismissal_acknowledgment`,
-          `tip_onboard`,
-          `tip_redirect`,
           `tip_unknown`,
           `top_site`,
           `trending_search`,
@@ -491,7 +487,7 @@ urlbar:
           `HeuristicFallback`, `HistoryUrlHeuristic`, `InputHistory`,
           `UrlbarProviderInterventions`, `Omnibox`, `OpenTabs`, `Places`,
           `PrivateSearch`, `quickactions`, `UrlbarProviderQuickSuggest`,
-          `RemoteTabs`, `SearchSuggestions`, `UrlbarProviderSearchTips`,
+          `RemoteTabs`, `SearchSuggestions`,
           `TabToSearch`, `TokenAliasEngines`, `UrlbarProviderTopSites`,
           `UnitConversion` and `UnifiedComplete`.
           If engagement_type is `drop_go` or `paste_go`, this will be null
@@ -613,8 +609,6 @@ urlbar:
           `tab_serp`,
           `tab_to_search`,
           `tip_dismissal_acknowledgment`,
-          `tip_onboard`,
-          `tip_redirect`,
           `tip_unknown`,
           `top_site`,
           `trending_search`,

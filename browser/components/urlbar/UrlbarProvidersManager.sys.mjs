@@ -150,12 +150,6 @@ var localProviderModules = [
     supportedSAPs: ["urlbar"],
   },
   {
-    name: "UrlbarProviderSearchTips",
-    module:
-      "moz-src:///browser/components/urlbar/UrlbarProviderSearchTips.sys.mjs",
-    supportedSAPs: ["urlbar"],
-  },
-  {
     name: "UrlbarProviderSearchSuggestions",
     module:
       "moz-src:///browser/components/urlbar/UrlbarProviderSearchSuggestions.sys.mjs",

@@ -382,12 +382,6 @@ interface GleanImpl {
     attributionErrors: Record<"decode_error"|"empty_error"|"null_error"|"quarantine_error"|"read_error"|"write_error", GleanCounter>;
     defaultAtLaunch: GleanBoolean;
     globalAiControlToggled: GleanEventWithExtras<{ blocked?: string|boolean }>;
-    isUserDefault: Record<"false"|"true", GleanCounter>;
-    isUserDefaultError: Record<"false"|"true", GleanCounter>;
-    setDefaultAlwaysCheck: Record<"false"|"true", GleanCounter>;
-    setDefaultDialogPromptRawcount: GleanCustomDistribution;
-    setDefaultError: Record<"false"|"true", GleanCounter>;
-    setDefaultResult: GleanCustomDistribution;
   }
 
   browserLaunchedToHandle: {
@@ -6642,11 +6636,6 @@ interface GleanImpl {
   jsonfile: {
     loadAutofillprofiles: GleanEventWithExtras<{ value?: string }>;
     loadLogins: GleanEventWithExtras<{ value?: string }>;
-  }
-
-  newtabPage: {
-    blockedSitesCount: GleanCustomDistribution;
-    pinnedSitesCount: GleanCustomDistribution;
   }
 
   popupNotification: {

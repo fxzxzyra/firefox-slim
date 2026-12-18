@@ -7,16 +7,6 @@ prefs = ["browser.bookmarks.testing.skipDefaultBookmarksImport=true"]
 
 ["browser_picks.js"]
 
-["browser_searchTips.js"]
-support-files = [
-  "../browser/slow-page.sjs",
-  "slow-page.html",
-]
-https_first_disabled = true
-
-["browser_searchTips_interaction.js"]
-https_first_disabled = true
-
 ["browser_selection.js"]
 
 ["browser_tip_richSuggestion.js"]

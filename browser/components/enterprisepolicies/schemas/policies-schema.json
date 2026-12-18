@@ -709,18 +709,6 @@
       }
     },
 
-    "DefaultBrowserSettingEnabled": {
-      "type": "boolean",
-      "x-category": "Startup",
-      "x-compatibility": {
-        "firefox": { "version_added": "154" },
-        "firefox_esr": { "version_added": "153.1" },
-        "firefox_enterprise": { "version_added": "154" }
-      },
-      "x-restart-required": true,
-      "description": "Control whether the user can set Firefox as the default browser. If set to false, the default browser check is disabled and the controls for setting Firefox as the default browser are removed from the preferences.",
-      "examples": [false]
-    },
 
     "DefaultDownloadDirectory": {
       "type": "string",
@@ -1236,18 +1224,6 @@
       ]
     },
 
-    "DontCheckDefaultBrowser": {
-      "type": "boolean",
-      "x-category": "Startup",
-      "x-compatibility": {
-        "firefox": { "version_added": "60" },
-        "firefox_esr": { "version_added": "60" },
-        "firefox_enterprise": { "version_added": "149" }
-      },
-      "x-restart-required": true,
-      "description": "Don't check if Firefox is the default browser at startup.",
-      "examples": [true]
-    },
 
     "DownloadDirectory": {
       "type": "string",

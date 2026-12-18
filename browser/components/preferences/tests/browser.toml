@@ -12,8 +12,6 @@ support-files = [
 ]
 tags = "os_integration"
 
-["browser_DefaultBrowserHelper.js"]
-
 ["browser_about_settings.js"]
 
 ["browser_accessibility_pane.js"]

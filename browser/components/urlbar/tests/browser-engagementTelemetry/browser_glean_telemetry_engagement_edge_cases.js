@@ -73,11 +73,6 @@ const anotherHeuristicProvider = new AnotherHeuristicProvider({
 });
 
 add_task(async function engagement_before_showing_results() {
-  await SpecialPowers.pushPrefEnv({
-    // Avoid showing search tip.
-    set: [["browser.urlbar.tipShownCount.searchTip_onboard", 999]],
-  });
-
   // Increase chunk delays to delay the call to notifyResults.
   let originalChunkTimeout = ProvidersManager.chunkResultsDelayMs;
   ProvidersManager.chunkResultsDelayMs = 1000000;
@@ -131,7 +126,6 @@ add_task(async function engagement_before_showing_results() {
   });
 
   cleanup();
-  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function engagement_after_closing_results() {

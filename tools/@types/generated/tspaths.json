@@ -70,9 +70,6 @@
       "chrome://browser/content/nsContextMenu.sys.mjs": [
         "../../../browser/base/content/nsContextMenu.sys.mjs"
       ],
-      "chrome://browser/content/preferences/DefaultBrowserHelper.mjs": [
-        "../../../browser/components/preferences/DefaultBrowserHelper.mjs"
-      ],
       "chrome://browser/content/preferences/FocusHistory.mjs": [
         "../../../browser/components/preferences/FocusHistory.mjs"
       ],
@@ -84,9 +81,6 @@
       ],
       "chrome://browser/content/preferences/config/SettingPaneManager.mjs": [
         "../../../browser/components/preferences/config/SettingPaneManager.mjs"
-      ],
-      "chrome://browser/content/preferences/config/default-browser.mjs": [
-        "../../../browser/components/preferences/config/default-browser.mjs"
       ],
       "chrome://browser/content/preferences/config/downloads.mjs": [
         "../../../browser/components/preferences/config/downloads.mjs"

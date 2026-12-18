@@ -229,7 +229,6 @@ const DEFAULT_ENVIRONMENT_PREFS = new Map([
   ["browser.migrate.interactions.passwords", { what: RECORD_PREF_VALUE }],
   ["browser.newtabpage.enabled", { what: RECORD_PREF_VALUE }],
   ["browser.privatebrowsing.autostart", { what: RECORD_PREF_VALUE }],
-  ["browser.shell.checkDefaultBrowser", { what: RECORD_PREF_VALUE }],
   ["browser.search.region", { what: RECORD_PREF_VALUE }],
   ["browser.search.suggest.enabled", { what: RECORD_PREF_VALUE }],
   ["browser.startup.homepage", { what: RECORD_PREF_STATE }],
@@ -1127,8 +1126,7 @@ EnvironmentCache.prototype = {
       let { ShellService } = ChromeUtils.importESModule(
         "moz-src:///browser/components/shell/ShellService.sys.mjs"
       );
-      // This uses the same set of flags used by the pref pane.
-      return isDefault(ShellService, false, true);
+      return isDefault(ShellService, true);
     } catch (ex) {
       this._log.error("_isDefaultBrowser - Could not obtain shell service JSM");
     }
@@ -1137,7 +1135,6 @@ EnvironmentCache.prototype = {
       let shellService = Cc["@mozilla.org/browser/shell-service;1"].getService(
         Ci.nsIShellService
       );
-      // This uses the same set of flags used by the pref pane.
       return isDefault(shellService, true);
     } catch (ex) {
       this._log.error("_isDefaultBrowser - Could not obtain shell service", ex);

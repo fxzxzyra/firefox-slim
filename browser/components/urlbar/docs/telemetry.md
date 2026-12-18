@@ -256,14 +256,6 @@ keys are:
   per engagement. Please note that the number of times tab-to-search
   onboarding results are picked is the sum of all keys in
   `urlbar.searchmode.tabtosearch_onboard`.
-- `searchTip_onboard-picked`
-  Incremented when the user picks the onboarding search tip.
-- `searchTip_onboard-shown`
-  Incremented when the onboarding search tip is shown.
-- `searchTip_redirect-picked`
-  Incremented when the user picks the redirect search tip.
-- `searchTip_redirect-shown`
-  Incremented when the redirect search tip is shown.
 
 Changelog
 : Firefox 134

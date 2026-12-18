@@ -22,7 +22,6 @@ These preferences affect only the address bar:
 - `browser.urlbar.accessibility.tabToSearch.announceResults`
 - `browser.urlbar.dnsResolveSingleWordsAfterSearch`
 - `browser.urlbar.formatting.enabled`
-- `browser.urlbar.searchTips.test.ignoreShowLimits`
 - `browser.urlbar.sponsoredTopSites`
 
 Some search bars read a different preference, or ignore one:
@@ -271,12 +270,6 @@ browser.urlbar.quicksuggest.online.enabled (boolean, default: true)
 browser.urlbar.richSuggestions.tail (boolean, default: true)
 
 : If true, we show tail search suggestions when available.
-
-browser.urlbar.searchTips.test.ignoreShowLimits (boolean, default: false)
-
-: Disables checks that prevent search tips being shown, thus showing them every
-  time the newtab page or the default search engine homepage is opened.
-  This is useful for testing purposes.
 
 browser.urlbar.speculativeConnect.enabled (boolean, default: true)
 

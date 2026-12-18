@@ -27,7 +27,6 @@ TPS_PREFERENCES = {
     "browser.dom.window.dump.enabled": True,
     "devtools.console.stdout.chrome": True,
     "browser.sessionstore.resume_from_crash": False,
-    "browser.shell.checkDefaultBrowser": False,
     "browser.tabs.warnOnClose": False,
     "browser.warnOnQuit": False,
     "extensions.autoDisableScopes": 10,

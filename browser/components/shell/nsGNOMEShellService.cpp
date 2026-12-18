@@ -14,12 +14,10 @@
 #include "prenv.h"
 #include "nsString.h"
 #include "nsIGIOService.h"
-#include "nsIStringBundle.h"
 #include "nsServiceManagerUtils.h"
 #include "nsIINIParser.h"
 #include "imgIRequest.h"
 #include "imgIContainer.h"
-#include "mozilla/Components.h"
 #include "mozilla/GRefPtr.h"
 #include "mozilla/GUniquePtr.h"
 #include "mozilla/WidgetUtilsGtk.h"
@@ -45,23 +43,11 @@ struct ProtocolAssociation {
   bool essential;
 };
 
-struct MimeTypeAssociation {
-  const char* mimeType;
-  const char* extensions;
-};
-
 static const ProtocolAssociation appProtocols[] = {
     // clang-format off
   { "http",   true     },
   { "https",  true     },
   { "chrome", false }
-    // clang-format on
-};
-
-static const MimeTypeAssociation appTypes[] = {
-    // clang-format off
-  { "text/html",             "htm html shtml" },
-  { "application/xhtml+xml", "xhtml xht"      }
     // clang-format on
 };
 
@@ -100,25 +86,17 @@ NS_IMPL_ISUPPORTS_INHERITED(nsGNOMEShellService, nsShellService,
                             nsIGNOMEShellService, nsIShellService)
 
 bool nsGNOMEShellService::GetAppPathFromLauncher() {
-  gchar* tmp;
-
   const char* launcher = PR_GetEnv("MOZ_APP_LAUNCHER");
   if (!launcher) return false;
 
   if (g_path_is_absolute(launcher)) {
     mAppPath = launcher;
-    tmp = g_path_get_basename(launcher);
-    gchar* fullpath = g_find_program_in_path(tmp);
-    if (fullpath && mAppPath.Equals(fullpath)) mAppIsInPath = true;
-    g_free(fullpath);
   } else {
-    tmp = g_find_program_in_path(launcher);
+    gchar* tmp = g_find_program_in_path(launcher);
     if (!tmp) return false;
     mAppPath = tmp;
-    mAppIsInPath = true;
+    g_free(tmp);
   }
-
-  g_free(tmp);
   return true;
 }
 
@@ -250,77 +228,6 @@ NS_IMETHODIMP
 nsGNOMEShellService::IsDefaultForScheme(const nsACString& aScheme,
                                         bool* aIsDefaultBrowser) {
   *aIsDefaultBrowser = IsDefaultForSchemeHelper(aScheme, nullptr);
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsGNOMEShellService::SetDefaultBrowser(bool aForAllUsers) {
-#ifdef DEBUG
-  if (aForAllUsers)
-    NS_WARNING(
-        "Setting the default browser for all users is not yet supported");
-#endif
-
-  if (widget::IsRunningUnderSnap()) {
-    const gchar* argv[] = {"xdg-settings", "set", "default-web-browser",
-                           (MOZ_APP_NAME ".desktop"), nullptr};
-    GSpawnFlags flags = static_cast<GSpawnFlags>(G_SPAWN_SEARCH_PATH |
-                                                 G_SPAWN_STDOUT_TO_DEV_NULL |
-                                                 G_SPAWN_STDERR_TO_DEV_NULL);
-    g_spawn_sync(nullptr, (gchar**)argv, nullptr, flags, nullptr, nullptr,
-                 nullptr, nullptr, nullptr, nullptr);
-    return NS_OK;
-  }
-
-  nsCOMPtr<nsIGIOService> giovfs = do_GetService(NS_GIOSERVICE_CONTRACTID);
-  if (giovfs) {
-    nsresult rv;
-    nsCOMPtr<nsIStringBundleService> bundleService =
-        components::StringBundle::Service(&rv);
-    NS_ENSURE_SUCCESS(rv, rv);
-
-    nsCOMPtr<nsIStringBundle> brandBundle;
-    rv = bundleService->CreateBundle(SHELL_BRAND_PROPERTIES_URI,
-                                     getter_AddRefs(brandBundle));
-    NS_ENSURE_SUCCESS(rv, rv);
-
-    nsAutoString brandShortName;
-    brandBundle->GetStringFromName("brandShortName", brandShortName);
-
-    // use brandShortName as the application id.
-    NS_ConvertUTF16toUTF8 id(brandShortName);
-    nsCOMPtr<nsIGIOMimeApp> appInfo;
-    rv = giovfs->FindAppFromCommand(mAppPath, getter_AddRefs(appInfo));
-    if (NS_FAILED(rv)) {
-      // Application was not found in the list of installed applications
-      // provided by OS. Fallback to create appInfo from command and name.
-      rv = giovfs->CreateAppFromCommand(mAppPath, id, getter_AddRefs(appInfo));
-      NS_ENSURE_SUCCESS(rv, rv);
-    }
-
-    // set handler for the protocols
-    for (auto appProtocol : appProtocols) {
-      appInfo->SetAsDefaultForURIScheme(nsDependentCString(appProtocol.name));
-    }
-
-    // set handler for .html and xhtml files and MIME types:
-    // Add mime types for html, xhtml extension and set app to just created
-    // appinfo.
-    for (auto appType : appTypes) {
-      appInfo->SetAsDefaultForMimeType(nsDependentCString(appType.mimeType));
-      appInfo->SetAsDefaultForFileExtensions(
-          nsDependentCString(appType.extensions));
-    }
-  }
-
-  nsCOMPtr<nsIPrefBranch> prefs(do_GetService(NS_PREFSERVICE_CONTRACTID));
-  if (prefs) {
-    (void)prefs->SetBoolPref(PREF_CHECKDEFAULTBROWSER, true);
-    // Reset the number of times the dialog should be shown
-    // before it is silenced.
-    (void)prefs->SetIntPref(PREF_DEFAULTBROWSERCHECKCOUNT, 0);
-  }
-
   return NS_OK;
 }
 

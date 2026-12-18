@@ -17972,10 +17972,10 @@ interface nsIShellService extends nsISupports {
 
   /** <!-- binding_to(idl, method, XPIDL_nsIShellService_isDefaultBrowser) --> */
   isDefaultBrowser(aForAllTypes?: boolean): boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIShellService_setDefaultBrowser) --> */
-  setDefaultBrowser(aForAllUsers: boolean): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIShellService_setDesktopBackground) --> */
-  setDesktopBackground(aElement: Element, aPosition: i32, aImageName: string): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIShellService_isDefaultBrowserAsync) --> */
+  isDefaultBrowserAsync(aForAllTypes?: boolean): Promise<any>;
+  /** <!-- binding_to(idl, method, XPIDL_nsIShellService_setDesktopBackgroundFile) --> */
+  setDesktopBackgroundFile(aFile: nsIFile, aPosition: i32): void;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIShellService_desktopBackgroundColor) --> */
   desktopBackgroundColor: u32;
 }

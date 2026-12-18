@@ -86,16 +86,6 @@ document.addEventListener(
           openTrustedLinkIn(Services.policies.getSupportMenu().URL.href, "tab");
           break;
 
-        // menu_setAsDefault is only available on macOS
-        case "menu_setAsDefault":
-          if (AppConstants.platform == "macosx") {
-            Glean.browserApplicationmenu.setAsDefault.record();
-            ShellService.setAsDefault().catch(async _ => {
-              // Due to https://bugzilla.mozilla.org/show_bug.cgi?id=1205066
-              // setAsDefault() always throws on macOS so we don't need to log it.
-            });
-          }
-          break;
       }
     });
 

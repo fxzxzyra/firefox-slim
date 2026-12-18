@@ -601,9 +601,6 @@ const TargetingGetters = {
   get isDefaultBrowserUncached() {
     return ShellService.isDefaultBrowserAsync();
   },
-  get hasAttemptedSetDefault() {
-    return ShellService.attemptedSetDefaultThisSession;
-  },
 
   get devToolsOpenedCount() {
     return lazy.devtoolsSelfXSSCount;

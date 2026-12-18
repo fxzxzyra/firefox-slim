@@ -92,7 +92,6 @@ MOZ_SRC_FILES += [
 ]
 
 MOZ_SRC_FILES += [
-    "DefaultBrowserCheck.sys.mjs",
     "ReinstallCheck.sys.mjs",
 ]
 

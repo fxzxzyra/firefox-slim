@@ -4,8 +4,6 @@ support-files = [
 ]
 tags = "os_integration"
 
-["browser_home_pane_late_group_registration.js"]
-
 ["browser_homepage_custom_homepage_add_multiple_urls.js"]
 
 ["browser_homepage_custom_homepage_add_urls.js"]

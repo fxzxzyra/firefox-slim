@@ -488,7 +488,6 @@ class ThunderbirdProfile(Profile):
     preferences = {
         "extensions.update.enabled": False,
         "extensions.update.notifyUser": False,
-        "browser.shell.checkDefaultBrowser": False,
         "browser.tabs.warnOnClose": False,
         "browser.warnOnQuit": False,
         "browser.sessionstore.resume_from_crash": False,

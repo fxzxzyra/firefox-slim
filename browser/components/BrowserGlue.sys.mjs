@@ -20,8 +20,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   DAPIncrementality: "resource://gre/modules/DAPIncrementality.sys.mjs",
   DAPTelemetrySender: "resource://gre/modules/DAPTelemetrySender.sys.mjs",
   DAPVisitCounter: "resource://gre/modules/DAPVisitCounter.sys.mjs",
-  DefaultBrowserCheck:
-    "moz-src:///browser/components/DefaultBrowserCheck.sys.mjs",
   DesktopActorRegistry:
     "moz-src:///browser/components/DesktopActorRegistry.sys.mjs",
   DistributionManagement: "moz-src:///browser/components/distribution.sys.mjs",
@@ -52,8 +50,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///browser/components/sessionstore/SessionStartup.sys.mjs",
   ShortcutUtils: "resource://gre/modules/ShortcutUtils.sys.mjs",
 
-  TelemetryReportingPolicy:
-    "resource://gre/modules/TelemetryReportingPolicy.sys.mjs",
 
   WebChannel: "resource://gre/modules/WebChannel.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
@@ -878,13 +874,6 @@ BrowserGlue.prototype = {
       // Add breach alerts pref observer reasonably early so the pref flip works
 
       {
-        name: "BrowserGlue._maybeShowDefaultBrowserPrompt",
-        task: () => {
-          this._maybeShowDefaultBrowserPrompt();
-        },
-      },
-
-      {
         name: "BrowserGlue._monitorScreenshotsPref",
         task: () => {
           lazy.ScreenshotsUtils.monitorScreenshotsPref();
@@ -1241,21 +1230,6 @@ BrowserGlue.prototype = {
       Services.prefs.setIntPref(PREF, APP_DATA_VERSION);
     } else if (profileDataVersion < APP_DATA_VERSION) {
       lazy.ProfileDataUpgrader.upgrade(profileDataVersion, APP_DATA_VERSION);
-    }
-  },
-
-  async _maybeShowDefaultBrowserPrompt() {
-    // Show the reporting policy before the default browser prompt.
-    await lazy.TelemetryReportingPolicy.ensureUserIsNotified();
-
-    const willPrompt = await lazy.DefaultBrowserCheck.willCheckDefaultBrowser(
-      /* isStartupCheck */ true
-    );
-    if (willPrompt) {
-      let win = lazy.BrowserWindowTracker.getTopWindow({
-        allowFromInactiveWorkspace: true,
-      });
-      await lazy.DefaultBrowserCheck.prompt(win);
     }
   },
 

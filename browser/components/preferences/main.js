@@ -224,7 +224,6 @@ var gMainPane = {
     initSettingGroup("updates");
     initSettingGroup("spellCheck");
     initSettingGroup("performance");
-    initSettingGroup("defaultBrowser");
     initSettingGroup("startup");
     initSettingGroup("importBrowserData");
     initSettingGroup("tabs");

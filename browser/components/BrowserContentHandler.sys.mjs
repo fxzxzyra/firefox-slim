@@ -19,7 +19,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   SearchUIUtils: "moz-src:///browser/components/search/SearchUIUtils.sys.mjs",
   SessionStartup:
     "moz-src:///browser/components/sessionstore/SessionStartup.sys.mjs",
-  ShellService: "moz-src:///browser/components/shell/ShellService.sys.mjs",
 });
 
 XPCOMUtils.defineLazyServiceGetters(lazy, {
@@ -564,16 +563,6 @@ nsBrowserContentHandler.prototype = {
         }
       }
     }
-    if (cmdLine.handleFlag("setDefaultBrowser", false)) {
-      // Note that setDefaultBrowser is an async function, but "handle" (the method being executed)
-      // is an implementation of an interface method and changing it to be async would be complicated
-      // and ultimately nothing here needs the result of setDefaultBrowser, so we do not bother doing
-      // an await.
-      lazy.ShellService.setDefaultBrowser(true).catch(e => {
-        console.error("setDefaultBrowser failed:", e);
-      });
-    }
-
     if (cmdLine.handleFlag("first-startup", false)) {
       // We don't want subsequent calls to needHompageOverride to have different
       // values because the milestones in prefs got updated, so we intentionally
@@ -625,7 +614,6 @@ nsBrowserContentHandler.prototype = {
       "  --window-size width[,height] Width and optionally height of screenshot.\n";
     info +=
       "  --search <term>    Search <term> with your default search engine.\n";
-    info += "  --setDefaultBrowser Set this app as the default browser.\n";
     info +=
       "  --first-startup    Run post-install actions before opening a new window.\n";
     info += "  --kiosk            Start the browser in kiosk mode.\n";

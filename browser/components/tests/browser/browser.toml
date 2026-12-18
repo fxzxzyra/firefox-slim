@@ -31,8 +31,6 @@ support-files = ["file_csp_module.sys.mjs"]
 
 ["browser_default_bookmark_toolbar_visibility.js"]
 
-["browser_default_browser_prompt.js"]
-
 ["browser_forced_colors.js"]
 
 ["browser_handle_notification.js"]

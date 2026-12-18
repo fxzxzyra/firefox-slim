@@ -187,10 +187,6 @@ search-results-help-link = Need help? Visit <a data-l10n-name="url">{ -brand-sho
 startup-group =
     .label = Startup
 
-always-check-default =
-    .label = Always check if { -brand-short-name } is your default browser
-    .accesskey = y
-
 startup-restore-windows-and-tabs =
     .label = Open previous windows and tabs
     .accesskey = s
@@ -932,21 +928,6 @@ network-proxy-connection-settings2 =
 
 home-section =
     .heading = Home and startup
-
-## Home Section - Default Browser
-
-home-default-browser-title =
-    .label = Default browser
-
-is-default-browser-2 =
-    .message = { -brand-short-name } is your default browser. Good choice.
-
-is-not-default-browser-2 =
-    .message = Psst, { -brand-short-name } isn’t your default.
-
-set-as-my-default-browser-2 =
-    .label = Make default
-    .accesskey = D
 
 ## Home Section - Home Page Customization
 

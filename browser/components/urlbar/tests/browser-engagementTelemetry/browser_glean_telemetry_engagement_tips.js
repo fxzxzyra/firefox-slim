@@ -25,14 +25,6 @@ add_setup(async function () {
 add_task(async function selected_result_tip() {
   const testData = [
     {
-      type: "searchTip_onboard",
-      expected: "tip_onboard",
-    },
-    {
-      type: "searchTip_redirect",
-      expected: "tip_redirect",
-    },
-    {
       type: "test",
       expected: "tip_unknown",
     },

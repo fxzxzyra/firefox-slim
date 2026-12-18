@@ -1052,14 +1052,10 @@ export class UrlbarView {
       });
 
       // Show the one-off search buttons unless any of the following are true:
-      //  * The first result is a search tip
-      //  * The search string is empty
       //  * The search string starts with an `@` or a search restriction
       //    character
       this.oneOffSearchButtons?.enable(
-        (firstResult.providerName != "UrlbarProviderSearchTips" ||
-          queryContext.trimmedSearchString) &&
-          queryContext.trimmedSearchString[0] != "@" &&
+        queryContext.trimmedSearchString[0] != "@" &&
           (queryContext.trimmedSearchString[0] !=
             UrlbarShared.RESTRICT_TOKENS.SEARCH ||
             queryContext.trimmedSearchString.length != 1)
@@ -2555,11 +2551,9 @@ export class UrlbarView {
       // and the focus goes straight to the tip button.)
       item.addEventListener("focus", () => this.input.focus(), true);
 
-      if (
-        result.providerName == "UrlbarProviderSearchTips" ||
-        result.payload.type == "dismissalAcknowledgment"
-      ) {
-        // For a11y, we treat search tips as alerts. We use ariaNotify
+      if (result.payload.type == "dismissalAcknowledgment") {
+        // For a11y, we treat dismissal acknowledgments as alerts. We use
+        // ariaNotify
         // instead of role="alert" because role="alert" will only fire an alert
         // event when the alert (or something inside it) is the root of an
         // insertion. In this case, the entire tip result gets inserted into the

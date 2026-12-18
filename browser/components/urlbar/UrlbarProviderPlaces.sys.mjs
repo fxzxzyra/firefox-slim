@@ -1141,7 +1141,6 @@ class Search {
         case lazy.UrlbarShared.RESULT_GROUP.HEURISTIC_EXTENSION:
         case lazy.UrlbarShared.RESULT_GROUP.HEURISTIC_FALLBACK:
         case lazy.UrlbarShared.RESULT_GROUP.HEURISTIC_OMNIBOX:
-        case lazy.UrlbarShared.RESULT_GROUP.HEURISTIC_SEARCH_TIP:
         case lazy.UrlbarShared.RESULT_GROUP.HEURISTIC_TEST:
         case lazy.UrlbarShared.RESULT_GROUP.HEURISTIC_TOKEN_ALIAS_ENGINE:
           type = MATCH_TYPE.HEURISTIC;

@@ -71,8 +71,6 @@ platform. A current list can always be printed with `firefox --help`.
      - Search for ``<term>`` with the default search engine.
    * - ``--preferences``
      - Open the Preferences (Options on Windows) dialog.
-   * - ``--setDefaultBrowser``
-     - Set Firefox as the default browser.
 ```
 
 ## Display modes

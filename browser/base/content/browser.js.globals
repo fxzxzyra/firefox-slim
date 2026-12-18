@@ -134,7 +134,6 @@
   "UpdateUtils",
   "URILoadingHelper",
   "UrlbarPrefs",
-  "UrlbarProviderSearchTips",
   "UrlbarShared",
   "UrlbarTokenizer",
   "UrlbarUtils",

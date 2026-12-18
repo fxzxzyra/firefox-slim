@@ -327,7 +327,7 @@ const CONFIG_PANES = {
   home: {
     l10nId: "home-section",
     iconSrc: "chrome://browser/skin/home.svg",
-    groupIds: ["defaultBrowserHome", "startupHome", "homepage", ...[]],
+    groupIds: ["startupHome", "homepage"],
     module: "chrome://browser/content/preferences/config/home-startup.mjs",
   },
   languages: {
@@ -421,7 +421,7 @@ const CONFIG_PANES = {
 
 CONFIG_PANES.general = {
   l10nId: "pane-general-title",
-  groupIds: ["defaultBrowserSync", "importBrowserData", "profiles", "backup"],
+  groupIds: ["importBrowserData", "profiles", "backup"],
   module: "chrome://browser/content/preferences/config/general.mjs",
 };
 

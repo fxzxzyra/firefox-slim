@@ -264,7 +264,6 @@ export const UrlbarShared = {
     HEURISTIC_HISTORY_URL: "heuristicHistoryUrl",
     HEURISTIC_OMNIBOX: "heuristicOmnibox",
     HEURISTIC_RESTRICT_KEYWORD_AUTOFILL: "heuristicRestrictKeywordAutofill",
-    HEURISTIC_SEARCH_TIP: "heuristicSearchTip",
     HEURISTIC_TEST: "heuristicTest",
     HEURISTIC_TOKEN_ALIAS_ENGINE: "heuristicTokenAliasEngine",
     INPUT_HISTORY: "inputHistory",
@@ -299,13 +298,6 @@ export const UrlbarShared = {
     NONE: "",
     CLEAR: "intervention_clear",
     REFRESH: "intervention_refresh",
-  }),
-  // The tip types UrlbarProviderSearchTips can show, i.e. the `type` in the
-  // payload of its results.
-  SEARCH_TIP_TYPE: Object.freeze({
-    NONE: "",
-    ONBOARD: "searchTip_onboard",
-    REDIRECT: "searchTip_redirect",
   }),
   // Per-result exposure telemetry.
   EXPOSURE_TELEMETRY: {
@@ -1040,8 +1032,6 @@ export const UrlbarShared = {
           return UrlbarShared.RESULT_GROUP.HEURISTIC_RESTRICT_KEYWORD_AUTOFILL;
         case "UrlbarProviderTokenAliasEngines":
           return UrlbarShared.RESULT_GROUP.HEURISTIC_TOKEN_ALIAS_ENGINE;
-        case "UrlbarProviderSearchTips":
-          return UrlbarShared.RESULT_GROUP.HEURISTIC_SEARCH_TIP;
         default:
           if (result.providerName.startsWith("TestProvider")) {
             return UrlbarShared.RESULT_GROUP.HEURISTIC_TEST;
@@ -1272,10 +1262,6 @@ export const UrlbarShared = {
           }
         }
         switch (result.payload.type) {
-          case UrlbarShared.SEARCH_TIP_TYPE.ONBOARD:
-            return "tip_onboard";
-          case UrlbarShared.SEARCH_TIP_TYPE.REDIRECT:
-            return "tip_redirect";
           case "dismissalAcknowledgment":
             return "tip_dismissal_acknowledgment";
           default:

@@ -110,31 +110,6 @@ add_task(async function omnibox() {
   });
 });
 
-// UrlbarShared.RESULT_GROUP.HEURISTIC_SEARCH_TIP should be shown.
-add_task(async function searchTip() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.urlbar.searchTips.test.ignoreShowLimits", true]],
-  });
-  await BrowserTestUtils.withNewTab(
-    {
-      gBrowser: window.gBrowser,
-      url: "about:newtab",
-      // `withNewTab` hangs waiting for about:newtab to load without this.
-      waitForLoad: false,
-    },
-    async () => {
-      await UrlbarTestUtils.promisePopupOpen(window, () => {});
-      Assert.ok(true, "View opened");
-      Assert.equal(UrlbarTestUtils.getResultCount(window), 1);
-      let result = await UrlbarTestUtils.getDetailsOfResultAt(window, 0);
-      Assert.equal(result.type, UrlbarShared.RESULT_TYPE.TIP);
-      Assert.ok(result.heuristic);
-      Assert.ok(UrlbarTestUtils.getSelectedElement(window), "Selection exists");
-    }
-  );
-  await SpecialPowers.popPrefEnv();
-});
-
 // UrlbarShared.RESULT_GROUP.HEURISTIC_ENGINE_ALIAS should be hidden.
 add_task(async function engineAlias() {
   await BrowserTestUtils.withNewTab("about:blank", async () => {

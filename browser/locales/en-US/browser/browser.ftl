@@ -135,13 +135,6 @@ urlbar-feedback-acknowledgment = Thanks for your feedback
 # Weather suggestions won't be shown at all anymore.
 urlbar-dismissal-acknowledgment-weather = Thanks for your feedback. You won’t see weather suggestions anymore.
 
-## Prompts users to use the Urlbar when they open a new tab or visit the
-## homepage of their default search engine.
-## Variables:
-##  $engineName (String): The name of the user's default search engine. e.g. "Google" or "DuckDuckGo".
-
-urlbar-search-tips-onboard = Type less, find more: Search { $engineName } right from your address bar.
-urlbar-search-tips-redirect-2 = Start your search in the address bar to see suggestions from { $engineName } and your browsing history.
 
 # Prompts users to use the Urlbar when they are typing in the domain of a
 # search engine, e.g. google.com or amazon.com.

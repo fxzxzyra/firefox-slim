@@ -654,7 +654,7 @@ async function setupTestSubPane({
     },
   ],
 } = {}) {
-  await openPreferencesViaOpenPreferencesAPI("sync", { leaveOpen: true });
+  await openPreferencesViaOpenPreferencesAPI("general", { leaveOpen: true });
   let doc = gBrowser.selectedBrowser.contentDocument;
   let win = doc.documentGlobal;
 
@@ -669,7 +669,7 @@ async function setupTestSubPane({
   }
 
   win.SettingGroupManager.registerGroup("testTopLevelGroup", {
-    l10nId: "home-default-browser-title",
+    l10nId: "startup-group",
     headingLevel: 2,
     items: parentItems,
   });
@@ -677,10 +677,10 @@ async function setupTestSubPane({
     l10nId: "home-section",
     groupIds: ["testTopLevelGroup"],
   });
-  let syncCategory = doc.getElementById("category-sync");
-  let testTopLevelCategory = syncCategory.cloneNode(true);
+  let generalCategory = doc.getElementById("category-general");
+  let testTopLevelCategory = generalCategory.cloneNode(true);
   testTopLevelCategory.setAttribute("view", "paneTestTopLevel");
-  syncCategory.insertAdjacentElement("afterend", testTopLevelCategory);
+  generalCategory.insertAdjacentElement("afterend", testTopLevelCategory);
 
   win.SettingGroupManager.registerGroup("testSubGroup", {
     headingLevel: 2,

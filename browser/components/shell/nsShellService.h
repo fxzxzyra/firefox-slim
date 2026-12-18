@@ -7,10 +7,6 @@
 
 #include "nsIToolkitShellService.h"
 
-#define PREF_CHECKDEFAULTBROWSER "browser.shell.checkDefaultBrowser"
-#define PREF_DEFAULTBROWSERCHECKCOUNT "browser.shell.defaultBrowserCheckCount"
-
-#define SHELL_BRAND_PROPERTIES_URI "chrome://branding/locale/brand.properties"
 
 struct JSContext;
 

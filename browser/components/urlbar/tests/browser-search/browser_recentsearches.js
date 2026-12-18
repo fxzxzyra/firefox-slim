@@ -51,11 +51,6 @@ add_setup(async () => {
       ["browser.urlbar.suggest.recentsearches", true],
       ["browser.urlbar.suggest.topsites", false],
       ["browser.urlbar.recentsearches.featureGate", true],
-      // Disable UrlbarProviderSearchTips
-      [
-        "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features",
-        false,
-      ],
     ],
   });
 

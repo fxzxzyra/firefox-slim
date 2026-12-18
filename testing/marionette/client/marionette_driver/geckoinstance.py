@@ -692,7 +692,6 @@ class DesktopInstance(GeckoInstance):
         # Do not restore the last open set of tabs if the browser has crashed
         "browser.sessionstore.resume_from_crash": False,
         # Don't check for the default web browser during startup
-        "browser.shell.checkDefaultBrowser": False,
         # Disable session restore infobar
         "browser.startup.couldRestoreSession.count": -1,
         # Needed for branded builds to prevent opening a second tab on startup
