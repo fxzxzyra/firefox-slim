@@ -1678,7 +1678,7 @@ class AsyncPanZoomController {
   friend class AutoscrollAnimation;
   template <typename FlingPhysics>
   friend class GenericFlingAnimation;
-  friend friend class DesktopFlingPhysics;
+  friend class DesktopFlingPhysics;
   friend class OverscrollAnimation;
   friend class GenericScrollAnimation;
   friend class SmoothScrollAnimation;

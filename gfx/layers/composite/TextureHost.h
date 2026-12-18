@@ -703,10 +703,6 @@ class TextureHost : public AtomicRefCountedWithFinalize<TextureHost> {
   void RecycleTexture(TextureFlags aFlags);
 
   /**
-   * Called when mCompositableCount becomes from 0 to 1.
-   */
-
-  /**
    * Called when mCompositableCount becomes 0.
    */
   virtual void NotifyNotUsed();
@@ -731,7 +727,6 @@ class TextureHost : public AtomicRefCountedWithFinalize<TextureHost> {
   friend class TextureSourceProvider;
   friend class GPUVideoTextureHost;
   friend class WebRenderTextureHost;
-  friend
 };
 
 /**
