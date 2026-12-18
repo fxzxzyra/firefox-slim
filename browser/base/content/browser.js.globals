@@ -131,7 +131,6 @@
   "TaskbarTabsChrome",
   "TelemetryEnvironment",
   "UIDensityTelemetry",
-  "UpdateUtils",
   "URILoadingHelper",
   "UrlbarPrefs",
   "UrlbarShared",

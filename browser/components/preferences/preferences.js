@@ -105,7 +105,6 @@ ChromeUtils.defineESModuleGetters(this, {
   SiteDataManager: "resource:///modules/SiteDataManager.sys.mjs",
   TransientPrefs: "resource:///modules/TransientPrefs.sys.mjs",
 
-  UpdateUtils: "resource://gre/modules/UpdateUtils.sys.mjs",
 });
 
 ChromeUtils.defineLazyGetter(this, "gSubDialog", function () {

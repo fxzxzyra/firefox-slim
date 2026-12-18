@@ -103,7 +103,6 @@ ChromeUtils.defineESModuleGetters(this, {
   ToolbarIconColor: "moz-src:///browser/themes/ToolbarIconColor.sys.mjs",
   UIDensityTelemetry: "moz-src:///browser/modules/UIDensityTelemetry.sys.mjs",
 
-  UpdateUtils: "resource://gre/modules/UpdateUtils.sys.mjs",
   URILoadingHelper: "resource:///modules/URILoadingHelper.sys.mjs",
   UrlbarPrefs: "moz-src:///browser/components/urlbar/UrlbarPrefs.sys.mjs",
   UrlbarShared: "chrome://browser/content/urlbar/UrlbarShared.mjs",
