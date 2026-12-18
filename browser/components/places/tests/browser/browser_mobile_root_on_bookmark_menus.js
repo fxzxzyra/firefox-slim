@@ -3,17 +3,15 @@
 
 "use strict";
 
-let { PlacesSyncUtils } = ChromeUtils.importESModule(
-  "resource://gre/modules/PlacesSyncUtils.sys.mjs"
-);
-
 add_setup(async function () {
   // There should be at least one bookmark in the mobile root.
   await PlacesUtils.bookmarks.insert({
     url: "https://www.mozilla.org/",
     parentGuid: PlacesUtils.bookmarks.mobileGuid,
   });
-  await PlacesSyncUtils.bookmarks.ensureMobileQuery();
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.bookmarks.showMobileBookmarks", true]],
+  });
   CustomizableUI.addWidgetToArea(
     "bookmarks-menu-button",
     CustomizableUI.AREA_NAVBAR,

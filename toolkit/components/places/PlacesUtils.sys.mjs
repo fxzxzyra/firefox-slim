@@ -248,73 +248,6 @@ const BOOKMARK_VALIDATORS = Object.freeze({
   ),
 });
 
-// Sync bookmark records can contain additional properties.
-const SYNC_BOOKMARK_VALIDATORS = Object.freeze({
-  // Sync uses Places GUIDs for all records except roots.
-  recordId: simpleValidateFunc(
-    v =>
-      typeof v == "string" &&
-      (lazy.PlacesSyncUtils.bookmarks.ROOTS.includes(v) ||
-        PlacesUtils.isValidGuid(v))
-  ),
-  parentRecordId: v => SYNC_BOOKMARK_VALIDATORS.recordId(v),
-  // Sync uses kinds instead of types.
-  kind: simpleValidateFunc(
-    v =>
-      typeof v == "string" &&
-      Object.values(lazy.PlacesSyncUtils.bookmarks.KINDS).includes(v)
-  ),
-  query: simpleValidateFunc(v => v === null || (typeof v == "string" && !!v)),
-  folder: simpleValidateFunc(
-    v =>
-      typeof v == "string" &&
-      v &&
-      v.length <= PlacesUtils.bookmarks.MAX_TAG_LENGTH
-  ),
-  tags: v => {
-    if (v === null) {
-      return [];
-    }
-    if (!Array.isArray(v)) {
-      throw new Error("Invalid tag array");
-    }
-    for (let tag of v) {
-      if (
-        typeof tag != "string" ||
-        !tag ||
-        tag.length > PlacesUtils.bookmarks.MAX_TAG_LENGTH
-      ) {
-        throw new Error(`Invalid tag: ${tag}`);
-      }
-    }
-    return v;
-  },
-  keyword: simpleValidateFunc(v => v === null || typeof v == "string"),
-  dateAdded: simpleValidateFunc(
-    v =>
-      typeof v === "number" &&
-      v > lazy.PlacesSyncUtils.bookmarks.EARLIEST_BOOKMARK_TIMESTAMP
-  ),
-  feed: v => (v === null ? v : BOOKMARK_VALIDATORS.url(v)),
-  site: v => (v === null ? v : BOOKMARK_VALIDATORS.url(v)),
-  title: BOOKMARK_VALIDATORS.title,
-  url: BOOKMARK_VALIDATORS.url,
-});
-
-// Sync change records are passed between `PlacesSyncUtils` and the Sync
-// bookmarks engine, and are used to update an item's sync status and change
-// counter at the end of a sync.
-const SYNC_CHANGE_RECORD_VALIDATORS = Object.freeze({
-  modified: simpleValidateFunc(v => typeof v == "number" && v >= 0),
-  counter: simpleValidateFunc(v => typeof v == "number" && v >= 0),
-  status: simpleValidateFunc(
-    v =>
-      typeof v == "number" &&
-      Object.values(PlacesUtils.bookmarks.SYNC_STATUS).includes(v)
-  ),
-  tombstone: simpleValidateFunc(v => v === true || v === false),
-  synced: simpleValidateFunc(v => v === true || v === false),
-});
 /**
  * List PageInfo bookmark object validators.
  */
@@ -876,8 +809,6 @@ export var PlacesUtils = {
 
   BOOKMARK_VALIDATORS,
   PAGEINFO_VALIDATORS,
-  SYNC_BOOKMARK_VALIDATORS,
-  SYNC_CHANGE_RECORD_VALIDATORS,
 
   QueryInterface: ChromeUtils.generateQI(["nsIObserver"]),
 
