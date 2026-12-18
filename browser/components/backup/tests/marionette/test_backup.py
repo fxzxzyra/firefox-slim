@@ -2,7 +2,6 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-import filecmp
 import os
 import shutil
 import tempfile
@@ -41,12 +40,6 @@ class BackupTest(MarionetteTestCase):
             # Necessary to test Session Restore from backup, which relies on
             # the crash restore mechanism.
             "browser.sessionstore.resume_from_crash": True,
-            "browser.newtabpage.activity-stream.testing.shouldInitializeFeeds": True,
-            # Prevent WallpaperFeed from fetching Remote Settings attachments
-            # from the CDN, which is blocked in CI test environments.
-            "browser.newtabpage.activity-stream.newtabWallpapers.enabled": False,
-            # Prevent PictureOfTheDayFeed from fetching from Merino.
-            "browser.newtabpage.activity-stream.widgets.system.pictureOfTheDay.enabled": False,
         })
 
         self.marionette.set_context("chrome")
@@ -71,7 +64,6 @@ class BackupTest(MarionetteTestCase):
         self.add_test_history()
         self.add_test_preferences()
         self.add_test_permissions()
-        self.add_test_newtab_wallpaper()
 
         # We want to make sure that any payment methods in this testing profile
         # are properly encrypted using OSKeyStore, and that the encrypted
@@ -271,7 +263,6 @@ class BackupTest(MarionetteTestCase):
         self.verify_recovered_permissions()
         self.verify_recovered_payment_methods(osKeyStoreLabel)
         self.verify_recovered_sessionstore()
-        self.verify_recovered_newtab_wallpaper()
 
         # Clean up the temporary OSKeyStore label
         self.marionette.execute_async_script(
@@ -815,20 +806,6 @@ class BackupTest(MarionetteTestCase):
         """
         )
 
-    def add_test_newtab_wallpaper(self):
-        wallpaperPath = os.path.join(os.path.dirname(__file__), "newtab-wallpaper.png")
-        self.marionette.execute_async_script(
-            """
-          let [wallpaperPath, outerResolve] = arguments;
-          (async () => {
-            let feed = AboutNewTab.activityStream.store.feeds.get("feeds.wallpaperfeed");
-            let wallpaperFile = await File.createFromNsIFile(await IOUtils.getFile(wallpaperPath));
-            await feed.wallpaperUpload(wallpaperFile, "light");
-            Services.prefs.setStringPref("browser.newtabpage.activity-stream.newtabWallpapers.wallpaper", "custom");
-          })().then(outerResolve);
-        """,
-            script_args=[wallpaperPath],
-        )
 
     def verify_recovered_permissions(self):
         permissionExists = self.marionette.execute_script(
@@ -946,24 +923,3 @@ class BackupTest(MarionetteTestCase):
 
         self.assertEqual(tabCount, 1)
         self.assertEqual(url, "about:mozilla")
-
-    def verify_recovered_newtab_wallpaper(self):
-        [isCustom, wallpaperPath] = self.marionette.execute_script(
-            """
-          const isCustom = Services.prefs.getStringPref("browser.newtabpage.activity-stream.newtabWallpapers.wallpaper", "") == "custom";
-          const wallpaperUUID = Services.prefs.getStringPref("browser.newtabpage.activity-stream.newtabWallpapers.customWallpaper.uuid", "");
-          // Ask the feed where saved images live rather than spelling the
-          // folder out here, so this cannot drift from where they are written.
-          const feed = AboutNewTab.activityStream.store.feeds.get("feeds.wallpaperfeed");
-          const wallpaperPath = PathUtils.join(feed.libraryDirectory, wallpaperUUID);
-          return [isCustom, wallpaperPath];
-        """
-        )
-
-        self.assertTrue(isCustom)
-        expectedWallpaperPath = os.path.join(
-            os.path.dirname(__file__), "newtab-wallpaper.png"
-        )
-        self.assertTrue(
-            filecmp.cmp(wallpaperPath, expectedWallpaperPath, shallow=False)
-        )

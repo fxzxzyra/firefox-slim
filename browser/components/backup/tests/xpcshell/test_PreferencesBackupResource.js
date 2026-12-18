@@ -10,12 +10,6 @@ const { SearchUtils } = ChromeUtils.importESModule(
   "moz-src:///toolkit/components/search/SearchUtils.sys.mjs"
 );
 
-const CUSTOM_WALLPAPER_FOLDER = "wallpaper";
-const CUSTOM_WALLPAPER_LIBRARY_FOLDER = "library";
-const FAKE_CUSTOM_WALLPAPER_UUID = "decafbad-0cd1-0cd2-0cd3-decafbad1000";
-const FAKE_SAVED_WALLPAPER =
-  "v1-custom-light-center-1-decafbad-0cd1-0cd2-0cd3-decafbad1001";
-
 /**
  * Test that the measure method correctly collects the disk-sizes of things that
  * the PreferencesBackupResource is meant to back up.
@@ -23,7 +17,7 @@ const FAKE_SAVED_WALLPAPER =
 add_task(async function test_measure() {
   Services.fog.testResetFOG();
 
-  const EXPECTED_PREFERENCES_KILOBYTES_SIZE = 86;
+  const EXPECTED_PREFERENCES_KILOBYTES_SIZE = 56;
   const tempDir = await IOUtils.createUniqueDirectory(
     PathUtils.tempDir,
     "PreferencesBackupResource-measure-test"
@@ -39,26 +33,6 @@ add_task(async function test_measure() {
     { path: ["chrome", "userChrome.css"], sizeInKB: 5 },
     { path: ["chrome", "userContent.css"], sizeInKB: 5 },
     { path: ["chrome", "css", "mockStyles.css"], sizeInKB: 5 },
-    {
-      path: [CUSTOM_WALLPAPER_FOLDER, FAKE_CUSTOM_WALLPAPER_UUID],
-      sizeInKB: 5,
-    },
-    {
-      path: [
-        CUSTOM_WALLPAPER_FOLDER,
-        CUSTOM_WALLPAPER_LIBRARY_FOLDER,
-        FAKE_SAVED_WALLPAPER,
-      ],
-      sizeInKB: 5,
-    },
-    {
-      path: [
-        CUSTOM_WALLPAPER_FOLDER,
-        CUSTOM_WALLPAPER_LIBRARY_FOLDER,
-        `${FAKE_SAVED_WALLPAPER}.txt`,
-      ],
-      sizeInKB: 5,
-    },
   ];
 
   await createTestFiles(tempDir, mockFiles);
@@ -105,34 +79,6 @@ add_task(async function test_backup() {
     { path: ["chrome", "userChrome.css"] },
     { path: ["chrome", "userContent.css"] },
     { path: ["chrome", "childFolder", "someOtherStylesheet.css"] },
-    {
-      path: [CUSTOM_WALLPAPER_FOLDER, FAKE_CUSTOM_WALLPAPER_UUID],
-    },
-    // A saved image that is not selected. It is someone's picture, so it is
-    // backed up like the rest of the folder.
-    {
-      path: [
-        CUSTOM_WALLPAPER_FOLDER,
-        CUSTOM_WALLPAPER_LIBRARY_FOLDER,
-        FAKE_SAVED_WALLPAPER,
-      ],
-    },
-    {
-      path: [
-        CUSTOM_WALLPAPER_FOLDER,
-        CUSTOM_WALLPAPER_LIBRARY_FOLDER,
-        `${FAKE_SAVED_WALLPAPER}.thumb`,
-      ],
-    },
-    // Carries the image's accessible name, a Picture of the Day's date and any
-    // photographer credit, so losing it loses more than the picture's looks.
-    {
-      path: [
-        CUSTOM_WALLPAPER_FOLDER,
-        CUSTOM_WALLPAPER_LIBRARY_FOLDER,
-        `${FAKE_SAVED_WALLPAPER}.txt`,
-      ],
-    },
   ];
   await createTestFiles(sourcePath, simpleCopyFiles);
 
@@ -235,21 +181,6 @@ add_task(async function test_recover() {
     { path: ["chrome", "userChrome.css"] },
     { path: ["chrome", "userContent.css"] },
     { path: ["chrome", "childFolder", "someOtherStylesheet.css"] },
-    { path: [CUSTOM_WALLPAPER_FOLDER, FAKE_CUSTOM_WALLPAPER_UUID] },
-    {
-      path: [
-        CUSTOM_WALLPAPER_FOLDER,
-        CUSTOM_WALLPAPER_LIBRARY_FOLDER,
-        FAKE_SAVED_WALLPAPER,
-      ],
-    },
-    {
-      path: [
-        CUSTOM_WALLPAPER_FOLDER,
-        CUSTOM_WALLPAPER_LIBRARY_FOLDER,
-        `${FAKE_SAVED_WALLPAPER}.txt`,
-      ],
-    },
   ];
   await createTestFiles(recoveryPath, simpleCopyFiles);
 

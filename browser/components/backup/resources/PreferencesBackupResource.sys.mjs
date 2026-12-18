@@ -27,7 +27,6 @@ const PROFILE_RESTORATION_DATE_PREF = "browser.backup.profile-restoration-date";
 const PROFILES_ENABLED_PREF = "browser.profiles.enabled";
 const PROFILES_CREATED_PREF = "browser.profiles.created";
 const STOREID_PREF = "toolkit.profiles.storeID";
-const CUSTOM_WALLPAPER_FOLDER = "wallpaper";
 
 /**
  * Class representing files that modify preferences and permissions within a user profile.
@@ -43,7 +42,6 @@ export class PreferencesBackupResource extends BackupResource {
 
   static get dataCollectionPrefs() {
     return [
-      ...([]),
       "app.shield.optoutstudies.enabled",
       "datareporting.healthreport.uploadEnabled",
       "datareporting.usage.uploadEnabled",
@@ -138,9 +136,6 @@ export class PreferencesBackupResource extends BackupResource {
       "search.json.mozlz4",
       "user.js",
       "chrome",
-      // Every saved wallpaper, not just the one on the page. The copy is
-      // recursive, so the library subfolder comes along.
-      CUSTOM_WALLPAPER_FOLDER,
     ];
     await BackupResource.copyFiles(profilePath, stagingPath, simpleCopyFiles);
 
@@ -257,7 +252,6 @@ export class PreferencesBackupResource extends BackupResource {
       "handlers.json",
       "user.js",
       "chrome",
-      CUSTOM_WALLPAPER_FOLDER,
     ];
     await BackupResource.copyFiles(
       recoveryPath,
@@ -358,17 +352,6 @@ export class PreferencesBackupResource extends BackupResource {
       await BackupResource.getDirectorySize(chromeDirectoryPath);
     if (Number.isInteger(chromeDirectorySize)) {
       fullSize += chromeDirectorySize;
-    }
-
-    const wallpaperDirectoryPath = PathUtils.join(
-      profilePath,
-      CUSTOM_WALLPAPER_FOLDER
-    );
-    let wallpaperDirectorySize = await BackupResource.getDirectorySize(
-      wallpaperDirectoryPath
-    );
-    if (Number.isInteger(wallpaperDirectorySize)) {
-      fullSize += wallpaperDirectorySize;
     }
 
     Glean.browserBackup.preferencesSize.set(fullSize);
