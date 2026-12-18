@@ -195,56 +195,10 @@ class ts_paint_heavy(ts_paint):
     profile = "simple"
 
 
-@register_test()
-class startup_about_home_paint(ts_paint):
-    """
-    Tests loading about:home on startup with the about:home startup cache
-    disabled, to more accurately simulate startup when the cache does not
-    exist.
-    """
-
-    url = None
-    cycles = 20
-    timeout = 600
-    extensions = ["${talos}/startup_test/startup_about_home_paint/addon"]
-    tpmanifest = "${talos}/startup_test/startup_about_home_paint/startup_about_home_paint.manifest"
-    preferences = {
-        "browser.startup.homepage.abouthome_cache.enabled": False,
-    }
-    pine = False
 
 
-@register_test()
-class startup_about_home_paint_cached(ts_paint):
-    """
-    Tests loading about:home on startup with the about:home startup cache
-    enabled.
-    """
-
-    url = None
-    cycles = 20
-    extensions = ["${talos}/startup_test/startup_about_home_paint/addon"]
-    tpmanifest = "${talos}/startup_test/startup_about_home_paint/startup_about_home_paint.manifest"
-    preferences = {
-        "browser.startup.homepage.abouthome_cache.enabled": True,
-    }
-    pine = False
 
 
-@register_test()
-class startup_about_home_paint_realworld_webextensions(ts_paint):
-    url = None
-    cycles = 20
-    extensions = [
-        "${talos}/startup_test/startup_about_home_paint/addon",
-        "${talos}/getinfooffline",
-    ]
-    tpmanifest = "${talos}/startup_test/startup_about_home_paint/startup_about_home_paint.manifest"
-    webextensions_folder = "${talos}/webextensions"
-    preferences = {
-        "browser.startup.homepage.abouthome_cache.enabled": False,
-    }
-    pine = False
 
 
 @register_test()

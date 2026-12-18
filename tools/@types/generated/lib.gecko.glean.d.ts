@@ -1137,12 +1137,6 @@ interface GleanImpl {
     shown: GleanEventWithExtras<{ layout?: string, session?: string, source?: string }>;
   }
 
-  timestamps: {
-    aboutHomeTopsitesFirstPaint: GleanQuantity;
-    firstPaint: GleanQuantity;
-    firstPaintTwo: GleanQuantity;
-  }
-
   uiDensity: {
     mode: GleanEventWithExtras<{ auto_adjustments_prior?: string|number, current?: string, device_pixel_ratio?: string, effective?: string, on_startup?: string|boolean, previous?: string, touch_capable?: string, window_height?: string|number, window_width?: string|number }>;
   }
@@ -6394,6 +6388,11 @@ interface GleanImpl {
 
   searchSuggestions: {
     latency: Record<string, GleanTimingDistribution>;
+  }
+
+  timestamps: {
+    firstPaint: GleanQuantity;
+    firstPaintTwo: GleanQuantity;
   }
 
   legacyTelemetry: {

@@ -18,9 +18,7 @@
         "sessionrestore_no_auto_restore",
         "tabpaint",
         "cpstartup",
-        "startup_about_home_paint",
-        "cross_origin_pageload",
-        "startup_about_home_paint_cached"
+        "cross_origin_pageload"
       ]
     },
     "sessionrestore-many-windows": {
@@ -121,10 +119,6 @@
     },
     "h1": {
       "tests": ["ts_paint_heavy"]
-    },
-    "realworld-webextensions": {
-      "tests": ["startup_about_home_paint_realworld_webextensions"],
-      "webextensions_zip": "webextensions.zip"
     },
     "pdfpaint": {
       "tests": ["pdfpaint"]

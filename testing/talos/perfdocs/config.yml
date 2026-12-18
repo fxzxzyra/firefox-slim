@@ -783,29 +783,6 @@ suites:
                 - See [sessionrestore](#sessionrestore).
             sessionrestore_no_auto_restore: >
                 - See [sessionrestore](#sessionrestore).
-            startup_about_home_paint: >
-                - contact: :mconley, Firefox Desktop Front-end team, :gijs, :fqueze, and :dthayer
-                - source: [addon](https://hg.mozilla.org/mozilla-central/file/tip/testing/talos/talos/startup_test/startup_about_home_paint/addon/)
-                - type: Startup_
-                - measuring: The time from process start to the point where the about:home page reports that it has painted the Top Sites.
-                - data: we load restart the browser 20 times, and collect a timestamp for each run.
-                - reporting: test time in ms (lower is better)
-                - **Example Data**
-                    * [1503.0, 1497.0, 1523.0, 1536.0, 1511.0, 1485.0, 1594.0, 1580.0, 1531.0, 1471.0, 1502.0, 1520.0, 1488.0, 1533.0, 1531.0, 1502.0, 1486.0, 1489.0, 1487.0, 1475.0]
-            startup_about_home_paint_cached: >
-                - contact: :mconley, Firefox Desktop Front-end team, :gijs, :fqueze, and :dthayer
-                - See [startup_about_home_paint](#startup_about_home_paint).
-                - description:
-                      | Tests loading about:home on startup with the about:home startup cache enabled.
-            startup_about_home_paint_realworld_webextensions: >
-                - contact: :mconley, Firefox Desktop Front-end team, :gijs, :fqueze, and :dthayer
-                - source: [addon](https://hg.mozilla.org/mozilla-central/file/tip/testing/talos/talos/startup_test/startup_about_home_paint/addon/)
-                - type: Startup_, [Real-world WebExtensions]
-                - measuring: The time from process start to the point where the about:home page reports that it has painted the Top Sites when 5 popular, real-world WebExtensions are installed and enabled.
-                - data: we install the 5 real-world WebExtensions, then load and restart the browser 20 times, and collect a timestamp for each run.
-                - reporting: test time in ms (lower is better)
-                - **Example Data**
-                    * [1503.0, 1497.0, 1523.0, 1536.0, 1511.0, 1485.0, 1594.0, 1580.0, 1531.0, 1471.0, 1502.0, 1520.0, 1488.0, 1533.0, 1531.0, 1502.0, 1486.0, 1489.0, 1487.0, 1475.0]
             stylebench: >
                 - contact: :emilio and Layout team
                 - source: [stylebench.manifest](https://dxr.mozilla.org/mozilla-central/source/testing/talos/talos/tests/stylebench/stylebench.manifest)
