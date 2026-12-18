@@ -127,8 +127,12 @@ if (
 
 
 if CONFIG["MOZ_SYSTEM_NSPR"]:
-    gyp_vars["nspr_include_dir"] = "%" + CONFIG["NSPR_INCLUDE_DIR"]
-    gyp_vars["nspr_lib_dir"] = "%" + CONFIG["NSPR_LIB_DIR"]
+    gyp_vars["nspr_include_dir"] = (
+        "%" + CONFIG["NSPR_INCLUDE_DIR"] if CONFIG["NSPR_INCLUDE_DIR"] else ""
+    )
+    gyp_vars["nspr_lib_dir"] = (
+        "%" + CONFIG["NSPR_LIB_DIR"] if CONFIG["NSPR_LIB_DIR"] else ""
+    )
 else:
     gyp_vars["nspr_include_dir"] = "!/dist/include/nspr"
     gyp_vars["nspr_lib_dir"] = ""  # gyp wants a value, but we don't need

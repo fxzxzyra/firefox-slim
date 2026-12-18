@@ -20,6 +20,27 @@ data_path = mozpath.join(mozpath.abspath(mozpath.dirname(__file__)), "data")
 
 @unittest.skipIf(sys.platform.startswith("win"), "Uses a POSIX shell in gyp")
 class TestGypProcessor(unittest.TestCase):
+    def test_empty_include_dirs(self):
+        config = MockConfig(
+            mozpath.join(data_path, "gyp-env"),
+            extra_substs={"CC_TYPE": "clang", "OS_TARGET": "Linux"},
+        )
+        attrs = SimpleNamespace(
+            no_chromium=True,
+            no_unified=True,
+            variables={},
+            sandbox_vars={},
+            install_static_libs=[],
+        )
+        path = mozpath.join(config.topsrcdir, "test.gyp")
+        with BuildReader(config)._gyp_worker_pool as executor:
+            processor = GypProcessor(config, attrs, path, "out", executor, {}, [])
+            (context,) = processor.results
+
+        self.assertEqual(
+            [str(path) for path in context["LOCAL_INCLUDES"]], ["%/usr/include"]
+        )
+
     @mock.patch.dict(os.environ)
     def test_env_does_not_leak(self):
         os.environ.pop("CC", None)
@@ -51,7 +72,7 @@ class TestGypProcessor(unittest.TestCase):
         # But gyp itself should see them.
         (target,) = targets.values()
         self.assertEqual(
-            target["configurations"]["Default"]["defines"],
+            target["configurations"]["Release"]["defines"],
             [
                 "TEST_CC=/path/to/clang --target=x86_64-linux-android26",
                 "TEST_CFLAGS=-fno-foo",

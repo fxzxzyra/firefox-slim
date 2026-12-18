@@ -295,6 +295,8 @@ def process_gyp_result(
 
             product_dir_dist = "$PRODUCT_DIR/dist/"
             for include in target_conf.get("include_dirs", []):
+                if not include:
+                    continue
                 if include.startswith(product_dir_dist):
                     # special-case includes of <(PRODUCT_DIR)/dist/ to match
                     # handle_copies above. This is used for NSS' exports.
