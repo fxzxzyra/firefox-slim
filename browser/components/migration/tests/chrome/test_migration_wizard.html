@@ -28,7 +28,7 @@
           key: "some-browser-0",
           type: MigrationWizardConstants.MIGRATOR_TYPES.BROWSER,
           displayName: "Some Browser 0",
-          resourceTypes: ["HISTORY", "FORMDATA", "PASSWORDS", "BOOKMARKS", "EXTENSIONS"],
+          resourceTypes: ["HISTORY", "FORMDATA", "BOOKMARKS", "EXTENSIONS"],
           profile: { id: "person-2", name: "Person 2" },
           hasPermissions: true,
         },
@@ -484,7 +484,6 @@
               value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
               message: BOOKMARKS_SUCCESS_STRING,
             },
-            // Don't include PASSWORDS to check that it's hidden.
             [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.HISTORY]: {
               value: MigrationWizardConstants.PROGRESS_VALUE.LOADING,
             },
@@ -518,12 +517,6 @@
           BOOKMARKS_SUCCESS_STRING
         );
 
-        // Passwords
-        let passwordsGroup = getResourceGroup(
-          MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PASSWORDS
-        );
-        ok(isHidden(passwordsGroup), "Passwords group should be hidden");
-
         // History
         let historyGroup = getResourceGroup(
           MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.HISTORY
@@ -538,7 +531,9 @@
         is(historyGroup.querySelector(".message-text").textContent.trim(), "");
 
         // Extensions
-        let extensionsGroup = getResourceGroup(MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.EXTENSIONS);
+        let extensionsGroup = getResourceGroup(
+          MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.EXTENSIONS
+        );
         ok(!isHidden(extensionsGroup), "Extensions group should be visible");
         progressIcon = extensionsGroup.querySelector(".progress-icon");
         is(
@@ -546,8 +541,14 @@
           "loading",
           "Progress should be still be underway"
         );
-        is(extensionsGroup.querySelector("a.message-text").textContent.trim(), "");
-        is(extensionsGroup.querySelector("span.message-text").textContent.trim(), "");
+        is(
+          extensionsGroup.querySelector("a.message-text").textContent.trim(),
+          ""
+        );
+        is(
+          extensionsGroup.querySelector("span.message-text").textContent.trim(),
+          ""
+        );
 
         // Form Data
         let formDataGroup = getResourceGroup(
@@ -571,7 +572,9 @@
           "Should be showing in-progress header string"
         );
 
-        let progressPage = gShadowRoot.querySelector("div[name='page-progress']");
+        let progressPage = gShadowRoot.querySelector(
+          "div[name='page-progress']"
+        );
         let doneButton = progressPage.querySelector(".done-button");
         ok(isHidden(doneButton), "Done button should be hidden");
         let cancelButton = progressPage.querySelector(".cancel-close");
@@ -584,7 +587,6 @@
        */
       add_task(async function test_completed_progress() {
         const BOOKMARKS_SUCCESS_STRING = "Some bookmarks success string";
-        const PASSWORDS_SUCCESS_STRING = "Some passwords success string";
         const FORMDATA_SUCCESS_STRING = "Some formdata string";
         const EXTENSIONS_SUCCESS_STRING = "Some extensions string";
         const EXTENSIONS_SUCCESS_HREF = "about:addons";
@@ -595,10 +597,6 @@
             [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS]: {
               value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
               message: BOOKMARKS_SUCCESS_STRING,
-            },
-            [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PASSWORDS]: {
-              value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-              message: PASSWORDS_SUCCESS_STRING,
             },
             // Don't include HISTORY to check that it's hidden.
             [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.EXTENSIONS]: {
@@ -633,22 +631,6 @@
           BOOKMARKS_SUCCESS_STRING
         );
 
-        // Passwords
-        let passwordsGroup = getResourceGroup(
-          MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PASSWORDS
-        );
-        ok(!isHidden(passwordsGroup), "Passwords group should be visible");
-        progressIcon = passwordsGroup.querySelector(".progress-icon");
-        is(
-          progressIcon.getAttribute("state"),
-          "success",
-          "Progress should be completed"
-        );
-        is(
-          passwordsGroup.querySelector(".message-text").textContent,
-          PASSWORDS_SUCCESS_STRING
-        );
-
         // History
         let historyGroup = getResourceGroup(
           MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.HISTORY
@@ -656,8 +638,13 @@
         ok(isHidden(historyGroup), "History group should be hidden");
 
         // Extensions
-        let extensionsDataGroup = getResourceGroup(MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.EXTENSIONS);
-        ok(!isHidden(extensionsDataGroup), "Extensions data group should be visible");
+        let extensionsDataGroup = getResourceGroup(
+          MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.EXTENSIONS
+        );
+        ok(
+          !isHidden(extensionsDataGroup),
+          "Extensions data group should be visible"
+        );
         progressIcon = extensionsDataGroup.querySelector(".progress-icon");
         is(
           progressIcon.getAttribute("state"),
@@ -671,7 +658,7 @@
         is(
           extensionsDataGroup.querySelector("a.message-text").href,
           EXTENSIONS_SUCCESS_HREF
-        )
+        );
         // Form Data
         let formDataGroup = getResourceGroup(
           MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.FORMDATA
@@ -697,7 +684,9 @@
           "Should be showing completed migration header string"
         );
 
-        let progressPage = gShadowRoot.querySelector("div[name='page-progress']");
+        let progressPage = gShadowRoot.querySelector(
+          "div[name='page-progress']"
+        );
         let doneButton = progressPage.querySelector(".done-button");
         ok(!isHidden(doneButton), "Done button should be visible and enabled");
         let cancelButton = progressPage.querySelector(".cancel-close");
@@ -845,65 +834,45 @@
        * Tests that the wizard can show partial progress during file migration.
        */
       add_task(async function test_partial_file_progress() {
-        const PASSWORDS_SUCCESS_STRING = "Some passwords success string";
         const TITLE = "Partial progress";
-
+        const MESSAGE = "";
         gWiz.setState({
           page: MigrationWizardConstants.PAGES.FILE_IMPORT_PROGRESS,
-          title: "Partial progress",
+          title: TITLE,
           progress: {
-            [MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES.PASSWORDS_FROM_FILE]: {
-              value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-              message: PASSWORDS_SUCCESS_STRING,
-            },
-            [MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES.PASSWORDS_NEW]: {
+            [MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES
+              .BOOKMARKS_FROM_FILE]: {
               value: MigrationWizardConstants.PROGRESS_VALUE.LOADING,
+              message: MESSAGE,
             },
           },
         });
-
         is(
           gDeck.selectedViewName,
           "page-file-import-progress",
           "Should have the file progress page selected"
         );
-
         let header = gShadowRoot.querySelector("#file-import-progress-header");
         is(header.textContent, TITLE, "Title is set correctly.");
-
-        let passwordsFromFileGroup = getResourceGroup(
-          MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES.PASSWORDS_FROM_FILE
+        let bookmarksGroup = getResourceGroup(
+          MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES
+            .BOOKMARKS_FROM_FILE
         );
-        ok(!isHidden(passwordsFromFileGroup), "Passwords from file group should be visible");
-        let progressIcon = passwordsFromFileGroup.querySelector(".progress-icon");
-        is(
-          progressIcon.getAttribute("state"),
-          "success",
-          "Progress should be completed"
-        );
-        is(
-          passwordsFromFileGroup.querySelector(".message-text").textContent,
-          PASSWORDS_SUCCESS_STRING
-        );
-
-        let passwordsUpdatedGroup = getResourceGroup(
-          MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES.PASSWORDS_UPDATED
-        );
-        ok(isHidden(passwordsUpdatedGroup), "Passwords updated group should be hidden");
-
-        let passwordsNewGroup = getResourceGroup(
-          MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES.PASSWORDS_NEW
-        );
-        ok(!isHidden(passwordsNewGroup), "Passwords new group should be visible");
-        progressIcon = passwordsNewGroup.querySelector(".progress-icon");
+        ok(!isHidden(bookmarksGroup), "Bookmarks file group should be visible");
+        let progressIcon = bookmarksGroup.querySelector(".progress-icon");
         is(
           progressIcon.getAttribute("state"),
           "loading",
-          "Progress should be still be underway"
+          "Progress matches the import state"
         );
-        is(passwordsNewGroup.querySelector(".message-text").textContent.trim(), "");
+        is(
+          bookmarksGroup.querySelector(".message-text").textContent.trim(),
+          MESSAGE
+        );
 
-        let progressPage = gShadowRoot.querySelector("div[name='page-file-import-progress']");
+        let progressPage = gShadowRoot.querySelector(
+          "div[name='page-file-import-progress']"
+        );
         let doneButton = progressPage.querySelector(".done-button");
         ok(isHidden(doneButton), "Done button should be hidden");
         let cancelButton = progressPage.querySelector(".cancel-close");
@@ -915,21 +884,16 @@
        * Tests that the wizard can show completed migration progress.
        */
       add_task(async function test_completed_file_progress() {
-        const PASSWORDS_NEW_SUCCESS_STRING = "2 added";
-        const PASSWORDS_UPDATED_SUCCESS_STRING = "5 updated";
         const TITLE = "Done doing file import";
-
+        const MESSAGE = "3 imported";
         gWiz.setState({
           page: MigrationWizardConstants.PAGES.FILE_IMPORT_PROGRESS,
           title: TITLE,
           progress: {
-            [MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES.PASSWORDS_NEW]: {
+            [MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES
+              .BOOKMARKS_FROM_FILE]: {
               value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-              message: PASSWORDS_NEW_SUCCESS_STRING,
-            },
-            [MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES.PASSWORDS_UPDATED]: {
-              value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-              message: PASSWORDS_UPDATED_SUCCESS_STRING,
+              message: MESSAGE,
             },
           },
         });
@@ -938,46 +902,27 @@
           "page-file-import-progress",
           "Should have the file progress page selected"
         );
-
         let header = gShadowRoot.querySelector("#file-import-progress-header");
         is(header.textContent, TITLE, "Title is set correctly.");
-
-        let passwordsNewGroup = getResourceGroup(
-          MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES.PASSWORDS_NEW
+        let bookmarksGroup = getResourceGroup(
+          MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES
+            .BOOKMARKS_FROM_FILE
         );
-        ok(!isHidden(passwordsNewGroup), "Passwords new group should be visible");
-        let progressIcon = passwordsNewGroup.querySelector(".progress-icon");
+        ok(!isHidden(bookmarksGroup), "Bookmarks file group should be visible");
+        let progressIcon = bookmarksGroup.querySelector(".progress-icon");
         is(
           progressIcon.getAttribute("state"),
           "success",
-          "Progress should be completed"
+          "Progress matches the import state"
         );
         is(
-          passwordsNewGroup.querySelector(".message-text").textContent,
-          PASSWORDS_NEW_SUCCESS_STRING
+          bookmarksGroup.querySelector(".message-text").textContent.trim(),
+          MESSAGE
         );
 
-        let passwordsUpdatedGroup = getResourceGroup(
-          MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES.PASSWORDS_UPDATED
+        let progressPage = gShadowRoot.querySelector(
+          "div[name='page-file-import-progress']"
         );
-        ok(!isHidden(passwordsUpdatedGroup), "Passwords updated group should be visible");
-        progressIcon = passwordsUpdatedGroup.querySelector(".progress-icon");
-        is(
-          progressIcon.getAttribute("state"),
-          "success",
-          "Progress should be completed"
-        );
-        is(
-          passwordsUpdatedGroup.querySelector(".message-text").textContent,
-          PASSWORDS_UPDATED_SUCCESS_STRING
-        );
-
-        let passwordsFromFileGroup = getResourceGroup(
-          MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES.PASSWORDS_FROM_FILE
-        );
-        ok(isHidden(passwordsFromFileGroup), "Passwords from file group should be hidden");
-
-        let progressPage = gShadowRoot.querySelector("div[name='page-file-import-progress']");
         let doneButton = progressPage.querySelector(".done-button");
         ok(!isHidden(doneButton), "Done button should be visible and enabled");
         let cancelButton = progressPage.querySelector(".cancel-close");
@@ -1121,7 +1066,7 @@
           key: "chrome",
           progress: {
             [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS]: {
-              inProgress: false,
+              value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
               message: "A string from the parent",
             },
           },
@@ -1138,14 +1083,13 @@
           "Should be using the default string."
         );
 
-
         for (let key of MigrationWizardConstants.USES_FAVORITES) {
           gWiz.setState({
             page: MigrationWizardConstants.PAGES.PROGRESS,
             key,
             progress: {
               [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS]: {
-                inProgress: false,
+                value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
                 message: "A string from the parent",
               },
             },
@@ -1177,7 +1121,9 @@
           },
         });
 
-        let progressPage = gShadowRoot.querySelector("div[name='page-progress']");
+        let progressPage = gShadowRoot.querySelector(
+          "div[name='page-progress']"
+        );
         let cancelButton = progressPage.querySelector(".cancel-close");
         ok(isHidden(cancelButton), "Cancel button should be hidden");
         let doneButton = progressPage.querySelector(".done-button");
@@ -1203,18 +1149,17 @@
           page: MigrationWizardConstants.PAGES.FILE_IMPORT_PROGRESS,
           title: "Done importing file data",
           progress: {
-            [MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES.PASSWORDS_NEW]: {
-              inProgress: false,
+            [MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES
+              .BOOKMARKS_FROM_FILE]: {
+              value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
               message: "Some message",
-            },
-            [MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES.PASSWORDS_UPDATED]: {
-              inProgress: false,
-              message: "Some other",
             },
           },
         });
 
-        progressPage = gShadowRoot.querySelector("div[name='page-file-import-progress']");
+        progressPage = gShadowRoot.querySelector(
+          "div[name='page-file-import-progress']"
+        );
         cancelButton = progressPage.querySelector(".cancel-close");
         ok(isHidden(cancelButton), "Cancel button should be hidden");
         doneButton = progressPage.querySelector(".done-button");
@@ -1300,57 +1245,62 @@
        * This is extremely similar to the above test, except that it's for progress
        * updates for file resources.
        */
-      add_task(async function test_clear_status_message_when_in_file_progress() {
-        const STRING_TO_CLEAR = "This string should get cleared";
-        gWiz.toggleAttribute("dialog-mode", false);
-        gWiz.setState({
-          page: MigrationWizardConstants.PAGES.FILE_IMPORT_PROGRESS,
-          key: "chrome",
-          progress: {
-            [MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES.PASSWORDS_NEW]: {
-              value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-              message: STRING_TO_CLEAR,
+      add_task(
+        async function test_clear_status_message_when_in_file_progress() {
+          const STRING_TO_CLEAR = "This string should get cleared";
+          gWiz.toggleAttribute("dialog-mode", false);
+          gWiz.setState({
+            page: MigrationWizardConstants.PAGES.FILE_IMPORT_PROGRESS,
+            key: "chrome",
+            progress: {
+              [MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES
+                .BOOKMARKS_FROM_FILE]: {
+                value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
+                message: STRING_TO_CLEAR,
+              },
             },
-          },
-        });
+          });
 
-        let passwordsGroup = getResourceGroup(
-          MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES.PASSWORDS_NEW
-        );
-        ok(!isHidden(passwordsGroup), "Passwords group should be visible");
-        let progressIcon = passwordsGroup.querySelector(".progress-icon");
-        is(
-          progressIcon.getAttribute("state"),
-          "success",
-          "Progress should be completed"
-        );
-        is(
-          passwordsGroup.querySelector(".message-text").textContent,
-          STRING_TO_CLEAR
-        );
+          let bookmarksGroup = getResourceGroup(
+            MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES
+              .BOOKMARKS_FROM_FILE
+          );
+          ok(!isHidden(bookmarksGroup), "Bookmarks group should be visible");
+          let progressIcon = bookmarksGroup.querySelector(".progress-icon");
+          is(
+            progressIcon.getAttribute("state"),
+            "success",
+            "Progress should be completed"
+          );
+          is(
+            bookmarksGroup.querySelector(".message-text").textContent,
+            STRING_TO_CLEAR
+          );
 
-        gWiz.setState({
-          page: MigrationWizardConstants.PAGES.FILE_IMPORT_PROGRESS,
-          key: "chrome",
-          progress: {
-            [MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES.PASSWORDS_NEW]: {
-              value: MigrationWizardConstants.PROGRESS_VALUE.LOADING,
-              message: "",
+          gWiz.setState({
+            page: MigrationWizardConstants.PAGES.FILE_IMPORT_PROGRESS,
+            key: "chrome",
+            progress: {
+              [MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES
+                .BOOKMARKS_FROM_FILE]: {
+                value: MigrationWizardConstants.PROGRESS_VALUE.LOADING,
+                message: "",
+              },
             },
-          },
-        });
+          });
 
-        ok(!isHidden(passwordsGroup), "Passwords group should be visible");
-        is(
-          progressIcon.getAttribute("state"),
-          "loading",
-          "Progress should be still be underway"
-        );
-        is(
-          passwordsGroup.querySelector(".message-text").textContent.trim(),
-          ""
-        );
-      });
+          ok(!isHidden(bookmarksGroup), "Bookmarks group should be visible");
+          is(
+            progressIcon.getAttribute("state"),
+            "loading",
+            "Progress should be still be underway"
+          );
+          is(
+            bookmarksGroup.querySelector(".message-text").textContent.trim(),
+            ""
+          );
+        }
+      );
 
       /**
        * Tests that the migration wizard can be put into the selection page after
@@ -1364,7 +1314,7 @@
             key: "some-browser-0",
             type: MigrationWizardConstants.MIGRATOR_TYPES.BROWSER,
             displayName: "Some Browser 0",
-            resourceTypes: ["HISTORY", "FORMDATA", "PASSWORDS", "BOOKMARKS"],
+            resourceTypes: ["HISTORY", "FORMDATA", "BOOKMARKS"],
             profile: { id: "person-2", name: "Person 2" },
             hasPermissions: true,
           },
@@ -1392,9 +1342,12 @@
           fileImportErrorMessage: FILE_IMPORT_ERROR_MESSAGE,
         });
 
-        let errorMessageContainer = gShadowRoot.querySelector(".file-import-error");
+        let errorMessageContainer =
+          gShadowRoot.querySelector(".file-import-error");
         ok(!isHidden(errorMessageContainer), "Error message should be shown.");
-        let errorText = gShadowRoot.querySelector("#file-import-error-message").textContent;
+        let errorText = gShadowRoot.querySelector(
+          "#file-import-error-message"
+        ).textContent;
         is(errorText, FILE_IMPORT_ERROR_MESSAGE);
 
         gWiz.setState({
@@ -1404,7 +1357,9 @@
         });
 
         ok(isHidden(errorMessageContainer), "Error message should be hidden.");
-        errorText = gShadowRoot.querySelector("#file-import-error-message").textContent;
+        errorText = gShadowRoot.querySelector(
+          "#file-import-error-message"
+        ).textContent;
         is(errorText, "");
       });
 
@@ -1467,7 +1422,7 @@
       });
 
       /**
-       * Tests that for non-Safari migrators without permissions, we show
+       * Tests that for migrators without permissions, we show
        * the appropriate message and the button for getting permissions.
        */
       add_task(async function no_permissions() {
@@ -1515,43 +1470,6 @@
         ok(!isHidden(importButton), "Import button is shown.");
         ok(isHidden(noPermissionsMessage), "No permissions message hidden.");
         ok(isHidden(getPermissionButton), "Get permissions button hidden.");
-      });
-
-      /**
-       * Tests that for the Safari migrator without permissions, we show the
-       * normal resources list and impor tbutton instead of the no permissions
-       * message. Safari has a special flow where permissions are requested
-       * only after resource selection has occurred.
-       */
-      add_task(async function no_permissions_safari() {
-        const SOME_FAKE_PERMISSION_PATH = "/some/fake/safari/path";
-
-        gWiz.setState({
-          page: MigrationWizardConstants.PAGES.SELECTION,
-          migrators: [{
-            key: "safari",
-            type: MigrationWizardConstants.MIGRATOR_TYPES.BROWSER,
-            displayName: "Safari with no permissions",
-            resourceTypes: ["HISTORY", "BOOKMARKS"],
-            profile: null,
-            hasPermissions: false,
-            permissionsPath: SOME_FAKE_PERMISSION_PATH,
-          }],
-          showImportAll: false,
-        });
-
-        let selectionPage = gShadowRoot.querySelector("div[name='page-selection']");
-        ok(!selectionPage.hasAttribute("no-permissions"), "no-permissions attribute not set.");
-
-        let resourceList = gShadowRoot.querySelector(".resource-selection-details");
-        ok(!isHidden(resourceList), "Resources list is shown.");
-
-        let importButton = gShadowRoot.querySelector("#import");
-        ok(!isHidden(importButton), "Import button shown.");
-        let noPermissionsMessage = gShadowRoot.querySelector(".no-permissions-message");
-        ok(isHidden(noPermissionsMessage), "No permissions message hidden.");
-        let getPermissionButton = gShadowRoot.querySelector("#get-permissions");
-        ok(isHidden(getPermissionButton), "Get permissions button hiddne.");
       });
 
       add_task(async function hide_option_expander_subtitle() {
@@ -1794,28 +1712,6 @@
 
         is(header.textContent, "test string", "import success header text content is changed to correct value");
         gWiz.removeAttribute("data-import-complete-success-string");
-      });
-
-      /**
-       * Tests that clicking the "launch-macos-passwords-app" link on the
-       * SAFARI_PASSWORD_PERMISSION page fires the
-       * MigrationWizard:LaunchMacOSPasswordsApp custom event.
-       */
-      add_task(async function test_launch_macos_passwords_app() {
-        gWiz.setState({
-          page: MigrationWizardConstants.PAGES.SAFARI_PASSWORD_PERMISSION,
-        });
-
-        let launchLink = gShadowRoot.querySelector("#launch-macos-passwords-app");
-        ok(launchLink, "Found the launch macOS Passwords app link.");
-
-        let launchEvent = BrowserTestUtils.waitForEvent(
-          gWiz,
-          "MigrationWizard:LaunchMacOSPasswordsApp"
-        );
-        launchLink.click();
-        await launchEvent;
-        ok(true, "MigrationWizard:LaunchMacOSPasswordsApp event was fired.");
       });
     </script>
   </head>

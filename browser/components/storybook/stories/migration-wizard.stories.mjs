@@ -11,10 +11,6 @@ import { MigrationWizardConstants } from "chrome://browser/content/migration/mig
 // Imported for side-effects.
 import "toolkit-widgets/named-deck.js";
 
-window.MozXULElement.insertFTLIfNeeded(
-  "locales-preview/migrationWizardChromeWindows.ftl"
-);
-
 export default {
   title: "Domain-specific UI Widgets/Migration Wizard",
   component: "migration-wizard",
@@ -25,14 +21,7 @@ const FAKE_MIGRATOR_LIST = [
     type: MigrationWizardConstants.MIGRATOR_TYPES.BROWSER,
     key: "chrome",
     displayName: "Chrome",
-    resourceTypes: [
-      "HISTORY",
-      "FORMDATA",
-      "PASSWORDS",
-      "BOOKMARKS",
-      "PAYMENT_METHODS",
-      "EXTENSIONS",
-    ],
+    resourceTypes: ["HISTORY", "FORMDATA", "BOOKMARKS", "EXTENSIONS"],
     profile: { id: "Default", name: "Default" },
     brandImage: "chrome://browser/content/migration/brands/chrome.png",
     hasPermissions: true,
@@ -41,47 +30,17 @@ const FAKE_MIGRATOR_LIST = [
     type: MigrationWizardConstants.MIGRATOR_TYPES.BROWSER,
     key: "chrome",
     displayName: "Chrome",
-    resourceTypes: [
-      "HISTORY",
-      "FORMDATA",
-      "PASSWORDS",
-      "BOOKMARKS",
-      "PAYMENT_METHODS",
-      "EXTENSIONS",
-    ],
+    resourceTypes: ["HISTORY", "FORMDATA", "BOOKMARKS", "EXTENSIONS"],
     profile: { id: "person-2", name: "Person 2" },
     brandImage: "chrome://browser/content/migration/brands/chrome.png",
     hasPermissions: true,
   },
-  {
-    type: MigrationWizardConstants.MIGRATOR_TYPES.BROWSER,
-    key: "ie",
-    displayName: "Microsoft Internet Explorer",
-    resourceTypes: ["HISTORY", "BOOKMARKS"],
-    profile: null,
-    brandImage: "chrome://global/skin/icons/defaultFavicon.svg",
-    hasPermissions: true,
-  },
-  {
-    type: MigrationWizardConstants.MIGRATOR_TYPES.BROWSER,
-    key: "edge",
-    displayName: "Microsoft Edge Legacy",
-    resourceTypes: ["HISTORY", "FORMDATA", "PASSWORDS", "BOOKMARKS"],
-    profile: null,
-    brandImage: "chrome://global/skin/icons/defaultFavicon.svg",
-    hasPermissions: true,
-  },
+
   {
     type: MigrationWizardConstants.MIGRATOR_TYPES.BROWSER,
     key: "chromium-edge",
     displayName: "Microsoft Edge",
-    resourceTypes: [
-      "HISTORY",
-      "FORMDATA",
-      "PASSWORDS",
-      "BOOKMARKS",
-      "PAYMENT_METHODS",
-    ],
+    resourceTypes: ["HISTORY", "FORMDATA", "BOOKMARKS"],
     profile: { id: "Default", name: "Default" },
     brandImage: "chrome://browser/content/migration/brands/edge.png",
     hasPermissions: true,
@@ -90,13 +49,7 @@ const FAKE_MIGRATOR_LIST = [
     type: MigrationWizardConstants.MIGRATOR_TYPES.BROWSER,
     key: "brave",
     displayName: "Brave",
-    resourceTypes: [
-      "HISTORY",
-      "FORMDATA",
-      "PASSWORDS",
-      "BOOKMARKS",
-      "PAYMENT_METHODS",
-    ],
+    resourceTypes: ["HISTORY", "FORMDATA", "BOOKMARKS"],
     profile: { id: "Default", name: "Default" },
     brandImage: "chrome://browser/content/migration/brands/brave.png",
     hasPermissions: true,
@@ -105,25 +58,17 @@ const FAKE_MIGRATOR_LIST = [
     type: MigrationWizardConstants.MIGRATOR_TYPES.BROWSER,
     key: "internal-testing",
     displayName: "Internal Testing Migrator",
-    resourceTypes: ["HISTORY", "PASSWORDS", "BOOKMARKS"],
+    resourceTypes: ["HISTORY", "BOOKMARKS"],
     profile: null,
     brandImage: "chrome://global/skin/icons/defaultFavicon.svg",
     hasPermissions: true,
   },
-  {
-    type: MigrationWizardConstants.MIGRATOR_TYPES.BROWSER,
-    key: "safari",
-    displayName: "Safari",
-    resourceTypes: ["HISTORY", "PASSWORDS", "BOOKMARKS"],
-    profile: null,
-    brandImage: "chrome://browser/content/migration/brands/safari.png",
-    hasPermissions: true,
-  },
+
   {
     type: MigrationWizardConstants.MIGRATOR_TYPES.BROWSER,
     key: "opera",
     displayName: "Opera",
-    resourceTypes: ["HISTORY", "FORMDATA", "PASSWORDS", "BOOKMARKS"],
+    resourceTypes: ["HISTORY", "FORMDATA", "BOOKMARKS"],
     profile: { id: "Default", name: "Default" },
     brandImage: "chrome://browser/content/migration/brands/opera.png",
     hasPermissions: true,
@@ -132,7 +77,7 @@ const FAKE_MIGRATOR_LIST = [
     type: MigrationWizardConstants.MIGRATOR_TYPES.BROWSER,
     key: "opera-gx",
     displayName: "Opera GX",
-    resourceTypes: ["HISTORY", "FORMDATA", "PASSWORDS", "BOOKMARKS"],
+    resourceTypes: ["HISTORY", "FORMDATA", "BOOKMARKS"],
     profile: { id: "Default", name: "Default" },
     brandImage: "chrome://browser/content/migration/brands/operagx.png",
     hasPermissions: true,
@@ -155,14 +100,7 @@ const FAKE_MIGRATOR_LIST = [
     brandImage: "chrome://global/skin/icons/defaultFavicon.svg",
     hasPermissions: true,
   },
-  {
-    type: MigrationWizardConstants.MIGRATOR_TYPES.FILE,
-    key: "file-password-csv",
-    displayName: "Passwords from CSV file",
-    brandImage: "chrome://branding/content/document.ico",
-    resourceTypes: [],
-    hasPermissions: true,
-  },
+
   {
     type: MigrationWizardConstants.MIGRATOR_TYPES.FILE,
     key: "file-bookmarks",
@@ -298,16 +236,7 @@ NoPermissionMessage.args = {
         hasPermissions: false,
         permissionsPath: "/home/user/snap/chromium/common/chromium",
       },
-      {
-        type: MigrationWizardConstants.MIGRATOR_TYPES.BROWSER,
-        key: "safari",
-        displayName: "Safari",
-        resourceTypes: ["HISTORY", "PASSWORDS", "BOOKMARKS"],
-        profile: null,
-        brandImage: "chrome://browser/content/migration/brands/safari.png",
-        hasPermissions: false,
-        permissionsPath: "/Users/user/Library/Safari",
-      },
+
       {
         type: MigrationWizardConstants.MIGRATOR_TYPES.BROWSER,
         key: "vivaldi",
@@ -317,14 +246,7 @@ NoPermissionMessage.args = {
         brandImage: "chrome://browser/content/migration/brands/vivaldi.png",
         hasPermissions: true,
       },
-      {
-        type: MigrationWizardConstants.MIGRATOR_TYPES.FILE,
-        key: "file-password-csv",
-        displayName: "Passwords from CSV file",
-        brandImage: "chrome://branding/content/document.ico",
-        resourceTypes: [],
-        hasPermissions: true,
-      },
+
       {
         type: MigrationWizardConstants.MIGRATOR_TYPES.FILE,
         key: "file-bookmarks",
@@ -348,9 +270,7 @@ Progress.args = {
       [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS]: {
         value: MigrationWizardConstants.PROGRESS_VALUE.LOADING,
       },
-      [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PASSWORDS]: {
-        value: MigrationWizardConstants.PROGRESS_VALUE.LOADING,
-      },
+
       [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.HISTORY]: {
         value: MigrationWizardConstants.PROGRESS_VALUE.LOADING,
       },
@@ -358,9 +278,6 @@ Progress.args = {
         value: MigrationWizardConstants.PROGRESS_VALUE.LOADING,
       },
       [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.FORMDATA]: {
-        value: MigrationWizardConstants.PROGRESS_VALUE.LOADING,
-      },
-      [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PAYMENT_METHODS]: {
         value: MigrationWizardConstants.PROGRESS_VALUE.LOADING,
       },
     },
@@ -377,10 +294,7 @@ PartialProgress.args = {
       [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS]: {
         value: MigrationWizardConstants.PROGRESS_VALUE.LOADING,
       },
-      [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PASSWORDS]: {
-        value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-        message: "14 logins and passwords",
-      },
+
       [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.HISTORY]: {
         value: MigrationWizardConstants.PROGRESS_VALUE.LOADING,
       },
@@ -390,11 +304,7 @@ PartialProgress.args = {
       },
       [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.FORMDATA]: {
         value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-        message: "Addresses, credit cards, form history",
-      },
-      [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PAYMENT_METHODS]: {
-        value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-        message: "6 payment methods",
+        message: "Form history",
       },
     },
   },
@@ -411,10 +321,7 @@ Success.args = {
         value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
         message: "14 bookmarks",
       },
-      [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PASSWORDS]: {
-        value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-        message: "14 logins and passwords",
-      },
+
       [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.HISTORY]: {
         value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
         message: "From the last 180 days",
@@ -425,11 +332,7 @@ Success.args = {
       },
       [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.FORMDATA]: {
         value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-        message: "Addresses, credit cards, form history",
-      },
-      [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PAYMENT_METHODS]: {
-        value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-        message: "6 payment methods",
+        message: "Form history",
       },
     },
   },
@@ -446,13 +349,10 @@ SuccessWithWarnings.args = {
         value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
         message: "14 bookmarks",
       },
-      [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PASSWORDS]: {
-        value: MigrationWizardConstants.PROGRESS_VALUE.WARNING,
-        message: "Something didn't work correctly.",
-      },
+
       [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.HISTORY]: {
-        value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-        message: "From the last 180 days",
+        value: MigrationWizardConstants.PROGRESS_VALUE.WARNING,
+        message: "Something did not work correctly.",
       },
       [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.EXTENSIONS]: {
         value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
@@ -460,11 +360,7 @@ SuccessWithWarnings.args = {
       },
       [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.FORMDATA]: {
         value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-        message: "Addresses, credit cards, form history",
-      },
-      [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PAYMENT_METHODS]: {
-        value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-        message: "6 payment methods",
+        message: "Form history",
       },
     },
   },
@@ -481,10 +377,7 @@ ExtensionsPartialSuccess.args = {
         value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
         message: "14 bookmarks",
       },
-      [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PASSWORDS]: {
-        value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-        message: "14 logins and passwords",
-      },
+
       [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.HISTORY]: {
         value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
         message: "From the last 180 days",
@@ -498,11 +391,7 @@ ExtensionsPartialSuccess.args = {
       },
       [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.FORMDATA]: {
         value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-        message: "Addresses, credit cards, form history",
-      },
-      [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PAYMENT_METHODS]: {
-        value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-        message: "6 payment methods",
+        message: "Form history",
       },
     },
   },
@@ -519,10 +408,7 @@ ExtensionsImportFailure.args = {
         value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
         message: "14 bookmarks",
       },
-      [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PASSWORDS]: {
-        value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-        message: "14 logins and passwords",
-      },
+
       [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.HISTORY]: {
         value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
         message: "From the last 180 days",
@@ -535,11 +421,7 @@ ExtensionsImportFailure.args = {
       },
       [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.FORMDATA]: {
         value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-        message: "Addresses, credit cards, form history",
-      },
-      [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PAYMENT_METHODS]: {
-        value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-        message: "6 payment methods",
+        message: "Form history",
       },
     },
   },
@@ -550,10 +432,10 @@ FileImportProgress.args = {
   dialogMode: true,
   state: {
     page: MigrationWizardConstants.PAGES.FILE_IMPORT_PROGRESS,
-    title: "Importing passwords",
+    title: "Importing bookmarks",
     progress: {
       [MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES
-        .PASSWORDS_FROM_FILE]: {
+        .BOOKMARKS_FROM_FILE]: {
         value: MigrationWizardConstants.PROGRESS_VALUE.LOADING,
       },
     },
@@ -565,50 +447,14 @@ FileImportSuccess.args = {
   dialogMode: true,
   state: {
     page: MigrationWizardConstants.PAGES.FILE_IMPORT_PROGRESS,
-    title: "Passwords imported successfully",
+    title: "Bookmarks imported successfully",
     progress: {
-      [MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES.PASSWORDS_NEW]: {
+      [MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES
+        .BOOKMARKS_FROM_FILE]: {
         value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
         message: "2 added",
       },
-      [MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES
-        .PASSWORDS_UPDATED]: {
-        value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-        message: "14 updated",
-      },
     },
-  },
-};
-
-export const SafariPermissions = Template.bind({});
-SafariPermissions.args = {
-  dialogMode: true,
-  state: {
-    page: MigrationWizardConstants.PAGES.SAFARI_PERMISSION,
-  },
-};
-
-export const SafariPreSequoiaPasswordPermissions = Template.bind({});
-SafariPreSequoiaPasswordPermissions.args = {
-  dialogMode: true,
-  state: {
-    page: MigrationWizardConstants.PAGES.SAFARI_PASSWORD_PERMISSION_PRE_SEQUOIA,
-  },
-};
-
-export const SafariPasswordPermissions = Template.bind({});
-SafariPasswordPermissions.args = {
-  dialogMode: true,
-  state: {
-    page: MigrationWizardConstants.PAGES.SAFARI_PASSWORD_PERMISSION,
-  },
-};
-
-export const ChromeWindowsPasswordPermissions = Template.bind({});
-ChromeWindowsPasswordPermissions.args = {
-  dialogMode: true,
-  state: {
-    page: MigrationWizardConstants.PAGES.CHROME_WINDOWS_PASSWORD_PERMISSION,
   },
 };
 

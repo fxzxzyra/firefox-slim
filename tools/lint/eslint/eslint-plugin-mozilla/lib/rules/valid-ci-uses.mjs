@@ -34,7 +34,6 @@ const platformSpecificInterfaces = new Map([
   ["nsICocoaAppShellTestUtils", "darwin"],
   ["nsILocalFileMac", "darwin"],
   ["nsIAccessibleMacEvent", "darwin"],
-  ["nsIKeychainMigrationUtils", "darwin"],
   ["nsIMacAttributionService", "darwin"],
   ["nsIMacShellService", "darwin"],
   ["nsIMacDockSupport", "darwin"],

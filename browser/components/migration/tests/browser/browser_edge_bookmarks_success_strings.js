@@ -3,20 +3,13 @@
 
 "use strict";
 
-add_setup(async () => {
-  // The EdgeHTML Edge migrator is disabled by default.
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.migrate.edge.enabled", true]],
-  });
-});
-
 /**
  * Tests that the progress strings that the Migration Wizard shows
  * during migrations for Edge uses the term "Favorites" rather
  * then "Bookmarks".
  */
 add_task(async function test_edge_bookmarks_success_strings() {
-  for (let key of ["edge", "internal-testing"]) {
+  for (let key of ["chromium-edge", "internal-testing"]) {
     let sandbox = sinon.createSandbox();
 
     sandbox.stub(InternalTestingProfileMigrator, "key").get(() => {

@@ -3,9 +3,6 @@
 var { MigrationUtils } = ChromeUtils.importESModule(
   "moz-src:///browser/components/migration/MigrationUtils.sys.mjs"
 );
-var { LoginHelper } = ChromeUtils.importESModule(
-  "resource://gre/modules/LoginHelper.sys.mjs"
-);
 var { NetUtil } = ChromeUtils.importESModule(
   "resource://gre/modules/NetUtil.sys.mjs"
 );
@@ -37,12 +34,6 @@ var { getAppInfo, newAppInfo, updateAppInfo } = ChromeUtils.importESModule(
   "resource://testing-common/AppInfo.sys.mjs"
 );
 updateAppInfo();
-
-// The tests read browser data from temporary folders, which the OS does not
-// block, so reading them must not wait for the user to select a folder.
-ChromeUtils.importESModule(
-  "moz-src:///browser/components/migration/MigratorBase.sys.mjs"
-).MigratorBase.needsFolderSelectionToReadData = () => false;
 
 /**
  * Migrates the requested resource and waits for the migration to be complete.
@@ -195,15 +186,7 @@ async function copyFixtureDir(relativePath) {
 }
 
 function getRootPath() {
-  let dirKey;
-  if (AppConstants.platform == "win") {
-    dirKey = "LocalAppData";
-  } else if (AppConstants.platform == "macosx") {
-    dirKey = "ULibDir";
-  } else {
-    dirKey = "Home";
-  }
-  return Services.dirsvc.get(dirKey, Ci.nsIFile).path;
+  return Services.dirsvc.get("Home", Ci.nsIFile).path;
 }
 
 /**

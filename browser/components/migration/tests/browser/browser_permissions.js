@@ -24,12 +24,6 @@ add_setup(async function () {
  * it can tell if they exist. For Chromium-based browsers, this
  * means we cannot tell what profiles nor resources are available
  * for Chromium-based browsers without read permissions.
- *
- * Note that the Safari migrator is not tested here, as it has
- * its own special permission flow. This is because we can
- * determine what resources Safari has before requiring permissions,
- * and (as of this writing) Safari does not support multiple
- * user profiles.
  */
 add_task(async function test_permissions() {
   Services.telemetry.clearEvents();

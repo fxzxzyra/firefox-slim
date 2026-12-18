@@ -8,42 +8,6 @@ const { ChromeProfileMigrator } = ChromeUtils.importESModule(
 );
 
 /**
- * Tests that if the migration wizard is opened when the
- * MOZ_UNINSTALLER_PROFILE_REFRESH environment variable is defined,
- * that the migration.uninstaller_profile_refresh metric is set,
- * and the environment variable is cleared.
- */
-add_task(async function test_uninstaller_migration() {
-  if (AppConstants.platform != "win") {
-    return;
-  }
-
-  Services.env.set("MOZ_UNINSTALLER_PROFILE_REFRESH", "1");
-  let wizardPromise = BrowserTestUtils.domWindowOpened();
-  // Opening the migration wizard this way is a blocking function, so
-  // we delegate it to a runnable.
-  executeSoon(() => {
-    MigrationUtils.showMigrationWizard(null, { isStartupMigration: true });
-  });
-  let wizardWin = await wizardPromise;
-
-  await BrowserTestUtils.waitForEvent(wizardWin, "MigrationWizard:Ready");
-
-  Assert.strictEqual(
-    Glean.migration.uninstallerProfileRefresh.testGetValue(),
-    true,
-    "Uninstaller profile refresh telemetry should be set"
-  );
-
-  Assert.equal(
-    Services.env.get("MOZ_UNINSTALLER_PROFILE_REFRESH"),
-    "",
-    "Cleared MOZ_UNINSTALLER_PROFILE_REFRESH environment variable."
-  );
-  await BrowserTestUtils.closeWindow(wizardWin);
-});
-
-/**
  * Tests that we populate the migration.discovered_migrators keyed scalar
  * with a count of discovered browsers and profiles.
  */
@@ -140,14 +104,14 @@ add_task(async function test_fx_migration_errors() {
   let migration = waitForTestMigration(
     [
       MigrationUtils.resourceTypes.BOOKMARKS,
-      MigrationUtils.resourceTypes.PASSWORDS,
+      MigrationUtils.resourceTypes.HISTORY,
     ],
     [
       MigrationUtils.resourceTypes.BOOKMARKS,
-      MigrationUtils.resourceTypes.PASSWORDS,
+      MigrationUtils.resourceTypes.HISTORY,
     ],
     InternalTestingProfileMigrator.testProfile,
-    [MigrationUtils.resourceTypes.PASSWORDS]
+    [MigrationUtils.resourceTypes.HISTORY]
   );
 
   await withMigrationWizardDialog(async prefsWin => {
@@ -160,7 +124,7 @@ add_task(async function test_fx_migration_errors() {
 
     selectResourceTypesAndStartMigration(wizard, [
       MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS,
-      MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PASSWORDS,
+      MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.HISTORY,
     ]);
     await migration;
     await wizardDone;
@@ -169,9 +133,9 @@ add_task(async function test_fx_migration_errors() {
       wizard,
       [
         MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS,
-        MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PASSWORDS,
+        MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.HISTORY,
       ],
-      [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PASSWORDS]
+      [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.HISTORY]
     );
   });
 });

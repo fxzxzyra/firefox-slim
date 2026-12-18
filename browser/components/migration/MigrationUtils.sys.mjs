@@ -33,8 +33,6 @@ var gProfileStartup = null;
 var gL10n = null;
 
 let gForceExitSpinResolve = false;
-let gKeepUndoData = false;
-let gUndoData = null;
 
 function getL10n() {
   if (!gL10n) {
@@ -49,95 +47,28 @@ const FIREFOX_REFRESH_MIGRATOR_KEYS = new Set([
 ]);
 
 const MIGRATOR_MODULES = Object.freeze({
-  EdgeProfileMigrator: {
-    moduleURI:
-      "moz-src:///browser/components/migration/EdgeProfileMigrator.sys.mjs",
-    platforms: ["win"],
-  },
-  FirefoxProfileMigrator: {
-    moduleURI:
-      "moz-src:///browser/components/migration/FirefoxProfileMigrator.sys.mjs",
-    platforms: ["linux", "macosx", "win"],
-  },
-  FirefoxSelectableProfileMigrator: {
-    moduleURI:
-      "moz-src:///browser/components/migration/FirefoxSelectableProfileMigrator.sys.mjs",
-    platforms: ["linux", "macosx", "win"],
-  },
-  SafariProfileMigrator: {
-    moduleURI:
-      "moz-src:///browser/components/migration/SafariProfileMigrator.sys.mjs",
-    platforms: ["macosx"],
-  },
-
-  // The following migrators are all variants of the ChromeProfileMigrator
-
-  BraveProfileMigrator: {
-    moduleURI:
-      "moz-src:///browser/components/migration/ChromeProfileMigrator.sys.mjs",
-    platforms: ["linux", "macosx", "win"],
-  },
-  CanaryProfileMigrator: {
-    moduleURI:
-      "moz-src:///browser/components/migration/ChromeProfileMigrator.sys.mjs",
-    platforms: ["macosx", "win"],
-  },
-  ChromeProfileMigrator: {
-    moduleURI:
-      "moz-src:///browser/components/migration/ChromeProfileMigrator.sys.mjs",
-    platforms: ["linux", "macosx", "win"],
-  },
-  ChromeBetaMigrator: {
-    moduleURI:
-      "moz-src:///browser/components/migration/ChromeProfileMigrator.sys.mjs",
-    platforms: ["linux", "win"],
-  },
-  ChromeDevMigrator: {
-    moduleURI:
-      "moz-src:///browser/components/migration/ChromeProfileMigrator.sys.mjs",
-    platforms: ["linux"],
-  },
-  ChromiumProfileMigrator: {
-    moduleURI:
-      "moz-src:///browser/components/migration/ChromeProfileMigrator.sys.mjs",
-    platforms: ["linux", "macosx", "win"],
-  },
-  Chromium360seMigrator: {
-    moduleURI:
-      "moz-src:///browser/components/migration/ChromeProfileMigrator.sys.mjs",
-    platforms: ["win"],
-  },
-  ChromiumEdgeMigrator: {
-    moduleURI:
-      "moz-src:///browser/components/migration/ChromeProfileMigrator.sys.mjs",
-    platforms: ["linux", "macosx", "win"],
-  },
-  ChromiumEdgeBetaMigrator: {
-    moduleURI:
-      "moz-src:///browser/components/migration/ChromeProfileMigrator.sys.mjs",
-    platforms: ["macosx", "win"],
-  },
-  OperaProfileMigrator: {
-    moduleURI:
-      "moz-src:///browser/components/migration/ChromeProfileMigrator.sys.mjs",
-    platforms: ["linux", "macosx", "win"],
-  },
-  VivaldiProfileMigrator: {
-    moduleURI:
-      "moz-src:///browser/components/migration/ChromeProfileMigrator.sys.mjs",
-    platforms: ["linux", "macosx", "win"],
-  },
-  OperaGXProfileMigrator: {
-    moduleURI:
-      "moz-src:///browser/components/migration/ChromeProfileMigrator.sys.mjs",
-    platforms: ["macosx", "win"],
-  },
-
-  InternalTestingProfileMigrator: {
-    moduleURI:
-      "moz-src:///browser/components/migration/InternalTestingProfileMigrator.sys.mjs",
-    platforms: ["linux", "macosx", "win"],
-  },
+  FirefoxProfileMigrator:
+    "moz-src:///browser/components/migration/FirefoxProfileMigrator.sys.mjs",
+  FirefoxSelectableProfileMigrator:
+    "moz-src:///browser/components/migration/FirefoxSelectableProfileMigrator.sys.mjs",
+  BraveProfileMigrator:
+    "moz-src:///browser/components/migration/ChromeProfileMigrator.sys.mjs",
+  ChromeProfileMigrator:
+    "moz-src:///browser/components/migration/ChromeProfileMigrator.sys.mjs",
+  ChromeBetaMigrator:
+    "moz-src:///browser/components/migration/ChromeProfileMigrator.sys.mjs",
+  ChromeDevMigrator:
+    "moz-src:///browser/components/migration/ChromeProfileMigrator.sys.mjs",
+  ChromiumProfileMigrator:
+    "moz-src:///browser/components/migration/ChromeProfileMigrator.sys.mjs",
+  ChromiumEdgeMigrator:
+    "moz-src:///browser/components/migration/ChromeProfileMigrator.sys.mjs",
+  OperaProfileMigrator:
+    "moz-src:///browser/components/migration/ChromeProfileMigrator.sys.mjs",
+  VivaldiProfileMigrator:
+    "moz-src:///browser/components/migration/ChromeProfileMigrator.sys.mjs",
+  InternalTestingProfileMigrator:
+    "moz-src:///browser/components/migration/InternalTestingProfileMigrator.sys.mjs",
 });
 
 const FILE_MIGRATOR_MODULES = Object.freeze({
@@ -172,21 +103,15 @@ class MigrationUtils {
         events: {
           "MigrationWizard:RequestState": { wantUntrusted: true },
           "MigrationWizard:BeginMigration": { wantUntrusted: true },
-          "MigrationWizard:RequestSafariPermissions": { wantUntrusted: true },
-          "MigrationWizard:SelectManualPasswordFile": { wantUntrusted: true },
           "MigrationWizard:OpenAboutAddons": { wantUntrusted: true },
           "MigrationWizard:PermissionsNeeded": { wantUntrusted: true },
           "MigrationWizard:GetPermissions": { wantUntrusted: true },
-          "MigrationWizard:OpenURL": { wantUntrusted: true },
-          "MigrationWizard:LaunchMacOSPasswordsApp": { wantUntrusted: true },
         },
       },
 
       includeChrome: true,
       allFrames: true,
       matches: [
-        "about:welcome",
-        "about:welcome?*",
         "about:preferences",
         "about:settings",
         "chrome://browser/content/migration/migration-dialog-window.html",
@@ -196,10 +121,7 @@ class MigrationUtils {
     });
 
     ChromeUtils.defineLazyGetter(this, "IS_LINUX_SNAP_PACKAGE", () => {
-      if (
-        AppConstants.platform != "linux" ||
-        !Cc["@mozilla.org/gio-service;1"]
-      ) {
+      if (!Cc["@mozilla.org/gio-service;1"]) {
         return false;
       }
 
@@ -216,11 +138,9 @@ class MigrationUtils {
     COOKIES: 0x0002,
     HISTORY: 0x0004,
     FORMDATA: 0x0008,
-    PASSWORDS: 0x0010,
     BOOKMARKS: 0x0020,
     OTHERDATA: 0x0040,
     SESSION: 0x0080,
-    PAYMENT_METHODS: 0x0100,
     EXTENSIONS: 0x0200,
   });
 
@@ -373,21 +293,16 @@ class MigrationUtils {
   get #migrators() {
     if (!gMigrators) {
       gMigrators = new Map();
-      for (let [symbol, { moduleURI, platforms }] of Object.entries(
-        MIGRATOR_MODULES
-      )) {
-        if (platforms.includes(AppConstants.platform)) {
-          let { [symbol]: migratorClass } =
-            ChromeUtils.importESModule(moduleURI);
-          if (gMigrators.has(migratorClass.key)) {
-            console.error(
-              "A pre-existing migrator exists with key " +
-                `${migratorClass.key}. Not registering.`
-            );
-            continue;
-          }
-          gMigrators.set(migratorClass.key, new migratorClass());
+      for (let [symbol, moduleURI] of Object.entries(MIGRATOR_MODULES)) {
+        let { [symbol]: migratorClass } = ChromeUtils.importESModule(moduleURI);
+        if (gMigrators.has(migratorClass.key)) {
+          console.error(
+            "A pre-existing migrator exists with key " +
+              `${migratorClass.key}. Not registering.`
+          );
+          continue;
         }
+        gMigrators.set(migratorClass.key, new migratorClass());
       }
     }
     return gMigrators;
@@ -454,7 +369,7 @@ class MigrationUtils {
    *
    * @param {string} aKey
    *   Internal name of the migration source. See `availableMigratorKeys`
-   *   for supported values by OS.
+   *   for supported values.
    * @returns {Promise<MigratorBase|null>}
    *   A profile migrator implementing nsIBrowserProfileMigrator, if it can
    *   import any data, null otherwise.
@@ -500,7 +415,7 @@ class MigrationUtils {
    *
    * @param {string} aKey
    *   Internal name of the migration source. See `availableMigratorKeys`
-   *   for supported values by OS.
+   *   for supported values.
    * @returns {boolean}
    */
   migratorExists(aKey) {
@@ -511,31 +426,21 @@ class MigrationUtils {
    * Figure out what is the default browser, and if there is a migrator
    * for it, return that migrator's internal name.
    *
-   * For the time being, the "internal name" of a migrator is its contract-id
-   * trailer (e.g. ie for @mozilla.org/profile/migrator;1?app=browser&type=ie),
-   * but it will soon be exposed properly.
-   *
    * @returns {string}
    */
   getMigratorKeyForDefaultBrowser() {
-    // Canary uses the same description as Chrome so we can't distinguish them.
-    // Edge Beta on macOS uses "Microsoft Edge" with no "beta" indication.
     const APP_DESC_TO_KEY = {
-      "Internet Explorer": "ie",
-      "Microsoft Edge": "edge",
-      Safari: "safari",
+      "Microsoft Edge": "chromium-edge",
       [AppConstants.MOZ_APP_BASENAME]: AppConstants.MOZ_APP_NAME,
       Nightly: AppConstants.MOZ_APP_NAME,
       Opera: "opera",
       Vivaldi: "vivaldi",
-      "Opera GX": "opera-gx",
-      "Brave Web Browser": "brave", // Windows, Linux
-      Brave: "brave", // OS X
-      "Google Chrome": "chrome", // Windows, Linux
-      Chrome: "chrome", // OS X
-      Chromium: "chromium", // Windows, OS X
-      "Chromium Web Browser": "chromium", // Linux
-      "360\u5b89\u5168\u6d4f\u89c8\u5668": "chromium-360se",
+      "Brave Web Browser": "brave",
+      Brave: "brave",
+      "Google Chrome": "chrome",
+      Chrome: "chrome",
+      Chromium: "chromium",
+      "Chromium Web Browser": "chromium",
     };
 
     let key = "";
@@ -544,7 +449,7 @@ class MigrationUtils {
         .getService(Ci.nsIExternalProtocolService)
         .getApplicationDescription("http");
       key = APP_DESC_TO_KEY[browserDesc] || "";
-      // Handle devedition, as well as "FirefoxNightly" on OS X.
+      // Handle development editions.
       if (!key && browserDesc.startsWith(AppConstants.MOZ_APP_BASENAME)) {
         key = AppConstants.MOZ_APP_NAME;
       }
@@ -609,29 +514,6 @@ class MigrationUtils {
    *   just after opening the top-level dialog window.
    */
   showMigrationWizard(aOpener, aOptions) {
-    // When migration is kicked off from about:welcome, there are
-    // a few different behaviors that we want to test, controlled
-    // by a preference that is instrumented for Nimbus. The pref
-    // has the following possible states:
-    //
-    // "autoclose":
-    //   The user will be directed to the migration wizard in
-    //   about:preferences, but once the wizard is dismissed,
-    //   the tab will close.
-    //
-    // "standalone":
-    //   The migration wizard will open in a new top-level content
-    //   window.
-    //
-    // "default" / other
-    //   The user will be directed to the migration wizard in
-    //   about:preferences. The tab will not close once the
-    //   user closes the wizard.
-    let aboutWelcomeBehavior = Services.prefs.getCharPref(
-      "browser.migrate.content-modal.about-welcome-behavior",
-      "default"
-    );
-
     let entrypoint = aOptions.entrypoint || this.MIGRATION_ENTRYPOINTS.UNKNOWN;
     Glean.browserMigration.entryPointCategorical[entrypoint].add(1);
 
@@ -655,12 +537,6 @@ class MigrationUtils {
     };
 
     if (aOptions.isStartupMigration) {
-      // Record that the uninstaller requested a profile refresh
-      if (Services.env.get("MOZ_UNINSTALLER_PROFILE_REFRESH")) {
-        Services.env.set("MOZ_UNINSTALLER_PROFILE_REFRESH", "");
-        Glean.migration.uninstallerProfileRefresh.set(true);
-      }
-
       openStandaloneWindow(true /* blocking */);
       return Promise.resolve();
     }
@@ -682,15 +558,6 @@ class MigrationUtils {
     }
 
     if (aOpener?.openPreferences) {
-      if (aOptions.entrypoint == this.MIGRATION_ENTRYPOINTS.NEWTAB) {
-        if (aboutWelcomeBehavior == "autoclose") {
-          this.#pendingPreferencesEntrypoint = entrypoint;
-          return aOpener.openPreferences("general-migrate-autoclose");
-        } else if (aboutWelcomeBehavior == "standalone") {
-          openStandaloneWindow(false /* blocking */);
-          return Promise.resolve();
-        }
-      }
       this.#pendingPreferencesEntrypoint = entrypoint;
       return aOpener.openPreferences("general-migrate");
     }
@@ -811,9 +678,7 @@ class MigrationUtils {
    */
   _importQuantities = {
     bookmarks: 0,
-    logins: 0,
     history: 0,
-    cards: 0,
     extensions: 0,
     formdata: 0,
   };
@@ -847,27 +712,6 @@ class MigrationUtils {
     return this._importQuantities[type];
   }
 
-  insertBookmarkWrapper(bookmark) {
-    this._importQuantities.bookmarks++;
-    let insertionPromise = lazy.PlacesUtils.bookmarks.insert(bookmark);
-    if (!gKeepUndoData) {
-      return insertionPromise;
-    }
-    // If we keep undo data, add a promise handler that stores the undo data once
-    // the bookmark has been inserted in the DB, and then returns the bookmark.
-    let { parentGuid } = bookmark;
-    return insertionPromise.then(bm => {
-      let { guid, lastModified, type } = bm;
-      gUndoData.get("bookmarks").push({
-        parentGuid,
-        guid,
-        lastModified,
-        type,
-      });
-      return bm;
-    });
-  }
-
   insertManyBookmarksWrapper(bookmarks, parent) {
     let insertionPromise = lazy.PlacesUtils.bookmarks.insertTree({
       guid: parent,
@@ -876,13 +720,6 @@ class MigrationUtils {
     return insertionPromise.then(
       insertedItems => {
         this._importQuantities.bookmarks += insertedItems.length;
-        if (gKeepUndoData) {
-          let bmData = gUndoData.get("bookmarks");
-          for (let bm of insertedItems) {
-            let { parentGuid, guid, lastModified, type } = bm;
-            bmData.push({ parentGuid, guid, lastModified, type });
-          }
-        }
         if (parent == lazy.PlacesUtils.bookmarks.toolbarGuid) {
           lazy.PlacesUIUtils.maybeToggleBookmarkToolbarVisibility(
             true /* aForceVisible */
@@ -905,24 +742,9 @@ class MigrationUtils {
         }
       }
     }
-    if (gKeepUndoData) {
-      this.#updateHistoryUndo(pageInfos);
-    }
     return lazy.PlacesUtils.history.insertMany(pageInfos, () => {
       this._importQuantities.history++;
     });
-  }
-
-  /**
-   * Called by MigrationWizardParent during a migration to indicate that a
-   * manual migration of logins occurred via import from a CSV / TSV file, and
-   * should be counted towards the total number of imported logins.
-   *
-   * @param {number} totalLogins
-   *   The number of logins imported manually from a CSV / TSV file.
-   */
-  notifyLoginsManuallyImported(totalLogins) {
-    this._importQuantities.logins += totalLogins;
   }
 
   /**
@@ -1028,88 +850,6 @@ class MigrationUtils {
       lazy.MigrationWizardConstants.PROGRESS_VALUE.INFO,
       importedAddonIDs,
     ];
-  }
-
-  initializeUndoData() {
-    gKeepUndoData = true;
-    gUndoData = new Map([
-      ["bookmarks", []],
-      ["visits", []],
-      ["logins", []],
-    ]);
-  }
-
-  async #postProcessUndoData(state) {
-    if (!state) {
-      return state;
-    }
-    let bookmarkFolders = state
-      .get("bookmarks")
-      .filter(b => b.type == lazy.PlacesUtils.bookmarks.TYPE_FOLDER);
-
-    let bookmarkFolderData = [];
-    let bmPromises = bookmarkFolders.map(({ guid }) => {
-      // Ignore bookmarks where the promise doesn't resolve (ie that are missing)
-      // Also check that the bookmark fetch returns isn't null before adding it.
-      return lazy.PlacesUtils.bookmarks.fetch(guid).then(
-        bm => bm && bookmarkFolderData.push(bm),
-        () => {}
-      );
-    });
-
-    await Promise.all(bmPromises);
-    let folderLMMap = new Map(
-      bookmarkFolderData.map(b => [b.guid, b.lastModified])
-    );
-    for (let bookmark of bookmarkFolders) {
-      let lastModified = folderLMMap.get(bookmark.guid);
-      // If the bookmark was deleted, the map will be returning null, so check:
-      if (lastModified) {
-        bookmark.lastModified = lastModified;
-      }
-    }
-    return state;
-  }
-
-  stopAndRetrieveUndoData() {
-    let undoData = gUndoData;
-    gUndoData = null;
-    gKeepUndoData = false;
-    return this.#postProcessUndoData(undoData);
-  }
-
-  #updateHistoryUndo(pageInfos) {
-    let visits = gUndoData.get("visits");
-    let visitMap = new Map(visits.map(v => [v.url, v]));
-    for (let pageInfo of pageInfos) {
-      let visitCount = pageInfo.visits.length;
-      let first, last;
-      if (visitCount > 1) {
-        let dates = pageInfo.visits.map(v => v.date);
-        first = Math.min.apply(Math, dates);
-        last = Math.max.apply(Math, dates);
-      } else {
-        first = last = pageInfo.visits[0].date;
-      }
-      let url = pageInfo.url;
-      if (url instanceof Ci.nsIURI) {
-        url = pageInfo.url.spec;
-      }
-
-      if (!URL.canParse(url)) {
-        // This won't save and we won't need to 'undo' it, so ignore this URL.
-        continue;
-      }
-      if (!visitMap.has(url)) {
-        visitMap.set(url, { url, visitCount, first, last });
-      } else {
-        let currentData = visitMap.get(url);
-        currentData.visitCount += visitCount;
-        currentData.first = Math.min(currentData.first, first);
-        currentData.last = Math.max(currentData.last, last);
-      }
-    }
-    gUndoData.set("visits", Array.from(visitMap.values()));
   }
 
   /**

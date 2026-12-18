@@ -853,7 +853,6 @@ pref("privacy.clearOnShutdown_v2.formdata", false);
 
 pref("privacy.cpd.history",                 true);
 pref("privacy.cpd.formdata",                true);
-pref("privacy.cpd.passwords",               false);
 pref("privacy.cpd.downloads",               true);
 pref("privacy.cpd.cookies",                 true);
 pref("privacy.cpd.cache",                   true);
@@ -1739,7 +1738,6 @@ pref("dom.ipc.processPrelaunch.enabled", true);
 
 pref("browser.migrate.bookmarks-file.enabled", true);
 pref("browser.migrate.brave.enabled", true);
-pref("browser.migrate.canary.enabled", true);
 
 pref("browser.migrate.chrome.enabled", true);
 // See comments in bug 1340115 on how we got to this number.
@@ -1754,20 +1752,13 @@ pref("browser.migrate.chrome.get_permissions.enabled", true);
 pref("browser.migrate.chrome-beta.enabled", true);
 pref("browser.migrate.chrome-dev.enabled", true);
 pref("browser.migrate.chromium.enabled", true);
-pref("browser.migrate.chromium-360se.enabled", true);
 pref("browser.migrate.chromium-edge.enabled", true);
-pref("browser.migrate.chromium-edge-beta.enabled", true);
-pref("browser.migrate.edge.enabled", false);
 pref("browser.migrate.firefox.enabled", true);
 pref("browser.migrate.opera.enabled", true);
-pref("browser.migrate.opera-gx.enabled", true);
-pref("browser.migrate.safari.enabled", true);
 pref("browser.migrate.vivaldi.enabled", true);
 
 pref("browser.migrate.content-modal.import-all.enabled", true);
 
-// Values can be: "default", "autoclose", "standalone", "embedded".
-pref("browser.migrate.content-modal.about-welcome-behavior", "embedded");
 
 // The maximum age of history entries we'll import, in days.
 pref("browser.migrate.history.maxAgeInDays", 180);
@@ -1777,9 +1768,7 @@ pref("browser.migrate.history.maxAgeInDays", 180);
 // another browser. We also attempt to transfer these preferences
 // across profile resets.
 pref("browser.migrate.interactions.bookmarks", false);
-pref("browser.migrate.interactions.csvpasswords", false);
 pref("browser.migrate.interactions.history", false);
-pref("browser.migrate.interactions.passwords", false);
 
 pref("browser.migrate.preferences-entrypoint.enabled", true);
 

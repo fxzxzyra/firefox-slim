@@ -24,13 +24,10 @@ export class MigrationWizard extends HTMLElement {
   #importFromFileButton = null;
   #chooseImportFromFile = null;
   #getPermissionsButton = null;
-  #safariPermissionButton = null;
   #selectAllCheckbox = null;
   #resourceSummary = null;
   #expandedDetails = false;
   #extensionsSuccessLink = null;
-  #supportTextLinks = null;
-  #safariPasswordImportInstructions = null;
 
   static get markup() {
     return `
@@ -93,9 +90,6 @@ export class MigrationWizard extends HTMLElement {
                 <label id="bookmarks" class="resource-type-label" data-resource-type="BOOKMARKS"/>
                   <input type="checkbox"/><span default-data-l10n-id="migration-bookmarks-option-label" ie-edge-data-l10n-id="migration-favorites-option-label"></span>
                 </label>
-                <label id="logins-and-passwords" class="resource-type-label" data-resource-type="PASSWORDS">
-                  <input type="checkbox"/><span data-l10n-id="migration-passwords-option-label"></span>
-                </label>
                 <label id="history" class="resource-type-label" data-resource-type="HISTORY">
                   <input type="checkbox"/><span data-l10n-id="migration-history-option-label"></span>
                 </label>
@@ -104,9 +98,6 @@ export class MigrationWizard extends HTMLElement {
                 </label>
                 <label id="form-autofill" class="resource-type-label" data-resource-type="FORMDATA">
                   <input type="checkbox"/><span data-l10n-id="migration-form-autofill-option-label"></span>
-                </label>
-                <label id="payment-methods" class="resource-type-label" data-resource-type="PAYMENT_METHODS">
-                  <input type="checkbox"/><span data-l10n-id="migration-payment-methods-option-label"></span>
                 </label>
               </fieldset>
             </details>
@@ -134,13 +125,6 @@ export class MigrationWizard extends HTMLElement {
                 <a class="support-text text-deemphasized"></a>
               </div>
 
-              <div data-resource-type="PASSWORDS" class="resource-progress-group">
-                <span class="progress-icon-parent"><span class="progress-icon" role="img"></span></span>
-                <span data-l10n-id="migration-passwords-option-label"></span>
-                <span class="message-text text-deemphasized">&nbsp;</span>
-                <a class="support-text text-deemphasized"></a>
-              </div>
-
               <div data-resource-type="HISTORY" class="resource-progress-group">
                 <span class="progress-icon-parent"><span class="progress-icon" role="img"></span></span>
                 <span data-l10n-id="migration-history-option-label"></span>
@@ -159,13 +143,6 @@ export class MigrationWizard extends HTMLElement {
               <div data-resource-type="FORMDATA" class="resource-progress-group">
                 <span class="progress-icon-parent"><span class="progress-icon" role="img"></span></span>
                 <span data-l10n-id="migration-form-autofill-option-label"></span>
-                <span class="message-text text-deemphasized">&nbsp;</span>
-                <a class="support-text text-deemphasized"></a>
-              </div>
-
-              <div data-resource-type="PAYMENT_METHODS" class="resource-progress-group">
-                <span class="progress-icon-parent"><span class="progress-icon" role="img"></span></span>
-                <span data-l10n-id="migration-payment-methods-option-label"></span>
                 <span class="message-text text-deemphasized">&nbsp;</span>
                 <a class="support-text text-deemphasized"></a>
               </div>
@@ -201,23 +178,6 @@ export class MigrationWizard extends HTMLElement {
           <div name="page-file-import-progress">
             <h1 id="file-import-progress-header"part="header"></h1>
             <div class="resource-progress">
-              <div data-resource-type="PASSWORDS_FROM_FILE" class="resource-progress-group">
-                <span class="progress-icon-parent"><span class="progress-icon" role="img"></span></span>
-                <span data-l10n-id="migration-passwords-from-file"></span>
-                <span class="message-text text-deemphasized">&nbsp;</span>
-              </div>
-
-              <div data-resource-type="PASSWORDS_NEW" class="resource-progress-group">
-                <span class="progress-icon-parent"><span class="progress-icon" role="img"></span></span>
-                <span data-l10n-id="migration-passwords-new"></span>
-                <span class="message-text text-deemphasized">&nbsp;</span>
-              </div>
-
-              <div data-resource-type="PASSWORDS_UPDATED" class="resource-progress-group">
-                <span class="progress-icon-parent"><span class="progress-icon" role="img"></span></span>
-                <span data-l10n-id="migration-passwords-updated"></span>
-                <span class="message-text text-deemphasized">&nbsp;</span>
-              </div>
 
               <div data-resource-type="BOOKMARKS_FROM_FILE" class="resource-progress-group">
                 <span class="progress-icon-parent"><span class="progress-icon" role="img"></span></span>
@@ -229,68 +189,6 @@ export class MigrationWizard extends HTMLElement {
               <button class="cancel-close" data-l10n-id="migration-cancel-button-label" disabled></button>
               <button class="primary finish-button done-button" data-l10n-id="migration-done-button-label"></button>
               <button class="primary finish-button continue-button" part="continue-primary" data-l10n-id="migration-continue-button-label"></button>
-            </moz-button-group>
-          </div>
-
-          <div name="page-safari-password-permission-pre-sequoia">
-            <h1 data-l10n-id="migration-safari-password-import-header" part="header"></h1>
-            <span data-l10n-id="migration-safari-password-import-steps-header"></span>
-            <ol>
-              <li data-l10n-id="migration-safari-password-import-step1"></li>
-              <li data-l10n-id="migration-safari-password-import-step2"><img class="safari-icon-3dots" data-l10n-name="safari-icon-3dots"/></li>
-              <li data-l10n-id="migration-safari-password-import-step3"></li>
-              <li class="safari-icons-group">
-                <span data-l10n-id="migration-safari-password-import-step4"></span>
-                <span class="page-portrait-icon"></span>
-              </li>
-            </ol>
-            <moz-button-group class="buttons" part="buttons">
-              <button class="manual-password-import-skip" data-l10n-id="migration-manual-password-import-skip-button"></button>
-              <button class="manual-password-import-select primary" data-l10n-id="migration-manual-password-import-select-button"></button>
-            </moz-button-group>
-          </div>
-
-          <div name="page-safari-password-permission">
-            <h1 data-l10n-id="migration-safari-password-import-header" part="header"></h1>
-            <ol id="migration-safari-password-import-instructions">
-              <li data-l10n-id="migration-safari-password-import-post-sequoia-step1"><a id="launch-macos-passwords-app" data-l10n-name="macos-passwords-app"></a></li>
-              <li data-l10n-id="migration-safari-password-import-post-sequoia-step2"></li>
-              <li data-l10n-id="migration-safari-password-import-post-sequoia-step3"></li>
-              <li data-l10n-id="migration-safari-password-import-post-sequoia-step4"></li>
-            </ol>
-            <moz-button-group class="buttons" part="buttons">
-              <button class="manual-password-import-skip" data-l10n-id="migration-manual-password-import-cancel-button"></button>
-              <button class="manual-password-import-select primary" data-l10n-id="migration-manual-password-import-select-button"></button>
-            </moz-button-group>
-          </div>
-
-          <div name="page-chrome-windows-password-permission">
-            <h1 data-l10n-id="migration-chrome-windows-password-import-header" part="header"></h1>
-            <span data-l10n-id="migration-chrome-windows-password-import-steps-header"></span>
-            <ol>
-              <li data-l10n-id="migration-chrome-windows-password-import-step1"><img class="chrome-icon-3dots" data-l10n-name="chrome-icon-3dots"/></li>
-              <li data-l10n-id="migration-chrome-windows-password-import-step2"></li>
-              <li data-l10n-id="migration-chrome-windows-password-import-step3"></li>
-            </ol>
-            <p>
-              <span data-l10n-id="migration-chrome-windows-password-import-step4"></span>
-            </p>
-            <moz-button-group class="buttons" part="buttons">
-              <button class="manual-password-import-skip" data-l10n-id="migration-manual-password-import-skip-button"></button>
-              <button class="manual-password-import-select primary" data-l10n-id="migration-manual-password-import-select-button"></button>
-            </moz-button-group>
-          </div>
-
-          <div name="page-safari-permission">
-            <h1 data-l10n-id="migration-wizard-selection-header" part="header"></h1>
-            <div data-l10n-id="migration-wizard-safari-permissions-sub-header"></div>
-            <ol>
-              <li data-l10n-id="migration-wizard-safari-instructions-continue"></li>
-              <li data-l10n-id="migration-wizard-safari-instructions-folder"></li>
-            </ol>
-            <moz-button-group class="buttons" part="buttons">
-              <button class="cancel-close" data-l10n-id="migration-cancel-button-label"></button>
-              <button id="safari-request-permissions" class="primary" data-l10n-id="migration-continue-button-label"></button>
             </moz-button-group>
           </div>
 
@@ -308,7 +206,7 @@ export class MigrationWizard extends HTMLElement {
         </named-deck>
         <slot></slot>
       </template>
-    `;
+`;
   }
 
   static get fragment() {
@@ -368,44 +266,12 @@ export class MigrationWizard extends HTMLElement {
     this.#resourceTypeList = shadow.querySelector("#resource-type-list");
     this.#resourceTypeList.addEventListener("change", this);
 
-    this.#safariPermissionButton = shadow.querySelector(
-      "#safari-request-permissions"
-    );
-    this.#safariPermissionButton.addEventListener("click", this);
-
     this.#selectAllCheckbox = shadow.querySelector("#select-all").control;
-
-    let manualPasswordImportSkipButtons = shadow.querySelectorAll(
-      ".manual-password-import-skip"
-    );
-    for (let button of manualPasswordImportSkipButtons) {
-      button.addEventListener("click", this);
-    }
-
-    let manualPasswordImportSelectButtons = shadow.querySelectorAll(
-      ".manual-password-import-select"
-    );
-    for (let button of manualPasswordImportSelectButtons) {
-      button.addEventListener("click", this);
-    }
 
     this.#extensionsSuccessLink = shadow.querySelector(
       "#extensions-success-link"
     );
     this.#extensionsSuccessLink.addEventListener("click", this);
-
-    this.#supportTextLinks = shadow.querySelectorAll(".support-text");
-    this.#supportTextLinks.forEach(link =>
-      link.addEventListener("click", this)
-    );
-
-    // We put the click event listener on the instructions list rather than
-    // directly on the launch-macos-passwords-app node, since Fluent will
-    // replace that node after this constructor has run.
-    this.#safariPasswordImportInstructions = shadow.querySelector(
-      "#migration-safari-password-import-instructions"
-    );
-    this.#safariPasswordImportInstructions.addEventListener("click", this);
 
     this.#shadowRoot = shadow;
   }
@@ -583,14 +449,10 @@ export class MigrationWizard extends HTMLElement {
     );
     selectionPage.setAttribute("migrator-type", panelItem.getAttribute("type"));
 
-    // Safari currently has a special flow for requesting permissions that
-    // occurs _after_ resource selection, so we don't show this message
-    // for that migrator.
     let showNoPermissionsMessage =
       panelItem.getAttribute("type") ==
         MigrationWizardConstants.MIGRATOR_TYPES.BROWSER &&
-      !panelItem.hasPermissions &&
-      panelItem.getAttribute("key") != "safari";
+      !panelItem.hasPermissions;
 
     selectionPage.toggleAttribute("no-permissions", showNoPermissionsMessage);
     if (showNoPermissionsMessage) {
@@ -1152,11 +1014,6 @@ export class MigrationWizard extends HTMLElement {
    * @property {boolean} autoMigration
    *   True if the migration is occurring automatically, without the user
    *   having selected any items explicitly from the wizard.
-   * @property {string} [manualPasswordFilePath=null]
-   *   An optional string argument that points to the path of a passwords
-   *   export file from another browser. This file will have password imported
-   *   from if supplied. This argument is ignored if the key is not for the
-   *   Safari browser or the Chrome browser on Windows.
    */
 
   /**
@@ -1221,36 +1078,6 @@ export class MigrationWizard extends HTMLElement {
   }
 
   /**
-   * Sends a request to gain read access to the Safari profile folder on
-   * macOS, and upon gaining access, performs a migration using the current
-   * settings as gathered by #gatherMigrationEventDetails
-   */
-  #requestSafariPermissions() {
-    let migrationEventDetail = this.#gatherMigrationEventDetails();
-    this.dispatchEvent(
-      new CustomEvent("MigrationWizard:RequestSafariPermissions", {
-        bubbles: true,
-        detail: migrationEventDetail,
-      })
-    );
-  }
-
-  /**
-   * Sends a request to get a string path for a passwords file exported
-   * from another browser (like Safari on macOS, or Chrome on Windows)
-   * where we cannot currently import automatically.
-   */
-  #selectManualPasswordFile() {
-    let migrationEventDetail = this.#gatherMigrationEventDetails();
-    this.dispatchEvent(
-      new CustomEvent("MigrationWizard:SelectManualPasswordFile", {
-        bubbles: true,
-        detail: migrationEventDetail,
-      })
-    );
-  }
-
-  /**
    * Sends a request to get read permissions for the data associated
    * with the selected browser.
    */
@@ -1283,16 +1110,12 @@ export class MigrationWizard extends HTMLElement {
     let resourceTypeToLabelIDs = {
       [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS]:
         "migration-list-bookmark-label",
-      [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PASSWORDS]:
-        "migration-list-password-label",
       [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.HISTORY]:
         "migration-list-history-label",
       [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.EXTENSIONS]:
         "migration-list-extensions-label",
       [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.FORMDATA]:
         "migration-list-autofill-label",
-      [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PAYMENT_METHODS]:
-        "migration-list-payment-methods-label",
     };
 
     if (MigrationWizardConstants.USES_FAVORITES.includes(key)) {
@@ -1501,8 +1324,6 @@ export class MigrationWizard extends HTMLElement {
       ) {
         this.#doImport();
       }
-    } else if (event.target == this.#safariPermissionButton) {
-      this.#requestSafariPermissions();
     } else if (event.currentTarget == this.#resourceSummary) {
       this.#expandedDetails = true;
     } else if (event.target == this.#chooseImportFromFile) {
@@ -1514,57 +1335,10 @@ export class MigrationWizard extends HTMLElement {
           },
         })
       );
-    } else if (event.target.id == "launch-macos-passwords-app") {
-      this.dispatchEvent(
-        new CustomEvent("MigrationWizard:LaunchMacOSPasswordsApp", {
-          bubbles: true,
-        })
-      );
-    } else if (event.target.classList.contains("manual-password-import-skip")) {
-      // If the user chose to skip importing passwords manually from a CSV, we
-      // programmatically uncheck the PASSWORDS resource type and re-request
-      // import.
-      let checkbox = this.#shadowRoot.querySelector(
-        `label[data-resource-type="${MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PASSWORDS}"]`
-      ).control;
-      checkbox.checked = false;
-
-      // If there are no other checked checkboxes, go back to the selection
-      // screen.
-      let checked = this.#shadowRoot.querySelectorAll(
-        `label[data-resource-type] > input:checked`
-      ).length;
-
-      if (!checked) {
-        this.requestState();
-      } else {
-        this.#doImport();
-      }
-    } else if (
-      event.target.classList.contains("manual-password-import-select")
-    ) {
-      this.#selectManualPasswordFile();
     } else if (event.target == this.#extensionsSuccessLink) {
       this.dispatchEvent(
         new CustomEvent("MigrationWizard:OpenAboutAddons", {
           bubbles: true,
-        })
-      );
-      event.preventDefault();
-    } else if (
-      [...this.#supportTextLinks].includes(event.target) &&
-      this.hasAttribute("in-aboutwelcome-bundle")
-    ) {
-      // When we're running in the context of a spotlight
-      // the click events for standard anchors are being gobbled up by spotlight,
-      // so we're also firing a custom event to handle those clicks when in that context
-      this.dispatchEvent(
-        new CustomEvent("MigrationWizard:OpenURL", {
-          bubbles: true,
-          detail: {
-            url: event.target.href,
-            where: "tabshifted",
-          },
         })
       );
       event.preventDefault();

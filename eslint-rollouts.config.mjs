@@ -176,7 +176,6 @@ export default [
       "browser/components/messagepreview/actors/AboutMessagePreviewChild.sys.mjs",
       "browser/components/messagepreview/actors/AboutMessagePreviewParent.sys.mjs",
       "browser/components/migration/ChromeMigrationUtils.sys.mjs",
-      "browser/components/migration/SafariProfileMigrator.sys.mjs",
       "browser/components/places/content/places-tree.js",
       "browser/components/places/content/treeView.js",
       "browser/components/tabbrowser/Tabbrowser.sys.mjs",

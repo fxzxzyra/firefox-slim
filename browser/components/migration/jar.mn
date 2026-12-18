@@ -9,10 +9,9 @@ browser.jar:
    content/browser/migration/migration-wizard.mjs             (content/migration-wizard.mjs)
    content/browser/migration/migration-wizard-constants.mjs   (content/migration-wizard-constants.mjs)
 
-
    content/browser/migration/brands/brave.png                 (content/brands/brave.png)
    content/browser/migration/brands/chrome.png                (content/brands/chrome.png)
    content/browser/migration/brands/chromium.png              (content/brands/chromium.png)
+   content/browser/migration/brands/edge.png                  (content/brands/edge.png)
    content/browser/migration/brands/opera.png                 (content/brands/opera.png)
-   content/browser/migration/brands/operagx.png               (content/brands/operagx.png)
    content/browser/migration/brands/vivaldi.png               (content/brands/vivaldi.png)

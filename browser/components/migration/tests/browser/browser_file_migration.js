@@ -26,7 +26,7 @@ class DummyFileMigrator extends FileMigratorBase {
   }
 
   static get displayNameL10nID() {
-    return "migration-wizard-migrator-display-name-file-password-csv";
+    return "migration-wizard-migrator-display-name-file-bookmarks";
   }
 
   static get brandImage() {
@@ -38,11 +38,11 @@ class DummyFileMigrator extends FileMigratorBase {
   }
 
   get progressHeaderL10nID() {
-    return "migration-passwords-from-file-progress-header";
+    return "migration-bookmarks-from-file-progress-header";
   }
 
   get successHeaderL10nID() {
-    return "migration-passwords-from-file-success-header";
+    return "migration-bookmarks-from-file-success-header";
   }
 
   async getFilePickerConfig() {
@@ -58,7 +58,10 @@ class DummyFileMigrator extends FileMigratorBase {
   }
 
   get displayedResourceTypes() {
-    return [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PASSWORDS];
+    return [
+      MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES
+        .BOOKMARKS_FROM_FILE,
+    ];
   }
 }
 
@@ -98,10 +101,8 @@ add_task(async function test_file_migration() {
   // This is the expected success state that our DummyFileMigrator will
   // return as the final progress update to the migration wizard.
   const SUCCESS_STATE = {
-    [MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES.PASSWORDS_NEW]:
-      "2 added",
-    [MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES.PASSWORDS_UPDATED]:
-      "1 updated",
+    [MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES
+      .BOOKMARKS_FROM_FILE]: "3 imported",
   };
 
   let migrateStub = sandbox.stub(migrator, "migrate").callsFake(filePath => {

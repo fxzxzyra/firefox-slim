@@ -143,19 +143,9 @@ browser.migration:
           "1" if form data was selected. "0" otherwise.
 
         type: string
-      passwords:
-        description: >
-          "1" if passwords was selected. "0" otherwise.
-
-        type: string
       bookmarks:
         description: >
           "1" if bookmarks were selected. "0" otherwise.
-
-        type: string
-      payment_methods:
-        description: >
-          "1" if payment methods were selected. "0" otherwise.
 
         type: string
       extensions:
@@ -197,55 +187,6 @@ browser.migration:
         type: string
     telemetry_mirror: BrowserMigration_LinuxPerms_Wizard
 
-  safari_perms_wizard:
-    type: event
-    description: >
-      Recorded if the user is on macOS, chose to migrate from Safari, and
-      was presented with the page of the wizard requesting permission to
-      read from the Safari profile folder.
-      This event was generated to correspond to the Legacy Telemetry event
-      browser.migration.safari_perms#wizard.
-    bugs:
-      - https://bugzil.la/1824786
-    data_reviews:
-      - https://bugzil.la/1824786
-    notification_emails:
-      - mconley@mozilla.com
-    expires: never
-    telemetry_mirror: BrowserMigration_SafariPerms_Wizard
-
-  safari_password_file_wizard:
-    type: event
-    description: >
-      Recorded if the user is on macOS, chose to migrate from Safari, and
-      was presented with the page of the wizard requesting to import
-      passwords from a file. This only gets recorded in the new migration
-      wizard.
-      This event was generated to correspond to the Legacy Telemetry event
-      browser.migration.safari_password_file#wizard.
-    bugs:
-      - https://bugzil.la/1824786
-    data_reviews:
-      - https://bugzil.la/1824786
-    notification_emails:
-      - mconley@mozilla.com
-    expires: never
-    telemetry_mirror: BrowserMigration_SafariPasswordFile_Wizard
-
-  chrome_password_file_wizard:
-    type: event
-    description: >
-      Recorded if the user is importing from Chrome, and was presented with
-      the page of the wizard requesting to import passwords from a file. This
-      currently only gets shown on Windows.
-    bugs:
-      - https://bugzil.la/1960560
-    data_reviews:
-      - https://bugzil.la/1960560
-    notification_emails:
-      - mconley@mozilla.com
-    expires: never
-
   migration_started_wizard:
     type: event
     description: >
@@ -274,19 +215,9 @@ browser.migration:
           "1" if form data is being migrated. "0" otherwise.
 
         type: string
-      passwords:
-        description: >
-          "1" if passwords are being migrated. "0" otherwise.
-
-        type: string
       bookmarks:
         description: >
           "1" if bookmarks are being migrated. "0" otherwise.
-
-        type: string
-      payment_methods:
-        description: >
-          "1" if payment methods are being migrated. "0" otherwise.
 
         type: string
       extensions:
@@ -328,19 +259,9 @@ browser.migration:
           "1" if form data was migrated. "0" otherwise.
 
         type: string
-      passwords:
-        description: >
-          "1" if passwords were migrated. "0" otherwise.
-
-        type: string
       bookmarks:
         description: >
           "1" if bookmarks were migrated. "0" otherwise.
-
-        type: string
-      payment_methods:
-        description: >
-          "1" if payment methods were migrated. "0" otherwise.
 
         type: string
       extensions:
@@ -569,58 +490,6 @@ browser.migration:
     expires: never
     telemetry_mirror: FX_MIGRATION_HISTORY_QUANTITY
 
-  logins_quantity:
-    type: labeled_custom_distribution
-    description: >
-      How many logins (passwords) we imported from another browser, keyed by the
-      name of the browser.
-
-      This metric was generated to correspond to the Legacy Telemetry
-      exponential histogram FX_MIGRATION_LOGINS_QUANTITY.
-    range_min: 1
-    range_max: 1000
-    bucket_count: 20
-    histogram_type: exponential
-    unit: passwords
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1279501
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1584261
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1643431
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1678204
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1279501
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1584261
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1643431
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1678204
-    notification_emails:
-      - gijs@mozilla.com
-      - mak@mozilla.com
-      - passwords-dev@mozilla.org
-    expires: never
-    telemetry_mirror: FX_MIGRATION_LOGINS_QUANTITY
-
-  cards_quantity:
-    type: labeled_custom_distribution
-    description: >
-      How many credit card entries we imported from another browser, keyed by
-      the name of the browser.
-
-      This metric was generated to correspond to the Legacy Telemetry
-      exponential histogram FX_MIGRATION_CARDS_QUANTITY.
-    range_min: 1
-    range_max: 1000
-    bucket_count: 20
-    histogram_type: exponential
-    unit: credit card entries
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1834545
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1834545
-    notification_emails:
-      - mconley@mozilla.com
-    expires: never
-    telemetry_mirror: FX_MIGRATION_CARDS_QUANTITY
-
   extensions_quantity:
     type: labeled_custom_distribution
     description: >
@@ -677,40 +546,6 @@ browser.migration:
       - jhirsch@mozilla.com
     expires: never
 
-  logins_import_duration:
-    type: labeled_timing_distribution
-    description: >
-      How long it took to import logins (passwords) from another browser,
-      keyed by the key of the migrator that performed the migration. Each
-      resource of this type is timed separately.
-    time_unit: millisecond
-    bugs:
-      - https://bugzil.la/2080907
-    data_reviews:
-      - https://bugzil.la/2080907
-    notification_emails:
-      - mconley@mozilla.com
-      - nbaumgardner@mozilla.com
-      - jhirsch@mozilla.com
-    expires: never
-
-  cards_import_duration:
-    type: labeled_timing_distribution
-    description: >
-      How long it took to import credit card entries from another browser,
-      keyed by the key of the migrator that performed the migration. Each
-      resource of this type is timed separately.
-    time_unit: millisecond
-    bugs:
-      - https://bugzil.la/2080907
-    data_reviews:
-      - https://bugzil.la/2080907
-    notification_emails:
-      - mconley@mozilla.com
-      - nbaumgardner@mozilla.com
-      - jhirsch@mozilla.com
-    expires: never
-
   extensions_import_duration:
     type: labeled_timing_distribution
     description: >
@@ -729,22 +564,6 @@ browser.migration:
     expires: never
 
 migration:
-  uninstaller_profile_refresh:
-    type: boolean
-    description: >
-      Set when a profile refresh is initiated from the uninstaller.
-      This metric was generated to correspond to the Legacy Telemetry
-      scalar migration.uninstaller_profile_refresh.
-    bugs:
-      - https://bugzil.la/1634115
-      - https://bugzil.la/1672585
-    data_reviews:
-      - https://bugzil.la/1634115
-      - https://bugzil.la/1672585
-    notification_emails:
-      - application-update-telemetry-alerts@mozilla.com
-    expires: never
-
   discovered_migrators:
     type: labeled_counter
     description: >

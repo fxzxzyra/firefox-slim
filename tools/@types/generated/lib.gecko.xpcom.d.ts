@@ -9958,14 +9958,6 @@ interface nsIPromptInstance extends nsISupports {
   dismiss(): void;
 }
 
-// https://searchfox.org/firefox-main/source/browser/components/migration/nsIEdgeMigrationUtils.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIEdgeMigrationUtils) --> */
-interface nsIEdgeMigrationUtils extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIEdgeMigrationUtils_isDbLocked) --> */
-  isDbLocked(aFile: nsIFile): Promise<any>;
-}
-
 // https://searchfox.org/firefox-main/source/netwerk/mime/nsIMIMEHeaderParam.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIMIMEHeaderParam) --> */
@@ -26575,7 +26567,6 @@ interface nsIXPCComponents_Interfaces {
   nsILoginManagerPrompter: nsJSIID<nsILoginManagerPrompter>;
   nsILoginMetaInfo: nsJSIID<nsILoginMetaInfo>;
   nsIPromptInstance: nsJSIID<nsIPromptInstance>;
-  nsIEdgeMigrationUtils: nsJSIID<nsIEdgeMigrationUtils>;
   nsIMIMEHeaderParam: nsJSIID<nsIMIMEHeaderParam>;
   nsIHandlerInfo: nsJSIID<nsIHandlerInfo>;
   nsIMIMEInfo: nsJSIID<nsIMIMEInfo>;

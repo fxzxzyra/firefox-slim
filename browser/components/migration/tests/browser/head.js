@@ -37,9 +37,7 @@ const EXPECTED_QUANTITY = 123;
 const RESOURCE_TYPES_WITH_QUANTITIES = [
   MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS,
   MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.HISTORY,
-  MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PASSWORDS,
   MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.FORMDATA,
-  MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PAYMENT_METHODS,
   MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.EXTENSIONS,
 ];
 
@@ -183,8 +181,6 @@ async function waitForTestMigration(
   sandbox.stub(MigrationUtils, "_importQuantities").value({
     bookmarks: EXPECTED_QUANTITY,
     history: EXPECTED_QUANTITY,
-    logins: EXPECTED_QUANTITY,
-    cards: EXPECTED_QUANTITY,
     extensions: EXPECTED_QUANTITY,
     formdata: EXPECTED_QUANTITY,
   });

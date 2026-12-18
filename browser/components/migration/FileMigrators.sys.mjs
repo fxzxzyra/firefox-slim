@@ -27,7 +27,7 @@ ChromeUtils.defineLazyGetter(lazy, "gFluentStrings", function () {
 export class FileMigratorBase {
   /**
    * This must be overridden to return a simple string identifier for the
-   * migrator, for example "password-csv". This key is what
+   * migrator, for example "file-bookmarks". This key is what
    * is used as an identifier when calling MigrationUtils.getFileMigrator.
    *
    * @type {string}
@@ -144,13 +144,6 @@ export class FileMigratorBase {
     throw new Error("FileMigrator.migrate must be overridden.");
   }
 }
-
-/**
- * A file migrator for importing passwords from CSV or TSV files. CSV
- * files are more common, so this is what we show as the file type for
- * the display name, but this FileMigrator accepts both.
- */
-
 
 /**
  * A file migrator for importing bookmarks from a HTML or JSON file.

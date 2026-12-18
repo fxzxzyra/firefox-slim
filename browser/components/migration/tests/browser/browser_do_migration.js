@@ -69,9 +69,9 @@ add_task(async function test_successful_migrations() {
   migration = waitForTestMigration(
     [
       MigrationUtils.resourceTypes.BOOKMARKS,
-      MigrationUtils.resourceTypes.PASSWORDS,
+      MigrationUtils.resourceTypes.HISTORY,
     ],
-    [MigrationUtils.resourceTypes.PASSWORDS],
+    [MigrationUtils.resourceTypes.HISTORY],
     InternalTestingProfileMigrator.testProfile
   );
 
@@ -89,7 +89,7 @@ add_task(async function test_successful_migrations() {
       "MigrationWizard:DoneMigration"
     );
     selectResourceTypesAndStartMigration(wizard, [
-      MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PASSWORDS,
+      MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.HISTORY,
     ]);
     await migration;
     await wizardDone;
@@ -110,7 +110,7 @@ add_task(async function test_successful_migrations() {
     EventUtils.synthesizeMouseAtCenter(doneButton, {}, prefsWin);
     await dialogClosed;
     assertQuantitiesShown(wizard, [
-      MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PASSWORDS,
+      MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.HISTORY,
     ]);
   });
 
@@ -179,7 +179,6 @@ add_task(async function test_invalid_resource_type() {
     // even though they're hidden just to see what happens.
     selectResourceTypesAndStartMigration(wizard, [
       MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS,
-      MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PASSWORDS,
       MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.HISTORY,
       MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.FORMDATA,
     ]);

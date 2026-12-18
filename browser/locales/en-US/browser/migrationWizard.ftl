@@ -27,29 +27,26 @@ migration-wizard-selection-option-with-profile = { $sourceBrowser } — { $profi
 # as a prefix followed by the unique identification key for the migrator.
 
 migration-wizard-migrator-display-name-brave = Brave
-migration-wizard-migrator-display-name-canary = Chrome Canary
+
 migration-wizard-migrator-display-name-chrome = Chrome
 migration-wizard-migrator-display-name-chrome-beta = Chrome Beta
 migration-wizard-migrator-display-name-chrome-dev = Chrome Dev
 migration-wizard-migrator-display-name-chromium = Chromium
-migration-wizard-migrator-display-name-chromium-360se = 360 Secure Browser
+
 migration-wizard-migrator-display-name-chromium-edge = Microsoft Edge
-migration-wizard-migrator-display-name-chromium-edge-beta = Microsoft Edge Beta
-migration-wizard-migrator-display-name-edge-legacy = Microsoft Edge Legacy
+
 migration-wizard-migrator-display-name-self = { -brand-product-name }
-migration-wizard-migrator-display-name-file-password-csv = Passwords from CSV file
+
 migration-wizard-migrator-display-name-file-bookmarks = Bookmarks from HTML file
 migration-wizard-migrator-display-name-ie = Microsoft Internet Explorer
 migration-wizard-migrator-display-name-opera = Opera
-migration-wizard-migrator-display-name-opera-gx = Opera GX
-migration-wizard-migrator-display-name-safari = Safari
+
 migration-wizard-migrator-display-name-vivaldi = Vivaldi
 
 migration-source-name-ie = Internet Explorer
 migration-source-name-edge = Microsoft Edge
 migration-source-name-chrome = Google Chrome
 
-migration-imported-safari-reading-list = Reading List (From Safari)
 migration-imported-edge-reading-list = Reading List (From Edge)
 
 ## These strings are shown if the selected browser data directory is unreadable.
@@ -89,59 +86,13 @@ migration-bookmarks-option-label = Bookmarks
 # Edge, as this is the terminology for bookmarks on those browsers.
 migration-favorites-option-label = Favorites
 
-migration-passwords-option-label = Saved passwords
 migration-history-option-label = Browsing history
 migration-extensions-option-label = Extensions
 migration-form-autofill-option-label = Form autofill data
-migration-payment-methods-option-label = Payment methods
+
 migration-cookies-option-label = Cookies
 migration-session-option-label = Windows and tabs
 migration-otherdata-option-label = Other data
-
-migration-passwords-from-file-progress-header = Import passwords file
-migration-passwords-from-file-success-header = Passwords imported successfully
-migration-passwords-from-file = Checking file for passwords
-migration-passwords-new = New passwords
-migration-passwords-updated = Existing passwords
-migration-passwords-from-file-no-valid-data = The file doesn’t include any valid password data. Pick another file.
-
-migration-passwords-from-file-picker-title = Import Passwords File
-# A description for the .csv file format that may be shown as the file type
-# filter by the operating system.
-migration-passwords-from-file-csv-filter-title =
-  { PLATFORM() ->
-      [macos] CSV Document
-     *[other] CSV File
-  }
-# A description for the .tsv file format that may be shown as the file type
-# filter by the operating system. TSV is short for 'tab separated values'.
-migration-passwords-from-file-tsv-filter-title =
-  { PLATFORM() ->
-      [macos] TSV Document
-     *[other] TSV File
-  }
-
-# Shown in the migration wizard after importing passwords from a file
-# has completed, if new passwords were added.
-#
-# Variables:
-#  $newEntries (Number): the number of new successfully imported passwords
-migration-wizard-progress-success-new-passwords =
-    { $newEntries ->
-        [one] { $newEntries } added
-       *[other] { $newEntries } added
-    }
-
-# Shown in the migration wizard after importing passwords from a file
-# has completed, if existing passwords were updated.
-#
-# Variables:
-#  $updatedEntries (Number): the number of updated passwords
-migration-wizard-progress-success-updated-passwords =
-    { $updatedEntries ->
-        [one] { $updatedEntries } updated
-       *[other] { $updatedEntries } updated
-    }
 
 migration-bookmarks-from-file-picker-title = Import bookmarks file
 migration-bookmarks-from-file-progress-header = Importing bookmarks
@@ -179,25 +130,24 @@ migration-cancel-button-label = Cancel
 migration-done-button-label = Done
 migration-continue-button-label = Continue
 
-migration-wizard-import-browser-no-browsers = { -brand-short-name } couldn’t find any programs that contain bookmark, history or password data.
+migration-wizard-import-browser-no-browsers = { -brand-short-name } couldn't find any programs with bookmarks or browsing history to import.
 migration-wizard-import-browser-no-resources = There was an error. { -brand-short-name } can’t find any data to import from that browser profile.
 
 ## These strings will be used to create a dynamic list of items that can be
 ## imported. The list will be created using Intl.ListFormat(), so it will
 ## follow each locale's rules, and the first item will be capitalized by code.
 ## When applicable, the resources should be in their plural form.
-## For example, a possible list could be "Bookmarks, passwords and autofill data".
+## For example, a possible list could be "Bookmarks, history and form history".
 
 migration-list-bookmark-label = bookmarks
 
-# “favorites” refers to bookmarks in Edge and Internet Explorer. Use the same terminology
+# "favorites" refers to bookmarks in Edge. Use the same terminology
 # if the browser is available in your language.
 migration-list-favorites-label = favorites
-migration-list-password-label = passwords
+
 migration-list-history-label = history
 migration-list-extensions-label = extensions
 migration-list-autofill-label = autofill data
-migration-list-payment-methods-label = payment methods
 
 ##
 
@@ -218,34 +168,11 @@ migration-wizard-progress-icon-in-progress =
 migration-wizard-progress-icon-completed =
   .aria-label = Completed
 
-migration-safari-password-import-header = Import passwords from Safari
-migration-safari-password-import-post-sequoia-step1 = Open the <a data-l10n-name="macos-passwords-app">Passwords app</a> on your Mac
-migration-safari-password-import-post-sequoia-step2 = From the menu bar at the top of the screen, choose File > Export All Passwords to File…
-migration-safari-password-import-post-sequoia-step3 = Save the file
-migration-safari-password-import-post-sequoia-step4 = Select the file you saved
-
 ## These instructions only appear and are applicable on versions of macOS before
 ## Sequoia (macOS 15). They can be removed once importing on pre-Sequoia macOS
 ## is no longer supported.
 
-migration-safari-password-import-steps-header = To import Safari passwords:
-migration-safari-password-import-step1 = In Safari, open “Safari” menu and go to Preferences > Passwords
-migration-safari-password-import-step2 = Select the <img data-l10n-name="safari-icon-3dots"/> button and choose “Export All Passwords”
-migration-safari-password-import-step3 = Save the passwords file
-migration-safari-password-import-step4 = Use “Select file” below to choose the passwords file you saved
-
 ##
-
-migration-chrome-windows-password-import-header = How to import passwords from Chrome
-migration-chrome-windows-password-import-steps-header = In Chrome:
-migration-chrome-windows-password-import-step1 = Open the main menu <img data-l10n-name="chrome-icon-3dots"/> and go to Passwords and Autofill > Google Password Manager.
-migration-chrome-windows-password-import-step2 = Select “Settings” from the menu.
-migration-chrome-windows-password-import-step3 = Choose “Download file” and save it to your device.
-migration-chrome-windows-password-import-step4 = Return here and “Select file” to finish import.
-
-migration-manual-password-import-skip-button = Skip
-migration-manual-password-import-cancel-button = Cancel
-migration-manual-password-import-select-button = Select file
 
 # Shown in the migration wizard after importing bookmarks from another
 # browser has completed.
@@ -303,17 +230,6 @@ migration-wizard-progress-extensions-addons-link = Browse extensions for { -bran
 
 ##
 
-# Shown in the migration wizard after importing passwords from another
-# browser has completed.
-#
-# Variables:
-#  $quantity (Number): the number of successfully imported passwords
-migration-wizard-progress-success-passwords =
-    { $quantity ->
-        [one] { $quantity } password
-       *[other] { $quantity } passwords
-    }
-
 # Shown in the migration wizard after importing history from another
 # browser has completed.
 #
@@ -326,18 +242,3 @@ migration-wizard-progress-success-history =
     }
 
 migration-wizard-progress-success-formdata = Form history
-
-# Shown in the migration wizard after importing payment methods from another
-# browser has completed.
-#
-# Variables:
-#  $quantity (Number): the number of successfully imported payment methods
-migration-wizard-progress-success-payment-methods =
-    { $quantity ->
-        [one] { $quantity } payment method
-       *[other] { $quantity } payment methods
-    }
-
-migration-wizard-safari-permissions-sub-header = To import Safari bookmarks and browsing history:
-migration-wizard-safari-instructions-continue = Select “Continue”
-migration-wizard-safari-instructions-folder = Select Safari folder in the list and choose “Open”

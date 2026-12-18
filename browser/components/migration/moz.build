@@ -14,43 +14,21 @@ SPHINX_TREES["docs"] = "docs"
 
 JAR_MANIFESTS += ["jar.mn"]
 
-XPIDL_SOURCES += [
-    "nsIEdgeMigrationUtils.idl",
-]
-
-XPIDL_MODULE = "migration"
-
 MOZ_SRC_FILES += [
+    "ChromeMigrationUtils.sys.mjs",
+    "ChromeProfileMigrator.sys.mjs",
+    "FileMigrators.sys.mjs",
+    "FirefoxProfileMigrator.sys.mjs",
     "FirefoxSelectableProfileMigrator.sys.mjs",
     "InternalTestingProfileMigrator.sys.mjs",
+    "MigrationUtils.sys.mjs",
     "MigrationWizardChild.sys.mjs",
+    "MigrationWizardParent.sys.mjs",
     "MigratorBase.sys.mjs",
     "ProfileMigrator.sys.mjs",
 ]
 
-OBJDIR_FILES['dist/bin/moz-src'].browser.components.migration += [
-    "MigrationWizardParent.sys.mjs",
-]
-
-MOZ_SRC_FILES += ["ChromeMigrationUtils.sys.mjs"]
-
-MOZ_SRC_FILES += ["FileMigrators.sys.mjs"]
-
-
-
-
-XPCOM_MANIFESTS += [
-    "components.conf",
-]
-
-FINAL_LIBRARY = "browsercomps"
+XPCOM_MANIFESTS += ["components.conf"]
 
 with Files("**"):
     BUG_COMPONENT = ("Firefox", "Migration")
-
-MOZ_SRC_FILES += ["FirefoxProfileMigrator.sys.mjs"]
-
-OBJDIR_FILES['dist/bin/moz-src'].browser.components.migration += [
-    "ChromeProfileMigrator.sys.mjs",
-    "MigrationUtils.sys.mjs",
-]

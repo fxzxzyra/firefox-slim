@@ -1,6 +1,6 @@
 # Migrators Reference
 
-There are currently two types of migrators: browser migrators, and file migrators. Browser migrators will migrate various resources from another browser. A file migrator allows the user to migrate data through an intermediary file (like passwords from a .CSV file).
+There are currently two types of migrators: browser migrators, and file migrators. Browser migrators will migrate various resources from another browser. A file migrator allows the user to migrate data through an intermediary file (like bookmarks from an HTML or JSON file).
 
 ## Browser migrators
 
@@ -26,12 +26,6 @@ The `ChromeProfileMigrator` is subclassed ino order to provide migration capabil
 :members:
 ```
 
-## CanaryProfileMigrator class
-
-```{js:autoclass} CanaryProfileMigrator
-:members:
-```
-
 ## ChromeBetaMigrator class
 
 ```{js:autoclass} ChromeBetaMigrator
@@ -44,21 +38,9 @@ The `ChromeProfileMigrator` is subclassed ino order to provide migration capabil
 :members:
 ```
 
-## Chromium360seMigrator class
-
-```{js:autoclass} Chromium360seMigrator
-:members:
-```
-
 ## ChromiumEdgeMigrator class
 
 ```{js:autoclass} ChromiumEdgeMigrator
-:members:
-```
-
-## ChromiumEdgeBetaMigrator class
-
-```{js:autoclass} ChromiumEdgeBetaMigrator
 :members:
 ```
 
@@ -74,21 +56,9 @@ The `ChromeProfileMigrator` is subclassed ino order to provide migration capabil
 :members:
 ```
 
-## OperaGXProfileMigrator class
-
-```{js:autoclass} OperaGXProfileMigrator
-:members:
-```
-
 ## VivaldiProfileMigrator class
 
 ```{js:autoclass} VivaldiProfileMigrator
-:members:
-```
-
-### EdgeProfileMigrator class
-
-```{js:autoclass} EdgeProfileMigrator
 :members:
 ```
 

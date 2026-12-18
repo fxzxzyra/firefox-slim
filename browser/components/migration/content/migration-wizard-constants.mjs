@@ -18,11 +18,6 @@ export const MigrationWizardConstants = Object.freeze({
     SELECTION: "selection",
     PROGRESS: "progress",
     FILE_IMPORT_PROGRESS: "file-import-progress",
-    SAFARI_PERMISSION: "safari-permission",
-    SAFARI_PASSWORD_PERMISSION_PRE_SEQUOIA:
-      "safari-password-permission-pre-sequoia",
-    SAFARI_PASSWORD_PERMISSION: "safari-password-permission",
-    CHROME_WINDOWS_PASSWORD_PERMISSION: "chrome-windows-password-permission",
     NO_BROWSERS_FOUND: "no-browsers-found",
   }),
 
@@ -54,9 +49,7 @@ export const MigrationWizardConstants = Object.freeze({
     // deserialize.
     HISTORY: "HISTORY",
     FORMDATA: "FORMDATA",
-    PASSWORDS: "PASSWORDS",
     BOOKMARKS: "BOOKMARKS",
-    PAYMENT_METHODS: "PAYMENT_METHODS",
     EXTENSIONS: "EXTENSIONS",
 
     COOKIES: "COOKIES",
@@ -65,14 +58,6 @@ export const MigrationWizardConstants = Object.freeze({
   }),
 
   DISPLAYED_FILE_RESOURCE_TYPES: Object.freeze({
-    // When migrating passwords from a file, we first show the progress
-    // for a single PASSWORDS_FROM_FILE resource type, and then upon
-    // completion, show two different resource types - one for new
-    // passwords imported from the file, and one for existing passwords
-    // that were updated from the file.
-    PASSWORDS_FROM_FILE: "PASSWORDS_FROM_FILE",
-    PASSWORDS_NEW: "PASSWORDS_NEW",
-    PASSWORDS_UPDATED: "PASSWORDS_UPDATED",
     BOOKMARKS_FROM_FILE: "BOOKMARKS_FROM_FILE",
   }),
 
@@ -92,12 +77,7 @@ export const MigrationWizardConstants = Object.freeze({
    * The set of keys that maps to migrators that use the term "favorites"
    * in the place of "bookmarks". This tends to be browsers from Microsoft.
    */
-  USES_FAVORITES: Object.freeze([
-    "chromium-edge",
-    "chromium-edge-beta",
-    "edge",
-    "ie",
-  ]),
+  USES_FAVORITES: Object.freeze(["chromium-edge"]),
 
   /**
    * The values that are set on the extension extra key for the

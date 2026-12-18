@@ -42,14 +42,6 @@ interface nsIAccessibleMacEvent extends nsISupports {
   readonly data: any;
 }
 
-// https://searchfox.org/firefox-main/source/browser/components/migration/nsIKeychainMigrationUtils.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIKeychainMigrationUtils) --> */
-interface nsIKeychainMigrationUtils extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIKeychainMigrationUtils_getGenericPassword) --> */
-  getGenericPassword(aServiceName: string, aAccountName: string): string;
-}
-
 // https://searchfox.org/firefox-main/source/widget/nsIMacDockSupport.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIAppBundleLaunchOptions) --> */
@@ -261,7 +253,6 @@ interface nsIXPCComponents_Interfaces {
   nsIAccessibleMacNSObjectWrapper: nsJSIID<nsIAccessibleMacNSObjectWrapper>;
   nsIAccessibleMacInterface: nsJSIID<nsIAccessibleMacInterface>;
   nsIAccessibleMacEvent: nsJSIID<nsIAccessibleMacEvent>;
-  nsIKeychainMigrationUtils: nsJSIID<nsIKeychainMigrationUtils>;
   nsIAppBundleLaunchOptions: nsJSIID<nsIAppBundleLaunchOptions>;
   nsIMacDockSupport: nsJSIID<nsIMacDockSupport>;
   nsIMacFinderProgressCanceledCallback: nsJSIID<nsIMacFinderProgressCanceledCallback>;

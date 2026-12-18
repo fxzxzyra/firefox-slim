@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { MigrationUtils } from "moz-src:///browser/components/migration/MigrationUtils.sys.mjs";
 import { E10SUtils } from "resource://gre/modules/E10SUtils.sys.mjs";
 
@@ -16,7 +15,6 @@ ChromeUtils.defineLazyGetter(lazy, "gFluentStrings", function () {
 });
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  FileUtils: "resource://gre/modules/FileUtils.sys.mjs",
   FirefoxProfileMigrator:
     "moz-src:///browser/components/migration/FirefoxProfileMigrator.sys.mjs",
   InternalTestingProfileMigrator:
@@ -25,13 +23,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   MigrationWizardConstants:
     "chrome://browser/content/migration/migration-wizard-constants.mjs",
 });
-
-if (AppConstants.platform == "macosx") {
-  ChromeUtils.defineESModuleGetters(lazy, {
-    SafariProfileMigrator:
-      "moz-src:///browser/components/migration/SafariProfileMigrator.sys.mjs",
-  });
-}
 
 /**
  * Set to true once the first instance of MigrationWizardParent has received
@@ -142,13 +133,6 @@ export class MigrationWizardParent extends JSWindowActorParent {
         return true;
       }
 
-      case "RequestSafariPermissions": {
-        let safariMigrator = await MigrationUtils.getMigrator("safari");
-        return safariMigrator.getPermissions(
-          this.browsingContext.topChromeWindow
-        );
-      }
-
       case "RecordEvent": {
         this.#recordEvent(message.data.type, message.data.args);
         break;
@@ -163,22 +147,6 @@ export class MigrationWizardParent extends JSWindowActorParent {
       case "GetPermissions": {
         let migrator = await MigrationUtils.getMigrator(message.data.key);
         return migrator.getPermissions(this.browsingContext.topChromeWindow);
-      }
-
-      case "OpenURL": {
-        let browser = this.browsingContext.topChromeWindow;
-        this.#openURL(browser, message.data.url, message.data.where);
-        break;
-      }
-
-      case "LaunchMacOSPasswordsApp": {
-        let pwAppFile = lazy.FileUtils.File(
-          "/System/Applications/Passwords.app"
-        );
-        if (await IOUtils.exists(pwAppFile.path)) {
-          pwAppFile.launch();
-        }
-        break;
       }
     }
 
@@ -287,19 +255,6 @@ export class MigrationWizardParent extends JSWindowActorParent {
   }
 
   /**
-   * Handles a request to open a native file picker to get the path to a
-   * CSV file that contains passwords exported from another browser. The
-   * returned path is in the form of a string, or `null` if the user cancelled
-   * the native picker. We use this for browsers or platforms that do not
-   * allow us to import passwords automatically.
-   *
-   * @param {DOMWindow} window
-   *   The window that the native file picker should be associated with. This
-   *   cannot be null. See nsIFilePicker.init for more details.
-   * @returns {Promise<string|null>}
-   */
-
-  /**
    * Calls into MigrationUtils to perform a migration given the parameters
    * sent via the wizard.
    *
@@ -359,15 +314,6 @@ export class MigrationWizardParent extends JSWindowActorParent {
       key: migrationDetails.key,
       progress,
     });
-
-    // It's possible that only a Safari password file path was sent up, and
-    // there's nothing left to migrate, in which case we're done here.
-    if (
-      migrationDetails.manualPasswordFilePath &&
-      !migrationDetails.resourceTypes.length
-    ) {
-      return extraArgs;
-    }
 
     try {
       await migrator.migrate(
@@ -506,9 +452,7 @@ export class MigrationWizardParent extends JSWindowActorParent {
     let importedCountKey = {
       HISTORY: "history",
       FORMDATA: "formdata",
-      PASSWORDS: "logins",
       BOOKMARKS: "bookmarks",
-      PAYMENT_METHODS: "cards",
       EXTENSIONS: "extensions",
     }[resourceTypeStr];
     return importedCountKey
@@ -576,7 +520,7 @@ export class MigrationWizardParent extends JSWindowActorParent {
    *   should be one of the key values of
    *   MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.
    *
-   *   Example: ["HISTORY", "FORMDATA", "PASSWORDS", "BOOKMARKS"]
+   *   Example: ["HISTORY", "FORMDATA", "BOOKMARKS"]
    * @property {object|null} profile
    *   A description of the user profile that the migrator can import.
    * @property {string} profile.id
@@ -678,29 +622,9 @@ export class MigrationWizardParent extends JSWindowActorParent {
 
     let availableResourceTypes = [];
 
-    // Even if we don't have permissions, we'll show the resources available
-    // for Safari. For Safari, the workflow is to request permissions only
-    // after the resources have been selected.
-    if (
-      hasPermissions ||
-      migrator.constructor.key == lazy.SafariProfileMigrator?.key
-    ) {
+    if (hasPermissions) {
       for (let resourceType in MigrationUtils.resourceTypes) {
-        // Normally, we check each possible resourceType to see if we have one or
-        // more corresponding resourceTypes in profileMigrationData.
-        //
-        // The exception is for passwords for Safari, and for Chrome on Windows,
-        // where we cannot import passwords automatically, but we allow the user
-        // to express that they'd like to import passwords from it anyways. We
-        // use this to determine whether or not to show guidance on how to
-        // manually import a passwords CSV file.
-        if (
-          profileMigrationData & MigrationUtils.resourceTypes[resourceType] ||
-          (MigrationUtils.resourceTypes[resourceType] ==
-            MigrationUtils.resourceTypes.PASSWORDS &&
-            migrator.showsManualPasswordImport &&
-            false)
-        ) {
+        if (profileMigrationData & MigrationUtils.resourceTypes[resourceType]) {
           availableResourceTypes.push(resourceType);
         }
       }
@@ -772,28 +696,9 @@ export class MigrationWizardParent extends JSWindowActorParent {
           }
         );
       }
-      case lazy.MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PASSWORDS: {
-        let quantity = MigrationUtils.getImportedCount("logins");
-        return lazy.gFluentStrings.formatValue(
-          "migration-wizard-progress-success-passwords",
-          {
-            quantity,
-          }
-        );
-      }
       case lazy.MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.FORMDATA: {
         return lazy.gFluentStrings.formatValue(
           "migration-wizard-progress-success-formdata"
-        );
-      }
-      case lazy.MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES
-        .PAYMENT_METHODS: {
-        let quantity = MigrationUtils.getImportedCount("cards");
-        return lazy.gFluentStrings.formatValue(
-          "migration-wizard-progress-success-payment-methods",
-          {
-            quantity,
-          }
         );
       }
       default: {
@@ -837,30 +742,5 @@ export class MigrationWizardParent extends JSWindowActorParent {
    */
   #openAboutAddons(window) {
     window.openTrustedLinkIn("about:addons", "tab", { inBackground: true });
-  }
-
-  /**
-   * Opens a url in a new background tab in the same window
-   * as the passed browser.
-   *
-   * @param {Element} browser
-   *   The browser element requesting that the URL opens in.
-   * @param {string} url
-   *   The URL that will be opened.
-   * @param {string} where
-   *   Where the URL will be opened. Defaults to current tab.
-   */
-  #openURL(browser, url, where) {
-    let window = browser.documentGlobal;
-    window.openLinkIn(
-      Services.urlFormatter.formatURL(url),
-      where || "current",
-      {
-        private: false,
-        triggeringPrincipal: Services.scriptSecurityManager.createNullPrincipal(
-          {}
-        ),
-      }
-    );
   }
 }

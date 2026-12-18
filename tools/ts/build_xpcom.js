@@ -47,7 +47,6 @@ const PLATFORM_SPECIFIC = new Set([
   "nsIGtkTaskbarProgress.idl",
   "nsIGNOMEShellService.idl",
   "nsIJumpListBuilder.idl",
-  "nsIKeychainMigrationUtils.idl",
   "nsILocalFileMac.idl",
   "nsIMacDockSupport.idl",
   "nsIMacFinderProgress.idl",

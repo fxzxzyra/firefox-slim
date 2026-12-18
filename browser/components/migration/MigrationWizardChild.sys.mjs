@@ -4,7 +4,6 @@
 
 import { MigrationWizardConstants } from "chrome://browser/content/migration/migration-wizard-constants.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 
 const lazy = {};
 XPCOMUtils.defineLazyPreferenceGetter(
@@ -21,22 +20,6 @@ XPCOMUtils.defineLazyPreferenceGetter(
  */
 export class MigrationWizardChild extends JSWindowActorChild {
   #wizardEl = null;
-
-  /**
-   * Returns true if the current OS is macOS Sequoia (macOS 15) or later.
-   * Safari's password export UI changed in Sequoia, so we show a different
-   * set of import instructions before and after this version. macOS 15 maps
-   * to Darwin kernel version 24, which is what Services.sysinfo reports as
-   * the platform "version" on macOS.
-   *
-   * This is a static method (rather than an inline check) so that tests can
-   * stub it to exercise both instruction variants.
-   *
-   * @returns {boolean}
-   */
-  static isMacOSSequoiaOrLater() {
-    return AppConstants.isPlatformAndVersionAtLeast("macosx", "24.0.0");
-  }
 
   /**
    * Retrieves the list of browsers and profiles from the parent process, and then
@@ -112,46 +95,14 @@ export class MigrationWizardChild extends JSWindowActorChild {
         });
 
         if (!hasPermissions) {
-          if (event.detail.key == "safari") {
-            this.#sendTelemetryEvent("safariPerms");
-            this.setComponentState({
-              page: MigrationWizardConstants.PAGES.SAFARI_PERMISSION,
-            });
-          } else {
-            console.error(
-              `A migrator with key ${event.detail.key} needs permissions, ` +
-                "and no UI exists for that right now."
-            );
-          }
+          console.error(
+            `A migrator with key ${event.detail.key} needs permissions, ` +
+              "and no UI exists for that right now."
+          );
           return;
         }
 
         await this.beginMigration(event.detail, extraArgs);
-        break;
-      }
-
-      case "MigrationWizard:RequestSafariPermissions": {
-        let success = await this.sendQuery("RequestSafariPermissions");
-        if (success) {
-          let extraArgs = this.#constructExtraArgs(event.detail);
-          await this.beginMigration(event.detail, extraArgs);
-        }
-        break;
-      }
-
-      case "MigrationWizard:SelectManualPasswordFile": {
-        let path = await this.sendQuery("SelectManualPasswordFile");
-        if (path) {
-          event.detail.manualPasswordFilePath = path;
-
-          let passwordResourceIndex = event.detail.resourceTypes.indexOf(
-            MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PASSWORDS
-          );
-          event.detail.resourceTypes.splice(passwordResourceIndex, 1);
-
-          let extraArgs = this.#constructExtraArgs(event.detail);
-          await this.beginMigration(event.detail, extraArgs);
-        }
         break;
       }
 
@@ -180,19 +131,6 @@ export class MigrationWizardChild extends JSWindowActorChild {
             event.detail.key
           );
         }
-        break;
-      }
-
-      case "MigrationWizard:OpenURL": {
-        this.sendAsyncMessage("OpenURL", {
-          url: event.detail.url,
-          where: event.detail.where,
-        });
-        break;
-      }
-
-      case "MigrationWizard:LaunchMacOSPasswordsApp": {
-        this.sendAsyncMessage("LaunchMacOSPasswordsApp");
         break;
       }
     }
@@ -235,9 +173,6 @@ export class MigrationWizardChild extends JSWindowActorChild {
     if (this.#wizardEl.hasAttribute("entrypoint")) {
       return this.#wizardEl.getAttribute("entrypoint");
     }
-    if (this.#wizardEl.hasAttribute("in-aboutwelcome-bundle")) {
-      return "aboutwelcome";
-    }
     return null;
   }
 
@@ -256,9 +191,7 @@ export class MigrationWizardChild extends JSWindowActorChild {
       migrator_key: migrationDetails.key,
       history: "0",
       formdata: "0",
-      passwords: "0",
       bookmarks: "0",
-      payment_methods: "0",
       extensions: "0",
       other: 0,
     };
@@ -275,11 +208,6 @@ export class MigrationWizardChild extends JSWindowActorChild {
           break;
         }
 
-        case MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PASSWORDS: {
-          extraArgs.passwords = "1";
-          break;
-        }
-
         case MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS: {
           extraArgs.bookmarks = "1";
           break;
@@ -287,12 +215,6 @@ export class MigrationWizardChild extends JSWindowActorChild {
 
         case MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.EXTENSIONS: {
           extraArgs.extensions = "1";
-          break;
-        }
-
-        case MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES
-          .PAYMENT_METHODS: {
-          extraArgs.payment_methods = "1";
           break;
         }
 
@@ -358,35 +280,6 @@ export class MigrationWizardChild extends JSWindowActorChild {
    *   message.
    */
   async beginMigration(migrationDetails, extraArgs) {
-    // We redirect to manual password import for Safari and Chrome on Windows.
-    if (
-      migrationDetails.resourceTypes.includes(
-        MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PASSWORDS
-      ) &&
-      !migrationDetails.manualPasswordFilePath
-    ) {
-      if (migrationDetails.key == "safari") {
-        this.#sendTelemetryEvent("safariPasswordFile");
-        this.setComponentState({
-          page: MigrationWizardChild.isMacOSSequoiaOrLater()
-            ? MigrationWizardConstants.PAGES.SAFARI_PASSWORD_PERMISSION
-            : MigrationWizardConstants.PAGES
-                .SAFARI_PASSWORD_PERMISSION_PRE_SEQUOIA,
-        });
-        return;
-      } else if (
-        migrationDetails.key == "chrome" &&
-        AppConstants.platform == "win"
-      ) {
-        this.#sendTelemetryEvent("chromePasswordFile");
-        this.setComponentState({
-          page: MigrationWizardConstants.PAGES
-            .CHROME_WINDOWS_PASSWORD_PERMISSION,
-        });
-        return;
-      }
-    }
-
     extraArgs = await this.sendQuery("Migrate", {
       migrationDetails,
       extraArgs,
@@ -450,7 +343,7 @@ export class MigrationWizardChild extends JSWindowActorChild {
       return;
     }
     // We waive XrayWrappers in the event that the element is embedded in
-    // a document without system privileges, like about:welcome.
+    // a document without system privileges.
     Cu.waiveXrays(this.#wizardEl).setState(
       Cu.cloneInto(
         state,

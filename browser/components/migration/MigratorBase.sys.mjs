@@ -2,8 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-
 const TOPIC_WILL_IMPORT_BOOKMARKS =
   "initial-migration-will-import-default-bookmarks";
 const TOPIC_DID_IMPORT_BOOKMARKS =
@@ -57,7 +55,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
 export class MigratorBase {
   /**
    * This must be overridden to return a simple string identifier for the
-   * migrator, for example "firefox", "chrome", "opera-gx". This key is what
+   * migrator, for example "firefox", "chrome", "opera". This key is what
    * is used as an identifier when calling MigrationUtils.getMigrator.
    *
    * @type {string}
@@ -74,20 +72,6 @@ export class MigratorBase {
    */
   static get displayNameL10nID() {
     throw new Error("MigratorBase.displayNameL10nID must be overridden.");
-  }
-
-  /**
-   * Returns true if the data of other browsers is only read after the user
-   * has selected its folder in getPermissions. On macOS 27, reading it
-   * without that can show a "Data Access Blocked" notification. macOS 26
-   * reports kernel version 25, and macOS 27 reports kernel version 27.
-   *
-   * This is a static method so that tests can stub it.
-   *
-   * @returns {boolean}
-   */
-  static needsFolderSelectionToReadData() {
-    return AppConstants.isPlatformAndVersionAtLeast("macosx", "26.0.0");
   }
 
   /**
@@ -266,16 +250,6 @@ export class MigratorBase {
   }
 
   /**
-   * Subclasses should override this and return true if the source browser
-   * cannot have its passwords imported directly, and if there is a specialized
-   * flow through the wizard to walk the user through importing from a CSV
-   * file manually.
-   */
-  get showsManualPasswordImport() {
-    return false;
-  }
-
-  /**
    * This method returns a number that is the bitwise OR of all resource
    * types that are available in aProfile. See MigrationUtils.resourceTypes
    * for each resource type.
@@ -369,10 +343,6 @@ export class MigratorBase {
           prefKey = "browser.migrate.interactions.history";
           break;
         }
-        case lazy.MigrationUtils.resourceTypes.PASSWORDS: {
-          prefKey = "browser.migrate.interactions.passwords";
-          break;
-        }
         default: {
           return;
         }
@@ -389,10 +359,6 @@ export class MigratorBase {
           return Glean.browserMigration.bookmarksImportDuration[browserKey];
         case lazy.MigrationUtils.resourceTypes.HISTORY:
           return Glean.browserMigration.historyImportDuration[browserKey];
-        case lazy.MigrationUtils.resourceTypes.PASSWORDS:
-          return Glean.browserMigration.loginsImportDuration[browserKey];
-        case lazy.MigrationUtils.resourceTypes.PAYMENT_METHODS:
-          return Glean.browserMigration.cardsImportDuration[browserKey];
         case lazy.MigrationUtils.resourceTypes.EXTENSIONS:
           return Glean.browserMigration.extensionsImportDuration[browserKey];
       }
@@ -579,18 +545,7 @@ export class MigratorBase {
       this._resourcesByProfile = {};
     }
     let resources = await this.getResources(aProfile);
-    if (resources) {
-      const { PASSWORDS, PAYMENT_METHODS } = lazy.MigrationUtils.resourceTypes;
-      let excludedTypes = 0;
 
-      excludedTypes |= PASSWORDS;
-
-      excludedTypes |= PAYMENT_METHODS;
-
-      resources = resources.filter(
-        resource => !(resource.type & excludedTypes)
-      );
-    }
     this._resourcesByProfile[profileKey] = resources;
     return this._resourcesByProfile[profileKey];
   }

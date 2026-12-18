@@ -2,8 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -15,9 +13,6 @@ const S100NS_PER_MS = 10;
 const CHROME_PAGE_TRANSITION_CORE_MASK = 0xff;
 
 export var ChromeMigrationUtils = {
-  // Supported browsers with importable logins.
-  CONTEXTUAL_LOGIN_IMPORT_BROWSERS: ["chrome", "chromium-edge", "chromium"],
-
   _extensionVersionDirectoryNames: {},
 
   // The cache for the locale strings.
@@ -31,10 +26,6 @@ export var ChromeMigrationUtils = {
   //   },
   // }
   _extensionLocaleStrings: {},
-
-  get supportsLoginsForPlatform() {
-    return ["macosx", "win"].includes(AppConstants.platform);
-  },
 
   /**
    * Get all extensions installed in a specific profile.
@@ -270,66 +261,27 @@ export var ChromeMigrationUtils = {
     const SNAP_REAL_HOME = "SNAP_REAL_HOME";
 
     const SUB_DIRECTORIES = {
-      win: {
-        Brave: [
-          ["LocalAppData", "BraveSoftware", "Brave-Browser", "User Data"],
-        ],
-        Chrome: [["LocalAppData", "Google", "Chrome", "User Data"]],
-        "Chrome Beta": [["LocalAppData", "Google", "Chrome Beta", "User Data"]],
-        Chromium: [["LocalAppData", "Chromium", "User Data"]],
-        Canary: [["LocalAppData", "Google", "Chrome SxS", "User Data"]],
-        Edge: [["LocalAppData", "Microsoft", "Edge", "User Data"]],
-        "Edge Beta": [["LocalAppData", "Microsoft", "Edge Beta", "User Data"]],
-        "360 SE": [["AppData", "360se6", "User Data"]],
-        Opera: [["AppData", "Opera Software", "Opera Stable"]],
-        "Opera GX": [["AppData", "Opera Software", "Opera GX Stable"]],
-        Vivaldi: [["LocalAppData", "Vivaldi", "User Data"]],
-      },
-      macosx: {
-        Brave: [
-          ["ULibDir", "Application Support", "BraveSoftware", "Brave-Browser"],
-        ],
-        Chrome: [["ULibDir", "Application Support", "Google", "Chrome"]],
-        Chromium: [["ULibDir", "Application Support", "Chromium"]],
-        Canary: [["ULibDir", "Application Support", "Google", "Chrome Canary"]],
-        Edge: [["ULibDir", "Application Support", "Microsoft Edge"]],
-        "Edge Beta": [
-          ["ULibDir", "Application Support", "Microsoft Edge Beta"],
-        ],
-        "Opera GX": [
-          ["ULibDir", "Application Support", "com.operasoftware.OperaGX"],
-        ],
-        Opera: [["ULibDir", "Application Support", "com.operasoftware.Opera"]],
-        Vivaldi: [["ULibDir", "Application Support", "Vivaldi"]],
-      },
-      linux: {
-        Brave: [["Home", ".config", "BraveSoftware", "Brave-Browser"]],
-        Chrome: [["Home", ".config", "google-chrome"]],
-        "Chrome Beta": [["Home", ".config", "google-chrome-beta"]],
-        "Chrome Dev": [["Home", ".config", "google-chrome-unstable"]],
-        Chromium: [
-          ["Home", ".config", "chromium"],
-
-          // If we're installed normally, we can look for Chromium installed
-          // as a Snap on Ubuntu Linux by looking here.
-          ["Home", "snap", "chromium", "common", "chromium"],
-
-          // If we're installed as a Snap, "Home" is a special place that
-          // the Snap environment has given us, and the Chromium data is
-          // not within it. We want to, instead, start at the path set
-          // on the environment variable "SNAP_REAL_HOME".
-          // See: https://snapcraft.io/docs/environment-variables#heading--snap-real-home
-          [SNAP_REAL_HOME, "snap", "chromium", "common", "chromium"],
-        ],
-        // Opera GX is not available on Linux.
-        // Canary is not available on Linux.
-
-        Edge: [["Home", ".config", "microsoft-edge"]],
-        Opera: [["Home", ".config", "opera"]],
-        Vivaldi: [["Home", ".config", "vivaldi"]],
-      },
+      Brave: [["Home", ".config", "BraveSoftware", "Brave-Browser"]],
+      Chrome: [["Home", ".config", "google-chrome"]],
+      "Chrome Beta": [["Home", ".config", "google-chrome-beta"]],
+      "Chrome Dev": [["Home", ".config", "google-chrome-unstable"]],
+      Chromium: [
+        ["Home", ".config", "chromium"],
+        // If we're installed normally, we can look for Chromium installed
+        // as a Snap on Ubuntu Linux by looking here.
+        ["Home", "snap", "chromium", "common", "chromium"],
+        // If we're installed as a Snap, "Home" is a special place that
+        // the Snap environment has given us, and the Chromium data is
+        // not within it. We want to, instead, start at the path set
+        // on the environment variable "SNAP_REAL_HOME".
+        // See: https://snapcraft.io/docs/environment-variables#heading--snap-real-home
+        [SNAP_REAL_HOME, "snap", "chromium", "common", "chromium"],
+      ],
+      Edge: [["Home", ".config", "microsoft-edge"]],
+      Opera: [["Home", ".config", "opera"]],
+      Vivaldi: [["Home", ".config", "vivaldi"]],
     };
-    let options = SUB_DIRECTORIES[AppConstants.platform][chromeProjectName];
+    let options = SUB_DIRECTORIES[chromeProjectName];
     if (!options) {
       return null;
     }
@@ -503,9 +455,4 @@ export var ChromeMigrationUtils = {
     }
     return merged;
   },
-
-  /**
-   * Returns an array of chromium browser ids that have importable logins.
-   */
-  _importableLoginsCache: null,
 };

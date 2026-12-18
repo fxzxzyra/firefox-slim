@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { MigrationUtils } from "moz-src:///browser/components/migration/MigrationUtils.sys.mjs";
 import { MigratorBase } from "moz-src:///browser/components/migration/MigratorBase.sys.mjs";
 
@@ -14,8 +13,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   FileUtils: "resource://gre/modules/FileUtils.sys.mjs",
   NetUtil: "resource://gre/modules/NetUtil.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
-  Qihoo360seMigrationUtils:
-    "moz-src:///browser/components/migration/360seMigrationUtils.sys.mjs",
   MigrationWizardConstants:
     "chrome://browser/content/migration/migration-wizard-constants.mjs",
 });
@@ -101,22 +98,6 @@ export class ChromeProfileMigrator extends MigratorBase {
    */
   #dataPathRemappings = new Map();
 
-  /**
-   * True once the user has selected a folder in the file picker opened by
-   * getPermissions. Reset if that folder did not give access and the user
-   * then cancels the file picker.
-   *
-   * @type {boolean}
-   */
-  #hasUserSelectedDataFolder = false;
-
-  #shouldAvoidReadingData() {
-    return (
-      !this.#hasUserSelectedDataFolder &&
-      MigratorBase.needsFolderSelectionToReadData()
-    );
-  }
-
   static get key() {
     return "chrome";
   }
@@ -137,10 +118,6 @@ export class ChromeProfileMigrator extends MigratorBase {
     let dataPath = await this._getChromeUserDataPathIfExists();
     if (!dataPath) {
       return true;
-    }
-
-    if (this.#shouldAvoidReadingData()) {
-      return false;
     }
 
     let localStatePath = PathUtils.join(dataPath, "Local State");
@@ -168,8 +145,7 @@ export class ChromeProfileMigrator extends MigratorBase {
       let fp = Cc["@mozilla.org/filepicker;1"].createInstance(Ci.nsIFilePicker);
       fp.init(win?.browsingContext, "", Ci.nsIFilePicker.modeGetFolder);
       fp.filterIndex = 1;
-      // Folders such as ~/Library are hidden in the file picker, so open it
-      // in the folder that the user needs to select.
+      // Start in the folder that the user needs to select.
       if (originalDataPath) {
         fp.displayDirectory = new lazy.FileUtils.File(originalDataPath);
       }
@@ -180,11 +156,9 @@ export class ChromeProfileMigrator extends MigratorBase {
       let result = await new Promise(resolve => fp.open(resolve));
       // Bail if the user cancels the dialog:
       if (result == Ci.nsIFilePicker.returnCancel) {
-        this.#hasUserSelectedDataFolder = false;
         return false;
       }
 
-      this.#hasUserSelectedDataFolder = true;
       // Resources looked up before the folder was selected may be empty.
       this._resourcesByProfile = null;
       let file = fp.file;
@@ -215,20 +189,6 @@ export class ChromeProfileMigrator extends MigratorBase {
     }
     return false;
   }
-
-  /**
-   * For Chrome on Windows, we show a specialized flow for importing passwords
-   * from a CSV file.
-   *
-   * @returns {boolean}
-   */
-  get showsManualPasswordImport() {
-    return AppConstants.platform == "win" && this.constructor.key == "chrome";
-  }
-
-  _keychainServiceName = "Chrome Safe Storage";
-
-  _keychainAccountName = "Chrome";
 
   /**
    * Returns a Promise that resolves to the data path containing the
@@ -278,7 +238,7 @@ export class ChromeProfileMigrator extends MigratorBase {
       }
       if (await IOUtils.exists(profileFolder)) {
         let possibleResourcePromises = [
-          GetBookmarksResource(profileFolder, this.constructor.key),
+          GetBookmarksResource(profileFolder),
           GetHistoryResource(profileFolder),
           GetFormdataResource(profileFolder),
           GetExtensionsResource(aProfile.id, this.constructor.key),
@@ -336,7 +296,7 @@ export class ChromeProfileMigrator extends MigratorBase {
     }
 
     let chromeUserDataPath = await this._getChromeUserDataPathIfExists();
-    if (!chromeUserDataPath || this.#shouldAvoidReadingData()) {
+    if (!chromeUserDataPath) {
       return [];
     }
 
@@ -396,31 +356,11 @@ export class ChromeProfileMigrator extends MigratorBase {
   }
 }
 
-async function GetBookmarksResource(aProfileFolder, aBrowserKey) {
+async function GetBookmarksResource(aProfileFolder) {
   // Bookmarks can be in "Bookmarks" and/or "AccountBookmarks" depending on sign-in state.
   let bookmarksPath = PathUtils.join(aProfileFolder, "Bookmarks");
   let accountBookmarksPath = PathUtils.join(aProfileFolder, "AccountBookmarks");
   let faviconsPath = PathUtils.join(aProfileFolder, "Favicons");
-
-  if (aBrowserKey === "chromium-360se") {
-    let localState = {};
-    try {
-      localState = await lazy.ChromeMigrationUtils.getLocalState("360 SE");
-    } catch (ex) {
-      console.error(ex);
-    }
-
-    let alternativeBookmarks =
-      await lazy.Qihoo360seMigrationUtils.getAlternativeBookmarks({
-        bookmarksPath,
-        localState,
-      });
-    if (alternativeBookmarks.resource) {
-      return alternativeBookmarks.resource;
-    }
-
-    bookmarksPath = alternativeBookmarks.path;
-  }
 
   // Parse the Chrome bookmark files (JSON format) and keep the ones that
   // actually contain bookmarks. If none do, there's nothing to import.
@@ -841,38 +781,6 @@ export class ChromiumProfileMigrator extends ChromeProfileMigrator {
   }
 
   _chromeUserDataPathSuffix = "Chromium";
-  _keychainServiceName = "Chromium Safe Storage";
-  _keychainAccountName = "Chromium";
-}
-
-/**
- * Chrome Canary
- * Not available on Linux
- */
-export class CanaryProfileMigrator extends ChromeProfileMigrator {
-  static get key() {
-    return "canary";
-  }
-
-  static get displayNameL10nID() {
-    return "migration-wizard-migrator-display-name-canary";
-  }
-
-  static get brandImage() {
-    return "chrome://browser/content/migration/brands/canary.png";
-  }
-
-  get _chromeUserDataPathSuffix() {
-    return "Canary";
-  }
-
-  get _keychainServiceName() {
-    return "Chromium Safe Storage";
-  }
-
-  get _keychainAccountName() {
-    return "Chromium";
-  }
 }
 
 /**
@@ -888,8 +796,6 @@ export class ChromeDevMigrator extends ChromeProfileMigrator {
   }
 
   _chromeUserDataPathSuffix = "Chrome Dev";
-  _keychainServiceName = "Chromium Safe Storage";
-  _keychainAccountName = "Chromium";
 }
 
 /**
@@ -905,8 +811,6 @@ export class ChromeBetaMigrator extends ChromeProfileMigrator {
   }
 
   _chromeUserDataPathSuffix = "Chrome Beta";
-  _keychainServiceName = "Chromium Safe Storage";
-  _keychainAccountName = "Chromium";
 }
 
 /**
@@ -926,8 +830,6 @@ export class BraveProfileMigrator extends ChromeProfileMigrator {
   }
 
   _chromeUserDataPathSuffix = "Brave";
-  _keychainServiceName = "Brave Browser Safe Storage";
-  _keychainAccountName = "Brave Browser";
 }
 
 /**
@@ -947,50 +849,6 @@ export class ChromiumEdgeMigrator extends ChromeProfileMigrator {
   }
 
   _chromeUserDataPathSuffix = "Edge";
-  _keychainServiceName = "Microsoft Edge Safe Storage";
-  _keychainAccountName = "Microsoft Edge";
-}
-
-/**
- * Edge Beta (Chromium-based) migrator
- */
-export class ChromiumEdgeBetaMigrator extends ChromeProfileMigrator {
-  static get key() {
-    return "chromium-edge-beta";
-  }
-
-  static get displayNameL10nID() {
-    return "migration-wizard-migrator-display-name-chromium-edge-beta";
-  }
-
-  static get brandImage() {
-    return "chrome://browser/content/migration/brands/edgebeta.png";
-  }
-
-  _chromeUserDataPathSuffix = "Edge Beta";
-  _keychainServiceName = "Microsoft Edge Safe Storage";
-  _keychainAccountName = "Microsoft Edge";
-}
-
-/**
- * Chromium 360 migrator
- */
-export class Chromium360seMigrator extends ChromeProfileMigrator {
-  static get key() {
-    return "chromium-360se";
-  }
-
-  static get displayNameL10nID() {
-    return "migration-wizard-migrator-display-name-chromium-360se";
-  }
-
-  static get brandImage() {
-    return "chrome://browser/content/migration/brands/360.png";
-  }
-
-  _chromeUserDataPathSuffix = "360 SE";
-  _keychainServiceName = "Microsoft Edge Safe Storage";
-  _keychainAccountName = "Microsoft Edge";
 }
 
 /**
@@ -1010,8 +868,6 @@ export class OperaProfileMigrator extends ChromeProfileMigrator {
   }
 
   _chromeUserDataPathSuffix = "Opera";
-  _keychainServiceName = "Opera Safe Storage";
-  _keychainAccountName = "Opera";
 
   async getSourceProfiles() {
     let detectedProfiles = await super.getSourceProfiles();
@@ -1022,31 +878,6 @@ export class OperaProfileMigrator extends ChromeProfileMigrator {
       return null;
     }
     return detectedProfiles;
-  }
-}
-
-/**
- * Opera GX migrator
- */
-export class OperaGXProfileMigrator extends ChromeProfileMigrator {
-  static get key() {
-    return "opera-gx";
-  }
-
-  static get displayNameL10nID() {
-    return "migration-wizard-migrator-display-name-opera-gx";
-  }
-
-  static get brandImage() {
-    return "chrome://browser/content/migration/brands/operagx.png";
-  }
-
-  _chromeUserDataPathSuffix = "Opera GX";
-  _keychainServiceName = "Opera Safe Storage";
-  _keychainAccountName = "Opera";
-
-  getSourceProfiles() {
-    return null;
   }
 }
 
@@ -1067,6 +898,4 @@ export class VivaldiProfileMigrator extends ChromeProfileMigrator {
   }
 
   _chromeUserDataPathSuffix = "Vivaldi";
-  _keychainServiceName = "Vivaldi Safe Storage";
-  _keychainAccountName = "Vivaldi";
 }

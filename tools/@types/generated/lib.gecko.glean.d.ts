@@ -462,9 +462,6 @@ interface GleanImpl {
     bookmarksImportDuration: Record<string, GleanTimingDistribution>;
     bookmarksQuantity: Record<string, GleanCustomDistribution>;
     browserSelectedWizard: GleanEventWithExtras<{ migrator_key?: string }>;
-    cardsImportDuration: Record<string, GleanTimingDistribution>;
-    cardsQuantity: Record<string, GleanCustomDistribution>;
-    chromePasswordFileWizard: GleanEventNoExtras;
     entryPointCategorical: Record<"bookmarks_toolbar"|"file_menu"|"firstrun"|"fxrefresh"|"help_menu"|"newtab"|"passwords"|"places"|"preferences"|"unknown", GleanCounter>;
     errors: Record<string, GleanCustomDistribution>;
     extensionsImportDuration: Record<string, GleanTimingDistribution>;
@@ -472,18 +469,14 @@ interface GleanImpl {
     historyImportDuration: Record<string, GleanTimingDistribution>;
     historyQuantity: Record<string, GleanCustomDistribution>;
     linuxPermsWizard: GleanEventWithExtras<{ migrator_key?: string }>;
-    loginsImportDuration: Record<string, GleanTimingDistribution>;
-    loginsQuantity: Record<string, GleanCustomDistribution>;
     matchedExtensions: GleanStringList;
-    migrationFinishedWizard: GleanEventWithExtras<{ bookmarks?: string, extensions?: string, formdata?: string, history?: string, migrator_key?: string, other?: string|number, passwords?: string, payment_methods?: string }>;
-    migrationStartedWizard: GleanEventWithExtras<{ bookmarks?: string, extensions?: string, formdata?: string, history?: string, migrator_key?: string, other?: string|number, passwords?: string, payment_methods?: string }>;
+    migrationFinishedWizard: GleanEventWithExtras<{ bookmarks?: string, extensions?: string, formdata?: string, history?: string, migrator_key?: string, other?: string|number }>;
+    migrationStartedWizard: GleanEventWithExtras<{ bookmarks?: string, extensions?: string, formdata?: string, history?: string, migrator_key?: string, other?: string|number }>;
     noBrowsersFoundWizard: GleanEventNoExtras;
     openedWizard: GleanEventNoExtras;
     profileSelectedWizard: GleanEventWithExtras<{ migrator_key?: string }>;
     resourceMigrated: GleanEventWithExtras<{ available?: string|number, entrypoint?: string, migrated?: string|number, migrator_key?: string, resource_type?: string }>;
-    resourcesSelectedWizard: GleanEventWithExtras<{ bookmarks?: string, configured?: string, extensions?: string, formdata?: string, history?: string, migrator_key?: string, other?: string|number, passwords?: string, payment_methods?: string }>;
-    safariPasswordFileWizard: GleanEventNoExtras;
-    safariPermsWizard: GleanEventNoExtras;
+    resourcesSelectedWizard: GleanEventWithExtras<{ bookmarks?: string, configured?: string, extensions?: string, formdata?: string, history?: string, migrator_key?: string, other?: string|number }>;
     sourceBrowser: GleanCustomDistribution;
     unmatchedExtensions: GleanStringList;
     usage: Record<string, GleanCustomDistribution>;
@@ -492,7 +485,6 @@ interface GleanImpl {
   migration: {
     discoveredMigrators: Record<string, GleanCounter>;
     timeToProduceMigratorList: GleanTimespan;
-    uninstallerProfileRefresh: GleanBoolean;
   }
 
   miniWindow: {
