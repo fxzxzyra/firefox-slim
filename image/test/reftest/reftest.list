@@ -38,7 +38,7 @@ include jxl/reftest.list
 include gif/reftest.list
 
 # APNG tests
-include apng/reftest.list
+skip-if(!pngApng) include apng/reftest.list
 
 # AVIF tests
 include avif/reftest.list

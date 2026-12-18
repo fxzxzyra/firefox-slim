@@ -1332,17 +1332,19 @@ TEST_F(ImageDecoders, AnimatedGIFWithBlendedFrames) {
   CheckAnimationDecoderSingleChunk(GreenFirstFrameAnimatedGIFTestCase());
 }
 
-TEST_F(ImageDecoders, AnimatedPNGSingleChunk) {
+TEST_F(ImageDecoders, PNGWithAnimationChunksSingleChunk) {
   CheckDecoderSingleChunk(GreenFirstFrameAnimatedPNGTestCase());
 }
 
-TEST_F(ImageDecoders, AnimatedPNGMultiChunk) {
+TEST_F(ImageDecoders, PNGWithAnimationChunksMultiChunk) {
   CheckDecoderMultiChunk(GreenFirstFrameAnimatedPNGTestCase());
 }
 
+#ifdef MOZ_PNG_APNG
 TEST_F(ImageDecoders, AnimatedPNGWithBlendedFrames) {
   CheckAnimationDecoderSingleChunk(GreenFirstFrameAnimatedPNGTestCase());
 }
+#endif
 
 TEST_F(ImageDecoders, AnimatedWebPSingleChunk) {
   CheckDecoderSingleChunk(GreenFirstFrameAnimatedWebPTestCase());
@@ -1446,13 +1448,17 @@ TEST_F(ImageDecoders, AnimatedWebPWithFRAME_CURRENT) {
   CheckDecoderFrameCurrent(GreenFirstFrameAnimatedWebPTestCase());
 }
 
+#ifdef MOZ_PNG_APNG
 TEST_F(ImageDecoders, AnimatedPNGWithFRAME_FIRST) {
   CheckDecoderFrameFirst(GreenFirstFrameAnimatedPNGTestCase());
 }
+#endif
 
+#ifdef MOZ_PNG_APNG
 TEST_F(ImageDecoders, AnimatedPNGWithFRAME_CURRENT) {
   CheckDecoderFrameCurrent(GreenFirstFrameAnimatedPNGTestCase());
 }
+#endif
 
 TEST_F(ImageDecoders, AnimatedAVIFWithFRAME_FIRST) {
   CheckDecoderFrameFirst(GreenFirstFrameAnimatedAVIFTestCase());
@@ -1569,7 +1575,7 @@ TEST_F(ImageDecoders, PNG_IncrementalDecodeMatchesOneShot) {
   CheckIncrementalDecodeMatchesOneShot(GreenPNGTestCase());
 }
 
-TEST_F(ImageDecoders, AnimatedPNG_IncrementalDecodeMatchesOneShot) {
+TEST_F(ImageDecoders, PNGWithAnimationChunks_IncrementalDecodeMatchesOneShot) {
   CheckIncrementalDecodeMatchesOneShot(GreenFirstFrameAnimatedPNGTestCase());
 }
 

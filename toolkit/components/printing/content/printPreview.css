@@ -58,7 +58,9 @@ printpreview-pagination:focus-within,
 
 @media (prefers-reduced-motion: no-preference) {
   .previewRendering {
-    background-image: url("chrome://global/skin/icons/pendingpaint.png");
+    background-image: url("chrome://global/skin/icons/loading.svg");
+    -moz-context-properties: fill;
+    fill: currentColor;
   }
 
   .printPreviewBrowser {

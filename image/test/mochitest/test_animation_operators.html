@@ -23,6 +23,10 @@ https://bugzilla.mozilla.org/show_bug.cgi?id=936720
 
 // (Note that we do _not_ poll the reference, so it must not be animated.)
 
+const { AppConstants } = SpecialPowers.ChromeUtils.importESModule(
+  "resource://gre/modules/AppConstants.sys.mjs"
+);
+
 var gTests = [
   // IMPORTANT NOTE: For these tests, the test and reference are not
   // snapshotted in the same way.  The REFERENCE (second file) is
@@ -51,6 +55,9 @@ var gTests = [
   "== clear2.gif clear2-results.gif",
   "== clear2.webp clear2-results.gif",
 ];
+if (!AppConstants.MOZ_PNG_APNG) {
+  gTests = gTests.filter(test => !test.split(" ")[1].endsWith(".png"));
+}
 
 // Maintain a reference count of how many things we're waiting for until
 // we can say the tests are done.

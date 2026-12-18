@@ -627,6 +627,7 @@ function BuildConditionSandbox(aURL) {
   sandbox.Android = mozinfo.os == "android";
   sandbox.cocoaWidget = mozinfo.toolkit == "cocoa";
   sandbox.gtkWidget = mozinfo.toolkit == "gtk";
+  sandbox.pngApng = AppConstants.MOZ_PNG_APNG;
   sandbox.winWidget = mozinfo.toolkit == "windows";
 
   // arch

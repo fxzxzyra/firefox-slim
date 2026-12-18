@@ -227,6 +227,7 @@ skip-if = [
 ]
 
 ["test_discardFinishedAnimatedImage.html"]
+skip-if = ["!png_apng"]
 
 ["test_discardFramesAnimatedImage.html"]
 

@@ -422,7 +422,9 @@
   display: flex;
 
   &[pendingpaint] {
-    background-image: url("chrome://global/skin/icons/pendingpaint.png");
+    background-image: url("chrome://global/skin/icons/loading.svg");
+    -moz-context-properties: fill;
+    fill: currentColor;
     background-repeat: no-repeat;
     background-position: center center;
     background-size: 30px;

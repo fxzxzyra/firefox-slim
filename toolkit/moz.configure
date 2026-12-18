@@ -2438,14 +2438,24 @@ with only_when(compile_environment):
 
     png = pkg_check_modules("MOZ_PNG", "libpng >= 1.6.45", when="--with-system-png")
 
-    check_symbol(
-        "png_get_acTL",
-        flags=png.libs,
-        onerror=lambda: die(
-            "--with-system-png won't work because the system's libpng doesn't have APNG support"
-        ),
+    system_png_apng = c_compiler.try_compile(
+        includes=["png.h"],
+        body="""
+            #ifndef PNG_APNG_SUPPORTED
+            #error APNG is not supported
+            #endif
+        """,
+        flags=png.cflags,
+        check_msg="for APNG support in system libpng",
         when="--with-system-png",
     )
+
+    @depends("--with-system-png", system_png_apng, when=use_pkg_config)
+    def png_apng(system_png, apng):
+        return not system_png or bool(apng)
+
+    set_config("MOZ_PNG_APNG", True, when=png_apng)
+    set_define("MOZ_PNG_APNG", True, when=png_apng)
 
     set_config("MOZ_SYSTEM_PNG", True, when="--with-system-png")
 

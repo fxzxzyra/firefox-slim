@@ -115,9 +115,11 @@ TEST_F(ImageFrameAnimator, BlendGIFWithFilter) {
   CheckFrameAnimatorBlend(BlendAnimatedGIFTestCase());
 }
 
+#ifdef MOZ_PNG_APNG
 TEST_F(ImageFrameAnimator, BlendPNGWithFilter) {
   CheckFrameAnimatorBlend(BlendAnimatedPNGTestCase());
 }
+#endif
 
 TEST_F(ImageFrameAnimator, BlendWebPWithFilter) {
   CheckFrameAnimatorBlend(BlendAnimatedWebPTestCase());

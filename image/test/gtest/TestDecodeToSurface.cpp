@@ -123,7 +123,7 @@ TEST_F(ImageDecodeToSurface, AnimatedGIF) {
   RunDecodeToSurface(GreenFirstFrameAnimatedGIFTestCase());
 }
 
-TEST_F(ImageDecodeToSurface, AnimatedPNG) {
+TEST_F(ImageDecodeToSurface, PNGWithAnimationChunks) {
   RunDecodeToSurface(GreenFirstFrameAnimatedPNGTestCase());
 }
 

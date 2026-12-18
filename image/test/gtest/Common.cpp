@@ -735,9 +735,13 @@ ImageTestCase GreenFirstFrameAnimatedGIFTestCase() {
 }
 
 ImageTestCase GreenFirstFrameAnimatedPNGTestCase() {
-  return ImageTestCase("first-frame-green.png", "image/png", IntSize(100, 100),
-                       TEST_CASE_IS_TRANSPARENT | TEST_CASE_IS_ANIMATED,
-                       /* aFrameCount */ 2);
+  ImageTestCase testCase("first-frame-green.png", "image/png",
+                         IntSize(100, 100), TEST_CASE_IS_TRANSPARENT);
+#ifdef MOZ_PNG_APNG
+  testCase.mFlags |= TEST_CASE_IS_ANIMATED;
+  testCase.mFrameCount = 2;
+#endif
+  return testCase;
 }
 
 ImageTestCase GreenFirstFrameAnimatedWebPTestCase() {

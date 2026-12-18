@@ -285,7 +285,7 @@ TEST_F(ImageDecoderMetadata, AnimatedGIF) {
   CheckMetadata(GreenFirstFrameAnimatedGIFTestCase());
 }
 
-TEST_F(ImageDecoderMetadata, AnimatedPNG) {
+TEST_F(ImageDecoderMetadata, PNGWithAnimationChunks) {
   CheckMetadata(GreenFirstFrameAnimatedPNGTestCase());
 }
 

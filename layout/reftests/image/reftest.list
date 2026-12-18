@@ -69,7 +69,7 @@ fuzzy(0-1,0-1) == image-orientation-dynamic.html image-orientation-dynamic-ref.h
 skip-if(Android) == chrome://reftest/content/image/moz-broken-matching-1.html chrome://reftest/content/image/moz-broken-matching-1-ref.html
 skip-if(Android) == chrome://reftest/content/image/moz-broken-matching-lazy-load.html chrome://reftest/content/image/moz-broken-matching-1-ref.html
 
-== img-invalidation-local-transform-1.html img-invalidation-local-transform-1-ref.html
+skip-if(!pngApng) == img-invalidation-local-transform-1.html img-invalidation-local-transform-1-ref.html
 
 # An image under a reference frame whose origin is not on a device pixel must
 # be rasterized at the size of the rect it snaps to: WebRender snaps it with the

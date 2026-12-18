@@ -44,6 +44,7 @@ support-files = [
 ["test_async_notification_animated.js"]
 
 ["test_encoder_apng.js"]
+skip-if = ["!png_apng"]
 
 ["test_encoder_png.js"]
 

@@ -48,6 +48,7 @@ export const AppConstants: Readonly<{
   MOZ_TELEMETRY_REPORTING: boolean;
 
   MOZ_WEBRTC: boolean;
+  MOZ_PNG_APNG: boolean;
 
   // #ifdef MOZ_WIDGET_GTK
   MOZ_WIDGET_GTK: boolean;
