@@ -133,8 +133,8 @@ EXTRA_JS_MODULES += [
 ]
 
 MOZ_SRC_FILES += [
-    "EventEmitter.sys.mjs",
     "CanvasPermissionPromptHelper.sys.mjs",
+    "EventEmitter.sys.mjs",
     "ObserverForwarder.sys.mjs",
     "PrivateBrowsingUI.sys.mjs",
     "SerialDeviceSharingHelper.sys.mjs",

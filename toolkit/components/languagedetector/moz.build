@@ -4,9 +4,9 @@
 
 
 EXTRA_JS_MODULES.languagedetector = [
-    "LanguageDetector.sys.mjs",
     "cld2/cld-worker.js",
     "cld2/cld-worker.js.mem",
+    "LanguageDetector.sys.mjs",
 ]
 
 XPCSHELL_TESTS_MANIFESTS += ["tests/unit/xpcshell.toml"]
