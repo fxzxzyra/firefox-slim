@@ -120,29 +120,6 @@ lazy_static! {
         ("startup.homepage_welcome_url", Pref::new("about:blank")),
         ("startup.homepage_welcome_url.additional", Pref::new("")),
 
-        // asrouter expects a plain object or null
-        ("browser.newtabpage.activity-stream.asrouter.providers.cfr", Pref::new("null")),
-        // TODO: Remove once minimum supported Firefox release is 93.
-        ("browser.newtabpage.activity-stream.asrouter.providers.cfr-fxa", Pref::new("null")),
-
-        // TODO: Remove once minimum supported Firefox release is 128.
-        ("browser.newtabpage.activity-stream.asrouter.providers.snippets", Pref::new("null")),
-
-        ("browser.newtabpage.activity-stream.asrouter.providers.message-groups", Pref::new("null")),
-        // TODO: Remove once minimum supported Firefox release is 126.
-        ("browser.newtabpage.activity-stream.asrouter.providers.whats-new-panel", Pref::new("null")),
-        ("browser.newtabpage.activity-stream.asrouter.providers.messaging-experiments", Pref::new("null")),
-        ("browser.newtabpage.activity-stream.feeds.system.topstories", Pref::new(false)),
-
-        // TODO: Remove once minimum supported Firefox release is 128.
-        ("browser.newtabpage.activity-stream.feeds.snippets", Pref::new(false)),
-
-        ("browser.newtabpage.activity-stream.tippyTop.service.endpoint", Pref::new("")),
-        ("browser.newtabpage.activity-stream.discoverystream.config", Pref::new("[]")),
-
-        // For Activity Stream firstrun page, use an empty string to avoid fetching.
-        ("browser.newtabpage.activity-stream.fxaccounts.endpoint", Pref::new("")),
-
         // Prevent starting into safe mode after application crashes
         ("toolkit.startup.max_resumed_crashes", Pref::new(-1)),
 

@@ -9,17 +9,7 @@ user_pref("app.update.disabledForTesting", true);
 user_pref("browser.chrome.guess_favicon", false);
 user_pref("browser.dom.window.dump.enabled", true);
 user_pref("devtools.console.stdout.chrome", true);
-// asrouter expects a plain object or null
-user_pref("browser.newtabpage.activity-stream.asrouter.providers.cfr", "null");
-user_pref("browser.newtabpage.activity-stream.asrouter.providers.message-groups", "null");
-user_pref("browser.newtabpage.activity-stream.asrouter.providers.messaging-experiments", "null");
-user_pref("browser.newtabpage.activity-stream.feeds.system.topstories", false);
-user_pref("browser.newtabpage.activity-stream.tippyTop.service.endpoint", "");
-user_pref("browser.newtabpage.activity-stream.discoverystream.config", "[]");
-user_pref("browser.newtabpage.activity-stream.unifiedAds.endpoint", "");
 
-// For Activity Stream firstrun page, use an empty string to avoid fetching.
-user_pref("browser.newtabpage.activity-stream.fxaccounts.endpoint", "");
 // Background thumbnails in particular cause grief, and disabling thumbnails
 // in general can't hurt - we re-enable them when tests need them.
 user_pref("browser.pagethumbnails.capturing_disabled", true);
@@ -87,18 +77,6 @@ user_pref("browser.region.network.url", "");
 user_pref("browser.tabs.unloadOnLowMemory", false);
 // Don't pull Top Sites content from the network
 user_pref("browser.topsites.contile.enabled", false);
-// Don't pull weather data from the network
-user_pref("browser.newtabpage.activity-stream.system.showWeather", false);
-// Don't render or load any New Tab widget
-user_pref("browser.newtabpage.activity-stream.widgets.enabled", false);
-// Widgets that load from the network stay off even when a test turns widgets
-// back on
-user_pref("browser.newtabpage.activity-stream.widgets.system.pictureOfTheDay.enabled", false);
-user_pref("browser.newtabpage.activity-stream.widgets.system.crossword.enabled", false);
-// Don't pull wallpaper content from the network
-user_pref("browser.newtabpage.activity-stream.newtabWallpapers.enabled", false);
-// Don't pull sponsored Top Sites content from the network
-user_pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
 // Default Glean to "record but don't report" mode, and to never trigger
 // activity-based ping submission. Docs:
 // https://firefox-source-docs.mozilla.org/toolkit/components/glean/dev/preferences.html
