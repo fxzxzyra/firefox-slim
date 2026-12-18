@@ -5,7 +5,7 @@
 #ifndef MULTIINSTANCELOCK_H
 #define MULTIINSTANCELOCK_H
 
-#include "nsIFile.h"
+#include "nsStringFwd.h"
 
 // These functions manage "multi-instance locks", which are a type of lock
 // specifically designed to allow instances of an application, process, or other
@@ -16,8 +16,8 @@
 // same task are currently running out of the same copy of the binary, in the
 // context of any OS user. A process can open any number of locks, so long as
 // they use different names. It is necessary for the process to have permission
-// to create files in /tmp/ on POSIX systems or ProgramData\[vendor]\ on
-// Windows, so this mechanism may not work for sandboxed processes.
+// to create files in /tmp/, so this mechanism may not work for sandboxed
+// processes.
 
 // The implementation is based on file locking. An empty file is created in a
 // systemwide (not per-user) location, and a shared (read) lock is taken on that
@@ -44,7 +44,7 @@
 namespace mozilla {
 
 using MultiInstLockHandle = int;
-#  define MULTI_INSTANCE_LOCK_HANDLE_ERROR -1
+#define MULTI_INSTANCE_LOCK_HANDLE_ERROR -1
 
 /*
  * nameToken should be a string very briefly naming the lock you are creating
@@ -70,20 +70,9 @@ void ReleaseMultiInstanceLock(MultiInstLockHandle lock);
 // Return value is true on success, false on error (and aResult won't be set).
 bool IsOtherInstanceRunning(MultiInstLockHandle lock, bool* aResult);
 
-// It is possible that the path we have is on a case insensitive
-// filesystem in which case the path may vary depending on how the
-// application is called. We want to normalize the case somehow.
-// When aAppFile is NULL, this function returns a nsIFile with a normalized
-// path for the currently running binary. When aAppFile is not null,
-// this function ensures the file path is properly normalized.
-already_AddRefed<nsIFile> GetNormalizedAppFile(nsIFile* aAppFile);
+nsCString GetMultiInstanceLockFileName(const char* nameToken,
+                                       const char16_t* installPath);
 
-// Computes the file path of multi instance lock
-// Returns true when successful - false otherwise
-bool GetMultiInstanceLockFileName(const char* nameToken,
-                                  const char16_t* installPath,
-                                  nsCString& filePath);
-
-};  // namespace mozilla
+}  // namespace mozilla
 
 #endif  // MULTIINSTANCELOCK_H

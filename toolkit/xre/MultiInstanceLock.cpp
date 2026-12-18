@@ -4,48 +4,34 @@
 
 #include "MultiInstanceLock.h"
 
-#include "commonupdatedir.h"  // for GetInstallHash
-#include "mozilla/UniquePtr.h"
+#include "InstallHash.h"
+#include "nsDependentString.h"
 #include "nsPrintfCString.h"
-#include "nsPromiseFlatString.h"
-#include "nsXULAppAPI.h"
-#include "updatedefines.h"  // for NS_t* definitions
 
-#  include <fcntl.h>
-#  include <sys/stat.h>
-#  include <sys/types.h>
-
-
+#include <fcntl.h>
+#include <limits.h>
+#include <memory>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <unistd.h>
 
 namespace mozilla {
 
-bool GetMultiInstanceLockFileName(const char* nameToken,
-                                  const char16_t* installPath,
-                                  nsCString& filePath) {
-  mozilla::UniquePtr<NS_tchar[]> pathHash;
-  if (!GetInstallHash(installPath, pathHash)) {
-    return false;
-  }
-
-  // On POSIX platforms the base path is /tmp/[vendor][nameToken]-[pathHash].
-  filePath = nsPrintfCString("/tmp/%s%s-%s", MOZ_APP_VENDOR, nameToken,
-                             pathHash.get());
-
-
-  return true;
+nsCString GetMultiInstanceLockFileName(const char* nameToken,
+                                       const char16_t* installPath) {
+  const nsCString pathHash = GetInstallHash(nsDependentString(installPath));
+  return nsPrintfCString("/tmp/%s%s-%s", MOZ_APP_VENDOR, nameToken,
+                         pathHash.get());
 }
 
 MultiInstLockHandle OpenMultiInstanceLock(const char* nameToken,
                                           const char16_t* installPath) {
-  nsCString filePath;
-  if (!GetMultiInstanceLockFileName(nameToken, installPath, filePath)) {
-    return MULTI_INSTANCE_LOCK_HANDLE_ERROR;
-  }
+  const nsCString filePath =
+      GetMultiInstanceLockFileName(nameToken, installPath);
 
   // Open a file handle with full privileges and sharing, and then attempt to
   // take a shared (nonexclusive, read-only) lock on it.
-  int fd = ::open(PromiseFlatCString(filePath).get(),
-                  O_CLOEXEC | O_CREAT | O_NOFOLLOW,
+  int fd = ::open(filePath.get(), O_CLOEXEC | O_CREAT | O_NOFOLLOW,
                   S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH | S_IWOTH);
   if (fd != -1) {
     // We would like to ensure that the lock file is deleted when we are done
@@ -65,7 +51,6 @@ MultiInstLockHandle OpenMultiInstanceLock(const char* nameToken,
     }
   }
   return fd;
-
 }
 
 void ReleaseMultiInstanceLock(MultiInstLockHandle lock) {
@@ -82,11 +67,12 @@ void ReleaseMultiInstanceLock(MultiInstLockHandle lock) {
       // hang around if any of this fails (which can happen if for example we're
       // on a system where /proc/self/fd does not exist); this is a zero-byte
       // file in the tmp directory after all.
-      auto linkPath = std::make_unique<NS_tchar[]>(MAXPATHLEN + 1);
-      NS_tsnprintf(linkPath.get(), MAXPATHLEN + 1, "/proc/self/fd/%d", lock);
-      auto lockFilePath = std::make_unique<NS_tchar[]>(MAXPATHLEN + 1);
-      if (::readlink(linkPath.get(), lockFilePath.get(), MAXPATHLEN + 1) !=
-          -1) {
+      const nsPrintfCString linkPath("/proc/self/fd/%d", lock);
+      auto lockFilePath = std::make_unique<char[]>(PATH_MAX + 1);
+      const ssize_t length =
+          ::readlink(linkPath.get(), lockFilePath.get(), PATH_MAX);
+      if (length >= 0 && length < PATH_MAX) {
+        lockFilePath[length] = '\0';
         ::unlink(lockFilePath.get());
       }
     }
@@ -114,37 +100,6 @@ bool IsOtherInstanceRunning(MultiInstLockHandle lock, bool* aResult) {
   }
   *aResult = l.l_type != F_UNLCK;
   return true;
-
 }
 
-already_AddRefed<nsIFile> GetNormalizedAppFile(nsIFile* aAppFile) {
-  // If we're given an app file, use it; otherwise, get it from the ambient
-  // directory service.
-  nsresult rv;
-  nsCOMPtr<nsIFile> appFile;
-  if (aAppFile) {
-    rv = aAppFile->Clone(getter_AddRefs(appFile));
-    NS_ENSURE_SUCCESS(rv, nullptr);
-  } else {
-    nsCOMPtr<nsIProperties> dirSvc =
-        do_GetService(NS_DIRECTORY_SERVICE_CONTRACTID);
-    NS_ENSURE_TRUE(dirSvc, nullptr);
-
-    rv = dirSvc->Get(XRE_EXECUTABLE_FILE, NS_GET_IID(nsIFile),
-                     getter_AddRefs(appFile));
-    NS_ENSURE_SUCCESS(rv, nullptr);
-  }
-
-  // It is possible that the path we have is on a case insensitive
-  // filesystem in which case the path may vary depending on how the
-  // application is called. We want to normalize the case somehow.
-  // On Linux XRE_EXECUTABLE_FILE already seems to be set to the correct path.
-  //
-  // See similar nsXREDirProvider::GetInstallHash. The main difference here is
-  // to allow lookup to fail on OSX, because some tests use a nonexistent
-  // appFile.
-
-  return appFile.forget();
-}
-
-};  // namespace mozilla
+}  // namespace mozilla

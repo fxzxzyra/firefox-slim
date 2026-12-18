@@ -5,7 +5,8 @@
 #include "CachePurgeLock.h"
 
 #include "mozilla/MultiInstanceLock.h"
-#include "nsAppRunner.h"
+#include "nsDirectoryServiceUtils.h"
+#include "nsXULAppAPI.h"
 #include "nsCOMPtr.h"
 #include "nsIFile.h"
 #include "nsLocalFile.h"
@@ -17,12 +18,10 @@ NS_IMPL_ISUPPORTS(CachePurgeLock, nsICachePurgeLock)
 static nsresult PrepareLockArguments(const nsACString& profileName,
                                      nsCString& lockName,
                                      nsString& appDirPath) {
-  nsresult rv;
-
-  nsCOMPtr<nsIFile> appFile = mozilla::GetNormalizedAppFile(nullptr);
-  if (!appFile) {
-    return NS_ERROR_NOT_AVAILABLE;
-  }
+  nsCOMPtr<nsIFile> appFile;
+  nsresult rv =
+      NS_GetSpecialDirectory(XRE_EXECUTABLE_FILE, getter_AddRefs(appFile));
+  NS_ENSURE_SUCCESS(rv, rv);
 
   nsCOMPtr<nsIFile> appDirFile;
   rv = appFile->GetParent(getter_AddRefs(appDirFile));
@@ -47,11 +46,8 @@ CachePurgeLock::GetLockFile(const nsACString& profileName, nsIFile** aResult) {
     return rv;
   }
 
-  nsCString filePath;
-  if (!GetMultiInstanceLockFileName(lockName.get(), appDirPath.get(),
-                                    filePath)) {
-    return NS_ERROR_NOT_AVAILABLE;
-  }
+  const nsCString filePath =
+      GetMultiInstanceLockFileName(lockName.get(), appDirPath.get());
 
   nsCOMPtr<nsIFile> lockFile = new nsLocalFile();
   rv = lockFile->InitWithNativePath(filePath);

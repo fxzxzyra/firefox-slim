@@ -17,7 +17,7 @@
 #include "nsISimpleEnumerator.h"
 #include "nsIToolkitProfileService.h"
 #include "nsIXULRuntime.h"
-#include "commonupdatedir.h"
+#include "InstallHash.h"
 
 #include "mozilla/ResultExtensions.h"
 #include "nsAppDirectoryServiceDefs.h"
@@ -573,19 +573,6 @@ void nsXREDirProvider::DoShutdown() {
   gDataDirProfile = nullptr;
 }
 
-static nsresult HashInstallPath(nsAString& aInstallPath, nsAString& aPathHash) {
-  mozilla::UniquePtr<NS_tchar[]> hash;
-  bool success = ::GetInstallHash(PromiseFlatString(aInstallPath).get(), hash);
-  if (!success) {
-    return NS_ERROR_FAILURE;
-  }
-
-  // The hash string is a NS_tchar*, which is wchar* in Windows and char*
-  // elsewhere.
-  aPathHash.AssignASCII(hash.get());
-  return NS_OK;
-}
-
 /**
  * Gets a hash of the installation directory.
  */
@@ -617,7 +604,8 @@ nsresult nsXREDirProvider::GetInstallHash(nsAString& aPathHash) {
     return NS_ERROR_FAILURE;
   }
 
-  return HashInstallPath(stringToHash, aPathHash);
+  aPathHash.AssignASCII(mozilla::GetInstallHash(stringToHash).get());
+  return NS_OK;
 }
 
 /**
@@ -639,7 +627,8 @@ nsresult nsXREDirProvider::GetLegacyInstallHash(nsAString& aPathHash) {
   rv = installDir->GetPath(installPath);
   NS_ENSURE_SUCCESS(rv, rv);
 
-  return HashInstallPath(installPath, aPathHash);
+  aPathHash.AssignASCII(mozilla::GetInstallHash(installPath).get());
+  return NS_OK;
 }
 
 nsresult nsXREDirProvider::GetUpdateRootDir(nsIFile** aResult,

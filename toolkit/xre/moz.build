@@ -48,6 +48,7 @@ UNIFIED_SOURCES += [
     "nsGDKErrorHandler.cpp",
 ]
 SOURCE_HEADERS += [
+    "InstallHash.h",
     "nsGDKErrorHandler.h",
 ]
 LOCAL_INCLUDES += [
@@ -66,12 +67,12 @@ UNIFIED_SOURCES += [
 ]
 
 UNIFIED_SOURCES += [
-    "/toolkit/mozapps/update/common/commonupdatedir.cpp",
     "AutoSQLiteLifetime.cpp",
     "Bootstrap.cpp",
     "CmdLineAndEnvUtils.cpp",
     "CreateAppData.cpp",
     "GeckoArgs.cpp",
+    "InstallHash.cpp",
     "nsConsoleWriter.cpp",
     "nsNativeAppSupportBase.cpp",
     "nsSigHandlers.cpp",
@@ -146,7 +147,6 @@ LOCAL_INCLUDES += [
     "../components/find",
     "../components/printingui/ipc",
     "../components/windowwatcher",
-    "../mozapps/update/common",
     "../profile",
     "/config",
     "/dom/base",
