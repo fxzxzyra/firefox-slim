@@ -361,7 +361,6 @@ toolkit/components/places/PlacesSemanticHistoryManager.sys.mjs
 toolkit/components/places/PlacesSyncUtils.sys.mjs
 toolkit/components/places/PlacesTransactions.sys.mjs
 toolkit/components/places/PlacesUtils.sys.mjs
-toolkit/components/places/SyncedBookmarksMirror.sys.mjs
 toolkit/components/places/TaggingService.sys.mjs
 toolkit/components/processsingleton/CustomElementsListener.sys.mjs
 toolkit/components/processsingleton/MainProcessSingleton.sys.mjs

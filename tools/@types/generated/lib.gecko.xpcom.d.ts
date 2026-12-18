@@ -16706,71 +16706,6 @@ interface mozIPlacesPendingOperation extends nsISupports {
   cancel(): void;
 }
 
-// https://searchfox.org/firefox-main/source/toolkit/components/places/mozISyncedBookmarksMirror.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_mozISyncedBookmarksMirrorProgressListener) --> */
-interface mozISyncedBookmarksMirrorProgressListener extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_mozISyncedBookmarksMirrorProgressListener_onFetchLocalTree) --> */
-  onFetchLocalTree(took: i64, itemCount: i64, deletedCount: i64, problems: nsIPropertyBag): void;
-  /** <!-- binding_to(idl, method, XPIDL_mozISyncedBookmarksMirrorProgressListener_onFetchRemoteTree) --> */
-  onFetchRemoteTree(took: i64, itemCount: i64, deletedCount: i64, problems: nsIPropertyBag): void;
-  /** <!-- binding_to(idl, method, XPIDL_mozISyncedBookmarksMirrorProgressListener_onMerge) --> */
-  onMerge(took: i64, counts: nsIPropertyBag): void;
-  /** <!-- binding_to(idl, method, XPIDL_mozISyncedBookmarksMirrorProgressListener_onApply) --> */
-  onApply(took: i64): void;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_mozISyncedBookmarksMirrorCallback) --> */
-interface mozISyncedBookmarksMirrorCallback extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_mozISyncedBookmarksMirrorCallback_handleSuccess) --> */
-  handleSuccess(result: boolean): void;
-  /** <!-- binding_to(idl, method, XPIDL_mozISyncedBookmarksMirrorCallback_handleError) --> */
-  handleError(code: nsresult, message: string): void;
-}
-
-}  // global
-
-/** <!-- binding_to(idl, class, XPIDL_mozISyncedBookmarksMerger_SyncedItemKinds) --> */
-declare enum mozISyncedBookmarksMerger_SyncedItemKinds {
-  /** <!-- binding_to(idl, const, XPIDL_mozISyncedBookmarksMerger_SyncedItemKinds_KIND_BOOKMARK) --> */
-  KIND_BOOKMARK = 1,
-  /** <!-- binding_to(idl, const, XPIDL_mozISyncedBookmarksMerger_SyncedItemKinds_KIND_QUERY) --> */
-  KIND_QUERY = 2,
-  /** <!-- binding_to(idl, const, XPIDL_mozISyncedBookmarksMerger_SyncedItemKinds_KIND_FOLDER) --> */
-  KIND_FOLDER = 3,
-  /** <!-- binding_to(idl, const, XPIDL_mozISyncedBookmarksMerger_SyncedItemKinds_KIND_LIVEMARK) --> */
-  KIND_LIVEMARK = 4,
-  /** <!-- binding_to(idl, const, XPIDL_mozISyncedBookmarksMerger_SyncedItemKinds_KIND_SEPARATOR) --> */
-  KIND_SEPARATOR = 5,
-}
-
-/** <!-- binding_to(idl, class, XPIDL_mozISyncedBookmarksMerger_SyncedItemValidity) --> */
-declare enum mozISyncedBookmarksMerger_SyncedItemValidity {
-  /** <!-- binding_to(idl, const, XPIDL_mozISyncedBookmarksMerger_SyncedItemValidity_VALIDITY_VALID) --> */
-  VALIDITY_VALID = 1,
-  /** <!-- binding_to(idl, const, XPIDL_mozISyncedBookmarksMerger_SyncedItemValidity_VALIDITY_REUPLOAD) --> */
-  VALIDITY_REUPLOAD = 2,
-  /** <!-- binding_to(idl, const, XPIDL_mozISyncedBookmarksMerger_SyncedItemValidity_VALIDITY_REPLACE) --> */
-  VALIDITY_REPLACE = 3,
-}
-
-declare global {
-
-namespace mozISyncedBookmarksMerger {
-  type SyncedItemKinds = mozISyncedBookmarksMerger_SyncedItemKinds;
-  type SyncedItemValidity = mozISyncedBookmarksMerger_SyncedItemValidity;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_mozISyncedBookmarksMerger) --> */
-interface mozISyncedBookmarksMerger extends nsISupports, Enums<typeof mozISyncedBookmarksMerger_SyncedItemKinds & typeof mozISyncedBookmarksMerger_SyncedItemValidity> {
-  /** <!-- binding_to(idl, attribute, XPIDL_mozISyncedBookmarksMerger_db) --> */
-  db: mozIStorageConnection;
-  /** <!-- binding_to(idl, method, XPIDL_mozISyncedBookmarksMerger_merge) --> */
-  merge(localTimeSeconds: i64, remoteTimeSeconds: i64, callback: mozISyncedBookmarksMirrorCallback): mozIPlacesPendingOperation;
-  /** <!-- binding_to(idl, method, XPIDL_mozISyncedBookmarksMerger_reset) --> */
-  reset(): void;
-}
-
 // https://searchfox.org/firefox-main/source/toolkit/components/places/nsIFaviconService.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIFaviconService) --> */
@@ -26676,9 +26611,6 @@ interface nsIXPCComponents_Interfaces {
   mozIAsyncHistory: nsJSIID<mozIAsyncHistory>;
   mozIPlacesAutoComplete: nsJSIID<mozIPlacesAutoComplete, typeof mozIPlacesAutoComplete_MatchBehaviors & typeof mozIPlacesAutoComplete_SearchBehaviors>;
   mozIPlacesPendingOperation: nsJSIID<mozIPlacesPendingOperation>;
-  mozISyncedBookmarksMirrorProgressListener: nsJSIID<mozISyncedBookmarksMirrorProgressListener>;
-  mozISyncedBookmarksMirrorCallback: nsJSIID<mozISyncedBookmarksMirrorCallback>;
-  mozISyncedBookmarksMerger: nsJSIID<mozISyncedBookmarksMerger, typeof mozISyncedBookmarksMerger_SyncedItemKinds & typeof mozISyncedBookmarksMerger_SyncedItemValidity>;
   nsIFaviconService: nsJSIID<nsIFaviconService>;
   nsIFavicon: nsJSIID<nsIFavicon>;
   nsINavBookmarksService: nsJSIID<nsINavBookmarksService, typeof nsINavBookmarksService_BookmarkType & typeof nsINavBookmarksService_ChangeSource>;

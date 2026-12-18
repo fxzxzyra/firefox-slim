@@ -257,8 +257,7 @@ class Watchdog {
 
   /**
    * Returns the abort signal for this watchdog. This can be passed to APIs
-   * that take a signal for cancellation, like `SyncedBookmarksMirror::apply`
-   * or `fetch`.
+   * that take a signal for cancellation, like `fetch`.
    *
    * @type {AbortSignal}
    */

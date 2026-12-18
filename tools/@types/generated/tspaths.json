@@ -5533,9 +5533,6 @@
       "resource://gre/modules/Subprocess.sys.mjs": [
         "../../../toolkit/modules/subprocess/Subprocess.sys.mjs"
       ],
-      "resource://gre/modules/SyncedBookmarksMirror.sys.mjs": [
-        "../../../toolkit/components/places/SyncedBookmarksMirror.sys.mjs"
-      ],
       "resource://gre/modules/TelemetryArchive.sys.mjs": [
         "../../../toolkit/components/telemetry/app/TelemetryArchive.sys.mjs"
       ],
