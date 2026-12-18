@@ -13,12 +13,6 @@ subsuite = "mozbuild"
 
 ["action/test_langpack_manifest.py"]
 
-["action/test_l10n_repackage.py"]
-
-["action/test_nsis_build.py"]
-
-["action/test_nsis_stage.py"]
-
 ["action/test_node.py"]
 
 ["action/test_package.py"]
@@ -154,8 +148,6 @@ subsuite = "mozbuild"
 ["test_mozconfig.py"]
 
 ["test_mozinfo.py"]
-
-["test_nsis.py"]
 
 ["test_packaging.py"]
 

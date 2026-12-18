@@ -10,7 +10,6 @@ codespell:
         - browser/components/touchbar/docs/
         - browser/components/urlbar/docs/
         - browser/extensions/newtab/docs/
-        - browser/installer/windows/docs/
         - browser/locales/en-US/
         - build/docs/
         - devtools/client/locales/en-US/

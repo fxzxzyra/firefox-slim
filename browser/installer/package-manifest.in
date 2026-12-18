@@ -39,9 +39,6 @@
 @RESPATH@/localization/*
 @RESPATH@/fonts/*
 @RESPATH@/hyphenation/*
-#ifdef HAVE_MAKENSISU
-@BINPATH@/uninstall/helper.exe
-#endif
 @RESPATH@/default.locale
 
 [xpcom]
@@ -250,16 +247,6 @@
 @BINPATH@/@DLL_PREFIX@mozsandbox@DLL_SUFFIX@
 #endif
 
-; [Updater]
-;
-
-; [MaintenanceService]
-;
-#ifdef MOZ_MAINTENANCE_SERVICE
-@BINPATH@/maintenanceservice.exe
-@BINPATH@/maintenanceservice_installer.exe
-#endif
-
 ; [Crash Reporter]
 ;
 #ifdef MOZ_CRASHREPORTER
@@ -316,9 +303,6 @@
 @RESPATH@/jogfile.json
 #endif
 
-#if defined(DESKTOP_LAUNCHER_ENABLED)
-@BINPATH@/desktop-launcher/desktop-launcher@BIN_SUFFIX@
-#endif
 
 #if defined(BUILT_BY_MOZILLA)
 @RESPATH@/distribution/*

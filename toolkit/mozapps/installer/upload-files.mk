@@ -82,20 +82,12 @@ UPLOAD_FILES= \
   $(call QUOTED_WILDCARD,$(PKG_JSSHELL)) \
   $(call QUOTED_WILDCARD,$(DIST)/$(PKG_PATH)$(SYMBOL_FULL_ARCHIVE_BASENAME).tar.zst) \
   $(call QUOTED_WILDCARD,$(DIST)/$(PKG_PATH)$(SYMBOL_GTEST_FULL_ARCHIVE_BASENAME).tar.zst) \
-  $(call QUOTED_WILDCARD,$(topobjdir)/$(MOZ_BUILD_APP)/installer/windows/instgen/setup.exe) \
-  $(call QUOTED_WILDCARD,$(topobjdir)/$(MOZ_BUILD_APP)/installer/windows/instgen/setup-stub.exe) \
   $(call QUOTED_WILDCARD,$(topsrcdir)/toolchains.json) \
   $(call QUOTED_WILDCARD,$(topobjdir)/sbom.json) \
   $(call QUOTED_WILDCARD,$(topobjdir)/sbom-build-tooling.json) \
   $(call QUOTED_WILDCARD,$(topobjdir)/config.status) \
   $(call QUOTED_WILDCARD,$(topobjdir)/licenses.json) \
   $(if $(UPLOAD_EXTRA_FILES), $(foreach f, $(UPLOAD_EXTRA_FILES), $(wildcard $(DIST)/$(f))))
-
-ifneq ($(filter-out en-US,$(AB_CD)),)
-  UPLOAD_FILES += \
-    $(call QUOTED_WILDCARD,$(topobjdir)/$(MOZ_BUILD_APP)/installer/windows/l10ngen/setup.exe) \
-    $(call QUOTED_WILDCARD,$(topobjdir)/$(MOZ_BUILD_APP)/installer/windows/l10ngen/setup-stub.exe)
-endif
 
 ifdef MOZ_CODE_COVERAGE
   UPLOAD_FILES += \
@@ -113,10 +105,6 @@ ifdef ENABLE_MOZSEARCH_PLUGIN
 ifeq ($(MOZ_BUILD_APP),mobile/android)
   UPLOAD_FILES += $(call QUOTED_WILDCARD,$(DIST)/$(PKG_PATH)$(MOZSEARCH_JAVA_INDEX_BASENAME).zip)
 endif
-endif
-
-ifdef MOZ_STUB_INSTALLER
-  UPLOAD_FILES += $(call QUOTED_WILDCARD,$(DIST)/$(PKG_PATH)$(PKG_STUB_BASENAME).exe)
 endif
 
 # Upload `.xpt` artifacts for use in artifact builds.

@@ -17,11 +17,7 @@ install::
 upload::
 	@$(MAKE) -C browser/installer upload
 
-ifdef MAKENSISU
-INSTALLER_REPACK_DEPS = browser/installer/windows/nsis-stage.stamp
-endif
-
-installers-%: $(INSTALLER_REPACK_DEPS)
+installers-%:
 	$(MAKE) -C browser/locales $@
 
 merge-% langpack-% chrome-%:

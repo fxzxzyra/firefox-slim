@@ -8,10 +8,8 @@ Re-packs the en-US dist as a single-locale package. Orchestrates:
 
 1. Unpack the en-US package into <l10n_stage>/<pkg_dir>/
 2. l10n-repack: swap localized parts in-place
-3. macOS lproj rename: en.lproj to <lproj_root>.lproj for non-en
-4. (opt) Windows helper.exe rebuild and copy into the staged tree's uninstall/
-5. Package the staged tree via the package action
-6. Move output to <output>
+3. Package the staged tree via the package action
+4. Move output to <output>
 
 Invoked in make via $(call py_action,l10n_repackage,...).
 """
@@ -20,7 +18,6 @@ from __future__ import annotations
 
 import argparse
 import os
-import shlex
 import shutil
 import subprocess
 import sys
@@ -35,11 +32,9 @@ from mozbuild.action import package as action_package
 # Glob patterns excluded from resource and chrome repacking.
 _NON_CHROME = frozenset((
     "dictionaries",
-    "defaultagent_localized.ini",
     "defaults/profile",
     "defaults/pref*/*-l10n.js",
     "default.locale",
-    "updater.ini",
     "extensions/langpack-*@*",
     "distribution/extensions/langpack-*@*",
     "**/multilocale.txt",
@@ -59,18 +54,11 @@ def l10n_repackage(
     pkg_filename: str,
     tar: Path,
     output: Path,
-    moz_widget_toolkit: str,
-    os_arch: str,
-    installer_dir: Path | None,
-    real_locale_mergedir: Path | None,
     extra_l10n: dict[str, str],
     non_resources: list[str],
     minify: bool,
     package_extra_args: list[str],
 ) -> int:
-    is_cocoa = moz_widget_toolkit == "cocoa"
-    is_winnt = os_arch == "WINNT"
-
     if (
         uses_local_package(buildconfig.substs)
         and en_us_package.resolve() == output.resolve()
@@ -88,16 +76,6 @@ def l10n_repackage(
         return result
 
     _do_l10n_repack(stagedist, xpi_stage, extra_l10n, non_resources, minify)
-
-    renamed_lproj = _maybe_rename_lproj(stagedist, locale, is_cocoa)
-
-    if is_winnt:
-        if installer_dir is None:
-            raise ValueError("--installer-dir is required on WINNT")
-        if result := _build_uninstaller(
-            installer_dir, locale, real_locale_mergedir, stagedist
-        ):
-            return result
 
     suffix = action_package.FORMAT_SUFFIX.get(pkg_format)
     if suffix is None:
@@ -126,9 +104,6 @@ def l10n_repackage(
 
     if result:
         return result
-
-    if renamed_lproj is not None:
-        renamed_lproj.rename(stagedist / "en.lproj")
 
     src = l10n_stage / pkg_filename
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -200,64 +175,6 @@ def _do_l10n_repack(
     )
 
 
-def _lproj_root(locale: str, is_cocoa: bool) -> str:
-    # macOS resolves an app's localized system resources by matching the
-    # user's language to an <lang>.lproj dir. Since Yosemite a bare
-    # "zh.lproj" reads as Simplified Chinese, so zh-TW uses "zh_TW"
-    # (Apple's language_region convention) to keep Traditional strings.
-    # See bug 1089363.
-    if is_cocoa and locale == "zh-TW":
-        return locale.replace("-", "_")
-    return locale.split("-", 1)[0]
-
-
-def _maybe_rename_lproj(
-    stagedist: Path,
-    locale: str,
-    is_cocoa: bool,
-) -> Path | None:
-    # The en-US package ships its macOS system resources in en.lproj.
-    # macOS resolves them by matching the directory name to the user's
-    # language, so for a single non-en locale we rename the dir to that
-    # locale's lproj name. en/en-US already have the right name, and
-    # only macOS bundles have .lproj dirs at all.
-    lproj = _lproj_root(locale, is_cocoa)
-    if not (is_cocoa and lproj != "en"):
-        return None
-    en = stagedist / "en.lproj"
-    if en.exists():
-        renamed = stagedist / (lproj + ".lproj")
-        en.rename(renamed)
-        return renamed
-    return None
-
-
-def _build_uninstaller(
-    installer_dir: Path,
-    locale: str,
-    real_locale_mergedir: Path,
-    stagedist: Path,
-) -> int:
-    from mozbuild.action import nsis_build, nsis_stage
-
-    substs = buildconfig.substs
-    config_dir = installer_dir / "l10ngen"
-    if result := nsis_stage.stage_repack(
-        spec_path=installer_dir / nsis_stage.SPEC_FILENAME,
-        config_dir=config_dir,
-        ab_cd=locale,
-        real_locale_mergedir=real_locale_mergedir,
-    ):
-        return result
-    return nsis_build.nsis_build(
-        config_dir=config_dir,
-        nsi="uninstaller.nsi",
-        makensis=substs["MAKENSISU"],
-        makensis_flags=shlex.split(substs.get("MAKENSISU_FLAGS", "")),
-        output=str(stagedist / "uninstall" / "helper.exe"),
-    )
-
-
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(
         description="Re-pack the en-US dist as a single-locale package."
@@ -315,20 +232,6 @@ def main(argv: list[str]) -> int:
         "--tar", required=True, type=Path, help="Path to the tar binary"
     )
     parser.add_argument("--output", required=True, type=Path, help="Final package path")
-    parser.add_argument("--moz-widget-toolkit", default="", help="MOZ_WIDGET_TOOLKIT")
-    parser.add_argument("--os-arch", default="", help="OS_ARCH")
-    parser.add_argument(
-        "--installer-dir",
-        type=Path,
-        default=None,
-        help="WINNT-only: the installer directory in the object directory",
-    )
-    parser.add_argument(
-        "--real-locale-mergedir",
-        type=Path,
-        default=None,
-        help="WINNT-only: the merged locale directory the uninstaller is staged from",
-    )
     parser.add_argument(
         "--extra-l10n",
         action="append",
@@ -348,8 +251,7 @@ def main(argv: list[str]) -> int:
         help="Set when MOZ_PACKAGER_MINIFY is true",
     )
     # Any unrecognized argv tokens are forwarded verbatim to the package
-    # action. This is how MOZ_PACKAGE_EXTRA_ARGS (--strong-compression,
-    # --dsstore <path>, --app-name 'Firefox Developer Edition.app', etc.)
+    # action. This is how MOZ_PACKAGE_EXTRA_ARGS (--strong-compression, etc.)
     # gets through with shell quoting intact. Repeatable --flag=value
     # forms can't preserve spaces inside values, but a positional list
     # the shell already split for us can.
@@ -370,10 +272,6 @@ def main(argv: list[str]) -> int:
         pkg_filename=args.pkg_filename,
         tar=args.tar,
         output=args.output,
-        moz_widget_toolkit=args.moz_widget_toolkit,
-        os_arch=args.os_arch,
-        installer_dir=args.installer_dir,
-        real_locale_mergedir=args.real_locale_mergedir,
         extra_l10n=extra_l10n,
         non_resources=args.non_resource,
         minify=args.minify,

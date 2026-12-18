@@ -74,10 +74,3 @@ The Firefox Profiler is the way to measure the performance of your code. Go to
 [profiler.firefox.com](https://profiler.firefox.com) to enable the button in Firefox and record a
 performance profile. These profiles can be uploaded and shared. It can identify slow parts of the
 code, and reveal the underlying behavior of how code runs.
-
-## Installer
-
-The Windows installer for Firefox is built with NSIS. There are currently no installers for other
-operating systems.
-
-{doc}`Read more <installer/windows/installer/index>`
