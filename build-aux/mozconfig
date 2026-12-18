@@ -11,6 +11,18 @@ ac_add_options --disable-debug-symbols
 ac_add_options --with-libclang-path=/usr/lib/sdk/llvm22/lib
 ac_add_options --with-wasi-sysroot="${topsrcdir}/wasi-sdk/share/wasi-sysroot"
 
+ac_add_options --with-system-zlib
+ac_add_options --with-system-nspr
+ac_add_options --with-system-icu
+ac_add_options --with-system-jpeg
+ac_add_options --with-system-libvpx
+ac_add_options --with-system-webp
+ac_add_options --with-system-av1
+ac_add_options --with-system-pipewire
+ac_add_options --with-system-gbm
+ac_add_options --with-system-libdrm
+ac_add_options --with-system-pixman
+
 mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj
 mk_add_options MOZ_MAKE_FLAGS=-j2
 export CARGO_NET_OFFLINE=true

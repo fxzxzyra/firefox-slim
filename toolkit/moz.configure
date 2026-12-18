@@ -2189,28 +2189,29 @@ with only_when(compile_environment):
     def with_system_libvpx_option(with_system_libvpx):
         return with_system_libvpx
 
-    vpx = pkg_check_modules("MOZ_LIBVPX", "vpx >= 1.10.0")
+    with only_when("--with-system-libvpx"):
+        vpx = pkg_check_modules("MOZ_LIBVPX", "vpx >= 1.10.0")
 
-    check_header(
-        "vpx/vpx_decoder.h",
-        flags=vpx.cflags,
-        onerror=lambda: die(
-            "Couldn't find vpx/vpx_decoder.h, which is required to build "
-            "with system libvpx. Use --without-system-libvpx to build "
-            "with in-tree libvpx."
-        ),
-    )
+        check_header(
+            "vpx/vpx_decoder.h",
+            flags=vpx.cflags,
+            onerror=lambda: die(
+                "Couldn't find vpx/vpx_decoder.h, which is required to build "
+                "with system libvpx. Use --without-system-libvpx to build "
+                "with in-tree libvpx."
+            ),
+        )
 
-    check_symbol(
-        "vpx_codec_dec_init_ver",
-        flags=vpx.libs,
-        onerror=lambda: die(
-            "--with-system-libvpx requested but symbol vpx_codec_dec_init_ver "
-            "not found"
-        ),
-    )
+        check_symbol(
+            "vpx_codec_dec_init_ver",
+            flags=vpx.libs,
+            onerror=lambda: die(
+                "--with-system-libvpx requested but symbol vpx_codec_dec_init_ver "
+                "not found"
+            ),
+        )
 
-    set_config("MOZ_SYSTEM_LIBVPX", True)
+        set_config("MOZ_SYSTEM_LIBVPX", True)
 
     @depends(with_system_libvpx_option, target)
     def in_tree_vpx(system_libvpx, target):
@@ -2262,53 +2263,54 @@ with only_when(compile_environment):
             ldflags=("-ljpeg",),
         )
 
-    check_symbol(
-        "jpeg_destroy_compress",
-        flags=jpeg_flags.ldflags,
-        onerror=lambda: die(
-            "--with-system-jpeg requested but symbol "
-            "jpeg_destroy_compress not found."
-        ),
-    )
+    with only_when("--with-system-jpeg"):
+        check_symbol(
+            "jpeg_destroy_compress",
+            flags=jpeg_flags.ldflags,
+            onerror=lambda: die(
+                "--with-system-jpeg requested but symbol "
+                "jpeg_destroy_compress not found."
+            ),
+        )
 
-    c_compiler.try_compile(
-        includes=[
-            "stdio.h",
-            "sys/types.h",
-            "jpeglib.h",
-        ],
-        body="""
-            #if JPEG_LIB_VERSION < 62
-            #error Insufficient JPEG library version
-            #endif
-        """,
-        flags=jpeg_flags.cflags,
-        check_msg="for sufficient jpeg library version",
-        onerror=lambda: die(
-            "Insufficient JPEG library version for --with-system-jpeg (62 required)"
-        ),
-    )
+        c_compiler.try_compile(
+            includes=[
+                "stdio.h",
+                "sys/types.h",
+                "jpeglib.h",
+            ],
+            body="""
+                #if JPEG_LIB_VERSION < 62
+                #error Insufficient JPEG library version
+                #endif
+            """,
+            flags=jpeg_flags.cflags,
+            check_msg="for sufficient jpeg library version",
+            onerror=lambda: die(
+                "Insufficient JPEG library version for --with-system-jpeg (62 required)"
+            ),
+        )
 
-    c_compiler.try_compile(
-        includes=[
-            "stdio.h",
-            "sys/types.h",
-            "jpeglib.h",
-        ],
-        body="""
-            #ifndef JCS_EXTENSIONS
-            #error libjpeg-turbo JCS_EXTENSIONS required
-            #endif
-        """,
-        flags=jpeg_flags.cflags,
-        check_msg="for sufficient libjpeg-turbo JCS_EXTENSIONS",
-        onerror=lambda: die(
-            "libjpeg-turbo JCS_EXTENSIONS required for --with-system-jpeg"
-        ),
-    )
+        c_compiler.try_compile(
+            includes=[
+                "stdio.h",
+                "sys/types.h",
+                "jpeglib.h",
+            ],
+            body="""
+                #ifndef JCS_EXTENSIONS
+                #error libjpeg-turbo JCS_EXTENSIONS required
+                #endif
+            """,
+            flags=jpeg_flags.cflags,
+            check_msg="for sufficient libjpeg-turbo JCS_EXTENSIONS",
+            onerror=lambda: die(
+                "libjpeg-turbo JCS_EXTENSIONS required for --with-system-jpeg"
+            ),
+        )
 
-    set_config("MOZ_JPEG_CFLAGS", jpeg_flags.cflags)
-    set_config("MOZ_JPEG_LIBS", jpeg_flags.ldflags)
+        set_config("MOZ_JPEG_CFLAGS", jpeg_flags.cflags)
+        set_config("MOZ_JPEG_LIBS", jpeg_flags.ldflags)
 
     @depends("--with-system-jpeg", target, neon_flags)
     def in_tree_jpeg_arm(system_jpeg, target, neon_flags):
@@ -3115,8 +3117,9 @@ option(
     "http://www.mozilla.org/foundation/trademarks/",
 )
 
-set_config("MOZ_OFFICIAL_BRANDING", True)
-set_define("MOZ_OFFICIAL_BRANDING", True)
+with only_when("--enable-official-branding"):
+    set_config("MOZ_OFFICIAL_BRANDING", True)
+    set_define("MOZ_OFFICIAL_BRANDING", True)
 
 
 confvar(
@@ -3193,14 +3196,15 @@ with only_when(target_is_android):
         help="Append username to app display and android name",
     )
 
-    option(env="USER", nargs=1, help="System user name")
+    with only_when("ANDROID_APPEND_USERNAME_TO_PACKAGE_NAME"):
+        option(env="USER", nargs=1, help="System user name")
 
-    @depends("USER")
-    def mangled_username(user):
-        if user:
-            return user[0].replace("-", "_")
-        else:
-            return "unknown"
+        @depends("USER")
+        def mangled_username(user):
+            if user:
+                return user[0].replace("-", "_")
+            else:
+                return "unknown"
 
 
 @depends("MOZ_APP_DISPLAYNAME", mangled_username)
@@ -3503,9 +3507,10 @@ with only_when(toolkit_gtk):
         when=use_pkg_config,
     )
 
-    pkg_check_modules("MOZ_LIBPROXY", "libproxy-1.0")
+    with only_when("--enable-libproxy"):
+        pkg_check_modules("MOZ_LIBPROXY", "libproxy-1.0")
 
-    set_config("MOZ_ENABLE_LIBPROXY", True)
+        set_config("MOZ_ENABLE_LIBPROXY", True)
 
 
 # Enable runtime logging

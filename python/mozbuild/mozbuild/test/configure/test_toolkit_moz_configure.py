@@ -72,6 +72,18 @@ class TestToolkitMozConfigure(BaseConfigureTest):
             get_value_for(["--enable-application=browser", "--with-foo=foo bar"]),
         )
 
+    def test_optional_system_libraries(self):
+        sandbox = self.get_sandbox({}, {}, ["--enable-application=browser"])
+        self.assertIsNone(sandbox.get_config("MOZ_SYSTEM_LIBVPX"))
+        self.assertIsNone(sandbox.get_config("MOZ_JPEG_LIBS"))
+        self.assertIsNone(sandbox.get_config("MOZ_ENABLE_LIBPROXY"))
+        self.assertIsNone(sandbox.get_config("MOZ_OFFICIAL_BRANDING"))
+
+        sandbox = self.get_sandbox(
+            {}, {}, ["--enable-application=browser", "--with-system-jpeg"]
+        )
+        self.assertEqual(sandbox.get_config("MOZ_JPEG_LIBS"), ("-ljpeg",))
+
     def test_eme_modules(self):
         for args, expected in (([], ("widevine",)), (["--disable-eme"], [])):
             with self.subTest(args=args):
