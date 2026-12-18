@@ -47,11 +47,6 @@ const NOTIFICATION_DELAY_FIRST_RUN_MSEC = 60 * 1000; // 60s
 // Same as above, for the next runs.
 const NOTIFICATION_DELAY_NEXT_RUNS_MSEC = 10 * 1000; // 10s
 
-const NOTIFICATION_TYPES = {
-  DATAREPORTING_POLICY_TAB_OR_INFOBAR: 0,
-  TERMS_OF_SERVICE_MODAL: 1,
-};
-
 /**
  * This is a policy object used to override behavior within this module.
  * Tests override properties on this object to allow for control of behavior
@@ -72,13 +67,7 @@ export var Policy = {
   },
 
   delayedSetup: async () => TelemetryReportingPolicyImpl._delayedSetup(),
-  // Windows and macOS are enabled through the default pref value in firefox.js
-  // and don't need a runtime opt in. Otherwise, TOU is only supported on
-  // official Mozilla Linux distributions. All other platforms are excluded both
-  // by the pref default in firefox.js and by this explicit Linux gate.
-  shouldEnableTOUAtRuntime: () => {
-    return AppConstants.platform === "linux" && Policy.isEligibleOnLinux();
-  },
+
   isEligibleOnLinux: () => {
     return Services.prefs
       .getDefaultBranch(null)
@@ -217,8 +206,6 @@ export var TelemetryReportingPolicy = {
    * Test only method, used to simulate the infobar being shown in xpcshell tests.
    */
   testInfobarShown() {
-    TelemetryReportingPolicyImpl._notificationType =
-      NOTIFICATION_TYPES.DATAREPORTING_POLICY_TAB_OR_INFOBAR;
     return TelemetryReportingPolicyImpl._userNotified();
   },
 
@@ -275,12 +262,6 @@ var TelemetryReportingPolicyImpl = {
   _isFirstRun: undefined,
   // Ensure notification flow is idempotent.
   _ensureUserIsNotifiedPromise: undefined,
-  // Nimbus `preonboarding` feature variables.  Set in response to
-  // `sessionstore-window-restored`; immutable there-after.
-  _nimbusVariables: {},
-  // Record whether users were notified via the terms of use modal or the data
-  // reporting policy tab / infobar
-  _notificationType: null,
 
   _observerRegistered: false,
 
@@ -481,16 +462,12 @@ var TelemetryReportingPolicyImpl = {
   },
 
   /**
-   * The minimum terms of use version the user needs to have accepted to not be
-   * shown the terms of use modal.
+   * The minimum terms of use version for a previous acceptance to remain valid.
    */
   get minimumTermsOfUseVersion() {
-    return (
-      this._nimbusVariables.minimumPolicyVersion ||
-      Services.prefs.getIntPref(
-        TOU_MINIMUM_VERSION_PREF,
-        TelemetryReportingPolicy.DEFAULT_TERMS_OF_USE_POLICY_VERSION
-      )
+    return Services.prefs.getIntPref(
+      TOU_MINIMUM_VERSION_PREF,
+      TelemetryReportingPolicy.DEFAULT_TERMS_OF_USE_POLICY_VERSION
     );
   },
 
@@ -742,7 +719,7 @@ var TelemetryReportingPolicyImpl = {
     this.shutdown();
     this._isFirstRun = undefined;
     this._ensureUserIsNotifiedPromise = undefined;
-    this._nimbusVariables = {};
+
     return this.setup();
   },
 
@@ -801,9 +778,7 @@ var TelemetryReportingPolicyImpl = {
    * If a notification is currently in progress, the user should not be allowed
    * to upload data.
    *
-   * Otherwise, for upload to be allowed from a data reporting standpoint, the
-   * user should not qualify to see the legacy policy notification flow and also
-   * not qualify to see the Terms of Use acceptance flow.
+   * Otherwise, upload is allowed once the data reporting policy is satisfied.
    *
    * @return {boolean} True if we are allowed to upload data, false otherwise.
    */
@@ -814,11 +789,7 @@ var TelemetryReportingPolicyImpl = {
       return false;
     }
 
-    // If a notification is in progress, such as when the TOU modal is currently
-    // showing and user has not yet accepted, do not allow upload. The legacy
-    // flow doesn't require interaction, so the notification is only considered
-    // to be in progress for the brief period between when the infobar or
-    // privacy notice tab is shown and when the notification is recorded.
+    // Wait for the infobar or policy tab notification to be recorded.
     if (this._notificationInProgress) {
       return false;
     }
@@ -887,10 +858,6 @@ var TelemetryReportingPolicyImpl = {
   },
 
   /**
-   * Determine whether the user should be shown the terms of use.
-   */
-
-  /**
    * Show the data choices infobar if needed.
    *
    * @param {function} resolve invoked with `true` if user was notified, `false`
@@ -947,16 +914,8 @@ var TelemetryReportingPolicyImpl = {
    */
   _recordNotificationData() {
     this._log.trace("_recordNotificationData");
-    switch (this._notificationType) {
-      case NOTIFICATION_TYPES.DATAREPORTING_POLICY_TAB_OR_INFOBAR:
-        this.dataSubmissionPolicyNotifiedDate = Policy.now();
-        this.dataSubmissionPolicyAcceptedVersion = this.currentPolicyVersion;
-        break;
-      case NOTIFICATION_TYPES.TERMS_OF_SERVICE_MODAL:
-        this.termsOfUseAcceptedDate = Policy.now();
-        this.termsOfUseAcceptedVersion = this.currentTermsOfUseVersion;
-        break;
-    }
+    this.dataSubmissionPolicyNotifiedDate = Policy.now();
+    this.dataSubmissionPolicyAcceptedVersion = this.currentPolicyVersion;
     // The user was notified and the notification data saved: the notification
     // is no longer in progress.
     this._notificationInProgress = false;
@@ -1065,13 +1024,6 @@ var TelemetryReportingPolicyImpl = {
    * `sessionstore-windows-restored` time.
    */
   async _delayedSetup() {
-    // We're ready to make decisions about how to notify the user.  We only read
-    // the Nimbus features once, so that Nimbus features changing doesn't yield
-    // inconsistent results.  We also configure the datareporting policy Gecko
-    // preferences based on the Nimbus `preonboarding` feature variables.  This
-    // makes sense because we don't have support for re-notifying a user
-    // _during_ the Firefox process lifetime; right now, we only notify the user
-    // at Firefox startup.
     this.updateTOUPrefsForLegacyUsers();
 
     if (this.isFirstRun()) {
@@ -1101,24 +1053,16 @@ var TelemetryReportingPolicyImpl = {
   },
 
   async _waitForUserIsNotified() {
-    // We're about to show the user the TOU modal dialog or legacy data
-    // reporting flow. Make sure Glean won't initialize on shutdown, in case the
-    // user never interacts with the modal or isn't notified. By default
-    // `telemetry.fog.init_on_shutdown` is true, but we delay it here to avoid
-    // recording data before the user makes their choice in the TOU modal or is
-    // notified via the legacy data reporting flow (see Bug D239753).
-    //
-    // This pref will be reset to true only after the notification flow
-    // completes (see TelemetryReportingPolicyImpl.ensureUserIsNotified).
+    // Delay shutdown recording until the user has been notified.
     Services.prefs.setBoolPref("telemetry.fog.init_on_shutdown", false);
 
-    // If the user is in the legacy flow, they were not eligible for ToU.
+    // The notification flow does not require terms-of-use interaction.
     Services.obs.notifyObservers(
       null,
       TelemetryReportingPolicy.TELEMETRY_TOU_ACCEPTED_OR_INELIGIBLE
     );
     this._log.trace(
-      `_waitForUserIsNotified: user not shown TOU modal, falling back to legacy notification`
+      `_waitForUserIsNotified: notifying user of data reporting policy`
     );
 
     if (!this._shouldNotifyDataReportingPolicy()) {
@@ -1129,8 +1073,6 @@ var TelemetryReportingPolicyImpl = {
     }
 
     await this._notifyUserViaTabOrInfobar();
-    this._notificationType =
-      NOTIFICATION_TYPES.DATAREPORTING_POLICY_TAB_OR_INFOBAR;
   },
 
   /**
@@ -1175,13 +1117,9 @@ var TelemetryReportingPolicyImpl = {
   },
 
   /**
-   * If the preonboarding feature does not require interaction, resolve
-   * immediately.  If the preonboarding feature does require interaction and the
-   * required interaction has been completed, resolve immediately.  Otherwise,
-   * wait until the required interaction is completed.
+   * Wait until the data policy notification completes.
    *
-   * @return Promise<void>
-   * @throws {Error} when called before `sessionstore-windows-restored` notification.
+   * @return {Promise<void>}
    */
   async ensureUserIsNotified() {
     if (!this._ensureUserIsNotifiedPromise) {
@@ -1189,25 +1127,9 @@ var TelemetryReportingPolicyImpl = {
     }
 
     return this._ensureUserIsNotifiedPromise.then(() => {
-      // The user has been notified and interacted with the modal.
+      // The user has been notified.
       // Glean can now init on shutdown if necessary.
       Services.prefs.setBoolPref("telemetry.fog.init_on_shutdown", true);
     });
   },
-
-  /**
-   * Capture Nimbus configuration: record feature variables for future use and
-   * set Gecko preferences based on values.
-   */
-
-  /**
-   * Notify the user via the Firefox Messaging System (e.g., a modal dialog) and
-   * wait for user interaction.
-   *
-   * User interaction is signaled by the
-   * `termsofuse:interacted` observer notification.
-   *
-   * @return {Promise<boolean>} `true` if user was notified, `false` to fallback
-   * to legacy tab/infobar notification.
-   */
 };

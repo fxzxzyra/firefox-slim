@@ -1,8 +1,7 @@
 /* Any copyright is dedicated to the Public Domain.
  * http://creativecommons.org/publicdomain/zero/1.0/ */
 
-// Test that TelemetryController sends close to shutdown don't lead
-// to AsyncShutdown timeouts.
+// Test data reporting notification and upload policy.
 
 "use strict";
 
@@ -12,14 +11,9 @@ ChromeUtils.defineESModuleGetters(this, {
   UpdateUtils: "resource://gre/modules/UpdateUtils.sys.mjs",
 });
 
-const { NimbusTestUtils } = ChromeUtils.importESModule(
-  "resource://testing-common/NimbusTestUtils.sys.mjs"
-);
 const { Policy, TelemetryReportingPolicy } = ChromeUtils.importESModule(
   "resource://gre/modules/TelemetryReportingPolicy.sys.mjs"
 );
-
-NimbusTestUtils.init(this);
 
 // Some tests in this test file can't outside desktop Firefox because of
 // features that aren't included in the build.
@@ -90,26 +84,13 @@ add_setup(async function test_setup() {
   TelemetryReportingPolicy.setup();
 });
 
-add_setup(skipIfNotBrowser(), async () => {
-  const { cleanup } = await NimbusTestUtils.setupTest();
-
-  registerCleanupFunction(cleanup);
-});
-
-async function runlegacyDataReportingFlowfirstRun(prefToSet) {
+async function runlegacyDataReportingFlowfirstRun() {
   await SearchService.init();
 
   const FIRST_RUN_TIMEOUT_MSEC = 60 * 1000; // 60s
   const OTHER_RUNS_TIMEOUT_MSEC = 10 * 1000; // 10s
 
   Services.prefs.clearUserPref(TelemetryUtils.Preferences.FirstRun);
-  // The new user TOS modal is now enabled by default on all platforms except
-  // Linux, so the infobar will only show if preonboarding is explicitly turned
-  // off via nimbus variable or its fallback pref.
-  if (AppConstants.platform !== "linux") {
-    // This pref is set to false on Linux by default
-    Services.prefs.setBoolPref(prefToSet.name, prefToSet.value);
-  }
 
   let promiseTimeout = () =>
     new Promise(resolve => {
@@ -140,27 +121,12 @@ async function runlegacyDataReportingFlowfirstRun(prefToSet) {
     OTHER_RUNS_TIMEOUT_MSEC,
     "The infobar display timeout should be 10s on other runs."
   );
-
-  Services.prefs.clearUserPref(prefToSet);
 }
 
 add_task(
   skipIfNotBrowser(),
-  async function test_legacyDataReportingFlowfirstRunPreonboardingTOUNotEnabled() {
-    await runlegacyDataReportingFlowfirstRun({
-      name: "browser.preonboarding.enabled",
-      value: false,
-    });
-  }
-);
-
-add_task(
-  skipIfNotBrowser(),
-  async function test_legacyDataReportingFlowfirstRunTOUBypassEnabled() {
-    await runlegacyDataReportingFlowfirstRun({
-      name: "termsofuse.bypassNotification",
-      value: true,
-    });
+  async function test_legacyDataReportingFlowfirstRun() {
+    await runlegacyDataReportingFlowfirstRun();
   }
 );
 
@@ -168,14 +134,6 @@ add_task(async function test_legacyDataReportingPrefs() {
   TelemetryReportingPolicy.reset();
 
   let now = fakeNow(2009, 11, 18);
-
-  // The new user TOS modal is now enabled by default on all platforms except
-  // Linux, so the infobar will only show if preonboarding is explicitly turned
-  // off via nimbus variable or its fallback pref.
-  if (AppConstants.platform !== "linux") {
-    // This pref is set to false on Linux by default
-    Services.prefs.setBoolPref("browser.preonboarding.enabled", false);
-  }
 
   // If the date is not valid (earlier than 2012), we don't regard the policy as accepted.
   TelemetryReportingPolicy.testInfobarShown();
