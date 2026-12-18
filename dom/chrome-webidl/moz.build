@@ -40,7 +40,6 @@ with Files("WidevineCDMManifest.webidl"):
 
 PREPROCESSED_WEBIDL_FILES = [
     "ChromeUtils.webidl",
-    "IOUtils.webidl",
 ]
 
 WEBIDL_FILES = [
@@ -67,6 +66,7 @@ WEBIDL_FILES = [
     "HeapSnapshot.webidl",
     "ImageText.webidl",
     "InspectorUtils.webidl",
+    "IOUtils.webidl",
     "IteratorResult.webidl",
     "JSActor.webidl",
     "JSActorTypeUtils.webidl",
