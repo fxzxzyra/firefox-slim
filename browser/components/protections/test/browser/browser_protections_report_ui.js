@@ -34,7 +34,7 @@ add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
     set: [
       ["browser.contentblocking.database.enabled", true],
-      ["browser.vpn_promo.enabled", false],
+
     ],
   });
 });

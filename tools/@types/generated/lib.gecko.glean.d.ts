@@ -631,23 +631,10 @@ interface GleanImpl {
   }
 
   securityUiProtections: {
-    clickLwAboutLink: GleanEventWithExtras<{ category?: string, value?: string }>;
-    clickLwOpenButton: GleanEventWithExtras<{ category?: string, value?: string }>;
-    clickLwSyncLink: GleanEventWithExtras<{ category?: string, value?: string }>;
-    clickMobileAppLink: GleanEventWithExtras<{ category?: string, value?: string }>;
-    clickMtrAboutLink: GleanEventWithExtras<{ category?: string, value?: string }>;
-    clickMtrReportLink: GleanEventWithExtras<{ category?: string, value?: string }>;
-    clickMtrSignupButton: GleanEventWithExtras<{ category?: string, value?: string }>;
     clickSettingsLink: GleanEventWithExtras<{ category?: string, value?: string }>;
     clickTrackersAboutLink: GleanEventWithExtras<{ category?: string, value?: string }>;
-    clickVpnAppLinkAndroid: GleanEventWithExtras<{ category?: string, value?: string }>;
-    clickVpnAppLinkIos: GleanEventWithExtras<{ category?: string, value?: string }>;
-    clickVpnBannerClose: GleanEventWithExtras<{ category?: string, value?: string }>;
-    clickVpnBannerLink: GleanEventWithExtras<{ category?: string, value?: string }>;
-    clickVpnCardLink: GleanEventWithExtras<{ category?: string, value?: string }>;
     closeProtectionReport: GleanEventWithExtras<{ category?: string, value?: string }>;
     showProtectionReport: GleanEventWithExtras<{ category?: string, value?: string }>;
-    showVpnBanner: GleanEventWithExtras<{ category?: string, value?: string }>;
   }
 
   screenshots: {

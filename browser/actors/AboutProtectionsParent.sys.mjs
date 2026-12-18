@@ -7,7 +7,6 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-
   PrivacyMetricsService:
     "moz-src:///browser/components/protections/PrivacyMetricsService.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
@@ -34,52 +33,9 @@ let idToTextMap = new Map([
 let entrypoint = "direct";
 
 export class AboutProtectionsParent extends JSWindowActorParent {
-  constructor() {
-    super();
-  }
-
-  // Some tests wish to override certain functions with ones that mostly do nothing.
-
-
-  /**
-   * Fetches and validates data from the Monitor endpoint. If successful, then return
-   * expected data. Otherwise, throw the appropriate error depending on the status code.
-   *
-   * @return valid data from endpoint.
-   */
-
-
-  /**
-   * Retrieves login data for the user.
-   *
-   * @return {{numLogins: number, potentiallyBreachedLogins: number, mobileDeviceConnected: boolean }}
-   */
-
-
-  /**
-   * @typedef {object} ProtectionsMonitorData
-   * @property {number} monitoredEmails
-   * @property {number} numBreaches
-   * @property {number} passwords
-   * @property {?string} userEmail
-   * @property {boolean} error
-   */
-
-  /**
-   * Retrieves monitor data for the user.
-   *
-   * @return {ProtectionsMonitorData}
-   */
-
-
-
-
-
-
   async receiveMessage(aMessage) {
     let win = this.browsingContext.top.embedderElement.documentGlobal;
     switch (aMessage.name) {
-
       case "OpenContentBlockingPreferences":
         win.openPreferences("privacy-trackingprotection", {
           origin: "about-protections",
@@ -132,9 +88,6 @@ export class AboutProtectionsParent extends JSWindowActorParent {
 
         return dataToSend;
       }
-
-
-
 
       case "RecordEntryPoint":
         entrypoint = aMessage.data.entrypoint;

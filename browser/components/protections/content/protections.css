@@ -24,16 +24,9 @@
   --graph-empty: var(--color-gray-30);
   --graph-curve: cubic-bezier(0.66, 0.75, 0.59, 0.91);
 
-  /* Colors for the loading indicator */
-  --protection-report-loader-color-stop: oklch(from var(--color-gray-50) l c h / 24%);
-  --protection-report-loader-gradient-opacity: 0.95;
-
   --gear-icon-fill: oklch(from var(--color-gray-100) l c h / 60%);
   --hover-grey-link: var(--color-gray-80);
 
-  --block-background-color: var(--color-gray-70);
-  --breaches-background-color: var(--color-orange-30);
-  --feature-banner-color: var(--color-black-alpha-10);
 }
 
 body {
@@ -88,20 +81,14 @@ h2 {
   margin-block: 40px 80px;
 }
 
-.card-header .wrapper,
-.new-banner .wrapper {
+.card-header .wrapper {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   align-items: center;
 }
 
 #manage-protections,
-.card-header > button,
-#save-passwords-button,
-#get-vpn-link,
-#vpn-banner-link,
-#manage-passwords-button,
-#sign-up-for-monitor-link {
+.card-header > button {
   grid-area: 1 / 5 / 1 / -1;
   margin: 0;
   font-size: 0.95em;
@@ -112,12 +99,7 @@ h2 {
   min-height: initial;
 }
 
-
-.lockwise-card.has-logins .wrapper div:nth-child(1) {
-  grid-area: 1 / 1 / 1 / 6;
-}
-
-.card:not(.has-logins) .wrapper div:nth-child(1),
+.card .wrapper div:nth-child(1),
 .etp-card.custom-not-blocking .wrapper div:nth-child(1) {
   grid-area: 1 / 1 / 1 / 5;
   padding-inline-end: 15px;
@@ -127,40 +109,16 @@ h2 {
   grid-area: 1 / 1 / 1 / 8;
 }
 
-.card.has-logins .wrapper div:nth-child(1) {
-  grid-area: 1 / 1 / 1 / -1;
-}
-
-
 /* We want to hide certain components depending on its state. */
-.no-logins .monitor-scanned-wrapper,
 .etp-card.custom-not-blocking .card-body,
 .etp-card.custom-not-blocking #protection-settings,
 #manage-protections,
 .etp-card .icon.dark,
 a.hidden,
 .loading .card-body,
-.lockwise-card.hidden,
-#lockwise-body-content .has-logins.hidden,
-#lockwise-body-content .no-logins.hidden,
-.lockwise-card.no-logins #lockwise-how-it-works,
-.lockwise-card.no-logins .lockwise-scanned-wrapper,
-.lockwise-card.no-logins #manage-passwords-button,
-.lockwise-card.has-logins #save-passwords-button,
-.monitor-card.hidden,
-.monitor-card.no-logins .card-body,
-.monitor-card.no-logins #monitor-header-content a,
-.monitor-card.no-logins .monitor-scanned-text,
-.monitor-card.no-logins .icon-small,
-.monitor-card.no-logins .monitor-breaches-wrapper,
-.monitor-card.no-logins .monitor-partial-breaches-wrapper,
-.monitor-card .monitor-breaches-wrapper.hidden,
-.monitor-card .monitor-partial-breaches-wrapper.hidden,
-.monitor-card.has-logins #sign-up-for-monitor-link,
 .loading a,
 .loading button,
 .loading .wrapper,
-.vpn-card.hidden,
 .card-body.hidden,
 .hidden {
   display: none;
@@ -173,7 +131,6 @@ a.hidden,
   margin: 0 auto;
   z-index: 1;
 }
-
 
 @media (prefers-color-scheme: dark) {
   :root {
@@ -597,95 +554,12 @@ label[for="tab-cryptominer"]:hover ~ #highlight-hover {
   grid-area: cryptominer;
 }
 
-
 .etp-card {
   margin-top: 31px;
   grid-template-rows: auto auto auto;
 }
 
-/* Lockwise Card */
-
-#lockwise-body-content > .no-logins,
-#lockwise-body-content > .has-logins,
-#etp-mobile-content {
-  display: grid;
-  font-size: 0.875em;
-  align-items: center;
-}
-
-#lockwise-body-content > .no-logins,
-#etp-mobile-content {
-  grid: 1fr / 1fr 6fr;
-}
-
-#lockwise-body-content > .has-logins {
-  grid: 1fr 1fr / minmax(70px, auto) 1fr;
-  grid-gap: 10px;
-}
-
-.mobile-app-icon {
-  height: 56px;
-  width: auto;
-  -moz-context-properties: fill;
-  fill: currentColor;
-}
-
-#lockwise-app-links,
-#mobile-app-links {
-  display: block;
-}
-
-.block {
-  background-color: var(--block-background-color);
-  border-radius: var(--border-radius-small);
-  text-align: center;
-  font-size: 1.125em;
-  font-weight: var(--font-weight-bold);
-  color: #fff;
-  padding: 7px;
-  line-height: 18px;
-}
-
-#lockwise-body-content .has-logins a {
-  margin-inline-start: 10px;
-}
-
-.lockwise-scanned-wrapper {
-  display: grid;
-  grid-template-columns: 24px auto;
-  margin-block-start: 24px;
-  grid-area: 2 / 1 / 2 / 5;
-  padding-bottom: 1.7em;
-}
-
-#lockwise-scanned-text {
-  margin-inline-end: 15px;
-}
-
-#lockwise-scanned-icon {
-  margin-top: 5px;
-}
-
-#manage-passwords-button {
-  grid-area: 2 / 5 / 2 / 7;
-  margin-inline-end: 15px;
-}
-
-
-.lockwise-card #lockwise-header-content > a,
-.monitor-card #monitor-header-content > a {
-  display: block;
-  margin-block-start: 5px;
-  width: max-content;
-}
-
-
-#manage-protections,
-#sign-up-for-monitor-link,
-#get-vpn-link,
-#vpn-banner-link,
-.monitor-partial-breaches-link-wrapper,
-.monitor-breaches-link-wrapper {
+#manage-protections {
   background-color: var(--button-background-color-primary);
   border: var(--button-border);
   border-color: var(--button-border-color-primary);
@@ -695,91 +569,19 @@ label[for="tab-cryptominer"]:hover ~ #highlight-hover {
   font-weight: var(--font-weight-semibold);
 }
 
-#manage-protections:hover,
-#sign-up-for-monitor-link:hover,
-#get-vpn-link:hover,
-#vpn-banner-link:hover,
-#monitor-partial-breaches-link:hover,
-#monitor-breaches-link:hover {
+#manage-protections:hover {
   background-color: var(--button-background-color-primary-hover);
   color: var(--button-text-color-primary-hover);
   border-color: var(--button-border-color-hover);
 }
 
-#manage-protections:hover:active,
-#sign-up-for-monitor-link:hover:active,
-#get-vpn-link:hover:active,
-#vpn-banner-link:hover:active,
-#monitor-partial-breaches-link:hover:active,
-#monitor-breaches-link:hover:active {
+#manage-protections:hover:active {
   background-color: var(--button-background-color-primary-active);
   color: var(--button-text-color-primary-active);
   border-color: var(--button-border-color-active);
 }
 
-#manage-protections:focus-visible,
-#sign-up-for-monitor-link:focus-visible,
-#get-vpn-link:focus-visible,
-#vpn-banner-link:focus-visible,
-#monitor-partial-breaches-link:focus-visible,
-.monitor-block > a:focus-visible,
-#monitor-breaches-link:focus-visible {
+#manage-protections:focus-visible {
   outline: var(--focus-outline);
   outline-offset: var(--focus-outline-offset);
-}
-
-.monitor-card.loading::after,
-.lockwise-card.loading::after {
-  position: absolute;
-  height: 110px;
-  width: 765px;
-  content: "";
-  background-image: linear-gradient(
-    to right,
-    var(--background-color-box) 0%,
-    var(--protection-report-loader-color-stop) 30%,
-    var(--background-color-box) 40%,
-    var(--background-color-box) 100%
-  );
-  background-repeat: no-repeat;
-  animation-duration: 2s;
-  animation-iteration-count: infinite;
-  animation-name: loading;
-  animation-timing-function: cubic-bezier(0.07, 0.95, 1, 1);
-  background-size: 700px 100%;
-  opacity: var(--protection-report-loader-gradient-opacity);
-}
-
-.monitor-card.loading:dir(rtl)::after,
-.lockwise-card.loading:dir(rtl)::after {
-  background-image: linear-gradient(
-    to left,
-    var(--background-color-box) 0%,
-    var(--protection-report-loader-color-stop) 30%,
-    var(--background-color-box) 40%,
-    var(--background-color-box) 100%
-  );
-  animation-name: loading-rtl;
-}
-
-@keyframes loading {
-  0% {
-    background-position-x: -300px;
-  }
-
-  100% {
-    background-position-x: 700px;
-    opacity: 0.02;
-  }
-}
-
-@keyframes loading-rtl {
-  0% {
-    background-position-x: right -300px;
-  }
-
-  100% {
-    background-position-x: right 700px;
-    opacity: 0.02;
-  }
 }

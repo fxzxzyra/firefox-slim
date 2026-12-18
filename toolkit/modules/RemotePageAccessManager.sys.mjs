@@ -69,7 +69,6 @@ export let RemotePageAccessManager = {
       RPMIsWindowPrivate: ["*"],
       RPMIsSSLKeyLoggingEnabled: ["*"],
     },
-
     "about:httpsonlyerror": {
       RPMGetFormatURLPref: ["app.support.baseURL"],
       RPMGetIntPref: ["security.dialog_enable_delay"],
@@ -139,7 +138,6 @@ export let RemotePageAccessManager = {
       RPMSendQuery: ["SearchCTA:GetInfo"],
       RPMGetIntPref: ["security.dialog_enable_delay"],
     },
-
     "about:privatebrowsing": {
       RPMSendAsyncMessage: [
         "OpenPrivateWindow",
@@ -199,20 +197,16 @@ export let RemotePageAccessManager = {
     "about:protections": {
       RPMSendAsyncMessage: [
         "OpenContentBlockingPreferences",
-        "OpenAboutLogins",
-        "OpenSyncPreferences",
         "RecordEntryPoint",
       ],
       RPMSendQuery: [
         "FetchContentBlockingEvents",
-        "FetchMobileDeviceConnected",
         "FetchEntryPoint",
         "FetchPrivacyMetrics",
       ],
       RPMAddMessageListener: ["*"],
       RPMRemoveMessageListener: ["*"],
       RPMGetBoolPref: [
-        "browser.contentblocking.report.lockwise.enabled",
         "privacy.fingerprintingProtection",
         "privacy.socialtracking.block_cookies.enabled",
         "browser.contentblocking.report.privacy_metrics.enabled",
@@ -224,13 +218,10 @@ export let RemotePageAccessManager = {
       ],
       RPMGetStringPref: [
         "browser.contentblocking.category",
-        "browser.contentblocking.report.manage_devices.url",
-        "browser.contentblocking.report.lockwise.mobile-android.url",
-        "browser.contentblocking.report.lockwise.mobile-ios.url",
+
       ],
       RPMGetIntPref: ["network.cookie.cookieBehavior"],
       RPMGetFormatURLPref: [
-        "browser.contentblocking.report.lockwise.how_it_works.url",
         "browser.contentblocking.report.social.url",
         "browser.contentblocking.report.cookie.url",
         "browser.contentblocking.report.tracker.url",

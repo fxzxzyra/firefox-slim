@@ -925,41 +925,6 @@ telemetry.test.second:
     extra_keys:
       key1: This is just a test description.
 
-security.ui.protections:
-  click:
-    bug_numbers:
-      - 1557050
-      - 1572825
-      - 1610897
-      - 1612088
-      - 1612091
-      - 1637615
-      - 1643428
-      - 1661756
-      - 1678201
-      - 1739287
-      - 1787249
-    description: >
-      User interaction by click events on the protection report.
-    objects: [
-      "lw_sync_link",
-      "mtr_about_link",
-      "mtr_report_link",
-      "mtr_signup_button",
-      "vpn_app_link_android",
-      "vpn_app_link_ios",
-    ]
-    expiry_version: never
-    record_in_processes: ["content"]
-    release_channel_collection: opt-out
-    notification_emails:
-      - emz@mozilla.com
-      - seceng-telemetry@mozilla.com
-    products:
-      - firefox
-    extra_keys:
-      category: The category of protections the user is in, standard, strict or custom.
-
 intl.ui.browserLanguage:
   action:
     description: >

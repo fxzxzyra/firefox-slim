@@ -1,7 +1,6 @@
 [DEFAULT]
 prefs = ["toolkit.telemetry.ipcBatchTimeout=0"]
 support-files = [
-  "head.js",
   "!/browser/base/content/test/browser-protectionsUI/trackingPage.html",
 ]
 
@@ -15,6 +14,3 @@ support-files = [
 skip-if = [
   "verify-standalone",
 ]
-
-["browser_protections_vpn.js"]
-skip-if = ["!more_from_mozilla || !mozilla_accounts"]
