@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-const ABOUT_URL = "about:blank";
+const ABOUT_URL = "about:newtab";
 export const AboutNewTab = {
   willNotifyUser: false,
 

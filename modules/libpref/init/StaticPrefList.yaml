@@ -1489,12 +1489,6 @@
   value: true
   mirror: always
 
-# Indicates if about:newtab shows content (enabled) or just blank.
-- name: browser.newtabpage.enabled
-  type: bool
-  value: true
-  mirror: always
-
 # Open PDFs in Edge with the --app flag if it is the default.
 - name: browser.pdf.launchDefaultEdgeAsApp
   type: bool

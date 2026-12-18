@@ -19,7 +19,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   Management: "resource://gre/modules/Extension.sys.mjs",
 });
 
-const DEFAULT_HOMEPAGE_URL = "about:blank";
+const DEFAULT_HOMEPAGE_URL = "about:home";
 const DEFAULT_HOMEPAGE_OPTION = "blank";
 const HOMEPAGE_OVERRIDE_KEY = "homepage_override";
 const URL_OVERRIDES_TYPE = "url_overrides";

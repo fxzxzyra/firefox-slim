@@ -138,29 +138,6 @@ export const ThemeVariableMap = [
       lwtProperty: "sidebar_border",
     },
   ],
-  [
-    "--tabpanel-background-color",
-    {
-      lwtProperty: "ntp_background",
-      processColor(rgbaChannels) {
-        if (
-          !rgbaChannels ||
-          !Services.prefs.getBoolPref("browser.newtabpage.enabled")
-        ) {
-          // We only set the tabpanel background to the new tab background color
-          // if the user uses about:home for new tabs. Otherwise, we flash a
-          // colorful background when a new tab is opened. We will flash the
-          // newtab color in new windows if the user uses about:home for new
-          // tabs but not new windows. However, the flash is concealed by the OS
-          // window-open animation.
-          return null;
-        }
-        // Drop alpha channel
-        let { r, g, b } = rgbaChannels;
-        return `rgb(${r}, ${g}, ${b})`;
-      },
-    },
-  ],
 ];
 
 export const ThemeContentPropertyList = [

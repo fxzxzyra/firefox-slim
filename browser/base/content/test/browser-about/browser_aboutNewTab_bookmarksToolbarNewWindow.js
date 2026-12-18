@@ -5,22 +5,7 @@
 
 requestLongerTimeout(2);
 
-const testCases = [
-  {
-    name: "bookmarks_toolbar_shown_on_newtab_newTabEnabled",
-    newTabEnabled: true,
-  },
-  {
-    name: "bookmarks_toolbar_shown_on_newtab",
-    newTabEnabled: false,
-  },
-];
-
-async function test_bookmarks_toolbar_visibility({ newTabEnabled }) {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.newtabpage.enabled", newTabEnabled]],
-  });
-
+add_task(async function test_bookmarks_toolbar_visibility() {
   // Ensure the toolbar doesnt become visible at any point before the tab finishes loading
 
   let url =
@@ -68,15 +53,4 @@ async function test_bookmarks_toolbar_visibility({ newTabEnabled }) {
 
   toolbarMutationObserver.disconnect();
   await BrowserTestUtils.closeWindow(newWin);
-}
-
-// Make separate tasks for each test case, so we get more useful stack traces on failure
-for (let testData of testCases) {
-  let tmp = {
-    async [testData.name]() {
-      info("testing with: " + JSON.stringify(testData));
-      await test_bookmarks_toolbar_visibility(testData);
-    },
-  };
-  add_task(tmp[testData.name]);
-}
+});

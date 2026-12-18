@@ -5,7 +5,7 @@
 
 const HOMEPAGE_PREF = "browser.startup.homepage";
 
-const DEFAULT_HOMEPAGE_URL = "about:blank";
+const DEFAULT_HOMEPAGE_URL = "about:home";
 const BLANK_HOMEPAGE_URL = "chrome://browser/content/blanktab.html";
 
 add_task(async function test_homepage_section_visible() {

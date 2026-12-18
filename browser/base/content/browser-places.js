@@ -4,13 +4,6 @@
 
 XPCOMUtils.defineLazyPreferenceGetter(
   this,
-  "NEWTAB_ENABLED",
-  "browser.newtabpage.enabled",
-  false
-);
-
-XPCOMUtils.defineLazyPreferenceGetter(
-  this,
   "SHOW_OTHER_BOOKMARKS",
   "browser.toolbars.bookmarks.showOtherBookmarks",
   true,

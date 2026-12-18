@@ -94,4 +94,3 @@ support-files = ["subdialog.xhtml", "subdialog2.xhtml"]
 ["browser_tls_key_logging_warning.js"]
 
 ["browser_downstream_features.js"]
-support-files = ["file_downstream_form.html"]

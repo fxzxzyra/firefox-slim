@@ -12,12 +12,9 @@ user_pref("apz.axis_lock.mode", 0);
 // without small movements first being absorbed.
 user_pref("apz.touch_move_tolerance", "0.0");
 user_pref("apz.touch_start_tolerance", "0.0");
-// Don't use the new tab page but about:blank for opened tabs
-user_pref("browser.newtabpage.enabled", false);
 // Don't restore the last open set of tabs if the browser has crashed
 user_pref("browser.sessionstore.resume_from_crash", false);
-// Don't show the Bookmarks Toolbar on any tab (the above pref that
-// disables the New Tab Page ends up showing the toolbar on about:blank).
+// Don't show the Bookmarks Toolbar on any tab.
 user_pref("browser.toolbars.bookmarks.visibility", "never");
 // Accept the form resubmission confirmation instead of prompting, so tests can
 // reload the result of a POST navigation.

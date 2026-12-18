@@ -57,9 +57,6 @@ add_task(async function test_newtab() {
 
 // Test for bug 1676492, when newtab shows a blank page, don't add it to SH
 add_task(async function test_blank_newtab() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.newtabpage.enabled", false]],
-  });
 
   await BrowserTestUtils.withNewTab(
     { gBrowser, url: "about:newtab" },

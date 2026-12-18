@@ -41,6 +41,6 @@ add_task(async function default_homepage_test() {
   await BrowserTestUtils.removeTab(tab);
 
   registerCleanupFunction(async () => {
-    defaults.setStringPref("browser.startup.homepage", "about:blank");
+    defaults.setStringPref("browser.startup.homepage", "about:home");
   });
 });

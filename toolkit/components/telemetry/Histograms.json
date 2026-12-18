@@ -599,20 +599,7 @@
     "keyed": true,
     "description": "How many extensions were matched to be imported from another browser, keyed by the name of the browser."
   },
-  "FX_ABOUTHOME_CACHE_CONSTRUCTION": {
-    "record_in_processes": ["content"],
-    "products": ["firefox"],
-    "alert_emails": ["mconley@mozilla.com"],
-    "bug_numbers": [
-      1622263, 1683101, 1714258, 1730042, 1754641, 1781978, 1811151, 1841926
-    ],
-    "expires_in_version": "never",
-    "kind": "exponential",
-    "high": 10000,
-    "n_buckets": 100,
-    "description": "The length of time (in milliseconds) that it takes for the cache worker to generate the cache and return it to the main thread",
-    "releaseChannelCollection": "opt-out"
-  },
+
   "FX_SESSION_RESTORE_STARTUP_INIT_SESSION_MS": {
     "record_in_processes": ["main"],
     "products": ["firefox", "fennec"],

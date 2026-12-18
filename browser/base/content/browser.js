@@ -2108,7 +2108,7 @@ var XULBrowserWindow = {
       (location == "about:blank" &&
         BrowserUIUtils.checkEmptyPageOrigin(gBrowser.selectedBrowser)) ||
       location == "" ||
-      (location == "about:newtab" && !this.newTabPageEnabled) ||
+      location == "about:newtab" ||
       location == "chrome://browser/content/blanktab.html" ||
       window.browsingContext.isDocumentPiP
     ) {
@@ -2432,13 +2432,6 @@ XPCOMUtils.defineLazyPreferenceGetter(
   XULBrowserWindow,
   "spinCursorWhileBusy",
   "browser.spin_cursor_while_busy"
-);
-
-XPCOMUtils.defineLazyPreferenceGetter(
-  XULBrowserWindow,
-  "newTabPageEnabled",
-  "browser.newtabpage.enabled",
-  true
 );
 
 var LinkTargetDisplay = {

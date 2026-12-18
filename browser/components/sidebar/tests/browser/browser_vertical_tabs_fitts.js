@@ -9,7 +9,6 @@ add_setup(async () => {
       ["sidebar.revamp", true],
       ["sidebar.verticalTabs", true],
       ["sidebar.animation.enabled", false],
-      ["browser.newtabpage.enabled", false],
     ],
   });
   await SidebarController.waitUntilStable();

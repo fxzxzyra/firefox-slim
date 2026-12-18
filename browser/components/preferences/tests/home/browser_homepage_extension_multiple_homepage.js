@@ -8,7 +8,7 @@ const ADDON_ID_2 = "homepage-multi-2@tests.mozilla.org";
 
 add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
-    set: [["browser.startup.homepage", "about:blank"]],
+    set: [["browser.startup.homepage", "about:home"]],
   });
 });
 

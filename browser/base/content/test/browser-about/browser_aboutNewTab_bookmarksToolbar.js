@@ -237,56 +237,27 @@ add_task(async function bookmarks_toolbar_open_persisted() {
   await BrowserTestUtils.removeTab(example);
 });
 
-add_task(async function test_with_newtabpage_disabled() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.newtabpage.enabled", true]],
-  });
-
+add_task(async function test_blank_newtab_content() {
   let tabCount = gBrowser.tabs.length;
   document.getElementById("cmd_newNavigatorTab").doCommand();
-  // Can't use BrowserTestUtils.waitForNewTab since onLocationChange will not
-  // fire due to preloaded new tabs.
   await TestUtils.waitForCondition(() => gBrowser.tabs.length == tabCount + 1);
   let newtab = gBrowser.selectedTab;
-  is(newtab.linkedBrowser.currentURI.spec, "about:newtab", "newtab is loaded");
-  await waitForBookmarksToolbarVisibility({
-    visible: true,
-    message: "Toolbar is visible with NTP enabled",
-  });
-  let firstid = await SpecialPowers.spawn(newtab.linkedBrowser, [], () => {
-    return content.document.body.firstElementChild?.id;
-  });
-  is(firstid, "root", "new tab page contains content");
-  await BrowserTestUtils.removeTab(newtab);
-
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.newtabpage.enabled", false]],
-  });
-
-  document.getElementById("cmd_newNavigatorTab").doCommand();
-  await TestUtils.waitForCondition(() => gBrowser.tabs.length == tabCount + 1);
-  newtab = gBrowser.selectedTab;
-
-  await waitForBookmarksToolbarVisibility({
-    visible: true,
-    message: "Toolbar is visible with NTP disabled",
-  });
-
   is(
     newtab.linkedBrowser.currentURI.spec,
     "about:newtab",
-    "blank new tab is loaded"
+    "Blank new tab is loaded"
   );
-  firstid = await SpecialPowers.spawn(newtab.linkedBrowser, [], () => {
-    return content.document.body.firstElementChild;
+  await waitForBookmarksToolbarVisibility({
+    visible: true,
+    message: "Toolbar is visible on the blank new tab",
   });
-  ok(!firstid, "blank new tab page contains no content");
-
+  let firstChild = await SpecialPowers.spawn(
+    newtab.linkedBrowser,
+    [],
+    () => content.document.body.firstElementChild
+  );
+  ok(!firstChild, "Blank new tab contains no content");
   await BrowserTestUtils.removeTab(newtab);
-
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.newtabpage.enabled", true]],
-  });
 });
 
 add_task(async function test_history_pushstate() {

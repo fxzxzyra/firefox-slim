@@ -4,7 +4,7 @@
 "use strict";
 
 const HOMEPAGE_PREF = "browser.startup.homepage";
-const DEFAULT_HOMEPAGE_URL = "about:blank";
+const DEFAULT_HOMEPAGE_URL = "about:home";
 
 add_task(async function test_adding_single_custom_url() {
   await SpecialPowers.pushPrefEnv({

@@ -389,8 +389,6 @@ interface GleanImpl {
   }
 
   browserStartup: {
-    abouthomeCacheResult: GleanQuantity;
-    abouthomeCacheShutdownwrite: GleanBoolean;
     kioskMode: GleanBoolean;
   }
 

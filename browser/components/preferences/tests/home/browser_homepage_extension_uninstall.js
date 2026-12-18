@@ -58,7 +58,7 @@ add_task(async function test_uninstall_extension_reverts_dropdown() {
 
   is(
     AboutNewTab.newTabURL,
-    "about:blank",
+    "about:newtab",
     "AboutNewTab.newTabURL reverted to default"
   );
 

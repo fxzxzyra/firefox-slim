@@ -54,7 +54,7 @@ add_task(async function test_switch_from_extension_to_blank() {
 
   is(
     AboutNewTab.newTabURL,
-    "about:blank",
+    "about:newtab",
     "AboutNewTab.newTabURL reverted to default"
   );
 
