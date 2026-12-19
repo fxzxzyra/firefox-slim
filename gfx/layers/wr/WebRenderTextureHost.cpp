@@ -92,6 +92,12 @@ void WebRenderTextureHost::MaybeDestroyRenderTexture() {
   mExternalImageId = Nothing();
 }
 
+void WebRenderTextureHost::PrepareForUse() {
+  if (mWrappedTextureHost->AsBufferTextureHost()) {
+    wr::RenderThread::Get()->PrepareForUse(GetExternalImageKey());
+  }
+}
+
 void WebRenderTextureHost::NotifyNotUsed() {
   mWrappedTextureHost->NotifyNotUsed();
   TextureHost::NotifyNotUsed();

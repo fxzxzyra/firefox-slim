@@ -73,6 +73,8 @@ class RenderTextureHost {
 
   virtual void ClearCachedResources() {}
 
+  virtual void PrepareForUse() {}
+
   // Returns true when this texture was generated from a DRM-protected source.
   bool IsFromDRMSource() { return mIsFromDRMSource; }
   void SetIsFromDRMSource(bool aIsFromDRMSource) {

@@ -234,6 +234,8 @@ class RenderThread final {
   void DestroyExternalImagesSyncWait(
       const std::vector<wr::ExternalImageId>&& aIds);
 
+  void PrepareForUse(const wr::ExternalImageId& aExternalImageId);
+
   /// Can only be called from the render thread.
   void UnregisterExternalImageDuringShutdown(
       const wr::ExternalImageId& aExternalImageId);
@@ -434,6 +436,7 @@ class RenderThread final {
                               const wr::FrameReadyParams& aParams,
                               Maybe<FramePublishId> aPublishId);
 
+  void HandleRenderTextureOps();
   void DeferredRenderTextureHostDestroy();
   void ShutDownTask();
   void InitDeviceTask();
@@ -524,6 +527,11 @@ class RenderThread final {
   std::unordered_map<wr::ExternalImageId, RefPtr<RenderTextureHost>,
                      ExternalImageIdHashFn>
       mRenderTextures MOZ_GUARDED_BY(mRenderTextureMapLock);
+
+  std::list<RefPtr<RenderTextureHost>> mRenderTextureOps
+      MOZ_GUARDED_BY(mRenderTextureMapLock);
+  RefPtr<nsIRunnable> mRenderTextureOpsRunnable
+      MOZ_GUARDED_BY(mRenderTextureMapLock);
 
   // Used to remove all RenderTextureHost that are going to be removed by
   // a deferred callback and remove them right away without waiting for the

@@ -235,6 +235,7 @@ void RenderThread::ShutDownTask() {
     MutexAutoLock lock(mRenderTextureMapLock);
     mRenderTexturesDeferred.clear();
     mRenderTextures.clear();
+    mRenderTextureOps.clear();
   }
 
   // These must be destroyed before the thread pools as they hold a reference to
@@ -663,6 +664,8 @@ void RenderThread::HandleFrameOneDocInner(wr::WindowId aWindowId,
   // yet.
   glean::wr::time_to_render_start.AccumulateRawDuration(TimeStamp::Now() -
                                                         frame.mStartTime);
+
+  HandleRenderTextureOps();
 
   if (aPublishId.isSome()) {
     SetFramePublishId(aWindowId, aPublishId.ref());
@@ -1132,6 +1135,47 @@ void RenderThread::DestroyExternalImages(
 
   for (auto& host : hosts) {
     host->Destroy();
+  }
+}
+
+void RenderThread::PrepareForUse(const wr::ExternalImageId& aExternalImageId) {
+  MOZ_RELEASE_ASSERT(!IsInRenderThread());
+
+  MutexAutoLock lock(mRenderTextureMapLock);
+
+  auto it = mRenderTextures.find(aExternalImageId);
+  MOZ_ASSERT(it != mRenderTextures.end());
+  if (it == mRenderTextures.end()) {
+    return;
+  }
+
+  RefPtr<RenderTextureHost> texture = it->second;
+  mRenderTextureOps.emplace_back(std::move(texture));
+
+  if (mRenderTextureOpsRunnable) {
+    // Runnable was already triggered
+    return;
+  }
+
+  RefPtr<nsIRunnable> runnable =
+      NewRunnableMethod("RenderThread::HandleRenderTextureOps", this,
+                        &RenderThread::HandleRenderTextureOps);
+  mRenderTextureOpsRunnable = runnable;
+  PostRunnable(runnable.forget());
+}
+
+void RenderThread::HandleRenderTextureOps() {
+  MOZ_RELEASE_ASSERT(IsInRenderThread());
+
+  std::list<RefPtr<RenderTextureHost>> renderTextureOps;
+  {
+    MutexAutoLock lock(mRenderTextureMapLock);
+    mRenderTextureOps.swap(renderTextureOps);
+    mRenderTextureOpsRunnable = nullptr;
+  }
+
+  for (auto& texture : renderTextureOps) {
+    texture->PrepareForUse();
   }
 }
 

@@ -59,6 +59,8 @@ class WebRenderTextureHost final : public TextureHost {
 
   void MaybeDestroyRenderTexture() override;
 
+  void PrepareForUse() override;
+
   WebRenderTextureHost* AsWebRenderTextureHost() override { return this; }
 
   RemoteTextureHostWrapper* AsRemoteTextureHostWrapper() override {

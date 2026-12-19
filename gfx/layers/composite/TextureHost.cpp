@@ -363,6 +363,8 @@ void TextureHost::RecycleTexture(TextureFlags aFlags) {
   mFlags = aFlags;
 }
 
+void TextureHost::PrepareForUse() {}
+
 void TextureHost::NotifyNotUsed() {
   if (!mActor) {
     return;

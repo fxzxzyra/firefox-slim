@@ -570,7 +570,12 @@ class TextureHost : public AtomicRefCountedWithFinalize<TextureHost> {
    */
   virtual bool NeedsDeferredDeletion() const { return true; }
 
-  void AddCompositableRef() { ++mCompositableCount; }
+  void AddCompositableRef() {
+    ++mCompositableCount;
+    if (mCompositableCount == 1) {
+      PrepareForUse();
+    }
+  }
 
   void ReleaseCompositableRef() {
     --mCompositableCount;
@@ -706,6 +711,8 @@ class TextureHost : public AtomicRefCountedWithFinalize<TextureHost> {
    * Called when mCompositableCount becomes 0.
    */
   virtual void NotifyNotUsed();
+
+  virtual void PrepareForUse();
 
   // for Compositor.
   void CallNotifyNotUsed();
