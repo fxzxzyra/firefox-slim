@@ -53,35 +53,13 @@ repository = "https://github.com/rust-lang/socket2"
 [package.metadata.docs.rs]
 all-features = true
 default-target = "x86_64-unknown-linux-gnu"
-targets = [
-    "aarch64-apple-ios",
-    "aarch64-linux-android",
-    "armv7-linux-androideabi",
-    "i686-linux-android",
-    "x86_64-apple-darwin",
-    "x86_64-pc-solaris",
-    "x86_64-pc-windows-msvc",
-    "x86_64-unknown-freebsd",
-    "x86_64-unknown-fuchsia",
-    "x86_64-unknown-illumos",
-    "x86_64-unknown-linux-gnu",
-    "x86_64-unknown-linux-musl",
-    "x86_64-unknown-netbsd",
-    "x86_64-unknown-redox",
-]
+targets = ["x86_64-unknown-linux-gnu", "x86_64-unknown-linux-musl", "aarch64-unknown-linux-gnu"]
 
 [package.metadata.playground]
 features = ["all"]
 
 [package.metadata.cargo_check_external_types]
-allowed_external_types = [
-    "libc::socklen_t",
-    "libc::*::socklen_t",
-    "libc::sa_family_t",
-    "libc::*::sa_family_t",
-    "windows_sys::Win32::Networking::WinSock::socklen_t",
-    "windows_sys::Win32::Networking::WinSock::ADDRESS_FAMILY",
-]
+allowed_external_types = ["libc::socklen_t", "libc::*::socklen_t", "libc::sa_family_t", "libc::*::sa_family_t"]
 
 [features]
 all = []
@@ -90,5 +68,5 @@ all = []
 name = "socket2"
 path = "src/lib.rs"
 
-[target.'cfg(any(unix, target_os = "wasi"))'.dependencies.libc]
+[dependencies.libc]
 version = "0.2.172"

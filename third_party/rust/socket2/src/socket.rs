@@ -8,31 +8,28 @@
 
 use std::fmt;
 use std::io::{self, Read, Write};
-#[cfg(not(any(target_os = "redox", target_os = "wasi")))]
+
 use std::io::{IoSlice, IoSliceMut};
 use std::mem::MaybeUninit;
-#[cfg(not(target_os = "nto"))]
+
 use std::net::Ipv6Addr;
 use std::net::{self, Ipv4Addr, Shutdown};
-#[cfg(any(unix, all(target_os = "wasi", not(target_env = "p1"))))]
+
 use std::os::fd::{FromRawFd, IntoRawFd};
-#[cfg(windows)]
-use std::os::windows::io::{FromRawSocket, IntoRawSocket};
+
 use std::time::Duration;
 
 use crate::sys::{self, c_int, getsockopt, setsockopt, Bool};
-#[cfg(all(unix, not(target_os = "redox")))]
+
 use crate::MsgHdrMut;
 use crate::{Domain, Protocol, SockAddr, TcpKeepalive, Type};
-#[cfg(not(any(target_os = "redox", target_os = "wasi")))]
+
 use crate::{MaybeUninitSlice, MsgHdr, RecvFlags};
 
 /// Owned wrapper around a system socket.
 ///
-/// This type simply wraps an instance of a file descriptor (`c_int`) on Unix
-/// and an instance of `SOCKET` on Windows. This is the main type exported by
-/// this crate and is intended to mirror the raw semantics of sockets on
-/// platforms as closely as possible. Almost all methods correspond to
+/// This type wraps a file descriptor (`c_int`) and mirrors the raw semantics
+/// of Linux sockets. Almost all methods correspond to
 /// precisely one libc or OS API call which is essentially just a "Rustic
 /// translation" of what's below.
 ///
@@ -103,12 +100,9 @@ impl Socket {
 
     /// Creates a new socket and sets common flags.
     ///
-    /// This function corresponds to `socket(2)` on Unix and `WSASocketW` on
-    /// Windows.
+    /// This function corresponds to `socket(2)`.
     ///
-    /// On Unix-like systems, the close-on-exec flag is set on the new socket.
-    /// Additionally, on Apple platforms `SOCK_NOSIGPIPE` is set. On Windows,
-    /// the socket is made non-inheritable.
+    /// The close-on-exec flag is set on the new socket.
     ///
     /// [`Socket::new_raw`] can be used if you don't want these flags to be set.
     #[doc = man_links!(socket(2))]
@@ -119,8 +113,8 @@ impl Socket {
 
     /// Creates a new socket ready to be configured.
     ///
-    /// This function corresponds to `socket(2)` on Unix and `WSASocketW` on
-    /// Windows and simply creates a new socket, no other configuration is done.
+    /// This function corresponds to `socket(2)` and creates a socket without
+    /// additional configuration.
     pub fn new_raw(domain: Domain, ty: Type, protocol: Option<Protocol>) -> io::Result<Socket> {
         let protocol = protocol.map_or(0, |p| p.0);
         sys::socket(domain.0, ty.0, protocol).map(Socket::from_raw)
@@ -132,8 +126,8 @@ impl Socket {
     ///
     /// This function sets the same flags as in done for [`Socket::new`],
     /// [`Socket::pair_raw`] can be used if you don't want to set those flags.
-    #[doc = man_links!(unix: socketpair(2))]
-    #[cfg(all(feature = "all", unix))]
+    #[doc = man_links!(socketpair(2))]
+    #[cfg(feature = "all")]
     pub fn pair(
         domain: Domain,
         ty: Type,
@@ -149,7 +143,7 @@ impl Socket {
     /// Creates a pair of sockets which are connected to each other.
     ///
     /// This function corresponds to `socketpair(2)`.
-    #[cfg(all(feature = "all", unix))]
+    #[cfg(feature = "all")]
     pub fn pair_raw(
         domain: Domain,
         ty: Type,
@@ -162,8 +156,7 @@ impl Socket {
 
     /// Binds this socket to the specified address.
     ///
-    /// This function directly corresponds to the `bind(2)` function on Windows
-    /// and Unix.
+    /// This function directly corresponds to `bind(2)`.
     #[doc = man_links!(bind(2))]
     pub fn bind(&self, address: &SockAddr) -> io::Result<()> {
         sys::bind(self.as_raw(), address)
@@ -171,8 +164,7 @@ impl Socket {
 
     /// Initiate a connection on this socket to the specified address.
     ///
-    /// This function directly corresponds to the `connect(2)` function on
-    /// Windows and Unix.
+    /// This function directly corresponds to `connect(2)`.
     ///
     /// An error will be returned if `listen` or `connect` has already been
     /// called on this builder.
@@ -180,15 +172,7 @@ impl Socket {
     ///
     /// # Notes
     ///
-    /// When using a non-blocking connect (by setting the socket into
-    /// non-blocking mode before calling this function), socket option can't be
-    /// set *while connecting*. This will cause errors on Windows. Socket
-    /// options can be safely set before and after connecting the socket.
     ///
-    /// On Cygwin, a Unix domain socket connect blocks until the server accepts
-    /// it. If the behavior is not expected, try [`Socket::set_no_peercred`]
-    /// (Cygwin only).
-    #[allow(rustdoc::broken_intra_doc_links)] // Socket::set_no_peercred
     pub fn connect(&self, address: &SockAddr) -> io::Result<()> {
         sys::connect(self.as_raw(), address)
     }
@@ -199,9 +183,9 @@ impl Socket {
     ///
     /// Unlike many other methods on `Socket`, this does *not* correspond to a
     /// single C function. It sets the socket to nonblocking mode, connects via
-    /// connect(2), and then waits for the connection to complete with poll(2)
-    /// on Unix and select on Windows. When the connection is complete, the
-    /// socket is set back to blocking mode. On Unix, this will loop over
+    /// connect(2), and then waits for the connection to complete with poll(2).
+    /// When the connection is complete, the socket is set back to blocking
+    /// mode. This will loop over
     /// `EINTR` errors.
     ///
     /// # Warnings
@@ -220,7 +204,7 @@ impl Socket {
         match res {
             Ok(()) => return Ok(()),
             Err(ref e) if e.kind() == io::ErrorKind::WouldBlock => {}
-            #[cfg(any(unix, all(target_os = "wasi", not(target_env = "p1"))))]
+
             Err(ref e) if e.raw_os_error() == Some(libc::EINPROGRESS) => {}
             Err(e) => return Err(e),
         }
@@ -231,8 +215,7 @@ impl Socket {
     /// Mark a socket as ready to accept incoming connection requests using
     /// [`Socket::accept()`].
     ///
-    /// This function directly corresponds to the `listen(2)` function on
-    /// Windows and Unix.
+    /// This function directly corresponds to `listen(2)`.
     ///
     /// An error will be returned if `listen` or `connect` has already been
     /// called on this builder.
@@ -243,69 +226,25 @@ impl Socket {
 
     /// Accept a new incoming connection from this listener.
     ///
-    /// This function uses `accept4(2)` on platforms that support it and
-    /// `accept(2)` platforms that do not.
+    /// This function uses `accept4(2)`.
     ///
     /// This function sets the same flags as in done for [`Socket::new`],
     /// [`Socket::accept_raw`] can be used if you don't want to set those flags.
     #[doc = man_links!(accept(2))]
-    ///
-    /// # Notes
-    ///
-    /// On Cygwin, a Unix domain socket connect blocks until the server accepts
-    /// it. If the behavior is not expected, try [`Socket::set_no_peercred`]
-    /// (Cygwin only).
-    #[allow(rustdoc::broken_intra_doc_links)] // Socket::set_no_peercred
     pub fn accept(&self) -> io::Result<(Socket, SockAddr)> {
-        // Use `accept4` on platforms that support it.
-        #[cfg(any(
-            target_os = "android",
-            target_os = "dragonfly",
-            target_os = "freebsd",
-            target_os = "fuchsia",
-            target_os = "illumos",
-            target_os = "linux",
-            target_os = "netbsd",
-            target_os = "openbsd",
-            target_os = "cygwin",
-        ))]
-        return self._accept4(libc::SOCK_CLOEXEC);
-
-        // Fall back to `accept` on platforms that do not support `accept4`.
-        #[cfg(not(any(
-            target_os = "android",
-            target_os = "dragonfly",
-            target_os = "freebsd",
-            target_os = "fuchsia",
-            target_os = "illumos",
-            target_os = "linux",
-            target_os = "netbsd",
-            target_os = "openbsd",
-            target_os = "cygwin",
-        )))]
-        {
-            let (socket, addr) = self.accept_raw()?;
-            let socket = set_common_accept_flags(socket)?;
-            // `set_common_flags` does not disable inheritance on Windows because `Socket::new`
-            // unlike `accept` is able to create the socket with inheritance disabled.
-            #[cfg(windows)]
-            socket._set_no_inherit(true)?;
-            Ok((socket, addr))
-        }
+        self._accept4(libc::SOCK_CLOEXEC)
     }
 
     /// Accept a new incoming connection from this listener.
     ///
-    /// This function directly corresponds to the `accept(2)` function on
-    /// Windows and Unix.
+    /// This function directly corresponds to `accept(2)`.
     pub fn accept_raw(&self) -> io::Result<(Socket, SockAddr)> {
         sys::accept(self.as_raw()).map(|(inner, addr)| (Socket::from_raw(inner), addr))
     }
 
     /// Returns the socket address of the local half of this socket.
     ///
-    /// This function directly corresponds to the `getsockname(2)` function on
-    /// Windows and Unix.
+    /// This function directly corresponds to `getsockname(2)`.
     #[doc = man_links!(getsockname(2))]
     ///
     /// # Notes
@@ -320,8 +259,7 @@ impl Socket {
 
     /// Returns the socket address of the remote peer of this socket.
     ///
-    /// This function directly corresponds to the `getpeername(2)` function on
-    /// Windows and Unix.
+    /// This function directly corresponds to `getpeername(2)`.
     #[doc = man_links!(getpeername(2))]
     ///
     /// # Notes
@@ -346,13 +284,6 @@ impl Socket {
     /// On Unix this uses `F_DUPFD_CLOEXEC` and thus sets the `FD_CLOEXEC` on
     /// the returned socket.
     ///
-    /// On Windows this uses `WSA_FLAG_NO_HANDLE_INHERIT` setting inheriting to
-    /// false.
-    ///
-    /// On Windows this can **not** be used function cannot be used on a
-    /// QOS-enabled socket, see
-    /// <https://docs.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-wsaduplicatesocketw>.
-    #[cfg(not(target_os = "wasi"))]
     pub fn try_clone(&self) -> io::Result<Socket> {
         sys::try_clone(self.as_raw()).map(Socket::from_raw)
     }
@@ -364,11 +295,7 @@ impl Socket {
     /// On Unix this corresponds to calling `fcntl` returning the value of
     /// `O_NONBLOCK`.
     ///
-    /// On Windows it is not possible retrieve the nonblocking mode status.
-    #[cfg(all(
-        feature = "all",
-        any(unix, all(target_os = "wasi", not(target_env = "p1")))
-    ))]
+    #[cfg(feature = "all")]
     pub fn nonblocking(&self) -> io::Result<bool> {
         sys::nonblocking(self.as_raw())
     }
@@ -379,8 +306,6 @@ impl Socket {
     ///
     /// On Unix this corresponds to calling `fcntl` (un)setting `O_NONBLOCK`.
     ///
-    /// On Windows this corresponds to calling `ioctlsocket` (un)setting
-    /// `FIONBIO`.
     pub fn set_nonblocking(&self, nonblocking: bool) -> io::Result<()> {
         sys::set_nonblocking(self.as_raw(), nonblocking)
     }
@@ -426,8 +351,6 @@ impl Socket {
     ///
     /// [`recv`]: Socket::recv
     /// [`out_of_band_inline`]: Socket::out_of_band_inline
-    #[cfg_attr(target_os = "redox", allow(rustdoc::broken_intra_doc_links))]
-    #[cfg(not(target_os = "wasi"))]
     pub fn recv_out_of_band(&self, buf: &mut [MaybeUninit<u8>]) -> io::Result<usize> {
         self.recv_with_flags(buf, sys::MSG_OOB)
     }
@@ -470,7 +393,6 @@ impl Socket {
     /// Note that the [`io::Read::read_vectored`] implementation calls this
     /// function with `buf`s of type `&mut [IoSliceMut]`, allowing initialised
     /// buffers to be used without using `unsafe`.
-    #[cfg(not(any(target_os = "redox", target_os = "wasi")))]
     pub fn recv_vectored(
         &self,
         bufs: &mut [MaybeUninitSlice<'_>],
@@ -479,7 +401,7 @@ impl Socket {
     }
 
     /// Identical to [`recv_vectored`] but allows for specification of arbitrary
-    /// flags to the underlying `recvmsg`/`WSARecv` call.
+    /// flags to the underlying `recvmsg` call.
     ///
     /// [`recv_vectored`]: Socket::recv_vectored
     ///
@@ -489,7 +411,6 @@ impl Socket {
     /// as [`recv_vectored`].
     ///
     /// [`recv_vectored`]: Socket::recv_vectored
-    #[cfg(not(any(target_os = "redox", target_os = "wasi")))]
     pub fn recv_vectored_with_flags(
         &self,
         bufs: &mut [MaybeUninitSlice<'_>],
@@ -554,7 +475,6 @@ impl Socket {
     /// as [`recv_vectored`].
     ///
     /// [`recv_vectored`]: Socket::recv_vectored
-    #[cfg(not(any(target_os = "redox", target_os = "wasi")))]
     pub fn recv_from_vectored(
         &self,
         bufs: &mut [MaybeUninitSlice<'_>],
@@ -563,7 +483,7 @@ impl Socket {
     }
 
     /// Identical to [`recv_from_vectored`] but allows for specification of
-    /// arbitrary flags to the underlying `recvmsg`/`WSARecvFrom` call.
+    /// arbitrary flags to the underlying `recvmsg` call.
     ///
     /// [`recv_from_vectored`]: Socket::recv_from_vectored
     ///
@@ -573,7 +493,6 @@ impl Socket {
     /// as [`recv_vectored`].
     ///
     /// [`recv_vectored`]: Socket::recv_vectored
-    #[cfg(not(any(target_os = "redox", target_os = "wasi")))]
     pub fn recv_from_vectored_with_flags(
         &self,
         bufs: &mut [MaybeUninitSlice<'_>],
@@ -596,16 +515,9 @@ impl Socket {
     /// [`recv`].
     ///
     /// # Note: Datagram Sockets
-    /// For datagram sockets, the behavior of this method when `buf` is smaller than
-    /// the datagram at the head of the receive queue differs between Windows and
-    /// Unix-like platforms (Linux, macOS, BSDs, etc: colloquially termed "*nix").
-    ///
-    /// On *nix platforms, the datagram is truncated to the length of `buf`.
-    ///
-    /// On Windows, an error corresponding to `WSAEMSGSIZE` will be returned.
-    ///
-    /// For consistency between platforms, be sure to provide a sufficiently large buffer to avoid
-    /// truncation; the exact size required depends on the underlying protocol.
+    /// Datagrams larger than `buf` are truncated to the length of `buf`.
+    /// Provide a sufficiently large buffer to avoid truncation; the required
+    /// size depends on the underlying protocol.
     ///
     /// If you just want to know the sender of the data, try [`peek_sender`].
     ///
@@ -617,8 +529,7 @@ impl Socket {
 
     /// Retrieve the sender for the data at the head of the receive queue.
     ///
-    /// This is equivalent to calling [`peek_from`] with a zero-sized buffer,
-    /// but suppresses the `WSAEMSGSIZE` error on Windows.
+    /// This retrieves only the sender address without consuming the data.
     ///
     /// [`peek_from`]: Socket::peek_from
     pub fn peek_sender(&self) -> io::Result<SockAddr> {
@@ -627,12 +538,8 @@ impl Socket {
 
     /// Receive a message from a socket using a message structure.
     ///
-    /// This is not supported on Windows as calling `WSARecvMsg` (the `recvmsg`
-    /// equivalent) is not straight forward on Windows. See
-    /// <https://github.com/microsoft/Windows-classic-samples/blob/7cbd99ac1d2b4a0beffbaba29ea63d024ceff700/Samples/Win7Samples/netds/winsock/recvmsg/rmmc.cpp>
-    /// for an example (in C++).
     #[doc = man_links!(recvmsg(2))]
-    #[cfg(all(unix, not(target_os = "redox")))]
+
     pub fn recvmsg(&self, msg: &mut MsgHdrMut<'_, '_, '_>, flags: sys::c_int) -> io::Result<usize> {
         sys::recvmsg(self.as_raw(), msg, flags)
     }
@@ -657,17 +564,15 @@ impl Socket {
     }
 
     /// Send data to the connected peer. Returns the amount of bytes written.
-    #[cfg(not(any(target_os = "redox", target_os = "wasi")))]
     pub fn send_vectored(&self, bufs: &[IoSlice<'_>]) -> io::Result<usize> {
         self.send_vectored_with_flags(bufs, 0)
     }
 
     /// Identical to [`send_vectored`] but allows for specification of arbitrary
-    /// flags to the underlying `sendmsg`/`WSASend` call.
+    /// flags to the underlying `sendmsg` call.
     #[doc = man_links!(sendmsg(2))]
     ///
     /// [`send_vectored`]: Socket::send_vectored
-    #[cfg(not(any(target_os = "redox", target_os = "wasi")))]
     pub fn send_vectored_with_flags(
         &self,
         bufs: &[IoSlice<'_>],
@@ -683,8 +588,6 @@ impl Socket {
     ///
     /// [`send`]: Socket::send
     /// [`out_of_band_inline`]: Socket::out_of_band_inline
-    #[cfg_attr(target_os = "redox", allow(rustdoc::broken_intra_doc_links))]
-    #[cfg(not(target_os = "wasi"))]
     pub fn send_out_of_band(&self, buf: &[u8]) -> io::Result<usize> {
         self.send_with_flags(buf, sys::MSG_OOB)
     }
@@ -714,16 +617,15 @@ impl Socket {
     /// Send data to a peer listening on `addr`. Returns the amount of bytes
     /// written.
     #[doc = man_links!(sendmsg(2))]
-    #[cfg(not(any(target_os = "redox", target_os = "wasi")))]
+
     pub fn send_to_vectored(&self, bufs: &[IoSlice<'_>], addr: &SockAddr) -> io::Result<usize> {
         self.send_to_vectored_with_flags(bufs, addr, 0)
     }
 
     /// Identical to [`send_to_vectored`] but allows for specification of
-    /// arbitrary flags to the underlying `sendmsg`/`WSASendTo` call.
+    /// arbitrary flags to the underlying `sendmsg` call.
     ///
     /// [`send_to_vectored`]: Socket::send_to_vectored
-    #[cfg(not(any(target_os = "redox", target_os = "wasi")))]
     pub fn send_to_vectored_with_flags(
         &self,
         bufs: &[IoSlice<'_>],
@@ -735,7 +637,7 @@ impl Socket {
 
     /// Send a message on a socket using a message structure.
     #[doc = man_links!(sendmsg(2))]
-    #[cfg(not(any(target_os = "redox", target_os = "wasi")))]
+
     pub fn sendmsg(&self, msg: &MsgHdr<'_, '_, '_>, flags: sys::c_int) -> io::Result<usize> {
         sys::sendmsg(self.as_raw(), msg, flags)
     }
@@ -746,23 +648,8 @@ impl Socket {
 #[inline(always)]
 const fn set_common_type(ty: Type) -> Type {
     // On platforms that support it set `SOCK_CLOEXEC`.
-    #[cfg(any(
-        target_os = "android",
-        target_os = "dragonfly",
-        target_os = "freebsd",
-        target_os = "fuchsia",
-        target_os = "hurd",
-        target_os = "illumos",
-        target_os = "linux",
-        target_os = "netbsd",
-        target_os = "openbsd",
-        target_os = "cygwin",
-    ))]
-    let ty = ty._cloexec();
 
-    // On windows set `NO_HANDLE_INHERIT`.
-    #[cfg(windows)]
-    let ty = ty._no_inherit();
+    let ty = ty._cloexec();
 
     ty
 }
@@ -772,74 +659,6 @@ const fn set_common_type(ty: Type) -> Type {
 /// Sockets created via `accept` should use `set_common_accept_flags` instead.
 fn set_common_flags(socket: Socket) -> io::Result<Socket> {
     // On platforms that don't have `SOCK_CLOEXEC` use `FD_CLOEXEC`.
-    #[cfg(all(
-        unix,
-        not(any(
-            target_os = "android",
-            target_os = "dragonfly",
-            target_os = "freebsd",
-            target_os = "fuchsia",
-            target_os = "hurd",
-            target_os = "illumos",
-            target_os = "linux",
-            target_os = "netbsd",
-            target_os = "openbsd",
-            target_os = "espidf",
-            target_os = "vita",
-            target_os = "cygwin",
-        ))
-    ))]
-    socket._set_cloexec(true)?;
-
-    // On Apple platforms set `NOSIGPIPE`.
-    #[cfg(any(
-        target_os = "ios",
-        target_os = "visionos",
-        target_os = "macos",
-        target_os = "tvos",
-        target_os = "watchos",
-    ))]
-    socket._set_nosigpipe(true)?;
-
-    Ok(socket)
-}
-
-/// Set `FD_CLOEXEC` on the `socket` for platforms that need it.
-///
-/// Unlike `set_common_flags` we don't set `NOSIGPIPE` as that is inherited from
-/// the listener. Furthermore, attempts to set it on a unix socket domain
-/// results in an error.
-#[cfg(not(any(
-    target_os = "android",
-    target_os = "dragonfly",
-    target_os = "freebsd",
-    target_os = "fuchsia",
-    target_os = "illumos",
-    target_os = "linux",
-    target_os = "netbsd",
-    target_os = "openbsd",
-    target_os = "cygwin",
-)))]
-fn set_common_accept_flags(socket: Socket) -> io::Result<Socket> {
-    // On platforms that don't have `SOCK_CLOEXEC` use `FD_CLOEXEC`.
-    #[cfg(all(
-        unix,
-        not(any(
-            target_os = "android",
-            target_os = "dragonfly",
-            target_os = "freebsd",
-            target_os = "fuchsia",
-            target_os = "hurd",
-            target_os = "illumos",
-            target_os = "linux",
-            target_os = "netbsd",
-            target_os = "openbsd",
-            target_os = "espidf",
-            target_os = "vita",
-            target_os = "cygwin",
-        ))
-    ))]
-    socket._set_cloexec(true)?;
 
     Ok(socket)
 }
@@ -848,14 +667,6 @@ fn set_common_accept_flags(socket: Socket) -> io::Result<Socket> {
 ///
 /// `Index(0)` and `Address(Ipv4Addr::UNSPECIFIED)` are equivalent and indicate
 /// that an appropriate interface should be selected by the system.
-#[cfg(not(any(
-    target_os = "haiku",
-    target_os = "illumos",
-    target_os = "netbsd",
-    target_os = "redox",
-    target_os = "solaris",
-    target_os = "wasi",
-)))]
 #[derive(Debug, Copy, Clone)]
 pub enum InterfaceIndexOrAddress {
     /// An interface index.
@@ -868,7 +679,6 @@ pub enum InterfaceIndexOrAddress {
 ///
 /// Additional documentation can be found in documentation of the OS.
 /// * Linux: <https://man7.org/linux/man-pages/man7/socket.7.html>
-/// * Windows: <https://docs.microsoft.com/en-us/windows/win32/winsock/sol-socket-socket-options>
 impl Socket {
     /// Get the value of the `SO_BROADCAST` option for this socket.
     ///
@@ -961,7 +771,6 @@ impl Socket {
     /// On most OSs the duration only has a precision of seconds and will be
     /// silently truncated.
     ///
-    /// On Apple platforms (e.g. macOS, iOS, etc) this uses `SO_LINGER_SEC`.
     pub fn set_linger(&self, linger: Option<Duration>) -> io::Result<()> {
         let linger = into_linger(linger);
         unsafe { setsockopt(self.as_raw(), sys::SOL_SOCKET, sys::SO_LINGER, linger) }
@@ -972,7 +781,6 @@ impl Socket {
     /// For more information about this option, see [`set_out_of_band_inline`].
     ///
     /// [`set_out_of_band_inline`]: Socket::set_out_of_band_inline
-    #[cfg(not(any(target_os = "redox", target_os = "wasi")))]
     pub fn out_of_band_inline(&self) -> io::Result<bool> {
         unsafe {
             getsockopt::<c_int>(self.as_raw(), sys::SOL_SOCKET, sys::SO_OOBINLINE)
@@ -986,7 +794,6 @@ impl Socket {
     /// receive data stream. Otherwise, out-of-band data is passed only when the
     /// `MSG_OOB` flag is set during receiving. As per RFC6093, TCP sockets
     /// using the Urgent mechanism are encouraged to set this flag.
-    #[cfg(not(any(target_os = "redox", target_os = "wasi")))]
     pub fn set_out_of_band_inline(&self, oob_inline: bool) -> io::Result<()> {
         unsafe {
             setsockopt(
@@ -1003,7 +810,6 @@ impl Socket {
     /// For more information about this option, see [`set_passcred`].
     ///
     /// [`set_passcred`]: Socket::set_passcred
-    #[cfg(any(target_os = "linux", target_os = "cygwin"))]
     pub fn passcred(&self) -> io::Result<bool> {
         unsafe {
             getsockopt::<c_int>(self.as_raw(), sys::SOL_SOCKET, sys::SO_PASSCRED)
@@ -1015,7 +821,6 @@ impl Socket {
     ///
     /// If this option is enabled, enables the receiving of the `SCM_CREDENTIALS`
     /// control messages.
-    #[cfg(any(target_os = "linux", target_os = "cygwin"))]
     pub fn set_passcred(&self, passcred: bool) -> io::Result<()> {
         unsafe {
             setsockopt(
@@ -1032,10 +837,7 @@ impl Socket {
     /// For more information about this option, see [`set_priority`].
     ///
     /// [`set_priority`]: Socket::set_priority
-    #[cfg(all(
-        feature = "all",
-        any(target_os = "linux", target_os = "android", target_os = "fuchsia")
-    ))]
+    #[cfg(feature = "all")]
     pub fn priority(&self) -> io::Result<u32> {
         unsafe {
             getsockopt::<c_int>(self.as_raw(), sys::SOL_SOCKET, sys::SO_PRIORITY)
@@ -1047,10 +849,7 @@ impl Socket {
     ///
     /// Packets with a higher priority may be processed earlier depending on the selected device
     /// queueing discipline.
-    #[cfg(all(
-        feature = "all",
-        any(target_os = "linux", target_os = "android", target_os = "fuchsia")
-    ))]
+    #[cfg(feature = "all")]
     pub fn set_priority(&self, priority: u32) -> io::Result<()> {
         unsafe {
             setsockopt(
@@ -1202,17 +1001,13 @@ const fn into_linger(duration: Option<Duration>) -> sys::linger {
 ///
 /// Additional documentation can be found in documentation of the OS.
 /// * Linux: <https://man7.org/linux/man-pages/man7/ip.7.html>
-/// * Windows: <https://docs.microsoft.com/en-us/windows/win32/winsock/ipproto-ip-socket-options>
 impl Socket {
     /// Get the value of the `IP_HDRINCL` option on this socket.
     ///
     /// For more information about this option, see [`set_header_included_v4`].
     ///
     /// [`set_header_included_v4`]: Socket::set_header_included_v4
-    #[cfg(all(
-        feature = "all",
-        not(any(target_os = "redox", target_os = "espidf", target_os = "wasi"))
-    ))]
+    #[cfg(feature = "all")]
     pub fn header_included_v4(&self) -> io::Result<bool> {
         unsafe {
             getsockopt::<c_int>(self.as_raw(), sys::IPPROTO_IP, sys::IP_HDRINCL)
@@ -1231,14 +1026,7 @@ impl Socket {
     /// [raw(7)]: https://man7.org/linux/man-pages/man7/raw.7.html
     /// [`IP_TTL`]: Socket::set_ttl_v4
     /// [`IP_TOS`]: Socket::set_tos_v4
-    #[cfg_attr(
-        any(target_os = "fuchsia", target_os = "illumos", target_os = "solaris"),
-        allow(rustdoc::broken_intra_doc_links)
-    )]
-    #[cfg(all(
-        feature = "all",
-        not(any(target_os = "redox", target_os = "espidf", target_os = "wasi"))
-    ))]
+    #[cfg(feature = "all")]
     pub fn set_header_included_v4(&self, included: bool) -> io::Result<()> {
         unsafe {
             setsockopt(
@@ -1255,7 +1043,7 @@ impl Socket {
     /// For more information about this option, see [`set_ip_transparent_v4`].
     ///
     /// [`set_ip_transparent_v4`]: Socket::set_ip_transparent_v4
-    #[cfg(all(feature = "all", any(target_os = "linux", target_os = "android")))]
+    #[cfg(feature = "all")]
     pub fn ip_transparent_v4(&self) -> io::Result<bool> {
         unsafe {
             getsockopt::<c_int>(self.as_raw(), sys::IPPROTO_IP, libc::IP_TRANSPARENT)
@@ -1278,7 +1066,7 @@ impl Socket {
     ///
     /// TProxy redirection with the iptables TPROXY target also
     /// requires that this option be set on the redirected socket.
-    #[cfg(all(feature = "all", any(target_os = "linux", target_os = "android")))]
+    #[cfg(feature = "all")]
     pub fn set_ip_transparent_v4(&self, transparent: bool) -> io::Result<()> {
         unsafe {
             setsockopt(
@@ -1331,20 +1119,6 @@ impl Socket {
     /// The address must be a valid multicast address, and `interface` specifies
     /// the local interface with which the system should join the multicast
     /// group. See [`InterfaceIndexOrAddress`].
-    #[cfg(not(any(
-        target_os = "aix",
-        target_os = "haiku",
-        target_os = "illumos",
-        target_os = "netbsd",
-        target_os = "openbsd",
-        target_os = "redox",
-        target_os = "solaris",
-        target_os = "nto",
-        target_os = "espidf",
-        target_os = "vita",
-        target_os = "cygwin",
-        target_os = "wasi",
-    )))]
     pub fn join_multicast_v4_n(
         &self,
         multiaddr: &Ipv4Addr,
@@ -1366,20 +1140,6 @@ impl Socket {
     /// For more information about this option, see [`join_multicast_v4_n`].
     ///
     /// [`join_multicast_v4_n`]: Socket::join_multicast_v4_n
-    #[cfg(not(any(
-        target_os = "aix",
-        target_os = "haiku",
-        target_os = "illumos",
-        target_os = "netbsd",
-        target_os = "openbsd",
-        target_os = "redox",
-        target_os = "solaris",
-        target_os = "nto",
-        target_os = "espidf",
-        target_os = "vita",
-        target_os = "cygwin",
-        target_os = "wasi",
-    )))]
     pub fn leave_multicast_v4_n(
         &self,
         multiaddr: &Ipv4Addr,
@@ -1403,19 +1163,6 @@ impl Socket {
     /// and `interface` is the address of the local interface with which the system should join the
     /// multicast group. If it's [`Ipv4Addr::UNSPECIFIED`] (`INADDR_ANY`) then
     /// an appropriate interface is chosen by the system.
-    #[cfg(not(any(
-        target_os = "dragonfly",
-        target_os = "haiku",
-        target_os = "hurd",
-        target_os = "netbsd",
-        target_os = "openbsd",
-        target_os = "redox",
-        target_os = "fuchsia",
-        target_os = "nto",
-        target_os = "espidf",
-        target_os = "vita",
-        target_os = "wasi",
-    )))]
     pub fn join_ssm_v4(
         &self,
         source: &Ipv4Addr,
@@ -1442,19 +1189,6 @@ impl Socket {
     /// For more information about this option, see [`join_ssm_v4`].
     ///
     /// [`join_ssm_v4`]: Socket::join_ssm_v4
-    #[cfg(not(any(
-        target_os = "dragonfly",
-        target_os = "haiku",
-        target_os = "hurd",
-        target_os = "netbsd",
-        target_os = "openbsd",
-        target_os = "redox",
-        target_os = "fuchsia",
-        target_os = "nto",
-        target_os = "espidf",
-        target_os = "vita",
-        target_os = "wasi",
-    )))]
     pub fn leave_ssm_v4(
         &self,
         source: &Ipv4Addr,
@@ -1481,7 +1215,7 @@ impl Socket {
     /// For more information about this option, see [`set_multicast_all_v4`].
     ///
     /// [`set_multicast_all_v4`]: Socket::set_multicast_all_v4
-    #[cfg(all(feature = "all", target_os = "linux"))]
+    #[cfg(feature = "all")]
     pub fn multicast_all_v4(&self) -> io::Result<bool> {
         unsafe {
             getsockopt::<c_int>(self.as_raw(), sys::IPPROTO_IP, libc::IP_MULTICAST_ALL)
@@ -1499,7 +1233,7 @@ impl Socket {
     /// messages only from the groups that have been explicitly
     /// joined (for example via the `IP_ADD_MEMBERSHIP` option) on
     /// this particular socket.
-    #[cfg(all(feature = "all", target_os = "linux"))]
+    #[cfg(feature = "all")]
     pub fn set_multicast_all_v4(&self, all: bool) -> io::Result<()> {
         unsafe {
             setsockopt(
@@ -1516,7 +1250,6 @@ impl Socket {
     /// For more information about this option, see [`set_multicast_if_v4`].
     ///
     /// [`set_multicast_if_v4`]: Socket::set_multicast_if_v4
-    #[cfg(not(target_os = "wasi"))]
     pub fn multicast_if_v4(&self) -> io::Result<Ipv4Addr> {
         unsafe {
             getsockopt(self.as_raw(), sys::IPPROTO_IP, sys::IP_MULTICAST_IF).map(sys::from_in_addr)
@@ -1526,7 +1259,6 @@ impl Socket {
     /// Set the value of the `IP_MULTICAST_IF` option for this socket.
     ///
     /// Specifies the interface to use for routing multicast packets.
-    #[cfg(not(target_os = "wasi"))]
     pub fn set_multicast_if_v4(&self, interface: &Ipv4Addr) -> io::Result<()> {
         let interface = sys::to_in_addr(interface);
         unsafe {
@@ -1620,16 +1352,6 @@ impl Socket {
     /// This value sets the type-of-service field that is used in every packet
     /// sent from this socket.
     ///
-    /// NOTE: <https://docs.microsoft.com/en-us/windows/win32/winsock/ipproto-ip-socket-options>
-    /// documents that not all versions of windows support `IP_TOS`.
-    #[cfg(not(any(
-        target_os = "fuchsia",
-        target_os = "redox",
-        target_os = "solaris",
-        target_os = "illumos",
-        target_os = "haiku",
-        target_os = "wasi",
-    )))]
     pub fn set_tos_v4(&self, tos: u32) -> io::Result<()> {
         unsafe { setsockopt(self.as_raw(), sys::IPPROTO_IP, sys::IP_TOS, tos as c_int) }
     }
@@ -1638,18 +1360,8 @@ impl Socket {
     ///
     /// For more information about this option, see [`set_tos_v4`].
     ///
-    /// NOTE: <https://docs.microsoft.com/en-us/windows/win32/winsock/ipproto-ip-socket-options>
-    /// documents that not all versions of windows support `IP_TOS`.
     ///
     /// [`set_tos_v4`]: Socket::set_tos_v4
-    #[cfg(not(any(
-        target_os = "fuchsia",
-        target_os = "redox",
-        target_os = "solaris",
-        target_os = "illumos",
-        target_os = "haiku",
-        target_os = "wasi",
-    )))]
     pub fn tos_v4(&self) -> io::Result<u32> {
         unsafe {
             getsockopt::<c_int>(self.as_raw(), sys::IPPROTO_IP, sys::IP_TOS).map(|tos| tos as u32)
@@ -1661,23 +1373,6 @@ impl Socket {
     /// If enabled, the `IP_TOS` ancillary message is passed with
     /// incoming packets. It contains a byte which specifies the
     /// Type of Service/Precedence field of the packet header.
-    #[cfg(not(any(
-        target_os = "aix",
-        target_os = "dragonfly",
-        target_os = "fuchsia",
-        target_os = "hurd",
-        target_os = "illumos",
-        target_os = "netbsd",
-        target_os = "openbsd",
-        target_os = "redox",
-        target_os = "solaris",
-        target_os = "haiku",
-        target_os = "nto",
-        target_os = "espidf",
-        target_os = "vita",
-        target_os = "cygwin",
-        target_os = "wasi",
-    )))]
     pub fn set_recv_tos_v4(&self, recv_tos: bool) -> io::Result<()> {
         unsafe {
             setsockopt(
@@ -1694,23 +1389,6 @@ impl Socket {
     /// For more information about this option, see [`set_recv_tos_v4`].
     ///
     /// [`set_recv_tos_v4`]: Socket::set_recv_tos_v4
-    #[cfg(not(any(
-        target_os = "aix",
-        target_os = "dragonfly",
-        target_os = "fuchsia",
-        target_os = "hurd",
-        target_os = "illumos",
-        target_os = "netbsd",
-        target_os = "openbsd",
-        target_os = "redox",
-        target_os = "solaris",
-        target_os = "haiku",
-        target_os = "nto",
-        target_os = "espidf",
-        target_os = "vita",
-        target_os = "cygwin",
-        target_os = "wasi",
-    )))]
     pub fn recv_tos_v4(&self) -> io::Result<bool> {
         unsafe {
             getsockopt::<c_int>(self.as_raw(), sys::IPPROTO_IP, sys::IP_RECVTOS)
@@ -1719,15 +1397,7 @@ impl Socket {
     }
 
     /// Get the value for the `SO_ORIGINAL_DST` option on this socket.
-    #[cfg(all(
-        feature = "all",
-        any(
-            target_os = "android",
-            target_os = "fuchsia",
-            target_os = "linux",
-            target_os = "windows",
-        )
-    ))]
+    #[cfg(feature = "all")]
     pub fn original_dst_v4(&self) -> io::Result<SockAddr> {
         sys::original_dst_v4(self.as_raw())
     }
@@ -1737,25 +1407,13 @@ impl Socket {
 ///
 /// Additional documentation can be found in documentation of the OS.
 /// * Linux: <https://man7.org/linux/man-pages/man7/ipv6.7.html>
-/// * Windows: <https://docs.microsoft.com/en-us/windows/win32/winsock/ipproto-ipv6-socket-options>
 impl Socket {
     /// Get the value of the `IP_HDRINCL` option on this socket.
     ///
     /// For more information about this option, see [`set_header_included_v6`].
     ///
     /// [`set_header_included_v6`]: Socket::set_header_included_v6
-    #[cfg(all(
-        feature = "all",
-        not(any(
-            target_os = "redox",
-            target_os = "espidf",
-            target_os = "openbsd",
-            target_os = "freebsd",
-            target_os = "dragonfly",
-            target_os = "netbsd",
-            target_os = "wasi",
-        ))
-    ))]
+    #[cfg(feature = "all")]
     pub fn header_included_v6(&self) -> io::Result<bool> {
         unsafe {
             getsockopt::<c_int>(self.as_raw(), sys::IPPROTO_IPV6, sys::IP_HDRINCL)
@@ -1771,31 +1429,15 @@ impl Socket {
     ///
     /// [`SOCK_RAW`]: Type::RAW
     /// [raw(7)]: https://man7.org/linux/man-pages/man7/raw.7.html
-    #[cfg_attr(
-        any(target_os = "fuchsia", target_os = "illumos", target_os = "solaris"),
-        allow(rustdoc::broken_intra_doc_links)
-    )]
-    #[cfg(all(
-        feature = "all",
-        not(any(
-            target_os = "redox",
-            target_os = "espidf",
-            target_os = "openbsd",
-            target_os = "freebsd",
-            target_os = "dragonfly",
-            target_os = "netbsd",
-            target_os = "wasi",
-        ))
-    ))]
+    #[cfg(feature = "all")]
     pub fn set_header_included_v6(&self, included: bool) -> io::Result<()> {
         unsafe {
             setsockopt(
                 self.as_raw(),
                 sys::IPPROTO_IPV6,
-                #[cfg(target_os = "linux")]
+
                 sys::IPV6_HDRINCL,
-                #[cfg(not(target_os = "linux"))]
-                sys::IP_HDRINCL,
+
                 included as c_int,
             )
         }
@@ -1806,7 +1448,7 @@ impl Socket {
     /// For more information about this option, see [`set_ip_transparent_v6`].
     ///
     /// [`set_ip_transparent_v6`]: Socket::set_ip_transparent_v6
-    #[cfg(all(feature = "all", any(target_os = "linux", target_os = "android")))]
+    #[cfg(feature = "all")]
     pub fn ip_transparent_v6(&self) -> io::Result<bool> {
         unsafe {
             getsockopt::<c_int>(self.as_raw(), sys::IPPROTO_IPV6, libc::IPV6_TRANSPARENT)
@@ -1829,7 +1471,7 @@ impl Socket {
     ///
     /// TProxy redirection with the iptables TPROXY target also
     /// requires that this option be set on the redirected socket.
-    #[cfg(all(feature = "all", any(target_os = "linux", target_os = "android")))]
+    #[cfg(feature = "all")]
     pub fn set_ip_transparent_v6(&self, transparent: bool) -> io::Result<()> {
         unsafe {
             setsockopt(
@@ -1848,7 +1490,6 @@ impl Socket {
     /// This function specifies a new multicast group for this socket to join.
     /// The address must be a valid multicast address, and `interface` is the
     /// index of the interface to join/leave (or 0 to indicate any interface).
-    #[cfg(not(target_os = "nto"))]
     pub fn join_multicast_v6(&self, multiaddr: &Ipv6Addr, interface: u32) -> io::Result<()> {
         let mreq = sys::Ipv6Mreq {
             ipv6mr_multiaddr: sys::to_in6_addr(multiaddr),
@@ -1872,7 +1513,6 @@ impl Socket {
     /// For more information about this option, see [`join_multicast_v6`].
     ///
     /// [`join_multicast_v6`]: Socket::join_multicast_v6
-    #[cfg(not(target_os = "nto"))]
     pub fn leave_multicast_v6(&self, multiaddr: &Ipv6Addr, interface: u32) -> io::Result<()> {
         let mreq = sys::Ipv6Mreq {
             ipv6mr_multiaddr: sys::to_in6_addr(multiaddr),
@@ -1894,7 +1534,6 @@ impl Socket {
     /// For more information about this option, see [`set_multicast_hops_v6`].
     ///
     /// [`set_multicast_hops_v6`]: Socket::set_multicast_hops_v6
-    #[cfg(not(target_os = "wasi"))]
     pub fn multicast_hops_v6(&self) -> io::Result<u32> {
         unsafe {
             getsockopt::<c_int>(self.as_raw(), sys::IPPROTO_IPV6, sys::IPV6_MULTICAST_HOPS)
@@ -1907,7 +1546,6 @@ impl Socket {
     /// Indicates the number of "routers" multicast packets will transit for
     /// this socket. The default value is 1 which means that multicast packets
     /// don't leave the local network unless explicitly requested.
-    #[cfg(not(target_os = "wasi"))]
     pub fn set_multicast_hops_v6(&self, hops: u32) -> io::Result<()> {
         unsafe {
             setsockopt(
@@ -1924,7 +1562,7 @@ impl Socket {
     /// For more information about this option, see [`set_multicast_all_v6`].
     ///
     /// [`set_multicast_all_v6`]: Socket::set_multicast_all_v6
-    #[cfg(all(feature = "all", target_os = "linux"))]
+    #[cfg(feature = "all")]
     pub fn multicast_all_v6(&self) -> io::Result<bool> {
         unsafe {
             getsockopt::<c_int>(self.as_raw(), sys::IPPROTO_IPV6, libc::IPV6_MULTICAST_ALL)
@@ -1942,7 +1580,7 @@ impl Socket {
     /// messages only from the groups that have been explicitly
     /// joined (for example via the `IPV6_ADD_MEMBERSHIP` option) on
     /// this particular socket.
-    #[cfg(all(feature = "all", target_os = "linux"))]
+    #[cfg(feature = "all")]
     pub fn set_multicast_all_v6(&self, all: bool) -> io::Result<()> {
         unsafe {
             setsockopt(
@@ -1959,7 +1597,6 @@ impl Socket {
     /// For more information about this option, see [`set_multicast_if_v6`].
     ///
     /// [`set_multicast_if_v6`]: Socket::set_multicast_if_v6
-    #[cfg(not(target_os = "wasi"))]
     pub fn multicast_if_v6(&self) -> io::Result<u32> {
         unsafe {
             getsockopt::<c_int>(self.as_raw(), sys::IPPROTO_IPV6, sys::IPV6_MULTICAST_IF)
@@ -1972,7 +1609,6 @@ impl Socket {
     /// Specifies the interface to use for routing multicast packets. Unlike
     /// ipv4, this is generally required in ipv6 contexts where network routing
     /// prefixes may overlap.
-    #[cfg(not(target_os = "wasi"))]
     pub fn set_multicast_if_v6(&self, interface: u32) -> io::Result<()> {
         unsafe {
             setsockopt(
@@ -2071,20 +1707,6 @@ impl Socket {
     /// For more information about this option, see [`set_recv_tclass_v6`].
     ///
     /// [`set_recv_tclass_v6`]: Socket::set_recv_tclass_v6
-    #[cfg(not(any(
-        target_os = "dragonfly",
-        target_os = "fuchsia",
-        target_os = "illumos",
-        target_os = "netbsd",
-        target_os = "openbsd",
-        target_os = "redox",
-        target_os = "solaris",
-        target_os = "haiku",
-        target_os = "hurd",
-        target_os = "espidf",
-        target_os = "vita",
-        target_os = "wasi",
-    )))]
     pub fn recv_tclass_v6(&self) -> io::Result<bool> {
         unsafe {
             getsockopt::<c_int>(self.as_raw(), sys::IPPROTO_IPV6, sys::IPV6_RECVTCLASS)
@@ -2097,20 +1719,6 @@ impl Socket {
     /// If enabled, the `IPV6_TCLASS` ancillary message is passed with incoming
     /// packets. It contains a byte which specifies the traffic class field of
     /// the packet header.
-    #[cfg(not(any(
-        target_os = "dragonfly",
-        target_os = "fuchsia",
-        target_os = "illumos",
-        target_os = "netbsd",
-        target_os = "openbsd",
-        target_os = "redox",
-        target_os = "solaris",
-        target_os = "haiku",
-        target_os = "hurd",
-        target_os = "espidf",
-        target_os = "vita",
-        target_os = "wasi",
-    )))]
     pub fn set_recv_tclass_v6(&self, recv_tclass: bool) -> io::Result<()> {
         unsafe {
             setsockopt(
@@ -2127,25 +1735,7 @@ impl Socket {
     /// For more information about this option, see [`set_recv_hoplimit_v6`].
     ///
     /// [`set_recv_hoplimit_v6`]: Socket::set_recv_hoplimit_v6
-    #[cfg(all(
-        feature = "all",
-        not(any(
-            windows,
-            target_os = "dragonfly",
-            target_os = "fuchsia",
-            target_os = "illumos",
-            target_os = "netbsd",
-            target_os = "openbsd",
-            target_os = "redox",
-            target_os = "solaris",
-            target_os = "haiku",
-            target_os = "hurd",
-            target_os = "espidf",
-            target_os = "vita",
-            target_os = "cygwin",
-            target_os = "wasi",
-        ))
-    ))]
+    #[cfg(feature = "all")]
     pub fn recv_hoplimit_v6(&self) -> io::Result<bool> {
         unsafe {
             getsockopt::<c_int>(self.as_raw(), sys::IPPROTO_IPV6, sys::IPV6_RECVHOPLIMIT)
@@ -2157,25 +1747,7 @@ impl Socket {
     /// The received hop limit is returned as ancillary data by recvmsg()
     /// only if the application has enabled the IPV6_RECVHOPLIMIT socket
     /// option:
-    #[cfg(all(
-        feature = "all",
-        not(any(
-            windows,
-            target_os = "dragonfly",
-            target_os = "fuchsia",
-            target_os = "illumos",
-            target_os = "netbsd",
-            target_os = "openbsd",
-            target_os = "redox",
-            target_os = "solaris",
-            target_os = "haiku",
-            target_os = "hurd",
-            target_os = "espidf",
-            target_os = "vita",
-            target_os = "cygwin",
-            target_os = "wasi",
-        ))
-    ))]
+    #[cfg(feature = "all")]
     pub fn set_recv_hoplimit_v6(&self, recv_hoplimit: bool) -> io::Result<()> {
         unsafe {
             setsockopt(
@@ -2188,10 +1760,7 @@ impl Socket {
     }
 
     /// Get the value for the `IP6T_SO_ORIGINAL_DST` option on this socket.
-    #[cfg(all(
-        feature = "all",
-        any(target_os = "android", target_os = "linux", target_os = "windows")
-    ))]
+    #[cfg(feature = "all")]
     pub fn original_dst_v6(&self) -> io::Result<SockAddr> {
         sys::original_dst_v6(self.as_raw())
     }
@@ -2201,21 +1770,10 @@ impl Socket {
 ///
 /// Additional documentation can be found in documentation of the OS.
 /// * Linux: <https://man7.org/linux/man-pages/man7/tcp.7.html>
-/// * Windows: <https://docs.microsoft.com/en-us/windows/win32/winsock/ipproto-tcp-socket-options>
 impl Socket {
     /// Get the value of the `TCP_KEEPIDLE` option on this socket.
     ///
-    /// This returns the value of `TCP_KEEPALIVE` on macOS and iOS and `TCP_KEEPIDLE` on all other
-    /// supported Unix operating systems.
-    #[cfg(all(
-        feature = "all",
-        not(any(
-            windows,
-            target_os = "haiku",
-            target_os = "openbsd",
-            target_os = "vita"
-        ))
-    ))]
+    #[cfg(feature = "all")]
     pub fn tcp_keepalive_time(&self) -> io::Result<Duration> {
         sys::tcp_keepalive_time(self.as_raw())
     }
@@ -2225,25 +1783,7 @@ impl Socket {
     /// For more information about this option, see [`set_tcp_keepalive`].
     ///
     /// [`set_tcp_keepalive`]: Socket::set_tcp_keepalive
-    #[cfg(all(
-        feature = "all",
-        any(
-            target_os = "android",
-            target_os = "dragonfly",
-            target_os = "freebsd",
-            target_os = "fuchsia",
-            target_os = "illumos",
-            target_os = "ios",
-            target_os = "visionos",
-            target_os = "linux",
-            target_os = "macos",
-            target_os = "netbsd",
-            target_os = "tvos",
-            target_os = "watchos",
-            target_os = "cygwin",
-            all(target_os = "wasi", not(target_env = "p1")),
-        )
-    ))]
+    #[cfg(feature = "all")]
     pub fn tcp_keepalive_interval(&self) -> io::Result<Duration> {
         unsafe {
             getsockopt::<c_int>(self.as_raw(), sys::IPPROTO_TCP, sys::TCP_KEEPINTVL)
@@ -2256,26 +1796,7 @@ impl Socket {
     /// For more information about this option, see [`set_tcp_keepalive`].
     ///
     /// [`set_tcp_keepalive`]: Socket::set_tcp_keepalive
-    #[cfg(all(
-        feature = "all",
-        any(
-            target_os = "android",
-            target_os = "dragonfly",
-            target_os = "freebsd",
-            target_os = "fuchsia",
-            target_os = "illumos",
-            target_os = "ios",
-            target_os = "visionos",
-            target_os = "linux",
-            target_os = "macos",
-            target_os = "netbsd",
-            target_os = "tvos",
-            target_os = "watchos",
-            target_os = "cygwin",
-            target_os = "windows",
-            all(target_os = "wasi", not(target_env = "p1")),
-        )
-    ))]
+    #[cfg(feature = "all")]
     pub fn tcp_keepalive_retries(&self) -> io::Result<u32> {
         unsafe {
             getsockopt::<c_int>(self.as_raw(), sys::IPPROTO_TCP, sys::TCP_KEEPCNT)
@@ -2296,11 +1817,6 @@ impl Socket {
     ///
     /// * This will enable `SO_KEEPALIVE` on this socket, if it is not already
     ///   enabled.
-    /// * On some platforms, such as Windows, any keepalive parameters *not*
-    ///   configured by the `TcpKeepalive` struct passed to this function may be
-    ///   overwritten with their default values. Therefore, this function should
-    ///   either only be called once per socket, or the same parameters should
-    ///   be passed every time it is called.
     ///
     /// # Examples
     ///
@@ -2355,14 +1871,6 @@ impl Socket {
             )
         }
     }
-
-    /// On Windows this invokes the `SIO_TCP_SET_ACK_FREQUENCY` IOCTL which
-    /// configures the number of TCP segments that must be received before
-    /// the delayed ACK timer is ignored.
-    #[cfg(all(feature = "all", windows))]
-    pub fn set_tcp_ack_frequency(&self, frequency: u8) -> io::Result<()> {
-        sys::set_tcp_ack_frequency(self.as_raw(), frequency)
-    }
 }
 
 impl Read for Socket {
@@ -2373,10 +1881,9 @@ impl Read for Socket {
         self.recv(buf)
     }
 
-    #[cfg(not(any(target_os = "redox", target_os = "wasi")))]
     fn read_vectored(&mut self, bufs: &mut [IoSliceMut<'_>]) -> io::Result<usize> {
         // Safety: both `IoSliceMut` and `MaybeUninitSlice` promise to have the
-        // same layout, that of `iovec`/`WSABUF`. Furthermore, `recv_vectored`
+        // same layout, that of `iovec`. Furthermore, `recv_vectored`
         // promises to not write uninitialised bytes to the `bufs` and pass it
         // directly to the `recvmsg` system call, so this is safe.
         let bufs = unsafe { &mut *(bufs as *mut [IoSliceMut<'_>] as *mut [MaybeUninitSlice<'_>]) };
@@ -2391,7 +1898,6 @@ impl<'a> Read for &'a Socket {
         self.recv(buf)
     }
 
-    #[cfg(not(any(target_os = "redox", target_os = "wasi")))]
     fn read_vectored(&mut self, bufs: &mut [IoSliceMut<'_>]) -> io::Result<usize> {
         // Safety: see other `Read::read` impl.
         let bufs = unsafe { &mut *(bufs as *mut [IoSliceMut<'_>] as *mut [MaybeUninitSlice<'_>]) };
@@ -2404,7 +1910,6 @@ impl Write for Socket {
         self.send(buf)
     }
 
-    #[cfg(not(any(target_os = "redox", target_os = "wasi")))]
     fn write_vectored(&mut self, bufs: &[IoSlice<'_>]) -> io::Result<usize> {
         self.send_vectored(bufs)
     }
@@ -2419,7 +1924,6 @@ impl<'a> Write for &'a Socket {
         self.send(buf)
     }
 
-    #[cfg(not(any(target_os = "redox", target_os = "wasi")))]
     fn write_vectored(&mut self, bufs: &[IoSlice<'_>]) -> io::Result<usize> {
         self.send_vectored(bufs)
     }

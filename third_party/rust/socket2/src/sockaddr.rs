@@ -1,14 +1,10 @@
 use std::hash::Hash;
 use std::mem::{self, size_of};
 use std::net::{SocketAddr, SocketAddrV4, SocketAddrV6};
-#[cfg(not(target_os = "wasi"))]
+
 use std::path::Path;
 use std::{fmt, io, ptr};
 
-#[cfg(windows)]
-use windows_sys::Win32::Networking::WinSock::SOCKADDR_IN6_0;
-
-#[cfg(not(target_os = "wasi"))]
 use crate::sys::AF_UNIX;
 use crate::sys::{c_int, sockaddr_in, sockaddr_in6, sockaddr_storage, AF_INET, AF_INET6};
 use crate::Domain;
@@ -25,9 +21,6 @@ pub type sa_family_t = crate::sys::sa_family_t;
 ///
 /// This type is intended to be used with with direct calls to the `getsockname` syscall. See the
 /// documentation of [`SockAddr::new`] for examples.
-///
-/// This crate defines its own `sockaddr_storage` type to avoid semver concerns with upgrading
-/// `windows-sys`.
 #[repr(transparent)]
 pub struct SockAddrStorage {
     storage: sockaddr_storage,
@@ -215,7 +208,6 @@ impl SockAddr {
     /// Constructs a `SockAddr` with the family `AF_UNIX` and the provided path.
     ///
     /// Returns an error if the path is longer than `SUN_LEN`.
-    #[cfg(not(target_os = "wasi"))]
     pub fn unix<P>(path: P) -> io::Result<SockAddr>
     where
         P: AsRef<Path>,
@@ -273,7 +265,6 @@ impl SockAddr {
 
     /// Returns true if this address is of a unix socket (for local interprocess communication),
     /// i.e. it is from the `AF_UNIX` family, false otherwise.
-    #[cfg(not(target_os = "wasi"))]
     pub fn is_unix(&self) -> bool {
         self.storage.ss_family == AF_UNIX as sa_family_t
     }
@@ -298,12 +289,8 @@ impl SockAddr {
                 ip,
                 port,
                 addr.sin6_flowinfo,
-                #[cfg(any(unix, all(target_os = "wasi", not(target_env = "p1"))))]
+
                 addr.sin6_scope_id,
-                #[cfg(windows)]
-                unsafe {
-                    addr.Anonymous.sin6_scope_id
-                },
             )))
         } else {
             None
@@ -355,30 +342,11 @@ impl From<SocketAddrV4> for SockAddr {
             storage.sin_family = AF_INET as sa_family_t;
             storage.sin_port = addr.port().to_be();
             storage.sin_addr = crate::sys::to_in_addr(addr.ip());
-            #[cfg(not(target_os = "wasi"))]
-            {
-                storage.sin_zero = Default::default();
-            }
+
+            storage.sin_zero = Default::default();
             mem::size_of::<sockaddr_in>() as socklen_t
         };
-        #[cfg(any(
-            target_os = "dragonfly",
-            target_os = "freebsd",
-            target_os = "haiku",
-            target_os = "hermit",
-            target_os = "ios",
-            target_os = "visionos",
-            target_os = "macos",
-            target_os = "netbsd",
-            target_os = "nto",
-            target_os = "openbsd",
-            target_os = "tvos",
-            target_os = "vxworks",
-            target_os = "watchos",
-        ))]
-        {
-            storage.ss_len = len as u8;
-        }
+
         SockAddr { storage, len }
     }
 }
@@ -393,36 +361,12 @@ impl From<SocketAddrV6> for SockAddr {
             storage.sin6_port = addr.port().to_be();
             storage.sin6_addr = crate::sys::to_in6_addr(addr.ip());
             storage.sin6_flowinfo = addr.flowinfo();
-            #[cfg(any(unix, all(target_os = "wasi", not(target_env = "p1"))))]
-            {
-                storage.sin6_scope_id = addr.scope_id();
-            }
-            #[cfg(windows)]
-            {
-                storage.Anonymous = SOCKADDR_IN6_0 {
-                    sin6_scope_id: addr.scope_id(),
-                };
-            }
+
+            storage.sin6_scope_id = addr.scope_id();
+
             mem::size_of::<sockaddr_in6>() as socklen_t
         };
-        #[cfg(any(
-            target_os = "dragonfly",
-            target_os = "freebsd",
-            target_os = "haiku",
-            target_os = "hermit",
-            target_os = "ios",
-            target_os = "visionos",
-            target_os = "macos",
-            target_os = "netbsd",
-            target_os = "nto",
-            target_os = "openbsd",
-            target_os = "tvos",
-            target_os = "vxworks",
-            target_os = "watchos",
-        ))]
-        {
-            storage.ss_len = len as u8;
-        }
+
         SockAddr { storage, len }
     }
 }
@@ -430,22 +374,7 @@ impl From<SocketAddrV6> for SockAddr {
 impl fmt::Debug for SockAddr {
     fn fmt(&self, fmt: &mut fmt::Formatter<'_>) -> fmt::Result {
         let mut f = fmt.debug_struct("SockAddr");
-        #[cfg(any(
-            target_os = "dragonfly",
-            target_os = "freebsd",
-            target_os = "haiku",
-            target_os = "hermit",
-            target_os = "ios",
-            target_os = "visionos",
-            target_os = "macos",
-            target_os = "netbsd",
-            target_os = "nto",
-            target_os = "openbsd",
-            target_os = "tvos",
-            target_os = "vxworks",
-            target_os = "watchos",
-        ))]
-        f.field("ss_len", &self.storage.ss_len);
+
         f.field("ss_family", &self.storage.ss_family)
             .field("len", &self.len)
             .finish()
@@ -477,7 +406,7 @@ mod tests {
         let addr = SockAddr::from(std);
         assert!(addr.is_ipv4());
         assert!(!addr.is_ipv6());
-        #[cfg(not(target_os = "wasi"))]
+
         assert!(!addr.is_unix());
         assert_eq!(addr.family(), AF_INET as sa_family_t);
         assert_eq!(addr.domain(), Domain::IPV4);
@@ -492,7 +421,7 @@ mod tests {
         assert_eq!(addr.as_socket(), Some(SocketAddr::V4(std)));
         assert_eq!(addr.as_socket_ipv4(), Some(std));
         assert!(addr.as_socket_ipv6().is_none());
-        #[cfg(all(unix, not(target_os = "wasi")))]
+
         {
             assert!(addr.as_pathname().is_none());
             assert!(addr.as_abstract_namespace().is_none());
@@ -506,7 +435,7 @@ mod tests {
         let addr = SockAddr::from(std);
         assert!(addr.is_ipv6());
         assert!(!addr.is_ipv4());
-        #[cfg(not(target_os = "wasi"))]
+
         assert!(!addr.is_unix());
         assert_eq!(addr.family(), AF_INET6 as sa_family_t);
         assert_eq!(addr.domain(), Domain::IPV6);
@@ -521,7 +450,7 @@ mod tests {
         assert_eq!(addr.as_socket(), Some(SocketAddr::V6(std)));
         assert!(addr.as_socket_ipv4().is_none());
         assert_eq!(addr.as_socket_ipv6(), Some(std));
-        #[cfg(all(unix, not(target_os = "wasi")))]
+
         {
             assert!(addr.as_pathname().is_none());
             assert!(addr.as_abstract_namespace().is_none());

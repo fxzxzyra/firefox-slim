@@ -2,10 +2,8 @@ use std::fmt;
 use std::marker::PhantomData;
 use std::mem::ManuallyDrop;
 use std::ops::Deref;
-#[cfg(any(unix, all(target_os = "wasi", not(target_env = "p1"))))]
+
 use std::os::fd::{AsFd, AsRawFd, FromRawFd};
-#[cfg(windows)]
-use std::os::windows::io::{AsRawSocket, AsSocket, FromRawSocket};
 
 use crate::Socket;
 
@@ -16,12 +14,10 @@ use crate::Socket;
 /// be configured using all the additional methods found in the [`Socket`] API.
 ///
 /// `SockRef` can be created from any socket type that implements [`AsFd`]
-/// (Unix) or [`AsSocket`] (Windows) using the [`From`] implementation.
+/// using the [`From`] implementation.
 ///
 /// [`TcpStream`]: std::net::TcpStream
-// Don't use intra-doc links because they won't build on every platform.
 /// [`AsFd`]: https://doc.rust-lang.org/stable/std/os/fd/trait.AsFd.html
-/// [`AsSocket`]: https://doc.rust-lang.org/stable/std/os/windows/io/trait.AsSocket.html
 ///
 /// # Examples
 ///
@@ -76,8 +72,6 @@ impl<'s> Deref for SockRef<'s> {
     }
 }
 
-/// On Windows, a corresponding `From<&impl AsSocket>` implementation exists.
-#[cfg(any(unix, all(target_os = "wasi", not(target_env = "p1"))))]
 impl<'s, S> From<&'s S> for SockRef<'s>
 where
     S: AsFd,
@@ -88,23 +82,6 @@ where
         assert!(fd >= 0);
         SockRef {
             socket: ManuallyDrop::new(unsafe { Socket::from_raw_fd(fd) }),
-            _lifetime: PhantomData,
-        }
-    }
-}
-
-/// On Unix, a corresponding `From<&impl AsFd>` implementation exists.
-#[cfg(windows)]
-impl<'s, S> From<&'s S> for SockRef<'s>
-where
-    S: AsSocket,
-{
-    /// See the `From<&impl AsFd>` implementation.
-    fn from(socket: &'s S) -> Self {
-        let socket = socket.as_socket().as_raw_socket();
-        assert!(socket != windows_sys::Win32::Networking::WinSock::INVALID_SOCKET as _);
-        SockRef {
-            socket: ManuallyDrop::new(unsafe { Socket::from_raw_socket(socket) }),
             _lifetime: PhantomData,
         }
     }
