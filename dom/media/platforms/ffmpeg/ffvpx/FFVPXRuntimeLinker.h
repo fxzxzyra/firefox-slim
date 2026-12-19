@@ -5,9 +5,9 @@
 #ifndef FFVPXRuntimeLinker_h_
 #define FFVPXRuntimeLinker_h_
 
+#include "FFmpegFFTFuncs.h"
 #include "PlatformDecoderModule.h"
 #include "PlatformEncoderModule.h"
-#include "FFmpegLibWrapper.h"
 #include "mozilla/StaticMutex.h"
 #include "mozilla/ThreadSafety.h"
 

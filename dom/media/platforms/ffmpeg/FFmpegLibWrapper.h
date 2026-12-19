@@ -21,11 +21,6 @@
 #include "mozilla/DefineEnum.h"
 #include "mozilla/Preferences.h"
 
-struct FFmpegFFTFuncs {
-  decltype(av_tx_init)* init;
-  decltype(av_tx_uninit)* uninit;
-};
-
 struct AVCodec;
 struct AVCodecContext;
 struct AVCodecDescriptor;

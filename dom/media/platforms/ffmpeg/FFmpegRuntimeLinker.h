@@ -5,7 +5,7 @@
 #ifndef FFmpegRuntimeLinker_h_
 #define FFmpegRuntimeLinker_h_
 
-#include "FFmpegLibWrapper.h"
+#include "FFmpegFFTFuncs.h"
 #include "PlatformDecoderModule.h"
 #include "PlatformEncoderModule.h"
 #include "mozilla/StaticMutex.h"

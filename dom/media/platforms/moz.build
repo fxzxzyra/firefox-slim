@@ -9,6 +9,7 @@ EXPORTS += [
     "agnostic/VPXDecoder.h",
     "AllocationPolicy.h",
     "EncoderConfig.h",
+    "ffmpeg/FFmpegFFTFuncs.h",
     "MediaCodecsSupport.h",
     "MediaTelemetryConstants.h",
     "PDMFactory.h",
