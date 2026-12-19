@@ -43,8 +43,6 @@ class CompositorManagerParent final : public PCompositorManagerParent {
   static already_AddRefed<CompositorBridgeParent>
   CreateSameProcessWidgetCompositorBridge(CSSToLayoutDeviceScale aScale,
                                           const CompositorOptions& aOptions,
-                                          bool aUseExternalSurfaceSize,
-                                          const gfx::IntSize& aSurfaceSize,
                                           uint64_t aInnerWindowId);
 
   static void WaitForSharedSurface(const wr::ExternalImageId& aId);

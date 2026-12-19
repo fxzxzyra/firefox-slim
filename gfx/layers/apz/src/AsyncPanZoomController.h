@@ -29,7 +29,6 @@
 #include "mozilla/StaticPrefs_apz.h"
 #include "mozilla/UniquePtr.h"
 #include "mozilla/gfx/Matrix.h"
-#include "mozilla/layers/CompositorScrollUpdate.h"
 #include "mozilla/layers/GeckoContentController.h"
 #include "mozilla/layers/RepaintRequest.h"
 #include "mozilla/layers/SampleTime.h"
@@ -609,23 +608,6 @@ class AsyncPanZoomController {
   const FrameMetrics& Metrics() const;
   FrameMetrics& Metrics();
 
-  class AutoRecordCompositorScrollUpdate;
-  /**
-   * Get the CompositorScrollUpdates to be sent to consumers for the current
-   * composite.
-   */
-  nsTArray<CompositorScrollUpdate> GetCompositorScrollUpdates();
-
- private:
-  // Compositor scroll updates since the last time
-  // SampleCompositedAsyncTransform() was called.
-  // Access to this field should be protected by mRecursiveMutex.
-  nsTArray<CompositorScrollUpdate> mUpdatesSinceLastSample;
-
-  CompositorScrollUpdate::Metrics GetCurrentMetricsForCompositorScrollUpdate(
-      const RecursiveMutexAutoLock& aProofOfApzcLock) const;
-
- public:
   wr::MinimapData GetMinimapData() const;
 
   // Returns the cached current frame time.

@@ -24,18 +24,6 @@ extern crate wr_malloc_size_of;
 #[macro_use]
 extern crate log;
 
-#[cfg(target_os = "windows")]
-extern crate dwrote;
-#[cfg(target_os = "windows")]
-extern crate winapi;
-
-#[cfg(any(target_os = "macos", target_os = "ios"))]
-extern crate core_foundation;
-#[cfg(any(target_os = "macos", target_os = "ios"))]
-extern crate core_graphics;
-#[cfg(any(target_os = "macos", target_os = "ios"))]
-extern crate foreign_types;
-
 mod program_cache;
 
 #[allow(non_snake_case)]

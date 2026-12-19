@@ -21,7 +21,6 @@
 #include "mozilla/gfx/Rect.h"       // for Rect, IntRect
 #include "mozilla/gfx/Triangle.h"   // for Triangle
 #include "mozilla/gfx/Types.h"      // for Float, SurfaceFormat, etc
-#include "mozilla/ipc/FileDescriptor.h"
 #include "mozilla/layers/Compositor.h"  // for SurfaceInitMode, Compositor, etc
 #include "mozilla/layers/CompositorTypes.h"  // for MaskType::MaskType::NumMaskTypes, etc
 #include "mozilla/layers/LayersTypes.h"
@@ -106,9 +105,7 @@ class CompositorOGL final : public Compositor {
   RefPtr<ShaderProgramOGLsHolder> mProgramsHolder;
 
  public:
-  explicit CompositorOGL(widget::CompositorWidget* aWidget,
-                         int aSurfaceWidth = -1, int aSurfaceHeight = -1,
-                         bool aUseExternalSurfaceSize = false);
+  explicit CompositorOGL(widget::CompositorWidget* aWidget);
 
  protected:
   virtual ~CompositorOGL();
@@ -213,8 +210,6 @@ class CompositorOGL final : public Compositor {
   void RegisterTextureSource(TextureSource* aTextureSource);
   void UnregisterTextureSource(TextureSource* aTextureSource);
 
-  ipc::FileDescriptor GetReleaseFence();
-
  private:
   template <typename Geometry>
   void DrawGeometry(const Geometry& aGeometry, const gfx::Rect& aRect,
@@ -224,8 +219,6 @@ class CompositorOGL final : public Compositor {
                     const gfx::Rect& aVisibleRect);
 
   void PrepareViewport(CompositingRenderTargetOGL* aRenderTarget);
-
-  void InsertFrameDoneSync();
 
   bool NeedToRecreateFullWindowRenderTarget() const;
 
@@ -276,18 +269,7 @@ class CompositorOGL final : public Compositor {
    */
   GLuint mTriangleVBO;
 
-  // Used to apply back-pressure in WaitForPreviousFrameDoneSync().
-  GLsync mPreviousFrameDoneSync;
-  GLsync mThisFrameDoneSync;
-
   bool mHasBGRA;
-
-  /**
-   * When rendering to some EGL surfaces (e.g. on Android), we rely on being
-   * told about size changes (via SetSurfaceSize) rather than pulling this
-   * information from the widget.
-   */
-  bool mUseExternalSurfaceSize;
 
   /**
    * Have we had DrawQuad calls since the last frame was rendered?
@@ -414,12 +396,6 @@ class CompositorOGL final : public Compositor {
   // Hold TextureSources which own device data that have to be deleted before
   // destroying this CompositorOGL.
   std::unordered_set<TextureSource*> mRegisteredTextureSources;
-
-  // FileDescriptor of release fence.
-  // Release fence is a fence that is used for waiting until usage/composite of
-  // AHardwareBuffer is ended. The fence is delivered to client side via
-  // ImageBridge. It is used only on android.
-  ipc::FileDescriptor mReleaseFenceFd;
 
   bool mDestroyed;
 

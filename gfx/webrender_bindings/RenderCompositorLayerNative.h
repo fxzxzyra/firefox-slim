@@ -5,13 +5,11 @@
 #ifndef MOZILLA_GFX_RENDERCOMPOSITOR_LAYER_NATIVE_H
 #define MOZILLA_GFX_RENDERCOMPOSITOR_LAYER_NATIVE_H
 
-#include <deque>
 #include <unordered_map>
 
 #include "GLTypes.h"
 #include "mozilla/HashFunctions.h"
 #include "mozilla/TimeStamp.h"
-#include "mozilla/layers/GpuFence.h"
 #include "mozilla/layers/ScreenshotGrabber.h"
 #include "mozilla/webrender/RenderCompositor.h"
 
@@ -90,8 +88,6 @@ class RenderCompositorLayerNative : public RenderCompositor {
       gl::GLContext* aGL = nullptr);
 
   virtual bool InitDefaultFramebuffer() = 0;
-  virtual void DoSwap() = 0;
-  virtual void DoFlush() {}
 
   void BindNativeLayer(wr::NativeSurfaceId aId);
   void UnbindNativeLayer();
@@ -129,7 +125,6 @@ class RenderCompositorLayerNative : public RenderCompositor {
   gfx::IntRect mVisibleBounds;
   std::unordered_map<wr::NativeSurfaceId, Surface, SurfaceIdHashFn> mSurfaces;
   TimeStamp mBeginFrameTimeStamp;
-  std::deque<RefPtr<layers::GpuFence>> mPendingGpuFences;
   // Used when platform does not support to take screenshot with multiple
   // layers. By GetWindowProperties(), it notifies WebRender layer manager to
   // use single layer for taking screenshot. By EnableAsyncScreenshot(), it
@@ -152,9 +147,8 @@ class RenderCompositorLayerNativeOGL : public RenderCompositorLayerNative {
   RenderCompositorLayerNativeOGL(
       const RefPtr<widget::CompositorWidget>& aWidget,
       RefPtr<gl::GLContext>&& aGL);
-  virtual ~RenderCompositorLayerNativeOGL();
 
-  bool WaitForGPU() override;
+  ~RenderCompositorLayerNativeOGL() override;
 
   gl::GLContext* gl() const override { return mGL; }
 
@@ -169,26 +163,11 @@ class RenderCompositorLayerNativeOGL : public RenderCompositorLayerNative {
                            wr::ExternalImageId aExternalImage) override;
 
  protected:
-  void InsertFrameDoneSync();
 
   bool InitDefaultFramebuffer() override;
-  void DoSwap() override;
-  void DoFlush() override;
 
   RefPtr<gl::GLContext> mGL;
 
-  struct BackPressureFences {
-    explicit BackPressureFences(
-        std::deque<RefPtr<layers::GpuFence>>&& aGpuFences)
-        : mGpuFences(std::move(aGpuFences)) {}
-
-    GLsync mSync = nullptr;
-    std::deque<RefPtr<layers::GpuFence>> mGpuFences;
-  };
-
-  // Used to apply back-pressure in WaitForGPU().
-  UniquePtr<BackPressureFences> mPreviousFrameDoneFences;
-  UniquePtr<BackPressureFences> mThisFrameDoneFences;
 };
 
 }  // namespace wr

@@ -213,7 +213,7 @@ class PersistentBufferProviderShared : public PersistentBufferProvider,
 
   static already_AddRefed<PersistentBufferProviderShared> Create(
       gfx::IntSize aSize, gfx::SurfaceFormat aFormat,
-      KnowsCompositor* aKnowsCompositor, bool aWillReadFrequently = false,
+      KnowsCompositor* aKnowsCompositor,
       const Maybe<uint64_t>& aWindowID = Nothing());
 
   bool IsShared() const override { return true; }
@@ -245,7 +245,6 @@ class PersistentBufferProviderShared : public PersistentBufferProvider,
   PersistentBufferProviderShared(gfx::IntSize aSize, gfx::SurfaceFormat aFormat,
                                  KnowsCompositor* aKnowsCompositor,
                                  RefPtr<TextureClient>& aTexture,
-                                 bool aWillReadFrequently,
                                  const Maybe<uint64_t>& aWindowID);
 
   ~PersistentBufferProviderShared();
@@ -269,14 +268,11 @@ class PersistentBufferProviderShared : public PersistentBufferProvider,
   Maybe<uint32_t> mBack;
   // Offset of the texture in mTextures that is presented to the compositor.
   Maybe<uint32_t> mFront;
-  // Whether to avoid acceleration.
-  bool mWillReadFrequently = false;
   // Owning window ID of the buffer provider.
   Maybe<uint64_t> mWindowID;
 
   RefPtr<gfx::DrawTarget> mDrawTarget;
   RefPtr<gfx::SourceSurface> mSnapshot;
-  size_t mMaxAllowedTextures = kMaxTexturesAllowed;
 };
 
 struct AutoReturnSnapshot final {

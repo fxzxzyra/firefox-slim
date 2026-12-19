@@ -53,7 +53,6 @@
 #include "mozilla/layers/LayersTypes.h"
 #include "mozilla/layers/OMTASampler.h"
 #include "mozilla/layers/RemoteContentController.h"
-#include "mozilla/layers/UiCompositorControllerParent.h"
 #include "mozilla/layers/WebRenderBridgeParent.h"
 #include "mozilla/media/MediaSystemResourceService.h"  // for MediaSystemResourceService
 #include "mozilla/mozalloc.h"                          // for operator new, etc
@@ -201,17 +200,13 @@ void CompositorBridgeParent::FinishShutdown() {
 CompositorBridgeParent::CompositorBridgeParent(
     CompositorManagerParent* aManager, uint32_t aNamespace,
     CSSToLayoutDeviceScale aScale, const TimeDuration& aVsyncRate,
-    const CompositorOptions& aOptions, bool aUseExternalSurfaceSize,
-    const gfx::IntSize& aSurfaceSize, uint64_t aInnerWindowId)
+    const CompositorOptions& aOptions, uint64_t aInnerWindowId)
     : CompositorBridgeParentBase(aManager, aNamespace),
       mWidget(nullptr),
       mScale(aScale),
       mVsyncRate(aVsyncRate),
       mPaused(false),
       mHaveCompositionRecorder(false),
-      mIsForcedFirstPaint(false),
-      mUseExternalSurfaceSize(aUseExternalSurfaceSize),
-      mEGLSurfaceSize(aSurfaceSize),
       mOptions(aOptions),
       mRootLayerTreeID{0},
       mInnerWindowId(aInnerWindowId),
@@ -294,12 +289,6 @@ CompositorBridgeParent::~CompositorBridgeParent() {
   // Check if WebRender/Compositor was shutdown.
   if (mWrBridge) {
     gfxCriticalNote << "CompositorBridgeParent destroyed without shutdown";
-  }
-}
-
-void CompositorBridgeParent::ForceIsFirstPaint() {
-  if (mWrBridge) {
-    mIsForcedFirstPaint = true;
   }
 }
 
@@ -540,19 +529,6 @@ bool CompositorBridgeParent::ResumeComposition() {
   mCompositorScheduler->ForceComposeToTarget(wr::RenderReasons::WIDGET, nullptr,
                                              nullptr);
   return true;
-}
-
-void CompositorBridgeParent::SetEGLSurfaceRect(int x, int y, int width,
-                                               int height) {
-  NS_ASSERTION(mUseExternalSurfaceSize,
-               "Compositor created without UseExternalSurfaceSize provided");
-  mEGLSurfaceSize.SizeTo(width, height);
-}
-
-bool CompositorBridgeParent::ResumeCompositionAndResize(int x, int y, int width,
-                                                        int height) {
-  SetEGLSurfaceRect(x, y, width, height);
-  return ResumeComposition();
 }
 
 void CompositorBridgeParent::ScheduleComposition(wr::RenderReasons aReasons) {
@@ -1253,9 +1229,7 @@ void CompositorBridgeParent::EnsureWebRenderBridgeParentInitialized() {
   txn.SetRootPipeline(mWrBridge->PipelineId());
   api->SendTransaction(txn);
 
-  bool useCompositorWnd = false;
-  mAsyncImageManager =
-      new AsyncImagePipelineManager(api->Clone(), useCompositorWnd);
+  mAsyncImageManager = new AsyncImagePipelineManager(api->Clone());
   RefPtr<AsyncImagePipelineManager> asyncMgr = mAsyncImageManager;
 
   {
@@ -1596,14 +1570,6 @@ void CompositorBridgeParent::NotifyDidRender(const VsyncId& aCompositeStartId,
 
   MOZ_RELEASE_ASSERT(mWrBridge->IsRootWebRenderBridgeParent());
 
-  RefPtr<UiCompositorControllerParent> uiController =
-      UiCompositorControllerParent::GetFromRootLayerTreeId(mRootLayerTreeID);
-
-  if (uiController && mIsForcedFirstPaint) {
-    uiController->NotifyFirstPaint();
-    mIsForcedFirstPaint = false;
-  }
-
   nsTArray<CompositionPayload> payload =
       mWrBridge->TakePendingScrollPayload(aCompositeStartId);
   if (!payload.IsEmpty()) {
@@ -1699,12 +1665,9 @@ void CompositorBridgeParent::NotifyPipelineRendered(
   nsTArray<FrameStats> stats;
   nsTArray<TransactionId> transactions;
 
-  RefPtr<UiCompositorControllerParent> uiController =
-      UiCompositorControllerParent::GetFromRootLayerTreeId(mRootLayerTreeID);
-
   wrBridge->FlushTransactionIdsForEpoch(
       aEpoch, aCompositeStartId, aCompositeStart, aRenderStart, aCompositeEnd,
-      uiController, aStats, stats, transactions);
+      aStats, stats, transactions);
   if (transactions.IsEmpty()) {
     MOZ_RELEASE_ASSERT(stats.IsEmpty());
     return;

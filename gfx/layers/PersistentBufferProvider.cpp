@@ -10,7 +10,6 @@
 #include "mozilla/gfx/CanvasManagerChild.h"
 #include "mozilla/gfx/DrawTargetWebgl.h"
 #include "mozilla/gfx/Logging.h"
-#include "mozilla/gfx/gfxVars.h"
 #include "mozilla/layers/KnowsCompositor.h"
 #include "mozilla/layers/RemoteTextureMap.h"
 #include "mozilla/layers/TextureClient.h"
@@ -99,17 +98,13 @@ PersistentBufferProviderBasic::Create(gfx::IntSize aSize,
 
 static already_AddRefed<TextureClient> CreateTexture(
     KnowsCompositor* aKnowsCompositor, gfx::SurfaceFormat aFormat,
-    gfx::IntSize aSize, bool aWillReadFrequently = false,
-    bool aUseRemoteTexture = false) {
+    gfx::IntSize aSize, bool aUseRemoteTexture = false) {
   TextureAllocationFlags flags = ALLOC_DEFAULT;
-  if (aWillReadFrequently) {
-    flags = TextureAllocationFlags(flags | ALLOC_DO_NOT_ACCELERATE);
-  }
   if (aUseRemoteTexture) {
     flags = TextureAllocationFlags(flags | ALLOC_FORCE_REMOTE);
   }
   RefPtr<TextureClient> tc = TextureClient::CreateForDrawing(
-      aKnowsCompositor, aFormat, aSize, BackendSelector::Canvas,
+      aKnowsCompositor, aFormat, aSize,
       TextureFlags::DEFAULT | TextureFlags::NON_BLOCKING_READ_LOCK, flags);
   return tc.forget();
 }
@@ -129,7 +124,7 @@ PersistentBufferProviderAccelerated::Create(gfx::IntSize aSize,
   }
 
   RefPtr<TextureClient> texture = CreateTexture(
-      aKnowsCompositor, aFormat, aSize, false, /* aUseRemoteTexture */ true);
+      aKnowsCompositor, aFormat, aSize, /* aUseRemoteTexture */ true);
   if (!texture) {
     return nullptr;
   }
@@ -258,7 +253,6 @@ already_AddRefed<PersistentBufferProviderShared>
 PersistentBufferProviderShared::Create(gfx::IntSize aSize,
                                        gfx::SurfaceFormat aFormat,
                                        KnowsCompositor* aKnowsCompositor,
-                                       bool aWillReadFrequently,
                                        const Maybe<uint64_t>& aWindowID) {
   if (!aKnowsCompositor || !aKnowsCompositor->GetTextureForwarder() ||
       !aKnowsCompositor->GetTextureForwarder()->IPCOpen()) {
@@ -270,36 +264,29 @@ PersistentBufferProviderShared::Create(gfx::IntSize aSize,
   }
 
   RefPtr<TextureClient> texture =
-      CreateTexture(aKnowsCompositor, aFormat, aSize, aWillReadFrequently);
+      CreateTexture(aKnowsCompositor, aFormat, aSize);
   if (!texture) {
     return nullptr;
   }
 
   RefPtr<PersistentBufferProviderShared> provider =
       new PersistentBufferProviderShared(aSize, aFormat, aKnowsCompositor,
-                                         texture, aWillReadFrequently,
-                                         aWindowID);
+                                         texture, aWindowID);
   return provider.forget();
 }
 
 PersistentBufferProviderShared::PersistentBufferProviderShared(
     gfx::IntSize aSize, gfx::SurfaceFormat aFormat,
     KnowsCompositor* aKnowsCompositor, RefPtr<TextureClient>& aTexture,
-    bool aWillReadFrequently, const Maybe<uint64_t>& aWindowID)
+    const Maybe<uint64_t>& aWindowID)
     : mSize(aSize),
       mFormat(aFormat),
       mKnowsCompositor(aKnowsCompositor),
       mFront(Nothing()),
-      mWillReadFrequently(aWillReadFrequently),
       mWindowID(aWindowID) {
   MOZ_ASSERT(aKnowsCompositor);
   if (mTextures.append(aTexture)) {
     mBack = Some<uint32_t>(0);
-  }
-
-  // XXX KnowsCompositor could be used for mMaxAllowedTextures
-  if (gfxVars::UseWebRenderTripleBufferingWin()) {
-    ++mMaxAllowedTextures;
   }
 
   MOZ_COUNT_CTOR(PersistentBufferProviderShared);
@@ -358,7 +345,7 @@ bool PersistentBufferProviderShared::SetKnowsCompositor(
       aOutLostFrontTexture = true;
     } else if (prevTexture && prevTexture->IsValid()) {
       RefPtr<TextureClient> newTexture =
-          CreateTexture(aKnowsCompositor, mFormat, mSize, mWillReadFrequently);
+          CreateTexture(aKnowsCompositor, mFormat, mSize);
 
       MOZ_ASSERT(newTexture);
       if (!newTexture) {
@@ -461,7 +448,7 @@ PersistentBufferProviderShared::BorrowDrawTarget(
 
   if (!tex) {
     // We have to allocate a new texture.
-    if (mTextures.length() >= mMaxAllowedTextures) {
+    if (mTextures.length() >= kMaxTexturesAllowed) {
       // We should never need to buffer that many textures, something's wrong.
       // In theory we throttle the main thread when the compositor can't keep
       // up, so we shoud never get in a situation where we sent 4 textures to
@@ -493,7 +480,7 @@ PersistentBufferProviderShared::BorrowDrawTarget(
     }
 
     RefPtr<TextureClient> newTexture =
-        CreateTexture(mKnowsCompositor, mFormat, mSize, mWillReadFrequently);
+        CreateTexture(mKnowsCompositor, mFormat, mSize);
 
     MOZ_ASSERT(newTexture);
     if (newTexture) {
@@ -526,8 +513,7 @@ PersistentBufferProviderShared::BorrowDrawTarget(
         // We are about to read lock a texture that is in use by the compositor
         // and has synchronization. To prevent possible future contention we
         // switch to using a permanent back buffer.
-        mPermanentBackBuffer = CreateTexture(mKnowsCompositor, mFormat, mSize,
-                                             mWillReadFrequently);
+        mPermanentBackBuffer = CreateTexture(mKnowsCompositor, mFormat, mSize);
         if (!mPermanentBackBuffer) {
           return nullptr;
         }
@@ -665,8 +651,7 @@ PersistentBufferProviderShared::BorrowSnapshot(gfx::DrawTarget* aTarget) {
     // We are about to read lock a texture that is in use by the compositor and
     // has synchronization. To prevent possible future contention we switch to
     // using a permanent back buffer.
-    mPermanentBackBuffer =
-        CreateTexture(mKnowsCompositor, mFormat, mSize, mWillReadFrequently);
+    mPermanentBackBuffer = CreateTexture(mKnowsCompositor, mFormat, mSize);
     if (!mPermanentBackBuffer ||
         !mPermanentBackBuffer->Lock(OpenMode::OPEN_READ_WRITE)) {
       return nullptr;

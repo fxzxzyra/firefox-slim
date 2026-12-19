@@ -38,24 +38,11 @@ namespace layers {
 
 UniquePtr<TextureData> CanvasTranslator::CreateTextureData(
     const gfx::IntSize& aSize, gfx::SurfaceFormat aFormat, bool aClear) {
-  TextureData* textureData = nullptr;
-  TextureAllocationFlags allocFlags =
-      aClear ? ALLOC_CLEAR_BUFFER : ALLOC_DEFAULT;
-  switch (mTextureType) {
-    case TextureType::Unknown:
-      textureData = BufferTextureData::Create(
-          aSize, aFormat, gfx::ColorSpace2::SRGB, gfx::TransferFunction::SRGB,
-          gfx::BackendType::SKIA, LayersBackend::LAYERS_WR,
-          TextureFlags::DEALLOCATE_CLIENT | TextureFlags::REMOTE_TEXTURE,
-          allocFlags, nullptr);
-      break;
-    default:
-      textureData = TextureData::Create(mTextureType, aFormat, aSize,
-                                        allocFlags, mBackendType);
-      break;
-  }
-
-  return WrapUnique(textureData);
+  return WrapUnique(BufferTextureData::Create(
+      aSize, aFormat, gfx::ColorSpace2::SRGB, gfx::TransferFunction::SRGB,
+      gfx::BackendType::SKIA, LayersBackend::LAYERS_WR,
+      TextureFlags::DEALLOCATE_CLIENT | TextureFlags::REMOTE_TEXTURE,
+      aClear ? ALLOC_CLEAR_BUFFER : ALLOC_DEFAULT, nullptr));
 }
 
 CanvasTranslator::CanvasTranslator(
@@ -118,8 +105,7 @@ void CanvasTranslator::Shutdown() {
 }
 
 mozilla::ipc::IPCResult CanvasTranslator::RecvInitTranslator(
-    TextureType aTextureType, TextureType aWebglTextureType,
-    gfx::BackendType aBackendType, ipc::MutableSharedMemoryHandle&& aReadHandle,
+    TextureType aWebglTextureType, ipc::MutableSharedMemoryHandle&& aReadHandle,
     nsTArray<ipc::ReadOnlySharedMemoryHandle>&& aBufferHandles,
     CrossProcessSemaphoreHandle&& aReaderSem,
     CrossProcessSemaphoreHandle&& aWriterSem) {
@@ -127,9 +113,7 @@ mozilla::ipc::IPCResult CanvasTranslator::RecvInitTranslator(
     return IPC_FAIL(this, "RecvInitTranslator called twice.");
   }
 
-  mTextureType = aTextureType;
   mWebglTextureType = aWebglTextureType;
-  mBackendType = aBackendType;
   mOtherPid = OtherPid();
 
   mHeaderShmem = aReadHandle.Map();
@@ -1451,15 +1435,8 @@ void CanvasTranslator::EnsureRemoteTextureOwner(RemoteTextureOwnerId aOwnerId) {
 UniquePtr<TextureData> CanvasTranslator::CreateOrRecycleTextureData(
     const gfx::IntSize& aSize, gfx::SurfaceFormat aFormat) {
   if (mRemoteTextureOwner) {
-    if (mTextureType == TextureType::Unknown) {
-      return mRemoteTextureOwner->CreateOrRecycleBufferTextureData(aSize,
-                                                                   aFormat);
-    }
-    if (UniquePtr<TextureData> data =
-            mRemoteTextureOwner->GetRecycledTextureData(aSize, aFormat,
-                                                        mTextureType)) {
-      return data;
-    }
+    return mRemoteTextureOwner->CreateOrRecycleBufferTextureData(aSize,
+                                                                 aFormat);
   }
   return CreateTextureData(aSize, aFormat, false);
 }

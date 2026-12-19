@@ -27,29 +27,8 @@ use std::os::raw::c_void;
 use std::ptr;
 use std::sync::Arc;
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
-use core_foundation::string::CFString;
-#[cfg(any(target_os = "macos", target_os = "ios"))]
-use core_graphics::font::CGFont;
-#[cfg(any(target_os = "macos", target_os = "ios"))]
-use foreign_types::ForeignType;
-
-#[cfg(target_os = "windows")]
-use std::ffi::CStr;
-#[cfg(target_os = "windows")]
-use std::ffi::OsStr;
-#[cfg(target_os = "windows")]
-use std::iter::FromIterator;
-#[cfg(target_os = "windows")]
-use std::os::raw::c_char;
-#[cfg(target_os = "windows")]
-use std::path::PathBuf;
-#[cfg(target_os = "windows")]
-use winapi::um::errhandlingapi::GetLastError;
-
-#[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "windows")))]
 use std::ffi::CString;
-#[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "windows")))]
+
 use std::os::unix::ffi::OsStrExt;
 
 /// Local print-debugging utility
@@ -579,19 +558,6 @@ impl AsyncBlobImageRasterizer for Moz2dBlobRasterizer {
     }
 }
 
-// a cross platform wrapper that creates an autorelease pool
-// on macOS
-fn autoreleasepool<T, F: FnOnce() -> T>(f: F) -> T {
-    #[cfg(target_os = "macos")]
-    {
-        objc::rc::autoreleasepool(f)
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        f()
-    }
-}
-
 fn rasterize_blob(mut job: Job) -> (BlobImageRequest, BlobImageResult) {
     gecko_profiler_label!(Graphics, Rasterization);
     let descriptor = job.descriptor;
@@ -604,34 +570,32 @@ fn rasterize_blob(mut job: Job) -> (BlobImageRequest, BlobImageResult) {
 
     let request = job.request;
 
-    let result = autoreleasepool(|| {
-        unsafe {
-            if wr_moz2d_render_cb(
-                ByteSlice::new(&job.commands[..]),
-                request.key.0 .0,
-                descriptor.format,
-                &descriptor.rect,
-                &job.visible_rect,
-                job.tile_size,
-                &request.tile,
-                dirty_rect.as_ref(),
-                MutByteSlice::new(job.output.as_mut_slice()),
-            ) {
-                // We want the dirty rect local to the tile rather than the whole image.
-                // TODO(nical): move that up and avoid recomupting the tile bounds in the callback
-                let dirty_rect = job.dirty_rect.to_subrect_of(&descriptor.rect);
-                let tx: BlobToDeviceTranslation = (-descriptor.rect.min.to_vector()).into();
-                let rasterized_rect = tx.transform_box(&dirty_rect);
+    let result = unsafe {
+        if wr_moz2d_render_cb(
+            ByteSlice::new(&job.commands[..]),
+            request.key.0 .0,
+            descriptor.format,
+            &descriptor.rect,
+            &job.visible_rect,
+            job.tile_size,
+            &request.tile,
+            dirty_rect.as_ref(),
+            MutByteSlice::new(job.output.as_mut_slice()),
+        ) {
+            // We want the dirty rect local to the tile rather than the whole image.
+            // TODO(nical): move that up and avoid recomupting the tile bounds in the callback
+            let dirty_rect = job.dirty_rect.to_subrect_of(&descriptor.rect);
+            let tx: BlobToDeviceTranslation = (-descriptor.rect.min.to_vector()).into();
+            let rasterized_rect = tx.transform_box(&dirty_rect);
 
-                Ok(RasterizedBlobImage {
-                    rasterized_rect,
-                    data: job.output.into_arc(),
-                })
-            } else {
-                panic!("Moz2D replay problem");
-            }
+            Ok(RasterizedBlobImage {
+                rasterized_rect,
+                data: job.output.into_arc(),
+            })
+        } else {
+            panic!("Moz2D replay problem");
         }
-    });
+    };
 
     (request, result)
 }
@@ -755,8 +719,7 @@ extern "C" {
     );
     fn DeleteBlobFont(key: WrFontInstanceKey);
     fn ClearBlobImageResources(namespace: WrIdNamespace);
-    #[cfg(target_os = "windows")]
-    fn gfx_wr_set_crash_annotation(annotation: CrashAnnotation, value: *const c_char);
+
 }
 
 impl Moz2dBlobImageHandler {
@@ -774,89 +737,7 @@ impl Moz2dBlobImageHandler {
     ///
     /// Currently just sets up fonts found in the blob.
     fn prepare_request(&self, blob: &[u8], resources: &dyn BlobImageResources) {
-        #[cfg(target_os = "windows")]
-        fn maybe_crash_on_no_font_file(font_path: &PathBuf) {
-            if !mozbuild::config::NIGHTLY_BUILD {
-                return;
-            }
 
-            // On Nightly add annotation of the error and font file path then crash. We strip
-            // the user's dir if necessary to try to prevent capturing personal information.
-            let end_of_path = PathBuf::from_iter(
-                font_path
-                    .components()
-                    .skip_while(|c| !c.as_os_str().eq_ignore_ascii_case(OsStr::new("users")))
-                    .skip(2),
-            );
-            // end_of_path will be empty if we don't find the Users dir.
-            let annotation_path = if end_of_path.as_os_str().is_empty() {
-                font_path.as_os_str()
-            } else {
-                end_of_path.as_os_str()
-            };
-            let annotation_string = format!(
-                "Error: {:x} loading: {}",
-                unsafe { GetLastError() },
-                annotation_path.to_string_lossy()
-            );
-            unsafe {
-                gfx_wr_set_crash_annotation(
-                    CrashAnnotation::FontFile,
-                    CStr::from_bytes_with_nul(annotation_string.as_bytes())
-                        .unwrap()
-                        .as_ptr(),
-                );
-            }
-            panic!("Moz2D font file not found");
-        }
-
-        #[cfg(target_os = "windows")]
-        fn process_native_font_handle(key: FontKey, handle: &NativeFontHandle) {
-            if let Some(file) = dwrote::FontFile::new_from_path(&handle.path) {
-                if let Ok(face) = file.create_face(handle.index, dwrote::DWRITE_FONT_SIMULATIONS_NONE) {
-                    unsafe { AddNativeFontHandle(key, face.as_ptr() as *mut c_void, 0, 0) };
-                    return;
-                }
-            }
-
-            maybe_crash_on_no_font_file(&handle.path);
-
-            // Failed to open the font file? Try to set up a fallback font so that
-            // we don't simply crash, although text will be garbage.
-            let desc = dwrote::FontDescriptor {
-                family_name: "Arial".to_string(),
-                weight: dwrote::FontWeight::Regular,
-                stretch: dwrote::FontStretch::Normal,
-                style: dwrote::FontStyle::Normal,
-            };
-            // If the returned font is None, give up.
-            // (TODO: try other font names? get an arbitrary font by index?)
-            let font = dwrote::FontCollection::system()
-                .font_from_descriptor(&desc)
-                .unwrap()
-                .unwrap();
-            let face = font.create_font_face();
-            unsafe { AddNativeFontHandle(key, face.as_ptr() as *mut c_void, 0, 0) };
-        }
-
-        #[cfg(any(target_os = "macos", target_os = "ios"))]
-        fn process_native_font_handle(key: FontKey, handle: &NativeFontHandle) {
-            let font = match CGFont::from_name(&CFString::new(&handle.name)) {
-                Ok(font) => font,
-                Err(_) => {
-                    // If for some reason we failed to load a font descriptor, then our
-                    // only options are to either abort or substitute a fallback font.
-                    // It is preferable to use a fallback font instead so that rendering
-                    // can at least still proceed in some fashion without erroring.
-                    // Lucida Grande is the fallback font in Gecko, so use that here.
-                    CGFont::from_name(&CFString::from_static_string("Lucida Grande"))
-                        .expect("Failed reading font descriptor and could not load fallback font")
-                },
-            };
-            unsafe { AddNativeFontHandle(key, font.as_ptr() as *mut c_void, 0, 0) };
-        }
-
-        #[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "windows")))]
         fn process_native_font_handle(key: FontKey, handle: &NativeFontHandle) {
             let cstr = CString::new(handle.path.as_os_str().as_bytes()).unwrap();
             let size = cstr.to_bytes().len();

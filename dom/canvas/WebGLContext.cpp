@@ -337,24 +337,6 @@ bool WebGLContext::CreateAndInitGL(
 
   const bool useEGL = PR_GetEnv("MOZ_WEBGL_FORCE_EGL");
 
-  bool tryNativeGL = true;
-  bool tryANGLE = false;
-
-
-  if (tryNativeGL && !forceEnabled) {
-    FailureReason reason;
-    if (!gfx::gfxVars::WebglAllowWindowsNativeGl()) {
-      reason.info =
-          "WebglAllowWindowsNativeGl:false restricts context creation on this "
-          "system.";
-
-      out_failReasons->push_back(reason);
-
-      GenerateWarning("%s", reason.info.get());
-      tryNativeGL = false;
-    }
-  }
-
   // --
 
   using fnCreateT = decltype(gl::GLContextProviderEGL::CreateHeadless);
@@ -369,19 +351,19 @@ bool WebGLContext::CreateAndInitGL(
   };
 
   const auto newGL = [&]() -> RefPtr<gl::GLContext> {
-    if (tryNativeGL) {
-      if (useEGL)
-        return fnCreate(&gl::GLContextProviderEGL::CreateHeadless, "useEGL");
-
-      const auto ret =
-          fnCreate(&gl::GLContextProvider::CreateHeadless, "tryNativeGL");
-      if (ret) return ret;
+    if (!forceEnabled && !gfx::gfxVars::WebglAllowNativeGl()) {
+      FailureReason reason;
+      reason.info =
+          "WebglAllowNativeGl:false restricts context creation on this system.";
+      out_failReasons->push_back(reason);
+      GenerateWarning("%s", reason.info.get());
+      return nullptr;
     }
 
-    if (tryANGLE) {
-      return fnCreate(&gl::GLContextProviderEGL::CreateHeadless, "tryANGLE");
+    if (useEGL) {
+      return fnCreate(&gl::GLContextProviderEGL::CreateHeadless, "useEGL");
     }
-    return nullptr;
+    return fnCreate(&gl::GLContextProvider::CreateHeadless, "tryNativeGL");
   }();
 
   if (!newGL) {

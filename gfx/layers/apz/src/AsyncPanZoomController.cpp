@@ -31,7 +31,6 @@
 #include "SimpleVelocityTracker.h"      // for SimpleVelocityTracker
 #include "UnitTransforms.h"             // for TransformTo
 #include "Units.h"                      // for CSSRect, CSSPoint, etc
-#include "apz/public/CompositorScrollUpdate.h"
 #include "base/message_loop.h"          // for MessageLoop
 #include "base/task.h"                  // for NewRunnableMethod, etc
 #include "gfxTypes.h"                   // for gfxFloat
@@ -556,57 +555,6 @@ UniquePtr<VelocityTracker> PlatformSpecificStateBase::CreateVelocityTracker(
     Axis* aAxis) {
   return std::make_unique<SimpleVelocityTracker>(aAxis);
 }
-
-// This is a helper class for populating
-// AsyncPanZoomController::mUpdatesSinceLastSample when the visual scroll offset
-// or zoom level changes.
-//
-// The class records the current offset and zoom level in its constructor, and
-// again in the destructor, and if they have changed, records a compositor
-// scroll update with the Source provided in the constructor.
-//
-// This allows tracking the source of compositor scroll updates in higher-level
-// functions such as AttemptScroll or NotifyMainThreadTransaction, rather than
-// having to propagate the source into lower-level functions such as
-// SetVisualScrollOffset.
-//
-// Note however that there is a limit to how far up the call stack this class
-// can be used: mRecursiveMutex must be held for the duration of the object's
-// lifetime (and to ensure this, the constructor takes a proof-of-lock
-// parameter). This is necessary because otherwise, the class could record
-// a change to the scroll offset or zoom made by another thread in between
-// construction and destruction, for which the source would be incorrect.
-class MOZ_STACK_CLASS
-AsyncPanZoomController::AutoRecordCompositorScrollUpdate final {
- public:
-  AutoRecordCompositorScrollUpdate(
-      AsyncPanZoomController* aApzc, CompositorScrollUpdate::Source aSource,
-      const RecursiveMutexAutoLock& aProofOfApzcLock)
-      : mApzc(aApzc),
-        mProofOfApzcLock(aProofOfApzcLock),
-        mSource(aSource),
-        mPreviousMetrics(aApzc->GetCurrentMetricsForCompositorScrollUpdate(
-            aProofOfApzcLock)) {}
-  ~AutoRecordCompositorScrollUpdate() {
-    if (!mApzc->IsRootContent()) {
-      // Compositor scroll updates are only recorded for the root content APZC.
-      // This check may need to be relaxed in bug 1861329, if we start to allow
-      // some subframes to move the dynamic toolbar.
-      return;
-    }
-    CompositorScrollUpdate::Metrics newMetrics =
-        mApzc->GetCurrentMetricsForCompositorScrollUpdate(mProofOfApzcLock);
-    if (newMetrics != mPreviousMetrics) {
-      mApzc->mUpdatesSinceLastSample.EmplaceBack(newMetrics, mSource);
-    }
-  }
-
- private:
-  AsyncPanZoomController* mApzc;
-  const RecursiveMutexAutoLock& mProofOfApzcLock;
-  CompositorScrollUpdate::Source mSource;
-  CompositorScrollUpdate::Metrics mPreviousMetrics;
-};
 
 SampleTime AsyncPanZoomController::GetFrameTime() const {
   APZCTreeManager* treeManagerLocal = GetApzcTreeManager();
@@ -1742,9 +1690,6 @@ nsEventStatus AsyncPanZoomController::OnScale(const PinchGestureInput& aEvent) {
 
   {
     RecursiveMutexAutoLock lock(mRecursiveMutex);
-
-    AutoRecordCompositorScrollUpdate csu(
-        this, CompositorScrollUpdate::Source::UserInteraction, lock);
 
     // Only the root APZC is zoomable, and the root APZC is not allowed to have
     // different x and y scales. If it did, the calculations in this function
@@ -3899,9 +3844,6 @@ bool AsyncPanZoomController::AttemptScroll(
   ParentLayerPoint adjustedDisplacement;
   if (scrollThisApzc) {
     RecursiveMutexAutoLock lock(mRecursiveMutex);
-    AutoRecordCompositorScrollUpdate csu(
-        this, CompositorScrollUpdate::Source::UserInteraction, lock);
-
     bool respectDisregardedDirections =
         ScrollSourceRespectsDisregardedDirections(
             aOverscrollHandoffState.mScrollSource);
@@ -5035,12 +4977,6 @@ bool AsyncPanZoomController::UpdateAnimation(
   }
 
   if (mAnimation) {
-    AutoRecordCompositorScrollUpdate csu(
-        this,
-        mAnimation->WasTriggeredByScript()
-            ? CompositorScrollUpdate::Source::Other
-            : CompositorScrollUpdate::Source::UserInteraction,
-        aProofOfLock);
     bool continueAnimation = mAnimation->Sample(Metrics(), sampleTimeDelta);
     bool wantsRepaints = mAnimation->WantsRepaints();
     *aOutDeferredTasks = mAnimation->TakeDeferredTasks();
@@ -5354,10 +5290,8 @@ bool AsyncPanZoomController::SampleCompositedAsyncTransform(
     const RecursiveMutexAutoLock& aProofOfLock) {
   MOZ_ASSERT(mSampledState.size() <= 2);
   bool sampleChanged = (mSampledState.back() != SampledAPZCState(Metrics()));
-  mSampledState.emplace_back(
-      Metrics(), std::move(mScrollPayload), mScrollGeneration,
-      // Will consume mUpdatesSinceLastSample and leave it empty
-      std::move(mUpdatesSinceLastSample));
+  mSampledState.emplace_back(Metrics(), std::move(mScrollPayload),
+                             mScrollGeneration);
   return sampleChanged;
 }
 
@@ -5369,10 +5303,7 @@ void AsyncPanZoomController::ResampleCompositedAsyncTransform(
   if (APZCTreeManager* treeManagerLocal = GetApzcTreeManager()) {
     mScrollGeneration = treeManagerLocal->NewAPZScrollGeneration();
   }
-  mSampledState.front() = SampledAPZCState(
-      Metrics(), {}, mScrollGeneration,
-      // Will consume mUpdatesSinceLastSample and leave it empty
-      std::move(mUpdatesSinceLastSample));
+  mSampledState.front() = SampledAPZCState(Metrics(), {}, mScrollGeneration);
 }
 
 void AsyncPanZoomController::ApplyAsyncTestAttributes(
@@ -5638,12 +5569,6 @@ void AsyncPanZoomController::NotifyMainThreadTransaction(
     APZC_LOGV("%p NotifyMainThreadTransaction short-circuit\n", this);
     return;
   }
-
-  // FIXME: CompositorScrollUpdate::Source::Other is not accurate for every
-  //        change made by NotifyMainThreadTransaction. We may need to track
-  //        different sources for different ScrollPositionUpdates.
-  AutoRecordCompositorScrollUpdate updater(
-      this, CompositorScrollUpdate::Source::Other, lock);
 
   // If the Metrics scroll offset is different from the last scroll offset
   // that the main-thread sent us, then we know that the user has been doing
@@ -6301,35 +6226,6 @@ FrameMetrics& AsyncPanZoomController::Metrics() {
 const FrameMetrics& AsyncPanZoomController::Metrics() const {
   mRecursiveMutex.AssertCurrentThreadIn();
   return mScrollMetadata.GetMetrics();
-}
-
-bool CompositorScrollUpdate::Metrics::operator==(const Metrics& aOther) const {
-  // Consider two metrcs to be the same if the scroll offsets are the same
-  // when rounded to the nearest screen pixel. This avoids spurious updates
-  // due to small rounding errors, which consumers do not care about because
-  // if the scroll offset does not change in screen pixels, what is composited
-  // should not change either.
-  return RoundedToInt(mVisualScrollOffset * mZoom) ==
-             RoundedToInt(aOther.mVisualScrollOffset * aOther.mZoom) &&
-         mZoom == aOther.mZoom;
-}
-
-bool CompositorScrollUpdate::operator==(
-    const CompositorScrollUpdate& aOther) const {
-  return mMetrics == aOther.mMetrics && mSource == aOther.mSource;
-}
-
-nsTArray<CompositorScrollUpdate>
-AsyncPanZoomController::GetCompositorScrollUpdates() {
-  RecursiveMutexAutoLock lock(mRecursiveMutex);
-  MOZ_ASSERT(Metrics().IsRootContent());
-  return mSampledState[0].Updates().Clone();
-}
-
-CompositorScrollUpdate::Metrics
-AsyncPanZoomController::GetCurrentMetricsForCompositorScrollUpdate(
-    const RecursiveMutexAutoLock& aProofOfApzcLock) const {
-  return {Metrics().GetVisualScrollOffset(), Metrics().GetZoom()};
 }
 
 wr::MinimapData AsyncPanZoomController::GetMinimapData() const {

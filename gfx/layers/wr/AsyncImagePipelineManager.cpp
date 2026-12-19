@@ -42,11 +42,9 @@ AsyncImagePipelineManager::AsyncImagePipeline::AsyncImagePipeline(
       mDLBuilder(aPipelineId, aBackend) {}
 
 AsyncImagePipelineManager::AsyncImagePipelineManager(
-    RefPtr<wr::WebRenderAPI>&& aApi, bool aUseCompositorWnd)
+    RefPtr<wr::WebRenderAPI>&& aApi)
     : mApi(aApi),
-      mUseCompositorWnd(aUseCompositorWnd),
       mIdNamespace(mApi->GetNamespace()),
-      mUseTripleBuffering(mApi->GetCapabilities().mUseTripleBuffering),
       mResourceId(0),
       mAsyncImageEpoch{0},
       mWillGenerateFrame(false),

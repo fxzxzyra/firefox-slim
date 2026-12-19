@@ -90,14 +90,6 @@ features = [
     "net",
 ]
 
-[target."cfg(windows)".dependencies.windows-sys]
-version = ">=0.52, <=0.61"
-features = [
-    "Win32_Foundation",
-    "Win32_System_IO",
-    "Win32_Networking_WinSock",
-]
-
 [lints.clippy]
 manual_let_else = "warn"
 or_fun_call = "warn"

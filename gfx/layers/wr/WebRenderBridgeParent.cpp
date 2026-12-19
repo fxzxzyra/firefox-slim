@@ -41,7 +41,6 @@
 #include "mozilla/layers/RemoteTextureMap.h"
 #include "mozilla/layers/SharedSurfacesParent.h"
 #include "mozilla/layers/TextureHost.h"
-#include "mozilla/layers/UiCompositorControllerParent.h"
 #include "mozilla/layers/WebRenderImageHost.h"
 #include "mozilla/layers/WebRenderTextureHost.h"
 #include "mozilla/webrender/RenderTextureHostSWGL.h"
@@ -333,7 +332,6 @@ WebRenderBridgeParent::WebRenderBridgeParent(
       mWidget(aWidget),
       mVsyncRate(aVsyncRate),
       mDestroyed(false),
-      mIsFirstPaint(true),
       mIsRootWebRenderBridgeParent(!!aWidget) {
   LOG("WebRenderBridgeParent::WebRenderBridgeParent() PipelineId %" PRIx64
       " root %d",
@@ -358,7 +356,6 @@ WebRenderBridgeParent::WebRenderBridgeParent(
       })),
       mVsyncRate(aVsyncRate),
       mDestroyed(false),
-      mIsFirstPaint(true),
       mIsRootWebRenderBridgeParent(false) {
   MOZ_ASSERT(mLateInit->mAsyncImageManager);
   LOG("WebRenderBridgeParent::WebRenderBridgeParent() PipelineId %" PRIx64
@@ -386,7 +383,6 @@ WebRenderBridgeParent::WebRenderBridgeParent(const wr::PipelineId& aPipelineId,
       })),
       mInitError(std::move(aError)),
       mDestroyed(true),
-      mIsFirstPaint(false),
       mIsRootWebRenderBridgeParent(false) {
   LOG("WebRenderBridgeParent::WebRenderBridgeParent() PipelineId %" PRIx64 "",
       wr::AsUint64(mPipelineId));
@@ -1613,10 +1609,6 @@ mozilla::ipc::IPCResult WebRenderBridgeParent::RecvSetDisplayList(
 
   mReceivedDisplayList = true;
 
-  if (aDisplayList.mScrollData && aDisplayList.mScrollData->IsFirstPaint()) {
-    mIsFirstPaint = true;
-  }
-
   bool validTransaction = aDisplayList.mIdNamespace == mLateInit->mIdNamespace;
   bool success =
       ProcessDisplayListData(aDisplayList, wrEpoch, aTxnStartTime,
@@ -1629,9 +1621,7 @@ mozilla::ipc::IPCResult WebRenderBridgeParent::RecvSetDisplayList(
 
   HoldPendingTransactionId(wrEpoch, aTransactionId, aContainsSVGGroup, aVsyncId,
                            aVsyncStartTime, aRefreshStartTime, aTxnStartTime,
-                           aTxnURL, aFwdTime, mIsFirstPaint,
-                           std::move(aPayloads));
-  mIsFirstPaint = false;
+                           aTxnURL, aFwdTime, std::move(aPayloads));
 
   if (!validTransaction) {
     // Pretend we composited since someone is wating for this event,
@@ -1774,8 +1764,7 @@ mozilla::ipc::IPCResult WebRenderBridgeParent::RecvEmptyTransaction(
   // something. It is for consistency with disabling WebRender.
   HoldPendingTransactionId(mWrEpoch, aTransactionId, false, aVsyncId,
                            aVsyncStartTime, aRefreshStartTime, aTxnStartTime,
-                           aTxnURL, aFwdTime,
-                           /* aIsFirstPaint */ false, std::move(aPayloads),
+                           aTxnURL, aFwdTime, std::move(aPayloads),
                            /* aUseForTelemetry */ scheduleAnyComposite);
 
   if (scheduleAnyComposite) {
@@ -2880,13 +2869,13 @@ void WebRenderBridgeParent::HoldPendingTransactionId(
     bool aContainsSVGGroup, const VsyncId& aVsyncId,
     const TimeStamp& aVsyncStartTime, const TimeStamp& aRefreshStartTime,
     const TimeStamp& aTxnStartTime, const nsACString& aTxnURL,
-    const TimeStamp& aFwdTime, const bool aIsFirstPaint,
-    nsTArray<CompositionPayload>&& aPayloads, const bool aUseForTelemetry) {
+    const TimeStamp& aFwdTime, nsTArray<CompositionPayload>&& aPayloads,
+    const bool aUseForTelemetry) {
   MOZ_ASSERT(aTransactionId > LastPendingTransactionId());
   mPendingTransactionIds.push_back(PendingTransactionId(
       aWrEpoch, aTransactionId, aContainsSVGGroup, aVsyncId, aVsyncStartTime,
-      aRefreshStartTime, aTxnStartTime, aTxnURL, aFwdTime, aIsFirstPaint,
-      aUseForTelemetry, std::move(aPayloads)));
+      aRefreshStartTime, aTxnStartTime, aTxnURL, aFwdTime, aUseForTelemetry,
+      std::move(aPayloads)));
 }
 
 TransactionId WebRenderBridgeParent::LastPendingTransactionId() {
@@ -3009,8 +2998,8 @@ static void RecordPaintPhaseTelemetry(wr::RendererStats* aStats) {
 void WebRenderBridgeParent::FlushTransactionIdsForEpoch(
     const wr::Epoch& aEpoch, const VsyncId& aCompositeStartId,
     const TimeStamp& aCompositeStartTime, const TimeStamp& aRenderStartTime,
-    const TimeStamp& aEndTime, UiCompositorControllerParent* aUiController,
-    wr::RendererStats* aStats, nsTArray<FrameStats>& aOutputStats,
+    const TimeStamp& aEndTime, wr::RendererStats* aStats,
+    nsTArray<FrameStats>& aOutputStats,
     nsTArray<TransactionId>& aOutputTransactions) {
   while (!mPendingTransactionIds.empty()) {
     const auto& transactionId = mPendingTransactionIds.front();
@@ -3064,10 +3053,6 @@ void WebRenderBridgeParent::FlushTransactionIdsForEpoch(
           latencyMs, this);
     }
 #endif
-
-    if (aUiController && transactionId.mIsFirstPaint) {
-      aUiController->NotifyFirstPaint();
-    }
 
     RecordCompositionPayloadsPresented(aEndTime, transactionId.mPayloads);
 
@@ -3292,17 +3277,11 @@ mozilla::ipc::IPCResult WebRenderBridgeParent::RecvReleaseCompositable(
 TextureFactoryIdentifier WebRenderBridgeParent::GetTextureFactoryIdentifier() {
   MOZ_ASSERT(mLateInit->mApi);
 
-  const bool supportsD3D11NV12 = false;
-
   const auto& capabilities = mLateInit->mApi->GetCapabilities();
-  TextureFactoryIdentifier ident(
+  return TextureFactoryIdentifier(
       capabilities.mBackendType, capabilities.mCompositorType,
       XRE_GetProcessType(), capabilities.mMaxTextureSize,
-      capabilities.mUseANGLE, capabilities.mUseDComp,
-      capabilities.mUseLayerCompositor,
-      mLateInit->mAsyncImageManager->UseCompositorWnd(), false, false, false,
-      supportsD3D11NV12);
-  return ident;
+      capabilities.mUseLayerCompositor, false, false, false);
 }
 
 Maybe<TextureFactoryIdentifier>

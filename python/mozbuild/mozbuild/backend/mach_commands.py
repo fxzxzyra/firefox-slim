@@ -307,11 +307,6 @@ def setup_zed(command_context, interactive):
 def rust_analyzer_config(command_context):
     rust_analyzer_extra_includes = [command_context.topobjdir]
 
-    if windows_rs_dir := command_context.config_environment.substs.get(
-        "MOZ_WINDOWS_RS_DIR"
-    ):
-        rust_analyzer_extra_includes.append(windows_rs_dir)
-
     # The location of the comm/ directory if we're building Thunderbird. `None`
     # if we're building Firefox.
     commtopsrcdir = command_context.substs.get("commtopsrcdir")

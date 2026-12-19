@@ -66,11 +66,11 @@ class CanvasChild final : public PCanvasChild, public SupportsWeakPtr {
   /**
    * Ensures that the DrawEventRecorder has been created.
    *
-   * @params aTextureType the TextureType to create in the CanvasTranslator.
+   * @param aWebglTextureType the TextureType of shared WebGL buffers.
    * @returns true if the recorder was successfully created
    */
   bool EnsureRecorder(gfx::IntSize aSize, gfx::SurfaceFormat aFormat,
-                      TextureType aTextureType, TextureType aWebglTextureType);
+                      TextureType aWebglTextureType);
 
   /**
    * Clean up IPDL actor.

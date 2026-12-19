@@ -5,7 +5,6 @@
 #include "TextureClientRecycleAllocator.h"
 
 #include "ImageContainer.h"
-#include "gfxPlatform.h"
 #include "mozilla/layers/BufferTexture.h"
 #include "mozilla/layers/ISurfaceAllocator.h"
 #include "mozilla/layers/TextureForwarder.h"
@@ -37,41 +36,11 @@ class TextureClientHolder final {
   bool mWillRecycle;
 };
 
-class MOZ_RAII DefaultTextureClientAllocationHelper
-    : public ITextureClientAllocationHelper {
- public:
-  DefaultTextureClientAllocationHelper(
-      TextureClientRecycleAllocator* aAllocator, gfx::SurfaceFormat aFormat,
-      gfx::IntSize aSize, BackendSelector aSelector, TextureFlags aTextureFlags,
-      TextureAllocationFlags aAllocationFlags)
-      : ITextureClientAllocationHelper(aFormat, aSize, aSelector, aTextureFlags,
-                                       aAllocationFlags),
-        mAllocator(aAllocator) {}
-
-  bool IsCompatible(TextureClient* aTextureClient) override {
-    if (aTextureClient->GetFormat() != mFormat ||
-        aTextureClient->GetSize() != mSize) {
-      return false;
-    }
-    return true;
-  }
-
-  already_AddRefed<TextureClient> Allocate(
-      KnowsCompositor* aKnowsCompositor) override {
-    return mAllocator->Allocate(mFormat, mSize, mSelector, mTextureFlags,
-                                mAllocationFlags);
-  }
-
- protected:
-  TextureClientRecycleAllocator* mAllocator;
-};
-
 YCbCrTextureClientAllocationHelper::YCbCrTextureClientAllocationHelper(
     const PlanarYCbCrData& aData, const gfx::IntSize& aYSize,
     const gfx::IntSize& aCbCrSize, TextureFlags aTextureFlags)
     : ITextureClientAllocationHelper(gfx::SurfaceFormat::YUV420, aYSize,
-                                     BackendSelector::Content, aTextureFlags,
-                                     ALLOC_DEFAULT),
+                                     aTextureFlags),
       mData(aData),
       mYSize(aYSize),
       mCbCrSize(aCbCrSize) {}
@@ -136,15 +105,6 @@ void TextureClientRecycleAllocator::SetMaxPoolSize(uint32_t aMax) {
   mMaxPooledSize = aMax;
 }
 
-already_AddRefed<TextureClient> TextureClientRecycleAllocator::CreateOrRecycle(
-    gfx::SurfaceFormat aFormat, gfx::IntSize aSize, BackendSelector aSelector,
-    TextureFlags aTextureFlags, TextureAllocationFlags aAllocFlags) {
-  MOZ_ASSERT(!(aTextureFlags & TextureFlags::RECYCLE));
-  DefaultTextureClientAllocationHelper helper(this, aFormat, aSize, aSelector,
-                                              aTextureFlags, aAllocFlags);
-  return CreateOrRecycle(helper).unwrapOr(nullptr);
-}
-
 Result<already_AddRefed<TextureClient>, nsresult>
 TextureClientRecycleAllocator::CreateOrRecycle(
     ITextureClientAllocationHelper& aHelper) {
@@ -200,13 +160,6 @@ TextureClientRecycleAllocator::CreateOrRecycle(
   // RecycleTextureClient when its ref count drops to 1.
   client->SetRecycleAllocator(this);
   return client.forget();
-}
-
-already_AddRefed<TextureClient> TextureClientRecycleAllocator::Allocate(
-    gfx::SurfaceFormat aFormat, gfx::IntSize aSize, BackendSelector aSelector,
-    TextureFlags aTextureFlags, TextureAllocationFlags aAllocFlags) {
-  return TextureClient::CreateForDrawing(mKnowsCompositor, aFormat, aSize,
-                                         aSelector, aTextureFlags, aAllocFlags);
 }
 
 void TextureClientRecycleAllocator::ShrinkToMinimumSize() {

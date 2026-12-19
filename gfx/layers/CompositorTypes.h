@@ -173,59 +173,43 @@ struct TextureFactoryIdentifier {
   WebRenderCompositor mWebRenderCompositor;
   GeckoProcessType mParentProcessType;
   int32_t mMaxTextureSize;
-  bool mCompositorUseANGLE;
-  bool mCompositorUseDComp;
   bool mUseLayerCompositor;
-  bool mUseCompositorWnd;
   bool mSupportsTextureBlitting;
   bool mSupportsPartialUploads;
   bool mSupportsComponentAlpha;
-  bool mSupportsD3D11NV12;
 
   explicit TextureFactoryIdentifier(
       LayersBackend aLayersBackend = LayersBackend::LAYERS_NONE,
       GeckoProcessType aParentProcessType = GeckoProcessType_Default,
-      int32_t aMaxTextureSize = 4096, bool aCompositorUseANGLE = false,
-      bool aCompositorUseDComp = false, bool aUseLayerCompositor = false,
-      bool aUseCompositorWnd = false, bool aSupportsTextureBlitting = false,
-      bool aSupportsPartialUploads = false, bool aSupportsComponentAlpha = true,
-      bool aSupportsD3D11NV12 = false)
+      int32_t aMaxTextureSize = 4096, bool aUseLayerCompositor = false,
+      bool aSupportsTextureBlitting = false,
+      bool aSupportsPartialUploads = false, bool aSupportsComponentAlpha = true)
       : mParentBackend(aLayersBackend),
         mWebRenderBackend(WebRenderBackend::HARDWARE),
         mWebRenderCompositor(WebRenderCompositor::DRAW),
         mParentProcessType(aParentProcessType),
         mMaxTextureSize(aMaxTextureSize),
-        mCompositorUseANGLE(aCompositorUseANGLE),
-        mCompositorUseDComp(aCompositorUseDComp),
         mUseLayerCompositor(aUseLayerCompositor),
-        mUseCompositorWnd(aUseCompositorWnd),
         mSupportsTextureBlitting(aSupportsTextureBlitting),
         mSupportsPartialUploads(aSupportsPartialUploads),
-        mSupportsComponentAlpha(aSupportsComponentAlpha),
-        mSupportsD3D11NV12(aSupportsD3D11NV12) {}
+        mSupportsComponentAlpha(aSupportsComponentAlpha) {}
 
   explicit TextureFactoryIdentifier(
       WebRenderBackend aWebRenderBackend,
       WebRenderCompositor aWebRenderCompositor,
       GeckoProcessType aParentProcessType = GeckoProcessType_Default,
-      int32_t aMaxTextureSize = 4096, bool aCompositorUseANGLE = false,
-      bool aCompositorUseDComp = false, bool aUseLayerCompositor = false,
-      bool aUseCompositorWnd = false, bool aSupportsTextureBlitting = false,
-      bool aSupportsPartialUploads = false, bool aSupportsComponentAlpha = true,
-      bool aSupportsD3D11NV12 = false)
+      int32_t aMaxTextureSize = 4096, bool aUseLayerCompositor = false,
+      bool aSupportsTextureBlitting = false,
+      bool aSupportsPartialUploads = false, bool aSupportsComponentAlpha = true)
       : mParentBackend(LayersBackend::LAYERS_WR),
         mWebRenderBackend(aWebRenderBackend),
         mWebRenderCompositor(aWebRenderCompositor),
         mParentProcessType(aParentProcessType),
         mMaxTextureSize(aMaxTextureSize),
-        mCompositorUseANGLE(aCompositorUseANGLE),
-        mCompositorUseDComp(aCompositorUseDComp),
         mUseLayerCompositor(aUseLayerCompositor),
-        mUseCompositorWnd(aUseCompositorWnd),
         mSupportsTextureBlitting(aSupportsTextureBlitting),
         mSupportsPartialUploads(aSupportsPartialUploads),
-        mSupportsComponentAlpha(aSupportsComponentAlpha),
-        mSupportsD3D11NV12(aSupportsD3D11NV12) {}
+        mSupportsComponentAlpha(aSupportsComponentAlpha) {}
 };
 
 /**

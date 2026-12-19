@@ -74,17 +74,6 @@ GpuProcessTextureId GpuProcessTextureId::GetNext() {
   return GpuProcessTextureId{++sCounter};
 }
 
-/* static */
-CompositeProcessFencesHolderId CompositeProcessFencesHolderId::GetNext() {
-  if (!XRE_IsGPUProcess() && !XRE_IsParentProcess()) {
-    MOZ_ASSERT_UNREACHABLE("unexpected to be called");
-    return CompositeProcessFencesHolderId{};
-  }
-
-  static std::atomic<uint64_t> sCounter = 0;
-  return CompositeProcessFencesHolderId{++sCounter};
-}
-
 std::ostream& operator<<(std::ostream& os, ScrollDirection aDirection) {
   switch (aDirection) {
     case ScrollDirection::eHorizontal:

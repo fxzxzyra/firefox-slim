@@ -334,10 +334,7 @@ RefPtr<WebRenderAPI::CreatePromise> WebRenderAPI::Create(
         }
         const WebRenderBackend backend = compositor->BackendType();
         const WebRenderCompositor compositorType = compositor->CompositorType();
-        const bool useANGLE = compositor->UseANGLE();
-        const bool useDComp = compositor->UseDComp();
         const bool useLayerCompositor = compositor->ShouldUseLayerCompositor();
-        const bool useTripleBuffering = compositor->UseTripleBuffering();
         const bool supportsExternalBufferTextures =
             compositor->SupportsExternalBufferTextures();
 
@@ -361,10 +358,7 @@ RefPtr<WebRenderAPI::CreatePromise> WebRenderAPI::Create(
             .mBackendType = backend,
             .mCompositorType = compositorType,
             .mMaxTextureSize = maxTextureSize,
-            .mUseANGLE = useANGLE,
-            .mUseDComp = useDComp,
             .mUseLayerCompositor = useLayerCompositor,
-            .mUseTripleBuffering = useTripleBuffering,
             .mSupportsExternalBufferTextures = supportsExternalBufferTextures,
         };
         RefPtr<WebRenderAPI> api =

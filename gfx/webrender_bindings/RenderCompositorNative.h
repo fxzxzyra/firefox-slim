@@ -5,13 +5,11 @@
 #ifndef MOZILLA_GFX_RENDERCOMPOSITOR_NATIVE_H
 #define MOZILLA_GFX_RENDERCOMPOSITOR_NATIVE_H
 
-#include <deque>
 #include <unordered_map>
 
 #include "GLTypes.h"
 #include "mozilla/HashFunctions.h"
 #include "mozilla/TimeStamp.h"
-#include "mozilla/layers/GpuFence.h"
 #include "mozilla/layers/ScreenshotGrabber.h"
 #include "mozilla/webrender/RenderCompositor.h"
 
@@ -92,7 +90,6 @@ class RenderCompositorNative : public RenderCompositor {
 
   virtual bool InitDefaultFramebuffer(const gfx::IntRect& aBounds) = 0;
   virtual void DoSwap() = 0;
-  virtual void DoFlush() {}
 
   void BindNativeLayer(wr::NativeTileId aId, const gfx::IntRect& aDirtyRect);
   void UnbindNativeLayer();
@@ -144,7 +141,6 @@ class RenderCompositorNative : public RenderCompositor {
   gfx::IntRect mVisibleBounds;
   std::unordered_map<wr::NativeSurfaceId, Surface, SurfaceIdHashFn> mSurfaces;
   TimeStamp mBeginFrameTimeStamp;
-  std::deque<RefPtr<layers::GpuFence>> mPendingGpuFences;
 };
 
 static inline bool operator==(const RenderCompositorNative::TileKey& a0,
@@ -161,9 +157,8 @@ class RenderCompositorNativeOGL : public RenderCompositorNative {
 
   RenderCompositorNativeOGL(const RefPtr<widget::CompositorWidget>& aWidget,
                             RefPtr<gl::GLContext>&& aGL);
-  virtual ~RenderCompositorNativeOGL();
 
-  bool WaitForGPU() override;
+  ~RenderCompositorNativeOGL() override;
 
   gl::GLContext* gl() const override { return mGL; }
 
@@ -176,26 +171,12 @@ class RenderCompositorNativeOGL : public RenderCompositorNative {
                            wr::ExternalImageId aExternalImage) override;
 
  protected:
-  void InsertFrameDoneSync();
 
   bool InitDefaultFramebuffer(const gfx::IntRect& aBounds) override;
   void DoSwap() override;
-  void DoFlush() override;
 
   RefPtr<gl::GLContext> mGL;
 
-  struct BackPressureFences {
-    explicit BackPressureFences(
-        std::deque<RefPtr<layers::GpuFence>>&& aGpuFences)
-        : mGpuFences(std::move(aGpuFences)) {}
-
-    GLsync mSync = nullptr;
-    std::deque<RefPtr<layers::GpuFence>> mGpuFences;
-  };
-
-  // Used to apply back-pressure in WaitForGPU().
-  UniquePtr<BackPressureFences> mPreviousFrameDoneFences;
-  UniquePtr<BackPressureFences> mThisFrameDoneFences;
 };
 
 // RenderCompositorNativeSWGL is a NativeLayer compositor that only

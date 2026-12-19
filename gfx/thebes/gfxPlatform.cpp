@@ -43,7 +43,6 @@
 #include "mozilla/gfx/gfxVars.h"
 #include "mozilla/glean/GfxMetrics.h"
 #include "mozilla/image/ImageMemoryReporter.h"
-#include "mozilla/layers/CompositeProcessFencesHolderMap.h"
 #include "mozilla/layers/CompositorBridgeChild.h"
 #include "mozilla/layers/CompositorManagerChild.h"
 #include "mozilla/layers/CompositorThread.h"
@@ -845,12 +844,6 @@ void gfxPlatform::Init() {
   gfxInfo = components::GfxInfo::Service();
 
   if (XRE_IsParentProcess()) {
-    // Some gfxVars must be initialized prior gPlatform for coherent results.
-    gfxVars::SetDXInterop2Blocked(IsDXInterop2Blocked());
-    gfxVars::SetDXNV12Blocked(IsDXNV12Blocked());
-    gfxVars::SetDXP010Blocked(IsDXP010Blocked());
-    gfxVars::SetDXP016Blocked(IsDXP016Blocked());
-
     // The primary adapter identifiers are only available from GfxInfo in the
     // parent process; propagate them so other processes can attach them to
     // telemetry.
@@ -1079,26 +1072,6 @@ static bool IsFeatureSupported(long aFeature, bool aDefault) {
     return aDefault;
   }
   return status == nsIGfxInfo::FEATURE_STATUS_OK;
-}
-
-/* static*/
-bool gfxPlatform::IsDXInterop2Blocked() {
-  return !IsFeatureSupported(nsIGfxInfo::FEATURE_DX_INTEROP2, false);
-}
-
-/* static*/
-bool gfxPlatform::IsDXNV12Blocked() {
-  return !IsFeatureSupported(nsIGfxInfo::FEATURE_DX_NV12, false);
-}
-
-/* static*/
-bool gfxPlatform::IsDXP010Blocked() {
-  return !IsFeatureSupported(nsIGfxInfo::FEATURE_DX_P010, false);
-}
-
-/* static*/
-bool gfxPlatform::IsDXP016Blocked() {
-  return !IsFeatureSupported(nsIGfxInfo::FEATURE_DX_P016, false);
 }
 
 /* static */
@@ -2340,10 +2313,6 @@ void gfxPlatform::InitWebRenderConfig() {
     gfxVars::SetWebRenderRequiresHardwareDriver(true);
   }
 
-  if (gfxConfig::IsEnabled(Feature::WEBRENDER_ANGLE)) {
-    gfxVars::SetUseWebRenderANGLE(true);
-  }
-
   if (gfxConfig::IsEnabled(Feature::WEBRENDER_SHADER_CACHE)) {
     gfxVars::SetUseWebRenderProgramBinaryDisk(true);
     gfxVars::SetShouldWarmUpWebRenderProgramBinaries(true);
@@ -2696,14 +2665,10 @@ void gfxPlatform::InitWebGLConfig() {
   }
 
   gfxVars::SetAllowWebgl2(IsFeatureOk(nsIGfxInfo::FEATURE_WEBGL2));
-  gfxVars::SetWebglAllowWindowsNativeGl(
+  gfxVars::SetWebglAllowNativeGl(
       IsFeatureOk(nsIGfxInfo::FEATURE_WEBGL_OPENGL));
-  gfxVars::SetAllowWebglAccelAngle(
-      IsFeatureOk(nsIGfxInfo::FEATURE_WEBGL_ANGLE));
   gfxVars::SetWebglUseHardware(
       IsFeatureOk(nsIGfxInfo::FEATURE_WEBGL_USE_HARDWARE));
-  gfxVars::SetAllowMetalAngleWebGL(
-      IsFeatureOk(nsIGfxInfo::FEATURE_WEBGL_ANGLE_METAL));
 
   // Until bug 1999136 lands and the GPU process works with headless, we should
   // allow WebGL in the parent process when headless.

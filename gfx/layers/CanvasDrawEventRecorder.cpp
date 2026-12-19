@@ -47,15 +47,13 @@ CanvasDrawEventRecorder::CanvasDrawEventRecorder(
 
 CanvasDrawEventRecorder::~CanvasDrawEventRecorder() { MOZ_ASSERT(!mWorkerRef); }
 
-bool CanvasDrawEventRecorder::Init(TextureType aTextureType,
-                                   TextureType aWebglTextureType,
-                                   gfx::BackendType aBackendType,
+bool CanvasDrawEventRecorder::Init(TextureType aWebglTextureType,
                                    UniquePtr<Helpers> aHelpers) {
   NS_ASSERT_OWNINGTHREAD(CanvasDrawEventRecorder);
 
   mHelpers = std::move(aHelpers);
 
-  MOZ_ASSERT(mTextureType == TextureType::Unknown);
+  MOZ_ASSERT(!mHeaderShmem);
   auto header = CreateAndMapShmem(sizeof(Header));
   if (NS_WARN_IF(header.isNothing())) {
     return false;
@@ -100,14 +98,12 @@ bool CanvasDrawEventRecorder::Init(TextureType aTextureType,
     return false;
   }
 
-  if (!mHelpers->InitTranslator(aTextureType, aWebglTextureType, aBackendType,
-                                std::move(header->handle),
+  if (!mHelpers->InitTranslator(aWebglTextureType, std::move(header->handle),
                                 std::move(bufferHandles), std::move(readerSem),
                                 std::move(writerSem))) {
     return false;
   }
 
-  mTextureType = aTextureType;
   mHeaderShmem = std::move(header->shmem);
   return true;
 }

@@ -31,7 +31,6 @@ class RenderCompositorEGL : public RenderCompositor {
 
   bool MakeCurrent() override;
 
-  bool UseANGLE() const override { return false; }
 
   LayoutDeviceIntSize GetBufferSize() override;
 

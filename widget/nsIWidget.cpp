@@ -1011,11 +1011,6 @@ bool nsIWidget::UseAPZ() const {
   return false;
 }
 
-void nsIWidget::CreateCompositor() {
-  LayoutDeviceIntRect rect = GetBounds();
-  CreateCompositor(rect.Width(), rect.Height());
-}
-
 void nsIWidget::PauseOrResumeCompositor(bool aPause) {
   auto* renderer = GetRemoteRenderer();
   if (!renderer) {
@@ -1716,7 +1711,7 @@ nsIWidget::GetCompositorVsyncDispatcher() {
 }
 
 already_AddRefed<WebRenderLayerManager> nsIWidget::CreateCompositorSession(
-    int aWidth, int aHeight, CompositorOptions* aOptionsOut) {
+    CompositorOptions* aOptionsOut) {
   MOZ_ASSERT(aOptionsOut);
 
   do {
@@ -1757,8 +1752,7 @@ already_AddRefed<WebRenderLayerManager> nsIWidget::CreateCompositorSession(
 
     bool retry = false;
     mCompositorSession = gpm->CreateTopLevelCompositor(
-        this, GetDefaultScale(), options, UseExternalCompositingSurface(),
-        gfx::IntSize(aWidth, aHeight), innerWindowId, &retry);
+        this, GetDefaultScale(), options, innerWindowId, &retry);
 
     RefPtr<WebRenderLayerManager> lm;
     if (mCompositorSession) {
@@ -1786,7 +1780,7 @@ already_AddRefed<WebRenderLayerManager> nsIWidget::CreateCompositorSession(
   } while (true);
 }
 
-void nsIWidget::CreateCompositor(int aWidth, int aHeight) {
+void nsIWidget::CreateCompositor() {
   // This makes sure that gfxPlatforms gets initialized if it hasn't by now.
   gfxPlatform::GetPlatform();
 
@@ -1816,8 +1810,7 @@ void nsIWidget::CreateCompositor(int aWidth, int aHeight) {
   ConfigureAPZControllerThread();
 
   CompositorOptions options;
-  RefPtr<WebRenderLayerManager> lm =
-      CreateCompositorSession(aWidth, aHeight, &options);
+  RefPtr<WebRenderLayerManager> lm = CreateCompositorSession(&options);
   if (!lm) {
     return;
   }

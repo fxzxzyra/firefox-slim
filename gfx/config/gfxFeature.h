@@ -29,8 +29,6 @@ namespace gfx {
   _(WEBRENDER_PARTIAL, Feature, "WebRender partial present")                 \
   _(WEBRENDER_SHADER_CACHE, Feature, "WebRender shader disk cache")          \
   _(WEBRENDER_OPTIMIZED_SHADERS, Feature, "WebRender optimized shaders")     \
-  _(WEBRENDER_ANGLE, Feature, "WebRender ANGLE")                             \
-  _(WEBRENDER_DCOMP_PRESENT, Feature, "WebRender DirectComposition")         \
   _(WEBRENDER_SCISSORED_CACHE_CLEARS, Feature,                               \
     "WebRender scissored cache clears")                                      \
   _(WEBGPU, Feature, "WebGPU")                                               \
@@ -67,8 +65,6 @@ namespace gfx {
   _(MESA_THREADING, Feature, "Mesa glthread enabled")                        \
   _(WEBGL, Feature, "WebGL")                                                 \
   _(VIDEO_HDR, Feature, "HDR video supported")                               \
-  _(WEBRENDER_ANGLE_METAL, Feature, "WebRender ANGLE Metal")                 \
-  _(WEBRENDER_ANGLE_GL, Feature, "WebRender ANGLE OpenGL")                   \
   /* Add new entries above this comment */
 
 enum class Feature : uint32_t {

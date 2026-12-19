@@ -24,12 +24,10 @@
 #include "mozilla/layers/APZBridge.h"
 #include "mozilla/layers/AsyncDragMetrics.h"
 #include "mozilla/layers/CompositorOptions.h"
-#include "mozilla/layers/CompositorScrollUpdate.h"
 #include "mozilla/layers/CompositorTypes.h"
 #include "mozilla/layers/DoubleTapToZoom.h"
 #include "mozilla/layers/FocusTarget.h"
 #include "mozilla/layers/GeckoContentControllerTypes.h"
-#include "mozilla/layers/GpuFence.h"
 #include "mozilla/layers/KeyboardMap.h"
 #include "mozilla/layers/LayersTypes.h"
 #include "mozilla/layers/MatrixMessage.h"
@@ -173,9 +171,6 @@ DEFINE_IPC_SERIALIZER_WITH_FIELDS(
     mozilla::layers::SurfaceDescriptorRemoteDecoderId, mId);
 
 DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::layers::GpuProcessTextureId, mId);
-
-DEFINE_IPC_SERIALIZER_WITH_FIELDS(
-    mozilla::layers::CompositeProcessFencesHolderId, mId);
 
 template <>
 struct ParamTraits<mozilla::layers::FrameMetrics>
@@ -479,11 +474,10 @@ struct ParamTraits<mozilla::layers::ScrollMetadata>
 DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::layers::TextureFactoryIdentifier,
                                   mParentBackend, mWebRenderBackend,
                                   mWebRenderCompositor, mParentProcessType,
-                                  mMaxTextureSize, mCompositorUseANGLE,
-                                  mCompositorUseDComp, mUseLayerCompositor,
-                                  mUseCompositorWnd, mSupportsTextureBlitting,
+                                  mMaxTextureSize, mUseLayerCompositor,
+                                  mSupportsTextureBlitting,
                                   mSupportsPartialUploads,
-                                  mSupportsComponentAlpha, mSupportsD3D11NV12);
+                                  mSupportsComponentAlpha);
 
 DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::layers::TextureInfo,
                                   mCompositableType, mUsageType, mTextureFlags);
@@ -655,7 +649,6 @@ struct ParamTraits<mozilla::layers::BrowserGestureResponse>
 
 DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::layers::CompositorOptions, mUseAPZ,
                                   mUseSoftwareWebRender,
-                                  mAllowSoftwareWebRenderD3D11,
                                   mAllowSoftwareWebRenderOGL, mInitiallyPaused,
                                   mNeedFastSnaphot, mAllowNativeCompositor);
 
@@ -719,46 +712,6 @@ DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::layers::ZoomTarget, targetRect,
 DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::layers::DoubleTapToZoomMetrics,
                                   mVisualViewport, mRootScrollableRect,
                                   mTransformMatrix);
-
-template <>
-struct ParamTraits<mozilla::layers::CompositorScrollUpdate::Source>
-    : public ContiguousEnumSerializerInclusive<
-          mozilla::layers::CompositorScrollUpdate::Source,
-          mozilla::layers::CompositorScrollUpdate::Source::UserInteraction,
-          mozilla::layers::CompositorScrollUpdate::Source::Other> {};
-
-DEFINE_IPC_SERIALIZER_WITH_FIELDS(
-    mozilla::layers::CompositorScrollUpdate::Metrics, mVisualScrollOffset,
-    mZoom);
-
-DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::layers::CompositorScrollUpdate,
-                                  mMetrics, mSource);
-
-template <>
-struct ParamTraits<mozilla::layers::GpuFence*> {
-  static void Write(MessageWriter* aWriter, mozilla::layers::GpuFence* aParam) {
-    if (aParam) {
-      MOZ_ASSERT_UNREACHABLE("unexpected to be called");
-    }
-    WriteParam(aWriter, false);
-  }
-
-  static bool Read(MessageReader* aReader,
-                   RefPtr<mozilla::layers::GpuFence>* aResult) {
-    *aResult = nullptr;
-    bool notnull = false;
-    if (!ReadParam(aReader, &notnull)) {
-      return false;
-    }
-
-    if (!notnull) {
-      return true;
-    }
-
-    MOZ_ASSERT_UNREACHABLE("unexpected to be called");
-    return true;
-  }
-};
 
 template <>
 struct ParamTraits<mozilla::layers::RemoteDecoderVideoType>

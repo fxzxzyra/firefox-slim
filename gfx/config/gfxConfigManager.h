@@ -4,52 +4,17 @@
 #ifndef mozilla_gfx_config_gfxConfigManager_h
 #define mozilla_gfx_config_gfxConfigManager_h
 
-#include "gfxFeature.h"
-#include "gfxTypes.h"
+#include "mozilla/Maybe.h"
 #include "nsCOMPtr.h"
 #include "nsIGfxInfo.h"
 
 namespace mozilla {
 namespace gfx {
 
+class FeatureState;
+
 class gfxConfigManager {
  public:
-  gfxConfigManager()
-      : mFeatureWr(nullptr),
-        mFeatureWrCompositor(nullptr),
-        mFeatureWrAngle(nullptr),
-        mFeatureWrDComp(nullptr),
-        mFeatureWrPartial(nullptr),
-        mFeatureWrShaderCache(nullptr),
-        mFeatureWrOptimizedShaders(nullptr),
-        mFeatureWrScissoredCacheClears(nullptr),
-        mFeatureHwCompositing(nullptr),
-        mFeatureD3D11HwAngle(nullptr),
-        mFeatureMetalAngle(nullptr),
-        mFeatureGlAngle(nullptr),
-        mFeatureWrAngleBackend(nullptr),
-        mFeatureD3D11Compositing(nullptr),
-        mFeatureGPUProcess(nullptr),
-        mFeatureGLNorm16Textures(nullptr),
-        mWrForceEnabled(false),
-        mWrSoftwareForceEnabled(false),
-        mWrCompositorForceEnabled(false),
-        mWrLayerCompositorEnabled(false),
-        mWrRequireAngle(false),
-        mWrDCompWinEnabled(false),
-        mWrCompositorDCompRequired(false),
-        mWrForcePartialPresent(false),
-        mWrPartialPresent(false),
-        mWrOptimizedShaders(false),
-        mWrScissoredCacheClearsEnabled(false),
-        mWrScissoredCacheClearsForceEnabled(false),
-        mWrEnvForceEnabled(false),
-        mScaledResolution(false),
-        mDisableHwCompositingNoWr(false),
-        mIsNightly(false),
-        mIsEarlyBetaOrEarlier(false),
-        mSafeMode(false) {}
-
   void Init();
 
   void ConfigureWebRender();
@@ -57,64 +22,45 @@ class gfxConfigManager {
 
  protected:
   void EmplaceUserPref(const char* aPrefName, Maybe<bool>& aValue);
-  void ConfigureWebRenderQualified();
 
   nsCOMPtr<nsIGfxInfo> mGfxInfo;
 
-  FeatureState* mFeatureWr;
-  FeatureState* mFeatureWrCompositor;
-  FeatureState* mFeatureWrAngle;
-  FeatureState* mFeatureWrDComp;
-  FeatureState* mFeatureWrPartial;
-  FeatureState* mFeatureWrShaderCache;
-  FeatureState* mFeatureWrOptimizedShaders;
-  FeatureState* mFeatureWrScissoredCacheClears;
+  FeatureState* mFeatureWr = nullptr;
+  FeatureState* mFeatureWrCompositor = nullptr;
+  FeatureState* mFeatureWrPartial = nullptr;
+  FeatureState* mFeatureWrShaderCache = nullptr;
+  FeatureState* mFeatureWrOptimizedShaders = nullptr;
+  FeatureState* mFeatureWrScissoredCacheClears = nullptr;
 
-  FeatureState* mFeatureHwCompositing;
-  FeatureState* mFeatureD3D11HwAngle;
-  FeatureState* mFeatureMetalAngle;
-  FeatureState* mFeatureGlAngle;
-  FeatureState* mFeatureWrAngleBackend;
-  FeatureState* mFeatureD3D11Compositing;
-  FeatureState* mFeatureGPUProcess;
-  FeatureState* mFeatureGLNorm16Textures;
+  FeatureState* mFeatureHwCompositing = nullptr;
+  FeatureState* mFeatureGLNorm16Textures = nullptr;
 
   /**
    * Prefs
    */
   Maybe<bool> mWrCompositorEnabled;
-  Maybe<bool> mWrAngleEnabled;
-  bool mWrForceEnabled;
-  bool mWrSoftwareForceEnabled;
-  bool mWrCompositorForceEnabled;
-  bool mWrLayerCompositorEnabled;
-  bool mWrRequireAngle;
-  bool mWrDCompWinEnabled;
-  bool mWrCompositorDCompRequired;
-  bool mWrForcePartialPresent;
-  bool mWrPartialPresent;
+  bool mWrForceEnabled = false;
+  bool mWrSoftwareForceEnabled = false;
+  bool mWrCompositorForceEnabled = false;
+  bool mWrForcePartialPresent = false;
+  bool mWrPartialPresent = false;
   Maybe<bool> mWrShaderCache;
-  bool mWrOptimizedShaders;
-  bool mWrScissoredCacheClearsEnabled;
-  bool mWrScissoredCacheClearsForceEnabled;
+  bool mWrOptimizedShaders = false;
+  bool mWrScissoredCacheClearsEnabled = false;
+  bool mWrScissoredCacheClearsForceEnabled = false;
 
   /**
    * Environment variables
    */
-  bool mWrEnvForceEnabled;
+  bool mWrEnvForceEnabled = false;
 
   /**
    * System support
    */
-  HwStretchingSupport mHwStretchingSupport;
-  bool mScaledResolution;
-  bool mDisableHwCompositingNoWr;
-  bool mIsNightly;
-  bool mIsEarlyBetaOrEarlier;
-  bool mSafeMode;
+  bool mSafeMode = false;
 };
 
 }  // namespace gfx
 }  // namespace mozilla
 
-#endif  // mozilla_gfx_config_gfxConfigParams_h
+#endif  // mozilla_gfx_config_gfxConfigManager_h

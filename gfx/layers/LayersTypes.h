@@ -127,10 +127,7 @@ enum class WebRenderBackend : int8_t { HARDWARE = 0, SOFTWARE, LAST };
 
 enum class WebRenderCompositor : int8_t {
   DRAW = 0,
-  DIRECT_COMPOSITION,
-  CORE_ANIMATION,
   SOFTWARE,
-  D3D11,
   OPENGL,
   WAYLAND,
   Unknown,
@@ -374,31 +371,6 @@ struct GpuProcessTextureId {
   //   GpuProcessTextureId::HashFn> myMap;
   struct HashFn {
     std::size_t operator()(const GpuProcessTextureId aKey) const {
-      return std::hash<uint64_t>{}(aKey.mId);
-    }
-  };
-};
-
-// FencesHolderId allocated in GPU process
-struct CompositeProcessFencesHolderId {
-  uint64_t mId = 0;
-
-  static CompositeProcessFencesHolderId GetNext();
-
-  bool IsValid() const { return mId != 0; }
-
-  // Allow explicit cast to a uint64_t for now
-  explicit operator uint64_t() const { return mId; }
-
-  auto operator<=>(const CompositeProcessFencesHolderId& aOther) const =
-      default;
-
-  // Helper struct that allow this class to be used as a key in
-  // std::unordered_map like so:
-  //   std::unordered_map<GpuProcessQueryId, ValueType,
-  //   GpuProcessQueryId::HashFn> myMap;
-  struct HashFn {
-    std::size_t operator()(const CompositeProcessFencesHolderId aKey) const {
       return std::hash<uint64_t>{}(aKey.mId);
     }
   };

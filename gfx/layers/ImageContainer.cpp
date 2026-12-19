@@ -1290,10 +1290,8 @@ TextureClient* SourceSurfaceImage::GetTextureClient(
         RefPtr<SourceSurface> surface = GetAsSourceSurface();
         MOZ_ASSERT(surface);
         if (surface) {
-          // gfx::BackendType::NONE means default to content backend
           textureClient = TextureClient::CreateFromSurface(
-              aKnowsCompositor, surface, BackendSelector::Content,
-              mTextureFlags, ALLOC_DEFAULT);
+              aKnowsCompositor, surface, mTextureFlags, ALLOC_DEFAULT);
         }
         if (textureClient) {
           return entry.Insert(std::move(textureClient)).get();

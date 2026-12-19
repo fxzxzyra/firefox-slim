@@ -69,7 +69,6 @@ class OMTASampler;
 class ContentCompositorBridgeParent;
 class CompositorThreadHolder;
 class InProcessCompositorSession;
-class UiCompositorControllerParent;
 class WebRenderBridgeParent;
 class WebRenderScrollDataWrapper;
 struct CollectedFrames;
@@ -245,11 +244,12 @@ class CompositorBridgeParent final : public CompositorBridgeParentBase {
   friend class PCompositorBridgeParent;
 
  public:
-  explicit CompositorBridgeParent(
-      CompositorManagerParent* aManager, uint32_t aNamespace,
-      CSSToLayoutDeviceScale aScale, const TimeDuration& aVsyncRate,
-      const CompositorOptions& aOptions, bool aUseExternalSurfaceSize,
-      const gfx::IntSize& aSurfaceSize, uint64_t aInnerWindowId);
+  explicit CompositorBridgeParent(CompositorManagerParent* aManager,
+                                  uint32_t aNamespace,
+                                  CSSToLayoutDeviceScale aScale,
+                                  const TimeDuration& aVsyncRate,
+                                  const CompositorOptions& aOptions,
+                                  uint64_t aInnerWindowId);
 
   void InitSameProcess(widget::CompositorWidget* aWidget,
                        const LayersId& aLayerTreeId);
@@ -359,15 +359,6 @@ class CompositorBridgeParent final : public CompositorBridgeParentBase {
 
   void ObserveLayersUpdate(LayersId aLayersId, bool aActive) override {}
 
-  /**
-   * This forces the is-first-paint flag to true. This is intended to
-   * be called by the widget code when it loses its viewport information
-   * (or for whatever reason wants to refresh the viewport information).
-   * The information refresh happens because the compositor will call
-   * SetFirstPaintViewport on the next frame of composition.
-   */
-  void ForceIsFirstPaint();
-
   // Returns the embedder aChild had before, if any.
   // aMessage names the message that attached the layer tree, for logging.
   LayersId NotifyChildCreated(LayersId aChild, LayersId aEmbedderId,
@@ -440,7 +431,6 @@ class CompositorBridgeParent final : public CompositorBridgeParentBase {
     ContentCompositorBridgeParent* mContentCompositorBridgeParent;
 
     CompositorController* GetCompositorController() const;
-    RefPtr<UiCompositorControllerParent> mUiControllerParent;
   };
 
   /**
@@ -638,12 +628,9 @@ class CompositorBridgeParent final : public CompositorBridgeParentBase {
 
   void DeferredDestroy();
 
-  void SetEGLSurfaceRect(int x, int y, int width, int height);
-
  public:
   void PauseComposition();
   bool ResumeComposition();
-  bool ResumeCompositionAndResize(int x, int y, int width, int height);
   bool IsPaused();
 
   // A std::map, but with operator[] deleted. operator[] silently inserts a
@@ -700,10 +687,6 @@ class CompositorBridgeParent final : public CompositorBridgeParentBase {
 
   bool mPaused;
   bool mHaveCompositionRecorder;
-  bool mIsForcedFirstPaint;
-
-  bool mUseExternalSurfaceSize;
-  gfx::IntSize mEGLSurfaceSize;
 
   CompositorOptions mOptions;
 

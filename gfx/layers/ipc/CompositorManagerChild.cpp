@@ -150,8 +150,7 @@ bool CompositorManagerChild::CreateContentCompositorBridge(
 already_AddRefed<CompositorBridgeChild>
 CompositorManagerChild::CreateWidgetCompositorBridge(
     uint64_t aProcessToken, uint32_t aNamespace, CSSToLayoutDeviceScale aScale,
-    const CompositorOptions& aOptions, bool aUseExternalSurfaceSize,
-    const gfx::IntSize& aSurfaceSize, uint64_t aInnerWindowId) {
+    const CompositorOptions& aOptions, uint64_t aInnerWindowId) {
   MOZ_RELEASE_ASSERT(XRE_IsParentProcess());
   MOZ_RELEASE_ASSERT(NS_IsMainThread());
   if (NS_WARN_IF(!sInstance || !sInstance->CanSend())) {
@@ -161,9 +160,8 @@ CompositorManagerChild::CreateWidgetCompositorBridge(
   TimeDuration vsyncRate =
       gfxPlatform::GetPlatform()->GetGlobalVsyncDispatcher()->GetVsyncRate();
 
-  CompositorBridgeOptions options = WidgetCompositorOptions(
-      aScale, vsyncRate, aOptions, aUseExternalSurfaceSize, aSurfaceSize,
-      aInnerWindowId);
+  CompositorBridgeOptions options =
+      WidgetCompositorOptions(aScale, vsyncRate, aOptions, aInnerWindowId);
 
   RefPtr bridge = MakeRefPtr<CompositorBridgeChild>(sInstance);
   if (NS_WARN_IF(!sInstance->SendPCompositorBridgeConstructor(bridge, options,

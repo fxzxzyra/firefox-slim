@@ -70,8 +70,7 @@ class CanvasDrawEventRecorder final : public gfx::DrawEventRecorderPrivate,
     virtual ~Helpers() = default;
 
     virtual bool InitTranslator(
-        TextureType aTextureType, TextureType aWebglTextureType,
-        gfx::BackendType aBackendType,
+        TextureType aWebglTextureType,
         ipc::MutableSharedMemoryHandle&& aReadHandle,
         nsTArray<ipc::ReadOnlySharedMemoryHandle>&& aBufferHandles,
         CrossProcessSemaphoreHandle&& aReaderSem,
@@ -93,8 +92,7 @@ class CanvasDrawEventRecorder final : public gfx::DrawEventRecorderPrivate,
     virtual already_AddRefed<layers::CanvasChild> GetCanvasChild() const = 0;
   };
 
-  bool Init(TextureType aTextureType, TextureType aWebglTextureType,
-            gfx::BackendType aBackendType, UniquePtr<Helpers> aHelpers);
+  bool Init(TextureType aWebglTextureType, UniquePtr<Helpers> aHelpers);
 
   using DrawEventRecorderPrivate::RecordEvent;
 
@@ -131,8 +129,6 @@ class CanvasDrawEventRecorder final : public gfx::DrawEventRecorderPrivate,
    */
   bool WaitForCheckpoint(int64_t aCheckpoint);
 
-  TextureType GetTextureType() { return mTextureType; }
-
   void DropFreeBuffers();
 
   void ClearProcessedExternalSurfaces();
@@ -166,7 +162,6 @@ class CanvasDrawEventRecorder final : public gfx::DrawEventRecorderPrivate,
 
   UniquePtr<Helpers> mHelpers;
 
-  TextureType mTextureType = TextureType::Unknown;
   ipc::SharedMemoryMapping mHeaderShmem;
   Header* mHeader = nullptr;
 

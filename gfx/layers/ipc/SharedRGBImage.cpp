@@ -34,8 +34,7 @@ class TextureClientForRawBufferAccessAllocationHelper
   TextureClientForRawBufferAccessAllocationHelper(gfx::SurfaceFormat aFormat,
                                                   gfx::IntSize aSize,
                                                   TextureFlags aTextureFlags)
-      : ITextureClientAllocationHelper(aFormat, aSize, BackendSelector::Content,
-                                       aTextureFlags, ALLOC_DEFAULT) {}
+      : ITextureClientAllocationHelper(aFormat, aSize, aTextureFlags) {}
 
   bool IsCompatible(TextureClient* aTextureClient) override {
     bool ret = aTextureClient->GetFormat() == mFormat &&
@@ -45,8 +44,8 @@ class TextureClientForRawBufferAccessAllocationHelper
 
   already_AddRefed<TextureClient> Allocate(
       KnowsCompositor* aAllocator) override {
-    return TextureClient::CreateForRawBufferAccess(
-        aAllocator, mFormat, mSize, gfx::BackendType::NONE, mTextureFlags);
+    return TextureClient::CreateForRawBufferAccess(aAllocator, mFormat, mSize,
+                                                   mTextureFlags);
   }
 };
 

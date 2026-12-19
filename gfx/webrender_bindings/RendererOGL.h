@@ -23,7 +23,6 @@ class GLContext;
 }
 
 namespace layers {
-class AndroidHardwareBuffer;
 class CompositorBridgeParent;
 class Fence;
 }  // namespace layers

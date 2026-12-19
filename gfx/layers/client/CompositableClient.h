@@ -80,16 +80,6 @@ class CompositableClient {
 
   LayersBackend GetCompositorBackendType() const;
 
-  already_AddRefed<TextureClient> CreateBufferTextureClient(
-      gfx::SurfaceFormat aFormat, gfx::IntSize aSize,
-      gfx::BackendType aMoz2dBackend = gfx::BackendType::NONE,
-      TextureFlags aFlags = TextureFlags::DEFAULT);
-
-  already_AddRefed<TextureClient> CreateTextureClientForDrawing(
-      gfx::SurfaceFormat aFormat, gfx::IntSize aSize, BackendSelector aSelector,
-      TextureFlags aTextureFlags,
-      TextureAllocationFlags aAllocFlags = ALLOC_DEFAULT);
-
   /**
    * Establishes the connection with compositor side through IPDL
    */

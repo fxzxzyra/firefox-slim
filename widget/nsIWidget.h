@@ -123,7 +123,6 @@ class RemoteCompositorSession;
 class WebRenderBridgeChild;
 class WebRenderLayerManager;
 struct APZEventResult;
-struct CompositorScrollUpdate;
 struct FrameMetrics;
 struct ScrollableLayerGuid;
 }  // namespace layers
@@ -1369,9 +1368,6 @@ class nsIWidget : public nsSupportsWeakReference {
   }
 
  protected:
-  // Returns whether compositing should use an external surface size.
-  virtual bool UseExternalCompositingSurface() const { return false; }
-
   void SetIsTiled(bool);
 
   /**
@@ -1876,7 +1872,6 @@ class nsIWidget : public nsSupportsWeakReference {
   GetCompositorVsyncDispatcher();
   virtual void CreateCompositorVsyncDispatcher();
   virtual void CreateCompositor();
-  virtual void CreateCompositor(int aWidth, int aHeight);
   virtual void SetCompositorWidgetDelegate(CompositorWidgetDelegate*) {}
 
   already_AddRefed<WindowRenderer> CreateFallbackRenderer();
@@ -2316,14 +2311,6 @@ class nsIWidget : public nsSupportsWeakReference {
       const nsTArray<mozilla::FontRange>& aFontRangeArray,
       const bool aIsVertical, const LayoutDeviceIntPoint& aPoint) {}
 
-  /**
-   * NotifyCompositorScrollUpdates notify widget about an update to the
-   * composited scroll offset and zoom
-   */
-  virtual void NotifyCompositorScrollUpdates(
-      const nsTArray<mozilla::layers::CompositorScrollUpdate>& aUpdates) {}
-
-
   void EnsureLocalesChangedObserver();
   virtual void LocalesChanged() {}
   virtual void NotifyOcclusionState(mozilla::widget::OcclusionState) {}
@@ -2576,8 +2563,7 @@ class nsIWidget : public nsSupportsWeakReference {
 
  private:
   already_AddRefed<mozilla::layers::WebRenderLayerManager>
-  CreateCompositorSession(int aWidth, int aHeight,
-                          mozilla::layers::CompositorOptions* aOptionsOut);
+  CreateCompositorSession(mozilla::layers::CompositorOptions* aOptionsOut);
 };
 
 MOZ_MAKE_ENUM_CLASS_BITWISE_OPERATORS(nsIWidget::NativeModifiers)

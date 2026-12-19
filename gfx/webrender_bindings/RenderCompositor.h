@@ -10,7 +10,6 @@
 #include "Units.h"
 #include "mozilla/RefPtr.h"
 #include "mozilla/UniquePtr.h"
-#include "mozilla/layers/Fence.h"
 #include "mozilla/webrender/WebRenderTypes.h"
 
 namespace mozilla {
@@ -20,7 +19,6 @@ class GLContext;
 }  // namespace gl
 
 namespace layers {
-class AndroidHardwareBuffer;
 class CompositionRecorder;
 }  // namespace layers
 
@@ -31,7 +29,6 @@ class CompositorWidget;
 namespace wr {
 
 class RenderCompositorLayersSWGL;
-class RenderCompositorD3D11SWGL;
 class RenderTextureHost;
 
 class RenderCompositor {
@@ -82,21 +79,11 @@ class RenderCompositor {
 
   virtual bool MakeCurrent();
 
-  virtual bool UseANGLE() const { return false; }
-
-  virtual bool UseDComp() const { return false; }
-
-  virtual bool UseTripleBuffering() const { return false; }
-
   virtual layers::WebRenderBackend BackendType() const {
     return layers::WebRenderBackend::HARDWARE;
   }
   virtual layers::WebRenderCompositor CompositorType() const {
     return layers::WebRenderCompositor::DRAW;
-  }
-
-  virtual RenderCompositorD3D11SWGL* AsRenderCompositorD3D11SWGL() {
-    return nullptr;
   }
 
   virtual RenderCompositorLayersSWGL* AsRenderCompositorLayersSWGL() {

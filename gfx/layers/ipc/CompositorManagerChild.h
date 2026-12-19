@@ -35,7 +35,6 @@ class CompositorManagerChild : public PCompositorManagerChild {
   static already_AddRefed<CompositorBridgeChild> CreateWidgetCompositorBridge(
       uint64_t aProcessToken, uint32_t aNamespace,
       CSSToLayoutDeviceScale aScale, const CompositorOptions& aOptions,
-      bool aUseExternalSurfaceSize, const gfx::IntSize& aSurfaceSize,
       uint64_t aInnerWindowId);
 
   static already_AddRefed<CompositorBridgeChild>

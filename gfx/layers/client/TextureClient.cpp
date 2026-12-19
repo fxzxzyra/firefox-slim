@@ -10,7 +10,6 @@
 #include "ImageContainer.h"  // for PlanarYCbCrData, etc
 #include "MainThreadUtils.h"
 #include "gfx2DGlue.h"
-#include "gfxPlatform.h"  // for gfxPlatform
 #include "gfxUtils.h"     // for gfxUtils::GetAsLZ4Base64Str
 #include "mozilla/Atomics.h"
 #include "mozilla/Mutex.h"
@@ -21,7 +20,6 @@
 #include "mozilla/gfx/2D.h"
 #include "mozilla/gfx/DataSurfaceHelpers.h"  // for CreateDataSourceSurfaceByCloning
 #include "mozilla/gfx/Logging.h"             // for gfxDebug
-#include "mozilla/gfx/gfxVars.h"
 #include "mozilla/ipc/CrossProcessSemaphore.h"
 #include "mozilla/layers/CanvasRenderer.h"
 #include "mozilla/layers/CompositableForwarder.h"
@@ -39,9 +37,7 @@
 #include "nsISupportsImpl.h"  // for MOZ_COUNT_CTOR, etc
 #include "nsPrintfCString.h"  // for nsPrintfCString
 
-#include <gtk/gtkx.h>
 
-#include "gfxPlatformGtk.h"
 #ifdef MOZ_WAYLAND
 #  include "mozilla/widget/nsWaylandDisplay.h"
 #endif
@@ -223,84 +219,6 @@ class TextureChild final : public PTextureChild {
   friend class TextureClient;
   friend void DeallocateTextureClient(TextureDeallocParams& params);
 };
-
-static inline gfx::BackendType BackendTypeForBackendSelector(
-    LayersBackend aLayersBackend, BackendSelector aSelector) {
-  switch (aSelector) {
-    case BackendSelector::Canvas:
-      return gfxPlatform::GetPlatform()->GetPreferredCanvasBackend();
-    case BackendSelector::Content:
-      return gfxPlatform::GetPlatform()->GetContentBackendFor(aLayersBackend);
-    default:
-      MOZ_ASSERT_UNREACHABLE("Unknown backend selector");
-      return gfx::BackendType::NONE;
-  }
-};
-
-static TextureType ChooseTextureType(gfx::SurfaceFormat aFormat,
-                                     gfx::IntSize aSize,
-                                     KnowsCompositor* aKnowsCompositor,
-                                     BackendSelector aSelector,
-                                     TextureAllocationFlags aAllocFlags) {
-  LayersBackend layersBackend = aKnowsCompositor->GetCompositorBackendType();
-  gfx::BackendType moz2DBackend =
-      BackendTypeForBackendSelector(layersBackend, aSelector);
-  (void)moz2DBackend;
-
-  return TextureType::Unknown;
-}
-
-TextureType PreferredCanvasTextureType(KnowsCompositor* aKnowsCompositor) {
-  return ChooseTextureType(gfx::SurfaceFormat::R8G8B8A8, {1, 1},
-                           aKnowsCompositor, BackendSelector::Canvas,
-                           TextureAllocationFlags::ALLOC_DEFAULT);
-}
-
-/* static */
-TextureData* TextureData::Create(TextureType aTextureType,
-                                 gfx::SurfaceFormat aFormat,
-                                 const gfx::IntSize& aSize,
-                                 TextureAllocationFlags aAllocFlags,
-                                 gfx::BackendType aBackendType) {
-  switch (aTextureType) {
-    default:
-      return nullptr;
-  }
-}
-
-/* static */
-TextureData* TextureData::Create(TextureForwarder* aAllocator,
-                                 gfx::SurfaceFormat aFormat, gfx::IntSize aSize,
-                                 KnowsCompositor* aKnowsCompositor,
-                                 BackendSelector aSelector,
-                                 TextureFlags aTextureFlags,
-                                 TextureAllocationFlags aAllocFlags) {
-  TextureType textureType = ChooseTextureType(aFormat, aSize, aKnowsCompositor,
-                                              aSelector, aAllocFlags);
-
-  if (aAllocFlags & ALLOC_FORCE_REMOTE) {
-    RefPtr<CanvasChild> canvasChild = aAllocator->GetCanvasChild();
-    if (canvasChild) {
-      TextureType webglTextureType = TexTypeForWebgl(aKnowsCompositor);
-      if (canvasChild->EnsureRecorder(aSize, aFormat, textureType,
-                                      webglTextureType)) {
-        return new RecordedTextureData(canvasChild.forget(), aSize, aFormat,
-                                       textureType, webglTextureType);
-      }
-    }
-    // If we must be remote, but there is no canvas child, then falling back
-    // is not possible.
-    return nullptr;
-  }
-
-  gfx::BackendType moz2DBackend = gfx::BackendType::NONE;
-
-  moz2DBackend = BackendTypeForBackendSelector(
-      aKnowsCompositor->GetCompositorBackendType(), aSelector);
-
-  return TextureData::Create(textureType, aFormat, aSize, aAllocFlags,
-                             moz2DBackend);
-}
 
 static void DestroyTextureData(TextureData* aTextureData,
                                LayersIPCChannel* aAllocator, bool aDeallocate) {
@@ -1372,55 +1290,30 @@ PTextureChild* TextureClient::GetIPDLActor() { return mActor; }
 // static
 already_AddRefed<TextureClient> TextureClient::CreateForDrawing(
     KnowsCompositor* aAllocator, gfx::SurfaceFormat aFormat, gfx::IntSize aSize,
-    BackendSelector aSelector, TextureFlags aTextureFlags,
-    TextureAllocationFlags aAllocFlags) {
-  return TextureClient::CreateForDrawing(
-      aAllocator->GetTextureForwarder().get(), aFormat, aSize, aAllocator,
-      aSelector, aTextureFlags, aAllocFlags);
-}
-
-// static
-already_AddRefed<TextureClient> TextureClient::CreateForDrawing(
-    TextureForwarder* aAllocator, gfx::SurfaceFormat aFormat,
-    gfx::IntSize aSize, KnowsCompositor* aKnowsCompositor,
-    BackendSelector aSelector, TextureFlags aTextureFlags,
-    TextureAllocationFlags aAllocFlags) {
-  LayersBackend layersBackend = aKnowsCompositor->GetCompositorBackendType();
-  gfx::BackendType moz2DBackend =
-      BackendTypeForBackendSelector(layersBackend, aSelector);
-
-  // also test the validity of aAllocator
-  if (!aAllocator || !aAllocator->IPCOpen()) {
-    return nullptr;
-  }
-
-  if (!gfx::Factory::AllowedSurfaceSize(aSize)) {
-    return nullptr;
-  }
-
-  TextureData* data =
-      TextureData::Create(aAllocator, aFormat, aSize, aKnowsCompositor,
-                          aSelector, aTextureFlags, aAllocFlags);
-
-  if (data) {
-    return MakeAndAddRef<TextureClient>(data, aTextureFlags, aAllocator);
-  }
+    TextureFlags aTextureFlags, TextureAllocationFlags aAllocFlags) {
   if (aAllocFlags & ALLOC_FORCE_REMOTE) {
-    // If we must be remote, but allocation failed, then don't fall back.
-    return nullptr;
+    RefPtr<TextureForwarder> forwarder = aAllocator->GetTextureForwarder();
+    if (!forwarder || !forwarder->IPCOpen() ||
+        !gfx::Factory::AllowedSurfaceSize(aSize)) {
+      return nullptr;
+    }
+    RefPtr<CanvasChild> canvasChild = forwarder->GetCanvasChild();
+    if (!canvasChild || !canvasChild->EnsureRecorder(
+                            aSize, aFormat, TexTypeForWebgl(aAllocator))) {
+      return nullptr;
+    }
+    auto* data = new RecordedTextureData(canvasChild.forget(), aSize, aFormat);
+    return MakeAndAddRef<TextureClient>(data, aTextureFlags, forwarder.get());
   }
 
-  // Can't do any better than a buffer texture client.
-  return TextureClient::CreateForRawBufferAccess(aAllocator, aFormat, aSize,
-                                                 moz2DBackend, layersBackend,
-                                                 aTextureFlags, aAllocFlags);
+  return CreateForRawBufferAccess(aAllocator, aFormat, aSize, aTextureFlags,
+                                  aAllocFlags);
 }
 
 // static
 already_AddRefed<TextureClient> TextureClient::CreateFromSurface(
     KnowsCompositor* aAllocator, gfx::SourceSurface* aSurface,
-    BackendSelector aSelector, TextureFlags aTextureFlags,
-    TextureAllocationFlags aAllocFlags) {
+    TextureFlags aTextureFlags, TextureAllocationFlags aAllocFlags) {
   // also test the validity of aAllocator
   if (!aAllocator || !aAllocator->GetTextureForwarder()->IPCOpen()) {
     return nullptr;
@@ -1432,13 +1325,8 @@ already_AddRefed<TextureClient> TextureClient::CreateFromSurface(
     return nullptr;
   }
 
-  // Fall back to using UpdateFromSurface
-
-  TextureAllocationFlags allocFlags =
-      TextureAllocationFlags(aAllocFlags | ALLOC_UPDATE_FROM_SURFACE);
-  RefPtr<TextureClient> client =
-      CreateForDrawing(aAllocator, aSurface->GetFormat(), size, aSelector,
-                       aTextureFlags, allocFlags);
+  RefPtr<TextureClient> client = CreateForDrawing(
+      aAllocator, aSurface->GetFormat(), size, aTextureFlags, aAllocFlags);
   if (!client) {
     return nullptr;
   }
@@ -1455,21 +1343,9 @@ already_AddRefed<TextureClient> TextureClient::CreateFromSurface(
 // static
 already_AddRefed<TextureClient> TextureClient::CreateForRawBufferAccess(
     KnowsCompositor* aAllocator, gfx::SurfaceFormat aFormat, gfx::IntSize aSize,
-    gfx::BackendType aMoz2DBackend, TextureFlags aTextureFlags,
-    TextureAllocationFlags aAllocFlags) {
-  return CreateForRawBufferAccess(
-      aAllocator->GetTextureForwarder().get(), aFormat, aSize, aMoz2DBackend,
-      aAllocator->GetCompositorBackendType(), aTextureFlags, aAllocFlags);
-}
-
-// static
-already_AddRefed<TextureClient> TextureClient::CreateForRawBufferAccess(
-    LayersIPCChannel* aAllocator, gfx::SurfaceFormat aFormat,
-    gfx::IntSize aSize, gfx::BackendType aMoz2DBackend,
-    LayersBackend aLayersBackend, TextureFlags aTextureFlags,
-    TextureAllocationFlags aAllocFlags) {
-  // also test the validity of aAllocator
-  if (!aAllocator || !aAllocator->IPCOpen()) {
+    TextureFlags aTextureFlags, TextureAllocationFlags aAllocFlags) {
+  RefPtr<TextureForwarder> forwarder = aAllocator->GetTextureForwarder();
+  if (!forwarder || !forwarder->IPCOpen()) {
     return nullptr;
   }
 
@@ -1483,21 +1359,15 @@ already_AddRefed<TextureClient> TextureClient::CreateForRawBufferAccess(
     aAllocFlags = TextureAllocationFlags(aAllocFlags | ALLOC_CLEAR_BUFFER);
   }
 
-  // We ignore the backend type if we get here. It should only be Skia.
-  // Therefore it is safe to force the buffer to be Skia.
-  NS_WARNING_ASSERTION(aMoz2DBackend == gfx::BackendType::SKIA,
-                       "Unsupported TextureClient backend type");
-
-  // For future changes, check aAllocFlags aAllocFlags & ALLOC_DO_NOT_ACCELERATE
   TextureData* texData = BufferTextureData::Create(
       aSize, aFormat, gfx::ColorSpace2::SRGB, gfx::TransferFunction::SRGB,
-      gfx::BackendType::SKIA, aLayersBackend, aTextureFlags, aAllocFlags,
-      aAllocator);
+      gfx::BackendType::SKIA, aAllocator->GetCompositorBackendType(),
+      aTextureFlags, aAllocFlags, forwarder.get());
   if (!texData) {
     return nullptr;
   }
 
-  return MakeAndAddRef<TextureClient>(texData, aTextureFlags, aAllocator);
+  return MakeAndAddRef<TextureClient>(texData, aTextureFlags, forwarder.get());
 }
 
 // static

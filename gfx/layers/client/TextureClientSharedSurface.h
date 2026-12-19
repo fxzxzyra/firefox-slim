@@ -54,12 +54,6 @@ class SharedSurfaceTextureData : public TextureData {
   bool Serialize(SurfaceDescriptor& aOutDescriptor) override;
 
   void Deallocate(LayersIPCChannel*) override;
-
-  TextureFlags GetTextureFlags() const override;
-
-  Maybe<uint64_t> GetBufferId() const override;
-
-  UniqueFileHandle GetAcquireFence() override;
 };
 
 }  // namespace layers

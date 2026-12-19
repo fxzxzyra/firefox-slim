@@ -16,7 +16,6 @@
 #include "mozilla/Attributes.h"  // for override
 #include "mozilla/Mutex.h"
 #include "mozilla/RefPtr.h"               // for RefPtr, RefCounted
-#include "mozilla/UniquePtrExtensions.h"  // for UniqueFileHandle
 #include "mozilla/dom/ipc/IdType.h"
 #include "mozilla/gfx/2D.h"  // for DrawTarget
 #include "mozilla/gfx/CriticalSection.h"
@@ -37,13 +36,11 @@
 #include "pratom.h"
 
 class gfxImageSurface;
-struct ID3D11Device;
 
 namespace mozilla {
 
 namespace layers {
 
-class AndroidHardwareBufferTextureData;
 class BufferTextureData;
 class CompositableForwarder;
 class FwdTransactionTracker;
@@ -76,32 +73,9 @@ enum TextureAllocationFlags {
       1 << 1,  // Clear the buffer to whatever is best for the draw target
   ALLOC_CLEAR_BUFFER_WHITE = 1 << 2,  // explicit all white
   ALLOC_CLEAR_BUFFER_BLACK = 1 << 3,  // explicit all black
-  ALLOC_DISALLOW_BUFFERTEXTURECLIENT = 1 << 4,
-
-  // Allocate the texture for out-of-band content updates. This is mostly for
-  // TextureClientD3D11, which may otherwise choose D3D10 or non-KeyedMutex
-  // surfaces when used on the main thread.
-  ALLOC_FOR_OUT_OF_BAND_CONTENT = 1 << 5,
-
-  // Disable any cross-device synchronization. This is also for
-  // TextureClientD3D11, and creates a texture without KeyedMutex.
-  ALLOC_MANUAL_SYNCHRONIZATION = 1 << 6,
-
-  // The texture is going to be updated using UpdateFromSurface and needs to
-  // support that call.
-  ALLOC_UPDATE_FROM_SURFACE = 1 << 7,
-
-  // Do not use an accelerated texture type.
-  ALLOC_DO_NOT_ACCELERATE = 1 << 8,
-
   // Force allocation of remote/recorded texture, or fail if not possible.
   ALLOC_FORCE_REMOTE = 1 << 9,
-
-  // Prefer to use keyed mutex than D3D11Fence on Windows
-  USE_D3D11_KEYED_MUTEX = 1 << 10,
 };
-
-enum class BackendSelector { Content, Canvas };
 
 /// Temporary object providing direct access to a Texture's memory.
 ///
@@ -215,17 +189,6 @@ class TextureData {
           canConcurrentlyReadLock(true) {}
   };
 
-  static TextureData* Create(
-      TextureType aTextureType, gfx::SurfaceFormat aFormat,
-      const gfx::IntSize& aSize, TextureAllocationFlags aAllocFlags,
-      gfx::BackendType aBackendType = gfx::BackendType::NONE);
-  static TextureData* Create(TextureForwarder* aAllocator,
-                             gfx::SurfaceFormat aFormat, gfx::IntSize aSize,
-                             KnowsCompositor* aKnowsCompositor,
-                             BackendSelector aSelector,
-                             TextureFlags aTextureFlags,
-                             TextureAllocationFlags aAllocFlags);
-
   MOZ_COUNTED_DTOR_VIRTUAL(TextureData)
 
   virtual TextureType GetTextureType() const { return TextureType::Last; }
@@ -291,22 +254,7 @@ class TextureData {
 
   virtual GPUVideoTextureData* AsGPUVideoTextureData() { return nullptr; }
 
-  virtual AndroidHardwareBufferTextureData*
-  AsAndroidHardwareBufferTextureData() {
-    return nullptr;
-  }
-
   virtual RecordedTextureData* AsRecordedTextureData() { return nullptr; }
-
-  // It is used by AndroidHardwareBufferTextureData and
-  // SharedSurfaceTextureData. Returns buffer id when it owns
-  // AndroidHardwareBuffer. It is used only on android.
-  virtual Maybe<uint64_t> GetBufferId() const { return Nothing(); }
-
-  // The acquire fence is a fence that is used for waiting until rendering to
-  // its AHardwareBuffer is completed.
-  // It is used only on android.
-  virtual UniqueFileHandle GetAcquireFence() { return UniqueFileHandle(); }
 
   virtual bool RequiresRefresh() const { return false; }
 
@@ -355,13 +303,12 @@ class TextureClient : public AtomicRefCountedWithFinalize<TextureClient> {
   // Creates and allocates a TextureClient usable with Moz2D.
   static already_AddRefed<TextureClient> CreateForDrawing(
       KnowsCompositor* aAllocator, gfx::SurfaceFormat aFormat,
-      gfx::IntSize aSize, BackendSelector aSelector, TextureFlags aTextureFlags,
+      gfx::IntSize aSize, TextureFlags aTextureFlags,
       TextureAllocationFlags flags = ALLOC_DEFAULT);
 
   static already_AddRefed<TextureClient> CreateFromSurface(
       KnowsCompositor* aAllocator, gfx::SourceSurface* aSurface,
-      BackendSelector aSelector, TextureFlags aTextureFlags,
-      TextureAllocationFlags aAllocFlags);
+      TextureFlags aTextureFlags, TextureAllocationFlags aAllocFlags);
 
   // Creates and allocates a TextureClient supporting the YCbCr format.
   static already_AddRefed<TextureClient> CreateForYCbCr(
@@ -378,8 +325,8 @@ class TextureClient : public AtomicRefCountedWithFinalize<TextureClient> {
   // pointers).
   static already_AddRefed<TextureClient> CreateForRawBufferAccess(
       KnowsCompositor* aAllocator, gfx::SurfaceFormat aFormat,
-      gfx::IntSize aSize, gfx::BackendType aMoz2dBackend,
-      TextureFlags aTextureFlags, TextureAllocationFlags flags = ALLOC_DEFAULT);
+      gfx::IntSize aSize, TextureFlags aTextureFlags,
+      TextureAllocationFlags flags = ALLOC_DEFAULT);
 
   // Creates and allocates a TextureClient of the same type.
   already_AddRefed<TextureClient> CreateSimilar(
@@ -685,18 +632,6 @@ class TextureClient : public AtomicRefCountedWithFinalize<TextureClient> {
   static void TextureClientRecycleCallback(TextureClient* aClient,
                                            void* aClosure);
 
-  static already_AddRefed<TextureClient> CreateForDrawing(
-      TextureForwarder* aAllocator, gfx::SurfaceFormat aFormat,
-      gfx::IntSize aSize, KnowsCompositor* aKnowsCompositor,
-      BackendSelector aSelector, TextureFlags aTextureFlags,
-      TextureAllocationFlags aAllocFlags = ALLOC_DEFAULT);
-
-  static already_AddRefed<TextureClient> CreateForRawBufferAccess(
-      LayersIPCChannel* aAllocator, gfx::SurfaceFormat aFormat,
-      gfx::IntSize aSize, gfx::BackendType aMoz2dBackend,
-      LayersBackend aLayersBackend, TextureFlags aTextureFlags,
-      TextureAllocationFlags flags = ALLOC_DEFAULT);
-
   void EnsureHasReadLock() MOZ_REQUIRES(mMutex);
   void EnableReadLock() MOZ_REQUIRES(mMutex);
   void EnableBlockingReadLock() MOZ_REQUIRES(mMutex);
@@ -830,7 +765,6 @@ class MOZ_RAII TextureClientAutoLock {
 bool UpdateYCbCrTextureClient(TextureClient* aTexture,
                               const PlanarYCbCrData& aData);
 
-TextureType PreferredCanvasTextureType(KnowsCompositor* aKnowsCompositor);
 
 }  // namespace layers
 }  // namespace mozilla

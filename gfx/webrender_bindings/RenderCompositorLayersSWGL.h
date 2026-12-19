@@ -17,8 +17,6 @@ namespace mozilla {
 
 namespace wr {
 
-class SurfaceD3D11SWGL;
-
 class RenderCompositorLayersSWGL : public RenderCompositor {
  public:
   static UniquePtr<RenderCompositor> Create(
@@ -126,7 +124,6 @@ class RenderCompositorLayersSWGL : public RenderCompositor {
     gfx::IntSize TileSize() {
       return gfx::IntSize(mTileSize.width, mTileSize.height);
     }
-    virtual SurfaceD3D11SWGL* AsSurfaceD3D11SWGL() { return nullptr; }
 
     // External images can change size depending on which image
     // is attached, so mTileSize will be 0,0 when mIsExternal

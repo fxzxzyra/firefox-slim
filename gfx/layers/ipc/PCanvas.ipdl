@@ -9,7 +9,6 @@ include "mozilla/layers/CanvasTranslator.h";
 [MoveOnly] using mozilla::CrossProcessSemaphoreHandle from "mozilla/ipc/CrossProcessSemaphore.h";
 using mozilla::layers::RemoteTextureOwnerId from "mozilla/layers/LayersTypes.h";
 using mozilla::layers::TextureType from "mozilla/layers/LayersTypes.h";
-using mozilla::gfx::BackendType from "mozilla/gfx/Types.h";
 using mozilla::ipc::ActorId from "mozilla/ipc/ProtocolUtils.h";
 [MoveOnly] using mozilla::ipc::ReadOnlySharedMemoryHandle from "mozilla/ipc/SharedMemoryHandle.h";
 [MoveOnly] using mozilla::ipc::MutableSharedMemoryHandle from "mozilla/ipc/SharedMemoryHandle.h";
@@ -26,15 +25,12 @@ async protocol PCanvas {
 
 parent:
   /**
-   * Initialize a CanvasTranslator for a particular TextureType, which
-   * translates events from shared memory buffers. aHeaderHandle is a shared
-   * memory handle for the control header. aBufferHandles are shared memory
-   * handles for the initial buffers for translation. aBufferSize is the size of
-   * each aBufferHandles' memory and the default size. aReaderSem and aWriterSem
-   * are handles for the semaphores to handle waiting on either side.
+   * Initialize the translator for recorded 2D drawing and shared WebGL buffers.
+   * aHeaderHandle maps the control header; aBufferHandles provide the initial
+   * event buffers. aReaderSem and aWriterSem synchronize the event stream.
    */
-  async InitTranslator(TextureType aTextureType, TextureType aWebglTextureType,
-                       BackendType aBackendType, MutableSharedMemoryHandle aHeaderHandle,
+  async InitTranslator(TextureType aWebglTextureType,
+                       MutableSharedMemoryHandle aHeaderHandle,
                        ReadOnlySharedMemoryHandle[] aBufferHandles,
                        CrossProcessSemaphoreHandle aReaderSem,
                        CrossProcessSemaphoreHandle aWriterSem);

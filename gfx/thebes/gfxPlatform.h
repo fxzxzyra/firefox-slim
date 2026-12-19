@@ -988,11 +988,6 @@ class gfxPlatform : public mozilla::layers::MemoryPressureListener {
   // Gather telemetry data about the Gfx Platform and send it
   static void ReportTelemetry();
 
-  static bool IsDXInterop2Blocked();
-  static bool IsDXNV12Blocked();
-  static bool IsDXP010Blocked();
-  static bool IsDXP016Blocked();
-
   static void MaybeInitializeCMS();
 
   // We need these to be static because we might call them in the GPU process,

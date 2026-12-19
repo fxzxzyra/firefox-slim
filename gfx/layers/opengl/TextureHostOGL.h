@@ -39,8 +39,6 @@ namespace layers {
 
 class Compositor;
 class CompositorOGL;
-class AndroidHardwareBuffer;
-class AndroidImageConsumer;
 class TextureImageTextureSourceOGL;
 class GLTextureSource;
 

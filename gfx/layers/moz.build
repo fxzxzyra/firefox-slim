@@ -22,7 +22,6 @@ EXPORTS += [
     "opengl/OGLShaderProgram.h",
 ]
 
-
 EXPORTS.gfxipc += [
     "ipc/ShadowLayerUtils.h",
     "ipc/SurfaceDescriptor.h",
@@ -45,7 +44,6 @@ EXPORTS.mozilla.layers += [
     "apz/public/APZSampler.h",
     "apz/public/APZUpdater.h",
     "apz/public/CompositorController.h",
-    "apz/public/CompositorScrollUpdate.h",
     "apz/public/GeckoContentController.h",
     "apz/public/GeckoContentControllerTypes.h",
     "apz/public/IAPZCTreeManager.h",
@@ -91,15 +89,12 @@ EXPORTS.mozilla.layers += [
     "composite/ImageComposite.h",
     "composite/RemoteTextureHostWrapper.h",
     "composite/TextureHost.h",
-    "CompositeProcessFencesHolderMap.h",
     "CompositionRecorder.h",
     "Compositor.h",
     "CompositorAnimationStorage.h",
     "CompositorTypes.h",
     "DirectionUtils.h",
     "Effects.h",
-    "Fence.h",
-    "GpuFence.h",
     "ImageDataSerializer.h",
     "ipc/ActiveResource.h",
     "ipc/APZBridgeChild.h",
@@ -136,9 +131,6 @@ EXPORTS.mozilla.layers += [
     "ipc/SharedSurfacesParent.h",
     "ipc/SynchronousTask.h",
     "ipc/TextureForwarder.h",
-    "ipc/UiCompositorControllerChild.h",
-    "ipc/UiCompositorControllerMessageTypes.h",
-    "ipc/UiCompositorControllerParent.h",
     "ipc/VideoBridgeChild.h",
     "ipc/VideoBridgeParent.h",
     "ipc/VideoBridgeUtils.h",
@@ -215,8 +207,6 @@ if CONFIG["MOZ_WAYLAND"]:
         "SurfacePoolWayland.cpp",
     ]
 
-
-
 UNIFIED_SOURCES += [
     "AnimationHelper.cpp",
     "AnimationInfo.cpp",
@@ -283,13 +273,11 @@ UNIFIED_SOURCES += [
     "composite/GPUVideoTextureHost.cpp",
     "composite/ImageComposite.cpp",
     "composite/RemoteTextureHostWrapper.cpp",
-    "CompositeProcessFencesHolderMap.cpp",
     "CompositionRecorder.cpp",
     "Compositor.cpp",
     "CompositorAnimationStorage.cpp",
     "CompositorTypes.cpp",
     "Effects.cpp",
-    "Fence.cpp",
     "FrameMetrics.cpp",
     "GLImages.cpp",
     "ImageDataSerializer.cpp",
@@ -321,8 +309,6 @@ UNIFIED_SOURCES += [
     "ipc/SharedRGBImage.cpp",
     "ipc/SharedSurfacesChild.cpp",
     "ipc/SharedSurfacesParent.cpp",
-    "ipc/UiCompositorControllerChild.cpp",
-    "ipc/UiCompositorControllerParent.cpp",
     "ipc/VideoBridgeChild.cpp",
     "ipc/VideoBridgeParent.cpp",
     "LayersTypes.cpp",
@@ -380,7 +366,6 @@ DEFINES["GOOGLE_PROTOBUF_NO_RTTI"] = True
 DEFINES["GOOGLE_PROTOBUF_NO_STATIC_INITIALIZER"] = True
 DEFINES["MOZ_APP_VERSION"] = CONFIG["MOZ_APP_VERSION"]
 
-
 IPDL_SOURCES += [
     "ipc/LayersMessages.ipdlh",
     "ipc/LayersSurfaces.ipdlh",
@@ -394,14 +379,12 @@ IPDL_SOURCES += [
     "ipc/PImageBridge.ipdl",
     "ipc/PNativeLayerRemote.ipdl",
     "ipc/PTexture.ipdl",
-    "ipc/PUiCompositorController.ipdl",
     "ipc/PVideoBridge.ipdl",
     "ipc/PWebRenderBridge.ipdl",
     "ipc/WebRenderMessages.ipdlh",
 ]
 
 include("/ipc/chromium/chromium-config.mozbuild")
-
 
 LOCAL_INCLUDES += [
     "/docshell/base",  # for nsDocShell.h

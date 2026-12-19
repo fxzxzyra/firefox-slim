@@ -26,14 +26,13 @@ use crate::gamma_lut::{ColorLut, GammaLut};
 use crate::rasterizer::{FontInstance, GlyphFormat, GlyphKey};
 use crate::rasterizer::{GlyphRasterError, GlyphRasterResult, RasterizedGlyph};
 use crate::types::FastHashMap;
-#[cfg(any(not(target_os = "android"), feature = "dynamic_freetype"))]
+
 use libc::{dlsym, RTLD_DEFAULT};
 use libc::free;
 use std::{cmp, mem, ptr, slice};
 use std::cmp::max;
 use std::ffi::CString;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
-
 
 // These constants are not present in the freetype
 // bindings due to bindgen not handling the way
@@ -76,7 +75,7 @@ pub fn unimplemented(error: FT_Error) -> bool {
 }
 
 // Use dlsym to check for symbols. If not available. just return an unimplemented error.
-#[cfg(any(not(target_os = "android"), feature = "dynamic_freetype"))]
+
 macro_rules! ft_dyn_fn {
     ($func_name:ident($($arg_name:ident:$arg_type:ty),*) -> FT_Error) => {
         #[allow(non_snake_case)]
@@ -96,12 +95,6 @@ macro_rules! ft_dyn_fn {
             (*FUNC)($($arg_name),*)
         }
     }
-}
-
-// On Android, just statically link in the symbols...
-#[cfg(all(target_os = "android", not(feature = "dynamic_freetype")))]
-macro_rules! ft_dyn_fn {
-    ($($proto:tt)+) => { extern "C" { fn $($proto)+; } }
 }
 
 ft_dyn_fn!(FT_Get_MM_Var(face: FT_Face, desc: *mut *mut FT_MM_Var) -> FT_Error);

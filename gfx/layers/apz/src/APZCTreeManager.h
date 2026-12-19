@@ -24,7 +24,6 @@
 #include "mozilla/gfx/Matrix.h"        // for Matrix4x4
 #include "mozilla/layers/APZBridge.h"  // for APZBridge
 #include "mozilla/layers/APZUtils.h"   // for AsyncTransformComponents
-#include "mozilla/layers/CompositorScrollUpdate.h"  // for CompositorScrollUpdate
 #include "mozilla/layers/IAPZCTreeManager.h"        // for IAPZCTreeManager
 #include "mozilla/layers/KeyboardMap.h"             // for KeyboardMap
 #include "mozilla/layers/LayersTypes.h"

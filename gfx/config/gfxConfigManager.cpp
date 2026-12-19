@@ -12,7 +12,6 @@
 #include "mozilla/StaticPrefs_layers.h"
 #include "mozilla/gfx/gfxVars.h"
 #include "nsIGfxInfo.h"
-#include "nsPrintfCString.h"
 #include "nsXULAppAPI.h"
 
 namespace mozilla {
@@ -22,7 +21,6 @@ void gfxConfigManager::Init() {
   MOZ_ASSERT(XRE_IsParentProcess());
 
   EmplaceUserPref("gfx.webrender.compositor", mWrCompositorEnabled);
-  mWrLayerCompositorEnabled = StaticPrefs::gfx_webrender_layer_compositor();
   mWrForceEnabled = gfxPlatform::WebRenderPrefEnabled();
   mWrSoftwareForceEnabled = StaticPrefs::gfx_webrender_software_AtStartup();
   mWrCompositorForceEnabled =
@@ -39,29 +37,15 @@ void gfxConfigManager::Init() {
       StaticPrefs::gfx_webrender_scissored_cache_clears_enabled_AtStartup();
   mWrScissoredCacheClearsForceEnabled = StaticPrefs::
       gfx_webrender_scissored_cache_clears_force_enabled_AtStartup();
-  EmplaceUserPref(StaticPrefs::GetPrefName_gfx_webrender_enable_angle(),
-                  mWrAngleEnabled);
 
   mWrEnvForceEnabled = gfxPlatform::WebRenderEnvvarEnabled();
 
-  ++mHwStretchingSupport.mBoth;
-
-  mDisableHwCompositingNoWr = true;
-
-#ifdef NIGHTLY_BUILD
-  mIsNightly = true;
-#endif
-#ifdef EARLY_BETA_OR_EARLIER
-  mIsEarlyBetaOrEarlier = true;
-#endif
   mSafeMode = gfxPlatform::InSafeMode();
 
   mGfxInfo = components::GfxInfo::Service();
 
   mFeatureWr = &gfxConfig::GetFeature(Feature::WEBRENDER);
   mFeatureWrCompositor = &gfxConfig::GetFeature(Feature::WEBRENDER_COMPOSITOR);
-  mFeatureWrAngle = &gfxConfig::GetFeature(Feature::WEBRENDER_ANGLE);
-  mFeatureWrDComp = &gfxConfig::GetFeature(Feature::WEBRENDER_DCOMP_PRESENT);
   mFeatureWrPartial = &gfxConfig::GetFeature(Feature::WEBRENDER_PARTIAL);
   mFeatureWrShaderCache =
       &gfxConfig::GetFeature(Feature::WEBRENDER_SHADER_CACHE);
@@ -71,7 +55,6 @@ void gfxConfigManager::Init() {
       &gfxConfig::GetFeature(Feature::WEBRENDER_SCISSORED_CACHE_CLEARS);
 
   mFeatureHwCompositing = &gfxConfig::GetFeature(Feature::HW_COMPOSITING);
-  mFeatureGPUProcess = &gfxConfig::GetFeature(Feature::GPU_PROCESS);
   mFeatureGLNorm16Textures =
       &gfxConfig::GetFeature(Feature::GL_NORM16_TEXTURES);
 }
@@ -117,14 +100,11 @@ void gfxConfigManager::ConfigureWebRender() {
   MOZ_ASSERT(XRE_IsParentProcess());
   MOZ_ASSERT(mFeatureWr);
   MOZ_ASSERT(mFeatureWrCompositor);
-  MOZ_ASSERT(mFeatureWrAngle);
-  MOZ_ASSERT(mFeatureWrDComp);
   MOZ_ASSERT(mFeatureWrPartial);
   MOZ_ASSERT(mFeatureWrShaderCache);
   MOZ_ASSERT(mFeatureWrOptimizedShaders);
   MOZ_ASSERT(mFeatureWrScissoredCacheClears);
   MOZ_ASSERT(mFeatureHwCompositing);
-  MOZ_ASSERT(mFeatureGPUProcess);
   MOZ_ASSERT(mFeatureGLNorm16Textures);
 
   // Initialize WebRender native compositor usage
@@ -137,21 +117,6 @@ void gfxConfigManager::ConfigureWebRender() {
 
   ConfigureFromBlocklist(nsIGfxInfo::FEATURE_WEBRENDER_COMPOSITOR,
                          mFeatureWrCompositor);
-
-  // Disable native compositor when hardware stretching is not supported. It is
-  // for avoiding a problem like Bug 1618370.
-  // XXX Is there a better check for Bug 1618370?
-  // Skip this restriction when the layer compositor is enabled.
-  if (!mWrLayerCompositorEnabled && !mHwStretchingSupport.IsFullySupported() &&
-      mScaledResolution) {
-    nsPrintfCString failureId(
-        "FEATURE_FAILURE_NO_HARDWARE_STRETCHING_B%uW%uF%uN%uE%u",
-        mHwStretchingSupport.mBoth, mHwStretchingSupport.mWindowOnly,
-        mHwStretchingSupport.mFullScreenOnly, mHwStretchingSupport.mNone,
-        mHwStretchingSupport.mError);
-    mFeatureWrCompositor->Disable(FeatureStatus::Unavailable,
-                                  "No hardware stretching support", failureId);
-  }
 
   mFeatureWr->EnableByDefault();
 
@@ -183,40 +148,7 @@ void gfxConfigManager::ConfigureWebRender() {
                              "FEATURE_FAILURE_SAFE_MODE"_ns);
   }
 
-  if (mFeatureMetalAngle) {
-    mFeatureMetalAngle->EnableByDefault();
-    ConfigureFromBlocklist(nsIGfxInfo::FEATURE_WEBRENDER_ANGLE_METAL,
-                           mFeatureMetalAngle);
-  }
-
-  if (mFeatureGlAngle) {
-    mFeatureGlAngle->EnableByDefault();
-    ConfigureFromBlocklist(nsIGfxInfo::FEATURE_WEBRENDER_ANGLE_GL,
-                           mFeatureGlAngle);
-  }
-
-  mFeatureWrAngle->SetDefaultFromPref(
-      StaticPrefs::GetPrefName_gfx_webrender_enable_angle(), true,
-      StaticPrefs::GetPrefDefault_gfx_webrender_enable_angle(),
-      mWrAngleEnabled);
-  if (!mFeatureWrAngleBackend) {
-    mFeatureWrAngle->Disable(FeatureStatus::Unavailable, "OS not supported",
-                             "FEATURE_FAILURE_OS_NOT_SUPPORTED"_ns);
-  } else if (!mFeatureWrAngleBackend->IsEnabled()) {
-    mFeatureWrAngle->ForceDisable(FeatureStatus::UnavailableNoAngle,
-                                  "ANGLE backend is disabled",
-                                  mFeatureWrAngleBackend->GetFailureId());
-  }
-
-  if (mWrRequireAngle && mFeatureWr->IsEnabled() &&
-      !mFeatureWrAngle->IsEnabled()) {
-    // Ensure we disable WebRender if ANGLE is unavailable and it is required.
-    mFeatureWr->ForceDisable(FeatureStatus::UnavailableNoAngle,
-                             "ANGLE is disabled",
-                             mFeatureWrAngle->GetFailureId());
-  }
-
-  if (!mFeatureWr->IsEnabled() && mDisableHwCompositingNoWr) {
+  if (!mFeatureWr->IsEnabled()) {
     if (mFeatureHwCompositing->IsEnabled()) {
       // Hardware compositing should be disabled by default if we aren't using
       // WebRender. We had to check if it is enabled at all, because it may
@@ -225,33 +157,6 @@ void gfxConfigManager::ConfigureWebRender() {
       mFeatureHwCompositing->Disable(FeatureStatus::Blocked,
                                      "Acceleration blocked by platform", ""_ns);
     }
-  }
-
-  mFeatureWrDComp->EnableByDefault();
-
-  if (!mWrDCompWinEnabled) {
-    mFeatureWrDComp->UserDisable("User disabled via pref",
-                                 "FEATURE_FAILURE_DCOMP_PREF_DISABLED"_ns);
-  }
-
-  ConfigureFromBlocklist(nsIGfxInfo::FEATURE_WEBRENDER_DCOMP, mFeatureWrDComp);
-
-  if (!mFeatureGPUProcess->IsEnabled()) {
-    mFeatureWrDComp->Disable(FeatureStatus::Unavailable, "Requires GPU process",
-                             "FEATURE_FAILURE_NO_GPU_PROCESS"_ns);
-  }
-
-  mFeatureWrDComp->MaybeSetFailed(
-      mFeatureWr->IsEnabled(), FeatureStatus::Unavailable, "Requires WebRender",
-      "FEATURE_FAILURE_DCOMP_NOT_WR"_ns);
-  mFeatureWrDComp->MaybeSetFailed(mFeatureWrAngle->IsEnabled(),
-                                  FeatureStatus::Unavailable, "Requires ANGLE",
-                                  "FEATURE_FAILURE_DCOMP_NOT_ANGLE"_ns);
-
-  if (!mFeatureWrDComp->IsEnabled() && mWrCompositorDCompRequired) {
-    mFeatureWrCompositor->ForceDisable(FeatureStatus::Unavailable,
-                                       "No DirectComposition usage",
-                                       mFeatureWrDComp->GetFailureId());
   }
 
   // Initialize WebRender partial present config.

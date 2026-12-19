@@ -708,8 +708,6 @@ void GPUProcessManager::DisableWebRenderConfig(wr::WebRenderError aError,
     wantRestart = FallbackFromAcceleration(aError, aMsg);
     GPUPROCESS_LOG("Falling back from WebRender, error {}, want GPU process {}",
                    fmt::enums::format_as(aError), wantRestart);
-    gfxVars::SetUseWebRenderDCompVideoHwOverlayWin(false);
-    gfxVars::SetUseWebRenderDCompVideoSwOverlayWin(false);
   }
 
   // If we still have the GPU process, and we fallback to a new configuration
@@ -1211,8 +1209,7 @@ void GPUProcessManager::StopBatteryObserving() {
 
 already_AddRefed<CompositorSession> GPUProcessManager::CreateTopLevelCompositor(
     nsIWidget* aWidget, CSSToLayoutDeviceScale aScale,
-    const CompositorOptions& aOptions, bool aUseExternalSurfaceSize,
-    const gfx::IntSize& aSurfaceSize, uint64_t aInnerWindowId,
+    const CompositorOptions& aOptions, uint64_t aInnerWindowId,
     bool* aRetryOut) {
   MOZ_DIAGNOSTIC_ASSERT(IsGPUReady());
   MOZ_ASSERT(aRetryOut);
@@ -1226,7 +1223,6 @@ already_AddRefed<CompositorSession> GPUProcessManager::CreateTopLevelCompositor(
   RefPtr<CompositorSession> session;
   if (mGPUChild) {
     session = CreateRemoteSession(aWidget, layerTreeId, aScale, aOptions,
-                                  aUseExternalSurfaceSize, aSurfaceSize,
                                   aInnerWindowId);
     if (NS_WARN_IF(!session)) {
       // This may have failed for intermittent reasons, or perhaps indicates we
@@ -1240,9 +1236,9 @@ already_AddRefed<CompositorSession> GPUProcessManager::CreateTopLevelCompositor(
       return nullptr;
     }
   } else {
-    session = InProcessCompositorSession::Create(
-        aWidget, layerTreeId, aScale, aOptions, aUseExternalSurfaceSize,
-        aSurfaceSize, AllocateNamespace(), aInnerWindowId);
+    session = InProcessCompositorSession::Create(aWidget, layerTreeId, aScale,
+                                                 aOptions, AllocateNamespace(),
+                                                 aInnerWindowId);
   }
 
   LAYERTREE_LOG("Created {} compositor for root layer tree {:x}",
@@ -1255,7 +1251,6 @@ already_AddRefed<CompositorSession> GPUProcessManager::CreateTopLevelCompositor(
 RefPtr<CompositorSession> GPUProcessManager::CreateRemoteSession(
     nsIWidget* aWidget, const LayersId& aRootLayerTreeId,
     CSSToLayoutDeviceScale aScale, const CompositorOptions& aOptions,
-    bool aUseExternalSurfaceSize, const gfx::IntSize& aSurfaceSize,
     uint64_t aInnerWindowId) {
 #ifdef MOZ_WIDGET_SUPPORTS_OOP_COMPOSITING
   widget::CompositorWidgetInitData initData;
@@ -1263,8 +1258,7 @@ RefPtr<CompositorSession> GPUProcessManager::CreateRemoteSession(
 
   RefPtr<CompositorBridgeChild> child =
       CompositorManagerChild::CreateWidgetCompositorBridge(
-          mProcessToken, AllocateNamespace(), aScale, aOptions,
-          aUseExternalSurfaceSize, aSurfaceSize, aInnerWindowId);
+          mProcessToken, AllocateNamespace(), aScale, aOptions, aInnerWindowId);
   if (!child) {
     gfxCriticalNote << "Failed to create CompositorBridgeChild";
     return nullptr;

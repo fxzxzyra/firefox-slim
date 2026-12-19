@@ -118,29 +118,10 @@ bool CheckContextLost(const GLContext* gl);
 // EGL_ANGLE_image_d3d11_texture
 #define LOCAL_EGL_D3D11_TEXTURE_ANGLE                   0x3484
 
-// EGL_ANGLE_iosurface_client_buffer
-#define LOCAL_EGL_IOSURFACE_ANGLE                       0x3454
-#define LOCAL_EGL_IOSURFACE_PLANE_ANGLE                 0x345A
-#define LOCAL_EGL_TEXTURE_RECTANGLE_ANGLE               0x345B
-#define LOCAL_EGL_TEXTURE_TYPE_ANGLE                    0x345C
-#define LOCAL_EGL_TEXTURE_INTERNAL_FORMAT_ANGLE         0x345D
-#define LOCAL_EGL_IOSURFACE_USAGE_HINT_ANGLE            0x348A
-#define LOCAL_EGL_BIND_TO_TEXTURE_TARGET_ANGLE          0x348D
-
 // EGL_ANGLE_display_power_preference
 #define LOCAL_EGL_POWER_PREFERENCE_ANGLE                0x3482
 #define LOCAL_EGL_LOW_POWER_ANGLE                       0x0001
 #define LOCAL_EGL_HIGH_POWER_ANGLE                      0x0002
-
-// EGL_ANGLE_metal_commands_scheduled_sync
-#define LOCAL_EGL_SYNC_METAL_COMMANDS_SCHEDULED_ANGLE   0x34E0
-
-// EGL_ANGLE_metal_shared_event_sync
-#define LOCAL_EGL_SYNC_METAL_SHARED_EVENT_ANGLE                 0x34D8
-#define LOCAL_EGL_SYNC_METAL_SHARED_EVENT_OBJECT_ANGLE          0x34D9
-#define LOCAL_EGL_SYNC_METAL_SHARED_EVENT_SIGNAL_VALUE_LO_ANGLE 0x34DA
-#define LOCAL_EGL_SYNC_METAL_SHARED_EVENT_SIGNAL_VALUE_HI_ANGLE 0x34DB
-#define LOCAL_EGL_SYNC_METAL_SHARED_EVENT_SIGNALED_ANGLE        0x34DC
 
 // clang-format on
 

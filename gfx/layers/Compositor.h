@@ -125,7 +125,6 @@ class CompositingRenderTarget;
 class CompositorBridgeParent;
 class NativeLayer;
 class CompositorOGL;
-class CompositorD3D11;
 class TextureReadLock;
 struct GPUStats;
 class AsyncReadbackBuffer;
@@ -290,8 +289,6 @@ class Compositor : public TextureSourceProvider {
 #ifdef MOZ_DUMP_PAINTING
   virtual const char* Name() const = 0;
 #endif  // MOZ_DUMP_PAINTING
-
-  virtual CompositorD3D11* AsCompositorD3D11() { return nullptr; }
 
   Compositor* AsCompositor() override { return this; }
 

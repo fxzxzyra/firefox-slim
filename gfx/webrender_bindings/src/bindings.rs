@@ -7,19 +7,17 @@
 
 use gleam::gl;
 use std::cell::RefCell;
-#[cfg(not(any(target_os = "macos", target_os = "ios")))]
+
 use std::ffi::OsString;
 use std::ffi::{CStr, CString};
 use std::io::Cursor;
 use std::marker::PhantomData;
 use std::ops::Range;
-#[cfg(target_os = "android")]
-use std::os::raw::c_int;
+
 use std::os::raw::{c_char, c_float, c_void};
-#[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "windows")))]
+
 use std::os::unix::ffi::OsStringExt;
-#[cfg(target_os = "windows")]
-use std::os::windows::ffi::OsStringExt;
+
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -49,11 +47,6 @@ use webrender::{
     ONE_TIME_USAGE_HINT,
 };
 use wr_malloc_size_of::MallocSizeOfOps;
-
-extern "C" {
-    #[cfg(target_os = "android")]
-    fn __android_log_write(prio: c_int, tag: *const c_char, text: *const c_char) -> c_int;
-}
 
 /// The unique id for WR resource identification.
 static NEXT_NAMESPACE_ID: AtomicUsize = AtomicUsize::new(1);
@@ -2740,34 +2733,6 @@ pub extern "C" fn wr_api_stop_capture_sequence(dh: &mut DocumentHandle) {
     dh.api.stop_capture_sequence();
 }
 
-#[cfg(target_os = "windows")]
-fn read_font_descriptor(bytes: &mut WrVecU8, index: u32) -> NativeFontHandle {
-    let wchars: Vec<u16> = bytes
-        .as_slice()
-        .chunks_exact(2)
-        .map(|c| u16::from_ne_bytes([c[0], c[1]]))
-        .collect();
-    NativeFontHandle {
-        path: PathBuf::from(OsString::from_wide(&wchars)),
-        index,
-    }
-}
-
-#[cfg(any(target_os = "macos", target_os = "ios"))]
-fn read_font_descriptor(bytes: &mut WrVecU8, index: u32) -> NativeFontHandle {
-    // On macOS, the descriptor string is a concatenation of the PostScript name
-    // and the font file path (to disambiguate cases where there are multiple
-    // faces with the same psname present). The index is the length of the psname
-    // portion of the descriptor (= starting offset of the path).
-    // Here, we split the descriptor into its two components for further use.
-    let chars = bytes.flush_into_vec();
-    NativeFontHandle {
-        name: String::from_utf8(chars[..index as usize].to_vec()).unwrap_or("".to_string()),
-        path: String::from_utf8(chars[index as usize..].to_vec()).unwrap_or("".to_string()),
-    }
-}
-
-#[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "windows")))]
 fn read_font_descriptor(bytes: &mut WrVecU8, index: u32) -> NativeFontHandle {
     let chars = bytes.flush_into_vec();
     NativeFontHandle {
@@ -4454,17 +4419,6 @@ pub extern "C" fn wr_dump_display_list(
         .dl_builder
         .emit_display_list(indent, range, &mut sink);
 
-    // For Android, dump to logcat instead of stderr. This is the same as
-    // what printf_stderr does on the C++ side.
-
-    #[cfg(target_os = "android")]
-    unsafe {
-        let gecko = CString::new("Gecko").unwrap();
-        let sink = CString::new(sink.into_inner()).unwrap();
-        __android_log_write(4 /* info */, gecko.as_ptr(), sink.as_ptr());
-    }
-
-    #[cfg(not(target_os = "android"))]
     eprint!("{}", String::from_utf8(sink.into_inner()).unwrap());
 
     index

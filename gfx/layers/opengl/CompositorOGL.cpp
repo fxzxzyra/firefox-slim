@@ -170,20 +170,15 @@ PerUnitTexturePoolOGL::PerUnitTexturePoolOGL(gl::GLContext* aGL)
 
 PerUnitTexturePoolOGL::~PerUnitTexturePoolOGL() { DestroyTextures(); }
 
-CompositorOGL::CompositorOGL(widget::CompositorWidget* aWidget,
-                             int aSurfaceWidth, int aSurfaceHeight,
-                             bool aUseExternalSurfaceSize)
+CompositorOGL::CompositorOGL(widget::CompositorWidget* aWidget)
     : Compositor(aWidget),
       mWidgetSize(-1, -1),
-      mSurfaceSize(aSurfaceWidth, aSurfaceHeight),
+      mSurfaceSize(-1, -1),
       mFBOTextureTarget(0),
       mWindowRenderTarget(nullptr),
       mQuadVBO(0),
       mTriangleVBO(0),
-      mPreviousFrameDoneSync(nullptr),
-      mThisFrameDoneSync(nullptr),
       mHasBGRA(false),
-      mUseExternalSurfaceSize(aUseExternalSurfaceSize),
       mFrameInProgress(false),
       mDestroyed(false),
       mViewportSize(0, 0) {
@@ -259,8 +254,6 @@ void CompositorOGL::CleanupResources() {
     // Leak resources!
     mQuadVBO = 0;
     mTriangleVBO = 0;
-    mPreviousFrameDoneSync = nullptr;
-    mThisFrameDoneSync = nullptr;
     mProgramsHolder = nullptr;
     mGLContext = nullptr;
     mNativeLayersReferenceRT = nullptr;
@@ -293,16 +286,6 @@ void CompositorOGL::CleanupResources() {
   }
 
   mGLContext->MakeCurrent();
-
-  if (mPreviousFrameDoneSync) {
-    mGLContext->fDeleteSync(mPreviousFrameDoneSync);
-    mPreviousFrameDoneSync = nullptr;
-  }
-
-  if (mThisFrameDoneSync) {
-    mGLContext->fDeleteSync(mThisFrameDoneSync);
-    mThisFrameDoneSync = nullptr;
-  }
 
   if (mOwnsGLContext) {
     // On the main thread the Widget will be destroyed soon and calling
@@ -693,12 +676,7 @@ Maybe<IntRect> CompositorOGL::BeginFrame(const nsIntRegion& aInvalidRegion,
   MOZ_ASSERT(!mFrameInProgress,
              "frame still in progress (should have called EndFrame");
 
-  IntRect rect;
-  if (mUseExternalSurfaceSize) {
-    rect = IntRect(IntPoint(), mSurfaceSize);
-  } else {
-    rect = aRenderBounds;
-  }
+  IntRect rect = aRenderBounds;
 
   // We can't draw anything to something with no area
   // so just return
@@ -1366,12 +1344,7 @@ void CompositorOGL::EndFrame() {
 
 #ifdef MOZ_DUMP_PAINTING
   if (gfxEnv::MOZ_DISABLE_FORCE_PRESENT()) {
-    LayoutDeviceIntSize size;
-    if (mUseExternalSurfaceSize) {
-      size = LayoutDeviceIntSize(mSurfaceSize.width, mSurfaceSize.height);
-    } else {
-      size = mWidget->GetClientSize();
-    }
+    const LayoutDeviceIntSize size = mWidget->GetClientSize();
     RefPtr<DrawTarget> target =
         gfxPlatform::GetPlatform()->CreateOffscreenContentDrawTarget(
             IntSize(size.width, size.height), SurfaceFormat::B8G8R8A8);
@@ -1402,8 +1375,6 @@ void CompositorOGL::EndFrame() {
     mTexturePool->EndFrame();
   }
 
-  InsertFrameDoneSync();
-
   mGLContext->SetDamage(mCurrentFrameInvalidRegion);
   mGLContext->SwapBuffers();
   mGLContext->fBindBuffer(LOCAL_GL_ARRAY_BUFFER, 0);
@@ -1422,9 +1393,6 @@ void CompositorOGL::EndFrame() {
   Compositor::EndFrame();
 }
 
-void CompositorOGL::InsertFrameDoneSync() {}
-
-ipc::FileDescriptor CompositorOGL::GetReleaseFence() { return mReleaseFenceFd; }
 
 bool CompositorOGL::NeedToRecreateFullWindowRenderTarget() const {
   if (!ShouldRecordFrames()) {
@@ -1446,12 +1414,7 @@ void CompositorOGL::CopyToTarget(DrawTarget* aTarget,
                                  const nsIntPoint& aTopLeft,
                                  const gfx::Matrix& aTransform) {
   MOZ_ASSERT(aTarget);
-  IntRect rect;
-  if (mUseExternalSurfaceSize) {
-    rect = IntRect(0, 0, mSurfaceSize.width, mSurfaceSize.height);
-  } else {
-    rect = IntRect(0, 0, mWidgetSize.width, mWidgetSize.height);
-  }
+  IntRect rect(0, 0, mWidgetSize.width, mWidgetSize.height);
   GLint width = rect.Width();
   GLint height = rect.Height();
 

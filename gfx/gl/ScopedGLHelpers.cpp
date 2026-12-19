@@ -5,7 +5,6 @@
 #include "ScopedGLHelpers.h"
 
 #include "GLContext.h"
-#include "GLContextEGL.h"
 
 namespace mozilla {
 namespace gl {
@@ -110,20 +109,6 @@ ScopedRenderbuffer::ScopedRenderbuffer(GLContext* aGL) : mGL(aGL), mRB(0) {
 
 ScopedRenderbuffer::~ScopedRenderbuffer() {
   mGL->fDeleteRenderbuffers(1, &mRB);
-}
-
-/* ScopedEGLImageForAndroidHardwareBuffer
- * **************************************************************/
-
-ScopedEGLImageForAndroidHardwareBuffer::ScopedEGLImageForAndroidHardwareBuffer(
-    GLContextEGL* aGL, layers::AndroidHardwareBuffer* aHardwareBuffer)
-    : mGL(aGL), mImage(EGL_NO_IMAGE) {}
-
-ScopedEGLImageForAndroidHardwareBuffer::
-    ~ScopedEGLImageForAndroidHardwareBuffer() {
-  if (mImage) {
-    mGL->mEgl->fDestroyImage(mImage);
-  }
 }
 
 /* ScopedBindTexture **********************************************************/

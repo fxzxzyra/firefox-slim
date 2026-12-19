@@ -98,32 +98,6 @@ def generate(output):
         )
     )
 
-    windows_rs_dir = buildconfig.substs.get("MOZ_WINDOWS_RS_DIR")
-    if windows_rs_dir:
-        output.write(
-            textwrap.dedent(
-                f"""
-                /// Macro used to name a path in the srcdir for use with macros like `include!`
-                #[macro_export]
-                macro_rules! windows_rs_path {{
-                    ($path:literal) => {{
-                        concat!({escape_rust_string(windows_rs_dir + "/")}, $path)
-                    }}
-                }}
-
-                /// Macro used to re-export windows-rs's public items
-                #[macro_export]
-                macro_rules! windows_rs_lib {{
-                    () => {{
-                        #[path = {escape_rust_string(windows_rs_dir + "/src/lib.rs")}]
-                        mod lib;
-                        pub use lib::*;
-                    }}
-                }}
-                """
-            )
-        )
-
     # Write out some useful strings from the buildconfig.
     output.write(generate_string("MOZ_BACKGROUNDTASK_ACTIVATABLE_CLASS_ID"))
     output.write(generate_string("MOZ_MACBUNDLE_ID"))

@@ -13,7 +13,6 @@
 #include "mozilla/dom/WebGPUBinding.h"
 #include "mozilla/gfx/Logging.h"
 #include "mozilla/gfx/Types.h"
-#include "mozilla/layers/CompositeProcessFencesHolderMap.h"
 #include "mozilla/layers/ImageDataSerializer.h"
 #include "mozilla/layers/LayersSurfaces.h"
 #include "mozilla/layers/TextureHost.h"
@@ -23,7 +22,6 @@
 #include "mozilla/webgpu/WebGPUChild.h"
 #include "mozilla/webgpu/WebGPUParent.h"
 #include "nsLayoutUtils.h"
-
 
 namespace mozilla::webgpu {
 

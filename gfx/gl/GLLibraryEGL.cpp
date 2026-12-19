@@ -83,10 +83,6 @@ static const char* sEGLExtensionNames[] = {
     "EGL_EXT_image_dma_buf_import_modifiers",
     "EGL_MESA_image_dma_buf_export",
     "EGL_KHR_no_config_context",
-    "EGL_ANGLE_iosurface_client_buffer",
-    "EGL_ANGLE_metal_commands_scheduled_sync",
-    "EGL_ANGLE_metal_shared_event_sync",
-    "EGL_ANGLE_wait_until_work_scheduled",
 };
 
 static std::shared_ptr<EglDisplay> GetAndInitDisplay(
@@ -498,16 +494,8 @@ bool GLLibraryEGL::Init(nsACString* const out_failureId) {
                                      END_OF_SYMBOLS};
     (void)fnLoadSymbols(symbols);
   }
-  {
-    const SymLoadStruct symbols[] = {SYMBOL(CopyMetalSharedEventANGLE),
-                                     END_OF_SYMBOLS};
-    (void)fnLoadSymbols(symbols);
-  }
-  {
-    const SymLoadStruct symbols[] = {SYMBOL(WaitUntilWorkScheduledANGLE),
-                                     END_OF_SYMBOLS};
-    (void)fnLoadSymbols(symbols);
-  }
+
+
 
   return true;
 }

@@ -34,19 +34,12 @@ class CompositorOptions {
 
   bool UseAPZ() const { return mUseAPZ; }
   bool UseSoftwareWebRender() const { return mUseSoftwareWebRender; }
-  bool AllowSoftwareWebRenderD3D11() const {
-    return mAllowSoftwareWebRenderD3D11;
-  }
   bool AllowSoftwareWebRenderOGL() const { return mAllowSoftwareWebRenderOGL; }
   bool InitiallyPaused() const { return mInitiallyPaused; }
   bool NeedFastSnaphot() const { return mNeedFastSnaphot; }
   bool AllowNativeCompositor() const { return mAllowNativeCompositor; }
 
   void SetUseAPZ(bool aUseAPZ) { mUseAPZ = aUseAPZ; }
-
-  void SetAllowSoftwareWebRenderD3D11(bool aAllowSoftwareWebRenderD3D11) {
-    mAllowSoftwareWebRenderD3D11 = aAllowSoftwareWebRenderD3D11;
-  }
 
   void SetAllowSoftwareWebRenderOGL(bool aAllowSoftwareWebRenderOGL) {
     mAllowSoftwareWebRenderOGL = aAllowSoftwareWebRenderOGL;
@@ -66,8 +59,6 @@ class CompositorOptions {
 
   bool EqualsIgnoringApzEnablement(const CompositorOptions& aOther) const {
     return mUseSoftwareWebRender == aOther.mUseSoftwareWebRender &&
-           mAllowSoftwareWebRenderD3D11 ==
-               aOther.mAllowSoftwareWebRenderD3D11 &&
            mAllowSoftwareWebRenderOGL == aOther.mAllowSoftwareWebRenderOGL &&
            mInitiallyPaused == aOther.mInitiallyPaused &&
            mNeedFastSnaphot == aOther.mNeedFastSnaphot &&
@@ -83,7 +74,6 @@ class CompositorOptions {
  private:
   bool mUseAPZ = false;
   bool mUseSoftwareWebRender = false;
-  bool mAllowSoftwareWebRenderD3D11 = false;
   bool mAllowSoftwareWebRenderOGL = false;
   bool mInitiallyPaused = false;
   bool mNeedFastSnaphot = false;

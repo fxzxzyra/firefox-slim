@@ -46,18 +46,5 @@ bool SharedSurfaceTextureData::Serialize(SurfaceDescriptor& aOutDescriptor) {
   return true;
 }
 
-TextureFlags SharedSurfaceTextureData::GetTextureFlags() const {
-  TextureFlags flags = TextureFlags::NO_FLAGS;
-  return flags;
-}
-
-Maybe<uint64_t> SharedSurfaceTextureData::GetBufferId() const {
-  return Nothing();
-}
-
-UniqueFileHandle SharedSurfaceTextureData::GetAcquireFence() {
-  return UniqueFileHandle();
-}
-
 }  // namespace layers
 }  // namespace mozilla

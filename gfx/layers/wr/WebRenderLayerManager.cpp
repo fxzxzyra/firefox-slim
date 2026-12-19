@@ -179,9 +179,7 @@ CompositorBridgeChild* WebRenderLayerManager::GetCompositorBridgeChild() {
 }
 
 void WebRenderLayerManager::GetBackendName(nsAString& name) {
-  if (WrBridge()->UsingSoftwareWebRenderD3D11()) {
-    name.AssignLiteral("WebRender (Software D3D11)");
-  } else if (WrBridge()->UsingSoftwareWebRenderOpenGL()) {
+  if (WrBridge()->UsingSoftwareWebRenderOpenGL()) {
     name.AssignLiteral("WebRender (Software OpenGL)");
   } else if (WrBridge()->UsingSoftwareWebRender()) {
     name.AssignLiteral("WebRender (Software)");
@@ -507,8 +505,7 @@ void WebRenderLayerManager::MakeSnapshotIfRequired(LayoutDeviceIntSize aSize) {
   // so on Android we use RGBA.
   SurfaceFormat format = SurfaceFormat::B8G8R8A8;
   RefPtr<TextureClient> texture = TextureClient::CreateForRawBufferAccess(
-      WrBridge(), format, aSize.ToUnknownSize(), BackendType::SKIA,
-      TextureFlags::SNAPSHOT);
+      WrBridge(), format, aSize.ToUnknownSize(), TextureFlags::SNAPSHOT);
   if (!texture) {
     return;
   }
@@ -736,8 +733,8 @@ WebRenderLayerManager::CreatePersistentBufferProvider(
   }
 
   RefPtr<PersistentBufferProvider> provider =
-      PersistentBufferProviderShared::Create(
-          aSize, aFormat, AsKnowsCompositor(), aWillReadFrequently);
+      PersistentBufferProviderShared::Create(aSize, aFormat,
+                                             AsKnowsCompositor());
   if (provider) {
     return provider.forget();
   }

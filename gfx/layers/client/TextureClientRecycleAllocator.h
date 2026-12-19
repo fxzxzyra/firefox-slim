@@ -36,16 +36,10 @@ class ITextureClientRecycleAllocator {
 class ITextureClientAllocationHelper {
  public:
   ITextureClientAllocationHelper(gfx::SurfaceFormat aFormat, gfx::IntSize aSize,
-                                 BackendSelector aSelector,
-                                 TextureFlags aTextureFlags,
-                                 TextureAllocationFlags aAllocationFlags)
+                                 TextureFlags aTextureFlags)
       : mFormat(aFormat),
         mSize(aSize),
-        mSelector(aSelector),
-        mTextureFlags(aTextureFlags |
-                      TextureFlags::RECYCLE)  // Set recycle flag
-        ,
-        mAllocationFlags(aAllocationFlags) {}
+        mTextureFlags(aTextureFlags | TextureFlags::RECYCLE) {}
 
   virtual already_AddRefed<TextureClient> Allocate(
       KnowsCompositor* aKnowsCompositor) = 0;
@@ -53,9 +47,7 @@ class ITextureClientAllocationHelper {
 
   const gfx::SurfaceFormat mFormat;
   const gfx::IntSize mSize;
-  const BackendSelector mSelector;
   const TextureFlags mTextureFlags;
-  const TextureAllocationFlags mAllocationFlags;
 };
 
 class MOZ_RAII YCbCrTextureClientAllocationHelper
@@ -84,8 +76,7 @@ class MOZ_RAII YCbCrTextureClientAllocationHelper
  * requested one, the recycled one is dropped and new TextureClient is
  * allocated.
  *
- * By default this uses TextureClient::CreateForDrawing to allocate new texture
- * clients.
+ * Allocation and compatibility checks are provided by the caller.
  */
 class TextureClientRecycleAllocator : public ITextureClientRecycleAllocator {
  protected:
@@ -95,11 +86,6 @@ class TextureClientRecycleAllocator : public ITextureClientRecycleAllocator {
   explicit TextureClientRecycleAllocator(KnowsCompositor* aKnowsCompositor);
 
   void SetMaxPoolSize(uint32_t aMax);
-
-  // Creates and allocates a TextureClient.
-  already_AddRefed<TextureClient> CreateOrRecycle(
-      gfx::SurfaceFormat aFormat, gfx::IntSize aSize, BackendSelector aSelector,
-      TextureFlags aTextureFlags, TextureAllocationFlags flags = ALLOC_DEFAULT);
 
   Result<already_AddRefed<TextureClient>, nsresult> CreateOrRecycle(
       ITextureClientAllocationHelper& aHelper);
@@ -111,13 +97,8 @@ class TextureClientRecycleAllocator : public ITextureClientRecycleAllocator {
   KnowsCompositor* GetKnowsCompositor() { return mKnowsCompositor; }
 
  protected:
-  virtual already_AddRefed<TextureClient> Allocate(
-      gfx::SurfaceFormat aFormat, gfx::IntSize aSize, BackendSelector aSelector,
-      TextureFlags aTextureFlags, TextureAllocationFlags aAllocFlags);
-
   const RefPtr<KnowsCompositor> mKnowsCompositor;
 
-  friend class DefaultTextureClientAllocationHelper;
   void RecycleTextureClient(TextureClient* aClient) override;
 
   static const uint32_t kMaxPooledSized = 2;

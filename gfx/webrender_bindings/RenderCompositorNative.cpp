@@ -5,7 +5,6 @@
 #include "RenderCompositorNative.h"
 
 #include "GLContext.h"
-#include "GLContextEGL.h"
 #include "GLContextProvider.h"
 #include "RenderCompositorRecordedFrame.h"
 #include "mozilla/ProfilerLabels.h"
@@ -98,8 +97,6 @@ RenderedFrameId RenderCompositorNative::EndFrame(
   RenderedFrameId frameId = GetNextRenderFrameId();
 
   DoSwap();
-
-  MOZ_ASSERT(mPendingGpuFences.empty());
 
   if (mNativeLayerForEntireWindow) {
     mNativeLayerForEntireWindow->NotifySurfaceReady();
@@ -382,8 +379,7 @@ void RenderCompositorNativeOGL::AttachExternalImage(
   // what channel index we pass.
   // A DMABUF buffer is attached to the wl_surface as-is and is never sampled
   // here, so locking it without a GL context skips a per-frame EGLImage import
-  // and BO mapping. Every other backend still requires a context (e.g.
-  // RenderMacIOSurfaceTextureHost).
+  // and BO mapping. Other texture backends still require a GL context.
   image->Lock(0, image->AsRenderDMABUFTextureHost() ? nullptr : mGL.get());
 
   RenderCompositorNative::AttachExternalImage(aId, aExternalImage);
@@ -495,13 +491,6 @@ void RenderCompositorNative::AddSurface(
     layer->SetSamplingFilter(ToSamplingFilter(aImageRendering));
     mAddedLayers.AppendElement(layer);
 
-    if (surface.mIsExternal) {
-      RefPtr<layers::GpuFence> fence = layer->GetGpuFence();
-      if (fence && BackendType() == layers::WebRenderBackend::HARDWARE) {
-        mPendingGpuFences.emplace_back(fence);
-      }
-    }
-
     if (!surface.mIsExternal) {
       mAddedTilePixelCount += layerSize.width * layerSize.height;
     }
@@ -541,17 +530,6 @@ RenderCompositorNativeOGL::~RenderCompositorNativeOGL() {
   if (!mGL->MakeCurrent()) {
     gfxCriticalNote
         << "Failed to make render context current during destroying.";
-    // Leak resources!
-    mPreviousFrameDoneFences = nullptr;
-    mThisFrameDoneFences = nullptr;
-    return;
-  }
-
-  if (mPreviousFrameDoneFences && mPreviousFrameDoneFences->mSync) {
-    mGL->fDeleteSync(mPreviousFrameDoneFences->mSync);
-  }
-  if (mThisFrameDoneFences && mThisFrameDoneFences->mSync) {
-    mGL->fDeleteSync(mThisFrameDoneFences->mSync);
   }
 }
 
@@ -571,49 +549,9 @@ bool RenderCompositorNativeOGL::InitDefaultFramebuffer(
 }
 
 void RenderCompositorNativeOGL::DoSwap() {
-  InsertFrameDoneSync();
   if (mNativeLayerForEntireWindow) {
     mGL->fFlush();
   }
-}
-
-void RenderCompositorNativeOGL::DoFlush() {
-  if (mGL->GetContextType() == gl::GLContextType::EGL) {
-    const auto* gle = gl::GLContextEGL::Cast(mGL);
-    const auto& egl = gle->mEgl;
-
-    // When setting a Metal-rendered IOSurface as a CALayer's contents, pending
-    // Metal commands must be explicitly scheduled to ensure they are committed
-    // with the next transaction.
-    // https://groups.google.com/g/angleproject/c/6UeZshVzt28/m/pRCjGEfmEwAJ
-    if (egl->IsExtensionSupported(
-            gl::EGLExtension::ANGLE_wait_until_work_scheduled)) {
-      egl->fWaitUntilWorkScheduledANGLE();
-    }
-  }
-  mGL->fFlush();
-}
-
-void RenderCompositorNativeOGL::InsertFrameDoneSync() {}
-
-bool RenderCompositorNativeOGL::WaitForGPU() {
-  if (mPreviousFrameDoneFences) {
-    for (const auto& fence : mPreviousFrameDoneFences->mGpuFences) {
-      fence->ClientWait(TimeDuration::Forever());
-    }
-
-    if (mPreviousFrameDoneFences->mSync) {
-      AUTO_PROFILER_LABEL("Waiting for GPU to finish previous frame", GRAPHICS);
-      mGL->fClientWaitSync(mPreviousFrameDoneFences->mSync,
-                           LOCAL_GL_SYNC_FLUSH_COMMANDS_BIT,
-                           LOCAL_GL_TIMEOUT_IGNORED);
-      mGL->fDeleteSync(mPreviousFrameDoneFences->mSync);
-    }
-  }
-  mPreviousFrameDoneFences = std::move(mThisFrameDoneFences);
-  MOZ_ASSERT(!mThisFrameDoneFences);
-
-  return true;
 }
 
 void RenderCompositorNativeOGL::Bind(wr::NativeTileId aId,

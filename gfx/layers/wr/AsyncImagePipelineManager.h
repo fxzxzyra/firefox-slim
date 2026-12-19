@@ -35,16 +35,13 @@ class AsyncImagePipelineManager final {
  public:
   NS_INLINE_DECL_THREADSAFE_REFCOUNTING(AsyncImagePipelineManager)
 
-  explicit AsyncImagePipelineManager(RefPtr<wr::WebRenderAPI>&& aApi,
-                                     bool aUseCompositorWnd);
+  explicit AsyncImagePipelineManager(RefPtr<wr::WebRenderAPI>&& aApi);
 
  protected:
   ~AsyncImagePipelineManager();
 
  public:
   void Destroy();
-
-  bool UseCompositorWnd() const { return mUseCompositorWnd; }
 
   void AddPipeline(const wr::PipelineId& aPipelineId,
                    WebRenderBridgeParent* aWrBridge);
@@ -246,11 +243,9 @@ class AsyncImagePipelineManager final {
   void CheckForTextureHostsNotUsedByGPU();
 
   RefPtr<wr::WebRenderAPI> mApi;
-  bool mUseCompositorWnd;
   TextureFactoryIdentifier mTextureFactoryIdentifier;
 
   const wr::IdNamespace mIdNamespace;
-  const bool mUseTripleBuffering;
   uint32_t mResourceId;
 
   nsClassHashtable<nsUint64HashKey, PipelineTexturesHolder>

@@ -10,7 +10,6 @@
 #include "mozilla/Range.h"
 #include "mozilla/UniquePtr.h"
 #include "mozilla/gfx/Types.h"
-#include "mozilla/layers/GpuFence.h"
 #include "mozilla/layers/ScreenshotGrabber.h"
 #include "nsISupportsImpl.h"
 #include "nsRegion.h"
@@ -28,11 +27,8 @@ class RenderTextureHost;
 
 namespace layers {
 
-class GpuFence;
 class NativeLayer;
-class NativeLayerRemoteMac;
 class NativeLayerWayland;
-class NativeLayerRootCA;
 class NativeLayerRootWayland;
 class NativeLayerRootSnapshotter;
 class NativeLayerWayland;
@@ -48,7 +44,6 @@ class NativeLayerRoot {
  public:
   NS_INLINE_DECL_THREADSAFE_REFCOUNTING(NativeLayerRoot)
 
-  virtual NativeLayerRootCA* AsNativeLayerRootCA() { return nullptr; }
   virtual NativeLayerRootWayland* AsNativeLayerRootWayland() { return nullptr; }
 
   virtual already_AddRefed<NativeLayer> CreateLayer(
@@ -137,7 +132,6 @@ class NativeLayer {
  public:
   NS_INLINE_DECL_THREADSAFE_REFCOUNTING(NativeLayer)
 
-  virtual NativeLayerRemoteMac* AsNativeLayerRemoteMac() { return nullptr; }
   virtual NativeLayerWayland* AsNativeLayerWayland() { return nullptr; }
 
   // The size and opaqueness of a layer are supplied during layer creation and
@@ -250,8 +244,6 @@ class NativeLayer {
   virtual void DiscardBackbuffers() = 0;
 
   virtual void AttachExternalImage(wr::RenderTextureHost* aExternalImage) = 0;
-
-  virtual RefPtr<GpuFence> GetGpuFence() = 0;
 
  protected:
   virtual ~NativeLayer() = default;

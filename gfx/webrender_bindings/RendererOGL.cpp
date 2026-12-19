@@ -13,7 +13,6 @@
 #include "mozilla/gfx/gfxVars.h"
 #include "mozilla/layers/CompositorBridgeParent.h"
 #include "mozilla/layers/CompositorThread.h"
-#include "mozilla/layers/Fence.h"
 #include "mozilla/layers/LayersTypes.h"
 #include "mozilla/layers/ProfilerScreenshots.h"
 #include "mozilla/webrender/RenderCompositor.h"
@@ -485,8 +484,7 @@ void RendererOGL::AccumulateMemoryReport(MemoryReport* aReport) {
   // Assume BGRA8 for the format since it's not exposed anywhere,
   // and all compositor backends should be using that.
   uintptr_t swapChainSize = size.width * size.height *
-                            BytesPerPixel(gfx::SurfaceFormat::B8G8R8A8) *
-                            (mCompositor->UseTripleBuffering() ? 3 : 2);
+                            BytesPerPixel(gfx::SurfaceFormat::B8G8R8A8) * 2;
   aReport->swap_chain += swapChainSize;
 }
 

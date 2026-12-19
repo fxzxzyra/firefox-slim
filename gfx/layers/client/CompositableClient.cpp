@@ -82,23 +82,6 @@ CompositableHandle CompositableClient::GetAsyncHandle() const {
   return CompositableHandle();
 }
 
-already_AddRefed<TextureClient> CompositableClient::CreateBufferTextureClient(
-    gfx::SurfaceFormat aFormat, gfx::IntSize aSize,
-    gfx::BackendType aMoz2DBackend, TextureFlags aTextureFlags) {
-  return TextureClient::CreateForRawBufferAccess(GetForwarder(), aFormat, aSize,
-                                                 aMoz2DBackend,
-                                                 aTextureFlags | mTextureFlags);
-}
-
-already_AddRefed<TextureClient>
-CompositableClient::CreateTextureClientForDrawing(
-    gfx::SurfaceFormat aFormat, gfx::IntSize aSize, BackendSelector aSelector,
-    TextureFlags aTextureFlags, TextureAllocationFlags aAllocFlags) {
-  return TextureClient::CreateForDrawing(
-      GetForwarder(), aFormat, aSize, aSelector, aTextureFlags | mTextureFlags,
-      aAllocFlags);
-}
-
 bool CompositableClient::AddTextureClient(TextureClient* aClient) {
   if (!aClient) {
     return false;

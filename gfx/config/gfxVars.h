@@ -28,7 +28,6 @@ class MOZ_STACK_CLASS gfxVarsCollectUpdates;
   _(AllowEglRbab, bool, true)                                      \
   _(AllowWebGL, bool, true)                                        \
   _(AllowWebgl2, bool, true)                                       \
-  _(AllowWebglAccelAngle, bool, true)                              \
   _(BrowserTabsRemoteAutostart, bool, false)                       \
   _(ContentBackend, BackendType, BackendType::NONE)                \
   _(SoftwareBackend, BackendType, BackendType::NONE)               \
@@ -37,16 +36,6 @@ class MOZ_STACK_CLASS gfxVarsCollectUpdates;
   _(RequiresAcceleratedGLContextForCompositorOGL, bool, false)     \
   _(CanUseHardwareVideoDecoding, bool, false)                      \
   _(CanUseHardwareVideoEncoding, bool, false)                      \
-  _(DXInterop2Blocked, bool, false)                                \
-  _(DXNV12Blocked, bool, false)                                    \
-  _(DXP010Blocked, bool, false)                                    \
-  _(DXP016Blocked, bool, false)                                    \
-  _(UseWebRenderANGLE, bool, false)                                \
-  _(UseWebRenderFlipSequentialWin, bool, false)                    \
-  _(UseWebRenderDCompWin, bool, false)                             \
-  _(UseWebRenderDCompVideoHwOverlayWin, bool, false)               \
-  _(UseWebRenderDCompVideoSwOverlayWin, bool, false)               \
-  _(UseWebRenderTripleBufferingWin, bool, false)                   \
   _(UseWebRenderCompositor, bool, false)                           \
   _(UseWebRenderProgramBinaryDisk, bool, false)                    \
   _(ShouldWarmUpWebRenderProgramBinaries, bool, false)             \
@@ -54,7 +43,7 @@ class MOZ_STACK_CLASS gfxVarsCollectUpdates;
   _(UseWebRenderScissoredCacheClears, bool, true)                  \
   _(WebRenderProfilerUI, nsCString, nsCString())                   \
   _(WebglAllowCoreProfile, bool, true)                             \
-  _(WebglAllowWindowsNativeGl, bool, false)                        \
+  _(WebglAllowNativeGl, bool, false)                        \
   _(WebRenderMaxPartialPresentRects, int32_t, 0)                   \
   _(WebRenderDebugFlags, uint64_t, 0)                              \
   _(WebRenderBoolParameters, int32_t, 0)                           \
@@ -64,25 +53,15 @@ class MOZ_STACK_CLASS gfxVarsCollectUpdates;
   _(WebRenderPathAaSamples, int32_t, 8)                            \
   _(WebRenderSlowCpuFrameThreshold, float, 10.0)                   \
   _(UseSoftwareWebRender, bool, false)                             \
-  _(AllowSoftwareWebRenderD3D11, bool, false)                      \
   _(PrimaryScreenDepth, int32_t, 0)                                \
   _(GREDirectory, nsString, nsString())                            \
   _(ProfDirectory, nsString, nsString())                           \
-  _(AllowD3D11KeyedMutex, bool, false)                             \
   _(SwapIntervalGLX, bool, false)                                  \
   _(SwapIntervalEGL, bool, false)                                  \
-  _(SystemTextQuality, int32_t, 5 /* CLEARTYPE_QUALITY */)         \
-  _(SystemTextClearTypeLevel, float, 1.0f)                         \
-  _(SystemTextEnhancedContrast, float, 1.0f)                       \
-  _(SystemTextGamma, float, 2.2f)                                  \
-  _(SystemTextPixelGeometry, int32_t, 1 /* pixel geometry RGB */)  \
-  _(SystemTextRenderingMode, int32_t, 0)                           \
-  _(SystemGDIGamma, float, 1.4f)                                   \
   _(LayersWindowRecordingPath, nsCString, nsCString())             \
   _(UseDoubleBufferingWithCompositor, bool, false)                 \
   _(UseGLSwizzle, bool, true)                                      \
   _(ForceSubpixelAAWherePossible, bool, false)                     \
-  _(UseAHardwareBufferSharedSurfaceWebglOop, bool, false)          \
   _(UseEGL, bool, false)                                           \
   _(DrmRenderDevice, nsCString, nsCString())                       \
   _(UseDMABuf, bool, false)                                        \
@@ -105,9 +84,7 @@ class MOZ_STACK_CLASS gfxVarsCollectUpdates;
   _(UseHEVCHwDecode, bool, false)                                  \
   _(UseHEVCHwEncode, bool, false)                                  \
   _(HwDecodedVideoZeroCopy, bool, false)                           \
-  _(UseWMFHWDWM, bool, false)                                      \
   _(UseDMABufSurfaceExport, bool, true)                            \
-  _(ReuseDecoderDevice, bool, false)                               \
   _(UseCanvasRenderThread, bool, false)                            \
   _(AllowBackdropFilter, bool, true)                               \
   _(WebglOopAsyncPresentForceSync, bool, true)                     \
@@ -121,15 +98,11 @@ class MOZ_STACK_CLASS gfxVarsCollectUpdates;
   _(DMABufModifiersP010, ArrayOfuint64_t, nsTArray<uint64_t>())    \
   _(DMABufModifiersNV12, ArrayOfuint64_t, nsTArray<uint64_t>())    \
   _(AllowGLNorm16Textures, bool, false)                            \
-  _(WebRenderLayerCompositorDCompTexture, bool, false)             \
   _(WebRenderOverlayHDR, bool, false)                              \
-  _(UseWebRenderDCompositionTextureOverlayWin, bool, false)        \
   _(VideoHDR, bool, false)                                         \
   _(AdapterVendorID, nsCString, nsCString())                       \
   _(AdapterDeviceID, nsCString, nsCString())                       \
   _(AdapterDriverVersion, nsCString, nsCString())                  \
-  _(ForceAImageReaderAndroid, bool, false)                         \
-  _(AllowMetalAngleWebGL, bool, false)                             \
   _(CanUseVulkanHardwareVideoDecoding, bool, false)                \
   GFX_VARS_LIST_ANDROID(_)                                         \
 /* Add new entries above this line. */

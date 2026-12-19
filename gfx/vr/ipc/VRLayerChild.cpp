@@ -12,7 +12,6 @@
 #include "gfxPlatform.h"
 #include "mozilla/StaticPrefs_dom.h"
 #include "mozilla/dom/HTMLCanvasElement.h"
-#include "mozilla/layers/ImageBridgeChild.h"
 #include "mozilla/layers/LayersMessages.h"  // for TimedTexture
 
 namespace mozilla::gfx {
@@ -38,8 +37,6 @@ void VRLayerChild::SetXRFramebuffer(WebGLFramebufferJS* fb) {
   mFramebuffer = fb;
 }
 
-static constexpr bool kIsAndroid = false;
-
 void VRLayerChild::SubmitFrame(const VRDisplayInfo& aDisplayInfo) {
   uint64_t frameId = aDisplayInfo.GetFrameId();
 
@@ -58,31 +55,8 @@ void VRLayerChild::SubmitFrame(const VRDisplayInfo& aDisplayInfo) {
   // 1 extra frame, accomodating overlapped asynchronous rendering.
   mLastFrameTextureDesc = mThisFrameTextureDesc;
 
-  bool getNewFrame = true;
-  if (kIsAndroid) {
-    /**
-     * Do not blit WebGL to a SurfaceTexture until the last submitted frame is
-     * already processed and the new frame poses are ready. SurfaceTextures need
-     * to be released in the VR render thread in order to allow to be used again
-     * in the WebGLContext GLScreenBuffer producer. Not doing so causes some
-     * freezes, crashes or other undefined behaviour.
-     */
-    getNewFrame = (!mThisFrameTextureDesc ||
-                   aDisplayInfo.mDisplayState.lastSubmittedFrameId ==
-                       mLastSubmittedFrameId);
-  }
-  if (getNewFrame) {
-    const RefPtr<layers::ImageBridgeChild> imageBridge =
-        layers::ImageBridgeChild::GetSingleton();
-
-    auto texType = layers::TextureType::Unknown;
-    if (imageBridge) {
-      texType = layers::PreferredCanvasTextureType(imageBridge);
-    }
-
-    webgl->Present(mFramebuffer, texType, true);
-    mThisFrameTextureDesc = webgl->GetFrontBuffer(mFramebuffer, true);
-  }
+  webgl->Present(mFramebuffer, layers::TextureType::Unknown, true);
+  mThisFrameTextureDesc = webgl->GetFrontBuffer(mFramebuffer, true);
 
   mLastSubmittedFrameId = frameId;
 

@@ -71,43 +71,9 @@ class KnowsCompositor {
     return lock.ref().mTextureFactoryIdentifier.mSupportsComponentAlpha;
   }
 
-  bool SupportsD3D11NV12() const {
-    auto lock = mData.Lock();
-    return lock.ref().mTextureFactoryIdentifier.mSupportsD3D11NV12;
-  }
-
-  bool SupportsD3D11() const {
-    auto lock = mData.Lock();
-    return SupportsD3D11(lock.ref().mTextureFactoryIdentifier);
-  }
-
-  static bool SupportsD3D11(
-      const TextureFactoryIdentifier aTextureFactoryIdentifier) {
-    return aTextureFactoryIdentifier.mParentBackend ==
-               layers::LayersBackend::LAYERS_WR &&
-           (aTextureFactoryIdentifier.mCompositorUseANGLE ||
-            aTextureFactoryIdentifier.mWebRenderCompositor ==
-                layers::WebRenderCompositor::D3D11);
-  }
-
-  bool GetCompositorUseANGLE() const {
-    auto lock = mData.Lock();
-    return lock.ref().mTextureFactoryIdentifier.mCompositorUseANGLE;
-  }
-
-  bool GetCompositorUseDComp() const {
-    auto lock = mData.Lock();
-    return lock.ref().mTextureFactoryIdentifier.mCompositorUseDComp;
-  }
-
   bool GetUseLayerCompositor() const {
     auto lock = mData.Lock();
     return lock.ref().mTextureFactoryIdentifier.mUseLayerCompositor;
-  }
-
-  bool GetUseCompositorWnd() const {
-    auto lock = mData.Lock();
-    return lock.ref().mTextureFactoryIdentifier.mUseCompositorWnd;
   }
 
   WebRenderBackend GetWebRenderBackend() const {
@@ -131,16 +97,6 @@ class KnowsCompositor {
                layers::LayersBackend::LAYERS_WR &&
            lock.ref().mTextureFactoryIdentifier.mWebRenderBackend ==
                WebRenderBackend::SOFTWARE;
-  }
-
-  bool UsingSoftwareWebRenderD3D11() const {
-    auto lock = mData.Lock();
-    return lock.ref().mTextureFactoryIdentifier.mParentBackend ==
-               layers::LayersBackend::LAYERS_WR &&
-           lock.ref().mTextureFactoryIdentifier.mWebRenderBackend ==
-               WebRenderBackend::SOFTWARE &&
-           lock.ref().mTextureFactoryIdentifier.mWebRenderCompositor ==
-               layers::WebRenderCompositor::D3D11;
   }
 
   bool UsingSoftwareWebRenderOpenGL() const {

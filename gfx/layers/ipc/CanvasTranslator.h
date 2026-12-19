@@ -79,18 +79,14 @@ class CanvasTranslator final : public gfx::InlineTranslator,
    * Initialize the canvas translator for a particular TextureType and
    * CanvasEventRingBuffer.
    *
-   * @param aTextureType the TextureType the translator will create
    * @param aWebglTextureType the TextureType of any WebGL buffers
-   * @param aBackendType the BackendType for texture data
    * @param aHeaderHandle handle for the control header
    * @param aBufferHandles handles for the initial buffers for translation
-   * @param aBufferSize size of buffers and the default size
    * @param aReaderSem reading blocked semaphore for the CanvasEventRingBuffer
    * @param aWriterSem writing blocked semaphore for the CanvasEventRingBuffer
    */
   ipc::IPCResult RecvInitTranslator(
-      TextureType aTextureType, TextureType aWebglTextureType,
-      gfx::BackendType aBackendType,
+      TextureType aWebglTextureType,
       ipc::MutableSharedMemoryHandle&& aReadHandle,
       nsTArray<ipc::ReadOnlySharedMemoryHandle>&& aBufferHandles,
       CrossProcessSemaphoreHandle&& aReaderSem,
@@ -550,14 +546,10 @@ class CanvasTranslator final : public gfx::InlineTranslator,
   uint32_t mLastDataSurfaceShmemId = 0;
   UniquePtr<CrossProcessSemaphore> mWriterSemaphore;
   UniquePtr<CrossProcessSemaphore> mReaderSemaphore;
-  TextureType mTextureType = TextureType::Unknown;
   TextureType mWebglTextureType = TextureType::Unknown;
   UniquePtr<TextureData> mReferenceTextureData;
   dom::ContentParentId mContentId;
   uint32_t mManagerId;
-  // Sometimes during device reset our reference DrawTarget can be null, so we
-  // hold the BackendType separately.
-  gfx::BackendType mBackendType = gfx::BackendType::NONE;
   base::ProcessId mOtherPid = base::kInvalidProcessId;
   struct TextureInfo {
     gfx::ReferencePtr mRefPtr;

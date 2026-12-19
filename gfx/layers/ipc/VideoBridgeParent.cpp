@@ -286,11 +286,6 @@ already_AddRefed<PTextureParent> VideoBridgeParent::AllocPTextureParent(
 static TextureFactoryIdentifier GetProcessTextureFactoryIdentifier() {
   const bool software = gfxVars::UseSoftwareWebRender();
   WebRenderCompositor compositorType = WebRenderCompositor::DRAW;
-  bool useANGLE = false;
-  bool useDComp = false;
-  bool useLayerCompositor = false;
-  bool useCompositorWnd = false;
-  bool supportsD3D11NV12 = false;
 
   if (software) {
     if (gfxPlatform::IsHeadless()) {
@@ -312,8 +307,7 @@ static TextureFactoryIdentifier GetProcessTextureFactoryIdentifier() {
   return TextureFactoryIdentifier(
       software ? WebRenderBackend::SOFTWARE : WebRenderBackend::HARDWARE,
       compositorType, XRE_GetProcessType(), /* aMaxTextureSize */ 4096,
-      useANGLE, useDComp, useLayerCompositor, useCompositorWnd, false, false,
-      false, supportsD3D11NV12);
+      false, false, false, false);
 }
 
 mozilla::ipc::IPCResult VideoBridgeParent::RecvGetTextureFactoryIdentifier(

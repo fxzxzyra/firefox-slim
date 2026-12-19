@@ -1254,18 +1254,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "core-text"
-version = "20.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c9d2790b5c08465d49f8dc05c8bcae9fea467855947db39b0f8145c091aaced5"
-dependencies = [
- "core-foundation 0.9.4",
- "core-graphics 0.23.1",
- "foreign-types 0.5.0",
- "libc",
-]
-
-[[package]]
 name = "countme"
 version = "3.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1999,7 +1987,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c49d6b4c11dca1a1dd931a34a9f397e2da91abe3de4110505f3530a80e560b52"
 dependencies = [
  "core-foundation 0.9.4",
- "core-text 19.2.0",
+ "core-text",
  "libc",
  "servo-fontconfig",
  "winapi",
@@ -6897,10 +6885,6 @@ dependencies = [
 name = "wr_glyph_rasterizer"
 version = "0.1.0"
 dependencies = [
- "core-foundation 0.9.4",
- "core-graphics 0.23.1",
- "core-text 20.1.0",
- "dwrote",
  "env_logger",
  "euclid",
  "firefox-on-glean",
@@ -6913,7 +6897,6 @@ dependencies = [
  "libc",
  "log",
  "malloc_size_of_derive",
- "objc",
  "rayon",
  "rustc-hash 2.1.1",
  "serde",

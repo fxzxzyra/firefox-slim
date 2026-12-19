@@ -45,7 +45,6 @@ class CompositorVsyncScheduler;
 class ContentCompositorBridgeParent;
 class OMTASampler;
 class RemoteTextureTxnScheduler;
-class UiCompositorControllerParent;
 class WebRenderBridgeParentRef;
 class WebRenderImageHost;
 struct WrAnimations;
@@ -222,15 +221,14 @@ class WebRenderBridgeParent final : public PWebRenderBridgeParent,
       bool aContainsSVGGroup, const VsyncId& aVsyncId,
       const TimeStamp& aVsyncStartTime, const TimeStamp& aRefreshStartTime,
       const TimeStamp& aTxnStartTime, const nsACString& aTxnURL,
-      const TimeStamp& aFwdTime, const bool aIsFirstPaint,
-      nsTArray<CompositionPayload>&& aPayloads,
+      const TimeStamp& aFwdTime, nsTArray<CompositionPayload>&& aPayloads,
       const bool aUseForTelemetry = true);
   TransactionId LastPendingTransactionId();
   void FlushTransactionIdsForEpoch(
       const wr::Epoch& aEpoch, const VsyncId& aCompositeStartId,
       const TimeStamp& aCompositeStartTime, const TimeStamp& aRenderStartTime,
-      const TimeStamp& aEndTime, UiCompositorControllerParent* aUiController,
-      wr::RendererStats* aStats, nsTArray<FrameStats>& aOutputStats,
+      const TimeStamp& aEndTime, wr::RendererStats* aStats,
+      nsTArray<FrameStats>& aOutputStats,
       nsTArray<TransactionId>& aOutputTransactions);
   void NotifySceneBuiltForEpoch(const wr::Epoch& aEpoch,
                                 const TimeStamp& aEndTime);
@@ -475,7 +473,7 @@ class WebRenderBridgeParent final : public PWebRenderBridgeParent,
                          const TimeStamp& aRefreshStartTime,
                          const TimeStamp& aTxnStartTime,
                          const nsACString& aTxnURL, const TimeStamp& aFwdTime,
-                         const bool aIsFirstPaint, const bool aUseForTelemetry,
+                         const bool aUseForTelemetry,
                          nsTArray<CompositionPayload>&& aPayloads)
         : mEpoch(aEpoch),
           mId(aId),
@@ -487,7 +485,6 @@ class WebRenderBridgeParent final : public PWebRenderBridgeParent,
           mFwdTime(aFwdTime),
           mSkippedComposites(0),
           mContainsSVGGroup(aContainsSVGGroup),
-          mIsFirstPaint(aIsFirstPaint),
           mUseForTelemetry(aUseForTelemetry),
           mPayloads(std::move(aPayloads)) {}
     wr::Epoch mEpoch;
@@ -501,7 +498,6 @@ class WebRenderBridgeParent final : public PWebRenderBridgeParent,
     TimeStamp mSceneBuiltTime;
     uint32_t mSkippedComposites;
     bool mContainsSVGGroup;
-    bool mIsFirstPaint;
     bool mUseForTelemetry;
     nsTArray<CompositionPayload> mPayloads;
   };
@@ -546,7 +542,6 @@ class WebRenderBridgeParent final : public PWebRenderBridgeParent,
   uint16_t mBlobTileSize = 256;
   wr::RenderReasons mSkippedCompositeReasons = wr::RenderReasons::NONE;
   bool mDestroyed = false;
-  bool mIsFirstPaint = false;
   bool mLastNotifiedHasLayers = false;
   bool mReceivedDisplayList = false;
   bool mSkippedComposite = false;

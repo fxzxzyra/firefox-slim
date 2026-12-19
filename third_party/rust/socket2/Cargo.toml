@@ -92,13 +92,3 @@ path = "src/lib.rs"
 
 [target.'cfg(any(unix, target_os = "wasi"))'.dependencies.libc]
 version = "0.2.172"
-
-[target."cfg(windows)".dependencies.windows-sys]
-version = ">=0.60, <0.62"
-features = [
-    "Win32_Foundation",
-    "Win32_Networking_WinSock",
-    "Win32_System_IO",
-    "Win32_System_Threading",
-    "Win32_System_WindowsProgramming",
-]

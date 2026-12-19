@@ -5,7 +5,6 @@
 #include "CanvasClient.h"
 
 #include "gfx2DGlue.h"             // for ImageFormatToSurfaceFormat
-#include "gfxPlatform.h"           // for gfxPlatform
 #include "mozilla/gfx/BaseSize.h"  // for BaseSize
 #include "mozilla/gfx/gfxVars.h"
 #include "mozilla/layers/BufferTexture.h"
@@ -15,7 +14,6 @@
 #include "mozilla/layers/OOPCanvasRenderer.h"
 #include "mozilla/layers/TextureClient.h"  // for TextureClient, etc
 #include "mozilla/layers/TextureClientOGL.h"
-#include "mozilla/layers/TextureClientRecycleAllocator.h"
 #include "nsDebug.h"      // for printf_stderr, NS_ASSERTION
 #include "nsXULAppAPI.h"  // for XRE_GetProcessType, etc
 
@@ -52,31 +50,11 @@ void CanvasClient::UseTexture(TextureClient* const aTexture) {
   GetForwarder()->UseTextures(this, textures);
 }
 
-static constexpr bool kIsWindows = false;
-
 RefPtr<TextureClient> CanvasClient::CreateTextureClientForCanvas(
     const gfx::SurfaceFormat aFormat, const gfx::IntSize aSize,
     const TextureFlags aFlags) {
-  if (kIsWindows) {
-    // With WebRender, host side uses data of TextureClient longer.
-    // Then back buffer reuse in CanvasClient2D::Update() does not work. It
-    // causes a lot of TextureClient allocations. For reducing the allocations,
-    // TextureClientRecycler is used.
-    if (GetForwarder() && GetForwarder()->GetCompositorBackendType() ==
-                              LayersBackend::LAYERS_WR) {
-      return GetTextureClientRecycler()->CreateOrRecycle(
-          aFormat, aSize, BackendSelector::Canvas, mTextureFlags | aFlags);
-    }
-    return CreateTextureClientForDrawing(
-        aFormat, aSize, BackendSelector::Canvas, mTextureFlags | aFlags);
-  }
-
-  // XXX - We should use CreateTextureClientForDrawing, but we first need
-  // to use double buffering.
-  gfx::BackendType backend =
-      gfxPlatform::GetPlatform()->GetPreferredCanvasBackend();
-  return TextureClient::CreateForRawBufferAccess(
-      GetForwarder(), aFormat, aSize, backend, mTextureFlags | aFlags);
+  return TextureClient::CreateForRawBufferAccess(GetForwarder(), aFormat, aSize,
+                                                 mTextureFlags | aFlags);
 }
 
 }  // namespace layers

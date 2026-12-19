@@ -32,13 +32,3 @@ features = ["capture", "serialize_program", "gecko", "sw_compositor"]
 
 [features]
 debugger = ["webrender/debugger"]
-
-[target.'cfg(target_os = "windows")'.dependencies]
-dwrote = "0.11.5"
-winapi = "0.3"
-
-[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
-core-foundation = "0.9"
-core-graphics = "0.23"
-foreign-types = "0.5.0"
-objc = "0.2"

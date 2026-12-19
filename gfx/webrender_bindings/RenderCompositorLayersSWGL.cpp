@@ -274,7 +274,7 @@ void RenderCompositorLayersSWGL::AttachExternalImage(
   MOZ_ASSERT(image);
   if (!image) {
     gfxCriticalNoteOnce
-        << "Failed to get RenderTextureHost for D3D11SWGL extId:"
+        << "Failed to get RenderTextureHost for SWGL extId:"
         << AsUint64(aExternalImage);
     return;
   }

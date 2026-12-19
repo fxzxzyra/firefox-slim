@@ -41,8 +41,7 @@ class RecorderHelpers final : public CanvasDrawEventRecorder::Helpers {
   ~RecorderHelpers() override = default;
 
   bool InitTranslator(
-      TextureType aTextureType, TextureType aWebglTextureType,
-      gfx::BackendType aBackendType,
+      TextureType aWebglTextureType,
       ipc::MutableSharedMemoryHandle&& aReadHandle,
       nsTArray<ipc::ReadOnlySharedMemoryHandle>&& aBufferHandles,
       CrossProcessSemaphoreHandle&& aReaderSem,
@@ -52,9 +51,8 @@ class RecorderHelpers final : public CanvasDrawEventRecorder::Helpers {
       return false;
     }
     return mCanvasChild->SendInitTranslator(
-        aTextureType, aWebglTextureType, aBackendType, std::move(aReadHandle),
-        std::move(aBufferHandles), std::move(aReaderSem),
-        std::move(aWriterSem));
+        aWebglTextureType, std::move(aReadHandle), std::move(aBufferHandles),
+        std::move(aReaderSem), std::move(aWriterSem));
   }
 
   bool AddBuffer(ipc::ReadOnlySharedMemoryHandle&& aBufferHandle) override {
@@ -412,28 +410,17 @@ ipc::IPCResult CanvasChild::RecvBlockCanvas() {
 }
 
 bool CanvasChild::EnsureRecorder(gfx::IntSize aSize, gfx::SurfaceFormat aFormat,
-                                 TextureType aTextureType,
                                  TextureType aWebglTextureType) {
   NS_ASSERT_OWNINGTHREAD(CanvasChild);
 
   if (!mRecorder) {
-    gfx::BackendType backendType =
-        gfxPlatform::GetPlatform()->GetPreferredCanvasBackend();
     auto recorder = MakeRefPtr<CanvasDrawEventRecorder>(mWorkerRef);
-    if (!recorder->Init(aTextureType, aWebglTextureType, backendType,
+    if (!recorder->Init(aWebglTextureType,
                         std::make_unique<RecorderHelpers>(this))) {
       return false;
     }
 
     mRecorder = recorder.forget();
-  }
-
-  if (NS_WARN_IF(mRecorder->GetTextureType() != aTextureType)) {
-    // The recorder has already been initialized with a different type. This can
-    // happen if there is a device reset or fallback that causes a switch to a
-    // different unaccelerated texture type (i.e. unknown). In that case, just
-    // fall back to non-remote rendering.
-    return false;
   }
 
   EnsureDataSurfaceShmem(aSize, aFormat);

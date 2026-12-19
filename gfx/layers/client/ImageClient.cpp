@@ -116,7 +116,7 @@ already_AddRefed<TextureClient> ImageClient::CreateTextureClientForImage(
     MOZ_ASSERT(surface);
     texture = TextureClient::CreateForDrawing(
         aKnowsCompositor, surface->GetFormat(), aImage->GetSize(),
-        BackendSelector::Content, TextureFlags::DEFAULT);
+        TextureFlags::DEFAULT);
     if (!texture) {
       return nullptr;
     }

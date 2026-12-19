@@ -22,7 +22,6 @@ class InProcessCompositorSession final : public CompositorSession {
   static RefPtr<InProcessCompositorSession> Create(
       nsIWidget* baseWidget, const LayersId& aRootLayerTreeId,
       CSSToLayoutDeviceScale aScale, const CompositorOptions& aOptions,
-      bool aUseExternalSurfaceSize, const gfx::IntSize& aSurfaceSize,
       uint32_t aNamespace, uint64_t aInnerWindowId);
 
   CompositorBridgeParent* GetInProcessBridge() const override;

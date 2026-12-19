@@ -114,10 +114,6 @@ enum class EGLExtension {
   EXT_image_dma_buf_import_modifiers,
   MESA_image_dma_buf_export,
   KHR_no_config_context,
-  ANGLE_iosurface_client_buffer,
-  ANGLE_metal_commands_scheduled_sync,
-  ANGLE_metal_shared_event_sync,
-  ANGLE_wait_until_work_scheduled,
   Max
 };
 
@@ -573,15 +569,6 @@ class GLLibraryEGL final {
                                   external_only, num_modifiers));
   }
 
-  // EGL_ANGLE_metal_shared_event_sync
-  void* fCopyMetalSharedEventANGLE(EGLDisplay dpy, EGLSync sync) const {
-    WRAP(fCopyMetalSharedEventANGLE(dpy, sync));
-  }
-
-  void fWaitUntilWorkScheduledANGLE(EGLDisplay dpy) const {
-    WRAP_VOID(fWaitUntilWorkScheduledANGLE(dpy));
-  }
-
 #undef WRAP
 #undef WRAP_VOID
 #undef PROFILE_CALL
@@ -740,10 +727,6 @@ class GLLibraryEGL final {
         EGLDisplay dpy, EGLint format, EGLint max_modifiers,
         uint64_t* modifiers, EGLBoolean* external_only, EGLint* num_modifiers);
 
-    // EGL_ANGLE_metal_shared_event_sync
-    void*(GLAPIENTRY* fCopyMetalSharedEventANGLE)(EGLDisplay dpy, EGLSync sync);
-
-    void(GLAPIENTRY* fWaitUntilWorkScheduledANGLE)(EGLDisplay dpy);
   } mSymbols = {};
 };
 
@@ -1037,16 +1020,7 @@ class EglDisplay final {
     return mLib->fExportDMABUFImage(mDisplay, image, fds, strides, offsets);
   }
 
-  // EGL_ANGLE_metal_shared_event_sync
-  void* fCopyMetalSharedEventANGLE(EGLSync sync) const {
-    MOZ_ASSERT(
-        IsExtensionSupported(EGLExtension::ANGLE_metal_shared_event_sync));
-    return mLib->fCopyMetalSharedEventANGLE(mDisplay, sync);
-  }
 
-  void fWaitUntilWorkScheduledANGLE() const {
-    return mLib->fWaitUntilWorkScheduledANGLE(mDisplay);
-  }
 };
 
 } /* namespace gl */

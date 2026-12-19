@@ -81,10 +81,7 @@ struct WebRenderCapabilities {
   layers::WebRenderCompositor mCompositorType =
       layers::WebRenderCompositor::DRAW;
   int32_t mMaxTextureSize = 0;
-  bool mUseANGLE = false;
-  bool mUseDComp = false;
   bool mUseLayerCompositor = false;
-  bool mUseTripleBuffering = false;
   bool mSupportsExternalBufferTextures = false;
 };
 

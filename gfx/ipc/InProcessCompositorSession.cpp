@@ -31,7 +31,6 @@ InProcessCompositorSession::InProcessCompositorSession(
 RefPtr<InProcessCompositorSession> InProcessCompositorSession::Create(
     nsIWidget* aWidget, const LayersId& aRootLayerTreeId,
     CSSToLayoutDeviceScale aScale, const CompositorOptions& aOptions,
-    bool aUseExternalSurfaceSize, const gfx::IntSize& aSurfaceSize,
     uint32_t aNamespace, uint64_t aInnerWindowId) {
   widget::CompositorWidgetInitData initData;
   aWidget->GetCompositorWidgetInitData(&initData);
@@ -40,8 +39,7 @@ RefPtr<InProcessCompositorSession> InProcessCompositorSession::Create(
       CompositorWidget::CreateLocal(initData, aOptions, aWidget);
   RefPtr<CompositorBridgeParent> parent =
       CompositorManagerParent::CreateSameProcessWidgetCompositorBridge(
-          aScale, aOptions, aUseExternalSurfaceSize, aSurfaceSize,
-          aInnerWindowId);
+          aScale, aOptions, aInnerWindowId);
   MOZ_ASSERT(parent);
   parent->InitSameProcess(widget, aRootLayerTreeId);
 

@@ -37,7 +37,6 @@ class PImageBridgeChild;
 class PVideoBridgeParent;
 class RemoteCompositorSession;
 class InProcessCompositorSession;
-class UiCompositorControllerChild;
 }  // namespace layers
 namespace widget {
 class CompositorWidget;
@@ -75,7 +74,6 @@ class GPUProcessManager final : public GPUProcessHost::Listener {
   typedef layers::PVideoBridgeParent PVideoBridgeParent;
   typedef layers::RemoteCompositorSession RemoteCompositorSession;
   typedef layers::InProcessCompositorSession InProcessCompositorSession;
-  typedef layers::UiCompositorControllerChild UiCompositorControllerChild;
 
  public:
   static void Initialize();
@@ -108,8 +106,7 @@ class GPUProcessManager final : public GPUProcessHost::Listener {
 
   already_AddRefed<CompositorSession> CreateTopLevelCompositor(
       nsIWidget* aWidget, CSSToLayoutDeviceScale aScale,
-      const CompositorOptions& aOptions, bool aUseExternalSurfaceSize,
-      const gfx::IntSize& aSurfaceSize, uint64_t aInnerWindowId, bool* aRetry);
+      const CompositorOptions& aOptions, uint64_t aInnerWindowId, bool* aRetry);
 
   // It is asserted that IsGPUReady() is true for this method. If not on a path
   // which guarantees that, then the caller must call EnsureGPUReady() and check
@@ -331,7 +328,6 @@ class GPUProcessManager final : public GPUProcessHost::Listener {
   RefPtr<CompositorSession> CreateRemoteSession(
       nsIWidget* aWidget, const LayersId& aRootLayerTreeId,
       CSSToLayoutDeviceScale aScale, const CompositorOptions& aOptions,
-      bool aUseExternalSurfaceSize, const gfx::IntSize& aSurfaceSize,
       uint64_t aInnerWindowId);
 
   DISALLOW_COPY_AND_ASSIGN(GPUProcessManager);

@@ -7447,12 +7447,6 @@
   value: 2
   mirror: always
 
-- name: gfx.webrender.enable-angle
-  type: bool
-  value: false
-  mirror: once
-
-
 - name: gfx.webrender.svg-filter-effects
   type: RelaxedAtomicBool
   value: true
@@ -7793,11 +7787,6 @@
   value: true
   mirror: always
 
-
-- name: gfx.webrender.dcomp-texture-overlay-win
-  type: bool
-  value: false
-  mirror: once
 
 - name: gfx.webrender.scissored-cache-clears.enabled
   type: bool

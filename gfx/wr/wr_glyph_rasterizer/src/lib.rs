@@ -39,23 +39,5 @@ extern crate serde;
 extern crate malloc_size_of;
 
 pub mod platform {
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
-    pub use crate::platform::macos::font;
-    #[cfg(any(target_os = "android", all(unix, not(any(target_os = "ios", target_os = "macos")))))]
-    pub use crate::platform::unix::font;
-    #[cfg(target_os = "windows")]
-    pub use crate::platform::windows::font;
-
-    #[cfg(any(target_os = "ios", target_os = "macos"))]
-    pub mod macos {
-        pub mod font;
-    }
-    #[cfg(any(target_os = "android", all(unix, not(any(target_os = "macos", target_os = "ios")))))]
-    pub mod unix {
-        pub mod font;
-    }
-    #[cfg(target_os = "windows")]
-    pub mod windows {
-        pub mod font;
-    }
+    pub mod font;
 }
