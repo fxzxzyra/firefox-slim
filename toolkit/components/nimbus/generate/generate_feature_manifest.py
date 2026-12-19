@@ -44,11 +44,8 @@ NIMBUS_PLATFORM_FEATURES = (
 #
 # See https://bugzilla.mozilla.org/show_bug.cgi?id=1875331 for details.
 ALLOWED_ISEARLYSTARTUP_FEATURE_IDS = {
-    "aboutwelcome",
     "bounceTrackingProtection",
-    "newtab",
     "opaqueResponseBlocking",  # Requires C++ API for exposure events
-    "preonboarding",
     "testFeature",  # Test-only feature
     "testPlatformExposureFeature",  # Test-only feature
 }

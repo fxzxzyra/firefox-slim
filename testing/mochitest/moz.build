@@ -99,7 +99,6 @@ TEST_HARNESS_FILES.testing.mochitest += [
     "chrome-harness.js",
     "chunkifyTests.js",
     "document-builder.sjs",
-    "DoHServer/doh_server.js",
     "favicon.ico",
     "harness.xhtml",
     "Http2Server/http2_server.js",
@@ -120,10 +119,8 @@ TEST_HARNESS_FILES.testing.mochitest += [
     "start_desktop.js",
 ]
 
-TEST_HARNESS_FILES.testing.mochitest.DoHServer += [
-    "DoHServer/doh_server.js",
-    "DoHServer/http2-cert.key.pem",
-    "DoHServer/http2-cert.pem",
+TEST_HARNESS_FILES.testing.mochitest.NativeDNS += [
+    "NativeDNS/records.js",
 ]
 
 TEST_HARNESS_FILES.testing.mochitest.Http2Server += [
@@ -222,7 +219,7 @@ TEST_HARNESS_FILES.testing.mochitest.websocketprocessbridge += [
     "/testing/tools/websocketprocessbridge/websocketprocessbridge_requirements_3.txt",
 ]
 
-TEST_HARNESS_FILES.testing.mochitest.DoHServer.dns_packet += [
+TEST_HARNESS_FILES.testing.mochitest.NativeDNS.dns_packet += [
     "../xpcshell/dns-packet/classes.js",
     "../xpcshell/dns-packet/index.js",
     "../xpcshell/dns-packet/opcodes.js",
@@ -256,11 +253,11 @@ TEST_HARNESS_FILES.testing.mochitest.Http2Server.node_ws.lib += [
     "../xpcshell/node-ws/lib/websocket.js",
 ]
 
-TEST_HARNESS_FILES.testing.mochitest.DoHServer.node_ip += [
+TEST_HARNESS_FILES.testing.mochitest.NativeDNS.node_ip += [
     "../xpcshell/node_ip/package.json",
 ]
 
-TEST_HARNESS_FILES.testing.mochitest.DoHServer.node_ip.lib += [
+TEST_HARNESS_FILES.testing.mochitest.NativeDNS.node_ip.lib += [
     "../xpcshell/node_ip/lib/ip.js",
 ]
 

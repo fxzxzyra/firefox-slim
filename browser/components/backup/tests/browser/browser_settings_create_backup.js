@@ -61,7 +61,7 @@ add_task(async function test_no_default_folder() {
     .get()
     .returns(null);
 
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let settings = await waitForBackupSettings(browser);
     let turnOnButton = settings.scheduledBackupsButtonEl;
 
@@ -99,7 +99,7 @@ add_task(async function test_no_default_folder() {
   docStub.restore();
   sandbox.stub(BackupService, "docsDirFolderPath").get(() => gDefaultParentDir);
 
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let settings = await waitForBackupSettings(browser);
 
     await openTurnOnScheduledBackupsDialog(settings);
@@ -132,7 +132,7 @@ add_task(async function test_create_new_backup_trigger() {
       [SCHEDULED_BACKUPS_ENABLED_PREF, true],
     ],
   });
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     Services.fog.testResetFOG();
 
     let settings = await waitForBackupSettings(browser);
@@ -247,7 +247,7 @@ add_task(async function test_create_backup_trigger_disabled() {
   // the backup background task
   let backupPromise = bs.createBackup();
 
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let settings = await waitForBackupSettings(browser);
     Assert.ok(
       settings.triggerBackupButtonEl.disabled,

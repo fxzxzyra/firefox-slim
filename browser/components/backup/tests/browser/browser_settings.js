@@ -19,12 +19,12 @@ add_setup(async () => {
 });
 
 /**
- * Tests that the section for controlling backup in about:preferences#sync is
+ * Tests that the section for controlling backup in about:preferences#general-backup is
  * visible, but can also be hidden via a pref. We need to close and open the
  * pages since we need a page refresh to see the pref change in effect.
  */
 add_task(async function test_preferences_visibility() {
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let settings = await waitForBackupSettings(browser);
 
     // Wait for the sections to be rendered (they're conditionally rendered based on state)
@@ -52,7 +52,7 @@ add_task(async function test_preferences_visibility() {
     set: [[BACKUP_ARCHIVE_ENABLED_PREF, false]],
   });
 
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let settings = browser.contentDocument.querySelector("backup-settings");
 
     Assert.ok(
@@ -66,7 +66,7 @@ add_task(async function test_preferences_visibility() {
     set: [[BACKUP_RESTORE_ENABLED_PREF, false]],
   });
 
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let settings = browser.contentDocument.querySelector("backup-settings");
 
     Assert.ok(
@@ -86,7 +86,7 @@ add_task(async function test_disable_backup_encryption_confirm() {
   Services.telemetry.clearEvents();
   Services.fog.testResetFOG();
 
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let sandbox = sinon.createSandbox();
     let disableEncryptionStub = sandbox
       .stub(BackupService.prototype, "disableEncryption")
@@ -187,7 +187,7 @@ add_task(async function test_disable_backup_encryption_confirm() {
  * Tests that the a backup file can be restored from the settings page.
  */
 add_task(async function test_restore_from_backup() {
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let sandbox = sinon.createSandbox();
     let recoverFromBackupArchiveStub = sandbox
       .stub(BackupService.prototype, "recoverFromBackupArchive")
@@ -354,7 +354,7 @@ add_task(async function test_last_backup_info_and_location() {
     set: [[SCHEDULED_BACKUPS_ENABLED_PREF, true]],
   });
 
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let sandbox = sinon.createSandbox();
     let bs = getAndMaybeInitBackupService();
 
@@ -483,7 +483,7 @@ add_task(async function test_dialogs_close_on_cancel_with_restore_disabled() {
     ],
   });
 
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let settings = browser.contentDocument.querySelector("backup-settings");
     await settings.updateComplete;
 
@@ -506,7 +506,7 @@ add_task(async function test_dialogs_close_on_cancel_with_archive_disabled() {
     ],
   });
 
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let settings = browser.contentDocument.querySelector("backup-settings");
     await settings.updateComplete;
 

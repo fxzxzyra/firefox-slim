@@ -433,10 +433,6 @@ add_task(async function test_Cookies() {
   });
 });
 
-// Test that the saved passwords label shows "Yes" when a login exists and "No" otherwise.
-
-// Test that "View Saved Passwords" opens about:logins in a focused browser window.
-
 // Clean up in case we missed anything...
 add_task(async function cleanup() {
   await SiteDataTestUtils.clear();

@@ -65,7 +65,7 @@ add_setup(async () => {
  * and that the most recent backup is deleted once confirmed.
  */
 add_task(async function test_turn_off_scheduled_backups_confirm() {
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     Services.telemetry.clearEvents();
     Services.fog.testResetFOG();
 
@@ -104,7 +104,7 @@ add_task(async function test_turn_off_scheduled_backups_confirm() {
  * encryption is disabled as a result and the latest backup is still deleted.
  */
 add_task(async function test_turn_off_scheduled_backups_disables_encryption() {
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let sandbox = sinon.createSandbox();
     let disableEncryptionStub = sandbox
       .stub(BackupService.prototype, "disableEncryption")

@@ -1780,14 +1780,6 @@ export var Policies = {
     },
   },
 
-  OverrideFirstRunPage: {
-    onProfileAfterChange(manager, param) {
-      const url = param ? param : "";
-      lazy.PoliciesUtils.setAndLockPref("startup.homepage_welcome_url", url);
-      lazy.PoliciesUtils.setAndLockPref("browser.aboutwelcome.enabled", false);
-    },
-  },
-
   Permissions: {
     onBeforeUIStartup(manager, param) {
       if (param.Camera) {

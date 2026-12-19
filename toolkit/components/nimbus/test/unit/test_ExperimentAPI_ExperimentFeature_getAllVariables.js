@@ -1,7 +1,7 @@
 "use strict";
 
-const FEATURE_ID = "aboutwelcome";
-const TEST_FALLBACK_PREF = "browser.aboutwelcome.screens";
+const FEATURE_ID = "early-startup-test";
+const TEST_FALLBACK_PREF = "nimbus.testing.earlyStartup.screens";
 const FAKE_FEATURE_MANIFEST = {
   variables: {
     screens: {
@@ -49,10 +49,10 @@ add_task(
   async function test_ExperimentFeature_getAllVariables_experimentOverPref() {
     const { manager, cleanup } = await NimbusTestUtils.setupTest();
     const recipe = NimbusTestUtils.factories.recipe.withFeatureConfig(
-      "awexperiment",
+      "early-startup-experiment",
       {
         branchSlug: "treatment",
-        featureId: "aboutwelcome",
+        featureId: "early-startup-test",
         value: { screens: ["test-value"] },
       }
     );
@@ -68,20 +68,20 @@ add_task(
 
     Assert.ok(
       !!featureInstance.getAllVariables().screens,
-      "should return the AW experiment value"
+      "should return the early-startup experiment value"
     );
 
     Assert.equal(
       featureInstance.getAllVariables().screens[0],
       "test-value",
-      "should return the AW experiment value"
+      "should return the early-startup experiment value"
     );
 
     Services.prefs.setStringPref(TEST_FALLBACK_PREF, "[]");
     Assert.equal(
       featureInstance.getAllVariables().screens[0],
       "test-value",
-      "should return the AW experiment value"
+      "should return the early-startup experiment value"
     );
 
     await NimbusTestUtils.cleanupManager([recipe.slug], { manager });
@@ -107,7 +107,7 @@ add_task(
     );
 
     const recipe = NimbusTestUtils.factories.recipe.withFeatureConfig(
-      "aw-experiment",
+      "early-startup-experiment",
       {
         branchSlug: "treatment",
         featureId: FEATURE_ID,

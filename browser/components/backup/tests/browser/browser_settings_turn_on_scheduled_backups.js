@@ -84,7 +84,7 @@ add_task(async function test_turn_on_scheduled_backups_confirm() {
   Services.telemetry.clearEvents();
   Services.fog.testResetFOG();
 
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let sandbox = sinon.createSandbox();
     sandbox
       .stub(BackupService.prototype, "probeDefaultDirAccess")
@@ -150,7 +150,7 @@ add_task(async function test_turn_on_custom_location_filepicker() {
   Services.telemetry.clearEvents();
   Services.fog.testResetFOG();
 
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let sandbox = sinon.createSandbox();
     sandbox.stub(BackupService.prototype, "createBackup").resolves(true);
     sandbox
@@ -274,7 +274,7 @@ add_task(async function test_turn_on_scheduled_backups_encryption() {
   Services.telemetry.clearEvents();
   Services.fog.testResetFOG();
 
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let sandbox = sinon.createSandbox();
     sandbox
       .stub(BackupService.prototype, "probeDefaultDirAccess")
@@ -360,7 +360,7 @@ add_task(async function test_turn_on_scheduled_backups_encryption() {
  * enabling encryption.
  */
 add_task(async function test_turn_on_scheduled_backups_encryption_error() {
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let sandbox = sinon.createSandbox();
     sandbox
       .stub(BackupService.prototype, "probeDefaultDirAccess")
@@ -462,7 +462,7 @@ add_task(async function test_turn_on_scheduled_backups_encryption_error() {
  * Tests that the password boxes are cleared if the dialog is closed by JS.
  */
 add_task(async function test_turn_on_scheduled_backups_encryption_error() {
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let settings = await waitForBackupSettings(browser);
 
     let turnOnButton = settings.scheduledBackupsButtonEl;
@@ -535,7 +535,7 @@ add_task(async function test_default_location_selected() {
     set: [["browser.backup.location", INITIAL_LOCATION]],
   });
 
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let sandbox = sinon.createSandbox();
     sandbox
       .stub(BackupService.prototype, "probeDefaultDirAccess")
@@ -589,7 +589,7 @@ add_task(async function test_embedded_component_persistent_data_filepicker() {
     set: [[SCHEDULED_BACKUPS_ENABLED_PREF, false]],
   });
 
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     await waitInitialRequestStateSettled();
     let sandbox = sinon.createSandbox();
     let probeStub = sandbox
@@ -663,7 +663,7 @@ add_task(async function test_embedded_component_persistent_data_filepicker() {
     sandbox.restore();
   });
 
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let settings = await waitForBackupSettings(browser);
 
     Assert.deepEqual(
@@ -681,7 +681,7 @@ add_task(async function test_create_backup_on_enable() {
     set: [[SCHEDULED_BACKUPS_ENABLED_PREF, false]],
   });
 
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     await waitInitialRequestStateSettled();
     let sandbox = sinon.createSandbox();
     sandbox
@@ -752,7 +752,7 @@ add_task(
     });
 
     await BrowserTestUtils.withNewTab(
-      "about:preferences#sync",
+      "about:preferences#general-backup",
       async browser => {
         await waitInitialRequestStateSettled();
         // Since we also a trigger a createBackup, there might be a bunch of state updates that we don't
@@ -842,7 +842,7 @@ add_task(async function test_enable_fails_without_backup_dir() {
     set: [[SCHEDULED_BACKUPS_ENABLED_PREF, false]],
   });
 
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let sandbox = sinon.createSandbox();
     let bs = getAndMaybeInitBackupService();
 

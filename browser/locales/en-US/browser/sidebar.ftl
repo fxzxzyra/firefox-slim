@@ -2,12 +2,6 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-menu-view-genai-chat =
-  .label = AI Chatbot
-
-menu-view-contextual-password-manager =
-  .label = Passwords
-
 menu-view-resource-monitor =
   .label = Resource Monitor
 
@@ -203,12 +197,9 @@ sidebar-opentabs-preview-unmute-tab =
 
 ## Labels for sidebar menu items.
 
-sidebar-menu-genai-chat-label =
-  .label = AI chatbot
 sidebar-menu-history-label =
   .label = History
-sidebar-menu-synced-tabs-label =
-  .label = Tabs from other devices
+
 # Label for the Open Tabs panel in the sidebar tools list and customize
 # menu. "Open tabs" is a noun phrase referring to the tabs currently open
 # in the browser, not an instruction to open tabs.
@@ -218,8 +209,7 @@ sidebar-menu-bookmarks-label =
   .label = Bookmarks
 sidebar-menu-customize-label =
   .label = Customize sidebar
-sidebar-menu-contextual-password-manager-label =
-  .label = Passwords
+
 sidebar-menu-resource-monitor-label =
   .label = Resource monitor
 sidebar-menu-more-tools-label =
@@ -247,17 +237,6 @@ sidebar-menu-open-bookmarks-tooltip = Open bookmarks ({ $shortcut })
 #   $shortcut (String) - The OS specific keyboard shortcut.
 sidebar-menu-close-bookmarks-tooltip = Close bookmarks ({ $shortcut })
 
-## Tooltips displayed over the AI chatbot icon.
-## Variables:
-##   $shortcut (String) - The OS specific keyboard shortcut.
-##   $provider (String) - The name of the AI chatbot provider (if available).
-
-sidebar-menu-open-ai-chatbot-tooltip-generic = Open AI chatbot ({ $shortcut })
-sidebar-menu-open-ai-chatbot-provider-tooltip = Open { $provider } ({ $shortcut })
-
-sidebar-menu-close-ai-chatbot-tooltip-generic = Close AI chatbot ({ $shortcut })
-sidebar-menu-close-ai-chatbot-provider-tooltip = Close { $provider } ({ $shortcut })
-
 ## Headings for sidebar menu panels.
 
 sidebar-panel-header-close-button =
@@ -266,14 +245,12 @@ sidebar-menu-customize-header =
   .heading = Customize sidebar
 sidebar-menu-history-header =
   .heading = History
-sidebar-menu-syncedtabs-header =
-  .heading = Tabs from other devices
+
 # Heading shown at the top of the Open Tabs sidebar panel. "Open tabs"
 # refers to the tabs currently open in the browser.
 sidebar-menu-open-tabs-header =
   .heading = Open tabs
-sidebar-menu-cpm-header =
-  .heading = Passwords
+
 sidebar-menu-bookmarks-header =
   .heading = Bookmarks
 
@@ -289,7 +266,7 @@ sidebar-bookmarks-folder-mobile = Mobile Bookmarks
 sidebar-bookmarks-title = Bookmarks
 sidebar-customize-title = Customize sidebar
 sidebar-history-title = History
-sidebar-syncedtabs-title = Tabs from other devices
+
 # Title of the Open Tabs sidebar panel. "Open tabs" refers to the tabs
 # currently open in the browser.
 sidebar-opentabs-title = Open tabs
@@ -312,15 +289,6 @@ sidebar-opentabs-current-window-header =
 #   $winID (Number) - The position of the window in the open windows list.
 sidebar-opentabs-window-header =
   .heading = Window { $winID }
-
-## Context for closing synced tabs when hovering over the items
-
-# Context for hovering over the close tab button that will
-# send a push to the device to close said tab
-# Variables:
-#   $deviceName (String) - the name of the device the user is closing a tab for
-synced-tabs-context-close-tab-title =
-    .title = Close tab on { $deviceName }
 
 show-sidebars =
   .tooltiptext = Show sidebars

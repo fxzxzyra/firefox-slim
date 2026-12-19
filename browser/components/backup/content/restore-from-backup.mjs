@@ -42,7 +42,6 @@ export default class RestoreFromBackup extends MozLitElement {
   static properties = {
     _fileIconURL: { type: String },
     _restoreType: { type: String },
-    aboutWelcomeEmbedded: { type: Boolean },
     backupServiceState: { type: Object },
   };
 
@@ -89,7 +88,6 @@ export default class RestoreFromBackup extends MozLitElement {
       selectableProfilesAllowed: false,
       lastBackupDate: null,
       lastBackupFileName: "",
-      supportBaseLink: "https://support.mozilla.org/",
       backupInProgress: false,
       recoveryInProgress: false,
       recoveryErrorCode: ERRORS.NONE,
@@ -120,10 +118,6 @@ export default class RestoreFromBackup extends MozLitElement {
     ) {
       this.getBackupFileInfo();
     }
-  }
-
-  disconnectedCallback() {
-    super.disconnectedCallback();
   }
 
   updated(changedProperties) {
@@ -252,39 +246,10 @@ export default class RestoreFromBackup extends MozLitElement {
         detail: {
           backupPassword,
           restoreType: this._restoreType,
-          source: this.aboutWelcomeEmbedded ? "onboarding" : "preferences",
+          source: "preferences",
         },
       })
     );
-  }
-
-  /**
-   * Constructs a support URL with UTM parameters for use
-   * when embedded in about:welcome
-   *
-   * @param {string} supportPage - The support page slug
-   * @returns {string} The full support URL including UTM params
-   */
-
-  getSupportURLWithUTM(supportPage) {
-    let supportURL = new URL(
-      supportPage,
-      this.backupServiceState.supportBaseLink
-    );
-    supportURL.searchParams.set("utm_medium", "firefox-desktop");
-    supportURL.searchParams.set("utm_source", "npo");
-    supportURL.searchParams.set("utm_campaign", "fx-backup-restore");
-    supportURL.searchParams.set("utm_content", "restore-error");
-    return supportURL.href;
-  }
-
-  applyContentCustomizations() {
-    if (this.aboutWelcomeEmbedded) {
-      this.style.setProperty(
-        "--label-font-weight",
-        "var(--font-weight-semibold)"
-      );
-    }
   }
 
   renderBackupFileInfo(backupFileInfo) {
@@ -302,11 +267,7 @@ export default class RestoreFromBackup extends MozLitElement {
   renderBackupFileStatus() {
     const { backupFileInfo, recoveryErrorCode } = this.backupServiceState || {};
 
-    if (
-      recoveryErrorCode &&
-      !this.isIncorrectPassword &&
-      (this.isFileError || this.aboutWelcomeEmbedded)
-    ) {
+    if (recoveryErrorCode && !this.isIncorrectPassword && this.isFileError) {
       return this.genericFileErrorTemplate();
     }
 
@@ -320,25 +281,20 @@ export default class RestoreFromBackup extends MozLitElement {
 
   controlsTemplate() {
     let iconURL = this.#placeholderFileIconURL;
-    if (
-      this.backupServiceState?.backupFileToRestore &&
-      !this.aboutWelcomeEmbedded
-    ) {
+    if (this.backupServiceState?.backupFileToRestore) {
       iconURL = this._fileIconURL || this.#placeholderFileIconURL;
     }
     return html`
       <fieldset id="backup-restore-controls">
-        ${this.aboutWelcomeEmbedded
-          ? null
-          : html`<div>
-              <a
-                id="restore-from-backup-support-link"
-                slot="support-link"
-                is="moz-support-link"
-                support-page="firefox-backup"
-                data-l10n-id="restore-from-backup-support-link1"
-              ></a>
-            </div>`}
+        <div>
+          <a
+            id="restore-from-backup-support-link"
+            slot="support-link"
+            is="moz-support-link"
+            support-page="firefox-backup"
+            data-l10n-id="restore-from-backup-support-link1"
+          ></a>
+        </div>
         <fieldset id="backup-filepicker-controls">
           <label
             id="backup-filepicker-label"
@@ -402,9 +358,7 @@ export default class RestoreFromBackup extends MozLitElement {
 
     const { backupFileInfo, recoveryErrorCode } = this.backupServiceState || {};
     const hasInlineFileError =
-      recoveryErrorCode &&
-      !this.isIncorrectPassword &&
-      (this.isFileError || this.aboutWelcomeEmbedded);
+      recoveryErrorCode && !this.isIncorrectPassword && this.isFileError;
 
     let describedBy = "";
     if (hasInlineFileError) {
@@ -436,24 +390,7 @@ export default class RestoreFromBackup extends MozLitElement {
       : "backup-password-description";
 
     let passwordStatus;
-    if (isInvalid && this.aboutWelcomeEmbedded) {
-      passwordStatus = html`
-        <span
-          id="backup-password-error"
-          class="field-error"
-          data-l10n-id="backup-service-error-incorrect-password"
-        >
-          <a
-            id="backup-incorrect-password-support-link"
-            target="_blank"
-            href=${this.getSupportURLWithUTM("firefox-backup")}
-            data-l10n-name="incorrect-password-support-link"
-            dir="auto"
-            rel="noopener noreferrer"
-          ></a>
-        </span>
-      `;
-    } else if (isInvalid) {
+    if (isInvalid) {
       passwordStatus = html`
         <span
           id="backup-password-error"
@@ -505,17 +442,16 @@ export default class RestoreFromBackup extends MozLitElement {
         aria-labelledby="restore-from-backup-header"
         aria-describedby="restore-from-backup-description"
       >
-        ${this.aboutWelcomeEmbedded ? null : this.headerTemplate()}
+        ${this.headerTemplate()}
         <main id="restore-from-backup-content">
-          ${!this.aboutWelcomeEmbedded &&
-          this.backupServiceState?.recoveryErrorCode
+          ${this.backupServiceState?.recoveryErrorCode
             ? this.errorTemplate()
             : null}
           ${this.controlsTemplate()}
         </main>
 
         <moz-button-group id="restore-from-backup-button-group">
-          ${this.aboutWelcomeEmbedded ? null : this.cancelButtonTemplate()}
+          ${this.cancelButtonTemplate()}
           <moz-button
             id="restore-from-backup-confirm-button"
             @click=${this.handleConfirm}
@@ -576,25 +512,6 @@ export default class RestoreFromBackup extends MozLitElement {
       return null;
     }
 
-    if (this.aboutWelcomeEmbedded) {
-      return html`
-        <span
-          id="backup-generic-file-error"
-          class="field-error"
-          data-l10n-id="backup-file-restore-file-validation-error"
-        >
-          <a
-            id="backup-generic-error-link"
-            target="_blank"
-            href=${this.getSupportURLWithUTM("firefox-backup")}
-            data-l10n-name="restore-problems"
-            dir="auto"
-            rel="noopener noreferrer"
-          ></a>
-        </span>
-      `;
-    }
-
     return html`
       <span
         id="backup-generic-file-error"
@@ -614,7 +531,6 @@ export default class RestoreFromBackup extends MozLitElement {
   }
 
   render() {
-    this.applyContentCustomizations();
     return html`
       <link
         rel="stylesheet"

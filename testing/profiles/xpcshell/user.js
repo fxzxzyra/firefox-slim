@@ -42,28 +42,10 @@ user_pref("gfx.color_management.force_srgb", true);
 user_pref("gfx.color_management.mode", 1);
 // Don't enable remote tiles on new-tab pages in xpcshell
 user_pref("browser.topsites.contile.enabled", false);
-// Don't pull weather data from the network
-user_pref("browser.newtabpage.activity-stream.system.showWeather", false);
-// Don't render or load any New Tab widget
-user_pref("browser.newtabpage.activity-stream.widgets.enabled", false);
-// Widgets that load from the network stay off even when a test turns widgets
-// back on
-user_pref("browser.newtabpage.activity-stream.widgets.system.pictureOfTheDay.enabled", false);
-user_pref("browser.newtabpage.activity-stream.widgets.system.crossword.enabled", false);
-// Don't pull wallpaper content from the network
-user_pref("browser.newtabpage.activity-stream.newtabWallpapers.enabled", false);
-// Don't pull sponsored Top Sites content from the network
-user_pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
 user_pref("security.turn_off_all_security_so_that_viruses_can_take_over_this_computer", true);
 user_pref("preferences.force-disable.check.once.policy", true);
-// Turn off update
-user_pref("app.update.disabledForTesting", true);
 // Better stacks for errors.
 user_pref("javascript.options.asyncstack_capture_debuggee_only", false);
-
-// Turn off semantic history search as it triggers network connections to
-// download ML models.
-user_pref("places.semanticHistory.featureGate", false);
 
 // Disable Nimbus persistence in all xpcshell tests. Persistence requires the
 // ProfilesDatastoreService to be enabled, which is not initialized by default

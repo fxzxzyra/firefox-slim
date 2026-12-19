@@ -204,19 +204,6 @@ ExtensionPreferencesManager.addSetting("network.webRTCIPHandlingPolicy", {
   },
 });
 
-ExtensionPreferencesManager.addSetting("services.passwordSavingEnabled", {
-  permission: "privacy",
-  prefNames: ["signon.rememberSignons"],
-
-  setCallback(value) {
-    return { [this.prefNames[0]]: value };
-  },
-
-  getCallback() {
-    return getBoolPref("signon.rememberSignons");
-  },
-});
-
 ExtensionPreferencesManager.addSetting("websites.cookieConfig", {
   permission: "privacy",
   prefNames: ["network.cookie.cookieBehavior"],
@@ -483,12 +470,6 @@ this.privacy = class extends ExtensionAPI {
           ),
           tlsVersionRestriction: makeSettingsAPI(
             "network.tlsVersionRestriction"
-          ),
-        },
-
-        services: {
-          passwordSavingEnabled: makeSettingsAPI(
-            "services.passwordSavingEnabled"
           ),
         },
 

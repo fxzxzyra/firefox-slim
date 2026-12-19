@@ -119,7 +119,7 @@ add_task(async function test_required_permissions_removed() {
       if (browser.browserSettings) {
         browser.browserSettings.cacheEnabled.set({ value: false });
       }
-      browser.privacy.services.passwordSavingEnabled.set({ value: false });
+      browser.privacy.network.peerConnectionEnabled.set({ value: false });
     },
     manifest: {
       browser_specific_settings: { gecko: { id: "pref-test@test" } },
@@ -129,7 +129,7 @@ add_task(async function test_required_permissions_removed() {
   };
   let extension = ExtensionTestUtils.loadExtension(extData);
   ok(
-    Services.prefs.getBoolPref("signon.rememberSignons"),
+    Services.prefs.getBoolPref("media.peerconnection.enabled"),
     "privacy setting intial value as expected"
   );
   await extension.startup();
@@ -140,7 +140,7 @@ add_task(async function test_required_permissions_removed() {
   await extension.upgrade(extData);
   ok(cacheIsEnabled(), "setting is reset after upgrade");
   ok(
-    !Services.prefs.getBoolPref("signon.rememberSignons"),
+    !Services.prefs.getBoolPref("media.peerconnection.enabled"),
     "privacy setting is still set after upgrade"
   );
 
@@ -245,7 +245,7 @@ add_task(
             if (browser.browserSettings) {
               browser.browserSettings.cacheEnabled.set({ value: false });
             }
-            browser.privacy.services.passwordSavingEnabled.set({
+            browser.privacy.network.peerConnectionEnabled.set({
               value: false,
             });
           } else if (msg === "permissions-getAll") {
@@ -279,7 +279,7 @@ add_task(
     };
     let extension = ExtensionTestUtils.loadExtension(extData);
     ok(
-      Services.prefs.getBoolPref("signon.rememberSignons"),
+      Services.prefs.getBoolPref("media.peerconnection.enabled"),
       "privacy setting intial value as expected"
     );
     await extension.startup();
@@ -325,7 +325,7 @@ add_task(
 
     ok(cacheIsEnabled(), "setting is reset after upgrade");
     ok(
-      !Services.prefs.getBoolPref("signon.rememberSignons"),
+      !Services.prefs.getBoolPref("media.peerconnection.enabled"),
       "privacy setting is still set after upgrade"
     );
     extension.sendMessage("permissions-getAll");

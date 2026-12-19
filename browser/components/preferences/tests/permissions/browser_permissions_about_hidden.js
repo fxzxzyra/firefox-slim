@@ -91,8 +91,8 @@ add_task(async function test_no_about_entries_in_site_permissions_dialogs() {
     });
   }
 
-  // Add Location permissions for about:welcome and https://example.com.
-  PermissionTestUtils.add("about:welcome", "geo", Services.perms.ALLOW_ACTION);
+  // Add Location permissions for about:preferences and https://example.com.
+  PermissionTestUtils.add("about:preferences", "geo", Services.perms.ALLOW_ACTION);
   PermissionTestUtils.add(
     "https://example.com",
     "geo",
@@ -104,7 +104,7 @@ add_task(async function test_no_about_entries_in_site_permissions_dialogs() {
     scheme: "about:",
     permissionType: "geo",
     count: 0,
-    contextMsg: "After adding about:welcome Location permission",
+    contextMsg: "After adding about:preferences Location permission",
   });
   // Ensure an entry for https://example.com is displayed in Location.
   await assertEntries({

@@ -295,9 +295,6 @@ document.addEventListener(
         case "sidebar-switcher-history":
           SidebarController.show("viewHistorySidebar");
           break;
-        case "sidebar-switcher-tabs":
-          SidebarController.show("viewTabsSidebar");
-          break;
         case "sidebar-reverse-position":
           SidebarController.reversePosition();
           break;

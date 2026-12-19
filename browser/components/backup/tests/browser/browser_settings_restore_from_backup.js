@@ -35,7 +35,7 @@ add_setup(async () => {
  * Tests for when the user specifies an invalid backup file to restore.
  */
 add_task(async function test_backup_failure() {
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     const mockBackupFilePath = await IOUtils.createUniqueFile(
       TEST_PROFILE_PATH,
       "backup.html"
@@ -86,7 +86,7 @@ add_task(async function test_backup_failure() {
  * Tests that the a backup file can be restored from the settings page.
  */
 add_task(async function test_restore_from_backup() {
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     // Info about our mock backup
     const date = new Date().getTime();
     const deviceName = "test-device";
@@ -229,7 +229,7 @@ add_task(async function test_restore_from_backup() {
  * Tests that the backup file chooser starts at the correct folder.
  */
 add_task(async function test_restore_uses_matching_initial_folder() {
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     const mockBackupFilePath = await IOUtils.createUniqueFile(
       TEST_PROFILE_PATH,
       "backup.html"
@@ -278,7 +278,7 @@ add_task(async function test_restore_uses_matching_initial_folder() {
  * Tests that the dialog stays open while restoring from the settings page.
  */
 add_task(async function test_restore_in_progress() {
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let sandbox = sinon.createSandbox();
     let bs = getAndMaybeInitBackupService();
     bs.resetLastBackupInternalState();
@@ -403,7 +403,7 @@ add_task(async function test_restore_in_progress() {
 });
 
 add_task(async function test_restore_fails_without_backup_in_state() {
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let sandbox = sinon.createSandbox();
     let bs = getAndMaybeInitBackupService();
 
@@ -463,7 +463,7 @@ add_task(async function test_restore_from_backup_prefills_prior_valid_backup() {
   });
   await SpecialPowers.popPrefEnv();
 
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let { restoreFromBackup } = await initializedBackupWidgets(browser);
 
     let mockBackupFile = await IOUtils.getFile(path);
@@ -490,7 +490,7 @@ add_task(async function test_restore_from_backup_prefills_prior_valid_backup() {
     }, "The file picker should contain the expected path.");
   });
 
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let { restoreFromBackup } = await initializedBackupWidgets(browser);
 
     await TestUtils.waitForCondition(async () => {
@@ -508,7 +508,7 @@ add_task(async function test_restore_from_backup_displays_invalid_backup() {
   let bs = getAndMaybeInitBackupService();
   sandbox.stub(bs, "findBackupsInWellKnownLocations").resolves(null);
 
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let { restoreFromBackup } = await initializedBackupWidgets(browser);
 
     const mockBackupFile = await IOUtils.getFile(path);
@@ -538,7 +538,7 @@ add_task(async function test_restore_from_backup_displays_invalid_backup() {
     );
   });
 
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let { restoreFromBackup } = await initializedBackupWidgets(browser);
 
     Assert.equal(
@@ -554,8 +554,8 @@ add_task(async function test_restore_from_backup_displays_invalid_backup() {
 /**
  * Tests that the restore component uses a textarea.
  */
-add_task(async function test_restore_from_backup_embedded_textarea() {
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+add_task(async function test_restore_file_picker_textarea() {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let { restoreFromBackup } = await initializedBackupWidgets(browser);
 
     const textarea = restoreFromBackup.shadowRoot.querySelector(
@@ -579,7 +579,7 @@ add_task(async function test_restore_from_backup_embedded_textarea() {
  * Tests that the backup file info is displayed when backupFileInfo is present
  */
 add_task(async function test_restore_backup_file_info_display() {
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let { restoreFromBackup } = await initializedBackupWidgets(browser);
 
     // Initially, backup file info should not be displayed underneath the input
@@ -640,12 +640,12 @@ add_task(async function test_restore_backup_file_info_display() {
  * @param {string} linkName - The name of the link to test
  */
 
-function assertNonEmbeddedSupportLink(link, linkName) {
+function assertSupportLink(link, linkName) {
   Assert.ok(link, `${linkName} should be present`);
   Assert.equal(
     link.getAttribute("is"),
     "moz-support-link",
-    `${linkName} should use moz-support-link when not embedded`
+    `${linkName} should use moz-support-link`
   );
   Assert.equal(
     link.getAttribute("support-page"),
@@ -654,27 +654,22 @@ function assertNonEmbeddedSupportLink(link, linkName) {
   );
   Assert.ok(
     !link.href.includes("utm_source"),
-    `${linkName} should not have UTM params when not embedded`
+    `${linkName} should not have UTM params`
   );
 }
 
 /**
- * Tests that support links use moz-support-link when aboutWelcomeEmbedded is falsy
+ * Tests that support links use moz-support-link in the restore widget
  */
-add_task(async function test_support_links_non_embedded() {
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+add_task(async function test_support_links() {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let { restoreFromBackup } = await initializedBackupWidgets(browser);
-
-    Assert.ok(
-      !restoreFromBackup.aboutWelcomeEmbedded,
-      "aboutWelcomeEmbedded should be falsy"
-    );
 
     // Test the main support link
     let supportLink = restoreFromBackup.shadowRoot.querySelector(
       "#restore-from-backup-support-link"
     );
-    assertNonEmbeddedSupportLink(supportLink, "Main support link");
+    assertSupportLink(supportLink, "Main support link");
 
     // Test the incorrect password link
     restoreFromBackup.backupServiceState = {
@@ -691,12 +686,12 @@ add_task(async function test_support_links_non_embedded() {
     let passwordErrorLink = restoreFromBackup.shadowRoot.querySelector(
       "#backup-incorrect-password-support-link"
     );
-    assertNonEmbeddedSupportLink(passwordErrorLink, "Password error link");
+    assertSupportLink(passwordErrorLink, "Password error link");
   });
 });
 
 add_task(async function test_selectableProfilesAllowed_toggles_restore_ui() {
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let { restoreFromBackup } = await initializedBackupWidgets(browser);
     let bs = BackupService.get();
     let sandbox = sinon.createSandbox();
@@ -741,61 +736,3 @@ add_task(async function test_selectableProfilesAllowed_toggles_restore_ui() {
     sandbox.restore();
   });
 });
-
-add_task(async function test_error_about_welcome() {
-  await checkVisibleStatusTemplate({
-    status: "error",
-    aboutWelcome: true,
-    visible: ["error message"],
-  });
-});
-
-add_task(async function test_invalid_password_about_welcome() {
-  await checkVisibleStatusTemplate({
-    status: "wrong password",
-    aboutWelcome: true,
-    visible: ["size", "password error"],
-  });
-});
-
-async function checkVisibleStatusTemplate({ status, aboutWelcome, visible }) {
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
-    let { restoreFromBackup } = await initializedBackupWidgets(browser);
-    restoreFromBackup.aboutWelcomeEmbedded = aboutWelcome;
-    restoreFromBackup.backupServiceState = {
-      ...restoreFromBackup.backupServiceState,
-      recoveryErrorCode:
-        {
-          "wrong password": ERRORS.UNAUTHORIZED,
-        }[status] ?? ERRORS.RECOVERY_FAILED,
-      backupFileInfo: {
-        date: new Date("2025-11-06T15:37-0500"),
-        isEncrypted: true,
-      },
-      defaultParent: {},
-      backupFileToRestore: "",
-    };
-    await restoreFromBackup.updateComplete;
-
-    const idIsVisible = id => {
-      const element = restoreFromBackup.shadowRoot.querySelector(`#${id}`);
-      return element ? BrowserTestUtils.isVisible(element) : false;
-    };
-
-    Assert.equal(
-      await idIsVisible("backup-generic-file-error"),
-      visible.includes("error message"),
-      `Error message is ${visible.includes("error message") ? "" : "not "}visible`
-    );
-    Assert.equal(
-      await idIsVisible("restore-from-backup-backup-found-info"),
-      visible.includes("size"),
-      `Size info is ${visible.includes("size") ? "" : "not "}visible`
-    );
-    Assert.equal(
-      await idIsVisible("backup-password-error"),
-      visible.includes("password error"),
-      `Password error is ${visible.includes("password error") ? "" : "not "}visible`
-    );
-  });
-}

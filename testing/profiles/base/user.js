@@ -13,8 +13,6 @@ user_pref("webgl.allow-in-parent", true);
 user_pref("dom.input_events.security.minNumTicks", 0);
 user_pref("dom.input_events.security.minTimeElapsedInMS", 0);
 
-// Turn off update
-user_pref("app.update.disabledForTesting", true);
 
 // Browser restarts can cause the session restore suggestion to be shown when reusing a
 // profile across a set of tests. Avoid showing this infobar by default.

@@ -412,7 +412,7 @@ add_task(async function test_sync_access_unenroll() {
 
   NimbusTestUtils.addEnrollmentForRecipe(
     NimbusTestUtils.factories.recipe.withFeatureConfig("foo", {
-      featureId: "aboutwelcome",
+      featureId: "early-startup-test",
     })
   );
   store.deactivateEnrollment("foo");
@@ -439,7 +439,7 @@ add_task(async function test_sync_access_unenroll_2() {
   );
   NimbusTestUtils.addEnrollmentForRecipe(
     NimbusTestUtils.factories.recipe.withFeatureConfig("bar", {
-      featureId: "aboutwelcome",
+      featureId: "early-startup-test",
     })
   );
 
@@ -448,8 +448,8 @@ add_task(async function test_sync_access_unenroll_2() {
   const newStore = NimbusTestUtils.stubs.store();
 
   Assert.ok(
-    newStore.getExperimentForFeature("aboutwelcome"),
-    "Fetches experiment from pref cache even before init (aboutwelcome)"
+    newStore.getExperimentForFeature("early-startup-test"),
+    "Fetches experiment from pref cache even before init (early-startup-test)"
   );
 
   store.deactivateEnrollment("bar");
@@ -459,7 +459,7 @@ add_task(async function test_sync_access_unenroll_2() {
     "Fetches experiment from pref cache even before init (testFeature)"
   );
   Assert.ok(
-    !newStore.getExperimentForFeature("aboutwelcome")?.slug,
+    !newStore.getExperimentForFeature("early-startup-test")?.slug,
     "Experiment was updated and should not be found"
   );
 
@@ -475,7 +475,7 @@ add_task(async function test_sync_access_unenroll_2() {
     "Cleared pref 1"
   );
   Assert.equal(
-    Services.prefs.getStringPref(`${SYNC_DATA_PREF_BRANCH}aboutwelcome`, "")
+    Services.prefs.getStringPref(`${SYNC_DATA_PREF_BRANCH}early-startup-test`, "")
       .length,
     0,
     "Cleared pref 2"
@@ -508,7 +508,7 @@ add_task(async function test_getRolloutForFeature_fromSyncCache() {
   const recipe = NimbusTestUtils.factories.recipe.withFeatureConfig(
     "foo",
     {
-      featureId: "aboutwelcome",
+      featureId: "early-startup-test",
       value: { enabled: true },
     },
     { isRollout: true }
@@ -520,7 +520,7 @@ add_task(async function test_getRolloutForFeature_fromSyncCache() {
   const newStore = NimbusTestUtils.stubs.store();
 
   Assert.ok(
-    Services.prefs.getStringPref(`${SYNC_DEFAULTS_PREF_BRANCH}aboutwelcome`),
+    Services.prefs.getStringPref(`${SYNC_DEFAULTS_PREF_BRANCH}early-startup-test`),
     "Sync cache is set"
   );
   Assert.equal(
@@ -548,20 +548,20 @@ add_task(async function test_remoteRollout() {
   const recipe = NimbusTestUtils.factories.recipe.withFeatureConfig(
     "foo",
     {
-      featureId: "aboutwelcome",
+      featureId: "early-startup-test",
       value: { enabled: true },
     },
     { isRollout: true }
   );
 
-  store.on("featureUpdate:aboutwelcome", featureUpdateStub);
+  store.on("featureUpdate:early-startup-test", featureUpdateStub);
 
   await ExperimentAPI.init();
 
   NimbusTestUtils.addEnrollmentForRecipe(recipe);
 
   Assert.ok(
-    Services.prefs.getStringPref(`${SYNC_DEFAULTS_PREF_BRANCH}aboutwelcome`),
+    Services.prefs.getStringPref(`${SYNC_DEFAULTS_PREF_BRANCH}early-startup-test`),
     "Sync cache is set"
   );
 
@@ -573,12 +573,12 @@ add_task(async function test_remoteRollout() {
     "Rollout is still in the store just not active"
   );
   Assert.ok(
-    !store.getRolloutForFeature("aboutwelcome"),
+    !store.getRolloutForFeature("early-startup-test"),
     "Feature rollout should not exist"
   );
   Assert.ok(
     !Services.prefs.getStringPref(
-      `${SYNC_DEFAULTS_PREF_BRANCH}aboutwelcome`,
+      `${SYNC_DEFAULTS_PREF_BRANCH}early-startup-test`,
       ""
     ),
     "Sync cache is cleared"
@@ -592,7 +592,7 @@ add_task(async function test_syncDataStore_setDefault() {
 
   Assert.equal(
     Services.prefs.getStringPref(
-      `${SYNC_DEFAULTS_PREF_BRANCH}aboutwelcome`,
+      `${SYNC_DEFAULTS_PREF_BRANCH}early-startup-test`,
       ""
     ),
     "",
@@ -603,7 +603,7 @@ add_task(async function test_syncDataStore_setDefault() {
     NimbusTestUtils.factories.recipe.withFeatureConfig(
       "foo",
       {
-        featureId: "aboutwelcome",
+        featureId: "early-startup-test",
         value: { remote: true },
       },
       { isRollout: true }
@@ -611,7 +611,7 @@ add_task(async function test_syncDataStore_setDefault() {
   );
 
   Assert.ok(
-    Services.prefs.getStringPref(`${SYNC_DEFAULTS_PREF_BRANCH}aboutwelcome`),
+    Services.prefs.getStringPref(`${SYNC_DEFAULTS_PREF_BRANCH}early-startup-test`),
     "Stored in pref"
   );
 
@@ -625,17 +625,17 @@ add_task(async function test_syncDataStore_getDefault() {
 
   const rollout = NimbusTestUtils.addEnrollmentForRecipe(
     NimbusTestUtils.factories.recipe.withFeatureConfig(
-      "aboutwelcome-slug",
-      { featureId: "aboutwelcome", value: { remote: true } },
+      "early-startup-test-slug",
+      { featureId: "early-startup-test", value: { remote: true } },
       { isRollout: true }
     )
   );
 
   Assert.ok(
-    Services.prefs.getStringPref(`${SYNC_DEFAULTS_PREF_BRANCH}aboutwelcome`)
+    Services.prefs.getStringPref(`${SYNC_DEFAULTS_PREF_BRANCH}early-startup-test`)
   );
 
-  const restoredRollout = store.getRolloutForFeature("aboutwelcome");
+  const restoredRollout = store.getRolloutForFeature("early-startup-test");
 
   Assert.ok(restoredRollout);
   Assert.ok(
@@ -658,20 +658,20 @@ add_task(async function test_addEnrollment_rollout() {
   const recipe = NimbusTestUtils.factories.recipe.withFeatureConfig(
     "foo",
     {
-      featureId: "aboutwelcome",
+      featureId: "early-startup-test",
       value,
     },
     { isRollout: true }
   );
 
-  store._onFeatureUpdate("aboutwelcome", stub);
+  store._onFeatureUpdate("early-startup-test", stub);
 
   await ExperimentAPI.init();
 
   NimbusTestUtils.addEnrollmentForRecipe(recipe);
 
   Assert.ok(
-    store.getRolloutForFeature("aboutwelcome"),
+    store.getRolloutForFeature("early-startup-test"),
     "should return an enrollment"
   );
   Assert.equal(stub.callCount, 1, "Called once on update");

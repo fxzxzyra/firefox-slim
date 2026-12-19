@@ -38,25 +38,6 @@ add_task(async function test_import_button() {
   );
 });
 
-add_task(async function test_about_logins() {
-  await BrowserTestUtils.withNewTab("about:logins", async browser => {
-    await SpecialPowers.spawn(browser, [], async () => {
-      await ContentTaskUtils.waitForCondition(
-        () =>
-          content.document.documentElement.classList.contains("initialized"),
-        "waiting for about:logins to initialize"
-      );
-      let menuButton = Cu.waiveXrays(
-        content.document.querySelector("menu-button")
-      );
-      Assert.ok(
-        menuButton.shadowRoot.querySelector(".menuitem-import-browser").hidden,
-        "Import from another browser menu item should be hidden"
-      );
-    });
-  });
-});
-
 add_task(async function test_import_button_hidden_in_palette() {
   let customizationReady = BrowserTestUtils.waitForEvent(
     gNavToolbox,

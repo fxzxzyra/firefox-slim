@@ -7,13 +7,13 @@ add_task(async function test_recipe_fake_validates() {
 
 add_task(async function test_enrollmentHelper() {
   let recipe = NimbusTestUtils.factories.recipe.withFeatureConfig("bar", {
-    featureId: "aboutwelcome",
+    featureId: "early-startup-test",
   });
   let manager = NimbusTestUtils.stubs.manager();
 
   Assert.deepEqual(
     recipe.featureIds,
-    ["aboutwelcome"],
+    ["early-startup-test"],
     "Helper sets correct featureIds"
   );
 
@@ -35,7 +35,7 @@ add_task(async function test_enrollmentHelper() {
     "Has expected slug"
   );
   Assert.ok(
-    Services.prefs.prefHasUserValue("nimbus.syncdatastore.aboutwelcome"),
+    Services.prefs.prefHasUserValue("nimbus.syncdatastore.early-startup-test"),
     "Sync pref cache set"
   );
 
@@ -43,7 +43,7 @@ add_task(async function test_enrollmentHelper() {
 
   Assert.strictEqual(manager.store.getAll().length, 0, "Cleanup done");
   Assert.ok(
-    !Services.prefs.prefHasUserValue("nimbus.syncdatastore.aboutwelcome"),
+    !Services.prefs.prefHasUserValue("nimbus.syncdatastore.early-startup-test"),
     "Sync pref cache is cleared"
   );
 });

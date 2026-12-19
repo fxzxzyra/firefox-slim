@@ -69,13 +69,6 @@ pref("browser.dictionaries.download.url", "https://addons.mozilla.org/%LOCALE%/f
 // in the about:addons page).
 pref("browser.aboutaddons.novaThemesPickerEnabled", true);
 
-// At startup, should we check to see if the installation
-// date is older than some threshold
-pref("app.update.checkInstallTime", true);
-
-// The number of days a binary is permitted to be old without checking is defined in
-// firefox-branding.js (app.update.checkInstallTime.days)
-
 // The minimum delay in seconds for the timer to fire between the notification
 // of each consumer of the timer manager.
 // minimum=30 seconds, default=120 seconds, and maximum=300 seconds
@@ -85,71 +78,6 @@ pref("app.update.timerMinimumDelay", 120);
 // to notify consumers of the timer manager.
 // minimum=10 seconds, default=30 seconds, and maximum=120 seconds
 pref("app.update.timerFirstInterval", 30000);
-
-// App-specific update preferences
-
-// The interval to check for updates (app.update.interval) is defined in
-// firefox-branding.js
-
-// Enables some extra Application Update Logging (can reduce performance)
-pref("app.update.log", false);
-// Causes Application Update Logging to be sent to a file in the profile
-// directory. This preference is automatically disabled on application start to
-// prevent it from being left on accidentally. Turning this pref on enables
-// logging, even if app.update.log is false.
-pref("app.update.log.file", false);
-
-// The number of general background check failures to allow before notifying the
-// user of the failure. User initiated update checks always notify the user of
-// the failure.
-pref("app.update.backgroundMaxErrors", 10);
-
-// How many times we should let downloads fail before prompting the user to
-// download a fresh installer.
-pref("app.update.download.maxAttempts", 2);
-
-// How many times we should let an elevation prompt fail before prompting the user to
-// download a fresh installer.
-pref("app.update.elevate.maxAttempts", 2);
-
-#ifdef NIGHTLY_BUILD
-  // Whether to delay popup notifications when an update is available and
-  // suppress them when an update is installed and waiting for user to restart.
-  // If set to true, these notifications will immediately be shown as banners in
-  // the app menu and as badges on the app menu button. Update available
-  // notifications will not create popup prompts until a week has passed without
-  // the user installing the update. Update restart notifications will not
-  // create popup prompts at all. This doesn't affect update notifications
-  // triggered by errors/failures or manual install prompts.
-  pref("app.update.suppressPrompts", false);
-#endif
-
-// If set to true, a message will be displayed in the hamburger menu while
-// an update is being downloaded.
-pref("app.update.notifyDuringDownload", false);
-
-// If set to true, the Update Service will automatically download updates if the
-// user can apply updates. This pref is no longer used on Windows, except as the
-// default value to migrate to the new location that this data is now stored
-// (which is in a file in the update directory). Because of this, this pref
-// should no longer be used directly. Instead, getAppUpdateAutoEnabled and
-// getAppUpdateAutoEnabled from UpdateUtils.sys.mjs should be used.
-  pref("app.update.auto", true);
-
-// If set to true, the Update Service will apply updates in the background
-// when it finishes downloading them.
-pref("app.update.staging.enabled", true);
-
-// Update service URL:
-// app.update.url was removed in Bug 1568994
-// app.update.url.manual is in branding section
-// app.update.url.details is in branding section
-
-// app.update.badgeWaitTime is in branding section
-// app.update.interval is in branding section
-// app.update.promptWaitTime is in branding section
-
-pref("app.update.langpack.enabled", true);
 
 // Symmetric (can be overridden by individual extensions) update preferences.
 // e.g.
@@ -1211,10 +1139,6 @@ pref("prompts.defaultModalType", 3);
 // Whether to use the discrete Top Sites component.
 pref("browser.topsites.component.enabled", false);
 
-// Activates preloading of the new tab url.
-
-// For further detail on the TOU prefs below, see the `preonboarding` feature in
-// FeatureManifest.yaml
 // Version of the TOU that the user last accepted
 pref("termsofuse.acceptedVersion", 0);
 // Stringified timestamp of when the user last accepted the TOU
@@ -1252,23 +1176,6 @@ pref("termsofuse.minimumVersion", 4);
 // - "key=" - Search param named "key" with no value
 // - "key=value" - Search param named "key" with value "value"
 pref("browser.newtabpage.activity-stream.hideTopSitesWithSearchParam", "mfadid=adm");
-
-// Separate about welcome
-pref("browser.aboutwelcome.enabled", true);
-// Used to set multistage welcome UX
-pref("browser.aboutwelcome.screens", "");
-// Whether to gate loading about:welcome on Nimbus experiments having loaded.
-// The gate shows a splash screen while experiments load, then auto-advances.
-// On platforms where experiments are already loaded when the modal opens,
-// skipSplashIfLoaded causes the splash to be skipped via screen targeting.
-pref("browser.aboutwelcome.experimentsGate.enabled", true);
-// Whether to skip showing the experiment loading splash screen if Nimbus is
-// already initialized when the preonboarding modal's screen targeting is
-// evaluated.
-pref("browser.aboutwelcome.experimentsGate.skipSplashIfLoaded", true);
-// Minimum and maximum time (ms) to display the experiment-loading splash screen.
-pref("browser.aboutwelcome.experimentsGate.minDisplayMs", 3000);
-pref("browser.aboutwelcome.experimentsGate.maxDisplayMs", 8000);
 
 // Global Nova redesign enabled pref
 pref("browser.nova.enabled", true);
@@ -1787,21 +1694,16 @@ pref("app.normandy.onsync_skew_sec", 600);
 //  *.liveReload - Switching a langpack will change the language without a restart.
 //  *.liveReloadBidirectional - Allows switching when moving between LTR and RTL
 //      languages without a full restart.
-//  *.aboutWelcome.languageMismatchEnabled - Enables an onboarding menu in about:welcome
-//      to allow a user to change their language when there is a language mismatch between
-//      the app and browser.
 #if defined(RELEASE_OR_BETA) && !defined(MOZ_DEV_EDITION)
   pref("intl.multilingual.enabled", true);
   pref("intl.multilingual.downloadEnabled", true);
   pref("intl.multilingual.liveReload", true);
   pref("intl.multilingual.liveReloadBidirectional", false);
-  pref("intl.multilingual.aboutWelcome.languageMismatchEnabled", true);
 #else
   pref("intl.multilingual.enabled", false);
   pref("intl.multilingual.downloadEnabled", false);
   pref("intl.multilingual.liveReload", false);
   pref("intl.multilingual.liveReloadBidirectional", false);
-  pref("intl.multilingual.aboutWelcome.languageMismatchEnabled", false);
 #endif
 
 // Enable personalized extension recommendations

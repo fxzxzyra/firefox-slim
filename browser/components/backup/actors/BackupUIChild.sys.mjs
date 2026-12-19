@@ -97,8 +97,7 @@ export class BackupUIChild extends JSWindowActorChild {
       let widget = this.#findWidget(targetNodeName);
       if (widget) {
         const win = widget.documentGlobal;
-        // Using Cu.cloneInto here allows us to embed components that use this event
-        // in non-parent-processes such as about:welcome
+        // Clone the event data into the widget's global.
         const detail = Cu.cloneInto({ path, filename, iconURL }, win, {
           wrapReflectors: true,
         });

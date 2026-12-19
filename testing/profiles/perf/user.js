@@ -9,11 +9,6 @@ user_pref("app.normandy.api_url", "https://127.0.0.1/selfsupport-dummy/");
 user_pref("browser.bookmarks.max_backups", 0);
 user_pref("browser.cache.disk.smart_size.enabled", false);
 user_pref("browser.link.open_newwindow", 2);
-user_pref("browser.newtabpage.activity-stream.default.sites", "");
-user_pref("browser.newtabpage.activity-stream.telemetry", false);
-// Don't load or render cfrs by default
-user_pref("browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features", false);
-user_pref("browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons", false);
 user_pref("browser.safebrowsing.blockedURIs.enabled", false);
 user_pref("browser.safebrowsing.downloads.enabled", false);
 user_pref("browser.safebrowsing.downloads.remote.url", "http://127.0.0.1/safebrowsing-dummy/downloads");
@@ -97,8 +92,6 @@ user_pref("startup.homepage_welcome_url.additional", "");
 user_pref("browser.tabs.remote.systemTriggeredAboutBlankAnywhere", true);
 // Make sure speech dispatcher notification error does not impact how we measure visual perception in raptor tests
 user_pref("media.webspeech.synth.dont_notify_on_error", true);
-// Turn off update
-user_pref("app.update.disabledForTesting", true);
 
 // Turn off remote settings improvements and nimbus
 user_pref("nimbus.rollouts.enabled", false);

@@ -170,9 +170,6 @@ let JSWINDOWACTORS = {
     matches: [
       "about:preferences*",
       "about:settings*",
-      "about:welcome*",
-      "about:newtab*",
-      "about:home*",
     ],
     remoteTypes: ["parent", "privilegedabout"],
   },
@@ -279,9 +276,6 @@ let JSWINDOWACTORS = {
       },
     },
     matches: [
-      "about:home",
-      "about:welcome",
-      "about:newtab",
       "about:privatebrowsing",
       "about:test-about-content-search-ui",
     ],
@@ -551,9 +545,6 @@ let JSWINDOWACTORS = {
     matches: [
       "about:editprofile",
       "about:newprofile",
-      "about:newtab",
-      "about:home",
-      "about:welcome",
     ],
     remoteTypes: ["privilegedabout"],
   },
@@ -696,8 +687,6 @@ let JSWINDOWACTORS = {
     includeChrome: true,
     matches: [
       "chrome://browser/content/browser.xhtml",
-      "about:home",
-      "about:newtab",
     ],
     // The actor must never load in a web content process: it exposes the
     // urlbar's full result set and navigation surface, and it deliberately

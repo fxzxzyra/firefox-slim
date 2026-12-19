@@ -9,9 +9,6 @@ module.exports = logTest(
   async function (context, commands) {
     context.log.info("Starting a pageload to measure DNS lookup time");
 
-    const testType = `${context.options.browsertime.test_type}`;
-    context.log.info("testType: " + testType);
-
     const url = context.options.browsertime.test_url || "https://httpbin.org/";
     context.log.info("url: " + url);
 
@@ -19,12 +16,6 @@ module.exports = logTest(
 
     // Idle to allow for confirmation
     await commands.wait.byTime(45000);
-
-    if (testType === "trr_warm") {
-      // Ensure the trr connection has been warmed up by making an arbitrary request
-      await commands.navigate("https://www.w3.org");
-      await commands.wait.byTime(2000);
-    }
 
     // Start measuring
     await commands.measure.start();

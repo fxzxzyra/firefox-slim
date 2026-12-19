@@ -15,10 +15,7 @@ const { DeferredTask } = ChromeUtils.importESModule(
 const toolsNameMap = {
   viewOpenTabsSidebar: "opentabs",
   viewBookmarksSidebar: "bookmarks",
-  viewGenaiChatSidebar: "aichat",
-  viewGenaiPageAssistSidebar: "aipageassist",
   viewHistorySidebar: "history",
-  viewTabsSidebar: "syncedtabs",
 
   viewResourceMonitorSidebar: "resourcemonitor",
 };

@@ -2,7 +2,7 @@
 head = "../../../../../toolkit/profile/test/xpcshell/head.js ../../../../../browser/components/profiles/tests/unit/head.js head.js"
 tags = "nimbus"
 firefox-appdir = "browser"
-support-files = ["reference_aboutwelcome_experiment_content.json"]
+support-files = ["reference_early_startup_content.json"]
 run-if = [
   "os != 'android' && appname != 'thunderbird'",
 ]

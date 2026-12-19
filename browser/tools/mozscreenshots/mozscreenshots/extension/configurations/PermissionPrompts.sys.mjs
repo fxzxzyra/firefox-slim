@@ -16,7 +16,6 @@ export var PermissionPrompts = {
   init() {
     Services.prefs.setBoolPref("media.navigator.permission.fake", true);
     Services.prefs.setBoolPref("extensions.install.requireBuiltInCerts", false);
-    Services.prefs.setBoolPref("signon.rememberSignons", true);
   },
 
   configurations: {
@@ -65,25 +64,6 @@ export var PermissionPrompts = {
       async applyConfig() {
         await closeLastTab();
         await clickOn("#persistent-storage");
-      },
-    },
-
-    loginCapture: {
-      selectors: ["#notification-popup", "#identity-box"],
-      async applyConfig() {
-        await closeLastTab();
-        // we need to emulate user input in the form for the save-password prompt to be shown
-        await clickOn("#login-capture", function beforeContentFn() {
-          const { E10SUtils } = ChromeUtils.importESModule(
-            "resource://gre/modules/E10SUtils.sys.mjs"
-          );
-          E10SUtils.wrapHandlingUserInput(content, true, function () {
-            let element = content.document.querySelector(
-              "input[type=password]"
-            );
-            element.setUserInput("123456");
-          });
-        });
       },
     },
 
@@ -141,7 +121,7 @@ async function closeLastTab() {
   lastTab = null;
 }
 
-async function clickOn(selector, beforeContentFn) {
+async function clickOn(selector) {
   let browserWindow = Services.wm.getMostRecentWindow("navigator:browser");
 
   // Save the tab so we can close it later.
@@ -151,10 +131,6 @@ async function clickOn(selector, beforeContentFn) {
   );
 
   let { SpecialPowers } = lastTab.documentGlobal;
-  if (beforeContentFn) {
-    await SpecialPowers.spawn(lastTab.linkedBrowser, [], beforeContentFn);
-  }
-
   let popupShownPromise = BrowserTestUtils.waitForEvent(
     browserWindow.PopupNotifications.panel,
     "popupshown"

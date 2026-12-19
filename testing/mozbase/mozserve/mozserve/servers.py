@@ -231,25 +231,6 @@ class NodeHttp2Server:
             self._nodeProc = None
 
 
-class DoHServer:
-    """
-    Class which encapsulates the DoH server
-    """
-
-    def __init__(self, options, env, logger):
-        options["searchStr"] = r"DoH server listening on ports ([0-9]+)"
-        self._server = NodeHttp2Server("DoH", options, env, logger)
-
-    def port(self):
-        return self._server.port()
-
-    def start(self):
-        self._server.start()
-
-    def stop(self):
-        self._server.stop()
-
-
 class Http2Server:
     """
     Class which encapsulates the Http2 server

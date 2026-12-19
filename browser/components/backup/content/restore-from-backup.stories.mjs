@@ -18,15 +18,13 @@ export default {
   title: "Domain-specific UI Widgets/Backup/Restore from Backup",
   component: "restore-from-backup",
   argTypes: {
-    aboutWelcomeEmbedded: { control: "boolean" },
     backupServiceState: { control: "object" },
   },
 };
 
-const Template = ({ aboutWelcomeEmbedded, backupServiceState }) => html`
+const Template = ({ backupServiceState }) => html`
   <moz-card style="width: fit-content;">
     <restore-from-backup
-      .aboutWelcomeEmbedded=${aboutWelcomeEmbedded}
       .backupServiceState=${backupServiceState}
     ></restore-from-backup>
   </moz-card>
@@ -34,7 +32,6 @@ const Template = ({ aboutWelcomeEmbedded, backupServiceState }) => html`
 
 export const BackupFound = Template.bind({});
 BackupFound.args = {
-  aboutWelcomeEmbedded: false,
   backupServiceState: {
     backupDirPath: "/Some/User/Documents",
     backupFileToRestore: "/Some/User/Documents/Firefox Backup/backup.html",
@@ -46,7 +43,6 @@ BackupFound.args = {
 
 export const EncryptedBackupFound = Template.bind({});
 EncryptedBackupFound.args = {
-  aboutWelcomeEmbedded: false,
   backupServiceState: {
     backupDirPath: "/Some/User/Documents",
     backupFileToRestore: "/Some/User/Documents/Firefox Backup/backup.html",
@@ -58,7 +54,6 @@ EncryptedBackupFound.args = {
 
 export const IncorrectPasswordError = Template.bind({});
 IncorrectPasswordError.args = {
-  aboutWelcomeEmbedded: false,
   backupServiceState: {
     backupFileToRestore: "/Some/User/Documents/Firefox Backup/backup.html",
     backupFileInfo: { date: new Date(), isEncrypted: true },
@@ -69,7 +64,6 @@ IncorrectPasswordError.args = {
 
 export const RecoveryInProgress = Template.bind({});
 RecoveryInProgress.args = {
-  aboutWelcomeEmbedded: false,
   backupServiceState: {
     backupDirPath: "/Some/User/Documents",
     backupFileToRestore: "/Some/User/Documents/Firefox Backup/backup.html",
@@ -79,33 +73,8 @@ RecoveryInProgress.args = {
   },
 };
 
-export const EmbeddedInAboutWelcome = Template.bind({});
-EmbeddedInAboutWelcome.args = {
-  aboutWelcomeEmbedded: true,
-  backupServiceState: {
-    backupDirPath: "/Some/User/Documents",
-    backupFileToRestore: "/Some/User/Documents/Firefox Backup/backup.html",
-    backupFileInfo: { date: new Date(), isEncrypted: true },
-    recoveryErrorCode: 0,
-    recoveryInProgress: false,
-  },
-};
-
-export const EmbeddedInAboutWelcomeWithNoBackup = Template.bind({});
-EmbeddedInAboutWelcomeWithNoBackup.args = {
-  aboutWelcomeEmbedded: true,
-  backupServiceState: {
-    backupDirPath: "/Some/User/Documents",
-    backupFileToRestore: null,
-    backupFileInfo: null,
-    recoveryErrorCode: 0,
-    recoveryInProgress: false,
-  },
-};
-
 export const NoBackupFound = Template.bind({});
 NoBackupFound.args = {
-  aboutWelcomeEmbedded: false,
   backupServiceState: {
     backupDirPath: "/Some/User/Documents",
     backupFileToRestore: null,

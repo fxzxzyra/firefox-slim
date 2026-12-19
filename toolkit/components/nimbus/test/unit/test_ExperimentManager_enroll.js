@@ -613,36 +613,41 @@ add_task(async function test_sampling_check() {
   await cleanup();
 });
 
-add_task(async function enroll_in_reference_aw_experiment() {
+add_task(async function enroll_in_reference_early_startup_experiment() {
   const { manager, cleanup } = await setupTest();
 
   let dir = Services.dirsvc.get("CurWorkD", Ci.nsIFile).path;
-  let src = PathUtils.join(
-    dir,
-    "reference_aboutwelcome_experiment_content.json"
-  );
+  let src = PathUtils.join(dir, "reference_early_startup_content.json");
   const content = await IOUtils.readJSON(src);
   // Create two dummy branches with the content from disk
   const branches = ["treatment-a", "treatment-b"].map(slug => ({
     slug,
     ratio: 1,
     features: [
-      { value: { ...content, enabled: true }, featureId: "aboutwelcome" },
+      {
+        value: { screens: content.screens, enabled: true },
+        featureId: "early-startup-test",
+      },
     ],
   }));
-  let recipe = NimbusTestUtils.factories.recipe("reference-aw", { branches });
+  let recipe = NimbusTestUtils.factories.recipe("reference-early-startup", {
+    branches,
+  });
   // Ensure we get enrolled
   recipe.bucketConfig.count = recipe.bucketConfig.total;
 
-  await manager.enroll(recipe, "enroll_in_reference_aw_experiment");
+  await manager.enroll(recipe, "enroll_in_reference_early_startup_experiment");
 
-  Assert.ok(manager.store.get("reference-aw"), "Successful onboarding");
+  Assert.ok(
+    manager.store.get("reference-early-startup"),
+    "Successful early-startup experiment enrollment"
+  );
   let prefValue = Services.prefs.getStringPref(
-    `${SYNC_DATA_PREF_BRANCH}aboutwelcome`
+    `${SYNC_DATA_PREF_BRANCH}early-startup-test`
   );
   Assert.ok(
     prefValue,
-    "aboutwelcome experiment enrollment should be stored to prefs"
+    "early-startup-test experiment enrollment should be stored to prefs"
   );
   // In case some regression causes us to store a significant amount of data
   // in prefs.
@@ -989,7 +994,7 @@ add_task(async function experiment_and_rollout_enroll_and_cleanup() {
 
   let doRolloutCleanup = await NimbusTestUtils.enrollWithFeatureConfig(
     {
-      featureId: "aboutwelcome",
+      featureId: "early-startup-test",
       value: { enabled: true },
     },
     {
@@ -1000,18 +1005,20 @@ add_task(async function experiment_and_rollout_enroll_and_cleanup() {
 
   let doExperimentCleanup = await NimbusTestUtils.enrollWithFeatureConfig(
     {
-      featureId: "aboutwelcome",
+      featureId: "early-startup-test",
       value: { enabled: true },
     },
     { manager }
   );
 
   Assert.ok(
-    Services.prefs.getBoolPref(`${SYNC_DATA_PREF_BRANCH}aboutwelcome.enabled`)
+    Services.prefs.getBoolPref(
+      `${SYNC_DATA_PREF_BRANCH}early-startup-test.enabled`
+    )
   );
   Assert.ok(
     Services.prefs.getBoolPref(
-      `${SYNC_DEFAULTS_PREF_BRANCH}aboutwelcome.enabled`
+      `${SYNC_DEFAULTS_PREF_BRANCH}early-startup-test.enabled`
     )
   );
 
@@ -1019,13 +1026,13 @@ add_task(async function experiment_and_rollout_enroll_and_cleanup() {
 
   Assert.ok(
     !Services.prefs.getBoolPref(
-      `${SYNC_DATA_PREF_BRANCH}aboutwelcome.enabled`,
+      `${SYNC_DATA_PREF_BRANCH}early-startup-test.enabled`,
       false
     )
   );
   Assert.ok(
     Services.prefs.getBoolPref(
-      `${SYNC_DEFAULTS_PREF_BRANCH}aboutwelcome.enabled`
+      `${SYNC_DEFAULTS_PREF_BRANCH}early-startup-test.enabled`
     )
   );
 
@@ -1033,13 +1040,13 @@ add_task(async function experiment_and_rollout_enroll_and_cleanup() {
 
   Assert.ok(
     !Services.prefs.getBoolPref(
-      `${SYNC_DATA_PREF_BRANCH}aboutwelcome.enabled`,
+      `${SYNC_DATA_PREF_BRANCH}early-startup-test.enabled`,
       false
     )
   );
   Assert.ok(
     !Services.prefs.getBoolPref(
-      `${SYNC_DEFAULTS_PREF_BRANCH}aboutwelcome.enabled`,
+      `${SYNC_DEFAULTS_PREF_BRANCH}early-startup-test.enabled`,
       false
     )
   );

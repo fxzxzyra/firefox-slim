@@ -58,7 +58,7 @@ from mozgeckoprofiler import (
     symbolicate_profiles,
     view_gecko_profile,
 )
-from mozserve import DoHServer, Http2Server, Http3Server, MozHttp2Server
+from mozserve import Http2Server, Http3Server, MozHttp2Server
 
 try:
     from marionette_driver.addons import Addons
@@ -1537,23 +1537,35 @@ class MochitestDesktop:
         self.mozHttp2Server = MozHttp2Server(serverOptions, env, self.log)
         self.mozHttp2Server.start()
 
-    def startDoHServer(self, options, dstServerPort, alpn):
-        serverOptions = {}
-        serverOptions["serverPath"] = os.path.join(
-            SCRIPT_DIR, "DoHServer", "doh_server.js"
+    def configureNativeDNS(self, serverPort, alpn):
+        node = self.findNodeBin()
+        if not node:
+            raise RuntimeError("Node is required for HTTP/2 and HTTP/3 test DNS records")
+        records = subprocess.check_output(
+            [
+                node,
+                os.path.join(SCRIPT_DIR, "NativeDNS", "records.js"),
+                str(serverPort),
+                alpn,
+            ],
+            input=json.dumps(sorted({location.host for location in self.locations})),
+            text=True,
         )
-        serverOptions["nodeBin"] = self.findNodeBin()
-        serverOptions["dstServerPort"] = dstServerPort
-        serverOptions["isWin"] = mozinfo.isWin
-        serverOptions["port"] = options.dohServerPort
-        serverOptions["alpn"] = alpn
-        env = test_environment(xrePath=options.xrePath, log=self.log)
-        self.dohServer = DoHServer(serverOptions, env, self.log)
-        self.dohServer.start()
-
-        port = self.dohServer.port()
-        if port != options.dohServerPort:
-            raise RuntimeError("Error: Unable to start DoH server")
+        with open(
+            os.path.join(self.profile.profile, "mochitest-native-dns.json"),
+            "w",
+            encoding="utf-8",
+        ) as output:
+            output.write(records)
+        self.profile.set_preferences(
+            {
+                "testing.mochitest.nativeDNS": True,
+                "network.proxy.type": 0,
+                "network.dns.force_use_https_rr": True,
+                "network.dns.https_rr.check_record_with_cname": False,
+                "network.dns.port_prefixed_qname_https_rr": False,
+            }
+        )
 
     def startServers(self, options, debuggerInfo, public=None):
         port_attrs = [
@@ -1608,21 +1620,16 @@ class MochitestDesktop:
         self.http3Server = None
         self.http2Server = None
         self.mozHttp2Server = None
-        self.dohServer = None
         if options.useHttp3Server:
-            options.dohServerPort = self.findFreePort(socket.SOCK_STREAM)
             options.http3ServerPort = self.findFreePort(socket.SOCK_DGRAM)
-            self.log.info(f"use doh server at port: {options.dohServerPort}")
             self.log.info(f"use http3 server at port: {options.http3ServerPort}")
             self.startHttp3Server(options)
-            self.startDoHServer(options, options.http3ServerPort, "h3")
+            self.configureNativeDNS(options.http3ServerPort, "h3")
         elif options.useHttp2Server:
-            options.dohServerPort = self.findFreePort(socket.SOCK_STREAM)
             options.http2ServerPort = self.findFreePort(socket.SOCK_STREAM)
-            self.log.info(f"use doh server at port: {options.dohServerPort}")
             self.log.info(f"use http2 server at port: {options.http2ServerPort}")
             self.startHttp2Server(options)
-            self.startDoHServer(options, options.http2ServerPort, "h2")
+            self.configureNativeDNS(options.http2ServerPort, "h2")
 
         self.startMozHttp2Server(options)
 
@@ -1667,11 +1674,6 @@ class MochitestDesktop:
                 self.http2Server.stop()
             except Exception:
                 self.log.critical("Exception stopping http2 server")
-        if self.dohServer is not None:
-            try:
-                self.dohServer.stop()
-            except Exception:
-                self.log.critical("Exception stopping doh server")
         if self.mozHttp2Server is not None:
             try:
                 self.mozHttp2Server.stop()
@@ -2420,22 +2422,21 @@ toolbar#nav-bar {
             return s.getsockname()[1]
 
     def proxy(self, options):
+        if options.useHttp3Server or options.useHttp2Server:
+            return None
+
         # proxy
         # use SSL port for legacy compatibility; see
         # - https://bugzilla.mozilla.org/show_bug.cgi?id=688667#c66
         # - https://bugzilla.mozilla.org/show_bug.cgi?id=899221
         # - https://github.com/mozilla/mozbase/commit/43f9510e3d58bfed32790c82a57edac5f928474d
         #             'ws': str(self.webSocketPort)
-        proxyOptions = {
+        return {
             "remote": options.webServer,
             "http": options.httpPort,
             "https": options.sslPort,
             "ws": options.sslPort,
         }
-
-        if getattr(options, "dohServerPort", None) is not None:
-            proxyOptions["dohServerPort"] = options.dohServerPort
-        return proxyOptions
 
     def merge_base_profiles(self, options, category):
         """Merge extra profile data from testing/profiles."""

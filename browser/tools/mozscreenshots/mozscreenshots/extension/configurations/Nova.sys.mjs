@@ -68,15 +68,6 @@ export var Nova = {
       },
     },
 
-    // 05 - Nova New Tab
-    newTab: {
-      selectors: [":root"],
-      async applyConfig() {
-        let win = await reset();
-        await navigateTo(win, "about:newtab");
-      },
-    },
-
     // 06 - Private Window
     privateWindow: {
       selectors: [":root"],
@@ -101,31 +92,12 @@ export var Nova = {
       },
     },
 
-    // 09 - Onboarding: About Welcome
-    firstRun: {
-      selectors: [":root"],
-      async applyConfig() {
-        let win = await reset();
-        await navigateTo(win, "about:welcome");
-      },
-    },
-
-    // 10 - Onboarding: post-first-run profile (About Welcome already seen)
-    continuous: {
-      selectors: [":root"],
-      async applyConfig() {
-        let win = await reset();
-        Services.prefs.setBoolPref("browser.aboutwelcome.enabled", false);
-        await navigateTo(win, "about:newtab");
-      },
-    },
-
-    // 11 - Settings: about:preferences#sync
+    // 11 - Settings: about:preferences#general
     settings: {
       selectors: [":root"],
       async applyConfig() {
         let win = await reset();
-        await navigateTo(win, "about:preferences#sync");
+        await navigateTo(win, "about:preferences#general");
       },
     },
 
@@ -219,25 +191,6 @@ export var Nova = {
       },
     },
 
-    // B06 - Credential management: about:logins
-    aboutLogins: {
-      selectors: [":root"],
-      async applyConfig() {
-        let win = await reset();
-        await navigateTo(win, "about:logins");
-      },
-    },
-
-    // B07 - Sidebar: Synced tabs panel
-    sidebarSyncedTabs: {
-      selectors: [":root"],
-      async applyConfig() {
-        let win = await reset();
-        await navigateTo(win, HOME_PAGE);
-        await win.SidebarController.show("viewTabsSidebar");
-      },
-    },
-
     // B09 - Horizontal tabs: 12+ tabs, horizontal layout
     horizontalTabsMany: {
       selectors: [":root"],
@@ -249,16 +202,6 @@ export var Nova = {
     },
 
     // Optional
-    // C03 - AI side panel open
-    sidePanelAI: {
-      selectors: [":root"],
-      async applyConfig() {
-        let win = await reset();
-        await navigateTo(win, HOME_PAGE);
-        await win.SidebarController.show("viewGenaiChatSidebar");
-      },
-    },
-
     // C05 - High contrast mode
     hcm: {
       selectors: [":root"],
@@ -628,7 +571,6 @@ async function reset() {
     "sidebar.position_start",
     "ui.useAccessibilityTheme",
     "browser.display.document_color_use",
-    "browser.aboutwelcome.enabled",
   ]) {
     Services.prefs.clearUserPref(pref);
   }

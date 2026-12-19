@@ -20,10 +20,6 @@ add_task(async function test_about_pages() {
       uri: "about:downloads",
     },
     {
-      firstInput: "logins",
-      uri: "about:logins",
-    },
-    {
       firstInput: "settings",
       uri: "about:preferences",
     },

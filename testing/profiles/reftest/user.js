@@ -2,7 +2,6 @@
 /* globals user_pref */
 // Make sure Shield doesn't hit the network.
 user_pref("app.normandy.api_url", "https://localhost/selfsupport-dummy/");
-user_pref("app.update.staging.enabled", false);
 user_pref("browser.safebrowsing.blockedURIs.enabled", false);
 user_pref("browser.safebrowsing.downloads.enabled", false);
 user_pref("browser.safebrowsing.downloads.remote.url", "http://127.0.0.1/safebrowsing-dummy/gethash");
@@ -125,7 +124,5 @@ user_pref("toolkit.telemetry.initDelay", 99999999);
 user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
 // Use a light color-scheme unless explicitly overriden.
 user_pref("layout.css.prefers-color-scheme.content-override", 1);
-// Turn off update
-user_pref("app.update.disabledForTesting", true);
 // Disable pixel alignment
 user_pref("layout.disable-pixel-alignment", true);

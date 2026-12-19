@@ -23,8 +23,6 @@ user_pref("dom.storage_access.dont_grant_insecure_contexts", false);
 // rely upon it, remove this pref, then roll out to release.
 user_pref("privacy.restrict3rdpartystorage.heuristic.window_open", true);
 
-// Turn off update
-user_pref("app.update.disabledForTesting", true);
 
 // This feature restricts to add history when accessing to web page is too
 // frequently, it assumes real human accesses them by clicking and key types.

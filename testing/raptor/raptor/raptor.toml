@@ -55,9 +55,6 @@
 ["include:tests/custom/browsertime-custom.toml"]
 # Local custom browsertime tests
 
-["include:tests/custom/browsertime-doh-busy-site.toml"]
-# DoH lookup timings while replaying recorded news-site request timelines locally
-
 ["include:tests/custom/browsertime-hev3-connection.toml"]
 # Custom Happy Eyeballs v3 connection tests
 
@@ -97,8 +94,8 @@
 ["include:tests/custom/browsertime-tp6-bench.toml"]
 # Pageload benchmark test used for getting an overview of impact
 
-["include:tests/custom/browsertime-trr-performance.toml"]
-# Custom trr performance tests
+["include:tests/custom/browsertime-dns-performance.toml"]
+# Custom native DNS performance tests
 
 ["include:tests/custom/browsertime-upload.toml"]
 # Custom upload speed test

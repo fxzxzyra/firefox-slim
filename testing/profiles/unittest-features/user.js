@@ -20,5 +20,3 @@ user_pref("dom.forms.datetime.others", true);
 // Enable Gamepad
 user_pref("dom.gamepad.enabled", true);
 user_pref("dom.gamepad.non_standard_events.enabled", true);
-// Turn off update
-user_pref("app.update.disabledForTesting", true);

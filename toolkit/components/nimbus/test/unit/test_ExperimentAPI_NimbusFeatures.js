@@ -18,7 +18,7 @@ const MATCHING_ROLLOUT_RECIPE = NimbusTestUtils.factories.recipe(
         ratio: 1,
         features: [
           {
-            featureId: "aboutwelcome",
+            featureId: "early-startup-test",
             value: { enabled: false },
           },
         ],
@@ -28,7 +28,7 @@ const MATCHING_ROLLOUT_RECIPE = NimbusTestUtils.factories.recipe(
   }
 );
 
-const AW_FAKE_MANIFEST = {
+const EARLY_STARTUP_FAKE_MANIFEST = {
   description: "Different manifest with a special test variable",
   isEarlyStartup: true,
   variables: {
@@ -63,7 +63,10 @@ add_setup(() => {
 
 add_task(async function readyCallAfterStore_with_remote_value() {
   const { manager, cleanup } = await NimbusTestUtils.setupTest();
-  const feature = new ExperimentFeature("aboutwelcome");
+  const feature = new ExperimentFeature(
+    "early-startup-test",
+    NimbusFeatures["early-startup-test"].manifest
+  );
 
   Assert.ok(feature.getVariable("enabled"), "Feature is true by default");
 
@@ -79,7 +82,10 @@ add_task(async function readyCallAfterStore_with_remote_value() {
 add_task(async function has_sync_value_before_ready() {
   // We don't need to initialize Nimbus in this test.
   const { cleanup } = await NimbusTestUtils.setupTest({ init: false });
-  const feature = new ExperimentFeature("aboutwelcome", AW_FAKE_MANIFEST);
+  const feature = new ExperimentFeature(
+    "early-startup-test",
+    EARLY_STARTUP_FAKE_MANIFEST
+  );
 
   Assert.equal(
     feature.getVariable("remoteValue"),
@@ -92,7 +98,7 @@ add_task(async function has_sync_value_before_ready() {
   );
 
   Services.prefs.setStringPref(
-    "nimbus.syncdefaultsstore.aboutwelcome",
+    "nimbus.syncdefaultsstore.early-startup-test",
     JSON.stringify({
       ...enrollment,
       branch: { feature: enrollment.branch.features[0] },
@@ -100,15 +106,15 @@ add_task(async function has_sync_value_before_ready() {
   );
 
   Services.prefs.setBoolPref(
-    "nimbus.syncdefaultsstore.aboutwelcome.remoteValue",
+    "nimbus.syncdefaultsstore.early-startup-test.remoteValue",
     true
   );
 
   Assert.equal(feature.getVariable("remoteValue"), true, "Sync load from pref");
 
-  Services.prefs.clearUserPref("nimbus.syncdefaultsstore.aboutwelcome");
+  Services.prefs.clearUserPref("nimbus.syncdefaultsstore.early-startup-test");
   Services.prefs.clearUserPref(
-    "nimbus.syncdefaultsstore.aboutwelcome.remoteValue"
+    "nimbus.syncdefaultsstore.early-startup-test.remoteValue"
   );
 
   await cleanup();
@@ -116,7 +122,10 @@ add_task(async function has_sync_value_before_ready() {
 
 add_task(async function update_remote_defaults_onUpdate() {
   const { sandbox, manager, cleanup } = await NimbusTestUtils.setupTest();
-  const feature = new ExperimentFeature("aboutwelcome");
+  const feature = new ExperimentFeature(
+    "early-startup-test",
+    NimbusFeatures["early-startup-test"].manifest
+  );
   const stub = sandbox.stub();
 
   feature.onUpdate(stub);
@@ -134,7 +143,10 @@ add_task(async function update_remote_defaults_onUpdate() {
 
 add_task(async function update_remote_defaults_readyPromise() {
   const { sandbox, manager, cleanup } = await NimbusTestUtils.setupTest();
-  const feature = new ExperimentFeature("aboutwelcome");
+  const feature = new ExperimentFeature(
+    "early-startup-test",
+    NimbusFeatures["early-startup-test"].manifest
+  );
   const stub = sandbox.stub();
 
   feature.onUpdate(stub);
@@ -143,7 +155,7 @@ add_task(async function update_remote_defaults_readyPromise() {
 
   Assert.ok(stub.calledOnce, "Update called after enrollment processed.");
   Assert.ok(
-    stub.calledWith("featureUpdate:aboutwelcome", "rollout-updated"),
+    stub.calledWith("featureUpdate:early-startup-test", "rollout-updated"),
     "Update called after enrollment processed."
   );
 
@@ -154,7 +166,10 @@ add_task(async function update_remote_defaults_readyPromise() {
 
 add_task(async function update_remote_defaults_enabled() {
   const { manager, cleanup } = await NimbusTestUtils.setupTest();
-  const feature = new ExperimentFeature("aboutwelcome");
+  const feature = new ExperimentFeature(
+    "early-startup-test",
+    NimbusFeatures["early-startup-test"].manifest
+  );
 
   Assert.equal(
     feature.getVariable("enabled"),
@@ -181,14 +196,19 @@ add_task(async function test_getVariable_no_mutation() {
     Cu.cloneInto(
       {
         branch: {
-          features: [{ featureId: "aboutwelcome", value: { mochitest: true } }],
+          features: [
+            { featureId: "early-startup-test", value: { mochitest: true } },
+          ],
         },
       },
       {},
       { deepFreeze: true }
     )
   );
-  const feature = new ExperimentFeature("aboutwelcome", AW_FAKE_MANIFEST);
+  const feature = new ExperimentFeature(
+    "early-startup-test",
+    EARLY_STARTUP_FAKE_MANIFEST
+  );
 
   Assert.ok(feature.getVariable("mochitest"), "Got back the expected feature");
 

@@ -400,7 +400,6 @@ export var BrowserUtils = {
     return (
       !location.startsWith("about:preferences") &&
       !location.startsWith("about:settings") &&
-      !location.startsWith("about:logins") &&
       !location.startsWith("about:firefoxview")
     );
   },

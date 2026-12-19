@@ -13,9 +13,6 @@ module.exports = logTest(
       "Starting multi-domain pageload to measure DNS lookup time"
     );
 
-    const testType = `${context.options.browsertime.test_type}`;
-    context.log.info("testType: " + testType);
-
     const url =
       "https://mozilla-necko.github.io/tests/dns/trr_multi_domain.html";
 
@@ -23,12 +20,6 @@ module.exports = logTest(
 
     // Idle to allow for confirmation
     await commands.wait.byTime(5000);
-
-    if (testType === "trr_warm") {
-      // Ensure the trr connection has been warmed up by making an arbitrary request
-      await commands.navigate("https://www.w3.org");
-      await commands.wait.byTime(2000);
-    }
 
     // Start measuring
     await commands.measure.start();

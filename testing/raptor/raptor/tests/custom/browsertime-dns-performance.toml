@@ -1,0 +1,26 @@
+[DEFAULT]
+apps = "firefox,fenix"
+cold = true
+gecko_profile_interval = 1
+lower_is_better = true
+owner = "Network Team"
+page_cycles = 1 # this is a cold pageload test
+page_timeout = 60000
+type = "pageload"
+unit = "ms"
+alert_threshold = 2.0
+use_live_sites = true
+
+# Keep this list in alphabetical order
+
+["dns-multi"]
+browser_cycles = 3
+test_script = "dns_multi_domain_performance.js"
+test_url = "None"
+custom_data = true
+
+["dns-native"]
+browser_cycles = 3
+test_script = "dns_performance.js"
+test_url = "None"
+custom_data = true

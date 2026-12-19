@@ -438,7 +438,7 @@ export default [
       "testing/raptor/browsertime/speedometer3.js",
       "testing/raptor/browsertime/speedometer3_simpleperf.js",
       "testing/raptor/browsertime/throttled_pageload.js",
-      "testing/raptor/browsertime/trr_performance.js",
+      "testing/raptor/browsertime/dns_performance.js",
       "testing/raptor/browsertime/utils/profiling.js",
       "testing/raptor/browsertime/utils/simpleperf.js",
       "testing/raptor/browsertime/utils/support_measurements.js",

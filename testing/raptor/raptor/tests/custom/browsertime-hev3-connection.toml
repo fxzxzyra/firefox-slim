@@ -24,7 +24,7 @@ preferences = [
 
 # Keep this list in alphabetical order
 
-# Chrome cross-browser baseline. The Happy Eyeballs v3 / DoH preferences are
+# Chrome cross-browser baseline. The Happy Eyeballs v3 preferences are
 # Firefox-only, so Chrome runs a single variant with no test-specific prefs.
 ["baseline"]
 apps = "chrome,chrome-m"
@@ -34,28 +34,14 @@ custom_data = true
 
 ["he3off-dns"]
 apps = "firefox,fenix"
-browsertime_args = "--firefox.preference network.http.happy_eyeballs_enabled:false --firefox.preference network.trr.mode:0"
-test_script = "hev3_connection.js"
-test_url = "None"
-custom_data = true
-
-["he3off-doh"]
-apps = "firefox,fenix"
-browsertime_args = "--firefox.preference network.http.happy_eyeballs_enabled:false --firefox.preference network.trr.mode:2 --firefox.preference network.trr.uri:https://private.canadianshield.cira.ca/dns-query"
+browsertime_args = "--firefox.preference network.http.happy_eyeballs_enabled:false"
 test_script = "hev3_connection.js"
 test_url = "None"
 custom_data = true
 
 ["he3on-dns"]
 apps = "firefox,fenix"
-browsertime_args = "--firefox.preference network.http.happy_eyeballs_enabled:true --firefox.preference network.trr.mode:0"
-test_script = "hev3_connection.js"
-test_url = "None"
-custom_data = true
-
-["he3on-doh"]
-apps = "firefox,fenix"
-browsertime_args = "--firefox.preference network.http.happy_eyeballs_enabled:true --firefox.preference network.trr.mode:2 --firefox.preference network.trr.uri:https://private.canadianshield.cira.ca/dns-query"
+browsertime_args = "--firefox.preference network.http.happy_eyeballs_enabled:true"
 test_script = "hev3_connection.js"
 test_url = "None"
 custom_data = true

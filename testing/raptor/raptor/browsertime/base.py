@@ -414,7 +414,6 @@ class Browsertime(Perftest, metaclass=ABCMeta):
                     "nsHostResolver:5,"
                     "nsSocketTransport:4,"
                     "nsHttp:3,"
-                    "TRRIDLECONNECTION:5,"
                     "cookie:3"
                 )
         if moz_log_settings:

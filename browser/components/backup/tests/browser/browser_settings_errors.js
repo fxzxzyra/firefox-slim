@@ -19,7 +19,7 @@ add_task(async function test_error_visibility_heuristic() {
     set: [[SCHEDULED_BACKUPS_ENABLED_PREF, true]],
   });
 
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let settings = await waitForBackupSettings(browser);
     let sandbox = sinon.createSandbox();
 

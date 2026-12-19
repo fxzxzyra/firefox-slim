@@ -135,6 +135,22 @@ function loadMochitest(e) {
 
 this.mochikit = class extends ExtensionAPI {
   onStartup() {
+    if (Services.prefs.getBoolPref("testing.mochitest.nativeDNS", false)) {
+      const file = Services.dirsvc.get("ProfD", Ci.nsIFile);
+      file.append("mochitest-native-dns.json");
+      const records = JSON.parse(Cu.readUTF8URI(Services.io.newFileURI(file)));
+      this.nativeDNS = Cc[
+        "@mozilla.org/network/native-dns-override;1"
+      ].getService(Ci.nsINativeDNSResolverOverride);
+      this.nativeDNSHosts = [];
+      for (const [host, data] of records) {
+        this.nativeDNS.addIPOverride(host, "127.0.0.1");
+        this.nativeDNS.addHTTPSRecordOverride(host, data, data.length);
+        this.nativeDNSHosts.push(host);
+      }
+      Services.dns.clearCache();
+    }
+
     let aomStartup = Cc[
       "@mozilla.org/addons/addon-manager-startup;1"
     ].getService(Ci.amIAddonManagerStartup);
@@ -159,6 +175,13 @@ this.mochikit = class extends ExtensionAPI {
   }
 
   onShutdown() {
+    if (this.nativeDNS) {
+      for (const host of this.nativeDNSHosts) {
+        this.nativeDNS.clearHostOverride(host);
+      }
+      this.nativeDNS = null;
+    }
+
     if (AppConstants.platform != "android") {
       for (let win of Services.wm.getEnumerator(WINDOW_TYPE)) {
         WindowListener.tearDownWindow(win);

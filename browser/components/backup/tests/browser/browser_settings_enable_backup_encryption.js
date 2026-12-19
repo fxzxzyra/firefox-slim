@@ -13,7 +13,7 @@ add_task(async function test_enable_backup_encryption_checkbox_confirm() {
   Services.telemetry.clearEvents();
   Services.fog.testResetFOG();
 
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let sandbox = sinon.createSandbox();
     let enableEncryptionStub = sandbox
       .stub(BackupService.prototype, "enableEncryption")
@@ -136,7 +136,7 @@ add_task(
     Services.fog.testResetFOG();
 
     await BrowserTestUtils.withNewTab(
-      "about:preferences#sync",
+      "about:preferences#general-backup",
       async browser => {
         let sandbox = sinon.createSandbox();
         let enableEncryptionStub = sandbox
@@ -252,7 +252,7 @@ add_task(
  * Tests that the password boxes are cleared if the dialog is closed by JS.
  */
 add_task(async function test_turn_on_scheduled_backups_encryption_error() {
-  await BrowserTestUtils.withNewTab("about:preferences#sync", async browser => {
+  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
     let settings = await waitForBackupSettings(browser);
 
     await SpecialPowers.pushPrefEnv({

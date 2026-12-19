@@ -3,16 +3,16 @@
  */
 
 /**
- * Tests to ensure that Activity Stream loads in the privileged about:
+ * Tests to ensure that internal about: pages load in the privileged about:
  * content process. Normal http web pages should load in the web content
  * process.
  * Ref: Bug 1469072.
  */
 
 const ABOUT_BLANK = "about:blank";
-const ABOUT_HOME = "about:home";
-const ABOUT_NEWTAB = "about:newtab";
-const ABOUT_WELCOME = "about:welcome";
+const ABOUT_PROTECTIONS = "about:protections";
+const ABOUT_PRIVATE_BROWSING = "about:privatebrowsing";
+const ABOUT_KEYBOARD = "about:keyboard";
 // eslint-disable-next-line sdl/no-insecure-url
 const TEST_HTTP = "http://example.org/";
 
@@ -29,48 +29,51 @@ add_setup(async function () {
 });
 
 /*
- * Test to ensure that the Activity Stream tabs open in privileged about: content
- * process. We will first open an about:newtab page that acts as a reference to
+ * Test to ensure that the internal about: pages open in privileged about: content
+ * process. We will first open an about:privatebrowsing page that acts as a reference to
  * the privileged about:  content process. With the reference, we can then open
- * Activity Stream links in a new tab and ensure that the new tab opens in the same
+ * internal about: links in a new tab and ensure that the new tab opens in the same
  * privileged about: content process as our reference.
  */
-add_task(async function activity_stream_in_privileged_content_process() {
+add_task(async function internal_pages_in_privileged_content_process() {
   Services.ppmm.releaseCachedProcesses();
 
-  await BrowserTestUtils.withNewTab(ABOUT_NEWTAB, async function (browser1) {
-    checkBrowserRemoteType(browser1, E10SUtils.PRIVILEGEDABOUT_REMOTE_TYPE);
+  await BrowserTestUtils.withNewTab(
+    ABOUT_PRIVATE_BROWSING,
+    async function (browser1) {
+      checkBrowserRemoteType(browser1, E10SUtils.PRIVILEGEDABOUT_REMOTE_TYPE);
 
-    // Note the processID for about:newtab for comparison later.
-    let privilegedPid = browser1.frameLoader.remoteTab.osPid;
+      // Note the processID for about:privatebrowsing for comparison later.
+      let privilegedPid = browser1.frameLoader.remoteTab.osPid;
 
-    for (let url of [
-      ABOUT_NEWTAB,
-      ABOUT_WELCOME,
-      ABOUT_HOME,
-      `${ABOUT_NEWTAB}#foo`,
-      `${ABOUT_WELCOME}#bar`,
-      `${ABOUT_HOME}#baz`,
-      `${ABOUT_NEWTAB}?q=foo`,
-      `${ABOUT_WELCOME}?q=bar`,
-      `${ABOUT_HOME}?q=baz`,
-    ]) {
-      await BrowserTestUtils.withNewTab(url, async function (browser2) {
-        is(
-          browser2.frameLoader.remoteTab.osPid,
-          privilegedPid,
-          "Check that about:newtab tabs are in the same privileged about: content process."
-        );
-      });
+      for (let url of [
+        ABOUT_PRIVATE_BROWSING,
+        ABOUT_KEYBOARD,
+        ABOUT_PROTECTIONS,
+        `${ABOUT_PRIVATE_BROWSING}#foo`,
+        `${ABOUT_KEYBOARD}#bar`,
+        `${ABOUT_PROTECTIONS}#baz`,
+        `${ABOUT_PRIVATE_BROWSING}?q=foo`,
+        `${ABOUT_KEYBOARD}?q=bar`,
+        `${ABOUT_PROTECTIONS}?q=baz`,
+      ]) {
+        await BrowserTestUtils.withNewTab(url, async function (browser2) {
+          is(
+            browser2.frameLoader.remoteTab.osPid,
+            privilegedPid,
+            "Check that about:privatebrowsing tabs are in the same privileged about: content process."
+          );
+        });
+      }
     }
-  });
+  );
 
   Services.ppmm.releaseCachedProcesses();
 });
 
 /*
  * Test to ensure that a process switch occurs when navigating between normal
- * web pages and Activity Stream pages in the same tab.
+ * web pages and internal about: pages in the same tab.
  */
 add_task(async function process_switching_through_loading_in_the_same_tab() {
   Services.ppmm.releaseCachedProcesses();
@@ -79,25 +82,28 @@ add_task(async function process_switching_through_loading_in_the_same_tab() {
     checkBrowserRemoteType(browser, E10SUtils.WEB_REMOTE_TYPE);
 
     for (let [url, remoteType] of [
-      [ABOUT_NEWTAB, E10SUtils.PRIVILEGEDABOUT_REMOTE_TYPE],
+      [ABOUT_PRIVATE_BROWSING, E10SUtils.PRIVILEGEDABOUT_REMOTE_TYPE],
       [ABOUT_BLANK, E10SUtils.WEB_REMOTE_TYPE],
       [TEST_HTTP, E10SUtils.WEB_REMOTE_TYPE],
-      [ABOUT_HOME, E10SUtils.PRIVILEGEDABOUT_REMOTE_TYPE],
+      [ABOUT_PROTECTIONS, E10SUtils.PRIVILEGEDABOUT_REMOTE_TYPE],
       [TEST_HTTP, E10SUtils.WEB_REMOTE_TYPE],
-      [ABOUT_WELCOME, E10SUtils.PRIVILEGEDABOUT_REMOTE_TYPE],
+      [ABOUT_KEYBOARD, E10SUtils.PRIVILEGEDABOUT_REMOTE_TYPE],
       [TEST_HTTP, E10SUtils.WEB_REMOTE_TYPE],
       [ABOUT_BLANK, E10SUtils.WEB_REMOTE_TYPE],
-      [`${ABOUT_NEWTAB}#foo`, E10SUtils.PRIVILEGEDABOUT_REMOTE_TYPE],
+      [`${ABOUT_PRIVATE_BROWSING}#foo`, E10SUtils.PRIVILEGEDABOUT_REMOTE_TYPE],
       [TEST_HTTP, E10SUtils.WEB_REMOTE_TYPE],
-      [`${ABOUT_WELCOME}#bar`, E10SUtils.PRIVILEGEDABOUT_REMOTE_TYPE],
+      [`${ABOUT_KEYBOARD}#bar`, E10SUtils.PRIVILEGEDABOUT_REMOTE_TYPE],
       [TEST_HTTP, E10SUtils.WEB_REMOTE_TYPE],
-      [`${ABOUT_HOME}#baz`, E10SUtils.PRIVILEGEDABOUT_REMOTE_TYPE],
+      [`${ABOUT_PROTECTIONS}#baz`, E10SUtils.PRIVILEGEDABOUT_REMOTE_TYPE],
       [TEST_HTTP, E10SUtils.WEB_REMOTE_TYPE],
-      [`${ABOUT_NEWTAB}?q=foo`, E10SUtils.PRIVILEGEDABOUT_REMOTE_TYPE],
+      [
+        `${ABOUT_PRIVATE_BROWSING}?q=foo`,
+        E10SUtils.PRIVILEGEDABOUT_REMOTE_TYPE,
+      ],
       [TEST_HTTP, E10SUtils.WEB_REMOTE_TYPE],
-      [`${ABOUT_WELCOME}?q=bar`, E10SUtils.PRIVILEGEDABOUT_REMOTE_TYPE],
+      [`${ABOUT_KEYBOARD}?q=bar`, E10SUtils.PRIVILEGEDABOUT_REMOTE_TYPE],
       [TEST_HTTP, E10SUtils.WEB_REMOTE_TYPE],
-      [`${ABOUT_HOME}?q=baz`, E10SUtils.PRIVILEGEDABOUT_REMOTE_TYPE],
+      [`${ABOUT_PROTECTIONS}?q=baz`, E10SUtils.PRIVILEGEDABOUT_REMOTE_TYPE],
       [TEST_HTTP, E10SUtils.WEB_REMOTE_TYPE],
     ]) {
       BrowserTestUtils.startLoadingURIString(browser, url);
@@ -111,21 +117,21 @@ add_task(async function process_switching_through_loading_in_the_same_tab() {
 
 /*
  * Test to ensure that a process switch occurs when navigating between normal
- * web pages and Activity Stream pages using the browser's navigation features
+ * web pages and internal about: pages using the browser's navigation features
  * such as history and location change.
  */
 add_task(async function process_switching_through_navigation_features() {
   Services.ppmm.releaseCachedProcesses();
 
   await BrowserTestUtils.withNewTab(
-    ABOUT_NEWTAB,
+    ABOUT_PRIVATE_BROWSING,
     async function (initialBrowser) {
       checkBrowserRemoteType(
         initialBrowser,
         E10SUtils.PRIVILEGEDABOUT_REMOTE_TYPE
       );
 
-      // Note the processID for about:newtab for comparison later.
+      // Note the processID for about:privatebrowsing for comparison later.
       let privilegedPid = initialBrowser.frameLoader.remoteTab.osPid;
 
       function assertIsPrivilegedProcess(browser, desc) {
@@ -141,26 +147,37 @@ add_task(async function process_switching_through_navigation_features() {
         );
       }
 
-      // Check that about:newtab opened from JS in about:newtab page is in the same process.
+      // Check that about:privatebrowsing opened from JS in about:privatebrowsing page is in the same process.
       let promiseTabOpened = BrowserTestUtils.waitForNewTab(
         gBrowser,
-        ABOUT_NEWTAB,
+        ABOUT_PRIVATE_BROWSING,
         true
       );
-      await SpecialPowers.spawn(initialBrowser, [ABOUT_NEWTAB], uri => {
-        content.open(uri, "_blank");
-      });
+      await SpecialPowers.spawn(
+        initialBrowser,
+        [ABOUT_PRIVATE_BROWSING],
+        uri => {
+          content.open(uri, "_blank");
+        }
+      );
       let newTab = await promiseTabOpened;
       registerCleanupFunction(async function () {
         BrowserTestUtils.removeTab(newTab);
       });
       let browser = newTab.linkedBrowser;
-      assertIsPrivilegedProcess(browser, "new tab opened from about:newtab");
+      assertIsPrivilegedProcess(
+        browser,
+        "new tab opened from about:privatebrowsing"
+      );
 
       // Check that reload does not break the privileged about: content process affinity.
       BrowserCommands.reload();
-      await BrowserTestUtils.browserLoaded(browser, false, ABOUT_NEWTAB);
-      assertIsPrivilegedProcess(browser, "about:newtab after reload");
+      await BrowserTestUtils.browserLoaded(
+        browser,
+        false,
+        ABOUT_PRIVATE_BROWSING
+      );
+      assertIsPrivilegedProcess(browser, "about:privatebrowsing after reload");
 
       // Load http webpage
       BrowserTestUtils.startLoadingURIString(browser, TEST_HTTP);
@@ -170,14 +187,17 @@ add_task(async function process_switching_through_navigation_features() {
       // Check that using the history back feature switches back to privileged about: content process.
       let promiseLocation = BrowserTestUtils.waitForLocationChange(
         gBrowser,
-        ABOUT_NEWTAB
+        ABOUT_PRIVATE_BROWSING
       );
       browser.goBack();
       await promiseLocation;
       // We will need to ensure that the process flip has fully completed so that
       // the navigation history data will be available when we do browser.goForward();
       await BrowserTestUtils.browserLoaded(browser);
-      assertIsPrivilegedProcess(browser, "about:newtab after history goBack");
+      assertIsPrivilegedProcess(
+        browser,
+        "about:privatebrowsing after history goBack"
+      );
 
       // Check that using the history forward feature switches back to the web content process.
       promiseLocation = BrowserTestUtils.waitForLocationChange(
@@ -198,18 +218,18 @@ add_task(async function process_switching_through_navigation_features() {
       // Check that goto history index does not break the affinity.
       promiseLocation = BrowserTestUtils.waitForLocationChange(
         gBrowser,
-        ABOUT_NEWTAB
+        ABOUT_PRIVATE_BROWSING
       );
       browser.gotoIndex(0);
       await promiseLocation;
       is(
         browser.frameLoader.remoteTab.osPid,
         privilegedPid,
-        "Check that about:newtab is in privileged about: content process after history gotoIndex."
+        "Check that about:privatebrowsing is in privileged about: content process after history gotoIndex."
       );
       assertIsPrivilegedProcess(
         browser,
-        "about:newtab after history goToIndex"
+        "about:privatebrowsing after history goToIndex"
       );
 
       BrowserTestUtils.startLoadingURIString(browser, TEST_HTTP);

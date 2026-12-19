@@ -32,6 +32,30 @@ add_setup(async function () {
   do_get_profile();
 
   await initSelectableProfileService();
+
+  const cleanupFeature = NimbusTestUtils.addTestFeatures(
+    new ExperimentFeature("early-startup-test", {
+      isEarlyStartup: true,
+      hasExposure: true,
+      variables: {
+        enabled: {
+          type: "boolean",
+          fallbackPref: "nimbus.testing.earlyStartup.enabled",
+        },
+        screens: {
+          type: "json",
+          fallbackPref: "nimbus.testing.earlyStartup.screens",
+        },
+        remoteValue: { type: "boolean" },
+        mochitest: { type: "boolean" },
+      },
+    })
+  );
+  Services.prefs.setBoolPref("nimbus.testing.earlyStartup.enabled", true);
+  registerCleanupFunction(() => {
+    cleanupFeature();
+    Services.prefs.clearUserPref("nimbus.testing.earlyStartup.enabled");
+  });
 });
 
 /**

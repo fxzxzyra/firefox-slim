@@ -4,5 +4,3 @@
 
 // Preferences file for valgrind.
 /* globals user_pref */
-// Turn off update
-user_pref("app.update.disabledForTesting", true);

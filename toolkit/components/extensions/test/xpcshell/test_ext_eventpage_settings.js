@@ -23,6 +23,7 @@ add_task(async function setup() {
   const PREFS = {
     "browser.cache.disk.enable": true,
     "browser.cache.memory.enable": true,
+    "media.peerconnection.enabled": true,
   };
 
   // Set prefs to our initial values.
@@ -77,9 +78,9 @@ add_task(async function test_browser_settings() {
       browser.browserSettings.newTabPageOverride.onChange.addListener(() => {
         browser.test.sendMessage("newTabPageOverride");
       });
-      browser.privacy.services.passwordSavingEnabled.onChange.addListener(
+      browser.privacy.network.peerConnectionEnabled.onChange.addListener(
         () => {
-          browser.test.sendMessage("passwordSavingEnabled");
+          browser.test.sendMessage("peerConnectionEnabled");
         }
       );
     },
@@ -133,16 +134,16 @@ add_task(async function test_browser_settings() {
   assertPersistentListeners(
     extension,
     "privacy",
-    "services.passwordSavingEnabled",
+    "network.peerConnectionEnabled",
     {
       primed: true,
     }
   );
 
-  info(`testing passwordSavingEnabled`);
-  setExt.sendMessage("set", "privacy.services.passwordSavingEnabled", true);
-  await extension.awaitMessage("passwordSavingEnabled");
-  ok(true, "passwordSavingEnabled.onChange fired");
+  info(`testing peerConnectionEnabled`);
+  setExt.sendMessage("set", "privacy.network.peerConnectionEnabled", false);
+  await extension.awaitMessage("peerConnectionEnabled");
+  ok(true, "peerConnectionEnabled.onChange fired");
 
   await AddonTestUtils.promiseRestartManager();
   await setExt.awaitStartup();

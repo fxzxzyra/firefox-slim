@@ -7,9 +7,6 @@
 // prevents normandy from running updates during the tests
 user_pref("app.normandy.enabled", false);
 
-// Disable the preloaded new-tab page and its background process.
-user_pref("browser.newtab.preload", false);
-
 // Disable Safe Browsing list updates.
 user_pref("browser.safebrowsing.update.enabled", false);
 
@@ -74,8 +71,6 @@ user_pref('media.autoplay.blocking_policy', 1);
 user_pref('media.allowed-to-play.enabled', false);
 user_pref('media.block-autoplay-until-in-foreground', true);
 
-// Turn off update
-user_pref("app.update.disabledForTesting", true);
 
 // Disable all recommended Remote Protocol preferences for Gecko tests.
 // The prefs recommended by Remote Protocol are typically geared towards
@@ -98,7 +93,6 @@ user_pref("extensions.getAddons.cache.enabled", false);
 user_pref("extensions.systemAddon.update.enabled", false);
 user_pref("geo.provider.network.url", "");
 user_pref("network.connectivity-service.enabled", false);
-user_pref("places.semanticHistory.featureGate", false);
 user_pref("security.remote_settings.intermediates.enabled", false);
 
 // Modify the behavior of the browser, mostly to avoid prompts, panels and
@@ -128,10 +122,6 @@ user_pref("network.http.prompt-temp-redirect", false);
 user_pref("security.notification_enable_delay", 0);
 user_pref("security.webauthn.related_origin_requests_mode", 1);
 user_pref("services.settings.loglevel", "off");
-user_pref("signon.autofillForms", false);
-user_pref("signon.management.page.breach-alerts.enabled", false);
-user_pref("signon.management.page.vulnerable-passwords.enabled", false);
-user_pref("signon.rememberSignons", false);
 user_pref("termsofuse.bypassNotification", true);
 user_pref("threads.lower_mainthread_priority_in_background.enabled", false);
 user_pref("widget.windows.window_occlusion_tracking.enabled", false);

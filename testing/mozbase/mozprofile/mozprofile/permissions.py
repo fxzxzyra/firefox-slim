@@ -229,30 +229,7 @@ class Permissions:
         returns a tuple of prefs, user_prefs
         """
 
-        prefs = []
-
-        if proxy:
-            dohServerPort = proxy.get("dohServerPort")
-            if dohServerPort is not None:
-                # make sure we don't use proxy
-                user_prefs = [("network.proxy.type", 0)]
-                # Use TRR_ONLY mode
-                user_prefs.append(("network.trr.mode", 3))
-                trrUri = f"https://foo.example.com:{dohServerPort}/dns-query"
-                user_prefs.append(("network.trr.uri", trrUri))
-                user_prefs.append(("network.trr.bootstrapAddr", "127.0.0.1"))
-                user_prefs.append(("network.dns.force_use_https_rr", True))
-                user_prefs.append((
-                    "network.dns.https_rr.check_record_with_cname",
-                    False,
-                ))
-                user_prefs.append(("network.dns.port_prefixed_qname_https_rr", False))
-            else:
-                user_prefs = self.pac_prefs(proxy)
-        else:
-            user_prefs = []
-
-        return prefs, user_prefs
+        return [], self.pac_prefs(proxy) if proxy else []
 
     def pac_prefs(self, user_proxy=None):
         """

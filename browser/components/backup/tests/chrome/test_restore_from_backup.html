@@ -409,92 +409,6 @@
     });
 
     /**
-     * Helper function to test that a support link has correct attributes
-     * and UTM params when used with aboutWelcomeEmbedded
-     *
-     * @param {Element} link - The support link element to test
-     * @param {string} linkName - The name of the link to test
-     */
-
-    function assertEmbeddedSupportLink(link, linkName) {
-      ok(link, `${linkName} should be present`);
-      ok(
-        !link.hasAttribute("is"),
-        `${linkName} should not have 'is' attribute`
-      );
-      ok(
-        !link.hasAttribute("support-page"),
-        `${linkName} should not have support-page attribute`
-      );
-      ok(
-        link.hasAttribute("href"),
-        `${linkName} should have href attribute`
-      );
-
-      let url = new URL(link.getAttribute("href"));
-
-      is(
-        url.searchParams.get("utm_medium"),
-        "firefox-desktop",
-        `${linkName} should have correct utm_medium`
-      );
-      is(
-        url.searchParams.get("utm_source"),
-        "npo",
-        `${linkName} should have correct utm_source`
-      );
-      is(
-        url.searchParams.get("utm_campaign"),
-        "fx-backup-restore",
-        `${linkName} should have correct utm_campaign`
-      );
-      is(
-        url.searchParams.get("utm_content"),
-        "restore-error",
-        `${linkName} should have correct utm_content`
-      );
-      is(
-        link.getAttribute("target"),
-        "_blank",
-        `${linkName} should have target='_blank'`
-      );
-    }
-
-    /**
-     * Tests that support links have UTM parameters when aboutWelcomeEmbedded is true
-     */
-    add_task(async function test_support_links_with_utm_params() {
-      let content = document.getElementById("content");
-      let restoreFromBackup = document.createElement("restore-from-backup");
-      content.appendChild(restoreFromBackup);
-
-      // Set up the support base link for testing, otherwise links will be broken
-      restoreFromBackup.backupServiceState = {
-        ...restoreFromBackup.backupServiceState,
-        supportBaseLink: "https://support.mozilla.org/",
-      };
-      restoreFromBackup.aboutWelcomeEmbedded = true;
-      await restoreFromBackup.updateComplete;
-
-      // Test the incorrect password support link
-      restoreFromBackup.backupServiceState = {
-        ...restoreFromBackup.backupServiceState,
-        backupFileInfo: {
-          date: new Date(),
-          isEncrypted: true,
-        },
-        recoveryErrorCode: ERRORS.UNAUTHORIZED,
-      };
-      await restoreFromBackup.updateComplete;
-      let passwordErrorLink = restoreFromBackup.shadowRoot.querySelector(
-        "#backup-incorrect-password-support-link"
-      );
-      assertEmbeddedSupportLink(passwordErrorLink, "Password error link");
-
-      restoreFromBackup.remove();
-    });
-
-    /**
      * Tests that the correct status is displayed under the input
      * for different backup file info states.
      */
@@ -539,9 +453,7 @@
       is(backupInfo.getAttribute("data-l10n-id"), "backup-file-creation-metadata2",
         "Should have correct l10n id for backup info");
 
-      // Test that when embedded in about:welcome, if an error occurs,
-      // the generic file error template is displayed
-      restoreFromBackup.aboutWelcomeEmbedded = true;
+      // A corrupt backup should display the generic file error.
       restoreFromBackup.backupServiceState = {
         ...restoreFromBackup.backupServiceState,
         backupFileInfo: null,
@@ -552,13 +464,13 @@
       let errorTemplate = restoreFromBackup.shadowRoot.querySelector(
         "#backup-generic-file-error"
       );
-      ok(errorTemplate, "Should show error template in embedded context with error");
+      ok(errorTemplate, "Should show error template for a corrupt backup");
 
       restoreFromBackup.remove();
     });
 
     /**
-     * Tests that when embedded in about:welcome, the textarea's aria-describedby
+     * Tests that the textarea's aria-describedby
      * attribute correctly references the appropriate element based on the displayed status.
      */
     add_task(async function test_textarea_aria_describedby_accessibility() {
@@ -566,11 +478,10 @@
       let restoreFromBackup = document.createElement("restore-from-backup");
       content.appendChild(restoreFromBackup);
 
-      restoreFromBackup.aboutWelcomeEmbedded = true;
       await restoreFromBackup.updateComplete;
 
       let textarea = restoreFromBackup.shadowRoot.querySelector("#backup-filepicker-input");
-      ok(textarea, "Textarea should be present when aboutWelcomeEmbedded is true");
+      ok(textarea, "File picker textarea should be present");
 
       // Test that when a backup file is found, we should reference backup-found-info
       restoreFromBackup.backupServiceState = {

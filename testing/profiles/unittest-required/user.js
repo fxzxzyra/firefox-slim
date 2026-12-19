@@ -10,7 +10,6 @@
 user_pref("app.normandy.api_url", "");
 // Make sure the notification permission migration test doesn't hit the network.
 user_pref("app.support.baseURL", "http://{server}/support-dummy/");
-user_pref("app.update.staging.enabled", false);
 // Increase the APZ content response timeout in tests to 1 minute.
 // This is to accommodate the fact that test environments tends to be slower
 // than production environments (with the b2g emulator being the slowest of them
@@ -23,8 +22,6 @@ user_pref("browser.bookmarks.max_backups", 0);
 // Indicate that the download panel has been shown once so that whichever
 // download test runs first doesn't show the popup inconsistently.
 user_pref("browser.download.panel.shown", true);
-user_pref("browser.newtabpage.activity-stream.default.sites", "");
-user_pref("browser.newtabpage.activity-stream.telemetry", false);
 // Point the url-classifier to the local testing server for fast failures
 user_pref("browser.safebrowsing.downloads.remote.url", "http://{server}/safebrowsing-dummy/update");
 user_pref("browser.safebrowsing.provider.google.gethashURL", "http://{server}/safebrowsing-dummy/gethash");
@@ -139,9 +136,6 @@ user_pref("network.manage-offline-status", false);
 // relatively long time which may cause unnecessary intermittents and slow down
 // tests. This, like many things, will stop working correctly in 2038.
 user_pref("places.database.lastMaintenance", 2147483647);
-// Turn off semantic history search as it triggers network connections to
-// download ML models.
-user_pref("places.semanticHistory.featureGate", false);
 // Disable all recommended Remote Protocol preferences for Gecko tests.
 // The prefs recommended by Remote Protocol are typically geared towards
 // consumer automation; not vendor testing.
@@ -153,7 +147,6 @@ user_pref("security.notification_enable_delay", 0);
 user_pref("services.settings.server", "data:,#remote-settings-dummy/v1");
 // Disable password capture, so that mochitests that include forms aren't
 // influenced by the presence of the persistent doorhanger notification.
-user_pref("signon.rememberSignons", false);
 user_pref("startup.homepage_welcome_url", "about:blank");
 user_pref("startup.homepage_welcome_url.additional", "");
 user_pref("test.mousescroll", true);
@@ -200,6 +193,3 @@ user_pref("security.data_uri.block_toplevel_data_uri_navigations", false);
 
 // We use data: to tell the Quitter extension to quit.
 user_pref("security.data_uri.block_toplevel_data_uri_navigations", false);
-
-// Turn off update
-user_pref("app.update.disabledForTesting", true);
