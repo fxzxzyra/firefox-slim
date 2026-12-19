@@ -4,67 +4,58 @@
 
 #include "GLContextProvider.h"
 #include "mozilla/gfx/gfxVars.h"
-#include "prenv.h"
 
 namespace mozilla::gl {
 
 using namespace mozilla::gfx;
 using namespace mozilla::widget;
 
-#ifdef MOZ_X11
-static class GLContextProviderGLX sGLContextProviderGLX;
-#endif
-static class GLContextProviderEGL sGLContextProviderEGL;
-
 already_AddRefed<GLContext> GLContextProviderLinux::CreateForCompositorWidget(
     CompositorWidget* aCompositorWidget, bool aHardwareWebRender,
     bool aForceAccelerated) {
-  if (gfxVars::UseEGL()) {
-    return sGLContextProviderEGL.CreateForCompositorWidget(
-        aCompositorWidget, aHardwareWebRender, aForceAccelerated);
 #ifdef MOZ_X11
-  } else {
-    return sGLContextProviderGLX.CreateForCompositorWidget(
+  if (!gfxVars::UseEGL()) {
+    return GLContextProviderGLX::CreateForCompositorWidget(
         aCompositorWidget, aHardwareWebRender, aForceAccelerated);
-#endif
   }
+#endif
+  return GLContextProviderEGL::CreateForCompositorWidget(
+      aCompositorWidget, aHardwareWebRender, aForceAccelerated);
 }
 
 /*static*/
 already_AddRefed<GLContext> GLContextProviderLinux::CreateHeadless(
     const GLContextCreateDesc& desc, nsACString* const out_failureId) {
-  if (gfxVars::UseEGL() ||
-      bool(desc.flags & CreateContextFlags::FORBID_HARDWARE)) {
-    // We request EGL if software is required, because we don't know
-    // what X11 is using. It could be software or hardware.
-    return sGLContextProviderEGL.CreateHeadless(desc, out_failureId);
 #ifdef MOZ_X11
-  } else {
-    return sGLContextProviderGLX.CreateHeadless(desc, out_failureId);
-#endif
+  if (!gfxVars::UseEGL() &&
+      !(desc.flags & CreateContextFlags::FORBID_HARDWARE)) {
+    return GLContextProviderGLX::CreateHeadless(desc, out_failureId);
   }
+#endif
+  // We request EGL if software is required, because we don't know
+  // what X11 is using. It could be software or hardware.
+  return GLContextProviderEGL::CreateHeadless(desc, out_failureId);
 }
 
 /*static*/
 GLContext* GLContextProviderLinux::GetGlobalContext() {
-  if (gfxVars::UseEGL()) {
-    return sGLContextProviderEGL.GetGlobalContext();
 #ifdef MOZ_X11
-  } else {
-    return sGLContextProviderGLX.GetGlobalContext();
-#endif
+  if (!gfxVars::UseEGL()) {
+    return GLContextProviderGLX::GetGlobalContext();
   }
+#endif
+  return GLContextProviderEGL::GetGlobalContext();
 }
 
 /*static*/
 void GLContextProviderLinux::Shutdown() {
-  if (gfxVars::UseEGL()) {
-    sGLContextProviderEGL.Shutdown();
 #ifdef MOZ_X11
-  } else {
-    sGLContextProviderGLX.Shutdown();
-#endif
+  if (!gfxVars::UseEGL()) {
+    GLContextProviderGLX::Shutdown();
+    return;
   }
+#endif
+  GLContextProviderEGL::Shutdown();
 }
 
 }  // namespace mozilla::gl
