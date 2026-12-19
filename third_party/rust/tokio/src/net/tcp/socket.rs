@@ -4,13 +4,8 @@ use std::fmt;
 use std::io;
 use std::net::SocketAddr;
 
-#[cfg(not(windows))]
 use std::os::fd::{AsFd, AsRawFd, BorrowedFd, FromRawFd, IntoRawFd, RawFd};
 use std::time::Duration;
-
-cfg_windows! {
-    use crate::os::windows::io::{AsRawSocket, FromRawSocket, IntoRawSocket, RawSocket, AsSocket, BorrowedSocket};
-}
 
 cfg_net! {
     /// A TCP socket that has not yet been converted to a `TcpStream` or
@@ -162,31 +157,10 @@ impl TcpSocket {
 
     fn new(domain: socket2::Domain) -> io::Result<TcpSocket> {
         let ty = socket2::Type::STREAM;
-        #[cfg(any(
-            target_os = "android",
-            target_os = "dragonfly",
-            target_os = "freebsd",
-            target_os = "fuchsia",
-            target_os = "illumos",
-            target_os = "linux",
-            target_os = "netbsd",
-            target_os = "openbsd",
-            target_os = "wasi",
-        ))]
+
         let ty = ty.nonblocking();
         let inner = socket2::Socket::new(domain, ty, Some(socket2::Protocol::TCP))?;
-        #[cfg(not(any(
-            target_os = "android",
-            target_os = "dragonfly",
-            target_os = "freebsd",
-            target_os = "fuchsia",
-            target_os = "illumos",
-            target_os = "linux",
-            target_os = "netbsd",
-            target_os = "openbsd",
-            target_os = "wasi",
-        )))]
-        inner.set_nonblocking(true)?;
+
         Ok(TcpSocket { inner })
     }
 
@@ -281,21 +255,13 @@ impl TcpSocket {
     ///     Ok(())
     /// }
     /// ```
-    #[cfg(all(
-        unix,
-        not(target_os = "solaris"),
-        not(target_os = "illumos"),
-        not(target_os = "cygwin"),
-    ))]
-    #[cfg_attr(
-        docsrs,
-        doc(cfg(all(
+
+    #[cfg_attr(docsrs, doc(cfg(all(
             unix,
             not(target_os = "solaris"),
             not(target_os = "illumos"),
             not(target_os = "cygwin"),
-        )))
-    )]
+        ))))]
     pub fn set_reuseport(&self, reuseport: bool) -> io::Result<()> {
         self.inner.set_reuse_port(reuseport)
     }
@@ -326,21 +292,13 @@ impl TcpSocket {
     ///     Ok(())
     /// }
     /// ```
-    #[cfg(all(
-        unix,
-        not(target_os = "solaris"),
-        not(target_os = "illumos"),
-        not(target_os = "cygwin"),
-    ))]
-    #[cfg_attr(
-        docsrs,
-        doc(cfg(all(
+
+    #[cfg_attr(docsrs, doc(cfg(all(
             unix,
             not(target_os = "solaris"),
             not(target_os = "illumos"),
             not(target_os = "cygwin"),
-        )))
-    )]
+        ))))]
     pub fn reuseport(&self) -> io::Result<bool> {
         self.inner.reuse_port()
     }
@@ -521,20 +479,8 @@ impl TcpSocket {
     ///
     /// [`set_tclass_v6`]: Self::set_tclass_v6
     // https://docs.rs/socket2/0.6.1/src/socket2/sys/unix.rs.html#2541
-    #[cfg(any(
-        target_os = "android",
-        target_os = "dragonfly",
-        target_os = "freebsd",
-        target_os = "fuchsia",
-        target_os = "linux",
-        target_os = "macos",
-        target_os = "netbsd",
-        target_os = "openbsd",
-        target_os = "cygwin",
-    ))]
-    #[cfg_attr(
-        docsrs,
-        doc(cfg(any(
+
+    #[cfg_attr(docsrs, doc(cfg(any(
             target_os = "android",
             target_os = "dragonfly",
             target_os = "freebsd",
@@ -544,8 +490,7 @@ impl TcpSocket {
             target_os = "netbsd",
             target_os = "openbsd",
             target_os = "cygwin",
-        )))
-    )]
+        ))))]
     pub fn tclass_v6(&self) -> io::Result<u32> {
         self.inner.tclass_v6()
     }
@@ -559,20 +504,8 @@ impl TcpSocket {
     ///
     /// This may not have any effect on IPv4 sockets.
     // https://docs.rs/socket2/0.6.1/src/socket2/sys/unix.rs.html#2566
-    #[cfg(any(
-        target_os = "android",
-        target_os = "dragonfly",
-        target_os = "freebsd",
-        target_os = "fuchsia",
-        target_os = "linux",
-        target_os = "macos",
-        target_os = "netbsd",
-        target_os = "openbsd",
-        target_os = "cygwin",
-    ))]
-    #[cfg_attr(
-        docsrs,
-        doc(cfg(any(
+
+    #[cfg_attr(docsrs, doc(cfg(any(
             target_os = "android",
             target_os = "dragonfly",
             target_os = "freebsd",
@@ -582,8 +515,7 @@ impl TcpSocket {
             target_os = "netbsd",
             target_os = "openbsd",
             target_os = "cygwin",
-        )))
-    )]
+        ))))]
     pub fn set_tclass_v6(&self, tclass: u32) -> io::Result<()> {
         self.inner.set_tclass_v6(tclass)
     }
@@ -594,25 +526,15 @@ impl TcpSocket {
     ///
     /// [`set_tos_v4`]: Self::set_tos_v4
     // https://docs.rs/socket2/0.6.1/src/socket2/socket.rs.html#1585
-    #[cfg(not(any(
-        target_os = "fuchsia",
-        target_os = "redox",
-        target_os = "solaris",
-        target_os = "illumos",
-        target_os = "haiku",
-        target_os = "wasi",
-    )))]
-    #[cfg_attr(
-        docsrs,
-        doc(cfg(not(any(
+
+    #[cfg_attr(docsrs, doc(cfg(not(any(
             target_os = "fuchsia",
             target_os = "redox",
             target_os = "solaris",
             target_os = "illumos",
             target_os = "haiku",
             target_os = "wasi",
-        ))))
-    )]
+        )))))]
     pub fn tos_v4(&self) -> io::Result<u32> {
         self.inner.tos_v4()
     }
@@ -624,25 +546,15 @@ impl TcpSocket {
         note = "`tos` related methods have been renamed `tos_v4` since they are IPv4-specific."
     )]
     #[doc(hidden)]
-    #[cfg(not(any(
-        target_os = "fuchsia",
-        target_os = "redox",
-        target_os = "solaris",
-        target_os = "illumos",
-        target_os = "haiku",
-        target_os = "wasi",
-    )))]
-    #[cfg_attr(
-        docsrs,
-        doc(cfg(not(any(
+
+    #[cfg_attr(docsrs, doc(cfg(not(any(
             target_os = "fuchsia",
             target_os = "redox",
             target_os = "solaris",
             target_os = "illumos",
             target_os = "haiku",
             target_os = "wasi",
-        ))))
-    )]
+        )))))]
     pub fn tos(&self) -> io::Result<u32> {
         self.tos_v4()
     }
@@ -658,25 +570,15 @@ impl TcpSocket {
     /// - On Windows, `IP_TOS` is only supported on [Windows 8+ or
     ///   Windows Server 2012+.](https://docs.microsoft.com/en-us/windows/win32/winsock/ipproto-ip-socket-options)
     // https://docs.rs/socket2/0.6.1/src/socket2/socket.rs.html#1566
-    #[cfg(not(any(
-        target_os = "fuchsia",
-        target_os = "redox",
-        target_os = "solaris",
-        target_os = "illumos",
-        target_os = "haiku",
-        target_os = "wasi",
-    )))]
-    #[cfg_attr(
-        docsrs,
-        doc(cfg(not(any(
+
+    #[cfg_attr(docsrs, doc(cfg(not(any(
             target_os = "fuchsia",
             target_os = "redox",
             target_os = "solaris",
             target_os = "illumos",
             target_os = "haiku",
             target_os = "wasi",
-        ))))
-    )]
+        )))))]
     pub fn set_tos_v4(&self, tos: u32) -> io::Result<()> {
         self.inner.set_tos_v4(tos)
     }
@@ -688,25 +590,15 @@ impl TcpSocket {
         note = "`tos` related methods have been renamed `tos_v4` since they are IPv4-specific."
     )]
     #[doc(hidden)]
-    #[cfg(not(any(
-        target_os = "fuchsia",
-        target_os = "redox",
-        target_os = "solaris",
-        target_os = "illumos",
-        target_os = "haiku",
-        target_os = "wasi",
-    )))]
-    #[cfg_attr(
-        docsrs,
-        doc(cfg(not(any(
+
+    #[cfg_attr(docsrs, doc(cfg(not(any(
             target_os = "fuchsia",
             target_os = "redox",
             target_os = "solaris",
             target_os = "illumos",
             target_os = "haiku",
             target_os = "wasi",
-        ))))
-    )]
+        )))))]
     pub fn set_tos(&self, tos: u32) -> io::Result<()> {
         self.set_tos_v4(tos)
     }
@@ -714,11 +606,8 @@ impl TcpSocket {
     /// Gets the value for the `SO_BINDTODEVICE` option on this socket
     ///
     /// This value gets the socket binded device's interface name.
-    #[cfg(any(target_os = "android", target_os = "fuchsia", target_os = "linux",))]
-    #[cfg_attr(
-        docsrs,
-        doc(cfg(any(target_os = "android", target_os = "fuchsia", target_os = "linux",)))
-    )]
+
+    #[cfg_attr(docsrs, doc(cfg(any(target_os = "android", target_os = "fuchsia", target_os = "linux",))))]
     pub fn device(&self) -> io::Result<Option<Vec<u8>>> {
         self.inner.device()
     }
@@ -730,11 +619,8 @@ impl TcpSocket {
     /// works for some socket types, particularly `AF_INET` sockets.
     ///
     /// If `interface` is `None` or an empty string it removes the binding.
-    #[cfg(any(target_os = "android", target_os = "fuchsia", target_os = "linux"))]
-    #[cfg_attr(
-        docsrs,
-        doc(cfg(all(any(target_os = "android", target_os = "fuchsia", target_os = "linux"))))
-    )]
+
+    #[cfg_attr(docsrs, doc(cfg(all(any(target_os = "android", target_os = "fuchsia", target_os = "linux")))))]
     pub fn bind_device(&self, interface: Option<&[u8]>) -> io::Result<()> {
         self.inner.bind_device(interface)
     }
@@ -836,29 +722,18 @@ impl TcpSocket {
     /// ```
     pub async fn connect(self, addr: SocketAddr) -> io::Result<TcpStream> {
         if let Err(err) = self.inner.connect(&addr.into()) {
-            #[cfg(not(windows))]
+
             if err.raw_os_error() != Some(libc::EINPROGRESS) {
                 return Err(err);
             }
-            #[cfg(windows)]
-            if err.kind() != io::ErrorKind::WouldBlock {
-                return Err(err);
-            }
+
         }
-        #[cfg(not(windows))]
+
         let mio = {
             use std::os::fd::{FromRawFd, IntoRawFd};
 
             let raw_fd = self.inner.into_raw_fd();
             unsafe { mio::net::TcpStream::from_raw_fd(raw_fd) }
-        };
-
-        #[cfg(windows)]
-        let mio = {
-            use std::os::windows::io::{FromRawSocket, IntoRawSocket};
-
-            let raw_socket = self.inner.into_raw_socket();
-            unsafe { mio::net::TcpStream::from_raw_socket(raw_socket) }
         };
 
         TcpStream::connect_mio(mio).await
@@ -901,20 +776,12 @@ impl TcpSocket {
     /// ```
     pub fn listen(self, backlog: u32) -> io::Result<TcpListener> {
         self.inner.listen(backlog as i32)?;
-        #[cfg(not(windows))]
+
         let mio = {
             use std::os::fd::{FromRawFd, IntoRawFd};
 
             let raw_fd = self.inner.into_raw_fd();
             unsafe { mio::net::TcpListener::from_raw_fd(raw_fd) }
-        };
-
-        #[cfg(windows)]
-        let mio = {
-            use std::os::windows::io::{FromRawSocket, IntoRawSocket};
-
-            let raw_socket = self.inner.into_raw_socket();
-            unsafe { mio::net::TcpListener::from_raw_socket(raw_socket) }
         };
 
         TcpListener::new(mio)
@@ -955,21 +822,12 @@ impl TcpSocket {
     /// }
     /// ```
     pub fn from_std_stream(std_stream: std::net::TcpStream) -> TcpSocket {
-        #[cfg(not(windows))]
-        {
-            use std::os::fd::{FromRawFd, IntoRawFd};
 
-            let raw_fd = std_stream.into_raw_fd();
-            unsafe { TcpSocket::from_raw_fd(raw_fd) }
-        }
+        use std::os::fd::{FromRawFd, IntoRawFd};
 
-        #[cfg(windows)]
-        {
-            use std::os::windows::io::{FromRawSocket, IntoRawSocket};
+        let raw_fd = std_stream.into_raw_fd();
+        unsafe { TcpSocket::from_raw_fd(raw_fd) }
 
-            let raw_socket = std_stream.into_raw_socket();
-            unsafe { TcpSocket::from_raw_socket(raw_socket) }
-        }
     }
 }
 
@@ -989,73 +847,36 @@ impl fmt::Debug for TcpSocket {
     }
 }
 
-// These trait implementations can't be build on Windows, so we completely
-// ignore them, even when building documentation.
-#[cfg(any(unix, target_os = "wasi"))]
-cfg_unix_or_wasi! {
-    impl AsRawFd for TcpSocket {
-        fn as_raw_fd(&self) -> RawFd {
-            self.inner.as_raw_fd()
-        }
-    }
 
-    impl AsFd for TcpSocket {
-        fn as_fd(&self) -> BorrowedFd<'_> {
-            unsafe { BorrowedFd::borrow_raw(self.as_raw_fd()) }
-        }
-    }
-
-    impl FromRawFd for TcpSocket {
-        /// Converts a `RawFd` to a `TcpSocket`.
-        ///
-        /// # Notes
-        ///
-        /// The caller is responsible for ensuring that the socket is in
-        /// non-blocking mode.
-        unsafe fn from_raw_fd(fd: RawFd) -> TcpSocket {
-            // Safety: exactly the same safety requirements as the
-            // `FromRawFd::from_raw_fd` trait method.
-            let inner = unsafe { socket2::Socket::from_raw_fd(fd) };
-            TcpSocket { inner }
-        }
-    }
-
-    impl IntoRawFd for TcpSocket {
-        fn into_raw_fd(self) -> RawFd {
-            self.inner.into_raw_fd()
-        }
+impl AsRawFd for TcpSocket {
+    fn as_raw_fd(&self) -> RawFd {
+        self.inner.as_raw_fd()
     }
 }
 
-cfg_windows! {
-    impl IntoRawSocket for TcpSocket {
-        fn into_raw_socket(self) -> RawSocket {
-            self.inner.into_raw_socket()
-        }
+impl AsFd for TcpSocket {
+    fn as_fd(&self) -> BorrowedFd<'_> {
+        unsafe { BorrowedFd::borrow_raw(self.as_raw_fd()) }
     }
+}
 
-    impl AsRawSocket for TcpSocket {
-        fn as_raw_socket(&self) -> RawSocket {
-            self.inner.as_raw_socket()
-        }
+impl FromRawFd for TcpSocket {
+    /// Converts a `RawFd` to a `TcpSocket`.
+    ///
+    /// # Notes
+    ///
+    /// The caller is responsible for ensuring that the socket is in
+    /// non-blocking mode.
+    unsafe fn from_raw_fd(fd: RawFd) -> TcpSocket {
+        // Safety: exactly the same safety requirements as the
+        // `FromRawFd::from_raw_fd` trait method.
+        let inner = unsafe { socket2::Socket::from_raw_fd(fd) };
+        TcpSocket { inner }
     }
+}
 
-    impl AsSocket for TcpSocket {
-        fn as_socket(&self) -> BorrowedSocket<'_> {
-            unsafe { BorrowedSocket::borrow_raw(self.as_raw_socket()) }
-        }
-    }
-
-    impl FromRawSocket for TcpSocket {
-        /// Converts a `RawSocket` to a `TcpStream`.
-        ///
-        /// # Notes
-        ///
-        /// The caller is responsible for ensuring that the socket is in
-        /// non-blocking mode.
-        unsafe fn from_raw_socket(socket: RawSocket) -> TcpSocket {
-            let inner = unsafe { socket2::Socket::from_raw_socket(socket) };
-            TcpSocket { inner }
-        }
+impl IntoRawFd for TcpSocket {
+    fn into_raw_fd(self) -> RawFd {
+        self.inner.into_raw_fd()
     }
 }

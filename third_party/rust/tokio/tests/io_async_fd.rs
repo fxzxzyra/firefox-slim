@@ -1,5 +1,5 @@
 #![warn(rust_2018_idioms)]
-#![cfg(all(unix, feature = "full"))]
+#![cfg(feature = "full")]
 
 use std::os::unix::io::{AsRawFd, RawFd};
 use std::sync::{
@@ -717,7 +717,7 @@ fn driver_shutdown_wakes_poll_race() {
 
 #[tokio::test]
 #[cfg_attr(miri, ignore)] // No socket in miri.
-#[cfg(any(target_os = "linux", target_os = "android"))]
+
 async fn priority_event_on_oob_data() {
     use std::net::SocketAddr;
 
@@ -739,7 +739,6 @@ async fn priority_event_on_oob_data() {
     let _ = client.ready(Interest::PRIORITY).await.unwrap();
 }
 
-#[cfg(any(target_os = "linux", target_os = "android"))]
 fn send_oob_data<S: AsRawFd>(stream: &S, data: &[u8]) -> io::Result<usize> {
     unsafe {
         let res = libc::send(
@@ -804,7 +803,7 @@ async fn clear_ready_matching_clears_ready_mut() {
 
 #[tokio::test]
 #[cfg_attr(miri, ignore)] // No socket in miri.
-#[cfg(target_os = "linux")]
+
 async fn await_error_readiness_timestamping() {
     use std::net::{Ipv4Addr, SocketAddr};
 
@@ -837,7 +836,6 @@ async fn await_error_readiness_timestamping() {
     assert_eq!(guard.ready(), Ready::ERROR);
 }
 
-#[cfg(target_os = "linux")]
 fn configure_timestamping_socket(udp_socket: &std::net::UdpSocket) -> std::io::Result<libc::c_int> {
     // enable software timestamping, and specifically software send timestamping
     let options = libc::SOF_TIMESTAMPING_SOFTWARE | libc::SOF_TIMESTAMPING_TX_SOFTWARE;
@@ -861,7 +859,7 @@ fn configure_timestamping_socket(udp_socket: &std::net::UdpSocket) -> std::io::R
 
 #[tokio::test]
 #[cfg_attr(miri, ignore)] // No socket in miri.
-#[cfg(target_os = "linux")]
+
 async fn await_error_readiness_invalid_address() {
     use std::net::{Ipv4Addr, SocketAddr};
     use tokio::io::{Interest, Ready};

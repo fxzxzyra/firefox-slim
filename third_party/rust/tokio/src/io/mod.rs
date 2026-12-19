@@ -232,15 +232,14 @@ cfg_io_driver_impl! {
         pub use ready::Ready;
     }
 
-    #[cfg_attr(target_os = "wasi", allow(unused_imports))]
     mod poll_evented;
 
     #[cfg(not(loom))]
-    #[cfg_attr(target_os = "wasi", allow(unused_imports))]
+
     pub(crate) use poll_evented::PollEvented;
 }
 
-cfg_net_unix! {
+cfg_net! {
     mod async_fd;
 
     pub mod unix {
@@ -250,8 +249,6 @@ cfg_net_unix! {
 }
 
 cfg_io_std! {
-    mod stdio_common;
-
     mod stderr;
     pub use stderr::{stderr, Stderr};
 

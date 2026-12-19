@@ -1,14 +1,7 @@
 #![warn(rust_2018_idioms)]
 // WASIp1 doesn't support bind
 // No `socket` on miri.
-#![cfg(all(
-    feature = "net",
-    feature = "macros",
-    feature = "rt",
-    feature = "io-util",
-    not(all(target_os = "wasi", target_env = "p1")),
-    not(miri)
-))]
+#![cfg(all(feature = "net", feature = "macros", feature = "rt", feature = "io-util", not(miri)))]
 
 use std::time::Duration;
 use tokio::net::TcpSocket;
@@ -69,7 +62,6 @@ async fn bind_before_connect() {
     let _ = assert_ok!(srv.accept().await);
 }
 
-#[cfg_attr(target_os = "wasi", ignore = "WASI does not yet support `SO_LINGER`")]
 #[tokio::test]
 async fn basic_linger() {
     // Create server
@@ -94,7 +86,7 @@ macro_rules! test {
         $( #[$attr] )*
         fn $get_fn() {
             test!(__ new_v4, $get_fn, $set_fn($arg), $expected);
-            #[cfg(not(target_os = "vita"))]
+
             test!(__ new_v6, $get_fn, $set_fn($arg), $expected);
         }
     };
@@ -132,22 +124,12 @@ const SET_BUF_SIZE: u32 = 4096;
 // Linux doubles the buffer size for kernel usage, and exposes that when
 // retrieving the buffer size.
 
-#[cfg(not(any(target_os = "android", target_os = "linux")))]
-const GET_BUF_SIZE: u32 = SET_BUF_SIZE;
-
-#[cfg(any(target_os = "android", target_os = "linux"))]
 const GET_BUF_SIZE: u32 = 2 * SET_BUF_SIZE;
 
 test!(keepalive, set_keepalive(true));
 
 test!(reuseaddr, set_reuseaddr(true));
 
-#[cfg(all(
-    unix,
-    not(target_os = "solaris"),
-    not(target_os = "illumos"),
-    not(target_os = "cygwin"),
-))]
 test!(reuseport, set_reuseport(true));
 
 test!(
@@ -171,25 +153,6 @@ test!(
 
 test!(nodelay, set_nodelay(true));
 
-#[cfg(any(
-    target_os = "android",
-    target_os = "dragonfly",
-    target_os = "freebsd",
-    target_os = "fuchsia",
-    target_os = "linux",
-    target_os = "macos",
-    target_os = "netbsd",
-    target_os = "openbsd",
-    target_os = "cygwin",
-))]
 test!(IPv6 tclass_v6, set_tclass_v6(96));
 
-#[cfg(not(any(
-    target_os = "fuchsia",
-    target_os = "redox",
-    target_os = "solaris",
-    target_os = "illumos",
-    target_os = "haiku",
-    target_os = "wasi"
-)))]
 test!(IPv4 tos_v4, set_tos_v4(96));

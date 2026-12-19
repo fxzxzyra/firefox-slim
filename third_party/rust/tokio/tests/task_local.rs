@@ -1,4 +1,4 @@
-#![cfg(all(feature = "full", not(target_os = "wasi")))] // Wasi doesn't support threads
+#![cfg(feature = "full")] // Wasi doesn't support threads
 
 use std::future::Future;
 use std::pin::Pin;

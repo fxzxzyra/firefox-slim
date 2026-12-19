@@ -56,13 +56,7 @@ use std::{io, path::Path};
 pub async fn read(path: impl AsRef<Path>) -> io::Result<Vec<u8>> {
     let path = path.as_ref().to_owned();
 
-    #[cfg(all(
-        tokio_unstable,
-        feature = "io-uring",
-        feature = "rt",
-        feature = "fs",
-        target_os = "linux"
-    ))]
+    #[cfg(all(tokio_unstable, feature = "io-uring", feature = "rt", feature = "fs"))]
     {
         use crate::fs::read_uring;
 

@@ -1,5 +1,5 @@
 #![warn(rust_2018_idioms)]
-#![cfg(all(feature = "full", not(target_os = "wasi"), target_has_atomic = "64"))]
+#![cfg(all(feature = "full", target_has_atomic = "64"))]
 
 use std::sync::mpsc;
 use std::time::Duration;

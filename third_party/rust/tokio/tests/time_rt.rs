@@ -51,7 +51,7 @@ fn rt_combinations() -> Vec<Runtime> {
     rts
 }
 
-#[cfg(all(feature = "rt-multi-thread", not(target_os = "wasi")))] // Wasi doesn't support threads
+#[cfg(feature = "rt-multi-thread")] // Wasi doesn't support threads
 #[test]
 fn timer_with_threaded_runtime() {
     use tokio::runtime::Runtime;

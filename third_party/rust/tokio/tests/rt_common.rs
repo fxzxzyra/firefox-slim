@@ -10,7 +10,6 @@ macro_rules! rt_test {
         mod current_thread_scheduler {
             $($t)*
 
-            #[cfg(not(target_os="wasi"))]
             const NUM_WORKERS: usize = 1;
 
             fn rt() -> Arc<Runtime> {
@@ -22,7 +21,7 @@ macro_rules! rt_test {
             }
         }
 
-        #[cfg(not(target_os = "wasi"))] // Wasi doesn't support threads
+         // Wasi doesn't support threads
         mod threaded_scheduler_4_threads {
             $($t)*
 
@@ -38,7 +37,7 @@ macro_rules! rt_test {
             }
         }
 
-        #[cfg(not(target_os = "wasi"))] // Wasi doesn't support threads
+         // Wasi doesn't support threads
         mod threaded_scheduler_1_thread {
             $($t)*
 
@@ -65,29 +64,26 @@ fn send_sync_bound() {
 }
 
 rt_test! {
-    #[cfg(not(target_os="wasi"))]
+
     use tokio::net::{TcpListener, TcpStream};
-    #[cfg(not(target_os="wasi"))]
+
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     use tokio::runtime::Runtime;
     use tokio::sync::oneshot;
     use tokio::{task, time};
 
-    #[cfg(not(target_os="wasi"))]
     use tokio_test::assert_err;
     use tokio_test::assert_ok;
 
     use std::future::{poll_fn, Future};
     use std::pin::Pin;
 
-    #[cfg(not(target_os="wasi"))]
     use std::sync::mpsc;
 
     use std::sync::Arc;
     use std::task::{Context, Poll};
 
-    #[cfg(not(target_os="wasi"))]
     use std::thread;
     use std::time::{Duration, Instant};
 
@@ -103,8 +99,6 @@ rt_test! {
         assert!(win);
     }
 
-
-    #[cfg(not(target_os="wasi"))]
     #[test]
     fn block_on_async() {
         let rt = rt();
@@ -186,7 +180,7 @@ rt_test! {
         assert_eq!(out, "ZOMG");
     }
 
-    #[cfg(not(target_os="wasi"))] // Wasi does not support threads
+     // Wasi does not support threads
     #[test]
     fn spawn_many_from_block_on() {
         use tokio::sync::mpsc;
@@ -237,7 +231,7 @@ rt_test! {
         }
     }
 
-    #[cfg(not(target_os="wasi"))] // Wasi does not support threads
+     // Wasi does not support threads
     #[test]
     fn spawn_many_from_task() {
         use tokio::sync::mpsc;
@@ -370,7 +364,7 @@ rt_test! {
         assert_eq!(out, "ZOMG");
     }
 
-    #[cfg(not(target_os="wasi"))] // Wasi does not support threads
+     // Wasi does not support threads
     #[test]
     fn complete_block_on_under_load() {
         let rt = rt();
@@ -394,7 +388,7 @@ rt_test! {
         });
     }
 
-    #[cfg(not(target_os="wasi"))] // Wasi does not support threads
+     // Wasi does not support threads
     #[test]
     fn complete_task_under_load() {
         let rt = rt();
@@ -424,7 +418,7 @@ rt_test! {
         });
     }
 
-    #[cfg(not(target_os="wasi"))] // Wasi does not support threads
+     // Wasi does not support threads
     #[test]
     fn spawn_from_other_thread_idle() {
         let rt = rt();
@@ -445,7 +439,7 @@ rt_test! {
         });
     }
 
-    #[cfg(not(target_os="wasi"))] // Wasi does not support threads
+     // Wasi does not support threads
     #[test]
     fn spawn_from_other_thread_under_load() {
         let rt = rt();
@@ -506,7 +500,7 @@ rt_test! {
         assert!(now.elapsed() >= dur);
     }
 
-    #[cfg(not(target_os="wasi"))] // Wasi does not support bind
+     // Wasi does not support bind
     #[cfg_attr(miri, ignore)] // No `socket` in miri.
     #[test]
     fn block_on_socket() {
@@ -528,7 +522,7 @@ rt_test! {
         });
     }
 
-    #[cfg(not(target_os="wasi"))] // Wasi does not support threads
+     // Wasi does not support threads
     #[test]
     fn spawn_from_blocking() {
         let rt = rt();
@@ -544,7 +538,7 @@ rt_test! {
         assert_eq!(out, "hello")
     }
 
-    #[cfg(not(target_os="wasi"))] // Wasi does not support threads
+     // Wasi does not support threads
     #[test]
     fn spawn_blocking_from_blocking() {
         let rt = rt();
@@ -560,7 +554,7 @@ rt_test! {
         assert_eq!(out, "hello")
     }
 
-    #[cfg(not(target_os="wasi"))] // Wasi does not support threads
+     // Wasi does not support threads
     #[test]
     fn sleep_from_blocking() {
         let rt = rt();
@@ -581,7 +575,7 @@ rt_test! {
         });
     }
 
-    #[cfg(not(target_os="wasi"))] // Wasi does not support bind
+     // Wasi does not support bind
     #[cfg_attr(miri, ignore)] // No `socket` in miri.
     #[test]
     fn socket_from_blocking() {
@@ -606,7 +600,7 @@ rt_test! {
         });
     }
 
-    #[cfg(not(target_os="wasi"))] // Wasi does not support threads
+     // Wasi does not support threads
     #[test]
     fn always_active_parker() {
         // This test it to show that we will always have
@@ -652,9 +646,9 @@ rt_test! {
     // For now, this is a very edge case that is probably not a real production
     // concern. There also isn't a great/obvious solution to take. For now, the
     // test is disabled.
-    #[cfg(not(windows))]
+
     #[cfg_attr(miri, ignore)] // No `socket` in miri.
-    #[cfg(not(target_os="wasi"))] // Wasi does not support bind or threads
+     // Wasi does not support bind or threads
     fn io_driver_called_when_under_load() {
         let rt = rt();
 
@@ -707,7 +701,7 @@ rt_test! {
     /// then we fail it immediately. That kind of failure should not happen
     /// spuriously.
     #[test]
-    #[cfg(not(target_os="wasi"))]
+
     #[cfg_attr(miri, ignore)] // No `socket` in miri.
     fn yield_defers_until_park() {
         for _ in 0..10 {
@@ -725,7 +719,7 @@ rt_test! {
 
     /// Same as above, but with cooperative scheduling.
     #[test]
-    #[cfg(not(target_os="wasi"))]
+
     #[cfg_attr(miri, ignore)] // No `socket` in miri.
     fn coop_yield_defers_until_park() {
         for _ in 0..10 {
@@ -743,7 +737,7 @@ rt_test! {
 
     /// Implementation of `yield_defers_until_park` test. Returns `true` if the
     /// test passed.
-    #[cfg(not(target_os="wasi"))]
+
     fn yield_defers_until_park_inner(use_coop: bool) -> bool {
         use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
         use std::sync::Barrier;
@@ -835,7 +829,7 @@ rt_test! {
         })
     }
 
-    #[cfg(not(target_os="wasi"))] // Wasi does not support threads
+     // Wasi does not support threads
     #[cfg_attr(miri, ignore)] // No `socket` in miri.
     #[test]
     fn client_server_block_on() {
@@ -884,7 +878,7 @@ rt_test! {
         rt.block_on(async { panic!() });
     }
 
-    #[cfg(not(target_os="wasi"))] // Wasi does not support threads
+     // Wasi does not support threads
     async fn yield_once() {
         let mut yielded = false;
         poll_fn(|cx| {
@@ -1001,7 +995,7 @@ rt_test! {
         drop(rt);
     }
 
-    #[cfg(not(target_os="wasi"))] // Wasi doesn't support UDP or bind()
+     // Wasi doesn't support UDP or bind()
     #[cfg_attr(miri, ignore)] // No `socket` in miri.
     #[test]
     fn io_notify_while_shutting_down() {
@@ -1038,7 +1032,7 @@ rt_test! {
         }
     }
 
-    #[cfg(not(target_os="wasi"))] // Wasi does not support threads
+     // Wasi does not support threads
     #[test]
     fn shutdown_timeout() {
         let (tx, rx) = oneshot::channel();
@@ -1056,7 +1050,7 @@ rt_test! {
         Arc::try_unwrap(runtime).unwrap().shutdown_timeout(Duration::from_millis(100));
     }
 
-    #[cfg(not(target_os="wasi"))] // Wasi does not support threads
+     // Wasi does not support threads
     #[test]
     fn shutdown_timeout_0() {
         let runtime = rt();
@@ -1087,7 +1081,7 @@ rt_test! {
     // rust-lang issue in thread local storage destructors.
     // See https://github.com/rust-lang/rust/issues/74875
     #[test]
-    #[cfg(not(windows))]
+
     #[cfg_attr(target_os = "wasi", ignore = "Wasi does not support threads")]
     fn runtime_in_thread_local() {
         use std::cell::RefCell;
@@ -1108,7 +1102,7 @@ rt_test! {
         }).join().unwrap();
     }
 
-    #[cfg(not(target_os="wasi"))] // Wasi does not support bind
+     // Wasi does not support bind
     async fn client_server(tx: mpsc::Sender<()>) {
         let server = assert_ok!(TcpListener::bind("127.0.0.1:0").await);
 
@@ -1133,7 +1127,7 @@ rt_test! {
         tx.send(()).unwrap();
     }
 
-    #[cfg(not(target_os = "wasi"))] // Wasi does not support bind
+     // Wasi does not support bind
     #[cfg_attr(miri, ignore)] // No `socket` in miri.
     #[test]
     fn local_set_block_on_socket() {
@@ -1156,7 +1150,7 @@ rt_test! {
         });
     }
 
-    #[cfg(not(target_os = "wasi"))] // Wasi does not support bind
+     // Wasi does not support bind
     #[cfg_attr(miri, ignore)] // No `socket` in miri.
     #[test]
     fn local_set_client_server_block_on() {
@@ -1171,7 +1165,7 @@ rt_test! {
         assert_err!(rx.try_recv());
     }
 
-    #[cfg(not(target_os = "wasi"))] // Wasi does not support bind
+     // Wasi does not support bind
     async fn client_server_local(tx: mpsc::Sender<()>) {
         let server = assert_ok!(TcpListener::bind("127.0.0.1:0").await);
 
@@ -1302,7 +1296,6 @@ rt_test! {
                 tasks.push(task::spawn(async move {
                     spawned_tx.send(()).unwrap();
 
-
                     while running.load(Ordering::Relaxed) {
                         tx1.send(()).unwrap();
                         rx2.recv().await.unwrap();
@@ -1340,7 +1333,7 @@ rt_test! {
     }
 
     #[test]
-    #[cfg(not(target_os="wasi"))]
+
     fn shutdown_concurrent_spawn() {
         const NUM_TASKS: usize = 10_000;
         for _ in 0..5 {

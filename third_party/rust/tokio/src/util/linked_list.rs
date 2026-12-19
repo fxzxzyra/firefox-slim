@@ -250,13 +250,7 @@ impl<L: Link> fmt::Debug for LinkedList<L, L::Target> {
     }
 }
 
-#[cfg(any(
-    feature = "fs",
-    feature = "rt",
-    all(unix, feature = "process"),
-    feature = "signal",
-    feature = "sync",
-))]
+#[cfg(any(feature = "fs", feature = "rt", feature = "process", feature = "signal", feature = "sync"))]
 impl<L: Link> LinkedList<L, L::Target> {
     pub(crate) fn last(&self) -> Option<&L::Target> {
         let tail = self.tail.as_ref()?;
@@ -338,12 +332,7 @@ cfg_taskdump! {
 // ===== impl GuardedLinkedList =====
 
 feature! {
-    #![any(
-        feature = "process",
-        feature = "sync",
-        feature = "rt",
-        feature = "signal",
-    )]
+#![any(feature = "process", feature = "sync", feature = "rt", feature = "signal")]
 
     /// An intrusive linked list, but instead of keeping pointers to the head
     /// and tail nodes, it uses a special guard node linked with those nodes.

@@ -15,9 +15,6 @@ impl AssertSync for AtomicWaker {}
 impl AssertSend for Waker {}
 impl AssertSync for Waker {}
 
-#[cfg(all(target_family = "wasm", not(target_os = "wasi")))]
-use wasm_bindgen_test::wasm_bindgen_test as test;
-
 #[test]
 fn basic_usage() {
     let mut waker = task::spawn(AtomicWaker::new());
@@ -40,7 +37,7 @@ fn wake_without_register() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore)] // threads not supported
+ // threads not supported
 fn failed_wake_synchronizes() {
     for _ in 0..1000 {
         failed_wake_synchronizes_inner();
@@ -73,7 +70,7 @@ fn failed_wake_synchronizes_inner() {
 
 #[cfg(panic = "unwind")]
 #[test]
-#[cfg(not(target_family = "wasm"))] // wasm currently doesn't support unwinding
+ // wasm currently doesn't support unwinding
 fn atomic_waker_panic_safe() {
     use std::panic;
     use std::ptr;

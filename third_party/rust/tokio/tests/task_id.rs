@@ -21,7 +21,6 @@ async fn task_id_spawn() {
         .unwrap();
 }
 
-#[cfg(not(target_os = "wasi"))]
 #[tokio::test(flavor = "current_thread")]
 async fn task_id_spawn_blocking() {
     task::spawn_blocking(|| println!("task id: {}", task::id()))
@@ -38,7 +37,6 @@ async fn task_id_collision_current_thread() {
     assert_ne!(id1.unwrap(), id2.unwrap());
 }
 
-#[cfg(not(target_os = "wasi"))]
 #[tokio::test(flavor = "multi_thread")]
 async fn task_id_collision_multi_thread() {
     let handle1 = tokio::spawn(async { task::id() });
@@ -59,7 +57,6 @@ async fn task_ids_match_current_thread() {
     handle.await.unwrap();
 }
 
-#[cfg(not(target_os = "wasi"))]
 #[tokio::test(flavor = "multi_thread")]
 async fn task_ids_match_multi_thread() {
     let (tx, rx) = oneshot::channel();
@@ -71,7 +68,6 @@ async fn task_ids_match_multi_thread() {
     handle.await.unwrap();
 }
 
-#[cfg(not(target_os = "wasi"))]
 #[tokio::test(flavor = "multi_thread")]
 async fn task_id_future_destructor_completion() {
     struct MyFuture {
@@ -99,7 +95,6 @@ async fn task_id_future_destructor_completion() {
     assert_eq!(rx.await.unwrap(), id);
 }
 
-#[cfg(not(target_os = "wasi"))]
 #[tokio::test(flavor = "multi_thread")]
 async fn task_id_future_destructor_abort() {
     struct MyFuture {
@@ -205,7 +200,6 @@ fn task_try_id_outside_task() {
     assert_eq!(None, task::try_id());
 }
 
-#[cfg(not(target_os = "wasi"))]
 #[test]
 fn task_try_id_inside_block_on() {
     let rt = Runtime::new().unwrap();
@@ -248,7 +242,6 @@ async fn task_id_nested_spawn_local() {
         .await;
 }
 
-#[cfg(not(target_os = "wasi"))]
 #[tokio::test(flavor = "multi_thread")]
 async fn task_id_block_in_place_block_on_spawn() {
     use tokio::runtime::Builder;

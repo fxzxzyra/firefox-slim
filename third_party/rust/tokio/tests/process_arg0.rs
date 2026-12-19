@@ -1,5 +1,5 @@
 #![warn(rust_2018_idioms)]
-#![cfg(all(feature = "full", unix, not(miri)))]
+#![cfg(all(feature = "full", not(miri)))]
 
 use tokio::process::Command;
 

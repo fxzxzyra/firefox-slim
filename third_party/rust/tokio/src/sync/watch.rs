@@ -393,11 +393,7 @@ mod big_notify {
     impl BigNotify {
         pub(super) fn new() -> Self {
             Self {
-                #[cfg(not(all(
-                    not(loom),
-                    feature = "sync",
-                    any(feature = "rt", feature = "macros")
-                )))]
+                #[cfg(not(all(not(loom), feature = "sync", any(feature = "rt", feature = "macros"))))]
                 next: std::sync::atomic::AtomicUsize::new(0),
                 inner: Default::default(),
             }
@@ -951,7 +947,7 @@ impl<T> Receiver<T> {
         Arc::ptr_eq(&self.shared, &other.shared)
     }
 
-    cfg_process_driver! {
+    cfg_process! {
         pub(crate) fn try_has_changed(&mut self) -> Option<Result<(), error::RecvError>> {
             maybe_changed(&self.shared, &mut self.version)
         }

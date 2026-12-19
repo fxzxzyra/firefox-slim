@@ -1,5 +1,5 @@
 #![warn(rust_2018_idioms)]
-#![cfg(all(feature = "full", not(target_os = "wasi")))] // WASI does not support all fs operations
+#![cfg(feature = "full")] // WASI does not support all fs operations
 
 use futures::future::FutureExt;
 use std::io::prelude::*;
@@ -223,7 +223,7 @@ async fn set_max_buf_size_write() {
 
 #[tokio::test]
 #[cfg_attr(miri, ignore)]
-#[cfg(unix)]
+
 async fn file_debug_fmt() {
     let tempfile = tempfile();
 
@@ -236,20 +236,7 @@ async fn file_debug_fmt() {
 }
 
 #[tokio::test]
-#[cfg(windows)]
-async fn file_debug_fmt() {
-    let tempfile = tempfile();
 
-    let file = File::open(tempfile.path()).await.unwrap();
-
-    assert_eq!(
-        &format!("{:?}", file)[0..37],
-        "tokio::fs::File { std: File { handle:"
-    );
-}
-
-#[tokio::test]
-#[cfg(unix)]
 async fn unix_fd_is_valid() {
     use std::os::unix::io::AsRawFd;
     let tempfile = tempfile();
@@ -259,7 +246,7 @@ async fn unix_fd_is_valid() {
 }
 
 #[tokio::test]
-#[cfg(unix)]
+
 async fn read_file_from_unix_fd() {
     use std::os::unix::io::{FromRawFd, IntoRawFd};
 
@@ -276,14 +263,4 @@ async fn read_file_from_unix_fd() {
     let n = file2.read(&mut buf).await.unwrap();
     assert_eq!(n, HELLO.len());
     assert_eq!(&buf[..n], HELLO);
-}
-
-#[tokio::test]
-#[cfg(windows)]
-async fn windows_handle() {
-    use std::os::windows::io::AsRawHandle;
-    let tempfile = tempfile();
-
-    let file = File::create(tempfile.path()).await.unwrap();
-    assert!(file.as_raw_handle() as u64 > 0);
 }

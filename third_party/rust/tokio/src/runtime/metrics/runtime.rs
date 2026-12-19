@@ -574,10 +574,8 @@ impl RuntimeMetrics {
     }
 
     feature! {
-        #![all(
-            tokio_unstable,
-            target_has_atomic = "64"
-        )]
+#![all(tokio_unstable, target_has_atomic = "64")]
+
         /// Returns the number of tasks spawned in this runtime since it was created.
         ///
         /// This count starts at zero when the runtime is created and increases by one each time a task is spawned.
@@ -1030,11 +1028,8 @@ impl RuntimeMetrics {
     }
 
     feature! {
-        #![all(
-            tokio_unstable,
-            target_has_atomic = "64",
-            feature = "net"
-        )]
+#![all(tokio_unstable, target_has_atomic = "64", feature = "net")]
+
             /// Returns the number of file descriptors that have been registered with the
             /// runtime's I/O driver.
             ///

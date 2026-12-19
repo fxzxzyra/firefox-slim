@@ -1,5 +1,5 @@
 #![warn(rust_2018_idioms)]
-#![cfg(all(feature = "full", target_os = "linux"))]
+#![cfg(feature = "full")]
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;

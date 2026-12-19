@@ -1,5 +1,5 @@
 #![warn(rust_2018_idioms)]
-#![cfg(all(feature = "full", not(target_os = "wasi")))] // WASI does not support all fs operations
+#![cfg(feature = "full")] // WASI does not support all fs operations
 
 use tokio::fs;
 use tokio_test::{assert_err, assert_ok};
@@ -46,7 +46,7 @@ async fn build_dir() {
 }
 
 #[tokio::test]
-#[cfg(unix)]
+
 async fn build_dir_mode_read_only() {
     let base_dir = tempdir().unwrap();
     let new_dir = base_dir.path().join("abc");

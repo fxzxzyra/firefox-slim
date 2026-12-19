@@ -1,5 +1,4 @@
 use crate::io::blocking::Blocking;
-use crate::io::stdio_common::SplitByUtf8BoundaryIfWindows;
 use crate::io::AsyncWrite;
 use std::io;
 use std::pin::Pin;
@@ -60,7 +59,7 @@ cfg_io_std! {
     /// ```
     #[derive(Debug)]
     pub struct Stdout {
-        std: SplitByUtf8BoundaryIfWindows<Blocking<std::io::Stdout>>,
+        std: Blocking<std::io::Stdout>,
     }
 
     /// Constructs a new handle to the standard output of the current process.
@@ -135,12 +134,11 @@ cfg_io_std! {
         // written into the buffer.
         let blocking = unsafe { Blocking::new(std) };
         Stdout {
-            std: SplitByUtf8BoundaryIfWindows::new(blocking),
+            std: blocking,
         }
     }
 }
 
-#[cfg(unix)]
 mod sys {
     use std::os::unix::io::{AsFd, AsRawFd, BorrowedFd, RawFd};
 
@@ -155,22 +153,6 @@ mod sys {
     impl AsFd for Stdout {
         fn as_fd(&self) -> BorrowedFd<'_> {
             unsafe { BorrowedFd::borrow_raw(self.as_raw_fd()) }
-        }
-    }
-}
-
-cfg_windows! {
-    use crate::os::windows::io::{AsHandle, BorrowedHandle, AsRawHandle, RawHandle};
-
-    impl AsRawHandle for Stdout {
-        fn as_raw_handle(&self) -> RawHandle {
-            std::io::stdout().as_raw_handle()
-        }
-    }
-
-    impl AsHandle for Stdout {
-        fn as_handle(&self) -> BorrowedHandle<'_> {
-            unsafe { BorrowedHandle::borrow_raw(self.as_raw_handle()) }
         }
     }
 }

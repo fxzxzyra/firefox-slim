@@ -280,20 +280,8 @@ pub use self::try_exists::try_exists;
 #[cfg(test)]
 mod mocks;
 
-feature! {
-    #![unix]
-
-    mod symlink;
-    pub use self::symlink::symlink;
-}
-
-cfg_windows! {
-    mod symlink_dir;
-    pub use self::symlink_dir::symlink_dir;
-
-    mod symlink_file;
-    pub use self::symlink_file::symlink_file;
-}
+mod symlink;
+pub use self::symlink::symlink;
 
 cfg_io_uring! {
     pub(crate) mod read_uring;

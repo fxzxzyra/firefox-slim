@@ -1,12 +1,10 @@
 #![cfg(feature = "full")]
 #![warn(rust_2018_idioms)]
-#![cfg(unix)]
+
 #![cfg(not(miri))] // No socket in miri.
 
 use std::io;
-#[cfg(target_os = "android")]
-use std::os::android::net::SocketAddrExt;
-#[cfg(target_os = "linux")]
+
 use std::os::linux::net::SocketAddrExt;
 use std::task::Poll;
 
@@ -387,7 +385,7 @@ async fn try_read_buf() -> std::io::Result<()> {
 
 // https://github.com/tokio-rs/tokio/issues/3879
 #[tokio::test]
-#[cfg(not(target_os = "macos"))]
+
 async fn epollhup() -> io::Result<()> {
     let dir = tempfile::Builder::new()
         .prefix("tokio-uds-tests")
@@ -428,7 +426,7 @@ async fn epollhup() -> io::Result<()> {
 
 // test for https://github.com/tokio-rs/tokio/issues/6767
 #[tokio::test]
-#[cfg(any(target_os = "linux", target_os = "android"))]
+
 async fn abstract_socket_name() {
     let socket_path = "\0aaa";
     let listener = UnixListener::bind(socket_path).unwrap();

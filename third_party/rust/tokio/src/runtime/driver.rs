@@ -23,7 +23,7 @@ pub(crate) struct Handle {
     pub(crate) io: IoHandle,
 
     /// Signal driver handle
-    #[cfg_attr(any(not(unix), loom), allow(dead_code))]
+    #[cfg_attr(loom, allow(dead_code))]
     pub(crate) signal: SignalHandle,
 
     /// Time driver handle
@@ -95,7 +95,7 @@ impl Handle {
         }
     }
 
-    cfg_signal_internal_and_unix! {
+    cfg_signal_internal! {
         #[track_caller]
         pub(crate) fn signal(&self) -> &crate::runtime::signal::Handle {
             self.signal
@@ -240,7 +240,7 @@ cfg_not_io_driver! {
 
 // ===== signal driver =====
 
-cfg_signal_internal_and_unix! {
+cfg_signal_internal! {
     type SignalDriver = crate::runtime::signal::Driver;
     pub(crate) type SignalHandle = Option<crate::runtime::signal::Handle>;
 
@@ -265,7 +265,7 @@ cfg_not_signal_internal! {
 
 // ===== process driver =====
 
-cfg_process_driver! {
+cfg_process! {
     type ProcessDriver = crate::runtime::process::Driver;
 
     fn create_process_driver(signal_driver: SignalDriver) -> ProcessDriver {

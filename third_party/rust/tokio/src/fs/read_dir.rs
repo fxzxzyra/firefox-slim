@@ -134,15 +134,7 @@ impl ReadDir {
             let success = ret.is_ok();
 
             buf.push_back(ret.map(|std| DirEntry {
-                #[cfg(not(any(
-                    target_os = "solaris",
-                    target_os = "illumos",
-                    target_os = "haiku",
-                    target_os = "vxworks",
-                    target_os = "aix",
-                    target_os = "nto",
-                    target_os = "vita",
-                )))]
+
                 file_type: std.file_type().ok(),
                 std: Arc::new(std),
             }));
@@ -156,33 +148,29 @@ impl ReadDir {
     }
 }
 
-feature! {
-    #![unix]
+use std::os::unix::fs::DirEntryExt;
 
-    use std::os::unix::fs::DirEntryExt;
-
-    impl DirEntry {
-        /// Returns the underlying `d_ino` field in the contained `dirent`
-        /// structure.
-        ///
-        /// # Examples
-        ///
-        /// ```
-        /// use tokio::fs;
-        ///
-        /// # #[tokio::main]
-        /// # async fn main() -> std::io::Result<()> {
-        /// let mut entries = fs::read_dir(".").await?;
-        /// while let Some(entry) = entries.next_entry().await? {
-        ///     // Here, `entry` is a `DirEntry`.
-        ///     println!("{:?}: {}", entry.file_name(), entry.ino());
-        /// }
-        /// # Ok(())
-        /// # }
-        /// ```
-        pub fn ino(&self) -> u64 {
-            self.as_inner().ino()
-        }
+impl DirEntry {
+    /// Returns the underlying `d_ino` field in the contained `dirent`
+    /// structure.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use tokio::fs;
+    ///
+    /// # #[tokio::main]
+    /// # async fn main() -> std::io::Result<()> {
+    /// let mut entries = fs::read_dir(".").await?;
+    /// while let Some(entry) = entries.next_entry().await? {
+    ///     // Here, `entry` is a `DirEntry`.
+    ///     println!("{:?}: {}", entry.file_name(), entry.ino());
+    /// }
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub fn ino(&self) -> u64 {
+        self.as_inner().ino()
     }
 }
 
@@ -198,15 +186,7 @@ feature! {
 /// path or possibly other metadata through per-platform extension traits.
 #[derive(Debug)]
 pub struct DirEntry {
-    #[cfg(not(any(
-        target_os = "solaris",
-        target_os = "illumos",
-        target_os = "haiku",
-        target_os = "vxworks",
-        target_os = "aix",
-        target_os = "nto",
-        target_os = "vita",
-    )))]
+
     file_type: Option<FileType>,
     std: Arc<std::fs::DirEntry>,
 }
@@ -332,15 +312,7 @@ impl DirEntry {
     /// # }
     /// ```
     pub async fn file_type(&self) -> io::Result<FileType> {
-        #[cfg(not(any(
-            target_os = "solaris",
-            target_os = "illumos",
-            target_os = "haiku",
-            target_os = "vxworks",
-            target_os = "aix",
-            target_os = "nto",
-            target_os = "vita",
-        )))]
+
         if let Some(file_type) = self.file_type {
             return Ok(file_type);
         }
@@ -350,7 +322,6 @@ impl DirEntry {
     }
 
     /// Returns a reference to the underlying `std::fs::DirEntry`.
-    #[cfg(unix)]
     pub(super) fn as_inner(&self) -> &std::fs::DirEntry {
         &self.std
     }

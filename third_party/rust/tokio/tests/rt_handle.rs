@@ -47,7 +47,7 @@ fn interleave_enter_same_rt() {
 }
 
 #[test]
-#[cfg(not(target_os = "wasi"))]
+
 #[cfg_attr(panic = "abort", ignore)]
 fn interleave_then_enter() {
     let _ = std::panic::catch_unwind(|| {

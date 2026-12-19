@@ -1,6 +1,5 @@
 #![warn(rust_2018_idioms)]
 #![cfg(feature = "full")]
-#![cfg(unix)]
 
 use futures::future::try_join;
 use std::io;

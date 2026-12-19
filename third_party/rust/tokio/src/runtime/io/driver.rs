@@ -1,5 +1,5 @@
 // Signal handling
-cfg_signal_internal_and_unix! {
+cfg_signal_internal! {
     mod signal;
 }
 cfg_io_uring! {
@@ -45,28 +45,14 @@ pub(crate) struct Handle {
     synced: Mutex<registration_set::Synced>,
 
     /// Used to wake up the reactor from a call to `turn`.
-    /// Not supported on `Wasi` due to lack of threading support.
-    #[cfg(not(target_os = "wasi"))]
     waker: mio::Waker,
 
     pub(crate) metrics: IoDriverMetrics,
 
-    #[cfg(all(
-        tokio_unstable,
-        feature = "io-uring",
-        feature = "rt",
-        feature = "fs",
-        target_os = "linux",
-    ))]
+    #[cfg(all(tokio_unstable, feature = "io-uring", feature = "rt", feature = "fs"))]
     pub(crate) uring_context: Mutex<UringContext>,
 
-    #[cfg(all(
-        tokio_unstable,
-        feature = "io-uring",
-        feature = "rt",
-        feature = "fs",
-        target_os = "linux",
-    ))]
+    #[cfg(all(tokio_unstable, feature = "io-uring", feature = "rt", feature = "fs"))]
     pub(crate) uring_probe: OnceCell<Option<io_uring::Probe>>,
 }
 
@@ -77,7 +63,7 @@ pub(crate) struct ReadyEvent {
     pub(super) is_shutdown: bool,
 }
 
-cfg_net_unix!(
+cfg_net!(
     impl ReadyEvent {
         pub(crate) fn with_ready(&self, ready: Ready) -> Self {
             Self {
@@ -116,7 +102,7 @@ impl Driver {
     /// creation.
     pub(crate) fn new(nevents: usize) -> io::Result<(Driver, Handle)> {
         let poll = mio::Poll::new()?;
-        #[cfg(not(target_os = "wasi"))]
+
         let waker = mio::Waker::new(poll.registry(), TOKEN_WAKEUP)?;
         let registry = poll.registry().try_clone()?;
 
@@ -132,24 +118,12 @@ impl Driver {
             registry,
             registrations,
             synced: Mutex::new(synced),
-            #[cfg(not(target_os = "wasi"))]
+
             waker,
             metrics: IoDriverMetrics::default(),
-            #[cfg(all(
-                tokio_unstable,
-                feature = "io-uring",
-                feature = "rt",
-                feature = "fs",
-                target_os = "linux",
-            ))]
+            #[cfg(all(tokio_unstable, feature = "io-uring", feature = "rt", feature = "fs"))]
             uring_context: Mutex::new(UringContext::new()),
-            #[cfg(all(
-                tokio_unstable,
-                feature = "io-uring",
-                feature = "rt",
-                feature = "fs",
-                target_os = "linux",
-            ))]
+            #[cfg(all(tokio_unstable, feature = "io-uring", feature = "rt", feature = "fs"))]
             uring_probe: OnceCell::new(),
         };
 
@@ -188,11 +162,7 @@ impl Driver {
         match self.poll.poll(events, max_wait) {
             Ok(()) => {}
             Err(ref e) if e.kind() == io::ErrorKind::Interrupted => {}
-            #[cfg(target_os = "wasi")]
-            Err(e) if e.kind() == io::ErrorKind::InvalidInput => {
-                // In case of wasm32_wasi this error happens, when trying to poll without subscriptions
-                // just return from the park, as there would be nothing, which wakes us up.
-            }
+
             Err(e) => panic!("unexpected error when polling the I/O driver: {e:?}"),
         }
 
@@ -222,13 +192,7 @@ impl Driver {
             }
         }
 
-        #[cfg(all(
-            tokio_unstable,
-            feature = "io-uring",
-            feature = "rt",
-            feature = "fs",
-            target_os = "linux",
-        ))]
+        #[cfg(all(tokio_unstable, feature = "io-uring", feature = "rt", feature = "fs"))]
         {
             let mut guard = handle.get_uring().lock();
             let ctx = &mut *guard;
@@ -256,7 +220,7 @@ impl Handle {
     /// blocked in `turn`, then the next call to `turn` will not block and
     /// return immediately.
     pub(crate) fn unpark(&self) {
-        #[cfg(not(target_os = "wasi"))]
+
         self.waker.wake().expect("failed to wake I/O driver");
     }
 

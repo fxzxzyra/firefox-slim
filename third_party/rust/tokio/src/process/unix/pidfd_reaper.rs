@@ -1,7 +1,7 @@
 use crate::{
     io::{interest::Interest, PollEvented},
     process::{
-        imp::{orphan::Wait, OrphanQueue},
+        unix::{orphan::Wait, OrphanQueue},
         kill::Kill,
     },
 };

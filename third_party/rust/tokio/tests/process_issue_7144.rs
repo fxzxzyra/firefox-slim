@@ -1,6 +1,6 @@
 #![cfg(feature = "process")]
 #![warn(rust_2018_idioms)]
-#![cfg(target_os = "linux")]
+
 #![cfg(not(miri))]
 
 use tokio::process::Command;

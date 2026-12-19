@@ -897,14 +897,12 @@ impl fmt::Debug for File {
     }
 }
 
-#[cfg(unix)]
 impl std::os::unix::io::AsRawFd for File {
     fn as_raw_fd(&self) -> std::os::unix::io::RawFd {
         self.std.as_raw_fd()
     }
 }
 
-#[cfg(unix)]
 impl std::os::unix::io::AsFd for File {
     fn as_fd(&self) -> std::os::unix::io::BorrowedFd<'_> {
         unsafe {
@@ -913,40 +911,11 @@ impl std::os::unix::io::AsFd for File {
     }
 }
 
-#[cfg(unix)]
 impl std::os::unix::io::FromRawFd for File {
     unsafe fn from_raw_fd(fd: std::os::unix::io::RawFd) -> Self {
         // Safety: exactly the same safety contract as
         // `std::os::unix::io::FromRawFd::from_raw_fd`.
         unsafe { StdFile::from_raw_fd(fd).into() }
-    }
-}
-
-cfg_windows! {
-    use crate::os::windows::io::{AsRawHandle, FromRawHandle, RawHandle, AsHandle, BorrowedHandle};
-
-    impl AsRawHandle for File {
-        fn as_raw_handle(&self) -> RawHandle {
-            self.std.as_raw_handle()
-        }
-    }
-
-    impl AsHandle for File {
-        fn as_handle(&self) -> BorrowedHandle<'_> {
-            unsafe {
-                BorrowedHandle::borrow_raw(
-                    AsRawHandle::as_raw_handle(self),
-                )
-            }
-        }
-    }
-
-    impl FromRawHandle for File {
-        unsafe fn from_raw_handle(handle: RawHandle) -> Self {
-            // Safety: exactly the same safety contract as
-            // `FromRawHandle::from_raw_handle`.
-            unsafe { StdFile::from_raw_handle(handle).into() }
-        }
     }
 }
 
@@ -959,14 +928,7 @@ impl Inner {
         // Unit tests use `MockFile` and the mock `spawn_blocking` infrastructure,
         // which can't drive real io_uring operations. The io_uring read path
         // is tested through integration tests in `tests/fs_uring_file_read.rs`.
-        #[cfg(all(
-            not(test),
-            tokio_unstable,
-            feature = "io-uring",
-            feature = "rt",
-            feature = "fs",
-            target_os = "linux",
-        ))]
+        #[cfg(all(not(test), tokio_unstable, feature = "io-uring", feature = "rt", feature = "fs"))]
         {
             if let Ok(handle) = crate::runtime::Handle::try_current() {
                 let driver_handle = handle.inner.driver().io();
@@ -992,14 +954,7 @@ impl Inner {
     }
 
     /// Perform an io-uring read with interrupt retry.
-    #[cfg(all(
-        not(test),
-        tokio_unstable,
-        feature = "io-uring",
-        feature = "rt",
-        feature = "fs",
-        target_os = "linux",
-    ))]
+    #[cfg(all(not(test), tokio_unstable, feature = "io-uring", feature = "rt", feature = "fs"))]
     async fn uring_read(
         mut fd: crate::io::uring::utils::ArcFd,
         mut buf: Buf,
@@ -1026,14 +981,7 @@ impl Inner {
     /// Attempt lazy io-uring initialization, then read via uring or fall back
     /// to a blocking read. Covers the `File::from_std()` path where
     /// `check_and_init()` hasn't been called yet.
-    #[cfg(all(
-        not(test),
-        tokio_unstable,
-        feature = "io-uring",
-        feature = "rt",
-        feature = "fs",
-        target_os = "linux",
-    ))]
+    #[cfg(all(not(test), tokio_unstable, feature = "io-uring", feature = "rt", feature = "fs"))]
     async fn lazy_init_read(std: Arc<StdFile>, buf: Buf, max_buf_size: usize) -> (Operation, Buf) {
         let handle = crate::runtime::Handle::current();
         let driver_handle = handle.inner.driver().io();

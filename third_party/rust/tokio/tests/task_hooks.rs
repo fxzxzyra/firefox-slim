@@ -121,10 +121,7 @@ fn task_hook_spawn_location_current_thread() {
 /// Testing this separately is necessary as the spawn code paths are different
 /// and we should ensure that `#[track_caller]` is passed through correctly
 /// for both runtimes.
-#[cfg_attr(
-    target_os = "wasi",
-    ignore = "WASI does not support multi-threaded runtime"
-)]
+
 #[test]
 fn task_hook_spawn_location_multi_thread() {
     let spawns = Arc::new(AtomicUsize::new(0));

@@ -1,5 +1,5 @@
 #![warn(rust_2018_idioms)]
-#![cfg(all(feature = "full", not(target_os = "wasi")))]
+#![cfg(feature = "full")]
 #![cfg(panic = "unwind")]
 
 use std::error::Error;
@@ -75,7 +75,7 @@ fn tcp_stream_from_std_panic_caller() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
-#[cfg(unix)]
+
 #[cfg_attr(miri, ignore)] // No `socket` in miri.
 fn unix_listener_bind_panic_caller() -> Result<(), Box<dyn Error>> {
     use tokio::net::UnixListener;
@@ -97,7 +97,7 @@ fn unix_listener_bind_panic_caller() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
-#[cfg(unix)]
+
 #[cfg_attr(miri, ignore)] // No `socket` in miri.
 fn unix_listener_from_std_panic_caller() -> Result<(), Box<dyn Error>> {
     use tokio::net::UnixListener;
@@ -120,7 +120,7 @@ fn unix_listener_from_std_panic_caller() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
-#[cfg(unix)]
+
 #[cfg_attr(miri, ignore)] // No `socket` in miri.
 fn unix_stream_from_std_panic_caller() -> Result<(), Box<dyn Error>> {
     use tokio::net::UnixStream;
@@ -144,7 +144,7 @@ fn unix_stream_from_std_panic_caller() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
-#[cfg(unix)]
+
 #[cfg_attr(miri, ignore)] // No `socket` in miri.
 fn unix_datagram_from_std_panic_caller() -> Result<(), Box<dyn Error>> {
     use std::os::unix::net::UnixDatagram as StdUDS;
@@ -162,25 +162,6 @@ fn unix_datagram_from_std_panic_caller() -> Result<(), Box<dyn Error>> {
         let rt = runtime_without_io();
         rt.block_on(async {
             let _ = UnixDatagram::from_std(std_socket);
-        });
-    });
-
-    // The panic location should be in this file
-    assert_eq!(&panic_location_file.unwrap(), file!());
-
-    Ok(())
-}
-
-#[test]
-#[cfg(windows)]
-fn server_options_max_instances_panic_caller() -> Result<(), Box<dyn Error>> {
-    use tokio::net::windows::named_pipe::ServerOptions;
-
-    let panic_location_file = test_panic(move || {
-        let rt = runtime_without_io();
-        rt.block_on(async {
-            let mut options = ServerOptions::new();
-            options.max_instances(255);
         });
     });
 

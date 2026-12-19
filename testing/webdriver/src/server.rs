@@ -206,13 +206,11 @@ impl Drop for Listener {
     }
 }
 
-#[cfg(unix)]
 struct ShutdownSignal {
     sigint: Option<tokio::signal::unix::Signal>,
     sigterm: Option<tokio::signal::unix::Signal>,
 }
 
-#[cfg(unix)]
 impl ShutdownSignal {
     fn new() -> Self {
         use tokio::signal::unix::{SignalKind, signal};
@@ -231,35 +229,6 @@ impl ShutdownSignal {
             _ = async { self.sigint.as_mut().unwrap().recv().await }, if self.sigint.is_some() => {},
             _ = async { self.sigterm.as_mut().unwrap().recv().await }, if self.sigterm.is_some() => {},
             _ = std::future::pending::<()>(), if self.sigint.is_none() && self.sigterm.is_none() => {},
-        }
-    }
-}
-
-#[cfg(windows)]
-struct ShutdownSignal {
-    ctrl_c: Option<tokio::signal::windows::CtrlC>,
-    ctrl_break: Option<tokio::signal::windows::CtrlBreak>,
-}
-
-#[cfg(windows)]
-impl ShutdownSignal {
-    fn new() -> Self {
-        use tokio::signal::windows;
-        ShutdownSignal {
-            ctrl_c: windows::ctrl_c()
-                .map_err(|_| warn!("Failed to register ctrl_c handler"))
-                .ok(),
-            ctrl_break: windows::ctrl_break()
-                .map_err(|_| warn!("Failed to register ctrl_break handler"))
-                .ok(),
-        }
-    }
-
-    async fn recv(&mut self) {
-        tokio::select! {
-            _ = async { self.ctrl_c.as_mut().unwrap().recv().await }, if self.ctrl_c.is_some() => {},
-            _ = async { self.ctrl_break.as_mut().unwrap().recv().await }, if self.ctrl_break.is_some() => {},
-            _ = std::future::pending::<()>(), if self.ctrl_c.is_none() && self.ctrl_break.is_none() => {},
         }
     }
 }

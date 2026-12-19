@@ -1,5 +1,5 @@
 #![warn(rust_2018_idioms)]
-#![cfg(all(feature = "full", not(target_os = "wasi")))]
+#![cfg(feature = "full")]
 #![cfg(panic = "unwind")]
 
 use std::{error::Error, sync::Arc};

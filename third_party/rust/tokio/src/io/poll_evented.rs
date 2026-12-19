@@ -125,7 +125,7 @@ impl<E: Source> PollEvented<E> {
     }
 
     /// Returns a reference to the registration.
-    #[cfg(any(feature = "net", all(feature = "process", target_os = "linux")))]
+    #[cfg(any(feature = "net", feature = "process"))]
     pub(crate) fn registration(&self) -> &Registration {
         &self.registration
     }
@@ -139,7 +139,7 @@ impl<E: Source> PollEvented<E> {
     }
 
     /// Re-register under new runtime with `interest`.
-    #[cfg(all(feature = "process", target_os = "linux"))]
+    #[cfg(feature = "process")]
     pub(crate) fn reregister(&mut self, interest: Interest) -> io::Result<()> {
         let io = self.io.as_mut().unwrap(); // As io shouldn't ever be None, just unwrap here.
         let _ = self.registration.deregister(io);
@@ -151,7 +151,7 @@ impl<E: Source> PollEvented<E> {
 }
 
 feature! {
-    #![any(feature = "net", all(unix, feature = "process"))]
+#![any(feature = "net", feature = "process")]
 
     use crate::io::ReadBuf;
     use std::task::{Context, Poll};
@@ -187,27 +187,7 @@ feature! {
                         //
                         // Read more:
                         // https://github.com/tokio-rs/tokio/issues/5866
-                        #[cfg(all(
-                            // keep in sync with poll_write
-                            not(mio_unsupported_force_poll_poll),
-                            any(
-                                // epoll
-                                target_os = "android",
-                                target_os = "illumos",
-                                target_os = "linux",
-                                target_os = "redox",
-                                // kqueue
-                                target_os = "dragonfly",
-                                target_os = "freebsd",
-                                target_os = "ios",
-                                target_os = "macos",
-                                target_os = "netbsd",
-                                target_os = "openbsd",
-                                target_os = "tvos",
-                                target_os = "visionos",
-                                target_os = "watchos",
-                            )
-                        ))]
+                        #[cfg(not(mio_unsupported_force_poll_poll))]
                         if 0 < n && n < len {
                             self.registration.clear_readiness(evt);
                         }
@@ -241,27 +221,7 @@ feature! {
                         // that the socket buffer is full.  Unfortunately this assumption
                         // fails for level-triggered selectors (like on Windows or poll even for
                         // UNIX): https://github.com/tokio-rs/tokio/issues/5866
-                        #[cfg(all(
-                            // keep in sync with poll_read
-                            not(mio_unsupported_force_poll_poll),
-                            any(
-                                // epoll
-                                target_os = "android",
-                                target_os = "illumos",
-                                target_os = "linux",
-                                target_os = "redox",
-                                // kqueue
-                                target_os = "dragonfly",
-                                target_os = "freebsd",
-                                target_os = "ios",
-                                target_os = "macos",
-                                target_os = "netbsd",
-                                target_os = "openbsd",
-                                target_os = "tvos",
-                                target_os = "visionos",
-                                target_os = "watchos",
-                            )
-                        ))]
+                        #[cfg(not(mio_unsupported_force_poll_poll))]
                         if 0 < n && n < buf.len() {
                             self.registration.clear_readiness(evt);
                         }

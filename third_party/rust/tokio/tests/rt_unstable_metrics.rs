@@ -1,10 +1,5 @@
 #![warn(rust_2018_idioms)]
-#![cfg(all(
-    feature = "full",
-    tokio_unstable,
-    not(target_os = "wasi"),
-    target_has_atomic = "64"
-))]
+#![cfg(all(feature = "full", tokio_unstable, target_has_atomic = "64"))]
 
 use std::future::Future;
 use std::sync::{mpsc, Arc, Mutex};
@@ -768,7 +763,6 @@ fn budget_exhaustion_yield_with_joins() {
     assert_eq!(1, rt.metrics().budget_forced_yield_count());
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
 #[test]
 fn io_driver_fd_count() {
     let rt = current_thread();
@@ -788,7 +782,6 @@ fn io_driver_fd_count() {
     assert_eq!(metrics.io_driver_fd_registered_count(), 1);
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
 #[test]
 fn io_driver_ready_count() {
     let rt = current_thread();

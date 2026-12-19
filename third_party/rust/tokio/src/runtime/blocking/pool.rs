@@ -175,7 +175,7 @@ const KEEP_ALIVE: Duration = Duration::from_secs(10);
 /// Tasks will be scheduled as non-mandatory, meaning they may not get executed
 /// in case of runtime shutdown.
 #[track_caller]
-#[cfg_attr(target_os = "wasi", allow(dead_code))]
+
 pub(crate) fn spawn_blocking<F, R>(func: F) -> JoinHandle<R>
 where
     F: FnOnce() -> R + Send + 'static,
@@ -186,10 +186,7 @@ where
 }
 
 cfg_fs! {
-    #[cfg_attr(any(
-        all(loom, not(test)), // the function is covered by loom tests
-        test
-    ), allow(dead_code))]
+    #[cfg_attr(any(all(loom, not(test)), test), allow(dead_code))]
     /// Runs the provided function on an executor dedicated to blocking
     /// operations. Tasks will be scheduled as mandatory, meaning they are
     /// guaranteed to run unless a shutdown is already taking place. In case a
@@ -329,10 +326,7 @@ impl Spawner {
 
     cfg_fs! {
         #[track_caller]
-        #[cfg_attr(any(
-            all(loom, not(test)), // the function is covered by loom tests
-            test
-        ), allow(dead_code))]
+        #[cfg_attr(any(all(loom, not(test)), test), allow(dead_code))]
         pub(crate) fn spawn_mandatory_blocking<F, R>(&self, rt: &Handle, func: F) -> Option<JoinHandle<R>>
         where
             F: FnOnce() -> R + Send + 'static,
