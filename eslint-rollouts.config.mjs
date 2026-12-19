@@ -58,7 +58,7 @@ export default [
       "browser/base/content/browser-data-submission-info-bar.js",
       "browser/base/content/browser.js",
       "browser/components/shell/StartupOSIntegration.sys.mjs",
-      "browser/components/attribution/AttributionCode.sys.mjs",
+
       "browser/components/customizableui/**",
       "browser/components/downloads/**",
       "browser/components/enterprisepolicies/**",
@@ -239,7 +239,7 @@ export default [
       "browser/components/aboutlogins/content/aboutLoginsUtils.mjs",
       "browser/components/aboutwelcome/**",
       "browser/components/asrouter/**",
-      "browser/components/attribution/AttributionCode.sys.mjs",
+
       "browser/components/downloads/**",
       "browser/components/nimbus/**",
       "browser/components/originattributes/test/browser/**",
@@ -321,7 +321,7 @@ export default [
       "browser/components/aboutlogins/**",
       "browser/components/aboutwelcome/**",
       "browser/components/asrouter/**",
-      "browser/components/attribution/**",
+
       "browser/components/customizableui/**",
       "browser/components/doh/TRRPerformance.sys.mjs",
       "browser/components/downloads/**",
@@ -350,7 +350,7 @@ export default [
       "browser/components/tabbrowser/**",
       "browser/components/tabpreview/tabpreview.mjs",
       "browser/components/tests/browser/**",
-      "browser/components/textrecognition/**",
+
       "browser/components/topsites/**",
       "browser/components/touchbar/**",
       "browser/components/translations/**",

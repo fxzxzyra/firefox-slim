@@ -324,7 +324,6 @@ toolkit/modules/LogManager.sys.mjs
 toolkit/modules/NLP.sys.mjs
 toolkit/modules/NewTabUtils.sys.mjs
 toolkit/modules/ObjectUtils.sys.mjs
-toolkit/modules/OsEnvironment.sys.mjs
 toolkit/modules/PermissionsUtils.sys.mjs
 toolkit/modules/PopupNotifications.sys.mjs
 toolkit/modules/Preferences.sys.mjs
@@ -351,7 +350,6 @@ toolkit/modules/URLKeywordStopWords.sys.mjs
 toolkit/modules/UpdateUtils.sys.mjs
 toolkit/modules/UrlUtils.sys.mjs
 toolkit/modules/WebChannel.sys.mjs
-toolkit/modules/WindowsRegistry.sys.mjs
 toolkit/modules/sessionstore/PrivacyFilter.sys.mjs
 toolkit/modules/sessionstore/PrivacyLevel.sys.mjs
 toolkit/modules/sessionstore/SessionHistory.sys.mjs

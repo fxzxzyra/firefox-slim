@@ -8103,12 +8103,6 @@ interface nsIFOG extends nsISupports {
   testRegisterRuntimeMetric(aType: string, aCategory: string, aName: string, aPings: string[], aLifetime: string, aDisabled: boolean, aInSession: boolean, aExtraArgs?: string): u32;
   /** <!-- binding_to(idl, method, XPIDL_nsIFOG_testRegisterRuntimePing) --> */
   testRegisterRuntimePing(aName: string, aIncludeClientId: boolean, aSendIfEmpty: boolean, aPreciseTimestamps: boolean, aIncludeInfoSections: boolean, aEnabled: boolean, aSchedulesPings: string[], aReasonCodes: string[], aFollowsCollectionEnabled: boolean, aUploaderCapabilities: string[]): u32;
-  /** <!-- binding_to(idl, method, XPIDL_nsIFOG_clearAttribution) --> */
-  clearAttribution(): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIFOG_updateAttribution) --> */
-  updateAttribution(aSource: string, aMedium: string, aCampaign: string, aTerm: string, aContent: string): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIFOG_testGetAttribution) --> */
-  testGetAttribution(): any;
   /** <!-- binding_to(idl, method, XPIDL_nsIFOG_clearDistribution) --> */
   clearDistribution(): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIFOG_updateDistribution) --> */
@@ -8119,6 +8113,14 @@ interface nsIFOG extends nsISupports {
   registerRuntimeMetric(aType: string, aCategory: string, aName: string, aPings: string[], aLifetime: string, aDisabled: boolean, aInSession: boolean, aExtraArgs?: string): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIFOG_registerRuntimePing) --> */
   registerRuntimePing(aName: string, aIncludeClientId: boolean, aSendIfEmpty: boolean, aPreciseTimestamps: boolean, aIncludeInfoSections: boolean, aEnabled: boolean, aSchedulesPings: string[], aReasonCodes: string[], aFollowsCollectionEnabled: boolean, aUploaderCapabilities: string[]): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIFOG_setStoreSubmittedPingsEnabled) --> */
+  setStoreSubmittedPingsEnabled(aEnabled: boolean): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIFOG_getAllStoredSubmittedPings) --> */
+  getAllStoredSubmittedPings(): any;
+  /** <!-- binding_to(idl, method, XPIDL_nsIFOG_getStoredSubmittedPingsByName) --> */
+  getStoredSubmittedPingsByName(aPing: string): any;
+  /** <!-- binding_to(idl, method, XPIDL_nsIFOG_clearStoredSubmittedPings) --> */
+  clearStoredSubmittedPings(): void;
 }
 
 // https://searchfox.org/firefox-main/source/toolkit/components/glean/xpcom/nsIGleanPing.idl
@@ -23868,8 +23870,6 @@ interface nsIXULRuntime extends nsISupports, Enums<typeof nsIXULRuntime_Experime
   readonly PROCESS_TYPE_VR?: 6;
   /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_PROCESS_TYPE_RDD) --> */
   readonly PROCESS_TYPE_RDD?: 7;
-  /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_PROCESS_TYPE_SOCKET) --> */
-  readonly PROCESS_TYPE_SOCKET?: 8;
   /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_PROCESS_TYPE_FORKSERVER) --> */
   readonly PROCESS_TYPE_FORKSERVER?: 10;
   /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_PROCESS_TYPE_UTILITY) --> */
@@ -23919,8 +23919,6 @@ interface nsIXULRuntime extends nsISupports, Enums<typeof nsIXULRuntime_Experime
   readonly accessibilityInstantiator: string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIXULRuntime_is64Bit) --> */
   readonly is64Bit: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIXULRuntime_isTextRecognitionSupported) --> */
-  readonly isTextRecognitionSupported: boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIXULRuntime_invalidateCachesOnRestart) --> */
   invalidateCachesOnRestart(): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIXULRuntime_markProfileEncryptedDatabases) --> */

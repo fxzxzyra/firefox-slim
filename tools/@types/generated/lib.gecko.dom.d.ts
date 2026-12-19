@@ -2584,15 +2584,6 @@ interface ImageSize {
     width: number;
 }
 
-interface ImageText {
-    /** <!-- binding_to(idl, attribute, WEBIDL_ImageText_confidence) --> */
-    confidence: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_ImageText_quad) --> */
-    quad: DOMQuad;
-    /** <!-- binding_to(idl, attribute, WEBIDL_ImageText_string) --> */
-    string: string;
-}
-
 interface ImportESModuleOptionsDictionary {
     /** <!-- binding_to(idl, attribute, WEBIDL_ImportESModuleOptionsDictionary_global) --> */
     global?: ImportESModuleTargetGlobal;
@@ -19335,8 +19326,6 @@ interface HTMLImageElement extends HTMLElement, MozImageLoadingContent {
     readonly y: number;
     /** <!-- binding_to(idl, method, WEBIDL_HTMLImageElement_decode) --> */
     decode(): Promise<void>;
-    /** <!-- binding_to(idl, method, WEBIDL_HTMLImageElement_recognizeCurrentImageText) --> */
-    recognizeCurrentImageText(): Promise<ImageText[]>;
     addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLImageElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
     addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
     removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLImageElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;

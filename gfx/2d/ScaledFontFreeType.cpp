@@ -5,7 +5,6 @@
 #include "ScaledFontFreeType.h"
 
 #include "Logging.h"
-#include "NativeFontResourceFreeType.h"
 #include "UnscaledFontFreeType.h"
 #include "mozilla/StaticPrefs_gfx.h"
 #include "mozilla/webrender/WebRenderTypes.h"

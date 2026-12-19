@@ -6,35 +6,6 @@
 
 declare global {
 
-// https://searchfox.org/firefox-main/source/toolkit/components/aboutthirdparty/nsIAboutThirdParty.idl
-
-interface nsIInstalledApplication extends nsISupports {
-  readonly name: string;
-  readonly publisher: string;
-}
-
-interface nsIAboutThirdParty extends nsISupports {
-  readonly ModuleType_Unknown?: 1;
-  readonly ModuleType_IME?: 2;
-  readonly ModuleType_ShellExtension?: 4;
-  readonly ModuleType_BlockedByUser?: 8;
-  readonly ModuleType_BlockedByUserAtLaunch?: 16;
-
-  lookupModuleType(aLeafName: string): u32;
-  lookupApplication(aModulePath: string): nsIInstalledApplication;
-  readonly isDynamicBlocklistAvailable: boolean;
-  readonly isDynamicBlocklistDisabled: boolean;
-  updateBlocklist(aLeafName: string, aNewBlockStatus: boolean): Promise<any>;
-  collectSystemInfo(): Promise<any>;
-  loadModuleForTesting(aModulePath: string): void;
-}
-
-// https://searchfox.org/firefox-main/source/toolkit/components/aboutwindowsmessages/nsIAboutWindowsMessages.idl
-
-interface nsIAboutWindowsMessages extends nsISupports {
-  getMessages(currentWindow: mozIDOMWindowProxy, messages: OutParam<string[][]>, windowTitles: OutParam<string[]>): void;
-}
-
 // https://searchfox.org/firefox-main/source/toolkit/components/alerts/nsIWindowsAlertsService.idl
 
 }  // global
@@ -63,19 +34,6 @@ interface nsIWindowsAlertsService extends nsIAlertsService {
 }
 
 // https://searchfox.org/firefox-main/source/netwerk/socket/nsINamedPipeService.idl
-
-// https://searchfox.org/firefox-main/source/toolkit/components/taskscheduler/nsIWinTaskSchedulerService.idl
-
-interface nsIWinTaskSchedulerService extends nsISupports {
-  registerTask(aFolderName: string, aTaskName: string, aDefinitionXML: string, aUpdateExisting?: boolean): void;
-  validateTaskDefinition(aDefinitionXML: string): i32;
-  getTaskXML(aFolderName: string, aTaskName: string): string;
-  getCurrentUserSid(): string;
-  deleteTask(aFolderName: string, aTaskName: string): void;
-  getFolderTasks(aFolderName: string): string[];
-  createFolder(aParentFolderName: string, aSubFolderName: string): void;
-  deleteFolder(aParentFolderName: string, aSubFolderName: string): void;
-}
 
 // https://searchfox.org/firefox-main/source/widget/nsIJumpListBuilder.idl
 
@@ -193,14 +151,6 @@ interface nsIWindowsUIUtils extends nsISupports {
   shareUrl(urlToShare: string, shareTitle: string): void;
 }
 
-// https://searchfox.org/firefox-main/source/toolkit/system/windowsPackageManager/nsIWindowsPackageManager.idl
-
-interface nsIWindowsPackageManager extends nsISupports {
-  findUserInstalledPackages(prefix: string[]): string[];
-  getInstalledDate(): u64;
-  campaignId(): Promise<any>;
-}
-
 // https://searchfox.org/firefox-main/source/xpcom/ds/nsIWindowsRegKey.idl
 
 interface nsIWindowsRegKey extends nsISupports {
@@ -255,12 +205,8 @@ interface nsIWinAppHelper extends nsISupports {
 }
 
 interface nsIXPCComponents_Interfaces {
-  nsIInstalledApplication: nsJSIID<nsIInstalledApplication>;
-  nsIAboutThirdParty: nsJSIID<nsIAboutThirdParty>;
-  nsIAboutWindowsMessages: nsJSIID<nsIAboutWindowsMessages>;
   nsIWindowsAlertNotification: nsJSIID<nsIWindowsAlertNotification, typeof nsIWindowsAlertNotification_ImagePlacement>;
   nsIWindowsAlertsService: nsJSIID<nsIWindowsAlertsService>;
-  nsIWinTaskSchedulerService: nsJSIID<nsIWinTaskSchedulerService>;
   nsIJumpListBuilder: nsJSIID<nsIJumpListBuilder>;
   nsITaskbarOverlayIconController: nsJSIID<nsITaskbarOverlayIconController>;
   nsITaskbarPreview: nsJSIID<nsITaskbarPreview>;
@@ -272,7 +218,6 @@ interface nsIXPCComponents_Interfaces {
   nsITaskbarWindowPreview: nsJSIID<nsITaskbarWindowPreview>;
   nsIWinTaskbar: nsJSIID<nsIWinTaskbar>;
   nsIWindowsUIUtils: nsJSIID<nsIWindowsUIUtils>;
-  nsIWindowsPackageManager: nsJSIID<nsIWindowsPackageManager>;
   nsIWindowsRegKey: nsJSIID<nsIWindowsRegKey>;
   nsIWinAppHelper: nsJSIID<nsIWinAppHelper>;
 }

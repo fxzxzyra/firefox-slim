@@ -233,14 +233,6 @@ interface GleanImpl {
     openProtectionspopupCfr: GleanEventWithExtras<{ message?: string, value?: string }>;
   }
 
-  gleanAttribution: {
-    ext: GleanObject;
-  }
-
-  gleanDistribution: {
-    ext: GleanObject;
-  }
-
   browserBackup: {
     archiveDisabledReason: GleanString;
     archiveEnabled: GleanBoolean;
@@ -378,7 +370,6 @@ interface GleanImpl {
 
   browser: {
     aiControlChanged: GleanEventWithExtras<{ feature?: string, selection?: string }>;
-    attributionErrors: Record<"decode_error"|"empty_error"|"null_error"|"quarantine_error"|"read_error"|"write_error", GleanCounter>;
     defaultAtLaunch: GleanBoolean;
     globalAiControlToggled: GleanEventWithExtras<{ blocked?: string|boolean }>;
   }
@@ -412,7 +403,6 @@ interface GleanImpl {
   osEnvironment: {
     invokedToHandle: Record<string, GleanCounter>;
     launchedToHandle: Record<string, GleanCounter>;
-    allowedAppSources: GleanString;
     isAdminWithoutUac: GleanBoolean;
   }
 
@@ -5245,6 +5235,39 @@ interface GleanImpl {
     reports: GleanObject;
   }
 
+  backgroundTasksRmdirBase: {
+    elapsedMs: GleanQuantity;
+    metricBase: GleanEventNoExtras;
+    removalCount: GleanQuantity;
+    retryCount: GleanQuantity;
+    succeeded: GleanBoolean;
+    suffixEverFailed: GleanBoolean;
+    suffixRemovalCount: GleanQuantity;
+    wasFirst: GleanBoolean;
+  }
+
+  backgroundTasksRmdirHttpCache: {
+    elapsedMs: GleanQuantity;
+    metricBase: GleanEventNoExtras;
+    removalCount: GleanQuantity;
+    retryCount: GleanQuantity;
+    succeeded: GleanBoolean;
+    suffixEverFailed: GleanBoolean;
+    suffixRemovalCount: GleanQuantity;
+    wasFirst: GleanBoolean;
+  }
+
+  backgroundTasksRmdirQuota: {
+    elapsedMs: GleanQuantity;
+    metricBase: GleanEventNoExtras;
+    removalCount: GleanQuantity;
+    retryCount: GleanQuantity;
+    succeeded: GleanBoolean;
+    suffixEverFailed: GleanBoolean;
+    suffixRemovalCount: GleanQuantity;
+    wasFirst: GleanBoolean;
+  }
+
   captchaDetection: {
     arkoselabsOc: GleanCounter;
     arkoselabsOcPbm: GleanCounter;
@@ -5566,7 +5589,6 @@ interface GleanImpl {
     addonsInfo: GleanObject;
     allowedNotificationOrigins: GleanQuantity;
     archBits: GleanQuantity;
-    attributionData: GleanObject;
     browserSettings: GleanObject;
     buildId: GleanQuantity;
     currentDate: GleanString;
@@ -5596,7 +5618,7 @@ interface GleanImpl {
   }
 
   nimbusTargetingEnvironment: {
-    attrEvalErrors: Record<"activeExperiments"|"activeRollouts"|"activeWebPushSubscriptionCount"|"addonsInfo"|"allowedNotificationOrigins"|"archBits"|"attributionData"|"browserSettings"|"buildId"|"currentDate"|"distributionId"|"enrollmentsMap"|"firefoxVersion"|"forgetButtonAreaType"|"hasActiveEnterprisePolicies"|"hasPinnedTabs"|"homePageSettings"|"isDefaultBrowser"|"isFirstStartup"|"locale"|"memoryMB"|"os"|"previousSessionEnd"|"primaryResolution"|"profileAgeCreated"|"profileGroupProfileCount"|"profileLastUse"|"region"|"totalBookmarksCount"|"userMonthlyActivity"|"userPrefersReducedMotion"|"version", GleanCounter>;
+    attrEvalErrors: Record<"activeExperiments"|"activeRollouts"|"activeWebPushSubscriptionCount"|"addonsInfo"|"allowedNotificationOrigins"|"archBits"|"browserSettings"|"buildId"|"currentDate"|"distributionId"|"enrollmentsMap"|"firefoxVersion"|"forgetButtonAreaType"|"hasActiveEnterprisePolicies"|"hasPinnedTabs"|"homePageSettings"|"isDefaultBrowser"|"isFirstStartup"|"locale"|"memoryMB"|"os"|"previousSessionEnd"|"primaryResolution"|"profileAgeCreated"|"profileGroupProfileCount"|"profileLastUse"|"region"|"totalBookmarksCount"|"userMonthlyActivity"|"userPrefersReducedMotion"|"version", GleanCounter>;
     prefTypeErrors: Record<"browser.profiles.created"|"browser.startup.page"|"browser.tabs.splitview.hasUsed"|"browser.toolbars.bookmarks.visibility"|"browser.urlbar.lastUrlbarSearchSeconds"|"browser.urlbar.showSearchSuggestionsFirst"|"media.videocontrols.picture-in-picture.enabled"|"media.videocontrols.picture-in-picture.video-toggle.enabled"|"media.videocontrols.picture-in-picture.video-toggle.has-used"|"nimbus.qa.pref-1"|"nimbus.qa.pref-2"|"security.sandbox.content.level", GleanCounter>;
     prefValues: GleanObject;
     targetingContextValue: GleanText;
@@ -5604,7 +5626,12 @@ interface GleanImpl {
   }
 
   normandy: {
+    enrollFailedNimbusExperiment: GleanEventWithExtras<{ addonId?: string, branch?: string, conflictingSlug?: string, detail?: string, enrollmentId?: string, prefBranch?: string, preference?: string, reason?: string, value?: string }>;
+    enrollNimbusExperiment: GleanEventWithExtras<{ addonId?: string, addonVersion?: string, branch?: string, experimentType?: string, value?: string }>;
     exposeNimbusExperiment: GleanEventWithExtras<{ branchSlug?: string, featureId?: string, value?: string }>;
+    unenrollFailedNimbusExperiment: GleanEventWithExtras<{ caller?: string, changedPref?: string, enrollmentId?: string, originalReason?: string, reason?: string, value?: string }>;
+    unenrollNimbusExperiment: GleanEventWithExtras<{ addonId?: string, addonVersion?: string, branch?: string, changedPref?: string, conflictingSlug?: string, didResetValue?: string, enrollmentId?: string, prefName?: string, prefType?: string, reason?: string, value?: string }>;
+    validationFailedNimbusExperiment: GleanEventWithExtras<{ branch?: string, l10n_ids?: string, locale?: string, reason?: string, value?: string }>;
   }
 
   pictureinpicture: {
@@ -6297,6 +6324,10 @@ interface GleanImpl {
     firstPaintTwo: GleanQuantity;
   }
 
+  gleanDistribution: {
+    ext: GleanObject;
+  }
+
   legacyTelemetry: {
     clientId: GleanUuid;
     profileGroupId: GleanUuid;
@@ -6497,6 +6528,10 @@ interface GleanImpl {
     nimbusStoreInitTime: GleanQuantity;
     normandyInitTime: GleanQuantity;
     statusCode: GleanQuantity;
+  }
+
+  geckoview: {
+    documentSiteOrigins: GleanCustomDistribution;
   }
 
   jsonfile: {
@@ -6735,6 +6770,7 @@ interface GleanPingsImpl {
   slowSql: GleanPingWithReason<"startup">;
   bounceTrackingProtection: GleanPingNoReason;
   hangReport: GleanPingNoReason;
+  backgroundTasks: GleanPingNoReason;
   captchaDetection: GleanPingNoReason;
   geckoTrace: GleanPingWithReason<"buffer_full"|"idle"|"shutdown">;
   dauReporting: GleanPingWithReason<"active"|"dirty_startup"|"inactive">;

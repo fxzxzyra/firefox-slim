@@ -124,9 +124,6 @@ with Files("SubDialog.sys.mjs"):
 with Files("UpdateUtils.sys.mjs"):
     BUG_COMPONENT = ("Toolkit", "Application Update")
 
-with Files("WindowsRegistry.sys.mjs"):
-    BUG_COMPONENT = ("Toolkit", "General")
-
 XPCSHELL_TESTS_MANIFESTS += ["tests/xpcshell/xpcshell.toml"]
 BROWSER_CHROME_MANIFESTS += ["tests/browser/browser.toml"]
 MOCHITEST_CHROME_MANIFESTS += ["tests/chrome/chrome.toml"]
@@ -192,7 +189,6 @@ EXTRA_JS_MODULES += [
     "NewTabUtils.sys.mjs",
     "NLP.sys.mjs",
     "ObjectUtils.sys.mjs",
-    "OsEnvironment.sys.mjs",
     "PermissionsUtils.sys.mjs",
     "PopupNotifications.sys.mjs",
     "Preferences.sys.mjs",

@@ -3,50 +3,29 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 export var BrowserTelemetryUtils = {
-  recordSiteOriginTelemetry(aWindows, aIsGeckoView) {
+  recordSiteOriginTelemetry(aWindows) {
     Services.tm.idleDispatchToMainThread(() => {
-      this._recordSiteOriginTelemetry(aWindows, aIsGeckoView);
+      this._recordSiteOriginTelemetry(aWindows);
     });
   },
 
-  computeSiteOriginCount(aWindows, aIsGeckoView) {
-    // Geckoview and Desktop work differently. On desktop, aBrowser objects
-    // holds an array of tabs which we can use to get the <browser> objects.
-    // In Geckoview, it is apps' responsibility to keep track of the tabs, so
-    // there isn't an easy way for us to get the tabs.
-    let tabs = [];
-    if (aIsGeckoView) {
-      // To get all active windows; Each tab has its own window
-      tabs = aWindows;
-    } else {
-      for (const win of aWindows) {
-        // Windows that are still opening don't have a gBrowser yet.
-        if (win.gBrowser) {
-          tabs = tabs.concat(win.gBrowser.tabs);
+  computeSiteOriginCount(aWindows) {
+    const topLevelBCs = [];
+    for (const win of aWindows) {
+      // Windows that are still opening don't have a gBrowser yet.
+      if (win.gBrowser) {
+        for (const tab of win.gBrowser.tabs) {
+          const browser = tab.linkedBrowser;
+          if (browser.browsingContext) {
+            topLevelBCs.push(browser.browsingContext);
+          }
         }
       }
     }
-
-    let topLevelBCs = [];
-
-    for (const tab of tabs) {
-      let browser;
-      if (aIsGeckoView) {
-        browser = tab.browser;
-      } else {
-        browser = tab.linkedBrowser;
-      }
-
-      if (browser.browsingContext) {
-        // This is the top level browsingContext
-        topLevelBCs.push(browser.browsingContext);
-      }
-    }
-
     return CanonicalBrowsingContext.countSiteOrigins(topLevelBCs);
   },
 
-  _recordSiteOriginTelemetry(aWindows, aIsGeckoView) {
+  _recordSiteOriginTelemetry(aWindows) {
     let currentTime = Date.now();
 
     // default is 5 minutes
@@ -57,7 +36,7 @@ export var BrowserTelemetryUtils = {
       );
     }
 
-    let originCount = this.computeSiteOriginCount(aWindows, aIsGeckoView);
+    let originCount = this.computeSiteOriginCount(aWindows);
 
     // Discard the first load because most of the time the first load only has 1
     // tab and 1 window open, so it is useless to report it.

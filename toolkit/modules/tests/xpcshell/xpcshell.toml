@@ -13,12 +13,6 @@ support-files = [
   "regions/world-buffered.geojson",
 ]
 
-["test_AllowedAppSources.js"]
-run-if = [
-  "os == 'win'", # Test of a Windows-specific feature
-]
-tags = "os_integration"
-
 ["test_BinarySearch.js"]
 
 ["test_BrowserUtils.js"]

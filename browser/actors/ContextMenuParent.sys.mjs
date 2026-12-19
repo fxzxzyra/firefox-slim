@@ -53,12 +53,6 @@ export class ContextMenuParent extends JSWindowActorParent {
     });
   }
 
-  getImageText(targetIdentifier) {
-    return this.sendQuery("ContextMenu:GetImageText", {
-      targetIdentifier,
-    });
-  }
-
   toggleRevealPassword(targetIdentifier) {
     this.sendAsyncMessage("ContextMenu:ToggleRevealPassword", {
       targetIdentifier,

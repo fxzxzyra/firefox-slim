@@ -52,13 +52,6 @@ const badgeL10nCache = new Map();
 
 XPCOMUtils.defineLazyPreferenceGetter(
   lazy,
-  "TEXT_RECOGNITION_ENABLED",
-  "dom.text-recognition.enabled",
-  false
-);
-
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
   "STRIP_ON_SHARE_ENABLED",
   "privacy.query_stripping.strip_on_share.enabled",
   false
@@ -693,14 +686,6 @@ export class nsContextMenu {
 
     // Copy image location depends on whether we're on an image.
     this.showItem("context-copyimage", this.onImage || showBGImage);
-
-    // Performing text recognition only works on images, and if the feature is enabled.
-    this.showItem(
-      "context-imagetext",
-      this.onImage &&
-        Services.appinfo.isTextRecognitionSupported &&
-        lazy.TEXT_RECOGNITION_ENABLED
-    );
 
     // Send media URL (but not for canvas, since it's a big data: URL)
     this.showItem("context-sendimage", this.onImage || showBGImage);
@@ -2293,23 +2278,6 @@ export class nsContextMenu {
     lazy.clipboard.copyString(
       this.originalMediaURL,
       this.actor.manager.browsingContext.currentWindowGlobal
-    );
-  }
-
-  getImageText() {
-    let dialogBox = this.window.gBrowser.getTabDialogBox(this.browser);
-    const imageTextResult = this.actor.getImageText(this.targetIdentifier);
-    let timerId = Glean.textRecognition.apiPerformance.start();
-    const { dialog } = dialogBox.open(
-      "chrome://browser/content/textrecognition/textrecognition.html",
-      {
-        features: "resizable=no",
-        modalType: Services.prompt.MODAL_TYPE_CONTENT,
-      },
-      imageTextResult,
-      () => dialog.resizeVertically(),
-      this.window.openLinkIn,
-      timerId
     );
   }
 

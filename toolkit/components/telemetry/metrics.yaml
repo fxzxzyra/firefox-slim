@@ -1297,3 +1297,50 @@ startup.io:
     labels:
       - sessionRestore
       - windowVisible
+
+glean.distribution:
+  ext:
+    type: object
+    lifetime: user
+    description: >
+      Extended distribution information.
+
+      Mapped to client_info.distribution.ext in datasets.
+
+      * `distributionVersion`: pref `distribution.version`, `null` on failure
+
+      * `partnerId`: pref `mozilla.partner.id`, `null` on failure
+
+      * `distributor`:  pref `app.distributor`, `null` on failure
+
+      * `distributorChannel`: pref `app.distributor.channel`, `null` on failure
+
+      * `partnerNames`: list from prefs `app.partner.<name>=<name>`
+    bugs:
+      - https://bugzilla.mozilla.org/1955429
+    data_reviews:
+      - https://bugzilla.mozilla.org/1955429
+    notification_emails:
+      - desktop-integrations@mozilla.com
+    send_in_pings:
+      - metrics
+      - baseline
+      - events
+    expires: never
+    structure:
+      type: object
+      properties:
+        distributionVersion:
+          type: string
+        partnerId:
+          type: string
+        distributor:
+          type: string
+        distributorChannel:
+          type: string
+        partnerNames:
+          type: array
+          items:
+            type: string
+    no_lint:
+      - BASELINE_PING

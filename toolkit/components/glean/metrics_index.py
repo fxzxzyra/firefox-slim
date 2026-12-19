@@ -101,7 +101,6 @@ gecko_metrics = [
 # Order is lexicographical, enforced by t/c/glean/tests/pytest/test_yaml_indices.py
 firefox_desktop_metrics = [
     "browser/actors/metrics.yaml",
-    "browser/components/attribution/metrics.yaml",
     "browser/components/backup/metrics.yaml",
     "browser/components/contextualidentity/metrics.yaml",
     "browser/components/controlcenter/metrics.yaml",
@@ -140,6 +139,13 @@ firefox_desktop_metrics = [
     "widget/gtk/metrics.yaml",
 ]
 
+# Metrics that are sent by Firefox Desktop background tasks.
+background_tasks_metrics = [
+    "browser/components/metrics.yaml",
+    "toolkit/components/backgroundtasks/metrics.yaml",
+    "toolkit/components/crashes/metrics.yaml",
+]
+
 # Test metrics
 # Order is lexicographical, enforced by t/c/glean/tests/pytest/test_yaml_indices.py
 test_metrics = [
@@ -153,6 +159,7 @@ metrics_yamls = sorted(
     set(
         gecko_metrics
         + firefox_desktop_metrics
+        + background_tasks_metrics
         + test_metrics
     )
 )
@@ -188,6 +195,12 @@ firefox_desktop_pings = [
     "toolkit/profile/pings.yaml",
 ]
 
+# Pings that are sent by Firefox Desktop background tasks.
+background_tasks_pings = [
+    "toolkit/components/backgroundtasks/pings.yaml",
+    "toolkit/components/nimbus/pings.yaml",
+]
+
 # Test pings
 # Order is lexicographical, enforced by t/c/glean/tests/pytest/test_yaml_indices.py
 test_pings = [
@@ -199,6 +212,7 @@ test_pings = [
 # Use the app id conjugation passed to initializeFOG (dotted.case).
 pings_by_app_or_lib_id = {
     "firefox.desktop": gecko_pings + firefox_desktop_pings + test_pings,
+    "firefox.desktop.background.tasks": gecko_pings + background_tasks_pings,
     # Not an _actual_ app ID in use,
     # but needed to differentiate ping registration in geckoview builds
     "gecko": gecko_pings + test_pings,
@@ -210,6 +224,7 @@ pings_yamls = sorted(
     set(
         gecko_pings
         + firefox_desktop_pings
+        + background_tasks_pings
         + test_pings
     )
 )

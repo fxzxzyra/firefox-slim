@@ -94,10 +94,6 @@ class nsImageLoadingContent : public nsIImageLoadingContent {
    */
   void NotifyOwnerDocumentActivityChanged();
 
-  // Trigger text recognition for the current image request.
-  already_AddRefed<mozilla::dom::Promise> RecognizeCurrentImageText(
-      mozilla::ErrorResult&);
-
  protected:
   enum ImageLoadType {
     // Most normal image loads

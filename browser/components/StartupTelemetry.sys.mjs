@@ -6,9 +6,7 @@ import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 
 let lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
-
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
-  OsEnvironment: "resource://gre/modules/OsEnvironment.sys.mjs",
   PlacesDBUtils: "resource://gre/modules/PlacesDBUtils.sys.mjs",
 
   TelemetryReportingPolicy:
@@ -88,10 +86,7 @@ export let StartupTelemetry = {
    * details.
    */
   bestEffortIdleStartup() {
-    let tasks = [
-      () => this.primaryPasswordEnabled(),
-      () => lazy.OsEnvironment.reportAllowedAppSources(),
-    ];
+    let tasks = [() => this.primaryPasswordEnabled()];
 
     this._runIdleTasks(tasks, "startupTelemetryLateIdleTask");
   },
@@ -114,10 +109,6 @@ export let StartupTelemetry = {
     await lazy.TelemetryReportingPolicy.ensureUserIsNotified();
 
     Services.fog.initializeFOG();
-
-    // A ping we schedule ourselves because it depends on the FxA state, but
-    // must enable early so it catches probes recorded early. Bug 2049938.
-    GleanPings.fxAccountsClientInfo.setEnabled(true);
 
     // Register Glean to listen for experiment updates releated to the
     // "gleanInternalSdk" feature defined in the t/c/nimbus/FeatureManifest.yaml

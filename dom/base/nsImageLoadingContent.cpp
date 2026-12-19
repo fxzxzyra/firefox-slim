@@ -33,17 +33,12 @@
 #include "mozilla/dom/ElementInlines.h"
 #include "mozilla/dom/FetchPriority.h"
 #include "mozilla/dom/HTMLImageElement.h"
-#include "mozilla/dom/ImageTextBinding.h"
 #include "mozilla/dom/LargestContentfulPaint.h"
-#include "mozilla/dom/PContent.h"  // For TextRecognitionResult
 #include "mozilla/dom/PageLoadEventUtils.h"
 #include "mozilla/dom/ReferrerInfo.h"
 #include "mozilla/dom/ResponsiveImageSelector.h"
 #include "mozilla/dom/ScriptSettings.h"
-#include "mozilla/intl/Locale.h"
-#include "mozilla/intl/LocaleService.h"
 #include "mozilla/net/ChannelClassifierUtils.h"
-#include "mozilla/widget/TextRecognition.h"
 #include "nsContentPolicyUtils.h"
 #include "nsContentUtils.h"
 #include "nsError.h"
@@ -1357,115 +1352,6 @@ nsresult nsImageLoadingContent::LoadImage(nsIURI* aNewURI, bool aForce,
   }
 
   return NS_OK;
-}
-
-already_AddRefed<Promise> nsImageLoadingContent::RecognizeCurrentImageText(
-    ErrorResult& aRv) {
-  using widget::TextRecognition;
-
-  if (!mImageLoadData || !mImageLoadData->mCurrentRequest) {
-    aRv.ThrowInvalidStateError("No current request");
-    return nullptr;
-  }
-  nsCOMPtr<imgIContainer> image;
-  mImageLoadData->mCurrentRequest->GetImage(getter_AddRefs(image));
-  if (!image) {
-    aRv.ThrowInvalidStateError("No image");
-    return nullptr;
-  }
-
-  // XXX Probably should use this->GetRelevantGlobal()
-  RefPtr<Promise> domPromise =
-      Promise::Create(GetOurOwnerDoc()->GetScopeObject(), aRv);
-  if (aRv.Failed()) {
-    return nullptr;
-  }
-
-  // The list of ISO 639-1 language tags to pass to the text recognition API.
-  AutoTArray<nsCString, 4> languages;
-  {
-    // The document's locale should be the top language to use. Parse the BCP 47
-    // locale and extract the ISO 639-1 language tag. e.g. "en-US" -> "en".
-    nsAutoCString elementLanguage;
-    nsAtom* imgLanguage = AsContent()->GetLang();
-    intl::Locale locale;
-    if (imgLanguage) {
-      imgLanguage->ToUTF8String(elementLanguage);
-      auto result = intl::LocaleParser::TryParse(elementLanguage, locale);
-      if (result.isOk()) {
-        languages.AppendElement(locale.Language().Span());
-      }
-    }
-  }
-
-  {
-    // The app locales should also be included after the document's locales.
-    // Extract the language tag like above.
-    nsTArray<nsCString> appLocales;
-    intl::LocaleService::GetInstance()->GetAppLocalesAsBCP47(appLocales);
-
-    for (const auto& localeString : appLocales) {
-      intl::Locale locale;
-      auto result = intl::LocaleParser::TryParse(localeString, locale);
-      if (result.isErr()) {
-        NS_WARNING("Could not parse an app locale string, ignoring it.");
-        continue;
-      }
-      languages.AppendElement(locale.Language().Span());
-    }
-  }
-
-  TextRecognition::FindText(*image, languages)
-      ->Then(
-          GetCurrentSerialEventTarget(), __func__,
-          [weak = RefPtr{do_GetWeakReference(this)},
-           request = RefPtr{mImageLoadData->mCurrentRequest}, domPromise](
-              TextRecognition::NativePromise::ResolveOrRejectValue&& aValue) {
-            if (aValue.IsReject()) {
-              domPromise->MaybeRejectWithNotSupportedError(
-                  aValue.RejectValue());
-              return;
-            }
-            RefPtr<nsIImageLoadingContent> iilc = do_QueryReferent(weak.get());
-            if (!iilc) {
-              domPromise->MaybeRejectWithInvalidStateError(
-                  "Element was dead when we got the results");
-              return;
-            }
-            auto* ilc = static_cast<nsImageLoadingContent*>(iilc.get());
-            if (ilc->RequireImageLoadData().mCurrentRequest != request) {
-              domPromise->MaybeRejectWithInvalidStateError(
-                  "Request not current");
-              return;
-            }
-            auto& textRecognitionResult = aValue.ResolveValue();
-            Element* el = ilc->AsContent()->AsElement();
-
-            nsTArray<ImageText> imageTexts(
-                textRecognitionResult.quads().Length());
-            // XXX shouldn't this be GetRelevantGlobal? But it's privileged code
-            // so seems probably fine.
-            nsIGlobalObject* global = el->GetDocumentGlobal();
-
-            for (const auto& quad : textRecognitionResult.quads()) {
-              NotNull<ImageText*> imageText = imageTexts.AppendElement();
-
-              // Note: These points are not actually CSSPixels, but a
-              // DOMQuad is a conveniently similar structure that can store
-              // these values.
-              CSSPoint points[4];
-              points[0] = CSSPoint(quad.points()[0].x, quad.points()[0].y);
-              points[1] = CSSPoint(quad.points()[1].x, quad.points()[1].y);
-              points[2] = CSSPoint(quad.points()[2].x, quad.points()[2].y);
-              points[3] = CSSPoint(quad.points()[3].x, quad.points()[3].y);
-
-              imageText->mQuad = new DOMQuad(global, points);
-              imageText->mConfidence = quad.confidence();
-              imageText->mString = quad.string();
-            }
-            domPromise->MaybeResolve(std::move(imageTexts));
-          });
-  return domPromise.forget();
 }
 
 CSSIntSize nsImageLoadingContent::NaturalSize(

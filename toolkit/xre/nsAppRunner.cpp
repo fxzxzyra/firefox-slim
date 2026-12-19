@@ -41,7 +41,6 @@
 #include "mozilla/gfx/gfxVars.h"
 #include "mozilla/glean/ToolkitXreMetrics.h"
 #include "mozilla/glean/GleanPings.h"
-#include "mozilla/widget/TextRecognition.h"
 #include "mozJSModuleLoader.h"
 
 #include "nsAppRunner.h"
@@ -1041,12 +1040,6 @@ nsXULAppInfo::GetIs64Bit(bool* aResult) {
 #else
   *aResult = false;
 #endif
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsXULAppInfo::GetIsTextRecognitionSupported(bool* aResult) {
-  *aResult = widget::TextRecognition::IsSupported();
   return NS_OK;
 }
 

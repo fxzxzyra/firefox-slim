@@ -61,9 +61,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   AppProvidedConfigEngine:
     "moz-src:///toolkit/components/search/ConfigSearchEngine.sys.mjs",
 
-  AttributionCode:
-    "moz-src:///browser/components/attribution/AttributionCode.sys.mjs",
-
   BackupService: "moz-src:///browser/components/backup/BackupService.sys.mjs",
 
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
@@ -80,7 +77,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   ProfileAge: "resource://gre/modules/ProfileAge.sys.mjs",
   PushService: PUSH_SERVICE_SYS_MJS,
   Region: "resource://gre/modules/Region.sys.mjs",
-  ReinstallCheck: "moz-src:///browser/components/ReinstallCheck.sys.mjs",
   ResetProfile: "resource://gre/modules/ResetProfile.sys.mjs",
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
   // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
@@ -421,44 +417,6 @@ function parseAboutPageURL(url) {
   return ret;
 }
 
-/**
- * Get the number of records in autofill storage, e.g. credit cards/addresses.
- *
- * @param  {object} [data]
- * @param  {string} [data.collectionName]
- *         The name used to specify which collection to retrieve records.
- * @param  {string} [data.searchString]
- *         The typed string for filtering out the matched records.
- * @param  {string} [data.info]
- *         The input autocomplete property's information.
- * @returns {Promise<number>} The number of matched records.
- * @see FormAutofillParent._getRecords
- */
-
-// Attribution data can be encoded multiple times so we need this function to
-// get a cleartext value.
-function decodeAttributionValue(value) {
-  if (!value) {
-    return null;
-  }
-
-  let decodedValue = value;
-
-  while (decodedValue.includes("%")) {
-    try {
-      const result = decodeURIComponent(decodedValue);
-      if (result === decodedValue) {
-        break;
-      }
-      decodedValue = result;
-    } catch (e) {
-      break;
-    }
-  }
-
-  return decodedValue;
-}
-
 const TargetingGetters = {
   get locale() {
     return Services.locale.appLocaleAsBCP47;
@@ -474,10 +432,6 @@ const TargetingGetters = {
     return {
       update: settings.update,
     };
-  },
-  get attributionData() {
-    // Attribution is determined at startup - so we can use the cached attribution at this point
-    return lazy.AttributionCode.getCachedAttributionData();
   },
   get currentDate() {
     return new Date();
@@ -510,9 +464,6 @@ const TargetingGetters = {
   },
   get canResetProfile() {
     return lazy.ResetProfile.resetSupported();
-  },
-  get isFirefoxReinstalled() {
-    return lazy.ReinstallCheck.wasReinstalled;
   },
 
   get xpinstallEnabled() {
@@ -827,33 +778,6 @@ const TargetingGetters = {
    */
   get hasMigratedHistory() {
     return lazy.hasMigratedHistory;
-  },
-
-  /**
-   * Whether the user installed Firefox via the RTAMO flow.
-   *
-   * @return {boolean} `true` when RTAMO has been used to download Firefox,
-   * `false` otherwise.
-   */
-  get isRTAMO() {
-    const { attributionData } = this;
-
-    return (
-      attributionData?.source === "addons.mozilla.org" &&
-      !!decodeAttributionValue(attributionData?.content)?.startsWith("rta:")
-    );
-  },
-
-  /**
-   * Whether the user installed via the device migration flow.
-   *
-   * @return {boolean} `true` when the link to download the browser was part
-   * of guidance for device migration. `false` otherwise.
-   */
-  get isDeviceMigration() {
-    const { attributionData } = this;
-
-    return attributionData?.campaign === "migration";
   },
 
   /**

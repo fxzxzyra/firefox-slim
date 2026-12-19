@@ -130,7 +130,7 @@ export const ATTRIBUTE_TRANSFORMS = Object.freeze({
   }),
   allowedNotificationOrigins: typeAssertions.quantity,
   archBits: typeAssertions.quantity,
-  attributionData: pick("medium", "source", "ua"),
+
   browserSettings: pickWith({
     update: pick("channel"),
   }),
@@ -206,7 +206,6 @@ export const PREFS = Object.freeze({
   "nimbus.qa.pref-1": PREF_STRING,
   "nimbus.qa.pref-2": PREF_STRING,
   "security.sandbox.content.level": PREF_INT,
-
 });
 
 /**

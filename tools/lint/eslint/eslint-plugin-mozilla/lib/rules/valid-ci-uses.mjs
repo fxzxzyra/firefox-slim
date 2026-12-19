@@ -13,8 +13,6 @@ import helpers from "../helpers.mjs";
 // These interfaces are all platform specific, so may be not present
 // on all platforms.
 const platformSpecificInterfaces = new Map([
-  ["nsIAboutThirdParty", "windows"],
-  ["nsIAboutWindowsMessages", "windows"],
   ["nsIJumpListBuilder", "windows"],
   ["nsITaskbarWindowPreview", "windows"],
   ["nsIWindowsAlertsService", "windows"],
@@ -22,9 +20,7 @@ const platformSpecificInterfaces = new Map([
   ["nsIWinAppHelper", "windows"],
   ["nsIWinBackgroundTaskRegistrar", "windows"],
   ["nsIWinTaskbar", "windows"],
-  ["nsIWinTaskSchedulerService", "windows"],
   ["nsIWindowsRegKey", "windows"],
-  ["nsIWindowsPackageManager", "windows"],
   ["nsIWindowsShellService", "windows"],
   ["nsIWindowsTestDebug", "windows"],
   ["nsIWindowsUIUtils", "windows"],
@@ -34,7 +30,6 @@ const platformSpecificInterfaces = new Map([
   ["nsICocoaAppShellTestUtils", "darwin"],
   ["nsILocalFileMac", "darwin"],
   ["nsIAccessibleMacEvent", "darwin"],
-  ["nsIMacAttributionService", "darwin"],
   ["nsIMacShellService", "darwin"],
   ["nsIMacDockSupport", "darwin"],
   ["nsIMacFinderProgress", "darwin"],

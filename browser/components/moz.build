@@ -24,7 +24,6 @@ with Files("controlcenter/**"):
 DIRS += [
     "about",
     "asrouter",
-    "attribution",
     "backup",
     "contextualidentity",
     "controlcenter",
@@ -91,7 +90,6 @@ MOZ_SRC_FILES += [
 ]
 
 MOZ_SRC_FILES += [
-    "ReinstallCheck.sys.mjs",
 ]
 
 if CONFIG["MOZ_DEBUG"] or CONFIG["MOZ_DEV_EDITION"] or CONFIG["NIGHTLY_BUILD"]:

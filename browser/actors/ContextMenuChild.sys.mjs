@@ -147,17 +147,6 @@ export class ContextMenuChild extends JSWindowActorChild {
         break;
       }
 
-      case "ContextMenu:GetImageText": {
-        let img = lazy.ContentDOMReference.resolve(
-          message.data.targetIdentifier
-        );
-        const { direction } = this.contentWindow.getComputedStyle(img);
-
-        return img.recognizeCurrentImageText().then(results => {
-          return { results, direction };
-        });
-      }
-
       case "ContextMenu:ToggleRevealPassword": {
         let target = lazy.ContentDOMReference.resolve(
           message.data.targetIdentifier

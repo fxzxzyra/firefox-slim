@@ -45,19 +45,6 @@ Structure:
       "pref.name.url": "<user-set>" // For some privacy-sensitive prefs
         // only the fact that the value has been changed is recorded
     },
-    attribution: { // optional, only present if the installation has attribution data
-      // all of these values are optional.
-      source: <string>, // referring partner domain, when install happens via a known partner
-      medium: <string>, // category of the source, such as "organic" for a search engine
-      campaign: <string>, // identifier of the particular campaign that led to the download of the product
-      content: <string>, // identifier to indicate the particular link within a campaign
-      variation: <string>, // name/id of the variation cohort used in the enrolled funnel experiment
-      experiment: <string>, // name/id of the enrolled funnel experiment
-      ua: <string>, // identifier derived from the user agent downloading the installer, e.g., chrome, Google Chrome 123
-      dltoken: <string>, // Unique token created at Firefox download time. ex: c18f86a3-f228-4d98-91bb-f90135c0aa9c
-      msstoresignedin: <boolean>, // optional, only present if the installation was done through the Microsoft Store, and was able to retrieve the "campaign ID" it was first installed with. this value is "true" if the user was signed into the Microsoft Store when they first installed, and false otherwise
-      dlsource: <string>, // identifier that indicate where installations of Firefox originate
-    },
   },
   profile: {
     creationDate: <integer>, // integer days since UNIX epoch, e.g. 16446
@@ -265,14 +252,6 @@ The following is a partial list of [collected preferences](https://searchfox.org
 - `intl.ime.use_composition_events_for_insert_text`: Whether a set of composition events is fired when user inserts text without keyboard events nor composing state of a composition (only on Linux and macOS).
 - `xpinstall.signatures.required`: Whether XPI files cryptographic signatures are being verified and enforced.
 - `xpinstall.signatures.weakSignaturesTemporarilyAllowed`: Whether new XPI files only signed with weak signature algorithms are still allowed to be installed
-
-### attribution
-
-This object contains the attribution data for the product installation.
-
-Attribution data is used to link installations of Firefox with the source that the user arrived at the Firefox download page from. It would indicate, for instance, when a user executed a web search for Firefox and arrived at the download page from there, directly navigated to the site, clicked on a link from a particular social media campaign, etc.
-
-The attribution data is included in some versions of the default Firefox installer for Windows (the "stub" installer) and stored as part of the installation. All platforms other than Windows and also Windows installations that did not use the stub installer do not have this data and will not include the `attribution` object.
 
 ## profile
 

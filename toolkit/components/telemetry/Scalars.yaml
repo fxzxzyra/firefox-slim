@@ -1196,22 +1196,6 @@ browser.ui.interaction:
     record_in_processes:
       - 'main'
 
-  textrecognition_error:
-    bug_numbers:
-      - 1783261
-    description: >
-      Recorded when text recognition in images fails for some unknown reason.
-    notification_emails:
-      - gtatum@mozilla.com
-      - nordzilla@mozilla.com
-    expires: never
-    kind: uint
-    release_channel_collection: opt-out
-    products:
-      - 'firefox'
-    record_in_processes:
-      - 'main'
-
 datasanitization:
   privacy_sanitize_sanitizeOnShutdown:
     bug_numbers:
@@ -1580,27 +1564,6 @@ os.environment:
     release_channel_collection: opt-out
     products:
       - 'firefox'
-    record_in_processes:
-      - main
-
-  allowed_app_sources:
-    bug_numbers:
-      - 1659157
-    description: >
-      Indicates what sources the OS is currently configured to allow apps to be
-      installed from. Possible values are "Anywhere", "Recommendations",
-      "PreferStore", "StoreOnly", "NoSuchFeature", or "Error". "Recommendations"
-      allows installs from anywhere, but recommends a comparable app from the
-      store, if available. "NoSuchFeature" will be reported on versions of
-      Windows that do not have an app source setting.
-    expires: never
-    kind: string
-    notification_emails:
-      - rtestard@mozilla.com
-    release_channel_collection: opt-out
-    products:
-      - 'firefox'
-      - 'thunderbird'
     record_in_processes:
       - main
 

@@ -145,10 +145,6 @@ pref("dom.keyboardevent.keypress.hack.use_legacy_keycode_and_charcode", "*.colla
 // Pref for end-users and policy to add additional values.
 pref("dom.keyboardevent.keypress.hack.use_legacy_keycode_and_charcode.addl", "");
 
-// Text recognition is a platform dependent feature, so even if this preference is
-// enabled here, the feature may not be visible in all browsers.
-pref("dom.text-recognition.enabled", true);
-
 // Blocklist of domains of web apps which we should not dispatch `input` event
 // immediately before `compositionend`.
 pref("editor.texteditor.inputevent.hack.no_dispatch_before_compositionend", "");

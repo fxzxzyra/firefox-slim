@@ -87,7 +87,7 @@ module.exports = [
       "browser/components/sidebar/sidebar-tab-row.css",
       "browser/components/sidebar/sidebar.css",
       "browser/components/tabunloader/content/aboutUnloads.css",
-      "browser/components/textrecognition/textrecognition.css",
+
       "browser/components/webrtc/content/webrtc-preview/webrtc-preview.css",
       "browser/extensions/formautofill/content/formautofill.css",
       "browser/extensions/formautofill/content/manageDialog.css",

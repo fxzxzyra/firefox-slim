@@ -19,14 +19,10 @@ import {
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  AttributionCode:
-    "moz-src:///browser/components/attribution/AttributionCode.sys.mjs",
   ProfileAge: "resource://gre/modules/ProfileAge.sys.mjs",
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
 });
 
-// The maximum length of a string value in the settings.attribution object.
-const MAX_ATTRIBUTION_STRING_LENGTH = 100;
 // The maximum lengths for the experiment id and branch in the experiments section.
 const MAX_EXPERIMENT_ID_LENGTH = 100;
 const MAX_EXPERIMENT_BRANCH_LENGTH = 100;
@@ -563,9 +559,6 @@ function EnvironmentCache() {
 
   this._currentEnvironment.profile = {};
   p.push(this._updateProfile());
-  if (AppConstants.MOZ_BUILD_APP == "browser") {
-    p.push(this._loadAttributionAsync());
-  }
 
   p.push(this._loadIntlData());
 
@@ -1154,6 +1147,11 @@ EnvironmentCache.prototype = {
    * Update the cached settings data.
    */
   async _updateSettings() {
+    let channel = null;
+    try {
+      channel = Utils.getUpdateChannel();
+    } catch (e) {}
+
     // We need to wait for browser-delayed-startup-finished to ensure that the locales
     // have settled, once that's happened we can get the intl data directly.
     if (Policy._intlLoaded) {
@@ -1162,12 +1160,11 @@ EnvironmentCache.prototype = {
 
     this._currentEnvironment.settings = {
       locale: getBrowserLocale(),
-
+      update: { channel },
       userPrefs: this._getPrefData(),
     };
     this._recordSandboxMetrics();
 
-    this._updateAttribution();
     await this._updateDefaultBrowser();
     this._updateSearchEngine();
 
@@ -1255,72 +1252,6 @@ EnvironmentCache.prototype = {
       Glean.profiles.source.set(source);
     }
   },
-
-  /**
-   * Load the attribution data object and updates the environment.
-   *
-   * @returns Promise<> resolved when the I/O is complete.
-   */
-  async _loadAttributionAsync() {
-    try {
-      await lazy.AttributionCode.getAttrDataAsync();
-    } catch (e) {
-      // The AttributionCode.sys.mjs module might not be always available
-      // (e.g. tests). Gracefully handle this.
-      return;
-    }
-    this._updateAttribution();
-  },
-
-  /**
-   * Update the environment with the cached attribution data.
-   */
-  _updateAttribution() {
-    let data = null;
-    try {
-      data = lazy.AttributionCode.getCachedAttributionData();
-    } catch (e) {
-      // The AttributionCode.sys.mjs module might not be always available
-      // (e.g. tests). Gracefully handle this.
-    }
-
-    if (!data || !Object.keys(data).length) {
-      return;
-    }
-
-    let attributionData = {};
-    for (let key in data) {
-      attributionData[key] =
-        // At least one of these may be boolean, and limitStringToLength
-        // returns null for non-string inputs.
-        typeof data[key] === "string"
-          ? limitStringToLength(data[key], MAX_ATTRIBUTION_STRING_LENGTH)
-          : data[key];
-    }
-    this._currentEnvironment.settings.attribution = attributionData;
-    let extAttribution = {
-      experiment: attributionData.experiment,
-      variation: attributionData.variation,
-      ua: attributionData.ua,
-      dltoken: attributionData.dltoken,
-      msstoresignedin: attributionData.msstoresignedin,
-      msclkid: attributionData.msclkid,
-      dlsource: attributionData.dlsource,
-    };
-    Services.fog.updateAttribution(
-      attributionData.source,
-      attributionData.medium,
-      attributionData.campaign,
-      attributionData.term,
-      attributionData.content
-    );
-    Glean.gleanAttribution.ext.set(extAttribution);
-  },
-
-  /**
-   * Load the per-installation update settings, cache them, and add them to the
-   * environment.
-   */
 
   /**
    * Update the environment with the cached values for per-installation update
@@ -1462,38 +1393,6 @@ EnvironmentCache.prototype = {
     Glean.systemOs.distroVersion.set(this._osData.distroVersion);
 
     return this._osData;
-  },
-
-  _hddData: null,
-  /**
-   * Get the HDD information.
-   *
-   * @return Object containing the HDD data.
-   */
-  _getHDDData() {
-    if (this._hddData) {
-      return this._hddData;
-    }
-    let nullData = { model: null, revision: null, type: null };
-    return { profile: nullData, binary: nullData, system: nullData };
-  },
-
-  /**
-   * Record registered security product information.
-   */
-  _recordSecurityAppData() {
-    const keys = [
-      ["registeredAntiVirus", "antivirus"],
-      ["registeredAntiSpyware", "antispyware"],
-      ["registeredFirewall", "firewall"],
-    ];
-
-    for (let [inKey, outKey] of keys) {
-      let prop = getSysinfoProperty(inKey, null);
-      if (prop) {
-        Glean.windowsSecurity[outKey].set(prop.split(";"));
-      }
-    }
   },
 
   /**

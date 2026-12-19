@@ -19,7 +19,6 @@ components/taskbartabs/docs/index
 extensions/formautofill/docs/index
 extensions/newtab/docs/index
 components/aboutwelcome/docs/index
-components/attribution/docs/index
 components/migration/docs/index
 components/miniwindow/docs/index
 components/pagedata/docs/index

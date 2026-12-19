@@ -85,15 +85,6 @@ add_setup(async function setup() {
   gHttpServer.registerDirectory("/data/", do_get_cwd());
   registerCleanupFunction(() => gHttpServer.stop(() => {}));
 
-  // Create the attribution data file, so that settings.attribution will exist.
-  // The attribution functionality only exists in Firefox.
-  if (AppConstants.MOZ_BUILD_APP == "browser") {
-    TelemetryEnvironmentTesting.spoofAttributionData();
-    registerCleanupFunction(async function () {
-      await TelemetryEnvironmentTesting.cleanupAttributionData;
-    });
-  }
-
   await TelemetryEnvironmentTesting.spoofProfileReset();
   await TelemetryEnvironment.delayedInit();
   await SearchTestUtils.setRemoteSettingsConfig(SEARCH_CONFIG);

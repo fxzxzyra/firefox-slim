@@ -147,9 +147,7 @@ document.addEventListener(
         case "context-sendvideo":
           gContextMenu.sendMedia();
           break;
-        case "context-imagetext":
-          gContextMenu.getImageText();
-          break;
+
         case "context-viewimageinfo":
           gContextMenu.viewImageInfo();
           break;

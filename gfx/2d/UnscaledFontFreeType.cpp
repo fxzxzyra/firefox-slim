@@ -5,7 +5,6 @@
 #include "UnscaledFontFreeType.h"
 
 #include "Logging.h"
-#include "NativeFontResourceFreeType.h"
 #include "ScaledFontFreeType.h"
 #include "StackArray.h"
 #include "mozilla/webrender/webrender_ffi.h"

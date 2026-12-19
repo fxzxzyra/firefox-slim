@@ -5389,9 +5389,6 @@
       "resource://gre/modules/ObliviousHTTP.sys.mjs": [
         "../../../netwerk/protocol/http/ObliviousHTTP.sys.mjs"
       ],
-      "resource://gre/modules/OsEnvironment.sys.mjs": [
-        "../../../toolkit/modules/OsEnvironment.sys.mjs"
-      ],
       "resource://gre/modules/PageThumbUtils.sys.mjs": [
         "../../../toolkit/components/thumbnails/PageThumbUtils.sys.mjs"
       ],
@@ -5610,9 +5607,6 @@
       ],
       "resource://gre/modules/WebRequestUpload.sys.mjs": [
         "../../../toolkit/components/extensions/webrequest/WebRequestUpload.sys.mjs"
-      ],
-      "resource://gre/modules/WindowsRegistry.sys.mjs": [
-        "../../../toolkit/modules/WindowsRegistry.sys.mjs"
       ],
       "resource://gre/modules/XPCOMUtils.sys.mjs": [
         "../../../js/xpconnect/loader/XPCOMUtils.sys.mjs"

@@ -879,6 +879,11 @@ run-if = [
 
 ["test_native_manifests.js"]
 subprocess = true
+# Exercise local manifest lookup and process shutdown.
+prefs = [
+  "widget.use-xdg-desktop-portal.native-messaging=0",
+  "widget.use-xdg-desktop-portal.native-messaging-proxy=0",
+]
 skip-if = [
   "os == 'android'",
 ]

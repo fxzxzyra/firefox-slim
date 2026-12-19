@@ -3,7 +3,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { EventEmitter } from "resource://gre/modules/EventEmitter.sys.mjs";
 import { ExtensionUtils } from "resource://gre/modules/ExtensionUtils.sys.mjs";
 
@@ -108,34 +107,15 @@ export class NativeApp extends EventEmitter {
           this._throwGenericError(application);
         }
 
-        let command = hostInfo.manifest.path;
-        if (AppConstants.platform == "win") {
-          // Normalize in case the extension used / instead of \.
-          command = command.replaceAll("/", "\\");
+        const command = hostInfo.manifest.path;
 
-          // Relative paths are only supported on Windows. On Linux and macOS,
-          // _tryPath in NativeManifests.sys.mjs enforces that the command path
-          // is absolute.
-          if (!PathUtils.isAbsolute(command)) {
-            // Note: hostInfo.path is an absolute path to the manifest.
-            const parentPath = PathUtils.parent(
-              hostInfo.path.replaceAll("/", "\\")
-            );
-            // PathUtils.joinRelative cannot be used because it throws for "..".
-            // but command is allowed to contain ".." to traverse the directory.
-            command = `${parentPath}\\${command}`;
-          }
-        }
-
-        let subprocessOpts = {
-          command: command,
+        return lazy.Subprocess.call({
+          command,
           arguments: [hostInfo.path, context.extension.id],
           workdir: PathUtils.parent(command),
           stderr: "pipe",
           disclaim: true,
-        };
-
-        return lazy.Subprocess.call(subprocessOpts);
+        });
       })
       .then(proc => {
         this.startupPromise = null;

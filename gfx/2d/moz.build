@@ -66,11 +66,11 @@ EXPORTS.mozilla.gfx += [
     "UnscaledFontFreeType.h",
 ]
 SOURCES += [
-    "NativeFontResourceFreeType.cpp",
+    "NativeFontResourceFontconfig.cpp",
     "UnscaledFontFreeType.cpp",
 ]
 SOURCE_HEADERS += [
-    "NativeFontResourceFreeType.h",
+    "NativeFontResourceFontconfig.h",
 ]
 
 SOURCES += [

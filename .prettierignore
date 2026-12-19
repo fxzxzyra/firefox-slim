@@ -209,7 +209,6 @@ browser/components/sessionstore/test/browser_scrollPositions_sample_frameset.htm
 browser/components/tabbrowser/test/browser/tabs/dummy_page.html
 browser/components/tabbrowser/test/browser/tabs/file_anchor_elements.html
 browser/components/tabbrowser/test/browser/tabs/tab_that_closes.html
-browser/components/textrecognition/textrecognition.html
 browser/components/urlbar/content/quicksuggestOnboarding.html
 browser/components/urlbar/tests/browser/dummy_page.html
 browser/components/urlbar/tests/browser/file_urlbar_edit_dos.html

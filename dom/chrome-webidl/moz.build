@@ -64,7 +64,6 @@ WEBIDL_FILES = [
     "FrameLoader.webidl",
     "Grid.webidl",
     "HeapSnapshot.webidl",
-    "ImageText.webidl",
     "InspectorUtils.webidl",
     "IOUtils.webidl",
     "IteratorResult.webidl",

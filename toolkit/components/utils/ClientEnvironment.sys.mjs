@@ -8,15 +8,12 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
-  AttributionCode:
-    "moz-src:///browser/components/attribution/AttributionCode.sys.mjs",
   Region: "resource://gre/modules/Region.sys.mjs",
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
   ShellService: "moz-src:///browser/components/shell/ShellService.sys.mjs",
   TelemetryArchive: "resource://gre/modules/TelemetryArchive.sys.mjs",
   TelemetryController: "resource://gre/modules/TelemetryController.sys.mjs",
   UpdateUtils: "resource://gre/modules/UpdateUtils.sys.mjs",
-  WindowsRegistry: "resource://gre/modules/WindowsRegistry.sys.mjs",
 });
 
 function getOsVersion() {
@@ -55,10 +52,7 @@ export class ClientEnvironmentBase {
   }
 
   static get formFactor() {
-    // TODO: distinguish Firefox running on "tablet"
-    return ["android", "ios"].includes(AppConstants.platform)
-      ? "phone"
-      : "desktop";
+    return "desktop";
   }
 
   static get telemetry() {
@@ -149,25 +143,6 @@ export class ClientEnvironmentBase {
     })();
   }
 
-  static get syncSetup() {
-    return Services.prefs.prefHasUserValue("services.sync.username");
-  }
-
-  static get syncDesktopDevices() {
-    return Services.prefs.getIntPref(
-      "services.sync.clients.devices.desktop",
-      0
-    );
-  }
-
-  static get syncMobileDevices() {
-    return Services.prefs.getIntPref("services.sync.clients.devices.mobile", 0);
-  }
-
-  static get syncTotalDevices() {
-    return this.syncDesktopDevices + this.syncMobileDevices;
-  }
-
   static get addons() {
     return (async () => {
       const addons = await lazy.AddonManager.getAllAddons();
@@ -210,99 +185,19 @@ export class ClientEnvironmentBase {
   }
 
   static get os() {
-    function coerceToNumber(version) {
-      if (!version) {
-        return null;
-      }
-      const parts = version.split(".");
-      return parseFloat(parts.slice(0, 2).join("."));
-    }
-
-    let osInfo = {
-      isWindows: AppConstants.platform == "win",
-      isMac: AppConstants.platform === "macosx",
-      isLinux: AppConstants.platform === "linux",
+    return {
+      isWindows: false,
+      isMac: false,
+      isLinux: true,
 
       get name() {
-        // Reuse value from `appinfo` to avoid confusion (eg. 'win' vs. 'WINNT', 'android' vs 'Android')
         return ClientEnvironmentBase.appinfo.OS;
       },
 
       get version() {
         return getOsVersion();
       },
-
-      get windowsVersion() {
-        if (!osInfo.isWindows) {
-          return null;
-        }
-        return coerceToNumber(getOsVersion());
-      },
-
-      /**
-       * Gets the windows build number by querying the OS directly. The initial
-       * version was copied from toolkit/components/telemetry/app/TelemetryEnvironment.sys.mjs
-       *
-       * @returns {number | null} The build number, or null on non-Windows platform or if there is an error.
-       */
-      get windowsBuildNumber() {
-        if (!osInfo.isWindows) {
-          return null;
-        }
-
-        let build = Number(Services.sysinfo.get("build"));
-        return Number.isInteger(build) ? build : null;
-      },
-
-      /**
-       * Gets the Windows Update Build Revision (UBR), the minor build number
-       * shown alongside the build number (eg. the `3693` in `19045.3693`). Only
-       * present on Windows 10 and later.
-       *
-       * @returns {number | null} The UBR, or null on non-Windows platforms,
-       *    older Windows versions, or if there is an error.
-       */
-      get windowsUBR() {
-        if (!osInfo.isWindows) {
-          return null;
-        }
-
-        const ubr = lazy.WindowsRegistry.readRegKey(
-          Ci.nsIWindowsRegKey.ROOT_KEY_LOCAL_MACHINE,
-          "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion",
-          "UBR",
-          Ci.nsIWindowsRegKey.WOW64_64
-        );
-        return Number.isInteger(ubr) ? ubr : null;
-      },
-
-      get macVersion() {
-        const darwinVersion = osInfo.darwinVersion;
-        // Versions of OSX with Darwin < 5 don't follow this pattern
-        if (darwinVersion >= 5) {
-          // OSX 10.1 used Darwin 5, OSX 10.2 used Darwin 6, and so on.
-          const intPart = Math.floor(darwinVersion);
-          return 10 + 0.1 * (intPart - 4);
-        }
-        return null;
-      },
-
-      get darwinVersion() {
-        if (!osInfo.isMac) {
-          return null;
-        }
-        return coerceToNumber(getOsVersion());
-      },
-
-      // Version information on linux is a lot harder and a lot less useful, so
-      // don't do anything about it here.
     };
-
-    return osInfo;
-  }
-
-  static get attribution() {
-    return lazy.AttributionCode.getAttrDataAsync();
   }
 
   static get appinfo() {

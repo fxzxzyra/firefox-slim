@@ -74,9 +74,6 @@ with Files("test/browser-scroll-to-text-fragment/**"):
 with Files("test/browser-siteIdentity/**"):
     BUG_COMPONENT = ("Firefox", "Site Identity")
 
-with Files("test/browser-startup/**"):
-    BUG_COMPONENT = ("Firefox", "General")
-
 with Files("test/browser-static/**"):
     BUG_COMPONENT = ("Firefox", "General")
 

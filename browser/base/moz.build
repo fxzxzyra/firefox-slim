@@ -57,7 +57,6 @@ BROWSER_CHROME_MANIFESTS += [
     "content/test/browser-sanitize/browser.toml",
     "content/test/browser-scroll-to-text-fragment/browser.toml",
     "content/test/browser-siteIdentity/browser.toml",
-    "content/test/browser-startup/browser.toml",
     "content/test/browser-static/browser.toml",
     "content/test/browser-tabcrashed/browser.toml",
     "content/test/browser-tabcrashed/browser_aboutRestartRequired.toml",

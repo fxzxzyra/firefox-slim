@@ -49,8 +49,6 @@ interface HTMLImageElement : HTMLElement {
   readonly attribute boolean complete;
            [NewObject]
            Promise<undefined> decode();
-           [NewObject, ChromeOnly]
-           Promise<sequence<ImageText>> recognizeCurrentImageText();
 };
 
 // http://www.whatwg.org/specs/web-apps/current-work/#other-elements,-attributes-and-apis

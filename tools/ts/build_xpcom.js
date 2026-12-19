@@ -39,8 +39,6 @@ export {};
 `;
 
 const PLATFORM_SPECIFIC = new Set([
-  "nsIAboutThirdParty.idl",
-  "nsIAboutWindowsMessages.idl",
   "nsIAccessibleMacInterface.idl",
   "nsIApplicationChooser.idl",
   "nsIGeolocationUIUtilsWin.idl",
@@ -71,9 +69,7 @@ const PLATFORM_SPECIFIC = new Set([
   "nsITouchBarUpdater.idl",
   "nsIWinAppHelper.idl",
   "nsIWinTaskbar.idl",
-  "nsIWinTaskSchedulerService.idl",
   "nsIWindowsAlertsService.idl",
-  "nsIWindowsPackageManager.idl",
   "nsIWindowsRegKey.idl",
   "nsIWindowsShellService.idl",
   "nsIWindowsUIUtils.idl",

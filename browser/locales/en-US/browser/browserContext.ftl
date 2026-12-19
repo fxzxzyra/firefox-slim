@@ -301,10 +301,6 @@ main-context-menu-image-email =
     .accesskey = g
 
 
-main-context-menu-image-copy-text =
-    .label = Copy Text From Image
-    .accesskey = x
-
 main-context-menu-image-info =
     .label = View Image Info
     .accesskey = f

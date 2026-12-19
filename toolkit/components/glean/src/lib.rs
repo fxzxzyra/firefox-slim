@@ -39,7 +39,7 @@ mod init;
 
 pub use init::fog_init;
 
-use glean::{AttributionMetrics, DistributionMetrics};
+use glean::DistributionMetrics;
 
 #[no_mangle]
 pub extern "C" fn fog_shutdown() {
@@ -362,55 +362,6 @@ pub extern "C" fn fog_clear_stored_submitted_pings() {
 }
 
 #[repr(C)]
-pub struct FogAttributionMetrics {
-    source: nsCString,
-    medium: nsCString,
-    campaign: nsCString,
-    term: nsCString,
-    content: nsCString,
-}
-
-impl FogAttributionMetrics {
-    fn take(&mut self, other: AttributionMetrics) {
-        if let Some(source) = other.source {
-            self.source = source.into();
-        }
-        if let Some(medium) = other.medium {
-            self.medium = medium.into();
-        }
-        if let Some(campaign) = other.campaign {
-            self.campaign = campaign.into();
-        }
-        if let Some(term) = other.term {
-            self.term = term.into();
-        }
-        if let Some(content) = other.content {
-            self.content = content.into();
-        }
-    }
-}
-
-impl From<&FogAttributionMetrics> for AttributionMetrics {
-    fn from(value: &FogAttributionMetrics) -> Self {
-        let to_opt_string = |s: &nsCString| {
-            if s.is_empty() {
-                None
-            } else {
-                Some(s.to_utf8().into_owned())
-            }
-        };
-
-        AttributionMetrics {
-            source: to_opt_string(&value.source),
-            medium: to_opt_string(&value.medium),
-            campaign: to_opt_string(&value.campaign),
-            term: to_opt_string(&value.term),
-            content: to_opt_string(&value.content),
-        }
-    }
-}
-
-#[repr(C)]
 pub struct FogDistributionMetrics {
     name: nsCString,
 }
@@ -432,21 +383,6 @@ impl From<&FogDistributionMetrics> for DistributionMetrics {
         };
         DistributionMetrics { name }
     }
-}
-
-#[no_mangle]
-pub extern "C" fn fog_clear_attribution() {
-    glean::clear_attribution();
-}
-
-#[no_mangle]
-pub extern "C" fn fog_update_attribution(attr: &FogAttributionMetrics) {
-    glean::update_attribution(attr.into());
-}
-
-#[no_mangle]
-pub extern "C" fn fog_test_get_attribution(value: &mut FogAttributionMetrics) {
-    value.take(glean::test_get_attribution());
 }
 
 #[no_mangle]

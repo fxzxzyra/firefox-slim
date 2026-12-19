@@ -23,7 +23,7 @@ add_task(async function test_tab_telemetry_while_window_opening() {
       BrowserUsageTelemetry._onTabsOpened();
       BrowserUsageTelemetry._doOnTabGroupChange();
       BrowserUsageTelemetry._doOnTabGroupExpandOrCollapse();
-      BrowserTelemetryUtils.computeSiteOriginCount(windows, false);
+      BrowserTelemetryUtils.computeSiteOriginCount(windows);
       Assert.ok(true, "Tab telemetry was collected");
     } catch (e) {
       Assert.ok(false, `Collecting tab telemetry threw: ${e}`);

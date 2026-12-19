@@ -217,28 +217,6 @@ jsonfile:
     extra_keys: *jsonfile_load_extra
     telemetry_mirror: Jsonfile_Load_Autofillprofiles
 
-os.environment:
-  allowed_app_sources:
-    type: string
-    description: >
-      Indicates what sources the OS is currently configured to allow apps
-      to be installed from. Possible values are "Anywhere",
-      "Recommendations", "PreferStore", "StoreOnly", "NoSuchFeature", or
-      "Error". "Recommendations" allows installs from anywhere, but
-      recommends a comparable app from the store, if available.
-      "NoSuchFeature" will be reported on versions of Windows that do not
-      have an app source setting.
-      This metric was generated to correspond to the Legacy Telemetry
-      scalar os.environment.allowed_app_sources.
-    bugs:
-      - https://bugzil.la/1659157
-    data_reviews:
-      - https://bugzil.la/1659157
-    notification_emails:
-      - rtestard@mozilla.com
-    expires: never
-    telemetry_mirror: OS_ENVIRONMENT_ALLOWED_APP_SOURCES
-
 popup_notification:
   stats:
     type: labeled_custom_distribution
@@ -293,4 +271,27 @@ popup_notification:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1584554
     notification_emails:
       - emz@mozilla.com
+    expires: never
+
+geckoview:
+  document_site_origins:
+    type: custom_distribution
+    description: >
+      When a document is loaded, report the number of [site origins](https://searchfox.org/
+      mozilla-central/rev/ 3300072e993ae05d50d5c63d815260367eaf9179/ caps/nsIPrincipal.idl#264)
+      of the entire browser if it has been at least 5 minutes since last time we collect this
+      data. (Migrated from the geckoview metric of the same name).
+    range_min: 0
+    range_max: 100
+    bucket_count: 50
+    histogram_type: exponential
+    unit: number of site_origin
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=1589700
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=1877576
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=1589700#c5
+    notification_emails:
+      - sefeng@mozilla.com
+      - perf-telemetry-alerts@mozilla.com
     expires: never

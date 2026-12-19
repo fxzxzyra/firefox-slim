@@ -17,7 +17,7 @@
 #include "PathSkia.h"
 #include "ScaledFontBase.h"
 
-#include "NativeFontResourceFreeType.h"
+#include "NativeFontResourceFontconfig.h"
 #include "ScaledFontFontconfig.h"
 #include "UnscaledFontFreeType.h"
 
