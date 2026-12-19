@@ -325,13 +325,7 @@ add_task(async function insertBeforeFirstItemInOverflow() {
   // Remove sidebar button if present
   CustomizableUI.removeWidgetFromArea("sidebar-button");
 
-  CustomizableUI.addWidgetToArea(
-    "fullscreen-button",
-    "nav-bar",
-    CustomizableUI.getWidgetIdsInArea("nav-bar").indexOf(
-      "fxa-toolbar-menu-button"
-    )
-  );
+  CustomizableUI.addWidgetToArea("fullscreen-button", "nav-bar");
   let fullscreenButton = document.getElementById("fullscreen-button");
   await waitForElementShown(fullscreenButton);
 

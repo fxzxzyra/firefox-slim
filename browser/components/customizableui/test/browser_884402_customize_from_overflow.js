@@ -18,16 +18,7 @@ registerCleanupFunction(function () {
 // show a context menu with options to move it.
 add_task(async function () {
   overflowPanel.setAttribute("animate", "false");
-  let fxaButton = document.getElementById("fxa-toolbar-menu-button");
-  if (BrowserTestUtils.isHidden(fxaButton)) {
-    // FxA button is likely hidden since the user is logged out.
-    let initialFxaStatus = document.documentElement.getAttribute("fxastatus");
-    document.documentElement.setAttribute("fxastatus", "signed_in");
-    registerCleanupFunction(() =>
-      document.documentElement.setAttribute("fxastatus", initialFxaStatus)
-    );
-    ok(BrowserTestUtils.isVisible(fxaButton), "FxA button is now visible");
-  }
+  let historyButton = document.getElementById("history-panelmenu");
 
   let navbar = document.getElementById(CustomizableUI.AREA_NAVBAR);
   ok(
@@ -48,13 +39,13 @@ add_task(async function () {
     "customizationPanelItemContextMenu"
   );
   let shownContextPromise = popupShown(contextMenu);
-  ok(fxaButton, "fxa-toolbar-menu-button was found");
+  ok(historyButton, "history-panelmenu was found");
   is(
-    fxaButton.getAttribute("overflowedItem"),
+    historyButton.getAttribute("overflowedItem"),
     "true",
-    "FxA button is overflowing"
+    "History button is overflowing"
   );
-  EventUtils.synthesizeMouseAtCenter(fxaButton, {
+  EventUtils.synthesizeMouseAtCenter(historyButton, {
     type: "contextmenu",
     button: 2,
   });
@@ -85,37 +76,35 @@ add_task(async function () {
   await hiddenContextPromise;
   await hiddenPromise;
 
-  let fxaButtonPlacement = CustomizableUI.getPlacementOfWidget(
-    "fxa-toolbar-menu-button"
-  );
-  ok(fxaButtonPlacement, "FxA button should still have a placement");
+  let historyButtonPlacement =
+    CustomizableUI.getPlacementOfWidget("history-panelmenu");
+  ok(historyButtonPlacement, "History button should still have a placement");
   is(
-    fxaButtonPlacement && fxaButtonPlacement.area,
+    historyButtonPlacement && historyButtonPlacement.area,
     CustomizableUI.AREA_FIXED_OVERFLOW_PANEL,
-    "FxA button should be pinned now"
+    "History button should be pinned now"
   );
   CustomizableUI.reset();
   ensureToolbarOverflow(window, false);
 
   // In some cases, it can take a tick for the navbar to overflow again. Wait for it:
   await TestUtils.waitForCondition(() =>
-    fxaButton.hasAttribute("overflowedItem")
+    historyButton.hasAttribute("overflowedItem")
   );
   ok(navbar.hasAttribute("overflowing"), "Should have an overflowing toolbar.");
 
-  fxaButtonPlacement = CustomizableUI.getPlacementOfWidget(
-    "fxa-toolbar-menu-button"
-  );
-  ok(fxaButtonPlacement, "FxA button should still have a placement");
+  historyButtonPlacement =
+    CustomizableUI.getPlacementOfWidget("history-panelmenu");
+  ok(historyButtonPlacement, "History button should still have a placement");
   is(
-    fxaButtonPlacement && fxaButtonPlacement.area,
+    historyButtonPlacement && historyButtonPlacement.area,
     "nav-bar",
-    "FxA button should be back in the navbar now"
+    "History button should be back in the navbar now"
   );
 
   is(
-    fxaButton.getAttribute("overflowedItem"),
+    historyButton.getAttribute("overflowedItem"),
     "true",
-    "FxA button should still be overflowed"
+    "History button should still be overflowed"
   );
 });
