@@ -124,8 +124,6 @@ class TestInitializeVerticalTabs(MarionetteTestCase):
                 "return CustomizableUI.getDefaultPlacementsForArea(CustomizableUI.AREA_NAVBAR)"
             ),
             "alltabs-button",
-            "smartwindow-group-tabs-button",
-            "ai-window-toggle",
         ]
         nav_bar_ids = [
             "spring" if wid.startswith("customizableui-special-spring") else wid
@@ -162,8 +160,6 @@ class TestInitializeVerticalTabs(MarionetteTestCase):
                 "new-tab-button",
                 "spring",
                 "alltabs-button",
-                "smartwindow-group-tabs-button",
-                "ai-window-toggle",
             ],
             msg="The tabstrip was populated with the expected defaults",
         )

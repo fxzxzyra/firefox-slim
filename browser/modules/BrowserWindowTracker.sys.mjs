@@ -19,7 +19,6 @@ XPCOMUtils.defineLazyServiceGetters(lazy, {
 });
 
 ChromeUtils.defineESModuleGetters(lazy, {
-
   HomePage: "resource:///modules/HomePage.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
 });
@@ -315,8 +314,6 @@ export const BrowserWindowTracker = {
    *   An existing browser window to open the new one from.
    * @param {boolean} [options.private]
    *   True to make the window a private browsing window.
-   * @param {boolean} [options.aiWindow]
-   *   True to make the window an AI browsing window.
    * @param {string} [options.features]
    *   Additional window features to give the new window.
    * @param {boolean} [options.all]
@@ -343,8 +340,6 @@ export const BrowserWindowTracker = {
       remote = undefined,
       fission = undefined,
     } = options;
-
-
 
     let windowFeatures = "chrome,dialog=no";
     if (all) {

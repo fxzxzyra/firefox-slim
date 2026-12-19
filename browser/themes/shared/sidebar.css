@@ -313,8 +313,7 @@
  * rounded, clip its snapshots to a corner that rounds or squares off as it
  * moves, with the border along that edge fading in or out, rather than snapping
  * once the transition ends. The image pair draws the border, so the snapshots
- * are pulled under it to hide their own. The opposite corner stays rounded
- * while the AI window sidebar is docked there. */
+ * are pulled under it to hide their own. */
 @keyframes sidebar-content-corner-start-round {
   from {
     border-start-start-radius: 0;
@@ -358,8 +357,7 @@
       margin-block-start: calc(-1 * var(--border-width));
     }
 
-    &:not([sidebar-positionend]),
-    &[sidebar-positionend]:active-view-transition-type(content-corner-opposite-round) {
+    &:not([sidebar-positionend]) {
       &::view-transition-image-pair(tabbrowser-tabbox) {
         border-inline-start: var(--border-width) solid var(--sidebar-content-separator-color);
         border-start-start-radius: var(--border-radius-medium);
@@ -371,8 +369,7 @@
       }
     }
 
-    &[sidebar-positionend],
-    &:not([sidebar-positionend]):active-view-transition-type(content-corner-opposite-round) {
+    &[sidebar-positionend] {
       &::view-transition-image-pair(tabbrowser-tabbox) {
         border-inline-end: var(--border-width) solid var(--sidebar-content-separator-color);
         border-start-end-radius: var(--border-radius-medium);

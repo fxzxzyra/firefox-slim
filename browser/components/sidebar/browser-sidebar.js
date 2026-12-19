@@ -121,7 +121,6 @@ var SidebarController = {
   _verticalNewTabListenerAdded: false,
   _localesObserverAdded: false,
   _mainResizeObserverAdded: false,
-  _aiWindowObserverAdded: false,
   _windowRestoredObserverAdded: false,
   _mainResizeObserver: null,
   _activeViewTransition: null,
@@ -359,10 +358,6 @@ var SidebarController = {
       Services.obs.addObserver(this, "tabstrip-orientation-change");
       this._tabstripOrientationObserverAdded = true;
     }
-    if (!this._aiWindowObserverAdded) {
-      Services.obs.addObserver(this, "ai-window-state-changed");
-      this._aiWindowObserverAdded = true;
-    }
     if (!this._windowRestoredObserverAdded) {
       Services.obs.addObserver(this, "sessionstore-single-window-restored");
       this._windowRestoredObserverAdded = true;
@@ -392,10 +387,8 @@ var SidebarController = {
     this._sidebarMainKeydownHandler = null;
     Services.obs.removeObserver(this, "intl:app-locales-changed");
     Services.obs.removeObserver(this, "tabstrip-orientation-change");
-    Services.obs.removeObserver(this, "ai-window-state-changed");
     Services.obs.removeObserver(this, "sessionstore-single-window-restored");
     delete this._tabstripOrientationObserverAdded;
-    delete this._aiWindowObserverAdded;
     delete this._windowRestoredObserverAdded;
 
     CustomizableUI.removeListener(this);
@@ -548,15 +541,6 @@ var SidebarController = {
       }
       case "tabstrip-orientation-change": {
         this.promiseInitialized.then(() => this.toggleTabstrip());
-        break;
-      }
-      case "ai-window-state-changed": {
-        if (subject == window) {
-          // Update menus and hide sidebars that depend on the type of window
-          for (const sidebar of this.sidebars.values()) {
-            sidebar._updateMenus?.();
-          }
-        }
         break;
       }
     }
@@ -1953,11 +1937,7 @@ var SidebarController = {
               ? "content-corner-round"
               : "content-corner-square"
           );
-          if (this._isOppositeContentCornerRounded()) {
-            transition.types.add("content-corner-opposite-round");
-          }
-          // The view transition pseudo-elements inherit from the root, while
-          // themes such as the Smart Window one set the separator color lower.
+          // View transition pseudo-elements inherit from the root.
           document.documentElement.style.setProperty(
             "--sidebar-content-separator-color",
             getComputedStyle(this.contentArea).getPropertyValue(
@@ -1987,8 +1967,7 @@ var SidebarController = {
   /**
    * Whether content-area.css rounds the corner of the content area that faces
    * the sidebar, which it does while the launcher or a panel is next to it.
-   * An open AI window sidebar also keeps the end corner rounded. Split view
-   * panels are always rounded.
+   * Split view panels are always rounded.
    *
    * @returns {boolean}
    */
@@ -1997,22 +1976,8 @@ var SidebarController = {
     return (
       contentArea.hasAttribute("sidebar-shown") ||
       contentArea.hasAttribute("sidebar-panel-open") ||
-      (contentArea.hasAttribute("sidebar-positionend") &&
-        contentArea.hasAttribute("ai-window-open")) ||
       !!gBrowser.selectedBrowser.closest(".split-view-panel")
     );
-  },
-
-  /**
-   * Whether content-area.css rounds the corner of the content area opposite
-   * the sidebar, which it does while the AI window sidebar is docked there.
-   *
-   * @returns {boolean}
-   */
-  _isOppositeContentCornerRounded() {
-    return document
-      .getElementById("tabbrowser-tabbox")
-      .hasAttribute("ai-window-open");
   },
 
   debouncedMouseEnter() {
