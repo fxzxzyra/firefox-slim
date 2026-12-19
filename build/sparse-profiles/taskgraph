@@ -58,12 +58,12 @@ path:services/app-services-tools/embedded-uniffi-bindgen
 path:services/app-services-tools/nimbus-fml
 path:Cargo.lock
 path:intl/icu_segmenter_data
-path:third_party/application-services/tools/embedded-uniffi-bindgen
-path:third_party/application-services/components/support/error
-path:third_party/application-services/components/support/error/macros
-path:third_party/application-services/components/support/nimbus-fml
-path:third_party/application-services/components/support/tracing
-path:third_party/application-services/components/viaduct
+path:services/application-services/tools/embedded-uniffi-bindgen
+path:services/application-services/components/support/error
+path:services/application-services/components/support/error/macros
+path:services/application-services/components/support/nimbus-fml
+path:services/application-services/components/support/tracing
+path:services/application-services/components/viaduct
 path:third_party/rust/autocfg
 path:third_party/rust/icu_collections
 path:third_party/rust/icu_normalizer
@@ -97,7 +97,7 @@ path:config/milestone.txt
 path:mobile/android/mach_commands.py
 path:gradle/
 path:mobile/android/config/
-path:third_party/application-services/.buildconfig-android.yml
+path:services/application-services/.buildconfig-android.yml
 glob:**/*.gradle
 glob:**/*.gradle.kts
 glob:**/gradle.properties
@@ -157,4 +157,4 @@ path:mobile/android/android-components/plugins/dependencies/src/main/java/Applic
 path:mobile/android/version.txt
 
 # for the in-tree app-services gradle dependencies toolchain task
-path:third_party/application-services/.buildconfig-android.yml
+path:services/application-services/.buildconfig-android.yml

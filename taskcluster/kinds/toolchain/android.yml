@@ -275,8 +275,8 @@ linux64-android-gradle-dependencies:
             # The enumeration passes live here.
             - 'mobile/android/mach_commands.py'
             - 'taskcluster/scripts/misc/android-gradle-dependencies/**'
-            - 'third_party/application-services/**/*.gradle'
-            - 'third_party/application-services/.buildconfig-android.yml'
+            - 'services/application-services/**/*.gradle'
+            - 'services/application-services/.buildconfig-android.yml'
             - 'toolkit/moz.configure'
             - 'widget/android/moz.build'
         toolchain-artifact: public/build/android-gradle-dependencies.tar.zst
@@ -323,8 +323,8 @@ linux64-android-gradle-dependencies-appservices:
             # The enumeration passes live here.
             - 'mobile/android/mach_commands.py'
             - 'taskcluster/scripts/misc/android-gradle-dependencies/**'
-            - 'third_party/application-services/**/*.gradle'
-            - 'third_party/application-services/.buildconfig-android.yml'
+            - 'services/application-services/**/*.gradle'
+            - 'services/application-services/.buildconfig-android.yml'
             - 'toolkit/moz.configure'
             - 'widget/android/moz.build'
         toolchain-artifact: public/build/android-gradle-dependencies.tar.zst

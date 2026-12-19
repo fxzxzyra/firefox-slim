@@ -1,3 +1,10 @@
+# Firefox Slim dependency ownership
+
+- Keep standalone foundational dependencies identical to the source supplied by Firefox upstream, including Mozilla's patches. Decide whether to retain or remove each complete library by tracing all retained consumers. Do not prune a retained library's internal features or platform code.
+- Remove browser features and their consumers in first-party code. Remove a complete dependency only after it has no retained consumers, and update dependency, build and packaging declarations together.
+- Directly maintained browser product implementations belong with their first-party owners, not under `third_party`. Mozilla authorship alone does not determine ownership: independently maintained foundational libraries remain dependencies.
+- Preserve upstream revision and license information when adopting product code into the first-party tree. Integrate reviewed upstream commits rather than replacing that code through bulk vendoring.
+
 # Global instructions
 Limit the amount of comments you put in the code to a strict minimum. You should almost never add comments, except sometimes on non-trivial code, function definitions if the arguments aren't self-explanatory, and class definitions and their members.
 

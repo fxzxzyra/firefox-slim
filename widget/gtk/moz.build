@@ -26,7 +26,9 @@ if CONFIG["COMPILE_ENVIRONMENT"]:
     DIRS += ["mozgtk"]
 
 if CONFIG["MOZ_WAYLAND"]:
-    DIRS += ["wayland", "mozwayland", "../../third_party/wayland-proxy"]
+    DIRS += ["wayland", "mozwayland"]
+    SOURCES += ["wayland-proxy.cpp"]
+    EXPORTS += ["wayland-proxy.h"]
 
 
 EXPORTS += [

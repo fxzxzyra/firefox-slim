@@ -14,24 +14,24 @@ members = [
   "security/manager/ssl/tests/unit/test_trust_anchors",
   "services/app-services-tools/nimbus-fml",
   "testing/geckodriver",
-  "third_party/application-services/tools/uniffi-bindgen-library-mode",
-  "third_party/application-services/components/fxcontainers",
-  "third_party/application-services/components/filter_adult",
-  "third_party/application-services/components/remote_settings",
-  "third_party/application-services/components/search",
-  "third_party/application-services/components/support/error",
-  "third_party/application-services/components/support/firefox-versioning",
-  "third_party/application-services/components/support/interrupt",
-  "third_party/application-services/components/support/nimbus-fml",
-  "third_party/application-services/components/support/rc_crypto",
-  "third_party/application-services/components/support/rc_crypto/nss",
-  "third_party/application-services/components/support/rc_crypto/nss/nss_build_common",
-  "third_party/application-services/components/support/rc_crypto/nss/nss_sys",
-  "third_party/application-services/components/support/sql",
-  "third_party/application-services/components/support/text-table",
-  "third_party/application-services/components/support/tracing",
-  "third_party/application-services/components/viaduct",
-  "third_party/application-services/components/webext-storage",
+  "services/application-services/tools/uniffi-bindgen-library-mode",
+  "services/application-services/components/fxcontainers",
+  "services/application-services/components/filter_adult",
+  "services/application-services/components/remote_settings",
+  "services/application-services/components/search",
+  "services/application-services/components/support/error",
+  "services/application-services/components/support/firefox-versioning",
+  "services/application-services/components/support/interrupt",
+  "services/application-services/components/support/nimbus-fml",
+  "services/application-services/components/support/rc_crypto",
+  "services/application-services/components/support/rc_crypto/nss",
+  "services/application-services/components/support/rc_crypto/nss/nss_build_common",
+  "services/application-services/components/support/rc_crypto/nss/nss_sys",
+  "services/application-services/components/support/sql",
+  "services/application-services/components/support/text-table",
+  "services/application-services/components/support/tracing",
+  "services/application-services/components/viaduct",
+  "services/application-services/components/webext-storage",
   "toolkit/components/uniffi-bindgen-gecko-js",
   "toolkit/crashreporter/client/app",
   "toolkit/crashreporter/crash_helper_server",
@@ -80,10 +80,10 @@ exclude = [
   # Excluded because it depends on `hyper` and having it as top-level member would make
   # `cargo vet` require it to be `safe-to-deploy`.  However, since we only use it as a dev-dependency, we want
   # it to be `safe-to-run`.
-  "third_party/application-services/components/support/viaduct-dev",
-  "third_party/application-services/components/support/nimbus-fml",
+  "services/application-services/components/support/viaduct-dev",
+  "services/application-services/components/support/nimbus-fml",
   # Excluded to avoid vendoring in `trybuild` and its subdependencies
-  "third_party/application-services/components/support/error/tests",
+  "services/application-services/components/support/error/tests",
 ]
 
 # Use the new dependency resolver to reduce some of the platform-specific dependencies.
@@ -322,15 +322,15 @@ simdutf8 = { git = "https://github.com/hsivonen/simdutf8", rev = "9c38ac5d3761eb
 allocator-api2 = { git = "https://github.com/glandium/allocator-api2", rev = "ad5f3d56a5a4519eff52af4ff85293431466ef5c" }
 
 # application-services overrides to make updating them all simpler.
-error-support = { path = "third_party/application-services/components/support/error" }
-filter_adult = { path = "third_party/application-services/components/filter_adult" }
-interrupt-support = { path = "third_party/application-services/components/support/interrupt" }
-search = { path = "third_party/application-services/components/search" }
-sql-support = { path = "third_party/application-services/components/support/sql" }
-tracing-support = { path = "third_party/application-services/components/support/tracing" }
-viaduct = { path = "third_party/application-services/components/viaduct" }
-webext-storage = { path = "third_party/application-services/components/webext-storage" }
-fxcontainers = { path = "third_party/application-services/components/fxcontainers" }
+error-support = { path = "services/application-services/components/support/error" }
+filter_adult = { path = "services/application-services/components/filter_adult" }
+interrupt-support = { path = "services/application-services/components/support/interrupt" }
+search = { path = "services/application-services/components/search" }
+sql-support = { path = "services/application-services/components/support/sql" }
+tracing-support = { path = "services/application-services/components/support/tracing" }
+viaduct = { path = "services/application-services/components/viaduct" }
+webext-storage = { path = "services/application-services/components/webext-storage" }
+fxcontainers = { path = "services/application-services/components/fxcontainers" }
 # temporary ohttp override enabling app-services build-related hacks while we wait for a new version.
 ohttp = { git = "https://github.com/martinthomson/ohttp", rev = "600931b5a1e947776cbaad931ed78f1e89005352" }
 

@@ -170,7 +170,6 @@ misc:
         symbol: vendor(misc)
     members:
         - ipc/chromium/src/third_party/libevent/moz.yaml
-        - third_party/application-services/moz.yaml
         - third_party/content_analysis_sdk/moz.yaml
         - third_party/cups/moz.yaml
         - third_party/fmt/moz.yaml
