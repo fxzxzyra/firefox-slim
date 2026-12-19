@@ -6,19 +6,12 @@ use std::fs::File;
 use std::io::Write;
 use std::sync::RwLock;
 
-#[cfg(target_os = "windows")]
-use std::os::windows::io::FromRawHandle;
-
-#[cfg(target_os = "windows")]
-use std::ffi::c_void;
-
-#[cfg(not(target_os = "windows"))]
 use std::os::unix::io::FromRawFd;
 
 use serde::Serialize;
 
 /// An implementation of log::Log that writes log messages in JSON format to a
-/// file descriptor/handle. The logging level is ignored in this implementation:
+/// file descriptor. The logging level is ignored in this implementation:
 /// it is up to the receiver of these log messages (on the language binding
 /// side) to filter the log messages based on their level.
 /// The JSON payload of each message in an object with the following keys:
@@ -36,20 +29,10 @@ struct FdLoggingRecord {
     target: String,
 }
 
-#[cfg(target_os = "windows")]
-unsafe fn get_file_from_fd(fd: u64) -> File {
-    File::from_raw_handle(fd as *mut c_void)
-}
-
-#[cfg(not(target_os = "windows"))]
-unsafe fn get_file_from_fd(fd: u64) -> File {
-    File::from_raw_fd(fd as i32)
-}
-
 impl FdLogger {
     pub unsafe fn new(fd: u64) -> Self {
         FdLogger {
-            file: RwLock::new(get_file_from_fd(fd)),
+            file: RwLock::new(File::from_raw_fd(fd as i32)),
         }
     }
 }

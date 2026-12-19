@@ -148,9 +148,6 @@ mozbuild = { path = "build/rust/mozbuild" }
 # Workspace hack
 mozilla-central-workspace-hack = { path = "build/workspace-hack" }
 
-# Dummy oslog replacement. It's only used by glean in code that is not actually used.
-oslog = { path = "build/rust/oslog" }
-
 # Override terminal_size with a dummy crate that returns a fixed 80x25 terminal size.
 terminal_size = { path = "build/rust/terminal_size" }
 
@@ -160,12 +157,6 @@ bitflags = { path = "build/rust/bitflags" }
 # Patch r-efi to an empty crate
 r-efi = { path = "build/rust/r-efi" }
 
-
-# Patch redox_syscall to an empty crate
-redox_syscall = { path = "build/rust/redox_syscall" }
-
-# Patch hermit-abi to an empty crate
-hermit-abi = { path = "build/rust/hermit-abi" }
 
 # mls-rs pulls these in unconditionally (or for non-Gecko targets), but their
 # code paths are gated on `cfg(not(feature = "std"))` or

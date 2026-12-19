@@ -23,14 +23,7 @@ type tv_nsec_t = i64;
 type tv_nsec_t = libc::c_long;
 
 fn errno() -> libc::c_int {
-    #[cfg(target_os = "linux")]
-    unsafe {
-        *libc::__errno_location()
-    }
-    #[cfg(target_os = "android")]
-    unsafe {
-        *libc::__errno()
-    }
+    unsafe { *libc::__errno_location() }
 }
 
 // Helper type for putting a thread to sleep until some other thread wakes it up

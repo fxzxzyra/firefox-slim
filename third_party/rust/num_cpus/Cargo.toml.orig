@@ -11,8 +11,6 @@ keywords = ["cpu", "cpus", "cores"]
 categories = ["hardware-support"]
 readme = "README.md"
 
-[target.'cfg(not(windows))'.dependencies]
-libc = "0.2.26"
 
-[target.'cfg(target_os = "hermit")'.dependencies]
-hermit-abi = "0.3.0"
+[dependencies]
+libc = "0.2.26"

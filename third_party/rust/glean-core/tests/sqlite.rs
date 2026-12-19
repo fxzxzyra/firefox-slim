@@ -163,8 +163,6 @@ fn higher_user_version_upgrade_does_not_crash() {
     assert!(load_error.is_none());
 }
 
-// Permissions only really work on Unix systems, definitely not on Windows
-#[cfg(unix)]
 mod unix {
     use super::*;
 

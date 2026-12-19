@@ -673,9 +673,9 @@ impl PingUploadManager {
 
                 if log_ping {
                     if let Some(body) = request.pretty_body() {
-                        chunked_log_info(&request.path, &body);
+                        log_ping_payload(&body);
                     } else {
-                        chunked_log_info(&request.path, "<invalid ping payload>");
+                        log_ping_payload("<invalid ping payload>");
                     }
                 }
 
@@ -857,69 +857,7 @@ impl PingUploadManager {
     }
 }
 
-/// Splits log message into chunks on Android.
-#[cfg(target_os = "android")]
-pub fn chunked_log_info(path: &str, payload: &str) {
-    // Since the logcat ring buffer size is configurable, but it's 'max payload' size is not,
-    // we must break apart long pings into chunks no larger than the max payload size of 4076b.
-    // We leave some head space for our prefix.
-    const MAX_LOG_PAYLOAD_SIZE_BYTES: usize = 4000;
-
-    // If the length of the ping will fit within one logcat payload, then we can
-    // short-circuit here and avoid some overhead, otherwise we must split up the
-    // message so that we don't truncate it.
-    if path.len() + payload.len() <= MAX_LOG_PAYLOAD_SIZE_BYTES {
-        log::info!("Glean ping to URL: {}\n{}", path, payload);
-        return;
-    }
-
-    // Otherwise we break it apart into chunks of smaller size,
-    // prefixing it with the path and a counter.
-    let mut start = 0;
-    let mut end = MAX_LOG_PAYLOAD_SIZE_BYTES;
-    let mut chunk_idx = 1;
-    // Might be off by 1 on edge cases, but do we really care?
-    let total_chunks = payload.len() / MAX_LOG_PAYLOAD_SIZE_BYTES + 1;
-
-    while end < payload.len() {
-        // Find char boundary from the end.
-        // It's UTF-8, so it is within 4 bytes from here.
-        for _ in 0..4 {
-            if payload.is_char_boundary(end) {
-                break;
-            }
-            end -= 1;
-        }
-
-        log::info!(
-            "Glean ping to URL: {} [Part {} of {}]\n{}",
-            path,
-            chunk_idx,
-            total_chunks,
-            &payload[start..end]
-        );
-
-        // Move on with the string
-        start = end;
-        end = end + MAX_LOG_PAYLOAD_SIZE_BYTES;
-        chunk_idx += 1;
-    }
-
-    // Print any suffix left
-    if start < payload.len() {
-        log::info!(
-            "Glean ping to URL: {} [Part {} of {}]\n{}",
-            path,
-            chunk_idx,
-            total_chunks,
-            &payload[start..]
-        );
-    }
-}
-
-/// Logs payload in one go (all other OS).
-#[cfg(not(target_os = "android"))]
-pub fn chunked_log_info(_path: &str, payload: &str) {
+fn log_ping_payload(payload: &str) {
     log::info!("{}", payload)
 }
 
