@@ -7,6 +7,7 @@
 #include "mozilla/Components.h"
 #include "nsHostResolver.h"
 #include "nsICancelable.h"
+#include "nsIDNSByTypeRecord.h"
 #include "nsIDNSRecord.h"
 #include "nsIDNSService.h"
 #include "nsNetCID.h"
