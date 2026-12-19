@@ -140,8 +140,6 @@ https_first_disabled = true
 
 ["browser_controller_onDrop_tagFolder.js"]
 
-["browser_copy_query_without_tree.js"]
-
 ["browser_cutting_bookmarks.js"]
 
 ["browser_default_bookmark_location.js"]

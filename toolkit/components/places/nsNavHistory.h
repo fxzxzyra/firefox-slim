@@ -27,8 +27,7 @@
 #define QUERYUPDATE_COMPLEX 2
 #define QUERYUPDATE_COMPLEX_WITH_BOOKMARKS 3
 #define QUERYUPDATE_HOST 4
-#define QUERYUPDATE_MOBILEPREF 5
-#define QUERYUPDATE_NONE 6
+#define QUERYUPDATE_NONE 5
 
 // Clamp title and URL to generously large, but not too large, length.
 // See bug 319004 for details.
@@ -38,10 +37,6 @@
 // Microsecond timeout for "recent" events such as typed and bookmark following.
 // If you typed it more than this time ago, it's not recent.
 #define RECENT_EVENT_THRESHOLD PRTime((int64_t)15 * 60 * PR_USEC_PER_SEC)
-
-// The preference we watch to know when the mobile bookmarks folder is filled by
-// sync.
-#define MOBILE_BOOKMARKS_PREF "browser.bookmarks.showMobileBookmarks"
 
 // The guid of the mobile bookmarks virtual query.
 #define MOBILE_BOOKMARKS_VIRTUAL_GUID "mobile_____v"

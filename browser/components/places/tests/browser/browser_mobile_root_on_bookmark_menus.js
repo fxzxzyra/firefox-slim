@@ -9,9 +9,6 @@ add_setup(async function () {
     url: "https://www.mozilla.org/",
     parentGuid: PlacesUtils.bookmarks.mobileGuid,
   });
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.bookmarks.showMobileBookmarks", true]],
-  });
   CustomizableUI.addWidgetToArea(
     "bookmarks-menu-button",
     CustomizableUI.AREA_NAVBAR,
@@ -50,6 +47,10 @@ add_task(async function test() {
       })
     );
     await shownPromise;
+    await BrowserTestUtils.waitForCondition(
+      () => !mobileMenuitem.hidden,
+      "Wait for the mobile bookmarks menu to reflect its contents"
+    );
 
     Assert.ok(!mobileMenuitem.hidden, "Check mobile root is not hidden.");
   }

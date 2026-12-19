@@ -16,14 +16,6 @@ XPCOMUtils.defineLazyPreferenceGetter(
   }
 );
 
-// Set by sync after syncing bookmarks successfully once.
-XPCOMUtils.defineLazyPreferenceGetter(
-  this,
-  "SHOW_MOBILE_BOOKMARKS",
-  "browser.bookmarks.showMobileBookmarks",
-  false
-);
-
 ChromeUtils.defineESModuleGetters(this, {
   FaviconUtils: "moz-src:///toolkit/modules/FaviconUtils.sys.mjs",
   PanelMultiView:
@@ -1453,8 +1445,9 @@ var BookmarkingUI = {
       return;
     }
 
-    document.getElementById("BMB_mobileBookmarks").hidden =
-      !SHOW_MOBILE_BOOKMARKS;
+    this.updateMobileBookmarksMenu(
+      document.getElementById("BMB_mobileBookmarks")
+    ).catch(console.error);
 
     this.updateLabel(
       "BMB_viewBookmarksSidebar",
@@ -1998,8 +1991,9 @@ var BookmarkingUI = {
       return;
     }
 
-    document.getElementById("menu_mobileBookmarks").hidden =
-      !SHOW_MOBILE_BOOKMARKS;
+    this.updateMobileBookmarksMenu(
+      document.getElementById("menu_mobileBookmarks")
+    ).catch(console.error);
   },
 
   showSubView(anchor) {
@@ -2226,6 +2220,13 @@ var BookmarkingUI = {
     // The view gets broken by being removed and reinserted. Uninit
     // here so popupshowing will generate a new one:
     this._uninitView();
+  },
+
+  async updateMobileBookmarksMenu(menuitem) {
+    let { childCount } = await PlacesUtils.bookmarks.fetch(
+      PlacesUtils.bookmarks.mobileGuid
+    );
+    menuitem.hidden = !childCount;
   },
 
   async maybeShowOtherBookmarksFolder() {

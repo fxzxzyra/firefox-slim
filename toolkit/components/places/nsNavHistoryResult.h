@@ -87,12 +87,10 @@ class nsNavHistoryResult final
   void AddBookmarkFolderObserver(nsNavHistoryFolderResultNode* aNode,
                                  const nsACString& aFolderGUID);
   void AddAllBookmarksObserver(nsNavHistoryQueryResultNode* aNode);
-  void AddMobilePrefsObserver(nsNavHistoryQueryResultNode* aNode);
   void RemoveHistoryObserver(nsNavHistoryQueryResultNode* aNode);
   void RemoveBookmarkFolderObserver(nsNavHistoryFolderResultNode* aNode,
                                     const nsACString& aFolderGUID);
   void RemoveAllBookmarksObserver(nsNavHistoryQueryResultNode* aNode);
-  void RemoveMobilePrefsObserver(nsNavHistoryQueryResultNode* aNode);
   void StopObserving();
   void EnsureIsObservingBookmarks();
 
@@ -125,12 +123,10 @@ class nsNavHistoryResult final
   // node observers
   bool mIsHistoryObserver;
   bool mIsBookmarksObserver;
-  bool mIsMobilePrefObserver;
 
   using QueryObserverList = nsTArray<RefPtr<nsNavHistoryQueryResultNode>>;
   QueryObserverList mHistoryObservers;
   QueryObserverList mAllBookmarksObservers;
-  QueryObserverList mMobilePrefObservers;
 
   using FolderObserverList = nsTArray<RefPtr<nsNavHistoryFolderResultNode>>;
   nsTHashMap<nsCStringHashKey, FolderObserverList*> mBookmarkFolderObservers;
@@ -170,11 +166,7 @@ class nsNavHistoryResult final
   // updates when handling multiple Page_removed events.
   bool IsBulkPageRemovedEvent(const PlacesEventSequence& aEvents);
 
-  void OnMobilePrefChanged();
-
   bool IsBatching() const { return mBatchInProgress > 0; };
-
-  static void OnMobilePrefChangedCallback(const char* prefName, void* self);
 
  protected:
   virtual ~nsNavHistoryResult();
@@ -313,8 +305,6 @@ class nsNavHistoryResultNode : public nsINavHistoryResultNode {
                               const nsACString& aTitle, PRTime aLastModified);
   nsresult OnItemUrlChanged(int64_t aItemId, const nsACString& aGUID,
                             const nsACString& aURL, PRTime aLastModified);
-
-  virtual nsresult OnMobilePrefChanged(bool newValue) { return NS_OK; };
 
   nsresult OnVisitsRemoved();
 
@@ -627,8 +617,6 @@ class nsNavHistoryQueryResultNode final
   NS_FORWARD_CONTAINERNODE_EXCEPT_HASCHILDREN
   NS_IMETHOD GetHasChildren(bool* aHasChildren) override;
   NS_DECL_NSINAVHISTORYQUERYRESULTNODE
-
-  virtual nsresult OnMobilePrefChanged(bool newValue) override;
 
   bool CanExpand();
   bool IsContainersQuery();

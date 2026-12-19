@@ -92,8 +92,6 @@ namespace {
  *  QUERYUPDATE_COMPLEX_WITH_BOOKMARKS:
  *    A complex query that additionally has dependence on bookmarks. All
  *    bookmark-dependent queries fall under this category.
- *  QUERYUPDATE_MOBILEPREF:
- *    A complex query but only updates when the mobile preference changes.
  *  QUERYUPDATE_NONE:
  *    A query that never updates, e.g. the left-pane root query.
  *
@@ -135,7 +133,7 @@ uint32_t getUpdateRequirements(const RefPtr<nsNavHistoryQuery>& aQuery,
 
   if (aOptions->ResultType() ==
       nsINavHistoryQueryOptions::RESULTS_AS_ROOTS_QUERY) {
-    return QUERYUPDATE_MOBILEPREF;
+    return QUERYUPDATE_COMPLEX_WITH_BOOKMARKS;
   }
 
   if (aOptions->ResultType() ==
@@ -1527,9 +1525,6 @@ nsNavHistoryQueryResultNode::~nsNavHistoryQueryResultNode() {
   if (mResult && mResult->mHistoryObservers.Contains(this)) {
     mResult->RemoveHistoryObserver(this);
   }
-  if (mResult && mResult->mMobilePrefObservers.Contains(this)) {
-    mResult->RemoveMobilePrefsObserver(this);
-  }
 }
 
 /**
@@ -1806,10 +1801,6 @@ nsresult nsNavHistoryQueryResultNode::FillChildren() {
     result->AddAllBookmarksObserver(this);
   }
 
-  if (mLiveUpdate == QUERYUPDATE_MOBILEPREF) {
-    result->AddMobilePrefsObserver(this);
-  }
-
   mContentsValid = true;
   return NS_OK;
 }
@@ -1833,7 +1824,6 @@ void nsNavHistoryQueryResultNode::ClearChildren(bool aUnregister) {
     if (result) {
       result->RemoveHistoryObserver(this);
       result->RemoveAllBookmarksObserver(this);
-      result->RemoveMobilePrefsObserver(this);
     }
   }
   mContentsValid = false;
@@ -1992,10 +1982,6 @@ nsresult nsNavHistoryQueryResultNode::OnVisit(
   NS_ENSURE_TRUE(history, NS_ERROR_OUT_OF_MEMORY);
 
   switch (mLiveUpdate) {
-    case QUERYUPDATE_MOBILEPREF: {
-      return NS_OK;
-    }
-
     case QUERYUPDATE_HOST: {
       // For these simple yet common cases we can check the host ourselves
       // before doing the overhead of creating a new result node.
@@ -2327,9 +2313,12 @@ nsresult nsNavHistoryQueryResultNode::OnItemAdded(
     int64_t aItemId, int64_t aParentId, int32_t aIndex, uint16_t aItemType,
     nsIURI* aURI, PRTime aDateAdded, const nsACString& aGUID,
     const nsACString& aParentGUID, uint16_t aSource) {
+  if (mOptions->ResultType() ==
+      nsINavHistoryQueryOptions::RESULTS_AS_ROOTS_QUERY) {
+    return Refresh();
+  }
   if (aItemType == nsINavBookmarksService::TYPE_BOOKMARK &&
-      mLiveUpdate != QUERYUPDATE_SIMPLE && mLiveUpdate != QUERYUPDATE_TIME &&
-      mLiveUpdate != QUERYUPDATE_MOBILEPREF) {
+      mLiveUpdate != QUERYUPDATE_SIMPLE && mLiveUpdate != QUERYUPDATE_TIME) {
     nsresult rv = Refresh();
     NS_ENSURE_SUCCESS(rv, rv);
   }
@@ -2340,13 +2329,16 @@ nsresult nsNavHistoryQueryResultNode::OnItemRemoved(
     int64_t aItemId, int64_t aParentFolder, int32_t aIndex, uint16_t aItemType,
     nsIURI* aURI, const nsACString& aGUID, const nsACString& aParentGUID,
     uint16_t aSource) {
+  if (mOptions->ResultType() ==
+      nsINavHistoryQueryOptions::RESULTS_AS_ROOTS_QUERY) {
+    return Refresh();
+  }
   if ((aItemType == nsINavBookmarksService::TYPE_BOOKMARK ||
        (aItemType == nsINavBookmarksService::TYPE_FOLDER &&
         mOptions->ResultType() ==
             nsINavHistoryQueryOptions::RESULTS_AS_TAGS_ROOT &&
         aParentGUID.EqualsLiteral(TAGS_ROOT_GUID))) &&
-      mLiveUpdate != QUERYUPDATE_SIMPLE && mLiveUpdate != QUERYUPDATE_TIME &&
-      mLiveUpdate != QUERYUPDATE_MOBILEPREF) {
+      mLiveUpdate != QUERYUPDATE_SIMPLE && mLiveUpdate != QUERYUPDATE_TIME) {
     nsresult rv = Refresh();
     NS_ENSURE_SUCCESS(rv, rv);
   }
@@ -2363,7 +2355,9 @@ nsresult nsNavHistoryQueryResultNode::OnItemMoved(
   //    queries which are not restricted to some folders, due to way
   //    sub-queries are updated (see Refresh)
   if (mLiveUpdate == QUERYUPDATE_COMPLEX_WITH_BOOKMARKS &&
-      aItemType != nsINavBookmarksService::TYPE_SEPARATOR &&
+      (aItemType != nsINavBookmarksService::TYPE_SEPARATOR ||
+       mOptions->ResultType() ==
+           nsINavHistoryQueryOptions::RESULTS_AS_ROOTS_QUERY) &&
       !aNewParentGUID.Equals(aOldParentGUID)) {
     return Refresh();
   }
@@ -3192,27 +3186,6 @@ nsresult nsNavHistoryFolderResultNode::OnItemAdded(
   return InsertSortedChild(node);
 }
 
-nsresult nsNavHistoryQueryResultNode::OnMobilePrefChanged(bool newValue) {
-  RESTART_AND_RETURN_IF_ASYNC_PENDING();
-
-  if (newValue) {
-    // If the folder is being added, simply refresh the query as that is
-    // simpler than re-inserting just the mobile folder.
-    return Refresh();
-  }
-
-  // We're removing the mobile folder, so find it.
-  int32_t existingIndex;
-  FindChildByGuid(nsLiteralCString(MOBILE_BOOKMARKS_VIRTUAL_GUID),
-                  &existingIndex);
-
-  if (existingIndex == -1) {
-    return NS_OK;
-  }
-
-  return RemoveChildAt(existingIndex);
-}
-
 nsresult nsNavHistoryFolderResultNode::OnItemRemoved(
     int64_t aItemId, int64_t aParentFolder, int32_t aIndex, uint16_t aItemType,
     nsIURI* aURI, const nsACString& aGUID, const nsACString& aParentGUID,
@@ -3563,7 +3536,6 @@ NS_IMPL_CYCLE_COLLECTION_UNLINK_BEGIN(nsNavHistoryResult)
 
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mRootNode)
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mObservers)
-  NS_IMPL_CYCLE_COLLECTION_UNLINK(mMobilePrefObservers)
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mAllBookmarksObservers)
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mHistoryObservers)
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mRefreshParticipants)
@@ -3582,7 +3554,6 @@ NS_IMPL_CYCLE_COLLECTION_TRAVERSE_BEGIN(nsNavHistoryResult)
       cb.NoteXPCOMChild(node);
     }
   }
-  NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mMobilePrefObservers)
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mAllBookmarksObservers)
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mHistoryObservers)
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mRefreshParticipants)
@@ -3608,7 +3579,6 @@ nsNavHistoryResult::nsNavHistoryResult(
       mNeedsToApplySortingMode(false),
       mIsHistoryObserver(false),
       mIsBookmarksObserver(false),
-      mIsMobilePrefObserver(false),
       mBookmarkFolderObservers(64),
       mSuppressNotifications(false),
       mIsHistoryDetailsObserver(false),
@@ -3647,11 +3617,6 @@ void nsNavHistoryResult::StopObserving() {
     events.AppendElement(PlacesEventType::Bookmark_title_changed);
     events.AppendElement(PlacesEventType::Bookmark_url_changed);
     mIsBookmarksObserver = false;
-  }
-  if (mIsMobilePrefObserver) {
-    Preferences::UnregisterCallback(OnMobilePrefChangedCallback,
-                                    MOBILE_BOOKMARKS_PREF, this);
-    mIsMobilePrefObserver = false;
   }
   if (mIsHistoryObserver) {
     mIsHistoryObserver = false;
@@ -3729,21 +3694,6 @@ void nsNavHistoryResult::AddAllBookmarksObserver(
   }
 }
 
-void nsNavHistoryResult::AddMobilePrefsObserver(
-    nsNavHistoryQueryResultNode* aNode) {
-  if (!mIsMobilePrefObserver) {
-    Preferences::RegisterCallback(OnMobilePrefChangedCallback,
-                                  MOBILE_BOOKMARKS_PREF, this);
-    mIsMobilePrefObserver = true;
-  }
-  // Don't add duplicate observers.  In some case we don't unregister when
-  // children are cleared (see ClearChildren) and the next FillChildren call
-  // will try to add the observer again.
-  if (mMobilePrefObservers.IndexOf(aNode) == QueryObserverList::NoIndex) {
-    mMobilePrefObservers.AppendElement(aNode);
-  }
-}
-
 void nsNavHistoryResult::AddBookmarkFolderObserver(
     nsNavHistoryFolderResultNode* aNode, const nsACString& aFolderGUID) {
   MOZ_ASSERT(!aFolderGUID.IsEmpty(), "aFolderGUID should not be empty");
@@ -3788,11 +3738,6 @@ void nsNavHistoryResult::RemoveHistoryObserver(
 void nsNavHistoryResult::RemoveAllBookmarksObserver(
     nsNavHistoryQueryResultNode* aNode) {
   mAllBookmarksObservers.RemoveElement(aNode);
-}
-
-void nsNavHistoryResult::RemoveMobilePrefsObserver(
-    nsNavHistoryQueryResultNode* aNode) {
-  mMobilePrefObservers.RemoveElement(aNode);
 }
 
 void nsNavHistoryResult::RemoveBookmarkFolderObserver(
@@ -4007,8 +3952,6 @@ void nsNavHistoryResult::requestRefresh(
   ENUMERATE_QUERY_OBSERVERS(_functionCall, mAllBookmarksObservers, IsQuery())
 #define ENUMERATE_HISTORY_OBSERVERS(_functionCall) \
   ENUMERATE_QUERY_OBSERVERS(_functionCall, mHistoryObservers, IsQuery())
-#define ENUMERATE_MOBILE_PREF_OBSERVERS(_functionCall) \
-  ENUMERATE_QUERY_OBSERVERS(_functionCall, mMobilePrefObservers, IsQuery())
 #define ENUMERATE_BOOKMARK_CHANGED_OBSERVERS(_folderGUID, _targetId,        \
                                              _functionCall)                 \
   PR_BEGIN_MACRO                                                            \
@@ -4481,17 +4424,4 @@ void nsNavHistoryResult::HandlePlacesEvent(const PlacesEventSequence& aEvents) {
       }
     }
   }
-}
-
-void nsNavHistoryResult::OnMobilePrefChanged() {
-  ENUMERATE_MOBILE_PREF_OBSERVERS(
-      OnMobilePrefChanged(Preferences::GetBool(MOBILE_BOOKMARKS_PREF, false)));
-}
-
-void nsNavHistoryResult::OnMobilePrefChangedCallback(const char* prefName,
-                                                     void* self) {
-  MOZ_ASSERT(!strcmp(prefName, MOBILE_BOOKMARKS_PREF),
-             "We only expected Mobile Bookmarks pref change.");
-
-  static_cast<nsNavHistoryResult*>(self)->OnMobilePrefChanged();
 }

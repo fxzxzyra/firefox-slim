@@ -1234,46 +1234,41 @@ nsresult PlacesSQLQueryBuilder::SelectAsRoots() {
   history->GetStringFromName("OtherBookmarksFolderTitle", unfiledTitle);
   mAddParams.InsertOrUpdate("OtherBookmarksFolderTitle"_ns, unfiledTitle);
 
-  nsAutoCString mobileString;
+  nsAutoCString mobileTitle;
+  history->GetStringFromName("MobileBookmarksFolderTitle", mobileTitle);
+  mAddParams.InsertOrUpdate("MobileBookmarksFolderTitle"_ns, mobileTitle);
 
-  if (Preferences::GetBool(MOBILE_BOOKMARKS_PREF, false)) {
-    nsAutoCString mobileTitle;
-    history->GetStringFromName("MobileBookmarksFolderTitle", mobileTitle);
-    mAddParams.InsertOrUpdate("MobileBookmarksFolderTitle"_ns, mobileTitle);
-
-    mobileString = nsLiteralCString(
-        ","
-        "(null, 'place:parent=" MOBILE_ROOT_GUID
-        "', :MobileBookmarksFolderTitle, null, null, null, "
-        "null, null, 0, 0, null, null, null, null, "
-        SQL_QUOTE(MOBILE_BOOKMARKS_VIRTUAL_GUID) ", null, "
-        "null, null, null, null, null, null, " SQL_QUOTE(MOBILE_ROOT_GUID) ", "
-        "(SELECT id FROM moz_bookmarks WHERE guid = " SQL_QUOTE(MOBILE_ROOT_GUID) "), "
-        ":MobileBookmarksFolderTitle)");
-  }
-
-  mQueryString =
-      nsLiteralCString(
-          "SELECT * FROM ("
-          "VALUES(null, 'place:parent=" TOOLBAR_ROOT_GUID
-          "', :BookmarksToolbarFolderTitle, null, null, null, "
-          "null, null, 0, 0, null, null, null, null, 'toolbar____v', null, "
-          "null, null, null, null, null, null, " SQL_QUOTE(TOOLBAR_ROOT_GUID) ", "
-          "(SELECT id FROM moz_bookmarks WHERE guid = " SQL_QUOTE(TOOLBAR_ROOT_GUID) "), "
-          ":BookmarksToolbarFolderTitle), "
-          "(null, 'place:parent=" MENU_ROOT_GUID
-          "', :BookmarksMenuFolderTitle, null, null, null, "
-          "null, null, 0, 0, null, null, null, null, 'menu_______v', null, "
-          "null, null, null, null, null, null, " SQL_QUOTE(MENU_ROOT_GUID) ", "
-          "(SELECT id FROM moz_bookmarks WHERE guid = " SQL_QUOTE(MENU_ROOT_GUID) "), "
-          ":BookmarksMenuFolderTitle), "
-          "(null, 'place:parent=" UNFILED_ROOT_GUID
-          "', :OtherBookmarksFolderTitle, null, null, null, "
-          "null, null, 0, 0, null, null, null, null, 'unfiled____v', null, "
-          "null, null, null, null, null, null, " SQL_QUOTE(UNFILED_ROOT_GUID) ", "
-          "(SELECT id FROM moz_bookmarks WHERE guid = " SQL_QUOTE(UNFILED_ROOT_GUID) "), "
-          ":OtherBookmarksFolderTitle)") +
-      mobileString + ")"_ns;
+  mQueryString = nsLiteralCString(
+      "SELECT * FROM ("
+      "VALUES(null, 'place:parent=" TOOLBAR_ROOT_GUID
+      "', :BookmarksToolbarFolderTitle, null, null, null, "
+      "null, null, 0, 0, null, null, null, null, 'toolbar____v', null, "
+      "null, null, null, null, null, null, " SQL_QUOTE(TOOLBAR_ROOT_GUID) ", "
+      "(SELECT id FROM moz_bookmarks WHERE guid = " SQL_QUOTE(TOOLBAR_ROOT_GUID) "), "
+      ":BookmarksToolbarFolderTitle), "
+      "(null, 'place:parent=" MENU_ROOT_GUID
+      "', :BookmarksMenuFolderTitle, null, null, null, "
+      "null, null, 0, 0, null, null, null, null, 'menu_______v', null, "
+      "null, null, null, null, null, null, " SQL_QUOTE(MENU_ROOT_GUID) ", "
+      "(SELECT id FROM moz_bookmarks WHERE guid = " SQL_QUOTE(MENU_ROOT_GUID) "), "
+      ":BookmarksMenuFolderTitle), "
+      "(null, 'place:parent=" UNFILED_ROOT_GUID
+      "', :OtherBookmarksFolderTitle, null, null, null, "
+      "null, null, 0, 0, null, null, null, null, 'unfiled____v', null, "
+      "null, null, null, null, null, null, " SQL_QUOTE(UNFILED_ROOT_GUID) ", "
+      "(SELECT id FROM moz_bookmarks WHERE guid = " SQL_QUOTE(UNFILED_ROOT_GUID) "), "
+      ":OtherBookmarksFolderTitle), "
+      "(null, 'place:parent=" MOBILE_ROOT_GUID
+      "', :MobileBookmarksFolderTitle, null, null, null, "
+      "null, null, 0, 0, null, null, null, null, "
+      SQL_QUOTE(MOBILE_BOOKMARKS_VIRTUAL_GUID) ", null, "
+      "null, null, null, null, null, null, " SQL_QUOTE(MOBILE_ROOT_GUID) ", "
+      "(SELECT id FROM moz_bookmarks WHERE guid = " SQL_QUOTE(MOBILE_ROOT_GUID) "), "
+      ":MobileBookmarksFolderTitle)"
+      ") WHERE column2 <> 'place:parent=" MOBILE_ROOT_GUID "' "
+      "OR EXISTS(SELECT 1 FROM moz_bookmarks "
+      "WHERE parent = (SELECT id FROM moz_bookmarks WHERE guid = "
+      SQL_QUOTE(MOBILE_ROOT_GUID) "))");
 
   return NS_OK;
 }

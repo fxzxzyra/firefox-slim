@@ -1,7 +1,5 @@
 "use strict";
 
-const MOBILE_BOOKMARKS_PREF = "browser.bookmarks.showMobileBookmarks";
-
 const expectedRoots = [
   {
     title: "BookmarksToolbarFolderTitle",
@@ -88,7 +86,10 @@ add_task(async function test_results_as_root() {
 });
 
 add_task(async function test_results_as_root_with_mobile() {
-  Services.prefs.setBoolPref(MOBILE_BOOKMARKS_PREF, true);
+  let bookmark = await PlacesUtils.bookmarks.insert({
+    parentGuid: PlacesUtils.bookmarks.mobileGuid,
+    url: "https://example.com/",
+  });
 
   let root = getAllBookmarksQuery();
   root.containerOpen = true;
@@ -96,19 +97,45 @@ add_task(async function test_results_as_root_with_mobile() {
   assertExpectedChildren(root, expectedRootsWithMobile);
 
   root.containerOpen = false;
-  Services.prefs.clearUserPref(MOBILE_BOOKMARKS_PREF);
+  await PlacesUtils.bookmarks.remove(bookmark);
 });
 
 add_task(async function test_results_as_root_remove_mobile_dynamic() {
-  Services.prefs.setBoolPref(MOBILE_BOOKMARKS_PREF, true);
-
   let root = getAllBookmarksQuery();
   root.containerOpen = true;
 
-  // Now un-set the pref, and poke the database to update the query.
-  Services.prefs.clearUserPref(MOBILE_BOOKMARKS_PREF);
+  for (let type of [
+    PlacesUtils.bookmarks.TYPE_BOOKMARK,
+    PlacesUtils.bookmarks.TYPE_FOLDER,
+    PlacesUtils.bookmarks.TYPE_SEPARATOR,
+  ]) {
+    assertExpectedChildren(root, expectedRoots);
+    let bookmark = await PlacesUtils.bookmarks.insert({
+      parentGuid: PlacesUtils.bookmarks.mobileGuid,
+      type,
+      ...(type == PlacesUtils.bookmarks.TYPE_BOOKMARK
+        ? { url: "https://example.com/" }
+        : {}),
+    });
+    assertExpectedChildren(root, expectedRootsWithMobile);
 
-  assertExpectedChildren(root, expectedRoots);
+    await PlacesUtils.bookmarks.update({
+      guid: bookmark.guid,
+      parentGuid: PlacesUtils.bookmarks.unfiledGuid,
+      index: PlacesUtils.bookmarks.DEFAULT_INDEX,
+    });
+    assertExpectedChildren(root, expectedRoots);
+
+    await PlacesUtils.bookmarks.update({
+      guid: bookmark.guid,
+      parentGuid: PlacesUtils.bookmarks.mobileGuid,
+      index: PlacesUtils.bookmarks.DEFAULT_INDEX,
+    });
+    assertExpectedChildren(root, expectedRootsWithMobile);
+
+    await PlacesUtils.bookmarks.remove(bookmark);
+    assertExpectedChildren(root, expectedRoots);
+  }
 
   root.containerOpen = false;
 });
