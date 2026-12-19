@@ -182,7 +182,6 @@ pub struct InstanceShared {
     get_physical_device_properties: Option<khr::get_physical_device_properties2::Instance>,
     entry: ash::Entry,
     has_nv_optimus: bool,
-    android_sdk_version: u32,
     /// The instance API version.
     ///
     /// Which is the version of Vulkan supported for instance-level functionality.
@@ -207,7 +206,6 @@ impl fmt::Debug for InstanceShared {
             get_physical_device_properties: _,
             entry: _,
             has_nv_optimus,
-            android_sdk_version,
             instance_api_version,
             drop_guard: _,
         } = self;
@@ -216,7 +214,6 @@ impl fmt::Debug for InstanceShared {
             .field("flags", flags)
             .field("memory_budget_thresholds", memory_budget_thresholds)
             .field("has_nv_optimus", has_nv_optimus)
-            .field("android_sdk_version", android_sdk_version)
             .field("instance_api_version", instance_api_version)
             .finish_non_exhaustive()
     }
@@ -414,7 +411,7 @@ struct DeviceExtensionFunctions {
     ray_tracing: Option<RayTracingDeviceExtensionFunctions>,
     ray_tracing_pipelines: Option<khr::ray_tracing_pipeline::Device>,
     mesh_shading: Option<ext::mesh_shader::Device>,
-    #[cfg_attr(not(unix), allow(dead_code))]
+
     external_memory_fd: Option<khr::external_memory_fd::Device>,
 }
 

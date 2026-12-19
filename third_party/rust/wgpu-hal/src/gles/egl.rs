@@ -22,11 +22,7 @@ const EGL_PLATFORM_SURFACELESS_MESA: u32 = 0x31DD;
 const EGL_GL_COLORSPACE_KHR: u32 = 0x309D;
 const EGL_GL_COLORSPACE_SRGB_KHR: u32 = 0x3089;
 
-#[cfg(not(Emscripten))]
 type EglInstance = khronos_egl::DynamicInstance<khronos_egl::EGL1_4>;
-
-#[cfg(Emscripten)]
-type EglInstance = khronos_egl::Instance<khronos_egl::Static>;
 
 type EglLabel = *const ffi::c_void;
 
@@ -110,7 +106,7 @@ fn choose_config(
             "presentation",
             &[khronos_egl::SURFACE_TYPE, khronos_egl::WINDOW_BIT][..],
         ),
-        #[cfg(not(target_os = "android"))]
+
         (
             "native-render",
             &[khronos_egl::NATIVE_RENDERABLE, khronos_egl::TRUE as _][..],
@@ -154,9 +150,7 @@ fn choose_config(
                 }
                 // Android emulator can't natively present either.
                 let tier_threshold =
-                    if cfg!(target_os = "android") || cfg!(windows) || cfg!(target_env = "ohos") {
-                        1
-                    } else {
+                    {
                         2
                     };
                 return Ok((config, tier_max >= tier_threshold));
@@ -354,9 +348,8 @@ struct Inner {
     srgb_kind: SrgbFrameBufferKind,
 }
 
-#[cfg(send_sync)]
 unsafe impl Send for Inner {}
-#[cfg(send_sync)]
+
 unsafe impl Sync for Inner {}
 
 // Different calls to `eglGetPlatformDisplay` may return the same `Display`, making it a global
@@ -619,7 +612,6 @@ impl Inner {
         // and creating dummy pbuffer surface if not.
         let pbuffer = if version >= (1, 5)
             || display_extensions.contains("EGL_KHR_surfaceless_context")
-            || cfg!(Emscripten)
         {
             log::debug!("\tEGL context: +surfaceless");
             None
@@ -715,7 +707,6 @@ impl Instance {
     }
 }
 
-#[cfg(send_sync)]
 static_assertions::assert_impl_all!(Instance: Send, Sync);
 
 impl crate::Instance for Instance {
@@ -725,24 +716,8 @@ impl crate::Instance for Instance {
         use raw_window_handle::RawDisplayHandle as Rdh;
 
         profiling::scope!("Init OpenGL (EGL) Backend");
-        #[cfg(Emscripten)]
-        let egl_result: Result<EglInstance, khronos_egl::Error> =
-            Ok(khronos_egl::Instance::new(khronos_egl::Static));
 
-        #[cfg(not(Emscripten))]
-        let egl_result = if cfg!(windows) {
-            unsafe {
-                khronos_egl::DynamicInstance::<khronos_egl::EGL1_4>::load_required_from_filename(
-                    "libEGL.dll",
-                )
-            }
-        } else if cfg!(target_vendor = "apple") {
-            unsafe {
-                khronos_egl::DynamicInstance::<khronos_egl::EGL1_4>::load_required_from_filename(
-                    "libEGL.dylib",
-                )
-            }
-        } else {
+        let egl_result = {
             unsafe { khronos_egl::DynamicInstance::<khronos_egl::EGL1_4>::load_required() }
         };
         let egl = egl_result
@@ -760,17 +735,11 @@ impl crate::Instance for Instance {
             client_ext_str.split_whitespace().collect::<Vec<_>>()
         );
 
-        #[cfg(not(Emscripten))]
         let egl1_5 = egl.upcast::<khronos_egl::EGL1_5>();
-
-        #[cfg(Emscripten)]
-        let egl1_5: Option<&Arc<EglInstance>> = Some(&egl);
 
         let (display, wsi_kind) = match (desc.display.map(|d| d.as_raw()), egl1_5) {
             (Some(Rdh::Windows(_)) | None, Some(egl))
-                if cfg!(windows)
-                    && client_ext_str.contains("EGL_ANGLE_platform_angle")
-                    && client_ext_str.contains("EGL_ANGLE_platform_angle_d3d") =>
+                if false =>
             {
                 log::debug!("Using Angle platform with D3D11");
                 const EGL_PLATFORM_ANGLE_TYPE_ANGLE: u32 = 0x3203;
@@ -955,42 +924,11 @@ impl crate::Instance for Instance {
         match (window_handle, display_handle) {
             (Rwh::Xlib(_), _) => {}
             (Rwh::Xcb(_), _) => {}
-            (Rwh::Win32(_), _) => {}
-            (Rwh::AppKit(_), _) => {}
-            (Rwh::OhosNdk(_), _) => {}
-            #[cfg(target_os = "android")]
-            (Rwh::AndroidNdk(handle), _) => {
-                let format = inner
-                    .egl
-                    .instance
-                    .get_config_attrib(
-                        inner.egl.display,
-                        inner.config,
-                        khronos_egl::NATIVE_VISUAL_ID,
-                    )
-                    .map_err(instance_err("failed to get config NATIVE_VISUAL_ID"))?;
 
-                let ret = unsafe {
-                    ndk_sys::ANativeWindow_setBuffersGeometry(
-                        handle
-                            .a_native_window
-                            .as_ptr()
-                            .cast::<ndk_sys::ANativeWindow>(),
-                        0,
-                        0,
-                        format,
-                    )
-                };
 
-                if ret != 0 {
-                    return Err(crate::InstanceError::new(format!(
-                        "error {ret} returned from ANativeWindow_setBuffersGeometry",
-                    )));
-                }
-            }
+
             (Rwh::Wayland(_), _) => {}
-            #[cfg(Emscripten)]
-            (Rwh::Web(_), _) => {}
+
             other => {
                 return Err(crate::InstanceError::new(format!(
                     "unsupported window: {other:?}"
@@ -1249,7 +1187,7 @@ impl crate::Surface for Surface {
 
         let (surface, wl_window) = match unsafe { self.unconfigure_impl(device) } {
             Some((sc, wl_window)) => {
-                #[cfg(unix)]
+
                 if let Some(window) = wl_window {
                     wayland_sys::ffi_dispatch!(
                         wayland_sys::egl::wayland_egl_handle(),
@@ -1265,7 +1203,7 @@ impl crate::Surface for Surface {
                 (sc, wl_window)
             }
             None => {
-                #[cfg_attr(not(unix), expect(unused_mut))]
+
                 let mut wl_window = None;
                 let (mut temp_xlib_handle, mut temp_xcb_handle);
                 let native_window_ptr = match (self.wsi.kind, self.raw_window_handle) {
@@ -1281,11 +1219,8 @@ impl crate::Surface for Surface {
                     (WindowKind::AngleX11, Rwh::Xcb(handle)) => {
                         handle.window.get() as *mut ffi::c_void
                     }
-                    (WindowKind::Unknown, Rwh::AndroidNdk(handle)) => {
-                        handle.a_native_window.as_ptr()
-                    }
-                    (WindowKind::Unknown, Rwh::OhosNdk(handle)) => handle.native_window.as_ptr(),
-                    #[cfg(unix)]
+
+
                     (WindowKind::Wayland, Rwh::Wayland(handle)) => {
                         let window = wayland_sys::ffi_dispatch!(
                             wayland_sys::egl::wayland_egl_handle(),
@@ -1297,25 +1232,8 @@ impl crate::Surface for Surface {
                         wl_window = Some(window.cast());
                         window.cast()
                     }
-                    #[cfg(Emscripten)]
-                    (WindowKind::Unknown, Rwh::Web(handle)) => handle.id as *mut ffi::c_void,
-                    (WindowKind::Unknown, Rwh::Win32(handle)) => {
-                        handle.hwnd.get() as *mut ffi::c_void
-                    }
-                    (WindowKind::Unknown, Rwh::AppKit(handle)) => {
-                        #[cfg(not(target_os = "macos"))]
-                        let window_ptr = handle.ns_view.as_ptr();
-                        #[cfg(target_os = "macos")]
-                        let window_ptr = {
-                            use objc2::msg_send;
-                            use objc2::runtime::AnyObject;
-                            // ns_view always have a layer and don't need to verify that it exists.
-                            let layer: *mut AnyObject =
-                                msg_send![handle.ns_view.as_ptr().cast::<AnyObject>(), layer];
-                            layer.cast::<ffi::c_void>()
-                        };
-                        window_ptr
-                    }
+
+
                     _ => {
                         log::warn!(
                             "Initialized platform {:?} doesn't work with window {:?}",
@@ -1331,12 +1249,7 @@ impl crate::Surface for Surface {
                     // We don't want any of the buffering done by the driver, because we
                     // manage a swapchain on our side.
                     // Some drivers just fail on surface creation seeing `EGL_SINGLE_BUFFER`.
-                    if cfg!(any(
-                        target_os = "android",
-                        target_os = "macos",
-                        target_env = "ohos"
-                    )) || cfg!(windows)
-                        || self.wsi.kind == WindowKind::AngleX11
+                    if self.wsi.kind == WindowKind::AngleX11
                     {
                         khronos_egl::BACK_BUFFER
                     } else {
@@ -1358,11 +1271,7 @@ impl crate::Surface for Surface {
                 }
                 attributes.push(khronos_egl::ATTRIB_NONE as i32);
 
-                #[cfg(not(Emscripten))]
                 let egl1_5 = self.egl.instance.upcast::<khronos_egl::EGL1_5>();
-
-                #[cfg(Emscripten)]
-                let egl1_5: Option<&Arc<EglInstance>> = Some(&self.egl.instance);
 
                 // Careful, we can still be in 1.4 version even if `upcast` succeeds
                 let raw_result = match egl1_5 {
@@ -1453,7 +1362,7 @@ impl crate::Surface for Surface {
                 .destroy_surface(self.egl.display, surface)
                 .unwrap();
             if let Some(_window) = wl_window {
-                #[cfg(unix)]
+
                 wayland_sys::ffi_dispatch!(
                     wayland_sys::egl::wayland_egl_handle(),
                     wl_egl_window_destroy,

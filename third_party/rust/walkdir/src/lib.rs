@@ -120,7 +120,7 @@ use std::vec;
 use same_file::Handle;
 
 pub use crate::dent::DirEntry;
-#[cfg(unix)]
+
 pub use crate::dent::DirEntryExt;
 pub use crate::error::Error;
 
@@ -588,38 +588,20 @@ pub struct IntoIter {
 struct Ancestor {
     /// The path of this ancestor.
     path: PathBuf,
-    /// An open file to this ancesor. This is only used on Windows where
-    /// opening a file handle appears to be quite expensive, so we choose to
-    /// cache it. This comes at the cost of not respecting the file descriptor
-    /// limit set by the user.
-    #[cfg(windows)]
-    handle: Handle,
+
 }
 
 impl Ancestor {
-    /// Create a new ancestor from the given directory path.
-    #[cfg(windows)]
-    fn new(dent: &DirEntry) -> io::Result<Ancestor> {
-        let handle = Handle::from_path(dent.path())?;
-        Ok(Ancestor { path: dent.path().to_path_buf(), handle: handle })
-    }
 
     /// Create a new ancestor from the given directory path.
-    #[cfg(not(windows))]
-    fn new(dent: &DirEntry) -> io::Result<Ancestor> {
-        Ok(Ancestor { path: dent.path().to_path_buf() })
+
+    fn new(dent: &DirEntry) -> Ancestor {
+        Ancestor { path: dent.path().to_path_buf() }
     }
 
     /// Returns true if and only if the given open file handle corresponds to
     /// the same directory as this ancestor.
-    #[cfg(windows)]
-    fn is_same(&self, child: &Handle) -> io::Result<bool> {
-        Ok(child == &self.handle)
-    }
 
-    /// Returns true if and only if the given open file handle corresponds to
-    /// the same directory as this ancestor.
-    #[cfg(not(windows))]
     fn is_same(&self, child: &Handle) -> io::Result<bool> {
         Ok(child == &Handle::from_path(&self.path)?)
     }
@@ -895,12 +877,9 @@ impl IntoIter {
             list = DirList::Closed(entries.into_iter());
         }
         if self.opts.follow_links {
-            let ancestor = Ancestor::new(&dent)
-                .map_err(|err| Error::from_io(self.depth, err))?;
+            let ancestor = Ancestor::new(&dent);
             self.stack_path.push(ancestor);
         }
-        // We push this after stack_path since creating the Ancestor can fail.
-        // If it fails, then we return the error and won't descend.
         self.stack_list.push(list);
         // If we had to close out a previous directory stream, then we need to
         // increment our index the oldest still-open stream. We do this only

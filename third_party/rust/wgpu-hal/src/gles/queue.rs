@@ -128,17 +128,7 @@ impl super::Queue {
             super::TextureInner::Texture { raw, target } => {
                 let num_layers = view.array_layers.end - view.array_layers.start;
                 if num_layers > 1 {
-                    #[cfg(webgl)]
-                    unsafe {
-                        gl.framebuffer_texture_multiview_ovr(
-                            fbo_target,
-                            attachment,
-                            Some(raw),
-                            view.mip_levels.start as i32,
-                            view.array_layers.start as i32,
-                            num_layers as i32,
-                        )
-                    };
+                    ;
                 } else if is_layered_target(target) {
                     let layer = if target == glow::TEXTURE_3D {
                         depth_slice.unwrap() as i32
@@ -178,11 +168,7 @@ impl super::Queue {
                     };
                 }
             }
-            #[cfg(webgl)]
-            super::TextureInner::ExternalFramebuffer { ref inner } => unsafe {
-                gl.bind_external_framebuffer(glow::FRAMEBUFFER, inner);
-            },
-            #[cfg(native)]
+
             super::TextureInner::ExternalNativeFramebuffer { ref inner } => unsafe {
                 gl.bind_framebuffer(glow::FRAMEBUFFER, Some(*inner));
             },
@@ -193,7 +179,7 @@ impl super::Queue {
         &self,
         gl: &glow::Context,
         command: &C,
-        #[cfg_attr(target_family = "wasm", allow(unused))] data_bytes: &[u8],
+         data_bytes: &[u8],
         queries: &[glow::Query],
     ) {
         match *command {
@@ -463,259 +449,7 @@ impl super::Queue {
                     unsafe { gl.bind_buffer(copy_dst_target, None) };
                 }
             }
-            #[cfg(webgl)]
-            C::CopyExternalImageToTexture {
-                ref src,
-                dst,
-                dst_target,
-                dst_format,
-                dst_premultiplication,
-                ref copy,
-            } => {
-                const UNPACK_FLIP_Y_WEBGL: u32 =
-                    web_sys::WebGl2RenderingContext::UNPACK_FLIP_Y_WEBGL;
-                const UNPACK_PREMULTIPLY_ALPHA_WEBGL: u32 =
-                    web_sys::WebGl2RenderingContext::UNPACK_PREMULTIPLY_ALPHA_WEBGL;
 
-                unsafe {
-                    if src.flip_y {
-                        gl.pixel_store_bool(UNPACK_FLIP_Y_WEBGL, true);
-                    }
-                    if dst_premultiplication {
-                        gl.pixel_store_bool(UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-                    }
-                }
-
-                unsafe { gl.bind_texture(dst_target, Some(dst)) };
-                let format_desc = self.shared.describe_texture_format(dst_format);
-                if is_layered_target(dst_target) {
-                    let z_offset = get_z_offset(dst_target, &copy.dst_base);
-
-                    match src.source {
-                        wgt::ExternalImageSource::ImageBitmap(ref b) => unsafe {
-                            gl.tex_sub_image_3d_with_image_bitmap(
-                                dst_target,
-                                copy.dst_base.mip_level as i32,
-                                copy.dst_base.origin.x as i32,
-                                copy.dst_base.origin.y as i32,
-                                z_offset as i32,
-                                copy.size.width as i32,
-                                copy.size.height as i32,
-                                copy.size.depth as i32,
-                                format_desc.external,
-                                format_desc.data_type,
-                                b,
-                            );
-                        },
-                        wgt::ExternalImageSource::HTMLImageElement(ref i) => unsafe {
-                            gl.tex_sub_image_3d_with_html_image_element(
-                                dst_target,
-                                copy.dst_base.mip_level as i32,
-                                copy.dst_base.origin.x as i32,
-                                copy.dst_base.origin.y as i32,
-                                z_offset as i32,
-                                copy.size.width as i32,
-                                copy.size.height as i32,
-                                copy.size.depth as i32,
-                                format_desc.external,
-                                format_desc.data_type,
-                                i,
-                            );
-                        },
-                        wgt::ExternalImageSource::HTMLVideoElement(ref v) => unsafe {
-                            gl.tex_sub_image_3d_with_html_video_element(
-                                dst_target,
-                                copy.dst_base.mip_level as i32,
-                                copy.dst_base.origin.x as i32,
-                                copy.dst_base.origin.y as i32,
-                                z_offset as i32,
-                                copy.size.width as i32,
-                                copy.size.height as i32,
-                                copy.size.depth as i32,
-                                format_desc.external,
-                                format_desc.data_type,
-                                v,
-                            );
-                        },
-                        wgt::ExternalImageSource::VideoFrame(ref v) => unsafe {
-                            gl.tex_sub_image_3d_with_video_frame(
-                                dst_target,
-                                copy.dst_base.mip_level as i32,
-                                copy.dst_base.origin.x as i32,
-                                copy.dst_base.origin.y as i32,
-                                z_offset as i32,
-                                copy.size.width as i32,
-                                copy.size.height as i32,
-                                copy.size.depth as i32,
-                                format_desc.external,
-                                format_desc.data_type,
-                                v,
-                            )
-                        },
-                        wgt::ExternalImageSource::ImageData(ref i) => unsafe {
-                            gl.tex_sub_image_3d_with_image_data(
-                                dst_target,
-                                copy.dst_base.mip_level as i32,
-                                copy.dst_base.origin.x as i32,
-                                copy.dst_base.origin.y as i32,
-                                z_offset as i32,
-                                copy.size.width as i32,
-                                copy.size.height as i32,
-                                copy.size.depth as i32,
-                                format_desc.external,
-                                format_desc.data_type,
-                                i,
-                            );
-                        },
-                        wgt::ExternalImageSource::HTMLCanvasElement(ref c) => unsafe {
-                            gl.tex_sub_image_3d_with_html_canvas_element(
-                                dst_target,
-                                copy.dst_base.mip_level as i32,
-                                copy.dst_base.origin.x as i32,
-                                copy.dst_base.origin.y as i32,
-                                z_offset as i32,
-                                copy.size.width as i32,
-                                copy.size.height as i32,
-                                copy.size.depth as i32,
-                                format_desc.external,
-                                format_desc.data_type,
-                                c,
-                            );
-                        },
-                        wgt::ExternalImageSource::OffscreenCanvas(ref c) => unsafe {
-                            // WebGL2's `texSubImage3D` accepts any `TexImageSource`,
-                            // including `OffscreenCanvas`, but web-sys 0.3.x generates
-                            // no typed overload for it. Re-wrap the same JS object as
-                            // `HtmlCanvasElement` — a type-erased pass-through, not a
-                            // conversion; the browser dispatches on the real object.
-                            // Tracked in wasm-bindgen PR#5312.
-                            use wasm_bindgen::JsCast as _;
-                            gl.tex_sub_image_3d_with_html_canvas_element(
-                                dst_target,
-                                copy.dst_base.mip_level as i32,
-                                copy.dst_base.origin.x as i32,
-                                copy.dst_base.origin.y as i32,
-                                z_offset as i32,
-                                copy.size.width as i32,
-                                copy.size.height as i32,
-                                copy.size.depth as i32,
-                                format_desc.external,
-                                format_desc.data_type,
-                                c.unchecked_ref(),
-                            );
-                        },
-                    }
-                } else {
-                    let dst_target = get_2d_target(dst_target, copy.dst_base.array_layer);
-
-                    match src.source {
-                        wgt::ExternalImageSource::ImageBitmap(ref b) => unsafe {
-                            gl.tex_sub_image_2d_with_image_bitmap_and_width_and_height(
-                                dst_target,
-                                copy.dst_base.mip_level as i32,
-                                copy.dst_base.origin.x as i32,
-                                copy.dst_base.origin.y as i32,
-                                copy.size.width as i32,
-                                copy.size.height as i32,
-                                format_desc.external,
-                                format_desc.data_type,
-                                b,
-                            );
-                        },
-                        wgt::ExternalImageSource::HTMLImageElement(ref i) => unsafe {
-                            gl.tex_sub_image_2d_with_html_image_and_width_and_height(
-                                dst_target,
-                                copy.dst_base.mip_level as i32,
-                                copy.dst_base.origin.x as i32,
-                                copy.dst_base.origin.y as i32,
-                                copy.size.width as i32,
-                                copy.size.height as i32,
-                                format_desc.external,
-                                format_desc.data_type,
-                                i,
-                            )
-                        },
-                        wgt::ExternalImageSource::HTMLVideoElement(ref v) => unsafe {
-                            gl.tex_sub_image_2d_with_html_video_and_width_and_height(
-                                dst_target,
-                                copy.dst_base.mip_level as i32,
-                                copy.dst_base.origin.x as i32,
-                                copy.dst_base.origin.y as i32,
-                                copy.size.width as i32,
-                                copy.size.height as i32,
-                                format_desc.external,
-                                format_desc.data_type,
-                                v,
-                            )
-                        },
-                        wgt::ExternalImageSource::VideoFrame(ref v) => unsafe {
-                            gl.tex_sub_image_2d_with_video_frame_and_width_and_height(
-                                dst_target,
-                                copy.dst_base.mip_level as i32,
-                                copy.dst_base.origin.x as i32,
-                                copy.dst_base.origin.y as i32,
-                                copy.size.width as i32,
-                                copy.size.height as i32,
-                                format_desc.external,
-                                format_desc.data_type,
-                                v,
-                            )
-                        },
-                        wgt::ExternalImageSource::ImageData(ref i) => unsafe {
-                            gl.tex_sub_image_2d_with_image_data_and_width_and_height(
-                                dst_target,
-                                copy.dst_base.mip_level as i32,
-                                copy.dst_base.origin.x as i32,
-                                copy.dst_base.origin.y as i32,
-                                copy.size.width as i32,
-                                copy.size.height as i32,
-                                format_desc.external,
-                                format_desc.data_type,
-                                i,
-                            );
-                        },
-                        wgt::ExternalImageSource::HTMLCanvasElement(ref c) => unsafe {
-                            gl.tex_sub_image_2d_with_html_canvas_and_width_and_height(
-                                dst_target,
-                                copy.dst_base.mip_level as i32,
-                                copy.dst_base.origin.x as i32,
-                                copy.dst_base.origin.y as i32,
-                                copy.size.width as i32,
-                                copy.size.height as i32,
-                                format_desc.external,
-                                format_desc.data_type,
-                                c,
-                            )
-                        },
-                        wgt::ExternalImageSource::OffscreenCanvas(ref c) => unsafe {
-                            // Same `TexImageSource` pass-through as the 3D path above:
-                            // web-sys 0.3.x has no `OffscreenCanvas` overload, so the
-                            // handle rides the `HtmlCanvasElement` binding unchanged.
-                            use wasm_bindgen::JsCast as _;
-                            gl.tex_sub_image_2d_with_html_canvas_and_width_and_height(
-                                dst_target,
-                                copy.dst_base.mip_level as i32,
-                                copy.dst_base.origin.x as i32,
-                                copy.dst_base.origin.y as i32,
-                                copy.size.width as i32,
-                                copy.size.height as i32,
-                                format_desc.external,
-                                format_desc.data_type,
-                                c.unchecked_ref(),
-                            )
-                        },
-                    }
-                }
-
-                unsafe {
-                    if src.flip_y {
-                        gl.pixel_store_bool(UNPACK_FLIP_Y_WEBGL, false);
-                    }
-                    if dst_premultiplication {
-                        gl.pixel_store_bool(UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-                    }
-                }
-            }
             C::CopyTextureToTexture {
                 src,
                 src_target,
@@ -2007,7 +1741,6 @@ impl crate::Queue for super::Queue {
     }
 }
 
-#[cfg(send_sync)]
 unsafe impl Sync for super::Queue {}
-#[cfg(send_sync)]
+
 unsafe impl Send for super::Queue {}

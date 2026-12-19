@@ -160,8 +160,6 @@ bitflags = { path = "build/rust/bitflags" }
 # Patch r-efi to an empty crate
 r-efi = { path = "build/rust/r-efi" }
 
-# Patch redox_users to an empty crate
-redox_users = { path = "build/rust/redox_users" }
 
 # Patch redox_syscall to an empty crate
 redox_syscall = { path = "build/rust/redox_syscall" }
@@ -256,10 +254,6 @@ wasm-bindgen = { path = "build/rust/dummy-web/wasm-bindgen" }
 web-sys = { path = "build/rust/dummy-web/web-sys" }
 
 
-# Upgrade `core-foundation` 0.9.* to 0.10.
-core-foundation = { path = "build/rust/core-foundation" }
-# Patch `dispatch2` to an empty crate that cannot be built.
-dispatch2 = { path = "build/rust/dispatch2" }
 
 # Upgrade `rusqlite` 0.31 to 0.33.
 rusqlite = { path = "build/rust/rusqlite" }
@@ -338,6 +332,3 @@ jxl_simd = { path = "third_party/rust/jxl_simd" }
 
 # gl_generator 0.14.0 + https://github.com/rust-windowing/gl-rs/pull/566
 gl_generator = { git = "https://github.com/jamienicol/gl-rs", rev = "71c792dbfe0ec5caeb242fc90937e19098386342" }
-
-# Implement mach2 0.4 in terms of 0.6
-mach2 = { path = "build/rust/mach2" }

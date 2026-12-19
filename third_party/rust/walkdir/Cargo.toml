@@ -28,12 +28,6 @@ repository = "https://github.com/BurntSushi/walkdir"
 version = "1.0.1"
 [dev-dependencies.doc-comment]
 version = "0.3"
-[target."cfg(windows)".dependencies.winapi]
-version = "0.3"
-features = ["std", "winnt"]
-
-[target."cfg(windows)".dependencies.winapi-util]
-version = "0.1.1"
 [badges.appveyor]
 repository = "BurntSushi/walkdir"
 

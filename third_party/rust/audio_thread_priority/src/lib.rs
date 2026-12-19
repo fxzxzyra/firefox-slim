@@ -5,8 +5,6 @@
 //!
 //! # Platforms
 //!
-//! - **macOS**: the Mach time-constraint scheduling policy.
-//! - **Windows**: the Multimedia Class Scheduler Service (MMCSS), "Pro Audio" task.
 //! - **Linux** (default, `dbus` feature enabled): rtkit, over D-Bus. This suits unprivileged,
 //!   sandboxed desktop processes, since rtkit performs the privileged scheduling change on their
 //!   behalf.
@@ -15,7 +13,6 @@
 //!   real-time scheduling: running as root, holding `CAP_SYS_NICE`, or with an `RLIMIT_RTPRIO`
 //!   limit configured (e.g. systemd `LimitRTPRIO` or `/etc/security/limits.conf`). The requested
 //!   priority defaults to 10 and can be changed with `set_rt_priority` (Linux, no-`dbus` only).
-//! - **Other platforms**: a no-op that reports success.
 //!
 //! # Example
 //!
@@ -60,14 +57,11 @@ pub struct AudioThreadPriorityError {
 }
 
 impl AudioThreadPriorityError {
-    cfg_if! {
-        if #[cfg(all(target_os = "linux", feature = "dbus"))] {
-            fn new_with_inner(message: &str, inner: Box<dyn Error>) -> AudioThreadPriorityError {
-                AudioThreadPriorityError {
-                    message: message.into(),
-                    inner: Some(inner),
-                }
-            }
+    #[cfg(feature = "dbus")]
+    fn new_with_inner(message: &str, inner: Box<dyn Error>) -> AudioThreadPriorityError {
+        AudioThreadPriorityError {
+            message: message.into(),
+            inner: Some(inner),
         }
     }
     fn new(message: &str) -> AudioThreadPriorityError {
@@ -99,19 +93,7 @@ impl Error for AudioThreadPriorityError {
 }
 
 cfg_if! {
-    if #[cfg(any(target_os = "macos", target_os = "ios"))] {
-        mod rt_mach;
-        extern crate mach2;
-        extern crate libc;
-        use rt_mach::promote_current_thread_to_real_time_internal;
-        use rt_mach::demote_current_thread_from_real_time_internal;
-        use rt_mach::RtPriorityHandleInternal;
-    } else if #[cfg(target_os = "windows")] {
-        mod rt_win;
-        use rt_win::promote_current_thread_to_real_time_internal;
-        use rt_win::demote_current_thread_from_real_time_internal;
-        use rt_win::RtPriorityHandleInternal;
-    } else if #[cfg(all(target_os = "linux", feature = "dbus"))] {
+    if #[cfg(feature = "dbus")] {
         mod rt_linux;
         extern crate dbus;
         extern crate libc;
@@ -126,7 +108,7 @@ cfg_if! {
         #[no_mangle]
         /// Size of a RtPriorityThreadInfo or atp_thread_info struct, for use in FFI.
         pub static ATP_THREAD_INFO_SIZE: usize = std::mem::size_of::<RtPriorityThreadInfo>();
-    } else if #[cfg(target_os = "linux")] {
+    }     else {
         // Linux without the `dbus` feature: promote directly with SCHED_FIFO instead of no-oping.
         mod rt_linux_native;
         extern crate libc;
@@ -142,88 +124,12 @@ cfg_if! {
         #[no_mangle]
         /// Size of a RtPriorityThreadInfo or atp_thread_info struct, for use in FFI.
         pub static ATP_THREAD_INFO_SIZE: usize = std::mem::size_of::<RtPriorityThreadInfo>();
-    } else if #[cfg(target_os = "android")] {
-        mod rt_android;
-        use rt_android::promote_current_thread_to_real_time_internal;
-        use rt_android::demote_current_thread_from_real_time_internal;
-        use rt_android::RtPriorityHandleInternal;
-    } else {
-        // blanket no-op implementations for platforms without a real-time backend
-        /// Fallback priority handle that performs no-op operations on unsupported platforms.
-        pub struct RtPriorityHandleInternal {}
-        #[derive(Clone, Copy, PartialEq)]
-        /// Fallback thread information structure for unsupported platforms.
-        pub struct RtPriorityThreadInfoInternal {
-            _dummy: u8
-        }
-
-        pub type RtPriorityThreadInfo = RtPriorityThreadInfoInternal;
-
-        impl RtPriorityThreadInfo {
-            /// Serialize the thread info to a byte array (fallback implementation).
-            pub fn serialize(&self) -> [u8; 1] {
-                [0]
-            }
-            /// Deserialize thread info from a byte array (fallback implementation).
-            pub fn deserialize(_: [u8; 1]) -> Self {
-                RtPriorityThreadInfo{_dummy: 0}
-            }
-            /// Returns the PID of the process containing the thread (fallback: always -1).
-            pub fn pid(&self) -> i32 {
-                -1
-            }
-        }
-        /// Fallback implementation that performs no operation for unsupported platforms.
-        pub fn promote_current_thread_to_real_time_internal(_: u32, audio_samplerate_hz: u32) -> Result<RtPriorityHandle, AudioThreadPriorityError> {
-            if audio_samplerate_hz == 0 {
-                return Err(AudioThreadPriorityError{message: "sample rate is zero".to_string(), inner: None});
-            }
-            // no-op
-            Ok(RtPriorityHandle{})
-        }
-        /// Fallback implementation that performs no operation for unsupported platforms.
-        pub fn demote_current_thread_from_real_time_internal(_: RtPriorityHandle) -> Result<(), AudioThreadPriorityError> {
-            // no-op
-            Ok(())
-        }
-        /// Fallback implementation that performs no operation for unsupported platforms.
-        pub fn set_real_time_hard_limit(
-            _: u32,
-            _: u32,
-        ) -> Result<(), AudioThreadPriorityError> {
-            Ok(())
-        }
-        /// Fallback implementation that returns dummy thread info for unsupported platforms.
-        pub fn get_current_thread_info_internal() -> Result<RtPriorityThreadInfo, AudioThreadPriorityError> {
-            Ok(RtPriorityThreadInfo{_dummy: 0})
-        }
-        /// Fallback implementation that performs no operation for unsupported platforms.
-        pub fn promote_thread_to_real_time_internal(
-            _: RtPriorityThreadInfo,
-            _: u32,
-            audio_samplerate_hz: u32,
-        ) -> Result<RtPriorityHandle, AudioThreadPriorityError> {
-            if audio_samplerate_hz == 0 {
-                return Err(AudioThreadPriorityError::new("sample rate is zero"));
-            }
-            Ok(RtPriorityHandle{})
-        }
-
-        /// Fallback implementation that performs no operation for unsupported platforms.
-        pub fn demote_thread_from_real_time_internal(_: RtPriorityThreadInfo) -> Result<(), AudioThreadPriorityError> {
-            Ok(())
-        }
-        #[no_mangle]
-        /// Size of a RtPriorityThreadInfo or atp_thread_info struct, for use in FFI.
-        pub static ATP_THREAD_INFO_SIZE: usize = std::mem::size_of::<RtPriorityThreadInfo>();
     }
 }
 
 /// Opaque handle to a thread handle structure.
 pub type RtPriorityHandle = RtPriorityHandleInternal;
 
-cfg_if! {
-    if #[cfg(target_os = "linux")] {
 /// Opaque handle to a thread's scheduling information.
 ///
 /// This can be serialized to raw bytes and sent to another process via IPC, so that process can
@@ -232,7 +138,6 @@ cfg_if! {
 /// This is useful on Linux only, to promote a thread from another process or thread when the
 /// thread to promote cannot do so itself (for example because it is sandboxed).
 pub type RtPriorityThreadInfo = RtPriorityThreadInfoInternal;
-
 
 /// Get the calling thread's information, to be able to promote it to real-time from somewhere
 /// else, later.
@@ -491,9 +396,6 @@ pub extern "C" fn atp_set_real_time_limit(audio_buffer_frames: u32,
     0
 }
 
-}
-}
-
 /// Promote the calling thread to real-time priority.
 ///
 /// # Arguments
@@ -630,7 +532,7 @@ mod tests {
     // and a reachable, willing rtkit-daemon for the dbus build. When the environment does not
     // grant it, the promotion tests have nothing to exercise and skip rather than fail; CI for
     // the native build raises the limit so they run for real.
-    #[cfg(target_os = "linux")]
+
     fn rt_scheduling_available() -> bool {
         match promote_current_thread_to_real_time(0, 44100) {
             Ok(handle) => {
@@ -652,12 +554,12 @@ mod tests {
     // The promotion tests share the finite per-user budget rtkit-daemon grants, so they hold
     // this lock to run one at a time; otherwise their combined realtime-thread count can cross
     // the daemon's limit and fail promotions that would succeed in isolation.
-    #[cfg(target_os = "linux")]
+
     static RT_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     #[test]
     fn it_works() {
-        #[cfg(target_os = "linux")]
+
         let _rt_lock = RT_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         #[cfg(feature = "terminal-logging")]
         simple_logger::init().unwrap();
@@ -666,7 +568,7 @@ mod tests {
             // real-time permission and works even where the guard below skips.
             assert!(promote_current_thread_to_real_time(0, 0).is_err());
         }
-        #[cfg(target_os = "linux")]
+
         if !rt_scheduling_available() {
             eprintln!("skipping it_works: real-time scheduling is not permitted here");
             return;
@@ -742,9 +644,9 @@ mod tests {
 
     #[test]
     fn it_works_in_different_threads() {
-        #[cfg(target_os = "linux")]
+
         let _rt_lock = RT_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        #[cfg(target_os = "linux")]
+
         if !rt_scheduling_available() {
             eprintln!(
                 "skipping it_works_in_different_threads: real-time scheduling is not permitted here"
@@ -754,8 +656,8 @@ mod tests {
         // Each thread promotes once, and Linux keeps the thread count low: rtkit-daemon allows
         // --actions-per-burst-max (default 25) requests per burst window for the whole user
         // session, and the suite has to fit inside that budget for a cold `cargo test` run to
-        // pass. The other platforms have no such limit and keep the original concurrency level.
-        const THREADS: usize = if cfg!(target_os = "linux") { 4 } else { 32 };
+        // pass.
+        const THREADS: usize = 4;
         let handles: Vec<_> = (0..THREADS)
             .map(|_| std::thread::spawn(promote_and_demote_once))
             .collect();
@@ -764,247 +666,244 @@ mod tests {
         }
     }
 
-    cfg_if! {
-        if #[cfg(target_os = "linux")] {
-            use nix::unistd::*;
-            use nix::sys::signal::*;
-            #[cfg(not(feature = "dbus"))]
-            use nix::sys::wait::*;
+    use nix::unistd::*;
+    use nix::sys::signal::*;
+    #[cfg(not(feature = "dbus"))]
+    use nix::sys::wait::*;
 
-            #[test]
-            fn test_linux_api() {
-                let _rt_lock = RT_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-                // The serialization round trips only read scheduling parameters, so they need no
-                // real-time permission and work even where the guard below skips.
-                {
-                    let info = get_current_thread_info().unwrap();
-                    let bytes = info.serialize();
-                    let info2 = RtPriorityThreadInfo::deserialize(bytes);
-                    assert!(info == info2);
-                }
-                {
-                    let info = get_current_thread_info().unwrap();
-                    let bytes = thread_info_serialize(info);
-                    let info2 = thread_info_deserialize(bytes);
-                    assert!(info == info2);
-                }
-                if !rt_scheduling_available() {
-                    eprintln!("skipping test_linux_api: real-time scheduling is not permitted here");
-                    return;
-                }
-                {
-                    let info = get_current_thread_info().unwrap();
-                    match promote_thread_to_real_time(info, 512, 44100) {
-                        Ok(_) => { }
-                        Err(e) => {
-                          panic!("{}", e);
-                        }
-                    }
+    #[test]
+    fn test_linux_api() {
+        let _rt_lock = RT_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        // The serialization round trips only read scheduling parameters, so they need no
+        // real-time permission and work even where the guard below skips.
+        {
+            let info = get_current_thread_info().unwrap();
+            let bytes = info.serialize();
+            let info2 = RtPriorityThreadInfo::deserialize(bytes);
+            assert!(info == info2);
+        }
+        {
+            let info = get_current_thread_info().unwrap();
+            let bytes = thread_info_serialize(info);
+            let info2 = thread_info_deserialize(bytes);
+            assert!(info == info2);
+        }
+        if !rt_scheduling_available() {
+            eprintln!("skipping test_linux_api: real-time scheduling is not permitted here");
+            return;
+        }
+        {
+            let info = get_current_thread_info().unwrap();
+            match promote_thread_to_real_time(info, 512, 44100) {
+                Ok(_) => { }
+                Err(e) => {
+                  panic!("{}", e);
                 }
             }
-            #[test]
-            fn test_remote_promotion() {
-                let _rt_lock = RT_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-                if !rt_scheduling_available() {
-                    eprintln!("skipping test_remote_promotion: real-time scheduling is not permitted here");
-                    return;
-                }
-                let (rd, wr) = pipe().unwrap();
+        }
+    }
+    #[test]
+    fn test_remote_promotion() {
+        let _rt_lock = RT_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        if !rt_scheduling_available() {
+            eprintln!("skipping test_remote_promotion: real-time scheduling is not permitted here");
+            return;
+        }
+        let (rd, wr) = pipe().unwrap();
 
-                match unsafe { fork().expect("fork failed") } {
-                    ForkResult::Parent{ child } => {
-                        eprintln!("Parent PID: {}", getpid());
-                        let mut bytes = [0_u8; std::mem::size_of::<RtPriorityThreadInfo>()];
-                        match read(rd, &mut bytes) {
-                             Ok(_) => {
-                                let info = RtPriorityThreadInfo::deserialize(bytes);
-                                match promote_thread_to_real_time(info, 0, 44100) {
-                                    Ok(_) => {
-                                        eprintln!("thread promotion in the child from the parent succeeded");
-                                    }
-                                    Err(e) => {
-                                        kill(child, SIGKILL).expect("Could not kill the child?");
-                                        // Promoting a thread in another process can need privilege
-                                        // beyond RLIMIT_RTPRIO (CAP_SYS_NICE) that an unprivileged
-                                        // CI does not grant. With the native (no-dbus) backend,
-                                        // treat that as a skip rather than a failure.
-                                        if cfg!(feature = "dbus") {
-                                            panic!("{}", e);
-                                        } else {
-                                            eprintln!("skipping test_remote_promotion: promoting a thread in another process needs elevated privilege ({e})");
-                                            return;
-                                        }
-                                    }
-                                }
+        match unsafe { fork().expect("fork failed") } {
+            ForkResult::Parent{ child } => {
+                eprintln!("Parent PID: {}", getpid());
+                let mut bytes = [0_u8; std::mem::size_of::<RtPriorityThreadInfo>()];
+                match read(rd, &mut bytes) {
+                     Ok(_) => {
+                        let info = RtPriorityThreadInfo::deserialize(bytes);
+                        match promote_thread_to_real_time(info, 0, 44100) {
+                            Ok(_) => {
+                                eprintln!("thread promotion in the child from the parent succeeded");
                             }
                             Err(e) => {
-                                eprintln!("could not read from the pipe: {}", e);
-                            }
-                        }
-                        kill(child, SIGKILL).expect("Could not kill the child?");
-                    }
-                    ForkResult::Child => {
-                        let r = set_real_time_hard_limit(0, 44100);
-                        if r.is_err() {
-                            eprintln!("Could not set RT limit, the test will fail.");
-                        }
-                        eprintln!("Child pid: {}", getpid());
-                        let info = get_current_thread_info().unwrap();
-                        let bytes = info.serialize();
-                        match write(wr, &bytes) {
-                            Ok(_) => {
-                                loop {
-                                    std::thread::sleep(std::time::Duration::from_millis(1000));
-                                    eprintln!("child sleeping, waiting to be promoted...");
+                                kill(child, SIGKILL).expect("Could not kill the child?");
+                                // Promoting a thread in another process can need privilege
+                                // beyond RLIMIT_RTPRIO (CAP_SYS_NICE) that an unprivileged
+                                // CI does not grant. With the native (no-dbus) backend,
+                                // treat that as a skip rather than a failure.
+                                if cfg!(feature = "dbus") {
+                                    panic!("{}", e);
+                                } else {
+                                    eprintln!("skipping test_remote_promotion: promoting a thread in another process needs elevated privilege ({e})");
+                                    return;
                                 }
                             }
-                            Err(_) => {
-                                eprintln!("write error on the pipe.");
-                            }
                         }
+                    }
+                    Err(e) => {
+                        eprintln!("could not read from the pipe: {}", e);
                     }
                 }
+                kill(child, SIGKILL).expect("Could not kill the child?");
             }
-
-            // Native (no-dbus) path only. These tests change the process-wide RLIMIT_RTPRIO and, for
-            // the override test, the priority set via `set_rt_priority`, so they run in a forked
-            // child to avoid racing with the other (parallel) promotion tests.
-            cfg_if! {
-                if #[cfg(not(feature = "dbus"))] {
-                    const SCHED_RESET_ON_FORK: libc::c_int = 0x4000_0000;
-                    // Exit codes the forked child reports back to the parent.
-                    const PASSED: i32 = 0;
-                    const FAILED: i32 = 1;
-                    const SKIPPED: i32 = 2;
-
-                    fn rtprio_limit() -> libc::rlimit {
-                        let mut lim = unsafe { std::mem::zeroed::<libc::rlimit>() };
-                        assert_eq!(unsafe { libc::getrlimit(libc::RLIMIT_RTPRIO, &mut lim) }, 0);
-                        lim
-                    }
-
-                    fn set_rtprio_soft(soft: libc::rlim_t) {
-                        let mut lim = rtprio_limit();
-                        lim.rlim_cur = soft;
-                        assert_eq!(unsafe { libc::setrlimit(libc::RLIMIT_RTPRIO, &lim) }, 0);
-                    }
-
-                    fn current_scheduler() -> (libc::c_int, libc::c_int) {
-                        let mut policy = 0;
-                        let mut param = unsafe { std::mem::zeroed::<libc::sched_param>() };
-                        assert_eq!(
-                            unsafe {
-                                libc::pthread_getschedparam(
-                                    libc::pthread_self(),
-                                    &mut policy,
-                                    &mut param,
-                                )
-                            },
-                            0
-                        );
-                        (policy, param.sched_priority)
-                    }
-
-                    // Run `checks` in a forked child so its RLIMIT_RTPRIO and environment changes
-                    // do not affect the other tests, and turn the child's exit code into a pass, a
-                    // skip, or a panic.
-                    fn run_in_child(name: &str, checks: impl FnOnce() -> i32) {
-                        match unsafe { fork().expect("fork failed") } {
-                            ForkResult::Parent { child } => {
-                                match waitpid(child, None).expect("waitpid") {
-                                    WaitStatus::Exited(_, PASSED) => {}
-                                    WaitStatus::Exited(_, SKIPPED) => {
-                                        eprintln!("skipping {}: needs an unprivileged process with a real-time budget", name);
-                                    }
-                                    other => panic!("{} child reported a failure: {:?}", name, other),
-                                }
-                            }
-                            ForkResult::Child => std::process::exit(checks()),
+            ForkResult::Child => {
+                let r = set_real_time_hard_limit(0, 44100);
+                if r.is_err() {
+                    eprintln!("Could not set RT limit, the test will fail.");
+                }
+                eprintln!("Child pid: {}", getpid());
+                let info = get_current_thread_info().unwrap();
+                let bytes = info.serialize();
+                match write(wr, &bytes) {
+                    Ok(_) => {
+                        loop {
+                            std::thread::sleep(std::time::Duration::from_millis(1000));
+                            eprintln!("child sleeping, waiting to be promoted...");
                         }
                     }
-
-                    // Promotion honours RLIMIT_RTPRIO: with the soft limit below the requested
-                    // priority it must be denied, and at the priority it must succeed and actually
-                    // move the thread to SCHED_FIFO. Skipped as root (which bypasses RLIMIT_RTPRIO)
-                    // or when no real-time budget was granted (a plain developer machine; CI raises
-                    // it with `prlimit`).
-                    #[test]
-                    fn test_native_promotion_honours_rlimit() {
-                        const RT_PRIO: libc::c_int = 10;
-                        run_in_child("test_native_promotion_honours_rlimit", || {
-                            if unsafe { libc::geteuid() } == 0 {
-                                return SKIPPED;
-                            }
-                            if rtprio_limit().rlim_max < RT_PRIO as libc::rlim_t {
-                                return SKIPPED;
-                            }
-
-                            // Below the requested priority: promotion must be denied.
-                            set_rtprio_soft(RT_PRIO as libc::rlim_t - 1);
-                            if promote_current_thread_to_real_time(0, 44100).is_ok() {
-                                eprintln!("promotion succeeded below the RLIMIT_RTPRIO ceiling");
-                                return FAILED;
-                            }
-
-                            // At the requested priority: promotion must succeed and take effect.
-                            set_rtprio_soft(RT_PRIO as libc::rlim_t);
-                            let handle = match promote_current_thread_to_real_time(0, 44100) {
-                                Ok(handle) => handle,
-                                Err(e) => {
-                                    eprintln!("promotion denied at the RLIMIT_RTPRIO ceiling: {e}");
-                                    return FAILED;
-                                }
-                            };
-                            let (policy, prio) = current_scheduler();
-                            if policy & !SCHED_RESET_ON_FORK != libc::SCHED_FIFO || prio != RT_PRIO {
-                                eprintln!("unexpected scheduler after promotion: policy={policy} prio={prio}");
-                                return FAILED;
-                            }
-                            if demote_current_thread_from_real_time(handle).is_err() {
-                                eprintln!("demotion failed");
-                                return FAILED;
-                            }
-                            PASSED
-                        });
-                    }
-
-                    // The requested priority can be overridden with set_rt_priority. Uses a value
-                    // that differs from the default (10) and fits a modest RLIMIT_RTPRIO, and checks
-                    // the thread lands on exactly that priority.
-                    #[test]
-                    fn test_native_priority_override() {
-                        const OVERRIDE: libc::c_int = 7;
-                        run_in_child("test_native_priority_override", || {
-                            if unsafe { libc::geteuid() } == 0 {
-                                return SKIPPED;
-                            }
-                            let hard = rtprio_limit().rlim_max;
-                            if hard < OVERRIDE as libc::rlim_t {
-                                return SKIPPED;
-                            }
-                            set_rtprio_soft(hard);
-                            set_rt_priority(Some(OVERRIDE as u8));
-
-                            let handle = match promote_current_thread_to_real_time(0, 44100) {
-                                Ok(handle) => handle,
-                                Err(e) => {
-                                    eprintln!("promotion denied at priority {OVERRIDE}: {e}");
-                                    return FAILED;
-                                }
-                            };
-                            let (_, prio) = current_scheduler();
-                            let result = if prio == OVERRIDE {
-                                PASSED
-                            } else {
-                                eprintln!("expected priority {OVERRIDE}, got {prio}");
-                                FAILED
-                            };
-                            let _ = demote_current_thread_from_real_time(handle);
-                            result
-                        });
+                    Err(_) => {
+                        eprintln!("write error on the pipe.");
                     }
                 }
             }
         }
     }
+
+    // Native (no-dbus) path only. These tests change the process-wide RLIMIT_RTPRIO and, for
+    // the override test, the priority set via `set_rt_priority`, so they run in a forked
+    // child to avoid racing with the other (parallel) promotion tests.
+    cfg_if! {
+        if #[cfg(not(feature = "dbus"))] {
+            const SCHED_RESET_ON_FORK: libc::c_int = 0x4000_0000;
+            // Exit codes the forked child reports back to the parent.
+            const PASSED: i32 = 0;
+            const FAILED: i32 = 1;
+            const SKIPPED: i32 = 2;
+
+            fn rtprio_limit() -> libc::rlimit {
+                let mut lim = unsafe { std::mem::zeroed::<libc::rlimit>() };
+                assert_eq!(unsafe { libc::getrlimit(libc::RLIMIT_RTPRIO, &mut lim) }, 0);
+                lim
+            }
+
+            fn set_rtprio_soft(soft: libc::rlim_t) {
+                let mut lim = rtprio_limit();
+                lim.rlim_cur = soft;
+                assert_eq!(unsafe { libc::setrlimit(libc::RLIMIT_RTPRIO, &lim) }, 0);
+            }
+
+            fn current_scheduler() -> (libc::c_int, libc::c_int) {
+                let mut policy = 0;
+                let mut param = unsafe { std::mem::zeroed::<libc::sched_param>() };
+                assert_eq!(
+                    unsafe {
+                        libc::pthread_getschedparam(
+                            libc::pthread_self(),
+                            &mut policy,
+                            &mut param,
+                        )
+                    },
+                    0
+                );
+                (policy, param.sched_priority)
+            }
+
+            // Run `checks` in a forked child so its RLIMIT_RTPRIO and environment changes
+            // do not affect the other tests, and turn the child's exit code into a pass, a
+            // skip, or a panic.
+            fn run_in_child(name: &str, checks: impl FnOnce() -> i32) {
+                match unsafe { fork().expect("fork failed") } {
+                    ForkResult::Parent { child } => {
+                        match waitpid(child, None).expect("waitpid") {
+                            WaitStatus::Exited(_, PASSED) => {}
+                            WaitStatus::Exited(_, SKIPPED) => {
+                                eprintln!("skipping {}: needs an unprivileged process with a real-time budget", name);
+                            }
+                            other => panic!("{} child reported a failure: {:?}", name, other),
+                        }
+                    }
+                    ForkResult::Child => std::process::exit(checks()),
+                }
+            }
+
+            // Promotion honours RLIMIT_RTPRIO: with the soft limit below the requested
+            // priority it must be denied, and at the priority it must succeed and actually
+            // move the thread to SCHED_FIFO. Skipped as root (which bypasses RLIMIT_RTPRIO)
+            // or when no real-time budget was granted (a plain developer machine; CI raises
+            // it with `prlimit`).
+            #[test]
+            fn test_native_promotion_honours_rlimit() {
+                const RT_PRIO: libc::c_int = 10;
+                run_in_child("test_native_promotion_honours_rlimit", || {
+                    if unsafe { libc::geteuid() } == 0 {
+                        return SKIPPED;
+                    }
+                    if rtprio_limit().rlim_max < RT_PRIO as libc::rlim_t {
+                        return SKIPPED;
+                    }
+
+                    // Below the requested priority: promotion must be denied.
+                    set_rtprio_soft(RT_PRIO as libc::rlim_t - 1);
+                    if promote_current_thread_to_real_time(0, 44100).is_ok() {
+                        eprintln!("promotion succeeded below the RLIMIT_RTPRIO ceiling");
+                        return FAILED;
+                    }
+
+                    // At the requested priority: promotion must succeed and take effect.
+                    set_rtprio_soft(RT_PRIO as libc::rlim_t);
+                    let handle = match promote_current_thread_to_real_time(0, 44100) {
+                        Ok(handle) => handle,
+                        Err(e) => {
+                            eprintln!("promotion denied at the RLIMIT_RTPRIO ceiling: {e}");
+                            return FAILED;
+                        }
+                    };
+                    let (policy, prio) = current_scheduler();
+                    if policy & !SCHED_RESET_ON_FORK != libc::SCHED_FIFO || prio != RT_PRIO {
+                        eprintln!("unexpected scheduler after promotion: policy={policy} prio={prio}");
+                        return FAILED;
+                    }
+                    if demote_current_thread_from_real_time(handle).is_err() {
+                        eprintln!("demotion failed");
+                        return FAILED;
+                    }
+                    PASSED
+                });
+            }
+
+            // The requested priority can be overridden with set_rt_priority. Uses a value
+            // that differs from the default (10) and fits a modest RLIMIT_RTPRIO, and checks
+            // the thread lands on exactly that priority.
+            #[test]
+            fn test_native_priority_override() {
+                const OVERRIDE: libc::c_int = 7;
+                run_in_child("test_native_priority_override", || {
+                    if unsafe { libc::geteuid() } == 0 {
+                        return SKIPPED;
+                    }
+                    let hard = rtprio_limit().rlim_max;
+                    if hard < OVERRIDE as libc::rlim_t {
+                        return SKIPPED;
+                    }
+                    set_rtprio_soft(hard);
+                    set_rt_priority(Some(OVERRIDE as u8));
+
+                    let handle = match promote_current_thread_to_real_time(0, 44100) {
+                        Ok(handle) => handle,
+                        Err(e) => {
+                            eprintln!("promotion denied at priority {OVERRIDE}: {e}");
+                            return FAILED;
+                        }
+                    };
+                    let (_, prio) = current_scheduler();
+                    let result = if prio == OVERRIDE {
+                        PASSED
+                    } else {
+                        eprintln!("expected priority {OVERRIDE}, got {prio}");
+                        FAILED
+                    };
+                    let _ = demote_current_thread_from_real_time(handle);
+                    result
+                });
+            }
+        }
+    }
+
 }

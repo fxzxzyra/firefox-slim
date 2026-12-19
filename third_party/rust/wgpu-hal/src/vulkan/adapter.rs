@@ -1454,8 +1454,6 @@ impl PhysicalDeviceProperties {
         }
 
         // Require `VK_KHR_portability_subset` on macOS/iOS
-        #[cfg(target_vendor = "apple")]
-        extensions.push(khr::portability_subset::NAME);
 
         // Require `VK_EXT_texture_compression_astc_hdr` if the associated feature was requested
         if requested_features.contains(wgt::Features::TEXTURE_COMPRESSION_ASTC_HDR) {
@@ -1554,7 +1552,7 @@ impl PhysicalDeviceProperties {
         // don't risk confusing JS by exceeding the range of a double.
         let is_nvidia = self.properties.vendor_id == crate::auxil::db::nvidia::VENDOR;
         let max_buffer_size_cap =
-            if (cfg!(target_os = "linux") || cfg!(target_os = "android")) && !is_nvidia {
+            if (true) && !is_nvidia {
                 i32::MAX as u64
             } else {
                 1u64 << 52
@@ -3303,7 +3301,7 @@ impl crate::Adapter for super::Adapter {
         surface: &super::Surface,
     ) -> Option<wgt::DisplayHdrInfo> {
         // Vulkan has no portable luminance query; the Win32 surface reads it
-        // through DXGI (see `dxgi::hdr`). Every other surface reports `None`.
+        // through the surface implementation.
         surface.inner.display_hdr_info()
     }
 
@@ -3312,7 +3310,7 @@ impl crate::Adapter for super::Adapter {
         // timestamps on vulkan right now and it is only ever available
         // on android and linux. This includes mac, but there's no alternative
         // on mac, so this is fine.
-        #[cfg(unix)]
+
         {
             let mut timespec = libc::timespec::default();
             unsafe {
@@ -3323,10 +3321,7 @@ impl crate::Adapter for super::Adapter {
                 timespec.tv_sec as u128 * 1_000_000_000 + timespec.tv_nsec as u128,
             )
         }
-        #[cfg(not(unix))]
-        {
-            wgt::PresentationTimestamp::INVALID_TIMESTAMP
-        }
+
     }
 
     fn get_ordered_buffer_usages(&self) -> wgt::BufferUses {

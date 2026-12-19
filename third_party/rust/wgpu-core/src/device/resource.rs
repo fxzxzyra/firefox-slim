@@ -326,7 +326,7 @@ pub struct Device {
     pub(crate) trace: Mutex<Option<Box<dyn trace::Trace + Send + Sync + 'static>>>,
 }
 
-#[cfg(send_sync)]
+#[cfg(feature = "std")]
 const _: () = {
     // SAFETY: Bounds checked below
     unsafe impl Send for Device {}

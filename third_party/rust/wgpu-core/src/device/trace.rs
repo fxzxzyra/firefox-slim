@@ -33,11 +33,8 @@ pub enum Data {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[cfg_attr(
-    feature = "serde",
-    derive(serde::Serialize, serde::Deserialize),
-    serde(rename_all = "lowercase")
-)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize),
+    serde(rename_all = "lowercase"))]
 pub enum DataKind {
     Bin,
     Wgsl,

@@ -8,15 +8,7 @@
 
 #![no_std]
 // When we have no backends, we end up with a lot of dead or otherwise unreachable code.
-#![cfg_attr(
-    all(
-        not(all(feature = "vulkan", not(target_family = "wasm"))),
-        not(all(feature = "metal", any(target_vendor = "apple"))),
-        not(all(feature = "dx12", windows)),
-        not(feature = "gles"),
-    ),
-    allow(unused, clippy::let_and_return)
-)]
+#![cfg_attr(all(not(feature = "vulkan"), not(feature = "gles")), allow(unused, clippy::let_and_return))]
 #![cfg_attr(docsrs, feature(doc_cfg))]
 #![allow(
     // It is much clearer to assert negative conditions with eq! false
@@ -58,7 +50,7 @@
 // (the only reason to use wgpu-core on the web in the first place) that have atomics enabled.
 //
 // NOTE: Keep this in sync with `wgpu`.
-#![cfg_attr(not(send_sync), allow(clippy::arc_with_non_send_sync))]
+#![cfg_attr(not(feature = "std"), allow(clippy::arc_with_non_send_sync))]
 
 extern crate alloc;
 extern crate naga_types as nt;

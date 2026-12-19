@@ -1,7 +1,7 @@
 //! A cross-platform unsafe graphics abstraction.
 //!
 //! This crate defines a set of traits abstracting over modern graphics APIs,
-//! with implementations ("backends") for Vulkan, Metal, Direct3D, and GL.
+//! with implementations ("backends") for Vulkan and GL on Linux.
 //!
 //! `wgpu-hal` is a spiritual successor to
 //! [gfx-hal](https://github.com/gfx-rs/gfx), but with reduced scope, and
@@ -33,7 +33,7 @@
 //!
 //! - We use *static dispatch*. The traits are not
 //!   generally object-safe. You must select a specific backend type
-//!   like [`vulkan::Api`] or [`metal::Api`], and then use that
+//!   like [`vulkan::Api`] or [`gles::Api`], and then use that
 //!   according to the main traits, or call backend-specific methods.
 //!
 //! - We use *idiomatic Rust parameter passing*,
@@ -70,31 +70,23 @@
 //! [`wgpu-core`]: https://crates.io/crates/wgpu-core
 //! [`wgpu`]: https://crates.io/crates/wgpu
 //! [`vulkan::Api`]: vulkan/struct.Api.html
-//! [`metal::Api`]: metal/struct.Api.html
+//! [`gles::Api`]: gles/struct.Api.html
 //!
 //! ## Primary backends
 //!
 //! The `wgpu-hal` crate has full-featured backends implemented on the following
 //! platform graphics APIs:
 //!
-//! - Vulkan, available on Linux, Android, and Windows, using the [`ash`] crate's
-//!   Vulkan bindings. It's also available on macOS, if you install [MoltenVK].
-//!
-//! - Metal on macOS, using the [`metal`] crate's bindings.
-//!
-//! - Direct3D 12 on Windows, using the [`windows`] crate's bindings.
+//! - Vulkan on Linux, using the [`ash`] crate's bindings.
 //!
 //! [`ash`]: https://crates.io/crates/ash
-//! [MoltenVK]: https://github.com/KhronosGroup/MoltenVK
-//! [`metal`]: https://crates.io/crates/metal
-//! [`windows`]: https://crates.io/crates/windows
 //!
 //! ## Secondary backends
 //!
 //! The `wgpu-hal` crate has a partial implementation based on the following
 //! platform graphics API:
 //!
-//! - The GL backend is available anywhere OpenGL, OpenGL ES, or WebGL are
+//! - The GL backend uses OpenGL or OpenGL ES where those APIs are
 //!   available. See the [`gles`] module documentation for details.
 //!
 //! [`gles`]: gles/index.html
@@ -243,36 +235,29 @@ extern crate alloc;
 extern crate naga_types as nt;
 extern crate wgpu_types as wgt;
 // Each of these backends needs `std` in some fashion; usually `std::thread` functions.
-#[cfg(any(dx12, gles_with_std, metal, vulkan, test))]
+#[cfg(any(feature = "gles", feature = "vulkan", test))]
 #[macro_use]
 extern crate std;
 
-/// DirectX12 API internals.
-#[cfg(dx12)]
-pub mod dx12;
 /// GLES API internals.
-#[cfg(gles)]
+#[cfg(feature = "gles")]
 pub mod gles;
-/// Metal API internals.
-#[cfg(metal)]
-pub mod metal;
+
 /// A dummy API implementation.
 // TODO(https://github.com/gfx-rs/wgpu/issues/7120): this should have a cfg
 pub mod noop;
 /// Vulkan API internals.
-#[cfg(vulkan)]
+#[cfg(feature = "vulkan")]
 pub mod vulkan;
 
 pub mod auxil;
 pub mod api {
-    #[cfg(dx12)]
-    pub use super::dx12::Api as Dx12;
-    #[cfg(gles)]
+
+    #[cfg(feature = "gles")]
     pub use super::gles::Api as Gles;
-    #[cfg(metal)]
-    pub use super::metal::Api as Metal;
+
     pub use super::noop::Api as Noop;
-    #[cfg(vulkan)]
+    #[cfg(feature = "vulkan")]
     pub use super::vulkan::Api as Vulkan;
 }
 
@@ -338,7 +323,7 @@ pub type FenceValue = u64;
 pub type AtomicFenceValue = wgpu_sync::atomic::AtomicU64;
 
 /// A callback to signal that wgpu is no longer using a resource.
-#[cfg(all(any(gles, vulkan, metal, dx12), not(webgl)))]
+#[cfg(any(feature = "gles", feature = "vulkan"))]
 pub type DropCallback = Box<dyn FnOnce() + Send + Sync + 'static>;
 
 /// A callback to signal that wgpu is no longer using a resource.
@@ -346,10 +331,8 @@ pub type DropCallback = Box<dyn FnOnce() + Send + Sync + 'static>;
 /// On WebGL the callback is not required to be `Send + Sync`, so it can
 /// capture JS handles — e.g. to `gl.deleteTexture` an imported
 /// `web_sys::WebGlTexture` once wgpu is done with it.
-#[cfg(webgl)]
-pub type DropCallback = Box<dyn FnOnce() + 'static>;
 
-#[cfg(any(gles, vulkan, metal, dx12))]
+#[cfg(any(feature = "gles", feature = "vulkan"))]
 pub struct DropGuard {
     callback: Option<DropCallback>,
 }
@@ -358,14 +341,10 @@ pub struct DropGuard {
 // `Send` nor `Sync`. Claiming both under the `send_sync` cfg follows the
 // `fragile-send-sync-non-atomic-wasm` contract: that feature promises the
 // program runs on a single thread (wasm without atomics).
-#[cfg(all(webgl, send_sync))]
-unsafe impl Send for DropGuard {}
-#[cfg(all(webgl, send_sync))]
-unsafe impl Sync for DropGuard {}
 
-#[cfg(any(gles, vulkan, metal, dx12))]
+#[cfg(any(feature = "gles", feature = "vulkan"))]
 impl DropGuard {
-    #[cfg(any(native, Emscripten))]
+
     fn from_option(callback: Option<DropCallback>) -> Option<Self> {
         callback.map(Self::new)
     }
@@ -373,12 +352,7 @@ impl DropGuard {
     /// A guard that may carry no callback, for resources that are externally
     /// owned regardless of whether the caller wants a notification: the
     /// guard's presence is what marks the resource as never-deleted-by-wgpu.
-    #[cfg(webgl)]
-    fn external(callback: Option<DropCallback>) -> Self {
-        Self { callback }
-    }
 
-    #[cfg(any(native, Emscripten))]
     fn new(callback: DropCallback) -> Self {
         Self {
             callback: Some(callback),
@@ -386,7 +360,7 @@ impl DropGuard {
     }
 }
 
-#[cfg(any(gles, vulkan, metal, dx12))]
+#[cfg(any(feature = "gles", feature = "vulkan"))]
 impl Drop for DropGuard {
     fn drop(&mut self) {
         if let Some(cb) = self.callback.take() {
@@ -395,7 +369,7 @@ impl Drop for DropGuard {
     }
 }
 
-#[cfg(any(gles, vulkan, metal, dx12))]
+#[cfg(any(feature = "gles", feature = "vulkan"))]
 impl fmt::Debug for DropGuard {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("DropGuard").finish()
@@ -412,7 +386,7 @@ pub enum DeviceError {
     Unexpected,
 }
 
-#[cfg(any(dx12, vulkan))]
+#[cfg(feature = "vulkan")]
 impl From<gpu_allocator::AllocationError> for DeviceError {
     fn from(result: gpu_allocator::AllocationError) -> Self {
         match result {
@@ -451,7 +425,7 @@ impl From<gpu_allocator::AllocationError> for DeviceError {
 // the dx12 backend, we should instead add getters to gpu_allocator::AllocationSizes
 // and remove this type.
 // https://github.com/Traverse-Research/gpu-allocator/issues/295
-#[cfg_attr(not(any(dx12, vulkan)), expect(dead_code))]
+#[cfg_attr(not(feature = "vulkan"), expect(dead_code))]
 #[derive(Clone, Copy)]
 pub(crate) struct AllocationSizes {
     pub(crate) min_device_memblock_size: u64,
@@ -513,7 +487,7 @@ impl AllocationSizes {
     }
 }
 
-#[cfg(any(dx12, vulkan))]
+#[cfg(feature = "vulkan")]
 impl From<AllocationSizes> for gpu_allocator::AllocationSizes {
     fn from(value: AllocationSizes) -> gpu_allocator::AllocationSizes {
         gpu_allocator::AllocationSizes::new(
@@ -1538,15 +1512,6 @@ pub trait CommandEncoder: WasmNotSendSync + fmt::Debug {
     /// Works with a single array layer.
     /// Note: `dst` current usage has to be `wgt::TextureUses::COPY_DST`.
     /// Note: the copy extent is in physical size (rounded to the block size)
-    #[cfg(webgl)]
-    unsafe fn copy_external_image_to_texture<T>(
-        &mut self,
-        src: &wgt::CopyExternalImageSourceInfo,
-        dst: &<Self::A as Api>::Texture,
-        dst_premultiplication: bool,
-        regions: T,
-    ) where
-        T: Iterator<Item = TextureCopy>;
 
     /// Copy from one texture to another.
     /// Works with a single array layer.
@@ -3209,25 +3174,10 @@ pub struct TlasInstance {
     pub pipeline_intersection_data_offset: u32,
 }
 
-#[cfg(dx12)]
-#[derive(Debug)]
-pub enum D3D12ExposeAdapterResult {
-    CreateDeviceError(dx12::CreateDeviceError),
-    UnknownFeatureLevel(i32),
-    ResourceBindingTier2Requirement,
-    ShaderModel6Requirement,
-    Success(dx12::FeatureLevel, dx12::ShaderModel),
-}
-
 /// Pluggable telemetry, mainly to be used by Firefox.
 #[derive(Debug, Clone, Copy)]
 pub struct Telemetry {
-    #[cfg(dx12)]
-    pub d3d12_expose_adapter: fn(
-        desc: &windows::Win32::Graphics::Dxgi::DXGI_ADAPTER_DESC2,
-        driver_version: Result<[u16; 4], windows_core::HRESULT>,
-        result: D3D12ExposeAdapterResult,
-    ),
+
 }
 
 #[derive(Debug)]

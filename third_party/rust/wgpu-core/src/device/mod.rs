@@ -209,9 +209,9 @@ impl UserClosures {
     }
 }
 
-#[cfg(send_sync)]
+#[cfg(feature = "std")]
 pub type DeviceLostClosure = Box<dyn FnOnce(DeviceLostReason, String) + Send + 'static>;
-#[cfg(not(send_sync))]
+#[cfg(not(feature = "std"))]
 pub type DeviceLostClosure = Box<dyn FnOnce(DeviceLostReason, String) + 'static>;
 
 pub struct DeviceLostInvocation {

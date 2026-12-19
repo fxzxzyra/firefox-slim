@@ -48,12 +48,6 @@ pretty_env_logger = "0.5"
 [target.'cfg(any(target_os = "linux", target_os = "macos"))'.dev-dependencies]
 pnet_datalink = "0.35.0"
 
-[target.'cfg(target_os = "macos")'.dependencies]
-system-configuration = { version = "0.7", optional = true }
-
-[target.'cfg(windows)'.dependencies]
-windows-registry = { version = ">=0.3, <0.7", optional = true }
-
 [features]
 default = []
 
@@ -63,7 +57,6 @@ full = [
     "client-legacy",
     "client-pool",
     "client-proxy",
-    "client-proxy-system",
     "server",
     "server-auto",
     "server-graceful",
@@ -78,7 +71,6 @@ client = ["hyper/client", "tokio/net", "dep:tracing", "dep:futures-channel", "de
 client-legacy = ["client", "dep:socket2", "tokio/sync", "dep:libc", "dep:futures-util"]
 client-pool = ["client", "dep:futures-util", "dep:tower-layer"]
 client-proxy = ["client", "dep:base64", "dep:ipnet", "dep:percent-encoding"]
-client-proxy-system = ["dep:system-configuration", "dep:windows-registry"]
 
 server = ["hyper/server"]
 server-auto = ["server", "http1", "http2"]

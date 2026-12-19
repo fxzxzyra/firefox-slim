@@ -1,4 +1,4 @@
-#![cfg(drm)]
+#![cfg(feature = "drm")]
 
 use alloc::{string::ToString, vec::Vec};
 use core::{mem::MaybeUninit, num::NonZeroU32};
@@ -247,6 +247,6 @@ impl super::Instance {
         let surface = unsafe { display_instance.create_display_plane_surface(&create_info, None) }
             .expect("Failed to create DRM surface");
 
-        Ok(self.create_surface_from_vk_surface_khr(surface, None))
+        Ok(self.create_surface_from_vk_surface_khr(surface))
     }
 }

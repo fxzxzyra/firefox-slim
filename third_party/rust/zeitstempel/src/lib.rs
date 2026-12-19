@@ -49,42 +49,12 @@
 //!
 //! # Supported operating systems
 //!
-//! We support the following operating systems:
-//!
-//! * Windows\*
-//! * macOS
-//! * Linux
-//! * Android
-//! * iOS
-//! * FreeBSD
-//!
-//! For other operating systems there's a fallback to `std::time::Instant`,
-//! compared against a process-global fixed reference point.
-//! We don't guarantee that measured time includes time the system spends in sleep or hibernation.
-//!
-//! \* To use native Windows 10 functionality enable the `win10plus` feature. Otherwise it will use the fallback.
+//! Linux.
 
 #![deny(missing_docs)]
 #![deny(rustdoc::broken_intra_doc_links)]
 
-cfg_if::cfg_if! {
-    if #[cfg(any(target_os = "macos", target_os = "ios"))] {
-        mod mac;
-        use mac as sys;
-    } else if #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd"))] {
-        mod unix;
-        use unix as sys;
-    } else if #[cfg(all(windows, feature = "win10plus"))] {
-        mod win10;
-        use win10 as sys;
-    } else if #[cfg(windows)] {
-        mod win;
-        use win as sys;
-    } else {
-        mod fallback;
-        use fallback as sys;
-    }
-}
+mod unix;
 
 /// Returns a timestamp corresponding to "now", including suspend time.
 ///
@@ -97,10 +67,9 @@ cfg_if::cfg_if! {
 /// * The difference between two timestamps will include time the system was in sleep or
 ///   hibernation.
 /// * The difference between two timestamps gathered from this is in nanoseconds.
-/// * The clocks on some operating systems, e.g. on Windows, are not nanosecond-precise.
 ///   The value will still use nanosecond resolution.
 pub fn now() -> u64 {
-    sys::now_including_suspend()
+    unix::now_including_suspend()
 }
 
 /// Returns a timestamp corresponding to "now", excluding suspend time.
@@ -114,10 +83,9 @@ pub fn now() -> u64 {
 /// * The difference between two timestamps will NOT include time the system was in sleep or
 ///   hibernation.
 /// * The difference between two timestamps gathered from this is in nanoseconds.
-/// * The clocks on some operating systems, e.g. on Windows, are not nanosecond-precise.
 ///   The value will still use nanosecond resolution.
 pub fn now_awake() -> u64 {
-    sys::now_awake()
+    unix::now_awake()
 }
 
 #[cfg(test)]

@@ -14,7 +14,7 @@ edition = "2021"
 rust-version = "1.87"
 name = "wgpu-hal"
 version = "30.0.0"
-build = "build.rs"
+build = false
 autolib = false
 autobins = false
 autoexamples = false
@@ -29,7 +29,6 @@ repository = "https://github.com/gfx-rs/wgpu"
 
 [package.metadata.docs.rs]
 features = [
-    "metal",
     "vulkan",
     "gles",
     "renderdoc",
@@ -40,87 +39,16 @@ rustdoc-args = [
 ]
 targets = [
     "x86_64-unknown-linux-gnu",
-    "x86_64-apple-darwin",
-    "x86_64-pc-windows-msvc",
-    "wasm32-unknown-unknown",
 ]
-
-[package.metadata.cargo-machete]
-ignored = ["cfg_aliases"]
 
 [features]
 device_lost_panic = []
-dx12 = [
-    "dep:arrayvec",
-    "dep:bit-set",
-    "dep:bytemuck",
-    "dep:gpu-allocator",
-    "dep:libloading",
-    "dep:ordered-float",
-    "dep:profiling",
-    "dep:range-alloc",
-    "gpu-allocator/d3d12",
-    "naga/hlsl-out",
-    "wgpu-sync/std",
-]
-fragile-send-sync-non-atomic-wasm = ["wgpu-types/fragile-send-sync-non-atomic-wasm"]
-gles = [
-    "dep:arrayvec",
-    "dep:bytemuck",
-    "dep:glow",
-    "dep:glutin_wgl_sys",
-    "dep:js-sys",
-    "dep:khronos-egl",
-    "dep:libloading",
-    "dep:ndk-sys",
-    "dep:objc2",
-    "dep:profiling",
-    "dep:wasm-bindgen",
-    "dep:wayland-sys",
-    "dep:web-sys",
-    "naga/glsl-out",
-    "wgpu-sync/std",
-    "wgpu-types/web",
-]
+gles = ["dep:arrayvec", "dep:bytemuck", "dep:glow", "dep:khronos-egl", "dep:libloading", "dep:profiling", "dep:wayland-sys", "naga/glsl-out", "wgpu-sync/std", "wgpu-types/web"]
 internal_error_panic = []
-metal = [
-    "naga/msl-out",
-    "wgpu-sync/std",
-    "dep:arrayvec",
-    "dep:block2",
-    "dep:bytemuck",
-    "dep:libloading",
-    "dep:objc2",
-    "dep:objc2-core-foundation",
-    "dep:objc2-core-graphics",
-    "dep:objc2-foundation",
-    "dep:objc2-metal",
-    "dep:objc2-quartz-core",
-    "dep:profiling",
-    "dep:smallvec",
-    "dep:raw-window-metal",
-]
 portable-atomic = ["wgpu-sync/portable-atomic"]
-renderdoc = [
-    "dep:libloading",
-    "dep:renderdoc-sys",
-]
-static-dxc = ["dep:mach-dxcompiler-rs"]
+renderdoc = ["dep:libloading", "dep:renderdoc-sys"]
 validation_canary = ["wgpu-sync/std"]
-vulkan = [
-    "naga/spv-out",
-    "wgpu-sync/std",
-    "dep:arrayvec",
-    "dep:ash",
-    "dep:bytemuck",
-    "dep:libc",
-    "dep:libloading",
-    "dep:ordered-float",
-    "dep:profiling",
-    "dep:raw-window-metal",
-    "dep:smallvec",
-    "gpu-allocator/vulkan",
-]
+vulkan = ["naga/spv-out", "wgpu-sync/std", "dep:arrayvec", "dep:ash", "dep:bytemuck", "dep:libc", "dep:libloading", "dep:ordered-float", "dep:profiling", "dep:smallvec", "gpu-allocator/vulkan"]
 
 [lib]
 name = "wgpu_hal"
@@ -217,6 +145,47 @@ version = "30.0.0"
 path = "../wgpu-types"
 default-features = false
 
+[dependencies.drm]
+version = "0.15"
+optional = true
+
+[dependencies.ash]
+version = "0.38"
+optional = true
+
+[dependencies.gpu-allocator]
+version = "0.28"
+features = ["hashbrown"]
+optional = true
+default-features = false
+
+[dependencies.khronos-egl]
+version = "6"
+features = ["dynamic"]
+optional = true
+
+[dependencies.libloading]
+version = "0.8"
+optional = true
+
+[dependencies.renderdoc-sys]
+version = "1"
+optional = true
+
+[dependencies.smallvec]
+version = "1.14"
+features = ["union"]
+optional = true
+
+[dependencies.libc]
+version = "0.2.183"
+optional = true
+default-features = false
+
+[dependencies.wayland-sys]
+version = "0.31.3"
+features = ["client", "dlopen", "egl"]
+optional = true
 [dev-dependencies.env_logger]
 version = "0.11"
 features = ["humantime"]
@@ -237,42 +206,7 @@ features = [
 version = "0.30.8"
 features = ["android-native-activity"]
 
-[build-dependencies.cfg_aliases]
-version = "0.2.2"
-
-[target.'cfg(all(target_family = "wasm", not(target_os = "emscripten")))'.dependencies.js-sys]
-version = "0.3.104"
-optional = true
-default-features = true
-
-[target.'cfg(all(target_family = "wasm", not(target_os = "emscripten")))'.dependencies.wasm-bindgen]
-version = "0.2.127"
-optional = true
-default-features = false
-
-[target.'cfg(all(target_family = "wasm", not(target_os = "emscripten")))'.dependencies.web-sys]
-version = "0.3.104"
-features = [
-    "default",
-    "Window",
-    "HtmlCanvasElement",
-    "WebGl2RenderingContext",
-    "OffscreenCanvas",
-    "VideoFrame",
-]
-optional = true
-default-features = false
-
-[target.'cfg(all(unix, not(target_vendor = "apple"), not(target_family = "wasm")))'.dependencies.drm]
-version = "0.15"
-optional = true
-
-[target.'cfg(all(windows, not(target_arch = "aarch64"), target_env = "msvc"))'.dependencies.mach-dxcompiler-rs]
-version = ">=0.1.0,<=0.1.4"
-optional = true
-default-features = false
-
-[target.'cfg(not(any(target_family = "wasm", target_os = "ios", target_os = "visionos", target_env = "ohos")))'.dev-dependencies.glutin]
+[dev-dependencies.glutin]
 version = "0.32"
 features = [
     "egl",
@@ -282,7 +216,7 @@ features = [
 ]
 default-features = false
 
-[target.'cfg(not(any(target_family = "wasm", target_os = "ios", target_os = "visionos", target_env = "ohos")))'.dev-dependencies.glutin-winit]
+[dev-dependencies.glutin-winit]
 version = "0.5"
 features = [
     "egl",
@@ -291,183 +225,6 @@ features = [
     "x11",
 ]
 default-features = false
-
-[target.'cfg(not(target_family = "wasm"))'.dependencies.ash]
-version = "0.38"
-optional = true
-
-[target.'cfg(not(target_family = "wasm"))'.dependencies.gpu-allocator]
-version = "0.28"
-features = ["hashbrown"]
-optional = true
-default-features = false
-
-[target.'cfg(not(target_family = "wasm"))'.dependencies.khronos-egl]
-version = "6"
-features = ["dynamic"]
-optional = true
-
-[target.'cfg(not(target_family = "wasm"))'.dependencies.libloading]
-version = "0.8"
-optional = true
-
-[target.'cfg(not(target_family = "wasm"))'.dependencies.renderdoc-sys]
-version = "1"
-optional = true
-
-[target.'cfg(not(target_family = "wasm"))'.dependencies.smallvec]
-version = "1.14"
-features = ["union"]
-optional = true
-
-[target.'cfg(target_os = "android")'.dependencies.ndk-sys]
-version = "0.6"
-optional = true
-
-[target.'cfg(target_os = "emscripten")'.dependencies.khronos-egl]
-version = "6"
-features = [
-    "static",
-    "no-pkg-config",
-]
-optional = true
-
-[target.'cfg(target_os = "emscripten")'.dependencies.libloading]
-version = "0.8"
-optional = true
-
-[target.'cfg(target_vendor = "apple")'.dependencies.block2]
-version = "0.6.2"
-optional = true
-
-[target.'cfg(target_vendor = "apple")'.dependencies.bytemuck]
-version = "1.22"
-features = [
-    "extern_crate_alloc",
-    "min_const_generics",
-]
-optional = true
-
-[target.'cfg(target_vendor = "apple")'.dependencies.objc2]
-version = "0.6.3"
-optional = true
-
-[target.'cfg(target_vendor = "apple")'.dependencies.objc2-core-foundation]
-version = "0.3.2"
-features = [
-    "std",
-    "CFCGTypes",
-]
-optional = true
-default-features = false
-
-[target.'cfg(target_vendor = "apple")'.dependencies.objc2-core-graphics]
-version = "0.3.2"
-features = [
-    "std",
-    "CGColorSpace",
-]
-optional = true
-default-features = false
-
-[target.'cfg(target_vendor = "apple")'.dependencies.objc2-foundation]
-version = "0.3.2"
-features = [
-    "std",
-    "NSError",
-    "NSProcessInfo",
-    "NSRange",
-    "NSString",
-]
-optional = true
-default-features = false
-
-[target.'cfg(target_vendor = "apple")'.dependencies.objc2-metal]
-version = "0.3.2"
-features = [
-    "std",
-    "block2",
-    "MTLAllocation",
-    "MTLBlitCommandEncoder",
-    "MTLBlitPass",
-    "MTLBuffer",
-    "MTLCaptureManager",
-    "MTLCaptureScope",
-    "MTLCommandBuffer",
-    "MTLCommandEncoder",
-    "MTLCommandQueue",
-    "MTLComputeCommandEncoder",
-    "MTLComputePass",
-    "MTLComputePipeline",
-    "MTLCounters",
-    "MTLDepthStencil",
-    "MTLDevice",
-    "MTLDrawable",
-    "MTLEvent",
-    "MTLLibrary",
-    "MTLPipeline",
-    "MTLPixelFormat",
-    "MTLRenderCommandEncoder",
-    "MTLRenderPass",
-    "MTLRenderPipeline",
-    "MTLResource",
-    "MTLSampler",
-    "MTLStageInputOutputDescriptor",
-    "MTLTexture",
-    "MTLTypes",
-    "MTLVertexDescriptor",
-    "MTLAccelerationStructure",
-    "MTLAccelerationStructureTypes",
-    "MTLAccelerationStructureCommandEncoder",
-    "MTLResidencySet",
-    "MTLLogState",
-]
-optional = true
-default-features = false
-
-[target.'cfg(target_vendor = "apple")'.dependencies.objc2-quartz-core]
-version = "0.3.2"
-features = [
-    "std",
-    "objc2-core-foundation",
-    "objc2-core-graphics",
-    "CALayer",
-    "CAMetalLayer",
-    "objc2-metal",
-]
-optional = true
-default-features = false
-
-[target.'cfg(target_vendor = "apple")'.dependencies.raw-window-metal]
-version = "1.0"
-optional = true
-
-[target."cfg(unix)".dependencies.libc]
-version = "0.2.183"
-optional = true
-default-features = false
-
-[target."cfg(unix)".dependencies.wayland-sys]
-version = "0.31.3"
-features = [
-    "client",
-    "dlopen",
-    "egl",
-]
-optional = true
-
-[target."cfg(windows)".dependencies.bit-set]
-version = "0.11"
-optional = true
-default-features = false
-
-[target."cfg(windows)".dependencies.glutin_wgl_sys]
-version = "0.6"
-optional = true
-
-[target."cfg(windows)".dependencies.range-alloc]
-version = "0.1"
-optional = true
 
 [lints.rust]
 missing_debug_implementations = "warn"

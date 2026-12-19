@@ -122,13 +122,10 @@ impl Instance {
     ) -> Arc<Self> {
         let mut this = InstanceBuilder::new(name, instance_desc, telemetry);
 
-        #[cfg(all(vulkan, not(target_os = "netbsd")))]
+        #[cfg(feature = "vulkan")]
         this.try_add_hal(hal::api::Vulkan);
-        #[cfg(metal)]
-        this.try_add_hal(hal::api::Metal);
-        #[cfg(dx12)]
-        this.try_add_hal(hal::api::Dx12);
-        #[cfg(gles)]
+
+        #[cfg(feature = "gles")]
         this.try_add_hal(hal::api::Gles);
         #[cfg(feature = "noop")]
         this.try_add_hal(hal::api::Noop);
@@ -257,8 +254,8 @@ impl Instance {
     /// This function requires the `"drm"` feature. It is only available on
     /// non-apple Unix-like platforms (Linux, FreeBSD) and currently only works
     /// with the Vulkan backend.
-    #[cfg(drm)]
-    #[cfg_attr(not(vulkan), expect(unused_variables, unused_mut))]
+    #[cfg(feature = "drm")]
+    #[cfg_attr(not(feature = "vulkan"), expect(unused_variables, unused_mut))]
     pub unsafe fn create_surface_from_drm(
         &self,
         fd: i32,
@@ -274,7 +271,7 @@ impl Instance {
         let mut surface_per_backend: HashMap<Backend, Box<dyn hal::DynSurface>> =
             HashMap::default();
 
-        #[cfg(vulkan)]
+        #[cfg(feature = "vulkan")]
         {
             let instance = unsafe { self.as_hal::<hal::api::Vulkan>() }
                 .ok_or(CreateSurfaceError::BackendNotEnabled(Backend::Vulkan))?;
@@ -316,96 +313,6 @@ impl Instance {
     /// # Safety
     ///
     /// `layer` must be a valid pointer.
-    #[cfg(metal)]
-    pub unsafe fn create_surface_metal(
-        &self,
-        layer: *mut core::ffi::c_void,
-    ) -> Result<Arc<Surface>, CreateSurfaceError> {
-        profiling::scope!("Instance::create_surface_metal");
-
-        let instance = unsafe { self.as_hal::<hal::api::Metal>() }
-            .ok_or(CreateSurfaceError::BackendNotEnabled(Backend::Metal))?;
-
-        let layer = layer.cast();
-        // SAFETY: We do this cast and deref. (rather than using `metal` to get the
-        // object we want) to avoid direct coupling on the `metal` crate.
-        //
-        // To wit, this pointer…
-        //
-        // - …is properly aligned.
-        // - …is dereferenceable to a `MetalLayerRef` as an invariant of the `metal`
-        //   field.
-        // - …points to an _initialized_ `MetalLayerRef`.
-        // - …is only ever aliased via an immutable reference that lives within this
-        //   lexical scope.
-        let layer = unsafe { &*layer };
-        let raw_surface: Box<dyn hal::DynSurface> =
-            Box::new(instance.create_surface_from_layer(layer));
-
-        let surface = Arc::new(Surface {
-            presentation: Mutex::new(rank::SURFACE_PRESENTATION, None),
-            surface_per_backend: core::iter::once((Backend::Metal, raw_surface)).collect(),
-        });
-
-        Ok(surface)
-    }
-
-    #[cfg(dx12)]
-    fn create_surface_dx12(
-        &self,
-        create_surface_func: impl FnOnce(&hal::dx12::Instance) -> hal::dx12::Surface,
-    ) -> Result<Arc<Surface>, CreateSurfaceError> {
-        let instance = unsafe { self.as_hal::<hal::api::Dx12>() }
-            .ok_or(CreateSurfaceError::BackendNotEnabled(Backend::Dx12))?;
-        let surface: Box<dyn hal::DynSurface> = Box::new(create_surface_func(instance));
-
-        let surface = Arc::new(Surface {
-            presentation: Mutex::new(rank::SURFACE_PRESENTATION, None),
-            surface_per_backend: core::iter::once((Backend::Dx12, surface)).collect(),
-        });
-
-        Ok(surface)
-    }
-
-    #[cfg(dx12)]
-    /// # Safety
-    ///
-    /// The visual must be valid and able to be used to make a swapchain with.
-    pub unsafe fn create_surface_from_visual(
-        &self,
-        visual: *mut core::ffi::c_void,
-    ) -> Result<Arc<Surface>, CreateSurfaceError> {
-        profiling::scope!("Instance::instance_create_surface_from_visual");
-        self.create_surface_dx12(|inst| unsafe { inst.create_surface_from_visual(visual) })
-    }
-
-    #[cfg(dx12)]
-    /// # Safety
-    ///
-    /// The surface_handle must be valid and able to be used to make a swapchain with.
-    pub unsafe fn create_surface_from_surface_handle(
-        &self,
-        surface_handle: *mut core::ffi::c_void,
-    ) -> Result<Arc<Surface>, CreateSurfaceError> {
-        profiling::scope!("Instance::instance_create_surface_from_surface_handle");
-        self.create_surface_dx12(|inst| unsafe {
-            inst.create_surface_from_surface_handle(surface_handle)
-        })
-    }
-
-    #[cfg(dx12)]
-    /// # Safety
-    ///
-    /// The swap_chain_panel must be valid and able to be used to make a swapchain with.
-    pub unsafe fn create_surface_from_swap_chain_panel(
-        &self,
-        swap_chain_panel: *mut core::ffi::c_void,
-    ) -> Result<Arc<Surface>, CreateSurfaceError> {
-        profiling::scope!("Instance::instance_create_surface_from_swap_chain_panel");
-        self.create_surface_dx12(|inst| unsafe {
-            inst.create_surface_from_swap_chain_panel(swap_chain_panel)
-        })
-    }
 
     fn adapter_allowed(&self, raw: &hal::DynExposedAdapter) -> bool {
         adapter_allowed(
@@ -904,7 +811,7 @@ impl Surface {
                     Err(WaitIdleError::Device(_)) => {
                         // we can ignore device lost errors here, since we are just cleaning up
                     }
-                    Err(WaitIdleError::Timeout) if cfg!(target_family = "wasm") => {
+                    Err(WaitIdleError::Timeout) if false => {
                         // On wasm, you cannot actually successfully wait for the surface.
                         // However WebGL does not actually require you do this, so ignoring
                         // the failure is totally fine. See https://github.com/gfx-rs/wgpu/issues/7363

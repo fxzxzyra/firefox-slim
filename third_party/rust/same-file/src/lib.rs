@@ -75,19 +75,7 @@ use std::fs::File;
 use std::io;
 use std::path::Path;
 
-#[cfg(any(target_os = "redox", unix))]
-use crate::unix as imp;
-#[cfg(not(any(target_os = "redox", unix, windows)))]
-use unknown as imp;
-#[cfg(windows)]
-use win as imp;
-
-#[cfg(any(target_os = "redox", unix))]
 mod unix;
-#[cfg(not(any(target_os = "redox", unix, windows)))]
-mod unknown;
-#[cfg(windows)]
-mod win;
 
 /// A handle to a file that can be tested for equality with other handles.
 ///
@@ -106,7 +94,7 @@ mod win;
 ///
 /// [source]: https://github.com/BurntSushi/same-file/tree/master/src
 #[derive(Debug, Eq, PartialEq, Hash)]
-pub struct Handle(imp::Handle);
+pub struct Handle(unix::Handle);
 
 impl Handle {
     /// Construct a handle from a path.
@@ -143,7 +131,7 @@ impl Handle {
     /// # }
     /// ```
     pub fn from_path<P: AsRef<Path>>(p: P) -> io::Result<Handle> {
-        imp::Handle::from_path(p).map(Handle)
+        unix::Handle::from_path(p).map(Handle)
     }
 
     /// Construct a handle from a file.
@@ -180,7 +168,7 @@ impl Handle {
     /// # }
     /// ```
     pub fn from_file(file: File) -> io::Result<Handle> {
-        imp::Handle::from_file(file).map(Handle)
+        unix::Handle::from_file(file).map(Handle)
     }
 
     /// Construct a handle from stdin.
@@ -246,7 +234,7 @@ impl Handle {
     /// stdout == stderr
     /// ```
     pub fn stdin() -> io::Result<Handle> {
-        imp::Handle::stdin().map(Handle)
+        unix::Handle::stdin().map(Handle)
     }
 
     /// Construct a handle from stdout.
@@ -262,7 +250,7 @@ impl Handle {
     ///
     /// [`stdin()`]: #method.stdin
     pub fn stdout() -> io::Result<Handle> {
-        imp::Handle::stdout().map(Handle)
+        unix::Handle::stdout().map(Handle)
     }
 
     /// Construct a handle from stderr.
@@ -278,7 +266,7 @@ impl Handle {
     ///
     /// [`stdin()`]: #method.stdin
     pub fn stderr() -> io::Result<Handle> {
-        imp::Handle::stderr().map(Handle)
+        unix::Handle::stderr().map(Handle)
     }
 
     /// Return a reference to the underlying file.
@@ -334,7 +322,7 @@ impl Handle {
     /// Return the underlying device number of this handle.
     ///
     /// Note that this only works on unix platforms.
-    #[cfg(any(target_os = "redox", unix))]
+
     pub fn dev(&self) -> u64 {
         self.0.dev()
     }
@@ -342,7 +330,7 @@ impl Handle {
     /// Return the underlying inode number of this handle.
     ///
     /// Note that this only works on unix platforms.
-    #[cfg(any(target_os = "redox", unix))]
+
     pub fn ino(&self) -> u64 {
         self.0.ino()
     }
@@ -447,7 +435,6 @@ mod tests {
         TempDir::new().unwrap()
     }
 
-    #[cfg(unix)]
     pub fn soft_link_dir<P: AsRef<Path>, Q: AsRef<Path>>(
         src: P,
         dst: Q,
@@ -456,30 +443,11 @@ mod tests {
         symlink(src, dst)
     }
 
-    #[cfg(unix)]
     pub fn soft_link_file<P: AsRef<Path>, Q: AsRef<Path>>(
         src: P,
         dst: Q,
     ) -> io::Result<()> {
         soft_link_dir(src, dst)
-    }
-
-    #[cfg(windows)]
-    pub fn soft_link_dir<P: AsRef<Path>, Q: AsRef<Path>>(
-        src: P,
-        dst: Q,
-    ) -> io::Result<()> {
-        use std::os::windows::fs::symlink_dir;
-        symlink_dir(src, dst)
-    }
-
-    #[cfg(windows)]
-    pub fn soft_link_file<P: AsRef<Path>, Q: AsRef<Path>>(
-        src: P,
-        dst: Q,
-    ) -> io::Result<()> {
-        use std::os::windows::fs::symlink_file;
-        symlink_file(src, dst)
     }
 
     // These tests are rather uninteresting. The really interesting tests

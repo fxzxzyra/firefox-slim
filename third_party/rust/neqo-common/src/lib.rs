@@ -14,7 +14,6 @@ pub mod event;
 mod fuzz;
 pub mod header;
 pub mod hex;
-pub mod hrtime;
 mod incrdecoder;
 pub mod log;
 pub mod qlog;
