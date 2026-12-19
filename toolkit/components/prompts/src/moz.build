@@ -11,3 +11,13 @@ EXTRA_JS_MODULES += [
 XPCOM_MANIFESTS += [
     "components.conf",
 ]
+
+XPIDL_SOURCES += [
+    "nsILoginManagerAuthPrompter.idl",
+]
+
+XPIDL_MODULE = "authprompter"
+
+MOZ_SRC_FILES += [
+    "AuthPrompter.sys.mjs",
+]

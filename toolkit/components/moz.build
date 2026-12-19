@@ -52,8 +52,6 @@ DIRS += [
     "mediasniffer",
     "mozintl",
     "mozprotocol",
-    "parentalcontrols",
-    "passwordmgr",
     "places",
     "printing",
     "processtools",

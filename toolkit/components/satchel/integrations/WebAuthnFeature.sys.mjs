@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { LoginHelper } from "resource://gre/modules/LoginHelper.sys.mjs";
+import { AuthLogger } from "moz-src:///toolkit/modules/AuthLogger.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = {};
@@ -20,7 +20,7 @@ ChromeUtils.defineLazyGetter(
   () => new Localization(["toolkit/webauthnDialog.ftl"])
 );
 ChromeUtils.defineLazyGetter(lazy, "log", () =>
-  LoginHelper.createLogger("WebAuthnFeature")
+  AuthLogger.createLogger("WebAuthnFeature")
 );
 
 if (Services.appinfo.processType !== Services.appinfo.PROCESS_TYPE_DEFAULT) {

@@ -350,9 +350,6 @@ struct EmbedderColorSchemes {
   /* Used to propagate document's IPAddressSpace  */                           \
   FIELD(IPAddressSpace, nsILoadInfo::IPAddressSpace,                           \
         {.mCanSet = CanSet::ParentOnly})                                       \
-  /* This is true if we should redirect to an error page when inserting *      \
-   * meta tags flagging adult content into our documents */                    \
-  FIELD(ParentalControlsEnabled, bool, {.mCanSet = CanSet::ParentOnly})        \
   /* If true, this traversable is a Document Picture-in-Picture and            \
      is subject to certain restrictions */                                     \
   FIELD(IsDocumentPiP, bool,                                                   \

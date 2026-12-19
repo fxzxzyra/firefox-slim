@@ -12,10 +12,6 @@ support-files = [
   "file_nonAutoplayAudio.html",
   "file_redirect.html",
   "file_redirect_to.html",
-  "file_restricted.html",
-  "file_restricted_dynamic.html",
-  "file_restricted_frame.html",
-  "file_restricted_navigation.html",
   "file_silentAudioTrack.html",
   "file_webAudio.html",
   "gizmo.mp4",
@@ -37,8 +33,6 @@ support-files = ["browser_about_logging_server.sjs"]
 fail-if = [
   "a11y_checks", # Bug 1854538 clicked #category-dns may not be focusable
 ]
-
-["browser_about_restricted.js"]
 
 ["browser_aboutsupport_codec_extension_link.js"]
 run-if = ["os == 'win'"]

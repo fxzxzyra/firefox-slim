@@ -30,7 +30,6 @@ const METADATA_STATE_FINISHED = 1;
 const METADATA_STATE_FAILED = 2;
 const METADATA_STATE_CANCELED = 3;
 const METADATA_STATE_PAUSED = 4;
-const METADATA_STATE_BLOCKED_PARENTAL = 6;
 const METADATA_STATE_DIRTY = 8;
 
 function getHistorySourceUrl({ source }) {
@@ -124,9 +123,7 @@ export let DownloadHistory = {
     if (download.succeeded) {
       state = METADATA_STATE_FINISHED;
     } else if (download.error) {
-      if (download.error.becauseBlockedByParentalControls) {
-        state = METADATA_STATE_BLOCKED_PARENTAL;
-      } else if (download.error.becauseBlockedByReputationCheck) {
+      if (download.error.becauseBlockedByReputationCheck) {
         state = METADATA_STATE_DIRTY;
       } else {
         state = METADATA_STATE_FAILED;
@@ -438,15 +435,13 @@ class HistoryDownload {
       this.deleted = metaData.deleted;
 
       // Recreate partial error information from the state saved in history.
-      if (metaData.state == METADATA_STATE_FAILED) {
-        this.error = { message: "History download failed." };
-      } else if (metaData.state == METADATA_STATE_BLOCKED_PARENTAL) {
-        this.error = { becauseBlockedByParentalControls: true };
-      } else if (metaData.state == METADATA_STATE_DIRTY) {
+      if (metaData.state == METADATA_STATE_DIRTY) {
         this.error = {
           becauseBlockedByReputationCheck: true,
           reputationCheckVerdict: metaData.reputationCheckVerdict || "",
         };
+      } else if (!this.succeeded && !this.canceled) {
+        this.error = { message: "History download failed." };
       } else {
         this.error = null;
       }

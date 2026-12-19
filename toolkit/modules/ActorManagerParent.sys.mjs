@@ -109,21 +109,6 @@ let JSWINDOWACTORS = {
     safeForUntrustedWebProcess: true,
   },
 
-  AboutRestricted: {
-    parent: {
-      esModuleURI: "moz-src:///toolkit/actors/AboutRestrictedParent.sys.mjs",
-    },
-    child: {
-      esModuleURI: "moz-src:///toolkit/actors/AboutRestrictedChild.sys.mjs",
-      events: {
-        DOMDocElementInserted: {},
-      },
-    },
-    matches: ["about:restricted?*"],
-    allFrames: true,
-    safeForUntrustedWebProcess: true,
-  },
-
   AudioPlayback: {
     parent: {
       esModuleURI: "moz-src:///toolkit/actors/AudioPlaybackParent.sys.mjs",

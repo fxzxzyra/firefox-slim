@@ -504,13 +504,6 @@ Download.prototype = {
             });
           }
 
-          // Disallow download if parental controls service restricts it.
-          if (
-            await lazy.DownloadIntegration.shouldBlockForParentalControls(this)
-          ) {
-            throw new DownloadError({ becauseBlockedByParentalControls: true });
-          }
-
           // We should check if we have been canceled in the meantime, after all
           // the previous asynchronous operations have been executed and just
           // before we call the "execute" method of the saver.
@@ -570,15 +563,6 @@ Download.prototype = {
           // download was canceled or failed because of other reasons.
           if (this._promiseCanceled) {
             throw new DownloadError({ message: "Download canceled." });
-          }
-
-          // An HTTP 450 error code is used by Windows to indicate that a uri is
-          // blocked by parental controls. This will prevent the download from
-          // occuring, so an error needs to be raised. This is not performed
-          // during the parental controls check above as it requires the request
-          // to start.
-          if (this._blockedByParentalControls) {
-            ex = new DownloadError({ becauseBlockedByParentalControls: true });
           }
 
           // Update the download error, unless a new attempt already started. The
@@ -2031,7 +2015,6 @@ export var DownloadError = function (aProperties) {
     this.message = aProperties.message;
   } else if (
     aProperties.becauseBlocked ||
-    aProperties.becauseBlockedByParentalControls ||
     aProperties.becauseBlockedByReputationCheck
   ) {
     this.message = "Download blocked.";
@@ -2053,10 +2036,7 @@ export var DownloadError = function (aProperties) {
     }
   }
 
-  if (aProperties.becauseBlockedByParentalControls) {
-    this.becauseBlocked = true;
-    this.becauseBlockedByParentalControls = true;
-  } else if (aProperties.becauseBlockedByReputationCheck) {
+  if (aProperties.becauseBlockedByReputationCheck) {
     this.becauseBlocked = true;
     this.becauseBlockedByReputationCheck = true;
     this.reputationCheckVerdict = aProperties.reputationCheckVerdict || "";
@@ -2106,12 +2086,6 @@ DownloadError.prototype = {
   becauseBlocked: false,
 
   /**
-   * Indicates the download was blocked because downloads are globally
-   * disallowed by the Parental Controls or Family Safety features on Windows.
-   */
-  becauseBlockedByParentalControls: false,
-
-  /**
    * Indicates the download was blocked because it failed the reputation check
    * and may be malware.
    */
@@ -2146,7 +2120,6 @@ DownloadError.prototype = {
       becauseSourceFailed: this.becauseSourceFailed,
       becauseTargetFailed: this.becauseTargetFailed,
       becauseBlocked: this.becauseBlocked,
-      becauseBlockedByParentalControls: this.becauseBlockedByParentalControls,
       becauseBlockedByReputationCheck: this.becauseBlockedByReputationCheck,
       reputationCheckVerdict: this.reputationCheckVerdict,
     };
@@ -2176,7 +2149,6 @@ DownloadError.fromSerializable = function (aSerializable) {
       property != "becauseSourceFailed" &&
       property != "becauseTargetFailed" &&
       property != "becauseBlocked" &&
-      property != "becauseBlockedByParentalControls" &&
       property != "becauseBlockedByReputationCheck" &&
       property != "reputationCheckVerdict"
   );
@@ -2474,16 +2446,6 @@ DownloadCopySaver.prototype = {
           backgroundFileSaver.onStartRequest(aRequest);
 
           if (aRequest instanceof Ci.nsIHttpChannel) {
-            // Check if the request's response has been blocked by Windows
-            // Parental Controls with an HTTP 450 error code.
-            if (aRequest.responseStatus == 450) {
-              // Set a flag that can be retrieved later when handling the
-              // cancellation so that the proper error can be thrown.
-              this.download._blockedByParentalControls = true;
-              aRequest.cancel(Cr.NS_BINDING_ABORTED);
-              return;
-            }
-
             // Check back with the initiator if we should allow a certain
             // HTTP code. By default, we'll just save error pages too,
             // however a consumer down the line, such as the WebExtensions

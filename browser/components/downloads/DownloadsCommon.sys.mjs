@@ -139,7 +139,6 @@ export var DownloadsCommon = {
   DOWNLOAD_FAILED: 2,
   DOWNLOAD_CANCELED: 3,
   DOWNLOAD_PAUSED: 4,
-  DOWNLOAD_BLOCKED_PARENTAL: 6,
   DOWNLOAD_DIRTY: 8,
   DOWNLOAD_BLOCKED_POLICY: 9,
 
@@ -283,9 +282,6 @@ export var DownloadsCommon = {
       return DownloadsCommon.DOWNLOAD_FINISHED;
     }
     if (download.error) {
-      if (download.error.becauseBlockedByParentalControls) {
-        return DownloadsCommon.DOWNLOAD_BLOCKED_PARENTAL;
-      }
       if (download.error.becauseBlockedByReputationCheck) {
         return DownloadsCommon.DOWNLOAD_DIRTY;
       }

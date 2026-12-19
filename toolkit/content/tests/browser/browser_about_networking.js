@@ -41,7 +41,7 @@ add_task(async function test_private_browsing_dns_filtering() {
         if (cells[0]?.textContent != "example.org") {
           continue;
         }
-        if (cells[5]?.textContent.includes("privateBrowsingId")) {
+        if (cells[4]?.textContent.includes("privateBrowsingId")) {
           hasPBEntry = true;
         } else {
           hasRegularEntry = true;
@@ -76,61 +76,4 @@ add_task(async function test_private_browsing_dns_filtering() {
   );
 
   await BrowserTestUtils.closeWindow(pbWin);
-});
-
-add_task(async function test_first() {
-  registerCleanupFunction(() => {
-    // Must clear mode first, otherwise we'll have non-local connections to
-    // the cloudflare URL.
-    Services.prefs.clearUserPref("network.trr.mode");
-    Services.prefs.clearUserPref("network.trr.uri");
-  });
-
-  await BrowserTestUtils.withNewTab(
-    "about:networking#dns",
-    async function (browser) {
-      ok(!browser.isRemoteBrowser, "Browser should not be remote.");
-      await SpecialPowers.spawn(browser, [], async function () {
-        let url_tbody = content.document.getElementById("dns_trr_url");
-        info(url_tbody);
-        is(url_tbody.children[0].children[0].textContent, "");
-        is(url_tbody.children[0].children[1].textContent, "Off");
-      });
-    }
-  );
-
-  Services.prefs.setCharPref("network.trr.uri", "https://localhost/testytest");
-  Services.prefs.setIntPref("network.trr.mode", 2);
-  await BrowserTestUtils.withNewTab(
-    "about:networking#dns",
-    async function (browser) {
-      ok(!browser.isRemoteBrowser, "Browser should not be remote.");
-      await SpecialPowers.spawn(browser, [], async function () {
-        let url_tbody = content.document.getElementById("dns_trr_url");
-        info(url_tbody);
-        is(
-          url_tbody.children[0].children[0].textContent,
-          "https://localhost/testytest"
-        );
-        is(url_tbody.children[0].children[1].textContent, "TRR first");
-      });
-    }
-  );
-
-  Services.prefs.setIntPref("network.trr.mode", 3);
-  await BrowserTestUtils.withNewTab(
-    "about:networking#dns",
-    async function (browser) {
-      ok(!browser.isRemoteBrowser, "Browser should not be remote.");
-      await SpecialPowers.spawn(browser, [], async function () {
-        let url_tbody = content.document.getElementById("dns_trr_url");
-        info(url_tbody);
-        is(
-          url_tbody.children[0].children[0].textContent,
-          "https://localhost/testytest"
-        );
-        is(url_tbody.children[0].children[1].textContent, "TRR only");
-      });
-    }
-  );
 });

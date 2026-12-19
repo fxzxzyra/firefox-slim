@@ -197,8 +197,6 @@ toolkit/components/mozprotocol/MozProtocolHandler.sys.mjs
 toolkit/components/narrate/NarrateControls.sys.mjs
 toolkit/components/narrate/Narrator.sys.mjs
 toolkit/components/narrate/VoiceSelect.sys.mjs
-toolkit/components/passwordmgr/LoginHelper.sys.mjs
-toolkit/components/passwordmgr/LoginManagerAuthPrompter.sys.mjs
 toolkit/components/places/BookmarkHTMLUtils.sys.mjs
 toolkit/components/places/BookmarkJSONUtils.sys.mjs
 toolkit/components/places/BookmarkList.sys.mjs

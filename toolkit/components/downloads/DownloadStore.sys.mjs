@@ -109,9 +109,6 @@ DownloadStore.prototype = {
           // Blocked downloads that have not been dealt with on shutdown should
           // get cleaned up and removed from the download list on restart unless
           // they are very new.
-          // Note that becauseBlockedByParentalControls happens before
-          // a download is started, and thus can't have blocked data. It comes
-          // back as failed.
           if (
             download.error?.becauseBlockedByReputationCheck &&
             Date.now() - download.startTime > MAX_BLOCKED_DOWNLOAD_AGE

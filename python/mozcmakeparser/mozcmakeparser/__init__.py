@@ -153,14 +153,7 @@ def substs(variables, values):
     return new_values
 
 
-def append(sources, source_file, pwd, flavor):
-    if flavor == "llama":
-        sources.append(os.path.join(*pwd, source_file))
-    else:
-        sources.append(source_file)
-
-
-def evaluate(variables, cache_variables, parsed, pwd, flavor):
+def evaluate(variables, cache_variables, parsed, pwd):
     """Evaluate a list of parsed commands, returning sources to build"""
     i = 0
     sources = []
@@ -176,7 +169,7 @@ def evaluate(variables, cache_variables, parsed, pwd, flavor):
                 for value in cleaned_argument.split():
                     variables[arguments[0]] = value
                     cont_eval, new_sources = evaluate(
-                        variables, cache_variables, parsed[i + 1 : end], pwd, flavor
+                        variables, cache_variables, parsed[i + 1 : end], pwd
                     )
                     sources.extend(new_sources)
                     if not cont_eval:
@@ -190,7 +183,7 @@ def evaluate(variables, cache_variables, parsed, pwd, flavor):
             for condition in conditions:
                 if evaluate_boolean(variables, condition[0]):
                     cont_eval, new_sources = evaluate(
-                        variables, cache_variables, condition[1], pwd, flavor
+                        variables, cache_variables, condition[1], pwd
                     )
                     sources.extend(new_sources)
                     if not cont_eval:
@@ -201,7 +194,7 @@ def evaluate(variables, cache_variables, parsed, pwd, flavor):
                 try:
                     print(f"including: {arguments[0]}")
                     sources.extend(
-                        parse(variables, cache_variables, pwd, arguments[0], flavor)
+                        parse(variables, cache_variables, pwd, arguments[0])
                     )
                 except OSError:
                     warn(f"warning: could not include: {arguments[0]}")
@@ -252,25 +245,6 @@ def evaluate(variables, cache_variables, parsed, pwd, flavor):
             value = arguments[2]
             if variable not in variables:
                 variables[variable] = value
-        # Those two functions are also emulated
-        elif command == "ggml_add_backend":
-            # Find + evaluate a CMakeLists.txt in a particular subdir, if
-            # enabled
-            backend = arguments[0].lower()
-            if backend in variables["MOZ_GGML_BACKENDS"]:
-                subdir = "ggml-" + arguments[0].lower()
-                parse_target = os.path.join(*pwd, subdir + "/CMakeLists.txt")
-                sources.extend(parse(variables, cache_variables, pwd, parse_target))
-        elif command in ["ggml_add_cpu_backend_variant_impl"]:
-            # execute ggml/src/ggml-cpu/CMakeLists.txt in current dir
-            sources.extend(
-                parse(
-                    variables,
-                    cache_variables,
-                    pwd,
-                    os.path.join(*pwd, "ggml-cpu/CMakeLists.txt"),
-                )
-            )
         elif command == "add_asm_library":
             try:
                 sources.extend(variables[arguments[1]].split(" "))
@@ -280,26 +254,25 @@ def evaluate(variables, cache_variables, parsed, pwd, flavor):
             try:
                 source_files = variables[arguments[3]]
                 for source_file in source_files.split(" "):
-                    append(sources, source_file, pwd, flavor)
+                    sources.append(source_file)
             except (IndexError, KeyError):
                 pass
         elif command == "add_library":
-            if len(arguments) != 3 or arguments[2] != "ggml":
-                for source in arguments[1:]:
-                    for source_file in source.split(" "):
-                        # ALIAS and OBJECT don't need to be handled in our case,
-                        # we simply need a list of source files.
-                        if source_file not in {"ALIAS", "OBJECT"}:
-                            append(sources, source_file, pwd, flavor)
+            for source in arguments[1:]:
+                for source_file in source.split(" "):
+                    # ALIAS and OBJECT don't need to be handled in our case,
+                    # we simply need a list of source files.
+                    if source_file not in {"ALIAS", "OBJECT"}:
+                        sources.append(source_file)
         elif command == "target_sources":
             for source in arguments[1:]:
                 for source_file in source.split(" "):
                     if source_file != "PRIVATE":
-                        append(sources, source_file, pwd, flavor)
+                        sources.append(source_file)
         elif command == "add_subdirectory":
             pwd.append(arguments[0])
             parse_target = os.path.join(*pwd, "CMakeLists.txt")
-            sources.extend(parse(variables, cache_variables, pwd, parse_target, flavor))
+            sources.extend(parse(variables, cache_variables, pwd, parse_target))
             pwd.pop()
         elif command == "MOZDEBUG":
             info(f">>>> MOZDEBUG: {' '.join(arguments)}")
@@ -396,7 +369,7 @@ def evaluate_boolean(variables, arguments):
     return lhs
 
 
-def parse(variables, cache_variables, pwd, filename, flavor):
+def parse(variables, cache_variables, pwd, filename):
     """Parse a CMakeLists.txt file and extract source files.
 
     Args:
@@ -406,12 +379,10 @@ def parse(variables, cache_variables, pwd, filename, flavor):
         set if already present)
         pwd (list): Current working directory path components
         filename (str): Path to the CMakeLists.txt file to parse
-        flavor (str): Parser flavor - either 'llama' or 'libaom', this
-        changes whether `cwd` is prefixed to the source file or not.
 
     Returns:
         list: List of source file paths extracted from the CMakeLists.txt
     """
     parsed = cmake.parseFile(filename)
-    cont_eval, sources = evaluate(variables, cache_variables, parsed, pwd, flavor)
+    cont_eval, sources = evaluate(variables, cache_variables, parsed, pwd)
     return sources

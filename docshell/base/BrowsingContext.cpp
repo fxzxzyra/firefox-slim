@@ -377,8 +377,6 @@ BrowsingContext::FieldValues BrowsingContext::ComputeInitialFields(
     fields.Get<IDX_UseGlobalHistory>() = inherit->GetUseGlobalHistory();
     fields.Get<IDX_AllowJavascript>() = inherit->GetAllowJavascript();
     fields.Get<IDX_IPAddressSpace>() = inherit->GetIPAddressSpace();
-    fields.Get<IDX_ParentalControlsEnabled>() =
-        inherit->GetParentalControlsEnabled();
   }
 
   if (aOpener) {
@@ -423,11 +421,6 @@ BrowsingContext::FieldValues BrowsingContext::ComputeInitialFields(
   // Assume top allows fullscreen for its children unless otherwise stated.
   // Subframes start with it false unless otherwise noted in SetEmbedderElement.
   fields.Get<IDX_FullscreenAllowedByOwner>() = !aParentWindow;
-
-  if (!inherit && XRE_IsParentProcess()) {
-    fields.Get<IDX_ParentalControlsEnabled>() =
-        CanonicalBrowsingContext::ShouldEnforceParentalControls();
-  }
 
   fields.Get<IDX_ShouldDelayMediaFromStart>() =
       !parentBC && StaticPrefs::media_block_autoplay_until_in_foreground();

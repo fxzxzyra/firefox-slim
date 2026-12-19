@@ -5359,9 +5359,6 @@
       "resource://gre/modules/LogManager.sys.mjs": [
         "../../../toolkit/modules/LogManager.sys.mjs"
       ],
-      "resource://gre/modules/LoginHelper.sys.mjs": [
-        "../../../toolkit/components/passwordmgr/LoginHelper.sys.mjs"
-      ],
       "resource://gre/modules/MatchURLFilters.sys.mjs": [
         "../../../toolkit/components/extensions/MatchURLFilters.sys.mjs"
       ],

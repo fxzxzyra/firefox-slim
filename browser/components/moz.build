@@ -89,9 +89,6 @@ MOZ_SRC_FILES += [
     "distribution.sys.mjs",
 ]
 
-MOZ_SRC_FILES += [
-]
-
 if CONFIG["MOZ_DEBUG"] or CONFIG["MOZ_DEV_EDITION"] or CONFIG["NIGHTLY_BUILD"]:
     MOZ_SRC_FILES += [
         "StartupRecorder.sys.mjs",

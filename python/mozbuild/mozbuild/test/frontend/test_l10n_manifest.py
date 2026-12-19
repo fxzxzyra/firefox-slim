@@ -285,8 +285,8 @@ class TestL10nManifestRoots(unittest.TestCase):
             preprocess=False,
         )
         fallback = JarEntry(
-            source=LocaleTemplate("../locales-preview/aboutRestricted.ftl"),
-            output=LocaleTemplate("locales-preview/aboutRestricted.ftl"),
+            source=LocaleTemplate("../locales-preview/example.ftl"),
+            output=LocaleTemplate("locales-preview/example.ftl"),
             is_locale=False,
             preprocess=False,
         )

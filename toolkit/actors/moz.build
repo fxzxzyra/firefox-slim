@@ -29,8 +29,6 @@ TESTING_JS_MODULES += [
 MOZ_SRC_FILES += [
     "AboutHttpsOnlyErrorChild.sys.mjs",
     "AboutHttpsOnlyErrorParent.sys.mjs",
-    "AboutRestrictedChild.sys.mjs",
-    "AboutRestrictedParent.sys.mjs",
     "AudioPlaybackChild.sys.mjs",
     "AudioPlaybackParent.sys.mjs",
     "AutoplayChild.sys.mjs",

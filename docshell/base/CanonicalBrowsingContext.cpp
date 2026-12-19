@@ -45,7 +45,6 @@
 #include "mozilla/glean/DomMetrics.h"
 #include "mozilla/ProfilerMarkers.h"
 #include "nsILayoutHistoryState.h"
-#include "nsIParentalControlsService.h"
 #include "nsIPrintSettings.h"
 #include "nsIPrintSettingsService.h"
 #include "nsISupports.h"
@@ -315,7 +314,6 @@ void CanonicalBrowsingContext::ReplacedBy(
   txn.SetForceOffline(GetForceOffline());
   txn.SetInnerSizeSpoofedForRFP(GetInnerSizeSpoofedForRFP());
   txn.SetIPAddressSpace(GetIPAddressSpace());
-  txn.SetParentalControlsEnabled(GetParentalControlsEnabled());
 
   if (!GetLanguageOverride().IsEmpty()) {
     // Reapply language override to update the corresponding realm.
@@ -4012,23 +4010,6 @@ bool CanonicalBrowsingContext::CanOpenModalPicker() {
     // top browser window (and chromeDoc == doc).
   }
   return true;
-}
-
-bool CanonicalBrowsingContext::ShouldEnforceParentalControls() {
-  if (StaticPrefs::security_restrict_to_adults_always()) {
-    return true;
-  }
-  if (StaticPrefs::security_restrict_to_adults_respect_platform()) {
-    bool enabled;
-    nsCOMPtr<nsIParentalControlsService> pcs =
-        do_CreateInstance("@mozilla.org/parental-controls-service;1");
-    nsresult rv = pcs->GetParentalControlsEnabled(&enabled);
-    if (NS_FAILED(rv)) {
-      return false;
-    }
-    return enabled;
-  }
-  return false;
 }
 
 // https://html.spec.whatwg.org/#concept-internal-location-ancestor-origin-objects-list

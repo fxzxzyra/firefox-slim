@@ -44,16 +44,15 @@ Prompter.prototype = {
   /* ----------  nsIPromptFactory  ---------- */
 
   getPrompt(domWin, iid) {
-    // This is still kind of dumb; the C++ code delegated to login manager
-    // here, which in turn calls back into us via nsIPromptService.
+    // Protocol authentication is handled by the authentication prompt factory.
     if (iid.equals(Ci.nsIAuthPrompt2) || iid.equals(Ci.nsIAuthPrompt)) {
       try {
-        let pwmgr = Cc[
+        let authPromptFactory = Cc[
           "@mozilla.org/passwordmanager/authpromptfactory;1"
         ].getService(Ci.nsIPromptFactory);
-        return pwmgr.getPrompt(domWin, iid);
+        return authPromptFactory.getPrompt(domWin, iid);
       } catch (e) {
-        console.error("nsPrompter: Delegation to password manager failed: ", e);
+        console.error("nsPrompter: Delegation to authentication prompt factory failed: ", e);
       }
     }
 

@@ -504,7 +504,6 @@ let config = [
     // Remove once typechecking is enabled and violations fail patches
     files: [
       "browser/components/preferences/config/**/*.mjs",
-      "browser/extensions/newtab/lib/AboutPreferences.sys.mjs",
     ],
     rules: {
       "no-restricted-syntax": [

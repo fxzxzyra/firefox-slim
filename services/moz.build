@@ -5,6 +5,9 @@
 with Files("moz.build"):
     BUG_COMPONENT = ("Firefox Build System", "General")
 
+with Files("application-services/**"):
+    BUG_COMPONENT = ("Application Services", "General")
+
 with Files("app-services-tools/**"):
     BUG_COMPONENT = ("Application Services", "General")
 

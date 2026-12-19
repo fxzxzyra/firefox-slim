@@ -15355,12 +15355,6 @@
   value: 512
   mirror: always
 
-# Cached state of parental controls (enabled/disabled)
-- name: network.parental_controls_cached_state
-  type: RelaxedAtomicBool
-  value: false
-  mirror: always
-
 # Used for testing purposes only. When true, it attaches an extra networking
 # layer to simulate different network scenarios.
 - name: network.socket.attach_mock_network_layer
@@ -17338,16 +17332,6 @@
 - name: security.sdr.mechanism
   type: RelaxedAtomicUint32
   value: 1
-  mirror: always
-
-- name: security.restrict_to_adults.respect_platform
-  type: RelaxedAtomicBool
-  value: false
-  mirror: always
-
-- name: security.restrict_to_adults.always
-  type: bool
-  value: false
   mirror: always
 
 

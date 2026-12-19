@@ -300,8 +300,6 @@ const DEFAULT_ENVIRONMENT_PREFS = new Map([
   ["network.proxy.autoconfig_url", { what: RECORD_PREF_STATE }],
   ["network.proxy.http", { what: RECORD_PREF_STATE }],
   ["network.proxy.ssl", { what: RECORD_PREF_STATE }],
-  ["network.trr.mode", { what: RECORD_PREF_VALUE }],
-  ["network.trr.strict_native_fallback", { what: RECORD_DEFAULTPREF_VALUE }],
   ["places.history.enabled", { what: RECORD_PREF_VALUE }],
   ["privacy.firstparty.isolate", { what: RECORD_PREF_VALUE }],
   ["privacy.resistFingerprinting", { what: RECORD_PREF_VALUE }],

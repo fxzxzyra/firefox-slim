@@ -18,7 +18,7 @@ def write_aom_config(system, arch, variables, cache_variables):
     # read template cmake file
     variables['year'] = datetime.datetime.now().year
     cmake_parse(variables, [], [AOM_DIR], os.path.join(AOM_DIR, 'cmake',
-                'generate_aom_config_templates.cmake'), 'libaom')
+                'generate_aom_config_templates.cmake'))
 
     # filter variables
     cache_variables = [x for x in sorted(cache_variables)
@@ -117,7 +117,7 @@ if __name__ == '__main__':
 
         cache_variables = []
         sources = cmake_parse(variables, cache_variables, [AOM_DIR],
-                              os.path.join(AOM_DIR, 'CMakeLists.txt'), 'libaom')
+                              os.path.join(AOM_DIR, 'CMakeLists.txt'))
 
         # Disable HAVE_UNISTD_H.
         cache_variables.remove('HAVE_UNISTD_H')

@@ -40,8 +40,7 @@
 #endif
 
 /*
- * MOZ_NEUTER_SEH_FOR_MINGWCLANG is defined in security/sandbox/moz.build
- * and in third_party/zucchini/moz.build.
+ * MOZ_NEUTER_SEH_FOR_MINGWCLANG is defined in security/sandbox/moz.build.
  */
 #if defined(MOZ_NEUTER_SEH_FOR_MINGWCLANG) && defined(XP_WIN) && defined(__MINGW32__)
 /*

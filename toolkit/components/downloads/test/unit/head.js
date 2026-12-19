@@ -1099,18 +1099,6 @@ add_setup(function test_common_initialize() {
     aResponse.setHeader("Content-Length", "0", false);
   });
 
-  // This URL will emulate being blocked by Windows Parental controls
-  gHttpServer.registerPathHandler(
-    "/parentalblocked.zip",
-    function (aRequest, aResponse) {
-      aResponse.setStatusLine(
-        aRequest.httpVersion,
-        450,
-        "Blocked by Windows Parental Controls"
-      );
-    }
-  );
-
   // This URL sends some data followed by an RST packet
   gHttpServer.registerPathHandler(
     "/netreset.txt",
@@ -1136,7 +1124,6 @@ add_setup(function test_common_initialize() {
     let override = {
       loadPublicDownloadListFromStore: () => Promise.resolve(),
       shouldKeepBlockedData: () => Promise.resolve(false),
-      shouldBlockForParentalControls: () => Promise.resolve(false),
       shouldBlockForReputationCheck: () =>
         Promise.resolve({
           shouldBlock: false,

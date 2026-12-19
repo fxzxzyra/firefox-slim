@@ -141,6 +141,11 @@ SPHINX_TREES["toolkit_modules"] = "docs"
 with Files("docs/**"):
     SCHEDULES.exclusive = ["docs"]
 
+MOZ_SRC_FILES += [
+    "AuthLogger.sys.mjs",
+]
+
+
 EXTRA_JS_MODULES += [
     "AboutPagesUtils.sys.mjs",
     "ActorManagerParent.sys.mjs",

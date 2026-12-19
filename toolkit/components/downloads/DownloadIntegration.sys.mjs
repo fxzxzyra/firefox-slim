@@ -52,15 +52,6 @@ XPCOMUtils.defineLazyServiceGetter(
   Ci.nsIExternalProtocolService
 );
 
-ChromeUtils.defineLazyGetter(lazy, "gParentalControlsService", function () {
-  if ("@mozilla.org/parental-controls-service;1" in Cc) {
-    return Cc["@mozilla.org/parental-controls-service;1"].getService(
-      Ci.nsIParentalControlsService
-    );
-  }
-  return null;
-});
-
 XPCOMUtils.defineLazyServiceGetter(
   lazy,
   "gApplicationReputationService",
@@ -411,35 +402,6 @@ export var DownloadIntegration = {
       directoryPath = this._getDirectory("TmpD");
     }
     return directoryPath;
-  },
-
-  /**
-   * Checks to determine whether to block downloads for parental controls.
-   *
-   * aParam aDownload
-   *        The download object.
-   *
-   * @returns {Promise<boolean>}
-   *   Resolves to a boolean which indicates to block downloads or not.
-   */
-  shouldBlockForParentalControls(aDownload) {
-    let isEnabled =
-      lazy.gParentalControlsService &&
-      lazy.gParentalControlsService.parentalControlsEnabled;
-    let shouldBlock =
-      isEnabled && lazy.gParentalControlsService.blockFileDownloadsEnabled;
-
-    // Log the event if required by parental controls settings.
-    if (isEnabled && lazy.gParentalControlsService.loggingEnabled) {
-      lazy.gParentalControlsService.log(
-        lazy.gParentalControlsService.ePCLog_FileDownload,
-        shouldBlock,
-        lazy.NetUtil.newURI(aDownload.source.url),
-        null
-      );
-    }
-
-    return Promise.resolve(shouldBlock);
   },
 
   /**

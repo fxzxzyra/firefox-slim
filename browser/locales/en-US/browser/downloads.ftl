@@ -265,10 +265,6 @@ downloads-state-failed = Failed
 downloads-state-paused = Paused
 downloads-state-canceled = Canceled
 downloads-state-completed = Completed
-# Indicates that the download was blocked by the Parental Controls feature of
-# Windows. "Parental Controls" should be consistently named and capitalized
-# with the display of this feature in Windows.
-downloads-state-blocked-parental-controls = Blocked by Parental Controls
 
 ## These strings are shown in the status line and in the details sub-panel
 ## for some types of blocked downloads.

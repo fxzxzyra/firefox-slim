@@ -31,8 +31,6 @@
   "browser.urlbar.recentsearches.lastDefaultChanged",
   "datareporting.dau.cachedUsageProfileGroupID",
   "datareporting.dau.cachedUsageProfileID",
-  "doh-rollout.doneFirstRun",
-  "doh-rollout.home-region",
   "dom.security.https_only_mode_ever_enabled",
   "extensions.databaseSchema",
   "extensions.pendingOperations",

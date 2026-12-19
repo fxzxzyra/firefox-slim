@@ -228,7 +228,6 @@ export var DownloadsViewUI = {
       DOWNLOAD_FAILED,
       DOWNLOAD_CANCELED,
       DOWNLOAD_PAUSED,
-      DOWNLOAD_BLOCKED_PARENTAL,
       DOWNLOAD_DIRTY,
       DOWNLOAD_BLOCKED_POLICY,
     } = lazy.DownloadsCommon;
@@ -251,7 +250,6 @@ export var DownloadsViewUI = {
       DOWNLOAD_FINISHED,
       DOWNLOAD_FAILED,
       DOWNLOAD_CANCELED,
-      DOWNLOAD_BLOCKED_PARENTAL,
       DOWNLOAD_DIRTY,
       DOWNLOAD_BLOCKED_POLICY,
     ].includes(state);
@@ -829,13 +827,7 @@ DownloadsViewUI.DownloadElementShell = class {
           this.showDeletedOrMissing();
         }
       } else if (this.download.error) {
-        if (this.download.error.becauseBlockedByParentalControls) {
-          // This download was blocked permanently by parental controls.
-          this.showStatusWithDetails(
-            formatValue("downloads-state-blocked-parental-controls")
-          );
-          this.hideButton();
-        } else if (this.download.error.becauseBlockedByReputationCheck) {
+        if (this.download.error.becauseBlockedByReputationCheck) {
           verdict = this.download.error.reputationCheckVerdict;
           let hover = "";
           if (!this.download.hasBlockedData) {
@@ -1075,8 +1067,6 @@ DownloadsViewUI.DownloadElementShell = class {
         return "downloadsCmd_pauseResume";
       case lazy.DownloadsCommon.DOWNLOAD_FINISHED:
         return "downloadsCmd_open";
-      case lazy.DownloadsCommon.DOWNLOAD_BLOCKED_PARENTAL:
-        return "downloadsCmd_openReferrer";
       case lazy.DownloadsCommon.DOWNLOAD_DIRTY:
         return "downloadsCmd_showBlockedInfo";
     }

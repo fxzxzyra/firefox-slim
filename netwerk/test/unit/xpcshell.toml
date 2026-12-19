@@ -1793,14 +1793,6 @@ run-sequentially = ["true"] # arranging the pooled retry is timing-sensitive
 
 ["test_transparent_redirect.js"]
 
-["test_trr_bench.js"]
-head = "head_channels.js head_cache.js head_cache2.js head_cookies.js head_trr.js head_http3.js head_telemetry.js head_websocket.js head_webtransport.js"
-skip-if = [
-  "os == 'android'", # intermittent ADB port exhaustion
-  "verify",
-]
-run-sequentially = ["true"] # We want to check performance
-
 ["test_dns_cancel_and_coalesce.js"]
 
 ["test_dns_canonical_cache.js"]

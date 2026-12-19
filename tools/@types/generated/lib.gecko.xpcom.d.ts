@@ -9500,7 +9500,7 @@ interface nsILockstore extends nsISupports {
   deleteKek(kekRef: string): Promise<any>;
 }
 
-// https://searchfox.org/firefox-main/source/toolkit/components/passwordmgr/nsILoginManagerAuthPrompter.idl
+// https://searchfox.org/firefox-main/source/toolkit/components/prompts/src/nsILoginManagerAuthPrompter.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsILoginManagerAuthPrompter) --> */
 interface nsILoginManagerAuthPrompter extends nsISupports {
@@ -15051,71 +15051,6 @@ interface nsIWifiMonitor extends nsISupports {
   startWatching(aListener: nsIWifiListener, aForcePolling: boolean): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIWifiMonitor_stopWatching) --> */
   stopWatching(aListener: nsIWifiListener): void;
-}
-
-// https://searchfox.org/firefox-main/source/toolkit/components/parentalcontrols/nsIParentalControlsService.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIParentalControlsService) --> */
-interface nsIParentalControlsService extends nsISupports {
-  /** <!-- binding_to(idl, const, XPIDL_nsIParentalControlsService_DOWNLOAD) --> */
-  readonly DOWNLOAD?: 1;
-  /** <!-- binding_to(idl, const, XPIDL_nsIParentalControlsService_INSTALL_EXTENSION) --> */
-  readonly INSTALL_EXTENSION?: 2;
-  /** <!-- binding_to(idl, const, XPIDL_nsIParentalControlsService_INSTALL_APP) --> */
-  readonly INSTALL_APP?: 3;
-  /** <!-- binding_to(idl, const, XPIDL_nsIParentalControlsService_BROWSE) --> */
-  readonly BROWSE?: 4;
-  /** <!-- binding_to(idl, const, XPIDL_nsIParentalControlsService_SHARE) --> */
-  readonly SHARE?: 5;
-  /** <!-- binding_to(idl, const, XPIDL_nsIParentalControlsService_BOOKMARK) --> */
-  readonly BOOKMARK?: 6;
-  /** <!-- binding_to(idl, const, XPIDL_nsIParentalControlsService_ADD_CONTACT) --> */
-  readonly ADD_CONTACT?: 7;
-  /** <!-- binding_to(idl, const, XPIDL_nsIParentalControlsService_SET_IMAGE) --> */
-  readonly SET_IMAGE?: 8;
-  /** <!-- binding_to(idl, const, XPIDL_nsIParentalControlsService_MODIFY_ACCOUNTS) --> */
-  readonly MODIFY_ACCOUNTS?: 9;
-  /** <!-- binding_to(idl, const, XPIDL_nsIParentalControlsService_REMOTE_DEBUGGING) --> */
-  readonly REMOTE_DEBUGGING?: 10;
-  /** <!-- binding_to(idl, const, XPIDL_nsIParentalControlsService_IMPORT_SETTINGS) --> */
-  readonly IMPORT_SETTINGS?: 11;
-  /** <!-- binding_to(idl, const, XPIDL_nsIParentalControlsService_PRIVATE_BROWSING) --> */
-  readonly PRIVATE_BROWSING?: 12;
-  /** <!-- binding_to(idl, const, XPIDL_nsIParentalControlsService_DATA_CHOICES) --> */
-  readonly DATA_CHOICES?: 13;
-  /** <!-- binding_to(idl, const, XPIDL_nsIParentalControlsService_CLEAR_HISTORY) --> */
-  readonly CLEAR_HISTORY?: 14;
-  /** <!-- binding_to(idl, const, XPIDL_nsIParentalControlsService_MASTER_PASSWORD) --> */
-  readonly MASTER_PASSWORD?: 15;
-  /** <!-- binding_to(idl, const, XPIDL_nsIParentalControlsService_GUEST_BROWSING) --> */
-  readonly GUEST_BROWSING?: 16;
-  /** <!-- binding_to(idl, const, XPIDL_nsIParentalControlsService_ADVANCED_SETTINGS) --> */
-  readonly ADVANCED_SETTINGS?: 17;
-  /** <!-- binding_to(idl, const, XPIDL_nsIParentalControlsService_CAMERA_MICROPHONE) --> */
-  readonly CAMERA_MICROPHONE?: 18;
-  /** <!-- binding_to(idl, const, XPIDL_nsIParentalControlsService_BLOCK_LIST) --> */
-  readonly BLOCK_LIST?: 19;
-  /** <!-- binding_to(idl, const, XPIDL_nsIParentalControlsService_TELEMETRY) --> */
-  readonly TELEMETRY?: 20;
-  /** <!-- binding_to(idl, const, XPIDL_nsIParentalControlsService_HEALTH_REPORT) --> */
-  readonly HEALTH_REPORT?: 21;
-  /** <!-- binding_to(idl, const, XPIDL_nsIParentalControlsService_DEFAULT_THEME) --> */
-  readonly DEFAULT_THEME?: 22;
-  /** <!-- binding_to(idl, const, XPIDL_nsIParentalControlsService_ePCLog_URIVisit) --> */
-  readonly ePCLog_URIVisit?: 1;
-  /** <!-- binding_to(idl, const, XPIDL_nsIParentalControlsService_ePCLog_FileDownload) --> */
-  readonly ePCLog_FileDownload?: 2;
-
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIParentalControlsService_parentalControlsEnabled) --> */
-  readonly parentalControlsEnabled: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIParentalControlsService_blockFileDownloadsEnabled) --> */
-  readonly blockFileDownloadsEnabled: boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIParentalControlsService_isAllowed) --> */
-  isAllowed(aAction: i16, aUri?: nsIURI): boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIParentalControlsService_loggingEnabled) --> */
-  readonly loggingEnabled: boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIParentalControlsService_log) --> */
-  log(aEntryType: i16, aFlag: boolean, aSource: nsIURI, aTarget?: nsIFile): void;
 }
 
 // https://searchfox.org/firefox-main/source/dom/media/bridge/IPeerConnection.idl
@@ -25542,7 +25477,6 @@ interface nsIXPCComponents_Interfaces {
   nsIWifiAccessPoint: nsJSIID<nsIWifiAccessPoint>;
   nsIWifiListener: nsJSIID<nsIWifiListener>;
   nsIWifiMonitor: nsJSIID<nsIWifiMonitor>;
-  nsIParentalControlsService: nsJSIID<nsIParentalControlsService>;
   IPeerConnectionObserver: nsJSIID<IPeerConnectionObserver>;
   IPeerConnection: nsJSIID<IPeerConnection>;
   nsIRemotePermissionService: nsJSIID<nsIRemotePermissionService>;

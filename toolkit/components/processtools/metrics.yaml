@@ -277,7 +277,6 @@ power.wakeups_per_thread:
       - mozstorage
       - mtransport
       - netlink_monitor
-      - onnx_worker
       - pacerthread
       - permission
       - playeventsound

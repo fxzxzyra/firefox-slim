@@ -66,7 +66,6 @@
 #include "nsINetworkLinkService.h"
 #include "nsIOService.h"
 #include "nsIObserverService.h"
-#include "nsIParentalControlsService.h"
 #include "nsISiteIntegrityService.h"
 #include "nsISiteSecurityService.h"
 #include "nsISocketProvider.h"
@@ -215,8 +214,6 @@ static nsCString DocumentAcceptHeader() {
 
   return mimeTypes;
 }
-
-Atomic<bool, Relaxed> nsHttpHandler::sParentalControlsEnabled(false);
 
 nsHttpHandler::nsHttpHandler()
     : mAuthCache(new nsHttpAuthCache()),
@@ -485,45 +482,7 @@ nsresult nsHttpHandler::Init() {
     mWifiTickler = nullptr;
   }
 
-  UpdateParentalControlsEnabled(false /* wait for completion */);
   return NS_OK;
-}
-
-void nsHttpHandler::UpdateParentalControlsEnabled(bool waitForCompletion) {
-  // Child process does not have privileges to read parentals control state
-  if (!XRE_IsParentProcess()) {
-    return;
-  }
-
-  auto getParentalControlsTask = []() {
-    nsCOMPtr<nsIParentalControlsService> pc =
-        do_CreateInstance("@mozilla.org/parental-controls-service;1");
-    if (pc) {
-      bool localEnabled = false;
-      pc->GetParentalControlsEnabled(&localEnabled);
-      sParentalControlsEnabled = localEnabled;
-
-      // Cache the state of parental controls via preference
-      if (!AppShutdown::IsInOrBeyond(ShutdownPhase::AppShutdownConfirmed)) {
-        Preferences::SetBool(
-            StaticPrefs::GetPrefName_network_parental_controls_cached_state(),
-            localEnabled);
-      }
-    }
-  };
-
-  if (waitForCompletion) {
-    getParentalControlsTask();
-  } else {
-    // To avoid blocking on determining parental controls state, used the cached
-    // pref until the runnable completes
-    sParentalControlsEnabled =
-        mozilla::StaticPrefs::network_parental_controls_cached_state();
-    (void)NS_DispatchToMainThreadQueue(
-        NS_NewRunnableFunction("GetParentalControlsEnabled",
-                               std::move(getParentalControlsTask)),
-        mozilla::EventQueuePriority::Idle);
-  }
 }
 
 void nsHttpHandler::GenerateIdempotencyKeyForPost(const uint32_t aPostId,
@@ -734,7 +693,7 @@ nsresult nsHttpHandler::AddStandardRequestHeaders(
   }
 
   // add the "Send Hint" header
-  if (mSafeHintEnabled || sParentalControlsEnabled) {
+  if (mSafeHintEnabled) {
     rv = request->SetHeader(nsHttp::Prefer, "safe"_ns, false,
                             nsHttpHeaderArray::eVarietyRequestDefault);
     if (NS_FAILED(rv)) return rv;
@@ -2756,10 +2715,6 @@ void nsHttpHandler::MaybeAddAltSvcForTesting(
 }
 
 bool nsHttpHandler::EchConfigEnabled(bool aIsHttp3) {
-  if (sParentalControlsEnabled) {
-    return false;
-  }
-
   if (!aIsHttp3) {
     return StaticPrefs::network_dns_echconfig_enabled();
   }
