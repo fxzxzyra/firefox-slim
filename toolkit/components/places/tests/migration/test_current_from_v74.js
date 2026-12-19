@@ -25,9 +25,6 @@ add_task(async function database_is_valid() {
 
   const db = await PlacesUtils.promiseDBConnection();
   Assert.equal(await db.getSchemaVersion(), CURRENT_SCHEMA_VERSION);
-
-  await db.execute("SELECT * FROM moz_places_extra");
-  await db.execute("SELECT * from moz_historyvisits_extra");
 });
 
 add_task(async function recalc_origins_frecency() {

@@ -12,7 +12,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   Bookmarks: "resource://gre/modules/Bookmarks.sys.mjs",
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
   History: "resource://gre/modules/History.sys.mjs",
-  PlacesSyncUtils: "resource://gre/modules/PlacesSyncUtils.sys.mjs",
+
   Sqlite: "resource://gre/modules/Sqlite.sys.mjs",
 });
 
@@ -2548,12 +2548,6 @@ export var PlacesUtils = {
                 `,
                 { url: url.href, keyword, post_data: postData }
               );
-
-              await lazy.PlacesSyncUtils.bookmarks.addSyncChangesForBookmarksWithURL(
-                db,
-                url,
-                lazy.PlacesSyncUtils.bookmarks.determineSyncChangeDelta(source)
-              );
             });
           }
 
@@ -2603,18 +2597,10 @@ export var PlacesUtils = {
           let { url } = cache.get(keyword);
           cache.delete(keyword);
 
-          await db.executeTransaction(async function () {
-            await db.execute(
-              `DELETE FROM moz_keywords WHERE keyword = :keyword`,
-              { keyword }
-            );
-
-            await lazy.PlacesSyncUtils.bookmarks.addSyncChangesForBookmarksWithURL(
-              db,
-              url,
-              lazy.PlacesSyncUtils.bookmarks.determineSyncChangeDelta(source)
-            );
-          });
+          await db.execute(
+            `DELETE FROM moz_keywords WHERE keyword = :keyword`,
+            { keyword }
+          );
 
           // Notify bookmarks about the removal.
           await notifyKeywordChange(url.href, "", source);

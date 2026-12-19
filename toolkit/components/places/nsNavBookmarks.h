@@ -31,7 +31,6 @@ struct BookmarkData {
   int64_t parentId = -1;
   int64_t grandParentId = -1;
   int32_t type = 0;
-  int32_t syncStatus = nsINavBookmarksService::SYNC_STATUS_UNKNOWN;
   nsCString serviceCID;
   PRTime dateAdded = 0;
   PRTime lastModified = 0;
@@ -48,7 +47,6 @@ struct ItemVisitData {
 
 typedef void (nsNavBookmarks::*ItemVisitMethod)(const ItemVisitData&);
 
-enum BookmarkDate { LAST_MODIFIED };
 
 }  // namespace places
 }  // namespace mozilla
@@ -118,14 +116,11 @@ class nsNavBookmarks final : public nsINavBookmarksService,
   static const int32_t kGetChildrenIndex_Position;
   static const int32_t kGetChildrenIndex_Type;
   static const int32_t kGetChildrenIndex_PlaceID;
-  static const int32_t kGetChildrenIndex_SyncStatus;
 
   static mozilla::Atomic<int64_t> sLastInsertedItemId;
   static void StoreLastInsertedId(const nsACString& aTable,
                                   const int64_t aLastInsertedId);
 
-  static mozilla::Atomic<int64_t> sTotalSyncChanges;
-  static void NoteSyncChange();
 
  private:
   static nsNavBookmarks* gBookmarksService;
@@ -134,9 +129,6 @@ class nsNavBookmarks final : public nsINavBookmarksService,
 
   nsresult AdjustIndices(int64_t aFolder, int32_t aStartIndex,
                          int32_t aEndIndex, int32_t aDelta);
-
-  nsresult AdjustSeparatorsSyncCounter(int64_t aFolderId, int32_t aStartIndex,
-                                       int64_t aSyncChangeDelta);
 
   /**
    * Fetches properties of a folder.
@@ -155,37 +147,15 @@ class nsNavBookmarks final : public nsINavBookmarksService,
   nsresult FetchFolderInfo(int64_t aFolderId, int32_t* _folderCount,
                            nsACString& _guid, int64_t* _parentId);
 
-  nsresult AddSyncChangesForBookmarksWithURL(const nsACString& aURL,
-                                             int64_t aSyncChangeDelta);
-
-  // Bumps the change counter for all bookmarks with |aURI|. This is used to
-  // update tagged bookmarks when adding or changing a tag entry.
-  nsresult AddSyncChangesForBookmarksWithURI(nsIURI* aURI,
-                                             int64_t aSyncChangeDelta);
-
-  // Bumps the change counter for all bookmarked URLs within |aFolderId|. This
-  // is used to update tagged bookmarks when changing or removing a tag folder.
-  nsresult AddSyncChangesForBookmarksInFolder(int64_t aFolderId,
-                                              int64_t aSyncChangeDelta);
-
-  // Inserts a tombstone for a removed synced item.
-  nsresult InsertTombstone(const BookmarkData& aBookmark);
-
-  // Removes a stale synced bookmark tombstone.
-  nsresult RemoveTombstone(const nsACString& aGUID);
-
   nsresult SetItemTitleInternal(BookmarkData& aBookmark,
-                                const nsACString& aTitle,
-                                int64_t aSyncChangeDelta);
+                                const nsACString& aTitle);
 
   /**
    * This is an handle to the Places database.
    */
   RefPtr<mozilla::places::Database> mDB;
 
-  nsresult SetItemDateInternal(enum mozilla::places::BookmarkDate aDateType,
-                               int64_t aSyncChangeDelta, int64_t aItemId,
-                               PRTime aValue);
+  nsresult SetItemLastModifiedInternal(int64_t aItemId, PRTime aValue);
 
   enum ItemType {
     BOOKMARK = TYPE_BOOKMARK,
@@ -223,10 +193,7 @@ class nsNavBookmarks final : public nsINavBookmarksService,
   nsresult InsertBookmarkInDB(int64_t aPlaceId, enum ItemType aItemType,
                               int64_t aParentId, int32_t aIndex,
                               const nsACString& aTitle, PRTime aDateAdded,
-                              PRTime aLastModified,
-                              const nsACString& aParentGuid,
-                              int64_t aGrandParentId, nsIURI* aURI,
-                              uint16_t aSource, int64_t* _itemId,
+                              PRTime aLastModified, int64_t* _itemId,
                               nsACString& _guid);
 
   nsresult GetBookmarksForURI(nsIURI* aURI, nsTArray<BookmarkData>& _bookmarks);

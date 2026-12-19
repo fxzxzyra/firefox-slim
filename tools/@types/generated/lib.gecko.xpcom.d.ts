@@ -16775,12 +16775,8 @@ declare enum nsINavBookmarksService_BookmarkType {
 declare enum nsINavBookmarksService_ChangeSource {
   /** <!-- binding_to(idl, const, XPIDL_nsINavBookmarksService_ChangeSource_SOURCE_DEFAULT) --> */
   SOURCE_DEFAULT = 0,
-  /** <!-- binding_to(idl, const, XPIDL_nsINavBookmarksService_ChangeSource_SOURCE_SYNC) --> */
-  SOURCE_SYNC = 1,
   /** <!-- binding_to(idl, const, XPIDL_nsINavBookmarksService_ChangeSource_SOURCE_IMPORT) --> */
   SOURCE_IMPORT = 2,
-  /** <!-- binding_to(idl, const, XPIDL_nsINavBookmarksService_ChangeSource_SOURCE_SYNC_REPARENT_REMOVED_FOLDER_CHILDREN) --> */
-  SOURCE_SYNC_REPARENT_REMOVED_FOLDER_CHILDREN = 4,
   /** <!-- binding_to(idl, const, XPIDL_nsINavBookmarksService_ChangeSource_SOURCE_RESTORE) --> */
   SOURCE_RESTORE = 5,
   /** <!-- binding_to(idl, const, XPIDL_nsINavBookmarksService_ChangeSource_SOURCE_RESTORE_ON_STARTUP) --> */
@@ -16798,17 +16794,9 @@ namespace nsINavBookmarksService {
 interface nsINavBookmarksService extends nsISupports, Enums<typeof nsINavBookmarksService_BookmarkType & typeof nsINavBookmarksService_ChangeSource> {
   /** <!-- binding_to(idl, const, XPIDL_nsINavBookmarksService_DEFAULT_INDEX) --> */
   readonly DEFAULT_INDEX?: -1;
-  /** <!-- binding_to(idl, const, XPIDL_nsINavBookmarksService_SYNC_STATUS_UNKNOWN) --> */
-  readonly SYNC_STATUS_UNKNOWN?: 0;
-  /** <!-- binding_to(idl, const, XPIDL_nsINavBookmarksService_SYNC_STATUS_NEW) --> */
-  readonly SYNC_STATUS_NEW?: 1;
-  /** <!-- binding_to(idl, const, XPIDL_nsINavBookmarksService_SYNC_STATUS_NORMAL) --> */
-  readonly SYNC_STATUS_NORMAL?: 2;
 
   /** <!-- binding_to(idl, attribute, XPIDL_nsINavBookmarksService_tagsFolder) --> */
   readonly tagsFolder: i64;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsINavBookmarksService_totalSyncChanges) --> */
-  readonly totalSyncChanges: i64;
   /** <!-- binding_to(idl, method, XPIDL_nsINavBookmarksService_insertBookmark) --> */
   insertBookmark(aParentId: i64, aURI: nsIURI, aIndex: i32, aTitle: string, aGuid?: string, aSource?: u16): i64;
   /** <!-- binding_to(idl, method, XPIDL_nsINavBookmarksService_removeItem) --> */
@@ -17172,7 +17160,7 @@ namespace nsINavHistoryService {
 /** <!-- binding_to(idl, interface_name, XPIDL_nsINavHistoryService) --> */
 interface nsINavHistoryService extends nsISupports, Enums<typeof nsINavHistoryService_TransitionType> {
   /** <!-- binding_to(idl, const, XPIDL_nsINavHistoryService_DATABASE_SCHEMA_VERSION) --> */
-  readonly DATABASE_SCHEMA_VERSION?: 87;
+  readonly DATABASE_SCHEMA_VERSION?: 89;
   /** <!-- binding_to(idl, const, XPIDL_nsINavHistoryService_DATABASE_STATUS_OK) --> */
   readonly DATABASE_STATUS_OK?: 0;
   /** <!-- binding_to(idl, const, XPIDL_nsINavHistoryService_DATABASE_STATUS_CREATE) --> */

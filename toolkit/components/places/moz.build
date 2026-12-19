@@ -86,7 +86,6 @@ if CONFIG["MOZ_PLACES"]:
         "PlacesFrecencyRecalculator.sys.mjs",
         "PlacesPreviews.sys.mjs",
         "PlacesQuery.sys.mjs",
-        "PlacesSyncUtils.sys.mjs",
         "PlacesTransactions.sys.mjs",
         "PlacesUtils.sys.mjs",
         "TaggingService.sys.mjs",

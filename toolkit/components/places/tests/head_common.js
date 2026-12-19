@@ -758,8 +758,7 @@ function getPagesWithAnnotation(name) {
 }
 
 /**
- * Checks there are no orphan page annotations in the database, and no
- * orphan anno attribute names.
+ * Checks there are no orphan page annotations in the database.
  */
 async function assertNoOrphanPageAnnotations() {
   let db = await PlacesUtils.promiseDBConnection();
@@ -770,11 +769,6 @@ async function assertNoOrphanPageAnnotations() {
   `);
 
   Assert.equal(rows.length, 0, "Should not have any orphan page annotations");
-
-  rows = await db.execute(`
-    SELECT id FROM moz_anno_attributes
-    WHERE id NOT IN (SELECT anno_attribute_id FROM moz_annos) AND
-          id NOT IN (SELECT anno_attribute_id FROM moz_items_annos)`);
 }
 
 function daysAgo(days) {

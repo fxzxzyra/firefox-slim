@@ -352,9 +352,6 @@
       "chrome://global/content/elements/moz-page-nav.mjs": [
         "../../../toolkit/content/widgets/moz-page-nav/moz-page-nav.mjs"
       ],
-      "chrome://global/content/elements/moz-promo.mjs": [
-        "../../../toolkit/content/widgets/moz-promo/moz-promo.mjs"
-      ],
       "chrome://global/content/elements/moz-segmented-control.mjs": [
         "../../../toolkit/content/widgets/moz-segmented-control/moz-segmented-control.mjs"
       ],
@@ -5421,9 +5418,6 @@
       ],
       "resource://gre/modules/PlacesQuery.sys.mjs": [
         "../../../toolkit/components/places/PlacesQuery.sys.mjs"
-      ],
-      "resource://gre/modules/PlacesSyncUtils.sys.mjs": [
-        "../../../toolkit/components/places/PlacesSyncUtils.sys.mjs"
       ],
       "resource://gre/modules/PlacesTransactions.sys.mjs": [
         "../../../toolkit/components/places/PlacesTransactions.sys.mjs"

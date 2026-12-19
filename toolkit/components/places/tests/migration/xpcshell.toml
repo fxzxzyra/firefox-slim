@@ -30,7 +30,7 @@ support-files = [
   "places_v85.sqlite",
   "places_v86.sqlite",
   "places_v87.sqlite",
-  "places_v88.sqlite",
+  "places_v89.sqlite",
 ]
 
 ["test_current_from_downgraded.js"]

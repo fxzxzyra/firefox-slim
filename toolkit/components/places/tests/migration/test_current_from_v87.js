@@ -26,7 +26,28 @@ async function fetchUserContextIds(db, url) {
   return rows.map(r => r.getResultByName("userContextId"));
 }
 
+async function fetchBookmarks(db) {
+  let rows = await db.execute(
+    "SELECT id, type, fk, parent, position, title, dateAdded, lastModified, guid " +
+      "FROM moz_bookmarks ORDER BY id"
+  );
+  return rows.map(row =>
+    [
+      "id",
+      "type",
+      "fk",
+      "parent",
+      "position",
+      "title",
+      "dateAdded",
+      "lastModified",
+      "guid",
+    ].map(name => row.getResultByName(name))
+  );
+}
+
 let gVisitIds;
+let gBookmarks;
 
 add_task(async function setup() {
   let path = await setupPlacesDatabase("places_v87.sqlite");
@@ -43,6 +64,11 @@ add_task(async function setup() {
     "moz_historyvisits should not have userContextId before migration"
   );
 
+  gBookmarks = await fetchBookmarks(db);
+  await db.execute(
+    "INSERT INTO moz_meta(key, value) VALUES " +
+      "('sync/bookmarks/syncId', 'obsolete'), ('test/local', 'preserved')"
+  );
   gVisitIds = await fetchVisitIds(db);
   Assert.greater(gVisitIds.length, 0, "There should be visits to migrate");
 
@@ -114,5 +140,38 @@ add_task(async function userContextId_is_stored() {
     await fetchUserContextIds(db, url),
     [0, 0, 2],
     "The default container should be stored as 0"
+  );
+});
+
+add_task(async function local_bookmarks_survive_sync_metadata_removal() {
+  const db = await PlacesUtils.promiseDBConnection();
+  Assert.deepEqual(await fetchBookmarks(db), gBookmarks);
+  Assert.equal(
+    (
+      await db.execute(
+        "SELECT name FROM pragma_table_info('moz_bookmarks') " +
+          "WHERE name IN ('syncStatus', 'syncChangeCounter')"
+      )
+    ).length,
+    0
+  );
+  for (let table of [
+    "moz_bookmarks_deleted",
+    "moz_places_extra",
+    "moz_historyvisits_extra",
+    "moz_items_annos",
+  ]) {
+    Assert.ok(!(await db.tableExists(table)), `${table} should be removed`);
+  }
+  Assert.equal(
+    (await db.execute("SELECT key FROM moz_meta WHERE key LIKE 'sync/%'"))
+      .length,
+    0
+  );
+  Assert.equal(
+    (
+      await db.execute("SELECT value FROM moz_meta WHERE key = 'test/local'")
+    )[0].getResultByName("value"),
+    "preserved"
   );
 });

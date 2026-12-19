@@ -35,49 +35,13 @@ const int32_t nsNavBookmarks::kGetChildrenIndex_Guid = 18;
 const int32_t nsNavBookmarks::kGetChildrenIndex_Position = 19;
 const int32_t nsNavBookmarks::kGetChildrenIndex_Type = 20;
 const int32_t nsNavBookmarks::kGetChildrenIndex_PlaceID = 21;
-const int32_t nsNavBookmarks::kGetChildrenIndex_SyncStatus = 22;
 
 using namespace mozilla::dom;
 using namespace mozilla::places;
 
-extern "C" {
-
-// Returns the total number of Sync changes recorded since Places startup for
-// all bookmarks. This function uses C linkage because it's called from the
-// Rust synced bookmarks mirror, on the storage thread. Using `get_service` to
-// access the bookmarks service from Rust trips a thread-safety assertion, so
-// we can't use `nsNavBookmarks::GetTotalSyncChanges`.
-int64_t NS_NavBookmarksTotalSyncChanges() {
-  return nsNavBookmarks::sTotalSyncChanges;
-}
-
-}  // extern "C"
-
 PLACES_FACTORY_SINGLETON_IMPLEMENTATION(nsNavBookmarks, gBookmarksService)
 
 namespace {
-
-// Returns the sync change counter increment for a change source constant.
-inline int64_t DetermineSyncChangeDelta(uint16_t aSource) {
-  return aSource == nsINavBookmarksService::SOURCE_SYNC ? 0 : 1;
-}
-
-// Returns the sync status for a new item inserted by a change source.
-inline int32_t DetermineInitialSyncStatus(uint16_t aSource) {
-  if (aSource == nsINavBookmarksService::SOURCE_SYNC) {
-    return nsINavBookmarksService::SYNC_STATUS_NORMAL;
-  }
-  if (aSource == nsINavBookmarksService::SOURCE_RESTORE_ON_STARTUP) {
-    return nsINavBookmarksService::SYNC_STATUS_UNKNOWN;
-  }
-  return nsINavBookmarksService::SYNC_STATUS_NEW;
-}
-
-// Indicates whether an item has been uploaded to the server and
-// needs a tombstone on deletion.
-inline bool NeedsTombstone(const BookmarkData& aBookmark) {
-  return aBookmark.syncStatus == nsINavBookmarksService::SYNC_STATUS_NORMAL;
-}
 
 inline nsresult GetTags(nsIURI* aURI, nsTArray<nsString>& aResult) {
   nsresult rv;
@@ -115,13 +79,6 @@ nsNavBookmarks::StoreLastInsertedId(const nsACString& aTable,
                                     const int64_t aLastInsertedId) {
   MOZ_ASSERT(aTable.EqualsLiteral("moz_bookmarks"));
   sLastInsertedItemId = aLastInsertedId;
-}
-
-Atomic<int64_t> nsNavBookmarks::sTotalSyncChanges(0);
-
-void  // static
-nsNavBookmarks::NoteSyncChange() {
-  sTotalSyncChanges++;
 }
 
 nsresult nsNavBookmarks::Init() {
@@ -166,36 +123,6 @@ nsresult nsNavBookmarks::AdjustIndices(int64_t aFolderId, int32_t aStartIndex,
   return NS_OK;
 }
 
-nsresult nsNavBookmarks::AdjustSeparatorsSyncCounter(int64_t aFolderId,
-                                                     int32_t aStartIndex,
-                                                     int64_t aSyncChangeDelta) {
-  MOZ_ASSERT(aStartIndex >= 0, "Bad start position");
-  if (!aSyncChangeDelta) {
-    return NS_OK;
-  }
-
-  nsCOMPtr<mozIStorageStatement> stmt = mDB->GetStatement(
-      "UPDATE moz_bookmarks SET syncChangeCounter = syncChangeCounter + :delta "
-      "WHERE parent = :parent AND position >= :start_index "
-      "AND type = :item_type ");
-  NS_ENSURE_STATE(stmt);
-  mozStorageStatementScoper scoper(stmt);
-
-  nsresult rv = stmt->BindInt64ByName("delta"_ns, aSyncChangeDelta);
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv = stmt->BindInt64ByName("parent"_ns, aFolderId);
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv = stmt->BindInt32ByName("start_index"_ns, aStartIndex);
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv = stmt->BindInt32ByName("item_type"_ns, TYPE_SEPARATOR);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  rv = stmt->Execute();
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  return NS_OK;
-}
-
 NS_IMETHODIMP
 nsNavBookmarks::GetTagsFolder(int64_t* aRoot) {
   int64_t id = mDB->GetTagsFolderId();
@@ -204,17 +131,10 @@ nsNavBookmarks::GetTagsFolder(int64_t* aRoot) {
   return NS_OK;
 }
 
-NS_IMETHODIMP
-nsNavBookmarks::GetTotalSyncChanges(int64_t* aTotalSyncChanges) {
-  *aTotalSyncChanges = sTotalSyncChanges;
-  return NS_OK;
-}
-
 nsresult nsNavBookmarks::InsertBookmarkInDB(
     int64_t aPlaceId, enum ItemType aItemType, int64_t aParentId,
     int32_t aIndex, const nsACString& aTitle, PRTime aDateAdded,
-    PRTime aLastModified, const nsACString& aParentGuid, int64_t aGrandParentId,
-    nsIURI* aURI, uint16_t aSource, int64_t* _itemId, nsACString& _guid) {
+    PRTime aLastModified, int64_t* _itemId, nsACString& _guid) {
   // Check for a valid itemId.
   MOZ_ASSERT(_itemId && (*_itemId == -1 || *_itemId > 0));
   // Check for a valid placeId.
@@ -223,10 +143,10 @@ nsresult nsNavBookmarks::InsertBookmarkInDB(
   nsCOMPtr<mozIStorageStatement> stmt = mDB->GetStatement(
       "INSERT INTO moz_bookmarks "
       "(id, fk, type, parent, position, title, "
-      "dateAdded, lastModified, guid, syncStatus, syncChangeCounter) "
+      "dateAdded, lastModified, guid) "
       "VALUES (:item_id, :page_id, :item_type, :parent, :item_index, "
       ":item_title, :date_added, :last_modified, "
-      ":item_guid, :sync_status, :change_counter)");
+      ":item_guid)");
   NS_ENSURE_STATE(stmt);
   mozStorageStatementScoper scoper(stmt);
 
@@ -268,8 +188,7 @@ nsresult nsNavBookmarks::InsertBookmarkInDB(
 
   // Could use IsEmpty because our callers check for GUID validity,
   // but it doesn't hurt.
-  bool hasExistingGuid = _guid.Length() == 12;
-  if (hasExistingGuid) {
+  if (_guid.Length() == 12) {
     MOZ_ASSERT(IsValidGUID(_guid));
     rv = stmt->BindUTF8StringByName("item_guid"_ns, _guid);
     NS_ENSURE_SUCCESS(rv, rv);
@@ -282,22 +201,8 @@ nsresult nsNavBookmarks::InsertBookmarkInDB(
     _guid.Assign(guid);
   }
 
-  int64_t syncChangeDelta = DetermineSyncChangeDelta(aSource);
-  rv = stmt->BindInt64ByName("change_counter"_ns, syncChangeDelta);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  uint16_t syncStatus = DetermineInitialSyncStatus(aSource);
-  rv = stmt->BindInt32ByName("sync_status"_ns, syncStatus);
-  NS_ENSURE_SUCCESS(rv, rv);
-
   rv = stmt->Execute();
   NS_ENSURE_SUCCESS(rv, rv);
-
-  // Remove stale tombstones if we're reinserting an item.
-  if (hasExistingGuid) {
-    rv = RemoveTombstone(_guid);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
 
   if (*_itemId == -1) {
     *_itemId = sLastInsertedItemId;
@@ -307,47 +212,10 @@ nsresult nsNavBookmarks::InsertBookmarkInDB(
     // Update last modified date of the ancestors.
     // TODO (bug 408991): Doing this for all ancestors would be slow without a
     //                    nested tree, so for now update only the parent.
-    rv = SetItemDateInternal(LAST_MODIFIED, syncChangeDelta, aParentId,
+    rv = SetItemLastModifiedInternal(aParentId,
                              aDateAdded);
     NS_ENSURE_SUCCESS(rv, rv);
   }
-
-  int64_t tagsRootId = mDB->GetTagsFolderId();
-  bool isTagging = aGrandParentId == tagsRootId;
-  if (isTagging) {
-    // If we're tagging a bookmark, increment the change counter for all
-    // bookmarks with the URI.
-    rv = AddSyncChangesForBookmarksWithURI(aURI, syncChangeDelta);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
-
-  // Mark all affected separators as changed
-  rv = AdjustSeparatorsSyncCounter(aParentId, aIndex + 1, syncChangeDelta);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  // Add a cache entry since we know everything about this bookmark.
-  BookmarkData bookmark;
-  bookmark.id = *_itemId;
-  bookmark.guid.Assign(_guid);
-  if (!aTitle.IsEmpty()) {
-    bookmark.title.Assign(aTitle);
-  }
-  bookmark.position = aIndex;
-  bookmark.placeId = aPlaceId;
-  bookmark.parentId = aParentId;
-  bookmark.type = aItemType;
-  bookmark.dateAdded = aDateAdded;
-  if (aLastModified)
-    bookmark.lastModified = aLastModified;
-  else
-    bookmark.lastModified = aDateAdded;
-  if (aURI) {
-    rv = aURI->GetSpec(bookmark.url);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
-  bookmark.parentGuid = aParentGuid;
-  bookmark.grandParentId = aGrandParentId;
-  bookmark.syncStatus = syncStatus;
 
   return NS_OK;
 }
@@ -395,8 +263,7 @@ nsNavBookmarks::InsertBookmark(int64_t aFolder, nsIURI* aURI, int32_t aIndex,
   TruncateTitle(aTitle, title);
 
   rv = InsertBookmarkInDB(placeId, BOOKMARK, aFolder, index, title, dateAdded,
-                          0, folderGuid, grandParentId, aURI, aSource,
-                          aNewBookmarkId, guid);
+                          0, aNewBookmarkId, guid);
   NS_ENSURE_SUCCESS(rv, rv);
 
   if (!mCanNotify) {
@@ -589,33 +456,10 @@ nsNavBookmarks::RemoveItem(int64_t aItemId, uint16_t aSource) {
     NS_ENSURE_SUCCESS(rv, rv);
   }
 
-  int64_t syncChangeDelta = DetermineSyncChangeDelta(aSource);
-
-  // Add a tombstone for synced items.
-  if (syncChangeDelta) {
-    rv = InsertTombstone(bookmark);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
-
   bookmark.lastModified = RoundedPRNow();
-  rv = SetItemDateInternal(LAST_MODIFIED, syncChangeDelta, bookmark.parentId,
+  rv = SetItemLastModifiedInternal(bookmark.parentId,
                            bookmark.lastModified);
   NS_ENSURE_SUCCESS(rv, rv);
-
-  if (!isTagging) {
-    // Tag folders contain no separators.
-    // Mark all affected separators as changed
-    rv = AdjustSeparatorsSyncCounter(bookmark.parentId, bookmark.position,
-                                     syncChangeDelta);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
-
-  if (bookmark.grandParentId == tagsRootId) {
-    // If we're removing a tag, increment the change counter for all bookmarks
-    // with the URI.
-    rv = AddSyncChangesForBookmarksWithURL(bookmark.url, syncChangeDelta);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
 
   nsCOMPtr<nsIURI> uri;
   if (bookmark.type == TYPE_BOOKMARK) {
@@ -716,7 +560,6 @@ nsNavBookmarks::CreateFolder(int64_t aParent, const nsACString& aTitle,
   TruncateTitle(aTitle, title);
 
   rv = InsertBookmarkInDB(-1, FOLDER, aParent, index, title, dateAdded, 0,
-                          folderGuid, grandParentId, nullptr, aSource,
                           aNewFolderId, guid);
   NS_ENSURE_SUCCESS(rv, rv);
 
@@ -757,8 +600,7 @@ nsresult nsNavBookmarks::FetchItemInfo(int64_t aItemId,
   // LEFT JOIN since not all bookmarks have an associated place.
   nsCOMPtr<mozIStorageStatement> stmt = mDB->GetStatement(
       "SELECT b.id, h.url, b.title, b.position, b.fk, b.parent, b.type, "
-      "b.dateAdded, b.lastModified, b.guid, t.guid, t.parent, "
-      "b.syncStatus "
+      "b.dateAdded, b.lastModified, b.guid, t.guid, t.parent "
       "FROM moz_bookmarks b "
       "LEFT JOIN moz_bookmarks t ON t.id = b.parent "
       "LEFT JOIN moz_places h ON h.id = b.fk "
@@ -812,20 +654,16 @@ nsresult nsNavBookmarks::FetchItemInfo(int64_t aItemId,
   } else {
     _bookmark.grandParentId = -1;
   }
-  rv = stmt->GetInt32(12, &_bookmark.syncStatus);
-  NS_ENSURE_SUCCESS(rv, rv);
 
   return NS_OK;
 }
 
-nsresult nsNavBookmarks::SetItemDateInternal(enum BookmarkDate aDateType,
-                                             int64_t aSyncChangeDelta,
-                                             int64_t aItemId, PRTime aValue) {
+nsresult nsNavBookmarks::SetItemLastModifiedInternal(
+    int64_t aItemId, PRTime aValue) {
   aValue = RoundToMilliseconds(aValue);
 
   nsCOMPtr<mozIStorageStatement> stmt = mDB->GetStatement(
-      "UPDATE moz_bookmarks SET lastModified = :date, "
-      "syncChangeCounter = syncChangeCounter + :delta "
+      "UPDATE moz_bookmarks SET lastModified = :date "
       "WHERE id = :item_id");
   NS_ENSURE_STATE(stmt);
   mozStorageStatementScoper scoper(stmt);
@@ -833,8 +671,6 @@ nsresult nsNavBookmarks::SetItemDateInternal(enum BookmarkDate aDateType,
   nsresult rv = stmt->BindInt64ByName("date"_ns, aValue);
   NS_ENSURE_SUCCESS(rv, rv);
   rv = stmt->BindInt64ByName("item_id"_ns, aItemId);
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv = stmt->BindInt64ByName("delta"_ns, aSyncChangeDelta);
   NS_ENSURE_SUCCESS(rv, rv);
 
   rv = stmt->Execute();
@@ -856,24 +692,13 @@ nsNavBookmarks::SetItemLastModified(int64_t aItemId, PRTime aLastModified,
   NS_ENSURE_SUCCESS(rv, rv);
 
   int64_t tagsRootId = mDB->GetTagsFolderId();
-  bool isTagging = bookmark.grandParentId == tagsRootId;
-  int64_t syncChangeDelta = DetermineSyncChangeDelta(aSource);
 
   // Round here so that we notify with the right value.
   bookmark.lastModified = RoundToMilliseconds(aLastModified);
 
-  rv = SetItemDateInternal(LAST_MODIFIED, syncChangeDelta, bookmark.id,
+  rv = SetItemLastModifiedInternal(bookmark.id,
                            bookmark.lastModified);
   NS_ENSURE_SUCCESS(rv, rv);
-
-  if (isTagging) {
-    // If we're changing a tag, bump the change counter for all tagged
-    // bookmarks.
-    rv = AddSyncChangesForBookmarksWithURL(bookmark.url, syncChangeDelta);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
-
-  // Note: mDBSetItemDateAdded also sets lastModified to aDateAdded.
 
   if (mCanNotify) {
     Sequence<OwningNonNull<PlacesEvent>> events;
@@ -896,108 +721,6 @@ nsNavBookmarks::SetItemLastModified(int64_t aItemId, PRTime aLastModified,
   return NS_OK;
 }
 
-nsresult nsNavBookmarks::AddSyncChangesForBookmarksWithURL(
-    const nsACString& aURL, int64_t aSyncChangeDelta) {
-  if (!aSyncChangeDelta) {
-    return NS_OK;
-  }
-  nsCOMPtr<nsIURI> uri;
-  nsresult rv = NS_NewURI(getter_AddRefs(uri), aURL);
-  if (NS_WARN_IF(NS_FAILED(rv))) {
-    // Ignore sync changes for invalid URLs.
-    return NS_OK;
-  }
-  return AddSyncChangesForBookmarksWithURI(uri, aSyncChangeDelta);
-}
-
-nsresult nsNavBookmarks::AddSyncChangesForBookmarksWithURI(
-    nsIURI* aURI, int64_t aSyncChangeDelta) {
-  if (NS_WARN_IF(!aURI) || !aSyncChangeDelta) {
-    // Ignore sync changes for invalid URIs.
-    return NS_OK;
-  }
-
-  nsCOMPtr<mozIStorageStatement> statement = mDB->GetStatement(
-      "UPDATE moz_bookmarks SET "
-      "syncChangeCounter = syncChangeCounter + :delta "
-      "WHERE type = :type AND "
-      "fk = (SELECT id FROM moz_places WHERE url_hash = hash(:url) AND "
-      "url = :url)");
-  NS_ENSURE_STATE(statement);
-  mozStorageStatementScoper scoper(statement);
-
-  nsresult rv = statement->BindInt64ByName("delta"_ns, aSyncChangeDelta);
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv = statement->BindInt64ByName("type"_ns,
-                                  nsINavBookmarksService::TYPE_BOOKMARK);
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv = URIBinder::Bind(statement, "url"_ns, aURI);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  return statement->Execute();
-}
-
-nsresult nsNavBookmarks::AddSyncChangesForBookmarksInFolder(
-    int64_t aFolderId, int64_t aSyncChangeDelta) {
-  if (!aSyncChangeDelta) {
-    return NS_OK;
-  }
-
-  nsCOMPtr<mozIStorageStatement> statement = mDB->GetStatement(
-      "UPDATE moz_bookmarks SET "
-      "syncChangeCounter = syncChangeCounter + :delta "
-      "WHERE type = :type AND "
-      "fk = (SELECT fk FROM moz_bookmarks WHERE parent = :parent)");
-  NS_ENSURE_STATE(statement);
-  mozStorageStatementScoper scoper(statement);
-
-  nsresult rv = statement->BindInt64ByName("delta"_ns, aSyncChangeDelta);
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv = statement->BindInt64ByName("type"_ns,
-                                  nsINavBookmarksService::TYPE_BOOKMARK);
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv = statement->BindInt64ByName("parent"_ns, aFolderId);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  rv = statement->Execute();
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  return NS_OK;
-}
-
-nsresult nsNavBookmarks::InsertTombstone(const BookmarkData& aBookmark) {
-  if (!NeedsTombstone(aBookmark)) {
-    return NS_OK;
-  }
-  nsCOMPtr<mozIStorageStatement> stmt = mDB->GetStatement(
-      "INSERT INTO moz_bookmarks_deleted (guid, dateRemoved) "
-      "VALUES (:guid, :date_removed)");
-  NS_ENSURE_STATE(stmt);
-  mozStorageStatementScoper scoper(stmt);
-
-  nsresult rv = stmt->BindUTF8StringByName("guid"_ns, aBookmark.guid);
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv = stmt->BindInt64ByName("date_removed"_ns, RoundedPRNow());
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  rv = stmt->Execute();
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  return NS_OK;
-}
-
-nsresult nsNavBookmarks::RemoveTombstone(const nsACString& aGUID) {
-  nsCOMPtr<mozIStorageStatement> stmt =
-      mDB->GetStatement("DELETE FROM moz_bookmarks_deleted WHERE guid = :guid");
-  NS_ENSURE_STATE(stmt);
-  mozStorageStatementScoper scoper(stmt);
-
-  nsresult rv = stmt->BindUTF8StringByName("guid"_ns, aGUID);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  return stmt->Execute();
-}
-
 NS_IMETHODIMP
 nsNavBookmarks::SetItemTitle(int64_t aItemId, const nsACString& aTitle,
                              uint16_t aSource) {
@@ -1008,21 +731,12 @@ nsNavBookmarks::SetItemTitle(int64_t aItemId, const nsACString& aTitle,
   NS_ENSURE_SUCCESS(rv, rv);
 
   int64_t tagsRootId = mDB->GetTagsFolderId();
-  bool isChangingTagFolder = bookmark.parentId == tagsRootId;
-  int64_t syncChangeDelta = DetermineSyncChangeDelta(aSource);
 
   nsAutoCString title;
   TruncateTitle(aTitle, title);
 
-  rv = SetItemTitleInternal(bookmark, title, syncChangeDelta);
+  rv = SetItemTitleInternal(bookmark, title);
   NS_ENSURE_SUCCESS(rv, rv);
-
-  if (isChangingTagFolder) {
-    // If we're changing the title of a tag folder, bump the change counter
-    // for all tagged bookmarks.
-    rv = AddSyncChangesForBookmarksInFolder(bookmark.id, syncChangeDelta);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
 
   if (mCanNotify) {
     Sequence<OwningNonNull<PlacesEvent>> events;
@@ -1045,13 +759,11 @@ nsNavBookmarks::SetItemTitle(int64_t aItemId, const nsACString& aTitle,
   return NS_OK;
 }
 
-nsresult nsNavBookmarks::SetItemTitleInternal(BookmarkData& aBookmark,
-                                              const nsACString& aTitle,
-                                              int64_t aSyncChangeDelta) {
+nsresult nsNavBookmarks::SetItemTitleInternal(
+    BookmarkData& aBookmark, const nsACString& aTitle) {
   nsCOMPtr<mozIStorageStatement> statement = mDB->GetStatement(
       "UPDATE moz_bookmarks SET "
-      "title = :item_title, lastModified = :date, "
-      "syncChangeCounter = syncChangeCounter + :delta "
+      "title = :item_title, lastModified = :date "
       "WHERE id = :item_id");
   NS_ENSURE_STATE(statement);
   mozStorageStatementScoper scoper(statement);
@@ -1067,8 +779,6 @@ nsresult nsNavBookmarks::SetItemTitleInternal(BookmarkData& aBookmark,
   rv = statement->BindInt64ByName("date"_ns, aBookmark.lastModified);
   NS_ENSURE_SUCCESS(rv, rv);
   rv = statement->BindInt64ByName("item_id"_ns, aBookmark.id);
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv = statement->BindInt64ByName("delta"_ns, aSyncChangeDelta);
   NS_ENSURE_SUCCESS(rv, rv);
 
   rv = statement->Execute();
@@ -1139,12 +849,11 @@ nsresult nsNavBookmarks::GetBookmarksForURI(
   NS_ENSURE_ARG(aURI);
 
   // Double ordering covers possible lastModified ties, that could happen when
-  // importing, syncing or due to extensions.
+  // importing or due to extensions.
   // Note: not using a JOIN is cheaper in this case.
   nsCOMPtr<mozIStorageStatement> stmt = mDB->GetStatement(
       "/* do not warn (bug 1175249) */ "
-      "SELECT b.id, b.guid, b.parent, b.lastModified, t.guid, t.parent, "
-      "b.syncStatus "
+      "SELECT b.id, b.guid, b.parent, b.lastModified, t.guid, t.parent "
       "FROM moz_bookmarks b "
       "JOIN moz_bookmarks t on t.id = b.parent "
       "WHERE b.fk = (SELECT id FROM moz_places WHERE url_hash = "
@@ -1180,8 +889,6 @@ nsresult nsNavBookmarks::GetBookmarksForURI(
     rv = stmt->GetInt64(3, reinterpret_cast<int64_t*>(&bookmark.lastModified));
     NS_ENSURE_SUCCESS(rv, rv);
     rv = stmt->GetUTF8String(4, bookmark.parentGuid);
-    NS_ENSURE_SUCCESS(rv, rv);
-    rv = stmt->GetInt32(6, &bookmark.syncStatus);
     NS_ENSURE_SUCCESS(rv, rv);
 
     aBookmarks.AppendElement(bookmark);

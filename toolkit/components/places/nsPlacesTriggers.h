@@ -227,7 +227,6 @@
       "AFTER INSERT ON moz_bookmarks FOR EACH ROW "                          \
       "BEGIN "                                                               \
       "SELECT store_last_inserted_id('moz_bookmarks', NEW.id); "             \
-      "SELECT note_sync_change() WHERE NEW.syncChangeCounter > 0; "          \
       "UPDATE moz_places "                                                   \
       "SET frecency = (CASE WHEN " IS_PLACE_QUERY                            \
       "                THEN 0 ELSE 1 END) "                                  \
@@ -243,10 +242,8 @@
 #define CREATE_BOOKMARKS_FOREIGNCOUNT_AFTERUPDATE_TRIGGER                    \
   nsLiteralCString(                                                          \
       "CREATE TEMP TRIGGER moz_bookmarks_foreign_count_afterupdate_trigger " \
-      "AFTER UPDATE OF fk, syncChangeCounter ON moz_bookmarks FOR EACH ROW " \
+      "AFTER UPDATE OF fk ON moz_bookmarks FOR EACH ROW "                    \
       "BEGIN "                                                               \
-      "SELECT note_sync_change() "                                           \
-      "WHERE NEW.syncChangeCounter <> OLD.syncChangeCounter; "               \
       "UPDATE moz_places "                                                   \
       "SET foreign_count = foreign_count + 1 "                               \
       ",   hidden = " IS_PLACE_QUERY                                         \
@@ -299,22 +296,6 @@
       "AFTER INSERT ON moz_icons FOR EACH ROW "               \
       "BEGIN "                                                \
       "SELECT store_last_inserted_id('moz_icons', NEW.id); "  \
-      "END")
-
-#define CREATE_BOOKMARKS_DELETED_AFTERINSERT_TRIGGER                      \
-  nsLiteralCString(                                                       \
-      "CREATE TEMP TRIGGER moz_bookmarks_deleted_afterinsert_v1_trigger " \
-      "AFTER INSERT ON moz_bookmarks_deleted FOR EACH ROW "               \
-      "BEGIN "                                                            \
-      "SELECT note_sync_change(); "                                       \
-      "END")
-
-#define CREATE_BOOKMARKS_DELETED_AFTERDELETE_TRIGGER                      \
-  nsLiteralCString(                                                       \
-      "CREATE TEMP TRIGGER moz_bookmarks_deleted_afterdelete_v1_trigger " \
-      "AFTER DELETE ON moz_bookmarks_deleted FOR EACH ROW "               \
-      "BEGIN "                                                            \
-      "SELECT note_sync_change(); "                                       \
       "END")
 
 // This trigger removes orphan search terms when interactions are
@@ -372,26 +353,5 @@
       TOTAL_VIEW_TIME_IF_MANY_KEYPRESSES, MANY_KEY_PRESSES, MANY_KEY_PRESSES, \
       TOTAL_VIEW_TIME_IF_MANY_KEYPRESSES, TOTAL_VIEW_TIME_IF_MANY_KEYPRESSES, \
       MANY_KEY_PRESSES, MANY_KEY_PRESSES)
-
-// since moz_places_extra is really just storing json, there could be a
-// scenario where we have a valid row but empty json -- we should make sure
-// we have triggers to remove any such rows
-#define CREATE_MOZ_PLACES_EXTRA_AFTERUPDATE_TRIGGER                 \
-  nsLiteralCString(                                                 \
-      "CREATE TEMP TRIGGER moz_places_extra_trigger "               \
-      "AFTER UPDATE ON moz_places_extra FOR EACH ROW "              \
-      "WHEN (NEW.sync_json = '' OR NEW.sync_json = '{}')"           \
-      "BEGIN "                                                      \
-      "DELETE FROM moz_places_extra WHERE place_id = NEW.place_id;" \
-      "END")
-
-#define CREATE_MOZ_HISTORYVISITS_AFTERUPDATE_TRIGGER                       \
-  nsLiteralCString(                                                        \
-      "CREATE TEMP TRIGGER moz_historyvisits_extra_trigger "               \
-      "AFTER UPDATE ON moz_historyvisits_extra FOR EACH ROW "              \
-      "WHEN (NEW.sync_json = '' OR NEW.sync_json = '{}')"                  \
-      "BEGIN "                                                             \
-      "DELETE FROM moz_historyvisits_extra WHERE visit_id = NEW.visit_id;" \
-      "END")
 
 #endif  // _nsPlacesTriggers_h_

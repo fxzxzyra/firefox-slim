@@ -96,12 +96,8 @@
 #define LAST_USED_FOLDERS_META_KEY "places/bookmarks/edit/lastusedfolder"_ns
 
 // We use a fixed title for the mobile root to avoid marking the database as
-// corrupt if we can't look up the localized title in the string bundle. Sync
-// sets the title to the localized version when it creates the left pane query.
+// corrupt if we can't look up the localized title in the string bundle.
 #define MOBILE_ROOT_TITLE "mobile"
-
-// Legacy item annotation used by the old Sync engine.
-#define SYNC_PARENT_ANNO "sync/parent"
 
 #define USEC_PER_DAY 86400000000LL
 
@@ -254,12 +250,10 @@ nsresult CreateRoot(nsCOMPtr<mozIStorageConnection>& aDBConn,
   nsresult rv = aDBConn->CreateStatement(
       nsLiteralCString(
           "INSERT INTO moz_bookmarks "
-          "(type, position, title, dateAdded, lastModified, guid, parent, "
-          "syncChangeCounter, syncStatus) "
+          "(type, position, title, dateAdded, lastModified, guid, parent) "
           "VALUES (:item_type, :item_position, :item_title,"
           ":date_added, :last_modified, :guid, "
-          "IFNULL((SELECT id FROM moz_bookmarks WHERE parent = 0), 0), "
-          "1, :sync_status)"),
+          "IFNULL((SELECT id FROM moz_bookmarks WHERE parent = 0), 0))"),
       getter_AddRefs(stmt));
   if (NS_FAILED(rv)) return rv;
 
@@ -275,9 +269,6 @@ nsresult CreateRoot(nsCOMPtr<mozIStorageConnection>& aDBConn,
   rv = stmt->BindInt64ByName("last_modified"_ns, timestamp);
   if (NS_FAILED(rv)) return rv;
   rv = stmt->BindUTF8StringByName("guid"_ns, aGuid);
-  if (NS_FAILED(rv)) return rv;
-  rv = stmt->BindInt32ByName("sync_status"_ns,
-                             nsINavBookmarksService::SYNC_STATUS_NEW);
   if (NS_FAILED(rv)) return rv;
   rv = stmt->Execute();
   if (NS_FAILED(rv)) return rv;
@@ -1227,11 +1218,6 @@ nsresult Database::InitSchema(bool* aDatabaseMigrated) {
       // Firefox 62 uses schema version 52.
       // Firefox 68 uses schema version 52. - This is an ESR.
 
-      if (currentSchemaVersion < 53) {
-        rv = MigrateV53Up();
-        NS_ENSURE_SUCCESS(rv, rv);
-      }
-
       // Firefox 69 uses schema version 53
       // Firefox 72 is a watershed release.
 
@@ -1346,11 +1332,6 @@ nsresult Database::InitSchema(bool* aDatabaseMigrated) {
 
       // Firefox 115  uses schema version 74
 
-      if (currentSchemaVersion < 75) {
-        rv = MigrateV75Up();
-        NS_ENSURE_SUCCESS(rv, rv);
-      }
-
       // Firefox 118 uses schema version 75
 
       // Version 76 was not correctly invoked and thus removed.
@@ -1409,6 +1390,11 @@ nsresult Database::InitSchema(bool* aDatabaseMigrated) {
 
       // Firefox 160 uses schema version 88
 
+      if (currentSchemaVersion < 89) {
+        rv = MigrateV89Up();
+        NS_ENSURE_SUCCESS(rv, rv);
+      }
+
       // Schema Upgrades must add migration code here.
       // >>> IMPORTANT! <<<
       // NEVER MIX UP SYNC AND ASYNC EXECUTION IN MIGRATORS, YOU MAY LOCK THE
@@ -1425,8 +1411,6 @@ nsresult Database::InitSchema(bool* aDatabaseMigrated) {
 
     // moz_places.
     rv = mMainConn->ExecuteSimpleSQL(CREATE_MOZ_PLACES);
-    NS_ENSURE_SUCCESS(rv, rv);
-    rv = mMainConn->ExecuteSimpleSQL(CREATE_MOZ_PLACES_EXTRA);
     NS_ENSURE_SUCCESS(rv, rv);
     rv = mMainConn->ExecuteSimpleSQL(CREATE_IDX_MOZ_PLACES_URL_HASH);
     NS_ENSURE_SUCCESS(rv, rv);
@@ -1448,8 +1432,6 @@ nsresult Database::InitSchema(bool* aDatabaseMigrated) {
     // moz_historyvisits.
     rv = mMainConn->ExecuteSimpleSQL(CREATE_MOZ_HISTORYVISITS);
     NS_ENSURE_SUCCESS(rv, rv);
-    rv = mMainConn->ExecuteSimpleSQL(CREATE_MOZ_HISTORYVISITS_EXTRA);
-    NS_ENSURE_SUCCESS(rv, rv);
     rv = mMainConn->ExecuteSimpleSQL(CREATE_IDX_MOZ_HISTORYVISITS_PLACEDATE);
     NS_ENSURE_SUCCESS(rv, rv);
     rv = mMainConn->ExecuteSimpleSQL(CREATE_IDX_MOZ_HISTORYVISITS_FROMVISIT);
@@ -1463,8 +1445,6 @@ nsresult Database::InitSchema(bool* aDatabaseMigrated) {
 
     // moz_bookmarks.
     rv = mMainConn->ExecuteSimpleSQL(CREATE_MOZ_BOOKMARKS);
-    NS_ENSURE_SUCCESS(rv, rv);
-    rv = mMainConn->ExecuteSimpleSQL(CREATE_MOZ_BOOKMARKS_DELETED);
     NS_ENSURE_SUCCESS(rv, rv);
     rv = mMainConn->ExecuteSimpleSQL(CREATE_IDX_MOZ_BOOKMARKS_PLACETYPE);
     NS_ENSURE_SUCCESS(rv, rv);
@@ -1492,12 +1472,6 @@ nsresult Database::InitSchema(bool* aDatabaseMigrated) {
     rv = mMainConn->ExecuteSimpleSQL(CREATE_MOZ_ANNOS);
     NS_ENSURE_SUCCESS(rv, rv);
     rv = mMainConn->ExecuteSimpleSQL(CREATE_IDX_MOZ_ANNOS_PLACEATTRIBUTE);
-    NS_ENSURE_SUCCESS(rv, rv);
-
-    // moz_items_annos.
-    rv = mMainConn->ExecuteSimpleSQL(CREATE_MOZ_ITEMS_ANNOS);
-    NS_ENSURE_SUCCESS(rv, rv);
-    rv = mMainConn->ExecuteSimpleSQL(CREATE_IDX_MOZ_ITEMSANNOS_PLACEATTRIBUTE);
     NS_ENSURE_SUCCESS(rv, rv);
 
     // moz_meta.
@@ -1646,25 +1620,7 @@ nsresult Database::EnsureBookmarkRoots(const int32_t startPosition,
   if (mMobileRootId < 1) {
     int64_t mobileRootId = CreateMobileRoot();
     if (mobileRootId <= 0) return NS_ERROR_FAILURE;
-    {
-      nsCOMPtr<mozIStorageStatement> mobileRootSyncStatusStmt;
-      rv = mMainConn->CreateStatement(
-          nsLiteralCString("UPDATE moz_bookmarks SET syncStatus = "
-                           ":sync_status WHERE id = :id"),
-          getter_AddRefs(mobileRootSyncStatusStmt));
-      if (NS_FAILED(rv)) return rv;
-
-      rv = mobileRootSyncStatusStmt->BindInt32ByName(
-          "sync_status"_ns, nsINavBookmarksService::SYNC_STATUS_NEW);
-      if (NS_FAILED(rv)) return rv;
-      rv = mobileRootSyncStatusStmt->BindInt64ByName("id"_ns, mobileRootId);
-      if (NS_FAILED(rv)) return rv;
-
-      rv = mobileRootSyncStatusStmt->Execute();
-      if (NS_FAILED(rv)) return rv;
-
-      mMobileRootId = mobileRootId;
-    }
+    mMobileRootId = mobileRootId;
   }
 
   if (!shouldReparentRoots) {
@@ -1672,17 +1628,12 @@ nsresult Database::EnsureBookmarkRoots(const int32_t startPosition,
   }
 
   // At least one root had the wrong parent, so we need to ensure that
-  // all roots are parented correctly, fix their positions, and bump the
-  // Sync change counter.
+  // all roots are parented correctly and fix their positions.
   rv = mMainConn->ExecuteSimpleSQL(nsLiteralCString(
       "CREATE TEMP TRIGGER moz_ensure_bookmark_roots_trigger "
       "AFTER UPDATE OF parent ON moz_bookmarks FOR EACH ROW "
       "WHEN OLD.parent <> NEW.parent "
       "BEGIN "
-      "UPDATE moz_bookmarks SET "
-      "syncChangeCounter = syncChangeCounter + 1 "
-      "WHERE id IN (OLD.parent, NEW.parent, NEW.id); "
-
       "UPDATE moz_bookmarks SET "
       "position = position - 1 "
       "WHERE parent = OLD.parent AND position >= OLD.position; "
@@ -1759,8 +1710,6 @@ nsresult Database::InitFunctions(mozIStorageConnection* aMainConn) {
   NS_ENSURE_SUCCESS(rv, rv);
   rv = StripPrefixAndUserinfoFunction::create(aMainConn);
   NS_ENSURE_SUCCESS(rv, rv);
-  rv = NoteSyncChangeFunction::create(aMainConn);
-  NS_ENSURE_SUCCESS(rv, rv);
   rv = InvalidateDaysOfHistoryFunction::create(aMainConn);
   NS_ENSURE_SUCCESS(rv, rv);
   rv = SHA256HexFunction::create(aMainConn);
@@ -1834,12 +1783,6 @@ nsresult Database::InitTempEntities() {
   rv = mMainConn->ExecuteSimpleSQL(
       CREATE_KEYWORDS_FOREIGNCOUNT_AFTERUPDATE_TRIGGER);
   NS_ENSURE_SUCCESS(rv, rv);
-  rv =
-      mMainConn->ExecuteSimpleSQL(CREATE_BOOKMARKS_DELETED_AFTERINSERT_TRIGGER);
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv =
-      mMainConn->ExecuteSimpleSQL(CREATE_BOOKMARKS_DELETED_AFTERDELETE_TRIGGER);
-  NS_ENSURE_SUCCESS(rv, rv);
 
   rv = mMainConn->ExecuteSimpleSQL(CREATE_PLACES_METADATA_AFTERDELETE_TRIGGER);
   NS_ENSURE_SUCCESS(rv, rv);
@@ -1875,50 +1818,6 @@ nsresult Database::InitTempEntities() {
 
   rv = mMainConn->ExecuteSimpleSQL(CREATE_PLACES_METADATA_AFTERUPDATE_TRIGGER(
       viewTimeMs, viewTimeIfManyKeypressesMs, manyKeypresses));
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  // Create triggers to remove rows with empty json
-  rv = mMainConn->ExecuteSimpleSQL(CREATE_MOZ_PLACES_EXTRA_AFTERUPDATE_TRIGGER);
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv =
-      mMainConn->ExecuteSimpleSQL(CREATE_MOZ_HISTORYVISITS_AFTERUPDATE_TRIGGER);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  return NS_OK;
-}
-
-nsresult Database::MigrateV53Up() {
-  nsCOMPtr<mozIStorageStatement> stmt;
-  nsresult rv = mMainConn->CreateStatement("SELECT 1 FROM moz_items_annos"_ns,
-                                           getter_AddRefs(stmt));
-  if (NS_FAILED(rv)) {
-    // Likely we removed the table.
-    return NS_OK;
-  }
-
-  // Remove all item annotations but SYNC_PARENT_ANNO.
-  rv = mMainConn->CreateStatement(
-      nsLiteralCString(
-          "DELETE FROM moz_items_annos "
-          "WHERE anno_attribute_id NOT IN ( "
-          "  SELECT id FROM moz_anno_attributes WHERE name = :anno_name "
-          ") "),
-      getter_AddRefs(stmt));
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv = stmt->BindUTF8StringByName("anno_name"_ns,
-                                  nsLiteralCString(SYNC_PARENT_ANNO));
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv = stmt->Execute();
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  rv = mMainConn->ExecuteSimpleSQL(nsLiteralCString(
-      "DELETE FROM moz_anno_attributes WHERE id IN ( "
-      "  SELECT id FROM moz_anno_attributes "
-      "  EXCEPT "
-      "  SELECT DISTINCT anno_attribute_id FROM moz_annos "
-      "  EXCEPT "
-      "  SELECT DISTINCT anno_attribute_id FROM moz_items_annos "
-      ")"));
   NS_ENSURE_SUCCESS(rv, rv);
 
   return NS_OK;
@@ -2208,20 +2107,6 @@ nsresult Database::MigrateV74Up() {
   return NS_OK;
 }
 
-nsresult Database::MigrateV75Up() {
-  // Add *_extra tables for moz_places and moz_historyvisits
-  nsCOMPtr<mozIStorageStatement> stmt;
-  nsresult rv = mMainConn->CreateStatement(
-      "SELECT sync_json FROM moz_places_extra"_ns, getter_AddRefs(stmt));
-  if (NS_FAILED(rv)) {
-    nsresult rv = mMainConn->ExecuteSimpleSQL(CREATE_MOZ_PLACES_EXTRA);
-    NS_ENSURE_SUCCESS(rv, rv);
-    rv = mMainConn->ExecuteSimpleSQL(CREATE_MOZ_HISTORYVISITS_EXTRA);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
-  return NS_OK;
-}
-
 nsresult Database::MigrateV77Up() {
   // Recalculate origins frecency.
   nsCOMPtr<mozIStorageStatement> stmt;
@@ -2368,6 +2253,41 @@ nsresult Database::MigrateV88Up() {
         "ADD COLUMN userContextId INTEGER NOT NULL DEFAULT 0"_ns);
     NS_ENSURE_SUCCESS(rv, rv);
   }
+  return NS_OK;
+}
+
+nsresult Database::MigrateV89Up() {
+  for (const auto* column : {"syncStatus", "syncChangeCounter"}) {
+    nsCOMPtr<mozIStorageStatement> stmt;
+    nsresult rv = mMainConn->CreateStatement(
+        nsPrintfCString("SELECT %s FROM moz_bookmarks", column),
+        getter_AddRefs(stmt));
+    if (NS_SUCCEEDED(rv)) {
+      stmt = nullptr;
+      rv = mMainConn->ExecuteSimpleSQL(
+          nsPrintfCString("ALTER TABLE moz_bookmarks DROP COLUMN %s", column));
+      NS_ENSURE_SUCCESS(rv, rv);
+    }
+  }
+
+  nsresult rv = mMainConn->ExecuteSimpleSQL(
+      "DROP TABLE IF EXISTS moz_bookmarks_deleted"_ns);
+  NS_ENSURE_SUCCESS(rv, rv);
+  rv = mMainConn->ExecuteSimpleSQL("DROP TABLE IF EXISTS moz_places_extra"_ns);
+  NS_ENSURE_SUCCESS(rv, rv);
+  rv = mMainConn->ExecuteSimpleSQL(
+      "DROP TABLE IF EXISTS moz_historyvisits_extra"_ns);
+  NS_ENSURE_SUCCESS(rv, rv);
+  rv = mMainConn->ExecuteSimpleSQL("DROP TABLE IF EXISTS moz_items_annos"_ns);
+  NS_ENSURE_SUCCESS(rv, rv);
+  rv = mMainConn->ExecuteSimpleSQL(
+      "DELETE FROM moz_anno_attributes WHERE id IN ("
+      "SELECT id FROM moz_anno_attributes EXCEPT "
+      "SELECT DISTINCT anno_attribute_id FROM moz_annos)"_ns);
+  NS_ENSURE_SUCCESS(rv, rv);
+  rv = mMainConn->ExecuteSimpleSQL(
+      "DELETE FROM moz_meta WHERE key LIKE 'sync/%'"_ns);
+  NS_ENSURE_SUCCESS(rv, rv);
   return NS_OK;
 }
 

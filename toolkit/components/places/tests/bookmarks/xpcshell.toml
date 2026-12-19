@@ -82,7 +82,6 @@ support-files = ["bookmarks_long_tag.json"]
 
 ["test_savedsearches.js"]
 
-["test_sync_fields.js"]
 
 ["test_tags.js"]
 

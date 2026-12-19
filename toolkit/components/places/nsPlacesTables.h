@@ -43,28 +43,6 @@
       ", userContextId INTEGER NOT NULL DEFAULT 0" \
       ")")
 
-// These two tables were designed to store data with json in mind
-// ideally one column per "consumer" (sync, annotations, etc) to keep
-// concerns separate. Using an UPSERT is the suggested way to update
-// this table vs INSERT OR REPLACE to avoid clearing out any existing properties
-// see PlacesSyncUtils.sys.mjs for an example of how sync does this
-#define CREATE_MOZ_PLACES_EXTRA                                               \
-  nsLiteralCString(                                                           \
-      "CREATE TABLE moz_places_extra ("                                       \
-      "  place_id INTEGER PRIMARY KEY NOT NULL"                               \
-      ", sync_json TEXT"                                                      \
-      ", FOREIGN KEY (place_id) REFERENCES moz_places(id) ON DELETE CASCADE " \
-      ")")
-
-#define CREATE_MOZ_HISTORYVISITS_EXTRA                                \
-  nsLiteralCString(                                                   \
-      "CREATE TABLE moz_historyvisits_extra ("                        \
-      "  visit_id INTEGER PRIMARY KEY NOT NULL"                       \
-      ", sync_json TEXT"                                              \
-      ", FOREIGN KEY (visit_id) REFERENCES moz_historyvisits(id) ON " \
-      "  DELETE CASCADE"                                              \
-      ")")
-
 #define CREATE_MOZ_INPUTHISTORY         \
   nsLiteralCString(                     \
       "CREATE TABLE moz_inputhistory (" \
@@ -97,72 +75,20 @@
       ", name VARCHAR(32) UNIQUE NOT NULL" \
       ")")
 
-#define CREATE_MOZ_ITEMS_ANNOS           \
-  nsLiteralCString(                      \
-      "CREATE TABLE moz_items_annos ("   \
-      "  id INTEGER PRIMARY KEY"         \
-      ", item_id INTEGER NOT NULL"       \
-      ", anno_attribute_id INTEGER"      \
-      ", content LONGVARCHAR"            \
-      ", flags INTEGER DEFAULT 0"        \
-      ", expiration INTEGER DEFAULT 0"   \
-      ", type INTEGER DEFAULT 0"         \
-      ", dateAdded INTEGER DEFAULT 0"    \
-      ", lastModified INTEGER DEFAULT 0" \
-      ")")
-
-#define CREATE_MOZ_BOOKMARKS                                                   \
-  nsLiteralCString(                                                            \
-      "CREATE TABLE moz_bookmarks ("                                           \
-      "  id INTEGER PRIMARY KEY"                                               \
-      ", type INTEGER"                                                         \
-      ", fk INTEGER DEFAULT NULL" /* place_id */                               \
-      ", parent INTEGER"                                                       \
-      ", position INTEGER"                                                     \
-      ", title LONGVARCHAR"                                                    \
-      ", keyword_id INTEGER"                                                   \
-      ", folder_type TEXT"                                                     \
-      ", dateAdded INTEGER"                                                    \
-      ", lastModified INTEGER"                                                 \
-      ", guid TEXT" /* The sync status is determined from the change source.   \
-                       We set this to SYNC_STATUS_NEW = 1 for new local        \
-                       bookmarks, and SYNC_STATUS_NORMAL = 2 for bookmarks     \
-                       from other devices. Uploading a local bookmark for the  \
-                       first time changes its status to SYNC_STATUS_NORMAL.    \
-                       For bookmarks restored from a backup, we set            \
-                       SYNC_STATUS_UNKNOWN = 0, indicating that Sync should    \
-                       reconcile them with bookmarks on the server. If Sync is \
-                       disconnected or never set up, all bookmarks will stay   \
-                       in SYNC_STATUS_NEW.                                     \
-                    */                                                         \
-      ", syncStatus INTEGER NOT NULL DEFAULT 0" /* This field is incremented   \
-                                                   for every bookmark change   \
-                                                   that should trigger a sync. \
-                                                   It's a counter instead of a \
-                                                   Boolean so that we can      \
-                                                   track changes made during a \
-                                                   sync, and queue them for    \
-                                                   the next sync. Changes made \
-                                                   by Sync don't bump the      \
-                                                   counter, to avoid sync      \
-                                                   loops. If Sync is           \
-                                                   disconnected, we'll reset   \
-                                                   the counter to 1 for all    \
-                                                   bookmarks.                  \
-                                                */                             \
-      ", syncChangeCounter INTEGER NOT NULL DEFAULT 1"                         \
-      ")")
-
-// This table stores tombstones for bookmarks with SYNC_STATUS_NORMAL. We
-// upload tombstones during a sync, and delete them from this table on success.
-// If Sync is disconnected, we'll delete all stored tombstones. If Sync is
-// never set up, we'll never write new tombstones, since all bookmarks will stay
-// in SYNC_STATUS_NEW.
-#define CREATE_MOZ_BOOKMARKS_DELETED             \
+#define CREATE_MOZ_BOOKMARKS                     \
   nsLiteralCString(                              \
-      "CREATE TABLE moz_bookmarks_deleted ("     \
-      "  guid TEXT PRIMARY KEY"                  \
-      ", dateRemoved INTEGER NOT NULL DEFAULT 0" \
+      "CREATE TABLE moz_bookmarks ("             \
+      "  id INTEGER PRIMARY KEY"                 \
+      ", type INTEGER"                           \
+      ", fk INTEGER DEFAULT NULL" /* place_id */ \
+      ", parent INTEGER"                         \
+      ", position INTEGER"                       \
+      ", title LONGVARCHAR"                      \
+      ", keyword_id INTEGER"                     \
+      ", folder_type TEXT"                       \
+      ", dateAdded INTEGER"                      \
+      ", lastModified INTEGER"                   \
+      ", guid TEXT"                              \
       ")")
 
 #define CREATE_MOZ_KEYWORDS                    \
@@ -263,9 +189,7 @@
       "FOREIGN KEY (icon_id) REFERENCES moz_icons ON DELETE CASCADE "          \
       ") WITHOUT ROWID ")
 
-// This table holds key-value metadata for Places and its consumers. Sync stores
-// the sync IDs for the bookmarks and history collections in this table, and the
-// last sync time for history.
+// This table holds key-value metadata for Places and its consumers.
 #define CREATE_MOZ_META         \
   nsLiteralCString(             \
       "CREATE TABLE moz_meta (" \

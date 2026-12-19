@@ -307,11 +307,8 @@ export var PlacesDBUtils = {
                 url_hash = OLD.hash AND
                 url = OLD.url;
 
-          /* Reassign bookmarks, and bump the Sync change counter just in case
-             we have new keywords. */
-          UPDATE moz_bookmarks SET
-            fk = OLD.id,
-            syncChangeCounter = syncChangeCounter + 1
+          /* Reassign bookmarks. */
+          UPDATE moz_bookmarks SET fk = OLD.id
           WHERE fk IN (SELECT id FROM moz_places
                        WHERE url_hash = OLD.hash AND
                              url = OLD.url);
@@ -473,30 +470,6 @@ export var PlacesDBUtils = {
         },
       },
 
-      // D.4 Insert tombstones for any synced items with the wrong type.
-      // Sync doesn't support changing the type of an existing item while
-      // keeping its GUID. To avoid confusing other clients, we insert
-      // tombstones for all synced items with the wrong type, so that we
-      // can reupload them with the correct type and a new GUID.
-      {
-        query: `INSERT OR IGNORE INTO moz_bookmarks_deleted(guid, dateRemoved)
-                SELECT guid, :dateRemoved
-                FROM moz_bookmarks
-                WHERE syncStatus <> :syncStatus AND
-                      ((type IN (:folder_type, :separator_type) AND
-                        fk NOTNULL) OR
-                       (type = :bookmark_type AND
-                        fk IS NULL) OR
-                       type IS NULL)`,
-        params: {
-          dateRemoved: lazy.PlacesUtils.toPRTime(new Date()),
-          syncStatus: lazy.PlacesUtils.bookmarks.SYNC_STATUS.NEW,
-          bookmark_type: lazy.PlacesUtils.bookmarks.TYPE_BOOKMARK,
-          folder_type: lazy.PlacesUtils.bookmarks.TYPE_FOLDER,
-          separator_type: lazy.PlacesUtils.bookmarks.TYPE_SEPARATOR,
-        },
-      },
-
       // D.5 fix wrong item types
       // Folders and separators should not have an fk.
       // If they have a valid fk, convert them to bookmarks, and give them new
@@ -634,21 +607,7 @@ export var PlacesDBUtils = {
           WHERE item_id = moz_bookmarks.id AND seq <> pos`,
       },
 
-      // D.12 Fix empty-named tags.
-      // Tags were allowed to have empty names due to a UI bug.  Fix them by
-      // replacing their title with "(notitle)", and bumping the change counter
-      // for all bookmarks with the fixed tags.
-      {
-        query: `UPDATE moz_bookmarks SET syncChangeCounter = syncChangeCounter + 1
-         WHERE fk IN (SELECT b.fk FROM moz_bookmarks b
-                      JOIN moz_bookmarks p ON p.id = b.parent
-                      WHERE length(p.title) = 0 AND p.type = :folder_type AND
-                            p.parent = :tags_folder)`,
-        params: {
-          folder_type: lazy.PlacesUtils.bookmarks.TYPE_FOLDER,
-          tags_folder: lazy.PlacesUtils.tagsFolderId,
-        },
-      },
+      // D.12 fix empty-named tags.
       {
         query: `UPDATE moz_bookmarks SET title = :empty_title
         WHERE length(title) = 0 AND type = :folder_type
@@ -762,43 +721,12 @@ export var PlacesDBUtils = {
               NOT IS_VALID_GUID(guid)`,
       },
 
-      // MOZ_BOOKMARKS
-      // S.1 fix invalid GUIDs for synced bookmarks.
-      // This requires multiple related statements.
-      // First, we insert tombstones for all synced bookmarks with invalid
-      // GUIDs, so that we can delete them on the server. Second, we add a
-      // temporary trigger to bump the change counter for the parents of any
-      // items we update, since Sync stores the list of child GUIDs on the
-      // parent. Finally, we assign new GUIDs for all items with missing and
-      // invalid GUIDs, bump their change counters, and reset their sync
-      // statuses to NEW so that they're considered for deduping.
-      {
-        query: `INSERT OR IGNORE INTO moz_bookmarks_deleted(guid, dateRemoved)
-        SELECT guid, :dateRemoved
-        FROM moz_bookmarks
-        WHERE syncStatus <> :syncStatus AND
-              guid NOT NULL AND
-              NOT IS_VALID_GUID(guid)`,
-        params: {
-          dateRemoved: lazy.PlacesUtils.toPRTime(new Date()),
-          syncStatus: lazy.PlacesUtils.bookmarks.SYNC_STATUS.NEW,
-        },
-      },
+      // S.1 fix invalid bookmark GUIDs.
       {
         query: `UPDATE moz_bookmarks
-        SET guid = GENERATE_GUID(),
-            syncStatus = :syncStatus
+        SET guid = GENERATE_GUID()
         WHERE guid IS NULL OR
               NOT IS_VALID_GUID(guid)`,
-        params: {
-          syncStatus: lazy.PlacesUtils.bookmarks.SYNC_STATUS.NEW,
-        },
-      },
-
-      // S.2 drop tombstones for bookmarks that aren't deleted.
-      {
-        query: `DELETE FROM moz_bookmarks_deleted
-        WHERE guid IN (SELECT guid FROM moz_bookmarks)`,
       },
 
       // S.3 set missing added and last modified dates.
@@ -823,42 +751,6 @@ export var PlacesDBUtils = {
          WHERE dateAdded > lastModified`,
       },
     ];
-
-    // Create triggers for updating Sync metadata. The "sync change" trigger
-    // bumps the parent's change counter when we update a GUID or move an item
-    // to a different folder, since Sync stores the list of child GUIDs on the
-    // parent. The "sync tombstone" trigger inserts tombstones for deleted
-    // synced bookmarks.
-    cleanupStatements.unshift({
-      query: `CREATE TEMP TRIGGER IF NOT EXISTS moz_bm_sync_change_temp_trigger
-      AFTER UPDATE OF guid, parent, position ON moz_bookmarks
-      FOR EACH ROW
-      BEGIN
-        UPDATE moz_bookmarks
-        SET syncChangeCounter = syncChangeCounter + 1
-        WHERE id IN (OLD.parent, NEW.parent, NEW.id);
-      END`,
-    });
-    cleanupStatements.unshift({
-      query: `CREATE TEMP TRIGGER IF NOT EXISTS moz_bm_sync_tombstone_temp_trigger
-      AFTER DELETE ON moz_bookmarks
-      FOR EACH ROW WHEN OLD.guid NOT NULL AND
-                        OLD.syncStatus <> 1
-      BEGIN
-        UPDATE moz_bookmarks
-        SET syncChangeCounter = syncChangeCounter + 1
-        WHERE id = OLD.parent;
-
-        INSERT INTO moz_bookmarks_deleted(guid, dateRemoved)
-        VALUES(OLD.guid, STRFTIME('%s', 'now', 'localtime', 'utc') * 1000000);
-      END`,
-    });
-    cleanupStatements.push({
-      query: `DROP TRIGGER moz_bm_sync_change_temp_trigger`,
-    });
-    cleanupStatements.push({
-      query: `DROP TRIGGER moz_bm_sync_tombstone_temp_trigger`,
-    });
 
     return cleanupStatements;
   },
@@ -1147,8 +1039,6 @@ export var PlacesDBUtils = {
           return Math.floor(info.size / BYTES_PER_MEBIBYTE);
         },
       },
-
-
 
       {
         distribution: Glean.places.annosPagesCount,

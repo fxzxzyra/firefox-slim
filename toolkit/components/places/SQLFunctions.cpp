@@ -1569,28 +1569,6 @@ SetShouldStartFrecencyRecalculationFunction::OnFunctionCall(
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-//// Note Sync Change Function
-
-/* static */
-nsresult NoteSyncChangeFunction::create(mozIStorageConnection* aDBConn) {
-  RefPtr<NoteSyncChangeFunction> function = new NoteSyncChangeFunction();
-  nsresult rv = aDBConn->CreateFunction("note_sync_change"_ns, 0, function);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  return NS_OK;
-}
-
-NS_IMPL_ISUPPORTS(NoteSyncChangeFunction, mozIStorageFunction)
-
-NS_IMETHODIMP
-NoteSyncChangeFunction::OnFunctionCall(mozIStorageValueArray* aArgs,
-                                       nsIVariant** _result) {
-  nsNavBookmarks::NoteSyncChange();
-  *_result = nullptr;
-  return NS_OK;
-}
-
-////////////////////////////////////////////////////////////////////////////////
 //// Invalidate days of history Function
 
 /* static */

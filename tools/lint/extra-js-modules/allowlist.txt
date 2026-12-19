@@ -358,7 +358,6 @@ toolkit/components/places/PlacesPreviews.sys.mjs
 toolkit/components/places/PlacesQuery.sys.mjs
 toolkit/components/places/PlacesSemanticHistoryDatabase.sys.mjs
 toolkit/components/places/PlacesSemanticHistoryManager.sys.mjs
-toolkit/components/places/PlacesSyncUtils.sys.mjs
 toolkit/components/places/PlacesTransactions.sys.mjs
 toolkit/components/places/PlacesUtils.sys.mjs
 toolkit/components/places/TaggingService.sys.mjs

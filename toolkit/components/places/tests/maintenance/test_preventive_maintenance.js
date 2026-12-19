@@ -16,24 +16,6 @@ async function cleanDatabase() {
   // First clear any bookmarks the "proper way" to ensure caches like GuidHelper
   // are properly cleared.
   await PlacesUtils.bookmarks.eraseEverything();
-  await PlacesUtils.withConnectionWrapper("cleanDatabase", async db => {
-    await db.executeTransaction(async () => {
-      await db.executeCached("DELETE FROM moz_places");
-      await db.executeCached("DELETE FROM moz_origins");
-      await db.executeCached("DELETE FROM moz_historyvisits");
-      await db.executeCached("DELETE FROM moz_anno_attributes");
-      await db.executeCached("DELETE FROM moz_annos");
-      await db.executeCached("DELETE FROM moz_inputhistory");
-      await db.executeCached("DELETE FROM moz_keywords");
-      await db.executeCached("DELETE FROM moz_icons");
-      await db.executeCached("DELETE FROM moz_pages_w_icons");
-      await db.executeCached(
-        "DELETE FROM moz_bookmarks WHERE id > " + defaultBookmarksMaxId
-      );
-      await db.executeCached("DELETE FROM moz_bookmarks_deleted");
-      await db.executeCached("DELETE FROM moz_places_metadata_search_queries");
-    });
-  });
 }
 
 async function addPlace(
@@ -94,18 +76,16 @@ async function addBookmark(
   aParentGuid = PlacesUtils.bookmarks.unfiledGuid,
   aKeywordId,
   aTitle,
-  aGuid = PlacesUtils.history.makeGuid(),
-  aSyncStatus = PlacesUtils.bookmarks.SYNC_STATUS.NEW,
-  aSyncChangeCounter = 0
+  aGuid = PlacesUtils.history.makeGuid()
 ) {
   return PlacesUtils.withConnectionWrapper("addBookmark", async db => {
     return (
       await db.executeCached(
         `INSERT INTO moz_bookmarks (fk, type, parent, keyword_id,
-                                  title, guid, syncStatus, syncChangeCounter)
+                                  title, guid)
          VALUES (:place_id, :type,
                  (SELECT id FROM moz_bookmarks WHERE guid = :parent), :keyword_id,
-                  :title, :guid, :sync_status, :change_counter)
+                  :title, :guid)
          RETURNING id`,
         {
           place_id: aPlaceId || null,
@@ -114,8 +94,6 @@ async function addBookmark(
           keyword_id: aKeywordId || null,
           title: typeof aTitle == "string" ? aTitle : null,
           guid: aGuid,
-          sync_status: aSyncStatus,
-          change_counter: aSyncChangeCounter,
         }
       )
     )[0].getResultByIndex(0);
@@ -359,11 +337,8 @@ tests.push({
 
   _validItemId: null,
   _invalidItemId: null,
-  _invalidSyncedItemId: null,
-  placeId: null,
 
-  _changeCounterStmt: null,
-  _menuChangeCounter: -1,
+  placeId: null,
 
   async setup() {
     // Add a place to ensure place_id = 1 is valid
@@ -378,33 +353,13 @@ tests.push({
       1337,
       PlacesUtils.bookmarks.TYPE_BOOKMARK
     );
-    // Insert a synced bookmark with an invalid place. We should write a
-    // tombstone when we remove it.
-    this._invalidSyncedItemId = await addBookmark(
-      1337,
-      PlacesUtils.bookmarks.TYPE_BOOKMARK,
-      PlacesUtils.bookmarks.menuGuid,
-      null,
-      null,
-      "bookmarkAAAA",
-      PlacesUtils.bookmarks.SYNC_STATUS.NORMAL
-    );
+
     // Insert a folder referencing a nonexistent place ID. D.5 should convert
     // it to a bookmark; D.9 should remove it.
     this._invalidWrongTypeItemId = await addBookmark(
       1337,
       PlacesUtils.bookmarks.TYPE_FOLDER
     );
-
-    let value = await PlacesTestUtils.getDatabaseValue(
-      "moz_bookmarks",
-      "syncChangeCounter",
-      {
-        guid: PlacesUtils.bookmarks.menuGuid,
-      }
-    );
-    Assert.equal(value, 0);
-    this._menuChangeCounter = value;
   },
 
   async check() {
@@ -414,30 +369,12 @@ tests.push({
     });
     Assert.notStrictEqual(value, undefined);
     // Check that invalid bookmarks have been removed
-    for (let id of [
-      this._invalidItemId,
-      this._invalidSyncedItemId,
-      this._invalidWrongTypeItemId,
-    ]) {
+    for (let id of [this._invalidItemId, this._invalidWrongTypeItemId]) {
       value = await PlacesTestUtils.getDatabaseValue("moz_bookmarks", "id", {
         id,
       });
       Assert.strictEqual(value, undefined);
     }
-
-    value = await PlacesTestUtils.getDatabaseValue(
-      "moz_bookmarks",
-      "syncChangeCounter",
-      { guid: PlacesUtils.bookmarks.menuGuid }
-    );
-    Assert.equal(value, 1);
-    Assert.equal(value, this._menuChangeCounter + 1);
-
-    let tombstones = await PlacesTestUtils.fetchSyncTombstones();
-    Assert.deepEqual(
-      tombstones.map(info => info.guid),
-      ["bookmarkAAAA"]
-    );
   },
 });
 
@@ -732,36 +669,31 @@ tests.push({
       {
         id: this._orphanBookmarkId,
         parent: PlacesUtils.bookmarks.unfiledGuid,
-        syncChangeCounter: 1,
       },
       {
         id: this._orphanSeparatorId,
         parent: PlacesUtils.bookmarks.unfiledGuid,
-        syncChangeCounter: 1,
       },
       {
         id: this._orphanFolderId,
         parent: PlacesUtils.bookmarks.unfiledGuid,
-        syncChangeCounter: 1,
       },
       {
         id: this._bookmarkId,
         parent: await PlacesTestUtils.promiseItemGuid(this._orphanFolderId),
-        syncChangeCounter: 0,
       },
       {
         id: await PlacesTestUtils.promiseItemId(
           PlacesUtils.bookmarks.unfiledGuid
         ),
         parent: PlacesUtils.bookmarks.rootGuid,
-        syncChangeCounter: 3,
       },
     ];
     let db = await PlacesUtils.promiseDBConnection();
-    for (let { id, parent, syncChangeCounter } of expectedInfos) {
+    for (let { id, parent } of expectedInfos) {
       let rows = await db.executeCached(
         `
-        SELECT b.id, b.syncChangeCounter
+        SELECT b.id
         FROM moz_bookmarks b
         JOIN moz_bookmarks p ON b.parent = p.id
         WHERE b.id = :item_id
@@ -769,9 +701,6 @@ tests.push({
         { item_id: id, parent }
       );
       Assert.equal(rows.length, 1);
-
-      let actualChangeCounter = rows[0].getResultByName("syncChangeCounter");
-      Assert.equal(actualChangeCounter, syncChangeCounter);
     }
   },
 });
@@ -786,8 +715,7 @@ tests.push({
   _separatorGuid: null,
   _folderId: null,
   _folderGuid: null,
-  _syncedFolderId: null,
-  _syncedFolderGuid: null,
+
   _placeId: null,
 
   async setup() {
@@ -807,26 +735,13 @@ tests.push({
       PlacesUtils.bookmarks.TYPE_FOLDER
     );
     this._folderGuid = await PlacesTestUtils.promiseItemGuid(this._folderId);
-    // Add a synced folder with a fk
-    this._syncedFolderId = await addBookmark(
-      this._placeId,
-      PlacesUtils.bookmarks.TYPE_FOLDER,
-      PlacesUtils.bookmarks.toolbarGuid,
-      null,
-      null,
-      "itemAAAAAAAA",
-      PlacesUtils.bookmarks.SYNC_STATUS.NORMAL
-    );
-    this._syncedFolderGuid = await PlacesTestUtils.promiseItemGuid(
-      this._syncedFolderId
-    );
   },
 
   async check() {
     let db = await PlacesUtils.promiseDBConnection();
     // Check that items with an fk have been converted to bookmarks
     let rows = await db.executeCached(
-      `SELECT id, guid, syncChangeCounter
+      `SELECT id, guid
        FROM moz_bookmarks
        WHERE id = :item_id AND type = :type`,
       { item_id: this._separatorId, type: PlacesUtils.bookmarks.TYPE_BOOKMARK }
@@ -837,28 +752,17 @@ tests.push({
         id: this._folderId,
         oldGuid: this._folderGuid,
       },
-      {
-        id: this._syncedFolderId,
-        oldGuid: this._syncedFolderGuid,
-      },
     ];
     for (let { id, oldGuid } of expected) {
       rows = await db.executeCached(
-        `SELECT id, guid, syncChangeCounter
+        `SELECT id, guid
          FROM moz_bookmarks
          WHERE id = :item_id AND type = :type`,
         { item_id: id, type: PlacesUtils.bookmarks.TYPE_BOOKMARK }
       );
       Assert.equal(rows.length, 1);
       Assert.notEqual(rows[0].getResultByName("guid"), oldGuid);
-      Assert.equal(rows[0].getResultByName("syncChangeCounter"), 1);
     }
-
-    let tombstones = await PlacesTestUtils.fetchSyncTombstones();
-    Assert.deepEqual(
-      tombstones.map(info => info.guid),
-      ["itemAAAAAAAA"]
-    );
   },
 });
 
@@ -872,8 +776,7 @@ tests.push({
   _validBookmarkGuid: null,
   _invalidBookmarkId: null,
   _invalidBookmarkGuid: null,
-  _invalidSyncedBookmarkId: null,
-  _invalidSyncedBookmarkGuid: null,
+
   _placeId: null,
 
   async setup() {
@@ -895,26 +798,13 @@ tests.push({
     this._invalidBookmarkGuid = await PlacesTestUtils.promiseItemGuid(
       this._invalidBookmarkId
     );
-    // Add a synced bookmark with a null place id
-    this._invalidSyncedBookmarkId = await addBookmark(
-      null,
-      PlacesUtils.bookmarks.TYPE_BOOKMARK,
-      PlacesUtils.bookmarks.toolbarGuid,
-      null,
-      null,
-      "bookmarkAAAA",
-      PlacesUtils.bookmarks.SYNC_STATUS.NORMAL
-    );
-    this._invalidSyncedBookmarkGuid = await PlacesTestUtils.promiseItemGuid(
-      this._invalidSyncedBookmarkId
-    );
   },
 
   async check() {
     let db = await PlacesUtils.promiseDBConnection();
     // Check valid bookmark
     let rows = await db.executeCached(
-      `SELECT id, guid, syncChangeCounter
+      `SELECT id, guid
        FROM moz_bookmarks
        WHERE id = :item_id AND type = :type`,
       {
@@ -923,7 +813,7 @@ tests.push({
       }
     );
     Assert.equal(rows.length, 1);
-    Assert.equal(rows[0].getResultByName("syncChangeCounter"), 0);
+
     Assert.equal(
       await PlacesTestUtils.promiseItemId(this._validBookmarkGuid),
       this._validBookmarkId
@@ -935,28 +825,17 @@ tests.push({
         id: this._invalidBookmarkId,
         oldGuid: this._invalidBookmarkGuid,
       },
-      {
-        id: this._invalidSyncedBookmarkId,
-        oldGuid: this._invalidSyncedBookmarkGuid,
-      },
     ];
     for (let { id, oldGuid } of expected) {
       rows = await db.executeCached(
-        `SELECT id, guid, syncChangeCounter
+        `SELECT id, guid
          FROM moz_bookmarks
          WHERE id = :item_id AND type = :type`,
         { item_id: id, type: PlacesUtils.bookmarks.TYPE_FOLDER }
       );
       Assert.equal(rows.length, 1);
       Assert.notEqual(rows[0].getResultByName("guid"), oldGuid);
-      Assert.equal(rows[0].getResultByName("syncChangeCounter"), 1);
     }
-
-    let tombstones = await PlacesTestUtils.fetchSyncTombstones();
-    Assert.deepEqual(
-      tombstones.map(info => info.guid),
-      ["bookmarkAAAA"]
-    );
   },
 });
 
@@ -969,51 +848,22 @@ tests.push({
   _placeId: null,
   _bookmarkId: null,
   _bookmarkGuid: null,
-  _syncedBookmarkId: null,
-  _syncedBookmarkGuid: null,
+
   _folderId: null,
   _folderGuid: null,
-  _syncedFolderId: null,
-  _syncedFolderGuid: null,
 
   async setup() {
-    // Item without a type but with a place ID; should be converted to a
-    // bookmark. The synced bookmark should be handled the same way, but with
-    // a tombstone.
+    // Item without a type but with a place ID; should be converted to a bookmark.
     this._placeId = await addPlace();
     this._bookmarkId = await addBookmark(this._placeId);
     this._bookmarkGuid = await PlacesTestUtils.promiseItemGuid(
       this._bookmarkId
-    );
-    this._syncedBookmarkId = await addBookmark(
-      this._placeId,
-      null,
-      PlacesUtils.bookmarks.toolbarGuid,
-      null,
-      null,
-      "bookmarkAAAA",
-      PlacesUtils.bookmarks.SYNC_STATUS.NORMAL
-    );
-    this._syncedBookmarkGuid = await PlacesTestUtils.promiseItemGuid(
-      this._syncedBookmarkId
     );
 
     // Item without a type and without a place ID; should be converted to a
     // folder.
     this._folderId = await addBookmark();
     this._folderGuid = await PlacesTestUtils.promiseItemGuid(this._folderId);
-    this._syncedFolderId = await addBookmark(
-      null,
-      null,
-      PlacesUtils.bookmarks.toolbarGuid,
-      null,
-      null,
-      "folderBBBBBB",
-      PlacesUtils.bookmarks.SYNC_STATUS.NORMAL
-    );
-    this._syncedFolderGuid = await PlacesTestUtils.promiseItemGuid(
-      this._syncedFolderId
-    );
   },
 
   async check() {
@@ -1023,48 +873,26 @@ tests.push({
         id: this._bookmarkId,
         oldGuid: this._bookmarkGuid,
         type: PlacesUtils.bookmarks.TYPE_BOOKMARK,
-        syncChangeCounter: 1,
       },
-      {
-        id: this._syncedBookmarkId,
-        oldGuid: this._syncedBookmarkGuid,
-        type: PlacesUtils.bookmarks.TYPE_BOOKMARK,
-        syncChangeCounter: 1,
-      },
+
       {
         id: this._folderId,
         oldGuid: this._folderGuid,
         type: PlacesUtils.bookmarks.TYPE_FOLDER,
-        syncChangeCounter: 1,
-      },
-      {
-        id: this._syncedFolderId,
-        oldGuid: this._syncedFolderGuid,
-        type: PlacesUtils.bookmarks.TYPE_FOLDER,
-        syncChangeCounter: 1,
       },
     ];
-    for (let { id, oldGuid, type, syncChangeCounter } of expected) {
+    for (let { id, oldGuid, type } of expected) {
       let rows = await db.executeCached(
-        `SELECT id, guid, type, syncChangeCounter
+        `SELECT id, guid, type
          FROM moz_bookmarks
          WHERE id = :item_id`,
         { item_id: id }
       );
       Assert.equal(rows.length, 1);
       Assert.equal(rows[0].getResultByName("type"), type);
-      Assert.equal(
-        rows[0].getResultByName("syncChangeCounter"),
-        syncChangeCounter
-      );
+
       Assert.notEqual(rows[0].getResultByName("guid"), oldGuid);
     }
-
-    let tombstones = await PlacesTestUtils.fetchSyncTombstones();
-    Assert.deepEqual(
-      tombstones.map(info => info.guid),
-      ["bookmarkAAAA", "folderBBBBBB"]
-    );
   },
 });
 
@@ -1116,35 +944,29 @@ tests.push({
       {
         id: this._bookmarkId1,
         parent: PlacesUtils.bookmarks.unfiledGuid,
-        syncChangeCounter: 1,
       },
       {
         id: this._bookmarkId2,
         parent: PlacesUtils.bookmarks.unfiledGuid,
-        syncChangeCounter: 1,
       },
       {
         id: await PlacesTestUtils.promiseItemId(
           PlacesUtils.bookmarks.unfiledGuid
         ),
         parent: PlacesUtils.bookmarks.rootGuid,
-        syncChangeCounter: 2,
       },
     ];
     let db = await PlacesUtils.promiseDBConnection();
-    for (let { id, parent, syncChangeCounter } of expectedInfos) {
+    for (let { id, parent } of expectedInfos) {
       let rows = await db.executeCached(
         `
-        SELECT b.id, b.syncChangeCounter
+        SELECT b.id
         FROM moz_bookmarks b
         JOIN moz_bookmarks p ON b.parent = p.id
         WHERE b.id = :item_id AND p.guid = :parent`,
         { item_id: id, parent }
       );
       Assert.equal(rows.length, 1);
-
-      let actualChangeCounter = rows[0].getResultByName("syncChangeCounter");
-      Assert.equal(actualChangeCounter, syncChangeCounter);
     }
   },
 });
@@ -1172,12 +994,10 @@ tests.push({
     await PlacesUtils.bookmarks.insertTree({
       guid: PlacesUtils.bookmarks.unfiledGuid,
       children,
-      source: PlacesUtils.bookmarks.SOURCES.SYNC,
     });
     await PlacesUtils.bookmarks.insertTree({
       guid: PlacesUtils.bookmarks.toolbarGuid,
       children,
-      source: PlacesUtils.bookmarks.SOURCES.SYNC,
     });
 
     async function randomize_positions(aParent, aResultArray) {
@@ -1229,12 +1049,6 @@ tests.push({
       PlacesUtils.bookmarks.toolbarGuid,
       this._toolbarBookmarks
     );
-
-    let syncInfos = await PlacesTestUtils.fetchBookmarkSyncFields(
-      PlacesUtils.bookmarks.unfiledGuid,
-      PlacesUtils.bookmarks.toolbarGuid
-    );
-    Assert.ok(syncInfos.every(info => info.syncChangeCounter === 0));
   },
 
   async check() {
@@ -1243,7 +1057,7 @@ tests.push({
     async function check_order(aParent, aResultArray) {
       // Build the expected ordered list of bookmarks.
       let childRows = await db.executeCached(
-        `SELECT b.id, b.position, b.syncChangeCounter
+        `SELECT b.id, b.position
          FROM moz_bookmarks b
          JOIN moz_bookmarks p ON b.parent = p.id
          WHERE p.guid = :parent
@@ -1262,16 +1076,6 @@ tests.push({
           });
           do_throw(`Unexpected bookmarks order for ${aParent}.`);
         }
-      }
-
-      let parentRows = await db.executeCached(
-        `SELECT syncChangeCounter FROM moz_bookmarks
-         WHERE guid = :parent`,
-        { parent: aParent }
-      );
-      for (let row of parentRows) {
-        let actualChangeCounter = row.getResultByName("syncChangeCounter");
-        Assert.greater(actualChangeCounter, 0);
       }
     }
 
@@ -1384,19 +1188,6 @@ tests.push({
       id: this._titledFolderId,
     });
     Assert.equal(value, "titledFolder");
-
-    let db = await PlacesUtils.promiseDBConnection();
-    let rows = await db.executeCached(
-      `SELECT syncChangeCounter FROM moz_bookmarks
-       WHERE id IN (:taggedInMenu, :taggedInToolbar)`,
-      {
-        taggedInMenu: this._taggedItemIds.inMenu,
-        taggedInToolbar: this._taggedItemIds.inToolbar,
-      }
-    );
-    for (let row of rows) {
-      Assert.greaterOrEqual(row.getResultByName("syncChangeCounter"), 1);
-    }
   },
 });
 
@@ -1966,7 +1757,7 @@ tests.push({
 
     let itemRows = await db.execute(
       `
-      SELECT guid, fk, syncChangeCounter FROM moz_bookmarks
+      SELECT guid, fk FROM moz_bookmarks
       WHERE id IN (${new Array(this._bookmarkIds.length).fill("?").join(",")})
       ORDER BY guid ASC`,
       this._bookmarkIds
@@ -1974,43 +1765,37 @@ tests.push({
     let itemInfos = itemRows.map(row => ({
       guid: row.getResultByName("guid"),
       placeId: row.getResultByName("fk"),
-      syncChangeCounter: row.getResultByName("syncChangeCounter"),
     }));
+
     Assert.deepEqual(
       itemInfos,
       [
         {
           guid: "bookmarkAAAA",
           placeId: this._placeA,
-          syncChangeCounter: 1,
         },
         {
           guid: "bookmarkBBBB",
           placeId: this._placeA,
-          syncChangeCounter: 1,
         },
         {
           guid: "bookmarkCCC1",
           placeId: this._placeA,
-          syncChangeCounter: 1,
         },
         {
           guid: "bookmarkCCC2",
           placeId: this._placeA,
-          syncChangeCounter: 1,
         },
         {
           guid: "bookmarkDDDD",
           placeId: this._placeD,
-          syncChangeCounter: 0,
         },
         {
           guid: "bookmarkEEEE",
           placeId: this._placeE,
-          syncChangeCounter: 0,
         },
       ],
-      "Should merge bookmarks and bump change counter"
+      "Should merge bookmarks"
     );
 
     let keywordRows = await db.execute(`
@@ -2295,7 +2080,7 @@ tests.push({
 
 tests.push({
   name: "S.1",
-  desc: "fix invalid GUIDs for synced bookmarks",
+  desc: "fix invalid bookmark GUIDs",
   _bookmarkInfos: [],
 
   async setup() {
@@ -2304,9 +2089,8 @@ tests.push({
       PlacesUtils.bookmarks.TYPE_FOLDER,
       PlacesUtils.bookmarks.menuGuid,
       /* aKeywordId */ null,
-      "NORMAL folder with invalid GUID",
-      "{123456}",
-      PlacesUtils.bookmarks.SYNC_STATUS.NORMAL
+      "folder with invalid GUID",
+      "{123456}"
     );
 
     let placeIdForBookmarkWithoutGuid = await addPlace();
@@ -2315,7 +2099,7 @@ tests.push({
       PlacesUtils.bookmarks.TYPE_BOOKMARK,
       "{123456}",
       /* aKeywordId */ null,
-      "NEW bookmark without GUID",
+      "bookmark without GUID",
       /* aGuid */ null
     );
 
@@ -2325,9 +2109,8 @@ tests.push({
       PlacesUtils.bookmarks.TYPE_BOOKMARK,
       "{123456}",
       /* aKeywordId */ null,
-      "NORMAL bookmark with invalid GUID",
-      "bookmarkAAAA\n",
-      PlacesUtils.bookmarks.SYNC_STATUS.NORMAL
+      "bookmark with invalid GUID",
+      "bookmarkAAAA\n"
     );
 
     let placeIdForBookmarkWithValidGuid = await addPlace();
@@ -2336,36 +2119,25 @@ tests.push({
       PlacesUtils.bookmarks.TYPE_BOOKMARK,
       "{123456}",
       /* aKeywordId */ null,
-      "NORMAL bookmark with valid GUID",
-      "bookmarkBBBB",
-      PlacesUtils.bookmarks.SYNC_STATUS.NORMAL
+      "bookmark with valid GUID",
+      "bookmarkBBBB"
     );
 
     this._bookmarkInfos.push(
       {
         id: await PlacesTestUtils.promiseItemId(PlacesUtils.bookmarks.menuGuid),
-        syncChangeCounter: 1,
-        syncStatus: PlacesUtils.bookmarks.SYNC_STATUS.NORMAL,
       },
       {
         id: folderWithInvalidGuid,
-        syncChangeCounter: 3,
-        syncStatus: PlacesUtils.bookmarks.SYNC_STATUS.NEW,
       },
       {
         id: bookmarkWithoutGuid,
-        syncChangeCounter: 1,
-        syncStatus: PlacesUtils.bookmarks.SYNC_STATUS.NEW,
       },
       {
         id: bookmarkWithInvalidGuid,
-        syncChangeCounter: 1,
-        syncStatus: PlacesUtils.bookmarks.SYNC_STATUS.NEW,
       },
       {
         id: bookmarkWithValidGuid,
-        syncChangeCounter: 0,
-        syncStatus: PlacesUtils.bookmarks.SYNC_STATUS.NORMAL,
       }
     );
   },
@@ -2373,7 +2145,7 @@ tests.push({
   async check() {
     let db = await PlacesUtils.promiseDBConnection();
     let updatedRows = await db.execute(
-      `SELECT id, guid, syncChangeCounter, syncStatus
+      `SELECT id, guid
        FROM moz_bookmarks
        WHERE id IN (?, ?, ?, ?, ?)`,
       this._bookmarkInfos.map(info => info.id)
@@ -2386,58 +2158,7 @@ tests.push({
 
       let cachedGuid = await PlacesTestUtils.promiseItemGuid(id);
       Assert.equal(cachedGuid, guid);
-
-      let expectedInfo = this._bookmarkInfos.find(info => info.id == id);
-
-      let syncChangeCounter = row.getResultByName("syncChangeCounter");
-      Assert.equal(syncChangeCounter, expectedInfo.syncChangeCounter);
-
-      let syncStatus = row.getResultByName("syncStatus");
-      Assert.equal(syncStatus, expectedInfo.syncStatus);
     }
-
-    let tombstones = await PlacesTestUtils.fetchSyncTombstones();
-    Assert.deepEqual(
-      tombstones.map(info => info.guid),
-      ["bookmarkAAAA\n", "{123456}"]
-    );
-  },
-});
-
-tests.push({
-  name: "S.2",
-  desc: "drop tombstones for bookmarks that aren't deleted",
-
-  async setup() {
-    let placeId = await addPlace();
-    await addBookmark(
-      placeId,
-      PlacesUtils.bookmarks.TYPE_BOOKMARK,
-      PlacesUtils.bookmarks.menuGuid,
-      null,
-      "",
-      "bookmarkAAAA"
-    );
-
-    await PlacesUtils.withConnectionWrapper("Insert tombstones", db =>
-      db.executeTransaction(async function () {
-        for (let guid of ["bookmarkAAAA", "bookmarkBBBB"]) {
-          await db.executeCached(
-            `INSERT INTO moz_bookmarks_deleted(guid)
-             VALUES(:guid)`,
-            { guid }
-          );
-        }
-      })
-    );
-  },
-
-  async check() {
-    let tombstones = await PlacesTestUtils.fetchSyncTombstones();
-    Assert.deepEqual(
-      tombstones.map(info => info.guid),
-      ["bookmarkBBBB"]
-    );
   },
 });
 
@@ -2776,8 +2497,6 @@ add_task(async function test_preventive_maintenance() {
   Assert.greater(defaultBookmarksMaxId, 0);
 
   for (let test of tests) {
-    await PlacesTestUtils.markBookmarksAsSynced();
-
     info("\nExecuting test: " + test.name + "\n*** " + test.desc + "\n");
     await test.setup();
 

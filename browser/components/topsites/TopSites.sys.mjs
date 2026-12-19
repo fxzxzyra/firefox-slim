@@ -260,7 +260,6 @@ class _TopSites {
             source === lazy.PlacesUtils.bookmarks.SOURCES.IMPORT ||
             source === lazy.PlacesUtils.bookmarks.SOURCES.RESTORE ||
             source === lazy.PlacesUtils.bookmarks.SOURCES.RESTORE_ON_STARTUP ||
-            source === lazy.PlacesUtils.bookmarks.SOURCES.SYNC ||
             (!url.startsWith("http://") && !url.startsWith("https://"))
           ) {
             return;
@@ -276,9 +275,7 @@ class _TopSites {
             (itemType === lazy.PlacesUtils.bookmarks.TYPE_BOOKMARK &&
               source !== lazy.PlacesUtils.bookmarks.SOURCES.IMPORT &&
               source !== lazy.PlacesUtils.bookmarks.SOURCES.RESTORE &&
-              source !==
-                lazy.PlacesUtils.bookmarks.SOURCES.RESTORE_ON_STARTUP &&
-              source !== lazy.PlacesUtils.bookmarks.SOURCES.SYNC)
+              source !== lazy.PlacesUtils.bookmarks.SOURCES.RESTORE_ON_STARTUP)
           ) {
             // TODO: Add a timed delay in case many links are changed.
             this.frecentCache.expire();
@@ -317,8 +314,8 @@ class _TopSites {
    * _readDefaults - sets DEFAULT_TOP_SITES
    */
   async _readDefaults({ isStartup = false } = {}) {
-      let sites = Services.prefs.getStringPref(DEFAULT_SITES_OVERRIDE_PREF, "");
-      await this.refreshDefaults(sites, { isStartup });
+    let sites = Services.prefs.getStringPref(DEFAULT_SITES_OVERRIDE_PREF, "");
+    await this.refreshDefaults(sites, { isStartup });
   }
 
   async refreshDefaults(sites, { isStartup = false } = {}) {
@@ -339,7 +336,6 @@ class _TopSites {
 
     await this.refresh({ isStartup });
   }
-
 
   /**
    * shouldFilterSearchTile - is default filtering enabled and does a given hostname match the user's default search engine?
@@ -375,8 +371,9 @@ class _TopSites {
         .filter(s => s); // Filter out empty strings
       const newInsertedShortcuts = [];
 
-      let shouldPin =
-        Services.prefs.getStringPref(SEARCH_SHORTCUTS_ENGINES, "").split(",");
+      let shouldPin = Services.prefs
+        .getStringPref(SEARCH_SHORTCUTS_ENGINES, "")
+        .split(",");
       shouldPin = shouldPin
         .map(getSearchProvider)
         .filter(s => s && s.shortURL !== this._currentSearchHostname);

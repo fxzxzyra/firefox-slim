@@ -63,7 +63,6 @@
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  PlacesSyncUtils: "resource://gre/modules/PlacesSyncUtils.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
 });
 
@@ -79,15 +78,6 @@ export var Bookmarks = Object.freeze({
   TYPE_BOOKMARK: 1,
   TYPE_FOLDER: 2,
   TYPE_SEPARATOR: 3,
-
-  /**
-   * Sync status constants, stored for each item.
-   */
-  SYNC_STATUS: {
-    UNKNOWN: Ci.nsINavBookmarksService.SYNC_STATUS_UNKNOWN,
-    NEW: Ci.nsINavBookmarksService.SYNC_STATUS_NEW,
-    NORMAL: Ci.nsINavBookmarksService.SYNC_STATUS_NORMAL,
-  },
 
   /**
    * Default index used to append a bookmark-item at the end of a folder.
@@ -107,10 +97,9 @@ export var Bookmarks = Object.freeze({
    */
   SOURCES: {
     DEFAULT: Ci.nsINavBookmarksService.SOURCE_DEFAULT,
-    SYNC: Ci.nsINavBookmarksService.SOURCE_SYNC,
+
     IMPORT: Ci.nsINavBookmarksService.SOURCE_IMPORT,
-    SYNC_REPARENT_REMOVED_FOLDER_CHILDREN:
-      Ci.nsINavBookmarksService.SOURCE_SYNC_REPARENT_REMOVED_FOLDER_CHILDREN,
+
     RESTORE: Ci.nsINavBookmarksService.SOURCE_RESTORE,
     RESTORE_ON_STARTUP: Ci.nsINavBookmarksService.SOURCE_RESTORE_ON_STARTUP,
   },
@@ -623,7 +612,6 @@ export var Bookmarks = Object.freeze({
 
       await insertBookmarkTree(
         insertInfos,
-        source,
         treeParent,
         urlsThatMightNeedPlaces,
         lastAddedForParent
@@ -867,26 +855,19 @@ export var Bookmarks = Object.freeze({
             }
           }
 
-          let syncChangeDelta =
-            lazy.PlacesSyncUtils.bookmarks.determineSyncChangeDelta(
-              info.source
-            );
-
           let updatedItem = await db.executeTransaction(async function () {
             let innerUpdatedItem = await updateBookmark(
               db,
               updateInfo,
               item,
               item.index,
-              parent,
-              syncChangeDelta
+              parent
             );
             if (parent) {
               await setAncestorsLastModified(
                 db,
                 parent.guid,
-                innerUpdatedItem.lastModified,
-                syncChangeDelta
+                innerUpdatedItem.lastModified
               );
             }
             return innerUpdatedItem;
@@ -1092,8 +1073,6 @@ export var Bookmarks = Object.freeze({
 
     return (async () => {
       let updateInfos = [];
-      let syncChangeDelta =
-        lazy.PlacesSyncUtils.bookmarks.determineSyncChangeDelta(source);
 
       await lazy.PlacesUtils.withConnectionWrapper(
         "Bookmarks.sys.mjs: moveToFolder",
@@ -1208,8 +1187,7 @@ export var Bookmarks = Object.freeze({
                 { lastModified, index },
                 info.existingItem,
                 info.currIndex,
-                newParent,
-                syncChangeDelta
+                newParent
               );
               info.newParent = newParent;
 
@@ -1242,12 +1220,7 @@ export var Bookmarks = Object.freeze({
               index++;
             }
 
-            await setAncestorsLastModified(
-              db,
-              newParent.guid,
-              lastModified,
-              syncChangeDelta
-            );
+            await setAncestorsLastModified(db, newParent.guid, lastModified);
           });
         }
       );
@@ -1465,24 +1438,15 @@ export var Bookmarks = Object.freeze({
             options
           );
           const time = lazy.PlacesUtils.toPRTime(new Date());
-          const syncChangeDelta =
-            lazy.PlacesSyncUtils.bookmarks.determineSyncChangeDelta(
-              options.source
-            );
+
           for (let folderGuid of Bookmarks.userContentRoots) {
             await db.executeCached(
-              `UPDATE moz_bookmarks SET lastModified = :time,
-                                        syncChangeCounter = syncChangeCounter + :syncChangeDelta
+              `UPDATE moz_bookmarks SET lastModified = :time
                WHERE id IN (SELECT id FROM moz_bookmarks WHERE guid = :folderGuid )
               `,
-              { folderGuid, time, syncChangeDelta }
+              { folderGuid, time }
             );
           }
-
-          await lazy.PlacesSyncUtils.bookmarks.resetSyncMetadata(
-            db,
-            options.source
-          );
         });
 
         if (urls?.length) {
@@ -1967,16 +1931,8 @@ export var Bookmarks = Object.freeze({
  * @param {number} oldIndex The index of the item in the old parent.
  * @param {object} newParent The new parent folder (note: this may be the same as)
  *                           the existing folder.
- * @param {number} syncChangeDelta The change delta to be applied.
  */
-async function updateBookmark(
-  db,
-  info,
-  item,
-  oldIndex,
-  newParent,
-  syncChangeDelta
-) {
+async function updateBookmark(db, info, item, oldIndex, newParent) {
   let tuples = new Map();
   tuples.set("lastModified", {
     value: lazy.PlacesUtils.toPRTime(info.lastModified),
@@ -2014,8 +1970,6 @@ async function updateBookmark(
       // Moving inside the original container.
       // When moving "up", add 1 to each index in the interval.
       // Otherwise when moving down, we subtract 1.
-      // Only the parent needs a sync change, which is handled in
-      // `setAncestorsLastModified`.
       await db.executeCached(
         `UPDATE moz_bookmarks
            SET position = CASE WHEN :newIndex < :currIndex
@@ -2034,10 +1988,7 @@ async function updateBookmark(
         }
       );
     } else {
-      // Moving across different containers. In this case, both parents and
-      // the child need sync changes. `setAncestorsLastModified`, below and in
-      // `update` and `moveToFolder`, handles the parents. The `needsSyncChange`
-      // check below handles the child.
+      // Moving across different containers.
       tuples.set("parent", { value: newParent._id });
       await db.executeCached(
         `UPDATE moz_bookmarks SET position = position - 1
@@ -2054,69 +2005,8 @@ async function updateBookmark(
         { newParentId: newParent._id, newIndex }
       );
 
-      await setAncestorsLastModified(
-        db,
-        item.parentGuid,
-        info.lastModified,
-        syncChangeDelta
-      );
+      await setAncestorsLastModified(db, item.parentGuid, info.lastModified);
     }
-  }
-
-  if (syncChangeDelta) {
-    // Sync stores child indices in the parent's record, so we only bump the
-    // item's counter if we're updating at least one more property in
-    // addition to the index, last modified time, and dateAdded.
-    let sizeThreshold = 1;
-    if (newIndex != oldIndex) {
-      ++sizeThreshold;
-    }
-    if (tuples.has("dateAdded")) {
-      ++sizeThreshold;
-    }
-    let needsSyncChange = tuples.size > sizeThreshold;
-    if (needsSyncChange) {
-      tuples.set("syncChangeDelta", {
-        value: syncChangeDelta,
-        fragment: "syncChangeCounter = syncChangeCounter + :syncChangeDelta",
-      });
-    }
-  }
-
-  let isTagging = item._grandParentId == lazy.PlacesUtils.tagsFolderId;
-  if (isTagging) {
-    // If we're updating a tag entry, bump the sync change counter for
-    // bookmarks with the tagged URL.
-    await lazy.PlacesSyncUtils.bookmarks.addSyncChangesForBookmarksWithURL(
-      db,
-      item.url,
-      syncChangeDelta
-    );
-    if (info.hasOwnProperty("url")) {
-      // Changing the URL of a tag entry is equivalent to untagging the
-      // old URL and tagging the new one, so we bump the change counter
-      // for the new URL here.
-      await lazy.PlacesSyncUtils.bookmarks.addSyncChangesForBookmarksWithURL(
-        db,
-        info.url,
-        syncChangeDelta
-      );
-    }
-  }
-
-  let isChangingTagFolder = item._parentId == lazy.PlacesUtils.tagsFolderId;
-  if (isChangingTagFolder && syncChangeDelta) {
-    // If we're updating a tag folder (for example, changing a tag's title),
-    // bump the change counter for all tagged bookmarks.
-    await db.executeCached(
-      `
-      UPDATE moz_bookmarks SET
-        syncChangeCounter = syncChangeCounter + :syncChangeDelta
-      WHERE type = :type AND
-            fk = (SELECT fk FROM moz_bookmarks WHERE parent = :parent)
-      `,
-      { syncChangeDelta, type: Bookmarks.TYPE_BOOKMARK, parent: item._id }
-    );
   }
 
   await db.executeCached(
@@ -2134,34 +2024,6 @@ async function updateBookmark(
       }, {})
     )
   );
-
-  if (newParent) {
-    if (newParent.guid == item.parentGuid) {
-      // Mark all affected separators as changed
-      // Also bumps the change counter if the item itself is a separator
-      const startIndex = Math.min(newIndex, oldIndex);
-      await adjustSeparatorsSyncCounter(
-        db,
-        newParent._id,
-        startIndex,
-        syncChangeDelta
-      );
-    } else {
-      // Mark all affected separators as changed
-      await adjustSeparatorsSyncCounter(
-        db,
-        item._parentId,
-        oldIndex,
-        syncChangeDelta
-      );
-      await adjustSeparatorsSyncCounter(
-        db,
-        newParent._id,
-        newIndex,
-        syncChangeDelta
-      );
-    }
-  }
 
   // If the parent changed, update related non-enumerable properties.
   let additionalParentInfo = {};
@@ -2193,8 +2055,6 @@ function insertBookmark(item, parent) {
         item.guid = lazy.PlacesUtils.history.makeGuid();
       }
 
-      let isTagging = parent._parentId == lazy.PlacesUtils.tagsFolderId;
-
       await db.executeTransaction(async function transaction() {
         if (item.type == Bookmarks.TYPE_BOOKMARK) {
           // Ensure a page exists in moz_places for this URL.
@@ -2211,21 +2071,13 @@ function insertBookmark(item, parent) {
           { parent: parent._id, index: item.index }
         );
 
-        let syncChangeDelta =
-          lazy.PlacesSyncUtils.bookmarks.determineSyncChangeDelta(item.source);
-        let syncStatus =
-          lazy.PlacesSyncUtils.bookmarks.determineInitialSyncStatus(
-            item.source
-          );
-
         // Insert the bookmark into the database.
         await db.executeCached(
           `INSERT INTO moz_bookmarks (fk, type, parent, position, title,
-                                    dateAdded, lastModified, guid,
-                                    syncChangeCounter, syncStatus)
+                                    dateAdded, lastModified, guid)
          VALUES (CASE WHEN :url ISNULL THEN NULL ELSE (SELECT id FROM moz_places WHERE url_hash = hash(:url) AND url = :url) END,
                  :type, :parent, :index, NULLIF(:title, ''), :date_added,
-                 :last_modified, :guid, :syncChangeCounter, :syncStatus)
+                 :last_modified, :guid)
         `,
           {
             url: item.hasOwnProperty("url") ? item.url.href : null,
@@ -2236,43 +2088,10 @@ function insertBookmark(item, parent) {
             date_added: lazy.PlacesUtils.toPRTime(item.dateAdded),
             last_modified: lazy.PlacesUtils.toPRTime(item.lastModified),
             guid: item.guid,
-            syncChangeCounter: syncChangeDelta,
-            syncStatus,
           }
         );
 
-        // Mark all affected separators as changed
-        await adjustSeparatorsSyncCounter(
-          db,
-          parent._id,
-          item.index + 1,
-          syncChangeDelta
-        );
-
-        if (hasExistingGuid) {
-          // Remove stale tombstones if we're reinserting an item.
-          await db.executeCached(
-            `DELETE FROM moz_bookmarks_deleted WHERE guid = :guid`,
-            { guid: item.guid }
-          );
-        }
-
-        if (isTagging) {
-          // New tag entry; bump the change counter for bookmarks with the
-          // tagged URL.
-          await lazy.PlacesSyncUtils.bookmarks.addSyncChangesForBookmarksWithURL(
-            db,
-            item.url,
-            syncChangeDelta
-          );
-        }
-
-        await setAncestorsLastModified(
-          db,
-          item.parentGuid,
-          item.dateAdded,
-          syncChangeDelta
-        );
+        await setAncestorsLastModified(db, item.parentGuid, item.dateAdded);
       });
 
       return item;
@@ -2280,17 +2099,12 @@ function insertBookmark(item, parent) {
   );
 }
 
-function insertBookmarkTree(items, source, parent, urls, lastAddedForParent) {
+function insertBookmarkTree(items, parent, urls, lastAddedForParent) {
   return lazy.PlacesUtils.withConnectionWrapper(
     "Bookmarks.sys.mjs: insertBookmarkTree",
     async function (db) {
       await db.executeTransaction(async function transaction() {
         await lazy.PlacesUtils.maybeInsertManyPlaces(db, urls);
-
-        let syncChangeDelta =
-          lazy.PlacesSyncUtils.bookmarks.determineSyncChangeDelta(source);
-        let syncStatus =
-          lazy.PlacesSyncUtils.bookmarks.determineInitialSyncStatus(source);
 
         let rootId = parent._id;
 
@@ -2303,35 +2117,20 @@ function insertBookmarkTree(items, source, parent, urls, lastAddedForParent) {
           date_added: lazy.PlacesUtils.toPRTime(item.dateAdded),
           last_modified: lazy.PlacesUtils.toPRTime(item.lastModified),
           guid: item.guid,
-          syncChangeCounter: syncChangeDelta,
-          syncStatus,
+
           rootId,
         }));
         await db.executeCached(
           `INSERT INTO moz_bookmarks (fk, type, parent, position, title,
-                                    dateAdded, lastModified, guid,
-                                    syncChangeCounter, syncStatus)
+                                    dateAdded, lastModified, guid)
          VALUES (CASE WHEN :url ISNULL THEN NULL ELSE (SELECT id FROM moz_places WHERE url_hash = hash(:url) AND url = :url) END, :type,
          (SELECT id FROM moz_bookmarks WHERE guid = :parentGuid),
          IFNULL(:index, (SELECT count(*) FROM moz_bookmarks WHERE parent = :rootId)),
-         NULLIF(:title, ''), :date_added, :last_modified, :guid,
-         :syncChangeCounter, :syncStatus)`,
+         NULLIF(:title, ''), :date_added, :last_modified, :guid)`,
           items
         );
 
-        // Remove stale tombstones for new items.
-        await db.executeCached(
-          `DELETE FROM moz_bookmarks_deleted
-             WHERE guid IN carray(:guids)`,
-          { guids: items.map(item => item.guid) }
-        );
-
-        await setAncestorsLastModified(
-          db,
-          parent.guid,
-          lastAddedForParent,
-          syncChangeDelta
-        );
+        await setAncestorsLastModified(db, parent.guid, lastAddedForParent);
       });
 
       return items;
@@ -2440,8 +2239,7 @@ async function queryBookmarks(info) {
                 NULL AS _id,
                 NULL AS _childCount,
                 NULL AS _grandParentId,
-                NULL AS _parentId,
-                NULL AS _syncStatus
+                NULL AS _parentId
          FROM moz_bookmarks b
          LEFT JOIN moz_bookmarks p ON p.id = b.parent
          LEFT JOIN moz_places h ON h.id = b.fk
@@ -2476,7 +2274,7 @@ async function fetchBookmark(info, options = {}) {
               b.dateAdded, b.lastModified, b.type, IFNULL(b.title, '') AS title,
               h.url AS url, b.id AS _id, b.parent AS _parentId,
               (SELECT count(*) FROM moz_bookmarks WHERE parent = b.id) AS _childCount,
-              p.parent AS _grandParentId, b.syncStatus AS _syncStatus
+              p.parent AS _grandParentId
        FROM moz_bookmarks b
        LEFT JOIN moz_bookmarks p ON p.id = b.parent
        LEFT JOIN moz_places h ON h.id = b.fk
@@ -2512,7 +2310,7 @@ async function fetchBookmarkByPosition(info, options = {}) {
               b.dateAdded, b.lastModified, b.type, IFNULL(b.title, '') AS title,
               h.url AS url, b.id AS _id, b.parent AS _parentId,
               (SELECT count(*) FROM moz_bookmarks WHERE parent = b.id) AS _childCount,
-              p.parent AS _grandParentId, b.syncStatus AS _syncStatus
+              p.parent AS _grandParentId
        FROM moz_bookmarks b
        LEFT JOIN moz_bookmarks p ON p.id = b.parent
        LEFT JOIN moz_places h ON h.id = b.fk
@@ -2543,7 +2341,7 @@ async function fetchBookmarksByTags(info, options = {}) {
               b.dateAdded, b.lastModified, b.type, IFNULL(b.title, '') AS title,
               h.url AS url, b.id AS _id, b.parent AS _parentId,
               NULL AS _childCount,
-              p.parent AS _grandParentId, b.syncStatus AS _syncStatus,
+              p.parent AS _grandParentId,
               (SELECT group_concat(pp.title ORDER BY pp.title)
                FROM moz_bookmarks bb
                JOIN moz_bookmarks pp ON pp.id = bb.parent
@@ -2591,7 +2389,7 @@ async function fetchBookmarksByGUIDPrefix(info, options = {}) {
               b.dateAdded, b.lastModified, b.type, IFNULL(b.title, '') AS title,
               h.url AS url, b.id AS _id, b.parent AS _parentId,
               (SELECT count(*) FROM moz_bookmarks WHERE parent = b.id) AS _childCount,
-              p.parent AS _grandParentId, b.syncStatus AS _syncStatus
+              p.parent AS _grandParentId
        FROM moz_bookmarks b
        LEFT JOIN moz_bookmarks p ON p.id = b.parent
        LEFT JOIN moz_places h ON h.id = b.fk
@@ -2632,7 +2430,7 @@ async function fetchBookmarksByURLs(urls, options = {}) {
               b.dateAdded, b.lastModified, b.type, IFNULL(b.title, '') AS title,
               h.url AS url, b.id AS _id, b.parent AS _parentId,
               NULL AS _childCount,
-              p.parent AS _grandParentId, b.syncStatus AS _syncStatus,
+              p.parent AS _grandParentId,
               (SELECT group_concat(pp.title ORDER BY pp.title)
                FROM moz_bookmarks bb
                JOIN moz_bookmarks pp ON bb.parent = pp.id
@@ -2679,7 +2477,7 @@ async function fetchBookmarksByURL(info, options = {}) {
               b.dateAdded, b.lastModified, b.type, IFNULL(b.title, '') AS title,
               h.url AS url, b.id AS _id, b.parent AS _parentId,
               NULL AS _childCount, /* Unused for now */
-              p.parent AS _grandParentId, b.syncStatus AS _syncStatus,
+              p.parent AS _grandParentId,
               (SELECT group_concat(pp.title ORDER BY pp.title)
                FROM moz_bookmarks bb
                JOIN moz_bookmarks pp ON bb.parent = pp.id
@@ -2722,8 +2520,7 @@ async function fetchBookmarksByParentGUID(info, options = {}) {
               b.id AS _id,
               b.parent AS _parentId,
               (SELECT count(*) FROM moz_bookmarks WHERE parent = b.id) AS _childCount,
-              NULL AS _grandParentId,
-              NULL AS _syncStatus
+              NULL AS _grandParentId
        FROM moz_bookmarks b
        LEFT JOIN moz_bookmarks p ON p.id = b.parent
        LEFT JOIN moz_places h ON h.id = b.fk
@@ -2755,7 +2552,7 @@ function fetchRecentBookmarks(numberOfItems) {
                 b.dateAdded, b.lastModified, b.type,
                 IFNULL(b.title, '') AS title, h.url AS url, b.id AS _id,
                 b.parent AS _parentId, NULL AS _childCount,
-                NULL AS _grandParentId, NULL AS _syncStatus
+                NULL AS _grandParentId
         FROM moz_bookmarks b
         JOIN moz_bookmarks p ON p.id = b.parent
         JOIN moz_places h ON h.id = b.fk
@@ -2784,7 +2581,7 @@ async function fetchBookmarksByParent(db, info) {
             b.dateAdded, b.lastModified, b.type, IFNULL(b.title, '') AS title,
             h.url AS url, b.id AS _id, b.parent AS _parentId,
             (SELECT count(*) FROM moz_bookmarks WHERE parent = b.id) AS _childCount,
-            p.parent AS _grandParentId, b.syncStatus AS _syncStatus
+            p.parent AS _grandParentId
      FROM moz_bookmarks b
      LEFT JOIN moz_bookmarks p ON p.id = b.parent
      LEFT JOIN moz_places h ON h.id = b.fk
@@ -2808,10 +2605,6 @@ function removeBookmarks(items, options) {
       await db.executeTransaction(async function transaction() {
         // We use a map for its de-duplication properties.
         let parents = new Map();
-        let syncChangeDelta =
-          lazy.PlacesSyncUtils.bookmarks.determineSyncChangeDelta(
-            options.source
-          );
 
         for (let item of items) {
           parents.set(item.parentGuid, item._parentId);
@@ -2853,12 +2646,7 @@ function removeBookmarks(items, options) {
           );
 
           // Mark this parent as changed.
-          await setAncestorsLastModified(
-            db,
-            parentGuid,
-            new Date(),
-            syncChangeDelta
-          );
+          await setAncestorsLastModified(db, parentGuid, new Date());
         }
 
         for (let i = 0; i < items.length; i++) {
@@ -2874,26 +2662,7 @@ function removeBookmarks(items, options) {
               items[j].index--;
             }
           }
-          if (item._grandParentId == lazy.PlacesUtils.tagsFolderId) {
-            // If we're removing a tag entry, increment the change counter for all
-            // bookmarks with the tagged URL.
-            await lazy.PlacesSyncUtils.bookmarks.addSyncChangesForBookmarksWithURL(
-              db,
-              item.url,
-              syncChangeDelta
-            );
-          }
-
-          await adjustSeparatorsSyncCounter(
-            db,
-            item._parentId,
-            item.index,
-            syncChangeDelta
-          );
         }
-
-        // Write tombstones for the removed items.
-        await insertTombstones(db, items, syncChangeDelta);
       });
 
       urls = urls.concat(items.map(item => item.url).filter(item => item));
@@ -2970,16 +2739,7 @@ function reorderChildren(parent, orderedChildrenGuids, options) {
           }
         );
 
-        let syncChangeDelta =
-          lazy.PlacesSyncUtils.bookmarks.determineSyncChangeDelta(
-            options.source
-          );
-        await setAncestorsLastModified(
-          db,
-          parent.guid,
-          options.lastModified,
-          syncChangeDelta
-        );
+        await setAncestorsLastModified(db, parent.guid, options.lastModified);
         // Fetch bookmarks for the notifications, adding _oldIndex to each.
         return (
           await fetchBookmarksByParent(db, {
@@ -3102,13 +2862,7 @@ function rowsToItemsArray(
     // Object.assign just before the object is returned.
     // Configurable is set to support mergeIntoNewObject overwrites.
 
-    for (let prop of [
-      "_id",
-      "_parentId",
-      "_childCount",
-      "_grandParentId",
-      "_syncStatus",
-    ]) {
+    for (let prop of ["_id", "_parentId", "_childCount", "_grandParentId"]) {
       let val = row.getResultByName(prop);
       if (val !== null) {
         Object.defineProperty(item, prop, {
@@ -3155,15 +2909,8 @@ function validateBookmarkObject(name, input, behavior) {
  *   The GUID of the folder whose ancestors should be updated.
  * @param {Date} time
  *   A Date object to use for the update.
- * @param {number?} syncChangeDelta
- *   If available, the sync change delta to be applied.
  */
-var setAncestorsLastModified = async function (
-  db,
-  folderGuid,
-  time,
-  syncChangeDelta
-) {
+var setAncestorsLastModified = async function (db, folderGuid, time) {
   await db.executeCached(
     `WITH RECURSIVE
      ancestors(aid) AS (
@@ -3182,17 +2929,6 @@ var setAncestorsLastModified = async function (
       time: lazy.PlacesUtils.toPRTime(time),
     }
   );
-
-  if (syncChangeDelta) {
-    // Flag the folder as having a change.
-    await db.executeCached(
-      `
-      UPDATE moz_bookmarks SET
-        syncChangeCounter = syncChangeCounter + :syncChangeDelta
-      WHERE guid = :guid`,
-      { guid: folderGuid, syncChangeDelta }
-    );
-  }
 };
 
 /**
@@ -3208,10 +2944,6 @@ var setAncestorsLastModified = async function (
  *         An array of the affected urls.
  */
 var removeFoldersContents = async function (db, folderGuids, options) {
-  let syncChangeDelta = lazy.PlacesSyncUtils.bookmarks.determineSyncChangeDelta(
-    options.source
-  );
-
   if (!folderGuids.length) {
     return [];
   }
@@ -3231,8 +2963,7 @@ var removeFoldersContents = async function (db, folderGuids, options) {
        SELECT b.id AS _id, b.parent AS _parentId, b.position AS 'index',
               b.type, url, b.guid, p.guid AS parentGuid, b.dateAdded,
               b.lastModified, IFNULL(b.title, '') AS title,
-              p.parent AS _grandParentId, NULL AS _childCount,
-              b.syncStatus AS _syncStatus
+              p.parent AS _grandParentId, NULL AS _childCount
        FROM descendants
        /* The usage of CROSS JOIN is not random, it tells the optimizer
           to retain the original rows order, so the hierarchy is respected */
@@ -3252,13 +2983,6 @@ var removeFoldersContents = async function (db, folderGuids, options) {
       { removedIds: itemsRemoved.map(item => item._id) }
     );
   }
-
-  // Write tombstones for removed items.
-  await insertTombstones(db, itemsRemoved, syncChangeDelta);
-
-  // Bump the change counter for all tagged bookmarks when removing tag
-  // folders.
-  await addSyncChangesForRemovedTagFolders(db, itemsRemoved, syncChangeDelta);
 
   // TODO (Bug 1087576): this may leave orphan tags behind.
 
@@ -3334,82 +3058,6 @@ var removeFoldersContents = async function (db, folderGuids, options) {
 
   return itemsRemoved.filter(item => "url" in item).map(item => item.url);
 };
-
-// Indicates whether we should write a tombstone for an item that has been
-// uploaded to the server. We ignore "NEW" and "UNKNOWN" items: "NEW" items
-// haven't been uploaded yet, and "UNKNOWN" items need a full reconciliation
-// with the server.
-function needsTombstone(item) {
-  return item._syncStatus == Bookmarks.SYNC_STATUS.NORMAL;
-}
-
-// Inserts tombstones for removed synced items.
-function insertTombstones(db, itemsRemoved, syncChangeDelta) {
-  if (!syncChangeDelta) {
-    return Promise.resolve();
-  }
-  let syncedItems = itemsRemoved.filter(needsTombstone);
-  if (!syncedItems.length) {
-    return Promise.resolve();
-  }
-
-  return db.executeCached(
-    `INSERT INTO moz_bookmarks_deleted (guid, dateRemoved)
-     SELECT value, :time FROM carray(:guids)`,
-    {
-      time: lazy.PlacesUtils.toPRTime(Date.now()),
-      guids: syncedItems.map(item => item.guid),
-    }
-  );
-}
-
-// Bumps the change counter for all bookmarks with URLs referenced in removed
-// tag folders.
-var addSyncChangesForRemovedTagFolders = async function (
-  db,
-  itemsRemoved,
-  syncChangeDelta
-) {
-  if (!syncChangeDelta) {
-    return;
-  }
-  for (let item of itemsRemoved) {
-    let isUntagging = item._grandParentId == lazy.PlacesUtils.tagsFolderId;
-    if (isUntagging) {
-      await lazy.PlacesSyncUtils.bookmarks.addSyncChangesForBookmarksWithURL(
-        db,
-        item.url,
-        syncChangeDelta
-      );
-    }
-  }
-};
-
-function adjustSeparatorsSyncCounter(
-  db,
-  parentId,
-  startIndex,
-  syncChangeDelta
-) {
-  if (!syncChangeDelta) {
-    return Promise.resolve();
-  }
-
-  return db.executeCached(
-    `
-    UPDATE moz_bookmarks
-    SET syncChangeCounter = syncChangeCounter + :delta
-    WHERE parent = :parent AND position >= :start_index
-      AND type = :item_type
-    `,
-    {
-      delta: syncChangeDelta,
-      parent: parentId,
-      start_index: startIndex,
-      item_type: Bookmarks.TYPE_SEPARATOR,
-    }
-  );
-}
 
 /**
  * Return the full path, from parent to root folder, of a bookmark.

@@ -312,7 +312,6 @@ class Database final : public nsIObserver, public nsSupportsWeakReference {
    * When adding a new function remember to bump up the schema version in
    * nsINavHistoryService.
    */
-  nsresult MigrateV53Up();
   nsresult MigrateV54Up();
   nsresult MigrateV55Up();
   nsresult MigrateV56Up();
@@ -326,7 +325,6 @@ class Database final : public nsIObserver, public nsSupportsWeakReference {
   nsresult MigrateV72Up();
   nsresult MigrateV73Up();
   nsresult MigrateV74Up();
-  nsresult MigrateV75Up();
   nsresult MigrateV77Up();
   nsresult MigrateV78Up();
   nsresult MigrateV83Up();
@@ -334,6 +332,7 @@ class Database final : public nsIObserver, public nsSupportsWeakReference {
   nsresult MigrateV86Up();
   nsresult MigrateV87Up();
   nsresult MigrateV88Up();
+  nsresult MigrateV89Up();
 
   nsresult UpdateBookmarkRootTitles();
 
