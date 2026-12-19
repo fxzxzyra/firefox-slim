@@ -726,31 +726,6 @@ export class nsContextMenu {
     );
 
     this.showAndFormatVisualSearchContextItem();
-
-    // Set as Desktop background depends on whether an image or canvas was
-    // clicked on, and only works if we have a shell service.
-    var haveSetDesktopBackground = false;
-
-    if (
-      AppConstants.HAVE_SHELL_SERVICE &&
-      Services.policies.isAllowed("setDesktopBackground")
-    ) {
-      // Only enable Set as Desktop Background if we can get the shell service.
-      var shell = this.window.getShellService();
-      if (shell) {
-        haveSetDesktopBackground = shell.canSetDesktopBackground;
-      }
-    }
-
-    let canSetDesktopBackground =
-      haveSetDesktopBackground && (this.onLoadedImage || this.onCanvas);
-
-    this.showItem("context-setDesktopBackground", canSetDesktopBackground);
-
-    if (canSetDesktopBackground) {
-      this.document.getElementById("context-setDesktopBackground").disabled =
-        this.contentData.disableSetDesktopBackground;
-    }
   }
 
   initViewItems() {
@@ -1642,57 +1617,6 @@ export class nsContextMenu {
       triggeringRemoteType: this.remoteType,
       policyContainer: this.policyContainer,
     });
-  }
-
-  setDesktopBackground() {
-    if (!Services.policies.isAllowed("setDesktopBackground")) {
-      return;
-    }
-
-    this.actor
-      .setAsDesktopBackground(this.targetIdentifier)
-      .then(({ failed, dataURL }) => {
-        if (failed) {
-          return;
-        }
-
-        let image = this.document.createElementNS(
-          "http://www.w3.org/1999/xhtml",
-          "img"
-        );
-        image.src = dataURL;
-
-        // Confirm since it's annoying if you hit this accidentally.
-        const kDesktopBackgroundURL =
-          "chrome://browser/content/setDesktopBackground.xhtml";
-
-        if (AppConstants.platform == "macosx") {
-          // On Mac, the Set Desktop Background window is not modal.
-          // Don't open more than one Set Desktop Background window.
-          let dbWin = Services.wm.getMostRecentWindow(
-            "Shell:SetDesktopBackground"
-          );
-          if (dbWin) {
-            dbWin.gSetBackground.init(image);
-            dbWin.focus();
-          } else {
-            this.window.openDialog(
-              kDesktopBackgroundURL,
-              "",
-              "centerscreen,chrome,dialog=no,dependent,resizable=no",
-              image
-            );
-          }
-        } else {
-          // On non-Mac platforms, the Set Wallpaper dialog is modal.
-          this.window.openDialog(
-            kDesktopBackgroundURL,
-            "",
-            "centerscreen,chrome,dialog,modal,dependent",
-            image
-          );
-        }
-      });
   }
 
   // Save URL of clicked-on frame.

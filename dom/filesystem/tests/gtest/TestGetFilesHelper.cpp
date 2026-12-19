@@ -272,8 +272,7 @@ TEST(GetFilesHelper, TestMultipleFiles)
   ExpectGetFilesHelperResponse(helper, pathSegmentsArray);
 }
 
-// Content Analysis can use GetFilesHelper with multiple directories,
-// so make sure that works.
+// Check that GetFilesHelper handles multiple directories.
 TEST(GetFilesHelper, TestMultipleDirectories)
 {
   nsTArray<OwningFileOrDirectory> directories;

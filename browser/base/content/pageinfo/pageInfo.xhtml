@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
-# This Source Code Form is subject to the terms of the Mozilla Public
-# License, v. 2.0. If a copy of the MPL was not distributed with this
-# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
 <?csp default-src chrome:; style-src chrome: 'unsafe-inline'; ?>
 
 <window id="main-window"
@@ -24,13 +24,9 @@
 
     <html:link rel="localization" href="browser/pageInfo.ftl"/>
   </linkset>
-#literal   #ifdef XP_MACOSX
-#literal   #include ../macWindow.inc.xhtml
-#literal   #else
   <script src="chrome://global/content/globalOverlay.js"/>
   <script src="chrome://global/content/editMenuOverlay.js"/>
   <script src="chrome://browser/content/utilityOverlay.js"/>
-#literal   #endif
   <script src="chrome://global/content/contentAreaUtils.js"/>
   <script src="chrome://global/content/treeUtils.js"/>
   <script src="chrome://browser/content/pageinfo/pageInfo.js"/>

@@ -235,7 +235,7 @@ void RenderThread::ShutDownTask() {
     MutexAutoLock lock(mRenderTextureMapLock);
     mRenderTexturesDeferred.clear();
     mRenderTextures.clear();
-    mRenderTextureOps.clear();
+    mTexturesToPrepare.clear();
   }
 
   // These must be destroyed before the thread pools as they hold a reference to
@@ -665,7 +665,7 @@ void RenderThread::HandleFrameOneDocInner(wr::WindowId aWindowId,
   glean::wr::time_to_render_start.AccumulateRawDuration(TimeStamp::Now() -
                                                         frame.mStartTime);
 
-  HandleRenderTextureOps();
+  HandlePrepareForUse();
 
   if (aPublishId.isSome()) {
     SetFramePublishId(aWindowId, aPublishId.ref());
@@ -1150,31 +1150,31 @@ void RenderThread::PrepareForUse(const wr::ExternalImageId& aExternalImageId) {
   }
 
   RefPtr<RenderTextureHost> texture = it->second;
-  mRenderTextureOps.emplace_back(std::move(texture));
+  mTexturesToPrepare.emplace_back(std::move(texture));
 
-  if (mRenderTextureOpsRunnable) {
+  if (mPrepareForUseRunnable) {
     // Runnable was already triggered
     return;
   }
 
   RefPtr<nsIRunnable> runnable =
-      NewRunnableMethod("RenderThread::HandleRenderTextureOps", this,
-                        &RenderThread::HandleRenderTextureOps);
-  mRenderTextureOpsRunnable = runnable;
+      NewRunnableMethod("RenderThread::HandlePrepareForUse", this,
+                        &RenderThread::HandlePrepareForUse);
+  mPrepareForUseRunnable = runnable;
   PostRunnable(runnable.forget());
 }
 
-void RenderThread::HandleRenderTextureOps() {
+void RenderThread::HandlePrepareForUse() {
   MOZ_RELEASE_ASSERT(IsInRenderThread());
 
-  std::list<RefPtr<RenderTextureHost>> renderTextureOps;
+  std::list<RefPtr<RenderTextureHost>> texturesToPrepare;
   {
     MutexAutoLock lock(mRenderTextureMapLock);
-    mRenderTextureOps.swap(renderTextureOps);
-    mRenderTextureOpsRunnable = nullptr;
+    mTexturesToPrepare.swap(texturesToPrepare);
+    mPrepareForUseRunnable = nullptr;
   }
 
-  for (auto& texture : renderTextureOps) {
+  for (auto& texture : texturesToPrepare) {
     texture->PrepareForUse();
   }
 }

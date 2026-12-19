@@ -2242,12 +2242,6 @@ radiogroup:focus-visible > .subviewradio[focused="true"] {
   overflow: hidden auto;
 }
 
-/* ----- Content Analysis indicator panel ----- */
-
-#content-analysis-panel-container {
-  padding: var(--space-small);
-}
-
 /* ----- IP Protection panel ----- */
 #PanelUI-ipprotection {
   padding: var(--space-small);

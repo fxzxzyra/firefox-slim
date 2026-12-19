@@ -21,7 +21,6 @@ const PREFS_FOR_DISPLAY = [
   "apz.",
   "browser.cache.",
   "browser.contentblocking.category",
-  "browser.contentanalysis.",
   "browser.display.",
   "browser.download.always_ask_before_handling_new_types",
   "browser.download.enable_spam_prevention",
@@ -71,7 +70,7 @@ const PREFS_FOR_DISPLAY = [
   "general.useragent.",
   "gfx.",
   "html5.",
-  "identity.fxaccounts.enabled",
+
   "idle.",
   "image.",
   "javascript.",

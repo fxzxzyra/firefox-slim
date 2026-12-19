@@ -3534,8 +3534,6 @@ function middleMousePaste(event) {
   }
 }
 
-// Note that this is also called from non-browser windows on OSX, which do
-// share menu items but not much else. See nonbrowser-mac.js.
 var BrowserOffline = {
   _inited: false,
 

@@ -93,13 +93,6 @@ If `GLEAN_SOURCE_TAGS` is set, the `automation` source tag will not be added aut
 
 If not set, any tags set by `GLEAN_SOURCE_TAGS` will be present.
 
-`MOZ_GLEAN_ANDROID`
-
-If set, the Glean SDK is assumed to be managed by something other than FOG, meaning:
-* [GIFFT][gifft] is disabled.
-* FOG doesn't initialize Glean
-* FOG doesn't relay (in)activity or experiment annotations to Glean
-
 `MOZILLA_OFFICIAL`
 
 If unset, we set a `glean_disable_upload` Rust feature in

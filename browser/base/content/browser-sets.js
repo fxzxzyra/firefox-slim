@@ -321,9 +321,6 @@ document.addEventListener(
           case "windowRecordingCmd":
             gGfxUtils.toggleWindowRecording();
             break;
-          case "zoomWindow":
-            zoomWindow();
-            break;
         }
       });
 

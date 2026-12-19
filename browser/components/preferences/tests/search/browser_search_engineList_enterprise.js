@@ -27,9 +27,6 @@ const REMOVED_ENGINE_NAMES = ["engine-b", "engine-d"];
 const CONFIG_ENGINE_NAMES = CONFIG.map(e => e.identifier);
 
 add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [["identity.fxaccounts.account.device.name", ""]],
-  });
   PoliciesPrefTracker.start();
   await SearchTestUtils.updateRemoteSettingsConfig(CONFIG);
 

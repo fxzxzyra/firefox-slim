@@ -22,8 +22,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///browser/components/downloads/DownloadSpamProtection.sys.mjs",
   DownloadStore: "resource://gre/modules/DownloadStore.sys.mjs",
   DownloadUIHelper: "resource://gre/modules/DownloadUIHelper.sys.mjs",
-  DownloadsCommon:
-    "moz-src:///browser/components/downloads/DownloadsCommon.sys.mjs",
   FileUtils: "resource://gre/modules/FileUtils.sys.mjs",
   NetUtil: "resource://gre/modules/NetUtil.sys.mjs",
 });
@@ -120,7 +118,6 @@ const kSaveDelayMs = 1500;
  */
 const kObserverTopics = [
   "quit-application-requested",
-  "quit-application-granted",
   "offline-requested",
   "last-pb-context-exiting",
   "last-pb-context-exited",
@@ -504,7 +501,6 @@ export var DownloadIntegration = {
       );
     });
   },
-
 
   /**
    * Performs platform-specific operations when a download is done.
@@ -994,16 +990,6 @@ var DownloadObserver = {
   _privateInProgressDownloads: new Set(),
 
   /**
-   * Set of downloads that have finished but have gotten a content analysis
-   * WARN response. These downloads need to be canceled when quitting, because
-   * the next time we start Firefox the content analysis agent may not have
-   * the same context as the one that was running when it analyzed the
-   * download.
-   */
-  _contentAnalysisWarnInProgressDownloads: new Set(),
-  _contentAnalysisInProgressDownloads: new Map(),
-
-  /**
    * Set that contains the downloads that have been canceled when going offline
    * or to sleep. These are started again when returning online or waking. This
    * list is not persisted so when exiting and restarting, the downloads will not
@@ -1014,11 +1000,6 @@ var DownloadObserver = {
   /**
    * Whether any public or private downloads are currently in progress.
    * Used to decide when to hold the download wake lock.
-   *
-   * Note: _contentAnalysisWarnInProgressDownloads is intentionally not
-   * accounted for here. Those downloads have already finished transferring
-   * data and are waiting on a user decision for a content analysis
-   * warning.
    */
   get _hasInProgressDownloads() {
     return (
@@ -1072,20 +1053,7 @@ var DownloadObserver = {
         }
       },
       onDownloadChanged: aDownload => {
-        if (aDownload.canceled) {
-          let deferred =
-            this._contentAnalysisInProgressDownloads.get(aDownload);
-          if (deferred) {
-            deferred.resolve({ canceled: true });
-          }
-        }
         if (aDownload.stopped) {
-          if (aDownload.error?.contentAnalysisWarnRequestToken) {
-            this._contentAnalysisWarnInProgressDownloads.add(aDownload);
-          } else {
-            this._contentAnalysisWarnInProgressDownloads.delete(aDownload);
-            this._contentAnalysisInProgressDownloads.delete(aDownload);
-          }
           downloadsSet.delete(aDownload);
           if (!this._hasInProgressDownloads) {
             this._releaseDownloadWakeLock();
@@ -1099,8 +1067,6 @@ var DownloadObserver = {
       },
       onDownloadRemoved: aDownload => {
         downloadsSet.delete(aDownload);
-        this._contentAnalysisWarnInProgressDownloads.delete(aDownload);
-        this._contentAnalysisInProgressDownloads.delete(aDownload);
         // The download must also be removed from the canceled when offline set.
         this._canceledOfflineDownloads.delete(aDownload);
         if (!this._hasInProgressDownloads) {
@@ -1188,40 +1154,8 @@ var DownloadObserver = {
       case "quit-application-requested": {
         downloadsCount =
           this._publicInProgressDownloads.size +
-          this._privateInProgressDownloads.size +
-          this._contentAnalysisWarnInProgressDownloads.size;
+          this._privateInProgressDownloads.size;
         this._confirmCancelDownloads(aSubject, downloadsCount, "ON_QUIT");
-        break;
-      }
-      case "quit-application-granted": {
-        let blockPromises = [];
-        for (let download of this._contentAnalysisWarnInProgressDownloads) {
-          blockPromises.push(
-            (async () => {
-              // Since the user is blocking this download and we're about to
-              // quit, delete the download from the list. (this will also
-              // delete the file on disk and report to the DLP agent that
-              // we have blocked it)
-              await lazy.DownloadsCommon.deleteDownload(download);
-            })()
-          );
-        }
-        if (blockPromises.length) {
-          // Wait for all the downloads to be blocked (and the files deleted)
-          // before proceeding with the quit.
-          let promiseDone = false;
-          Promise.all(blockPromises).finally(() => {
-            promiseDone = true;
-          });
-          Services.tm.spinEventLoopUntil(
-            "DownloadIntegration.sys.mjs:DI_observe_quit-application-granted",
-            () => {
-              return promiseDone;
-            }
-          );
-        }
-        this._contentAnalysisWarnInProgressDownloads.clear();
-        this._contentAnalysisInProgressDownloads.clear();
         break;
       }
       case "offline-requested":

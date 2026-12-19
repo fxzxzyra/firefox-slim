@@ -21,7 +21,6 @@ const { PromptTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/PromptTestUtils.sys.mjs"
 );
 
-
 ChromeUtils.defineESModuleGetters(this, {
   ExperimentAPI: "resource://nimbus/ExperimentAPI.sys.mjs",
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
@@ -240,10 +239,10 @@ function promiseLoadSubDialog(aURL) {
 }
 
 async function openPreferencesViaOpenPreferencesAPI(aPane, aOptions) {
-  let finalPaneEvent = Services.prefs.getBoolPref("identity.fxaccounts.enabled")
-    ? "sync-pane-loaded"
-    : "privacy-pane-loaded";
-  let finalPrefPaneLoaded = TestUtils.topicObserved(finalPaneEvent, () => true);
+  let finalPrefPaneLoaded = TestUtils.topicObserved(
+    "privacy-pane-loaded",
+    () => true
+  );
   gBrowser.selectedTab = BrowserTestUtils.addTab(gBrowser, "about:blank", {
     allowInheritPrincipal: true,
   });

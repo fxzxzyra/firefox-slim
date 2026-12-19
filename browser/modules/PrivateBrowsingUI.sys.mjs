@@ -3,11 +3,8 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 import { PrivateBrowsingUtils } from "resource://gre/modules/PrivateBrowsingUtils.sys.mjs";
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { PanelMultiView } from "moz-src:///browser/components/customizableui/PanelMultiView.sys.mjs";
 
-// Note that this is also called from non-browser windows on OSX, which do
-// share menu items but not much else. See nonbrowser-mac.js.
 export const PrivateBrowsingUI = {
   init: function PBUI_init(window) {
     if (!PrivateBrowsingUtils.isWindowPrivate(window)) {
@@ -19,10 +16,6 @@ export const PrivateBrowsingUI = {
     // Disable the Clear Recent History... menu item when in PB mode
     // temporary fix until bug 463607 is fixed
     document.getElementById("Tools:Sanitize").setAttribute("disabled", "true");
-
-    if (window.location.href != AppConstants.BROWSER_CHROME_URL) {
-      return;
-    }
 
     // Adjust the window's title
     let docElement = document.documentElement;

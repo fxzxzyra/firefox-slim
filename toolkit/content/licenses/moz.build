@@ -285,14 +285,6 @@ LICENSES["google-bsd"].notice = """
 <p>This license applies to files in the following directories:</p>
 """
 
-LICENSES += ["gears-istumbler"]
-LICENSES["gears-istumbler"].title = "Google Gears/iStumbler License"
-LICENSES["gears-istumbler"].text = "gears-istumbler.txt"
-LICENSES["gears-istumbler"].spdx = "BSD-3-Clause"
-LICENSES["gears-istumbler"].notice = """
-<p>This license applies to the file <code>netwerk/wifi/mac/Wifi.h</code>.</p>
-"""
-
 LICENSES += ["gyp"]
 LICENSES["gyp"].title = "gyp License"
 LICENSES["gyp"].text = "gyp.txt"
@@ -502,26 +494,6 @@ LICENSES["praton1"].notice = """
 """
 LICENSES["praton1"].paths = [
     "nsprpub/pr/src/misc/praton.c",
-]
-
-LICENSES += ["prosemirror"]
-LICENSES["prosemirror"].title = "ProseMirror Licenses"
-LICENSES["prosemirror"].text = "prosemirror.html"
-LICENSES["prosemirror"].spdx = "MIT AND Apache-2.0"
-LICENSES["prosemirror"].notice = """
-<p>This entry applies to all files in <code>third_party/js/prosemirror/</code> and its subdirectories. The ProseMirror packages are licensed under the MIT license, except for
-<code>third_party/js/prosemirror/prosemirror-suggestions</code>, which is licensed under the Apache License 2.0.</p>
-"""
-LICENSES["prosemirror"].paths = [
-    "third_party/js/prosemirror/prosemirror-commands",
-    "third_party/js/prosemirror/prosemirror-history",
-    "third_party/js/prosemirror/prosemirror-keymap",
-    "third_party/js/prosemirror/prosemirror-model",
-    "third_party/js/prosemirror/prosemirror-schema-basic",
-    "third_party/js/prosemirror/prosemirror-state",
-    "third_party/js/prosemirror/prosemirror-suggestions",
-    "third_party/js/prosemirror/prosemirror-transform",
-    "third_party/js/prosemirror/prosemirror-view",
 ]
 
 LICENSES += ["qrcode-generator"]

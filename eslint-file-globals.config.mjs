@@ -112,7 +112,6 @@ export default [
       "browser/base/content/global-scripts.js",
       "browser/base/content/main-popupset.js",
       "browser/base/content/navigator-toolbox.js",
-      "browser/base/content/nonbrowser-mac.js",
       "browser/components/downloads/content/downloads.js",
       "browser/components/downloads/content/indicator.js",
       "browser/components/places/content/browserPlacesViews.js",

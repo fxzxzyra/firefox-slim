@@ -165,7 +165,6 @@ mfbt/double-conversion/double-conversion/.*
 mobile/android/geckoview/src/thirdparty/.*
 modules/brotli/.*
 modules/fdlibm/.*
-modules/freetype2/.*
 modules/libbz2/.*
 modules/pdfium/.*
 modules/woff2/include/.*

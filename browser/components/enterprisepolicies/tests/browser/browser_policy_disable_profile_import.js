@@ -121,10 +121,10 @@ add_task(async function test_prefs_entrypoint() {
     set: [["browser.migrate.preferences-entrypoint.enabled", true]],
   });
 
-  let finalPaneEvent = Services.prefs.getBoolPref("identity.fxaccounts.enabled")
-    ? "sync-pane-loaded"
-    : "privacy-pane-loaded";
-  let finalPrefPaneLoaded = TestUtils.topicObserved(finalPaneEvent, () => true);
+  let finalPrefPaneLoaded = TestUtils.topicObserved(
+    "privacy-pane-loaded",
+    () => true
+  );
   await BrowserTestUtils.withNewTab(
     "about:preferences#general-migrate",
     async browser => {

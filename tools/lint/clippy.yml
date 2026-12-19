@@ -2,9 +2,7 @@
 clippy:
     description: Lint rust
     include:
-        - browser/components/shell/rust/shell_windows/
         - build/workspace-hack/
-        - browser/app/nmhproxy/
         - dom/base/fragmentdirectives/
         - dom/base/rust/
         - dom/base/speculationrules/
@@ -50,7 +48,6 @@ clippy:
         - security/manager/ssl/abridged_certs/
         - security/manager/ssl/crypto_hash/
         - security/manager/ssl/data_storage/
-        - security/manager/ssl/pdf_trust_anchors/
         - security/manager/ssl/qwac_trust_anchors/
         # - security/manager/ssl/rsclientcerts/
         - security/manager/ssl/rsclientcerts-util/
@@ -72,7 +69,6 @@ clippy:
         - storage/rust/
         - testing/geckodriver/
         - testing/geckodriver/marionette/
-        - testing/mozbase/rust/mozdevice/
         - testing/mozbase/rust/mozprofile/
         - testing/mozbase/rust/mozrunner/
         - testing/mozbase/rust/mozversion/
@@ -95,17 +91,14 @@ clippy:
         - toolkit/crashreporter/minidump-analyzer/
         - toolkit/crashreporter/mozannotation_client/
         - toolkit/crashreporter/mozannotation_server/
-        - toolkit/crashreporter/mozwer-rust/
         - toolkit/crashreporter/process_reader/
         - toolkit/crashreporter/rust_minidump_writer_linux/
-        - toolkit/crashreporter/win32_process_mitigations/
         # - toolkit/library/buildid_reader/
         - toolkit/library/buildid_reader/ffi/
         - toolkit/library/gtest/rust/
         - toolkit/library/rust/
         - tools/fuzzing/rust/
         - tools/lint/mozcheck/
-        - widget/windows/rust/
         # - tools/profiler/rust-api/
         # - xpcom/rust/gecko_logger/
         - xpcom/rust/gecko_tracing/
@@ -157,10 +150,6 @@ clippy:
         - dom/media/webrtc/transport/mdns_service/
         - tools/lint/test/files/clippy/
         - servo/ports/geckolib/
-        - toolkit/components/bitsdownload/bits_client/
-        - toolkit/components/bitsdownload/bits_client/bits/
-        # mac and windows only
-        - security/manager/ssl/osclientcerts/
     # enable the `all`, `cargo` and `pedantic` lint groups plus the `use_self`
     # nursery lint, then opt back out of the individual lints below. The allows
     # are emitted as `-A` flags after the group `-W` flags so they take effect.

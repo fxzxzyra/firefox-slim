@@ -14,8 +14,7 @@ export class GeolocationUIUtils {
     let owner = embedder?.documentGlobal;
     if (owner) {
       let dialogBox = owner.gBrowser.getTabDialogBox(embedder);
-      // Don't close any content-modal dialogs, because we could be doing
-      // content analysis on something like a prompt() call.
+      // Don't close content-modal dialogs such as prompt().
       dialogBox.getTabDialogManager().abortDialogs();
     }
   }

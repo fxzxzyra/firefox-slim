@@ -1236,13 +1236,6 @@ static nsLiteralCString sStyleSrcUnsafeInlineAllowList[] = {
     "about:settings"_ns,
     // Bug 1571346: Remove 'unsafe-inline' from style-src within about:addons
     "about:addons"_ns,
-    // Bug 1584485: Remove 'unsafe-inline' from style-src within:
-    // * about:newtab
-    // * about:welcome
-    // * about:home
-    "about:newtab"_ns,
-    "about:welcome"_ns,
-    "about:home"_ns,
     "chrome://browser/content/pageinfo/pageInfo.xhtml"_ns,
     "chrome://browser/content/places/bookmarkProperties.xhtml"_ns,
     "chrome://browser/content/places/bookmarksSidebar.xhtml"_ns,
@@ -1253,21 +1246,16 @@ static nsLiteralCString sStyleSrcUnsafeInlineAllowList[] = {
     "chrome://browser/content/preferences/dialogs/colors.xhtml"_ns,
     "chrome://browser/content/preferences/dialogs/connection.xhtml"_ns,
     "chrome://browser/content/preferences/dialogs/containers.xhtml"_ns,
-    "chrome://browser/content/preferences/dialogs/dohExceptions.xhtml"_ns,
     "chrome://browser/content/preferences/dialogs/fonts.xhtml"_ns,
     "chrome://browser/content/preferences/dialogs/languages.xhtml"_ns,
     "chrome://browser/content/preferences/dialogs/permissions.xhtml"_ns,
     "chrome://browser/content/preferences/dialogs/selectBookmark.xhtml"_ns,
     "chrome://browser/content/preferences/dialogs/siteDataSettings.xhtml"_ns,
     "chrome://browser/content/preferences/dialogs/sitePermissions.xhtml"_ns,
-    "chrome://browser/content/preferences/dialogs/syncChooseWhatToSync.xhtml"_ns,
-    "chrome://browser/content/preferences/dialogs/translations.xhtml"_ns,
-    "chrome://browser/content/preferences/fxaPairDevice.xhtml"_ns,
     "chrome://browser/content/safeMode.xhtml"_ns,
     "chrome://browser/content/sanitize_v2.xhtml"_ns,
     "chrome://browser/content/search/addEngine.xhtml"_ns,
     "chrome://browser/content/setDesktopBackground.xhtml"_ns,
-    "chrome://browser/content/spotlight.html"_ns,
     "chrome://devtools/content/debugger/index.html"_ns,
     "chrome://devtools/content/framework/browser-toolbox/window.html"_ns,
     "chrome://devtools/content/framework/toolbox-options.html"_ns,
@@ -1289,8 +1277,6 @@ static nsLiteralCString sStyleSrcUnsafeInlineAllowList[] = {
     "chrome://mozapps/content/profile/profileDowngrade.xhtml"_ns,
     "chrome://mozapps/content/profile/profileSelection.xhtml"_ns,
     "chrome://mozapps/content/profile/createProfileWizard.xhtml"_ns,
-    "chrome://mozapps/content/update/history.xhtml"_ns,
-    "chrome://mozapps/content/update/updateElevation.xhtml"_ns,
     "chrome://pippki/content/certManager.xhtml"_ns,
     "chrome://pippki/content/changepassword.xhtml"_ns,
     "chrome://pippki/content/deletecert.xhtml"_ns,
@@ -1307,10 +1293,8 @@ static nsLiteralCString sImgSrcMozRemoteImageAllowList[] = {
     "about:preferences"_ns,
     "about:processes"_ns,
     "about:settings"_ns,
-    "chrome://browser/content/aiwindow/aiWindow.html"_ns,
     "chrome://browser/content/firefoxview/firefoxview.html"_ns,
     "chrome://browser/content/preferences/dialogs/applicationManager.xhtml"_ns,
-    "chrome://browser/content/sidebar/sidebar-syncedtabs.html"_ns,
     "chrome://global/content/aboutProcesses.html"_ns,
     "chrome://mozapps/content/handling/appChooser.xhtml"_ns,
 };
@@ -1322,11 +1306,7 @@ static nsLiteralCString sImgSrcDataBlobAllowList[] = {
     "about:devtools-toolbox"_ns,
     "about:editprofile"_ns,
     "about:firefoxview"_ns,
-    "about:home"_ns,
-    "about:inference"_ns,
-    "about:logins"_ns,
     "about:newprofile"_ns,
-    "about:newtab"_ns,
     "about:opentabs"_ns,
     "about:preferences"_ns,
     "about:privatebrowsing"_ns,
@@ -1337,23 +1317,15 @@ static nsLiteralCString sImgSrcDataBlobAllowList[] = {
     "about:sessionrestore"_ns,
     "about:settings"_ns,
     "about:test-about-content-search-ui"_ns,
-    "about:welcome"_ns,
     "chrome://browser/content/aboutDialog.xhtml"_ns,
-    "chrome://browser/content/aboutlogins/aboutLogins.html"_ns,
-    "chrome://browser/content/aiwindow/aiWindow.html"_ns,
-    "chrome://browser/content/genai/chat.html"_ns,
     "chrome://browser/content/qrcode/qrcode-dialog.html"_ns,
     "chrome://browser/content/places/bookmarksSidebar.xhtml"_ns,
     "chrome://browser/content/preferences/dialogs/permissions.xhtml"_ns,
-    "chrome://browser/content/preferences/fxaPairDevice.xhtml"_ns,
     "chrome://browser/content/screenshots/screenshots-preview.html"_ns,
     "chrome://browser/content/sidebar/sidebar-bookmarks.html"_ns,
     "chrome://browser/content/sidebar/sidebar-customize.html"_ns,
     "chrome://browser/content/sidebar/sidebar-history.html"_ns,
     "chrome://browser/content/sidebar/sidebar-opentabs.html"_ns,
-    "chrome://browser/content/sidebar/sidebar-syncedtabs.html"_ns,
-    "chrome://browser/content/spotlight.html"_ns,
-    "chrome://browser/content/syncedtabs/sidebar.html"_ns,
     "chrome://browser/content/webext-panels.xhtml"_ns,
     "chrome://devtools/content/application/index.html"_ns,
     "chrome://devtools/content/framework/browser-toolbox/window.html"_ns,
@@ -1371,11 +1343,8 @@ static nsLiteralCString sImgSrcDataBlobAllowList[] = {
 static nsLiteralCString sImgSrcHttpsAllowList[] = {
     "about:addons"_ns,
     "about:debugging"_ns,
-    "about:home"_ns,
-    "about:newtab"_ns,
     "about:preferences"_ns,
     "about:settings"_ns,
-    "about:welcome"_ns,
     "chrome://devtools/content/application/index.html"_ns,
     "chrome://devtools/content/framework/browser-toolbox/window.html"_ns,
     "chrome://devtools/content/framework/toolbox-window.xhtml"_ns,
@@ -1399,15 +1368,7 @@ static nsLiteralCString sImgSrcAddonsAllowList[] = {
 //  UNSAFE! Allows loading everything.
 static nsLiteralCString sImgSrcWildcardAllowList[] = {
     "about:reader"_ns,
-    "chrome://browser/content/syncedtabs/sidebar.html"_ns,
     // STOP! Do not add anything to this list.
-};
-// img-src https://example.org
-//  Any https host source.
-static nsLiteralCString sImgSrcHttpsHostAllowList[] = {
-    "about:logins"_ns,
-    "chrome://browser/content/aboutlogins/aboutLogins.html"_ns,
-    "chrome://browser/content/spotlight.html"_ns,
 };
 // media-src *
 //  UNSAFE! Allows loading everything.
@@ -1415,15 +1376,9 @@ static nsLiteralCString sMediaSrcWildcardAllowList[] = {
     "about:reader"_ns,
     // STOP! Do not add anything to this list.
 };
-// media-src https://example.org
-//  Any https host source.
-static nsLiteralCString sMediaSrcHttpsHostAllowList[] = {"about:welcome"_ns};
 // connect-src https:
 static nsLiteralCString sConnectSrcHttpsAllowList[] = {
     "about:addons"_ns,
-    "about:home"_ns,
-    "about:newtab"_ns,
-    "about:welcome"_ns,
 };
 // connect-src data: http:
 //  UNSAFE! Do not use.
@@ -1434,31 +1389,6 @@ static nsLiteralCString sConnectSrcAddonsAllowList[] = {
 // connect-src https://example.org
 //  Any https host source.
 static nsLiteralCString sConnectSrcHttpsHostAllowList[] = {"about:logging"_ns};
-// frame-src https://example.org
-//  Any https host source. Used by the New Tab crossword widget, which embeds a
-//  Merino-served bundle in a sandboxed iframe.
-static nsLiteralCString sFrameSrcHttpsHostAllowList[] = {
-    "about:home"_ns,
-    "about:newtab"_ns,
-};
-// frame-src https://*.example.org
-//  Wildcard host sources are normally forbidden. This is a narrow exception,
-//  agreed with the security team, so that New Tab framed widgets can load from
-//  any Merino-served subdomain. Only the exact sources in
-//  sFrameSrcWildcardHostSources are allowed, and only on these pages.
-static nsLiteralCString sFrameSrcWildcardHostAllowList[] = {
-    "about:home"_ns,
-    "about:newtab"_ns,
-};
-static nsLiteralString sFrameSrcWildcardHostSources[] = {
-    u"https://*.merino.nonprod.webservices.mozgcp.net"_ns,
-    u"https://*.merino.prod.webservices.mozgcp.net"_ns,
-};
-// frame-src moz-extension:
-static nsLiteralCString sFrameSrcMozExtensionAllowList[] = {
-    "about:home"_ns,
-    "about:newtab"_ns,
-};
 
 class DisallowingVisitor : public nsCSPSrcVisitor {
  public:
@@ -1661,7 +1591,7 @@ class ImgSrcVisitor : public AllowBuiltinSrcVisitor {
 
   bool visitHostSrc(const nsCSPHostSrc& src) override {
     return VisitHostSrcWithWildcardAndHttpsHostAllowLists(
-        src, sImgSrcWildcardAllowList, sImgSrcHttpsHostAllowList);
+        src, sImgSrcWildcardAllowList, nullptr);
   }
 };
 
@@ -1674,7 +1604,7 @@ class MediaSrcVisitor : public AllowBuiltinSrcVisitor {
 
   bool visitHostSrc(const nsCSPHostSrc& src) override {
     return VisitHostSrcWithWildcardAndHttpsHostAllowLists(
-        src, sMediaSrcWildcardAllowList, sMediaSrcHttpsHostAllowList);
+        src, sMediaSrcWildcardAllowList, nullptr);
   }
 };
 
@@ -1707,42 +1637,6 @@ class ConnectSrcVisitor : public AllowBuiltinSrcVisitor {
   bool visitHostSrc(const nsCSPHostSrc& src) override {
     return VisitHostSrcWithWildcardAndHttpsHostAllowLists(
         src, nullptr, sConnectSrcHttpsHostAllowList);
-  }
-};
-
-class FrameSrcVisitor : public AllowBuiltinSrcVisitor {
- public:
-  FrameSrcVisitor(CSPDirective aDirective, nsACString& aURL)
-      : AllowBuiltinSrcVisitor(aDirective, aURL) {
-    MOZ_ASSERT(aDirective == CSPDirective::FRAME_SRC_DIRECTIVE);
-  }
-
-  bool visitSchemeSrc(const nsCSPSchemeSrc& src) override {
-    nsAutoString scheme;
-    src.getScheme(scheme);
-
-    if (scheme == u"moz-extension"_ns) {
-      if (CheckAllowList(Span(sFrameSrcMozExtensionAllowList))) {
-        return true;
-      }
-    }
-
-    return AllowBuiltinSrcVisitor::visitSchemeSrc(src);
-  }
-
-  bool visitHostSrc(const nsCSPHostSrc& src) override {
-    if (CheckAllowList(Span(sFrameSrcWildcardHostAllowList))) {
-      nsAutoString str;
-      src.toString(str);
-      for (const nsLiteralString& allowed : sFrameSrcWildcardHostSources) {
-        if (str.Equals(allowed)) {
-          return true;
-        }
-      }
-    }
-
-    return VisitHostSrcWithWildcardAndHttpsHostAllowLists(
-        src, nullptr, sFrameSrcHttpsHostAllowList);
   }
 };
 
@@ -1938,7 +1832,7 @@ void nsContentSecurityUtils::AssertAboutPageHasCSP(Document* aDocument) {
   CHECK_DIR(IMG_SRC_DIRECTIVE, ImgSrcVisitor);
   CHECK_DIR(MEDIA_SRC_DIRECTIVE, MediaSrcVisitor);
   CHECK_DIR(CONNECT_SRC_DIRECTIVE, ConnectSrcVisitor);
-  CHECK_DIR(FRAME_SRC_DIRECTIVE, FrameSrcVisitor);
+  CHECK_DIR(FRAME_SRC_DIRECTIVE, AllowBuiltinSrcVisitor);
 
   // Make sure we have a checker for all the directives that are being used.
   nsTArray<nsString> directiveNames;
@@ -2003,11 +1897,9 @@ void nsContentSecurityUtils::AssertChromePageHasCSP(Document* aDocument) {
     MOZ_ASSERT(baselinePolicy == kBaselineSystemCSP);
   }
 
-  // Both of these have a known weaker policy that differs
+  // The browser window has a known weaker policy that differs
   // from all other chrome: pages.
-  if (StringBeginsWith(spec, "chrome://browser/content/browser.xhtml"_ns) ||
-      StringBeginsWith(spec,
-                       "chrome://browser/content/hiddenWindowMac.xhtml"_ns)) {
+  if (StringBeginsWith(spec, "chrome://browser/content/browser.xhtml"_ns)) {
     return;
   }
 

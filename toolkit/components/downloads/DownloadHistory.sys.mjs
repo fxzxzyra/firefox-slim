@@ -12,7 +12,6 @@
  */
 
 import { DownloadList } from "resource://gre/modules/DownloadList.sys.mjs";
-import { DownloadError } from "resource://gre/modules/DownloadCore.sys.mjs";
 
 const lazy = {};
 
@@ -33,7 +32,6 @@ const METADATA_STATE_CANCELED = 3;
 const METADATA_STATE_PAUSED = 4;
 const METADATA_STATE_BLOCKED_PARENTAL = 6;
 const METADATA_STATE_DIRTY = 8;
-const METADATA_STATE_BLOCKED_CONTENT_ANALYSIS = 9;
 
 function getHistorySourceUrl({ source }) {
   return source.originalUrl || source.url;
@@ -130,12 +128,6 @@ export let DownloadHistory = {
         state = METADATA_STATE_BLOCKED_PARENTAL;
       } else if (download.error.becauseBlockedByReputationCheck) {
         state = METADATA_STATE_DIRTY;
-      } else if (download.error.becauseBlockedByContentAnalysis) {
-        state =
-          download.error.reputationCheckVerdict ===
-          DownloadError.BLOCK_VERDICT_MALWARE
-            ? METADATA_STATE_BLOCKED_CONTENT_ANALYSIS
-            : METADATA_STATE_DIRTY;
       } else {
         state = METADATA_STATE_FAILED;
       }
@@ -153,10 +145,6 @@ export let DownloadHistory = {
     // The verdict may still be present even if the download succeeded.
     if (download.error && download.error.reputationCheckVerdict) {
       metaData.reputationCheckVerdict = download.error.reputationCheckVerdict;
-    }
-    if (download?.error?.hasOwnProperty("contentAnalysisCancelError")) {
-      metaData.contentAnalysisCancelError =
-        download.error.contentAnalysisCancelError;
     }
 
     // This should be executed before any async parts, to ensure the cache is
@@ -454,12 +442,6 @@ class HistoryDownload {
         this.error = { message: "History download failed." };
       } else if (metaData.state == METADATA_STATE_BLOCKED_PARENTAL) {
         this.error = { becauseBlockedByParentalControls: true };
-      } else if (metaData.state == METADATA_STATE_BLOCKED_CONTENT_ANALYSIS) {
-        this.error = {
-          becauseBlockedByContentAnalysis: true,
-          contentAnalysisCancelError: metaData.contentAnalysisCancelError,
-          reputationCheckVerdict: metaData.reputationCheckVerdict || "",
-        };
       } else if (metaData.state == METADATA_STATE_DIRTY) {
         this.error = {
           becauseBlockedByReputationCheck: true,
@@ -530,7 +512,6 @@ class HistoryDownload {
     this.deleted = true;
     await this.refresh();
   }
-
 }
 
 /**

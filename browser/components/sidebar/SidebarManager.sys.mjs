@@ -10,7 +10,6 @@ const VISIBILITY_SETTING_PREF = "sidebar.visibility";
 const SIDEBAR_TOOLS = "sidebar.main.tools";
 const VERTICAL_TABS_PREF = "sidebar.verticalTabs";
 const INSTALLED_EXTENSIONS = "sidebar.installed.extensions";
-const PINNED_PROMO_PREF = "sidebar.verticalTabs.dragToPinPromo.dismissed";
 
 // Visibility values are orientation-exclusive: each value implies the tab
 // orientation it belongs to, so a stored value is never ambiguous.
@@ -34,8 +33,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
   PrefUtils: "moz-src:///toolkit/modules/PrefUtils.sys.mjs",
-  SessionStore:
-    "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
   SidebarState: "moz-src:///browser/components/sidebar/SidebarState.sys.mjs",
 });
 XPCOMUtils.defineLazyPreferenceGetter(lazy, "sidebarNimbus", "sidebar.nimbus");
@@ -87,22 +84,11 @@ XPCOMUtils.defineLazyPreferenceGetter(
   () => sidebarManager.updateDefaultTools()
 );
 
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "dragToPinPromoDismissed",
-  PINNED_PROMO_PREF,
-  false
-);
-
-class SidebarManager extends EventTarget {
-  /**
-   * SidebarManager is a singleton that handles startup tasks like telemetry,
-   * adding listeners and updating sidebar-related preferences.
-   */
-  constructor() {
-    super();
-    this.checkForPinnedTabsComplete = false;
-  }
+/**
+ * SidebarManager is a singleton that handles startup tasks like telemetry,
+ * adding listeners and updating sidebar-related preferences.
+ */
+class SidebarManager {
   #initialized = false;
   // Preserves an "expand-on-hover" choice while in horizontal tabs so it can be
   // restored when switching back to vertical tabs.
@@ -115,9 +101,6 @@ class SidebarManager extends EventTarget {
       this.updateDefaultTools.bind(this)
     );
     this.updateDefaultTools();
-    lazy.SessionStore.promiseAllWindowsRestored.then(() => {
-      this.checkForPinnedTabs();
-    });
 
     // Move the visibility to the orientation's default if the current value
     // isn't valid for it (e.g. a value carried over from the other orientation).
@@ -171,22 +154,6 @@ class SidebarManager extends EventTarget {
     ["revamp", "verticalTabs", "visibility"].forEach(pref =>
       setPref(pref, lazy.NimbusFeatures[featureId].getVariable(pref))
     );
-  }
-
-  /**
-   * Ensure the drag-to-pin promo card is not displayed to existing users who already have pinned tabs.
-   */
-  checkForPinnedTabs() {
-    if (!lazy.dragToPinPromoDismissed) {
-      for (let win of lazy.BrowserWindowTracker.getOrderedWindows()) {
-        if (win.gBrowser.pinnedTabCount > 0) {
-          Services.prefs.setBoolPref(PINNED_PROMO_PREF, true);
-          break;
-        }
-      }
-    }
-    this.checkForPinnedTabsComplete = true;
-    this.dispatchEvent(new CustomEvent("checkForPinnedTabsComplete"));
   }
 
   /**

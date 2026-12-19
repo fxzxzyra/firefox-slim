@@ -295,9 +295,6 @@
 
   customElements.define("menuitem", MozMenuItem);
 
-  const isHiddenWindow =
-    document.documentURI == "chrome://browser/content/hiddenWindowMac.xhtml";
-
   class MozMenu extends MozMenuBaseMixin(
     MozElements.MozElementMixin(XULMenuElement)
   ) {
@@ -360,13 +357,6 @@
     }
 
     connectedCallback() {
-      // On OSX we will have a bunch of menus in the hidden window. They get converted
-      // into native menus based on the host attributes, so the inner DOM doesn't need
-      // to be created.
-      if (isHiddenWindow) {
-        return;
-      }
-
       if (this.delayConnectedCallback()) {
         return;
       }

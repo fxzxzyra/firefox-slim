@@ -62,7 +62,7 @@ browser.jar:
         content/browser/browser-webrtc.js                   (content/browser-webrtc.js)
         content/browser/global-scripts.js                   (content/global-scripts.js)
         content/browser/main-popupset.js                    (content/main-popupset.js)
-*       content/browser/pageinfo/pageInfo.xhtml             (content/pageinfo/pageInfo.xhtml)
+        content/browser/pageinfo/pageInfo.xhtml             (content/pageinfo/pageInfo.xhtml)
         content/browser/pageinfo/pageInfo.js                (content/pageinfo/pageInfo.js)
         content/browser/pageinfo/pageInfo.css               (content/pageinfo/pageInfo.css)
         content/browser/pageinfo/permissions.js             (content/pageinfo/permissions.js)

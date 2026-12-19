@@ -53,18 +53,7 @@ async function _doTest({ threshold, expected }) {
   }
 }
 
-async function doAllTests({ isContentanalysisEnabled }) {
-  const ca = Cc["@mozilla.org/contentanalysis;1"].getService(
-    Ci.nsIContentAnalysis
-  );
-  ca.testOnlySetCACmdLineArg(isContentanalysisEnabled);
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.contentanalysis.enabled", isContentanalysisEnabled]],
-  });
-  SimpleTest.registerCleanupFunction(() => {
-    ca.testOnlySetCACmdLineArg(false);
-  });
-
+async function doAllTests() {
   const TEST_CONTENT = "0123456789";
   const transferable = _createTransferable();
   transferable.addDataFlavor("text/plain");

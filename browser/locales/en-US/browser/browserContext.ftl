@@ -300,9 +300,6 @@ main-context-menu-image-email =
     .label = Email Image…
     .accesskey = g
 
-main-context-menu-image-set-image-as-background =
-    .label = Set Image as Desktop Background…
-    .accesskey = S
 
 main-context-menu-image-copy-text =
     .label = Copy Text From Image

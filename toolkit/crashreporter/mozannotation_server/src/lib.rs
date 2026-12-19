@@ -5,23 +5,18 @@
 pub mod errors;
 
 use crate::errors::*;
-#[cfg(any(target_os = "linux", target_os = "android"))]
-use std::mem::offset_of;
 use process_reader::error::ProcessReaderError;
 use process_reader::ProcessReader;
 
-#[cfg(any(target_os = "windows", target_os = "macos"))]
-use mozannotation_client::ANNOTATION_SECTION;
 use mozannotation_client::{
     Annotation, AnnotationMutex, ANNOTATION_CONTENTS_BYTEBUFFER, ANNOTATION_CONTENTS_CSTRING,
     ANNOTATION_CONTENTS_CSTRINGPOINTER, ANNOTATION_CONTENTS_EMPTY,
     ANNOTATION_CONTENTS_NSCSTRINGPOINTER, ANNOTATION_CONTENTS_OWNEDBYTEBUFFER,
 };
-#[cfg(any(target_os = "linux", target_os = "android"))]
 use mozannotation_client::{MozAnnotationNote, ANNOTATION_NOTE_NAME, ANNOTATION_TYPE};
 use std::cmp::min;
 use std::ffi::CString;
-use std::mem::{size_of, ManuallyDrop};
+use std::mem::{offset_of, size_of, ManuallyDrop};
 
 // No annotation comes close to this size. The lengths are read from the crashed
 // process, which may have been updating its annotations at the time, so a
@@ -81,40 +76,23 @@ pub fn retrieve_annotations(
 }
 
 fn find_annotations(reader: &ProcessReader) -> Result<usize, AnnotationsRetrievalError> {
-    #[cfg(any(target_os = "linux", target_os = "android"))]
-    {
-        let libxul_address = reader.find_module("libxul.so")?;
-        let note_address = reader.find_program_note(
-            libxul_address,
-            ANNOTATION_TYPE,
-            size_of::<MozAnnotationNote>(),
-            ANNOTATION_NOTE_NAME,
-        )?;
+    let libxul_address = reader.find_module("libxul.so")?;
+    let note_address = reader.find_program_note(
+        libxul_address,
+        ANNOTATION_TYPE,
+        size_of::<MozAnnotationNote>(),
+        ANNOTATION_NOTE_NAME,
+    )?;
 
-        let note = reader
-            .copy_object::<MozAnnotationNote>(note_address)
-            .map_err(ProcessReaderError::from)?;
-        let desc = note.desc;
-        let ehdr = (-note.ehdr) as usize;
-        let offset = desc + ehdr
-            - (offset_of!(MozAnnotationNote, ehdr) - offset_of!(MozAnnotationNote, desc));
+    let note = reader
+        .copy_object::<MozAnnotationNote>(note_address)
+        .map_err(ProcessReaderError::from)?;
+    let desc = note.desc;
+    let ehdr = (-note.ehdr) as usize;
+    let offset = desc + ehdr
+        - (offset_of!(MozAnnotationNote, ehdr) - offset_of!(MozAnnotationNote, desc));
 
-        usize::checked_add(libxul_address, offset).ok_or(AnnotationsRetrievalError::InvalidAddress)
-    }
-    #[cfg(target_os = "macos")]
-    {
-        let libxul_address = reader.find_module("XUL")?;
-        reader
-            .find_section(libxul_address, ANNOTATION_SECTION)
-            .map_err(AnnotationsRetrievalError::from)
-    }
-    #[cfg(target_os = "windows")]
-    {
-        let libxul_address = reader.find_module("xul.dll")?;
-        reader
-            .find_section(libxul_address, ANNOTATION_SECTION)
-            .map_err(AnnotationsRetrievalError::from)
-    }
+    usize::checked_add(libxul_address, offset).ok_or(AnnotationsRetrievalError::InvalidAddress)
 }
 
 // Read an annotation from the given address

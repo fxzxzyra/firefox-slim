@@ -906,9 +906,7 @@ void CanonicalBrowsingContext::MaybeReuseNavigationKeyFromActiveEntry(
 }
 
 using PrintPromise = CanonicalBrowsingContext::PrintPromise;
-// Clients must call StaticCloneForPrintingCreated or
-// NoStaticCloneForPrintingWillBeCreated before the underlying promise can
-// resolve.
+// Resolve after both the print request and the print job complete.
 class PrintListenerAdapter final : public nsIWebProgressListener {
  public:
   explicit PrintListenerAdapter(PrintPromise::Private* aPromise)
@@ -924,8 +922,8 @@ class PrintListenerAdapter final : public nsIWebProgressListener {
     if (aStateFlags & nsIWebProgressListener::STATE_STOP &&
         aStateFlags & nsIWebProgressListener::STATE_IS_DOCUMENT && mPromise) {
       mPrintJobFinished = true;
-      if (mHaveSetBrowsingContext) {
-        mPromise->Resolve(mClonedStaticBrowsingContext, __func__);
+      if (mPrintStarted) {
+        mPromise->Resolve(true, __func__);
         mPromise = nullptr;
       }
     }
@@ -964,27 +962,27 @@ class PrintListenerAdapter final : public nsIWebProgressListener {
     return NS_OK;
   }
 
-  void StaticCloneForPrintingCreated(
-      MaybeDiscardedBrowsingContext&& aClonedStaticBrowsingContext) {
+  void PrintStarted(nsresult aResult) {
     MOZ_ASSERT(NS_IsMainThread());
-    mClonedStaticBrowsingContext = std::move(aClonedStaticBrowsingContext);
-    mHaveSetBrowsingContext = true;
+    if (NS_FAILED(aResult)) {
+      if (mPromise) {
+        mPromise->Reject(aResult, __func__);
+        mPromise = nullptr;
+      }
+      return;
+    }
+    mPrintStarted = true;
     if (mPrintJobFinished && mPromise) {
-      mPromise->Resolve(mClonedStaticBrowsingContext, __func__);
+      mPromise->Resolve(true, __func__);
       mPromise = nullptr;
     }
-  }
-
-  void NoStaticCloneForPrintingWillBeCreated() {
-    StaticCloneForPrintingCreated(nullptr);
   }
 
  private:
   ~PrintListenerAdapter() = default;
 
   RefPtr<PrintPromise::Private> mPromise;
-  MaybeDiscardedBrowsingContext mClonedStaticBrowsingContext = nullptr;
-  bool mHaveSetBrowsingContext = false;
+  bool mPrintStarted = false;
   bool mPrintJobFinished = false;
 };
 
@@ -1000,7 +998,7 @@ already_AddRefed<Promise> CanonicalBrowsingContext::PrintJS(
   Print(aPrintSettings)
       ->Then(
           GetCurrentSerialEventTarget(), __func__,
-          [promise](MaybeDiscardedBrowsingContext) {
+          [promise](bool) {
             promise->MaybeResolveWithUndefined();
           },
           [promise](nsresult aResult) { promise->MaybeReject(aResult); });
@@ -1009,21 +1007,6 @@ already_AddRefed<Promise> CanonicalBrowsingContext::PrintJS(
 
 RefPtr<PrintPromise> CanonicalBrowsingContext::Print(
     nsIPrintSettings* aPrintSettings) {
-  return PrintWithNoContentAnalysis(aPrintSettings, false, nullptr);
-}
-
-void CanonicalBrowsingContext::ReleaseClonedPrint(
-    const MaybeDiscardedBrowsingContext& aClonedStaticBrowsingContext) {
-  auto* browserParent = GetBrowserParent();
-  if (NS_WARN_IF(!browserParent)) {
-    return;
-  }
-  (void)browserParent->SendDestroyPrintClone(aClonedStaticBrowsingContext);
-}
-
-RefPtr<PrintPromise> CanonicalBrowsingContext::PrintWithNoContentAnalysis(
-    nsIPrintSettings* aPrintSettings, bool aForceStaticDocument,
-    const MaybeDiscardedBrowsingContext& aCachedStaticDocument) {
   auto promise = MakeRefPtr<PrintPromise::Private>(__func__);
   auto listener = MakeRefPtr<PrintListenerAdapter>(promise);
   if (IsInProcess()) {
@@ -1035,17 +1018,13 @@ RefPtr<PrintPromise> CanonicalBrowsingContext::PrintWithNoContentAnalysis(
     }
 
     ErrorResult rv;
-    listener->NoStaticCloneForPrintingWillBeCreated();
     outerWindow->Print(aPrintSettings,
                        /* aRemotePrintJob = */ nullptr, listener,
                        /* aDocShellToCloneInto = */ nullptr,
                        nsGlobalWindowOuter::IsPreview::No,
                        nsGlobalWindowOuter::IsForWindowDotPrint::No,
-                       /* aPrintPreviewCallback = */ nullptr,
-                       /* aCachedBrowsingContext = */ nullptr, rv);
-    if (rv.Failed()) {
-      promise->Reject(rv.StealNSResult(), __func__);
-    }
+                       /* aPrintPreviewCallback = */ nullptr, rv);
+    listener->PrintStarted(rv.StealNSResult());
     return promise;
   }
 
@@ -1090,30 +1069,15 @@ RefPtr<PrintPromise> CanonicalBrowsingContext::PrintWithNoContentAnalysis(
 
   remotePrintJob->RegisterListener(listener);
 
-  if (!aCachedStaticDocument.IsNullOrDiscarded()) {
-    // There is no cloned static browsing context that
-    // SendPrintClonedPage() will return, so indicate this
-    // so listener can resolve its promise.
-    listener->NoStaticCloneForPrintingWillBeCreated();
-    if (NS_WARN_IF(!browserParent->SendPrintClonedPage(
-            this, printData, aCachedStaticDocument))) {
-      promise->Reject(NS_ERROR_FAILURE, __func__);
-    }
-  } else {
-    RefPtr<PBrowserParent::PrintPromise> printPromise =
-        browserParent->SendPrint(this, printData, aForceStaticDocument);
-    printPromise->Then(
-        GetMainThreadSerialEventTarget(), __func__,
-        [listener](MaybeDiscardedBrowsingContext cachedStaticDocument) {
-          // promise will get resolved by the listener
-          listener->StaticCloneForPrintingCreated(
-              std::move(cachedStaticDocument));
-        },
-        [promise](ResponseRejectReason /*reason*/) {
-          NS_WARNING("SendPrint() failed");
-          promise->Reject(NS_ERROR_FAILURE, __func__);
-        });
-  }
+  RefPtr<PBrowserParent::PrintPromise> printPromise =
+      browserParent->SendPrint(this, printData);
+  printPromise->Then(
+      GetMainThreadSerialEventTarget(), __func__,
+      [listener](nsresult aResult) { listener->PrintStarted(aResult); },
+      [listener](ResponseRejectReason /*reason*/) {
+        NS_WARNING("SendPrint() failed");
+        listener->PrintStarted(NS_ERROR_FAILURE);
+      });
   return promise.forget();
 }
 

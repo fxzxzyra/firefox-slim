@@ -797,12 +797,6 @@ interface GleanImpl {
     writeOutcome: Record<"failed"|"session_written_backup_failed"|"success", GleanCounter>;
   }
 
-  collectionShare: {
-    ctaClicked: GleanEventWithExtras<{ button?: string, signed_in?: string|boolean }>;
-    dialogOpen: GleanEventWithExtras<{ share_type?: string, signed_in?: string|boolean }>;
-    error: GleanEventWithExtras<{ error_type?: string, status_code?: string|number }>;
-  }
-
   shareButton: {
     impression: GleanEventWithExtras<{ action?: string, is_shareable?: string|boolean }>;
   }

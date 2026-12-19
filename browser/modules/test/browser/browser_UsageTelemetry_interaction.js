@@ -961,10 +961,10 @@ add_task(async function mainMenu() {
 });
 
 add_task(async function preferences() {
-  let finalPaneEvent = Services.prefs.getBoolPref("identity.fxaccounts.enabled")
-    ? "sync-pane-loaded"
-    : "privacy-pane-loaded";
-  let finalPrefPaneLoaded = TestUtils.topicObserved(finalPaneEvent, () => true);
+  let finalPrefPaneLoaded = TestUtils.topicObserved(
+    "privacy-pane-loaded",
+    () => true
+  );
 
   await BrowserTestUtils.withNewTab("about:preferences#home", async () => {
     await finalPrefPaneLoaded;

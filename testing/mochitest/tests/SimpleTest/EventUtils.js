@@ -4462,8 +4462,7 @@ async function _synthesizeMockDndFromChild(aParams) {
  *                "dragend" event won't be fired.
  * @param {boolean} aParams.expectDragLeave
  *                Set to true if the drop event will be converted to a
- *                dragleave before it is sent (e.g. it was rejected by a
- *                content analysis check).
+ *                dragleave before it is sent.
  * @param {boolean} aParams.expectNoDragEvents
  *                Set to true if no mouse or drag events should be received
  *                on the source or target.

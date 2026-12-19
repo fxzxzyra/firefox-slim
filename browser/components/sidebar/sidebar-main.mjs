@@ -16,7 +16,6 @@ import { MozLitElement } from "chrome://global/content/lit-utils.mjs";
 import "chrome://browser/content/sidebar/sidebar-opentabs-preview.mjs";
 
 // eslint-disable-next-line import-x/no-unassigned-import
-import "chrome://browser/content/sidebar/sidebar-pins-promo.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -155,9 +154,6 @@ export default class SidebarMain extends MozLitElement {
     this._tabsOverflowObserver?.disconnect();
     this._toolsIntersectionObserver?.disconnect();
     this._toolsResizeObserver?.disconnect();
-    this.ownerDocument
-      .getElementById("drag-to-pin-promo-card")
-      ?.disconnectedCallback();
   }
 
   get isToolsDragging() {

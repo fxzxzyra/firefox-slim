@@ -175,9 +175,6 @@ private-browsing-description2 =
 aboutaddons-sidebar =
     .heading = Add-ons
 
-addon-category-discover = Recommendations
-addon-category-discover-title =
-    .title = Recommendations
 addon-category-extension = Extensions
 addon-category-extension-title =
     .title = Extensions
@@ -318,26 +315,6 @@ shortcuts-card-collapse-button = Show Less
 header-back-button =
     .title = Go back
 
-## Recommended add-ons page
-
-# Explanatory introduction to the list of recommended add-ons. The action word
-# ("recommends") in the final sentence is a link to external documentation.
-# We hard code "Firefox" because we do not want to imply that a Firefox fork is
-# making this recommendation.
-discopane-intro3 =
-    Extensions and themes let you customize { -brand-product-name }. They can boost privacy,
-    enhance productivity, improve media, change the way { -brand-product-name } looks, and
-    so much more. These small software programs are often developed by a third party. Here’s
-    a selection Firefox <a data-l10n-name="learn-more-trigger">recommends</a> for
-    exceptional security, performance, and functionality.
-
-# Notice to make user aware that the recommendations are personalized.
-discopane-notice-recommendations2 =
-    .message =
-        Some of these recommendations are personalized. They are based on other
-        extensions you’ve installed, profile preferences, and usage statistics.
-discopane-notice-learn-more = Learn more
-
 # Notice to make user aware that themes are not applied in forced colors mode.
 # This notice is only visible on Windows.
 forced-colors-theme-notice =
@@ -345,22 +322,9 @@ forced-colors-theme-notice =
 
 privacy-policy = Privacy Policy
 
-# Refers to the author of an add-on, shown below the name of the add-on.
-# Variables:
-#   $author (string) - The name of the add-on developer.
-created-by-author = by <a data-l10n-name="author">{ $author }</a>
-# Shows the number of daily users of the add-on.
-# Variables:
-#   $dailyUsers (number) - The number of daily users.
-user-count = Users: { $dailyUsers }
-install-extension-button = Add to { -brand-product-name }
-install-theme-button = Install Theme
 # The label of the button that appears after installing an add-on. Upon click,
 # the detailed add-on view is opened, from where the add-on can be managed.
 manage-addon-button = Manage
-find-more-addons = Find more add-ons
-find-more-themes = Find more themes
-
 # This is a label for the button to open the "more options" menu, it is only
 # used for screen readers.
 addon-options-button =
@@ -520,18 +484,9 @@ addon-permissions-learnmore = Learn more about permissions
 # the user.
 addon-permissions-managed-by-policy = Some permissions are managed by your organization.
 
-recommended-extensions-heading = Recommended Extensions
-
-recommended-themes-card-heading =
-  .heading = Recommended Themes
-
 # Variables:
 #   $hostname (string) - Host where the permissions are granted
 addon-sitepermissions-required = Grants the following capabilities to <span data-l10n-name="hostname">{ $hostname }</span>:
-
-# A recommendation for the Firefox Color theme shown at the bottom of the theme
-# list view. The "Firefox Color" name itself should not be translated.
-recommended-theme-1 = Feeling creative? <a data-l10n-name="link">Build your own theme with Firefox Color.</a>
 
 ## Page headings
 
@@ -542,7 +497,6 @@ dictionary-heading = Manage Your Dictionaries
 locale-heading = Manage Your Languages
 updates-heading = Manage Your Updates
 sitepermission-heading = Manage Your Site Permissions
-discover-heading = Personalize Your { -brand-short-name }
 shortcuts-heading = Manage Extension Shortcuts
 
 default-heading-search-label = Find more add-ons
@@ -610,38 +564,6 @@ addon-data-collection-learnmore = Learn more about data collection
 
 # Name of the Permissions tab in `about:addons` when the data collection feature is enabled.
 permissions-data-addon-button = Permissions and data
-
-## Promo footer shown in the about:addons recommendations view when
-## Project Nova styles are enabled.
-## The heading refers to the user choosing a Firefox theme or extension to
-## install. In the message, "tools" refers to Firefox extensions and
-## "styles" refers to Firefox themes.
-
-find-more-addons-promo =
-  .heading = Shape { -brand-product-name } your way
-  .message = Add tools and styles to fit your needs and taste.
-
-find-more-addons-promo-open-amo-button = Explore extensions and themes
-
-## Promo footer shown in the about:addons extensions list view when
-## Project Nova styles are enabled.
-## In the message, "tools" refers to Firefox extensions.
-
-find-more-extensions-promo =
-  .heading = Find your next favorite extension
-  .message = Customize { -brand-product-name } with tools for focus, privacy, shopping, and more.
-
-find-more-extensions-promo-open-amo-button = Explore extensions
-
-## Promo footer shown in the about:addons themes list view when
-## Project Nova styles are enabled.
-## "Find more fresh looks" refers to the user looking for more Firefox themes.
-
-find-more-themes-promo =
-  .heading = Find more fresh looks
-  .message = Choose a style that makes { -brand-product-name } feel like yours.
-
-find-more-themes-promo-open-amo-button = Explore themes
 
 ## Promo shown in about:addons extensions list view when no extension is yet installed
 ## and Project Nova is enabled.

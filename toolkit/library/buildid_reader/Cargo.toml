@@ -4,8 +4,7 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-goblin = "^0.8.1"
-libc = "0.2"
+goblin = { version = "^0.8.1", default-features = false, features = ["std", "elf32", "elf64", "endian_fd"] }
 scroll = "0.12"
 log = "0.4"
 thiserror = "2"

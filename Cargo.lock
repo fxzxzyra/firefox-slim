@@ -580,7 +580,6 @@ name = "buildid_reader"
 version = "0.1.0"
 dependencies = [
  "goblin 0.8.999",
- "libc",
  "log",
  "scroll",
  "thiserror 2.0.12",
@@ -1085,7 +1084,6 @@ source = "git+https://github.com/rust-minidump/minidump-writer.git?rev=3ab1604f9
 dependencies = [
  "cfg-if",
  "libc",
- "mach2 0.6.0",
 ]
 
 [[package]]
@@ -4342,7 +4340,6 @@ dependencies = [
  "minidump",
  "minidump-unwind",
  "serde_json",
- "windows-sys",
 ]
 
 [[package]]
@@ -4392,7 +4389,6 @@ dependencies = [
  "goblin 0.9.2",
  "libc",
  "log",
- "mach2 0.6.0",
  "memmap2",
  "minidump-common",
  "plain",
@@ -5815,7 +5811,6 @@ version = "0.1.0"
 dependencies = [
  "goblin 0.9.2",
  "libc",
- "log",
  "scroll",
  "thiserror 2.0.12",
 ]

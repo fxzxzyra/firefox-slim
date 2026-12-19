@@ -83,7 +83,6 @@ class nsBaseClipboard : public nsIClipboard {
   void GetDataSnapshotInternal(
       const nsTArray<nsCString>& aFlavorList,
       nsIClipboard::ClipboardType aClipboardType,
-      mozilla::dom::WindowContext* aRequestingWindowContext,
       nsIPrincipal* aRequestingPrincipal,
       nsIClipboardGetDataSnapshotCallback* aCallback);
 
@@ -201,8 +200,7 @@ class nsBaseClipboard : public nsIClipboard {
     ClipboardDataSnapshot(
         nsIClipboard::ClipboardType aClipboardType, int32_t aSequenceNumber,
         nsTArray<nsCString>&& aFlavors, bool aFromCache,
-        nsBaseClipboard* aClipboard,
-        mozilla::dom::WindowContext* aRequestingWindowContext);
+        nsBaseClipboard* aClipboard);
 
     NS_DECL_ISUPPORTS
     NS_DECL_NSICLIPBOARDDATASNAPSHOT
@@ -229,8 +227,6 @@ class nsBaseClipboard : public nsIClipboard {
     const bool mFromCache;
     // This is also used to indicate whether this request is still valid.
     RefPtr<nsBaseClipboard> mClipboard;
-    // The requesting window, which is used for Content Analysis purposes.
-    RefPtr<mozilla::dom::WindowContext> mRequestingWindowContext;
   };
 
   class ClipboardCache final {
@@ -272,7 +268,6 @@ class nsBaseClipboard : public nsIClipboard {
       const nsTArray<nsCString>& aFlavorList,
       nsIClipboard::ClipboardType aWhichClipboard,
       nsIClipboardGetDataSnapshotCallback* aCallback, int32_t aRetryCount,
-      mozilla::dom::WindowContext* aRequestingWindowContext,
       nsIPrincipal* aRequestingPrincipal);
 
   // Return clipboard cache if the cached data is valid, otherwise clear the
@@ -299,7 +294,6 @@ class nsBaseClipboard : public nsIClipboard {
   already_AddRefed<nsIClipboardDataSnapshot>
   MaybeCreateGetRequestFromClipboardCache(
       const nsTArray<nsCString>& aFlavorList, ClipboardType aClipboardType,
-      mozilla::dom::WindowContext* aRequestingWindowContext,
       nsIPrincipal* aRequestingPrincipal);
 
   // Clean up data in transferable for posting to clipboard or dragging.  This
@@ -317,8 +311,6 @@ class nsBaseClipboard : public nsIClipboard {
                  nsIClipboard::kClipboardTypeCount>
       mCaches;
 
-  // Copies awaiting a content analysis verdict. Only the
-  // global clipboard is ever analyzed.
   const mozilla::dom::ClipboardCapabilities mClipboardCaps;
   bool mIgnoreEmptyNotification = false;
 

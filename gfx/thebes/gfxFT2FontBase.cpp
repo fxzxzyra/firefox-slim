@@ -4,8 +4,6 @@
 
 #include "gfxFT2FontBase.h"
 
-#include <dlfcn.h>
-
 #include <algorithm>
 #include <limits>
 
@@ -827,20 +825,6 @@ void gfxFT2FontBase::SetupVarCoords(
   }
 
   if (!coords.IsEmpty()) {
-#if MOZ_TREE_FREETYPE
     FT_Set_Var_Design_Coordinates(aFTFace, coords.Length(), coords.Elements());
-#else
-    typedef FT_Error (*SetCoordsFunc)(FT_Face, FT_UInt, FT_Fixed*);
-    static SetCoordsFunc setCoords;
-    static bool firstTime = true;
-    if (firstTime) {
-      firstTime = false;
-      setCoords =
-          (SetCoordsFunc)dlsym(RTLD_DEFAULT, "FT_Set_Var_Design_Coordinates");
-    }
-    if (setCoords) {
-      (*setCoords)(aFTFace, coords.Length(), coords.Elements());
-    }
-#endif
   }
 }

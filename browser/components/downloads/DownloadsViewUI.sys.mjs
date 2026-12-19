@@ -44,13 +44,6 @@ XPCOMUtils.defineLazyServiceGetter(
 
 XPCOMUtils.defineLazyPreferenceGetter(
   lazy,
-  "contentAnalysisAgentName",
-  "browser.contentanalysis.agent_name",
-  "A DLP agent"
-);
-
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
   "safeBrowsingAllowOverride",
   "browser.safebrowsing.allowOverride",
   true
@@ -842,10 +835,7 @@ DownloadsViewUI.DownloadElementShell = class {
             formatValue("downloads-state-blocked-parental-controls")
           );
           this.hideButton();
-        } else if (
-          this.download.error.becauseBlockedByReputationCheck ||
-          this.download.error.becauseBlockedByContentAnalysis
-        ) {
+        } else if (this.download.error.becauseBlockedByReputationCheck) {
           verdict = this.download.error.reputationCheckVerdict;
           let hover = "";
           if (!this.download.hasBlockedData) {
@@ -947,30 +937,6 @@ DownloadsViewUI.DownloadElementShell = class {
     }
   }
 
-  getContentAnalysisErrorTitle(cancelError) {
-    let args = { agent: lazy.contentAnalysisAgentName };
-    switch (cancelError) {
-      case Ci.nsIContentAnalysisResponse.eNoAgent:
-        return formatValue("downloads-content-analysis-no-agent-error", args);
-      case Ci.nsIContentAnalysisResponse.eInvalidAgentSignature:
-        return formatValue(
-          "downloads-content-analysis-invalid-agent-signature-error",
-          args
-        );
-      case Ci.nsIContentAnalysisResponse.eTimeout:
-        return formatValue("downloads-content-analysis-timeout-error", args);
-      case Ci.nsIContentAnalysisResponse.eErrorOther:
-        return formatValue(
-          "downloads-content-analysis-unspecified-error",
-          args
-        );
-      default:
-        // This also handles the case when cancelError is undefined
-        // because the request wasn't cancelled at all.
-        return formatValue("downloads-blocked-by-content-analysis");
-    }
-  }
-
   /**
    * Returns [title, [details1, details2]] for blocked downloads.
    * The title or details could be raw strings or l10n objects.
@@ -978,8 +944,7 @@ DownloadsViewUI.DownloadElementShell = class {
   get rawBlockedTitleAndDetails() {
     if (
       !this.download.error ||
-      (!this.download.error.becauseBlockedByReputationCheck &&
-        !this.download.error.becauseBlockedByContentAnalysis)
+      !this.download.error.becauseBlockedByReputationCheck
     ) {
       return [null, null];
     }
@@ -1001,51 +966,19 @@ DownloadsViewUI.DownloadElementShell = class {
           ],
         ];
       case lazy.Downloads.Error.BLOCK_VERDICT_POTENTIALLY_UNWANTED:
-        if (this.download.error.becauseBlockedByReputationCheck) {
-          return [
-            formatValue("downloads-blocked-potentially-unwanted"),
-            [
-              formatValue("downloads-unblock-type-potentially-unwanted"),
-              formatValue("downloads-unblock-tip"),
-            ],
-          ];
-        }
-        if (!this.download.error.becauseBlockedByContentAnalysis) {
-          // We expect one of becauseBlockedByReputationCheck or
-          // becauseBlockedByContentAnalysis to be true; if not,
-          // fall through to the error case.
-          break;
-        }
         return [
-          formatValue("downloads-warned-by-content-analysis"),
+          formatValue("downloads-blocked-potentially-unwanted"),
           [
-            formatValue("downloads-unblock-type-content-analysis-warn"),
-            formatValue("downloads-unblock-content-analysis-warn-tip"),
+            formatValue("downloads-unblock-type-potentially-unwanted"),
+            formatValue("downloads-unblock-tip"),
           ],
         ];
       case lazy.Downloads.Error.BLOCK_VERDICT_MALWARE:
-        if (this.download.error.becauseBlockedByReputationCheck) {
-          return [
-            formatValue("downloads-blocked-malware"),
-            [
-              formatValue("downloads-unblock-type-malware"),
-              formatValue("downloads-unblock-tip"),
-            ],
-          ];
-        }
-        if (!this.download.error.becauseBlockedByContentAnalysis) {
-          // We expect one of becauseBlockedByReputationCheck or
-          // becauseBlockedByContentAnalysis to be true; if not,
-          // fall through to the error case.
-          break;
-        }
         return [
-          this.getContentAnalysisErrorTitle(
-            this.download.error.contentAnalysisCancelError
-          ),
+          formatValue("downloads-blocked-malware"),
           [
-            formatValue("downloads-unblock-content-analysis-blocked"),
-            formatValue("downloads-unblock-content-analysis-override"),
+            formatValue("downloads-unblock-type-malware"),
+            formatValue("downloads-unblock-tip"),
           ],
         ];
       case lazy.Downloads.Error.BLOCK_VERDICT_DOWNLOAD_SPAM: {
@@ -1096,8 +1029,6 @@ DownloadsViewUI.DownloadElementShell = class {
   confirmUnblock(window, dialogType) {
     lazy.DownloadsCommon.confirmUnblockDownload({
       verdict: this.download.error.reputationCheckVerdict,
-      becauseBlockedByReputationCheck:
-        this.download.error.becauseBlockedByReputationCheck,
       window,
       dialogType,
     })
@@ -1145,7 +1076,6 @@ DownloadsViewUI.DownloadElementShell = class {
       case lazy.DownloadsCommon.DOWNLOAD_FINISHED:
         return "downloadsCmd_open";
       case lazy.DownloadsCommon.DOWNLOAD_BLOCKED_PARENTAL:
-      case lazy.DownloadsCommon.DOWNLOAD_BLOCKED_CONTENT_ANALYSIS:
         return "downloadsCmd_openReferrer";
       case lazy.DownloadsCommon.DOWNLOAD_DIRTY:
         return "downloadsCmd_showBlockedInfo";

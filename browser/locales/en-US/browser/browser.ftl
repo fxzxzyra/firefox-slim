@@ -1419,16 +1419,6 @@ private-browsing-info-panel-title = You’re in a Private Window
 # is embedded in the sentence.
 private-browsing-info-panel-description = This helps keep your browsing hidden from others on this device, but doesn’t make you invisible online. <a data-l10n-name="learn-more">Who might be able to see my activity?</a>
 
-# Tooltip for the indicator shown in the window titlebar when content analysis is active.
-# Variables:
-#   $agentName (String): The name of the DLP agent that is connected
-content-analysis-indicator-tooltip =
-    .tooltiptext = Data Loss Prevention (DLP) by { $agentName }. Click for more info.
-content-analysis-panel-title2 = Data loss prevention
-# Variables:
-#   $agentName (String): The name of the DLP agent that is connected
-content-analysis-panel-text-styled2 = Your organization uses <b>{ $agentName }</b> to control how sensitive data may be shared. <a data-l10n-name="info">Learn more</a>
-
 ## Unified extensions (toolbar) button
 
 unified-extensions-button =

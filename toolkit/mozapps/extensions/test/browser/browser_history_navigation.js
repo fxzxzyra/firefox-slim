@@ -18,8 +18,6 @@ const { AddonTestUtils } = ChromeUtils.importESModule(
 
 AddonTestUtils.initMochitest(this);
 
-const DISCOAPI_URL = `http://example.com/${RELATIVE_DIR}/discovery/api_response_empty.json`;
-
 SpecialPowers.pushPrefEnv({
   set: [["browser.navigation.requireUserInteraction", false]],
 });
@@ -94,15 +92,6 @@ function is_in_detail(aManager, view, canGoBack, canGoForward) {
     aManager.document.querySelectorAll("addon-card").length,
     1,
     "Got a detail-view in about:addons"
-  );
-
-  check_state(canGoBack, canGoForward);
-}
-
-function is_in_discovery(aManager, canGoBack, canGoForward) {
-  ok(
-    aManager.document.querySelector("discovery-pane"),
-    "Got a discovery panel in the HTML about:addons browser"
   );
 
   check_state(canGoBack, canGoForward);
@@ -535,63 +524,6 @@ add_task(async function test_open_last_view() {
   aManager = await open_manager(null);
   info("Part 2");
   is_in_list(aManager, "addons://list/plugin", false, false);
-
-  await close_manager(aManager);
-});
-
-// Tests that navigating the discovery page works when that was the first view
-add_task(async function test_discopane_first_history_entry() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["extensions.getAddons.discovery.api_url", DISCOAPI_URL]],
-  });
-
-  let aManager = await open_manager("addons://discover/");
-  info("1");
-  is_in_discovery(aManager, false, false);
-
-  const pluginBtn = AboutAddonsTestUtils.getCategoryButton(aManager, "plugin");
-  EventUtils.synthesizeMouseAtCenter(pluginBtn, {}, aManager);
-
-  aManager = await wait_for_view_load(aManager);
-  is_in_list(aManager, "addons://list/plugin", true, false);
-
-  go_back();
-  aManager = await wait_for_view_load(aManager);
-
-  is_in_discovery(aManager, false, true);
-
-  await close_manager(aManager);
-});
-
-// Tests that navigating the discovery page works when that was the second view
-add_task(async function test_discopane_second_history_entry() {
-  let aManager = await open_manager("addons://list/plugin");
-  is_in_list(aManager, "addons://list/plugin", false, false);
-
-  const discoverBtn = AboutAddonsTestUtils.getCategoryButton(
-    aManager,
-    "discover"
-  );
-  EventUtils.synthesizeMouseAtCenter(discoverBtn, {}, aManager);
-
-  aManager = await wait_for_view_load(aManager);
-  is_in_discovery(aManager, true, false);
-
-  const pluginBtn = AboutAddonsTestUtils.getCategoryButton(aManager, "plugin");
-  EventUtils.synthesizeMouseAtCenter(pluginBtn, {}, aManager);
-
-  aManager = await wait_for_view_load(aManager);
-  is_in_list(aManager, "addons://list/plugin", true, false);
-
-  go_back();
-
-  aManager = await wait_for_view_load(aManager);
-  is_in_discovery(aManager, true, true);
-
-  go_back();
-
-  aManager = await wait_for_view_load(aManager);
-  is_in_list(aManager, "addons://list/plugin", false, true);
 
   await close_manager(aManager);
 });

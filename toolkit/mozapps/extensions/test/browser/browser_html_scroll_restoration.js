@@ -6,41 +6,10 @@ const { AddonTestUtils } = ChromeUtils.importESModule(
 );
 
 AddonTestUtils.initMochitest(this);
-const server = AddonTestUtils.createHttpServer();
-const TEST_API_URL = `http://localhost:${server.identity.primaryPort}/discoapi`;
-
 const EXT_ID_EXTENSION = "extension@example.com";
 const EXT_ID_THEME = "theme@example.com";
 
-let requestCount = 0;
-server.registerPathHandler("/discoapi", (request, response) => {
-  // This test is expected to load the results only once, and then cache the
-  // results.
-  is(++requestCount, 1, "Expect only one discoapi request");
-
-  let results = {
-    results: [
-      {
-        addon: {
-          authors: [{ name: "Some author" }],
-          current_version: {
-            files: [{ platform: "all", url: "data:," }],
-          },
-          url: "data:,",
-          guid: "recommendation@example.com",
-          type: "extension",
-        },
-      },
-    ],
-  };
-  response.write(JSON.stringify(results));
-});
-
-add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [["extensions.getAddons.discovery.api_url", TEST_API_URL]],
-  });
-
+add_setup(function () {
   let mockProvider = new MockProvider();
   mockProvider.createAddons([
     {
@@ -135,26 +104,14 @@ function checkScrollOffset(win, expected, msg = "") {
 }
 
 add_task(async function test_scroll_restoration() {
-  let win = await loadInitialView("discover");
-
-  // Wait until the recommendations have been loaded. These are cached after
-  // the first load, so we only need to wait once, at the start of the test.
-  await win.document.querySelector("recommended-addon-list").cardsReady;
+  let win = await loadInitialView("extension");
 
   // Force scrollbar to appear, by adding enough space around the content.
   win.document.body.style.paddingBlock = "100vh";
   win.document.body.style.paddingInline = "100vw";
   win.document.body.style.width = "300vw";
 
-  checkScrollOffset(win, { top: 0, left: 0 }, "initial page load");
-
-  scrollTopLeftIntoView(win.document.querySelector("recommended-addon-card"));
-  let discoOffsets = getScrollOffset(win);
-  assertNonZeroScrollOffsets(discoOffsets);
-
-  // Switch from disco pane to extension list
-
-  await switchToView(win, "list", "extension");
+  await waitForStableLayout(win);
   checkScrollOffset(win, { top: 0, left: 0 }, "initial extension list");
 
   scrollTopLeftIntoView(getAddonCard(win, EXT_ID_EXTENSION));
@@ -181,13 +138,8 @@ add_task(async function test_scroll_restoration() {
   await historyGo(win, -1, "addons://list/extension");
   checkScrollOffset(win, extListOffsets, "back to extension list");
 
-  // Now scroll to the bottom-right corner, so we can check whether the scroll
-  // offset is correctly restored when the extension view is loaded, even when
-  // the recommendations are loaded after the initial render.
-  ok(
-    win.document.querySelector("recommended-addon-card"),
-    "Recommendations have already been loaded"
-  );
+  // Scroll to the bottom-right to check this position is restored after
+  // leaving the list.
   win.document.body.scrollIntoView({ block: "end", inline: "end" });
   extListOffsets = getScrollOffset(win);
   assertNonZeroScrollOffsets(extListOffsets);
@@ -205,10 +157,6 @@ add_task(async function test_scroll_restoration() {
 
   await historyGo(win, -1, "addons://list/extension");
   checkScrollOffset(win, extListOffsets, "bottom-right of extension list");
-  ok(
-    win.document.querySelector("recommended-addon-card"),
-    "Recommendations should have been loaded again"
-  );
 
   // Switch back from extension list to the details view.
 
@@ -217,12 +165,7 @@ add_task(async function test_scroll_restoration() {
   // time of leaving the details view, the non-default tab was selected.
   checkScrollOffset(win, { top: 0, left: 0 }, "details view, non-default tab");
 
-  // Switch back from the details view to the disco pane.
-
-  await historyGo(win, -2, "addons://discover/");
-  checkScrollOffset(win, discoOffsets, "after switching back to disco pane");
-
-  // Switch from disco pane to theme list.
+  // Switch from the details view to the theme list.
 
   // Verifies that the extension list and theme lists are independent.
   await switchToView(win, "list", "theme");

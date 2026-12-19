@@ -916,14 +916,6 @@ export var Policies = {
     },
   },
 
-  DisableSetDesktopBackground: {
-    onBeforeUIStartup(manager, param) {
-      if (param) {
-        manager.disallowFeature("setDesktopBackground");
-      }
-    },
-  },
-
   DisableSystemAddonUpdate: {
     onBeforeAddons(manager, param) {
       if (param) {
@@ -1956,7 +1948,7 @@ export var Policies = {
         "general.smoothScroll",
         "geo.",
         "gfx.",
-        "identity.fxaccounts.toolbar.",
+
         "intl.",
         "keyword.enabled",
         "layers.",

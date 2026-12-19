@@ -933,7 +933,7 @@ SettingGroupManager.registerGroups({
       },
     ],
   },
-  ...{},
+
   spellCheck: {
     l10nId: "settings-spellcheck-header",
     iconSrc: "chrome://global/skin/icons/check.svg",

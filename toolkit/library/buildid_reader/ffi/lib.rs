@@ -34,11 +34,9 @@ pub extern "C" fn read_toolkit_buildid_from_file(
                 Error::StringFromBytesNulError { .. } | Error::StringFromBytesUtf8Error { .. } => {
                     NS_ERROR_ILLEGAL_VALUE
                 }
-                Error::Goblin { .. } | Error::NotFatArchive => NS_ERROR_ILLEGAL_VALUE,
+                Error::Goblin { .. } => NS_ERROR_ILLEGAL_VALUE,
                 Error::CopyBytes { .. } => NS_ERROR_OUT_OF_MEMORY,
-                Error::NoteNotAvailable | Error::ArchNotAvailable => NS_ERROR_NOT_AVAILABLE,
-                Error::InvalidNoteName => NS_ERROR_INVALID_ARG,
-                Error::NotEnoughData { .. } => NS_ERROR_FAILURE,
+                Error::NoteNotAvailable => NS_ERROR_NOT_AVAILABLE,
             }
         }
     }

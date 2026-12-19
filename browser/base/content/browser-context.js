@@ -156,9 +156,7 @@ document.addEventListener(
         case "context-viewimagedesc":
           gContextMenu.viewImageDesc(event);
           break;
-        case "context-setDesktopBackground":
-          gContextMenu.setDesktopBackground();
-          break;
+
         case "context-bookmarkpage":
           gContextMenu.bookmarkThisPage();
           break;
@@ -260,7 +258,6 @@ document.addEventListener(
           gContextMenu.removeAllTextFragments();
           break;
       }
-
     });
     contextMenuPopup.addEventListener("popupshowing", event => {
       switch (event.target.id) {

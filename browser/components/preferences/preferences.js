@@ -55,11 +55,6 @@ var { PrivateBrowsingUtils } = ChromeUtils.importESModule(
 var TAB_SESSION_ID = crypto.randomUUID();
 
 XPCOMUtils.defineLazyServiceGetters(this, {
-  gApplicationUpdateService: [
-    "@mozilla.org/updates/update-service;1",
-    Ci.nsIApplicationUpdateService,
-  ],
-
   listManager: [
     "@mozilla.org/url-classifier/listmanager;1",
     Ci.nsIUrlListManager,
@@ -286,7 +281,7 @@ const CONFIG_PANES = {
     groupIds: [
       "httpsOnly",
       "networkProxy",
-      ...[],
+
       "browsingProtection",
       "certificates",
     ],
@@ -331,7 +326,7 @@ const CONFIG_PANES = {
   languages: {
     l10nId: "preferences-languages-header3",
     iconSrc: "chrome://browser/skin/translations.svg",
-    groupIds: ["browserLanguage", "websiteLanguage", ...[], "spellCheck"],
+    groupIds: ["browserLanguage", "websiteLanguage", "spellCheck"],
     module: "chrome://browser/content/preferences/config/languages.mjs",
     visible: () => srdSectionEnabled("languages"),
   },
@@ -370,7 +365,7 @@ const CONFIG_PANES = {
       "securityPrivacyStatus",
       "securityPrivacyWarnings",
       "etpStatus",
-      ...[],
+
       "cookiesAndSiteData2",
       "history2",
       "nonTechnicalPrivacy2",
@@ -403,7 +398,6 @@ const CONFIG_PANES = {
       "keyboardShortcuts",
       "media",
       "performance",
-      "recommendations",
     ],
     iconSrc: "chrome://global/skin/icons/cursor-arrow.svg",
     module: "chrome://browser/content/preferences/config/tabs-browsing.mjs",

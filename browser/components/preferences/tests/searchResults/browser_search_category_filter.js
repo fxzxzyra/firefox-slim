@@ -56,8 +56,8 @@ add_task(async function search_header_and_hash() {
  * <h3>; the matching group's fieldset legend stays at <h3>.
  */
 add_task(async function per_group_filtering_and_heading_levels() {
-  // "sync" should match within the sync setting-pane.
-  let query = "sync";
+  // Search for retained search-engine settings.
+  let query = "search engine";
   let doc = await openSearchWithQuery(query);
 
   let mainPrefPane = doc.getElementById("mainPrefPane");
@@ -65,13 +65,11 @@ add_task(async function per_group_filtering_and_heading_levels() {
     p => !p.classList.contains("visually-hidden") && !p.hidden
   );
 
-  ok(visiblePanes.length, "At least one setting-pane matches 'sync'");
-  is(
-    visiblePanes[0].name,
-    "paneSync",
-    "The sync setting-pane is the expected match for query 'sync'"
+  ok(visiblePanes.length, "At least one setting-pane matches 'search engine'");
+  ok(
+    visiblePanes.some(pane => pane.name === "paneSearch"),
+    "Search settings match the search-engine query"
   );
-
   for (let pane of visiblePanes) {
     ok(pane.onSearchPane, `${pane.name} pane has onSearchPane=true`);
     await pane.pageHeaderEl.updateComplete;

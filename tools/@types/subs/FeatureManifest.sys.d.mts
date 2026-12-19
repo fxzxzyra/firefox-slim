@@ -3146,18 +3146,6 @@ export const FeatureManifest: {
             };
         };
     };
-    remoteTabManagement: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        variables: {
-            closeTabsEnabled: {
-                description: string;
-                type: string;
-                fallbackPref: string;
-            };
-        };
-    };
     crlite: {
         description: string;
         owner: string;
@@ -3881,29 +3869,6 @@ export const FeatureManifest: {
         hasExposure: boolean;
         variables: {
             enabledSchemes: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-        };
-    };
-    contentSharing: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        variables: {
-            enabled: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-            serverUrl: {
                 type: string;
                 setPref: {
                     branch: string;

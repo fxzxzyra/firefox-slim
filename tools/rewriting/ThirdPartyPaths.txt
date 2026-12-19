@@ -1,8 +1,6 @@
 browser/components/storybook/node_modules/
 browser/components/topsites/content/tippytop/favicons/
 browser/components/topsites/content/tippytop/images/
-browser/extensions/formautofill/content/third-party/
-browser/extensions/formautofill/test/fixtures/third_party/
 devtools/client/inspector/markup/test/events/lib_*
 devtools/client/jsonview/lib/require.js
 devtools/client/shared/build/babel.js
@@ -138,7 +136,6 @@ mobile/android/android-components/components/feature/readerview/src/main/assets/
 mobile/android/exoplayer2/
 modules/brotli/
 modules/fdlibm/
-modules/freetype2/
 modules/woff2/
 modules/xz-embedded/
 modules/zlib/
@@ -182,12 +179,8 @@ testing/xpcshell/node_ip/
 testing/xpcshell/node-http2/
 testing/xpcshell/node-ws/
 third_party/
-toolkit/components/contentanalysis/content_analysis/sdk/
 toolkit/components/certviewer/content/vendor/
 toolkit/components/jsoncpp/
-toolkit/components/ml/vendor/
-toolkit/components/normandy/vendor/
-toolkit/components/passwordmgr/shared/PasswordRulesParser.sys.mjs
 toolkit/components/protobuf/src/
 toolkit/components/protobuf/third_party/
 toolkit/components/reader/readability/

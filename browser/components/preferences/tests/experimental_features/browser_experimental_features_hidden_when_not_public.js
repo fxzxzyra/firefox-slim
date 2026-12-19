@@ -54,7 +54,7 @@ add_task(async function testNonPublicFeaturesShouldntGetDisplayed() {
   );
   const doc = gBrowser.contentDocument;
 
-  const expectedPane = "paneSync";
+  const expectedPane = "paneGeneral";
 
   // When there are no features, paneExperimental redirects to the default pane.
   // Wait for the redirect to complete.

@@ -111,10 +111,7 @@ DownloadStore.prototype = {
           // they are very new.
           // Note that becauseBlockedByParentalControls happens before
           // a download is started, and thus can't have blocked data. It comes
-          // back as failed. becauseBlockedByContentAnalysis is not serialized
-          // to disk (only `becauseBlockedByReputationCheck` is), because the
-          // DLP verdict may change and no longer has context, so unblocking
-          // later wouldn't work - that comes back as failed, too.
+          // back as failed.
           if (
             download.error?.becauseBlockedByReputationCheck &&
             Date.now() - download.startTime > MAX_BLOCKED_DOWNLOAD_AGE

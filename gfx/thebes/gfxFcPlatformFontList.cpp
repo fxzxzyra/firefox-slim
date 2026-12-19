@@ -33,7 +33,6 @@
 #include "StandardFonts-linux.inc"
 #undef StandardFonts
 #include <cairo-ft.h>
-#include <dlfcn.h>
 #include <fontconfig/fcfreetype.h>
 #include <fontconfig/fontconfig.h>
 #include <harfbuzz/hb.h>
@@ -424,45 +423,17 @@ gfxFontconfigFontEntry::gfxFontconfigFontEntry(const nsACString& aFaceName,
   GetUserFontFeatures(mFontPattern);
 }
 
-typedef FT_Error (*GetVarFunc)(FT_Face, FT_MM_Var**);
-typedef FT_Error (*DoneVarFunc)(FT_Library, FT_MM_Var*);
-static GetVarFunc sGetVar;
-static DoneVarFunc sDoneVar;
-static bool sInitializedVarFuncs = false;
-
-static void InitializeVarFuncs() {
-  if (sInitializedVarFuncs) {
-    return;
-  }
-  sInitializedVarFuncs = true;
-#if MOZ_TREE_FREETYPE
-  sGetVar = &FT_Get_MM_Var;
-  sDoneVar = &FT_Done_MM_Var;
-#else
-  sGetVar = (GetVarFunc)dlsym(RTLD_DEFAULT, "FT_Get_MM_Var");
-  sDoneVar = (DoneVarFunc)dlsym(RTLD_DEFAULT, "FT_Done_MM_Var");
-#endif
-}
-
 gfxFontconfigFontEntry::~gfxFontconfigFontEntry() {
   auto* cache = mFontTableCache.exchange(nullptr);
   delete cache;
   auto* face = mHBFace.exchange(nullptr);
   hb_face_destroy(face);
   if (mMMVar) {
-    // Prior to freetype 2.9, there was no specific function to free the
-    // FT_MM_Var record, and the docs just said to use free().
-    // InitializeVarFuncs must have been called in order for mMMVar to be
-    // non-null here, so we don't need to do it again.
-    if (sDoneVar) {
-      // Scaled fonts may still be using the shared face.
-      auto* ftFace = GetFTFace();
-      MOZ_ASSERT(ftFace, "How did mMMVar get set without a face?");
-      AutoLockSharedFTFace lock(ftFace);
-      (*sDoneVar)(ftFace->GetFace()->glyph->library, mMMVar);
-    } else {
-      free(mMMVar);
-    }
+    // Scaled fonts may still be using the shared face.
+    auto* ftFace = GetFTFace();
+    MOZ_ASSERT(ftFace, "How did mMMVar get set without a face?");
+    AutoLockSharedFTFace lock(ftFace);
+    FT_Done_MM_Var(ftFace->GetFace()->glyph->library, mMMVar);
   }
   if (mFTFaceInitialized) {
     auto* face = mFTFace.exchange(nullptr);
@@ -1200,16 +1171,12 @@ FT_MM_Var* gfxFontconfigFontEntry::GetMMVar() {
   AutoWriteLock lock(mLock);
 
   mMMVarInitialized = true;
-  InitializeVarFuncs();
-  if (!sGetVar) {
-    return nullptr;
-  }
   auto* ftFace = GetFTFace();
   if (!ftFace) {
     return nullptr;
   }
   AutoLockSharedFTFace faceLock(ftFace);
-  if (FT_Err_Ok != (*sGetVar)(ftFace->GetFace(), &mMMVar)) {
+  if (FT_Err_Ok != FT_Get_MM_Var(ftFace->GetFace(), &mMMVar)) {
     mMMVar = nullptr;
   }
   return mMMVar;

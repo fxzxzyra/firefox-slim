@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { DeferredTask } from "resource://gre/modules/DeferredTask.sys.mjs";
 import { EventEmitter } from "resource://gre/modules/EventEmitter.sys.mjs";
 import { ProfilesDatastoreService } from "moz-src:///toolkit/profile/ProfilesDatastoreService.sys.mjs";
@@ -11,8 +10,6 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = {};
 
-// This is used to keep the icon controllers alive for as long as their windows are alive.
-const TASKBAR_ICON_CONTROLLERS = new WeakMap();
 const PROFILES_PREF_NAME = "browser.profiles.enabled";
 const GROUPID_PREF_NAME = "toolkit.telemetry.cachedProfileGroupID";
 const DEFAULT_THEME_ID = "default-theme@mozilla.org";
@@ -31,7 +28,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   MigrationUtils:
     "moz-src:///browser/components/migration/MigrationUtils.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
-  setTimeout: "resource://gre/modules/Timer.sys.mjs",
   TelemetryUtils: "resource://gre/modules/TelemetryUtils.sys.mjs",
 });
 
@@ -65,8 +61,6 @@ const PROFILES_CRYPTO_SALT_LENGTH_BYTES = 16;
 
 const COMMAND_LINE_UPDATE = "profiles-updated";
 const COMMAND_LINE_ACTIVATE = "profiles-activate";
-
-const gSupportsBadging = "nsIMacDockSupport" in Ci || "nsIWinTaskbar" in Ci;
 
 // Bug 1922374: Move themes to remote settings
 export const PROFILE_THEMES_MAP = new Map([
@@ -310,28 +304,6 @@ export const PROFILE_THEMES_MAP = new Map([
   ],
 ]);
 
-async function loadImage(profile) {
-  let uri;
-
-  if (profile.hasCustomAvatar) {
-    const file = await IOUtils.getFile(profile.getAvatarPath(48));
-    uri = Services.io.newFileURI(file);
-  } else {
-    uri = Services.io.newURI(profile.getAvatarPath(48));
-  }
-
-  const channel = Services.io.newChannelFromURI(
-    uri,
-    null,
-    Services.scriptSecurityManager.getSystemPrincipal(),
-    null,
-    Ci.nsILoadInfo.SEC_ALLOW_CROSS_ORIGIN_SEC_CONTEXT_IS_NULL,
-    Ci.nsIContentPolicy.TYPE_IMAGE
-  );
-
-  return ChromeUtils.fetchDecodedImage(uri, channel);
-}
-
 /**
  * The service that manages selectable profiles
  */
@@ -352,7 +324,6 @@ class SelectableProfileServiceClass extends EventEmitter {
   ];
   #initPromise = null;
   #observedPrefs = null;
-  #badge = null;
   #windowActivated = null;
   #isEnabled = false;
   // This is a rough number of the current profiles. It is not always correct.
@@ -364,12 +335,6 @@ class SelectableProfileServiceClass extends EventEmitter {
   static permanentSharedPrefs = [
     "app.shield.optoutstudies.enabled",
     "browser.crashReports.unsubmittedCheck.autoSubmit2",
-    ...[],
-    // Profiles on one install share a taskbar button, so whether the custom
-    // icon feature works is a property of the install, not of the profile.
-    "browser.shell.customIcon.enabled",
-    "browser.shell.customIcon.id",
-    "browser.shell.customIcon.perUserStartMenuShortcutCreated",
     "browser.backup.enabled_on.profiles",
     DAU_GROUPID_PREF_NAME,
     "datareporting.healthreport.uploadEnabled",
@@ -466,35 +431,6 @@ class SelectableProfileServiceClass extends EventEmitter {
 
   get isEnabled() {
     return this.#isEnabled;
-  }
-
-  #setOverlayIcon({ win }) {
-    if (!this.#badge || !("nsIWinTaskbar" in Ci)) {
-      return;
-    }
-
-    let iconController = null;
-    if (!TASKBAR_ICON_CONTROLLERS.has(win)) {
-      iconController = Cc["@mozilla.org/windows-taskbar;1"]
-        .getService(Ci.nsIWinTaskbar)
-        .getOverlayIconController(win.docShell);
-      TASKBAR_ICON_CONTROLLERS.set(win, iconController);
-    } else {
-      iconController = TASKBAR_ICON_CONTROLLERS.get(win);
-    }
-
-    if (this.#currentProfile.hasCustomAvatar) {
-      iconController?.setOverlayIcon(
-        this.#badge.image,
-        this.#badge.description
-      );
-    } else {
-      iconController?.setOverlayIcon(
-        this.#badge.image,
-        this.#badge.description,
-        this.#badge.iconPaintContext
-      );
-    }
   }
 
   async #attemptFlushProfileService() {
@@ -708,7 +644,6 @@ class SelectableProfileServiceClass extends EventEmitter {
     Services.obs.addObserver(this.lookAndFeelChanged, "look-and-feel-changed");
 
     Services.obs.addObserver(this, "pds-datastore-changed");
-    Services.obs.addObserver(this, "taskbar-buttons-refreshed");
 
     this.#initialized = true;
 
@@ -766,7 +701,6 @@ class SelectableProfileServiceClass extends EventEmitter {
     );
 
     this.#currentProfile = null;
-    this.#badge = null;
     this.#connection = null;
 
     this.clearPrefObservers();
@@ -774,7 +708,6 @@ class SelectableProfileServiceClass extends EventEmitter {
     lazy.EveryWindow.unregisterCallback(this.#everyWindowCallbackId);
 
     Services.obs.removeObserver(this, "pds-datastore-changed");
-    Services.obs.removeObserver(this, "taskbar-buttons-refreshed");
 
     this.#initialized = false;
   }
@@ -783,8 +716,6 @@ class SelectableProfileServiceClass extends EventEmitter {
     lazy.EveryWindow.registerCallback(
       this.#everyWindowCallbackId,
       window => {
-        this.#setOverlayIcon({ win: window });
-
         // Update the window title because the currentProfile, needed in the
         // .*-with-profile titles, didn't exist when the title was initially set.
         window.gBrowser.updateTitlebar();
@@ -809,13 +740,9 @@ class SelectableProfileServiceClass extends EventEmitter {
     );
   }
 
-  async handleEvent(event) {
-    switch (event.type) {
-      case "activate": {
-        this.#windowActivated.arm();
-        this.#setOverlayIcon({ win: event.target });
-        break;
-      }
+  handleEvent(event) {
+    if (event.type === "activate") {
+      this.#windowActivated.arm();
     }
   }
 
@@ -827,17 +754,6 @@ class SelectableProfileServiceClass extends EventEmitter {
       }
       case "lightweight-theme-styling-update": {
         this.themeObserver(subject, topic);
-        break;
-      }
-      case "taskbar-buttons-refreshed": {
-        // WinTaskbar::RefreshTaskbarButtons cycles DeleteTab/AddTab on each button,
-        // which creates fresh taskbar buttons with no overlay state, wiping the profile
-        // badge. Re-apply it.
-        if (this.#badge && "nsIWinTaskbar" in Ci) {
-          for (let win of lazy.EveryWindow.readyWindows) {
-            this.#setOverlayIcon({ win });
-          }
-        }
         break;
       }
     }
@@ -865,21 +781,8 @@ class SelectableProfileServiceClass extends EventEmitter {
    * unit testing.
    */
   execProcess(aArgs) {
-    let executable =
+    const executable =
       ProfilesDatastoreService.constructor.getDirectory("XREExeF");
-
-    if (AppConstants.platform == "macosx") {
-      // Use the application bundle if possible.
-      let appBundle = executable.parent.parent.parent;
-      if (appBundle.path.endsWith(".app")) {
-        executable = appBundle;
-
-        Cc["@mozilla.org/widget/macdocksupport;1"]
-          .getService(Ci.nsIMacDockSupport)
-          .launchAppBundle(appBundle, aArgs, { addsToRecentItems: false });
-        return;
-      }
-    }
 
     let process = Cc["@mozilla.org/process/util;1"].createInstance(
       Ci.nsIProcess
@@ -929,9 +832,6 @@ class SelectableProfileServiceClass extends EventEmitter {
     }
 
     args.unshift("--profile", aProfile.path);
-    if (Services.appinfo.OS === "Darwin") {
-      args.unshift("-foreground");
-    }
 
     this.execProcess(args);
   }
@@ -954,50 +854,6 @@ class SelectableProfileServiceClass extends EventEmitter {
       } catch (e) {
         // This is expected to fail if no instance is running with the profile.
       }
-    }
-  }
-
-  async #updateTaskbar() {
-    try {
-      // We don't want the startup profile selector to badge the dock icon.
-      if (!gSupportsBadging || Services.startup.startingUp) {
-        return;
-      }
-
-      let count = await this.getProfileCount();
-
-      if (count > 1 && !this.#badge) {
-        this.#badge = {
-          image: await loadImage(this.#currentProfile),
-          iconPaintContext: this.#currentProfile.iconPaintContext,
-          description: this.#currentProfile.name,
-        };
-
-        if ("nsIMacDockSupport" in Ci) {
-          Cc["@mozilla.org/widget/macdocksupport;1"]
-            .getService(Ci.nsIMacDockSupport)
-            .setBadgeImage(this.#badge.image, this.#badge.iconPaintContext);
-        } else if ("nsIWinTaskbar" in Ci) {
-          for (let win of lazy.EveryWindow.readyWindows) {
-            this.#setOverlayIcon({ win });
-          }
-        }
-      } else if (count <= 1 && this.#badge) {
-        this.#badge = null;
-
-        if ("nsIMacDockSupport" in Ci) {
-          Cc["@mozilla.org/widget/macdocksupport;1"]
-            .getService(Ci.nsIMacDockSupport)
-            .setBadgeImage(null);
-        } else if ("nsIWinTaskbar" in Ci) {
-          for (let win of lazy.EveryWindow.readyWindows) {
-            let iconController = TASKBAR_ICON_CONTROLLERS.get(win);
-            iconController?.setOverlayIcon(null, null);
-          }
-        }
-      }
-    } catch (e) {
-      console.error(e);
     }
   }
 
@@ -1039,7 +895,6 @@ class SelectableProfileServiceClass extends EventEmitter {
     }
 
     await this.#updateTitlebar();
-    await this.#updateTaskbar();
 
     if (source != "startup") {
       Services.obs.notifyObservers(null, "sps-profiles-updated", source);
@@ -1558,14 +1413,13 @@ class SelectableProfileServiceClass extends EventEmitter {
     prefsToAdd.set("browser.profiles.created", true);
     prefsToAdd.set("toolkit.profiles.storeID", this.storeID);
 
-    const LINEBREAK = AppConstants.platform === "win" ? "\r\n" : "\n";
     await IOUtils.writeUTF8(
       PathUtils.join(profileDirPath, "prefs.js"),
       Array.from(
         prefsToAdd,
         ([name, value]) =>
           `user_pref(${JSON.stringify(name)}, ${typeof value === "string" ? JSON.stringify(value) : value});`
-      ).join(LINEBREAK) + LINEBREAK,
+      ).join("\n") + "\n",
       { mode: "appendOrCreate" }
     );
   }
@@ -1578,15 +1432,9 @@ class SelectableProfileServiceClass extends EventEmitter {
    * @returns {string} A relative path of the profile directory.
    */
   getRelativeProfilePath(aProfilePath) {
-    let relativePath = aProfilePath.getRelativePath(
+    return aProfilePath.getRelativePath(
       ProfilesDatastoreService.constructor.getDirectory("UAppData")
     );
-
-    if (AppConstants.platform === "win") {
-      relativePath = relativePath.replaceAll("/", "\\");
-    }
-
-    return relativePath;
   }
 
   /**
@@ -1658,29 +1506,6 @@ class SelectableProfileServiceClass extends EventEmitter {
 
       // And also set the profile selector window to show at startup (bug 1933911).
       await this.setShowProfileSelectorWindow(true);
-
-      // For first-run dark mode macOS users, the original profile's dock icon
-      // disappears after creating and launching an additional profile for the
-      // first time. Here we hack around this problem.
-      //
-      // Wait a full second, which seems to be enough time for the newly-
-      // launched second Firefox instance's dock animation to complete. Then
-      // trigger redrawing the original profile's badged icon (by setting the
-      // avatar to its current value, a no-op change which redraws the dock
-      // icon as a side effect).
-      //
-      // Shorter timeouts don't work, perhaps because they trigger the update
-      // before the dock bouncing animation completes for the other instance?
-      //
-      // We haven't figured out the lower-level bug that's causing this, but
-      // hope to someday find that better solution (bug 1952338).
-      if (Services.appinfo.OS === "Darwin") {
-        lazy.setTimeout(() => {
-          // To avoid displeasing the linter, assign to a temporary variable.
-          let avatar = SelectableProfileService.currentProfile.avatar;
-          SelectableProfileService.currentProfile.setAvatar(avatar);
-        }, 1000);
-      }
     }
   }
 
@@ -1828,8 +1653,6 @@ class SelectableProfileServiceClass extends EventEmitter {
     );
 
     if (aSelectableProfile.id == this.#currentProfile.id) {
-      // Force a rebuild of the taskbar icon.
-      this.#badge = null;
       this.#currentProfile = aSelectableProfile;
     }
 

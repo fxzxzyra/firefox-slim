@@ -26,9 +26,6 @@ let JSPROCESSACTORS = {
     safeForUntrustedWebProcess: true,
   },
 
-  // Runs the content-analysis DLP WebAssembly module in the privilegedabout
-  // process. The module is compiled there under a non-system principal
-  // because the parent process forbids wasm/eval regardless of principal.
   ContentPrefs: {
     parent: {
       esModuleURI: "resource://gre/modules/ContentPrefServiceParent.sys.mjs",

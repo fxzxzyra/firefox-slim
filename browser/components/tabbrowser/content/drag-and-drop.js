@@ -70,9 +70,6 @@
       this._pinnedDropIndicator = document.getElementById(
         "pinned-drop-indicator"
       );
-      this._dragToPinPromoCard = document.getElementById(
-        "drag-to-pin-promo-card"
-      );
       this._tabDropIndicator = this._tabbrowserTabs.querySelector(
         ".tab-drop-indicator"
       );
@@ -366,15 +363,11 @@
           dropIndex = tabs[tabs.length - 1].elementIndex;
         }
 
-        const dragToPinTargets = [
-          this._tabbrowserTabs.pinnedTabsContainer,
-          this._dragToPinPromoCard,
-        ];
         let shouldPin =
           movingTabs.some(t => isTab(t)) &&
           !draggedTab.pinned &&
           (overPinnedDropIndicator ||
-            dragToPinTargets.some(el => el.contains(event.target)));
+            this._tabbrowserTabs.pinnedTabsContainer.contains(event.target));
         let shouldUnpin =
           isTab(draggedTab) &&
           draggedTab.pinned &&
@@ -2156,7 +2149,7 @@
         translate = Math.min(Math.max(translate, startBound), endBound);
       }
 
-      if (!gBrowser.pinnedTabCount && !this._dragToPinPromoCard.shouldRender) {
+      if (!gBrowser.pinnedTabCount) {
         let pinnedDropIndicatorMargin = parseFloat(
           window.getComputedStyle(this._pinnedDropIndicator).marginInline
         );

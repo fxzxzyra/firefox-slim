@@ -241,7 +241,6 @@ export class CustomizeMode {
     "Browser:PrevTab",
     "Browser:NewUserContextTab",
     "Tools:PrivateBrowsing",
-    "zoomWindow",
   ]);
 
   /**

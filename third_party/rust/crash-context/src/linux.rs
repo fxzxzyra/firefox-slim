@@ -2,7 +2,7 @@ mod getcontext;
 
 pub use getcontext::crash_context_getcontext;
 
-/// The full context for a Linux/Android crash
+/// The full context for a Linux crash
 #[repr(C)]
 #[derive(Clone)]
 pub struct CrashContext {

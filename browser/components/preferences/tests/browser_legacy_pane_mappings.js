@@ -190,7 +190,6 @@ add_task(async function test_legacy_name_routing_and_subcategory_attr() {
 
     ["privacy-permissions", "#permissionsData", "panePermissionsData", null],
     ["search-firefoxSuggest", "#search", "paneSearch", "locationBar"],
-
   ]) {
     let friendlyCategoryName = getFriendlyPaneName(expectedPane);
     let loaded = TestUtils.topicObserved(`${friendlyCategoryName}-pane-loaded`);
@@ -295,17 +294,10 @@ add_task(async function test_hash_url_navigation() {
 });
 
 /**
- * general-migrate and general-migrate-autoclose route to the sync
+ * general-migrate and general-migrate-autoclose route to the general
  * pane and open the migration wizard via the paneshown listener.
- *
- * Requires identity.fxaccounts.enabled so that the sync nav button is visible.
  */
 add_task(async function test_migration_wizard_dispatch() {
-  if (!Services.prefs.getBoolPref("identity.fxaccounts.enabled")) {
-    info("skipping: identity.fxaccounts.enabled is false");
-    return;
-  }
-
   for (let arg of ["general-migrate", "general-migrate-autoclose"]) {
     let initialized = TestUtils.topicObserved(
       "preferences-MaybeCategoriesInitializedSLOW"
@@ -342,7 +334,11 @@ add_task(async function test_migration_wizard_dispatch() {
     await migrationReady;
     let win = browser.contentWindow;
 
-    is(win.gLastCategory.category, "paneSync", `${arg}: routed to sync pane`);
+    is(
+      win.gLastCategory.category,
+      "paneGeneral",
+      `${arg}: routed to general pane`
+    );
     ok(
       doc.getElementById("migrationWizardDialog").open,
       `${arg}: migration wizard dialog is open`

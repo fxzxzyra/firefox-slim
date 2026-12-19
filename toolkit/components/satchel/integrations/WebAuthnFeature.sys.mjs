@@ -2,11 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import {
-  LoginHelper,
-  ParentAutocompleteOption,
-} from "resource://gre/modules/LoginHelper.sys.mjs";
-
+import { LoginHelper } from "resource://gre/modules/LoginHelper.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = {};
@@ -29,20 +25,21 @@ ChromeUtils.defineLazyGetter(lazy, "log", () =>
 
 if (Services.appinfo.processType !== Services.appinfo.PROCESS_TYPE_DEFAULT) {
   throw new Error(
-    "PasskeySupport.sys.mjs should only run in the parent process"
+    "WebAuthnFeature.sys.mjs should only run in the parent process"
   );
 }
 
 class WebAuthnSupport {
-  async *#getAutocompleteItemsAsync(browsingContextId, formOrigin) {
+  async autocompleteItemsAsync(browsingContextId, formOrigin) {
     let transactionId = lazy.webauthnService.hasPendingConditionalGet(
       browsingContextId,
       formOrigin
     );
     if (transactionId == 0) {
       // No pending transaction
-      return;
+      return [];
     }
+    const result = [];
     let credentials = await new Promise(resolve => {
       let callback = {
         QueryInterface: ChromeUtils.generateQI([
@@ -65,60 +62,35 @@ class WebAuthnSupport {
     }
     const formattedLabels = await lazy.strings.formatValues(labels);
     for (let i = 0; i < credentials.length; i++) {
-      yield new ParentAutocompleteOption(
-        "chrome://browser/content/logos/passkey.svg",
-        credentials[i].userName,
-        formattedLabels[i],
-        "PasswordManager:promptForAuthenticator",
-        {
+      result.push({
+        image: "chrome://browser/content/logos/passkey.svg",
+        label: credentials[i].userName,
+        secondary: formattedLabels[i],
+        fillMessageName: "FormHistory:PromptForAuthenticator",
+        fillMessageData: {
           selection: {
             transactionId,
             credentialId: credentials[i].credentialId,
           },
-        }
-      );
+        },
+      });
     }
     // `getAutoFillEntries` may not return all of the credentials on the device
     // (in particular it will not include credentials with a protection policy
     // that forbids silent discovery), so we include a catch-all entry in the
     // list. If the user selects this entry, the WebAuthn transaction will
     // proceed using the modal UI.
-    yield new ParentAutocompleteOption(
-      "chrome://browser/content/logos/passkey.svg",
-      formattedLabels[formattedLabels.length - 1],
-      "",
-      "PasswordManager:promptForAuthenticator",
-      {
+    result.push({
+      image: "chrome://browser/content/logos/passkey.svg",
+      label: formattedLabels[formattedLabels.length - 1],
+      secondary: "",
+      fillMessageName: "FormHistory:PromptForAuthenticator",
+      fillMessageData: {
         selection: {
           transactionId,
         },
-      }
-    );
-  }
-
-  /**
-   *
-   * @param {int} browsingContextId the browsing context ID associated with this request
-   * @param {string} formOrigin
-   * @param {string} scenarioName can be "SignUpFormScenario" or undefined
-   * @param {string} isWebAuthn indicates whether "webauthn" was included in the input's autocomplete value
-   * @returns {ParentAutocompleteOption} the optional WebAuthn autocomplete item
-   */
-  async autocompleteItemsAsync(
-    browsingContextId,
-    formOrigin,
-    scenarioName,
-    isWebAuthn
-  ) {
-    const result = [];
-    if (scenarioName !== "SignUpFormScenario" || isWebAuthn) {
-      for await (const item of this.#getAutocompleteItemsAsync(
-        browsingContextId,
-        formOrigin
-      )) {
-        result.push(item);
-      }
-    }
+      },
+    });
     return result;
   }
 

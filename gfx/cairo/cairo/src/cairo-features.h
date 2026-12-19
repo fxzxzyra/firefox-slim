@@ -85,7 +85,7 @@
 #define CAIRO_HAS_WIN32_SURFACE 1
 #endif
 
-#if (defined(MOZ_TREE_FREETYPE) && !defined(XP_WIN)) || defined(MOZ_HAVE_FREETYPE2)
+#ifdef MOZ_HAVE_FREETYPE2
 #define CAIRO_HAS_FT_FONT 1
 #endif
 

@@ -23,7 +23,7 @@ function openAboutPrefPromise(win) {
       "about:preferences#privacy"
     ),
     TestUtils.topicObserved("privacy-pane-loaded", () => true),
-    TestUtils.topicObserved("sync-pane-loaded", () => true),
+    TestUtils.topicObserved("privacy-pane-loaded", () => true),
   ];
   return Promise.all(promises);
 }

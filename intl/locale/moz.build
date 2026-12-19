@@ -8,17 +8,6 @@ TESTING_JS_MODULES += [
     "tests/LangPackMatcherTestUtils.sys.mjs",
 ]
 
-toolkit = CONFIG["MOZ_WIDGET_TOOLKIT"]
-
-if toolkit == "windows":
-    DIRS += ["windows"]
-elif toolkit in ("cocoa", "uikit"):
-    DIRS += ["mac"]
-elif toolkit == "gtk":
-    DIRS += ["gtk"]
-elif toolkit == "android":
-    DIRS += ["android"]
-
 XPIDL_SOURCES += [
     "mozILocaleService.idl",
     "mozIOSPreferences.idl",

@@ -585,11 +585,6 @@ nsFormFillController::GetNoRollupOnCaretMove(bool* aNoRollupOnCaretMove) {
 
 NS_IMETHODIMP
 nsFormFillController::GetNoRollupOnEmptySearch(bool* aNoRollupOnEmptySearch) {
-  if (mControlledElement && mFocusedPopup) {
-    return mFocusedPopup->GetNoRollupOnEmptySearch(mControlledElement,
-                                                   aNoRollupOnEmptySearch);
-  }
-
   *aNoRollupOnEmptySearch = false;
   return NS_OK;
 }

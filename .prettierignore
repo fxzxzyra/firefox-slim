@@ -68,10 +68,7 @@ toolkit/content/licenses/*.html
 browser/base/content/aboutDialog.xhtml
 browser/base/content/browser.xhtml
 browser/base/content/default-bookmarks.html
-browser/base/content/hiddenWindowMac.xhtml
-browser/base/content/macWindow.inc.xhtml
 browser/base/content/main-popupset.inc.xhtml
-browser/base/content/pageinfo/pageInfo.xhtml
 browser/base/content/webext-panels.xhtml
 browser/components/backup/content/archive.template.html
 browser/components/downloads/content/contentAreaDownloadsView.xhtml
@@ -943,18 +940,6 @@ testing/talos/talos/tests/tart/tart.html
 toolkit/components/certviewer/tests/browser/dummy_page.html
 toolkit/components/extensions/test/mochitest/file_with_subframes_and_embed.html
 toolkit/components/extensions/test/mochitest/test_ext_webrequest_upload.html
-toolkit/components/passwordmgr/test/browser/form_disabled_readonly_passwordField.html
-toolkit/components/passwordmgr/test/browser/multiple_forms.html
-toolkit/components/passwordmgr/test/mochitest/test_LoginManagerContent_passwordEditedOrGenerated.html
-toolkit/components/passwordmgr/test/mochitest/test_autocomplete_highlight.html
-toolkit/components/passwordmgr/test/mochitest/test_autocomplete_highlight_non_login.html
-toolkit/components/passwordmgr/test/mochitest/test_autocomplete_highlight_username_only_form.html
-toolkit/components/passwordmgr/test/mochitest/test_autofill_highlight.html
-toolkit/components/passwordmgr/test/mochitest/test_autofill_highlight_empty_username.html
-toolkit/components/passwordmgr/test/mochitest/test_autofill_highlight_username_only_form.html
-toolkit/components/passwordmgr/test/mochitest/test_autofill_username-only.html
-toolkit/components/passwordmgr/test/mochitest/test_autofill_username-only_threshold.html
-toolkit/components/passwordmgr/test/mochitest/test_basic_form_honor_autocomplete_off.html
 toolkit/components/places/tests/unit/bookmarks.corrupt.html
 toolkit/components/places/tests/unit/bookmarks.preplaces.html
 toolkit/components/places/tests/unit/bookmarks_html_localized.html
@@ -1024,15 +1009,12 @@ browser/components/sessionstore/test/unit/data/sessionstore_invalid.js
 !browser/components/storybook/.storybook/*.js
 
 # Ignore newtab files
-browser/extensions/newtab/logs/
 
 # Ignore about:welcome files
-browser/components/aboutwelcome/logs/
 
 # The only file in browser/locales/ is pre-processed.
 browser/locales/
 # Generated data files
-browser/extensions/formautofill/phonenumberutils/PhoneNumberMetaData.sys.mjs
 
 # Ignore devtools debugger files which aren't intended for linting.
 devtools/client/debugger/bin/
@@ -1181,7 +1163,6 @@ remote/shared/messagehandler/test/browser/resources/modules/root/invalid.sys.mjs
 # services/ exclusions
 
 # Webpack-bundled library
-services/fxaccounts/FxAccountsPairingChannel.sys.mjs
 
 # Servo is imported.
 servo/
@@ -1254,10 +1235,7 @@ toolkit/components/uniffi-bindgen-gecko-js/tests/generated/*
 ##############################################################################
 
 # These files are generated in some way.
-browser/components/aboutwelcome/**/*.css
 browser/components/asrouter/**/*.css
-browser/extensions/newtab/**/*.css
-browser/extensions/newtab/data/content/bundled-renderer-index.js
 
 # Note that the debugger has its own stylelint setup, but that currently
 # produces errors. Bug 1831302 tracks making this better
@@ -1343,8 +1321,6 @@ testing/web-platform/tests/
 browser/components/storybook/node_modules/
 browser/components/topsites/content/tippytop/favicons/
 browser/components/topsites/content/tippytop/images/
-browser/extensions/formautofill/content/third-party/
-browser/extensions/formautofill/test/fixtures/third_party/
 devtools/client/inspector/markup/test/events/lib_*
 devtools/client/jsonview/lib/require.js
 devtools/client/shared/build/babel.js
@@ -1479,7 +1455,6 @@ mobile/android/android-components/components/feature/readerview/src/main/assets/
 mobile/android/exoplayer2/
 modules/brotli/
 modules/fdlibm/
-modules/freetype2/
 modules/woff2/
 modules/xz-embedded/
 modules/zlib/
@@ -1521,12 +1496,8 @@ testing/xpcshell/node_ip/
 testing/xpcshell/node-http2/
 testing/xpcshell/node-ws/
 third_party/
-toolkit/components/contentanalysis/content_analysis/sdk/
 toolkit/components/certviewer/content/vendor/
 toolkit/components/jsoncpp/
-toolkit/components/ml/vendor/
-toolkit/components/normandy/vendor/
-toolkit/components/passwordmgr/shared/PasswordRulesParser.sys.mjs
 toolkit/components/protobuf/
 toolkit/components/reader/readability/
 toolkit/components/reputationservice/chromium/
@@ -1555,9 +1526,6 @@ rlbox/rlbox_sandbox.hpp
 ##############################################################################
 
 .gradle/
-browser/components/aboutwelcome/content/aboutwelcome.bundle.js
-browser/components/aboutwelcome/logs/
-browser/components/aboutwelcome/node_modules/
 browser/components/aiwindow/models/PreferencesNavMap.sys.mjs
 browser/components/asrouter/node_modules/
 browser/components/asrouter/content/asrouter-admin.bundle.js
@@ -1569,13 +1537,6 @@ browser/components/asrouter/tests/InflightAssetsMessageProvider.sys.mjs
 browser/components/asrouter/tests/NimbusRolloutMessageProvider.sys.mjs
 browser/components/backup/tests/marionette/compat-files/backups
 browser/components/storybook/storybook-static/
-browser/extensions/newtab/data/content/activity-stream.bundle.js
-browser/extensions/newtab/data/content/vendor.bundle.js
-browser/extensions/newtab/logs/
-browser/extensions/newtab/node_modules/
-browser/extensions/newtab/prerendered/
-browser/extensions/newtab/webext-glue/locales/locales-report.json
-browser/extensions/newtab/webext-glue/locales/supported-locales.json
 browser/locales/l10n-changesets.json
 browser/locales/l10n-onchange-changesets.json
 devtools/client/aboutdebugging/test/jest/node_modules/

@@ -33,7 +33,7 @@ add_task(async function testHiddenWhenLabsDisabled() {
     "Experimental Features section not added to the DOM"
   );
 
-  let expectedPane = "paneSync";
+  let expectedPane = "paneGeneral";
   is(
     doc.getElementById("categories").currentView,
     expectedPane,

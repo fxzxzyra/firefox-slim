@@ -10,6 +10,5 @@ license = "MPL-2.0"
 [dependencies]
 libc = "0.2"
 scroll = "0.12"
-goblin = { version = "0.9", features = ["elf32", "elf64", "pe32", "pe64"] }
-log = "0.4"
+goblin = { version = "0.9", default-features = false, features = ["std", "elf32", "elf64", "endian_fd"] }
 thiserror = "2"

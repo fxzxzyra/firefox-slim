@@ -3,12 +3,6 @@
 
 "use strict";
 
-add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [["identity.fxaccounts.account.device.name", ""]],
-  });
-});
-
 add_task(
   { skip_if: () => !AppConstants.ACCESSIBILITY },
   async function test_website_language_list_accessible_name() {

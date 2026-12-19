@@ -398,10 +398,7 @@ Download.prototype = {
       );
     }
 
-    if (
-      this.error?.becauseBlockedByReputationCheck ||
-      this.error?.becauseBlockedByContentAnalysis
-    ) {
+    if (this.error?.becauseBlockedByReputationCheck) {
       return Promise.reject(
         new DownloadError({
           message: "Cannot start after being blocked by a safety check.",
@@ -764,7 +761,6 @@ Download.prototype = {
       return this._promiseUnblock;
     }
 
-
     if (!this.hasBlockedData) {
       return Promise.reject(
         new Error("unblock may only be called on Downloads with blocked data.")
@@ -791,7 +787,6 @@ Download.prototype = {
 
     return this._promiseUnblock;
   },
-
 
   /**
    * Confirms that a blocked download should be cleaned up.
@@ -2037,8 +2032,7 @@ export var DownloadError = function (aProperties) {
   } else if (
     aProperties.becauseBlocked ||
     aProperties.becauseBlockedByParentalControls ||
-    aProperties.becauseBlockedByReputationCheck ||
-    aProperties.becauseBlockedByContentAnalysis
+    aProperties.becauseBlockedByReputationCheck
   ) {
     this.message = "Download blocked.";
   } else {
@@ -2066,13 +2060,6 @@ export var DownloadError = function (aProperties) {
     this.becauseBlocked = true;
     this.becauseBlockedByReputationCheck = true;
     this.reputationCheckVerdict = aProperties.reputationCheckVerdict || "";
-  } else if (aProperties.becauseBlockedByContentAnalysis) {
-    this.becauseBlocked = true;
-    this.becauseBlockedByContentAnalysis = true;
-    this.contentAnalysisCancelError = aProperties.contentAnalysisCancelError;
-    this.contentAnalysisWarnRequestToken =
-      aProperties.contentAnalysisWarnRequestToken;
-    this.reputationCheckVerdict = aProperties.reputationCheckVerdict;
   } else if (aProperties.becauseBlocked) {
     this.becauseBlocked = true;
   }
@@ -2129,17 +2116,6 @@ DownloadError.prototype = {
    * and may be malware.
    */
   becauseBlockedByReputationCheck: false,
-
-  /**
-   * Indicates the download was blocked by a local content analysis tool.
-   */
-  becauseBlockedByContentAnalysis: false,
-
-  /**
-   * The cancelError returned by the content analysis tool, which corresponds
-   * to the nsIContentAnalysisResponse.CancelError enum. May be undefined.
-   */
-  contentAnalysisCancelError: undefined,
 
   /**
    * If becauseBlockedByReputationCheck is true, indicates the detailed reason
@@ -2202,9 +2178,7 @@ DownloadError.fromSerializable = function (aSerializable) {
       property != "becauseBlocked" &&
       property != "becauseBlockedByParentalControls" &&
       property != "becauseBlockedByReputationCheck" &&
-      property != "becauseBlockedByContentAnalysis" &&
-      property != "reputationCheckVerdict" &&
-      property != "contentAnalysisCancelError"
+      property != "reputationCheckVerdict"
   );
 
   return e;
@@ -2786,7 +2760,6 @@ DownloadCopySaver.prototype = {
    * @rejects DownloadError if the download should be blocked.
    */
   async _checkReputationAndMove(aSetPropertiesFn) {
-    const REPUTATION_CHECK = 0;
     /**
      * Maps nsIApplicationReputationService verdicts with the DownloadError ones.
      */
@@ -2801,40 +2774,25 @@ DownloadCopySaver.prototype = {
         DownloadError.BLOCK_VERDICT_MALWARE,
     };
 
-
-    let checkReputation = download => {
-      // Start an asynchronous reputation check.
-      return lazy.DownloadIntegration.shouldBlockForReputationCheck(
-        download
-      ).then(result => {
-        result.check = REPUTATION_CHECK;
-        return result;
-      });
-    };
-
-
     let download = this.download;
     let targetPath = this.download.target.path;
     let partFilePath = this.download.target.partFilePath;
 
-    let permissionResult = await checkReputation(download);
+    let { shouldBlock, verdict } =
+      await lazy.DownloadIntegration.shouldBlockForReputationCheck(download);
 
-    let downloadErrorVerdict = kVerdictMap[permissionResult.verdict] || "";
-    permissionResult.verdict = downloadErrorVerdict;
-    if (permissionResult.shouldBlock) {
-      if (permissionResult.check === REPUTATION_CHECK) {
-        Glean.downloads.userActionOnBlockedDownload[
-          downloadErrorVerdict
-        ].accumulateSingleSample(0);
-      }
+    let downloadErrorVerdict = kVerdictMap[verdict] || "";
+    if (shouldBlock) {
+      Glean.downloads.userActionOnBlockedDownload[
+        downloadErrorVerdict
+      ].accumulateSingleSample(0);
 
       let newProperties = { progress: 100, hasPartialData: false };
 
       // We will remove the potentially dangerous file if instructed by
       // DownloadIntegration. We will always remove the file when the
       // download did not use a partial file path, meaning it
-      // currently has its final filename, or if it was blocked by
-      // content analysis.
+      // currently has its final filename.
       let removeData =
         !lazy.DownloadIntegration.shouldKeepBlockedData() || !partFilePath;
       if (removeData) {
@@ -2845,12 +2803,10 @@ DownloadCopySaver.prototype = {
 
       aSetPropertiesFn(newProperties);
 
-      if (permissionResult.check == REPUTATION_CHECK) {
-        throw new DownloadError({
-          becauseBlockedByReputationCheck: true,
-          reputationCheckVerdict: downloadErrorVerdict,
-        });
-      }
+      throw new DownloadError({
+        becauseBlockedByReputationCheck: true,
+        reputationCheckVerdict: downloadErrorVerdict,
+      });
     }
 
     if (partFilePath) {

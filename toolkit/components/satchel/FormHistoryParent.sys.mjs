@@ -8,7 +8,6 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   FormHistory: "resource://gre/modules/FormHistory.sys.mjs",
-  LoginHelper: "resource://gre/modules/LoginHelper.sys.mjs",
   WebAuthnFeature: "resource://gre/modules/WebAuthnFeature.sys.mjs",
 });
 
@@ -62,12 +61,6 @@ export class FormHistoryParent extends JSWindowActorParent {
     }
   }
 
-  get formOrigin() {
-    return lazy.LoginHelper.getLoginOrigin(
-      this.manager.documentPrincipal?.originNoSuffix
-    );
-  }
-
   async #onAutoCompleteSearch({
     searchString,
     params,
@@ -79,9 +72,7 @@ export class FormHistoryParent extends JSWindowActorParent {
     const passkeyEntries = isWebAuthn
       ? await lazy.WebAuthnFeature.autocompleteItemsAsync(
           this.browsingContext.top.id,
-          this.formOrigin,
-          "",
-          isWebAuthn
+          this.manager.documentPrincipal?.originNoSuffix
         )
       : [];
     if (
@@ -146,7 +137,7 @@ export class FormHistoryParent extends JSWindowActorParent {
 
   async onAutoCompleteEntrySelected(message, data) {
     switch (message) {
-      case "PasswordManager:promptForAuthenticator":
+      case "FormHistory:PromptForAuthenticator":
         lazy.WebAuthnFeature.promptForAuthenticator(data.selection);
         break;
       case "FormHistory:RemoveEntry": {
@@ -235,13 +226,5 @@ export class FormHistoryParent extends JSWindowActorParent {
       boundaryCalc += lazy.PREFERENCE_PREFIX_WEIGHT;
     }
     entry.totalScore = Math.round(entry.frecency * Math.max(1, boundaryCalc));
-  }
-
-  previewFields(_result) {
-    // Not implemented
-  }
-
-  autofillFields(_result) {
-    // Not implemented
   }
 }

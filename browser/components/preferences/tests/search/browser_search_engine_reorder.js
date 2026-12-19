@@ -21,9 +21,6 @@ const CONFIG = [
 ];
 
 add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [["identity.fxaccounts.account.device.name", ""]],
-  });
   await SearchTestUtils.updateRemoteSettingsConfig(CONFIG);
 });
 

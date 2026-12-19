@@ -264,12 +264,11 @@ add_task(async function test_show_banner_open_preferences_and_no_more() {
 
   // This is "borrowed" from the preferences test code, as waiting for the
   // full preferences to load helps avoid leaking a window.
-  const finalPaneEvent = Services.prefs.getBoolPref(
-    "identity.fxaccounts.enabled"
-  )
-    ? "sync-pane-loaded"
-    : "privacy-pane-loaded";
-  let finalPrefPaneLoaded = TestUtils.topicObserved(finalPaneEvent, () => true);
+
+  let finalPrefPaneLoaded = TestUtils.topicObserved(
+    "privacy-pane-loaded",
+    () => true
+  );
   const waitForInitialized = new Promise(resolve => {
     tab.addEventListener(
       "Initialized",

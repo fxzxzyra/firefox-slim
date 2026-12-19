@@ -199,7 +199,7 @@ add_task(async function openSettingsWithEnter() {
     "Wait for settings button to get selected"
   );
 
-  let promise = TestUtils.topicObserved("sync-pane-loaded");
+  let promise = TestUtils.topicObserved("privacy-pane-loaded");
   EventUtils.synthesizeKey("KEY_Enter", {}, win);
   await promise;
 

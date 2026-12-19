@@ -776,10 +776,8 @@ void DataTransfer::GetExternalClipboardFormats(const bool& aPlainTextOnly,
   nsCOMPtr<nsIClipboardDataSnapshot> clipboardDataSnapshot;
   if (aPlainTextOnly) {
     AutoTArray<nsCString, 1> formats{nsLiteralCString(kTextMime)};
-    {
-      rv = clipboard->GetDataSnapshotSync(
-          formats, *mClipboardType, wc, getter_AddRefs(clipboardDataSnapshot));
-    }
+    rv = clipboard->GetDataSnapshotSync(
+        formats, *mClipboardType, wc, getter_AddRefs(clipboardDataSnapshot));
   } else {
     AutoTArray<nsCString, std::size(kNonPlainTextExternalFormats) + 5> formats;
     if (StaticPrefs::dom_clipboard_customFormatSupport_enabled()) {
@@ -804,11 +802,6 @@ void DataTransfer::GetExternalClipboardFormats(const bool& aPlainTextOnly,
   }
 
   if (NS_FAILED(rv) || !clipboardDataSnapshot) {
-    if (rv == NS_ERROR_CONTENT_BLOCKED) {
-      // Use the empty snapshot created in
-      // GetClipboardDataSnapshotWithContentAnalysisSync()
-      mClipboardDataSnapshot = std::move(clipboardDataSnapshot);
-    }
     return;
   }
 

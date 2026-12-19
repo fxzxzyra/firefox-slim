@@ -213,34 +213,11 @@ fn clamp_overlapping_modules(
     }
 }
 
-/// Where the object behind `mapping` was loaded.
-///
-/// `/proc/<pid>/maps` reports where a mapping *starts*, which for an Android
-/// object with packed relocations is `min_vaddr` above where the object was
-/// actually loaded. Everywhere else the two are the same address.
-#[cfg(target_os = "android")]
-fn loaded_at(process_inspector: &dyn ProcessInspector, mapping: &MappingInfo) -> usize {
-    // Filter out unlikely candidates for libraries
-    if mapping.is_executable() && mapping.name_is_path() {
-        super::android::effective_load_base(process_inspector, mapping.start_address)
-    } else {
-        mapping.start_address
-    }
-}
-
-#[cfg(not(target_os = "android"))]
-fn loaded_at(_process_inspector: &dyn ProcessInspector, mapping: &MappingInfo) -> usize {
-    mapping.start_address
-}
-
 impl ModuleCandidate {
     /// Builds a module from a memory mapping.
-    fn from_mapping(process_inspector: &dyn ProcessInspector, mapping: &MappingInfo) -> Self {
-        // Adjust the base address if needed.
-        let base_address = loaded_at(process_inspector, mapping);
-
+    fn from_mapping(mapping: &MappingInfo) -> Self {
         Self {
-            base_address,
+            base_address: mapping.start_address,
             end_address: mapping.start_address + mapping.size,
             code_end: if mapping.is_executable() {
                 mapping.start_address + mapping.size
@@ -349,14 +326,11 @@ impl ModuleInfo {
 ///
 /// Only requires access to /proc/pid/maps, but is ultimately just an approximation based on
 /// observed behaviour of linkers.
-pub(crate) fn from_mappings(
-    process_inspector: &dyn ProcessInspector,
-    mappings: &[MappingInfo],
-) -> Vec<ModuleCandidate> {
+pub(crate) fn from_mappings(mappings: &[MappingInfo]) -> Vec<ModuleCandidate> {
     mappings
         .iter()
         .filter(|mapping| mapping.is_interesting())
-        .map(|mapping| ModuleCandidate::from_mapping(process_inspector, mapping))
+        .map(ModuleCandidate::from_mapping)
         .collect()
 }
 
@@ -484,7 +458,7 @@ mod tests {
         assert_eq!(mappings.len(), 1);
         let process_inspector = process_inspection::local(0);
         let modules = resolve(
-            from_mappings(process_inspector.as_ref(), &mappings),
+            from_mappings(&mappings),
             None,
             &mut ErrorList::default(),
         );

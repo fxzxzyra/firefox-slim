@@ -54,8 +54,6 @@ policy-ClearOnShutdown = Clear browsing data when { -brand-short-name } closes.
 # algorithm. Neither should be translated.
 policy-CNSA2KeyAgreementEnabled = Enable the CNSA 2.0 ML-KEM-1024 key agreement for TLS.
 
-policy-ContentAnalysis = Enable or disable connection to data-loss-prevention agent.
-
 policy-Cookies = Allow or deny websites to set cookies.
 
 # Containers in this context is referring to container tabs in Firefox.
@@ -83,8 +81,7 @@ policy-DisableEncryptedClientHello = Disable use of the TLS feature Encrypted Cl
 
 policy-DisableFeedbackCommands = Disable commands to send feedback from the Help menu (Submit Feedback and Report Deceptive Site).
 
-# This string is in the process of being deprecated in favor of policy-DisableAccounts.
-policy-DisableFirefoxAccounts1 = Disable account-based services, including sync.
+
 
 # Firefox Screenshots is the name of the feature, and should not be translated.
 policy-DisableFirefoxScreenshots = Disable the Firefox Screenshots feature.
@@ -94,7 +91,6 @@ policy-DisableFirefoxStudies = Prevent { -brand-short-name } from running studie
 policy-DisableForgetButton = Prevent access to the Forget button.
 
 policy-DisableFormHistory = Don’t remember search and form history.
-
 
 policy-DisableMacOSUserPolicies = Ignore policies from the user’s preferences and from user-scope configuration profiles on macOS.
 
@@ -116,7 +112,6 @@ policy-DisableSafeMode2 = Disable restarting in Troubleshoot Mode (Safe Mode).
 
 policy-DisableSecurityBypass = Prevent the user from bypassing certain security warnings.
 
-policy-DisableSetAsDesktopBackground = Disable the menu command Set as Desktop Background for images.
 
 policy-DisableSystemAddonUpdate = Prevent the browser from installing and updating system add-ons.
 

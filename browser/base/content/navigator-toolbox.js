@@ -40,7 +40,6 @@ document.addEventListener(
     function onCommand(event) {
       let element = event.target.closest(`
         #firefox-view-button,
-        .content-analysis-indicator,
         .private-browsing-indicator-button,
         #bookmarks-toolbar-button,
         #PlacesToolbar,

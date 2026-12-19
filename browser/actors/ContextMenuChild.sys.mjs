@@ -227,44 +227,6 @@ export class ContextMenuChild extends JSWindowActorChild {
         return Promise.resolve(canvas.toDataURL("image/jpeg", ""));
       }
 
-      case "ContextMenu:SetAsDesktopBackground": {
-        let target = lazy.ContentDOMReference.resolve(
-          message.data.targetIdentifier
-        );
-
-        // Paranoia: check disableSetDesktopBackground again, in case the
-        // image changed since the context menu was initiated.
-        let disable = this._disableSetDesktopBackground(target);
-
-        if (!disable) {
-          try {
-            let canvas;
-            if (this.contentWindow.HTMLCanvasElement.isInstance(target)) {
-              canvas = target;
-            } else {
-              Services.scriptSecurityManager.checkLoadURIWithPrincipal(
-                target.ownerDocument.nodePrincipal,
-                target.currentURI
-              );
-              canvas = this.document.createElement("canvas");
-              canvas.width = target.naturalWidth;
-              canvas.height = target.naturalHeight;
-              let ctx = canvas.getContext("2d");
-              ctx.drawImage(target, 0, 0);
-            }
-            let dataURL = canvas.toDataURL();
-            return Promise.resolve({ failed: false, dataURL });
-          } catch (e) {
-            console.error(e);
-          }
-        }
-
-        return Promise.resolve({
-          failed: true,
-          dataURL: null,
-        });
-      }
-
       case "ContextMenu:GetTextDirective": {
         const sel = this.contentWindow.getSelection();
         const ranges = !sel.isCollapsed
@@ -508,34 +470,6 @@ export class ContextMenuChild extends JSWindowActorChild {
     return aNode.spellcheck;
   }
 
-  _disableSetDesktopBackground(aTarget) {
-    if (this.contentWindow.HTMLCanvasElement.isInstance(aTarget)) {
-      return false;
-    }
-
-    // Disable the Set as Desktop Background menu item if we're still trying
-    // to load the image or the load failed.
-    if (!(aTarget instanceof Ci.nsIImageLoadingContent)) {
-      return true;
-    }
-
-    if ("complete" in aTarget && !aTarget.complete) {
-      return true;
-    }
-
-    if (aTarget.currentURI.schemeIs("javascript")) {
-      return true;
-    }
-
-    let request = aTarget.getRequest(Ci.nsIImageLoadingContent.CURRENT_REQUEST);
-
-    if (!request) {
-      return true;
-    }
-
-    return false;
-  }
-
   async handleEvent(aEvent) {
     contextMenus.set(this.browsingContext, this);
 
@@ -578,7 +512,6 @@ export class ContextMenuChild extends JSWindowActorChild {
       baseURI,
     } = doc;
     docLocation = docLocation && docLocation.spec;
-    let disableSetDesktopBackground = null;
 
     // Media related cache info parent needs for saving
     let contentType = null;
@@ -588,13 +521,7 @@ export class ContextMenuChild extends JSWindowActorChild {
       let isImage =
         composedTarget instanceof Ci.nsIImageLoadingContent &&
         composedTarget.currentURI;
-      if (
-        isImage ||
-        this.contentWindow.HTMLCanvasElement.isInstance(composedTarget)
-      ) {
-        disableSetDesktopBackground =
-          this._disableSetDesktopBackground(composedTarget);
-      }
+
       if (isImage) {
         try {
           let imageCache = Cc["@mozilla.org/image/tools;1"]
@@ -684,7 +611,6 @@ export class ContextMenuChild extends JSWindowActorChild {
       docLocation,
       selectionInfo,
       contentDisposition,
-      disableSetDesktopBackground,
     };
 
     if (context.inFrame && !context.inSrcdocFrame) {

@@ -68,9 +68,6 @@ var gExceptionPaths = [
   // Normandy schemas are referenced programmatically.
   "resource://normandy/schemas/",
 
-  // Localization file added programatically in ContentAnalysis.sys.mjs
-  "resource://gre/localization/en-US/toolkit/contentanalysis/",
-
   // CSS files are referenced inside JS in an html template
   "chrome://browser/content/aboutlogins/components/",
 

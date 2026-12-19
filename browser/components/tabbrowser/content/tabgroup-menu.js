@@ -13,12 +13,6 @@
   const { TabStateFlusher } = ChromeUtils.importESModule(
     "moz-src:///browser/components/sessionstore/TabStateFlusher.sys.mjs"
   );
-  const lazy = {};
-  ChromeUtils.defineESModuleGetters(lazy, {
-    ContentSharingUtils:
-      "moz-src:///browser/components/sharing/ContentSharingUtils.sys.mjs",
-
-  });
 
   class MozTabbrowserTabGroupMenu extends MozXULElement {
     static COLORS = [
@@ -74,15 +68,6 @@
           id="tabGroupEditor_moveGroupToNewWindow"
           class="subviewbutton"
           data-l10n-id="tab-group-editor-action-new-window">
-        </toolbarbutton>
-        <toolbarbutton
-          tabindex="0"
-          id="tabGroupEditor_shareTabGroup"
-          class="subviewbutton"
-          badged="true"
-          data-l10n-id="tab-group-editor-action-share-group"
-          hidden="">
-          <html:moz-badge type="new" move-after-stack="true"></html:moz-badge>
         </toolbarbutton>
         <toolbarbutton
           tabindex="0"
@@ -230,12 +215,10 @@
       this.#populateSwatches();
 
       this.#cancelButton.addEventListener("click", () => {
-
         this.close(false);
       });
 
       this.#createButton.addEventListener("click", () => {
-
         this.close();
       });
 
@@ -259,7 +242,6 @@
           "tabGroupEditor_saveAndCloseGroup"
         ),
         deleteGroup: document.getElementById("tabGroupEditor_deleteGroup"),
-        shareTabGroup: document.getElementById("tabGroupEditor_shareTabGroup"),
       };
 
       this.#commandButtons.addNewTabInGroup.addEventListener("command", () => {
@@ -310,16 +292,10 @@
         });
       });
 
-      this.#commandButtons.shareTabGroup.addEventListener("command", () => {
-        lazy.ContentSharingUtils.handleShareTabGroup(this.activeGroup);
-        this.close();
-      });
-
       this.panel.addEventListener("popupshown", this);
       this.panel.addEventListener("popuphidden", this);
       this.panel.addEventListener("keypress", this);
       this.#swatchesContainer.addEventListener("change", this);
-
     }
 
     #populateSwatches() {
@@ -431,7 +407,6 @@
       this.#panel.openPopup(group.firstChild, {
         position: this.#panelPosition,
       });
-
     }
 
     openEditModal(group) {
@@ -508,10 +483,6 @@
       for (const button of Object.values(this.#commandButtons)) {
         button.tooltipText = button.label;
       }
-
-      this.#commandButtons.shareTabGroup.hidden =
-        true;
-
     }
 
     on_popuphidden() {
@@ -520,7 +491,6 @@
           this.dispatchEvent(
             new CustomEvent("TabGroupCreateDone", { bubbles: true })
           );
-
         } else {
           this.activeGroup.ungroupTabs(
             TabMetrics.userTriggeredContext(
@@ -534,7 +504,6 @@
         Glean.tabgroup.groupInteractions.rename.add(1);
       }
       this.activeGroup = null;
-
     }
 
     on_keypress(event) {
@@ -608,7 +577,6 @@
       }
       return links;
     }
-
   }
 
   customElements.define("tabgroup-menu", MozTabbrowserTabGroupMenu);

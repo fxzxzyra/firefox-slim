@@ -98,7 +98,7 @@ order for your test to pass reliably on macOS if it uses keyboard focus.
 Use {js:meth}`TestUtils.topicObserved`:
 
 ```js
-await TestUtils.topicObserved("sync-pane-loaded");
+await TestUtils.topicObserved("privacy-pane-loaded");
 ```
 
 and {js:meth}`BrowserTestUtils.waitForEvent`, respectively:

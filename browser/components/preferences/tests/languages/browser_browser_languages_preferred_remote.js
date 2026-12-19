@@ -66,7 +66,9 @@ add_task(async function testRemoteLocalesNotFetchedUntilLanguagesPaneShown() {
   });
 
   let paneInitialized = TestUtils.topicObserved("languages-pane-loaded");
-  await openPreferencesViaOpenPreferencesAPI("paneSync", { leaveOpen: true });
+  await openPreferencesViaOpenPreferencesAPI("paneGeneral", {
+    leaveOpen: true,
+  });
   let doc = gBrowser.contentDocument;
   let win = doc.defaultView;
 

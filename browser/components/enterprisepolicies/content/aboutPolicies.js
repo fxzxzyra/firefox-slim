@@ -424,12 +424,12 @@ function generateDocumentation() {
     BrowserDataBackup: "Backup",
     Certificates: "CertificatesDescription",
     DisableDefaultBrowserAgent: "DisableDefaultBrowserAgent2",
-    DisableFirefoxAccounts: "DisableFirefoxAccounts1",
+
     DisableMasterPasswordCreation: "DisablePrimaryPasswordCreation",
     DisablePasswordReveal: "DisablePasswordReveal2",
     DisableProfileRefresh: "DisableProfileRefresh2",
     DisableSafeMode: "DisableSafeMode2",
-    DisableSetDesktopBackground: "DisableSetAsDesktopBackground",
+
     DisableThirdPartyModuleBlocking: "DisableThirdPartyModuleBlocking2",
     FirefoxHome: "FirefoxHome2",
     PasswordManagerEnabled: "PasswordManagerEnabled2",

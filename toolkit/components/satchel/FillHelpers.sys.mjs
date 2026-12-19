@@ -39,25 +39,3 @@ export function adaptExternalAutocompleteItem(item) {
     item.fillMessageData
   );
 }
-
-/**
- * Show confirmation tooltip
- *
- * @param {object} browser - An object representing the browser.
- * @param {string} messageId - Message ID from browser/confirmationHints.ftl
- * @param {string} [anchorId="identity-icon-box"] - ID of the element to anchor the hint to.
-                   The "password-notification-icon" and "notification-popup-box" are hidden
-                   at the point of showing the hint (for *most* cases), so approximate the
-                   location with the next closest, visible icon as the anchor.
- */
-export function showConfirmation(
-  browser,
-  messageId,
-  anchorId = "identity-icon-box"
-) {
-  let anchor = browser.ownerDocument.getElementById(anchorId);
-  if (!anchor.checkVisibility()) {
-    anchor = browser.ownerDocument.getElementById("trust-icon-container");
-  }
-  anchor.documentGlobal.ConfirmationHint.show(anchor, messageId, {});
-}

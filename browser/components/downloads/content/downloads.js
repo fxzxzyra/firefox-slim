@@ -1740,14 +1740,10 @@ var DownloadsBlockedSubview = {
 
     let e = this.elements;
 
-    e.deleteButton.hidden =
-      download.error?.becauseBlockedByContentAnalysis &&
-      download.error?.reputationCheckVerdict === "Malware";
-
-    e.unblockButton.hidden =
-      (download.error?.becauseBlockedByContentAnalysis &&
-        download.error?.reputationCheckVerdict === "Malware") ||
-      !Services.prefs.getBoolPref("browser.safebrowsing.allowOverride", true);
+    e.unblockButton.hidden = !Services.prefs.getBoolPref(
+      "browser.safebrowsing.allowOverride",
+      true
+    );
 
     title.l10n
       ? document.l10n.setAttributes(e.title, title.l10n.id, title.l10n.args)

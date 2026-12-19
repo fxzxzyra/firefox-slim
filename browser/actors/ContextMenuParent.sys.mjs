@@ -34,7 +34,6 @@ export class ContextMenuParent extends JSWindowActorParent {
       win = topBrowser.documentGlobal;
     }
 
-
     this.#openContextMenu(message.data, win, browser);
   }
 
@@ -65,7 +64,6 @@ export class ContextMenuParent extends JSWindowActorParent {
       targetIdentifier,
     });
   }
-
 
   reloadImage(targetIdentifier) {
     this.sendAsyncMessage("ContextMenu:ReloadImage", { targetIdentifier });
@@ -98,12 +96,6 @@ export class ContextMenuParent extends JSWindowActorParent {
 
   saveVideoFrameAsImage(targetIdentifier) {
     return this.sendQuery("ContextMenu:SaveVideoFrameAsImage", {
-      targetIdentifier,
-    });
-  }
-
-  setAsDesktopBackground(targetIdentifier) {
-    return this.sendQuery("ContextMenu:SetAsDesktopBackground", {
       targetIdentifier,
     });
   }
@@ -182,7 +174,6 @@ export class ContextMenuParent extends JSWindowActorParent {
       frameOuterWindowID: frameID,
       frameBrowsingContext: wgp.browsingContext,
       selectionInfo: data.selectionInfo,
-      disableSetDesktopBackground: data.disableSetDesktopBackground,
 
       loginFillInfo: data.loginFillInfo,
       userContextId: wgp.browsingContext.originAttributes.userContextId,

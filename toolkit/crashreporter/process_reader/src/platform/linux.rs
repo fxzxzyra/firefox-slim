@@ -66,17 +66,7 @@ impl ProcessReader {
             .filter_map(Result::ok)
             .find_map(|(name, address)| {
                 let name = name?;
-                if name == module_name {
-                    return Some(address);
-                }
-                // Check whether the SO_NAME matches the module name.
-                //
-                // For now, only check the SO_NAME of Android APKS, because libraries may be mapped
-                // directly from within an APK. See bug 1982902.
-                (cfg!(target_os = "android")
-                    && name.ends_with(".apk")
-                    && self.so_name_eq(address, module_name))
-                .then_some(address)
+                (name == module_name).then_some(address)
             })
             .ok_or(ProcessReaderError::ModuleNotFound)
     }
@@ -106,62 +96,6 @@ impl ProcessReader {
             context,
         )?;
         Ok((context, headers))
-    }
-
-    fn so_name_eq(&self, module_address: usize, target_module_name: &str) -> bool {
-        let name = match self.read_so_name(module_address) {
-            Ok(n) => n,
-            Err(e) => {
-                log::debug!("error reading SO_NAME: {e}");
-                return false;
-            }
-        };
-        if name
-            .to_str()
-            .map(|s| s == target_module_name)
-            .unwrap_or(false)
-        {
-            return true;
-        }
-        false
-    }
-
-    fn read_so_name(&self, module_address: usize) -> Result<std::ffi::CString, ProcessReaderError> {
-        let (context, program_headers) = self.read_elf_program_headers(module_address)?;
-
-        for program_header in program_headers {
-            if program_header.p_type == elf::program_header::PT_DYNAMIC {
-                // The dynamic segment contains SONAME information
-                let dyn_address = module_address + program_header.p_vaddr as usize;
-                let dyn_size = program_header.p_memsz as usize;
-                let dyn_segment = self.copy_array(dyn_address, dyn_size)?;
-
-                let mut soname_strtab_offset = None;
-                let mut strtab_addr = None;
-                let mut strtab_size = None;
-                for dyn_ in dyn_iter::DynIter::new(&dyn_segment, context) {
-                    let dyn_ = dyn_?;
-                    match dyn_.d_tag {
-                        elf::dynamic::DT_SONAME => soname_strtab_offset = Some(dyn_.d_val),
-                        elf::dynamic::DT_STRTAB => strtab_addr = Some(dyn_.d_val),
-                        elf::dynamic::DT_STRSZ => strtab_size = Some(dyn_.d_val),
-                        _ => (),
-                    }
-                }
-
-                if let (Some(offset), Some(addr), Some(size)) =
-                    (soname_strtab_offset, strtab_addr, strtab_size)
-                {
-                    if offset < size {
-                        return self
-                            .copy_null_terminated_string(module_address + (addr + offset) as usize)
-                            .map_err(|e| e.into());
-                    }
-                }
-            }
-        }
-
-        Err(ProcessReaderError::SoNameNotFound)
     }
 
     pub fn find_program_note(
@@ -261,45 +195,6 @@ impl Drop for ProcessReader {
     }
 }
 
-mod dyn_iter {
-    use goblin::container::Ctx;
-    use goblin::elf::dynamic::{Dyn, DT_NULL};
-    use goblin::error::Error;
-    use scroll::Pread;
-
-    pub struct DynIter<'a> {
-        data: &'a [u8],
-        offset: usize,
-        ctx: Ctx,
-    }
-
-    impl<'a> DynIter<'a> {
-        pub fn new(data: &'a [u8], ctx: Ctx) -> Self {
-            DynIter {
-                data,
-                offset: 0,
-                ctx,
-            }
-        }
-    }
-
-    impl Iterator for DynIter<'_> {
-        type Item = Result<Dyn, Error>;
-
-        fn next(&mut self) -> Option<Self::Item> {
-            let dyn_: Dyn = match self.data.gread_with(&mut self.offset, self.ctx) {
-                Ok(v) => v,
-                Err(e) => return Some(Err(e)),
-            };
-            if dyn_.d_tag == DT_NULL {
-                None
-            } else {
-                Some(Ok(dyn_))
-            }
-        }
-    }
-}
-
 fn parse_proc_maps_line(line: &str) -> Result<(Option<String>, usize), ProcessReaderError> {
     let mut splits = line.trim().splitn(6, ' ');
     let address_str = splits
@@ -352,24 +247,14 @@ fn uninit_as_bytes_mut<T>(elem: &mut MaybeUninit<T>) -> &mut [MaybeUninit<u8>] {
  ***********************************************************************/
 
 fn get_errno() -> c_int {
-    #[cfg(target_os = "linux")]
     unsafe {
         *libc::__errno_location()
-    }
-    #[cfg(target_os = "android")]
-    unsafe {
-        *libc::__errno()
     }
 }
 
 fn clear_errno() {
-    #[cfg(target_os = "linux")]
     unsafe {
         *libc::__errno_location() = 0;
-    }
-    #[cfg(target_os = "android")]
-    unsafe {
-        *libc::__errno() = 0;
     }
 }
 
@@ -384,8 +269,6 @@ enum PTraceOperation {
 type PTraceOperationNative = libc::c_uint;
 #[cfg(all(target_os = "linux", target_env = "musl"))]
 type PTraceOperationNative = libc::c_int;
-#[cfg(target_os = "android")]
-type PTraceOperationNative = c_int;
 
 impl From<PTraceOperation> for PTraceOperationNative {
     fn from(val: PTraceOperation) -> Self {

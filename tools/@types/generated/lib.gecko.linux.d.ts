@@ -28,14 +28,8 @@ namespace nsIGNOMEShellService {
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIGNOMEShellService) --> */
 interface nsIGNOMEShellService extends nsIShellService, Enums<typeof nsIGNOMEShellService_DesktopEntryStatus> {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIGNOMEShellService_canSetDesktopBackground) --> */
-  readonly canSetDesktopBackground: boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIGNOMEShellService_isDefaultForScheme) --> */
   isDefaultForScheme(aScheme: string): boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIGNOMEShellService_getGSettingsString) --> */
-  getGSettingsString(aScheme: string, aKey: string): string;
-  /** <!-- binding_to(idl, method, XPIDL_nsIGNOMEShellService_setGSettingsString) --> */
-  setGSettingsString(aScheme: string, aKey: string, aValue: string): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIGNOMEShellService_getArgv0) --> */
   getArgv0(): string;
   /** <!-- binding_to(idl, method, XPIDL_nsIGNOMEShellService_getGlibPrgname) --> */

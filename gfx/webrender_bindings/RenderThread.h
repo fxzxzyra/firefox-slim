@@ -436,7 +436,7 @@ class RenderThread final {
                               const wr::FrameReadyParams& aParams,
                               Maybe<FramePublishId> aPublishId);
 
-  void HandleRenderTextureOps();
+  void HandlePrepareForUse();
   void DeferredRenderTextureHostDestroy();
   void ShutDownTask();
   void InitDeviceTask();
@@ -528,9 +528,9 @@ class RenderThread final {
                      ExternalImageIdHashFn>
       mRenderTextures MOZ_GUARDED_BY(mRenderTextureMapLock);
 
-  std::list<RefPtr<RenderTextureHost>> mRenderTextureOps
+  std::list<RefPtr<RenderTextureHost>> mTexturesToPrepare
       MOZ_GUARDED_BY(mRenderTextureMapLock);
-  RefPtr<nsIRunnable> mRenderTextureOpsRunnable
+  RefPtr<nsIRunnable> mPrepareForUseRunnable
       MOZ_GUARDED_BY(mRenderTextureMapLock);
 
   // Used to remove all RenderTextureHost that are going to be removed by

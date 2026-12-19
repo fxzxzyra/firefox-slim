@@ -45,9 +45,6 @@ document.addEventListener(
         case "menu_openFirefoxView":
           FirefoxViewHandler.openTab();
           break;
-        case "hiddenUndoCloseWindow":
-          SessionWindowUI.undoCloseWindow(0);
-          break;
 
         // == menu_HelpPopup ==
         // (Duplicated in PanelUI._onHelpCommand)
@@ -85,7 +82,6 @@ document.addEventListener(
         case "helpPolicySupport":
           openTrustedLinkIn(Services.policies.getSupportMenu().URL.href, "tab");
           break;
-
       }
     });
 
@@ -164,7 +160,6 @@ document.addEventListener(
           if (!event.target.parentNode._placesView) {
             new HistoryMenu(event);
           }
-
 
           break;
         case "historyUndoPopup":

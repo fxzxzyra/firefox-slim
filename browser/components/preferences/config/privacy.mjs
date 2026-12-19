@@ -458,7 +458,7 @@ if (SECURITY_PRIVACY_STATUS_CARD_ENABLED) {
       id: "browser.preferences.config_warning.warningThirdPartyCookies.dismissed",
       type: "bool",
     },
-    ...[],
+
     {
       id: "browser.preferences.config_warning.warningPopupBlocker.dismissed",
       type: "bool",
@@ -1635,7 +1635,7 @@ if (SECURITY_PRIVACY_STATUS_CARD_ENABLED) {
       l10nId: "security-privacy-issue-warning-third-party-cookies",
       id: "warningThirdPartyCookies",
     },
-    ...[],
+
     {
       l10nId: "security-privacy-issue-warning-popup-blocker",
       id: "warningPopupBlocker",

@@ -74,14 +74,7 @@ fn set_mock_cfg() {
 fn generate_buildid_section() {
     use mozbuild::config::BINDGEN_SYSTEM_FLAGS as CFLAGS;
 
-    let defines = match std::env::var("CARGO_CFG_TARGET_OS").unwrap().as_str() {
-        "macos" => "#define XP_DARWIN",
-        "windows" => "#define XP_WIN",
-        _ => "",
-    };
-
     let bindings = bindgen::Builder::default()
-        .header_contents("defines.h", defines)
         .header(format!(
             "{}/toolkit/library/buildid_section.h",
             mozbuild::TOPSRCDIR.display()

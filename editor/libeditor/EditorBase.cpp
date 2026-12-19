@@ -2051,8 +2051,7 @@ nsresult EditorBase::PasteAsAction(nsIClipboard::ClipboardType aClipboardType,
   }
 
   // Create the same DataTransfer object here so we can share it between
-  // the clipboard event and the call to HandlePaste below. This prevents
-  // race conditions with Content Analysis on like we see in bug 1918027.
+  // the clipboard event and the call to HandlePaste below.
   // Note that this is not needed if we're not going to dispatch the paste
   // event and no aDataTransfer was passed in.
   RefPtr<DataTransfer> dataTransfer = aDataTransfer;
@@ -2159,8 +2158,7 @@ nsresult EditorBase::PasteNoFormattingAsAction(
   }
   // Create the same DataTransfer object here so we can share it between
   // the clipboard event and its data with the call to
-  // InsertFromTransferableWithSelection below. This prevents
-  // race conditions with Content Analysis on like we see in bug 1918027.
+  // InsertFromTransferableWithSelection below.
   RefPtr<DataTransfer> dataTransfer =
       aDataTransfer ? RefPtr<DataTransfer>(aDataTransfer)
                     : RefPtr<DataTransfer>(CreateDataTransferForPaste(
@@ -2269,9 +2267,7 @@ nsresult EditorBase::PasteAsQuotationAsAction(
   }
 
   // Create the same DataTransfer object here so we can share it between
-  // the clipboard event and the call to HandlePasteAsQuotation below. This
-  // prevents race conditions with Content Analysis on like we see in bug
-  // 1918027.
+  // the clipboard event and the call to HandlePasteAsQuotation below.
   // Note that this is not needed if we're not going to dispatch the paste
   // event.
   RefPtr<DataTransfer> dataTransfer;
@@ -8070,10 +8066,7 @@ nsresult EditorBase::GetDataFromDataTransferOrClipboard(
       MOZ_ASSERT(snapshot);
       bool snapshotIsValid = false;
       snapshot->GetValid(&snapshotIsValid);
-      // By default, if we have a valid snapshot, we should only read from that
-      // and not fall back to the clipboard to avoid bypassing a BLOCK result
-      // from Content Analysis (bug 1936204). There are some exceptions which
-      // are dealt with later, however.
+      // Read from the snapshot when it is valid. Exceptions are handled below.
       readFromClipboard = !snapshotIsValid;
       if (!snapshotIsValid) {
         NS_WARNING(

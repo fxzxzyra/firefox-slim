@@ -34,19 +34,6 @@ pub enum Error {
     },
     #[error("failed to find note")]
     NoteNotAvailable,
-    // NS_ERROR_INVALID_SIGNATURE
-    #[error("the note name isn't a valid form")]
-    InvalidNoteName,
-    #[error("failed to find architecture in fat binary")]
-    ArchNotAvailable,
-    // NS_ERROR_INVALID_ARG
-    #[error("mach file looked like a fat archive but couldn't be parsed as one")]
-    NotFatArchive,
-    #[error("not enough data provided, expected at least {expected} bytes: {source}")]
-    NotEnoughData {
-        expected: usize,
-        source: std::array::TryFromSliceError,
-    },
 }
 
 pub type Result<T> = std::result::Result<T, Error>;

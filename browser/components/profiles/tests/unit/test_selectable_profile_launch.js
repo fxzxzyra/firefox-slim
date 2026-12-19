@@ -42,10 +42,6 @@ add_task(async function test_launcher() {
 
   expected.unshift("--profile", profile.path);
 
-  if (Services.appinfo.OS === "Darwin") {
-    expected.unshift("-foreground");
-  }
-
   // Our mock remote service claims the instance is not running so we will fall back to launching
   // a new process.
 
@@ -75,10 +71,6 @@ add_task(async function test_launcher() {
   );
 
   expected.unshift("--profile", profile.path);
-
-  if (Services.appinfo.OS === "Darwin") {
-    expected.unshift("-foreground");
-  }
 
   // Our mock remote service claims the instance is not running so we will fall back to launching
   // a new process.

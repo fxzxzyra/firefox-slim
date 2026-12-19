@@ -22,9 +22,6 @@ use std::sync::Arc;
 
 use serde_json::{json, Value as JsonValue};
 
-#[cfg(windows)]
-mod windows;
-
 /// Analyze a minidump file to augment a corresponding .extra file with stack trace information.
 #[derive(Debug)]
 pub struct MinidumpAnalyzer<'a> {
@@ -135,16 +132,6 @@ impl<'a> MinidumpAnalyzer<'a> {
         // omitted).
         remove_nulls(&mut stack_traces);
         extra_json["StackTraces"] = serde_json::to_string(&stack_traces).unwrap().into();
-
-        let module_signature_info = proc.module_signature_info();
-        if !module_signature_info.is_null() {
-            // ModuleSignatureInfo is sent as a crash annotation so must be string. This differs from
-            // StackTraces which isn't actually sent (it's just read and removed by the crash
-            // reporter client).
-            extra_json["ModuleSignatureInfo"] = serde_json::to_string(&module_signature_info)
-                .unwrap()
-                .into();
-        }
 
         Ok(())
     }
@@ -355,12 +342,6 @@ mod processor {
             })
         }
 
-        /// Get all modules, ordered by address.
-        #[cfg(windows)]
-        pub fn ordered_modules(&self) -> impl Iterator<Item = &MinidumpModule> {
-            self.context.module_list.by_addr()
-        }
-
         /// Get all unloaded modules, ordered by address.
         pub fn unloaded_modules(&self) -> impl Iterator<Item = &MinidumpUnloadedModule> {
             self.context.unloaded_module_list.by_addr()
@@ -371,46 +352,6 @@ mod processor {
         /// Returns `None` when no main module exists (only when there are modules).
         pub fn main_module(&self) -> Option<&MinidumpModule> {
             self.context.module_list.main_module()
-        }
-
-        /// Get the json representation of module signature information.
-        #[cfg(windows)]
-        pub fn module_signature_info(&self) -> JsonValue {
-            // JSON with structure { <binary_org_name>: [<code_file filename>...], ... }
-            let mut ret = json!({});
-            for module in self
-                .ordered_modules()
-                .map(|m| m as &dyn Module)
-                .chain(self.unloaded_modules().map(|m| m as &dyn Module))
-            {
-                let code_file = module.code_file();
-                let code_file_path: &std::path::Path = code_file.as_ref().as_ref();
-                if let Some(org_name) = windows::binary_org_name(code_file_path) {
-                    let entry = &mut ret[org_name];
-
-                    if entry.is_null() {
-                        *entry = json!([]);
-                    }
-                    entry.as_array_mut().unwrap().push(
-                        code_file_path
-                            .file_name()
-                            .map(|s| s.to_string_lossy())
-                            .into(),
-                    );
-                } else {
-                    log::warn!("couldn't get binary org name for {code_file}");
-                }
-            }
-
-            ret
-        }
-
-        /// Get the json representation of module signature information.
-        ///
-        /// This is currently unimplemented and returns null.
-        #[cfg(unix)]
-        pub fn module_signature_info(&self) -> JsonValue {
-            JsonValue::Null
         }
     }
 

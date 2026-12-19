@@ -142,7 +142,6 @@ export var DownloadsCommon = {
   DOWNLOAD_BLOCKED_PARENTAL: 6,
   DOWNLOAD_DIRTY: 8,
   DOWNLOAD_BLOCKED_POLICY: 9,
-  DOWNLOAD_BLOCKED_CONTENT_ANALYSIS: 10,
 
   // The following are the possible values of the "attention" property.
   ATTENTION_NONE: "",
@@ -290,18 +289,6 @@ export var DownloadsCommon = {
       if (download.error.becauseBlockedByReputationCheck) {
         return DownloadsCommon.DOWNLOAD_DIRTY;
       }
-      if (download.error.becauseBlockedByContentAnalysis) {
-        // BLOCK_VERDICT_MALWARE indicates that the download was
-        // blocked by the content analysis service, so return
-        // DOWNLOAD_BLOCKED_CONTENT_ANALYSIS to indicate this.
-        // Otherwise, the content analysis service returned
-        // WARN, so the user has a chance to unblock the download,
-        // which corresponds with DOWNLOAD_DIRTY.
-        return download.error.reputationCheckVerdict ===
-          lazy.Downloads.Error.BLOCK_VERDICT_MALWARE
-          ? DownloadsCommon.DOWNLOAD_BLOCKED_CONTENT_ANALYSIS
-          : DownloadsCommon.DOWNLOAD_DIRTY;
-      }
       return DownloadsCommon.DOWNLOAD_FAILED;
     }
     if (download.canceled) {
@@ -327,8 +314,7 @@ export var DownloadsCommon = {
     let list = await lazy.Downloads.getList(lazy.Downloads.ALL);
     await list.remove(download);
     if (download.hasBlockedData) {
-      // confirmBlock handles telemetry, content analysis response,
-      // file removal, and sets `deleted`.
+      // confirmBlock handles telemetry, file removal, and sets `deleted`.
       await download.confirmBlock();
     }
     await download.finalize(true);
@@ -628,8 +614,6 @@ export var DownloadsCommon = {
    *            the "Downloads.Error.BLOCK_VERDICT_" constants. If an unknown
    *            reason is specified, "Downloads.Error.BLOCK_VERDICT_MALWARE" is
    *            assumed.
-   *          becauseBlockedByReputationCheck:
-   *            Whether the the download was blocked by a reputation check.
    *          window:
    *            The window with which this action is associated.
    *          dialogType:
@@ -646,12 +630,7 @@ export var DownloadsCommon = {
    *   - "confirmBlock" to delete the blocked data permanently.
    *   - "cancel" to do nothing and cancel the operation.
    */
-  async confirmUnblockDownload({
-    verdict,
-    becauseBlockedByReputationCheck,
-    window,
-    dialogType,
-  }) {
+  async confirmUnblockDownload({ verdict, window, dialogType }) {
     // All the dialogs have an action button and a cancel button, while only
     // some of them have an additonal button to remove the file. The cancel
     // button must always be the one at BUTTON_POS_1 because this is the value
@@ -695,12 +674,7 @@ export var DownloadsCommon = {
         messageId = "downloads-unblock-type-uncommon";
         break;
       case lazy.Downloads.Error.BLOCK_VERDICT_POTENTIALLY_UNWANTED:
-        if (becauseBlockedByReputationCheck) {
-          messageId = "downloads-unblock-type-potentially-unwanted";
-        } else {
-          messageId = "downloads-unblock-type-content-analysis-warn";
-          tipId = "downloads-unblock-content-analysis-tip";
-        }
+        messageId = "downloads-unblock-type-potentially-unwanted";
         break;
       case lazy.Downloads.Error.BLOCK_VERDICT_INSECURE:
         messageId = "downloads-unblock-insecure";
@@ -879,10 +853,7 @@ DownloadsDataCtor.prototype = {
       download,
       DownloadsCommon.stateOfDownload(download)
     );
-    if (
-      download.error?.becauseBlockedByReputationCheck ||
-      download.error?.becauseBlockedByContentAnalysis
-    ) {
+    if (download.error?.becauseBlockedByReputationCheck) {
       this._notifyDownloadEvent("error");
     }
   },

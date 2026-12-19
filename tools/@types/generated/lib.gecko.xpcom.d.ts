@@ -6,233 +6,6 @@
 
 declare global {
 
-// https://searchfox.org/firefox-main/source/toolkit/components/bitsdownload/nsIBits.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIBits) --> */
-interface nsIBits extends nsISupports {
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_SUCCESS) --> */
-  readonly ERROR_TYPE_SUCCESS?: 0;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_UNKNOWN) --> */
-  readonly ERROR_TYPE_UNKNOWN?: 1;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_METHOD_THREW) --> */
-  readonly ERROR_TYPE_METHOD_THREW?: 2;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_METHOD_TIMEOUT) --> */
-  readonly ERROR_TYPE_METHOD_TIMEOUT?: 3;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_NULL_ARGUMENT) --> */
-  readonly ERROR_TYPE_NULL_ARGUMENT?: 4;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_INVALID_ARGUMENT) --> */
-  readonly ERROR_TYPE_INVALID_ARGUMENT?: 5;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_NOT_INITIALIZED) --> */
-  readonly ERROR_TYPE_NOT_INITIALIZED?: 6;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_NO_UTF8_CONVERSION) --> */
-  readonly ERROR_TYPE_NO_UTF8_CONVERSION?: 7;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_INVALID_GUID) --> */
-  readonly ERROR_TYPE_INVALID_GUID?: 8;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_PIPE_NOT_CONNECTED) --> */
-  readonly ERROR_TYPE_PIPE_NOT_CONNECTED?: 9;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_PIPE_TIMEOUT) --> */
-  readonly ERROR_TYPE_PIPE_TIMEOUT?: 10;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_PIPE_BAD_WRITE_COUNT) --> */
-  readonly ERROR_TYPE_PIPE_BAD_WRITE_COUNT?: 11;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_PIPE_API_ERROR) --> */
-  readonly ERROR_TYPE_PIPE_API_ERROR?: 12;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_FAILED_TO_CREATE_BITS_JOB) --> */
-  readonly ERROR_TYPE_FAILED_TO_CREATE_BITS_JOB?: 13;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_FAILED_TO_ADD_FILE_TO_JOB) --> */
-  readonly ERROR_TYPE_FAILED_TO_ADD_FILE_TO_JOB?: 14;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_FAILED_TO_APPLY_BITS_JOB_SETTINGS) --> */
-  readonly ERROR_TYPE_FAILED_TO_APPLY_BITS_JOB_SETTINGS?: 15;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_FAILED_TO_RESUME_BITS_JOB) --> */
-  readonly ERROR_TYPE_FAILED_TO_RESUME_BITS_JOB?: 16;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_OTHER_BITS_ERROR) --> */
-  readonly ERROR_TYPE_OTHER_BITS_ERROR?: 17;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_OTHER_BITS_CLIENT_ERROR) --> */
-  readonly ERROR_TYPE_OTHER_BITS_CLIENT_ERROR?: 18;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_BITS_JOB_NOT_FOUND) --> */
-  readonly ERROR_TYPE_BITS_JOB_NOT_FOUND?: 19;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_FAILED_TO_GET_BITS_JOB) --> */
-  readonly ERROR_TYPE_FAILED_TO_GET_BITS_JOB?: 20;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_FAILED_TO_SUSPEND_BITS_JOB) --> */
-  readonly ERROR_TYPE_FAILED_TO_SUSPEND_BITS_JOB?: 21;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_FAILED_TO_COMPLETE_BITS_JOB) --> */
-  readonly ERROR_TYPE_FAILED_TO_COMPLETE_BITS_JOB?: 22;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_PARTIALLY_COMPLETED_BITS_JOB) --> */
-  readonly ERROR_TYPE_PARTIALLY_COMPLETED_BITS_JOB?: 23;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_FAILED_TO_CANCEL_BITS_JOB) --> */
-  readonly ERROR_TYPE_FAILED_TO_CANCEL_BITS_JOB?: 24;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_MISSING_RESULT_DATA) --> */
-  readonly ERROR_TYPE_MISSING_RESULT_DATA?: 25;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_MISSING_CALLBACK) --> */
-  readonly ERROR_TYPE_MISSING_CALLBACK?: 26;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_CALLBACK_ON_WRONG_THREAD) --> */
-  readonly ERROR_TYPE_CALLBACK_ON_WRONG_THREAD?: 27;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_MISSING_BITS_SERVICE) --> */
-  readonly ERROR_TYPE_MISSING_BITS_SERVICE?: 28;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_BITS_SERVICE_ON_WRONG_THREAD) --> */
-  readonly ERROR_TYPE_BITS_SERVICE_ON_WRONG_THREAD?: 29;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_MISSING_BITS_REQUEST) --> */
-  readonly ERROR_TYPE_MISSING_BITS_REQUEST?: 30;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_BITS_REQUEST_ON_WRONG_THREAD) --> */
-  readonly ERROR_TYPE_BITS_REQUEST_ON_WRONG_THREAD?: 31;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_MISSING_OBSERVER) --> */
-  readonly ERROR_TYPE_MISSING_OBSERVER?: 32;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_OBSERVER_ON_WRONG_THREAD) --> */
-  readonly ERROR_TYPE_OBSERVER_ON_WRONG_THREAD?: 33;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_MISSING_CONTEXT) --> */
-  readonly ERROR_TYPE_MISSING_CONTEXT?: 34;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_CONTEXT_ON_WRONG_THREAD) --> */
-  readonly ERROR_TYPE_CONTEXT_ON_WRONG_THREAD?: 35;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_FAILED_TO_START_THREAD) --> */
-  readonly ERROR_TYPE_FAILED_TO_START_THREAD?: 36;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_FAILED_TO_CONSTRUCT_TASK_RUNNABLE) --> */
-  readonly ERROR_TYPE_FAILED_TO_CONSTRUCT_TASK_RUNNABLE?: 37;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_FAILED_TO_DISPATCH_RUNNABLE) --> */
-  readonly ERROR_TYPE_FAILED_TO_DISPATCH_RUNNABLE?: 38;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_TRANSFER_ALREADY_COMPLETE) --> */
-  readonly ERROR_TYPE_TRANSFER_ALREADY_COMPLETE?: 39;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_OPERATION_ALREADY_IN_PROGRESS) --> */
-  readonly ERROR_TYPE_OPERATION_ALREADY_IN_PROGRESS?: 40;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_MISSING_BITS_CLIENT) --> */
-  readonly ERROR_TYPE_MISSING_BITS_CLIENT?: 41;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_FAILED_TO_GET_JOB_STATUS) --> */
-  readonly ERROR_TYPE_FAILED_TO_GET_JOB_STATUS?: 42;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_BITS_STATE_ERROR) --> */
-  readonly ERROR_TYPE_BITS_STATE_ERROR?: 43;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_BITS_STATE_TRANSIENT_ERROR) --> */
-  readonly ERROR_TYPE_BITS_STATE_TRANSIENT_ERROR?: 44;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_BITS_STATE_CANCELLED) --> */
-  readonly ERROR_TYPE_BITS_STATE_CANCELLED?: 45;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_BITS_STATE_UNEXPECTED) --> */
-  readonly ERROR_TYPE_BITS_STATE_UNEXPECTED?: 46;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_VERIFICATION_FAILURE) --> */
-  readonly ERROR_TYPE_VERIFICATION_FAILURE?: 47;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_ACCESS_DENIED_EXPECTED) --> */
-  readonly ERROR_TYPE_ACCESS_DENIED_EXPECTED?: 48;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_FAILED_TO_CONNECT_TO_BCM) --> */
-  readonly ERROR_TYPE_FAILED_TO_CONNECT_TO_BCM?: 49;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_USE_AFTER_REQUEST_SHUTDOWN) --> */
-  readonly ERROR_TYPE_USE_AFTER_REQUEST_SHUTDOWN?: 50;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_TYPE_BROWSER_SHUTTING_DOWN) --> */
-  readonly ERROR_TYPE_BROWSER_SHUTTING_DOWN?: 51;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_ACTION_UNKNOWN) --> */
-  readonly ERROR_ACTION_UNKNOWN?: 1;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_ACTION_NONE) --> */
-  readonly ERROR_ACTION_NONE?: 2;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_ACTION_START_DOWNLOAD) --> */
-  readonly ERROR_ACTION_START_DOWNLOAD?: 3;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_ACTION_MONITOR_DOWNLOAD) --> */
-  readonly ERROR_ACTION_MONITOR_DOWNLOAD?: 4;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_ACTION_CHANGE_MONITOR_INTERVAL) --> */
-  readonly ERROR_ACTION_CHANGE_MONITOR_INTERVAL?: 5;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_ACTION_CANCEL) --> */
-  readonly ERROR_ACTION_CANCEL?: 6;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_ACTION_SET_PRIORITY) --> */
-  readonly ERROR_ACTION_SET_PRIORITY?: 7;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_ACTION_COMPLETE) --> */
-  readonly ERROR_ACTION_COMPLETE?: 8;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_ACTION_SUSPEND) --> */
-  readonly ERROR_ACTION_SUSPEND?: 9;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_ACTION_RESUME) --> */
-  readonly ERROR_ACTION_RESUME?: 10;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_ACTION_SET_NO_PROGRESS_TIMEOUT) --> */
-  readonly ERROR_ACTION_SET_NO_PROGRESS_TIMEOUT?: 11;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_STAGE_UNKNOWN) --> */
-  readonly ERROR_STAGE_UNKNOWN?: 1;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_STAGE_PRETASK) --> */
-  readonly ERROR_STAGE_PRETASK?: 2;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_STAGE_COMMAND_THREAD) --> */
-  readonly ERROR_STAGE_COMMAND_THREAD?: 3;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_STAGE_AGENT_COMMUNICATION) --> */
-  readonly ERROR_STAGE_AGENT_COMMUNICATION?: 4;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_STAGE_BITS_CLIENT) --> */
-  readonly ERROR_STAGE_BITS_CLIENT?: 5;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_STAGE_MAIN_THREAD) --> */
-  readonly ERROR_STAGE_MAIN_THREAD?: 6;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_STAGE_MONITOR) --> */
-  readonly ERROR_STAGE_MONITOR?: 7;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_STAGE_VERIFICATION) --> */
-  readonly ERROR_STAGE_VERIFICATION?: 8;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_CODE_TYPE_NONE) --> */
-  readonly ERROR_CODE_TYPE_NONE?: 1;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_CODE_TYPE_NSRESULT) --> */
-  readonly ERROR_CODE_TYPE_NSRESULT?: 2;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_CODE_TYPE_HRESULT) --> */
-  readonly ERROR_CODE_TYPE_HRESULT?: 3;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_CODE_TYPE_STRING) --> */
-  readonly ERROR_CODE_TYPE_STRING?: 4;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_ERROR_CODE_TYPE_EXCEPTION) --> */
-  readonly ERROR_CODE_TYPE_EXCEPTION?: 5;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_PROXY_NONE) --> */
-  readonly PROXY_NONE?: 1;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_PROXY_PRECONFIG) --> */
-  readonly PROXY_PRECONFIG?: 2;
-  /** <!-- binding_to(idl, const, XPIDL_nsIBits_PROXY_AUTODETECT) --> */
-  readonly PROXY_AUTODETECT?: 3;
-
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIBits_initialized) --> */
-  readonly initialized: boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIBits_init) --> */
-  init(jobName: string, savePathPrefix: string, monitorTimeoutMs: u32): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIBits_startDownload) --> */
-  startDownload(downloadURL: string, saveRelativePath: string, proxy: nsProxyUsage, noProgressTimeoutSecs: u32, monitorIntervalMs: u32, customHeaders: string, observer: nsIRequestObserver, context: nsISupports, callback: nsIBitsNewRequestCallback): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIBits_monitorDownload) --> */
-  monitorDownload(id: string, monitorIntervalMs: u32, observer: nsIRequestObserver, context: nsISupports, callback: nsIBitsNewRequestCallback): void;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIBitsNewRequestCallback) --> */
-interface nsIBitsNewRequestCallback extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIBitsNewRequestCallback_success) --> */
-  success(request: nsIBitsRequest): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIBitsNewRequestCallback_failure) --> */
-  failure(errorType: nsBitsErrorType, errorAction: nsBitsErrorAction, errorStage: nsBitsErrorStage): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIBitsNewRequestCallback_failureNsresult) --> */
-  failureNsresult(errorType: nsBitsErrorType, errorAction: nsBitsErrorAction, errorStage: nsBitsErrorStage, errorCode: nsresult): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIBitsNewRequestCallback_failureHresult) --> */
-  failureHresult(errorType: nsBitsErrorType, errorAction: nsBitsErrorAction, errorStage: nsBitsErrorStage, errorCode: i32): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIBitsNewRequestCallback_failureString) --> */
-  failureString(errorType: nsBitsErrorType, errorAction: nsBitsErrorAction, errorStage: nsBitsErrorStage, errorMessage: string): void;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIBitsRequest) --> */
-interface nsIBitsRequest extends nsIRequest {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIBitsRequest_bitsId) --> */
-  readonly bitsId: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIBitsRequest_transferError) --> */
-  readonly transferError: nsBitsErrorType;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIBitsRequest_transferErrorCode) --> */
-  readonly transferErrorCode: i32;
-  /** <!-- binding_to(idl, method, XPIDL_nsIBitsRequest_changeMonitorInterval) --> */
-  changeMonitorInterval(monitorIntervalMs: u32, callback: nsIBitsCallback): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIBitsRequest_cancelAsync) --> */
-  cancelAsync(status: nsresult, callback: nsIBitsCallback): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIBitsRequest_setPriorityHigh) --> */
-  setPriorityHigh(callback: nsIBitsCallback): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIBitsRequest_setPriorityLow) --> */
-  setPriorityLow(callback: nsIBitsCallback): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIBitsRequest_setNoProgressTimeout) --> */
-  setNoProgressTimeout(timeoutSecs: u32, callback: nsIBitsCallback): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIBitsRequest_complete) --> */
-  complete(callback: nsIBitsCallback): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIBitsRequest_suspendAsync) --> */
-  suspendAsync(callback: nsIBitsCallback): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIBitsRequest_resumeAsync) --> */
-  resumeAsync(callback: nsIBitsCallback): void;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIBitsCallback) --> */
-interface nsIBitsCallback extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIBitsCallback_success) --> */
-  success(): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIBitsCallback_failure) --> */
-  failure(errorType: nsBitsErrorType, errorAction: nsBitsErrorAction, errorStage: nsBitsErrorStage): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIBitsCallback_failureNsresult) --> */
-  failureNsresult(errorType: nsBitsErrorType, errorAction: nsBitsErrorAction, errorStage: nsBitsErrorStage, errorCode: nsresult): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIBitsCallback_failureHresult) --> */
-  failureHresult(errorType: nsBitsErrorType, errorAction: nsBitsErrorAction, errorStage: nsBitsErrorStage, errorCode: i32): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIBitsCallback_failureString) --> */
-  failureString(errorType: nsBitsErrorType, errorAction: nsBitsErrorAction, errorStage: nsBitsErrorStage, errorMessage: string): void;
-}
-
 // https://searchfox.org/firefox-main/source/toolkit/components/sitecategories/nsISiteCategory.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsISiteCategory) --> */
@@ -1920,8 +1693,6 @@ interface nsIAutoCompletePopup extends nsISupports {
   selectedIndex: i32;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIAutoCompletePopup_popupOpen) --> */
   readonly popupOpen: boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIAutoCompletePopup_getNoRollupOnEmptySearch) --> */
-  getNoRollupOnEmptySearch(element: Element): boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIAutoCompletePopup_openAutocompletePopup) --> */
   openAutocompletePopup(input: nsIAutoCompleteInput, element: Element): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIAutoCompletePopup_closePopup) --> */
@@ -1940,6 +1711,8 @@ interface nsIAutoCompletePopup extends nsISupports {
   navigateSecondaryAction(reverse: boolean): boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIAutoCompletePopup_maybeActivateSecondaryAction) --> */
   maybeActivateSecondaryAction(): boolean;
+  /** <!-- binding_to(idl, method, XPIDL_nsIAutoCompletePopup_maybeLeaveSecondaryAction) --> */
+  maybeLeaveSecondaryAction(): boolean;
 }
 
 // https://searchfox.org/firefox-main/source/toolkit/components/autocomplete/nsIAutoCompleteResult.idl
@@ -3942,34 +3715,6 @@ interface nsISelectionListener extends nsISupports {
 
   /** <!-- binding_to(idl, method, XPIDL_nsISelectionListener_notifySelectionChanged) --> */
   notifySelectionChanged(doc: Document, sel: Selection, reason: i16, amount: i32): void;
-}
-
-// https://searchfox.org/firefox-main/source/dom/base/nsISlowScriptDebug.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsISlowScriptDebugCallback) --> */
-type nsISlowScriptDebugCallback = Callable<{
-  /** <!-- binding_to(idl, method, XPIDL_nsISlowScriptDebugCallback_handleSlowScriptDebug) --> */
-  handleSlowScriptDebug(aWindow: nsIDOMWindow): void;
-}>
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsISlowScriptDebuggerStartupCallback) --> */
-type nsISlowScriptDebuggerStartupCallback = Callable<{
-  /** <!-- binding_to(idl, method, XPIDL_nsISlowScriptDebuggerStartupCallback_finishDebuggerStartup) --> */
-  finishDebuggerStartup(): void;
-}>
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsISlowScriptDebugRemoteCallback) --> */
-type nsISlowScriptDebugRemoteCallback = Callable<{
-  /** <!-- binding_to(idl, method, XPIDL_nsISlowScriptDebugRemoteCallback_handleSlowScriptDebug) --> */
-  handleSlowScriptDebug(aBrowser: EventTarget, aCallback: nsISlowScriptDebuggerStartupCallback): void;
-}>
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsISlowScriptDebug) --> */
-interface nsISlowScriptDebug extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsISlowScriptDebug_activationHandler) --> */
-  activationHandler: nsISlowScriptDebugCallback;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsISlowScriptDebug_remoteActivationHandler) --> */
-  remoteActivationHandler: nsISlowScriptDebugRemoteCallback;
 }
 
 // https://searchfox.org/firefox-main/source/dom/console/nsIConsoleAPIStorage.idl
@@ -7553,14 +7298,6 @@ interface nsIDOMXULRadioGroupElement extends nsISupports {
   focusedItem: Element;
 }
 
-// https://searchfox.org/firefox-main/source/dom/interfaces/xul/nsIDOMXULRelatedElement.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIDOMXULRelatedElement) --> */
-interface nsIDOMXULRelatedElement extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIDOMXULRelatedElement_getRelatedElement) --> */
-  getRelatedElement(aElement: Node): Element;
-}
-
 // https://searchfox.org/firefox-main/source/dom/interfaces/xul/nsIDOMXULSelectCntrlEl.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIDOMXULSelectControlElement) --> */
@@ -9939,66 +9676,6 @@ interface nsIMIMEService extends nsISupports {
   validateFileNameForSaving(aFileName: string, aType: string, aFlags: u32): string;
 }
 
-// https://searchfox.org/firefox-main/source/toolkit/components/ml/nsIMLModelHub.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIMLModelDownloadProgressCallback) --> */
-type nsIMLModelDownloadProgressCallback = Callable<{
-  /** <!-- binding_to(idl, method, XPIDL_nsIMLModelDownloadProgressCallback_onProgress) --> */
-  onProgress(aProgress: i32, aCurrentLoaded: i64, aTotalLoaded: i64, aTotal: i64): void;
-}>
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIMLModelDownloadCompletionCallback) --> */
-interface nsIMLModelDownloadCompletionCallback extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIMLModelDownloadCompletionCallback_onSuccess) --> */
-  onSuccess(aModel: string, aRevision: string): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIMLModelDownloadCompletionCallback_onError) --> */
-  onError(aError: string): void;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIMLModelHub) --> */
-interface nsIMLModelHub extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIMLModelHub_isModelAvailable) --> */
-  isModelAvailable(aEngineId: string, aModel: string, aRevision: string, aFilename: string): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIMLModelHub_isModelInstalled) --> */
-  isModelInstalled(aEngineId: string, aModel: string, aRevision: string, aFilename: string): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIMLModelHub_downloadModel) --> */
-  downloadModel(aEngineId: string, aTaskName: string, aModel: string, aRevision: string, aFiles: string[], aProgressToken: string, aProgressCallback: nsIMLModelDownloadProgressCallback, aCompletionCallback: nsIMLModelDownloadCompletionCallback): string;
-  /** <!-- binding_to(idl, method, XPIDL_nsIMLModelHub_cancelDownload) --> */
-  cancelDownload(aProgressToken: string): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIMLModelHub_getModelBlob) --> */
-  getModelBlob(aEngineId: string, aTaskName: string, aModel: string, aRevision: string, aFile: string): Promise<any>;
-}
-
-// https://searchfox.org/firefox-main/source/toolkit/components/ml/nsIMLModelResolver.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIMLModelDownloadAuthorizationCallback) --> */
-type nsIMLModelDownloadAuthorizationCallback = Callable<{
-  /** <!-- binding_to(idl, method, XPIDL_nsIMLModelDownloadAuthorizationCallback_resolve) --> */
-  resolve(aAllow: boolean): void;
-}>
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIMLModelResolver) --> */
-interface nsIMLModelResolver extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIMLModelResolver_resolve) --> */
-  resolve(aId: string, aEngine: OutParam<string>, aModel: OutParam<string>, aRevision: OutParam<string>, aFilename: OutParam<string>): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIMLModelResolver_authorizeDownload) --> */
-  authorizeDownload(aModel: string, aRevision: string, aFilename: string, aWindow: WindowGlobalParent, aProgressToken: string, aCallback: nsIMLModelDownloadAuthorizationCallback): void;
-}
-
-// https://searchfox.org/firefox-main/source/toolkit/components/ml/nsIMLUtils.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIMLUtils) --> */
-interface nsIMLUtils extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIMLUtils_totalPhysicalMemory) --> */
-  readonly totalPhysicalMemory: u64;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIMLUtils_availablePhysicalMemory) --> */
-  readonly availablePhysicalMemory: u64;
-  /** <!-- binding_to(idl, method, XPIDL_nsIMLUtils_getOptimalCPUConcurrency) --> */
-  getOptimalCPUConcurrency(): u8;
-  /** <!-- binding_to(idl, method, XPIDL_nsIMLUtils_canUseLlamaCpp) --> */
-  canUseLlamaCpp(): boolean;
-}
-
 // https://searchfox.org/firefox-main/source/toolkit/components/find/nsIFind.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIFind) --> */
@@ -11110,18 +10787,6 @@ interface nsILoadGroup extends nsIRequest {
   readonly isBrowsingContextDiscarded: boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsILoadGroup_cancelRequest) --> */
   cancelRequest(aRequest: nsIRequest, aReason: string, aStatus: nsresult): void;
-}
-
-// https://searchfox.org/firefox-main/source/netwerk/base/nsILoadGroupChild.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsILoadGroupChild) --> */
-interface nsILoadGroupChild extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoadGroupChild_parentLoadGroup) --> */
-  parentLoadGroup: nsILoadGroup;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoadGroupChild_childLoadGroup) --> */
-  readonly childLoadGroup: nsILoadGroup;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoadGroupChild_rootLoadGroup) --> */
-  readonly rootLoadGroup: nsILoadGroup;
 }
 
 // https://searchfox.org/firefox-main/source/netwerk/base/nsILoadInfo.idl
@@ -17655,27 +17320,10 @@ interface nsISessionStoreRestoreData extends nsISupports {
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIShellService) --> */
 interface nsIShellService extends nsISupports {
-  /** <!-- binding_to(idl, const, XPIDL_nsIShellService_BACKGROUND_TILE) --> */
-  readonly BACKGROUND_TILE?: 1;
-  /** <!-- binding_to(idl, const, XPIDL_nsIShellService_BACKGROUND_STRETCH) --> */
-  readonly BACKGROUND_STRETCH?: 2;
-  /** <!-- binding_to(idl, const, XPIDL_nsIShellService_BACKGROUND_CENTER) --> */
-  readonly BACKGROUND_CENTER?: 3;
-  /** <!-- binding_to(idl, const, XPIDL_nsIShellService_BACKGROUND_FILL) --> */
-  readonly BACKGROUND_FILL?: 4;
-  /** <!-- binding_to(idl, const, XPIDL_nsIShellService_BACKGROUND_FIT) --> */
-  readonly BACKGROUND_FIT?: 5;
-  /** <!-- binding_to(idl, const, XPIDL_nsIShellService_BACKGROUND_SPAN) --> */
-  readonly BACKGROUND_SPAN?: 6;
-
   /** <!-- binding_to(idl, method, XPIDL_nsIShellService_isDefaultBrowser) --> */
   isDefaultBrowser(aForAllTypes?: boolean): boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIShellService_isDefaultBrowserAsync) --> */
   isDefaultBrowserAsync(aForAllTypes?: boolean): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIShellService_setDesktopBackgroundFile) --> */
-  setDesktopBackgroundFile(aFile: nsIFile, aPosition: i32): void;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIShellService_desktopBackgroundColor) --> */
-  desktopBackgroundColor: u32;
 }
 
 // https://searchfox.org/firefox-main/source/docshell/shistory/nsIBFCacheEntry.idl
@@ -19110,342 +18758,6 @@ interface nsIPBMCleanupCollector extends nsISupports {
   addPendingCleanup(): nsIPBMCleanupCallback;
 }
 
-// https://searchfox.org/firefox-main/source/toolkit/components/contentanalysis/nsIContentAnalysis.idl
-
-}  // global
-
-/** <!-- binding_to(idl, class, XPIDL_nsIContentAnalysisAcknowledgement_Result) --> */
-declare enum nsIContentAnalysisAcknowledgement_Result {
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisAcknowledgement_Result_eSuccess) --> */
-  eSuccess = 1,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisAcknowledgement_Result_eInvalidResponse) --> */
-  eInvalidResponse = 2,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisAcknowledgement_Result_eTooLate) --> */
-  eTooLate = 3,
-}
-
-/** <!-- binding_to(idl, class, XPIDL_nsIContentAnalysisAcknowledgement_FinalAction) --> */
-declare enum nsIContentAnalysisAcknowledgement_FinalAction {
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisAcknowledgement_FinalAction_eUnspecified) --> */
-  eUnspecified = 0,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisAcknowledgement_FinalAction_eAllow) --> */
-  eAllow = 1,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisAcknowledgement_FinalAction_eReportOnly) --> */
-  eReportOnly = 2,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisAcknowledgement_FinalAction_eWarn) --> */
-  eWarn = 3,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisAcknowledgement_FinalAction_eBlock) --> */
-  eBlock = 4,
-}
-
-declare global {
-
-namespace nsIContentAnalysisAcknowledgement {
-  type Result = nsIContentAnalysisAcknowledgement_Result;
-  type FinalAction = nsIContentAnalysisAcknowledgement_FinalAction;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIContentAnalysisAcknowledgement) --> */
-interface nsIContentAnalysisAcknowledgement extends nsISupports, Enums<typeof nsIContentAnalysisAcknowledgement_Result & typeof nsIContentAnalysisAcknowledgement_FinalAction> {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisAcknowledgement_result) --> */
-  readonly result: nsIContentAnalysisAcknowledgement.Result;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisAcknowledgement_finalAction) --> */
-  readonly finalAction: nsIContentAnalysisAcknowledgement.FinalAction;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIContentAnalysisResult) --> */
-interface nsIContentAnalysisResult extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisResult_shouldAllowContent) --> */
-  readonly shouldAllowContent: boolean;
-}
-
-}  // global
-
-/** <!-- binding_to(idl, class, XPIDL_nsIContentAnalysisResponse_Action) --> */
-declare enum nsIContentAnalysisResponse_Action {
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisResponse_Action_eUnspecified) --> */
-  eUnspecified = 0,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisResponse_Action_eReportOnly) --> */
-  eReportOnly = 1,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisResponse_Action_eWarn) --> */
-  eWarn = 2,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisResponse_Action_eBlock) --> */
-  eBlock = 3,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisResponse_Action_eAllow) --> */
-  eAllow = 1000,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisResponse_Action_eCanceled) --> */
-  eCanceled = 1001,
-}
-
-/** <!-- binding_to(idl, class, XPIDL_nsIContentAnalysisResponse_CancelError) --> */
-declare enum nsIContentAnalysisResponse_CancelError {
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisResponse_CancelError_eUserInitiated) --> */
-  eUserInitiated = 0,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisResponse_CancelError_eNoAgent) --> */
-  eNoAgent = 1,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisResponse_CancelError_eInvalidAgentSignature) --> */
-  eInvalidAgentSignature = 2,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisResponse_CancelError_eErrorOther) --> */
-  eErrorOther = 3,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisResponse_CancelError_eOtherRequestInGroupCancelled) --> */
-  eOtherRequestInGroupCancelled = 4,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisResponse_CancelError_eShutdown) --> */
-  eShutdown = 5,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisResponse_CancelError_eTimeout) --> */
-  eTimeout = 6,
-}
-
-declare global {
-
-namespace nsIContentAnalysisResponse {
-  type Action = nsIContentAnalysisResponse_Action;
-  type CancelError = nsIContentAnalysisResponse_CancelError;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIContentAnalysisResponse) --> */
-interface nsIContentAnalysisResponse extends nsIContentAnalysisResult, Enums<typeof nsIContentAnalysisResponse_Action & typeof nsIContentAnalysisResponse_CancelError> {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisResponse_action) --> */
-  readonly action: nsIContentAnalysisResponse.Action;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisResponse_cancelError) --> */
-  readonly cancelError: nsIContentAnalysisResponse.CancelError;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisResponse_requestToken) --> */
-  readonly requestToken: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisResponse_userActionId) --> */
-  readonly userActionId: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisResponse_isCachedResponse) --> */
-  readonly isCachedResponse: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisResponse_isSyntheticResponse) --> */
-  readonly isSyntheticResponse: boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIContentAnalysisResponse_acknowledge) --> */
-  acknowledge(aCaa: nsIContentAnalysisAcknowledgement): void;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIClientDownloadResource) --> */
-interface nsIClientDownloadResource extends nsISupports {
-  /** <!-- binding_to(idl, const, XPIDL_nsIClientDownloadResource_DOWNLOAD_URL) --> */
-  readonly DOWNLOAD_URL?: 0;
-  /** <!-- binding_to(idl, const, XPIDL_nsIClientDownloadResource_DOWNLOAD_REDIRECT) --> */
-  readonly DOWNLOAD_REDIRECT?: 1;
-  /** <!-- binding_to(idl, const, XPIDL_nsIClientDownloadResource_TAB_URL) --> */
-  readonly TAB_URL?: 2;
-  /** <!-- binding_to(idl, const, XPIDL_nsIClientDownloadResource_TAB_REDIRECT) --> */
-  readonly TAB_REDIRECT?: 3;
-  /** <!-- binding_to(idl, const, XPIDL_nsIClientDownloadResource_PPAPI_DOCUMENT) --> */
-  readonly PPAPI_DOCUMENT?: 4;
-  /** <!-- binding_to(idl, const, XPIDL_nsIClientDownloadResource_PPAPI_PLUGIN) --> */
-  readonly PPAPI_PLUGIN?: 5;
-
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIClientDownloadResource_url) --> */
-  readonly url: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIClientDownloadResource_type) --> */
-  readonly type: u32;
-}
-
-}  // global
-
-/** <!-- binding_to(idl, class, XPIDL_nsIContentAnalysisRequest_AnalysisType) --> */
-declare enum nsIContentAnalysisRequest_AnalysisType {
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisRequest_AnalysisType_eUnspecified) --> */
-  eUnspecified = 0,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisRequest_AnalysisType_eFileDownloaded) --> */
-  eFileDownloaded = 1,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisRequest_AnalysisType_eFileAttached) --> */
-  eFileAttached = 2,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisRequest_AnalysisType_eBulkDataEntry) --> */
-  eBulkDataEntry = 3,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisRequest_AnalysisType_ePrint) --> */
-  ePrint = 4,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisRequest_AnalysisType_eFileTransfer) --> */
-  eFileTransfer = 5,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisRequest_AnalysisType_eDataCopied) --> */
-  eDataCopied = 6,
-}
-
-/** <!-- binding_to(idl, class, XPIDL_nsIContentAnalysisRequest_Reason) --> */
-declare enum nsIContentAnalysisRequest_Reason {
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisRequest_Reason_eUnknown) --> */
-  eUnknown = 0,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisRequest_Reason_eClipboardPaste) --> */
-  eClipboardPaste = 1,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisRequest_Reason_eDragAndDrop) --> */
-  eDragAndDrop = 2,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisRequest_Reason_eFilePickerDialog) --> */
-  eFilePickerDialog = 3,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisRequest_Reason_ePrintPreviewPrint) --> */
-  ePrintPreviewPrint = 4,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisRequest_Reason_eSystemDialogPrint) --> */
-  eSystemDialogPrint = 5,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisRequest_Reason_eNormalDownload) --> */
-  eNormalDownload = 6,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisRequest_Reason_eSaveAsDownload) --> */
-  eSaveAsDownload = 7,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisRequest_Reason_eClipboardCopy) --> */
-  eClipboardCopy = 8,
-}
-
-/** <!-- binding_to(idl, class, XPIDL_nsIContentAnalysisRequest_OperationType) --> */
-declare enum nsIContentAnalysisRequest_OperationType {
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisRequest_OperationType_eClipboard) --> */
-  eClipboard = 0,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisRequest_OperationType_eDroppedText) --> */
-  eDroppedText = 1,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisRequest_OperationType_eOperationPrint) --> */
-  eOperationPrint = 2,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisRequest_OperationType_eUpload) --> */
-  eUpload = 3,
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisRequest_OperationType_eDownload) --> */
-  eDownload = 4,
-}
-
-declare global {
-
-namespace nsIContentAnalysisRequest {
-  type AnalysisType = nsIContentAnalysisRequest_AnalysisType;
-  type Reason = nsIContentAnalysisRequest_Reason;
-  type OperationType = nsIContentAnalysisRequest_OperationType;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIContentAnalysisRequest) --> */
-interface nsIContentAnalysisRequest extends nsISupports, Enums<typeof nsIContentAnalysisRequest_AnalysisType & typeof nsIContentAnalysisRequest_Reason & typeof nsIContentAnalysisRequest_OperationType> {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisRequest_analysisType) --> */
-  readonly analysisType: nsIContentAnalysisRequest.AnalysisType;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisRequest_reason) --> */
-  readonly reason: nsIContentAnalysisRequest.Reason;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisRequest_operationTypeForDisplay) --> */
-  readonly operationTypeForDisplay: nsIContentAnalysisRequest.OperationType;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisRequest_fileNameForDisplay) --> */
-  readonly fileNameForDisplay: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisRequest_dataTransfer) --> */
-  dataTransfer: DataTransfer;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisRequest_transferable) --> */
-  readonly transferable: nsITransferable;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisRequest_textContent) --> */
-  readonly textContent: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisRequest_filePath) --> */
-  readonly filePath: string;
-  /** <!-- binding_to(idl, method, XPIDL_nsIContentAnalysisRequest_getPrintData) --> */
-  getPrintData(): u8[];
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisRequest_printerName) --> */
-  readonly printerName: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisRequest_url) --> */
-  readonly url: nsIURI;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisRequest_sha256Digest) --> */
-  readonly sha256Digest: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisRequest_resources) --> */
-  readonly resources: nsIClientDownloadResource[];
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisRequest_email) --> */
-  readonly email: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisRequest_requestToken) --> */
-  requestToken: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisRequest_windowGlobalParent) --> */
-  readonly windowGlobalParent: WindowGlobalParent;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisRequest_userActionId) --> */
-  userActionId: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisRequest_userActionRequestsCount) --> */
-  userActionRequestsCount: i64;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisRequest_sourceWindowGlobal) --> */
-  readonly sourceWindowGlobal: WindowGlobalParent;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisRequest_timeoutMultiplier) --> */
-  timeoutMultiplier: u32;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisRequest_testOnlyIgnoreCanceledAndAlwaysSubmitToAgent) --> */
-  testOnlyIgnoreCanceledAndAlwaysSubmitToAgent: boolean;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIContentAnalysisCallback) --> */
-interface nsIContentAnalysisCallback extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIContentAnalysisCallback_contentResult) --> */
-  contentResult(aResult: nsIContentAnalysisResult): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIContentAnalysisCallback_error) --> */
-  error(aResult: nsresult): void;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIContentAnalysisDiagnosticInfo) --> */
-interface nsIContentAnalysisDiagnosticInfo extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisDiagnosticInfo_connectedToAgent) --> */
-  readonly connectedToAgent: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisDiagnosticInfo_agentPath) --> */
-  readonly agentPath: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisDiagnosticInfo_failedSignatureVerification) --> */
-  readonly failedSignatureVerification: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisDiagnosticInfo_requestCount) --> */
-  readonly requestCount: i64;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIContentAnalysis) --> */
-interface nsIContentAnalysis extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysis_isActive) --> */
-  readonly isActive: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysis_mightBeActive) --> */
-  readonly mightBeActive: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysis_isSetByEnterprisePolicy) --> */
-  isSetByEnterprisePolicy: boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIContentAnalysis_analyzeContentRequests) --> */
-  analyzeContentRequests(aCars: nsIContentAnalysisRequest[], aAutoAcknowledge: boolean): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIContentAnalysis_analyzeContentRequestsCallback) --> */
-  analyzeContentRequestsCallback(aCars: nsIContentAnalysisRequest[], aAutoAcknowledge: boolean, callback: nsIContentAnalysisCallback): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIContentAnalysis_analyzeBatchContentRequest) --> */
-  analyzeBatchContentRequest(aCar: nsIContentAnalysisRequest, aAutoAcknowledge: boolean): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIContentAnalysis_analyzeContentRequestPrivate) --> */
-  analyzeContentRequestPrivate(aRequest: nsIContentAnalysisRequest, aAutoAcknowledge: boolean, aCallback: nsIContentAnalysisCallback): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIContentAnalysis_cancelRequestsByUserAction) --> */
-  cancelRequestsByUserAction(aUserActionId: string): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIContentAnalysis_cancelAllRequestsAssociatedWithUserAction) --> */
-  cancelAllRequestsAssociatedWithUserAction(aUserActionId: string): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIContentAnalysis_respondToWarnDialog) --> */
-  respondToWarnDialog(aRequestToken: string, aAllowContent: boolean): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIContentAnalysis_cancelAllRequests) --> */
-  cancelAllRequests(aForbidFutureRequests?: boolean): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIContentAnalysis_testOnlySetCACmdLineArg) --> */
-  testOnlySetCACmdLineArg(aVal: boolean): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIContentAnalysis_getDiagnosticInfo) --> */
-  getDiagnosticInfo(): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIContentAnalysis_getURIForBrowsingContext) --> */
-  getURIForBrowsingContext(aBrowsingContext: BrowsingContext): nsIURI;
-  /** <!-- binding_to(idl, method, XPIDL_nsIContentAnalysis_getURIForDropEvent) --> */
-  getURIForDropEvent(aEvent: DragEvent): nsIURI;
-  /** <!-- binding_to(idl, method, XPIDL_nsIContentAnalysis_setCachedResponse) --> */
-  setCachedResponse(aURI: nsIURI, aSequenceNumber: i32, aAction: nsIContentAnalysisResponse.Action): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIContentAnalysis_getCachedResponse) --> */
-  getCachedResponse(aURI: nsIURI, aSequenceNumber: i32, aAction: OutParam<nsIContentAnalysisResponse.Action>, aIsValid: OutParam<boolean>): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIContentAnalysis_showBlockedRequestDialog) --> */
-  showBlockedRequestDialog(aRequest: nsIContentAnalysisRequest): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIContentAnalysis_makeResponseForTest) --> */
-  makeResponseForTest(aAction: nsIContentAnalysisResponse.Action, aToken: string, aUserActionId: string): nsIContentAnalysisResponse;
-  /** <!-- binding_to(idl, method, XPIDL_nsIContentAnalysis_sendCancelToAgent) --> */
-  sendCancelToAgent(aUserActionId: string): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIContentAnalysis_forceRecreateClientForTest) --> */
-  forceRecreateClientForTest(): void;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIContentAnalysisRule) --> */
-interface nsIContentAnalysisRule extends nsISupports {
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisRule_REPORT) --> */
-  readonly REPORT?: 0;
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisRule_WARN) --> */
-  readonly WARN?: 1;
-  /** <!-- binding_to(idl, const, XPIDL_nsIContentAnalysisRule_BLOCK) --> */
-  readonly BLOCK?: 2;
-
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisRule_name) --> */
-  readonly name: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisRule_operations) --> */
-  readonly operations: u32[];
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisRule_domains) --> */
-  readonly domains: string[];
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisRule_contentPatterns) --> */
-  readonly contentPatterns: string[];
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisRule_verdict) --> */
-  readonly verdict: u8;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIContentAnalysisRule_message) --> */
-  readonly message: string;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIContentAnalysisWasmRunner) --> */
-interface nsIContentAnalysisWasmRunner extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIContentAnalysisWasmRunner_analyze) --> */
-  analyze(aRequestBytes: u8[], aContentBytes: u8[], aRules: nsIContentAnalysisRule[]): Promise<any>;
-}
-
 // https://searchfox.org/firefox-main/source/toolkit/components/crashes/nsICrashService.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsICrashService) --> */
@@ -19892,302 +19204,6 @@ interface nsIUpdateTimerManager extends nsISupports {
   registerTimer(id: string, callback: nsITimerCallback, interval: u32, skipFirst?: boolean): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIUpdateTimerManager_unregisterTimer) --> */
   unregisterTimer(id: string): void;
-}
-
-// https://searchfox.org/firefox-main/source/toolkit/mozapps/update/nsIUpdateService.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIUpdatePatch) --> */
-interface nsIUpdatePatch extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdatePatch_type) --> */
-  readonly type: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdatePatch_URL) --> */
-  readonly URL: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdatePatch_finalURL) --> */
-  finalURL: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdatePatch_size) --> */
-  readonly size: u32;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdatePatch_state) --> */
-  state: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdatePatch_errorCode) --> */
-  errorCode: i32;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdatePatch_selected) --> */
-  selected: boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdatePatch_serialize) --> */
-  serialize(updates: Document): Element;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIUpdate) --> */
-interface nsIUpdate extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdate_type) --> */
-  readonly type: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdate_name) --> */
-  readonly name: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdate_displayVersion) --> */
-  readonly displayVersion: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdate_appVersion) --> */
-  readonly appVersion: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdate_platformVersion) --> */
-  readonly platformVersion: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdate_previousAppVersion) --> */
-  readonly previousAppVersion: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdate_buildID) --> */
-  readonly buildID: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdate_detailsURL) --> */
-  readonly detailsURL: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdate_serviceURL) --> */
-  readonly serviceURL: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdate_channel) --> */
-  readonly channel: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdate_unsupported) --> */
-  readonly unsupported: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdate_promptWaitTime) --> */
-  promptWaitTime: i64;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdate_isCompleteUpdate) --> */
-  isCompleteUpdate: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdate_installDate) --> */
-  installDate: i64;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdate_statusText) --> */
-  statusText: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdate_selectedPatch) --> */
-  readonly selectedPatch: nsIUpdatePatch;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdate_state) --> */
-  state: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdate_errorCode) --> */
-  errorCode: i32;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdate_elevationFailure) --> */
-  elevationFailure: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdate_patchCount) --> */
-  readonly patchCount: u32;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdate_getPatchAt) --> */
-  getPatchAt(index: u32): nsIUpdatePatch;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdate_serialize) --> */
-  serialize(updates: Document): Element;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIUpdateCheckResult) --> */
-interface nsIUpdateCheckResult extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdateCheckResult_checksAllowed) --> */
-  readonly checksAllowed: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdateCheckResult_succeeded) --> */
-  readonly succeeded: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdateCheckResult_request) --> */
-  readonly request: any;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdateCheckResult_updates) --> */
-  readonly updates: nsIUpdate[];
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIUpdateCheck) --> */
-interface nsIUpdateCheck extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdateCheck_id) --> */
-  readonly id: i32;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdateCheck_result) --> */
-  readonly result: Promise<any>;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIUpdateCheckerInternal) --> */
-interface nsIUpdateCheckerInternal extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateCheckerInternal_checkForUpdates) --> */
-  checkForUpdates(checkType: i32): nsIUpdateCheck;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIUpdateChecker) --> */
-interface nsIUpdateChecker extends nsISupports {
-  /** <!-- binding_to(idl, const, XPIDL_nsIUpdateChecker_BACKGROUND_CHECK) --> */
-  readonly BACKGROUND_CHECK?: 1;
-  /** <!-- binding_to(idl, const, XPIDL_nsIUpdateChecker_FOREGROUND_CHECK) --> */
-  readonly FOREGROUND_CHECK?: 2;
-
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateChecker_checkForUpdates) --> */
-  checkForUpdates(checkType: i32): nsIUpdateCheck;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateChecker_getUpdateURL) --> */
-  getUpdateURL(checkType: i32): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateChecker_stopCheck) --> */
-  stopCheck(id: i32): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateChecker_stopAllChecks) --> */
-  stopAllChecks(): void;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdateChecker_internal) --> */
-  readonly internal: nsIUpdateCheckerInternal;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIApplicationUpdateServiceInternal) --> */
-interface nsIApplicationUpdateServiceInternal extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIApplicationUpdateServiceInternal_init) --> */
-  init(force: boolean): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIApplicationUpdateServiceInternal_downloadUpdate) --> */
-  downloadUpdate(update: nsIUpdate): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIApplicationUpdateServiceInternal_stopDownload) --> */
-  stopDownload(): Promise<any>;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIApplicationUpdateService) --> */
-interface nsIApplicationUpdateService extends nsISupports {
-  /** <!-- binding_to(idl, const, XPIDL_nsIApplicationUpdateService_DOWNLOAD_SUCCESS) --> */
-  readonly DOWNLOAD_SUCCESS?: 1;
-  /** <!-- binding_to(idl, const, XPIDL_nsIApplicationUpdateService_DOWNLOAD_FAILURE_CANNOT_RESUME_IN_BACKGROUND) --> */
-  readonly DOWNLOAD_FAILURE_CANNOT_RESUME_IN_BACKGROUND?: 2;
-  /** <!-- binding_to(idl, const, XPIDL_nsIApplicationUpdateService_DOWNLOAD_FAILURE_GENERIC) --> */
-  readonly DOWNLOAD_FAILURE_GENERIC?: 3;
-  /** <!-- binding_to(idl, const, XPIDL_nsIApplicationUpdateService_DOWNLOAD_FAILURE_CANNOT_WRITE_STATE) --> */
-  readonly DOWNLOAD_FAILURE_CANNOT_WRITE_STATE?: 4;
-  /** <!-- binding_to(idl, const, XPIDL_nsIApplicationUpdateService_STATE_IDLE) --> */
-  readonly STATE_IDLE?: 1;
-  /** <!-- binding_to(idl, const, XPIDL_nsIApplicationUpdateService_STATE_DOWNLOADING) --> */
-  readonly STATE_DOWNLOADING?: 2;
-  /** <!-- binding_to(idl, const, XPIDL_nsIApplicationUpdateService_STATE_STAGING) --> */
-  readonly STATE_STAGING?: 4;
-  /** <!-- binding_to(idl, const, XPIDL_nsIApplicationUpdateService_STATE_PENDING) --> */
-  readonly STATE_PENDING?: 5;
-  /** <!-- binding_to(idl, const, XPIDL_nsIApplicationUpdateService_STATE_SWAP) --> */
-  readonly STATE_SWAP?: 6;
-  /** <!-- binding_to(idl, const, XPIDL_nsIApplicationUpdateService_STATE_DOWNLOAD_FAILED) --> */
-  readonly STATE_DOWNLOAD_FAILED?: 7;
-
-  /** <!-- binding_to(idl, method, XPIDL_nsIApplicationUpdateService_init) --> */
-  init(): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIApplicationUpdateService_checkForBackgroundUpdates) --> */
-  checkForBackgroundUpdates(): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIApplicationUpdateService_selectUpdate) --> */
-  selectUpdate(updates: nsIUpdate[]): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIApplicationUpdateService_addDownloadListener) --> */
-  addDownloadListener(listener: nsIRequestObserver): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIApplicationUpdateService_removeDownloadListener) --> */
-  removeDownloadListener(listener: nsIRequestObserver): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIApplicationUpdateService_downloadUpdate) --> */
-  downloadUpdate(update: nsIUpdate): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIApplicationUpdateService_onCheckComplete) --> */
-  onCheckComplete(result: nsIUpdateCheckResult): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIApplicationUpdateService_stopDownload) --> */
-  stopDownload(): Promise<any>;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIApplicationUpdateService_disabled) --> */
-  readonly disabled: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIApplicationUpdateService_canUsuallyCheckForUpdates) --> */
-  readonly canUsuallyCheckForUpdates: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIApplicationUpdateService_canCheckForUpdates) --> */
-  readonly canCheckForUpdates: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIApplicationUpdateService_elevationRequired) --> */
-  readonly elevationRequired: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIApplicationUpdateService_canUsuallyApplyUpdates) --> */
-  readonly canUsuallyApplyUpdates: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIApplicationUpdateService_canApplyUpdates) --> */
-  readonly canApplyUpdates: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIApplicationUpdateService_isOtherInstanceHandlingUpdates) --> */
-  readonly isOtherInstanceHandlingUpdates: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIApplicationUpdateService_canUsuallyStageUpdates) --> */
-  readonly canUsuallyStageUpdates: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIApplicationUpdateService_canStageUpdates) --> */
-  readonly canStageUpdates: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIApplicationUpdateService_canUsuallyUseBits) --> */
-  readonly canUsuallyUseBits: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIApplicationUpdateService_canUseBits) --> */
-  readonly canUseBits: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIApplicationUpdateService_manualUpdateOnly) --> */
-  readonly manualUpdateOnly: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIApplicationUpdateService_isAppBaseDirWritable) --> */
-  readonly isAppBaseDirWritable: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIApplicationUpdateService_onlyDownloadUpdatesThisSession) --> */
-  onlyDownloadUpdatesThisSession: boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIApplicationUpdateService_getStateName) --> */
-  getStateName(state: i32): string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIApplicationUpdateService_currentState) --> */
-  readonly currentState: i32;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIApplicationUpdateService_stateTransition) --> */
-  readonly stateTransition: Promise<any>;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIApplicationUpdateService_internal) --> */
-  readonly internal: nsIApplicationUpdateServiceInternal;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIUpdateProcessor) --> */
-interface nsIUpdateProcessor extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateProcessor_processUpdate) --> */
-  processUpdate(): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateProcessor_getServiceRegKeyExists) --> */
-  getServiceRegKeyExists(): boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateProcessor_attemptAutomaticApplicationRestartWithLaunchArgs) --> */
-  attemptAutomaticApplicationRestartWithLaunchArgs(argvExtra: string[]): i32;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateProcessor_waitForProcessExit) --> */
-  waitForProcessExit(pid: u32, timeoutMS: u32): void;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIUpdateSyncManager) --> */
-interface nsIUpdateSyncManager extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateSyncManager_isOtherInstanceRunning) --> */
-  isOtherInstanceRunning(): boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateSyncManager_resetLock) --> */
-  resetLock(anAppFile?: nsIFile): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateSyncManager_getUpdateLockFilePath) --> */
-  getUpdateLockFilePath(): string;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIUpdateMutex) --> */
-interface nsIUpdateMutex extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateMutex_isLocked) --> */
-  isLocked(): boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateMutex_tryLock) --> */
-  tryLock(): boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateMutex_unlock) --> */
-  unlock(): void;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIUpdateManagerInternal) --> */
-interface nsIUpdateManagerInternal extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateManagerInternal_reload) --> */
-  reload(skipFiles: boolean): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateManagerInternal_getHistory) --> */
-  getHistory(): nsIUpdate[];
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateManagerInternal_addUpdateToHistory) --> */
-  addUpdateToHistory(update: nsIUpdate): void;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdateManagerInternal_readyUpdate) --> */
-  readyUpdate: nsIUpdate;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdateManagerInternal_downloadingUpdate) --> */
-  downloadingUpdate: nsIUpdate;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateManagerInternal_refreshUpdateStatus) --> */
-  refreshUpdateStatus(): Promise<any>;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIUpdateManager) --> */
-interface nsIUpdateManager extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateManager_getHistory) --> */
-  getHistory(): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateManager_getReadyUpdate) --> */
-  getReadyUpdate(): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateManager_getDownloadingUpdate) --> */
-  getDownloadingUpdate(): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateManager_updateInstalledAtStartup) --> */
-  updateInstalledAtStartup(): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateManager_lastUpdateInstalled) --> */
-  lastUpdateInstalled(): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateManager_addUpdateToHistory) --> */
-  addUpdateToHistory(update: nsIUpdate): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateManager_saveUpdates) --> */
-  saveUpdates(): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateManager_refreshUpdateStatus) --> */
-  refreshUpdateStatus(): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateManager_elevationOptedIn) --> */
-  elevationOptedIn(): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateManager_cleanupDownloadingUpdate) --> */
-  cleanupDownloadingUpdate(): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateManager_cleanupReadyUpdate) --> */
-  cleanupReadyUpdate(): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateManager_cleanupActiveUpdates) --> */
-  cleanupActiveUpdates(): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateManager_doInstallCleanup) --> */
-  doInstallCleanup(): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUpdateManager_doUninstallCleanup) --> */
-  doUninstallCleanup(): Promise<any>;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIUpdateManager_internal) --> */
-  readonly internal: nsIUpdateManagerInternal;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIApplicationUpdateServiceStub) --> */
-interface nsIApplicationUpdateServiceStub extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIApplicationUpdateServiceStub_init) --> */
-  init(): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIApplicationUpdateServiceStub_initUpdate) --> */
-  initUpdate(): Promise<any>;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIApplicationUpdateServiceStub_updateDisabled) --> */
-  readonly updateDisabled: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIApplicationUpdateServiceStub_updateDisabledForTesting) --> */
-  readonly updateDisabledForTesting: boolean;
 }
 
 // https://searchfox.org/firefox-main/source/uriloader/base/nsCURILoader.idl
@@ -25882,10 +24898,6 @@ interface nsIZipWriter extends nsISupports {
 }
 
 interface nsIXPCComponents_Interfaces {
-  nsIBits: nsJSIID<nsIBits>;
-  nsIBitsNewRequestCallback: nsJSIID<nsIBitsNewRequestCallback>;
-  nsIBitsRequest: nsJSIID<nsIBitsRequest>;
-  nsIBitsCallback: nsJSIID<nsIBitsCallback>;
   nsISiteCategory: nsJSIID<nsISiteCategory>;
   nsIAccessibilityService: nsJSIID<nsIAccessibilityService>;
   nsIAccessible: nsJSIID<nsIAccessible>;
@@ -26007,10 +25019,6 @@ interface nsIXPCComponents_Interfaces {
   nsISelectionController: nsJSIID<nsISelectionController, typeof nsISelectionController_ControllerScrollFlags>;
   nsISelectionDisplay: nsJSIID<nsISelectionDisplay>;
   nsISelectionListener: nsJSIID<nsISelectionListener>;
-  nsISlowScriptDebugCallback: nsJSIID<nsISlowScriptDebugCallback>;
-  nsISlowScriptDebuggerStartupCallback: nsJSIID<nsISlowScriptDebuggerStartupCallback>;
-  nsISlowScriptDebugRemoteCallback: nsJSIID<nsISlowScriptDebugRemoteCallback>;
-  nsISlowScriptDebug: nsJSIID<nsISlowScriptDebug>;
   nsIConsoleAPIStorage: nsJSIID<nsIConsoleAPIStorage>;
   mozIRemoteLazyInputStream: nsJSIID<mozIRemoteLazyInputStream>;
   nsIDOMProcessChild: nsJSIID<nsIDOMProcessChild>;
@@ -26171,7 +25179,6 @@ interface nsIXPCComponents_Interfaces {
   nsIDOMXULMenuListElement: nsJSIID<nsIDOMXULMenuListElement>;
   nsIDOMXULMultiSelectControlElement: nsJSIID<nsIDOMXULMultiSelectControlElement>;
   nsIDOMXULRadioGroupElement: nsJSIID<nsIDOMXULRadioGroupElement>;
-  nsIDOMXULRelatedElement: nsJSIID<nsIDOMXULRelatedElement>;
   nsIDOMXULSelectControlElement: nsJSIID<nsIDOMXULSelectControlElement>;
   nsIDOMXULSelectControlItemElement: nsJSIID<nsIDOMXULSelectControlItemElement>;
   mozIDownloadPlatform: nsJSIID<mozIDownloadPlatform>;
@@ -26273,12 +25280,6 @@ interface nsIXPCComponents_Interfaces {
   nsIWebHandlerApp: nsJSIID<nsIWebHandlerApp>;
   nsIDBusHandlerApp: nsJSIID<nsIDBusHandlerApp>;
   nsIMIMEService: nsJSIID<nsIMIMEService>;
-  nsIMLModelDownloadProgressCallback: nsJSIID<nsIMLModelDownloadProgressCallback>;
-  nsIMLModelDownloadCompletionCallback: nsJSIID<nsIMLModelDownloadCompletionCallback>;
-  nsIMLModelHub: nsJSIID<nsIMLModelHub>;
-  nsIMLModelDownloadAuthorizationCallback: nsJSIID<nsIMLModelDownloadAuthorizationCallback>;
-  nsIMLModelResolver: nsJSIID<nsIMLModelResolver>;
-  nsIMLUtils: nsJSIID<nsIMLUtils>;
   nsIFind: nsJSIID<nsIFind>;
   nsIFindService: nsJSIID<nsIFindService>;
   nsIWebBrowserFind: nsJSIID<nsIWebBrowserFind>;
@@ -26342,7 +25343,6 @@ interface nsIXPCComponents_Interfaces {
   nsILoadContextInfo: nsJSIID<nsILoadContextInfo>;
   nsILoadContextInfoFactory: nsJSIID<nsILoadContextInfoFactory>;
   nsILoadGroup: nsJSIID<nsILoadGroup>;
-  nsILoadGroupChild: nsJSIID<nsILoadGroupChild>;
   nsILoadInfo: nsJSIID<nsILoadInfo, typeof nsILoadInfo_StoragePermissionState & typeof nsILoadInfo_IPAddressSpace & typeof nsILoadInfo_CrossOriginOpenerPolicy & typeof nsILoadInfo_CrossOriginEmbedderPolicy & typeof nsILoadInfo_SchemelessInputType & typeof nsILoadInfo_HTTPSUpgradeTelemetryType>;
   nsIMIMEInputStream: nsJSIID<nsIMIMEInputStream>;
   nsIMockNetworkLayerController: nsJSIID<nsIMockNetworkLayerController>;
@@ -26697,16 +25697,6 @@ interface nsIXPCComponents_Interfaces {
   nsIClearDataCallback: nsJSIID<nsIClearDataCallback>;
   nsIPBMCleanupCallback: nsJSIID<nsIPBMCleanupCallback>;
   nsIPBMCleanupCollector: nsJSIID<nsIPBMCleanupCollector>;
-  nsIContentAnalysisAcknowledgement: nsJSIID<nsIContentAnalysisAcknowledgement, typeof nsIContentAnalysisAcknowledgement_Result & typeof nsIContentAnalysisAcknowledgement_FinalAction>;
-  nsIContentAnalysisResult: nsJSIID<nsIContentAnalysisResult>;
-  nsIContentAnalysisResponse: nsJSIID<nsIContentAnalysisResponse, typeof nsIContentAnalysisResponse_Action & typeof nsIContentAnalysisResponse_CancelError>;
-  nsIClientDownloadResource: nsJSIID<nsIClientDownloadResource>;
-  nsIContentAnalysisRequest: nsJSIID<nsIContentAnalysisRequest, typeof nsIContentAnalysisRequest_AnalysisType & typeof nsIContentAnalysisRequest_Reason & typeof nsIContentAnalysisRequest_OperationType>;
-  nsIContentAnalysisCallback: nsJSIID<nsIContentAnalysisCallback>;
-  nsIContentAnalysisDiagnosticInfo: nsJSIID<nsIContentAnalysisDiagnosticInfo>;
-  nsIContentAnalysis: nsJSIID<nsIContentAnalysis>;
-  nsIContentAnalysisRule: nsJSIID<nsIContentAnalysisRule>;
-  nsIContentAnalysisWasmRunner: nsJSIID<nsIContentAnalysisWasmRunner>;
   nsICrashService: nsJSIID<nsICrashService>;
   nsIFinalizationWitnessService: nsJSIID<nsIFinalizationWitnessService>;
   nsIGeolocationService: nsJSIID<nsIGeolocationService>;
@@ -26735,20 +25725,6 @@ interface nsIXPCComponents_Interfaces {
   nsIScriptableUnicodeConverter: nsJSIID<nsIScriptableUnicodeConverter>;
   nsITextToSubURI: nsJSIID<nsITextToSubURI>;
   nsIUpdateTimerManager: nsJSIID<nsIUpdateTimerManager>;
-  nsIUpdatePatch: nsJSIID<nsIUpdatePatch>;
-  nsIUpdate: nsJSIID<nsIUpdate>;
-  nsIUpdateCheckResult: nsJSIID<nsIUpdateCheckResult>;
-  nsIUpdateCheck: nsJSIID<nsIUpdateCheck>;
-  nsIUpdateCheckerInternal: nsJSIID<nsIUpdateCheckerInternal>;
-  nsIUpdateChecker: nsJSIID<nsIUpdateChecker>;
-  nsIApplicationUpdateServiceInternal: nsJSIID<nsIApplicationUpdateServiceInternal>;
-  nsIApplicationUpdateService: nsJSIID<nsIApplicationUpdateService>;
-  nsIUpdateProcessor: nsJSIID<nsIUpdateProcessor>;
-  nsIUpdateSyncManager: nsJSIID<nsIUpdateSyncManager>;
-  nsIUpdateMutex: nsJSIID<nsIUpdateMutex>;
-  nsIUpdateManagerInternal: nsJSIID<nsIUpdateManagerInternal>;
-  nsIUpdateManager: nsJSIID<nsIUpdateManager>;
-  nsIApplicationUpdateServiceStub: nsJSIID<nsIApplicationUpdateServiceStub>;
   nsIContentHandler: nsJSIID<nsIContentHandler>;
   nsIDocumentLoader: nsJSIID<nsIDocumentLoader>;
   nsITransfer: nsJSIID<nsITransfer>;

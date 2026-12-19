@@ -22,10 +22,6 @@ document.addEventListener(
         case "placesContext_openLinks:tabs":
           PlacesUIUtils.openSelectionInTabs(event);
           break;
-        case "contentsharing_sharefolder": {
-          PlacesUIUtils.shareBookmarkFolder();
-          break;
-        }
       }
     });
 

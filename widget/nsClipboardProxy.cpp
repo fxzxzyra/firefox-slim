@@ -38,12 +38,6 @@ nsClipboardProxy::SetData(nsITransferable* aTransferable,
   nsContentUtils::TransferableToIPCTransferable(aTransferable, &ipcTransferable,
                                                 false, nullptr);
 
-  // When content analysis may need to check this copy, wait for the verdict
-  // and report it, as pages expect the copy to be complete when
-  // execCommand("copy") returns, and the editor relies on SetData failing to
-  // avoid deleting the selection for a blocked cut. These conditions mirror
-  // nsBaseClipboard::NeedsCopyContentAnalysis so that copies the parent
-  // wouldn't analyze anyway don't pay for a sync round trip.
   ContentChild::GetSingleton()->SendSetClipboard(
       std::move(ipcTransferable), aWhichClipboard, aWindowContext);
   return NS_OK;

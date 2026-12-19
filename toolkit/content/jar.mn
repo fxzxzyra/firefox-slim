@@ -35,11 +35,9 @@ toolkit.jar:
    content/global/aboutRestricted/aboutRestricted.css (aboutRestricted/aboutRestricted.css)
    content/global/aboutSupport.js
 *  content/global/aboutSupport.xhtml
-#ifndef MOZ_GLEAN_ANDROID
    content/global/aboutGlean.js
    content/global/aboutGlean.html
    content/global/aboutGlean.css
-#endif
    content/global/aboutTelemetry.js
    content/global/aboutTelemetry.xhtml
    content/global/aboutTelemetry.css

@@ -4,9 +4,4 @@
 
 Library("freetype")
 
-if CONFIG["MOZ_TREE_FREETYPE"]:
-    DIRS += [
-        "/modules/freetype2",
-    ]
-else:
-    OS_LIBS += CONFIG["FT2_LIBS"]
+OS_LIBS += CONFIG["FT2_LIBS"]

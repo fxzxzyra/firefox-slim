@@ -1673,16 +1673,6 @@ class HTMLInputElement final : public TextControlElement,
   bool CheckActivationBehaviorPreconditions(EventChainVisitor& aVisitor) const;
 
   /**
-   * Call MaybeDispatchPasswordEvent or MaybeDispatchUsernameEvent
-   * in order to dispatch LoginManager events.
-   */
-
-  /**
-   * Fire an event when the password input field is removed from the DOM tree.
-   * This is now only used by the password manager and formautofill.
-   */
-
-  /**
    * Checks if aDateTimeInputType should be supported.
    */
   static bool IsDateTimeTypeSupported(FormControlType);

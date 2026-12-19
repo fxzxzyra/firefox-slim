@@ -37,22 +37,6 @@ static mozilla::LazyLogModule sLog("fog");
 
 using glean::LogToBrowserConsole;
 
-#ifdef MOZ_GLEAN_ANDROID
-// Defined by `glean-core`. We reexport it here for later use.
-extern "C" NS_EXPORT void glean_enable_logging(void);
-
-// Workaround to force a re-export of the `no_mangle` symbols from `glean-core`
-//
-// Due to how linking works and hides symbols the symbols from `glean-core`
-// might not be re-exported and thus not usable. By forcing use of _at least
-// one_ symbol in an exported function the functions will also be rexported.
-//
-// See also https://github.com/rust-lang/rust/issues/50007
-extern "C" NS_EXPORT void _fog_force_reexport_donotcall(void) {
-  glean_enable_logging();
-}
-#endif
-
 static StaticRefPtr<FOG> gFOG;
 static mozilla::Atomic<bool> gInitializeCalled(false);
 
@@ -217,24 +201,16 @@ bool FOG::ApplyInterestingServerKnobs() {
 
 NS_IMETHODIMP
 FOG::SetStoreSubmittedPingsEnabled(bool aEnabled) {
-#ifdef MOZ_GLEAN_ANDROID
-  return NS_OK;
-#else
   MOZ_ASSERT(XRE_IsParentProcess());
   glean::impl::fog_set_store_submitted_pings_enabled(aEnabled);
   return NS_OK;
-#endif
 }
 
 NS_IMETHODIMP
 FOG::ClearStoredSubmittedPings() {
-#ifdef MOZ_GLEAN_ANDROID
-  return NS_OK;
-#else
   MOZ_ASSERT(XRE_IsParentProcess());
   glean::impl::fog_clear_stored_submitted_pings();
   return NS_OK;
-#endif
 }
 
 nsresult StoredPingsToJSObject(
@@ -314,11 +290,6 @@ nsresult StoredPingsToJSObject(
 NS_IMETHODIMP
 FOG::GetAllStoredSubmittedPings(JSContext* aCx,
                                 JS::MutableHandleValue aResult) {
-#ifdef MOZ_GLEAN_ANDROID
-  NS_WARNING("Android does not store submitted pings via FOG. Throwing.");
-  aResult.setUndefined();
-  return NS_ERROR_FAILURE;
-#else
   MOZ_ASSERT(XRE_IsParentProcess());
 
   nsTArray<glean::impl::SubmittedPing> submitted_pings;
@@ -328,17 +299,11 @@ FOG::GetAllStoredSubmittedPings(JSContext* aCx,
   StoredPingsToJSObject(aCx, aResult, submitted_pings);
 
   return NS_OK;
-#endif
 }
 
 NS_IMETHODIMP
 FOG::GetStoredSubmittedPingsByName(const nsACString& aPing, JSContext* aCx,
                                    JS::MutableHandleValue aResult) {
-#ifdef MOZ_GLEAN_ANDROID
-  NS_WARNING("Android does not store submitted pings via FOG. Throwing.");
-  aResult.setUndefined();
-  return NS_ERROR_FAILURE;
-#else
   MOZ_ASSERT(XRE_IsParentProcess());
 
   nsTArray<glean::impl::SubmittedPing> submitted_pings;
@@ -348,7 +313,6 @@ FOG::GetStoredSubmittedPingsByName(const nsACString& aPing, JSContext* aCx,
   StoredPingsToJSObject(aCx, aResult, submitted_pings);
 
   return NS_OK;
-#endif
 }
 
 // Expose MOZ_APP_VERSION_DISPLAY to Rust
@@ -365,42 +329,26 @@ FOG::RegisterCustomPings() {
 
 NS_IMETHODIMP
 FOG::SetLogPings(bool aEnableLogPings) {
-#ifdef MOZ_GLEAN_ANDROID
-  return NS_OK;
-#else
   MOZ_ASSERT(XRE_IsParentProcess());
   return glean::impl::fog_set_log_pings(aEnableLogPings);
-#endif
 }
 
 NS_IMETHODIMP
 FOG::SetTagPings(const nsACString& aDebugTag) {
-#ifdef MOZ_GLEAN_ANDROID
-  return NS_OK;
-#else
   MOZ_ASSERT(XRE_IsParentProcess());
   return glean::impl::fog_set_debug_view_tag(&aDebugTag);
-#endif
 }
 
 NS_IMETHODIMP
 FOG::SendPing(const nsACString& aPingName) {
-#ifdef MOZ_GLEAN_ANDROID
-  return NS_OK;
-#else
   MOZ_ASSERT(XRE_IsParentProcess());
   return glean::impl::fog_submit_ping(&aPingName);
-#endif
 }
 
 NS_IMETHODIMP
 FOG::SetExperimentActive(const nsACString& aExperimentId,
                          const nsACString& aBranch, JS::HandleValue aExtra,
                          JSContext* aCx) {
-#ifdef MOZ_GLEAN_ANDROID
-  NS_WARNING("Don't set experiments from Gecko in Android. Ignoring.");
-  return NS_OK;
-#else
   MOZ_ASSERT(XRE_IsParentProcess());
   nsTArray<nsCString> extraKeys;
   nsTArray<nsCString> extraValues;
@@ -450,29 +398,18 @@ FOG::SetExperimentActive(const nsACString& aExperimentId,
   glean::impl::fog_set_experiment_active(&aExperimentId, &aBranch, &extraKeys,
                                          &extraValues);
   return NS_OK;
-#endif
 }
 
 NS_IMETHODIMP
 FOG::SetExperimentInactive(const nsACString& aExperimentId) {
-#ifdef MOZ_GLEAN_ANDROID
-  NS_WARNING("Don't unset experiments from Gecko in Android. Ignoring.");
-  return NS_OK;
-#else
   MOZ_ASSERT(XRE_IsParentProcess());
   glean::impl::fog_set_experiment_inactive(&aExperimentId);
   return NS_OK;
-#endif
 }
 
 NS_IMETHODIMP
 FOG::TestGetExperimentData(const nsACString& aExperimentId, JSContext* aCx,
                            JS::MutableHandleValue aResult) {
-#ifdef MOZ_GLEAN_ANDROID
-  NS_WARNING("Don't test experiments from Gecko in Android. Throwing.");
-  aResult.setUndefined();
-  return NS_ERROR_FAILURE;
-#else
   MOZ_ASSERT(XRE_IsParentProcess());
   if (!glean::impl::fog_test_is_experiment_active(&aExperimentId)) {
     aResult.setUndefined();
@@ -521,20 +458,13 @@ FOG::TestGetExperimentData(const nsACString& aExperimentId, JSContext* aCx,
   }
   aResult.setObject(*jsExperimentDataObj);
   return NS_OK;
-#endif
 }
 
 NS_IMETHODIMP
 FOG::ApplyServerKnobsConfig(const nsACString& aJsonConfig) {
-#ifdef MOZ_GLEAN_ANDROID
-  NS_WARNING(
-      "Don't set metric feature configs from Gecko in Android. Ignoring.");
-  return NS_OK;
-#else
   MOZ_ASSERT(XRE_IsParentProcess());
   glean::impl::fog_apply_server_knobs_config(&aJsonConfig);
   return NS_OK;
-#endif
 }
 
 NS_IMETHODIMP
@@ -580,9 +510,7 @@ FOG::Observe(nsISupports* aSubject, const char* aTopic, const char16_t* aData) {
   // then persist ping-lifetime data to the db.
   if (!strcmp(aTopic, OBSERVER_TOPIC_IDLE)) {
     glean::FlushAndUseFOGData();
-#ifndef MOZ_GLEAN_ANDROID
     (void)glean::impl::fog_persist_ping_lifetime_data();
-#endif
   }
 
   return NS_OK;
@@ -724,11 +652,6 @@ FOG::UpdateAttribution(const nsACString& aSource, const nsACString& aMedium,
 
 NS_IMETHODIMP
 FOG::TestGetAttribution(JSContext* aCx, JS::MutableHandleValue aResult) {
-#ifdef MOZ_GLEAN_ANDROID
-  NS_WARNING("Don't test attribution from Gecko in Android. Throwing.");
-  aResult.setUndefined();
-  return NS_ERROR_FAILURE;
-#else
   MOZ_ASSERT(XRE_IsParentProcess());
   glean::impl::FogAttributionMetrics attr;
   glean::impl::fog_test_get_attribution(&attr);
@@ -798,7 +721,6 @@ FOG::TestGetAttribution(JSContext* aCx, JS::MutableHandleValue aResult) {
 
   aResult.setObject(*jsAttr);
   return NS_OK;
-#endif  // MOZ_GLEAN_ANDROID
 }
 
 NS_IMETHODIMP
@@ -818,11 +740,6 @@ FOG::UpdateDistribution(const nsACString& aName) {
 
 NS_IMETHODIMP
 FOG::TestGetDistribution(JSContext* aCx, JS::MutableHandleValue aResult) {
-#ifdef MOZ_GLEAN_ANDROID
-  NS_WARNING("Don't test distribution from Gecko in Android. Throwing.");
-  aResult.setUndefined();
-  return NS_ERROR_FAILURE;
-#else
   MOZ_ASSERT(XRE_IsParentProcess());
   glean::impl::FogDistributionMetrics dist;
   glean::impl::fog_test_get_distribution(&dist);
@@ -844,7 +761,6 @@ FOG::TestGetDistribution(JSContext* aCx, JS::MutableHandleValue aResult) {
 
   aResult.setObject(*jsDist);
   return NS_OK;
-#endif  // MOZ_GLEAN_ANDROID
 }
 
 void FOG::InitMemoryReporter() { RegisterWeakMemoryReporter(this); }

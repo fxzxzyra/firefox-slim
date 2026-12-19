@@ -11,9 +11,6 @@ support-files = [
   "addons/browser_installssl.xpi",
   "addons/browser_theme.xpi",
   "addon_prefs.xhtml",
-  "discovery/api_response.json",
-  "discovery/api_response_empty.json",
-  "discovery/small-1x1.png",
   "head.js",
   "redirect.sjs",
   "browser_updatessl.json",
@@ -86,17 +83,6 @@ https_first_disabled = true
 
 ["browser_html_detail_view.js"]
 
-["browser_html_discover_view.js"]
-https_first_disabled = true
-support-files = ["head_disco.js"]
-skip-if = [
-  "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && opt && a11y_checks && swgl && verify-standalone",
-]
-
-["browser_html_discover_view_clientid.js"]
-
-["browser_html_discover_view_prefs.js"]
-
 ["browser_html_embedder_hook.js"]
 
 ["browser_html_forced_colors_notice.js"]
@@ -107,8 +93,6 @@ run-if = [
 ["browser_html_linux_theme_colors_checkbox.js"]
 
 ["browser_html_list_view.js"]
-
-["browser_html_list_view_recommendations.js"]
 
 ["browser_html_options_ui.js"]
 

@@ -10,7 +10,11 @@
 
 #include "OSPreferences.h"
 
+#include <locale.h>
+
 #include "mozilla/ClearOnShutdown.h"
+#include "mozilla/LookAndFeel.h"
+#include "mozilla/intl/Locale.h"
 #include "mozilla/intl/DateTimePatternGenerator.h"
 #include "mozilla/intl/DateTimeFormat.h"
 #include "mozilla/intl/LocaleService.h"
@@ -61,8 +65,6 @@ void OSPreferences::Refresh() {
   // TODO: in content processes, get system locales from the parent process
   // to ensure consistency and avoid depending on APIs that may be blocked
   // by sandboxing (see bug 1946691).
-  // (Not strictly necessary for now as we don't currently use Refresh() on
-  // Windows.)
 
   nsTArray<nsCString> newLocales;
   ReadSystemLocales(newLocales);
@@ -79,7 +81,6 @@ void OSPreferences::Refresh() {
 OSPreferences::~OSPreferences() {
   Preferences::UnregisterPrefixCallback(PreferenceChanged,
                                         "intl.date_time.pattern_override");
-  RemoveObservers();
 }
 
 /*static*/
@@ -586,4 +587,72 @@ void OSPreferences::OverrideSkeletonHourCycle(bool aIs24Hour,
       aSkeleton.Append(char16_t('a'));
     }
   }
+}
+
+bool OSPreferences::ReadSystemLocales(nsTArray<nsCString>& aLocaleList) {
+  MOZ_ASSERT(aLocaleList.IsEmpty());
+
+  nsAutoCString defaultLang(Locale::GetDefaultLocale());
+
+  if (CanonicalizeLanguageTag(defaultLang)) {
+    aLocaleList.AppendElement(defaultLang);
+    return true;
+  }
+  return false;
+}
+
+bool OSPreferences::ReadRegionalPrefsLocales(nsTArray<nsCString>& aLocaleList) {
+  MOZ_ASSERT(aLocaleList.IsEmpty());
+
+  // For now we're just taking the LC_TIME from POSIX environment for all
+  // regional preferences.
+  nsAutoCString localeStr(setlocale(LC_TIME, nullptr));
+
+  if (CanonicalizeLanguageTag(localeStr)) {
+    aLocaleList.AppendElement(localeStr);
+    return true;
+  }
+
+  return false;
+}
+
+/**
+ * Since Gtk does not provide a way to customize or format date/time patterns,
+ * we're reusing ICU data here, but we do modify it according to the only
+ * setting Gtk gives us - hourCycle.
+ *
+ * This means that for gtk we will return a pattern from ICU altered to
+ * represent h12/h24 hour cycle if the user modified the default value.
+ *
+ * In short, this should work like this:
+ *
+ *  * gtk defaults, pl: 24h
+ *  * gtk defaults, en: 12h
+ *
+ *  * gtk 12h, pl: 12h
+ *  * gtk 12h, en: 12h
+ *
+ *  * gtk 24h, pl: 24h
+ *  * gtk 12h, en: 12h
+ */
+bool OSPreferences::ReadDateTimePattern(DateTimeFormatStyle aDateStyle,
+                                        DateTimeFormatStyle aTimeStyle,
+                                        const nsACString& aLocale,
+                                        nsACString& aRetVal) {
+  nsAutoCString skeleton;
+  if (!GetDateTimeSkeletonForStyle(aDateStyle, aTimeStyle, aLocale, skeleton)) {
+    return false;
+  }
+
+  // Customize the skeleton if necessary to reflect user's 12/24hr pref
+  int hourCycle = mozilla::LookAndFeel::GetInt(mozilla::LookAndFeel::IntID::HourCycle);
+  if (hourCycle == 12 || hourCycle == 24) {
+    OverrideSkeletonHourCycle(hourCycle == 24, skeleton);
+  }
+
+  if (!GetPatternForSkeleton(skeleton, aLocale, aRetVal)) {
+    return false;
+  }
+
+  return true;
 }

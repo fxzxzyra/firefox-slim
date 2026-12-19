@@ -21,7 +21,6 @@ add_task(async function test_blocked_and_deleted_status_in_panel() {
         result: Cr.NS_ERROR_FAILURE,
         message: "Download blocked.",
         becauseBlocked: true,
-        becauseBlockedByContentAnalysis: false,
         becauseBlockedByReputationCheck: true,
         reputationCheckVerdict: Downloads.Error.BLOCK_VERDICT_MALWARE,
       },

@@ -8,9 +8,7 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-
   Subprocess: "resource://gre/modules/Subprocess.sys.mjs",
-
 });
 
 XPCOMUtils.defineLazyServiceGetter(
@@ -32,13 +30,6 @@ XPCOMUtils.defineLazyServiceGetter(
   "gioService",
   "@mozilla.org/gio-service;1",
   Ci.nsIGIOService
-);
-
-XPCOMUtils.defineLazyServiceGetter(
-  lazy,
-  "mimeService",
-  "@mozilla.org/mime;1",
-  Ci.nsIMIMEService
 );
 
 XPCOMUtils.defineLazyPreferenceGetter(
@@ -66,20 +57,6 @@ ChromeUtils.defineLazyGetter(lazy, "log", () => {
  * Internal functionality to save and restore the docShell.allow* properties.
  */
 let ShellServiceInternal = {
-  /**
-   * Used to determine whether or not to offer "Set as desktop background"
-   * functionality. Even if shell service is available it is not
-   * guaranteed that it is able to set the background for every desktop
-   * which is especially true for Linux with its many different desktop
-   * environments.
-   */
-  get canSetDesktopBackground() {
-    if (this.shellService) {
-      return this.shellService.canSetDesktopBackground;
-    }
-    return false;
-  },
-
   /**
    * Used to determine based on the creation date of the home folder how old a
    * user profile is (and NOT the browser profile).
@@ -167,7 +144,6 @@ let ShellServiceInternal = {
     iconPath,
     { window = null } = {}
   ) {
-
     let ini = lazy.iniParserFactory.createINIParser();
     ini.QueryInterface(Ci.nsIINIParserWriter);
 
@@ -319,7 +295,6 @@ let ShellServiceInternal = {
    * @param {string} appId - The appId given to createLinuxDesktopEntry.
    */
   async deleteLinuxDesktopEntry(appId) {
-
     switch (this.desktopEntryApi) {
       case "filesystem":
         await IOUtils.remove(ShellService._getLinuxDesktopEntryPath(appId));
@@ -335,7 +310,6 @@ let ShellServiceInternal = {
   },
 
   get desktopEntryApi() {
-
     let pref = lazy.DESKTOP_ENTRY_API;
     if (["filesystem", "dynamiclauncher"].includes(pref)) {
       return pref;
@@ -378,56 +352,6 @@ let ShellServiceInternal = {
     }
 
     return PathUtils.join(dataHome, "applications", `${appId}.desktop`);
-  },
-
-  /**
-   * Sets the desktop background for the current user to the given image.
-   *
-   * Note that this doesn't check enterprise policies, etc.; that's considered
-   * the caller's responsibility.
-   *
-   * @param {CanvasImageSource} drawable - The image to set.
-   * @param {number} width - The width of `drawable`.
-   * @param {number} height - The height of `drawable`.
-   * @param {number} position - The position of the desktop background on the
-   * display. This should be one of the BACKGROUND_* properties in
-   * nsIShellService.
-   */
-  async setDesktopBackground(drawable, width, height, position) {
-    let canvas = new OffscreenCanvas(width, height);
-    let ctx = canvas.getContext("2d");
-    ctx.drawImage(drawable, 0, 0);
-
-    let [bytes, file] = await Promise.all([
-      canvas.convertToBlob({ type: "image/png" }).then(blob => blob.bytes()),
-      this._getDesktopBackgroundFile(),
-    ]);
-
-    await IOUtils.write(file.path, bytes);
-    this.setDesktopBackgroundFile(file, position);
-  },
-
-  /**
-   * Gets the path which will be used for the image saved by
-   * setDesktopBackground. This is mainly separated so it can be used and
-   * stubbed out by tests.
-   *
-   * @returns {nsIFile} The file which will be used for the background image.
-   */
-  async _getDesktopBackgroundFile() {
-    let leafName = await new Localization([
-      "browser/setDesktopBackground.ftl",
-    ]).formatValue("set-desktop-background-filename");
-
-    leafName = lazy.mimeService.validateFileNameForSaving(
-      leafName + ".png",
-      "image/png",
-      Ci.nsIMIMEService.VALIDATE_SANITIZE_ONLY
-    );
-
-    let file = Services.dirsvc.get("AppRegD", Ci.nsIFile);
-    file.append(leafName);
-    return file;
   },
 };
 

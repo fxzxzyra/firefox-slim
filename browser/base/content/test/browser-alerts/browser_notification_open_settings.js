@@ -19,7 +19,7 @@ add_task(async function test_settingsOpen_observer() {
     async function dummyTabTask() {
       // Ensure preferences is loaded before removing the tab.
       let syncPaneLoadedPromise = TestUtils.topicObserved(
-        "sync-pane-loaded",
+        "privacy-pane-loaded",
         () => true
       );
       let tabPromise = BrowserTestUtils.waitForNewTab(gBrowser, expectedURL);
@@ -60,7 +60,7 @@ add_task(async function test_settingsOpen_button() {
 
       // Ensure preferences is loaded before removing the tab.
       let syncPaneLoadedPromise = TestUtils.topicObserved(
-        "sync-pane-loaded",
+        "privacy-pane-loaded",
         () => true
       );
       let closePromise = promiseWindowClosed(alertWindow);

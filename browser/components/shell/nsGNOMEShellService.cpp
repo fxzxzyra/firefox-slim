@@ -3,7 +3,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #include "mozilla/Preferences.h"
-#include "mozilla/widget/GSettings.h"
 #include "nsAppRunner.h"
 #include "nsCOMPtr.h"
 #include "nsGNOMEShellService.h"
@@ -16,8 +15,6 @@
 #include "nsIGIOService.h"
 #include "nsServiceManagerUtils.h"
 #include "nsIINIParser.h"
-#include "imgIRequest.h"
-#include "imgIContainer.h"
 #include "mozilla/GRefPtr.h"
 #include "mozilla/GUniquePtr.h"
 #include "mozilla/WidgetUtilsGtk.h"
@@ -32,9 +29,6 @@
 
 #include <glib.h>
 #include <gio/gio.h>
-#include <gdk/gdk.h>
-#include <gdk-pixbuf/gdk-pixbuf.h>
-#include <stdlib.h>
 
 using namespace mozilla;
 
@@ -50,9 +44,6 @@ static const ProtocolAssociation appProtocols[] = {
   { "chrome", false }
     // clang-format on
 };
-
-#define kDesktopBGSchema "org.gnome.desktop.background"_ns
-#define kDesktopColorGSKey "primary-color"_ns
 
 nsresult nsGNOMEShellService::Init() {
   nsresult rv;
@@ -228,132 +219,6 @@ NS_IMETHODIMP
 nsGNOMEShellService::IsDefaultForScheme(const nsACString& aScheme,
                                         bool* aIsDefaultBrowser) {
   *aIsDefaultBrowser = IsDefaultForSchemeHelper(aScheme, nullptr);
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsGNOMEShellService::GetCanSetDesktopBackground(bool* aResult) {
-  // setting desktop background is currently only supported
-  // for Gnome or desktops using the same GSettings keys
-  if (widget::IsGnomeDesktopEnvironment()) {
-    *aResult = true;
-    return NS_OK;
-  }
-
-  *aResult = !!getenv("GNOME_DESKTOP_SESSION_ID");
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsGNOMEShellService::SetDesktopBackgroundFile(nsIFile* aFile,
-                                              int32_t aPosition) {
-  // Set desktop wallpaper filling style
-  nsAutoCString options;
-  if (aPosition == BACKGROUND_TILE)
-    options.AssignLiteral("wallpaper");
-  else if (aPosition == BACKGROUND_STRETCH)
-    options.AssignLiteral("stretched");
-  else if (aPosition == BACKGROUND_FILL)
-    options.AssignLiteral("zoom");
-  else if (aPosition == BACKGROUND_FIT)
-    options.AssignLiteral("scaled");
-  else if (aPosition == BACKGROUND_SPAN)
-    options.AssignLiteral("spanned");
-  else
-    options.AssignLiteral("centered");
-
-  widget::GSettings::Collection bgSettings(kDesktopBGSchema);
-  if (!bgSettings) {
-    return NS_ERROR_FAILURE;
-  }
-
-  nsAutoCString filePath;
-  MOZ_TRY(aFile->GetNativePath(filePath));
-  GUniquePtr<gchar> fileURI(
-      g_filename_to_uri(filePath.get(), nullptr, nullptr));
-  if (!fileURI) {
-    return NS_ERROR_FAILURE;
-  }
-
-  bgSettings.SetString("picture-options"_ns, options);
-  bgSettings.SetString("picture-uri"_ns, nsDependentCString(fileURI.get()));
-  bgSettings.SetString("picture-uri-dark"_ns,
-                       nsDependentCString(fileURI.get()));
-  return NS_OK;
-}
-
-#define COLOR_16_TO_8_BIT(_c) ((_c) >> 8)
-#define COLOR_8_TO_16_BIT(_c) ((_c) << 8 | (_c))
-
-NS_IMETHODIMP
-nsGNOMEShellService::GetDesktopBackgroundColor(uint32_t* aColor) {
-  nsAutoCString background;
-  widget::GSettings::GetString(kDesktopBGSchema, kDesktopColorGSKey,
-                               background);
-  if (background.IsEmpty()) {
-    *aColor = 0;
-    return NS_OK;
-  }
-
-  GdkColor color;
-  gboolean success = gdk_color_parse(background.get(), &color);
-
-  NS_ENSURE_TRUE(success, NS_ERROR_FAILURE);
-
-  *aColor = COLOR_16_TO_8_BIT(color.red) << 16 |
-            COLOR_16_TO_8_BIT(color.green) << 8 | COLOR_16_TO_8_BIT(color.blue);
-  return NS_OK;
-}
-
-static void ColorToCString(uint32_t aColor, nsCString& aResult) {
-  // The #rrrrggggbbbb format is used to match gdk_color_to_string()
-  aResult.SetLength(13);
-  char* buf = aResult.BeginWriting();
-  if (!buf) return;
-
-  uint16_t red = COLOR_8_TO_16_BIT((aColor >> 16) & 0xff);
-  uint16_t green = COLOR_8_TO_16_BIT((aColor >> 8) & 0xff);
-  uint16_t blue = COLOR_8_TO_16_BIT(aColor & 0xff);
-
-  snprintf(buf, 14, "#%04x%04x%04x", red, green, blue);
-}
-
-NS_IMETHODIMP
-nsGNOMEShellService::SetDesktopBackgroundColor(uint32_t aColor) {
-  NS_ASSERTION(aColor <= 0xffffff, "aColor has extra bits");
-  nsAutoCString colorString;
-  ColorToCString(aColor, colorString);
-
-  widget::GSettings::Collection bgSettings(kDesktopBGSchema);
-  if (bgSettings) {
-    bgSettings.SetString(kDesktopColorGSKey, colorString);
-    return NS_OK;
-  }
-
-  return NS_ERROR_FAILURE;
-}
-
-NS_IMETHODIMP
-nsGNOMEShellService::GetGSettingsString(const nsACString& aSchema,
-                                        const nsACString& aKey,
-                                        nsACString& aResult) {
-  widget::GSettings::GetString(PromiseFlatCString(aSchema),
-                               PromiseFlatCString(aKey), aResult);
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsGNOMEShellService::SetGSettingsString(const nsACString& aSchema,
-                                        const nsACString& aKey,
-                                        const nsACString& aValue) {
-  widget::GSettings::Collection settings(PromiseFlatCString(aSchema));
-  if (!settings) {
-    return NS_ERROR_FAILURE;
-  }
-  if (!settings.SetString(PromiseFlatCString(aKey),
-                          PromiseFlatCString(aValue))) {
-    return NS_ERROR_FAILURE;
-  }
   return NS_OK;
 }
 

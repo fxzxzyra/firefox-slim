@@ -2854,10 +2854,6 @@ nsresult ContentParent::GetClipboardDataInternal(
     const nsIClipboard::ClipboardType& aWhichClipboard,
     const MaybeDiscarded<WindowContext>& aRequestingWindowContext,
     IPCTransferableDataOrError* aResult, GetClipboardDataFunction&& aFunction) {
-  // We expect content processes to always pass a non-null window so Content
-  // Analysis can analyze it. (if Content Analysis is active)
-  // There may be some cases when a window is closing, etc., in
-  // which case returning no clipboard content should not be a problem.
   if (aRequestingWindowContext.IsDiscarded()) {
     *aResult = NS_ERROR_NOT_AVAILABLE;
     return NS_OK;

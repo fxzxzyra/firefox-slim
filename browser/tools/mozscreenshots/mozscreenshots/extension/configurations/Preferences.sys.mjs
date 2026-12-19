@@ -10,7 +10,7 @@ import { TestUtils } from "resource://testing-common/TestUtils.sys.mjs";
 export var Preferences = {
   init() {
     let panes = [
-      ["paneSync"],
+      ["paneGeneral"],
       ["paneSearch"],
       ["panePrivacy"],
       ["panePrivacy", cacheGroup],
@@ -75,7 +75,7 @@ let prefHelper = async function (primary, customFn = null) {
       readyPromise = new Promise(r => browserWindow.requestAnimationFrame(r));
     }
   } else {
-    readyPromise = TestUtils.topicObserved("sync-pane-loaded");
+    readyPromise = TestUtils.topicObserved("privacy-pane-loaded");
   }
 
   browserWindow.openPreferences(primary);

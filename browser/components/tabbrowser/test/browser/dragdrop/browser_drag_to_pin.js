@@ -128,58 +128,6 @@ add_task(async function test_resize_container_on_unpin_horizontal() {
   }
 });
 
-add_task(async function test_pin_to_promo_card_vertical() {
-  // Ensure the mouse is not hovering over the tab strip.
-  EventUtils.synthesizeMouseAtCenter(document.documentElement, {
-    type: "mouseover",
-  });
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["sidebar.verticalTabs", true],
-      ["sidebar.verticalTabs.dragToPinPromo.dismissed", false],
-      ["sidebar.visibility", "always-show"],
-    ],
-  });
-
-  let initialTab = gBrowser.tabs[0];
-  let tab = BrowserTestUtils.addTab(gBrowser, "about:blank");
-  let promoCard = document.getElementById("drag-to-pin-promo-card");
-  let dragEvent = getDragEvent(true);
-
-  async function promoPinDragCond() {
-    info("Wait for promo card");
-    await BrowserTestUtils.waitForMutationCondition(
-      promoCard.card,
-      { attributes: true },
-      () => {
-        return promoCard.card.hasAttribute("dragactive");
-      }
-    );
-  }
-
-  info("Drag to pin to the promo card");
-  await customDragAndDrop(
-    tab,
-    promoCard,
-    promoPinDragCond(),
-    BrowserTestUtils.waitForEvent(tab, "TabPinned"),
-    dragEvent
-  );
-  ok(tab.pinned, "Tab is pinned");
-
-  info("Drag pinned tab to the unpinned container");
-  await customDragAndDrop(
-    tab,
-    initialTab,
-    null,
-    BrowserTestUtils.waitForEvent(tab, "TabUnpinned")
-  );
-  ok(!tab.pinned, "Tab is unpinned");
-
-  info("Remove tab");
-  BrowserTestUtils.removeTab(tab);
-});
-
 add_task(async function test_pin_to_pinned_drop_indicator_vertical() {
   let tab = BrowserTestUtils.addTab(gBrowser, "about:blank");
   let pinnedDropIndicator = document.getElementById("pinned-drop-indicator");

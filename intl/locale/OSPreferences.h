@@ -54,12 +54,6 @@ class OSPreferences : public mozIOSPreferences {
   };
 
   /**
-   * Constructor, to do any necessary initialization such as registering for
-   * notifications from the system when prefs are modified.
-   */
-  OSPreferences();
-
-  /**
    * Create (if necessary) and return a raw pointer to the singleton instance.
    * Use this accessor in C++ code that just wants to call a method on the
    * instance, but does not need to hold a reference, as in
@@ -137,9 +131,6 @@ class OSPreferences : public mozIOSPreferences {
                                const nsACString& aLocale, nsACString& aRetVal);
 
   /**
-   * This is a host environment specific method that will be implemented
-   * separately for each platform.
-   *
    * It is only called when the cache is empty or invalidated.
    *
    * The return value indicates whether the function successfully
@@ -150,9 +141,6 @@ class OSPreferences : public mozIOSPreferences {
   bool ReadRegionalPrefsLocales(nsTArray<nsCString>& aRetVal);
 
   /**
-   * This is a host environment specific method that will be implemented
-   * separately for each platform.
-   *
    * It is `best-effort` kind of API that attempts to construct the best
    * possible date/time pattern for the given styles and locales.
    *
@@ -173,14 +161,7 @@ class OSPreferences : public mozIOSPreferences {
   void OverrideSkeletonHourCycle(bool aIs24Hour, nsAutoCString& aSkeleton);
 
   /**
-   * This is called by the destructor to clean up any OS specific observers
-   * that are registered.
-   */
-  void RemoveObservers();
-
-  /**
-   * This is called by the destructor to clean up any OS specific observers
-   * that are registered.
+   * Invalidates cached patterns when date/time overrides change.
    */
   static void PreferenceChanged(const char* aPrefName, void* /* aClosure */);
 };

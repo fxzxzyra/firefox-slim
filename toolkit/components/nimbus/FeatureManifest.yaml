@@ -2788,20 +2788,6 @@ bounceTrackingProtection:
         storage will be considered to be bounce trackers. If false, all
         redirects that fit the bounce tracker heuristic will be considered.
 
-remoteTabManagement:
-  description: >
-    Features that let users manage tabs on other devices that are
-    connected to the same Mozilla account.
-  owner: skhamis@mozilla.com
-  hasExposure: false
-  variables:
-    closeTabsEnabled:
-      description: >-
-        When true, the user can close tabs on other devices connected to
-        the same Mozilla account from the synced tabs menu.
-      type: boolean
-      fallbackPref: identity.fxaccounts.commands.remoteTabManagement.enabled
-
 crlite:
   description: Prefs that control the use of CRLite
   owner: jschanck@mozilla.com
@@ -3437,24 +3423,6 @@ walletCustomSchemes:
         pref: privacy.wallet_schemes
       description: >-
         Comma separated lists of schemes
-
-contentSharing:
-  description: Controls the content sharing feature, which allows users to share browser content.
-  owner: nbarrett@mozilla.com
-  hasExposure: false
-  variables:
-    enabled:
-      type: boolean
-      setPref:
-        branch: default
-        pref: browser.contentsharing.enabled
-      description: Whether the content sharing feature is enabled.
-    serverUrl:
-      type: string
-      setPref:
-        branch: default
-        pref: browser.contentsharing.server.url
-      description: The URL of the content sharing server.
 
 urlbarShareButton:
   description: Controls the share button in the url bar.

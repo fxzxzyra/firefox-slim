@@ -11,8 +11,6 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
-  ContentSharingUtils:
-    "moz-src:///browser/components/sharing/ContentSharingUtils.sys.mjs",
   CustomizableUI:
     "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
   MigrationUtils:
@@ -1306,10 +1304,6 @@ export var PlacesUIUtils = {
       return true;
     }
 
-    if (item.hasAttribute("hide-if-content-sharing-disabled") && true) {
-      return true;
-    }
-
     return false;
   },
 
@@ -1753,24 +1747,6 @@ export var PlacesUIUtils = {
       } else {
         longTitles.set(titleBeginning, [candidate]);
       }
-    }
-  },
-
-  /**
-   * Event handler for experimental link sharing context menu item.
-   */
-  shareBookmarkFolder() {
-    let view = PlacesUIUtils.getViewForNode(
-      PlacesUIUtils.lastContextMenuTriggerNode
-    );
-    try {
-      lazy.ContentSharingUtils.createShareableLinkFromBookmarkFolders(
-        view.selectedNodes
-          .filter(n => lazy.PlacesUtils.nodeIsFolderOrShortcut(n))
-          .map(n => lazy.PlacesUtils.getConcreteItemGuid(n))
-      );
-    } catch (ex) {
-      console.error("Failed to create shareable link: ", ex);
     }
   },
 };

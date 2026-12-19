@@ -7,8 +7,6 @@ document.addEventListener(
   () => {
     const lazy = {};
     ChromeUtils.defineESModuleGetters(lazy, {
-      ContentSharingUtils:
-        "moz-src:///browser/components/sharing/ContentSharingUtils.sys.mjs",
       MiniWindowManager:
         "moz-src:///browser/components/miniwindow/MiniWindowManager.sys.mjs",
       TabMetrics: "moz-src:///browser/components/tabbrowser/TabMetrics.sys.mjs",
@@ -126,9 +124,6 @@ document.addEventListener(
         case "context_bookmarkSelectedTabs":
           PlacesCommandHook.bookmarkTabs(gBrowser.selectedTabs);
           break;
-        case "context_shareSelectedTabs":
-          lazy.ContentSharingUtils.handleShareTabs(TabContextMenu.contextTabs);
-          break;
         case "context_bookmarkTab":
           PlacesCommandHook.bookmarkTabs([TabContextMenu.contextTab]);
           break;
@@ -233,17 +228,6 @@ document.addEventListener(
               tabIndex: gBrowser.tabs.length,
             });
             adoptedTabGroup.select();
-          }
-          break;
-        case "open-tab-group-context-menu_share":
-          {
-            let popup = event.target.parentElement;
-            let tabGroupId = getContextTabGroupId(popup);
-            let tabGroup = gBrowser.getTabGroupById(tabGroupId);
-            // Close the panel this context menu was opened from (e.g. the
-            // "List all tabs" panel) so it doesn't overlap the share dialog.
-            popup.triggerNode?.closest("panel")?.hidePopup();
-            lazy.ContentSharingUtils.handleShareTabGroup(tabGroup);
           }
           break;
         case "open-tab-group-context-menu_delete":
@@ -680,8 +664,7 @@ document.addEventListener(
           // Only show "Share Group" when content sharing is enabled.
           event.target.querySelector(
             "#open-tab-group-context-menu_share"
-          ).hidden =
-            true;
+          ).hidden = true;
         }
       });
 
@@ -701,7 +684,6 @@ document.addEventListener(
           break;
       }
     });
-
   },
   { once: true }
 );

@@ -9,12 +9,6 @@ const { SearchTestUtils } = ChromeUtils.importESModule(
 
 SearchTestUtils.init(this);
 
-add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [["identity.fxaccounts.account.device.name", ""]],
-  });
-});
-
 add_task(
   { skip_if: () => !AppConstants.ACCESSIBILITY },
   async function test_search_engine_list_accessible_name() {

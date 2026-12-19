@@ -17,7 +17,7 @@ add_setup(async function () {
  * Test that we don't show the backup section if backup is disabled
  */
 add_task(async function () {
-  await openPreferencesViaOpenPreferencesAPI("paneSync", {
+  await openPreferencesViaOpenPreferencesAPI("paneGeneral", {
     leaveOpen: true,
   });
 
@@ -33,7 +33,7 @@ add_task(async function () {
     "backup setting-group is not visible"
   );
 
-  // Check that we don't get any results in sync when searching:
+  // Check that we don't get any matching results when searching:
   await evaluateSearchResults("backup", "no-results-message");
 
   BrowserTestUtils.removeTab(gBrowser.selectedTab);
@@ -47,7 +47,7 @@ add_task(async function () {
     set: [["browser.backup.archive.enabled", true]],
   });
 
-  await openPreferencesViaOpenPreferencesAPI("paneSync", {
+  await openPreferencesViaOpenPreferencesAPI("paneGeneral", {
     leaveOpen: true,
   });
 
@@ -56,7 +56,7 @@ add_task(async function () {
   );
   ok(BrowserTestUtils.isVisible(settings), "backup setting-group is visible");
 
-  // Check that we don't get any results in sync when searching:
+  // Check that we don't get any matching results when searching:
   await evaluateSearchResults("backup", "backup");
 
   BrowserTestUtils.removeTab(gBrowser.selectedTab);

@@ -3,62 +3,7 @@ https://creativecommons.org/publicdomain/zero/1.0/ */
 
 "use strict";
 
-const { MockRegistrar } = ChromeUtils.importESModule(
-  "resource://testing-common/MockRegistrar.sys.mjs"
-);
-
-// Windows doesn't support the normal permissions and always creates and returns as 0666.
-const EXPECTED_PERMISSIONS = AppConstants.platform == "win" ? 0o666 : 0o700;
-
-const badgingService = {
-  isRegistered: false,
-  badge: null,
-
-  // nsIMacDockSupport
-  setBadgeImage(image, paintContext) {
-    this.badge = { image, paintContext };
-  },
-
-  QueryInterface: ChromeUtils.generateQI(["nsIMacDockSupport"]),
-
-  assertBadged(fg, bg) {
-    if (!this.isRegistered) {
-      return;
-    }
-
-    Assert.ok(this.badge?.image, "Should have set a badge image");
-    Assert.ok(this.badge?.paintContext, "Should have set a paint context");
-    Assert.equal(
-      this.badge?.paintContext?.strokeColor,
-      fg,
-      "Stroke color should be correct"
-    );
-    Assert.equal(
-      this.badge?.paintContext?.fillColor,
-      bg,
-      "Stroke color should be correct"
-    );
-  },
-
-  assertNotBadged() {
-    if (!this.isRegistered) {
-      return;
-    }
-
-    Assert.ok(!this.badge?.image, "Should not have set a badge image");
-    Assert.ok(!this.badge?.paintContext, "Should not have set a paint context");
-  },
-};
-
-add_setup(() => {
-  if ("nsIMacDockSupport" in Ci) {
-    badgingService.isRegistered = true;
-    MockRegistrar.register(
-      "@mozilla.org/widget/macdocksupport;1",
-      badgingService
-    );
-  }
-});
+const EXPECTED_PERMISSIONS = 0o700;
 
 add_task(async function test_SelectableProfileLifecycle() {
   startProfileService();
@@ -95,8 +40,6 @@ add_task(async function test_SelectableProfileLifecycle() {
 
   await SelectableProfileService.maybeSetupDataStore();
   let currentProfile = SelectableProfileService.currentProfile;
-
-  badgingService.assertNotBadged();
 
   const leafName = (await currentProfile.rootDir).leafName;
 
@@ -171,8 +114,6 @@ add_task(async function test_SelectableProfileLifecycle() {
     "updatedTestProfile",
     "We got the correct profile name: updatedTestProfile"
   );
-
-  badgingService.assertNotBadged();
 
   // Add an ignored shared pref to the database to ensure it gets filtered out
   // when creating a new profile.
@@ -261,8 +202,6 @@ add_task(async function test_SelectableProfileLifecycle() {
     "profiles.profile_count should be 2 after adding a profile"
   );
 
-  badgingService.assertBadged("#e2e1e3", "010203");
-
   await SelectableProfileService.deleteProfile(newProfile);
   await updateNotified();
 
@@ -274,8 +213,6 @@ add_task(async function test_SelectableProfileLifecycle() {
     1,
     "profiles.profile_count should be 1 after deleting a profile"
   );
-
-  badgingService.assertNotBadged();
 
   profileDirExists = await IOUtils.exists(rootDir.path);
   profileLocalDirExists = await IOUtils.exists(localDir);

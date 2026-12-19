@@ -369,7 +369,7 @@ function runAllCookiePermissionTests(originAttributes) {
 function openPreferencesViaOpenPreferencesAPI(aPane, aOptions) {
   return new Promise(resolve => {
     let finalPrefPaneLoaded = TestUtils.topicObserved(
-      "sync-pane-loaded",
+      "privacy-pane-loaded",
       () => true
     );
     gBrowser.selectedTab = BrowserTestUtils.addTab(gBrowser, "about:blank");

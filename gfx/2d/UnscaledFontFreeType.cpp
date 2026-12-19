@@ -13,7 +13,6 @@
 #include FT_MULTIPLE_MASTERS_H
 #include FT_TRUETYPE_TABLES_H
 
-#include <dlfcn.h>
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
@@ -99,38 +98,15 @@ void UnscaledFontFreeType::GetVariationSettingsFromFace(
     return;
   }
 
-  typedef FT_Error (*GetVarFunc)(FT_Face, FT_MM_Var**);
-  typedef FT_Error (*DoneVarFunc)(FT_Library, FT_MM_Var*);
-  typedef FT_Error (*GetVarDesignCoordsFunc)(FT_Face, FT_UInt, FT_Fixed*);
-#if MOZ_TREE_FREETYPE
-  GetVarFunc getVar = &FT_Get_MM_Var;
-  DoneVarFunc doneVar = &FT_Done_MM_Var;
-  GetVarDesignCoordsFunc getCoords = &FT_Get_Var_Design_Coordinates;
-#else
-  static GetVarFunc getVar;
-  static DoneVarFunc doneVar;
-  static GetVarDesignCoordsFunc getCoords;
-  static bool firstTime = true;
-  if (firstTime) {
-    firstTime = false;
-    getVar = (GetVarFunc)dlsym(RTLD_DEFAULT, "FT_Get_MM_Var");
-    doneVar = (DoneVarFunc)dlsym(RTLD_DEFAULT, "FT_Done_MM_Var");
-    getCoords = (GetVarDesignCoordsFunc)dlsym(RTLD_DEFAULT,
-                                              "FT_Get_Var_Design_Coordinates");
-  }
-  if (!getVar || !getCoords) {
-    return;
-  }
-#endif
-
   // Even a read-only query must lock the face. FreeType can temporarily
   // replace and free face->glyph while rendering color glyphs.
   AutoLockSharedFTFace lock(aFace);
   FT_MM_Var* mmVar = nullptr;
-  if ((*getVar)(face, &mmVar) == FT_Err_Ok) {
+  if (FT_Get_MM_Var(face, &mmVar) == FT_Err_Ok) {
     aVariations->reserve(mmVar->num_axis);
     StackArray<FT_Fixed, 32> coords(mmVar->num_axis);
-    if ((*getCoords)(face, mmVar->num_axis, coords.data()) == FT_Err_Ok) {
+    if (FT_Get_Var_Design_Coordinates(face, mmVar->num_axis, coords.data()) ==
+        FT_Err_Ok) {
       bool changed = false;
       for (uint32_t i = 0; i < mmVar->num_axis; i++) {
         if (coords[i] != mmVar->axis[i].def) {
@@ -143,11 +119,7 @@ void UnscaledFontFreeType::GetVariationSettingsFromFace(
         aVariations->clear();
       }
     }
-    if (doneVar) {
-      (*doneVar)(face->glyph->library, mmVar);
-    } else {
-      free(mmVar);
-    }
+    FT_Done_MM_Var(face->glyph->library, mmVar);
   }
 }
 
@@ -158,30 +130,11 @@ void UnscaledFontFreeType::ApplyVariationsToFace(
     return;
   }
 
-  typedef FT_Error (*SetVarDesignCoordsFunc)(FT_Face, FT_UInt, FT_Fixed*);
-#ifdef MOZ_TREE_FREETYPE
-  SetVarDesignCoordsFunc setCoords = &FT_Set_Var_Design_Coordinates;
-#else
-  typedef FT_Error (*SetVarDesignCoordsFunc)(FT_Face, FT_UInt, FT_Fixed*);
-  static SetVarDesignCoordsFunc setCoords;
-  static bool firstTime = true;
-  if (firstTime) {
-    firstTime = false;
-    setCoords = (SetVarDesignCoordsFunc)dlsym(RTLD_DEFAULT,
-                                              "FT_Set_Var_Design_Coordinates");
-  }
-  if (!setCoords) {
-    return;
-  }
-#endif
-
   StackArray<FT_Fixed, 32> coords(aNumVariations);
   for (uint32_t i = 0; i < aNumVariations; i++) {
     coords[i] = std::round(aVariations[i].value * 65536.0f);
   }
-  if ((*setCoords)(aFace, aNumVariations, coords.data()) != FT_Err_Ok) {
-    // ignore the problem?
-  }
+  FT_Set_Var_Design_Coordinates(aFace, aNumVariations, coords.data());
 }
 
 }  // namespace mozilla::gfx

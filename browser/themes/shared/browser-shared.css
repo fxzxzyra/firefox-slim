@@ -80,13 +80,6 @@ body {
     @media -moz-pref("sidebar.verticalTabs") {
       /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
       min-width: calc(var(--window-min-width) + var(--window-min-width-increase-for-vertical-tabs));
-
-      /* If the Content Analysis icon is showing, we don't
-         want to collapse it, so make a little more room. */
-      &[contentanalysisactive] {
-        /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-        min-width: calc(var(--window-min-width) + var(--window-min-width-increase-for-vertical-tabs) + 36px);
-      }
     }
   }
 
@@ -592,20 +585,18 @@ body {
 
 /* Add space to the end of the tab strip and make that space click its last
  * visible item: the last item of the customization target, or the private
- * browsing and content analysis indicators that follow it. In Smart Window, the
- * app menu button follows all of them. Edges next to the window controls keep
+ * browsing indicator that follows it. Edges next to the window controls keep
  * their existing spacing, so these conditions mirror the window controls'
  * placement and visibility (see .titlebar-buttonbox-container). */
 /* stylelint-disable stylelint-plugin-mozilla/use-design-tokens -- edge padding isn't a design token, see --toolbar-edge-padding. */
-:root:not([privatebrowsingmode="temporary"], [contentanalysisactive])
+:root:not([privatebrowsingmode="temporary"])
   #TabsToolbar-customization-target
   > :is(toolbarbutton, toolbaritem):nth-last-child(1 of :not([hidden])),
-:root:not([privatebrowsingmode="temporary"], [contentanalysisactive])
+:root:not([privatebrowsingmode="temporary"])
   #TabsToolbar-customization-target
   > toolbarpaletteitem:nth-last-child(1 of :not([hidden]))
   > :is(toolbarbutton, toolbaritem),
-:root[privatebrowsingmode="temporary"]:not([contentanalysisactive]) #TabsToolbar > .private-browsing-indicator-button,
-:root[contentanalysisactive] #TabsToolbar > .content-analysis-indicator {
+:root[privatebrowsingmode="temporary"] #TabsToolbar > .private-browsing-indicator-button {
   :root:not([customtitlebar], [inFullscreen]) & {
     padding-inline-end: var(--toolbar-edge-padding);
   }
@@ -1070,14 +1061,6 @@ menupopup::part(drop-indicator) {
         --link-color: var(--color-violet-20);
       }
     }
-  }
-}
-
-/* Content analysis indicator */
-.content-analysis-indicator {
-  :root:not([contentanalysisactive]) &,
-  #navigator-toolbox:not([tabs-hidden]) > #nav-bar > & {
-    display: none;
   }
 }
 

@@ -19,7 +19,6 @@ add_setup(() => {
 
 registerCleanupFunction(() => {
   Services.prefs.clearUserPref("browser.tabs.splitview.hasUsed");
-  Services.prefs.clearUserPref("sidebar.verticalTabs.dragToPinPromo.dismissed");
 });
 
 FirefoxViewTestUtils.enableFirefoxViewButton(window);

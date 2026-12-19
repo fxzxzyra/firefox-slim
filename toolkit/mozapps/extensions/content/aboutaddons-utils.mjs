@@ -714,7 +714,7 @@ export const DEFAULT_THEME_PREVIEW_NOVA_URL =
 /**
  * Select the screenshot to display above an add-on card.
  *
- * @param {AddonWrapper|DiscoAddonWrapper} addon
+ * @param {AddonWrapper} addon
  * @returns {{url?: string, colorScheme?: string}}
  *          The URL of the best fitting screenshot, if any, along with the
  *          color scheme it should be rendered with when it shouldn't follow

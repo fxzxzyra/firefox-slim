@@ -3,7 +3,7 @@ https://creativecommons.org/publicdomain/zero/1.0/ */
 
 "use strict";
 
-const PATH_SEPARATOR = AppConstants.platform == "win" ? "\\" : "/";
+const PATH_SEPARATOR = "/";
 
 add_setup(() => {
   Services.prefs.setBoolPref("browser.profiles.enabled", true);

@@ -64,9 +64,6 @@
       "chrome://browser/content/migration/migration-wizard.mjs": [
         "../../../browser/components/migration/content/migration-wizard.mjs"
       ],
-      "chrome://browser/content/multilineeditor/prosemirror.bundle.mjs": [
-        "../../../third_party/js/prosemirror/prosemirror.bundle.mjs"
-      ],
       "chrome://browser/content/nsContextMenu.sys.mjs": [
         "../../../browser/base/content/nsContextMenu.sys.mjs"
       ],
@@ -165,9 +162,6 @@
       ],
       "chrome://browser/content/sidebar/sidebar-permissions.mjs": [
         "../../../browser/components/sidebar/sidebar-permissions.mjs"
-      ],
-      "chrome://browser/content/sidebar/sidebar-pins-promo.mjs": [
-        "../../../browser/components/sidebar/sidebar-pins-promo.mjs"
       ],
       "chrome://browser/content/sidebar/sidebar-tab-list.mjs": [
         "../../../browser/components/sidebar/sidebar-tab-list.mjs"
@@ -6027,9 +6021,6 @@
       ],
       "resource://testing-common/ContentClassifierTestUtils.sys.mjs": [
         "../../../toolkit/components/content-classifier/test/ContentClassifierTestUtils.sys.mjs"
-      ],
-      "resource://testing-common/ContentSharingMockServer.sys.mjs": [
-        "../../../browser/components/sharing/tests/browser/ContentSharingMockServer.sys.mjs"
       ],
       "resource://testing-common/ContentTask.sys.mjs": [
         "../../../testing/mochitest/BrowserTestUtils/ContentTask.sys.mjs"

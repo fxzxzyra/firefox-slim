@@ -84,13 +84,6 @@ var TabContextMenu = {
           ],
         },
         {
-          name: "sending-items",
-          items: [
-            "#context_shareSelectedTabs",
-            "#context_shareSelectedTabsSeparator",
-          ],
-        },
-        {
           name: "close",
           items: [
             "#context_closeTab",
@@ -226,20 +219,8 @@ var TabContextMenu = {
           items: [
             ["#context_bookmarkSelectedTabs", "#context_bookmarkTab"],
             ["#context_addNote", "#context_editNote"],
-            "#context_tabToolsSeparator",
-          ],
-        },
-        {
-          name: "sending-items",
-          items: [
-            "#context_shareSelectedTabs",
-            /*
-             * Created lazily by SharingUtils (after #context_moveTabOptions); the
-             * layout positions it here when present. Share placement overlaps
-             * bug 2019778 and may be revisited.
-             */
             { selector: ".share-tab-url-item", optional: true },
-            "#context_shareSelectedTabsSeparator",
+            "#context_tabToolsSeparator",
           ],
         },
         {
@@ -1037,19 +1018,6 @@ var TabContextMenu = {
     );
     bookmarkMultiSelectedTabs.hidden = !this.multiselected;
 
-    let contentSharingShareTabs = document.getElementById(
-      "context_shareSelectedTabs"
-    );
-
-    const hideContentSharing =
-      true;
-    contentSharingShareTabs.hidden = hideContentSharing;
-    document.getElementById("context_shareSelectedTabsSeparator").hidden =
-      hideContentSharing;
-    if (!contentSharingShareTabs.hidden) {
-      this.addBadge(contentSharingShareTabs, this.BADGE_TYPE.NEW);
-    }
-
     let toggleMute = document.getElementById("context_toggleMuteTab");
     let toggleMultiSelectMute = document.getElementById(
       "context_toggleMuteSelectedTabs"
@@ -1097,17 +1065,12 @@ var TabContextMenu = {
       PrivateBrowsingUtils.isWindowPrivate(window);
     reopenInContainer.disabled = this.contextTab.hidden;
 
-    // Anchor the share submenu where the active layout declares it: after
-    // #context_moveTabOptions in the classic layout, or in the sending section
-    // (after #context_shareSelectedTabs) in the alt layout. Matching the layout
-    // keeps ensureShareMenu from re-inserting it (or duplicating it) elsewhere.
+    // Keep the share submenu at its declared position in each layout.
     SharingUtils.ensureShareMenu(
       this.contextTab.linkedBrowser,
       this.multiselected ? this.contextTabs.map(t => t.linkedBrowser) : null,
       document.getElementById(
-        this._altTabContextMenu
-          ? "context_shareSelectedTabs"
-          : "context_moveTabOptions"
+        this._altTabContextMenu ? "context_editNote" : "context_moveTabOptions"
       )
     );
   },

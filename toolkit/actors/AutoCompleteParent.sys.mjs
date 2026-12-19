@@ -671,10 +671,6 @@ export class AutoCompleteParent extends JSWindowActorParent {
     }
   }
 
-  // This defines the supported autocomplete providers and the prioity to show the autocomplete
-  // entry. LoginManager is prioritized to handle potential username fields first,
-  // allowing FormAutofill to safely support single email fields without
-  // manual exclusions.
   #AUTOCOMPLETE_PROVIDERS = ["FormHistory"];
 
   /**
@@ -714,15 +710,8 @@ export class AutoCompleteParent extends JSWindowActorParent {
 
   stopSearch() {}
 
-  // Hard-coded the mapping by using the message prefix to find the actor
-  // to process a given message.
-  #getActorByMessagePrefix(message) {
-    const prefixToActor = [
-      { prefix: "PasswordManager", actor: "FormHistory" },
-      { prefix: "FormHistory", actor: "FormHistory" },
-    ];
-
-    const name = prefixToActor.find(x => message.startsWith(x.prefix))?.actor;
+  #getActorForMessage(message) {
+    const name = message.startsWith("FormHistory:") ? "FormHistory" : undefined;
     return this.browsingContext.currentWindowGlobal.getActor(name);
   }
 
@@ -741,7 +730,7 @@ export class AutoCompleteParent extends JSWindowActorParent {
           continue;
         }
 
-        actors.add(this.#getActorByMessagePrefix(fillMessageName));
+        actors.add(this.#getActorForMessage(fillMessageName));
       } catch {}
     }
 
@@ -762,7 +751,7 @@ export class AutoCompleteParent extends JSWindowActorParent {
           continue;
         }
 
-        actors.add(this.#getActorByMessagePrefix(fillMessageName));
+        actors.add(this.#getActorForMessage(fillMessageName));
       } catch {}
     }
 
@@ -797,7 +786,7 @@ export class AutoCompleteParent extends JSWindowActorParent {
       result.comment || "{}"
     );
     const actor = fillMessageName
-      ? this.#getActorByMessagePrefix(fillMessageName)
+      ? this.#getActorForMessage(fillMessageName)
       : null;
 
     // A provider only drops its preview when another of its own entries is
@@ -884,7 +873,7 @@ export class AutoCompleteParent extends JSWindowActorParent {
       this.#pendingRemoval = pending;
     }
 
-    const actor = this.#getActorByMessagePrefix(fillMessageName);
+    const actor = this.#getActorForMessage(fillMessageName);
     const selected = actor?.onAutoCompleteEntrySelected?.(
       fillMessageName,
       fillMessageData,

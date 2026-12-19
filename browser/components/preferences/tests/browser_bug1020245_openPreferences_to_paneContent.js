@@ -3,7 +3,7 @@
 
 // Test opening to the differerent panes and subcategories in Preferences
 
-const kDefaultPane = "paneSync";
+const kDefaultPane = "paneGeneral";
 const kDefaultHash = "#sync";
 const kPrivacyPane = "panePermissionsData";
 const kPrivacyHash = "#permissionsData";
@@ -129,7 +129,7 @@ add_task(async function () {
 function openPreferencesViaHash(aPane) {
   return new Promise(resolve => {
     let finalPrefPaneLoaded = TestUtils.topicObserved(
-      "sync-pane-loaded",
+      "privacy-pane-loaded",
       () => true
     );
     gBrowser.selectedTab = BrowserTestUtils.addTab(

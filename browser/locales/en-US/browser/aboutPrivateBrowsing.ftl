@@ -19,11 +19,6 @@ about-private-browsing-handoff-text = Search with { $engine } or enter address
 about-private-browsing-handoff-text-no-engine = Search or enter address
 about-private-browsing-not-private = You are currently not in a private window.
 
-about-private-browsing-hide-activity = Hide your activity and location, everywhere you browse
-about-private-browsing-get-privacy = Get privacy protections everywhere you browse
-about-private-browsing-hide-activity-1 = Hide browsing activity and location with { -mozilla-vpn-brand-name }. One click creates a secure connection, even on public Wi-Fi.
-about-private-browsing-prominent-cta = Stay private with { -mozilla-vpn-brand-name }
-
 # This string is the title for the banner for search engine selection
 # in a private window.
 # Variables:
@@ -36,24 +31,6 @@ about-private-browsing-search-banner-description = {
   }
 about-private-browsing-search-banner-close-button =
     .aria-label = Close
-
-about-private-browsing-promo-close-button =
-  .title = Close
-
-## Strings used in a “pin promotion” message, which prompts users to pin a private window
-
-about-private-browsing-pin-promo-header = Private browsing freedom in one click
-about-private-browsing-pin-promo-link-text = { PLATFORM() ->
-    [macos] Keep in Dock
-   *[other] Pin to taskbar
-}
-about-private-browsing-pin-promo-title = No saved cookies or history, right from your desktop. Browse like no one’s watching.
-
-## Strings used in a promotion message for Firefox Relay
-
-about-private-browsing-relay-promo-header = Help prevent inbox spam with email masks
-about-private-browsing-relay-promo-title = Hide your real address with an email mask when you sign up, shop, or share it online.
-about-private-browsing-relay-promo-link-text = Try email masks
 
 ## Strings for the info section of about:privatebrowsing
 

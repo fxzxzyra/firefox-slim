@@ -6,12 +6,6 @@
 const ACCEPT_LANGUAGES_PREF = "intl.accept_languages";
 const FIVE_LOCALES = "en,fr,de,es,ja";
 
-add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [["identity.fxaccounts.account.device.name", ""]],
-  });
-});
-
 async function openLanguagesPane() {
   await openPreferencesViaOpenPreferencesAPI("paneLanguages", {
     leaveOpen: true,

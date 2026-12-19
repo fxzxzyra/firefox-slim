@@ -35,76 +35,6 @@ using dom::UniFFIScaffoldingCallResult;
 
 extern "C" {
 
-  typedef void (*CallbackInterfaceAdsClientMozAdsTelemetryMethod0)(uint64_t, RustBuffer, RustBuffer, void*, RustCallStatus*);
-  typedef void (*CallbackInterfaceAdsClientMozAdsTelemetryMethod1)(uint64_t, RustBuffer, RustBuffer, void*, RustCallStatus*);
-  typedef void (*CallbackInterfaceAdsClientMozAdsTelemetryMethod2)(uint64_t, RustBuffer, void*, RustCallStatus*);
-  typedef void (*CallbackInterfaceAdsClientMozAdsTelemetryMethod3)(uint64_t, RustBuffer, RustBuffer, void*, RustCallStatus*);
-  typedef void (*CallbackInterfaceAdsClientMozAdsTelemetryMethod4)(uint64_t, RustBuffer, RustBuffer, void*, RustCallStatus*);
-  typedef uint64_t (*CallbackInterfaceCloneAdsClient_MozAdsTelemetry)(uint64_t);
-  typedef void (*CallbackInterfaceFreeAdsClient_MozAdsTelemetry)(uint64_t);
-  struct VTableCallbackInterfaceAdsClientMozAdsTelemetry {
-    CallbackInterfaceFreeAdsClient_MozAdsTelemetry uniffi_free;
-    CallbackInterfaceCloneAdsClient_MozAdsTelemetry uniffi_clone;
-    CallbackInterfaceAdsClientMozAdsTelemetryMethod0 record_build_cache_error;
-    CallbackInterfaceAdsClientMozAdsTelemetryMethod1 record_client_error;
-    CallbackInterfaceAdsClientMozAdsTelemetryMethod2 record_client_operation_total;
-    CallbackInterfaceAdsClientMozAdsTelemetryMethod3 record_deserialization_error;
-    CallbackInterfaceAdsClientMozAdsTelemetryMethod4 record_http_cache_outcome;
-  };
-  typedef void (*CallbackInterfaceContextIdContextIdCallbackMethod0)(uint64_t, RustBuffer, int64_t, void*, RustCallStatus*);
-  typedef void (*CallbackInterfaceContextIdContextIdCallbackMethod1)(uint64_t, RustBuffer, void*, RustCallStatus*);
-  typedef uint64_t (*CallbackInterfaceCloneContextId_ContextIdCallback)(uint64_t);
-  typedef void (*CallbackInterfaceFreeContextId_ContextIdCallback)(uint64_t);
-  struct VTableCallbackInterfaceContextIdContextIdCallback {
-    CallbackInterfaceFreeContextId_ContextIdCallback uniffi_free;
-    CallbackInterfaceCloneContextId_ContextIdCallback uniffi_clone;
-    CallbackInterfaceContextIdContextIdCallbackMethod0 persist;
-    CallbackInterfaceContextIdContextIdCallbackMethod1 rotated;
-  };
-  typedef void (*CallbackInterfaceDbCryptoEncryptorDecryptorMethod0)(uint64_t, RustBuffer, RustBuffer*, RustCallStatus*);
-  typedef void (*CallbackInterfaceDbCryptoEncryptorDecryptorMethod1)(uint64_t, RustBuffer, RustBuffer*, RustCallStatus*);
-  typedef uint64_t (*CallbackInterfaceCloneDbCrypto_EncryptorDecryptor)(uint64_t);
-  typedef void (*CallbackInterfaceFreeDbCrypto_EncryptorDecryptor)(uint64_t);
-  struct VTableCallbackInterfaceDbCryptoEncryptorDecryptor {
-    CallbackInterfaceFreeDbCrypto_EncryptorDecryptor uniffi_free;
-    CallbackInterfaceCloneDbCrypto_EncryptorDecryptor uniffi_clone;
-    CallbackInterfaceDbCryptoEncryptorDecryptorMethod0 decrypt;
-    CallbackInterfaceDbCryptoEncryptorDecryptorMethod1 encrypt;
-  };
-  typedef void (*CallbackInterfaceDbCryptoKeyManagerMethod0)(uint64_t, RustBuffer*, RustCallStatus*);
-  typedef uint64_t (*CallbackInterfaceCloneDbCrypto_KeyManager)(uint64_t);
-  typedef void (*CallbackInterfaceFreeDbCrypto_KeyManager)(uint64_t);
-  struct VTableCallbackInterfaceDbCryptoKeyManager {
-    CallbackInterfaceFreeDbCrypto_KeyManager uniffi_free;
-    CallbackInterfaceCloneDbCrypto_KeyManager uniffi_clone;
-    CallbackInterfaceDbCryptoKeyManagerMethod0 get_key;
-  };
-  struct ForeignFutureResultRustBuffer {
-    RustBuffer return_value;
-    RustCallStatus call_status;
-  };
-  typedef void (*ForeignFutureCompleterust_buffer)(uint64_t, ForeignFutureResultRustBuffer);
-  typedef void (*ForeignFutureDroppedCallback)(uint64_t);
-  struct ForeignFutureDroppedCallbackStruct {
-    uint64_t handle;
-    ForeignFutureDroppedCallback free;
-  };
-  typedef void (*CallbackInterfaceDbCryptoPrimaryPasswordAuthenticatorMethod0)(uint64_t, ForeignFutureCompleterust_buffer, uint64_t, ForeignFutureDroppedCallbackStruct*);
-  struct ForeignFutureResultVoid {
-    RustCallStatus call_status;
-  };
-  typedef void (*ForeignFutureCompletevoid)(uint64_t, ForeignFutureResultVoid);
-  typedef void (*CallbackInterfaceDbCryptoPrimaryPasswordAuthenticatorMethod1)(uint64_t, ForeignFutureCompletevoid, uint64_t, ForeignFutureDroppedCallbackStruct*);
-  typedef void (*CallbackInterfaceDbCryptoPrimaryPasswordAuthenticatorMethod2)(uint64_t, ForeignFutureCompletevoid, uint64_t, ForeignFutureDroppedCallbackStruct*);
-  typedef uint64_t (*CallbackInterfaceCloneDbCrypto_PrimaryPasswordAuthenticator)(uint64_t);
-  typedef void (*CallbackInterfaceFreeDbCrypto_PrimaryPasswordAuthenticator)(uint64_t);
-  struct VTableCallbackInterfaceDbCryptoPrimaryPasswordAuthenticator {
-    CallbackInterfaceFreeDbCrypto_PrimaryPasswordAuthenticator uniffi_free;
-    CallbackInterfaceCloneDbCrypto_PrimaryPasswordAuthenticator uniffi_clone;
-    CallbackInterfaceDbCryptoPrimaryPasswordAuthenticatorMethod0 get_primary_password;
-    CallbackInterfaceDbCryptoPrimaryPasswordAuthenticatorMethod1 on_authentication_success;
-    CallbackInterfaceDbCryptoPrimaryPasswordAuthenticatorMethod2 on_authentication_failure;
-  };
   typedef void (*RustFutureContinuationCallback)(uint64_t, int8_t);
   RustBuffer ffi_error_support_rustbuffer_alloc(uint64_t, RustCallStatus*);
   RustBuffer ffi_error_support_rustbuffer_from_bytes(ForeignBytes, RustCallStatus*);
@@ -309,6 +239,20 @@ extern "C" {
   void uniffi_webext_storage_fn_free_webextstoragestore(uint64_t, RustCallStatus*);
 
 #ifdef MOZ_UNIFFI_FIXTURES
+  struct ForeignFutureResultRustBuffer {
+    RustBuffer return_value;
+    RustCallStatus call_status;
+  };
+  typedef void (*ForeignFutureCompleterust_buffer)(uint64_t, ForeignFutureResultRustBuffer);
+  typedef void (*ForeignFutureDroppedCallback)(uint64_t);
+  struct ForeignFutureDroppedCallbackStruct {
+    uint64_t handle;
+    ForeignFutureDroppedCallback free;
+  };
+  struct ForeignFutureResultVoid {
+    RustCallStatus call_status;
+  };
+  typedef void (*ForeignFutureCompletevoid)(uint64_t, ForeignFutureResultVoid);
   RustBuffer ffi_uniffi_bindings_tests_rustbuffer_alloc(uint64_t, RustCallStatus*);
   RustBuffer ffi_uniffi_bindings_tests_rustbuffer_from_bytes(ForeignBytes, RustCallStatus*);
   void ffi_uniffi_bindings_tests_rustbuffer_free(RustBuffer, RustCallStatus*);

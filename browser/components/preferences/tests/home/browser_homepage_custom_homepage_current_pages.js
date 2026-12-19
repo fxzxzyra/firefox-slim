@@ -6,16 +6,6 @@
 const HOMEPAGE_PREF = "browser.startup.homepage";
 const DEFAULT_HOMEPAGE_URL = "about:home";
 
-add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      // Pinning a tab during the test triggers the sidebar promo check,
-      // which sets this pref. Track it to avoid test warnings.
-      ["sidebar.verticalTabs.dragToPinPromo.dismissed", false],
-    ],
-  });
-});
-
 add_task(async function test_replace_with_current_pages() {
   await SpecialPowers.pushPrefEnv({
     set: [[HOMEPAGE_PREF, "https://old-url.com"]],

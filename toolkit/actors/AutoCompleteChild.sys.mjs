@@ -178,11 +178,6 @@ export class AutoCompleteChild extends JSWindowActorChild {
     return results;
   }
 
-  getNoRollupOnEmptySearch(input) {
-    const providers = this.providersByInput(input);
-    return Array.from(providers).find(p => p.actorName == "LoginManager");
-  }
-
   // Store the input to interested autocomplete providers mapping
   #providersByInput = new WeakMap();
 
@@ -215,13 +210,10 @@ export class AutoCompleteChild extends JSWindowActorChild {
    * - bool shouldSearchForAutoComplete(element);
    * - jsval getAutoCompleteSearchOption(element);
    * - jsval searchResultToAutoCompleteResult(searchString, element, record);
-   * See `FormAutofillChild` for example
    *
    * @param input - The HTML <input> element that is considered autocompletable by the
    *                given provider
-   * @param provider - A module that provides autocomplete entries for a <input>, for example,
-   *                   FormAutofill provides address or credit card autocomplete entries,
-   *                   LoginManager provides logins entreis.
+   * @param provider - A module that provides autocomplete entries for an <input>.
    */
   markAsAutoCompletableField(input, provider) {
     gFormFillController.markAsAutoCompletableField(input);
@@ -283,7 +275,7 @@ export class AutoCompleteChild extends JSWindowActorChild {
     // no providers have a non-null result, use the empty results instead.
     // This is because an autocomplete provider might want to show an
     // autocomplete popup when there is no search result. For example,
-    // <datalist> for FormHistory, insecure warning for LoginManager.
+    // <datalist> for FormHistory.
     let foundResults = [];
     let emptyResults = [];
 

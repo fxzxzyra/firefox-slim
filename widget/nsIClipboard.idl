@@ -130,9 +130,7 @@ interface nsIClipboard : nsISupports
     * @param  anOwner The owner of the transferable
     * @param  aWhichClipboard Specifies the clipboard to which this operation applies.
     * @param  aSettingWindowContext [optional]
-    *         The window context that is setting the clipboard, if any. This is used
-    *         to possibly bypass Content Analysis if a set clipboard and get clipboard
-    *         operation are done on the same page.
+    *         The window context that is setting the clipboard, if any.
     * @result NS_OK if no errors
     */
 
@@ -148,9 +146,7 @@ interface nsIClipboard : nsISupports
      * @param  aWhichClipboard
      *         Specifies the clipboard to which this operation applies.
      * @param  aSettingWindowContext [optional]
-     *         The window context that is setting the clipboard, if any. This is used
-     *         to possibly bypass Content Analysis if a set clipboard and get clipboard
-     *         operation are done on the same page.
+     *         The window context that is setting the clipboard, if any.
      * @param  aCallback [optional]
      *         The callback object that will be notified upon completion.
      * @return nsIAsyncSetClipboardData
@@ -169,11 +165,8 @@ interface nsIClipboard : nsISupports
     * @param  aTransferable The transferable
     * @param  aWhichClipboard Specifies the clipboard to which this operation applies.
     * @param  aRequestingWindowContext [optional]
-    *         The window context window that is requesting the clipboard, which is
-    *         used for content analysis. Passing null means that the content is
-    *         exempt from content analysis. (for example, scripted clipboard read by
-    *         system code) This parameter should not be null when calling this from a
-    *         content process.
+    *         The window context requesting the clipboard. This parameter must
+    *         not be null when calling from a content process.
     * @result NS_OK if no errors
     */
 
@@ -195,11 +188,8 @@ interface nsIClipboard : nsISupports
    *         If 0 is specified, no data size limit.
    * @param  aWhichClipboard Specifies the clipboard to which this operation applies.
    * @param  aRequestingWindowContext [optional]
-   *         The window context window that is requesting the clipboard, which is
-   *         used for content analysis. Passing null means that the content is
-   *         exempt from content analysis. (for example, scripted clipboard read by
-   *         system code) This parameter should not be null when calling this from a
-   *         content process.
+   *         The window context requesting the clipboard. This parameter must
+   *         not be null when calling from a content process.
    * @result Promise
    */
   [implicit_jscontext]
@@ -243,11 +233,8 @@ interface nsIClipboard : nsISupports
      * @param  aWhichClipboard
      *         Specifies the clipboard to which this operation applies.
      * @param  aRequestingWindowContext [optional]
-     *         The window context window that is requesting the clipboard, which is
-     *         used for content analysis. Passing null means that the content is
-     *         exempt from content analysis. (for example, scripted clipboard read by
-     *         system code) This parameter should not be null when calling this from a
-     *         content process.
+     *         The window context requesting the clipboard. This parameter must
+     *         not be null when calling from a content process.
      * @return nsIAsyncSetClipboardData if successful.
      * @throws if the request can not be made.
      */

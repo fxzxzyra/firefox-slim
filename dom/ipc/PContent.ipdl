@@ -1211,16 +1211,14 @@ parent:
 
     // Given a list of supported types, returns the clipboard data for the
     // first type that matches.
-    // aRequestingWindowContext is the window that is requesting the clipboard,
-    // which is used for content analysis.
+    // aRequestingWindowContext is the window requesting the clipboard.
     sync GetClipboard(nsCString[] aTypes, ClipboardType aWhichClipboard,
                       MaybeDiscardedWindowContext aRequestingWindowContext)
         returns (IPCTransferableDataOrError transferableDataOrError);
 
     // Given a list of supported types, returns the clipboard data for the
     // first type that matches if the data byte size <= aThreshold.
-    // aRequestingWindowContext is the window that is requesting the clipboard,
-    // which is used for content analysis.
+    // aRequestingWindowContext is the window requesting the clipboard.
     async GetClipboardDataIfSmallerThan(nsCString[] aTypes,
                                         uint64_t aThreshold,
                                         ClipboardType aWhichClipboard,
@@ -1251,9 +1249,7 @@ parent:
      * @param  aClipboardType
      *         The clipboard type defined in nsIClipboard.
      * @param  aSettingWindowContext
-     *         The window context that is setting the clipboard, if any. This is used
-     *         to possibly bypass Content Analysis if a set clipboard and get clipboard
-     *         operation are done on the same page.
+     *         The window context that is setting the clipboard, if any.
      */
     async PClipboardWriteRequest(ClipboardType aClipboardType, MaybeDiscardedWindowContext aSettingWindowContext);
 

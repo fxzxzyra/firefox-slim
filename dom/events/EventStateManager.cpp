@@ -6603,8 +6603,7 @@ nsresult EventStateManager::HandleMiddleClickPaste(
   RefPtr<DataTransfer> dataTransfer;
   if (aEditorBase) {
     // Create the same DataTransfer object here so we can share it between
-    // the clipboard event and the call to HandlePaste below. This prevents
-    // race conditions with Content Analysis on like we see in bug 1918027.
+    // the clipboard event and the call to HandlePaste below.
     dataTransfer =
         aEditorBase->CreateDataTransferForPaste(ePaste, clipboardType);
   }

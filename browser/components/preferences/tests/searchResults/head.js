@@ -6,4 +6,4 @@ Services.scriptloader.loadSubScript(
   this
 );
 
-const DEFAULT_PANE = "paneSync";
+const DEFAULT_PANE = "paneGeneral";

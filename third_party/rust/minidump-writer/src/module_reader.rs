@@ -4,14 +4,7 @@ use {
     std::borrow::Cow,
 };
 
-#[cfg(any(target_os = "linux", target_os = "android"))]
 pub use crate::linux::module_reader::*;
-
-#[cfg(target_os = "windows")]
-pub use crate::windows::module_reader::*;
-
-#[cfg(target_os = "macos")]
-pub use crate::mac::module_reader::*;
 
 pub struct ProcessModuleMemoryReader<'a> {
     pub(super) reader: &'a ProcessReader<'a>,
@@ -72,7 +65,6 @@ pub enum ReadError {
     OutOfBounds,
     #[error(transparent)]
     CopyError(#[from] CopyFromProcessError),
-    #[cfg(any(target_os = "linux", target_os = "android"))]
     #[error(transparent)]
     PlatformSpecific(crate::linux::BackendError),
 }

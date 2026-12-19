@@ -127,8 +127,8 @@ class UserConfirmationRequest final
       MOZ_ASSERT(!request->mFlavorList.IsEmpty());
       MOZ_ASSERT(request->mCallback);
       mClipboard->GetDataSnapshotInternal(
-          request->mFlavorList, mClipboardType, mRequestingWindowContext,
-          mRequestingPrincipal, request->mCallback);
+          request->mFlavorList, mClipboardType, mRequestingPrincipal,
+          request->mCallback);
     }
   }
 
@@ -536,7 +536,6 @@ NS_IMETHODIMP nsBaseClipboard::GetDataIfSmallerThanNative(
 void nsBaseClipboard::MaybeRetryGetAvailableFlavors(
     const nsTArray<nsCString>& aFlavorList, ClipboardType aWhichClipboard,
     nsIClipboardGetDataSnapshotCallback* aCallback, int32_t aRetryCount,
-    mozilla::dom::WindowContext* aRequestingWindowContext,
     nsIPrincipal* aRequestingPrincipal) {
   MOZ_CLIPBOARD_LOG("%s: clipboard=%d", __FUNCTION__, aWhichClipboard);
   if (MOZ_CLIPBOARD_LOG_ENABLED()) {
@@ -563,7 +562,6 @@ void nsBaseClipboard::MaybeRetryGetAvailableFlavors(
       aFlavorList, aWhichClipboard,
       [self = RefPtr{this}, callback = nsCOMPtr{aCallback}, aWhichClipboard,
        aRetryCount, flavorList = aFlavorList.Clone(), sequenceNumber,
-       requestingWindowContext = RefPtr{aRequestingWindowContext},
        requestingPrincipal =
            nsCOMPtr{aRequestingPrincipal}](auto aFlavorsOrError) {
         if (aFlavorsOrError.isErr()) {
@@ -602,7 +600,7 @@ void nsBaseClipboard::MaybeRetryGetAvailableFlavors(
           auto clipboardDataSnapshot =
               mozilla::MakeRefPtr<ClipboardDataSnapshot>(
                   aWhichClipboard, sequenceNumber, std::move(flavorList), false,
-                  self, requestingWindowContext);
+                  self);
           callback->OnSuccess(clipboardDataSnapshot);
           return;
         }
@@ -614,7 +612,7 @@ void nsBaseClipboard::MaybeRetryGetAvailableFlavors(
               __FUNCTION__, aWhichClipboard, aRetryCount);
           self->MaybeRetryGetAvailableFlavors(
               flavorList, aWhichClipboard, callback, aRetryCount - 1,
-              requestingWindowContext, requestingPrincipal);
+              requestingPrincipal);
           return;
         }
 
@@ -646,8 +644,7 @@ NS_IMETHODIMP nsBaseClipboard::GetDataSnapshot(
           dom_events_testing_asyncClipboard_DoNotUseDirectly() ||
       nsContentUtils::PrincipalHasPermission(*aRequestingPrincipal,
                                              nsGkAtoms::clipboardRead)) {
-    GetDataSnapshotInternal(aFlavorList, aWhichClipboard,
-                            aRequestingWindowContext, aRequestingPrincipal,
+    GetDataSnapshotInternal(aFlavorList, aWhichClipboard, aRequestingPrincipal,
                             aCallback);
     return NS_OK;
   }
@@ -663,8 +660,7 @@ NS_IMETHODIMP nsBaseClipboard::GetDataSnapshot(
         MOZ_CLIPBOARD_LOG("%s: native clipboard data is from same-origin page.",
                           __FUNCTION__);
         GetDataSnapshotInternal(aFlavorList, aWhichClipboard,
-                                aRequestingWindowContext, aRequestingPrincipal,
-                                aCallback);
+                                aRequestingPrincipal, aCallback);
         return NS_OK;
       }
     }
@@ -679,7 +675,6 @@ NS_IMETHODIMP nsBaseClipboard::GetDataSnapshot(
 already_AddRefed<nsIClipboardDataSnapshot>
 nsBaseClipboard::MaybeCreateGetRequestFromClipboardCache(
     const nsTArray<nsCString>& aFlavorList, ClipboardType aClipboardType,
-    mozilla::dom::WindowContext* aRequestingWindowContext,
     nsIPrincipal* aRequestingPrincipal) {
   MOZ_DIAGNOSTIC_ASSERT(nsIClipboard::IsClipboardTypeSupported(aClipboardType));
 
@@ -745,19 +740,17 @@ nsBaseClipboard::MaybeCreateGetRequestFromClipboardCache(
   // be found in cache?
   return mozilla::MakeAndAddRef<ClipboardDataSnapshot>(
       aClipboardType, clipboardCache->GetSequenceNumber(), std::move(results),
-      true /* aFromCache */, this, aRequestingWindowContext);
+      true /* aFromCache */, this);
 }
 
 void nsBaseClipboard::GetDataSnapshotInternal(
     const nsTArray<nsCString>& aFlavorList, ClipboardType aClipboardType,
-    mozilla::dom::WindowContext* aRequestingWindowContext,
     nsIPrincipal* aRequestingPrincipal,
     nsIClipboardGetDataSnapshotCallback* aCallback) {
   MOZ_ASSERT(nsIClipboard::IsClipboardTypeSupported(aClipboardType));
 
   if (nsCOMPtr<nsIClipboardDataSnapshot> clipboardDataSnapshot =
           MaybeCreateGetRequestFromClipboardCache(aFlavorList, aClipboardType,
-                                                  aRequestingWindowContext,
                                                   aRequestingPrincipal)) {
     aCallback->OnSuccess(clipboardDataSnapshot);
     return;
@@ -767,7 +760,7 @@ void nsBaseClipboard::GetDataSnapshotInternal(
   // look for things other people put on the system clipboard.
   MaybeRetryGetAvailableFlavors(aFlavorList, aClipboardType, aCallback,
                                 kGetAvailableFlavorsRetryCount,
-                                aRequestingWindowContext, aRequestingPrincipal);
+                                aRequestingPrincipal);
 }
 
 NS_IMETHODIMP nsBaseClipboard::GetDataSnapshotSync(
@@ -794,7 +787,6 @@ NS_IMETHODIMP nsBaseClipboard::GetDataSnapshotSync(
           : nullptr;
   if (nsCOMPtr<nsIClipboardDataSnapshot> clipboardDataSnapshot =
           MaybeCreateGetRequestFromClipboardCache(aFlavorList, aWhichClipboard,
-                                                  aRequestingWindowContext,
                                                   requestingPrincipal)) {
     clipboardDataSnapshot.forget(_retval);
     return NS_OK;
@@ -829,7 +821,7 @@ NS_IMETHODIMP nsBaseClipboard::GetDataSnapshotSync(
   *_retval =
       mozilla::MakeAndAddRef<ClipboardDataSnapshot>(
           aWhichClipboard, sequenceNumberOrError.unwrap(), std::move(results),
-          false /* aFromCache */, this, aRequestingWindowContext)
+          false /* aFromCache */, this)
           .take();
   return NS_OK;
 }
@@ -1223,14 +1215,12 @@ NS_IMPL_ISUPPORTS(nsBaseClipboard::ClipboardDataSnapshot,
 nsBaseClipboard::ClipboardDataSnapshot::ClipboardDataSnapshot(
     nsIClipboard::ClipboardType aClipboardType, int32_t aSequenceNumber,
     nsTArray<nsCString>&& aFlavors, bool aFromCache,
-    nsBaseClipboard* aClipboard,
-    mozilla::dom::WindowContext* aRequestingWindowContext)
+    nsBaseClipboard* aClipboard)
     : mClipboardType(aClipboardType),
       mSequenceNumber(aSequenceNumber),
       mFlavors(std::move(aFlavors)),
       mFromCache(aFromCache),
-      mClipboard(aClipboard),
-      mRequestingWindowContext(aRequestingWindowContext) {
+      mClipboard(aClipboard) {
   MOZ_ASSERT(mClipboard);
   MOZ_ASSERT(
       mClipboard->nsIClipboard::IsClipboardTypeSupported(mClipboardType));

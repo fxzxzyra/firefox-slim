@@ -79,18 +79,18 @@
  *
  *    render() {
  *      return html`
- *        <link rel="stylesheet" href="moz-src:///third_party/js/prosemirror/prosemirror-view/style/prosemirror.css" />
+ *        <link rel="stylesheet" href="moz-src:///toolkit/content/widgets/moz-button/moz-button.css" />
  *        ...
  *      `;
  *    }
  *
  * Gets rewritten to:
  *
- *    import prosemirrorStyles from "../../../../third_party/js/prosemirror/prosemirror-view/style/prosemirror.css";
+ *    import mozButtonStyles from "../../../../toolkit/content/widgets/moz-button/moz-button.css";
  *    ...
  *    render() {
  *      return html`
- *        <link rel="stylesheet" href=${prosemirrorStyles} />
+ *        <link rel="stylesheet" href=${mozButtonStyles} />
  *        ...
  *      `;
  *    }

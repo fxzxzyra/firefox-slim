@@ -7,7 +7,6 @@ import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-
   ContextualIdentityService:
     "moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs",
   FormHistory: "resource://gre/modules/FormHistory.sys.mjs",
@@ -157,14 +156,6 @@ export var Sanitizer = {
    * @throws if parentWindow is undefined or doesn't have a gDialogBox.
    */
   async showUI(parentWindow, mode, { entryPoint, triggeringEvent } = {}) {
-    // Treat the hidden window as not being a parent window:
-    if (
-      parentWindow?.document.documentURI ==
-      "chrome://browser/content/hiddenWindowMac.xhtml"
-    ) {
-      parentWindow = null;
-    }
-
     let dialogFile = "sanitize_v2.xhtml";
     let deferred = Promise.withResolvers();
 
@@ -1039,7 +1030,6 @@ export var Sanitizer = {
         timerId = Glean.browserSanitizer.downloads.start();
         await clearData(range, Ci.nsIClearDataService.CLEAR_DOWNLOADS);
         Glean.browserSanitizer.downloads.stopAndAccumulate(timerId);
-
       },
     },
 
@@ -1066,7 +1056,6 @@ export var Sanitizer = {
         }
         await clearData(range, Ci.nsIClearDataService.CLEAR_MEDIA_DEVICES);
         Glean.browserSanitizer.cookies.stopAndAccumulate(timerId);
-
       },
     },
   },

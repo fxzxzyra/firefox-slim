@@ -157,9 +157,9 @@ add_task(async function test_nav_button_click_resets_scroll() {
   Assert.greater(mainContent.scrollTop, 0, "Sub-pane scrolled before click");
 
   // Click a different top-level nav button.
-  let syncButton = getNavButton(doc, "paneSync");
-  let paneChangePromise = waitForPaneChange("sync");
-  EventUtils.synthesizeMouseAtCenter(syncButton.buttonEl, {}, win);
+  let generalButton = getNavButton(doc, "paneGeneral");
+  let paneChangePromise = waitForPaneChange("general");
+  EventUtils.synthesizeMouseAtCenter(generalButton.buttonEl, {}, win);
   await paneChangePromise;
 
   is(
@@ -329,8 +329,8 @@ add_task(async function click_navigation_pushes_history() {
       is(win.location.hash, "", "Hash returns to empty after pressing back");
       is(
         win.gLastCategory.category,
-        "paneSync",
-        "Category returns to paneSync after pressing back"
+        "paneGeneral",
+        "Category returns to paneGeneral after pressing back"
       );
     }
   );

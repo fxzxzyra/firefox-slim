@@ -251,8 +251,3 @@ tab-context-send-to-mobile =
            *[other] Send { $tabCount } Tabs to Mobile
         }
     .accesskey = n
-
-# Verb: share a collection of selected tabs as a link
-tab-context-share-selected-tabs =
-    .label = Create Shareable Link
-    .accesskey = a
