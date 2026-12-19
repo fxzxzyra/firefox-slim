@@ -91,8 +91,6 @@ RenderedFrameId RenderCompositorOGL::EndFrame(
   return frameId;
 }
 
-void RenderCompositorOGL::Pause() {}
-
 bool RenderCompositorOGL::Resume() { return true; }
 
 LayoutDeviceIntSize RenderCompositorOGL::GetBufferSize() {

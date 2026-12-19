@@ -38,7 +38,6 @@ class RenderCompositorSWGL : public RenderCompositor {
   bool UseWindowPartialPresent() override { return true; }
   bool RequestFullRender() override;
 
-  void Pause() override;
   bool Resume() override;
 
   layers::WebRenderBackend BackendType() const override {

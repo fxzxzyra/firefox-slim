@@ -22,7 +22,6 @@ class RenderCompositorOGL : public RenderCompositor {
 
   bool BeginFrame() override;
   RenderedFrameId EndFrame(const nsTArray<DeviceIntRect>& aDirtyRects) final;
-  void Pause() override;
   bool Resume() override;
 
   gl::GLContext* gl() const override { return mGL; }

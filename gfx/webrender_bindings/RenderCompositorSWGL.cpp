@@ -265,8 +265,6 @@ bool RenderCompositorSWGL::RequestFullRender() {
   return false;
 }
 
-void RenderCompositorSWGL::Pause() {}
-
 bool RenderCompositorSWGL::Resume() {
   mRequestFullRender = true;
   return true;

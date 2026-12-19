@@ -85,8 +85,6 @@ RenderedFrameId RenderCompositorLayerNative::EndFrame(
   return frameId;
 }
 
-void RenderCompositorLayerNative::Pause() {}
-
 bool RenderCompositorLayerNative::Resume() { return true; }
 
 inline layers::WebRenderCompositor RenderCompositorLayerNative::CompositorType()

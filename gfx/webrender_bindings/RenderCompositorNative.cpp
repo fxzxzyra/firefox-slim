@@ -55,7 +55,6 @@ RenderCompositorNative::RenderCompositorNative(
 RenderCompositorNative::~RenderCompositorNative() {
   LOG("RRenderCompositorNative::~RenderCompositorNative()");
 
-  Pause();
   mProfilerScreenshotGrabber.Destroy();
   mNativeLayerRoot->SetLayers({});
   mNativeLayerForEntireWindow = nullptr;
@@ -109,8 +108,6 @@ RenderedFrameId RenderCompositorNative::EndFrame(
 
   return frameId;
 }
-
-void RenderCompositorNative::Pause() {}
 
 bool RenderCompositorNative::Resume() { return true; }
 

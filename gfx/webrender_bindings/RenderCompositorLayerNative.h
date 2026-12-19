@@ -35,7 +35,6 @@ class RenderCompositorLayerNative : public RenderCompositor {
 
   bool BeginFrame() override;
   RenderedFrameId EndFrame(const nsTArray<DeviceIntRect>& aDirtyRects) final;
-  void Pause() override;
   bool Resume() override;
 
   layers::WebRenderCompositor CompositorType() const override;
