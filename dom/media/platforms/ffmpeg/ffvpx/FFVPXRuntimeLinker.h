@@ -7,14 +7,9 @@
 
 #include "PlatformDecoderModule.h"
 #include "PlatformEncoderModule.h"
-#include "ffvpx/tx.h"
+#include "FFmpegLibWrapper.h"
 #include "mozilla/StaticMutex.h"
 #include "mozilla/ThreadSafety.h"
-
-struct FFmpegFFTFuncs {
-  decltype(av_tx_init)* init;
-  decltype(av_tx_uninit)* uninit;
-};
 
 namespace mozilla {
 

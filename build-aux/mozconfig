@@ -12,6 +12,11 @@ ac_add_options --with-libclang-path=/usr/lib/sdk/llvm22/lib
 ac_add_options --with-wasi-sysroot="${topsrcdir}/wasi-sdk/share/wasi-sysroot"
 
 ac_add_options --with-system-zlib
+ac_add_options --with-system-ffi
+ac_add_options --with-system-ffmpeg
+ac_add_options --with-system-brotli
+ac_add_options --with-system-opus
+ac_add_options --with-system-vorbis
 ac_add_options --with-system-nspr
 ac_add_options --with-system-icu
 ac_add_options --with-system-jpeg

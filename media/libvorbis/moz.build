@@ -10,59 +10,60 @@ EXPORTS.vorbis += [
     'include/vorbis/vorbisenc.h',
 ]
 
-UNIFIED_SOURCES += [
-    'lib/vorbis_analysis.c',
-    'lib/vorbis_bitrate.c',
-    'lib/vorbis_block.c',
-    'lib/vorbis_envelope.c',
-    'lib/vorbis_floor0.c',
-    'lib/vorbis_lookup.c',
-    'lib/vorbis_lpc.c',
-    'lib/vorbis_lsp.c',
-    'lib/vorbis_mapping0.c',
-    'lib/vorbis_mdct.c',
-    'lib/vorbis_psy.c',
-    'lib/vorbis_registry.c',
-    'lib/vorbis_sharedbook.c',
-    'lib/vorbis_smallft.c',
-    'lib/vorbis_synthesis.c',
-    'lib/vorbisenc.c',
-]
-
-# These files can't be unified because of function redefinitions.
-SOURCES += [
-    'lib/vorbis_codebook.c',
-    'lib/vorbis_floor1.c',
-    'lib/vorbis_info.c',
-    'lib/vorbis_res0.c',
-    'lib/vorbis_window.c',
-]
-
-LOCAL_INCLUDES += ['lib']
-
-if CONFIG['OS_ARCH'] == 'SunOS':
-    DEFINES['HAVE_ALLOCA_H'] = True
-
-if CONFIG["OS_ARCH"] == "Linux":
-    OS_LIBS += [
-        "m",
+if not CONFIG["MOZ_SYSTEM_VORBIS"]:
+    UNIFIED_SOURCES += [
+        'lib/vorbis_analysis.c',
+        'lib/vorbis_bitrate.c',
+        'lib/vorbis_block.c',
+        'lib/vorbis_envelope.c',
+        'lib/vorbis_floor0.c',
+        'lib/vorbis_lookup.c',
+        'lib/vorbis_lpc.c',
+        'lib/vorbis_lsp.c',
+        'lib/vorbis_mapping0.c',
+        'lib/vorbis_mdct.c',
+        'lib/vorbis_psy.c',
+        'lib/vorbis_registry.c',
+        'lib/vorbis_sharedbook.c',
+        'lib/vorbis_smallft.c',
+        'lib/vorbis_synthesis.c',
+        'lib/vorbisenc.c',
     ]
 
-# We allow warnings for third-party code that can be updated from upstream.
-AllowCompilerWarnings()
+    # These files can't be unified because of function redefinitions.
+    SOURCES += [
+        'lib/vorbis_codebook.c',
+        'lib/vorbis_floor1.c',
+        'lib/vorbis_info.c',
+        'lib/vorbis_res0.c',
+        'lib/vorbis_window.c',
+    ]
 
-FINAL_LIBRARY = 'gkcodecs'
-NoVisibilityFlags()
+    LOCAL_INCLUDES += ['lib']
 
-# Suppress warnings in third-party code.
-if CONFIG['CC_TYPE'] in ('clang', 'gcc'):
-    CFLAGS += ['-Wno-uninitialized']
+    if CONFIG['OS_ARCH'] == 'SunOS':
+        DEFINES['HAVE_ALLOCA_H'] = True
 
-# Add libFuzzer configuration directives
-#include('/tools/fuzzing/libfuzzer-config.mozbuild')
+    if CONFIG["OS_ARCH"] == "Linux":
+        OS_LIBS += [
+            "m",
+        ]
 
-# The text is upstream's COPYING, which names the copyright holders.
-LICENSES += ["libvorbis"]
-LICENSES["libvorbis"].title = "libvorbis License"
+    # We allow warnings for third-party code that can be updated from upstream.
+    AllowCompilerWarnings()
 
-LICENSED_UNDER += ["libvorbis"]
+    FINAL_LIBRARY = 'gkcodecs'
+    NoVisibilityFlags()
+
+    # Suppress warnings in third-party code.
+    if CONFIG['CC_TYPE'] in ('clang', 'gcc'):
+        CFLAGS += ['-Wno-uninitialized']
+
+    # Add libFuzzer configuration directives
+    #include('/tools/fuzzing/libfuzzer-config.mozbuild')
+
+    # The text is upstream's COPYING, which names the copyright holders.
+    LICENSES += ["libvorbis"]
+    LICENSES["libvorbis"].title = "libvorbis License"
+
+    LICENSED_UNDER += ["libvorbis"]

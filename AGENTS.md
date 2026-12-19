@@ -8,6 +8,16 @@
 - Directly maintained browser product implementations belong with their first-party owners, not under `third_party`. Mozilla authorship alone does not determine ownership: independently maintained foundational libraries remain dependencies.
 - Preserve upstream revision and license information when adopting product code into the first-party tree. Integrate reviewed upstream commits rather than replacing that code through bulk vendoring.
 
+# Replacement of legacy implementations
+
+- When old and new implementations coexist, audit whether the retained new implementation covers the old implementation's required behavior, including extensions, keyboard access and accessibility. Do not preserve an obsolete implementation or its toggle merely because upstream still carries it or because tests exercise it. Once replacement is established, remove the legacy implementation, exclusive configuration, resources and tests together; adapt generic tests to retained functionality.
+
+# Linux runtime libraries
+
+- During each dependency review, implement compatible runtime-library reuse with a reversible build selection, rather than only listing candidates.
+
+- Prefer compatible libraries already provided by the target GNOME/freedesktop runtime to reduce bundled code and compilation. Audit both existing system-library options and first-party integrations that could be adapted to public system APIs; absence of a configure switch is not proof that a system library cannot be used. Verify runtime/SDK availability, required APIs and build features, and retained isolation before replacing a backend.
+
 # Global instructions
 Limit the amount of comments you put in the code to a strict minimum. You should almost never add comments, except sometimes on non-trivial code, function definitions if the arguments aren't self-explanatory, and class definitions and their members.
 

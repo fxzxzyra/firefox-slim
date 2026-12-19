@@ -5,6 +5,7 @@
 #ifndef FFmpegRuntimeLinker_h_
 #define FFmpegRuntimeLinker_h_
 
+#include "FFmpegLibWrapper.h"
 #include "PlatformDecoderModule.h"
 #include "PlatformEncoderModule.h"
 #include "mozilla/StaticMutex.h"
@@ -17,6 +18,7 @@ class FFmpegRuntimeLinker {
   static already_AddRefed<PlatformDecoderModule> CreateDecoder();
   static already_AddRefed<PlatformEncoderModule> CreateEncoder();
   static bool PreferSystemFFmpegForVulkan();
+  static void GetFFTFuncs(FFmpegFFTFuncs* aOutFuncs);
   enum LinkStatus {
     LinkStatus_INIT = 0,   // Never been linked.
     LinkStatus_SUCCEEDED,  // Found a usable library.

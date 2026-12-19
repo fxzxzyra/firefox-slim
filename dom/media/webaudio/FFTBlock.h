@@ -9,7 +9,11 @@
 
 #include "AlignedTArray.h"
 #include "AudioNodeEngine.h"
-#include "FFVPXRuntimeLinker.h"
+#ifdef MOZ_FFVPX
+#  include "FFVPXRuntimeLinker.h"
+#else
+#  include "FFmpegRuntimeLinker.h"
+#endif
 #include "ffvpx/tx.h"
 
 namespace mozilla {
@@ -27,9 +31,15 @@ class FFTBlock final {
 
  public:
   static void MainThreadInit() {
+#ifdef MOZ_FFVPX
     FFVPXRuntimeLinker::Init();
+#endif
     if (!sFFTFuncs.init) {
+#ifdef MOZ_FFVPX
       FFVPXRuntimeLinker::GetFFTFuncs(&sFFTFuncs);
+#else
+      FFmpegRuntimeLinker::GetFFTFuncs(&sFFTFuncs);
+#endif
     }
   }
   explicit FFTBlock(uint32_t aFFTSize, float aInverseScaling = 1.0f)

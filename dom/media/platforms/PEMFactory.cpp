@@ -10,7 +10,9 @@
 #  include "FFmpegRuntimeLinker.h"
 #endif
 
-#include "FFVPXRuntimeLinker.h"
+#ifdef MOZ_FFVPX
+#  include "FFVPXRuntimeLinker.h"
+#endif
 #include "GMPEncoderModule.h"
 #include "mozilla/RemoteEncoderModule.h"
 #include "mozilla/StaticMutex.h"
@@ -65,6 +67,7 @@ void PEMFactory::InitGpuPEMs() {
     return;
   }
 
+#ifdef MOZ_FFVPX
 #ifndef MOZ_FFVPX_AUDIOONLY
   if (StaticPrefs::media_ffmpeg_encoder_enabled() &&
       StaticPrefs::media_gpu_process_encoder()) {
@@ -73,6 +76,7 @@ void PEMFactory::InitGpuPEMs() {
       mCurrentPEMs.AppendElement(pem);
     }
   }
+#endif
 #endif
 
 #ifdef MOZ_FFMPEG
@@ -87,6 +91,7 @@ void PEMFactory::InitGpuPEMs() {
 }
 
 void PEMFactory::InitRddPEMs() {
+#ifdef MOZ_FFVPX
 #ifdef MOZ_FFVPX_AUDIOONLY
   if (StaticPrefs::media_use_remote_encoder_audio_software() &&
       StaticPrefs::media_ffmpeg_encoder_enabled() &&
@@ -106,6 +111,7 @@ void PEMFactory::InitRddPEMs() {
       mCurrentPEMs.AppendElement(pem);
     }
   }
+#endif
 
 #ifdef MOZ_FFMPEG
 #  ifdef MOZ_FFVPX_AUDIOONLY
@@ -133,6 +139,7 @@ void PEMFactory::InitRddPEMs() {
 }
 
 void PEMFactory::InitUtilityPEMs() {
+#ifdef MOZ_FFVPX
   if (StaticPrefs::media_use_remote_encoder_audio_software() &&
       StaticPrefs::media_ffmpeg_encoder_enabled()) {
     if (RefPtr<PlatformEncoderModule> pem =
@@ -140,6 +147,7 @@ void PEMFactory::InitUtilityPEMs() {
       mCurrentPEMs.AppendElement(pem);
     }
   }
+#endif
 
 #ifdef MOZ_FFMPEG
   if (StaticPrefs::media_use_remote_encoder_audio_software() &&
@@ -183,6 +191,7 @@ void PEMFactory::InitContentPEMs() {
   if (!StaticPrefs::media_use_remote_encoder_video_platform()) {
   }
 
+#ifdef MOZ_FFVPX
 #ifdef MOZ_FFVPX_AUDIOONLY
   if (!StaticPrefs::media_use_remote_encoder_audio_software() &&
       StaticPrefs::media_ffmpeg_encoder_enabled())
@@ -197,6 +206,7 @@ void PEMFactory::InitContentPEMs() {
       mCurrentPEMs.AppendElement(pem);
     }
   }
+#endif
 
 #ifdef MOZ_FFMPEG
 #  ifdef MOZ_FFVPX_AUDIOONLY
@@ -228,12 +238,14 @@ void PEMFactory::InitContentPEMs() {
 }
 
 void PEMFactory::InitDefaultPEMs() {
+#ifdef MOZ_FFVPX
   if (StaticPrefs::media_ffmpeg_encoder_enabled()) {
     if (RefPtr<PlatformEncoderModule> pem =
             FFVPXRuntimeLinker::CreateEncoder()) {
       mCurrentPEMs.AppendElement(pem);
     }
   }
+#endif
 
 #ifdef MOZ_FFMPEG
   if (StaticPrefs::media_ffmpeg_enabled() &&

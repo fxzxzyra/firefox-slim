@@ -26,7 +26,6 @@ DIRS += [
     "/third_party/sipcc",
 ]
 
-# There's no "native" brotli, zstd or woff2 yet, but probably in the future...
 external_dirs += ["modules/brotli"]
 external_dirs += ["modules/woff2"]
 
@@ -47,7 +46,8 @@ if not CONFIG["MOZ_SYSTEM_PNG"]:
 if not CONFIG["MOZ_SYSTEM_WEBP"]:
     external_dirs += ["media/libwebp"]
 
-external_dirs += ["media/ffvpx"]
+if CONFIG["MOZ_FFVPX"]:
+    external_dirs += ["media/ffvpx"]
 
 external_dirs += [
     "media/libcubeb",

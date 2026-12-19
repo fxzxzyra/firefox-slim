@@ -30,7 +30,6 @@
 
 #include <complex>
 
-#include "FFVPXRuntimeLinker.h"
 
 namespace mozilla {
 

@@ -79,6 +79,7 @@ ogg_sync_pageseek
 ogg_sync_reset
 ogg_sync_wrote
 # libopus symbols
+#ifndef MOZ_SYSTEM_OPUS
 opus_decode
 opus_decoder_create
 opus_decoder_ctl
@@ -106,6 +107,9 @@ opus_packet_parse
 opus_strerror
 opus_multistream_encode_float
 opus_multistream_surround_encoder_create
+#endif
+# libvorbis symbols
+#ifndef MOZ_SYSTEM_VORBIS
 vorbis_block_clear
 vorbis_block_init
 vorbis_comment_clear
@@ -134,6 +138,7 @@ vorbis_encode_setup_managed
 vorbis_comment_add_tag
 vorbis_bitrate_flushpacket
 vorbis_analysis_wrote
+#endif
 # libvpx symbols
 #ifndef MOZ_SYSTEM_LIBVPX
 vpx_codec_build_config

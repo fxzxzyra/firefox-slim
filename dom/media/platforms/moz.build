@@ -50,9 +50,8 @@ UNIFIED_SOURCES += [
     "ffmpeg/FFmpegLibWrapper.cpp",
 ]
 
-DIRS += [
-    "ffmpeg/ffvpx",
-]
+if CONFIG["MOZ_FFVPX"]:
+    DIRS += ["ffmpeg/ffvpx"]
 
 if CONFIG["MOZ_FFMPEG"]:
     DIRS += [
@@ -87,3 +86,6 @@ FINAL_LIBRARY = "xul"
 
 # Add libFuzzer configuration directives
 include("/tools/fuzzing/libfuzzer-config.mozbuild")
+
+if not CONFIG["MOZ_FFVPX"]:
+    EXPORTS.ffvpx += ["/media/ffvpx/libavutil/tx.h"]

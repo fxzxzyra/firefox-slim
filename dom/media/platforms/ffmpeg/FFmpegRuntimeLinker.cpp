@@ -308,4 +308,14 @@ already_AddRefed<PlatformEncoderModule> FFmpegRuntimeLinker::CreateEncoder() {
   return "?";
 }
 
+/* static */
+void FFmpegRuntimeLinker::GetFFTFuncs(FFmpegFFTFuncs* aOutFuncs) {
+  if (!Init()) {
+    return;
+  }
+  StaticMutexAutoLock lock(sMutex);
+  aOutFuncs->init = sLibAV.av_tx_init;
+  aOutFuncs->uninit = sLibAV.av_tx_uninit;
+}
+
 }  // namespace mozilla

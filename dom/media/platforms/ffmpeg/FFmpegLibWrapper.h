@@ -21,6 +21,11 @@
 #include "mozilla/DefineEnum.h"
 #include "mozilla/Preferences.h"
 
+struct FFmpegFFTFuncs {
+  decltype(av_tx_init)* init;
+  decltype(av_tx_uninit)* uninit;
+};
+
 struct AVCodec;
 struct AVCodecContext;
 struct AVCodecDescriptor;
@@ -213,7 +218,6 @@ struct MOZ_ONLY_USED_TO_AVOID_STATIC_CONSTRUCTORS FFmpegLibWrapper {
   char* (*av_get_pix_fmt_string)(char* buf, int buf_size, int pix_fmt);
 
 
-  // Only ever used with ffvpx
   decltype(::av_tx_init)* av_tx_init;
   decltype(::av_tx_uninit)* av_tx_uninit;
 

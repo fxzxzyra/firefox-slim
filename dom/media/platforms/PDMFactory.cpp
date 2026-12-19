@@ -42,7 +42,9 @@
 #endif
 #include <functional>
 
-#include "FFVPXRuntimeLinker.h"
+#ifdef MOZ_FFVPX
+#  include "FFVPXRuntimeLinker.h"
+#endif
 
 using DecodeSupport = mozilla::media::DecodeSupport;
 using DecodeSupportSet = mozilla::media::DecodeSupportSet;
@@ -79,14 +81,18 @@ class PDMInitializer final {
       FFmpegRuntimeLinker::Init();
     }
 #endif
+#ifdef MOZ_FFVPX
     FFVPXRuntimeLinker::Init();
+#endif
   }
 
   static void InitUtilityPDMs() {
     const ipc::SandboxingKind kind = GetCurrentSandboxingKind();
+#ifdef MOZ_FFVPX
     if (kind == ipc::SandboxingKind::GENERIC_UTILITY) {
       FFVPXRuntimeLinker::Init();
     }
+#endif
 #ifdef MOZ_FFMPEG
     if (kind == ipc::SandboxingKind::GENERIC_UTILITY) {
       FFmpegRuntimeLinker::Init();
@@ -99,7 +105,9 @@ class PDMInitializer final {
 #ifdef MOZ_OMX
       OmxDecoderModule::Init();
 #endif
+#ifdef MOZ_FFVPX
       FFVPXRuntimeLinker::Init();
+#endif
 #ifdef MOZ_FFMPEG
       FFmpegRuntimeLinker::Init();
 #endif
@@ -112,7 +120,9 @@ class PDMInitializer final {
 #ifdef MOZ_OMX
     OmxDecoderModule::Init();
 #endif
+#ifdef MOZ_FFVPX
     FFVPXRuntimeLinker::Init();
+#endif
 #ifdef MOZ_FFMPEG
     FFmpegRuntimeLinker::Init();
 #endif
@@ -551,7 +561,9 @@ static DecoderDoctorDiagnostics::Flags GetFailureFlagBasedOnFFmpegStatus(
 #endif
 
 void PDMFactory::CreateRddPDMs() {
+#ifdef MOZ_FFVPX
   StartupPDM(FFVPXRuntimeLinker::CreateDecoder());
+#endif
 #ifdef MOZ_FFMPEG
   if (StaticPrefs::media_ffmpeg_enabled() &&
       StaticPrefs::media_rdd_ffmpeg_enabled()) {
@@ -583,7 +595,9 @@ void PDMFactory::CreateRddPDMs() {
 void PDMFactory::CreateUtilityPDMs() {
   const ipc::SandboxingKind aKind = GetCurrentSandboxingKind();
   if (aKind == ipc::SandboxingKind::GENERIC_UTILITY) {
+#ifdef MOZ_FFVPX
     StartupPDM(FFVPXRuntimeLinker::CreateDecoder());
+#endif
 #ifdef MOZ_FFMPEG
     if (StaticPrefs::media_ffmpeg_enabled() &&
         !StartupPDM(FFmpegRuntimeLinker::CreateDecoder())) {
@@ -622,7 +636,9 @@ void PDMFactory::CreateContentPDMs() {
       StartupPDM(OmxDecoderModule::Create());
     }
 #endif
+#ifdef MOZ_FFVPX
     StartupPDM(FFVPXRuntimeLinker::CreateDecoder());
+#endif
 #ifdef MOZ_FFMPEG
     if (StaticPrefs::media_ffmpeg_enabled() &&
         !StartupPDM(FFmpegRuntimeLinker::CreateDecoder())) {
@@ -655,7 +671,9 @@ void PDMFactory::CreateDefaultPDMs() {
     StartupPDM(OmxDecoderModule::Create());
   }
 #endif
+#ifdef MOZ_FFVPX
   StartupPDM(FFVPXRuntimeLinker::CreateDecoder());
+#endif
 #ifdef MOZ_FFMPEG
   if (StaticPrefs::media_ffmpeg_enabled() &&
       !StartupPDM(FFmpegRuntimeLinker::CreateDecoder())) {

@@ -2,7 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-#include "FFVPXRuntimeLinker.h"
+#ifdef MOZ_FFVPX
+#  include "FFVPXRuntimeLinker.h"
+#endif
 #include "GLContextProvider.h"
 #include "GPUParent.h"
 #include "GPUProcessHost.h"
@@ -376,9 +378,11 @@ mozilla::ipc::IPCResult GPUParent::RecvUpdateVar(
       NS_NewRunnableFunction(
           "GPUParent::RecvUpdateVar",
           []() {
+#ifdef MOZ_FFVPX
             if (StaticPrefs::media_ffvpx_hw_enabled()) {
               FFVPXRuntimeLinker::Init();
             }
+#endif
             NS_DispatchToMainThread(NS_NewRunnableFunction(
                 "GPUParent::UpdateMediaCodecsSupported",
                 [supported = media::MCSInfo::GetSupportFromFactory(
