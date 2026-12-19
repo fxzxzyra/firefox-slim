@@ -26,6 +26,11 @@
  */
 #include "util-internal.h"
 
+#ifdef _WIN32
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include <windows.h>
+#endif
 
 #include "event2/event-config.h"
 
@@ -35,10 +40,12 @@
 #include <sys/time.h>
 #endif
 #include <sys/queue.h>
+#ifndef _WIN32
 #include <sys/socket.h>
 #include <signal.h>
 #include <unistd.h>
 #include <netdb.h>
+#endif
 #include <fcntl.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -196,8 +203,15 @@ http_connect(const char *address, ev_uint16_t port)
 
 	evutil_make_socket_nonblocking(fd);
 	if (connect(fd, sa, slen) == -1) {
+#ifdef _WIN32
+		int tmp_err = WSAGetLastError();
+		if (tmp_err != WSAEINPROGRESS && tmp_err != WSAEINVAL &&
+		    tmp_err != WSAEWOULDBLOCK)
+			event_err(1, "connect failed");
+#else
 		if (errno != EINPROGRESS)
 			event_err(1, "connect failed");
+#endif
 	}
 
 	evutil_freeaddrinfo(aitop);
@@ -1330,6 +1344,7 @@ http_failed_request_done(struct evhttp_request *req, void *arg)
 end:
 	event_base_loopexit(arg, NULL);
 }
+#ifndef _WIN32
 static void
 http_timed_out_request_done(struct evhttp_request *req, void *arg)
 {
@@ -1338,6 +1353,7 @@ http_timed_out_request_done(struct evhttp_request *req, void *arg)
 end:
 	event_base_loopexit(arg, NULL);
 }
+#endif
 
 static void
 http_request_error_cb_with_cancel(enum evhttp_request_error error, void *arg)
@@ -1421,9 +1437,11 @@ static struct evhttp_request *
 http_cancel_test_bad_request_new(enum http_cancel_test_type type,
 	struct event_base *base)
 {
+#ifndef _WIN32
 	if (!(type & NO_NS) && (type & SERVER_TIMEOUT))
 		return evhttp_request_new(http_timed_out_request_done, base);
 	else
+#endif
 	if ((type & INACTIVE_SERVER) || (type & NO_NS))
 		return evhttp_request_new(http_failed_request_done, base);
 	else

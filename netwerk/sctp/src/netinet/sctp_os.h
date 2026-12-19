@@ -59,9 +59,19 @@
  * SCTP_ZONE_DESTROY(zone)
  */
 
+#if defined(__FreeBSD__) && !defined(__Userspace__)
+#include <netinet/sctp_os_bsd.h>
+#else
 #define MODULE_GLOBAL(_B) (_B)
+#endif
 #if defined(__Userspace__)
 #include <netinet/sctp_os_userspace.h>
+#endif
+#if defined(__APPLE__) && !defined(__Userspace__)
+#include <netinet/sctp_os_macosx.h>
+#endif
+#if defined(_WIN32) && !defined(__Userspace__)
+#include <netinet/sctp_os_windows.h>
 #endif
 
 /* All os's must implement this address gatherer. If

@@ -44,13 +44,29 @@
 #ifdef INET6
 #include <netinet6/sctp6_var.h>
 #endif
+#if defined(__FreeBSD__)
+#include <sys/param.h>
+#endif
+#if defined(__linux__)
 #define __FAVOR_BSD    /* (on Ubuntu at least) enables UDP header field names like BSD in RFC 768 */
+#endif
+#if !defined(_WIN32)
 #if defined INET || defined INET6
 #include <netinet/udp.h>
 #endif
 #include <arpa/inet.h>
+#else
+#include <user_socketvar.h>
+#endif
 userland_mutex_t accept_mtx;
 userland_cond_t accept_cond;
+#if defined(_WIN32)
+#include <time.h>
+#include <sys/timeb.h>
+#if !defined(_MSC_VER)
+#include <minmax.h>
+#endif
+#endif
 
 MALLOC_DEFINE(M_PCB, "sctp_pcb", "sctp pcb");
 MALLOC_DEFINE(M_SONAME, "sctp_soname", "sctp soname");
@@ -66,6 +82,18 @@ extern int sctp_attach(struct socket *so, int proto, uint32_t vrf_id);
 extern int sctpconn_attach(struct socket *so, int proto, uint32_t vrf_id);
 
 static void init_sync(void) {
+#if defined(_WIN32)
+#if defined(INET) || defined(INET6)
+	WSADATA wsaData;
+
+	if (WSAStartup(MAKEWORD(2,2), &wsaData) != 0) {
+		SCTP_PRINTF("WSAStartup failed\n");
+		exit (-1);
+	}
+#endif
+	InitializeConditionVariable(&accept_cond);
+	InitializeCriticalSection(&accept_mtx);
+#else
 	pthread_mutexattr_t mutex_attr;
 
 	pthread_mutexattr_init(&mutex_attr);
@@ -75,6 +103,7 @@ static void init_sync(void) {
 	pthread_mutex_init(&accept_mtx, &mutex_attr);
 	pthread_mutexattr_destroy(&mutex_attr);
 	pthread_cond_init(&accept_cond, NULL);
+#endif
 }
 
 void
@@ -146,7 +175,14 @@ sbwait(struct sockbuf *sb)
 	SOCKBUF_LOCK_ASSERT(sb);
 
 	sb->sb_flags |= SB_WAIT;
+#if defined(_WIN32)
+	if (SleepConditionVariableCS(&(sb->sb_cond), &(sb->sb_mtx), INFINITE))
+		return (0);
+	else
+		return (-1);
+#else
 	return (pthread_cond_wait(&(sb->sb_cond), &(sb->sb_mtx)));
+#endif
 }
 
 
@@ -335,7 +371,11 @@ void
 wakeup(void *ident, struct socket *so)
 {
 	SOCK_LOCK(so);
+#if defined(_WIN32)
+	WakeAllConditionVariable(&(so)->timeo_cond);
+#else
 	pthread_cond_broadcast(&(so)->timeo_cond);
+#endif
 	SOCK_UNLOCK(so);
 }
 
@@ -357,7 +397,11 @@ wakeup_one(void *ident)
 	  subsidiary sockets.
 	 */
 	ACCEPT_LOCK();
+#if defined(_WIN32)
+	WakeAllConditionVariable(&accept_cond);
+#else
 	pthread_cond_broadcast(&accept_cond);
+#endif
 	ACCEPT_UNLOCK();
 }
 
@@ -979,7 +1023,9 @@ userspace_sctp_recvmsg(struct socket *so,
 	if (error) {
 		if ((auio.uio_resid != ulen) &&
 		    (error == EINTR ||
+#if !defined(__NetBSD__)
 		     error == ERESTART ||
+#endif
 		     error == EWOULDBLOCK)) {
 			error = 0;
 		}
@@ -1070,7 +1116,9 @@ usrsctp_recvv(struct socket *so,
 	if (errno) {
 		if ((auio.uio_resid != ulen) &&
 		    (errno == EINTR ||
+#if !defined(__NetBSD__)
 		     errno == ERESTART ||
+#endif
 		     errno == EWOULDBLOCK)) {
 			errno = 0;
 		}
@@ -1375,7 +1423,11 @@ sowakeup(struct socket *so, struct sockbuf *sb)
 	sb->sb_flags &= ~SB_SEL;
 	if (sb->sb_flags & SB_WAIT) {
 		sb->sb_flags &= ~SB_WAIT;
+#if defined(_WIN32)
+		WakeAllConditionVariable(&(sb)->sb_cond);
+#else
 		pthread_cond_broadcast(&(sb)->sb_cond);
+#endif
 	}
 	SOCKBUF_UNLOCK(sb);
 }
@@ -1550,7 +1602,14 @@ user_accept(struct socket *head,  struct sockaddr **name, socklen_t *namelen, st
 			head->so_error = ECONNABORTED;
 			break;
 		}
+#if defined(_WIN32)
+		if (SleepConditionVariableCS(&accept_cond, &accept_mtx, INFINITE))
+			error = 0;
+		else
+			error = GetLastError();
+#else
 		error = pthread_cond_wait(&accept_cond, &accept_mtx);
+#endif
 		if (error) {
 			ACCEPT_UNLOCK();
 			goto noconnection;
@@ -1864,9 +1923,20 @@ int user_connect(struct socket *so, struct sockaddr *sa)
 
 	SOCK_LOCK(so);
 	while ((so->so_state & SS_ISCONNECTING) && so->so_error == 0) {
+#if defined(_WIN32)
+		if (SleepConditionVariableCS(SOCK_COND(so), SOCK_MTX(so), INFINITE))
+			error = 0;
+		else
+			error = -1;
+#else
 		error = pthread_cond_wait(SOCK_COND(so), SOCK_MTX(so));
+#endif
 		if (error) {
+#if defined(__NetBSD__)
+			if (error == EINTR) {
+#else
 			if (error == EINTR || error == ERESTART) {
+#endif
 				interrupted = 1;
 			}
 			break;
@@ -1882,9 +1952,11 @@ bad:
 	if (!interrupted) {
 		so->so_state &= ~SS_ISCONNECTING;
 	}
+#if !defined(__NetBSD__)
 	if (error == ERESTART) {
 		error = EINTR;
 	}
+#endif
 done1:
 	return (error);
 }
@@ -1990,8 +2062,16 @@ usrsctp_finish(void)
 		return (-1);
 	}
 	sctp_finish();
+#if defined(_WIN32)
+	DeleteConditionVariable(&accept_cond);
+	DeleteCriticalSection(&accept_mtx);
+#if defined(INET) || defined(INET6)
+	WSACleanup();
+#endif
+#else
 	pthread_cond_destroy(&accept_cond);
 	pthread_mutex_destroy(&accept_mtx);
+#endif
 	return (0);
 }
 
@@ -2770,8 +2850,15 @@ sctp_userspace_ip_output(int *result, struct mbuf *o_pak,
 	struct ip *ip;
 	struct udphdr *udp;
 	struct sockaddr_in dst;
+#if defined(_WIN32)
+	WSAMSG win_msg_hdr;
+	DWORD win_sent_len;
+	WSABUF send_iovec[MAXLEN_MBUF_CHAIN];
+	WSABUF winbuf;
+#else
 	struct iovec send_iovec[MAXLEN_MBUF_CHAIN];
 	struct msghdr msg_hdr;
+#endif
 	int use_udp_tunneling;
 
 	*result = 0;
@@ -2809,8 +2896,10 @@ sctp_userspace_ip_output(int *result, struct mbuf *o_pak,
 			SCTP_PRINTF("Why did the SCTP implementation did not choose a source address?\n");
 		}
 		/* TODO need to worry about ro->ro_dst as in ip_output? */
+#if defined(__linux__) || defined(_WIN32) || (defined(__FreeBSD__) && (__FreeBSD_version >= 1100030))
 		/* need to put certain fields into network order for Linux */
 		ip->ip_len = htons(ip->ip_len);
+#endif
 	}
 
 	memset((void *)&dst, 0, sizeof(struct sockaddr_in));
@@ -2831,8 +2920,13 @@ sctp_userspace_ip_output(int *result, struct mbuf *o_pak,
 	}
 
 	for (iovcnt = 0; m != NULL && iovcnt < MAXLEN_MBUF_CHAIN; m = m->m_next, iovcnt++) {
+#if !defined(_WIN32)
 		send_iovec[iovcnt].iov_base = (caddr_t)m->m_data;
 		send_iovec[iovcnt].iov_len = SCTP_BUF_LEN(m);
+#else
+		send_iovec[iovcnt].buf = (caddr_t)m->m_data;
+		send_iovec[iovcnt].len = SCTP_BUF_LEN(m);
+#endif
 	}
 
 	if (m != NULL) {
@@ -2840,6 +2934,7 @@ sctp_userspace_ip_output(int *result, struct mbuf *o_pak,
 		goto free_mbuf;
 	}
 
+#if !defined(_WIN32)
 	msg_hdr.msg_name = (struct sockaddr *) &dst;
 	msg_hdr.msg_namelen = sizeof(struct sockaddr_in);
 	msg_hdr.msg_iov = send_iovec;
@@ -2858,6 +2953,27 @@ sctp_userspace_ip_output(int *result, struct mbuf *o_pak,
 			*result = errno;
 		}
 	}
+#else
+	win_msg_hdr.name = (struct sockaddr *) &dst;
+	win_msg_hdr.namelen = sizeof(struct sockaddr_in);
+	win_msg_hdr.lpBuffers = (LPWSABUF)send_iovec;
+	win_msg_hdr.dwBufferCount = iovcnt;
+	winbuf.len = 0;
+	winbuf.buf = NULL;
+	win_msg_hdr.Control = winbuf;
+	win_msg_hdr.dwFlags = 0;
+
+	if ((!use_udp_tunneling) && (SCTP_BASE_VAR(userspace_rawsctp) != -1)) {
+		if (WSASendTo(SCTP_BASE_VAR(userspace_rawsctp), (LPWSABUF) send_iovec, iovcnt, &win_sent_len, win_msg_hdr.dwFlags, win_msg_hdr.name, (int) win_msg_hdr.namelen, NULL, NULL) != 0) {
+			*result = WSAGetLastError();
+		}
+	}
+	if ((use_udp_tunneling) && (SCTP_BASE_VAR(userspace_udpsctp) != -1)) {
+		if (WSASendTo(SCTP_BASE_VAR(userspace_udpsctp), (LPWSABUF) send_iovec, iovcnt, &win_sent_len, win_msg_hdr.dwFlags, win_msg_hdr.name, (int) win_msg_hdr.namelen, NULL, NULL) != 0) {
+			*result = WSAGetLastError();
+		}
+	}
+#endif
 free_mbuf:
 	sctp_m_freem(m_orig);
 }
@@ -2875,8 +2991,15 @@ void sctp_userspace_ip6_output(int *result, struct mbuf *o_pak,
 	struct ip6_hdr *ip6;
 	struct udphdr *udp;
 	struct sockaddr_in6 dst;
+#if defined(_WIN32)
+	WSAMSG win_msg_hdr;
+	DWORD win_sent_len;
+	WSABUF send_iovec[MAXLEN_MBUF_CHAIN];
+	WSABUF winbuf;
+#else
 	struct iovec send_iovec[MAXLEN_MBUF_CHAIN];
 	struct msghdr msg_hdr;
+#endif
 	int use_udp_tunneling;
 
 	*result = 0;
@@ -2939,14 +3062,20 @@ void sctp_userspace_ip6_output(int *result, struct mbuf *o_pak,
 	}
 
 	for (iovcnt = 0; m != NULL && iovcnt < MAXLEN_MBUF_CHAIN; m = m->m_next, iovcnt++) {
+#if !defined(_WIN32)
 		send_iovec[iovcnt].iov_base = (caddr_t)m->m_data;
 		send_iovec[iovcnt].iov_len = SCTP_BUF_LEN(m);
+#else
+		send_iovec[iovcnt].buf = (caddr_t)m->m_data;
+		send_iovec[iovcnt].len = SCTP_BUF_LEN(m);
+#endif
 	}
 	if (m != NULL) {
 		SCTP_PRINTF("mbuf chain couldn't be copied completely\n");
 		goto free_mbuf;
 	}
 
+#if !defined(_WIN32)
 	msg_hdr.msg_name = (struct sockaddr *) &dst;
 	msg_hdr.msg_namelen = sizeof(struct sockaddr_in6);
 	msg_hdr.msg_iov = send_iovec;
@@ -2965,6 +3094,27 @@ void sctp_userspace_ip6_output(int *result, struct mbuf *o_pak,
 			*result = errno;
 		}
 	}
+#else
+	win_msg_hdr.name = (struct sockaddr *) &dst;
+	win_msg_hdr.namelen = sizeof(struct sockaddr_in6);
+	win_msg_hdr.lpBuffers = (LPWSABUF)send_iovec;
+	win_msg_hdr.dwBufferCount = iovcnt;
+	winbuf.len = 0;
+	winbuf.buf = NULL;
+	win_msg_hdr.Control = winbuf;
+	win_msg_hdr.dwFlags = 0;
+
+	if ((!use_udp_tunneling) && (SCTP_BASE_VAR(userspace_rawsctp6) != -1)) {
+		if (WSASendTo(SCTP_BASE_VAR(userspace_rawsctp6), (LPWSABUF) send_iovec, iovcnt, &win_sent_len, win_msg_hdr.dwFlags, win_msg_hdr.name, (int) win_msg_hdr.namelen, NULL, NULL) != 0) {
+			*result = WSAGetLastError();
+		}
+	}
+	if ((use_udp_tunneling) && (SCTP_BASE_VAR(userspace_udpsctp6) != -1)) {
+		if (WSASendTo(SCTP_BASE_VAR(userspace_udpsctp6), (LPWSABUF) send_iovec, iovcnt, &win_sent_len, win_msg_hdr.dwFlags, win_msg_hdr.name, (int) win_msg_hdr.namelen, NULL, NULL) != 0) {
+			*result = WSAGetLastError();
+		}
+	}
+#endif
 free_mbuf:
 	sctp_m_freem(m_orig);
 }
@@ -3021,8 +3171,12 @@ usrsctp_dumppacket(const void *buf, size_t len, int outbound)
 	size_t i, pos;
 	char *dump_buf, *packet;
 	struct tm t;
+#ifdef _WIN32
+	struct timeb tb;
+#else
 	struct timeval tv;
 	time_t sec;
+#endif
 
 	if ((len == 0) || (buf == NULL)) {
 		return (NULL);
@@ -3031,6 +3185,25 @@ usrsctp_dumppacket(const void *buf, size_t len, int outbound)
 		return (NULL);
 	}
 	pos = 0;
+#ifdef _WIN32
+	ftime(&tb);
+	localtime_s(&t, &tb.time);
+#if defined(__MINGW32__)
+	if (snprintf(dump_buf, PREAMBLE_LENGTH + 1, PREAMBLE_FORMAT,
+	             outbound ? 'O' : 'I',
+	             t.tm_hour, t.tm_min, t.tm_sec, (long)(1000 * tb.millitm)) < 0) {
+		free(dump_buf);
+		return (NULL);
+	}
+#else
+	if (_snprintf_s(dump_buf, PREAMBLE_LENGTH + 1, PREAMBLE_LENGTH, PREAMBLE_FORMAT,
+	                outbound ? 'O' : 'I',
+	                t.tm_hour, t.tm_min, t.tm_sec, (long)(1000 * tb.millitm)) < 0) {
+		free(dump_buf);
+		return (NULL);
+	}
+#endif
+#else
 	gettimeofday(&tv, NULL);
 	sec = (time_t)tv.tv_sec;
 	localtime_r((const time_t *)&sec, &t);
@@ -3040,8 +3213,13 @@ usrsctp_dumppacket(const void *buf, size_t len, int outbound)
 		free(dump_buf);
 		return (NULL);
 	}
+#endif
 	pos += PREAMBLE_LENGTH;
+#if defined(_WIN32) && !defined(__MINGW32__)
+	strncpy_s(dump_buf + pos, strlen(HEADER) + 1, HEADER, strlen(HEADER));
+#else
 	strcpy(dump_buf + pos, HEADER);
+#endif
 	pos += strlen(HEADER);
 	packet = (char *)buf;
 	for (i = 0; i < len; i++) {
@@ -3054,7 +3232,11 @@ usrsctp_dumppacket(const void *buf, size_t len, int outbound)
 		dump_buf[pos++] = low < 10 ? '0' + low : 'a' + (low - 10);
 		dump_buf[pos++] = ' ';
 	}
+#if defined(_WIN32) && !defined(__MINGW32__)
+	strncpy_s(dump_buf + pos, strlen(TRAILER) + 1, TRAILER, strlen(TRAILER));
+#else
 	strcpy(dump_buf + pos, TRAILER);
+#endif
 	pos += strlen(TRAILER);
 	dump_buf[pos++] = '\0';
 	return (dump_buf);

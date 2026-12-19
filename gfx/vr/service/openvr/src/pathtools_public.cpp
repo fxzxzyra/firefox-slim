@@ -2,18 +2,28 @@
 #include "strtools_public.h"
 #include "pathtools_public.h"
 
+#if defined( _WIN32)
+#include <windows.h>
+#include <direct.h>
+#include <shobjidl.h>
+#include <knownfolders.h>
+#include <shlobj.h>
+#include <share.h>
+
+#undef GetEnvironmentVariable
+#else
 #include <dlfcn.h>
 #include <stdio.h>
 #include <unistd.h>
 #include <stdlib.h>
 #include <alloca.h>
+#endif
 
 #if defined OSX
-#  include <Foundation/Foundation.h>
-#  include <AppKit/AppKit.h>
-#  include <mach-o/dyld.h>
-#  define _S_IFDIR \
-    S_IFDIR  // really from tier0/platform.h which we dont have yet
+#include <Foundation/Foundation.h>
+#include <AppKit/AppKit.h>
+#include <mach-o/dyld.h>
+#define _S_IFDIR S_IFDIR     // really from tier0/platform.h which we dont have yet
 #endif
 
 #include <sys/stat.h>
@@ -23,25 +33,41 @@
 /** Returns the path (including filename) to the current executable */
 std::string Path_GetExecutablePath()
 {
-#if defined(OSX)
-  char rchPath[1024];
-  uint32_t nBuff = sizeof(rchPath);
-  bool bSuccess = _NSGetExecutablePath(rchPath, &nBuff) == 0;
-  rchPath[nBuff - 1] = '\0';
-  if (bSuccess)
-    return rchPath;
-  else
-    return "";
+#if defined( _WIN32 )
+	wchar_t *pwchPath = new wchar_t[MAX_UNICODE_PATH];
+	char *pchPath = new char[MAX_UNICODE_PATH_IN_UTF8];
+	::GetModuleFileNameW( NULL, pwchPath, MAX_UNICODE_PATH );
+	WideCharToMultiByte( CP_UTF8, 0, pwchPath, -1, pchPath, MAX_UNICODE_PATH_IN_UTF8, NULL, NULL );
+	delete[] pwchPath;
+
+	std::string sPath = pchPath;
+	delete[] pchPath;
+	return sPath;
+#elif defined( OSX )
+	char rchPath[1024];
+	uint32_t nBuff = sizeof( rchPath );
+	bool bSuccess = _NSGetExecutablePath(rchPath, &nBuff) == 0;
+	rchPath[nBuff-1] = '\0';
+	if( bSuccess )
+		return rchPath;
+	else
+		return "";
+#elif defined LINUX
+	char rchPath[1024];
+	size_t nBuff = sizeof( rchPath );
+	ssize_t nRead = readlink("/proc/self/exe", rchPath, nBuff-1 );
+	if ( nRead != -1 )
+	{
+		rchPath[ nRead ] = 0;
+		return rchPath;
+	}
+	else
+	{
+		return "";
+	}
 #else
-  char rchPath[1024];
-  size_t nBuff = sizeof(rchPath);
-  ssize_t nRead = readlink("/proc/self/exe", rchPath, nBuff - 1);
-  if (nRead != -1) {
-    rchPath[nRead] = 0;
-    return rchPath;
-  } else {
-    return "";
-  }
+	AssertMsg( false, "Implement Plat_GetExecutablePath" );
+	return "";
 #endif
 
 }
@@ -49,27 +75,46 @@ std::string Path_GetExecutablePath()
 /** Returns the path of the current working directory */
 std::string Path_GetWorkingDirectory()
 {
-  std::string sPath;
-  char buf[1024];
-  sPath = getcwd(buf, sizeof(buf));
-  return sPath;
+	std::string sPath;
+#if defined( _WIN32 )
+	wchar_t buf[MAX_UNICODE_PATH];
+	sPath = UTF16to8( _wgetcwd( buf, MAX_UNICODE_PATH ) );
+#else
+	char buf[ 1024 ];
+	sPath = getcwd( buf, sizeof( buf ) );
+#endif
+	return sPath;
 }
 
 /** Sets the path of the current working directory. Returns true if this was successful. */
 bool Path_SetWorkingDirectory( const std::string & sPath )
 {
-  bool bSuccess;
-  bSuccess = 0 == chdir(sPath.c_str());
-  return bSuccess;
+	bool bSuccess;
+#if defined( _WIN32 )
+	std::wstring wsPath = UTF8to16( sPath.c_str() );
+	bSuccess = 0 == _wchdir( wsPath.c_str() );
+#else
+	bSuccess = 0 == chdir( sPath.c_str() );
+#endif
+	return bSuccess;
 }
 
 /** Gets the path to a temporary directory. */
-std::string Path_GetTemporaryDirectory() {
-  const char* pchTmpDir = getenv("TMPDIR");
-  if (pchTmpDir == NULL) {
-    return "";
-  }
-  return pchTmpDir;
+std::string Path_GetTemporaryDirectory()
+{
+#if defined( _WIN32 )
+	wchar_t buf[MAX_UNICODE_PATH];
+	if ( GetTempPathW( MAX_UNICODE_PATH, buf ) == 0 )
+		return Path_GetWorkingDirectory();
+	return UTF16to8( buf );
+#else
+	const char *pchTmpDir = getenv( "TMPDIR" );
+	if ( pchTmpDir == NULL )
+	{
+		return "";
+	}
+	return pchTmpDir;
+#endif
 }
 
 /** Returns the specified path without its filename */
@@ -142,10 +187,23 @@ bool Path_IsAbsolute( const std::string & sPath )
 	if( sPath.empty() )
 		return false;
 
-        if (sPath[0] == '\\' || sPath[0] == '/')  // any leading slash
-          return true;
+#if defined( WIN32 )
+	if ( sPath.size() < 3 ) // must be c:\x or \\x at least
+		return false;
 
-        return false;
+	if ( sPath[1] == ':' ) // drive letter plus slash, but must test both slash cases
+	{
+		if ( sPath[2] == '\\' || sPath[2] == '/' )
+			return true;
+	}
+	else if ( sPath[0] == '\\' && sPath[1] == '\\' ) // UNC path
+		return true;
+#else
+	if( sPath[0] == '\\' || sPath[0] == '/' ) // any leading slash
+		return true;
+#endif
+
+	return false;
 }
 
 
@@ -184,7 +242,15 @@ std::string Path_FixSlashes( const std::string & sPath, char slash )
 	return sFixed;
 }
 
-char Path_GetSlash() { return '/'; }
+
+char Path_GetSlash()
+{
+#if defined(_WIN32)
+	return '\\';
+#else
+	return '/';
+#endif
+}
 
 /** Jams two paths together with the right kind of slash */
 std::string Path_Join( const std::string & first, const std::string & second, char slash )
@@ -194,11 +260,18 @@ std::string Path_Join( const std::string & first, const std::string & second, ch
 
 	// only insert a slash if we don't already have one
 	std::string::size_type nLen = first.length();
-        if (!nLen) return second;
-        char last_char = first[first.length() - 1];
-        if (last_char == '\\' || last_char == '/') nLen--;
+	if( !nLen )
+		return second;
+#if defined(_WIN32)
+	if( first.back() == '\\' || first.back() == '/' )
+	    nLen--;
+#else
+	char last_char = first[first.length()-1];
+	if (last_char == '\\' || last_char == '/')
+	    nLen--;
+#endif
 
-        return first.substr(0, nLen) + std::string(1, slash) + second;
+	return first.substr( 0, nLen ) + std::string( 1, slash ) + second;
 }
 
 
@@ -344,20 +417,41 @@ std::string Path_Compact( const std::string & sRawPath, char slash )
 bool Path_IsSamePath( const std::string & sPath1, const std::string & sPath2 )
 {
 	std::string sCompact1 = Path_Compact( sPath1 );
-        std::string sCompact2 = Path_Compact(sPath2);
-        return !strcmp(sCompact1.c_str(), sCompact2.c_str());
+	std::string sCompact2 = Path_Compact( sPath2 );
+#if defined(WIN32)
+	return !stricmp( sCompact1.c_str(), sCompact2.c_str() );
+#else
+	return !strcmp( sCompact1.c_str(), sCompact2.c_str() );
+#endif
 }
 
 
 /** Returns the path to the current DLL or exe */
 std::string Path_GetThisModulePath()
 {
-  // gets the path of vrclient.dll itself
-  // get the addr of a function in vrclient.so and then ask the dlopen system
-  // about it
-  Dl_info info;
-  dladdr((void*)Path_GetThisModulePath, &info);
-  return info.dli_fname;
+	// gets the path of vrclient.dll itself
+#ifdef WIN32
+	HMODULE hmodule = NULL;
+
+	::GetModuleHandleEx( GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCTSTR>(Path_GetThisModulePath), &hmodule );
+
+	wchar_t *pwchPath = new wchar_t[MAX_UNICODE_PATH];
+	char *pchPath = new char[ MAX_UNICODE_PATH_IN_UTF8 ];
+	::GetModuleFileNameW( hmodule, pwchPath, MAX_UNICODE_PATH );
+	WideCharToMultiByte( CP_UTF8, 0, pwchPath, -1, pchPath, MAX_UNICODE_PATH_IN_UTF8, NULL, NULL );
+	delete[] pwchPath;
+
+	std::string sPath = pchPath;
+	delete [] pchPath;
+	return sPath;
+
+#elif defined( OSX ) || defined( LINUX )
+	// get the addr of a function in vrclient.so and then ask the dlopen system about it
+	Dl_info info;
+	dladdr( (void *)Path_GetThisModulePath, &info );
+	return info.dli_fname;
+#endif
+
 }
 
 
@@ -380,7 +474,11 @@ bool Path_IsDirectory( const std::string & sPath )
 		return false;
 	}
 
-        return S_ISDIR(buf.st_mode);
+#if defined( LINUX ) || defined( OSX )
+	return S_ISDIR( buf.st_mode );
+#else
+	return (buf.st_mode & _S_IFDIR) != 0;
+#endif
 
 #else
 	struct	_stat	buf;
@@ -417,12 +515,22 @@ bool Path_Exists( const std::string & sPath )
 	if( sFixedPath.empty() )
 		return false;
 
-        struct stat buf;
-        if (stat(sFixedPath.c_str(), &buf) == -1) {
-          return false;
-        }
+#if defined( WIN32 )
+	struct	_stat	buf;
+	std::wstring wsFixedPath = UTF8to16( sFixedPath.c_str() );
+	if ( _wstat( wsFixedPath.c_str(), &buf ) == -1 )
+	{
+		return false;
+	}
+#else
+	struct stat buf;
+	if ( stat ( sFixedPath.c_str(), &buf ) == -1)
+	{
+		return false;
+	}
+#endif
 
-        return true;
+	return true;
 }
 
 
@@ -608,14 +716,27 @@ std::string Path_ReadTextFile( const std::string &strFilename )
 	return ret;
 }
 
-bool Path_MakeWritable(const std::string& strFilename) {
-  struct stat sb;
 
-  if (stat(strFilename.c_str(), &sb) == 0 && !(sb.st_mode & S_IWUSR)) {
-    return (chmod(strFilename.c_str(), sb.st_mode | S_IWUSR) == 0);
-  }
+bool Path_MakeWritable( const std::string &strFilename )
+{
+#if defined ( _WIN32 )
+	std::wstring wstrFilename = UTF8to16( strFilename.c_str() );
 
-  return true;
+	DWORD dwAttrs = GetFileAttributesW( wstrFilename.c_str() );
+	if ( dwAttrs != INVALID_FILE_ATTRIBUTES && ( dwAttrs & FILE_ATTRIBUTE_READONLY ) )
+	{
+		return SetFileAttributesW( wstrFilename.c_str(), dwAttrs & ~FILE_ATTRIBUTE_READONLY );
+	}
+#else
+	struct stat sb;
+
+	if ( stat( strFilename.c_str(), &sb ) == 0 && !( sb.st_mode & S_IWUSR ) )
+	{
+		return ( chmod( strFilename.c_str(), sb.st_mode | S_IWUSR ) == 0 );
+	}
+#endif
+
+	return true;
 }
 
 bool Path_WriteStringToTextFile( const std::string &strFilename, const char *pchData )
@@ -651,17 +772,31 @@ bool Path_WriteStringToTextFileAtomic( const std::string &strFilename, const cha
 		return false;
 
 	// Platform specific atomic file replacement
-#if defined(POSIX)
-        if (rename(strTmpFilename.c_str(), strFilename.c_str()) == -1)
-          return false;
+#if defined( _WIN32 )
+	std::wstring wsFilename = UTF8to16( strFilename.c_str() );
+	std::wstring wsTmpFilename = UTF8to16( strTmpFilename.c_str() );
+	if ( !::ReplaceFileW( wsFilename.c_str(), wsTmpFilename.c_str(), nullptr, 0, 0, 0 ) )
+	{
+		// if we couldn't ReplaceFile, try a non-atomic write as a fallback
+		if ( !Path_WriteStringToTextFile( strFilename, pchData ) )
+			return false;
+	}
+#elif defined( POSIX )
+	if ( rename( strTmpFilename.c_str(), strFilename.c_str() ) == -1 )
+		return false;
 #else
-#  error Do not know how to write atomic file
+#error Do not know how to write atomic file
 #endif
 
 	return true;
 }
 
+
+#if defined(WIN32)
+#define FILE_URL_PREFIX "file:///"
+#else
 #define FILE_URL_PREFIX "file://"
+#endif
 
 // Mozilla: see mozilla.patch for more details
 // ----------------------------------------------------------------------------------------------------------------------------
@@ -718,24 +853,36 @@ bool Path_WriteStringToTextFileAtomic( const std::string &strFilename, const cha
 // -----------------------------------------------------------------------------------------------------
 std::string GetUserDocumentsPath()
 {
-#if defined(OSX)
-  @autoreleasepool {
-    NSArray* paths = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,
-                                                         NSUserDomainMask, YES);
-    if ([paths count] == 0) {
-      return "";
-    }
+#if defined( WIN32 )
+	WCHAR rwchPath[MAX_PATH];
 
-    return [[paths objectAtIndex:0] UTF8String];
-  }
-#else
-  // @todo: not solved/changed as part of OSX - still not real - just removed
-  // old class based steam cut and paste
-  const char* pchHome = getenv("HOME");
-  if (pchHome == NULL) {
-    return "";
-  }
-  return pchHome;
+	if ( !SUCCEEDED( SHGetFolderPathW( NULL, CSIDL_MYDOCUMENTS | CSIDL_FLAG_CREATE, NULL, 0, rwchPath ) ) )
+	{
+		return "";
+	}
+
+	// Convert the path to UTF-8 and store in the output
+	std::string sUserPath = UTF16to8( rwchPath );
+
+	return sUserPath;
+#elif defined( OSX )
+	@autoreleasepool {
+		NSArray *paths = NSSearchPathForDirectoriesInDomains( NSDocumentDirectory, NSUserDomainMask, YES );
+		if ( [paths count] == 0 )
+		{
+			return "";
+		}
+		
+		return [[paths objectAtIndex:0] UTF8String];
+	}
+#elif defined( LINUX )
+	// @todo: not solved/changed as part of OSX - still not real - just removed old class based steam cut and paste
+	const char *pchHome = getenv( "HOME" );
+	if ( pchHome == NULL )
+	{
+		return "";
+	}
+	return pchHome;
 #endif
 }
 
@@ -743,6 +890,12 @@ std::string GetUserDocumentsPath()
 // -----------------------------------------------------------------------------------------------------
 // Purpose: deletes / unlinks a single file
 // -----------------------------------------------------------------------------------------------------
-bool Path_UnlinkFile(const std::string& strFilename) {
-  return (0 == unlink(strFilename.c_str()));
+bool Path_UnlinkFile( const std::string &strFilename )
+{
+#if defined( WIN32 )
+	std::wstring wsFilename = UTF8to16( strFilename.c_str() );
+	return ( 0 != DeleteFileW( wsFilename.c_str() ) );
+#else
+	return ( 0 == unlink( strFilename.c_str() ) );
+#endif
 }

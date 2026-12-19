@@ -27,6 +27,12 @@
 #include "event2/event-config.h"
 #include "evconfig-private.h"
 
+#ifdef _WIN32
+#include <winsock2.h>
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#undef WIN32_LEAN_AND_MEAN
+#endif
 
 #include <sys/types.h>
 #ifdef EVENT__HAVE_STDLIB_H
@@ -46,7 +52,8 @@
 #include <string.h>
 
 /** evutil_usleep_() */
-#if defined(EVENT__HAVE_NANOSLEEP)
+#if defined(_WIN32)
+#elif defined(EVENT__HAVE_NANOSLEEP)
 #elif defined(EVENT__HAVE_USLEEP)
 #include <unistd.h>
 #endif
@@ -135,7 +142,26 @@ evutil_usleep_(const struct timeval *tv)
 {
 	if (!tv)
 		return;
-#if defined(EVENT__HAVE_NANOSLEEP)
+#if defined(_WIN32)
+	{
+		__int64 usec;
+		LARGE_INTEGER li;
+		HANDLE timer;
+
+		usec = tv->tv_sec * 1000000LL + tv->tv_usec;
+		if (!usec)
+			return;
+
+		li.QuadPart = -10LL * usec;
+		timer = CreateWaitableTimer(NULL, TRUE, NULL);
+		if (!timer)
+			return;
+
+		SetWaitableTimer(timer, &li, 0, NULL, NULL, 0);
+		WaitForSingleObject(timer, INFINITE);
+		CloseHandle(timer);
+	}
+#elif defined(EVENT__HAVE_NANOSLEEP)
 	{
 		struct timespec ts;
 		ts.tv_sec = tv->tv_sec;
@@ -164,13 +190,29 @@ evutil_date_rfc1123(char *date, const size_t datelen, const struct tm *tm)
 
 	time_t t = time(NULL);
 
+#if defined(EVENT__HAVE__GMTIME64_S) || !defined(_WIN32)
 	struct tm sys;
+#endif
 
 	/* If `tm` is null, set system's current time. */
 	if (tm == NULL) {
+#if !defined(_WIN32)
 		gmtime_r(&t, &sys);
 		tm = &sys;
 		/** detect _gmtime64()/_gmtime64_s() */
+#elif defined(EVENT__HAVE__GMTIME64_S)
+		errno_t err;
+		err = _gmtime64_s(&sys, &t);
+		if (err) {
+			event_errx(1, "Invalid argument to _gmtime64_s");
+		} else {
+			tm = &sys;
+		}
+#elif defined(EVENT__HAVE__GMTIME64)
+		tm = _gmtime64(&t);
+#else
+		tm = gmtime(&t);
+#endif
 	}
 
 	return evutil_snprintf(

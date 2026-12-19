@@ -77,6 +77,9 @@ sctp_send_initiate_ack(struct sctp_inpcb *, struct sctp_tcb *,
                        int, int,
                        struct sockaddr *, struct sockaddr *,
                        struct sctphdr *, struct sctp_init_chunk *,
+#if defined(__FreeBSD__) && !defined(__Userspace__)
+                       uint8_t, uint32_t,
+#endif
                        uint32_t, uint16_t);
 
 struct mbuf *
@@ -109,6 +112,9 @@ void sctp_send_shutdown_complete(struct sctp_tcb *, struct sctp_nets *, int);
 
 void sctp_send_shutdown_complete2(struct sockaddr *, struct sockaddr *,
                                   struct sctphdr *,
+#if defined(__FreeBSD__) && !defined(__Userspace__)
+                                  uint8_t, uint32_t, uint16_t,
+#endif
                                   uint32_t, uint16_t);
 
 void sctp_send_asconf(struct sctp_tcb *, struct sctp_nets *, int addr_locked);
@@ -129,6 +135,14 @@ void sctp_move_chunks_from_net(struct sctp_tcb *stcb, struct sctp_nets *net);
                                         sizeof(struct sctp_idata_chunk) : \
                                         sizeof(struct sctp_data_chunk))
 
+#if defined(__FreeBSD__) && !defined(__Userspace__)
+int
+sctp_output(struct sctp_inpcb *, struct mbuf *, struct sockaddr *,
+    struct mbuf *, struct thread *, int);
+#elif defined(_WIN32) && !defined(__Userspace__)
+sctp_output(struct sctp_inpcb *, struct mbuf *, struct sockaddr *,
+    struct mbuf *, PKTHREAD, int);
+#else
 #if defined(__Userspace__)
 /* sctp_output is called bu sctp_sendm. Not using sctp_sendm for __Userspace__ */
 #endif
@@ -138,6 +152,7 @@ sctp_output(struct sctp_inpcb *,
     struct sockaddr *,
     struct mbuf *,
     struct proc *, int);
+#endif
 
 void sctp_chunk_output(struct sctp_inpcb *, struct sctp_tcb *, int, int);
 
@@ -178,11 +193,17 @@ sctp_send_str_reset_req(struct sctp_tcb *, uint16_t , uint16_t *,
 void
 sctp_send_abort(struct mbuf *, int, struct sockaddr *, struct sockaddr *,
                 struct sctphdr *, uint32_t, struct mbuf *,
+#if defined(__FreeBSD__) && !defined(__Userspace__)
+                uint8_t, uint32_t, uint16_t,
+#endif
                 uint32_t, uint16_t);
 
 void
 sctp_send_operr_to(struct sockaddr *, struct sockaddr *,
                    struct sctphdr *, uint32_t, struct mbuf *,
+#if defined(__FreeBSD__) && !defined(__Userspace__)
+                   uint8_t, uint32_t, uint16_t,
+#endif
                    uint32_t, uint16_t);
 
 #endif /* _KERNEL || __Userspace__ */
@@ -194,12 +215,23 @@ sctp_sosend(struct socket *so,
     struct uio *uio,
     struct mbuf *top,
     struct mbuf *control,
+#if defined(__APPLE__) && !defined(__Userspace__)
+    int flags
+#else
     int flags,
+#if defined(__FreeBSD__) && !defined(__Userspace__)
+    struct thread *p
+#elif defined(_WIN32) && !defined(__Userspace__)
+    PKTHREAD p
+#else
 #if defined(__Userspace__)
     /* proc is a dummy in __Userspace__ and will not be passed to sctp_lower_sosend */
 #endif
     struct proc *p
+#endif
+#endif
 );
 
 #endif
 #endif
+

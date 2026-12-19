@@ -33,8 +33,10 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#ifndef _WIN32
 #include <unistd.h>
 #include <sys/time.h>
+#endif
 #include <errno.h>
 
 #include "event2/event.h"
@@ -83,6 +85,14 @@ main(int argc, char **argv)
 	struct timeval tv;
 	int i;
 
+#ifdef _WIN32
+	WORD wVersionRequested;
+	WSADATA wsaData;
+
+	wVersionRequested = MAKEWORD(2, 2);
+
+	(void) WSAStartup(wVersionRequested, &wsaData);
+#endif
 
 	evutil_weakrand_seed_(&weakrand_state, 0);
 
@@ -110,3 +120,4 @@ main(int argc, char **argv)
 		return EXIT_FAILURE;
 	}
 }
+

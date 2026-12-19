@@ -234,6 +234,10 @@ function defaultProfilePreferences(
     // console
     // https://bugzilla.mozilla.org/show_bug.cgi?id=1543115
     'browser.dom.window.dump.enabled': true,
+    // Disable topstories
+    'browser.newtabpage.activity-stream.feeds.system.topstories': false,
+    // Always display a blank page
+    'browser.newtabpage.enabled': false,
     // Background thumbnails in particular cause grief: and disabling
     // thumbnails in general cannot hurt
     'browser.pagethumbnails.capturing_disabled': true,

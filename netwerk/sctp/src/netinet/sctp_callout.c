@@ -34,9 +34,11 @@
 
 #if defined(__Userspace__)
 #include <sys/types.h>
+#if !defined(_WIN32)
 #include <sys/wait.h>
 #include <unistd.h>
 #include <pthread.h>
+#endif
 #if defined(__native_client__)
 #include <sys/select.h>
 #endif
@@ -178,6 +180,14 @@ sctp_handle_tick(uint32_t elapsed_ticks)
 	SCTP_TIMERQ_UNLOCK();
 }
 
+#if defined(__APPLE__) && !defined(__Userspace__)
+void
+sctp_timeout(void *arg SCTP_UNUSED)
+{
+	sctp_handle_tick(SCTP_BASE_VAR(sctp_main_timer_ticks));
+	sctp_start_main_timer();
+}
+#endif
 
 #if defined(__Userspace__)
 #define TIMEOUT_INTERVAL 10
@@ -187,6 +197,9 @@ user_sctp_timer_iterate(void *arg)
 {
 	sctp_userspace_set_threadname("SCTP timer");
 	for (;;) {
+#if defined(_WIN32)
+		Sleep(TIMEOUT_INTERVAL);
+#else
 		struct timespec amount, remaining;
 
 		remaining.tv_sec = 0;
@@ -194,6 +207,7 @@ user_sctp_timer_iterate(void *arg)
 		do {
 			amount = remaining;
 		} while (nanosleep(&amount, &remaining) == -1);
+#endif
 		if (atomic_cmpset_int(&SCTP_BASE_VAR(timer_thread_should_exit), 1, 1)) {
 			break;
 		}
@@ -224,7 +238,12 @@ sctp_stop_timer_thread(void)
 {
 	atomic_cmpset_int(&SCTP_BASE_VAR(timer_thread_should_exit), 0, 1);
 	if (SCTP_BASE_VAR(timer_thread_started)) {
+#if defined(_WIN32)
+		WaitForSingleObject(SCTP_BASE_VAR(timer_thread), INFINITE);
+		CloseHandle(SCTP_BASE_VAR(timer_thread));
+#else
 		pthread_join(SCTP_BASE_VAR(timer_thread), NULL);
+#endif
 	}
 }
 #endif

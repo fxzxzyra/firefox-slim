@@ -25,6 +25,11 @@
  */
 #include "../util-internal.h"
 
+#ifdef _WIN32
+#include <winsock2.h>
+#include <windows.h>
+#include <ws2tcpip.h>
+#endif
 
 #include "event2/event-config.h"
 
@@ -34,11 +39,13 @@
 #include <sys/time.h>
 #endif
 #include <sys/queue.h>
+#ifndef _WIN32
 #include <sys/socket.h>
 #include <signal.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <unistd.h>
+#endif
 #ifdef EVENT__HAVE_NETINET_IN6_H
 #include <netinet/in6.h>
 #endif

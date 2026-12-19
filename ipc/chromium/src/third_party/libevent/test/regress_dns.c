@@ -26,6 +26,11 @@
  */
 #include "../util-internal.h"
 
+#ifdef _WIN32
+#include <winsock2.h>
+#include <windows.h>
+#include <ws2tcpip.h>
+#endif
 
 #include "event2/event-config.h"
 
@@ -35,11 +40,13 @@
 #include <sys/time.h>
 #endif
 #include <sys/queue.h>
+#ifndef _WIN32
 #include <sys/socket.h>
 #include <signal.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <unistd.h>
+#endif
 #ifdef EVENT__HAVE_NETINET_IN6_H
 #include <netinet/in6.h>
 #endif
@@ -879,6 +886,17 @@ dns_reissue_disable_when_inactive_test(void *arg)
 	dns_reissue_test_impl(arg, EVDNS_BASE_DISABLE_WHEN_INACTIVE);
 }
 
+#if 0
+static void
+dumb_bytes_fn(char *p, size_t n)
+{
+	unsigned i;
+	/* This gets us 6 bits of entropy per transaction ID, which means we
+	 * will have probably have collisions and need to pick again. */
+	for (i=0;i<n;++i)
+		p[i] = (char)(rand() & 7);
+}
+#endif
 
 static void
 dns_inflight_test_impl(void *arg, int flags)
@@ -1006,6 +1024,7 @@ end:
 	if (dns)
 		evdns_base_free(dns, 0);
 }
+#ifndef _WIN32
 #define RESOLV_FILE "empty-resolv.conf"
 static void
 dns_nameservers_no_default_test(void *arg)
@@ -1036,6 +1055,7 @@ end:
 	if (dns)
 		evdns_base_free(dns, 0);
 }
+#endif
 
 /* === Test for bufferevent_socket_connect_hostname */
 
@@ -2452,8 +2472,10 @@ struct testcase_t dns_testcases[] = {
 
 	{ "initialize_nameservers", dns_initialize_nameservers_test,
 	  TT_FORK|TT_NEED_BASE, &basic_setup, NULL },
+#ifndef _WIN32
 	{ "nameservers_no_default", dns_nameservers_no_default_test,
 	  TT_FORK|TT_NEED_BASE, &basic_setup, NULL },
+#endif
 
 	{ "getaddrinfo_async", test_getaddrinfo_async,
 	  TT_FORK|TT_NEED_BASE, &basic_setup, (char*)"" },
@@ -2493,3 +2515,4 @@ struct testcase_t dns_testcases[] = {
 
 	END_OF_TESTCASES
 };
+

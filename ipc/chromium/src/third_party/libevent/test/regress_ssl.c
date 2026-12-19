@@ -25,13 +25,22 @@
  */
 
 // Get rid of OSX 10.7 and greater deprecation warnings.
+#if defined(__APPLE__) && defined(__clang__)
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+#endif
 
+#ifdef _WIN32
+#include <winsock2.h>
+#include <windows.h>
+#endif
 
 #include "util-internal.h"
 
+#ifndef _WIN32
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
+#endif
 
 #include "event2/util.h"
 #include "event2/event.h"
@@ -49,7 +58,13 @@
 #include "openssl-compat.h"
 
 #include <string.h>
+#ifdef _WIN32
+#include <io.h>
+#define read _read
+#define write _write
+#else
 #include <unistd.h>
+#endif
 
 /* A pre-generated key, to save the cost of doing an RSA key generation step
  * during the unit tests. It is published in this file, so you would have to

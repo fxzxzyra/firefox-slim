@@ -71,14 +71,21 @@ GOOGLE_PROTOBUF_PLATFORM_ERROR
 # endif
 # if __LP64__
 #  define GOOGLE_PROTOBUF_ARCH_64_BIT 1
-#else
+# else
 #  define GOOGLE_PROTOBUF_ARCH_32_BIT 1
 # endif
 #else
 GOOGLE_PROTOBUF_PLATFORM_ERROR
 #endif
 
-#if defined(__EMSCRIPTEN__)
+#if defined(__APPLE__)
+#define GOOGLE_PROTOBUF_OS_APPLE
+#include <Availability.h>
+#include <TargetConditionals.h>
+#if TARGET_OS_IPHONE
+#define GOOGLE_PROTOBUF_OS_IPHONE
+#endif
+#elif defined(__EMSCRIPTEN__)
 #define GOOGLE_PROTOBUF_OS_EMSCRIPTEN
 #elif defined(__native_client__)
 #define GOOGLE_PROTOBUF_OS_NACL
@@ -86,6 +93,8 @@ GOOGLE_PROTOBUF_PLATFORM_ERROR
 #define GOOGLE_PROTOBUF_OS_SOLARIS
 #elif defined(_AIX)
 #define GOOGLE_PROTOBUF_OS_AIX
+#elif defined(__ANDROID__)
+#define GOOGLE_PROTOBUF_OS_ANDROID
 #endif
 
 #undef GOOGLE_PROTOBUF_PLATFORM_ERROR

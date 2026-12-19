@@ -7,14 +7,23 @@
 
 #include <cstdint>
 
+#if defined(_WIN32)
+#include <windows.h>
+#endif
 
 #include "content_decryption_module_export.h"
 
 namespace cdm {
 
+#if defined(_WIN32)
+typedef wchar_t FilePathCharType;
+typedef HANDLE PlatformFile;
+const PlatformFile kInvalidPlatformFile = INVALID_HANDLE_VALUE;
+#else
 typedef char FilePathCharType;
 typedef int PlatformFile;
 const PlatformFile kInvalidPlatformFile = -1;
+#endif  // defined(_WIN32)
 
 struct HostFile {
   HostFile(const FilePathCharType* file_path,

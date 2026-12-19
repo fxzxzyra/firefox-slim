@@ -56,6 +56,14 @@ extern "C" {
 /* For int types. */
 #include <evutil.h>
 
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <winsock2.h>
+#include <windows.h>
+#undef WIN32_LEAN_AND_MEAN
+#endif
 
 #include <event2/event_struct.h>
 #include <event2/event.h>

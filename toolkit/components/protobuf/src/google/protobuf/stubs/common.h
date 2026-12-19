@@ -21,6 +21,9 @@
 #include "google/protobuf/stubs/platform_macros.h"
 #include "google/protobuf/stubs/port.h"
 
+#if defined(__APPLE__)
+#include <TargetConditionals.h>  // for TARGET_OS_IPHONE
+#endif
 
 #if defined(__ANDROID__) || defined(GOOGLE_PROTOBUF_OS_ANDROID) || \
     (defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE) ||             \

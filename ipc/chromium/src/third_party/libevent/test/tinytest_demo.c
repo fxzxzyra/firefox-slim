@@ -36,7 +36,11 @@
 #include <string.h>
 #include <errno.h>
 #include <time.h>
+#ifdef _WIN32
+#include <windows.h>
+#else
 #include <unistd.h>
+#endif
 
 /* ============================================================ */
 
@@ -173,7 +177,11 @@ test_timeout(void *ptr)
 	time_t t1, t2;
 	(void)ptr;
 	t1 = time(NULL);
+#ifdef _WIN32
+	Sleep(5000);
+#else
 	sleep(5);
+#endif
 	t2 = time(NULL);
 
 	tt_int_op(t2-t1, >=, 4);
@@ -195,7 +203,11 @@ test_timeout_retry(void *ptr)
 	time_t t1, t2;
 	(void)ptr;
 	t1 = time(NULL);
+#ifdef _WIN32
+	Sleep(5000);
+#else
 	sleep(5);
+#endif
 	t2 = time(NULL);
 
 	tt_int_op(t2-t1, >=, 4);

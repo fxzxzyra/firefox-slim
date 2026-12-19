@@ -44,6 +44,11 @@
 #include <unistd.h>
 #endif
 
+#ifdef _WIN32
+#include <winsock2.h>
+#include <winerror.h>
+#include <ws2tcpip.h>
+#endif
 
 #include <sys/queue.h>
 
@@ -697,3 +702,5 @@ be_async_ctrl(struct bufferevent *bev, enum bufferevent_ctrl_op op,
 		return -1;
 	}
 }
+
+

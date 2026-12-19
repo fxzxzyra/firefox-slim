@@ -303,7 +303,7 @@ EVLOCK_TRY_LOCK_(void *lock)
 #define EVTHREAD_LOCKING_ENABLED()		\
 	(evthreadimpl_locking_enabled_())
 
-#else
+#else /* EVENT__DISABLE_THREAD_SUPPORT */
 
 #define EVTHREAD_GET_ID()	1
 #define EVTHREAD_ALLOC_LOCK(lockvar, locktype) EVUTIL_NIL_STMT_

@@ -36,13 +36,22 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define _nr_socket_h
 
 #include <sys/types.h>
+#ifdef WIN32
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#else
 #include <sys/socket.h>
+#endif
 
 #include "transport_addr.h"
 #include "csi_platform.h"
 
 #ifdef __cplusplus
 #define restrict
+#elif defined(WIN32)
+/* Undef before defining to avoid a compiler warning */
+#undef restrict
+#define restrict __restrict
 #endif
 
 typedef enum {
@@ -111,3 +120,4 @@ int nr_socket_factory_destroy(nr_socket_factory **factoryp);
 int nr_socket_factory_create_socket(nr_socket_factory *factory, nr_transport_addr *addr, nr_socket **sockp);
 
 #endif
+

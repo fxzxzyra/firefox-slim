@@ -7,71 +7,92 @@
 #include "strtools_public.h"
 #include "dirtools_public.h"
 
-#if defined OSX
-#  include <Foundation/Foundation.h>
-#  include <AppKit/AppKit.h>
-#else
-#  include <dlfcn.h>
-#  include <stdio.h>
+#if defined( WIN32 )
+#include <windows.h>
+#include <shlobj.h>
+
+#undef GetEnvironmentVariable
+#elif defined OSX
+#include <Foundation/Foundation.h>
+#include <AppKit/AppKit.h>
+#elif defined(LINUX)
+#include <dlfcn.h>
+#include <stdio.h>
 #endif
 
 #include <algorithm>
 
 #ifndef VRLog
-#  if defined(__MINGW32__)
-#    define VRLog(args...) fprintf(stderr, args)
-#  else
-#    define VRLog(args...) fprintf(stderr, args)
-#  endif
+	#if defined( __MINGW32__ )
+		#define VRLog(args...)		fprintf(stderr, args)
+	#elif defined( WIN32 )
+		#define VRLog(fmt, ...)		fprintf(stderr, fmt, __VA_ARGS__)
+	#else
+		#define VRLog(args...)		fprintf(stderr, args)
+	#endif
 #endif
 
 /** Returns the root of the directory the system wants us to store user config data in */
 static std::string GetAppSettingsPath()
 {
-#if defined(OSX)
-  std::string sSettingsDir;
-  @autoreleasepool {
-    // Search for the path
-    NSArray* paths = NSSearchPathForDirectoriesInDomains(
-        NSApplicationSupportDirectory, NSUserDomainMask, YES);
-    if ([paths count] == 0) {
-      return "";
-    }
+#if defined( WIN32 )
+	WCHAR rwchPath[MAX_PATH];
 
-    NSString* resolvedPath = [paths objectAtIndex:0];
-    resolvedPath = [resolvedPath stringByAppendingPathComponent:@"OpenVR"];
+	if( !SUCCEEDED( SHGetFolderPathW( NULL, CSIDL_LOCAL_APPDATA | CSIDL_FLAG_CREATE, NULL, 0, rwchPath ) ) )
+	{
+		return "";
+	}
 
-    if (![[NSFileManager defaultManager] createDirectoryAtPath:resolvedPath
-                                   withIntermediateDirectories:YES
-                                                    attributes:nil
-                                                         error:nil]) {
-      return "";
-    }
+	// Convert the path to UTF-8 and store in the output
+	std::string sUserPath = UTF16to8( rwchPath );
 
-    sSettingsDir.assign([resolvedPath UTF8String]);
-  }
-  return sSettingsDir;
+	return sUserPath;
+#elif defined( OSX )
+	std::string sSettingsDir;
+	@autoreleasepool {
+		// Search for the path
+		NSArray *paths = NSSearchPathForDirectoriesInDomains( NSApplicationSupportDirectory, NSUserDomainMask, YES );
+		if ( [paths count] == 0 )
+		{
+			return "";
+		}
+		
+		NSString *resolvedPath = [paths objectAtIndex:0];
+		resolvedPath = [resolvedPath stringByAppendingPathComponent: @"OpenVR"];
+		
+		if ( ![[NSFileManager defaultManager] createDirectoryAtPath: resolvedPath withIntermediateDirectories:YES attributes:nil error:nil] )
+		{
+			return "";
+		}
+		
+		sSettingsDir.assign( [resolvedPath UTF8String] );
+	}
+	return sSettingsDir;
+#elif defined( LINUX )
+
+	// As defined by XDG Base Directory Specification 
+	// https://specifications.freedesktop.org/basedir-spec/basedir-spec-latest.html
+
+	const char *pchHome = getenv("XDG_CONFIG_HOME");
+	if ( ( pchHome != NULL) && ( pchHome[0] != '\0' ) )
+	{
+		return pchHome;
+	}
+
+	//
+	// XDG_CONFIG_HOME is not defined, use ~/.config instead
+	// 
+	pchHome = getenv( "HOME" );
+	if ( pchHome == NULL )
+	{
+		return "";
+	}
+
+	std::string sUserPath( pchHome );
+	sUserPath = Path_Join( sUserPath, ".config" );
+	return sUserPath;
 #else
-
-  // As defined by XDG Base Directory Specification
-  // https://specifications.freedesktop.org/basedir-spec/basedir-spec-latest.html
-
-  const char* pchHome = getenv("XDG_CONFIG_HOME");
-  if ((pchHome != NULL) && (pchHome[0] != '\0')) {
-    return pchHome;
-  }
-
-  //
-  // XDG_CONFIG_HOME is not defined, use ~/.config instead
-  //
-  pchHome = getenv("HOME");
-  if (pchHome == NULL) {
-    return "";
-  }
-
-  std::string sUserPath(pchHome);
-  sUserPath = Path_Join(sUserPath, ".config");
-  return sUserPath;
+	#warning "Unsupported platform"
 #endif
 }
 
@@ -93,9 +114,15 @@ std::string CVRPathRegistry_Public::GetOpenVRConfigPath()
 	if( sConfigPath.empty() )
 		return "";
 
-        sConfigPath = Path_Join(sConfigPath, "openvr");
-        sConfigPath = Path_FixSlashes(sConfigPath);
-        return sConfigPath;
+#if defined( _WIN32 ) || defined( LINUX )
+	sConfigPath = Path_Join( sConfigPath, "openvr" );
+#elif defined ( OSX ) 
+	sConfigPath = Path_Join( sConfigPath, ".openvr" );
+#else
+	#warning "Unsupported platform"
+#endif
+	sConfigPath = Path_FixSlashes( sConfigPath );
+	return sConfigPath;
 }
 
 
@@ -113,10 +140,12 @@ std::string CVRPathRegistry_Public::GetVRPathRegistryFilename()
 	if ( sPath.empty() )
 		return "";
 
-#if defined(POSIX)
-        sPath = Path_Join(sPath, "openvrpaths.vrpath");
+#if defined( _WIN32 )
+	sPath = Path_Join( sPath, "openvrpaths.vrpath" );
+#elif defined ( POSIX ) 
+	sPath = Path_Join( sPath, "openvrpaths.vrpath" );
 #else
-#  error "Unsupported platform"
+	#error "Unsupported platform"
 #endif
 	sPath = Path_FixSlashes( sPath );
 	return sPath;
@@ -410,3 +439,4 @@ bool CVRPathRegistry_Public::GetPaths( std::string *psRuntimePath, std::string *
 
 	return bLoadedRegistry;
 }
+

@@ -37,6 +37,11 @@
 
 #if defined(_KERNEL)
 uint32_t sctp_calculate_cksum(struct mbuf *, int32_t);
+#if defined(__FreeBSD__) && !defined(__Userspace__)
+#if defined(SCTP) || defined(SCTP_SUPPORT)
+void sctp_delayed_cksum(struct mbuf *, uint32_t offset);
+#endif
+#endif
 #endif				/* _KERNEL */
 #if defined(__Userspace__)
 uint32_t calculate_crc32c(uint32_t, const unsigned char *, unsigned int);

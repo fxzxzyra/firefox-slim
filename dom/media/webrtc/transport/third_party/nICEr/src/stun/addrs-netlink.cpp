@@ -30,6 +30,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
+#if defined(LINUX)
 #include <net/if.h>
 #include "addrs-netlink.h"
 #include <csi_platform.h>
@@ -51,8 +52,13 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <linux/netlink.h>
 #include <linux/rtnetlink.h>
 
+#ifdef ANDROID
+/* Work around an Android NDK < r8c bug */
+#undef __unused
+#else
 #include <linux/ethtool.h> /* struct ethtool_cmd */
 #include <linux/sockios.h> /* SIOCETHTOOL */
+#endif /* ANDROID */
 
 
 struct netlinkrequest {
@@ -141,6 +147,7 @@ stun_convert_netlink(nr_local_addr *addr, struct ifaddrmsg *address_msg, struct 
     /* TODO (Bug 896913): find backend network type of this VPN */
   }
 
+#if defined(LINUX) && !defined(ANDROID)
   struct ethtool_cmd ecmd;
   struct ifreq ifr;
   int e;
@@ -170,6 +177,10 @@ stun_convert_netlink(nr_local_addr *addr, struct ifaddrmsg *address_msg, struct 
 
   close(s);
 
+#else
+  addr->interface.type = NR_INTERFACE_TYPE_UNKNOWN;
+  addr->interface.estimated_speed = 0;
+#endif
   return 0;
 }
 
@@ -267,3 +278,5 @@ abort:
   close(fd);
   return(_status);
 }
+
+#endif  /* defined(LINUX) */

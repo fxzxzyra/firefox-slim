@@ -35,11 +35,21 @@
 #ifndef _NETINET_SCTP_HEADER_H_
 #define _NETINET_SCTP_HEADER_H_
 
+#if defined(_WIN32) && !defined(__Userspace__)
+#include <packon.h>
+#endif
+#if !defined(_WIN32)
 #include <sys/time.h>
+#endif
 #include <netinet/sctp.h>
 #include <netinet/sctp_constants.h>
 
+#if !defined(_WIN32)
 #define SCTP_PACKED __attribute__((packed))
+#else
+#pragma pack (push, 1)
+#define SCTP_PACKED
+#endif
 
 /*
  * Parameter structures
@@ -578,5 +588,11 @@ struct sctp_zero_checksum_acceptable {
 #define SCTP_MIN_V4_OVERHEAD (sizeof(struct ip) + \
                               sizeof(struct sctphdr))
 
+#if defined(_WIN32) && !defined(__Userspace__)
+#include <packoff.h>
+#endif
+#if defined(_WIN32) && defined(__Userspace__)
+#pragma pack(pop)
+#endif
 #undef SCTP_PACKED
 #endif				/* !__sctp_header_h__ */

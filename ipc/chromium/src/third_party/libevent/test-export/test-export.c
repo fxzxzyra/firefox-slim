@@ -108,6 +108,15 @@ int
 main(int argc, char const *argv[])
 {
 	int r = 0;
+#ifdef _WIN32
+	{
+		WSADATA wsaData;
+		WSAStartup(MAKEWORD(2, 2), &wsaData);
+	}
+#endif
 	r = test();
+#ifdef _WIN32
+	WSACleanup();
+#endif
 	return r;
 }

@@ -60,7 +60,7 @@ extern "C" {
 #  if __clang_major__ <= 6
 #   undef EVUTIL_HAS_ATTRIBUTE
 #  endif
-#else
+# else /* !__apple_build_version__ */
 #  if __clang_major__ == 3 && __clang_minor__ >= 2 && __clang_minor__ <= 5
 #   undef EVUTIL_HAS_ATTRIBUTE
 #  endif
@@ -105,6 +105,7 @@ extern "C" {
    data," and we need to look at the error code.  Second, Windows defines
    a different set of error codes for sockets. */
 
+#ifndef _WIN32
 
 #if EAGAIN == EWOULDBLOCK
 #define EVUTIL_ERR_IS_EAGAIN(e) \
@@ -128,6 +129,29 @@ extern "C" {
 #define EVUTIL_ERR_CONNECT_REFUSED(e)					\
 	((e) == ECONNREFUSED)
 
+#else
+/* Win32 */
+
+#define EVUTIL_ERR_IS_EAGAIN(e) \
+	((e) == WSAEWOULDBLOCK || (e) == EAGAIN)
+
+#define EVUTIL_ERR_RW_RETRIABLE(e)					\
+	((e) == WSAEWOULDBLOCK ||					\
+	    (e) == WSAEINTR)
+
+#define EVUTIL_ERR_CONNECT_RETRIABLE(e)					\
+	((e) == WSAEWOULDBLOCK ||					\
+	    (e) == WSAEINTR ||						\
+	    (e) == WSAEINPROGRESS ||					\
+	    (e) == WSAEINVAL)
+
+#define EVUTIL_ERR_ACCEPT_RETRIABLE(e)			\
+	EVUTIL_ERR_RW_RETRIABLE(e)
+
+#define EVUTIL_ERR_CONNECT_REFUSED(e)					\
+	((e) == WSAECONNREFUSED)
+
+#endif
 
 /* Arguments for shutdown() */
 #ifdef SHUT_RD
@@ -432,6 +456,10 @@ int evutil_hex_char_to_int_(char c);
 void evutil_free_secure_rng_globals_(void);
 void evutil_free_globals_(void);
 
+#ifdef _WIN32
+EVENT2_EXPORT_SYMBOL
+HMODULE evutil_load_windows_system_library_(const TCHAR *library_name);
+#endif
 
 #ifndef EV_SIZE_FMT
 #if defined(_MSC_VER) || defined(__MINGW32__) || defined(__MINGW64__)
@@ -447,8 +475,13 @@ void evutil_free_globals_(void);
 #endif
 #endif
 
+#ifdef _WIN32
+#define EV_SOCK_FMT EV_I64_FMT
+#define EV_SOCK_ARG(x) EV_I64_ARG((x))
+#else
 #define EV_SOCK_FMT "%d"
 #define EV_SOCK_ARG(x) (x)
+#endif
 
 #if defined(__STDC__) && defined(__STDC_VERSION__) && !defined(__MINGW64_VERSION_MAJOR)
 #if (__STDC_VERSION__ >= 199901L)

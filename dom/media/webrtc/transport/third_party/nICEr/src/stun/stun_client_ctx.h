@@ -75,6 +75,9 @@ typedef struct nr_stun_client_stun_binding_response_results_ {
 } nr_stun_client_stun_binding_response_results;
 
 typedef struct nr_stun_client_ice_use_candidate_results_ {
+#ifdef WIN32  // silly VC++ gives error if no members
+    int dummy;
+#endif
 } nr_stun_client_ice_use_candidate_results;
 
 typedef struct nr_stun_client_ice_binding_response_results_ {
@@ -177,3 +180,4 @@ int nr_stun_client_wait(nr_stun_client_ctx *ctx);
 int nr_stun_client_failed(nr_stun_client_ctx *ctx);
 
 #endif
+

@@ -42,6 +42,9 @@ extern "C" {
 #include "event2/bufferevent_struct.h"
 
 #include "ipv6-internal.h"
+#ifdef _WIN32
+#include <ws2tcpip.h>
+#endif
 #ifdef EVENT__HAVE_NETINET_IN_H
 #include <netinet/in.h>
 #endif
@@ -311,7 +314,12 @@ extern const struct bufferevent_ops bufferevent_ops_openssl;
 #define BEV_IS_OPENSSL(bevp) 0
 #endif
 
+#ifdef _WIN32
+extern const struct bufferevent_ops bufferevent_ops_async;
+#define BEV_IS_ASYNC(bevp) ((bevp)->be_ops == &bufferevent_ops_async)
+#else
 #define BEV_IS_ASYNC(bevp) 0
+#endif
 
 /** Initialize the shared parts of a bufferevent. */
 EVENT2_EXPORT_SYMBOL

@@ -16,11 +16,23 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 
+#ifdef _WIN32
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include <windows.h>
+#include <getopt.h>
+#include <io.h>
+#include <fcntl.h>
+#ifndef S_ISDIR
+#define S_ISDIR(x) (((x) & S_IFMT) == S_IFDIR)
+#endif
+#else /* !_WIN32 */
 #include <sys/stat.h>
 #include <sys/socket.h>
 #include <fcntl.h>
 #include <unistd.h>
 #include <dirent.h>
+#endif /* _WIN32 */
 #include <signal.h>
 
 #ifdef EVENT__HAVE_SYS_UN_H
@@ -37,6 +49,9 @@
 #include <event2/util.h>
 #include <event2/keyvalq_struct.h>
 
+#ifdef _WIN32
+#include <event2/thread.h>
+#endif /* _WIN32 */
 
 #ifdef EVENT__HAVE_NETINET_IN_H
 #include <netinet/in.h>
@@ -45,6 +60,23 @@
 # endif
 #endif
 
+#ifdef _WIN32
+#ifndef stat
+#define stat _stat
+#endif
+#ifndef fstat
+#define fstat _fstat
+#endif
+#ifndef open
+#define open _open
+#endif
+#ifndef close
+#define close _close
+#endif
+#ifndef O_RDONLY
+#define O_RDONLY _O_RDONLY
+#endif
+#endif /* _WIN32 */
 
 char uri_root[512];
 
@@ -207,15 +239,35 @@ send_document_cb(struct evhttp_request *req, void *arg)
 	if (S_ISDIR(st.st_mode)) {
 		/* If it's a directory, read the comments and make a little
 		 * index page */
+#ifdef _WIN32
+		HANDLE d;
+		WIN32_FIND_DATAA ent;
+		char *pattern;
+		size_t dirlen;
+#else
 		DIR *d;
 		struct dirent *ent;
+#endif
 		const char *trailing_slash = "";
 
 		if (!strlen(path) || path[strlen(path)-1] != '/')
 			trailing_slash = "/";
 
+#ifdef _WIN32
+		dirlen = strlen(whole_path);
+		pattern = malloc(dirlen+3);
+		memcpy(pattern, whole_path, dirlen);
+		pattern[dirlen] = '\\';
+		pattern[dirlen+1] = '*';
+		pattern[dirlen+2] = '\0';
+		d = FindFirstFileA(pattern, &ent);
+		free(pattern);
+		if (d == INVALID_HANDLE_VALUE)
+			goto err;
+#else
 		if (!(d = opendir(whole_path)))
 			goto err;
+#endif
 
 		evbuffer_add_printf(evb,
                     "<!DOCTYPE html>\n"
@@ -231,14 +283,27 @@ send_document_cb(struct evhttp_request *req, void *arg)
 		    path, /* XXX html-escape this? */
 		    trailing_slash,
 		    decoded_path /* XXX html-escape this */);
+#ifdef _WIN32
+		do {
+			const char *name = ent.cFileName;
+#else
 		while ((ent = readdir(d))) {
 			const char *name = ent->d_name;
+#endif
 			evbuffer_add_printf(evb,
 			    "    <li><a href=\"%s\">%s</a>\n",
 			    name, name);/* XXX escape this */
+#ifdef _WIN32
+		} while (FindNextFileA(d, &ent));
+#else
 		}
+#endif
 		evbuffer_add_printf(evb, "</ul></body></html>\n");
+#ifdef _WIN32
+		FindClose(d);
+#else
 		closedir(d);
+#endif
 		evhttp_add_header(evhttp_request_get_output_headers(req),
 		    "Content-Type", "text/html");
 	} else {
@@ -389,10 +454,19 @@ main(int argc, char **argv)
 	struct options o = parse_opts(argc, argv);
 	int ret = 0;
 
+#ifdef _WIN32
+	{
+		WORD wVersionRequested;
+		WSADATA wsaData;
+		wVersionRequested = MAKEWORD(2, 2);
+		WSAStartup(wVersionRequested, &wsaData);
+	}
+#else
 	if (signal(SIGPIPE, SIG_IGN) == SIG_ERR) {
 		ret = 1;
 		goto err;
 	}
+#endif
 
 	setbuf(stdout, NULL);
 	setbuf(stderr, NULL);
@@ -402,6 +476,15 @@ main(int argc, char **argv)
 		event_enable_debug_logging(EVENT_DBG_ALL);
 
 	cfg = event_config_new();
+#ifdef _WIN32
+	if (o.iocp) {
+#ifdef EVTHREAD_USE_WINDOWS_THREADS_IMPLEMENTED
+		evthread_use_windows_threads();
+		event_config_set_num_cpus_hint(cfg, 8);
+#endif
+		event_config_set_flag(cfg, EVENT_BASE_FLAG_STARTUP_IOCP);
+	}
+#endif
 
 	base = event_base_new_with_config(cfg);
 	if (!base) {
@@ -458,7 +541,7 @@ main(int argc, char **argv)
 			ret = 1;
 			goto err;
 		}
-#else
+#else /* !EVENT__HAVE_STRUCT_SOCKADDR_UN */
 		fprintf(stderr, "-U is not supported on this platform. Exiting.\n");
 		ret = 1;
 		goto err;
@@ -486,6 +569,9 @@ main(int argc, char **argv)
 
 	event_base_dispatch(base);
 
+#ifdef _WIN32
+	WSACleanup();
+#endif
 
 err:
 	if (cfg)

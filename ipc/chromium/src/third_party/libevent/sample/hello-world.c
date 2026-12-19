@@ -11,11 +11,13 @@
 #include <errno.h>
 #include <stdio.h>
 #include <signal.h>
+#ifndef _WIN32
 #include <netinet/in.h>
 # ifdef _XOPEN_SOURCE_EXTENDED
 #  include <arpa/inet.h>
 # endif
 #include <sys/socket.h>
+#endif
 
 #include <event2/bufferevent.h>
 #include <event2/buffer.h>
@@ -41,6 +43,10 @@ main(int argc, char **argv)
 	struct event *signal_event;
 
 	struct sockaddr_in sin = {0};
+#ifdef _WIN32
+	WSADATA wsa_data;
+	WSAStartup(0x0201, &wsa_data);
+#endif
 
 	base = event_base_new();
 	if (!base) {

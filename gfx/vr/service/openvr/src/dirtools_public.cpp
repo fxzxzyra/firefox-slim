@@ -6,13 +6,17 @@
 #include <errno.h>
 #include <string.h>
 
+#ifdef _WIN32
+#include "windows.h"
+#else
 #include <stdlib.h>
 #include <stdio.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#endif
 
 #if defined( OSX )
-#  include <sys/syslimits.h>
+#include <sys/syslimits.h>
 #endif
 
 
@@ -73,10 +77,25 @@ bool BCreateDirectoryRecursive( const char *pchPath )
 //-----------------------------------------------------------------------------
 // Purpose: Creates the directory, returning true if it is created, or if it already existed
 //-----------------------------------------------------------------------------
-bool BCreateDirectory(const char* pchPath) {
-  int i = mkdir(pchPath, S_IRWXU | S_IRWXG | S_IRWXO);
-  if (i == 0) return true;
-  if (errno == EEXIST) return true;
+bool BCreateDirectory( const char *pchPath )
+{
+#ifdef WIN32
+	std::wstring wPath = UTF8to16( pchPath );
+	if ( ::CreateDirectoryW( wPath.c_str(), NULL ) )
+		return true;
 
-  return false;
+	if ( ::GetLastError() == ERROR_ALREADY_EXISTS )
+		return true;
+
+	return false;
+#else
+	int i = mkdir( pchPath, S_IRWXU | S_IRWXG | S_IRWXO );
+	if ( i == 0 )
+		return true;
+	if ( errno == EEXIST )
+		return true;
+
+	return false;
+#endif
 }
+

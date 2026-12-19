@@ -36,9 +36,13 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <string.h>
 #include <sys/queue.h>
 #include <sys/types.h>
+#ifdef WIN32
+#include <winsock2.h>
+#else
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
+#endif
 #include "nr_api.h"
 #include "registry.h"
 #include "nr_socket.h"
@@ -1073,3 +1077,4 @@ int nr_ice_format_candidate_attribute(nr_ice_candidate *cand, char *attr, int ma
   abort:
     return(_status);
   }
+

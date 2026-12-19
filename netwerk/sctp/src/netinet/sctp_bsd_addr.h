@@ -56,6 +56,10 @@ int sctp_copy_out_packet_log(uint8_t *target, int length);
 #endif
 
 void sctp_addr_change(struct ifaddr *ifa, int cmd);
+#if defined(__FreeBSD__) && !defined(__Userspace__)
+
+void sctp_addr_change_event_handler(void *, struct ifaddr *, int);
+#endif
 
 void sctp_add_or_del_interfaces(int (*pred)(struct ifnet *), int add);
 

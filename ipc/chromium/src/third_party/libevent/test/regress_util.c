@@ -29,15 +29,22 @@
 
 #include "../util-internal.h"
 
+#ifdef _WIN32
+#include <winsock2.h>
+#include <windows.h>
+#include <ws2tcpip.h>
+#endif
 
 #include "event2/event-config.h"
 
 #include <sys/types.h>
 
+#ifndef _WIN32
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <unistd.h>
+#endif
 #ifdef EVENT__HAVE_NETINET_IN6_H
 #include <netinet/in6.h>
 #endif
@@ -555,6 +562,7 @@ fatalfn(int exitcode)
 		exit(exitcode);
 }
 
+#ifndef _WIN32
 #define CAN_CHECK_ERR
 static void
 check_error_logging(void (*fn)(void), int wantexitcode,
@@ -594,9 +602,14 @@ static void
 sock_err_fn(void)
 {
 	evutil_socket_t fd = socket(AF_INET, SOCK_STREAM, 0);
+#ifdef _WIN32
+	EVUTIL_SET_SOCKET_ERROR(WSAEWOULDBLOCK);
+#else
 	errno = EAGAIN;
+#endif
 	event_sock_err(20, fd, "Unhappy socket");
 }
+#endif
 
 static void
 test_evutil_log(void *ptr)
@@ -661,9 +674,16 @@ test_evutil_log(void *ptr)
 
 	/* Try with a socket errno. */
 	fd = socket(AF_INET, SOCK_STREAM, 0);
+#ifdef _WIN32
+	evutil_snprintf(buf, sizeof(buf),
+	    "Unhappy socket: %s",
+	    evutil_socket_error_to_string(WSAEWOULDBLOCK));
+	EVUTIL_SET_SOCKET_ERROR(WSAEWOULDBLOCK);
+#else
 	evutil_snprintf(buf, sizeof(buf),
 	    "Unhappy socket: %s", strerror(EAGAIN));
 	errno = EAGAIN;
+#endif
 	event_sock_warn(fd, "Unhappy socket");
 	LOGEQ(EVENT_LOG_WARN, buf);
 	RESET();
@@ -1207,6 +1227,21 @@ end:
 		evutil_freeaddrinfo(ai);
 }
 
+#ifdef _WIN32
+static void
+test_evutil_loadsyslib(void *arg)
+{
+	HMODULE h=NULL;
+
+	h = evutil_load_windows_system_library_(TEXT("kernel32.dll"));
+	tt_assert(h);
+
+end:
+	if (h)
+		CloseHandle(h);
+
+}
+#endif
 
 /** Test mm_malloc(). */
 static void
@@ -1369,8 +1404,13 @@ test_evutil_monotonic_res(void *data_)
 	if (fallback)
 		flags |= EV_MONOT_FALLBACK;
 	if (precise || fallback) {
+#ifdef _WIN32
+		wantres = 10*1000;
+		acceptdiff = 1000;
+#else
 		wantres = 1000;
 		acceptdiff = 300;
+#endif
 	} else {
 		wantres = 40*1000;
 		acceptdiff = 20*1000;
@@ -1451,7 +1491,16 @@ end:
 static void
 create_tm_from_unix_epoch(struct tm *cur_p, const time_t t)
 {
+#ifdef _WIN32
+	struct tm *tmp = gmtime(&t);
+	if (!tmp) {
+		fprintf(stderr, "gmtime: %s (%i)", strerror(errno), (int)t);
+		exit(1);
+	}
+	*cur_p = *tmp;
+#else
 	gmtime_r(&t, cur_p);
+#endif
 }
 
 static struct date_rfc1123_case {
@@ -1472,6 +1521,7 @@ static struct date_rfc1123_case {
 	{  1255132800, "Sat, 10 Oct 2009 00:00:00 GMT"},
 	{  1289433600, "Thu, 11 Nov 2010 00:00:00 GMT"},
 	{  1323648000, "Mon, 12 Dec 2011 00:00:00 GMT"},
+#ifndef _WIN32
 #if EVENT__SIZEOF_TIME_T > 4
 	/** In win32 case we have max   "23:59:59 January 18, 2038, UTC" for time32 */
 	{  4294967296, "Sun, 07 Feb 2106 06:28:16 GMT"} /* 2^32 */,
@@ -1479,6 +1529,7 @@ static struct date_rfc1123_case {
 	{253402300799, "Fri, 31 Dec 9999 23:59:59 GMT"} /* long long future no one can imagine */,
 #endif /* time_t != 32bit */
 	{  1456704000, "Mon, 29 Feb 2016 00:00:00 GMT"} /* leap year */,
+#endif
 	{  1435708800, "Wed, 01 Jul 2015 00:00:00 GMT"} /* leap second */,
 	{  1481866376, "Fri, 16 Dec 2016 05:32:56 GMT"} /* the time this test case is generated */,
 	{0, ""} /* end of test cases. */
@@ -1611,6 +1662,9 @@ struct testcase_t util_testcases[] = {
 	{ "getaddrinfo", test_evutil_getaddrinfo, TT_FORK, NULL, NULL },
 	{ "getaddrinfo_live", test_evutil_getaddrinfo_live, TT_FORK|TT_OFF_BY_DEFAULT, NULL, NULL },
 	{ "getaddrinfo_AI_ADDRCONFIG", test_evutil_getaddrinfo_AI_ADDRCONFIG, TT_FORK|TT_OFF_BY_DEFAULT, NULL, NULL },
+#ifdef _WIN32
+	{ "loadsyslib", test_evutil_loadsyslib, TT_FORK, NULL, NULL },
+#endif
 	{ "mm_malloc", test_event_malloc, 0, NULL, NULL },
 	{ "mm_calloc", test_event_calloc, 0, NULL, NULL },
 	{ "mm_strdup", test_event_strdup, 0, NULL, NULL },
@@ -1626,3 +1680,4 @@ struct testcase_t util_testcases[] = {
 	{ "evutil_v6addr_is_local", test_evutil_v6addr_is_local, 0, NULL, NULL },
 	END_OF_TESTCASES,
 };
+

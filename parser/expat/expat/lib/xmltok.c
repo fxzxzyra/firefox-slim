@@ -58,6 +58,9 @@
 #include <string.h> /* memcpy */
 #include <stdbool.h>
 
+#ifdef _WIN32
+#  include "winconfig.h"
+#endif
 
 #include "internal.h"
 #include "fallthrough.h"
@@ -806,7 +809,7 @@ little2_isInvalid4(const ENCODING *enc, const char *p) {
 #  undef VTABLE
 #  define VTABLE VTABLE1, little2_toUtf8, little2_toUtf16
 
-#else
+#else /* not XML_MIN_SIZE */
 
 #  undef PREFIX
 #  define PREFIX(ident) little2_##ident
@@ -843,7 +846,7 @@ static const struct normal_encoding little2_encoding_ns
     = {{VTABLE, 2, 0,
 #  if BYTEORDER == 1234
         1
-#else
+#  else
         0
 #  endif
        },
@@ -951,7 +954,7 @@ big2_isInvalid4(const ENCODING *enc, const char *p) {
 #  undef VTABLE
 #  define VTABLE VTABLE1, big2_toUtf8, big2_toUtf16
 
-#else
+#else /* not XML_MIN_SIZE */
 
 #  undef PREFIX
 #  define PREFIX(ident) big2_##ident
@@ -988,7 +991,7 @@ static const struct normal_encoding big2_encoding_ns
     = {{VTABLE, 2, 0,
 #  if BYTEORDER == 4321
         1
-#else
+#  else
         0
 #  endif
        },

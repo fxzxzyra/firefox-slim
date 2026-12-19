@@ -48,8 +48,13 @@
 #include <sys/wait.h>
 #endif
 
+#ifndef _WIN32
 #include <sys/socket.h>
 #include <sys/stat.h>
+#else /* _WIN32 */
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#endif /* _WIN32 */
 
 #ifdef EVENT__HAVE_SYS_UN_H
 #include <sys/un.h>
@@ -70,12 +75,17 @@
 #include <netdb.h>
 #endif
 
+#ifdef _WIN32
+#include <winsock2.h>
+#endif
 
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifndef _WIN32
 #include <syslog.h>
+#endif /* !_WIN32 */
 #include <signal.h>
 #ifdef EVENT__HAVE_UNISTD_H
 #include <unistd.h>
@@ -1582,8 +1592,10 @@ evhttp_connection_cb(struct bufferevent *bufev, short what, void *arg)
 		 * when connecting to a local address.  the cleanup is going
 		 * to reschedule this function call.
 		 */
+#ifndef _WIN32
 		if (errno == ECONNREFUSED)
 			goto cleanup;
+#endif
 		evhttp_error_cb(bufev, what, arg);
 		return;
 	}

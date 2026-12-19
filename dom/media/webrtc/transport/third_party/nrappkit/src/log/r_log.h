@@ -40,7 +40,9 @@
 #ifndef _r_log_h
 #define _r_log_h
 
+#ifndef WIN32
 #include <syslog.h>
+#endif
 #include <stdarg.h>
 #include <r_common.h>
 
@@ -64,3 +66,4 @@ typedef int r_dest_vlog(int facility,int level,const char *format,va_list ap);
 int r_log_set_extra_destination(int default_level, r_dest_vlog *dest_vlog);
 
 #endif
+

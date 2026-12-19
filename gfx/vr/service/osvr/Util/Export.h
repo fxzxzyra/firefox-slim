@@ -73,6 +73,23 @@
 #    define OSVR_UTIL_DEPRECATED __declspec(deprecated)
 #  endif
 
+#elif defined(_WIN32) && defined(__GNUC__)
+/* GCC-compatible on Windows */
+
+#  ifndef OSVR_UTIL_EXPORT
+#    ifdef osvrUtil_EXPORTS
+/* We are building this library */
+#      define OSVR_UTIL_EXPORT __attribute__((dllexport))
+#    else
+/* We are using this library */
+#      define OSVR_UTIL_EXPORT __attribute__((dllimport))
+#    endif
+#  endif
+
+#  ifndef OSVR_UTIL_DEPRECATED
+#    define OSVR_UTIL_DEPRECATED __attribute__((__deprecated__))
+#  endif
+
 #elif defined(OSVR_UTIL_EXPORT_HEADER_SUPPORTS_ATTRIBUTES) || \
     (defined(__APPLE__) && defined(__MACH__))
 /* GCC4.2+ compatible (assuming something *nix-like) and Mac OS X */

@@ -33,6 +33,9 @@
 #define EVENT__HAVE_ARC4RANDOM 1
 
 /* Define to 1 if you have the `arc4random_addrandom' function. */
+#if defined(__DragonFly__) || defined(__NetBSD__)
+#define EVENT__HAVE_ARC4RANDOM_ADDRANDOM 1
+#endif
 
 /* Define to 1 if you have the `arc4random_buf' function. */
 #define EVENT__HAVE_ARC4RANDOM_BUF 1
@@ -115,7 +118,9 @@
 #define EVENT__HAVE_GETPROTOBYNUMBER 1
 
 /* Define to 1 if you have the `getrandom' function. */
+#if !defined(__OpenBSD__)
 #define EVENT__HAVE_GETRANDOM 1
+#endif
 
 /* Define to 1 if you have the `getservbyname' function. */
 #define EVENT__HAVE_GETSERVBYNAME 1
@@ -331,7 +336,9 @@
 #define EVENT__HAVE_SYS_QUEUE_H 1
 
 /* Define to 1 if you have the <sys/random.h> header file. */
+#if !defined(__OpenBSD__)
 #define EVENT__HAVE_SYS_RANDOM_H 1
+#endif
 
 /* Define to 1 if you have the <sys/resource.h> header file. */
 #define EVENT__HAVE_SYS_RESOURCE_H 1

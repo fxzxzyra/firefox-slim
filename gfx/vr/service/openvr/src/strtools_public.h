@@ -15,6 +15,20 @@ bool StringHasSuffix( const std::string &sString, const std::string &sSuffix );
 bool StringHasSuffixCaseSensitive( const std::string &sString, const std::string &sSuffix );
 
 // Mozilla: see mozilla.patch for more details
+#if defined( _WIN32 )
+/** converts a UTF-16 string to a UTF-8 string */
+std::string UTF16to8( const wchar_t * in );
+std::string UTF16to8( const std::wstring & in );
+
+/** converts a UTF-8 string to a UTF-16 string */
+std::wstring UTF8to16(const char * in);
+std::wstring UTF8to16( const std::string & in );
+#define Utf16FromUtf8 UTF8to16
+#endif
+
+#if defined( _WIN32 )
+std::string DefaultACPtoUTF8( const char *pszStr );
+#endif
 
 /** Repairs a should-be-UTF-8 string to a for-sure-is-UTF-8 string, plus return boolean if we subbed in '?' somewhere */
 bool RepairUTF8( const char *begin, const char *end, std::string & sOutputUtf8 );
@@ -35,23 +49,25 @@ std::string StringToUpper( const std::string & sString );
 /** converts a string to lower case */
 std::string StringToLower( const std::string & sString );
 
-// we stricmp (from WIN) but it isn't POSIX - OSX/LINUX have strcasecmp so just
-// inline bridge to it
+// we stricmp (from WIN) but it isn't POSIX - OSX/LINUX have strcasecmp so just inline bridge to it
+#if defined( OSX ) || defined( LINUX )
 #include <strings.h>
 inline int stricmp(const char *pStr1, const char *pStr2) { return strcasecmp(pStr1,pStr2); }
 #ifndef _stricmp
-#  define _stricmp stricmp
+#define _stricmp stricmp
 #endif
 inline int strnicmp( const char *pStr1, const char *pStr2, size_t unBufferLen ) { return strncasecmp( pStr1,pStr2, unBufferLen ); }
 #ifndef _strnicmp
-#  define _strnicmp strnicmp
+#define _strnicmp strnicmp
 #endif
 
 #ifndef _vsnprintf_s
-#  define _vsnprintf_s vsnprintf
+#define _vsnprintf_s vsnprintf
 #endif
 
 #define _TRUNCATE ((size_t)-1)
+
+#endif
 
 #if defined( OSX )
 // behaviors ensure NULL-termination at least as well as _TRUNCATE does, but
@@ -68,6 +84,7 @@ inline int strnicmp( const char *pStr1, const char *pStr2, size_t unBufferLen ) 
 
 #endif
 
+#if defined( LINUX )
 // this implementation does not return whether or not the destination was 
 // truncated, but that is straightforward to fix if anybody actually needs the
 // return code. 
@@ -83,6 +100,12 @@ inline void strncpy_s(char *strDest, size_t numberOfElements, const char *strSou
 	strncpy(strDest, strSource, numberOfElements);
 	strDest[numberOfElements-1] = '\0';
 }
+
+#endif
+
+#if defined( _WIN32 ) && _MSC_VER < 1800
+inline uint64_t strtoull(const char *str, char **endptr, int base) { return _strtoui64( str, endptr, base ); }
+#endif
 
 /* Handles copying a std::string into a buffer as would be provided in an API */
 uint32_t ReturnStdString( const std::string & sValue, char *pchBuffer, uint32_t unBufferLen );

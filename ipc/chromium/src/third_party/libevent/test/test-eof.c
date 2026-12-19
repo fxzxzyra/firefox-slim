@@ -27,7 +27,11 @@
 #include "../util-internal.h"
 #include "event2/event-config.h"
 
+#ifdef _WIN32
+#include <winsock2.h>
+#else
 #include <unistd.h>
+#endif
 #include <sys/types.h>
 #include <sys/stat.h>
 #ifdef EVENT__HAVE_SYS_TIME_H
@@ -81,6 +85,14 @@ main(int argc, char **argv)
 	const char *test = "test string";
 	evutil_socket_t pair[2];
 
+#ifdef _WIN32
+	WORD wVersionRequested;
+	WSADATA wsaData;
+
+	wVersionRequested = MAKEWORD(2, 2);
+
+	(void) WSAStartup(wVersionRequested, &wsaData);
+#endif
 
 	if (evutil_socketpair(AF_UNIX, SOCK_STREAM, 0, pair) == -1)
 		return (1);
@@ -102,3 +114,4 @@ main(int argc, char **argv)
 
 	return (test_okay);
 }
+
