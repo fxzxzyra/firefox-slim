@@ -4,10 +4,6 @@ Services.scriptloader.loadSubScript(
   "chrome://mochitests/content/browser/browser/components/extensions/test/browser/head.js",
   this
 );
-Services.scriptloader.loadSubScript(
-  "chrome://mochitests/content/browser/browser/components/extensions/test/browser/head_browserAction.js",
-  this
-);
 
 add_task(async () => {
   let extension = ExtensionTestUtils.loadExtension({
@@ -66,9 +62,7 @@ add_task(async () => {
 
   await extension.startup();
 
-  async function takeSnapshot(browserWin) {
-    let browser = await openBrowserActionPanel(extension, browserWin, true);
-
+  async function takeSnapshot(browser) {
     // Ensure there's no pending paint requests.
     // The below code is a simplified version of promiseAllPaintsDone in
     // paint_listener.js.
@@ -106,31 +100,50 @@ add_task(async () => {
         .toString();
     });
 
-    const popup = getBrowserActionPopup(extension, browserWin);
-    await closeBrowserAction(extension, browserWin);
-    is(popup.state, "closed", "browserAction popup has been closed");
-
     return snapshot;
   }
 
-  // First, take a snapshot with disabling APZ in the popup window, we assume
-  // scrollbars are rendered properly there.
-  await SpecialPowers.pushPrefEnv({ set: [["apz.popups.enabled", false]] });
-  const newWin = await BrowserTestUtils.openNewBrowserWindow();
-  const reference = await takeSnapshot(newWin);
-  await BrowserTestUtils.closeWindow(newWin);
-
-  // Then take a snapshot with enabling APZ.
-  await SpecialPowers.pushPrefEnv({ set: [["apz.popups.enabled", true]] });
-  const anotherWin = await BrowserTestUtils.openNewBrowserWindow();
-  const test = await takeSnapshot(anotherWin);
-  await BrowserTestUtils.closeWindow(anotherWin);
-
-  is(
-    test,
-    reference,
-    "Contents in popup window opened by extension should be same regardless of the APZ state in the window"
-  );
-
-  await extension.unload();
+  const browserWindow = await BrowserTestUtils.openNewBrowserWindow();
+  try {
+    const browser = await openBrowserActionPanel(
+      extension,
+      browserWindow,
+      true
+    );
+    const reference = await takeSnapshot(browser);
+    const position = await SpecialPowers.spawn(browser, [], () => {
+      const scroller = [
+        content.document.scrollingElement,
+        content.document.body,
+      ].find(element => element.scrollHeight > element.clientHeight);
+      Assert.ok(scroller, "The extension content overflows its viewport");
+      scroller.scrollTo({ top: scroller.scrollHeight, behavior: "instant" });
+      return scroller.scrollTop;
+    });
+    Assert.greater(position, 0, "The sidebar content scrolls");
+    const scrolled = await takeSnapshot(browser);
+    Assert.notEqual(
+      scrolled,
+      reference,
+      "Scrolling repaints the visible rows and scrollbar"
+    );
+    await SpecialPowers.spawn(browser, [], () => {
+      content.document.scrollingElement.scrollTo({
+        top: 0,
+        behavior: "instant",
+      });
+      content.document.body.scrollTo({ top: 0, behavior: "instant" });
+    });
+    const restored = await takeSnapshot(browser);
+    Assert.equal(
+      restored,
+      reference,
+      "Restoring the scroll position repaints the original content"
+    );
+    await closeBrowserAction(extension, browserWindow);
+    Assert.ok(!browser.isConnected, "Closing destroys the document");
+  } finally {
+    await extension.unload();
+    await BrowserTestUtils.closeWindow(browserWindow);
+  }
 });

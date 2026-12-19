@@ -120,6 +120,7 @@ const USED_PREF = "sidebar.new-sidebar.has-used";
  */
 export class SidebarState {
   #controller = null;
+  #transientCommand = "";
   /** @type {SidebarStateProps} */
   #props = {
     ...SidebarState.defaultProperties,
@@ -355,8 +356,8 @@ export class SidebarState {
    */
   getProperties() {
     const props = {
-      command: this.command,
-      panelOpen: this.panelOpen,
+      command: this.#props.command || "",
+      panelOpen: this.panelOpen && !this.#transientCommand,
       panelWidth: this.panelWidth,
       launcherWidth: convertToInt(this.launcherWidth),
       expandedLauncherWidth: convertToInt(this.expandedLauncherWidth),
@@ -929,8 +930,20 @@ export class SidebarState {
     this.#updateTabbrowser(this.launcherVisible);
   }
 
+  get transientCommand() {
+    return this.#transientCommand;
+  }
+
+  set transientCommand(id) {
+    if (id && !this.#controller.sidebars.has(id)) {
+      throw new Error("Setting transient command to an invalid value");
+    }
+    this.#transientCommand = id;
+    this.#controller._box.setAttribute("sidebarcommand", this.command);
+  }
+
   get command() {
-    return this.#props.command || "";
+    return this.#transientCommand || this.#props.command || "";
   }
 
   set command(id) {

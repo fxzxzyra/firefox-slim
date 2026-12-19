@@ -55,6 +55,9 @@ var SidebarController = {
   // Avoid getting the browser element from init() to avoid triggering the
   // <browser> constructor during startup if the sidebar is hidden.
   get browser() {
+    if (this.extensionPopup?.browser) {
+      return this.extensionPopup.browser;
+    }
     if (this._browser) {
       return this._browser;
     }
@@ -207,7 +210,7 @@ var SidebarController = {
   },
 
   get sidebarTools() {
-    return this.sidebarTools ? this.sidebarTools.split(",") : [];
+    return this._sidebarTools ? this._sidebarTools.split(",") : [];
   },
 
   get sidebarExtensions() {
@@ -489,11 +492,17 @@ var SidebarController = {
    * @param {SidebarStateProps} state
    */
   async updateUIState(state = {}) {
+    await this.waitUntilStable(); // Finish currently scheduled tasks.
+    if (
+      this.extensionPopup &&
+      (Object.hasOwn(state, "command") || Object.hasOwn(state, "panelOpen"))
+    ) {
+      this.hide({ dismissPanel: false });
+    }
     const isValidSidebar = !state.command || this.sidebars.has(state.command);
     if (!isValidSidebar) {
       state.command = "";
     }
-    await this.waitUntilStable(); // Finish currently scheduled tasks.
     await this._state.loadCurrentState(state);
     await this.waitUntilStable(); // Finish newly scheduled tasks.
     this.updateToolbarButton();
@@ -519,10 +528,7 @@ var SidebarController = {
   observe(subject, topic, _data) {
     switch (topic) {
       case "intl:app-locales-changed": {
-        if (this.isOpen) {
-          // The <tree> component used in history and bookmarks, but it does not
-          // support live switching the app locale. Reload the entire sidebar to
-          // invalidate any old text.
+        if (this.isOpen && !this.extensionPopup) {
           this.hide({ dismissPanel: false });
           this.showInitially(this.lastOpenedId);
           break;
@@ -1205,7 +1211,7 @@ var SidebarController = {
    */
   refreshTools() {
     let changed = false;
-    const tools = new Set(this.sidebarTools.split(","));
+    const tools = new Set(this.sidebarTools);
     this.toolsAndExtensions.forEach(tool => {
       const expected = !tools.has(tool.name);
       if (tool.disabled != expected) {
@@ -1454,7 +1460,49 @@ var SidebarController = {
     // Extensions without private window access wont be in the sidebars map.
     // Some sidebars can be conditionally visible depending on the window.
     const sidebar = this.sidebars.get(commandID);
-    return !!sidebar && (sidebar.visible ?? true);
+    return !!sidebar && !sidebar.transient && (sidebar.visible ?? true);
+  },
+
+  extensionPopup: null,
+
+  async openExtensionPopup(popup, triggerNode) {
+    if (this.inSingleTabWindow) {
+      throw new Error("Extension popups require a normal browser window");
+    }
+    await this.promiseInitialized;
+    if (popup.destroyed) {
+      return false;
+    }
+    if (this.isOpen) {
+      this.hide({ dismissPanel: false });
+      if (this.isOpen) {
+        throw new Error("The current sidebar panel cannot be closed");
+      }
+    }
+    const browser = this.browser;
+    browser.hidden = true;
+    this.extensionPopup = popup;
+    this.sidebars.set(popup.id, {
+      label: popup.extension.name,
+      transient: true,
+    });
+    this._state.transientCommand = popup.id;
+    this._state.panelOpen = true;
+    this._box.dispatchEvent(
+      new CustomEvent("sidebar-show", { detail: { viewId: popup.id } })
+    );
+    this.panelHeader.setView(popup.id);
+    this.selectMenuItem("");
+    this._box.hidden = this._splitter.hidden = false;
+    this._box.setAttribute("checked", "true");
+    this._box.removeAttribute("context");
+    this._box
+      .querySelector(".sidebar-browser-stack")
+      .appendChild(popup.viewNode);
+    this._panelTriggerNode = triggerNode;
+    this.updateToolbarButton();
+    this._fireShowEvent();
+    return true;
   },
 
   /**
@@ -1468,6 +1516,10 @@ var SidebarController = {
    * @returns {Promise<boolean>}
    */
   async show(commandID, triggerNode) {
+    if (this.extensionPopup?.id === commandID) {
+      await this.extensionPopup.focus();
+      return true;
+    }
     if (this.inSingleTabWindow) {
       return false;
     }
@@ -1531,6 +1583,9 @@ var SidebarController = {
    * @returns {Promise<void>}
    */
   _show(commandID, openType) {
+    if (this.extensionPopup) {
+      this.hide();
+    }
     return new Promise(resolve => {
       const willShowEvent = new CustomEvent("SidebarWillShow");
       this.browser.contentWindow?.dispatchEvent(willShowEvent);
@@ -1630,7 +1685,14 @@ var SidebarController = {
     this.panelHeader.switcher?.panelList?.hide();
     this._recordPanelToggle(this.currentID, false);
     this._state.panelOpen = false;
-    if (dismissPanel) {
+    const popup = this.extensionPopup;
+    if (popup) {
+      this._state.transientCommand = "";
+      this.extensionPopup = null;
+      this.sidebars.delete(popup.id);
+      this._browser.hidden = false;
+      popup.destroy();
+    } else if (dismissPanel) {
       // The user is explicitly closing this panel so we don't want it to
       // automatically re-open next time the sidebar is shown
       this._state.command = "";
@@ -1645,8 +1707,10 @@ var SidebarController = {
     // create a new content viewer because the old one doesn't get destroyed
     // until about:blank has loaded (which does not happen as long as the
     // element is hidden).
-    this.browser.setAttribute("src", "about:blank");
-    this.browser.docShell?.createAboutBlankDocumentViewer(null, null);
+    if (!popup) {
+      this.browser.setAttribute("src", "about:blank");
+      this.browser.docShell?.createAboutBlankDocumentViewer(null, null);
+    }
 
     this._box.removeAttribute("checked");
     this._box.removeAttribute("context");
@@ -1665,7 +1729,7 @@ var SidebarController = {
         isFocusRestored = this.sidebarMain.focusButtonGroup();
       }
     }
-    if (!isFocusRestored) {
+    if (!isFocusRestored && !window.closed && !this.uninitializing) {
       gBrowser.selectedBrowser.focus();
     }
     if (triggerNode) {
@@ -2272,7 +2336,7 @@ XPCOMUtils.defineLazyPreferenceGetter(
 );
 XPCOMUtils.defineLazyPreferenceGetter(
   SidebarController,
-  "sidebarTools",
+  "_sidebarTools",
   "sidebar.main.tools",
   "",
   () => {

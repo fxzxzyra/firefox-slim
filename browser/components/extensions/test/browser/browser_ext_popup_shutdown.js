@@ -30,8 +30,8 @@ let getExtension = () => {
   });
 };
 
-add_task(async function testStandaloneBrowserAction() {
-  info("Test stand-alone browserAction popup");
+add_task(async function testNavbarBrowserAction() {
+  info("Test navbar browserAction popup in the sidebar");
 
   let extension = getExtension();
   await extension.startup();
@@ -39,11 +39,16 @@ add_task(async function testStandaloneBrowserAction() {
 
   clickBrowserAction(extension);
   let browser = await awaitExtensionPanel(extension);
-  let panel = getPanelForNode(browser);
+  const view = window.SidebarController.extensionPopup.viewNode;
 
   await extension.unload();
 
-  is(panel.parentNode, null, "Panel should be removed from the document");
+  Assert.ok(!view.isConnected, "The sidebar popup surface is removed");
+  Assert.ok(!browser.isConnected, "The extension document is destroyed");
+  Assert.ok(
+    !window.SidebarController.extensionPopup,
+    "The sidebar releases the unloaded extension"
+  );
 });
 
 add_task(async function testMenuPanelBrowserAction() {
@@ -56,11 +61,16 @@ add_task(async function testMenuPanelBrowserAction() {
 
   clickBrowserAction(extension);
   let browser = await awaitExtensionPanel(extension);
-  let panel = getPanelForNode(browser);
+  const view = window.SidebarController.extensionPopup.viewNode;
 
   await extension.unload();
 
-  is(panel.state, "closed", "Panel should be closed");
+  Assert.ok(!view.isConnected, "The sidebar popup surface is removed");
+  Assert.ok(!browser.isConnected, "The extension document is destroyed");
+  Assert.ok(
+    !window.SidebarController.extensionPopup,
+    "The sidebar releases the unloaded extension"
+  );
 });
 
 add_task(async function testPageAction() {
@@ -70,9 +80,14 @@ add_task(async function testPageAction() {
 
   clickPageAction(extension);
   let browser = await awaitExtensionPanel(extension);
-  let panel = getPanelForNode(browser);
+  const view = window.SidebarController.extensionPopup.viewNode;
 
   await extension.unload();
 
-  is(panel.parentNode, null, "Panel should be removed from the document");
+  Assert.ok(!view.isConnected, "The sidebar popup surface is removed");
+  Assert.ok(!browser.isConnected, "The extension document is destroyed");
+  Assert.ok(
+    !window.SidebarController.extensionPopup,
+    "The sidebar releases the unloaded extension"
+  );
 });

@@ -415,13 +415,8 @@ function getBrowserActionWidget(extension) {
 }
 
 function getBrowserActionPopup(extension, win = window) {
-  let group = getBrowserActionWidget(extension);
-
-  if (group.areaType == CustomizableUI.TYPE_TOOLBAR) {
-    return win.document.getElementById("customizationui-widget-panel");
-  }
-
-  return win.gUnifiedExtensions.panel;
+  const popup = win.SidebarController.extensionPopup;
+  return popup?.extension.id === extension.id ? popup.viewNode : null;
 }
 
 var showBrowserAction = function (extension, win = window) {

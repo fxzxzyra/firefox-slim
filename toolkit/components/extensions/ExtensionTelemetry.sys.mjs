@@ -9,7 +9,6 @@ const { DefaultWeakMap } = ExtensionUtils;
 const GLEAN_METRICS_TYPES = {
   backgroundPageLoad: "timing_distribution",
   browserActionPopupOpen: "timing_distribution",
-  browserActionPreloadResult: "labeled_counter",
   contentScriptInjection: "timing_distribution",
   eventPageRunningTime: "custom_distribution",
   eventPageIdleResult: "labeled_counter",
@@ -268,7 +267,6 @@ const metricsCache = new Map();
  * when the related property is being accessed on this object for the first time, e.g.:
  *
  *      ExtensionTelemetry.extensionStartup.stopwatchStart(extension);
- *      ExtensionTelemetry.browserActionPreloadResult.histogramAdd({category: "Shown", extension});
  */
 /** @type {Record<string, ExtensionTelemetryMetric>} */
 // @ts-ignore no easy way in TS to say Proxy is a different type from target.

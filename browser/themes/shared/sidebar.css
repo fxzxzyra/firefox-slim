@@ -731,3 +731,11 @@
     display: none;
   }
 }
+
+.sidebar-browser-stack,
+.webextension-popup-view,
+.webextension-popup-stack {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}

@@ -23,6 +23,8 @@ support-files = [
 
 ["browser_ext_action_popup_allowed_urls.js"]
 
+["browser_ext_browserAction_activation.js"]
+
 ["browser_ext_browserAction_activeTab.js"]
 
 ["browser_ext_browserAction_area.js"]
@@ -57,16 +59,9 @@ support-files = ["head_unified_extensions.js"]
 
 ["browser_ext_browserAction_popup_port.js"]
 
-["browser_ext_browserAction_popup_preload.js"]
-
-["browser_ext_browserAction_popup_preload_smoketest.js"]
+["browser_ext_browserAction_popup_loading.js"]
 
 ["browser_ext_browserAction_popup_resize.js"]
-
-["browser_ext_browserAction_popup_resize_bottom.js"]
-skip-if = [
-  "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 2057843 (perma-fails on linux 22.04 wayland jobs)
-]
 
 ["browser_ext_browserAction_simple.js"]
 
@@ -91,7 +86,7 @@ https_first_disabled = true
 
 ["browser_ext_pageAction_popup.js"]
 
-["browser_ext_pageAction_popup_anchor.js"]
+["browser_ext_pageAction_popup_lifecycle.js"]
 
 ["browser_ext_pageAction_popup_resize.js"]
 
@@ -112,11 +107,11 @@ support-files = [
   "file_popup_api_injection_b.html",
 ]
 
+["browser_ext_popup_sidebar.js"]
+
 ["browser_ext_popup_background.js"]
 
 ["browser_ext_popup_bug1906132.js"]
-
-["browser_ext_popup_corners.js"]
 
 ["browser_ext_popup_focus.js"]
 

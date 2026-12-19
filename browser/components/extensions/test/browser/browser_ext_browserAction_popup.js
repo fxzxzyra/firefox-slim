@@ -355,8 +355,11 @@ async function testInArea(area) {
   // Unload the extension and verify that the browserAction widget is gone.
   await extension.unload();
 
-  let view = document.getElementById(widget.viewId);
-  is(view, null, "browserAction view removed from document");
+  is(document.getElementById(widget.id), null, "The action widget is removed");
+  ok(
+    !SidebarController.extensionPopup,
+    "The extension leaves no sidebar popup"
+  );
 }
 
 add_task(async function testBrowserActionInToolbar() {

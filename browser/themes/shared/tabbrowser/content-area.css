@@ -374,10 +374,7 @@
   flex: 1;
 }
 
-/* Used to position .dialogStack on top of the <browser> showing the dialog, for
-   browsers in #tabbrowser-tabpanels (so it doesn't overlap the DevTools toolbox) as
-   well as for browsers elements that belong to the extension popup panelss and the
-   AI chat sidebar. */
+/* Position dialogs over their tab or extension sidebar browser. */
 :is(#tabbrowser-tabpanels, .sidebar-browser-stack, .webextension-popup-stack) browser[tabDialogShowing] {
   -moz-user-focus: none !important;
   anchor-name: --browser-with-dialog;

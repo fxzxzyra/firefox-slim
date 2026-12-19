@@ -100,10 +100,6 @@ add_task(async function process_switch_in_sidebars_popups() {
     },
   });
 
-  // Make sure the mouse isn't hovering over the browserAction widget, to
-  // ensure that we don't unexpectedly observe preloaded popups.
-  EventUtils.synthesizeMouseAtCenter(gURLBar, { type: "mouseover" }, window);
-
   // Through this test task, we actively monitor window globals and processes
   // associated with extension <browser>s. The observations (available in
   // gSeenWindowGlobals) may contain entries from unrelated extensions, which
@@ -194,69 +190,17 @@ add_task(async function process_switch_in_sidebars_popups() {
     viewType: "popup",
     initialBCGId: extBcgId,
   };
-  let expectedInitialClassName =
-    "webextension-popup-browser webextension-preload-browser";
-  const seenForPopup = filterSeenWindowGlobals(gSeenWindowGlobals, extBcgId);
-  if (
-    seenForPopup[1].url === "about:blank" &&
-    seenForPopup[2].url.endsWith("/page.html?popup")
-  ) {
-    // The preloaded browser and the real browser are loaded in parallel. The
-    // very first browser is always about:blank of the preloaded browser, from
-    // the BasePopup constructor:
-    // https://searchfox.org/firefox-main/rev/08a5a0de94770126c13dceb661fee2edbdff0329/browser/components/extensions/ExtensionPopups.sys.mjs#78
-    //
-    // The moz-extension popup page is expected to be loaded in that browser,
-    // but it is also possible for the load to happen in the second browser, if
-    // the initialization of the first browser did not complete before the
-    // second one is created at:
-    // https://searchfox.org/firefox-main/rev/08a5a0de94770126c13dceb661fee2edbdff0329/browser/components/extensions/ExtensionPopups.sys.mjs#647
-    //
-    // In that case, the observation is as follows:
-    // - expectation: [about:blank, page.html, about:blank, ...]
-    // - alternative: [about:blank, about:blank, page.html, ...]
-    //   with page.html in the second browser instead of the preloaded one.
-    // Swap the order in the alternative observation to match the expected
-    // order for the isDeeply check below.
-    const seenPreloadedAboutBlank = seenForPopup[1];
-    const seenExtensionPopupPage = seenForPopup[2];
-    seenForPopup[1] = seenExtensionPopupPage;
-    seenForPopup[2] = seenPreloadedAboutBlank;
-    if (seenExtensionPopupPage.className === commonDescriptionPopup.className) {
-      expectedInitialClassName = commonDescriptionPopup.className;
-      info("Changed expectation: popup loads in non-preloaded browser");
-    } else {
-      info("Changed expectation: popup loads after non-preloaded browser");
-    }
-  }
   SimpleTest.isDeeply(
-    seenForPopup,
+    filterSeenWindowGlobals(gSeenWindowGlobals, extBcgId),
     [
       {
         url: "about:blank",
         osPid: extPid,
         currentRemoteType: "extension",
         ...commonDescriptionPopup,
-        // Although the very first browser is considered to be preloaded, the
-        // "webextension-preload-browser" class name is only added after full
-        // load, so when we see the initial about:blank, the class name is
-        // still at the default instead of `expectedInitialClassName`.
       },
       {
         url: `moz-extension://${extension.uuid}/page.html?popup`,
-        osPid: extPid,
-        currentRemoteType: "extension",
-        ...commonDescriptionPopup,
-        // The very first popup browser is considered to be preloaded.
-        className: expectedInitialClassName,
-      },
-      {
-        // When the extension popup is shown (attached), we start loading the
-        // actual content in the preloaded popup (above), then insert a new
-        // <browser> and swap their docshells:
-        // https://searchfox.org/firefox-main/rev/bfd4da6a49ff07f278d197ff67f3c3be36876c1c/browser/components/extensions/ExtensionPopups.sys.mjs#645-649.
-        // This temporary <browser> includes an about:blank load.
-        url: "about:blank",
         osPid: extPid,
         currentRemoteType: "extension",
         ...commonDescriptionPopup,
@@ -286,7 +230,7 @@ add_task(async function process_switch_in_sidebars_popups() {
         ...commonDescriptionPopup,
       },
     ],
-    "Seen expected window globals for popup"
+    "A single popup browser switches processes without speculative or swapped browsers"
   );
   gSeenWindowGlobals.length = 0;
 });

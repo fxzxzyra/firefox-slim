@@ -476,7 +476,6 @@ export class ExtensionChild extends EventEmitter {
     );
 
     // Only used in addon processes.
-    this.blockedParsingDocuments = new WeakSet();
     this.views = new Set();
 
     // Only used for devtools views.
@@ -629,18 +628,6 @@ export class ExtensionChild extends EventEmitter {
       return value != null;
     }
     return this.permissions.has(perm);
-  }
-
-  trackBlockedParsingDocument(doc) {
-    this.blockedParsingDocuments.add(doc);
-  }
-
-  untrackBlockedParsingDocument(doc) {
-    this.blockedParsingDocuments.delete(doc);
-  }
-
-  hasContextBlockedParsingDocument(extContext) {
-    return this.blockedParsingDocuments.has(extContext.contentWindow?.document);
   }
 }
 

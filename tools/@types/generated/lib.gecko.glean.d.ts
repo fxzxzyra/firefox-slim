@@ -5370,8 +5370,6 @@ interface GleanImpl {
   }
 
   extensionsCounters: {
-    browserActionPreloadResult: Record<"clearAfterHover"|"clearAfterMousedown"|"popupShown", GleanCounter>;
-    browserActionPreloadResultByAddonid: GleanDualLabeledCounter;
     eventPageIdleResult: Record<"downloads_saveAs"|"launchWebAuthFlow"|"permissions_request"|"reset_event"|"reset_listeners"|"reset_nativeapp"|"reset_other"|"reset_parentapicall"|"reset_streamfilter"|"suspend", GleanCounter>;
     eventPageIdleResultByAddonid: GleanDualLabeledCounter;
   }

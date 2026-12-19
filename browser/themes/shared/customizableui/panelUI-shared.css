@@ -1764,21 +1764,6 @@ radiogroup:focus-visible > .subviewradio[focused="true"] {
   fill: white;
 }
 
-/* Web-extension pop-ups */
-
-.cui-widget-panelview[id^="PanelUI-webext-"] {
-  border-radius: var(--panel-border-radius);
-}
-
-.webextension-popup-browser,
-.webextension-popup-stack {
-  border-radius: inherit;
-}
-
-.webextension-popup-stack {
-  position: relative;
-}
-
 /* Reset/Restart Private Browsing Panel, and the fire button panel */
 
 #reset-pbm-panel,

@@ -12,7 +12,7 @@ add_setup(async () => {
   });
 });
 
-// Test that the button can be shown via browserAction.openPopup() API.
+// Programmatic popup opening is independent of the Extensions button visibility.
 add_task(async function test_show_via_browserAction_openPopup() {
   await SpecialPowers.pushPrefEnv({
     set: [["extensions.openPopupWithoutUserGesture.enabled", true]],
@@ -37,24 +37,28 @@ add_task(async function test_show_via_browserAction_openPopup() {
   // Sanity check: button hidden before we do something that should show it.
   assertExtensionsButtonHidden(win);
 
-  info("Testing that browserAction.openPopup() opens panel + shows button");
+  info(
+    "Testing that browserAction.openPopup() opens the sidebar without revealing the Extensions button"
+  );
   const popupShownPromise = awaitExtensionPanel(extension, win);
   extension.sendMessage("open_action_popup_panel");
   const popupBrowser = await popupShownPromise;
-  assertExtensionsButtonVisible(win);
-  assertExtensionsButtonTelemetry({ extension_browser_action_popup: 1 });
+  assertExtensionsButtonHidden(win);
+  assertExtensionsButtonTelemetry({});
 
-  info("Testing that the button hides when the popup panel is closed");
-  let hiddenPromise = promisePopupHidden(getPanelForNode(popupBrowser));
+  info("Testing that closing the popup leaves the Extensions button hidden");
   await closeBrowserAction(extension, win);
-  await hiddenPromise;
+  Assert.ok(
+    !popupBrowser.isConnected,
+    "Closing the sidebar popup destroys its browser"
+  );
   assertExtensionsButtonHidden(win);
 
   await extension.unload();
   await BrowserTestUtils.closeWindow(win);
 
   // Same counter as before, nothing else whilst closing the action popup.
-  assertExtensionsButtonTelemetry({ extension_browser_action_popup: 1 });
+  assertExtensionsButtonTelemetry({});
 
   await SpecialPowers.popPrefEnv();
 });
@@ -160,22 +164,26 @@ add_task(async function test_show_via_commands_execute_browser_action() {
   // Sanity check: button hidden before we do something that should show it.
   assertExtensionsButtonHidden(win);
 
-  info("Testing that _execute_browser_action opens panel + shows button");
+  info(
+    "Testing that _execute_browser_action opens the sidebar without revealing the Extensions button"
+  );
   const popupShownPromise = awaitExtensionPanel(extension, win);
   EventUtils.synthesizeKey("VK_COMMA", { ctrlKey: true, shiftKey: true }, win);
   const popupBrowser = await popupShownPromise;
-  assertExtensionsButtonVisible(win);
-  assertExtensionsButtonTelemetry({ extension_browser_action_popup: 1 });
+  assertExtensionsButtonHidden(win);
+  assertExtensionsButtonTelemetry({});
 
-  info("Testing that the button hides when the popup panel is closed");
-  let hiddenPromise = promisePopupHidden(getPanelForNode(popupBrowser));
+  info("Testing that closing the popup leaves the Extensions button hidden");
   await closeBrowserAction(extension, win);
-  await hiddenPromise;
+  Assert.ok(
+    !popupBrowser.isConnected,
+    "Closing the sidebar popup destroys its browser"
+  );
   assertExtensionsButtonHidden(win);
 
   await extension.unload();
   await BrowserTestUtils.closeWindow(win);
 
   // Same counter as before, nothing else whilst closing the action popup.
-  assertExtensionsButtonTelemetry({ extension_browser_action_popup: 1 });
+  assertExtensionsButtonTelemetry({});
 });

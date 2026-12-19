@@ -2623,14 +2623,13 @@ var CustomizableUIInternal = {
             " does not return a valid node"
         );
       }
-      // A custom widget can define a viewId for the panel and a viewButton
-      // property for the panel anchor.  With that, it will be treated as a view
-      // type where necessary to hook up the view panel.
-      if (aWidget.viewId) {
-        button = node.viewButton;
+      // Custom command widgets use the same lifecycle and event routing as
+      // button/view widgets. A view button may supply their primary control.
+      if (aWidget.viewId || aWidget.onCommand) {
+        button = node.viewButton ?? node;
       }
     }
-    // Button and view widget types, plus custom widgets that have a viewId and thus a button.
+    // Button and view widgets, plus custom widgets with command or view handlers.
     if (button || aWidget.type != "custom") {
       if (
         aWidget.onBeforeCreated &&

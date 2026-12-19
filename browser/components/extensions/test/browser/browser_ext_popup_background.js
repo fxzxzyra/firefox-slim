@@ -1,44 +1,30 @@
-/* eslint-disable mozilla/no-arbitrary-setTimeout */
 "use strict";
 
-async function testPanel(browser, standAlone, background_check) {
-  let panel = getPanelForNode(browser);
-
-  let checkBackground = (background = null) => {
-    if (!standAlone) {
-      return;
-    }
-
-    is(
-      getComputedStyle(panel.panelContent).backgroundColor,
-      background,
-      "Content should have correct background"
+async function checkPopupBackground(browser, backgroundCheck) {
+  const view = window.SidebarController.extensionPopup.viewNode;
+  const getBackground = () =>
+    SpecialPowers.spawn(
+      browser,
+      [],
+      () => content.windowUtils.canvasBackgroundColor
     );
-  };
+  const waitForBackground = expected =>
+    TestUtils.waitForCondition(
+      () => getComputedStyle(view).backgroundColor === expected,
+      "The sidebar popup applies its document background"
+    );
+  const initial = await getBackground();
+  await waitForBackground(initial);
+  backgroundCheck(initial);
 
-  function getBackground(browser) {
-    return SpecialPowers.spawn(browser, [], async function () {
-      return content.windowUtils.canvasBackgroundColor;
-    });
-  }
-
-  let setBackground = color => {
-    content.document.body.style.backgroundColor = color;
-  };
-
-  await new Promise(resolve => setTimeout(resolve, 100));
-
-  info("Test that initial background color is applied");
-  let initialBackground = await getBackground(browser);
-  checkBackground(initialBackground);
-  background_check(initialBackground);
-
-  info("Test that dynamically-changed background color is applied");
-  await alterContent(browser, setBackground, "black");
-  checkBackground(await getBackground(browser));
-
-  info("Test that non-opaque background color results in default styling");
-  await alterContent(browser, setBackground, "rgba(1, 2, 3, .9)");
+  await SpecialPowers.spawn(browser, [], () => {
+    content.document.body.style.backgroundColor = "black";
+  });
+  await waitForBackground("rgb(0, 0, 0)");
+  await SpecialPowers.spawn(browser, [], () => {
+    content.document.body.style.backgroundColor = "rgba(1, 2, 3, .9)";
+  });
+  await waitForBackground("rgb(255, 255, 255)");
 }
 
 add_task(async function testPopupBackground() {
@@ -124,11 +110,11 @@ add_task(async function testPopupBackground() {
     await extension.startup();
 
     {
-      info("Test stand-alone browserAction popup");
+      info("Test navbar browserAction sidebar popup");
 
       clickBrowserAction(extension);
       let browser = await awaitExtensionPanel(extension);
-      await testPanel(browser, true, background_check);
+      await checkPopupBackground(browser, background_check);
       await closeBrowserAction(extension);
     }
 
@@ -140,7 +126,7 @@ add_task(async function testPopupBackground() {
 
       clickBrowserAction(extension);
       let browser = await awaitExtensionPanel(extension);
-      await testPanel(browser, false, background_check);
+      await checkPopupBackground(browser, background_check);
       await closeBrowserAction(extension);
     }
 
@@ -149,7 +135,7 @@ add_task(async function testPopupBackground() {
 
       clickPageAction(extension);
       let browser = await awaitExtensionPanel(extension);
-      await testPanel(browser, true, background_check);
+      await checkPopupBackground(browser, background_check);
       await closePageAction(extension);
     }
 

@@ -258,7 +258,7 @@ add_task(async function () {
   await BrowserTestUtils.closeWindow(win2);
 });
 
-add_task(async function test_getViews_excludes_blocked_parsing_documents() {
+add_task(async function test_getViews_tracks_popup_activation() {
   const extension = ExtensionTestUtils.loadExtension({
     manifest: {
       browser_action: {
@@ -301,80 +301,25 @@ add_task(async function test_getViews_excludes_blocked_parsing_documents() {
     "Expect only the background page to be initially listed in getViews"
   );
 
-  const {
-    Management: {
-      global: { browserActionFor },
-    },
-  } = ChromeUtils.importESModule("resource://gre/modules/Extension.sys.mjs");
-
-  let ext = WebExtensionPolicy.getByID(extension.id)?.extension;
-  let browserAction = browserActionFor(ext);
-
-  // Ensure the mouse is not initially hovering the browserAction widget.
+  const widget = getBrowserActionWidget(extension).forWindow(window);
   EventUtils.synthesizeMouseAtCenter(
-    window.gURLBar,
+    widget.node,
     { type: "mouseover" },
     window
   );
-
-  let widget = await TestUtils.waitForCondition(
-    () => getBrowserActionWidget(extension).forWindow(window),
-    "Wait for browserAction widget"
-  );
-
-  await TestUtils.waitForCondition(
-    () => !browserAction.pendingPopup,
-    "Wait for no pending preloaded popup"
-  );
-
-  await TestUtils.waitForCondition(async () => {
-    // Trigger preload browserAction popup (by directly dispatching a MouseEvent
-    // to prevent intermittent failures that where often triggered in macos
-    // PGO builds when this was using EventUtils.synthesizeMouseAtCenter).
-    let mouseOverEvent = new MouseEvent("mouseover");
-    widget.node
-      .querySelector(".unified-extensions-item-action-button")
-      .dispatchEvent(mouseOverEvent);
-
-    await TestUtils.waitForCondition(
-      () => browserAction.pendingPopup?.browser,
-      "Wait for pending preloaded popup browser"
-    );
-
-    return SpecialPowers.spawn(
-      browserAction.pendingPopup.browser,
-      [],
-      async () => {
-        const policy = this.content.WebExtensionPolicy.getByHostname(
-          this.content.location.hostname
-        );
-        return policy?.weakExtension
-          ?.get()
-          ?.blockedParsingDocuments.has(this.content.document);
-      }
-    ).catch(err => {
-      // Tolerate errors triggered by SpecialPowers.spawn
-      // being aborted before we got a result back.
-      if (err.name === "AbortError") {
-        return false;
-      }
-      throw err;
-    });
-  }, "Wait for preload browserAction document to be blocked on parsing");
-
-  extension.sendMessage("getViews");
-  Assert.deepEqual(
-    await extension.awaitMessage("getViews:done"),
-    [bgpageURL],
-    "Expect preloaded browserAction popup to not be listed in getViews"
-  );
-
-  // Test browserAction popup is listed in getViews once document parser is unblocked.
   EventUtils.synthesizeMouseAtCenter(
     widget.node,
     { type: "mousedown", button: 0 },
     window
   );
+
+  extension.sendMessage("getViews");
+  Assert.deepEqual(
+    await extension.awaitMessage("getViews:done"),
+    [bgpageURL],
+    "Pressing the action does not create a popup API view"
+  );
+
   EventUtils.synthesizeMouseAtCenter(
     widget.node,
     { type: "mouseup", button: 0 },

@@ -8,7 +8,7 @@ ChromeUtils.defineESModuleGetters(this, {
   BrowserUsageTelemetry: "resource:///modules/BrowserUsageTelemetry.sys.mjs",
   ExtensionTelemetry: "resource://gre/modules/ExtensionTelemetry.sys.mjs",
   PageActions: "resource:///modules/PageActions.sys.mjs",
-  PanelPopup: "resource:///modules/ExtensionPopups.sys.mjs",
+  SidebarPopup: "resource:///modules/ExtensionPopups.sys.mjs",
   isGloballyBlockingOpenPopup: "resource:///modules/ExtensionPopups.sys.mjs",
 });
 
@@ -47,11 +47,7 @@ class PageAction extends PageActionBase {
   }
 
   isPanelShownBlockingOpenPopup(window) {
-    const panel = this.buttonDelegate.popupNode?.panel;
-    if (isGloballyBlockingOpenPopup(window)) {
-      return true;
-    }
-    return panel && panel.documentGlobal === window && panel.state !== "closed";
+    return isGloballyBlockingOpenPopup(window);
   }
 }
 
@@ -131,7 +127,7 @@ this.pageAction = class extends ExtensionAPIPersistent {
             this.handleClick(event.target.documentGlobal, {
               button: event.button || 0,
               modifiers: clickModifiersFromEvent(event),
-            });
+            }).catch(Cu.reportError);
           },
           onBeforePlacedInWindow: browserWindow => {
             if (
@@ -238,7 +234,9 @@ this.pageAction = class extends ExtensionAPIPersistent {
    * @param {Window} window
    */
   triggerAction(window) {
-    this.handleClick(window, { button: 0, modifiers: [] });
+    return this.handleClick(window, { button: 0, modifiers: [] }).catch(
+      Cu.reportError
+    );
   }
 
   handleEvent(event) {
@@ -287,7 +285,7 @@ this.pageAction = class extends ExtensionAPIPersistent {
 
   // Handles a click event on the page action button for the given
   // window.
-  // If the page action has a |popup| property, a panel is opened to
+  // If the page action has a |popup| property, the sidebar is opened to
   // that URL. Otherwise, a "click" event is emitted, and dispatched to
   // the any click listeners in the add-on.
   async handleClick(window, clickInfo) {
@@ -302,91 +300,50 @@ this.pageAction = class extends ExtensionAPIPersistent {
     // If it has no popup URL defined, we dispatch a click event, but do not
     // open a popup.
     if (popupURL) {
-      if (this.popupNode && this.popupNode.panel.state !== "closed") {
-        // The panel is being toggled closed.
+      const current = SidebarPopup.for(extension, window);
+      if (
+        current?.action === this.action &&
+        current.tab === tab &&
+        current.popupURL === popupURL
+      ) {
+        current.close();
         ExtensionTelemetry.pageActionPopupOpen.stopwatchCancel(extension, this);
-        window.BrowserPageActions.togglePanelForAction(
-          this.browserPageAction,
-          this.popupNode.panel
-        );
         return;
       }
-
-      // Hold the popup in a local: another activation while we await below
-      // would replace this.popupNode, and we must clean up the one we created.
-      let popup = (this.popupNode = new PanelPopup(
+      const popup = new SidebarPopup(
         extension,
-        window.document,
+        window,
         popupURL,
-        this.browserStyle
-      ));
-      // Remove popupNode when it is closed.
-      popup.panel.addEventListener(
-        "popuphiding",
-        () => {
-          this.popupNode = undefined;
-        },
-        { once: true }
+        this.browserStyle,
+        this.action
       );
-      await popup.contentReady;
-      if (popup.destroyed) {
-        // The extension shut down while its popup was loading, which destroyed
-        // the popup and removed the page action we would anchor it to.
-        if (this.popupNode === popup) {
-          this.popupNode = undefined;
-        }
-        ExtensionTelemetry.pageActionPopupOpen.stopwatchCancel(extension, this);
-        return;
-      }
       try {
-        window.BrowserPageActions.togglePanelForAction(
-          this.browserPageAction,
-          popup.panel
-        );
-      } catch (e) {
-        // The popup's browser would otherwise keep a refresh driver ticking,
-        // and vsync enabled, for the lifetime of the window.
-        popup.destroy();
-        if (this.popupNode === popup) {
-          this.popupNode = undefined;
+        if (
+          await popup.open(
+            window.BrowserPageActions.urlbarButtonNodeForActionID(
+              this.browserPageAction.id
+            )
+          )
+        ) {
+          ExtensionTelemetry.pageActionPopupOpen.stopwatchFinish(
+            extension,
+            this
+          );
+        } else {
+          ExtensionTelemetry.pageActionPopupOpen.stopwatchCancel(
+            extension,
+            this
+          );
         }
+      } catch (error) {
+        popup.destroy();
         ExtensionTelemetry.pageActionPopupOpen.stopwatchCancel(extension, this);
-        throw e;
+        throw error;
       }
-      ExtensionTelemetry.pageActionPopupOpen.stopwatchFinish(extension, this);
     } else {
       ExtensionTelemetry.pageActionPopupOpen.stopwatchCancel(extension, this);
     }
   }
-
-  PERSISTENT_EVENTS = {
-    onClicked({ context, fire }) {
-      const { extension } = this;
-      const { tabManager } = extension;
-
-      let listener = async (_event, tab, clickInfo) => {
-        if (fire.wakeup) {
-          await fire.wakeup();
-        }
-        // TODO: we should double-check if the tab is already being closed by the time
-        // the background script got started and we converted the primed listener.
-        context?.withPendingBrowser(tab.linkedBrowser, () =>
-          fire.sync(tabManager.convert(tab), clickInfo)
-        );
-      };
-
-      this.on("click", listener);
-      return {
-        unregister: () => {
-          this.off("click", listener);
-        },
-        convert(newFire, extContext) {
-          fire = newFire;
-          context = extContext;
-        },
-      };
-    },
-  };
 
   getAPI(context) {
     const { action } = this;
@@ -406,7 +363,7 @@ this.pageAction = class extends ExtensionAPIPersistent {
         openPopup: () => {
           let window = windowTracker.topWindow;
           action.throwIfOpenPopupIsBlockedByAnyAction(window);
-          this.triggerAction(window);
+          return this.handleClick(window, { button: 0, modifiers: [] });
         },
       },
     };

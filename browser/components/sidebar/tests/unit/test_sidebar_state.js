@@ -137,3 +137,29 @@ add_task(async function test_load_hidden_panel_state() {
     "The command matches."
   );
 });
+
+add_task(
+  function test_transient_panel_keeps_persisted_native_selection_closed() {
+    const state = new SidebarState(mockController);
+    state.command = "test-extension-sidebar-action";
+    mockController.sidebars.add("temporary-extension-popup");
+    try {
+      state.transientCommand = "temporary-extension-popup";
+      state.panelOpen = true;
+      Assert.equal(state.command, "temporary-extension-popup");
+      Assert.equal(mockElement.sidebarcommand, "temporary-extension-popup");
+      const persisted = state.getProperties();
+      Assert.equal(persisted.command, "test-extension-sidebar-action");
+      Assert.ok(
+        !persisted.panelOpen,
+        "A transient document is not adopted or restored"
+      );
+      state.transientCommand = "";
+      state.panelOpen = false;
+      Assert.equal(state.command, "test-extension-sidebar-action");
+      Assert.equal(mockElement.sidebarcommand, "test-extension-sidebar-action");
+    } finally {
+      mockController.sidebars.delete("temporary-extension-popup");
+    }
+  }
+);

@@ -16,7 +16,6 @@ const RESIZE_TIMEOUT = 100;
 const BrowserListener = {
   init({
     allowScriptsToClose,
-    blockParser,
     fixedWidth,
     maxHeight,
     maxWidth,
@@ -30,20 +29,12 @@ const BrowserListener = {
     this.maxWidth = maxWidth;
     this.maxHeight = maxHeight;
 
-    this.blockParser = blockParser;
     this.needsResize = fixedWidth || maxHeight || maxWidth;
 
     this.oldBackground = null;
 
     if (allowScriptsToClose) {
       content.windowUtils.allowScriptsToClose();
-    }
-
-    if (this.blockParser) {
-      this.blockingPromise = new Promise(resolve => {
-        this.unblockParser = resolve;
-      });
-      addEventListener("DOMDocElementInserted", this, true);
     }
 
     addEventListener("load", this, true);
@@ -53,10 +44,6 @@ const BrowserListener = {
   },
 
   destroy() {
-    if (this.blockParser) {
-      removeEventListener("DOMDocElementInserted", this, true);
-    }
-
     removeEventListener("load", this, true);
     removeEventListener("DOMWindowCreated", this, true);
     removeEventListener("DOMContentLoaded", this, true);
@@ -66,11 +53,6 @@ const BrowserListener = {
   receiveMessage({ name, data }) {
     if (name === "Extension:InitBrowser") {
       this.init(data);
-    } else if (name === "Extension:UnblockParser") {
-      if (this.unblockParser) {
-        this.unblockParser();
-        this.blockingPromise = null;
-      }
     } else if (name === "Extension:GrabFocus") {
       content.window.requestAnimationFrame(() => {
         Services.focus.focusedWindow = content.window;
@@ -91,17 +73,6 @@ const BrowserListener = {
 
   handleEvent(event) {
     switch (event.type) {
-      case "DOMDocElementInserted":
-        if (this.blockingPromise) {
-          const doc = event.target;
-          const policy = doc?.nodePrincipal?.addonPolicy;
-          event.target.blockParsing(this.blockingPromise).then(() => {
-            policy?.weakExtension?.get()?.untrackBlockedParsingDocument(doc);
-          });
-          policy?.weakExtension?.get()?.trackBlockedParsingDocument(doc);
-        }
-        break;
-
       case "DOMWindowCreated":
         if (event.target === content.document) {
           this.loadStylesheets();
@@ -266,7 +237,6 @@ const BrowserListener = {
 };
 
 addMessageListener("Extension:InitBrowser", BrowserListener);
-addMessageListener("Extension:UnblockParser", BrowserListener);
 addMessageListener("Extension:GrabFocus", BrowserListener);
 
 // This is a temporary hack to prevent regressions (bug 1471327).

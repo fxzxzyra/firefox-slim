@@ -123,21 +123,13 @@ async function promisePopupShown(popup) {
 }
 
 function awaitBrowserLoaded(browser) {
-  if (
-    browser.documentGlobal.document.readyState === "complete" &&
-    browser.currentURI.spec !== "about:blank"
-  ) {
-    return Promise.resolve();
-  }
-  return new Promise(resolve => {
-    const listener = () => {
-      if (browser.currentURI.spec === "about:blank") {
-        return;
-      }
-      browser.removeEventListener("AppTestDelegate:load", listener);
-      resolve();
-    };
-    browser.addEventListener("AppTestDelegate:load", listener);
+  const { SpecialPowers } = browser.documentGlobal;
+  return SpecialPowers.spawn(browser, [], async () => {
+    if (content.document.readyState !== "complete") {
+      await new Promise(resolve =>
+        content.addEventListener("load", resolve, { once: true })
+      );
+    }
   });
 }
 
@@ -153,42 +145,28 @@ async function awaitExtensionPanel(window, extensionId, awaitLoad = true) {
     event => event.detail.extension.id === extensionId
   );
 
-  await Promise.all([
-    promisePopupShown(getPanelForNode(browser)),
-
-    awaitLoad && awaitBrowserLoaded(browser),
-  ]);
+  if (awaitLoad) {
+    await awaitBrowserLoaded(browser);
+  }
 
   return browser;
 }
 
 function closeBrowserAction(window, extensionId) {
-  let group = getBrowserActionWidget(extensionId);
-
-  let node = window.document.getElementById(group.viewId);
-  lazy.CustomizableUI.hidePanelForNode(node);
-
+  const popup = window.SidebarController.extensionPopup;
+  if (popup?.extension.id === extensionId) {
+    popup.close();
+  }
   return Promise.resolve();
 }
 
 function getPageActionPopup(window, extensionId) {
-  let panelId = makeWidgetId(extensionId) + "-panel";
-  return window.document.getElementById(panelId);
+  const popup = window.SidebarController.extensionPopup;
+  return popup?.extension.id === extensionId ? popup.viewNode : null;
 }
 
-// Resolves as soon as hidePopup() has been called, deliberately not once the
-// popup is hidden: browser_ext_popup_after_close.js clicks immediately after
-// this resolves, and has to do so within security.notification_enable_delay of
-// popuphiding.
 function closePageAction(window, extensionId) {
-  let node = getPageActionPopup(window, extensionId);
-  if (node) {
-    return promisePopupShown(node).then(() => {
-      node.hidePopup();
-    });
-  }
-
-  return Promise.resolve();
+  return closeBrowserAction(window, extensionId);
 }
 
 function openNewForegroundTab(window, url, waitForLoad = true) {

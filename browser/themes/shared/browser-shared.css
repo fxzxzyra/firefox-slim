@@ -1072,14 +1072,6 @@ menupopup::part(drop-indicator) {
   z-index: var(--browser-stack-z-index-screenshots-panel); /* Above the web content in this stack. */
 }
 
-#widget-overflow .webextension-popup-browser {
-  background: white;
-
-  /* height set via JS can be lower than the stack min-height,
-     ensure the browser takes up at least that min-height */
-  min-height: 100%;
-}
-
 #addon-progress-notification-progressmeter {
   margin: var(--space-xxsmall) var(--space-xsmall);
 }

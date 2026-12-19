@@ -58,8 +58,6 @@ add_task(async function test_middle_click_with_activeTab() {
 });
 
 add_task(async function test_middle_click_with_activeTab_and_popup() {
-  const { browserActionFor } = Management.global;
-
   let tab = await BrowserTestUtils.openNewForegroundTab(
     gBrowser,
     "https://example.com/"
@@ -104,7 +102,6 @@ add_task(async function test_middle_click_with_activeTab_and_popup() {
 
   let widget = getBrowserActionWidget(extension).forWindow(window);
   let ext = WebExtensionPolicy.getByID(extension.id).extension;
-  let browserAction = browserActionFor(ext);
 
   EventUtils.synthesizeMouseAtCenter(
     widget.node,
@@ -118,20 +115,17 @@ add_task(async function test_middle_click_with_activeTab_and_popup() {
     window
   );
 
-  isnot(browserAction.pendingPopup, null, "Have pending popup");
-  is(browserAction.action.activeTabForPreload, tab, "Tab to revoke was saved");
+  ok(!SidebarController.extensionPopup, "Pressing does not create a popup");
+  ok(
+    !ext.tabManager.hasActiveTabPermission(tab),
+    "Pressing does not grant activeTab"
+  );
 
   await clickBrowserAction(extension, window, { button: 1 });
   await extension.awaitMessage("onClick");
 
   is(
-    browserAction.action.activeTabForPreload,
-    null,
-    "Tab to revoke was removed"
-  );
-
-  is(
-    browserAction.tabManager.hasActiveTabPermission(tab),
+    ext.tabManager.hasActiveTabPermission(tab),
     true,
     "Active tab was granted permission"
   );

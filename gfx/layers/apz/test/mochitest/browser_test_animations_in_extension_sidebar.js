@@ -4,10 +4,6 @@ Services.scriptloader.loadSubScript(
   "chrome://mochitests/content/browser/browser/components/extensions/test/browser/head.js",
   this
 );
-Services.scriptloader.loadSubScript(
-  "chrome://mochitests/content/browser/browser/components/extensions/test/browser/head_browserAction.js",
-  this
-);
 
 add_task(async () => {
   let extension = ExtensionTestUtils.loadExtension({
@@ -90,15 +86,11 @@ add_task(async () => {
         .toString();
     });
 
-    const popup = getBrowserActionPopup(extension, browserWin);
     await closeBrowserAction(extension, browserWin);
-    is(popup.state, "closed", "browserAction popup has been closed");
+    ok(!browser.isConnected, "Closing the sidebar removes its popup document");
 
     return snapshot;
   }
-
-  // Test without apz sampler.
-  await SpecialPowers.pushPrefEnv({ set: [["apz.popups.enabled", false]] });
 
   // Reference
   const newWin = await BrowserTestUtils.openNewBrowserWindow();

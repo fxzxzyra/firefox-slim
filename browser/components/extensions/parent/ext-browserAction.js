@@ -10,10 +10,8 @@ ChromeUtils.defineESModuleGetters(this, {
     "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
   ExtensionTelemetry: "resource://gre/modules/ExtensionTelemetry.sys.mjs",
   OriginControls: "resource://gre/modules/ExtensionPermissions.sys.mjs",
-  ViewPopup: "resource:///modules/ExtensionPopups.sys.mjs",
+  SidebarPopup: "resource:///modules/ExtensionPopups.sys.mjs",
   isGloballyBlockingOpenPopup: "resource:///modules/ExtensionPopups.sys.mjs",
-  clearTimeout: "resource://gre/modules/Timer.sys.mjs",
-  setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
 
 var { DefaultWeakMap, ExtensionError } = ExtensionUtils;
@@ -26,8 +24,6 @@ var { BrowserActionBase } = ChromeUtils.importESModule(
 );
 
 var { IconDetails, StartupCache } = ExtensionParent;
-
-const POPUP_PRELOAD_TIMEOUT_MS = 200;
 
 // WeakMap[Extension -> BrowserAction]
 const browserActionMap = new WeakMap();
@@ -90,21 +86,7 @@ class BrowserAction extends BrowserActionBase {
   }
 
   isPanelShownBlockingOpenPopup(window) {
-    const widget = this.buttonDelegate.widget;
-    if (!widget) {
-      return false;
-    }
-    if (window.gUnifiedExtensions.isPanelOpen()) {
-      // This covers buttons that are part of the panel, and also covers the
-      // scenario when the user is interacting with the Extensions Panel (not
-      // specific to browserActions).
-      return true;
-    }
-    if (isGloballyBlockingOpenPopup(window)) {
-      return true;
-    }
-    return window.document.getElementById(this.buttonDelegate.buttonViewId)
-      ?.open;
+    return isGloballyBlockingOpenPopup(window);
   }
 }
 
@@ -134,13 +116,8 @@ this.browserAction = class extends ExtensionAPIPersistent {
 
     let widgetId = makeWidgetId(extension.id);
     this.id = actionWidgetId(widgetId);
-    this.viewId = `PanelUI-webext-${widgetId}-BAV`;
     this.buttonViewId = `${widgetId}-BAP`;
     this.widget = null;
-
-    this.pendingPopup = null;
-    this.pendingPopupTimeout = null;
-    this.eventQueue = [];
 
     this.tabManager = extension.tabManager;
     this.browserStyle = options.browser_style;
@@ -186,15 +163,12 @@ this.browserAction = class extends ExtensionAPIPersistent {
     this.action.onShutdown();
 
     CustomizableUI.destroyWidget(this.id);
-
-    this.clearPopup();
   }
 
   build() {
     let { extension } = this;
     let widget = CustomizableUI.createWidget({
       id: this.id,
-      viewId: this.viewId,
       type: "custom",
       webExtension: true,
       removable: true,
@@ -297,15 +271,6 @@ this.browserAction = class extends ExtensionAPIPersistent {
       },
 
       onBeforeCreated: document => {
-        let view = document.createXULElement("panelview");
-        view.id = this.viewId;
-        view.setAttribute("flex", "1");
-        view.setAttribute("extension", true);
-        view.setAttribute("neverhidden", true);
-        view.setAttribute("disallowSubView", true);
-
-        document.getElementById("appMenu-viewCache").appendChild(view);
-
         if (
           this.extension.hasPermission("menus") ||
           this.extension.hasPermission("contextMenus")
@@ -317,12 +282,7 @@ this.browserAction = class extends ExtensionAPIPersistent {
       onDestroyed: document => {
         document.removeEventListener("popupshowing", this);
 
-        let view = document.getElementById(this.viewId);
-        if (view) {
-          this.clearPopup();
-          CustomizableUI.hidePanelForNode(view);
-          view.remove();
-        }
+        SidebarPopup.for(this.extension, document.defaultView)?.destroy();
       },
 
       onCreated: node => {
@@ -335,7 +295,6 @@ this.browserAction = class extends ExtensionAPIPersistent {
         actionButton.setAttribute("constrain-size", "true");
         actionButton.setAttribute("data-extensionid", this.extension.id);
 
-        actionButton.onmousedown = event => this.handleEvent(event);
         actionButton.onmouseover = event => this.handleEvent(event);
         actionButton.onmouseout = event => this.handleEvent(event);
         actionButton.onauxclick = event => this.handleEvent(event);
@@ -370,16 +329,12 @@ this.browserAction = class extends ExtensionAPIPersistent {
           modifiers: clickModifiersFromEvent(event),
         };
 
-        // The openPopupWithoutUserInteraction flag may be set by openPopup.
-        this.openPopupWithoutUserInteraction =
-          event.detail?.openPopupWithoutUserInteraction === true;
-
         if (
           event.target.classList.contains(
             "unified-extensions-item-action-button"
           )
         ) {
-          return "view";
+          return "command";
         } else if (
           event.target.classList.contains("unified-extensions-item-menu-button")
         ) {
@@ -390,7 +345,15 @@ this.browserAction = class extends ExtensionAPIPersistent {
       onCommand: event => {
         const { target } = event;
 
-        if (event.button !== 0) {
+        if (event.button && event.button !== 0) {
+          return;
+        }
+        if (target.closest(".unified-extensions-item-action-button")) {
+          this.activate(target.documentGlobal, {
+            userInteraction: true,
+            triggerNode: target,
+            clickInfo: this.lastClickInfo,
+          }).catch(Cu.reportError);
           return;
         }
 
@@ -410,60 +373,6 @@ this.browserAction = class extends ExtensionAPIPersistent {
           event
         );
       },
-
-      onViewShowing: async event => {
-        const { extension } = this;
-
-        ExtensionTelemetry.browserActionPopupOpen.stopwatchStart(
-          extension,
-          this
-        );
-        let document = event.target.ownerDocument;
-        let tabbrowser = document.defaultView.gBrowser;
-
-        let tab = tabbrowser.selectedTab;
-
-        let popupURL = !this.openPopupWithoutUserInteraction
-          ? this.action.triggerClickOrPopup(tab, this.lastClickInfo)
-          : this.action.getPopupUrl(tab);
-
-        if (popupURL) {
-          try {
-            let popup = this.getPopup(document.defaultView, popupURL);
-            let attachPromise = popup.attach(event.target);
-            event.detail.addBlocker(attachPromise);
-            await attachPromise;
-            ExtensionTelemetry.browserActionPopupOpen.stopwatchFinish(
-              extension,
-              this
-            );
-            if (this.eventQueue.length) {
-              ExtensionTelemetry.browserActionPreloadResult.histogramAdd({
-                category: "popupShown",
-                extension,
-              });
-              this.eventQueue = [];
-            }
-          } catch (e) {
-            ExtensionTelemetry.browserActionPopupOpen.stopwatchCancel(
-              extension,
-              this
-            );
-            Cu.reportError(e);
-            event.preventDefault();
-          }
-        } else {
-          ExtensionTelemetry.browserActionPopupOpen.stopwatchCancel(
-            extension,
-            this
-          );
-          // This isn't not a hack, but it seems to provide the correct behavior
-          // with the fewest complications.
-          event.preventDefault();
-          // Ensure we close any popups this node was in:
-          CustomizableUI.hidePanelForNode(event.target);
-        }
-      },
     });
 
     if (this.extension.startupReason != "APP_STARTUP") {
@@ -482,88 +391,85 @@ this.browserAction = class extends ExtensionAPIPersistent {
     this.widget = widget;
   }
 
-  /**
-   * Shows the popup. The caller is expected to check if a popup is set before
-   * this is called.
-   *
-   * @param {Window} window Window to show the popup for
-   * @param {boolean} openPopupWithoutUserInteraction
-   *        If the popup was opened without user interaction
-   */
-  async openPopup(window, openPopupWithoutUserInteraction = false) {
-    const widgetForWindow = this.widget.forWindow(window);
-
-    if (!widgetForWindow.node) {
+  async activate(
+    window,
+    { userInteraction = false, triggerNode, clickInfo } = {}
+  ) {
+    const tab = window.gBrowser.selectedTab;
+    const current = SidebarPopup.for(this.extension, window);
+    if (current) {
+      const togglesCurrent =
+        current.action === this.action &&
+        current.tab === tab &&
+        current.popupURL === this.action.getPopupUrl(tab);
+      current.close();
+      if (togglesCurrent) {
+        return;
+      }
+    }
+    const popupURL = userInteraction
+      ? this.action.triggerClickOrPopup(
+          tab,
+          clickInfo ?? { button: 0, modifiers: [] }
+        )
+      : this.action.getPopupUrl(tab);
+    if (!popupURL) {
+      if (triggerNode) {
+        CustomizableUI.hidePanelForNode(triggerNode);
+      }
       return;
     }
-
-    if (Services.focus.activeWindow !== window) {
-      // We should not get here - action.openPopup() should enforce that the
-      // window is not focused, and other callers are in response to user
-      // interaction.
-      this.extension.logger.warn(
-        "Refused to open action popup for non-focused window"
-      );
-      return;
-    }
-
-    const toolbarButton = widgetForWindow.node.querySelector(
-      ".unified-extensions-item-action-button"
+    ExtensionTelemetry.browserActionPopupOpen.stopwatchStart(
+      this.extension,
+      this
     );
-
-    if (toolbarButton.open) {
-      return;
-    }
-
-    if (this.widget.areaType == CustomizableUI.TYPE_PANEL) {
-      await window.gUnifiedExtensions.openPanel(
-        null,
-        "extension_browser_action_popup"
+    const popup = new SidebarPopup(
+      this.extension,
+      window,
+      popupURL,
+      this.browserStyle,
+      this.action
+    );
+    try {
+      if (triggerNode) {
+        CustomizableUI.hidePanelForNode(triggerNode);
+      }
+      if (await popup.open(triggerNode)) {
+        ExtensionTelemetry.browserActionPopupOpen.stopwatchFinish(
+          this.extension,
+          this
+        );
+      } else {
+        ExtensionTelemetry.browserActionPopupOpen.stopwatchCancel(
+          this.extension,
+          this
+        );
+      }
+    } catch (error) {
+      popup.destroy();
+      ExtensionTelemetry.browserActionPopupOpen.stopwatchCancel(
+        this.extension,
+        this
       );
+      throw error;
     }
-
-    // This should already have been checked by callers, but acts as an
-    // an additional safeguard. It also makes sure we don't dispatch a click
-    // if the URL is removed while waiting for the overflow to show above.
-    if (!this.action.getPopupUrl(window.gBrowser.selectedTab)) {
-      return;
-    }
-
-    const event = new window.CustomEvent("command", {
-      bubbles: true,
-      cancelable: true,
-      detail: {
-        openPopupWithoutUserInteraction,
-      },
-    });
-    toolbarButton.dispatchEvent(event);
   }
 
-  /**
-   * Triggers this browser action for the given window, with the same effects as
-   * if it were clicked by a user.
-   *
-   * This has no effect if the browser action is disabled for, or not
-   * present in, the given window.
-   *
-   * @param {Window} window
-   */
-  triggerAction(window) {
-    let popup = ViewPopup.for(this.extension, window);
-    if (!this.pendingPopup && popup) {
-      popup.closePopup();
+  async openPopup(window, openPopupWithoutUserInteraction = false) {
+    const node = this.widget.forWindow(window).node;
+    if (!node || Services.focus.activeWindow !== window) {
       return;
     }
-
-    let tab = window.gBrowser.selectedTab;
-
-    let popupUrl = this.action.triggerClickOrPopup(tab, {
-      button: 0,
-      modifiers: [],
+    await this.activate(window, {
+      userInteraction: !openPopupWithoutUserInteraction,
+      triggerNode: node.querySelector(".unified-extensions-item-action-button"),
     });
-    if (popupUrl) {
-      this.openPopup(window);
-    }
+  }
+
+  triggerAction(window) {
+    return this.activate(window, { userInteraction: true }).catch(
+      Cu.reportError
+    );
   }
 
   /**
@@ -605,52 +511,8 @@ this.browserAction = class extends ExtensionAPIPersistent {
     let window = button.documentGlobal;
 
     switch (event.type) {
-      case "mousedown":
-        if (event.button == 0) {
-          let tab = window.gBrowser.selectedTab;
-
-          // Begin pre-loading the browser for the popup, so it's more likely to
-          // be ready by the time we get a complete click.
-          let popupURL = this.action.getPopupUrl(tab);
-          if (
-            popupURL &&
-            (this.pendingPopup || !ViewPopup.for(this.extension, window))
-          ) {
-            // Add permission for the active tab so it will exist for the popup.
-            this.action.setActiveTabForPreload(tab);
-            this.eventQueue.push("Mousedown");
-            this.pendingPopup = this.getPopup(window, popupURL);
-            window.addEventListener("mouseup", this, true);
-          } else {
-            this.clearPopup();
-          }
-        }
-        break;
-
-      case "mouseup":
-        if (event.button == 0) {
-          this.clearPopupTimeout();
-          // If we have a pending pre-loaded popup, cancel it after we've waited
-          // long enough that we can be relatively certain it won't be opening.
-          if (this.pendingPopup) {
-            let node = window.gBrowser && this.widget.forWindow(window).node;
-            if (node && node.contains(event.originalTarget)) {
-              this.pendingPopupTimeout = setTimeout(
-                () => this.clearPopup(),
-                POPUP_PRELOAD_TIMEOUT_MS
-              );
-            } else {
-              this.clearPopup();
-            }
-          }
-        }
-        break;
-
       case "focus":
       case "mouseover": {
-        let tab = window.gBrowser.selectedTab;
-        let popupURL = this.action.getPopupUrl(tab);
-
         let { node } = window.gBrowser && this.widget.forWindow(window);
         if (node) {
           node.querySelector(
@@ -658,20 +520,6 @@ this.browserAction = class extends ExtensionAPIPersistent {
           ).selectedIndex = window.gUnifiedExtensions.MESSAGE_DECK_INDEX_HOVER;
         }
 
-        // We don't want to preload the popup on focus (for now).
-        if (event.type === "focus") {
-          break;
-        }
-
-        // Begin pre-loading the browser for the popup, so it's more likely to
-        // be ready by the time we get a complete click.
-        if (
-          popupURL &&
-          (this.pendingPopup || !ViewPopup.for(this.extension, window))
-        ) {
-          this.eventQueue.push("Hover");
-          this.pendingPopup = this.getPopup(window, popupURL, true);
-        }
         break;
       }
 
@@ -685,21 +533,6 @@ this.browserAction = class extends ExtensionAPIPersistent {
             window.gUnifiedExtensions.MESSAGE_DECK_INDEX_DEFAULT;
         }
 
-        // We don't want to clear the popup on blur for now.
-        if (event.type === "blur") {
-          break;
-        }
-
-        if (this.pendingPopup) {
-          if (this.eventQueue.length) {
-            ExtensionTelemetry.browserActionPreloadResult.histogramAdd({
-              category: `clearAfter${this.eventQueue.pop()}`,
-              extension: this.extension,
-            });
-            this.eventQueue = [];
-          }
-          this.clearPopup();
-        }
         break;
       }
 
@@ -725,7 +558,6 @@ this.browserAction = class extends ExtensionAPIPersistent {
 
         let tab = window.gBrowser.selectedTab;
         if (this.action.getProperty(tab, "enabled")) {
-          this.action.setActiveTabForPreload(null);
           this.tabManager.addActiveTabPermission(tab);
           this.action.dispatchClick(tab, {
             button: 1,
@@ -758,77 +590,6 @@ this.browserAction = class extends ExtensionAPIPersistent {
         [action]: true,
         menu,
       });
-    }
-  }
-
-  /**
-   * Returns a potentially pre-loaded popup for the given URL in the given
-   * window. If a matching pre-load popup already exists, returns that.
-   * Otherwise, initializes a new one.
-   *
-   * If a pre-load popup exists which does not match, it is destroyed before a
-   * new one is created.
-   *
-   * @param {Window} window
-   *        The browser window in which to create the popup.
-   * @param {string} popupURL
-   *        The URL to load into the popup.
-   * @param {boolean} [blockParser = false]
-   *        True if the HTML parser should initially be blocked.
-   * @returns {ViewPopup}
-   */
-  getPopup(window, popupURL, blockParser = false) {
-    this.clearPopupTimeout();
-    let { pendingPopup } = this;
-    this.pendingPopup = null;
-
-    if (pendingPopup) {
-      if (
-        pendingPopup.window === window &&
-        pendingPopup.popupURL === popupURL
-      ) {
-        if (!blockParser) {
-          pendingPopup.unblockParser();
-        }
-
-        return pendingPopup;
-      }
-      pendingPopup.destroy();
-    }
-
-    return new ViewPopup(
-      this.extension,
-      window,
-      popupURL,
-      this.browserStyle,
-      false,
-      blockParser
-    );
-  }
-
-  /**
-   * Clears any pending pre-loaded popup and related timeouts.
-   */
-  clearPopup() {
-    this.clearPopupTimeout();
-    this.action.setActiveTabForPreload(null);
-    if (this.pendingPopup) {
-      this.pendingPopup.destroy();
-      this.pendingPopup = null;
-    }
-  }
-
-  /**
-   * Clears any pending timeouts to clear stale, pre-loaded popups.
-   */
-  clearPopupTimeout() {
-    if (this.pendingPopup) {
-      this.pendingPopup.window.removeEventListener("mouseup", this, true);
-    }
-
-    if (this.pendingPopupTimeout) {
-      clearTimeout(this.pendingPopupTimeout);
-      this.pendingPopupTimeout = null;
     }
   }
 

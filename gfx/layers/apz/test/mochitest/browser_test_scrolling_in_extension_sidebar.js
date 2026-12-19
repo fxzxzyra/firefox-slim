@@ -5,11 +5,6 @@ Services.scriptloader.loadSubScript(
   this
 );
 Services.scriptloader.loadSubScript(
-  "chrome://mochitests/content/browser/browser/components/extensions/test/browser/head_browserAction.js",
-  this
-);
-
-Services.scriptloader.loadSubScript(
   "chrome://mochitests/content/browser/gfx/layers/apz/test/mochitest/apz_test_utils.js",
   this
 );
@@ -76,9 +71,7 @@ add_task(async () => {
 
   await extension.startup();
 
-  await SpecialPowers.pushPrefEnv({ set: [["apz.popups.enabled", true]] });
-
-  // Open the popup window of the extension.
+  // Open the extension action in the sidebar.
   const browserForPopup = await openBrowserActionPanel(
     extension,
     undefined,
@@ -118,7 +111,7 @@ add_task(async () => {
   const scrollY = await SpecialPowers.spawn(browserForPopup, [], () => {
     return content.window.scrollY;
   });
-  ok(scrollY > 0, "Mouse wheel scrolling works in the popup window");
+  ok(scrollY > 0, "Mouse wheel scrolling works in the sidebar document");
 
   await closeBrowserAction(extension);
 
