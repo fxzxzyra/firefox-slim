@@ -35,6 +35,7 @@
 #include "mozilla/SharedThreadPool.h"
 #include "mozilla/StaticMutex.h"
 #include "mozilla/TaskQueue.h"
+#include "mozilla/Try.h"
 #include "mozilla/glean/DomMetrics.h"
 #include "mozilla/glean/IpcMetrics.h"
 #include "mozilla/UniquePtrExtensions.h"
@@ -785,8 +786,8 @@ Result<Ok, LaunchError> PosixProcessLauncher::DoSetup() {
   }
 
   FilePath exePath;
-  BinPathType pathType;
-  MOZ_TRY_VAR(pathType, GetPathToBinary(exePath, mProcessType, mUtilitySandbox));
+  const BinPathType pathType =
+      MOZ_TRY(GetPathToBinary(exePath, mProcessType, mUtilitySandbox));
 
   // Make sure the executable path is present at the start of our argument list.
   // If we're using BinPathType::Self, also add the `-contentproc` argument.
