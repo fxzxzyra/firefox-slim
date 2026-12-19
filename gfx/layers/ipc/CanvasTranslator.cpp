@@ -38,7 +38,7 @@ namespace layers {
 
 UniquePtr<TextureData> CanvasTranslator::CreateTextureData(
     const gfx::IntSize& aSize, gfx::SurfaceFormat aFormat, bool aClear) {
-  return WrapUnique(BufferTextureData::Create(
+  return WrapUnique<TextureData>(BufferTextureData::Create(
       aSize, aFormat, gfx::ColorSpace2::SRGB, gfx::TransferFunction::SRGB,
       gfx::BackendType::SKIA, LayersBackend::LAYERS_WR,
       TextureFlags::DEALLOCATE_CLIENT | TextureFlags::REMOTE_TEXTURE,
