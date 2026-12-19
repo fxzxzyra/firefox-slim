@@ -189,10 +189,3 @@ XPCOMUtils.defineLazyPreferenceGetter(
   "browser.tabs.allow_transparent_browser",
   false
 );
-
-XPCOMUtils.defineLazyPreferenceGetter(
-  this,
-  "gSidebarRevampEnabled",
-  "sidebar.revamp",
-  false
-);

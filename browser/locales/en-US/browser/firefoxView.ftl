@@ -293,3 +293,9 @@ firefoxview-opentabs-bookmarked-pinned-tab =
 # This tooltip will be shown for an unpinned tab whose URL is currently bookmarked.
 firefoxview-opentabs-bookmarked-tab =
   .title = (Bookmarked) { $url }
+
+firefoxview-downloads-nav = Downloads
+
+firefoxview-bookmarks-nav = Bookmarks
+firefoxview-bookmarks-frame =
+    .title = Bookmarks

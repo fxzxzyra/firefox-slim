@@ -5,7 +5,7 @@
 "use strict";
 
 /**
- * Tests that multiple tags can be added to a bookmark using the star-shaped button and the sidebar.
+ * Tests that multiple tags can be added to a bookmark using the bookmark star and management page.
  */
 let bookmarkPanel;
 let bookmarkStar;
@@ -56,10 +56,6 @@ add_task(async function test_add_bookmark_tags_from_bookmarkProperties() {
     BrowserTestUtils.closeWindow(win);
   });
 
-  let bookmarkPanelTitle = win.document.getElementById(
-    "editBookmarkPanelTitle"
-  );
-
   // The bookmarks panel is expected to auto-close after this step.
   let promiseNotification = PlacesTestUtils.waitForNotification(
     "bookmark-added",
@@ -69,10 +65,8 @@ add_task(async function test_add_bookmark_tags_from_bookmarkProperties() {
     // Click the bookmark star to bookmark the page.
     await clickBookmarkStar();
     await TestUtils.waitForCondition(
-      () =>
-        win.document.l10n.getAttributes(bookmarkPanelTitle).id ===
-        "bookmarks-add-bookmark",
-      "Bookmark title is correct"
+      () => bookmarkStar.hasAttribute("starred"),
+      "Creating a bookmark updates the star state"
     );
     Assert.ok(bookmarkStar.hasAttribute("starred"), "Page is starred");
   });
@@ -84,10 +78,8 @@ add_task(async function test_add_bookmark_tags_from_bookmarkProperties() {
     "bookmark-tags-changed"
   );
   await TestUtils.waitForCondition(
-    () =>
-      win.document.l10n.getAttributes(bookmarkPanelTitle).id ===
-      "bookmarks-edit-bookmark",
-    "Bookmark title is correct"
+    () => !win.document.getElementById("editBMPanel_tagsField").disabled,
+    "The bookmark tag editor is ready"
   );
   await fillBookmarkTextField("editBMPanel_tagsField", "tag1", win);
   const doneButton = win.document.getElementById("editBookmarkPanelDoneButton");
@@ -131,44 +123,36 @@ add_task(async function test_add_bookmark_tags_from_bookmarkProperties() {
   await PlacesUtils.bookmarks.eraseEverything();
 });
 
-add_task(async function test_add_bookmark_tags_from_sidebar() {
-  const TEST_URL = "about:buildconfig";
-
-  let bookmarks = await PlacesUtils.bookmarks.insert({
+add_task(async function test_add_bookmark_tags_from_management() {
+  const url = Services.io.newURI("https://example.com/add-tag-management");
+  const bookmark = await PlacesUtils.bookmarks.insert({
     parentGuid: PlacesUtils.bookmarks.unfiledGuid,
-    url: TEST_URL,
-    title: "Bookmark Title",
+    url,
+    title: "Tag editing fixture",
   });
-
-  await withSidebarTree("bookmarks", async function (tree) {
-    tree.selectItems([bookmarks.guid]);
-    // Add one tag.
-    await addTags(["tag1"], tree, ["tag1"]);
-    // Add 2 more tags.
-    await addTags(["tag2", "tag3"], tree, ["tag1", "tag2", "tag3"]);
-  });
-
-  async function addTags(tagValue, tree, expected) {
-    await withBookmarksDialog(
-      false,
-      function openPropertiesDialog() {
-        tree.controller.doCommand("placesCmd_show:info");
-      },
-      async function test(dialogWin) {
-        PlacesUtils.tagging.tagURI(makeURI(TEST_URL), tagValue);
-        let tags = PlacesUtils.tagging.getTagsForURI(
-          Services.io.newURI(TEST_URL)
-        );
-
-        Assert.deepEqual(tags, expected, "Tags field is correctly populated");
-
-        EventUtils.synthesizeKey("VK_RETURN", {}, dialogWin);
-      }
-    );
+  try {
+    for (const tags of [["tag1"], ["tag1", "tag2", "tag3"]]) {
+      await withManagementBookmarkEditDialog(
+        bookmark.guid,
+        false,
+        async dialogWin => {
+          fillBookmarkTextField(
+            "editBMPanel_tagsField",
+            tags.join(", "),
+            dialogWin,
+            false
+          );
+          EventUtils.synthesizeKey("VK_RETURN", {}, dialogWin);
+        }
+      );
+      Assert.deepEqual(
+        PlacesUtils.tagging.getTagsForURI(url),
+        tags,
+        "The management editor saves new bookmark tags"
+      );
+    }
+  } finally {
+    PlacesUtils.tagging.untagURI(url, null);
+    await PlacesUtils.bookmarks.remove(bookmark.guid);
   }
-
-  // Cleanup.
-  registerCleanupFunction(async () => {
-    await PlacesUtils.bookmarks.eraseEverything();
-  });
 });

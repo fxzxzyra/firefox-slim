@@ -8,19 +8,14 @@ JAR_MANIFESTS += ["jar.mn"]
 
 BROWSER_CHROME_MANIFESTS += [
     "tests/browser/browser.toml",
-    "tests/browser/legacy/browser.toml",
-    "tests/browser/legacy/browserSidebarRevamp.toml",
 ]
 
 MOZ_SRC_FILES += [
-    "SidebarCollapsedWindows.sys.mjs",
     "SidebarManager.sys.mjs",
     "SidebarState.sys.mjs",
-    "SidebarTreeView.sys.mjs",
 ]
 
 TESTING_JS_MODULES += [
-    "tests/BookmarksSidebarTestUtils.sys.mjs",
     "tests/SidebarTestUtils.sys.mjs",
 ]
 

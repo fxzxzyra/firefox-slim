@@ -1,5 +1,6 @@
 ChromeUtils.defineESModuleGetters(this, {
   PlacesTestUtils: "resource://testing-common/PlacesTestUtils.sys.mjs",
+  BookmarksTestUtils: "resource://testing-common/BookmarksTestUtils.sys.mjs",
 });
 
 ChromeUtils.defineLazyGetter(this, "gFluentStrings", function () {
@@ -221,6 +222,71 @@ var withBookmarksDialog = async function (autoCancel, openFn, taskFn, closeFn) {
   return guid;
 };
 
+async function activateManagementBookmarkMenuItem(component, element, id) {
+  const menu = document.getElementById(component.contextMenuId);
+  const shown = BrowserTestUtils.waitForPopupEvent(menu, "shown");
+  EventUtils.synthesizeMouseAtCenter(
+    element,
+    { type: "contextmenu", button: 2 },
+    component.documentGlobal
+  );
+  await shown;
+  const item = document.getElementById(id);
+  const hidden = BrowserTestUtils.waitForPopupEvent(menu, "hidden");
+  if (!item || item.hidden || item.disabled) {
+    menu.hidePopup();
+    await hidden;
+    throw new Error(`Bookmark command is unavailable: ${id}`);
+  }
+  menu.activateItem(item);
+  await hidden;
+}
+
+async function getManagementTagElement(component, tagsGuid, tag) {
+  const element = await BookmarksTestUtils.revealItem(component, tagsGuid);
+  const details = element.closest("details");
+  await BookmarksTestUtils.openFolder(details);
+  const list = details.querySelector("bookmark-list");
+  await TestUtils.waitForCondition(() =>
+    list.tabItems.some(item => item.queryTag === tag)
+  );
+  const node = list.tabItems.find(item => item.queryTag === tag);
+  return BookmarksTestUtils.findBookmarkItemByGuid(
+    list,
+    "folderEls",
+    node.guid
+  );
+}
+
+async function withManagementBookmarkEditDialog(guid, autoCancel, taskFn) {
+  const { component } = await BookmarksTestUtils.showBookmarks(window);
+  try {
+    const row = await BookmarksTestUtils.revealItem(component, guid);
+    return await withBookmarksDialog(
+      autoCancel,
+      () =>
+        activateManagementBookmarkMenuItem(
+          component,
+          row,
+          "sidebar-bookmarks-context-edit-bookmark"
+        ),
+      taskFn
+    );
+  } finally {
+    BookmarksTestUtils.close(window);
+  }
+}
+
+async function withBookmarkEditDialog(guid, autoCancel, taskFn) {
+  const bookmark = await PlacesUtils.bookmarks.fetch(guid);
+  const node = await PlacesUIUtils.promiseNodeLikeFromFetchInfo(bookmark);
+  return withBookmarksDialog(
+    autoCancel,
+    () => PlacesUIUtils.showBookmarkDialog({ action: "edit", node }, window),
+    taskFn
+  );
+}
+
 /**
  * Opens the contextual menu on the element pointed by the given selector.
  *
@@ -280,47 +346,6 @@ function fillBookmarkTextField(id, text, win, blur = true) {
     elt.blur();
   }
 }
-
-/**
- * Executes a task after opening the bookmarks or history sidebar. Takes care
- * of closing the sidebar once done.
- *
- * @param {string} type
- *        either "bookmarks" or "history".
- * @param {Function} taskFn
- *        The task to execute once the sidebar is ready. Will get the Places
- *        tree view as input.
- * @param {Window} [win]
- *        The window to open the sidebar in, else uses the default window.
- */
-var withSidebarTree = async function (type, taskFn, win = window) {
-  let sidebar = win.document.getElementById("sidebar");
-  info("withSidebarTree: waiting sidebar load");
-  let sidebarLoadedPromise = new Promise(resolve => {
-    sidebar.addEventListener(
-      "load",
-      function () {
-        executeSoon(resolve);
-      },
-      { capture: true, once: true }
-    );
-  });
-  let sidebarId =
-    type == "bookmarks" ? "viewBookmarksSidebar" : "viewHistorySidebar";
-  win.SidebarController.show(sidebarId);
-  await sidebarLoadedPromise;
-
-  let treeId = type == "bookmarks" ? "bookmarks-view" : "historyTree";
-  let tree = sidebar.contentDocument.getElementById(treeId);
-
-  // Need to executeSoon since the tree is initialized on sidebar load.
-  info("withSidebarTree: executing the task");
-  try {
-    await taskFn(tree);
-  } finally {
-    win.SidebarController.hide();
-  }
-};
 
 function promisePlacesInitComplete() {
   const gBrowserGlue = Cc["@mozilla.org/browser/browserglue;1"].getService(

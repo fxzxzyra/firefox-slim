@@ -119,16 +119,23 @@ add_task(async function bookmarks_toolbar_not_shown_when_empty() {
   });
   await emptyToolbarMessageVisible(true);
 
-  // Click the link and check we open the bookmarks sidebar.
-  SidebarController.hide();
-  let shown = BrowserTestUtils.waitForEvent(window, "SidebarShown");
   EventUtils.synthesizeMouseAtCenter(
     emptyMessage.querySelector(".text-link"),
     {}
   );
-  await shown;
-  is(SidebarController.currentID, "viewBookmarksSidebar", "Opened bookmarks.");
-  SidebarController.hide();
+  await TestUtils.waitForCondition(
+    () =>
+      FirefoxViewHandler.tab?.linkedBrowser.contentDocument?.querySelector(
+        "named-deck"
+      )?.selectedViewName === "bookmarks",
+    "The empty-toolbar link opens bookmark management"
+  );
+  const view = await FirefoxViewHandler.getView("bookmarks");
+  Assert.ok(
+    (await view.getTree()).isConnected,
+    "The bookmark management page is ready"
+  );
+  BrowserTestUtils.removeTab(FirefoxViewHandler.tab);
 
   // 4: Put personal-bookmarks back in the toolbar and confirm the toolbar is visible now
   CustomizableUI.addWidgetToArea(

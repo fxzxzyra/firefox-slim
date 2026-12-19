@@ -24,7 +24,7 @@ registerCleanupFunction(async function () {
   await SpecialPowers.pushPrefEnv({
     set: [
       ["sidebar.verticalTabs", false],
-      ["sidebar.revamp", false],
+
       ["browser.tabs.splitView.enabled", false],
     ],
   });

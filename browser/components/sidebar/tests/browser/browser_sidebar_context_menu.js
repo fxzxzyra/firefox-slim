@@ -10,7 +10,7 @@ add_setup(async () => {
   });
   await SidebarTestUtils.ensureLauncherVisible(window);
   Assert.equal(
-    SidebarController.sidebarRevampVisibility,
+    SidebarController.sidebarVisibility,
     "hide-on-close",
     "revamp.visibility has the expected value"
   );
@@ -34,9 +34,6 @@ add_task(async function test_extension_context_menu() {
 
   const extension = ExtensionTestUtils.loadExtension({ ...extData });
   await extension.startup();
-  // TODO: Once `sidebar.revamp` is either enabled by default, or removed
-  // entirely, this test should run in the current window, and it should only
-  // await one "sidebar" message. Bug 1896421
   await extension.awaitMessage("sidebar");
   await extension.awaitMessage("sidebar");
   is(sidebar.extensionButtons.length, 1, "Extension is shown in the sidebar.");
@@ -287,93 +284,6 @@ add_task(async function test_sidebar_context_menu() {
   );
 
   is(contextMenu.state, "closed", "Context menu closed for vertical tabs");
-});
-
-add_task(async function test_tool_context_menu() {
-  const contextMenu = document.getElementById("sidebar-context-menu");
-  const { sidebarMain } = SidebarController;
-  const historyTool = sidebarMain.shadowRoot.querySelector(
-    'moz-button[view="viewHistorySidebar"]'
-  );
-
-  await Promise.all([
-    BrowserTestUtils.waitForEvent(sidebarMain, "sidebar-contextmenu-ready"),
-    openAndWaitForContextMenu(contextMenu, historyTool),
-  ]);
-
-  Assert.ok(
-    document.getElementById("sidebar-context-menu-report-extension").hidden,
-    "Report extension button is hidden"
-  );
-  Assert.ok(
-    document.getElementById("sidebar-context-menu-remove-extension").hidden,
-    "Remove extension tabs button is hidden"
-  );
-  Assert.ok(
-    document.getElementById("sidebar-context-menu-manage-extension").hidden,
-    "Manage extension button is hidden"
-  );
-  Assert.ok(
-    document.getElementById("sidebar-context-menu-hide-sidebar").hidden,
-    "Hide sidebar button is hidden"
-  );
-  Assert.ok(
-    document.getElementById("sidebar-context-menu-enable-vertical-tabs").hidden,
-    "Enable vertical tab button is hidden"
-  );
-  Assert.ok(
-    document.getElementById("sidebar-context-menu-customize-sidebar").hidden,
-    "Customize sidebar button is hidden"
-  );
-  Assert.ok(
-    contextMenu.querySelector("menuseparator").hidden,
-    "menuseparator is hidden"
-  );
-
-  // The submenu is populated asynchronously.
-  await BrowserTestUtils.waitForMutationCondition(
-    contextMenu,
-    { childList: true, subtree: true, attributes: true },
-    () => {
-      const toolMenuItems = [
-        ...contextMenu.querySelectorAll("[customized-tool='true']"),
-      ];
-      return (
-        !!toolMenuItems.length && toolMenuItems.every(item => !item.hidden)
-      );
-    }
-  );
-  Assert.ok(true, "Tool menuitems are visible");
-
-  contextMenu.hidePopup();
-
-  await Promise.all([
-    BrowserTestUtils.waitForEvent(sidebarMain, "sidebar-contextmenu-ready"),
-    openAndWaitForContextMenu(contextMenu, sidebarMain),
-  ]);
-
-  // Check tool menuitems are hidden and sidebar-main context menus are visible
-  Assert.ok(
-    !document.getElementById("sidebar-context-menu-hide-sidebar").hidden,
-    "Hide sidebar button is visible"
-  );
-  Assert.ok(
-    !document.getElementById("sidebar-context-menu-enable-vertical-tabs")
-      .hidden,
-    "Remove extension tabs button is visible"
-  );
-  Assert.ok(
-    !document.getElementById("sidebar-context-menu-customize-sidebar").hidden,
-    "Enable vertical tab button is visible"
-  );
-
-  const toolMenuItems = [
-    ...contextMenu.querySelectorAll("[customized-tool='true']"),
-  ];
-  Assert.ok(toolMenuItems[0].hidden, "One of tool menuitems is hidden");
-
-  contextMenu.hidePopup();
-  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_toggle_vertical_tabs_from_sidebar_button() {

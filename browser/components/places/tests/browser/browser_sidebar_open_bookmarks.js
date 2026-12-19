@@ -3,132 +3,105 @@
 
 "use strict";
 
-const PREF_LOAD_BOOKMARKS_IN_TABS = "browser.tabs.loadBookmarksInTabs";
-
-var gBms;
+let bookmarks;
 
 add_setup(async function () {
-  gBms = await PlacesUtils.bookmarks.insertTree({
+  await PlacesUtils.bookmarks.eraseEverything();
+  bookmarks = await PlacesUtils.bookmarks.insertTree({
     guid: PlacesUtils.bookmarks.unfiledGuid,
     children: [
-      {
-        title: "bm1",
-        url: "about:buildconfig",
-      },
-      {
-        title: "bm2",
-        url: "about:mozilla",
-      },
+      { title: "First bookmark", url: "about:buildconfig" },
+      { title: "Second bookmark", url: "about:mozilla" },
     ],
   });
-
   registerCleanupFunction(async () => {
+    BookmarksTestUtils.close(window);
     await PlacesUtils.bookmarks.eraseEverything();
   });
 });
 
-add_task(async function test_open_bookmark_from_sidebar() {
-  let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser);
-
-  await withSidebarTree("bookmarks", async tree => {
-    tree.selectItems([gBms[0].guid]);
-
-    let loadedPromise = BrowserTestUtils.browserLoaded(
-      gBrowser.selectedBrowser,
-      false,
-      gBms[0].url
-    );
-
-    tree.controller.doCommand("placesCmd_open");
-
-    await loadedPromise;
-
-    // An assert to make the test happy.
-    Assert.ok(true, "The bookmark was loaded successfully.");
-  });
-
-  await BrowserTestUtils.removeTab(tab);
-});
-
-add_task(async function test_open_bookmark_from_sidebar_keypress() {
-  let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser);
-
-  await withSidebarTree("bookmarks", async tree => {
-    tree.selectItems([gBms[1].guid]);
-
-    let loadedPromise = BrowserTestUtils.browserLoaded(
-      gBrowser.selectedBrowser,
-      false,
-      gBms[1].url
-    );
-
-    tree.focus();
-    EventUtils.sendKey("return");
-
-    await loadedPromise;
-
-    // An assert to make the test happy.
-    Assert.ok(true, "The bookmark was loaded successfully.");
-  });
-
-  await BrowserTestUtils.removeTab(tab);
-});
-
-add_task(async function test_open_bookmark_in_tab_from_sidebar() {
-  await SpecialPowers.pushPrefEnv({
-    set: [[PREF_LOAD_BOOKMARKS_IN_TABS, true]],
-  });
-
-  await BrowserTestUtils.withNewTab({ gBrowser }, async () => {
-    await withSidebarTree("bookmarks", async tree => {
-      tree.selectItems([gBms[0].guid]);
-      let loadedPromise = BrowserTestUtils.browserLoaded(
-        gBrowser.selectedBrowser,
-        false,
-        gBms[0].url
-      );
-      tree.focus();
-      EventUtils.sendKey("return");
-      await loadedPromise;
-      Assert.ok(true, "The bookmark reused the empty tab.");
-
-      tree.selectItems([gBms[1].guid]);
-      let newTabPromise = BrowserTestUtils.waitForNewTab(gBrowser, gBms[1].url);
-      tree.focus();
-      EventUtils.sendKey("return");
-      let newTab = await newTabPromise;
-      Assert.ok(true, "The bookmark was opened in a new tab.");
-      BrowserTestUtils.removeTab(newTab);
+add_task(async function test_open_bookmarks_preserves_management_page() {
+  for (const loadInTabs of [false, true]) {
+    await SpecialPowers.pushPrefEnv({
+      set: [["browser.tabs.loadBookmarksInTabs", loadInTabs]],
     });
-  });
-
-  await SpecialPowers.popPrefEnv();
+    try {
+      for (const keyboard of [false, true]) {
+        const bookmark = bookmarks[Number(keyboard)];
+        const { component, contentWindow } =
+          await BookmarksTestUtils.showBookmarks(window);
+        const managerTab = gBrowser.selectedTab;
+        const managerURI = managerTab.linkedBrowser.currentURI.spec;
+        const row = await BookmarksTestUtils.revealItem(
+          component,
+          bookmark.guid
+        );
+        const opened = BrowserTestUtils.waitForNewTab(
+          gBrowser,
+          bookmark.url.href,
+          true
+        );
+        if (keyboard) {
+          row.focus();
+          EventUtils.synthesizeKey("KEY_Enter", {}, contentWindow);
+        } else {
+          EventUtils.synthesizeMouseAtCenter(row, {}, contentWindow);
+        }
+        const tab = await opened;
+        try {
+          Assert.equal(
+            gBrowser.selectedTab,
+            tab,
+            "Opening a bookmark activates its new tab"
+          );
+          Assert.equal(
+            managerTab.linkedBrowser.currentURI.spec,
+            managerURI,
+            "Opening a bookmark preserves the management page with either global opening preference"
+          );
+          Assert.ok(
+            component.isConnected,
+            "The management document remains available"
+          );
+        } finally {
+          BrowserTestUtils.removeTab(tab);
+        }
+      }
+    } finally {
+      BookmarksTestUtils.close(window);
+      await SpecialPowers.popPrefEnv();
+    }
+  }
 });
 
-add_task(async function test_open_bookmark_folder_from_sidebar() {
-  await withSidebarTree("bookmarks", async tree => {
-    tree.selectItems([PlacesUtils.bookmarks.virtualUnfiledGuid]);
-
+add_task(async function test_open_bookmark_folder_from_management() {
+  const { component, contentWindow } =
+    await BookmarksTestUtils.showBookmarks(window);
+  const managerTab = gBrowser.selectedTab;
+  const folder = await BookmarksTestUtils.revealItem(
+    component,
+    PlacesUtils.bookmarks.unfiledGuid
+  );
+  const opened = bookmarks.map(bookmark =>
+    BrowserTestUtils.waitForNewTab(gBrowser, bookmark.url.href, false, true)
+  );
+  const tabs = [];
+  try {
+    EventUtils.synthesizeMouseAtCenter(folder, { button: 1 }, contentWindow);
+    tabs.push(...(await Promise.all(opened)));
     Assert.equal(
-      tree.view.selection.getRangeCount(),
-      1,
-      "Should only have one range selected"
+      tabs.length,
+      bookmarks.length,
+      "Middle-click opens the folder's bookmarks"
     );
-
-    let loadedPromises = [];
-
-    for (let bm of gBms) {
-      loadedPromises.push(
-        BrowserTestUtils.waitForNewTab(gBrowser, bm.url, false, true)
-      );
+    Assert.ok(
+      component.isConnected && managerTab.isConnected,
+      "Bulk opening preserves the management document and tab"
+    );
+  } finally {
+    for (const tab of tabs) {
+      BrowserTestUtils.removeTab(tab);
     }
-
-    await synthesizeClickOnSelectedTreeCell(tree, { button: 1 });
-
-    let tabs = await Promise.all(loadedPromises);
-
-    for (let tab of tabs) {
-      await BrowserTestUtils.removeTab(tab);
-    }
-  });
+    BookmarksTestUtils.close(window);
+  }
 });

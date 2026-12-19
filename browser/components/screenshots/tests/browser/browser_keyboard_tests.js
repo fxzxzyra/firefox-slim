@@ -249,11 +249,7 @@ add_task(async function test_elementSelectedOnEnter() {
 
       let mouseEvent = BrowserTestUtils.waitForEvent(window, "mousemove");
       let windowMiddleX;
-      if (!Services.prefs.getBoolPref("sidebar.revamp", false)) {
-        windowMiddleX =
-          (window.innerWidth / 2 + window.mozInnerScreenX) *
-          window.devicePixelRatio;
-      } else {
+      {
         const sidebar = document.querySelector("sidebar-main");
         const sidebarWidth = sidebar.offsetWidth;
         windowMiddleX =

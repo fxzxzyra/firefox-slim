@@ -22,10 +22,6 @@ const HORIZONTAL_VISIBILITIES = ["hide-on-close", "hide-launcher"];
 const DEFAULT_VERTICAL_VISIBILITY = "always-show";
 const DEFAULT_HORIZONTAL_VISIBILITY = "hide-on-close";
 
-// New panels that are ready to be introduced to new sidebar users should be added to this list;
-// ensure your feature flag is enabled at the same time you do this and that its the same value as
-// what you added to .
-const DEFAULT_LAUNCHER_TOOLS = "opentabs,bookmarks,history";
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
@@ -53,35 +49,12 @@ XPCOMUtils.defineLazyPreferenceGetter(
   }
 );
 
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "sidebarRevampEnabled",
-  "sidebar.revamp",
-  false,
-  (pref, oldVal, newVal) => {
-    sidebarManager.updateDefaultTools();
-
-    if (!newVal) {
-      // Disable vertical tabs if revamped sidebar is turned off
-      Services.prefs.setBoolPref("sidebar.verticalTabs", false);
-    }
-  }
-);
-
 XPCOMUtils.defineLazyPreferenceGetter(lazy, "sidebarTools", SIDEBAR_TOOLS, "");
 XPCOMUtils.defineLazyPreferenceGetter(
   lazy,
   "sidebarExtensions",
   INSTALLED_EXTENSIONS,
   ""
-);
-
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "newSidebarHasBeenUsed",
-  "sidebar.new-sidebar.has-used",
-  false,
-  () => sidebarManager.updateDefaultTools()
 );
 
 /**
@@ -95,12 +68,6 @@ class SidebarManager {
   #savedVisibility = null;
   init() {
     lazy.CustomizableUI.addListener(this);
-
-    Services.prefs.addObserver(
-      "sidebar.newTool.migration.",
-      this.updateDefaultTools.bind(this)
-    );
-    this.updateDefaultTools();
 
     // Move the visibility to the orientation's default if the current value
     // isn't valid for it (e.g. a value carried over from the other orientation).
@@ -151,7 +118,7 @@ class SidebarManager {
       }
     };
     setPref("nimbus", slug);
-    ["revamp", "verticalTabs", "visibility"].forEach(pref =>
+    ["verticalTabs", "visibility"].forEach(pref =>
       setPref(pref, lazy.NimbusFeatures[featureId].getVariable(pref))
     );
   }
@@ -230,61 +197,6 @@ class SidebarManager {
     }
   }
 
-  /**
-   * Prepopulates default tools for new sidebar users and appends any new tools defined
-   * on the sidebar.newTool.migration pref branch to the sidebar.main.tools pref.
-   */
-  updateDefaultTools() {
-    if (!lazy.sidebarRevampEnabled) {
-      return;
-    }
-    let tools = lazy.sidebarTools;
-
-    // For new sidebar.revamp users, we pre-populate a set of default tools to show in the launcher.
-    if (!tools && !lazy.newSidebarHasBeenUsed) {
-      tools = DEFAULT_LAUNCHER_TOOLS;
-    }
-
-    for (const pref of Services.prefs.getChildList(
-      "sidebar.newTool.migration."
-    )) {
-      try {
-        let options = JSON.parse(Services.prefs.getStringPref(pref));
-        let newTool = pref.split(".")[3];
-
-        if (options?.alreadyShown) {
-          continue;
-        }
-
-        if (options?.visibilityPref) {
-          // Will only add the tool to the launcher if the panel governing a panels sidebar visibility
-          // is first enabled
-          let visibilityPrefValue = Services.prefs.getBoolPref(
-            options.visibilityPref
-          );
-          if (!visibilityPrefValue) {
-            Services.prefs.addObserver(
-              options.visibilityPref,
-              this.updateDefaultTools.bind(this)
-            );
-            continue;
-          }
-        }
-        // avoid adding a tool from the pref branch where it's already been added to the DEFAULT_LAUNCHER_TOOLS (for new users)
-        if (!tools.includes(newTool)) {
-          tools += "," + newTool;
-        }
-        options.alreadyShown = true;
-        Services.prefs.setStringPref(pref, JSON.stringify(options));
-      } catch (ex) {
-        console.error("Failed to handle pref " + pref, ex);
-      }
-    }
-    if (tools.length > lazy.sidebarTools.length) {
-      Services.prefs.setStringPref(SIDEBAR_TOOLS, tools);
-    }
-  }
-
   updateToolsPref(toolName, remove = null) {
     const updatedTools = lazy.sidebarTools ? lazy.sidebarTools.split(",") : [];
     const index = updatedTools.indexOf(toolName);
@@ -319,19 +231,6 @@ class SidebarManager {
   cleanupPrefs(id) {
     this.clearExtensionsPref(id);
     this.updateToolsPref(id, true);
-  }
-
-  /**
-   * Return a list of tool IDs that have registered a badge for notification.
-   * This reads all prefs under "sidebar.notification.badge."
-   *
-   * @returns {Array}
-   */
-  getBadgeTools() {
-    const BADGE_PREF_BRANCH = "sidebar.notification.badge.";
-    const badgePrefs = Services.prefs.getChildList(BADGE_PREF_BRANCH);
-
-    return badgePrefs.map(pref => pref.slice(BADGE_PREF_BRANCH.length));
   }
 
   /**

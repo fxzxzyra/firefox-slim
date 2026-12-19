@@ -3,299 +3,76 @@
 
 "use strict";
 
-add_task(async function test_tools_prefs() {
+add_setup(setupSidebarTestPanels);
+
+add_task(async function test_layout_switch_preserves_extension_document() {
   const win = await BrowserTestUtils.openNewBrowserWindow();
-  const { document } = win;
-  const sidebar = document.querySelector("sidebar-main");
-  await sidebar.updateComplete;
-
-  Services.prefs.setStringPref(
-    "sidebar.main.tools",
-    "opentabs,history,bookmarks"
-  );
-
-  // Open customize sidebar
-  await SidebarTestUtils.ensureLauncherVisible(win);
-  await SidebarTestUtils.showPanel(win, "viewCustomizeSidebar");
-
-  // Set tools
-  let customizeDocument = win.SidebarController.browser.contentDocument;
-  let customizeComponent = customizeDocument.querySelector("sidebar-customize");
-  let toolEntrypointsCount = sidebar.toolButtons.length;
-  let checkedInputs = Array.from(customizeComponent.toolInputs).filter(
-    input => input.checked
-  );
-  is(
-    checkedInputs.length,
-    toolEntrypointsCount,
-    `${toolEntrypointsCount} inputs to toggle Firefox Tools are shown in the Customize Menu.`
-  );
-  let bookmarksInput = Array.from(customizeComponent.toolInputs).find(
-    input => input.id === "viewBookmarksSidebar"
-  );
-  ok(
-    bookmarksInput.checked,
-    "The bookmarks input is checked initially as Bookmarks is a default tool."
-  );
-  for (const toolInput of customizeComponent.toolInputs) {
-    // deselect all tools that are selected in the Customize Sidebar panel except bookmarks
-    if (toolInput.id == "viewBookmarksSidebar" || !toolInput.checked) {
-      continue;
-    }
-    toolInput.click();
-    await TestUtils.waitForCondition(() => {
-      let toggledTool = win.SidebarController.toolsAndExtensions.get(
-        toolInput.id
+  try {
+    await SidebarTestUtils.showPanel(win, SIDEBAR_TEST_PANELS.first);
+    const controller = win.SidebarController;
+    const sidebarMain = controller.sidebarMain;
+    const panel = await TestUtils.waitForCondition(() => {
+      const browser = controller.browser.contentDocument?.getElementById(
+        "webext-panels-browser"
       );
-      return toggledTool.disabled === !toolInput.checked;
-    }, `The entrypoint for ${toolInput.name} has been disabled in the sidebar.`);
-    toolEntrypointsCount = sidebar.toolButtons.length;
-    checkedInputs = Array.from(customizeComponent.toolInputs).filter(
-      input => input.checked
-    );
-    is(
-      toolEntrypointsCount,
-      checkedInputs.length,
-      `The button for the ${toolInput.name} entrypoint has been removed.`
-    );
+      return (
+        browser?.browsingContext.currentWindowGlobal?.documentURI?.scheme ===
+          "moz-extension" && browser
+      );
+    });
+    const windowId = panel.browsingContext.currentWindowGlobal.innerWindowId;
+    for (const vertical of [true, false]) {
+      await SpecialPowers.pushPrefEnv({
+        set: [[VERTICAL_TABS_PREF, vertical]],
+      });
+      try {
+        await SidebarTestUtils.waitForTabstripOrientation(
+          win,
+          vertical ? "vertical" : "horizontal"
+        );
+        await controller.waitUntilStable();
+        Assert.ok(
+          controller.isOpen,
+          "Changing tab layout preserves the open panel"
+        );
+        Assert.equal(
+          controller.currentID,
+          SIDEBAR_TEST_PANELS.first,
+          "Changing layout preserves panel selection"
+        );
+        Assert.equal(
+          controller.sidebarMain,
+          sidebarMain,
+          "Changing layout preserves the launcher element"
+        );
+        Assert.equal(
+          panel.browsingContext.currentWindowGlobal.innerWindowId,
+          windowId,
+          "Changing layout preserves the extension document and its state"
+        );
+      } finally {
+        await SpecialPowers.popPrefEnv();
+      }
+    }
+  } finally {
+    await BrowserTestUtils.closeWindow(win);
   }
-
-  const updatedTools = Services.prefs.getStringPref("sidebar.main.tools");
-  is(
-    updatedTools,
-    "bookmarks",
-    "All tools have been removed from the launcher except bookmarks"
-  );
-
-  await BrowserTestUtils.closeWindow(win);
-
-  //   Open a new window to check that it uses the pref
-  const newWin = await BrowserTestUtils.openNewBrowserWindow();
-  await newWin.SidebarController.waitUntilStable();
-  const newSidebar = newWin.document.querySelector("sidebar-main");
-
-  // toggle open the sidebar launcher to check which tools are visible
-  await SidebarTestUtils.ensureLauncherVisible(newWin);
-
-  info("Waiting for customize button to be present");
-  await BrowserTestUtils.waitForMutationCondition(
-    newSidebar,
-    { childList: true, subTree: true },
-    () => !!newSidebar.customizeButton
-  );
-
-  // TO DO: opening the customize category can be removed once bug 1898613 is resolved.
-  // Open customize sidebar
-  await SidebarTestUtils.showPanel(newWin, "viewCustomizeSidebar");
-
-  let newCustomizeDocument = newWin.SidebarController.browser.contentDocument;
-  let newCustomizeComponent =
-    newCustomizeDocument.querySelector("sidebar-customize");
-  let newToolEntrypointsCount = newSidebar.toolButtons.length;
-  let newCheckedInputs = Array.from(newCustomizeComponent.toolInputs).filter(
-    input => input.checked
-  );
-  is(
-    newCheckedInputs.length,
-    newToolEntrypointsCount,
-    `${newToolEntrypointsCount} Firefox Tool button is shown in the sidebar matching ${newCheckedInputs.length} shown in the Customize Menu.`
-  );
-  is(
-    newCheckedInputs.length,
-    checkedInputs.length,
-    "The number of tool inputs checked matches that of the other window's sidebar"
-  );
-  let newBookmarksInput = Array.from(newCustomizeComponent.toolInputs).find(
-    input => input.id === "viewBookmarksSidebar"
-  );
-  is(
-    newBookmarksInput.checked,
-    bookmarksInput.checked,
-    "The bookmarks input is checked, as suggested by the pref."
-  );
-
-  is(
-    Services.prefs.getStringPref("sidebar.main.tools"),
-    updatedTools,
-    "Previously set tools should still be the same"
-  );
-
-  await BrowserTestUtils.closeWindow(newWin);
 });
 
-/**
- * Check that tools pref changes happen for existing windows
- */
-add_task(async function test_tool_pref_change() {
-  const sidebar = document.querySelector("sidebar-main");
-  await sidebar.updateComplete;
-
-  // Ensure the sidebar is visible so toolButtons are in the DOM
-  await SidebarTestUtils.ensureLauncherVisible(window);
-
-  const origCount = sidebar.toolButtons.length;
-  is(origCount, 1, "Expected number of initial tools");
-
-  const origTools = Services.prefs.getStringPref("sidebar.main.tools");
+add_task(async function test_opening_panel_records_sidebar_use() {
   await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.main.tools", origTools.replace(/,?bookmarks/, "")]],
+    clear: [["sidebar.new-sidebar.has-used"]],
   });
-  is(sidebar.toolButtons.length, origCount - 1, "Removed tool");
-
-  await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.main.tools", origTools]],
-  });
-  is(sidebar.toolButtons.length, origCount, "Restored tool");
-
-  await SpecialPowers.pushPrefEnv({ clear: [["sidebar.main.tools"]] });
-  is(sidebar.toolButtons.length, 0, "Cleared default tools");
-});
-
-/**
- * Check that the new sidebar is hidden/shown automatically (without a browser restart)
- * when flipping the sidebar.revamp pref
- */
-add_task(async function test_flip_revamp_pref() {
-  const win = await BrowserTestUtils.openNewBrowserWindow();
-  await SidebarTestUtils.waitForTabstripOrientation(win, "horizontal");
-
-  const { sidebarMain, sidebarContainer } = win.SidebarController;
-
-  let verticalTabs = win.document.querySelector("#vertical-tabs");
-  ok(
-    !BrowserTestUtils.isVisible(verticalTabs),
-    "Vertical tabs slot is not visible initially"
-  );
-  // Open history sidebar
-  await SidebarTestUtils.showPanel(win, "viewHistorySidebar");
-
-  await SpecialPowers.pushPrefEnv({ set: [[VERTICAL_TABS_PREF, true]] });
-  await SidebarTestUtils.waitForTabstripOrientation(win, "vertical");
-  ok(BrowserTestUtils.isVisible(verticalTabs), "Vertical tabs slot is visible");
-  ok(
-    BrowserTestUtils.isVisible(sidebarMain),
-    "Revamped sidebar main is shown initially."
-  );
-  ok(
-    BrowserTestUtils.isVisible(sidebarContainer),
-    "Revamped sidebar container is shown initially."
-  );
-  Assert.equal(
-    Services.prefs.getStringPref(SIDEBAR_VISIBILITY_PREF),
-    "always-show",
-    "Sanity check the visibilty pref when verticalTabs are enabled"
-  );
-
-  await SpecialPowers.pushPrefEnv({ set: [["sidebar.revamp", false]] });
-  await SidebarTestUtils.waitForTabstripOrientation(win, "horizontal");
-
-  info("Waiting for sidebar container to be visible");
-  await BrowserTestUtils.waitForMutationCondition(
-    sidebarContainer,
-    { subTree: true, attributes: true, attributeFilter: ["hidden"] },
-    () =>
-      sidebarContainer.hidden &&
-      !BrowserTestUtils.isVisible(verticalTabs) &&
-      win.document.getElementById("sidebar-header")
-  );
-  const sidebarHeader = win.document.getElementById("sidebar-header");
-  ok(sidebarHeader, "Sidebar header is shown");
-  info("Waiting for sidebar header to be visible");
-  await BrowserTestUtils.waitForMutationCondition(
-    sidebarHeader,
-    { attributes: true, attributeFilter: ["hidden"] },
-    () => !sidebarHeader.hidden
-  );
-  ok(true, "The new sidebar is hidden and the old sidebar is shown.");
-
-  await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.revamp", true]],
-  });
-  await sidebarMain.updateComplete;
-  info("Waiting for sidebar header to be hidden");
-  await BrowserTestUtils.waitForMutationCondition(
-    sidebarHeader,
-    { attributes: true, attributeFilter: ["hidden"] },
-    () => sidebarHeader.hidden
-  );
-  ok(true, "The old sidebar is hidden and the new sidebar is shown.");
-  // Horizontal tabs are back, where the launcher is the user's to reveal, and
-  // re-opening the panel doesn't do it for them.
-  ok(
-    sidebarContainer.hidden,
-    "The launcher stays hidden until the user reveals it"
-  );
-  await SidebarTestUtils.ensureLauncherVisible(
-    win,
-    "The launcher can still be revealed with the toolbar button"
-  );
-
-  await BrowserTestUtils.closeWindow(win);
-});
-
-/**
- * Check that panels can stay open when flipping sidebar.revamp
- */
-add_task(async function test_flip_revamp_pref_with_panel() {
-  await SidebarTestUtils.showPanel(window, "viewHistorySidebar");
-  ok(SidebarController.isOpen, "panel open with revamp");
-
-  await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.revamp", false]],
-  });
-
-  ok(SidebarController.isOpen, "panel still open after old");
-
-  await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.revamp", true]],
-  });
-
-  await TestUtils.waitForCondition(
-    () => SidebarController.isOpen,
-    "Waiting for the panel to reopen."
-  );
-  ok(SidebarController.isOpen, "panel still open after new");
-
-  await SidebarController.hide();
-});
-
-add_task(async function test_opening_panel_flips_has_used_pref() {
-  Services.prefs.clearUserPref("sidebar.old-sidebar.has-used");
-  Services.prefs.clearUserPref("sidebar.new-sidebar.has-used");
-
-  info("Open a panel from the legacy sidebar.");
-  await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.revamp", false]],
-  });
-  await SidebarController.show("viewHistorySidebar");
-  ok(
-    Services.prefs.getBoolPref("sidebar.old-sidebar.has-used"),
-    "has-used pref enabled for legacy sidebar."
-  );
-  SidebarController.hide();
-  await SpecialPowers.popPrefEnv();
-
-  info("Open a panel from the revamped sidebar.");
-  await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.revamp", true]],
-  });
-  await SidebarController.show("viewHistorySidebar");
-  ok(
-    Services.prefs.getBoolPref("sidebar.new-sidebar.has-used"),
-    "has-used pref enabled for revamped sidebar."
-  );
-  SidebarController.hide();
-  await SpecialPowers.popPrefEnv();
-
-  info("Sanity check: Both prefs should stay enabled.");
-  ok(
-    Services.prefs.getBoolPref("sidebar.old-sidebar.has-used"),
-    "has-used pref enabled for legacy sidebar."
-  );
-  ok(
-    Services.prefs.getBoolPref("sidebar.new-sidebar.has-used"),
-    "has-used pref enabled for revamped sidebar."
-  );
+  try {
+    await SidebarController.show(SIDEBAR_TEST_PANELS.first);
+    Assert.ok(
+      Services.prefs.getBoolPref("sidebar.new-sidebar.has-used"),
+      "Opening a retained extension panel records sidebar use"
+    );
+  } finally {
+    await SidebarController.hide();
+    await SpecialPowers.popPrefEnv();
+  }
 });
 
 add_task(async function test_visibility_normalization_preserves_valid_value() {
@@ -348,4 +125,98 @@ add_task(async function test_visibility_normalization_preserves_valid_value() {
     "Valid horizontal visibility is preserved."
   );
   await SpecialPowers.popPrefEnv();
+});
+
+add_task(async function test_extension_pinning_persists_across_windows() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      [
+        "sidebar.main.tools",
+        Object.values(SIDEBAR_TEST_EXTENSION_IDS).join(","),
+      ],
+    ],
+  });
+  const win = await BrowserTestUtils.openNewBrowserWindow();
+  let otherWin;
+  try {
+    await SidebarTestUtils.ensureLauncherVisible(win);
+    await SidebarTestUtils.showPanel(win, "viewCustomizeSidebar");
+    const customize =
+      win.SidebarController.browser.contentDocument.querySelector(
+        "sidebar-customize"
+      );
+    await customize.updateComplete;
+    const input = [...customize.extensionInputs].find(
+      element => element.id === SIDEBAR_TEST_PANELS.first
+    );
+    Assert.ok(input.checked, "An installed extension starts pinned");
+    input.click();
+    await TestUtils.waitForCondition(
+      () =>
+        !Services.prefs
+          .getStringPref("sidebar.main.tools")
+          .split(",")
+          .includes(SIDEBAR_TEST_EXTENSION_IDS.first),
+      "Unpinning updates the saved selection"
+    );
+    otherWin = await BrowserTestUtils.openNewBrowserWindow();
+    await SidebarTestUtils.ensureLauncherVisible(otherWin);
+    await SidebarTestUtils.showPanel(otherWin, "viewCustomizeSidebar");
+    const restored =
+      otherWin.SidebarController.browser.contentDocument.querySelector(
+        "sidebar-customize"
+      );
+    await restored.updateComplete;
+    const restoredInput = [...restored.extensionInputs].find(
+      element => element.id === SIDEBAR_TEST_PANELS.first
+    );
+    Assert.ok(
+      !restoredInput.checked,
+      "A new window restores the unpinned extension"
+    );
+    Assert.ok(
+      [...restored.extensionInputs].find(
+        element => element.id === SIDEBAR_TEST_PANELS.second
+      ).checked,
+      "Unpinning one extension preserves the others"
+    );
+  } finally {
+    if (otherWin) {
+      await BrowserTestUtils.closeWindow(otherWin);
+    }
+    await BrowserTestUtils.closeWindow(win);
+    await SpecialPowers.popPrefEnv();
+  }
+});
+
+add_task(async function test_extension_pin_pref_updates_launcher() {
+  await SidebarTestUtils.ensureLauncherVisible(window);
+  const sidebar = SidebarController.sidebarMain;
+  const all = Object.values(SIDEBAR_TEST_EXTENSION_IDS).join(",");
+  await SpecialPowers.pushPrefEnv({ set: [["sidebar.main.tools", all]] });
+  try {
+    await TestUtils.waitForCondition(
+      () => sidebar.extensionButtons.length === 3
+    );
+    await SpecialPowers.pushPrefEnv({
+      set: [["sidebar.main.tools", SIDEBAR_TEST_EXTENSION_IDS.second]],
+    });
+    try {
+      await TestUtils.waitForCondition(
+        () => sidebar.extensionButtons.length === 1
+      );
+      Assert.equal(
+        sidebar.extensionButtons[0].getAttribute("view"),
+        SIDEBAR_TEST_PANELS.second,
+        "The launcher shows the selected extension"
+      );
+    } finally {
+      await SpecialPowers.popPrefEnv();
+    }
+    await TestUtils.waitForCondition(
+      () => sidebar.extensionButtons.length === 3
+    );
+  } finally {
+    await SpecialPowers.popPrefEnv();
+  }
 });

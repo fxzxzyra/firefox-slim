@@ -5,7 +5,7 @@
 "use strict";
 
 /**
- *  Test bookmark context menus in the toolbar and sidebar.
+ *  Test bookmark context menus in the toolbar and management page.
  */
 const SECOND_BOOKMARK_TITLE = "Second Bookmark Title";
 const bookmarksInfo = [
@@ -412,326 +412,265 @@ add_task(async function test_folder_contextmenu_contents() {
   }, optionItems);
 });
 
-add_task(async function test_sidebar_folder_contextmenu_contents() {
-  let optionItems = [
-    "placesContext_show_folder:info",
-    "placesContext_deleteFolder",
-    "placesContext_cut",
-    "placesContext_copy",
-    "placesContext_openBookmarkContainer:tabs",
-    "placesContext_sortBy:name",
-    "placesContext_paste_group",
-    "placesContext_new:bookmark",
-    "placesContext_new:folder",
-    "placesContext_new:separator",
-  ];
-
-  await withSidebarTree("bookmarks", async tree => {
-    await checkContextMenu(
-      async () => {
-        let folder = await PlacesUtils.bookmarks.insert({
-          parentGuid: PlacesUtils.bookmarks.toolbarGuid,
-          title: "folder",
-          type: PlacesUtils.bookmarks.TYPE_FOLDER,
-        });
-
-        let contextMenu =
-          SidebarController.browser.contentDocument.getElementById(
-            "placesContext"
-          );
-        return openContextMenuWithRetry(contextMenu, async () => {
-          tree.selectItems([folder.guid]);
-          await synthesizeClickOnSelectedTreeCell(tree, {
-            type: "contextmenu",
-          });
-        });
-      },
-      optionItems,
-      SidebarController.browser.contentDocument
+async function withManagementMenu(component, element, check) {
+  const menu = component.topWindow.document.getElementById(
+    component.contextMenuId
+  );
+  const shown = BrowserTestUtils.waitForPopupEvent(menu, "shown");
+  EventUtils.synthesizeMouseAtCenter(
+    element,
+    { type: "contextmenu", button: 2 },
+    component.documentGlobal
+  );
+  await shown;
+  try {
+    await check(id =>
+      component.topWindow.document.getElementById(
+        `sidebar-bookmarks-context-${id}`
+      )
     );
-  });
-});
-
-add_task(async function test_sidebar_multiple_folders_contextmenu_contents() {
-  let optionItems = [
-    "placesContext_show_folder:info",
-    "placesContext_deleteFolder",
-    "placesContext_cut",
-    "placesContext_copy",
-    "placesContext_sortBy:name",
-    "placesContext_paste_group",
-    "placesContext_new:bookmark",
-    "placesContext_new:folder",
-    "placesContext_new:separator",
-  ];
-
-  await withSidebarTree("bookmarks", async tree => {
-    await checkContextMenu(
-      async () => {
-        let folder1 = await PlacesUtils.bookmarks.insert({
-          parentGuid: PlacesUtils.bookmarks.toolbarGuid,
-          title: "folder 1",
-          type: PlacesUtils.bookmarks.TYPE_FOLDER,
-        });
-        let folder2 = await PlacesUtils.bookmarks.insert({
-          parentGuid: PlacesUtils.bookmarks.toolbarGuid,
-          title: "folder 2",
-          type: PlacesUtils.bookmarks.TYPE_FOLDER,
-        });
-
-        let contextMenu =
-          SidebarController.browser.contentDocument.getElementById(
-            "placesContext"
-          );
-        return openContextMenuWithRetry(contextMenu, async () => {
-          tree.selectItems([folder1.guid, folder2.guid]);
-          await synthesizeClickOnSelectedTreeCell(tree, {
-            type: "contextmenu",
-          });
-        });
-      },
-      optionItems,
-      SidebarController.browser.contentDocument
-    );
-  });
-});
-
-add_task(async function test_sidebar_bookmark_contextmenu_contents() {
-  let optionItems = [
-    "placesContext_open:newtab",
-    "placesContext_open:newcontainertab",
-    "placesContext_open:newwindow",
-    "placesContext_open:newprivatewindow",
-    "placesContext_show_bookmark:info",
-    "placesContext_deleteBookmark",
-    "placesContext_cut",
-    "placesContext_copy",
-    "placesContext_paste_group",
-    "placesContext_new:bookmark",
-    "placesContext_new:folder",
-    "placesContext_new:separator",
-  ];
-  if (!userContextEnabled) {
-    optionItems.splice(
-      optionItems.indexOf("placesContext_open:newcontainertab"),
-      1
-    );
+  } finally {
+    await hidePopupAndWait(menu);
   }
+}
 
-  await withSidebarTree("bookmarks", async tree => {
-    await checkContextMenu(
-      async bookmark => {
-        let contextMenu =
-          SidebarController.browser.contentDocument.getElementById(
-            "placesContext"
-          );
-        return openContextMenuWithRetry(contextMenu, async () => {
-          tree.selectItems([bookmark.guid]);
-          await synthesizeClickOnSelectedTreeCell(tree, {
-            type: "contextmenu",
-          });
-        });
-      },
-      optionItems,
-      SidebarController.browser.contentDocument
-    );
+add_task(async function test_management_context_actions_follow_selection() {
+  const folder = await PlacesUtils.bookmarks.insert({
+    parentGuid: PlacesUtils.bookmarks.toolbarGuid,
+    type: PlacesUtils.bookmarks.TYPE_FOLDER,
+    title: "Context folder fixture",
   });
-});
-
-add_task(async function test_sidebar_bookmark_search_contextmenu_contents() {
-  let optionItems = [
-    "placesContext_open:newtab",
-    "placesContext_open:newcontainertab",
-    "placesContext_open:newwindow",
-    "placesContext_open:newprivatewindow",
-    "placesContext_showInFolder",
-    "placesContext_show_bookmark:info",
-    "placesContext_deleteBookmark",
-    "placesContext_cut",
-    "placesContext_copy",
-  ];
-  if (!userContextEnabled) {
-    optionItems.splice(
-      optionItems.indexOf("placesContext_open:newcontainertab"),
-      1
-    );
-  }
-
-  await withSidebarTree("bookmarks", async tree => {
-    await checkContextMenu(
-      async bookmark => {
-        info("Checking bookmark sidebar menu contents in search context");
-        // Perform a search first
-        let searchBox =
-          SidebarController.browser.contentDocument.getElementById(
-            "search-box"
-          );
-        await setSearch(searchBox, SECOND_BOOKMARK_TITLE);
-
-        let contextMenu =
-          SidebarController.browser.contentDocument.getElementById(
-            "placesContext"
-          );
-        return openContextMenuWithRetry(contextMenu, async () => {
-          tree.selectItems([bookmark.guid]);
-          await synthesizeClickOnSelectedTreeCell(tree, {
-            type: "contextmenu",
-          });
-        });
+  const [bookmark, separator, second] = await PlacesUtils.bookmarks.insertTree({
+    guid: folder.guid,
+    children: [
+      {
+        title: "Context search fixture",
+        url: "https://example.com/context-selection",
       },
-      optionItems,
-      SidebarController.browser.contentDocument
-    );
-  });
-});
-
-add_task(async function test_sidebar_mixedselection_contextmenu_contents() {
-  let optionItems = [
-    "placesContext_delete",
-    "placesContext_cut",
-    "placesContext_copy",
-    "placesContext_paste_group",
-    "placesContext_new:bookmark",
-    "placesContext_new:folder",
-    "placesContext_new:separator",
-  ];
-
-  await withSidebarTree("bookmarks", async tree => {
-    await checkContextMenu(
-      async bookmark => {
-        let folder = await PlacesUtils.bookmarks.insert({
-          parentGuid: PlacesUtils.bookmarks.toolbarGuid,
-          title: "folder",
-          type: PlacesUtils.bookmarks.TYPE_FOLDER,
-        });
-
-        let contextMenu =
-          SidebarController.browser.contentDocument.getElementById(
-            "placesContext"
-          );
-        return openContextMenuWithRetry(contextMenu, async () => {
-          tree.selectItems([bookmark.guid, folder.guid]);
-          await synthesizeClickOnSelectedTreeCell(tree, {
-            type: "contextmenu",
-          });
-        });
+      { type: PlacesUtils.bookmarks.TYPE_SEPARATOR },
+      {
+        title: "Context second fixture",
+        url: "https://example.com/context-second",
       },
-      optionItems,
-      SidebarController.browser.contentDocument
-    );
+    ],
   });
-});
-
-add_task(async function test_sidebar_multiple_bookmarks_contextmenu_contents() {
-  let optionItems = [
-    "placesContext_openBookmarkLinks:tabs",
-    "placesContext_show_bookmark:info",
-    "placesContext_deleteBookmark",
-    "placesContext_cut",
-    "placesContext_copy",
-    "placesContext_paste_group",
-    "placesContext_new:bookmark",
-    "placesContext_new:folder",
-    "placesContext_new:separator",
-  ];
-
-  await withSidebarTree("bookmarks", async tree => {
-    await checkContextMenu(
-      async bookmark => {
-        let bookmark2 = await PlacesUtils.bookmarks.insert({
-          url: "https://example.com/",
-          parentGuid: PlacesUtils.bookmarks.toolbarGuid,
-        });
-
-        let contextMenu =
-          SidebarController.browser.contentDocument.getElementById(
-            "placesContext"
-          );
-        return openContextMenuWithRetry(contextMenu, async () => {
-          tree.selectItems([bookmark.guid, bookmark2.guid]);
-          await synthesizeClickOnSelectedTreeCell(tree, {
-            type: "contextmenu",
-          });
-        });
-      },
-      optionItems,
-      SidebarController.browser.contentDocument
+  try {
+    const { component, contentWindow } =
+      await BookmarksTestUtils.showBookmarks(window);
+    const folderElement = await BookmarksTestUtils.revealItem(
+      component,
+      folder.guid
     );
-  });
-});
-
-add_task(async function test_sidebar_multiple_links_contextmenu_contents() {
-  if (!Services.prefs.getBoolPref("sidebar.revamp", false)) {
-    let optionItems = [
-      "placesContext_openLinks:tabs",
-      "placesContext_delete_history",
-      "placesContext_copy",
-      "placesContext_createBookmark",
-    ];
-
-    await withSidebarTree("history", async tree => {
-      await checkContextMenu(
-        async () => {
-          await PlacesTestUtils.addVisits([
-            "https://example-1.com/",
-            "https://example-2.com/",
-          ]);
-          // Sort by last visited.
-          tree.ownerDocument.getElementById("bylastvisited").doCommand();
-          tree.selectAll();
-
-          let contextMenu =
-            SidebarController.browser.contentDocument.getElementById(
-              "placesContext"
-            );
-          return openContextMenuWithRetry(contextMenu, async () => {
-            await synthesizeClickOnSelectedTreeCell(tree, {
-              type: "contextmenu",
-            });
-          });
-        },
-        optionItems,
-        SidebarController.browser.contentDocument
+    await withManagementMenu(component, folderElement, item => {
+      Assert.ok(
+        !item("edit-bookmark").disabled,
+        "A physical folder can be renamed"
+      );
+      Assert.ok(
+        !item("delete-bookmark").disabled,
+        "A physical folder can be removed"
+      );
+      Assert.ok(
+        !item("add-bookmark").hidden,
+        "A physical folder accepts new bookmarks"
+      );
+      Assert.ok(
+        item("open-in-tab").hidden,
+        "A folder uses its bulk-open action"
       );
     });
+    const separatorElement = await BookmarksTestUtils.revealItem(
+      component,
+      separator.guid
+    );
+    await withManagementMenu(component, separatorElement, item => {
+      Assert.ok(
+        item("edit-bookmark").hidden,
+        "Separators have no bookmark editor"
+      );
+      Assert.ok(!item("delete-bookmark").disabled, "Separators can be removed");
+      Assert.ok(
+        item("open-in-tab").hidden,
+        "Separators cannot be opened as links"
+      );
+    });
+    const row = await BookmarksTestUtils.revealItem(component, bookmark.guid);
+    await withManagementMenu(component, row, item => {
+      Assert.ok(!item("open-in-tab").hidden, "Bookmarks can be opened in tabs");
+      Assert.ok(!item("edit-bookmark").disabled, "Bookmarks can be edited");
+      Assert.ok(
+        item("show-in-folder").hidden,
+        "A physical bookmark is already in its folder"
+      );
+    });
+    const secondRow = await BookmarksTestUtils.revealItem(
+      component,
+      second.guid
+    );
+    component.treeView.resetSelection();
+    EventUtils.synthesizeMouseAtCenter(row, { accelKey: true }, contentWindow);
+    EventUtils.synthesizeMouseAtCenter(
+      secondRow,
+      { accelKey: true },
+      contentWindow
+    );
+    await TestUtils.waitForCondition(() => row.selected && secondRow.selected);
+    await withManagementMenu(component, row, item => {
+      Assert.ok(
+        item("edit-bookmark").disabled,
+        "Multiple bookmarks cannot use the single editor"
+      );
+      Assert.ok(
+        !item("delete-bookmark").disabled,
+        "Multiple bookmarks can be removed"
+      );
+      Assert.ok(
+        item("add-bookmark").hidden,
+        "A multiple selection does not advertise a single insertion target"
+      );
+    });
+    component.treeView.resetSelection();
+    component.searchInput.focus();
+    EventUtils.sendString(bookmark.title, contentWindow);
+    await TestUtils.waitForCondition(() =>
+      component.searchResults.some(item => item.guid === bookmark.guid)
+    );
+    const searchRow = await BookmarksTestUtils.findBookmarkItemByGuid(
+      component.bookmarkList,
+      "rowEls",
+      bookmark.guid
+    );
+    await withManagementMenu(component, searchRow, item => {
+      Assert.ok(
+        !item("show-in-folder").hidden,
+        "Search results can reveal their containing folder"
+      );
+      Assert.ok(
+        item("add-bookmark").hidden,
+        "Search results do not advertise a physical insertion location"
+      );
+    });
+  } finally {
+    BookmarksTestUtils.close(window);
+    await PlacesUtils.bookmarks.remove(folder.guid);
   }
 });
 
-add_task(async function test_sidebar_mixed_bookmarks_contextmenu_contents() {
-  if (!Services.prefs.getBoolPref("sidebar.revamp", false)) {
-    let optionItems = [
-      "placesContext_delete",
-      "placesContext_cut",
-      "placesContext_copy",
-      "placesContext_paste_group",
-      "placesContext_new:bookmark",
-      "placesContext_new:folder",
-      "placesContext_new:separator",
-    ];
-
-    await withSidebarTree("bookmarks", async tree => {
-      await checkContextMenu(
-        async bookmark => {
-          let folder = await PlacesUtils.bookmarks.insert({
-            type: PlacesUtils.bookmarks.TYPE_FOLDER,
-            parentGuid: PlacesUtils.bookmarks.toolbarGuid,
-          });
-
-          let contextMenu =
-            SidebarController.browser.contentDocument.getElementById(
-              "placesContext"
-            );
-          return openContextMenuWithRetry(contextMenu, async () => {
-            tree.selectItems([bookmark.guid, folder.guid]);
-            await synthesizeClickOnSelectedTreeCell(tree, {
-              type: "contextmenu",
-            });
-          });
-        },
-        optionItems,
-        SidebarController.browser.contentDocument
+add_task(async function test_management_bulk_open_uses_selected_links() {
+  const root = await PlacesUtils.bookmarks.insert({
+    parentGuid: PlacesUtils.bookmarks.toolbarGuid,
+    type: PlacesUtils.bookmarks.TYPE_FOLDER,
+    title: "Bulk selection fixture",
+  });
+  const insert = info =>
+    PlacesUtils.bookmarks.insert({ parentGuid: root.guid, ...info });
+  const firstFolder = await insert({
+    type: PlacesUtils.bookmarks.TYPE_FOLDER,
+    title: "First folder",
+  });
+  const secondFolder = await insert({
+    type: PlacesUtils.bookmarks.TYPE_FOLDER,
+    title: "Second folder",
+  });
+  const first = await insert({
+    parentGuid: firstFolder.guid,
+    url: "https://example.com/bulk-first",
+  });
+  const second = await insert({
+    parentGuid: secondFolder.guid,
+    url: "https://example.com/bulk-second",
+  });
+  const separator = await insert({
+    type: PlacesUtils.bookmarks.TYPE_SEPARATOR,
+  });
+  const otherSeparator = await insert({
+    type: PlacesUtils.bookmarks.TYPE_SEPARATOR,
+  });
+  const originalTabs = new Set(gBrowser.tabs);
+  try {
+    const { component, contentWindow } =
+      await BookmarksTestUtils.showBookmarks(window);
+    for (const [items, urls] of [
+      [
+        [firstFolder, secondFolder],
+        [first.url.href, second.url.href],
+      ],
+      [
+        [firstFolder, second],
+        [first.url.href, second.url.href],
+      ],
+      [[firstFolder, first], [first.url.href]],
+      [[firstFolder, separator], [first.url.href]],
+      [[separator, otherSeparator], []],
+    ]) {
+      const elements = [];
+      for (const item of items) {
+        elements.push(
+          await BookmarksTestUtils.revealItem(component, item.guid)
+        );
+      }
+      component.treeView.resetSelection();
+      for (const element of elements) {
+        element.scrollIntoView({ block: "nearest" });
+        EventUtils.synthesizeMouseAtCenter(
+          element.mainEl ?? element,
+          { accelKey: true },
+          contentWindow
+        );
+      }
+      await TestUtils.waitForCondition(
+        () => component.treeView.getSelectedTabItems().length === items.length
       );
-    });
+      await withManagementMenu(component, elements[0], item => {
+        Assert.ok(
+          item("edit-bookmark").disabled,
+          "A mixed or folder selection has no single-item editor"
+        );
+        Assert.ok(
+          !item("delete-bookmark").disabled,
+          "Selected physical items remain removable"
+        );
+        Assert.equal(
+          item("open-all-bookmarks").disabled,
+          !urls.length,
+          "Bulk opening is available only for a selection with links"
+        );
+        Assert.ok(
+          item("add-bookmark").hidden,
+          "Multiple selected items do not define one insertion target"
+        );
+      });
+      if (!urls.length) {
+        continue;
+      }
+      const before = new Set(gBrowser.tabs);
+      const loaded = urls.map(url =>
+        BrowserTestUtils.waitForNewTab(gBrowser, url, true)
+      );
+      await activateManagementBookmarkMenuItem(
+        component,
+        elements[0],
+        "sidebar-bookmarks-context-open-all-bookmarks"
+      );
+      await Promise.all(loaded);
+      const opened = gBrowser.tabs.filter(tab => !before.has(tab));
+      Assert.deepEqual(
+        opened.map(tab => tab.linkedBrowser.currentURI.spec).sort(),
+        [...urls].sort(),
+        "Selected folders and rows open their links once, excluding separators"
+      );
+      for (const tab of opened) {
+        BrowserTestUtils.removeTab(tab);
+      }
+    }
+  } finally {
+    BookmarksTestUtils.close(window);
+    for (const tab of [...gBrowser.tabs]) {
+      if (!originalTabs.has(tab)) {
+        BrowserTestUtils.removeTab(tab);
+      }
+    }
+    await PlacesUtils.bookmarks.remove(root.guid);
   }
 });
 
@@ -785,29 +724,36 @@ add_task(async function test_private_browsing_window() {
     win.document
   );
 
-  // Test side bar.
-  await withSidebarTree(
-    "bookmarks",
-    async tree => {
-      await checkContextMenu(
-        async bookmark => {
-          let contextMenu =
-            win.SidebarController.browser.contentDocument.getElementById(
-              "placesContext"
-            );
-          return openContextMenuWithRetry(contextMenu, async () => {
-            tree.selectItems([bookmark.guid]);
-            await synthesizeClickOnSelectedTreeCell(tree, {
-              type: "contextmenu",
-            });
-          });
-        },
-        optionItems,
-        win.SidebarController.browser.contentDocument
+  const bookmark = await PlacesUtils.bookmarks.insert({
+    parentGuid: PlacesUtils.bookmarks.unfiledGuid,
+    title: "Private management fixture",
+    url: TEST_URL,
+  });
+  try {
+    const { component } = await BookmarksTestUtils.showBookmarks(win);
+    const row = await BookmarksTestUtils.revealItem(component, bookmark.guid);
+    await withManagementMenu(component, row, item => {
+      Assert.ok(
+        item("open-in-container-tab").hidden,
+        "Private management does not expose container tabs"
       );
-    },
-    win
-  );
+      Assert.ok(
+        item("open-in-window").hidden,
+        "Private management does not offer to open a bookmark outside private browsing"
+      );
+      Assert.ok(
+        !item("open-in-private-window").hidden,
+        "Private bookmarks can open another private window"
+      );
+      Assert.ok(
+        !item("edit-bookmark").disabled,
+        "Private management retains bookmark editing"
+      );
+    });
+  } finally {
+    BookmarksTestUtils.close(win);
+    await PlacesUtils.bookmarks.remove(bookmark.guid);
+  }
 
   await BrowserTestUtils.closeWindow(win);
 });

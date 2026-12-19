@@ -72,7 +72,7 @@ add_task(async function test_sidebar_disconnect() {
 
   // switching sidebar to built-in sidebar
   let disconnected = extension2.awaitMessage("disconnected");
-  window.SidebarController.show("viewBookmarksSidebar");
+  window.SidebarController.show("viewCustomizeSidebar");
   await disconnected;
 
   await extension.unload();

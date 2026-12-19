@@ -23,10 +23,7 @@ FirefoxViewTestUtils.init(this);
 
 const PERMISSIONS_PAGE =
   "https://example.com/browser/browser/base/content/test/browser-permissions/permissions.html";
-const sidebarRevampEnabled = Services.prefs.getBoolPref(
-  "sidebar.revamp",
-  false
-);
+
 const fireButtonEnabled = Services.prefs.getBoolPref(
   "browser.fireButton.enabled",
   false
@@ -57,9 +54,7 @@ function AddOldMenuSideButtons() {
   let position =
     CustomizableUI.getPlacementOfWidget("urlbar-container").position + 1;
   CustomizableUI.addWidgetToArea("library-button", "nav-bar", position++);
-  if (!sidebarRevampEnabled) {
-    CustomizableUI.addWidgetToArea("sidebar-button", "nav-bar", position++);
-  }
+
   CustomizableUI.addWidgetToArea(
     "unified-extensions-button",
     "nav-bar",
@@ -69,9 +64,6 @@ function AddOldMenuSideButtons() {
 
 function RemoveOldMenuSideButtons() {
   CustomizableUI.removeWidgetFromArea("library-button");
-  if (!sidebarRevampEnabled) {
-    CustomizableUI.removeWidgetFromArea("sidebar-button");
-  }
 }
 
 function startFromUrlBar(aWindow = window) {
@@ -146,7 +138,7 @@ add_setup(async function () {
     url: "https://example.com",
   });
 
-  // Make sure the sidebar launcher is visible (when sidebar.revamp is true);
+  // Make sure the sidebar launcher is visible;
   // previous tests might have hidden it.
   await SidebarController.updateUIState({ launcherVisible: true });
 });
@@ -161,21 +153,17 @@ add_task(async function testTabStopsNoPageWithHomeButton() {
       "#urlbar-container .searchmode-switcher",
       true
     );
-    if (sidebarRevampEnabled) {
-      await expectFocusAfterKey("Shift+Tab", "sidebar-button");
-      await expectFocusAfterKey("ArrowRight", "home-button");
-    } else {
-      await expectFocusAfterKey("Shift+Tab", "home-button");
-    }
+
+    await expectFocusAfterKey("Shift+Tab", "sidebar-button");
+    await expectFocusAfterKey("ArrowRight", "home-button");
+
     await expectFocusAfterKey("Shift+Tab", "tabs-newtab-button");
     await expectFocusAfterKey("Shift+Tab", gBrowser.selectedTab);
     await expectFocusAfterKey("Tab", "tabs-newtab-button");
-    if (sidebarRevampEnabled) {
-      await expectFocusAfterKey("Tab", "sidebar-button");
-      await expectFocusAfterKey("ArrowRight", "home-button");
-    } else {
-      await expectFocusAfterKey("Tab", "home-button");
-    }
+
+    await expectFocusAfterKey("Tab", "sidebar-button");
+    await expectFocusAfterKey("ArrowRight", "home-button");
+
     await expectFocusAfterKey(
       "Tab",
       "#urlbar-container .searchmode-switcher",
@@ -183,9 +171,8 @@ add_task(async function testTabStopsNoPageWithHomeButton() {
     );
     await expectFocusAfterKey("Tab", gURLBar.inputField);
     await expectFocusAfterKey("Tab", afterUrlBarButton);
-    if (sidebarRevampEnabled) {
+    {
       let sidebar = document.querySelector("sidebar-main");
-      await expectFocusAfterKey("Tab", sidebar.toolButtons[0]);
       await expectFocusAfterKey("Tab", sidebar.customizeButton);
     }
     await expectFocusAfterKey("Tab", gBrowser.selectedBrowser);
@@ -208,21 +195,17 @@ async function doTestTabStopsPageLoaded(aPageActionsVisible) {
       "#urlbar-container .searchmode-switcher",
       true
     );
-    if (sidebarRevampEnabled) {
-      await expectFocusAfterKey("Shift+Tab", "sidebar-button");
-      await expectFocusAfterKey("ArrowRight", "reload-button");
-    } else {
-      await expectFocusAfterKey("Shift+Tab", "reload-button");
-    }
+
+    await expectFocusAfterKey("Shift+Tab", "sidebar-button");
+    await expectFocusAfterKey("ArrowRight", "reload-button");
+
     await expectFocusAfterKey("Shift+Tab", "tabs-newtab-button");
     await expectFocusAfterKey("Shift+Tab", gBrowser.selectedTab);
     await expectFocusAfterKey("Tab", "tabs-newtab-button");
-    if (sidebarRevampEnabled) {
-      await expectFocusAfterKey("Tab", "sidebar-button");
-      await expectFocusAfterKey("ArrowRight", "reload-button");
-    } else {
-      await expectFocusAfterKey("Tab", "reload-button");
-    }
+
+    await expectFocusAfterKey("Tab", "sidebar-button");
+    await expectFocusAfterKey("ArrowRight", "reload-button");
+
     await expectFocusAfterKey(
       "Tab",
       "#urlbar-container .searchmode-switcher",
@@ -234,10 +217,9 @@ async function doTestTabStopsPageLoaded(aPageActionsVisible) {
       aPageActionsVisible ? "pageActionButton" : "star-button-box"
     );
     await expectFocusAfterKey("Tab", afterUrlBarButton);
-    if (sidebarRevampEnabled) {
-      await expectFocusAfterKey("Tab", sidebar.toolButtons[0]);
-      await expectFocusAfterKey("Tab", sidebar.customizeButton);
-    }
+
+    await expectFocusAfterKey("Tab", sidebar.customizeButton);
+
     await expectFocusAfterKey("Tab", gBrowser.selectedBrowser);
   });
   BrowserPageActions.mainButtonNode.style.removeProperty("display");
@@ -262,12 +244,10 @@ add_task(async function testTabStopsSkippingSearchButton() {
     await expectFocusAfterKey("Shift+Tab", searchButton, true);
     await expectFocusAfterKey("Tab", gURLBar.inputField);
     await expectFocusAfterKey("Shift+Tab", searchButton, true);
-    if (sidebarRevampEnabled) {
-      await expectFocusAfterKey("Shift+Tab", "sidebar-button");
-      await expectFocusAfterKey("ArrowRight", "home-button");
-    } else {
-      await expectFocusAfterKey("Shift+Tab", "home-button");
-    }
+
+    await expectFocusAfterKey("Shift+Tab", "sidebar-button");
+    await expectFocusAfterKey("ArrowRight", "home-button");
+
     await expectFocusAfterKey("Tab", gURLBar.inputField);
   });
   RemoveHomeButton();
@@ -276,12 +256,10 @@ add_task(async function testTabStopsSkippingSearchButton() {
     await waitUntilReloadEnabled();
     startFromUrlBar();
     await expectFocusAfterKey("Shift+Tab", searchButton, true);
-    if (sidebarRevampEnabled) {
-      await expectFocusAfterKey("Shift+Tab", "sidebar-button");
-      await expectFocusAfterKey("ArrowRight", "reload-button");
-    } else {
-      await expectFocusAfterKey("Shift+Tab", "reload-button");
-    }
+
+    await expectFocusAfterKey("Shift+Tab", "sidebar-button");
+    await expectFocusAfterKey("ArrowRight", "reload-button");
+
     // The first site information button takes the tab stop the search button
     // declined.
     await expectFocusAfterKey("Tab", "trust-icon-container");
@@ -328,9 +306,8 @@ add_task(async function testTabStopsWithBookmarksToolbarVisible() {
     startFromUrlBar();
     await expectFocusAfterKey("Tab", afterUrlBarButton);
     await expectFocusAfterKey("Tab", "PersonalToolbar", true);
-    if (sidebarRevampEnabled) {
+    {
       let sidebar = document.querySelector("sidebar-main");
-      await expectFocusAfterKey("Tab", sidebar.toolButtons[0]);
       await expectFocusAfterKey("Tab", sidebar.customizeButton);
     }
     await expectFocusAfterKey("Tab", gBrowser.selectedBrowser);
@@ -346,9 +323,8 @@ add_task(async function testTabStopsWithBookmarksToolbarHidden() {
     await TestUtils.waitForCondition(() => toolbar.hasAttribute("collapsed"));
     startFromUrlBar();
     await expectFocusAfterKey("Tab", afterUrlBarButton);
-    if (sidebarRevampEnabled) {
+    {
       let sidebar = document.querySelector("sidebar-main");
-      await expectFocusAfterKey("Tab", sidebar.toolButtons[0]);
       await expectFocusAfterKey("Tab", sidebar.customizeButton);
     }
     await expectFocusAfterKey("Tab", gBrowser.selectedBrowser);
@@ -359,14 +335,11 @@ add_task(async function testTabStopsWithBookmarksToolbarHidden() {
 add_task(async function testTabStopNoButtons() {
   await withNewBlankTab(async function () {
     // The Back, Forward and Reload buttons are all currently disabled.
-    if (!sidebarRevampEnabled) {
-      // The Home button is the only other button at that tab stop.
-      CustomizableUI.removeWidgetFromArea("home-button");
-    } else {
-      // The home and sidebar buttons are the only other button at that tab stop.
-      CustomizableUI.removeWidgetFromArea("home-button");
-      CustomizableUI.removeWidgetFromArea("sidebar-button");
-    }
+
+    // The home and sidebar buttons are the only other button at that tab stop.
+    CustomizableUI.removeWidgetFromArea("home-button");
+    CustomizableUI.removeWidgetFromArea("sidebar-button");
+
     startFromUrlBar();
     await expectFocusAfterKey(
       "Shift+Tab",
@@ -382,9 +355,7 @@ add_task(async function testTabStopNoButtons() {
     await expectFocusAfterKey("Tab", gURLBar.inputField);
     resetToolbarWithoutDevEditionButtons();
     AddHomeBesideReload();
-    if (!sidebarRevampEnabled) {
-      CustomizableUI.addWidgetToArea("sidebar-button", "nav-bar", 0);
-    }
+
     // Make sure the button is reachable now that it has been re-added.
     await expectFocusAfterKey(
       "Shift+Tab",
@@ -413,9 +384,7 @@ add_task(async function testArrowsToolbarbuttons() {
       "library-button",
       "ArrowLeft at end of button group does nothing"
     );
-    if (!sidebarRevampEnabled) {
-      await expectFocusAfterKey("ArrowRight", "sidebar-button");
-    }
+
     await expectFocusAfterKey("ArrowRight", "unified-extensions-button");
     if (fireButtonEnabled) {
       await expectFocusAfterKey("ArrowRight", "fire-button");
@@ -433,9 +402,7 @@ add_task(async function testArrowsToolbarbuttons() {
       await expectFocusAfterKey("ArrowLeft", "fire-button");
     }
     await expectFocusAfterKey("ArrowLeft", "unified-extensions-button");
-    if (!sidebarRevampEnabled) {
-      await expectFocusAfterKey("ArrowLeft", "sidebar-button");
-    }
+
     await expectFocusAfterKey("ArrowLeft", "library-button");
   });
   RemoveOldMenuSideButtons();
@@ -468,26 +435,17 @@ add_task(async function testArrowsDisabledButtons() {
         true
       );
       // Back and Forward buttons are disabled.
-      if (sidebarRevampEnabled) {
-        await expectFocusAfterKey("Shift+Tab", "sidebar-button");
-        await expectFocusAfterKey("ArrowRight", "reload-button");
-      } else {
-        await expectFocusAfterKey("Shift+Tab", "reload-button");
-      }
+
+      await expectFocusAfterKey("Shift+Tab", "sidebar-button");
+      await expectFocusAfterKey("ArrowRight", "reload-button");
+
       EventUtils.synthesizeKey("KEY_ArrowLeft");
-      if (sidebarRevampEnabled) {
-        is(
-          document.activeElement.id,
-          "sidebar-button",
-          "ArrowLeft on Reload button when prior buttons disabled navigates to sidebar-button"
-        );
-      } else {
-        is(
-          document.activeElement.id,
-          "reload-button",
-          "ArrowLeft on Reload button when prior buttons disabled does nothing"
-        );
-      }
+
+      is(
+        document.activeElement.id,
+        "sidebar-button",
+        "ArrowLeft on Reload button when prior buttons disabled navigates to sidebar-button"
+      );
 
       BrowserTestUtils.startLoadingURIString(aBrowser, "https://example.com/2");
       await BrowserTestUtils.browserLoaded(aBrowser);
@@ -498,12 +456,10 @@ add_task(async function testArrowsDisabledButtons() {
         "#urlbar-container .searchmode-switcher",
         true
       );
-      if (sidebarRevampEnabled) {
-        await expectFocusAfterKey("Shift+Tab", "sidebar-button");
-        await expectFocusAfterKey("ArrowRight", "back-button");
-      } else {
-        await expectFocusAfterKey("Shift+Tab", "back-button");
-      }
+
+      await expectFocusAfterKey("Shift+Tab", "sidebar-button");
+      await expectFocusAfterKey("ArrowRight", "back-button");
+
       // Forward button is still disabled.
       await expectFocusAfterKey("ArrowRight", "reload-button");
     }
@@ -521,9 +477,7 @@ add_task(async function testArrowsOverflowButton() {
     );
     startFromUrlBar();
     await expectFocusAfterKey("Tab", "library-button");
-    if (!sidebarRevampEnabled) {
-      await expectFocusAfterKey("ArrowRight", "sidebar-button");
-    }
+
     await expectFocusAfterKey("ArrowRight", "unified-extensions-button");
     if (fireButtonEnabled) {
       await expectFocusAfterKey("ArrowRight", "fire-button");
@@ -575,9 +529,7 @@ add_task(async function testArrowsRtl() {
   startFromUrlBar(window);
   await expectFocusAfterKey("Tab", "library-button");
   EventUtils.synthesizeKey("KEY_ArrowRight", {});
-  if (!sidebarRevampEnabled) {
-    await expectFocusAfterKey("ArrowLeft", "sidebar-button");
-  }
+
   await expectFocusAfterKey("ArrowLeft", "unified-extensions-button");
   await BrowserTestUtils.disableRtlLocale();
   RemoveOldMenuSideButtons();
@@ -681,10 +633,6 @@ add_task(async function testCharacterNavigation() {
     );
     // Escape should reset the search.
     EventUtils.synthesizeKey("KEY_Escape");
-    if (!sidebarRevampEnabled) {
-      // Pressing s should find the button starting with s: Sidebars.
-      await expectFocusAfterKey("s", "sidebar-button");
-    }
   });
   RemoveHomeButton();
   RemoveOldMenuSideButtons();

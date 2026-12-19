@@ -2,169 +2,83 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// This test makes sure that the items in the bookmarks and history sidebar
-// panels are clickable in both LTR and RTL modes.
+"use strict";
 
-var sidebar;
+const TEST_URL =
+  "http://mochi.test:8888/browser/browser/components/places/tests/browser/sidebarpanels_click_test_page.html";
 
-function pushPref(name, val) {
-  return SpecialPowers.pushPrefEnv({ set: [[name, val]] });
-}
-
-function popPref() {
-  return SpecialPowers.popPrefEnv();
-}
-
-add_task(async function test_sidebarpanels_click() {
-  ignoreAllUncaughtExceptions();
-
-  const BOOKMARKS_SIDEBAR_ID = "viewBookmarksSidebar";
-  const BOOKMARKS_SIDEBAR_TREE_ID = "bookmarks-view";
-  const HISTORY_SIDEBAR_ID = "viewHistorySidebar";
-  const HISTORY_SIDEBAR_TREE_ID = "historyTree";
-  const TEST_URL =
-    "http://mochi.test:8888/browser/browser/components/places/tests/browser/sidebarpanels_click_test_page.html";
-
-  // If a sidebar is already open, close it.
-  if (!document.getElementById("sidebar-box").hidden) {
-    ok(
-      false,
-      "Unexpected sidebar found - a previous test failed to cleanup correctly"
-    );
-    SidebarController.hide();
-  }
-
-  // Ensure history is clean before starting the test.
-  await PlacesUtils.history.clear();
-
-  sidebar = document.getElementById("sidebar");
-  let tests = [];
-
-  tests.push({
-    _bookmark: null,
-    async init() {
-      // Add a bookmark to the Unfiled Bookmarks folder.
-      this._bookmark = await PlacesUtils.bookmarks.insert({
-        parentGuid: PlacesUtils.bookmarks.unfiledGuid,
-        title: "test",
-        url: TEST_URL,
-      });
-    },
-    prepare() {},
-    async selectNode(tree) {
-      tree.selectItems([this._bookmark.guid]);
-    },
-    cleanup() {
-      return PlacesUtils.bookmarks.remove(this._bookmark);
-    },
-    sidebarName: BOOKMARKS_SIDEBAR_ID,
-    treeName: BOOKMARKS_SIDEBAR_TREE_ID,
-    desc: "Bookmarks sidebar test",
+add_task(async function test_management_links_open_in_ltr_and_rtl() {
+  const bookmark = await PlacesUtils.bookmarks.insert({
+    parentGuid: PlacesUtils.bookmarks.unfiledGuid,
+    title: "Directional bookmark fixture",
+    url: TEST_URL,
   });
-
-  tests.push({
-    async init() {
-      // Add a history entry.
-      let uri = Services.io.newURI(TEST_URL);
-      await PlacesTestUtils.addVisits({
-        uri,
-        visitDate: Date.now() * 1000,
-        transition: PlacesUtils.history.TRANSITION_TYPED,
+  await PlacesTestUtils.addVisits(TEST_URL);
+  try {
+    for (const rtl of [false, true]) {
+      await SpecialPowers.pushPrefEnv({
+        set: [["intl.l10n.pseudo", rtl ? "bidi" : ""]],
       });
-      // This test is specifically exercising the xul:tree interactions in the legacy sidebar
-      // panel implementations; it doesn't make sense to run it with revamp enabled.
-      await pushPref("sidebar.revamp", false);
-    },
-    prepare() {
-      sidebar.contentDocument.getElementById("byvisited").doCommand();
-    },
-    selectNode(tree) {
-      tree.selectNode(tree.view.nodeForTreeIndex(0));
-      is(
-        tree.selectedNode.uri,
-        TEST_URL,
-        "The correct visit has been selected"
-      );
-      is(tree.selectedNode.itemId, -1, "The selected node is not bookmarked");
-    },
-    async cleanup() {
-      await popPref();
-      return PlacesUtils.history.clear();
-    },
-    sidebarName: HISTORY_SIDEBAR_ID,
-    treeName: HISTORY_SIDEBAR_TREE_ID,
-    desc: "History sidebar test",
-  });
-
-  for (let test of tests) {
-    gBrowser.selectedTab = BrowserTestUtils.addTab(gBrowser);
-    info("Running " + test.desc + " in LTR mode");
-    await testPlacesPanel(test);
-
-    await pushPref("intl.l10n.pseudo", "bidi");
-    info("Running " + test.desc + " in RTL mode");
-    await testPlacesPanel(test);
-    await popPref();
-
-    // Remove tabs created by sub-tests.
-    while (gBrowser.tabs.length > 1) {
-      gBrowser.removeTab(gBrowser.tabs[gBrowser.tabs.length - 1]);
+      try {
+        for (const section of ["bookmarks", "history"]) {
+          let element;
+          let contentWindow;
+          if (section === "bookmarks") {
+            const { component, contentWindow: bookmarksWindow } =
+              await BookmarksTestUtils.showBookmarks(window);
+            element = await BookmarksTestUtils.revealItem(
+              component,
+              bookmark.guid
+            );
+            contentWindow = bookmarksWindow;
+          } else {
+            const view = await FirefoxViewHandler.getView("history");
+            await TestUtils.waitForCondition(() =>
+              Array.from(view.lists).some(list =>
+                Array.from(list.rowEls).some(row => row.url === TEST_URL)
+              )
+            );
+            const row = Array.from(view.lists)
+              .flatMap(list => Array.from(list.rowEls))
+              .find(item => item.url === TEST_URL);
+            element = row.mainEl;
+            contentWindow = view.ownerGlobal;
+          }
+          await contentWindow.document.l10n.ready;
+          await TestUtils.waitForCondition(
+            () =>
+              contentWindow.getComputedStyle(element).direction ===
+              (rtl ? "rtl" : "ltr"),
+            "The management link uses the requested text direction"
+          );
+          element.scrollIntoView({ block: "nearest" });
+          const managerTab = FirefoxViewHandler.tab;
+          const opened = BrowserTestUtils.waitForNewTab(
+            gBrowser,
+            TEST_URL,
+            true
+          );
+          EventUtils.synthesizeMouseAtCenter(element, {}, contentWindow);
+          const tab = await opened;
+          Assert.ok(
+            managerTab.isConnected,
+            "Opening a management link preserves its management tab"
+          );
+          Assert.equal(
+            tab.linkedBrowser.currentURI.spec,
+            TEST_URL,
+            `${section} opens its link in ${rtl ? "RTL" : "LTR"} layout`
+          );
+          BrowserTestUtils.removeTab(tab);
+        }
+      } finally {
+        BookmarksTestUtils.close(window);
+        await SpecialPowers.popPrefEnv();
+      }
     }
+  } finally {
+    BookmarksTestUtils.close(window);
+    await PlacesUtils.bookmarks.remove(bookmark.guid);
+    await PlacesUtils.history.clear();
   }
 });
-
-async function testPlacesPanel(testInfo) {
-  await testInfo.init();
-
-  let promise = new Promise(resolve => {
-    sidebar.addEventListener(
-      "load",
-      function () {
-        executeSoon(async function () {
-          testInfo.prepare();
-
-          let tree = sidebar.contentDocument.getElementById(testInfo.treeName);
-
-          // Select the inserted places item.
-          await testInfo.selectNode(tree);
-
-          let promiseAlert = promiseAlertDialogObserved();
-
-          await synthesizeClickOnSelectedTreeCell(tree);
-          // Now, wait for the observer to catch the alert dialog.
-          // If something goes wrong, the test will time out at this stage.
-          // Note that for the history sidebar, the URL itself is not opened,
-          // and Places will show the load-js-data-url-error prompt as an alert
-          // box, which means that the click actually worked, so it's good enough
-          // for the purpose of this test.
-
-          await promiseAlert;
-
-          executeSoon(async function () {
-            SidebarController.hide();
-            await testInfo.cleanup();
-            resolve();
-          });
-        });
-      },
-      { capture: true, once: true }
-    );
-  });
-
-  SidebarController.show(testInfo.sidebarName);
-
-  return promise;
-}
-
-function promiseAlertDialogObserved() {
-  return new Promise(resolve => {
-    async function observer(subject) {
-      info("alert dialog observed as expected");
-      Services.obs.removeObserver(observer, "common-dialog-loaded");
-
-      subject.Dialog.ui.button0.click();
-      resolve();
-    }
-    Services.obs.addObserver(observer, "common-dialog-loaded");
-  });
-}

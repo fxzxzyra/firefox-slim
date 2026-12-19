@@ -96,9 +96,7 @@ export function navigateToLink(
   url = e.originalTarget.url,
   { forceNewTab = true } = {}
 ) {
-  let currentWindow =
-    e.target.documentGlobal.browsingContext.embedderWindowGlobal.browsingContext
-      .window;
+  let currentWindow = e.target.documentGlobal.browsingContext.topChromeWindow;
   if (currentWindow.openTrustedLinkIn) {
     const originalEvent = e.detail.originalEvent;
     const isModifierClick =

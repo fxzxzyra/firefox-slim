@@ -100,8 +100,6 @@ tags = "geolocation xr"
 
 ["browser_privatebrowsing_resetPBM.js"]
 
-["browser_privatebrowsing_sidebar.js"]
-
 ["browser_privatebrowsing_theming.js"]
 
 ["browser_privatebrowsing_ui.js"]

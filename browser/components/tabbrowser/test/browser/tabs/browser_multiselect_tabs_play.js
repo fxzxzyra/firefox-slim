@@ -153,7 +153,6 @@ add_task(async function testDelayPlayWhenUsingButton() {
   // Use the overlay icon on tab2 to play media on the selected tabs
   let isPinned = tab2.pinned;
   let isVerticalAndCollapsed =
-    Services.prefs.getBoolPref("sidebar.revamp", false) &&
     Services.prefs.getBoolPref("sidebar.verticalTabs", false) &&
     !window.SidebarController._state.launcherExpanded;
   let icon =

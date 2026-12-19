@@ -3,6 +3,8 @@
 
 "use strict";
 
+add_setup(setupSidebarTestPanels);
+
 // Tests for horizontal-tabs "hide-launcher" mode. In this mode the launcher is
 // hidden and each panel's header (the sidebar-panel-header Lit element) renders
 // a dropdown switcher in place of the title. The toolbar button toggles the
@@ -49,8 +51,10 @@ add_setup(async () => {
   await SpecialPowers.pushPrefEnv({
     set: [
       ["sidebar.animation.enabled", false],
-      ["sidebar.main.tools", "opentabs,history,bookmarks"],
-      ["sidebar.updatedBookmarks.enabled", true],
+      [
+        "sidebar.main.tools",
+        Object.values(SIDEBAR_TEST_EXTENSION_IDS).join(","),
+      ],
       [VERTICAL_TABS_PREF, false],
     ],
   });
@@ -68,7 +72,7 @@ add_task(async function test_launcher_hidden_and_panel_shown() {
   );
 
   info("Open a panel.");
-  await SidebarController.show("viewHistorySidebar");
+  await SidebarController.show(SIDEBAR_TEST_PANELS.first);
   await SidebarController.waitUntilStable();
 
   Assert.ok(SidebarController.isOpen, "Panel is open");
@@ -136,13 +140,13 @@ add_task(async function test_toolbar_button_toggles_panel() {
 });
 
 add_task(async function test_keyboard_shortcut_preserves_state() {
-  info("Open the bookmarks panel with the toolbar button.");
-  await SidebarController.show("viewBookmarksSidebar");
+  info("Open the extension panel with the toolbar button.");
+  await SidebarController.show(SIDEBAR_TEST_PANELS.second);
   await SidebarController.waitUntilStable();
   Assert.ok(SidebarController.isOpen, "Panel is open");
 
   info("Toggling the same panel (as a keyboard shortcut does) closes it.");
-  await SidebarController.toggle("viewBookmarksSidebar");
+  await SidebarController.toggle(SIDEBAR_TEST_PANELS.second);
   await SidebarController.waitUntilStable();
   Assert.ok(!SidebarController.isOpen, "Panel is closed");
   Assert.ok(
@@ -151,11 +155,11 @@ add_task(async function test_keyboard_shortcut_preserves_state() {
   );
 
   info("Toggling again re-opens the preserved panel.");
-  await SidebarController.toggle("viewBookmarksSidebar");
+  await SidebarController.toggle(SIDEBAR_TEST_PANELS.second);
   await SidebarController.waitUntilStable();
   Assert.equal(
     SidebarController.currentID,
-    "viewBookmarksSidebar",
+    SIDEBAR_TEST_PANELS.second,
     "The previously opened panel was preserved"
   );
 
@@ -164,8 +168,8 @@ add_task(async function test_keyboard_shortcut_preserves_state() {
 });
 
 add_task(async function test_switcher_dropdown_switches_panel() {
-  info("Open the history panel.");
-  await SidebarController.show("viewHistorySidebar");
+  info("Open the first extension panel.");
+  await SidebarController.show(SIDEBAR_TEST_PANELS.first);
   await SidebarController.waitUntilStable();
 
   const switcher = await getPanelSwitcher();
@@ -189,23 +193,23 @@ add_task(async function test_switcher_dropdown_switches_panel() {
     "The current panel is checked in the switcher"
   );
 
-  const bookmarksItem = await getPanelItemForView(
+  const extensionItem = await getPanelItemForView(
     items,
-    "viewBookmarksSidebar"
+    SIDEBAR_TEST_PANELS.second
   );
-  Assert.ok(bookmarksItem, "Bookmarks panel is listed in the switcher");
+  Assert.ok(extensionItem, "Extension panel is listed in the switcher");
 
-  info("Switch to the bookmarks panel from the dropdown.");
-  bookmarksItem.click();
+  info("Switch to the extension panel from the dropdown.");
+  extensionItem.click();
   await TestUtils.waitForCondition(
-    () => SidebarController.currentID === "viewBookmarksSidebar",
-    "Waiting for the bookmarks panel to open"
+    () => SidebarController.currentID === SIDEBAR_TEST_PANELS.second,
+    "Waiting for the extension panel to open"
   );
 
   Assert.equal(
     SidebarController.currentID,
-    "viewBookmarksSidebar",
-    "Switcher switched to the bookmarks panel"
+    SIDEBAR_TEST_PANELS.second,
+    "Switcher switched to the extension panel"
   );
   Assert.ok(
     SidebarController.sidebarContainer.hidden,
@@ -217,20 +221,20 @@ add_task(async function test_switcher_dropdown_switches_panel() {
 });
 
 async function getPanelItemForView(items, view) {
-  const switcherItems = await SidebarController.getRevampSwitcherItems();
+  const switcherItems = await SidebarController.getSwitcherItems();
   const target = switcherItems.find(item => item.view === view);
   return items.find(item => item.textContent.trim() === target?.label);
 }
 
-add_task(async function test_switcher_label_for_tool_missing_from_pref() {
+add_task(async function test_switcher_identifies_unpinned_extension() {
   // A panel can be opened without being one of the enabled tools, e.g. with the
   // keyboard shortcut or the View menu and we don't want to show an empty string.
   await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.main.tools", "opentabs,history"]],
+    set: [["sidebar.main.tools", SIDEBAR_TEST_EXTENSION_IDS.first]],
   });
 
-  info("Open the bookmarks panel while bookmarks isn't an enabled tool.");
-  await SidebarController.show("viewBookmarksSidebar");
+  info("Open the extension panel while bookmarks isn't an enabled tool.");
+  await SidebarController.show(SIDEBAR_TEST_PANELS.second);
   await SidebarController.waitUntilStable();
 
   const switcher = await getPanelSwitcher();
@@ -241,19 +245,18 @@ add_task(async function test_switcher_label_for_tool_missing_from_pref() {
     () => !!switcher.label
   );
 
-  const [message] = await document.l10n.formatMessages([
-    { id: "sidebar-menu-bookmarks-label" },
-  ]);
-  const expectedLabel = message.attributes.find(a => a.name === "label").value;
+  const expectedLabel = SidebarController.sidebars.get(
+    SIDEBAR_TEST_PANELS.second
+  ).title;
   Assert.equal(
     switcher.label,
     expectedLabel,
-    "Switcher is labelled with the bookmarks panel name"
+    "Switcher is labelled with the extension panel name"
   );
   Assert.equal(
     labelEl.textContent.trim(),
     expectedLabel,
-    "Switcher button renders the bookmarks panel name"
+    "Switcher button renders the extension panel name"
   );
 
   SidebarController.hide();
@@ -337,8 +340,8 @@ add_task(async function test_switcher_label_for_extension_panel() {
 });
 
 add_task(async function test_close_button_preserves_panel() {
-  info("Open the bookmarks panel.");
-  await SidebarController.show("viewBookmarksSidebar");
+  info("Open the extension panel.");
+  await SidebarController.show(SIDEBAR_TEST_PANELS.second);
   await SidebarController.waitUntilStable();
   Assert.ok(SidebarController.isOpen, "Panel is open");
 
@@ -361,7 +364,7 @@ add_task(async function test_close_button_preserves_panel() {
   );
   Assert.equal(
     SidebarController.currentID,
-    "viewBookmarksSidebar",
+    SIDEBAR_TEST_PANELS.second,
     "The previously opened panel was preserved"
   );
 

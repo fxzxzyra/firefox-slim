@@ -15,8 +15,6 @@ prefs = [
   # Disable tab previews as some tests click on the toolbar.
   "browser.tabs.hoverPreview.enabled=false",
   "browser.tabs.groups.hoverPreview.enabled=false",
-  # TODO(Bug 2039395): adapt this test to the new bookmarks sidebar panel and remove this sidebar.updateBookmarks.enabled pushPrefEnv
-  "sidebar.updatedBookmarks.enabled=false"
 ]
 
 ["browser_addBookmarkForFrame.js"]
@@ -102,8 +100,6 @@ skip-if = [
 
 ["browser_bookmarks_checkDefaultBookmarks.js"]
 
-["browser_bookmarks_close_panel.js"]
-
 ["browser_bookmarks_sidebar_search.js"]
 support-files = ["pageopeningwindow.html"]
 
@@ -130,14 +126,6 @@ https_first_disabled = true
 
 ["browser_closePanelview.js"]
 
-["browser_controller_onDrop.js"]
-
-["browser_controller_onDrop_query.js"]
-
-["browser_controller_onDrop_sidebar.js"]
-
-["browser_controller_onDrop_tagFolder.js"]
-
 ["browser_default_bookmark_location.js"]
 
 ["browser_drag_bookmarks_on_toolbar.js"]
@@ -147,21 +135,11 @@ https_first_disabled = true
 
 ["browser_enable_toolbar_sidebar.js"]
 
-["browser_history_sidebar_search.js"]
-
 ["browser_import_button.js"]
 
 ["browser_markPageAsFollowedLink.js"]
 
 ["browser_mobile_root_on_bookmark_menus.js"]
-
-["browser_native_menu_folder_limit.js"]
-run-if = ["os == 'mac'"]
-
-["browser_native_menu_query_limit.js"]
-run-if = [
-  "os == 'mac'",
-]
 
 ["browser_panelview_bookmarks_delete.js"]
 
@@ -172,14 +150,6 @@ run-if = [
 ["browser_recursive_hierarchies.js"]
 
 ["browser_remove_bookmarks.js"]
-
-["browser_sidebar_bookmarks_glean.js"]
-
-["browser_sidebar_bookmarks_telemetry.js"]
-
-["browser_sidebar_history_telemetry.js"]
-
-["browser_sidebar_on_customization.js"]
 
 ["browser_sidebar_open_bookmarks.js"]
 

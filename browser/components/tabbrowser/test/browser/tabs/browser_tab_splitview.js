@@ -9,7 +9,6 @@ add_setup(async function () {
 });
 
 registerCleanupFunction(async function () {
-  Services.prefs.clearUserPref("sidebar.revamp");
   Services.prefs.clearUserPref(
     "browser.toolbarbuttons.introduced.sidebar-button"
   );

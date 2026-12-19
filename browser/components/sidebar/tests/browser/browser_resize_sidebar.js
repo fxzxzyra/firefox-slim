@@ -199,23 +199,20 @@ add_task(async function test_drag_show_and_hide_for_horizontal_tabs() {
   ok(!SidebarController.sidebarContainer.expanded, "Sidebar is not expanded.");
 });
 
-add_task(async function test_resize_after_toggling_revamp() {
+add_task(async function test_resize_after_switching_tab_orientation() {
   await SidebarController.updateUIState({
     launcherExpanded: true,
   });
 
-  info("Disable and then re-enable sidebar and vertical tabs.");
+  info("Switch to horizontal tabs and back to vertical tabs.");
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["sidebar.revamp", false],
-      [VERTICAL_TABS_PREF, false],
-    ],
+    set: [[VERTICAL_TABS_PREF, false]],
   });
   await SidebarTestUtils.waitForTabstripOrientation(window, "horizontal");
   await SpecialPowers.popPrefEnv();
   await SidebarTestUtils.waitForTabstripOrientation(window, "vertical");
   Assert.equal(
-    SidebarController.sidebarRevampVisibility,
+    SidebarController.sidebarVisibility,
     "always-show",
     "The round trip through horizontal tabs kept the visibility setting."
   );

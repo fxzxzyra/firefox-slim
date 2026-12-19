@@ -167,10 +167,7 @@ let JSWINDOWACTORS = {
     },
     includeChrome: true,
     allFrames: true,
-    matches: [
-      "about:preferences*",
-      "about:settings*",
-    ],
+    matches: ["about:preferences*", "about:settings*"],
     remoteTypes: ["parent", "privilegedabout"],
   },
 
@@ -275,10 +272,7 @@ let JSWINDOWACTORS = {
         ContentSearchClient: { capture: true, wantUntrusted: true },
       },
     },
-    matches: [
-      "about:privatebrowsing",
-      "about:test-about-content-search-ui",
-    ],
+    matches: ["about:privatebrowsing", "about:test-about-content-search-ui"],
     remoteTypes: ["privilegedabout"],
   },
 
@@ -413,12 +407,8 @@ let JSWINDOWACTORS = {
     includeChrome: true,
     allFrames: true,
     matches: [
-      "chrome://browser/content/places/historySidebar.xhtml",
-      "chrome://browser/content/places/bookmarksSidebar.xhtml",
-      "chrome://browser/content/sidebar/sidebar-bookmarks.html",
-      "chrome://browser/content/sidebar/sidebar-history.html",
+      "chrome://browser/content/firefoxview/bookmarks-tree.html",
       "chrome://browser/content/sidebar/sidebar-customize.html",
-      "chrome://browser/content/sidebar/sidebar-opentabs.html",
       "about:firefoxview",
       "about:editprofile",
       "about:deleteprofile",
@@ -542,10 +532,7 @@ let JSWINDOWACTORS = {
         ThemePickerShown: { wantUntrusted: true },
       },
     },
-    matches: [
-      "about:editprofile",
-      "about:newprofile",
-    ],
+    matches: ["about:editprofile", "about:newprofile"],
     remoteTypes: ["privilegedabout"],
   },
 
@@ -685,9 +672,7 @@ let JSWINDOWACTORS = {
       },
     },
     includeChrome: true,
-    matches: [
-      "chrome://browser/content/browser.xhtml",
-    ],
+    matches: ["chrome://browser/content/browser.xhtml"],
     // The actor must never load in a web content process: it exposes the
     // urlbar's full result set and navigation surface, and it deliberately
     // doesn't set `safeForUntrustedWebProcess`.

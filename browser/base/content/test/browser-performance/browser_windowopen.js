@@ -23,8 +23,6 @@ add_setup(async function setup() {
   });
 });
 
-const SIDEBAR_REVAMP = Services.prefs.getBoolPref("sidebar.revamp");
-
 /*
  * This test ensures that there are no unexpected
  * uninterruptible reflows or flickering areas when opening new windows.
@@ -44,7 +42,6 @@ add_task(async function () {
     "chrome,all,dialog=no,remote,suppressanimation",
     "about:home"
   );
-
 
   let alreadyFocused = false;
   let inRange = (val, min, max) => min <= val && val <= max;
@@ -71,9 +68,7 @@ add_task(async function () {
         {
           name: "bug 1421463 - reload toolbar icon shouldn't flicker",
           condition: r => {
-            // sidebar.revamp places the sidebar button in the toolbar,
-            // which offsets the position of the reload button by about 36px.
-            const xOffset = SIDEBAR_REVAMP ? 36 : 0;
+            const xOffset = 36;
             return (
               inRange(r.h, 13, 14) &&
               inRange(r.w, 14, 16) && // icon size

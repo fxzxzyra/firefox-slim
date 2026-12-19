@@ -3,7 +3,7 @@
  */
 
 /**
- * Test that the bookmark location (url) can be changed from the toolbar and the sidebar.
+ * Test that the bookmark location (url) can be changed from the toolbar and the management page.
  */
 "use strict";
 
@@ -55,7 +55,9 @@ add_task(async function test_change_location_from_Toolbar() {
       );
 
       // To check whether the lastModified field will be updated correctly.
-      let lastModified = _getLastModified(toolbarBookmark.guid);
+      let { lastModified } = await PlacesUtils.bookmarks.fetch(
+        toolbarBookmark.guid
+      );
 
       // Update the "location" field.
       fillBookmarkTextField(
@@ -78,7 +80,9 @@ add_task(async function test_change_location_from_Toolbar() {
       EventUtils.synthesizeKey("VK_RETURN", {}, dialogWin);
 
       await TestUtils.waitForCondition(
-        () => _getLastModified(toolbarBookmark.guid) > lastModified,
+        async () =>
+          (await PlacesUtils.bookmarks.fetch(toolbarBookmark.guid))
+            .lastModified > lastModified,
         "EditBookmark: The lastModified will be greater than before updating."
       );
     }
@@ -86,85 +90,44 @@ add_task(async function test_change_location_from_Toolbar() {
 
   let updatedBm = await PlacesUtils.bookmarks.fetch(toolbarBookmark.guid);
   Assert.equal(
-    updatedBm.url,
+    updatedBm.url.href,
     TEST_URL2,
     "EditBookmark: Should have updated the bookmark location in the database."
   );
 });
 
-add_task(async function test_change_location_from_Sidebar() {
-  let bm = await PlacesUtils.bookmarks.fetch({ url: TEST_URL2 });
-
-  await withSidebarTree("bookmarks", async function (tree) {
-    tree.selectItems([bm.guid]);
-
-    await withBookmarksDialog(
-      false,
-      function openPropertiesDialog() {
-        tree.controller.doCommand("placesCmd_show:info");
-      },
-      async function test(dialogWin) {
-        // Check the initial location.
-        let locationPicker = dialogWin.document.getElementById(
-          "editBMPanel_locationField"
-        );
-        Assert.equal(
-          locationPicker.value,
-          TEST_URL2,
-          "Sidebar - EditBookmark: The current location is the expected one."
-        );
-
-        // To check whether the lastModified field will be updated correctly.
-        let lastModified = _getLastModified(bm.guid);
-
-        // Update the "location" field.
-        fillBookmarkTextField(
-          "editBMPanel_locationField",
-          TEST_URL3,
-          dialogWin,
-          false
-        );
-
-        Assert.equal(
-          locationPicker.value,
-          TEST_URL3,
-          "Sidebar - EditBookmark: The location is changed in dialog for prefered one."
-        );
-
-        // Confirm and close the dialog.
-        EventUtils.synthesizeKey("VK_RETURN", {}, dialogWin);
-
-        await TestUtils.waitForCondition(
-          () => _getLastModified(bm.guid) > lastModified,
-          "Sidebar - EditBookmark: The lastModified will be greater than before updating."
-        );
-      }
-    );
-
-    let updatedBm = await PlacesUtils.bookmarks.fetch(bm.guid);
-    Assert.equal(
-      updatedBm.url,
-      TEST_URL3,
-      "Sidebar - EditBookmark: Should have updated the bookmark location in the database."
-    );
-  });
-});
-
-function _getLastModified(guid) {
-  const toolbarNode = PlacesUtils.getFolderContents(
-    PlacesUtils.bookmarks.toolbarGuid
-  ).root;
-
-  try {
-    for (let i = 0; i < toolbarNode.childCount; i++) {
-      const node = toolbarNode.getChild(i);
-      if (node.bookmarkGuid === guid) {
-        return node.lastModified;
-      }
+add_task(async function test_change_location_from_management() {
+  const bookmark = await PlacesUtils.bookmarks.fetch({ url: TEST_URL2 });
+  await withManagementBookmarkEditDialog(
+    bookmark.guid,
+    false,
+    async dialogWin => {
+      const locationPicker = dialogWin.document.getElementById(
+        "editBMPanel_locationField"
+      );
+      Assert.equal(
+        locationPicker.value,
+        TEST_URL2,
+        "The editor displays the saved URL"
+      );
+      fillBookmarkTextField(
+        "editBMPanel_locationField",
+        TEST_URL3,
+        dialogWin,
+        false
+      );
+      EventUtils.synthesizeKey("VK_RETURN", {}, dialogWin);
     }
-
-    throw new Error(`Node for ${guid} was not found`);
-  } finally {
-    toolbarNode.containerOpen = false;
-  }
-}
+  );
+  const updated = await PlacesUtils.bookmarks.fetch(bookmark.guid);
+  Assert.equal(
+    updated.url.href,
+    TEST_URL3,
+    "Editing from the management menu saves the URL"
+  );
+  Assert.greater(
+    updated.lastModified,
+    bookmark.lastModified,
+    "Saving the URL updates the modification time"
+  );
+});

@@ -100,15 +100,15 @@ add_task(async function test_extension_update_keeps_other_panel_header() {
   await extension.awaitMessage("sidebar");
   const extensionCommandID = SidebarController.currentID;
 
-  await SidebarTestUtils.showPanel(window, "viewHistorySidebar");
+  await SidebarTestUtils.showPanel(window, "viewCustomizeSidebar");
   const header = SidebarController.panelHeader;
-  const historyTitle = header.heading;
+  const otherPanelTitle = header.heading;
 
   // Updating the extension's title must not change the header.
   await sendMessage(extension, "set-title", "Updated Title");
   Assert.equal(
     header.heading,
-    historyTitle,
+    otherPanelTitle,
     "Header unchanged after setTitle."
   );
 
@@ -124,7 +124,11 @@ add_task(async function test_extension_update_keeps_other_panel_header() {
     },
   });
   await extension2.startup();
-  Assert.equal(header.heading, historyTitle, "Header unchanged after install.");
+  Assert.equal(
+    header.heading,
+    otherPanelTitle,
+    "Header unchanged after install."
+  );
 
   // Opening the extension panel shows its (updated) title.
   await SidebarTestUtils.showPanel(window, extensionCommandID);

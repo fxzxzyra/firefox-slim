@@ -2721,18 +2721,6 @@ crlite:
       description: >-
         How many covered timestamps do we need to see before we enforce a CRLite result.
 
-resourceMonitor:
-  description: Resource Monitor sidebar panel
-  owner: tthorne@mozilla.com
-  hasExposure: false
-  variables:
-    enabled:
-      type: boolean
-      setPref:
-        branch: user
-        pref: browser.resourceMonitor.enabled
-      description: If true, the Resource Monitor sidebar panel is available.
-
 sidebar:
   description: Sidebar feature configuration
   owner: elee@mozilla.com
@@ -2741,9 +2729,6 @@ sidebar:
     minVersion:
       type: string
       description: Minimum Firefox version to apply prefs
-    revamp:
-      type: boolean
-      description: sidebar.revamp pref value to set on user branch; true for new experience
     verticalTabs:
       type: boolean
       description: sidebar.verticalTabs pref value to set on user branch; true to enable vertical tabs

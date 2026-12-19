@@ -11,6 +11,9 @@ import "chrome://browser/content/firefoxview/opentabs.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
 import "chrome://browser/content/firefoxview/recentlyclosed.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
+import "chrome://browser/content/firefoxview/downloads.mjs";
+// eslint-disable-next-line import-x/no-unassigned-import
+import "chrome://browser/content/firefoxview/bookmarks.mjs";
 
 // eslint-disable-next-line import-x/no-unassigned-import
 import "chrome://global/content/elements/moz-page-nav.mjs";
@@ -21,15 +24,15 @@ let pageNav = null;
 let activeComponent = null;
 let searchKeyboardShortcut = null;
 
-const lazy = {};
-ChromeUtils.defineESModuleGetters(lazy, {});
-
 const { topChromeWindow } = window.browsingContext;
+const DEFAULT_VIEW = document.documentURI.startsWith("about:downloads")
+  ? "downloads"
+  : "recentbrowsing";
 
 function onHashChange() {
   let view = document.location?.hash.substring(1);
   if (!view || !pageList.includes(view)) {
-    view = "recentbrowsing";
+    view = DEFAULT_VIEW;
   }
   changeView(view);
 }
@@ -41,7 +44,10 @@ function changeView(view) {
 
 function onViewsDeckViewChange() {
   for (const child of viewsDeck.children) {
-    if (child.getAttribute("name") == viewsDeck.selectedViewName) {
+    if (
+      child.getAttribute("name") == viewsDeck.selectedViewName &&
+      document.visibilityState === "visible"
+    ) {
       child.enter?.();
       activeComponent = child;
     } else {
@@ -123,6 +129,9 @@ window.addEventListener("DOMContentLoaded", async () => {
 });
 
 document.addEventListener("visibilitychange", () => {
+  if (viewsDeck) {
+    onViewsDeckViewChange();
+  }
   if (document.visibilityState === "visible") {
     recordEnteredTelemetry();
     if (Cu.isInAutomation) {
@@ -136,7 +145,7 @@ document.addEventListener("visibilitychange", () => {
 
 function recordEnteredTelemetry() {
   Glean.firefoxviewNext.enteredFirefoxview.record({
-    page: document.location?.hash?.substring(1) || "recentbrowsing",
+    page: document.location?.hash?.substring(1) || DEFAULT_VIEW,
   });
 }
 

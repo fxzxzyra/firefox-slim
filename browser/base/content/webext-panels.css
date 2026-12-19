@@ -4,8 +4,4 @@
 
 sidebar-panel-header {
   padding-inline: var(--space-large);
-
-  @media not -moz-pref("sidebar.revamp") {
-    display: none;
-  }
 }

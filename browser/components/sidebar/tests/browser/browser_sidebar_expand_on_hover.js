@@ -117,7 +117,7 @@ add_task(async function test_enable_expand_on_hover() {
         "sidebar-launcher-expanded"
       ) &&
       !SidebarController._state.launcherExpanded &&
-      SidebarController.sidebarRevampVisibility === "expand-on-hover" &&
+      SidebarController.sidebarVisibility === "expand-on-hover" &&
       panel.expandOnHoverInput.checked,
     { msg: "Expand on hover has been enabled" }
   );
@@ -162,7 +162,7 @@ add_task(async function test_enable_expand_on_hover() {
     { attributes: true },
     () =>
       !rootEl.hasAttribute("sidebar-expand-on-hover") &&
-      SidebarController.sidebarRevampVisibility !== "expand-on-hover" &&
+      SidebarController.sidebarVisibility !== "expand-on-hover" &&
       window.getComputedStyle(SidebarController.sidebarContainer).position !==
         "relative" &&
       !panel.expandOnHoverInput.checked,
@@ -331,14 +331,14 @@ add_task(
       ],
     });
     is(
-      SidebarController.sidebarRevampVisibility,
+      SidebarController.sidebarVisibility,
       "expand-on-hover",
       "Expand on hover is enabled before toggling vertical tabs"
     );
     await SpecialPowers.pushPrefEnv({ set: [[VERTICAL_TABS_PREF, false]] });
     await SpecialPowers.pushPrefEnv({ set: [[VERTICAL_TABS_PREF, true]] });
     is(
-      SidebarController.sidebarRevampVisibility,
+      SidebarController.sidebarVisibility,
       "expand-on-hover",
       "Expand on hover is restored after re-enabling vertical tabs"
     );

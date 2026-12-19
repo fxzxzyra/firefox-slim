@@ -13,9 +13,6 @@ var testPage3 =
 
 var fm = Services.focus;
 
-const { PlacesTestUtils } = ChromeUtils.importESModule(
-  "resource://testing-common/PlacesTestUtils.sys.mjs"
-);
 const { SidebarTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/SidebarTestUtils.sys.mjs"
 );
@@ -235,132 +232,94 @@ add_task(async function () {
   );
 });
 
-// Open the sidebar and navigate between the sidebar, content and top-level window
-add_task(async function () {
-  let sidebar = document.getElementById("sidebar");
-
-  let loadPromise = BrowserTestUtils.waitForEvent(sidebar, "load", true);
-  SidebarController.toggle("viewBookmarksSidebar");
-  await loadPromise;
-
-  const isUpdatedBookmarks = Services.prefs.getBoolPref(
-    "sidebar.updatedBookmarks.enabled"
-  );
-  const bookmarksComponent = isUpdatedBookmarks
-    ? sidebar.contentDocument.querySelector("sidebar-bookmarks")
-    : null;
-  const bookmarksDocumentId = isUpdatedBookmarks ? "" : "bookmarksPanel";
-
-  gURLBar.focus();
-  await expectFocusOnF6(
+async function openSidebarCustomizationForFocus() {
+  const loaded = BrowserTestUtils.browserLoaded(
+    gBrowser.selectedBrowser,
     false,
-    bookmarksDocumentId,
-    isUpdatedBookmarks
-      ? bookmarksComponent.searchInput.inputEl
-      : sidebar.contentDocument
-          .getElementById("search-box")
-          .shadowRoot.querySelector("input"),
-    false,
-    "focus with sidebar open sidebar"
+    testPage1
   );
-  await expectFocusOnF6(
-    false,
-    "html1",
-    "html1",
-    true,
-    "focus with sidebar open content"
+  BrowserTestUtils.startLoadingURIString(gBrowser.selectedBrowser, testPage1);
+  await loaded;
+  await SidebarController.show("viewCustomizeSidebar");
+  await SidebarController.waitUntilStable();
+  await TestUtils.waitForCondition(() =>
+    SidebarController.browser.contentDocument.querySelector("sidebar-customize")
   );
-  await expectFocusOnF6(
-    false,
-    "main-window",
-    gURLBar.inputField,
-    false,
-    "focus with sidebar urlbar"
-  );
+  const component =
+    SidebarController.browser.contentDocument.querySelector(
+      "sidebar-customize"
+    );
+  await component.updateComplete;
+  await component.verticalTabsInput.updateComplete;
+  return component;
+}
 
-  // Now go backwards
-  await expectFocusOnF6(
-    true,
-    "html1",
-    "html1",
-    true,
-    "back focus with sidebar open content"
-  );
-
-  let expectedSidebarFocusElement;
-  if (isUpdatedBookmarks) {
-    expectedSidebarFocusElement =
-      bookmarksComponent.searchInput.shadowRoot.getElementById("input");
-  } else {
-    expectedSidebarFocusElement = sidebar.contentDocument
-      .getElementById("search-box")
-      .shadowRoot.querySelector("input");
-  }
-  await expectFocusOnF6(
-    true,
-    bookmarksDocumentId,
-    expectedSidebarFocusElement,
-    false,
-    "back focus with sidebar open sidebar"
-  );
-  await expectFocusOnF6(
-    true,
-    "main-window",
-    gURLBar.inputField,
-    false,
-    "back focus with sidebar urlbar"
-  );
-
-  await SidebarController.toggle("viewBookmarksSidebar");
-});
-
-// Test that F6 from inside a panel moves focus to the content document.
-// It should not stop on a focusable shadow root within the panel.
-add_task(async function test_history_sidebar_document_navigation() {
-  if (Services.prefs.getBoolPref("sidebar.revamp", false)) {
-    const pagePromise = BrowserTestUtils.browserLoaded(
-      gBrowser.selectedBrowser,
+add_task(async function test_sidebar_document_navigation() {
+  const component = await openSidebarCustomizationForFocus();
+  const input = component.verticalTabsInput.inputEl;
+  try {
+    gURLBar.focus();
+    await expectFocusOnF6(
       false,
-      testPage1
+      "",
+      input,
+      false,
+      "F6 enters the sidebar document"
     );
-    BrowserTestUtils.startLoadingURIString(gBrowser.selectedBrowser, testPage1);
-    await pagePromise;
-
-    await PlacesTestUtils.addVisits("https://example.com/");
-    registerCleanupFunction(async () => {
-      await PlacesUtils.history.clear();
-    });
-
-    await SidebarTestUtils.showPanel(window, "viewHistorySidebar");
-
-    const component =
-      SidebarController.browser.contentDocument.querySelector(
-        "sidebar-history"
-      );
-    Assert.ok(component, "The revamp history panel is loaded");
-    await TestUtils.waitForCondition(
-      () => !component.controller.isHistoryPending,
-      "History finished loading"
-    );
-    await BrowserTestUtils.waitForMutationCondition(
-      component.shadowRoot,
-      { childList: true, subtree: true },
-      () => component.cards.length && component.lists.length
-    );
-
-    component.searchTextbox.focus();
-
-    // F6 must leave the panel entirely and focus the content document, rather
-    // than getting trapped on the first history row.
     await expectFocusOnF6(
       false,
       "html1",
       "html1",
       true,
-      "F6 from the history search box moves to content, not a history row"
+      "F6 moves from sidebar to content"
     );
+    await expectFocusOnF6(
+      false,
+      "main-window",
+      gURLBar.inputField,
+      false,
+      "F6 returns to the address bar"
+    );
+    await expectFocusOnF6(
+      true,
+      "html1",
+      "html1",
+      true,
+      "Reverse F6 enters content"
+    );
+    await expectFocusOnF6(
+      true,
+      "",
+      input,
+      false,
+      "Reverse F6 returns to the sidebar document"
+    );
+    await expectFocusOnF6(
+      true,
+      "main-window",
+      gURLBar.inputField,
+      false,
+      "Reverse F6 returns to the address bar"
+    );
+  } finally {
+    await SidebarController.hide({ dismissPanel: true });
+  }
+});
 
-    await SidebarTestUtils.closePanel(window);
+add_task(async function test_f6_leaves_sidebar_shadow_controls() {
+  const component = await openSidebarCustomizationForFocus();
+  try {
+    await component.positionInput.updateComplete;
+    component.positionInput.focus();
+    await expectFocusOnF6(
+      false,
+      "html1",
+      "html1",
+      true,
+      "F6 leaves the sidebar instead of stopping on another shadow control"
+    );
+  } finally {
+    await SidebarController.hide({ dismissPanel: true });
   }
 });
 

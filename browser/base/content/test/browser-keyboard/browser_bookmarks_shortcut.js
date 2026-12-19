@@ -53,12 +53,20 @@ add_task(async function testBookmarksShortcut() {
     opening: "example.com",
     waitForLoad: false,
   });
-  SidebarController.hide();
-  let shown = BrowserTestUtils.waitForEvent(window, "SidebarShown");
   EventUtils.synthesizeKey("o", { shiftKey: true, accelKey: true });
-  await shown;
-  is(SidebarController.currentID, "viewBookmarksSidebar", "Opened bookmarks.");
-  SidebarController.hide();
+  await TestUtils.waitForCondition(
+    () =>
+      FirefoxViewHandler.tab?.linkedBrowser.contentDocument?.querySelector(
+        "named-deck"
+      )?.selectedViewName === "bookmarks",
+    "The bookmarks shortcut opens bookmark management"
+  );
+  Assert.equal(
+    gBrowser.selectedTab,
+    FirefoxViewHandler.tab,
+    "Bookmark management is selected"
+  );
+  BrowserTestUtils.removeTab(FirefoxViewHandler.tab);
   await BrowserTestUtils.removeTab(blankTab);
 });
 

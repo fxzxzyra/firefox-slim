@@ -8,25 +8,18 @@ import {
   ifDefined,
 } from "chrome://global/content/vendor/lit.all.mjs";
 
-import { SidebarPage } from "./sidebar-page.mjs";
+import { MozLitElement } from "chrome://global/content/lit-utils.mjs";
 
 const { XPCOMUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"
 );
 
-const l10nMap = new Map([
-  ["viewHistorySidebar", "sidebar-menu-history-label"],
-  ["viewBookmarksSidebar", "sidebar-menu-bookmarks-label"],
-  ["viewOpenTabsSidebar", "sidebar-menu-open-tabs-label"],
-  ["viewResourceMonitorSidebar", "sidebar-menu-resource-monitor-label"],
-]);
 const VISIBILITY_SETTING_PREF = "sidebar.visibility";
 const EXPAND_ON_HOVER_PREF = "sidebar.expandOnHover";
 const POSITION_SETTING_PREF = "sidebar.position_start";
 const TAB_DIRECTION_SETTING_PREF = "sidebar.verticalTabs";
-const HOVER_PREVIEW_PREF = "sidebar.openTabsPanel.hoverPreview.enabled";
 
-export class SidebarCustomize extends SidebarPage {
+export class SidebarCustomize extends MozLitElement {
   constructor() {
     super();
     XPCOMUtils.defineLazyPreferenceGetter(
@@ -65,20 +58,11 @@ export class SidebarCustomize extends SidebarPage {
         this.expandOnHoverEnabled = newValue;
       }
     );
-    XPCOMUtils.defineLazyPreferenceGetter(
-      this.#prefValues,
-      "hoverPreviewEnabled",
-      HOVER_PREVIEW_PREF,
-      true,
-      (_aPreference, _previousValue, newValue) => {
-        this.hoverPreviewEnabled = newValue;
-      }
-    );
     this.visibility = this.#prefValues.visibility;
     this.isPositionStart = this.#prefValues.isPositionStart;
     this.verticalTabsEnabled = this.#prefValues.verticalTabsEnabled;
     this.expandOnHoverEnabled = this.#prefValues.expandOnHoverEnabled;
-    this.hoverPreviewEnabled = this.#prefValues.hoverPreviewEnabled;
+
     this.boundObserve = (...args) => this.observe(...args);
   }
 
@@ -89,11 +73,9 @@ export class SidebarCustomize extends SidebarPage {
     isPositionStart: { type: Boolean },
     verticalTabsEnabled: { type: Boolean },
     expandOnHoverEnabled: { type: Boolean },
-    hoverPreviewEnabled: { type: Boolean },
   };
 
   static queries = {
-    toolInputs: { all: ".tools > .tool" },
     extensionInputs: { all: ".extensions > .tool" },
     extensionLink: ".extension-item a",
     positionInput: "#position",
@@ -101,7 +83,6 @@ export class SidebarCustomize extends SidebarPage {
     verticalTabsInput: "#vertical-tabs",
     expandOnHoverInput: "#expand-on-hover",
     openToolsFromSidebarInput: "#open-tools-from-sidebar",
-    hoverPreviewInput: "#hover-preview",
   };
 
   connectedCallback() {
@@ -142,22 +123,6 @@ export class SidebarCustomize extends SidebarPage {
   async onToggleToolInput(e, commandID) {
     e.preventDefault();
     this.getWindow().SidebarController.toggleTool(commandID);
-    switch (commandID) {
-      case "viewHistorySidebar":
-        Glean.sidebarCustomize.historyEnabled.record({
-          checked: e.target.checked,
-        });
-        break;
-      case "viewBookmarksSidebar":
-        Glean.sidebarCustomize.bookmarksEnabled.record({
-          checked: e.target.checked,
-        });
-        break;
-    }
-  }
-
-  getInputL10nId(view) {
-    return l10nMap.get(view);
   }
 
   openFirefoxSettings(e) {
@@ -180,25 +145,10 @@ export class SidebarCustomize extends SidebarPage {
         id=${tool.view}
         name=${tool.name}
         iconsrc=${tool.iconUrl}
-        data-l10n-id=${ifDefined(this.getInputL10nId(tool.view))}
         label=${ifDefined(tool.tooltiptext)}
         @change=${e => this.onToggleToolInput(e, tool.commandID)}
         ?checked=${!tool.disabled}
       >
-        ${when(
-          tool.view === "viewOpenTabsSidebar" && !tool.disabled,
-          () => html`
-            <moz-checkbox
-              slot="nested"
-              type="checkbox"
-              id="hover-preview"
-              name="hover-preview"
-              data-l10n-id="sidebar-show-preview-on-hover"
-              @change=${this.#toggleHoverPreview}
-              ?checked=${this.hoverPreviewEnabled}
-            ></moz-checkbox>
-          `
-        )}
       </moz-checkbox>
     `;
   }
@@ -223,7 +173,7 @@ export class SidebarCustomize extends SidebarPage {
   render() {
     let extensions = this.getWindow().SidebarController.getExtensions();
     return html`
-      ${this.stylesheet()}
+      <link rel="stylesheet" href="chrome://browser/content/sidebar/sidebar.css" />
       <link rel="stylesheet" href="chrome://browser/content/sidebar/sidebar-customize.css"></link>
       <div class="sidebar-panel">
         <div class="sidebar-panel-scrollable-content">
@@ -250,7 +200,7 @@ export class SidebarCustomize extends SidebarPage {
                       data-l10n-id="expand-sidebar-on-hover"
                       @change=${this.#toggleExpandOnHover}
                       ?checked=${this.getWindow().SidebarController._state
-                        .revampVisibility === "expand-on-hover"}
+                        .visibility === "expand-on-hover"}
                       ?disabled=${this.visibility == "hide-sidebar"}
                     ></moz-checkbox>
                   `
@@ -264,7 +214,7 @@ export class SidebarCustomize extends SidebarPage {
                   @change=${this.#handleVisibilityChange}
                   ?checked=${this.visibility == "hide-sidebar"}
                   ?disabled=${this.getWindow().SidebarController._state
-                    .revampVisibility === "expand-on-hover"}
+                    .visibility === "expand-on-hover"}
                 ></moz-checkbox>
               `
             )}
@@ -295,11 +245,7 @@ export class SidebarCustomize extends SidebarPage {
               ?checked=${!this.isPositionStart}
           ></moz-checkbox>
           </moz-fieldset>
-          <moz-fieldset class="customize-group tools" data-l10n-id="sidebar-customize-firefox-tools-header2">
-            ${this.getWindow()
-              .SidebarController.getTools()
-              .map(tool => this.toolInputTemplate(tool))}
-          </moz-fieldset>
+
           ${when(
             extensions.length,
             () =>
@@ -377,11 +323,6 @@ export class SidebarCustomize extends SidebarPage {
     } else {
       Services.prefs.setStringPref("sidebar.visibility", "always-show");
     }
-  }
-
-  #toggleHoverPreview(e) {
-    e.stopPropagation();
-    Services.prefs.setBoolPref(HOVER_PREVIEW_PREF, e.target.checked);
   }
 
   #handleTabDirectionChange({ target: { checked } }) {

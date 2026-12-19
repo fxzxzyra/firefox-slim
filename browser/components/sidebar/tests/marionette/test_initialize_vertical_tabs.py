@@ -98,7 +98,7 @@ class TestInitializeVerticalTabs(MarionetteTestCase):
     def test_vertical_widgets_in_area(self):
         # A clean startup in verticalTabs mode; we should get all the defaults
         self.restart_with_prefs({
-            "sidebar.revamp": True,
+
             "sidebar.verticalTabs": True,
             customization_pref: None,
             snapshot_pref: None,
@@ -185,7 +185,7 @@ class TestInitializeVerticalTabs(MarionetteTestCase):
         # Start fresh in horizontal tabs, where the tabstrip has a flexible space
         # (spring) to the left of the alltabs-button by default.
         self.restart_with_prefs({
-            "sidebar.revamp": True,
+
             "sidebar.verticalTabs": False,
             customization_pref: None,
             snapshot_pref: None,
@@ -226,7 +226,7 @@ class TestInitializeVerticalTabs(MarionetteTestCase):
 
     def test_restore_tabstrip_customizations(self):
         fixture_prefs = {
-            "sidebar.revamp": True,
+
             "sidebar.verticalTabs": False,
         }
         self.restart_with_prefs({
@@ -292,7 +292,7 @@ class TestInitializeVerticalTabs(MarionetteTestCase):
 
     def test_preserve_visibility_pref_after_restart(self):
         fixture_prefs = {
-            "sidebar.revamp": True,
+
             "sidebar.verticalTabs": True,
             "sidebar.visibility": "hide-sidebar",
         }

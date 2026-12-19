@@ -65,8 +65,7 @@ add_task(async function () {
   let navBarCustomizationTarget = document.getElementById(
     "nav-bar-customization-target"
   );
-  // The first button in the nav bar could be either the back or sidebar button, depending
-  // on whether sidebar.revamp is true and what OS we are using.
+  // Use the first button in the current toolbar arrangement.
   let firstNavBarButton = navBarCustomizationTarget.childNodes[0].id;
 
   await maximizeWindow(window);

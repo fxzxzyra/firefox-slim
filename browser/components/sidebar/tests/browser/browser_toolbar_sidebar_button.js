@@ -3,21 +3,17 @@
 
 "use strict";
 
-const CustomizableUIInternal = CustomizableUI.getTestOnlyInternalProp(
-  "CustomizableUIInternal"
-);
-let gAreas = CustomizableUI.getTestOnlyInternalProp("gAreas");
-
-const SIDEBAR_BUTTON_INTRODUCED_PREF =
-  "browser.toolbarbuttons.introduced.sidebar-button";
+add_setup(setupSidebarTestPanels);
 
 add_setup(async () => {
   // Only vertical tabs mode has expanded state
   await SpecialPowers.pushPrefEnv({
     set: [
       [VERTICAL_TABS_PREF, true],
-      [SIDEBAR_BUTTON_INTRODUCED_PREF, false],
-      ["sidebar.main.tools", "opentabs,history,bookmarks"],
+      [
+        "sidebar.main.tools",
+        Object.values(SIDEBAR_TEST_EXTENSION_IDS).join(","),
+      ],
     ],
   });
   await SidebarTestUtils.waitForTabstripOrientation(window, "vertical");
@@ -27,30 +23,6 @@ add_setup(async () => {
     "Sanity check the visibility pref when verticalTabs are enabled"
   );
 
-  let navbarDefaults = gAreas.get("nav-bar").get("defaultPlacements");
-  let hadSavedState = !!CustomizableUI.getTestOnlyInternalProp("gSavedState");
-  if (!hadSavedState) {
-    CustomizableUI.setTestOnlyInternalProp("gSavedState", {
-      currentVersion: CustomizableUI.getTestOnlyInternalProp("kVersion"),
-      placements: {
-        "nav-bar": Array.from(navbarDefaults),
-      },
-    });
-  }
-
-  // Normally, if the `sidebar.revamp` pref is set at startup,
-  // we'll have it in the default placements for the navbar.
-  // Simulate this from the test:
-  let backupDefaults = Array.from(navbarDefaults);
-  registerCleanupFunction(() => {
-    gAreas.get("nav-bar").set("defaultPlacements", backupDefaults);
-    CustomizableUI.reset();
-  });
-  navbarDefaults.splice(
-    navbarDefaults.indexOf("stop-reload-button") + 1,
-    0,
-    "sidebar-button"
-  );
   ok(
     SidebarController.sidebarMain?.expanded,
     "With verticalTabs enabled, the launcher should be initially expanded"
@@ -152,7 +124,7 @@ add_task(async function test_expanded_state_for_always_show() {
     () => Boolean(sidebarMain.expanded)
   );
 
-  const toolButton = sidebarMain.toolButtons[0];
+  const toolButton = sidebarMain.extensionButtons[0];
   EventUtils.synthesizeMouseAtCenter(toolButton, {}, window);
   await checkExpandedState(true);
   SidebarController.hide();
@@ -198,86 +170,6 @@ add_task(async function test_expanded_state_for_always_show() {
 
 // Horizontal-tabs "hide sidebar" mode (launcher hidden, toolbar button toggles
 // the panel) is covered by browser_hide_sidebar.js.
-
-add_task(async function test_toolbar_sidebar_badges() {
-  const SIDEBAR_COMMAND_ID = "viewHistorySidebar";
-
-  await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.notification.badge.history", true]],
-  });
-  await SpecialPowers.pushPrefEnv({
-    set: [[VERTICAL_TABS_PREF, false]],
-  });
-  await SidebarTestUtils.waitForTabstripOrientation(window, "horizontal");
-
-  let toolbarButton = document.getElementById("sidebar-button");
-  let badgeEl = toolbarButton?.querySelector(".toolbarbutton-badge");
-  let toolEntry = SidebarController.toolsAndExtensions.get(SIDEBAR_COMMAND_ID);
-
-  await SidebarController.updateUIState({ launcherExpanded: true });
-  Assert.ok(
-    !badgeEl.classList.contains("feature-callout"),
-    "Toolbar badge should not be visible when sidebar is open"
-  );
-  Assert.ok(
-    toolEntry.attention,
-    "Sidebar tool badge should show when sidebar is open"
-  );
-
-  // Simulate user closing the sidebar
-  EventUtils.synthesizeMouseAtCenter(toolbarButton, {}, window);
-  await SidebarController.waitUntilStable();
-  Assert.ok(
-    badgeEl.classList.contains("feature-callout"),
-    "Toolbar badge should appear when sidebar is closed"
-  );
-
-  // Set badge pref false to check if all badges are cleared
-  await SpecialPowers.pushPrefEnv({
-    set: [[`sidebar.notification.badge.history`, false]],
-  });
-  Assert.ok(
-    !badgeEl.classList.contains("feature-callout") && !toolEntry.attention,
-    "Toolbar badge and sidebar badge should clear when pref is false"
-  );
-
-  // Test that disabled tools don't show badges
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["sidebar.main.tools", "history"],
-      ["sidebar.notification.badge.history", true],
-    ],
-  });
-  Assert.ok(
-    !badgeEl.classList.contains("feature-callout"),
-    "Toolbar badge should not appear for disabled tools"
-  );
-  await SpecialPowers.popPrefEnv();
-
-  // Test that hidden tools don't show badges
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.ml.chat.enabled", false],
-      ["sidebar.notification.badge.history", true],
-    ],
-  });
-  Assert.ok(
-    !badgeEl.classList.contains("feature-callout"),
-    "Toolbar badge should not appear for hidden tools"
-  );
-  await SpecialPowers.popPrefEnv();
-
-  await SpecialPowers.popPrefEnv();
-  await SpecialPowers.popPrefEnv();
-  await SidebarTestUtils.waitForTabstripOrientation(window, "vertical");
-
-  Assert.ok(
-    !badgeEl.classList.contains("feature-callout"),
-    "Toolbar button don't appear a badge in vertical sidebar"
-  );
-
-  await SpecialPowers.popPrefEnv();
-});
 
 add_task(async function test_states_for_hide_sidebar_vertical() {
   info(
@@ -368,7 +260,7 @@ add_task(async function test_states_for_hide_sidebar_vertical() {
     () => SidebarController.isOpen
   );
   const toolButton = sidebarMain.shadowRoot.querySelector(
-    'moz-button[view="viewOpenTabsSidebar"]'
+    `moz-button[view="${SIDEBAR_TEST_PANELS.first}"]`
   );
   if (toolButton.checkVisibility({ visibilityProperty: true })) {
     EventUtils.synthesizeMouseAtCenter(toolButton, {}, win);
@@ -377,7 +269,7 @@ add_task(async function test_states_for_hide_sidebar_vertical() {
     // its layout box intact, and the overflow menu's copies are removed and
     // recreated by the intersection observer as that menu opens, so there is
     // nothing a click can reach. Load the tool so the rest of the task runs.
-    await SidebarTestUtils.showPanel(win, "viewOpenTabsSidebar");
+    await SidebarTestUtils.showPanel(win, SIDEBAR_TEST_PANELS.first);
   }
   await panelShown;
   await SidebarController.waitUntilStable();
@@ -409,68 +301,30 @@ add_task(async function test_states_for_hide_sidebar_vertical() {
   await SpecialPowers.popPrefEnv();
 });
 
-add_task(async function test_sidebar_button_runtime_pref_enabled() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.revamp", false]],
-  });
-  let button = document.getElementById("sidebar-button");
-  Assert.ok(
-    BrowserTestUtils.isVisible(button),
-    "The sidebar button is visible"
-  );
-
-  CustomizableUI.removeWidgetFromArea("sidebar-button");
-  Assert.ok(
-    BrowserTestUtils.isHidden(button),
-    "The sidebar button is not visible after being removed"
-  );
-
-  // revert the pref change, this should cause the button to be placed in the nav-bar
-  await SpecialPowers.popPrefEnv();
-  await SidebarController.waitUntilStable();
-  button = document.getElementById("sidebar-button");
-  Assert.ok(
-    BrowserTestUtils.isVisible(button),
-    "The sidebar button is visible again when the pref is flipped"
-  );
-
-  let widgetPlacement = CustomizableUI.getPlacementOfWidget("sidebar-button");
-  Assert.equal(
-    widgetPlacement.area,
-    CustomizableUI.AREA_NAVBAR,
-    "The sidebar button is in the nav-bar"
-  );
-  Assert.ok(
-    !BrowserTestUtils.isVisible(document.querySelector("sidebar-main")),
-    "The sidebar launcher is hidden"
-  );
-  Assert.ok(
-    !button.checked,
-    "Sidebar button should be un-checked when the launcher is hidden."
-  );
-
-  button.doCommand();
-  await SidebarController.waitUntilStable();
-  Assert.ok(
-    !button.checked,
-    "Sidebar button should not be checked in horizontal tabs mode"
-  );
-  Assert.ok(
-    BrowserTestUtils.isVisible(document.querySelector("sidebar-main")),
-    "The sidebar launcher is visible"
-  );
-
-  await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.revamp", false]],
-  });
-  Assert.ok(
-    !button.checked,
-    "Sidebar button should not be checked when old sidebar is not showing."
-  );
-
-  await SpecialPowers.popPrefEnv();
-  await SidebarController.waitUntilStable();
-});
+add_task(
+  async function test_removed_sidebar_button_stays_removed_in_new_window() {
+    CustomizableUI.removeWidgetFromArea("sidebar-button");
+    let win;
+    try {
+      win = await BrowserTestUtils.openNewBrowserWindow();
+      Assert.equal(
+        win.CustomizableUI.getPlacementOfWidget("sidebar-button"),
+        null,
+        "A new window respects the removed toolbar widget"
+      );
+      const button = win.document.getElementById("sidebar-button");
+      Assert.ok(
+        !button || BrowserTestUtils.isHidden(button),
+        "The removed sidebar widget is not visible"
+      );
+    } finally {
+      if (win) {
+        await BrowserTestUtils.closeWindow(win);
+      }
+      CustomizableUI.reset();
+    }
+  }
+);
 
 /**
  * Check that keyboard shortcut toggles sidebar

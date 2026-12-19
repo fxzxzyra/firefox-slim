@@ -325,11 +325,6 @@ document.addEventListener(
       });
 
     document.getElementById("mainKeyset").addEventListener("command", event => {
-      const SIDEBAR_REVAMP_PREF = "sidebar.revamp";
-      const SIDEBAR_REVAMP_ENABLED = Services.prefs.getBoolPref(
-        SIDEBAR_REVAMP_PREF,
-        false
-      );
       switch (event.target.id) {
         case "goHome":
           BrowserCommands.home();
@@ -338,27 +333,25 @@ document.addEventListener(
           PlacesCommandHook.bookmarkTabs();
           break;
         case "viewBookmarksSidebarKb":
-          SidebarController.toggle("viewBookmarksSidebar");
+          FirefoxViewHandler.openTab("bookmarks");
           break;
         case "viewOpenTabsSidebarKb":
-          SidebarController.toggle("viewOpenTabsSidebar");
+          FirefoxViewHandler.openTab("opentabs");
           break;
         case "viewBookmarksToolbarKb":
           BookmarkingUI.toggleBookmarksToolbar("shortcut");
           break;
 
         case "toggleSidebarKb":
-          if (SIDEBAR_REVAMP_ENABLED) {
-            SidebarController.handleToolbarButtonClick().then(() => {
-              Glean.sidebar.keyboardShortcut.record({
-                panel: SidebarController.currentID,
-                opened: SidebarController._state.launcherExpanded,
-              });
+          SidebarController.handleToolbarButtonClick().then(() => {
+            Glean.sidebar.keyboardShortcut.record({
+              panel: SidebarController.currentID,
+              opened: SidebarController._state.launcherExpanded,
             });
-          }
+          });
           break;
         case "key_gotoHistory":
-          SidebarController.toggle("viewHistorySidebar");
+          FirefoxViewHandler.openTab("history");
           break;
 
         case "key_selectTab1":

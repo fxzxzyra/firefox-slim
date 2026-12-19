@@ -139,14 +139,12 @@ export class ViewPage extends ViewPageContent {
     this.windowResizeTask?.arm();
   }
 
-  onTabSelect({ target }) {
-    const win = target.documentGlobal;
-
+  onTabSelect() {
     let selfBrowser = window.docShell?.chromeEventHandler;
     const { gBrowser } = this.getWindow();
     let isForegroundTab = gBrowser.selectedBrowser == selfBrowser;
 
-    if (win.FirefoxViewHandler.tab?.selected && isForegroundTab) {
+    if (isForegroundTab) {
       this.paused = false;
       this.viewVisibleCallback();
     } else {

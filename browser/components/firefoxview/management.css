@@ -1,0 +1,15 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+:host {
+  display: block;
+  padding-block-start: var(--space-xxlarge);
+}
+
+iframe {
+  display: block;
+  width: 100%;
+  height: max(30rem, calc(100vh - 12rem));
+  border: 0;
+}

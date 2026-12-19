@@ -662,7 +662,7 @@ export let ProfileDataUpgrader = {
 
     if (
       existingDataVersion < 153 &&
-      Services.prefs.getBoolPref("sidebar.revamp") &&
+      Services.prefs.getBoolPref("sidebar.revamp", true) &&
       !Services.prefs.prefHasUserValue("sidebar.main.tools")
     ) {
       // This pref will now be a user set branch but we want to preserve the previous

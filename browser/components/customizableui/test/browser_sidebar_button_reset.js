@@ -3,52 +3,21 @@
 
 "use strict";
 
-registerCleanupFunction(async () => {
-  await SpecialPowers.popPrefEnv();
+registerCleanupFunction(() => CustomizableUI.reset());
+
+add_task(async function reset_restores_the_default_sidebar_button() {
   CustomizableUI.reset();
+  Assert.equal(
+    CustomizableUI.getPlacementOfWidget("sidebar-button").area,
+    CustomizableUI.AREA_NAVBAR,
+    "The sidebar widget belongs to the default toolbar"
+  );
+  CustomizableUI.removeWidgetFromArea("sidebar-button");
+  Assert.equal(CustomizableUI.getPlacementOfWidget("sidebar-button"), null);
+  CustomizableUI.reset();
+  Assert.equal(
+    CustomizableUI.getPlacementOfWidget("sidebar-button").area,
+    CustomizableUI.AREA_NAVBAR,
+    "Reset restores the removed default widget"
+  );
 });
-
-add_task(
-  async function reset_defaults_should_include_sidebar_button_in_revamp() {
-    ok(
-      !CustomizableUI.getPlacementOfWidget("sidebar-button"),
-      "Sidebar button is not in the nav bar initially"
-    );
-    CustomizableUI.addWidgetToArea("sidebar-button", "nav-bar");
-    is(
-      CustomizableUI.getPlacementOfWidget("sidebar-button").area,
-      CustomizableUI.AREA_NAVBAR,
-      "Sidebar button is in the nav bar"
-    );
-    CustomizableUI.removeWidgetFromArea("sidebar-button");
-    ok(
-      !CustomizableUI.getPlacementOfWidget("sidebar-button"),
-      "Sidebar button has been removed from the nav bar"
-    );
-    CustomizableUI.reset();
-    ok(
-      !CustomizableUI.getPlacementOfWidget("sidebar-button"),
-      "Sidebar button has not been restored to the nav bar"
-    );
-
-    await SpecialPowers.pushPrefEnv({
-      set: [["sidebar.revamp", true]],
-    });
-    is(
-      CustomizableUI.getPlacementOfWidget("sidebar-button").area,
-      CustomizableUI.AREA_NAVBAR,
-      "Sidebar button is in the nav bar when revamp pref is flipped"
-    );
-    CustomizableUI.removeWidgetFromArea("sidebar-button");
-    ok(
-      !CustomizableUI.getPlacementOfWidget("sidebar-button"),
-      "Sidebar button has been removed from the nav bar"
-    );
-    CustomizableUI.reset();
-    is(
-      CustomizableUI.getPlacementOfWidget("sidebar-button").area,
-      CustomizableUI.AREA_NAVBAR,
-      "Sidebar button has been restored to the nav bar"
-    );
-  }
-);

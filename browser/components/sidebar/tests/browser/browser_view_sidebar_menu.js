@@ -6,36 +6,11 @@
 let win;
 
 add_setup(async () => {
-  SpecialPowers.pushPrefEnv({ set: [["sidebar.revamp", false]] });
   win = await BrowserTestUtils.openNewBrowserWindow();
 });
 
 registerCleanupFunction(async () => {
   await BrowserTestUtils.closeWindow(win);
-});
-
-/**
- * Check that pref controlled megalist sidebar menu item is hidden/shown
- */
-
-/**
- * Check that pref controlled chat sidebar menu item is hidden/shown
- */
-
-/**
- * Check that pref controlled Resource Monitor sidebar menu item is hidden/shown
- */
-add_task(async function test_resource_monitor_menu() {
-  const { document } = win;
-  const item = document.getElementById("menu_resourceMonitorSidebar");
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.resourceMonitor.enabled", false]],
-  });
-  ok(item.hidden, "Resource Monitor sidebar menu item hidden");
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.resourceMonitor.enabled", true]],
-  });
-  ok(!item.hidden, "Resource Monitor sidebar menu item shown");
 });
 
 /**

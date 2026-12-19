@@ -1,11 +1,13 @@
 "use strict";
 
+const { BookmarksTestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/BookmarksTestUtils.sys.mjs"
+);
+
 Services.scriptloader.loadSubScript(
   "chrome://mochitests/content/browser/browser/components/places/tests/browser/head.js",
   this
 );
-/* globals withSidebarTree, synthesizeClickOnSelectedTreeCell
- */
 
 const PAGE =
   "http://mochi.test:8888/browser/browser/components/extensions/test/browser/context.html";
@@ -725,39 +727,7 @@ add_task(async function test_bookmark_contextmenu() {
   BrowserTestUtils.removeTab(tab);
 });
 
-add_task(async function test_legacy_bookmark_sidebar_contextmenu() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.updatedBookmarks.enabled", false]],
-  });
-  await withSidebarTree("bookmarks", async tree => {
-    let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, PAGE);
-
-    let extension = bookmarkContextMenuExtension();
-    await extension.startup();
-    let bookmarkGuid = await extension.awaitMessage("bookmark-created");
-
-    let sidebar = window.SidebarController.browser;
-    let menu = sidebar.contentDocument.getElementById("placesContext");
-    tree.selectItems([bookmarkGuid]);
-    let shown = BrowserTestUtils.waitForEvent(menu, "popupshown");
-    synthesizeClickOnSelectedTreeCell(tree, { type: "contextmenu" });
-    await shown;
-
-    let menuItem = menu.getElementsByAttribute("label", "Get bookmark")[0];
-    closeChromeContextMenu("placesContext", menuItem, sidebar.contentWindow);
-    await extension.awaitMessage("test-finish");
-    await extension.unload();
-
-    BrowserTestUtils.removeTab(tab);
-  });
-  await SpecialPowers.popPrefEnv();
-});
-
 add_task(async function test_bookmark_sidebar_contextmenu() {
-  // TODO: (Bug 2040327) Remove hard-coded pref once new bookmarks panel is enabled on all builds.
-  await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.updatedBookmarks.enabled", true]],
-  });
   let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, PAGE);
 
   let extension = bookmarkContextMenuExtension();
@@ -765,17 +735,17 @@ add_task(async function test_bookmark_sidebar_contextmenu() {
   let bookmarkGuid = await extension.awaitMessage("bookmark-created");
 
   const { component, contentWindow } =
-    await SidebarTestUtils.bookmarks.showBookmarksSidebar(window);
-  const toolbarFolder = await SidebarTestUtils.bookmarks.openToolbarFolder(
+    await BookmarksTestUtils.showBookmarks(window);
+  const toolbarFolder = await BookmarksTestUtils.openToolbarFolder(
     component.bookmarkList
   );
-  const bookmarkRow = await SidebarTestUtils.bookmarks.findBookmarkItemByGuid(
-    toolbarFolder.querySelector("sidebar-bookmark-list"),
+  const bookmarkRow = await BookmarksTestUtils.findBookmarkItemByGuid(
+    toolbarFolder.querySelector("bookmark-list"),
     "rowEls",
     bookmarkGuid
   );
 
-  const menu = SidebarController.currentContextMenu;
+  const menu = document.getElementById("sidebar-bookmarks-context-menu");
   const shown = BrowserTestUtils.waitForEvent(menu, "popupshown");
   EventUtils.synthesizeMouseAtCenter(
     bookmarkRow.mainEl,
@@ -786,12 +756,11 @@ add_task(async function test_bookmark_sidebar_contextmenu() {
 
   const menuItem = menu.getElementsByAttribute("label", "Get bookmark")[0];
   closeChromeContextMenu("sidebar-bookmarks-context-menu", menuItem);
-  SidebarTestUtils.closePanel(window);
+  BookmarksTestUtils.close(window);
   await extension.awaitMessage("test-finish");
   await extension.unload();
 
   BrowserTestUtils.removeTab(tab);
-  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_bookmark_context_requires_permission() {

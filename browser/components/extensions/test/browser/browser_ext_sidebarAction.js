@@ -75,11 +75,11 @@ async function sendMessage(ext, msg, data = undefined) {
 
 add_setup(() => {
   SpecialPowers.pushPrefEnv({
-    set: [["layout.css.devPixelsPerPx", 1]],
+    set: [
+      ["layout.css.devPixelsPerPx", 1],
+      ["sidebar.visibility", "always-show"],
+    ],
   });
-  if (Services.prefs.getBoolPref("sidebar.revamp", false)) {
-    Services.prefs.setCharPref("sidebar.visibility", "always-show");
-  }
 });
 registerCleanupFunction(() => SpecialPowers.popPrefEnv());
 
@@ -247,19 +247,12 @@ add_task(async function sidebar_isOpen() {
 });
 
 add_task(async function testShortcuts() {
-  // This test covers the access key expected to be set on the switcher panel
-  // element for the extension, which is not part of the new sidebar design.
-  if (Services.prefs.getBoolPref("sidebar.revamp", false)) {
-    info("skipping test because sidebar.revamp is set");
-    return;
-  }
-
   function verifyShortcut(id, commandKey, win = window) {
     const doc = win.document;
     // We're just testing the command key since the modifiers have different
     // icons on different platforms.
     let menuitem = doc.getElementById(
-      `sidebarswitcher_menu_${makeWidgetId(id)}-sidebar-action`
+      `menubar_menu_${makeWidgetId(id)}-sidebar-action`
     );
     ok(menuitem, `Expect a menuitem for ${id}`);
     ok(menuitem.hasAttribute("key"), "The menu item has a key specified");
@@ -271,18 +264,14 @@ add_task(async function testShortcuts() {
     );
   }
 
-  async function toggleSwitcherPanel(win = window) {
-    // Open and close the switcher panel to trigger shortcut content rendering.
-    let switcherPanelShown = promisePopupShown(
-      win.SidebarController._switcherPanel
-    );
-    win.SidebarController.showSwitcherPanel();
-    await switcherPanelShown;
-    let switcherPanelHidden = promisePopupHidden(
-      win.SidebarController._switcherPanel
-    );
-    win.SidebarController.hideSwitcherPanel();
-    await switcherPanelHidden;
+  async function renderSidebarMenu(win = window) {
+    const popup = win.document.querySelector("#viewSidebarMenu > menupopup");
+    const shown = promisePopupShown(popup);
+    popup.openPopup(win.document.documentElement);
+    await shown;
+    const hidden = promisePopupHidden(popup);
+    popup.hidePopup();
+    await hidden;
   }
 
   let extension1 = ExtensionTestUtils.loadExtension(
@@ -318,16 +307,13 @@ add_task(async function testShortcuts() {
   info("Wait for extension2 sidebar to be open in the new window");
   await extension2.awaitMessage("sidebar");
 
-  info("Toggle switcher panel");
-  await toggleSwitcherPanel();
-  await toggleSwitcherPanel(win);
+  await renderSidebarMenu();
+  await renderSidebarMenu(win);
 
   // Test that the key is set for the extension after the shortcuts are rendered.
   verifyShortcut(extension1.id, "I");
   verifyShortcut(extension1.id, "I", win);
 
-  // Once the switcher panel has been opened new shortcuts should be added
-  // automatically.
   verifyShortcut(extension2.id, "E");
   verifyShortcut(extension2.id, "E", win);
 
@@ -357,8 +343,7 @@ add_task(async function testShortcuts() {
 });
 
 add_task(async function sidebar_action_icon_update() {
-  const isNewSidebar = Services.prefs.getBoolPref("sidebar.revamp", false);
-  const sidebar = isNewSidebar && document.querySelector("sidebar-main");
+  const sidebar = document.querySelector("sidebar-main");
 
   info("Load extension");
   const extension = ExtensionTestUtils.loadExtension(getExtData());
@@ -371,20 +356,9 @@ add_task(async function sidebar_action_icon_update() {
 
   let iconUrl = `moz-extension://${extension.uuid}/icon.png`;
 
-  if (isNewSidebar) {
-    ok(sidebar, "sidebar is shown");
-    const { iconSrc } = sidebar.extensionButtons[0];
-    is(iconSrc, iconUrl, "Extension has the correct icon.");
-  } else {
-    const item = SidebarController._switcherPanel.querySelector(
-      ".webextension-menuitem"
-    );
-    is(
-      item.style.getPropertyValue("--webextension-menuitem-image"),
-      `url("${iconUrl}")`,
-      "Extension has the correct icon."
-    );
-  }
+  ok(sidebar, "sidebar is shown");
+  const { iconSrc } = sidebar.extensionButtons[0];
+  is(iconSrc, iconUrl, "Extension has the correct icon.");
   const menuItem = document.getElementById(`menubar_menu_${sidebarID}`);
   is(
     menuItem.style.getPropertyValue("--webextension-menuitem-image"),
@@ -408,19 +382,8 @@ add_task(async function sidebar_action_icon_update() {
     "View>Sidebars menu item has the updated icon."
   );
 
-  if (isNewSidebar) {
-    const { iconSrc } = sidebar.extensionButtons[0];
-    is(iconSrc, iconUrl, "Extension has updated icon.");
-  } else {
-    const item = SidebarController._switcherPanel.querySelector(
-      ".webextension-menuitem"
-    );
-    is(
-      item.style.getPropertyValue("--webextension-menuitem-image"),
-      `url("${iconUrl}")`,
-      "Extension has updated icon."
-    );
-  }
+  const { iconSrc: updatedIconSrc } = sidebar.extensionButtons[0];
+  is(updatedIconSrc, iconUrl, "Extension has updated icon.");
 
   await extension.unload();
 });
@@ -429,8 +392,6 @@ add_task(async function sidebar_action_hidpi_icon() {
   await SpecialPowers.pushPrefEnv({
     set: [["layout.css.devPixelsPerPx", 2]],
   });
-
-  const isNewSidebar = Services.prefs.getBoolPref("sidebar.revamp", false);
 
   info("Load extension");
   const extension = ExtensionTestUtils.loadExtension(getExtData());
@@ -443,24 +404,9 @@ add_task(async function sidebar_action_hidpi_icon() {
 
   let icon2xUrl = `moz-extension://${extension.uuid}/icon@2x.png`;
 
-  if (isNewSidebar) {
-    const sidebar = document.querySelector("sidebar-main");
-    const { iconSrc } = sidebar.extensionButtons[0];
-    is(
-      iconSrc,
-      icon2xUrl,
-      "Extension has the correct icon for HiDPI displays."
-    );
-  } else {
-    const item = SidebarController._switcherPanel.querySelector(
-      ".webextension-menuitem"
-    );
-    is(
-      item.style.getPropertyValue("--webextension-menuitem-image"),
-      `url("${icon2xUrl}")`,
-      "Extension has the correct icon for HiDPI displays."
-    );
-  }
+  const sidebar = document.querySelector("sidebar-main");
+  const { iconSrc } = sidebar.extensionButtons[0];
+  is(iconSrc, icon2xUrl, "Extension has the correct icon for HiDPI displays.");
 
   const menuItem = document.getElementById(`menubar_menu_${sidebarID}`);
   is(
@@ -471,79 +417,4 @@ add_task(async function sidebar_action_hidpi_icon() {
 
   await extension.unload();
   await SpecialPowers.popPrefEnv();
-});
-
-add_task(async function sidebar_switcher_label_bug1905771_regression_test() {
-  // This test covers a regression specific to the current sidebar design and
-  // doesn't need to be covered with the new sidebar design.
-  if (Services.prefs.getBoolPref("sidebar.revamp", false)) {
-    info("skipping test because sidebar.revamp is set");
-    return;
-  }
-
-  let extData = getExtData({
-    name: "Test Extension",
-    browser_specific_settings: { gecko: { id: "@sidebar" } },
-    version: "1.0",
-    sidebar_action: {
-      default_icon: {
-        16: "icon.png",
-        32: "icon@2x.png",
-      },
-      default_panel: "sidebar.html",
-      open_at_install: true,
-    },
-  });
-  extData.useAddonManager = "permanent";
-
-  await window.SidebarController.promiseInitialized;
-  let extension = ExtensionTestUtils.loadExtension(extData);
-  await extension.startup();
-  await extension.awaitMessage("sidebar");
-
-  // Recreate Bug 1905771 conditions:
-  // - sidebar extension installed
-  // - sidebar extension page selected
-  // - open a new tab
-  //
-  // Under these conditions SidebarController._setExtensionAttributes used to trigger the bug
-  // by setting a label DOM attribute on the SidebarController._switcherTarget element if the
-  // extension sidebar was the one selected for the SidebarController instance.
-
-  const extSidebarActionID = `${makeWidgetId(extension.id)}-sidebar-action`;
-  is(
-    window.SidebarController.currentID,
-    extSidebarActionID,
-    "Expect extension sidebar ID to be set as currently selected"
-  );
-
-  await BrowserTestUtils.withNewTab("about:blank", async () => {
-    is(
-      window.SidebarController._switcherTarget.querySelector(
-        "label#sidebar-title"
-      ).value,
-      extData.manifest.name,
-      "sidebar switcher target element textContent expected to be the extension name"
-    );
-    await window.SidebarController.show("viewBookmarksSidebar");
-    is(
-      window.SidebarController._switcherTarget.querySelector(
-        "label#sidebar-title"
-      ).value,
-      "Bookmarks",
-      "sidebar switcher target element textContent expected to be set to Bookmarks"
-    );
-    // NOTE: assertion to prevent Bug 1905771 from regressing.
-    is(
-      window.SidebarController._switcherTarget.getAttribute("label"),
-      null,
-      "sidebar switcher target element should not have a label attribute set"
-    );
-  });
-
-  // NOTE: explicitly close the sidebar to prevent perma-failure when running in
-  // test-verify mode (due to the sidebar not being inizially closed as the first
-  // test ask in this file expects).
-  await window.SidebarController.hide({ dismissPanel: true });
-  await extension.unload();
 });

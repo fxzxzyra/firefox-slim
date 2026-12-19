@@ -76,9 +76,7 @@ const DEFAULT_ACTIONS = {
     icon: "chrome://browser/skin/bookmark.svg",
     label: "quickactions-bookmarks2",
     onPick: (_queryContext, controller) => {
-      controller.browserWindow.top.SidebarController.show(
-        "viewBookmarksSidebar"
-      );
+      controller.browserWindow.FirefoxViewHandler.openTab("bookmarks");
     },
   },
   clear: {

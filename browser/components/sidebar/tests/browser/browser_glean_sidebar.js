@@ -29,10 +29,6 @@ registerCleanupFunction(() => {
   }
 });
 
-function getExpectedVersionString() {
-  return SidebarController.sidebarRevampEnabled ? "new" : "old";
-}
-
 add_task(async function test_metrics_initialized() {
   const metrics = ["displaySettings", "positionSettings", "tabsLayout"];
   for (const metric of metrics) {
@@ -127,37 +123,9 @@ async function testSidebarToggle(commandID, gleanEvent, otherCommandID) {
   }
   Assert.ok(!SidebarController.isOpen, "Sidebar is not open");
   Assert.equal(SidebarController.currentID, "", "No current id");
-  // leave the launcher visible if sidebar.revamp is enabled
+  // Leave the launcher visible.
   await SidebarTestUtils.ensureLauncherVisible(window);
 }
-
-add_task(async function test_history_sidebar_toggle() {
-  const gleanEvent = Glean.history.sidebarToggle;
-  await testSidebarToggle(
-    "viewHistorySidebar",
-    gleanEvent,
-    "viewBookmarksSidebar"
-  );
-  for (const { extra } of gleanEvent.testGetValue()) {
-    Assert.equal(
-      extra.version,
-      getExpectedVersionString(),
-      "Event has the correct sidebar version."
-    );
-  }
-});
-
-add_task(async function test_bookmarks_sidebar_toggle() {
-  const gleanEvent = Glean.bookmarks.sidebarToggle;
-  await testSidebarToggle("viewBookmarksSidebar", gleanEvent);
-  for (const { extra } of gleanEvent.testGetValue()) {
-    Assert.equal(
-      extra.version,
-      getExpectedVersionString(),
-      "Event has the correct sidebar version."
-    );
-  }
-});
 
 add_task(async function test_extension_sidebar_toggle() {
   info("Load an extension.");
@@ -173,11 +141,7 @@ add_task(async function test_extension_sidebar_toggle() {
   Assert.ok(opened, "Event indicates the panel was opened.");
   Assert.ok(addon_id, "Event has the extension's ID.");
   Assert.ok(addon_name, "Event has the extension's name.");
-  Assert.equal(
-    version,
-    getExpectedVersionString(),
-    "Event has the correct sidebar version."
-  );
+  Assert.equal(version, "new", "Event has the correct sidebar version.");
 
   info("Unload the extension.");
   await extension.unload();
@@ -214,62 +178,6 @@ add_task(async function test_customize_icon_click() {
   Assert.equal(events?.length, 1, "One event was reported.");
 
   SidebarController.hide();
-});
-
-async function testCustomizeToggle(commandID, gleanEvent) {
-  await SidebarController.show("viewCustomizeSidebar");
-  await SidebarController.waitUntilStable();
-  const customizeComponent =
-    SidebarController.browser.contentDocument.querySelector(
-      "sidebar-customize"
-    );
-  const checkbox = customizeComponent.shadowRoot.querySelector(`#${commandID}`);
-
-  info(`Toggle ${commandID}.`);
-  EventUtils.synthesizeMouseAtCenter(
-    checkbox,
-    {},
-    SidebarController.browser.contentWindow
-  );
-  Assert.ok(!checkbox.checked, "Checkbox is unchecked.");
-  let events = gleanEvent.testGetValue();
-  Assert.equal(events?.length, 1, "One event was reported.");
-  Assert.deepEqual(
-    events[0].extra,
-    { checked: "false" },
-    "Event indicates that the box was unchecked."
-  );
-
-  info(`Re-toggle ${commandID}.`);
-  EventUtils.synthesizeMouseAtCenter(
-    checkbox,
-    {},
-    SidebarController.browser.contentWindow
-  );
-  Assert.ok(checkbox.checked, "Checkbox is checked.");
-  events = gleanEvent.testGetValue();
-  Assert.equal(events?.length, 2, "Two events were reported.");
-  Assert.deepEqual(
-    events[1].extra,
-    { checked: "true" },
-    "Event indicates that the box was checked."
-  );
-
-  SidebarController.hide();
-}
-
-add_task(async function test_customize_history_enabled() {
-  await testCustomizeToggle(
-    "viewHistorySidebar",
-    Glean.sidebarCustomize.historyEnabled
-  );
-});
-
-add_task(async function test_customize_bookmarks_enabled() {
-  await testCustomizeToggle(
-    "viewBookmarksSidebar",
-    Glean.sidebarCustomize.bookmarksEnabled
-  );
 });
 
 add_task(async function test_customize_extensions_clicked() {
@@ -397,7 +305,7 @@ add_task(async function test_sidebar_resize() {
     set: [[VERTICAL_TABS_PREF, true]],
   });
   await SidebarTestUtils.waitForTabstripOrientation(window, "vertical");
-  await SidebarController.show("viewHistorySidebar");
+  await SidebarController.show("viewCustomizeSidebar");
   const originalWidth = SidebarController._box.style.width;
   SidebarController._box.style.width = "500px";
   SidebarController._splitter.dispatchEvent(new CustomEvent("command"));
@@ -521,53 +429,6 @@ async function testIconClick(expanded) {
   });
   await SidebarTestUtils.waitForTabstripOrientation(window, "vertical");
   await SidebarController.waitUntilStable();
-
-  const gleanEvents = new Map([
-    ["viewHistorySidebar", Glean.sidebar.historyIconClick],
-    ["viewOpenTabsSidebar", Glean.sidebar.openTabsIconClick],
-    ["viewBookmarksSidebar", Glean.sidebar.bookmarksIconClick],
-  ]);
-
-  for (const button of sidebarMain.toolButtons) {
-    await SidebarController.updateUIState({
-      launcherExpanded: expanded,
-      command: "",
-    });
-    await SidebarController.waitUntilStable();
-    Assert.equal(
-      SidebarController.sidebarMain.expanded,
-      expanded,
-      `The launcher is ${expanded ? "expanded" : "collapsed"}`
-    );
-    Assert.equal(SidebarController.currentID, "", "No panel is open");
-
-    let view = button.getAttribute("view");
-    if (view) {
-      info(`Click the icon for: ${view}`);
-      const buttonEl = await getActionButtonElement({ view });
-      const shown = BrowserTestUtils.waitForEvent(document, "SidebarShown");
-      EventUtils.synthesizeMouseAtCenter(buttonEl, {});
-      await shown;
-
-      let gleanEvent = gleanEvents.get(view);
-      if (gleanEvent) {
-        const events = gleanEvent.testGetValue();
-        if (events?.length) {
-          Assert.equal(events?.length, 1, "One event was reported.");
-          Assert.deepEqual(
-            events?.[0].extra,
-            { sidebar_open: `${expanded}` },
-            `Event indicates the sidebar was ${expanded ? "expanded" : "collapsed"}.`
-          );
-        }
-      }
-      const overflowPanel = document.getElementById("sidebar-tools-overflow");
-      Assert.ok(
-        !overflowPanel.hasAttribute("panelopen"),
-        "OVerflow menu is closed"
-      );
-    }
-  }
 
   info("Load an extension.");
   // The extensions's sidebar will open when it loads
@@ -761,160 +622,3 @@ add_task(async function test_pinned_tabs_pin_from_context_menu() {
 });
 
 // TODO: Bug 1971584 - Add test coverage for pinning and unpinning a tab from the vertical grid
-
-add_task(async function test_history_link_glean_probe() {
-  Services.fog.testResetFOG();
-  const { URLs } = await populateHistory();
-  const { component, contentWindow } = await showHistorySidebar();
-
-  const row = await TestUtils.waitForCondition(
-    () =>
-      Array.from(component.lists[0]?.rowEls ?? []).find(r => r.url === URLs[0]),
-    "History row for the target URL is rendered."
-  );
-
-  const browser = gBrowser.selectedBrowser;
-  const loaded = BrowserTestUtils.browserLoaded(browser, false, URLs[0]);
-
-  AccessibilityUtils.setEnv({ focusableRule: false });
-  EventUtils.synthesizeMouseAtCenter(row.mainEl, {}, contentWindow);
-  AccessibilityUtils.resetEnv();
-  await loaded;
-
-  Assert.equal(
-    Glean.sidebar.link.history.testGetValue(),
-    1,
-    "One history link click was recorded."
-  );
-
-  await PlacesUtils.history.clear();
-  SidebarController.hide();
-  cleanUpExtraTabs();
-});
-
-add_task(async function test_bookmarks_link_glean_probe() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.updatedBookmarks.enabled", true]],
-  });
-  await SidebarController.waitUntilStable();
-  Services.fog.testResetFOG();
-
-  const TEST_URL = "http://mochi.test:8888/browser/";
-  const bookmark = await PlacesUtils.bookmarks.insert({
-    parentGuid: PlacesUtils.bookmarks.toolbarGuid,
-    url: TEST_URL,
-    title: "Test Bookmark",
-  });
-
-  await SidebarController.show("viewBookmarksSidebar");
-  const { contentDocument, contentWindow } = SidebarController.browser;
-  const component = await TestUtils.waitForCondition(
-    () => contentDocument.querySelector("sidebar-bookmarks"),
-    "sidebar-bookmarks component is rendered."
-  );
-
-  await TestUtils.waitForCondition(
-    () => component.bookmarks?.children?.length,
-    "Bookmarks data is loaded."
-  );
-  await component.updateComplete;
-
-  const bookmarkList = component.bookmarkList;
-  const toolbarFolder = await TestUtils.waitForCondition(
-    () => bookmarkList.folderEls[0],
-    "Toolbar folder is rendered."
-  );
-
-  if (!toolbarFolder.open) {
-    toolbarFolder.querySelector("summary").click();
-    await BrowserTestUtils.waitForMutationCondition(
-      toolbarFolder,
-      { attributes: true },
-      () => toolbarFolder.open
-    );
-  }
-
-  const nestedList = toolbarFolder.querySelector("sidebar-bookmark-list");
-  await TestUtils.waitForCondition(
-    () => nestedList.rowEls[0],
-    "Bookmark rows are rendered."
-  );
-
-  const row = Array.from(nestedList.rowEls).find(r => r.url === TEST_URL);
-  Assert.ok(row, "The test bookmark row was found.");
-
-  const loaded = BrowserTestUtils.waitForLocationChange(gBrowser, TEST_URL);
-
-  AccessibilityUtils.setEnv({ focusableRule: false });
-  EventUtils.synthesizeMouseAtCenter(row.mainEl, {}, contentWindow);
-  AccessibilityUtils.resetEnv();
-  await loaded;
-
-  Assert.equal(
-    Glean.sidebar.link.bookmarks.testGetValue(),
-    1,
-    "One bookmark link click was recorded."
-  );
-
-  await PlacesUtils.bookmarks.remove(bookmark.guid);
-  SidebarController.hide();
-  cleanUpExtraTabs();
-  await SpecialPowers.popPrefEnv();
-  await SidebarController.waitUntilStable();
-});
-
-add_task(async function test_open_tabs_link_glean_probe() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.openTabsPanel.enabled", true]],
-  });
-  await SidebarController.waitUntilStable();
-  Services.fog.testResetFOG();
-
-  // Open a tab and select a different one so clicking the row in the panel
-  // actually changes the active tab.
-  const tab = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    "about:blank"
-  );
-  gBrowser.selectedTab = gBrowser.tabs[0];
-
-  await SidebarController.show("viewOpenTabsSidebar");
-  const { contentDocument, contentWindow } = SidebarController.browser;
-
-  await BrowserTestUtils.waitForMutationCondition(
-    contentDocument,
-    { childList: true, subtree: true },
-    () => contentDocument.querySelector("sidebar-opentabs")
-  );
-  const component = contentDocument.querySelector("sidebar-opentabs");
-
-  await BrowserTestUtils.waitForMutationCondition(
-    component.shadowRoot,
-    { childList: true, subtree: true },
-    () => component.shadowRoot.querySelector("sidebar-tab-list")
-  );
-  const tabList = component.shadowRoot.querySelector("sidebar-tab-list");
-
-  await BrowserTestUtils.waitForMutationCondition(
-    tabList.shadowRoot,
-    { childList: true, subtree: true },
-    () => [...tabList.rowEls].find(rowEl => rowEl.tabElement === tab)
-  );
-  const row = [...tabList.rowEls].find(rowEl => rowEl.tabElement === tab);
-
-  AccessibilityUtils.setEnv({ focusableRule: false });
-  EventUtils.synthesizeMouseAtCenter(row.mainEl, {}, contentWindow);
-  AccessibilityUtils.resetEnv();
-
-  Assert.equal(
-    Glean.sidebar.link.open_tabs.testGetValue(),
-    1,
-    "One open tabs link click was recorded."
-  );
-
-  BrowserTestUtils.removeTab(tab);
-  SidebarController.hide();
-  cleanUpExtraTabs();
-  await SpecialPowers.popPrefEnv();
-  await SidebarController.waitUntilStable();
-});

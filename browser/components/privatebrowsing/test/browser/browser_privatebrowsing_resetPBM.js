@@ -680,8 +680,8 @@ add_task(async function test_reset_action_closes_sidebar() {
   info(
     "Open the sidebar of both the private browsing window and the normal browsing window."
   );
-  await SidebarController.show("viewBookmarksSidebar");
-  await win.SidebarController.show("viewBookmarksSidebar");
+  await SidebarController.show("viewCustomizeSidebar");
+  await win.SidebarController.show("viewCustomizeSidebar");
 
   info("Trigger the restart PBM action");
   await ResetPBMPanel._restartPBM(win);

@@ -115,6 +115,23 @@ let COMMANDS_TESTS = [
     },
   },
   {
+    cmd: "bookmarks",
+    uri: "about:firefoxview#bookmarks",
+    loadType: LOAD_TYPE.PRE_LOADED,
+    setup: () => SidebarController.hide(),
+    testFun: async () => {
+      await TestUtils.waitForCondition(
+        () =>
+          gBrowser.selectedBrowser.contentDocument?.querySelector("named-deck")
+            ?.selectedViewName === "bookmarks"
+      );
+      return (
+        gBrowser.selectedTab === FirefoxViewHandler.tab &&
+        !SidebarController.isOpen
+      );
+    },
+  },
+  {
     cmd: "labs",
     uri: "about:preferences#experimental",
     loadType: LOAD_TYPE.PRE_LOADED,
@@ -210,9 +227,6 @@ add_task(async function test_pages() {
     testFun,
     numTabPress = 1,
   } of COMMANDS_TESTS) {
-    if (uri === "about:pdf" && !false) {
-      continue;
-    }
     info(`Testing ${cmd} command is triggered`);
     let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser);
 
@@ -224,7 +238,7 @@ add_task(async function test_pages() {
     let onLoad;
     if (loadType == LOAD_TYPE.NEW_TAB) {
       onLoad = BrowserTestUtils.waitForNewTab(gBrowser, uri, true);
-    } else if (uri) {
+    } else if (uri && loadType != LOAD_TYPE.PRE_LOADED) {
       onLoad = BrowserTestUtils.browserLoaded(
         gBrowser.selectedBrowser,
         false,

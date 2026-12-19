@@ -28,7 +28,7 @@ class OpenTabsInSplitView extends MozLitElement {
   };
 
   static queries = {
-    sidebarTabList: "sidebar-tab-list",
+    tabList: "view-tree-list",
     searchTextbox: "moz-input-search",
   };
 
@@ -196,7 +196,7 @@ class OpenTabsInSplitView extends MozLitElement {
             ${when(
               filteredTabs.length,
               () => html`
-                <sidebar-tab-list
+                <view-tree-list
                   maxTabsLength="-1"
                   .tabItems=${this.controller.getTabListItems(
                     filteredTabs,
@@ -204,7 +204,7 @@ class OpenTabsInSplitView extends MozLitElement {
                   )}
                   @fxview-tab-list-primary-action=${this.onTabListRowClick}
                 >
-                </sidebar-tab-list>
+                </view-tree-list>
               `,
               () => html`
                 <div
@@ -218,12 +218,12 @@ class OpenTabsInSplitView extends MozLitElement {
             )}
           </moz-card>`
         : html`<moz-card>
-            <sidebar-tab-list
+            <view-tree-list
               maxTabsLength="-1"
               .tabItems=${this.controller.getTabListItems(filteredTabs, false)}
               @fxview-tab-list-primary-action=${this.onTabListRowClick}
             >
-            </sidebar-tab-list>
+            </view-tree-list>
           </moz-card>`}
     `;
   }

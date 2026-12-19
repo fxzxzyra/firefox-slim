@@ -8,10 +8,8 @@
 "use strict";
 
 const SIDEBAR_VERTICAL_TABS = "sidebar.verticalTabs";
-const SIDEBAR_REVAMP = "sidebar.revamp";
 
 const isSidebarVerticalTabs = () => {
-  const revampIsEnabled = Services.prefs.getBoolPref(SIDEBAR_REVAMP);
   const verticalTabsIsEnabled = Services.prefs.getBoolPref(
     SIDEBAR_VERTICAL_TABS
   );
@@ -21,13 +19,6 @@ const isSidebarVerticalTabs = () => {
     CustomizableUI.verticalTabsEnabled,
     "Preference is synced with CustomizableUI bool."
   );
-
-  if (verticalTabsIsEnabled) {
-    ok(
-      revampIsEnabled,
-      "Expect revamp to be true when vertical tabs are enabled."
-    );
-  }
 
   return verticalTabsIsEnabled;
 };
@@ -102,12 +93,8 @@ add_task(async function test_browserSetting_vertical_tabs() {
   await checkVerticalTabsGet(false);
   ok(!isSidebarVerticalTabs(), `expect ${SIDEBAR_VERTICAL_TABS} to be false.`);
 
-  // sidebar.revamp needs to be toggled to avoid random test failures. See bug 1967959
   await SpecialPowers.pushPrefEnv({
-    set: [
-      [SIDEBAR_VERTICAL_TABS, true],
-      [SIDEBAR_REVAMP, true],
-    ],
+    set: [[SIDEBAR_VERTICAL_TABS, true]],
   });
 
   await checkVerticalTabsGet(true);
@@ -142,11 +129,6 @@ add_task(async function test_browserSetting_vertical_tabs() {
   // Non-boolean values cannot be set.
   ext.sendMessage("tryBadSet");
   await ext.awaitMessage("verticalTabsBadSet");
-
-  // Reset after the trySet call.
-  await SpecialPowers.pushPrefEnv({
-    set: [[SIDEBAR_REVAMP, false]],
-  });
 
   await ext.unload();
 });

@@ -16,10 +16,7 @@ const BUTTON_INDICATOR_SELECTOR = ".private-browsing-indicator-button";
 
 add_task(async function test_indicator_horizontal_tabs() {
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["sidebar.revamp", true],
-      ["sidebar.verticalTabs", false],
-    ],
+    set: [["sidebar.verticalTabs", false]],
   });
 
   const win = await BrowserTestUtils.openNewBrowserWindow({ private: true });
@@ -46,10 +43,7 @@ add_task(async function test_indicator_horizontal_tabs() {
 
 add_task(async function test_indicator_vertical_tabs() {
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["sidebar.revamp", true],
-      ["sidebar.verticalTabs", true],
-    ],
+    set: [["sidebar.verticalTabs", true]],
   });
 
   const win = await BrowserTestUtils.openNewBrowserWindow({ private: true });

@@ -338,25 +338,9 @@ add_task(async function test_resize_without_change_does_not_redispatch() {
   await SpecialPowers.popPrefEnv();
 });
 
-add_task(async function test_sidebar_launcher_collapsed_requires_revamp() {
-  await withNewWindow(async win => {
-    await SpecialPowers.pushPrefEnv({
-      set: [["sidebar.revamp", false]],
-    });
-    Assert.ok(
-      !win.gUIDensity._isSidebarLauncherCollapsed(),
-      "The collapsed-launcher check is false when sidebar.revamp is disabled"
-    );
-    await SpecialPowers.popPrefEnv();
-  });
-});
-
 add_task(async function test_collapsed_launcher_width_triggers_compact() {
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["sidebar.revamp", true],
-      ["sidebar.verticalTabs", true],
-    ],
+    set: [["sidebar.verticalTabs", true]],
     clear: [[PREF_UI_DENSITY]],
   });
 
@@ -402,7 +386,6 @@ add_task(async function test_collapsed_launcher_width_triggers_compact() {
 add_task(async function test_hiding_launcher_disengages_compact() {
   await SpecialPowers.pushPrefEnv({
     set: [
-      ["sidebar.revamp", true],
       ["sidebar.verticalTabs", false],
       ["sidebar.visibility", "hide-on-close"],
     ],
@@ -452,7 +435,6 @@ add_task(async function test_hiding_launcher_disengages_compact() {
 add_task(async function test_expand_on_hover_keeps_compact() {
   await SpecialPowers.pushPrefEnv({
     set: [
-      ["sidebar.revamp", true],
       ["sidebar.verticalTabs", true],
       ["sidebar.visibility", "expand-on-hover"],
     ],
@@ -491,12 +473,4 @@ add_task(async function test_expand_on_hover_keeps_compact() {
   });
 
   await SpecialPowers.popPrefEnv();
-});
-
-registerCleanupFunction(() => {
-  // Enabling sidebar.revamp introduces the sidebar button as a side effect,
-  // which persists this pref; clear it so we don't leak a changed pref.
-  Services.prefs.clearUserPref(
-    "browser.toolbarbuttons.introduced.sidebar-button"
-  );
 });

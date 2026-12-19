@@ -18,15 +18,21 @@ add_task(async function test_about_downloads() {
   ]);
 
   await BrowserTestUtils.withNewTab("about:blank", async browser => {
-    let downloadsLoaded = BrowserTestUtils.waitForEvent(
-      browser,
-      "InitialDownloadsLoaded",
-      true
-    );
     BrowserTestUtils.startLoadingURIString(browser, "about:downloads");
-    await downloadsLoaded;
+    await TestUtils.waitForCondition(
+      () =>
+        browser.contentDocument
+          ?.querySelector("view-downloads")
+          ?.downloadsWindow?.document.getElementById("downloadsListBox")
+          ?._placesView?._waitingForInitialData === false,
+      "The downloads alias loads the unified management page and list"
+    );
     await SpecialPowers.spawn(browser, [], async function () {
-      let box = content.document.getElementById("downloadsListBox");
+      const downloads = content.document.querySelector("view-downloads");
+      ok(downloads, "Downloads are hosted in Firefox View");
+      const downloadsDocument =
+        downloads.shadowRoot.querySelector("iframe").contentDocument;
+      let box = downloadsDocument.getElementById("downloadsListBox");
       ok(box, "Should have list of downloads");
       is(box.children.length, 2, "Should have 2 downloads.");
       for (let kid of box.children) {

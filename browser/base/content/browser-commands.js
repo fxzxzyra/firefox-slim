@@ -580,7 +580,7 @@ var BrowserCommands = {
   },
 
   downloadsUI() {
-    openTrustedLinkIn("about:downloads", "tab");
+    FirefoxViewHandler.openTab("downloads");
   },
 
   forceEncodingDetection() {

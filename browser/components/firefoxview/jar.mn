@@ -7,6 +7,13 @@ browser.jar:
     content/browser/firefoxview/card-container.mjs
     content/browser/firefoxview/firefoxview.html
     content/browser/firefoxview/firefoxview.mjs
+    content/browser/firefoxview/bookmark-list.css
+    content/browser/firefoxview/bookmark-list.mjs
+    content/browser/firefoxview/bookmarks-tree.html
+    content/browser/firefoxview/bookmarks-tree.mjs
+    content/browser/firefoxview/bookmarks.mjs
+    content/browser/firefoxview/management.css
+    content/browser/firefoxview/downloads.mjs
     content/browser/firefoxview/history.css
     content/browser/firefoxview/history.mjs
     content/browser/firefoxview/opentabs.mjs
@@ -27,3 +34,6 @@ browser.jar:
     content/browser/firefoxview/viewpage.mjs
     content/browser/firefoxview/history-empty.svg (content/history-empty.svg)
     content/browser/firefoxview/view-recentlyclosed.svg (content/view-recentlyclosed.svg)
+    content/browser/firefoxview/tree-list.css
+    content/browser/firefoxview/tree-list.mjs
+    content/browser/firefoxview/tree-row.css

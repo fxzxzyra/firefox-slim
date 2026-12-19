@@ -315,13 +315,10 @@ function assertDecoration(
   }
 }
 
-const BASE_PREFS = [["sidebar.revamp", true]];
-
 add_task(async function test_vertical_tabs_sidebar_start() {
   await withMaximizedWindow(
     {
       prefs: [
-        ...BASE_PREFS,
         ["sidebar.verticalTabs", true],
         ["sidebar.position_start", true],
       ],
@@ -340,7 +337,6 @@ add_task(async function test_vertical_tabs_sidebar_end() {
   await withMaximizedWindow(
     {
       prefs: [
-        ...BASE_PREFS,
         ["sidebar.verticalTabs", true],
         ["sidebar.position_start", false],
       ],
@@ -360,7 +356,6 @@ add_task(async function test_compact_density() {
     {
       density: gUIDensity.MODE_COMPACT,
       prefs: [
-        ...BASE_PREFS,
         ["sidebar.verticalTabs", true],
         ["sidebar.position_start", true],
       ],
@@ -377,7 +372,7 @@ add_task(async function test_compact_density() {
 
 add_task(async function test_horizontal_tabs() {
   await withMaximizedWindow(
-    { prefs: [...BASE_PREFS, ["sidebar.verticalTabs", false]] },
+    { prefs: [["sidebar.verticalTabs", false]] },
     win => {
       let blocks = getChromeBlocks(win);
       assertDecoration(win, blocks, "horizontal tabs", {
@@ -392,7 +387,6 @@ add_task(async function test_private_window() {
     {
       privateWindow: true,
       prefs: [
-        ...BASE_PREFS,
         ["sidebar.verticalTabs", true],
         ["sidebar.position_start", true],
       ],
@@ -408,7 +402,6 @@ add_task(async function test_split_view() {
   await withMaximizedWindow(
     {
       prefs: [
-        ...BASE_PREFS,
         ["sidebar.verticalTabs", true],
         ["browser.tabs.splitView.enabled", true],
       ],
@@ -450,7 +443,7 @@ add_task(async function test_split_view() {
 
 add_task(async function test_customize_mode() {
   await withMaximizedWindow(
-    { prefs: [...BASE_PREFS, ["sidebar.verticalTabs", true]] },
+    { prefs: [["sidebar.verticalTabs", true]] },
     async win => {
       let customizeDone = BrowserTestUtils.waitForEvent(
         win.gNavToolbox,

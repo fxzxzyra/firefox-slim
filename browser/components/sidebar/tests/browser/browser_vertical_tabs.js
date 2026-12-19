@@ -354,7 +354,7 @@ add_task(async function test_toggle_vertical_tabs() {
         "Customize sidebar should be visible when the tab-strip is right clicked"
       );
       ok(
-        document.getElementById("sidebarRevampSeparator").hidden,
+        document.getElementById("sidebarToolsSeparator").hidden,
         "If vertical tabs are enabled we should hide sidebar revamp separator"
       );
     }
@@ -433,30 +433,6 @@ add_task(async function test_toggle_vertical_tabs() {
   );
 });
 
-add_task(async function test_enabling_vertical_tabs_enables_sidebar_revamp() {
-  await SpecialPowers.pushPrefEnv({ set: [["sidebar.revamp", false]] });
-  await SidebarTestUtils.waitForTabstripOrientation(window, "horizontal");
-  ok(
-    !Services.prefs.getBoolPref("sidebar.revamp", false),
-    "sidebar.revamp pref is false initially."
-  );
-  ok(
-    !Services.prefs.getBoolPref(VERTICAL_TABS_PREF, false),
-    "sidebar.verticalTabs pref is false initially."
-  );
-
-  await SpecialPowers.pushPrefEnv({ set: [[VERTICAL_TABS_PREF, true]] });
-  await SidebarTestUtils.waitForTabstripOrientation(window, "vertical");
-  ok(
-    Services.prefs.getBoolPref(VERTICAL_TABS_PREF, false),
-    "sidebar.verticalTabs pref is enabled after we've enabled it."
-  );
-  ok(
-    Services.prefs.getBoolPref("sidebar.revamp", false),
-    "sidebar.revamp pref is also enabled after we've enabled vertical tabs."
-  );
-});
-
 add_task(async function test_vertical_tabs_overflow() {
   await SidebarTestUtils.waitForTabstripOrientation(window, "vertical");
   let tabsContainer = document.getElementById("tabbrowser-tabs");
@@ -494,14 +470,15 @@ add_task(async function test_vertical_tabs_overflow() {
 add_task(async function test_vertical_tabs_expanded() {
   await SpecialPowers.pushPrefEnv({
     set: [
-      ["sidebar.revamp", true],
       [VERTICAL_TABS_PREF, true],
+      [SIDEBAR_VISIBILITY_PREF, "always-show"],
     ],
   });
   await SidebarTestUtils.waitForTabstripOrientation(window, "vertical");
 
-  info("Disable revamped sidebar.");
-  Services.prefs.setBoolPref("sidebar.revamp", false);
+  info("Switch to horizontal tabs and hide the launcher.");
+  Services.prefs.setStringPref(SIDEBAR_VISIBILITY_PREF, "hide-launcher");
+  Services.prefs.setBoolPref(VERTICAL_TABS_PREF, false);
   await SidebarTestUtils.waitForTabstripOrientation(window, "horizontal");
   ok(
     BrowserTestUtils.isHidden(document.getElementById("sidebar-container")),

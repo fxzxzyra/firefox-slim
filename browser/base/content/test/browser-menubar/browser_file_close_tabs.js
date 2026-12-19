@@ -45,10 +45,7 @@ add_task(async function test_menu_close_tab_count() {
 
 add_task(async function test_menu_close_items_with_vertical_tabs() {
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["sidebar.revamp", true],
-      ["sidebar.verticalTabs", true],
-    ],
+    set: [["sidebar.verticalTabs", true]],
   });
   await BrowserTestUtils.waitForMutationCondition(
     gNavToolbox,

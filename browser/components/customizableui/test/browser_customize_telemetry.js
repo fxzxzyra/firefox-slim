@@ -110,10 +110,7 @@ add_task(async function test_opened_from_other_command_entry_points() {
 
 add_task(async function test_opened_vertical_tabs() {
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["sidebar.revamp", true],
-      ["sidebar.verticalTabs", true],
-    ],
+    set: [["sidebar.verticalTabs", true]],
   });
   Services.fog.testResetFOG();
 

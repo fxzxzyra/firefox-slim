@@ -46,7 +46,6 @@ document.addEventListener(
         #import-button,
         #bookmarks-menu-button,
         #BMB_bookmarksPopup,
-        #BMB_viewBookmarksSidebar,
         #BMB_searchBookmarks,
         #BMB_viewBookmarksToolbar`);
       if (!element) {
@@ -75,10 +74,6 @@ document.addEventListener(
 
         case "bookmarks-menu-button":
           BookmarkingUI.onCommand(event);
-          break;
-
-        case "BMB_viewBookmarksSidebar":
-          SidebarController.toggle("viewBookmarksSidebar");
           break;
 
         case "BMB_searchBookmarks":
@@ -257,7 +252,7 @@ document.addEventListener(
 
         case "personal-toolbar-empty-description":
           if (isLeftClick && event.target.localName == "a") {
-            SidebarController.show("viewBookmarksSidebar");
+            FirefoxViewHandler.openTab("bookmarks");
           }
           break;
 
@@ -368,7 +363,7 @@ document.addEventListener(
 
         case "personal-toolbar-empty-description":
           if (isLikeLeftClick && event.target.localName == "a") {
-            SidebarController.show("viewBookmarksSidebar");
+            FirefoxViewHandler.openTab("bookmarks");
           }
           break;
 

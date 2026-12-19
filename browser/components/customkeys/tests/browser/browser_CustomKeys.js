@@ -23,20 +23,42 @@ add_setup(async function () {
   });
 });
 
+async function openManagementWithShortcut(win, key, options, section) {
+  EventUtils.synthesizeKey(key, options, win);
+  await TestUtils.waitForCondition(
+    () =>
+      win.FirefoxViewHandler.tab?.linkedBrowser.contentDocument?.querySelector(
+        "named-deck"
+      )?.selectedViewName === section,
+    "The assigned shortcut opens the intended management section"
+  );
+  Assert.equal(
+    win.gBrowser.selectedTab,
+    win.FirefoxViewHandler.tab,
+    "The shortcut selects the management tab"
+  );
+}
+
+async function assertManagementShortcutReusesTab(win, key, options) {
+  const tab = win.FirefoxViewHandler.tab;
+  const count = win.gBrowser.tabs.length;
+  EventUtils.synthesizeKey(key, options, win);
+  await new Promise(resolve => win.requestAnimationFrame(resolve));
+  Assert.equal(
+    win.FirefoxViewHandler.tab,
+    tab,
+    "Repeating the shortcut reuses the management tab"
+  );
+  Assert.equal(
+    win.gBrowser.tabs.length,
+    count,
+    "Repeating the shortcut creates no duplicate tab"
+  );
+}
+
 // Test changing a key.
 add_task(async function testChangeKey() {
-  is(
-    document.activeElement,
-    gBrowser.selectedBrowser,
-    "Tab document browser is focused"
-  );
-
-  is(
-    CustomKeys.getDefaultKey("key_gotoHistory"),
-    null,
-    "key_gotoHistory is not customized"
-  );
-  info(`Changing key_gotoHistory to ${consts.unusedDisplay}`);
+  Assert.equal(CustomKeys.getDefaultKey("key_gotoHistory"), null);
   CustomKeys.changeKey("key_gotoHistory", {
     modifiers: consts.unusedModifiers,
     key: consts.unusedKey,
@@ -44,61 +66,45 @@ add_task(async function testChangeKey() {
   Assert.deepEqual(
     CustomKeys.getDefaultKey("key_gotoHistory"),
     { modifiers: consts.historyModifiers, key: "H" },
-    "key_gotoHistory is customized"
+    "Customizing history preserves its default binding"
   );
-  info(`Pressing ${consts.unusedDisplay}`);
-  let focused = BrowserTestUtils.waitForEvent(window, "SidebarFocused");
-  EventUtils.synthesizeKey(consts.unusedKey, consts.unusedOptions, window);
-  await focused;
-  ok(true, "Sidebar got focus");
-  is(
-    SidebarController.currentID,
-    "viewHistorySidebar",
-    "History sidebar is open"
-  );
-  info(`Pressing ${consts.unusedDisplay}`);
-  focused = BrowserTestUtils.waitForEvent(gBrowser.selectedBrowser, "focus");
-  EventUtils.synthesizeKey(consts.unusedKey, consts.unusedOptions, window);
-  await focused;
-  ok(true, "Tab document browser got focus");
-
-  is(
-    CustomKeys.getDefaultKey("viewBookmarksSidebarKb"),
-    null,
-    "viewBookmarksSidebarKb is not customized"
-  );
-  info(`Changing viewBookmarksSidebarKb to ${consts.historyDisplay}`);
-  CustomKeys.changeKey("viewBookmarksSidebarKb", {
-    modifiers: consts.historyModifiers,
-    key: "H",
-  });
-  Assert.deepEqual(
-    CustomKeys.getDefaultKey("viewBookmarksSidebarKb"),
-    { modifiers: "accel", key: "B" },
-    "viewBookmarksSidebarKb is customized"
-  );
-  info(`Pressing ${consts.historyDisplay}`);
-  focused = BrowserTestUtils.waitForEvent(window, "SidebarFocused");
-  EventUtils.synthesizeKey("H", consts.historyOptions, window);
-  await focused;
-  ok(true, "Sidebar got focus");
-  is(
-    SidebarController.currentID,
-    "viewBookmarksSidebar",
-    "Bookmarks sidebar is open"
-  );
-  info(`Pressing ${consts.historyDisplay}`);
-  focused = BrowserTestUtils.waitForEvent(gBrowser.selectedBrowser, "focus");
-  EventUtils.synthesizeKey("H", consts.historyOptions, window);
-  await focused;
-  ok(true, "Tab document browser got focus");
-
-  info("Resetting all keys");
-  CustomKeys.resetAll();
+  try {
+    await openManagementWithShortcut(
+      window,
+      consts.unusedKey,
+      consts.unusedOptions,
+      "history"
+    );
+    await assertManagementShortcutReusesTab(
+      window,
+      consts.unusedKey,
+      consts.unusedOptions
+    );
+    Assert.equal(CustomKeys.getDefaultKey("viewBookmarksSidebarKb"), null);
+    CustomKeys.changeKey("viewBookmarksSidebarKb", {
+      modifiers: consts.historyModifiers,
+      key: "H",
+    });
+    Assert.deepEqual(
+      CustomKeys.getDefaultKey("viewBookmarksSidebarKb"),
+      { modifiers: "accel", key: "B" },
+      "Customizing bookmarks preserves its default binding"
+    );
+    await openManagementWithShortcut(
+      window,
+      "H",
+      consts.historyOptions,
+      "bookmarks"
+    );
+    await assertManagementShortcutReusesTab(window, "H", consts.historyOptions);
+  } finally {
+    if (FirefoxViewHandler.tab) {
+      BrowserTestUtils.removeTab(FirefoxViewHandler.tab);
+    }
+    CustomKeys.resetAll();
+  }
 });
 
-// Test that a customization applies to a key element added to an existing
-// keyset.
 add_task(async function testAddedKey() {
   const id = "testAddedKey";
   CustomKeys.changeKey(id, {
@@ -261,21 +267,15 @@ add_task(async function testResetAll() {
   info("Resetting all keys");
   CustomKeys.resetAll();
 
-  info(`Pressing ${consts.historyDisplay}`);
-  let focused = BrowserTestUtils.waitForEvent(window, "SidebarFocused");
-  EventUtils.synthesizeKey("H", consts.historyOptions, window);
-  await focused;
-  ok(true, "Sidebar got focus");
-  is(
-    SidebarController.currentID,
-    "viewHistorySidebar",
-    "History sidebar is open"
+  await openManagementWithShortcut(
+    window,
+    "H",
+    consts.historyOptions,
+    "history"
   );
-  info(`Pressing ${consts.historyDisplay}`);
-  focused = BrowserTestUtils.waitForEvent(gBrowser.selectedBrowser, "focus");
-  EventUtils.synthesizeKey("H", consts.historyOptions, window);
-  await focused;
-  ok(true, "Tab document browser got focus");
+  await assertManagementShortcutReusesTab(window, "H", consts.historyOptions);
+  BrowserTestUtils.removeTab(FirefoxViewHandler.tab);
+  let focused;
 
   info("Pressing accel+L");
   focused = BrowserTestUtils.waitForEvent(gURLBar.inputField, "focus");
@@ -416,115 +416,55 @@ add_task(async function testCopyTabURL() {
 
 // Test that changes apply to other windows.
 add_task(async function testOtherWindow() {
-  // Test changing a key before a new window is opened.
-  is(
-    CustomKeys.getDefaultKey("key_gotoHistory"),
-    null,
-    "key_gotoHistory is not customized"
-  );
-  info(`Changing key_gotoHistory to ${consts.unusedDisplay}`);
   CustomKeys.changeKey("key_gotoHistory", {
     modifiers: consts.unusedModifiers,
     key: consts.unusedKey,
   });
-  Assert.deepEqual(
-    CustomKeys.getDefaultKey("key_gotoHistory"),
-    { modifiers: consts.historyModifiers, key: "H" },
-    "key_gotoHistory is customized"
-  );
-
-  info("Opening new window");
-  const newWin = await BrowserTestUtils.openNewBrowserWindow();
-  is(
-    newWin.document.activeElement,
-    newWin.gURLBar.inputField,
-    "URL bar is focused in new window"
-  );
-
-  info(`Pressing ${consts.unusedDisplay} in new window`);
-  let focused = BrowserTestUtils.waitForEvent(newWin, "SidebarFocused");
-  EventUtils.synthesizeKey(consts.unusedKey, consts.unusedOptions, newWin);
-  await focused;
-  ok(true, "Sidebar got focus in new window");
-  is(
-    newWin.SidebarController.currentID,
-    "viewHistorySidebar",
-    "History sidebar is open in new window"
-  );
-  info(`Pressing ${consts.unusedDisplay} in new window`);
-  focused = BrowserTestUtils.waitForEvent(
-    newWin.gBrowser.selectedBrowser,
-    "focus"
-  );
-  EventUtils.synthesizeKey(consts.unusedKey, consts.unusedOptions, newWin);
-  await focused;
-  ok(true, "Tab document browser got focus in new window");
-
-  // Test changing a key after a new window is opened.
-  is(
-    CustomKeys.getDefaultKey("viewBookmarksSidebarKb"),
-    null,
-    "viewBookmarksSidebarKb is not customized"
-  );
-  info(`Changing viewBookmarksSidebarKb to ${consts.historyDisplay}`);
-  CustomKeys.changeKey("viewBookmarksSidebarKb", {
+  Assert.deepEqual(CustomKeys.getDefaultKey("key_gotoHistory"), {
     modifiers: consts.historyModifiers,
     key: "H",
   });
-  Assert.deepEqual(
-    CustomKeys.getDefaultKey("viewBookmarksSidebarKb"),
-    { modifiers: "accel", key: "B" },
-    "viewBookmarksSidebarKb is customized"
-  );
-  info(`Pressing ${consts.historyDisplay} in new window`);
-  focused = BrowserTestUtils.waitForEvent(newWin, "SidebarFocused");
-  EventUtils.synthesizeKey("H", consts.historyOptions, newWin);
-  await focused;
-  ok(true, "Sidebar got focus in new window");
-  is(
-    newWin.SidebarController.currentID,
-    "viewBookmarksSidebar",
-    "Bookmarks sidebar is open"
-  );
-  info(`Pressing ${consts.historyDisplay} in new window`);
-  focused = BrowserTestUtils.waitForEvent(
-    newWin.gBrowser.selectedBrowser,
-    "focus"
-  );
-  EventUtils.synthesizeKey("H", consts.historyOptions, newWin);
-  await focused;
-  ok(true, "Tab document browser got focus in new window");
-
-  // Test resetting keys after a new window is opened.
-  info("Resetting all keys");
-  CustomKeys.resetAll();
-
-  is(
-    CustomKeys.getDefaultKey("key_gotoHistory"),
-    null,
-    "key_gotoHistory is not customized"
-  );
-  info(`Pressing ${consts.historyDisplay} in new window`);
-  focused = BrowserTestUtils.waitForEvent(newWin, "SidebarFocused");
-  EventUtils.synthesizeKey("H", consts.historyOptions, newWin);
-  await focused;
-  ok(true, "Sidebar got focus in new window");
-  is(
-    newWin.SidebarController.currentID,
-    "viewHistorySidebar",
-    "History sidebar is open in new window"
-  );
-  info(`Pressing ${consts.historyDisplay} in new window`);
-  focused = BrowserTestUtils.waitForEvent(
-    newWin.gBrowser.selectedBrowser,
-    "focus"
-  );
-  EventUtils.synthesizeKey("H", consts.historyOptions, newWin);
-  await focused;
-  ok(true, "Tab document browser got focus in new window");
-
-  info("Closing new window");
-  await BrowserTestUtils.closeWindow(newWin);
+  const newWin = await BrowserTestUtils.openNewBrowserWindow();
+  try {
+    await openManagementWithShortcut(
+      newWin,
+      consts.unusedKey,
+      consts.unusedOptions,
+      "history"
+    );
+    await assertManagementShortcutReusesTab(
+      newWin,
+      consts.unusedKey,
+      consts.unusedOptions
+    );
+    CustomKeys.changeKey("viewBookmarksSidebarKb", {
+      modifiers: consts.historyModifiers,
+      key: "H",
+    });
+    Assert.deepEqual(CustomKeys.getDefaultKey("viewBookmarksSidebarKb"), {
+      modifiers: "accel",
+      key: "B",
+    });
+    await openManagementWithShortcut(
+      newWin,
+      "H",
+      consts.historyOptions,
+      "bookmarks"
+    );
+    await assertManagementShortcutReusesTab(newWin, "H", consts.historyOptions);
+    CustomKeys.resetAll();
+    Assert.equal(CustomKeys.getDefaultKey("key_gotoHistory"), null);
+    await openManagementWithShortcut(
+      newWin,
+      "H",
+      consts.historyOptions,
+      "history"
+    );
+    await assertManagementShortcutReusesTab(newWin, "H", consts.historyOptions);
+  } finally {
+    CustomKeys.resetAll();
+    await BrowserTestUtils.closeWindow(newWin);
+  }
 });
 
 // Test a key whose shortcut the operating system assigned, as the user can do

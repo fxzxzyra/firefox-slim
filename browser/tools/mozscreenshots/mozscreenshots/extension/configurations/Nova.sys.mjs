@@ -37,13 +37,13 @@ export var Nova = {
       },
     },
 
-    // 02 - Sidebar, Bookmarks panel open
+    // 02 - Bookmarks management
     sidebar: {
       selectors: [":root"],
       async applyConfig() {
         let win = await reset();
         await navigateTo(win, HOME_PAGE);
-        await win.SidebarController.show("viewBookmarksSidebar");
+        await win.FirefoxViewHandler.getView("bookmarks");
       },
     },
 
@@ -114,13 +114,13 @@ export var Nova = {
     // Shot 13 (chrome, dark theme) isn't a distinct scenario: it's already
     // produced by crossing `chrome` with the ColorScheme `dark` configuration.
 
-    // 14 - Sidebar: History panel
+    // 14 - History management
     sidebarHistory: {
       selectors: [":root"],
       async applyConfig() {
         let win = await reset();
         await navigateTo(win, HOME_PAGE);
-        await win.SidebarController.show("viewHistorySidebar");
+        await win.FirefoxViewHandler.getView("history");
       },
     },
 
@@ -315,7 +315,7 @@ export var Nova = {
         let win = await reset();
         await navigateTo(win, HOME_PAGE);
         Services.prefs.setBoolPref("sidebar.position_start", false);
-        await win.SidebarController.show("viewBookmarksSidebar");
+        await win.SidebarController.show("viewCustomizeSidebar");
       },
     },
 

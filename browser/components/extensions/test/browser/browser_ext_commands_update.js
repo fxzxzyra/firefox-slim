@@ -361,15 +361,6 @@ add_task(async function test_update_defined_command() {
 });
 
 add_task(async function updateSidebarCommand() {
-  // This test doesn't work with the new sidebar because it relies on the
-  // switcher, which is no longer a thing in the new sidebar. See the
-  // `test_extension_sidebar_shortcuts` task, which covers shortcuts for the
-  // new sidebar separately.
-  if (Services.prefs.getBoolPref("sidebar.revamp", false)) {
-    info("skipping test because sidebar.revamp is set");
-    return;
-  }
-
   let extension = ExtensionTestUtils.loadExtension({
     useAddonManager: "temporary",
     manifest: {
@@ -415,17 +406,18 @@ add_task(async function updateSidebarCommand() {
   await extension.startup();
   await extension.awaitMessage("sidebar");
 
-  // Show and hide the switcher panel to generate the initial shortcuts.
-  let switcherShown = promisePopupShown(SidebarController._switcherPanel);
-  SidebarController.showSwitcherPanel();
-  await switcherShown;
-  let switcherHidden = promisePopupHidden(SidebarController._switcherPanel);
-  SidebarController.hideSwitcherPanel();
-  await switcherHidden;
+  const popup = document.querySelector("#viewSidebarMenu > menupopup");
+  const renderSidebarMenu = async () => {
+    const shown = promisePopupShown(popup);
+    popup.openPopup(document.documentElement);
+    await shown;
+    const hidden = promisePopupHidden(popup);
+    popup.hidePopup();
+    await hidden;
+  };
+  await renderSidebarMenu();
 
-  let menuitemId = `sidebarswitcher_menu_${makeWidgetId(
-    extension.id
-  )}-sidebar-action`;
+  let menuitemId = `menubar_menu_${makeWidgetId(extension.id)}-sidebar-action`;
   let menuitem = document.getElementById(menuitemId);
   let acceltext = menuitem.getAttribute("acceltext");
   ok(acceltext.endsWith("E"), "The menuitem has the accel text set");
@@ -435,6 +427,7 @@ add_task(async function updateSidebarCommand() {
     shortcut: "Ctrl+Shift+M",
   });
   await extension.awaitMessage("done");
+  await renderSidebarMenu();
 
   acceltext = menuitem.getAttribute("acceltext");
   ok(acceltext.endsWith("M"), "The menuitem accel text has been updated");
@@ -443,10 +436,6 @@ add_task(async function updateSidebarCommand() {
 });
 
 add_task(async function test_extension_sidebar_shortcuts() {
-  // TODO: Bug 1905766 - we can remove the push/pop pref and the need for a new
-  // window in this test once the new sidebar is enabled by default.
-  await SpecialPowers.pushPrefEnv({ set: [["sidebar.revamp", true]] });
-
   const extension = ExtensionTestUtils.loadExtension({
     useAddonManager: "temporary",
     manifest: {
@@ -520,8 +509,6 @@ add_task(async function test_extension_sidebar_shortcuts() {
 
   await extension.unload();
   await BrowserTestUtils.closeWindow(win);
-
-  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_extended_function_keys() {

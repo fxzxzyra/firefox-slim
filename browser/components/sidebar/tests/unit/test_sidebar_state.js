@@ -35,9 +35,8 @@ const mockController = {
   showInitially: sinon.stub(),
   sidebarContainer: { documentGlobal: mockGlobal },
   sidebarMain: mockLitElement,
-  sidebarRevampEnabled: true,
-  sidebarRevampVisibility: "always-show",
-  sidebars: new Set(["viewBookmarksSidebar"]),
+  sidebarVisibility: "always-show",
+  sidebars: new Set(["test-extension-sidebar-action"]),
   updateToolbarButton: sinon.stub(),
   requestMaxWidthUpdate: sinon.stub(),
 };
@@ -47,7 +46,7 @@ add_task(async function test_load_legacy_session_restore_data() {
 
   sidebarState.loadCurrentState({
     width: "300px",
-    command: "viewBookmarksSidebar",
+    command: "test-extension-sidebar-action",
     expanded: true,
     hidden: false,
   });
@@ -57,7 +56,7 @@ add_task(async function test_load_legacy_session_restore_data() {
   Assert.equal(props.launcherExpanded, true, "The launcher is expanded.");
   Assert.equal(props.userLauncherVisible, true, "The launcher is visible.");
   Assert.ok(
-    mockController.showInitially.calledWith("viewBookmarksSidebar"),
+    mockController.showInitially.calledWith("test-extension-sidebar-action"),
     "Bookmarks panel was shown."
   );
 });
@@ -66,15 +65,19 @@ add_task(async function test_load_prerevamp_session_restore_data() {
   const sidebarState = new SidebarState(mockController);
 
   sidebarState.loadCurrentState({
-    command: "viewBookmarksSidebar",
+    command: "test-extension-sidebar-action",
   });
 
   const props = sidebarState.getProperties();
   Assert.ok(props.panelOpen, "The panel is marked as open.");
   Assert.equal(props.userLauncherVisible, true, "The launcher is visible.");
-  Assert.equal(props.command, "viewBookmarksSidebar", "The command matches.");
+  Assert.equal(
+    props.command,
+    "test-extension-sidebar-action",
+    "The command matches."
+  );
   Assert.ok(
-    mockController.showInitially.calledWith("viewBookmarksSidebar"),
+    mockController.showInitially.calledWith("test-extension-sidebar-action"),
     "Bookmarks panel was shown."
   );
 });
@@ -120,7 +123,7 @@ add_task(async function test_load_hidden_panel_state() {
   const sidebarState = new SidebarState(mockController);
 
   sidebarState.loadCurrentState({
-    command: "viewBookmarksSidebar",
+    command: "test-extension-sidebar-action",
     panelOpen: false,
     launcherVisible: true,
   });
@@ -128,5 +131,9 @@ add_task(async function test_load_hidden_panel_state() {
   const props = sidebarState.getProperties();
   Assert.ok(!props.panelOpen, "The panel is marked as closed.");
   Assert.equal(props.userLauncherVisible, true, "The launcher is visible.");
-  Assert.equal(props.command, "viewBookmarksSidebar", "The command matches.");
+  Assert.equal(
+    props.command,
+    "test-extension-sidebar-action",
+    "The command matches."
+  );
 });

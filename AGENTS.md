@@ -8,6 +8,17 @@
 - Directly maintained browser product implementations belong with their first-party owners, not under `third_party`. Mozilla authorship alone does not determine ownership: independently maintained foundational libraries remain dependencies.
 - Preserve upstream revision and license information when adopting product code into the first-party tree. Integrate reviewed upstream commits rather than replacing that code through bulk vendoring.
 
+# Unified browser management
+
+- Firefox View is the single full management surface for bookmarks, browsing history, open/recently closed tabs and downloads. Move existing capabilities and route their entry points there; remove superseded built-in sidebar pages and consumers once their replacements are covered.
+- Keep the sidebar for extension pages. Preserve vertical tabs as a separate browser layout capability. Lightweight bookmark menus and download progress remain quick access, rather than competing full management pages.
+- Reuse retained implementations and adapt meaningful existing tests. Do not publish a partially migrated interface as a completed consolidation.
+- Host extension action popups in the sidebar while preserving popup API identity, permission checks and create-on-open/destroy-on-close lifecycle. Moving focus to the webpage must not close the popup. Keep native sidebarAction pages distinct.
+
+# Tests
+
+- Test functional behavior, lifecycle, permissions and failure boundaries affected by changes. Adapt existing coverage where possible. Do not assert incidental UI wording, formatting or private implementation details merely to mirror the implementation. These requirements apply throughout the project.
+
 # Replacement of legacy implementations
 
 - When old and new implementations coexist, audit whether the retained new implementation covers the old implementation's required behavior, including extensions, keyboard access and accessibility. Do not preserve an obsolete implementation or its toggle merely because upstream still carries it or because tests exercise it. Once replacement is established, remove the legacy implementation, exclusive configuration, resources and tests together; adapt generic tests to retained functionality.

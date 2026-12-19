@@ -242,7 +242,6 @@ export var ToolbarContextMenu = {
     showFullScreenViewContextMenuItems(popup);
 
     // Show/hide sidebar and vertical tabs menu items
-    let sidebarRevampEnabled = Services.prefs.getBoolPref("sidebar.revamp");
     let showSidebarActions =
       ["tabbrowser-tabs", "sidebar-button"].includes(toolbarItem?.id) ||
       toolbarItem?.localName == "toolbarspring" ||
@@ -260,12 +259,11 @@ export var ToolbarContextMenu = {
         : "toolbar-context-turn-on-vertical-tabs"
     );
     document.getElementById("toolbar-context-customize-sidebar").hidden =
-      !sidebarRevampEnabled ||
       (toolbarItem?.id != "sidebar-button" &&
         !gBrowser.tabContainer?.verticalMode) ||
       (!["tabbrowser-tabs", "sidebar-button"].includes(toolbarItem?.id) &&
         gBrowser.tabContainer?.verticalMode);
-    document.getElementById("sidebarRevampSeparator").hidden =
+    document.getElementById("sidebarToolsSeparator").hidden =
       !showSidebarActions || isVerticalTabStripMenu;
     document.getElementById("customizationMenuSeparator").hidden =
       toolbarItem?.id == "tabbrowser-tabs" ||

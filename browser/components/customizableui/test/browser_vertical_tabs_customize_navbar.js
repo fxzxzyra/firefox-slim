@@ -15,9 +15,6 @@ FirefoxViewTestUtils.init(this);
 
 add_setup(async () => {
   Services.prefs.setCharPref(kPrefCustomizationNavBarWhenVerticalTabs, "");
-  await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.revamp", true]],
-  });
 });
 
 registerCleanupFunction(async () => {

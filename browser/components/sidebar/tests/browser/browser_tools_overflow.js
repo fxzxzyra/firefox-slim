@@ -1,13 +1,17 @@
 /* Any copyright is dedicated to the Public Domain.
    https://creativecommons.org/publicdomain/zero/1.0/ */
 
+add_setup(setupSidebarTestPanels);
+
 add_setup(async () => {
   await SpecialPowers.pushPrefEnv({
     set: [
       [VERTICAL_TABS_PREF, true],
       [SIDEBAR_VISIBILITY_PREF, "always-show"],
-      ["browser.resourceMonitor.enabled", true],
-      ["sidebar.main.tools", "opentabs,history,bookmarks"],
+      [
+        "sidebar.main.tools",
+        Object.values(SIDEBAR_TEST_EXTENSION_IDS).join(","),
+      ],
     ],
   });
 });
@@ -89,7 +93,12 @@ add_task(async function test_resize_of_tools() {
   });
 
   await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.main.tools", "opentabs,history,bookmarks,resourcemonitor"]],
+    set: [
+      [
+        "sidebar.main.tools",
+        Object.values(SIDEBAR_TEST_EXTENSION_IDS).join(","),
+      ],
+    ],
   });
 
   await resetToolsHeight();
@@ -138,7 +147,12 @@ add_task(async function test_overflow_menu() {
   });
 
   await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.main.tools", "opentabs,history,bookmarks,resourcemonitor"]],
+    set: [
+      [
+        "sidebar.main.tools",
+        Object.values(SIDEBAR_TEST_EXTENSION_IDS).join(","),
+      ],
+    ],
   });
 
   await resetToolsHeight();
@@ -216,7 +230,12 @@ add_task(async function test_overflow_menu_with_keyboard() {
   });
 
   await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.main.tools", "opentabs,history,bookmarks,resourcemonitor"]],
+    set: [
+      [
+        "sidebar.main.tools",
+        Object.values(SIDEBAR_TEST_EXTENSION_IDS).join(","),
+      ],
+    ],
   });
 
   await resetToolsHeight();
@@ -257,9 +276,9 @@ add_task(async function test_overflow_menu_with_keyboard() {
 
   info("Tab to get to tools.");
   EventUtils.synthesizeKey("KEY_Tab", {});
-  if (isActiveElement(sidebar.toolButtons[0])) {
+  if (isActiveElement(sidebar.extensionButtons[0])) {
     ok(
-      isActiveElement(sidebar.toolButtons[0]),
+      isActiveElement(sidebar.extensionButtons[0]),
       "First tool button is focused."
     );
     info("Tab again to reach the overflow button");
@@ -317,7 +336,10 @@ add_task(
 
     await SpecialPowers.pushPrefEnv({
       set: [
-        ["sidebar.main.tools", "opentabs,history,bookmarks,resourcemonitor"],
+        [
+          "sidebar.main.tools",
+          Object.values(SIDEBAR_TEST_EXTENSION_IDS).join(","),
+        ],
       ],
     });
 
@@ -338,7 +360,7 @@ add_task(
       sidebar.buttonsWrapper,
       { attributes: true, attributeFilter: ["style"], subtree: true },
       () =>
-        Array.from(sidebar.toolButtons).some(
+        Array.from(sidebar.extensionButtons).some(
           button => button.style.visibility === "hidden"
         ),
       {
@@ -355,14 +377,14 @@ add_task(
       sidebar.buttonsWrapper,
       { attributes: true, attributeFilter: ["style"], subtree: true },
       () =>
-        Array.from(sidebar.toolButtons).every(
+        Array.from(sidebar.extensionButtons).every(
           button => button.style.visibility !== "hidden"
         ),
       {
         msg: "No tool buttons remain hidden after switching to horizontal tabs.",
       }
     );
-    for (const button of sidebar.toolButtons) {
+    for (const button of sidebar.extensionButtons) {
       is(
         window.getComputedStyle(button).visibility,
         "visible",
@@ -406,7 +428,12 @@ add_task(async function test_tools_overflow() {
   );
 
   await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.main.tools", "opentabs,history,bookmarks,resourcemonitor"]],
+    set: [
+      [
+        "sidebar.main.tools",
+        Object.values(SIDEBAR_TEST_EXTENSION_IDS).join(","),
+      ],
+    ],
   });
   await sidebar.updateComplete;
   Assert.strictEqual(
@@ -431,7 +458,9 @@ add_task(async function test_customize_button_position() {
   const sidebar = win.document.querySelector("sidebar-main");
 
   const getViews = () =>
-    Array.from(sidebar.toolButtons, button => button.getAttribute("view"));
+    Array.from(sidebar.allButtons, button =>
+      button.getAttribute("view")
+    ).filter(Boolean);
 
   await BrowserTestUtils.waitForMutationCondition(
     sidebar,

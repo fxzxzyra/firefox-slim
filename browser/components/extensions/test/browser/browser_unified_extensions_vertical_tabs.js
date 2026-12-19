@@ -30,10 +30,7 @@ add_setup(async function () {
   });
 
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["sidebar.revamp", true],
-      ["sidebar.verticalTabs", false],
-    ],
+    set: [["sidebar.verticalTabs", false]],
   });
 });
 

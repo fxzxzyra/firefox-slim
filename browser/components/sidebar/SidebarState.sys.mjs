@@ -111,8 +111,7 @@ const DEFAULT_VISIBILITY_MODE = VISIBILITY_MODES["always-show"];
 
 const LAUNCHER_MINIMUM_WIDTH = 100;
 
-const LEGACY_USED_PREF = "sidebar.old-sidebar.has-used";
-const REVAMP_USED_PREF = "sidebar.new-sidebar.has-used";
+const USED_PREF = "sidebar.new-sidebar.has-used";
 
 /**
  * A reactive data store for the sidebar's UI state. Similar to Lit's
@@ -125,7 +124,6 @@ export class SidebarState {
   #props = {
     ...SidebarState.defaultProperties,
   };
-  bookmarksExpandedFolders = [];
   #navToolboxCollapsed = false;
 
   /** @type {SidebarStateProps} */
@@ -150,12 +148,9 @@ export class SidebarState {
    */
   constructor(controller) {
     this.#controller = controller;
-    this.revampEnabled = controller.sidebarRevampEnabled;
-    this.revampVisibility = controller.sidebarRevampVisibility;
+    this.visibility = controller.sidebarVisibility;
 
-    if (this.revampEnabled) {
-      this.#props.userLauncherVisible = this.defaultLauncherVisible;
-    }
+    this.#props.userLauncherVisible = this.defaultLauncherVisible;
   }
 
   /**
@@ -164,7 +159,7 @@ export class SidebarState {
    * @returns {VisibilityMode}
    */
   get #visibilityMode() {
-    return VISIBILITY_MODES[this.revampVisibility] ?? DEFAULT_VISIBILITY_MODE;
+    return VISIBILITY_MODES[this.visibility] ?? DEFAULT_VISIBILITY_MODE;
   }
 
   /**
@@ -363,7 +358,6 @@ export class SidebarState {
       command: this.command,
       panelOpen: this.panelOpen,
       panelWidth: this.panelWidth,
-      bookmarksExpandedFolders: this.bookmarksExpandedFolders,
       launcherWidth: convertToInt(this.launcherWidth),
       expandedLauncherWidth: convertToInt(this.expandedLauncherWidth),
       launcherExpanded: this.launcherExpanded,
@@ -398,10 +392,7 @@ export class SidebarState {
     // box's padding does depend on both, though.
     this.#updatePanelPadding();
     if (open) {
-      Services.prefs.setBoolPref(
-        this.revampEnabled ? REVAMP_USED_PREF : LEGACY_USED_PREF,
-        true
-      );
+      Services.prefs.setBoolPref(USED_PREF, true);
     }
 
     const mainEl = this.#controller.sidebarContainer;
@@ -470,9 +461,7 @@ export class SidebarState {
    * @returns {boolean}
    */
   get defaultLauncherVisible() {
-    return (
-      this.revampEnabled && this.#visibilityMode.launcherVisibility === "always"
-    );
+    return this.#visibilityMode.launcherVisibility === "always";
   }
 
   /**
@@ -515,8 +504,8 @@ export class SidebarState {
    * @returns {boolean}
    */
   get launcherVisible() {
-    if (!this.revampEnabled || this.#controller.inSingleTabWindow) {
-      // Neither the legacy sidebar nor a popup window has a launcher.
+    if (this.#controller.inSingleTabWindow) {
+      // A single-tab window has no launcher.
       return false;
     }
     switch (this.#visibilityMode.launcherVisibility) {
@@ -554,7 +543,7 @@ export class SidebarState {
    * @param {string} visibility
    */
   enterVisibilityMode(visibility) {
-    this.revampVisibility = visibility;
+    this.visibility = visibility;
     const mode = this.#visibilityMode;
     if (mode.launcherVisibility === "user") {
       this.#props.userLauncherVisible = mode.userVisibleOnEnter;
@@ -565,8 +554,7 @@ export class SidebarState {
 
   /**
    * Bring the DOM in line with `launcherVisible`. Call this after changing
-   * anything the getter derives from: the user's choice, the visibility mode,
-   * or whether the revamped sidebar is enabled at all.
+   * the user's choice or the visibility mode.
    */
   applyLauncherVisibility() {
     const visible = this.launcherVisible;
@@ -577,9 +565,7 @@ export class SidebarState {
     } else {
       this.#controller._disableLauncherDragging();
     }
-    if (this.revampEnabled) {
-      this.#launcherEl?.requestUpdate();
-    }
+    this.#launcherEl?.requestUpdate();
     this.#updateTabbrowser(visible);
     this.#updatePanelPadding();
   }
@@ -597,11 +583,6 @@ export class SidebarState {
   }
 
   set launcherExpanded(expanded) {
-    if (!this.revampEnabled) {
-      // Launcher not supported in legacy sidebar.
-      this.#props.launcherExpanded = false;
-      return;
-    }
     const previousExpanded = this.#props.launcherExpanded;
     this.#props.launcherExpanded = expanded;
     this.#launcherEl.expanded = expanded;
@@ -631,7 +612,7 @@ export class SidebarState {
     }
     if (
       !this.pinnedTabsDragActive &&
-      this.#controller.sidebarRevampVisibility !== "expand-on-hover"
+      this.#controller.sidebarVisibility !== "expand-on-hover"
     ) {
       this.updatePinnedTabsHeight();
     }
@@ -646,7 +627,7 @@ export class SidebarState {
     this.#props.launcherDragActive = active;
     if (active) {
       // Temporarily disable expand on hover functionality while dragging
-      if (this.#controller.sidebarRevampVisibility === "expand-on-hover") {
+      if (this.#controller.sidebarVisibility === "expand-on-hover") {
         this.#controller.toggleExpandOnHover(false);
       }
 
@@ -658,14 +639,14 @@ export class SidebarState {
         ).width;
 
       // Re-enable expand on hover if necessary
-      if (this.#controller.sidebarRevampVisibility === "expand-on-hover") {
+      if (this.#controller.sidebarVisibility === "expand-on-hover") {
         this.#controller.toggleExpandOnHover(true, true);
       }
 
       if (this.launcherWidth < LAUNCHER_MINIMUM_WIDTH) {
         // Snap back to collapsed state when the new width is too narrow.
         this.launcherExpanded = false;
-        if (this.revampVisibility === "hide-sidebar") {
+        if (this.visibility === "hide-sidebar") {
           // Dragging the launcher shut is the user hiding it. Only this mode
           // does so: with horizontal tabs a narrow drag just collapses.
           this.userLauncherVisible = false;
@@ -725,7 +706,7 @@ export class SidebarState {
         buttonGroupHeight > maxToolsHeight ? maxToolsHeight : buttonGroupHeight;
       if (
         buttonGroupHeight > maxToolsHeight &&
-        this.#controller.sidebarRevampVisibility !== "expand-on-hover"
+        this.#controller.sidebarVisibility !== "expand-on-hover"
       ) {
         this.#launcherEl.shouldShowOverflowButton = false;
       }
@@ -883,7 +864,7 @@ export class SidebarState {
    */
   handleUpdateToolsHeightOnLauncherExpanded() {
     if (!this.toolsDragActive) {
-      if (this.#controller.sidebarRevampVisibility !== "expand-on-hover") {
+      if (this.#controller.sidebarVisibility !== "expand-on-hover") {
         this.updateToolsHeight();
       } else if (this.#toolsContainer) {
         this.#toolsContainer.style.height = this.#props.launcherExpanded

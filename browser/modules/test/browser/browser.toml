@@ -1,7 +1,7 @@
 [DEFAULT]
 support-files = ["head.js"]
 prefs = [
-  "sidebar.revamp=false",
+
   "telemetry.number_of_site_origin.min_interval=0",
 ]
 

@@ -405,7 +405,6 @@ TEST_DIRS += ["apz/test/gtest", "apz/test/gtest/mvm"]
 MOCHITEST_MANIFESTS += ["apz/test/mochitest/mochitest.toml"]
 BROWSER_CHROME_MANIFESTS += [
     "apz/test/mochitest/browser.toml",
-    "apz/test/mochitest/browserSidebarRevamp.toml",
 ]
 
 CXXFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]

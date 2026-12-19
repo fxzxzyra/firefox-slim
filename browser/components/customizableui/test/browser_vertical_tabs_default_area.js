@@ -6,12 +6,6 @@
 const kTabsToolbar = "TabsToolbar";
 const kNavBar = "nav-bar";
 
-add_setup(async () => {
-  await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.revamp", true]],
-  });
-});
-
 /**
  * Registers a widget, runs aTask, then tears the widget back down. Auto-add
  * only ever runs once per id, so every task below has to use an id of its own.

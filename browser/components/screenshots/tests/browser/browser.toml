@@ -15,7 +15,7 @@ support-files = [
 
 prefs = [
   "screenshots.browser.component.enabled=true",
-  "sidebar.revamp=false",
+
 ]
 
 ["browser_iframe_test.js"]

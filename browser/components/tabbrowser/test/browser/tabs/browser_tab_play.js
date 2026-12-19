@@ -154,7 +154,6 @@ add_task(async function testDelayPlayWhenUsingButton() {
   info("Press the Play Tab icon on tab0");
   let isPinned = tab0.pinned;
   let isVerticalAndCollapsed =
-    Services.prefs.getBoolPref("sidebar.revamp", false) &&
     Services.prefs.getBoolPref("sidebar.verticalTabs", false) &&
     !window.SidebarController._state.launcherExpanded;
   let icon0 =

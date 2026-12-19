@@ -213,7 +213,6 @@ async function test_muting_using_menu(tab, expectMuted) {
 
 async function test_playing_icon_on_tab(tab, browser, isPinned) {
   let isVerticalAndCollapsed =
-    Services.prefs.getBoolPref("sidebar.revamp", false) &&
     Services.prefs.getBoolPref("sidebar.verticalTabs", false) &&
     !window.SidebarController._state.launcherExpanded;
   let icon =
@@ -411,7 +410,6 @@ async function test_swapped_browser_while_playing(oldTab, newBrowser) {
 
   let isPinned = newTab.pinned;
   let isVerticalAndCollapsed =
-    Services.prefs.getBoolPref("sidebar.revamp", false) &&
     Services.prefs.getBoolPref("sidebar.verticalTabs", false) &&
     !window.SidebarController._state.launcherExpanded;
   let icon =
@@ -493,7 +491,6 @@ async function test_swapped_browser_while_not_playing(oldTab, newBrowser) {
 
   let isPinned = newTab.pinned;
   let isVerticalAndCollapsed =
-    Services.prefs.getBoolPref("sidebar.revamp", false) &&
     Services.prefs.getBoolPref("sidebar.verticalTabs", false) &&
     !window.SidebarController._state.launcherExpanded;
   let icon =
@@ -508,7 +505,6 @@ async function test_browser_swapping(tab) {
   await play(tab);
   let isPinned = tab.pinned;
   let isVerticalAndCollapsed =
-    Services.prefs.getBoolPref("sidebar.revamp", false) &&
     Services.prefs.getBoolPref("sidebar.verticalTabs", false) &&
     !window.SidebarController._state.launcherExpanded;
   let icon =

@@ -12,7 +12,9 @@ document.getElementById("placesCommands").addEventListener("command", event => {
   const cmd = event.target.id;
   switch (cmd) {
     case "Browser:ShowAllBookmarks":
-      window.top.SidebarController.show("viewBookmarksSidebar");
+      window.browsingContext.topChromeWindow.FirefoxViewHandler.openTab(
+        "bookmarks"
+      );
       break;
     case "Browser:ShowAllHistory":
       window.top.FirefoxViewHandler.openTab("history");

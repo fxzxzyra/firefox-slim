@@ -41,7 +41,6 @@ add_task(async function muteTabs_usingButton() {
   // Mute tab0 which is not multiselected, thus other tabs muted state should not be affected
   let isPinned = tab0.pinned;
   let isVerticalAndCollapsed =
-    Services.prefs.getBoolPref("sidebar.revamp", false) &&
     Services.prefs.getBoolPref("sidebar.verticalTabs", false) &&
     !window.SidebarController._state.launcherExpanded;
   let icon =
@@ -80,7 +79,6 @@ add_task(async function muteTabs_usingButton() {
   // However tab4 (unmuted) which is not multiselected should not be affected.
   isPinned = tab1.pinned;
   isVerticalAndCollapsed =
-    Services.prefs.getBoolPref("sidebar.revamp", false) &&
     Services.prefs.getBoolPref("sidebar.verticalTabs", false) &&
     !window.SidebarController._state.launcherExpanded;
   icon =
@@ -144,7 +142,6 @@ add_task(async function unmuteTabs_usingButton() {
   // However tab4 (muted) which is not multiselected should not be affected.
   let isPinned = tab3.pinned;
   let isVerticalAndCollapsed =
-    Services.prefs.getBoolPref("sidebar.revamp", false) &&
     Services.prefs.getBoolPref("sidebar.verticalTabs", false) &&
     !window.SidebarController._state.launcherExpanded;
   let icon =
@@ -263,7 +260,6 @@ add_task(async function playTabs_usingButton() {
   // However tab4 (muted) which is not multiselected should not be affected.
   let isPinned = tab2.pinned;
   let isVerticalAndCollapsed =
-    Services.prefs.getBoolPref("sidebar.revamp", false) &&
     Services.prefs.getBoolPref("sidebar.verticalTabs", false) &&
     !window.SidebarController._state.launcherExpanded;
   let icon =

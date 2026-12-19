@@ -3,10 +3,7 @@
 
 add_setup(() =>
   SpecialPowers.pushPrefEnv({
-    set: [
-      ["sidebar.revamp", true],
-      ["sidebar.verticalTabs", true],
-    ],
+    set: [["sidebar.verticalTabs", true]],
   })
 );
 

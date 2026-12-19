@@ -1,7 +1,7 @@
 [DEFAULT]
 support-files = ["head.js"]
 prefs = [
-  "sidebar.revamp=false",
+
   # Keep browser_gfxDebugShortcuts.js deterministic in builds configured with
   # --enable-webrender-debugger, which enable captures by default.
   "gfx.webrender.debug.enable-capture=false",

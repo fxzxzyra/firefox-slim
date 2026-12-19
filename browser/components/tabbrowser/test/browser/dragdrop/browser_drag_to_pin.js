@@ -16,7 +16,6 @@ add_setup(() => {
 
 registerCleanupFunction(() => {
   gReduceMotionOverride = currentReduceMotionOverride;
-  Services.prefs.clearUserPref("sidebar.revamp");
   Services.prefs.clearUserPref("browser.tabs.groups.enabled");
   Services.prefs.clearUserPref(
     "browser.toolbarbuttons.introduced.sidebar-button"

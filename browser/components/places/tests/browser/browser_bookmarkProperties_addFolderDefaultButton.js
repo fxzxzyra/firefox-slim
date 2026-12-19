@@ -1,68 +1,51 @@
 "use strict";
 
 add_task(async function add_folder_default_button() {
-  info(
-    "Bug 475529 - Add is the default button for the new folder dialog + " +
-      "Bug 1206376 - Changing properties of a new bookmark while adding it " +
-      "acts on the last bookmark in the current container"
-  );
-
-  // Add a new bookmark at index 0 in the unfiled folder.
-  let insertionIndex = 0;
-  let newBookmark = await PlacesUtils.bookmarks.insert({
-    index: insertionIndex,
-    type: PlacesUtils.bookmarks.TYPE_BOOKMARK,
-    parentGuid: PlacesUtils.bookmarks.unfiledGuid,
+  const parentGuid = PlacesUtils.bookmarks.unfiledGuid;
+  const bookmark = await PlacesUtils.bookmarks.insert({
+    index: 0,
+    parentGuid,
     url: "https://example.com/",
   });
-
-  await withSidebarTree("bookmarks", async function (tree) {
-    // Select the new bookmark in the sidebar.
-    tree.selectItems([newBookmark.guid]);
-    Assert.ok(
-      tree.controller.isCommandEnabled("placesCmd_new:folder"),
-      "'placesCmd_new:folder' on current selected node is enabled"
-    );
-
-    // Create a new folder.  Since the new bookmark is selected, and new items
-    // are inserted at the index of the currently selected item, the new folder
-    // will be inserted at index 0.
-    await withBookmarksDialog(
+  let folderGuid;
+  try {
+    folderGuid = await withBookmarksDialog(
       false,
-      function openDialog() {
-        tree.controller.doCommand("placesCmd_new:folder");
-      },
-      async function test(dialogWin) {
-        const notifications = [
-          PlacesTestUtils.waitForNotification("bookmark-added", events =>
-            events.some(e => e.title === "n")
-          ),
-          PlacesTestUtils.waitForNotification("bookmark-moved", null),
-        ];
-
+      () =>
+        PlacesUIUtils.showBookmarkDialog(
+          {
+            action: "add",
+            type: "folder",
+            defaultInsertionPoint: new PlacesInsertionPoint({
+              parentGuid,
+              index: 0,
+            }),
+            hiddenRows: ["folderPicker"],
+          },
+          window
+        ),
+      async dialogWin => {
         fillBookmarkTextField("editBMPanel_namePicker", "n", dialogWin, false);
-
-        // Confirm and close the dialog.
         EventUtils.synthesizeKey("VK_RETURN", {}, dialogWin);
-        await Promise.all(notifications);
-
-        let newFolder = await PlacesUtils.bookmarks.fetch({
-          parentGuid: PlacesUtils.bookmarks.unfiledGuid,
-          index: insertionIndex,
-        });
-
-        is(newFolder.title, "n", "folder name has been edited");
-
-        let bm = await PlacesUtils.bookmarks.fetch(newBookmark.guid);
-        Assert.equal(
-          bm.index,
-          insertionIndex + 1,
-          "Bookmark should have been shifted to the next index"
-        );
-
-        await PlacesUtils.bookmarks.remove(newFolder);
-        await PlacesUtils.bookmarks.remove(newBookmark);
       }
     );
-  });
+    const folder = await PlacesUtils.bookmarks.fetch(folderGuid);
+    Assert.equal(
+      folder.title,
+      "n",
+      "Enter accepts the new folder's edited title"
+    );
+    Assert.equal(folder.parentGuid, parentGuid, "The requested parent is used");
+    Assert.equal(folder.index, 0, "The requested insertion index is used");
+    Assert.equal(
+      (await PlacesUtils.bookmarks.fetch(bookmark.guid)).index,
+      1,
+      "The existing bookmark shifts to the following index"
+    );
+  } finally {
+    if (folderGuid) {
+      await PlacesUtils.bookmarks.remove(folderGuid);
+    }
+    await PlacesUtils.bookmarks.remove(bookmark.guid);
+  }
 });

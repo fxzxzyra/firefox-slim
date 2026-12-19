@@ -140,21 +140,21 @@ add_task(async function test_contextMenuMoveTabsToNewSplitView() {
   );
 
   await TestUtils.waitForCondition(
-    () => openTabsComponent.sidebarTabList.shadowRoot,
+    () => openTabsComponent.tabList.shadowRoot,
     "Open tabs component has shadowRoot"
   );
-  await openTabsComponent.sidebarTabList.updateComplete;
+  await openTabsComponent.tabList.updateComplete;
   await BrowserTestUtils.waitForMutationCondition(
-    openTabsComponent.sidebarTabList.shadowRoot,
+    openTabsComponent.tabList.shadowRoot,
     { childList: true, subtree: true },
-    () => openTabsComponent.sidebarTabList.rowEls.length === 3,
+    () => openTabsComponent.tabList.rowEls.length === 3,
     { msg: "Tabs are shown in the open tabs list" }
   );
 
   Assert.ok(
-    openTabsComponent.sidebarTabList.rowEls[1].url ===
+    openTabsComponent.tabList.rowEls[1].url ===
       tab2.linkedBrowser.currentURI.spec &&
-      openTabsComponent.sidebarTabList.rowEls[2].url ===
+      openTabsComponent.tabList.rowEls[2].url ===
         tab3.linkedBrowser.currentURI.spec,
     "tab2 and tab3 are listed on the about:opentabs page"
   );
@@ -162,39 +162,39 @@ add_task(async function test_contextMenuMoveTabsToNewSplitView() {
   let aboutOpenTabsWindow = document.querySelector(
     "hbox.deck-selected.split-view-panel browser"
   ).contentWindow;
-  openTabsComponent.sidebarTabList.rowEls[0].focus();
+  openTabsComponent.tabList.rowEls[0].focus();
 
   info("Focus the next row.");
   await focusWithKeyboard(
-    openTabsComponent.sidebarTabList.rowEls[1],
+    openTabsComponent.tabList.rowEls[1],
     "KEY_ArrowDown",
     aboutOpenTabsWindow
   );
 
   info("Focus the previous row.");
   await focusWithKeyboard(
-    openTabsComponent.sidebarTabList.rowEls[0],
+    openTabsComponent.tabList.rowEls[0],
     "KEY_ArrowUp",
     aboutOpenTabsWindow
   );
 
   info("Focus the next row.");
   await focusWithKeyboard(
-    openTabsComponent.sidebarTabList.rowEls[1],
+    openTabsComponent.tabList.rowEls[1],
     "KEY_ArrowDown",
     aboutOpenTabsWindow
   );
 
   info("Focus the next row.");
   await focusWithKeyboard(
-    openTabsComponent.sidebarTabList.rowEls[2],
+    openTabsComponent.tabList.rowEls[2],
     "KEY_ArrowDown",
     aboutOpenTabsWindow
   );
 
   info("Focus the previous row.");
   await focusWithKeyboard(
-    openTabsComponent.sidebarTabList.rowEls[1],
+    openTabsComponent.tabList.rowEls[1],
     "KEY_ArrowUp",
     aboutOpenTabsWindow
   );
@@ -356,21 +356,21 @@ add_task(async function test_containerIndicators() {
   );
 
   await TestUtils.waitForCondition(
-    () => openTabsComponent.sidebarTabList.shadowRoot,
+    () => openTabsComponent.tabList.shadowRoot,
     "Open tabs component has shadowRoot"
   );
-  await openTabsComponent.sidebarTabList.updateComplete;
+  await openTabsComponent.tabList.updateComplete;
   await BrowserTestUtils.waitForMutationCondition(
-    openTabsComponent.sidebarTabList.shadowRoot,
+    openTabsComponent.tabList.shadowRoot,
     { childList: true, subtree: true },
-    () => openTabsComponent.sidebarTabList.rowEls.length === 3,
+    () => openTabsComponent.tabList.rowEls.length === 3,
     { msg: "Tabs are shown in the open tabs list" }
   );
 
   Assert.ok(
-    openTabsComponent.sidebarTabList.rowEls[1].url ===
+    openTabsComponent.tabList.rowEls[1].url ===
       tab2.linkedBrowser.currentURI.spec &&
-      openTabsComponent.sidebarTabList.rowEls[2].url ===
+      openTabsComponent.tabList.rowEls[2].url ===
         containerTab.linkedBrowser.currentURI.spec,
     "tab2 and tab3 are listed on the about:opentabs page"
   );
@@ -385,7 +385,7 @@ add_task(async function test_containerIndicators() {
 
   await TestUtils.waitForCondition(
     () =>
-      Array.from(openTabsComponent.sidebarTabList.rowEls).some(rowEl => {
+      Array.from(openTabsComponent.tabList.rowEls).some(rowEl => {
         let hasContainerObj;
         if (rowEl.containerObj?.icon) {
           containerTabElem = rowEl;
@@ -473,18 +473,18 @@ add_task(async function test_aboutOpenTabsReplacedWhenLeftViewActive() {
   );
 
   await TestUtils.waitForCondition(
-    () => openTabsComponent.sidebarTabList.shadowRoot,
+    () => openTabsComponent.tabList.shadowRoot,
     "Open tabs component has shadowRoot"
   );
-  await openTabsComponent.sidebarTabList.updateComplete;
+  await openTabsComponent.tabList.updateComplete;
   await BrowserTestUtils.waitForMutationCondition(
-    openTabsComponent.sidebarTabList.shadowRoot,
+    openTabsComponent.tabList.shadowRoot,
     { childList: true, subtree: true },
-    () => openTabsComponent.sidebarTabList.rowEls.length,
+    () => openTabsComponent.tabList.rowEls.length,
     { msg: "Tabs are shown in the open tabs list" }
   );
 
-  let tabRowForTab2 = Array.from(openTabsComponent.sidebarTabList.rowEls).find(
+  let tabRowForTab2 = Array.from(openTabsComponent.tabList.rowEls).find(
     rowEl => rowEl.url === tab2.linkedBrowser.currentURI.spec
   );
   Assert.ok(tabRowForTab2, "Found the row element for tab2");
@@ -732,10 +732,10 @@ add_task(async function test_opentabs_search() {
   );
 
   await TestUtils.waitForCondition(
-    () => openTabsComponent.sidebarTabList.shadowRoot,
+    () => openTabsComponent.tabList.shadowRoot,
     "Open tabs component has shadowRoot"
   );
-  await openTabsComponent.sidebarTabList.updateComplete;
+  await openTabsComponent.tabList.updateComplete;
 
   const searchTextbox = openTabsComponent.searchTextbox;
   Assert.ok(searchTextbox, "Search textbox is present");
@@ -753,7 +753,7 @@ add_task(async function test_opentabs_search() {
   );
 
   await TestUtils.waitForCondition(() => {
-    const tabList = openTabsComponent.sidebarTabList;
+    const tabList = openTabsComponent.tabList;
     return (
       tabList &&
       tabList.rowEls.length === 1 &&
@@ -784,7 +784,7 @@ add_task(async function test_opentabs_search() {
   }, "Search results header is removed after clearing search");
 
   await TestUtils.waitForCondition(() => {
-    const tabList = openTabsComponent.sidebarTabList;
+    const tabList = openTabsComponent.tabList;
     return tabList && tabList.rowEls.length >= 2;
   }, "All tabs are shown again after clearing search");
 

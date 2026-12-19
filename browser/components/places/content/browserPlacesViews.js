@@ -2,20 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-XPCOMUtils.defineLazyPreferenceGetter(
-  this,
-  "NATIVE_MENU_MAX_RESULTS",
-  "browser.places.nativeMenu.maxResults",
-  100
-);
-
-XPCOMUtils.defineLazyPreferenceGetter(
-  this,
-  "NATIVE_MENU_MAX_FOLDER_RESULTS",
-  "browser.places.nativeMenu.maxFolderResults",
-  500
-);
-
 /**
  * The base view implements everything that's common to all the views.
  * It should not be instanced directly, use a derived class instead.
@@ -56,10 +42,6 @@ class PlacesViewBase {
   get rootElement() {
     return this._rootElt;
   }
-
-  // Set to true for views that are represented by native widgets (i.e.
-  // the native mac menu).
-  _nativeView = false;
 
   static interfaces = [
     Ci.nsINavHistoryResultObserver,
@@ -349,7 +331,7 @@ class PlacesViewBase {
     }
   }
 
-  _rebuildPopup(aPopup, maxResults = 0) {
+  _rebuildPopup(aPopup) {
     let resultNode = aPopup._placesNode;
     if (!resultNode.containerOpen) {
       return;
@@ -357,10 +339,7 @@ class PlacesViewBase {
 
     this._cleanPopup(aPopup);
 
-    let cc =
-      maxResults > 0
-        ? Math.min(resultNode.childCount, maxResults)
-        : resultNode.childCount;
+    let cc = resultNode.childCount;
     if (cc > 0) {
       this._setEmptyPopupStatus(aPopup, false);
       let fragment = document.createDocumentFragment();
@@ -444,10 +423,8 @@ class PlacesViewBase {
         popup._placesNode = PlacesUtils.asContainer(aPlacesNode);
         popup.setAttribute("accesskey-conflicts-bug", "2073900");
 
-        if (!this._nativeView) {
-          popup.setAttribute("placespopup", "true");
-          popup.toggleAttribute("nonnative", true);
-        }
+        popup.setAttribute("placespopup", "true");
+        popup.toggleAttribute("nonnative", true);
 
         element.appendChild(popup);
         element.className = "menu-iconic bookmark-item";
@@ -2149,207 +2126,6 @@ class PlacesMenu extends PlacesViewBase {
 
   _init() {
     this._viewElt._placesView = this;
-    if (AppConstants.platform === "macosx") {
-      // Must walk up to support views in sub-menus, like Bookmarks Toolbar menu.
-      for (let elt = this._viewElt.parentNode; elt; elt = elt.parentNode) {
-        if (elt.localName == "menubar") {
-          this._nativeView = true;
-          break;
-        }
-      }
-    }
-  }
-
-  _rebuildPopup(popup) {
-    popup._folderResultLimit =
-      this._nativeView && PlacesUtils.nodeIsFolderOrShortcut(popup._placesNode)
-        ? Math.max(0, NATIVE_MENU_MAX_FOLDER_RESULTS)
-        : 0;
-    super._rebuildPopup(popup, popup._folderResultLimit);
-  }
-
-  _getMenuItemForPlacesNode(node) {
-    let element = this._getDOMNodeForPlacesNode(node, true);
-    return element?.localName == "menupopup" ? element.parentNode : element;
-  }
-
-  _updateNativeFolder(node, changedNode, newIndex) {
-    if (!this._nativeView || !PlacesUtils.nodeIsFolderOrShortcut(node)) {
-      return false;
-    }
-    let popup = this._getDOMNodeForPlacesNode(node, true);
-    if (!popup) {
-      return true;
-    }
-    if (NATIVE_MENU_MAX_FOLDER_RESULTS <= 0 && !popup._folderResultLimit) {
-      return false;
-    }
-    if (!popup._built || !node.containerOpen) {
-      popup._built = false;
-      return true;
-    }
-
-    let limit = popup._folderResultLimit || NATIVE_MENU_MAX_FOLDER_RESULTS;
-    popup._folderResultLimit = limit;
-    let changedElement = this._getMenuItemForPlacesNode(changedNode);
-    if (!changedElement?.isConnected && (newIndex < 0 || newIndex >= limit)) {
-      this._mayAddCommandsItems(popup);
-      return true;
-    }
-    if (
-      changedElement?.parentNode == popup &&
-      newIndex >= 0 &&
-      newIndex < limit
-    ) {
-      return false;
-    }
-    let count = Math.min(node.childCount, limit);
-    if (count) {
-      this._setEmptyPopupStatus(popup, false);
-    }
-    let visibleNodes = new Set();
-    for (let i = 0; i < count; ++i) {
-      visibleNodes.add(node.getChild(i));
-    }
-    let child = popup._startMarker.nextElementSibling;
-    while (child != popup._endMarker) {
-      let next = child.nextElementSibling;
-      if (child._placesNode && !visibleNodes.has(child._placesNode)) {
-        this._domNodes.delete(child._placesNode);
-        child.remove();
-      }
-      child = next;
-    }
-    child = popup._startMarker.nextElementSibling;
-    for (let placesNode of visibleNodes) {
-      let element = this._getMenuItemForPlacesNode(placesNode);
-      if (element?.parentNode != popup) {
-        element = this._createDOMNodeForPlacesNode(placesNode);
-      }
-      if (element != child) {
-        popup.insertBefore(element, child);
-      }
-      child = element.nextElementSibling;
-    }
-    this._mayAddCommandsItems(popup);
-    if (!count) {
-      this._setEmptyPopupStatus(popup, true);
-    }
-    return true;
-  }
-
-  nodeInserted(parent, node, index) {
-    if (!this._updateNativeFolder(parent, node, index)) {
-      super.nodeInserted(parent, node, index);
-    }
-  }
-
-  nodeRemoved(parent, node, index) {
-    if (!this._updateNativeFolder(parent, node, -1)) {
-      super.nodeRemoved(parent, node, index);
-    }
-  }
-
-  nodeMoved(node, oldParent, oldIndex, newParent, newIndex) {
-    if (!this._updateNativeFolder(newParent, node, newIndex)) {
-      super.nodeMoved(node, oldParent, oldIndex, newParent, newIndex);
-    }
-  }
-
-  nodeTitleChanged(node, title) {
-    // Items beyond the folder limit have no DOM node.
-    if (this._nativeView && !this._getDOMNodeForPlacesNode(node, true)) {
-      return;
-    }
-    super.nodeTitleChanged(node, title);
-  }
-
-  invalidateContainer(node) {
-    if (this._nativeView && !this._getDOMNodeForPlacesNode(node, true)) {
-      return;
-    }
-    super.invalidateContainer(node);
-  }
-
-  _onPopupShowing(event) {
-    let popup = event.originalTarget;
-    if (
-      this._nativeView &&
-      popup._placesNode &&
-      PlacesUIUtils.getViewForNode(popup) == this &&
-      PlacesUtils.nodeIsFolderOrShortcut(popup._placesNode) &&
-      popup._folderResultLimit != Math.max(0, NATIVE_MENU_MAX_FOLDER_RESULTS)
-    ) {
-      popup._built = false;
-    }
-    if (
-      this._nativeView &&
-      popup != this._rootElt &&
-      PlacesUIUtils.getViewForNode(popup) == this &&
-      popup._placesNode &&
-      PlacesUtils.nodeIsQuery(popup._placesNode) &&
-      !PlacesUtils.nodeIsFolderOrShortcut(popup._placesNode)
-    ) {
-      let options = PlacesUtils.asQuery(popup._placesNode).queryOptions;
-      if (popup._originalMaxResults === undefined) {
-        let originalOptions = {};
-        PlacesUtils.history.queryStringToQuery(
-          popup._placesNode.uri,
-          {},
-          originalOptions
-        );
-        popup._originalMaxResults = originalOptions.value.maxResults;
-      }
-      let originalMaxResults = popup._originalMaxResults;
-      let isLimited = options.maxResults != originalMaxResults;
-      let shouldLimit =
-        NATIVE_MENU_MAX_RESULTS > 0 &&
-        (!originalMaxResults || originalMaxResults > NATIVE_MENU_MAX_RESULTS);
-      // Keep the applied limit because the node may still have cached children.
-      if (!isLimited && shouldLimit) {
-        options.maxResults = NATIVE_MENU_MAX_RESULTS + 1;
-        isLimited = true;
-      }
-      popup._queryResultLimit = isLimited ? options.maxResults : 0;
-    }
-    super._onPopupShowing(event);
-  }
-
-  _mayAddCommandsItems(popup) {
-    super._mayAddCommandsItems(popup);
-    if (!this._nativeView) {
-      return;
-    }
-    let node = popup._placesNode;
-    let hasMore =
-      (popup._folderResultLimit > 0 &&
-        node.childCount > popup._folderResultLimit) ||
-      (popup != this._rootElt &&
-        popup._queryResultLimit > 0 &&
-        node.childCount >= popup._queryResultLimit);
-    if (hasMore && !popup._moreMenuitem) {
-      popup._moreMenuitem = document.createXULElement("menuitem");
-      document.l10n.setAttributes(
-        popup._moreMenuitem,
-        "menu-places-show-more-in-sidebar"
-      );
-      popup._moreMenuitem.addEventListener("command", () => {
-        PlacesUIUtils.showSidebarForNode(popup._placesNode).catch(
-          console.error
-        );
-      });
-      // Keep the command after removals. Recheck on the next popupshowing.
-      popup.insertBefore(
-        popup._moreMenuitem,
-        popup._endMarker.nextElementSibling
-      );
-    } else if (!hasMore && popup._moreMenuitem) {
-      popup._moreMenuitem.remove();
-      popup._moreMenuitem = null;
-      if (!node.childCount) {
-        this._setEmptyPopupStatus(popup, true);
-      }
-    }
   }
 
   uninit() {

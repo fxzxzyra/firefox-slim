@@ -3,6 +3,8 @@
 
 "use strict";
 
+add_setup(setupSidebarTestPanels);
+
 const ANIMATION_ENABLED_PREF = "sidebar.animation.enabled";
 const EXPAND_ON_HOVER_DURATION_PREF =
   "sidebar.animation.expand-on-hover.duration-ms";
@@ -322,7 +324,7 @@ add_task(async function test_panel_transitions_use_panel_tokens() {
   const emphasized = getToken("--sidebar-motion-easing");
 
   const open = await captureTransition(
-    () => pressShortcut("key_gotoHistory"),
+    () => SidebarController.toggle(SIDEBAR_TEST_PANELS.first),
     window,
     () => assertBeneathContentArea("sidebar-box", "Panel open")
   );
@@ -336,11 +338,11 @@ add_task(async function test_panel_transitions_use_panel_tokens() {
   );
 
   const switched = await captureTransition(() =>
-    pressShortcut("viewBookmarksSidebarKb")
+    SidebarController.toggle(SIDEBAR_TEST_PANELS.second)
   );
   is(
     SidebarController.currentID,
-    "viewBookmarksSidebar",
+    SIDEBAR_TEST_PANELS.second,
     "Switched to another panel"
   );
   ok(switched.types.includes("panel-switch"), "Switching is a panel switch");
@@ -362,7 +364,7 @@ add_task(async function test_panel_transitions_use_panel_tokens() {
   }
 
   const close = await captureTransition(() =>
-    pressShortcut("viewBookmarksSidebarKb")
+    SidebarController.toggle(SIDEBAR_TEST_PANELS.second)
   );
   ok(!SidebarController.isOpen, "The panel was closed");
   ok(close.types.includes("panel-close"), "Closing is a panel close");
@@ -393,12 +395,12 @@ add_task(async function test_panel_transitions_show_only_new_launcher() {
       "::view-transition-old(sidebar-launcher)"
     ).display;
   for (const [description, key] of [
-    ["Panel open", "key_gotoHistory"],
-    ["Panel switch", "viewBookmarksSidebarKb"],
-    ["Panel close", "viewBookmarksSidebarKb"],
+    ["Panel open", SIDEBAR_TEST_PANELS.first],
+    ["Panel switch", SIDEBAR_TEST_PANELS.second],
+    ["Panel close", SIDEBAR_TEST_PANELS.second],
   ]) {
     const { inspected } = await captureTransition(
-      () => pressShortcut(key),
+      () => SidebarController.toggle(key),
       window,
       inspect
     );
@@ -451,10 +453,14 @@ add_task(async function test_content_corner_transitions() {
   ok(!SidebarController.sidebarContainer.hidden, "The launcher was shown");
   assertContentCorner(show, "content-corner-round", "Launcher show");
 
-  const open = await captureTransition(() => pressShortcut("key_gotoHistory"));
+  const open = await captureTransition(() =>
+    SidebarController.toggle(SIDEBAR_TEST_PANELS.first)
+  );
   ok(SidebarController.isOpen, "The panel was opened");
   assertContentCorner(open, null, "Panel open next to the launcher");
-  await captureTransition(() => pressShortcut("key_gotoHistory"));
+  await captureTransition(() =>
+    SidebarController.toggle(SIDEBAR_TEST_PANELS.first)
+  );
   ok(!SidebarController.isOpen, "The panel was closed");
 
   const originalTab = gBrowser.selectedTab;

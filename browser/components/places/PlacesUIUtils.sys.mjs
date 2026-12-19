@@ -587,11 +587,19 @@ export var PlacesUIUtils = {
    * @returns {boolean} true if it's safe to open the node in the browser, false otherwise.
    */
   checkURLSecurity(aURINode, aWindow) {
-    if (lazy.PlacesUtils.nodeIsBookmark(aURINode)) {
+    return this._checkURIForOpening(
+      aURINode.uri,
+      lazy.PlacesUtils.nodeIsBookmark(aURINode),
+      aWindow
+    );
+  },
+
+  _checkURIForOpening(url, isBookmark, aWindow) {
+    if (isBookmark) {
       return true;
     }
 
-    var uri = Services.io.newURI(aURINode.uri);
+    var uri = Services.io.newURI(url);
     if (uri.schemeIs("javascript") || uri.schemeIs("data")) {
       const [title, errorStr] =
         PlacesUIUtils.promptLocalization.formatValuesSync([
@@ -670,32 +678,6 @@ export var PlacesUIUtils = {
       lazy.PlacesUtils.getConcreteItemGuid(placesNode) ==
       lazy.PlacesUtils.bookmarks.rootGuid
     );
-  },
-
-  /**
-   * Opens the sidebar for a Places node in a browser window, opening a new window
-   * if none is available.
-   *
-   * @param {nsINavHistoryResultNode} node
-   *   The folder or query node.
-   */
-  async showSidebarForNode(node) {
-    let { query, queryOptions } = lazy.PlacesUtils.asQuery(node);
-    let sidebarId =
-      lazy.PlacesUtils.nodeIsFolderOrShortcut(node) ||
-      queryOptions.queryType ==
-        Ci.nsINavHistoryQueryOptions.QUERY_TYPE_BOOKMARKS ||
-      queryOptions.resultType ==
-        Ci.nsINavHistoryQueryOptions.RESULTS_AS_TAGS_ROOT ||
-      query.tags.length
-        ? "viewBookmarksSidebar"
-        : "viewHistorySidebar";
-    let browserWindow =
-      lazy.BrowserWindowTracker.getTopWindow() ??
-      (await lazy.BrowserWindowTracker.promiseOpenWindow());
-    await browserWindow.SidebarController.promiseInitialized;
-    await browserWindow.SidebarController.show(sidebarId);
-    browserWindow.focus();
   },
 
   /**
@@ -869,53 +851,63 @@ export var PlacesUIUtils = {
     aNode,
     aWhere,
     aWindow,
+    { aPrivate = false, userContextId, eventDetail } = {}
+  ) {
+    if (!aNode || !this.isURILike(aNode)) {
+      return;
+    }
+    const opened = this.openURIIn(aNode.uri, aWhere, aWindow, {
+      isBookmark: lazy.PlacesUtils.nodeIsBookmark(aNode),
+      private: aPrivate,
+      userContextId,
+      eventDetail,
+    });
+    if (opened && aWindow.updateTelemetry) {
+      aWindow.updateTelemetry([aNode]);
+    }
+  },
+
+  openURIIn(
+    url,
+    where,
+    window,
     {
-      aPrivate = false,
-      userContextId = undefined,
-      eventDetail = undefined,
+      isBookmark = false,
+      private: openPrivate = false,
+      inBackground = this.loadBookmarksInBackground,
+      userContextId,
+      eventDetail,
     } = {}
   ) {
-    if (
-      aNode &&
-      this.checkURLSecurity(aNode, aWindow) &&
-      this.isURILike(aNode)
-    ) {
-      let isBookmark = lazy.PlacesUtils.nodeIsBookmark(aNode);
-
-      if (!lazy.PrivateBrowsingUtils.isWindowPrivate(aWindow)) {
-        if (isBookmark) {
-          this.markPageAsFollowedBookmark(aNode.uri);
-        } else {
-          this.markPageAsTyped(aNode.uri);
-        }
-      } else {
-        // Keep links opened from private windows private.
-        aPrivate = true;
-      }
-
-      const isJavaScriptURL = aNode.uri.startsWith("javascript:");
-      let resolveOnContentBrowserCreated;
-      if (isBookmark && !isJavaScriptURL) {
-        resolveOnContentBrowserCreated = browser => {
-          lazy.WebNavigationManager.setRecentTabTransitionData(
-            { auto_bookmark: true },
-            browser
-          );
-        };
-      }
-      aWindow.openTrustedLinkIn(aNode.uri, aWhere, {
-        allowPopups: isJavaScriptURL,
-        inBackground: this.loadBookmarksInBackground,
-        allowInheritPrincipal: isJavaScriptURL,
-        private: aPrivate,
-        userContextId,
-        eventDetail,
-        resolveOnContentBrowserCreated,
-      });
-      if (aWindow.updateTelemetry) {
-        aWindow.updateTelemetry([aNode]);
-      }
+    if (!this._checkURIForOpening(url, isBookmark, window)) {
+      return false;
     }
+    if (lazy.PrivateBrowsingUtils.isWindowPrivate(window)) {
+      openPrivate = true;
+    } else if (isBookmark) {
+      this.markPageAsFollowedBookmark(url);
+    } else {
+      this.markPageAsTyped(url);
+    }
+    const isJavaScriptURL = url.startsWith("javascript:");
+    const resolveOnContentBrowserCreated =
+      isBookmark && !isJavaScriptURL
+        ? browser =>
+            lazy.WebNavigationManager.setRecentTabTransitionData(
+              { auto_bookmark: true },
+              browser
+            )
+        : undefined;
+    window.openTrustedLinkIn(url, where, {
+      allowPopups: isJavaScriptURL,
+      allowInheritPrincipal: isJavaScriptURL,
+      private: openPrivate,
+      inBackground,
+      userContextId,
+      eventDetail,
+      resolveOnContentBrowserCreated,
+    });
+    return true;
   },
 
   /**
@@ -1068,6 +1060,117 @@ export var PlacesUIUtils = {
         resultNode.onEndUpdateBatch();
       }
     }
+  },
+
+  readBookmarkClipboard() {
+    const flavors = [
+      lazy.PlacesUtils.TYPE_X_MOZ_PLACE,
+      lazy.PlacesUtils.TYPE_X_MOZ_URL,
+      lazy.PlacesUtils.TYPE_PLAINTEXT,
+    ];
+    let snapshot;
+    let data = {};
+    let type = {};
+    try {
+      snapshot = Services.clipboard.getDataSnapshotSync(
+        [...flavors, lazy.PlacesUtils.TYPE_X_MOZ_PLACE_ACTION],
+        Ci.nsIClipboard.kGlobalClipboard
+      );
+      const flavor = flavors.find(value => snapshot.flavorList.includes(value));
+      if (!flavor) {
+        return null;
+      }
+      const xferable = Cc["@mozilla.org/widget/transferable;1"].createInstance(
+        Ci.nsITransferable
+      );
+      xferable.init(null);
+      xferable.addDataFlavor(flavor);
+      snapshot.getDataSync(xferable);
+      xferable.getAnyTransferData(type, data);
+    } catch (e) {
+      return null;
+    }
+    let isCut = false;
+    try {
+      const actionXferable = Cc[
+        "@mozilla.org/widget/transferable;1"
+      ].createInstance(Ci.nsITransferable);
+      actionXferable.init(null);
+      actionXferable.addDataFlavor(lazy.PlacesUtils.TYPE_X_MOZ_PLACE_ACTION);
+      snapshot.getDataSync(actionXferable);
+      let actionValue = {};
+      actionXferable.getTransferData(
+        lazy.PlacesUtils.TYPE_X_MOZ_PLACE_ACTION,
+        actionValue
+      );
+      const [clipAction, profileName] = actionValue.value
+        .QueryInterface(Ci.nsISupportsString)
+        .data.split(",");
+      isCut =
+        clipAction === "cut" &&
+        profileName === Services.dirsvc.get("ProfD", Ci.nsIFile).leafName;
+    } catch (e) {
+      // Default to copy
+    }
+    let validNodes, invalidNodes;
+    try {
+      ({ validNodes, invalidNodes } = lazy.PlacesUtils.unwrapNodes(
+        data.value.QueryInterface(Ci.nsISupportsString).data,
+        type.value
+      ));
+    } catch (e) {
+      return null;
+    }
+    isCut &&=
+      !!validNodes.length &&
+      validNodes.every(
+        item => item.instanceId === lazy.PlacesUtils.instanceId && item.itemGuid
+      );
+    return { validNodes, invalidNodes, isCut, snapshot };
+  },
+
+  clearBookmarkClipboard() {
+    let xferable = Cc["@mozilla.org/widget/transferable;1"].createInstance(
+      Ci.nsITransferable
+    );
+    xferable.init(null);
+    // Empty transferables may cause crashes, so just add an unknown type.
+    const TYPE = "text/x-moz-place-empty";
+    xferable.addDataFlavor(TYPE);
+    xferable.setTransferData(TYPE, lazy.PlacesUtils.toISupportsString(""));
+    Services.clipboard.setData(
+      xferable,
+      null,
+      Ci.nsIClipboard.kGlobalClipboard
+    );
+  },
+
+  showBookmarkPasteErrors(invalidNodes, ownerWindow) {
+    let [title, body] = this.promptLocalization.formatValuesSync([
+      "places-bookmarks-paste-error-title",
+      "places-bookmarks-paste-error-message-header",
+    ]);
+
+    const MAX_URI_LENGTH = 100;
+    const MAX_URI_COUNT = 20;
+
+    let invalidUrlList = invalidNodes
+      .slice(0, MAX_URI_COUNT)
+      .map(item => {
+        let encodedUri = encodeURI(item.uri);
+        if (encodedUri.length > MAX_URI_LENGTH) {
+          encodedUri = encodedUri.slice(0, MAX_URI_LENGTH) + "…";
+        }
+        return "\n  • " + encodedUri;
+      })
+      .join("");
+
+    if (invalidNodes.length > MAX_URI_COUNT) {
+      invalidUrlList += "\n  • …";
+    }
+
+    body = `${body}${invalidUrlList}`;
+    Services.prompt.alert(ownerWindow, title, body);
   },
 
   /**
@@ -1361,23 +1464,8 @@ export var PlacesUIUtils = {
 
   placesContextShowing(event) {
     let menupopup = /** @type {XULPopupElement} */ (event.target);
-    if (
-      ![
-        "placesContext",
-        "sidebar-history-context-menu",
-        "sidebar-synced-tabs-context-menu",
-      ].includes(menupopup.id)
-    ) {
-      // Ignore any popupshowing events from submenus
+    if (menupopup.id !== "placesContext") {
       return;
-    }
-
-    switch (menupopup.id) {
-      case "sidebar-history-context-menu":
-      case "sidebar-synced-tabs-context-menu":
-        PlacesUIUtils.lastContextMenuTriggerNode =
-          menupopup.triggerNode.triggerNode;
-        return;
     }
 
     PlacesUIUtils.lastContextMenuTriggerNode = menupopup.triggerNode;
@@ -1427,14 +1515,7 @@ export var PlacesUIUtils = {
       menupopup._view.destroyContextMenu();
     }
 
-    if (
-      [
-        "sidebar-history-context-menu",
-        "placesContext",
-        "sidebar-synced-tabs-context-menu",
-        "sidebar-bookmarks-context-menu",
-      ].includes(menupopup.id)
-    ) {
+    if (menupopup.id === "placesContext") {
       PlacesUIUtils.lastContextMenuTriggerNode = null;
       PlacesUIUtils.lastContextMenuCommand = null;
     }

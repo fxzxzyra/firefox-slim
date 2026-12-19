@@ -97,12 +97,8 @@ class TestDefaultLauncherVisible(MarionetteTestCase):
         )
 
     def test_first_use_default_visible_pref_false(self):
-        # We test with the default pre-148 pref values, then flip sidebar.revamp to true,
-        # for a profile that has never enabled or seen the sidebar launcher.
-        # We want to ensure the sidebar state is correctly persisted and restored
-
         self.restart_with_default_prefs({
-            "sidebar.revamp": False,
+
             "browser.uiCustomization.state": None,
         })
         self.marionette.set_context("chrome")
@@ -112,18 +108,6 @@ class TestDefaultLauncherVisible(MarionetteTestCase):
             self.is_launcher_visible(),
             "Sidebar launcher is hidden",
         )
-        self.assertFalse(
-            self.is_button_visible(),
-            "Sidebar toolbar button is hidden",
-        )
-
-        # Mimic an update which enables sidebar.revamp for the first time
-        self.restart_with_default_prefs({
-            "sidebar.revamp": True,
-        })
-        self.marionette.set_context("chrome")
-        self.wait_for_sidebar_initialized()
-
         # The sidebar-button is placed and rendered by CustomizableUI, which is
         # independent of the sidebar's initialization path. Just wait for it to show up.
         Wait(self.marionette).until(
@@ -133,7 +117,7 @@ class TestDefaultLauncherVisible(MarionetteTestCase):
 
         self.assertFalse(
             self.is_launcher_visible(),
-            "Sidebar launcher is expected to be initially hidden when starting with sidebar.revamp",
+            "Sidebar launcher is initially hidden with horizontal tabs",
         )
 
         # Click the button and verify that sticks
@@ -158,7 +142,7 @@ class TestDefaultLauncherVisible(MarionetteTestCase):
         # persist across restarts rather than reverting to the horizontal
         # default of "hide-on-close".
         self.restart_with_default_prefs({
-            "sidebar.revamp": True,
+
             "sidebar.verticalTabs": False,
             "sidebar.visibility": "hide-launcher",
         })
@@ -196,7 +180,7 @@ class TestDefaultLauncherVisible(MarionetteTestCase):
         # migrated on startup by ProfileDataUpgrader. Pin the migration version
         # below the one that introduced the migration to force it to run.
         self.restart_with_default_prefs({
-            "sidebar.revamp": True,
+
             "sidebar.verticalTabs": False,
             "sidebar.visibility": "hide-sidebar",
             "browser.migration.version": 176,
@@ -215,7 +199,7 @@ class TestDefaultLauncherVisible(MarionetteTestCase):
         # user reveals with the toolbar button must still be there after a
         # restart instead of being reset to hidden on every startup.
         self.restart_with_default_prefs({
-            "sidebar.revamp": True,
+
             "sidebar.verticalTabs": True,
             "sidebar.visibility": "hide-sidebar",
         })
@@ -246,7 +230,7 @@ class TestDefaultLauncherVisible(MarionetteTestCase):
         # The converse of the above: a launcher the user leaves hidden must not
         # come back on restart.
         self.restart_with_default_prefs({
-            "sidebar.revamp": True,
+
             "sidebar.verticalTabs": True,
             "sidebar.visibility": "hide-sidebar",
         })
@@ -278,7 +262,7 @@ class TestDefaultLauncherVisible(MarionetteTestCase):
         # - verticalTabs enabled, sidebar.visibility of always-show
         # - verticalTabs enabled, sidebar.visibility of hide-sidebar
         self.restart_with_default_prefs({
-            "sidebar.revamp": True,
+
             "sidebar.verticalTabs": True,
             "sidebar.visibility": "always-show",
         })

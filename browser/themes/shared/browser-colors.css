@@ -8,12 +8,6 @@
   --content-area-shadow: var(--card-box-shadow);
   --chrome-content-separator-color: var(--card-border-color);
 
-  @media not -moz-pref("sidebar.revamp") {
-    &:not([lwtheme]) {
-      --chrome-content-separator-color: ThreeDShadow;
-    }
-  }
-
   @media (-moz-native-theme) or (forced-colors) {
     --toolbox-background-color: -moz-headerbar;
     --toolbox-text-color: -moz-headerbartext;
@@ -70,10 +64,6 @@
   :root:not([lwtheme]) {
     &:where([customtitlebar]) {
       --toolbox-background-color-inactive: light-dark(rgb(235, 235, 239), rgb(31, 30, 37));
-    }
-
-    @media not -moz-pref("sidebar.revamp") {
-      --chrome-content-separator-color: light-dark(rgb(204, 204, 204), hsl(240, 5%, 5%));
     }
   }
 }

@@ -13,25 +13,24 @@ add_task(async function editTagContainer() {
 
   PlacesUtils.tagging.tagURI(uri, ["tag1"]);
 
-  await withSidebarTree("bookmarks", async function (tree) {
-    tree.place = `place:type=${Ci.nsINavHistoryQueryOptions.RESULTS_AS_TAGS_ROOT}`;
-    const tagNode = tree.result.root.getChild(0);
-    tree.selectNode(tagNode);
-    Assert.equal(
-      tagNode.title,
-      "tag1",
-      "EditBookmark: tagNode title is correct"
-    );
-
-    Assert.ok(
-      tree.controller.isCommandEnabled("placesCmd_show:info"),
-      "EditBookmark: 'placesCmd_show:info' on current selected node is enabled"
-    );
+  const options = PlacesUtils.history.getNewQueryOptions();
+  options.resultType = Ci.nsINavHistoryQueryOptions.RESULTS_AS_TAGS_ROOT;
+  const result = PlacesUtils.history.executeQuery(
+    PlacesUtils.history.getNewQuery(),
+    options
+  );
+  result.root.containerOpen = true;
+  try {
+    const tagNode = result.root.getChild(0);
+    Assert.equal(tagNode.title, "tag1", "The query finds the tagged bookmark");
 
     await withBookmarksDialog(
       true,
       function openDialog() {
-        tree.controller.doCommand("placesCmd_show:info");
+        PlacesUIUtils.showBookmarkDialog(
+          { action: "edit", node: tagNode, hiddenRows: ["folderPicker"] },
+          window
+        );
       },
       async function test(dialogWin) {
         // Check that the dialog is not read-only.
@@ -93,7 +92,10 @@ add_task(async function editTagContainer() {
     await withBookmarksDialog(
       false,
       function openDialog() {
-        tree.controller.doCommand("placesCmd_show:info");
+        PlacesUIUtils.showBookmarkDialog(
+          { action: "edit", node: tagNode, hiddenRows: ["folderPicker"] },
+          window
+        );
       },
       async function test(dialogWin) {
         // Check that the dialog is not read-only.
@@ -140,5 +142,7 @@ add_task(async function editTagContainer() {
       ["tag2"],
       "EditBookmark: Found the expected Y changed tag"
     );
-  });
+  } finally {
+    result.root.containerOpen = false;
+  }
 });

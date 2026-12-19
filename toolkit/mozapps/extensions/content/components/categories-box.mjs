@@ -81,7 +81,6 @@ const CATEGORIES = [
     titleL10nId: "addon-category-sitepermission-title",
     defaultHidden: true,
   },
-  ...([]),
   {
     name: "available-updates",
     viewId: "addons://updates/available",

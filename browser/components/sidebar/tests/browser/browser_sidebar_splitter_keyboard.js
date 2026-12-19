@@ -3,6 +3,8 @@
 
 "use strict";
 
+add_setup(setupSidebarTestPanels);
+
 function elementStr(elem) {
   let str = elem.localName;
   if (elem.id) {
@@ -31,7 +33,7 @@ async function expectFocusAfterKey(expectedActiveElement, keyName, keyOptions) {
 }
 
 async function setupSplitterTest() {
-  await SidebarTestUtils.showPanel(window, "viewBookmarksSidebar");
+  await SidebarTestUtils.showPanel(window, SIDEBAR_TEST_PANELS.second);
 
   const splitter = document.getElementById("sidebar-splitter");
   const sidebarBrowser = SidebarController.browser;

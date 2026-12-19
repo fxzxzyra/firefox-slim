@@ -7,7 +7,6 @@ support-files = [
   "!/browser/components/extensions/test/browser/head.js",
   "!/browser/components/extensions/test/browser/head_browserAction.js"
 ]
-prefs = ["sidebar.revamp=false"]
 
 ["browser_bug2043349-fast-fling.js"]
 support-files = ["helper_bug2043349_browser.html"]

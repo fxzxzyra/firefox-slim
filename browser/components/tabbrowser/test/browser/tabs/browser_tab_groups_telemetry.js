@@ -706,10 +706,7 @@ async function doReopenTests(useVerticalTabs) {
   Assert.ok(!win.SessionStore.savedGroups.length, "no saved groups");
   let expectedLayout = useVerticalTabs ? "vertical" : "horizontal";
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["sidebar.revamp", true],
-      ["sidebar.verticalTabs", useVerticalTabs],
-    ],
+    set: [["sidebar.verticalTabs", useVerticalTabs]],
   });
   let group = await makeTabGroup("reopen-test");
   let groupId = await saveAndCloseGroup(group);

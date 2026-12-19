@@ -35,12 +35,7 @@ var { synthesizeDrop, synthesizeMouseAtCenter } = EventUtils;
 // Instead, use `ensureToolbarOverflow()` below.
 const kForceOverflowWidthPx = 500;
 
-// Widgets `ensureToolbarOverflow()` moves into the navbar to push it past its
-// available width. There have to be enough of them to overflow the narrowest
-// default navbar of any channel: `sidebar-button` is only placed there when
-// sidebar.revamp is enabled (Nightly-only) and `developer-button` only on
-// DevEdition, so beta and release start out with one widget fewer (bug
-// 2069350).
+// Widgets moved into the navbar to force overflow across default layouts.
 const kForceOverflowWidgets = [
   "history-panelmenu",
   "email-link-button",

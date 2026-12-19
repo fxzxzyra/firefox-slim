@@ -9,7 +9,6 @@ const CUSTOM_POSITION = 2;
 add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
     set: [
-      ["sidebar.revamp", true],
       ["sidebar.position_start", true],
       ["sidebar.verticalTabs", false],
     ],

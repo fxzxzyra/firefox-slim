@@ -6,8 +6,6 @@
 // Tests the Properties dialog on a folder.
 
 add_task(async function test_bookmark_properties_dialog_on_folder() {
-  info("Bug 479348 - Properties on a root should be read-only.");
-
   let bm = await PlacesUtils.bookmarks.insert({
     title: "folder",
     type: PlacesUtils.bookmarks.TYPE_FOLDER,
@@ -17,62 +15,44 @@ add_task(async function test_bookmark_properties_dialog_on_folder() {
     await PlacesUtils.bookmarks.remove(bm);
   });
 
-  await withSidebarTree("bookmarks", async function (tree) {
-    // Select the new bookmark in the sidebar.
-    tree.selectItems([bm.guid]);
-    let folder = tree.selectedNode;
-    Assert.equal(folder.title, "folder", "Folder title is correct");
+  await withBookmarkEditDialog(bm.guid, false, async function test(dialogWin) {
+    // Check that the dialog is not read-only.
     Assert.ok(
-      tree.controller.isCommandEnabled("placesCmd_show:info"),
-      "'placesCmd_show:info' on folder is enabled"
+      !dialogWin.gEditItemOverlay.readOnly,
+      "EditBookmark: Dialog should not be read-only"
     );
 
-    await withBookmarksDialog(
-      false,
-      function openDialog() {
-        tree.controller.doCommand("placesCmd_show:info");
-      },
-      async function test(dialogWin) {
-        // Check that the dialog is not read-only.
-        Assert.ok(
-          !dialogWin.gEditItemOverlay.readOnly,
-          "EditBookmark: Dialog should not be read-only"
-        );
-
-        // Check that name picker is not read only
-        let namepicker = dialogWin.document.getElementById(
-          "editBMPanel_namePicker"
-        );
-        Assert.ok(
-          !namepicker.readOnly,
-          "EditBookmark: Name field should not be read-only"
-        );
-        Assert.equal(
-          namepicker.value,
-          "folder",
-          "EditBookmark:Node title is correct"
-        );
-
-        fillBookmarkTextField("editBMPanel_namePicker", "newname", dialogWin);
-        namepicker.blur();
-
-        Assert.equal(
-          namepicker.value,
-          "newname",
-          "EditBookmark: The title field has been changed"
-        );
-
-        // Confirm and close the dialog.
-        namepicker.focus();
-        EventUtils.synthesizeKey("VK_RETURN", {}, dialogWin);
-        // Ensure that the edit is finished before we hit cancel.
-      }
+    // Check that name picker is not read only
+    let namepicker = dialogWin.document.getElementById(
+      "editBMPanel_namePicker"
     );
+    Assert.ok(
+      !namepicker.readOnly,
+      "EditBookmark: Name field should not be read-only"
+    );
+    Assert.equal(
+      namepicker.value,
+      "folder",
+      "EditBookmark:Node title is correct"
+    );
+
+    fillBookmarkTextField("editBMPanel_namePicker", "newname", dialogWin);
+    namepicker.blur();
 
     Assert.equal(
-      tree.selectedNode.title,
+      namepicker.value,
       "newname",
-      "EditBookmark: The node has the correct title"
+      "EditBookmark: The title field has been changed"
     );
+
+    // Confirm and close the dialog.
+    namepicker.focus();
+    EventUtils.synthesizeKey("VK_RETURN", {}, dialogWin);
+    // Ensure that the edit is finished before we hit cancel.
   });
+  Assert.equal(
+    (await PlacesUtils.bookmarks.fetch(bm.guid)).title,
+    "newname",
+    "Accepting the dialog updates the folder title"
+  );
 });

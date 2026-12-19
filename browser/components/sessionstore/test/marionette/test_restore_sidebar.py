@@ -43,7 +43,7 @@ class TestSessionRestore(SessionStoreTestCase):
             """
             const resolve = arguments[0];
             let window = BrowserWindowTracker.getTopWindow()
-            window.SidebarController.show("viewHistorySidebar").then(() => {
+            window.SidebarController.show("viewCustomizeSidebar").then(() => {
               let sidebarBox = window.document.getElementById("sidebar-box")
               sidebarBox.style.width = "100px";
             }).then(resolve);
@@ -99,11 +99,11 @@ class TestSessionRestore(SessionStoreTestCase):
                 ChromeUtils.defineESModuleGetters(lazy, {
                     SessionStore: "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
                 });
-                let state = SessionStore.getCurrentState();
+                let state = lazy.SessionStore.getCurrentState();
                 return state.windows[0].sidebar.command;
                 """
             ),
-            "viewHistorySidebar",
+            "viewCustomizeSidebar",
             "Correct sidebar category has been restored.",
         )
 
@@ -112,7 +112,7 @@ class TestSessionRestore(SessionStoreTestCase):
             """
             const resolve = arguments[0];
             let window = BrowserWindowTracker.getTopWindow()
-            window.SidebarController.show("viewHistorySidebar").then(() => {
+            window.SidebarController.show("viewCustomizeSidebar").then(() => {
              let sidebarBox = window.document.getElementById("sidebar-box")
              sidebarBox.style.width = "100px";
              return window.SidebarController.toggle();
@@ -165,7 +165,6 @@ class TestSessionRestore(SessionStoreTestCase):
     def test_restore_for_always_show(self):
         self.marionette.execute_script(
             """
-            Services.prefs.setBoolPref("sidebar.revamp", true);
             // Always show is only available with vertical tabs
             Services.prefs.setBoolPref("sidebar.verticalTabs", true);
             Services.prefs.setBoolPref("sidebar.animation.enabled", false);
@@ -213,7 +212,6 @@ class TestSessionRestore(SessionStoreTestCase):
     def test_restore_for_hide_sidebar(self):
         self.marionette.execute_script(
             """
-            Services.prefs.setBoolPref("sidebar.revamp", true);
             Services.prefs.setStringPref("sidebar.visibility", "hide-sidebar");
             """
         )
@@ -250,7 +248,6 @@ class TestSessionRestore(SessionStoreTestCase):
     def test_restore_sidebar_open_from_backup_pref(self):
         self.marionette.execute_script(
             """
-            Services.prefs.setBoolPref("sidebar.revamp", true);
             Services.prefs.setBoolPref("browser.privatebrowsing.autostart", true);
             """
         )
@@ -262,7 +259,7 @@ class TestSessionRestore(SessionStoreTestCase):
             """
             let resolve = arguments[0];
             let window = BrowserWindowTracker.getTopWindow();
-            window.SidebarController.show("viewHistorySidebar").then(resolve);
+            window.SidebarController.show("viewCustomizeSidebar").then(resolve);
             """
         )
 
@@ -284,7 +281,7 @@ class TestSessionRestore(SessionStoreTestCase):
                 return window.SidebarController.currentID;
                 """
             ),
-            "viewHistorySidebar",
+            "viewCustomizeSidebar",
             "Correct sidebar category has been restored.",
         )
 

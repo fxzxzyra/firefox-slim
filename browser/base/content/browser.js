@@ -1143,7 +1143,7 @@ function HandleAppCommandEvent(evt) {
       SearchUIUtils.webSearch(window);
       break;
     case "Bookmarks":
-      SidebarController.toggle("viewBookmarksSidebar");
+      FirefoxViewHandler.openTab("bookmarks");
       break;
     case "Home":
       BrowserCommands.home();
@@ -2951,7 +2951,7 @@ var gUIDensity = {
   // tabstrip height (see tabs.css).
   AUTO_COMPACT_REFERENCE_TABSTRIP_HEIGHT: 36,
 
-  // Natural (non-compact) collapsed sidebar.revamp launcher width in CSS
+  // Natural (non-compact) collapsed sidebar launcher width in CSS
   // pixels: icon button width (--button-size-icon, 32px) plus outer inline
   // padding on each side (--space-medium, 12px). Used as the numerator of
   // the auto-compact width ratio so the trigger doesn't flap when compact
@@ -2973,7 +2973,7 @@ var gUIDensity = {
     this._sidebarShownHandler = () => this.update();
     window.addEventListener("SidebarShown", this._sidebarShownHandler);
 
-    // Re-evaluate auto-compact when the sidebar.revamp launcher opens,
+    // Re-evaluate auto-compact when the sidebar launcher opens,
     // closes, or toggles between collapsed and expanded, since the
     // collapsed launcher width feeds into the auto-compact ratio. Both
     // attributes are set on #sidebar-container (the parent of the
@@ -3103,12 +3103,9 @@ var gUIDensity = {
     return { width: window.innerWidth, height: window.innerHeight };
   },
 
-  // Whether the sidebar.revamp launcher is currently visible (sidebar is
+  // Whether the sidebar launcher is currently visible (sidebar is
   // "open") and only reserves its collapsed width in the layout.
   _isSidebarLauncherCollapsed() {
-    if (!Services.prefs.getBoolPref("sidebar.revamp", false)) {
-      return false;
-    }
     if (!SidebarController.initialized) {
       return false;
     }
@@ -3121,7 +3118,7 @@ var gUIDensity = {
     // reserves in the layout stays collapsed. Treating the hover expansion as
     // expanded here would flip the density back and forth as the pointer
     // enters and leaves the launcher.
-    if (SidebarController.sidebarRevampVisibility === "expand-on-hover") {
+    if (SidebarController.sidebarVisibility === "expand-on-hover") {
       return true;
     }
     return !state.launcherExpanded;
@@ -4810,7 +4807,8 @@ var FirefoxViewHandler = {
       this.tab &&
       !this.tab.linkedBrowser.browsingContext.currentWindowGlobal
         .isInitialDocument &&
-      this.tab.linkedBrowser.currentURI.spec.split("#")[0] != viewURL
+      this.tab.linkedBrowser.currentURI.spec.split("#")[0] !=
+        "about:firefoxview"
     ) {
       gBrowser.removeTab(this.tab);
       this.tab = null;
@@ -4822,9 +4820,64 @@ var FirefoxViewHandler = {
 
       gBrowser.hideTab(this.tab);
       this.button?.setAttribute("aria-controls", this.tab.linkedPanel);
+    } else if (section && this.tab.linkedBrowser.currentURI.spec != viewURL) {
+      this.tab.linkedBrowser.loadURI(Services.io.newURI(viewURL), {
+        triggeringPrincipal:
+          Services.scriptSecurityManager.getSystemPrincipal(),
+      });
     }
-
     gBrowser.selectedTab = this.tab;
+  },
+  async getView(section) {
+    this.openTab(section);
+    const browser = this.tab.linkedBrowser;
+    if (
+      browser.contentDocument?.readyState !== "complete" ||
+      !browser.currentURI.spec.startsWith("about:firefoxview")
+    ) {
+      await new Promise(resolve => {
+        const onLoad = event => {
+          if (event.target === browser.contentDocument) {
+            browser.removeEventListener("load", onLoad, true);
+            resolve();
+          }
+        };
+        browser.addEventListener("load", onLoad, true);
+      });
+    }
+    const deck = browser.contentDocument.querySelector("named-deck");
+    const view = [...deck.children].find(
+      child => child.getAttribute("name") === section
+    );
+    if (!view) {
+      throw new RangeError(`Unknown Firefox View section: ${section}`);
+    }
+    if (deck.selectedViewName !== section) {
+      await new Promise(resolve => {
+        const onChange = () => {
+          if (deck.selectedViewName === section) {
+            deck.removeEventListener("view-changed", onChange);
+            resolve();
+          }
+        };
+        deck.addEventListener("view-changed", onChange);
+      });
+    }
+    const contentDocument = browser.contentDocument;
+    if (contentDocument.visibilityState !== "visible") {
+      await new Promise(resolve => {
+        const onVisible = () => {
+          if (contentDocument.visibilityState === "visible") {
+            contentDocument.removeEventListener("visibilitychange", onVisible);
+            resolve();
+          }
+        };
+        contentDocument.addEventListener("visibilitychange", onVisible);
+      });
+    }
+    view.enter?.();
+    await view.updateComplete;
+    return view;
   },
   openToolbarMouseEvent(event, section) {
     if (event?.type == "mousedown" && event?.button != 0) {

@@ -67,7 +67,6 @@ async function withExpandOnHoverWindow(
   }
   await SpecialPowers.pushPrefEnv({
     set: [
-      ["sidebar.revamp", true],
       [VERTICAL_TABS_PREF, true],
       [SIDEBAR_VISIBILITY_PREF, "expand-on-hover"],
       [POSITION_SETTING_PREF, !positionEnd],

@@ -26,10 +26,9 @@ function test() {
   CustomizableUIInternal.loadSavedState();
 
   CustomizableUIInternal.updateForNewVersion();
-  // New version will include sidebar button if sidebar.revamp is true
-  let includesSidebarButton =
-    Services.prefs.getBoolPref("sidebar.revamp", false) &&
-    gFuturePlacements.get("nav-bar")?.has("sidebar-button");
+  let includesSidebarButton = gFuturePlacements
+    .get("nav-bar")
+    ?.has("sidebar-button");
   is(
     gFuturePlacements.size,
     includesSidebarButton ? 1 : 0,

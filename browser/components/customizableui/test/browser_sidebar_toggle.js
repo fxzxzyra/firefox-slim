@@ -37,74 +37,70 @@ var hideSidebar = async function (win = window) {
   ok(!button.hasAttribute("checked"), "Toolbar button isn't checked");
 };
 
-// Check the sidebar widget shows the default items
-add_task(async function () {
-  let sidebarRevampEnabled = Services.prefs.getBoolPref(
-    "sidebar.revamp",
-    false
-  );
-  info(`sidebarRevampEnabled: ${sidebarRevampEnabled}`);
-  if (!sidebarRevampEnabled) {
-    CustomizableUI.addWidgetToArea("sidebar-button", "nav-bar");
-
-    await showSidebar();
-    is(
-      SidebarController.currentID,
-      "viewBookmarksSidebar",
-      "Default sidebar selected"
-    );
-    await SidebarController.show("viewHistorySidebar");
-
-    await hideSidebar();
-    await showSidebar();
-    is(
-      SidebarController.currentID,
-      "viewHistorySidebar",
-      "Selected sidebar remembered"
-    );
-
-    await hideSidebar();
-  } else {
-    const sidebar = document.querySelector("sidebar-main");
-    await SidebarTestUtils.ensureLauncherVisible(window);
-    for (const [index, toolButton] of sidebar.toolButtons.entries()) {
-      await SidebarController.toggle(toolButton.getAttribute("view"));
-      is(
-        SidebarController.currentID,
-        toolButton.getAttribute("view"),
-        `${toolButton.getAttribute("view")} sidebar selected`
+add_task(
+  async function test_toolbar_widget_remembers_extension_panel_across_windows() {
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        ["sidebar.visibility", "hide-launcher"],
+        ["sidebar.verticalTabs", false],
+        ["sidebar.animation.enabled", false],
+      ],
+    });
+    const extension = ExtensionTestUtils.loadExtension({
+      useAddonManager: "temporary",
+      manifest: {
+        sidebar_action: { default_panel: "panel.html", open_at_install: false },
+      },
+      files: {
+        "panel.html": "<!doctype html><title>Widget sidebar fixture</title>",
+      },
+    });
+    let otherWindow;
+    try {
+      await extension.startup();
+      await SidebarTestUtils.waitForInitialized(window);
+      await SidebarTestUtils.waitForTabstripOrientation(window, "horizontal");
+      CustomizableUI.addWidgetToArea(
+        "sidebar-button",
+        CustomizableUI.AREA_NAVBAR
       );
-      if (index < sidebar.toolButtons.length - 1) {
-        SidebarController.toggle(toolButton.getAttribute("view"));
+      const panel = SidebarController.getExtensions().find(
+        item => item.extensionId === extension.id
+      ).view;
+      await SidebarController.show(panel);
+      await SidebarController.waitUntilStable();
+      await hideSidebar();
+      await showSidebar();
+      Assert.equal(
+        SidebarController.currentID,
+        panel,
+        "The toolbar widget reopens the selected extension panel"
+      );
+      otherWindow = await BrowserTestUtils.openNewBrowserWindow();
+      await SidebarTestUtils.waitForInitialized(otherWindow);
+      await TestUtils.waitForCondition(() =>
+        otherWindow.SidebarController.sidebars.has(panel)
+      );
+      await otherWindow.SidebarController.waitUntilStable();
+      Assert.equal(
+        otherWindow.SidebarController.currentID,
+        panel,
+        "The extension panel is adopted by another normal window"
+      );
+      await hideSidebar(otherWindow);
+      await showSidebar(otherWindow);
+      Assert.equal(
+        otherWindow.SidebarController.currentID,
+        panel,
+        "The other window's toolbar widget retains its extension panel"
+      );
+    } finally {
+      if (otherWindow) {
+        await BrowserTestUtils.closeWindow(otherWindow);
       }
+      await SidebarController.hide({ dismissPanel: true });
+      await extension.unload();
+      await SpecialPowers.popPrefEnv();
     }
   }
-  let otherWin = await BrowserTestUtils.openNewBrowserWindow();
-  info("Waiting for the sidebar to initialize in the new browser window");
-  await SidebarTestUtils.waitForInitialized(otherWin);
-  if (!sidebarRevampEnabled) {
-    ok(
-      !otherWin.SidebarController.isOpen,
-      "The sidebar panel isn't open in the new window"
-    );
-    await showSidebar(otherWin);
-    is(
-      otherWin.SidebarController.currentID,
-      "viewHistorySidebar",
-      "Selected sidebar remembered across windows"
-    );
-    await hideSidebar(otherWin);
-  } else {
-    let otherSidebar = otherWin.document.querySelector("sidebar-main");
-    let lastTool =
-      otherSidebar.toolButtons[otherSidebar.toolButtons.length - 1];
-    is(
-      otherWin.SidebarController.currentID,
-      lastTool.getAttribute("view"),
-      "Selected sidebar remembered across windows"
-    );
-    otherWin.SidebarController.toggle(lastTool.getAttribute("view"));
-  }
-
-  await BrowserTestUtils.closeWindow(otherWin);
-});
+);

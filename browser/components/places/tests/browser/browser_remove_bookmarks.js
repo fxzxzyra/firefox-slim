@@ -5,7 +5,7 @@
 "use strict";
 
 /**
- *  Test removing bookmarks from the Bookmarks Toolbar and sidebar.
+ *  Test removing bookmarks from the Bookmarks Toolbar and management page.
  */
 
 const TEST_URL = "about:mozilla";
@@ -71,66 +71,138 @@ add_task(async function test_remove_bookmark_from_toolbar() {
   );
 });
 
-add_task(async function test_remove_bookmark_from_sidebar() {
-  const uris = [
-    "https://example.com/1",
-    "https://example.com/2",
-    "https://example.com/3",
-  ];
-
-  let children = uris.map((uri, index) => {
-    return {
-      title: `bm${index}`,
-      url: uri,
-    };
+add_task(async function test_remove_bookmark_from_management() {
+  const folder = await PlacesUtils.bookmarks.insert({
+    parentGuid: PlacesUtils.bookmarks.unfiledGuid,
+    title: "Removal fixtures",
+    type: PlacesUtils.bookmarks.TYPE_FOLDER,
   });
-
-  // Insert bookmarks.
-  await PlacesUtils.bookmarks.insertTree({
-    guid: PlacesUtils.bookmarks.unfiledGuid,
-    children,
+  const bookmarks = await PlacesUtils.bookmarks.insertTree({
+    guid: folder.guid,
+    children: [1, 2, 3].map(index => ({
+      title: `Fixture ${index}`,
+      url: `https://example.com/remove-${index}`,
+    })),
   });
-
-  await withSidebarTree("bookmarks", async right => {
-    right.place = `place:parent=${PlacesUtils.bookmarks.unfiledGuid}`;
-
-    let doc = right.ownerDocument;
-    let contextMenu = doc.getElementById("placesContext");
-    let contextMenuDeleteBookmark = doc.getElementById(
-      "placesContext_deleteBookmark"
+  try {
+    const { component } = await BookmarksTestUtils.showBookmarks(window);
+    const row = await BookmarksTestUtils.revealItem(
+      component,
+      bookmarks[0].guid
     );
-
-    let popupShownPromise = BrowserTestUtils.waitForEvent(
-      contextMenu,
-      "popupshown"
+    const previousUndoEntry = PlacesTransactions.topUndoEntry;
+    await activateManagementBookmarkMenuItem(
+      component,
+      row,
+      "sidebar-bookmarks-context-delete-bookmark"
     );
-
-    right.view.selection.select(0);
-    await synthesizeClickOnSelectedTreeCell(right, {
-      type: "contextmenu",
-      button: 2,
-    });
-
-    await popupShownPromise;
-
+    await TestUtils.waitForCondition(
+      () => PlacesTransactions.topUndoEntry !== previousUndoEntry,
+      "The removal finishes"
+    );
     Assert.equal(
-      right.result.root.childCount,
-      3,
-      "Number of bookmarks before removal is right"
+      await PlacesUtils.bookmarks.fetch(bookmarks[0].guid),
+      null,
+      "The selected bookmark is removed from Places"
     );
-
-    let removePromise = PlacesTestUtils.waitForNotification(
-      "bookmark-removed",
-      events => events.some(event => event.url == uris[0])
+    await TestUtils.waitForCondition(
+      () =>
+        !component
+          .getNodesInOrder()
+          .some(node => node.item.guid === bookmarks[0].guid),
+      "The removed bookmark disappears from the management tree"
     );
-    contextMenu.activateItem(contextMenuDeleteBookmark, {});
-
-    await removePromise;
-
-    Assert.equal(
-      right.result.root.childCount,
-      2,
-      "Should have removed the bookmark from the display"
+    const contents = await PlacesUtils.promiseBookmarksTree(folder.guid);
+    Assert.deepEqual(
+      contents.children.map(item => item.guid),
+      bookmarks.slice(1).map(item => item.guid),
+      "The other bookmarks remain in their original order"
     );
-  });
+  } finally {
+    BookmarksTestUtils.close(window);
+    await PlacesUtils.bookmarks.remove(folder.guid);
+  }
 });
+
+add_task(
+  async function test_remove_selected_ancestor_and_descendant_is_undoable() {
+    const folder = await PlacesUtils.bookmarks.insert({
+      parentGuid: PlacesUtils.bookmarks.toolbarGuid,
+      type: PlacesUtils.bookmarks.TYPE_FOLDER,
+      title: "Selected removal ancestor",
+    });
+    const nested = await PlacesUtils.bookmarks.insert({
+      parentGuid: folder.guid,
+      type: PlacesUtils.bookmarks.TYPE_FOLDER,
+      title: "Intermediate removal fixture",
+    });
+    const bookmark = await PlacesUtils.bookmarks.insert({
+      parentGuid: nested.guid,
+      url: "https://example.com/remove-selected-descendant",
+    });
+    try {
+      const { component, contentWindow } =
+        await BookmarksTestUtils.showBookmarks(window);
+      const row = await BookmarksTestUtils.revealItem(component, bookmark.guid);
+      const summary = component
+        .getNodesInOrder()
+        .find(node => node.item.guid === folder.guid).domNode;
+      EventUtils.synthesizeMouseAtCenter(
+        summary,
+        { accelKey: true },
+        contentWindow
+      );
+      await TestUtils.waitForCondition(
+        () => summary.getAttribute("aria-selected") === "true",
+        "The ancestor joins the descendant selection"
+      );
+      const previousUndoEntry = PlacesTransactions.topUndoEntry;
+      await activateManagementBookmarkMenuItem(
+        component,
+        row,
+        "sidebar-bookmarks-context-delete-bookmark"
+      );
+      await TestUtils.waitForCondition(
+        () => PlacesTransactions.topUndoEntry !== previousUndoEntry,
+        "The selected subtree removal finishes"
+      );
+      Assert.equal(
+        await PlacesUtils.bookmarks.fetch(folder.guid),
+        null,
+        "The selected ancestor is removed"
+      );
+      Assert.equal(
+        await PlacesUtils.bookmarks.fetch(bookmark.guid),
+        null,
+        "Its descendant is removed with the subtree"
+      );
+      await PlacesTransactions.undo();
+      const restored = await PlacesUtils.promiseBookmarksTree(folder.guid);
+      Assert.equal(
+        restored.children.length,
+        1,
+        "Undo restores one intermediate folder"
+      );
+      Assert.equal(
+        restored.children[0].guid,
+        nested.guid,
+        "Undo restores the intermediate identity"
+      );
+      Assert.equal(
+        restored.children[0].children.length,
+        1,
+        "Undo restores the descendant once"
+      );
+      Assert.equal(
+        restored.children[0].children[0].guid,
+        bookmark.guid,
+        "Undo preserves descendant identity and hierarchy"
+      );
+    } finally {
+      BookmarksTestUtils.close(window);
+      if (await PlacesUtils.bookmarks.fetch(folder.guid)) {
+        await PlacesUtils.bookmarks.remove(folder.guid);
+      }
+    }
+  }
+);

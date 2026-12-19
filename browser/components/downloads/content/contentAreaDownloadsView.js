@@ -9,6 +9,22 @@ const { PrivateBrowsingUtils } = ChromeUtils.importESModule(
 );
 
 var ContentAreaDownloadsView = {
+  ownerVisible: !window.frameElement,
+
+  setOwnerVisible(visible) {
+    this.ownerVisible = visible;
+    this.updateAttentionSuppression();
+  },
+
+  updateAttentionSuppression() {
+    const indicator = DownloadsCommon.getIndicatorData(window);
+    const flag = DownloadsCommon.SUPPRESS_CONTENT_AREA_DOWNLOADS_OPEN;
+    if (this.ownerVisible && document.visibilityState === "visible") {
+      indicator.attentionSuppressed |= flag;
+    } else {
+      indicator.attentionSuppressed &= ~flag;
+    }
+  },
   init() {
     let box = document.getElementById("downloadsListBox");
     let suppressionFlag = DownloadsCommon.SUPPRESS_CONTENT_AREA_DOWNLOADS_OPEN;
@@ -17,14 +33,10 @@ var ContentAreaDownloadsView = {
       () => {
         // Set focus to Downloads list once it is created
         // And prevent it from showing the focus ring around the richlistbox (Bug 1702694)
-        document
-          .getElementById("downloadsListBox")
-          .focus({ focusVisible: false });
-        // Pause the indicator if the browser is active.
-        if (document.visibilityState === "visible") {
-          DownloadsCommon.getIndicatorData(window).attentionSuppressed |=
-            suppressionFlag;
+        if (this.ownerVisible && document.visibilityState === "visible") {
+          box.focus({ focusVisible: false });
         }
+        this.updateAttentionSuppression();
       },
       { once: true }
     );
@@ -34,12 +46,7 @@ var ContentAreaDownloadsView = {
       suppressionFlag
     );
     document.addEventListener("visibilitychange", () => {
-      let indicator = DownloadsCommon.getIndicatorData(window);
-      if (document.visibilityState === "visible") {
-        indicator.attentionSuppressed |= suppressionFlag;
-      } else {
-        indicator.attentionSuppressed &= ~suppressionFlag;
-      }
+      this.updateAttentionSuppression();
     });
   },
 };

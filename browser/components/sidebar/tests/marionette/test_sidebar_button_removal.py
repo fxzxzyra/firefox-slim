@@ -4,9 +4,6 @@
 
 from marionette_harness import MarionetteTestCase
 
-customization_pref = "browser.uiCustomization.state"
-
-
 class TestSidebarButtonRemoval(MarionetteTestCase):
     def setUp(self):
         super().setUp()
@@ -28,60 +25,21 @@ class TestSidebarButtonRemoval(MarionetteTestCase):
         )
         return area
 
-    def test_sidebar_enable_at_restart(self):
-        self.marionette.enforce_gecko_prefs({"sidebar.revamp": False})
-        self.assertEqual(
-            self.get_sidebar_cui_area(),
-            None,
-            "The sidebar-button is not placed in a toolbar",
-        )
-        # enable revamp at the next startup
-        self.marionette.enforce_gecko_prefs({"sidebar.revamp": True})
-        self.assertEqual(
-            self.get_sidebar_cui_area(),
-            "nav-bar",
-            "The sidebar-button gets placed in the nav-bar by default when starting up with revamp=true",
-        )
+    def test_sidebar_button_is_placed_by_default(self):
+        self.assertEqual(self.get_sidebar_cui_area(), "nav-bar")
+        self.marionette.restart(in_app=True, clean=False)
+        self.marionette.set_context("chrome")
+        self.assertEqual(self.get_sidebar_cui_area(), "nav-bar")
 
-    def test_sidebar_enable_at_runtime_remove_button(self):
-        self.marionette.enforce_gecko_prefs({"sidebar.revamp": False})
-        self.assertEqual(
-            self.get_sidebar_cui_area(),
-            None,
-            "The sidebar-button is not placed in a toolbar",
-        )
-        self.marionette.set_pref("sidebar.revamp", True)
-        self.assertEqual(
-            self.get_sidebar_cui_area(),
-            "nav-bar",
-            "The sidebar-button is in the nav-bar",
-        )
-
-        # Remove the button
+    def test_removed_sidebar_button_stays_removed_after_restart(self):
+        self.assertEqual(self.get_sidebar_cui_area(), "nav-bar")
         self.marionette.execute_script(
             """
             const window = BrowserWindowTracker.getTopWindow();
-            return window.CustomizableUI.removeWidgetFromArea("sidebar-button");
+            window.CustomizableUI.removeWidgetFromArea("sidebar-button");
             """
         )
-        self.assertEqual(
-            self.get_sidebar_cui_area(),
-            None,
-            "The sidebar-button is not placed in a toolbar",
-        )
-        self.assertEqual(
-            self.marionette.get_pref(
-                "browser.toolbarbuttons.introduced.sidebar-button"
-            ),
-            True,
-            "The 'introduced' pref is set",
-        )
-
+        self.assertIsNone(self.get_sidebar_cui_area())
         self.marionette.restart(in_app=True, clean=False)
         self.marionette.set_context("chrome")
-
-        self.assertEqual(
-            self.get_sidebar_cui_area(),
-            None,
-            "The sidebar-button is not restored to the nav-bar",
-        )
+        self.assertIsNone(self.get_sidebar_cui_area())

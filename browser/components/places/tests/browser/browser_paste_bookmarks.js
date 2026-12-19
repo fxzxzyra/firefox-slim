@@ -1,529 +1,380 @@
 /* Any copyright is dedicated to the Public Domain.
- * http://creativecommons.org/publicdomain/zero/1.0/ */
-
+ * https://creativecommons.org/publicdomain/zero/1.0/ */
 "use strict";
 
-const TEST_URL = "https://example.com/";
-const TEST_URL1 = "https://example.com/otherbrowser/";
-
-add_setup(async function () {
+add_setup(async () => {
   await PlacesUtils.bookmarks.eraseEverything();
-  registerCleanupFunction(() => PlacesUtils.bookmarks.eraseEverything());
+  registerCleanupFunction(async () => {
+    BookmarksTestUtils.close(window);
+    PlacesUIUtils.clearBookmarkClipboard();
+    await PlacesUtils.bookmarks.eraseEverything();
+  });
 });
 
-add_task(async function paste() {
-  await withSidebarTree("bookmarks", async function (view) {
-    info("Showing BookmarksToolbar");
-    view.place = `place:parent=${PlacesUtils.bookmarks.toolbarGuid}`;
+async function createPasteFolder(title) {
+  return PlacesUtils.bookmarks.insert({
+    parentGuid: PlacesUtils.bookmarks.toolbarGuid,
+    type: PlacesUtils.bookmarks.TYPE_FOLDER,
+    title,
+  });
+}
 
-    let dateAdded = new Date();
-    dateAdded.setHours(10);
-    dateAdded.setMinutes(10);
-    dateAdded.setSeconds(0);
+async function pasteAt(component, guid) {
+  const target = await BookmarksTestUtils.revealItem(component, guid);
+  const previousUndoEntry = PlacesTransactions.topUndoEntry;
+  await activateManagementBookmarkMenuItem(
+    component,
+    target,
+    "sidebar-bookmarks-context-paste"
+  );
+  await TestUtils.waitForCondition(
+    () => PlacesTransactions.topUndoEntry !== previousUndoEntry,
+    "The paste finishes as an undoable operation"
+  );
+}
 
-    let bookmark = await PlacesUtils.bookmarks.insert({
-      parentGuid: PlacesUtils.bookmarks.toolbarGuid,
-      url: TEST_URL,
-      title: "0",
-      dateAdded,
-    });
-
-    view.selectItems([bookmark.guid]);
-
-    await promiseClipboard(() => {
-      info("Cutting selection");
-      view.controller.cut();
-    }, PlacesUtils.TYPE_X_MOZ_PLACE);
-
-    info("Showing UnfiledBookmarks");
-    view.place = `place:parent=${PlacesUtils.bookmarks.unfiledGuid}`;
-
-    info("Pasting clipboard");
-    await view.controller.paste();
-
-    let tree = await PlacesUtils.promiseBookmarksTree(
-      PlacesUtils.bookmarks.unfiledGuid
+add_task(async function test_cut_paste_preserves_bookmark_identity_and_date() {
+  const source = await createPasteFolder("Cut source");
+  const destination = await createPasteFolder("Cut destination");
+  const dateAdded = new Date("2025-01-02T10:10:00Z");
+  const bookmark = await PlacesUtils.bookmarks.insert({
+    parentGuid: source.guid,
+    url: "https://example.com/paste-date-fixture",
+    title: "Date fixture",
+    dateAdded,
+  });
+  try {
+    const { component } = await BookmarksTestUtils.showBookmarks(window);
+    const element = await BookmarksTestUtils.revealItem(
+      component,
+      bookmark.guid
     );
-
-    Assert.equal(
-      tree.children.length,
-      1,
-      "Should be one bookmark in the unfiled folder."
+    await activateManagementBookmarkMenuItem(
+      component,
+      element,
+      "sidebar-bookmarks-context-cut"
     );
-    Assert.equal(tree.children[0].title, "0", "Should have the correct title");
-    Assert.equal(tree.children[0].uri, TEST_URL, "Should have the correct URL");
+    await pasteAt(component, destination.guid);
+    const contents = await PlacesUtils.promiseBookmarksTree(destination.guid);
+    Assert.equal(contents.children.length, 1, "Cut paste moves one bookmark");
     Assert.equal(
-      tree.children[0].dateAdded,
+      contents.children[0].guid,
+      bookmark.guid,
+      "Moving preserves bookmark identity"
+    );
+    Assert.equal(
+      contents.children[0].dateAdded,
       PlacesUtils.toPRTime(dateAdded),
-      "Should have the correct date"
+      "Moving preserves the original creation date"
     );
-
-    await PlacesUtils.bookmarks.remove(tree.children[0].guid);
-  });
+    Assert.equal(
+      contents.children[0].uri,
+      bookmark.url.href,
+      "Moving preserves the URL"
+    );
+    Assert.equal(
+      contents.children[0].title,
+      bookmark.title,
+      "Moving preserves the title"
+    );
+    const previous = await PlacesUtils.promiseBookmarksTree(source.guid);
+    Assert.ok(
+      !previous.children?.length,
+      "The source folder no longer contains the moved bookmark"
+    );
+  } finally {
+    BookmarksTestUtils.close(window);
+    PlacesUIUtils.clearBookmarkClipboard();
+    await PlacesUtils.bookmarks.remove([source.guid, destination.guid]);
+  }
 });
 
-add_task(async function paste_check_indexes() {
-  await withSidebarTree("bookmarks", async function (view) {
-    info("Showing BookmarksToolbar");
-    view.place = `place:parent=${PlacesUtils.bookmarks.toolbarGuid}`;
-
-    let copyChildren = [];
-    let targetChildren = [];
-    for (let i = 0; i < 10; i++) {
-      copyChildren.push({
-        url: `${TEST_URL}${i}`,
-        title: `Copy ${i}`,
-      });
-      targetChildren.push({
-        url: `${TEST_URL1}${i}`,
-        title: `Target ${i}`,
-      });
-    }
-
-    let copyBookmarks = await PlacesUtils.bookmarks.insertTree({
-      guid: PlacesUtils.bookmarks.toolbarGuid,
-      children: copyChildren,
-    });
-
-    let targetBookmarks = await PlacesUtils.bookmarks.insertTree({
-      guid: PlacesUtils.bookmarks.unfiledGuid,
-      children: targetChildren,
-    });
-
-    view.selectItems([
-      copyBookmarks[0].guid,
-      copyBookmarks[3].guid,
-      copyBookmarks[6].guid,
-      copyBookmarks[9].guid,
-    ]);
-
-    await promiseClipboard(() => {
-      info("Cutting multiple selection");
-      view.controller.cut();
-    }, PlacesUtils.TYPE_X_MOZ_PLACE);
-
-    info("Showing UnfiledBookmarks");
-    view.place = `place:parent=${PlacesUtils.bookmarks.unfiledGuid}`;
-
-    view.selectItems([targetBookmarks[4].guid]);
-
-    info("Pasting clipboard");
-    await view.controller.paste();
-
-    let tree = await PlacesUtils.promiseBookmarksTree(
-      PlacesUtils.bookmarks.unfiledGuid
+async function checkMultiplePaste({ copy = false, sameFolder = false } = {}) {
+  const source = await createPasteFolder("Multiple paste source");
+  const destination = sameFolder
+    ? source
+    : await createPasteFolder("Multiple paste destination");
+  const bookmarks = [];
+  const targets = [];
+  for (let index = 0; index < 10; index++) {
+    bookmarks.push(
+      await PlacesUtils.bookmarks.insert({
+        parentGuid: source.guid,
+        title: `Source ${index}`,
+        url: `https://example.com/source/${index}`,
+      })
     );
-
-    const expectedBookmarkOrder = [
-      targetBookmarks[0].guid,
-      targetBookmarks[1].guid,
-      targetBookmarks[2].guid,
-      targetBookmarks[3].guid,
-      copyBookmarks[0].guid,
-      copyBookmarks[3].guid,
-      copyBookmarks[6].guid,
-      copyBookmarks[9].guid,
-      targetBookmarks[4].guid,
-      targetBookmarks[5].guid,
-      targetBookmarks[6].guid,
-      targetBookmarks[7].guid,
-      targetBookmarks[8].guid,
-      targetBookmarks[9].guid,
-    ];
-
-    Assert.equal(
-      tree.children.length,
-      expectedBookmarkOrder.length,
-      "Should be the expected amount of bookmarks in the unfiled folder."
-    );
-
-    for (let i = 0; i < expectedBookmarkOrder.length; ++i) {
-      Assert.equal(
-        tree.children[i].guid,
-        expectedBookmarkOrder[i],
-        `Should be the expected item at index ${i}`
+    if (!sameFolder) {
+      targets.push(
+        await PlacesUtils.bookmarks.insert({
+          parentGuid: destination.guid,
+          title: `Target ${index}`,
+          url: `https://example.com/target/${index}`,
+        })
       );
     }
-
-    await PlacesUtils.bookmarks.eraseEverything();
-  });
-});
-
-add_task(async function paste_check_indexes_same_folder() {
-  await withSidebarTree("bookmarks", async function (view) {
-    info("Showing BookmarksToolbar");
-    view.place = `place:parent=${PlacesUtils.bookmarks.toolbarGuid}`;
-
-    let copyChildren = [];
-    for (let i = 0; i < 10; i++) {
-      copyChildren.push({
-        url: `${TEST_URL}${i}`,
-        title: `Copy ${i}`,
-      });
-    }
-
-    let copyBookmarks = await PlacesUtils.bookmarks.insertTree({
-      guid: PlacesUtils.bookmarks.toolbarGuid,
-      children: copyChildren,
-    });
-
-    view.selectItems([
-      copyBookmarks[0].guid,
-      copyBookmarks[3].guid,
-      copyBookmarks[6].guid,
-      copyBookmarks[9].guid,
-    ]);
-
-    await promiseClipboard(() => {
-      info("Cutting multiple selection");
-      view.controller.cut();
-    }, PlacesUtils.TYPE_X_MOZ_PLACE);
-
-    view.selectItems([copyBookmarks[4].guid]);
-
-    info("Pasting clipboard");
-    await view.controller.paste();
-
-    let tree = await PlacesUtils.promiseBookmarksTree(
-      PlacesUtils.bookmarks.toolbarGuid
+  }
+  const indexes = [0, 3, 6, 9];
+  try {
+    const { component, contentWindow } =
+      await BookmarksTestUtils.showBookmarks(window);
+    const first = await BookmarksTestUtils.revealItem(
+      component,
+      bookmarks[0].guid
     );
-
-    // Although we've inserted at index 4, we've taken out two items below it, so
-    // we effectively insert after the third item.
-    const expectedBookmarkOrder = [
-      copyBookmarks[1].guid,
-      copyBookmarks[2].guid,
-      copyBookmarks[0].guid,
-      copyBookmarks[3].guid,
-      copyBookmarks[6].guid,
-      copyBookmarks[9].guid,
-      copyBookmarks[4].guid,
-      copyBookmarks[5].guid,
-      copyBookmarks[7].guid,
-      copyBookmarks[8].guid,
-    ];
-
-    Assert.equal(
-      tree.children.length,
-      expectedBookmarkOrder.length,
-      "Should be the expected amount of bookmarks in the unfiled folder."
-    );
-
-    for (let i = 0; i < expectedBookmarkOrder.length; ++i) {
-      Assert.equal(
-        tree.children[i].guid,
-        expectedBookmarkOrder[i],
-        `Should be the expected item at index ${i}`
+    const list = first.getRootNode().host;
+    let focused = first;
+    for (const index of indexes.slice(1)) {
+      await list.renderItemForGuid(bookmarks[index].guid);
+      focused = await BookmarksTestUtils.findBookmarkItemByGuid(
+        list,
+        "rowEls",
+        bookmarks[index].guid
+      );
+      focused.scrollIntoView({ block: "nearest" });
+      EventUtils.synthesizeMouseAtCenter(
+        focused.mainEl,
+        { accelKey: true },
+        contentWindow
+      );
+      await TestUtils.waitForCondition(
+        () => focused.selected,
+        "The source bookmark joins the selection"
       );
     }
-
-    await PlacesUtils.bookmarks.eraseEverything();
-  });
-});
-
-add_task(async function paste_from_different_instance() {
-  await withSidebarTree("bookmarks", async function (view) {
-    let xferable = Cc["@mozilla.org/widget/transferable;1"].createInstance(
-      Ci.nsITransferable
+    focused.focus();
+    EventUtils.synthesizeKey(
+      copy ? "c" : "x",
+      { accelKey: true },
+      contentWindow
     );
-    xferable.init(null);
-
-    // Fake data on the clipboard to pretend this is from a different instance
-    // of Firefox.
-    let data = {
-      title: "test",
-      id: 32,
-      instanceId: "FAKEFAKEFAKE",
-      itemGuid: "ZBf_TYkrYGvW",
-      parent: 452,
-      dateAdded: 1464866275853000,
-      lastModified: 1507638113352000,
-      type: "text/x-moz-place",
-      uri: TEST_URL1,
-    };
-    data = JSON.stringify(data);
-
-    xferable.addDataFlavor(PlacesUtils.TYPE_X_MOZ_PLACE);
-    xferable.setTransferData(
-      PlacesUtils.TYPE_X_MOZ_PLACE,
-      PlacesUtils.toISupportsString(data)
+    Assert.ok(
+      Services.clipboard.hasDataMatchingFlavors(
+        [PlacesUtils.TYPE_X_MOZ_PLACE],
+        Ci.nsIClipboard.kGlobalClipboard
+      ),
+      "The selected bookmarks reach the clipboard"
     );
-
-    Services.clipboard.setData(
-      xferable,
-      null,
-      Ci.nsIClipboard.kGlobalClipboard
-    );
-
-    info("Showing UnfiledBookmarks");
-    view.place = `place:parent=${PlacesUtils.bookmarks.unfiledGuid}`;
-
-    info("Pasting clipboard");
-    await view.controller.paste();
-
-    let tree = await PlacesUtils.promiseBookmarksTree(
-      PlacesUtils.bookmarks.unfiledGuid
-    );
-
-    Assert.equal(
-      tree.children.length,
-      1,
-      "Should be one bookmark in the unfiled folder."
-    );
-    Assert.equal(
-      tree.children[0].title,
-      "test",
-      "Should have the correct title"
-    );
-    Assert.equal(
-      tree.children[0].uri,
-      TEST_URL1,
-      "Should have the correct URL"
-    );
-
-    await PlacesUtils.bookmarks.remove(tree.children[0].guid);
-  });
-});
-
-add_task(async function paste_separator_from_different_instance() {
-  await withSidebarTree("bookmarks", async function (view) {
-    let xferable = Cc["@mozilla.org/widget/transferable;1"].createInstance(
-      Ci.nsITransferable
-    );
-    xferable.init(null);
-
-    // Fake data on the clipboard to pretend this is from a different instance
-    // of Firefox.
-    let data = {
-      title: "test",
-      id: 32,
-      instanceId: "FAKEFAKEFAKE",
-      itemGuid: "ZBf_TYkrYGvW",
-      parent: 452,
-      dateAdded: 1464866275853000,
-      lastModified: 1507638113352000,
-      type: PlacesUtils.TYPE_X_MOZ_PLACE_SEPARATOR,
-    };
-    data = JSON.stringify(data);
-
-    xferable.addDataFlavor(PlacesUtils.TYPE_X_MOZ_PLACE);
-    xferable.setTransferData(
-      PlacesUtils.TYPE_X_MOZ_PLACE,
-      PlacesUtils.toISupportsString(data)
-    );
-
-    Services.clipboard.setData(
-      xferable,
-      null,
-      Ci.nsIClipboard.kGlobalClipboard
-    );
-
-    info("Showing UnfiledBookmarks");
-    view.place = `place:parent=${PlacesUtils.bookmarks.unfiledGuid}`;
-
-    info("Pasting clipboard");
-    await view.controller.paste();
-
-    let tree = await PlacesUtils.promiseBookmarksTree(
-      PlacesUtils.bookmarks.unfiledGuid
-    );
-
-    Assert.equal(
-      tree.children.length,
-      1,
-      "Should be one bookmark in the unfiled folder."
-    );
-    Assert.equal(
-      tree.children[0].type,
-      PlacesUtils.TYPE_X_MOZ_PLACE_SEPARATOR,
-      "Should have the correct type"
-    );
-
-    await PlacesUtils.bookmarks.remove(tree.children[0].guid);
-  });
-});
-
-add_task(async function paste_copy_check_indexes() {
-  await withSidebarTree("bookmarks", async function (view) {
-    info("Showing BookmarksToolbar");
-    view.place = `place:parent=${PlacesUtils.bookmarks.toolbarGuid}`;
-
-    let copyChildren = [];
-    let targetChildren = [];
-    for (let i = 0; i < 10; i++) {
-      copyChildren.push({
-        url: `${TEST_URL}${i}`,
-        title: `Copy ${i}`,
+    await pasteAt(component, (sameFolder ? bookmarks : targets)[4].guid);
+    const contents = await PlacesUtils.promiseBookmarksTree(destination.guid);
+    if (sameFolder) {
+      Assert.deepEqual(
+        contents.children.map(item => item.guid),
+        [1, 2, 4, 0, 3, 6, 9, 5, 7, 8].map(index => bookmarks[index].guid),
+        "Cutting within a folder inserts the selection after the target without shifting unrelated items incorrectly"
+      );
+    } else if (copy) {
+      Assert.deepEqual(
+        contents.children.map(item => item.uri),
+        [
+          ...targets.slice(0, 5).map(item => item.url.href),
+          ...indexes.map(index => bookmarks[index].url.href),
+          ...targets.slice(5).map(item => item.url.href),
+        ],
+        "Copied bookmarks appear after the selected target in source order"
+      );
+      indexes.forEach((index, offset) => {
+        const copied = contents.children[5 + offset];
+        Assert.notEqual(
+          copied.guid,
+          bookmarks[index].guid,
+          "A copied bookmark gets a new identity"
+        );
+        Assert.equal(
+          copied.title,
+          bookmarks[index].title,
+          "Copy preserves the title"
+        );
       });
-      targetChildren.push({
-        url: `${TEST_URL1}${i}`,
-        title: `Target ${i}`,
-      });
+      const original = await PlacesUtils.promiseBookmarksTree(source.guid);
+      Assert.deepEqual(
+        original.children.map(item => item.guid),
+        bookmarks.map(item => item.guid),
+        "Copy preserves every source bookmark"
+      );
+    } else {
+      Assert.deepEqual(
+        contents.children.map(item => item.guid),
+        [
+          ...targets.slice(0, 5).map(item => item.guid),
+          ...indexes.map(index => bookmarks[index].guid),
+          ...targets.slice(5).map(item => item.guid),
+        ],
+        "Cut bookmarks retain their order and appear after the selected target"
+      );
+      const original = await PlacesUtils.promiseBookmarksTree(source.guid);
+      Assert.deepEqual(
+        original.children.map(item => item.guid),
+        bookmarks
+          .filter((item, index) => !indexes.includes(index))
+          .map(item => item.guid),
+        "Unselected source bookmarks keep their order"
+      );
     }
-
-    let copyBookmarks = await PlacesUtils.bookmarks.insertTree({
-      guid: PlacesUtils.bookmarks.toolbarGuid,
-      children: copyChildren,
-    });
-
-    let targetBookmarks = await PlacesUtils.bookmarks.insertTree({
-      guid: PlacesUtils.bookmarks.unfiledGuid,
-      children: targetChildren,
-    });
-
-    view.selectItems([
-      copyBookmarks[0].guid,
-      copyBookmarks[3].guid,
-      copyBookmarks[6].guid,
-      copyBookmarks[9].guid,
-    ]);
-
-    await promiseClipboard(() => {
-      info("Cutting multiple selection");
-      view.controller.copy();
-    }, PlacesUtils.TYPE_X_MOZ_PLACE);
-
-    info("Showing UnfiledBookmarks");
-    view.place = `place:parent=${PlacesUtils.bookmarks.unfiledGuid}`;
-
-    view.selectItems([targetBookmarks[4].guid]);
-
-    info("Pasting clipboard");
-    await view.controller.paste();
-
-    let tree = await PlacesUtils.promiseBookmarksTree(
-      PlacesUtils.bookmarks.unfiledGuid
+  } finally {
+    BookmarksTestUtils.close(window);
+    PlacesUIUtils.clearBookmarkClipboard();
+    await PlacesUtils.bookmarks.remove(
+      sameFolder ? source.guid : [source.guid, destination.guid]
     );
+  }
+}
 
-    const expectedBookmarkOrder = [
-      targetBookmarks[0].guid,
-      targetBookmarks[1].guid,
-      targetBookmarks[2].guid,
-      targetBookmarks[3].guid,
-      0,
-      3,
-      6,
-      9,
-      targetBookmarks[4].guid,
-      targetBookmarks[5].guid,
-      targetBookmarks[6].guid,
-      targetBookmarks[7].guid,
-      targetBookmarks[8].guid,
-      targetBookmarks[9].guid,
-    ];
+add_task(async function test_cut_multiple_bookmarks_to_another_folder() {
+  await checkMultiplePaste();
+});
+add_task(async function test_cut_multiple_bookmarks_within_the_same_folder() {
+  await checkMultiplePaste({ sameFolder: true });
+});
+add_task(async function test_copy_multiple_bookmarks_preserves_order() {
+  await checkMultiplePaste({ copy: true });
+});
 
-    Assert.equal(
-      tree.children.length,
-      expectedBookmarkOrder.length,
-      "Should be the expected amount of bookmarks in the unfiled folder."
-    );
+function setForeignClipboard(payload) {
+  const transferable = Cc["@mozilla.org/widget/transferable;1"].createInstance(
+    Ci.nsITransferable
+  );
+  transferable.init(null);
+  for (const [flavor, text] of [
+    [PlacesUtils.TYPE_X_MOZ_PLACE, JSON.stringify(payload)],
+    [
+      PlacesUtils.TYPE_X_MOZ_PLACE_ACTION,
+      `cut,${Services.dirsvc.get("ProfD", Ci.nsIFile).leafName}`,
+    ],
+  ]) {
+    transferable.addDataFlavor(flavor);
+    transferable.setTransferData(flavor, PlacesUtils.toISupportsString(text));
+  }
+  Services.clipboard.setData(
+    transferable,
+    null,
+    Ci.nsIClipboard.kGlobalClipboard
+  );
+}
 
-    for (let i = 0; i < expectedBookmarkOrder.length; ++i) {
-      if (i > 3 && i <= 7) {
-        // Items 4 - 7 are copies of the original, so we need to compare data, rather
-        // than their guids.
+add_task(async function test_foreign_bookmark_and_separator_paste() {
+  for (const separator of [false, true]) {
+    const destination = await createPasteFolder("Foreign paste destination");
+    const original = await PlacesUtils.bookmarks.insert({
+      parentGuid: PlacesUtils.bookmarks.unfiledGuid,
+      url: "https://example.com/local-guid-collision",
+    });
+    const foreignUrl = "https://example.com/foreign-paste";
+    setForeignClipboard({
+      type: separator
+        ? PlacesUtils.TYPE_X_MOZ_PLACE_SEPARATOR
+        : PlacesUtils.TYPE_X_MOZ_PLACE,
+      instanceId: "another-browser-instance",
+      itemGuid: original.guid,
+      uri: separator ? undefined : foreignUrl,
+      title: "Foreign fixture",
+    });
+    try {
+      const { component } = await BookmarksTestUtils.showBookmarks(window);
+      await pasteAt(component, destination.guid);
+      const contents = await PlacesUtils.promiseBookmarksTree(destination.guid);
+      Assert.equal(
+        contents.children.length,
+        1,
+        "Foreign paste creates one item"
+      );
+      Assert.notEqual(
+        contents.children[0].guid,
+        original.guid,
+        "A foreign clipboard GUID is not used as a local identity"
+      );
+      Assert.equal(
+        contents.children[0].type,
+        separator
+          ? PlacesUtils.TYPE_X_MOZ_PLACE_SEPARATOR
+          : PlacesUtils.TYPE_X_MOZ_PLACE,
+        "Foreign paste preserves item kind"
+      );
+      if (!separator) {
         Assert.equal(
-          tree.children[i].title,
-          copyChildren[expectedBookmarkOrder[i]].title,
-          `Should have the correct bookmark title at index ${i}`
+          contents.children[0].uri,
+          foreignUrl,
+          "Foreign paste uses its URL rather than a colliding local GUID"
         );
         Assert.equal(
-          tree.children[i].uri,
-          copyChildren[expectedBookmarkOrder[i]].url,
-          `Should have the correct bookmark URL at index ${i}`
-        );
-      } else {
-        Assert.equal(
-          tree.children[i].guid,
-          expectedBookmarkOrder[i],
-          `Should be the expected item at index ${i}`
+          contents.children[0].title,
+          "Foreign fixture",
+          "Foreign paste preserves the supplied title"
         );
       }
+      Assert.equal(
+        (await PlacesUtils.bookmarks.fetch(original.guid)).parentGuid,
+        original.parentGuid,
+        "Foreign cut data never moves a local bookmark"
+      );
+      Assert.ok(
+        Services.clipboard.hasDataMatchingFlavors(
+          [PlacesUtils.TYPE_X_MOZ_PLACE],
+          Ci.nsIClipboard.kGlobalClipboard
+        ),
+        "Foreign cut data is treated as a repeatable copy"
+      );
+    } finally {
+      BookmarksTestUtils.close(window);
+      PlacesUIUtils.clearBookmarkClipboard();
+      await PlacesUtils.bookmarks.remove([destination.guid, original.guid]);
     }
-
-    await PlacesUtils.bookmarks.eraseEverything();
-  });
+  }
 });
 
-add_task(async function paste_invalid_uri() {
-  await withSidebarTree("bookmarks", async function (view) {
-    let xferable = Cc["@mozilla.org/widget/transferable;1"].createInstance(
-      Ci.nsITransferable
-    );
-    xferable.init(null);
-
-    let invalidURL = "https://exa:mple.com/";
-
-    let data = `${TEST_URL}
-  ${invalidURL}
-  ${TEST_URL1}`;
-
-    xferable.addDataFlavor(PlacesUtils.TYPE_PLAINTEXT);
-    xferable.setTransferData(
-      PlacesUtils.TYPE_PLAINTEXT,
-      PlacesUtils.toISupportsString(data)
-    );
-
-    Services.clipboard.setData(
-      xferable,
-      null,
-      Ci.nsIClipboard.kGlobalClipboard
-    );
-
-    info("Showing UnfiledBookmarks");
-    view.place = `place:parent=${PlacesUtils.bookmarks.unfiledGuid}`;
-
-    const deferred = Promise.withResolvers();
-    const { prompt } = Services;
-
-    registerCleanupFunction(function () {
-      Services.prompt = prompt;
-    });
-
-    const promptService = {
-      QueryInterface: ChromeUtils.generateQI(["nsIPromptService"]),
-      alert: (_window, title, message) => {
-        deferred.resolve({ message, title });
-      },
-    };
-    Services.prompt = promptService;
-    info("Pasting clipboard");
-    await view.controller.paste();
-
-    let { message, title } = await deferred.promise;
-
-    let [errorTitle, errorMessageHeader] =
-      PlacesUIUtils.promptLocalization.formatValuesSync([
-        "places-bookmarks-paste-error-title",
-        "places-bookmarks-paste-error-message-header",
-      ]);
-
-    Assert.equal(title, errorTitle, "Should have correct alert title");
-    Assert.ok(
-      message.includes(errorMessageHeader),
-      "Should have correct alert message"
-    );
-    Assert.ok(
-      message.includes(invalidURL),
-      "Should include invalid URL in alert message"
-    );
-
-    let tree = await PlacesUtils.promiseBookmarksTree(
-      PlacesUtils.bookmarks.unfiledGuid
-    );
-
-    Assert.equal(
-      tree.children.length,
-      2,
-      "Should be two bookmarks in the unfiled folder."
-    );
-    Assert.equal(tree.children[0].uri, TEST_URL, "Should have the correct URL");
-    Assert.equal(
-      tree.children[1].uri,
-      TEST_URL1,
-      "Should have the correct URL"
-    );
-
-    await PlacesUtils.bookmarks.eraseEverything();
-  });
-});
+add_task(
+  async function test_invalid_urls_are_reported_without_losing_valid_items() {
+    const invalidUrl = "https://exa:mple.com/";
+    const validUrls = [
+      "https://example.com/valid-first",
+      "https://example.com/valid-second",
+    ];
+    for (const includeValid of [true, false]) {
+      const destination = await createPasteFolder("Invalid URL destination");
+      const prompt = Services.prompt;
+      const diagnostic = Promise.withResolvers();
+      Services.prompt = {
+        QueryInterface: ChromeUtils.generateQI(["nsIPromptService"]),
+        alert: (_window, _title, message) => diagnostic.resolve(message),
+      };
+      try {
+        Cc["@mozilla.org/widget/clipboardhelper;1"]
+          .getService(Ci.nsIClipboardHelper)
+          .copyString(
+            (includeValid
+              ? [validUrls[0], invalidUrl, validUrls[1]]
+              : [invalidUrl]
+            ).join("\n")
+          );
+        const { component } = await BookmarksTestUtils.showBookmarks(window);
+        const target = await BookmarksTestUtils.revealItem(
+          component,
+          destination.guid
+        );
+        await activateManagementBookmarkMenuItem(
+          component,
+          target,
+          "sidebar-bookmarks-context-paste"
+        );
+        const message = await diagnostic.promise;
+        Assert.ok(
+          message.includes(invalidUrl),
+          "The diagnostic identifies the rejected URL"
+        );
+        const contents = await PlacesUtils.promiseBookmarksTree(
+          destination.guid
+        );
+        Assert.deepEqual(
+          (contents.children ?? []).map(item => item.uri),
+          includeValid ? validUrls : [],
+          "Pasting keeps valid URLs in order and skips invalid input"
+        );
+      } finally {
+        Services.prompt = prompt;
+        BookmarksTestUtils.close(window);
+        PlacesUIUtils.clearBookmarkClipboard();
+        await PlacesUtils.bookmarks.remove(destination.guid);
+      }
+    }
+  }
+);

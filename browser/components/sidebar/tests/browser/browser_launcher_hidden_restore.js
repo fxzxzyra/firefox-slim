@@ -3,6 +3,8 @@
 
 "use strict";
 
+add_setup(setupSidebarTestPanels);
+
 let sidebarLauncher;
 
 // These tests cover the two visibility modes where the launcher is the user's
@@ -31,7 +33,7 @@ async function pushVisibility(visibility, verticalTabs = true) {
   );
   await SidebarController.waitUntilStable();
   Assert.equal(
-    SidebarController.sidebarRevampVisibility,
+    SidebarController.sidebarVisibility,
     visibility,
     `Visibility is ${visibility} for this task`
   );
@@ -51,7 +53,7 @@ add_task(async function test_launcher_stays_hidden_while_panel_open() {
   await pushVisibility("hide-sidebar");
   await SidebarTestUtils.ensureLauncherHidden(window);
 
-  await SidebarController.show("viewHistorySidebar");
+  await SidebarController.show(SIDEBAR_TEST_PANELS.first);
   await SidebarController.waitUntilStable();
   Assert.ok(SidebarController.isOpen, "Panel is open");
   Assert.ok(
@@ -77,7 +79,7 @@ add_task(
     await pushVisibility("hide-sidebar");
     await SidebarTestUtils.ensureLauncherVisible(window);
 
-    await SidebarController.show("viewHistorySidebar");
+    await SidebarController.show(SIDEBAR_TEST_PANELS.first);
     await SidebarController.waitUntilStable();
     Assert.ok(
       !sidebarLauncher.hidden,
@@ -157,10 +159,10 @@ add_task(async function test_launcher_hidden_across_panel_switch_and_close() {
   await pushVisibility("hide-sidebar");
   await SidebarTestUtils.ensureLauncherHidden(window);
 
-  await SidebarController.show("viewHistorySidebar");
+  await SidebarController.show(SIDEBAR_TEST_PANELS.first);
   await SidebarController.waitUntilStable();
 
-  await SidebarController.show("viewBookmarksSidebar");
+  await SidebarController.show(SIDEBAR_TEST_PANELS.second);
   await SidebarController.waitUntilStable();
   Assert.ok(
     sidebarLauncher.hidden,
@@ -183,7 +185,7 @@ add_task(async function test_launcher_hidden_across_toggle() {
   await pushVisibility("hide-sidebar");
   await SidebarTestUtils.ensureLauncherHidden(window);
 
-  await SidebarController.toggle("viewHistorySidebar");
+  await SidebarController.toggle(SIDEBAR_TEST_PANELS.first);
   await SidebarController.waitUntilStable();
   Assert.ok(SidebarController.isOpen, "Panel is open");
   Assert.ok(
@@ -191,7 +193,7 @@ add_task(async function test_launcher_hidden_across_toggle() {
     "Launcher stays hidden when a panel is toggled open"
   );
 
-  SidebarController.toggle("viewHistorySidebar");
+  SidebarController.toggle(SIDEBAR_TEST_PANELS.first);
   await waitForElementHidden(sidebarLauncher);
   Assert.ok(
     sidebarLauncher.hidden,
@@ -210,7 +212,7 @@ add_task(
 
     await SidebarTestUtils.ensureLauncherHidden(window);
 
-    await SidebarTestUtils.showPanel(window, "viewHistorySidebar");
+    await SidebarTestUtils.showPanel(window, SIDEBAR_TEST_PANELS.first);
     await SidebarController.waitUntilStable();
     Assert.ok(
       sidebarLauncher.hidden,
@@ -235,7 +237,7 @@ add_task(async function test_visibility_mode_change_while_panel_open() {
   await pushVisibility("hide-sidebar");
   await SidebarTestUtils.ensureLauncherHidden(window);
 
-  await SidebarController.show("viewHistorySidebar");
+  await SidebarController.show(SIDEBAR_TEST_PANELS.first);
   await SidebarController.waitUntilStable();
 
   await pushVisibility("always-show");
@@ -260,7 +262,7 @@ add_task(async function test_mode_switch_to_hide_sidebar_while_panel_open() {
   await pushVisibility("always-show");
   await SidebarTestUtils.ensureLauncherVisible(window);
 
-  await SidebarController.show("viewHistorySidebar");
+  await SidebarController.show(SIDEBAR_TEST_PANELS.first);
   await SidebarController.waitUntilStable();
 
   await pushVisibility("hide-sidebar");
@@ -281,7 +283,7 @@ add_task(async function test_mode_switch_to_hide_sidebar_while_panel_open() {
     "Launcher is still hidden after closing the panel that was open"
   );
 
-  await SidebarController.toggle("viewBookmarksSidebar");
+  await SidebarController.toggle(SIDEBAR_TEST_PANELS.second);
   await SidebarController.waitUntilStable();
   Assert.ok(SidebarController.isOpen, "A later panel opens");
   Assert.ok(

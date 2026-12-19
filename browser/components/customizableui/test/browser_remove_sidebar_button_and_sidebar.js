@@ -5,10 +5,7 @@
 
 add_setup(async () => {
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["sidebar.revamp", true],
-      ["sidebar.verticalTabs", true],
-    ],
+    set: [["sidebar.verticalTabs", true]],
   });
 });
 
@@ -22,7 +19,7 @@ registerCleanupFunction(async () => {
 
 add_task(async function test_button_removed() {
   const { SidebarController } = window;
-  await SidebarController.show("viewBookmarksSidebar");
+  await SidebarController.show("viewCustomizeSidebar");
 
   let sidebarButton = await TestUtils.waitForCondition(
     () => document.getElementById("sidebar-button"),
@@ -72,7 +69,7 @@ add_task(async function test_button_removed() {
 
 add_task(async function test_button_moved() {
   const { SidebarController } = window;
-  await SidebarController.show("viewBookmarksSidebar");
+  await SidebarController.show("viewCustomizeSidebar");
 
   let sidebarButton = document.getElementById("sidebar-button");
   let sidebarContainer = document.getElementById("sidebar-container");

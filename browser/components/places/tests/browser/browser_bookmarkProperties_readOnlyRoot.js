@@ -1,40 +1,53 @@
 "use strict";
 
-add_task(async function test_dialog() {
-  info("Bug 479348 - Properties dialog on a root should be read-only.");
-  await withSidebarTree("bookmarks", async function (tree) {
-    tree.selectItems([PlacesUtils.bookmarks.unfiledGuid]);
-    Assert.ok(
-      !tree.controller.isCommandEnabled("placesCmd_show:info"),
-      "'placesCmd_show:info' on current selected node is disabled"
-    );
-
-    await withBookmarksDialog(
-      true,
-      function openDialog() {
-        // Even if the cmd is disabled, we can execute it regardless.
-        tree.controller.doCommand("placesCmd_show:info");
-      },
-      async function test(dialogWin) {
-        // Check that the dialog is read-only.
-        Assert.ok(dialogWin.gEditItemOverlay.readOnly, "Dialog is read-only");
-        // Check that accept button is disabled
-        let acceptButton = dialogWin.document
-          .getElementById("bookmarkpropertiesdialog")
-          .getButton("accept");
-        Assert.ok(acceptButton.disabled, "Accept button is disabled");
-
-        // Check that name picker is read only
-        let namepicker = dialogWin.document.getElementById(
-          "editBMPanel_namePicker"
-        );
-        Assert.ok(namepicker.readOnly, "Name field is read-only");
-        Assert.equal(
-          namepicker.value,
-          PlacesUtils.getString("OtherBookmarksFolderTitle"),
-          "Node title is correct"
+add_task(async function test_roots_cannot_be_edited_from_management() {
+  const roots = [
+    PlacesUtils.bookmarks.toolbarGuid,
+    PlacesUtils.bookmarks.menuGuid,
+    PlacesUtils.bookmarks.unfiledGuid,
+  ];
+  const bookmarks = [];
+  const menu = document.getElementById("sidebar-bookmarks-context-menu");
+  try {
+    for (const parentGuid of roots) {
+      bookmarks.push(
+        await PlacesUtils.bookmarks.insert({
+          parentGuid,
+          url: `https://example.com/root-protection/${parentGuid}`,
+        })
+      );
+    }
+    const { component, contentWindow } =
+      await BookmarksTestUtils.showBookmarks(window);
+    for (const guid of roots) {
+      const folder = await BookmarksTestUtils.findBookmarkItemByGuid(
+        component.bookmarkList,
+        "folderEls",
+        guid
+      );
+      const shown = BrowserTestUtils.waitForPopupEvent(menu, "shown");
+      EventUtils.synthesizeMouseAtCenter(
+        folder.querySelector("summary"),
+        { type: "contextmenu", button: 2 },
+        contentWindow
+      );
+      await shown;
+      for (const action of ["edit-bookmark", "delete-bookmark", "cut"]) {
+        Assert.ok(
+          document.getElementById(`sidebar-bookmarks-context-${action}`)
+            .disabled,
+          `${action} is disabled for the protected root ${guid}`
         );
       }
-    );
-  });
+      const hidden = BrowserTestUtils.waitForPopupEvent(menu, "hidden");
+      menu.hidePopup();
+      await hidden;
+    }
+  } finally {
+    menu.hidePopup();
+    BookmarksTestUtils.close(window);
+    for (const bookmark of bookmarks) {
+      await PlacesUtils.bookmarks.remove(bookmark.guid);
+    }
+  }
 });

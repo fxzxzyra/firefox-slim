@@ -9,10 +9,6 @@
 "use strict";
 
 add_setup(async function () {
-  let sidebarRevampEnabled = Services.prefs.getBoolPref(
-    "sidebar.revamp",
-    false
-  );
   await SpecialPowers.pushPrefEnv({
     set: [["browser.urlbar.tabToSearch.onboard.interactionsLeft", 0]],
   });
@@ -25,9 +21,7 @@ add_setup(async function () {
   registerCleanupFunction(PlacesUtils.history.clear);
   // Make sure there's a non-disabled, non-hidden button before the address
   // input field:
-  if (!sidebarRevampEnabled) {
-    CustomizableUI.addWidgetToArea("sidebar-button", "nav-bar", 0);
-  }
+
   registerCleanupFunction(() => {
     CustomizableUI.reset();
   });
@@ -420,13 +414,9 @@ async function expectTabThroughToolbar(options = { reverse: false }) {
 }
 
 async function waitForFocusOnNextFocusableElement(reverse = false) {
-  let sidebarRevampEnabled = Services.prefs.getBoolPref(
-    "sidebar.revamp",
-    false
+  let sidebarLauncherVisible = BrowserTestUtils.isVisible(
+    document.querySelector("sidebar-main")
   );
-  let sidebarLauncherVisible =
-    sidebarRevampEnabled &&
-    BrowserTestUtils.isVisible(document.querySelector("sidebar-main"));
   if (
     !Services.prefs.getBoolPref("browser.toolbars.keyboard_navigation", true)
   ) {

@@ -3,12 +3,17 @@
 
 "use strict";
 
+add_setup(setupSidebarTestPanels);
+
 add_setup(async () => {
   await SpecialPowers.pushPrefEnv({
     set: [
       [VERTICAL_TABS_PREF, true],
       [SIDEBAR_VISIBILITY_PREF, "always-show"],
-      ["sidebar.main.tools", "opentabs,history,bookmarks"],
+      [
+        "sidebar.main.tools",
+        Object.values(SIDEBAR_TEST_EXTENSION_IDS).join(","),
+      ],
     ],
   });
   await SidebarTestUtils.waitForTabstripOrientation(window, "vertical");

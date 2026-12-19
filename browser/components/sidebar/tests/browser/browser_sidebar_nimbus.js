@@ -42,30 +42,30 @@ add_task(async function test_nimbus_user_prefs() {
  * Check that rollout sets prefs then prefer experiment
  */
 add_task(async function test_nimbus_rollout_experiment() {
-  const revamp = "sidebar.revamp";
+  const vertical = VERTICAL_TABS_PREF;
   const nimbus = "sidebar.nimbus";
-  await SpecialPowers.pushPrefEnv({ clear: [[revamp]] });
+  await SpecialPowers.pushPrefEnv({ clear: [[vertical]] });
 
   const cleanRollout = await NimbusTestUtils.enrollWithFeatureConfig(
     {
       featureId: "sidebar",
-      value: { revamp: true },
+      value: { verticalTabs: true },
     },
     { isRollout: true }
   );
 
-  Assert.ok(Services.prefs.getBoolPref(revamp), "Set user pref with rollout");
+  Assert.ok(Services.prefs.getBoolPref(vertical), "Set user pref with rollout");
   const nimbusValue = Services.prefs.getStringPref(nimbus);
   Assert.ok(nimbusValue, "Set some nimbus slug");
 
   const cleanExperiment = await NimbusTestUtils.enrollWithFeatureConfig({
     featureId: "sidebar",
-    value: { revamp: false },
+    value: { verticalTabs: false },
   });
 
   Assert.ok(
-    !Services.prefs.getBoolPref(revamp),
-    "revamp pref flipped by experiment"
+    !Services.prefs.getBoolPref(vertical),
+    "vertical tabs pref flipped by experiment"
   );
   Assert.notEqual(
     Services.prefs.getStringPref(nimbus),
@@ -82,23 +82,20 @@ add_task(async function test_nimbus_rollout_experiment() {
  * Check that minimum versions get enforced
  */
 add_task(async function test_nimbus_minimum_version() {
-  const revamp = "sidebar.revamp";
+  const vertical = VERTICAL_TABS_PREF;
   const nimbus = "sidebar.nimbus";
-  await SpecialPowers.pushPrefEnv({ clear: [[revamp]] });
-  if (Services.prefs.getBoolPref(revamp, false)) {
-    return;
-  }
+  await SpecialPowers.pushPrefEnv({ clear: [[vertical]] });
   let cleanup = await NimbusTestUtils.enrollWithFeatureConfig({
     featureId: "sidebar",
     value: {
       minVersion: AppConstants.MOZ_APP_VERSION_DISPLAY + ".1",
-      revamp: true,
+      verticalTabs: true,
     },
   });
 
   Assert.ok(
-    !Services.prefs.getBoolPref(revamp),
-    "revamp pref not set for version"
+    !Services.prefs.getBoolPref(vertical),
+    "vertical tabs pref not set for version"
   );
   Assert.ok(!Services.prefs.prefHasUserValue(nimbus), "nimbus pref not set");
 
@@ -108,14 +105,17 @@ add_task(async function test_nimbus_minimum_version() {
     featureId: "sidebar",
     value: {
       minVersion: AppConstants.MOZ_APP_VERSION_DISPLAY,
-      revamp: true,
+      verticalTabs: true,
     },
   });
 
-  Assert.ok(Services.prefs.getBoolPref(revamp), "revamp pref set for version");
+  Assert.ok(
+    Services.prefs.getBoolPref(vertical),
+    "vertical tabs pref set for version"
+  );
   Assert.ok(Services.prefs.getStringPref(nimbus), "nimbus pref set");
 
   await cleanup();
   Services.prefs.clearUserPref(nimbus);
-  Services.prefs.clearUserPref(revamp);
+  Services.prefs.clearUserPref(vertical);
 });

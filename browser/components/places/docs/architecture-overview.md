@@ -17,7 +17,7 @@ The frontend part of the bookmarking experience includes various kind of views:
 - {searchfox}`Menus <mozilla-central/rev/4c184ca81b28f1ccffbfd08f465709b95bcb4aa1:browser/components/places/content/browserPlacesViews.js#1990>`
 - {searchfox}`Toolbars <mozilla-central/rev/4c184ca81b28f1ccffbfd08f465709b95bcb4aa1:browser/components/places/content/browserPlacesViews.js#894>`
 
-All the views share a common {searchfox}`Controller <browser/components/places/content/controller.js>` that is responsible to handle operations and commands required by the views. Each view creates a Result object and receives notifications about changes from it.
+The toolbar and menu views share a common {searchfox}`Controller <browser/components/places/content/controller.js>` that is responsible to handle operations and commands required by the views. Each view creates a Result object and receives notifications about changes from it.
 
 As an example, removing a bookmark from a view will call into the controller that calls into PlacesTransactions to actually do the removal. The removal will notify a {searchfox}`Places event <dom/chrome-webidl/PlacesEvent.webidl>`, that is caught by the Result, that will immediately update its internal representation of the bookmarks tree. Then the Result sends a notification to the view that will handle it, updating what the user is seeing. The system works according to the classical [Model-View-Controller] pattern.
 
@@ -31,16 +31,16 @@ Most part of frontend code is located in : {searchfox}`Browser/Components/Places
 
 - {searchfox}`BookmarkProperties <browser/components/places/content/bookmarkProperties.js>` , BookmarkProperties.xhtml - responsible for editBookmarks & newBookmark Dialog. The panel is initialized based on data given in the js object passed as `window.arguments[0]`. `Window.arguments[0]` is set to the guid of the item, if the dialog is accepted.
 - BookmarksHistoyTooltip.xhtml - code responsible for tooltip
-- {searchfox}`BookmarksSidebar <browser/components/places/content/bookmarksSidebar.js>`, bookmarksSidebar.xhtml - code responsible for sidebar window. Searches through existing bookmarks tree for desired bookmark.
 - {searchfox}`BrowserPlacesViews <browser/components/places/content/browserPlacesViews.js>` - controls most views (menu, panels, toolbox). The base view implements everything that's common to the toolbar and menu views.
 - {searchfox}`Controller <browser/components/places/content/controller.js>` - controller shared by all places views. Connect UI and actual operations.
 - {searchfox}`EditBookmark <browser/components/places/content/editBookmark.js>`, editBookmarkPanel.inc.xhtml - controls edit bookmark panel. Observes changes for bookmarks and connects all UI manipulations with backend.
-- {searchfox}`HistorySidebar <browser/components/places/content/historySidebar.js>`, historySidebar.xhtml - code responsible for history sidebar window. Searches through existing tree for requested History.
 - {searchfox}`Places-menupopup <browser/components/places/content/places-menupopup.js>` - custom element definition for Places menus
 - {searchfox}`Places-tree <browser/components/places/content/places-tree.js>` - class `MozPlacesTree` - builds a custom element definition for the places tree. This is loaded into all XUL windows. Has to be wrapped in a block to prevent leaking to a window scope.
 - PlacesCommands.inc.xhtml - commands for multiple windows
 - PlacesContextMenu.inc.xhtml - definition for context menu
 - {searchfox}`TreeView <browser/components/places/content/treeView.js>` - implementation of the tree view
+
+Firefox View provides bookmark and history management. Its bookmark tree lives in `browser/components/firefoxview/bookmarks-tree.mjs`; it shares Places transactions, clipboard handling and URI navigation with the quick-access views. The extension sidebar has no built-in Places pages.
 
 ## Backend
 

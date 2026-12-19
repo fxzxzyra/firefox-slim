@@ -1085,56 +1085,11 @@ PlacesController.prototype = {
     }
   },
 
-  get clipboardAction() {
-    let action = {};
-    let actionOwner;
-    try {
-      let xferable = Cc["@mozilla.org/widget/transferable;1"].createInstance(
-        Ci.nsITransferable
-      );
-      xferable.init(null);
-      xferable.addDataFlavor(PlacesUtils.TYPE_X_MOZ_PLACE_ACTION);
-      Services.clipboard.getData(xferable, Ci.nsIClipboard.kGlobalClipboard);
-      xferable.getTransferData(PlacesUtils.TYPE_X_MOZ_PLACE_ACTION, action);
-      [action, actionOwner] = action.value
-        .QueryInterface(Ci.nsISupportsString)
-        .data.split(",");
-    } catch (ex) {
-      // Paste from external sources don't have any associated action, just
-      // fallback to a copy action.
-      return "copy";
-    }
-    // For cuts also check who inited the action, since cuts across different
-    // instances should instead be handled as copies (The sources are not
-    // available for this instance).
-    if (action == "cut" && actionOwner != this.profileName) {
-      action = "copy";
-    }
-
-    return action;
-  },
-
   _releaseClipboardOwnership: function PC__releaseClipboardOwnership() {
     if (this.cutNodes.length) {
       // This clears the logical clipboard, doesn't remove data.
       Services.clipboard.emptyClipboard(Ci.nsIClipboard.kGlobalClipboard);
     }
-  },
-
-  _clearClipboard: function PC__clearClipboard() {
-    let xferable = Cc["@mozilla.org/widget/transferable;1"].createInstance(
-      Ci.nsITransferable
-    );
-    xferable.init(null);
-    // Empty transferables may cause crashes, so just add an unknown type.
-    const TYPE = "text/x-moz-place-empty";
-    xferable.addDataFlavor(TYPE);
-    xferable.setTransferData(TYPE, PlacesUtils.toISupportsString(""));
-    Services.clipboard.setData(
-      xferable,
-      null,
-      Ci.nsIClipboard.kGlobalClipboard
-    );
   },
 
   _populateClipboard: function PC__populateClipboard(aNodes, aAction) {
@@ -1266,49 +1221,21 @@ PlacesController.prototype = {
       throw Components.Exception("", Cr.NS_ERROR_NOT_AVAILABLE);
     }
 
-    let action = this.clipboardAction;
-
-    let xferable = Cc["@mozilla.org/widget/transferable;1"].createInstance(
-      Ci.nsITransferable
-    );
-    xferable.init(null);
-    // This order matters here!  It controls the preferred flavors for this
-    // paste operation.
-    [
-      PlacesUtils.TYPE_X_MOZ_PLACE,
-      PlacesUtils.TYPE_X_MOZ_URL,
-      PlacesUtils.TYPE_PLAINTEXT,
-    ].forEach(type => xferable.addDataFlavor(type));
-
-    Services.clipboard.getData(xferable, Ci.nsIClipboard.kGlobalClipboard);
-
-    // Now get the clipboard contents, in the best available flavor.
-    let validNodes, invalidNodes;
-
-    try {
-      let data = {},
-        type = {};
-      xferable.getAnyTransferData(type, data);
-      ({ validNodes, invalidNodes } = PlacesUtils.unwrapNodes(
-        data.value.QueryInterface(Ci.nsISupportsString).data,
-        type.value
-      ));
-    } catch (ex) {
-      // No supported data exists, just bail out.
+    const clipboard = PlacesUIUtils.readBookmarkClipboard();
+    if (!clipboard) {
       return;
     }
-
-    let doCopy = action == "copy";
+    const { validNodes, invalidNodes, isCut, snapshot } = clipboard;
     let itemsToSelect = await PlacesUIUtils.handleTransferItems(
       validNodes,
       ip,
-      doCopy,
+      !isCut,
       this._view
     );
 
     // Cut/past operations are not repeatable, so clear the clipboard.
-    if (action == "cut") {
-      this._clearClipboard();
+    if (isCut && snapshot.valid) {
+      PlacesUIUtils.clearBookmarkClipboard();
     }
 
     if (itemsToSelect.length) {
@@ -1316,31 +1243,7 @@ PlacesController.prototype = {
     }
 
     if (invalidNodes.length) {
-      let [title, body] = PlacesUIUtils.promptLocalization.formatValuesSync([
-        "places-bookmarks-paste-error-title",
-        "places-bookmarks-paste-error-message-header",
-      ]);
-
-      const MAX_URI_LENGTH = 100;
-      const MAX_URI_COUNT = 20;
-
-      let invalidUrlList = invalidNodes
-        .slice(0, MAX_URI_COUNT)
-        .map(item => {
-          let encodedUri = encodeURI(item.uri);
-          if (encodedUri.length > MAX_URI_LENGTH) {
-            encodedUri = encodedUri.slice(0, MAX_URI_LENGTH) + "…";
-          }
-          return "\n  • " + encodedUri;
-        })
-        .join("");
-
-      if (invalidNodes.length > MAX_URI_COUNT) {
-        invalidUrlList += "\n  • …";
-      }
-
-      body = `${body}${invalidUrlList}`;
-      Services.prompt.alert(window, title, body);
+      PlacesUIUtils.showBookmarkPasteErrors(invalidNodes, window);
     }
   },
 
@@ -1425,32 +1328,10 @@ PlacesController.prototype = {
   },
 
   showInFolder(aBookmarkGuid) {
-    // Open containing folder in sidebar bookmark tree
-    let documentUrl = document.documentURI.toLowerCase();
-    if (documentUrl.endsWith("browser.xhtml")) {
-      // Invoked from the main browser window (e.g. the bookmarks menu or
-      // panel), so open the bookmarks sidebar and reveal the bookmark there.
-      window.SidebarController._show("viewBookmarksSidebar").then(() => {
-        let sidebar = document.getElementById("sidebar");
-        let updatedPanel =
-          sidebar.contentDocument.querySelector("sidebar-bookmarks");
-        if (updatedPanel) {
-          updatedPanel.showInFolder(aBookmarkGuid).catch(console.error);
-        } else {
-          sidebar.contentDocument
-            .getElementById("bookmarks-view")
-            .selectItems([aBookmarkGuid]);
-        }
-      }, console.error);
-    } else if (documentUrl.includes("sidebar")) {
-      // Invoked from within the bookmarks sidebar itself - clear the
-      // search box first
-      let searchBox = document.getElementById("search-box");
-      searchBox.clear();
-
-      // And go to the node
-      this._view.selectItems([aBookmarkGuid], true);
-    }
+    window.FirefoxViewHandler.getView("bookmarks")
+      .then(view => view.getTree())
+      .then(tree => tree.showInFolder(aBookmarkGuid))
+      .catch(console.error);
   },
 };
 

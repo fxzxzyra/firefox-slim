@@ -14,7 +14,6 @@ const kTestBtn2 = "test-removeWidgetFromArea-overflow";
 const kTestBtn3 = "test-createWidget-overflow";
 const kTestBtn4 = "test-createWidget-overflow-first-item";
 const kTestBtn5 = "test-addWidgetToArea-overflow-first-item";
-const kSidebarBtn = "sidebar-button";
 const kLibraryButton = "library-button";
 const kDownloadsBtn = "downloads-button";
 const kSearchBox = "search-container";
@@ -23,14 +22,10 @@ var originalWindowWidth;
 
 // Adding a widget should add it next to the widget it's being inserted next to.
 add_task(async function subsequent_widget() {
-  let sidebarRevampEnabled = Services.prefs.getBoolPref(
-    "sidebar.revamp",
-    false
-  );
   createDummyXULButton(kTestBtn1, "Test");
-  if (sidebarRevampEnabled) {
-    createDummyXULButton(kTestBtn2, "Test2");
-  }
+
+  createDummyXULButton(kTestBtn2, "Test2");
+
   ok(
     !navbar.hasAttribute("overflowing"),
     "Should start subsequent_widget with a non-overflowing toolbar."
@@ -39,52 +34,33 @@ add_task(async function subsequent_widget() {
     CustomizableUI.inDefaultState,
     "Should start subsequent_widget in default state."
   );
-  CustomizableUI.addWidgetToArea(
-    !sidebarRevampEnabled ? kSidebarBtn : kTestBtn2,
-    "nav-bar"
-  );
-  await waitForElementShown(
-    document.getElementById(!sidebarRevampEnabled ? kSidebarBtn : kTestBtn2)
-  );
+  CustomizableUI.addWidgetToArea(kTestBtn2, "nav-bar");
+  await waitForElementShown(document.getElementById(kTestBtn2));
 
   originalWindowWidth = ensureToolbarOverflow(window, false);
   await TestUtils.waitForCondition(() => {
     return (
       navbar.hasAttribute("overflowing") &&
-      document
-        .getElementById(!sidebarRevampEnabled ? kSidebarBtn : kTestBtn2)
-        .getAttribute("overflowedItem") == "true"
+      document.getElementById(kTestBtn2).getAttribute("overflowedItem") ==
+        "true"
     );
   });
   ok(navbar.hasAttribute("overflowing"), "Should have an overflowing toolbar.");
   ok(
-    !navbar.querySelector(
-      `#${!sidebarRevampEnabled ? kSidebarBtn : kTestBtn2}`
-    ),
-    `${
-      !sidebarRevampEnabled ? "Sidebar" : "Test 2"
-    } button should no longer be in the navbar`
+    !navbar.querySelector(`#${kTestBtn2}`),
+    `${"Test 2"} button should no longer be in the navbar`
   );
 
-  let overflowBtnNode = overflowList.querySelector(
-    `#${!sidebarRevampEnabled ? kSidebarBtn : kTestBtn2}`
-  );
-  ok(
-    overflowBtnNode,
-    `${
-      !sidebarRevampEnabled ? "Sidebar" : "Test 2"
-    } button should be overflowing`
-  );
+  let overflowBtnNode = overflowList.querySelector(`#${kTestBtn2}`);
+  ok(overflowBtnNode, `${"Test 2"} button should be overflowing`);
   ok(
     overflowBtnNode && overflowBtnNode.getAttribute("overflowedItem") == "true",
-    `${
-      !sidebarRevampEnabled ? "Sidebar" : "Test 2"
-    } button should have overflowedItem attribute`
+    `${"Test 2"} button should have overflowedItem attribute`
   );
 
   let placementOfOverflowButton = CustomizableUI.getWidgetIdsInArea(
     navbar.id
-  ).indexOf(!sidebarRevampEnabled ? kSidebarBtn : kTestBtn2);
+  ).indexOf(kTestBtn2);
   CustomizableUI.addWidgetToArea(
     kTestBtn1,
     navbar.id,
@@ -103,10 +79,8 @@ add_task(async function subsequent_widget() {
   let nextEl = newButtonNode && newButtonNode.nextElementSibling;
   is(
     nextEl && nextEl.id,
-    !sidebarRevampEnabled ? kSidebarBtn : kTestBtn2,
-    `Test button should be next to ${
-      !sidebarRevampEnabled ? "sidebar" : "test 2"
-    } button.`
+    kTestBtn2,
+    `Test button should be next to ${"test 2"} button.`
   );
 
   unensureToolbarOverflow(window, originalWindowWidth);
@@ -116,24 +90,16 @@ add_task(async function subsequent_widget() {
     "Should not have an overflowing toolbar."
   );
   ok(
-    navbar.querySelector(`#${!sidebarRevampEnabled ? kSidebarBtn : kTestBtn2}`),
-    `${
-      !sidebarRevampEnabled ? "Sidebar" : "Test 2"
-    } button should be in the navbar`
+    navbar.querySelector(`#${kTestBtn2}`),
+    `${"Test 2"} button should be in the navbar`
   );
   ok(
     overflowBtnNode && overflowBtnNode.getAttribute("overflowedItem") != "true",
-    `${
-      !sidebarRevampEnabled ? "Sidebar" : "Test 2"
-    } button should no longer have overflowedItem attribute`
+    `${"Test 2"} button should no longer have overflowedItem attribute`
   );
   ok(
-    !overflowList.querySelector(
-      `#${!sidebarRevampEnabled ? kSidebarBtn : kTestBtn2}`
-    ),
-    `${
-      !sidebarRevampEnabled ? "Sidebar" : "Test 2"
-    } button should no longer be overflowing`
+    !overflowList.querySelector(`#${kTestBtn2}`),
+    `${"Test 2"} button should no longer be overflowing`
   );
   ok(
     navbar.querySelector("#" + kTestBtn1),
@@ -152,9 +118,7 @@ add_task(async function subsequent_widget() {
     CustomizableUI.removeWidgetFromArea(kTestBtn1);
     el.remove();
   }
-  CustomizableUI.removeWidgetFromArea(
-    !sidebarRevampEnabled ? kSidebarBtn : kTestBtn2
-  );
+  CustomizableUI.removeWidgetFromArea(kTestBtn2);
   unensureToolbarOverflow(window, originalWindowWidth);
   await TestUtils.waitForCondition(() => !navbar.hasAttribute("overflowing"));
 });
@@ -220,10 +184,6 @@ add_task(async function remove_widget() {
 
 // Constructing a widget while overflown should set the right class on it.
 add_task(async function construct_widget() {
-  let sidebarRevampEnabled = Services.prefs.getBoolPref(
-    "sidebar.revamp",
-    false
-  );
   ok(
     !navbar.hasAttribute("overflowing"),
     "Should start construct_widget with a non-overflowing toolbar."
@@ -233,46 +193,27 @@ add_task(async function construct_widget() {
     "Should start construct_widget in default state."
   );
 
-  CustomizableUI.addWidgetToArea(
-    !sidebarRevampEnabled ? kSidebarBtn : kTestBtn2,
-    "nav-bar"
-  );
-  await waitForElementShown(
-    document.getElementById(!sidebarRevampEnabled ? kSidebarBtn : kTestBtn2)
-  );
+  CustomizableUI.addWidgetToArea(kTestBtn2, "nav-bar");
+  await waitForElementShown(document.getElementById(kTestBtn2));
 
   originalWindowWidth = ensureToolbarOverflow(window, false);
   await TestUtils.waitForCondition(() => {
     return (
       navbar.hasAttribute("overflowing") &&
-      document
-        .getElementById(!sidebarRevampEnabled ? kSidebarBtn : kTestBtn2)
-        .getAttribute("overflowedItem") == "true"
+      document.getElementById(kTestBtn2).getAttribute("overflowedItem") ==
+        "true"
     );
   });
   ok(navbar.hasAttribute("overflowing"), "Should have an overflowing toolbar.");
   ok(
-    !navbar.querySelector(
-      `#${!sidebarRevampEnabled ? kSidebarBtn : kTestBtn2}`
-    ),
-    `${
-      !sidebarRevampEnabled ? "Sidebar" : "Test 2"
-    } button should no longer be in the navbar`
+    !navbar.querySelector(`#${kTestBtn2}`),
+    `${"Test 2"} button should no longer be in the navbar`
   );
-  let overflowBtnNode = overflowList.querySelector(
-    `#${!sidebarRevampEnabled ? kSidebarBtn : kTestBtn2}`
-  );
-  ok(
-    overflowBtnNode,
-    `${
-      !sidebarRevampEnabled ? "Sidebar" : "Test 2"
-    } button should be overflowing`
-  );
+  let overflowBtnNode = overflowList.querySelector(`#${kTestBtn2}`);
+  ok(overflowBtnNode, `${"Test 2"} button should be overflowing`);
   ok(
     overflowBtnNode && overflowBtnNode.getAttribute("overflowedItem") == "true",
-    `${
-      !sidebarRevampEnabled ? "Sidebar" : "Test 2"
-    } button should have overflowedItem class`
+    `${"Test 2"} button should have overflowedItem class`
   );
 
   let testBtnSpec = {
@@ -304,9 +245,7 @@ add_task(async function construct_widget() {
   testNode = document.getElementById(kTestBtn3);
   ok(!testNode, "Test button should be gone");
   CustomizableUI.destroyWidget(kTestBtn3);
-  CustomizableUI.removeWidgetFromArea(
-    !sidebarRevampEnabled ? kSidebarBtn : kTestBtn2
-  );
+  CustomizableUI.removeWidgetFromArea(kTestBtn2);
   unensureToolbarOverflow(window, originalWindowWidth);
   await TestUtils.waitForCondition(() => !navbar.hasAttribute("overflowing"));
 });

@@ -16,10 +16,7 @@ async function scrolling_works(useVerticalTabs, uiDensity) {
   info(`Testing UI density ${uiDensity}`);
 
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["sidebar.revamp", useVerticalTabs],
-      ["sidebar.verticalTabs", useVerticalTabs],
-    ],
+    set: [["sidebar.verticalTabs", useVerticalTabs]],
   });
 
   let win = await BrowserTestUtils.openNewBrowserWindow();
@@ -113,10 +110,7 @@ add_task(async function test_horizontal_scroll() {
  */
 add_task(async function test_periphery_keeps_height_while_overflowing() {
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["sidebar.revamp", true],
-      ["sidebar.verticalTabs", true],
-    ],
+    set: [["sidebar.verticalTabs", true]],
   });
 
   let win = await BrowserTestUtils.openNewBrowserWindow();

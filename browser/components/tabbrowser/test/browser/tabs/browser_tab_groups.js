@@ -430,18 +430,12 @@ add_task(async function test_groupHasActiveTab() {
   }
 
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["sidebar.revamp", true],
-      ["sidebar.verticalTabs", true],
-    ],
+    set: [["sidebar.verticalTabs", true]],
   });
   await activeTabTest("vertical");
   await SpecialPowers.popPrefEnv();
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["sidebar.revamp", true],
-      ["sidebar.verticalTabs", false],
-    ],
+    set: [["sidebar.verticalTabs", false]],
   });
   await activeTabTest("horizontal");
   await SpecialPowers.popPrefEnv();
@@ -1232,10 +1226,7 @@ add_task(async function test_bug1936015() {
   let group = gBrowser.addTabGroup(tabs);
 
   SpecialPowers.pushPrefEnv({
-    set: [
-      ["sidebar.revamp", true],
-      ["sidebar.verticalTabs", true],
-    ],
+    set: [["sidebar.verticalTabs", true]],
   });
 
   await removeTabGroup(group);

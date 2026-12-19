@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { PrivateBrowsingUtils } from "resource://gre/modules/PrivateBrowsingUtils.sys.mjs";
 
@@ -41,13 +40,6 @@ ChromeUtils.defineLazyGetter(lazy, "log", () => {
   };
   return new ConsoleAPI(consoleOptions);
 });
-
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "sidebarRevampEnabled",
-  "sidebar.revamp",
-  false
-);
 
 /**
  * Synchronizes aNode's DOM attributes with aAttrs: each key is set as an
@@ -302,35 +294,17 @@ export const CustomizableWidgets = [
     id: "sidebar-button",
     l10nId: "show-sidebars",
     defaultArea: "nav-bar",
-    _introducedByPref: "sidebar.revamp",
     onCommand(aEvent) {
       const { SidebarController } = aEvent.target.documentGlobal;
-      if (lazy.sidebarRevampEnabled) {
-        SidebarController.handleToolbarButtonClick();
-      } else {
-        SidebarController.toggle();
-      }
+      SidebarController.handleToolbarButtonClick();
     },
     onCreated(aNode) {
-      if (lazy.sidebarRevampEnabled) {
-        const { SidebarController } = aNode.documentGlobal;
-        SidebarController.updateToolbarButton(aNode);
-        aNode.setAttribute("overflows", "false");
-        // Show the toolbar button badge by setting the badged attribute.
-        // This activates badge styling by adding feature-callout class to the toolbarbutton-badge element.
-        aNode.setAttribute("badged", true);
-      } else {
-        // Add an observer so the button is checked while the sidebar is open
-        let doc = aNode.ownerDocument;
-        let obChecked = doc.createXULElement("observes");
-        obChecked.setAttribute("element", "sidebar-box");
-        obChecked.setAttribute("attribute", "checked");
-        let obPosition = doc.createXULElement("observes");
-        obPosition.setAttribute("element", "sidebar-box");
-        obPosition.setAttribute("attribute", "positionend");
-        aNode.appendChild(obChecked);
-        aNode.appendChild(obPosition);
-      }
+      const { SidebarController } = aNode.documentGlobal;
+      SidebarController.updateToolbarButton(aNode);
+      aNode.setAttribute("overflows", "false");
+      // Show the toolbar button badge by setting the badged attribute.
+      // This activates badge styling by adding feature-callout class to the toolbarbutton-badge element.
+      aNode.setAttribute("badged", true);
     },
   },
   {
@@ -480,8 +454,6 @@ if (
       aDocument.l10n.setAttributes(node, "toolbar-button-share-tab");
 
       node.classList.add("toolbarbutton-1");
-
-
 
       // share-tab-url-item lets BrowserUsageTelemetry find the node carrying
       // browsersToShare via .closest(".share-tab-url-item") when a

@@ -4,8 +4,6 @@
 
 #sidebar-box {
   max-width: 75vw;
-  min-width: 14em;
-  width: 18em;
 
   :root[lwt-sidebar="light"] & {
     color-scheme: light;
@@ -13,25 +11,14 @@
   :root[lwt-sidebar="dark"] & {
     color-scheme: dark;
   }
+  min-width: var(--size-layout-small);
+  width: 340px;
+  padding-block-end: var(--space-small);
+  position: relative;
+  z-index: var(--browser-area-z-index-sidebar);
 
-  @media -moz-pref("sidebar.revamp") {
-    min-width: var(--size-layout-small);
-    width: 340px;
-    padding-block-end: var(--space-small);
-    position: relative;
-    z-index: var(--browser-area-z-index-sidebar);
-
-    :root[uidensity="compact"] & {
-      width: 280px;
-    }
-  }
-
-  &[sidebarcommand="viewGenaiChatSidebar"] {
-    min-width: 400px;
-  }
-
-  &[sidebarcommand="viewCPMSidebar"] {
-    min-width: 260px;
+  :root[uidensity="compact"] & {
+    width: 280px;
   }
 }
 
@@ -39,25 +26,11 @@
 #sidebar-box {
   text-shadow: none;
   max-width: 75vw;
-
-  @media not -moz-pref("sidebar.revamp") {
-    background-color: var(--sidebar-background-color);
-    color: var(--sidebar-text-color);
-    /* Note that with sidebar.revamp we apply the --sidebar-background-color to the
-     * #sidebar browser. We still need the #sidebar-box background to match the
-     * toolbar tho - this background is set on the #browser ancestor rather than here */
-  }
 }
 
 .sidebar-browser-stack > .dialogStack > .dialogTemplate > .dialogBox {
   /* Not enough horizontal space, remove the margin */
   margin-inline: 0;
-}
-
-#sidebar-header {
-  font-size: 1.333em;
-  padding: 8px;
-  border-bottom: 1px solid var(--sidebar-border-color);
 }
 
 #sidebar-panel-header {
@@ -68,11 +41,7 @@
     --sidebar-panel-header-heading-margin-block: var(--space-medium);
   }
 
-  @media not -moz-pref("sidebar.revamp") {
-    display: none;
-  }
-
-  @media -moz-pref("sidebar.revamp") and (not -moz-pref("sidebar.visibility", "hide-launcher")) {
+  @media (not -moz-pref("sidebar.visibility", "hide-launcher")) {
     &[panel-has-custom-header] {
       display: none;
 
@@ -88,22 +57,13 @@
   }
 }
 
-#sidebar-spacer {
-  /* To ensure the button doesn't expand unnecessarily for short labels, the
-     spacer should significantly out-flex the button. */
-  flex: 1000 1000;
-}
-
 #sidebar {
   flex: 1;
-
-  @media -moz-pref("sidebar.revamp") {
-    border-radius: var(--border-radius-medium);
-    box-shadow: var(--content-area-shadow);
-    outline: 0.5px solid var(--sidebar-border-color);
-    background-color: var(--sidebar-background-color);
-    color: var(--sidebar-text-color);
-  }
+  border-radius: var(--border-radius-medium);
+  box-shadow: var(--content-area-shadow);
+  outline: 0.5px solid var(--sidebar-border-color);
+  background-color: var(--sidebar-background-color);
+  color: var(--sidebar-text-color);
 }
 
 .sidebar-splitter {
@@ -125,38 +85,23 @@
   border: none;
   transition: background-color 0.5s ease-in-out;
   margin-inline: 0;
-
-  @media -moz-pref("sidebar.revamp") {
-    background-color: transparent;
-    &:hover {
-      background-color: var(--focus-outline-color);
-    }
-  }
-
-  @media not -moz-pref("sidebar.revamp") {
-    border: 0 solid;
-    border-color: var(--sidebar-border-color);
-    border-inline-end-width: 1px;
-    #sidebar-box[sidebar-positionend] + & {
-      border-inline-width: 1px 0;
-    }
+  background-color: transparent;
+  &:hover {
+    background-color: var(--focus-outline-color);
   }
 }
 
 #sidebar-splitter {
   -moz-user-focus: normal;
-  margin-block-end: 1.5px; /* Make space for the 'medium'/3px outline to show */
 
   &:focus-visible {
     outline: auto;
   }
-  @media -moz-pref("sidebar.revamp") {
-    width: var(--space-medium);
-    border-inline: calc((var(--space-medium) - var(--splitter-width)) / 2) solid transparent;
-    background-clip: padding-box;
-    /* Adjust to better align with the bottom of the sidebar-box */
-    margin-block-end: var(--space-small);
-  }
+  width: var(--space-medium);
+  border-inline: calc((var(--space-medium) - var(--splitter-width)) / 2) solid transparent;
+  background-clip: padding-box;
+  /* Adjust to better align with the bottom of the sidebar-box */
+  margin-block-end: var(--space-small);
 
   @media -moz-pref("browser.nova.enabled") {
     width: var(--splitter-width);
@@ -188,93 +133,7 @@
   }
 }
 
-#sidebar-throbber[loading="true"] {
-  list-style-image: url("chrome://global/skin/icons/loading.svg");
-  -moz-context-properties: fill;
-  fill: currentColor;
-}
-
-#sidebar-title {
-  margin: 0;
-  padding: 0;
-  padding-inline: 8px 4px;
-  flex: 1;
-}
-
-#sidebar-switcher-arrow {
-  -moz-context-properties: fill;
-  fill: currentColor;
-  opacity: 0.8;
-}
-
-#sidebar-switcher-arrow {
-  list-style-image: url(chrome://global/skin/icons/arrow-down-12.svg);
-  width: var(--icon-size-xsmall);
-  height: var(--icon-size-xsmall);
-}
-
-#sidebar-switcher-target {
-  appearance: none;
-  color: inherit;
-  margin-inline-end: 4px;
-  border-radius: var(--toolbarbutton-border-radius);
-  border: 1px solid transparent;
-  padding: 2px 4px;
-  flex: 1;
-}
-
-#sidebar-switcher-target:hover {
-  background-color: var(--toolbarbutton-background-color-hover);
-}
-
-#sidebar-switcher-target:hover:active,
-#sidebar-switcher-target.active {
-  background-color: var(--toolbarbutton-background-color-active);
-}
-
-#sidebar-switcher-target:focus-visible,
-#sidebar-close:focus-visible {
-  outline: var(--focus-outline);
-  outline-offset: 0;
-}
-
-#sidebarMenu-popup > menuitem {
-  min-width: 16em;
-}
-
-menuseparator + #sidebar-extensions-separator {
-  display: none;
-}
-
-#sidebar-box[sidebarcommand="viewBookmarksSidebar"] > #sidebar-header > #sidebar-switcher-target > #sidebar-icon {
-  list-style-image: url(chrome://browser/skin/bookmark.svg);
-  -moz-context-properties: fill;
-  fill: currentColor;
-  opacity: 0.8;
-}
-
-#sidebar-box[sidebarcommand="viewHistorySidebar"] > #sidebar-header > #sidebar-switcher-target > #sidebar-icon {
-  list-style-image: url(chrome://browser/skin/history.svg);
-  -moz-context-properties: fill;
-  fill: currentColor;
-  opacity: 0.8;
-}
-
-#sidebar-box[sidebarcommand="viewTabsSidebar"] > #sidebar-header > #sidebar-switcher-target > #sidebar-icon {
-  list-style-image: url(chrome://browser/skin/synced-tabs.svg);
-  -moz-context-properties: fill;
-  fill: currentColor;
-  opacity: 0.8;
-}
-
 /* WebExtension Sidebars */
-#sidebar-box[sidebarcommand$="-sidebar-action"] > #sidebar-header > #sidebar-switcher-target > #sidebar-icon {
-  list-style-image: var(--webextension-menuitem-image, inherit);
-  -moz-context-properties: fill;
-  fill: currentColor;
-  width: 16px;
-  height: 16px;
-}
 
 .webextension-menuitem {
   --menuitem-icon: var(--webextension-menuitem-image);

@@ -124,25 +124,17 @@ add_task(async function testHomeButtonNotAddedExtensionControlled() {
 
 add_task(async function testHomeButtonPlacement() {
   await withTestSetup({}, async () => {
-    let sidebarRevampEnabled = Services.prefs.getBoolPref(
-      "sidebar.revamp",
-      false
-    );
     assertHomeButtonNotPlaced();
     HomePage._maybeAddHomeButtonToToolbar("https://example.com");
     let homePlacement = CustomizableUI.getPlacementOfWidget(kHomeButtonId);
     is(homePlacement.area, "nav-bar", "Home button is in the nav-bar");
-    is(
-      homePlacement.position,
-      !sidebarRevampEnabled ? 3 : 4,
-      "Home button is after stop/refresh"
-    );
+    is(homePlacement.position, 4, "Home button is after stop/refresh");
 
     let addressBarPlacement =
       CustomizableUI.getPlacementOfWidget(kUrlbarWidgetId);
     is(
       addressBarPlacement.position,
-      !sidebarRevampEnabled ? 6 : 7,
+      7,
       "There's a space between home and urlbar"
     );
     CustomizableUI.removeWidgetFromArea(kHomeButtonId);

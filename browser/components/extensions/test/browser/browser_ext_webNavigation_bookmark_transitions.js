@@ -5,7 +5,7 @@ Services.scriptloader.loadSubScript(
   this
 );
 /* globals getToolbarNodeForItemGuid, promiseSetToolbarVisibility,
-           withSidebarTree, synthesizeClickOnSelectedTreeCell */
+           BookmarksTestUtils */
 
 add_setup(async () => {
   await PlacesUtils.bookmarks.eraseEverything();
@@ -82,72 +82,49 @@ add_task(async function test_webnavigation_bookmark_toolbar_click_transition() {
   await extension.unload();
 });
 
-add_task(async function test_webnavigation_bookmark_sidebar_click_transition() {
-  const testUrl = "https://example.com/?q=bookmark_sidebar";
-  let bookmark = await PlacesUtils.bookmarks.insert({
+add_task(async function test_webnavigation_management_bookmark_transition() {
+  const url = "https://example.com/?q=management_bookmark";
+  const bookmark = await PlacesUtils.bookmarks.insert({
     parentGuid: PlacesUtils.bookmarks.unfiledGuid,
-    url: testUrl,
-    title: "Test Bookmark Sidebar",
+    url,
+    title: "Navigation transition fixture",
   });
-
-  await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.updatedBookmarks.enabled", false]],
-  });
-  const tab = await BrowserTestUtils.openNewForegroundTab(gBrowser);
-  await withSidebarTree("bookmarks", async function (tree) {
-    function backgroundScript() {
-      browser.webNavigation.onCommitted.addListener(msg => {
-        if (!msg.url.includes("bookmark_sidebar")) {
+  const extension = ExtensionTestUtils.loadExtension({
+    manifest: { permissions: ["webNavigation"] },
+    background() {
+      browser.webNavigation.onCommitted.addListener(event => {
+        if (event.url !== "https://example.com/?q=management_bookmark") {
           return;
         }
-
-        browser.test.assertEq(
-          "https://example.com/?q=bookmark_sidebar",
-          msg.url,
-          "Got the expected url"
-        );
-
         browser.test.assertEq(
           "auto_bookmark",
-          msg.transitionType,
-          "Got the expected auto_bookmark transitionType"
+          event.transitionType,
+          "Management bookmark navigation preserves its bookmark transition"
         );
-
-        browser.test.notifyPass("webNavigation.sidebar_bookmark.auto_bookmark");
+        browser.test.notifyPass("management-bookmark-transition");
       });
-
       browser.test.sendMessage("ready");
-    }
-
-    let extension = ExtensionTestUtils.loadExtension({
-      background: backgroundScript,
-      manifest: {
-        permissions: ["webNavigation"],
-      },
-    });
-
+    },
+  });
+  let tab;
+  try {
     await extension.startup();
     await extension.awaitMessage("ready");
-
-    tree.selectItems([bookmark.guid]);
-    let bmNode = tree.selectedNode;
-    Assert.equal(bmNode.title, bookmark.title, "Found bookmark in sidebar");
-
-    let loadedPromise = BrowserTestUtils.browserLoaded(
-      gBrowser.selectedBrowser,
-      false,
-      testUrl
-    );
-
-    await synthesizeClickOnSelectedTreeCell(tree);
-
-    await loadedPromise;
-    await extension.awaitFinish("webNavigation.sidebar_bookmark.auto_bookmark");
-
+    const { component, contentWindow } =
+      await BookmarksTestUtils.showBookmarks(window);
+    const row = await BookmarksTestUtils.revealItem(component, bookmark.guid);
+    const opened = BrowserTestUtils.waitForNewTab(gBrowser, url, true);
+    EventUtils.synthesizeMouseAtCenter(row, {}, contentWindow);
+    tab = await opened;
+    await extension.awaitFinish("management-bookmark-transition");
+  } finally {
+    if (tab) {
+      BrowserTestUtils.removeTab(tab);
+    }
+    BookmarksTestUtils.close(window);
     await extension.unload();
-  });
-  BrowserTestUtils.removeTab(tab);
-  await SpecialPowers.popPrefEnv();
+    await PlacesUtils.bookmarks.remove(bookmark.guid);
+  }
 });
 
 add_task(

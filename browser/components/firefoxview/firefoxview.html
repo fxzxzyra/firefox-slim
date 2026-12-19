@@ -16,6 +16,7 @@
     <link rel="localization" href="browser/firefoxView.ftl" />
     <link rel="localization" href="browser/fxviewTabList.ftl" />
     <link rel="localization" href="browser/sidebar.ftl" />
+    <link rel="localization" href="browser/downloads.ftl" />
     <link rel="localization" href="toolkit/global/textActions.ftl" />
     <link rel="localization" href="toolkit/branding/brandings.ftl" />
     <link rel="localization" href="browser/migrationWizard.ftl" />
@@ -52,6 +53,16 @@
         iconSrc="chrome://browser/skin/history.svg"
       >
       </moz-page-nav-button>
+      <moz-page-nav-button
+        view="bookmarks"
+        data-l10n-id="firefoxview-bookmarks-nav"
+        iconSrc="chrome://browser/skin/bookmark-hollow.svg"
+      ></moz-page-nav-button>
+      <moz-page-nav-button
+        view="downloads"
+        data-l10n-id="firefoxview-downloads-nav"
+        iconSrc="chrome://browser/skin/downloads/downloads.svg"
+      ></moz-page-nav-button>
     </moz-page-nav>
     <main id="pages" role="application" data-l10n-id="firefoxview-page-label">
       <div class="main-container">
@@ -70,6 +81,8 @@
             name="recentlyclosed"
             type="page"
           ></view-recentlyclosed>
+          <view-bookmarks name="bookmarks" type="page"></view-bookmarks>
+          <view-downloads name="downloads" type="page"></view-downloads>
         </named-deck>
       </div>
     </main>

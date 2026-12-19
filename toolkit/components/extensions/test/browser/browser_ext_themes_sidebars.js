@@ -66,7 +66,6 @@ async function test_sidebar_theme(theme, isBrightText) {
   });
 
   const sidebarBrowser = document.getElementById("sidebar");
-  const sidebarBox = document.getElementById("sidebar-box");
   const browserRoot = document.documentElement;
   const content = SidebarController.browser.contentWindow;
   const root = content.document.documentElement;
@@ -166,9 +165,7 @@ async function test_sidebar_theme(theme, isBrightText) {
   );
 
   if (isCustomSidebar) {
-    const sidebarBoxCS = window.getComputedStyle(
-      Services.prefs.getBoolPref("sidebar.revamp") ? sidebarBrowser : sidebarBox
-    );
+    const sidebarBoxCS = window.getComputedStyle(sidebarBrowser);
     is(
       sidebarBoxCS.backgroundColor,
       actualBackground,
@@ -233,7 +230,7 @@ async function test_sidebar_theme(theme, isBrightText) {
 }
 
 async function check_themes() {
-  for (let command of ["viewBookmarksSidebar", "viewHistorySidebar"]) {
+  for (let command of ["viewCustomizeSidebar"]) {
     info("Executing command: " + command);
 
     await SidebarController.show(command);
@@ -282,18 +279,11 @@ async function check_themes() {
   }
 }
 add_task(async function test_support_sidebar_colors() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.revamp", true]],
-  });
   await check_themes();
-  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_support_sidebar_border_color() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.revamp", true]],
-  });
-  const command = "viewHistorySidebar";
+  const command = "viewCustomizeSidebar";
   info("Executing command: " + command);
 
   await SidebarController.show(command);
@@ -316,7 +306,7 @@ add_task(async function test_support_sidebar_border_color() {
   is(
     sidebarPanelCS.borderBlockStartColor,
     hexToCSS(LIGHT_SALMON),
-    "The card border of the history sidebar panel should be colored properly"
+    "The sidebar panel border uses the extension theme"
   );
 
   await SpecialPowers.pushPrefEnv({
@@ -337,6 +327,5 @@ add_task(async function test_support_sidebar_border_color() {
   // cleanup
   SidebarController.reversePosition();
   await extension.unload();
-  await SpecialPowers.popPrefEnv();
   await SpecialPowers.popPrefEnv();
 });

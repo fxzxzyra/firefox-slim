@@ -13,14 +13,6 @@ import {
 import { MozLitElement } from "chrome://global/content/lit-utils.mjs";
 
 // eslint-disable-next-line import-x/no-unassigned-import
-import "chrome://browser/content/sidebar/sidebar-opentabs-preview.mjs";
-
-// eslint-disable-next-line import-x/no-unassigned-import
-
-const lazy = {};
-ChromeUtils.defineESModuleGetters(lazy, {
-  ShortcutUtils: "resource://gre/modules/ShortcutUtils.sys.mjs",
-});
 
 /**
  * Sidebar with expanded and collapsed states that provides entry points
@@ -40,10 +32,7 @@ export default class SidebarMain extends MozLitElement {
   static queries = {
     allButtons: { all: "moz-button" },
     extensionButtons: { all: ".tools-and-extensions > moz-button[extension]" },
-    toolButtons: {
-      all: ".tools-and-extensions > moz-button[view]:not([extension])",
-    },
-    customizeButton: ".bottom-actions > moz-button[view=viewCustomizeSidebar]",
+    customizeButton: "moz-button[view=viewCustomizeSidebar]",
     buttonGroup: ".actions-list:not(.bottom-actions):not(.overflow-button)",
     moreToolsButton: ".more-tools-button",
     buttonsWrapper: ".buttons-wrapper",
@@ -74,26 +63,13 @@ export default class SidebarMain extends MozLitElement {
     this.overflowMenuOpen = false;
   }
 
-  tooltips = {
-    viewHistorySidebar: {
-      shortcutId: "key_gotoHistory",
-      openl10nId: "sidebar-menu-open-history-tooltip",
-      close10nId: "sidebar-menu-close-history-tooltip",
-    },
-    viewBookmarksSidebar: {
-      shortcutId: "viewBookmarksSidebarKb",
-      openl10nId: "sidebar-menu-open-bookmarks-tooltip",
-      close10nId: "sidebar-menu-close-bookmarks-tooltip",
-    },
-  };
-
   connectedCallback() {
     super.connectedCallback();
     this._sidebarBox = document.getElementById("sidebar-box");
     this._sidebarContainer = document.getElementById("sidebar-container");
     this._contextMenu = document.getElementById("sidebar-context-menu");
     this._toolsOverflowMenu = document.getElementById("sidebar-tools-overflow");
-    this._openTabsPreview = document.querySelector("sidebar-opentabs-preview");
+
     this._toolsOverflowButtonGroup =
       this._toolsOverflowMenu.querySelector("button-group");
     this._manageExtensionMenuItem = document.getElementById(
@@ -354,71 +330,7 @@ export default class SidebarMain extends MozLitElement {
       return;
     }
 
-    if (this.contextMenuTarget?.hasAttribute("contextMenu")) {
-      this.hideExistingMenuItem();
-
-      const toolId = this.contextMenuTarget.getAttribute("contextMenu");
-      await this.buildToolContextMenuItems(event, toolId);
-
-      const items = this._contextMenu.querySelectorAll(
-        "[customized-tool='true']"
-      );
-
-      if (items?.length) {
-        // Since we are dynamically building/customizing the sidebar context menu for tools
-        // This ensures that the menu is fully updated before showing.
-        this._contextMenu.openPopupAtScreen(event.screenX, event.screenY, true);
-        return;
-      }
-    }
-
     event.preventDefault();
-  }
-
-  async buildToolContextMenuItems(event, toolId) {
-    const menu = this._contextMenu;
-    // Clear previously added custom menuitems
-    menu
-      .querySelectorAll("[customized-tool='true']")
-      .forEach(node => node.remove());
-
-    const menuBuilders = {
-      aichat: async () => {},
-    };
-
-    const builder = menuBuilders[toolId];
-    if (typeof builder === "function") {
-      const originalAppendChild = menu.appendChild.bind(menu);
-
-      menu.appendChild = child => {
-        child.setAttribute("customized-tool", true);
-        return originalAppendChild(child);
-      };
-
-      await builder(menu);
-      menu.appendChild = originalAppendChild;
-    }
-
-    return menu;
-  }
-
-  hideToolMenuItems() {
-    const customMenuItems = this._contextMenu.querySelectorAll(
-      "[customized-tool='true']"
-    );
-    customMenuItems.forEach(item => (item.hidden = true));
-  }
-
-  hideExistingMenuItem() {
-    this._customizeSidebarMenuItem.hidden = true;
-    this._enableVerticalTabsMenuItem.hidden = true;
-    this._hideSidebarMenuItem.hidden = true;
-    this._unpinExtensionMenuItem.hidden = true;
-    this._manageExtensionMenuItem.hidden = true;
-    this._removeExtensionMenuItem.hidden = true;
-    this._reportExtensionMenuItem.hidden = true;
-    // Prevent the menu separator visible in Window and Linux
-    this._menuseparator.hidden = true;
   }
 
   updateSidebarContextMenuItems() {
@@ -430,7 +342,6 @@ export default class SidebarMain extends MozLitElement {
     this._customizeSidebarMenuItem.hidden = false;
     this._enableVerticalTabsMenuItem.hidden = false;
     this._hideSidebarMenuItem.hidden = false;
-    this.hideToolMenuItems();
   }
 
   async updateExtensionContextMenuItems() {
@@ -442,7 +353,6 @@ export default class SidebarMain extends MozLitElement {
     this._manageExtensionMenuItem.hidden = false;
     this._removeExtensionMenuItem.hidden = false;
     this._reportExtensionMenuItem.hidden = false;
-    this.hideToolMenuItems();
     const extensionId = this.contextMenuTarget.getAttribute("extensionId");
     if (!extensionId) {
       return;
@@ -534,7 +444,7 @@ export default class SidebarMain extends MozLitElement {
     const customizeSidebar = window.SidebarController.sidebars.get(view);
     this.bottomActions = [
       {
-        l10nId: customizeSidebar.revampL10nId,
+        l10nId: customizeSidebar.l10nId,
         iconUrl: customizeSidebar.iconUrl,
         view,
       },
@@ -639,7 +549,6 @@ export default class SidebarMain extends MozLitElement {
   }
 
   async showView(view, triggerNode) {
-    this._openTabsPreview?.hide();
     window.SidebarController.recordIconClick(view, this.expanded);
     window.SidebarController.toggle(view, triggerNode);
     if (view === "viewCustomizeSidebar") {
@@ -677,7 +586,7 @@ export default class SidebarMain extends MozLitElement {
     }
 
     const isExpandOnHover =
-      window.SidebarController.sidebarRevampVisibility === "expand-on-hover";
+      window.SidebarController.sidebarVisibility === "expand-on-hover";
 
     if (
       !isExpandOnHover &&
@@ -728,44 +637,8 @@ export default class SidebarMain extends MozLitElement {
     }
 
     let tooltip = actionLabel;
-    const tooltipInfo = this.tooltips[action.view];
-    if (tooltipInfo) {
-      const { shortcutId, openl10nId, close10nId } = tooltipInfo;
-      let l10nId = isActiveView ? close10nId : openl10nId;
-      let tooltipData = {};
-
-      if (shortcutId) {
-        const shortcut = lazy.ShortcutUtils.prettifyShortcut(
-          document.getElementById(shortcutId)
-        );
-        tooltipData.shortcut = shortcut;
-      }
-
-      tooltip = this.fluentStrings.formatValueSync(l10nId, tooltipData);
-    }
-
     let toolsOverflowing = this.isToolsOverflowing();
     return { action, isActiveView, toolsOverflowing, tooltip, actionLabel };
-  }
-
-  onEntrypointHover(e, view) {
-    if (view !== "viewOpenTabsSidebar") {
-      return;
-    }
-    if (e.currentTarget.contains(e.relatedTarget)) {
-      return;
-    }
-    this._openTabsPreview?.activate(e.currentTarget);
-  }
-
-  onEntrypointHoverEnd(e, view) {
-    if (view !== "viewOpenTabsSidebar") {
-      return;
-    }
-    if (e.currentTarget.contains(e.relatedTarget)) {
-      return;
-    }
-    this._openTabsPreview?.deactivate();
   }
 
   entrypointTemplate(action) {
@@ -785,15 +658,11 @@ export default class SidebarMain extends MozLitElement {
           view=${buttonValues.action.view}
           @click=${e =>
             this.showView(buttonValues.action.view, e.currentTarget)}
-          @mouseover=${e => this.onEntrypointHover(e, buttonValues.action.view)}
-          @mouseout=${e =>
-            this.onEntrypointHoverEnd(e, buttonValues.action.view)}
           title=${buttonValues.tooltip}
           .iconSrc=${buttonValues.action.iconUrl}
           ?extension=${buttonValues.action.view?.includes("-sidebar-action")}
           extensionId=${ifDefined(buttonValues.action.extensionId)}
           ?attention=${!!action?.attention}
-          contextMenu=${action?.contextMenu || nothing}
         >
         </moz-button>
       `
@@ -864,8 +733,7 @@ export default class SidebarMain extends MozLitElement {
         ${when(
           ((enabledToolsAndExtensionsCount > 2 && !this.expanded) ||
             this.expanded) &&
-            window.SidebarController.sidebarRevampVisibility !==
-              "expand-on-hover" &&
+            window.SidebarController.sidebarVisibility !== "expand-on-hover" &&
             window.SidebarController.sidebarVerticalTabsEnabled,
           () => html`${this.toolsSplitter}`
         )}
@@ -905,7 +773,7 @@ export default class SidebarMain extends MozLitElement {
               class="more-tools-button"
               type=${this.isOverflowMenuOpen ? "icon" : "icon ghost"}
               aria-pressed=${this.isOverflowMenuOpen}
-              @click=${window.SidebarController.sidebarRevampVisibility ===
+              @click=${window.SidebarController.sidebarVisibility ===
               "expand-on-hover"
                 ? nothing
                 : this.showOverflowMenu}

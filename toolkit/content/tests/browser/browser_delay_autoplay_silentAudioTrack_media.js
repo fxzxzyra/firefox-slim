@@ -4,7 +4,6 @@ const PAGE =
 async function click_unblock_icon(tab) {
   let isPinned = tab.pinned;
   let isVerticalAndCollapsed =
-    Services.prefs.getBoolPref("sidebar.revamp", false) &&
     Services.prefs.getBoolPref("sidebar.verticalTabs", false) &&
     !window.SidebarController._state.launcherExpanded;
   let icon =

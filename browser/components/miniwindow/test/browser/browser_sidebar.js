@@ -41,7 +41,7 @@ add_task(async function test_mini_window_suppresses_the_sidebar() {
 
   // The gate has to hold even when something asks for the sidebar directly,
   // which is what stops an adopted tab or a command from bringing it back.
-  let shown = await controller.show("viewHistorySidebar");
+  let shown = await controller.show("viewCustomizeSidebar");
   Assert.strictEqual(shown, false, "show() refuses to open a sidebar");
   Assert.ok(!controller.isOpen, "the sidebar is still closed after show()");
 

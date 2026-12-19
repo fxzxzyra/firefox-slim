@@ -1,5 +1,5 @@
 /**
- * Tests that the title of a bookmark can be changed from the bookmark star, toolbar, and sidebar.
+ * Tests that the title of a bookmark can be changed from the bookmark star, toolbar, and management page.
  */
 "use strict";
 
@@ -38,16 +38,12 @@ add_task(async function test_change_title_from_BookmarkStar() {
 
   await shownPromise;
 
-  let bookmarkPanelTitle = win.document.getElementById(
-    "editBookmarkPanelTitle"
-  );
   await TestUtils.waitForCondition(
     () =>
-      bookmarkPanelTitle.textContent ===
-      gFluentStrings.formatValueSync("bookmarks-edit-bookmark"),
-    "Wait until the bookmark panel title will be changed expectedly."
+      win.document.getElementById("editBMPanel_namePicker").value ===
+      originalBm.title,
+    "The bookmark editor displays the saved title"
   );
-  Assert.ok(true, "Bookmark title is correct");
 
   let promiseNotification = PlacesTestUtils.waitForNotification(
     "bookmark-title-changed",
@@ -110,16 +106,6 @@ add_task(async function test_change_title_from_Toolbar() {
         "editBMPanel_namePicker"
       );
 
-      let editBookmarkDialogTitle =
-        dialogWin.document.getElementById("titleText");
-
-      Assert.equal(
-        await dialogWin.document.l10n.formatValue(
-          "bookmark-properties-title-edit-bookmark"
-        ),
-        editBookmarkDialogTitle.textContent
-      );
-
       Assert.equal(
         namepicker.value,
         titleAfterFirstUpdate,
@@ -153,59 +139,102 @@ add_task(async function test_change_title_from_Toolbar() {
   );
 });
 
-add_task(async function test_change_title_from_Sidebar() {
-  let bookmarks = [];
-  await PlacesUtils.bookmarks.fetch({ url: TEST_URL }, bm =>
-    bookmarks.push(bm)
+add_task(async function test_change_title_from_management() {
+  const bookmark = await PlacesUtils.bookmarks.fetch({ url: TEST_URL });
+  await withManagementBookmarkEditDialog(
+    bookmark.guid,
+    false,
+    async dialogWin => {
+      const namePicker = dialogWin.document.getElementById(
+        "editBMPanel_namePicker"
+      );
+      Assert.equal(
+        namePicker.value,
+        bookmark.title,
+        "The editor displays the saved title"
+      );
+      fillBookmarkTextField(
+        "editBMPanel_namePicker",
+        "Management title fixture",
+        dialogWin,
+        false
+      );
+      EventUtils.synthesizeKey("VK_RETURN", {}, dialogWin);
+    }
   );
+  const updated = await PlacesUtils.bookmarks.fetch(bookmark.guid);
+  Assert.equal(
+    updated.title,
+    "Management title fixture",
+    "Editing from the management menu saves the title"
+  );
+});
 
-  await withSidebarTree("bookmarks", async function (tree) {
-    tree.selectItems([bookmarks[0].guid]);
-
+add_task(async function test_rename_virtual_tag_from_management() {
+  const tag = "Rename virtual tag fixture";
+  const renamedTag = "Renamed virtual tag fixture";
+  const bookmark = await PlacesUtils.bookmarks.insert({
+    parentGuid: PlacesUtils.bookmarks.toolbarGuid,
+    title: "Tag rename bookmark",
+    url: "https://example.com/tag-rename-management",
+  });
+  PlacesUtils.tagging.tagURI(bookmark.url.URI, [tag]);
+  const tags = await PlacesUtils.bookmarks.insert({
+    parentGuid: PlacesUtils.bookmarks.toolbarGuid,
+    title: "Rename tags root",
+    url: `place:type=${Ci.nsINavHistoryQueryOptions.RESULTS_AS_TAGS_ROOT}`,
+  });
+  try {
+    const { component } = await BookmarksTestUtils.showBookmarks(window);
+    const tagElement = await getManagementTagElement(component, tags.guid, tag);
     await withBookmarksDialog(
       false,
-      function openPropertiesDialog() {
-        tree.controller.doCommand("placesCmd_show:info");
-      },
-      async function test(dialogWin) {
-        let namepicker = dialogWin.document.getElementById(
-          "editBMPanel_namePicker"
-        );
+      () =>
+        activateManagementBookmarkMenuItem(
+          component,
+          tagElement.querySelector("summary"),
+          "sidebar-bookmarks-context-edit-bookmark"
+        ),
+      async dialogWin => {
         Assert.equal(
-          namepicker.value,
-          "Toolbar title",
-          "Name field is correct before update."
+          dialogWin.document.getElementById("editBMPanel_namePicker").value,
+          tag,
+          "The tag editor displays the tag being renamed"
         );
-
-        let promiseTitleChange = PlacesTestUtils.waitForNotification(
-          "bookmark-title-changed",
-          events => events.some(e => e.title === "Sidebar Title")
-        );
-
-        // Update the bookmark's title.
         fillBookmarkTextField(
           "editBMPanel_namePicker",
-          "Sidebar Title",
+          renamedTag,
           dialogWin,
           false
         );
-
-        // Confirm and close the dialog.
         EventUtils.synthesizeKey("VK_RETURN", {}, dialogWin);
-        await promiseTitleChange;
-
-        // Get updated bookmarks, check the new title.
-        bookmarks = [];
-        await PlacesUtils.bookmarks.fetch({ url: TEST_URL }, bm =>
-          bookmarks.push(bm)
-        );
-        Assert.equal(
-          bookmarks[0].title,
-          "Sidebar Title",
-          "Should have updated the bookmark title in the database"
-        );
-        Assert.equal(bookmarks.length, 1, "One bookmark should exist");
       }
     );
-  });
+    Assert.deepEqual(
+      PlacesUtils.tagging.getTagsForURI(bookmark.url.URI),
+      [renamedTag],
+      "Renaming a virtual tag changes the bookmark's tag"
+    );
+    Assert.equal(
+      (await PlacesUtils.bookmarks.fetch(bookmark.guid)).title,
+      bookmark.title,
+      "Renaming a tag preserves bookmark data"
+    );
+    await PlacesTransactions.undo();
+    Assert.deepEqual(
+      PlacesUtils.tagging.getTagsForURI(bookmark.url.URI),
+      [tag],
+      "Undo restores the original tag"
+    );
+    await PlacesTransactions.redo();
+    Assert.deepEqual(
+      PlacesUtils.tagging.getTagsForURI(bookmark.url.URI),
+      [renamedTag],
+      "Redo reapplies the tag rename"
+    );
+  } finally {
+    BookmarksTestUtils.close(window);
+    PlacesUtils.tagging.untagURI(bookmark.url.URI, [tag, renamedTag]);
+    await PlacesUtils.bookmarks.remove([tags.guid, bookmark.guid]);
+  }
 });

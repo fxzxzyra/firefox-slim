@@ -42,7 +42,6 @@ const kPrefProtonToolbarVersion = "browser.proton.toolbar.version";
 const kPrefHomeButtonUsed = "browser.engagement.home-button.has-used";
 const kPrefLibraryButtonUsed = "browser.engagement.library-button.has-used";
 const kPrefSidebarButtonUsed = "browser.engagement.sidebar-button.has-used";
-const kPrefSidebarRevampEnabled = "sidebar.revamp";
 const kPrefSidebarVerticalTabsEnabled = "sidebar.verticalTabs";
 const kPrefSidebarPositionStartEnabled = "sidebar.position_start";
 
@@ -217,33 +216,6 @@ XPCOMUtils.defineLazyPreferenceGetter(
 
 XPCOMUtils.defineLazyPreferenceGetter(
   lazy,
-  "sidebarRevampEnabled",
-  "sidebar.revamp",
-  false,
-  (pref, oldVal, newVal) => {
-    if (!newVal) {
-      return;
-    }
-    let navbarPlacements = CustomizableUI.getWidgetIdsInArea(
-      CustomizableUI.AREA_NAVBAR
-    );
-    if (!navbarPlacements.includes("sidebar-button")) {
-      CustomizableUI.addWidgetToArea(
-        "sidebar-button",
-        CustomizableUI.AREA_NAVBAR,
-        Services.prefs.getBoolPref(kPrefSidebarPositionStartEnabled, true)
-          ? 0
-          : undefined // Adds to the end of navbar if position_start is false.
-      );
-    }
-    // Ensure CUI knows to not restore this button if the user later removes it
-    let prefId = "browser.toolbarbuttons.introduced.sidebar-button";
-    Services.prefs.setBoolPref(prefId, true);
-  }
-);
-
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
   "verticalTabsPref",
   "sidebar.verticalTabs",
   false,
@@ -337,7 +309,7 @@ var CustomizableUIInternal = {
     );
 
     let navbarPlacements = [
-      lazy.sidebarRevampEnabled ? "sidebar-button" : null,
+      "sidebar-button",
       "back-button",
       "forward-button",
       "stop-reload-button",
@@ -416,16 +388,10 @@ var CustomizableUIInternal = {
     );
     lazy.log.debug(`All the areas registered: ${[...gAreas.keys()]}`);
 
-    // At initialization, if we find vertical tabs enabled but not sidebar.revamp
-    // we'll enable revamp rather than disable vertical tabs.
-    this.reconcileSidebarPrefs(kPrefSidebarVerticalTabsEnabled);
-
     this.initializeForTabsOrientation(CustomizableUI.verticalTabsEnabled);
 
     Services.obs.addObserver(this, "browser-set-toolbar-visibility");
 
-    Services.prefs.addObserver(kPrefSidebarVerticalTabsEnabled, this);
-    Services.prefs.addObserver(kPrefSidebarRevampEnabled, this);
     Services.prefs.addObserver(kPrefSidebarPositionStartEnabled, this);
   },
 
@@ -5148,8 +5114,11 @@ var CustomizableUIInternal = {
       CustomizableUI.setToolbarVisibility(toolbar, visibility == "true");
     }
 
-    if (aTopic === "nsPref:changed") {
-      this.reconcileSidebarPrefs(aData);
+    if (
+      aTopic === "nsPref:changed" &&
+      aData === kPrefSidebarPositionStartEnabled
+    ) {
+      this.updateSidebarButtonPosition();
     }
   },
 
@@ -5276,72 +5245,18 @@ var CustomizableUIInternal = {
     }
   },
 
-  /**
-   * Currently, the new sidebar and vertical tabs have a tight relationship
-   * with one another (specifically, the new sidebar is a dependency for
-   * vertical tabs). They are, however, controlled by two separate preferences.
-   * This function does the work of changing the vertical tabs state if the
-   * sidebar pref changes, and vice-versa.
-   *
-   * @param {string} prefChanged
-   *   The key for the preference that changed.
-   */
-  reconcileSidebarPrefs(prefChanged) {
-    let sidebarRevampEnabled = Services.prefs.getBoolPref(
-      kPrefSidebarRevampEnabled,
-      false
-    );
-    let verticalTabsEnabled = Services.prefs.getBoolPref(
-      kPrefSidebarVerticalTabsEnabled,
-      false
-    );
-    let positionStartEnabled = Services.prefs.getBoolPref(
+  updateSidebarButtonPosition() {
+    const positionStart = Services.prefs.getBoolPref(
       kPrefSidebarPositionStartEnabled,
       true
     );
-    lazy.log.debug(
-      `reconcileSidebarPrefs, kPrefSidebarRevampEnabled: {sidebarRevampEnabled}, kPrefSidebarVerticalTabsEnabled: ${verticalTabsEnabled}`
-    );
-    switch (prefChanged) {
-      case kPrefSidebarVerticalTabsEnabled: {
-        // We need to also enable sidebar.revamp if vertical tabs gets enabled
-        if (verticalTabsEnabled && !sidebarRevampEnabled) {
-          Services.prefs.setBoolPref(kPrefSidebarRevampEnabled, true);
-        }
-        break;
-      }
-      case kPrefSidebarRevampEnabled: {
-        // If we are changing the pref after startup, update the nav bar defaultPlacements to include/exclude sidebar-button
-        let props = gAreas.get(CustomizableUI.AREA_NAVBAR);
-        let defaults = props.get("defaultPlacements");
-        let sidebarButtonIndex = defaults.indexOf("sidebar-button");
-        if (sidebarRevampEnabled && sidebarButtonIndex < 0) {
-          defaults.unshift("sidebar-button");
-        } else if (!sidebarRevampEnabled && sidebarButtonIndex > -1) {
-          defaults.splice(sidebarButtonIndex, 1);
-        }
-        props.set("defaultPlacements", defaults);
-        gAreas.set(CustomizableUI.AREA_NAVBAR, props);
-        // We need to also disable vertical tabs if sidebar.revamp is no longer enabled
-        if (!sidebarRevampEnabled && verticalTabsEnabled) {
-          lazy.log.debug(
-            `{kPrefSidebarRevampEnabled} disabled, so also disabling ${kPrefSidebarVerticalTabsEnabled}`
-          );
-          Services.prefs.setBoolPref(kPrefSidebarVerticalTabsEnabled, false);
-        }
-        break;
-      }
-      case kPrefSidebarPositionStartEnabled: {
-        // If the sidebar moves to the left or right, move the toolbar button along with it.
-        const navbarPlacements = gPlacements.get(CustomizableUI.AREA_NAVBAR);
-        const index = navbarPlacements.indexOf("sidebar-button");
-        if (!positionStartEnabled && index === 0) {
-          this.moveWidgetWithinArea("sidebar-button", navbarPlacements.length);
-        }
-        if (positionStartEnabled && index === navbarPlacements.length - 1) {
-          this.moveWidgetWithinArea("sidebar-button", 0);
-        }
-      }
+    const navbarPlacements = gPlacements.get(CustomizableUI.AREA_NAVBAR);
+    const index = navbarPlacements.indexOf("sidebar-button");
+    if (!positionStart && index === 0) {
+      this.moveWidgetWithinArea("sidebar-button", navbarPlacements.length);
+    }
+    if (positionStart && index === navbarPlacements.length - 1) {
+      this.moveWidgetWithinArea("sidebar-button", 0);
     }
   },
 
@@ -7639,8 +7554,6 @@ class OverflowableToolbar {
 
     if (!this.#initialized) {
       Services.obs.removeObserver(this, "browser-delayed-startup-finished");
-      Services.prefs.removeObserver(kPrefSidebarVerticalTabsEnabled, this);
-      Services.prefs.removeObserver(kPrefSidebarRevampEnabled, this);
       return;
     }
 

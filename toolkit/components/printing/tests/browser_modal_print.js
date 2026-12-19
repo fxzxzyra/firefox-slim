@@ -113,13 +113,10 @@ add_task(async function testTabOrder() {
     ok(true, "Print preview focused after shift+tab through the paginator");
 
     focused = BrowserTestUtils.waitForEvent(gNavToolbox, "focus", true);
-    let sidebarRevampEnabled = Services.prefs.getBoolPref(
-      "sidebar.revamp",
-      false
+
+    let sidebarLauncherVisible = BrowserTestUtils.isVisible(
+      document.querySelector("sidebar-main")
     );
-    let sidebarLauncherVisible =
-      sidebarRevampEnabled &&
-      BrowserTestUtils.isVisible(document.querySelector("sidebar-main"));
     if (!sidebarLauncherVisible) {
       EventUtils.synthesizeKey("KEY_Tab", { shiftKey: true });
       await focused;

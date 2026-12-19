@@ -6,7 +6,6 @@
 add_setup(async () => {
   await SpecialPowers.pushPrefEnv({
     set: [
-      ["sidebar.revamp", true],
       ["sidebar.verticalTabs", true],
       ["sidebar.animation.enabled", false],
     ],

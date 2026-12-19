@@ -1161,7 +1161,7 @@ var PlacesToolbarHelper = {
       widget.overflowed ||
       widgetGroup.areaType == CustomizableUI.TYPE_PANEL
     ) {
-      SidebarController.show("viewBookmarksSidebar");
+      FirefoxViewHandler.openTab("bookmarks");
     }
   },
 
@@ -1416,10 +1416,10 @@ var BookmarkingUI = {
       window
     );
     if (widget.overflowed) {
-      // Open the bookmarks sidebar when the button is in the overflow popup.
+      // Open bookmark management when the button is in the overflow popup.
       event.preventDefault();
       widget.node.removeAttribute("closemenu");
-      SidebarController.show("viewBookmarksSidebar");
+      FirefoxViewHandler.openTab("bookmarks");
       return;
     }
 
@@ -1427,10 +1427,6 @@ var BookmarkingUI = {
       document.getElementById("BMB_mobileBookmarks")
     ).catch(console.error);
 
-    this.updateLabel(
-      "BMB_viewBookmarksSidebar",
-      SidebarController.currentID == "viewBookmarksSidebar"
-    );
     this.updateLabel("BMB_viewBookmarksToolbar", !this.toolbar.collapsed);
   },
 

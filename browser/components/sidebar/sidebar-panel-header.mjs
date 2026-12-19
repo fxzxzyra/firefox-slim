@@ -47,8 +47,8 @@ export class SidebarPanelHeader extends MozLitElement {
   setView(view) {
     this.view = view;
     const panelInfo = window.SidebarController.sidebars.get(view);
-    if (panelInfo?.revampL10nId) {
-      this.heading = this.#getLabelForL10nId(panelInfo.revampL10nId);
+    if (panelInfo?.l10nId) {
+      this.heading = this.#getLabelForL10nId(panelInfo.l10nId);
     } else if (panelInfo?.label) {
       this.heading = panelInfo.label;
     } else {

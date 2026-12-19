@@ -39,12 +39,13 @@ class TestSessionRestore(SessionStoreTestCase):
             1,
             msg="Should have 1 window open.",
         )
-        self.marionette.execute_script(
+        self.marionette.execute_async_script(
             """
-            let window = BrowserWindowTracker.getTopWindow()
-            window.SidebarController.show("viewHistorySidebar");
-            let sidebarBox = window.document.getElementById("sidebar-box")
-            sidebarBox.style.width = "100px";
+            const resolve = arguments[0];
+            const window = BrowserWindowTracker.getTopWindow();
+            window.SidebarController.show("viewCustomizeSidebar").then(() => {
+                window.document.getElementById("sidebar-box").style.width = "100px";
+            }).then(resolve);
             """
         )
 
@@ -97,10 +98,10 @@ class TestSessionRestore(SessionStoreTestCase):
                 ChromeUtils.defineESModuleGetters(lazy, {
                     SessionStore: "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
                 });
-                let state = SessionStore.getCurrentState();
+                let state = lazy.SessionStore.getCurrentState();
                 return state.windows[0].sidebar.command;
                 """
             ),
-            "viewHistorySidebar",
+            "viewCustomizeSidebar",
             "Correct sidebar category has been restored.",
         )

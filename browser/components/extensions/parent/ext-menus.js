@@ -987,80 +987,19 @@ const menuTracker = {
     gMenuBuilder.build(subject);
   },
 
-  async onWindowOpen(window) {
+  onWindowOpen(window) {
     for (const id of menuTracker.menuIds) {
-      const menu = window.document.getElementById(id);
-      menu.addEventListener("popupshowing", menuTracker);
-    }
-
-    const sidebarHeader = window.document.getElementById(
-      "sidebar-switcher-target"
-    );
-    sidebarHeader.addEventListener("SidebarShown", menuTracker.onSidebarShown);
-
-    await window.SidebarController.promiseInitialized;
-
-    if (
-      !window.closed &&
-      window.SidebarController.currentID === "viewBookmarksSidebar"
-    ) {
-      menuTracker.onSidebarShown({ currentTarget: sidebarHeader });
+      window.document
+        .getElementById(id)
+        .addEventListener("popupshowing", menuTracker);
     }
   },
 
   cleanupWindow(window) {
     for (const id of this.menuIds) {
-      const menu = window.document.getElementById(id);
-      menu.removeEventListener("popupshowing", this);
-    }
-
-    const sidebarHeader = window.document.getElementById(
-      "sidebar-switcher-target"
-    );
-    sidebarHeader.removeEventListener("SidebarShown", this.onSidebarShown);
-
-    if (window.SidebarController.currentID === "viewBookmarksSidebar") {
-      let sidebarBrowser = window.SidebarController.browser;
-      sidebarBrowser.removeEventListener("load", this.onSidebarShown);
-      if (
-        !Services.prefs.getBoolPref("sidebar.updatedBookmarks.enabled", false)
-      ) {
-        // #placesContext only exists in sidebar document for legacy bookmarks.
-        // Otherwise, #sidebar-bookmarks-context-menu is used instead.
-        const menu =
-          sidebarBrowser.contentDocument.getElementById("placesContext");
-        menu.removeEventListener("popupshowing", this.onBookmarksContextMenu);
-      }
-    }
-  },
-
-  onSidebarShown(event) {
-    // The event target is an element in a browser window, so |window| will be
-    // the browser window that contains the sidebar.
-    const window = event.currentTarget.documentGlobal;
-    if (window.SidebarController.currentID === "viewBookmarksSidebar") {
-      let sidebarBrowser = window.SidebarController.browser;
-      if (sidebarBrowser.contentDocument.readyState !== "complete") {
-        // SidebarController.currentID may be updated before the bookmark sidebar's
-        // document has finished loading. This sometimes happens when the
-        // sidebar is automatically shown when a new window is opened.
-        sidebarBrowser.addEventListener("load", menuTracker.onSidebarShown, {
-          once: true,
-        });
-        return;
-      }
-      if (
-        !Services.prefs.getBoolPref("sidebar.updatedBookmarks.enabled", false)
-      ) {
-        // #placesContext only exists in sidebar document for legacy bookmarks.
-        // Otherwise, #sidebar-bookmarks-context-menu is used instead.
-        const menu =
-          sidebarBrowser.contentDocument.getElementById("placesContext");
-        menu.addEventListener(
-          "popupshowing",
-          menuTracker.onBookmarksContextMenu
-        );
-      }
+      window.document
+        .getElementById(id)
+        .removeEventListener("popupshowing", this);
     }
   },
 
@@ -1080,14 +1019,14 @@ const menuTracker = {
       });
     }
     if (menu.id === "sidebar-bookmarks-context-menu") {
-      const trigger = menu.triggerNode.triggerNode;
-      if (!trigger?.guid) {
+      const trigger = menu.bookmarkContext?.node;
+      if (!trigger?.bookmarkGuid) {
         return;
       }
 
       gMenuBuilder.build({
         menu,
-        bookmarkId: trigger.guid,
+        bookmarkId: trigger.bookmarkGuid,
         onBookmark: true,
       });
     }
@@ -1101,20 +1040,6 @@ const menuTracker = {
       const pageUrl = tab.linkedBrowser.currentURI.spec;
       gMenuBuilder.build({ menu, tab, pageUrl, onTab: true });
     }
-  },
-
-  onBookmarksContextMenu(event) {
-    const menu = event.target;
-    const tree = menu.triggerNode.parentElement;
-    const cell = tree.getCellAt(event.x, event.y);
-    const node = tree.view.nodeForTreeIndex(cell.row);
-    const bookmarkId = node && PlacesUtils.getConcreteItemGuid(node);
-
-    if (!bookmarkId) {
-      return;
-    }
-
-    gMenuBuilder.build({ menu, bookmarkId, onBookmark: true });
   },
 };
 

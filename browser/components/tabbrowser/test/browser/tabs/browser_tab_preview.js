@@ -1264,10 +1264,7 @@ add_task(async function tabGroupPanelVerticalOffsetOptions() {
   ];
   await withGroupPanel(async groupPanel => {
     await SpecialPowers.pushPrefEnv({
-      set: [
-        ["sidebar.revamp", true],
-        ["sidebar.verticalTabs", true],
-      ],
+      set: [["sidebar.verticalTabs", true]],
     });
     await TestUtils.waitForCondition(
       () => gBrowser.tabContainer.verticalMode,
@@ -2078,7 +2075,6 @@ add_task(
 add_task(async function verticalTabsPositioningTests() {
   await SpecialPowers.pushPrefEnv({
     set: [
-      ["sidebar.revamp", true],
       ["sidebar.verticalTabs", true],
       ["ui.prefersReducedMotion", 1],
     ],

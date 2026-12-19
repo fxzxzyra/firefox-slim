@@ -45,7 +45,7 @@ export class SidebarPanelSwitcher extends MozLitElement {
   async #onButtonClick(e) {
     // Rebuild the list each time so it reflects the currently enabled tools and
     // extensions, then open the dropdown anchored to the switcher button.
-    this.items = await window.SidebarController.getRevampSwitcherItems();
+    this.items = await window.SidebarController.getSwitcherItems();
     await this.updateComplete;
     this.panelList.toggle(e);
   }

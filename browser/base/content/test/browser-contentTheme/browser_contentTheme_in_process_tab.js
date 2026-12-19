@@ -7,13 +7,14 @@
  * Tests that tabs running in the parent process can hear about updates
  * to lightweight themes via contentTheme.js.
  *
- * The test loads the History Sidebar document in a tab to avoid having
+ * The test loads the sidebar customization document in a tab to avoid having
  * to create a special parent-process page for the LightweightTheme
  * JSWindow actors.
  */
 add_task(async function test_in_process_tab() {
   let win = await BrowserTestUtils.openNewBrowserWindow();
-  const IN_PROCESS_URI = "chrome://browser/content/places/historySidebar.xhtml";
+  const IN_PROCESS_URI =
+    "chrome://browser/content/sidebar/sidebar-customize.html";
   const SIDEBAR_BGCOLOR = "rgb(255, 0, 0)";
   // contentTheme.js will always convert the sidebar text color to rgba, so
   // we need to compare against that.

@@ -114,11 +114,7 @@ add_task(async function testInvalidPageProxyState() {
       });
     }
     is(document.activeElement, gURLBar.inputField, "urlbar should be focused");
-    let nextElement = document.getElementById(
-      Services.prefs.getBoolPref("sidebar.revamp", true)
-        ? "sidebar-button"
-        : "home-button"
-    );
+    let nextElement = document.getElementById("sidebar-button");
     await synthesizeKeyAndWaitForFocus(nextElement, "VK_TAB", {
       shiftKey: true,
     });

@@ -20,32 +20,20 @@ add_task(async function test() {
     await PlacesUtils.bookmarks.remove(bookmark);
   });
 
-  let sidebarBox = document.getElementById("sidebar-box");
-  is(sidebarBox.hidden, true, "The sidebar should be hidden");
-
-  // Uncollapse the personal toolbar if needed.
-  let toolbar = document.getElementById("PersonalToolbar");
-  let wasCollapsed = toolbar.collapsed;
-  if (wasCollapsed) {
-    await promiseSetToolbarVisibility(toolbar, true);
-  }
-
-  let sidebar = await promiseLoadedSidebar("viewBookmarksSidebar");
-  registerCleanupFunction(() => {
-    SidebarController.hide();
+  const toolbar = document.getElementById("PersonalToolbar");
+  const wasCollapsed = toolbar.collapsed;
+  await promiseSetToolbarVisibility(toolbar, true);
+  const { component, contentWindow } =
+    await BookmarksTestUtils.showBookmarks(window);
+  registerCleanupFunction(async () => {
+    BookmarksTestUtils.close(window);
+    await promiseSetToolbarVisibility(toolbar, !wasCollapsed);
   });
-
-  // Focus the tree and check if its controller is returned.
-  let tree = sidebar.contentDocument.getElementById("bookmarks-view");
-  tree.focus();
-
-  let controller = PlacesUIUtils.getControllerForCommand(
-    window,
-    "placesCmd_copy"
+  const row = await BookmarksTestUtils.revealItem(component, bookmark.guid);
+  row.focus();
+  await SimpleTest.promiseClipboardChange(bookmark.url.href, () =>
+    EventUtils.synthesizeKey("c", { accelKey: true }, contentWindow)
   );
-  let treeController =
-    tree.controllers.getControllerForCommand("placesCmd_copy");
-  Assert.equal(controller, treeController, "tree controller was returned");
 
   // Open the context menu for a toolbar item, and check if the toolbar's
   // controller is returned.
@@ -71,7 +59,10 @@ add_task(async function test() {
   );
   await popupShownPromise;
 
-  controller = PlacesUIUtils.getControllerForCommand(window, "placesCmd_copy");
+  const controller = PlacesUIUtils.getControllerForCommand(
+    window,
+    "placesCmd_copy"
+  );
   let toolbarController = document
     .getElementById("PlacesToolbar")
     .controllers.getControllerForCommand("placesCmd_copy");
@@ -88,27 +79,12 @@ add_task(async function test() {
   placesContext.hidePopup();
   await popupHiddenPromise;
 
-  // Now that the context menu is closed, try to get the tree controller again.
-  tree.focus();
-  controller = PlacesUIUtils.getControllerForCommand(window, "placesCmd_copy");
-  Assert.equal(controller, treeController, "tree controller was returned");
-
-  if (wasCollapsed) {
-    await promiseSetToolbarVisibility(toolbar, false);
-  }
+  row.focus();
+  await SimpleTest.promiseClipboardChange(bookmark.url.href, () =>
+    EventUtils.synthesizeKey("c", { accelKey: true }, contentWindow)
+  );
+  Assert.ok(
+    component.isConnected,
+    "Returning from a toolbar menu preserves the management document"
+  );
 });
-
-function promiseLoadedSidebar(cmd) {
-  return new Promise(resolve => {
-    let sidebar = document.getElementById("sidebar");
-    sidebar.addEventListener(
-      "load",
-      function () {
-        executeSoon(() => resolve(sidebar));
-      },
-      { capture: true, once: true }
-    );
-
-    SidebarController.show(cmd);
-  });
-}

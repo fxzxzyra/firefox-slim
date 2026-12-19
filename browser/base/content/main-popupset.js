@@ -288,21 +288,6 @@ document.addEventListener(
           StarUI.removeBookmarkButtonCommand();
           break;
 
-        // == sidebarMenu-popup ==
-        case "sidebar-switcher-bookmarks":
-          SidebarController.show("viewBookmarksSidebar");
-          break;
-        case "sidebar-switcher-history":
-          SidebarController.show("viewHistorySidebar");
-          break;
-        case "sidebar-reverse-position":
-          SidebarController.reversePosition();
-          break;
-        case "sidebar-menu-close":
-          // Close the sidebar UI, but leave it otherwise in its current state
-          SidebarController.hide({ dismissPanel: false });
-          break;
-
         // == toolbar-context-menu ==
         case "toolbar-context-manage-extension":
           ToolbarContextMenu.openAboutAddonsForContextAction(
@@ -490,22 +475,6 @@ document.addEventListener(
     userContextIndicatorMenu.addEventListener("popuphidden", () => {
       userContextIcons.removeAttribute("open");
     });
-
-    const containerHistoryPopup = document.getElementById(
-      "sidebar-history-context-menu-container-popup"
-    );
-    containerHistoryPopup.addEventListener("command", event => {
-      PlacesUIUtils.openInContainerTab(event, "sidebar_history_context_menu");
-      Glean.browserUiInteraction.sidebarHistory.open_in_new_container_tab.add(
-        1
-      );
-    });
-    containerHistoryPopup.addEventListener("popupshowing", event =>
-      PlacesUIUtils.createContainerTabMenu(
-        event,
-        "sidebar_history_context_menu"
-      )
-    );
 
     document
       .getElementById("sidebar-bookmarks-context-container-tab-popup")

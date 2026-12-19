@@ -5,6 +5,8 @@
 
 requestLongerTimeout(2);
 
+add_setup(setupSidebarTestPanels);
+
 let initialSidebarVisibility = Services.prefs.getStringPref(
   SIDEBAR_VISIBILITY_PREF
 );
@@ -60,8 +62,8 @@ add_task(async function test_customize_sidebar_actions() {
   await SidebarTestUtils.ensureLauncherVisible(window);
   const customizeComponent = await showCustomizePanel(window);
   const sidebar = document.querySelector("sidebar-main");
-  let toolEntrypointsCount = sidebar.toolButtons.length;
-  let checkedInputs = Array.from(customizeComponent.toolInputs).filter(
+  let toolEntrypointsCount = sidebar.extensionButtons.length;
+  let checkedInputs = Array.from(customizeComponent.extensionInputs).filter(
     input => input.checked
   );
   is(
@@ -70,12 +72,12 @@ add_task(async function test_customize_sidebar_actions() {
     `${toolEntrypointsCount} inputs to toggle Firefox Tools are shown in the Customize Menu.`
   );
   is(
-    customizeComponent.toolInputs.length,
-    5,
-    "Five default tools are shown in the customize menu"
+    customizeComponent.extensionInputs.length,
+    Object.keys(SIDEBAR_TEST_PANELS).length,
+    "Every installed sidebar extension can be configured"
   );
 
-  for (const toolInput of customizeComponent.toolInputs) {
+  for (const toolInput of customizeComponent.extensionInputs) {
     let toolDisabledInitialState = !toolInput.checked;
     toolInput.click();
     await TestUtils.waitForCondition(
@@ -87,8 +89,8 @@ add_task(async function test_customize_sidebar_actions() {
       },
       `The entrypoint for ${toolInput.name} has been ${toolDisabledInitialState ? "enabled" : "disabled"} in the sidebar.`
     );
-    toolEntrypointsCount = sidebar.toolButtons.length;
-    checkedInputs = Array.from(customizeComponent.toolInputs).filter(
+    toolEntrypointsCount = sidebar.extensionButtons.length;
+    checkedInputs = Array.from(customizeComponent.extensionInputs).filter(
       input => input.checked
     );
     is(
@@ -108,8 +110,8 @@ add_task(async function test_customize_sidebar_actions() {
       },
       `The entrypoint for ${toolInput.name} has been ${toolDisabledInitialState ? "disabled" : "enabled"} in the sidebar.`
     );
-    toolEntrypointsCount = sidebar.toolButtons.length;
-    checkedInputs = Array.from(customizeComponent.toolInputs).filter(
+    toolEntrypointsCount = sidebar.extensionButtons.length;
+    checkedInputs = Array.from(customizeComponent.extensionInputs).filter(
       input => input.checked
     );
     is(
@@ -122,9 +124,9 @@ add_task(async function test_customize_sidebar_actions() {
     // Check ordering
     if (!toolDisabledInitialState) {
       is(
-        sidebar.toolButtons[sidebar.toolButtons.length - 1].getAttribute(
-          "view"
-        ),
+        sidebar.extensionButtons[
+          sidebar.extensionButtons.length - 1
+        ].getAttribute("view"),
         toolInput.id,
         `The button for the ${toolInput.id} entrypoint has been added back to the end of the list of tools/extensions entrypoints`
       );
@@ -329,7 +331,7 @@ add_task(async function test_open_tools_from_sidebar_horizontal() {
   const { sidebarMain } = window.SidebarController;
   await sidebarMain.updateComplete;
   await waitForRepaint();
-  for (const button of sidebarMain.toolButtons) {
+  for (const button of sidebarMain.extensionButtons) {
     isnot(
       button.style.visibility,
       "hidden",
@@ -349,8 +351,8 @@ add_task(async function test_open_tools_from_sidebar_horizontal() {
 
   await sidebarMain.updateComplete;
   await waitForRepaint();
-  ok(sidebarMain.toolButtons.length, "Launcher still has tool buttons.");
-  for (const button of sidebarMain.toolButtons) {
+  ok(sidebarMain.extensionButtons.length, "Launcher still has tool buttons.");
+  for (const button of sidebarMain.extensionButtons) {
     is(
       window.getComputedStyle(button).visibility,
       "visible",
@@ -481,63 +483,65 @@ add_task(async function test_settings_synchronized_across_windows() {
   await BrowserTestUtils.closeWindow(newWindow);
 });
 
-add_task(async function test_open_tabs_hover_preview_setting() {
-  // The preceding task leaves vertical tabs on and the sidebar moved, which
-  // shifts the Tools list down the panel. Start from a known layout so the
-  // synthesized clicks land on the checkbox.
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["sidebar.openTabsPanel.enabled", true],
-      [VERTICAL_TABS_PREF, false],
-      [SIDEBAR_VISIBILITY_PREF, "always-show"],
-      [POSITION_SETTING_PREF, true],
-    ],
-  });
-  await SidebarController.waitUntilStable();
-
-  const panel = await showCustomizePanel(window);
-  const { contentWindow } = SidebarController.browser;
-  await BrowserTestUtils.waitForMutationCondition(
-    panel.shadowRoot,
-    { subtree: true, childList: true },
-    () => panel.hoverPreviewInput
-  );
-  ok(
-    panel.hoverPreviewInput.checked,
-    "The hover preview setting is on by default."
-  );
-
-  panel.hoverPreviewInput.scrollIntoView({ block: "center" });
-  EventUtils.synthesizeMouseAtCenter(
-    panel.hoverPreviewInput,
-    {},
-    contentWindow
-  );
-  await TestUtils.waitForCondition(
-    () => !Services.prefs.getBoolPref(HOVER_PREVIEW_PREF),
-    "Waiting for the hover preview to be turned off."
-  );
-  ok(
-    !Services.prefs.getBoolPref(HOVER_PREVIEW_PREF),
-    "Unchecking the setting turns the hover preview off."
-  );
-
-  panel.hoverPreviewInput.scrollIntoView({ block: "center" });
-  EventUtils.synthesizeMouseAtCenter(
-    panel.hoverPreviewInput,
-    {},
-    contentWindow
-  );
-  await TestUtils.waitForCondition(
-    () => Services.prefs.getBoolPref(HOVER_PREVIEW_PREF),
-    "Waiting for the hover preview to be turned back on."
-  );
-  ok(
-    Services.prefs.getBoolPref(HOVER_PREVIEW_PREF),
-    "Checking it again turns the hover preview back on."
-  );
-
-  SidebarController.hide();
-  Services.prefs.clearUserPref(HOVER_PREVIEW_PREF);
-  await SpecialPowers.popPrefEnv();
+add_task(async function test_extension_panel_survives_toolbar_customization() {
+  await SidebarController.show(SIDEBAR_TEST_PANELS.first);
+  const browser = SidebarController.browser;
+  const panel = await TestUtils.waitForCondition(() => {
+    const extensionBrowser = browser.contentDocument?.getElementById(
+      "webext-panels-browser"
+    );
+    return (
+      extensionBrowser?.browsingContext.currentWindowGlobal?.documentURI
+        ?.scheme === "moz-extension" && extensionBrowser
+    );
+  }, "The extension panel document is created");
+  const panelDocument = browser.contentDocument;
+  const panelWindowId = panel.browsingContext.currentWindowGlobal.innerWindowId;
+  try {
+    const ready = BrowserTestUtils.waitForEvent(
+      gNavToolbox,
+      "customizationready"
+    );
+    gCustomizeMode.enter();
+    await ready;
+    Assert.ok(
+      !BrowserTestUtils.isVisible(browser),
+      "Toolbar customization temporarily hides the sidebar"
+    );
+    await SidebarController.toggle(SIDEBAR_TEST_PANELS.first);
+    Assert.ok(
+      SidebarController.isOpen,
+      "Toggling during customization preserves the open panel state"
+    );
+    const finished = BrowserTestUtils.waitForEvent(
+      gNavToolbox,
+      "aftercustomization"
+    );
+    gCustomizeMode.exit();
+    await finished;
+    Assert.ok(
+      BrowserTestUtils.isVisible(browser),
+      "The extension panel returns after customization"
+    );
+    Assert.equal(
+      browser.contentDocument,
+      panelDocument,
+      "Toolbar customization preserves the panel host document"
+    );
+    Assert.equal(
+      panel.browsingContext.currentWindowGlobal.innerWindowId,
+      panelWindowId,
+      "Toolbar customization preserves the extension document and its state"
+    );
+  } finally {
+    if (document.documentElement.hasAttribute("customizing")) {
+      const finished = BrowserTestUtils.waitForEvent(
+        gNavToolbox,
+        "aftercustomization"
+      );
+      gCustomizeMode.exit();
+      await finished;
+    }
+    SidebarController.hide();
+  }
 });

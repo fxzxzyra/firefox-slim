@@ -128,7 +128,7 @@ sticky_pref("browser.touchmode.auto", false);
 // to "compact" in small windows, expressed as a ratio of chrome size to
 // window inner size. The trigger fires when either:
 //   - the natural (non-compact) tabstrip height / window inner height, or
-//   - (with sidebar.revamp enabled and the launcher visible but collapsed)
+//   - (with the launcher visible but collapsed)
 //     the collapsed sidebar launcher width / window inner width
 // exceeds this value, unless the user has explicitly chosen a uidensity
 // value. Default 0.05 means compact engages when the tabstrip would
@@ -1218,14 +1218,11 @@ pref("toolkit.startup.max_resumed_crashes", 3);
 
 // Is the sidebar positioned ahead of the content browser
 pref("sidebar.position_start", true);
-pref("sidebar.revamp", true);
 pref("sidebar.animation.enabled", true);
 pref("sidebar.animation.expand-on-hover.duration-ms", 200);
 pref("sidebar.animation.expand-on-hover.delay-duration-ms", 200);
 
-// This pref is used to store user customized tools in the sidebar launcher and shouldn't be changed.
-// See https://firefox-source-docs.mozilla.org/browser/components/sidebar/docs/index.html for ways
-// you can introduce a new tool to the sidebar launcher.
+// Store the sidebar extensions selected for the launcher.
 pref("sidebar.main.tools", "");
 pref("sidebar.installed.extensions", "");
 pref("sidebar.verticalTabs", false);
@@ -1242,21 +1239,6 @@ pref("sidebar.backupState", "{}");
 pref("sidebar.expandOnHover", true);
 pref("sidebar.old-sidebar.has-used", false);
 pref("sidebar.new-sidebar.has-used", false);
-pref("sidebar.history.sortOption", "date");
-pref("sidebar.updatedBookmarks.enabled", true);
-pref("sidebar.openTabsPanel.enabled", false);
-pref("sidebar.openTabsPanel.collapsedWindows", "{}");
-pref("sidebar.openTabsPanel.sortOption", "tabStripOrder");
-pref("sidebar.openTabsPanel.hoverPreview.enabled", true);
-
-pref("browser.resourceMonitor.enabled", false);
-// Registers the Resource Monitor for sidebar new-tool migration. When
-// browser.resourceMonitor.enabled flips to true, the tool is auto-added
-// to sidebar.main.tools. See browser/components/sidebar/docs/index.md.
-pref(
-  "sidebar.newTool.migration.resourcemonitor",
-  '{"visibilityPref":"browser.resourceMonitor.enabled"}'
-);
 
 // Block insecure active content on https pages
 pref("security.mixed_content.block_active_content", true);

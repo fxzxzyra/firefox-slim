@@ -80,17 +80,17 @@ class TestLastUsedSidebarPanel(MarionetteTestCase):
             self.get_current_sidebar_id(), "The sidebar panel has no current ID"
         )
 
-        # Open the history sidebar
+        # Open the customization sidebar
         self.marionette.execute_script(
             """
             const window = BrowserWindowTracker.getTopWindow();
-            return window.SidebarController.toggle("viewHistorySidebar");
+            return window.SidebarController.toggle("viewCustomizeSidebar");
             """
         )
 
         Wait(self.marionette).until(
-            lambda _: self.get_current_sidebar_id() == "viewHistorySidebar",
-            message="The history sidebar is visible",
+            lambda _: self.get_current_sidebar_id() == "viewCustomizeSidebar",
+            message="The customization sidebar is visible",
         )
 
         # The launcher is hidden while the panel is open, so the first click
@@ -129,6 +129,6 @@ class TestLastUsedSidebarPanel(MarionetteTestCase):
         self.click_toolbar_button()
 
         Wait(self.marionette).until(
-            lambda _: self.get_current_sidebar_id() == "viewHistorySidebar",
-            message="The history sidebar is visible",
+            lambda _: self.get_current_sidebar_id() == "viewCustomizeSidebar",
+            message="The customization sidebar is visible",
         )

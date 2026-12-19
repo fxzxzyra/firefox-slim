@@ -1,208 +1,114 @@
-/**
- *  Test searching for bookmarks (by title and by tag) from the Bookmarks sidebar.
- */
+/* Any copyright is dedicated to the Public Domain.
+ * https://creativecommons.org/publicdomain/zero/1.0/ */
 "use strict";
 
-let sidebar = document.getElementById("sidebar");
-
-const TEST_URI = "https://example.com/";
-const BOOKMARKS_COUNT = 4;
-const TEST_PARENT_FOLDER = "testParentFolder";
-const TEST_SIF_URL = "https://testsif.example.com/";
-const TEST_SIF_TITLE = "TestSIF";
-const TEST_NEW_TITLE = "NewTestSIF";
-
-async function assertBookmarks(searchValue) {
-  let found = 0;
-
-  let searchBox = sidebar.contentDocument.getElementById("search-box");
-
-  ok(searchBox, "search box is in context");
-
-  await setSearch(searchBox, searchValue);
-
-  let tree = sidebar.contentDocument.getElementById("bookmarks-view");
-
-  for (let i = 0; i < tree.view.rowCount; i++) {
-    let cellText = tree.view.getCellText(i, tree.columns.getColumnAt(0));
-
-    if (cellText.includes("example page")) {
-      found++;
-    }
-  }
-
-  info("Reset the search");
-  await setSearch(searchBox, "");
-
-  is(found, BOOKMARKS_COUNT, "found expected site");
-}
-
-async function showInFolder(aSearchStr, aParentFolderGuid) {
-  let searchBox = sidebar.contentDocument.getElementById("search-box");
-  await setSearch(searchBox, aSearchStr);
-
-  let tree = sidebar.contentDocument.getElementById("bookmarks-view");
-  let theNode = tree.view._getNodeForRow(0);
-  let bookmarkGuid = theNode.bookmarkGuid;
-
-  Assert.equal(theNode.uri, TEST_SIF_URL, "Found expected bookmark");
-
-  info("Running Show in Folder command");
-  tree.selectNode(theNode);
-  tree.controller.doCommand("placesCmd_showInFolder");
-
-  let treeNode = tree.selectedNode;
-  Assert.equal(
-    treeNode.parent.bookmarkGuid,
-    aParentFolderGuid,
-    "Containing folder node is correct"
-  );
-  Assert.equal(
-    treeNode.bookmarkGuid,
-    bookmarkGuid,
-    "The searched bookmark guid matches selected node"
-  );
-  Assert.equal(
-    treeNode.uri,
-    TEST_SIF_URL,
-    "The searched bookmark URL matches selected node"
-  );
-
-  info("Check the title will be applied the item when changing it");
-  await PlacesUtils.bookmarks.update({
-    guid: theNode.bookmarkGuid,
-    title: TEST_NEW_TITLE,
-  });
-  Assert.equal(
-    treeNode.title,
-    TEST_NEW_TITLE,
-    "New title is applied to the node"
-  );
-}
-
-add_task(async function testTree() {
-  // Add bookmarks and tags.
-  for (let i = 0; i < BOOKMARKS_COUNT; i++) {
-    let url = Services.io.newURI(TEST_URI + i);
-
-    await PlacesUtils.bookmarks.insert({
-      url,
-      title: "example page " + i,
-      parentGuid: PlacesUtils.bookmarks.toolbarGuid,
-    });
-    PlacesUtils.tagging.tagURI(url, ["test"]);
-  }
-
-  await withSidebarTree("bookmarks", async function () {
-    // Search a bookmark by its title.
-    await assertBookmarks("example.com");
-    // Search a bookmark by its tag.
-    await assertBookmarks("test");
-  });
-
-  // Cleanup before testing Show in Folder.
-  await PlacesUtils.bookmarks.eraseEverything();
-});
-
-add_task(async function testShowInFolder() {
-  // Now test Show in Folder
-  let parentFolder = await PlacesUtils.bookmarks.insert({
-    parentGuid: PlacesUtils.bookmarks.unfiledGuid,
-    type: PlacesUtils.bookmarks.TYPE_FOLDER,
-    title: TEST_PARENT_FOLDER,
-  });
-
-  await PlacesUtils.bookmarks.insert({
-    parentGuid: parentFolder.guid,
-    title: TEST_SIF_TITLE,
-    url: TEST_SIF_URL,
-  });
-
-  await withSidebarTree("bookmarks", async function () {
-    await showInFolder(TEST_SIF_TITLE, parentFolder.guid);
-  });
-
-  // Cleanup
-  await PlacesUtils.bookmarks.eraseEverything();
-});
-
-add_task(async function testRenameOnQueryResult() {
-  await PlacesUtils.bookmarks.insert({
+add_task(async function test_management_search_matches_bookmark_data() {
+  const folder = await PlacesUtils.bookmarks.insert({
     parentGuid: PlacesUtils.bookmarks.toolbarGuid,
-    title: TEST_SIF_TITLE,
-    url: TEST_SIF_URL,
+    type: PlacesUtils.bookmarks.TYPE_FOLDER,
+    title: "Search fixtures",
   });
-
-  await withSidebarTree("bookmarks", async function () {
-    const searchBox = sidebar.contentDocument.getElementById("search-box");
-
-    await setSearch(searchBox, TEST_SIF_TITLE);
-
-    const tree = sidebar.contentDocument.getElementById("bookmarks-view");
-    const theNode = tree.view._getNodeForRow(0);
-
-    info("Check the found bookmark");
-    Assert.equal(theNode.uri, TEST_SIF_URL, "URI of bookmark found is correct");
-    Assert.equal(
-      theNode.title,
-      TEST_SIF_TITLE,
-      "Title of bookmark found is correct"
-    );
-
-    info("Check the title will be applied the item when changing it");
-    await PlacesUtils.bookmarks.update({
-      guid: theNode.bookmarkGuid,
-      title: TEST_NEW_TITLE,
-    });
-
-    // As the query result is refreshed once then the node also is regenerated,
-    // need to get the result node from the tree again.
-    Assert.equal(
-      tree.view._getNodeForRow(0).bookmarkGuid,
-      theNode.bookmarkGuid,
-      "GUID of node regenerated is correct"
-    );
-    Assert.equal(
-      tree.view._getNodeForRow(0).uri,
-      theNode.uri,
-      "URI of node regenerated is correct"
-    );
-    Assert.equal(
-      tree.view._getNodeForRow(0).parentGuid,
-      theNode.parentGuid,
-      "parentGuid of node regenerated is correct"
-    );
-    Assert.equal(
-      tree.view._getNodeForRow(0).title,
-      TEST_NEW_TITLE,
-      "New title is applied to the node"
-    );
-
-    info("Check the new date will be applied the item when changing it");
-    const now = new Date();
-    await PlacesUtils.bookmarks.update({
-      guid: theNode.bookmarkGuid,
-      dateAdded: now,
-      lastModified: now,
-    });
-
-    Assert.equal(
-      tree.view._getNodeForRow(0).uri,
-      theNode.uri,
-      "URI of node regenerated is correct"
-    );
-    Assert.equal(
-      tree.view._getNodeForRow(0).dateAdded,
-      now.getTime() * 1000,
-      "New dateAdded is applied to the node"
-    );
-    Assert.equal(
-      tree.view._getNodeForRow(0).lastModified,
-      now.getTime() * 1000,
-      "New lastModified is applied to the node"
-    );
+  const first = await PlacesUtils.bookmarks.insert({
+    parentGuid: folder.guid,
+    title: "Orchard apple",
+    url: "https://example.com/orchard-search",
   });
+  const second = await PlacesUtils.bookmarks.insert({
+    parentGuid: folder.guid,
+    title: "Orchard pear",
+    url: "https://example.org/pear-search",
+  });
+  const tag = "orchard-label-fixture";
+  PlacesUtils.tagging.tagURI(first.url.URI, [tag]);
+  PlacesUtils.tagging.tagURI(second.url.URI, [tag]);
+  try {
+    const { component, contentWindow } =
+      await BookmarksTestUtils.showBookmarks(window);
+    const assertResults = async (query, expected) => {
+      component.searchInput.focus();
+      EventUtils.synthesizeKey("a", { accelKey: true }, contentWindow);
+      EventUtils.sendString(query, contentWindow);
+      await TestUtils.waitForCondition(
+        () =>
+          component.searchQuery === query &&
+          component.searchResults.length === expected.length &&
+          expected.every(bookmark =>
+            component.searchResults.some(node => node.guid === bookmark.guid)
+          ),
+        "Search returns the expected bookmarks"
+      );
+    };
 
-  // Cleanup before testing Show in Folder.
-  await PlacesUtils.bookmarks.eraseEverything();
+    await assertResults("apple", [first]);
+    await assertResults("pear-search", [second]);
+    await assertResults(tag, [first, second]);
+    await assertResults("orchard apple", [first]);
+    await PlacesUtils.bookmarks.update({
+      guid: first.guid,
+      title: "Orchard apple updated",
+    });
+    await TestUtils.waitForCondition(
+      () => component.searchResults[0]?.title === "Orchard apple updated",
+      "Matching search results reflect bookmark edits"
+    );
+    await assertResults("pear-search", [second]);
+    await assertResults(tag, [first, second]);
+    PlacesUtils.tagging.untagURI(second.url.URI, [tag]);
+    await TestUtils.waitForCondition(
+      () =>
+        component.searchResults.length === 1 &&
+        component.searchResults[0].guid === first.guid,
+      "Removing a tag updates an active search"
+    );
+    PlacesUtils.tagging.untagURI(first.url.URI, [tag]);
+    await TestUtils.waitForCondition(
+      () => component.searchResults.length === 0,
+      "An active tag search loses its final match"
+    );
+    PlacesUtils.tagging.tagURI(second.url.URI, [tag]);
+    await TestUtils.waitForCondition(
+      () =>
+        component.searchResults.length === 1 &&
+        component.searchResults[0].guid === second.guid,
+      "Adding a tag updates an active search"
+    );
+  } finally {
+    BookmarksTestUtils.close(window);
+    PlacesUtils.tagging.untagURI(first.url.URI, [tag]);
+    PlacesUtils.tagging.untagURI(second.url.URI, [tag]);
+    await PlacesUtils.bookmarks.remove(folder.guid);
+  }
+});
+
+add_task(async function test_pending_search_cannot_restore_cleared_results() {
+  const bookmark = await PlacesUtils.bookmarks.insert({
+    parentGuid: PlacesUtils.bookmarks.unfiledGuid,
+    title: "Pending search fixture",
+    url: "https://example.com/pending-search",
+  });
+  try {
+    const { component } = await BookmarksTestUtils.showBookmarks(window);
+    const pending = component.onSearchQuery({ detail: { query: "pending" } });
+    await component.onSearchQuery({ detail: { query: "" } });
+    await pending;
+    Assert.equal(component.searchQuery, "", "Search remains cleared");
+    Assert.equal(
+      component.searchResults.length,
+      0,
+      "An earlier query cannot repopulate cleared search results"
+    );
+
+    const oldSearch = component.onSearchQuery({ detail: { query: "pending" } });
+    await component.showInFolder(bookmark.guid);
+    await oldSearch;
+    Assert.equal(component.searchQuery, "", "Show in Folder exits search");
+    Assert.equal(
+      component.searchResults.length,
+      0,
+      "A pending query cannot restore results after Show in Folder"
+    );
+  } finally {
+    BookmarksTestUtils.close(window);
+    await PlacesUtils.bookmarks.remove(bookmark.guid);
+  }
 });

@@ -4,135 +4,118 @@
 
 "use strict";
 
-add_task(async function () {
-  let root = await PlacesUtils.bookmarks.insert({
+add_task(async function test_retained_places_controller_moveability() {
+  await ensureBookmarksToolbarIsVisibleAndPopulated();
+  const controller =
+    document.getElementById("PlacesToolbar")._placesView.controller;
+  const root = await PlacesUtils.bookmarks.insert({
     parentGuid: PlacesUtils.bookmarks.unfiledGuid,
-    title: "",
     type: PlacesUtils.bookmarks.TYPE_FOLDER,
+    title: "Moveability fixtures",
   });
-
-  registerCleanupFunction(async () => {
-    await PlacesUtils.bookmarks.eraseEverything();
-  });
-
-  await withSidebarTree("bookmarks", async function (tree) {
-    info("Test a regular folder");
-    let folder = await PlacesUtils.bookmarks.insert({
+  const results = [];
+  const getNode = async guid => {
+    const bookmark = await PlacesUtils.bookmarks.fetch(guid);
+    const result = PlacesUtils.getFolderContents(
+      bookmark.parentGuid,
+      false,
+      true
+    );
+    results.push(result);
+    for (let index = 0; index < result.root.childCount; index++) {
+      const node = result.root.getChild(index);
+      if (node.bookmarkGuid === guid) {
+        return node;
+      }
+    }
+    throw new Error(`Missing bookmark result: ${guid}`);
+  };
+  const url = Services.io.newURI("https://example.com/moveability-fixture");
+  const tag = "moveability-tag-fixture";
+  try {
+    const folder = await PlacesUtils.bookmarks.insert({
       parentGuid: root.guid,
-      title: "",
       type: PlacesUtils.bookmarks.TYPE_FOLDER,
+      title: "Movable folder",
     });
-    tree.selectItems([folder.guid]);
-    Assert.equal(
-      tree.selectedNode.bookmarkGuid,
-      folder.guid,
-      "Selected the expected node"
-    );
-    Assert.equal(tree.selectedNode.type, 6, "node is a folder");
     Assert.ok(
-      tree.controller.canMoveNode(tree.selectedNode),
-      "can move regular folder node"
+      controller.canMoveNode(await getNode(folder.guid)),
+      "A regular folder can be moved"
     );
-
-    info("Test a folder shortcut");
-    let shortcut = await PlacesUtils.bookmarks.insert({
+    const shortcut = await PlacesUtils.bookmarks.insert({
       parentGuid: root.guid,
-      title: "bar",
+      title: "Folder shortcut",
       url: `place:parent=${folder.guid}`,
     });
-    tree.selectItems([shortcut.guid]);
+    const shortcutNode = await getNode(shortcut.guid);
     Assert.equal(
-      tree.selectedNode.bookmarkGuid,
-      shortcut.guid,
-      "Selected the expected node"
-    );
-    Assert.equal(tree.selectedNode.type, 9, "node is a folder shortcut");
-    Assert.equal(
-      PlacesUtils.getConcreteItemGuid(tree.selectedNode),
+      PlacesUtils.getConcreteItemGuid(shortcutNode),
       folder.guid,
-      "shortcut node guid and concrete guid match"
+      "The shortcut resolves to its target folder"
     );
     Assert.ok(
-      tree.controller.canMoveNode(tree.selectedNode),
-      "can move folder shortcut node"
+      controller.canMoveNode(shortcutNode),
+      "A user-created folder shortcut can be moved"
     );
-
-    info("Test a query");
-    let bookmark = await PlacesUtils.bookmarks.insert({
+    const bookmark = await PlacesUtils.bookmarks.insert({
       parentGuid: root.guid,
-      title: "",
-      url: "https://foo.com",
+      url,
     });
-    tree.selectItems([bookmark.guid]);
-    Assert.equal(
-      tree.selectedNode.bookmarkGuid,
-      bookmark.guid,
-      "Selected the expected node"
+    const query = await PlacesUtils.bookmarks.insert({
+      parentGuid: root.guid,
+      title: "Saved query",
+      url: "place:terms=moveability-fixture",
+    });
+    Assert.ok(
+      controller.canMoveNode(await getNode(query.guid)),
+      "A saved query bookmark can be moved"
     );
-    let query = await PlacesUtils.bookmarks.insert({
-      parentGuid: root.guid,
-      title: "bar",
-      url: `place:terms=foo`,
-    });
-    tree.selectItems([query.guid]);
-    Assert.equal(
-      tree.selectedNode.bookmarkGuid,
-      query.guid,
-      "Selected the expected node"
+    PlacesUtils.tagging.tagURI(url, [tag]);
+    const tagQuery = PlacesUtils.history.getNewQuery();
+    const tagOptions = PlacesUtils.history.getNewQueryOptions();
+    tagOptions.resultType = tagOptions.RESULTS_AS_TAGS_ROOT;
+    const tagResult = PlacesUtils.history.executeQuery(tagQuery, tagOptions);
+    results.push(tagResult);
+    tagResult.root.containerOpen = true;
+    const tagNode = [...Array(tagResult.root.childCount).keys()]
+      .map(index => tagResult.root.getChild(index))
+      .find(node => node.title === tag);
+    Assert.ok(
+      tagNode,
+      "The tag query produces the fixture's virtual container"
     );
     Assert.ok(
-      tree.controller.canMoveNode(tree.selectedNode),
-      "can move query node"
+      !controller.canMoveNode(tagNode),
+      "A virtual tag container cannot be moved as a bookmark"
     );
-
-    info("Test a tag container");
-    PlacesUtils.tagging.tagURI(bookmark.url.URI, ["bar"]);
-    // Add the tags root query.
-    let tagsQuery = await PlacesUtils.bookmarks.insert({
-      parentGuid: root.guid,
-      title: "",
-      url: "place:type=" + Ci.nsINavHistoryQueryOptions.RESULTS_AS_TAGS_ROOT,
-    });
-    tree.selectItems([tagsQuery.guid]);
-    PlacesUtils.asQuery(tree.selectedNode).containerOpen = true;
-    Assert.equal(tree.selectedNode.childCount, 1, "has tags");
-    let tagNode = tree.selectedNode.getChild(0);
     Assert.ok(
-      !tree.controller.canMoveNode(tagNode),
-      "should not be able to move tag container node"
+      controller.canMoveNode(await getNode(bookmark.guid)),
+      "An ordinary tagged bookmark can be moved"
     );
-    tree.selectedNode.containerOpen = false;
-
-    info(
-      "Test that special folders and cannot be moved but other shortcuts can."
-    );
-    let roots = [
+    for (const guid of [
       PlacesUtils.bookmarks.menuGuid,
       PlacesUtils.bookmarks.unfiledGuid,
       PlacesUtils.bookmarks.toolbarGuid,
-    ];
-
-    for (let guid of roots) {
-      tree.selectItems([guid]);
+    ]) {
       Assert.ok(
-        !tree.controller.canMoveNode(tree.selectedNode),
-        "shouldn't be able to move default shortcuts to roots"
+        !controller.canMoveNode(await getNode(guid)),
+        "Special roots cannot be moved"
       );
-      let s = await PlacesUtils.bookmarks.insert({
+      const rootShortcut = await PlacesUtils.bookmarks.insert({
         parentGuid: root.guid,
-        title: "bar",
+        title: "Root shortcut",
         url: `place:parent=${guid}`,
       });
-      tree.selectItems([s.guid]);
-      Assert.equal(
-        tree.selectedNode.bookmarkGuid,
-        s.guid,
-        "Selected the expected node"
-      );
       Assert.ok(
-        tree.controller.canMoveNode(tree.selectedNode),
-        "should be able to move user-created shortcuts to roots"
+        controller.canMoveNode(await getNode(rootShortcut.guid)),
+        "A user-created shortcut to a root can be moved"
       );
     }
-  });
+  } finally {
+    for (const result of results) {
+      result.root.containerOpen = false;
+    }
+    PlacesUtils.tagging.untagURI(url, [tag]);
+    await PlacesUtils.bookmarks.remove(root.guid);
+  }
 });

@@ -1,126 +1,77 @@
 /* Any copyright is dedicated to the Public Domain.
  * http://creativecommons.org/publicdomain/zero/1.0/ */
-/* eslint-disable mozilla/no-arbitrary-setTimeout */
 
-/**
- * Tests Places views (toolbar, tree) for icons update.
- * The menu is not tested since it uses the same code as the toolbar.
- */
+"use strict";
 
-add_task(async function () {
-  const PAGE_URI = Services.io.newURI("https://places.test/");
-  const ICON_URI = Services.io.newURI(
+async function decodeBackground(element, win) {
+  const url = win
+    .getComputedStyle(element)
+    .backgroundImage.match(/^url\(["']?(.*?)["']?\)$/)?.[1];
+  Assert.ok(url, "The bookmark has a favicon image source");
+  const image = new win.Image();
+  image.src = url;
+  await image.decode();
+  await window.promiseDocumentFlushed(() => {});
+}
+
+add_task(async function test_bookmark_favicons_update_in_retained_views() {
+  const pageURI = Services.io.newURI("https://places.test/");
+  const iconURI = Services.io.newURI(
     "http://mochi.test:8888/browser/browser/components/places/tests/browser/favicon-normal16.png"
   );
-
-  info("Uncollapse the personal toolbar if needed");
-  let toolbar = document.getElementById("PersonalToolbar");
-  let wasCollapsed = toolbar.collapsed;
-  if (wasCollapsed) {
-    await promiseSetToolbarVisibility(toolbar, true);
-    registerCleanupFunction(async function () {
-      await promiseSetToolbarVisibility(toolbar, false);
-    });
-  }
-
-  info("Open the bookmarks sidebar");
-  let sidebar = document.getElementById("sidebar");
-  let promiseSidebarLoaded = new Promise(resolve => {
-    sidebar.addEventListener("load", resolve, { capture: true, once: true });
-  });
-  SidebarController.show("viewBookmarksSidebar");
-  registerCleanupFunction(() => {
-    SidebarController.hide();
-  });
-  await promiseSidebarLoaded;
-
-  // Add a bookmark to the bookmarks toolbar.
-  let bm = await PlacesUtils.bookmarks.insert({
-    url: PAGE_URI,
-    title: "test icon",
+  const toolbar = document.getElementById("PersonalToolbar");
+  const wasCollapsed = toolbar.collapsed;
+  await promiseSetToolbarVisibility(toolbar, true);
+  const bookmark = await PlacesUtils.bookmarks.insert({
+    url: pageURI,
+    title: "Favicon update fixture",
+    index: 0,
     parentGuid: PlacesUtils.bookmarks.toolbarGuid,
   });
-  registerCleanupFunction(async function () {
-    await PlacesUtils.bookmarks.eraseEverything();
+  try {
+    const { component, contentWindow } =
+      await BookmarksTestUtils.showBookmarks(window);
+    const row = await BookmarksTestUtils.revealItem(component, bookmark.guid);
+    await row.updateComplete;
+    const icon = row.shadowRoot.getElementById("fxview-tab-row-favicon");
+    await decodeBackground(icon, contentWindow);
+    await TestUtils.waitForCondition(() =>
+      getToolbarNodeForItemGuid(bookmark.guid)
+    );
+    const toolbarElement = getToolbarNodeForItemGuid(bookmark.guid);
+    const beforeToolbar = TestUtils.screenshotArea(toolbarElement, window);
+    const beforeManagement = TestUtils.screenshotArea(icon, contentWindow);
+
+    const dataURL = await PlacesTestUtils.getFaviconDataURLFromNetwork(iconURI);
+    const changed = PlacesTestUtils.waitForNotification(
+      "favicon-changed",
+      events => events.some(event => event.url === pageURI.spec)
+    );
+    await PlacesTestUtils.setFaviconForPage(pageURI, iconURI, dataURL);
+    await changed;
+    await TestUtils.waitForCondition(
+      () => row.favicon === iconURI.spec,
+      "The visible management row receives the changed favicon"
+    );
+    await row.updateComplete;
+    await decodeBackground(icon, contentWindow);
+    await TestUtils.waitForCondition(
+      () => beforeManagement !== TestUtils.screenshotArea(icon, contentWindow),
+      "The management favicon actually repaints"
+    );
+    await TestUtils.waitForCondition(
+      () => beforeToolbar !== TestUtils.screenshotArea(toolbarElement, window),
+      "The toolbar favicon actually repaints"
+    );
+    Assert.equal(
+      row.guid,
+      bookmark.guid,
+      "The favicon update preserves the rendered bookmark's identity"
+    );
+  } finally {
+    BookmarksTestUtils.close(window);
+    await PlacesUtils.bookmarks.remove(bookmark.guid);
     await PlacesUtils.history.clear();
-  });
-
-  // The icon is read asynchronously from the network, we don't have an easy way
-  // to wait for that.
-  await new Promise(resolve => {
-    setTimeout(resolve, 3000);
-  });
-
-  let toolbarElt = getNodeForToolbarItem(bm.guid);
-  let toolbarShot1 = TestUtils.screenshotArea(toolbarElt, window);
-  let sidebarRect = await getRectForSidebarItem(bm.guid);
-  let sidebarShot1 = TestUtils.screenshotArea(sidebarRect, window);
-
-  info("Toolbar: " + toolbarShot1);
-  info("Sidebar: " + sidebarShot1);
-
-  let dataURL = await PlacesTestUtils.getFaviconDataURLFromNetwork(ICON_URI);
-  await PlacesTestUtils.setFaviconForPage(PAGE_URI, ICON_URI, dataURL);
-  let dataURLInDB = await PlacesTestUtils.getFaviconDataURLFromDB(ICON_URI);
-  Assert.ok(dataURLInDB.equals(dataURL), "Succesfully set the icon");
-
-  // The icon is read asynchronously from the network, we don't have an easy way
-  // to wait for that, thus we must poll.
-  await TestUtils.waitForCondition(() => {
-    // Assert.notEqual truncates the strings, so it is unusable here for failure
-    // debugging purposes.
-    let toolbarShot2 = TestUtils.screenshotArea(toolbarElt, window);
-    if (toolbarShot1 != toolbarShot2) {
-      info("After toolbar: " + toolbarShot2);
-    }
-    return toolbarShot1 != toolbarShot2;
-  }, "Waiting for the toolbar icon to update");
-
-  await TestUtils.waitForCondition(() => {
-    let sidebarShot2 = TestUtils.screenshotArea(sidebarRect, window);
-    if (sidebarShot1 != sidebarShot2) {
-      info("After sidebar: " + sidebarShot2);
-    }
-    return sidebarShot1 != sidebarShot2;
-  }, "Waiting for the sidebar icon to update");
+    await promiseSetToolbarVisibility(toolbar, !wasCollapsed);
+  }
 });
-
-/**
- * Get Element for a bookmark in the bookmarks toolbar.
- *
- * @param {string} guid
- *        GUID of the item to search.
- * @returns {object} DOM Node of the element.
- */
-function getNodeForToolbarItem(guid) {
-  return Array.from(
-    document.getElementById("PlacesToolbarItems").children
-  ).find(child => child._placesNode && child._placesNode.bookmarkGuid == guid);
-}
-
-/**
- * Get a rect for a bookmark in the bookmarks sidebar
- *
- * @param {string} guid
- *        GUID of the item to search.
- * @returns {object} DOM Node of the element.
- */
-async function getRectForSidebarItem(guid) {
-  let sidebar = document.getElementById("sidebar");
-  let tree = sidebar.contentDocument.getElementById("bookmarks-view");
-  tree.selectItems([guid]);
-  let treerect = tree.getBoundingClientRect();
-  let cellrect = tree.getCoordsForCellItem(
-    tree.currentIndex,
-    tree.columns[0],
-    "cell"
-  );
-
-  // Adjust the position for the tree and sidebar.
-  return {
-    left: treerect.left + cellrect.left + sidebar.getBoundingClientRect().left,
-    top: treerect.top + cellrect.top + sidebar.getBoundingClientRect().top,
-    width: cellrect.width,
-    height: cellrect.height,
-  };
-}

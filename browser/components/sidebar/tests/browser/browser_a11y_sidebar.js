@@ -3,6 +3,8 @@
 
 "use strict";
 
+add_setup(setupSidebarTestPanels);
+
 async function focusAndActivateElement(elem, activateMethod) {
   elem.setAttribute("tabindex", "-1");
   elem.focus();
@@ -15,7 +17,12 @@ async function focusAndActivateElement(elem, activateMethod) {
 
 add_setup(async () => {
   await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.main.tools", "opentabs,history,bookmarks"]],
+    set: [
+      [
+        "sidebar.main.tools",
+        Object.values(SIDEBAR_TEST_EXTENSION_IDS).join(","),
+      ],
+    ],
   });
 
   const sidebarLauncher = document.querySelector("sidebar-main");
@@ -51,10 +58,10 @@ add_task(async function test_keyboard_navigation() {
   await BrowserTestUtils.waitForMutationCondition(
     sidebar,
     { subTree: true, childList: true },
-    () => !!sidebar.toolButtons.length
+    () => !!sidebar.extensionButtons.length
   );
 
-  const toolButtons = sidebar.toolButtons;
+  const toolButtons = sidebar.extensionButtons;
   await TestUtils.waitForCondition(
     () => BrowserTestUtils.isVisible(toolButtons[0]),
     "The first toolbutton is rendered"
@@ -192,34 +199,42 @@ add_task(async function test_keyboard_navigation() {
 add_task(async function test_kb_close_panel_after_launcher_button_removed() {
   const sidebar = SidebarController.sidebarMain;
 
-  // Open the history panel.
-  const historyButton = [...sidebar.toolButtons].find(
-    button => button.getAttribute("view") === "viewHistorySidebar"
+  // Open the extension panel.
+  const panelButton = [...sidebar.extensionButtons].find(
+    button => button.getAttribute("view") === SIDEBAR_TEST_PANELS.first
   );
-  await SidebarController.show("viewHistorySidebar", historyButton);
+  await SidebarController.show(SIDEBAR_TEST_PANELS.first, panelButton);
 
-  // Remove the history button.
+  // Remove the extension button.
   await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.main.tools", "opentabs,bookmarks"]],
+    set: [
+      [
+        "sidebar.main.tools",
+        [
+          SIDEBAR_TEST_EXTENSION_IDS.second,
+          SIDEBAR_TEST_EXTENSION_IDS.third,
+        ].join(","),
+      ],
+    ],
   });
   await BrowserTestUtils.waitForMutationCondition(
     sidebar.buttonGroup,
     { childList: true, subtree: true },
     () =>
-      ![...sidebar.toolButtons].find(
-        button => button.getAttribute("view") === "viewHistorySidebar"
+      ![...sidebar.extensionButtons].find(
+        button => button.getAttribute("view") === SIDEBAR_TEST_PANELS.first
       ),
-    { msg: "History launcher button is removed" }
+    { msg: "Extension launcher button is removed" }
   );
 
-  // Close the history panel with keyboard.
+  // Close the extension panel with keyboard.
   const fallback = sidebar.buttonGroup.firstElementChild;
   const closeButton = SidebarController.panelHeader.closeButton;
   closeButton.focus();
   EventUtils.synthesizeKey("KEY_Enter", {}, window);
   await SidebarController.waitUntilStable();
 
-  Assert.ok(!SidebarController.isOpen, "History panel is closed");
+  Assert.ok(!SidebarController.isOpen, "Extension panel is closed");
   Assert.ok(
     isActiveElement(fallback),
     "Focus returns to the first launcher button when the panel button is removed"
@@ -253,8 +268,8 @@ add_task(async function test_kb_close_panel_with_hidden_launcher() {
     const win = await BrowserTestUtils.openNewBrowserWindow();
     await SidebarTestUtils.ensureLauncherHidden(win);
 
-    // Open the history panel, then close it with keyboard.
-    await SidebarTestUtils.showPanel(win, "viewHistorySidebar");
+    // Open the extension panel, then close it with keyboard.
+    await SidebarTestUtils.showPanel(win, SIDEBAR_TEST_PANELS.first);
     const closeButton = win.SidebarController.panelHeader.closeButton;
     closeButton.focus();
     EventUtils.synthesizeKey("KEY_Enter", {}, win);
@@ -277,7 +292,7 @@ add_task(async function test_menu_items_labeled() {
   await BrowserTestUtils.waitForMutationCondition(
     sidebar,
     { subTree: true, childList: true },
-    () => !!sidebar.toolButtons.length
+    () => !!sidebar.extensionButtons.length
   );
   const allButtons = sidebar.allButtons;
   const dynamicTooltips = Object.keys(SidebarController.sidebarMain.tooltips);
@@ -308,19 +323,21 @@ add_task(async function test_keyboard_navigation_vertical_tabs() {
   await SidebarTestUtils.waitForTabstripOrientation(window, "vertical");
   await SidebarController.updateUIState({ launcherExpanded: false });
   const sidebar = document.querySelector("sidebar-main");
-  const openTabsButton = await BrowserTestUtils.waitForMutationCondition(
+  const extensionButton = await BrowserTestUtils.waitForMutationCondition(
     sidebar.shadowRoot,
     { childList: true, subtree: true },
     () =>
-      sidebar.shadowRoot.querySelector("moz-button[view=viewOpenTabsSidebar]"),
-    { msg: "Waiting for Open Tabs button to be present." }
+      sidebar.shadowRoot.querySelector(
+        `moz-button[view="${SIDEBAR_TEST_PANELS.first}"]`
+      ),
+    { msg: "Waiting for Extension button to be present." }
   );
-  await SidebarTestUtils.showPanel(window, "viewOpenTabsSidebar");
+  await SidebarTestUtils.showPanel(window, SIDEBAR_TEST_PANELS.first);
   await sidebar.updateComplete;
   Assert.equal(
     sidebar.buttonGroup.activeChild,
-    openTabsButton,
-    "Open Tabs button is active."
+    extensionButton,
+    "Extension button is active."
   );
   const newTabButton = sidebar.querySelector("#tabs-newtab-button");
 
@@ -345,12 +362,12 @@ add_task(async function test_keyboard_navigation_vertical_tabs() {
 
   info("Tab to get to tools.");
   await BrowserTestUtils.waitForMutationCondition(
-    openTabsButton,
+    extensionButton,
     { attributes: true },
-    () => BrowserTestUtils.isVisible(openTabsButton)
+    () => BrowserTestUtils.isVisible(extensionButton)
   );
   EventUtils.synthesizeKey("KEY_Tab", {});
-  ok(isActiveElement(openTabsButton), "Open tabs tool button is focused.");
+  ok(isActiveElement(extensionButton), "Open tabs tool button is focused.");
 
   info("Shift+Tab back to new tab button.");
   EventUtils.synthesizeKey("KEY_Tab", { shiftKey: true }, window);

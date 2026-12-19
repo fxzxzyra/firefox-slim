@@ -424,15 +424,18 @@ async function openDownloadsPage() {
   );
   registerCleanupFunction(() => BrowserTestUtils.removeTab(tab));
   const browser = tab.linkedBrowser;
-  const loaded = BrowserTestUtils.waitForEvent(
-    browser,
-    "InitialDownloadsLoaded",
-    true
-  );
   BrowserTestUtils.startLoadingURIString(browser, "about:downloads");
-  await loaded;
-  await SimpleTest.promiseFocus(browser.contentWindow);
-  return browser.contentWindow;
+  await TestUtils.waitForCondition(
+    () =>
+      browser.contentDocument
+        ?.querySelector("view-downloads")
+        ?.downloadsWindow?.document.getElementById("downloadsListBox")
+        ?._placesView?._waitingForInitialData === false,
+    "Waiting for Firefox View to load the complete downloads list"
+  );
+  const downloads = browser.contentDocument.querySelector("view-downloads");
+  await SimpleTest.promiseFocus(downloads.downloadsWindow);
+  return downloads.downloadsWindow;
 }
 
 /**

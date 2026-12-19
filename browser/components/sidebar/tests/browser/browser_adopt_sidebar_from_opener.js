@@ -9,6 +9,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
 });
 
+add_setup(setupSidebarTestPanels);
+
 registerCleanupFunction(async () => {
   // Clean up SidebarPopupNotifications from all windows if it created before
   for (const win of BrowserWindowTracker.orderedWindows) {
@@ -100,55 +102,6 @@ add_task(async function test_adopt_from_window() {
   await run_test_adopt_from_window(originalSidebarWidth);
 });
 
-add_task(async function test_focus_history_from_adopted() {
-  const sidebar = document.querySelector("sidebar-main");
-  ok(sidebar, "Sidebar is shown.");
-  await sidebar.updateComplete;
-  await SidebarTestUtils.showPanel(window, "viewHistorySidebar");
-
-  const { contentDocument } = SidebarController.browser;
-  const historySidebar = contentDocument.querySelector("sidebar-history");
-
-  await TestUtils.waitForCondition(
-    () => !historySidebar.controller.isHistoryPending
-  );
-  await historySidebar.updateComplete;
-
-  Assert.equal(
-    historySidebar.shadowRoot.activeElement,
-    historySidebar.searchTextbox,
-    "Search box should be focused"
-  );
-
-  // Open a new window from the window containing the open sidebar
-  const newWin = lazy.BrowserWindowTracker.openWindow({
-    openerWindow: window,
-  });
-  await SidebarTestUtils.waitForInitialized(newWin);
-
-  let NewSidebarController = newWin.SidebarController;
-  let newWinHistorySidebar;
-  let newContentDocument;
-  await TestUtils.waitForCondition(() => {
-    newContentDocument = NewSidebarController.browser.contentDocument;
-    newWinHistorySidebar = newContentDocument?.querySelector("sidebar-history");
-    return (
-      newWinHistorySidebar?.controller &&
-      !newWinHistorySidebar.controller.isHistoryPending
-    );
-  }, "Make sure sidebar-history is present and history isn't pending");
-
-  await newWinHistorySidebar.updateComplete;
-
-  ok(newWinHistorySidebar.searchTextbox, "Search box should be present");
-  Assert.notEqual(
-    newWinHistorySidebar.shadowRoot.activeElement,
-    newWinHistorySidebar.searchTextbox,
-    "Search box should not be focused"
-  );
-  await BrowserTestUtils.closeWindow(newWin);
-});
-
 add_task(async function test_hide_tabs_and_sidebar_persists_in_new_window() {
   await SpecialPowers.pushPrefEnv({
     set: [
@@ -174,4 +127,58 @@ add_task(async function test_hide_tabs_and_sidebar_persists_in_new_window() {
   );
   await BrowserTestUtils.closeWindow(newWin);
   await SpecialPowers.popPrefEnv();
+});
+
+add_task(async function test_adoption_preserves_focus_and_open_events() {
+  await SidebarController.hide({ dismissPanel: true });
+  const shown = BrowserTestUtils.waitForEvent(window, "SidebarShown");
+  const focused = BrowserTestUtils.waitForEvent(window, "SidebarFocused");
+  await SidebarController.show(SIDEBAR_TEST_PANELS.first);
+  await Promise.all([shown, focused]);
+  const win = lazy.BrowserWindowTracker.openWindow({ openerWindow: window });
+  let focusEvents = 0;
+  const onFocus = () => focusEvents++;
+  win.addEventListener("SidebarFocused", onFocus);
+  try {
+    await SidebarTestUtils.waitForInitialized(win);
+    await TestUtils.waitForCondition(
+      () =>
+        win.SidebarController.isOpen &&
+        win.SidebarController.currentID === SIDEBAR_TEST_PANELS.first
+    );
+    await win.SidebarController.waitUntilStable();
+    await new Promise(resolve => win.requestAnimationFrame(resolve));
+    Assert.equal(
+      focusEvents,
+      0,
+      "Adopting a panel does not issue a user-focus event"
+    );
+    Assert.notEqual(
+      win.document.activeElement,
+      win.SidebarController.browser,
+      "The adopted sidebar does not steal focus from the new window"
+    );
+  } finally {
+    win.removeEventListener("SidebarFocused", onFocus);
+    await BrowserTestUtils.closeWindow(win);
+    await SidebarController.hide({ dismissPanel: true });
+  }
+});
+
+add_task(async function test_closed_window_does_not_override_closed_opener() {
+  await SidebarController.hide({ dismissPanel: true });
+  const first = lazy.BrowserWindowTracker.openWindow({ openerWindow: window });
+  await SidebarTestUtils.waitForInitialized(first);
+  await first.SidebarController.show(SIDEBAR_TEST_PANELS.first);
+  await BrowserTestUtils.closeWindow(first);
+  const second = lazy.BrowserWindowTracker.openWindow({ openerWindow: window });
+  try {
+    await SidebarTestUtils.waitForInitialized(second);
+    Assert.ok(
+      !second.SidebarController.isOpen,
+      "A closed opener takes precedence over another closed window's open panel state"
+    );
+  } finally {
+    await BrowserTestUtils.closeWindow(second);
+  }
 });

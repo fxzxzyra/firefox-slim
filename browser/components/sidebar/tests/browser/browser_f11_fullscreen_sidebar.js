@@ -10,6 +10,8 @@
 
 "use strict";
 
+add_setup(setupSidebarTestPanels);
+
 add_setup(async () => {
   await SpecialPowers.pushPrefEnv({
     set: [
@@ -381,7 +383,7 @@ add_task(async function test_f11_keeps_panel_sidebar_visible() {
     "Sidebar launcher takes no space when the nav toolbox is hidden"
   );
 
-  await SidebarTestUtils.showPanel(window, "viewBookmarksSidebar");
+  await SidebarTestUtils.showPanel(window, SIDEBAR_TEST_PANELS.second);
   ok(SidebarController.isOpen, "Bookmarks panel opened in fullscreen");
   ok(
     BrowserTestUtils.isVisible(sidebarPanel),

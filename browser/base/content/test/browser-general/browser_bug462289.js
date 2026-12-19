@@ -64,9 +64,7 @@ async function step3() {
   info("focusing URLBar then sending 3 Shift+Tab.");
   gURLBar.focus();
 
-  const previousButtonId = Services.prefs.getBoolPref("sidebar.revamp")
-    ? "sidebar-button"
-    : "home-button";
+  const previousButtonId = "sidebar-button";
 
   let focused = BrowserTestUtils.waitForEvent(
     document.getElementById(previousButtonId),

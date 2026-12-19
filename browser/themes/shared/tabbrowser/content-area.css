@@ -153,11 +153,8 @@
 
 #navigator-toolbox {
   border-bottom: 0.01px solid var(--chrome-content-separator-color);
-
-  @media -moz-pref("sidebar.revamp") {
-    /* This reserves space for the content area outline */
-    border-bottom-color: var(--toolbar-background-color);
-  }
+  /* This reserves space for the content area outline */
+  border-bottom-color: var(--toolbar-background-color);
 
   @media -moz-pref("sidebar.verticalTabs") or -moz-pref("browser.nova.enabled") {
     border-bottom-style: none;
@@ -351,23 +348,17 @@
     min-width: 100%;
     anchor-name: --devtools-bottom-host;
   }
+  outline: 0.01px solid var(--chrome-content-separator-color);
+  box-shadow: var(--content-area-shadow);
+  overflow: clip;
 
-  @media -moz-pref("sidebar.revamp") {
-    outline: 0.01px solid var(--chrome-content-separator-color);
-    box-shadow: var(--content-area-shadow);
-  }
-
-  @media -moz-pref("sidebar.revamp") {
-    overflow: clip;
-
-    @media not -moz-pref("browser.nova.enabled") {
-      :root:not([inDOMFullscreen]) #tabbrowser-tabbox[sidebar-shown] & {
-        @media -moz-pref("sidebar.position_start") {
-          border-start-start-radius: var(--border-radius-medium);
-        }
-        @media not -moz-pref("sidebar.position_start") {
-          border-start-end-radius: var(--border-radius-medium);
-        }
+  @media not -moz-pref("browser.nova.enabled") {
+    :root:not([inDOMFullscreen]) #tabbrowser-tabbox[sidebar-shown] & {
+      @media -moz-pref("sidebar.position_start") {
+        border-start-start-radius: var(--border-radius-medium);
+      }
+      @media not -moz-pref("sidebar.position_start") {
+        border-start-end-radius: var(--border-radius-medium);
       }
     }
   }
@@ -929,8 +920,6 @@ split-view-footer {
    * after its opened and manually focus an element within it.
    */
   outline: none;
-
-
 }
 
 .dialogFrame {

@@ -28,8 +28,17 @@
       "chrome://browser/content/backup/turn-on-scheduled-backups.mjs": [
         "../../../browser/components/backup/content/turn-on-scheduled-backups.mjs"
       ],
+      "chrome://browser/content/firefoxview/bookmark-list.mjs": [
+        "../../../browser/components/firefoxview/bookmark-list.mjs"
+      ],
+      "chrome://browser/content/firefoxview/bookmarks.mjs": [
+        "../../../browser/components/firefoxview/bookmarks.mjs"
+      ],
       "chrome://browser/content/firefoxview/card-container.mjs": [
         "../../../browser/components/firefoxview/card-container.mjs"
+      ],
+      "chrome://browser/content/firefoxview/downloads.mjs": [
+        "../../../browser/components/firefoxview/downloads.mjs"
       ],
       "chrome://browser/content/firefoxview/fxview-empty-state.mjs": [
         "../../../browser/components/firefoxview/fxview-empty-state.mjs"
@@ -55,8 +64,8 @@
       "chrome://browser/content/firefoxview/recentlyclosed.mjs": [
         "../../../browser/components/firefoxview/recentlyclosed.mjs"
       ],
-      "chrome://browser/content/firefoxview/search-helpers.mjs": [
-        "../../../browser/components/firefoxview/search-helpers.mjs"
+      "chrome://browser/content/firefoxview/tree-list.mjs": [
+        "../../../browser/components/firefoxview/tree-list.mjs"
       ],
       "chrome://browser/content/migration/migration-wizard-constants.mjs": [
         "../../../browser/components/migration/content/migration-wizard-constants.mjs"
@@ -142,14 +151,8 @@
       "chrome://browser/content/screenshots/overlayHelpers.mjs": [
         "../../../browser/components/screenshots/overlayHelpers.mjs"
       ],
-      "chrome://browser/content/sidebar/sidebar-bookmark-list.mjs": [
-        "../../../browser/components/sidebar/sidebar-bookmark-list.mjs"
-      ],
       "chrome://browser/content/sidebar/sidebar-main.mjs": [
         "../../../browser/components/sidebar/sidebar-main.mjs"
-      ],
-      "chrome://browser/content/sidebar/sidebar-opentabs-preview.mjs": [
-        "../../../browser/components/sidebar/sidebar-opentabs-preview.mjs"
       ],
       "chrome://browser/content/sidebar/sidebar-panel-header.mjs": [
         "../../../browser/components/sidebar/sidebar-panel-header.mjs"
@@ -162,9 +165,6 @@
       ],
       "chrome://browser/content/sidebar/sidebar-permissions.mjs": [
         "../../../browser/components/sidebar/sidebar-permissions.mjs"
-      ],
-      "chrome://browser/content/sidebar/sidebar-tab-list.mjs": [
-        "../../../browser/components/sidebar/sidebar-tab-list.mjs"
       ],
       "chrome://browser/content/tabbrowser/tab-groups-list.mjs": [
         "../../../browser/components/tabbrowser/content/tab-groups-list.mjs"
@@ -6004,8 +6004,8 @@
       "resource://testing-common/BackgroundTasksTestUtils.sys.mjs": [
         "../../../toolkit/components/backgroundtasks/BackgroundTasksTestUtils.sys.mjs"
       ],
-      "resource://testing-common/BookmarksSidebarTestUtils.sys.mjs": [
-        "../../../browser/components/sidebar/tests/BookmarksSidebarTestUtils.sys.mjs"
+      "resource://testing-common/BookmarksTestUtils.sys.mjs": [
+        "../../../browser/components/firefoxview/tests/browser/BookmarksTestUtils.sys.mjs"
       ],
       "resource://testing-common/BrowserTestUtils.sys.mjs": [
         "../../../testing/mochitest/BrowserTestUtils/BrowserTestUtils.sys.mjs"
