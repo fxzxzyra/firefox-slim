@@ -5,12 +5,9 @@
 
 use std::collections::HashMap;
 use std::fmt::{Debug, Formatter};
-#[cfg(not(target_os = "hermit"))]
+
 use std::os::fd::RawFd;
-// TODO: once <https://github.com/rust-lang/rust/issues/126198> is fixed this
-// can use `std::os::fd` and be merged with the above.
-#[cfg(target_os = "hermit")]
-use std::os::hermit::io::RawFd;
+
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
@@ -47,7 +44,6 @@ impl Selector {
         self.state.select(events, timeout)
     }
 
-    #[cfg_attr(target_os = "horizon", allow(dead_code))]
     pub fn register(&self, fd: RawFd, token: Token, interests: Interest) -> io::Result<()> {
         self.state.register(fd, token, interests)
     }
@@ -73,7 +69,6 @@ impl Selector {
     }
     }
 
-    #[cfg(not(any(target_os = "horizon", target_os = "wasi")))]
     pub fn wake(&self, token: Token) -> io::Result<()> {
         self.state.wake(token)
     }
@@ -323,7 +318,7 @@ impl SelectorState {
         token: Token,
         interests: Interest,
     ) -> io::Result<Arc<RegistrationRecord>> {
-        #[cfg(all(debug_assertions, not(target_os = "wasi")))]
+        #[cfg(debug_assertions)]
         if Some(fd) == self.notify_waker.fd() {
             return Err(io::Error::from(io::ErrorKind::InvalidInput));
         }
@@ -457,37 +452,21 @@ impl SelectorState {
         })
     }
 
-    #[cfg(not(any(target_os = "horizon", target_os = "wasi")))]
     pub fn wake(&self, token: Token) -> io::Result<()> {
         self.pending_wake_token.lock().unwrap().replace(token);
         self.notify_waker.wake()
     }
 }
 
-#[cfg(not(target_os = "horizon"))]
 type PollFlagInt = libc::c_short;
-#[cfg(target_os = "horizon")]
-type PollFlagInt = libc::c_int;
 
-#[cfg(target_os = "linux")]
 const POLLRDHUP: PollFlagInt = libc::POLLRDHUP;
-#[cfg(not(target_os = "linux"))]
-const POLLRDHUP: PollFlagInt = 0;
 
-#[cfg(not(target_os = "wasi"))]
 const POLLPRI: PollFlagInt = libc::POLLPRI;
-#[cfg(target_os = "wasi")]
-const POLLPRI: PollFlagInt = 0;
 
-#[cfg(not(target_os = "wasi"))]
 const POLLRDBAND: PollFlagInt = libc::POLLRDBAND;
-#[cfg(target_os = "wasi")]
-const POLLRDBAND: PollFlagInt = 0;
 
-#[cfg(not(target_os = "wasi"))]
 const POLLWRBAND: PollFlagInt = libc::POLLWRBAND;
-#[cfg(target_os = "wasi")]
-const POLLWRBAND: PollFlagInt = 0;
 
 const READ_EVENTS: PollFlagInt = libc::POLLIN | POLLRDHUP;
 
@@ -538,11 +517,6 @@ fn poll(fds: &mut [PollFd], timeout: Option<Duration>) -> io::Result<usize> {
                 cmp::min(MAX_SAFE_TIMEOUT, to_ms) as libc::c_int
             })
             .unwrap_or(-1);
-
-        #[cfg(target_os = "horizon")] // HorizonOS does not support polling without any FDs
-        if fds.is_empty() {
-            break Ok(0);
-        }
 
         let res = syscall!(poll(
             fds.as_mut_ptr() as *mut libc::pollfd,
@@ -611,16 +585,6 @@ pub mod event {
         (event.events & POLLPRI) != 0
     }
 
-    pub fn is_aio(_: &Event) -> bool {
-        // Not supported in the kernel, only in libc.
-        false
-    }
-
-    pub fn is_lio(_: &Event) -> bool {
-        // Not supported.
-        false
-    }
-
     pub fn debug_details(f: &mut fmt::Formatter<'_>, event: &Event) -> fmt::Result {
         #[allow(clippy::trivially_copy_pass_by_ref)]
         fn check_events(got: &super::PollFlagInt, want: &super::PollFlagInt) -> bool {
@@ -647,14 +611,12 @@ pub mod event {
     }
 }
 
-#[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
 #[derive(Debug)]
 pub(crate) struct Waker {
     selector: Selector,
     token: Token,
 }
 
-#[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
 impl Waker {
     pub(crate) fn new(selector: &Selector, token: Token) -> io::Result<Waker> {
         Ok(Waker {

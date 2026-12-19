@@ -1,12 +1,7 @@
 use std::ops::{Deref, DerefMut};
-#[cfg(any(unix, target_os = "wasi"))]
+
 use std::os::fd::AsRawFd;
-// TODO: once <https://github.com/rust-lang/rust/issues/126198> is fixed this
-// can use `std::os::fd` and be merged with the above.
-#[cfg(target_os = "hermit")]
-use std::os::hermit::io::AsRawFd;
-#[cfg(windows)]
-use std::os::windows::io::AsRawSocket;
+
 #[cfg(debug_assertions)]
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::{fmt, io};
@@ -14,7 +9,7 @@ use std::{fmt, io};
 use crate::sys::IoSourceState;
 use crate::{event, Interest, Registry, Token};
 
-/// Adapter for a [`RawFd`] or [`RawSocket`] providing an [`event::Source`]
+/// Adapter for a [`RawFd`] providing an [`event::Source`]
 /// implementation.
 ///
 /// `IoSource` enables registering any FD or socket wrapper with [`Poll`].
@@ -24,7 +19,6 @@ use crate::{event, Interest, Registry, Token};
 /// underlying OS selector. `IoSource` provides the necessary bridge.
 ///
 /// [`RawFd`]: std::os::fd::RawFd
-/// [`RawSocket`]: std::os::windows::io::RawSocket
 ///
 /// # Notes
 ///
@@ -104,11 +98,6 @@ impl<T> DerefMut for IoSource<T> {
     }
 }
 
-#[cfg(any(
-    unix,
-    target_os = "hermit",
-    all(target_os = "wasi", not(target_env = "p1"))
-))]
 impl<T> event::Source for IoSource<T>
 where
     T: AsRawFd,
@@ -141,79 +130,6 @@ where
         #[cfg(debug_assertions)]
         self.selector_id.remove_association(registry)?;
         self.state.deregister(registry, self.inner.as_raw_fd())
-    }
-}
-
-#[cfg(windows)]
-impl<T> event::Source for IoSource<T>
-where
-    T: AsRawSocket,
-{
-    fn register(
-        &mut self,
-        registry: &Registry,
-        token: Token,
-        interests: Interest,
-    ) -> io::Result<()> {
-        #[cfg(debug_assertions)]
-        self.selector_id.associate(registry)?;
-        self.state
-            .register(registry, token, interests, self.inner.as_raw_socket())
-    }
-
-    fn reregister(
-        &mut self,
-        registry: &Registry,
-        token: Token,
-        interests: Interest,
-    ) -> io::Result<()> {
-        #[cfg(debug_assertions)]
-        self.selector_id.check_association(registry)?;
-        self.state.reregister(registry, token, interests)
-    }
-
-    fn deregister(&mut self, _registry: &Registry) -> io::Result<()> {
-        #[cfg(debug_assertions)]
-        self.selector_id.remove_association(_registry)?;
-        self.state.deregister()
-    }
-}
-
-#[cfg(all(target_os = "wasi", target_env = "p1"))]
-impl<T> event::Source for IoSource<T>
-where
-    T: AsRawFd,
-{
-    fn register(
-        &mut self,
-        registry: &Registry,
-        token: Token,
-        interests: Interest,
-    ) -> io::Result<()> {
-        #[cfg(debug_assertions)]
-        self.selector_id.associate(registry)?;
-        registry
-            .selector()
-            .register(self.inner.as_raw_fd() as _, token, interests)
-    }
-
-    fn reregister(
-        &mut self,
-        registry: &Registry,
-        token: Token,
-        interests: Interest,
-    ) -> io::Result<()> {
-        #[cfg(debug_assertions)]
-        self.selector_id.check_association(registry)?;
-        registry
-            .selector()
-            .reregister(self.inner.as_raw_fd() as _, token, interests)
-    }
-
-    fn deregister(&mut self, registry: &Registry) -> io::Result<()> {
-        #[cfg(debug_assertions)]
-        self.selector_id.remove_association(registry)?;
-        registry.selector().deregister(self.inner.as_raw_fd() as _)
     }
 }
 

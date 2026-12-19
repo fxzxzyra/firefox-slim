@@ -1,5 +1,5 @@
 use std::io;
-#[cfg(unix)]
+
 use std::os::fd::{AsFd, AsRawFd, BorrowedFd, RawFd};
 use std::time::Duration;
 
@@ -20,7 +20,6 @@ impl Selector {
     }
 }
 
-#[cfg(unix)]
 cfg_os_ext! {
     use crate::{Interest, Token};
 
@@ -39,25 +38,6 @@ cfg_os_ext! {
     }
 }
 
-#[cfg(target_os = "wasi")]
-cfg_any_os_ext! {
-    use crate::{Interest, Token};
-
-    impl Selector {
-        pub fn register(&self, _: wasi::Fd, _: Token, _: Interest) -> io::Result<()> {
-            os_required!();
-        }
-
-        pub fn reregister(&self, _: wasi::Fd, _: Token, _: Interest) -> io::Result<()> {
-            os_required!();
-        }
-
-        pub fn deregister(&self, _: wasi::Fd) -> io::Result<()> {
-            os_required!();
-        }
-    }
-}
-
 cfg_io_source! {
     #[cfg(debug_assertions)]
     impl Selector {
@@ -67,14 +47,12 @@ cfg_io_source! {
     }
 }
 
-#[cfg(unix)]
 impl AsFd for Selector {
     fn as_fd(&self) -> BorrowedFd<'_> {
         os_required!()
     }
 }
 
-#[cfg(unix)]
 impl AsRawFd for Selector {
     fn as_raw_fd(&self) -> RawFd {
         os_required!()
@@ -112,14 +90,6 @@ pub mod event {
     }
 
     pub fn is_priority(_: &Event) -> bool {
-        os_required!();
-    }
-
-    pub fn is_aio(_: &Event) -> bool {
-        os_required!();
-    }
-
-    pub fn is_lio(_: &Event) -> bool {
         os_required!();
     }
 

@@ -1,25 +1,14 @@
 use std::net::{self, SocketAddr};
-#[cfg(any(unix, target_os = "wasi"))]
+
 use std::os::fd::{AsFd, AsRawFd, BorrowedFd, FromRawFd, IntoRawFd, OwnedFd, RawFd};
-// TODO: once <https://github.com/rust-lang/rust/issues/126198> is fixed this
-// can use `std::os::fd` and be merged with the above.
-#[cfg(target_os = "hermit")]
-use std::os::hermit::io::{AsFd, AsRawFd, BorrowedFd, FromRawFd, IntoRawFd, OwnedFd, RawFd};
-#[cfg(windows)]
-use std::os::windows::io::{
-    AsRawSocket, AsSocket, BorrowedSocket, FromRawSocket, IntoRawSocket, OwnedSocket, RawSocket,
-};
+
 use std::{fmt, io};
 
 use crate::io_source::IoSource;
 use crate::net::TcpStream;
-#[cfg(any(
-    unix,
-    target_os = "hermit",
-    all(target_os = "wasi", not(target_env = "p1"))
-))]
+
 use crate::sys::tcp::set_reuseaddr;
-#[cfg(not(all(target_os = "wasi", target_env = "p1")))]
+
 use crate::sys::tcp::{bind, listen, new_for_addr};
 use crate::{event, sys, Interest, Registry, Token};
 
@@ -60,37 +49,23 @@ impl TcpListener {
     /// This function will take the following steps:
     ///
     /// 1. Create a new TCP socket.
-    /// 2. Set the `SO_REUSEADDR` option on the socket on Unix.
+    /// 2. Set the `SO_REUSEADDR` option on the socket.
     /// 3. Bind the socket to the specified address.
     /// 4. Calls `listen` on the socket to prepare it to receive new connections.
-    #[cfg(not(all(target_os = "wasi", target_env = "p1")))]
     pub fn bind(addr: SocketAddr) -> io::Result<TcpListener> {
         let socket = new_for_addr(addr)?;
-        #[cfg(any(unix, target_os = "hermit", target_os = "wasi"))]
+
         let listener = unsafe { TcpListener::from_raw_fd(socket) };
-        #[cfg(windows)]
-        let listener = unsafe { TcpListener::from_raw_socket(socket as _) };
 
         // On platforms with Berkeley-derived sockets, this allows to quickly
         // rebind a socket, without needing to wait for the OS to clean up the
         // previous one.
-        //
-        // On Windows, this allows rebinding sockets which are actively in use,
-        // which allows “socket hijacking”, so we explicitly don't set it here.
-        // https://docs.microsoft.com/en-us/windows/win32/winsock/using-so-reuseaddr-and-so-exclusiveaddruse
-        #[cfg(not(windows))]
         set_reuseaddr(&listener.inner, true)?;
 
         bind(&listener.inner, addr)?;
         // Use the same backlog value as the standard library.
         // <https://github.com/rust-lang/rust/blob/0028f344ce9f64766259577c998a1959ca1f6a0b/library/std/src/sys/net/connection/socket/mod.rs#L559-L571>
-        let backlog = if cfg!(target_os = "horizon") {
-            20
-        } else if cfg!(target_os = "haiku") {
-            32
-        } else {
-            128
-        };
+        let backlog = 128;
         listen(&listener.inner, backlog)?;
         Ok(listener)
     }
@@ -183,21 +158,18 @@ impl fmt::Debug for TcpListener {
     }
 }
 
-#[cfg(any(unix, target_os = "hermit", target_os = "wasi"))]
 impl IntoRawFd for TcpListener {
     fn into_raw_fd(self) -> RawFd {
         self.inner.into_inner().into_raw_fd()
     }
 }
 
-#[cfg(any(unix, target_os = "hermit", target_os = "wasi"))]
 impl AsRawFd for TcpListener {
     fn as_raw_fd(&self) -> RawFd {
         self.inner.as_raw_fd()
     }
 }
 
-#[cfg(any(unix, target_os = "hermit", target_os = "wasi"))]
 impl FromRawFd for TcpListener {
     /// Converts a `RawFd` to a `TcpListener`.
     ///
@@ -210,21 +182,18 @@ impl FromRawFd for TcpListener {
     }
 }
 
-#[cfg(any(unix, target_os = "hermit", target_os = "wasi"))]
 impl From<TcpListener> for OwnedFd {
     fn from(tcp_listener: TcpListener) -> Self {
         tcp_listener.inner.into_inner().into()
     }
 }
 
-#[cfg(any(unix, target_os = "hermit", target_os = "wasi"))]
 impl AsFd for TcpListener {
     fn as_fd(&self) -> BorrowedFd<'_> {
         self.inner.as_fd()
     }
 }
 
-#[cfg(any(unix, target_os = "hermit", target_os = "wasi"))]
 impl From<OwnedFd> for TcpListener {
     /// Converts a `RawFd` to a `TcpListener`.
     ///
@@ -237,74 +206,17 @@ impl From<OwnedFd> for TcpListener {
     }
 }
 
-#[cfg(windows)]
-impl IntoRawSocket for TcpListener {
-    fn into_raw_socket(self) -> RawSocket {
-        self.inner.into_inner().into_raw_socket()
-    }
-}
-
-#[cfg(windows)]
-impl AsRawSocket for TcpListener {
-    fn as_raw_socket(&self) -> RawSocket {
-        self.inner.as_raw_socket()
-    }
-}
-
-#[cfg(windows)]
-impl FromRawSocket for TcpListener {
-    /// Converts a `RawSocket` to a `TcpListener`.
-    ///
-    /// # Notes
-    ///
-    /// The caller is responsible for ensuring that the socket is in
-    /// non-blocking mode.
-    unsafe fn from_raw_socket(socket: RawSocket) -> TcpListener {
-        TcpListener::from_std(FromRawSocket::from_raw_socket(socket))
-    }
-}
-
-#[cfg(windows)]
-impl From<TcpListener> for OwnedSocket {
-    fn from(tcp_listener: TcpListener) -> Self {
-        tcp_listener.inner.into_inner().into()
-    }
-}
-
-#[cfg(windows)]
-impl AsSocket for TcpListener {
-    fn as_socket(&self) -> BorrowedSocket<'_> {
-        self.inner.as_socket()
-    }
-}
-
-#[cfg(windows)]
-impl From<OwnedSocket> for TcpListener {
-    /// Converts a `RawSocket` to a `TcpListener`.
-    ///
-    /// # Notes
-    ///
-    /// The caller is responsible for ensuring that the socket is in
-    /// non-blocking mode.
-    fn from(socket: OwnedSocket) -> Self {
-        TcpListener::from_std(From::from(socket))
-    }
-}
-
 impl From<TcpListener> for net::TcpListener {
     fn from(listener: TcpListener) -> Self {
         // Safety: This is safe since we are extracting the raw fd from a well-constructed
         // mio::net::TcpListener which ensures that we actually pass in a valid file
         // descriptor/socket
         unsafe {
-            #[cfg(any(unix, target_os = "hermit", target_os = "wasi"))]
+
             {
                 net::TcpListener::from_raw_fd(listener.into_raw_fd())
             }
-            #[cfg(windows)]
-            {
-                net::TcpListener::from_raw_socket(listener.into_raw_socket())
-            }
+
         }
     }
 }

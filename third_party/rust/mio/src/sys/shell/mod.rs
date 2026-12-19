@@ -7,30 +7,22 @@ macro_rules! os_required {
 mod selector;
 pub(crate) use self::selector::{event, Event, Events, Selector};
 
-#[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
 mod waker;
-#[cfg(not(any(target_os = "wasi", target_os = "horizon")))]
+
 pub(crate) use self::waker::Waker;
 
 cfg_net! {
     pub(crate) mod tcp;
     pub(crate) mod udp;
-    #[cfg(unix)]
+
     pub(crate) mod uds;
 }
 
 cfg_io_source! {
     use std::io;
-    #[cfg(any(unix))]
-    use std::os::fd::RawFd;
-    // TODO: once <https://github.com/rust-lang/rust/issues/126198> is fixed this
-    // can use `std::os::fd` and be merged with the above.
-    #[cfg(target_os = "hermit")]
-    use std::os::hermit::io::RawFd;
-    #[cfg(windows)]
-    use std::os::windows::io::RawSocket;
 
-    #[cfg(any(windows, unix, target_os = "hermit"))]
+    use std::os::fd::RawFd;
+
     use crate::{Registry, Token, Interest};
 
     pub(crate) struct IoSourceState;
@@ -50,7 +42,6 @@ cfg_io_source! {
         }
     }
 
-    #[cfg(any(unix, target_os = "hermit"))]
     impl IoSourceState {
         pub fn register(
             &mut self,
@@ -73,32 +64,6 @@ cfg_io_source! {
         }
 
         pub fn deregister(&mut self, _: &Registry, _: RawFd) -> io::Result<()> {
-            os_required!()
-        }
-    }
-
-    #[cfg(windows)]
-    impl IoSourceState {
-         pub fn register(
-            &mut self,
-            _: &Registry,
-            _: Token,
-            _: Interest,
-            _: RawSocket,
-        ) -> io::Result<()> {
-            os_required!()
-        }
-
-        pub fn reregister(
-            &mut self,
-            _: &Registry,
-            _: Token,
-            _: Interest,
-        ) -> io::Result<()> {
-           os_required!()
-        }
-
-        pub fn deregister(&mut self) -> io::Result<()> {
             os_required!()
         }
     }

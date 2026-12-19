@@ -168,8 +168,6 @@ portable-atomic-util = { path = "build/rust/portable-atomic-util" }
 # Patch base64 0.21 to 0.22
 base64_21 = { package = "base64", path = "build/rust/base64" }
 
-# Patch wasi 0.11 to 0.14
-wasi_0_11 = { package = "wasi", path = "build/rust/wasi" }
 
 # Patch itertools 0.13 to 0.15
 itertools_0_13 = { package = "itertools", path = "build/rust/itertools-0.13" }

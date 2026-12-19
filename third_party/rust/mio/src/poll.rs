@@ -1,24 +1,8 @@
-#[cfg(all(
-    unix,
-    not(mio_unsupported_force_poll_poll),
-    not(any(
-        target_os = "aix",
-        target_os = "espidf",
-        target_os = "nuttx",
-        target_os = "fuchsia",
-        target_os = "haiku",
-        target_os = "hermit",
-        target_os = "hurd",
-        target_os = "nto",
-        target_os = "vita",
-        target_os = "cygwin",
-        target_os = "horizon"
-    )),
-))]
+#[cfg(not(mio_unsupported_force_poll_poll))]
 use std::os::fd::{AsFd, AsRawFd, BorrowedFd, RawFd};
-#[cfg(all(debug_assertions, not(any(target_os = "wasi", target_os = "horizon"))))]
+#[cfg(debug_assertions)]
 use std::sync::atomic::{AtomicBool, Ordering};
-#[cfg(all(debug_assertions, not(any(target_os = "wasi", target_os = "horizon"))))]
+#[cfg(debug_assertions)]
 use std::sync::Arc;
 use std::time::Duration;
 use std::{fmt, io};
@@ -183,13 +167,10 @@ use crate::{event, sys, Events, Interest, Token};
 ///
 /// [event sources]: ./event/trait.Source.html
 ///
-/// ### Accessing raw fd/socket/handle
+/// ### Accessing raw file descriptors
 ///
-/// Mio makes it possible for many types to be converted into a raw file
-/// descriptor (fd, Unix), socket (Windows) or handle (Windows). This makes it
-/// possible to support more operations on the type than Mio supports, for
-/// example it makes [mio-aio] possible. However accessing the raw fd is not
-/// without it's pitfalls.
+/// Mio types can expose their raw file descriptors to support additional I/O
+/// operations. Direct access requires care.
 ///
 /// Specifically performing I/O operations outside of Mio on these types (via
 /// the raw fd) has unspecified behaviour. It could cause no more events to be
@@ -197,15 +178,11 @@ use crate::{event, sys, Events, Interest, Token};
 /// directly accessing the fd). The behaviour is OS specific and Mio can only
 /// guarantee cross-platform behaviour if it can control the I/O.
 ///
-/// [mio-aio]: https://github.com/asomers/mio-aio
-///
 /// *The following is **not** guaranteed, just a description of the current
 /// situation!* Mio is allowed to change the following without it being considered
 /// a breaking change, don't depend on this, it's just here to inform the user.
-/// Currently the kqueue and epoll implementation support direct I/O operations
-/// on the fd without Mio's knowledge. Windows however needs **all** I/O
-/// operations to go through Mio otherwise it is not able to update it's
-/// internal state properly and won't generate events.
+/// The default epoll implementation supports direct I/O operations on the fd
+/// without Mio's knowledge.
 ///
 /// ### Polling without registering event sources
 ///
@@ -213,58 +190,17 @@ use crate::{event, sys, Events, Interest, Token};
 /// *The following is **not** guaranteed, just a description of the current
 /// situation!* Mio is allowed to change the following without it being
 /// considered a breaking change, don't depend on this, it's just here to inform
-/// the user. On platforms that use epoll, kqueue or IOCP (see implementation
-/// notes below) polling without previously registering [event sources] will
+/// the user. With the default epoll backend, polling without previously
+/// registering [event sources] will
 /// result in sleeping forever, only a process signal will be able to wake up
 /// the thread.
 ///
-/// On WASM/WASI this is different as it doesn't support process signals,
-/// furthermore the WASI specification doesn't specify a behaviour in this
-/// situation, thus it's up to the implementation what to do here. As an
-/// example, the wasmtime runtime will return `EINVAL` in this situation, but
-/// different runtimes may return different results. If you have further
-/// insights or thoughts about this situation (and/or how Mio should handle it)
-/// please add you comment to [pull request#1580].
-///
-/// [event sources]: crate::event::Source
-/// [pull request#1580]: https://github.com/tokio-rs/mio/pull/1580
-///
 /// # Implementation notes
 ///
-/// `Poll` is backed by the selector provided by the operating system.
-///
-/// |      OS       |  Selector |
-/// |---------------|-----------|
-/// | Android       | [epoll]   |
-/// | DragonFly BSD | [kqueue]  |
-/// | FreeBSD       | [kqueue]  |
-/// | iOS           | [kqueue]  |
-/// | illumos       | [epoll]   |
-/// | Linux         | [epoll]   |
-/// | NetBSD        | [kqueue]  |
-/// | OpenBSD       | [kqueue]  |
-/// | Solaris       | [event ports] |
-/// | Windows       | [IOCP]    |
-/// | macOS         | [kqueue]  |
-///
-/// On all supported platforms, socket operations are handled by using the
-/// system selector. Platform specific extensions (e.g. [`SourceFd`]) allow
-/// accessing other features provided by individual system selectors. For
-/// example, Linux's [`signalfd`] feature can be used by registering the FD with
-/// `Poll` via [`SourceFd`].
-///
-/// On all platforms except windows, a call to [`Poll::poll`] is mostly just a
-/// direct call to the system selector. However, [IOCP] uses a completion model
-/// instead of a readiness model. In this case, `Poll` must adapt the completion
-/// model Mio's API. While non-trivial, the bridge layer is still quite
-/// efficient. The most expensive part being calls to `read` and `write` require
-/// data to be copied into an intermediate buffer before it is passed to the
-/// kernel.
+/// `Poll` uses Linux [epoll] by default. Socket operations use this selector;
+/// [`SourceFd`] also registers other file descriptors, such as [`signalfd`].
 ///
 /// [epoll]: https://man7.org/linux/man-pages/man7/epoll.7.html
-/// [event ports]: https://docs.oracle.com/cd/E88353_01/html/E37843/port-create-3c.html
-/// [kqueue]: https://www.freebsd.org/cgi/man.cgi?query=kqueue&sektion=2
-/// [IOCP]: https://docs.microsoft.com/en-us/windows/win32/fileio/i-o-completion-ports
 /// [`signalfd`]: https://man7.org/linux/man-pages/man2/signalfd.2.html
 /// [`SourceFd`]: unix/struct.SourceFd.html
 /// [`Poll::poll`]: struct.Poll.html#method.poll
@@ -276,7 +212,7 @@ pub struct Poll {
 pub struct Registry {
     selector: sys::Selector,
     /// Whether this selector currently has an associated waker.
-    #[cfg(all(debug_assertions, not(any(target_os = "wasi", target_os = "horizon"))))]
+    #[cfg(debug_assertions)]
     has_waker: Arc<AtomicBool>,
 }
 
@@ -322,7 +258,7 @@ impl Poll {
             sys::Selector::new().map(|selector| Poll {
                 registry: Registry {
                     selector,
-                    #[cfg(all(debug_assertions, not(any(target_os = "wasi", target_os = "horizon"))))]
+                    #[cfg(debug_assertions)]
                     has_waker: Arc::new(AtomicBool::new(false)),
                 },
             })
@@ -388,7 +324,6 @@ impl Poll {
     /// # use std::error::Error;
     /// # fn main() -> Result<(), Box<dyn Error>> {
     /// # // WASI does not yet support multithreading:
-    /// # if cfg!(target_os = "wasi") { return Ok(()) }
     /// use mio::{Events, Poll, Interest, Token};
     /// use mio::net::TcpStream;
     ///
@@ -440,23 +375,7 @@ impl Poll {
     }
 }
 
-#[cfg(all(
-    unix,
-    not(mio_unsupported_force_poll_poll),
-    not(any(
-        target_os = "aix",
-        target_os = "espidf",
-        target_os = "nuttx",
-        target_os = "fuchsia",
-        target_os = "haiku",
-        target_os = "hermit",
-        target_os = "hurd",
-        target_os = "nto",
-        target_os = "vita",
-        target_os = "cygwin",
-        target_os = "horizon"
-    )),
-))]
+#[cfg(not(mio_unsupported_force_poll_poll))]
 impl AsRawFd for Poll {
     fn as_raw_fd(&self) -> RawFd {
         self.registry.as_raw_fd()
@@ -715,14 +634,14 @@ impl Registry {
     pub fn try_clone(&self) -> io::Result<Registry> {
         self.selector.try_clone().map(|selector| Registry {
             selector,
-            #[cfg(all(debug_assertions, not(any(target_os = "wasi", target_os = "horizon"))))]
+            #[cfg(debug_assertions)]
             has_waker: Arc::clone(&self.has_waker),
         })
     }
 
     /// Internal check to ensure only a single `Waker` is active per [`Poll`]
     /// instance.
-    #[cfg(all(debug_assertions, not(any(target_os = "wasi", target_os = "horizon"))))]
+    #[cfg(debug_assertions)]
     pub(crate) fn register_waker(&self) {
         assert!(
             !self.has_waker.swap(true, Ordering::AcqRel),
@@ -731,8 +650,7 @@ impl Registry {
     }
 
     /// Get access to the `sys::Selector`.
-    #[cfg(any(not(target_os = "wasi"), feature = "net"))]
-    #[cfg_attr(target_os = "horizon", allow(dead_code))]
+
     pub(crate) fn selector(&self) -> &sys::Selector {
         &self.selector
     }
@@ -744,46 +662,14 @@ impl fmt::Debug for Registry {
     }
 }
 
-#[cfg(all(
-    unix,
-    not(mio_unsupported_force_poll_poll),
-    not(any(
-        target_os = "aix",
-        target_os = "espidf",
-        target_os = "nuttx",
-        target_os = "haiku",
-        target_os = "fuchsia",
-        target_os = "hermit",
-        target_os = "hurd",
-        target_os = "nto",
-        target_os = "vita",
-        target_os = "cygwin",
-        target_os = "horizon"
-    )),
-))]
+#[cfg(not(mio_unsupported_force_poll_poll))]
 impl AsFd for Registry {
     fn as_fd(&self) -> BorrowedFd<'_> {
         self.selector.as_fd()
     }
 }
 
-#[cfg(all(
-    unix,
-    not(mio_unsupported_force_poll_poll),
-    not(any(
-        target_os = "aix",
-        target_os = "espidf",
-        target_os = "nuttx",
-        target_os = "haiku",
-        target_os = "fuchsia",
-        target_os = "hermit",
-        target_os = "hurd",
-        target_os = "nto",
-        target_os = "vita",
-        target_os = "cygwin",
-        target_os = "horizon"
-    )),
-))]
+#[cfg(not(mio_unsupported_force_poll_poll))]
 impl AsRawFd for Registry {
     fn as_raw_fd(&self) -> RawFd {
         self.selector.as_raw_fd()
@@ -791,21 +677,7 @@ impl AsRawFd for Registry {
 }
 
 cfg_os_poll! {
-    #[cfg(all(
-        unix,
-        not(mio_unsupported_force_poll_poll),
-        not(any(
-            target_os = "aix",
-            target_os = "espidf",
-            target_os = "nuttx",
-            target_os = "hermit",
-            target_os = "hurd",
-            target_os = "nto",
-            target_os = "vita",
-            target_os = "cygwin",
-            target_os = "horizon"
-        )),
-    ))]
+    #[cfg(not(mio_unsupported_force_poll_poll))]
     #[test]
     pub fn as_raw_fd() {
         let poll = Poll::new().unwrap();

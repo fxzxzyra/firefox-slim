@@ -77,8 +77,7 @@ impl Selector {
         let mut event = libc::epoll_event {
             events: interests_to_epoll(interests),
             u64: usize::from(token) as u64,
-            #[cfg(target_os = "redox")]
-            _pad: 0,
+
         };
 
         let ep = self.ep.as_raw_fd();
@@ -90,8 +89,7 @@ impl Selector {
         let mut event = libc::epoll_event {
             events: interests_to_epoll(interests),
             u64: usize::from(token) as u64,
-            #[cfg(target_os = "redox")]
-            _pad: 0,
+
         };
 
         let ep = self.ep.as_raw_fd();
@@ -190,16 +188,6 @@ pub mod event {
 
     pub fn is_priority(event: &Event) -> bool {
         (event.events as libc::c_int & libc::EPOLLPRI) != 0
-    }
-
-    pub fn is_aio(_: &Event) -> bool {
-        // Not supported in the kernel, only in libc.
-        false
-    }
-
-    pub fn is_lio(_: &Event) -> bool {
-        // Not supported.
-        false
     }
 
     pub fn debug_details(f: &mut fmt::Formatter<'_>, event: &Event) -> fmt::Result {

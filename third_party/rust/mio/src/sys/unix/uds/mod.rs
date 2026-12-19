@@ -1,6 +1,5 @@
-#[cfg(target_os = "android")]
-use std::os::android::net::SocketAddrExt;
-#[cfg(target_os = "linux")]
+
+
 use std::os::linux::net::SocketAddrExt;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::io::FromRawFd;
@@ -42,7 +41,7 @@ fn unix_addr(address: &SocketAddr) -> (libc::sockaddr_un, libc::socklen_t) {
     let mut offset = 0;
     let addr = match address.as_pathname() {
         Some(path) => path.as_os_str().as_bytes(),
-        #[cfg(any(target_os = "android", target_os = "linux"))]
+
         None => match address.as_abstract_name() {
             Some(name) => {
                 offset += 1;
@@ -50,8 +49,7 @@ fn unix_addr(address: &SocketAddr) -> (libc::sockaddr_un, libc::socklen_t) {
             }
             None => UNNAMED_ADDRESS,
         },
-        #[cfg(not(any(target_os = "android", target_os = "linux")))]
-        None => UNNAMED_ADDRESS,
+
     };
 
     // SAFETY: `addr` and `sockaddr.sun_path` are not overlapping and both point
@@ -85,52 +83,18 @@ fn pair<T>(flags: libc::c_int) -> io::Result<(T, T)>
 where
     T: FromRawFd,
 {
-    #[cfg(not(any(
-        target_os = "aix",
-        target_os = "haiku",
-        target_os = "ios",
-        target_os = "macos",
-        target_os = "nto",
-        target_os = "tvos",
-        target_os = "visionos",
-        target_os = "watchos",
-        target_os = "espidf",
-        target_os = "vita",
-        target_os = "horizon",
-    )))]
+
     let flags = flags | libc::SOCK_NONBLOCK | libc::SOCK_CLOEXEC;
 
     let mut fds = [-1; 2];
     syscall!(socketpair(libc::AF_UNIX, flags, 0, fds.as_mut_ptr()))?;
     let pair = unsafe { (T::from_raw_fd(fds[0]), T::from_raw_fd(fds[1])) };
 
-    // Darwin (and others) doesn't have SOCK_NONBLOCK or SOCK_CLOEXEC.
     //
     // In order to set those flags, additional `fcntl` sys calls must be
     // performed. If a `fnctl` fails after the sockets have been created,
     // the file descriptors will leak. Creating `pair` above ensures that if
     // there is an error, the file descriptors are closed.
-    #[cfg(any(
-        target_os = "aix",
-        target_os = "haiku",
-        target_os = "ios",
-        target_os = "macos",
-        target_os = "nto",
-        target_os = "tvos",
-        target_os = "visionos",
-        target_os = "watchos",
-        target_os = "espidf",
-        target_os = "vita",
-        target_os = "horizon"
-    ))]
-    {
-        syscall!(fcntl(fds[0], libc::F_SETFL, libc::O_NONBLOCK))?;
-        #[cfg(not(any(target_os = "espidf", target_os = "vita", target_os = "nto")))]
-        syscall!(fcntl(fds[0], libc::F_SETFD, libc::FD_CLOEXEC))?;
-        syscall!(fcntl(fds[1], libc::F_SETFL, libc::O_NONBLOCK))?;
-        #[cfg(not(any(target_os = "espidf", target_os = "vita", target_os = "nto")))]
-        syscall!(fcntl(fds[1], libc::F_SETFD, libc::FD_CLOEXEC))?;
-    }
 
     Ok(pair)
 }
@@ -158,11 +122,9 @@ mod tests {
     }
 
     #[test]
-    #[cfg(any(target_os = "android", target_os = "linux"))]
+
     fn abstract_address() {
-        #[cfg(target_os = "android")]
-        use std::os::android::net::SocketAddrExt;
-        #[cfg(target_os = "linux")]
+
         use std::os::linux::net::SocketAddrExt;
 
         const PATH: &[u8] = &[0, 116, 111, 107, 105, 111];

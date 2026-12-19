@@ -299,10 +299,6 @@ name = "io_panic"
 path = "tests/io_panic.rs"
 
 [[test]]
-name = "io_poll_aio"
-path = "tests/io_poll_aio.rs"
-
-[[test]]
 name = "io_read"
 path = "tests/io_read.rs"
 
@@ -910,10 +906,6 @@ version = "0.6.0"
 
 [target.'cfg(not(target_family = "wasm"))'.dev-dependencies.tempfile]
 version = "3.1.0"
-
-[target.'cfg(target_os = "freebsd")'.dev-dependencies.mio-aio]
-version = "2"
-features = ["tokio"]
 
 [target.'cfg(target_os = "wasi")'.dependencies.libc]
 version = "0.2.168"

@@ -59,11 +59,9 @@ impl Event {
     /// | [OS selector] | Flag(s) checked |
     /// |---------------|-----------------|
     /// | [epoll]       | `EPOLLERR`      |
-    /// | [kqueue]      | `EV_ERROR` and `EV_EOF` with `fflags` set to `0`. |
     ///
     /// [OS selector]: ../struct.Poll.html#implementation-notes
     /// [epoll]: https://man7.org/linux/man-pages/man7/epoll.7.html
-    /// [kqueue]: https://www.freebsd.org/cgi/man.cgi?query=kqueue&sektion=2
     pub fn is_error(&self) -> bool {
         sys::event::is_error(&self.inner)
     }
@@ -90,11 +88,9 @@ impl Event {
     /// |---------------|-----------------|
     /// | [epoll]       | `EPOLLHUP`, or  |
     /// |               | `EPOLLIN` and `EPOLLRDHUP` |
-    /// | [kqueue]      | `EV_EOF`        |
     ///
     /// [OS selector]: ../struct.Poll.html#implementation-notes
     /// [epoll]: https://man7.org/linux/man-pages/man7/epoll.7.html
-    /// [kqueue]: https://www.freebsd.org/cgi/man.cgi?query=kqueue&sektion=2
     pub fn is_read_closed(&self) -> bool {
         sys::event::is_read_closed(&self.inner)
     }
@@ -105,9 +101,6 @@ impl Event {
     ///
     /// On [epoll] this is essentially a check for `EPOLLHUP` flag as the
     /// local stream shutting down its write half does not trigger this event.
-    ///
-    /// On [kqueue] the local stream shutting down the write half of its
-    /// socket will trigger this event.
     ///
     /// Method is a best effort implementation. While some platforms may not
     /// return readiness when write half is closed, it is guaranteed that
@@ -120,11 +113,9 @@ impl Event {
     /// | [epoll]       | `EPOLLHUP`, or  |
     /// |               | only `EPOLLERR`, or |
     /// |               | `EPOLLOUT` and `EPOLLERR` |
-    /// | [kqueue]      | `EV_EOF`        |
     ///
     /// [OS selector]: ../struct.Poll.html#implementation-notes
     /// [epoll]: https://man7.org/linux/man-pages/man7/epoll.7.html
-    /// [kqueue]: https://www.freebsd.org/cgi/man.cgi?query=kqueue&sektion=2
     pub fn is_write_closed(&self) -> bool {
         sys::event::is_write_closed(&self.inner)
     }
@@ -141,46 +132,12 @@ impl Event {
     /// | [OS selector] | Flag(s) checked |
     /// |---------------|-----------------|
     /// | [epoll]       | `EPOLLPRI`      |
-    /// | [kqueue]      | *Not supported* |
     ///
     /// [OS selector]: ../struct.Poll.html#implementation-notes
     /// [epoll]: https://man7.org/linux/man-pages/man7/epoll.7.html
-    /// [kqueue]: https://www.freebsd.org/cgi/man.cgi?query=kqueue&sektion=2
     #[inline]
     pub fn is_priority(&self) -> bool {
         sys::event::is_priority(&self.inner)
-    }
-
-    /// Returns true if the event contains AIO readiness.
-    ///
-    /// # Notes
-    ///
-    /// Method is available on all platforms, but not all platforms support AIO.
-    ///
-    /// The table below shows what flags are checked on what OS.
-    ///
-    /// | [OS selector] | Flag(s) checked |
-    /// |---------------|-----------------|
-    /// | [epoll]       | *Not supported* |
-    /// | [kqueue]<sup>1</sup> | `EVFILT_AIO` |
-    ///
-    /// 1: Only supported on DragonFly BSD, FreeBSD, iOS and macOS.
-    ///
-    /// [OS selector]: ../struct.Poll.html#implementation-notes
-    /// [epoll]: https://man7.org/linux/man-pages/man7/epoll.7.html
-    /// [kqueue]: https://www.freebsd.org/cgi/man.cgi?query=kqueue&sektion=2
-    pub fn is_aio(&self) -> bool {
-        sys::event::is_aio(&self.inner)
-    }
-
-    /// Returns true if the event contains LIO readiness.
-    ///
-    /// # Notes
-    ///
-    /// Method is available on all platforms, but only FreeBSD supports LIO. On
-    /// FreeBSD this method checks the `EVFILT_LIO` flag.
-    pub fn is_lio(&self) -> bool {
-        sys::event::is_lio(&self.inner)
     }
 
     /// Create a reference to an `Event` from a platform specific event.
@@ -209,9 +166,7 @@ impl fmt::Debug for Event {
             .field("error", &self.is_error())
             .field("read_closed", &self.is_read_closed())
             .field("write_closed", &self.is_write_closed())
-            .field("priority", &self.is_priority())
-            .field("aio", &self.is_aio())
-            .field("lio", &self.is_lio());
+            .field("priority", &self.is_priority());
 
         if alternate {
             struct EventDetails<'a>(&'a sys::Event);

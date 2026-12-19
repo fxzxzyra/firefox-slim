@@ -141,9 +141,6 @@ rand = "0.9"
 [target.'cfg(all(target_family = "wasm", not(target_os = "wasi")))'.dev-dependencies]
 wasm-bindgen-test = "0.3.0"
 
-[target.'cfg(target_os = "freebsd")'.dev-dependencies]
-mio-aio = { version = "2", features = ["tokio"] }
-
 [target.'cfg(loom)'.dev-dependencies]
 loom = { version = "0.7", features = ["futures", "checkpoint"] }
 
