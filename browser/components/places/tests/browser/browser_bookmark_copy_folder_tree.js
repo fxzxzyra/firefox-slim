@@ -57,33 +57,6 @@ add_setup(async function () {
       },
     ],
   });
-
-  if (AppConstants.platform === "win") {
-    if (Services.env.get("MOZ_AUTOMATION")) {
-      // When running in CI, pre-emptively kill Windows Explorer, using system
-      // from the standard library, since it sometimes holds the clipboard for
-      // long periods, thereby breaking the test (bug 1921759).
-      const { ctypes } = ChromeUtils.importESModule(
-        "resource://gre/modules/ctypes.sys.mjs"
-      );
-      let libc = ctypes.open("ucrtbase.dll");
-      let exec = libc.declare(
-        "system",
-        ctypes.default_abi,
-        ctypes.int,
-        ctypes.char.ptr
-      );
-      let rv = exec(
-        '"powershell -command "&{&Stop-Process -ProcessName explorer}"'
-      );
-      libc.close();
-      is(rv, 0, "Launched powershell to stop explorer.exe");
-    } else {
-      info(
-        "Skipping terminating Windows Explorer since we are not running in automation"
-      );
-    }
-  }
 });
 
 add_task(async function test_sidebar() {
@@ -213,76 +186,71 @@ add_task(async function test_sidebar() {
   });
 });
 
-add_task(async function test_library_text() {
-  let library = await promiseLibrary();
-  registerCleanupFunction(async function () {
-    await promiseLibraryClosed(library);
-  });
-
-  let PlacesOrganizer = library.PlacesOrganizer;
-  PlacesOrganizer.selectLeftPaneBuiltIn("BookmarksToolbar");
-  // Remove any child node up to gMainFolder, as it may be some default
-  // bookmark.
-  let treeView = PlacesOrganizer._places;
-  for (;;) {
-    let child = treeView.selectedNode.getChild(0);
-    if (child.bookmarkGuid == gMainFolder.guid) {
-      break;
+add_task(async function test_sidebar_text() {
+  await withSidebarTree("bookmarks", async function (tree) {
+    tree.selectItems([PlacesUtils.bookmarks.toolbarGuid]);
+    // Remove any child node up to gMainFolder, as it may be some default
+    // bookmark.
+    for (;;) {
+      let child = tree.selectedNode.getChild(0);
+      if (child.bookmarkGuid == gMainFolder.guid) {
+        break;
+      }
+      info("remove" + child.bookmarkGuid);
+      await PlacesUtils.bookmarks.remove({ guid: child.bookmarkGuid });
     }
-    info("remove" + child.bookmarkGuid);
-    await PlacesUtils.bookmarks.remove({ guid: child.bookmarkGuid });
-  }
 
-  info("Insert a looping folder shortcut");
-  await PlacesUtils.bookmarks.insert({
-    parentGuid: gMainFolder.guid,
-    url: `place:parent=${PlacesUtils.bookmarks.toolbarGuid}`,
-    title: "Toolbar shortcut",
-  });
+    info("Insert a looping folder shortcut");
+    await PlacesUtils.bookmarks.insert({
+      parentGuid: gMainFolder.guid,
+      url: `place:parent=${PlacesUtils.bookmarks.toolbarGuid}`,
+      title: "Toolbar shortcut",
+    });
 
-  for (let testCase of [
-    {
-      flavor: PlacesUtils.TYPE_PLAINTEXT,
-      expectedData:
-        "toolbar\nmainFolder\nFolderA\nsubFolderA\nhttps://example.com/1\nhttps://example.com/2\nhttps://example.com/3\nFolderA\nsubFolderA\nhttps://example.com/1\nhttps://example.com/2\nhttps://example.com/3\nToolbar shortcut\n",
-    },
-    {
-      flavor: PlacesUtils.TYPE_HTML,
-      expectedData:
-        '<DL><DT>toolbar</DT>\n<DD>\n<DL><DT>mainFolder</DT>\n<DD>\n<DL><DT>FolderA</DT>\n<DD>\n<DL><DT>subFolderA</DT>\n<DD>\n<A HREF="https://example.com/1">firstBM</A>\n</DD>\n<DD>\n<A HREF="https://example.com/2">secondBM</A>\n</DD>\n<DD>\n<A HREF="https://example.com/3">thirdBM</A>\n</DD>\n</DL>\n</DD>\n</DL>\n</DD>\n<DD>\n<DL><DT>FolderA</DT>\n<DD>\n<DL><DT>subFolderA</DT>\n<DD>\n<A HREF="https://example.com/1">firstBM</A>\n</DD>\n<DD>\n<A HREF="https://example.com/2">secondBM</A>\n</DD>\n<DD>\n<A HREF="https://example.com/3">thirdBM</A>\n</DD>\n</DL>\n</DD>\n</DL>\n</DD>\n<DD>\n<DL><DT>Toolbar shortcut</DT>\n</DL>\n</DD>\n</DL>\n</DD>\n</DL>\n',
-    },
-  ]) {
-    await promiseClipboard(function () {
-      library.PlacesOrganizer._places.controller.copy();
-    }, PlacesUtils.TYPE_X_MOZ_PLACE);
+    for (let testCase of [
+      {
+        flavor: PlacesUtils.TYPE_PLAINTEXT,
+        expectedData:
+          "toolbar\nmainFolder\nFolderA\nsubFolderA\nhttps://example.com/1\nhttps://example.com/2\nhttps://example.com/3\nFolderA\nsubFolderA\nhttps://example.com/1\nhttps://example.com/2\nhttps://example.com/3\nToolbar shortcut\n",
+      },
+      {
+        flavor: PlacesUtils.TYPE_HTML,
+        expectedData:
+          '<DL><DT>toolbar</DT>\n<DD>\n<DL><DT>mainFolder</DT>\n<DD>\n<DL><DT>FolderA</DT>\n<DD>\n<DL><DT>subFolderA</DT>\n<DD>\n<A HREF="https://example.com/1">firstBM</A>\n</DD>\n<DD>\n<A HREF="https://example.com/2">secondBM</A>\n</DD>\n<DD>\n<A HREF="https://example.com/3">thirdBM</A>\n</DD>\n</DL>\n</DD>\n</DL>\n</DD>\n<DD>\n<DL><DT>FolderA</DT>\n<DD>\n<DL><DT>subFolderA</DT>\n<DD>\n<A HREF="https://example.com/1">firstBM</A>\n</DD>\n<DD>\n<A HREF="https://example.com/2">secondBM</A>\n</DD>\n<DD>\n<A HREF="https://example.com/3">thirdBM</A>\n</DD>\n</DL>\n</DD>\n</DL>\n</DD>\n<DD>\n<DL><DT>Toolbar shortcut</DT>\n</DL>\n</DD>\n</DL>\n</DD>\n</DL>\n',
+      },
+    ]) {
+      await promiseClipboard(function () {
+        tree.controller.copy();
+      }, PlacesUtils.TYPE_X_MOZ_PLACE);
 
-    info("get data from the clipboard");
-    let xferable = Cc["@mozilla.org/widget/transferable;1"].createInstance(
-      Ci.nsITransferable
-    );
-    xferable.init(null);
-    // This order matters here!  It controls the preferred flavors for this
-    // paste operation.
-    [testCase.flavor].forEach(type => xferable.addDataFlavor(type));
-    Services.clipboard.getData(xferable, Ci.nsIClipboard.kGlobalClipboard);
-    let data = {};
-    let type = {};
-    xferable.getAnyTransferData(type, data);
-    data = data.value.QueryInterface(Ci.nsISupportsString).data;
-    type = type.value;
-    Assert.equal(type, testCase.flavor);
-    if (testCase.flavor == PlacesUtils.TYPE_HTML) {
-      // There's a couple facts to consider here:
-      //   1. on Windows the DataObj component adds html header and footer
-      //   2. the newline characters (\r\n) usage varies per platform
-      // Thus we don't use a direct comparison here.
-      Assert.ok(
-        data
-          .replaceAll(/(\n|\r)/g, "")
-          .includes(testCase.expectedData.replaceAll(/\n/g, ""))
+      info("get data from the clipboard");
+      let xferable = Cc["@mozilla.org/widget/transferable;1"].createInstance(
+        Ci.nsITransferable
       );
-    } else {
-      Assert.equal(data, testCase.expectedData);
+      xferable.init(null);
+      // This order matters here!  It controls the preferred flavors for this
+      // paste operation.
+      [testCase.flavor].forEach(type => xferable.addDataFlavor(type));
+      Services.clipboard.getData(xferable, Ci.nsIClipboard.kGlobalClipboard);
+      let data = {};
+      let type = {};
+      xferable.getAnyTransferData(type, data);
+      data = data.value.QueryInterface(Ci.nsISupportsString).data;
+      type = type.value;
+      Assert.equal(type, testCase.flavor);
+      if (testCase.flavor == PlacesUtils.TYPE_HTML) {
+        // There's a couple facts to consider here:
+        //   1. on Windows the DataObj component adds html header and footer
+        //   2. the newline characters (\r\n) usage varies per platform
+        // Thus we don't use a direct comparison here.
+        Assert.ok(
+          data
+            .replaceAll(/(\n|\r)/g, "")
+            .includes(testCase.expectedData.replaceAll(/\n/g, ""))
+        );
+      } else {
+        Assert.equal(data, testCase.expectedData);
+      }
     }
-  }
+  });
 });

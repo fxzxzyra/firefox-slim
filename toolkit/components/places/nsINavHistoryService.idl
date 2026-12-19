@@ -810,11 +810,6 @@ interface nsINavHistoryQueryOptions : nsISupports
     * @note Setting this resultType will force queryType to QUERY_TYPE_BOOKMARKS.
     */
     RESULTS_AS_ROOTS_QUERY = 8,
-
-    /**
-    * This returns nsINavHistoryQueryResultNode for each left-pane root.
-    */
-    RESULTS_AS_LEFT_PANE_QUERY = 9,
   };
 
   /**

@@ -77,10 +77,6 @@ export let ProfileDataUpgrader = {
         "chrome://browser/content/places/historySidebar.xhtml"
       );
       this._migrateXULStoreForDocument(
-        "chrome://browser/content/places/places.xul",
-        "chrome://browser/content/places/places.xhtml"
-      );
-      this._migrateXULStoreForDocument(
         "chrome://browser/content/places/bookmarksSidebar.xul",
         "chrome://browser/content/places/bookmarksSidebar.xhtml"
       );
@@ -495,14 +491,6 @@ export let ProfileDataUpgrader = {
       } catch (e) {
         console.error("Error migrating tabsInTitlebar setting", e);
       }
-    }
-
-    if (existingDataVersion < 136) {
-      migrateXULAttributeToStyle(
-        "chrome://browser/content/places/places.xhtml",
-        "placesList",
-        "width"
-      );
     }
 
     if (existingDataVersion < 137) {

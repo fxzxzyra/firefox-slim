@@ -98,7 +98,7 @@ var gEditItemOverlay = {
       let parent = node.parent;
       isParentReadOnly = !PlacesUtils.nodeIsFolderOrShortcut(parent);
       // Note this may be an empty string, that'd the case for the root node
-      // of a search, or a virtual root node, like the Library left pane.
+      // of a search, or a virtual root node.
       parentGuid = parent.bookmarkGuid;
     }
 
@@ -690,11 +690,7 @@ var gEditItemOverlay = {
       this._paneInfo.isTag ||
       this._paneInfo.bulkTagging
     ) {
-      const isLibraryWindow =
-        document.documentElement.getAttribute("windowtype") ===
-        "Places:Organizer";
       const options = {
-        autosave: isLibraryWindow,
         info: this._paneInfo,
         ...extraOptions,
       };
@@ -739,24 +735,12 @@ var gEditItemOverlay = {
     const deferred = (this._updateTagsDeferred = Promise.withResolvers());
     try {
       const inputTags = this._getTagsArrayFromTagsInputField();
-      const isLibraryWindow =
-        document.documentElement.getAttribute("windowtype") ===
-        "Places:Organizer";
-      await this._bookmarkState._tagsChanged(inputTags);
 
-      if (isLibraryWindow) {
-        // Ensure the tagsField is in sync, clean it up from empty tags
-        delete this._paneInfo._cachedCommonTags;
-        const currentTags = this._paneInfo.bulkTagging
-          ? this._getCommonTags()
-          : PlacesUtils.tagging.getTagsForURI(this._paneInfo.uri);
-        this._initTextField(this._tagsField, currentTags.join(", "), false);
-        await this._initAllTags();
-      } else {
-        // Autosave is disabled. Update _allTags in memory so that the selector
-        // list shows any new tags that haven't been saved yet.
-        inputTags.forEach(tag => this._allTags?.set(tag.toLowerCase(), tag));
-      }
+      this._bookmarkState.update({ tags: inputTags });
+
+      // Update the selector with tags that haven't been saved yet.
+      inputTags.forEach(tag => this._allTags?.set(tag.toLowerCase(), tag));
+
       await this._rebuildTagsSelectorList();
     } finally {
       deferred.resolve();
@@ -809,11 +793,11 @@ var gEditItemOverlay = {
         return;
       }
 
-      this._bookmarkState._titleChanged(tag);
+      this._bookmarkState.update({ title: tag });
       return;
     }
     this._mayUpdateFirstEditField("namePicker");
-    this._bookmarkState._titleChanged(this._namePicker.value);
+    this._bookmarkState.update({ title: this._namePicker.value });
   },
 
   async onLocationFieldChange() {
@@ -837,7 +821,7 @@ var gEditItemOverlay = {
     if (this._paneInfo.uri.equals(newURI)) {
       return;
     }
-    this._bookmarkState._locationChanged(newURI.spec);
+    this._bookmarkState.update({ uri: newURI.spec });
   },
 
   async onKeywordFieldChange() {
@@ -847,7 +831,7 @@ var gEditItemOverlay = {
     if (this._initPanelDeferred) {
       await this._initPanelDeferred.promise;
     }
-    this._bookmarkState._keywordChanged(this._keywordField.value);
+    this._bookmarkState.update({ keyword: this._keywordField.value });
   },
 
   toggleFolderTreeVisibility() {
@@ -966,7 +950,7 @@ var gEditItemOverlay = {
     // Move the item
     let containerGuid = this._folderMenuList.selectedItem.folderGuid;
     if (this._bookmarkState.parentGuid != containerGuid) {
-      this._bookmarkState._parentGuidChanged(containerGuid);
+      this._bookmarkState.update({ parentGuid: containerGuid });
 
       // Auto-show the bookmarks toolbar when adding / moving an item there.
       if (containerGuid == PlacesUtils.bookmarks.toolbarGuid) {

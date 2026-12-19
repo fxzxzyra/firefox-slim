@@ -14,10 +14,7 @@ add_task(async function test_indicatorDrop() {
 
   startServer();
 
-  let win = await openLibrary("Downloads");
-  registerCleanupFunction(function () {
-    win.close();
-  });
+  let win = await openDownloadsPage();
 
   let listBox = win.document.getElementById("downloadsListBox");
   ok(listBox, "download list box present");

@@ -38,7 +38,6 @@ Most part of frontend code is located in : {searchfox}`Browser/Components/Places
 - {searchfox}`HistorySidebar <browser/components/places/content/historySidebar.js>`, historySidebar.xhtml - code responsible for history sidebar window. Searches through existing tree for requested History.
 - {searchfox}`Places-menupopup <browser/components/places/content/places-menupopup.js>` - custom element definition for Places menus
 - {searchfox}`Places-tree <browser/components/places/content/places-tree.js>` - class `MozPlacesTree` - builds a custom element definition for the places tree. This is loaded into all XUL windows. Has to be wrapped in a block to prevent leaking to a window scope.
-- Places.css, places.js, places.xhtml - responsible for Library window
 - PlacesCommands.inc.xhtml - commands for multiple windows
 - PlacesContextMenu.inc.xhtml - definition for context menu
 - {searchfox}`TreeView <browser/components/places/content/treeView.js>` - implementation of the tree view
@@ -47,7 +46,7 @@ Most part of frontend code is located in : {searchfox}`Browser/Components/Places
 
 Because any bookmark operation done by the user in the frontend is undo-able, Firefox usually doesn’t directly invoke the Bookmarks / History API, it instead goes through a wrapper called PlacesTransactions.
 
-The scope of this module is to translate requests for bookmark changes into operation descriptors, and store them in a log. When a bookmark has been modified by the user, PlacesTransactions stores the previous state of it in the log; that state can be restored if the user picks Undo (or CTRL+Z) in the Library window. This prevents data loss in case the user removes bookmarks inadvertently.
+The scope of this module is to translate requests for bookmark changes into operation descriptors, and store them in a log. When a bookmark has been modified by the user, PlacesTransactions stores the previous state of it in the log; that state can be restored if the user picks Undo (or CTRL+Z). This prevents data loss in case the user removes bookmarks inadvertently.
 
 Toolkit Places also provides a way to query bookmarks, through Results. This is one of the oldest parts of the codebase that will likely be rewritten in the future. It uses XPCOM (Cross Platform Component Object Model) a Mozilla technology that allows C++ and Javascript to communicate. It’s a declarative system, where interfaces must be defined and documented in XPIDL files. In practice all the available methods and attributes are documented in nsINavHistoryService.idl. Querying bookmarks returns a nsINavHistoryResult object that has a root node. The root node has children representing bookmarks or folders. It works like a tree, containers must be opened and then one can inspect their children. This is the base used by most of the Firefox frontend bookmark views.
 
@@ -63,13 +62,8 @@ Most part of backend code is located in : {searchfox}`Toolkit/Components/Places 
 ## Storage
 
 Places uses [SQLite] (C-language library with a stable, cross-platform, and backwards compatible file format) as its data storage backend.
-All the data is contained in a places.sqlite file, in the roaming Firefox profile folder. The database is accessed using a wrapper of the SQLite library called {searchfox}`mozStorage <storage>`.
+All the data is contained in a places.sqlite file, in the Firefox profile data directory. The database is accessed using a wrapper of the SQLite library called {searchfox}`mozStorage <storage>`.
 For storing our favicons we use favicons.sqlite which is represented as ATTACH-ed to places.sqlite. That makes it easier to use our two separate sqlites as one single database.
 
-## Synchronization
-
-Places works in strict contact with [Firefox Sync], to synchronize bookmarks and history across devices, thus you can meet Sync specific code in various parts of the Places codebase. Some of the code may refer to Weave, the old project name for Sync.
-
-[firefox sync]: https://www.mozilla.org/en-US/firefox/sync/
 [model-view-controller]: https://en.wikipedia.org/wiki/Model–view–controller
 [sqlite]: https://www.sqlite.org/index.html

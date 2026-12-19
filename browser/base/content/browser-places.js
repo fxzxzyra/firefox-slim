@@ -533,28 +533,6 @@ var PlacesCommandHook = {
     return URIs;
   },
 
-  /**
-   * Opens the Places Organizer.
-   *
-   * @param {string} item The item to select in the organizer window,
-   *                      options are (case sensitive):
-   *                      BookmarksMenu, BookmarksToolbar, UnfiledBookmarks,
-   *                      AllBookmarks, History, Downloads.
-   */
-  showPlacesOrganizer(item) {
-    switch (item) {
-      case "History":
-        FirefoxViewHandler.openTab("history");
-        break;
-      case "Downloads":
-        openTrustedLinkIn("about:downloads", "tab");
-        break;
-      default:
-        SidebarController.show("viewBookmarksSidebar");
-        break;
-    }
-  },
-
   async searchBookmarks() {
     let win =
       BrowserWindowTracker.getTopWindow() ??
@@ -1183,7 +1161,7 @@ var PlacesToolbarHelper = {
       widget.overflowed ||
       widgetGroup.areaType == CustomizableUI.TYPE_PANEL
     ) {
-      PlacesCommandHook.showPlacesOrganizer("BookmarksToolbar");
+      SidebarController.show("viewBookmarksSidebar");
     }
   },
 
@@ -1438,10 +1416,10 @@ var BookmarkingUI = {
       window
     );
     if (widget.overflowed) {
-      // Don't open a popup in the overflow popup, rather just open the Library.
+      // Open the bookmarks sidebar when the button is in the overflow popup.
       event.preventDefault();
       widget.node.removeAttribute("closemenu");
-      PlacesCommandHook.showPlacesOrganizer("BookmarksMenu");
+      SidebarController.show("viewBookmarksSidebar");
       return;
     }
 

@@ -62,7 +62,7 @@ add_task(async function test_history_uses_firefox_view() {
     "about:firefoxview#history",
     true
   );
-  PlacesCommandHook.showPlacesOrganizer("History");
+  FirefoxViewHandler.openTab("history");
   const tab = await opened;
   try {
     is(gBrowser.selectedTab, tab, "History opens in Firefox View");

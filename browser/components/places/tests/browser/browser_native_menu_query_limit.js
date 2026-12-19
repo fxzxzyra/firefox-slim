@@ -427,19 +427,25 @@ add_task(async function test_rebuilt_query_popup() {
   }
 });
 
-add_task(async function test_sidebar_from_library() {
+add_task(async function test_sidebar_from_nonbrowser_window() {
   let { menu, view } = createMenu("place:sort=4");
-  let library;
+  let aboutWindow;
   try {
-    library = await promiseLibrary("AllBookmarks");
+    const opened = BrowserTestUtils.domWindowOpenedAndLoaded();
+    window.openDialog(
+      "chrome://browser/content/aboutDialog.xhtml",
+      "",
+      "chrome,dialog=no"
+    );
+    aboutWindow = await opened;
     let shown = BrowserTestUtils.waitForEvent(window, "SidebarShown");
     await PlacesUIUtils.showSidebarForNode(view.result.root);
     await shown;
     Assert.equal(SidebarController.currentID, "viewHistorySidebar");
   } finally {
     SidebarController.hide();
-    if (library) {
-      await promiseLibraryClosed(library);
+    if (aboutWindow) {
+      await BrowserTestUtils.closeWindow(aboutWindow);
     }
     view.uninit();
     menu.remove();

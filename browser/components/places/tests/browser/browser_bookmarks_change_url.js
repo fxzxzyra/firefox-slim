@@ -5,8 +5,7 @@
 "use strict";
 
 /*
- * Test whether or not that url field in library window will update properly
- * when changing it.
+ * Test that bookmark URL edits update the tree, including filtered results.
  */
 
 const TEST_URLS = ["https://example.com/", "https://example.org/"];
@@ -29,26 +28,23 @@ add_task(async function basic() {
     url: TEST_URLS[1],
   });
 
-  info("Open library for bookmarks toolbar");
-  const library = await promiseLibrary("BookmarksToolbar");
+  await withSidebarTree("bookmarks", async function (tree) {
+    tree.place = `place:parent=${PlacesUtils.bookmarks.toolbarGuid}`;
 
-  info("Check the initial content");
-  const tree = library.document.getElementById("placeContent");
-  Assert.equal(tree.view.rowCount, 2);
-  assertRow(tree, 0, TEST_URLS[0]);
-  assertRow(tree, 1, TEST_URLS[1]);
+    info("Check the initial content");
+    Assert.equal(tree.view.rowCount, 2);
+    assertRow(tree, 0, TEST_URLS[0]);
+    assertRow(tree, 1, TEST_URLS[1]);
 
-  info("Check the url");
-  const newURL = `${TEST_URLS[0]}/?test`;
-  await updateURL(newURL, library);
+    info("Check the url");
+    const newURL = `${TEST_URLS[0]}/?test`;
+    await updateURL(newURL, tree);
 
-  info("Check the update");
-  Assert.equal(tree.view.rowCount, 2);
-  assertRow(tree, 0, newURL);
-  assertRow(tree, 1, TEST_URLS[1]);
-
-  info("Close library window");
-  await promiseLibraryClosed(library);
+    info("Check the update");
+    Assert.equal(tree.view.rowCount, 2);
+    assertRow(tree, 0, newURL);
+    assertRow(tree, 1, TEST_URLS[1]);
+  });
 
   await PlacesUtils.bookmarks.eraseEverything();
 });
@@ -63,44 +59,49 @@ add_task(async function whileFiltering() {
     url: TEST_URLS[1],
   });
 
-  info("Open library for bookmarks toolbar");
-  const library = await promiseLibrary("BookmarksToolbar");
+  await withSidebarTree("bookmarks", async function (tree) {
+    tree.place = `place:parent=${PlacesUtils.bookmarks.toolbarGuid}`;
 
-  info("Check the initial content");
-  const tree = library.document.getElementById("placeContent");
-  Assert.equal(tree.view.rowCount, 2);
-  assertRow(tree, 0, TEST_URLS[0]);
-  assertRow(tree, 1, TEST_URLS[1]);
+    info("Check the initial content");
+    Assert.equal(tree.view.rowCount, 2);
+    assertRow(tree, 0, TEST_URLS[0]);
+    assertRow(tree, 1, TEST_URLS[1]);
 
-  info("Filter by search chars");
-  library.PlacesSearchBox.search("org");
-  Assert.equal(tree.view.rowCount, 1);
-  assertRow(tree, 0, TEST_URLS[1]);
+    info("Filter by search chars");
+    tree.applyFilter("org", PlacesUtils.bookmarks.userContentRoots);
+    Assert.equal(tree.view.rowCount, 1);
+    assertRow(tree, 0, TEST_URLS[1]);
 
-  info("Check the url");
-  const newURL = `${TEST_URLS[1]}/?test`;
-  await updateURL(newURL, library);
+    info("Check the url");
+    const newURL = `${TEST_URLS[1]}/?test`;
+    await updateURL(newURL, tree);
 
-  info("Check the update");
-  Assert.equal(tree.view.rowCount, 1);
-  assertRow(tree, 0, newURL);
-
-  info("Close library window");
-  await promiseLibraryClosed(library);
+    info("Check the update");
+    Assert.equal(tree.view.rowCount, 1);
+    assertRow(tree, 0, newURL);
+  });
 
   await PlacesUtils.bookmarks.eraseEverything();
 });
 
-async function updateURL(newURL, library) {
+async function updateURL(newURL, tree) {
+  tree.selectNode(tree.view.nodeForTreeIndex(0));
   const promiseUrlChange = PlacesTestUtils.waitForNotification(
     "bookmark-url-changed",
     () => true
   );
-  fillBookmarkTextField("editBMPanel_locationField", newURL, library);
+  await withBookmarksDialog(
+    false,
+    () => tree.controller.doCommand("placesCmd_show:info"),
+    async dialog => {
+      fillBookmarkTextField("editBMPanel_locationField", newURL, dialog);
+      dialog.document.getElementById("bookmarkpropertiesdialog").acceptDialog();
+    }
+  );
   await promiseUrlChange;
 }
 
 function assertRow(tree, targeRow, expectedUrl) {
-  const url = tree.view.getCellText(targeRow, tree.columns.placesContentUrl);
+  const url = tree.view.nodeForTreeIndex(targeRow).uri;
   Assert.equal(url, expectedUrl, "URL is correct");
 }

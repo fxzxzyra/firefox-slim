@@ -92,8 +92,6 @@ namespace {
  *  QUERYUPDATE_COMPLEX_WITH_BOOKMARKS:
  *    A complex query that additionally has dependence on bookmarks. All
  *    bookmark-dependent queries fall under this category.
- *  QUERYUPDATE_NONE:
- *    A query that never updates, e.g. the left-pane root query.
  *
  *  aHasSearchTerms will be set to true if the query has any dependence on
  *  keywords. When there is no dependence on keywords, we can handle title
@@ -134,11 +132,6 @@ uint32_t getUpdateRequirements(const RefPtr<nsNavHistoryQuery>& aQuery,
   if (aOptions->ResultType() ==
       nsINavHistoryQueryOptions::RESULTS_AS_ROOTS_QUERY) {
     return QUERYUPDATE_COMPLEX_WITH_BOOKMARKS;
-  }
-
-  if (aOptions->ResultType() ==
-      nsINavHistoryQueryOptions::RESULTS_AS_LEFT_PANE_QUERY) {
-    return QUERYUPDATE_NONE;
   }
 
   // Whenever there is a maximum number of results,
@@ -1559,8 +1552,7 @@ bool nsNavHistoryQueryResultNode::IsContainersQuery() {
          resultType == nsINavHistoryQueryOptions::RESULTS_AS_DATE_SITE_QUERY ||
          resultType == nsINavHistoryQueryOptions::RESULTS_AS_TAGS_ROOT ||
          resultType == nsINavHistoryQueryOptions::RESULTS_AS_SITE_QUERY ||
-         resultType == nsINavHistoryQueryOptions::RESULTS_AS_ROOTS_QUERY ||
-         resultType == nsINavHistoryQueryOptions::RESULTS_AS_LEFT_PANE_QUERY;
+         resultType == nsINavHistoryQueryOptions::RESULTS_AS_ROOTS_QUERY;
 }
 
 /**
@@ -1629,9 +1621,8 @@ nsNavHistoryQueryResultNode::GetHasChildren(bool* aHasChildren) {
     return NS_OK;
   }
 
-  // AllBookmarks and the left pane folder also always have children.
-  if (resultType == nsINavHistoryQueryOptions::RESULTS_AS_ROOTS_QUERY ||
-      resultType == nsINavHistoryQueryOptions::RESULTS_AS_LEFT_PANE_QUERY) {
+  // The bookmark roots query always has children.
+  if (resultType == nsINavHistoryQueryOptions::RESULTS_AS_ROOTS_QUERY) {
     *aHasChildren = true;
     return NS_OK;
   }
@@ -1770,13 +1761,6 @@ nsresult nsNavHistoryQueryResultNode::FillChildren() {
     }
   }
 
-  // If we're not updating the query, we don't need to add listeners, so bail
-  // out early.
-  if (mLiveUpdate == QUERYUPDATE_NONE) {
-    mContentsValid = true;
-    return NS_OK;
-  }
-
   nsNavHistoryResult* result = GetResult();
   NS_ENSURE_STATE(result);
 
@@ -1850,9 +1834,6 @@ nsresult nsNavHistoryQueryResultNode::Refresh() {
   // containing other queries.  In this case calling Refresh for each child
   // query could cause a major slowdown.  We should not refresh nested
   // queries, since we will already refresh the parent one.
-  // The only exception to this, is if the parent query is of QUERYUPDATE_NONE,
-  // this can be the case for the RESULTS_AS_TAGS_ROOT
-  // under RESULTS_AS_LEFT_PANE_QUERY.
   if (!mExpanded) {
     ClearChildren(true);
     return NS_OK;
@@ -1860,8 +1841,7 @@ nsresult nsNavHistoryQueryResultNode::Refresh() {
 
   if (mParent && mParent->IsQuery()) {
     nsNavHistoryQueryResultNode* parent = mParent->GetAsQuery();
-    if (parent->IsContainersQuery() &&
-        parent->mLiveUpdate != QUERYUPDATE_NONE) {
+    if (parent->IsContainersQuery()) {
       // Don't update, just invalidate and unhook
       ClearChildren(true);
       return NS_OK;  // no updates in tree state
@@ -3832,13 +3812,10 @@ nsNavHistoryResult::AddObserver(nsINavHistoryResultObserver* aObserver,
     NOTIFY_RESULT_OBSERVERS(this, Batching(true));
   }
 
-  if (!mRootNode->IsQuery() ||
-      mRootNode->GetAsQuery()->mLiveUpdate != QUERYUPDATE_NONE) {
-    // Pretty much all the views show favicons, thus observe changes to them.
-    AutoTArray<PlacesEventType, 1> events;
-    events.AppendElement(PlacesEventType::Favicon_changed);
-    PlacesObservers::AddListener(events, this);
-  }
+  // Pretty much all the views show favicons, thus observe changes to them.
+  AutoTArray<PlacesEventType, 1> events;
+  events.AppendElement(PlacesEventType::Favicon_changed);
+  PlacesObservers::AddListener(events, this);
 
   return NS_OK;
 }

@@ -7,70 +7,6 @@ ChromeUtils.defineLazyGetter(this, "gFluentStrings", function () {
 });
 
 /**
- * Returns a handle to a Library window.
- * If one is opens returns itm otherwise it opens a new one.
- *
- * @param {object} aLeftPaneRoot
- *        Hierarchy to open and select in the left pane.
- * @param {Window} [win]
- *        The window to use to open the library.
- * @returns {Promise}
- *          Resolves to the handle to the library window.
- */
-async function promiseLibrary(aLeftPaneRoot, win = window) {
-  let library = Services.wm.getMostRecentWindow("Places:Organizer");
-  if (!library || library.closed) {
-    library = win.openDialog(
-      "chrome://browser/content/places/places.xhtml",
-      "",
-      "chrome,toolbar=yes,dialog=no,resizable",
-      aLeftPaneRoot
-    );
-  } else if (aLeftPaneRoot) {
-    library.PlacesOrganizer.selectLeftPaneContainerByHierarchy(aLeftPaneRoot);
-  }
-  await SimpleTest.promiseFocus(library);
-  checkLibraryPaneVisibility(library, aLeftPaneRoot);
-  return library;
-}
-
-async function promiseLibraryClosed(organizer) {
-  if (organizer.closed) {
-    return;
-  }
-  // Wait for the Organizer window to actually be closed.
-  let promiseClosed = BrowserTestUtils.domWindowClosed(organizer);
-  organizer.close();
-  await promiseClosed;
-}
-
-function checkLibraryPaneVisibility(library, selectedPane) {
-  // Make sure right view is shown
-  if (selectedPane == "Downloads") {
-    Assert.ok(
-      library.ContentTree.view.hidden,
-      "Bookmark/History tree is hidden"
-    );
-    Assert.ok(
-      !library.document.getElementById("downloadsListBox").hidden,
-      "Downloads are shown"
-    );
-  } else {
-    Assert.ok(
-      !library.ContentTree.view.hidden,
-      "Bookmark/History tree is shown"
-    );
-    Assert.ok(
-      library.document.getElementById("downloadsListBox").hidden,
-      "Downloads are hidden"
-    );
-  }
-
-  // Check currentView getter
-  Assert.ok(!library.ContentArea.currentView.hidden, "Current view is shown");
-}
-
-/**
  * Waits for a clipboard operation to complete, looking for the expected type.
  *
  * @see waitForClipboard
@@ -203,7 +139,7 @@ var withBookmarksDialog = async function (autoCancel, openFn, taskFn, closeFn) {
   let dialogUrl = "chrome://browser/content/places/bookmarkProperties.xhtml";
   let closed = false;
   // We can't show the in-window prompt for windows which don't have
-  // gDialogBox, like the library (Places:Organizer) window.
+  // gDialogBox.
   let hasDialogBox = !!Services.wm.getMostRecentWindow("").gDialogBox;
   let dialogPromise;
   if (hasDialogBox) {
@@ -386,30 +322,6 @@ var withSidebarTree = async function (type, taskFn, win = window) {
   }
 };
 
-/**
- * Executes a task after opening the Library on a given root. Takes care
- * of closing the library once done.
- *
- * @param {string} hierarchy
- *        The left pane hierarchy to open.
- * @param {Function} taskFn
- *        The task to execute once the Library is ready.
- *        Will get { left, right } trees as argument.
- * @param {Window} [win]
- *        The window to use to open the library.
- */
-var withLibraryWindow = async function (hierarchy, taskFn, win = window) {
-  let library = await promiseLibrary(hierarchy, win);
-  let left = library.document.getElementById("placesList");
-  let right = library.document.getElementById("placeContent");
-  info("withLibrary: executing the task");
-  try {
-    await taskFn({ left, right });
-  } finally {
-    await promiseLibraryClosed(library);
-  }
-};
-
 function promisePlacesInitComplete() {
   const gBrowserGlue = Cc["@mozilla.org/browser/browserglue;1"].getService(
     Ci.nsIObserver
@@ -583,34 +495,6 @@ async function createAndRemoveDefaultFolder() {
   is(defaultGUID, tempFolder[0].guid, "check default guid");
 
   await PlacesUtils.bookmarks.remove(tempFolder);
-}
-
-async function showLibraryColumn(library, columnName) {
-  await SimpleTest.promiseFocus(library);
-
-  const viewMenu = library.document.getElementById("viewMenu");
-  info("await viewMenuPopup");
-  await new Promise(resolve => {
-    library.document
-      .getElementById("viewMenuPopup")
-      .addEventListener("popupshown", resolve, {
-        once: true,
-      });
-    viewMenu.click();
-  });
-
-  const viewColumns = library.document.getElementById("viewColumns");
-  info("await viewColumnsPopup");
-  await new Promise(resolve => {
-    viewColumns
-      .querySelector("menupopup")
-      .addEventListener("popupshown", () => resolve(), {
-        once: true,
-      });
-    viewColumns.click();
-  });
-
-  library.document.getElementById(`menucol_${columnName}`).click();
 }
 
 // Given a moz-input-search element, fill it with the query `query`.

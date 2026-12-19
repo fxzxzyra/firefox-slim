@@ -57,10 +57,7 @@ add_task(async function test_go_to_download_page() {
   // Open the user interface and wait for data to be fully loaded.
   await task_openPanel();
 
-  let win = await openLibrary("Downloads");
-  registerCleanupFunction(function () {
-    win.close();
-  });
+  let win = await openDownloadsPage();
 
   let listbox = win.document.getElementById("downloadsListBox");
   ok(listbox, "download list box present");

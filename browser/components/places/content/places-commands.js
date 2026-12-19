@@ -12,11 +12,10 @@ document.getElementById("placesCommands").addEventListener("command", event => {
   const cmd = event.target.id;
   switch (cmd) {
     case "Browser:ShowAllBookmarks":
-      PlacesCommandHook.showPlacesOrganizer("UnfiledBookmarks");
+      window.top.SidebarController.show("viewBookmarksSidebar");
       break;
     case "Browser:ShowAllHistory":
-      PlacesCommandHook.showPlacesOrganizer("History");
-
+      window.top.FirefoxViewHandler.openTab("history");
       break;
 
     case "placesCmd_open":

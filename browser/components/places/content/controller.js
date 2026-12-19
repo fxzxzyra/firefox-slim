@@ -9,7 +9,6 @@ ChromeUtils.defineESModuleGetters(this, {
 });
 
 /* import-globals-from /browser/base/content/utilityOverlay.js */
-/* import-globals-from ./places.js */
 
 /**
  * Represents an insertion point within a container where we can insert
@@ -877,7 +876,7 @@ PlacesController.prototype = {
       ) {
         // This is a tag container.
         // Untag all URIs tagged with this tag only if the tag container is
-        // child of the "Tags" query in the library, in all other places we
+        // child of a "Tags" query; in all other places we
         // must only remove the query node.
         let tag = node.title;
         let urls = new Set();
@@ -1444,7 +1443,7 @@ PlacesController.prototype = {
   },
 
   showInFolder(aBookmarkGuid) {
-    // Open containing folder in left pane/sidebar bookmark tree
+    // Open containing folder in sidebar bookmark tree
     let documentUrl = document.documentURI.toLowerCase();
     if (documentUrl.endsWith("browser.xhtml")) {
       // Invoked from the main browser window (e.g. the bookmarks menu or
@@ -1469,20 +1468,6 @@ PlacesController.prototype = {
 
       // And go to the node
       this._view.selectItems([aBookmarkGuid], true);
-    } else {
-      // We're in the bookmark library/manager
-      PlacesUtils.bookmarks
-        .fetch(aBookmarkGuid, null, { includePath: true })
-        .then(b => {
-          let containers = b.path.map(obj => {
-            return obj.guid;
-          });
-          // selectLeftPane looks for literal "AllBookmarks" as a "built-in"
-          containers.splice(0, 0, "AllBookmarks");
-          PlacesOrganizer.selectLeftPaneContainerByHierarchy(containers);
-          this._view.selectItems([aBookmarkGuid], false);
-        })
-        .catch(e => console.error("showInFolder failed:", e));
     }
   },
 };
@@ -1753,7 +1738,7 @@ var PlacesControllerDragHelper = {
             title: nodes[0].title,
             uri,
           },
-          BrowserWindowTracker.getTopWindow() // `window` may be the Library.
+          BrowserWindowTracker.getTopWindow()
         );
 
         if (bookmarkGuid && view) {

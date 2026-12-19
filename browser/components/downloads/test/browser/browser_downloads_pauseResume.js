@@ -7,7 +7,7 @@ registerCleanupFunction(async function () {
   await task_resetState();
 });
 
-add_task(async function test_downloads_library() {
+add_task(async function test_downloads_page() {
   let DownloadData = [];
   for (let i = 0; i < 20; i++) {
     DownloadData.push({ state: DownloadsCommon.DOWNLOAD_PAUSED });
@@ -19,10 +19,7 @@ add_task(async function test_downloads_library() {
   // Populate the downloads database with the data required by this test.
   await task_addDownloads(DownloadData);
 
-  let win = await openLibrary("Downloads");
-  registerCleanupFunction(function () {
-    win.close();
-  });
+  let win = await openDownloadsPage();
 
   let listbox = win.document.getElementById("downloadsListBox");
   ok(listbox, "Download list box present");

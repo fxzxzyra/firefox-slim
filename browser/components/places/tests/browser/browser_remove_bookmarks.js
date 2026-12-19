@@ -5,7 +5,7 @@
 "use strict";
 
 /**
- *  Test removing bookmarks from the Bookmarks Toolbar and Library.
+ *  Test removing bookmarks from the Bookmarks Toolbar and sidebar.
  */
 
 const TEST_URL = "about:mozilla";
@@ -64,14 +64,14 @@ add_task(async function test_remove_bookmark_from_toolbar() {
 
   await removePromise;
 
-  Assert.deepEqual(
-    PlacesUtils.bookmarks.fetch({ url: TEST_URL }),
-    {},
+  Assert.equal(
+    await PlacesUtils.bookmarks.fetch({ url: TEST_URL }),
+    null,
     "Should have removed the bookmark from the database"
   );
 });
 
-add_task(async function test_remove_bookmark_from_library() {
+add_task(async function test_remove_bookmark_from_sidebar() {
   const uris = [
     "https://example.com/1",
     "https://example.com/2",
@@ -91,12 +91,8 @@ add_task(async function test_remove_bookmark_from_library() {
     children,
   });
 
-  await withLibraryWindow("UnfiledBookmarks", async ({ left, right }) => {
-    Assert.equal(
-      PlacesUtils.getConcreteItemGuid(left.selectedNode),
-      PlacesUtils.bookmarks.unfiledGuid,
-      "Should have selected unfiled bookmarks."
-    );
+  await withSidebarTree("bookmarks", async right => {
+    right.place = `place:parent=${PlacesUtils.bookmarks.unfiledGuid}`;
 
     let doc = right.ownerDocument;
     let contextMenu = doc.getElementById("placesContext");

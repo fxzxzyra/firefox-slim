@@ -46,25 +46,19 @@ add_task(async function testBookmarksToolbarShortcut() {
   await BrowserTestUtils.removeTab(blankTab);
 });
 
-// Test that the bookmarks library windows opens with the new keyboard shortcut.
-add_task(async function testNewBookmarksLibraryShortcut() {
+// Test the keyboard shortcut for opening bookmarks.
+add_task(async function testBookmarksShortcut() {
   let blankTab = await BrowserTestUtils.openNewForegroundTab({
     gBrowser,
     opening: "example.com",
     waitForLoad: false,
   });
-
-  info("Check that the bookmarks library windows opens.");
-  let bookmarksLibraryOpened = promiseOpenBookmarksLibrary();
-
-  await EventUtils.synthesizeKey("o", { shiftKey: true, accelKey: true });
-
-  let win = await bookmarksLibraryOpened;
-
-  ok(true, "Bookmarks library successfully opened.");
-
-  win.close();
-
+  SidebarController.hide();
+  let shown = BrowserTestUtils.waitForEvent(window, "SidebarShown");
+  EventUtils.synthesizeKey("o", { shiftKey: true, accelKey: true });
+  await shown;
+  is(SidebarController.currentID, "viewBookmarksSidebar", "Opened bookmarks.");
+  SidebarController.hide();
   await BrowserTestUtils.removeTab(blankTab);
 });
 
@@ -103,21 +97,6 @@ async function testIsBookmarksMenuItemStateChecked(expected) {
   }
 
   await closeContextMenu(contextMenu);
-}
-
-/**
- * Returns a promise for opening the bookmarks library.
- */
-async function promiseOpenBookmarksLibrary() {
-  return BrowserTestUtils.domWindowOpened(null, async win => {
-    await BrowserTestUtils.waitForEvent(win, "load");
-    await TestUtils.waitForCondition(
-      () =>
-        win.document.documentURI ===
-        "chrome://browser/content/places/places.xhtml"
-    );
-    return true;
-  });
 }
 
 /**

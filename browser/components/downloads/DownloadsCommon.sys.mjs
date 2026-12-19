@@ -154,7 +154,6 @@ export var DownloadsCommon = {
   // Bit flags for the attentionSuppressed property.
   SUPPRESS_NONE: 0,
   SUPPRESS_PANEL_OPEN: 1,
-  SUPPRESS_ALL_DOWNLOADS_OPEN: 2,
   SUPPRESS_CONTENT_AREA_DOWNLOADS_OPEN: 4,
 
   /**

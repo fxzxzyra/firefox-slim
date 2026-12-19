@@ -81,16 +81,7 @@ add_setup(async function () {
 
   startServer();
 
-  win = await openLibrary("Downloads");
-  registerCleanupFunction(function () {
-    win.close();
-  });
-});
-
-add_task(async function test_clear_downloads_toolbar() {
-  await testClearingDownloads(async () => {
-    win.document.getElementById("clearDownloadsButton").click();
-  });
+  win = await openDownloadsPage();
 });
 
 add_task(async function test_clear_downloads_context_menu() {

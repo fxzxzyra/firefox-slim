@@ -246,21 +246,6 @@ firefoxview_next:
           Boolean for if the sort by click occured during search activity.
         type: string
 
-  show_all_history_tabs:
-    type: event
-    description: >
-      Recorded when the 'Show all history' button is clicked on the
-      History page in Firefox View
-      This event was generated to correspond to the Legacy Telemetry event
-      firefoxview_next.show_all_history#tabs.
-    bugs:
-      - https://bugzil.la/1833674
-    data_reviews:
-      - https://bugzil.la/1833674
-    notification_emails:
-      - firefoxview@mozilla.com
-    expires: never
-
   open_tab_tabs:
     type: event
     description: >

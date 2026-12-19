@@ -1,5 +1,5 @@
 /**
- * Tests that the title of a bookmark can be changed from the bookmark star, toolbar, sidebar, and library.
+ * Tests that the title of a bookmark can be changed from the bookmark star, toolbar, and sidebar.
  */
 "use strict";
 
@@ -208,25 +208,4 @@ add_task(async function test_change_title_from_Sidebar() {
       }
     );
   });
-});
-
-add_task(async function test_change_title_from_Library() {
-  info("Open library and select the bookmark.");
-  const library = await promiseLibrary("BookmarksToolbar");
-  registerCleanupFunction(async function () {
-    await promiseLibraryClosed(library);
-  });
-  library.ContentTree.view.selectNode(
-    library.ContentTree.view.view.nodeForTreeIndex(0)
-  );
-  const newTitle = "Library";
-  const promiseTitleChange = PlacesTestUtils.waitForNotification(
-    "bookmark-title-changed",
-    events => events.some(e => e.title === newTitle)
-  );
-  info("Update the bookmark's title.");
-  fillBookmarkTextField("editBMPanel_namePicker", newTitle, library);
-  await promiseTitleChange;
-  info("The bookmark's title was updated.");
-  await promiseLibraryClosed(library);
 });

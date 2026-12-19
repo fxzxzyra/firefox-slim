@@ -76,8 +76,8 @@ const DEFAULT_ACTIONS = {
     icon: "chrome://browser/skin/bookmark.svg",
     label: "quickactions-bookmarks2",
     onPick: (_queryContext, controller) => {
-      controller.browserWindow.top.PlacesCommandHook.showPlacesOrganizer(
-        "BookmarksToolbar"
+      controller.browserWindow.top.SidebarController.show(
+        "viewBookmarksSidebar"
       );
     },
   },
@@ -162,14 +162,6 @@ const DEFAULT_ACTIONS = {
       currentBrowser().currentURI.spec.startsWith("about:devtools-toolbox"),
     onPick: (_queryContext, controller) => {
       openColorPicker(controller.browserWindow);
-    },
-  },
-  library: {
-    l10nCommands: ["quickactions-cmd-library"],
-    icon: "chrome://browser/skin/library.svg",
-    label: "quickactions-library",
-    onPick: (_queryContext, controller) => {
-      controller.browserWindow.top.PlacesCommandHook.showPlacesOrganizer();
     },
   },
 

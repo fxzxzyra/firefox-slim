@@ -38,30 +38,3 @@ add_task(async function test_dialog() {
     );
   });
 });
-
-add_task(async function test_library() {
-  info("Bug 479348 - Library info pane on a root should be read-only.");
-  let library = await promiseLibrary("UnfiledBookmarks");
-  registerCleanupFunction(async function () {
-    await promiseLibraryClosed(library);
-  });
-  let PlacesOrganizer = library.PlacesOrganizer;
-  let tree = PlacesOrganizer._places;
-  tree.focus();
-  Assert.ok(
-    !tree.controller.isCommandEnabled("placesCmd_show:info"),
-    "'placesCmd_show:info' on current selected node is disabled"
-  );
-
-  // Check that the pane is read-only.
-  Assert.ok(library.gEditItemOverlay.readOnly, "Info pane is read-only");
-
-  // Check that name picker is read only
-  let namepicker = library.document.getElementById("editBMPanel_namePicker");
-  Assert.ok(namepicker.readOnly, "Name field is read-only");
-  Assert.equal(
-    namepicker.value,
-    PlacesUtils.getString("OtherBookmarksFolderTitle"),
-    "Node title is correct"
-  );
-});

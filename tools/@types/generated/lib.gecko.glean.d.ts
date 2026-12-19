@@ -372,7 +372,6 @@ interface GleanImpl {
     recentlyClosedTabs: GleanEventWithExtras<{ delta?: string, page?: string, position?: string|number }>;
     searchInitiatedSearch: GleanEventWithExtras<{ page?: string }>;
     searchShowAllShowallbutton: GleanEventWithExtras<{ section?: string }>;
-    showAllHistoryTabs: GleanEventNoExtras;
     sortHistoryTabs: GleanEventWithExtras<{ search_start?: string, sort_type?: string }>;
     tabSelectedToolbarbutton: GleanEventNoExtras;
   }
@@ -506,15 +505,6 @@ interface GleanImpl {
     cumulativeSearches: GleanCustomDistribution;
     filterType: Record<"day"|"dayandsite"|"lastvisited"|"site"|"visited", GleanCounter>;
     lastvisitedTreeQueryTime: GleanTimingDistribution;
-  }
-
-  library: {
-    cumulativeBookmarkSearches: GleanCustomDistribution;
-    cumulativeHistorySearches: GleanCustomDistribution;
-    historySearchTime: GleanTimingDistribution;
-    link: Record<string, GleanCounter>;
-    opened: Record<string, GleanCounter>;
-    search: Record<string, GleanCounter>;
   }
 
   aboutpreferences: {

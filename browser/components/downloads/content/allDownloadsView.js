@@ -119,23 +119,6 @@ class HistoryDownloadElementShell extends DownloadsViewUI.DownloadElementShell {
     this.confirmUnblock(window, "chooseOpen");
   }
 
-  // Returns whether or not the download handled by this shell should
-  // show up in the search results for the given term.  Both the display
-  // name for the download and the url are searched.
-  matchesSearchTerm(aTerm) {
-    if (!aTerm) {
-      return true;
-    }
-    aTerm = aTerm.toLowerCase();
-    let displayName = DownloadsViewUI.getDisplayName(this.download);
-    return (
-      displayName.toLowerCase().includes(aTerm) ||
-      (this.download.source.originalUrl || this.download.source.url)
-        .toLowerCase()
-        .includes(aTerm)
-    );
-  }
-
   // Handles double-click and return keypress on the element (the keypress
   // listener is set in the DownloadsPlacesView object).
   doDefaultCommand(event) {
@@ -215,35 +198,23 @@ var DownloadsView = {
  * as they exist they "collapses" their history "counterpart" (So we don't show two
  * items for every download).
  */
-function DownloadsPlacesView(
-  aRichListBox,
-  aActive = true,
-  aSuppressionFlag = DownloadsCommon.SUPPRESS_ALL_DOWNLOADS_OPEN
-) {
+function DownloadsPlacesView(aRichListBox, aIncludeHistory, aSuppressionFlag) {
   this._richlistbox = aRichListBox;
+  this._includeHistory = aIncludeHistory;
   this._richlistbox._placesView = this;
   window.controllers.insertControllerAt(0, this);
 
   // Map downloads to their element shells.
   this._viewItemsForDownloads = new WeakMap();
 
-  this._searchTerm = "";
-
-  this._active = aActive;
-
-  // Register as a downloads view. The places data will be initialized by
-  // the places setter.
+  // Register as a downloads view.
   this._initiallySelectedElement = null;
-  this._downloadsData = DownloadsCommon.getData(window.opener || window, true);
+  this._downloadsData = DownloadsCommon.getData(
+    window.opener || window,
+    aIncludeHistory
+  );
   this._waitingForInitialData = true;
   this._downloadsData.addView(this);
-
-  // Pause the download indicator as user is interacting with downloads. This is
-  // skipped on about:downloads because it handles this by itself.
-  if (aSuppressionFlag === DownloadsCommon.SUPPRESS_ALL_DOWNLOADS_OPEN) {
-    DownloadsCommon.getIndicatorData(window).attentionSuppressed |=
-      aSuppressionFlag;
-  }
 
   // Make sure to unregister the view if the window is closed.
   window.addEventListener(
@@ -254,7 +225,6 @@ function DownloadsPlacesView(
       DownloadsCommon.getIndicatorData(window).attentionSuppressed &=
         ~aSuppressionFlag;
       this._downloadsData.removeView(this);
-      this.result = null;
     },
     true
   );
@@ -273,16 +243,6 @@ DownloadsPlacesView.prototype = {
     return this._richlistbox;
   },
 
-  get active() {
-    return this._active;
-  },
-  set active(val) {
-    this._active = val;
-    if (this._active) {
-      this._ensureVisibleElementsAreActive(true);
-    }
-  },
-
   /**
    * Ensure the custom element contents are created and shown for each
    * visible element in the list.
@@ -294,7 +254,6 @@ DownloadsPlacesView.prototype = {
    */
   _ensureVisibleElementsAreActive(debounce = false) {
     if (
-      !this.active ||
       (debounce && this._ensureVisibleTimer) ||
       !this._richlistbox.firstChild
     ) {
@@ -371,19 +330,6 @@ DownloadsPlacesView.prototype = {
     }
   },
 
-  _place: "",
-  get place() {
-    return this._place;
-  },
-  set place(val) {
-    if (this._place == val) {
-      // XXXmano: places.js relies on this behavior (see Bug 822203).
-      this.searchTerm = "";
-    } else {
-      this._place = val;
-    }
-  },
-
   get selectedNodes() {
     return Array.prototype.filter.call(
       this._richlistbox.selectedItems,
@@ -402,23 +348,6 @@ DownloadsPlacesView.prototype = {
 
   get controller() {
     return this._richlistbox.controller;
-  },
-
-  get searchTerm() {
-    return this._searchTerm;
-  },
-  set searchTerm(aValue) {
-    if (this._searchTerm != aValue) {
-      // Always clear selection on a new search, since the user is starting a
-      // different workflow. This also solves the fact we could end up
-      // retaining selection on hidden elements.
-      this._richlistbox.clearSelection();
-      for (let element of this._richlistbox.childNodes) {
-        element.hidden = !element._shell.matchesSearchTerm(aValue);
-      }
-      this._ensureVisibleElementsAreActive();
-    }
-    this._searchTerm = aValue;
   },
 
   /**
@@ -526,10 +455,6 @@ DownloadsPlacesView.prototype = {
         .element.insertAdjacentElement("afterend", shell.element);
     } else {
       (this.batchFragment || this._richlistbox).prepend(shell.element);
-    }
-
-    if (this.searchTerm) {
-      shell.element.hidden = !shell.matchesSearchTerm(this.searchTerm);
     }
 
     // Don't update commands and visible elements during a batch change.
@@ -692,23 +617,7 @@ DownloadsPlacesView.prototype = {
   },
 
   cmd_selectAll() {
-    if (!this.searchTerm) {
-      this._richlistbox.selectAll();
-      return;
-    }
-    // If there is a filtering search term, some rows are hidden and should not
-    // be selected.
-    let oldSuppressOnSelect = this._richlistbox.suppressOnSelect;
-    this._richlistbox.suppressOnSelect = true;
-    this._richlistbox.clearSelection();
-    var item = this._richlistbox.getItemAtIndex(0);
-    while (item) {
-      if (!item.hidden) {
-        this._richlistbox.addItemToSelection(item);
-      }
-      item = this._richlistbox.getNextItem(item, 1);
-    }
-    this._richlistbox.suppressOnSelect = oldSuppressOnSelect;
+    this._richlistbox.selectAll();
   },
 
   cmd_paste() {
@@ -722,7 +631,7 @@ DownloadsPlacesView.prototype = {
 
   downloadsCmd_clearDownloads() {
     this._downloadsData.removeFinished();
-    if (this._place) {
+    if (this._includeHistory) {
       PlacesUtils.history
         .removeVisitsByFilter({
           transition: PlacesUtils.history.TRANSITIONS.DOWNLOAD,
@@ -891,14 +800,6 @@ Object.setPrototypeOf(
   DownloadsPlacesView.prototype,
   DownloadsViewUI.BaseView.prototype
 );
-
-for (let methodName of ["load", "applyFilter", "selectNode", "selectItems"]) {
-  DownloadsPlacesView.prototype[methodName] = function () {
-    throw new Error(
-      "|" + methodName + "| is not implemented by the downloads view."
-    );
-  };
-}
 
 function goUpdateDownloadCommands() {
   const commands = [

@@ -17,11 +17,6 @@
   }
 }
 
-.show-all-history-footer {
-  text-align: center;
-  margin-block-end: 24px;
-}
-
 .import-history-banner .banner-text {
   display: flex;
   flex-direction: column;

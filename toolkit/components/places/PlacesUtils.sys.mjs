@@ -115,11 +115,7 @@ function serializeNode(aNode) {
 
   // Some nodes, e.g. the unfiled/menu/toolbar ones can have a virtual guid, so
   // we ignore any that are a folder shortcut. These will be handled below.
-  if (
-    guid &&
-    !PlacesUtils.bookmarks.isVirtualRootItem(guid) &&
-    !PlacesUtils.isVirtualLeftPaneItem(guid)
-  ) {
+  if (guid && !PlacesUtils.bookmarks.isVirtualRootItem(guid)) {
     if (aNode.parent) {
       data.parent = aNode.parent.itemId;
       data.parentGuid = aNode.parent.bookmarkGuid;
@@ -385,32 +381,6 @@ export var PlacesUtils = {
   TOPIC_BOOKMARKS_RESTORE_FAILED: "bookmarks-restore-failed",
 
   observers: PlacesObservers,
-
-  /**
-   * GUIDs associated with virtual queries that are used for displaying the
-   * top-level folders in the left pane.
-   */
-  virtualAllBookmarksGuid: "allbms_____v",
-  virtualHistoryGuid: "history____v",
-  virtualDownloadsGuid: "downloads__v",
-  virtualTagsGuid: "tags_______v",
-
-  /**
-   * Checks if a guid is a virtual left-pane root.
-   *
-   * @param {string} guid
-   *   The guid of the item to look for.
-   * @returns {boolean}
-   *   True if guid is a virtual root, false otherwise.
-   */
-  isVirtualLeftPaneItem(guid) {
-    return (
-      guid == PlacesUtils.virtualAllBookmarksGuid ||
-      guid == PlacesUtils.virtualHistoryGuid ||
-      guid == PlacesUtils.virtualDownloadsGuid ||
-      guid == PlacesUtils.virtualTagsGuid
-    );
-  },
 
   asContainer: aNode => asContainer(aNode),
   asQuery: aNode => asQuery(aNode),

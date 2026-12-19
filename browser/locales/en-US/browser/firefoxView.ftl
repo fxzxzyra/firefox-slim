@@ -219,8 +219,6 @@ firefoxview-history-site-localhost = (local files)
 
 ##
 
-firefoxview-show-all-history = Show all history
-
 ## Message displayed in Firefox View when the user has no history data
 
 firefoxview-history-empty-header = Get back to where you’ve been

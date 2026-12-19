@@ -91,11 +91,11 @@ support-files = [
 
 ["browser_indicatorDrop.js"]
 
-["browser_libraryDrop.js"]
+["browser_about_downloads_drop.js"]
 
-["browser_library_clearall.js"]
+["browser_about_downloads_clearall.js"]
 
-["browser_library_select_all.js"]
+["browser_about_downloads_select_all.js"]
 
 ["browser_overflow_anchor.js"]
 

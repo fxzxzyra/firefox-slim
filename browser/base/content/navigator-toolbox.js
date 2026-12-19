@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-
 document.addEventListener(
   "DOMContentLoaded",
   () => {
@@ -92,9 +91,7 @@ document.addEventListener(
           break;
 
         default:
-          if (
-            element.classList.contains("private-browsing-indicator-button")
-          ) {
+          if (element.classList.contains("private-browsing-indicator-button")) {
             let panel = document.getElementById("private-browsing-info-panel");
             if (panel.state == "open") {
               panel.hidePopup();
@@ -152,7 +149,6 @@ document.addEventListener(
         case "downloads-button":
           DownloadsIndicatorView.onCommand(event);
           break;
-
 
         case "unified-extensions-button":
           gUnifiedExtensions.togglePanel(event);
@@ -262,7 +258,7 @@ document.addEventListener(
 
         case "personal-toolbar-empty-description":
           if (isLeftClick && event.target.localName == "a") {
-            PlacesCommandHook.showPlacesOrganizer("BookmarksToolbar");
+            SidebarController.show("viewBookmarksSidebar");
           }
           break;
 
@@ -300,13 +296,11 @@ document.addEventListener(
           PageProxyClickHandler(event);
           break;
 
-
         case "split-view-button":
           if (isLeftClick) {
             gBrowser.openSplitViewMenu(element);
           }
           break;
-
 
         default:
           throw new Error(`Missing case for #${element.id}`);
@@ -375,7 +369,7 @@ document.addEventListener(
 
         case "personal-toolbar-empty-description":
           if (isLikeLeftClick && event.target.localName == "a") {
-            PlacesCommandHook.showPlacesOrganizer("BookmarksToolbar");
+            SidebarController.show("viewBookmarksSidebar");
           }
           break;
 
@@ -401,7 +395,6 @@ document.addEventListener(
           gPermissionPanel.handleIdentityButtonEvent(event);
           break;
 
-
         case "alltabs-button":
           gTabsPanel.showAllTabsPanel(event, "alltabs-button");
           break;
@@ -414,7 +407,6 @@ document.addEventListener(
           DownloadsIndicatorView.onCommand(event);
           break;
 
-
         case "unified-extensions-button":
           gUnifiedExtensions.togglePanel(event);
           break;
@@ -423,13 +415,11 @@ document.addEventListener(
           PanelUI.showSubView("appMenu-libraryView", element, event);
           break;
 
-
         case "split-view-button":
           if (isLikeLeftClick) {
             gBrowser.openSplitViewMenu(element);
           }
           break;
-
 
         default:
           throw new Error(`Missing case for #${element.id}`);

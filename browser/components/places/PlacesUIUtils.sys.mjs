@@ -49,10 +49,6 @@ class BookmarkState {
    *   If the item is a folder.
    * @param {Array<{ title: string; url: nsIURI; }>} [options.children]
    *   The list of child URIs to bookmark within the folder.
-   * @param {boolean} [options.autosave]
-   *   If changes to bookmark fields should be saved immediately after calling
-   *   its respective "changed" method, rather than waiting for save() to be
-   *   called.
    * @param {number} [options.index]
    *   The insertion point index of the bookmark.
    */
@@ -62,7 +58,6 @@ class BookmarkState {
     keyword = "",
     isFolder = false,
     children = [],
-    autosave = false,
     index,
   }) {
     this._guid = info.itemGuid;
@@ -71,7 +66,6 @@ class BookmarkState {
     this._bulkTaggingUrls = info.uris?.map(uri => uri.spec);
     this._isFolder = isFolder;
     this._children = children;
-    this._autosave = autosave;
 
     // Original Bookmark
     this._originalState = {
@@ -90,68 +84,8 @@ class BookmarkState {
     this._newState = {};
   }
 
-  /**
-   * Save edited title for the bookmark
-   *
-   * @param {string} title
-   *   The title of the bookmark
-   */
-  async _titleChanged(title) {
-    this._newState.title = title;
-    await this._maybeSave();
-  }
-
-  /**
-   * Save edited location for the bookmark
-   *
-   * @param {string} location
-   *   The location of the bookmark
-   */
-  async _locationChanged(location) {
-    this._newState.uri = location;
-    await this._maybeSave();
-  }
-
-  /**
-   * Save edited tags for the bookmark
-   *
-   * @param {string} tags
-   *    Comma separated list of tags
-   */
-  async _tagsChanged(tags) {
-    this._newState.tags = tags;
-    await this._maybeSave();
-  }
-
-  /**
-   * Save edited keyword for the bookmark
-   *
-   * @param {string} keyword
-   *   The keyword of the bookmark
-   */
-  async _keywordChanged(keyword) {
-    this._newState.keyword = keyword;
-    await this._maybeSave();
-  }
-
-  /**
-   * Save edited parentGuid for the bookmark
-   *
-   * @param {string} parentGuid
-   *   The parentGuid of the bookmark
-   */
-  async _parentGuidChanged(parentGuid) {
-    this._newState.parentGuid = parentGuid;
-    await this._maybeSave();
-  }
-
-  /**
-   * Save changes if autosave is enabled.
-   */
-  async _maybeSave() {
-    if (this._autosave) {
-      await this.save();
-    }
+  update(changes) {
+    Object.assign(this._newState, changes);
   }
 
   /**
@@ -575,7 +509,7 @@ export var PlacesUIUtils = {
    * TRANSITION_TYPED transition (if there is no a referrer).
    * This is used when visiting pages from the history menu, history sidebar,
    * url bar, url autocomplete results, and history searches from the places
-   * organizer.  If this is not called visits will be marked as
+   * history view. If this is not called visits will be marked as
    * TRANSITION_LINK.
    *
    * @param {string} aURL
@@ -591,7 +525,7 @@ export var PlacesUIUtils = {
    * By calling this before visiting an URL, the visit will be associated to a
    * TRANSITION_BOOKMARK transition.
    * This is used when visiting pages from the bookmarks menu,
-   * personal toolbar, and bookmarks from within the places organizer.
+   * bookmarks toolbar and other bookmark views.
    * If this is not called visits will be marked as TRANSITION_LINK.
    *
    * @param {string} aURL
@@ -696,9 +630,6 @@ export var PlacesUIUtils = {
         if (lazy.PlacesUtils.isRootItem(guid)) {
           return false;
         }
-      } else if (lazy.PlacesUtils.isVirtualLeftPaneItem(aNode.bookmarkGuid)) {
-        // If the item is a left-pane top-level item, it can't be removed.
-        return false;
       }
     }
 
@@ -960,10 +891,7 @@ export var PlacesUIUtils = {
           this.markPageAsTyped(aNode.uri);
         }
       } else {
-        // This is a targeted fix for bug 1792163, where it was discovered
-        // that if you open the Library from a Private Browsing window, and then
-        // use the "Open in New Window" context menu item to open a new window,
-        // that the window will open under the wrong icon on the Windows taskbar.
+        // Keep links opened from private windows private.
         aPrivate = true;
       }
 
@@ -1187,7 +1115,7 @@ export var PlacesUIUtils = {
     }
 
     let guidsToSelect = await this.batchUpdatesForNode(
-      getResultForBatching(view),
+      view?.result ?? null,
       itemsCount,
       async () =>
         lazy.PlacesTransactions.batch(transactions, "handleTransferItems")
@@ -1378,10 +1306,7 @@ export var PlacesUIUtils = {
       return true;
     }
 
-    if (
-      item.hasAttribute("hide-if-content-sharing-disabled") &&
-      (true)
-    ) {
+    if (item.hasAttribute("hide-if-content-sharing-disabled") && true) {
       return true;
     }
 
@@ -1966,35 +1891,6 @@ function canMoveUnwrappedNode(unwrappedNode) {
 }
 
 /**
- * This gets the most appropriate item for using for batching. In the case of multiple
- * views being related, the method returns the most expensive result to batch.
- * For example, if it detects the left-hand library pane, then it will look for
- * and return the reference to the right-hand pane.
- *
- * @param {object} viewOrElement The item to check.
- * @returns {object} Will return the best result node to batch, or null
- *                  if one could not be found.
- */
-function getResultForBatching(viewOrElement) {
-  if (
-    viewOrElement &&
-    Element.isInstance(viewOrElement) &&
-    viewOrElement.id === "placesList"
-  ) {
-    // Note: fall back to the existing item if we can't find the right-hane pane.
-    viewOrElement =
-      viewOrElement.ownerDocument.getElementById("placeContent") ||
-      viewOrElement;
-  }
-
-  if (viewOrElement && viewOrElement.result) {
-    return viewOrElement.result;
-  }
-
-  return null;
-}
-
-/**
  * Processes a set of transfer items and returns transactions to insert or
  * move them.
  *
@@ -2093,8 +1989,7 @@ function getTransactionsForCopy(items, insertionIndex, insertionParentGuid) {
       guid &&
       // For virtual root items, we fallback to creating a new bookmark, as
       // we want a shortcut to be created, not a full tree copy.
-      !lazy.PlacesUtils.bookmarks.isVirtualRootItem(guid) &&
-      !lazy.PlacesUtils.isVirtualLeftPaneItem(guid)
+      !lazy.PlacesUtils.bookmarks.isVirtualRootItem(guid)
     ) {
       transaction = lazy.PlacesTransactions.Copy({
         guid,

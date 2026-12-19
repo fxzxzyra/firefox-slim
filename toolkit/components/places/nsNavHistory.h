@@ -27,7 +27,6 @@
 #define QUERYUPDATE_COMPLEX 2
 #define QUERYUPDATE_COMPLEX_WITH_BOOKMARKS 3
 #define QUERYUPDATE_HOST 4
-#define QUERYUPDATE_NONE 5
 
 // Clamp title and URL to generously large, but not too large, length.
 // See bug 319004 for details.

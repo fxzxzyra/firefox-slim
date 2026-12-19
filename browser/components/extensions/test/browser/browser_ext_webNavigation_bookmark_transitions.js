@@ -5,7 +5,7 @@ Services.scriptloader.loadSubScript(
   this
 );
 /* globals getToolbarNodeForItemGuid, promiseSetToolbarVisibility,
-           promiseLibrary, promiseLibraryClosed, synthesizeClickOnSelectedTreeCell */
+           withSidebarTree, synthesizeClickOnSelectedTreeCell */
 
 add_setup(async () => {
   await PlacesUtils.bookmarks.eraseEverything();
@@ -82,69 +82,72 @@ add_task(async function test_webnavigation_bookmark_toolbar_click_transition() {
   await extension.unload();
 });
 
-add_task(async function test_webnavigation_bookmark_library_click_transition() {
-  const testUrl = "https://example.com/?q=bookmark_library";
+add_task(async function test_webnavigation_bookmark_sidebar_click_transition() {
+  const testUrl = "https://example.com/?q=bookmark_sidebar";
   let bookmark = await PlacesUtils.bookmarks.insert({
     parentGuid: PlacesUtils.bookmarks.unfiledGuid,
     url: testUrl,
-    title: "Test Bookmark Library",
+    title: "Test Bookmark Sidebar",
   });
 
-  let library = await promiseLibrary("UnfiledBookmarks");
+  await SpecialPowers.pushPrefEnv({
+    set: [["sidebar.updatedBookmarks.enabled", false]],
+  });
+  const tab = await BrowserTestUtils.openNewForegroundTab(gBrowser);
+  await withSidebarTree("bookmarks", async function (tree) {
+    function backgroundScript() {
+      browser.webNavigation.onCommitted.addListener(msg => {
+        if (!msg.url.includes("bookmark_sidebar")) {
+          return;
+        }
 
-  function backgroundScript() {
-    browser.webNavigation.onCommitted.addListener(msg => {
-      if (!msg.url.includes("bookmark_library")) {
-        return;
-      }
+        browser.test.assertEq(
+          "https://example.com/?q=bookmark_sidebar",
+          msg.url,
+          "Got the expected url"
+        );
 
-      browser.test.assertEq(
-        "https://example.com/?q=bookmark_library",
-        msg.url,
-        "Got the expected url"
-      );
+        browser.test.assertEq(
+          "auto_bookmark",
+          msg.transitionType,
+          "Got the expected auto_bookmark transitionType"
+        );
 
-      browser.test.assertEq(
-        "auto_bookmark",
-        msg.transitionType,
-        "Got the expected auto_bookmark transitionType"
-      );
+        browser.test.notifyPass("webNavigation.sidebar_bookmark.auto_bookmark");
+      });
 
-      browser.test.notifyPass("webNavigation.library_bookmark.auto_bookmark");
+      browser.test.sendMessage("ready");
+    }
+
+    let extension = ExtensionTestUtils.loadExtension({
+      background: backgroundScript,
+      manifest: {
+        permissions: ["webNavigation"],
+      },
     });
 
-    browser.test.sendMessage("ready");
-  }
+    await extension.startup();
+    await extension.awaitMessage("ready");
 
-  let extension = ExtensionTestUtils.loadExtension({
-    background: backgroundScript,
-    manifest: {
-      permissions: ["webNavigation"],
-    },
+    tree.selectItems([bookmark.guid]);
+    let bmNode = tree.selectedNode;
+    Assert.equal(bmNode.title, bookmark.title, "Found bookmark in sidebar");
+
+    let loadedPromise = BrowserTestUtils.browserLoaded(
+      gBrowser.selectedBrowser,
+      false,
+      testUrl
+    );
+
+    await synthesizeClickOnSelectedTreeCell(tree);
+
+    await loadedPromise;
+    await extension.awaitFinish("webNavigation.sidebar_bookmark.auto_bookmark");
+
+    await extension.unload();
   });
-
-  await extension.startup();
-  await extension.awaitMessage("ready");
-
-  library.ContentTree.view.selectItems([bookmark.guid]);
-  let bmNode = library.ContentTree.view.selectedNode;
-  Assert.equal(bmNode.title, bookmark.title, "Found bookmark in library");
-
-  let loadedPromise = BrowserTestUtils.browserLoaded(
-    gBrowser.selectedBrowser,
-    false,
-    testUrl
-  );
-
-  synthesizeClickOnSelectedTreeCell(library.ContentTree.view, {
-    clickCount: 2,
-  });
-
-  await loadedPromise;
-  await extension.awaitFinish("webNavigation.library_bookmark.auto_bookmark");
-
-  await promiseLibraryClosed(library);
-  await extension.unload();
+  BrowserTestUtils.removeTab(tab);
+  await SpecialPowers.popPrefEnv();
 });
 
 add_task(

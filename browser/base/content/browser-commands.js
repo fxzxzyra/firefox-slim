@@ -580,11 +580,7 @@ var BrowserCommands = {
   },
 
   downloadsUI() {
-    if (PrivateBrowsingUtils.isWindowPrivate(window)) {
-      openTrustedLinkIn("about:downloads", "tab");
-    } else {
-      PlacesCommandHook.showPlacesOrganizer("Downloads");
-    }
+    openTrustedLinkIn("about:downloads", "tab");
   },
 
   forceEncodingDetection() {

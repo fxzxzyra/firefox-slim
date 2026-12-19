@@ -4,7 +4,7 @@ Services.scriptloader.loadSubScript(
   "chrome://mochitests/content/browser/browser/components/places/tests/browser/head.js",
   this
 );
-/* globals withSidebarTree, synthesizeClickOnSelectedTreeCell, promiseLibrary, promiseLibraryClosed */
+/* globals withSidebarTree, synthesizeClickOnSelectedTreeCell */
 
 add_setup(async function () {
   // withSidebarTree opens the legacy bookmarks sidebar panel and inspects its
@@ -166,36 +166,4 @@ add_task(async function test_bookmark_sidebar_contextmenu() {
   await extension.unload();
   SidebarController.hide();
   await SpecialPowers.popPrefEnv();
-});
-
-add_task(async function test_bookmark_library_contextmenu() {
-  let extension = bookmarkContextMenuExtension();
-  await extension.startup();
-  let context_entry_label = await extension.awaitMessage("created");
-
-  let library = await promiseLibrary("BookmarksToolbar");
-  let menu = library.document.getElementById("placesContext");
-  let leftTree = library.document.getElementById("placesList");
-
-  const treeIDs = [
-    "allbms_____v",
-    "history____v",
-    "downloads__v",
-    "tags_______v",
-  ];
-
-  for (let treeID of treeIDs) {
-    info(`Testing context menu for TreeID "${treeID}"`);
-    leftTree.selectItems([treeID]);
-
-    let shown = BrowserTestUtils.waitForEvent(menu, "popupshown");
-    synthesizeClickOnSelectedTreeCell(leftTree, { type: "contextmenu" });
-    await shown;
-
-    let items = menu.getElementsByAttribute("label", context_entry_label);
-    Assert.equal(items.length, 0, "no extension context entry");
-    closeChromeContextMenu("placesContext", null, library);
-  }
-  await extension.unload();
-  await promiseLibraryClosed(library);
 });

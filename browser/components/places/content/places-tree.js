@@ -790,14 +790,8 @@
           return foundOne;
         }
 
-        // Only follow a query if it has been been explicitly opened by the
-        // caller. We support the "AllBookmarks" case to allow callers to
-        // specify just the top-level bookmark folders.
         let shouldOpen =
-          aOpenContainers &&
-          (PlacesUtils.nodeIsFolderOrShortcut(node) ||
-            (PlacesUtils.nodeIsQuery(node) &&
-              node.bookmarkGuid == PlacesUIUtils.virtualAllBookmarksGuid));
+          aOpenContainers && PlacesUtils.nodeIsFolderOrShortcut(node);
 
         PlacesUtils.asContainer(node);
         if (!node.containerOpen && !shouldOpen) {

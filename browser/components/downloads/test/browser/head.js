@@ -417,17 +417,22 @@ function httpUrl(aFileName) {
   );
 }
 
-function openLibrary(aLeftPaneRoot) {
-  let library = window.openDialog(
-    "chrome://browser/content/places/places.xhtml",
-    "",
-    "chrome,toolbar=yes,dialog=no,resizable",
-    aLeftPaneRoot
+async function openDownloadsPage() {
+  const tab = await BrowserTestUtils.openNewForegroundTab(
+    gBrowser,
+    "about:blank"
   );
-
-  return new Promise(resolve => {
-    waitForFocus(resolve, library);
-  });
+  registerCleanupFunction(() => BrowserTestUtils.removeTab(tab));
+  const browser = tab.linkedBrowser;
+  const loaded = BrowserTestUtils.waitForEvent(
+    browser,
+    "InitialDownloadsLoaded",
+    true
+  );
+  BrowserTestUtils.startLoadingURIString(browser, "about:downloads");
+  await loaded;
+  await SimpleTest.promiseFocus(browser.contentWindow);
+  return browser.contentWindow;
 }
 
 /**

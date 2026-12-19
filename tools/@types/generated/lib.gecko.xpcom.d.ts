@@ -17087,8 +17087,6 @@ declare enum nsINavHistoryQueryOptions_ResultType {
   RESULTS_AS_TAG_CONTENTS = 7,
   /** <!-- binding_to(idl, const, XPIDL_nsINavHistoryQueryOptions_ResultType_RESULTS_AS_ROOTS_QUERY) --> */
   RESULTS_AS_ROOTS_QUERY = 8,
-  /** <!-- binding_to(idl, const, XPIDL_nsINavHistoryQueryOptions_ResultType_RESULTS_AS_LEFT_PANE_QUERY) --> */
-  RESULTS_AS_LEFT_PANE_QUERY = 9,
 }
 
 declare global {

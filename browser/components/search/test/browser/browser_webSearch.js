@@ -16,15 +16,14 @@ ChromeUtils.defineLazyGetter(this, "UrlbarTestUtils", () => {
   return module;
 });
 
-async function openBookmarksLibrary() {
+async function openAboutWindow() {
   let { promise, resolve } = Promise.withResolvers();
-  let library = window.openDialog(
-    "chrome://browser/content/places/places.xhtml",
+  let aboutWindow = window.openDialog(
+    "chrome://browser/content/aboutDialog.xhtml",
     "",
-    "chrome,toolbar=yes,dialog=no,resizable",
-    "BookmarksToolbar"
+    "chrome,toolbar=yes,dialog=no,resizable"
   );
-  waitForFocus(() => resolve(library), library);
+  waitForFocus(() => resolve(aboutWindow), aboutWindow);
   return promise;
 }
 
@@ -91,20 +90,9 @@ add_task(async function test_urlbarReadOnly() {
 
 add_task(async function test_popup() {
   Assert.ok(!gURLBar.searchMode, "Not in search mode initially.");
-  let libraryWin = await openBookmarksLibrary();
+  let aboutWin = await openAboutWindow();
 
-  // Due to Bug 1953787, CTRL+K does not work inside library windows on
-  // platforms other than mac, so we call SearchUIUtils.webSearch directly.
-  if (AppConstants.platform == "macosx") {
-    let focusPromise = BrowserTestUtils.waitForEvent(
-      gURLBar.inputField,
-      "focus"
-    );
-    EventUtils.synthesizeKey("k", { accelKey: true }, libraryWin);
-    await focusPromise;
-  } else {
-    SearchUIUtils.webSearch(libraryWin);
-  }
+  SearchUIUtils.webSearch(aboutWin);
   Assert.equal(
     document.activeElement,
     gURLBar.inputField,
@@ -112,7 +100,7 @@ add_task(async function test_popup() {
   );
   Assert.ok(!!gURLBar.searchMode, "Went into search mode.");
 
-  await BrowserTestUtils.closeWindow(libraryWin);
+  await BrowserTestUtils.closeWindow(aboutWin);
   await UrlbarTestUtils.exitSearchMode(window);
   document.documentElement.focus();
 });

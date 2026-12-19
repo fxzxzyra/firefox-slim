@@ -377,40 +377,6 @@ add_task(async function test_observers_removed_when_view_is_hidden() {
   });
 });
 
-add_task(async function test_show_all_history_telemetry() {
-  await PlacesUtils.history.clear();
-  const historyEntries = createHistoryEntries();
-  await PlacesUtils.history.insertMany(historyEntries);
-  await withFirefoxView({}, async browser => {
-    const { document } = browser.contentWindow;
-
-    await navigateToViewAndWait(document, "history");
-
-    let historyComponent = document.querySelector("view-history");
-    historyComponent.controller.profileAge = 8;
-    await historyComponentReady(historyComponent, historyEntries.length);
-
-    Services.fog.testResetFOG();
-    let showAllHistoryBtn = historyComponent.showAllHistoryBtn;
-    showAllHistoryBtn.scrollIntoView();
-    EventUtils.synthesizeMouseAtCenter(showAllHistoryBtn, {}, content);
-    Assert.equal(
-      1,
-      Glean.firefoxviewNext.showAllHistoryTabs.testGetValue().length,
-      "Expected one show-all-history event."
-    );
-
-    // Make sure library window is shown
-    await TestUtils.waitForCondition(
-      () => Services.wm.getMostRecentWindow("Places:Organizer"),
-      "Waiting for the Places Organizer window to be open"
-    );
-    let library = Services.wm.getMostRecentWindow("Places:Organizer");
-    await BrowserTestUtils.closeWindow(library);
-    gBrowser.removeTab(gBrowser.selectedTab);
-  });
-});
-
 add_task(async function test_search_history() {
   await PlacesUtils.history.clear();
   const historyEntries = createHistoryEntries();

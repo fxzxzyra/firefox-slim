@@ -40,16 +40,7 @@ treechildren::-moz-tree-image(query) {
   list-style-image: url("chrome://browser/skin/places/folder-smart.svg");
 }
 
-treechildren::-moz-tree-image(query, OrganizerQuery_allbms_____v) {
-  list-style-image: url("chrome://browser/skin/bookmark.svg");
-}
-
-treechildren::-moz-tree-image(query, OrganizerQuery_downloads__v) {
-  list-style-image: url("chrome://browser/skin/downloads/downloads.svg");
-}
-
-treechildren::-moz-tree-image(title, query, tagContainer),
-treechildren::-moz-tree-image(query, OrganizerQuery_tags_______v) {
+treechildren::-moz-tree-image(title, query, tagContainer) {
   list-style-image: url("chrome://browser/skin/places/tag.svg");
 }
 
@@ -60,10 +51,6 @@ treechildren::-moz-tree-image(title, query, dayContainer) {
 
 treechildren::-moz-tree-image(title, query, hostContainer) {
   list-style-image: url("chrome://global/skin/icons/folder.svg");
-}
-
-treechildren::-moz-tree-image(query, OrganizerQuery_history____v) {
-  list-style-image: url("chrome://browser/skin/history.svg");
 }
 
 /* We want some queries to look like ordinary folders. This must come

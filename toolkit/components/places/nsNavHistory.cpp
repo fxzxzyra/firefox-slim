@@ -752,7 +752,6 @@ class PlacesSQLQueryBuilder {
   nsresult SelectAsSite();
   nsresult SelectAsTag();
   nsresult SelectAsRoots();
-  nsresult SelectAsLeftPane();
 
   nsresult Where();
   nsresult GroupBy();
@@ -854,11 +853,6 @@ nsresult PlacesSQLQueryBuilder::Select() {
 
     case nsINavHistoryQueryOptions::RESULTS_AS_ROOTS_QUERY:
       rv = SelectAsRoots();
-      NS_ENSURE_SUCCESS(rv, rv);
-      break;
-
-    case nsINavHistoryQueryOptions::RESULTS_AS_LEFT_PANE_QUERY:
-      rv = SelectAsLeftPane();
       NS_ENSURE_SUCCESS(rv, rv);
       break;
 
@@ -1270,52 +1264,6 @@ nsresult PlacesSQLQueryBuilder::SelectAsRoots() {
       "WHERE parent = (SELECT id FROM moz_bookmarks WHERE guid = "
       SQL_QUOTE(MOBILE_ROOT_GUID) "))");
 
-  return NS_OK;
-}
-
-nsresult PlacesSQLQueryBuilder::SelectAsLeftPane() {
-  nsNavHistory* history = nsNavHistory::GetHistoryService();
-  NS_ENSURE_STATE(history);
-
-  nsAutoCString historyTitle;
-  nsAutoCString downloadsTitle;
-  nsAutoCString tagsTitle;
-  nsAutoCString allBookmarksTitle;
-
-  history->GetStringFromName("OrganizerQueryHistory", historyTitle);
-  mAddParams.InsertOrUpdate("OrganizerQueryHistory"_ns, historyTitle);
-  history->GetStringFromName("OrganizerQueryDownloads", downloadsTitle);
-  mAddParams.InsertOrUpdate("OrganizerQueryDownloads"_ns, downloadsTitle);
-  history->GetStringFromName("TagsFolderTitle", tagsTitle);
-  mAddParams.InsertOrUpdate("TagsFolderTitle"_ns, tagsTitle);
-  history->GetStringFromName("OrganizerQueryAllBookmarks", allBookmarksTitle);
-  mAddParams.InsertOrUpdate("OrganizerQueryAllBookmarks"_ns, allBookmarksTitle);
-
-  mQueryString = nsPrintfCString(
-      "SELECT * FROM ("
-      "VALUES"
-      "(null, 'place:type=%d&sort=%d', :OrganizerQueryHistory, null, null, "
-      "null, "
-      "null, null, 0, 0, null, null, null, null, 'history____v', null, "
-      "null, null, null, null, null, null, null), "
-      "(null, 'place:transition=%d&sort=%d', :OrganizerQueryDownloads, null, "
-      "null, null, "
-      "null, null, 0, 0, null, null, null, null, 'downloads__v', null, "
-      "null, null, null, null, null, null, null), "
-      "(null, 'place:type=%d&sort=%d', :TagsFolderTitle, null, null, null, "
-      "null, null, 0, 0, null, null, null, null, 'tags_______v', null, "
-      "null, null, null, null, null, null, null), "
-      "(null, 'place:type=%d', :OrganizerQueryAllBookmarks, null, null, null, "
-      "null, null, 0, 0, null, null, null, null, 'allbms_____v', null, "
-      "null, null, null, null, null, null, null) "
-      ")",
-      nsINavHistoryQueryOptions::RESULTS_AS_DATE_QUERY,
-      nsINavHistoryQueryOptions::SORT_BY_DATE_DESCENDING,
-      nsINavHistoryService::TRANSITION_DOWNLOAD,
-      nsINavHistoryQueryOptions::SORT_BY_DATE_DESCENDING,
-      nsINavHistoryQueryOptions::RESULTS_AS_TAGS_ROOT,
-      nsINavHistoryQueryOptions::SORT_BY_TITLE_ASCENDING,
-      nsINavHistoryQueryOptions::RESULTS_AS_ROOTS_QUERY);
   return NS_OK;
 }
 
@@ -2467,9 +2415,7 @@ nsresult nsNavHistory::RowToResult(mozIStorageValueArray* aRow,
     }
 
     if (aOptions->ResultType() ==
-            nsNavHistoryQueryOptions::RESULTS_AS_ROOTS_QUERY ||
-        aOptions->ResultType() ==
-            nsNavHistoryQueryOptions::RESULTS_AS_LEFT_PANE_QUERY) {
+        nsNavHistoryQueryOptions::RESULTS_AS_ROOTS_QUERY) {
       rv = aRow->GetUTF8String(kGetInfoIndex_Guid, guid);
       NS_ENSURE_SUCCESS(rv, rv);
     }

@@ -914,11 +914,10 @@ nsNavHistoryQueryOptions::GetResultType(uint16_t* aType) {
 }
 NS_IMETHODIMP
 nsNavHistoryQueryOptions::SetResultType(uint16_t aType) {
-  if (aType > RESULTS_AS_LEFT_PANE_QUERY) return NS_ERROR_INVALID_ARG;
+  if (aType > RESULTS_AS_ROOTS_QUERY) return NS_ERROR_INVALID_ARG;
   // Tag queries, containers and the roots query are bookmarks related, so we
   // set the QueryType accordingly.
-  if (aType == RESULTS_AS_TAGS_ROOT || aType == RESULTS_AS_ROOTS_QUERY ||
-      aType == RESULTS_AS_LEFT_PANE_QUERY) {
+  if (aType == RESULTS_AS_TAGS_ROOT || aType == RESULTS_AS_ROOTS_QUERY) {
     mQueryType = QUERY_TYPE_BOOKMARKS;
   }
   mResultType = aType;
@@ -995,7 +994,6 @@ nsNavHistoryQueryOptions::SetQueryType(uint16_t aQueryType) {
   // Tag query and containers are forced to QUERY_TYPE_BOOKMARKS when the
   // resultType is set.
   if (mResultType == RESULTS_AS_TAGS_ROOT ||
-      mResultType == RESULTS_AS_LEFT_PANE_QUERY ||
       mResultType == RESULTS_AS_ROOTS_QUERY) {
     return NS_OK;
   }

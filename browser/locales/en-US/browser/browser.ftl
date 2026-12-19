@@ -332,10 +332,6 @@ quickactions-cmd-inspector2 = inspector, devtools, dev tools
 quickactions-colorpicker = Pick a color
 quickactions-cmd-colorpicker = color picker, eyedropper, pick color
 
-# Opens Firefox Library
-quickactions-cmd-library = library
-quickactions-library = Open Library
-
 # Opens about:logins
 quickactions-logins2 = Manage passwords
 quickactions-cmd-logins = logins, passwords

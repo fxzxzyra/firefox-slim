@@ -209,10 +209,7 @@ add_task(async function test_about_downloads_deleteFile_for_history_download() {
   await DownloadHistory.updateMetaData(download);
   await Promise.all([promiseFileAnnotation, promiseMetaAnnotation]);
 
-  let win = await openLibrary("Downloads");
-  registerCleanupFunction(function () {
-    win?.close();
-  });
+  let win = await openDownloadsPage();
 
   let box = win.document.getElementById("downloadsListBox");
   ok(box, "Should have list of downloads");

@@ -126,7 +126,6 @@ PlacesTreeView.prototype = {
       case Ci.nsINavHistoryQueryOptions.RESULTS_AS_DATE_SITE_QUERY:
       case Ci.nsINavHistoryQueryOptions.RESULTS_AS_TAGS_ROOT:
       case Ci.nsINavHistoryQueryOptions.RESULTS_AS_ROOTS_QUERY:
-      case Ci.nsINavHistoryQueryOptions.RESULTS_AS_LEFT_PANE_QUERY:
         return false;
     }
 
@@ -1311,12 +1310,6 @@ PlacesTreeView.prototype = {
               break;
             case PlacesUtils.bookmarks.virtualUnfiledGuid:
               properties += ` queryFolder_${PlacesUtils.bookmarks.unfiledGuid}`;
-              break;
-            case PlacesUtils.virtualAllBookmarksGuid:
-            case PlacesUtils.virtualHistoryGuid:
-            case PlacesUtils.virtualDownloadsGuid:
-            case PlacesUtils.virtualTagsGuid:
-              properties += ` OrganizerQuery_${node.bookmarkGuid}`;
               break;
           }
         }

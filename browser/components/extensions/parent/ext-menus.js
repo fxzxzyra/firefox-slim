@@ -956,7 +956,6 @@ class MenuItem {
   }
 }
 
-
 // While any extensions are active, this Tracker registers to observe/listen
 // for menu events from both Tools and context menus, both content and chrome.
 const menuTracker = {
@@ -1065,7 +1064,6 @@ const menuTracker = {
     }
   },
 
-
   handleEvent(event) {
     const menu = event.target;
 
@@ -1112,7 +1110,7 @@ const menuTracker = {
     const node = tree.view.nodeForTreeIndex(cell.row);
     const bookmarkId = node && PlacesUtils.getConcreteItemGuid(node);
 
-    if (!bookmarkId || PlacesUtils.isVirtualLeftPaneItem(bookmarkId)) {
+    if (!bookmarkId) {
       return;
     }
 

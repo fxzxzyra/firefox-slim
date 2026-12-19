@@ -83,7 +83,7 @@ var withBookmarksDialog = async function (autoCancel, openFn, taskFn, closeFn) {
   let dialogUrl = "chrome://browser/content/places/bookmarkProperties.xhtml";
   let closed = false;
   // We can't show the in-window prompt for windows which don't have
-  // gDialogBox, like the library (Places:Organizer) window.
+  // gDialogBox.
   let hasDialogBox = !!Services.wm.getMostRecentWindow("").gDialogBox;
   let dialogPromise;
   if (hasDialogBox) {

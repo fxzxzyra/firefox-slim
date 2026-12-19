@@ -60,26 +60,19 @@ Firefox's toolbar provides easy access to common features:
 
 ## Firefox sidebar
 
-Firefox comes with a convenient Sidebar button which lets you access your bookmarks, history and synced tabs in one click. For using it, you have to:
+Firefox comes with a convenient Sidebar button which lets you access your bookmarks and history in one click. For using it, you have to:
 
 1. [Add the sidebar button to your controls].
 2. Toggle sidebar button on and off for preferable options (for ex., add bookmarks).
 
-## The Library window
-
-1. Click the `hamburger Menu` icon in the upper-right corner of your screen.
-2. In the middle of the drop-down menu select `Library`.
-3. In the `Library` menu select `Bookmarks`.
-4. Press `Show All Bookmark` button.
-
 ## Keyboard shortcuts
 
-- Show / Manage Bookmarks (Library Window) - {kbd}`Shift` + {kbd}`Ctrl` / {kbd}`Cmd` + {kbd}`O`
+- Show Bookmarks Sidebar - {kbd}`Shift` + {kbd}`Ctrl` / {kbd}`Cmd` + {kbd}`O`
 - Add / Edit Bookmark - {kbd}`Ctrl` / {kbd}`Cmd` + {kbd}`D`
 - Bookmark all tabs into 1 bookmark folder - {kbd}`Shift` + {kbd}`Ctrl` / {kbd}`Cmd` + {kbd}`D`
 - Delete bookmark / Bookmarks / Bookmarks folder - {kbd}`Delete`
 - Show / Hide the Bookmarks toolbar - {kbd}`Shift` + {kbd}`Ctrl` / {kbd}`Cmd` + {kbd}`B`
-- Focus Next Bookmark/Folder whose name (or sorted property) starts with a given character or character sequence - Type the character or quickly type the character sequence - in Bookmarks Library, Bookmarks Toolbar, Bookmarks Menu, Bookmarks Sidebar
+- Focus Next Bookmark/Folder whose name (or sorted property) starts with a given character or character sequence - Type the character or quickly type the character sequence - in Bookmarks Toolbar, Bookmarks Menu, Bookmarks Sidebar
 
 ## Firefox Context Menu
 
@@ -100,7 +93,7 @@ Firefox - Bookmark Menu
 
 ## Undo / Redo
 
-Undo / Redo options available In Library Window and Sidebar Panel.
+Undo / Redo options are available in the Sidebar Panel.
 You can reverse your commands (creating bookmark, deleting bookmark, copy/paste etc.) with:
 
 - Keyboard combinations:
@@ -126,30 +119,9 @@ There are various options to import bookmarks to Firefox. Some of them are:
 - [from Google Chrome]
 - [from an HTML file]
 
-## Restore Bookmarks
+## Bookmark backups
 
 Firefox automatically creates backups of your bookmarks and saves the last 15 backups for safekeeping.
-
-**To restore your bookmarks:**
-
-1. Click on *hamburger menu* button to open the Menu panel.
-
-2. Go to *Bookmarks* - *Manage Bookmarks*.
-
-3. Select the backup from which you want to restore:
-
-   > 1. The dated entries are automatic bookmark backups.
-   > 2. From a manual backup ( *Choose file…* ).
-
-4. After selecting the option and confirming your choice your bookmarks would be restored.
-
-**For manually add backup:**
-
-1. Click on *hamburger menu* button to open the Menu panel.
-2. Go to *Bookmarks* - *Manage Bookmarks*.
-3. In the *Library window*, click the button and then select *Backup…*.
-4. In the Bookmarks backup filename window that opens, choose a location to save the file, which is named `bookmarks-date.json` by default. The desktop is usually a good spot, but any place that is easy to remember will work.
-5. Save the bookmarks json file. The Bookmarks backup filename window will close and then you can close the *Library* window.
 
 [add the sidebar button to your controls]: https://support.mozilla.org/en-US/kb/use-firefox-sidebar-access-bookmarks-history-synced
 [bookmarks in firefox]: https://support.mozilla.org/en-US/kb/bookmarks-firefox

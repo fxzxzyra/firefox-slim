@@ -203,7 +203,7 @@ add_task(async function test_remove_tags_from_Sidebar() {
   });
 });
 
-add_task(async function test_remove_tags_from_Library() {
+add_task(async function test_remove_tags_from_tag_query() {
   await PlacesUtils.bookmarks.insert({
     parentGuid: PlacesUtils.bookmarks.unfiledGuid,
     url: TEST_URL,
@@ -212,24 +212,28 @@ add_task(async function test_remove_tags_from_Library() {
   PlacesUtils.tagging.tagURI(TEST_URI, [TEST_TAG]);
   const getTags = () => PlacesUtils.tagging.getTagsForURI(TEST_URI);
 
-  await withLibraryWindow("place:tag=" + TEST_TAG, async ({ right }) => {
+  await withSidebarTree("bookmarks", async right => {
+    right.place = "place:tag=" + TEST_TAG;
     let doc = right.ownerDocument;
     const contextMenu = doc.getElementById("placesContext");
     const contextMenuDeleteTag = doc.getElementById("placesContext_removeTag");
 
+    const shown = BrowserTestUtils.waitForEvent(contextMenu, "popupshown");
     right.view.selection.select(0);
     await synthesizeClickOnSelectedTreeCell(right, {
       type: "contextmenu",
       button: 2,
     });
 
-    await BrowserTestUtils.waitForEvent(contextMenu, "popupshown");
+    await shown;
 
     ok(getTags().includes(TEST_TAG), "Test tag exists before delete.");
 
+    const changed = PlacesTestUtils.waitForNotification(
+      "bookmark-tags-changed"
+    );
     contextMenu.activateItem(contextMenuDeleteTag, {});
-
-    await PlacesTestUtils.waitForNotification("bookmark-tags-changed");
+    await changed;
   });
 
   ok(

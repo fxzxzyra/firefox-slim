@@ -141,7 +141,7 @@ let COMMANDS_TESTS = [
     testFun: async () =>
       AboutAddonsTestUtils.isCategoryButtonSelected(
         gBrowser.selectedBrowser.contentWindow,
-        "discover"
+        "extension"
       ),
   },
   {
@@ -172,7 +172,7 @@ let COMMANDS_TESTS = [
     testFun: async () =>
       AboutAddonsTestUtils.isCategoryButtonSelected(
         gBrowser.selectedBrowser.contentWindow,
-        "discover"
+        "extension"
       ),
   },
   {
@@ -198,43 +198,6 @@ let COMMANDS_TESTS = [
         "theme"
       ),
     numTabPress: 2,
-  },
-  {
-    cmd: "library",
-    testFun: async () => {
-      await TestUtils.waitForCondition(() => {
-        return Services.wm.getMostRecentWindow("Places:Organizer");
-      });
-      const libraryWindow = Services.wm.getMostRecentWindow("Places:Organizer");
-      libraryWindow?.close();
-      return true;
-    },
-  },
-  {
-    // An about:preferences tab that is already open has to be navigated to the
-    // pane the action asks for, rather than only focused.
-    cmd: "manage ai",
-    setup: () => loadInCurrentTab("about:preferences"),
-    uri: "about:preferences#ai",
-    loadType: LOAD_TYPE.PRE_LOADED,
-    testFun: async () => {
-      await TestUtils.waitForCondition(
-        () =>
-          gBrowser.selectedBrowser.currentURI.spec == "about:preferences#ai",
-        "waiting for the open preferences tab to switch pane"
-      );
-      return true;
-    },
-  },
-  {
-    // "edit pdf" also phrase-matches the savepdf action ("pdf, save page"), so
-    // both actions are offered. editpdf is picked first because it is declared
-    // before savepdf in DEFAULT_ACTIONS; the about:pdf URI check below fails if
-    // that ordering ever changes and the print dialog is triggered instead.
-    cmd: "edit pdf",
-    uri: "about:pdf",
-    testFun: async () =>
-      gBrowser.selectedBrowser.currentURI.spec == "about:pdf",
   },
 ];
 

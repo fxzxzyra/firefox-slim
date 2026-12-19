@@ -30,8 +30,6 @@ head = "head_queries.js"
 
 ["test_result_observeHistoryDetails.js"]
 
-["test_results-as-left-pane.js"]
-
 ["test_results-as-roots.js"]
 
 ["test_results-as-tag-query.js"]

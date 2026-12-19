@@ -5,7 +5,7 @@
 "use strict";
 
 /**
- *  Test removing bookmarks from the Bookmarks Toolbar and Library.
+ *  Test bookmark context menus in the toolbar and sidebar.
  */
 const SECOND_BOOKMARK_TITLE = "Second Bookmark Title";
 const bookmarksInfo = [
@@ -585,86 +585,6 @@ add_task(async function test_sidebar_bookmark_search_contextmenu_contents() {
   });
 });
 
-add_task(async function test_library_bookmark_contextmenu_contents() {
-  let optionItems = [
-    "placesContext_open",
-    "placesContext_open:newtab",
-    "placesContext_open:newcontainertab",
-    "placesContext_open:newwindow",
-    "placesContext_open:newprivatewindow",
-    "placesContext_deleteBookmark",
-    "placesContext_cut",
-    "placesContext_copy",
-    "placesContext_paste_group",
-    "placesContext_new:bookmark",
-    "placesContext_new:folder",
-    "placesContext_new:separator",
-  ];
-  if (!userContextEnabled) {
-    optionItems.splice(
-      optionItems.indexOf("placesContext_open:newcontainertab"),
-      1
-    );
-  }
-
-  await withLibraryWindow("BookmarksToolbar", async ({ right }) => {
-    await checkContextMenu(
-      async bookmark => {
-        let contextMenu = right.ownerDocument.getElementById("placesContext");
-        return openContextMenuWithRetry(contextMenu, async () => {
-          right.selectItems([bookmark.guid]);
-          await synthesizeClickOnSelectedTreeCell(right, {
-            type: "contextmenu",
-          });
-        });
-      },
-      optionItems,
-      right.ownerDocument
-    );
-  });
-});
-
-add_task(async function test_library_bookmark_search_contextmenu_contents() {
-  let optionItems = [
-    "placesContext_open",
-    "placesContext_open:newtab",
-    "placesContext_open:newcontainertab",
-    "placesContext_open:newwindow",
-    "placesContext_open:newprivatewindow",
-    "placesContext_showInFolder",
-    "placesContext_deleteBookmark",
-    "placesContext_cut",
-    "placesContext_copy",
-  ];
-  if (!userContextEnabled) {
-    optionItems.splice(
-      optionItems.indexOf("placesContext_open:newcontainertab"),
-      1
-    );
-  }
-
-  await withLibraryWindow("BookmarksToolbar", async ({ right }) => {
-    await checkContextMenu(
-      async bookmark => {
-        info("Checking bookmark library menu contents in search context");
-        // Perform a search first
-        let searchBox = right.ownerDocument.getElementById("searchFilter");
-        await setSearch(searchBox, SECOND_BOOKMARK_TITLE);
-
-        let contextMenu = right.ownerDocument.getElementById("placesContext");
-        return openContextMenuWithRetry(contextMenu, async () => {
-          right.selectItems([bookmark.guid]);
-          await synthesizeClickOnSelectedTreeCell(right, {
-            type: "contextmenu",
-          });
-        });
-      },
-      optionItems,
-      right.ownerDocument
-    );
-  });
-});
-
 add_task(async function test_sidebar_mixedselection_contextmenu_contents() {
   let optionItems = [
     "placesContext_delete",
@@ -815,34 +735,6 @@ add_task(async function test_sidebar_mixed_bookmarks_contextmenu_contents() {
   }
 });
 
-add_task(async function test_library_noselection_contextmenu_contents() {
-  let optionItems = [
-    "placesContext_openBookmarkContainer:tabs",
-    "placesContext_new:bookmark",
-    "placesContext_new:folder",
-    "placesContext_new:separator",
-    "placesContext_paste",
-  ];
-
-  await withLibraryWindow("BookmarksToolbar", async ({ right }) => {
-    await checkContextMenu(
-      async () => {
-        let contextMenu = right.ownerDocument.getElementById("placesContext");
-        return openContextMenuWithRetry(contextMenu, async () => {
-          right.selectItems([]);
-          EventUtils.synthesizeMouseAtCenter(
-            right.body,
-            { type: "contextmenu" },
-            right.documentGlobal
-          );
-        });
-      },
-      optionItems,
-      right.ownerDocument
-    );
-  });
-});
-
 add_task(async function test_private_browsing_window() {
   // Test the context menu when in a private browsing window.
 
@@ -912,33 +804,6 @@ add_task(async function test_private_browsing_window() {
         },
         optionItems,
         win.SidebarController.browser.contentDocument
-      );
-    },
-    win
-  );
-
-  // Test library window opened when using private browsing window.
-  optionItems.splice(
-    optionItems.indexOf("placesContext_show_bookmark:info"),
-    1
-  );
-  optionItems.splice(0, 0, "placesContext_open");
-
-  await withLibraryWindow(
-    "BookmarksToolbar",
-    async ({ right }) => {
-      await checkContextMenu(
-        async bookmark => {
-          let contextMenu = right.ownerDocument.getElementById("placesContext");
-          return openContextMenuWithRetry(contextMenu, async () => {
-            right.selectItems([bookmark.guid]);
-            await synthesizeClickOnSelectedTreeCell(right, {
-              type: "contextmenu",
-            });
-          });
-        },
-        optionItems,
-        right.ownerDocument
       );
     },
     win
@@ -1037,97 +902,5 @@ add_task(
     OptionItemExists("contentsharing_sharefolder");
     await hidePopupAndWait(contextMenu);
     await PlacesUtils.bookmarks.eraseEverything();
-  }
-);
-
-/**
- * Bug 2040610: with contentsharing enabled, the Share Folder option should be
- * hidden when right-clicking a folder in the bookmarks library, unless the folder
- * contains at least one bookmark with an http or https URL.
- */
-add_task(
-  async function test_folder_context_menu_hides_empty_library_share_folder() {
-    await SpecialPowers.pushPrefEnv({
-      set: [["browser.contentsharing.enabled", true]],
-    });
-
-    // Open a library window
-    await withLibraryWindow("BookmarksToolbar", async ({ right }) => {
-      // Create an empty folder, open context menu, Share Folder should be hidden
-      let folder = await PlacesUtils.bookmarks.insert({
-        index: -1,
-        type: PlacesUtils.bookmarks.TYPE_FOLDER,
-        parentGuid: PlacesUtils.bookmarks.toolbarGuid,
-        title: "Test Share Folder",
-      });
-
-      let toolbarNode = await waitForToolbarNode(folder.guid);
-      Assert.ok(toolbarNode, "Empty folder created");
-
-      let contextMenu = await openContextMenuWithRetry(
-        right.ownerDocument.getElementById("placesContext"),
-        async () => {
-          right.selectItems([folder.guid]);
-          await synthesizeClickOnSelectedTreeCell(right, {
-            type: "contextmenu",
-          });
-        }
-      );
-
-      OptionItemIsHidden("contentsharing_sharefolder", right.ownerDocument);
-      await hidePopupAndWait(contextMenu);
-
-      // Add a bookmark with no page content to the folder, open context menu,
-      // Share Folder should be hidden
-      await PlacesUtils.bookmarks.insert({
-        index: -1,
-        type: PlacesUtils.bookmarks.TYPE_BOOKMARK,
-        parentGuid: folder.guid,
-        url: `about:config`,
-        title: `Page with No Content`,
-      });
-
-      toolbarNode = await waitForToolbarNode(folder.guid);
-      Assert.ok(toolbarNode, "New bookmark added");
-
-      contextMenu = await openContextMenuWithRetry(
-        right.ownerDocument.getElementById("placesContext"),
-        async () => {
-          right.selectItems([folder.guid]);
-          await synthesizeClickOnSelectedTreeCell(right, {
-            type: "contextmenu",
-          });
-        }
-      );
-
-      OptionItemIsHidden("contentsharing_sharefolder", right.ownerDocument);
-      await hidePopupAndWait(contextMenu);
-
-      // Add a bookmark with content to the folder, open context menu,
-      // Share Folder should be visible
-      await PlacesUtils.bookmarks.insert({
-        index: -1,
-        type: PlacesUtils.bookmarks.TYPE_BOOKMARK,
-        parentGuid: folder.guid,
-        url: `https://example.com`,
-        title: `Page with Content`,
-      });
-
-      toolbarNode = await waitForToolbarNode(folder.guid);
-      Assert.ok(toolbarNode, "New bookmark added");
-
-      contextMenu = await openContextMenuWithRetry(
-        right.ownerDocument.getElementById("placesContext"),
-        async () => {
-          right.selectItems([folder.guid]);
-          await synthesizeClickOnSelectedTreeCell(right, {
-            type: "contextmenu",
-          });
-        }
-      );
-
-      OptionItemExists("contentsharing_sharefolder", right.ownerDocument);
-      await hidePopupAndWait(contextMenu);
-    });
   }
 );

@@ -6,87 +6,78 @@
 const TEST_URL = "https://example.com/";
 const TEST_URL1 = "https://example.com/otherbrowser/";
 
-var PlacesOrganizer;
-var ContentTree;
-
 add_setup(async function () {
   await PlacesUtils.bookmarks.eraseEverything();
-  let organizer = await promiseLibrary();
 
   registerCleanupFunction(async function () {
-    await promiseLibraryClosed(organizer);
     await PlacesUtils.bookmarks.eraseEverything();
   });
-
-  PlacesOrganizer = organizer.PlacesOrganizer;
-  ContentTree = organizer.ContentTree;
 });
 
 add_task(async function paste() {
-  info("Selecting BookmarksToolbar in the left pane");
-  PlacesOrganizer.selectLeftPaneBuiltIn("BookmarksToolbar");
+  await withSidebarTree("bookmarks", async function (view) {
+    view.place = `place:parent=${PlacesUtils.bookmarks.toolbarGuid}`;
 
-  let bookmarks = await PlacesUtils.bookmarks.insertTree({
-    guid: PlacesUtils.bookmarks.toolbarGuid,
-    children: [
-      {
-        url: TEST_URL,
-        title: "0",
-      },
-      {
-        url: TEST_URL1,
-        title: "1",
-      },
-    ],
+    let bookmarks = await PlacesUtils.bookmarks.insertTree({
+      guid: PlacesUtils.bookmarks.toolbarGuid,
+      children: [
+        {
+          url: TEST_URL,
+          title: "0",
+        },
+        {
+          url: TEST_URL1,
+          title: "1",
+        },
+      ],
+    });
+
+    Assert.equal(
+      view.view.rowCount,
+      2,
+      "Should have the right amount of items in the view"
+    );
+
+    view.selectItems([bookmarks[0].guid]);
+
+    await promiseClipboard(() => {
+      info("Cutting selection");
+      view.controller.cut();
+    }, PlacesUtils.TYPE_X_MOZ_PLACE);
+
+    assertItemsHighlighted(view, 1);
+
+    view.selectItems([bookmarks[1].guid]);
+
+    info("Pasting clipboard");
+    await view.controller.paste();
+
+    assertItemsHighlighted(view, 0);
+
+    // And now repeat the other way around to make sure.
+
+    await promiseClipboard(() => {
+      info("Cutting selection");
+      view.controller.cut();
+    }, PlacesUtils.TYPE_X_MOZ_PLACE);
+
+    assertItemsHighlighted(view, 1);
+
+    view.selectItems([bookmarks[0].guid]);
+
+    info("Pasting clipboard");
+    await view.controller.paste();
+
+    assertItemsHighlighted(view, 0);
   });
-
-  Assert.equal(
-    ContentTree.view.view.rowCount,
-    2,
-    "Should have the right amount of items in the view"
-  );
-
-  ContentTree.view.selectItems([bookmarks[0].guid]);
-
-  await promiseClipboard(() => {
-    info("Cutting selection");
-    ContentTree.view.controller.cut();
-  }, PlacesUtils.TYPE_X_MOZ_PLACE);
-
-  assertItemsHighlighted(1);
-
-  ContentTree.view.selectItems([bookmarks[1].guid]);
-
-  info("Pasting clipboard");
-  await ContentTree.view.controller.paste();
-
-  assertItemsHighlighted(0);
-
-  // And now repeat the other way around to make sure.
-
-  await promiseClipboard(() => {
-    info("Cutting selection");
-    ContentTree.view.controller.cut();
-  }, PlacesUtils.TYPE_X_MOZ_PLACE);
-
-  assertItemsHighlighted(1);
-
-  ContentTree.view.selectItems([bookmarks[0].guid]);
-
-  info("Pasting clipboard");
-  await ContentTree.view.controller.paste();
-
-  assertItemsHighlighted(0);
 });
 
-function assertItemsHighlighted(expectedItems) {
-  let column = ContentTree.view.view._tree.columns[0];
+function assertItemsHighlighted(view, expectedItems) {
+  let column = view.view._tree.columns[0];
   // Check the properties of the cells to make sure nothing has a cut highlight.
   let highlighedItems = 0;
-  for (let i = 0; i < ContentTree.view.view.rowCount; i++) {
-    if (
-      ContentTree.view.view.getCellProperties(i, column).includes("cutting")
-    ) {
+  for (let i = 0; i < view.view.rowCount; i++) {
+    if (view.view.getCellProperties(i, column).includes("cutting")) {
       highlighedItems++;
     }
   }

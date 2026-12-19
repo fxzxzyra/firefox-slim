@@ -119,19 +119,16 @@ add_task(async function bookmarks_toolbar_not_shown_when_empty() {
   });
   await emptyToolbarMessageVisible(true);
 
-  // Click the link and check we open the library:
-  let winPromise = BrowserTestUtils.domWindowOpenedAndLoaded();
+  // Click the link and check we open the bookmarks sidebar.
+  SidebarController.hide();
+  let shown = BrowserTestUtils.waitForEvent(window, "SidebarShown");
   EventUtils.synthesizeMouseAtCenter(
     emptyMessage.querySelector(".text-link"),
     {}
   );
-  let libraryWin = await winPromise;
-  is(
-    libraryWin.document.location.href,
-    "chrome://browser/content/places/places.xhtml",
-    "Should have opened library."
-  );
-  await BrowserTestUtils.closeWindow(libraryWin);
+  await shown;
+  is(SidebarController.currentID, "viewBookmarksSidebar", "Opened bookmarks.");
+  SidebarController.hide();
 
   // 4: Put personal-bookmarks back in the toolbar and confirm the toolbar is visible now
   CustomizableUI.addWidgetToArea(

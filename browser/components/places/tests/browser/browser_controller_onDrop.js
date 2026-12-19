@@ -6,13 +6,11 @@
 
 var bookmarks;
 var bookmarkIds;
-var library;
 
 add_setup(async function () {
   registerCleanupFunction(async function () {
     await PlacesUtils.bookmarks.eraseEverything();
     await PlacesUtils.history.clear();
-    await promiseLibraryClosed(library);
   });
 
   bookmarks = await PlacesUtils.bookmarks.insertTree({
@@ -38,72 +36,74 @@ add_setup(async function () {
     bookmarks[1].guid,
     bookmarks[2].guid,
   ]);
-
-  library = await promiseLibrary("UnfiledBookmarks");
 });
 
 async function run_drag_test(startBookmarkIndex, insertionIndex) {
-  let dragBookmark = bookmarks[startBookmarkIndex];
+  await withSidebarTree("bookmarks", async function (tree) {
+    tree.place = `place:parent=${PlacesUtils.bookmarks.unfiledGuid}`;
 
-  library.ContentTree.view.selectItems([dragBookmark.guid]);
+    let dragBookmark = bookmarks[startBookmarkIndex];
 
-  let dataTransfer = {
-    _data: [],
-    dropEffect: "move",
-    mozCursor: "auto",
-    mozItemCount: 1,
-    types: [PlacesUtils.TYPE_X_MOZ_PLACE],
-    mozTypesAt() {
-      return [this._data[0].type];
-    },
-    mozGetDataAt() {
-      return this._data[0].data;
-    },
-    mozSetDataAt(type, data, index) {
-      this._data.push({
-        type,
-        data,
-        index,
-      });
-    },
-  };
+    tree.selectItems([dragBookmark.guid]);
 
-  let event = {
-    dataTransfer,
-    preventDefault() {},
-    stopPropagation() {},
-  };
+    let dataTransfer = {
+      _data: [],
+      dropEffect: "move",
+      mozCursor: "auto",
+      mozItemCount: 1,
+      types: [PlacesUtils.TYPE_X_MOZ_PLACE],
+      mozTypesAt() {
+        return [this._data[0].type];
+      },
+      mozGetDataAt() {
+        return this._data[0].data;
+      },
+      mozSetDataAt(type, data, index) {
+        this._data.push({
+          type,
+          data,
+          index,
+        });
+      },
+    };
 
-  library.ContentTree.view.controller.setDataTransfer(event);
+    let event = {
+      dataTransfer,
+      preventDefault() {},
+      stopPropagation() {},
+    };
 
-  Assert.equal(
-    dataTransfer.mozTypesAt(0),
-    PlacesUtils.TYPE_X_MOZ_PLACE,
-    "Should have x-moz-place as the first data type."
-  );
+    tree.controller.setDataTransfer(event);
 
-  let dataObject = JSON.parse(dataTransfer.mozGetDataAt(0));
+    Assert.equal(
+      dataTransfer.mozTypesAt(0),
+      PlacesUtils.TYPE_X_MOZ_PLACE,
+      "Should have x-moz-place as the first data type."
+    );
 
-  Assert.equal(
-    dataObject.itemGuid,
-    dragBookmark.guid,
-    "Should have the correct guid."
-  );
-  Assert.equal(
-    dataObject.title,
-    dragBookmark.title,
-    "Should have the correct title."
-  );
+    let dataObject = JSON.parse(dataTransfer.mozGetDataAt(0));
 
-  Assert.equal(dataTransfer.dropEffect, "move");
+    Assert.equal(
+      dataObject.itemGuid,
+      dragBookmark.guid,
+      "Should have the correct guid."
+    );
+    Assert.equal(
+      dataObject.title,
+      dragBookmark.title,
+      "Should have the correct title."
+    );
 
-  let ip = new PlacesInsertionPoint({
-    parentGuid: PlacesUtils.bookmarks.unfiledGuid,
-    index: insertionIndex,
-    orientation: Ci.nsITreeView.DROP_ON,
+    Assert.equal(dataTransfer.dropEffect, "move");
+
+    let ip = new PlacesInsertionPoint({
+      parentGuid: PlacesUtils.bookmarks.unfiledGuid,
+      index: insertionIndex,
+      orientation: Ci.nsITreeView.DROP_ON,
+    });
+
+    await PlacesControllerDragHelper.onDrop(ip, dataTransfer);
   });
-
-  await PlacesControllerDragHelper.onDrop(ip, dataTransfer);
 }
 
 add_task(async function test_simple_move_down() {

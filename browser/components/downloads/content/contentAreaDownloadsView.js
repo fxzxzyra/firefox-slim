@@ -28,7 +28,11 @@ var ContentAreaDownloadsView = {
       },
       { once: true }
     );
-    let view = new DownloadsPlacesView(box, true, suppressionFlag);
+    new DownloadsPlacesView(
+      box,
+      !PrivateBrowsingUtils.isContentWindowPrivate(window),
+      suppressionFlag
+    );
     document.addEventListener("visibilitychange", () => {
       let indicator = DownloadsCommon.getIndicatorData(window);
       if (document.visibilityState === "visible") {
@@ -37,10 +41,6 @@ var ContentAreaDownloadsView = {
         indicator.attentionSuppressed &= ~suppressionFlag;
       }
     });
-    // Do not display the Places downloads in private windows
-    if (!PrivateBrowsingUtils.isContentWindowPrivate(window)) {
-      view.place = "place:transition=7&sort=4";
-    }
   },
 };
 
