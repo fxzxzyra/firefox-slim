@@ -73,13 +73,13 @@ static const int deny = SandboxBroker::FORCE_DENY;
 using CacheE = std::pair<nsCString, int>;
 using FileCacheT = nsTArray<CacheE>;
 
-static void AddApplicationResources(SandboxBroker::Policy* aPolicy) {
+static void AddApplicationResources(SandboxBroker::Policy& aPolicy) {
   for (const char* key : {NS_GRE_DIR, XRE_APP_RESOURCE_DIR}) {
     nsCOMPtr<nsIFile> directory;
     if (NS_SUCCEEDED(NS_GetSpecialDirectory(key, getter_AddRefs(directory)))) {
       nsAutoCString path;
       if (NS_SUCCEEDED(directory->GetNativePath(path))) {
-        aPolicy->AddTree(rdonly, path.get());
+        aPolicy.AddTree(rdonly, path.get());
       }
     }
   }
@@ -685,7 +685,7 @@ void SandboxBrokerPolicyFactory::InitContentPolicy() {
     }
   }
 
-  AddApplicationResources(policy.get());
+  AddApplicationResources(*policy);
 
   if (!mozilla::IsPackagedBuild()) {
     // If this is not a packaged build the resources are likely symlinks to
@@ -1014,7 +1014,7 @@ SandboxBrokerPolicyFactory::GetRDDPolicy(int aPid) {
   // Bug 1647957: memory reporting.
   AddMemoryReporting(policy.get(), aPid);
 
-  AddApplicationResources(policy.get());
+  AddApplicationResources(*policy);
 
   if (!mozilla::IsPackagedBuild()) {
     // If this is not a packaged build the resources are likely symlinks to
@@ -1125,7 +1125,7 @@ SandboxBrokerPolicyFactory::GetUtilityProcessPolicy(int aPid) {
   // Bug 1647957: memory reporting.
   AddMemoryReporting(policy.get(), aPid);
 
-  AddApplicationResources(policy.get());
+  AddApplicationResources(*policy);
 
 #if defined(MOZ_PROFILE_GENERATE)
   AddLLVMProfilePathDirectory(policy.get());
