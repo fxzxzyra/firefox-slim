@@ -25,36 +25,11 @@ var gProfiles = {
       document,
       "appMenu-create-profile-button"
     );
-    this.fxaMenuProfileButtonsContainer = PanelMultiView.getViewNode(
-      document,
-      "PanelUI-fxa-menu-profile-buttons"
-    );
-    this.fxaMenuProfilesHeaderLabel = PanelMultiView.getViewNode(
-      document,
-      "PanelUI-fxa-menu-profiles-header-label"
-    );
-    this.fxaMenuProfilesSeparator = PanelMultiView.getViewNode(
-      document,
-      "PanelUI-fxa-menu-profiles-separator"
-    );
-    this.fxaMenuAllProfilesPanel = PanelMultiView.getViewNode(
-      document,
-      "PanelUI-fxa-menu-all-profiles"
-    );
-    this.fxaMenuAllProfilesPanel.addEventListener(
-      "command",
-      this.handleCommand
-    );
     this.subview = PanelMultiView.getViewNode(document, "PanelUI-profiles");
     this.subview.addEventListener("command", this.handleCommand);
 
     PanelUI.mainView.addEventListener("ViewShowing", () =>
       this._onPanelShowing(this.profilesButton)
-    );
-
-    let fxaPanelView = PanelMultiView.getViewNode(document, "PanelUI-fxa");
-    fxaPanelView.addEventListener("ViewShowing", () =>
-      this._onFxaMenuPanelShowing()
     );
 
     this.profilesButton.addEventListener("command", this.handleCommand);
@@ -63,20 +38,15 @@ var gProfiles = {
       this.handleCommand
     );
 
-    this.fxaMenuProfileButtonsContainer.addEventListener(
-      "command",
-      this.handleCommand
-    );
-
     PanelMultiView.getViewNode(
       document,
-      "PanelUI-fxa-menu-create-profile"
+      "PanelUI-create-profile"
     ).addEventListener("command", this.handleCommand);
 
     // moz-button emits "click" rather than "command".
     PanelMultiView.getViewNode(
       document,
-      "PanelUI-fxa-menu-create-profile-confirm-button"
+      "PanelUI-create-profile-confirm-button"
     ).addEventListener("click", this.handleCommand);
 
     this.toggleProfileMenus(SelectableProfileService?.isEnabled);
@@ -128,175 +98,6 @@ var gProfiles = {
       "image",
       await SelectableProfileService.currentProfile.getAvatarURL(16)
     );
-  },
-
-  async _onFxaMenuPanelShowing() {
-    const container = this.fxaMenuProfileButtonsContainer;
-    const headerLabel = this.fxaMenuProfilesHeaderLabel;
-    const separator = this.fxaMenuProfilesSeparator;
-
-    const hideProfilesSection = () => {
-      container.hidden = true;
-      headerLabel.hidden = true;
-      separator.hidden = true;
-    };
-
-    const showProfilesSection = () => {
-      container.hidden = false;
-      headerLabel.hidden = false;
-      separator.hidden = false;
-    };
-
-    if (!SelectableProfileService?.isEnabled) {
-      hideProfilesSection();
-      return;
-    }
-
-    let profiles = SelectableProfileService.initialized
-      ? await SelectableProfileService.getAllProfiles()
-      : [];
-
-    while (container.lastChild) {
-      container.lastChild.remove();
-    }
-
-    // When there are no user created profiles, surface a
-    // call to action to create a new profile instead of the profile list.
-    if (!profiles.length) {
-      let createBtn = document.createXULElement("toolbarbutton");
-      createBtn.id = "PanelUI-fxa-menu-create-profile-button";
-      createBtn.classList.add(
-        "subviewbutton",
-        "subviewbutton-iconic",
-        "subviewbutton-nav"
-      );
-      createBtn.setAttribute("closemenu", "none");
-      createBtn.setAttribute("data-l10n-id", "appmenu-create-profile2");
-      container.appendChild(createBtn);
-
-      showProfilesSection();
-      return;
-    }
-
-    let currentProfileId = SelectableProfileService.currentProfile?.id;
-    profiles.sort((a, b) => {
-      if (a.id === currentProfileId) {
-        return -1;
-      }
-      if (b.id === currentProfileId) {
-        return 1;
-      }
-      return 0;
-    });
-
-    for (let profile of profiles.slice(0, 3)) {
-      let btn = document.createXULElement("toolbarbutton");
-      btn.classList.add(
-        "subviewbutton",
-        "subviewbutton-iconic",
-        "profile-item"
-      );
-      if (profile.id === SelectableProfileService.currentProfile?.id) {
-        btn.classList.add("subviewbutton-nav");
-      }
-      btn.setAttribute("closemenu", "none");
-      btn.setAttribute("profileid", profile.id);
-      btn.setAttribute("label", profile.name);
-      let { themeBg, themeFg } = profile.theme;
-      btn.style.setProperty("--appmenu-profiles-theme-bg", themeBg);
-      btn.style.setProperty("--appmenu-profiles-theme-fg", themeFg);
-      let avatarURL = await profile.getAvatarURL(16);
-      btn.setAttribute("image", avatarURL);
-      container.appendChild(btn);
-    }
-
-    if (profiles.length > 3) {
-      let allBtn = document.createXULElement("toolbarbutton");
-      allBtn.id = "PanelUI-fxa-menu-all-profiles-button";
-      allBtn.classList.add("subviewbutton", "subviewbutton-nav");
-      allBtn.setAttribute("closemenu", "none");
-      allBtn.setAttribute("data-l10n-id", "appmenu-all-profiles");
-      container.appendChild(allBtn);
-    }
-
-    showProfilesSection();
-  },
-
-  async _populateAllProfilesPanel() {
-    const list = PanelMultiView.getViewNode(
-      document,
-      "PanelUI-fxa-menu-all-profiles-list"
-    );
-
-    while (list.lastChild) {
-      list.lastChild.remove();
-    }
-
-    let profiles = SelectableProfileService.initialized
-      ? await SelectableProfileService.getAllProfiles()
-      : [];
-
-    let currentProfileId = SelectableProfileService.currentProfile?.id;
-    profiles.sort((a, b) => {
-      if (a.id === currentProfileId) {
-        return -1;
-      }
-      if (b.id === currentProfileId) {
-        return 1;
-      }
-      return 0;
-    });
-
-    for (let profile of profiles) {
-      let btn = document.createXULElement("toolbarbutton");
-      btn.classList.add(
-        "subviewbutton",
-        "subviewbutton-iconic",
-        "profile-item"
-      );
-      btn.setAttribute("profileid", profile.id);
-      let { themeBg, themeFg } = profile.theme;
-      btn.style.setProperty("--appmenu-profiles-theme-bg", themeBg);
-      btn.style.setProperty("--appmenu-profiles-theme-fg", themeFg);
-
-      if (profile.id === currentProfileId) {
-        btn.setAttribute("closemenu", "none");
-        btn.setAttribute("align", "center");
-
-        let icon = document.createXULElement("image");
-        icon.classList.add("toolbarbutton-icon");
-        icon.setAttribute("src", await profile.getAvatarURL(16));
-        btn.appendChild(icon);
-
-        let labelVbox = document.createXULElement("vbox");
-        labelVbox.classList.add("toolbarbutton-text", "profile-item-labels");
-
-        let mainLabel = document.createXULElement("label");
-        mainLabel.setAttribute("value", profile.name);
-        mainLabel.setAttribute("crop", "end");
-        labelVbox.appendChild(mainLabel);
-
-        let currentLabel = document.createXULElement("label");
-        document.l10n.setAttributes(
-          currentLabel,
-          "appmenu-profile-current-in-use"
-        );
-        currentLabel.classList.add("profile-item-current-label");
-        labelVbox.appendChild(currentLabel);
-
-        btn.appendChild(labelVbox);
-
-        let checkIcon = document.createXULElement("image");
-        checkIcon.classList.add("profile-item-check-icon");
-        checkIcon.setAttribute("src", "chrome://global/skin/icons/check.svg");
-        btn.appendChild(checkIcon);
-      } else {
-        btn.setAttribute("label", profile.name);
-        btn.setAttribute("image", await profile.getAvatarURL(16));
-      }
-
-      list.appendChild(btn);
-    }
   },
 
   /**
@@ -359,8 +160,7 @@ var gProfiles = {
   },
 
   copyProfile() {
-    const profile =
-      this._subViewProfile ?? SelectableProfileService.currentProfile;
+    const profile = SelectableProfileService.currentProfile;
     SelectableProfileService.maybeSetupDataStore().then(() => {
       profile.copyProfile();
     });
@@ -380,15 +180,6 @@ var gProfiles = {
     if (panelView && wasKeyboardActivation) {
       panelView._doingKeyboardActivation = true;
     }
-    PanelUI.showSubView("PanelUI-profiles", target);
-  },
-
-  async updateFxAView(target) {
-    const profileId = parseInt(target.getAttribute("profileid"), 10);
-    this._subViewProfile = profileId
-      ? await SelectableProfileService.getProfile(profileId)
-      : null;
-    this.populateSubView(this._subViewProfile);
     PanelUI.showSubView("PanelUI-profiles", target);
   },
 
@@ -417,58 +208,31 @@ var gProfiles = {
         this.updateView(aEvent.target);
         break;
       }
-      /* FxA menu button events */
-      case "PanelUI-fxa-menu-all-profiles-button": {
+      case "appMenu-create-profile-button": {
         aEvent.stopPropagation();
-        this._populateAllProfilesPanel();
-        PanelUI.showSubView("PanelUI-fxa-menu-all-profiles", aEvent.target);
+        PanelUI.showSubView("PanelUI-create-profile", aEvent.target);
         break;
       }
-      case "PanelUI-fxa-menu-all-profiles-manage-button": {
-        this.manageProfiles();
-        break;
-      }
-      case "PanelUI-fxa-menu-all-profiles-create-button": {
+      case "PanelUI-create-profile-confirm-button": {
         this.createNewProfile("profiles-panel");
         break;
       }
-      case "appMenu-create-profile-button":
-      // fall through
-      case "PanelUI-fxa-menu-create-profile-button": {
-        aEvent.stopPropagation();
-        PanelUI.showSubView("PanelUI-fxa-menu-create-profile", aEvent.target);
-        break;
-      }
-      case "PanelUI-fxa-menu-create-profile-confirm-button": {
-        this.createNewProfile("profiles-panel");
-        break;
-      }
-      case "PanelUI-fxa-menu-create-profile-learn-more-button": {
+      case "PanelUI-create-profile-learn-more-button": {
         openTrustedLinkIn(
           "https://support.mozilla.org/kb/profile-management",
           "tab"
         );
         break;
       }
-      case "PanelUI-fxa-menu-create-profile-copy-button": {
+      case "PanelUI-create-profile-copy-button": {
         this.copyProfile();
         break;
       }
-      case "PanelUI-fxa-menu-create-profile-manage-button": {
+      case "PanelUI-create-profile-manage-button": {
         this.manageProfiles();
         break;
       }
-      default: {
-        if (
-          aEvent.target.classList.contains("profile-item") &&
-          aEvent.target.classList.contains("subviewbutton-nav")
-        ) {
-          aEvent.stopPropagation();
-          this.updateFxAView(aEvent.target);
-        }
-        break;
-      }
-      /* Subpanel events that may be triggered in FxA menu or app menu */
+      /* Profile subpanel events */
       case "profiles-appmenu-back-button": {
         aEvent.target.closest("panelview").panelMultiView.goBack();
         aEvent.target.blur();
@@ -526,15 +290,7 @@ var gProfiles = {
     }
   },
 
-  /**
-   * Inserts the subpanel contents for the PanelUI subpanel, which may be shown
-   * either in the app menu or the FxA toolbar button menu.
-   *
-   *   @param {SelectableProfile|null} [displayProfile]
-   *   The profile to display in the subview. If null, falls back to the
-   *   current profile.
-   */
-  async populateSubView(displayProfile = null) {
+  async populateSubView() {
     let profiles = [];
     let currentProfile = null;
 
@@ -543,8 +299,7 @@ var gProfiles = {
       currentProfile = SelectableProfileService.currentProfile;
     }
 
-    const targetProfile = displayProfile ?? currentProfile;
-    const showProfileInfo = displayProfile !== null || profiles.length >= 1;
+    const showProfileInfo = profiles.length >= 1;
 
     let subview = PanelMultiView.getViewNode(document, "PanelUI-profiles");
 
@@ -559,13 +314,13 @@ var gProfiles = {
     backButton.style.fill = "var(--appmenu-profiles-theme-fg, currentColor)";
 
     const subviewBody = subview.querySelector(".panel-subview-body");
-    subviewBody.hidden = !targetProfile;
+    subviewBody.hidden = !currentProfile;
 
     let currentProfileCard = PanelMultiView.getViewNode(
       document,
       "current-profile"
     );
-    currentProfileCard.hidden = !targetProfile;
+    currentProfileCard.hidden = !currentProfile;
 
     let profilesHeader = PanelMultiView.getViewNode(
       document,
@@ -641,8 +396,8 @@ var gProfiles = {
       );
     }
 
-    if (targetProfile) {
-      let { themeBg, themeFg } = targetProfile.theme;
+    if (currentProfile) {
+      let { themeBg, themeFg } = currentProfile.theme;
       subview.style.setProperty("--appmenu-profiles-theme-bg", themeBg);
       subview.style.setProperty("--appmenu-profiles-theme-fg", themeFg);
       profilesHeader.style.backgroundColor = "var(--appmenu-profiles-theme-bg)";
@@ -652,7 +407,7 @@ var gProfiles = {
         document,
         "profiles-header-content"
       );
-      headerText.textContent = targetProfile.name;
+      headerText.textContent = currentProfile.name;
 
       let profileIconEl = PanelMultiView.getViewNode(
         document,
@@ -667,7 +422,7 @@ var gProfiles = {
         themeFg
       );
 
-      profileIconEl.style.listStyleImage = `url(${await targetProfile.getAvatarURL(80)})`;
+      profileIconEl.style.listStyleImage = `url(${await currentProfile.getAvatarURL(80)})`;
     } else {
       profilesHeader.removeAttribute("style");
     }
@@ -692,55 +447,50 @@ var gProfiles = {
       PanelMultiView.getViewNode(document, "profiles-subview-list")?.remove();
 
       let hasOtherProfiles = false;
-      if (displayProfile === null) {
-        let profilesListStartSeparator =
-          document.createXULElement("toolbarseparator");
-        profilesListStartSeparator.id = "profiles-subview-list-start-separator";
+      let profilesListStartSeparator =
+        document.createXULElement("toolbarseparator");
+      profilesListStartSeparator.id = "profiles-subview-list-start-separator";
 
-        subview.appendChild(profilesListStartSeparator);
+      subview.appendChild(profilesListStartSeparator);
 
-        let profilesListHeader = document.createXULElement("label");
-        profilesListHeader.id = "profiles-subview-list-header";
-        profilesListHeader.classList.add("subview-subheader");
-        profilesListHeader.setAttribute("crop", "end");
-        profilesListHeader.setAttribute(
-          "data-l10n-id",
-          "appmenu-other-profiles"
-        );
-        subview.appendChild(profilesListHeader);
+      let profilesListHeader = document.createXULElement("label");
+      profilesListHeader.id = "profiles-subview-list-header";
+      profilesListHeader.classList.add("subview-subheader");
+      profilesListHeader.setAttribute("crop", "end");
+      profilesListHeader.setAttribute("data-l10n-id", "appmenu-other-profiles");
+      subview.appendChild(profilesListHeader);
 
-        let profilesList = document.createXULElement("vbox");
-        profilesList.id = "profiles-subview-list";
-        subview.appendChild(profilesList);
+      let profilesList = document.createXULElement("vbox");
+      profilesList.id = "profiles-subview-list";
+      subview.appendChild(profilesList);
 
-        for (let profile of profiles) {
-          if (profile.id === targetProfile?.id) {
-            continue;
-          }
-          let btn = document.createXULElement("toolbarbutton");
-          btn.classList.add(
-            "subviewbutton",
-            "subviewbutton-iconic",
-            "profile-item",
-            "profiles-subview-item"
-          );
-          btn.setAttribute("profileid", profile.id);
-          btn.setAttribute("label", profile.name);
-          let { themeBg, themeFg } = profile.theme;
-          btn.style.setProperty("--appmenu-profiles-theme-bg", themeBg);
-          btn.style.setProperty("--appmenu-profiles-theme-fg", themeFg);
-          btn.setAttribute("image", await profile.getAvatarURL(16));
-          profilesList.appendChild(btn);
-          hasOtherProfiles = true;
+      for (let profile of profiles) {
+        if (profile.id === currentProfile?.id) {
+          continue;
         }
-
-        // With no other profiles the list is empty, so hide it and the footer
-        // separator to avoid rendering two adjacent separators.
-        profilesList.hidden = !hasOtherProfiles;
-        profilesListHeader.hidden = !hasOtherProfiles;
+        let btn = document.createXULElement("toolbarbutton");
+        btn.classList.add(
+          "subviewbutton",
+          "subviewbutton-iconic",
+          "profile-item",
+          "profiles-subview-item"
+        );
+        btn.setAttribute("profileid", profile.id);
+        btn.setAttribute("label", profile.name);
+        let { themeBg, themeFg } = profile.theme;
+        btn.style.setProperty("--appmenu-profiles-theme-bg", themeBg);
+        btn.style.setProperty("--appmenu-profiles-theme-fg", themeFg);
+        btn.setAttribute("image", await profile.getAvatarURL(16));
+        profilesList.appendChild(btn);
+        hasOtherProfiles = true;
       }
 
-      footerSeparator.hidden = displayProfile === null && !hasOtherProfiles;
+      // With no other profiles the list is empty, so hide it and the footer
+      // separator to avoid rendering two adjacent separators.
+      profilesList.hidden = !hasOtherProfiles;
+      profilesListHeader.hidden = !hasOtherProfiles;
+
+      footerSeparator.hidden = !hasOtherProfiles;
       subview.appendChild(footerSeparator);
 
       subview.appendChild(manageProfilesButton);

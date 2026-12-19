@@ -3,7 +3,7 @@
 
 "use strict";
 
-const PROFILES_PARENT_PANE = "paneSync";
+const PROFILES_PARENT_PANE = "paneGeneral";
 const PROFILES_PRIVACY_NOTE_PANE = "permissionsData";
 
 const lazy = {};
@@ -16,9 +16,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
 // Note: copied from preferences head.js. We can remove this when we migrate
 // this test into that component.
 async function openPreferencesViaOpenPreferencesAPI(aPane, aOptions) {
-  let finalPaneEvent = Services.prefs.getBoolPref("identity.fxaccounts.enabled")
-    ? "sync-pane-loaded"
-    : "privacy-pane-loaded";
+  let finalPaneEvent = "privacy-pane-loaded";
   let finalPrefPaneLoaded = TestUtils.topicObserved(finalPaneEvent, () => true);
   gBrowser.selectedTab = BrowserTestUtils.addTab(gBrowser, "about:blank", {
     allowInheritPrincipal: true,

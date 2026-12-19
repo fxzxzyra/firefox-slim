@@ -18,6 +18,8 @@ skip-if = [
   "os == 'win' && os_version == '11.26200' && arch == 'x86' && debug && verify-standalone", # Bug 1942961
 ]
 
+["browser_create_profile_subview.js"]
+
 ["browser_custom_avatar_test.js"]
 
 ["browser_delete_profile_page_test.js"]
@@ -27,10 +29,6 @@ skip-if = [
 ["browser_edit_profile_theme_picker_test.js"]
 
 ["browser_empty_name_beforeunload_test.js"]
-
-["browser_fxa_menu_profiles.js"]
-
-["browser_fxa_menu_profiles_telemetry.js"]
 
 ["browser_icon_avatar_test.js"]
 

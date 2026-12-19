@@ -21,58 +21,6 @@
         </box>
       </toolbarbutton>
 
-      <toolbaritem id="appMenu-fxa-status2"
-                   closemenu="none"
-                   class="subviewbutton toolbaritem-combined-buttons">
-        <html:div id="appMenu-fxa-text" data-l10n-id="appmenu-fxa-sync-and-save-data2"/>
-        <toolbarbutton id="appMenu-fxa-label2"
-                       class="subviewbutton">
-          <vbox flex="1">
-            <label id="appMenu-header-title"
-                   crop="end"/>
-            <label id="appMenu-header-description"
-                   crop="end"/>
-          </vbox>
-        </toolbarbutton>
-        <!-- Shown in place of the row-wide sign-in button once the user has
-             signed out, mirroring the account menu's signed-out card. -->
-        <hbox id="appMenu-fxa-signed-out-row"
-              align="center"
-              flex="1"
-              hidden="true">
-          <html:img class="fxa-menu-signed-out-avatar"
-                    alt=""
-                    src="chrome://browser/skin/fxa/avatar-empty.svg"/>
-          <vbox class="fxa-menu-signed-out-text" flex="1">
-            <label id="appMenu-fxa-signed-out-title"
-                   class="fxa-menu-signed-out-email"/>
-            <description id="appMenu-fxa-signed-out-message"
-                         class="fxa-menu-signed-out-message"/>
-          </vbox>
-          <html:moz-button id="appMenu-fxa-signed-out-sign-in-button"/>
-        </hbox>
-        <html:moz-button id="appMenu-nova-fxa-label"/>
-      </toolbaritem>
-      <hbox id="appMenu-fxa-sign-in-promo"
-            align="center"
-            closemenu="none">
-        <html:img class="fxa-menu-sign-in-promo-image"
-                  alt=""
-                  src="chrome://browser/content/kit-signed-out.svg"/>
-        <vbox class="fxa-menu-sign-in-promo-text" flex="1">
-          <label class="fxa-menu-sign-in-promo-heading"
-                 data-l10n-id="appmenu-fxa-sign-in-promo-heading2"/>
-          <html:a id="appMenu-fxa-sign-in-promo-link"
-                  class="fxa-menu-sign-in-promo-link"
-                  role="link"
-                  data-l10n-id="appmenu-fxa-sign-in-promo-link"/>
-        </vbox>
-        <html:moz-button type="ghost"
-                         size="small"
-                         id="appMenu-fxa-sign-in-promo-dismiss-button"
-                         iconsrc="chrome://global/skin/icons/close.svg"
-                         data-l10n-id="appmenu-fxa-sign-in-promo-dismiss-button"/>
-      </hbox>
       <toolbarbutton id="appMenu-create-profile-button"
                      class="subviewbutton subviewbutton-nav"
                      closemenu="none"
@@ -82,7 +30,6 @@
                      class="subviewbutton subviewbutton-iconic subviewbutton-nav profile-item"
                      closemenu="none"
                      hidden="true"/>
-      <toolbarseparator id="appMenu-fxa-separator" class="proton-zap"/>
       <toolbarbutton id="appMenu-new-tab-button2"
                      class="subviewbutton"
                      data-l10n-id="appmenuitem-new-tab"
@@ -465,412 +412,37 @@
     </vbox>
   </panelview>
 
-  <panelview id="PanelUI-remotetabs" class="PanelUI-subView">
-    <vbox class="panel-subview-body">
-      <!-- this widget has 3 boxes in the body, but only 1 is ever visible -->
-      <!-- When Sync is ready to sync -->
-      <vbox id="PanelUI-remotetabs-main" hidden="true">
-        <vbox id="PanelUI-remotetabs-buttons">
-          <toolbarbutton id="PanelUI-remotetabs-syncnow"
-                         align="center"
-                         class="subviewbutton"
-                         closemenu="none">
-            <hbox flex="1">
-              <image class="syncNowBtn"/>
-              <label class="syncnow-label"
-                     data-l10n-id="appmenuitem-fxa-toolbar-sync-now2"
-                     sync-now-data-l10n-id="appmenuitem-fxa-toolbar-sync-now2"
-                     syncing-data-l10n-id="fxa-toolbar-sync-syncing2"
-                     flex="1"
-                     crop="end"/>
-            </hbox>
-          </toolbarbutton>
-          <toolbarbutton id="PanelUI-remotetabs-view-managedevices"
-                         class="subviewbutton"
-                         data-l10n-id="appmenuitem-fxa-manage-account"
-                         >
-                         <observes element="sidebar-box" attribute="positionend"/>
-          </toolbarbutton>
-          <toolbarseparator id="PanelUI-remotetabs-separator"/>
-        </vbox>
-        <deck id="PanelUI-remotetabs-deck">
-          <!-- Sync is ready to Sync and the "tabs" engine is enabled -->
-          <vbox id="PanelUI-remotetabs-tabspane">
-            <vbox id="PanelUI-remotetabs-tabslist"
-            notabsforclientlabel="appmenu-remote-tabs-notabs"
-                  />
-          </vbox>
-          <!-- Sync is ready to Sync but we are still fetching the tabs to show -->
-          <vbox id="PanelUI-remotetabs-fetching">
-            <!-- Show intentionally blank panel, see bug 1239845 -->
-          </vbox>
-          <!-- Sync is ready to Sync but the "tabs" engine isn't enabled-->
-          <hbox id="PanelUI-remotetabs-tabsdisabledpane" pack="center" flex="1">
-            <vbox class="PanelUI-remotetabs-instruction-box" align="center">
-              <hbox pack="center">
-                <image class="fxaSyncIllustrationIssue"/>
-              </hbox>
-              <label class="PanelUI-remotetabs-instruction-label" data-l10n-id="appmenu-remote-tabs-tabsnotsyncing"></label>
-              <hbox pack="center">
-                <html:moz-button type="primary"
-                                 class="PanelUI-remotetabs-button"
-                                 id="PanelUI-remotetabs-tabsdisabledpane-button"
-                                 data-l10n-id="appmenu-remote-tabs-opensettings"
-                                 />
-              </hbox>
-            </vbox>
-          </hbox>
-          <!-- Sync has only 1 (ie, this) device connected -->
-          <hbox id="PanelUI-remotetabs-nodevicespane" pack="center" flex="1">
-            <vbox class="PanelUI-remotetabs-instruction-box" align="center">
-              <hbox pack="center">
-                <image class="fxaSyncIllustrationIssue"/>
-              </hbox>
-              <label class="PanelUI-remotetabs-instruction-label" data-l10n-id="appmenu-remote-tabs-noclients"></label>
-              <html:moz-button type="primary"
-                               id="PanelUI-remotetabs-connect-device-button"
-                               class="PanelUI-remotetabs-button"
-                               data-l10n-id="appmenu-remote-tabs-connectdevice"
-                               />
-            </vbox>
-          </hbox>
-        </deck>
-      </vbox>
-      <!-- a box to ensure contained boxes are centered horizonally -->
-      <hbox pack="center" flex="1">
-        <!-- When Sync is not configured -->
-        <vbox id="PanelUI-remotetabs-setupsync"
-              flex="1"
-              align="center"
-              class="PanelUI-remotetabs-instruction-box"
-              hidden="true">
-          <image class="fxaSyncIllustration"/>
-          <label class="PanelUI-remotetabs-instruction-label" data-l10n-id="appmenu-remote-tabs-welcome"></label>
-          <html:moz-button type="primary"
-                           class="PanelUI-remotetabs-button"
-                           id="PanelUI-remotetabs-setupsync-button"
-                           data-l10n-id="appmenu-remote-tabs-sign-into-sync"
-                           />
-        </vbox>
-        <!-- When Sync is not enabled -->
-        <vbox id="PanelUI-remotetabs-syncdisabled"
-              flex="1"
-              align="center"
-              class="PanelUI-remotetabs-instruction-box"
-              hidden="true">
-          <image class="fxaSyncIllustration"/>
-          <label class="PanelUI-remotetabs-instruction-label" data-l10n-id="appmenu-remote-tabs-welcome"></label>
-          <html:moz-button type="primary"
-                           class="PanelUI-remotetabs-button"
-                           id="PanelUI-remotetabs-syncdisabled-button"
-                           data-l10n-id="appmenu-remote-tabs-turn-on-sync"
-                           />
-        </vbox>
-        <!-- When Sync needs re-authentication -->
-        <vbox id="PanelUI-remotetabs-reauthsync"
-              flex="1"
-              align="center"
-              class="PanelUI-remotetabs-instruction-box"
-              hidden="true">
-          <image class="fxaSyncIllustrationIssue"/>
-          <label class="PanelUI-remotetabs-instruction-label" data-l10n-id="appmenu-remote-tabs-welcome"></label>
-          <html:moz-button type="primary"
-                           class="PanelUI-remotetabs-button"
-                           id="PanelUI-remotetabs-reauthsync-button"
-                           data-l10n-id="appmenu-remote-tabs-sign-into-sync"
-                           />
-        </vbox>
-        <!-- When Sync needs verification -->
-        <vbox id="PanelUI-remotetabs-unverified"
-              flex="1"
-              align="center"
-              class="PanelUI-remotetabs-instruction-box"
-              hidden="true">
-          <image class="fxaSyncIllustrationIssue"/>
-          <label class="PanelUI-remotetabs-instruction-label" data-l10n-id="appmenu-remote-tabs-unverified"></label>
-          <html:moz-button type="primary"
-                           class="PanelUI-remotetabs-button"
-                           id="PanelUI-remotetabs-unverified-button"
-                           data-l10n-id="appmenu-remote-tabs-opensettings"
-                           />
-        </vbox>
-      </hbox>
-    </vbox>
-  </panelview>
-
-  <panelview id="PanelUI-fxa" class="PanelUI-subView">
-    <vbox id="PanelUI-fxa-menu" class="panel-subview-body">
-      <hbox id="PanelUI-fxa-menu-signed-out-card"
-            align="center"
-            hidden="true">
-        <html:img class="fxa-menu-signed-out-avatar"
-                  alt=""
-                  src="chrome://browser/skin/fxa/avatar-empty.svg"/>
-        <vbox class="fxa-menu-signed-out-text" flex="1">
-          <label id="PanelUI-fxa-menu-signed-out-email"
-                 class="fxa-menu-signed-out-email"
-                 crop="end"/>
-          <description id="PanelUI-fxa-menu-signed-out-message"
-                       class="fxa-menu-signed-out-message"/>
-        </vbox>
-        <html:moz-button id="PanelUI-fxa-menu-signed-out-sign-in-button"
-                         data-l10n-id="fxa-menu-signed-out-sign-in-button"/>
-      </hbox>
-      <toolbarseparator id="PanelUI-fxa-menu-signed-out-separator" hidden="true"/>
-      <toolbarbutton id="PanelUI-fxa-menu-manage-account-button"
-                     align="center"
-                     class="subviewbutton"
-                     hidden="true">
-        <image class="fxa-menu-manage-account-avatar" role="presentation"/>
-        <vbox flex="1">
-          <label id="PanelUI-fxa-menu-manage-account-email"
-                 class="fxa-menu-manage-account-email"
-                 crop="end"/>
-          <label class="fxa-menu-manage-account-subtitle"
-                 crop="end"
-                 data-l10n-id="fxa-menu-manage-account-subtitle"/>
-        </vbox>
-      </toolbarbutton>
-      <toolbarseparator id="PanelUI-fxa-menu-manage-account-separator" hidden="true"/>
-      <!-- Hidden holder for the account header title/description. These are no
-           longer shown directly (the signed-in, signed-out and promo states
-           each render their own header), but the sign-in CTA copy experiment
-           still populates and reads these labels. -->
-      <vbox id="fxa-menu-header" hidden="true">
-        <label id="fxa-menu-header-title"
-               crop="end"
-               data-l10n-id="appmenuitem-fxa-sign-in"/>
-        <label id="fxa-menu-header-description"
-               crop="end"
-               hidden="true"
-               data-l10n-id="fxa-menu-turn-on-sync"/>
-      </vbox>
-      <hbox id="PanelUI-fxa-menu-sign-in-promo"
-            align="center"
-            hidden="true">
-        <html:img class="fxa-menu-sign-in-promo-image"
-                  alt=""
-                  src="chrome://browser/content/kit-signed-out.svg"/>
-        <vbox class="fxa-menu-sign-in-promo-text" flex="1">
-          <label class="fxa-menu-sign-in-promo-heading"
-                 data-l10n-id="fxa-menu-sign-in-promo-heading"/>
-          <description class="fxa-menu-sign-in-promo-message"
-                       data-l10n-id="fxa-menu-sign-in-promo-message"/>
-        </vbox>
-        <html:moz-button type="primary"
-                         size="small"
-                         id="PanelUI-fxa-menu-sign-in-promo-button"
-                         data-l10n-id="fxa-menu-sign-in-promo-button"/>
-      </hbox>
-      <vbox id="PanelUI-signedin-panel" hidden="true">
-        <toolbarbutton id="PanelUI-fxa-menu-sync-status-button"
-                       class="subviewbutton subviewbutton-nav fxa-menu-sync-status-button"
-                       closemenu="none"
-                       hidden="true">
-          <image class="fxa-menu-sync-status-icon" role="presentation"/>
-          <vbox flex="1">
-            <label id="PanelUI-fxa-menu-sync-status-title"
-                   class="fxa-menu-sync-status-title"
-                   crop="end"/>
-            <label id="PanelUI-fxa-menu-sync-status-description"
-                   class="fxa-menu-sync-status-description"
-                   crop="end"/>
-          </vbox>
-        </toolbarbutton>
-        <toolbarbutton id="PanelUI-fxa-menu-get-firefox-mobile"
-                       class="subviewbutton subviewbutton-iconic"
-                       data-l10n-id="fxa-menu-get-firefox-mobile"
-                       hidden="true"/>
-        <hbox id="PanelUI-fxa-menu-sync-status-off-card"
-              class="fxa-menu-sync-status-off-card"
-              align="center"
-              hidden="true">
-          <image class="fxa-menu-sync-status-icon" role="presentation"/>
-          <vbox flex="1">
-            <label id="PanelUI-fxa-menu-sync-status-off-title"
-                   class="fxa-menu-sync-status-title"
-                   crop="end"/>
-            <label id="PanelUI-fxa-menu-sync-status-off-description"
-                   class="fxa-menu-sync-status-description fxa-menu-sync-status-description-error"
-                   crop="end"/>
-          </vbox>
-          <html:moz-button id="PanelUI-fxa-menu-sync-status-off-button"
-                           data-l10n-id="fxa-menu-sync-status-turn-on-button"/>
-        </hbox>
-      <vbox id="PanelUI-fxa-menu-devices-list" hidden="true"/>
-      <toolbarseparator id="PanelUI-sign-out-separator" />
-      <toolbarbutton id="PanelUI-fxa-menu-account-signout-button"
-              class="subviewbutton"
-              data-l10n-id="fxa-menu-sign-out"
-              hidden="true"/>
-      </vbox>
-      <label id="PanelUI-fxa-menu-profiles-header-label" crop="end" class="subview-subheader" data-l10n-id="appmenu-profiles-header" />
-      <vbox id="PanelUI-fxa-menu-profile-buttons" hidden="true"/>
-      <toolbarseparator id="PanelUI-fxa-menu-profiles-separator" hidden="true"/>
-      <label id="PanelUI-fxa-menu-secure-sync-header" crop="end" class="subview-subheader" data-l10n-id="appmenu-secure-sync-header" hidden="true"/>
-    </vbox>
-  </panelview>
-
-  <!-- This panelview shows recent tabs for a specific synced device -->
-  <panelview id="PanelUI-fxa-device-recent-tabs" class="PanelUI-subView"
-             data-l10n-id="fxa-menu-device-recent-tabs-panel">
-    <vbox class="panel-subview-body">
-      <vbox id="PanelUI-fxa-device-recent-tabs-list"/>
-      <label id="PanelUI-fxa-device-no-open-tabs"
-             class="PanelUI-remotetabs-notabsforclient-label"
-             data-l10n-id="appmenu-remote-tabs-notabs"
-             hidden="true"/>
-      <toolbarseparator id="PanelUI-fxa-device-recent-tabs-footer-separator"/>
-      <toolbarbutton id="PanelUI-fxa-device-view-all-tabs"
-                     class="subviewbutton"
-                     closemenu="none"/>
-      <toolbarbutton id="PanelUI-fxa-device-send-current-page"
-                     class="subviewbutton"
-                     data-l10n-id="fxa-menu-device-send-current-page"/>
-    </vbox>
-  </panelview>
-
-  <!-- Secure sync sub-panel with sync actions -->
-  <panelview id="PanelUI-fxa-menu-secure-sync-subpanel"
+  <panelview id="PanelUI-create-profile"
              class="PanelUI-subView"
-             data-l10n-id="fxa-menu-secure-sync-subpanel">
+             data-l10n-id="appmenu-create-profile-subpanel">
     <vbox class="panel-subview-body">
-      <toolbarbutton id="PanelUI-fxa-menu-secure-sync-now"
-                     class="subviewbutton subviewbutton-iconic"
-                     closemenu="none">
-        <hbox class="fxa-menu-secure-sync-now-content" flex="1" align="center">
-          <image class="syncNowBtn" role="presentation"/>
-          <label id="PanelUI-fxa-menu-secure-sync-now-label"
-                 flex="1"
-                 crop="end"/>
-        </hbox>
-      </toolbarbutton>
-      <toolbarbutton id="PanelUI-fxa-menu-secure-sync-settings"
-                     class="subviewbutton"
-                     data-l10n-id="fxa-menu-manage-sync-settings"/>
-      <toolbarseparator/>
-      <toolbarbutton id="PanelUI-fxa-menu-secure-sync-add-device"
-                     class="subviewbutton"
-                     data-l10n-id="fxa-menu-add-device"/>
-      <toolbarbutton id="PanelUI-fxa-menu-secure-sync-manage-devices"
-                     class="subviewbutton"
-                     data-l10n-id="fxa-menu-manage-devices"/>
-      <toolbarbutton id="PanelUI-fxa-menu-secure-sync-device-missing"
-                     class="subviewbutton"
-                     data-l10n-id="fxa-menu-device-missing"/>
-    </vbox>
-  </panelview>
-
-  <!-- Lists every synced device; shown from the "All Devices" button when
-       there are more devices than fit in the secure sync section. -->
-  <panelview id="PanelUI-fxa-menu-all-devices"
-             class="PanelUI-subView"
-             data-l10n-id="fxa-menu-all-devices-panel">
-    <vbox class="panel-subview-body">
-      <vbox id="PanelUI-fxa-menu-all-devices-list"/>
-    </vbox>
-    <toolbarseparator id="PanelUI-fxa-menu-all-devices-footer-separator"/>
-    <toolbarbutton id="PanelUI-fxa-menu-all-devices-add-device"
-                   class="subviewbutton"
-                   data-l10n-id="fxa-menu-add-device"/>
-    <toolbarbutton id="PanelUI-fxa-menu-all-devices-manage-devices"
-                   class="subviewbutton"
-                   data-l10n-id="fxa-menu-manage-devices"/>
-    <toolbarbutton id="PanelUI-fxa-menu-all-devices-device-missing"
-                   class="subviewbutton panel-subview-footer-button"
-                   data-l10n-id="fxa-menu-device-missing"/>
-  </panelview>
-
-  <panelview id="PanelUI-fxa-menu-all-profiles" class="PanelUI-subView">
-    <vbox class="panel-subview-body">
-      <vbox id="PanelUI-fxa-menu-all-profiles-list"/>
-    </vbox>
-    <toolbarseparator id="PanelUI-fxa-menu-all-profiles-footer-separator"/>
-    <toolbarbutton id="PanelUI-fxa-menu-all-profiles-manage-button"
-                   class="subviewbutton"
-                   data-l10n-id="appmenu-manage-profiles"/>
-    <toolbarbutton id="PanelUI-fxa-menu-all-profiles-create-button"
-                   class="subviewbutton panel-subview-footer-button"
-                   data-l10n-id="appmenu-create-profile2"/>
-  </panelview>
-
-  <panelview id="PanelUI-fxa-menu-create-profile"
-             class="PanelUI-subView"
-             data-l10n-id="fxa-menu-create-profile-subpanel">
-    <vbox class="panel-subview-body">
-      <vbox id="PanelUI-fxa-menu-create-profile-content" align="center">
-        <image id="PanelUI-fxa-menu-create-profile-illustration"
+      <vbox id="PanelUI-create-profile-content" align="center">
+        <image id="PanelUI-create-profile-illustration"
                role="presentation"/>
-        <vbox id="PanelUI-fxa-menu-create-profile-text">
-          <description id="PanelUI-fxa-menu-create-profile-heading"
-                       data-l10n-id="fxa-menu-create-profile-heading"/>
-          <description id="PanelUI-fxa-menu-create-profile-description"
-                       data-l10n-id="fxa-menu-create-profile-description"/>
+        <vbox id="PanelUI-create-profile-text">
+          <description id="PanelUI-create-profile-heading"
+                       data-l10n-id="appmenu-create-profile-heading"/>
+          <description id="PanelUI-create-profile-description"
+                       data-l10n-id="appmenu-create-profile-description"/>
         </vbox>
         <html:moz-button type="primary"
-                         id="PanelUI-fxa-menu-create-profile-confirm-button"
-                         data-l10n-id="fxa-menu-create-profile-confirm"/>
+                         id="PanelUI-create-profile-confirm-button"
+                         data-l10n-id="appmenu-create-profile-confirm"/>
       </vbox>
     </vbox>
-    <toolbarseparator id="PanelUI-fxa-menu-create-profile-footer-separator"/>
-    <toolbarbutton id="PanelUI-fxa-menu-create-profile-learn-more-button"
+    <toolbarseparator id="PanelUI-create-profile-footer-separator"/>
+    <toolbarbutton id="PanelUI-create-profile-learn-more-button"
                    class="subviewbutton"
-                   data-l10n-id="fxa-menu-create-profile-learn-more"/>
-    <toolbarbutton id="PanelUI-fxa-menu-create-profile-copy-button"
+                   data-l10n-id="appmenu-create-profile-learn-more"/>
+    <toolbarbutton id="PanelUI-create-profile-copy-button"
                    class="subviewbutton"
                    data-l10n-id="appmenu-copy-profile"/>
-    <toolbarbutton id="PanelUI-fxa-menu-create-profile-manage-button"
+    <toolbarbutton id="PanelUI-create-profile-manage-button"
                    class="subviewbutton panel-subview-footer-button"
                    data-l10n-id="appmenu-manage-profiles"/>
-  </panelview>
-
-  <panelview id="PanelUI-fxa-menu-sendtab-sign-in" class="PanelUI-subView">
-    <vbox id="PanelUI-fxa-sendtab-sign-in" class="panel-subview-body">
-      <toolbarbutton id="PanelUI-fxa-menu-sendtab-sign-in-button" class="subviewbutton panel-subview-footer-button"
-                     data-l10n-id="fxa-menu-send-to-mobile-sign-in"
-                     />
-    </vbox>
-  </panelview>
-
-  <panelview id="PanelUI-fxa-menu-sendtab-enable-sync" class="PanelUI-subView">
-    <vbox id="PanelUI-fxa-sendtab-enable-sync" class="panel-subview-body">
-      <toolbarbutton id="PanelUI-fxa-menu-sendtab-enable-sync-button" class="subviewbutton panel-subview-footer-button"
-                     data-l10n-id="fxa-menu-send-to-mobile-turn-on-sync"
-                     />
-    </vbox>
-  </panelview>
-
-  <panelview id="PanelUI-fxa-menu-sendtab-verify-account" class="PanelUI-subView">
-    <vbox id="PanelUI-fxa-sendtab-verify-account" class="panel-subview-body">
-      <toolbarbutton id="PanelUI-fxa-menu-sendtab-unverified-button" disabled="true" class="subviewbutton panel-subview-footer-button"
-                     data-l10n-id="fxviewtabrow-send-to-mobile-not-verified"
-                     />
-      <toolbarseparator id="PanelUI-sendtab-verify-account-separator" />
-      <toolbarbutton id="PanelUI-fxa-menu-sendtab-verify-account-button" class="subviewbutton panel-subview-footer-button"
-                     data-l10n-id="fxviewtabrow-send-to-mobile-verify-account"
-                     />
-    </vbox>
-  </panelview>
-
-  <panelview id="PanelUI-fxa-menu-sendtab-connect-phone" class="PanelUI-subView">
-    <vbox id="PanelUI-fxa-sendtab-connect-phone" class="panel-subview-body">
-      <toolbarbutton id="PanelUI-fxa-menu-sendtab-connect-phone-button" class="subviewbutton panel-subview-footer-button"
-                     data-l10n-id="fxa-menu-send-to-mobile-connect-device"
-                     />
-      <toolbarseparator id="PanelUI-set-up-connect-phone-separator" />
-      <toolbarbutton id="PanelUI-fxa-menu-sendtab-no-phone-button" class="subviewbutton panel-subview-footer-button"
-                     data-l10n-id="fxa-menu-send-to-mobile-device-missing2"
-                     />
-    </vbox>
   </panelview>
 
   <!-- This panelview holds the list of "inactive" tabs for devices -->
-  <panelview id="PanelUI-fxa-menu-inactive-tabs" class="PanelUI-subView PanelUI-remotetabs-clientcontainer">
-    <label itemtype="client">
-    </label>
-    <vbox class="panel-subview-body">
-    </vbox>
-  </panelview>
 
   <panelview id="appMenu-libraryView" class="PanelUI-subView">
     <vbox class="panel-subview-body">

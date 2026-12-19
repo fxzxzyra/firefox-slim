@@ -298,7 +298,7 @@ add_task(async function test_appmenu_profiles_subview_keeps_main_view_height() {
   Assert.less(
     Math.abs(subview.getBoundingClientRect().height - mainViewHeight),
     1,
-    "The secure sync subpanel is as tall as the account menu main view"
+    "The profiles subview is as tall as the main app menu view"
   );
 
   await PanelUI.hide();
@@ -331,7 +331,7 @@ add_task(async function test_appmenu_create_profile_button_no_profiles() {
 
   let createProfilePanel = PanelMultiView.getViewNode(
     document,
-    "PanelUI-fxa-menu-create-profile"
+    "PanelUI-create-profile"
   );
   let subviewShown = BrowserTestUtils.waitForEvent(
     createProfilePanel,
