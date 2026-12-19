@@ -1,4 +1,13 @@
-#[cfg(feature = "renderdoc")]
+// Mostly DX12-only, but also compiled for Vulkan-on-Windows, which reuses
+// `dxgi::hdr` to query display HDR info. The DX12-only submodules stay gated
+// behind `dx12` in `dxgi/mod.rs`.
+#[cfg(any(dx12, all(vulkan, windows)))]
+pub(super) mod dxgi;
+
+#[cfg(any(dx12, all(vulkan, windows)))]
+pub(super) mod dyn_lib;
+
+#[cfg(all(native, feature = "renderdoc"))]
 pub(super) mod renderdoc;
 
 pub mod db {
@@ -123,7 +132,7 @@ impl crate::TextureCopy {
 
 /// Adjust `limits` to honor HAL-imposed maximums and comply with WebGPU's
 /// adapter capability guarantees.
-#[cfg_attr(not(any(feature = "gles", feature = "vulkan")), allow(dead_code))]
+#[cfg_attr(not(any_backend), allow(dead_code))]
 pub(crate) fn adjust_raw_limits(mut limits: wgt::Limits) -> wgt::Limits {
     // Apply hal limits.
     limits.max_bind_groups = limits.max_bind_groups.min(crate::MAX_BIND_GROUPS as u32);

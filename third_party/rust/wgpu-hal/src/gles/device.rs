@@ -130,7 +130,7 @@ impl super::Device {
     /// - `name` must be a texture
     /// - If `drop_callback` is [`None`], wgpu-hal will take ownership of the texture. If
     ///   `drop_callback` is [`Some`], the texture must be valid until the callback is called.
-
+    #[cfg(any(native, Emscripten))]
     pub unsafe fn texture_from_raw(
         &self,
         name: NonZeroU32,
@@ -157,7 +157,7 @@ impl super::Device {
     /// - `name` must be a renderbuffer
     /// - If `drop_callback` is [`None`], wgpu-hal will take ownership of the renderbuffer. If
     ///   `drop_callback` is [`Some`], the renderbuffer must be valid until the callback is called.
-
+    #[cfg(any(native, Emscripten))]
     pub unsafe fn texture_from_raw_renderbuffer(
         &self,
         name: NonZeroU32,
@@ -195,6 +195,40 @@ impl super::Device {
     /// `WebGl2RenderingContext`, match `desc`, and stay valid until wgpu-hal
     /// is done with it. Violations yield GL errors rather than memory
     /// unsafety, which is why this method is not `unsafe`.
+    #[cfg(webgl)]
+    pub fn texture_from_webgl_handle(
+        &self,
+        handle: web_sys::WebGlTexture,
+        desc: &crate::TextureDescriptor,
+        view_dimension: wgt::TextureViewDimension,
+        drop_callback: Option<crate::DropCallback>,
+    ) -> super::Texture {
+        assert_eq!(
+            view_dimension.compatible_texture_dimension(),
+            desc.dimension,
+            "view_dimension {view_dimension:?} is incompatible with the descriptor's dimension",
+        );
+
+        // SAFETY: glow marks this `unsafe` as it does all GL entry points, but
+        // it only inserts the handle into glow's slotmap; every later use of
+        // the key goes through browser-validated WebGL calls.
+        let raw = unsafe { self.shared.context.lock().register_external_texture(handle) };
+
+        super::Texture {
+            inner: super::TextureInner::Texture {
+                raw,
+                target: super::Texture::target_for_view_dimension(view_dimension),
+            },
+            // Always a guard, even without a callback: its presence is what
+            // marks the handle as externally owned in `destroy_texture`.
+            drop_guard: Some(crate::DropGuard::external(drop_callback)),
+            mip_level_count: desc.mip_level_count,
+            array_layer_count: desc.array_layer_count(),
+            format: desc.format,
+            format_desc: self.shared.describe_texture_format(desc.format),
+            copy_size: desc.copy_extent(),
+        }
+    }
 
     /// Borrow the underlying `WebGlTexture` for a wgpu-hal texture, if it is a
     /// plain GL texture on the WebGL backend.
@@ -202,6 +236,15 @@ impl super::Device {
     /// Works for both normally-created textures and textures imported via
     /// [`Self::texture_from_webgl_handle`]. Returns `None` for renderbuffers /
     /// framebuffers or if the glow slot is dead.
+    #[cfg(webgl)]
+    pub fn webgl_texture_handle(&self, texture: &super::Texture) -> Option<web_sys::WebGlTexture> {
+        match texture.inner {
+            super::TextureInner::Texture { raw, .. } => {
+                self.shared.context.lock().as_web_gl_texture(raw)
+            }
+            _ => None,
+        }
+    }
 
     /// # Safety
     ///
@@ -216,7 +259,7 @@ impl super::Device {
     /// - If `drop_callback` is [`None`], wgpu-hal will take ownership of the buffer and
     ///   call `glDeleteBuffers` on it. If `drop_callback` is [`Some`], the buffer must
     ///   remain valid until the callback is invoked.
-
+    #[cfg(any(native, Emscripten))]
     pub unsafe fn buffer_from_raw(
         &self,
         name: NonZeroU32,
@@ -272,7 +315,7 @@ impl super::Device {
         gl: &glow::Context,
         shader: &str,
         naga_stage: naga::ShaderStage,
-         label: Option<&str>,
+        #[cfg_attr(target_family = "wasm", allow(unused))] label: Option<&str>,
     ) -> Result<glow::Shader, crate::PipelineError> {
         let target = match naga_stage {
             naga::ShaderStage::Vertex => glow::VERTEX_SHADER,
@@ -287,7 +330,7 @@ impl super::Device {
         };
 
         let raw = unsafe { gl.create_shader(target) }.unwrap();
-
+        #[cfg(native)]
         if gl.supports_debug() {
             let name = raw.0.get();
             unsafe { gl.object_label(glow::SHADER, name, label) };
@@ -426,7 +469,7 @@ impl super::Device {
         gl: &glow::Context,
         shaders: ArrayVec<ShaderStage<'a>, { crate::MAX_CONCURRENT_SHADER_STAGES }>,
         layout: &super::PipelineLayout,
-         label: Option<&str>,
+        #[cfg_attr(target_family = "wasm", allow(unused))] label: Option<&str>,
         multiview_mask: Option<NonZeroU32>,
     ) -> Result<Arc<super::PipelineInner>, crate::PipelineError> {
         let mut program_stages = ArrayVec::new();
@@ -488,7 +531,7 @@ impl super::Device {
         gl: &glow::Context,
         shaders: ArrayVec<ShaderStage<'a>, { crate::MAX_CONCURRENT_SHADER_STAGES }>,
         layout: &super::PipelineLayout,
-         label: Option<&str>,
+        #[cfg_attr(target_family = "wasm", allow(unused))] label: Option<&str>,
         multiview_mask: Option<NonZeroU32>,
         glsl_version: naga::back::glsl::Version,
         private_caps: PrivateCapabilities,
@@ -498,7 +541,7 @@ impl super::Device {
             naga::back::glsl::Version::Desktop(version) => format!("{version}"),
         };
         let program = unsafe { gl.create_program() }.unwrap();
-
+        #[cfg(native)]
         if let Some(label) = label {
             if private_caps.contains(PrivateCapabilities::DEBUG_FNS) {
                 let name = program.0.get();
@@ -744,6 +787,7 @@ impl crate::Device for super::Device {
         }
         //TODO: do we need `glow::MAP_UNSYNCHRONIZED_BIT`?
 
+        #[cfg(native)]
         if let Some(label) = desc.label {
             if self
                 .shared
@@ -937,6 +981,7 @@ impl crate::Device for super::Device {
                 };
             }
 
+            #[cfg(native)]
             if let Some(label) = desc.label {
                 if self
                     .shared
@@ -1104,6 +1149,7 @@ impl crate::Device for super::Device {
                 };
             }
 
+            #[cfg(native)]
             if let Some(label) = desc.label {
                 if self
                     .shared
@@ -1143,7 +1189,9 @@ impl crate::Device for super::Device {
                 super::TextureInner::Texture { raw, .. } => {
                     unsafe { gl.delete_texture(raw) };
                 }
-
+                #[cfg(webgl)]
+                super::TextureInner::ExternalFramebuffer { .. } => {}
+                #[cfg(native)]
                 super::TextureInner::ExternalNativeFramebuffer { .. } => {}
             }
         } else {
@@ -1152,7 +1200,10 @@ impl crate::Device for super::Device {
             // additionally occupies a slot in glow's resource tracker;
             // reclaim it via `unregister_external_texture`, which does *not*
             // `gl.deleteTexture`, so the caller's handle survives.
-
+            #[cfg(webgl)]
+            if let super::TextureInner::Texture { raw, .. } = texture.inner {
+                self.shared.context.lock().unregister_external_texture(raw);
+            }
         }
 
         // For clarity, we explicitly drop the drop guard. Although this has no real semantic effect as the
@@ -1266,6 +1317,7 @@ impl crate::Device for super::Device {
             };
         }
 
+        #[cfg(native)]
         if let Some(label) = desc.label {
             if self
                 .shared
@@ -1710,6 +1762,7 @@ impl crate::Device for super::Device {
     }
     unsafe fn destroy_pipeline_cache(&self, _: super::PipelineCache) {}
 
+    #[cfg_attr(target_family = "wasm", allow(unused))]
     unsafe fn create_query_set(
         &self,
         desc: &wgt::QuerySetDescriptor<crate::Label>,
@@ -1765,7 +1818,7 @@ impl crate::Device for super::Device {
         &self,
         fence: &super::Fence,
     ) -> Result<crate::FenceValue, crate::DeviceError> {
-
+        #[cfg_attr(target_family = "wasm", allow(clippy::needless_borrow))]
         Ok(fence.get_latest(&self.shared.context.lock()))
     }
     unsafe fn wait(
@@ -1783,7 +1836,9 @@ impl crate::Device for super::Device {
         // - 1s in Gecko https://searchfox.org/mozilla-central/rev/754074e05178e017ef6c3d8e30428ffa8f1b794d/dom/canvas/WebGLTypes.h#1386
         // - 0 in WebKit https://github.com/WebKit/WebKit/blob/4ef90d4672ca50267c0971b85db403d9684508ea/Source/WebCore/html/canvas/WebGL2RenderingContext.cpp#L110
         // - 0 in Chromium https://source.chromium.org/chromium/chromium/src/+/main:third_party/blink/renderer/modules/webgl/webgl2_rendering_context_base.cc;l=112;drc=a3cb0ac4c71ec04abfeaed199e5d63230eca2551
-        let timeout_ns = {
+        let timeout_ns = if cfg!(any(webgl, Emscripten)) {
+            0
+        } else {
             timeout
                 .map(|t| t.as_nanos().min(u32::MAX as u128) as u32)
                 .unwrap_or(u32::MAX)
@@ -1792,7 +1847,7 @@ impl crate::Device for super::Device {
     }
 
     unsafe fn start_graphics_debugger_capture(&self) -> bool {
-        #[cfg(feature = "renderdoc")]
+        #[cfg(all(native, feature = "renderdoc"))]
         return unsafe {
             self.render_doc
                 .start_frame_capture(self.shared.context.raw_context(), ptr::null_mut())
@@ -1801,7 +1856,7 @@ impl crate::Device for super::Device {
         false
     }
     unsafe fn stop_graphics_debugger_capture(&self) {
-        #[cfg(feature = "renderdoc")]
+        #[cfg(all(native, feature = "renderdoc"))]
         unsafe {
             self.render_doc
                 .end_frame_capture(ptr::null_mut(), ptr::null_mut())
@@ -1844,6 +1899,7 @@ impl crate::Device for super::Device {
     }
 }
 
+#[cfg(send_sync)]
 unsafe impl Sync for super::Device {}
-
+#[cfg(send_sync)]
 unsafe impl Send for super::Device {}

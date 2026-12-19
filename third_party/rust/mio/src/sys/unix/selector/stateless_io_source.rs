@@ -1,4 +1,4 @@
-//! The epoll backend does not need to hold user-space registration state.
+//! Both `kqueue(2)` and `epoll(2)` don't need to hold any user space state.
 
 use std::io;
 use std::os::fd::RawFd;

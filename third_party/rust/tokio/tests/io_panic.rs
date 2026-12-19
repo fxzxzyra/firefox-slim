@@ -1,5 +1,5 @@
 #![warn(rust_2018_idioms)]
-#![cfg(feature = "full")] // Wasi does not support panic recovery
+#![cfg(all(feature = "full", not(target_os = "wasi")))] // Wasi does not support panic recovery
 #![cfg(panic = "unwind")]
 
 use std::task::{Context, Poll};
@@ -42,6 +42,7 @@ impl AsyncWrite for RW {
     }
 }
 
+#[cfg(unix)]
 mod unix {
     use std::os::unix::prelude::{AsRawFd, RawFd};
 
@@ -131,7 +132,7 @@ fn unsplit_panic_caller() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
-
+#[cfg(unix)]
 fn async_fd_new_panic_caller() -> Result<(), Box<dyn Error>> {
     use tokio::io::unix::AsyncFd;
     use tokio::runtime::Builder;
@@ -153,7 +154,7 @@ fn async_fd_new_panic_caller() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
-
+#[cfg(unix)]
 fn async_fd_with_interest_panic_caller() -> Result<(), Box<dyn Error>> {
     use tokio::io::unix::AsyncFd;
     use tokio::io::Interest;
@@ -176,7 +177,7 @@ fn async_fd_with_interest_panic_caller() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
-
+#[cfg(unix)]
 fn async_fd_try_new_panic_caller() -> Result<(), Box<dyn Error>> {
     use tokio::io::unix::AsyncFd;
     use tokio::runtime::Builder;
@@ -198,7 +199,7 @@ fn async_fd_try_new_panic_caller() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
-
+#[cfg(unix)]
 fn async_fd_try_with_interest_panic_caller() -> Result<(), Box<dyn Error>> {
     use tokio::io::unix::AsyncFd;
     use tokio::io::Interest;

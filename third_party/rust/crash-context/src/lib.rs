@@ -5,15 +5,34 @@
 //! currently only really made for the purposes of the crates in this repo, and
 //! [minidump-writer](https://github.com/rust-minidump/minidump-writer).
 //!
-//! ## Linux
+//! ## Linux/Android
 //!
 //! This crate also contains a portable implementation of [`getcontext`](
 //! https://man7.org/linux/man-pages/man3/getcontext.3.html), as not all libc
 //! implementations (notably `musl`) implement it as it has been deprecated from
 //! POSIX.
 //!
+//! ## Macos
+//!
+//! One major difference on Macos is that the details in the [`CrashContext`]
+//! cannot be transferred to another process via normal methods (eg. sockets)
+//! and must be sent via the criminally undocumented mach ports. This crate
+//! provides a `Client` and `Server` that can be used to send and receive a
+//! [`CrashContext`] across processes so that you don't have to suffer like I
+//! did.
+
 // crate-specific exceptions:
 #![allow(unsafe_code, nonstandard_style)]
 
-mod linux;
-pub use linux::*;
+cfg_if::cfg_if! {
+    if #[cfg(any(target_os = "linux", target_os = "android"))] {
+        mod linux;
+        pub use linux::*;
+    } else if #[cfg(target_os = "windows")] {
+        mod windows;
+        pub use windows::*;
+    } else if #[cfg(target_os = "macos")] {
+        mod mac;
+        pub use mac::*;
+    }
+}

@@ -458,7 +458,7 @@ mod test {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(target_family = "wasm")))]
 mod proptest {
     use alloc::{vec, vec::Vec};
     use core::ops::Range;

@@ -1,4 +1,4 @@
-//! This crate provides a fully written in Rust memory allocator for Vulkan.
+//! This crate provides a fully written in Rust memory allocator for Vulkan, DirectX 12 and Metal.
 //!
 //! # Setting up the Vulkan memory allocator
 //!
@@ -72,6 +72,141 @@
 //! # fn main() {}
 //! ```
 //!
+//! # Setting up the D3D12 memory allocator
+//!
+//! ```no_run
+//! # #[cfg(feature = "d3d12")]
+//! # fn main() {
+//! use gpu_allocator::d3d12::*;
+//! # let device = todo!();
+//!
+//! let mut allocator = Allocator::new(&AllocatorCreateDesc {
+//!     device: ID3D12DeviceVersion::Device(device),
+//!     debug_settings: Default::default(),
+//!     allocation_sizes: Default::default(),
+//! });
+//! # }
+//! # #[cfg(not(feature = "d3d12"))]
+//! # fn main() {}
+//! ```
+//!
+//! # Simple d3d12 allocation example
+//!
+//! ```no_run
+//! # #[cfg(feature = "d3d12")]
+//! # fn main() -> windows::core::Result<()> {
+//! use gpu_allocator::d3d12::*;
+//! use gpu_allocator::MemoryLocation;
+//! # use windows::Win32::Graphics::{Dxgi, Direct3D12};
+//! # let device = todo!();
+//!
+//! # let mut allocator = Allocator::new(&AllocatorCreateDesc {
+//! #     device: ID3D12DeviceVersion::Device(device),
+//! #     debug_settings: Default::default(),
+//! #     allocation_sizes: Default::default(),
+//! # }).unwrap();
+//!
+//! let buffer_desc = Direct3D12::D3D12_RESOURCE_DESC {
+//!     Dimension: Direct3D12::D3D12_RESOURCE_DIMENSION_BUFFER,
+//!     Alignment: 0,
+//!     Width: 512,
+//!     Height: 1,
+//!     DepthOrArraySize: 1,
+//!     MipLevels: 1,
+//!     Format: Dxgi::Common::DXGI_FORMAT_UNKNOWN,
+//!     SampleDesc: Dxgi::Common::DXGI_SAMPLE_DESC {
+//!         Count: 1,
+//!         Quality: 0,
+//!     },
+//!     Layout: Direct3D12::D3D12_TEXTURE_LAYOUT_ROW_MAJOR,
+//!     Flags: Direct3D12::D3D12_RESOURCE_FLAG_NONE,
+//! };
+//! let allocation_desc = AllocationCreateDesc::from_d3d12_resource_desc(
+//!     &allocator.device(),
+//!     &buffer_desc,
+//!     "Example allocation",
+//!     MemoryLocation::GpuOnly,
+//! );
+//! let allocation = allocator.allocate(&allocation_desc).unwrap();
+//! let mut resource: Option<Direct3D12::ID3D12Resource> = None;
+//! let hr = unsafe {
+//!     device.CreatePlacedResource(
+//!         allocation.heap(),
+//!         allocation.offset(),
+//!         &buffer_desc,
+//!         Direct3D12::D3D12_RESOURCE_STATE_COMMON,
+//!         None,
+//!         &mut resource,
+//!     )
+//! }?;
+//!
+//! // Cleanup
+//! drop(resource);
+//! allocator.free(allocation).unwrap();
+//! # Ok(())
+//! # }
+//! # #[cfg(not(feature = "d3d12"))]
+//! # fn main() {}
+//! ```
+//!
+//! # Setting up the Metal memory allocator
+//!
+//! ```no_run
+//! # #[cfg(feature = "metal")]
+//! # fn main() {
+//! use gpu_allocator::metal::*;
+//! # let device = objc2_metal::MTLCreateSystemDefaultDevice().expect("No MTLDevice found");
+//! let mut allocator = Allocator::new(&AllocatorCreateDesc {
+//!     device: device.clone(),
+//!     debug_settings: Default::default(),
+//!     allocation_sizes: Default::default(),
+//!     create_residency_set: false,
+//! });
+//! # }
+//! # #[cfg(not(feature = "metal"))]
+//! # fn main() {}
+//! ```
+//!
+//! # Simple Metal allocation example
+//!
+//! ```no_run
+//! # #[cfg(feature = "metal")]
+//! # fn main() {
+//! use gpu_allocator::metal::*;
+//! use gpu_allocator::MemoryLocation;
+//! # let device = objc2_metal::MTLCreateSystemDefaultDevice().expect("No MTLDevice found");
+//! # let mut allocator = Allocator::new(&AllocatorCreateDesc {
+//! #     device: device.clone(),
+//! #     debug_settings: Default::default(),
+//! #     allocation_sizes: Default::default(),
+//! #    create_residency_set: false,
+//! # })
+//! # .unwrap();
+//! let allocation_desc = AllocationCreateDesc::buffer(
+//!     &device,
+//!     "Example allocation",
+//!     512, // size in bytes
+//!     MemoryLocation::GpuOnly,
+//! );
+//! let allocation = allocator.allocate(&allocation_desc).unwrap();
+//! # use objc2_metal::MTLHeap;
+//! let heap = unsafe { allocation.heap() };
+//! let resource = unsafe {
+//!     heap.newBufferWithLength_options_offset(
+//!         allocation.size() as usize,
+//!         heap.resourceOptions(),
+//!         allocation.offset() as usize,
+//!     )
+//! }
+//! .unwrap();
+//!
+//! // Cleanup
+//! drop(resource);
+//! allocator.free(&allocation).unwrap();
+//! # }
+//! # #[cfg(not(feature = "metal"))]
+//! # fn main() {}
+//! ```
 #![deny(clippy::unimplemented, clippy::unwrap_used, clippy::ok_expect)]
 #![warn(
     clippy::alloc_instead_of_core,
@@ -101,6 +236,12 @@ pub mod visualizer;
 
 #[cfg(feature = "vulkan")]
 pub mod vulkan;
+
+#[cfg(all(windows, feature = "d3d12"))]
+pub mod d3d12;
+
+#[cfg(all(target_vendor = "apple", feature = "metal"))]
+pub mod metal;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum MemoryLocation {

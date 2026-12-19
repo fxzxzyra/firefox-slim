@@ -215,6 +215,36 @@ pub async fn symlink(original: impl AsRef<Path>, link: impl AsRef<Path>) -> io::
         .map_err(|err| SourceDestError::build(err, SourceDestErrorKind::Symlink, link, original))
 }
 
+/// Creates a new directory symlink on the filesystem.
+///
+/// The `link` path will be a symbolic link pointing to the `original` path.
+///
+/// Wrapper for [`tokio::fs::symlink_dir`].
+#[cfg(windows)]
+#[cfg_attr(docsrs, doc(cfg(feature = "tokio")))]
+pub async fn symlink_dir(original: impl AsRef<Path>, link: impl AsRef<Path>) -> io::Result<()> {
+    let (original, link) = (original.as_ref(), link.as_ref());
+    tokio::fs::symlink_dir(original, link)
+        .await
+        .map_err(|err| SourceDestError::build(err, SourceDestErrorKind::SymlinkDir, link, original))
+}
+
+/// Creates a new file symbolic link on the filesystem.
+///
+/// The `link` path will be a symbolic link pointing to the `original` path.
+///
+/// Wrapper for [`tokio::fs::symlink_file`].
+#[cfg(windows)]
+#[cfg_attr(docsrs, doc(cfg(feature = "tokio")))]
+pub async fn symlink_file(original: impl AsRef<Path>, link: impl AsRef<Path>) -> io::Result<()> {
+    let (original, link) = (original.as_ref(), link.as_ref());
+    tokio::fs::symlink_file(original, link)
+        .await
+        .map_err(|err| {
+            SourceDestError::build(err, SourceDestErrorKind::SymlinkFile, link, original)
+        })
+}
+
 /// Creates a future that will open a file for writing and write the entire
 /// contents of `contents` to it.
 ///

@@ -86,13 +86,26 @@ mod command;
 mod conv;
 mod device;
 ///cbindgen:ignore
-
+#[cfg(all(not(webgl), any(not(windows), windows_angle)))]
 mod egl;
-
+#[cfg(all(not(webgl), any(not(windows), windows_angle)))]
 pub use self::egl::{AdapterContext, AdapterContextLock, Instance, Surface};
+
+#[cfg(Emscripten)]
+mod emscripten;
 
 mod fence;
 mod queue;
+
+#[cfg(webgl)]
+mod web;
+#[cfg(webgl)]
+pub use self::web::{AdapterContext, Instance, Surface};
+
+#[cfg(all(windows, not(webgl), not(windows_angle)))]
+mod wgl;
+#[cfg(all(windows, not(webgl), not(windows_angle)))]
+pub use self::wgl::{AdapterContext, AdapterContextLock, Instance, Surface};
 
 pub use fence::Fence;
 
@@ -323,7 +336,7 @@ pub struct Adapter {
 pub struct Device {
     shared: Arc<AdapterShared>,
     main_vao: glow::VertexArray,
-    #[cfg(feature = "renderdoc")]
+    #[cfg(all(native, feature = "renderdoc"))]
     render_doc: crate::auxil::renderdoc::RenderDoc,
     counters: Arc<wgt::HalCounters>,
 }
@@ -394,6 +407,7 @@ struct BufferMapState {
     offset_of_current_mapping: wgt::BufferAddress,
 }
 
+#[cfg(send_sync)]
 static_assertions::assert_impl_all!(Buffer: Send, Sync);
 
 impl crate::DynBuffer for Buffer {}
@@ -408,7 +422,14 @@ pub enum TextureInner {
         raw: glow::Texture,
         target: BindTarget,
     },
-
+    #[cfg(webgl)]
+    /// Render to a `WebGLFramebuffer`
+    ///
+    /// This is a web feature
+    ExternalFramebuffer {
+        inner: web_sys::WebGlFramebuffer,
+    },
+    #[cfg(native)]
     /// Render to a `glow::NativeFramebuffer`
     /// Useful when the framebuffer to draw to
     /// has a non-zero framebuffer ID
@@ -419,8 +440,9 @@ pub enum TextureInner {
     },
 }
 
+#[cfg(send_sync)]
 unsafe impl Sync for TextureInner {}
-
+#[cfg(send_sync)]
 unsafe impl Send for TextureInner {}
 
 impl TextureInner {
@@ -430,7 +452,9 @@ impl TextureInner {
                 panic!("Unexpected renderbuffer");
             }
             Self::Texture { raw, target } => (raw, target),
-
+            #[cfg(webgl)]
+            Self::ExternalFramebuffer { .. } => panic!("Unexpected external framebuffer"),
+            #[cfg(native)]
             Self::ExternalNativeFramebuffer { .. } => panic!("unexpected external framebuffer"),
         }
     }
@@ -712,8 +736,9 @@ struct ImmediateDesc {
     size_bytes: u32,
 }
 
+#[cfg(send_sync)]
 unsafe impl Sync for ImmediateDesc {}
-
+#[cfg(send_sync)]
 unsafe impl Send for ImmediateDesc {}
 
 /// For each texture in the pipeline layout, store the index of the only
@@ -729,8 +754,9 @@ struct PipelineInner {
     clip_distance_count: u32,
 }
 
+#[cfg(send_sync)]
 unsafe impl Sync for PipelineInner {}
-
+#[cfg(send_sync)]
 unsafe impl Send for PipelineInner {}
 
 #[derive(Clone, Debug)]
@@ -790,6 +816,7 @@ pub struct RenderPipeline {
 
 impl crate::DynRenderPipeline for RenderPipeline {}
 
+#[cfg(send_sync)]
 static_assertions::assert_impl_all!(RenderPipeline: Send, Sync);
 
 #[derive(Debug)]
@@ -804,6 +831,7 @@ pub struct RayTracingPipeline {}
 
 impl crate::DynRayTracingPipeline for RayTracingPipeline {}
 
+#[cfg(send_sync)]
 static_assertions::assert_impl_all!(ComputePipeline: Send, Sync);
 
 #[derive(Debug)]
@@ -928,7 +956,15 @@ enum Command {
         dst_target: BindTarget,
         copy: crate::BufferCopy,
     },
-
+    #[cfg(webgl)]
+    CopyExternalImageToTexture {
+        src: wgt::CopyExternalImageSourceInfo,
+        dst: glow::Texture,
+        dst_target: BindTarget,
+        dst_format: wgt::TextureFormat,
+        dst_premultiplication: bool,
+        copy: crate::TextureCopy,
+    },
     CopyTextureToTexture {
         src: glow::Texture,
         src_target: BindTarget,
@@ -1087,8 +1123,9 @@ impl fmt::Debug for CommandBuffer {
     }
 }
 
+#[cfg(send_sync)]
 unsafe impl Sync for CommandBuffer {}
-
+#[cfg(send_sync)]
 unsafe impl Send for CommandBuffer {}
 
 //TODO: we would have something like `Arc<typed_arena::Arena>`
@@ -1110,10 +1147,12 @@ impl fmt::Debug for CommandEncoder {
     }
 }
 
+#[cfg(send_sync)]
 unsafe impl Sync for CommandEncoder {}
-
+#[cfg(send_sync)]
 unsafe impl Send for CommandEncoder {}
 
+#[cfg(not(webgl))]
 fn gl_debug_message_callback(source: u32, gltype: u32, id: u32, severity: u32, message: &str) {
     let source_str = match source {
         glow::DEBUG_SOURCE_API => "API",

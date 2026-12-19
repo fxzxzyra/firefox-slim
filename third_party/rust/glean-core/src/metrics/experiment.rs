@@ -260,6 +260,7 @@ mod test {
                              97, 32, 107, 101, 121, 7, 0, 0, 0, 0, 0, 0, 0, 97,
                              32, 118, 97, 108, 117, 101];
 
+
         let mut data = HashMap::new();
         data.insert("a key".to_string(), "a value".to_string());
         let experiment_data = RecordedExperiment { branch: "branch".into(), extra: Some(data), };

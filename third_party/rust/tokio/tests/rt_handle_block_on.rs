@@ -10,10 +10,10 @@
 use std::time::Duration;
 use tokio::runtime::{Handle, Runtime};
 use tokio::sync::mpsc;
-
+#[cfg(not(target_os = "wasi"))]
 use tokio::{net, time};
 
- // Wasi doesn't support threads
+#[cfg(not(target_os = "wasi"))] // Wasi doesn't support threads
 macro_rules! multi_threaded_rt_test {
     ($($t:tt)*) => {
         mod threaded_scheduler_4_threads_only {
@@ -46,6 +46,7 @@ macro_rules! multi_threaded_rt_test {
     }
 }
 
+#[cfg(not(target_os = "wasi"))]
 macro_rules! rt_test {
     ($($t:tt)*) => {
         mod current_thread_scheduler {
@@ -136,7 +137,7 @@ fn yield_in_block_in_place() {
     })
 }
 
- // Wasi doesn't support file operations or bind
+#[cfg(not(target_os = "wasi"))] // Wasi doesn't support file operations or bind
 rt_test! {
     use tokio::fs;
     // ==== spawn blocking futures ======
@@ -343,7 +344,7 @@ rt_test! {
 
     // All io tests are ignored for now. See above why that is.
     #[ignore]
-
+    #[cfg(unix)]
     #[test]
     fn unix_listener_bind_after_shutdown() {
         let rt = rt();
@@ -365,7 +366,7 @@ rt_test! {
 
     // All io tests are ignored for now. See above why that is.
     #[ignore]
-
+    #[cfg(unix)]
     #[test]
     fn unix_listener_shutdown_after_bind() {
         let rt = rt();
@@ -387,7 +388,7 @@ rt_test! {
 
     // All io tests are ignored for now. See above why that is.
     #[ignore]
-
+    #[cfg(unix)]
     #[test]
     fn unix_listener_shutdown_after_accept() {
         let rt = rt();
@@ -449,8 +450,9 @@ rt_test! {
     }
 }
 
+#[cfg(not(target_os = "wasi"))]
 multi_threaded_rt_test! {
-
+    #[cfg(unix)]
     #[cfg_attr(miri, ignore)] // No `socket` in miri.
     #[test]
     fn unix_listener_bind() {
@@ -512,7 +514,7 @@ multi_threaded_rt_test! {
 // ==== utils ======
 
 /// Create a new multi threaded runtime
-
+#[cfg(not(target_os = "wasi"))]
 fn new_multi_thread(n: usize) -> Runtime {
     tokio::runtime::Builder::new_multi_thread()
         .worker_threads(n)
@@ -543,6 +545,7 @@ where
         f();
     }
 
+    #[cfg(not(target_os = "wasi"))]
     {
         let rt = new_multi_thread(1);
         let _enter = rt.enter();
@@ -552,6 +555,7 @@ where
         f();
     }
 
+    #[cfg(not(target_os = "wasi"))]
     {
         let rt = new_multi_thread(4);
         let _enter = rt.enter();

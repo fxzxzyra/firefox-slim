@@ -1,5 +1,5 @@
 #![warn(rust_2018_idioms)]
-#![cfg(all(feature = "full", not(miri)))] // Wasi/Miri cannot run system commands
+#![cfg(all(feature = "full", not(target_os = "wasi"), not(miri)))] // Wasi/Miri cannot run system commands
 
 use tokio::process::Command;
 
@@ -7,7 +7,10 @@ use tokio::process::Command;
 async fn kill_after_wait() {
     let mut cmd;
 
-    {
+    if cfg!(windows) {
+        cmd = Command::new("cmd");
+        cmd.arg("/c");
+    } else {
         cmd = Command::new("sh");
         cmd.arg("-c");
     }

@@ -135,6 +135,38 @@ opt-level = 2
 opt-level = 2
 
 [patch.crates-io]
+
+# windows-targets replacement. It avoids the large dependencies of the original
+# crate, which we don't really need as we require MSVC anyways.
+windows-targets = { path = "build/rust/windows-targets" }
+
+# Patch windows to use a non-vendored local copy of the crate.
+windows = { path = "build/rust/windows" }
+
+# Dummy oslog replacement. It's only used by glean in code that is not actually used.
+oslog = { path = "build/rust/oslog" }
+
+# Patch redox_users to an empty crate
+redox_users = { path = "build/rust/redox_users" }
+
+# Patch redox_syscall to an empty crate
+redox_syscall = { path = "build/rust/redox_syscall" }
+
+# Patch hermit-abi to an empty crate
+hermit-abi = { path = "build/rust/hermit-abi" }
+
+# Patch wasi 0.11 to 0.14
+wasi_0_11 = { package = "wasi", path = "build/rust/wasi" }
+
+# Upgrade `core-foundation` 0.9.* to 0.10.
+core-foundation = { path = "build/rust/core-foundation" }
+
+# Patch `dispatch2` to an empty crate that cannot be built.
+dispatch2 = { path = "build/rust/dispatch2" }
+
+# Implement mach2 0.4 in terms of 0.6
+mach2 = { path = "build/rust/mach2" }
+
 # The build system doesn't want those to be used, but they are pulled anyways (because
 # dependencies can't be disabled based on features), but remain unused. We ensure they
 # stay unused by overriding them with crates that contain enough to build the current

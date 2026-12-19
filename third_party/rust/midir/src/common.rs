@@ -158,6 +158,7 @@ impl MidiIO for MidiInput {
     }
 }
 
+#[cfg(unix)]
 impl<T: Send> crate::os::unix::VirtualInput<T> for MidiInput {
     fn create_virtual<F>(
         self,
@@ -305,6 +306,7 @@ impl MidiIO for MidiOutput {
     }
 }
 
+#[cfg(unix)]
 impl crate::os::unix::VirtualOutput for MidiOutput {
     fn create_virtual(
         self,
@@ -356,7 +358,7 @@ mod tests {
         fn is_send<T: Send>() {}
         is_send::<MidiInput>();
         is_send::<MidiOutput>();
-
+        #[cfg(not(target_arch = "wasm32"))]
         {
             // The story around threading and `Send` on WASM is not clear yet
             // Tracking issue:      https://github.com/Boddlnagg/midir/issues/49

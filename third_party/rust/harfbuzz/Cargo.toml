@@ -36,10 +36,14 @@ repository = "https://github.com/servo/rust-harfbuzz"
 
 [features]
 bundled = ["harfbuzz-sys/bundled"]
+coretext = ["harfbuzz-sys/coretext"]
 default = [
+    "coretext",
+    "directwrite",
     "freetype",
     "std",
 ]
+directwrite = ["harfbuzz-sys/directwrite"]
 freetype = ["harfbuzz-sys/freetype"]
 std = []
 

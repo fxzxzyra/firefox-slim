@@ -364,10 +364,20 @@ impl Builder {
     /// # }
     /// ```
     pub fn enable_all(&mut self) -> &mut Self {
-        #[cfg(any(feature = "net", feature = "process", feature = "signal"))]
+        #[cfg(any(
+            feature = "net",
+            all(unix, feature = "process"),
+            all(unix, feature = "signal")
+        ))]
         self.enable_io();
 
-        #[cfg(all(tokio_unstable, feature = "io-uring", feature = "rt", feature = "fs"))]
+        #[cfg(all(
+            tokio_unstable,
+            feature = "io-uring",
+            feature = "rt",
+            feature = "fs",
+            target_os = "linux",
+        ))]
         self.enable_io_uring();
 
         #[cfg(feature = "time")]
@@ -401,7 +411,10 @@ impl Builder {
     /// # }
     /// ```
     #[cfg(all(tokio_unstable, feature = "time", feature = "rt-multi-thread"))]
-    #[cfg_attr(docsrs, doc(cfg(all(tokio_unstable, feature = "time", feature = "rt-multi-thread"))))]
+    #[cfg_attr(
+        docsrs,
+        doc(cfg(all(tokio_unstable, feature = "time", feature = "rt-multi-thread")))
+    )]
     pub fn enable_alt_timer(&mut self) -> &mut Self {
         self.enable_time();
         self.timer_flavor = TimerFlavor::Alternative;

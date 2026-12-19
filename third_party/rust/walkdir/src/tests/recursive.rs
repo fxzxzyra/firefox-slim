@@ -966,6 +966,7 @@ fn sort_max_open() {
     assert_eq!(expected, r.paths());
 }
 
+#[cfg(target_os = "linux")]
 #[test]
 fn same_file_system() {
     use std::path::Path;

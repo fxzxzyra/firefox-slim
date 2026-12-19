@@ -17,5 +17,11 @@ description = "System-level helper functions for the dirs and directories crates
 readme = "README.md"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/dirs-dev/dirs-sys-rs"
-[dependencies.libc]
+[target."cfg(target_os = \"redox\")".dependencies.redox_users]
+version = "0.4"
+default-features = false
+[target."cfg(unix)".dependencies.libc]
 version = "0.2"
+[target."cfg(windows)".dependencies.winapi]
+version = "0.3"
+features = ["knownfolders", "objbase", "shlobj", "winbase", "winerror"]

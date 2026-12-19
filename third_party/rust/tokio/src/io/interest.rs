@@ -9,7 +9,12 @@ use std::ops;
 // same as mio
 const READABLE: usize = 0b0001;
 const WRITABLE: usize = 0b0010;
-
+// The following are not available on all platforms.
+#[cfg(target_os = "freebsd")]
+const AIO: usize = 0b0100;
+#[cfg(target_os = "freebsd")]
+const LIO: usize = 0b1000;
+#[cfg(any(target_os = "linux", target_os = "android"))]
 const PRIORITY: usize = 0b0001_0000;
 // error is available on all platforms, but behavior is platform-specific
 // mio does not have this interest
@@ -24,6 +29,25 @@ const ERROR: usize = 0b0010_0000;
 pub struct Interest(usize);
 
 impl Interest {
+    // The non-FreeBSD definitions in this block are active only when
+    // building documentation.
+    cfg_aio! {
+        /// Interest for POSIX AIO.
+        #[cfg(target_os = "freebsd")]
+        pub const AIO: Interest = Interest(AIO);
+
+        /// Interest for POSIX AIO.
+        #[cfg(not(target_os = "freebsd"))]
+        pub const AIO: Interest = Interest(READABLE);
+
+        /// Interest for POSIX AIO `lio_listio` events.
+        #[cfg(target_os = "freebsd")]
+        pub const LIO: Interest = Interest(LIO);
+
+        /// Interest for POSIX AIO `lio_listio` events.
+        #[cfg(not(target_os = "freebsd"))]
+        pub const LIO: Interest = Interest(READABLE);
+    }
 
     /// Interest in all readable events.
     ///
@@ -42,6 +66,8 @@ impl Interest {
     pub const ERROR: Interest = Interest(ERROR);
 
     /// Returns a `Interest` set representing priority completion interests.
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    #[cfg_attr(docsrs, doc(cfg(any(target_os = "linux", target_os = "android"))))]
     pub const PRIORITY: Interest = Interest(PRIORITY);
 
     /// Returns true if the value includes readable interest.
@@ -95,6 +121,16 @@ impl Interest {
         self.0 & ERROR != 0
     }
 
+    #[cfg(target_os = "freebsd")]
+    const fn is_aio(self) -> bool {
+        self.0 & AIO != 0
+    }
+
+    #[cfg(target_os = "freebsd")]
+    const fn is_lio(self) -> bool {
+        self.0 & LIO != 0
+    }
+
     /// Returns true if the value includes priority interest.
     ///
     /// # Examples
@@ -108,6 +144,8 @@ impl Interest {
     /// let both = Interest::READABLE | Interest::PRIORITY;
     /// assert!(both.is_priority());
     /// ```
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    #[cfg_attr(docsrs, doc(cfg(any(target_os = "linux", target_os = "android"))))]
     pub const fn is_priority(self) -> bool {
         self.0 & PRIORITY != 0
     }
@@ -184,8 +222,19 @@ impl Interest {
             mio_add(&mut mio, mio::Interest::WRITABLE);
         }
 
+        #[cfg(any(target_os = "linux", target_os = "android"))]
         if self.is_priority() {
             mio_add(&mut mio, mio::Interest::PRIORITY);
+        }
+
+        #[cfg(target_os = "freebsd")]
+        if self.is_aio() {
+            mio_add(&mut mio, mio::Interest::AIO);
+        }
+
+        #[cfg(target_os = "freebsd")]
+        if self.is_lio() {
+            mio_add(&mut mio, mio::Interest::LIO);
         }
 
         if self.is_error() {
@@ -210,7 +259,7 @@ impl Interest {
         match self {
             Interest::READABLE => Ready::READABLE | Ready::READ_CLOSED,
             Interest::WRITABLE => Ready::WRITABLE | Ready::WRITE_CLOSED,
-
+            #[cfg(any(target_os = "linux", target_os = "android"))]
             Interest::PRIORITY => Ready::PRIORITY | Ready::READ_CLOSED,
             Interest::ERROR => Ready::ERROR,
             _ => Ready::EMPTY,
@@ -254,11 +303,30 @@ impl fmt::Debug for Interest {
             separator = true;
         }
 
+        #[cfg(any(target_os = "linux", target_os = "android"))]
         if self.is_priority() {
             if separator {
                 write!(fmt, " | ")?;
             }
             write!(fmt, "PRIORITY")?;
+            separator = true;
+        }
+
+        #[cfg(target_os = "freebsd")]
+        if self.is_aio() {
+            if separator {
+                write!(fmt, " | ")?;
+            }
+            write!(fmt, "AIO")?;
+            separator = true;
+        }
+
+        #[cfg(target_os = "freebsd")]
+        if self.is_lio() {
+            if separator {
+                write!(fmt, " | ")?;
+            }
+            write!(fmt, "LIO")?;
             separator = true;
         }
 

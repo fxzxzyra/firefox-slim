@@ -425,6 +425,7 @@ mod read_errors {
         assert_eq!(1, state);
     }
 
+    #[cfg(unix)]
     #[test]
     fn permission_error_is_reported() {
         use std::os::unix::fs::PermissionsExt;
@@ -505,6 +506,7 @@ mod read_errors {
 mod write_errors {
     use super::*;
 
+    #[cfg(unix)]
     #[test]
     fn permission_error_is_reported() {
         let (glean, temp) = new_glean(None);
@@ -544,6 +546,7 @@ mod write_errors {
         assert_eq!(1, state);
     }
 
+    #[cfg(unix)]
     #[test]
     fn permission_error_on_later_regeneration() {
         let (mut glean, temp) = new_glean(None);

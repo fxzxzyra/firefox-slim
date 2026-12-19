@@ -133,7 +133,14 @@ macro_rules! assert_value {
     };
 }
 
-
+macro_rules! cfg_not_wasi {
+    ($($item:item)*) => {
+        $(
+            #[cfg(not(target_os = "wasi"))]
+            $item
+        )*
+    }
+}
 
 // Manually re-implementation of `async_assert_fn` for `poll_fn`. The macro
 // doesn't work for this particular case because constructing the closure
@@ -150,52 +157,56 @@ const _: fn() = || {
     AmbiguousIfUnpin::some_item(&f);
 };
 
-mod fs {
-    use super::*;
-    assert_value!(tokio::fs::DirBuilder: Send & Sync & Unpin);
-    assert_value!(tokio::fs::DirEntry: Send & Sync & Unpin);
-    assert_value!(tokio::fs::File: Send & Sync & Unpin);
-    assert_value!(tokio::fs::OpenOptions: Send & Sync & Unpin);
-    assert_value!(tokio::fs::ReadDir: Send & Sync & Unpin);
+cfg_not_wasi! {
+    mod fs {
+        use super::*;
+        assert_value!(tokio::fs::DirBuilder: Send & Sync & Unpin);
+        assert_value!(tokio::fs::DirEntry: Send & Sync & Unpin);
+        assert_value!(tokio::fs::File: Send & Sync & Unpin);
+        assert_value!(tokio::fs::OpenOptions: Send & Sync & Unpin);
+        assert_value!(tokio::fs::ReadDir: Send & Sync & Unpin);
 
-    async_assert_fn!(tokio::fs::canonicalize(&str): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::copy(&str, &str): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::create_dir(&str): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::create_dir_all(&str): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::hard_link(&str, &str): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::metadata(&str): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::read(&str): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::read_dir(&str): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::read_link(&str): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::read_to_string(&str): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::remove_dir(&str): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::remove_dir_all(&str): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::remove_file(&str): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::rename(&str, &str): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::set_permissions(&str, std::fs::Permissions): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::symlink_metadata(&str): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::write(&str, Vec<u8>): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::ReadDir::next_entry(_): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::OpenOptions::open(_, &str): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::DirBuilder::create(_, &str): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::DirEntry::metadata(_): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::DirEntry::file_type(_): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::File::open(&str): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::File::create(&str): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::File::sync_all(_): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::File::sync_data(_): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::File::set_len(_, u64): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::File::metadata(_): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::File::try_clone(_): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::fs::File::into_std(_): Send & Sync & !Unpin);
-    async_assert_fn!(
-        tokio::fs::File::set_permissions(_, std::fs::Permissions): Send & Sync & !Unpin
-    );
+        async_assert_fn!(tokio::fs::canonicalize(&str): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::copy(&str, &str): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::create_dir(&str): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::create_dir_all(&str): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::hard_link(&str, &str): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::metadata(&str): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::read(&str): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::read_dir(&str): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::read_link(&str): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::read_to_string(&str): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::remove_dir(&str): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::remove_dir_all(&str): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::remove_file(&str): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::rename(&str, &str): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::set_permissions(&str, std::fs::Permissions): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::symlink_metadata(&str): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::write(&str, Vec<u8>): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::ReadDir::next_entry(_): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::OpenOptions::open(_, &str): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::DirBuilder::create(_, &str): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::DirEntry::metadata(_): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::DirEntry::file_type(_): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::File::open(&str): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::File::create(&str): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::File::sync_all(_): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::File::sync_data(_): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::File::set_len(_, u64): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::File::metadata(_): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::File::try_clone(_): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::fs::File::into_std(_): Send & Sync & !Unpin);
+        async_assert_fn!(
+            tokio::fs::File::set_permissions(_, std::fs::Permissions): Send & Sync & !Unpin
+        );
+    }
 }
 
-assert_value!(tokio::net::TcpSocket: Send & Sync & Unpin);
-async_assert_fn!(tokio::net::TcpListener::bind(SocketAddr): Send & Sync & !Unpin);
-async_assert_fn!(tokio::net::TcpStream::connect(SocketAddr): Send & Sync & !Unpin);
+cfg_not_wasi! {
+    assert_value!(tokio::net::TcpSocket: Send & Sync & Unpin);
+    async_assert_fn!(tokio::net::TcpListener::bind(SocketAddr): Send & Sync & !Unpin);
+    async_assert_fn!(tokio::net::TcpStream::connect(SocketAddr): Send & Sync & !Unpin);
+}
 
 assert_value!(tokio::net::TcpListener: Send & Sync & Unpin);
 assert_value!(tokio::net::TcpStream: Send & Sync & Unpin);
@@ -211,23 +222,26 @@ async_assert_fn!(tokio::net::TcpStream::ready(_, tokio::io::Interest): Send & Sy
 async_assert_fn!(tokio::net::TcpStream::writable(_): Send & Sync & !Unpin);
 
 // Wasi does not support UDP
-mod udp_socket {
-    use super::*;
-    assert_value!(tokio::net::UdpSocket: Send & Sync & Unpin);
-    async_assert_fn!(tokio::net::UdpSocket::bind(SocketAddr): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::net::UdpSocket::connect(_, SocketAddr): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::net::UdpSocket::peek_from(_, &mut [u8]): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::net::UdpSocket::readable(_): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::net::UdpSocket::ready(_, tokio::io::Interest): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::net::UdpSocket::recv(_, &mut [u8]): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::net::UdpSocket::recv_from(_, &mut [u8]): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::net::UdpSocket::send(_, &[u8]): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::net::UdpSocket::send_to(_, &[u8], SocketAddr): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::net::UdpSocket::writable(_): Send & Sync & !Unpin);
+cfg_not_wasi! {
+    mod udp_socket {
+        use super::*;
+        assert_value!(tokio::net::UdpSocket: Send & Sync & Unpin);
+        async_assert_fn!(tokio::net::UdpSocket::bind(SocketAddr): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::net::UdpSocket::connect(_, SocketAddr): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::net::UdpSocket::peek_from(_, &mut [u8]): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::net::UdpSocket::readable(_): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::net::UdpSocket::ready(_, tokio::io::Interest): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::net::UdpSocket::recv(_, &mut [u8]): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::net::UdpSocket::recv_from(_, &mut [u8]): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::net::UdpSocket::send(_, &[u8]): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::net::UdpSocket::send_to(_, &[u8], SocketAddr): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::net::UdpSocket::writable(_): Send & Sync & !Unpin);
+    }
 }
 async_assert_fn!(tokio::net::lookup_host(SocketAddr): Send & Sync & !Unpin);
 async_assert_fn!(tokio::net::tcp::ReadHalf::peek(_, &mut [u8]): Send & Sync & !Unpin);
 
+#[cfg(unix)]
 mod unix_datagram {
     use super::*;
     use tokio::net::*;
@@ -255,6 +269,7 @@ mod unix_datagram {
     async_assert_fn!(UnixStream::writable(_): Send & Sync & !Unpin);
 }
 
+#[cfg(unix)]
 mod unix_pipe {
     use super::*;
     use tokio::net::unix::pipe::*;
@@ -267,25 +282,56 @@ mod unix_pipe {
     async_assert_fn!(Sender::writable(_): Send & Sync & !Unpin);
 }
 
-mod test_process {
+#[cfg(windows)]
+mod windows_named_pipe {
     use super::*;
-    assert_value!(tokio::process::Child: Send & Sync & Unpin);
-    assert_value!(tokio::process::ChildStderr: Send & Sync & Unpin);
-    assert_value!(tokio::process::ChildStdin: Send & Sync & Unpin);
-    assert_value!(tokio::process::ChildStdout: Send & Sync & Unpin);
-    assert_value!(tokio::process::Command: Send & Sync & Unpin);
-    async_assert_fn!(tokio::process::Child::kill(_): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::process::Child::wait(_): Send & Sync & !Unpin);
-    async_assert_fn!(tokio::process::Child::wait_with_output(_): Send & Sync & !Unpin);
+    use tokio::net::windows::named_pipe::*;
+    assert_value!(ClientOptions: Send & Sync & Unpin);
+    assert_value!(NamedPipeClient: Send & Sync & Unpin);
+    assert_value!(NamedPipeServer: Send & Sync & Unpin);
+    assert_value!(PipeEnd: Send & Sync & Unpin);
+    assert_value!(PipeInfo: Send & Sync & Unpin);
+    assert_value!(PipeMode: Send & Sync & Unpin);
+    assert_value!(ServerOptions: Send & Sync & Unpin);
+    async_assert_fn!(NamedPipeClient::readable(_): Send & Sync & !Unpin);
+    async_assert_fn!(NamedPipeClient::ready(_, tokio::io::Interest): Send & Sync & !Unpin);
+    async_assert_fn!(NamedPipeClient::writable(_): Send & Sync & !Unpin);
+    async_assert_fn!(NamedPipeServer::connect(_): Send & Sync & !Unpin);
+    async_assert_fn!(NamedPipeServer::readable(_): Send & Sync & !Unpin);
+    async_assert_fn!(NamedPipeServer::ready(_, tokio::io::Interest): Send & Sync & !Unpin);
+    async_assert_fn!(NamedPipeServer::writable(_): Send & Sync & !Unpin);
 }
 
-async_assert_fn!(tokio::signal::ctrl_c(): Send & Sync & !Unpin);
+cfg_not_wasi! {
+    mod test_process {
+        use super::*;
+        assert_value!(tokio::process::Child: Send & Sync & Unpin);
+        assert_value!(tokio::process::ChildStderr: Send & Sync & Unpin);
+        assert_value!(tokio::process::ChildStdin: Send & Sync & Unpin);
+        assert_value!(tokio::process::ChildStdout: Send & Sync & Unpin);
+        assert_value!(tokio::process::Command: Send & Sync & Unpin);
+        async_assert_fn!(tokio::process::Child::kill(_): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::process::Child::wait(_): Send & Sync & !Unpin);
+        async_assert_fn!(tokio::process::Child::wait_with_output(_): Send & Sync & !Unpin);
+    }
 
+    async_assert_fn!(tokio::signal::ctrl_c(): Send & Sync & !Unpin);
+}
+
+#[cfg(unix)]
 mod unix_signal {
     use super::*;
     assert_value!(tokio::signal::unix::Signal: Send & Sync & Unpin);
     assert_value!(tokio::signal::unix::SignalKind: Send & Sync & Unpin);
     async_assert_fn!(tokio::signal::unix::Signal::recv(_): Send & Sync & !Unpin);
+}
+#[cfg(windows)]
+mod windows_signal {
+    use super::*;
+    assert_value!(tokio::signal::windows::CtrlC: Send & Sync & Unpin);
+    assert_value!(tokio::signal::windows::CtrlBreak: Send & Sync & Unpin);
+    async_assert_fn!(tokio::signal::windows::CtrlC::recv(_): Send & Sync & !Unpin);
+    async_assert_fn!(tokio::signal::windows::CtrlBreak::recv(_): Send & Sync & !Unpin);
 }
 
 assert_value!(tokio::sync::AcquireError: Send & Sync & Unpin);
@@ -684,6 +730,7 @@ async_assert_fn!(
 async_assert_fn!(tokio::io::AsyncWriteExt::flush(&mut BoxAsyncWrite): Send & Sync & !Unpin);
 async_assert_fn!(tokio::io::AsyncWriteExt::shutdown(&mut BoxAsyncWrite): Send & Sync & !Unpin);
 
+#[cfg(unix)]
 mod unix_asyncfd {
     use super::*;
     use tokio::io::unix::*;

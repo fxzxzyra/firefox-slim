@@ -1,7 +1,7 @@
 # `wgpu_hal`: a cross-platform unsafe graphics abstraction
 
 This crate defines a set of traits abstracting over modern graphics APIs,
-with implementations ("backends") for Vulkan and GL on Linux.
+with implementations ("backends") for Vulkan, Metal, Direct3D, and GL.
 
 `wgpu_hal` is a spiritual successor to
 [gfx-hal](https://github.com/gfx-rs/gfx), but with reduced scope, and
@@ -33,7 +33,7 @@ The `wgpu_hal` crate's main design choices:
 
 - We use _static dispatch_. The traits are not
   generally object-safe. You must select a specific backend type
-  like [`vulkan::Api`] or [`gles::Api`], and then use that
+  like [`vulkan::Api`] or [`metal::Api`], and then use that
   according to the main traits, or call backend-specific methods.
 
 - We use _idiomatic Rust parameter passing_,
@@ -72,23 +72,31 @@ a capable technical writer, please file a pull request!
 [`wgpu-core`]: https://crates.io/crates/wgpu-core
 [`wgpu`]: https://crates.io/crates/wgpu
 [`vulkan::Api`]: vulkan/struct.Api.html
-[`gles::Api`]: gles/struct.Api.html
+[`metal::Api`]: metal/struct.Api.html
 
 ## Primary backends
 
 The `wgpu_hal` crate has full-featured backends implemented on the following
 platform graphics APIs:
 
-- Vulkan on Linux, using the [`ash`] crate's bindings.
+- Vulkan, available on Linux, Android, and Windows, using the [`ash`] crate's
+  Vulkan bindings. It's also available on macOS, if you install [MoltenVK].
+
+- Metal on macOS, using the [`metal`] crate's bindings.
+
+- Direct3D 12 on Windows, using the [`windows`] crate's bindings.
 
 [`ash`]: https://crates.io/crates/ash
+[MoltenVK]: https://github.com/KhronosGroup/MoltenVK
+[`metal`]: https://crates.io/crates/metal
+[`windows`]: https://crates.io/crates/windows
 
 ## Secondary backends
 
 The `wgpu_hal` crate has a partial implementation based on the following
 platform graphics API:
 
-- The GL backend uses OpenGL or OpenGL ES where those APIs are
+- The GL backend is available anywhere OpenGL, OpenGL ES, or WebGL are
   available. See the [`gles`] module documentation for details.
 
 [`gles`]: gles/index.html

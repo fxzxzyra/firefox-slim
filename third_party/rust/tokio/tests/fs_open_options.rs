@@ -1,5 +1,5 @@
 #![warn(rust_2018_idioms)]
-#![cfg(feature = "full")] // WASI does not support all fs operations
+#![cfg(all(feature = "full", not(target_os = "wasi")))] // WASI does not support all fs operations
 
 use std::io::Write;
 use tempfile::NamedTempFile;
@@ -53,7 +53,7 @@ async fn open_options_create_new() {
 }
 
 #[tokio::test]
-
+#[cfg(unix)]
 async fn open_options_mode() {
     let mode = format!("{:?}", OpenOptions::new().mode(0o644));
     // TESTING HACK: use Debug output to check the stored data
@@ -64,11 +64,21 @@ async fn open_options_mode() {
 }
 
 #[tokio::test]
-
+#[cfg(target_os = "linux")]
 async fn open_options_custom_flags_linux() {
     // TESTING HACK: use Debug output to check the stored data
     assert!(
         format!("{:?}", OpenOptions::new().custom_flags(libc::O_TRUNC))
             .contains("custom_flags: 512")
+    );
+}
+
+#[tokio::test]
+#[cfg(any(target_os = "freebsd", target_os = "macos"))]
+async fn open_options_custom_flags_bsd_family() {
+    // TESTING HACK: use Debug output to check the stored data
+    assert!(
+        format!("{:?}", OpenOptions::new().custom_flags(libc::O_NOFOLLOW))
+            .contains("custom_flags: 256,")
     );
 }

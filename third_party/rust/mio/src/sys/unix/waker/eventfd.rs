@@ -1,7 +1,11 @@
 use std::fs::File;
 use std::io::{self, Read, Write};
-
+#[cfg(not(target_os = "hermit"))]
 use std::os::fd::{AsRawFd, FromRawFd, RawFd};
+// TODO: once <https://github.com/rust-lang/rust/issues/126198> is fixed this
+// can use `std::os::fd` and be merged with the above.
+#[cfg(target_os = "hermit")]
+use std::os::hermit::io::{AsRawFd, FromRawFd, RawFd};
 
 use crate::sys::Selector;
 use crate::{Interest, Token};
@@ -26,9 +30,11 @@ impl Waker {
     }
 
     pub(crate) fn new_unregistered() -> io::Result<Waker> {
-
+        #[cfg(not(target_os = "espidf"))]
         let flags = libc::EFD_CLOEXEC | libc::EFD_NONBLOCK;
-
+        // ESP-IDF is EFD_NONBLOCK by default and errors if you try to pass this flag.
+        #[cfg(target_os = "espidf")]
+        let flags = 0;
         let fd = syscall!(eventfd(0, flags))?;
         let file = unsafe { File::from_raw_fd(fd) };
         Ok(Waker { fd: file })
@@ -36,6 +42,13 @@ impl Waker {
 
     #[allow(clippy::unused_io_amount)] // Don't care about partial writes.
     pub(crate) fn wake(&self) -> io::Result<()> {
+        // The epoll emulation on some illumos systems currently requires
+        // the eventfd to be read before an edge-triggered read event is
+        // generated.
+        // See https://www.illumos.org/issues/16700.
+        #[cfg(target_os = "illumos")]
+        self.reset()?;
+
         let buf: [u8; 8] = 1u64.to_ne_bytes();
         match (&self.fd).write(&buf) {
             Ok(_) => Ok(()),

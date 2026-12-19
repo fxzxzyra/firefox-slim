@@ -1217,6 +1217,7 @@ fn records_database_file_size() {
     assert_eq!(load_error, None);
 }
 
+#[cfg(not(target_os = "windows"))]
 #[test]
 fn records_io_errors() {
     use std::fs;

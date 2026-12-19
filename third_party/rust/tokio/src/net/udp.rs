@@ -254,13 +254,23 @@ impl UdpSocket {
     /// [`std::net::UdpSocket`]: std::net::UdpSocket
     /// [`set_nonblocking`]: fn@std::net::UdpSocket::set_nonblocking
     pub fn into_std(self) -> io::Result<std::net::UdpSocket> {
+        #[cfg(not(windows))]
+        {
+            use std::os::fd::{FromRawFd, IntoRawFd};
+            self.io
+                .into_inner()
+                .map(IntoRawFd::into_raw_fd)
+                .map(|raw_fd| unsafe { std::net::UdpSocket::from_raw_fd(raw_fd) })
+        }
 
-        use std::os::fd::{FromRawFd, IntoRawFd};
-        self.io
-            .into_inner()
-            .map(IntoRawFd::into_raw_fd)
-            .map(|raw_fd| unsafe { std::net::UdpSocket::from_raw_fd(raw_fd) })
-
+        #[cfg(windows)]
+        {
+            use std::os::windows::io::{FromRawSocket, IntoRawSocket};
+            self.io
+                .into_inner()
+                .map(|io| io.into_raw_socket())
+                .map(|raw_socket| unsafe { std::net::UdpSocket::from_raw_socket(raw_socket) })
+        }
     }
 
     fn as_socket(&self) -> socket2::SockRef<'_> {
@@ -1968,8 +1978,20 @@ impl UdpSocket {
     ///
     /// [`set_tclass_v6`]: Self::set_tclass_v6
     // https://docs.rs/socket2/0.6.1/src/socket2/sys/unix.rs.html#2541
-
-    #[cfg_attr(docsrs, doc(cfg(any(
+    #[cfg(any(
+        target_os = "android",
+        target_os = "dragonfly",
+        target_os = "freebsd",
+        target_os = "fuchsia",
+        target_os = "linux",
+        target_os = "macos",
+        target_os = "netbsd",
+        target_os = "openbsd",
+        target_os = "cygwin",
+    ))]
+    #[cfg_attr(
+        docsrs,
+        doc(cfg(any(
             target_os = "android",
             target_os = "dragonfly",
             target_os = "freebsd",
@@ -1979,7 +2001,8 @@ impl UdpSocket {
             target_os = "netbsd",
             target_os = "openbsd",
             target_os = "cygwin",
-        ))))]
+        )))
+    )]
     pub fn tclass_v6(&self) -> io::Result<u32> {
         self.as_socket().tclass_v6()
     }
@@ -1993,8 +2016,20 @@ impl UdpSocket {
     ///
     /// This may not have any effect on IPv4 sockets.
     // https://docs.rs/socket2/0.6.1/src/socket2/sys/unix.rs.html#2566
-
-    #[cfg_attr(docsrs, doc(cfg(any(
+    #[cfg(any(
+        target_os = "android",
+        target_os = "dragonfly",
+        target_os = "freebsd",
+        target_os = "fuchsia",
+        target_os = "linux",
+        target_os = "macos",
+        target_os = "netbsd",
+        target_os = "openbsd",
+        target_os = "cygwin",
+    ))]
+    #[cfg_attr(
+        docsrs,
+        doc(cfg(any(
             target_os = "android",
             target_os = "dragonfly",
             target_os = "freebsd",
@@ -2004,7 +2039,8 @@ impl UdpSocket {
             target_os = "netbsd",
             target_os = "openbsd",
             target_os = "cygwin",
-        ))))]
+        )))
+    )]
     pub fn set_tclass_v6(&self, tclass: u32) -> io::Result<()> {
         self.as_socket().set_tclass_v6(tclass)
     }
@@ -2060,15 +2096,25 @@ impl UdpSocket {
     ///
     /// [`set_tos_v4`]: Self::set_tos_v4
     // https://docs.rs/socket2/0.6.1/src/socket2/socket.rs.html#1585
-
-    #[cfg_attr(docsrs, doc(cfg(not(any(
+    #[cfg(not(any(
+        target_os = "fuchsia",
+        target_os = "redox",
+        target_os = "solaris",
+        target_os = "illumos",
+        target_os = "haiku",
+        target_os = "wasi",
+    )))]
+    #[cfg_attr(
+        docsrs,
+        doc(cfg(not(any(
             target_os = "fuchsia",
             target_os = "redox",
             target_os = "solaris",
             target_os = "illumos",
             target_os = "haiku",
             target_os = "wasi",
-        )))))]
+        ))))
+    )]
     pub fn tos_v4(&self) -> io::Result<u32> {
         self.as_socket().tos_v4()
     }
@@ -2080,15 +2126,25 @@ impl UdpSocket {
         note = "`tos` related methods have been renamed `tos_v4` since they are IPv4-specific."
     )]
     #[doc(hidden)]
-
-    #[cfg_attr(docsrs, doc(cfg(not(any(
+    #[cfg(not(any(
+        target_os = "fuchsia",
+        target_os = "redox",
+        target_os = "solaris",
+        target_os = "illumos",
+        target_os = "haiku",
+        target_os = "wasi",
+    )))]
+    #[cfg_attr(
+        docsrs,
+        doc(cfg(not(any(
             target_os = "fuchsia",
             target_os = "redox",
             target_os = "solaris",
             target_os = "illumos",
             target_os = "haiku",
             target_os = "wasi",
-        )))))]
+        ))))
+    )]
     pub fn tos(&self) -> io::Result<u32> {
         self.tos_v4()
     }
@@ -2104,15 +2160,25 @@ impl UdpSocket {
     /// - On Windows, `IP_TOS` is only supported on [Windows 8+ or
     ///   Windows Server 2012+.](https://docs.microsoft.com/en-us/windows/win32/winsock/ipproto-ip-socket-options)
     // https://docs.rs/socket2/0.6.1/src/socket2/socket.rs.html#1566
-
-    #[cfg_attr(docsrs, doc(cfg(not(any(
+    #[cfg(not(any(
+        target_os = "fuchsia",
+        target_os = "redox",
+        target_os = "solaris",
+        target_os = "illumos",
+        target_os = "haiku",
+        target_os = "wasi",
+    )))]
+    #[cfg_attr(
+        docsrs,
+        doc(cfg(not(any(
             target_os = "fuchsia",
             target_os = "redox",
             target_os = "solaris",
             target_os = "illumos",
             target_os = "haiku",
             target_os = "wasi",
-        )))))]
+        ))))
+    )]
     pub fn set_tos_v4(&self, tos: u32) -> io::Result<()> {
         self.as_socket().set_tos_v4(tos)
     }
@@ -2124,15 +2190,25 @@ impl UdpSocket {
         note = "`tos` related methods have been renamed `tos_v4` since they are IPv4-specific."
     )]
     #[doc(hidden)]
-
-    #[cfg_attr(docsrs, doc(cfg(not(any(
+    #[cfg(not(any(
+        target_os = "fuchsia",
+        target_os = "redox",
+        target_os = "solaris",
+        target_os = "illumos",
+        target_os = "haiku",
+        target_os = "wasi",
+    )))]
+    #[cfg_attr(
+        docsrs,
+        doc(cfg(not(any(
             target_os = "fuchsia",
             target_os = "redox",
             target_os = "solaris",
             target_os = "illumos",
             target_os = "haiku",
             target_os = "wasi",
-        )))))]
+        ))))
+    )]
     pub fn set_tos(&self, tos: u32) -> io::Result<()> {
         self.set_tos_v4(tos)
     }
@@ -2140,8 +2216,11 @@ impl UdpSocket {
     /// Gets the value for the `SO_BINDTODEVICE` option on this socket
     ///
     /// This value gets the socket-bound device's interface name.
-
-    #[cfg_attr(docsrs, doc(cfg(any(target_os = "android", target_os = "fuchsia", target_os = "linux",))))]
+    #[cfg(any(target_os = "android", target_os = "fuchsia", target_os = "linux",))]
+    #[cfg_attr(
+        docsrs,
+        doc(cfg(any(target_os = "android", target_os = "fuchsia", target_os = "linux",)))
+    )]
     pub fn device(&self) -> io::Result<Option<Vec<u8>>> {
         self.as_socket().device()
     }
@@ -2153,8 +2232,11 @@ impl UdpSocket {
     /// works for some socket types, particularly `AF_INET` sockets.
     ///
     /// If `interface` is `None` or an empty string it removes the binding.
-
-    #[cfg_attr(docsrs, doc(cfg(all(any(target_os = "android", target_os = "fuchsia", target_os = "linux")))))]
+    #[cfg(any(target_os = "android", target_os = "fuchsia", target_os = "linux"))]
+    #[cfg_attr(
+        docsrs,
+        doc(cfg(all(any(target_os = "android", target_os = "fuchsia", target_os = "linux"))))
+    )]
     pub fn bind_device(&self, interface: Option<&[u8]>) -> io::Result<()> {
         self.as_socket().bind_device(interface)
     }
@@ -2240,6 +2322,7 @@ impl fmt::Debug for UdpSocket {
     }
 }
 
+#[cfg(not(windows))]
 mod sys {
     use super::UdpSocket;
     use std::os::fd::{AsFd, AsRawFd, BorrowedFd, RawFd};
@@ -2253,6 +2336,23 @@ mod sys {
     impl AsFd for UdpSocket {
         fn as_fd(&self) -> BorrowedFd<'_> {
             unsafe { BorrowedFd::borrow_raw(self.as_raw_fd()) }
+        }
+    }
+}
+
+cfg_windows! {
+    use crate::os::windows::io::{AsRawSocket, RawSocket};
+    use crate::os::windows::io::{AsSocket, BorrowedSocket};
+
+    impl AsRawSocket for UdpSocket {
+        fn as_raw_socket(&self) -> RawSocket {
+            self.io.as_raw_socket()
+        }
+    }
+
+    impl AsSocket for UdpSocket {
+        fn as_socket(&self) -> BorrowedSocket<'_> {
+            unsafe { BorrowedSocket::borrow_raw(self.as_raw_socket()) }
         }
     }
 }

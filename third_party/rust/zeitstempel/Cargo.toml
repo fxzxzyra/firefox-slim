@@ -32,6 +32,9 @@ targets = [
     "x86_64-pc-windows-msvc",
 ]
 
+[features]
+win10plus = []
+
 [lib]
 name = "zeitstempel"
 path = "src/lib.rs"
@@ -40,5 +43,18 @@ path = "src/lib.rs"
 name = "uptime"
 path = "examples/uptime.rs"
 
-[dependencies.libc]
+[dependencies.cfg-if]
+version = "1.0.0"
+
+[dependencies.once_cell]
+version = "1.5.2"
+
+[target.'cfg(any(target_os = "linux", target_os = "android", target_os = "macos", target_os = "ios", target_os = "freebsd"))'.dependencies.libc]
 version = "0.2"
+
+[target."cfg(windows)".dependencies.winapi]
+version = "0.3"
+features = [
+    "profileapi",
+    "realtimeapiset",
+]

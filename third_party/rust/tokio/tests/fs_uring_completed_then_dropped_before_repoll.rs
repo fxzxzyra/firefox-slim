@@ -1,4 +1,10 @@
-#![cfg(all(tokio_unstable, feature = "io-uring", feature = "rt", feature = "fs"))]
+#![cfg(all(
+    tokio_unstable,
+    feature = "io-uring",
+    feature = "rt",
+    feature = "fs",
+    target_os = "linux"
+))]
 
 use std::fs;
 use std::future::Future;

@@ -5,7 +5,7 @@ use std::os::unix::io::{AsFd, AsRawFd, BorrowedFd, FromRawFd, IntoRawFd, RawFd};
 
 use crate::net::{UnixDatagram, UnixListener, UnixStream};
 
-cfg_net! {
+cfg_net_unix! {
     /// A Unix socket that has not yet been converted to a [`UnixStream`], [`UnixDatagram`], or
     /// [`UnixListener`].
     ///
@@ -121,10 +121,29 @@ impl UnixSocket {
     }
 
     fn new(ty: socket2::Type) -> io::Result<UnixSocket> {
-
+        #[cfg(any(
+            target_os = "android",
+            target_os = "dragonfly",
+            target_os = "freebsd",
+            target_os = "fuchsia",
+            target_os = "illumos",
+            target_os = "linux",
+            target_os = "netbsd",
+            target_os = "openbsd"
+        ))]
         let ty = ty.nonblocking();
         let inner = socket2::Socket::new(socket2::Domain::UNIX, ty, None)?;
-
+        #[cfg(not(any(
+            target_os = "android",
+            target_os = "dragonfly",
+            target_os = "freebsd",
+            target_os = "fuchsia",
+            target_os = "illumos",
+            target_os = "linux",
+            target_os = "netbsd",
+            target_os = "openbsd"
+        )))]
+        inner.set_nonblocking(true)?;
         Ok(UnixSocket { inner })
     }
 

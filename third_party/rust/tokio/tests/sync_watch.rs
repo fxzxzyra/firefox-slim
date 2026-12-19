@@ -2,6 +2,9 @@
 #![warn(rust_2018_idioms)]
 #![cfg(feature = "sync")]
 
+#[cfg(all(target_family = "wasm", not(target_os = "wasi")))]
+use wasm_bindgen_test::wasm_bindgen_test as test;
+
 use tokio::sync::watch;
 use tokio_test::task::spawn;
 use tokio_test::{
@@ -304,7 +307,7 @@ fn reopened_after_subscribe() {
 
 #[test]
 #[cfg(panic = "unwind")]
- // wasm currently doesn't support unwinding
+#[cfg(not(target_family = "wasm"))] // wasm currently doesn't support unwinding
 fn send_modify_panic() {
     let (tx, mut rx) = watch::channel("one");
 

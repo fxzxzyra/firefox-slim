@@ -34,11 +34,64 @@ macro_rules! feature {
     }
 }
 
+/// Enables Windows-specific code.
+/// Use this macro instead of `cfg(windows)` to generate docs properly.
+macro_rules! cfg_windows {
+    ($($item:item)*) => {
+        $(
+            #[cfg(any(all(doc, docsrs), windows))]
+            #[cfg_attr(docsrs, doc(cfg(windows)))]
+            $item
+        )*
+    }
+}
+
+/// Enables Unix-specific code.
+/// Use this macro instead of `cfg(unix)` to generate docs properly.
+macro_rules! cfg_unix {
+    ($($item:item)*) => {
+        $(
+            #[cfg(any(all(doc, docsrs), unix))]
+            #[cfg_attr(docsrs, doc(cfg(unix)))]
+            $item
+        )*
+    }
+}
+
+/// Enables Unix-specific code, including WASI.
+/// Use this macro instead of `cfg(any(unix, target_os = "wasi"))` to generate docs properly.
+macro_rules! cfg_unix_or_wasi {
+    ($($item:item)*) => {
+        $(
+            #[cfg(any(all(doc, docsrs), unix, target_os = "wasi"))]
+            #[cfg_attr(docsrs, doc(cfg(any(unix, target_os = "wasi"))))]
+            $item
+        )*
+    }
+}
+
+/// Enables unstable Windows-specific code.
+/// Use this macro instead of `cfg(windows)` to generate docs properly.
+macro_rules! cfg_unstable_windows {
+    ($($item:item)*) => {
+        $(
+            #[cfg(all(any(all(doc, docsrs), windows), tokio_unstable))]
+            #[cfg_attr(docsrs, doc(cfg(all(windows, tokio_unstable))))]
+            $item
+        )*
+    }
+}
+
 /// Enables `enter::block_on`.
 macro_rules! cfg_block_on {
     ($($item:item)*) => {
         $(
-            #[cfg(any(feature = "fs", feature = "net", feature = "io-std", feature = "rt"))]
+            #[cfg(any(
+                    feature = "fs",
+                    feature = "net",
+                    feature = "io-std",
+                    feature = "rt",
+                    ))]
             $item
         )*
     }
@@ -48,8 +101,26 @@ macro_rules! cfg_block_on {
 macro_rules! cfg_atomic_waker_impl {
     ($($item:item)*) => {
         $(
-            #[cfg(any(feature = "net", feature = "process", feature = "rt", feature = "signal", feature = "time"))]
+            #[cfg(any(
+                feature = "net",
+                feature = "process",
+                feature = "rt",
+                feature = "signal",
+                feature = "time",
+            ))]
             #[cfg(not(loom))]
+            $item
+        )*
+    }
+}
+
+macro_rules! cfg_aio {
+    ($($item:item)*) => {
+        $(
+            #[cfg(all(any(docsrs, target_os = "freebsd"), feature = "net"))]
+            #[cfg_attr(docsrs,
+                doc(cfg(all(target_os = "freebsd", feature = "net")))
+            )]
             $item
         )*
     }
@@ -67,15 +138,41 @@ macro_rules! cfg_fs {
 
 macro_rules! cfg_io_blocking {
     ($($item:item)*) => {
-        $( #[cfg(any(feature = "io-std", feature = "fs"))] $item )*
+        $( #[cfg(any(
+                feature = "io-std",
+                feature = "fs",
+                all(windows, feature = "process"),
+        ))] $item )*
     }
 }
 
 macro_rules! cfg_io_driver {
     ($($item:item)*) => {
         $(
-            #[cfg(any(feature = "net", feature = "process", feature = "signal", all(tokio_unstable, feature = "io-uring", feature = "rt", feature = "fs")))]
-            #[cfg_attr(docsrs, doc(cfg(any(feature = "net", feature = "process", feature = "signal", all(tokio_unstable, feature = "io-uring", feature = "rt", feature = "fs")))))]
+            #[cfg(any(
+                feature = "net",
+                all(unix, feature = "process"),
+                all(unix, feature = "signal"),
+                all(
+                    tokio_unstable,
+                    feature = "io-uring",
+                    feature = "rt",
+                    feature = "fs",
+                    target_os = "linux"
+                )
+            ))]
+            #[cfg_attr(docsrs, doc(cfg(any(
+                feature = "net",
+                all(unix, feature = "process"),
+                all(unix, feature = "signal"),
+                all(
+                    tokio_unstable,
+                    feature = "io-uring",
+                    feature = "rt",
+                    feature = "fs",
+                    target_os = "linux"
+                )
+            ))))]
             $item
         )*
     }
@@ -84,7 +181,18 @@ macro_rules! cfg_io_driver {
 macro_rules! cfg_io_driver_impl {
     ( $( $item:item )* ) => {
         $(
-            #[cfg(any(feature = "net", feature = "process", feature = "signal", all(tokio_unstable, feature = "io-uring", feature = "rt", feature = "fs")))]
+            #[cfg(any(
+                feature = "net",
+                all(unix, feature = "process"),
+                all(unix, feature = "signal"),
+                all(
+                    tokio_unstable,
+                    feature = "io-uring",
+                    feature = "rt",
+                    feature = "fs",
+                    target_os = "linux"
+                )
+            ))]
             $item
         )*
     }
@@ -93,7 +201,18 @@ macro_rules! cfg_io_driver_impl {
 macro_rules! cfg_not_io_driver {
     ($($item:item)*) => {
         $(
-            #[cfg(not(any(feature = "net", feature = "process", feature = "signal", all(tokio_unstable, feature = "io-uring", feature = "rt", feature = "fs"))))]
+            #[cfg(not(any(
+                feature = "net",
+                all(unix, feature = "process"),
+                all(unix, feature = "signal"),
+                all(
+                    tokio_unstable,
+                    feature = "io-uring",
+                    feature = "rt",
+                    feature = "fs",
+                    target_os = "linux"
+                )
+            )))]
             $item
         )*
     }
@@ -224,8 +343,49 @@ macro_rules! cfg_net {
 macro_rules! cfg_net_or_uring {
     ($($item:item)*) => {
         $(
-            #[cfg(any(feature = "net", all(tokio_unstable, feature = "io-uring", feature = "rt", feature = "fs")))]
-            #[cfg_attr(docsrs, doc(cfg(any(feature = "net", all(tokio_unstable, feature = "io-uring", feature = "rt", feature = "fs")))))]
+            #[cfg(any(
+                feature = "net",
+                all(
+                    tokio_unstable,
+                    feature = "io-uring",
+                    feature = "rt",
+                    feature = "fs",
+                    target_os = "linux",
+                )
+            ))]
+            #[cfg_attr(
+                docsrs,
+                doc(cfg(any(
+                    feature = "net",
+                    all(
+                        tokio_unstable,
+                        feature = "io-uring",
+                        feature = "rt",
+                        feature = "fs",
+                        target_os = "linux",
+                    )
+                )))
+            )]
+            $item
+        )*
+    }
+}
+
+macro_rules! cfg_net_unix {
+    ($($item:item)*) => {
+        $(
+            #[cfg(all(unix, feature = "net"))]
+            #[cfg_attr(docsrs, doc(cfg(all(unix, feature = "net"))))]
+            $item
+        )*
+    }
+}
+
+macro_rules! cfg_net_windows {
+    ($($item:item)*) => {
+        $(
+            #[cfg(all(any(all(doc, docsrs), windows), feature = "net"))]
+            #[cfg_attr(docsrs, doc(cfg(all(windows, feature = "net"))))]
             $item
         )*
     }
@@ -237,16 +397,24 @@ macro_rules! cfg_process {
             #[cfg(feature = "process")]
             #[cfg_attr(docsrs, doc(cfg(feature = "process")))]
             #[cfg(not(loom))]
-
+            #[cfg(not(target_os = "wasi"))]
             $item
         )*
+    }
+}
+
+macro_rules! cfg_process_driver {
+    ($($item:item)*) => {
+        #[cfg(unix)]
+        #[cfg(not(loom))]
+        cfg_process! { $($item)* }
     }
 }
 
 macro_rules! cfg_not_process_driver {
     ($($item:item)*) => {
         $(
-            #[cfg(not(all(not(loom), feature = "process")))]
+            #[cfg(not(all(unix, not(loom), feature = "process")))]
             $item
         )*
     }
@@ -258,7 +426,7 @@ macro_rules! cfg_signal {
             #[cfg(feature = "signal")]
             #[cfg_attr(docsrs, doc(cfg(feature = "signal")))]
             #[cfg(not(loom))]
-
+            #[cfg(not(target_os = "wasi"))]
             $item
         )*
     }
@@ -267,17 +435,24 @@ macro_rules! cfg_signal {
 macro_rules! cfg_signal_internal {
     ($($item:item)*) => {
         $(
-            #[cfg(any(feature = "signal", feature = "process"))]
+            #[cfg(any(feature = "signal", all(unix, feature = "process")))]
             #[cfg(not(loom))]
             $item
         )*
     }
 }
 
+macro_rules! cfg_signal_internal_and_unix {
+    ($($item:item)*) => {
+        #[cfg(unix)]
+        cfg_signal_internal! { $($item)* }
+    }
+}
+
 macro_rules! cfg_not_signal_internal {
     ($($item:item)*) => {
         $(
-            #[cfg(any(loom, not(any(feature = "signal", feature = "process"))))]
+            #[cfg(any(loom, not(unix), not(any(feature = "signal", all(unix, feature = "process")))))]
             $item
         )*
     }
@@ -334,8 +509,31 @@ macro_rules! cfg_not_rt_multi_thread {
 macro_rules! cfg_taskdump {
     ($($item:item)*) => {
         $(
-            #[cfg(all(tokio_unstable, feature = "taskdump", feature = "rt", any(target_arch = "aarch64", target_arch = "x86", target_arch = "x86_64")))]
-            #[cfg_attr(docsrs, doc(cfg(all(tokio_unstable, feature = "taskdump", feature = "rt", any(target_arch = "aarch64", target_arch = "x86", target_arch = "x86_64")))))]
+            #[cfg(all(
+                tokio_unstable,
+                feature = "taskdump",
+                feature = "rt",
+                target_os = "linux",
+                any(
+                    target_arch = "aarch64",
+                    target_arch = "x86",
+                    target_arch = "x86_64"
+                )
+            ))]
+            #[cfg_attr(
+                docsrs,
+                doc(cfg(all(
+                    tokio_unstable,
+                    feature = "taskdump",
+                    feature = "rt",
+                    target_os = "linux",
+                    any(
+                        target_arch = "aarch64",
+                        target_arch = "x86",
+                        target_arch = "x86_64"
+                    )
+                )))
+            )]
             $item
         )*
     };
@@ -344,7 +542,17 @@ macro_rules! cfg_taskdump {
 macro_rules! cfg_not_taskdump {
     ($($item:item)*) => {
         $(
-            #[cfg(not(all(tokio_unstable, feature = "taskdump", feature = "rt", any(target_arch = "aarch64", target_arch = "x86", target_arch = "x86_64"))))]
+            #[cfg(not(all(
+                tokio_unstable,
+                feature = "taskdump",
+                feature = "rt",
+                target_os = "linux",
+                any(
+                    target_arch = "aarch64",
+                    target_arch = "x86",
+                    target_arch = "x86_64"
+                )
+            )))]
             $item
         )*
     };
@@ -414,7 +622,16 @@ macro_rules! cfg_not_trace {
 macro_rules! cfg_coop {
     ($($item:item)*) => {
         $(
-            #[cfg(any(feature = "fs", feature = "io-std", feature = "net", feature = "process", feature = "rt", feature = "signal", feature = "sync", feature = "time"))]
+            #[cfg(any(
+                    feature = "fs",
+                    feature = "io-std",
+                    feature = "net",
+                    feature = "process",
+                    feature = "rt",
+                    feature = "signal",
+                    feature = "sync",
+                    feature = "time",
+                    ))]
             $item
         )*
     }
@@ -423,7 +640,16 @@ macro_rules! cfg_coop {
 macro_rules! cfg_not_coop {
     ($($item:item)*) => {
         $(
-            #[cfg(not(any(feature = "fs", feature = "io-std", feature = "net", feature = "process", feature = "rt", feature = "signal", feature = "sync", feature = "time")))]
+            #[cfg(not(any(
+                    feature = "fs",
+                    feature = "io-std",
+                    feature = "net",
+                    feature = "process",
+                    feature = "rt",
+                    feature = "signal",
+                    feature = "sync",
+                    feature = "time",
+                    )))]
             $item
         )*
     }
@@ -465,6 +691,33 @@ macro_rules! cfg_not_has_const_mutex_new {
     }
 }
 
+macro_rules! cfg_not_wasi {
+    ($($item:item)*) => {
+        $(
+            #[cfg(not(target_os = "wasi"))]
+            $item
+        )*
+    }
+}
+
+macro_rules! cfg_not_wasip1 {
+    ($($item:item)*) => {
+        $(
+            #[cfg(not(all(target_os = "wasi", target_env = "p1")))]
+            $item
+        )*
+    }
+}
+
+macro_rules! cfg_is_wasm_not_wasi {
+    ($($item:item)*) => {
+        $(
+            #[cfg(all(target_family = "wasm", not(target_os = "wasi")))]
+            $item
+        )*
+    }
+}
+
 /// Use this macro to provide two different implementations of the same API — one for stable
 /// builds and one for unstable builds.
 macro_rules! cfg_metrics_variant {
@@ -482,7 +735,13 @@ macro_rules! cfg_metrics_variant {
 macro_rules! cfg_io_uring {
     ($($item:item)*) => {
         $(
-            #[cfg(all(tokio_unstable, feature = "io-uring", feature = "rt", feature = "fs"))]
+            #[cfg(all(
+                tokio_unstable,
+                feature = "io-uring",
+                feature = "rt",
+                feature = "fs",
+                target_os = "linux",
+            ))]
             $item
         )*
     };

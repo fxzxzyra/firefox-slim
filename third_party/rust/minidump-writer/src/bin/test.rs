@@ -4,6 +4,7 @@
 type Error = Box<dyn std::error::Error + std::marker::Send + std::marker::Sync>;
 pub type Result<T> = std::result::Result<T, Error>;
 
+#[cfg(any(target_os = "linux", target_os = "android"))]
 mod linux {
     use super::*;
     use error_graph::ErrorList;
@@ -555,8 +556,124 @@ mod linux {
     }
 }
 
+#[cfg(target_os = "windows")]
+mod windows {
+    use super::*;
+    use std::mem;
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        pub fn GetCurrentProcessId() -> u32;
+        pub fn GetCurrentThreadId() -> u32;
+        pub fn GetCurrentThread() -> isize;
+        pub fn GetThreadContext(thread: isize, context: *mut crash_context::CONTEXT) -> i32;
+    }
+
+    #[inline(never)]
+    pub(super) fn real_main(args: Vec<String>) -> Result<()> {
+        let exception_code = u32::from_str_radix(&args[0], 16).unwrap();
+
+        // Generate the exception and communicate back where the exception pointers
+        // are
+        unsafe {
+            let mut exception_record: crash_context::EXCEPTION_RECORD = mem::zeroed();
+            let mut exception_context = std::mem::MaybeUninit::uninit();
+
+            let pid = GetCurrentProcessId();
+            let tid = GetCurrentThreadId();
+
+            GetThreadContext(GetCurrentThread(), exception_context.as_mut_ptr());
+
+            let mut exception_context = exception_context.assume_init();
+            exception_record.ExceptionCode = exception_code as _;
+
+            let exception_ptrs = crash_context::EXCEPTION_POINTERS {
+                ExceptionRecord: &mut exception_record,
+                ContextRecord: &mut exception_context,
+            };
+
+            let exc_ptr_addr = &exception_ptrs as *const _ as usize;
+
+            println!("{pid} {exc_ptr_addr} {tid} {exception_code:x}");
+
+            // Wait until we're killed
+            loop {
+                std::thread::park();
+            }
+        }
+    }
+}
+
+#[cfg(target_os = "macos")]
+mod mac {
+    use super::*;
+    use std::time::Duration;
+
+    #[inline(never)]
+    pub(super) fn real_main(args: Vec<String>) -> Result<()> {
+        let port_name = args.first().ok_or("mach port name not specified")?;
+        let exception: u32 = args.get(1).ok_or("exception code not specified")?.parse()?;
+
+        let client =
+            crash_context::ipc::Client::create(&std::ffi::CString::new(port_name.clone())?)?;
+
+        std::thread::Builder::new()
+            .name("test-thread".to_owned())
+            .spawn(move || {
+                #[inline(never)]
+                fn wait_until_killed(client: crash_context::ipc::Client, exception: u32) {
+                    // SAFETY: syscalls
+                    let cc = unsafe {
+                        crash_context::CrashContext {
+                            task: mach2::traps::mach_task_self(),
+                            thread: mach2::mach_init::mach_thread_self(),
+                            handler_thread: mach2::port::MACH_PORT_NULL,
+                            exception: Some(crash_context::ExceptionInfo {
+                                kind: exception,
+                                code: 0,
+                                subcode: None,
+                            }),
+                        }
+                    };
+
+                    // Send the crash context to the server and wait for it to
+                    // finish dumping, we should be killed shortly afterwards
+                    client
+                        .send_crash_context(
+                            &cc,
+                            Some(Duration::from_secs(2)),
+                            Some(Duration::from_secs(5)),
+                        )
+                        .expect("failed to send crash context/receive ack");
+
+                    // Wait until we're killed
+                    loop {
+                        std::thread::park();
+                    }
+                }
+
+                wait_until_killed(client, exception)
+            })
+            .unwrap()
+            .join()
+            .unwrap();
+
+        Ok(())
+    }
+}
+
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
 
-    linux::real_main(args)
+    cfg_if::cfg_if! {
+        if #[cfg(any(target_os = "linux", target_os = "android"))] {
+            linux::real_main(args)
+        } else if #[cfg(target_os = "windows")] {
+            windows::real_main(args)
+        } else if #[cfg(target_os = "macos")] {
+            mac::real_main(args)
+        } else {
+            unimplemented!();
+        }
+    }
 }

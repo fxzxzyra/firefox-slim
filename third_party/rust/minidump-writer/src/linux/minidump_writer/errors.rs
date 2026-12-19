@@ -27,6 +27,9 @@ use {
     thiserror::Error,
 };
 
+#[cfg(target_os = "android")]
+use super::super::android::AndroidError;
+
 #[derive(Debug, Error, serde::Serialize)]
 pub enum WriterError {
     #[error("Error during init phase")]
@@ -141,6 +144,9 @@ pub enum InitError {
     ReadAuxvFailed(#[source] super::super::auxv::AuxvError),
     #[error("IO error reading /proc/<pid>/task")]
     ReadProcTaskFailed(#[source] process_inspection::Error),
+    #[cfg(target_os = "android")]
+    #[error("Failed Android specific late init")]
+    AndroidLateInitError(#[from] AndroidError),
     #[error("Ptrace does not function within the same process")]
     CannotPtraceSameProcess,
     #[error("Failed to stop the target process")]

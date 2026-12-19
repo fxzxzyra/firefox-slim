@@ -95,7 +95,7 @@ wasmbind = [
     "wasm-bindgen",
     "js-sys",
 ]
-winapi = []
+winapi = ["windows-link"]
 
 [lib]
 name = "chrono"
@@ -162,6 +162,11 @@ version = "0.3"
 
 [target."cfg(unix)".dependencies.iana-time-zone]
 version = "0.1.45"
+features = ["fallback"]
+optional = true
+
+[target."cfg(windows)".dependencies.windows-link]
+version = "0.2"
 optional = true
 
 [target."cfg(windows)".dev-dependencies.windows-bindgen]

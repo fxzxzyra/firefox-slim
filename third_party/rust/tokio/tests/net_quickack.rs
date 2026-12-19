@@ -1,5 +1,13 @@
 #![warn(rust_2018_idioms)]
-#![cfg(feature = "net")]
+#![cfg(all(
+    feature = "net",
+    any(
+        target_os = "linux",
+        target_os = "android",
+        target_os = "fuchsia",
+        target_os = "cygwin",
+    )
+))]
 #![cfg(not(miri))] // No `socket` in miri.
 
 use tokio::io::{AsyncReadExt, AsyncWriteExt};

@@ -1,5 +1,5 @@
 #![warn(rust_2018_idioms)]
-#![cfg(feature = "full")] // WASI does not support all fs operations
+#![cfg(all(feature = "full", not(target_os = "wasi")))] // WASI does not support all fs operations
 
 use tokio::fs;
 
@@ -32,6 +32,7 @@ async fn test_hard_link() {
     assert!(fs::read_link(&dst).await.is_err());
 }
 
+#[cfg(unix)]
 #[tokio::test]
 async fn test_symlink() {
     let dir = tempdir().unwrap();
@@ -104,10 +105,12 @@ async fn test_hard_link_error_source_is_directory() {
     let err = fs::hard_link(&src_dir, &dst).await.unwrap_err();
 
     // Different platforms return different error kinds
-
+    #[cfg(unix)]
     assert!(
         err.kind() == std::io::ErrorKind::PermissionDenied
             || err.kind() == std::io::ErrorKind::Other
     );
 
+    #[cfg(windows)]
+    assert_eq!(err.kind(), std::io::ErrorKind::PermissionDenied);
 }

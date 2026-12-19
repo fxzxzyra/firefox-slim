@@ -1,7 +1,7 @@
 use std::io;
 use std::thread::{self, JoinHandle};
 
-#[cfg(feature = "gecko")]
+#[cfg(all(feature = "gecko", not(target_os = "android")))]
 mod bindings {
     extern "C" {
         pub fn gecko_profiler_register_thread(name: *const std::ffi::c_char);
@@ -10,7 +10,7 @@ mod bindings {
 }
 
 /// Register a thread with the Gecko Profiler.
-#[cfg(feature = "gecko")]
+#[cfg(all(feature = "gecko", not(target_os = "android")))]
 fn register_thread(thread_name: &str) {
     let name = std::ffi::CString::new(thread_name).unwrap();
     unsafe {
@@ -19,13 +19,18 @@ fn register_thread(thread_name: &str) {
     }
 }
 
+#[cfg(any(not(feature = "gecko"), target_os = "android"))]
+fn register_thread(_thread_name: &str) {}
+
 /// Unregister a thread with the Gecko Profiler.
-#[cfg(feature = "gecko")]
+#[cfg(all(feature = "gecko", not(target_os = "android")))]
 fn unregister_thread() {
     unsafe {
         bindings::gecko_profiler_unregister_thread();
     }
 }
+#[cfg(any(not(feature = "gecko"), target_os = "android"))]
+fn unregister_thread() {}
 
 /// Spawns a new thread, returning a [`JoinHandle`] for it.
 ///
@@ -38,10 +43,8 @@ where
     thread::Builder::new()
         .name(name.to_string())
         .spawn(move || {
-            #[cfg(feature = "gecko")]
             register_thread(name);
             let res = f();
-            #[cfg(feature = "gecko")]
             unregister_thread();
             res
         })

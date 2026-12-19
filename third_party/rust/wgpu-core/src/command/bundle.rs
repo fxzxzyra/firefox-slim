@@ -1456,9 +1456,9 @@ impl Drop for RenderBundle {
     }
 }
 
-#[cfg(feature = "std")]
+#[cfg(send_sync)]
 unsafe impl Send for RenderBundle {}
-#[cfg(feature = "std")]
+#[cfg(send_sync)]
 unsafe impl Sync for RenderBundle {}
 
 impl RenderBundle {

@@ -14,7 +14,7 @@ cfg_io_util! {
     use bytes::BufMut;
 }
 
-cfg_net! {
+cfg_net_unix! {
     /// An I/O object representing a Unix datagram socket.
     ///
     /// A socket can be either named (associated with a filesystem path) or

@@ -148,7 +148,13 @@ impl Dir {
         src: P1,
         link_name: P2,
     ) {
+        #[cfg(windows)]
+        fn imp(src: &Path, link_name: &Path) -> io::Result<()> {
+            use std::os::windows::fs::symlink_file;
+            symlink_file(src, link_name)
+        }
 
+        #[cfg(unix)]
         fn imp(src: &Path, link_name: &Path) -> io::Result<()> {
             use std::os::unix::fs::symlink;
             symlink(src, link_name)
@@ -173,7 +179,13 @@ impl Dir {
         src: P1,
         link_name: P2,
     ) {
+        #[cfg(windows)]
+        fn imp(src: &Path, link_name: &Path) -> io::Result<()> {
+            use std::os::windows::fs::symlink_dir;
+            symlink_dir(src, link_name)
+        }
 
+        #[cfg(unix)]
         fn imp(src: &Path, link_name: &Path) -> io::Result<()> {
             use std::os::unix::fs::symlink;
             symlink(src, link_name)

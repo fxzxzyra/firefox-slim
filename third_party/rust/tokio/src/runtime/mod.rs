@@ -396,7 +396,7 @@
 
 // At the top due to macros
 #[cfg(test)]
-
+#[cfg(not(target_family = "wasm"))]
 #[macro_use]
 mod tests;
 
@@ -412,7 +412,7 @@ cfg_io_driver_impl! {
     pub(crate) mod io;
 }
 
-cfg_process! {
+cfg_process_driver! {
     mod process;
 }
 
@@ -547,7 +547,7 @@ cfg_time! {
     }
 }
 
-cfg_signal_internal! {
+cfg_signal_internal_and_unix! {
     pub(crate) mod signal;
 }
 
@@ -558,7 +558,7 @@ cfg_rt! {
     use config::Config;
 
     mod blocking;
-
+    #[cfg_attr(target_os = "wasi", allow(unused_imports))]
     pub(crate) use blocking::spawn_blocking;
 
     cfg_trace! {
@@ -637,6 +637,7 @@ cfg_rt! {
 
     mod id;
     pub use id::Id;
+
 
     /// Boundary value to prevent stack overflow caused by a large-sized
     /// Future being placed in the stack.

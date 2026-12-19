@@ -400,7 +400,13 @@ impl<S: 'static> Task<S> {
         unsafe { Task::new(RawTask::from_raw(ptr)) }
     }
 
-    #[cfg(all(tokio_unstable, feature = "taskdump", feature = "rt", any(target_arch = "aarch64", target_arch = "x86", target_arch = "x86_64")))]
+    #[cfg(all(
+        tokio_unstable,
+        feature = "taskdump",
+        feature = "rt",
+        target_os = "linux",
+        any(target_arch = "aarch64", target_arch = "x86", target_arch = "x86_64")
+    ))]
     pub(super) fn as_raw(&self) -> RawTask {
         self.raw
     }
@@ -454,6 +460,7 @@ impl<S: 'static> Task<S> {
                 None
             }
         }
+
     }
 }
 
@@ -507,7 +514,7 @@ impl<S: Schedule> LocalNotified<S> {
 impl<S: Schedule> UnownedTask<S> {
     // Used in test of the inject queue.
     #[cfg(test)]
-
+    #[cfg_attr(target_family = "wasm", allow(dead_code))]
     pub(super) fn into_notified(self) -> Notified<S> {
         Notified(self.into_task())
     }

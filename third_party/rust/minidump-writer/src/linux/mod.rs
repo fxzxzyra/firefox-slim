@@ -23,5 +23,8 @@ mod dumper_cpu_info;
 mod process_inspection;
 mod serializers;
 
+#[cfg(target_os = "android")]
+mod android;
+
 pub type Pid = i32;
 pub use crash_context_ext::CrashContextExt;

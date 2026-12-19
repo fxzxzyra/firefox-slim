@@ -7,6 +7,7 @@ use rand::{rngs::StdRng, Rng};
 use tokio::time::{self, Duration, Instant, Sleep};
 use tokio_test::{assert_elapsed, assert_pending, assert_ready, assert_ready_eq, task};
 
+#[cfg(not(target_os = "wasi"))]
 use tokio_test::assert_err;
 
 use std::{
@@ -29,7 +30,7 @@ async fn pause_time_in_task() {
     t.await.unwrap();
 }
 
-#[cfg(feature = "full")] // Wasi doesn't support threads
+#[cfg(all(feature = "full", not(target_os = "wasi")))] // Wasi doesn't support threads
 #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
 #[should_panic]
 async fn pause_time_in_main_threads() {
@@ -37,7 +38,7 @@ async fn pause_time_in_main_threads() {
 }
 
 #[cfg_attr(panic = "abort", ignore)]
-#[cfg(feature = "full")] // Wasi doesn't support threads
+#[cfg(all(feature = "full", not(target_os = "wasi")))] // Wasi doesn't support threads
 #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
 async fn pause_time_in_spawn_threads() {
     let t = tokio::spawn(async {

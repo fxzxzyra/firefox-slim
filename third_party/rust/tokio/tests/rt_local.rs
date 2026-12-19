@@ -75,7 +75,7 @@ fn test_spawn_local_from_guard() {
 }
 
 #[test]
- // threads not supported
+#[cfg_attr(target_family = "wasm", ignore)] // threads not supported
 fn test_spawn_from_guard_other_thread() {
     let (tx, rx) = std::sync::mpsc::channel();
 
@@ -95,7 +95,7 @@ fn test_spawn_from_guard_other_thread() {
 
 #[test]
 #[should_panic = "Local tasks can only be spawned on a LocalRuntime from the thread the runtime was created on"]
- // threads not supported
+#[cfg_attr(target_family = "wasm", ignore)] // threads not supported
 fn test_spawn_local_from_guard_other_thread() {
     let (tx, rx) = std::sync::mpsc::channel();
 
@@ -121,7 +121,7 @@ fn test_spawn_local_from_guard_other_thread() {
 // `tokio::task::spawn_local` there. `std::panic::catch_unwind` is then used
 // to capture the panic and to assert that it indeed occurs.
 #[test]
- // threads not supported
+#[cfg_attr(target_family = "wasm", ignore)] // threads not supported
 fn test_spawn_local_panic() {
     let rt = rt();
     let local = LocalSet::new();

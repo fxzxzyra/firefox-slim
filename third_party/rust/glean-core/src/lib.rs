@@ -63,6 +63,7 @@ pub mod traits;
 pub mod upload;
 mod util;
 
+#[cfg(all(not(target_os = "android"), not(target_os = "ios")))]
 mod fd_logger;
 
 pub use crate::common_metric_data::{CommonMetricData, Lifetime, MetricLabel};
@@ -863,14 +864,61 @@ fn was_initialize_called() -> bool {
     INITIALIZE_CALLED.load(Ordering::SeqCst)
 }
 
-/// Initialize the environment logger when enabled. This ensures
+/// Initialize the logging system based on the target platform. This ensures
 /// that logging is shown when executing the Glean SDK unit tests.
 #[no_mangle]
 pub extern "C" fn glean_enable_logging() {
+    #[cfg(target_os = "android")]
+    {
+        let _ = std::panic::catch_unwind(|| {
+            let filter = android_logger::FilterBuilder::new()
+                .filter_module("glean_ffi", log::LevelFilter::Debug)
+                .filter_module("glean_core", log::LevelFilter::Debug)
+                .filter_module("glean", log::LevelFilter::Debug)
+                .filter_module("glean_core::ffi", log::LevelFilter::Info)
+                .build();
+            android_logger::init_once(
+                android_logger::Config::default()
+                    .with_max_level(log::LevelFilter::Debug)
+                    .with_filter(filter)
+                    .with_tag("libglean_ffi"),
+            );
+            log::trace!("Android logging should be hooked up!")
+        });
+    }
 
+    // On iOS enable logging with a level filter.
+    #[cfg(target_os = "ios")]
+    {
+        // Debug logging in debug mode.
+        // (Note: `debug_assertions` is the next best thing to determine if this is a debug build)
+        #[cfg(debug_assertions)]
+        let level = log::LevelFilter::Debug;
+        #[cfg(not(debug_assertions))]
+        let level = log::LevelFilter::Info;
+
+        let logger = oslog::OsLogger::new("org.mozilla.glean")
+            .level_filter(level)
+            // Filter UniFFI log messages
+            .category_level_filter("glean_core::ffi", log::LevelFilter::Info);
+
+        match logger.init() {
+            Ok(_) => log::trace!("os_log should be hooked up!"),
+            // Please note that this is only expected to fail during unit tests,
+            // where the logger might have already been initialized by a previous
+            // test. So it's fine to print with the "logger".
+            Err(_) => log::warn!("os_log was already initialized"),
+        };
+    }
+
+    // When specifically requested make sure logging does something on non-Android platforms as well.
     // Use the RUST_LOG environment variable to set the desired log level,
     // e.g. setting RUST_LOG=debug sets the log level to debug.
-    #[cfg(feature = "enable_env_logger")]
+    #[cfg(all(
+        not(target_os = "android"),
+        not(target_os = "ios"),
+        feature = "enable_env_logger"
+    ))]
     {
         match env_logger::try_init() {
             Ok(_) => log::trace!("stdout logging should be hooked up!"),
@@ -1505,26 +1553,30 @@ pub fn glean_test_get_distribution() -> DistributionMetrics {
     core::with_glean(|glean| glean.test_get_distribution())
 }
 
+#[cfg(all(not(target_os = "android"), not(target_os = "ios")))]
 static FD_LOGGER: OnceCell<fd_logger::FdLogger> = OnceCell::new();
 
 /// Initialize the logging system to send JSON messages to a file descriptor
-/// on Linux.
+/// (Unix) or file handle (Windows).
 ///
-/// `fd` is a writable file descriptor.
+/// Not available on Android and iOS.
+///
+/// `fd` is a writable file descriptor (on Unix) or file handle (on Windows).
 ///
 /// # Safety
 ///
-/// `fd` MUST be a valid open file descriptor.
+/// `fd` MUST be a valid open file descriptor (Unix) or file handle (Windows).
 /// This function is marked safe,
 /// because we can't call unsafe functions from generated UniFFI code.
+#[cfg(all(not(target_os = "android"), not(target_os = "ios")))]
 pub fn glean_enable_logging_to_fd(fd: u64) {
     // SAFETY:
     // This functions is unsafe.
     // Due to UniFFI restrictions we cannot mark it as such.
     //
-    // `fd` MUST be a valid open file descriptor.
+    // `fd` MUST be a valid open file descriptor (Unix) or file handle (Windows).
     unsafe {
-        // Set up logging to a file descriptor. For this usage, the
+        // Set up logging to a file descriptor/handle. For this usage, the
         // language binding should setup a pipe and pass in the descriptor to
         // the writing side of the pipe as the `fd` parameter. Log messages are
         // written as JSON to the file descriptor.
@@ -1699,6 +1751,12 @@ fn record_dir_info_and_submit_health_ping(dir_info: Option<serde_json::Value>, r
             .set_sync(glean, dir_info.unwrap_or(serde_json::json!({})));
         glean.internal_pings.health.submit_sync(glean, Some(reason));
     });
+}
+
+/// Unused function. Not used on Android or iOS.
+#[cfg(any(target_os = "android", target_os = "ios"))]
+pub fn glean_enable_logging_to_fd(_fd: u64) {
+    // intentionally left empty
 }
 
 // UNIFFI - START

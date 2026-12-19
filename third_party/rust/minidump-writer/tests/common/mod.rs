@@ -247,9 +247,11 @@ fn soft_errors_contain(value: &serde_json::Value, variant: &str) -> bool {
     }
 }
 
+#[cfg(any(target_os = "linux", target_os = "android"))]
 #[allow(unused)]
 pub use linux::*;
 
+#[cfg(any(target_os = "linux", target_os = "android"))]
 #[allow(unused)]
 mod linux {
     use minidump_writer::minidump_writer::MinidumpWriterConfig;

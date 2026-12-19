@@ -268,9 +268,9 @@ pub(crate) enum BufferMapState {
     Idle,
 }
 
-#[cfg(feature = "std")]
+#[cfg(send_sync)]
 unsafe impl Send for BufferMapState {}
-#[cfg(feature = "std")]
+#[cfg(send_sync)]
 unsafe impl Sync for BufferMapState {}
 
 /// Represents a mapped range in the buffer.
@@ -343,9 +343,9 @@ impl BufferMapping {
     }
 }
 
-#[cfg(feature = "std")]
+#[cfg(send_sync)]
 pub type BufferMapCallback = Box<dyn FnOnce(BufferAccessResult) + Send + 'static>;
-#[cfg(not(feature = "std"))]
+#[cfg(not(send_sync))]
 pub type BufferMapCallback = Box<dyn FnOnce(BufferAccessResult) + 'static>;
 
 #[derive(Clone, Debug, Error)]
@@ -1468,9 +1468,9 @@ impl Drop for DestroyedBuffer {
     }
 }
 
-#[cfg(feature = "std")]
+#[cfg(send_sync)]
 unsafe impl Send for StagingBuffer {}
-#[cfg(feature = "std")]
+#[cfg(send_sync)]
 unsafe impl Sync for StagingBuffer {}
 
 /// A temporary buffer, consumed by the command that uses it.
@@ -3439,9 +3439,9 @@ pub type TlasDescriptor<'a> = wgt::CreateTlasDescriptor<Label<'a>>;
 
 pub type BlasPrepareCompactResult = Result<(), BlasPrepareCompactError>;
 
-#[cfg(feature = "std")]
+#[cfg(send_sync)]
 pub type BlasCompactCallback = Box<dyn FnOnce(BlasPrepareCompactResult) + Send + 'static>;
-#[cfg(not(feature = "std"))]
+#[cfg(not(send_sync))]
 pub type BlasCompactCallback = Box<dyn FnOnce(BlasPrepareCompactResult) + 'static>;
 
 pub(crate) struct BlasPendingCompact {
@@ -3471,9 +3471,9 @@ pub(crate) enum BlasCompactState {
     Idle,
 }
 
-#[cfg(feature = "std")]
+#[cfg(send_sync)]
 unsafe impl Send for BlasCompactState {}
-#[cfg(feature = "std")]
+#[cfg(send_sync)]
 unsafe impl Sync for BlasCompactState {}
 
 #[derive(Debug)]

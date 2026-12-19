@@ -202,9 +202,16 @@ impl super::Adapter {
         let (vendor_const, renderer_const) = if extensions.contains("WEBGL_debug_renderer_info") {
             // emscripten doesn't enable "WEBGL_debug_renderer_info" extension by default. so, we do it manually.
             // See https://github.com/gfx-rs/wgpu/issues/3245 for context
-
+            #[cfg(Emscripten)]
+            if unsafe {
+                super::emscripten::enable_extension(c"WEBGL_debug_renderer_info".to_str().unwrap())
+            } {
+                (GL_UNMASKED_VENDOR_WEBGL, GL_UNMASKED_RENDERER_WEBGL)
+            } else {
+                (glow::VENDOR, glow::RENDERER)
+            }
             // glow already enables WEBGL_debug_renderer_info on wasm32-unknown-unknown target by default.
-
+            #[cfg(not(Emscripten))]
             (GL_UNMASKED_VENDOR_WEBGL, GL_UNMASKED_RENDERER_WEBGL)
         } else {
             (glow::VENDOR, glow::RENDERER)
@@ -281,7 +288,7 @@ impl super::Adapter {
                 let value = sl_major as u16 * 100 + sl_minor as u16 * 10;
                 naga::back::glsl::Version::Embedded {
                     version: value,
-                    is_webgl: false,
+                    is_webgl: cfg!(any(webgl, Emscripten)),
                 }
             }
         };
@@ -412,16 +419,16 @@ impl super::Adapter {
         }
         downlevel_flags.set(
             wgt::DownlevelFlags::BUFFER_BINDINGS_NOT_16_BYTE_ALIGNED,
-            !(is_angle),
+            !(cfg!(any(webgl, Emscripten)) || is_angle),
         );
         // see https://registry.khronos.org/webgl/specs/latest/2.0/#BUFFER_OBJECT_BINDING
         downlevel_flags.set(
             wgt::DownlevelFlags::UNRESTRICTED_INDEX_BUFFER,
-            true,
+            !cfg!(any(webgl, Emscripten)),
         );
         downlevel_flags.set(
             wgt::DownlevelFlags::UNRESTRICTED_EXTERNAL_TEXTURE_COPIES,
-            true,
+            !cfg!(any(webgl, Emscripten)),
         );
         downlevel_flags.set(
             wgt::DownlevelFlags::FULL_DRAW_INDEX_UINT32,
@@ -547,7 +554,9 @@ impl super::Adapter {
             "EXT_texture_compression_rgtc",
             "EXT_texture_compression_bptc",
         ];
-        let bcn_exts = if es_ver.is_some() {
+        let bcn_exts = if cfg!(any(webgl, Emscripten)) {
+            &webgl_bcn_exts[..]
+        } else if es_ver.is_some() {
             &gles_bcn_exts[..]
         } else {
             &gl_bcn_exts[..]
@@ -560,7 +569,9 @@ impl super::Adapter {
             wgt::Features::TEXTURE_COMPRESSION_BC_SLICED_3D,
             bcn_exts.iter().all(|&ext| extensions.contains(ext)), // BC guaranteed Sliced 3D
         );
-        let has_etc = {
+        let has_etc = if cfg!(any(webgl, Emscripten)) {
+            extensions.contains("WEBGL_compressed_texture_etc")
+        } else {
             es_ver.is_some() || extensions.contains("GL_ARB_ES3_compatibility")
         };
         features.set(wgt::Features::TEXTURE_COMPRESSION_ETC2, has_etc);
@@ -569,7 +580,24 @@ impl super::Adapter {
         if extensions.contains("WEBGL_compressed_texture_astc")
             || extensions.contains("GL_OES_texture_compression_astc")
         {
+            #[cfg(webgl)]
+            {
+                if context
+                    .glow_context
+                    .compressed_texture_astc_supports_ldr_profile()
+                {
+                    features.insert(wgt::Features::TEXTURE_COMPRESSION_ASTC);
+                    features.insert(wgt::Features::TEXTURE_COMPRESSION_ASTC_SLICED_3D);
+                }
+                if context
+                    .glow_context
+                    .compressed_texture_astc_supports_hdr_profile()
+                {
+                    features.insert(wgt::Features::TEXTURE_COMPRESSION_ASTC_HDR);
+                }
+            }
 
+            #[cfg(any(native, Emscripten))]
             {
                 features.insert(wgt::Features::TEXTURE_COMPRESSION_ASTC);
                 features.insert(wgt::Features::TEXTURE_COMPRESSION_ASTC_SLICED_3D);
@@ -637,11 +665,11 @@ impl super::Adapter {
         );
         private_caps.set(
             super::PrivateCapabilities::INDEX_BUFFER_ROLE_CHANGE,
-            true,
+            !cfg!(any(webgl, Emscripten)),
         );
         private_caps.set(
             super::PrivateCapabilities::GET_BUFFER_SUB_DATA,
-            full_ver.is_some(),
+            cfg!(any(webgl, Emscripten)) || full_ver.is_some(),
         );
         let color_buffer_float = extensions.contains("GL_EXT_color_buffer_float")
             || extensions.contains("GL_ARB_color_buffer_float")
@@ -898,7 +926,7 @@ impl super::Adapter {
 
         workarounds.set(
             super::Workarounds::EMULATE_BUFFER_MAP,
-            false,
+            cfg!(any(webgl, Emscripten)),
         );
 
         let r = renderer.to_lowercase();
@@ -923,7 +951,7 @@ impl super::Adapter {
         // Drop the GL guard so we can move the context into AdapterShared
         // ( on Wasm the gl handle is just a ref so we tell clippy to allow
         // dropping the ref )
-
+        #[cfg_attr(target_family = "wasm", allow(dropping_references))]
         drop(gl);
 
         Some(crate::ExposedAdapter {
@@ -1098,7 +1126,7 @@ impl crate::Adapter for super::Adapter {
             device: super::Device {
                 shared: Arc::clone(&self.shared),
                 main_vao,
-                #[cfg(feature = "renderdoc")]
+                #[cfg(all(native, feature = "renderdoc"))]
                 render_doc: Default::default(),
                 counters: Default::default(),
             },
@@ -1316,6 +1344,10 @@ impl crate::Adapter for super::Adapter {
         &self,
         surface: &super::Surface,
     ) -> Option<crate::SurfaceCapabilities> {
+        #[cfg(webgl)]
+        if self.shared.context.webgl2_context != surface.webgl2_context {
+            return None;
+        }
 
         if surface.presentable {
             // There is no extended-range or wide-gamut path in the GLES
@@ -1326,13 +1358,13 @@ impl crate::Adapter for super::Adapter {
             };
             let mut formats = vec![
                 format_caps(wgt::TextureFormat::Rgba8Unorm),
-
+                #[cfg(native)]
                 format_caps(wgt::TextureFormat::Bgra8Unorm),
             ];
             if surface.supports_srgb() {
                 formats.extend([
                     format_caps(wgt::TextureFormat::Rgba8UnormSrgb),
-
+                    #[cfg(native)]
                     format_caps(wgt::TextureFormat::Bgra8UnormSrgb),
                 ])
             }
@@ -1346,7 +1378,9 @@ impl crate::Adapter for super::Adapter {
 
             Some(crate::SurfaceCapabilities {
                 formats,
-                present_modes: {
+                present_modes: if cfg!(windows) {
+                    vec![wgt::PresentMode::Fifo, wgt::PresentMode::Immediate]
+                } else {
                     vec![wgt::PresentMode::Fifo] //TODO
                 },
                 composite_alpha_modes: vec![wgt::CompositeAlphaMode::Opaque], //TODO
@@ -1407,8 +1441,9 @@ impl super::AdapterShared {
     }
 }
 
+#[cfg(send_sync)]
 unsafe impl Sync for super::Adapter {}
-
+#[cfg(send_sync)]
 unsafe impl Send for super::Adapter {}
 
 #[cfg(test)]

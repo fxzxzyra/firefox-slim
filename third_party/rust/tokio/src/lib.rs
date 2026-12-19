@@ -21,6 +21,7 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
 #![cfg_attr(docsrs, allow(unused_attributes))]
 #![cfg_attr(loom, allow(dead_code, unreachable_pub))]
+#![cfg_attr(windows, allow(rustdoc::broken_intra_doc_links))]
 
 //! A runtime for writing reliable network applications without compromising speed.
 //!
@@ -196,6 +197,7 @@
 //! [`thread_keep_alive`]: crate::runtime::Builder::thread_keep_alive()
 //!
 //! ```
+//! # #[cfg(not(target_family = "wasm"))]
 //! # {
 //! #[tokio::main]
 //! async fn main() {
@@ -246,7 +248,7 @@
 //!   [Unix Domain Sockets][UDS] (enabled by the "net" feature flag),
 //! * [`tokio::fs`], similar to [`std::fs`] but for performing filesystem I/O
 //!   asynchronously (enabled by the "fs" feature flag),
-//! * [`tokio::signal`], for asynchronously handling Unix signals
+//! * [`tokio::signal`], for asynchronously handling Unix and Windows OS signals
 //!   (enabled by the "signal" feature flag),
 //! * [`tokio::process`], for spawning and managing child processes (enabled by
 //!   the "process" feature flag).
@@ -270,6 +272,7 @@
 //! A simple TCP echo server:
 //!
 //! ```no_run
+//! # #[cfg(not(target_family = "wasm"))]
 //! # {
 //! use tokio::net::TcpListener;
 //! use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -327,7 +330,8 @@
 //! - `io-util`: Enables the IO based `Ext` traits.
 //! - `io-std`: Enable `Stdout`, `Stdin` and `Stderr` types.
 //! - `net`: Enables `tokio::net` types such as `TcpStream`, `UnixStream` and
-//!   `UdpSocket`, as well as `AsyncFd`.
+//!   `UdpSocket`, as well as (on Unix-like systems) `AsyncFd` and (on
+//!   FreeBSD) `PollAio`.
 //! - `time`: Enables `tokio::time` types and allows the schedulers to enable
 //!   the built-in timer.
 //! - `process`: Enables `tokio::process` types.
@@ -382,12 +386,73 @@
 //! cargo build
 //! ```
 //!
+//! ```powershell
+//! ## Windows PowerShell:
+//! $Env:RUSTFLAGS="--cfg tokio_unstable"
+//! cargo build
+//! ```
+//!
 //! [unstable features]: https://internals.rust-lang.org/t/feature-request-unstable-opt-in-non-transitive-crate-features/16193#why-not-a-crate-feature-2
 //! [feature flags]: https://doc.rust-lang.org/cargo/reference/manifest.html#the-features-section
 //!
 //! # Supported platforms
 //!
-//! This vendored Tokio implementation supports Linux.
+//! Tokio currently guarantees support for the following platforms:
+//!
+//!  * Linux
+//!  * Windows
+//!  * Android (API level 21)
+//!  * macOS
+//!  * iOS
+//!  * FreeBSD
+//!
+//! Tokio will continue to support these platforms in the future. However,
+//! future releases may change requirements such as the minimum required libc
+//! version on Linux, the API level on Android, or the supported FreeBSD
+//! release.
+//!
+//! Beyond the above platforms, Tokio is intended to work on all platforms
+//! supported by the mio crate. You can find a longer list [in mio's
+//! documentation][mio-supported]. However, these additional platforms may
+//! become unsupported in the future.
+//!
+//! Note that Wine is considered to be a different platform from Windows. See
+//! mio's documentation for more information on Wine support.
+//!
+//! [mio-supported]: https://crates.io/crates/mio#platforms
+//!
+//! ## `WASM` support
+//!
+//! Tokio has some limited support for the `WASM` platform. Without the
+//! `tokio_unstable` flag, the following features are supported:
+//!
+//!  * `sync`
+//!  * `macros`
+//!  * `io-util`
+//!  * `rt`
+//!  * `time`
+//!
+//! Enabling any other feature (including `full`) will cause a compilation
+//! failure.
+//!
+//! The `time` module will only work on `WASM` platforms that have support for
+//! timers (e.g. wasm32-wasi). The timing functions will panic if used on a `WASM`
+//! platform that does not support timers.
+//!
+//! Note also that if the runtime becomes indefinitely idle, it will panic
+//! immediately instead of blocking forever. On platforms that don't support
+//! time, this means that the runtime can never be idle in any way.
+//!
+//! ## Unstable `WASM` support
+//!
+//! Tokio also has unstable support for some additional `WASM` features. This
+//! requires the use of the `tokio_unstable` flag.
+//!
+//! Using this flag enables the use of `tokio::net` on the wasm32-wasi target.
+//! However, not all methods are available on the networking types as `WASI`
+//! currently does not support the creation of new sockets from within `WASM`.
+//! Because of this, sockets must currently be created via the `FromRawFd`
+//! trait.
 
 // Test that pointer width is compatible. This asserts that e.g. usize is at
 // least 32 bits, which a lot of components in Tokio currently assumes.
@@ -398,13 +463,34 @@ compile_error! {
     "Tokio requires the platform pointer width to be at least 32 bits"
 }
 
+#[cfg(all(
+    not(tokio_unstable),
+    target_family = "wasm",
+    any(
+        feature = "fs",
+        feature = "io-std",
+        feature = "net",
+        feature = "process",
+        feature = "rt-multi-thread",
+        feature = "signal"
+    )
+))]
+compile_error!("Only features sync,macros,io-util,rt,time are supported on wasm.");
+
 #[cfg(all(not(tokio_unstable), feature = "io-uring"))]
 compile_error!("The `io-uring` feature requires `--cfg tokio_unstable`.");
 
 #[cfg(all(not(tokio_unstable), feature = "taskdump"))]
 compile_error!("The `taskdump` feature requires `--cfg tokio_unstable`.");
 
-#[cfg(all(feature = "taskdump", not(doc), not(any(target_arch = "aarch64", target_arch = "x86", target_arch = "x86_64"))))]
+#[cfg(all(
+    feature = "taskdump",
+    not(doc),
+    not(all(
+        target_os = "linux",
+        any(target_arch = "aarch64", target_arch = "x86", target_arch = "x86_64")
+    ))
+))]
 compile_error!(
     "The `taskdump` feature is only currently supported on \
 linux, on `aarch64`, `x86` and `x86_64`."
@@ -433,7 +519,12 @@ cfg_process! {
     pub mod process;
 }
 
-#[cfg(any(feature = "fs", feature = "io-std", feature = "net"))]
+#[cfg(any(
+    feature = "fs",
+    feature = "io-std",
+    feature = "net",
+    all(windows, feature = "process"),
+))]
 mod blocking;
 
 cfg_rt! {
@@ -534,6 +625,21 @@ mod util;
 /// };
 /// ```
 pub mod stream {}
+
+// local re-exports of platform specific things, allowing for decent
+// documentation to be shimmed in on docs.rs
+
+#[cfg(all(docsrs, unix))]
+pub mod doc;
+
+#[cfg(any(feature = "net", feature = "fs"))]
+#[cfg(all(docsrs, unix))]
+#[allow(unused)]
+pub(crate) use self::doc::os;
+
+#[cfg(not(all(docsrs, unix)))]
+#[allow(unused)]
+pub(crate) use std::os;
 
 cfg_macros! {
     /// Implementation detail of the `select!` macro. This macro is **not**

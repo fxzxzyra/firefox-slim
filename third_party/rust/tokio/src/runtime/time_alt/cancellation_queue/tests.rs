@@ -36,7 +36,7 @@ fn single_thread() {
 }
 
 #[test]
- // No thread on wasi.
+#[cfg(not(target_os = "wasi"))] // No thread on wasi.
 fn multi_thread() {
     use crate::loom::sync::atomic::{AtomicUsize, Ordering::SeqCst};
     use crate::loom::sync::Arc;

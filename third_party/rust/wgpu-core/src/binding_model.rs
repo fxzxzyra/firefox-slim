@@ -697,7 +697,10 @@ pub struct BindGroupEntry<
     /// Slot for which binding provides resource. Corresponds to an entry of the same
     /// binding index in the [`BindGroupLayoutDescriptor`].
     pub binding: u32,
-    #[cfg_attr(feature = "serde", serde(bound(deserialize = "BindingResource<'a, B, S, TV, TLAS, ET>: Deserialize<'de>")))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(bound(deserialize = "BindingResource<'a, B, S, TV, TLAS, ET>: Deserialize<'de>"))
+    )]
     /// Resource to attach to the binding
     pub resource: BindingResource<'a, B, S, TV, TLAS, ET>,
 }
@@ -732,9 +735,12 @@ pub struct BindGroupDescriptor<
     pub label: Label<'a>,
     /// The [`BindGroupLayout`] that corresponds to this bind group.
     pub layout: BGL,
-    #[cfg_attr(feature = "serde", serde(bound(
+    #[cfg_attr(
+        feature = "serde",
+        serde(bound(
             deserialize = "<[BindGroupEntry<'a, B, S, TV, TLAS, ET>] as ToOwned>::Owned: Deserialize<'de>"
-        )))]
+        ))
+    )]
     /// The resources to bind to this bind group.
     #[allow(clippy::type_complexity)]
     pub entries: Cow<'a, [BindGroupEntry<'a, B, S, TV, TLAS, ET>]>,
@@ -1416,7 +1422,10 @@ where
     pub label: Label<'a>,
     /// Bind groups that this pipeline uses. The first entry will provide all the bindings for
     /// "set = 0", second entry will provide all the bindings for "set = 1" etc.
-    #[cfg_attr(feature = "serde", serde(bound(deserialize = "<[Option<BGL>] as ToOwned>::Owned: Deserialize<'de>")))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(bound(deserialize = "<[Option<BGL>] as ToOwned>::Owned: Deserialize<'de>"))
+    )]
     pub bind_group_layouts: Cow<'a, [Option<BGL>]>,
     /// The number of bytes of immediate data that are allocated for use
     /// in the shader. The `var<immediate>`s in the shader attached to
@@ -1565,16 +1574,28 @@ pub enum BindingResource<
     <[TLAS] as ToOwned>::Owned: fmt::Debug,
 {
     Buffer(BufferBinding<B>),
-    #[cfg_attr(feature = "serde", serde(bound(deserialize = "<[BufferBinding<B>] as ToOwned>::Owned: Deserialize<'de>")))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(bound(deserialize = "<[BufferBinding<B>] as ToOwned>::Owned: Deserialize<'de>"))
+    )]
     BufferArray(Cow<'a, [BufferBinding<B>]>),
     Sampler(S),
-    #[cfg_attr(feature = "serde", serde(bound(deserialize = "<[S] as ToOwned>::Owned: Deserialize<'de>")))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(bound(deserialize = "<[S] as ToOwned>::Owned: Deserialize<'de>"))
+    )]
     SamplerArray(Cow<'a, [S]>),
     TextureView(TV),
-    #[cfg_attr(feature = "serde", serde(bound(deserialize = "<[TV] as ToOwned>::Owned: Deserialize<'de>")))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(bound(deserialize = "<[TV] as ToOwned>::Owned: Deserialize<'de>"))
+    )]
     TextureViewArray(Cow<'a, [TV]>),
     AccelerationStructure(TLAS),
-    #[cfg_attr(feature = "serde", serde(bound(deserialize = "<[TLAS] as ToOwned>::Owned: Deserialize<'de>")))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(bound(deserialize = "<[TLAS] as ToOwned>::Owned: Deserialize<'de>"))
+    )]
     AccelerationStructureArray(Cow<'a, [TLAS]>),
     ExternalTexture(ET),
 }

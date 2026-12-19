@@ -12,6 +12,8 @@ use ash::{ext, khr, vk};
 use wgpu_sync::RwLock;
 
 /// Name of the `VK_OHOS_surface` extension. Used with [`super::Instance::create_surface_ohos`].
+#[cfg(target_env = "ohos")]
+const OHOS_SURFACE_EXTENSION_NAME: &CStr = c"VK_OHOS_surface";
 
 unsafe extern "system" fn debug_utils_messenger_callback(
     message_severity: vk::DebugUtilsMessageSeverityFlagsEXT,
@@ -180,7 +182,11 @@ unsafe extern "system" fn debug_utils_messenger_callback(
     // which raise generic errors that we can't match by VUID. See
     // <https://github.com/gfx-rs/wgpu/issues/9184> and
     // <https://github.com/gfx-rs/wgpu/issues/9187>.
-    #[cfg(all(debug_assertions, feature = "internal_error_panic"))]
+    #[cfg(all(
+        debug_assertions,
+        feature = "internal_error_panic",
+        not(target_vendor = "apple")
+    ))]
     if level == log::Level::Error
         && message_type.contains(vk::DebugUtilsMessageTypeFlagsEXT::VALIDATION)
         && !cts_error_is_waived(cd.message_id_number)
@@ -196,7 +202,11 @@ unsafe extern "system" fn debug_utils_messenger_callback(
 ///
 /// These waivers are keyed off the `WGPU_CTS_XTASK` environment variable, which
 /// is set in `xtask/src/cts.rs`.
-#[cfg(all(debug_assertions, feature = "internal_error_panic"))]
+#[cfg(all(
+    debug_assertions,
+    feature = "internal_error_panic",
+    not(target_vendor = "apple")
+))]
 fn cts_error_is_waived(message_id_number: i32) -> bool {
     use wgpu_sync::Lazy;
 
@@ -310,7 +320,14 @@ impl super::Instance {
         extensions.push(khr::surface::NAME);
 
         // Platform-specific WSI extensions
-        {
+        if cfg!(all(
+            unix,
+            not(target_os = "android"),
+            not(target_os = "macos"),
+            // NOTE: OpenHarmony (`target_env = "ohos"`) reports `target_os = "linux"` and is
+            // unix, but has neither X11 nor Wayland.
+            not(target_env = "ohos")
+        )) {
             // VK_KHR_xlib_surface
             extensions.push(khr::xlib_surface::NAME);
             // VK_KHR_xcb_surface
@@ -318,8 +335,25 @@ impl super::Instance {
             // VK_KHR_wayland_surface
             extensions.push(khr::wayland_surface::NAME);
         }
-
-        if cfg!(feature = "drm") {
+        if cfg!(target_os = "android") {
+            // VK_KHR_android_surface
+            extensions.push(khr::android_surface::NAME);
+        }
+        #[cfg(target_env = "ohos")]
+        {
+            // VK_OHOS_surface: surfaces are created from an XComponent's `OHNativeWindow`.
+            extensions.push(OHOS_SURFACE_EXTENSION_NAME);
+        }
+        if cfg!(target_os = "windows") {
+            // VK_KHR_win32_surface
+            extensions.push(khr::win32_surface::NAME);
+        }
+        if cfg!(target_os = "macos") {
+            // VK_EXT_metal_surface
+            extensions.push(ext::metal_surface::NAME);
+            extensions.push(khr::portability_enumeration::NAME);
+        }
+        if cfg!(drm) {
             // VK_EXT_acquire_drm_display -> VK_EXT_direct_mode_display -> VK_KHR_display
             extensions.push(ext::acquire_drm_display::NAME);
             extensions.push(ext::direct_mode_display::NAME);
@@ -363,6 +397,7 @@ impl super::Instance {
     /// - `raw_instance` must be created respecting `instance_api_version`, `extensions` and `flags`
     /// - `extensions` must be a superset of `desired_extensions()` and must be created from the
     ///   same entry, `instance_api_version`` and flags.
+    /// - `android_sdk_version` is ignored and can be `0` for all platforms besides Android
     /// - If `drop_callback` is [`None`], wgpu-hal will take ownership of `raw_instance`. If
     ///   `drop_callback` is [`Some`], `raw_instance` must be valid until the callback is called.
     ///
@@ -373,6 +408,7 @@ impl super::Instance {
         entry: ash::Entry,
         raw_instance: ash::Instance,
         instance_api_version: u32,
+        android_sdk_version: u32,
         debug_utils_create_info: Option<super::DebugUtilsCreateInfo>,
         extensions: Vec<&'static CStr>,
         flags: wgt::InstanceFlags,
@@ -433,7 +469,7 @@ impl super::Instance {
                 entry,
                 has_nv_optimus,
                 instance_api_version,
-
+                android_sdk_version,
             }),
         })
     }
@@ -466,7 +502,7 @@ impl super::Instance {
             )
         })?;
 
-        Ok(self.create_surface_from_vk_surface_khr(surface))
+        Ok(self.create_surface_from_vk_surface_khr(surface, None))
     }
 
     fn create_surface_from_xcb(
@@ -496,7 +532,7 @@ impl super::Instance {
             )
         })?;
 
-        Ok(self.create_surface_from_vk_surface_khr(surface))
+        Ok(self.create_surface_from_vk_surface_khr(surface, None))
     }
 
     fn create_surface_from_wayland(
@@ -524,9 +560,34 @@ impl super::Instance {
             crate::InstanceError::with_source(String::from("WaylandSurface failed"), err)
         })?;
 
-        Ok(self.create_surface_from_vk_surface_khr(surface))
+        Ok(self.create_surface_from_vk_surface_khr(surface, None))
     }
 
+    fn create_surface_android(
+        &self,
+        window: *mut vk::ANativeWindow,
+    ) -> Result<super::Surface, crate::InstanceError> {
+        if !self.shared.extensions.contains(&khr::android_surface::NAME) {
+            return Err(crate::InstanceError::new(String::from(
+                "Vulkan driver does not support VK_KHR_android_surface",
+            )));
+        }
+
+        let surface = {
+            let a_loader =
+                khr::android_surface::Instance::new(&self.shared.entry, &self.shared.raw);
+            let info = vk::AndroidSurfaceCreateInfoKHR::default()
+                .flags(vk::AndroidSurfaceCreateFlagsKHR::empty())
+                .window(window);
+
+            unsafe { a_loader.create_android_surface(&info, None) }
+        }
+        .map_err(|err| {
+            crate::InstanceError::with_source(String::from("AndroidSurface failed"), err)
+        })?;
+
+        Ok(self.create_surface_from_vk_surface_khr(surface, None))
+    }
 
     /// OpenHarmony window-system integration, using the `VK_OHOS_surface` extension.
     ///
@@ -536,14 +597,156 @@ impl super::Instance {
     /// - [`vulkan_ohos.h`](https://github.com/KhronosGroup/Vulkan-Headers/blob/e3b1eec08173d6b825cd3ac88c885a63b621504a/include/vulkan/vulkan_ohos.h)
     ///
     /// `window` is the `OHNativeWindow*` handed out by an XComponent.
+    #[cfg(target_env = "ohos")]
+    fn create_surface_ohos(
+        &self,
+        window: *mut c_void,
+    ) -> Result<super::Surface, crate::InstanceError> {
+        // - Upstream docs:
+        // <https://docs.vulkan.org/refpages/latest/refpages/source/VkSurfaceCreateInfoOHOS.html>
+        #[repr(C)]
+        struct VkSurfaceCreateInfoOHOS {
+            s_type: vk::StructureType,
+            p_next: *const c_void,
+            flags: vk::Flags,
+            window: *mut c_void,
+        }
 
+        // - Upstream docs: Search for term `VK_STRUCTURE_TYPE_SURFACE_CREATE_INFO_OHOS` in
+        // <https://docs.vulkan.org/refpages/latest/refpages/source/VkStructureType.html>.
+        const S_TYPE_SURFACE_CREATE_INFO_OHOS: vk::StructureType =
+            vk::StructureType::from_raw(1000685000);
+
+        // - Upstream docs:
+        // <https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateSurfaceOHOS.html>
+        type PfnCreateSurfaceOHOS = unsafe extern "system" fn(
+            vk::Instance,
+            *const VkSurfaceCreateInfoOHOS,
+            *const vk::AllocationCallbacks,
+            *mut vk::SurfaceKHR,
+        ) -> vk::Result;
+
+        if !self
+            .shared
+            .extensions
+            .contains(&OHOS_SURFACE_EXTENSION_NAME)
+        {
+            return Err(crate::InstanceError::new(String::from(
+                "Vulkan driver does not support VK_OHOS_surface",
+            )));
+        }
+
+        let raw_instance = self.shared.raw.handle();
+
+        // SAFETY: This is safe because:
+        //
+        // - `raw_instance` is a valid Vulkan instance, and the string we're asking for is
+        //   properly encoded and NUL-terminated.
+        let create = unsafe {
+            self.shared
+                .entry
+                .get_instance_proc_addr(raw_instance, c"vkCreateSurfaceOHOS".as_ptr())
+        };
+        let create =
+            // SAFETY: This function is safe, because we `transmute` between two function pointers
+            // with the same ABI, with the same validity, size, and alignment before and after.
+            unsafe { core::mem::transmute::<vk::PFN_vkVoidFunction, Option<PfnCreateSurfaceOHOS>>(create) };
+        let Some(create) = create else {
+            return Err(crate::InstanceError::new(String::from(
+                "vkCreateSurfaceOHOS not exposed by Vulkan driver",
+            )));
+        };
+
+        let info = VkSurfaceCreateInfoOHOS {
+            s_type: S_TYPE_SURFACE_CREATE_INFO_OHOS,
+            p_next: core::ptr::null(),
+            flags: 0,
+            window,
+        };
+        let mut surface = vk::SurfaceKHR::null();
+        // SAFETY: This is safe because:
+        //
+        // - This function signature is specced to match the signature we casted it to.
+        // - During the previous `transmute` operation, we took care to keep the same ABI (see also
+        // <https://doc.rust-lang.org/nightly/std/primitive.fn.html#abi-compatibility>).
+        let result = unsafe { create(raw_instance, &info, core::ptr::null(), &mut surface) };
+        if result != vk::Result::SUCCESS {
+            return Err(crate::InstanceError::new(format!(
+                "vkCreateSurfaceOHOS failed: {result:?}"
+            )));
+        }
+
+        Ok(self.create_surface_from_vk_surface_khr(surface, None))
+    }
+
+    fn create_surface_from_hwnd(
+        &self,
+        hinstance: vk::HINSTANCE,
+        hwnd: vk::HWND,
+    ) -> Result<super::Surface, crate::InstanceError> {
+        if !self.shared.extensions.contains(&khr::win32_surface::NAME) {
+            return Err(crate::InstanceError::new(String::from(
+                "Vulkan driver does not support VK_KHR_win32_surface",
+            )));
+        }
+
+        let surface = {
+            let info = vk::Win32SurfaceCreateInfoKHR::default()
+                .flags(vk::Win32SurfaceCreateFlagsKHR::empty())
+                .hinstance(hinstance)
+                .hwnd(hwnd);
+            let win32_loader =
+                khr::win32_surface::Instance::new(&self.shared.entry, &self.shared.raw);
+            unsafe { win32_loader.create_win32_surface(&info, None) }
+        }
+        .map_err(|err| {
+            crate::InstanceError::with_source(String::from("Unable to create Win32 surface"), err)
+        })?;
+
+        // Wrap ash's `isize` `HWND` in `WindowHandle`; on Windows the
+        // `NativeSurface` builds its DXGI HDR source from it.
+        #[cfg(windows)]
+        let window_handle = Some(crate::vulkan::swapchain::WindowHandle(
+            windows::Win32::Foundation::HWND(hwnd as *mut c_void),
+        ));
+        #[cfg(not(windows))]
+        let window_handle: Option<crate::vulkan::swapchain::WindowHandle> = None;
+        Ok(self.create_surface_from_vk_surface_khr(surface, window_handle))
+    }
+
+    #[cfg(target_vendor = "apple")]
+    fn create_surface_from_layer(
+        &self,
+        layer: raw_window_metal::Layer,
+    ) -> Result<super::Surface, crate::InstanceError> {
+        if !self.shared.extensions.contains(&ext::metal_surface::NAME) {
+            return Err(crate::InstanceError::new(String::from(
+                "Vulkan driver does not support VK_EXT_metal_surface",
+            )));
+        }
+
+        // NOTE: The layer is retained by Vulkan's `vkCreateMetalSurfaceEXT`,
+        // so no need to retain it beyond the scope of this function.
+        let surface = {
+            let metal_loader =
+                ext::metal_surface::Instance::new(&self.shared.entry, &self.shared.raw);
+            let vk_info = vk::MetalSurfaceCreateInfoEXT::default()
+                .flags(vk::MetalSurfaceCreateFlagsEXT::empty())
+                .layer(layer.as_ptr().as_ptr());
+
+            unsafe { metal_loader.create_metal_surface(&vk_info, None).unwrap() }
+        };
+
+        Ok(self.create_surface_from_vk_surface_khr(surface, None))
+    }
 
     pub(super) fn create_surface_from_vk_surface_khr(
         &self,
         surface: vk::SurfaceKHR,
+        hwnd: Option<crate::vulkan::swapchain::WindowHandle>,
     ) -> super::Surface {
         let native_surface =
-            crate::vulkan::swapchain::NativeSurface::from_vk_surface_khr(self, surface);
+            crate::vulkan::swapchain::NativeSurface::from_vk_surface_khr(self, surface, hwnd);
 
         super::Surface {
             swapchain: RwLock::new(None),
@@ -569,7 +772,9 @@ impl super::Instance {
             profiling::scope!("Load vk library");
             // ohos support is already fixed on ash main, but it's unclear when
             // a new release can happen.
-
+            #[cfg(target_env = "ohos")]
+            let loaded = ash::Entry::load_from("libvulkan.so");
+            #[cfg(not(target_env = "ohos"))]
             let loaded = ash::Entry::load();
             loaded
         }
@@ -754,6 +959,33 @@ impl super::Instance {
             None
         };
 
+        #[cfg(target_os = "android")]
+        let android_sdk_version = {
+            let properties = android_system_properties::AndroidSystemProperties::new();
+            // See: https://developer.android.com/reference/android/os/Build.VERSION_CODES
+            if let Some(val) = properties.get("ro.build.version.sdk") {
+                match val.parse::<u32>() {
+                    Ok(sdk_ver) => sdk_ver,
+                    Err(err) => {
+                        log::error!(
+                            concat!(
+                                "Couldn't parse Android's ",
+                                "ro.build.version.sdk system property ({}): {}",
+                            ),
+                            val,
+                            err,
+                        );
+                        0
+                    }
+                }
+            } else {
+                log::error!("Couldn't read Android's ro.build.version.sdk system property");
+                0
+            }
+        };
+        #[cfg(not(target_os = "android"))]
+        let android_sdk_version = 0;
+
         let mut flags = vk::InstanceCreateFlags::empty();
 
         // Avoid VUID-VkInstanceCreateInfo-flags-06559: Only ask the instance to
@@ -829,7 +1061,7 @@ impl super::Instance {
                 entry,
                 vk_instance,
                 instance_api_version,
-
+                android_sdk_version,
                 debug_utils,
                 extensions,
                 desc.flags,
@@ -884,13 +1116,37 @@ impl crate::Instance for super::Instance {
                 let connection = display.connection.expect("Pointer to X-Server is not set.");
                 self.create_surface_from_xcb(connection.as_ptr(), handle.window.get())
             }
-            #[cfg(feature = "drm")]
+            #[cfg(drm)]
             (Rwh::Drm(handle), Rdh::Drm(display)) => {
                 self.create_surface_from_drm_plane(display.fd, handle.plane)
             }
-
-
-
+            (Rwh::AndroidNdk(handle), _) => {
+                self.create_surface_android(handle.a_native_window.as_ptr())
+            }
+            #[cfg(target_env = "ohos")]
+            (Rwh::OhosNdk(handle), _) => self.create_surface_ohos(handle.native_window.as_ptr()),
+            (Rwh::Win32(handle), _) => {
+                let hinstance = handle.hinstance.ok_or_else(|| {
+                    crate::InstanceError::new(String::from(
+                        "Vulkan requires raw-window-handle's Win32::hinstance to be set",
+                    ))
+                })?;
+                self.create_surface_from_hwnd(hinstance.get(), handle.hwnd.get())
+            }
+            #[cfg(target_vendor = "apple")]
+            (Rwh::AppKit(handle), _)
+                if self.shared.extensions.contains(&ext::metal_surface::NAME) =>
+            {
+                let layer = unsafe { raw_window_metal::Layer::from_ns_view(handle.ns_view) };
+                self.create_surface_from_layer(layer)
+            }
+            #[cfg(target_vendor = "apple")]
+            (Rwh::UiKit(handle), _)
+                if self.shared.extensions.contains(&ext::metal_surface::NAME) =>
+            {
+                let layer = unsafe { raw_window_metal::Layer::from_ui_view(handle.ui_view) };
+                self.create_surface_from_layer(layer)
+            }
             (_, _) => Err(crate::InstanceError::new(format!(
                 "window handle {window_handle:?} is not a Vulkan-compatible handle"
             ))),
@@ -921,7 +1177,7 @@ impl crate::Instance for super::Instance {
             exposed.info.device_type == wgt::DeviceType::DiscreteGpu
                 && exposed.info.vendor == db::nvidia::VENDOR
         });
-        if has_nvidia_dgpu && self.shared.has_nv_optimus {
+        if cfg!(target_os = "linux") && has_nvidia_dgpu && self.shared.has_nv_optimus {
             for exposed in exposed_adapters.iter_mut() {
                 if exposed.info.device_type == wgt::DeviceType::IntegratedGpu
                     && exposed.info.vendor == db::intel::VENDOR

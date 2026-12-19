@@ -72,12 +72,17 @@ client-proxy = [
     "dep:ipnet",
     "dep:percent-encoding",
 ]
+client-proxy-system = [
+    "dep:system-configuration",
+    "dep:windows-registry",
+]
 default = []
 full = [
     "client",
     "client-legacy",
     "client-pool",
     "client-proxy",
+    "client-proxy-system",
     "server",
     "server-auto",
     "server-graceful",
@@ -244,3 +249,11 @@ version = "0.4"
 
 [target.'cfg(any(target_os = "linux", target_os = "macos"))'.dev-dependencies.pnet_datalink]
 version = "0.35.0"
+
+[target.'cfg(target_os = "macos")'.dependencies.system-configuration]
+version = "0.7"
+optional = true
+
+[target."cfg(windows)".dependencies.windows-registry]
+version = ">=0.3, <0.7"
+optional = true

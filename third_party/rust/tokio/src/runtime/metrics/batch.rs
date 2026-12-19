@@ -291,7 +291,13 @@ pub(crate) fn duration_as_u64(dur: Duration) -> u64 {
 /// Gate unsupported time metrics for `wasm32-unknown-unknown`
 /// <https://github.com/tokio-rs/tokio/issues/7319>
 fn now() -> Option<Instant> {
-    {
+    if cfg!(all(
+        target_arch = "wasm32",
+        target_os = "unknown",
+        target_vendor = "unknown"
+    )) {
+        None
+    } else {
         Some(Instant::now())
     }
 }

@@ -64,7 +64,13 @@ struct Context {
     /// the scheduler
     budget: Cell<coop::Budget>,
 
-    #[cfg(all(tokio_unstable, feature = "taskdump", feature = "rt", any(target_arch = "aarch64", target_arch = "x86", target_arch = "x86_64")))]
+    #[cfg(all(
+        tokio_unstable,
+        feature = "taskdump",
+        feature = "rt",
+        target_os = "linux",
+        any(target_arch = "aarch64", target_arch = "x86", target_arch = "x86_64")
+    ))]
     trace: trace::Context,
 }
 

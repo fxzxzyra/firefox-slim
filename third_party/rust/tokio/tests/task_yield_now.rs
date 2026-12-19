@@ -1,4 +1,4 @@
-#![cfg(all(feature = "full", tokio_unstable))]
+#![cfg(all(feature = "full", not(target_os = "wasi"), tokio_unstable))]
 
 use tokio::task;
 use tokio_test::task::spawn;

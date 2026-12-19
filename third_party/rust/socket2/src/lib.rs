@@ -61,11 +61,11 @@
 #![doc(test(attr(deny(warnings))))]
 
 use std::fmt;
-
+#[cfg(not(any(target_os = "redox", target_os = "wasi")))]
 use std::io::IoSlice;
-
+#[cfg(not(any(target_os = "redox", target_os = "wasi")))]
 use std::marker::PhantomData;
-
+#[cfg(not(any(target_os = "redox", target_os = "wasi")))]
 use std::mem;
 use std::mem::MaybeUninit;
 use std::net::SocketAddr;
@@ -84,6 +84,8 @@ macro_rules! impl_debug {
         $(
             $(#[$target: meta])*
             // The flag(s) to check.
+            // Need to specific the libc crate because Windows doesn't use
+            // `libc` but `windows_sys`.
             $libc: ident :: $flag: ident
         ),+ $(,)*
     ) => {
@@ -107,19 +109,65 @@ macro_rules! from {
     ($from: ty, $for: ty) => {
         impl From<$from> for $for {
             fn from(socket: $from) -> $for {
-                unsafe { <$for>::from_raw_fd(socket.into_raw_fd()) }
+                #[cfg(any(unix, all(target_os = "wasi", not(target_env = "p1"))))]
+                unsafe {
+                    <$for>::from_raw_fd(socket.into_raw_fd())
+                }
+                #[cfg(windows)]
+                unsafe {
+                    <$for>::from_raw_socket(socket.into_raw_socket())
+                }
             }
         }
     };
 }
 
-/// Link to the Linux manual.
+/// Link to online documentation for (almost) all supported OSs.
 #[rustfmt::skip]
 macro_rules! man_links {
+    // Links to all OSs.
     ($syscall: tt ( $section: tt ) ) => {
         concat!(
-            "\n\nAdditional documentation can be found in manual of the OS:\n\n",
+            man_links!(__ intro),
+            man_links!(__ unix $syscall($section)),
+            man_links!(__ windows $syscall($section)),
+        )
+    };
+    // Links to Unix-like OSs.
+    (unix: $syscall: tt ( $section: tt ) ) => {
+        concat!(
+            man_links!(__ intro),
+            man_links!(__ unix $syscall($section)),
+        )
+    };
+    // Links to Windows only.
+    (windows: $syscall: tt ( $section: tt ) ) => {
+        concat!(
+            man_links!(__ intro),
+            man_links!(__ windows $syscall($section)),
+        )
+    };
+    // Internals.
+    (__ intro) => {
+        "\n\nAdditional documentation can be found in manual of the OS:\n\n"
+    };
+    // List for Unix-like OSs.
+    (__ unix $syscall: tt ( $section: tt ) ) => {
+        concat!(
+            " * DragonFly BSD: <https://man.dragonflybsd.org/?command=", stringify!($syscall), "&section=", stringify!($section), ">\n",
+            " * FreeBSD: <https://www.freebsd.org/cgi/man.cgi?query=", stringify!($syscall), "&sektion=", stringify!($section), ">\n",
             " * Linux: <https://man7.org/linux/man-pages/man", stringify!($section), "/", stringify!($syscall), ".", stringify!($section), ".html>\n",
+            " * macOS: <https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/", stringify!($syscall), ".", stringify!($section), ".html> (archived, actually for iOS)\n",
+            " * NetBSD: <https://man.netbsd.org/", stringify!($syscall), ".", stringify!($section), ">\n",
+            " * OpenBSD: <https://man.openbsd.org/", stringify!($syscall), ".", stringify!($section), ">\n",
+            " * iOS: <https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/", stringify!($syscall), ".", stringify!($section), ".html> (archived)\n",
+            " * illumos: <https://illumos.org/man/3SOCKET/", stringify!($syscall), ">\n",
+        )
+    };
+    // List for Window (so just Windows).
+    (__ windows $syscall: tt ( $section: tt ) ) => {
+        concat!(
+            " * Windows: <https://docs.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-", stringify!($syscall), ">\n",
         )
     };
 }
@@ -128,19 +176,33 @@ mod sockaddr;
 mod socket;
 mod sockref;
 
-#[path = "sys/unix.rs"]
+#[cfg_attr(
+    any(unix, all(target_os = "wasi", not(target_env = "p1"))),
+    path = "sys/unix.rs"
+)]
+#[cfg_attr(windows, path = "sys/windows.rs")]
 mod sys;
+
+#[cfg(not(any(windows, unix, all(target_os = "wasi", not(target_env = "p1")))))]
+compile_error!("Socket2 doesn't support the compile target");
 
 use sys::c_int;
 
 pub use sockaddr::{sa_family_t, socklen_t, SockAddr, SockAddrStorage};
-
+#[cfg(not(any(
+    target_os = "haiku",
+    target_os = "illumos",
+    target_os = "netbsd",
+    target_os = "redox",
+    target_os = "solaris",
+    target_os = "wasi",
+)))]
 pub use socket::InterfaceIndexOrAddress;
 pub use socket::Socket;
 pub use sockref::SockRef;
-#[cfg(feature = "all")]
+#[cfg(all(feature = "all", target_os = "linux"))]
 pub use sys::CcidEndpoints;
-#[cfg(feature = "all")]
+#[cfg(all(feature = "all", any(target_os = "linux", target_os = "android")))]
 pub use sys::SockFilter;
 
 /// Specification of the communication domain for a socket.
@@ -163,6 +225,7 @@ impl Domain {
     pub const IPV6: Domain = Domain(sys::AF_INET6);
 
     /// Domain for Unix socket communication, corresponding to `AF_UNIX`.
+    #[cfg(not(target_os = "wasi"))]
     pub const UNIX: Domain = Domain(sys::AF_UNIX);
 
     /// Returns the correct domain for `address`.
@@ -212,15 +275,18 @@ impl Type {
     /// Type corresponding to `SOCK_DCCP`.
     ///
     /// Used for the DCCP protocol.
-    #[cfg(feature = "all")]
+    #[cfg(all(feature = "all", target_os = "linux"))]
     pub const DCCP: Type = Type(sys::SOCK_DCCP);
 
     /// Type corresponding to `SOCK_SEQPACKET`.
-    #[cfg(feature = "all")]
+    #[cfg(all(feature = "all", not(any(target_os = "espidf", target_os = "wasi"))))]
     pub const SEQPACKET: Type = Type(sys::SOCK_SEQPACKET);
 
     /// Type corresponding to `SOCK_RAW`.
-    #[cfg(feature = "all")]
+    #[cfg(all(
+        feature = "all",
+        not(any(target_os = "redox", target_os = "espidf", target_os = "wasi"))
+    ))]
     pub const RAW: Type = Type(sys::SOCK_RAW);
 }
 
@@ -248,9 +314,11 @@ pub struct Protocol(c_int);
 
 impl Protocol {
     /// Protocol corresponding to `ICMPv4`.
+    #[cfg(not(target_os = "wasi"))]
     pub const ICMPV4: Protocol = Protocol(sys::IPPROTO_ICMP);
 
     /// Protocol corresponding to `ICMPv6`.
+    #[cfg(not(target_os = "wasi"))]
     pub const ICMPV6: Protocol = Protocol(sys::IPPROTO_ICMPV6);
 
     /// Protocol corresponding to `TCP`.
@@ -259,20 +327,33 @@ impl Protocol {
     /// Protocol corresponding to `UDP`.
     pub const UDP: Protocol = Protocol(sys::IPPROTO_UDP);
 
+    #[cfg(target_os = "linux")]
     /// Protocol corresponding to `MPTCP`.
     pub const MPTCP: Protocol = Protocol(sys::IPPROTO_MPTCP);
 
     /// Protocol corresponding to `DCCP`.
-    #[cfg(feature = "all")]
+    #[cfg(all(feature = "all", target_os = "linux"))]
     pub const DCCP: Protocol = Protocol(sys::IPPROTO_DCCP);
 
     /// Protocol corresponding to `SCTP`.
-    #[cfg(feature = "all")]
+    #[cfg(all(feature = "all", any(target_os = "freebsd", target_os = "linux")))]
     pub const SCTP: Protocol = Protocol(sys::IPPROTO_SCTP);
 
     /// Protocol corresponding to `UDPLITE`.
-    #[cfg(feature = "all")]
+    #[cfg(all(
+        feature = "all",
+        any(
+            target_os = "android",
+            target_os = "freebsd",
+            target_os = "fuchsia",
+            target_os = "linux",
+        )
+    ))]
     pub const UDPLITE: Protocol = Protocol(sys::IPPROTO_UDPLITE);
+
+    /// Protocol corresponding to `DIVERT`.
+    #[cfg(all(feature = "all", any(target_os = "freebsd", target_os = "openbsd")))]
+    pub const DIVERT: Protocol = Protocol(sys::IPPROTO_DIVERT);
 }
 
 impl From<c_int> for Protocol {
@@ -290,9 +371,11 @@ impl From<Protocol> for c_int {
 /// Flags for incoming messages.
 ///
 /// Flags provide additional information about incoming messages.
+#[cfg(not(any(target_os = "redox", target_os = "wasi")))]
 #[derive(Copy, Clone, Eq, PartialEq)]
 pub struct RecvFlags(c_int);
 
+#[cfg(not(any(target_os = "redox", target_os = "wasi")))]
 impl RecvFlags {
     /// Check if the message contains a truncated datagram.
     ///
@@ -300,6 +383,8 @@ impl RecvFlags {
     /// not for stream sockets.
     ///
     /// On Unix this corresponds to the `MSG_TRUNC` flag.
+    /// On Windows this corresponds to the `WSAEMSGSIZE` error code.
+    #[cfg(not(target_os = "espidf"))]
     pub const fn is_truncated(self) -> bool {
         self.0 & sys::MSG_TRUNC != 0
     }
@@ -319,6 +404,10 @@ impl<'a> fmt::Debug for MaybeUninitSlice<'a> {
 
 impl<'a> MaybeUninitSlice<'a> {
     /// Creates a new `MaybeUninitSlice` wrapping a byte slice.
+    ///
+    /// # Panics
+    ///
+    /// Panics on Windows if the slice is larger than 4GB.
     pub fn new(buf: &'a mut [MaybeUninit<u8>]) -> MaybeUninitSlice<'a> {
         MaybeUninitSlice(sys::MaybeUninitSlice::new(buf))
     }
@@ -343,10 +432,30 @@ impl<'a> DerefMut for MaybeUninitSlice<'a> {
 /// See [`Socket::set_tcp_keepalive`].
 #[derive(Debug, Clone)]
 pub struct TcpKeepalive {
+    #[cfg_attr(
+        any(target_os = "openbsd", target_os = "haiku", target_os = "vita"),
+        allow(dead_code)
+    )]
     time: Option<Duration>,
-
+    #[cfg(not(any(
+        target_os = "openbsd",
+        target_os = "redox",
+        target_os = "solaris",
+        target_os = "nto",
+        target_os = "espidf",
+        target_os = "vita",
+        target_os = "haiku",
+    )))]
     interval: Option<Duration>,
-
+    #[cfg(not(any(
+        target_os = "openbsd",
+        target_os = "redox",
+        target_os = "solaris",
+        target_os = "nto",
+        target_os = "espidf",
+        target_os = "vita",
+        target_os = "haiku",
+    )))]
     retries: Option<u32>,
 }
 
@@ -356,9 +465,25 @@ impl TcpKeepalive {
     pub const fn new() -> TcpKeepalive {
         TcpKeepalive {
             time: None,
-
+            #[cfg(not(any(
+                target_os = "openbsd",
+                target_os = "redox",
+                target_os = "solaris",
+                target_os = "nto",
+                target_os = "espidf",
+                target_os = "vita",
+                target_os = "haiku",
+            )))]
             interval: None,
-
+            #[cfg(not(any(
+                target_os = "openbsd",
+                target_os = "redox",
+                target_os = "solaris",
+                target_os = "nto",
+                target_os = "espidf",
+                target_os = "vita",
+                target_os = "haiku",
+            )))]
             retries: None,
         }
     }
@@ -366,7 +491,11 @@ impl TcpKeepalive {
     /// Set the amount of time after which TCP keepalive probes will be sent on
     /// idle connections.
     ///
-    /// This sets the `TCP_KEEPIDLE` option.
+    /// This will set `TCP_KEEPALIVE` on macOS and iOS, and
+    /// `TCP_KEEPIDLE` on all other Unix operating systems, except
+    /// OpenBSD and Haiku which don't support any way to set this
+    /// option. On Windows, this sets the value of the `tcp_keepalive`
+    /// struct's `keepalivetime` field.
     ///
     /// Some platforms specify this value in seconds, so sub-second
     /// specifications may be omitted.
@@ -377,12 +506,30 @@ impl TcpKeepalive {
         }
     }
 
-    /// Set the value of the `TCP_KEEPINTVL` option.
+    /// Set the value of the `TCP_KEEPINTVL` option. On Windows, this sets the
+    /// value of the `tcp_keepalive` struct's `keepaliveinterval` field.
     ///
     /// Sets the time interval between TCP keepalive probes.
     ///
     /// Some platforms specify this value in seconds, so sub-second
     /// specifications may be omitted.
+    #[cfg(any(
+        target_os = "android",
+        target_os = "dragonfly",
+        target_os = "freebsd",
+        target_os = "fuchsia",
+        target_os = "illumos",
+        target_os = "ios",
+        target_os = "visionos",
+        target_os = "linux",
+        target_os = "macos",
+        target_os = "netbsd",
+        target_os = "tvos",
+        target_os = "watchos",
+        target_os = "windows",
+        target_os = "cygwin",
+        all(target_os = "wasi", not(target_env = "p1")),
+    ))]
     pub const fn with_interval(self, interval: Duration) -> Self {
         Self {
             interval: Some(interval),
@@ -394,7 +541,26 @@ impl TcpKeepalive {
     ///
     /// Set the maximum number of TCP keepalive probes that will be sent before
     /// dropping a connection, if TCP keepalive is enabled on this socket.
-    #[cfg(feature = "all")]
+    #[cfg(all(
+        feature = "all",
+        any(
+            target_os = "android",
+            target_os = "dragonfly",
+            target_os = "freebsd",
+            target_os = "fuchsia",
+            target_os = "illumos",
+            target_os = "ios",
+            target_os = "visionos",
+            target_os = "linux",
+            target_os = "macos",
+            target_os = "netbsd",
+            target_os = "tvos",
+            target_os = "watchos",
+            target_os = "cygwin",
+            target_os = "windows",
+            all(target_os = "wasi", not(target_env = "p1")),
+        )
+    ))]
     pub const fn with_retries(self, retries: u32) -> Self {
         Self {
             retries: Some(retries),
@@ -405,8 +571,9 @@ impl TcpKeepalive {
 
 /// Configuration of a `sendmsg(2)` system call.
 ///
-/// This wraps `msghdr`. Also see [`MsgHdrMut`]
+/// This wraps `msghdr` on Unix and `WSAMSG` on Windows. Also see [`MsgHdrMut`]
 /// for the variant used by `recvmsg(2)`.
+#[cfg(not(any(target_os = "redox", target_os = "wasi")))]
 #[repr(transparent)]
 pub struct MsgHdr<'addr, 'bufs, 'control> {
     inner: sys::msghdr,
@@ -414,11 +581,12 @@ pub struct MsgHdr<'addr, 'bufs, 'control> {
     _lifetimes: PhantomData<(&'addr SockAddr, &'bufs IoSlice<'bufs>, &'control [u8])>,
 }
 
+#[cfg(not(any(target_os = "redox", target_os = "wasi")))]
 impl<'addr, 'bufs, 'control> MsgHdr<'addr, 'bufs, 'control> {
     /// Create a new `MsgHdr` with all empty/zero fields.
     #[allow(clippy::new_without_default)]
     pub fn new() -> MsgHdr<'addr, 'bufs, 'control> {
-        // SAFETY: all zero is valid for `msghdr`.
+        // SAFETY: all zero is valid for `msghdr` and `WSAMSG`.
         MsgHdr {
             inner: unsafe { mem::zeroed() },
             _lifetimes: PhantomData,
@@ -427,7 +595,8 @@ impl<'addr, 'bufs, 'control> MsgHdr<'addr, 'bufs, 'control> {
 
     /// Set the address (name) of the message.
     ///
-    /// Corresponds to setting `msg_name` and `msg_namelen`.
+    /// Corresponds to setting `msg_name` and `msg_namelen` on Unix and `name`
+    /// and `namelen` on Windows.
     pub fn with_addr(mut self, addr: &'addr SockAddr) -> Self {
         sys::set_msghdr_name(&mut self.inner, addr);
         self
@@ -435,7 +604,8 @@ impl<'addr, 'bufs, 'control> MsgHdr<'addr, 'bufs, 'control> {
 
     /// Set the buffer(s) of the message.
     ///
-    /// Corresponds to setting `msg_iov` and `msg_iovlen`.
+    /// Corresponds to setting `msg_iov` and `msg_iovlen` on Unix and `lpBuffers`
+    /// and `dwBufferCount` on Windows.
     pub fn with_buffers(mut self, bufs: &'bufs [IoSlice<'_>]) -> Self {
         let ptr = bufs.as_ptr() as *mut _;
         sys::set_msghdr_iov(&mut self.inner, ptr, bufs.len());
@@ -444,7 +614,8 @@ impl<'addr, 'bufs, 'control> MsgHdr<'addr, 'bufs, 'control> {
 
     /// Set the control buffer of the message.
     ///
-    /// Corresponds to setting `msg_control` and `msg_controllen`.
+    /// Corresponds to setting `msg_control` and `msg_controllen` on Unix and
+    /// `Control` on Windows.
     pub fn with_control(mut self, buf: &'control [u8]) -> Self {
         let ptr = buf.as_ptr() as *mut _;
         sys::set_msghdr_control(&mut self.inner, ptr, buf.len());
@@ -453,13 +624,14 @@ impl<'addr, 'bufs, 'control> MsgHdr<'addr, 'bufs, 'control> {
 
     /// Set the flags of the message.
     ///
-    /// Corresponds to setting `msg_flags`.
+    /// Corresponds to setting `msg_flags` on Unix and `dwFlags` on Windows.
     pub fn with_flags(mut self, flags: sys::c_int) -> Self {
         sys::set_msghdr_flags(&mut self.inner, flags);
         self
     }
 }
 
+#[cfg(not(any(target_os = "redox", target_os = "wasi")))]
 impl<'name, 'bufs, 'control> fmt::Debug for MsgHdr<'name, 'bufs, 'control> {
     fn fmt(&self, fmt: &mut fmt::Formatter<'_>) -> fmt::Result {
         "MsgHdr".fmt(fmt)
@@ -468,8 +640,9 @@ impl<'name, 'bufs, 'control> fmt::Debug for MsgHdr<'name, 'bufs, 'control> {
 
 /// Configuration of a `recvmsg(2)` system call.
 ///
-/// This wraps `msghdr`. Also see [`MsgHdr`] for
+/// This wraps `msghdr` on Unix and `WSAMSG` on Windows. Also see [`MsgHdr`] for
 /// the variant used by `sendmsg(2)`.
+#[cfg(not(any(target_os = "redox", target_os = "wasi")))]
 #[repr(transparent)]
 pub struct MsgHdrMut<'addr, 'bufs, 'control> {
     inner: sys::msghdr,
@@ -481,11 +654,12 @@ pub struct MsgHdrMut<'addr, 'bufs, 'control> {
     )>,
 }
 
+#[cfg(not(any(target_os = "redox", target_os = "wasi")))]
 impl<'addr, 'bufs, 'control> MsgHdrMut<'addr, 'bufs, 'control> {
     /// Create a new `MsgHdrMut` with all empty/zero fields.
     #[allow(clippy::new_without_default)]
     pub fn new() -> MsgHdrMut<'addr, 'bufs, 'control> {
-        // SAFETY: all zero is valid for `msghdr`.
+        // SAFETY: all zero is valid for `msghdr` and `WSAMSG`.
         MsgHdrMut {
             inner: unsafe { mem::zeroed() },
             _lifetimes: PhantomData,
@@ -494,7 +668,8 @@ impl<'addr, 'bufs, 'control> MsgHdrMut<'addr, 'bufs, 'control> {
 
     /// Set the mutable address (name) of the message.
     ///
-    /// Corresponds to setting `msg_name` and `msg_namelen`.
+    /// Corresponds to setting `msg_name` and `msg_namelen` on Unix and `name`
+    /// and `namelen` on Windows.
     #[allow(clippy::needless_pass_by_ref_mut)]
     pub fn with_addr(mut self, addr: &'addr mut SockAddr) -> Self {
         sys::set_msghdr_name(&mut self.inner, addr);
@@ -503,7 +678,8 @@ impl<'addr, 'bufs, 'control> MsgHdrMut<'addr, 'bufs, 'control> {
 
     /// Set the mutable buffer(s) of the message.
     ///
-    /// Corresponds to setting `msg_iov` and `msg_iovlen`.
+    /// Corresponds to setting `msg_iov` and `msg_iovlen` on Unix and `lpBuffers`
+    /// and `dwBufferCount` on Windows.
     pub fn with_buffers(mut self, bufs: &'bufs mut [MaybeUninitSlice<'_>]) -> Self {
         sys::set_msghdr_iov(&mut self.inner, bufs.as_mut_ptr().cast(), bufs.len());
         self
@@ -511,7 +687,8 @@ impl<'addr, 'bufs, 'control> MsgHdrMut<'addr, 'bufs, 'control> {
 
     /// Set the mutable control buffer of the message.
     ///
-    /// Corresponds to setting `msg_control` and `msg_controllen`.
+    /// Corresponds to setting `msg_control` and `msg_controllen` on Unix and
+    /// `Control` on Windows.
     pub fn with_control(mut self, buf: &'control mut [MaybeUninit<u8>]) -> Self {
         sys::set_msghdr_control(&mut self.inner, buf.as_mut_ptr().cast(), buf.len());
         self
@@ -526,12 +703,13 @@ impl<'addr, 'bufs, 'control> MsgHdrMut<'addr, 'bufs, 'control> {
     ///
     /// Can be used to determine how much, if any, of the control buffer was filled by `recvmsg`.
     ///
-    /// Corresponds to `msg_controllen`.
+    /// Corresponds to `msg_controllen` on Unix and `Control.len` on Windows.
     pub fn control_len(&self) -> usize {
         sys::msghdr_control_len(&self.inner)
     }
 }
 
+#[cfg(not(any(target_os = "redox", target_os = "wasi")))]
 impl<'name, 'bufs, 'control> fmt::Debug for MsgHdrMut<'name, 'bufs, 'control> {
     fn fmt(&self, fmt: &mut fmt::Formatter<'_>) -> fmt::Result {
         "MsgHdrMut".fmt(fmt)

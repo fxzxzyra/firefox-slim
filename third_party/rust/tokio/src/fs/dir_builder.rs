@@ -13,6 +13,7 @@ pub struct DirBuilder {
     recursive: bool,
 
     /// Sets the Unix mode for newly created directories.
+    #[cfg(unix)]
     pub(super) mode: Option<u32>,
 }
 
@@ -92,30 +93,37 @@ impl DirBuilder {
         let mut builder = std::fs::DirBuilder::new();
         builder.recursive(self.recursive);
 
-        if let Some(mode) = self.mode {
-            std::os::unix::fs::DirBuilderExt::mode(&mut builder, mode);
+        #[cfg(unix)]
+        {
+            if let Some(mode) = self.mode {
+                std::os::unix::fs::DirBuilderExt::mode(&mut builder, mode);
+            }
         }
 
         asyncify(move || builder.create(path)).await
     }
 }
 
-impl DirBuilder {
-    /// Sets the mode to create new directories with.
-    ///
-    /// This option defaults to 0o777.
-    ///
-    /// # Examples
-    ///
-    ///
-    /// ```no_run
-    /// use tokio::fs::DirBuilder;
-    ///
-    /// let mut builder = DirBuilder::new();
-    /// builder.mode(0o775);
-    /// ```
-    pub fn mode(&mut self, mode: u32) -> &mut Self {
-        self.mode = Some(mode);
-        self
+feature! {
+    #![unix]
+
+    impl DirBuilder {
+        /// Sets the mode to create new directories with.
+        ///
+        /// This option defaults to 0o777.
+        ///
+        /// # Examples
+        ///
+        ///
+        /// ```no_run
+        /// use tokio::fs::DirBuilder;
+        ///
+        /// let mut builder = DirBuilder::new();
+        /// builder.mode(0o775);
+        /// ```
+        pub fn mode(&mut self, mode: u32) -> &mut Self {
+            self.mode = Some(mode);
+            self
+        }
     }
 }

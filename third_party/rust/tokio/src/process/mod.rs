@@ -226,7 +226,18 @@
 //! [`Command::kill_on_drop`]: crate::process::Command::kill_on_drop
 //! [`Child`]: crate::process::Child
 
-pub(crate) mod unix;
+#[path = "unix/mod.rs"]
+#[cfg(unix)]
+mod imp;
+
+#[cfg(unix)]
+pub(crate) mod unix {
+    pub(crate) use super::imp::*;
+}
+
+#[path = "windows.rs"]
+#[cfg(windows)]
+mod imp;
 
 mod kill;
 
@@ -241,7 +252,14 @@ use std::pin::Pin;
 use std::process::{Child as StdChild, Command as StdCommand, ExitStatus, Output, Stdio};
 use std::task::{ready, Context, Poll};
 
+#[cfg(unix)]
 use std::os::unix::process::CommandExt;
+#[cfg(windows)]
+use std::os::windows::process::CommandExt;
+
+cfg_windows! {
+    use crate::os::windows::io::{AsRawHandle, RawHandle};
+}
 
 /// This structure mimics the API of [`std::process::Command`] found in the standard library, but
 /// replaces functions that create a process with an asynchronous variant. The main provided
@@ -259,10 +277,10 @@ pub struct Command {
 }
 
 pub(crate) struct SpawnedChild {
-    child: unix::Child,
-    stdin: Option<unix::ChildStdio>,
-    stdout: Option<unix::ChildStdio>,
-    stderr: Option<unix::ChildStdio>,
+    child: imp::Child,
+    stdin: Option<imp::ChildStdio>,
+    stdout: Option<imp::ChildStdio>,
+    stderr: Option<imp::ChildStdio>,
 }
 
 impl Command {
@@ -392,6 +410,17 @@ impl Command {
     {
         self.std.args(args);
         self
+    }
+
+    cfg_windows! {
+        /// Append literal text to the command line without any quoting or escaping.
+        ///
+        /// This is useful for passing arguments to `cmd.exe /c`, which doesn't follow
+        /// `CommandLineToArgvW` escaping rules.
+        pub fn raw_arg<S: AsRef<OsStr>>(&mut self, text_to_append_as_is: S) -> &mut Command {
+            self.std.raw_arg(text_to_append_as_is);
+            self
+        }
     }
 
     /// Inserts or updates an environment variable mapping.
@@ -637,23 +666,37 @@ impl Command {
         self
     }
 
+    cfg_windows! {
+        /// Sets the [process creation flags][1] to be passed to `CreateProcess`.
+        ///
+        /// These will always be ORed with `CREATE_UNICODE_ENVIRONMENT`.
+        ///
+        /// [1]: https://msdn.microsoft.com/en-us/library/windows/desktop/ms684863(v=vs.85).aspx
+        pub fn creation_flags(&mut self, flags: u32) -> &mut Command {
+            self.std.creation_flags(flags);
+            self
+        }
+    }
+
     /// Sets the child process's user ID. This translates to a
     /// `setuid` call in the child process. Failure in the `setuid`
     /// call will cause the spawn to fail.
-
+    #[cfg(unix)]
     #[cfg_attr(docsrs, doc(cfg(unix)))]
     pub fn uid(&mut self, id: u32) -> &mut Command {
-
+        #[cfg(target_os = "nto")]
+        let id = id as i32;
         self.std.uid(id);
         self
     }
 
     /// Similar to `uid` but sets the group ID of the child process. This has
     /// the same semantics as the `uid` field.
-
+    #[cfg(unix)]
     #[cfg_attr(docsrs, doc(cfg(unix)))]
     pub fn gid(&mut self, id: u32) -> &mut Command {
-
+        #[cfg(target_os = "nto")]
+        let id = id as i32;
         self.std.gid(id);
         self
     }
@@ -662,7 +705,7 @@ impl Command {
     ///
     /// Set the first process argument, `argv[0]`, to something other than the
     /// default executable path.
-
+    #[cfg(unix)]
     #[cfg_attr(docsrs, doc(cfg(unix)))]
     pub fn arg0<S>(&mut self, arg: S) -> &mut Command
     where
@@ -701,7 +744,7 @@ impl Command {
     /// When this closure is run, aspects such as the stdio file descriptors and
     /// working directory have successfully been changed, so output to these
     /// locations may not appear where intended.
-
+    #[cfg(unix)]
     #[cfg_attr(docsrs, doc(cfg(unix)))]
     pub unsafe fn pre_exec<F>(&mut self, f: F) -> &mut Command
     where
@@ -742,7 +785,7 @@ impl Command {
     /// ```
     ///
     /// [signal handler]: crate::signal
-
+    #[cfg(unix)]
     #[cfg_attr(docsrs, doc(cfg(unix)))]
     pub fn process_group(&mut self, pgroup: i32) -> &mut Command {
         self.std.process_group(pgroup);
@@ -855,6 +898,36 @@ impl Command {
     /// # }
     /// ```
     ///
+    /// Actually customizing the spawn under Windows:
+    ///
+    /// ```ignore
+    /// #![feature(windows_process_extensions_raw_attribute)]
+    /// # #[cfg(windows)]   // Windows-only nightly APIs are used here.
+    /// # async fn test() { // Allow using await.
+    /// use std::os::windows::process::{CommandExt, ProcThreadAttributeList};
+    /// use std::process::Stdio;
+    /// use tokio::process::Command;
+    ///
+    /// let parent = Command::new("cmd").spawn().unwrap();
+    /// let parent_process_handle = parent.raw_handle();
+    ///
+    /// const PROC_THREAD_ATTRIBUTE_PARENT_PROCESS: usize = 0x00020000;
+    /// let attribute_list = ProcThreadAttributeList::build()
+    ///     .attribute(PROC_THREAD_ATTRIBUTE_PARENT_PROCESS, &parent_process_handle)
+    ///     .finish()
+    ///     .unwrap();
+    ///
+    /// let _output = Command::new("ls")
+    ///     .stdin(Stdio::null())
+    ///     .stdout(Stdio::piped())
+    ///     .stderr(Stdio::piped())
+    ///     .spawn_with(|cmd| cmd.spawn_with_attributes(&attribute_list))
+    ///     .unwrap()
+    ///     .wait_with_output()
+    ///     .await
+    ///     .unwrap();
+    /// # }
+    /// ```
     #[cfg(tokio_unstable)]
     #[cfg_attr(docsrs, doc(cfg(tokio_unstable)))]
     #[inline]
@@ -875,7 +948,7 @@ impl Command {
     /// monomorphization bloat by taking in an already-spawned child process
     /// instead of a command and custom spawn function.
     fn build_child(&self, child: StdChild) -> io::Result<Child> {
-        let spawned_child = unix::build_child(child)?;
+        let spawned_child = imp::build_child(child)?;
 
         Ok(Child {
             child: FusedChild::Child(ChildDropGuard {
@@ -1085,7 +1158,7 @@ where
 /// polling the underlying futures even after they have completed.
 #[derive(Debug)]
 enum FusedChild {
-    Child(ChildDropGuard<unix::Child>),
+    Child(ChildDropGuard<imp::Child>),
     Done(ExitStatus),
 }
 
@@ -1150,6 +1223,17 @@ impl Child {
         match &self.child {
             FusedChild::Child(child) => Some(child.inner.id()),
             FusedChild::Done(_) => None,
+        }
+    }
+
+    cfg_windows! {
+        /// Extracts the raw handle of the process associated with this child while
+        /// it is still running. Returns `None` if the child has exited.
+        pub fn raw_handle(&self) -> Option<RawHandle> {
+            match &self.child {
+                FusedChild::Child(c) => Some(c.inner.as_raw_handle()),
+                FusedChild::Done(_) => None,
+            }
         }
     }
 
@@ -1396,7 +1480,7 @@ impl Child {
 /// handle of a child process asynchronously.
 #[derive(Debug)]
 pub struct ChildStdin {
-    inner: unix::ChildStdio,
+    inner: imp::ChildStdio,
 }
 
 /// The standard output stream for spawned children.
@@ -1405,7 +1489,7 @@ pub struct ChildStdin {
 /// handle of a child process asynchronously.
 #[derive(Debug)]
 pub struct ChildStdout {
-    inner: unix::ChildStdio,
+    inner: imp::ChildStdio,
 }
 
 /// The standard error stream for spawned children.
@@ -1414,7 +1498,7 @@ pub struct ChildStdout {
 /// handle of a child process asynchronously.
 #[derive(Debug)]
 pub struct ChildStderr {
-    inner: unix::ChildStdio,
+    inner: imp::ChildStdio,
 }
 
 impl ChildStdin {
@@ -1427,7 +1511,7 @@ impl ChildStdin {
     /// driver.
     pub fn from_std(inner: std::process::ChildStdin) -> io::Result<Self> {
         Ok(Self {
-            inner: unix::stdio(inner)?,
+            inner: imp::stdio(inner)?,
         })
     }
 }
@@ -1442,7 +1526,7 @@ impl ChildStdout {
     /// driver.
     pub fn from_std(inner: std::process::ChildStdout) -> io::Result<Self> {
         Ok(Self {
-            inner: unix::stdio(inner)?,
+            inner: imp::stdio(inner)?,
         })
     }
 }
@@ -1457,7 +1541,7 @@ impl ChildStderr {
     /// driver.
     pub fn from_std(inner: std::process::ChildStderr) -> io::Result<Self> {
         Ok(Self {
-            inner: unix::stdio(inner)?,
+            inner: imp::stdio(inner)?,
         })
     }
 }
@@ -1516,7 +1600,7 @@ impl TryInto<Stdio> for ChildStdin {
     type Error = io::Error;
 
     fn try_into(self) -> Result<Stdio, Self::Error> {
-        unix::convert_to_stdio(self.inner)
+        imp::convert_to_stdio(self.inner)
     }
 }
 
@@ -1524,7 +1608,7 @@ impl TryInto<Stdio> for ChildStdout {
     type Error = io::Error;
 
     fn try_into(self) -> Result<Stdio, Self::Error> {
-        unix::convert_to_stdio(self.inner)
+        imp::convert_to_stdio(self.inner)
     }
 }
 
@@ -1532,10 +1616,11 @@ impl TryInto<Stdio> for ChildStderr {
     type Error = io::Error;
 
     fn try_into(self) -> Result<Stdio, Self::Error> {
-        unix::convert_to_stdio(self.inner)
+        imp::convert_to_stdio(self.inner)
     }
 }
 
+#[cfg(unix)]
 #[cfg_attr(docsrs, doc(cfg(unix)))]
 mod sys {
     use std::{
@@ -1573,7 +1658,64 @@ mod sys {
     impl_traits!(ChildStderr);
 }
 
+#[cfg(any(windows, docsrs))]
+#[cfg_attr(docsrs, doc(cfg(windows)))]
+mod windows {
+    use super::*;
+    use crate::os::windows::io::{AsHandle, AsRawHandle, BorrowedHandle, OwnedHandle, RawHandle};
 
+    #[cfg(not(docsrs))]
+    macro_rules! impl_traits {
+        ($type:ty) => {
+            impl $type {
+                /// Convert into [`OwnedHandle`].
+                pub fn into_owned_handle(self) -> io::Result<OwnedHandle> {
+                    self.inner.into_owned_handle()
+                }
+            }
+
+            impl AsRawHandle for $type {
+                fn as_raw_handle(&self) -> RawHandle {
+                    self.inner.as_raw_handle()
+                }
+            }
+
+            impl AsHandle for $type {
+                fn as_handle(&self) -> BorrowedHandle<'_> {
+                    unsafe { BorrowedHandle::borrow_raw(self.as_raw_handle()) }
+                }
+            }
+        };
+    }
+
+    #[cfg(docsrs)]
+    macro_rules! impl_traits {
+        ($type:ty) => {
+            impl $type {
+                /// Convert into [`OwnedHandle`].
+                pub fn into_owned_handle(self) -> io::Result<OwnedHandle> {
+                    todo!("For doc generation only")
+                }
+            }
+
+            impl AsRawHandle for $type {
+                fn as_raw_handle(&self) -> RawHandle {
+                    todo!("For doc generation only")
+                }
+            }
+
+            impl AsHandle for $type {
+                fn as_handle(&self) -> BorrowedHandle<'_> {
+                    todo!("For doc generation only")
+                }
+            }
+        };
+    }
+
+    impl_traits!(ChildStdin);
+    impl_traits!(ChildStdout);
+    impl_traits!(ChildStderr);
+}
 
 #[cfg(all(test, not(loom)))]
 mod test {

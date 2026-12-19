@@ -229,7 +229,13 @@ impl LocalRuntime {
 
     #[track_caller]
     fn block_on_inner<F: Future>(&self, future: F, _meta: SpawnMeta<'_>) -> F::Output {
-        #[cfg(all(tokio_unstable, feature = "taskdump", feature = "rt", any(target_arch = "aarch64", target_arch = "x86", target_arch = "x86_64")))]
+        #[cfg(all(
+            tokio_unstable,
+            feature = "taskdump",
+            feature = "rt",
+            target_os = "linux",
+            any(target_arch = "aarch64", target_arch = "x86", target_arch = "x86_64")
+        ))]
         let future = crate::runtime::task::trace::Trace::root(future);
 
         #[cfg(all(tokio_unstable, feature = "tracing"))]

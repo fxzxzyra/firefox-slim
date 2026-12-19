@@ -22,7 +22,7 @@ use neqo_common::{
     event::Provider as EventProvider,
     expect_usize,
     hex::{Hex, HexSnipMiddle, HexWithLen},
-    qdebug, qerror, qinfo,
+    hrtime, qdebug, qerror, qinfo,
     qlog::Qlog,
     qtrace, qwarn, to_u64,
 };
@@ -329,6 +329,7 @@ pub struct Connection {
     /// this is when that turns into an event without `NEW_TOKEN`.
     release_resumption_token_timer: Option<Instant>,
     conn_params: ConnectionParameters,
+    hrtime: hrtime::Handle,
 
     /// For testing purposes it is sometimes necessary to inject frames that wouldn't
     /// otherwise be sent, just to see how a connection handles them.  Inserting them
@@ -350,6 +351,9 @@ impl Debug for Connection {
 }
 
 impl Connection {
+    /// A long default for timer resolution, so that we don't tax the
+    /// system too hard when we don't need to.
+    const LOOSE_TIMER_RESOLUTION: Duration = Duration::from_millis(50);
     /// The SCONE indicator.
     const SCONE_INDICATION: &[u8] = &[0xc8, 0x13];
 
@@ -468,6 +472,7 @@ impl Connection {
             qlog: Qlog::disabled(),
             release_resumption_token_timer: None,
             conn_params,
+            hrtime: hrtime::Time::get(Self::LOOSE_TIMER_RESOLUTION),
             quic_datagrams,
             #[cfg(any(test, feature = "build-fuzzing-corpus"))]
             test_frame_writer: None,
@@ -1168,6 +1173,7 @@ impl Connection {
 
         // Only one timer matters when closing...
         if let State::Closing { timeout, .. } | State::Draining { timeout, .. } = self.state {
+            self.hrtime.update(Self::LOOSE_TIMER_RESOLUTION);
             return timeout.duration_since(now);
         }
 
@@ -1230,6 +1236,7 @@ impl Connection {
         debug_assert!(earliest > now);
         let delay = earliest.saturating_duration_since(now);
         qdebug!("[{self}] delay duration {delay:?}");
+        self.hrtime.update(delay / 4);
         delay
     }
 

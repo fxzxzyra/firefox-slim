@@ -4,9 +4,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 cfg_io_source! {
 use std::io;
-
+#[cfg(not(target_os = "hermit"))]
 use std::os::fd::RawFd;
-
+// TODO: once <https://github.com/rust-lang/rust/issues/126198> is fixed this
+// can use `std::os::fd` and be merged with the above.
+#[cfg(target_os = "hermit")]
+use std::os::hermit::io::RawFd;
 use std::sync::Arc;
 
 use crate::sys::Selector;

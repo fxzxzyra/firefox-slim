@@ -54,7 +54,13 @@ pub mod thread_names_stream;
 
 /// The default timeout after a `SIGSTOP` after which minidump writing proceeds
 /// regardless of the process state
-pub const STOP_TIMEOUT: Duration = Duration::from_millis(100);
+pub const STOP_TIMEOUT: Duration = if cfg!(target_os = "android") {
+    // For whatever reason, Android can be terribly slow for stopping processes
+    // This often leads to our tests failing intermittently
+    Duration::from_secs(5)
+} else {
+    Duration::from_millis(100)
+};
 
 #[cfg(target_pointer_width = "32")]
 pub const AT_SYSINFO_EHDR: u32 = 33;
@@ -433,12 +439,17 @@ impl MinidumpWriter {
         );
         file_entry!("status", LinuxProcStatus, WriteThreadProcStatusFailed);
 
-        file_entry!(
-            res write_file(self.process_inspector.as_ref(), buffer, "/etc/lsb-release")
-                .or_else(|_| write_file(self.process_inspector.as_ref(), buffer, "/etc/os-release")),
-            LinuxLsbRelease,
-            WriteOsReleaseInfoFailed
-        );
+        // Unfortunately neither of these files exist on Android, and there doesn't seem
+        // to be a way to read equivalent information from elsewhere on the file system
+        #[cfg(not(target_os = "android"))]
+        {
+            file_entry!(
+                res write_file(self.process_inspector.as_ref(), buffer, "/etc/lsb-release")
+                    .or_else(|_| write_file(self.process_inspector.as_ref(), buffer, "/etc/os-release")),
+                LinuxLsbRelease,
+                WriteOsReleaseInfoFailed
+            );
+        }
 
         file_entry!("cmdline", LinuxCmdLine, WriteCommandLineFailed);
         file_entry!("environ", LinuxEnviron, WriteEnvironmentFailed);
@@ -735,7 +746,8 @@ impl MinidumpWriter {
         &mut self,
         mut soft_errors: impl WriteErrorList<InitError>,
     ) -> Result<(), InitError> {
-        let mut candidates = module_list::from_mappings(&self.mappings);
+        let mut candidates =
+            module_list::from_mappings(self.process_inspector.as_ref(), &self.mappings);
         candidates.append(&mut module_list::from_user_mappings(
             &self.user_mapping_list,
         ));

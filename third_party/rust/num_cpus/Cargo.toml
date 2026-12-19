@@ -25,6 +25,8 @@ categories = ["hardware-support"]
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/seanmonstar/num_cpus"
 
-
-[dependencies.libc]
+[target."cfg(not(windows))".dependencies.libc]
 version = "0.2.26"
+
+[target."cfg(target_os = \"hermit\")".dependencies.hermit-abi]
+version = "0.3.0"

@@ -1,5 +1,8 @@
 #![cfg(feature = "sync")]
 
+#[cfg(all(target_family = "wasm", not(target_os = "wasi")))]
+use wasm_bindgen_test::wasm_bindgen_test as test;
+
 use std::sync::Arc;
 use tokio::sync::Semaphore;
 
@@ -101,7 +104,7 @@ fn merge() {
 }
 
 #[test]
- // No stack unwinding on wasm targets
+#[cfg(not(target_family = "wasm"))] // No stack unwinding on wasm targets
 #[should_panic]
 fn merge_unrelated_permits() {
     let sem1 = Arc::new(Semaphore::new(3));

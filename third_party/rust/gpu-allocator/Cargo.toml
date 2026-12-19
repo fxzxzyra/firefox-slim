@@ -47,11 +47,19 @@ repository = "https://github.com/Traverse-Research/gpu-allocator"
 all-features = true
 
 [features]
+d3d12 = ["dep:windows"]
 default = [
     "std",
+    "d3d12",
     "vulkan",
+    "metal",
 ]
 hashbrown = ["dep:hashbrown"]
+metal = [
+    "dep:objc2",
+    "dep:objc2-metal",
+    "dep:objc2-foundation",
+]
 std = ["presser/std"]
 visualizer = [
     "dep:egui",
@@ -62,6 +70,16 @@ vulkan = ["dep:ash"]
 [lib]
 name = "gpu_allocator"
 path = "src/lib.rs"
+
+[[example]]
+name = "d3d12-buffer-winrs"
+path = "examples/d3d12-buffer-winrs.rs"
+required-features = ["d3d12"]
+
+[[example]]
+name = "metal-buffer"
+path = "examples/metal-buffer.rs"
+required-features = ["metal"]
 
 [[example]]
 name = "vulkan-buffer"
@@ -113,3 +131,50 @@ default-features = false
 
 [dev-dependencies.env_logger]
 version = "0.11"
+
+[target.'cfg(target_vendor = "apple")'.dependencies.objc2]
+version = "0.6"
+optional = true
+default-features = false
+
+[target.'cfg(target_vendor = "apple")'.dependencies.objc2-foundation]
+version = "0.3"
+optional = true
+default-features = false
+
+[target.'cfg(target_vendor = "apple")'.dependencies.objc2-metal]
+version = "0.3"
+features = [
+    "MTLAccelerationStructure",
+    "MTLAllocation",
+    "MTLBuffer",
+    "MTLDevice",
+    "MTLHeap",
+    "MTLResidencySet",
+    "MTLResource",
+    "MTLTexture",
+    "std",
+]
+optional = true
+default-features = false
+
+[target.'cfg(target_vendor = "apple")'.dev-dependencies.objc2-metal]
+version = "0.3"
+features = ["MTLPixelFormat"]
+default-features = false
+
+[target."cfg(windows)".dependencies.windows]
+version = ">=0.53, <=0.62"
+features = [
+    "Win32_Graphics_Direct3D12",
+    "Win32_Graphics_Dxgi_Common",
+]
+optional = true
+
+[target."cfg(windows)".dev-dependencies.windows]
+version = ">=0.58, <=0.62"
+features = [
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D12",
+    "Win32_Graphics_Dxgi_Common",
+]

@@ -45,6 +45,9 @@ path = "tests/capture_context.rs"
 [dependencies.cfg-if]
 version = "1.0"
 
-[dependencies.libc]
+[target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies.libc]
 version = "0.2"
 default-features = false
+
+[target.'cfg(target_os = "macos")'.dependencies.mach2]
+version = "0.6"

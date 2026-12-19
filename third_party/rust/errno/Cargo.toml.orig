@@ -15,6 +15,13 @@ rust-version = "1.56"
 [target.'cfg(unix)'.dependencies]
 libc = { version = "0.2", default-features = false }
 
+[target.'cfg(windows)'.dependencies.windows-sys]
+version = ">=0.52, <0.62"
+features = [
+  "Win32_Foundation",
+  "Win32_System_Diagnostics_Debug",
+]
+
 [target.'cfg(target_os="wasi")'.dependencies]
 libc = { version = "0.2", default-features = false }
 

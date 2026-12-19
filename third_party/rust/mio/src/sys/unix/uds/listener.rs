@@ -19,7 +19,31 @@ pub(crate) fn bind_addr(address: &SocketAddr) -> io::Result<net::UnixListener> {
     // Use the same backlog value as the standard library.
     // <https://github.com/rust-lang/rust/blob/0028f344ce9f64766259577c998a1959ca1f6a0b/library/std/src/os/unix/net/listener.rs#L75-L106>
 
+    #[cfg(any(
+        target_os = "windows",
+        target_os = "redox",
+        target_os = "espidf",
+        target_os = "horizon"
+    ))]
+    let backlog = 128;
+    #[cfg(any(
+        target_os = "linux",
+        target_os = "freebsd",
+        target_os = "openbsd",
+        target_vendor = "apple"
+    ))]
     let backlog = -1;
+    #[cfg(not(any(
+        target_os = "linux",
+        target_os = "freebsd",
+        target_os = "openbsd",
+        target_vendor = "apple",
+        target_os = "windows",
+        target_os = "redox",
+        target_os = "espidf",
+        target_os = "horizon"
+    )))]
+    let backlog = libc::SOMAXCONN;
 
     syscall!(listen(fd, backlog))?;
 
@@ -38,6 +62,24 @@ pub(crate) fn accept(listener: &net::UnixListener) -> io::Result<(UnixStream, So
 
     let mut socklen = mem::size_of_val(&sockaddr) as libc::socklen_t;
 
+    #[cfg(not(any(
+        target_os = "aix",
+        target_os = "haiku",
+        target_os = "ios",
+        target_os = "macos",
+        target_os = "netbsd",
+        target_os = "redox",
+        target_os = "tvos",
+        target_os = "visionos",
+        target_os = "watchos",
+        target_os = "espidf",
+        target_os = "vita",
+        target_os = "nto",
+        target_os = "horizon",
+        // Android x86's seccomp profile forbids calls to `accept4(2)`
+        // See https://github.com/tokio-rs/mio/issues/1445 for details
+        all(target_arch = "x86", target_os = "android"),
+    )))]
     let socket = {
         let flags = libc::SOCK_NONBLOCK | libc::SOCK_CLOEXEC;
         syscall!(accept4(
@@ -49,10 +91,52 @@ pub(crate) fn accept(listener: &net::UnixListener) -> io::Result<(UnixStream, So
         .map(|socket| unsafe { net::UnixStream::from_raw_fd(socket) })
     };
 
+    #[cfg(any(
+        target_os = "aix",
+        target_os = "haiku",
+        target_os = "ios",
+        target_os = "macos",
+        target_os = "netbsd",
+        target_os = "redox",
+        target_os = "tvos",
+        target_os = "visionos",
+        target_os = "watchos",
+        target_os = "espidf",
+        target_os = "vita",
+        target_os = "nto",
+        target_os = "horizon",
+        all(target_arch = "x86", target_os = "android")
+    ))]
+    let socket = syscall!(accept(
+        listener.as_raw_fd(),
+        &mut sockaddr as *mut libc::sockaddr_un as *mut libc::sockaddr,
+        &mut socklen,
+    ))
+    .and_then(|socket| {
+        // Ensure the socket is closed if either of the `fcntl` calls
+        // error below.
+        let s = unsafe { net::UnixStream::from_raw_fd(socket) };
+        #[cfg(not(any(target_os = "espidf", target_os = "vita")))]
+        syscall!(fcntl(socket, libc::F_SETFD, libc::FD_CLOEXEC))?;
+
+        // See https://github.com/tokio-rs/mio/issues/1450
+        #[cfg(any(
+            all(target_arch = "x86", target_os = "android"),
+            target_os = "espidf",
+            target_os = "vita",
+            target_os = "nto",
+        ))]
+        syscall!(fcntl(socket, libc::F_SETFL, libc::O_NONBLOCK))?;
+
+        Ok(s)
+    });
+
     let socket = socket.map(UnixStream::from_std)?;
 
+    #[allow(unused_mut)] // See below.
     let mut path_len = socklen as usize - path_offset(&sockaddr);
-    // Treat an address with a leading zero as unnamed.
+    // On FreeBSD and Darwin, it returns a length of 14/16, but an unnamed (all
+    // zero) address. Map that to a length of 0 to match other OS.
     if sockaddr.sun_path[0] == 0 {
         path_len = 0;
     }

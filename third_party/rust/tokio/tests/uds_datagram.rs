@@ -1,5 +1,6 @@
 #![warn(rust_2018_idioms)]
 #![cfg(feature = "full")]
+#![cfg(unix)]
 
 use tokio::io::ReadBuf;
 use tokio::net::UnixDatagram;

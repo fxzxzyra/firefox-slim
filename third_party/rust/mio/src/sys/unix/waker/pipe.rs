@@ -1,7 +1,11 @@
 use std::fs::File;
 use std::io::{self, Read, Write};
-
+#[cfg(not(target_os = "hermit"))]
 use std::os::fd::{AsRawFd, FromRawFd, RawFd};
+// TODO: once <https://github.com/rust-lang/rust/issues/126198> is fixed this
+// can use `std::os::fd` and be merged with the above.
+#[cfg(target_os = "hermit")]
+use std::os::hermit::io::{AsRawFd, FromRawFd, RawFd};
 
 use crate::sys::unix::pipe;
 use crate::sys::Selector;
@@ -33,6 +37,13 @@ impl Waker {
     }
 
     pub(crate) fn wake(&self) -> io::Result<()> {
+        // The epoll emulation on some illumos systems currently requires
+        // the pipe buffer to be completely empty for an edge-triggered
+        // wakeup on the pipe read side.
+        // See https://www.illumos.org/issues/13436.
+        #[cfg(target_os = "illumos")]
+        self.empty();
+
         match (&self.sender).write(&[1]) {
             Ok(_) => Ok(()),
             Err(ref err) if err.kind() == io::ErrorKind::WouldBlock => {

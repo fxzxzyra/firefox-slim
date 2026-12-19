@@ -124,6 +124,11 @@ use std::fmt;
 use std::io::{self, Write};
 use std::str::FromStr;
 use std::sync::atomic::{AtomicBool, Ordering};
+#[cfg(windows)]
+use std::sync::{Mutex, MutexGuard};
+
+#[cfg(windows)]
+use winapi_util::console as wincon;
 
 /// This trait describes the behavior of writers that support colored output.
 pub trait WriteColor: io::Write {
@@ -293,6 +298,7 @@ impl ColorChoice {
         }
     }
 
+    #[cfg(not(windows))]
     fn env_allows_color(&self) -> bool {
         match env::var_os("TERM") {
             // If TERM isn't set, then we are in a weird environment that
@@ -312,6 +318,45 @@ impl ColorChoice {
         true
     }
 
+    #[cfg(windows)]
+    fn env_allows_color(&self) -> bool {
+        // On Windows, if TERM isn't set, then we shouldn't automatically
+        // assume that colors aren't allowed. This is unlike Unix environments
+        // where TERM is more rigorously set.
+        if let Some(k) = env::var_os("TERM") {
+            if k == "dumb" {
+                return false;
+            }
+        }
+        // If TERM != dumb, then the only way we don't allow colors at this
+        // point is if NO_COLOR is set.
+        if env::var_os("NO_COLOR").is_some() {
+            return false;
+        }
+        true
+    }
+
+    /// Returns true if this choice should forcefully use ANSI color codes.
+    ///
+    /// It's possible that ANSI is still the correct choice even if this
+    /// returns false.
+    #[cfg(windows)]
+    fn should_ansi(&self) -> bool {
+        match *self {
+            ColorChoice::Always => false,
+            ColorChoice::AlwaysAnsi => true,
+            ColorChoice::Never => false,
+            ColorChoice::Auto => {
+                match env::var("TERM") {
+                    Err(_) => false,
+                    // cygwin doesn't seem to support ANSI escape sequences
+                    // and instead has its own variety. However, the Windows
+                    // console API may be available.
+                    Ok(k) => k != "dumb" && k != "cygwin",
+                }
+            }
+        }
+    }
 }
 
 /// An error that occurs when parsing a `ColorChoice` fails.
@@ -442,7 +487,7 @@ impl<'a> io::Write for IoStandardStreamLock<'a> {
 /// to either of the standard output streams, stdout and stderr.
 #[derive(Debug)]
 pub struct StandardStream {
-    wtr: WriterInner<IoStandardStream>,
+    wtr: LossyStandardStream<WriterInner<IoStandardStream>>,
 }
 
 /// `StandardStreamLock` is a locked reference to a `StandardStream`.
@@ -454,31 +499,45 @@ pub struct StandardStream {
 /// `StandardStream`.
 #[derive(Debug)]
 pub struct StandardStreamLock<'a> {
-    wtr: WriterInnerLock<IoStandardStreamLock<'a>>,
+    wtr: LossyStandardStream<WriterInnerLock<'a, IoStandardStreamLock<'a>>>,
 }
 
 /// Like `StandardStream`, but does buffered writing.
 #[derive(Debug)]
 pub struct BufferedStandardStream {
-    wtr: WriterInner<IoStandardStream>,
+    wtr: LossyStandardStream<WriterInner<IoStandardStream>>,
 }
 
 /// WriterInner is a (limited) generic representation of a writer. It is
-/// limited because W should only ever be a locked stdout/stderr stream.
+/// limited because W should only ever be stdout/stderr on Windows.
 #[derive(Debug)]
 enum WriterInner<W> {
     NoColor(NoColor<W>),
     Ansi(Ansi<W>),
-
+    #[cfg(windows)]
+    Windows {
+        wtr: W,
+        console: Mutex<wincon::Console>,
+    },
 }
 
 /// WriterInnerLock is a (limited) generic representation of a writer. It is
-/// limited because W should only ever be a locked stdout/stderr stream.
+/// limited because W should only ever be stdout/stderr on Windows.
 #[derive(Debug)]
-enum WriterInnerLock<W> {
+enum WriterInnerLock<'a, W> {
     NoColor(NoColor<W>),
     Ansi(Ansi<W>),
-
+    /// What a gross hack. On Windows, we need to specify a lifetime for the
+    /// console when in a locked state, but obviously don't need to do that
+    /// on Unix, which makes the `'a` unused. To satisfy the compiler, we need
+    /// a PhantomData.
+    #[allow(dead_code)]
+    Unreachable(::std::marker::PhantomData<&'a ()>),
+    #[cfg(windows)]
+    Windows {
+        wtr: W,
+        console: MutexGuard<'a, wincon::Console>,
+    },
 }
 
 impl StandardStream {
@@ -492,7 +551,7 @@ impl StandardStream {
     /// the `WriteColor` trait.
     pub fn stdout(choice: ColorChoice) -> StandardStream {
         let wtr = WriterInner::create(StandardStreamType::Stdout, choice);
-        StandardStream { wtr }
+        StandardStream { wtr: LossyStandardStream::new(wtr) }
     }
 
     /// Create a new `StandardStream` with the given color preferences that
@@ -505,7 +564,7 @@ impl StandardStream {
     /// the `WriteColor` trait.
     pub fn stderr(choice: ColorChoice) -> StandardStream {
         let wtr = WriterInner::create(StandardStreamType::Stderr, choice);
-        StandardStream { wtr }
+        StandardStream { wtr: LossyStandardStream::new(wtr) }
     }
 
     /// Lock the underlying writer.
@@ -521,9 +580,9 @@ impl StandardStream {
 }
 
 impl<'a> StandardStreamLock<'a> {
-
+    #[cfg(not(windows))]
     fn from_stream(stream: &StandardStream) -> StandardStreamLock<'_> {
-        let locked = match stream.wtr {
+        let locked = match *stream.wtr.get_ref() {
             WriterInner::NoColor(ref w) => {
                 WriterInnerLock::NoColor(NoColor(w.0.lock()))
             }
@@ -531,9 +590,28 @@ impl<'a> StandardStreamLock<'a> {
                 WriterInnerLock::Ansi(Ansi(w.0.lock()))
             }
         };
-        StandardStreamLock { wtr: locked }
+        StandardStreamLock { wtr: stream.wtr.wrap(locked) }
     }
 
+    #[cfg(windows)]
+    fn from_stream(stream: &StandardStream) -> StandardStreamLock {
+        let locked = match *stream.wtr.get_ref() {
+            WriterInner::NoColor(ref w) => {
+                WriterInnerLock::NoColor(NoColor(w.0.lock()))
+            }
+            WriterInner::Ansi(ref w) => {
+                WriterInnerLock::Ansi(Ansi(w.0.lock()))
+            }
+            #[cfg(windows)]
+            WriterInner::Windows { ref wtr, ref console } => {
+                WriterInnerLock::Windows {
+                    wtr: wtr.lock(),
+                    console: console.lock().unwrap(),
+                }
+            }
+        };
+        StandardStreamLock { wtr: stream.wtr.wrap(locked) }
+    }
 }
 
 impl BufferedStandardStream {
@@ -548,7 +626,7 @@ impl BufferedStandardStream {
     pub fn stdout(choice: ColorChoice) -> BufferedStandardStream {
         let wtr =
             WriterInner::create(StandardStreamType::StdoutBuffered, choice);
-        BufferedStandardStream { wtr }
+        BufferedStandardStream { wtr: LossyStandardStream::new(wtr) }
     }
 
     /// Create a new `BufferedStandardStream` with the given color preferences
@@ -562,14 +640,14 @@ impl BufferedStandardStream {
     pub fn stderr(choice: ColorChoice) -> BufferedStandardStream {
         let wtr =
             WriterInner::create(StandardStreamType::StderrBuffered, choice);
-        BufferedStandardStream { wtr }
+        BufferedStandardStream { wtr: LossyStandardStream::new(wtr) }
     }
 }
 
 impl WriterInner<IoStandardStream> {
     /// Create a new inner writer for a standard stream with the given color
     /// preferences.
-
+    #[cfg(not(windows))]
     fn create(
         sty: StandardStreamType,
         choice: ColorChoice,
@@ -581,6 +659,41 @@ impl WriterInner<IoStandardStream> {
         }
     }
 
+    /// Create a new inner writer for a standard stream with the given color
+    /// preferences.
+    ///
+    /// If coloring is desired and a Windows console could not be found, then
+    /// ANSI escape sequences are used instead.
+    #[cfg(windows)]
+    fn create(
+        sty: StandardStreamType,
+        choice: ColorChoice,
+    ) -> WriterInner<IoStandardStream> {
+        let mut con = match sty {
+            StandardStreamType::Stdout => wincon::Console::stdout(),
+            StandardStreamType::Stderr => wincon::Console::stderr(),
+            StandardStreamType::StdoutBuffered => wincon::Console::stdout(),
+            StandardStreamType::StderrBuffered => wincon::Console::stderr(),
+        };
+        let is_console_virtual = con
+            .as_mut()
+            .map(|con| con.set_virtual_terminal_processing(true).is_ok())
+            .unwrap_or(false);
+        if choice.should_attempt_color() {
+            if choice.should_ansi() || is_console_virtual {
+                WriterInner::Ansi(Ansi(IoStandardStream::new(sty)))
+            } else if let Ok(console) = con {
+                WriterInner::Windows {
+                    wtr: IoStandardStream::new(sty),
+                    console: Mutex::new(console),
+                }
+            } else {
+                WriterInner::Ansi(Ansi(IoStandardStream::new(sty)))
+            }
+        } else {
+            WriterInner::NoColor(NoColor(IoStandardStream::new(sty)))
+        }
+    }
 }
 
 impl io::Write for StandardStream {
@@ -727,7 +840,8 @@ impl<W: io::Write> io::Write for WriterInner<W> {
         match *self {
             WriterInner::NoColor(ref mut wtr) => wtr.write(buf),
             WriterInner::Ansi(ref mut wtr) => wtr.write(buf),
-
+            #[cfg(windows)]
+            WriterInner::Windows { ref mut wtr, .. } => wtr.write(buf),
         }
     }
 
@@ -736,7 +850,8 @@ impl<W: io::Write> io::Write for WriterInner<W> {
         match *self {
             WriterInner::NoColor(ref mut wtr) => wtr.flush(),
             WriterInner::Ansi(ref mut wtr) => wtr.flush(),
-
+            #[cfg(windows)]
+            WriterInner::Windows { ref mut wtr, .. } => wtr.flush(),
         }
     }
 }
@@ -746,7 +861,8 @@ impl<W: io::Write> WriteColor for WriterInner<W> {
         match *self {
             WriterInner::NoColor(_) => false,
             WriterInner::Ansi(_) => true,
-
+            #[cfg(windows)]
+            WriterInner::Windows { .. } => true,
         }
     }
 
@@ -754,7 +870,8 @@ impl<W: io::Write> WriteColor for WriterInner<W> {
         match *self {
             WriterInner::NoColor(_) => false,
             WriterInner::Ansi(_) => true,
-
+            #[cfg(windows)]
+            WriterInner::Windows { .. } => false,
         }
     }
 
@@ -762,7 +879,12 @@ impl<W: io::Write> WriteColor for WriterInner<W> {
         match *self {
             WriterInner::NoColor(ref mut wtr) => wtr.set_color(spec),
             WriterInner::Ansi(ref mut wtr) => wtr.set_color(spec),
-
+            #[cfg(windows)]
+            WriterInner::Windows { ref mut wtr, ref console } => {
+                wtr.flush()?;
+                let mut console = console.lock().unwrap();
+                spec.write_console(&mut *console)
+            }
         }
     }
 
@@ -770,7 +892,8 @@ impl<W: io::Write> WriteColor for WriterInner<W> {
         match *self {
             WriterInner::NoColor(ref mut wtr) => wtr.set_hyperlink(link),
             WriterInner::Ansi(ref mut wtr) => wtr.set_hyperlink(link),
-
+            #[cfg(windows)]
+            WriterInner::Windows { .. } => Ok(()),
         }
     }
 
@@ -778,7 +901,12 @@ impl<W: io::Write> WriteColor for WriterInner<W> {
         match *self {
             WriterInner::NoColor(ref mut wtr) => wtr.reset(),
             WriterInner::Ansi(ref mut wtr) => wtr.reset(),
-
+            #[cfg(windows)]
+            WriterInner::Windows { ref mut wtr, ref mut console } => {
+                wtr.flush()?;
+                console.lock().unwrap().reset()?;
+                Ok(())
+            }
         }
     }
 
@@ -786,83 +914,99 @@ impl<W: io::Write> WriteColor for WriterInner<W> {
         match *self {
             WriterInner::NoColor(_) => false,
             WriterInner::Ansi(_) => false,
-
+            #[cfg(windows)]
+            WriterInner::Windows { .. } => true,
         }
     }
 }
 
-impl<W: io::Write> io::Write for WriterInnerLock<W> {
+impl<'a, W: io::Write> io::Write for WriterInnerLock<'a, W> {
     fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
         match *self {
-
+            WriterInnerLock::Unreachable(_) => unreachable!(),
             WriterInnerLock::NoColor(ref mut wtr) => wtr.write(buf),
             WriterInnerLock::Ansi(ref mut wtr) => wtr.write(buf),
-
+            #[cfg(windows)]
+            WriterInnerLock::Windows { ref mut wtr, .. } => wtr.write(buf),
         }
     }
 
     fn flush(&mut self) -> io::Result<()> {
         match *self {
-
+            WriterInnerLock::Unreachable(_) => unreachable!(),
             WriterInnerLock::NoColor(ref mut wtr) => wtr.flush(),
             WriterInnerLock::Ansi(ref mut wtr) => wtr.flush(),
-
+            #[cfg(windows)]
+            WriterInnerLock::Windows { ref mut wtr, .. } => wtr.flush(),
         }
     }
 }
 
-impl<W: io::Write> WriteColor for WriterInnerLock<W> {
+impl<'a, W: io::Write> WriteColor for WriterInnerLock<'a, W> {
     fn supports_color(&self) -> bool {
         match *self {
-
+            WriterInnerLock::Unreachable(_) => unreachable!(),
             WriterInnerLock::NoColor(_) => false,
             WriterInnerLock::Ansi(_) => true,
-
+            #[cfg(windows)]
+            WriterInnerLock::Windows { .. } => true,
         }
     }
 
     fn supports_hyperlinks(&self) -> bool {
         match *self {
-
+            WriterInnerLock::Unreachable(_) => unreachable!(),
             WriterInnerLock::NoColor(_) => false,
             WriterInnerLock::Ansi(_) => true,
-
+            #[cfg(windows)]
+            WriterInnerLock::Windows { .. } => false,
         }
     }
 
     fn set_color(&mut self, spec: &ColorSpec) -> io::Result<()> {
         match *self {
-
+            WriterInnerLock::Unreachable(_) => unreachable!(),
             WriterInnerLock::NoColor(ref mut wtr) => wtr.set_color(spec),
             WriterInnerLock::Ansi(ref mut wtr) => wtr.set_color(spec),
-
+            #[cfg(windows)]
+            WriterInnerLock::Windows { ref mut wtr, ref mut console } => {
+                wtr.flush()?;
+                spec.write_console(console)
+            }
         }
     }
 
     fn set_hyperlink(&mut self, link: &HyperlinkSpec) -> io::Result<()> {
         match *self {
-
+            WriterInnerLock::Unreachable(_) => unreachable!(),
             WriterInnerLock::NoColor(ref mut wtr) => wtr.set_hyperlink(link),
             WriterInnerLock::Ansi(ref mut wtr) => wtr.set_hyperlink(link),
-
+            #[cfg(windows)]
+            WriterInnerLock::Windows { .. } => Ok(()),
         }
     }
 
     fn reset(&mut self) -> io::Result<()> {
         match *self {
-
+            WriterInnerLock::Unreachable(_) => unreachable!(),
             WriterInnerLock::NoColor(ref mut wtr) => wtr.reset(),
             WriterInnerLock::Ansi(ref mut wtr) => wtr.reset(),
-
+            #[cfg(windows)]
+            WriterInnerLock::Windows { ref mut wtr, ref mut console } => {
+                wtr.flush()?;
+                console.reset()?;
+                Ok(())
+            }
         }
     }
 
     fn is_synchronous(&self) -> bool {
         match *self {
-
+            WriterInnerLock::Unreachable(_) => unreachable!(),
             WriterInnerLock::NoColor(_) => false,
             WriterInnerLock::Ansi(_) => false,
-
+            #[cfg(windows)]
+            WriterInnerLock::Windows { .. } => true,
         }
     }
 }
@@ -878,11 +1022,12 @@ impl<W: io::Write> WriteColor for WriterInnerLock<W> {
 /// from multiple threads simultaneously.
 #[derive(Debug)]
 pub struct BufferWriter {
-    stream: IoStandardStream,
+    stream: LossyStandardStream<IoStandardStream>,
     printed: AtomicBool,
     separator: Option<Vec<u8>>,
     color_choice: ColorChoice,
-
+    #[cfg(windows)]
+    console: Option<Mutex<wincon::Console>>,
 }
 
 impl BufferWriter {
@@ -891,13 +1036,49 @@ impl BufferWriter {
     ///
     /// The specific color/style settings can be configured when writing to
     /// the buffers themselves.
-
+    #[cfg(not(windows))]
     fn create(sty: StandardStreamType, choice: ColorChoice) -> BufferWriter {
         BufferWriter {
-            stream: IoStandardStream::new(sty),
+            stream: LossyStandardStream::new(IoStandardStream::new(sty)),
             printed: AtomicBool::new(false),
             separator: None,
             color_choice: choice,
+        }
+    }
+
+    /// Create a new `BufferWriter` that writes to a standard stream with the
+    /// given color preferences.
+    ///
+    /// If coloring is desired and a Windows console could not be found, then
+    /// ANSI escape sequences are used instead.
+    ///
+    /// The specific color/style settings can be configured when writing to
+    /// the buffers themselves.
+    #[cfg(windows)]
+    fn create(sty: StandardStreamType, choice: ColorChoice) -> BufferWriter {
+        let mut con = match sty {
+            StandardStreamType::Stdout => wincon::Console::stdout(),
+            StandardStreamType::Stderr => wincon::Console::stderr(),
+            StandardStreamType::StdoutBuffered => wincon::Console::stdout(),
+            StandardStreamType::StderrBuffered => wincon::Console::stderr(),
+        }
+        .ok();
+        let is_console_virtual = con
+            .as_mut()
+            .map(|con| con.set_virtual_terminal_processing(true).is_ok())
+            .unwrap_or(false);
+        // If we can enable ANSI on Windows, then we don't need the console
+        // anymore.
+        if is_console_virtual {
+            con = None;
+        }
+        let stream = LossyStandardStream::new(IoStandardStream::new(sty));
+        BufferWriter {
+            stream,
+            printed: AtomicBool::new(false),
+            separator: None,
+            color_choice: choice,
+            console: con.map(Mutex::new),
         }
     }
 
@@ -937,9 +1118,18 @@ impl BufferWriter {
     ///
     /// A `Buffer` satisfies both `io::Write` and `WriteColor`. A `Buffer` can
     /// be printed using the `print` method.
-
+    #[cfg(not(windows))]
     pub fn buffer(&self) -> Buffer {
         Buffer::new(self.color_choice)
+    }
+
+    /// Creates a new `Buffer` with the current color preferences.
+    ///
+    /// A `Buffer` satisfies both `io::Write` and `WriteColor`. A `Buffer` can
+    /// be printed using the `print` method.
+    #[cfg(windows)]
+    pub fn buffer(&self) -> Buffer {
+        Buffer::new(self.color_choice, self.console.is_some())
     }
 
     /// Prints the contents of the given buffer.
@@ -951,7 +1141,7 @@ impl BufferWriter {
         if buf.is_empty() {
             return Ok(());
         }
-        let mut stream = self.stream.lock();
+        let mut stream = self.stream.wrap(self.stream.get_ref().lock());
         if let Some(ref sep) = self.separator {
             if self.printed.load(Ordering::Relaxed) {
                 stream.write_all(sep)?;
@@ -961,7 +1151,17 @@ impl BufferWriter {
         match buf.0 {
             BufferInner::NoColor(ref b) => stream.write_all(&b.0)?,
             BufferInner::Ansi(ref b) => stream.write_all(&b.0)?,
-
+            #[cfg(windows)]
+            BufferInner::Windows(ref b) => {
+                // We guarantee by construction that we have a console here.
+                // Namely, a BufferWriter is the only way to produce a Buffer.
+                let console_mutex = self
+                    .console
+                    .as_ref()
+                    .expect("got Windows buffer but have no Console");
+                let mut console = console_mutex.lock().unwrap();
+                b.print(&mut *console, &mut stream)?;
+            }
         }
         self.printed.store(true, Ordering::Relaxed);
         Ok(())
@@ -990,15 +1190,39 @@ enum BufferInner {
     NoColor(NoColor<Vec<u8>>),
     /// Apply coloring using ANSI escape sequences embedded into the buffer.
     Ansi(Ansi<Vec<u8>>),
-
+    /// Apply coloring using the Windows console APIs. This buffer saves
+    /// color information in memory and only interacts with the console when
+    /// the buffer is printed.
+    #[cfg(windows)]
+    Windows(WindowsBuffer),
 }
 
 impl Buffer {
     /// Create a new buffer with the given color settings.
-
+    #[cfg(not(windows))]
     fn new(choice: ColorChoice) -> Buffer {
         if choice.should_attempt_color() {
             Buffer::ansi()
+        } else {
+            Buffer::no_color()
+        }
+    }
+
+    /// Create a new buffer with the given color settings.
+    ///
+    /// On Windows, one can elect to create a buffer capable of being written
+    /// to a console. Only enable it if a console is available.
+    ///
+    /// If coloring is desired and `console` is false, then ANSI escape
+    /// sequences are used instead.
+    #[cfg(windows)]
+    fn new(choice: ColorChoice, console: bool) -> Buffer {
+        if choice.should_attempt_color() {
+            if !console || choice.should_ansi() {
+                Buffer::ansi()
+            } else {
+                Buffer::console()
+            }
         } else {
             Buffer::no_color()
         }
@@ -1014,6 +1238,12 @@ impl Buffer {
         Buffer(BufferInner::Ansi(Ansi(vec![])))
     }
 
+    /// Create a buffer that can be written to a Windows console.
+    #[cfg(windows)]
+    pub fn console() -> Buffer {
+        Buffer(BufferInner::Windows(WindowsBuffer::new()))
+    }
+
     /// Returns true if and only if this buffer is empty.
     pub fn is_empty(&self) -> bool {
         self.len() == 0
@@ -1024,7 +1254,8 @@ impl Buffer {
         match self.0 {
             BufferInner::NoColor(ref b) => b.0.len(),
             BufferInner::Ansi(ref b) => b.0.len(),
-
+            #[cfg(windows)]
+            BufferInner::Windows(ref b) => b.buf.len(),
         }
     }
 
@@ -1033,7 +1264,8 @@ impl Buffer {
         match self.0 {
             BufferInner::NoColor(ref mut b) => b.0.clear(),
             BufferInner::Ansi(ref mut b) => b.0.clear(),
-
+            #[cfg(windows)]
+            BufferInner::Windows(ref mut b) => b.clear(),
         }
     }
 
@@ -1045,7 +1277,8 @@ impl Buffer {
         match self.0 {
             BufferInner::NoColor(b) => b.0,
             BufferInner::Ansi(b) => b.0,
-
+            #[cfg(windows)]
+            BufferInner::Windows(b) => b.buf,
         }
     }
 
@@ -1054,7 +1287,8 @@ impl Buffer {
         match self.0 {
             BufferInner::NoColor(ref b) => &b.0,
             BufferInner::Ansi(ref b) => &b.0,
-
+            #[cfg(windows)]
+            BufferInner::Windows(ref b) => &b.buf,
         }
     }
 
@@ -1063,7 +1297,8 @@ impl Buffer {
         match self.0 {
             BufferInner::NoColor(ref mut b) => &mut b.0,
             BufferInner::Ansi(ref mut b) => &mut b.0,
-
+            #[cfg(windows)]
+            BufferInner::Windows(ref mut b) => &mut b.buf,
         }
     }
 }
@@ -1074,7 +1309,8 @@ impl io::Write for Buffer {
         match self.0 {
             BufferInner::NoColor(ref mut w) => w.write(buf),
             BufferInner::Ansi(ref mut w) => w.write(buf),
-
+            #[cfg(windows)]
+            BufferInner::Windows(ref mut w) => w.write(buf),
         }
     }
 
@@ -1083,7 +1319,8 @@ impl io::Write for Buffer {
         match self.0 {
             BufferInner::NoColor(ref mut w) => w.flush(),
             BufferInner::Ansi(ref mut w) => w.flush(),
-
+            #[cfg(windows)]
+            BufferInner::Windows(ref mut w) => w.flush(),
         }
     }
 }
@@ -1094,7 +1331,8 @@ impl WriteColor for Buffer {
         match self.0 {
             BufferInner::NoColor(_) => false,
             BufferInner::Ansi(_) => true,
-
+            #[cfg(windows)]
+            BufferInner::Windows(_) => true,
         }
     }
 
@@ -1103,7 +1341,8 @@ impl WriteColor for Buffer {
         match self.0 {
             BufferInner::NoColor(_) => false,
             BufferInner::Ansi(_) => true,
-
+            #[cfg(windows)]
+            BufferInner::Windows(_) => false,
         }
     }
 
@@ -1112,7 +1351,8 @@ impl WriteColor for Buffer {
         match self.0 {
             BufferInner::NoColor(ref mut w) => w.set_color(spec),
             BufferInner::Ansi(ref mut w) => w.set_color(spec),
-
+            #[cfg(windows)]
+            BufferInner::Windows(ref mut w) => w.set_color(spec),
         }
     }
 
@@ -1121,7 +1361,8 @@ impl WriteColor for Buffer {
         match self.0 {
             BufferInner::NoColor(ref mut w) => w.set_hyperlink(link),
             BufferInner::Ansi(ref mut w) => w.set_hyperlink(link),
-
+            #[cfg(windows)]
+            BufferInner::Windows(ref mut w) => w.set_hyperlink(link),
         }
     }
 
@@ -1130,7 +1371,8 @@ impl WriteColor for Buffer {
         match self.0 {
             BufferInner::NoColor(ref mut w) => w.reset(),
             BufferInner::Ansi(ref mut w) => w.reset(),
-
+            #[cfg(windows)]
+            BufferInner::Windows(ref mut w) => w.reset(),
         }
     }
 
@@ -1458,6 +1700,127 @@ impl WriteColor for io::Sink {
     }
 }
 
+/// An in-memory buffer that provides Windows console coloring.
+///
+/// This doesn't actually communicate with the Windows console. Instead, it
+/// acts like a normal buffer but also saves the color information associated
+/// with positions in the buffer. It is only when the buffer is written to the
+/// console that coloring is actually applied.
+///
+/// This is roughly isomorphic to the ANSI based approach (i.e.,
+/// `Ansi<Vec<u8>>`), except with ANSI, the color information is embedded
+/// directly into the buffer.
+///
+/// Note that there is no way to write something generic like
+/// `WindowsConsole<W: io::Write>` since coloring on Windows is tied
+/// specifically to the console APIs, and therefore can't work on arbitrary
+/// writers.
+#[cfg(windows)]
+#[derive(Clone, Debug)]
+struct WindowsBuffer {
+    /// The actual content that should be printed.
+    buf: Vec<u8>,
+    /// A sequence of position oriented color specifications. Namely, each
+    /// element is a position and a color spec, where the color spec should
+    /// be applied at the position inside of `buf`.
+    ///
+    /// A missing color spec implies the underlying console should be reset.
+    colors: Vec<(usize, Option<ColorSpec>)>,
+}
+
+#[cfg(windows)]
+impl WindowsBuffer {
+    /// Create a new empty buffer for Windows console coloring.
+    fn new() -> WindowsBuffer {
+        WindowsBuffer { buf: vec![], colors: vec![] }
+    }
+
+    /// Push the given color specification into this buffer.
+    ///
+    /// This has the effect of setting the given color information at the
+    /// current position in the buffer.
+    fn push(&mut self, spec: Option<ColorSpec>) {
+        let pos = self.buf.len();
+        self.colors.push((pos, spec));
+    }
+
+    /// Print the contents to the given stream handle, and use the console
+    /// for coloring.
+    fn print(
+        &self,
+        console: &mut wincon::Console,
+        stream: &mut LossyStandardStream<IoStandardStreamLock>,
+    ) -> io::Result<()> {
+        let mut last = 0;
+        for &(pos, ref spec) in &self.colors {
+            stream.write_all(&self.buf[last..pos])?;
+            stream.flush()?;
+            last = pos;
+            match *spec {
+                None => console.reset()?,
+                Some(ref spec) => spec.write_console(console)?,
+            }
+        }
+        stream.write_all(&self.buf[last..])?;
+        stream.flush()
+    }
+
+    /// Clear the buffer.
+    fn clear(&mut self) {
+        self.buf.clear();
+        self.colors.clear();
+    }
+}
+
+#[cfg(windows)]
+impl io::Write for WindowsBuffer {
+    #[inline]
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.buf.extend_from_slice(buf);
+        Ok(buf.len())
+    }
+
+    #[inline]
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+#[cfg(windows)]
+impl WriteColor for WindowsBuffer {
+    #[inline]
+    fn supports_color(&self) -> bool {
+        true
+    }
+
+    #[inline]
+    fn supports_hyperlinks(&self) -> bool {
+        false
+    }
+
+    #[inline]
+    fn set_color(&mut self, spec: &ColorSpec) -> io::Result<()> {
+        self.push(Some(spec.clone()));
+        Ok(())
+    }
+
+    #[inline]
+    fn set_hyperlink(&mut self, _: &HyperlinkSpec) -> io::Result<()> {
+        Ok(())
+    }
+
+    #[inline]
+    fn reset(&mut self) -> io::Result<()> {
+        self.push(None);
+        Ok(())
+    }
+
+    #[inline]
+    fn is_synchronous(&self) -> bool {
+        false
+    }
+}
+
 /// A color specification.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ColorSpec {
@@ -1667,6 +2030,19 @@ impl ColorSpec {
         self.strikethrough = false;
     }
 
+    /// Writes this color spec to the given Windows console.
+    #[cfg(windows)]
+    fn write_console(&self, console: &mut wincon::Console) -> io::Result<()> {
+        let fg_color = self.fg_color.and_then(|c| c.to_windows(self.intense));
+        if let Some((intense, color)) = fg_color {
+            console.fg(intense, color)?;
+        }
+        let bg_color = self.bg_color.and_then(|c| c.to_windows(self.intense));
+        if let Some((intense, color)) = bg_color {
+            console.bg(intense, color)?;
+        }
+        Ok(())
+    }
 }
 
 /// The set of available colors for the terminal foreground/background.
@@ -1708,6 +2084,46 @@ pub enum Color {
 }
 
 impl Color {
+    /// Translate this color to a wincon::Color.
+    #[cfg(windows)]
+    fn to_windows(
+        self,
+        intense: bool,
+    ) -> Option<(wincon::Intense, wincon::Color)> {
+        use wincon::Intense::{No, Yes};
+
+        let color = match self {
+            Color::Black => wincon::Color::Black,
+            Color::Blue => wincon::Color::Blue,
+            Color::Green => wincon::Color::Green,
+            Color::Red => wincon::Color::Red,
+            Color::Cyan => wincon::Color::Cyan,
+            Color::Magenta => wincon::Color::Magenta,
+            Color::Yellow => wincon::Color::Yellow,
+            Color::White => wincon::Color::White,
+            Color::Ansi256(0) => return Some((No, wincon::Color::Black)),
+            Color::Ansi256(1) => return Some((No, wincon::Color::Red)),
+            Color::Ansi256(2) => return Some((No, wincon::Color::Green)),
+            Color::Ansi256(3) => return Some((No, wincon::Color::Yellow)),
+            Color::Ansi256(4) => return Some((No, wincon::Color::Blue)),
+            Color::Ansi256(5) => return Some((No, wincon::Color::Magenta)),
+            Color::Ansi256(6) => return Some((No, wincon::Color::Cyan)),
+            Color::Ansi256(7) => return Some((No, wincon::Color::White)),
+            Color::Ansi256(8) => return Some((Yes, wincon::Color::Black)),
+            Color::Ansi256(9) => return Some((Yes, wincon::Color::Red)),
+            Color::Ansi256(10) => return Some((Yes, wincon::Color::Green)),
+            Color::Ansi256(11) => return Some((Yes, wincon::Color::Yellow)),
+            Color::Ansi256(12) => return Some((Yes, wincon::Color::Blue)),
+            Color::Ansi256(13) => return Some((Yes, wincon::Color::Magenta)),
+            Color::Ansi256(14) => return Some((Yes, wincon::Color::Cyan)),
+            Color::Ansi256(15) => return Some((Yes, wincon::Color::White)),
+            Color::Ansi256(_) => return None,
+            Color::Rgb(_, _, _) => return None,
+            Color::__Nonexhaustive => unreachable!(),
+        };
+        let intense = if intense { Yes } else { No };
+        Some((intense, color))
+    }
 
     /// Parses a numeric color string, either ANSI or RGB.
     fn from_str_numeric(s: &str) -> Result<Color, ParseColorError> {
@@ -1868,6 +2284,94 @@ impl<'a> HyperlinkSpec<'a> {
     /// Returns the URI of the hyperlink if one is attached to this spec.
     pub fn uri(&self) -> Option<&'a [u8]> {
         self.uri
+    }
+}
+
+#[derive(Debug)]
+struct LossyStandardStream<W> {
+    wtr: W,
+    #[cfg(windows)]
+    is_console: bool,
+}
+
+impl<W: io::Write> LossyStandardStream<W> {
+    #[cfg(not(windows))]
+    fn new(wtr: W) -> LossyStandardStream<W> {
+        LossyStandardStream { wtr }
+    }
+
+    #[cfg(windows)]
+    fn new(wtr: W) -> LossyStandardStream<W> {
+        let is_console = wincon::Console::stdout().is_ok()
+            || wincon::Console::stderr().is_ok();
+        LossyStandardStream { wtr, is_console }
+    }
+
+    #[cfg(not(windows))]
+    fn wrap<Q: io::Write>(&self, wtr: Q) -> LossyStandardStream<Q> {
+        LossyStandardStream::new(wtr)
+    }
+
+    #[cfg(windows)]
+    fn wrap<Q: io::Write>(&self, wtr: Q) -> LossyStandardStream<Q> {
+        LossyStandardStream { wtr, is_console: self.is_console }
+    }
+
+    fn get_ref(&self) -> &W {
+        &self.wtr
+    }
+}
+
+impl<W: WriteColor> WriteColor for LossyStandardStream<W> {
+    fn supports_color(&self) -> bool {
+        self.wtr.supports_color()
+    }
+    fn supports_hyperlinks(&self) -> bool {
+        self.wtr.supports_hyperlinks()
+    }
+    fn set_color(&mut self, spec: &ColorSpec) -> io::Result<()> {
+        self.wtr.set_color(spec)
+    }
+    fn set_hyperlink(&mut self, link: &HyperlinkSpec) -> io::Result<()> {
+        self.wtr.set_hyperlink(link)
+    }
+    fn reset(&mut self) -> io::Result<()> {
+        self.wtr.reset()
+    }
+    fn is_synchronous(&self) -> bool {
+        self.wtr.is_synchronous()
+    }
+}
+
+impl<W: io::Write> io::Write for LossyStandardStream<W> {
+    #[cfg(not(windows))]
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.wtr.write(buf)
+    }
+
+    #[cfg(windows)]
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        if self.is_console {
+            write_lossy_utf8(&mut self.wtr, buf)
+        } else {
+            self.wtr.write(buf)
+        }
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.wtr.flush()
+    }
+}
+
+#[cfg(windows)]
+fn write_lossy_utf8<W: io::Write>(mut w: W, buf: &[u8]) -> io::Result<usize> {
+    match ::std::str::from_utf8(buf) {
+        Ok(s) => w.write(s.as_bytes()),
+        Err(ref e) if e.valid_up_to() == 0 => {
+            w.write(b"\xEF\xBF\xBD")?;
+            Ok(1)
+        }
+        Err(e) => w.write(&buf[..e.valid_up_to()]),
     }
 }
 

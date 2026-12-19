@@ -1,6 +1,6 @@
 #![warn(rust_2018_idioms)]
 #![cfg(feature = "full")]
-
+#![cfg(any(target_os = "linux", target_os = "illumos"))]
 #![cfg(not(miri))] // No `sigaction` in Miri.
 
 mod support {

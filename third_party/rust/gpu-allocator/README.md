@@ -17,7 +17,7 @@ gpu-allocator = "0.28.0"
 
 ![Visualizer](visualizer.png)
 
-This crate provides a fully written in Rust memory allocator for Vulkan.
+This crate provides a fully written in Rust memory allocator for Vulkan, DirectX 12 and Metal.
 
 ## Setting up the Vulkan memory allocator
 
@@ -63,6 +63,103 @@ unsafe { device.bind_buffer_memory(buffer, allocation.memory(), allocation.offse
 // Cleanup
 allocator.free(allocation).unwrap();
 unsafe { device.destroy_buffer(buffer, None) };
+```
+
+## Setting up the D3D12 memory allocator
+
+```rust
+use gpu_allocator::d3d12::*;
+
+let mut allocator = Allocator::new(&AllocatorCreateDesc {
+    device: ID3D12DeviceVersion::Device(device),
+    debug_settings: Default::default(),
+    allocation_sizes: Default::default(),
+});
+```
+
+## Simple d3d12 allocation example
+
+```rust
+use gpu_allocator::d3d12::*;
+use gpu_allocator::MemoryLocation;
+
+
+let buffer_desc = Direct3D12::D3D12_RESOURCE_DESC {
+    Dimension: Direct3D12::D3D12_RESOURCE_DIMENSION_BUFFER,
+    Alignment: 0,
+    Width: 512,
+    Height: 1,
+    DepthOrArraySize: 1,
+    MipLevels: 1,
+    Format: Dxgi::Common::DXGI_FORMAT_UNKNOWN,
+    SampleDesc: Dxgi::Common::DXGI_SAMPLE_DESC {
+        Count: 1,
+        Quality: 0,
+    },
+    Layout: Direct3D12::D3D12_TEXTURE_LAYOUT_ROW_MAJOR,
+    Flags: Direct3D12::D3D12_RESOURCE_FLAG_NONE,
+};
+let allocation_desc = AllocationCreateDesc::from_d3d12_resource_desc(
+    &allocator.device(),
+    &buffer_desc,
+    "Example allocation",
+    MemoryLocation::GpuOnly,
+);
+let allocation = allocator.allocate(&allocation_desc).unwrap();
+let mut resource: Option<Direct3D12::ID3D12Resource> = None;
+let hr = unsafe {
+    device.CreatePlacedResource(
+        allocation.heap(),
+        allocation.offset(),
+        &buffer_desc,
+        Direct3D12::D3D12_RESOURCE_STATE_COMMON,
+        None,
+        &mut resource,
+    )
+}?;
+
+// Cleanup
+drop(resource);
+allocator.free(allocation).unwrap();
+```
+
+## Setting up the Metal memory allocator
+
+```rust
+use gpu_allocator::metal::*;
+let mut allocator = Allocator::new(&AllocatorCreateDesc {
+    device: device.clone(),
+    debug_settings: Default::default(),
+    allocation_sizes: Default::default(),
+    create_residency_set: false,
+});
+```
+
+## Simple Metal allocation example
+
+```rust
+use gpu_allocator::metal::*;
+use gpu_allocator::MemoryLocation;
+let allocation_desc = AllocationCreateDesc::buffer(
+    &device,
+    "Example allocation",
+    512, // size in bytes
+    MemoryLocation::GpuOnly,
+);
+let allocation = allocator.allocate(&allocation_desc).unwrap();
+let heap = unsafe { allocation.heap() };
+let resource = unsafe {
+    heap.newBufferWithLength_options_offset(
+        allocation.size() as usize,
+        heap.resourceOptions(),
+        allocation.offset() as usize,
+    )
+}
+.unwrap();
+
+// Cleanup
+drop(resource);
+allocator.free(&allocation).unwrap();
 ```
 
 ## `no_std` support

@@ -32,7 +32,10 @@ async fn lookup_str_socket_addr() {
 // Note that WASIp2 _does_ support asynchronous name lookups without requiring a
 // worker thread, so this test could be ungated for WASI if/when that's
 // implemented.
-
+#[cfg_attr(
+    target_os = "wasi",
+    ignore = "net::lookup_host requires multithreading, which WASI does not yet support"
+)]
 #[tokio::test]
 #[cfg_attr(miri, ignore)] // No `getaddrinfo` in miri.
 async fn resolve_dns() -> io::Result<()> {

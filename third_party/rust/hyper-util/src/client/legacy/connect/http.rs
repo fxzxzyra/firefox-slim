@@ -586,6 +586,13 @@ impl Connection for tokio::net::UnixStream {
     }
 }
 
+#[cfg(windows)]
+impl Connection for tokio::net::windows::named_pipe::NamedPipeClient {
+    fn connected(&self) -> Connected {
+        Connected::new()
+    }
+}
+
 // Implement `Connection` for generic `TokioIo<T>` so that external crates can
 // implement their own `HttpConnector` with `TokioIo<CustomTcpStream>`.
 impl<T> Connection for TokioIo<T>

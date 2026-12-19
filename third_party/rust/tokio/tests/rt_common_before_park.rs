@@ -1,6 +1,6 @@
 #![warn(rust_2018_idioms)]
 #![cfg(feature = "full")]
- // Wasi doesn't support threads
+#![cfg(not(target_os = "wasi"))] // Wasi doesn't support threads
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;

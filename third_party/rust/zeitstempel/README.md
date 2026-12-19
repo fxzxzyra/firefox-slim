@@ -57,7 +57,20 @@ assert!(diff >= Duration::from_millis(2));
 
 # Supported operating systems
 
-Linux.
+We support the following operating systems:
+
+* Windows\*
+* macOS
+* Linux
+* Android
+* iOS
+* FreeBSD
+
+For other operating systems there's a fallback to `std::time::Instant`,
+compared against a process-global fixed reference point.
+We don't guarantee that measured time includes time the system spends in sleep or hibernation.
+
+\* To use native Windows 10 functionality enable the `win10plus` feature. Otherwise it will use `QueryPerformanceCounter`.
 
 # License
 

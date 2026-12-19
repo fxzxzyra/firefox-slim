@@ -40,6 +40,9 @@
 //!
 //! The available features are described in the [`features`] module.
 
+#[cfg(all(target_family = "wasm", not(target_os = "wasi")))]
+compile_error!("This wasm target is unsupported by mio. If using Tokio, disable the net feature.");
+
 // macros used internally
 #[macro_use]
 mod macros;
@@ -48,7 +51,7 @@ mod interest;
 mod poll;
 mod sys;
 mod token;
-
+#[cfg(not(any(target_os = "horizon", target_os = "wasi")))]
 mod waker;
 
 pub mod event;
@@ -66,10 +69,10 @@ pub use event::Events;
 pub use interest::Interest;
 pub use poll::{Poll, Registry};
 pub use token::Token;
-
+#[cfg(not(any(target_os = "horizon", target_os = "wasi")))]
 pub use waker::Waker;
 
-#[cfg(feature = "os-ext")]
+#[cfg(all(unix, feature = "os-ext"))]
 #[cfg_attr(docsrs, doc(cfg(all(unix, feature = "os-ext"))))]
 pub mod unix {
     //! Unix only extensions.
@@ -83,6 +86,30 @@ pub mod unix {
     }
 
     pub use crate::sys::SourceFd;
+}
+
+#[cfg(all(target_os = "hermit", feature = "os-ext"))]
+#[cfg_attr(docsrs, doc(cfg(all(target_os = "hermit", feature = "os-ext"))))]
+pub mod hermit {
+    //! Hermit only extensions.
+
+    pub use crate::sys::SourceFd;
+}
+
+#[cfg(all(target_os = "wasi", not(target_env = "p1"), feature = "os-ext"))]
+#[cfg_attr(docsrs, doc(cfg(all(target_os = "wasi", feature = "os-ext"))))]
+pub mod wasi {
+    //! WASI-only extensions.
+
+    pub use crate::sys::SourceFd;
+}
+
+#[cfg(all(windows, feature = "os-ext"))]
+#[cfg_attr(docsrs, doc(cfg(all(windows, feature = "os-ext"))))]
+pub mod windows {
+    //! Windows only extensions.
+
+    pub use crate::sys::named_pipe::NamedPipe;
 }
 
 pub mod features {
@@ -103,7 +130,7 @@ pub mod features {
     #![cfg_attr(not(feature = "os-ext"), doc = "## `os-ext` (disabled)")]
     //!
     //! `os-ext` enables additional OS specific facilities. These facilities can
-    //! be found in the `unix` module.
+    //! be found in the `unix` and `windows` module.
     //!
     #![cfg_attr(feature = "net", doc = "## Network types (enabled)")]
     #![cfg_attr(not(feature = "net"), doc = "## Network types (disabled)")]

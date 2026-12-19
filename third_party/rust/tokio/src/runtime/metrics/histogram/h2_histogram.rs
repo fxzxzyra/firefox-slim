@@ -302,6 +302,7 @@ mod test {
     use crate::runtime::metrics::histogram::h2_histogram::LogHistogram;
     use crate::runtime::metrics::histogram::HistogramType;
 
+    #[cfg(not(target_family = "wasm"))]
     mod proptests {
         use super::*;
         use crate::runtime::metrics::batch::duration_as_u64;
@@ -379,6 +380,7 @@ mod test {
                         // (after the first bucket, which may be smaller than the 0 bucket)
                         prop_assert!(size >= prev_size, "Bucket sizes are not monotonically increasing: This size {size} (previous: {prev_size}). Bucket: {bucket}");
                     }
+
 
                     // 4. Assert that the size of the buckets is always within the error bound of 2^-p
                     if bucket > 0 && bucket < histogram.num_buckets - 1 {
