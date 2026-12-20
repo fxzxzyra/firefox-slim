@@ -31,8 +31,6 @@ customize-mode-undo-cmd =
     .label = Undo
 customize-mode-uidensity-link = Window density settings
 customize-mode-lwthemes-link-2 = Manage themes
-customize-mode-touchbar-cmd =
-    .label = Customize Touch Bar…
 customize-mode-downloads-button-autohide =
     .label = Hide button when empty
 

@@ -1936,23 +1936,6 @@ urlbar.searchmode:
     expires: never
     telemetry_mirror: URLBAR_SEARCHMODE_TABTOSEARCH
 
-  topsites_newtab:
-    type: labeled_counter
-    description: |
-      A keyed uint recording how many times the user entered a particular
-      search mode after selecting a search shortcut Top Site on the New
-      Tab Page.
-      This metric was generated to correspond to the Legacy Telemetry
-      scalar urlbar.searchmode.topsites_newtab.
-    bugs:
-      - https://bugzil.la/1654680
-    data_reviews:
-      - https://bugzil.la/1654680
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-    expires: never
-    telemetry_mirror: URLBAR_SEARCHMODE_TOPSITES_NEWTAB
-
   topsites_urlbar:
     type: labeled_counter
     description: |
@@ -1969,23 +1952,6 @@ urlbar.searchmode:
       - fx-search-telemetry@mozilla.com
     expires: never
     telemetry_mirror: URLBAR_SEARCHMODE_TOPSITES_URLBAR
-
-  touchbar:
-    type: labeled_counter
-    description: |
-      A keyed uint recording how many times the user entered a particular
-      search mode after selecting a search shortcut on the macOS Touch
-      Bar.
-      This metric was generated to correspond to the Legacy Telemetry
-      scalar urlbar.searchmode.touchbar.
-    bugs:
-      - https://bugzil.la/1657414
-    data_reviews:
-      - https://bugzil.la/1657414
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-    expires: never
-    telemetry_mirror: URLBAR_SEARCHMODE_TOUCHBAR
 
   typed:
     type: labeled_counter

@@ -22,13 +22,6 @@ const DEFAULT_TOPSITES = "https://www.baidu.com/";
 const BAIDU_ENGINE_NAME = "百度";
 const BAIDU_KEYWORD = "@百度";
 
-XPCOMUtils.defineLazyServiceGetter(
-  this,
-  "TouchBarHelper",
-  "@mozilla.org/widget/touchbarhelper;1",
-  Ci.nsITouchBarHelper
-);
-
 /**
  * Asserts that search mode legacy telemetry was recorded correctly.
  *
@@ -558,11 +551,6 @@ add_task(async function test_tabmenu() {
 // Enters search mode by performing a search handoff on about:privatebrowsing.
 // Note that handoff-to-search-mode only occurs when suggestions are disabled
 // in the Urlbar.
-// NOTE: We don't test handoff on about:home. Running mochitests on about:home
-// is quite difficult. This subtest verifies that `handoff` is a valid scalar
-// suffix and that a call to UrlbarInput.handoff(value, searchEngine) records
-// values in the urlbar.searchmode.handoff scalar. PlacesFeed.test.js verfies that
-// about:home handoff makes that exact call.
 add_task(async function test_handoff_pbm() {
   await SpecialPowers.pushPrefEnv({
     set: [["browser.urlbar.suggest.searches", false]],
@@ -599,35 +587,6 @@ add_task(async function test_handoff_pbm() {
   await UrlbarTestUtils.promisePopupClose(win);
   await BrowserTestUtils.closeWindow(win);
   await SpecialPowers.popPrefEnv();
-});
-
-// Enters search mode by tapping a search shortcut on the Touch Bar.
-add_task(async function test_touchbar() {
-  if (AppConstants.platform != "macosx") {
-    return;
-  }
-
-  let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser);
-
-  await UrlbarTestUtils.promiseAutocompleteResultPopup({
-    window,
-    value: TEST_QUERY,
-  });
-  // We have to fake the tap on the Touch Bar since mochitests have no way of
-  // interacting with the Touch Bar.
-  TouchBarHelper.insertRestrictionInUrlbar(
-    UrlbarShared.RESTRICT_TOKENS.HISTORY
-  );
-  await UrlbarTestUtils.assertSearchMode(window, {
-    source: UrlbarShared.RESULT_SOURCE.HISTORY,
-    entry: "touchbar",
-  });
-  let loadPromise = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
-  EventUtils.synthesizeKey("KEY_ArrowDown");
-  EventUtils.synthesizeKey("KEY_Enter");
-  await loadPromise;
-  assertSearchModeScalars("touchbar", "history", 0);
-  BrowserTestUtils.removeTab(tab);
 });
 
 // Enters search mode by selecting a tab-to-search result.

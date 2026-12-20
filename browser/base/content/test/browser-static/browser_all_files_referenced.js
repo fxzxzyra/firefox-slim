@@ -68,7 +68,6 @@ if (AppConstants.platform == "win") {
 // the test on a non-packaged build.
 if (AppConstants.platform == "macosx") {
   gExceptionPaths.push("resource://gre/res/cursors/");
-  gExceptionPaths.push("resource://gre/res/touchbar/");
 }
 
 // Each allowlist entry should have a comment indicating which file is
@@ -180,12 +179,6 @@ var allowlist = [
     isFromDevTools: true,
   },
   { file: "chrome://devtools/skin/images/next.svg", isFromDevTools: true },
-
-  // Bug 1526672
-  {
-    file: "resource://app/localization/en-US/browser/touchbar/touchbar.ftl",
-    platforms: ["linux", "win"],
-  },
 
   // dom/media/mediacontrol/MediaControlService.cpp
   { file: "resource://gre/localization/en-US/dom/media.ftl" },

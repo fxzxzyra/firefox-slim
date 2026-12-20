@@ -2149,7 +2149,6 @@ export class TelemetryEvent {
         startEventInfo,
         searchSource,
         searchWords,
-        searchMode,
         this.#previousSearchWordsSet
       );
     this.#previousSearchWordsSet = previousSearchWords;

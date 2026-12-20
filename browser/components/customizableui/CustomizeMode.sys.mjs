@@ -25,8 +25,6 @@ const kSpecialWidgetL10nIds = {
 };
 
 import { CustomizableUI } from "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs";
-import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 
 const lazy = {};
 
@@ -36,12 +34,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///browser/components/customizableui/DragPositionManager.sys.mjs",
   URILoadingHelper: "resource:///modules/URILoadingHelper.sys.mjs",
 });
-XPCOMUtils.defineLazyServiceGetter(
-  lazy,
-  "gTouchBarUpdater",
-  "@mozilla.org/widget/touchbarupdater;1",
-  Ci.nsITouchBarUpdater
-);
 
 let gDebug;
 ChromeUtils.defineLazyGetter(lazy, "log", () => {
@@ -539,7 +531,6 @@ export class CustomizeMode {
 
       this.#updateResetButton();
       this.#updateUndoResetButton();
-      this.#updateTouchBarButton();
       this.#updateDensityMenu();
 
       this.#skipSourceNodeCheck =
@@ -2123,22 +2114,6 @@ export class CustomizeMode {
   }
 
   /**
-   * On macOS, if a touch bar is available on the device, updates the
-   * hidden / visible state of the Customize Touch Bar button and spacer.
-   */
-  #updateTouchBarButton() {
-    if (AppConstants.platform != "macosx") {
-      return;
-    }
-    let touchBarButton = this.$("customization-touchbar-button");
-    let touchBarSpacer = this.$("customization-touchbar-spacer");
-
-    let isTouchBarInitialized = lazy.gTouchBarUpdater.isTouchBarInitialized();
-    touchBarButton.hidden = !isTouchBarInitialized;
-    touchBarSpacer.hidden = !isTouchBarInitialized;
-  }
-
-  /**
    * Generic event handler used throughout most of the Customize Mode UI. This
    * is mainly used to dispatch events to more specific handlers based on the
    * event type.
@@ -2300,9 +2275,6 @@ export class CustomizeMode {
           break;
         case "whimsy-button":
           this.#togglePong(event.target.checked);
-          break;
-        case "customization-touchbar-button":
-          this.#customizeTouchBar();
           break;
         case "customization-undo-reset-button":
           Glean.customize.undoRestore.record();
@@ -3640,16 +3612,6 @@ export class CustomizeMode {
     Services.prefs.setBoolPref(kDownloadAutoHidePref, checkbox.checked);
     // Ensure we move the button (back) after the user leaves customize mode.
     event.view.gCustomizeMode.#moveDownloadsButtonToNavBar = checkbox.checked;
-  }
-
-  /**
-   * Called when the button to customize the macOS touchbar is clicked.
-   */
-  #customizeTouchBar() {
-    let updater = Cc["@mozilla.org/widget/touchbarupdater;1"].getService(
-      Ci.nsITouchBarUpdater
-    );
-    updater.enterCustomizeMode();
   }
 
   /**

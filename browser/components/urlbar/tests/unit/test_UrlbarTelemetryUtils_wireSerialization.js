@@ -47,7 +47,6 @@ function makeRecordedEngagement({ exposures = null } = {}) {
     snapshot.startEventInfo,
     internalDetails.searchSource,
     snapshot.searchWords,
-    null,
     null
   );
   let built = UrlbarTelemetryUtils.buildEventInfo({

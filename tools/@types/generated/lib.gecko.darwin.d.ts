@@ -107,74 +107,6 @@ interface nsITaskbarProgress extends nsISupports {
   setProgressState(state: nsTaskbarProgressState, currentValue?: u64, maxValue?: u64): void;
 }
 
-// https://searchfox.org/firefox-main/source/widget/nsITouchBarHelper.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsITouchBarHelper) --> */
-interface nsITouchBarHelper extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsITouchBarHelper_activeUrl) --> */
-  readonly activeUrl: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsITouchBarHelper_activeTitle) --> */
-  readonly activeTitle: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsITouchBarHelper_isUrlbarFocused) --> */
-  readonly isUrlbarFocused: boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsITouchBarHelper_toggleFocusUrlbar) --> */
-  toggleFocusUrlbar(): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsITouchBarHelper_unfocusUrlbar) --> */
-  unfocusUrlbar(): void;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsITouchBarHelper_allItems) --> */
-  allItems: nsIArray;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsITouchBarHelper_document) --> */
-  readonly document: Document;
-  /** <!-- binding_to(idl, method, XPIDL_nsITouchBarHelper_getTouchBarInput) --> */
-  getTouchBarInput(aInputName: string): nsITouchBarInput;
-  /** <!-- binding_to(idl, method, XPIDL_nsITouchBarHelper_insertRestrictionInUrlbar) --> */
-  insertRestrictionInUrlbar(aToken: string): void;
-}
-
-// https://searchfox.org/firefox-main/source/widget/nsITouchBarInput.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsITouchBarInputCallback) --> */
-type nsITouchBarInputCallback = Callable<{
-  /** <!-- binding_to(idl, method, XPIDL_nsITouchBarInputCallback_onCommand) --> */
-  onCommand(): void;
-}>
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsITouchBarInput) --> */
-interface nsITouchBarInput extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsITouchBarInput_key) --> */
-  readonly key: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsITouchBarInput_title) --> */
-  title: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsITouchBarInput_image) --> */
-  image: nsIURI;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsITouchBarInput_type) --> */
-  type: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsITouchBarInput_callback) --> */
-  callback: nsITouchBarInputCallback;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsITouchBarInput_color) --> */
-  color: u32;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsITouchBarInput_disabled) --> */
-  disabled: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsITouchBarInput_children) --> */
-  children: nsIArray;
-}
-
-// https://searchfox.org/firefox-main/source/widget/nsITouchBarUpdater.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsITouchBarUpdater) --> */
-interface nsITouchBarUpdater extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsITouchBarUpdater_updateTouchBarInputs) --> */
-  updateTouchBarInputs(aWindow: nsIBaseWindow, aInputs: nsITouchBarInput[]): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsITouchBarUpdater_enterCustomizeMode) --> */
-  enterCustomizeMode(): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsITouchBarUpdater_isTouchBarInitialized) --> */
-  isTouchBarInitialized(): boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsITouchBarUpdater_setTouchBarInitialized) --> */
-  setTouchBarInitialized(aIsInitialized: boolean): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsITouchBarUpdater_showPopover) --> */
-  showPopover(aWindow: nsIBaseWindow, aPopover: nsITouchBarInput, aShowing: boolean): void;
-}
-
 // https://searchfox.org/firefox-main/source/xpcom/base/nsIMacPreferencesReader.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIMacPreferencesReader) --> */
@@ -214,10 +146,6 @@ interface nsIXPCComponents_Interfaces {
   nsIMacWebAppUtils: nsJSIID<nsIMacWebAppUtils>;
   nsIStandaloneNativeMenu: nsJSIID<nsIStandaloneNativeMenu>;
   nsITaskbarProgress: nsJSIID<nsITaskbarProgress>;
-  nsITouchBarHelper: nsJSIID<nsITouchBarHelper>;
-  nsITouchBarInputCallback: nsJSIID<nsITouchBarInputCallback>;
-  nsITouchBarInput: nsJSIID<nsITouchBarInput>;
-  nsITouchBarUpdater: nsJSIID<nsITouchBarUpdater>;
   nsIMacPreferencesReader: nsJSIID<nsIMacPreferencesReader>;
   nsILocalFileMac: nsJSIID<nsILocalFileMac>;
 }

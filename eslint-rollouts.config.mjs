@@ -310,7 +310,6 @@ export default [
       "browser/components/tabpreview/tabpreview.mjs",
       "browser/components/tests/browser/**",
       "browser/components/topsites/**",
-      "browser/components/touchbar/**",
       "browser/extensions/pictureinpicture/**",
       "browser/extensions/search-detection/extension/background.js",
       "browser/extensions/webcompat/**",

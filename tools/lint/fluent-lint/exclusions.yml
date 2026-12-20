@@ -92,14 +92,6 @@ ID02:
         - perm-tab
         # browser/tabContextMenu.ftl
         - pin-tab
-        # browser/touchbar/touchbar.ftl
-        - back
-        - find
-        - forward
-        - home
-        - new-tab
-        - reload
-        - share
         # toolkit/about/aboutServiceWorkers.ftl
         - scope
         - waiting

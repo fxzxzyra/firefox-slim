@@ -296,13 +296,8 @@ describes how search mode was entered. Possibilities include:
 - `tabtosearch`
   Used when the user selects a tab-to-search result. These results suggest a
   search engine when the search engine's domain is autofilled.
-- `topsites_newtab`
-  Used when the user selects a search shortcut Top Site from the New Tab Page.
 - `topsites_urlbar`
   Used when the user selects a search shortcut Top Site from the Urlbar.
-- `touchbar`
-  Used when the user taps a search shortct on the Touch Bar, available on some
-  Macs.
 - `typed`
   Used when the user types an engine alias in the Urlbar.
 - `historymenu`

@@ -38,8 +38,7 @@ urlbar:
       interaction:
         description: |
           How the user started the search action. The possible values are:
-          `typed`, `pasted`, `topsite_search` (clicked on a topsite search
-          shortcut), `topsites` (selected a topsite result with empty search
+          `typed`, `pasted`, `topsites` (selected a topsite result with empty search
           string), `returned` (The user abandoned a search, then returned to it)
           , `restarted` (The user abandoned a search, then returned to it,
           cleared it and typed a completely different string), `refined` (The
@@ -219,8 +218,7 @@ urlbar:
       interaction:
         description: |
           How the user started the search action. The possible values are:
-          `typed`, `pasted`, `topsite_search` (clicked on a topsite search
-          shortcut), `topsites` (selected a topsite result with empty search
+          `typed`, `pasted`, `topsites` (selected a topsite result with empty search
           string), `returned` (The user abandoned a search, then returned to it)
           , `restarted` (The user abandoned a search, then returned to it,
           cleared it and typed a completely different string), `refined` (The
@@ -345,8 +343,7 @@ urlbar:
       interaction:
         description: |
           How the user started the search action. The possible values are:
-          `typed`, `pasted`, `topsite_search` (clicked on a topsite search
-          shortcut), `topsites` (selected a topsite result with empty search
+          `typed`, `pasted`, `topsites` (selected a topsite result with empty search
           string), `returned` (The user abandoned a search, then returned to it)
           , `restarted` (The user abandoned a search, then returned to it,
           cleared it and typed a completely different string), `refined` (The

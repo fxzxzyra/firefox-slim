@@ -5316,12 +5316,6 @@ ${
     ) {
       this.browserWindow.UpdatePopupNotificationsVisibility();
     }
-
-    if (typeof ChromeUtils != "undefined") {
-      // The observer service is chrome-only, and its one consumer here is the
-      // macOS Touch Bar, which tracks a chrome window.
-      Services.obs.notifyObservers(null, "urlbar-focus");
-    }
   }
 
   _on_mouseover() {

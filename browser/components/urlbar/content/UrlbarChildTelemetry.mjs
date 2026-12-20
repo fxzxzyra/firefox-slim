@@ -324,7 +324,6 @@ export class UrlbarChildTelemetry {
       snapshot.startEventInfo,
       searchSource,
       snapshot.searchWords,
-      searchMode,
       this.#previousSearchWords
     );
     let built = UrlbarTelemetryUtils.buildEventInfo({

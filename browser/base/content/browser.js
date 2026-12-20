@@ -2072,12 +2072,6 @@ var XULBrowserWindow = {
 
     UpdateBackForwardCommands(gBrowser.webNavigation);
 
-    Services.obs.notifyObservers(
-      aWebProgress,
-      "touchbar-location-change",
-      location
-    );
-
     // For most changes we only need to update the browser UI if the primary
     // content area was navigated or the selected tab was changed. We don't need
     // to do anything else if there was a subframe navigation.

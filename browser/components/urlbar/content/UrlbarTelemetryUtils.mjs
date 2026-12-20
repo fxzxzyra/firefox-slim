@@ -465,7 +465,6 @@ export class UrlbarTelemetryUtils {
    * @param {object} startEventInfo The session's start info.
    * @param {string} searchSource The search source.
    * @param {string[]} searchWords The current search words.
-   * @param {?object} searchMode The active search mode.
    * @param {?Set<string>} previousSearchWords The prior session's search words.
    * @returns {{interaction: string, previousSearchWords: ?Set<string>}}
    */
@@ -474,13 +473,8 @@ export class UrlbarTelemetryUtils {
     startEventInfo,
     searchSource,
     searchWords,
-    searchMode,
     previousSearchWords
   ) {
-    if (searchMode?.entry === "topsites_newtab") {
-      return { interaction: "topsite_search", previousSearchWords };
-    }
-
     let interaction = startEventInfo.interactionType;
     if (
       (interaction === "returned" || interaction === "restarted") &&
@@ -726,7 +720,6 @@ export class UrlbarTelemetryUtils {
       snapshot.startEventInfo,
       internalDetails.searchSource,
       snapshot.searchWords,
-      searchMode,
       previousSearchWords
     );
     let built = this.buildEventInfo({

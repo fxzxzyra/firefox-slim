@@ -351,7 +351,6 @@ export const UrlbarShared = {
     "bookmarkmenu",
     "handoff",
     "keywordoffer",
-    "messagingSystem",
     "oneoff",
     "historymenu",
     "other",
@@ -359,9 +358,7 @@ export const UrlbarShared = {
     "shortcut",
     "tabmenu",
     "tabtosearch",
-    "topsites_newtab",
     "topsites_urlbar",
-    "touchbar",
     "typed",
   ]),
   // The favicon service stores icons for URLs with the following protocols.

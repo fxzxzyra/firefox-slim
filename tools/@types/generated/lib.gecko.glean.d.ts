@@ -727,9 +727,7 @@ interface GleanImpl {
     shortcut: Record<string, GleanCounter>;
     tabmenu: Record<string, GleanCounter>;
     tabtosearch: Record<string, GleanCounter>;
-    topsitesNewtab: Record<string, GleanCounter>;
     topsitesUrlbar: Record<string, GleanCounter>;
-    touchbar: Record<string, GleanCounter>;
     typed: Record<string, GleanCounter>;
     urlLikeQuery: GleanRate;
   }
