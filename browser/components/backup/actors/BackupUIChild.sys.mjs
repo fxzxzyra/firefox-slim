@@ -146,10 +146,6 @@ export class BackupUIChild extends JSWindowActorChild {
       }
     } else if (event.type == "BackupUI:ShowBackupLocation") {
       this.sendAsyncMessage("ShowBackupLocation");
-    } else if (event.type == "BackupUI:SetEmbeddedComponentPersistentData") {
-      this.sendAsyncMessage("SetEmbeddedComponentPersistentData", event.detail);
-    } else if (event.type == "BackupUI:FlushEmbeddedComponentPersistentData") {
-      this.sendAsyncMessage("FlushEmbeddedComponentPersistentData");
     } else if (event.type == "BackupUI:ErrorBarDismissed") {
       this.sendAsyncMessage("ErrorBarDismissed");
     } else if (event.type == "BackupUI:FindBackupsInWellKnownLocations") {
@@ -215,7 +211,7 @@ export class BackupUIChild extends JSWindowActorChild {
 
         const waivedWidget = Cu.waiveXrays(widget);
         waivedWidget.backupServiceState = state;
-        //dispatch the event for the React listeners
+        // Notify widgets that need to react after the state assignment.
         widget.dispatchEvent(
           new this.contentWindow.CustomEvent("BackupUI:StateWasUpdated", {
             bubbles: true,

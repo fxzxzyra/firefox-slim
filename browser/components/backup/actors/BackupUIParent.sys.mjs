@@ -123,9 +123,7 @@ export class BackupUIParent extends JSWindowActorParent {
    */
   async receiveMessage(message) {
     let windowGlobal = this.manager;
-    // The backup spotlights can be embedded in less privileged content pages, so let's
-    // make sure that any messages from content are coming from the privileged
-    // about content process type
+    // Only accept backup messages from privileged about pages.
     if (
       !windowGlobal ||
       (!windowGlobal.isInProcess &&
@@ -269,9 +267,7 @@ export class BackupUIParent extends JSWindowActorParent {
         source,
       });
     } else if (message.name == "ProbeDefaultBackupDir") {
-      let readAccessGranted = await this.#bs.probeDefaultDirAccess(
-        this.#bs.state.embeddedComponentPersistentData?.path || undefined
-      );
+      let readAccessGranted = await this.#bs.probeDefaultDirAccess();
       return { readAccessGranted };
     } else if (message.name == "PrepareRestoreDialog") {
       let { source } = message.data;
@@ -352,10 +348,6 @@ export class BackupUIParent extends JSWindowActorParent {
           e
         );
       }
-    } else if (message.name == "SetEmbeddedComponentPersistentData") {
-      this.#bs.setEmbeddedComponentPersistentData(message.data);
-    } else if (message.name == "FlushEmbeddedComponentPersistentData") {
-      this.#bs.setEmbeddedComponentPersistentData({});
     } else if (message.name == "ErrorBarDismissed") {
       Services.prefs.setIntPref(BACKUP_ERROR_CODE_PREF_NAME, lazy.ERRORS.NONE);
     }

@@ -18,6 +18,9 @@
     const { BrowserTestUtils } = ChromeUtils.importESModule(
       "resource://testing-common/BrowserTestUtils.sys.mjs"
     );
+    const { ERRORS } = ChromeUtils.importESModule(
+      "chrome://browser/content/backup/backup-constants.mjs"
+    );
     const { TestUtils } = ChromeUtils.importESModule(
       "resource://testing-common/TestUtils.sys.mjs"
     );
@@ -60,7 +63,8 @@
       await turnOnScheduledBackups.updateComplete;
       await promise;
 
-      is(inputDefault.value, `${defaultPathFilename} (recommended)`, "Default input should not be empty and should contain part of the default path");
+      is(JSON.parse(inputDefault.getAttribute("data-l10n-args")).recommendedFolder, defaultPathFilename,
+         "The default location input receives the configured directory label");
 
       // Now pretend a custom file path was selected
       const newPathFilename = "testnewpath";
@@ -171,59 +175,41 @@
     })
 
     /**
-     * Tests that setting a persisted path will enable the confirm button and dispatch the expected events.
+     * A dialog reset must discard a temporary folder selection and password state.
      */
-    add_task(async function test_confirm_persisted_path() {
-      let turnOnScheduledBackups = document.getElementById("test-turn-on-scheduled-backups");
-      let confirmButton = turnOnScheduledBackups.confirmButtonEl;
-      // For the purposes of this test, we are embedded
-      turnOnScheduledBackups.embeddedFxBackupOptIn = true;
-
-      // Reset the component state
-      turnOnScheduledBackups.defaultPath = "";
-      turnOnScheduledBackups.defaultLabel = "";
-      turnOnScheduledBackups._newPath = "";
-      turnOnScheduledBackups._newPathLabel = "";
-
-      turnOnScheduledBackups.backupServiceState = createBackupServiceState({
-        embeddedComponentPersistentData: {},
-      });
-
-      await turnOnScheduledBackups.updateComplete;
-
-      ok(confirmButton.disabled, "confirm button should be inactive if there is no default path");
-
-      // Set the persisted path to enable the button
-      const persistedPathFilename = "testpersistedpath";
-      let persistedPath = PathUtils.join(PathUtils.tempDir, persistedPathFilename);
-      turnOnScheduledBackups.backupServiceState.embeddedComponentPersistentData = {
-        path: persistedPath
+    add_task(async function test_reset_custom_path_and_password_state() {
+      const component = document.createElement("turn-on-scheduled-backups");
+      document.getElementById("content").appendChild(component);
+      try {
+        await component.updateComplete;
+        ok(component.confirmButtonEl.disabled, "A destination is required before enabling backups");
+        component.dispatchEvent(new CustomEvent("BackupUI:SelectNewFilepickerPath", {
+          detail: { path: "/tmp/backup-test-folder", filename: "backup-test-folder", iconURL: "page-icon:https://example.com/" },
+        }));
+        await component.updateComplete;
+        ok(component.filePathInputCustomEl, "A chosen destination replaces the default location input");
+        ok(!component.confirmButtonEl.disabled, "The chosen destination allows confirmation");
+        component.passwordOptionsCheckboxEl.click();
+        await component.updateComplete;
+        component._passwordsMatch = true;
+        component._inputPassValue = "temporary-backup-password";
+        component.enableBackupErrorCode = ERRORS.UNKNOWN;
+        component._pendingConfirmDetail = { password: component._inputPassValue };
+        component.reset();
+        await component.updateComplete;
+        ok(component.showDefaultFilePath, "Reset returns to the default destination");
+        ok(!component.filePathInputCustomEl, "The temporary destination input is removed");
+        is(component._inputPassValue, "", "Reset discards the password value");
+        ok(!component._passwordsMatch, "Reset discards password validity");
+        is(component._pendingConfirmDetail, null, "Reset discards a pending enable request");
+        ok(!component.passwordOptionsCheckboxEl.checked, "Reset collapses encryption options");
+        ok(!component.passwordOptionsExpandedEl, "Password fields are removed after reset");
+        is(component.enableBackupErrorCode, ERRORS.NONE, "Reset clears the previous error");
+        ok(component.confirmButtonEl.disabled, "A reset dialog without a destination cannot enable backups");
+      } finally {
+        component.remove();
       }
-
-      turnOnScheduledBackups.reset();
-      await turnOnScheduledBackups.updateComplete;
-
-      ok(confirmButton, "Confirm button should be found");
-      ok(!confirmButton.disabled, "confirm button should be active");
-
-      let content = document.getElementById("content");
-
-      let probePromise = BrowserTestUtils.waitForEvent(content, "BackupUI:ProbeDefaultBackupDir");
-      let enablePromise = BrowserTestUtils.waitForEvent(content, "BackupUI:EnableScheduledBackups");
-
-      confirmButton.click();
-
-      await probePromise;
-      turnOnScheduledBackups.dispatchEvent(
-        new CustomEvent("BackupUI:DefaultDirProbeResult", {
-          bubbles: false,
-          detail: { readAccessGranted: true },
-        })
-      );
-
-      await enablePromise;
-      ok(true, "Detected event after selecting the confirm button");
-    })
+    });
 
     /**
      * Tests that pressing the cancel button will dispatch the expected events.

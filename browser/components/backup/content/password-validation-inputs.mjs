@@ -18,16 +18,6 @@ export default class PasswordValidationInputs extends MozLitElement {
     _passwordsMatch: { type: Boolean, state: true },
     _passwordsValid: { type: Boolean, state: true },
     _tooShort: { type: Boolean, state: true },
-    createPasswordLabelL10nId: {
-      type: String,
-      reflect: true,
-      attribute: "create-password-label-l10n-id",
-    },
-    embeddedFxBackupOptIn: {
-      type: Boolean,
-      reflect: true,
-      attribute: "embedded-fx-backup-opt-in",
-    },
   };
 
   static get queries() {
@@ -202,8 +192,7 @@ export default class PasswordValidationInputs extends MozLitElement {
             <div id="new-password-label-wrapper-span-input">
               <span
                 id="new-password-span"
-                data-l10n-id=${this.createPasswordLabelL10nId ||
-                "enable-backup-encryption-create-password-label"}
+                data-l10n-id="enable-backup-encryption-create-password-label"
               ></span>
               <input
                 type="password"
@@ -225,7 +214,6 @@ export default class PasswordValidationInputs extends MozLitElement {
             role="tooltip"
             .hasEmail=${this._hasEmail}
             .tooShort=${this._tooShort}
-            ?embedded-fx-backup-opt-in=${this.embeddedFxBackupOptIn}
           ></password-rules-tooltip>
           <label id="repeat-password-label" for="repeat-password-input">
             <span

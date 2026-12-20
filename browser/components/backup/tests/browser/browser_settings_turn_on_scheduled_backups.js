@@ -193,9 +193,9 @@ add_task(async function test_turn_on_custom_location_filepicker() {
       "Default input for choosing a file path should be found"
     );
     Assert.equal(
-      filePathInputDefault.value,
-      `${PathUtils.filename(documentsPath)} (recommended)`,
-      "Default input displays the expected text"
+      JSON.parse(filePathInputDefault.getAttribute("data-l10n-args")).recommendedFolder,
+      PathUtils.filename(documentsPath),
+      "Default input receives the configured directory label"
     );
     Assert.ok(
       filePathButton,
@@ -580,102 +580,6 @@ async function waitInitialRequestStateSettled() {
   await new Promise(res => setTimeout(res));
 }
 
-/**
- * Tests that the persistent data for embedded components is set when a user picks a file
- * and is flushed once backup is enabled.
- */
-add_task(async function test_embedded_component_persistent_data_filepicker() {
-  await SpecialPowers.pushPrefEnv({
-    set: [[SCHEDULED_BACKUPS_ENABLED_PREF, false]],
-  });
-
-  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
-    await waitInitialRequestStateSettled();
-    let sandbox = sinon.createSandbox();
-    let probeStub = sandbox
-      .stub(BackupService.prototype, "probeDefaultDirAccess")
-      .resolves(true);
-
-    const mockCustomParentDir = await IOUtils.createUniqueDirectory(
-      PathUtils.tempDir,
-      "our-dummy-folder"
-    );
-    let { filePickerShownPromise } =
-      await setup_mockFilePicker(mockCustomParentDir);
-
-    let settings = await waitForBackupSettings(browser);
-    let turnOnButton = settings.scheduledBackupsButtonEl;
-
-    Assert.ok(
-      turnOnButton,
-      "Button to turn on scheduled backups should be found"
-    );
-
-    await openTurnOnScheduledBackupsDialog(settings);
-    let turnOnScheduledBackups = settings.turnOnScheduledBackupsEl;
-
-    // for the purposes of this test, we will act like we are an embedded component
-    turnOnScheduledBackups.embeddedFxBackupOptIn = true;
-
-    // First verify the default input value and dir path button
-    let filePathButton = turnOnScheduledBackups.filePathButtonEl;
-    Assert.ok(
-      filePathButton,
-      "Button for choosing a file path should be found"
-    );
-    filePathButton.click();
-
-    await filePickerShownPromise;
-    await turnOnScheduledBackups.updateComplete;
-
-    await TestUtils.waitForCondition(
-      () =>
-        settings.backupServiceState.embeddedComponentPersistentData?.path !==
-        undefined,
-      "Waiting for persistent path to be set"
-    );
-
-    Assert.equal(
-      settings.backupServiceState.embeddedComponentPersistentData.path,
-      mockCustomParentDir,
-      "Our persistent path should be set correctly"
-    );
-
-    // Let's create a backup
-    let confirmButton = turnOnScheduledBackups.confirmButtonEl;
-    let promise = BrowserTestUtils.waitForEvent(
-      window,
-      "BackupUI:EnableScheduledBackups"
-    );
-
-    Assert.ok(confirmButton, "Confirm button should be found");
-
-    confirmButton.click();
-
-    await promise;
-    await settings.updateComplete;
-
-    Assert.ok(
-      probeStub.calledWith(mockCustomParentDir),
-      "probeDefaultDirAccess should be called with the persisted path"
-    );
-
-    sandbox.restore();
-  });
-
-  await BrowserTestUtils.withNewTab("about:preferences#general-backup", async browser => {
-    let settings = await waitForBackupSettings(browser);
-
-    Assert.deepEqual(
-      settings.backupServiceState.embeddedComponentPersistentData,
-      {},
-      "Our persistent path should be flushed"
-    );
-  });
-
-  await SpecialPowers.popPrefEnv();
-});
-
 add_task(async function test_create_backup_on_enable() {
   await SpecialPowers.pushPrefEnv({
     set: [[SCHEDULED_BACKUPS_ENABLED_PREF, false]],
@@ -741,97 +645,6 @@ add_task(async function test_create_backup_on_enable() {
 
   await SpecialPowers.popPrefEnv();
 });
-
-/**
- * Tests that the persistent data for embedded components is flushed if the dialog is cancelled
- */
-add_task(
-  async function test_embedded_component_persistent_data_filepicker_cancelled() {
-    await SpecialPowers.pushPrefEnv({
-      set: [[SCHEDULED_BACKUPS_ENABLED_PREF, false]],
-    });
-
-    await BrowserTestUtils.withNewTab(
-      "about:preferences#general-backup",
-      async browser => {
-        await waitInitialRequestStateSettled();
-        // Since we also a trigger a createBackup, there might be a bunch of state updates that we don't
-        // want to wait for, let's just stub the createBackup calls to avoid unexpected testing behavior
-        let sandbox = sinon.createSandbox();
-        sandbox.stub(BackupService.prototype, "createBackup").resolves(true);
-
-        const mockCustomParentDir = await IOUtils.createUniqueDirectory(
-          PathUtils.tempDir,
-          "our-dummy-folder"
-        );
-        let { filePickerShownPromise } =
-          await setup_mockFilePicker(mockCustomParentDir);
-
-        let settings = await waitForBackupSettings(browser);
-        let turnOnButton = settings.scheduledBackupsButtonEl;
-
-        Assert.ok(
-          turnOnButton,
-          "Button to turn on scheduled backups should be found"
-        );
-
-        await openTurnOnScheduledBackupsDialog(settings);
-        let turnOnScheduledBackups = settings.turnOnScheduledBackupsEl;
-
-        // for the purposes of this test, we will act like we are an embedded component
-        turnOnScheduledBackups.embeddedFxBackupOptIn = true;
-
-        // First verify the default input value and dir path button
-        let filePathButton = turnOnScheduledBackups.filePathButtonEl;
-
-        Assert.ok(
-          filePathButton,
-          "Button for choosing a file path should be found"
-        );
-        filePathButton.click();
-
-        await filePickerShownPromise;
-        await turnOnScheduledBackups.updateComplete;
-
-        await TestUtils.waitForCondition(
-          () =>
-            settings.backupServiceState.embeddedComponentPersistentData
-              ?.path !== undefined,
-          "Waiting for persistent path to be set"
-        );
-
-        Assert.equal(
-          settings.backupServiceState.embeddedComponentPersistentData.path,
-          mockCustomParentDir,
-          "Our persistent path should be set correctly"
-        );
-
-        let dialog = settings.turnOnScheduledBackupsDialogEl;
-        let closedPromise = BrowserTestUtils.waitForEvent(dialog, "close");
-        dialog.close();
-        await closedPromise;
-
-        await TestUtils.waitForCondition(
-          () =>
-            Object.keys(
-              settings.backupServiceState.embeddedComponentPersistentData
-            ).length === 0,
-          "Waiting for persistent data to be flushed"
-        );
-
-        Assert.deepEqual(
-          settings.backupServiceState.embeddedComponentPersistentData,
-          {},
-          "Our persistent path should be flushed"
-        );
-
-        sandbox.restore();
-      }
-    );
-
-    await SpecialPowers.popPrefEnv();
-  }
-);
 
 /**
  * Tests that EnableScheduledBackups returns an error if no backup directory
