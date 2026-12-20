@@ -242,12 +242,6 @@ support-files = ["file_secure_input.html"]
 
 ["test_sizemode_events.xhtml"]
 
-["test_standalone_native_menu.xhtml"]
-run-if = [
-  "os == 'mac'", # Cocoa widget test
-]
-support-files = ["standalone_native_menu_window.xhtml"]
-
 ["test_surrogate_pair_native_key_handling.xhtml"]
 run-if = [
   "os == 'win'", # Windows widget test

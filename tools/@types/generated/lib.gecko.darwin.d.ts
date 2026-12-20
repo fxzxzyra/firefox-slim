@@ -42,46 +42,6 @@ interface nsIAccessibleMacEvent extends nsISupports {
   readonly data: any;
 }
 
-// https://searchfox.org/firefox-main/source/widget/nsIMacSharingService.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIMacShareCustomItemHandler) --> */
-type nsIMacShareCustomItemHandler = Callable<{
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacShareCustomItemHandler_handle) --> */
-  handle(): void;
-}>
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIMacShareCustomItem) --> */
-interface nsIMacShareCustomItem extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIMacShareCustomItem_label) --> */
-  readonly label: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIMacShareCustomItem_icon) --> */
-  readonly icon: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIMacShareCustomItem_handler) --> */
-  readonly handler: nsIMacShareCustomItemHandler;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIMacSharingService) --> */
-interface nsIMacSharingService extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacSharingService_shareUrlWithPicker) --> */
-  shareUrlWithPicker(anchor: Element, urls: string[], titles: string[], shareTitle: string, customItems: nsIMacShareCustomItem[], copyItem: nsIMacShareCustomItem): void;
-}
-
-// https://searchfox.org/firefox-main/source/widget/nsIStandaloneNativeMenu.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIStandaloneNativeMenu) --> */
-interface nsIStandaloneNativeMenu extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIStandaloneNativeMenu_init) --> */
-  init(aElement: Element): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIStandaloneNativeMenu_menuWillOpen) --> */
-  menuWillOpen(): boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIStandaloneNativeMenu_activateNativeMenuItemAt) --> */
-  activateNativeMenuItemAt(anIndexString: string): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIStandaloneNativeMenu_forceUpdateNativeMenuAt) --> */
-  forceUpdateNativeMenuAt(anIndexString: string): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIStandaloneNativeMenu_dump) --> */
-  dump(): void;
-}
-
 // https://searchfox.org/firefox-main/source/widget/nsITaskbarProgress.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsITaskbarProgress) --> */
@@ -99,16 +59,6 @@ interface nsITaskbarProgress extends nsISupports {
 
   /** <!-- binding_to(idl, method, XPIDL_nsITaskbarProgress_setProgressState) --> */
   setProgressState(state: nsTaskbarProgressState, currentValue?: u64, maxValue?: u64): void;
-}
-
-// https://searchfox.org/firefox-main/source/xpcom/base/nsIMacPreferencesReader.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIMacPreferencesReader) --> */
-interface nsIMacPreferencesReader extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacPreferencesReader_policiesEnabled) --> */
-  policiesEnabled(): boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacPreferencesReader_readPolicySources) --> */
-  readPolicySources(): any;
 }
 
 // https://searchfox.org/firefox-main/source/xpcom/io/nsILocalFileMac.idl
@@ -135,12 +85,7 @@ interface nsIXPCComponents_Interfaces {
   nsIAccessibleMacNSObjectWrapper: nsJSIID<nsIAccessibleMacNSObjectWrapper>;
   nsIAccessibleMacInterface: nsJSIID<nsIAccessibleMacInterface>;
   nsIAccessibleMacEvent: nsJSIID<nsIAccessibleMacEvent>;
-  nsIMacShareCustomItemHandler: nsJSIID<nsIMacShareCustomItemHandler>;
-  nsIMacShareCustomItem: nsJSIID<nsIMacShareCustomItem>;
-  nsIMacSharingService: nsJSIID<nsIMacSharingService>;
-  nsIStandaloneNativeMenu: nsJSIID<nsIStandaloneNativeMenu>;
   nsITaskbarProgress: nsJSIID<nsITaskbarProgress>;
-  nsIMacPreferencesReader: nsJSIID<nsIMacPreferencesReader>;
   nsILocalFileMac: nsJSIID<nsILocalFileMac>;
 }
 

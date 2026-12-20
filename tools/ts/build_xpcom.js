@@ -41,22 +41,15 @@ export {};
 const PLATFORM_SPECIFIC = new Set([
   "nsIAccessibleMacInterface.idl",
   "nsIApplicationChooser.idl",
-  "nsIGeolocationUIUtilsWin.idl",
   "nsIGtkTaskbarProgress.idl",
   "nsIGNOMEShellService.idl",
   "nsILocalFileMac.idl",
-  "nsIMacPreferencesReader.idl",
-  "nsIMacSharingService.idl",
-  "nsIMacShellService.idl",
-  "nsIMacUserActivityUpdater.idl",
   "nsINamedPipeService.idl",
   "nsIOpenTabsProvider.idl",
   "nsIPrintSettingsWin.idl",
-  "nsIStandaloneNativeMenu.idl",
   "nsITaskbarProgress.idl",
   "nsIWinAppHelper.idl",
   "nsIWindowsRegKey.idl",
-  "nsIWindowsShellService.idl",
 ]);
 
 // Emit a typescript interface, along with any related enums.
