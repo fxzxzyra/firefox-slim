@@ -463,8 +463,6 @@ existing_tasks:
   fetch-nsis-3.07: NvAtEwrVRbWO_DDJJ71A8g
   fetch-nsis-3.07-win: IVH1owY-QvmA-PTLqm0O-w
   fetch-octane: Zfccd5hhRCGK4sp-8bYULg
-  fetch-onnxruntime-deps: Z_BfFKHuSzmaipFvJiNZhg
-  fetch-onnxruntime-src: WTd1v4RLTUyfXFQbzAlx8A
   fetch-ort.jsep.wasm: JzRlz9Z1TPKH6G96yo070A
   fetch-pkgconf: O1DtweCRREWpCcWxWDniSA
   fetch-python-dbusmock-0.32.2: dIjIS93lQFypMxWcjvVAhQ
@@ -4983,14 +4981,6 @@ existing_tasks:
   toolchain-newtab-node-modules: FJaO9wRfRquvqyNfkDcp3Q
   toolchain-node-modules: csSjA46LRmWRrN5s4yRu0w
   toolchain-nsis: CZUudsLaSbK8HUP8x--7dA
-  toolchain-onnxruntime-aarch64-apple-darwin: Iee01V9vQXmUHsOl2j0aaQ
-  toolchain-onnxruntime-aarch64-linux-android: K6BzWj7jSuC18kKeeFOeTw
-  toolchain-onnxruntime-arm-linux-androideabi: FhZoyuPdSR2PrgN0wHo7dA
-  toolchain-onnxruntime-i686-windows-msvc: Xc0Fh6HlSHalWWRem2q_eA
-  toolchain-onnxruntime-x86_64-apple-darwin: APBWAQU6QhKcC6AYValPVQ
-  toolchain-onnxruntime-x86_64-linux-android: D3NaEYvRSRinzWDGXjJJGg
-  toolchain-onnxruntime-x86_64-linux-gnu: DVelmLAxSBCxTZenW6R9Ng
-  toolchain-onnxruntime-x86_64-windows-msvc: X4TjzzSgQf6EO-aBbsnJ_w
   toolchain-rustc-dist-toolchain: U5YkpQ4ORVqHgFix0rbDRQ
   toolchain-stylelint-plugin-mozilla: cnxWlWq2Q1SbgKYRmk0HJA
   toolchain-sysroot-aarch64-linux-gnu: YipWjo4FT3KWQAN5NW6OGQ

@@ -57,7 +57,6 @@ win32/debug:
             - sysroot-x86_64-linux-gnu
             - sysroot-wasm32-wasi
             - vs
-            - onnxruntime-i686-windows-msvc
             - winappsdk-x86-pc-windows-msvc
 
 win32/opt:
@@ -107,7 +106,6 @@ win32/opt:
             - sysroot-x86_64-linux-gnu
             - sysroot-wasm32-wasi
             - vs
-            - onnxruntime-i686-windows-msvc
             - winappsdk-x86-pc-windows-msvc
 
 win32-fuzzing/debug:
@@ -157,7 +155,6 @@ win32-fuzzing/debug:
             - sysroot-x86_64-linux-gnu
             - sysroot-wasm32-wasi
             - vs
-            - onnxruntime-i686-windows-msvc
             - winappsdk-x86-pc-windows-msvc
     optimization:
         skip-unless-expanded: null
@@ -211,7 +208,6 @@ win64/debug:
             - sysroot-wasm32-wasi
             - vs
             - dxc-x86_64-pc-windows-msvc
-            - onnxruntime-x86_64-windows-msvc
             - winappsdk-x86_64-pc-windows-msvc
 
 win64-non-unified/plain:
@@ -261,7 +257,6 @@ win64-non-unified/plain:
             - sysroot-wasm32-wasi
             - vs
             - dxc-x86_64-pc-windows-msvc
-            - onnxruntime-x86_64-windows-msvc
             - winappsdk-x86_64-pc-windows-msvc
 
 win64-fuzzing/debug:
@@ -312,7 +307,6 @@ win64-fuzzing/debug:
             - sysroot-wasm32-wasi
             - vs
             - dxc-x86_64-pc-windows-msvc
-            - onnxruntime-x86_64-windows-msvc
             - winappsdk-x86_64-pc-windows-msvc
     optimization:
         skip-unless-expanded: null
@@ -358,7 +352,6 @@ win64-plain/debug:
             - nsis
             - sysroot-wasm32-wasi
             - dxc-x86_64-pc-windows-msvc
-            - onnxruntime-x86_64-windows-msvc
             - winappsdk-x86_64-pc-windows-msvc
     optimization:
         skip-unless-expanded: null
@@ -411,7 +404,6 @@ win64/opt:
             - sysroot-wasm32-wasi
             - vs
             - dxc-x86_64-pc-windows-msvc
-            - onnxruntime-x86_64-windows-msvc
             - winappsdk-x86_64-pc-windows-msvc
 
 win64-appservices/opt:
@@ -460,7 +452,6 @@ win64-appservices/opt:
             - sysroot-wasm32-wasi
             - vs
             - dxc-x86_64-pc-windows-msvc
-            - onnxruntime-x86_64-windows-msvc
             - winappsdk-x86_64-pc-windows-msvc
 
 win64-plain/opt:
@@ -504,7 +495,6 @@ win64-plain/opt:
             - nsis
             - sysroot-wasm32-wasi
             - dxc-x86_64-pc-windows-msvc
-            - onnxruntime-x86_64-windows-msvc
             - winappsdk-x86_64-pc-windows-msvc
     optimization:
         skip-unless-expanded: null
@@ -571,7 +561,6 @@ win32-shippable/opt:
             - sysroot-x86_64-linux-gnu
             - sysroot-wasm32-wasi
             - vs
-            - onnxruntime-i686-windows-msvc
             - winappsdk-x86-pc-windows-msvc
 
 win64-shippable/opt:
@@ -629,7 +618,6 @@ win64-shippable/opt:
             - sysroot-wasm32-wasi
             - vs
             - dxc-x86_64-pc-windows-msvc
-            - onnxruntime-x86_64-windows-msvc
             - winappsdk-x86_64-pc-windows-msvc
 
 win64-nightlyasrelease/opt:
@@ -682,7 +670,6 @@ win64-nightlyasrelease/opt:
             - sysroot-wasm32-wasi
             - vs
             - dxc-x86_64-pc-windows-msvc
-            - onnxruntime-x86_64-windows-msvc
             - winappsdk-x86_64-pc-windows-msvc
 
 win32-add-on-devel/opt:
@@ -727,7 +714,6 @@ win32-add-on-devel/opt:
             - sysroot-x86_64-linux-gnu
             - sysroot-wasm32-wasi
             - vs
-            - onnxruntime-i686-windows-msvc
             - winappsdk-x86-pc-windows-msvc
 
 win64-add-on-devel/opt:
@@ -773,7 +759,6 @@ win64-add-on-devel/opt:
             - sysroot-wasm32-wasi
             - vs
             - dxc-x86_64-pc-windows-msvc
-            - onnxruntime-x86_64-windows-msvc
             - winappsdk-x86_64-pc-windows-msvc
 
 win64-noopt/debug:
@@ -820,7 +805,6 @@ win64-noopt/debug:
             - sysroot-wasm32-wasi
             - vs
             - dxc-x86_64-pc-windows-msvc
-            - onnxruntime-x86_64-windows-msvc
             - winappsdk-x86_64-pc-windows-msvc
 
 win32-noopt/debug:
@@ -866,7 +850,6 @@ win32-noopt/debug:
             - sysroot-x86_64-linux-gnu
             - sysroot-wasm32-wasi
             - vs
-            - onnxruntime-i686-windows-msvc
             - winappsdk-x86-pc-windows-msvc
 
 win32-rusttests/opt:
@@ -1098,7 +1081,6 @@ win64-ccov/opt:
             - nsis
             - sysroot-wasm32-wasi
             - dxc-x86_64-pc-windows-msvc
-            - onnxruntime-x86_64-windows-msvc
             - winappsdk-x86_64-pc-windows-msvc
 
 win64-fuzzing-ccov/opt:
@@ -1154,7 +1136,6 @@ win64-fuzzing-ccov/opt:
             - nsis
             - sysroot-wasm32-wasi
             - dxc-x86_64-pc-windows-msvc
-            - onnxruntime-x86_64-windows-msvc
             - winappsdk-x86_64-pc-windows-msvc
 
 win64-asan/debug:
@@ -1203,7 +1184,6 @@ win64-asan/debug:
             - win64-llvm-symbolizer
             - vs
             - dxc-x86_64-pc-windows-msvc
-            - onnxruntime-x86_64-windows-msvc
             - winappsdk-x86_64-pc-windows-msvc
     optimization:
         skip-unless-expanded: null
@@ -1254,7 +1234,6 @@ win64-asan/opt:
             - win64-llvm-symbolizer
             - vs
             - dxc-x86_64-pc-windows-msvc
-            - onnxruntime-x86_64-windows-msvc
             - winappsdk-x86_64-pc-windows-msvc
 
 win64-asan-fuzzing/opt:
@@ -1301,7 +1280,6 @@ win64-asan-fuzzing/opt:
             - win64-llvm-symbolizer
             - vs
             - dxc-x86_64-pc-windows-msvc
-            - onnxruntime-x86_64-windows-msvc
             - winappsdk-x86_64-pc-windows-msvc
     optimization:
         skip-unless-expanded: null
@@ -1368,7 +1346,6 @@ win32-devedition/opt:
             - sysroot-x86_64-linux-gnu
             - sysroot-wasm32-wasi
             - vs
-            - onnxruntime-i686-windows-msvc
             - winappsdk-x86-pc-windows-msvc
 
 win64-devedition/opt:
@@ -1427,7 +1404,6 @@ win64-devedition/opt:
             - sysroot-wasm32-wasi
             - vs
             - dxc-x86_64-pc-windows-msvc
-            - onnxruntime-x86_64-windows-msvc
             - winappsdk-x86_64-pc-windows-msvc
 
 win64-aarch64/debug:
@@ -1478,7 +1454,6 @@ win64-aarch64/debug:
             - vs
             - dxc-aarch64-pc-windows-msvc
             - winappsdk-aarch64-pc-windows-msvc
-            - onnxruntime-aarch64-windows-msvc
     optimization:
         skip-unless-expanded: null
 
@@ -1530,7 +1505,6 @@ win64-aarch64/opt:
             - vs
             - dxc-aarch64-pc-windows-msvc
             - winappsdk-aarch64-pc-windows-msvc
-            - onnxruntime-aarch64-windows-msvc
     optimization:
         skip-unless-expanded: null
 
@@ -1589,7 +1563,6 @@ win64-aarch64-shippable/opt:
             - vs
             - dxc-aarch64-pc-windows-msvc
             - winappsdk-aarch64-pc-windows-msvc
-            - onnxruntime-aarch64-windows-msvc
 
 win64-aarch64-devedition/opt:
     description: "AArch64 Win64 Dev Edition (shippable)"
@@ -1647,4 +1620,3 @@ win64-aarch64-devedition/opt:
             - vs
             - dxc-aarch64-pc-windows-msvc
             - winappsdk-aarch64-pc-windows-msvc
-            - onnxruntime-aarch64-windows-msvc

@@ -28,7 +28,6 @@ from ..util.cached_tasks import add_optimization
 CACHE_TYPE = "content.v1"
 
 CRX3_SCRIPT = "taskcluster/scripts/misc/fetch-crx3.py"
-ONNXRUNTIME_DEPS_SCRIPT = "taskcluster/scripts/misc/fetch-onnxruntime-deps.sh"
 
 
 class FetchTypeSchema(Schema, forbid_unknown_fields=False, kw_only=True):
@@ -361,37 +360,6 @@ def create_git_fetch_task(config, name, fetch):
         "artifact_name": artifact_name,
         "digest_data": digest_data,
         "secret": ssh_key,
-    }
-
-
-class OnnxruntimeDepsFetchSchema(Schema, forbid_unknown_fields=False, kw_only=True):
-    type: Literal["onnxruntime-deps-fetch"]
-    repo: str
-    revision: str
-    artifact_name: str
-
-
-@fetch_builder("onnxruntime-deps-fetch", schema=OnnxruntimeDepsFetchSchema)
-def create_onnxruntime_deps_fetch_task(config, name, fetch):
-    artifact_name = fetch.get("artifact-name")
-    workdir = "/builds/worker"
-
-    script = os.path.join(workdir, "bin", os.path.basename(ONNXRUNTIME_DEPS_SCRIPT))
-    repo = fetch["repo"]
-    revision = fetch["revision"]
-
-    cmd = ["bash", "-c", f"cd {workdir} && /bin/sh {script} {repo} {revision}"]
-
-    return {
-        "command": cmd,
-        "artifact_name": artifact_name,
-        "docker-image": "fetch-more",
-        "digest_data": [
-            f"repo={repo}",
-            f"revision={revision}",
-            f"artifact_name={artifact_name}",
-            hash_paths(GECKO, [ONNXRUNTIME_DEPS_SCRIPT]),
-        ],
     }
 
 

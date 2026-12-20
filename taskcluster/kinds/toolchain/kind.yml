@@ -57,7 +57,6 @@ tasks-from:
     - nasm.yml
     - nimbus-fml.yml
     - node.yml
-    - onnx.yml
     - pkgconf.yml
     - profiler-node-tools.yml
     - python.yml

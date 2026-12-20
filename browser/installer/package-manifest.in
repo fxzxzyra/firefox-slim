@@ -75,10 +75,6 @@
 #ifdef MOZ_ARTIFACT_BUILDS
 #endif
 
-#ifdef ONNX_RUNTIME
-@BINPATH@/@DLL_PREFIX@onnxruntime@DLL_SUFFIX@
-#endif
-
 [browser]
 ; [Base Browser Files]
 @BINPATH@/@MOZ_APP_NAME@-bin

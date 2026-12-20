@@ -121,12 +121,11 @@ def update_channel(config, jobs):
 UNIFY_JOB_SCRIPT = "taskcluster/scripts/misc/unify.sh"
 
 # Toolchains that are only needed to compile or link, which artifact builds
-# don't do. Binaries such as the ONNX runtime come from the build the
-# artifacts are taken from.
+# don't do.
 COMPILE_TOOLCHAINS = re.compile(
     r"^(?:linux64|win64)-(?:clang(?:-.*)?|cctools-port|rust(?:-.*)?|cbindgen"
     r"|dump_syms|nasm|pkgconf|sccache|winchecksec)$"
-    r"|^(?:sysroot|onnxruntime|dxc|winappsdk)-.*$"
+    r"|^(?:sysroot|dxc|winappsdk)-.*$"
     r"|^(?:macosx64-sdk|vs)$"
 )
 # Likewise for fetches.

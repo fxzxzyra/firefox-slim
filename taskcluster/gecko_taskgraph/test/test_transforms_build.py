@@ -133,7 +133,6 @@ def linux_build():
                 "linux64-node",
                 "linux64-sccache",
                 "sysroot-x86_64-linux-gnu",
-                "onnxruntime-x86_64-linux-gnu",
             ],
             "fetch": ["windows-rs"],
         },

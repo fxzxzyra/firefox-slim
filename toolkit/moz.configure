@@ -4296,14 +4296,6 @@ with only_when(need_perl):
     perl_version_check("5.006")
 
 
-# ONNX runtime support
-# ==============================================================
-
-
-
-
-
-
 set_config(
     "GECKO_TRACE_ENABLE",
     True,

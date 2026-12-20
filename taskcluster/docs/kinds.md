@@ -183,7 +183,7 @@ are run manually via try pushes and the results uploaded to tooltool.
 Upload symbols to tecken for the libraries built by `toolchain` tasks, which the
 Gecko build copies into `dist/bin` rather than building itself and so never dumps
 symbols for. Pairs with each toolchain task setting `enable-full-crashsymbols`:
-currently `dxcompiler.dll` and `onnxruntime`.
+currently `dxcompiler.dll`.
 
 ## spidermonkey
 
