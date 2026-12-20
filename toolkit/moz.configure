@@ -1207,6 +1207,14 @@ pkg_check_modules(
 set_config("MOZ_SYSTEM_BROTLI", True, when="--with-system-brotli")
 
 system_lib_option(
+    "--with-system-lz4",
+    help="Use system LZ4 (located with pkg-config)",
+    when=use_pkg_config,
+)
+pkg_check_modules("MOZ_LZ4", "liblz4 >= 1.10.0", when="--with-system-lz4")
+set_config("MOZ_SYSTEM_LZ4", True, when="--with-system-lz4")
+
+system_lib_option(
     "--with-system-zstd",
     help="Use system Zstd (located with pkg-config)",
     when=use_pkg_config,

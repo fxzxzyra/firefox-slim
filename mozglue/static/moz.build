@@ -8,20 +8,25 @@ UNIFIED_SOURCES += [
     "Compression.cpp",
 ]
 
-SOURCES += [
-    "lz4/lz4.c",
-    "lz4/lz4file.c",
-    "lz4/lz4frame.c",
-    "lz4/lz4hc.c",
-    "xxhash/xxhash.c",
-]
+if CONFIG["MOZ_SYSTEM_LZ4"]:
+    CXXFLAGS += CONFIG["MOZ_LZ4_CFLAGS"]
+    OS_LIBS += CONFIG["MOZ_LZ4_LIBS"]
+    DEFINES["MOZ_SYSTEM_LZ4"] = True
+else:
+    SOURCES += [
+        "lz4/lz4.c",
+        "lz4/lz4file.c",
+        "lz4/lz4frame.c",
+        "lz4/lz4hc.c",
+        "xxhash/xxhash.c",
+    ]
 
-SOURCES["xxhash/xxhash.c"].flags += ["-Wno-unused-function"]
+    SOURCES["xxhash/xxhash.c"].flags += ["-Wno-unused-function"]
 
-LOCAL_INCLUDES += ["xxhash"]
+    LOCAL_INCLUDES += ["xxhash"]
 
-DEFINES["LZ4LIB_VISIBILITY"] = ""
-DEFINES["LZ4FLIB_VISIBILITY"] = ""
+    DEFINES["LZ4LIB_VISIBILITY"] = ""
+    DEFINES["LZ4FLIB_VISIBILITY"] = ""
 
 LICENSES += ["lz4", "xxhash"]
 LICENSES["lz4"].title = "LZ4 License"

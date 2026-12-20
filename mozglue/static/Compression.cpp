@@ -9,8 +9,13 @@
 // to convert `const void* const` to `void*` when calling memchr from
 // corecrt_memory.h.
 
-#include "lz4/lz4.h"
-#include "lz4/lz4frame.h"
+#ifdef MOZ_SYSTEM_LZ4
+#  include <lz4.h>
+#  include <lz4frame.h>
+#else
+#  include "lz4/lz4.h"
+#  include "lz4/lz4frame.h"
+#endif
 
 using namespace mozilla;
 using namespace mozilla::Compression;

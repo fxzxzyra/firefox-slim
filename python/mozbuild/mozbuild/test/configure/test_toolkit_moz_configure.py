@@ -76,9 +76,20 @@ class TestToolkitMozConfigure(BaseConfigureTest):
         sandbox = self.get_sandbox({}, {}, ["--enable-application=browser"])
         self.assertIsNone(sandbox.get_config("MOZ_SYSTEM_LIBVPX"))
         self.assertIsNone(sandbox.get_config("MOZ_SYSTEM_ZSTD"))
+        self.assertIsNone(sandbox.get_config("MOZ_SYSTEM_LZ4"))
         self.assertIsNone(sandbox.get_config("MOZ_JPEG_LIBS"))
         self.assertIsNone(sandbox.get_config("MOZ_ENABLE_LIBPROXY"))
         self.assertIsNone(sandbox.get_config("MOZ_OFFICIAL_BRANDING"))
+
+        sandbox = self.get_sandbox(
+            {},
+            {},
+            ["--enable-application=browser"],
+            {},
+            mozconfig="ac_add_options --without-system-lz4",
+        )
+        self.assertIsNone(sandbox.get_config("MOZ_SYSTEM_LZ4"))
+        self.assertIsNone(sandbox.get_config("MOZ_LZ4_LIBS"))
 
         sandbox = self.get_sandbox(
             {}, {}, ["--enable-application=browser", "--with-system-jpeg"]
@@ -89,6 +100,7 @@ class TestToolkitMozConfigure(BaseConfigureTest):
         packages = [
             ("ogg", "MOZ_OGG", "ogg >= 1.3.6", "-logg"),
             ("zstd", "MOZ_ZSTD", "libzstd >= 1.5.7", "-lzstd"),
+            ("lz4", "MOZ_LZ4", "liblz4 >= 1.10.0", "-llz4"),
         ]
         for name, prefix, requirement, libraries in packages:
             for available in (True, False):
