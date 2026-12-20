@@ -202,49 +202,6 @@ perftest_browser_xhtml_dom.js
 **Measures the size of the DOM**
 
 
-## browser/components/urlbar/tests/browser-ml
-
-Performance tests for urlbar features on Firefox Desktop
-
-browser_quicksuggest_ml_perf.js
-===============================
-
-:owner: GenAI Team
-:name: browser_quicksuggest_ml_perf.js
-:Default options:
-
-::
-
- --perfherder
- --perfherder-metrics name:MLSUGGEST-suggestion-latency-first-use,unit:ms,shouldAlert:False, name:MLSUGGEST-suggestion-latency-warm,unit:ms,shouldAlert:True, name:MLSUGGEST-peak-memory,unit:MiB,shouldAlert:True, name:MLSUGGEST-intent-engine-run-time-first-use,unit:ms,shouldAlert:False, name:MLSUGGEST-intent-engine-run-time-warm,unit:ms,shouldAlert:True, name:MLSUGGEST-intent-memory-after-run-first-use,unit:MiB,shouldAlert:False, name:MLSUGGEST-intent-memory-after-run-warm,unit:MiB,shouldAlert:True, name:MLSUGGEST-ner-engine-run-time-first-use,unit:ms,shouldAlert:False, name:MLSUGGEST-ner-engine-run-time-warm,unit:ms,shouldAlert:True, name:MLSUGGEST-ner-memory-after-run-first-use,unit:MiB,shouldAlert:False, name:MLSUGGEST-ner-memory-after-run-warm,unit:MiB,shouldAlert:True
- --verbose
- --ml-services
- --manifest perftest.toml
- --manifest-flavor browser-chrome
- --try-platform linux, mac, win
-
-**User-perceived latency and inference memory for ML-backed Firefox Suggest, driven through the production urlbar flow**
-
-browser_urlbar_semantic_history_perf.js
-=======================================
-
-:owner: GenAI Team
-:name: browser_urlbar_semantic_history_perf.js
-:Default options:
-
-::
-
- --perfherder
- --perfherder-metrics name:SEMANTICHISTORY-indexing-engine-run-time,unit:ms,shouldAlert:True, name:SEMANTICHISTORY-indexing-memory-after-run,unit:MiB,shouldAlert:True, name:SEMANTICHISTORY-semantic-result-latency,unit:ms,shouldAlert:True, name:SEMANTICHISTORY-peak-memory,unit:MiB,shouldAlert:True, name:SEMANTICHISTORY-engine-creation-time,unit:ms,shouldAlert:True, name:SEMANTICHISTORY-engine-run-time,unit:ms,shouldAlert:True, name:SEMANTICHISTORY-memory-after-run,unit:MiB,shouldAlert:True
- --verbose
- --ml-services
- --manifest perftest.toml
- --manifest-flavor browser-chrome
- --try-platform linux, mac, win
-
-**User-perceived latency and inference memory for semantic history search, driven through history ingestion and the production urlbar flow**
-
-
 ## dom/serviceworkers/test/performance
 
 Performance tests running through Mochitest for Service Workers

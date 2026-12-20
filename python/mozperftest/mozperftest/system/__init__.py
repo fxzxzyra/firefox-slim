@@ -6,7 +6,6 @@ from mozperftest.system.android import AndroidDevice
 from mozperftest.system.binarysetup import BinarySetup
 from mozperftest.system.geckoprofiler import GeckoProfiler
 from mozperftest.system.macos import MacosDevice
-from mozperftest.system.ml_services import MLServices
 from mozperftest.system.pingserver import PingServer
 from mozperftest.system.profile import Profile
 from mozperftest.system.proxy import ProxyRunner
@@ -18,7 +17,6 @@ def get_layers():
     return (
         PingServer,
         Profile,
-        MLServices,
         ProxyRunner,
         AndroidDevice,
         MacosDevice,
@@ -70,24 +68,6 @@ def pick_system(env, flavor, mach_cmd):
                 PingServer,  # needs to come before Profile
                 BinarySetup,  # needs to come before macos
                 MacosDevice,
-                MLServices,
-                Profile,
-                ProxyRunner,
-                AndroidDevice,
-                VersionProducer,
-            ],
-        )
-    if flavor == "eval-mochitest":
-        env.set_arg("ml_services", True)
-
-        return Layers(
-            env,
-            mach_cmd,
-            [
-                PingServer,  # needs to come before Profile
-                BinarySetup,  # needs to come before macos
-                MacosDevice,
-                MLServices,
                 Profile,
                 ProxyRunner,
                 AndroidDevice,

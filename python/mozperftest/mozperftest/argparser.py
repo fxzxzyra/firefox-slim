@@ -30,7 +30,6 @@ FLAVORS = (
     "xpcshell",
     "webpagetest",
     "mochitest",
-    "eval-mochitest",
     "custom-script",
     "alert",
 )
@@ -218,12 +217,8 @@ class PerftestArgumentParser(ArgumentParser):
 
         return namespace, extras
 
-    def parse_args(self, args=None, namespace=None, intermixed=False):
+    def parse_args(self, args=None, namespace=None):
         self.parse_helper(args)
-        if sys.version_info.minor >= 13 or (
-            sys.version_info.minor == 12 and sys.version_info.micro > 7
-        ):
-            return super().parse_args(args, namespace, intermixed=intermixed)
         return super().parse_args(args, namespace)
 
     def parse_known_args(self, args=None, namespace=None):

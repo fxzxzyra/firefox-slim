@@ -32,8 +32,7 @@ METADATA = [
     ("tags", False),
 ]
 
-# Metadata variable names to search for in test scripts
-METADATA_NAMES = ["perfMetadata", "evalMetadata"]
+METADATA_NAME = "perfMetadata"
 
 
 _INFO = """\
@@ -79,8 +78,7 @@ class MissingFieldError(Exception):
 
 class MissingMetadataError(Exception):
     def __init__(self, script):
-        metadata_list = "`, `".join(METADATA_NAMES)
-        super().__init__(f"Missing `{metadata_list}` variable")
+        super().__init__(f"Missing `{METADATA_NAME}` variable")
         self.script = script
 
 
@@ -107,14 +105,13 @@ class ScriptType(Enum):
     mochitest = 3
     custom = 4
     alert = 5
-    eval_mochitest = 6
 
 
 class HTMLScriptParser(HTMLParser):
     def handle_data(self, data):
         if self.script_content is None:
             self.script_content = []
-        if any(name in data for name in METADATA_NAMES):
+        if METADATA_NAME in data:
             self.script_content.append(data)
         if any(func_name in data for func_name in XPCSHELL_FUNCS):
             self.script_content.append(data)
@@ -162,10 +159,7 @@ class ScriptInfo(defaultdict):
         if self.get("options", {}).get("default", {}).get("manifest_flavor"):
             # Only mochitest tests have a manifest flavor
             self["test"] = "mochitest"
-            if self.get("eval"):
-                self.script_type = ScriptType.eval_mochitest
-            else:
-                self.script_type = ScriptType.mochitest
+            self.script_type = ScriptType.mochitest
 
     def _get_node_builtins(self):
         """
@@ -269,7 +263,7 @@ class ScriptInfo(defaultdict):
         """
         Runs the JS script in a Node.js VM with mocked globals to safely extract metadata.
         Returns:
-            dict: Parsed metadata including `__function_keys__` and `__metadata_name__`.
+            dict: Parsed metadata including `__function_keys__`.
         """
         global_funcs, global_vars, member_calls = self._classify_globals()
         stub_declarations = STUB_RETURN_JS + "\n".join(
@@ -289,31 +283,18 @@ class ScriptInfo(defaultdict):
             )
             stub_declarations += f"\nglobalThis.{obj} = {{ {func_defs} }};"
 
-        metadata_names_json = json.dumps(METADATA_NAMES)
-        inject_statements = "\n".join(
-            f"            if (typeof {name} !== 'undefined') globalThis.{name} = {name};"
-            for name in METADATA_NAMES
-        )
-        context_init = ",\n            ".join(
-            f"{name}: undefined" for name in METADATA_NAMES
-        )
-        metadata_chain = " ||\n            ".join(
-            [f"context.{name}" for name in METADATA_NAMES]
-            + [f"context.module.exports.{name}" for name in METADATA_NAMES]
-        )
-
         js_code = f"""
         const vm = require('vm');
 
         const injectMetadata = `
-{inject_statements}
+            if (typeof perfMetadata !== 'undefined') globalThis.perfMetadata = perfMetadata;
         `
         const fileCode = {json.dumps(self.script_content)};
         const stubGlobals = {json.dumps(stub_declarations)};
         const finalScript = fileCode + injectMetadata
 
         const context = {{
-            {context_init},
+            perfMetadata: undefined,
             module: {{ exports: {{}} }},
             console: console,
         }};
@@ -323,17 +304,8 @@ class ScriptInfo(defaultdict):
         vm.runInContext(finalScript, context);
 
         const metadata =
-            {metadata_chain} ||
+            context.perfMetadata || context.module.exports.perfMetadata ||
             context.module.exports;
-
-        const metadataNames = {metadata_names_json};
-        let metadataName = null;
-        for (const name of metadataNames) {{
-            if (context[name] || context.module.exports[name]) {{
-                metadataName = name;
-                break;
-            }}
-        }}
 
         const functionKeys = Object.entries(metadata)
             .filter(([key, val]) => typeof val === 'function')
@@ -341,8 +313,7 @@ class ScriptInfo(defaultdict):
 
         const result = {{
             ...metadata,
-            __function_keys__: functionKeys,
-            __metadata_name__: metadataName
+            __function_keys__: functionKeys
         }};
 
         if (!result) throw new Error('metadata not found');
@@ -364,15 +335,12 @@ class ScriptInfo(defaultdict):
     def _parse_script_content(self):
         self.parsed = esprima.parseScript(self.script_content)
         parsed_metadata_dynamic = False
-        metadata_name = None
         try:
             metadata = self._get_perf_metadata_from_node()
             for key, value in metadata.items():
                 if key == "__function_keys__":
                     for func_name in value:
                         self[func_name] = func_name
-                elif key == "__metadata_name__":
-                    metadata_name = value
                 else:
                     self[key] = value
             parsed_metadata_dynamic = True
@@ -411,12 +379,11 @@ class ScriptInfo(defaultdict):
                     if (
                         decl.type != "VariableDeclarator"
                         or decl.id.type != "Identifier"
-                        or decl.id.name not in METADATA_NAMES
+                        or decl.id.name != METADATA_NAME
                         or decl.init is None
                     ):
                         continue
                     found_metadata = True
-                    metadata_name = decl.id.name
                     self.scan_properties(decl.init.properties)
                     continue
 
@@ -433,23 +400,10 @@ class ScriptInfo(defaultdict):
 
             # now scanning the properties
             found_metadata = True
-            for name in METADATA_NAMES:
-                if any(
-                    prop.key.name == name
-                    for prop in stmt.expression.right.properties
-                    if hasattr(prop, "key") and hasattr(prop.key, "name")
-                ):
-                    metadata_name = name
-                    break
-            if not metadata_name:
-                metadata_name = METADATA_NAMES[0]
             self.scan_properties(stmt.expression.right.properties)
 
         if not (found_metadata or parsed_metadata_dynamic):
             raise MissingMetadataError(self.script)
-
-        if metadata_name == "evalMetadata":
-            self["eval"] = True
 
     def _parse_html_file(self):
         self._set_script_content()
@@ -630,8 +584,6 @@ class ScriptInfo(defaultdict):
             result["flavor"] = "xpcshell"
         if self.script_type == ScriptType.mochitest:
             result["flavor"] = "mochitest"
-        if self.script_type == ScriptType.eval_mochitest:
-            result["flavor"] = "eval-mochitest"
         if self.script_type == ScriptType.custom:
             result["flavor"] = "custom-script"
 

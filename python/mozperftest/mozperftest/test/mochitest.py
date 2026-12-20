@@ -12,11 +12,9 @@ from mozperftest.test.functionaltestrunner import (
     FunctionalTestRunner,
 )
 from mozperftest.utils import (
-    EVAL_DATA_MATCHER,
     ON_TRY,
     PERF_METRICS_MATCHER,
     LogProcessor,
-    NoEvalDataError,
     NoPerfMetricsError,
     install_requirements_file,
 )
@@ -55,7 +53,7 @@ class MochitestData:
     merge = transform
 
 
-class _Mochitest(Layer):
+class PerfMochitest(Layer):
     """Runs a mochitest test through `mach test` locally, and directly with mochitest in CI."""
 
     name = "mochitest"
@@ -293,7 +291,7 @@ class _Mochitest(Layer):
             args.symbolsPath = str(Path(fetch_dir, "crashreporter-symbols"))
             args.certPath = str(Path(fetch_dir, "certs"))
 
-        log_processor = self._get_log_processor()
+        log_processor = LogProcessor(PERF_METRICS_MATCHER)
 
         with redirect_stdout(log_processor):
             # Perftest calls mochitest in-process, so there's no mozharness
@@ -336,34 +334,13 @@ class _Mochitest(Layer):
             if status is not None and status != 0:
                 raise MochitestTestFailure("Test failed to run")
 
-            self._extract_payload_from_log(log_processor, metadata)
+            self._extract_payload_from_log(log_processor)
 
         self._handle_payloads(metadata, test_name)
 
         return metadata
 
-    @staticmethod
-    def _get_log_processor():
-        raise NotImplementedError
-
-    def _extract_payload_from_log(self, log_processor, metadata):
-        """The payload for perftests and evals are output to the log, and extracted
-        into the mozperftest harness for processing."""
-        raise NotImplementedError
-
-    def _handle_payloads(self, metadata, test_name):
-        """After the payloads are extracting from the log, handle the final processing."""
-        raise NotImplementedError
-
-
-class PerfMochitest(_Mochitest):
-    """A mochitest that collects the `perfResults` from stdout"""
-
-    @staticmethod
-    def _get_log_processor():
-        return LogProcessor(PERF_METRICS_MATCHER)
-
-    def _extract_payload_from_log(self, log_processor, metadata):
+    def _extract_payload_from_log(self, log_processor):
         """Parse metrics found"""
         for metrics_line in log_processor.match:
             self.payloads_from_log.append(
@@ -404,45 +381,3 @@ class PerfMochitest(_Mochitest):
             "transformer": "mozperftest.test.mochitest:MochitestData",
             "results": results,
         })
-
-
-class EvalMochitest(_Mochitest):
-    """A mochitest that collects the `evalDataPayload` from stdout"""
-
-    @staticmethod
-    def _get_log_processor():
-        return LogProcessor(EVAL_DATA_MATCHER)
-
-    def _extract_payload_from_log(self, log_processor, metadata):
-        """Parse the eval data payload from the log."""
-        for eval_line in log_processor.match:
-            self.payloads_from_log.append(
-                # Take:
-                #   "evalDataPayload | { ... }"
-                # Partition into:
-                #   ('evalDataPayload ', '|', " { ... }")
-                # Then extract the payload:
-                #   "{ ... }"
-                # And finally load it as JSON
-                #   { ... }
-                json.loads(eval_line.partition("|")[2].strip())
-            )
-
-    def _handle_payloads(self, metadata, test_name):
-        if not self.payloads_from_log:
-            raise NoEvalDataError("mochitest")
-
-        output_dir = Path(self.get_arg("output")).resolve()
-        output_dir.mkdir(parents=True, exist_ok=True)
-        out_file = output_dir / f"{Path(test_name).stem}-eval-data.json"
-        pretty_json = json.dumps(self.payloads_from_log, indent=2)
-        out_file.write_text(pretty_json)
-
-        try:
-            display_path = out_file.relative_to(Path(self.topsrcdir))
-        except ValueError:
-            display_path = out_file
-
-        print(f"Evaluation data written to {display_path}")
-
-        metadata.add_eval_payload(test_name, self.payloads_from_log)

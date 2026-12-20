@@ -42,12 +42,6 @@ suites:
         tests:
             Dom-size: ""
 
-    browser/components/urlbar/tests/browser-ml:
-        description: "Performance tests for urlbar features on Firefox Desktop"
-        tests:
-            "browser_urlbar_semantic_history_perf.js": ""
-            "browser_quicksuggest_ml_perf.js": ""
-
     dom/serviceworkers/test/performance:
         description: "Performance tests running through Mochitest for Service Workers"
         tests:

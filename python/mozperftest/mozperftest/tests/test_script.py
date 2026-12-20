@@ -11,6 +11,7 @@ import pytest
 from mozperftest.script import (
     BadOptionTypeError,
     MissingFieldError,
+    MissingMetadataError,
     ParseError,
     ScriptInfo,
     ScriptType,
@@ -73,7 +74,7 @@ def test_scriptinfo_mochitest_missing_perfmetadata():
     with temp_file(name="sample.html", content="<html></html>") as temp:
         with pytest.raises(ParseError) as exc_info:
             ScriptInfo(temp)
-        assert "Missing `perfMetadata`, `evalMetadata` variable" in str(exc_info.value)
+        assert isinstance(exc_info.value.exception, MissingMetadataError)
 
 
 @pytest.mark.parametrize("script", [EXAMPLE_XPCSHELL_TEST, EXAMPLE_XPCSHELL_TEST2])

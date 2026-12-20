@@ -5,7 +5,7 @@ from mozperftest.layers import Layers
 from mozperftest.test.alert import AlertTestRunner
 from mozperftest.test.androidlog import AndroidLog
 from mozperftest.test.browsertime import BrowsertimeRunner
-from mozperftest.test.mochitest import EvalMochitest, PerfMochitest
+from mozperftest.test.mochitest import PerfMochitest
 from mozperftest.test.shellscript import ShellScriptRunner
 from mozperftest.test.webpagetest import WebPageTest
 from mozperftest.test.xpcshell import XPCShell
@@ -34,8 +34,6 @@ def pick_test(env, flavor, mach_cmd):
         return Layers(env, mach_cmd, (WebPageTest,))
     if flavor == "mochitest":
         return Layers(env, mach_cmd, (PerfMochitest,))
-    if flavor == "eval-mochitest":
-        return Layers(env, mach_cmd, (EvalMochitest,))
     if flavor == "custom-script":
         return Layers(env, mach_cmd, (ShellScriptRunner,))
     if flavor == "alert":

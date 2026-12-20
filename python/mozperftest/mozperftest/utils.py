@@ -33,7 +33,6 @@ MULTI_TASK_ROOT = f"{API_ROOT}/tasks"
 ON_TRY = "MOZ_AUTOMATION" in os.environ
 DOWNLOAD_TIMEOUT = 30
 PERF_METRICS_MATCHER = re.compile(r"(perfMetrics.*)")
-EVAL_DATA_MATCHER = re.compile(r"(evalDataPayload.*)")
 PRETTY_APP_NAMES = {
     "org.mozilla.fenix": "fenix",
     "org.mozilla.firefox": "fenix",
@@ -57,17 +56,6 @@ class NoPerfMetricsError(Exception):
         super().__init__(
             f"No perftest results were found in the {flavor} test. Results must be "
             'reported using:\n info("perfMetrics", { metricName: metricValue });'
-        )
-
-
-class NoEvalDataError(Exception):
-    """Raised when evalDataPayload was not found, or were not output
-    during a test run."""
-
-    def __init__(self, flavor):
-        super().__init__(
-            f"No eval data was found in the {flavor} test. Results must be "
-            'reported using:\n info("evalDataPayload", { evalData: evalValue });'
         )
 
 
