@@ -1592,8 +1592,6 @@ pref("app.normandy.shieldLearnMoreUrl", "https://support.mozilla.org/1/firefox/%
   pref("intl.multilingual.liveReloadBidirectional", false);
 #endif
 
-// Enable personalized extension recommendations
-
 pref("browser.engagement.recent_visited_origins.expiry", 86400); // 24 * 60 * 60 (24 hours in seconds)
 pref("browser.engagement.downloads-button.has-used", false);
 pref("browser.engagement.home-button.has-used", false);
@@ -2071,32 +2069,14 @@ pref("browser.shareqrcode.enabled", true);
 // Whether to embed a logo in the center of generated QR codes.
 pref("browser.shareqrcode.embed_logo", true);
 
-// Mozilla-controlled domains that are allowed to use non-standard
-// context properties for SVG images for use in the browser UI. Please
-// keep this list short. This preference (and SVG `context-` keyword support)
-// are expected to go away once a standardized alternative becomes
-// available.
-pref("svg.context-properties.content.allowed-domains", "profile.accounts.firefox.com,profile.stage.mozaws.net");
-
-// Preference that allows individual users to disable Firefox Translations.
-#ifdef NIGHTLY_BUILD
-  pref("extensions.translations.disabled", true);
-#endif
-
 // Turn on interaction measurements
 pref("browser.places.interactions.enabled", true);
 
-// If the user has seen the Firefox View feature tour this value reflects
-// the id of the last screen they saw and whether they completed the tour
-pref("browser.firefox-view.feature-tour", "{\"screen\":\"FIREFOX_VIEW_SPOTLIGHT\",\"complete\":false}");
 // Number of times the user visited about:firefoxview via the button/hidden tab in the past 30 days
 pref("browser.firefox-view.button-clicks", "{\"count\":0,\"lastCountTime\":\"\"}");
 
 // Enables virtual list functionality in Firefox View.
 pref("browser.firefox-view.virtual-list.enabled", true);
-
-// If the user has seen the pdf.js feature tour this value reflects the tour
-// message id, the id of the last screen they saw, and whether they completed the tour
 
 // Parameters for the swipe-to-navigation icon.
 //
