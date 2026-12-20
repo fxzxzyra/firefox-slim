@@ -123,7 +123,7 @@
 #include "nsIAuthPrompt2.h"
 #include "nsIAuthPromptCallback.h"
 #include "nsICancelable.h"
-#include "nsILoginManagerAuthPrompter.h"
+#include "nsIAuthPromptContext.h"
 #include "nsIScriptSecurityManager.h"
 #include "nsISecureBrowserUI.h"
 #include "nsIXULRuntime.h"
@@ -3477,7 +3477,7 @@ BrowserParent::GetAuthPrompt(uint32_t aPromptReason, const nsIID& iid,
   rv = wwatch->GetPrompt(window, iid, getter_AddRefs(prompt));
   NS_ENSURE_SUCCESS(rv, rv);
 
-  nsCOMPtr<nsILoginManagerAuthPrompter> prompter = do_QueryInterface(prompt);
+  nsCOMPtr<nsIAuthPromptContext> prompter = do_QueryInterface(prompt);
   if (prompter) {
     prompter->SetBrowser(mFrameElement);
   }

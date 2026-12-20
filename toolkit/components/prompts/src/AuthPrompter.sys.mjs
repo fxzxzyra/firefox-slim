@@ -68,30 +68,16 @@ XPCOMUtils.defineLazyPreferenceGetter(
 );
 
 /**
- * Implements nsIPromptFactory
- *
- * Invoked by [toolkit/components/prompts/src/Prompter.sys.mjs]
+ * Creates protocol authentication prompts and coalesces pending requests.
  */
-export function AuthPromptFactory() {}
+function AuthPromptFactory() {
+  this._pendingPrompts = new WeakMap();
+  this._noBrowser = {};
+}
 
 AuthPromptFactory.prototype = {
-  classID: Components.ID("{749e62f4-60ae-4569-a8a2-de78b649660e}"),
-  QueryInterface: ChromeUtils.generateQI(["nsIPromptFactory"]),
-
-  // Tracks pending auth prompts per top level browser and hash key.
-  // browser -> hashkey -> prompt
-  // This enables us to consolidate auth prompts with the same browser and
-  // hashkey (level, origin, realm).
-  _pendingPrompts: new WeakMap(),
-
-  // We use a separate bucket for when we don't have a browser.
-  // _noBrowser -> hashkey -> prompt
-  _noBrowser: {},
-
   getPrompt(aWindow, aIID) {
-    var prompt = new AuthPrompter().QueryInterface(aIID);
-    prompt.init(aWindow, this);
-    return prompt;
+    return new AuthPrompter(aWindow, this).QueryInterface(aIID);
   },
 
   getPendingPrompt(browser, hashKey) {
@@ -178,14 +164,10 @@ AuthPromptFactory.prototype = {
   },
 }; // end of AuthPromptFactory implementation
 
-ChromeUtils.defineLazyGetter(
-  AuthPromptFactory.prototype,
-  "log",
-  () => {
-    let logger = lazy.AuthLogger.createLogger("AuthPromptFactory");
-    return logger.log.bind(logger);
-  }
-);
+ChromeUtils.defineLazyGetter(AuthPromptFactory.prototype, "log", () => {
+  let logger = lazy.AuthLogger.createLogger("AuthPromptFactory");
+  return logger.log.bind(logger);
+});
 
 /* ==================== AuthPrompter ==================== */
 
@@ -202,22 +184,34 @@ ChromeUtils.defineLazyGetter(
  * nsIAuthPrompt2: Is invoked by a channel for protocol-based authentication
  * (eg HTTP Authenticate, FTP login).
  *
- * nsILoginManagerAuthPrompter: Used by consumers to indicate which tab/window a
+ * nsIAuthPromptContext: Used by consumers to indicate which tab/window a
  * prompt should appear on.
  */
-export function AuthPrompter() {}
+function AuthPrompter(aWindow, aFactory) {
+  this._factory = aFactory;
+  this._chromeWindow = null;
+  this._browser = null;
+  if (aWindow?.isChromeWindow) {
+    this._chromeWindow = aWindow;
+  } else if (aWindow) {
+    const browser = aWindow.docShell.chromeEventHandler;
+    if (!browser?.documentGlobal) {
+      throw new Components.Exception(
+        "No browser window is available for the authentication prompt",
+        Cr.NS_ERROR_NOT_AVAILABLE
+      );
+    }
+    this._chromeWindow = browser.documentGlobal;
+    this._browser = browser;
+  }
+}
 
 AuthPrompter.prototype = {
-  classID: Components.ID("{8aa66d77-1bbb-45a6-991e-b8f47751c291}"),
   QueryInterface: ChromeUtils.generateQI([
     "nsIAuthPrompt",
     "nsIAuthPrompt2",
-    "nsILoginManagerAuthPrompter",
+    "nsIAuthPromptContext",
   ]),
-
-  _factory: null,
-  _chromeWindow: null,
-  _browser: null,
 
   /* ---------- nsIAuthPrompt prompts ---------- */
 
@@ -455,24 +449,7 @@ AuthPrompter.prototype = {
     return cancelable;
   },
 
-  /* ---------- nsILoginManagerAuthPrompter prompts ---------- */
-
-  init(aWindow = null, aFactory = null) {
-    if (!aWindow) {
-      // There may be no applicable window e.g. in a Sandbox or JSM.
-      this._chromeWindow = null;
-      this._browser = null;
-    } else if (aWindow.isChromeWindow) {
-      this._chromeWindow = aWindow;
-      // needs to be set explicitly using setBrowser
-      this._browser = null;
-    } else {
-      let { win, browser } = this._getChromeWindow(aWindow);
-      this._chromeWindow = win;
-      this._browser = browser;
-    }
-    this._factory = aFactory || null;
-  },
+  /* ---------- nsIAuthPromptContext ---------- */
 
   set browser(aBrowser) {
     this._browser = aBrowser;
@@ -483,23 +460,6 @@ AuthPrompter.prototype = {
   },
 
   /* ---------- Internal Methods ---------- */
-
-  /**
-   * Given a content DOM window, returns the chrome window and browser it's in.
-   */
-  _getChromeWindow(aWindow) {
-    let browser = aWindow.docShell.chromeEventHandler;
-    if (!browser) {
-      return null;
-    }
-
-    let chromeWin = browser.documentGlobal;
-    if (!chromeWin) {
-      return null;
-    }
-
-    return { win: chromeWin, browser };
-  },
 
   /**
    * Returns [username, password] as extracted from aAuthInfo (which
@@ -541,3 +501,9 @@ ChromeUtils.defineLazyGetter(AuthPrompter.prototype, "log", () => {
   let logger = lazy.AuthLogger.createLogger("AuthPrompter");
   return logger.log.bind(logger);
 });
+
+const authPromptFactory = new AuthPromptFactory();
+
+export function getAuthPrompter(window, iid) {
+  return authPromptFactory.getPrompt(window, iid);
+}

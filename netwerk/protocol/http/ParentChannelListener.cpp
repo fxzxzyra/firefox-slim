@@ -20,7 +20,7 @@
 #include "nsIAuthPrompt.h"
 #include "nsIAuthPrompt2.h"
 #include "nsIHttpHeaderVisitor.h"
-#include "nsILoginManagerAuthPrompter.h"
+#include "nsIAuthPromptContext.h"
 #include "nsIPrompt.h"
 #include "nsIPromptFactory.h"
 #include "nsISecureBrowserUI.h"
@@ -263,7 +263,7 @@ ParentChannelListener::GetAuthPrompt(uint32_t aPromptReason, const nsIID& iid,
   rv = wwatch->GetPrompt(window, iid, getter_AddRefs(prompt));
   NS_ENSURE_SUCCESS(rv, rv);
 
-  nsCOMPtr<nsILoginManagerAuthPrompter> prompter = do_QueryInterface(prompt);
+  nsCOMPtr<nsIAuthPromptContext> prompter = do_QueryInterface(prompt);
   if (prompter) {
     prompter->SetBrowser(frame);
   }

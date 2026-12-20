@@ -2941,7 +2941,7 @@ var DownloadAddonInstall = class extends AddonInstall {
       );
       let prompt = factory.getPrompt(win, Ci.nsIAuthPrompt2);
 
-      if (this.browser && prompt instanceof Ci.nsILoginManagerAuthPrompter) {
+      if (this.browser && prompt instanceof Ci.nsIAuthPromptContext) {
         prompt.browser = this.browser;
       }
 

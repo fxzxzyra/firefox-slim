@@ -9,6 +9,8 @@ import { BrowserUtils } from "resource://gre/modules/BrowserUtils.sys.mjs";
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   ClipboardContextMenu: "resource://gre/modules/ClipboardContextMenu.sys.mjs",
+  getAuthPrompter:
+    "moz-src:///toolkit/components/prompts/src/AuthPrompter.sys.mjs",
 });
 
 const {
@@ -44,15 +46,12 @@ Prompter.prototype = {
   /* ----------  nsIPromptFactory  ---------- */
 
   getPrompt(domWin, iid) {
-    // Protocol authentication is handled by the authentication prompt factory.
+    // Protocol authentication uses its own request queue.
     if (iid.equals(Ci.nsIAuthPrompt2) || iid.equals(Ci.nsIAuthPrompt)) {
       try {
-        let authPromptFactory = Cc[
-          "@mozilla.org/passwordmanager/authpromptfactory;1"
-        ].getService(Ci.nsIPromptFactory);
-        return authPromptFactory.getPrompt(domWin, iid);
+        return lazy.getAuthPrompter(domWin, iid);
       } catch (e) {
-        console.error("nsPrompter: Delegation to authentication prompt factory failed: ", e);
+        console.error("nsPrompter: Authentication prompt creation failed: ", e);
       }
     }
 

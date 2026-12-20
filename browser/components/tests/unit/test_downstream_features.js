@@ -71,7 +71,6 @@ add_task(function test_context_menu_import_without_pdf() {
 
 add_task(function test_disabled_features_cannot_be_reenabled() {
   Assert.ok(!("@mozilla.org/login-manager;1" in Cc));
-  Assert.ok("@mozilla.org/passwordmanager/authpromptfactory;1" in Cc);
   Assert.ok(!("@mozilla.org/weave/service;1" in Cc));
   Assert.ok(!("@mozilla.org/browser/synced-bookmarks-merger;1" in Cc));
   Assert.ok(!("@mozilla.org/network/protocol/about;1?what=sync-log" in Cc));

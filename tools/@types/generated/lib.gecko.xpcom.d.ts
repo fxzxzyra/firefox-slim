@@ -9500,13 +9500,11 @@ interface nsILockstore extends nsISupports {
   deleteKek(kekRef: string): Promise<any>;
 }
 
-// https://searchfox.org/firefox-main/source/toolkit/components/prompts/src/nsILoginManagerAuthPrompter.idl
+// https://searchfox.org/firefox-main/source/toolkit/components/prompts/src/nsIAuthPromptContext.idl
 
-/** <!-- binding_to(idl, interface_name, XPIDL_nsILoginManagerAuthPrompter) --> */
-interface nsILoginManagerAuthPrompter extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsILoginManagerAuthPrompter_init) --> */
-  init(aWindow: nsIDOMWindow): void;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILoginManagerAuthPrompter_browser) --> */
+/** <!-- binding_to(idl, interface_name, XPIDL_nsIAuthPromptContext) --> */
+interface nsIAuthPromptContext extends nsISupports {
+  /** <!-- binding_to(idl, attribute, XPIDL_nsIAuthPromptContext_browser) --> */
   browser: Element;
 }
 
@@ -25176,7 +25174,7 @@ interface nsIXPCComponents_Interfaces {
   mozILocaleService: nsJSIID<mozILocaleService>;
   mozIOSPreferences: nsJSIID<mozIOSPreferences>;
   nsILockstore: nsJSIID<nsILockstore>;
-  nsILoginManagerAuthPrompter: nsJSIID<nsILoginManagerAuthPrompter>;
+  nsIAuthPromptContext: nsJSIID<nsIAuthPromptContext>;
   nsIMIMEHeaderParam: nsJSIID<nsIMIMEHeaderParam>;
   nsIHandlerInfo: nsJSIID<nsIHandlerInfo>;
   nsIMIMEInfo: nsJSIID<nsIMIMEInfo>;

@@ -1,6 +1,6 @@
 [DEFAULT]
 head = ""
 
-["test_wwauthpromptfactory.js"]
+["test_authprompt_context.js"]
 
 ["test_wwpromptfactory.js"]

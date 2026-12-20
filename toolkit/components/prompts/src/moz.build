@@ -13,7 +13,7 @@ XPCOM_MANIFESTS += [
 ]
 
 XPIDL_SOURCES += [
-    "nsILoginManagerAuthPrompter.idl",
+    "nsIAuthPromptContext.idl",
 ]
 
 XPIDL_MODULE = "authprompter"
