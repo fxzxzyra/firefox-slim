@@ -97,7 +97,6 @@ TelemetryModule
 TextGenerator
 Timer
 ToastBgThread
-TRR Background
 URL Classifier
 VideoCapture
 VRService

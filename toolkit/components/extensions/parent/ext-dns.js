@@ -50,7 +50,6 @@ this.dns = class extends ExtensionAPI {
                       // no canonicalName
                     }
                   }
-                  response.isTRR = inRecord.IsTRR();
                   while (inRecord.hasMore()) {
                     let addr = inRecord.getNextAddrAsString();
                     // Sometimes there are duplicate records with the same ip.

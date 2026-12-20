@@ -164,10 +164,6 @@ perf:
           Version of HTTP protocol used.
         type: quantity
         unit: integer
-      trr_domain:
-        description: |
-          TRR domain used.
-        type: string
       document_features:
         description: >
           Bitfield of web features in use within this document:

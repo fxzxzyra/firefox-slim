@@ -247,7 +247,7 @@ security.ui.neterror:
     type: event
     description: >
       The about:neterror page is loaded with a network error (not a
-      certificate error, TLS error, or DoH warning). The error code is
+      certificate error or TLS error). The error code is
       recorded in the value extra key.
     bugs:
       - https://bugzil.la/2022590
@@ -482,7 +482,7 @@ security.ui.neterror:
     type: event
     description: >
       How the user left an online dnsNotFound page on which the search CTA was
-      eligible (browser.netError.searchCTA.enabled on, online, not TRR-only, and
+      eligible (browser.netError.searchCTA.enabled on, online, and
       the top-level document, so a frame records nothing here).
       Recorded exactly once per page: at the click for the three click-driven
       reasons, and at pagehide otherwise. Clicking Search opens a separate tab

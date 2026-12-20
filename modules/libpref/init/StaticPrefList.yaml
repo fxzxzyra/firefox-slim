@@ -14431,20 +14431,6 @@
   value: true
   mirror: always
 
-# Whether to check the registry for proxies on network changes that indicate
-# that TRR should not be used.
-- name: network.notify.checkForProxies
-  type: RelaxedAtomicBool
-  value: true
-  mirror: always
-
-# Whether to check the registry for NRPT rules on network changes that
-# indicate that TRR should not be used.
-- name: network.notify.checkForNRPT
-  type: RelaxedAtomicBool
-  value: true
-  mirror: always
-
 # Whether NotifyIpInterfaceChange should be called immediately after
 # registration in order to record the initial state of the network adapters.
 - name: network.notify.initial_call

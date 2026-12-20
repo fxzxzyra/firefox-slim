@@ -1374,20 +1374,6 @@ networking:
     expires: never
     unit: bitfield
 
-  trr_connection_cycle_count:
-    type: labeled_counter
-    description: >
-      Number of times we cycled the TRR connection.
-      Keyed by TRR provider URL.
-    bugs:
-      - https://bugzil.la/1737198
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2037081
-    data_reviews:
-      - https://bugzil.la/1737198
-    notification_emails:
-      - necko@mozilla.com
-    expires: never
-
   data_transferred_v3_kb:
     type: labeled_counter
     description: >
