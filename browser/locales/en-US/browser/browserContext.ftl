@@ -360,23 +360,6 @@ main-context-menu-send-to-mobile-connect-phone-from-page = Connect a Device to S
 
 ##
 
-# Displayed when there are saved passwords and the user clicks inside a username or password field
-main-context-menu-use-saved-password =
-    .label = Use Saved Password
-    .accesskey = o
-
-main-context-menu-use-relay-mask =
-    .label = Use { -relay-brand-short-name } Email Mask
-    .accesskey = E
-
-main-context-menu-suggest-strong-password =
-    .label = Suggest Strong Password…
-    .accesskey = S
-
-main-context-menu-manage-passwords =
-    .label = Manage Passwords
-    .accesskey = M
-
 main-context-menu-add-engine =
     .label = Add Search Engine
     .accesskey = S

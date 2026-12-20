@@ -1957,7 +1957,6 @@ export var Policies = {
         "privacy.userContext.enabled",
         "privacy.userContext.ui.enabled",
         "sidebar.",
-        "signon.",
         "spellchecker.",
         "svg.context-properties.content.enabled",
         "svg.disabled",

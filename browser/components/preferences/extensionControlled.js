@@ -42,7 +42,6 @@ const API_PROXY_PREFS = [
   "network.proxy.socks5_remote_dns",
   "network.proxy.no_proxies_on",
   "network.proxy.autoconfig_url",
-  "signon.autologin.proxy",
 ];
 
 let extensionControlledContentIds = {

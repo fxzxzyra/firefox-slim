@@ -59,14 +59,12 @@ ExtensionPreferencesManager.addSetting("proxy.settings", {
     "network.proxy.socks5_remote_dns",
     "network.proxy.no_proxies_on",
     "network.proxy.autoconfig_url",
-    "signon.autologin.proxy",
     "network.http.proxy.respect-be-conservative",
   ],
 
   setCallback(value) {
     let prefs = {
       "network.proxy.type": PROXY_TYPES_MAP.get(value.proxyType),
-      "signon.autologin.proxy": value.autoLogin,
       "network.proxy.socks_remote_dns": value.proxyDNS,
       "network.proxy.socks5_remote_dns": value.proxyDNS,
       "network.proxy.autoconfig_url": value.autoConfigUrl,
@@ -205,7 +203,7 @@ this.proxy = class extends ExtensionAPIPersistent {
                 autoConfigUrl: Services.prefs.getCharPref(
                   "network.proxy.autoconfig_url"
                 ),
-                autoLogin: Services.prefs.getBoolPref("signon.autologin.proxy"),
+                autoLogin: false,
                 proxyDNS,
                 httpProxyAll: Services.prefs.getBoolPref(
                   "network.proxy.share_proxy_settings"
@@ -262,6 +260,12 @@ this.proxy = class extends ExtensionAPIPersistent {
               }
 
               let value = details.value;
+
+              if (value.autoLogin) {
+                throw new ExtensionError(
+                  "autoLogin is not supported without built-in credential storage."
+                );
+              }
 
               // proxyType is optional and it should default to "system" when missing.
               if (value.proxyType == null) {

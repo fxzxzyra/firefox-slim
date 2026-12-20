@@ -1,6 +1,5 @@
 [DEFAULT]
 prefs = [
-  "signon.management.page.os-auth.enabled=true",
   "browser.backup.archive.enabled=false",
   "browser.backup.restore.enabled=false",
   "extensions.getAddons.langpacks.url=https://mochi.test:8000/langpacks",

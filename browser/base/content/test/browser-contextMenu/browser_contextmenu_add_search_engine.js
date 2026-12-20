@@ -73,7 +73,6 @@ add_task(async function test_text_input_spellcheck_noform() {
           }
         );
       },
-
     }
   );
 });
@@ -82,10 +81,6 @@ add_task(async function test_text_input_spellcheck_loginform() {
   await test_contextmenu(
     "#login_text",
     [
-      "manage-saved-logins",
-      true,
-      "---",
-      null,
       "context-undo",
       false,
       "context-redo",
@@ -135,7 +130,6 @@ add_task(async function test_text_input_spellcheck_loginform() {
           }
         );
       },
-
     }
   );
 });
@@ -195,7 +189,6 @@ add_task(async function test_text_input_spellcheck_searchform() {
           }
         );
       },
-
     }
   );
 });
@@ -262,7 +255,6 @@ add_task(async function test_searchform_non_http() {
           }
         );
       },
-
     }
   );
 });

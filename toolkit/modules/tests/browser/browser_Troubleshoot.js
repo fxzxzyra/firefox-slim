@@ -345,10 +345,6 @@ const SNAPSHOT_SCHEMA = {
           required: true,
           type: "boolean",
         },
-        "signon.management.page.os-auth.locked.enabled": {
-          required: false,
-          type: "boolean",
-        },
         "browser.sessionstore.encryption.available": {
           required: false,
           type: "boolean",

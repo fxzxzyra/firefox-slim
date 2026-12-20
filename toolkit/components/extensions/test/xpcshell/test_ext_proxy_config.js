@@ -63,7 +63,6 @@ add_task(async function test_browser_settings() {
     "network.proxy.socks5_remote_dns": true,
     "network.proxy.no_proxies_on": "",
     "network.proxy.autoconfig_url": "",
-    "signon.autologin.proxy": false,
   };
 
   async function background() {
@@ -153,12 +152,11 @@ add_task(async function test_browser_settings() {
   await testProxy(
     {
       proxyType: "autoDetect",
-      autoLogin: true,
+      autoLogin: false,
       proxyDNS: true,
     },
     {
       "network.proxy.type": proxySvc.PROXYCONFIG_WPAD,
-      "signon.autologin.proxy": true,
       "network.proxy.socks_remote_dns": true,
       "network.proxy.socks5_remote_dns": true,
     }
@@ -172,7 +170,6 @@ add_task(async function test_browser_settings() {
     },
     {
       "network.proxy.type": proxySvc.PROXYCONFIG_SYSTEM,
-      "signon.autologin.proxy": false,
       "network.proxy.socks_remote_dns": false,
       "network.proxy.socks5_remote_dns": false,
     }
@@ -186,7 +183,6 @@ add_task(async function test_browser_settings() {
     },
     {
       "network.proxy.type": proxySvc.PROXYCONFIG_SYSTEM,
-      "signon.autologin.proxy": false,
       "network.proxy.socks_remote_dns": false,
       "network.proxy.socks5_remote_dns": false,
       "network.http.proxy.respect-be-conservative": true,
@@ -453,6 +449,25 @@ add_task(async function test_bad_value_proxy_config() {
           browser.test.sendMessage("done");
         }
       : async () => {
+          const previous = await browser.proxy.settings.get({});
+          browser.test.assertEq(false, previous.value.autoLogin);
+          await browser.test.assertRejects(
+            browser.proxy.settings.set({
+              value: {
+                proxyType: "manual",
+                http: "localhost:8080",
+                autoLogin: true,
+              },
+            }),
+            /autoLogin/,
+            "Saved-password proxy login is unavailable"
+          );
+          browser.test.assertEq(
+            JSON.stringify(previous),
+            JSON.stringify(await browser.proxy.settings.get({})),
+            "Rejected configuration leaves the current proxy settings unchanged"
+          );
+
           await browser.test.assertRejects(
             browser.proxy.settings.set({
               value: {

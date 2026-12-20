@@ -38,7 +38,6 @@ let proxyPreferences = [
   "network.proxy.autoconfig_url",
   "network.proxy.socks_remote_dns",
   "network.proxy.socks5_remote_dns",
-  "signon.autologin.proxy",
   "network.proxy.socks_version",
   "network.proxy.no_proxies_on",
   "network.proxy.share_proxy_settings",
@@ -74,10 +73,6 @@ export var ProxyPolicies = {
     if (param.UseProxyForDNS !== undefined) {
       setPref("network.proxy.socks_remote_dns", param.UseProxyForDNS);
       setPref("network.proxy.socks5_remote_dns", param.UseProxyForDNS);
-    }
-
-    if (param.AutoLogin !== undefined) {
-      setPref("signon.autologin.proxy", param.AutoLogin);
     }
 
     if (param.SOCKSVersion !== undefined) {

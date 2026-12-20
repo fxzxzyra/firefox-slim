@@ -2642,7 +2642,6 @@
           "SOCKSVersion": 5,
           "Passthrough": "<local>",
           "AutoConfigURL": "https://example.com/proxy",
-          "AutoLogin": true,
           "UseProxyForDNS": true
         }
       ],
@@ -2725,10 +2724,6 @@
         },
 
         "UseProxyForDNS": {
-          "type": "boolean"
-        },
-
-        "AutoLogin": {
           "type": "boolean"
         }
       }

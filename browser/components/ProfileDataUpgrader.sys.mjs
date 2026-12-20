@@ -348,24 +348,6 @@ export let ProfileDataUpgrader = {
       }
     }
 
-    if (existingDataVersion < 109) {
-      // Migrate old pref to new pref
-      if (
-        Services.prefs.prefHasUserValue("signon.recipes.remoteRecipesEnabled")
-      ) {
-        // Fetch the previous value of signon.recipes.remoteRecipesEnabled and assign it to signon.recipes.remoteRecipes.enabled.
-        Services.prefs.setBoolPref(
-          "signon.recipes.remoteRecipes.enabled",
-          Services.prefs.getBoolPref(
-            "signon.recipes.remoteRecipesEnabled",
-            true
-          )
-        );
-        //Then clear user pref
-        Services.prefs.clearUserPref("signon.recipes.remoteRecipesEnabled");
-      }
-    }
-
     if (existingDataVersion < 120) {
       // Migrate old titlebar bool pref to new int-based one.
       const oldPref = "browser.tabs.drawInTitlebar";

@@ -75,9 +75,7 @@ add_task(async function test_text_input() {
       "spell-check-enabled",
       true,
     ],
-    {
-
-    }
+    {}
   );
 });
 
@@ -110,15 +108,11 @@ add_task(async function test_text_input_disabled() {
     ],
     {
       skipFocusChange: true,
-
     }
   );
 });
 
 add_task(async function test_password_input() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["signon.generation.enabled", false]],
-  });
   todo(
     false,
     "context-selectall is enabled on osx-e10s, and windows when" +
@@ -127,10 +121,6 @@ add_task(async function test_password_input() {
   await test_contextmenu(
     "#input_password",
     [
-      "manage-saved-logins",
-      true,
-      "---",
-      null,
       "context-undo",
       false,
       "context-redo",
@@ -154,113 +144,8 @@ add_task(async function test_password_input() {
     ],
     {
       skipFocusChange: true,
-      // Need to dynamically add the "password" type or LoginManager
-      // will think that the form inputs on the page are part of a login form
-      // and will add fill-login context menu items. The element needs to be
-      // re-created as type=text afterwards since it uses hasBeenTypePassword.
-      async preCheckContextMenuFn() {
-        await SpecialPowers.spawn(
-          gBrowser.selectedBrowser,
-          [],
-          async function () {
-            let doc = content.document;
-            let input = doc.getElementById("input_password");
-            input.type = "password";
-            input.clientTop; // force layout flush
-          }
-        );
-      },
-      async postCheckContextMenuFn() {
-        await SpecialPowers.spawn(
-          gBrowser.selectedBrowser,
-          [],
-          async function () {
-            let doc = content.document;
-            let input = doc.getElementById("input_password");
-            input.outerHTML = `<input id=\"input_password\">`;
-            input.clientTop; // force layout flush
-          }
-        );
-      },
-
     }
   );
-  await SpecialPowers.popPrefEnv();
-});
-
-add_task(async function firefox_relay_input() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["signon.firefoxRelay.feature", "enabled"]],
-  });
-
-  await test_contextmenu(
-    "#input_username",
-    [
-      "use-relay-mask",
-      true,
-      "---",
-      null,
-      "context-undo",
-      false,
-      "context-redo",
-      false,
-      "---",
-      null,
-      "context-cut",
-      false,
-      "context-copy",
-      false,
-      "context-paste",
-      null, // ignore clipboard state
-      "context-delete",
-      false,
-      "context-selectall",
-      false,
-      "---",
-      null,
-      "---",
-      null,
-      "spell-check-enabled",
-      true,
-    ],
-    {
-
-    }
-  );
-
-  await test_contextmenu(
-    "#input_email",
-    [
-      "use-relay-mask",
-      true,
-      "---",
-      null,
-      "context-undo",
-      false,
-      "context-redo",
-      false,
-      "---",
-      null,
-      "context-cut",
-      false,
-      "context-copy",
-      false,
-      "context-paste",
-      null, // ignore clipboard state
-      "context-delete",
-      false,
-      "context-selectall",
-      null,
-      "---",
-      null,
-    ],
-    {
-      skipFocusChange: true,
-
-    }
-  );
-
-  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_tel_email_url_number_input() {
@@ -299,7 +184,6 @@ add_task(async function test_tel_email_url_number_input() {
       ],
       {
         skipFocusChange: true,
-
       }
     );
   }
@@ -339,7 +223,6 @@ add_task(
         ],
         {
           skipFocusChange: true,
-
         }
       );
     }
@@ -380,7 +263,6 @@ add_task(async function test_search_input() {
     ],
     {
       skipFocusChange: true,
-
     }
   );
 });
@@ -419,7 +301,6 @@ add_task(async function test_text_input_readonly() {
     ],
     {
       skipFocusChange: true,
-
     }
   );
 });

@@ -75,7 +75,7 @@
           "autoLogin": {
             "type": "boolean",
             "optional": true,
-            "description": "Do not prompt for authentication if password is saved."
+            "description": "Saved-password proxy authentication is not supported. This property is always false; setting it to true rejects the configuration."
           },
           "proxyDNS": {
             "type": "boolean",

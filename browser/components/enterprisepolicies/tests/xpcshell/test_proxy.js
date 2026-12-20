@@ -33,25 +33,21 @@ add_task(async function test_proxy_boolean_settings() {
     policies: {
       Proxy: {
         UseProxyForDNS: false,
-        AutoLogin: false,
       },
     },
   });
 
   checkUnlockedPref("network.proxy.socks5_remote_dns", false);
-  checkUnlockedPref("signon.autologin.proxy", false);
 
   await setupPolicyEngineWithJson({
     policies: {
       Proxy: {
         UseProxyForDNS: true,
-        AutoLogin: true,
       },
     },
   });
 
   checkUnlockedPref("network.proxy.socks5_remote_dns", true);
-  checkUnlockedPref("signon.autologin.proxy", true);
 });
 
 add_task(async function test_proxy_socks_and_passthrough() {

@@ -39,7 +39,6 @@ const CONTENT_BLOCKING_PREFS = [
   "privacy.trackingprotection.allow_list.convenience.enabled",
 ];
 
-const PREF_PASSWORD_GENERATION_AVAILABLE = "signon.generation.available";
 const { BEHAVIOR_PARTITION_FOREIGN } = Ci.nsICookieService;
 
 XPCOMUtils.defineLazyPreferenceGetter(

@@ -34,7 +34,6 @@ Preferences.addAll([
   { id: "network.proxy.socks5_remote_dns", type: "bool" },
   { id: "network.proxy.no_proxies_on", type: "string" },
   { id: "network.proxy.share_proxy_settings", type: "bool" },
-  { id: "signon.autologin.proxy", type: "bool" },
   { id: "pref.advanced.proxies.disable_button.reload", type: "bool" },
   { id: "network.proxy.backup.ssl", type: "string" },
   { id: "network.proxy.backup.ssl_port", type: "int" },
@@ -186,8 +185,6 @@ var gConnectionsDialog = {
       "network.proxy.share_proxy_settings"
     );
     shareProxiesPref.updateControlDisabledState(proxyTypePref.value != 1);
-    var autologinProxyPref = Preferences.get("signon.autologin.proxy");
-    autologinProxyPref.updateControlDisabledState(proxyTypePref.value == 0);
     var noProxiesPref = Preferences.get("network.proxy.no_proxies_on");
     noProxiesPref.updateControlDisabledState(proxyTypePref.value == 0);
 

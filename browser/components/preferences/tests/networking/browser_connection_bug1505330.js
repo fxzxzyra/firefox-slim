@@ -3,10 +3,18 @@
 
 "use strict";
 
-// Test the disabled status of the autoconfig Reload button when the proxy type
-// is autoconfig (network.proxy.type == 2).
-add_task(async function testAutoconfigReloadButton() {
-  Services.prefs.lockPref("signon.autologin.proxy");
+// Locking an individual proxy preference must not disable proxy mode selection.
+add_task(async function testProxyPreferenceLock() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["network.proxy.type", 1],
+      ["network.proxy.socks_version", 4],
+    ],
+  });
+  registerCleanupFunction(() => {
+    Services.prefs.unlockPref("network.proxy.socks_remote_dns");
+  });
+  Services.prefs.lockPref("network.proxy.socks_remote_dns");
 
   await openPreferencesViaOpenPreferencesAPI("general", { leaveOpen: true });
   const connectionURL =
@@ -18,11 +26,12 @@ add_task(async function testAutoconfigReloadButton() {
     "Connection options should not be disabled"
   );
   ok(
-    dialog.document.getElementById("autologinProxy").disabled,
-    "Proxy autologin should be disabled"
+    dialog.document.getElementById("networkProxySOCKS4RemoteDNS").disabled,
+    "The locked SOCKS DNS option should be disabled"
   );
 
   dialog.close();
-  Services.prefs.unlockPref("signon.autologin.proxy");
+  Services.prefs.unlockPref("network.proxy.socks_remote_dns");
   gBrowser.removeCurrentTab();
+  await SpecialPowers.popPrefEnv();
 });
