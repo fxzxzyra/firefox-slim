@@ -95,9 +95,6 @@ let features = {
     test: () => true,
   },
 
-  // Hard to feature test
-  "mozIntGemm": { status: IGNORE, test: () => true },
-
   // Testing utility
   "testSerialization": { status: IGNORE, test: () => true },
 };

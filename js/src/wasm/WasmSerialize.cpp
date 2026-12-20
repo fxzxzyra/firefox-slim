@@ -1033,8 +1033,6 @@ template <CoderMode mode>
 CoderResult CodeBuiltinModuleIds(Coder<mode>& coder,
                                  CoderArg<mode, BuiltinModuleIds> item) {
   WASM_VERIFY_SERIALIZATION_FOR_SIZE(BuiltinModuleIds, 16);
-  MOZ_TRY(CodePod(coder, &item->selfTest));
-  MOZ_TRY(CodePod(coder, &item->intGemm));
   MOZ_TRY(CodePod(coder, &item->jsString));
   MOZ_TRY(CodePod(coder, &item->jsStringConstants));
   MOZ_TRY((CodeNullableRefPtr<mode, const ShareableChars, &CodeShareableChars>(

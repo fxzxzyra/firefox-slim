@@ -1066,7 +1066,6 @@ enum class BuiltinInlineOp {
 
 enum class BuiltinModuleId {
   SelfTest = 0,
-  IntGemm,
   JSString,
 
   // Not technically a builtin module, but it uses most of the same machinery.

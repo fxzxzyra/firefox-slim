@@ -150,7 +150,6 @@ MOCHITEST_MANIFESTS += [
     "mochitest/fetch/mochitest.toml",
     "mochitest/gamepad/mochitest.toml",
     "mochitest/general/mochitest.toml",
-    "mochitest/integer-gemm/mochitest.toml",
     "mochitest/keyhandling/mochitest.toml",
     "mochitest/localstorage/mochitest.toml",
     "mochitest/orientation/mochitest.toml",

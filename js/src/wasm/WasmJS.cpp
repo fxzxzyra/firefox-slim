@@ -146,10 +146,7 @@ static bool IsWasmSuspendingWrapper(const Value& v) {
 
 static bool GetBuiltinImportValue(JSContext* cx, const Import& import,
                                   BuiltinModuleId builtinModule,
-                                  const ModuleMetadata& moduleMeta,
-                                  const CodeMetadata& codeMeta,
-                                  HandleObject importObj,
-                                  BuiltinModuleInstances& builtinInstances,
+                                  MutableHandleObject builtinInstance,
                                   MutableHandleValue importFieldValue) {
   if (builtinModule == BuiltinModuleId::JSStringConstants) {
     MOZ_RELEASE_ASSERT(import.kind == DefinitionKind::Global);
@@ -163,23 +160,11 @@ static bool GetBuiltinImportValue(JSContext* cx, const Import& import,
     return true;
   }
 
-  MutableHandle<JSObject*> builtinInstance = builtinInstances[builtinModule];
+  MOZ_ASSERT(builtinModule == BuiltinModuleId::JSString);
 
   // If this module has not been instantiated yet, do so now.
   if (!builtinInstance) {
-    // Use the first imported memory, if it exists, when compiling the
-    // builtin module.
-    const Import* firstMemoryImport =
-        (codeMeta.memories.empty() ||
-         codeMeta.memories[0].importIndex.isNothing())
-            ? nullptr
-            : &moduleMeta.imports[*codeMeta.memories[0].importIndex];
-
-    // Compile and instantiate the builtin module. This uses our module's
-    // importObj so that it can read the memory import that we provided
-    // above.
-    if (!wasm::InstantiateBuiltinModule(cx, builtinModule, firstMemoryImport,
-                                        importObj, builtinInstance)) {
+    if (!wasm::InstantiateBuiltinModule(cx, builtinModule, builtinInstance)) {
       return false;
     }
   }
@@ -350,7 +335,7 @@ bool js::wasm::GetImports(JSContext* cx, const Module& module,
     return ThrowBadImportArg(cx);
   }
 
-  BuiltinModuleInstances builtinInstances(cx);
+  RootedObject builtinInstance(cx);
   RootedValue importModuleValue(cx);
   RootedObject importModuleObject(cx);
   RootedValue importFieldValue(cx);
@@ -364,8 +349,7 @@ bool js::wasm::GetImports(JSContext* cx, const Module& module,
     Maybe<BuiltinModuleId> builtinModule =
         ImportMatchesBuiltinModule(import, builtinModules);
     if (builtinModule) {
-      if (!GetBuiltinImportValue(cx, import, *builtinModule, moduleMeta,
-                                 codeMeta, importObj, builtinInstances,
+      if (!GetBuiltinImportValue(cx, import, *builtinModule, &builtinInstance,
                                  &importFieldValue)) {
         return false;
       }
@@ -948,7 +932,7 @@ bool js::WasmModuleExecute(JSContext* cx, Handle<ModuleObject*> record) {
   // Step 4. Let imports be « ».
   Rooted<ImportValues> imports(cx);
 
-  BuiltinModuleInstances builtinInstances(cx);
+  RootedObject builtinInstance(cx);
   const ModuleMetadata& importModuleMeta = module->module().moduleMeta();
   const CodeMetadata& importCodeMeta = module->module().codeMeta();
   uint32_t funcIndex = 0;
@@ -999,17 +983,11 @@ bool js::WasmModuleExecute(JSContext* cx, Handle<ModuleObject*> record) {
     Maybe<BuiltinModuleId> builtinModule = ImportMatchesBuiltinModule(
         imp, importCodeMeta.features().builtinModules);
     if (builtinModule) {
-      // A builtin module's own imports are read out of the import object, so
-      // passing nullptr here is only safe for builtins that declare none. The
-      // builtins reachable from ESM declare none; InstantiateBuiltinModule
-      // enforces that.
-
       // Unlike the spec's "continue" above, an entry must still be appended:
       // the ImportValues vectors are positional per kind, holding one entry
       // per declared import of that kind, builtin-satisfied or not.
       RootedValue importFieldValue(cx);
-      if (!GetBuiltinImportValue(cx, imp, *builtinModule, importModuleMeta,
-                                 importCodeMeta, nullptr, builtinInstances,
+      if (!GetBuiltinImportValue(cx, imp, *builtinModule, &builtinInstance,
                                  &importFieldValue)) {
         return false;
       }
@@ -6693,28 +6671,6 @@ JSObject* js::MaybeUnwrapSuspendingObject(JSObject* wrapper) {
 bool js::IsWasmSuspendingObject(JSObject* obj) { return false; }
 #endif  // ENABLE_WASM_JSPI
 
-#ifdef ENABLE_WASM_MOZ_INTGEMM
-
-static bool WebAssembly_mozIntGemm(JSContext* cx, unsigned argc, Value* vp) {
-  CallArgs args = CallArgsFromVp(argc, vp);
-
-  Rooted<WasmModuleObject*> module(cx);
-  if (!wasm::CompileBuiltinModule(cx, wasm::BuiltinModuleId::IntGemm, nullptr,
-                                  &module)) {
-    ReportOutOfMemory(cx);
-    return false;
-  }
-  args.rval().setObject(*module.get());
-  return true;
-}
-
-static const JSFunctionSpec WebAssembly_mozIntGemm_methods[] = {
-    JS_FN("mozIntGemm", WebAssembly_mozIntGemm, 0, JSPROP_ENUMERATE),
-    JS_FS_END,
-};
-
-#endif  // ENABLE_WASM_MOZ_INTGEMM
-
 static const JSFunctionSpec WebAssembly_static_methods[] = {
     JS_FN("toSource", WebAssembly_toSource, 0, 0),
     JS_FN("compile", WebAssembly_compile, 1, JSPROP_ENUMERATE),
@@ -6864,13 +6820,6 @@ static bool WebAssemblyClassFinish(JSContext* cx, HandleObject object,
     }
 
     wasm->setJSPromiseTag(jsPromiseTagObject);
-  }
-#endif
-
-#ifdef ENABLE_WASM_MOZ_INTGEMM
-  if (MozIntGemmAvailable(cx) &&
-      !JS_DefineFunctions(cx, wasm, WebAssembly_mozIntGemm_methods)) {
-    return false;
   }
 #endif
 

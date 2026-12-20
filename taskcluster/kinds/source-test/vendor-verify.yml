@@ -64,13 +64,11 @@ algorithms:
         - nsprpub/moz.yaml
         - other-licenses/snappy/moz.yaml
         - security/nss/moz.yaml
-        - third_party/gemmology/moz.yaml
         - third_party/js/PKI.js/moz.yaml
         - third_party/picosha2/moz.yaml
         - third_party/simde/moz.yaml
         - third_party/xsimd/moz.yaml
         - third_party/zstd/moz.yaml
-        - third_party/zucchini/chromium/moz.yaml
 
 data:
     treeherder:
@@ -93,7 +91,6 @@ fonts:
         - gfx/graphite2/moz.yaml
         - gfx/harfbuzz/moz.yaml
         - gfx/ots/moz.yaml
-        - modules/freetype2/moz.yaml
         - modules/woff2/moz.yaml
 
 gfx:
@@ -128,19 +125,7 @@ js-ui:
     members:
         - devtools/client/shared/vendor/source-map/moz.yaml
         - third_party/js/cfworker/moz.yaml
-        - third_party/js/prosemirror/moz.yaml
-        - third_party/js/prosemirror/prosemirror-commands/moz.yaml
-        - third_party/js/prosemirror/prosemirror-history/moz.yaml
-        - third_party/js/prosemirror/prosemirror-keymap/moz.yaml
-        - third_party/js/prosemirror/prosemirror-markdown/moz.yaml
-        - third_party/js/prosemirror/prosemirror-model/moz.yaml
-        - third_party/js/prosemirror/prosemirror-schema-basic/moz.yaml
-        - third_party/js/prosemirror/prosemirror-state/moz.yaml
-        - third_party/js/prosemirror/prosemirror-suggestions/moz.yaml
-        - third_party/js/prosemirror/prosemirror-transform/moz.yaml
-        - third_party/js/prosemirror/prosemirror-view/moz.yaml
         - third_party/js/qrcode/moz.yaml
-        - toolkit/components/pdfjs/moz.yaml
         - toolkit/components/reader/moz.yaml
         - toolkit/content/vendor/lit/moz.yaml
 
@@ -170,18 +155,14 @@ misc:
         symbol: vendor(misc)
     members:
         - ipc/chromium/src/third_party/libevent/moz.yaml
-        - third_party/content_analysis_sdk/moz.yaml
         - third_party/cups/moz.yaml
         - third_party/fmt/moz.yaml
         - third_party/function2/moz.yaml
-        - third_party/llama.cpp/moz.yaml
         - third_party/opentelemetry-cpp/moz.yaml
         - third_party/opentelemetry-cpp/third_party/opentelemetry-proto/moz.yaml
-        - third_party/parakeet.cpp/moz.yaml
         - third_party/perfetto/moz.yaml
         - third_party/python/vsdownload/moz.yaml
         - toolkit/components/content-classifier/etp_engine/moz.yaml
-        - toolkit/components/ml/vendor/openai/moz.yaml
         - toolkit/components/nimbus/schemas/moz.yaml
         - tools/lint/eslint/eslint-plugin-sdl-vendored/moz.yaml
 

@@ -132,12 +132,6 @@ bool FeatureOptions::init(JSContext* cx, HandleValue val) {
 
     this->disableOptimizingCompiler = JS::ToBoolean(disableOptimizingCompiler);
 
-    RootedValue mozIntGemm(cx);
-    if (!JS_GetProperty(cx, obj, "mozIntGemm", &mozIntGemm)) {
-      return false;
-    }
-
-    this->mozIntGemm = JS::ToBoolean(mozIntGemm);
   } else {
     MOZ_ASSERT(!this->disableOptimizingCompiler);
   }
@@ -244,15 +238,12 @@ FeatureArgs FeatureArgs::build(JSContext* cx, const FeatureOptions& options) {
     // disable this.
     MOZ_ASSERT(!options.jsStringBuiltins);
     MOZ_ASSERT(!options.jsStringConstants);
-    MOZ_ASSERT(!options.mozIntGemm);
   } else {
     // Enable builtin modules that have been selected by the user.
     features.builtinModules.jsString = options.jsStringBuiltins;
     features.builtinModules.jsStringConstants = options.jsStringConstants;
     features.builtinModules.jsStringConstantsNamespace =
         options.jsStringConstantsNamespace;
-    features.builtinModules.intGemm =
-        MozIntGemmAvailable(cx) && options.mozIntGemm;
   }
 
   return features;

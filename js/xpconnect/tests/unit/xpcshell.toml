@@ -384,6 +384,8 @@ prefs = [
 
 ["test_want_components.js"]
 
+["test_wasm_builtin_modules.js"]
+
 ["test_wasm_jspi_profiler.js"]
 skip-if = [
   "!nightly_build",

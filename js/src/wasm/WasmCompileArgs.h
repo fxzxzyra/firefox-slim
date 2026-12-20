@@ -86,15 +86,11 @@ class Tiers {
 struct BuiltinModuleIds {
   BuiltinModuleIds() = default;
 
-  bool selfTest = false;
-  bool intGemm = false;
   bool jsString = false;
   bool jsStringConstants = false;
   SharedChars jsStringConstantsNamespace;
 
-  bool hasNone() const {
-    return !selfTest && !intGemm && !jsString && !jsStringConstants;
-  }
+  bool hasNone() const { return !jsString && !jsStringConstants; }
 };
 
 // Describes per-compilation settings that are controlled by an options bag
@@ -104,7 +100,6 @@ struct BuiltinModuleIds {
 struct FeatureOptions {
   FeatureOptions()
       : disableOptimizingCompiler(false),
-        mozIntGemm(false),
         isBuiltinModule(false),
         jsStringBuiltins(false),
         jsStringConstants(false) {}
@@ -112,9 +107,6 @@ struct FeatureOptions {
   // Whether we should try to disable our optimizing compiler. Only available
   // with `IsSimdPrivilegedContext`.
   bool disableOptimizingCompiler;
-  // Whether we enable the mozIntGemm builtin module. Only available with
-  // `IsSimdPrivilegedContext`.
-  bool mozIntGemm;
 
   // Enables builtin module opcodes, only set in WasmBuiltinModule.cpp.
   bool isBuiltinModule;

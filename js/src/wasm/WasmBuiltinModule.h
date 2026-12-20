@@ -32,34 +32,7 @@
 namespace js {
 namespace wasm {
 
-struct ImportValues;
 struct Import;
-
-struct MOZ_STACK_CLASS BuiltinModuleInstances {
-  explicit BuiltinModuleInstances(JSContext* cx)
-      : selfTest(cx), intGemm(cx), jsString(cx) {}
-
-  Rooted<JSObject*> selfTest;
-  Rooted<JSObject*> intGemm;
-  Rooted<JSObject*> jsString;
-
-  MutableHandle<JSObject*> operator[](BuiltinModuleId module) {
-    switch (module) {
-      case BuiltinModuleId::SelfTest: {
-        return &selfTest;
-      }
-      case BuiltinModuleId::IntGemm: {
-        return &intGemm;
-      }
-      case BuiltinModuleId::JSString: {
-        return &jsString;
-      }
-      default: {
-        MOZ_CRASH();
-      }
-    }
-  }
-};
 
 // An builtin module func is a natively implemented function that may be
 // compiled into a 'builtin module', which may be instantiated with a provided
@@ -139,20 +112,15 @@ bool ImportFieldMatchesBuiltinModuleDefinition(
     DefinitionKind kind, const BuiltinModuleFunc** matchedFunc = nullptr,
     BuiltinModuleFuncId* matchedFuncId = nullptr);
 
-// Compile and return the builtin module for a particular
-// builtin module. The `moduleMemoryImport` can be used if the builtin module
-// requires memory to set the import name that it will need when it is
-// instantiated, otherwise ("" "memory") is used instead.
+// Compile and return a builtin module.
 [[nodiscard]] bool CompileBuiltinModule(
-    JSContext* cx, BuiltinModuleId module, const Import* moduleMemoryImport,
+    JSContext* cx, BuiltinModuleId module,
     MutableHandle<WasmModuleObject*> result);
 
 // Compile, instantiate and return the builtin module instance for a particular
 // builtin module.
 [[nodiscard]] bool InstantiateBuiltinModule(JSContext* cx,
                                             BuiltinModuleId module,
-                                            const Import* moduleMemoryImport,
-                                            Handle<JSObject*> importObj,
                                             MutableHandle<JSObject*> result);
 
 }  // namespace wasm

@@ -8996,16 +8996,6 @@
     mirror: always
     set_spidermonkey_pref: always
 
--   name: javascript.options.wasm_moz_intgemm
-    type: bool
-#if defined(ENABLE_WASM_MOZ_INTGEMM)
-    value: @IS_NIGHTLY_BUILD@
-#else
-    value: false
-#endif
-    mirror: always
-    set_spidermonkey_pref: startup
-
 -   name: javascript.options.wasm_memory_control
     type: bool
     value: false

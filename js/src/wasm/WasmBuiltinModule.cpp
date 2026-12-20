@@ -132,21 +132,9 @@ bool EncodeFuncBody(const BuiltinModuleFunc& builtinModuleFunc,
   return encoder.writeOp(Op::End);
 }
 
-// Descriptor of how a builtin should use memory.
-struct BuiltinMemory {
-  // Whether the memory is shared or not.
-  Shareable shared;
-  // Optional import name for the memory. If not provided, will fall back to
-  // "" "memory" as the import name.
-  const Import* import;
-
-  BuiltinMemory(Shareable shared, const Import* import)
-      : shared(shared), import(import) {}
-};
-
 bool CompileBuiltinModule(JSContext* cx,
                           const mozilla::Span<BuiltinModuleFuncId> ids,
-                          mozilla::Maybe<BuiltinMemory> memory,
+                          bool usesMemory,
                           MutableHandle<WasmModuleObject*> result) {
   // Create the options manually, enabling intrinsics
   FeatureOptions featureOptions;
@@ -171,25 +159,12 @@ bool CompileBuiltinModule(JSContext* cx,
   }
   MutableCodeMetadata codeMeta = moduleMeta->codeMeta;
 
-  if (memory.isSome()) {
-    // Add (import (memory 0)) using the specified import name, or else fall
-    // back to "" "memory" if no import was specified.
+  if (usesMemory) {
     CacheableName moduleString;
     CacheableName fieldString;
-    if (!memory->import) {
-      // Keep moduleString empty, using "memory" for the fieldString
-      if (!CacheableName::fromUTF8Chars("memory", &fieldString)) {
-        ReportOutOfMemory(cx);
-        return false;
-      }
-    } else {
-      // The provided import name must be a memory import.
-      MOZ_ASSERT(memory->import->kind == DefinitionKind::Memory);
-      if (!memory->import->module.clone(&moduleString) ||
-          !memory->import->field.clone(&fieldString)) {
-        ReportOutOfMemory(cx);
-        return false;
-      }
+    if (!CacheableName::fromUTF8Chars("memory", &fieldString)) {
+      ReportOutOfMemory(cx);
+      return false;
     }
 
     if (!moduleMeta->imports.emplaceBack(std::move(moduleString),
@@ -199,7 +174,7 @@ bool CompileBuiltinModule(JSContext* cx,
       return false;
     }
     if (!codeMeta->memories.emplaceBack(
-            Limits(0, Nothing(), memory->shared, PageSize::Standard))) {
+            Limits(0, Nothing(), Shareable::False, PageSize::Standard))) {
       ReportOutOfMemory(cx);
       return false;
     }
@@ -328,20 +303,6 @@ bool CompileBuiltinModule(JSContext* cx,
 
 static BuiltinModuleFuncId SelfTestFuncs[] = {BuiltinModuleFuncId::I8VecMul};
 
-#ifdef ENABLE_WASM_MOZ_INTGEMM
-static BuiltinModuleFuncId IntGemmFuncs[] = {
-    BuiltinModuleFuncId::I8PrepareB,
-    BuiltinModuleFuncId::I8PrepareBFromTransposed,
-    BuiltinModuleFuncId::I8PrepareBFromQuantizedTransposed,
-    BuiltinModuleFuncId::I8PrepareA,
-    BuiltinModuleFuncId::I8PrepareBias,
-    BuiltinModuleFuncId::I8MultiplyAndAddBias,
-    BuiltinModuleFuncId::I8SelectColumnsOfB};
-// Name chosen to maintain compatibility with existing wasm files, so nothing
-// needs to be rebuilt.
-static const char* IntGemmModuleName = "wasm_gemm";
-#endif  // ENABLE_WASM_MOZ_INTGEMM
-
 static BuiltinModuleFuncId JSStringFuncs[] = {
     BuiltinModuleFuncId::StringTest,
     BuiltinModuleFuncId::StringCast,
@@ -371,14 +332,6 @@ Maybe<BuiltinModuleId> wasm::ImportMatchesBuiltinModule(
               enabledBuiltins.jsStringConstantsNamespace->chars.get())) {
     return Some(BuiltinModuleId::JSStringConstants);
   }
-#ifdef ENABLE_WASM_MOZ_INTGEMM
-  if (enabledBuiltins.intGemm &&
-      importName == mozilla::MakeStringSpan(IntGemmModuleName)) {
-    return Some(BuiltinModuleId::IntGemm);
-  }
-#endif  // ENABLE_WASM_MOZ_INTGEMM
-  // Not supported for implicit instantiation yet
-  MOZ_RELEASE_ASSERT(!enabledBuiltins.selfTest);
   return Nothing();
 }
 
@@ -410,24 +363,6 @@ bool wasm::ImportFieldMatchesBuiltinModuleDefinition(
     return false;
   }
 
-#ifdef ENABLE_WASM_MOZ_INTGEMM
-  if (module == BuiltinModuleId::IntGemm) {
-    for (BuiltinModuleFuncId funcId : IntGemmFuncs) {
-      const BuiltinModuleFunc& func = BuiltinModuleFuncs::getFromId(funcId);
-      if (importName == mozilla::MakeStringSpan(func.exportName())) {
-        if (matchedFunc) {
-          *matchedFunc = &func;
-        }
-        if (matchedFuncId) {
-          *matchedFuncId = funcId;
-        }
-        return true;
-      }
-    }
-    return false;
-  }
-#endif
-
   // That leaves only the wasm:js-string module that defines functions at this
   // point, and is supported by implicit instantiation.
   MOZ_RELEASE_ASSERT(module == BuiltinModuleId::JSString);
@@ -447,23 +382,12 @@ bool wasm::ImportFieldMatchesBuiltinModuleDefinition(
 }
 
 bool wasm::CompileBuiltinModule(JSContext* cx, BuiltinModuleId module,
-                                const Import* moduleMemoryImport,
                                 MutableHandle<WasmModuleObject*> result) {
-  // NOTE(bvisness): If you update the memory descriptors here, pay attention to
-  // CheckBuiltinImportsHaveMemory in WasmValidate.cpp.
   switch (module) {
     case BuiltinModuleId::SelfTest:
-      return CompileBuiltinModule(
-          cx, SelfTestFuncs, Some(BuiltinMemory(Shareable::False, nullptr)),
-          result);
-#ifdef ENABLE_WASM_MOZ_INTGEMM
-    case BuiltinModuleId::IntGemm:
-      return CompileBuiltinModule(
-          cx, IntGemmFuncs,
-          Some(BuiltinMemory(Shareable::False, moduleMemoryImport)), result);
-#endif  // ENABLE_WASM_MOZ_INTGEMM
+      return CompileBuiltinModule(cx, SelfTestFuncs, true, result);
     case BuiltinModuleId::JSString:
-      return CompileBuiltinModule(cx, JSStringFuncs, Nothing(), result);
+      return CompileBuiltinModule(cx, JSStringFuncs, false, result);
     case BuiltinModuleId::JSStringConstants:
       MOZ_CRASH();
     default:
@@ -472,21 +396,14 @@ bool wasm::CompileBuiltinModule(JSContext* cx, BuiltinModuleId module,
 }
 
 bool wasm::InstantiateBuiltinModule(JSContext* cx, BuiltinModuleId module,
-                                    const Import* moduleMemoryImport,
-                                    HandleObject importObj,
                                     MutableHandleObject result) {
   Rooted<WasmModuleObject*> moduleObj(cx);
-  if (!CompileBuiltinModule(cx, module, moduleMemoryImport, &moduleObj)) {
+  if (!CompileBuiltinModule(cx, module, &moduleObj)) {
     ReportOutOfMemory(cx);
     return false;
   }
-  MOZ_RELEASE_ASSERT(importObj ||
-                     moduleObj->module().moduleMeta().imports.empty());
+  MOZ_RELEASE_ASSERT(moduleObj->module().moduleMeta().imports.empty());
   Rooted<ImportValues> imports(cx);
-  if (!wasm::GetImports(cx, moduleObj->module(), importObj,
-                        imports.address())) {
-    return false;
-  }
 
   Rooted<WasmInstanceObject*> instanceObj(cx);
   RootedObject instanceProto(cx);

@@ -345,12 +345,6 @@ if CONFIG["JS_HAS_INTL_API"]:
 
 CXXFLAGS += CONFIG["MOZ_ZLIB_CFLAGS"]
 
-# Bug 1722102 - This should never be enabled in Release without explicit
-# security and SpiderMonkey review.
-# See https://bugzilla.mozilla.org/show_bug.cgi?id=1722102#c16
-if CONFIG["ENABLE_WASM_MOZ_INTGEMM"]:
-    DIRS += ["intgemm"]
-
 if CONFIG["JS_JITSPEW"]:
     DIRS += ["zydis"]
 

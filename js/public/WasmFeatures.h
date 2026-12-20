@@ -52,11 +52,6 @@
 #else
 #  define WASM_JSPI_ENABLED 0
 #endif
-#ifdef ENABLE_WASM_MOZ_INTGEMM
-#  define WASM_MOZ_INTGEMM_ENABLED 1
-#else
-#  define WASM_MOZ_INTGEMM_ENABLED 0
-#endif
 #ifdef ENABLE_WASM_BRANCH_HINTING
 #  define WASM_BRANCH_HINTING_ENABLED 1
 #else
@@ -112,14 +107,6 @@
     /* flag predicate     */ true,                                      \
     /* flag force enable  */ false,                                     \
     /* preference name    */ stack_switching)                           \
-  FEATURE(                                                              \
-    /* capitalized name   */ MozIntGemm,                                \
-    /* lower case name    */ mozIntGemm,                                \
-    /* compile predicate  */ WASM_MOZ_INTGEMM_ENABLED,                  \
-    /* compiler predicate */ AnyCompilerAvailable(cx),                  \
-    /* flag predicate     */ IsPrivilegedContext(cx),                   \
-    /* flag force enable  */ false,                                     \
-    /* preference name    */ moz_intgemm)                               \
   FEATURE(                                                              \
     /* capitalized name   */ TestSerialization,                         \
     /* lower case name    */ testSerialization,                         \

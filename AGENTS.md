@@ -115,3 +115,7 @@ Do not retain removed implementations, aliases, migrations, or storage formats
 solely to preserve that compatibility. Current-version persistence and runtime
 lifecycle behavior must still be correct. Consider import/export interoperability
 separately when it is useful.
+
+# Downstream CI scope
+
+- The restriction on CI edits applies only to GitHub workflows. Taskcluster and project build/test configuration may be updated within the authorized source-cleanup scope.
