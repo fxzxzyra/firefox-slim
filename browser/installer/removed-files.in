@@ -73,6 +73,3 @@
 # channel-prefs.js has been removed on macOS.
 
 # update-settings.ini has been removed on macOS.
-
-# update_telemetry.json was accidentally added invalidating the code signature on macOS.
-# See Bug 2071880.

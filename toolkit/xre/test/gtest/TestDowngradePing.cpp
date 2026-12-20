@@ -2,8 +2,6 @@
  * http://creativecommons.org/publicdomain/zero/1.0/
  */
 
-#include <cinttypes>
-
 #include "gtest/gtest.h"
 #include "json/json.h"
 #include "mozilla/Preferences.h"
@@ -75,7 +73,6 @@ class DowngradePingTest : public ::testing::Test {
     Preferences::ClearUser("toolkit.telemetry.cachedClientID");
     Preferences::ClearUser("toolkit.telemetry.cachedProfileGroupID");
     Preferences::ClearUser("toolkit.profiles.machineID");
-    RemoveUpdateTelemetryJson();
     if (mTmpAppDataDir) {
       nsCOMPtr<nsIProperties> dirSvc =
           do_GetService(NS_DIRECTORY_SERVICE_CONTRACTID);
@@ -106,63 +103,25 @@ class DowngradePingTest : public ::testing::Test {
     return bytesRead == static_cast<size_t>(fileSize);
   }
 
-
-  bool WriteUpdateTelemetryJson(uint64_t aTimestampMs) {
-    nsCOMPtr<nsIFile> greDir;
-    if (NS_FAILED(NS_GetSpecialDirectory(NS_GRE_DIR, getter_AddRefs(greDir)))) {
-      return false;
-    }
-    nsCOMPtr<nsIFile> file;
-    if (NS_FAILED(greDir->Clone(getter_AddRefs(file)))) {
-      return false;
-    }
-    if (NS_FAILED(file->Append(u"update_telemetry.json"_ns))) {
-      return false;
-    }
-
-    FILE* f = nullptr;
-    if (NS_FAILED(file->OpenANSIFileDesc("w", &f)) || !f) {
-      return false;
-    }
-    fprintf(f, "{\"install_timestamp\":\"%" PRIu64 "\"}", aTimestampMs);
-    fclose(f);
-    return true;
-  }
-
-  void RemoveUpdateTelemetryJson() {
-    nsCOMPtr<nsIFile> greDir;
-    if (NS_FAILED(NS_GetSpecialDirectory(NS_GRE_DIR, getter_AddRefs(greDir)))) {
-      return;
-    }
-    nsCOMPtr<nsIFile> file;
-    if (NS_FAILED(greDir->Clone(getter_AddRefs(file)))) {
-      return;
-    }
-    if (NS_FAILED(file->Append(u"update_telemetry.json"_ns))) {
-      return;
-    }
-    file->Remove(false);
-  }
-
 };
 
 TEST_F(DowngradePingTest, MissingClientId) {
   Preferences::ClearUser("toolkit.telemetry.cachedClientID");
 
   EXPECT_FALSE(GenerateDowngradeTelemetry(
-      "test-ping-id"_ns, "131.0_20250201000000/20250201000000"_ns, false, 0,
+      "test-ping-id"_ns, "131.0_20250201000000/20250201000000"_ns, 0,
       "test-channel"_ns, "default"_ns, mozilla::Nothing(), false));
 }
 
 TEST_F(DowngradePingTest, InvalidVersionFormat) {
   EXPECT_FALSE(GenerateDowngradeTelemetry(
-      "test-ping-id"_ns, "131.0-no-underscore"_ns, false, 0, "test-channel"_ns,
+      "test-ping-id"_ns, "131.0-no-underscore"_ns, 0, "test-channel"_ns,
       "default"_ns, mozilla::Nothing(), false));
 }
 
 TEST_F(DowngradePingTest, FullPingStructure) {
   auto result = GenerateDowngradeTelemetry(
-      "test-ping-id"_ns, "131.0_20250201000000/20250201000000"_ns, true, 1,
+      "test-ping-id"_ns, "131.0_20250201000000/20250201000000"_ns, 1,
       "test-channel"_ns, "default"_ns, mozilla::Nothing(), true);
   ASSERT_TRUE(result);
   mCreatedPingPath = *result;
@@ -226,7 +185,8 @@ TEST_F(DowngradePingTest, FullPingStructure) {
   EXPECT_TRUE(payload.isObject());
   EXPECT_STREQ(payload["lastVersion"].asCString(), "131.0");
   EXPECT_STREQ(payload["lastBuildId"].asCString(), "20250201000000");
-  EXPECT_TRUE(payload["hasSync"].asBool());
+  EXPECT_TRUE(payload["hasSync"].isBool());
+  EXPECT_FALSE(payload["hasSync"].asBool());
   EXPECT_EQ(payload["button"].asInt(), 1);
   EXPECT_TRUE(payload["isDifferentInstall"].asBool());
   EXPECT_STREQ(payload["profileSelectionReason"].asCString(), "default");
@@ -234,7 +194,7 @@ TEST_F(DowngradePingTest, FullPingStructure) {
 
 TEST_F(DowngradePingTest, PayloadBooleansFalse) {
   auto result = GenerateDowngradeTelemetry(
-      "test-ping-id"_ns, "131.0_20250201000000/20250201000000"_ns, false, 0,
+      "test-ping-id"_ns, "131.0_20250201000000/20250201000000"_ns, 0,
       "test-channel"_ns, "restart"_ns, mozilla::Nothing(), false);
   ASSERT_TRUE(result);
   mCreatedPingPath = *result;
@@ -254,86 +214,11 @@ TEST_F(DowngradePingTest, PayloadBooleansFalse) {
   EXPECT_STREQ(payload["profileSelectionReason"].asCString(), "restart");
 }
 
-TEST_F(DowngradePingTest, IsNewUpdateTrue) {
-  // Update happened after the lock time.
-  PRTime lockTime = PRTime(1700000000) * PR_MSEC_PER_SEC;
-  uint64_t updateTimestampMs = 1701388800000ULL;
-
-  ASSERT_TRUE(WriteUpdateTelemetryJson(updateTimestampMs));
-
-  auto result = GenerateDowngradeTelemetry(
-      "test-ping-id"_ns, "131.0_20250201000000/20250201000000"_ns, false, 0,
-      "test-channel"_ns, "default"_ns, mozilla::Some(lockTime), false);
-  ASSERT_TRUE(result);
-  mCreatedPingPath = *result;
-
-  nsCString contents;
-  ASSERT_TRUE(ReadPingFile(*result, contents));
-
-  Json::Value root;
-  Json::Reader reader;
-  ASSERT_TRUE(
-      reader.parse(contents.BeginReading(), contents.EndReading(), root));
-
-  Json::Value payload = root["payload"];
-  EXPECT_TRUE(payload.isMember("isNewUpdate"));
-  EXPECT_TRUE(payload["isNewUpdate"].asBool());
-}
-
-TEST_F(DowngradePingTest, IsNewUpdateFalse) {
-  // Update happened before the lock time.
-  uint64_t updateTimestampMs = 1700000000000ULL;
-  PRTime lockTime = PRTime(1701388800) * PR_MSEC_PER_SEC;
-
-  ASSERT_TRUE(WriteUpdateTelemetryJson(updateTimestampMs));
-
-  auto result = GenerateDowngradeTelemetry(
-      "test-ping-id"_ns, "131.0_20250201000000/20250201000000"_ns, false, 0,
-      "test-channel"_ns, "default"_ns, mozilla::Some(lockTime), false);
-  ASSERT_TRUE(result);
-  mCreatedPingPath = *result;
-
-  nsCString contents;
-  ASSERT_TRUE(ReadPingFile(*result, contents));
-
-  Json::Value root;
-  Json::Reader reader;
-  ASSERT_TRUE(
-      reader.parse(contents.BeginReading(), contents.EndReading(), root));
-
-  Json::Value payload = root["payload"];
-  EXPECT_TRUE(payload.isMember("isNewUpdate"));
-  EXPECT_FALSE(payload["isNewUpdate"].asBool());
-}
-
-TEST_F(DowngradePingTest, IsNewUpdateAbsentWithoutLockTime) {
-  uint64_t updateTimestampMs = 1701388800000ULL;
-
-  ASSERT_TRUE(WriteUpdateTelemetryJson(updateTimestampMs));
-
-  auto result = GenerateDowngradeTelemetry(
-      "test-ping-id"_ns, "131.0_20250201000000/20250201000000"_ns, false, 0,
-      "test-channel"_ns, "default"_ns, mozilla::Nothing(), false);
-  ASSERT_TRUE(result);
-  mCreatedPingPath = *result;
-
-  nsCString contents;
-  ASSERT_TRUE(ReadPingFile(*result, contents));
-
-  Json::Value root;
-  Json::Reader reader;
-  ASSERT_TRUE(
-      reader.parse(contents.BeginReading(), contents.EndReading(), root));
-
-  Json::Value payload = root["payload"];
-  EXPECT_FALSE(payload.isMember("isNewUpdate"));
-}
-
 TEST_F(DowngradePingTest, DaysSinceLock) {
   PRTime lockTime = PRTime(1700000000) * PR_MSEC_PER_SEC;
 
   auto result = GenerateDowngradeTelemetry(
-      "test-ping-id"_ns, "131.0_20250201000000/20250201000000"_ns, false, 0,
+      "test-ping-id"_ns, "131.0_20250201000000/20250201000000"_ns, 0,
       "test-channel"_ns, "default"_ns, mozilla::Some(lockTime), false);
   ASSERT_TRUE(result);
   mCreatedPingPath = *result;
@@ -363,7 +248,7 @@ TEST_F(DowngradePingTest, SameMachine) {
                                            machineId, PrefValueKind::User));
 
   auto result = GenerateDowngradeTelemetry(
-      "test-ping-id"_ns, "131.0_20250201000000/20250201000000"_ns, false, 0,
+      "test-ping-id"_ns, "131.0_20250201000000/20250201000000"_ns, 0,
       "test-channel"_ns, "default"_ns, mozilla::Nothing(), false);
   ASSERT_TRUE(result);
   mCreatedPingPath = *result;
@@ -391,7 +276,7 @@ TEST_F(DowngradePingTest, DifferentMachine) {
                                            PrefValueKind::User));
 
   auto result = GenerateDowngradeTelemetry(
-      "test-ping-id"_ns, "131.0_20250201000000/20250201000000"_ns, false, 0,
+      "test-ping-id"_ns, "131.0_20250201000000/20250201000000"_ns, 0,
       "test-channel"_ns, "default"_ns, mozilla::Nothing(), false);
   ASSERT_TRUE(result);
   mCreatedPingPath = *result;
@@ -411,7 +296,7 @@ TEST_F(DowngradePingTest, DifferentMachine) {
 
 TEST_F(DowngradePingTest, DifferentMachineAbsentWithoutPref) {
   auto result = GenerateDowngradeTelemetry(
-      "test-ping-id"_ns, "131.0_20250201000000/20250201000000"_ns, false, 0,
+      "test-ping-id"_ns, "131.0_20250201000000/20250201000000"_ns, 0,
       "test-channel"_ns, "default"_ns, mozilla::Nothing(), false);
   ASSERT_TRUE(result);
   mCreatedPingPath = *result;
@@ -428,11 +313,11 @@ TEST_F(DowngradePingTest, DifferentMachineAbsentWithoutPref) {
   EXPECT_FALSE(payload.isMember("isDifferentMachine"));
 }
 
-TEST_F(DowngradePingTest, IsNewInstallNotPresentOnNonWindows) {
+TEST_F(DowngradePingTest, NoInstallerMetadata) {
   PRTime lockTime = PRTime(1700000000) * PR_MSEC_PER_SEC;
 
   auto result = GenerateDowngradeTelemetry(
-      "test-ping-id"_ns, "131.0_20250201000000/20250201000000"_ns, false, 0,
+      "test-ping-id"_ns, "131.0_20250201000000/20250201000000"_ns, 0,
       "test-channel"_ns, "default"_ns, mozilla::Some(lockTime), false);
   ASSERT_TRUE(result);
   mCreatedPingPath = *result;
@@ -447,5 +332,6 @@ TEST_F(DowngradePingTest, IsNewInstallNotPresentOnNonWindows) {
 
   Json::Value payload = root["payload"];
   EXPECT_FALSE(payload.isMember("isNewInstall"));
+  EXPECT_FALSE(payload.isMember("isNewUpdate"));
   EXPECT_FALSE(payload.isMember("profileType"));
 }

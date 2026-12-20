@@ -2129,8 +2129,6 @@ pref("font.size.monospace.x-math", 13);
   // snooper.  So, let's use true for its default value.
   pref("intl.ime.hack.uim.using_key_snooper", true);
 
-pref("signon.debug", false);
-
 // Satchel (Form Manager) prefs
 pref("browser.formfill.debug",            false);
 pref("browser.formfill.enable",           true);
@@ -2645,6 +2643,7 @@ pref("browser.sanitizer.loglevel", "Warn");
 // To disable all auth prompting, set the limit to 0.
 // To disable blocking of auth prompts, set the limit to -1.
 pref("prompts.authentication_dialog_abuse_limit", 2);
+pref("prompts.authentication.loglevel", "Warn");
 
 pref("dom.payments.request.supportedRegions", "US,CA");
 

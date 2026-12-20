@@ -150,9 +150,6 @@ CO01:
         - onboarding-gratitude-security-and-privacy-subtitle
         # browser/policies/policies-descriptions.ftl
         - policy-DisableFirefoxScreenshots
-        # browser/preferences/preferences.ftl
-        - sync-engine-addons
-        - sync-mobile-promo
         # browser/sidebar.ftl
         - menu-view-resource-monitor
         # browser/unifiedExtensions.ftl

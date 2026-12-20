@@ -101,9 +101,8 @@ CompatCheckResult CheckCompatibility(nsIFile* aProfileDir,
 
 #ifdef MOZ_BLOCK_PROFILE_DOWNGRADE
 mozilla::Maybe<mozilla::PathString> GenerateDowngradeTelemetry(
-    const nsACString& aPingId, const nsCString& aLastVersion, bool aHasSync,
-    int32_t aButton, const nsACString& aChannel,
-    const nsACString& aProfileSelectionReason,
+    const nsACString& aPingId, const nsCString& aLastVersion, int32_t aButton,
+    const nsACString& aChannel, const nsACString& aProfileSelectionReason,
     mozilla::Maybe<PRTime> aReplacedLockTime, bool aIsDifferentInstall);
 
 bool BuildDowngradePingUrl(const nsACString& aPingId,

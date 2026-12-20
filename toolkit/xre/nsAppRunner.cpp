@@ -97,7 +97,6 @@
 #  include "mozilla/a11y/Platform.h"
 #endif
 
-#include "json/json.h"
 #include "nsCRT.h"
 #include "nsCOMPtr.h"
 #include "nsDirectoryServiceDefs.h"
@@ -127,7 +126,7 @@
 #include "mozilla/LateWriteChecks.h"
 
 #include <stdlib.h>
-#include <string_view>
+#include <string>
 
 #  include <errno.h>
 #  include <pwd.h>
@@ -2401,69 +2400,6 @@ struct FileWriteFunc final : public JSONWriteFunc {
   }
 };
 
-// Parses a JSON string and returns the raw install_timestamp value, or
-// Nothing() if the JSON is malformed or lacks the property.
-static mozilla::Maybe<uint64_t> ParseInstallTimestamp(
-    std::string_view aUtf8Json) {
-  Json::Value root;
-  Json::Reader reader;
-  if (!reader.parse(aUtf8Json.data(), aUtf8Json.data() + aUtf8Json.size(),
-                    root) ||
-      !root.isMember("install_timestamp")) {
-    return mozilla::Nothing();
-  }
-
-  std::string tsStr = root["install_timestamp"].asString();
-  char* end = nullptr;
-  uint64_t val = strtoull(tsStr.c_str(), &end, 10);
-  if (!end || *end != '\0') {
-    return mozilla::Nothing();
-  }
-  return mozilla::Some(val);
-}
-
-// Reads aJsonFile and returns the raw install_timestamp value, or Nothing() if
-// the file is absent, unreadable, or lacks the property.
-static mozilla::Maybe<uint64_t> ReadInstallTimestamp(nsIFile* aJsonFile,
-                                                     bool aIsUTF16LE) {
-  FILE* raw = nullptr;
-  if (NS_FAILED(aJsonFile->OpenANSIFileDesc("rb", &raw)) || !raw) {
-    return mozilla::Nothing();
-  }
-  ScopedCloseFile f(raw);
-
-  fseek(f.get(), 0, SEEK_END);
-  auto len = ftell(f.get());
-  if (len <= 0) {
-    return mozilla::Nothing();
-  }
-  rewind(f.get());
-
-  auto buf = std::make_unique<uint8_t[]>(len);
-  if (fread(buf.get(), 1, len, f.get()) != (size_t)len) {
-    return mozilla::Nothing();
-  }
-
-  nsAutoCString converted;
-  std::string_view utf8View;
-  if (aIsUTF16LE) {
-#    if __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-    const char16_t* chars = reinterpret_cast<const char16_t*>(buf.get());
-    uint32_t charLen = len / 2;
-    CopyUTF16toUTF8(Span(chars, charLen), converted);
-    utf8View = std::string_view(converted.get(), converted.Length());
-#else
-    MOZ_ASSERT_UNREACHABLE(
-        "UTF-16LE reading not supported on big-endian architectures");
-    return mozilla::Nothing();
-#    endif
-  } else {
-    utf8View = std::string_view(reinterpret_cast<const char*>(buf.get()), len);
-  }
-
-  return ParseInstallTimestamp(utf8View);
-}
-
 static nsresult ReadLinuxMachineId(const char* aPath, nsACString& aMachineId) {
   std::ifstream input(aPath);
   if (!input.is_open()) {
@@ -2520,9 +2456,8 @@ static void StoreMachineId() {
 }
 
 Maybe<mozilla::PathString> GenerateDowngradeTelemetry(
-    const nsACString& aPingId, const nsCString& aLastVersion, bool aHasSync,
-    int32_t aButton, const nsACString& aChannel,
-    const nsACString& aProfileSelectionReason,
+    const nsACString& aPingId, const nsCString& aLastVersion, int32_t aButton,
+    const nsACString& aChannel, const nsACString& aProfileSelectionReason,
     mozilla::Maybe<PRTime> aReplacedLockTime, bool aIsDifferentInstall) {
   nsCOMPtr<nsIPrefService> prefSvc =
       do_GetService("@mozilla.org/preferences-service;1");
@@ -2547,32 +2482,12 @@ Maybe<mozilla::PathString> GenerateDowngradeTelemetry(
   NS_ENSURE_TRUE(sysInfo, Nothing());
   sysInfo->GetPropertyAsACString(u"arch"_ns, arch);
 
-  bool isMSIX = false;
-
   mozilla::Maybe<bool> maybeIsDifferentMachine;
   nsCString lastMachineId;
   if (NS_SUCCEEDED(prefBranch->GetCharPref(kPrefMachineId, lastMachineId))) {
     nsAutoCString machineId;
     if (NS_SUCCEEDED(GetMachineId(machineId))) {
       maybeIsDifferentMachine = mozilla::Some(lastMachineId != machineId);
-    }
-  }
-
-  mozilla::Maybe<PRTime> maybeInstallTime;
-  mozilla::Maybe<PRTime> maybeUpdateTime;
-  nsCOMPtr<nsIFile> greDir;
-  if (NS_SUCCEEDED(
-          NS_GetSpecialDirectory(NS_GRE_DIR, getter_AddRefs(greDir)))) {
-
-    // update_telemetry.json uses a Unix timestamp in milliseconds.
-    nsCOMPtr<nsIFile> updateTelemetry;
-    if (NS_SUCCEEDED(greDir->Clone(getter_AddRefs(updateTelemetry))) &&
-        NS_SUCCEEDED(updateTelemetry->Append(u"update_telemetry.json"_ns))) {
-      if (auto msTime =
-              ReadInstallTimestamp(updateTelemetry, /* aIsUTF16LE */ false)) {
-        maybeUpdateTime =
-            mozilla::Some(PRTime(int64_t(*msTime) * PR_USEC_PER_MSEC));
-      }
     }
   }
 
@@ -2646,9 +2561,9 @@ Maybe<mozilla::PathString> GenerateDowngradeTelemetry(
     {
       w.StringProperty("lastVersion", PromiseFlatCString(lastVersion));
       w.StringProperty("lastBuildId", PromiseFlatCString(lastBuildId));
-      w.BoolProperty("hasSync", aHasSync);
+      w.BoolProperty("hasSync", false);
       w.IntProperty("button", aButton);
-      w.BoolProperty("isMSIX", isMSIX);
+      w.BoolProperty("isMSIX", false);
       w.StringProperty("profileSelectionReason",
                        PromiseFlatCString(aProfileSelectionReason));
 
@@ -2666,12 +2581,6 @@ Maybe<mozilla::PathString> GenerateDowngradeTelemetry(
         int64_t elapsedUsec = nowUsec - lockTimeUsec;
         if (elapsedUsec >= 0) {
           w.IntProperty("daysSinceLock", elapsedUsec / kUsecsPerDay);
-        }
-        if (maybeInstallTime) {
-          w.BoolProperty("isNewInstall", *maybeInstallTime > lockTimeUsec);
-        }
-        if (maybeUpdateTime) {
-          w.BoolProperty("isNewUpdate", *maybeUpdateTime > lockTimeUsec);
         }
       }
     }
@@ -2708,7 +2617,7 @@ bool BuildDowngradePingUrl(const nsACString& aPingId,
 static void SubmitDowngradeTelemetry(const nsACString& aProfileSelectionReason,
                                      mozilla::Maybe<PRTime> aReplacedLockTime,
                                      const nsCString& aLastVersion,
-                                     bool aHasSync, int32_t aButton,
+                                     int32_t aButton,
                                      bool aIsDifferentInstall) {
   nsCOMPtr<nsIPrefService> prefSvc =
       do_GetService("@mozilla.org/preferences-service;1");
@@ -2755,7 +2664,7 @@ static void SubmitDowngradeTelemetry(const nsACString& aProfileSelectionReason,
   }
 
   Maybe<PathString> filePath = GenerateDowngradeTelemetry(
-      pingId, aLastVersion, aHasSync, aButton, channel, aProfileSelectionReason,
+      pingId, aLastVersion, aButton, channel, aProfileSelectionReason,
       aReplacedLockTime, aIsDifferentInstall);
   if (!filePath) {
     return;
@@ -2804,10 +2713,9 @@ static ReturnAbortOnError HandleDetectedDowngrade(
 
     {  // extra scoping is needed so we release these components before xpcom
        // shutdown
-      bool hasSync = false;
       nsCOMPtr<nsIPrefService> prefSvc =
           do_GetService("@mozilla.org/preferences-service;1");
-      NS_ENSURE_TRUE(prefSvc, rv);
+      NS_ENSURE_TRUE(prefSvc, NS_ERROR_FAILURE);
 
       nsCOMPtr<nsIFile> prefsFile;
       rv = aProfileDir->Clone(getter_AddRefs(prefsFile));
@@ -2816,13 +2724,8 @@ static ReturnAbortOnError HandleDetectedDowngrade(
       rv = prefsFile->Append(u"prefs.js"_ns);
       NS_ENSURE_SUCCESS(rv, rv);
 
-      rv = prefSvc->ReadUserPrefsFromFile(prefsFile);
-      if (NS_SUCCEEDED(rv)) {
-        nsCOMPtr<nsIPrefBranch> prefBranch = do_QueryInterface(prefSvc);
-
-        rv = prefBranch->PrefHasUserValue("services.sync.username", &hasSync);
-        NS_ENSURE_SUCCESS(rv, rv);
-      }
+      // Respect this profile's telemetry settings when handling a downgrade.
+      (void)prefSvc->ReadUserPrefsFromFile(prefsFile);
 
       nsCOMPtr<nsIWindowWatcher> windowWatcher =
           do_GetService(NS_WINDOWWATCHER_CONTRACTID);
@@ -2857,8 +2760,8 @@ static ReturnAbortOnError HandleDetectedDowngrade(
         maybeReplacedLockTime = mozilla::Some(replacedLockTime);
       }
       SubmitDowngradeTelemetry(aProfileSvc->ProfileSelectionReason(),
-                               maybeReplacedLockTime, aLastVersion, hasSync,
-                               result, aIsDifferentInstall);
+                               maybeReplacedLockTime, aLastVersion, result,
+                               aIsDifferentInstall);
     }
   }
 

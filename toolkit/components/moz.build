@@ -46,7 +46,6 @@ DIRS += [
     "geolocation",
     "glean",
     "httpsonlyerror",
-    "jsoncpp",
     "jsoncpp/src/lib_json",
     "kvstore",
     "mediasniffer",
@@ -142,3 +141,6 @@ UNIFIED_SOURCES += [
 
 # LanguageDetector is shared with extensions and Reader Mode.
 DIRS += ["languagedetector"]
+
+LICENSED_UNDER += ["mit"]
+LICENSED_UNDER["mit"].paths = ["jsoncpp"]

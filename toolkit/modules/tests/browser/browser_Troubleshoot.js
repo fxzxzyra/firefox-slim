@@ -35,6 +35,7 @@ add_task(async function modifiedPreferences() {
     is(Services.prefs.getBoolPref(p), true, "The pref should be set: " + p);
   });
   Services.prefs.setCharPref("dom.push.userAgentID", "testvalue");
+  Services.prefs.setStringPref("prompts.authentication.loglevel", "Debug");
   let snapshot = await Troubleshoot.snapshot();
   let p = snapshot.modifiedPreferences;
   is(
@@ -42,6 +43,11 @@ add_task(async function modifiedPreferences() {
     true,
     "The pref should be present because it's in the allowed prefs " +
       "and not in the pref regexes that are disallowed."
+  );
+  is(
+    p["prompts.authentication.loglevel"],
+    "Debug",
+    "Retained authentication diagnostics should be included"
   );
   ok(
     !("troubleshoot.foo" in p),
@@ -63,6 +69,7 @@ add_task(async function modifiedPreferences() {
   );
   prefs.forEach(p => Services.prefs.deleteBranch(p));
   Services.prefs.clearUserPref("dom.push.userAgentID");
+  Services.prefs.clearUserPref("prompts.authentication.loglevel");
 });
 
 add_task(async function unicodePreferences() {

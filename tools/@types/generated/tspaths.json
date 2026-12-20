@@ -127,9 +127,6 @@
       "chrome://browser/content/preferences/widgets/setting-pane.mjs": [
         "../../../browser/components/preferences/widgets/setting-pane/setting-pane.mjs"
       ],
-      "chrome://browser/content/preferences/widgets/sync-device-name.mjs": [
-        "../../../browser/components/preferences/widgets/sync-device-name/sync-device-name.mjs"
-      ],
       "chrome://browser/content/profiles/avatar.mjs": [
         "../../../browser/components/profiles/content/avatar.mjs"
       ],

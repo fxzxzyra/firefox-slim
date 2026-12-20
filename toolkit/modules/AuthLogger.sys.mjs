@@ -3,28 +3,11 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 export const AuthLogger = {
-  debug: Services.prefs.getBoolPref("signon.debug", false),
-
-  createLogger(aLogPrefix) {
-    let getMaxLogLevel = () => {
-      return this.debug ? "Debug" : "Warn";
-    };
-
-    // Create a new instance of the ConsoleAPI so we can control the maxLogLevel with a pref.
-    let consoleOptions = {
-      maxLogLevel: getMaxLogLevel(),
-      prefix: aLogPrefix,
-    };
-    let logger = console.createInstance(consoleOptions);
-
-    // Watch for pref changes and update this.debug and the maxLogLevel for created loggers
-    Services.prefs.addObserver("signon.debug", () => {
-      this.debug = Services.prefs.getBoolPref("signon.debug");
-      if (logger) {
-        logger.maxLogLevel = getMaxLogLevel();
-      }
+  createLogger(prefix) {
+    return console.createInstance({
+      prefix,
+      maxLogLevel: "Warn",
+      maxLogLevelPref: "prompts.authentication.loglevel",
     });
-
-    return logger;
   },
 };
