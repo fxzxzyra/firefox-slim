@@ -1750,9 +1750,8 @@ ui_density:
       ("Window density" in about:preferences and on the Customize page) and as
       actually resolved for the window. Recorded once at startup, whenever the
       user changes the setting, and whenever the resolved density changes on
-      its own, which happens when the setting is "Automatic" (or "Standard"
-      with touch spacing for tablet mode) and the window is resized, the
-      device enters tablet mode, and so on.
+      its own, which happens when the setting is "Automatic" and the window
+      size or sidebar layout changes.
       Recorded once per change for the whole session, using the topmost
       browser window, rather than once per open window.
     bugs:
@@ -1773,7 +1772,7 @@ ui_density:
       current:
         description: >
           The window density the user has chosen, one of "automatic",
-          "standard", "standard_and_touch_for_tablet_mode", "compact" or
+          "standard", "compact" or
           "touch". "automatic" is only possible when the Nova redesign is
           enabled.
         type: string
@@ -1800,10 +1799,8 @@ ui_density:
         type: quantity
       touch_capable:
         description: >
-          Whether the device can be used as a touch device: "yes" or "no" on
-          Windows (whether it is capable of entering tablet mode), always "no"
-          on macOS, and "unknown" on Linux and elsewhere, where there is no
-          signal to go by.
+          Whether the device can be used as a touch device. Reported as
+          "unknown" because GTK exposes no usable tablet capability signal.
         type: string
       window_height:
         description: >

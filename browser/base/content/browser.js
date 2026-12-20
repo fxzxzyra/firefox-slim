@@ -288,7 +288,6 @@ XPCOMUtils.defineLazyServiceGetters(this, {
     Ci.nsIURIClassifier,
   ],
   Favicons: ["@mozilla.org/browser/favicon-service;1", Ci.nsIFaviconService],
-  WindowsUIUtils: ["@mozilla.org/windows-ui-utils;1", Ci.nsIWindowsUIUtils],
   BrowserHandler: ["@mozilla.org/browser/clh;1", Ci.nsIBrowserHandler],
 });
 
@@ -2885,35 +2884,6 @@ function updateToggleControlLabel(control) {
   control.setAttribute("label", control.getAttribute(`label-${prefix}checked`));
 }
 
-// Propagates Win10's tablet mode into the browser CSS. (Win11's tablet mode is
-// more like non-tablet mode and has no need for this.)
-var Win10TabletModeUpdater = {
-  init() {
-    if (AppConstants.platform == "win") {
-      this.update(WindowsUIUtils.inWin10TabletMode);
-      Services.obs.addObserver(this, "tablet-mode-change");
-    }
-  },
-
-  uninit() {
-    if (AppConstants.platform == "win") {
-      Services.obs.removeObserver(this, "tablet-mode-change");
-    }
-  },
-
-  observe(subject, topic, data) {
-    this.update(data == "win10-tablet-mode");
-  },
-
-  update(isInTabletMode) {
-    if (isInTabletMode) {
-      document.documentElement.setAttribute("win10-tablet-mode", "true");
-    } else {
-      document.documentElement.removeAttribute("win10-tablet-mode");
-    }
-  },
-};
-
 function displaySecurityInfo() {
   BrowserCommands.pageInfo(null, "securityTab");
 }
@@ -2924,7 +2894,6 @@ var gUIDensity = {
   MODE_COMPACT: 1,
   MODE_TOUCH: 2,
   uiDensityPref: "browser.uidensity",
-  autoTouchModePref: "browser.touchmode.auto",
   autoCompactThresholdPref: "browser.compactmode.auto.threshold",
   // Prefs that turn on RFP window-size protections. When any is set the content
   // area must stay a fixed, deterministic size, so auto-compact must bail (see
@@ -2936,7 +2905,6 @@ var gUIDensity = {
   ],
   knownPrefs: new Set([
     "browser.uidensity",
-    "browser.touchmode.auto",
     "browser.compactmode.auto.threshold",
     "privacy.resistFingerprinting",
     "privacy.resistFingerprinting.pbmode",
@@ -2960,9 +2928,7 @@ var gUIDensity = {
   init() {
     this.update();
     UIDensityTelemetry.init(window);
-    Services.obs.addObserver(this, "tablet-mode-change");
     Services.prefs.addObserver(this.uiDensityPref, this);
-    Services.prefs.addObserver(this.autoTouchModePref, this);
     Services.prefs.addObserver(this.autoCompactThresholdPref, this);
     for (let pref of this.rfpWindowSizingPrefs) {
       Services.prefs.addObserver(pref, this);
@@ -2988,9 +2954,7 @@ var gUIDensity = {
   },
 
   uninit() {
-    Services.obs.removeObserver(this, "tablet-mode-change");
     Services.prefs.removeObserver(this.uiDensityPref, this);
-    Services.prefs.removeObserver(this.autoTouchModePref, this);
     Services.prefs.removeObserver(this.autoCompactThresholdPref, this);
     for (let pref of this.rfpWindowSizingPrefs) {
       Services.prefs.removeObserver(pref, this);
@@ -3025,16 +2989,7 @@ var gUIDensity = {
   },
 
   observe(aSubject, aTopic, aPrefName) {
-    const ok = (() => {
-      if (aTopic == "tablet-mode-change") {
-        return true;
-      }
-      if (aTopic == "nsPref:changed" && this.knownPrefs.has(aPrefName)) {
-        return true;
-      }
-      return false;
-    })();
-    if (!ok) {
+    if (aTopic != "nsPref:changed" || !this.knownPrefs.has(aPrefName)) {
       return;
     }
 
@@ -3123,34 +3078,7 @@ var gUIDensity = {
     return !state.launcherExpanded;
   },
 
-  // Whether the device is currently in a tablet mode that should influence the
-  // UI density. Only Windows (Win10 or Win11) exposes such a signal.
-  _inTabletMode() {
-    if (AppConstants.platform != "win") {
-      return false;
-    }
-    return WindowsUIUtils.inWin10TabletMode || WindowsUIUtils.inWin11TabletMode;
-  },
-
   getCurrentDensity() {
-    // Automatically override the uidensity to touch in tablet mode. This
-    // happens when the density is automatic (the nova "Automatic" option, i.e.
-    // no explicit uidensity value) regardless of the browser.touchmode.auto
-    // pref, or when browser.touchmode.auto is set and the configured density is
-    // normal. The pref is the standard density's "use touch spacing for tablet
-    // mode" checkbox, so it must not override an explicit compact or touch
-    // choice.
-    if (this._inTabletMode()) {
-      const isAutomatic =
-        this.novaEnabled &&
-        !Services.prefs.prefHasUserValue(this.uiDensityPref);
-      const normalWithAutoTouch =
-        Services.prefs.getIntPref(this.uiDensityPref) == this.MODE_NORMAL &&
-        Services.prefs.getBoolPref(this.autoTouchModePref);
-      if (isAutomatic || normalWithAutoTouch) {
-        return { mode: this.MODE_TOUCH, overridden: true };
-      }
-    }
     // Under nova, auto-compact in small windows, but only when the user
     // hasn't explicitly chosen a uidensity value.
     if (

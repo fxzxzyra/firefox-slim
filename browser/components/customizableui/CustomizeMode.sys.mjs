@@ -2053,7 +2053,6 @@ export class CustomizeMode {
     let touchItem = doc.getElementById(
       "customization-uidensity-menuitem-touch"
     );
-    // Touch mode can not be enabled in OSX right now.
     if (touchItem) {
       touchItem.mode = gUIDensity.MODE_TOUCH;
       items.push(touchItem);
@@ -2069,54 +2068,6 @@ export class CustomizeMode {
         item.removeAttribute("active");
       }
     }
-
-    // Add menu items for automatically switching to Touch mode in Windows Tablet Mode.
-    if (AppConstants.platform == "win") {
-      let spacer = doc.getElementById("customization-uidensity-touch-spacer");
-      let checkbox = doc.getElementById(
-        "customization-uidensity-autotouchmode-checkbox"
-      );
-      spacer.removeAttribute("hidden");
-      checkbox.removeAttribute("hidden");
-
-      // Show a hint that the UI density was overridden automatically.
-      if (currentDensity.overridden) {
-        let sb = Services.strings.createBundle(
-          "chrome://browser/locale/uiDensity.properties"
-        );
-        touchItem.setAttribute(
-          "acceltext",
-          sb.GetStringFromName("uiDensity.menuitem-touch.acceltext")
-        );
-      } else {
-        touchItem.removeAttribute("acceltext");
-      }
-
-      let autoTouchMode = Services.prefs.getBoolPref(
-        win.gUIDensity.autoTouchModePref
-      );
-      if (autoTouchMode) {
-        checkbox.setAttribute("checked", "true");
-      } else {
-        checkbox.removeAttribute("checked");
-      }
-    }
-  }
-
-  /**
-   * Sets "automatic" touch mode to enabled or disabled. Automatic touch mode
-   * means that touch density is used automatically if the device has switched
-   * into a tablet mode.
-   *
-   * @param {boolean} checked
-   *   True if automatic touch mode should be enabled.
-   */
-  #updateAutoTouchMode(checked) {
-    Services.prefs.setBoolPref("browser.touchmode.auto", checked);
-    // Re-render the menu items since the active mode might have
-    // change because of this.
-    this.#onUIDensityMenuShowing();
-    this.#onUIChange();
   }
 
   /**
@@ -2346,9 +2297,6 @@ export class CustomizeMode {
         case "customization-uidensity-menuitem-normal":
         case "customization-uidensity-menuitem-touch":
           this.setUIDensity(event.target.mode);
-          break;
-        case "customization-uidensity-autotouchmode-checkbox":
-          this.#updateAutoTouchMode(event.target.checked);
           break;
         case "whimsy-button":
           this.#togglePong(event.target.checked);

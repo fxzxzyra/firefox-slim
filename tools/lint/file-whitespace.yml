@@ -4,7 +4,6 @@ file-whitespace:
     exclude:
         - accessible/tests/crashtests
         - accessible/tests/mochitest
-        - browser/locales/en-US/chrome/browser/uiDensity.properties
         - build/pgo/blueprint
         - build/pgo/js-input
         - devtools/client/debugger/test

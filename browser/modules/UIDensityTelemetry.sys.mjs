@@ -2,8 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -12,12 +10,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
 });
 
-ChromeUtils.defineLazyGetter(lazy, "WindowsUIUtils", () =>
-  Cc["@mozilla.org/windows-ui-utils;1"].getService(Ci.nsIWindowsUIUtils)
-);
-
 const PREF_UI_DENSITY = "browser.uidensity";
-const PREF_AUTO_TOUCH_MODE = "browser.touchmode.auto";
 const PREF_NOVA_ENABLED = "browser.nova.enabled";
 
 /**
@@ -42,9 +35,7 @@ function currentSetting(win) {
     case gUIDensity.MODE_TOUCH:
       return "touch";
     default:
-      return Services.prefs.getBoolPref(PREF_AUTO_TOUCH_MODE, false)
-        ? "standard_and_touch_for_tablet_mode"
-        : "standard";
+      return "standard";
   }
 }
 
@@ -65,21 +56,6 @@ function effectiveDensity(win) {
       return "touch";
     default:
       return "standard";
-  }
-}
-
-/**
- * @returns {string} "yes", "no", or "unknown".
- */
-function touchCapable() {
-  switch (AppConstants.platform) {
-    case "macosx":
-      return "no";
-    case "win":
-      return lazy.WindowsUIUtils.isTabletCapable ? "yes" : "no";
-    default:
-      // Neither GTK nor anything else exposes a usable signal.
-      return "unknown";
   }
 }
 
@@ -139,7 +115,6 @@ export const UIDensityTelemetry = {
     this._initialized = true;
 
     Services.prefs.addObserver(PREF_UI_DENSITY, this);
-    Services.prefs.addObserver(PREF_AUTO_TOUCH_MODE, this);
 
     this._record(win, true);
   },
@@ -158,7 +133,6 @@ export const UIDensityTelemetry = {
     this._lastEffective = new WeakMap();
     this._autoAdjustments = 0;
     Services.prefs.removeObserver(PREF_UI_DENSITY, this);
-    Services.prefs.removeObserver(PREF_AUTO_TOUCH_MODE, this);
   },
 
   observe() {
@@ -171,7 +145,7 @@ export const UIDensityTelemetry = {
   /**
    * Called by gUIDensity when a window starts applying a different density,
    * which under the automatic setting can happen without the user touching
-   * anything (a resize, tablet mode, the sidebar launcher expanding, ...).
+   * anything (a resize, the sidebar launcher expanding, ...).
    *
    * @param {Window} win
    *   The window whose density changed.
@@ -211,7 +185,7 @@ export const UIDensityTelemetry = {
       current,
       effective,
       auto_adjustments_prior: this._autoAdjustments,
-      touch_capable: touchCapable(),
+      touch_capable: "unknown",
       window_width: win.outerWidth,
       window_height: win.outerHeight,
       // The UI scale, not nsIDOMWindowUtils.displayDPI: that reports the scale

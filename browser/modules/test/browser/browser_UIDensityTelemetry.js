@@ -10,7 +10,6 @@
 // (Bug 2023635).
 
 const PREF_UI_DENSITY = "browser.uidensity";
-const PREF_AUTO_TOUCH_MODE = "browser.touchmode.auto";
 const PREF_NOVA = "browser.nova.enabled";
 const PREF_COMPACT_THRESHOLD = "browser.compactmode.auto.threshold";
 
@@ -18,21 +17,6 @@ const PREF_COMPACT_THRESHOLD = "browser.compactmode.auto.threshold";
 // exceeds it, and one low enough that it always does.
 const THRESHOLD_NEVER_COMPACT = "10";
 const THRESHOLD_ALWAYS_COMPACT = "0.0001";
-
-const EXPECTED_TOUCH_CAPABLE = (() => {
-  switch (AppConstants.platform) {
-    case "macosx":
-      return "no";
-    case "win":
-      return Cc["@mozilla.org/windows-ui-utils;1"].getService(
-        Ci.nsIWindowsUIUtils
-      ).isTabletCapable
-        ? "yes"
-        : "no";
-    default:
-      return "unknown";
-  }
-})();
 
 function takeEvents() {
   let events = Glean.uiDensity.mode.testGetValue() ?? [];
@@ -82,7 +66,7 @@ function secondWindowStandingIn(resolvedMode) {
 function assertWindowInfo(extra, message) {
   Assert.equal(
     extra.touch_capable,
-    EXPECTED_TOUCH_CAPABLE,
+    "unknown",
     `Touch capability is reported: ${message}`
   );
   Assert.equal(
@@ -103,24 +87,16 @@ function assertWindowInfo(extra, message) {
 }
 
 add_setup(async function () {
-  let originalInTabletMode = window.gUIDensity._inTabletMode;
-  // Tablet mode would override the resolved density on Windows, and CI can't
-  // control it.
-  window.gUIDensity._inTabletMode = () => false;
-
   await SpecialPowers.pushPrefEnv({
     set: [
       [PREF_NOVA, true],
       [PREF_COMPACT_THRESHOLD, THRESHOLD_NEVER_COMPACT],
     ],
   });
-  Services.prefs.setBoolPref(PREF_AUTO_TOUCH_MODE, false);
   Services.prefs.clearUserPref(PREF_UI_DENSITY);
 
   registerCleanupFunction(async () => {
-    window.gUIDensity._inTabletMode = originalInTabletMode;
     Services.prefs.clearUserPref(PREF_UI_DENSITY);
-    Services.prefs.clearUserPref(PREF_AUTO_TOUCH_MODE);
     await SpecialPowers.popPrefEnv();
     UIDensityTelemetry.uninit();
     await UIDensityTelemetry.init(window);
@@ -180,41 +156,6 @@ add_task(async function test_setting_changed() {
   Assert.equal(extra.current, "automatic", "The setting is automatic again.");
   Assert.equal(extra.effective, "standard", "It resolved to standard.");
   Assert.equal(extra.previous, "touch", "The previous setting is given.");
-});
-
-add_task(async function test_auto_touch_mode_is_part_of_the_setting() {
-  Services.prefs.setIntPref(PREF_UI_DENSITY, window.gUIDensity.MODE_NORMAL);
-  let extra = await restartTelemetry();
-  Assert.equal(extra.current, "standard", "The setting is standard.");
-
-  extra = recordOne(
-    () => Services.prefs.setBoolPref(PREF_AUTO_TOUCH_MODE, true),
-    "touch spacing for tablet mode was enabled"
-  );
-  Assert.equal(
-    extra.current,
-    "standard_and_touch_for_tablet_mode",
-    "Enabling touch spacing for tablet mode is a distinct setting."
-  );
-  Assert.equal(
-    extra.effective,
-    "standard",
-    "The resolved density is unchanged outside of tablet mode."
-  );
-  Assert.equal(extra.previous, "standard", "The previous setting is given.");
-
-  extra = recordOne(
-    () => Services.prefs.setBoolPref(PREF_AUTO_TOUCH_MODE, false),
-    "touch spacing for tablet mode was disabled"
-  );
-  Assert.equal(extra.current, "standard", "The setting is standard again.");
-  Assert.equal(
-    extra.previous,
-    "standard_and_touch_for_tablet_mode",
-    "The previous setting is given."
-  );
-
-  Services.prefs.clearUserPref(PREF_UI_DENSITY);
 });
 
 add_task(async function test_automatic_adjustments() {

@@ -312,15 +312,6 @@ toolbarpaletteitem {
   flex: none;
 }
 
-#customization-uidensity-touch-spacer {
-  border-top: 1px solid var(--panel-separator-color);
-  margin: 6px calc(-1 * var(--panel-padding)) 9px;
-}
-
-#customization-uidensity-autotouchmode-checkbox {
-  margin-bottom: var(--panel-padding);
-}
-
 #customization-uidensity-menu {
   font: menu;
 

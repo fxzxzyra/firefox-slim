@@ -19,7 +19,6 @@ function getUIDensity() {
 Preferences.addAll([
   { id: "layout.css.prefers-color-scheme.content-override", type: "int" },
   { id: PREF_UI_DENSITY, type: "int" },
-  { id: "browser.touchmode.auto", type: "bool" },
 ]);
 
 Preferences.addSetting({
@@ -105,9 +104,7 @@ Preferences.addSetting({
 
 Preferences.addSetting({ id: "relatedSettingsBoxGroup" });
 
-// Tracks the browser.uidensity pref so the uiDensity radio group and the
-// auto-touch checkbox nested under its Standard option re-render when the
-// density changes.
+// Tracks browser.uidensity so the radio group follows density changes.
 Preferences.addSetting({
   id: "uiDensityPref",
   pref: PREF_UI_DENSITY,
@@ -118,16 +115,6 @@ Preferences.addSetting({
   },
 });
 
-// The "Use touch spacing" checkbox nested under the Standard option, controlling
-// whether the browser automatically switches to the touch density in tablet
-// mode. Only shown while the Standard option is selected.
-Preferences.addSetting({
-  id: "uiDensityAutoTouchMode",
-  pref: "browser.touchmode.auto",
-  deps: ["uiDensity"],
-  visible: ({ uiDensity }) => uiDensity.value === "standard",
-});
-
 Preferences.addSetting({
   id: "uiDensity",
   deps: ["uiDensityPref"],
@@ -135,7 +122,7 @@ Preferences.addSetting({
   // Map the browser.uidensity pref to one of the radio options. When the pref
   // has no user value, gUIDensity (see browser.js) chooses the density
   // automatically: small windows are auto-compacted based on
-  // browser.compactmode.auto.threshold and tablet mode switches to touch. An
+  // browser.compactmode.auto.threshold. An
   // explicit user value pins the density to the matching option, so users who
   // opted into compact or touch before Nova keep that choice rather than
   // reverting to automatic.
@@ -243,13 +230,6 @@ SettingGroupManager.registerGroups({
           {
             value: "standard",
             l10nId: "appearance-window-density-standard",
-            items: [
-              {
-                id: "uiDensityAutoTouchMode",
-                control: "moz-checkbox",
-                l10nId: "appearance-window-density-auto-touch-mode",
-              },
-            ],
           },
           {
             value: "compact",

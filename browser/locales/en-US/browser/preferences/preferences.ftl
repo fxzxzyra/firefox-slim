@@ -2060,14 +2060,11 @@ appearance-window-density-radio-group =
 
 appearance-window-density-automatic =
     .label = Automatic (default)
-    .description = Standard, compact, or touch spacing is applied automatically
+    .description = Standard or compact spacing is applied automatically
 
 appearance-window-density-standard =
     .label = Standard
     .description = Balanced spacing for most screens
-
-appearance-window-density-auto-touch-mode =
-    .label = Use touch spacing for tablet mode
 
 appearance-window-density-compact =
     .label = Compact

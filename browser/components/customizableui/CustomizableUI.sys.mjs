@@ -35,8 +35,6 @@ const kPrefCustomizationAutoAdd = "browser.uiCustomization.autoAdd";
 const kPrefCustomizationDebug = "browser.uiCustomization.debug";
 const kPrefDrawInTitlebar = "browser.tabs.inTitlebar";
 const kPrefUIDensity = "browser.uidensity";
-const kPrefAutoTouchMode = "browser.touchmode.auto";
-const kPrefNovaEnabled = "browser.nova.enabled";
 const kPrefAutoHideDownloadsButton = "browser.download.autohideButton";
 const kPrefProtonToolbarVersion = "browser.proton.toolbar.version";
 const kPrefHomeButtonUsed = "browser.engagement.home-button.has-used";
@@ -177,8 +175,6 @@ var gUIStateBeforeReset = {
   currentTheme: null,
   uiDensity: null,
   uiDensityHadUserValue: null,
-  autoTouchMode: null,
-  autoTouchModeHadUserValue: null,
   sidebarPositionStart: null,
 };
 
@@ -270,8 +266,6 @@ var CustomizableUIInternal = {
    */
   initialize() {
     lazy.log.debug("Initializing");
-
-    this._setAutoTouchModeDefault();
 
     lazy.AddonManagerPrivate.databaseReady.then(async () => {
       lazy.AddonManager.addAddonListener(this);
@@ -393,19 +387,6 @@ var CustomizableUIInternal = {
     Services.obs.addObserver(this, "browser-set-toolbar-visibility");
 
     Services.prefs.addObserver(kPrefSidebarPositionStartEnabled, this);
-  },
-
-  // Sets the default for browser.touchmode.auto (whether the UI density
-  // auto-switches to touch in tablet mode) based on whether nova is enabled.
-  // The pref is sticky so that a user value is preserved even when it matches
-  // the default this derives at startup.
-  _setAutoTouchModeDefault() {
-    Services.prefs
-      .getDefaultBranch("")
-      .setBoolPref(
-        kPrefAutoTouchMode,
-        !Services.prefs.getBoolPref(kPrefNovaEnabled, false)
-      );
   },
 
   /**
@@ -4527,14 +4508,6 @@ var CustomizableUIInternal = {
       // state rather than pinning the density to normal.
       gUIStateBeforeReset.uiDensityHadUserValue =
         Services.prefs.prefHasUserValue(kPrefUIDensity);
-      gUIStateBeforeReset.autoTouchMode =
-        Services.prefs.getBoolPref(kPrefAutoTouchMode);
-      // browser.touchmode.auto is sticky, so an explicit value equal to the
-      // default still counts as a user value. Remember whether one was set so
-      // undoReset can faithfully restore the no-user-value state rather than
-      // pinning it with an explicit default-valued user pref.
-      gUIStateBeforeReset.autoTouchModeHadUserValue =
-        Services.prefs.prefHasUserValue(kPrefAutoTouchMode);
       gUIStateBeforeReset.currentTheme = gSelectedTheme;
       gUIStateBeforeReset.autoHideDownloadsButton = Services.prefs.getBoolPref(
         kPrefAutoHideDownloadsButton
@@ -4548,7 +4521,6 @@ var CustomizableUIInternal = {
     Services.prefs.clearUserPref(kPrefCustomizationState);
     Services.prefs.clearUserPref(kPrefDrawInTitlebar);
     Services.prefs.clearUserPref(kPrefUIDensity);
-    Services.prefs.clearUserPref(kPrefAutoTouchMode);
     Services.prefs.clearUserPref(kPrefAutoHideDownloadsButton);
     Services.prefs.clearUserPref(kPrefSidebarPositionStartEnabled);
     gDefaultTheme.enable();
@@ -4641,8 +4613,6 @@ var CustomizableUIInternal = {
       currentTheme,
       uiDensity,
       uiDensityHadUserValue,
-      autoTouchMode,
-      autoTouchModeHadUserValue,
       autoHideDownloadsButton,
       sidebarPositionStart,
     } = gUIStateBeforeReset;
@@ -4658,11 +4628,6 @@ var CustomizableUIInternal = {
       Services.prefs.setIntPref(kPrefUIDensity, uiDensity);
     } else {
       Services.prefs.clearUserPref(kPrefUIDensity);
-    }
-    if (autoTouchModeHadUserValue) {
-      Services.prefs.setBoolPref(kPrefAutoTouchMode, autoTouchMode);
-    } else {
-      Services.prefs.clearUserPref(kPrefAutoTouchMode);
     }
     Services.prefs.setBoolPref(
       kPrefAutoHideDownloadsButton,
@@ -4999,11 +4964,6 @@ var CustomizableUIInternal = {
 
     if (Services.prefs.prefHasUserValue(kPrefUIDensity)) {
       lazy.log.debug(kPrefUIDensity + " pref is non-default");
-      return false;
-    }
-
-    if (Services.prefs.prefHasUserValue(kPrefAutoTouchMode)) {
-      lazy.log.debug(kPrefAutoTouchMode + " pref is non-default");
       return false;
     }
 
@@ -6469,7 +6429,6 @@ export var CustomizableUI = {
       gUIStateBeforeReset.uiCustomizationState != null ||
       gUIStateBeforeReset.drawInTitlebar != null ||
       gUIStateBeforeReset.currentTheme != null ||
-      gUIStateBeforeReset.autoTouchMode != null ||
       gUIStateBeforeReset.uiDensity != null ||
       gUIStateBeforeReset.sidebarPositionStart != null
     );

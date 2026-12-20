@@ -402,9 +402,6 @@ attribute. The pref is not the only input:
   or, while the sidebar launcher is shown collapsed, when 56px is more than that
   share of its width, i.e. under 1120px. Popups and windows sized for
   fingerprinting resistance skip this.
-- In Windows tablet mode, touch density takes over when the density is
-  automatic in that same sense, or when it is normal and
-  `browser.touchmode.auto` is set.
 
 ### Colors
 

@@ -24,7 +24,6 @@ add_task(async function () {
   is(undoResetButton.hidden, true, "The undo button is hidden before reset");
 
   Services.prefs.setIntPref("browser.uidensity", gUIDensity.MODE_COMPACT);
-  Services.prefs.setBoolPref("browser.touchmode.auto", true);
 
   await gCustomizeMode.reset();
 
@@ -34,10 +33,6 @@ add_task(async function () {
     !Services.prefs.prefHasUserValue("browser.uidensity"),
     "Density has been restored to the default."
   );
-  ok(
-    !Services.prefs.prefHasUserValue("browser.touchmode.auto"),
-    "Automatic touch mode has been restored to the default."
-  );
 
   await gCustomizeMode.undoReset();
 
@@ -45,10 +40,6 @@ add_task(async function () {
     Services.prefs.getIntPref("browser.uidensity"),
     gUIDensity.MODE_COMPACT,
     "Density has been reset to compact."
-  );
-  ok(
-    Services.prefs.getBoolPref("browser.touchmode.auto"),
-    "Automatic touch mode has been restored to on."
   );
 
   ok(!CustomizableUI.inDefaultState, "Not in default state after undo-reset");
