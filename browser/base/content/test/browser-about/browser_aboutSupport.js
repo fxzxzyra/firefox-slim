@@ -78,7 +78,7 @@ add_task(async function () {
 add_task(async function test_nimbus_experiments() {
   await ExperimentAPI.ready();
   let doExperimentCleanup = await NimbusTestUtils.enrollWithFeatureConfig({
-    featureId: "aboutwelcome",
+    featureId: "testFeature",
     value: { enabled: true },
   });
 
@@ -114,7 +114,7 @@ add_task(async function test_remote_configuration() {
   await ExperimentAPI.ready();
   let doCleanup = await NimbusTestUtils.enrollWithFeatureConfig(
     {
-      featureId: NimbusFeatures.aboutwelcome.featureId,
+      featureId: NimbusFeatures.testFeature.featureId,
       value: { enabled: true },
     },
     { isRollout: true }

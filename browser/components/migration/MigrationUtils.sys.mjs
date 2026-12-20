@@ -890,15 +890,6 @@ class MigrationUtils {
     /** Migration is occurring at after a profile refresh */
     FXREFRESH: "fxrefresh",
 
-    /** Migration is being started from the Library window */
-    PLACES: "places",
-
-    /** Migration is being started from our password management UI */
-    PASSWORDS: "passwords",
-
-    /** Migration is being started from the default about:home/about:newtab */
-    NEWTAB: "newtab",
-
     /** Migration is being started from the File menu */
     FILE_MENU: "file_menu",
 
@@ -910,12 +901,6 @@ class MigrationUtils {
 
     /** Migration is being started from about:preferences */
     PREFERENCES: "preferences",
-
-    /** Migration is being started from about:firefoxview */
-    FIREFOX_VIEW: "firefox_view",
-
-    /** Migration is being started from the wizard embedded in about:welcome */
-    ABOUTWELCOME: "aboutwelcome",
   });
 
   /**

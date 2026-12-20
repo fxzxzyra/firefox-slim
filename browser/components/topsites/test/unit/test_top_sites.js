@@ -9,7 +9,6 @@ const { TopSites, insertPinned, DEFAULT_TOP_SITES } =
 ChromeUtils.defineESModuleGetters(this, {
   FilterAdult: "resource:///modules/FilterAdult.sys.mjs",
   NewTabUtils: "resource://gre/modules/NewTabUtils.sys.mjs",
-  NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
   sinon: "resource://testing-common/Sinon.sys.mjs",
   PlacesTestUtils: "resource://testing-common/PlacesTestUtils.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
@@ -862,8 +861,6 @@ add_task(async function test_getLinksWithDefaults_calls__fetchIcon() {
 add_task(async function test_init() {
   let sandbox = sinon.createSandbox();
 
-  sandbox.stub(NimbusFeatures.newtab, "onUpdate");
-
   let cleanup = stubTopSites(sandbox);
 
   sandbox.stub(TopSites, "refresh");
@@ -889,7 +886,6 @@ add_task(async function test_init() {
 add_task(async function test_multiple_init() {
   info("Initing TopSites multiple times should call _readDefaults only once.");
   let sandbox = sinon.createSandbox();
-  sandbox.stub(NimbusFeatures.newtab, "onUpdate");
   sandbox.stub(TopSites, "_readDefaults");
   let cleanup = stubTopSites(sandbox);
 
@@ -917,7 +913,6 @@ add_task(async function test_multiple_init_delay() {
     resolvePromise = resolve;
   });
 
-  sandbox.stub(NimbusFeatures.newtab, "onUpdate");
   sandbox.stub(TopSites, "_readDefaults").returns(promise);
   let cleanup = stubTopSites(sandbox);
 
@@ -1072,8 +1067,6 @@ add_task(async function test_get_sites_delayed_init() {
 
 add_task(async function test_refresh() {
   let sandbox = sinon.createSandbox();
-
-  sandbox.stub(NimbusFeatures.newtab, "onUpdate");
 
   let cleanup = stubTopSites(sandbox);
 

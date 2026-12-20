@@ -36,13 +36,13 @@ add_setup(async () => {
 add_task(async function test_entrypoints() {
   let histogram = TelemetryTestUtils.getAndClearHistogram(HISTOGRAM_ID);
 
-  // Let's arbitrarily pick the "Bookmarks" entrypoint, and make sure this
+  // Let's arbitrarily pick the "Bookmarks Toolbar" entrypoint, and make sure this
   // is recorded.
   await showThenCloseMigrationWizardViaEntrypoint(
-    MigrationUtils.MIGRATION_ENTRYPOINTS.BOOKMARKS
+    MigrationUtils.MIGRATION_ENTRYPOINTS.BOOKMARKS_TOOLBAR
   );
   let entrypointIndex = getEntrypointHistogramIndex(
-    MigrationUtils.MIGRATION_ENTRYPOINTS.BOOKMARKS
+    MigrationUtils.MIGRATION_ENTRYPOINTS.BOOKMARKS_TOOLBAR
   );
 
   TelemetryTestUtils.assertHistogram(histogram, entrypointIndex, 1);

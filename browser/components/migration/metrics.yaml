@@ -303,7 +303,7 @@ browser.migration:
       entrypoint:
         description: >
           Where the migration wizard was opened from. One of the values of
-          MigrationUtils.MIGRATION_ENTRYPOINTS, for example "aboutwelcome",
+          MigrationUtils.MIGRATION_ENTRYPOINTS, for example "bookmarks_toolbar",
           "preferences" or "file_menu".
         type: string
       resource_type:

@@ -530,15 +530,6 @@ function getEntrypointHistogramIndex(entrypoint) {
     case MigrationUtils.MIGRATION_ENTRYPOINTS.FXREFRESH: {
       return 2;
     }
-    case MigrationUtils.MIGRATION_ENTRYPOINTS.PLACES: {
-      return 3;
-    }
-    case MigrationUtils.MIGRATION_ENTRYPOINTS.PASSWORDS: {
-      return 4;
-    }
-    case MigrationUtils.MIGRATION_ENTRYPOINTS.NEWTAB: {
-      return 5;
-    }
     case MigrationUtils.MIGRATION_ENTRYPOINTS.FILE_MENU: {
       return 6;
     }
