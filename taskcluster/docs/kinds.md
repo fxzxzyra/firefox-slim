@@ -426,10 +426,6 @@ Sign the pre-release checksums produced by the above task
 
 Submit to S3 the artifacts produced by the release-checksums task and its signing counterpart.
 
-## release-final-verify
-
-Verifies the contents and package of release update MARs.
-
 ## release-push-langpacks
 
 Publishes language packs onto addons.mozilla.org.
@@ -445,10 +441,6 @@ Publishes signed langpacks to archive.mozilla.org
 ## release-update-verify
 
 Verifies the contents and package of release update MARs.
-
-## test-update-integrity
-
-Verifies that update MARs match installers. See `tools/update-verify/marannon` for more details.
 
 ## release-update-verify-next
 
@@ -940,10 +932,6 @@ Run baseline profile generation for Android on Firebase TestLab.
 ## dte-test
 
 Send payload for DTE testing Github Actions.
-
-## update-test
-
-Run tests to see if the Firefox executable can be updated to the latest release.
 
 ## run-macrobenchmark-firebase
 

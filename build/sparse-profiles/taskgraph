@@ -114,7 +114,7 @@ path:third_party/googletest/
 path:third_party/zucchini/
 path:tools/zucchini/
 
-# for the marannon toolchain task + update-verify docker image
+# for the update-verify docker image
 path:tools/update-verify/
 
 # for the minidump-stackwalk toolchain task

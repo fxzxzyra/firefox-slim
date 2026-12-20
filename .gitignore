@@ -257,7 +257,6 @@ mobile/ios/GeckoTestBrowser/GeckoTestBrowser.xcodeproj/xcuserdata
 /dom/webgpu/tests/cts/vendor/target/
 /services/application-services/**/target/
 /services/application-services/**/Cargo.lock
-/tools/update-verify/marannon/target/
 
 # Ignore mozharness execution files
 testing/mozharness/.tox/
