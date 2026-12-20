@@ -10,28 +10,13 @@ ChromeUtils.defineESModuleGetters(this, {
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
 
-// Minimum time between two resizes.
-const RESIZE_TIMEOUT = 100;
+// Minimum time between inline options height updates.
+const INLINE_OPTIONS_RESIZE_TIMEOUT = 100;
 
 const BrowserListener = {
-  init({
-    allowScriptsToClose,
-    fixedWidth,
-    maxHeight,
-    maxWidth,
-    stylesheets,
-    isInline,
-  }) {
-    this.fixedWidth = fixedWidth;
+  init({ allowScriptsToClose, stylesheets, isInline }) {
     this.stylesheets = stylesheets || [];
-
     this.isInline = isInline;
-    this.maxWidth = maxWidth;
-    this.maxHeight = maxHeight;
-
-    this.needsResize = fixedWidth || maxHeight || maxWidth;
-
-    this.oldBackground = null;
 
     if (allowScriptsToClose) {
       content.windowUtils.allowScriptsToClose();
@@ -40,7 +25,9 @@ const BrowserListener = {
     addEventListener("load", this, true);
     addEventListener("DOMWindowCreated", this, true);
     addEventListener("DOMContentLoaded", this, true);
-    addEventListener("MozScrolledAreaChanged", this, true);
+    if (this.isInline) {
+      addEventListener("MozScrolledAreaChanged", this, true);
+    }
   },
 
   destroy() {
@@ -85,8 +72,8 @@ const BrowserListener = {
             url: content.location.href,
           });
 
-          if (this.needsResize) {
-            this.handleDOMChange(true);
+          if (this.isInline) {
+            this.updateInlineOptionsHeight(true);
           }
         }
         break;
@@ -109,7 +96,7 @@ const BrowserListener = {
           break;
         }
 
-        if (!this.needsResize) {
+        if (!this.isInline) {
           break;
         }
 
@@ -119,31 +106,28 @@ const BrowserListener = {
         // (unless someone spins the event loop, anyway), and hopefully after
         // the content has made any modifications.
         Promise.resolve().then(() => {
-          this.handleDOMChange(true);
+          this.updateInlineOptionsHeight(true);
         });
 
-        // Mutation observer to make sure the panel shrinks when the content does.
-        new content.MutationObserver(this.handleDOMChange.bind(this)).observe(
-          content.document.documentElement,
-          {
-            attributes: true,
-            characterData: true,
-            childList: true,
-            subtree: true,
-          }
-        );
+        // Keep inline options height in sync when the content shrinks.
+        new content.MutationObserver(
+          this.updateInlineOptionsHeight.bind(this)
+        ).observe(content.document.documentElement, {
+          attributes: true,
+          characterData: true,
+          childList: true,
+          subtree: true,
+        });
         break;
 
       case "MozScrolledAreaChanged":
-        if (this.needsResize) {
-          this.handleDOMChange();
-        }
+        this.updateInlineOptionsHeight();
         break;
     }
   },
 
-  // Resizes the browser to match the preferred size of the content (debounced).
-  handleDOMChange(ignoreThrottling = false) {
+  // Update the inline options browser height immediately and after layout settles.
+  updateInlineOptionsHeight(ignoreThrottling = false) {
     if (ignoreThrottling && this.resizeTimeout) {
       clearTimeout(this.resizeTimeout);
       this.resizeTimeout = null;
@@ -153,86 +137,45 @@ const BrowserListener = {
       this.resizeTimeout = setTimeout(() => {
         try {
           if (content) {
-            this._handleDOMChange("delayed");
+            this._updateInlineOptionsHeight();
           }
         } finally {
           this.resizeTimeout = null;
         }
-      }, RESIZE_TIMEOUT);
+      }, INLINE_OPTIONS_RESIZE_TIMEOUT);
 
-      this._handleDOMChange();
+      this._updateInlineOptionsHeight();
     }
   },
 
-  _handleDOMChange(detail) {
-    let doc = content.document;
-
+  _updateInlineOptionsHeight() {
+    const doc = content.document;
     let body = doc.body;
     if (!body || doc.compatMode === "BackCompat") {
-      // In quirks mode, the root element is used as the scroll frame, and the
-      // body lies about its scroll geometry, and returns the values for the
-      // root instead.
+      // In quirks mode the root element provides the scroll geometry.
       body = doc.documentElement;
     }
 
-    let result;
-    const zoom = content.browsingContext.fullZoom;
-    if (this.fixedWidth) {
-      // If we're in a fixed-width area (namely a slide-in subview of the main
-      // menu panel), we need to calculate the view height based on the
-      // preferred height of the content document's root scrollable element at the
-      // current width, rather than the complete preferred dimensions of the
-      // content window.
-
-      // Compensate for any offsets (margin, padding, ...) between the scroll
-      // area of the body and the outer height of the document.
-      // This calculation is hard to get right for all cases, so take the lower
-      // number of the combination of all padding and margins of the document
-      // and body elements, or the difference between their heights.
-      let getHeight = elem => elem.getBoundingClientRect(elem).height;
-      let bodyPadding = getHeight(doc.documentElement) - getHeight(body);
-
-      if (body !== doc.documentElement) {
-        let bs = content.getComputedStyle(body);
-        let ds = content.getComputedStyle(doc.documentElement);
-
-        let p =
-          parseFloat(bs.marginTop) +
-          parseFloat(bs.marginBottom) +
-          parseFloat(ds.marginTop) +
-          parseFloat(ds.marginBottom) +
-          parseFloat(ds.paddingTop) +
-          parseFloat(ds.paddingBottom);
-        bodyPadding = Math.min(p, bodyPadding);
-      }
-
-      let height = Math.ceil((body.scrollHeight + bodyPadding) * zoom);
-
-      result = { height, detail };
-    } else {
-      let background = content.windowUtils.canvasBackgroundColor;
-      if (background !== this.oldBackground) {
-        sendAsyncMessage("Extension:BrowserBackgroundChanged", { background });
-      }
-      this.oldBackground = background;
-
-      // Adjust the size of the browser based on its content's preferred size.
-      let w = {},
-        h = {};
-      docShell.docViewer.getContentSize(
-        this.maxWidth,
-        this.maxHeight,
-        /* prefWidth = */ 0,
-        w,
-        h
-      );
-
-      let width = Math.ceil(w.value * zoom);
-      let height = Math.ceil(h.value * zoom);
-      result = { width, height, detail };
+    // Include offsets between the scroll area and the document's outer height.
+    const getHeight = elem => elem.getBoundingClientRect().height;
+    let bodyPadding = getHeight(doc.documentElement) - getHeight(body);
+    if (body !== doc.documentElement) {
+      const bs = content.getComputedStyle(body);
+      const ds = content.getComputedStyle(doc.documentElement);
+      const padding =
+        parseFloat(bs.marginTop) +
+        parseFloat(bs.marginBottom) +
+        parseFloat(ds.marginTop) +
+        parseFloat(ds.marginBottom) +
+        parseFloat(ds.paddingTop) +
+        parseFloat(ds.paddingBottom);
+      bodyPadding = Math.min(padding, bodyPadding);
     }
 
-    sendAsyncMessage("Extension:BrowserResized", result);
+    const height = Math.ceil(
+      (body.scrollHeight + bodyPadding) * content.browsingContext.fullZoom
+    );
+    sendAsyncMessage("Extension:InlineOptionsHeightChanged", { height });
   },
 };
 

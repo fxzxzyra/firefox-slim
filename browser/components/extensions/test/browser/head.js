@@ -20,8 +20,8 @@
  *          imageBuffer imageBufferFromDataURI
  *          getInlineOptionsBrowser getMenuitemImage getRawMenuitemImage
  *          getListStyleImage getRawListStyleImage getPanelForNode
- *          awaitExtensionPanel awaitPopupResize
- *          promiseContentDimensions alterContent
+ *          awaitExtensionPanel
+ *          promiseContentDimensions
  *          promisePrefChangeObserved openContextMenuInFrame
  *          promiseAnimationFrame getCustomizableUIPanelID
  *          awaitEvent BrowserWindowIterator
@@ -374,23 +374,6 @@ async function promiseContentDimensions(browser, tolleratedWidthSizeDiff = 1) {
     );
     await delay(50);
   }
-}
-
-async function awaitPopupResize(browser) {
-  await BrowserTestUtils.waitForEvent(
-    browser,
-    "WebExtPopupResized",
-    event => event.detail === "delayed"
-  );
-
-  return promiseContentDimensions(browser);
-}
-
-function alterContent(browser, task, arg = null) {
-  return Promise.all([
-    SpecialPowers.spawn(browser, [arg], task),
-    awaitPopupResize(browser),
-  ]).then(([, dims]) => dims);
 }
 
 async function focusButtonAndPressKey(key, elem, modifiers) {

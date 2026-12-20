@@ -154,9 +154,7 @@ export class SidebarPopup {
     }
     if (this.browser) {
       const mm = this.browser.messageManager;
-      mm?.removeMessageListener("Extension:BrowserBackgroundChanged", this);
       mm?.removeMessageListener("Extension:BrowserContentLoaded", this);
-      mm?.removeMessageListener("Extension:BrowserResized", this);
       this.browser.removeEventListener("pagetitlechanged", this);
       this.browser.removeEventListener("DOMWindowClose", this);
       this.browser.removeEventListener("DoZoomEnlarge", this, true);
@@ -177,22 +175,9 @@ export class SidebarPopup {
     return this.browserStyle ? ["chrome://browser/content/extension.css"] : [];
   }
 
-  receiveMessage({ name, data }) {
-    if (this.destroyed) {
-      return;
-    }
-    switch (name) {
-      case "Extension:BrowserBackgroundChanged":
-        this.viewNode.style.backgroundColor = data.background || "#fff";
-        break;
-      case "Extension:BrowserContentLoaded":
-        this.browserLoadedDeferred.resolve();
-        break;
-      case "Extension:BrowserResized":
-        this.browser.dispatchEvent(
-          new this.window.CustomEvent("WebExtPopupResized", { detail: data })
-        );
-        break;
+  receiveMessage({ name }) {
+    if (!this.destroyed && name === "Extension:BrowserContentLoaded") {
+      this.browserLoadedDeferred.resolve();
     }
   }
 
@@ -287,9 +272,7 @@ export class SidebarPopup {
 
     let setupBrowser = () => {
       let mm = browser.messageManager;
-      mm.addMessageListener("Extension:BrowserBackgroundChanged", this);
       mm.addMessageListener("Extension:BrowserContentLoaded", this);
-      mm.addMessageListener("Extension:BrowserResized", this);
       browser.addEventListener("pagetitlechanged", this);
       browser.addEventListener("DOMWindowClose", this);
       browser.addEventListener("DoZoomEnlarge", this, true);
@@ -317,9 +300,6 @@ export class SidebarPopup {
 
       mm.sendAsyncMessage("Extension:InitBrowser", {
         allowScriptsToClose: true,
-        fixedWidth: true,
-        maxWidth: 800,
-        maxHeight: 600,
         stylesheets: this.STYLESHEETS,
       });
     };

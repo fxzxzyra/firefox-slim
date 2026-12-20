@@ -165,7 +165,7 @@ class InlineOptionsBrowser extends HTMLElement {
     await new Promise(resolve => {
       let messageListener = {
         receiveMessage({ name, data }) {
-          if (name === "Extension:BrowserResized") {
+          if (name === "Extension:InlineOptionsHeightChanged") {
             browser.style.height = `${data.height}px`;
           } else if (name === "Extension:BrowserContentLoaded") {
             resolve();
@@ -189,10 +189,12 @@ class InlineOptionsBrowser extends HTMLElement {
         true
       );
       mm.addMessageListener("Extension:BrowserContentLoaded", messageListener);
-      mm.addMessageListener("Extension:BrowserResized", messageListener);
+      mm.addMessageListener(
+        "Extension:InlineOptionsHeightChanged",
+        messageListener
+      );
 
       let browserOptions = {
-        fixedWidth: true,
         isInline: true,
       };
 
