@@ -83,16 +83,6 @@ Preferences.addAll([
   { id: "dom.ipc.processCount.web", type: "int" },
   { id: "layers.acceleration.disabled", type: "bool", inverted: true },
 
-  // Text selection actions menu
-  { id: "browser.highlightToSearch.featureGate", type: "bool" },
-  { id: "browser.highlightToSearch.enabled", type: "bool" },
-  { id: "browser.highlightToSearch.search.enabled", type: "bool" },
-  { id: "browser.highlightToSearch.copy.enabled", type: "bool" },
-
-  // CFR
-
-
-
   // Browser layout
   { id: "sidebar.verticalTabs", type: "bool" },
 ]);

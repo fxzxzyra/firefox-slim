@@ -24,11 +24,6 @@ export const LEGACY_PANE_MAPPINGS = new Map([
   ["general", { category: "general" }],
   ["general-layout", { category: "tabsBrowsing", subcategory: "layout" }],
 
-  [
-    "general-highlight-to-search",
-    { category: "tabsBrowsing", subcategory: "highlight-to-search" },
-  ],
-
   ["general-migrate", { category: "general", subcategory: "migrate" }],
   [
     "general-migrate-autoclose",

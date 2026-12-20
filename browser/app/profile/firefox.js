@@ -475,29 +475,6 @@ pref("browser.search.totalSearches", 0);
 // Feature gate for visual search.
 pref("browser.search.visualSearch.featureGate", true);
 
-pref("browser.highlightToSearch.featureGate", false);
-
-// Whether the actions menu is shown when text is selected on a page.
-pref("browser.highlightToSearch.enabled", true);
-
-// Which actions the menu offers. Set from the menu's own settings.
-pref("browser.highlightToSearch.search.enabled", true);
-pref("browser.highlightToSearch.copy.enabled", true);
-
-// Comma-separated sites where the menu is not shown because the page has its
-// own menu for selected text. A site also matches its subdomains.
-pref(
-  "browser.highlightToSearch.ignoredSites",
-  "atlassian.net,docs.google.com,read.amazon.com,read.readwise.io,hypothes.is,chatgpt.com,github.com,notion.so,notion.site,office.com,sharepoint.com,canva.com,figma.com"
-);
-
-// Whether the menu is not shown, or is hidden, when the page shows its own
-// floating menu next to the selected text.
-pref("browser.highlightToSearch.detectPageMenus", true);
-
-// Whether the user has seen the feature callout on the actions menu.
-pref("browser.highlightToSearch.callout.seen", false);
-
 // Spin the cursor while the page is loading
 pref("browser.spin_cursor_while_busy", false);
 

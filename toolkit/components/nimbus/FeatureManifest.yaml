@@ -98,8 +98,7 @@ search:
   hasExposure: true
   exposureDescription: >
     Exposure is recorded when the visual search context menu item is shown or
-    would have been shown, or when the highlight to search actions menu is
-    shown after text is selected on a page.
+    would have been shown.
   variables:
     scotchBonnetEnableOverride:
       type: boolean
@@ -139,32 +138,6 @@ search:
         pref: browser.search.visualSearch.featureGate
       description: >-
         Feature gate for visual search.
-    highlightToSearchEnabled:
-      type: boolean
-      setPref:
-        branch: default
-        pref: browser.highlightToSearch.featureGate
-      description: >-
-        Feature gate for highlight to search, the actions menu shown when text
-        is selected on a page. Does not affect the user's own settings for the
-        menu or its individual actions.
-    highlightToSearchIgnoredSites:
-      type: string
-      setPref:
-        branch: default
-        pref: browser.highlightToSearch.ignoredSites
-      description: >-
-        Comma-separated sites where the highlight to search actions menu is not
-        shown, because the page has its own menu for selected text. A site also
-        matches its subdomains.
-    highlightToSearchDetectPageMenus:
-      type: boolean
-      setPref:
-        branch: default
-        pref: browser.highlightToSearch.detectPageMenus
-      description: >-
-        Whether the highlight to search actions menu is not shown, or is hidden,
-        when the page shows its own floating menu next to the selected text.
 
 searchConfiguration:
   description: >-
