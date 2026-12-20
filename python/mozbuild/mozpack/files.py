@@ -896,14 +896,13 @@ class MinifiedJavaScript(BaseFile):
 
 
 class BaseFinder:
-    def __init__(self, base, minify=False, minify_js=False, minify_pdfjs=False):
+    def __init__(self, base, minify=False, minify_js=False):
         """
         Initializes the instance with a reference base directory.
 
         The optional minify argument specifies whether minification of code
         should occur. minify_js is an additional option to control minification
-        of JavaScript. It requires minify to be True. minify_pdfjs controls
-        minification of PDF.js files independently.
+        of JavaScript. It requires minify to be True.
         """
         if minify_js and not minify:
             raise ValueError("minify_js requires minify.")
@@ -911,7 +910,6 @@ class BaseFinder:
         self.base = mozpath.normsep(base)
         self._minify = minify
         self._minify_js = minify_js
-        self._minify_pdfjs = minify_pdfjs
 
     def find(self, pattern):
         """
@@ -982,10 +980,7 @@ class BaseFinder:
             # Don't minify prefs files because they use a custom parser that's stricter than JS
             if filename.endswith("prefs.js") or "/defaults/pref" in file_path:
                 return file
-            # PDF.js files are minified based on the minify_pdfjs flag (for now)
-            if "pdfjs" in file_path and self._minify_pdfjs:
-                return MinifiedJavaScript(file, path)
-            elif self._minify_js:
+            if self._minify_js:
                 return MinifiedJavaScript(file, path)
 
         return file

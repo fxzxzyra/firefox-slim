@@ -152,11 +152,6 @@ def main():
         help="Minify JavaScript files while packaging.",
     )
     parser.add_argument(
-        "--minify-pdfjs",
-        action="store_true",
-        help="Minify PDF.js JavaScript files while packaging.",
-    )
-    parser.add_argument(
         "--js-binary",
         help="Path to js binary. This is used to verify "
         "minified JavaScript. If this is not defined, "
@@ -227,7 +222,6 @@ def main():
         finder_args = dict(
             minify=args.minify,
             minify_js=args.minify_js,
-            minify_pdfjs=args.minify_pdfjs,
             ignore_broken_symlinks=args.ignore_broken_symlinks,
         )
         finder = PackagerFileFinder(args.source, find_executables=True, **finder_args)
