@@ -22,10 +22,6 @@ module.exports = {
     "../**/README.*.stories.md",
     // UI Widgets section
     `${projectRoot}/toolkit/content/widgets/**/*.stories.@(js|jsx|mjs|ts|tsx|md)`,
-    // about:logins components stories
-    `${projectRoot}/browser/components/aboutlogins/content/components/**/*.stories.mjs`,
-    // ASRouter components stories
-    `${projectRoot}/browser/components/asrouter/content/**/*.stories.mjs`,
     // Backup components stories
     `${projectRoot}/browser/components/backup/content/**/*.stories.mjs`,
     // Settings components stories
@@ -34,8 +30,6 @@ module.exports = {
     `${projectRoot}/browser/components/search/**/*.stories.mjs`,
     // Reader View components stories
     `${projectRoot}/toolkit/components/reader/**/*.stories.mjs`,
-    // Password Manager doorhanger components stories
-    `${projectRoot}/browser/components/passwordmgr/content/**/*.stories.mjs`,
     // megalist components stories
     `${projectRoot}/toolkit/components/satchel/megalist/content/**/*.stories.mjs`,
     // autocomplete-row-item stories

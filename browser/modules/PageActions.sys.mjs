@@ -428,13 +428,6 @@ export var PageActions = {
     return actions;
   },
 
-  /**
-   * Send an ASRouter trigger to possibly show messaging related to the page
-   * action that was placed in the urlbar.
-   *
-   * @param {Element} buttonNode The page action button node.
-   */
-
   // This keeps track of all actions, even those that are not currently
   // registered because they have been removed, so long as
   // _purgeUnregisteredPersistedActions has not been called.

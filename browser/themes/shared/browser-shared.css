@@ -816,7 +816,6 @@ body {
   -moz-window-dragging: inherit;
 }
 
-#fxms-bmb-button-wrapper,
 toolbarpaletteitem > #personal-bookmarks > #PlacesToolbar,
 #personal-bookmarks:is([overflowedItem="true"], [cui-areatype="panel"]) > #PlacesToolbar {
   display: none;

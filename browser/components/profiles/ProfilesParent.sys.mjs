@@ -245,8 +245,6 @@ export class ProfilesParent extends JSWindowActorParent {
           gBrowser.addTrustedTab("about:newtab");
         }
         gBrowser.removeTab(this.tab);
-        // Send a trigger to ASRouter on new profile creation
-
         break;
       }
     }

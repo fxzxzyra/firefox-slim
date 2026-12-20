@@ -2240,8 +2240,6 @@ pref("browser.backup.enabled_on.profiles", "[]");
 // Pref to enable the new profiles
 pref("browser.profiles.enabled", true);
 pref("browser.profiles.profile-name.updated", false);
-// Whether to allow the user to merge profile data
-pref("browser.profiles.sync.allow-danger-merge", false);
 
 pref("startup.homepage_override_url_nimbus", "");
 // These prefs are referring to the Fx update version

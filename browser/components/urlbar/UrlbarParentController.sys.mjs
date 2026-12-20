@@ -575,7 +575,7 @@ export class UrlbarParentController {
 
   /**
    * Records that a search is being loaded: bumps the search-count prefs,
-   * informs ASRouter, records search telemetry and adds the search query
+   * records search telemetry and adds the search query
    * to form history.
    *
    * @param {UrlbarSearchData & {browser: MozBrowser, submission?: SearchSubmissionData}} searchData

@@ -16,18 +16,12 @@ DistributionIni
 components/customizableui/docs/index
 components/enterprisepolicies/docs/index
 components/taskbartabs/docs/index
-extensions/formautofill/docs/index
-extensions/newtab/docs/index
-components/aboutwelcome/docs/index
 components/migration/docs/index
 components/miniwindow/docs/index
-components/pagedata/docs/index
 places/index
 search/index
 components/sessionstore/docs/index
 components/tabbrowser/docs/index
-touchbar/index
-components/uitour/docs/index
 branding/docs/index
 components/storybook/docs/README.storybook.stories
 components/storybook/docs/README.reusable-widgets.stories
@@ -39,6 +33,5 @@ components/storybook/docs/README.typography.stories
 /toolkit/themes/shared/design-system/docs/README.design-tokens.stories
 components/backup/docs/index
 components/sidebar/docs/index
-app/pbproxy/private-browsing-proxy/index
 /installation_dir_layout/index
 ```
