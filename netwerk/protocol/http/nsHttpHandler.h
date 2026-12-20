@@ -53,6 +53,7 @@ class nsIStreamConverterService;
 namespace mozilla::net {
 
 class ATokenBucketEvent;
+class ClassOfService;
 class EventTokenBucket;
 class Tickler;
 class nsHttpConnection;
