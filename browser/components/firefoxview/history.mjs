@@ -35,10 +35,7 @@ class HistoryInView extends ViewPage {
     this.cumulativeSearches = 0;
   }
 
-  controller = new lazy.HistoryController(this, {
-    searchResultsLimit: -1,
-    daysOld: Infinity,
-  });
+  controller = new lazy.HistoryController(this);
 
   start() {
     if (this._started) {

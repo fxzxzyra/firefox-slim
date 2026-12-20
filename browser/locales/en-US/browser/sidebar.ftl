@@ -18,59 +18,6 @@ sidebar-options-menu-button =
 sidebar-resize-splitter =
   .aria-label = Resize sidebar
 
-## Labels for sidebar history panel
-
-# Variables:
-#   $date (string) - Date to be formatted based on locale
-sidebar-history-date-today =
-  .heading = Today - { DATETIME($date, dateStyle: "full") }
-sidebar-history-date-yesterday =
-  .heading = Yesterday - { DATETIME($date, dateStyle: "full") }
-sidebar-history-date-this-month =
-  .heading = { DATETIME($date, dateStyle: "full") }
-sidebar-history-date-prev-month =
-  .heading = { DATETIME($date, month: "long", year: "numeric") }
-
-# When history is sorted by site, this heading is used in place of a domain, in
-# order to group sites that do not come from an outside host.
-# For example, this would be the heading for all file:/// URLs in history.
-sidebar-history-site-localhost =
-  .heading = (local files)
-
-sidebar-history-delete =
-  .title = Delete from History
-
-sidebar-history-clear =
-  .label = Clear history
-
-sidebar-history-sort-by-heading-menucaption =
-  .label = Sort by:
-sidebar-history-sort-option-date =
-  .label = Date
-sidebar-history-sort-option-site =
-  .label = Site
-sidebar-history-sort-option-date-and-site =
-  .label = Date and site
-sidebar-history-sort-option-last-visited =
-  .label = Last visited
-sidebar-history-sort-option-most-visited =
-  .label = Most visited
-
-# Promo shown in the history panel to people with a new profile, inviting them
-# to import their browsing history from another browser.
-sidebar-history-import-promo =
-  .message = Missing something? Grab history from another browser.
-sidebar-history-import-promo-button =
-  .label = Import to { -brand-short-name }
-
-## Labels for sidebar search
-
-# "Search" is a noun (as in "Results of the search for")
-# Variables:
-#   $query (String) - The search query used for searching through browser history.
-sidebar-search-results-header =
-  .heading = Search results for “{ $query }”
-
 ## Labels for sidebar customize panel
 
 sidebar-customize-extensions-header2 = Extensions
@@ -134,15 +81,6 @@ sidebar-context-menu-remove-extension2 =
 sidebar-context-menu-unpin-extension =
   .label = Remove from Sidebar
 
-## Labels for sidebar history context menu items
-
-sidebar-history-context-menu-delete-page-2 =
-  .label = Delete Page from History
-sidebar-history-context-menu-bookmark-page =
-  .label = Bookmark Page…
-sidebar-history-context-menu-delete-pages =
-  .label = Delete Pages from History
-
 ## Labels for sidebar bookmarks context menu items
 
 sidebar-bookmarks-context-menu-edit-bookmark =
@@ -197,9 +135,6 @@ sidebar-opentabs-preview-unmute-tab =
 
 ## Labels for sidebar menu items.
 
-sidebar-menu-history-label =
-  .label = History
-
 # Label for the Open Tabs panel in the sidebar tools list and customize
 # menu. "Open tabs" is a noun phrase referring to the tabs currently open
 # in the browser, not an instruction to open tabs.
@@ -217,16 +152,6 @@ sidebar-menu-more-tools-label =
 
 ## Tooltips for sidebar menu items.
 
-# The tooltip to show over the history icon, when history is not currently showing.
-# Variables:
-#   $shortcut (String) - The OS specific keyboard shortcut.
-sidebar-menu-open-history-tooltip = Open history ({ $shortcut })
-
-# The tooltip to show over the history icon, when history is currently showing.
-# Variables:
-#   $shortcut (String) - The OS specific keyboard shortcut.
-sidebar-menu-close-history-tooltip = Close history ({ $shortcut })
-
 # The tooltip to show over the bookmarks icon, when bookmarks is not currently showing.
 # Variables:
 #   $shortcut (String) - The OS specific keyboard shortcut.
@@ -243,8 +168,6 @@ sidebar-panel-header-close-button =
   .tooltiptext = Close
 sidebar-menu-customize-header =
   .heading = Customize sidebar
-sidebar-menu-history-header =
-  .heading = History
 
 # Heading shown at the top of the Open Tabs sidebar panel. "Open tabs"
 # refers to the tabs currently open in the browser.
@@ -265,7 +188,6 @@ sidebar-bookmarks-folder-mobile = Mobile Bookmarks
 
 sidebar-bookmarks-title = Bookmarks
 sidebar-customize-title = Customize sidebar
-sidebar-history-title = History
 
 # Title of the Open Tabs sidebar panel. "Open tabs" refers to the tabs
 # currently open in the browser.

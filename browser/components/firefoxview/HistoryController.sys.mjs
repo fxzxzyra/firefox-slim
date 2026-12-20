@@ -19,37 +19,13 @@ const IMPORT_HISTORY_DISMISSED_PREF =
 const IMPORT_BANNER_PROFILE_AGE_CUTOFF_DAYS = 8;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-const HISTORY_MAP_L10N_IDS = {
-  sidebar: {
-    "history-date-today": "sidebar-history-date-today",
-    "history-date-yesterday": "sidebar-history-date-yesterday",
-    "history-date-this-month": "sidebar-history-date-this-month",
-    "history-date-prev-month": "sidebar-history-date-prev-month",
-  },
-  firefoxview: {
-    "history-date-today": "firefoxview-history-date-today",
-    "history-date-yesterday": "firefoxview-history-date-yesterday",
-    "history-date-this-month": "firefoxview-history-date-this-month",
-    "history-date-prev-month": "firefoxview-history-date-prev-month",
-  },
-};
-
-/**
- * When sorting by date or site, each card "item" is a single visit.
- *
- * When sorting by date *and* site, each card "item" is a mapping of site
- * domains to their respective list of visits.
- *
- * @typedef {HistoryVisit | [string, HistoryVisit[]]} CardItem
- */
-
 /**
  * A list of visits displayed on a card.
  *
  * @typedef {object} CardEntry
  *
  * @property {string} domain
- * @property {CardItem[]} items
+ * @property {HistoryVisit[]} items
  * @property {string} l10nId
  */
 
@@ -70,29 +46,11 @@ export class HistoryController {
    *
    * @param {ReactiveControllerHost} host
    *   The component that this controller is connected to.
-   * @param {object} [options]
-   * @param {string} [options.sortOption]
-   * @param {number} [options.searchResultsLimit]
-   * @param {number} [options.daysOld]
-   * @param {string} [options.component]
    */
-  constructor(
-    host,
-    {
-      sortOption = "date",
-      searchResultsLimit = 300,
-      daysOld = 60,
-      component = "firefoxview",
-    } = {}
-  ) {
+  constructor(host) {
     this.placesQuery = new lazy.PlacesQuery();
     this.searchQuery = "";
-    this.sortOption = sortOption;
-    this.searchResultsLimit = searchResultsLimit;
-    this.daysOld = daysOld;
-    this.component = HISTORY_MAP_L10N_IDS[component]
-      ? component
-      : "firefoxview";
+    this.sortOption = "date";
     this.historyCache = {
       entries: null,
       searchQuery: null,
@@ -176,8 +134,8 @@ export class HistoryController {
     this.updateCache();
   }
 
-  onChangeSortOption(e, value = e.target.value) {
-    this.sortOption = value;
+  onChangeSortOption(e) {
+    this.sortOption = e.target.value;
     this.updateCache();
   }
 
@@ -229,16 +187,7 @@ export class HistoryController {
     }
     for (const { items } of entries) {
       for (const item of items) {
-        if (sortOption === "datesite" && !searchQuery) {
-          // item is a [ domain, visit[] ] entry.
-          const [, visits] = item;
-          for (const visit of visits) {
-            this.#normalizeVisit(visit);
-          }
-        } else {
-          // item is a single visit.
-          this.#normalizeVisit(item);
-        }
+        this.#normalizeVisit(item);
       }
     }
     this.historyCache = { entries, searchQuery, sortOption };
@@ -261,7 +210,7 @@ export class HistoryController {
     // that is how the query groups visits. Keying on the visit time instead
     // would change a row's identity every time the page is visited again.
     visit.guid =
-      this.sortOption === "date" || this.sortOption === "datesite"
+      this.sortOption === "date"
         ? `${visit.pageGuid}|${this.placesQuery.getStartOfDayTimestamp(
             visit.date
           )}`
@@ -277,10 +226,7 @@ export class HistoryController {
   async #getVisitsForSearchQuery(searchQuery) {
     let items = [];
     try {
-      items = await this.placesQuery.searchHistory(
-        searchQuery,
-        this.searchResultsLimit
-      );
+      items = await this.placesQuery.searchHistory(searchQuery, -1);
     } catch (e) {
       getLogger("HistoryController").warn(
         "There is a new search query in progress, so cancelling this one.",
@@ -304,12 +250,6 @@ export class HistoryController {
         return this.#getVisitsForDate(historyMap);
       case "site":
         return this.#getVisitsForSite(historyMap);
-      case "datesite":
-        this.#setTodaysDate();
-        return this.#getVisitsForDateSite(historyMap);
-      case "lastvisited":
-      case "mostvisited":
-        return this.#getVisitsForLastVisited(historyMap);
       default:
         return [];
     }
@@ -345,13 +285,13 @@ export class HistoryController {
     // Add visits from today and yesterday.
     if (visitsFromToday.length) {
       entries.push({
-        l10nId: HISTORY_MAP_L10N_IDS[this.component]["history-date-today"],
+        l10nId: "firefoxview-history-date-today",
         items: visitsFromToday,
       });
     }
     if (visitsFromYesterday.length) {
       entries.push({
-        l10nId: HISTORY_MAP_L10N_IDS[this.component]["history-date-yesterday"],
+        l10nId: "firefoxview-history-date-yesterday",
         items: visitsFromYesterday,
       });
     }
@@ -359,7 +299,7 @@ export class HistoryController {
     // Add visits from this month, grouped by day.
     visitsByDay.forEach(visits => {
       entries.push({
-        l10nId: HISTORY_MAP_L10N_IDS[this.component]["history-date-this-month"],
+        l10nId: "firefoxview-history-date-this-month",
         items: visits,
       });
     });
@@ -367,7 +307,7 @@ export class HistoryController {
     // Add visits from previous months, grouped by month.
     visitsByMonth.forEach(visits => {
       entries.push({
-        l10nId: HISTORY_MAP_L10N_IDS[this.component]["history-date-prev-month"],
+        l10nId: "firefoxview-history-date-prev-month",
         items: visits,
       });
     });
@@ -394,7 +334,7 @@ export class HistoryController {
    *
    * @param {CachedHistory} cachedHistory
    *   The history cache to process.
-   * @returns {CardItem[]}
+   * @returns {HistoryVisit[][]}
    *   A list of visits for each day.
    */
   #getVisitsByDay(cachedHistory) {
@@ -422,7 +362,7 @@ export class HistoryController {
    *
    * @param {CachedHistory} cachedHistory
    *   The history cache to process.
-   * @returns {CardItem[]}
+   * @returns {HistoryVisit[][]}
    *   A list of visits for each month.
    */
   #getVisitsByMonth(cachedHistory) {
@@ -439,12 +379,6 @@ export class HistoryController {
       const month = this.placesQuery.getStartOfMonthTimestamp(date);
       if (month !== previousMonth) {
         visitsPerMonth.push(visits);
-      } else if (this.sortOption === "datesite") {
-        // CardItem type is currently Map<string, HistoryVisit[]>.
-        visitsPerMonth[visitsPerMonth.length - 1] = this.#mergeMaps(
-          visitsPerMonth.at(-1),
-          visits
-        );
       } else {
         visitsPerMonth[visitsPerMonth.length - 1] = visitsPerMonth
           .at(-1)
@@ -486,22 +420,6 @@ export class HistoryController {
   }
 
   /**
-   * Merge two maps of (domain: string) => HistoryVisit[] into a single map.
-   *
-   * @param {Map<string, HistoryVisit[]>} oldMap
-   * @param {Map<string, HistoryVisit[]>} newMap
-   * @returns {Map<string, HistoryVisit[]>}
-   */
-  #mergeMaps(oldMap, newMap) {
-    const map = new Map(oldMap);
-    for (const [domain, newVisits] of newMap) {
-      const oldVisits = map.get(domain);
-      map.set(domain, oldVisits?.concat(newVisits) ?? newVisits);
-    }
-    return map;
-  }
-
-  /**
    * Get a list of visits, sorted by site, in alphabetical order.
    *
    * @param {Map<string, HistoryVisit[]>} historyMap
@@ -515,78 +433,9 @@ export class HistoryController {
     })).sort((a, b) => a.domain.localeCompare(b.domain));
   }
 
-  /**
-   * Get a list of visits, sorted by date and site, in reverse chronological
-   * order.
-   *
-   * @param {Map<number, Map<string, HistoryVisit[]>>} historyMap
-   * @returns {CardEntry[]}
-   */
-  #getVisitsForDateSite(historyMap) {
-    const entries = [];
-    const visitsFromToday = this.#getVisitsFromToday(historyMap);
-    const visitsFromYesterday = this.#getVisitsFromYesterday(historyMap);
-    const visitsByDay = this.#getVisitsByDay(historyMap);
-    const visitsByMonth = this.#getVisitsByMonth(historyMap);
-
-    /**
-     * Sorts items alphabetically by domain name.
-     *
-     * @param {[string, HistoryVisit[]][]} items
-     * @returns {[string, HistoryVisit[]][]} The items in sorted order.
-     */
-    function sortItems(items) {
-      return items.sort(([aDomain], [bDomain]) =>
-        aDomain.localeCompare(bDomain)
-      );
-    }
-
-    // Add visits from today and yesterday.
-    if (visitsFromToday.length) {
-      entries.push({
-        l10nId: HISTORY_MAP_L10N_IDS[this.component]["history-date-today"],
-        items: sortItems(visitsFromToday),
-      });
-    }
-    if (visitsFromYesterday.length) {
-      entries.push({
-        l10nId: HISTORY_MAP_L10N_IDS[this.component]["history-date-yesterday"],
-        items: sortItems(visitsFromYesterday),
-      });
-    }
-
-    // Add visits from this month, grouped by day.
-    visitsByDay.forEach(visits => {
-      entries.push({
-        l10nId: HISTORY_MAP_L10N_IDS[this.component]["history-date-this-month"],
-        items: sortItems([...visits]),
-      });
-    });
-
-    // Add visits from previous months, grouped by month.
-    visitsByMonth.forEach(visits => {
-      entries.push({
-        l10nId: HISTORY_MAP_L10N_IDS[this.component]["history-date-prev-month"],
-        items: sortItems([...visits]),
-      });
-    });
-
-    return entries;
-  }
-
-  /**
-   * Get a list of visits sorted by recency.
-   *
-   * @param {HistoryVisit[]} items
-   * @returns {CardEntry[]}
-   */
-  #getVisitsForLastVisited(items) {
-    return [{ items }];
-  }
-
   async #fetchHistory() {
     return this.placesQuery.getHistory({
-      daysOld: this.daysOld,
+      daysOld: Infinity,
       limit: -1,
       sortBy: this.sortOption,
     });

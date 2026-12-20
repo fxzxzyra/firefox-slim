@@ -717,18 +717,6 @@
   }
 }
 
-/* History Menu */
-#sidebar-history-clear,
-#sidebar-history-sort-by-heading {
-  padding: var(--menuitem-padding-block) var(--menuitem-padding-inline);
-  &::before {
-    content: unset;
-  }
-  > .menu-icon {
-    display: none;
-  }
-}
-
 .sidebar-browser-stack,
 .webextension-popup-view,
 .webextension-popup-stack {

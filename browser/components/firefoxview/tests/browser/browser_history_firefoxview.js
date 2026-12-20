@@ -644,3 +644,84 @@ add_task(async function test_forget_about_this_site_option() {
     gBrowser.removeTab(gBrowser.selectedTab);
   });
 });
+
+add_task(async function test_complete_history_collection() {
+  await PlacesUtils.history.clear();
+  const now = new Date();
+  // Exercise multiple days in one older month and more than a sidebar-sized
+  // result set, using the real Places database and history view.
+  const entries = Array.from({ length: 305 }, (_, index) => ({
+    url: `https://example.com/complete-history/${index}`,
+    title: `Complete history ${index}`,
+    visits: [
+      {
+        date: new Date(
+          now.getFullYear(),
+          now.getMonth() - 3,
+          12 + (index % 2),
+          12
+        ),
+      },
+    ],
+  }));
+  const expectedURLs = entries.map(entry => entry.url).sort();
+  await PlacesUtils.history.insertMany(entries);
+
+  try {
+    await withFirefoxView({}, async browser => {
+      const { document } = browser.contentWindow;
+      await navigateToViewAndWait(document, "history");
+      const history = document.querySelector("view-history");
+      history.controller.profileAge = 8;
+      await TestUtils.waitForCondition(
+        () => history.controller.totalVisitsCount === entries.length,
+        "The complete stored history has loaded"
+      );
+      await history.updateComplete;
+
+      Assert.equal(
+        history.cards.length,
+        1,
+        "Older days share one monthly card"
+      );
+      Assert.deepEqual(
+        history.controller.historyVisits
+          .flatMap(card => card.items.map(visit => visit.url))
+          .sort(),
+        expectedURLs,
+        "Date sorting includes every stored page from the older month"
+      );
+
+      EventUtils.synthesizeMouseAtCenter(history.sortInputs[1], {}, content);
+      await TestUtils.waitForCondition(
+        () =>
+          history.controller.historyCache.sortOption === "site" &&
+          history.controller.totalVisitsCount === entries.length,
+        "Site sorting has finished loading the complete collection"
+      );
+      Assert.deepEqual(
+        history.controller.historyVisits
+          .flatMap(card => card.items.map(visit => visit.url))
+          .sort(),
+        expectedURLs,
+        "Site sorting preserves every stored page"
+      );
+
+      await history.updateComplete;
+      const search = history.searchTextbox;
+      EventUtils.synthesizeMouseAtCenter(search, {}, content);
+      EventUtils.sendString("complete-history", content);
+      await TestUtils.waitForCondition(
+        () => history.controller.searchResults?.length === entries.length,
+        "All matching pages are available in search results"
+      );
+      Assert.deepEqual(
+        history.controller.searchResults.map(visit => visit.url).sort(),
+        expectedURLs,
+        "History search includes matches beyond the former sidebar limit"
+      );
+    });
+  } finally {
+    await PlacesUtils.history.clear();
+  }
+});
