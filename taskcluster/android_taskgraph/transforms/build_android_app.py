@@ -22,7 +22,6 @@ def add_common_config(config, tasks):
         fetches = task.setdefault("fetches", {})
         fetches["toolchain"] = [
             "android-sdk-linux",
-            "linux64-embedded-uniffi-bindgen",
             "android-gradle-dependencies",
             "linux64-jdk",
         ]

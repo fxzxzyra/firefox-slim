@@ -38,7 +38,6 @@ tasks-from:
     - custom-car.yml
     - dxc.yml
     - dump-syms.yml
-    - embedded-uniffi-bindgen.yml
     - fix-stacks.yml
     - gcc.yml
     - geckodriver.yml

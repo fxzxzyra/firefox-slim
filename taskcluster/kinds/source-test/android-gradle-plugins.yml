@@ -22,7 +22,6 @@ task-defaults:
             - linux64-android-gradle-dependencies
             - linux64-android-sdk-linux-repack
             - linux64-jdk-repack
-            - linux64-embedded-uniffi-bindgen
     run:
         using: mach-gradle
 
