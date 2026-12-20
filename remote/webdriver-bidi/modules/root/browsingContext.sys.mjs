@@ -7,7 +7,6 @@ import { RootBiDiModule } from "chrome://remote/content/webdriver-bidi/modules/R
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  AppInfo: "chrome://remote/content/shared/AppInfo.sys.mjs",
   assert: "chrome://remote/content/shared/webdriver/Assert.sys.mjs",
   BrowsingContextListener:
     "chrome://remote/content/shared/listeners/BrowsingContextListener.sys.mjs",
@@ -351,11 +350,9 @@ class BrowsingContextModule extends RootBiDiModule {
       lazy.TabManager.selectTab(targetTab),
     ];
 
-    if (targetTab !== selectedTab && !lazy.AppInfo.isAndroid) {
+    if (targetTab !== selectedTab) {
       // We need to wait until the "document.visibilityState" of the currently
       // selected tab in the target window is marked as "hidden".
-      //
-      // Bug 1884142: It's not supported on Android for the TestRunner package.
       const selectedBrowser = lazy.TabManager.getBrowserForTab(selectedTab);
       activated.push(
         this.#waitForVisibilityState(selectedBrowser.browsingContext, "hidden")
@@ -711,46 +708,12 @@ class BrowsingContextModule extends RootBiDiModule {
       this._assertUserContextId(userContextId);
 
       userContext = userContextId;
-
-      if (
-        lazy.AppInfo.isAndroid &&
-        userContext != lazy.UserContextManager.defaultUserContextId
-      ) {
-        throw new lazy.error.UnsupportedOperationError(
-          `browsingContext.create with non-default "userContext" not supported for ${lazy.AppInfo.name}`
-        );
-      }
     }
 
     let browser;
 
-    // Since each tab in GeckoView has its own Gecko instance running,
-    // which means also its own window object, for Android we will need to focus
-    // a previously focused window in case of opening the tab in the background.
-    const previousWindow = Services.wm.getMostRecentBrowserWindow();
-    const previousTab =
-      lazy.TabManager.getTabBrowser(previousWindow).selectedTab;
-
-    // The type supported varies by platform, as Android can only support one window.
-    // As such, type compatibility will need to be checked and will fallback if necessary.
-    let type;
-    if (
-      (typeHint == "tab" && lazy.TabManager.supportsTabs()) ||
-      (typeHint == "window" && lazy.windowManager.supportsWindows())
-    ) {
-      type = typeHint;
-    } else if (lazy.TabManager.supportsTabs()) {
-      type = "tab";
-    } else if (lazy.windowManager.supportsWindows()) {
-      type = "window";
-    } else {
-      throw new lazy.error.UnsupportedOperationError(
-        `Not supported in ${lazy.AppInfo.name}`
-      );
-    }
-
     let waitForVisibilityStatePromise;
-    switch (type) {
+    switch (typeHint) {
       case "window": {
         const newWindow = await lazy.windowManager.openBrowserWindow({
           focus: !background,
@@ -770,12 +733,10 @@ class BrowsingContextModule extends RootBiDiModule {
           window = lazy.TabManager.getWindowForTab(referenceTab);
         }
 
-        if (!background && !lazy.AppInfo.isAndroid) {
+        if (!background) {
           // When opening a new foreground tab we need to wait until the
           // "document.visibilityState" of the currently selected tab in this
           // window is marked as "hidden".
-          //
-          // Bug 1884142: It's not supported on Android for the TestRunner package.
           const selectedTab = lazy.TabManager.getTabBrowser(window).selectedTab;
 
           // Create the promise immediately, but await it later in parallel with
@@ -825,20 +786,10 @@ class BrowsingContextModule extends RootBiDiModule {
     this.#blockedCreateCommands.delete(browser);
     this.#waitForContextCreatedEvent.delete(browsingContext);
 
-    // The tab on Android is always opened in the foreground,
-    // so we need to select the previous tab,
-    // and we have to wait until is fully loaded.
-    // TODO: Bug 1845559. This workaround can be removed,
-    // when the API to create a tab for Android supports the background option.
-    if (lazy.AppInfo.isAndroid && background) {
-      await lazy.windowManager.focusWindow(previousWindow);
-      await lazy.TabManager.selectTab(previousTab);
-    }
-
     // Force a reflow by accessing `clientHeight` (see Bug 1847044).
     browser.parentElement.clientHeight;
 
-    if (!background && !lazy.AppInfo.isAndroid) {
+    if (!background) {
       // See Bug 2002097, on slow platforms, the newly created tab might not be
       // visible immediately.
       await this.#waitForVisibilityState(
@@ -1810,13 +1761,6 @@ class BrowsingContextModule extends RootBiDiModule {
       );
 
       navigables.add(navigable);
-    }
-
-    if (lazy.AppInfo.isAndroid) {
-      // Bug 1840084: Add Android support for modifying the viewport.
-      throw new lazy.error.UnsupportedOperationError(
-        `Command not yet supported for ${lazy.AppInfo.name}`
-      );
     }
 
     const viewportOverride = {

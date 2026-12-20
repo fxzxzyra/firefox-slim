@@ -2735,17 +2735,9 @@ export class GeckoDriver {
             this.#curBrowser.contentBrowser.browsingContext;
           this.currentSession.contentBrowsingContext = browsingContext;
 
-          // Bug 1838381 - Only use a longer unload timeout for desktop, because
-          // on Android only the initial document is loaded, and loading a
-          // specific page during startup doesn't succeed.
-          const options = {};
-          if (!lazy.AppInfo.isAndroid) {
-            options.unloadTimeout = 5000;
-          }
-
           await lazy.waitForInitialNavigationCompleted(
             browsingContext.webProgress,
-            options
+            { unloadTimeout: 5000 }
           );
 
           this.#curBrowser.contentBrowser.focus();
@@ -2826,49 +2818,21 @@ export class GeckoDriver {
     }
 
     // If an invalid or no type has been specified default to a tab.
-    // On Android always use a new tab instead because the application has a
-    // single window only.
-    if (
-      typeof type == "undefined" ||
-      !["tab", "window"].includes(type) ||
-      lazy.AppInfo.isAndroid
-    ) {
-      if (lazy.TabManager.supportsTabs()) {
-        type = "tab";
-      } else if (lazy.windowManager.supportsWindows()) {
-        type = "window";
-      } else {
-        throw new lazy.error.UnsupportedOperationError(
-          `Not supported in ${lazy.AppInfo.name}`
-        );
-      }
+    if (!["tab", "window"].includes(type)) {
+      type = "tab";
     }
 
     let contentBrowser;
 
     switch (type) {
       case "window": {
-        if (lazy.windowManager.supportsWindows()) {
-          let win = await this.#curBrowser.openBrowserWindow(focus, isPrivate);
-          contentBrowser = lazy.TabManager.getTabBrowser(win).selectedBrowser;
-        } else {
-          throw new lazy.error.UnsupportedOperationError(
-            `Not supported in ${lazy.AppInfo.name}`
-          );
-        }
+        let win = await this.#curBrowser.openBrowserWindow(focus, isPrivate);
+        contentBrowser = lazy.TabManager.getTabBrowser(win).selectedBrowser;
         break;
       }
       default: {
-        // To not fail if a new type gets added in the future, make opening
-        // a new tab the default action.
-        if (lazy.TabManager.supportsTabs()) {
-          let tab = await this.#curBrowser.openTab(focus);
-          contentBrowser = lazy.TabManager.getBrowserForTab(tab);
-        } else {
-          throw new lazy.error.UnsupportedOperationError(
-            `Not supported in ${lazy.AppInfo.name}`
-          );
-        }
+        let tab = await this.#curBrowser.openTab(focus);
+        contentBrowser = lazy.TabManager.getBrowserForTab(tab);
       }
     }
 

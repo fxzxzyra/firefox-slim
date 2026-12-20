@@ -275,10 +275,6 @@ class TabManagerClass {
 
     return Promise.resolve();
   }
-
-  supportsTabs() {
-    return true;
-  }
 }
 
 // Expose a shared singleton.

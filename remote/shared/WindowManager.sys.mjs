@@ -464,10 +464,6 @@ class WindowManager {
     }
   }
 
-  supportsWindows() {
-    return !lazy.AppInfo.isAndroid;
-  }
-
   /**
    * Fullscreen the specified window.
    *
