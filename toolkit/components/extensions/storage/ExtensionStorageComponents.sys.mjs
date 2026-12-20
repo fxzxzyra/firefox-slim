@@ -10,9 +10,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustWebextstorage.sys.mjs",
 });
 
-function StorageSyncService() {}
-
-StorageSyncService.prototype = {
+export const storageSyncService = {
   _storageAreaPromise: null,
   async getStorageAreaInstance() {
     if (!this._storageAreaPromise) {
@@ -32,5 +30,3 @@ StorageSyncService.prototype = {
     return await this._storageAreaPromise;
   },
 };
-
-export var storageSyncService = new StorageSyncService();

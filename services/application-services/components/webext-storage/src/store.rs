@@ -3,32 +3,19 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 use crate::api::{self, StorageChanges};
-use crate::db::{StorageDb, ThreadSafeStorageDb};
+use crate::db::StorageDb;
 use crate::error::*;
-use crate::migration::{migrate, MigrationInfo};
-use std::path::Path;
-use std::sync::Arc;
-
-use interrupt_support::SqlInterruptHandle;
+use parking_lot::Mutex;
 use serde_json::Value as JsonValue;
+use std::path::Path;
 
 /// A store is used to access `storage.sync` data. It manages an underlying
 /// database connection, and exposes methods for reading and writing storage
 /// items scoped to an extension ID. Each item is a JSON object, with one or
 /// more string keys, and values of any type that can serialize to JSON.
 ///
-/// An application should create only one store, and manage the instance as a
-/// singleton. While this isn't enforced, if you make multiple stores pointing
-/// to the same database file, you are going to have a bad time: each store will
-/// create its own database connection, using up extra memory and CPU cycles,
-/// and causing write contention. For this reason, you should only call
-/// `Store::new()` (or `webext_store_new()`, from the FFI) once.
-///
-/// Note that our Db implementation is behind an Arc<> because we share that
-/// connection with our sync engines - ie, these engines also hold an Arc<>
-/// around the same object.
 pub struct WebExtStorageStore {
-    pub(crate) db: Arc<ThreadSafeStorageDb>,
+    db: Mutex<StorageDb>,
 }
 
 impl WebExtStorageStore {
@@ -37,22 +24,8 @@ impl WebExtStorageStore {
     pub fn new(db_path: impl AsRef<Path>) -> Result<Self> {
         let db = StorageDb::new(db_path)?;
         Ok(Self {
-            db: Arc::new(ThreadSafeStorageDb::new(db)),
+            db: Mutex::new(db),
         })
-    }
-
-    /// Creates a store backed by an in-memory database.
-    #[cfg(test)]
-    pub fn new_memory(db_path: &str) -> Result<Self> {
-        let db = StorageDb::new_memory(db_path)?;
-        Ok(Self {
-            db: Arc::new(ThreadSafeStorageDb::new(db)),
-        })
-    }
-
-    /// Returns an interrupt handle for this store.
-    pub fn interrupt_handle(&self) -> Arc<SqlInterruptHandle> {
-        self.db.interrupt_handle()
     }
 
     /// Sets one or more JSON key-value pairs for an extension ID. Returns a
@@ -64,13 +37,6 @@ impl WebExtStorageStore {
         let result = api::set(&tx, ext_id, val)?;
         tx.commit()?;
         Ok(result)
-    }
-
-    /// Returns information about per-extension usage
-    pub fn usage(&self) -> Result<Vec<crate::UsageInfo>> {
-        let db = &self.db.lock();
-        let conn = db.get_connection()?;
-        api::usage(conn)
     }
 
     /// Returns the values for one or more keys `keys` can be:
@@ -136,58 +102,48 @@ impl WebExtStorageStore {
         Ok(api::get_bytes_in_use(conn, ext_id, keys)? as u64)
     }
 
-    /// Closes the store and its database connection. See the docs for
-    /// `StorageDb::close` for more details on when this can fail.
+    /// Closes the store and its database connection.
     pub fn close(&self) -> Result<()> {
         let mut db = self.db.lock();
         db.close()
     }
 
-
-    /// Migrates data from a database in the format of the "old" kinto
-    /// implementation. Information about how the migration went is stored in
-    /// the database, and can be read using `Self::take_migration_info`.
-    ///
-    /// Note that `filename` isn't normalized or canonicalized.
-    pub fn migrate(&self, filename: impl AsRef<Path>) -> Result<()> {
-        let db = &self.db.lock();
-        let conn = db.get_connection()?;
-        let tx = conn.unchecked_transaction()?;
-        let result = migrate(&tx, filename.as_ref())?;
-        tx.commit()?;
-        // Failing to store this information should not cause migration failure.
-        if let Err(e) = result.store(conn) {
-            debug_assert!(false, "Migration error: {:?}", e);
-            warn!("Failed to record migration telmetry: {}", e);
-        }
-        Ok(())
-    }
-
-    /// Read-and-delete (e.g. `take` in rust parlance, see Option::take)
-    /// operation for any MigrationInfo stored in this database.
-    pub fn take_migration_info(&self) -> Result<Option<MigrationInfo>> {
-        let db = &self.db.lock();
-        let conn = db.get_connection()?;
-        let tx = conn.unchecked_transaction()?;
-        let result = MigrationInfo::take(&tx)?;
-        tx.commit()?;
-        Ok(result)
-    }
 }
 
 #[cfg(test)]
 pub mod test {
     use super::*;
     #[test]
-    fn test_send() {
-        fn ensure_send<T: Send>() {}
-        // Compile will fail if not send.
-        ensure_send::<WebExtStorageStore>();
+    fn test_send_and_sync() {
+        fn ensure_send_sync<T: Send + Sync>() {}
+        ensure_send_sync::<WebExtStorageStore>();
+    }
+
+    #[test]
+    fn test_concurrent_writes_preserve_all_keys() -> Result<()> {
+        let store = std::sync::Arc::new(new_mem_store());
+        let writers: Vec<_> = (0..8)
+            .map(|index| {
+                let store = std::sync::Arc::clone(&store);
+                std::thread::spawn(move || {
+                    store.set("shared", serde_json::json!({(index.to_string()): index}))
+                })
+            })
+            .collect();
+        for writer in writers {
+            writer.join().expect("writer should finish")?;
+        }
+        let values = store.get("shared", JsonValue::Null)?;
+        assert_eq!(values.as_object().unwrap().len(), 8);
+        for index in 0..8 {
+            assert_eq!(values[&index.to_string()], serde_json::json!(index));
+        }
+        Ok(())
     }
 
     pub fn new_mem_store() -> WebExtStorageStore {
         WebExtStorageStore {
-            db: Arc::new(ThreadSafeStorageDb::new(crate::db::test::new_mem_db())),
+            db: Mutex::new(crate::db::test::new_mem_db()),
         }
     }
 }

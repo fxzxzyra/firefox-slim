@@ -2,129 +2,115 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-use crate::error::debug;
-#[cfg(test)]
-use crate::error::Result;
 use rusqlite::{Connection, Transaction};
 use sql_support::open_database::{
-    ConnectionInitializer as MigrationLogic, Error as MigrationError, Result as MigrationResult,
+    ConnectionInitializer, Error as MigrationError, Result as MigrationResult,
 };
 
 const CREATE_SCHEMA_SQL: &str = include_str!("../sql/create_schema.sql");
+const UPGRADE_TO_LOCAL_STORAGE_SQL: &str = include_str!("../sql/upgrade_to_local_storage.sql");
 
-pub struct WebExtMigrationLogin;
+pub struct WebExtStorageMigration;
 
-impl MigrationLogic for WebExtMigrationLogin {
+impl ConnectionInitializer for WebExtStorageMigration {
     const NAME: &'static str = "webext storage db";
-    const END_VERSION: u32 = 2;
+    const END_VERSION: u32 = 3;
 
     fn prepare(&self, conn: &Connection, _db_empty: bool) -> MigrationResult<()> {
-        let initial_pragmas = "
-            -- We don't care about temp tables being persisted to disk.
-            PRAGMA temp_store = 2;
-            -- we unconditionally want write-ahead-logging mode
-            PRAGMA journal_mode=WAL;
-            -- foreign keys seem worth enforcing!
-            PRAGMA foreign_keys = ON;
-        ";
-        conn.execute_batch(initial_pragmas)?;
+        conn.execute_batch("PRAGMA temp_store = 2; PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;")?;
         conn.set_prepared_statement_cache_capacity(128);
         Ok(())
     }
 
     fn init(&self, db: &Transaction<'_>) -> MigrationResult<()> {
-        debug!("Creating schema");
         db.execute_batch(CREATE_SCHEMA_SQL)?;
         Ok(())
     }
 
     fn upgrade_from(&self, db: &Transaction<'_>, version: u32) -> MigrationResult<()> {
         match version {
-            1 => upgrade_from_1(db),
+            1 => drop_sync_metadata(db),
+            2 => {
+                db.execute_batch(CREATE_SCHEMA_SQL)?;
+                db.execute_batch(UPGRADE_TO_LOCAL_STORAGE_SQL)?;
+                drop_sync_metadata(db)
+            }
             _ => Err(MigrationError::IncompatibleVersion(version)),
         }
     }
 }
 
-
-fn upgrade_from_1(db: &Connection) -> MigrationResult<()> {
-    // We changed a not null constraint
-    db.execute_batch("ALTER TABLE storage_sync_mirror RENAME TO old_mirror;")?;
-    // just re-run the full schema commands to recreate the able.
-    db.execute_batch(CREATE_SCHEMA_SQL)?;
-    db.execute_batch(
-        "INSERT OR IGNORE INTO storage_sync_mirror(guid, ext_id, data)
-         SELECT guid, ext_id, data FROM old_mirror;",
-    )?;
-    db.execute_batch("DROP TABLE old_mirror;")?;
-    db.execute_batch("PRAGMA user_version = 2;")?;
+fn drop_sync_metadata(db: &Connection) -> MigrationResult<()> {
+    db.execute_batch("DROP TABLE IF EXISTS storage_sync_mirror; DROP TABLE IF EXISTS meta;")?;
     Ok(())
 }
-
-// Note that we expect this to be called before and after a sync - before to
-// ensure we are syncing with a clean state, after to be good memory citizens
-// given the temp tables are in memory.
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::db::test::new_mem_db;
-    use rusqlite::Error;
+    use crate::api;
+    use crate::error::Result;
+    use serde_json::{json, Value};
     use sql_support::open_database::test_utils::MigratedDatabaseFile;
-    use sql_support::ConnExt;
 
-    const CREATE_SCHEMA_V1_SQL: &str = include_str!("../sql/tests/create_schema_v1.sql");
-
-    #[test]
-    fn test_create_schema_twice() {
-        let db = new_mem_db();
-        let conn = db.get_connection().expect("should retrieve connection");
-        conn.execute_batch(CREATE_SCHEMA_SQL)
-            .expect("should allow running twice");
-    }
-
+    const V1: &str = include_str!("../sql/tests/create_schema_v1.sql");
+    const V2: &str = include_str!("../sql/tests/create_schema_v2.sql");
 
     #[test]
-    fn test_all_upgrades() -> Result<()> {
-        let db_file = MigratedDatabaseFile::new(WebExtMigrationLogin, CREATE_SCHEMA_V1_SQL);
-        db_file.run_all_upgrades();
-        let db = db_file.open();
-
-        let get_id_data = |guid: &str| -> Result<(Option<String>, Option<String>)> {
-            let (ext_id, data) = db
-                .try_query_row::<_, Error, _, _>(
-                    "SELECT ext_id, data FROM storage_sync_mirror WHERE guid = :guid",
-                    &[(":guid", &guid.to_string())],
-                    |row| Ok((row.get(0)?, row.get(1)?)),
-                    true,
-                )?
-                .expect("row should exist.");
-            Ok((ext_id, data))
-        };
-        assert_eq!(
-            get_id_data("guid-1")?,
-            (Some("ext-id-1".to_string()), Some("data-1".to_string()))
-        );
-        assert_eq!(
-            get_id_data("guid-2")?,
-            (Some("ext-id-2".to_string()), Some("data-2".to_string()))
-        );
+    fn test_create_schema_twice() -> Result<()> {
+        let db = crate::db::test::new_mem_db();
+        db.get_connection()?.execute_batch(CREATE_SCHEMA_SQL)?;
         Ok(())
     }
 
     #[test]
-    fn test_upgrade_2() -> Result<()> {
-        error_support::init_for_tests();
+    fn test_upgrade_preserves_local_data_and_discards_sync_metadata() -> Result<()> {
+        for schema in [V1, V2] {
+            let file = MigratedDatabaseFile::new(WebExtStorageMigration, schema);
+            let db = file.open();
+            let values = json!({"null": null, "unicode": "中文", "large": "x".repeat(110_000)});
+            db.execute("INSERT INTO storage_sync_data(ext_id, data, sync_change_counter) VALUES (?1, ?2, 42)",
+                rusqlite::params!["ext-id-1", values.to_string()])?;
+            db.execute("INSERT INTO storage_sync_data(ext_id, data) VALUES (?1, ?2)",
+                ["ext-id-2", r#"{"other":true}"#])?;
+            db.execute("INSERT INTO storage_sync_data(ext_id, data) VALUES ('deleted', NULL)", [])?;
+            drop(db);
+            file.run_all_upgrades();
+            file.assert_schema_matches_new_database();
+            let db = file.open();
+            assert_eq!(api::get(&db, "ext-id-1", Value::Null)?, values);
+            assert_eq!(api::get(&db, "ext-id-2", Value::Null)?, json!({"other": true}));
+            assert_eq!(api::get(&db, "deleted", Value::Null)?, json!({}));
+            let tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")?
+                .query_map([], |row| row.get::<_, String>(0))?
+                .collect::<std::result::Result<Vec<_>, _>>()?;
+            assert_eq!(tables, ["extension_data"]);
+            let tx = db.unchecked_transaction()?;
+            api::clear(&tx, "ext-id-1")?;
+            tx.commit()?;
+            let rows: u32 = db.query_row("SELECT count(*) FROM extension_data WHERE ext_id='ext-id-1'", [], |row| row.get(0))?;
+            assert_eq!(rows, 0);
+            assert_eq!(api::get(&db, "ext-id-2", Value::Null)?, json!({"other": true}));
+        }
+        Ok(())
+    }
 
-        let db_file = MigratedDatabaseFile::new(WebExtMigrationLogin, CREATE_SCHEMA_V1_SQL);
-        db_file.upgrade_to(2);
-        let db = db_file.open();
-
-        // Should be able to insert a new with a NULL ext_id
-        db.execute_batch(
-            "INSERT INTO storage_sync_mirror(guid, ext_id, data)
-             VALUES ('guid-3', NULL, NULL);",
-        )?;
+    #[test]
+    fn test_failed_upgrade_rolls_back() -> Result<()> {
+        let mut db = Connection::open_in_memory()?;
+        db.execute_batch(V2)?;
+        db.execute("INSERT INTO storage_sync_data(ext_id, data) VALUES (?1, ?2)",
+            ["extension", r#"{"saved":true}"#])?;
+        {
+            let tx = db.transaction()?;
+            tx.execute_batch(CREATE_SCHEMA_SQL)?;
+            tx.execute("INSERT INTO extension_data VALUES (?1, ?2)", ["extension", "{}"])?;
+            assert!(WebExtStorageMigration.upgrade_from(&tx, 2).is_err());
+        }
+        let saved: String = db.query_row("SELECT data FROM storage_sync_data WHERE ext_id='extension'", [], |row| row.get(0))?;
+        assert_eq!(saved, r#"{"saved":true}"#);
+        let new_tables: u32 = db.query_row("SELECT count(*) FROM sqlite_master WHERE name='extension_data'", [], |row| row.get(0))?;
+        assert_eq!(new_tables, 0);
         Ok(())
     }
 }

@@ -7,7 +7,7 @@ use rusqlite::{Connection, Transaction};
 use serde::{ser::SerializeMap, Serialize, Serializer};
 
 use serde_json::{Map, Value as JsonValue};
-use sql_support::{self, ConnExt};
+use sql_support::ConnExt;
 
 // These constants are defined by the chrome.storage.sync spec. We export them
 // publicly from this module, then from the crate, so they wind up in the
@@ -32,7 +32,7 @@ enum StorageChangeOp {
 fn get_from_db(conn: &Connection, ext_id: &str) -> Result<Option<JsonMap>> {
     Ok(
         match conn.try_query_one::<String, _>(
-            "SELECT data FROM storage_sync_data
+            "SELECT data FROM extension_data
              WHERE ext_id = :ext_id",
             &[(":ext_id", &ext_id)],
             true,
@@ -49,9 +49,6 @@ fn get_from_db(conn: &Connection, ext_id: &str) -> Result<Option<JsonMap>> {
 }
 
 fn save_to_db(tx: &Transaction<'_>, ext_id: &str, val: &StorageChangeOp) -> Result<()> {
-    // This function also handles removals. Either an empty map or explicit null
-    // is a removal. If there's a mirror record for this extension ID, then we
-    // must leave a tombstone behind for syncing.
     let is_delete = match val {
         StorageChangeOp::Clear => true,
         StorageChangeOp::Set(JsonValue::Object(v)) => v.is_empty(),
@@ -59,37 +56,10 @@ fn save_to_db(tx: &Transaction<'_>, ext_id: &str, val: &StorageChangeOp) -> Resu
         _ => false,
     };
     if is_delete {
-        let in_mirror = tx
-            .try_query_one(
-                "SELECT EXISTS(SELECT 1 FROM storage_sync_mirror WHERE ext_id = :ext_id);",
-                rusqlite::named_params! {
-                    ":ext_id": ext_id,
-                },
-                true,
-            )?
-            .unwrap_or_default();
-        if in_mirror {
-            trace!("saving data for '{}': leaving a tombstone", ext_id);
-            tx.execute_cached(
-                "
-                INSERT INTO storage_sync_data(ext_id, data, sync_change_counter)
-                VALUES (:ext_id, NULL, 1)
-                ON CONFLICT (ext_id) DO UPDATE
-                SET data = NULL, sync_change_counter = sync_change_counter + 1",
-                rusqlite::named_params! {
-                    ":ext_id": ext_id,
-                },
-            )?;
-        } else {
-            trace!("saving data for '{}': removing the row", ext_id);
-            tx.execute_cached(
-                "
-                DELETE FROM storage_sync_data WHERE ext_id = :ext_id",
-                rusqlite::named_params! {
-                    ":ext_id": ext_id,
-                },
-            )?;
-        }
+        tx.execute_cached(
+            "DELETE FROM extension_data WHERE ext_id = :ext_id",
+            rusqlite::named_params! { ":ext_id": ext_id },
+        )?;
     } else {
         // Convert to bytes so we can enforce the quota if necessary.
         let sval = match val {
@@ -106,10 +76,9 @@ fn save_to_db(tx: &Transaction<'_>, ext_id: &str, val: &StorageChangeOp) -> Resu
 
         trace!("saving data for '{}': writing", ext_id);
         tx.execute_cached(
-            "INSERT INTO storage_sync_data(ext_id, data, sync_change_counter)
-                VALUES (:ext_id, :data, 1)
-                ON CONFLICT (ext_id) DO UPDATE
-                set data=:data, sync_change_counter = sync_change_counter + 1",
+            "INSERT INTO extension_data(ext_id, data)
+                VALUES (:ext_id, :data)
+                ON CONFLICT (ext_id) DO UPDATE SET data = excluded.data",
             rusqlite::named_params! {
                 ":ext_id": ext_id,
                 ":data": &sval,
@@ -365,45 +334,6 @@ pub fn get_bytes_in_use(conn: &Connection, ext_id: &str, keys: JsonValue) -> Res
         }
     }
     Ok(size)
-}
-
-/// Information about the usage of a single extension.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct UsageInfo {
-    /// The extension id.
-    pub ext_id: String,
-    /// The number of keys the extension uses.
-    pub num_keys: usize,
-    /// The number of bytes used by the extension. This result is somewhat rough
-    /// -- it doesn't bother counting the size of the extension ID, or data in
-    /// the mirror, and favors returning the exact number of bytes used by the
-    /// column (that is, the size of the JSON object) rather than replicating
-    /// the `get_bytes_in_use` return value for all keys.
-    pub num_bytes: usize,
-}
-
-/// Exposes information about per-collection usage for the purpose of telemetry.
-/// (Doesn't map to an actual `chrome.storage.sync` API).
-pub fn usage(db: &Connection) -> Result<Vec<UsageInfo>> {
-    type JsonObject = Map<String, JsonValue>;
-    let sql = "
-        SELECT ext_id, data
-        FROM storage_sync_data
-        WHERE data IS NOT NULL
-        -- for tests and determinism
-        ORDER BY ext_id
-    ";
-    db.query_rows_into(sql, [], |row| {
-        let ext_id: String = row.get("ext_id")?;
-        let data: String = row.get("data")?;
-        let num_bytes = data.len();
-        let num_keys = serde_json::from_str::<JsonObject>(&data)?.len();
-        Ok(UsageInfo {
-            ext_id,
-            num_keys,
-            num_bytes,
-        })
-    })
 }
 
 #[cfg(test)]
@@ -753,35 +683,4 @@ mod tests {
         Ok(())
     }
 
-    #[test]
-    fn test_usage() {
-        let db = new_mem_db();
-        let conn = db.get_connection().expect("should retrieve connection");
-        let tx = conn.unchecked_transaction().unwrap();
-        // '{"a":"a","b":"bb","c":"ccc","n":999999}': 39 bytes
-        set(&tx, "xyz", json!({ "a": "a" })).unwrap();
-        set(&tx, "xyz", json!({ "b": "bb" })).unwrap();
-        set(&tx, "xyz", json!({ "c": "ccc" })).unwrap();
-        set(&tx, "xyz", json!({ "n": 999_999 })).unwrap();
-
-        // '{"a":"a"}': 9 bytes
-        set(&tx, "abc", json!({ "a": "a" })).unwrap();
-
-        tx.commit().unwrap();
-
-        let usage = usage(conn).unwrap();
-        let expect = [
-            UsageInfo {
-                ext_id: "abc".to_string(),
-                num_keys: 1,
-                num_bytes: 9,
-            },
-            UsageInfo {
-                ext_id: "xyz".to_string(),
-                num_keys: 4,
-                num_bytes: 39,
-            },
-        ];
-        assert_eq!(&usage, &expect);
-    }
 }

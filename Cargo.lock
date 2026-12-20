@@ -7967,18 +7967,14 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "error-support",
- "interrupt-support",
- "lazy_static",
  "parking_lot",
  "rusqlite 0.37.0",
  "serde",
- "serde_derive",
  "serde_json",
  "sql-support",
  "tempfile",
  "thiserror 2.0.12",
  "uniffi",
- "url",
 ]
 
 [[package]]

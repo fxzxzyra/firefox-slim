@@ -8,11 +8,8 @@
 mod api;
 mod db;
 pub mod error;
-mod migration;
 mod schema;
 pub mod store;
-
-pub use migration::MigrationInfo;
 
 // We publish some constants from non-public modules.
 
@@ -22,7 +19,6 @@ pub use api::SYNC_QUOTA_BYTES_PER_ITEM;
 
 pub use crate::error::{QuotaReason, WebExtStorageApiError};
 pub use crate::store::WebExtStorageStore;
-pub use api::UsageInfo;
 pub use api::{StorageChanges, StorageValueChange};
 
 uniffi::include_scaffolding!("webext-storage");

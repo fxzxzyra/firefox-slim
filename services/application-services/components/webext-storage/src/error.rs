@@ -6,7 +6,6 @@ use error_support::{ErrorHandling, GetErrorHandling};
 // reexport logging helpers.
 pub use error_support::{debug, error, info, trace, warn};
 
-use interrupt_support::Interrupted;
 use std::fmt;
 
 /// Result enum used by all implementation functions in this crate.
@@ -54,20 +53,8 @@ pub enum Error {
     #[error("Error executing SQL: {0}")]
     SqlError(#[from] rusqlite::Error),
 
-    #[error("A connection of this type is already open")]
-    ConnectionAlreadyOpen,
-
-    #[error("An invalid connection type was specified")]
-    InvalidConnectionType,
-
     #[error("IO error: {0}")]
     IoError(#[from] std::io::Error),
-
-    #[error("Operation interrupted")]
-    InterruptedError(#[from] Interrupted),
-
-    #[error("Tried to close connection on wrong StorageApi instance")]
-    WrongApiForClose,
 
     // This will happen if you provide something absurd like
     // "/" or "" as your database path. For more subtley broken paths,
@@ -75,15 +62,8 @@ pub enum Error {
     #[error("Illegal database path: {0:?}")]
     IllegalDatabasePath(std::path::PathBuf),
 
-    #[error("UTF8 Error: {0}")]
-    Utf8Error(#[from] std::str::Utf8Error),
-
     #[error("Error opening database: {0}")]
     OpenDatabaseError(#[from] sql_support::open_database::Error),
-
-    // When trying to close a connection but we aren't the exclusive owner of the containing Arc<>
-    #[error("Other shared references to this connection are alive")]
-    OtherConnectionReferencesExist,
 
     #[error("The storage database has been closed")]
     DatabaseConnectionClosed,
