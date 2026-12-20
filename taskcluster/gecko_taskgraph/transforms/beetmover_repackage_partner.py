@@ -16,7 +16,7 @@ from taskgraph.util.taskcluster import get_artifact_prefix
 
 from gecko_taskgraph.transforms.beetmover import craft_release_properties
 from gecko_taskgraph.transforms.task import TaskDescriptionSchema
-from gecko_taskgraph.util.partners import get_ftp_platform, get_partner_config_by_kind
+from gecko_taskgraph.util.partners import get_ftp_platform
 from gecko_taskgraph.util.scriptworker import (
     add_scope_prefix,
     get_beetmover_bucket_scope,
@@ -68,7 +68,6 @@ def make_task_description(config, jobs):
         if not build_platform:
             raise Exception("Cannot find build platform!")
 
-        label = dep_job.label.replace("repackage-signing-l10n", "beetmover-")
         label = dep_job.label.replace("repackage-signing-", "beetmover-")
         label = label.replace("repackage-", "beetmover-")
         label = label.replace("chunking-dummy-", "beetmover-")
@@ -136,7 +135,6 @@ def generate_upstream_artifacts(
     platform,
     repack_id,
     partner_path,
-    repack_stub_installer=False,
 ):
     upstream_artifacts = []
     artifact_prefix = get_artifact_prefix(job)
@@ -167,35 +165,6 @@ def generate_upstream_artifacts(
             "paths": [f"{artifact_prefix}/{repack_id}/target.dmg.asc"],
             "locale": partner_path,
         })
-    elif "win" in platform:
-        upstream_artifacts.append({
-            "taskId": {"task-reference": repackage_signing_task_ref},
-            "taskType": "repackage",
-            "paths": [f"{artifact_prefix}/{repack_id}/target.installer.exe"],
-            "locale": partner_path,
-        })
-        upstream_artifacts.append({
-            "taskId": {"task-reference": repackage_signing_task_ref},
-            "taskType": "repackage",
-            "paths": [f"{artifact_prefix}/{repack_id}/target.installer.exe.asc"],
-            "locale": partner_path,
-        })
-        if platform.startswith("win32") and repack_stub_installer:
-            upstream_artifacts.append({
-                "taskId": {"task-reference": repackage_signing_task_ref},
-                "taskType": "repackage",
-                "paths": [f"{artifact_prefix}/{repack_id}/target.stub-installer.exe"],
-                "locale": partner_path,
-            })
-            upstream_artifacts.append({
-                "taskId": {"task-reference": repackage_signing_task_ref},
-                "taskType": "repackage",
-                "paths": [
-                    f"{artifact_prefix}/{repack_id}/target.stub-installer.exe.asc"
-                ],
-                "locale": partner_path,
-            })
-
     if not upstream_artifacts:
         raise Exception("Couldn't find any upstream artifacts.")
 
@@ -208,10 +177,6 @@ def make_task_worker(config, jobs):
         platform = job["attributes"]["build_platform"]
         repack_id = job["extra"]["repack_id"]
         partner, subpartner, locale = job["extra"]["repack_id"].split("/")
-        partner_config = get_partner_config_by_kind(config, config.kind)
-        repack_stub_installer = partner_config[partner][subpartner].get(
-            "repack_stub_installer"
-        )
         build_task = None
         repackage_task = None
         repackage_signing_task = None
@@ -255,7 +220,6 @@ def make_task_worker(config, jobs):
                 platform,
                 repack_id,
                 partner_path,
-                repack_stub_installer,
             ),
         }
         job["worker"] = worker

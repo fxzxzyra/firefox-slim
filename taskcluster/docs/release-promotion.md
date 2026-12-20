@@ -46,5 +46,4 @@ balrog
 partials
 signing
 partner-repacks
-partner-attribution
 ```

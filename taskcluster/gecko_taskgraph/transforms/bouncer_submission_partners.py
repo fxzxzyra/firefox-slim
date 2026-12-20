@@ -29,9 +29,6 @@ logger = logging.getLogger(__name__)
 PARTNER_PLATFORMS_TO_BOUNCER = {
     "linux64-shippable": "linux64",
     "macosx64-shippable": "osx",
-    "win32-shippable": "win",
-    "win64-shippable": "win64",
-    "win64-aarch64-shippable": "win64-aarch64",
 }
 
 # :lang is interpolated by bouncer at runtime
@@ -45,17 +42,6 @@ CONFIG_PER_BOUNCER_PRODUCT = {
         "name_postfix": "-{partner}-{sub_config}",
         "path_template": RELEASES_PARTNERS_PATH_TEMPLATE,
         "file_names": CONFIG_PER_BOUNCER_PRODUCT_VANILLA["installer"]["file_names"],
-    },
-    "stub-installer": {
-        "name_postfix": "-{partner}-{sub_config}-stub",
-        # We currently have a sole win32 stub installer that is to be used
-        # in all windows platforms to toggle between full installers
-        "path_template": RELEASES_PARTNERS_PATH_TEMPLATE.replace(
-            "{ftp_platform}", "win32"
-        ),
-        "file_names": CONFIG_PER_BOUNCER_PRODUCT_VANILLA["stub-installer"][
-            "file_names"
-        ],
     },
 }
 
@@ -88,14 +74,20 @@ def craft_bouncer_entries(config, job):
     partners = get_partners_to_be_published(config)
     entries = {}
     for partner, sub_config_name, platforms in partners:
-        platforms = [PARTNER_PLATFORMS_TO_BOUNCER[p] for p in platforms]
+        platforms = [
+            PARTNER_PLATFORMS_TO_BOUNCER[p]
+            for p in platforms
+            if p in PARTNER_PLATFORMS_TO_BOUNCER
+        ]
+        if not platforms:
+            continue
         entries.update({
             craft_partner_bouncer_product_name(
                 product, bouncer_product, current_version, partner, sub_config_name
             ): {
                 "options": {
                     "add_locales": False,  # partners may use different sets of locales
-                    "ssl_only": craft_ssl_only(bouncer_product),
+                    "ssl_only": False,
                 },
                 "paths_per_bouncer_platform": craft_paths_per_bouncer_platform(
                     product,
@@ -123,8 +115,7 @@ def craft_paths_per_bouncer_platform(
             bouncer_platform, file_names_per_platform.get("default", None)
         )
         if not file_name_template:
-            # Some bouncer product like stub-installer are only meant to be on Windows.
-            # Thus no default value is defined there
+            # Products may be limited to specific platforms.
             continue
 
         file_name_product = _craft_filename_product(product)
@@ -162,7 +153,3 @@ def craft_partner_bouncer_product_name(
     )
 
     return f"{product.capitalize()}-{current_version}{postfix}"
-
-
-def craft_ssl_only(bouncer_product):
-    return bouncer_product == "stub-installer"

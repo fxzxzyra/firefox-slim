@@ -5,9 +5,6 @@
 with Files('**'):
     BUG_COMPONENT = ('Core', 'General')
 
-with Files('7zstub/**'):
-    BUG_COMPONENT = ('Firefox', 'Installer')
-
 with Files('atk-1.0/**'):
     BUG_COMPONENT = ('Core', 'Disability Access APIs')
 

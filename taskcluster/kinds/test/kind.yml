@@ -8,8 +8,6 @@ kind-dependencies:
     - artifact-build
     - build
     - build-signing
-    - repackage-signing-shippable-l10n-msix
-    - repackage-signing-msix
     - repackage
     - fetch
     - toolchain
@@ -67,13 +65,7 @@ task-defaults:
                     default: true
             default: false
     mozharness:
-        requires-signed-builds:
-            by-test-platform:
-                windows1.*:
-                    by-variant:
-                        msix: true
-                        default: false
-                default: false
+        requires-signed-builds: false
     docker-image:
         in-tree: ubuntu2404-test
     fetches:

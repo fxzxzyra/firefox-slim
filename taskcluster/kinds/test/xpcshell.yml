@@ -15,10 +15,6 @@ task-defaults:
     target:
         by-test-platform:
             android-em.*: geckoview-test_runner.apk
-            windows11-64-24h2.*:
-                by-variant:
-                    msix: target.installer.msix
-                    default: null
             default: null
     mozharness:
         script:
@@ -53,7 +49,6 @@ xpcshell:
     variants:
         - conditioned_profile
         - no-fission
-        - msix
         - geckoview-isolated-process
         - inc-origin-init
         - privatebrowsing
@@ -78,11 +73,6 @@ xpcshell:
                 by-test-platform:
                     android.*: built-projects
                     linux2404-64.*: ['mozilla-central']
-                    default: []
-            msix:
-                by-test-platform:
-                    windows11-64-25h2(-shippable)?/opt: built-projects
-                    windows11-64-25h2/debug: built-projects
                     default: []
             geckoview-isolated-process:
                 by-test-platform:
@@ -126,7 +116,6 @@ xpcshell:
             default: 1
     max-run-time:
         by-variant:
-            msix: 7200
             conditioned_profile: 7200
             default:
                 by-test-platform:

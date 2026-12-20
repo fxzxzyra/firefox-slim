@@ -14,20 +14,10 @@ from taskgraph.util.dependencies import get_primary_dependency
 from taskgraph.util.schema import Schema, optionally_keyed_by, resolve_keyed_by
 from taskgraph.util.taskcluster import get_artifact_prefix
 
-from gecko_taskgraph.transforms.repackage import (
-    PACKAGE_FORMATS as PACKAGE_FORMATS_VANILLA,
-)
+from gecko_taskgraph.transforms.repackage import PACKAGE_FORMATS
 from gecko_taskgraph.transforms.task import TaskDescriptionSchema
-from gecko_taskgraph.util.partners import get_partner_config_by_kind
 from gecko_taskgraph.util.platforms import archive_format, executable_extension
 from gecko_taskgraph.util.workertypes import worker_type_implementation
-
-# When repacking the stub installer we need to pass a zip file and package name to the
-# repackage task. This is not needed for vanilla stub but analogous to the full installer.
-PACKAGE_FORMATS = copy.deepcopy(PACKAGE_FORMATS_VANILLA)
-PACKAGE_FORMATS["installer-stub"]["inputs"]["package"] = "target-stub{archive_format}"
-PACKAGE_FORMATS["installer-stub"]["args"].extend(["--package-name", "{package-name}"])
-
 
 class MozharnessSchema(Schema, kw_only=True):
     # Config files passed to the mozharness script
@@ -123,9 +113,6 @@ def make_job_description(config, jobs):
         attributes = copy_attributes_from_dependent_job(dep_job)
         build_platform = attributes["build_platform"]
 
-        if job["build-platform"].startswith("win"):
-            if dep_job.kind.endswith("signing"):
-                continue
         if job["build-platform"].startswith("macosx"):
             if dep_job.kind.endswith("repack"):
                 continue
@@ -136,20 +123,10 @@ def make_job_description(config, jobs):
         for dependency in dependencies.keys():
             if build_platform.startswith("macosx") and dependency.endswith("signing"):
                 signing_task = dependency
-            elif build_platform.startswith("win") and dependency.endswith("repack"):
-                signing_task = dependency
 
         attributes["repackage_type"] = "repackage"
 
         repack_id = job["extra"]["repack_id"]
-
-        partner_config = get_partner_config_by_kind(config, config.kind)
-        partner, subpartner, _ = repack_id.split("/")
-        repack_stub_installer = partner_config[partner][subpartner].get(
-            "repack_stub_installer"
-        )
-        if build_platform.startswith("win32") and repack_stub_installer:
-            job["package-formats"].append("installer-stub")
 
         repackage_config = []
         for format in job.get("package-formats"):
@@ -223,7 +200,6 @@ def make_job_description(config, jobs):
                 signing_task,
                 partner=repack_id,
                 project=config.params["project"],
-                repack_stub_installer=repack_stub_installer,
             ),
         }
 
@@ -236,10 +212,6 @@ def make_job_description(config, jobs):
                 "linux64-hfsplus",
                 "linux64-node",
             ])
-        elif build_platform.startswith("win"):
-            task.setdefault("fetches", {}).setdefault("toolchain", []).append(
-                "linux64-7zz"
-            )
         yield task
 
 
@@ -249,7 +221,6 @@ def _generate_download_config(
     signing_task,
     partner=None,
     project=None,
-    repack_stub_installer=False,
 ):
     locale_path = f"{partner}/" if partner else ""
 
@@ -262,39 +233,16 @@ def _generate_download_config(
                 },
             ],
         }
-    if build_platform.startswith("win"):
-        download_config = [
-            {
-                "artifact": f"{locale_path}target.zip",
-                "extract": False,
-            },
-            f"{locale_path}setup.exe",
-        ]
-        if build_platform.startswith("win32") and repack_stub_installer:
-            download_config.extend([
-                {
-                    "artifact": f"{locale_path}target-stub.zip",
-                    "extract": False,
-                },
-                f"{locale_path}setup-stub.exe",
-            ])
-        return {signing_task: download_config}
-
     raise NotImplementedError(f'Unsupported build_platform: "{build_platform}"')
 
 
 def _generate_task_output_files(task, worker_implementation, repackage_config, partner):
-    """We carefully generate an explicit list here, but there's an artifacts directory
-    too, courtesy of generic_worker_add_artifacts() (windows) or docker_worker_add_artifacts().
-    Any errors here are likely masked by that.
-    """
+
     partner_output_path = f"{partner}/"
     artifact_prefix = get_artifact_prefix(task)
 
     if worker_implementation == ("docker-worker", "linux"):
         local_prefix = "/builds/worker/workspace/"
-    elif worker_implementation == ("generic-worker", "windows"):
-        local_prefix = "workspace/"
     else:
         raise NotImplementedError(
             f'Unsupported worker implementation: "{worker_implementation}"'

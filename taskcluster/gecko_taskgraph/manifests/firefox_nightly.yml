@@ -50,9 +50,6 @@ tasktype_map:
     repackage-deb-l10n: repackage
     repackage-rpm: repackage
     repackage-rpm-signing: signing
-    repackage-signing: repackage
-    repackage-signing-msi: repackage
-    repackage-signing-shippable-l10n-msix: signing
     repackage-pkg-notarization: signing
     repackage-l10n-pkg-notarization: signing
     langpack-copy: signing
@@ -404,87 +401,6 @@ mapping:
             - win64-aarch64-shippable
         pretty_name: firefox-${version}.${locale}.${filename_platform}.zip
         checksums_path: firefox-${version}.${locale}.${filename_platform}.zip
-    target.installer.exe:
-        <<: *default
-        description: "Main installer for Windows platforms"
-        all_locales: true
-        source_path_modifier: ''
-        from:
-            - attribution
-            - attribution-l10n
-        only_for_platforms:
-            - win64-shippable
-            - win32-shippable
-            - win64-aarch64-shippable
-        pretty_name: firefox-${version}.${locale}.${filename_platform}.installer.exe
-        checksums_path: firefox-${version}.${locale}.${filename_platform}.installer.exe
-        destinations:
-            by-locale:
-                en-US:
-                    - ${year}/${month}/${upload_date}-${branch}
-                    - ${year}/${month}/${upload_date}-${branch}-l10n
-                    - latest-${branch}
-                    - latest-${branch}-l10n
-                default:
-                    - ${year}/${month}/${upload_date}-${branch}-l10n
-                    - latest-${branch}-l10n
-    target.stub-installer.exe:
-        <<: *default
-        description: "Stub installer for Win32 platforms"
-        all_locales: true
-        source_path_modifier: ''
-        from:
-            - attribution
-            - attribution-l10n
-        only_for_platforms:
-            - win32-shippable
-        pretty_name: Firefox Installer.${locale}.exe
-        checksums_path: Firefox Installer.${locale}.exe
-        destinations:
-            by-locale:
-                en-US:
-                    - ${year}/${month}/${upload_date}-${branch}
-                    - latest-${branch}
-                    - latest-${branch}-l10n
-                default:
-                    - ${year}/${month}/${upload_date}-${branch}-l10n
-                    - latest-${branch}-l10n
-    target.installer.msi:
-        <<: *default
-        description: "Windows installer for MSI platform"
-        all_locales: true
-        from:
-            - repackage-signing-msi
-        only_for_platforms:
-            - win64-shippable
-            - win32-shippable
-        pretty_name: firefox-${version}.${locale}.${filename_platform}.installer.msi
-        checksums_path: firefox-${version}.${locale}.${filename_platform}.installer.msi
-        destinations:
-            by-locale:
-                en-US:
-                    - ${year}/${month}/${upload_date}-${branch}
-                    - latest-${branch}
-                    - latest-${branch}-l10n
-                default:
-                    - ${year}/${month}/${upload_date}-${branch}-l10n
-                    - latest-${branch}-l10n
-    target.installer.msix:
-        <<: *default
-        description: "Windows MSIX installer"
-        all_locales: true
-        from:
-            - repackage-signing-shippable-l10n-msix
-        only_for_platforms:
-            - win64-shippable
-            - win64-aarch64-shippable
-            - win32-shippable
-        pretty_name: firefox-${version}.multi.${filename_platform}.installer.msix
-        checksums_path: firefox-${version}.multi.${filename_platform}.installer.msix
-        destinations:
-            - ${year}/${month}/${upload_date}-${branch}
-            - latest-${branch}
-            - latest-${branch}-l10n
     target.complete.mar:
         <<: *default
         description: "The main installer we ship our products baked within"

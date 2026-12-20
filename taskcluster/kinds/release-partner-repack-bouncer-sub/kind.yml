@@ -41,10 +41,10 @@ task-defaults:
 
 tasks:
     firefox:
-        bouncer-platforms: ['linux64', 'osx', 'win', 'win64', 'win64-aarch64']
+        bouncer-platforms: [linux64, osx]
         bouncer-products:
             by-release-type:
-                default: ['installer', 'stub-installer']
+                default: [installer]
                 esr.*: []
         shipping-product: firefox
         treeherder:

@@ -624,14 +624,6 @@ Notarization of signed macOS .pkg installers via Apple's notarization service.
 
 These repackage tasks take signed Firefox Linux binaries and langpacks, and builds a flatpak.
 
-## repackage-signing
-
-Repackage-signing take the repackaged installers (windows) and signs them.
-
-## repackage-signing-l10n
-
-Repackage-signing-l10n take the repackaged installers (windows) and signs them for localized versions.
-
 ## mar-signing
 
 Mar-signing takes the complete update MARs and signs them.
@@ -644,48 +636,9 @@ Mar-signing-l10n takes the complete update MARs and signs them for localized ver
 
 These tasks are only to test autograph-stage, when the autograph team asks for their staging environment to be tested.
 
-## repackage-msi
-
-Repackage-msi takes the signed full installer and produces an msi installer (that wraps the full installer)
-Using the `` `./mach repackage` `` command
-
-## repackage-signing-msi
-
-Repackage-signing-msi takes the repackaged msi installers and signs them.
-
-## repackage-msix
-
-Repackage-msix takes a (possibly unsigned) package and produces a Windows MSIX package containing no langpacks using the
-`` `./mach repackage` `` command.
-
-These tasks are supposed intended for rapid iteration in `` `try` ``.
-
-## repackage-shippable-l10n-msix
-
-Repackage-msix takes a signed package and a list of signed langpacks and produces a Windows MSIX package using the
-`` `./mach repackage` `` command.
-
-The signed langpacks are produced on Linux, since langpacks are platform agnostic.
-
-These tasks are for releases; they are complete, and therefore slower, and not intended for rapid iteration in
-`` `try` ``.
-
-## repackage-signing-msix
-
-Repackage-signing-msix takes Windows MSIX packages produced in `` `repackage-msix` `` and signs them.
-
-## repackage-signing-shippable-l10n-msix
-
-Repackage-signing-shippable-l10n-msix takes Windows MSIX packages produced in
-`` `repackage-signing-shippable-l10n-msix` `` and signs them.
-
 ## repackage-snap
 
 Repackage current packaged build as a Snap package
-
-## release-msix-push
-
-Pushes msix repackage to the Microsoft Store.
 
 ## repo-update
 

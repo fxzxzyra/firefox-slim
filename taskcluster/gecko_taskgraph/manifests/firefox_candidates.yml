@@ -55,9 +55,6 @@ tasktype_map:
     repackage-deb-l10n: repackage
     repackage-rpm: repackage
     repackage-rpm-signing: signing
-    repackage-signing: repackage
-    repackage-signing-msi: repackage
-    repackage-signing-shippable-l10n-msix: signing
     repackage-pkg-notarization: signing
     repackage-l10n-pkg-notarization: signing
     langpack-copy: scriptworker
@@ -370,68 +367,6 @@ mapping:
             - win64-aarch64-devedition
         pretty_name: firefox-${version}.zip
         checksums_path: ${path_platform}/${locale}/firefox-${version}.zip
-        expiry: "1 year"
-    target.installer.exe:
-        <<: *default
-        description: "Main installer for Windows platforms"
-        all_locales: true
-        source_path_modifier: ''
-        from:
-            - attribution
-            - attribution-l10n
-        only_for_platforms:
-            - win64-shippable
-            - win32-shippable
-            - win64-aarch64-shippable
-            - win64-devedition
-            - win32-devedition
-            - win64-aarch64-devedition
-        pretty_name: Firefox Setup ${version}.exe
-        checksums_path: ${path_platform}/${locale}/Firefox Setup ${version}.exe
-        expiry: "1 year"
-    target.stub-installer.exe:
-        <<: *default
-        description: "Stub installer for Win32 platforms"
-        all_locales: true
-        source_path_modifier: ''
-        from:
-            - attribution
-            - attribution-l10n
-        only_for_platforms:
-            - win32-shippable
-            - win32-devedition
-        pretty_name: Firefox Installer.exe
-        checksums_path: ${path_platform}/${locale}/Firefox Installer.exe
-        expiry: "1 year"
-    target.installer.msi:
-        <<: *default
-        description: "Windows installer for MSI platform"
-        all_locales: true
-        from:
-            - repackage-signing-msi
-        only_for_platforms:
-            - win64-shippable
-            - win32-shippable
-            - win64-devedition
-            - win32-devedition
-        pretty_name: Firefox Setup ${version}.msi
-        checksums_path: ${path_platform}/${locale}/Firefox Setup ${version}.msi
-        expiry: "1 year"
-    target.installer.msix:
-        <<: *default
-        description: "Windows MSIX installer"
-        from:
-            - repackage-signing-shippable-l10n-msix
-        only_for_platforms:
-            - win64-shippable
-            - win32-shippable
-            - win64-devedition
-            - win32-devedition
-            - win64-aarch64-shippable
-            - win64-aarch64-devedition
-        locale_prefix: 'multi/'
-        pretty_name: Firefox Setup ${version}.msix
-        checksums_path: ${path_platform}/multi/Firefox Setup ${version}.msix
         expiry: "1 year"
     target.complete.mar:
         <<: *default

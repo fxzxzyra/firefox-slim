@@ -20,15 +20,11 @@ kind-dependencies:
     - build-signing
     - build-mac-signing
     - build-mac-notarization
-    - repackage-signing
     - shippable-l10n
     - l10n-signing
     - shippable-l10n-mac-signing
     - shippable-l10n-mac-notarization
-    - repackage-signing-l10n
     - partials-signing
-    - repackage-signing-msi
-    - repackage-signing-shippable-l10n-msix
     - repackage-pkg-notarization
     - repackage-l10n-pkg-notarization
     - mar-signing
@@ -44,15 +40,9 @@ only-for-build-platforms:
     - linux64-shippable/opt
     - linux64-aarch64-shippable/opt
     - macosx64-shippable/opt
-    - win32-shippable/opt
-    - win64-shippable/opt
-    - win64-aarch64-shippable/opt
     - linux64-devedition/opt
     - linux64-aarch64-devedition/opt
     - macosx64-devedition/opt
-    - win32-devedition/opt
-    - win64-devedition/opt
-    - win64-aarch64-devedition/opt
 
 tasks:
     beetmover-repackage:

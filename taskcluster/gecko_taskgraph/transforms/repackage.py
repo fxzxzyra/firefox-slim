@@ -33,65 +33,6 @@ class MozharnessSchema(Schema, forbid_unknown_fields=False, kw_only=True):
     sparse_profile: Optional[str] = None
 
 
-class MsiSchema(Schema, kw_only=True):
-    display_name: Optional[  # type: ignore
-        optionally_keyed_by(
-            "shipping-product",
-            "release-type",
-            str,
-            use_msgspec=True,
-        )
-    ] = None
-
-
-class MsixSchema(Schema, kw_only=True):
-    channel: Optional[  # type: ignore
-        optionally_keyed_by(
-            "package-format",
-            "level",
-            "build-platform",
-            "release-type",
-            "shipping-product",
-            str,
-            use_msgspec=True,
-        )
-    ] = None
-    identity_name: Optional[  # type: ignore
-        optionally_keyed_by(
-            "package-format",
-            "level",
-            "build-platform",
-            "release-type",
-            "shipping-product",
-            str,
-            use_msgspec=True,
-        )
-    ] = None
-    publisher: Optional[  # type: ignore
-        optionally_keyed_by(
-            "package-format",
-            "level",
-            "build-platform",
-            "release-type",
-            "shipping-product",
-            str,
-            use_msgspec=True,
-        )
-    ] = None
-    publisher_display_name: Optional[  # type: ignore
-        optionally_keyed_by(
-            "package-format",
-            "level",
-            "build-platform",
-            "release-type",
-            "shipping-product",
-            str,
-            use_msgspec=True,
-        )
-    ] = None
-    vendor: Optional[str] = None
-
-
 class FlatpakSchema(Schema, kw_only=True):
     name: optionally_keyed_by(  # type: ignore  # noqa: F821
         "level",
@@ -142,8 +83,6 @@ class PackagingDescriptionSchema(Schema, kw_only=True):
         list[str],
         use_msgspec=True,
     )
-    msi: Optional[MsiSchema] = None
-    msix: Optional[MsixSchema] = None
     flatpak: Optional[FlatpakSchema] = None
     # All l10n jobs use mozharness
     mozharness: MozharnessSchema  # noqa: F821
@@ -152,9 +91,7 @@ class PackagingDescriptionSchema(Schema, kw_only=True):
 
 # The configuration passed to the mozharness repackage script. This defines the
 # arguments passed to `mach repackage`
-# - `args` is interpolated by mozharness (`{package-name}`, `{installer-tag}`,
-#   `{stub-installer-tag}`, `{sfx-stub}`, `{wsx-stub}`, `{fetch-dir}`), with values
-#    from mozharness.
+# - `args` is interpolated with values from mozharness.
 # - `inputs` are passed as long-options, with the filename prefixed by
 #   `MOZ_FETCH_DIR`. The filename is interpolated by taskgraph
 #   (`{archive_format}`).
@@ -174,81 +111,6 @@ PACKAGE_FORMATS = {
             "mar": "mar-tools/mar",
         },
         "output": "target.complete.mar",
-    },
-    "msi": {
-        "args": [
-            "msi",
-            "--wsx",
-            "{wsx-stub}",
-            "--version",
-            "{version_display}",
-            "--locale",
-            "{_locale}",
-            "--arch",
-            "{architecture}",
-            "--candle",
-            "{fetch-dir}/candle.exe",
-            "--light",
-            "{fetch-dir}/light.exe",
-        ],
-        "inputs": {
-            "setupexe": "target.installer.exe",
-        },
-        "output": "target.installer.msi",
-    },
-    "msix": {
-        "args": [
-            "msix",
-            "--channel",
-            "{msix-channel}",
-            "--publisher",
-            "{msix-publisher}",
-            "--publisher-display-name",
-            "{msix-publisher-display-name}",
-            "--identity-name",
-            "{msix-identity-name}",
-            "--vendor",
-            "{msix-vendor}",
-            "--arch",
-            "{architecture}",
-            # For langpacks.  Ignored if directory does not exist.
-            "--distribution-dir",
-            "{fetch-dir}/distribution",
-            "--verbose",
-            "--makeappx",
-            "{fetch-dir}/msix-packaging/makemsix",
-        ],
-        "inputs": {
-            "input": "target{archive_format}",
-        },
-        "output": "target.installer.msix",
-    },
-    "msix-store": {
-        "args": [
-            "msix",
-            "--channel",
-            "{msix-channel}",
-            "--publisher",
-            "{msix-publisher}",
-            "--publisher-display-name",
-            "{msix-publisher-display-name}",
-            "--identity-name",
-            "{msix-identity-name}",
-            "--vendor",
-            "{msix-vendor}",
-            "--arch",
-            "{architecture}",
-            # For langpacks.  Ignored if directory does not exist.
-            "--distribution-dir",
-            "{fetch-dir}/distribution",
-            "--verbose",
-            "--makeappx",
-            "{fetch-dir}/msix-packaging/makemsix",
-        ],
-        "inputs": {
-            "input": "target{archive_format}",
-        },
-        "output": "target.store.msix",
     },
     "dmg": {
         "args": [
@@ -280,35 +142,6 @@ PACKAGE_FORMATS = {
             "input": "target{archive_format}",
         },
         "output": "target.pkg",
-    },
-    "installer": {
-        "args": [
-            "installer",
-            "--package-name",
-            "{package-name}",
-            "--tag",
-            "{installer-tag}",
-            "--sfx-stub",
-            "{sfx-stub}",
-        ],
-        "inputs": {
-            "package": "target{archive_format}",
-            "setupexe": "setup.exe",
-        },
-        "output": "target.installer.exe",
-    },
-    "installer-stub": {
-        "args": [
-            "installer",
-            "--tag",
-            "{stub-installer-tag}",
-            "--sfx-stub",
-            "{sfx-stub}",
-        ],
-        "inputs": {
-            "setupexe": "setup-stub.exe",
-        },
-        "output": "target.stub-installer.exe",
     },
     "deb": {
         "args": [
@@ -402,14 +235,10 @@ PACKAGE_FORMATS = {
 }
 MOZHARNESS_EXPANSIONS = [
     "package-name",
-    "installer-tag",
     "fetch-dir",
-    "stub-installer-tag",
     "deb-templates",
     "rpm-templates",
     "deb-l10n-templates",
-    "sfx-stub",
-    "wsx-stub",
     "flatpak-templates",
     "extensions-dir",
 ]
@@ -443,12 +272,9 @@ def copy_in_useful_magic(config, jobs):
 
 @transforms.add
 def handle_keyed_by(config, jobs):
-    """Resolve fields that can be keyed by platform, etc, but not `msix.*` fields
-    that can be keyed by `package-format`.  Such fields are handled specially below.
-    """
+    """Resolve fields that can be keyed by platform, release or product."""
     fields = [
         "mozharness.config",
-        "msi.display-name",
         "package-formats",
         "worker.max-run-time",
         "flatpak.name",
@@ -515,76 +341,14 @@ def make_job_description(config, jobs):
 
         # Search dependencies before adding langpack dependencies.
         signing_task = None
-        repackage_signing_task = None
         for dependency in dependencies.keys():
-            if "repackage-signing" in dependency:
-                repackage_signing_task = dependency
-            elif "signing" in dependency or "notarization" in dependency:
+            if "signing" in dependency or "notarization" in dependency:
                 signing_task = dependency
             elif "shippable-l10n" in dependency:
                 # Thunderbird does not sign langpacks, so we find them in the langpack build task
                 signing_task = dependency
 
-        if config.kind == "repackage-msi":
-            treeherder["symbol"] = "MSI({})".format(locale or "N")
-            if display_name := job.get("msi", {}).get("display-name"):
-                attributes["msi_display_name"] = display_name
-
-        elif config.kind == "repackage-msix":
-            assert not locale
-
-            # Like "MSIXs(Bs)".
-            treeherder["symbol"] = "MSIX({})".format(
-                dep_job.task.get("extra", {}).get("treeherder", {}).get("symbol", "B")
-            )
-
-        elif config.kind == "repackage-shippable-l10n-msix":
-            assert not locale
-
-            if attributes.get("l10n_chunk") or attributes.get("chunk_locales"):
-                # We don't want to produce MSIXes for single-locale repack builds.
-                continue
-
-            description = (
-                "Repackaging with multiple locales for build '"
-                "{build_platform}/{build_type}'".format(
-                    build_platform=attributes.get("build_platform"),
-                    build_type=attributes.get("build_type"),
-                )
-            )
-
-            # Like "MSIXs(Bs-multi)".
-            treeherder["symbol"] = "MSIX({}-multi)".format(
-                dep_job.task.get("extra", {}).get("treeherder", {}).get("symbol", "B")
-            )
-
-            fetches = job.setdefault("fetches", {})
-
-            # The keys are unique, like `l10n-signing-linux64-shippable-1/opt`, so we
-            # can't ask for the tasks directly, we must filter for them.
-            for t in config.kind_dependencies_tasks.values():
-                if t.kind != "l10n-signing":
-                    continue
-                if t.attributes["build_platform"] != "linux64-shippable":
-                    continue
-                if t.attributes["build_type"] != "opt":
-                    continue
-
-                dependencies.update({t.label: t.label})
-
-                fetches.update({
-                    t.label: [
-                        {
-                            "artifact": f"{loc}/target.langpack.xpi",
-                            "extract": False,
-                            # Otherwise we can't disambiguate locales!
-                            "dest": f"distribution/extensions/{loc}",
-                        }
-                        for loc in t.attributes["chunk_locales"]
-                    ]
-                })
-
-        elif config.kind in ("repackage-deb", "repackage-rpm"):
+        if config.kind in ("repackage-deb", "repackage-rpm"):
             attributes["repackage_type"] = config.kind
             description = (
                 "Repackaging the '{build_platform}/{build_type}' "
@@ -658,13 +422,8 @@ def make_job_description(config, jobs):
         worker_type = job["worker-type"]
         build_platform = attributes["build_platform"]
 
-        use_stub = attributes.get("stub-installer")
-
         repackage_config = []
         package_formats = job.get("package-formats")
-        if use_stub and not repackage_signing_task and "msix" not in package_formats:
-            # if repackage_signing_task doesn't exists, generate the stub installer
-            package_formats += ["installer-stub"]
         for format in package_formats:
             command = deepcopy(PACKAGE_FORMATS[format])
             substs = {
@@ -683,41 +442,11 @@ def make_job_description(config, jobs):
             # without breaking .format and without allowing unknown through.
             substs.update({name: f"{{{name}}}" for name in MOZHARNESS_EXPANSIONS})
 
-            # We need to resolve `msix.*` values keyed by `package-format` for each format, not
-            # just once, so we update a temporary copy just for extracting these values.
-            temp_job = deepcopy(job)
-            for msix_key in (
-                "channel",
-                "identity-name",
-                "publisher",
-                "publisher-display-name",
-                "vendor",
-            ):
-                resolve_keyed_by(
-                    item=temp_job,
-                    field=f"msix.{msix_key}",
-                    item_name="?",
-                    **{
-                        "package-format": format,
-                        "release-type": config.params["release_type"],
-                        "level": config.params["level"],
-                    },
-                )
-
-                # Turn `msix.channel` into `msix-channel`, etc.
-                value = temp_job.get("msix", {}).get(msix_key)
-                if value:
-                    substs.update(
-                        {f"msix-{msix_key}": value},
-                    )
-
             command["inputs"] = {
                 name: filename.format(**substs)
                 for name, filename in command["inputs"].items()
             }
             command["args"] = [arg.format(**substs) for arg in command["args"]]
-            if "installer" in format and "aarch64" not in build_platform:
-                command["args"].append("--use-upx")
 
             repackage_config.append(command)
 
@@ -781,10 +510,8 @@ def make_job_description(config, jobs):
             "run": run,
             "fetches": _generate_download_config(
                 config,
-                dep_job,
                 build_platform,
                 signing_task,
-                repackage_signing_task,
                 locale=locale,
                 existing_fetch=job.get("fetches"),
             ),
@@ -810,54 +537,26 @@ def make_job_description(config, jobs):
 
 def _generate_download_config(
     config,
-    task,
     build_platform,
     signing_task,
-    repackage_signing_task,
     locale=None,
     existing_fetch=None,
 ):
     locale_path = f"{locale}/" if locale else ""
-    fetch = {}
-    if existing_fetch:
-        fetch.update(existing_fetch)
-
-    if repackage_signing_task and build_platform.startswith("win"):
-        fetch.update({
-            repackage_signing_task: [f"{locale_path}target.installer.exe"],
+    fetch = dict(existing_fetch or {})
+    signing_fetch = [
+        {
+            "artifact": f"{locale_path}target{archive_format(build_platform)}",
+            "extract": False,
+        },
+    ]
+    if config.kind == "repackage-deb-l10n":
+        signing_fetch.append({
+            "artifact": f"{locale_path}target.langpack.xpi",
+            "extract": False,
         })
-    elif build_platform.startswith("linux") or build_platform.startswith("macosx"):
-        signing_fetch = [
-            {
-                "artifact": f"{locale_path}target{archive_format(build_platform)}",
-                "extract": False,
-            },
-        ]
-        if config.kind == "repackage-deb-l10n":
-            signing_fetch.append({
-                "artifact": f"{locale_path}target.langpack.xpi",
-                "extract": False,
-            })
-        fetch.update({signing_task: signing_fetch})
-    elif build_platform.startswith("win"):
-        fetch.update({
-            signing_task: [
-                {
-                    "artifact": f"{locale_path}target.zip",
-                    "extract": False,
-                },
-                f"{locale_path}setup.exe",
-            ],
-        })
-
-        use_stub = task.attributes.get("stub-installer")
-        if use_stub:
-            fetch[signing_task].append(f"{locale_path}setup-stub.exe")
-
-    if fetch:
-        return fetch
-
-    raise NotImplementedError(f'Unsupported build_platform: "{build_platform}"')
+    fetch[signing_task] = signing_fetch
+    return fetch
 
 
 def _generate_task_output_files(
@@ -868,8 +567,6 @@ def _generate_task_output_files(
 
     if worker_implementation == ("docker-worker", "linux"):
         local_prefix = "/builds/worker/workspace/"
-    elif worker_implementation == ("generic-worker", "windows"):
-        local_prefix = "workspace/"
     else:
         raise NotImplementedError(
             f'Unsupported worker implementation: "{worker_implementation}"'

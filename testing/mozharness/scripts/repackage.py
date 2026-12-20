@@ -65,15 +65,10 @@ class Repackage(BaseScript):
 
         subst = {
             "package-name": config["package-name"],
-            # sfx-stub is only defined for Windows targets
-            "sfx-stub": config.get("sfx-stub"),
-            "installer-tag": config["installer-tag"],
-            "stub-installer-tag": config["stub-installer-tag"],
             "deb-templates": config["deb-templates"],
             "rpm-templates": config["rpm-templates"],
             "deb-l10n-templates": config["deb-l10n-templates"],
             "flatpak-templates": config.get("flatpak-templates"),
-            "wsx-stub": config["wsx-stub"],
             "extensions-dir": config["extensions-dir"],
         }
         subst.update(dirs)

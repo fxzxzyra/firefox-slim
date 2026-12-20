@@ -654,13 +654,6 @@ gnumake:
         strip-components: 1
         add-prefix: make/
 
-msix-packaging:
-    description: Microsoft msix-packaging
-    fetch:
-        type: git
-        repo: https://github.com/mozilla/msix-packaging
-        revision: 1d068315fc1cff43c04837816c28a4a66cba22c1
-
 pkgconf:
     description: pkgconf 3.0.7
     fetch:

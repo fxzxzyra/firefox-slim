@@ -1335,12 +1335,6 @@ class PushFlatpakSchema(Schema, forbid_unknown_fields=False, kw_only=True):
     upstream_artifacts: list[_UpstreamArtifactSchema]
 
 
-class PushMsixSchema(Schema, forbid_unknown_fields=False, kw_only=True):
-    channel: str
-    publish_mode: Optional[str] = None
-    upstream_artifacts: list[_UpstreamArtifactSchema]
-
-
 class ShipitUpdateProductChannelVersionSchema(
     Schema, forbid_unknown_fields=False, kw_only=True
 ):
@@ -1411,18 +1405,6 @@ def build_push_flatpak_payload(config, task, task_def):
         "channel": worker["channel"],
         "upstreamArtifacts": worker["upstream-artifacts"],
     }
-
-
-@payload_builder("push-msix", schema=PushMsixSchema)
-def build_push_msix_payload(config, task, task_def):
-    worker = task["worker"]
-
-    task_def["payload"] = {
-        "channel": worker["channel"],
-        "upstreamArtifacts": worker["upstream-artifacts"],
-    }
-    if worker.get("publish-mode"):
-        task_def["payload"]["publishMode"] = worker["publish-mode"]
 
 
 @payload_builder(

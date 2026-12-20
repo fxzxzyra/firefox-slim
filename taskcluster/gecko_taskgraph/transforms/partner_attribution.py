@@ -9,7 +9,6 @@ import logging
 from collections import defaultdict
 
 from taskgraph.transforms.base import TransformSequence
-from taskgraph.util import json
 from taskgraph.util.taskcluster import get_artifact_prefix
 
 from gecko_taskgraph.util.partners import (
@@ -141,21 +140,14 @@ def _get_output_path(
 
 
 def _get_artifact_file_name(platform):
-    if platform.startswith("win32"):
-        return "target.stub-installer.exe"
-    elif platform.startswith("macos"):
+    if platform.startswith("macos"):
         return "target.dmg"
     else:
         raise NotImplementedError(f'Case for platform "{platform}" is not implemented')
 
 
 def _get_upstream_task_label(platform, locale):
-    if platform.startswith("win"):
-        if locale == "en-US":
-            upstream_label = f"repackage-signing-{platform}/opt"
-        else:
-            upstream_label = f"repackage-signing-l10n-{locale}-{platform}/opt"
-    elif platform.startswith("macos"):
+    if platform.startswith("macos"):
         if locale == "en-US":
             upstream_label = f"repackage-{platform}/opt"
         else:
@@ -171,12 +163,7 @@ def _get_upstream_artifact_path(artifact_file_name, locale):
 
 
 def _build_attribution_config(task, task_platforms, attributions):
-    if any(p.startswith("win") for p in task_platforms):
-        worker = task.get("worker", {})
-        worker.setdefault("env", {})["ATTRIBUTION_CONFIG"] = json.dumps(
-            attributions, sort_keys=True
-        )
-    elif any(p.startswith("macos") for p in task_platforms):
+    if any(p.startswith("macos") for p in task_platforms):
         run = task.setdefault("run", {})
         run["command"] = build_macos_attribution_dmg_command(
             "/builds/worker/fetches/dmg/dmg", attributions

@@ -14,7 +14,6 @@ from taskgraph.util.schema import Schema
 from taskgraph.util.taskcluster import get_artifact_path
 
 from gecko_taskgraph.transforms.task import TaskDescriptionSchema
-from gecko_taskgraph.util.partners import get_partner_config_by_kind
 from gecko_taskgraph.util.scriptworker import get_signing_type_per_platform
 
 transforms = TransformSequence()
@@ -54,7 +53,6 @@ def make_repackage_signing_description(config, jobs):
         build_platform = dep_job.attributes.get("build_platform")
         is_shippable = dep_job.attributes.get("shippable")
 
-        # Mac & windows
         label = dep_job.label.replace("repackage-", "repackage-signing-")
         # Linux
         label = label.replace("chunking-dummy-", "repackage-signing-")
@@ -84,42 +82,7 @@ def make_repackage_signing_description(config, jobs):
             build_platform, is_shippable, config
         )
 
-        if "win" in build_platform:
-            upstream_artifacts = [
-                {
-                    "taskId": {"task-reference": "<repackage>"},
-                    "taskType": "repackage",
-                    "paths": [
-                        get_artifact_path(dep_job, f"{repack_id}/target.installer.exe"),
-                    ],
-                    "formats": [
-                        "gcp_prod_autograph_authenticode_202412",
-                        "gcp_prod_autograph_gpg",
-                    ],
-                }
-            ]
-
-            partner_config = get_partner_config_by_kind(config, config.kind)
-            partner, subpartner, _ = repack_id.split("/")
-            repack_stub_installer = partner_config[partner][subpartner].get(
-                "repack_stub_installer"
-            )
-            if build_platform.startswith("win32") and repack_stub_installer:
-                upstream_artifacts.append({
-                    "taskId": {"task-reference": "<repackage>"},
-                    "taskType": "repackage",
-                    "paths": [
-                        get_artifact_path(
-                            dep_job,
-                            f"{repack_id}/target.stub-installer.exe",
-                        ),
-                    ],
-                    "formats": [
-                        "gcp_prod_autograph_authenticode_202412",
-                        "gcp_prod_autograph_gpg",
-                    ],
-                })
-        elif "mac" in build_platform:
+        if "mac" in build_platform:
             upstream_artifacts = [
                 {
                     "taskId": {"task-reference": "<repackage>"},

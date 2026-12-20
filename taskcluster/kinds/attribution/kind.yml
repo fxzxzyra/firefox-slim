@@ -6,7 +6,6 @@ loader: taskgraph.loader.transform:loader
 
 transforms:
     - taskgraph.transforms.from_deps
-    - gecko_taskgraph.transforms.attribution:resolve_keyed_by_transforms
     - taskgraph.transforms.task_context
     - gecko_taskgraph.transforms.attribution:transforms
     - gecko_taskgraph.transforms.job:transforms
@@ -14,8 +13,6 @@ transforms:
 
 kind-dependencies:
     - toolchain
-    # Windows
-    - repackage-signing
     # Mac
     - repackage
 
@@ -26,12 +23,7 @@ task-defaults:
     run-on-projects: []
     worker-type: b-linux
     attributes:
-        release_artifacts:
-            by-build-platform:
-                win.*:
-                    - public/build/target.installer.exe
-                mac.*:
-                    - public/build/target.dmg
+        release_artifacts: [public/build/target.dmg]
     treeherder:
         symbol: Attr
         kind: other
@@ -55,42 +47,10 @@ task-defaults:
     run:
         using: run-task
         cwd: "{checkout}"
-        command:
-            by-build-platform:
-                win.*:
-                    - ./mach
-                    - python
-                    - python/mozrelease/mozrelease/attribute_builds.py
-                    - --attribution
-                    - dlsource={attribution_code[json][dlsource]}
-                    - --output
-                    - /builds/worker/artifacts
-                    # All jobs require attribution of target.installer.exe. Some may require
-                    # attribution of other files, which they can append themselves.
-                    - --input
-                    - /builds/worker/fetches/target.installer.exe
-                mac.*: []   # Defined in transforms
+        command: []  # Defined in transforms
     use-python: default
 
 tasks:
-    windows:
-        from-deps:
-            kinds:
-                - repackage-signing
-            with-attributes:
-                build_platform:
-                    - win32-devedition
-                    - win32-shippable
-                    - win64-aarch64-devedition
-                    - win64-aarch64-shippable
-                    - win64-devedition
-                    - win64-shippable
-                build_type: opt
-            copy-attributes: true
-            fetches:
-                repackage-signing:
-                    - artifact: target.installer.exe
-
     macosx:
         from-deps:
             kinds:

@@ -7,8 +7,6 @@ loader: gecko_taskgraph.loader.test:loader
 kind-dependencies:
     - artifact-build
     - build
-    - repackage-signing-shippable-l10n-msix
-    - repackage-signing-msix
     - fetch
     - toolchain
     - build-extensions
@@ -127,13 +125,7 @@ task-defaults:
                     default: 2
             default: default
     mozharness:
-        requires-signed-builds:
-            by-test-platform:
-                windows1.*:
-                    by-variant:
-                        msix: true
-                        default: false
-                default: false
+        requires-signed-builds: false
         script:
             by-test-platform:
                 android-em.*: android_emulator_unittest.py
@@ -366,7 +358,6 @@ tasks:
         variants:
             - webrender-sw
             - webrender-sw+a11y-checks
-            - msix
             - standalone
             - vertical-tabs
             - inc-origin-init
@@ -406,10 +397,6 @@ tasks:
                 webrender-sw+a11y-checks:
                     by-test-platform:
                         linux.*64(-shippable)?/opt: ['trunk']
-                        default: []
-                msix:
-                    by-test-platform:
-                        windows11-64.*: built-projects
                         default: []
                 standalone:
                     by-test-platform:
@@ -469,10 +456,6 @@ tasks:
                 default: dynamic
         default-chunks:
             by-variant:
-                msix:
-                    by-test-platform:
-                        .*/debug: 16
-                        default: 7
                 standalone:
                     by-test-platform:
                         windows.*/debug: 60
@@ -490,7 +473,6 @@ tasks:
                         default: 8
         max-run-time:
             by-variant:
-                msix: 5400
                 standalone: 5400
                 default:
                     by-test-platform:
@@ -975,7 +957,6 @@ tasks:
             - webrender-sw+no-fission
             - webrender-sw
             - wmf-media-engine
-            - msix
             - geckoview-isolated-process
             - geckoview-java-media
         run-on-projects:
@@ -1018,12 +999,6 @@ tasks:
                     by-test-platform:
                         .*hw-ref.*: []
                         windows11.*: built-projects
-                        default: []
-                msix:
-                    by-test-platform:
-                        .*hw-ref.*: []
-                        windows11-64-.*-shippable.*/opt: built-projects
-                        windows11-64-.*: ['autoland']
                         default: []
                 media-gpu:
                     by-test-platform:

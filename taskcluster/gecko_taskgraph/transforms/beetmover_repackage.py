@@ -115,9 +115,6 @@ def make_task_description(config, jobs):
         signing_name = "build-signing"
         build_name = "build"
         repackage_name = "repackage"
-        repackage_signing_name = "repackage-signing"
-        msi_signing_name = "repackage-signing-msi"
-        msix_signing_name = "repackage-signing-shippable-l10n-msix"
         mar_signing_name = "mar-signing"
         attribution_name = "attribution"
         repackage_deb_name = "repackage-deb"
@@ -125,7 +122,6 @@ def make_task_description(config, jobs):
             signing_name = "l10n-signing"
             build_name = "shippable-l10n"
             repackage_name = "repackage-l10n"
-            repackage_signing_name = "repackage-signing-l10n"
             mar_signing_name = "mar-signing-l10n"
             attribution_name = "attribution-l10n"
             repackage_deb_name = "repackage-deb-l10n"
@@ -154,9 +150,6 @@ def make_task_description(config, jobs):
             ("repackage", repackage_name),
             ("mar-signing", mar_signing_name),
             ("partials-signing", "partials-signing"),
-            (msi_signing_name, msi_signing_name),
-            (msix_signing_name, msix_signing_name),
-            ("repackage-signing", repackage_signing_name),
             (attribution_name, attribution_name),
             (repackage_deb_name, repackage_deb_name),
             ("repackage-pkg-notarization", "repackage-pkg-notarization"),

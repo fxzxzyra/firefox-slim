@@ -572,35 +572,6 @@ no-gpu-process:
                 - "--setpref=layers.gpu-process.force-enabled=false"
                 - "--setpref=webgl.force-enabled=true"  # Bug 1922686
 
-msix:
-    description: "{description} from msix packages"
-    component: "Firefox:Installer"
-    expiration: "never"
-    suffix: "msix"
-    mozinfo: "msix"
-    when:
-        $eval: '
-                    "windows11" in task["test-platform"]
-                    && "-64" in task["test-platform"]
-                    && (
-                        "opt" in task["test-platform"]
-                        || "debug" in task["test-platform"]
-                    ) && !(
-                        "asan" in task["test-platform"]
-                        || "artifact" in task["test-platform"]
-                        || "ccov" in task["test-platform"]
-                        || "devedition" in task["test-platform"]
-                    )
-                '
-    replace:
-        target:
-            by-test-platform:
-                windows11-64.*: target.installer.msix
-        mozharness:
-            extra-options:
-                - "--variant=msix"
-                - "--installer-path installer.msix"
-
 http3:
     description: "{description} with http3 server"
     component: "Core::Networking"

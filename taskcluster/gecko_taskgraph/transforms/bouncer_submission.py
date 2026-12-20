@@ -21,9 +21,6 @@ FTP_PLATFORMS_PER_BOUNCER_PLATFORM = {
     "linux64": "linux-x86_64",
     "linux64-aarch64": "linux-aarch64",
     "osx": "mac",
-    "win": "win32",
-    "win64": "win64",
-    "win64-aarch64": "win64-aarch64",
 }
 
 # :lang is interpolated by bouncer at runtime
@@ -45,9 +42,6 @@ CONFIG_PER_BOUNCER_PRODUCT = {
             "linux64": "{product}-{version}.tar.xz",
             "linux64-aarch64": "{product}-{version}.tar.xz",
             "osx": "{pretty_product}%20{version}.dmg",
-            "win": "{pretty_product}%20Setup%20{version}.exe",
-            "win64": "{pretty_product}%20Setup%20{version}.exe",
-            "win64-aarch64": "{pretty_product}%20Setup%20{version}.exe",
         },
     },
     "partial-mar": {
@@ -55,34 +49,6 @@ CONFIG_PER_BOUNCER_PRODUCT = {
         "path_template": RELEASES_PATH_TEMPLATE,
         "file_names": {
             "default": "{product}-{previous_version}-{version}.partial.mar",
-        },
-    },
-    "stub-installer": {
-        "name_postfix": "-stub",
-        # We currently have a sole win32 stub installer that is to be used
-        # in all windows platforms to toggle between full installers
-        "path_template": RELEASES_PATH_TEMPLATE.replace("{ftp_platform}", "win32"),
-        "file_names": {
-            "win": "{pretty_product}%20Installer.exe",
-            "win64": "{pretty_product}%20Installer.exe",
-            "win64-aarch64": "{pretty_product}%20Installer.exe",
-        },
-    },
-    "msi": {
-        "name_postfix": "-msi-SSL",
-        "path_template": RELEASES_PATH_TEMPLATE,
-        "file_names": {
-            "win": "{pretty_product}%20Setup%20{version}.msi",
-            "win64": "{pretty_product}%20Setup%20{version}.msi",
-        },
-    },
-    "msix": {
-        "name_postfix": "-msix-SSL",
-        "path_template": RELEASES_PATH_TEMPLATE.replace(":lang", "multi"),
-        "file_names": {
-            "win": "{pretty_product}%20Setup%20{version}.msix",
-            "win64": "{pretty_product}%20Setup%20{version}.msix",
-            "win64-aarch64": "{pretty_product}%20Setup%20{version}.msix",
         },
     },
     "pkg": {
@@ -169,7 +135,7 @@ partial-related entry for "{}"'.format(job["name"])
             previous_version,
         ): {
             "options": {
-                "add_locales": False if "msix" in bouncer_product else True,
+                "add_locales": True,
                 "ssl_only": craft_ssl_only(bouncer_product, project),
             },
             "paths_per_bouncer_platform": craft_paths_per_bouncer_platform(
@@ -203,8 +169,7 @@ def craft_paths_per_bouncer_platform(
             bouncer_platform, file_names_per_platform.get("default", None)
         )
         if not file_name_template:
-            # Some bouncer product like stub-installer are only meant to be on Windows.
-            # Thus no default value is defined there
+            # Products may be limited to specific platforms.
             continue
 
         file_name_product = _craft_filename_product(product)
