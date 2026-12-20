@@ -959,38 +959,6 @@ interface GleanImpl {
     usageTime: GleanTimingDistribution;
   }
 
-  quickSuggest: {
-    advertiser: GleanString;
-    blockId: GleanString;
-    contextId: GleanUuid;
-    country: GleanString;
-    experimentBranch: GleanString;
-    experimentName: GleanString;
-    iabCategory: GleanString;
-    improveSuggestExperience: GleanBoolean;
-    isClicked: GleanBoolean;
-    matchType: GleanString;
-    pingType: GleanString;
-    position: GleanQuantity;
-    reportingUrl: GleanUrl;
-    requestId: GleanString;
-    source: GleanString;
-    suggestedIndex: GleanString;
-    suggestedIndexRelativeToGroup: GleanBoolean;
-    suggestionId: GleanString;
-  }
-
-  suggest: {
-    ingestDownloadTime: Record<"amo-suggestions"|"amp"|"configuration"|"icon"|"mdn-suggestions"|"weather"|"wikipedia"|"yelp-suggestions", GleanTimingDistribution>;
-    ingestTime: Record<"amo-suggestions"|"amp"|"configuration"|"icon"|"mdn-suggestions"|"weather"|"wikipedia"|"yelp-suggestions", GleanTimingDistribution>;
-    queryTime: Record<"amo"|"amp"|"mdn"|"weather"|"wikipedia"|"yelp", GleanTimingDistribution>;
-  }
-
-  suggestRelevance: {
-    outcome: Record<"boosted"|"decreased", GleanCounter>;
-    status: Record<"failure"|"success", GleanCounter>;
-  }
-
   urlbar: {
     abandonment: GleanEventWithExtras<{ abandonment_type?: string, actions?: string, groups?: string, interaction?: string, n_chars?: string|number, n_results?: string|number, n_words?: string|number, results?: string, sap?: string, search_engine_default_id?: string, search_mode?: string, window_mode?: string }>;
     autocompleteFirstResultTime: GleanTimingDistribution;
@@ -1008,10 +976,6 @@ interface GleanImpl {
     inputContextMenuDismissal: Record<"dismiss"|"forget", GleanCounter>;
     reintegration: Record<"origin"|"url", GleanCounter>;
     reintegrationAfterBackspace: Record<"origin"|"url", GleanTimingDistribution>;
-  }
-
-  urlbarMerino: {
-    latencyByResponseStatus: Record<string, GleanTimingDistribution>;
   }
 
   urlbarPersistedsearchterms: {
@@ -6754,8 +6718,6 @@ interface GleanPingsImpl {
   profileRestore: GleanPingNoReason;
   profiles: GleanPingNoReason;
   serpCategorization: GleanPingWithReason<"inactivity"|"startup"|"threshold_reached">;
-  quickSuggest: GleanPingNoReason;
-  quickSuggestDeletionRequest: GleanPingNoReason;
   urlbarKeywordExposure: GleanPingNoReason;
   contextIdDeletionRequest: GleanPingNoReason;
   prototypeNoCodeEvents: GleanPingNoReason;
