@@ -4,24 +4,9 @@
 
 let gParams;
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-
 function init() {
-  /*
-   * The C++ code passes a dialog param block using its integers as in and out
-   * arguments for this UI. The following are the uses of the integers:
-   *
-   *  0: A set of flags from nsIToolkitProfileService.downgradeUIFlags.
-   *  1: A return argument, one of nsIToolkitProfileService.downgradeUIChoice.
-   */
+  // Return the user's downgradeUIChoice in integer slot 0.
   gParams = window.arguments[0].QueryInterface(Ci.nsIDialogParamBlock);
-  let hasSync =
-    false;
-
-  document.getElementById("sync").hidden = !hasSync;
-  document.getElementById("nosync").hidden = hasSync;
 
   document.addEventListener("dialogextra1", createProfile);
   document.addEventListener("dialogaccept", quit);
@@ -29,11 +14,11 @@ function init() {
 }
 
 function quit() {
-  gParams.SetInt(1, Ci.nsIToolkitProfileService.quit);
+  gParams.SetInt(0, Ci.nsIToolkitProfileService.quit);
 }
 
 function createProfile() {
-  gParams.SetInt(1, Ci.nsIToolkitProfileService.createNewProfile);
+  gParams.SetInt(0, Ci.nsIToolkitProfileService.createNewProfile);
   window.close();
 }
 

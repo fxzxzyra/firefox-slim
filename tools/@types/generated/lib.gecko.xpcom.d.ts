@@ -18939,12 +18939,6 @@ interface nsIToolkitProfile extends nsISupports {
 
 }  // global
 
-/** <!-- binding_to(idl, class, XPIDL_nsIToolkitProfileService_downgradeUIFlags) --> */
-declare enum nsIToolkitProfileService_downgradeUIFlags {
-  /** <!-- binding_to(idl, const, XPIDL_nsIToolkitProfileService_downgradeUIFlags_hasSync) --> */
-  hasSync = 1,
-}
-
 /** <!-- binding_to(idl, class, XPIDL_nsIToolkitProfileService_downgradeUIChoice) --> */
 declare enum nsIToolkitProfileService_downgradeUIChoice {
   /** <!-- binding_to(idl, const, XPIDL_nsIToolkitProfileService_downgradeUIChoice_quit) --> */
@@ -18966,13 +18960,12 @@ declare enum nsIToolkitProfileService_profileManagerResult {
 declare global {
 
 namespace nsIToolkitProfileService {
-  type downgradeUIFlags = nsIToolkitProfileService_downgradeUIFlags;
   type downgradeUIChoice = nsIToolkitProfileService_downgradeUIChoice;
   type profileManagerResult = nsIToolkitProfileService_profileManagerResult;
 }
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIToolkitProfileService) --> */
-interface nsIToolkitProfileService extends nsISupports, Enums<typeof nsIToolkitProfileService_downgradeUIFlags & typeof nsIToolkitProfileService_downgradeUIChoice & typeof nsIToolkitProfileService_profileManagerResult> {
+interface nsIToolkitProfileService extends nsISupports, Enums<typeof nsIToolkitProfileService_downgradeUIChoice & typeof nsIToolkitProfileService_profileManagerResult> {
   /** <!-- binding_to(idl, attribute, XPIDL_nsIToolkitProfileService_isListOutdated) --> */
   readonly isListOutdated: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIToolkitProfileService_isFirstRun) --> */
@@ -25649,7 +25642,7 @@ interface nsIXPCComponents_Interfaces {
   nsIProfileUnlocker: nsJSIID<nsIProfileUnlocker>;
   nsIProfileLock: nsJSIID<nsIProfileLock>;
   nsIToolkitProfile: nsJSIID<nsIToolkitProfile>;
-  nsIToolkitProfileService: nsJSIID<nsIToolkitProfileService, typeof nsIToolkitProfileService_downgradeUIFlags & typeof nsIToolkitProfileService_downgradeUIChoice & typeof nsIToolkitProfileService_profileManagerResult>;
+  nsIToolkitProfileService: nsJSIID<nsIToolkitProfileService, typeof nsIToolkitProfileService_downgradeUIChoice & typeof nsIToolkitProfileService_profileManagerResult>;
   nsIRemoteService: nsJSIID<nsIRemoteService>;
   nsITransaction: nsJSIID<nsITransaction>;
   nsITransactionManager: nsJSIID<nsITransactionManager>;

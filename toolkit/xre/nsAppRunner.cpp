@@ -2835,13 +2835,6 @@ static ReturnAbortOnError HandleDetectedDowngrade(
           do_CreateInstance(NS_DIALOGPARAMBLOCK_CONTRACTID);
       NS_ENSURE_TRUE(paramBlock, NS_ERROR_ABORT);
 
-      uint8_t flags = 0;
-      if (hasSync) {
-        flags |= nsIToolkitProfileService::hasSync;
-      }
-
-      paramBlock->SetInt(0, flags);
-
       nsAutoCString features("centerscreen,chrome,modal,titlebar");
       // If we're launching a private browsing window make sure to set that
       // feature for the Profile Manager window as well, so it groups correctly
@@ -2855,7 +2848,7 @@ static ReturnAbortOnError HandleDetectedDowngrade(
           features, paramBlock, getter_AddRefs(newWindow));
       NS_ENSURE_SUCCESS(rv, rv);
 
-      paramBlock->GetInt(1, &result);
+      paramBlock->GetInt(0, &result);
 
       PRTime replacedLockTime = 0;
       mozilla::Maybe<PRTime> maybeReplacedLockTime;

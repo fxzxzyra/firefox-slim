@@ -28,14 +28,6 @@ interface nsIToolkitProfileService : nsISupports
 
     /**
      * When a downgrade is detected UI is presented to the user to ask how to
-     * proceed. These flags are used to pass some information to the UI.
-     */
-    cenum downgradeUIFlags: 8 {
-        hasSync = 1,
-    };
-
-    /**
-     * When a downgrade is detected UI is presented to the user to ask how to
      * proceed. These are the possible options the user can choose.
      */
     cenum downgradeUIChoice: 8 {

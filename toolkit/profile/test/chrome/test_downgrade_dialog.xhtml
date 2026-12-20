@@ -1,0 +1,46 @@
+<?xml version="1.0"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<window title="Profile downgrade dialog choices"
+        xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul">
+  <script src="chrome://mochikit/content/tests/SimpleTest/SimpleTest.js"/>
+  <script><![CDATA[
+    const { BrowserTestUtils } = ChromeUtils.importESModule(
+      "resource://testing-common/BrowserTestUtils.sys.mjs"
+    );
+    const DIALOG_URI = "chrome://mozapps/content/profile/profileDowngrade.xhtml";
+
+    add_task(async function test_downgrade_choices() {
+      for (const [action, expected] of [
+        [dialog => dialog.getButton("accept").click(), Ci.nsIToolkitProfileService.quit],
+        [dialog => dialog.getButton("extra1").click(), Ci.nsIToolkitProfileService.createNewProfile],
+        [dialog => dialog.cancelDialog(), Ci.nsIToolkitProfileService.quit],
+      ]) {
+        const params = Cc["@mozilla.org/embedcomp/dialogparam;1"].createInstance(
+          Ci.nsIDialogParamBlock
+        );
+        params.SetInt(0, -1);
+        const win = window.openDialog(DIALOG_URI, "", "chrome,dialog=no", params);
+        try {
+          if (win.document.documentURI != DIALOG_URI || win.document.readyState != "complete") {
+            await BrowserTestUtils.waitForEvent(win, "load", false,
+              event => event.target == win.document);
+          }
+          const closed = BrowserTestUtils.windowClosed(win);
+          action(win.document.querySelector("dialog"));
+          await closed;
+          is(params.GetInt(0), expected,
+             "The dialog returns the requested downgrade choice to its native caller");
+        } finally {
+          if (!win.closed) {
+            const closed = BrowserTestUtils.windowClosed(win);
+            win.close();
+            await closed;
+          }
+        }
+      }
+    });
+  ]]></script>
+  <body xmlns="http://www.w3.org/1999/xhtml"/>
+</window>
