@@ -1749,27 +1749,6 @@ UrlbarUtils.RESULT_PAYLOAD_SCHEMA = {
       },
     },
   },
-  [UrlbarShared.RESULT_TYPE.REMOTE_TAB]: {
-    type: "object",
-    required: ["device", "url", "lastUsed"],
-    properties: {
-      device: {
-        type: "string",
-      },
-      icon: {
-        type: "string",
-      },
-      lastUsed: {
-        type: "number",
-      },
-      title: {
-        type: "string",
-      },
-      url: {
-        type: "string",
-      },
-    },
-  },
   [UrlbarShared.RESULT_TYPE.TIP]: {
     type: "object",
     required: ["type"],

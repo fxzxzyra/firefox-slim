@@ -228,7 +228,7 @@
 
   .urlbarView[action-override] .urlbarView-row[has-url] > .urlbarView-row-inner > &,
   .urlbarView-row[has-url]:not([type$="tab"]) > .urlbarView-row-inner > &,
-  .urlbarView-row[has-url]:is([type="remotetab"], [sponsored]):is(:hover, [selected]) > .urlbarView-row-inner > & {
+  .urlbarView-row[has-url][sponsored]:is(:hover, [selected]) > .urlbarView-row-inner > & {
     /* We prioritize icons + title + action over the url, so they can grow freely,
        but the url should never disappear when it's visible */
     max-width: calc(70% - 2 * (var(--urlbarview-favicon-size) + (6px + 2px)));
@@ -263,10 +263,10 @@
     }
 
     /* Note: switchtab entries show the url only in override mode,
-       remotetab and sponsored ones only when selected or :hover. */
+       sponsored ones only when selected or :hover. */
     .urlbarView[action-override] &[has-url]:not([restyled-search]),
     &[has-url]:not([type$="tab"], [sponsored], [restyled-search]),
-    &[has-url]:is([type="remotetab"], [sponsored]):is(:hover, [selected]),
+    &[has-url][sponsored]:is(:hover, [selected]),
     &[type="tabtosearch"] {
       /* This targets both rich and non-rich results, so not using the child selector here. */
       .urlbarView-title-separator {
@@ -740,7 +740,7 @@
   }
 
   /* If action visibility can be toggled the height should always stay the same. */
-  .urlbarView-row[has-url]:is([type=remotetab], [sponsored]):is([selected], :hover) > .urlbarView-row-inner > .urlbarView-no-wrap > &,
+  .urlbarView-row[has-url][sponsored]:is([selected], :hover) > .urlbarView-row-inner > .urlbarView-no-wrap > &,
   /* This targets both rich and non-rich results, so not using the child selector here. */
   .urlbarView-row:is([type=search], [type=rich-search], [restyled-search]):not([selected], [show-action-text], :hover) &,
   .urlbarView[action-override] .urlbarView-row[type=switchtab] > .urlbarView-row-inner > .urlbarView-no-wrap > & {
@@ -772,7 +772,7 @@
 }
 
 /* Switch-to-tab and Clipboard action text is styled as a chiclet. */
-.urlbarView-row[has-action]:is([type="switchtab"], [type="remotetab"], [type="clipboard"]) {
+.urlbarView-row[has-action]:is([type="switchtab"], [type="clipboard"]) {
   > .urlbarView-row-inner > .urlbarView-no-wrap > .urlbarView-action {
     border-radius: var(--urlbar-border-radius);
     padding: 4px 8px;
@@ -834,7 +834,6 @@
 }
 
 .urlbarView:not([action-override]) .urlbarView-row[type="switchtab"],
-.urlbarView-row[type="remotetab"]:not([selected], :hover),
 .urlbarView-row[type="clipboard"] {
   > .urlbarView-row-inner > .urlbarView-no-wrap > .urlbarView-title-separator::before {
     /* We make the title separator transparent so it stays in the accessibility
@@ -858,7 +857,7 @@
      the element */
   line-height: 1.4;
 
-  .urlbarView-row:is([type="remotetab"], [sponsored]):not([selected], :hover) > .urlbarView-row-inner > &,
+  .urlbarView-row[sponsored]:not([selected], :hover) > .urlbarView-row-inner > &,
   .urlbarView-row:is([show-action-text], [restyled-search]) > .urlbarView-row-inner > &,
   .urlbarView:not([action-override]) .urlbarView-row[type="switchtab"] > .urlbarView-row-inner > & {
     /* Use visibility:collapse instead of display:none since the latter can

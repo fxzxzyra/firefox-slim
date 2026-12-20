@@ -123,10 +123,6 @@ const EXPECTED_SUGGESTIONS_FIRST_GROUPS = {
               flexChildren: true,
               children: [
                 {
-                  flex: 1,
-                  group: UrlbarShared.RESULT_GROUP.REMOTE_TAB,
-                },
-                {
                   flex: 2,
                   group: UrlbarShared.RESULT_GROUP.GENERAL,
                   orderBy: "frecency",
@@ -191,10 +187,6 @@ const EXPECTED_NOT_SUGGESTIONS_FIRST_GROUPS = {
             {
               flexChildren: true,
               children: [
-                {
-                  flex: 1,
-                  group: UrlbarShared.RESULT_GROUP.REMOTE_TAB,
-                },
                 {
                   flex: 2,
                   group: UrlbarShared.RESULT_GROUP.GENERAL,

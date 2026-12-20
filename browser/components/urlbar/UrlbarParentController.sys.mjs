@@ -1791,7 +1791,7 @@ export class TelemetryEvent {
    * @property {string} [selType]
    *   The Type of the selected element, undefined for "blur".
    *   One of "unknown", "autofill", "visiturl", "bookmark", "help", "history",
-   *   "keyword", "searchengine", "searchsuggestion", "switchtab", "remotetab",
+   *   "keyword", "searchengine", "searchsuggestion", "switchtab",
    *   "extension", "oneoff", "dismiss".
    * @property {WindowMode} [windowMode]
    *   The window mode: classic, private, or smartwindow.
@@ -2097,7 +2097,7 @@ export class TelemetryEvent {
    * @param {string} details.selType
    *   The Type of the selected element, undefined for "blur".
    *   One of "unknown", "autofill", "visiturl", "bookmark", "help", "history",
-   *   "keyword", "searchengine", "searchsuggestion", "switchtab", "remotetab",
+   *   "keyword", "searchengine", "searchsuggestion", "switchtab",
    *   "extension", "oneoff", "dismiss".
    * @param {string|null} [details.pickedActionKey]
    *   The `data-action` of the action button the user picked, when selType is

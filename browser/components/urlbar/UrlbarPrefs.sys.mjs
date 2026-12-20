@@ -276,9 +276,6 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   // If `browser.urlbar.recentsearches.featureGate` is true, this controls whether
   // recentsearches are turned on.
   ["suggest.recentsearches", true],
-  // Whether results will include synced tab results. The syncing of open tabs
-  // must also be enabled, from Sync preferences.
-  ["suggest.remotetab", true],
   // Whether results will include search suggestions.
   ["suggest.searches", false],
 
@@ -352,7 +349,6 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   ["unifiedSearchButton.always", false],
   // Whether or not we show history and other results while in searchMode.
   ["unifiedSearchButton.historyInSearchMode", false],
-
 ]);
 
 // This is defined separately to PREF_URLBAR_DEFAULTS, to avoid re-indenting
@@ -530,10 +526,6 @@ function makeDefaultResultGroups({
           {
             flexChildren: true,
             children: [
-              {
-                flex: 1,
-                group: lazy.UrlbarShared.RESULT_GROUP.REMOTE_TAB,
-              },
               generalChild,
               {
                 // We show relatively many about-page results because they're
@@ -725,7 +717,6 @@ class Preferences {
         return this.#getOrCacheResultGroups(key, () =>
           makeDefaultResultGroups({
             showSearchSuggestionsFirst: true,
-
           })
         );
       }
@@ -801,13 +792,11 @@ class Preferences {
 
     // Some prefs may influence others.
     switch (pref) {
-
       case "autoFill.adaptiveHistory.useCountThreshold":
         this._map.delete("autoFillAdaptiveHistoryUseCountThreshold");
         return;
       case "showSearchSuggestionsFirst":
-
-      this.#cachedResultGroups.clear();
+        this.#cachedResultGroups.clear();
         return;
     }
 
@@ -923,7 +912,6 @@ class Preferences {
       }
       case "exposureResults":
       case "keywordExposureResults":
-
         return new Set(
           this._readPref(pref)
             .split(",")

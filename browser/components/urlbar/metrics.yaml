@@ -92,7 +92,7 @@ urlbar:
           the results list, so we can link each result to a group. The possible
           group names are: `heuristic`, `adaptive_history`, `search_history`,
           `search_suggest`, `search_suggest_rich`, `trending_search`,
-          `trending_search_rich`, `top_pick`, `top_site`, `remote_tab`,
+          `trending_search_rich`, `top_pick`, `top_site`,
           `addon`, `general`, `suggest`, `temporal`, `about_page`,
           `suggested_index`, `restrict_keyword`, `ai`.
           If the group did not fall into any of these,
@@ -138,7 +138,6 @@ urlbar:
           `merino_wikipedia`,
           `ml_yelp`,
           `recent_search`,
-          `remote_tab`,
           `restrict_keyword_actions`,
           `restrict_keyword_bookmarks`,
           `restrict_keyword_history`,
@@ -435,7 +434,6 @@ urlbar:
           `merino_wikipedia`,
           `ml_yelp`,
           `recent_search`,
-          `remote_tab`,
           `restrict_keyword_actions`,
           `restrict_keyword_bookmarks`,
           `restrict_keyword_history`,
@@ -538,7 +536,7 @@ urlbar:
           group names are: `heuristic`, `adaptive_history`, `search_history`,
           `search_suggest`, `search_suggest_rich`, `trending_search`,
           `trending_search_rich`, `top_pick`, `top_site`, `recent_search`,
-          `remote_tab`, `addon`, `general`, `suggest`, `temporal`,
+          `addon`, `general`, `suggest`, `temporal`,
           `about_page`, `suggested_index`, `restrict_keyword`, `ai`.
           If the group did not fall into any of these, this will be `unknown`
           and a bug should be filed to investigate it. If engagement_type is
@@ -585,7 +583,6 @@ urlbar:
           `merino_wikipedia`,
           `ml_yelp`,
           `recent_search`,
-          `remote_tab`,
           `restrict_keyword_actions`,
           `restrict_keyword_bookmarks`,
           `restrict_keyword_history`,

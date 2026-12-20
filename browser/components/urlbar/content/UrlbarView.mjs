@@ -416,8 +416,6 @@ export class UrlbarView {
         return "keyword";
       case UrlbarShared.RESULT_TYPE.OMNIBOX:
         return "extension";
-      case UrlbarShared.RESULT_TYPE.REMOTE_TAB:
-        return "remotetab";
       case UrlbarShared.RESULT_TYPE.TIP:
         return "tip";
       case UrlbarShared.RESULT_TYPE.DYNAMIC:
@@ -841,7 +839,6 @@ export class UrlbarView {
       this.input.getAttribute("pageproxystate") == "valid"
     ) {
       if (!this.isOpen && ["mousedown", "command"].includes(event.type)) {
-
         this.input.startQuery(queryOptions);
         if (suppressFocusBorder) {
           this.input.toggleAttribute("suppress-focus-border", true);
@@ -2535,8 +2532,6 @@ export class UrlbarView {
         "type",
         result.isRichSuggestion ? "rich-search" : "search"
       );
-    } else if (result.type == UrlbarShared.RESULT_TYPE.REMOTE_TAB) {
-      item.setAttribute("type", "remotetab");
     } else if (result.type == UrlbarShared.RESULT_TYPE.TAB_SWITCH) {
       item.setAttribute("type", "switchtab");
     } else if (result.type == UrlbarShared.RESULT_TYPE.TIP) {
@@ -2645,14 +2640,6 @@ export class UrlbarView {
         }
         setURL = true;
         break;
-      case UrlbarShared.RESULT_TYPE.REMOTE_TAB:
-        actionSetter = () => {
-          this.#l10nCache.removeElementL10n(action);
-          action.textContent = result.payload.device;
-        };
-        setURL = true;
-        break;
-
       case UrlbarShared.RESULT_TYPE.SEARCH:
         if (
           result.payload.suggestionObject?.suggestionType == "important_dates"
@@ -2737,9 +2724,7 @@ export class UrlbarView {
           !result.autofill?.noVisitAction
         ) {
           isVisitAction = true;
-        } else if (
-          !result.payload.providesSearchMode
-        ) {
+        } else if (!result.payload.providesSearchMode) {
           setURL = true;
         }
         break;
@@ -3259,7 +3244,6 @@ export class UrlbarView {
 
     switch (row.result.type) {
       case UrlbarShared.RESULT_TYPE.KEYWORD:
-      case UrlbarShared.RESULT_TYPE.REMOTE_TAB:
       case UrlbarShared.RESULT_TYPE.TAB_SWITCH:
       case UrlbarShared.RESULT_TYPE.URL:
         return { id: "urlbar-group-firefox-suggest" };

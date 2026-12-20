@@ -155,11 +155,6 @@ export var WebNavigationManager = {
             tabTransitionData.typed = true;
           }
           break;
-        case lazy.UrlbarShared.RESULT_TYPE.REMOTE_TAB:
-          // Remote tab are autocomplete results related to
-          // tab urls from a remote synchronized Firefox.
-          tabTransitionData.typed = true;
-          break;
         case lazy.UrlbarShared.RESULT_TYPE.TAB_SWITCH:
         // This "switchtab" autocompletion should be ignored, because
         // it is not related to a navigation.

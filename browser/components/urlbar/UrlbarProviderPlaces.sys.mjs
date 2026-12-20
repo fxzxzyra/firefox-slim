@@ -988,7 +988,7 @@ class Search {
   /**
    * Check for duplicates and either discard the duplicate or replace the
    * original match, in case the new one is more specific. For example,
-   * a Remote Tab wins over History, and a Switch to Tab wins over a Remote Tab.
+   * a Switch to Tab wins over History.
    * We must check both id and url for duplication, because keywords may change
    * the url by replacing the %s placeholder.
    *
@@ -1004,24 +1004,21 @@ class Search {
       this.#usedURLs.some(e => lazy.ObjectUtils.deepEqual(e.key, urlMapKey))
     ) {
       let isDupe = true;
-      if (action && ["switchtab", "remotetab"].includes(action.type)) {
-        // The new entry is a switch/remote tab entry, look for the duplicate
+      if (action?.type == "switchtab") {
+        // The new entry is a switch-to-tab entry, look for the duplicate
         // among current matches.
         for (let i = 0; i < this.#usedURLs.length; ++i) {
-          let { key: matchKey, action: matchAction } = this.#usedURLs[i];
+          let { key: matchKey } = this.#usedURLs[i];
           if (lazy.ObjectUtils.deepEqual(matchKey, urlMapKey)) {
             isDupe = true;
-            if (!matchAction || action.type == "switchtab") {
-              this.#usedURLs[i] = {
-                key: urlMapKey,
-                action,
-                type: match.type,
-                prefix,
-                comment: match.comment,
-              };
-              return { index: i, replace: true };
-            }
-            break; // Found the duplicate, no reason to continue.
+            this.#usedURLs[i] = {
+              key: urlMapKey,
+              action,
+              type: match.type,
+              prefix,
+              comment: match.comment,
+            };
+            return { index: i, replace: true };
           }
         }
       } else {

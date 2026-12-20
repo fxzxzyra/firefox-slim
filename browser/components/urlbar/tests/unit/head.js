@@ -673,52 +673,6 @@ function makeKeywordSearchResult(
 }
 
 /**
- * Creates a UrlbarResult for a remote tab result.
- *
- * @param {UrlbarQueryContext} queryContext
- *   The context that this result will be displayed in.
- * @param {object} options
- *   Options for the result.
- * @param {string} options.uri
- *   The page URI.
- * @param {string} options.device
- *   The name of the device that the remote tab comes from.
- * @param {string} [options.title]
- *   The page title.
- * @param {number} [options.lastUsed]
- *   The last time the remote tab was visited, in epoch seconds. Defaults
- *   to 0.
- * @param {string} [options.iconUri]
- *   A URI for the page's icon.
- * @returns {UrlbarResult}
- */
-function makeRemoteTabResult(
-  queryContext,
-  { uri, device, title, iconUri, lastUsed = 0 }
-) {
-  let payload = {
-    url: uri,
-    device,
-    // Check against undefined so consumers can pass in the empty string.
-    icon: typeof iconUri != "undefined" ? iconUri : `page-icon:${uri}`,
-    lastUsed: lastUsed * 1000,
-  };
-
-  // Check against undefined so consumers can pass in the empty string.
-  if (typeof title != "undefined") {
-    payload.title = title;
-  } else {
-    payload.title = uri;
-  }
-
-  return new UrlbarResult({
-    type: UrlbarShared.RESULT_TYPE.REMOTE_TAB,
-    source: UrlbarShared.RESULT_SOURCE.TABS,
-    payload,
-  });
-}
-
-/**
  * Creates a UrlbarResult for a search result.
  *
  * @param {UrlbarQueryContext} queryContext

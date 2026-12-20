@@ -13,7 +13,6 @@ import {
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
-
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
   UrlbarPrefs: "moz-src:///browser/components/urlbar/UrlbarPrefs.sys.mjs",
 
@@ -23,19 +22,14 @@ const lazy = XPCOMUtils.declareLazy({
   logger: () => lazy.UrlbarShared.getLogger({ prefix: "MuxerUnifiedComplete" }),
 });
 
-
-
 /**
- * Constructs the map key by joining the url with the userContextId.
+ * Constructs the deduplication key from a local tab URL and its container.
  *
  * @param   {UrlbarResult} result The result object.
- * @returns {string} map key
+ * @returns {string} Deduplication key
  */
-function makeMapKeyForTabResult(result) {
-  let userContextId =
-    result.type == lazy.UrlbarShared.RESULT_TYPE.TAB_SWITCH
-      ? result.payload.userContext?.id
-      : undefined;
+function switchTabKey(result) {
+  let userContextId = result.payload.userContext?.id;
   return UrlbarUtils.tupleString(
     result.payload.url,
     lazy.UrlbarShared.isNonPrivateUserContextId(userContextId)
@@ -43,8 +37,6 @@ function makeMapKeyForTabResult(result) {
       : undefined
   );
 }
-
-
 
 /**
  * Class used to create a muxer.
@@ -96,8 +88,7 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
       strippedUrlToTopPrefixAndTitle: new Map(),
 
       baseAndTitleToTopRef: new Map(),
-      urlToTabResultType: new Map(),
-      addedRemoteTabUrls: new Set(),
+      switchTabUrls: new Set(),
       addedSwitchTabUrls: new Set(),
       addedResultUrls: new Set(),
       canShowPrivateSearch: unsortedResults.length > 1,
@@ -145,8 +136,6 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
       toSort.sort((a, b) => b.payload[sortingField] - a.payload[sortingField]);
       unsortedResults.splice(start, length, ...toSort);
     }
-
-
 
     // Do the first pass over all results to build some state.
     for (let result of unsortedResults) {
@@ -290,8 +279,7 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
       ),
 
       baseAndTitleToTopRef: new Map(state.baseAndTitleToTopRef),
-      urlToTabResultType: new Map(state.urlToTabResultType),
-      addedRemoteTabUrls: new Set(state.addedRemoteTabUrls),
+      switchTabUrls: new Set(state.switchTabUrls),
       addedSwitchTabUrls: new Set(state.addedSwitchTabUrls),
       suggestions: new Set(state.suggestions),
       addedResultUrls: new Set(state.addedResultUrls),
@@ -739,8 +727,6 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
     return [addedResults, usedLimits, !!groupResults?.length];
   }
 
-
-
   /**
    * Returns whether a result can be added to its group given the current sort
    * state.
@@ -759,8 +745,6 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
     if (state.context.excludeSponsoredResults && result.payload.isSponsored) {
       return false;
     }
-
-
 
     // We expect UrlbarProviderPlaces sent us the highest-ranked www. and non-www
     // origins, if any. Now, compare them to each other and to the heuristic
@@ -922,32 +906,20 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
       return false;
     }
 
-    // Discard remote tab results that dupes another remote tab or a
-    // switch-to-tab result.
-    if (result.type == lazy.UrlbarShared.RESULT_TYPE.REMOTE_TAB) {
-      if (state.addedRemoteTabUrls.has(result.payload.url)) {
-        return false;
-      }
-      let maybeDupeType = state.urlToTabResultType.get(result.payload.url);
-      if (maybeDupeType == lazy.UrlbarShared.RESULT_TYPE.TAB_SWITCH) {
-        return false;
-      }
-    }
-
     // Discard switch-to-tab results that dupes another switch-to-tab result.
     if (
       result.type == lazy.UrlbarShared.RESULT_TYPE.TAB_SWITCH &&
-      state.addedSwitchTabUrls.has(makeMapKeyForTabResult(result))
+      state.addedSwitchTabUrls.has(switchTabKey(result))
     ) {
       return false;
     }
 
-    // Discard history results that dupe either remote or switch-to-tab results.
+    // Discard history results that duplicate a switch-to-tab result.
     if (
       !result.heuristic &&
       result.type == lazy.UrlbarShared.RESULT_TYPE.URL &&
       result.payload.url &&
-      state.urlToTabResultType.has(result.payload.url)
+      state.switchTabUrls.has(result.payload.url)
     ) {
       return false;
     }
@@ -1011,9 +983,6 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
         }
       }
     }
-
-    // Discard history results that dupe the quick suggest result.
-
 
     // Discard history results whose URLs were originally sponsored. We use the
     // presence of a partner's URL search param to detect these. The param is
@@ -1155,8 +1124,6 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
       }
     }
 
-
-
     // Save some state we'll use later to dedupe URL results.
     if (
       (result.type == lazy.UrlbarShared.RESULT_TYPE.URL ||
@@ -1176,9 +1143,7 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
       let prefixRank = UrlbarUtils.getPrefixRank(prefix);
       let topPrefixData = state.strippedUrlToTopPrefixAndTitle.get(strippedUrl);
       let topPrefixRank = topPrefixData ? topPrefixData.rank : -1;
-      if (
-        topPrefixRank < prefixRank
-      ) {
+      if (topPrefixRank < prefixRank) {
         // strippedUrl => { prefix, title, rank, providerName }
         state.strippedUrlToTopPrefixAndTitle.set(strippedUrl, {
           prefix,
@@ -1193,8 +1158,8 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
     // Even though we are considering tab results and URL results of all sources
     // here to find the top ref, we will only dedupe URL results with history source.
     if (
-      (result.type == lazy.UrlbarShared.RESULT_TYPE.URL ||
-        result.type == lazy.UrlbarShared.RESULT_TYPE.TAB_SWITCH)
+      result.type == lazy.UrlbarShared.RESULT_TYPE.URL ||
+      result.type == lazy.UrlbarShared.RESULT_TYPE.TAB_SWITCH
     ) {
       let { base, ref } = UrlbarUtils.extractRefFromUrl(result.payload.url);
 
@@ -1211,19 +1176,16 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
       }
     }
 
-    // Save some state we'll use later to dedupe results from open/remote tabs.
+    // Collect open tabs before sorting so history results can be deduplicated.
     if (
       result.payload.url &&
-      (result.type == lazy.UrlbarShared.RESULT_TYPE.TAB_SWITCH ||
-        (result.type == lazy.UrlbarShared.RESULT_TYPE.REMOTE_TAB &&
-          !state.urlToTabResultType.has(makeMapKeyForTabResult(result))))
+      result.type == lazy.UrlbarShared.RESULT_TYPE.TAB_SWITCH
     ) {
-      // url => result type
-      state.urlToTabResultType.set(makeMapKeyForTabResult(result), result.type);
+      state.switchTabUrls.add(switchTabKey(result));
     }
 
     // If we find results other than the heuristic, "Search in Private
-    // Window," tail suggestions, or AI chat results, then we should hide
+    // Window," or tail suggestions, then we should hide
     // tail suggestions since they're a last resort.
     if (
       state.canShowTailSuggestions &&
@@ -1233,8 +1195,6 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
     ) {
       state.canShowTailSuggestions = false;
     }
-
-
 
     state.hasUnitConversionResult ||=
       result.providerName == "UrlbarProviderUnitConversion";
@@ -1312,16 +1272,9 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
       state.canAddTabToSearch = false;
     }
 
-    // Sync will send us duplicate remote tabs if multiple copies of a tab are
-    // open on a synced client. Keep track of which remote tabs we've added to
-    // dedupe these.
-    if (result.type == lazy.UrlbarShared.RESULT_TYPE.REMOTE_TAB) {
-      state.addedRemoteTabUrls.add(result.payload.url);
-    }
-
     // Keep track of which switch tabs we've added to dedupe switch tabs.
     if (result.type == lazy.UrlbarShared.RESULT_TYPE.TAB_SWITCH) {
-      state.addedSwitchTabUrls.add(makeMapKeyForTabResult(result));
+      state.addedSwitchTabUrls.add(switchTabKey(result));
     }
   }
 
@@ -1380,8 +1333,6 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
       }
 
       if (a.providerName === b.providerName) {
-
-
         return 0;
       }
 
@@ -1400,8 +1351,6 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
       ) {
         return -1;
       }
-
-
 
       return 0;
     });

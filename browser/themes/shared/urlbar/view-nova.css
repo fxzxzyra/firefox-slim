@@ -259,7 +259,7 @@
      but not too short, since wrapping in that case would cause fewer rows to be
      shown. Wrap the URL under the title and other no-wrap elements. */
   .urlbarView-results[wrap]
-    > .urlbarView-row[has-url]:not([type="switchtab"], [type="remotetab"], [sponsored], [restyled-search])
+    > .urlbarView-row[has-url]:not([type="switchtab"], [sponsored], [restyled-search])
     > .urlbarView-row-inner
     > .urlbarView-row-body
     > .urlbarView-row-body-top {
@@ -412,7 +412,7 @@
   }
 }
 
-.urlbarView-row:is([type="remotetab"], [type="switchtab"], [type="tab"], [type^="tab_"]) > .urlbarView-row-inner {
+.urlbarView-row:is([type="switchtab"], [type="tab"], [type^="tab_"]) > .urlbarView-row-inner {
   > .urlbarView-favicon {
     mask-image: url(chrome://browser/skin/urlbar/badge-tab.svg#ltr-mask);
     &:dir(rtl) {
@@ -706,7 +706,6 @@
 
   .urlbarView-row:not([has-url], [has-action], [restyled-search], [show-action-text]) &,
   .urlbarView:not([action-override]) .urlbarView-row[type="switchtab"] &,
-  .urlbarView-row[type="remotetab"]:not([selected], :hover) &,
   .urlbarView-row:is([type="search"], [type="rich-search"], [restyled-search]):not([selected], :hover, [show-action-text]) &,
   .urlbarView-row[type="clipboard"] &,
   .urlbarView-title:empty + .urlbarView-tags:empty + & {
@@ -725,7 +724,7 @@
   font-size: var(--urlbarview-small-font-size);
 
   /* Chiclet style */
-  .urlbarView-row:is([type="switchtab"], [type="remotetab"], [type="clipboard"]) & {
+  .urlbarView-row:is([type="switchtab"], [type="clipboard"]) & {
     border: 1px solid currentColor;
     border-radius: var(--urlbar-border-radius);
     padding: 4px var(--space-medium);
@@ -785,7 +784,6 @@
 
   .urlbarView-row:not([has-action], [show-action-text], [restyled-search], [show-action-text]) &,
   .urlbarView[action-override] .urlbarView-row[type="switchtab"] &,
-  .urlbarView-row[type="remotetab"]:is([selected], :hover) &,
   .urlbarView-row:is([type="search"], [type="rich-search"], [restyled-search]):not([selected], :hover, [show-action-text]) &,
   .urlbarView-row[sponsored]:is([selected], :hover) & {
     /* Use visibility:collapse instead of display:none since the latter can confuse
@@ -849,7 +847,6 @@
 
   .urlbarView-row:not([has-url]) &,
   .urlbarView:not([action-override]) .urlbarView-row[type="switchtab"] &,
-  .urlbarView-row[type="remotetab"]:not([selected], :hover) &,
   .urlbarView-row[sponsored]:not([selected], :hover) &,
   .urlbarView-row[restyled-search] & {
     visibility: collapse;

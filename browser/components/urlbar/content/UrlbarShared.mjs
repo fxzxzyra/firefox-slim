@@ -216,8 +216,6 @@ export const UrlbarShared = {
     KEYWORD: 4,
     // A WebExtension Omnibox result.
     OMNIBOX: 5,
-    // A tab from another synced device.
-    REMOTE_TAB: 6,
     // An actionable message to help the user with their query.
     TIP: 7,
     // A type of result which layout is defined at runtime.
@@ -270,7 +268,6 @@ export const UrlbarShared = {
     OMNIBOX: "extension",
     RECENT_SEARCH: "recentSearch",
     REMOTE_SUGGESTION: "remoteSuggestion",
-    REMOTE_TAB: "remoteTab",
     RESTRICT_SEARCH_KEYWORD: "restrictSearchKeyword",
 
     SUGGESTED_INDEX: "suggestedIndex",
@@ -1015,7 +1012,6 @@ export const UrlbarShared = {
     }
     if (result.heuristic) {
       switch (result.providerName) {
-
         case "UrlbarProviderAliasEngines":
           return UrlbarShared.RESULT_GROUP.HEURISTIC_ENGINE_ALIAS;
         case "UrlbarProviderAutofill":
@@ -1074,8 +1070,6 @@ export const UrlbarShared = {
         break;
       case UrlbarShared.RESULT_TYPE.OMNIBOX:
         return UrlbarShared.RESULT_GROUP.OMNIBOX;
-      case UrlbarShared.RESULT_TYPE.REMOTE_TAB:
-        return UrlbarShared.RESULT_GROUP.REMOTE_TAB;
       case UrlbarShared.RESULT_TYPE.RESTRICT:
         return UrlbarShared.RESULT_GROUP.RESTRICT_SEARCH_KEYWORD;
     }
@@ -1115,9 +1109,6 @@ export const UrlbarShared = {
           group += "_rich";
         }
         return group;
-      }
-      case UrlbarShared.RESULT_GROUP.REMOTE_TAB: {
-        return "remote_tab";
       }
       case UrlbarShared.RESULT_GROUP.HEURISTIC_EXTENSION:
       case UrlbarShared.RESULT_GROUP.HEURISTIC_OMNIBOX:
@@ -1225,8 +1216,6 @@ export const UrlbarShared = {
         return "keyword";
       case UrlbarShared.RESULT_TYPE.OMNIBOX:
         return "addon";
-      case UrlbarShared.RESULT_TYPE.REMOTE_TAB:
-        return "remote_tab";
       case UrlbarShared.RESULT_TYPE.SEARCH:
         if (result.providerName === "UrlbarProviderTabToSearch") {
           return "tab_to_search";

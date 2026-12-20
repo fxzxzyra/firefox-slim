@@ -476,7 +476,6 @@ Valid result types are:
   A QuickAction.
 - `quicksuggest`
   A Firefox Suggest (a.k.a. quick suggest) suggestion.
-- `remotetab`
   A tab synced from another device.
 - `restrict_keyword_actions`
   A restrict keyword result to enter search mode for actions.

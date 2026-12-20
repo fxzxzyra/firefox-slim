@@ -197,7 +197,6 @@ KEYWORD: 4,
 OMNIBOX: 5,
 // A tab from another synced device.
 // Payload: { icon, url, device, title }
-REMOTE_TAB: 6,
 // An actionable message to help the user with their query.
 // Payload: { buttons, helpL10n, helpUrl, icon, titleL10n, type }
 TIP: 7,

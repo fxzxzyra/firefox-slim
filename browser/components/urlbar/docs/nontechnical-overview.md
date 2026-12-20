@@ -148,16 +148,6 @@ History
 Open tabs (switch to tab)
 :::
 
-:::{figure} assets/nontechnical-overview/remote-tab.png
-:align: center
-:alt: |-
-:  Image of a remote tab result with text "Porcupine \| rodent \|
-:  Britannica"
-:scale: 50%
-
-Remote tabs (via Sync)
-:::
-
 How the address bar combines and sorts results from different providers is
 discussed below in [Result Composition].
 
@@ -332,7 +322,6 @@ The final group of results is a general group that includes the following types:
 - Bookmarks
 - History
 - Open tabs (switch to tab)
-- Remote tabs (via Sync)
 - Sponsored and Firefox Suggest results (part of the Firefox Suggest feature)
 
 This general group is labeled "Firefox Suggest" in the Firefox Suggest feature.
@@ -370,15 +359,14 @@ the same score, they are secondarily sorted by frecency.)
 Within the general group, the number of adaptive history results is not limited,
 but typically there aren't many of them for a given search string.
 
-#### Open and Remote Tabs
+#### Open Tabs
 
-Unlike bookmarks and history, open and remote tabs don't have a "natural"
+Unlike bookmarks and history, open tabs don't have a "natural"
 frecency, meaning a frecency that's updated in response to user actions as
 described below in [Frecency]. Tabs that match the search string are assigned
 constant frecencies so they can participate in the sorting within the general
-group. Open tabs are assigned a frecency of 1000, and remote tabs are assigned a
-frecency of 1001. Picking appropriate frecencies is a bit of an art, but Firefox
-has used these values for some time.
+group. Open tabs are assigned a frecency of 1000. Picking an appropriate
+frecency is a bit of an art, but Firefox has used this value for some time.
 
 #### Sponsored and Firefox Suggest Results
 
