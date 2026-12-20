@@ -12,7 +12,6 @@
 #include "ScrollbarDrawingGTK.h"
 #include "ScrollbarDrawingWin.h"
 #include "ScrollbarDrawingWin11.h"
-#include "ThemeCocoa.h"
 #include "ThemeDrawing.h"
 #include "Units.h"
 #include "mozilla/ClearOnShutdown.h"
@@ -1484,10 +1483,8 @@ UniquePtr<ScrollbarDrawing> Theme::ScrollbarStyle() {
     case 5:
       return std::make_unique<ScrollbarDrawingWin11>();
     default:
-      break;
+      return std::make_unique<ScrollbarDrawingGTK>();
   }
-    // Default to native scrollbar style for each platform.
-  return std::make_unique<ScrollbarDrawingGTK>();
 }
 
 LayoutDeviceIntSize Theme::GetMinimumWidgetSize(nsPresContext* aPresContext,

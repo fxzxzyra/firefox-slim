@@ -47,13 +47,11 @@ with Files("*TextEventDispatcher*"):
 with Files("*NativeKeyBindings*"):
     BUG_COMPONENT = ("Core", "DOM: UI Events & Focus Handling")
 
-toolkit = CONFIG["MOZ_WIDGET_TOOLKIT"]
-
 XPCOM_MANIFESTS += [
     "components.conf",
 ]
 
-DIRS += [toolkit]
+DIRS += ["gtk"]
 
 XPIDL_SOURCES += [
     "nsIApplicationChooser.idl",
@@ -64,13 +62,6 @@ XPIDL_SOURCES += [
 TEST_DIRS += ["tests", "tests/gtest"]
 
 DIRS += ["headless"]
-
-# Don't build the DSO under the 'build' directory as windows does.
-#
-# The DSOs get built in the toolkit dir itself.  Do this so that
-# multiple implementations of widget can be built on the same
-# source tree.
-#
 
 XPIDL_SOURCES += [
     "nsIAppShell.idl",
@@ -246,7 +237,6 @@ UNIFIED_SOURCES += [
     "SwipeTracker.cpp",
     "TextEventDispatcher.cpp",
     "Theme.cpp",
-    "ThemeCocoa.cpp",
     "ThemeColors.cpp",
     "ThemeDrawing.cpp",
     "TouchResampler.cpp",
@@ -285,15 +275,8 @@ EXPORTS.ipc = [
 if CONFIG["MOZ_X11"] or CONFIG["MOZ_WAYLAND"]:
     DIRS += ["x11"]
 
-if toolkit in {"gtk", "cocoa", "windows", "android", "uikit"}:
-    UNIFIED_SOURCES += [
-        "nsBaseFilePicker.cpp",
-    ]
-
-if toolkit in {"gtk", "cocoa", "windows"}:
-    UNIFIED_SOURCES += [
-        "nsBaseColorPicker.cpp",
-    ]
+UNIFIED_SOURCES += ["nsBaseFilePicker.cpp"]
+UNIFIED_SOURCES += ["nsBaseColorPicker.cpp"]
 
 UNIFIED_SOURCES += [
     "nsNativeTheme.cpp",
@@ -320,7 +303,7 @@ LOCAL_INCLUDES += [
     "/widget/headless",
 ]
 
-# We use the CUPS headers on Cocoa and GTK, but on GTK we don't depend on there being system headers.
+# GTK uses the bundled CUPS headers.
 LOCAL_INCLUDES += ["/third_party/cups/include"]
 
 IPDL_SOURCES = [
@@ -336,7 +319,7 @@ IPDL_SOURCES += [
 ]
 
 LOCAL_INCLUDES += [
-    "/widget/%s" % toolkit,
+    "/widget/gtk",
 ]
 
 if CONFIG["ENABLE_TESTS"]:
@@ -375,7 +358,6 @@ SOURCE_HEADERS += [
     "ScrollbarDrawingWin11.h",
     "SystemTimeConverter.h",
     "Theme.h",
-    "ThemeCocoa.h",
     "ThemeColors.h",
     "TouchResampler.h",
 ]
