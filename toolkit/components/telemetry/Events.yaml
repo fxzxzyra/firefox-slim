@@ -696,56 +696,6 @@ fxa_app_menu:
         "manage_devices" (opened device management).
 
 messaging_experiments:
-  reach:
-    objects: [
-      "cfr",
-      "moments_page",
-      "infobar",
-      "spotlight",
-      "featureCallout",
-      "fxms_bmb_button",
-      "fxms_message",
-      "fxms_message_1",
-      "fxms_message_2",
-      "fxms_message_3",
-      "fxms_message_4",
-      "fxms_message_5",
-      "fxms_message_6",
-      "fxms_message_7",
-      "fxms_message_8",
-      "fxms_message_9",
-      "fxms_message_10",
-      "fxms_message_11",
-      "fxms_message_12",
-      "fxms_message_13",
-      "fxms_message_14",
-      "fxms_message_15",
-      "fxms_message_16",
-      "fxms_message_17",
-      "fxms_message_18",
-      "fxms_message_19",
-      "fxms_message_20",
-      "fxms_message_21",
-      "fxms_message_22",
-      "fxms_message_23",
-      "fxms_message_24",
-      "fxms_message_25"
-    ]
-    methods: ["reach"]
-    release_channel_collection: opt-out
-    products:
-      - "firefox"
-    record_in_processes: ["main"]
-    description: >
-      This records whether a branch's targeting is satisfied for Messaging System
-      experiments. All qualified branch ID(s) will be recorded in the 'extra_keys'
-      for each active experiment, and the event 'value' will be the experiment ID
-    bug_numbers: [1471318]
-    notification_emails: ["omc-core@mozilla.com"]
-    expiry_version: "never"
-    extra_keys:
-      branches: The slug for the branch the message came from.
-      message_id: The ID of the message that triggered this reach event.
   targeting:
     objects:
       - attribute_error

@@ -5472,38 +5472,6 @@ interface GleanImpl {
   }
 
   messagingExperiments: {
-    reachCfr: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachFeatureCallout: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachFxmsBmbButton: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachFxmsMessage: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachFxmsMessage1: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachFxmsMessage10: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachFxmsMessage11: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachFxmsMessage12: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachFxmsMessage13: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachFxmsMessage14: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachFxmsMessage15: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachFxmsMessage16: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachFxmsMessage17: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachFxmsMessage18: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachFxmsMessage19: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachFxmsMessage2: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachFxmsMessage20: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachFxmsMessage21: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachFxmsMessage22: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachFxmsMessage23: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachFxmsMessage24: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachFxmsMessage25: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachFxmsMessage3: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachFxmsMessage4: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachFxmsMessage5: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachFxmsMessage6: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachFxmsMessage7: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachFxmsMessage8: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachFxmsMessage9: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachInfobar: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachMomentsPage: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
-    reachSpotlight: GleanEventWithExtras<{ branches?: string, message_id?: string, value?: string }>;
     targetingAttributeError: GleanEventWithExtras<{ source?: string, value?: string }>;
     targetingAttributeTimeout: GleanEventWithExtras<{ source?: string, value?: string }>;
   }
