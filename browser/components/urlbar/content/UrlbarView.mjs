@@ -2490,12 +2490,6 @@ export class UrlbarView {
 
     item._content.id = item.id + "-inner";
 
-    if (result.bestMatchType) {
-      item.setAttribute("top-pick-type", result.bestMatchType);
-    } else {
-      item.removeAttribute("top-pick-type");
-    }
-
     if (result.isBottomUrlSuggestion) {
       this.#updateRowContentForBottomUrl(item, result);
       return;
@@ -3214,12 +3208,6 @@ export class UrlbarView {
     if (row.result.providerName == "UrlbarProviderRecentSearches") {
       return { id: "urlbar-group-recent-searches" };
     }
-
-    if (row.result.isBestMatch) {
-      return { id: "urlbar-group-best-match" };
-    }
-
-    // Show "Shortcuts" if there's another result before that group.
 
     if (!this.#queryContext?.searchString || row.result.heuristic) {
       return null;
@@ -4127,7 +4115,6 @@ export class UrlbarView {
 
     if (UrlbarPrefs.get("groupLabels.enabled")) {
       idArgs.push({ id: "urlbar-group-firefox-suggest" });
-      idArgs.push({ id: "urlbar-group-best-match" });
     }
 
     await this.#l10nCache.ensureAll(idArgs);

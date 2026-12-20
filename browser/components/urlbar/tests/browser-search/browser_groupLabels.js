@@ -472,7 +472,6 @@ add_task(async function hideRowLabel() {
       type: UrlbarShared.RESULT_TYPE.URL,
       source: UrlbarShared.RESULT_SOURCE.OTHER_LOCAL,
       hideRowLabel: true,
-      isBestMatch: true,
       payload: { url: "http://example.com/1" },
     }),
     new UrlbarResult({

@@ -23,10 +23,6 @@
 urlbar-group-shortcuts =
   .label = Shortcuts
 
-# A label shown above the top pick group in the urlbar results.
-urlbar-group-best-match =
-  .label = Top pick
-
 # A message that replaces a result when the user dismisses a single suggestion.
 firefox-suggest-dismissal-acknowledgment-one = Thanks for your feedback. You won’t see this suggestion again.
 

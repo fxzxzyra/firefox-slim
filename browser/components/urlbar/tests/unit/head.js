@@ -1114,31 +1114,11 @@ async function check_results({
     type: {},
     source: {},
     heuristic: {},
-    isBestMatch: { map: v => !!v },
     providerName: { optional: true },
     suggestedIndex: { optional: true },
     isSuggestedIndexRelativeToGroup: { optional: true, map: v => !!v },
     exposureTelemetry: { optional: true },
     isRichSuggestion: { optional: true },
-    bestMatchType: {
-      validate(resultIndex, actualResult, key) {
-        let expectedValue;
-        if (matches[resultIndex].hasOwnProperty(key)) {
-          expectedValue = matches[resultIndex][key];
-        } else if (matches[resultIndex].isBestMatch) {
-          // The default type is `LARGE`.
-          expectedValue = UrlbarShared.BEST_MATCH_TYPE.LARGE;
-        } else {
-          expectedValue = UrlbarShared.BEST_MATCH_TYPE.NONE;
-        }
-        Assert.equal(
-          actualResult[key],
-          expectedValue,
-          "bestMatchType should be as expected and also be appropriate to isBestMatch"
-        );
-        return true;
-      },
-    },
   };
 
   // A validator object to check optional date payload properties. If the

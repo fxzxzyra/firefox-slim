@@ -1835,7 +1835,6 @@ UrlbarUtils.RESULT_PAYLOAD_SCHEMA = {
           "intervention_update_refresh",
           "intervention_update_restart",
           "intervention_update_web",
-          "realtime_opt_in",
           "test", // for tests only
         ],
       },
