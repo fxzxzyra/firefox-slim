@@ -409,9 +409,6 @@ tasks:
         symbol: I(pz)
         parent: debian13-base
         definition: partials-zucchini
-    update-verify:
-        symbol: I(uv)
-        parent: debian12-base
     diffoscope:
         symbol: I(diff)
         parent: debian13-base

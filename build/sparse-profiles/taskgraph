@@ -114,9 +114,6 @@ path:third_party/googletest/
 path:third_party/zucchini/
 path:tools/zucchini/
 
-# for the update-verify docker image
-path:tools/update-verify/
-
 # for the minidump-stackwalk toolchain task
 path:toolkit/crashreporter
 path:tools/crashreporter/

@@ -438,22 +438,6 @@ Publishes signed langpacks to archive.mozilla.org
 
 Publishes signed langpacks to archive.mozilla.org
 
-## release-update-verify
-
-Verifies the contents and package of release update MARs.
-
-## release-update-verify-next
-
-Verifies the contents and package of release and updare MARs from the previous ESR release.
-
-## release-update-verify-config
-
-Creates configs for release-update-verify tasks
-
-## release-update-verify-config-next
-
-Creates configs for release-update-verify-next tasks
-
 ## release-updates-builder
 
 Top level Balrog blob submission & patcher/update verify config updates.
@@ -679,10 +663,6 @@ Dummy tasks to consolidate beetmover-components dependencies to avoid taskcluste
 ## post-langpack-dummy
 
 Dummy tasks to consolidate language pack beetmover dependencies to avoid taskcluster limits on number of dependencies per task.
-
-## post-update-verify-dummy
-
-Dummy tasks to consolidate update verify dependencies to avoid taskcluster limits on number of dependencies per task.
 
 ## fetch
 
