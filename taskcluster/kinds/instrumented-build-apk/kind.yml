@@ -20,7 +20,6 @@ task-defaults:
         toolchain:
             - linux64-android-sdk-linux-repack
             - linux64-embedded-uniffi-bindgen
-            - linux64-nimbus-fml
             - linux64-jdk-repack
             - linux64-node
     run:

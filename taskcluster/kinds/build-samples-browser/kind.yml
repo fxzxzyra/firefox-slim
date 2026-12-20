@@ -29,7 +29,6 @@ task-defaults:
         toolchain:
             - android-sdk-linux
             - linux64-embedded-uniffi-bindgen
-            - linux64-nimbus-fml
             - android-gradle-dependencies
             - linux64-jdk
         geckoview:

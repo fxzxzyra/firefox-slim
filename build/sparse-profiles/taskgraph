@@ -49,13 +49,11 @@ path:try_task_config.json
 
 # app-services tooling and their dependencies
 path:services/app-services-tools/embedded-uniffi-bindgen
-path:services/app-services-tools/nimbus-fml
 path:Cargo.lock
 path:intl/icu_segmenter_data
 path:services/application-services/tools/embedded-uniffi-bindgen
 path:services/application-services/components/support/error
 path:services/application-services/components/support/error/macros
-path:services/application-services/components/support/nimbus-fml
 path:services/application-services/components/support/tracing
 path:services/application-services/components/viaduct
 path:third_party/rust/autocfg

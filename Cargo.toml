@@ -12,7 +12,6 @@ members = [
   "security/lockstore/lockstore_rs",
   "security/manager/ssl/tests/unit/pkcs11testmodule",
   "security/manager/ssl/tests/unit/test_trust_anchors",
-  "services/app-services-tools/nimbus-fml",
   "testing/geckodriver",
   "services/application-services/tools/uniffi-bindgen-library-mode",
   "services/application-services/components/fxcontainers",
@@ -22,7 +21,6 @@ members = [
   "services/application-services/components/support/error",
   "services/application-services/components/support/firefox-versioning",
   "services/application-services/components/support/interrupt",
-  "services/application-services/components/support/nimbus-fml",
   "services/application-services/components/support/rc_crypto",
   "services/application-services/components/support/rc_crypto/nss",
   "services/application-services/components/support/rc_crypto/nss/nss_build_common",
@@ -81,7 +79,6 @@ exclude = [
   # `cargo vet` require it to be `safe-to-deploy`.  However, since we only use it as a dev-dependency, we want
   # it to be `safe-to-run`.
   "services/application-services/components/support/viaduct-dev",
-  "services/application-services/components/support/nimbus-fml",
   # Excluded to avoid vendoring in `trybuild` and its subdependencies
   "services/application-services/components/support/error/tests",
 ]

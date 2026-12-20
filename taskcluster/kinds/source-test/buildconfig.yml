@@ -31,7 +31,6 @@ task-defaults:
             - android-gradle-dependencies
             - android-sdk-linux
             - linux64-embedded-uniffi-bindgen
-            - linux64-nimbus-fml
     use-python: system
 
 

@@ -23,7 +23,6 @@ task-defaults:
             - linux64-android-sdk-linux-repack
             - linux64-jdk-repack
             - linux64-embedded-uniffi-bindgen
-            - linux64-nimbus-fml
     run:
         using: mach-gradle
 

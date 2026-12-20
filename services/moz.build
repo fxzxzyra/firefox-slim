@@ -8,9 +8,6 @@ with Files("moz.build"):
 with Files("application-services/**"):
     BUG_COMPONENT = ("Application Services", "General")
 
-with Files("app-services-tools/**"):
-    BUG_COMPONENT = ("Application Services", "General")
-
 DIRS += [
     "common",
     "interfaces",

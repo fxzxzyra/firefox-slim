@@ -37,7 +37,6 @@ TOOLING_MEMBERS = (
     "netwerk/test/http3server",
     "security/manager/ssl/tests/unit/pkcs11testmodule",
     "security/manager/ssl/tests/unit/test_trust_anchors",
-    "services/app-services-tools/nimbus-fml",
     "testing/geckodriver",
     "services/application-services/components/support/text-table",
     "services/application-services/tools/uniffi-bindgen-library-mode",

@@ -58,7 +58,6 @@ We build several artifacts for both nightlies and releases:
       - `maven-nightly-production`: <https://maven.mozilla.org/?prefix=maven2/org/mozilla/appservices/nightly/>
       - `maven-staging`: <https://maven-default.stage.mozaws.net/?prefix=maven2/org/mozilla/appservices/>
       - `maven-nightly-staging`: <https://maven-default.stage.mozaws.net/?prefix=maven2/org/mozilla/appservices/nightly/>
-    - Links to `nimbus-fml.*`: used to build Firefox/Focus on Android and iOS
     - Links to `*RustComponentsSwift.xcframework.zip`: XCFramework archives used to build Firefox/Focus on iOS
     - Link to `swift-components.tar.xz`: UniFFI-generated swift files which get extracted into the
       `rust-components-swift` repository for each release.

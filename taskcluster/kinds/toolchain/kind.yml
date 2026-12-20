@@ -55,7 +55,6 @@ tasks-from:
     - misc.yml
     - mozcheck.yml
     - nasm.yml
-    - nimbus-fml.yml
     - node.yml
     - pkgconf.yml
     - profiler-node-tools.yml
