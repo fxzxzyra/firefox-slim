@@ -555,12 +555,6 @@ class HTMLFormElement final : public nsGenericHTMLElement {
 
   NotNull<const Encoding*> GetSubmitEncoding();
 
-  /**
-   * Fire an event when the form is removed from the DOM tree. This is now only
-   * used by the password manager and formautofill.
-   */
-  void MaybeFireFormRemoved();
-
   MOZ_CAN_RUN_SCRIPT
   void ReportInvalidUnfocusableElements(
       const nsTArray<RefPtr<Element>>&& aInvalidElements);

@@ -14622,10 +14622,6 @@ interface Document extends Node, ARIANotifyMixin, DocumentOrShadowRoot, FontFace
     requestStorageAccessForOrigin(thirdPartyOrigin: string, requireUserInteraction?: boolean): Promise<void>;
     /** <!-- binding_to(idl, method, WEBIDL_Document_setKeyPressEventModel) --> */
     setKeyPressEventModel(aKeyPressEventModel: number): void;
-    /** <!-- binding_to(idl, method, WEBIDL_Document_setNotifyFetchSuccess) --> */
-    setNotifyFetchSuccess(aShouldNotify: boolean): void;
-    /** <!-- binding_to(idl, method, WEBIDL_Document_setNotifyFormOrPasswordRemoved) --> */
-    setNotifyFormOrPasswordRemoved(aShouldNotify: boolean): void;
     /** <!-- binding_to(idl, method, WEBIDL_Document_setSuppressedEventListener) --> */
     setSuppressedEventListener(aListener: EventListener | null): void;
     /** <!-- binding_to(idl, method, WEBIDL_Document_setViewportSizeOverrideForMiniWindow) --> */

@@ -1652,9 +1652,7 @@ Document::Document(const char* aContentType,
       mCachedTabSizeGeneration(0),
       mNextFormNumber(0),
       mNextControlNumber(0),
-      mPreloadService(this),
-      mShouldNotifyFetchSuccess(false),
-      mShouldNotifyFormOrPasswordRemoved(false) {
+      mPreloadService(this) {
   MOZ_LOG(gDocumentLeakPRLog, LogLevel::Debug, ("DOCUMENT %p created", this));
 
   SetIsInDocument();
@@ -6461,22 +6459,6 @@ void Document::MaybeEditingStateChanged() {
                             &Document::MaybeEditingStateChanged));
     }
   }
-}
-
-void Document::NotifyFetchOrXHRSuccess() {
-  if (mShouldNotifyFetchSuccess) {
-    nsContentUtils::DispatchEventOnlyToChrome(
-        this, this, u"DOMDocFetchSuccess"_ns, CanBubble::eNo, Cancelable::eNo,
-        /* DefaultAction */ nullptr);
-  }
-}
-
-void Document::SetNotifyFetchSuccess(bool aShouldNotify) {
-  mShouldNotifyFetchSuccess = aShouldNotify;
-}
-
-void Document::SetNotifyFormOrPasswordRemoved(bool aShouldNotify) {
-  mShouldNotifyFormOrPasswordRemoved = aShouldNotify;
 }
 
 void Document::TearingDownEditor() {

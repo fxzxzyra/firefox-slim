@@ -101,10 +101,6 @@ export class FormHistoryChild extends JSWindowActorChild {
         continue;
       }
 
-      // Bug 1780571, Bug 394612: If Login Manager marked this input, don't save it.
-      // The login manager will deal with remembering it.
-
-
       // Don't save values when @autocomplete is "off" or has a sensitive field name.
       const autocompleteInfo = input.getAutocompleteInfo();
       if (autocompleteInfo?.canAutomaticallyPersist === false) {
