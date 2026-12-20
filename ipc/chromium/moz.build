@@ -36,80 +36,32 @@ UNIFIED_SOURCES += [
     "src/mojo/core/ports/user_message.cc",
 ]
 
-if CONFIG["TARGET_KERNEL"] == "WINNT":
-    SOURCES += [
-        "src/base/message_pump_win.cc",
-        "src/base/object_watcher.cc",
-        "src/base/platform_thread_win.cc",
-        "src/base/process_util_win.cc",
-        "src/base/sys_string_conversions_win.cc",
-        "src/base/thread_local_win.cc",
-        "src/base/time_win.cc",
-        "src/base/waitable_event_win.cc",
-        "src/base/win_util.cc",
-        "src/chrome/common/ipc_channel_win.cc",
-        "src/chrome/common/process_watcher_win.cc",
-    ]
+UNIFIED_SOURCES += [
+    "src/base/message_pump_libevent.cc",
+]
 
-elif CONFIG["TARGET_KERNEL"] != "Darwin":
-    UNIFIED_SOURCES += [
-        "src/base/message_pump_libevent.cc",
-    ]
+if not CONFIG["MOZ_SYSTEM_LIBEVENT"]:
+    DIRS += ["src/third_party"]
 
-    if not CONFIG["MOZ_SYSTEM_LIBEVENT"]:
-        DIRS += ["src/third_party"]
+UNIFIED_SOURCES += [
+    "src/base/platform_thread_posix.cc",
+    "src/base/process_util_posix.cc",
+    "src/base/string16.cc",
+    "src/base/thread_local_posix.cc",
+    "src/base/waitable_event_posix.cc",
+    "src/chrome/common/ipc_channel_posix.cc",
+]
 
-if CONFIG["TARGET_KERNEL"] != "WINNT":
-    UNIFIED_SOURCES += [
-        "src/base/platform_thread_posix.cc",
-        "src/base/process_util_posix.cc",
-        "src/base/string16.cc",
-        "src/base/thread_local_posix.cc",
-        "src/base/waitable_event_posix.cc",
-        "src/chrome/common/ipc_channel_posix.cc",
-    ]
+UNIFIED_SOURCES += [
+    "src/chrome/common/process_watcher_posix_sigchld.cc",
+]
 
-    UNIFIED_SOURCES += [
-        "src/chrome/common/process_watcher_posix_sigchld.cc",
-    ]
+SOURCES += [
+    "src/base/process_util_linux.cc",
+    "src/base/set_process_title_linux.cc",
+    "src/base/time_posix.cc",
+]
 
-if CONFIG["TARGET_KERNEL"] == "Darwin":
-    UNIFIED_SOURCES += [
-        "src/base/message_pump_kqueue.cc",
-        "src/base/message_pump_mac.mm",
-        "src/base/scoped_nsautorelease_pool.mm",
-        "src/base/sys_string_conversions_mac.mm",
-        "src/base/time_mac.cc",
-        "src/chrome/common/ipc_channel_mach.cc",
-        "src/chrome/common/mach_ipc_mac.cc",
-        "src/chrome/common/mach_message_source_mac.cc",
-    ]
-    SOURCES += [
-        # This file cannot be built in unified mode because of the redefinition
-        # of NoOp.
-        "src/base/platform_thread_mac.mm",
-    ]
-
-
-
-if CONFIG["TARGET_KERNEL"] in ("DragonFly", "FreeBSD", "NetBSD", "OpenBSD"):
-    SOURCES += [
-        "src/base/process_util_linux.cc",
-        "src/base/time_posix.cc",
-    ]
-
-if CONFIG["TARGET_KERNEL"] == "Linux":
-    SOURCES += [
-        "src/base/process_util_linux.cc",
-        "src/base/set_process_title_linux.cc",
-        "src/base/time_posix.cc",
-    ]
-
-if CONFIG["TARGET_KERNEL"] == "SunOS":
-    SOURCES += [
-        "src/base/process_util_linux.cc",
-        "src/base/time_posix.cc",
-    ]
 SOURCES += [
     "src/base/message_pump_glib.cc",
 ]
