@@ -15,18 +15,6 @@ use mozprofile::preferences::Pref;
 // before you make any changes to this file.
 lazy_static! {
     pub static ref DEFAULT: Vec<(&'static str, Pref)> = vec![
-        // Make sure Shield doesn't hit the network.
-        ("app.normandy.api_url", Pref::new("")),
-
-        // Disable Firefox old build background check
-        ("app.update.checkInstallTime", Pref::new(false)),
-
-        // Disable automatically upgrading Firefox
-        //
-        // Note: Possible update tests could reset or flip the value to allow
-        // updates to be downloaded and applied.
-        ("app.update.disabledForTesting", Pref::new(true)),
-
         // Enable the dump function, which sends messages to the system
         // console
         ("browser.dom.window.dump.enabled", Pref::new(true)),

@@ -82,13 +82,6 @@ if (Services.appinfo.processType != Ci.nsIXULRuntime.PROCESS_TYPE_DEFAULT) {
 // - If a `user.js` file in `/testing/profiles` disables recommended preferences,
 //   identify affected test suites and set the new preference where needed.
 const COMMON_PREFERENCES = new Map([
-  // Disable automatically upgrading Firefox
-  //
-  // Note: This preference should have already been set by the client when
-  // creating the profile. But if not and to absolutely make sure that updates
-  // of Firefox aren't downloaded and applied, enforce its presence.
-  ["app.update.disabledForTesting", true],
-
   // Disable scroll axis lock, WebDriver should be able to scroll arbitrary
   // directions.
   ["apz.axis_lock.mode", 0],
@@ -336,10 +329,6 @@ const COMMON_PREFERENCES = new Map([
 
   // Make sure SNTP requests do not hit the network
   ["network.sntp.pools", "%(server)s"],
-
-  // Turn off semantic history search as it triggers network connections to
-  // download ML models.
-  ["places.semanticHistory.featureGate", false],
 
   // Privacy and Tracking Protection
   ["privacy.trackingprotection.enabled", false],

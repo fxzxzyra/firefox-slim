@@ -36,8 +36,6 @@ if sys.platform.startswith("darwin"):
 
 class GeckoInstance:
     required_prefs = {
-        # Make sure Shield doesn't hit the network.
-        "app.normandy.api_url": "",
         # Disable scroll axis lock, WebDriver should be able to scroll arbitrary
         # directions.
         "apz.axis_lock.mode": 0,
@@ -180,12 +178,6 @@ class GeckoInstance:
         "security.webauthn.related_origin_requests_mode": 1,
         # Ensure blocklist updates don't hit the network
         "services.settings.server": "data:,#remote-settings-dummy/v1",
-        # Disable password capture, so that tests that include forms aren"t
-        # influenced by the presence of the persistent doorhanger notification
-        "signon.rememberSignons": False,
-        # Disable alerts for credential issues
-        "signon.management.page.breach-alerts.enabled": False,
-        "signon.management.page.vulnerable-passwords.enabled": False,
         # Prevent starting into safe mode after application crashes
         # Do not show TOU new user modal which can interfere with tests
         "termsofuse.bypassNotification": True,
@@ -641,16 +633,6 @@ class FennecInstance(GeckoInstance):
 
 class DesktopInstance(GeckoInstance):
     desktop_prefs = {
-        # Disable Firefox old build background check
-        "app.update.checkInstallTime": False,
-        # Disable automatically upgrading Firefox
-        #
-        # Note: Possible update tests could reset or flip the value to allow
-        # updates to be downloaded and applied.
-        "app.update.disabledForTesting": True,
-        # !!! For backward compatibility up to Firefox 64. Only remove
-        # when this Firefox version is no longer supported by the client !!!
-        "app.update.auto": False,
         # Disable the profile backup service.
         "browser.backup.enabled": False,
         # Enable output for dump() and chrome console API
@@ -664,10 +646,6 @@ class DesktopInstance(GeckoInstance):
         # Indicate that the download panel has been shown once so that whichever
         # download test runs first doesn"t show the popup inconsistently
         "browser.download.panel.shown": True,
-        # Do not show the EULA notification which can interfer with tests
-        "browser.EULA.override": True,
-        # Disable all machine learning features by default
-        "browser.ml.enable": False,
         # Background thumbnails in particular cause grief, and disabling thumbnails
         # in general can"t hurt - we re-enable them when tests need them
         "browser.pagethumbnails.capturing_disabled": True,
@@ -711,9 +689,6 @@ class DesktopInstance(GeckoInstance):
         # TODO: Should be considered to get removed once bug 1960741 is fixed.
         "threads.lower_mainthread_priority_in_background.enabled": False,
         "dom.ipc.processPriorityManager.enabled": False,
-        # Turn off semantic history search as it triggers network connections to
-        # download ML models.
-        "places.semanticHistory.featureGate": False,
         # Disable first-run welcome page
         "startup.homepage_welcome_url": "about:blank",
         "startup.homepage_welcome_url.additional": "",
