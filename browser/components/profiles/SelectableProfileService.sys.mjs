@@ -355,13 +355,6 @@ class SelectableProfileServiceClass extends EventEmitter {
     GROUPID_PREF_NAME,
   ];
 
-  // Preferences that were previously shared but should now be ignored.
-  static ignoredSharedPrefs = [
-    "browser.profiles.enabled",
-    "browser.urlbar.quicksuggest.dataCollection.enabled",
-    "toolkit.profiles.storeID",
-  ];
-
   constructor() {
     super();
 
@@ -391,15 +384,6 @@ class SelectableProfileServiceClass extends EventEmitter {
     );
   }
 
-  // Migrate any early users who created profiles before the datastore service
-  // was split out, and the PROFILES_CREATED pref replaced storeID as our check
-  // for whether the profiles feature had been used.
-  migrateToProfilesCreatedPref() {
-    if (this.groupToolkitProfile?.storeID && !lazy.PROFILES_CREATED) {
-      Services.prefs.setBoolPref(PROFILES_CREATED_PREF_NAME, true);
-    }
-  }
-
   hasCreatedSelectableProfiles() {
     return Services.prefs.getBoolPref(PROFILES_CREATED_PREF_NAME, false);
   }
@@ -408,8 +392,6 @@ class SelectableProfileServiceClass extends EventEmitter {
     if (!Services.policies.isAllowed("profileManagement")) {
       return false;
     }
-
-    this.migrateToProfilesCreatedPref();
 
     // If a storeID has been assigned then profiles may have been created so force us on. Also
     // covers the case when the selector is shown at startup and we don't have preferences
@@ -1197,10 +1179,6 @@ class SelectableProfileServiceClass extends EventEmitter {
     this.clearPrefObservers();
 
     for (let { name, value, type } of await this.getAllDBPrefs()) {
-      if (SelectableProfileServiceClass.ignoredSharedPrefs.includes(name)) {
-        continue;
-      }
-
       // If the user has disabled then re-enabled data collection in another
       // profile in the group, an extra step is needed to ensure each profile
       // uses the same profile group ID.
@@ -1398,14 +1376,7 @@ class SelectableProfileServiceClass extends EventEmitter {
     const sharedPrefs = await this.getAllDBPrefs();
 
     let prefsToAdd = new Map(
-      sharedPrefs
-        .filter(
-          pref =>
-            !SelectableProfileServiceClass.ignoredSharedPrefs.includes(
-              pref.name
-            )
-        )
-        .map(({ name, value }) => [name, value])
+      sharedPrefs.map(({ name, value }) => [name, value])
     );
 
     // Preferences that must be set for selectable profiles.

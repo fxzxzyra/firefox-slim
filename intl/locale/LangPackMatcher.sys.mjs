@@ -299,19 +299,6 @@ const mockable = {
    * @returns {string}
    */
   getSystemLocale() {
-    // Allow the system locale to be overridden for manual testing.
-    const systemLocaleOverride = Services.prefs.getCharPref(
-      "intl.multilingual.aboutWelcome.systemLocaleOverride",
-      null
-    );
-    if (systemLocaleOverride) {
-      try {
-        // If the locale can't be parsed, ignore the pref.
-        new Services.intl.Locale(systemLocaleOverride);
-        return systemLocaleOverride;
-      } catch (_error) {}
-    }
-
     const osPrefs = Cc["@mozilla.org/intl/ospreferences;1"].getService(
       Ci.mozIOSPreferences
     );
