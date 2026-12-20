@@ -9,8 +9,6 @@ prefs = [
   "browser.urlbar.trending.featureGate=false",
 ]
 
-["browser_addonsShortcutMoved.js"]
-
 ["browser_alias_replacement.js"]
 support-files = [
   "../browser/searchSuggestionEngine.xml",
@@ -96,5 +94,7 @@ support-files = [
   "../browser/searchSuggestionEngine.sjs",
   "../browser/searchSuggestionEngineMany.xml",
 ]
+
+["browser_searchTabsShortcut.js"]
 
 ["browser_switchTabs.js"]

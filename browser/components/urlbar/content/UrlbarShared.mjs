@@ -1186,12 +1186,8 @@ export const UrlbarShared = {
         switch (result.providerName) {
           case "UrlbarProviderCalculator":
             return "calc";
-          case "UrlbarProviderTabToSearch":
-            return "tab_to_search";
           case "UrlbarProviderUnitConversion":
             return "unit";
-          case "UrlbarProviderAddonsShortcutMoved":
-            return "addons_shortcut_moved";
           case "UrlbarProviderGlobalActions":
           case "UrlbarProviderActionsSearchMode":
             return "action";
