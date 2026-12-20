@@ -1091,9 +1091,6 @@ add_task(async function test_detach_group_to_new_window_tab_overflow() {
 // replaceGroupWithWindow should record DETACH with the correct source when
 // triggered from the app menu tab groups list's context menu.
 add_task(async function test_detach_group_to_new_window_app_menu() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.tabs.groups.alternateMenu", true]],
-  });
   await resetTelemetry();
 
   let tab1 = await addTab("about:blank");
@@ -1124,5 +1121,4 @@ add_task(async function test_detach_group_to_new_window_app_menu() {
   await closeAppMenu();
   await BrowserTestUtils.closeWindow(newWin);
   await resetTelemetry();
-  await SpecialPowers.popPrefEnv();
 });

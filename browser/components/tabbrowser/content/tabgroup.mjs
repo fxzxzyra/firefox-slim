@@ -28,26 +28,19 @@ const MAX_SAVE_HINT_SHOWN_COUNT = 3;
 
 /**
  * Finds the anchor for the "Tab group saved" confirmation hint. This is the
- * Tab Groups button when the alternate menu is enabled (falling back to the
- * application menu button if it isn't visible), otherwise the List All Tabs
- * button. Customizable buttons resolve to their anchor, so one in the
- * overflow panel anchors to the overflow button. Without the alternate menu
- * the application menu doesn't list tab groups, so there is no fallback.
+ * Tab Groups button, falling back to the application menu button if it
+ * isn't visible. Customizable buttons resolve to their anchor, so one in
+ * the overflow panel anchors to the overflow button.
  *
  * @param {Window} win
  * @returns {Element|null} The anchor, or null if it isn't visible.
  */
 function getSaveHintAnchor(win) {
   let isVisible = el => el?.checkVisibility({ visibilityProperty: true });
-  let alternateMenu = Services.prefs.getBoolPref(
-    "browser.tabs.groups.alternateMenu",
-    false
-  );
-  let widgetId = alternateMenu ? "tab-groups-button" : "alltabs-button";
-  let anchor = lazy.CustomizableUI.getPlacementOfWidget(widgetId)
-    ? lazy.CustomizableUI.getWidget(widgetId)?.forWindow(win)?.anchor
+  let anchor = lazy.CustomizableUI.getPlacementOfWidget("tab-groups-button")
+    ? lazy.CustomizableUI.getWidget("tab-groups-button")?.forWindow(win)?.anchor
     : null;
-  if (alternateMenu && !isVisible(anchor)) {
+  if (!isVisible(anchor)) {
     anchor = win.document.getElementById("PanelUI-menu-button");
   }
   return isVisible(anchor) ? anchor : null;

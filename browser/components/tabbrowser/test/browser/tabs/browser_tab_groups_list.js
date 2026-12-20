@@ -14,10 +14,7 @@ const { sinon } = ChromeUtils.importESModule(
 
 add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.tabs.groups.enabled", true],
-      ["browser.tabs.groups.alternateMenu", true],
-    ],
+    set: [["browser.tabs.groups.enabled", true]],
   });
   TabGroupTestUtils.forgetSavedTabGroups();
 });
@@ -106,25 +103,6 @@ async function waitForNewTabGroup(buttonToClick) {
   );
   return tabGroup;
 }
-
-add_task(async function test_prefChangeControlsVisibility() {
-  info("Test that button is visible when pref is true");
-  const button = PanelMultiView.getViewNode(
-    document,
-    "appMenu-tab-groups-button"
-  );
-  Assert.ok(!button.hidden, "Button is initially visible");
-
-  info("Test that button is hidden when pref is changed to false");
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.tabs.groups.alternateMenu", false]],
-  });
-  Assert.ok(button.hidden, "Button is hidden after pref set to false");
-
-  info("Test that button is restored when pref is toggled back");
-  await SpecialPowers.popPrefEnv();
-  Assert.ok(!button.hidden, "Button is visible after pref restored to true");
-});
 
 add_task(async function test_buttonOpensSubView() {
   await new CustomizableUITestUtils(window).openMainMenu();

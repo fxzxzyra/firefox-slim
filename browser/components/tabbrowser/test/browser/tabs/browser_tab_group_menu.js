@@ -11,7 +11,6 @@ const { TabStateFlusher } = ChromeUtils.importESModule(
 );
 
 const SAVE_HINT_SHOWN_COUNT_PREF = "browser.tabs.groups.saveHintShownCount";
-const ALTERNATE_MENU_PREF = "browser.tabs.groups.alternateMenu";
 const SAVE_HINT_MESSAGE_ID = "confirmation-hint-tab-group-saved";
 
 add_setup(() => {
@@ -80,7 +79,9 @@ add_task(async function test_tabGroupCreatePanel() {
   Assert.equal(tabgroupPanel.state, "open", "Create panel is visible");
   Assert.ok(tabgroupEditor.createMode, "Group editor is in create mode");
   Assert.ok(
-    BrowserTestUtils.isVisible(tabgroupPanel.querySelector("#tab-group-default-actions")),
+    BrowserTestUtils.isVisible(
+      tabgroupPanel.querySelector("#tab-group-default-actions")
+    ),
     "Creation actions are visible in create mode"
   );
   // Edit panel should be populated with correct group details
@@ -180,7 +181,9 @@ add_task(async function test_tabGroupCreatePanel() {
     Assert.equal(tabgroupPanel.state, "open", "Tabgroup edit panel is open");
     Assert.ok(!tabgroupEditor.createMode, "Group editor is not in create mode");
     Assert.ok(
-      BrowserTestUtils.isHidden(tabgroupPanel.querySelector("#tab-group-default-actions")),
+      BrowserTestUtils.isHidden(
+        tabgroupPanel.querySelector("#tab-group-default-actions")
+      ),
       "Creation actions are hidden in edit mode"
     );
   };
@@ -442,15 +445,11 @@ add_task(async function test_saveAndCloseGroup() {
 /**
  * Tests that saving and closing a group via the tab group menu's
  * "Save and close group" button shows the "Tab group saved" confirmation
- * hint, anchored to the List All Tabs button when the alternate menu is
- * disabled.
+ * hint and records that the confirmation was shown.
  */
 add_task(async function test_saveAndCloseGroup_showsConfirmationHint() {
   await SpecialPowers.pushPrefEnv({
-    set: [
-      [SAVE_HINT_SHOWN_COUNT_PREF, 0],
-      [ALTERNATE_MENU_PREF, false],
-    ],
+    set: [[SAVE_HINT_SHOWN_COUNT_PREF, 0]],
   });
   let showSpy = sinon.spy(window.ConfirmationHint, "show");
   let panel = window.ConfirmationHint._panel;
@@ -476,13 +475,7 @@ add_task(async function test_saveAndCloseGroup_showsConfirmationHint() {
     "Confirmation hint panel is visible"
   );
 
-  Assert.ok(
-    showSpy.calledOnceWith(
-      sinon.match.same(document.getElementById("alltabs-button")),
-      SAVE_HINT_MESSAGE_ID
-    ),
-    "Confirmation hint was shown once, anchored to the List All Tabs button"
-  );
+  Assert.ok(showSpy.calledOnce, "Saving the group shows one confirmation hint");
   Assert.equal(
     Services.prefs.getIntPref(SAVE_HINT_SHOWN_COUNT_PREF),
     1,
@@ -693,16 +686,12 @@ async function assertSaveAndCloseHintAnchor(expectedAnchorId) {
 
 /**
  * Tests that the confirmation hint falls back to the application menu
- * button when the alternate menu is enabled but its Tab Groups button
- * is unused.
+ * button when the Tab Groups button is unused.
  */
 add_task(
   async function test_saveAndCloseGroup_confirmationHintFallsBackWhenTabGroupsButtonUnused() {
     await SpecialPowers.pushPrefEnv({
-      set: [
-        [SAVE_HINT_SHOWN_COUNT_PREF, 0],
-        [ALTERNATE_MENU_PREF, true],
-      ],
+      set: [[SAVE_HINT_SHOWN_COUNT_PREF, 0]],
     });
     CustomizableUI.createWidget({
       id: "tab-groups-button",
@@ -720,15 +709,12 @@ add_task(
 
 /**
  * Tests that the confirmation hint anchors to the Tab Groups button when
- * the alternate menu is enabled and the button is on a toolbar.
+ * the button is on a toolbar.
  */
 add_task(
   async function test_saveAndCloseGroup_confirmationHintAnchorsToTabGroupsButton() {
     await SpecialPowers.pushPrefEnv({
-      set: [
-        [SAVE_HINT_SHOWN_COUNT_PREF, 0],
-        [ALTERNATE_MENU_PREF, true],
-      ],
+      set: [[SAVE_HINT_SHOWN_COUNT_PREF, 0]],
     });
     CustomizableUI.createWidget({
       id: "tab-groups-button",

@@ -155,16 +155,6 @@ const PanelUI = {
       autoHidePref => autoHidePref && Services.appinfo.OS !== "Darwin"
     );
 
-    XPCOMUtils.defineLazyPreferenceGetter(
-      this,
-      "tabGroupsAlternateMenu",
-      "browser.tabs.groups.alternateMenu",
-      false,
-      (_pref, _previousValue, _newValue) => {
-        this._showTabGroupsMenuItem();
-      }
-    );
-
     if (this.autoHideToolbarInFullScreen) {
       window.addEventListener("fullscreen", this);
     } else {
@@ -191,7 +181,6 @@ const PanelUI = {
       "appMenu-notifications-request",
       "refresh"
     );
-    this._showTabGroupsMenuItem();
     this._initialized = true;
   },
 
@@ -1114,14 +1103,6 @@ const PanelUI = {
 
     popupnotification.notification = notification;
     popupnotification.show();
-  },
-
-  _showTabGroupsMenuItem() {
-    const button = PanelMultiView.getViewNode(
-      document,
-      "appMenu-tab-groups-button"
-    );
-    button.hidden = !this.tabGroupsAlternateMenu;
   },
 
   _showBadge(notification) {

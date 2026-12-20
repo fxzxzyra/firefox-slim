@@ -613,9 +613,6 @@ add_task(async function test_tabOverflowContextMenu_deleteOpenTabGroup() {
 
 add_task(
   async function test_appMenuTabGroupsListContextMenu_deleteOpenTabGroup() {
-    await SpecialPowers.pushPrefEnv({
-      set: [["browser.tabs.groups.alternateMenu", true]],
-    });
     await resetTelemetry();
 
     info("set up an open tab group to be deleted");
@@ -661,7 +658,6 @@ add_task(
 
     await closeAppMenu();
     await resetTelemetry();
-    await SpecialPowers.popPrefEnv();
   }
 );
 
@@ -737,9 +733,6 @@ async function doReopenTests(useVerticalTabs) {
 
   info("Restoring from app menu tab groups list");
   await waitForNoActiveGroups();
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.tabs.groups.alternateMenu", true]],
-  });
   let subView = await openAppMenuTabGroupsList();
   let appMenuGroupButton = subView.querySelector(
     `[data-tab-group-id="${groupId}"]`
@@ -778,7 +771,6 @@ async function doReopenTests(useVerticalTabs) {
   });
   await resetTelemetry();
   await closeAppMenu();
-  await SpecialPowers.popPrefEnv();
   await saveAndCloseGroup(win.gBrowser.getTabGroupById(groupId));
 
   info("restoring saved group via undoClosetab");
@@ -886,9 +878,6 @@ add_task(
 
 add_task(
   async function test_appMenuTabGroupsListContextMenu_reopenSavedGroupInNewWindow() {
-    await SpecialPowers.pushPrefEnv({
-      set: [["browser.tabs.groups.alternateMenu", true]],
-    });
     await resetTelemetry();
 
     let group = await makeTabGroup("appmenu-reopen-new-window-test");
@@ -920,7 +909,6 @@ add_task(
     await removeTabGroup(newWindow.gBrowser.getTabGroupById(groupId));
     await BrowserTestUtils.closeWindow(newWindow);
     await resetTelemetry();
-    await SpecialPowers.popPrefEnv();
   }
 );
 

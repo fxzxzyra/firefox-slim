@@ -9,7 +9,6 @@ prefs = [
   "browser.toolbars.share-button.enabled=true",
   "browser.urlbar.trustPanel.featureGate=false",
 
-  "browser.tabs.groups.alternateMenu=true",
   "browser.toolbars.tab-groups.enabled=true",
 ]
 
