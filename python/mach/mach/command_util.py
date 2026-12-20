@@ -178,7 +178,6 @@ MACH_COMMANDS = {
     ),
     "mozharness": MachCommandReference("testing/mozharness/mach_commands.py"),
     "mozregression": MachCommandReference("tools/mach_commands.py"),
-    "newtab": MachCommandReference("browser/extensions/newtab/mach_commands.py"),
     "node": MachCommandReference("tools/mach_commands.py"),
     "npm": MachCommandReference("tools/mach_commands.py"),
     "npx": MachCommandReference("tools/mach_commands.py"),
@@ -243,8 +242,6 @@ MACH_COMMANDS = {
     "test-interventions": MachCommandReference(
         "testing/webcompat/mach_commands.py",
     ),
-    "tps-build": MachCommandReference("testing/tps/mach_commands.py"),
-    "tps-test": MachCommandReference("testing/tps/mach_commands.py"),
     "try": MachCommandReference("tools/tryselect/mach_commands.py"),
     "ts": MachCommandReference("tools/ts/mach_commands.py"),
     "uniffi": MachCommandReference(
