@@ -274,10 +274,6 @@ appmenuitem-report-broken-site =
 
 appmenuitem-sign-in-account = Sign in to your account
 
-appmenuitem-monitor-title2 = Stay Ahead of Identity Theft
-appmenuitem-monitor-description2 = Get alerts about data breaches
-# Shown in place of appmenuitem-monitor-title2 when the user has signed up for Monitor.
-appmenuitem-monitor-title-signed-in = { -monitor-brand-short-name } Data Breach Alerts
 appmenuitem-relay-title2 = Keep Your Email Private
 appmenuitem-relay-description2 = Helps prevent spam in your inbox
 # Shown in place of appmenuitem-relay-title2 when the user has signed up for Relay.

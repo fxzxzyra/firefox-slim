@@ -62,6 +62,9 @@
   skin/classic/browser/controlcenter/mcb-disabled.svg          (../shared/controlcenter/mcb-disabled.svg)
   skin/classic/browser/controlcenter/panel.css                 (../shared/controlcenter/panel.css)
   skin/classic/browser/controlcenter/tracking-protection.svg   (../shared/controlcenter/tracking-protection.svg)
+  skin/classic/browser/controlcenter/trust-shield-check.svg    (../shared/controlcenter/trust-shield-check.svg)
+  skin/classic/browser/controlcenter/trust-shield-cross.svg    (../shared/controlcenter/trust-shield-cross.svg)
+  skin/classic/browser/controlcenter/trust-shield-warning.svg  (../shared/controlcenter/trust-shield-warning.svg)
   skin/classic/browser/customizableui/customizeMode.css        (../shared/customizableui/customizeMode.css)
   skin/classic/browser/customizableui/panelUI-shared.css       (../shared/customizableui/panelUI-shared.css)
 

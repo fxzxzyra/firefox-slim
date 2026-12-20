@@ -293,14 +293,11 @@ interface GleanImpl {
   }
 
   trustpanel: {
-    breachAlertDiscoveredMonitor: GleanEventNoExtras;
-    breachAlertDismissed: GleanEventWithExtras<{ breach_status?: string }>;
-    breachAlertShieldAnimated: GleanEventWithExtras<{ breach_status?: string }>;
     clearCookiesCancelled: GleanEventNoExtras;
     clearCookiesConfirmed: GleanEventNoExtras;
     clearCookiesOpened: GleanEventNoExtras;
     closed: GleanEventWithExtras<{ closing_reason?: string, duration_ms?: string|number, opening_reason?: string }>;
-    opened: GleanEventWithExtras<{ breach_status?: string, opening_reason?: string, smartblock_embed_toggles_shown?: string|boolean, trackers_blocked?: string|boolean }>;
+    opened: GleanEventWithExtras<{ opening_reason?: string, smartblock_embed_toggles_shown?: string|boolean, trackers_blocked?: string|boolean }>;
     securityInfoCertExceptionRemoved: GleanEventNoExtras;
     securityInfoHttpsOnlyChanged: GleanEventWithExtras<{ setting?: string }>;
     securityInfoOpened: GleanEventWithExtras<{ connection?: string }>;

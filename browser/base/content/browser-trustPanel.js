@@ -174,11 +174,6 @@ const SMARTBLOCK_EMBED_INFO = [
 class TrustPanel {
   #state = null;
   #secInfo = null;
-  /**
-   * We read the OAuth clients attached to the user's FxA account to know if
-   * they're a Mozilla Monitor user, and cache those in memory. When the user
-   * logs out, we flip this boolean to indicate that list needs refreshing.
-   */
 
   // False until the blocker check completes; while false a secure page shows the
   // neutral "scanning" shield rather than the check-mark.
@@ -574,21 +569,11 @@ class TrustPanel {
     // switches and re-fired security changes don't re-enter scanning.
     this.#updateUrlbarIcon();
 
-    // We want to make sure the URL bar icon updates immediately to a neutral state
-    // after navigation, which is why `this.#updateUrlbarIcon` is synchronous.
-    // However, to determine whether we need to show an animation to highlight a breach alert,
-    // we need to make a couple of async calls. Thus, we accept that we might be showing the
-    // "wrong" icon initially, and then redraw the icon again when the async calls complete
-    // and we need to display the breach animation.
-    // (This function will update the icon by itself when it resolves, so we don't have to await it here.)
-
     this.#updateToolbarTrackerCount();
     if (!this.#sameTabNavigation) {
       this.#animateTrackerCountTabSwitch(previousTrackerCountWidth);
     }
   }
-
-  /** Asynchronous check for the current page's breached status, updating the address bar icon if the page was breached */
 
   /**
    * The trust icon may be hidden, in that case the identity box
@@ -631,17 +616,13 @@ class TrustPanel {
       !this.#blockersChecked &&
       this.#isWebPage() &&
       targetClasses.has("secure") &&
-      !targetClasses.has("breached") &&
       !targetClasses.has("warning") &&
       this.#trackerCountEnabled
     ) {
       targetClasses = new Set(["scanning"]);
     }
 
-    // A breach supersedes scanning: resolve so the shield doesn't mask it.
-
     const browser = gBrowser.selectedBrowser;
-    // Handle the breach animation guard (restart only on fresh URI).
 
     // Remove any class currently on the icon that's no longer wanted, then apply
     // the target set — keeping targetClasses the single source of truth with no
@@ -790,11 +771,7 @@ class TrustPanel {
       this.#blockersChecked = true;
     }
     const iconContainer = document.getElementById("trust-icon-container");
-    if (count > 0 && !UrlbarPrefs.get("trackerCountShown")) {
-      // The very first time we show the count of trackers, we set this pref so
-      // that we can trigger a feature callout in response.
-      UrlbarPrefs.set("trackerCountShown", true);
-    }
+
     const trackerCountLongform = document.getElementById(
       "trust-icon-tracker-count-longform"
     );
@@ -819,7 +796,7 @@ class TrustPanel {
    */
   #shownTrackerCountWidth() {
     let icon = document.getElementById("trust-icon-container");
-    if (!icon.matches(".has-blocked-trackers:not(.breached, .insecure)")) {
+    if (!icon.matches(".has-blocked-trackers:not(.insecure)")) {
       return null;
     }
     // The icon is hidden while the address bar is being edited.
@@ -838,12 +815,9 @@ class TrustPanel {
    */
   #animateTrackerCountTabSwitch(previousWidth) {
     let icon = document.getElementById("trust-icon-container");
-    let hasCount = icon.matches(
-      ".has-blocked-trackers:not(.breached, .insecure)"
-    );
+    let hasCount = icon.matches(".has-blocked-trackers:not(.insecure)");
     let shrinksToShield =
-      previousWidth &&
-      !icon.matches(".has-blocked-trackers, .breached, .insecure");
+      previousWidth && !icon.matches(".has-blocked-trackers, .insecure");
     if (
       !(hasCount || shrinksToShield) ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -2130,10 +2104,5 @@ class TrustPanel {
     return TrustPanelTrackerLogs.getLogs(browser);
   }
 }
-
-/**
- * @param {{ Name: string, Domain: string, BreachDate: string, AddedDate: string }} breach
- * @returns boolean
- */
 
 var gTrustPanelHandler = new TrustPanel();

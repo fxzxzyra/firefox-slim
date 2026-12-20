@@ -421,7 +421,7 @@
 
     /* Set by browser-trustPanel.js when switching from a tab with a tracker
        count to one without, to shrink the previous tab's pill to the shield. */
-    &[tracker-count-tab-switch]:not(.has-blocked-trackers, .breached, .insecure) {
+    &[tracker-count-tab-switch]:not(.has-blocked-trackers, .insecure) {
       --tracker-count-shrink-background: var(--urlbar-box-background-color);
 
       &:hover:not([open="true"]) {
@@ -449,7 +449,7 @@
      * Since collapsing it wouldn't increase readability, we disable the lint rule here.
      */
     /* stylelint-disable max-nesting-depth */
-    &.has-blocked-trackers:not(.breached, .insecure) {
+    &.has-blocked-trackers:not(.insecure) {
       /* On smaller screens, we don't have enough space to show both the URL and the tracker count.
          Prioritise the URL to avoid phishing and other attacks.
       */
@@ -617,78 +617,6 @@
     }
     /* stylelint-enable max-nesting-depth */
 
-    &.breached {
-      /* position: relative is set on the container so that the absolutely-positioned
-        ::before and ::after pseudo-elements are anchored to it */
-      position: relative;
-      color: var(--icon-color-warning);
-      list-style-image: url(chrome://browser/skin/tracking-protection.svg);
-
-      &::before {
-        content: "";
-        position: absolute;
-        left: 50%;
-        top: 50%;
-        /* this size doesn't quite match any icon size tokens */
-        /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-        width: 22px;
-        /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-        height: 22px;
-        transform: translate(-50%, -50%) scale(1);
-        background: var(--background-color-warning);
-        border-radius: var(--border-radius-circle);
-        z-index: 0;
-        pointer-events: none;
-        transform-origin: center;
-        opacity: 0;
-      }
-
-      &::after {
-        content: "";
-        position: absolute;
-        left: 50%;
-        top: 50%;
-        width: var(--icon-size);
-        height: var(--icon-size);
-        transform: translate(-50%, -50%);
-        background-image: url(chrome://browser/skin/trust-icon-warning.svg);
-        background-size: contain;
-        background-repeat: no-repeat;
-        background-position: center;
-        z-index: 2;
-        pointer-events: none;
-        opacity: 1;
-        /* Remove background after pulse */
-        background-color: transparent;
-      }
-
-      > #trust-icon {
-        /* position: relative is required for z-index to take effect on this element. */
-        position: relative;
-        z-index: 1;
-        border-radius: var(--border-radius-circle);
-        opacity: 0;
-      }
-    }
-
-    &.breach-animating {
-      &::before {
-        animation: trust-icon-breach-pulse 1200ms ease-in-out 0s 1 forwards;
-      }
-
-      &::after {
-        opacity: 0;
-        animation:
-          trust-icon-breach-icon-appear 1200ms linear 0s 1 forwards,
-          trust-icon-breach-icon-pulse 1200ms ease-in-out 0s 1 forwards;
-      }
-
-      > #trust-icon {
-        opacity: 1;
-        animation: trust-icon-breach-image-hide 1200ms linear 0s 1 forwards;
-      }
-    }
-
     &.inactive:not(.insecure) {
       list-style-image: url(chrome://browser/skin/trust-icon-disabled.svg);
     }
@@ -710,8 +638,7 @@
     display: none;
   }
 
-  #trust-icon-container.insecure,
-  #trust-icon-container.breached {
+  #trust-icon-container.insecure {
     #trust-icon-tracker-count-longform-wrapper,
     #trust-icon-tracker-count-shortform-wrapper {
       display: none;
@@ -842,70 +769,6 @@
    only plays when the count first appears. */
 @keyframes fade-in-tracker-count-tab-switch {
   from {
-    opacity: 0;
-  }
-}
-
-/*
- * Breach animation choreography (all animations run simultaneously for 1200ms):
- *
- * ::before  — warning circle background: pulses outward then fades away
- * ::after   — warning icon: fades in and pulses in place (stays visible)
- * #trust-icon — original icon: fades out to reveal the warning icon above it
- *
- * z-index layering: ::before (0) < #trust-icon (1) < ::after (2)
- */
-
-/* The warning circle background: starts visible, scales outward, then fades out. */
-@keyframes trust-icon-breach-pulse {
-  0% {
-    transform: translate(-50%, -50%) scale(1);
-    opacity: 1;
-  }
-  50% {
-    transform: translate(-50%, -50%) scale(1.12);
-    opacity: 1;
-  }
-  80% {
-    opacity: 1;
-  }
-  100% {
-    transform: translate(-50%, -50%) scale(1);
-    opacity: 0;
-  }
-}
-
-/* The warning icon: fades in over the full duration. */
-@keyframes trust-icon-breach-icon-appear {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(1);
-  }
-  100% {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
-  }
-}
-
-/* The warning icon: pulses slightly in scale while remaining visible. */
-@keyframes trust-icon-breach-icon-pulse {
-  0% {
-    transform: translate(-50%, -50%) scale(1);
-  }
-  50% {
-    transform: translate(-50%, -50%) scale(1.1);
-  }
-  100% {
-    transform: translate(-50%, -50%) scale(1);
-  }
-}
-
-/* The original icon: fades out so the warning icon (::after) becomes visible. */
-@keyframes trust-icon-breach-image-hide {
-  0% {
-    opacity: 1;
-  }
-  100% {
     opacity: 0;
   }
 }

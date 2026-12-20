@@ -43,10 +43,6 @@ trustpanel:
           Whether any trackers were blocked on the page the Trust Panel was opened on.
           (Which implies that the number of blocked trackers was shown next to the shield icon.)
         type: boolean
-      breach_status:
-        description: >
-          Whether and what type of breach alert was shown.
-        type: string
       smartblock_embed_toggles_shown:
         description: >
           Whether any SmartBlock embed toggles were shown in the Trust Panel.
@@ -80,35 +76,14 @@ trustpanel:
           ["shieldButtonClicked", "embedPlaceholderButton", "unknown"].
           Same values as the opening_reason extra of trustpanel.opened.
         type: string
-  breach_alert_dismissed:
-    type: event
-    description: |
-      Event to record when a breach alert is dismissed.
-    bugs: &trustpanel_bugs
-      - https://bugzil.la/2024187
-    data_reviews: &trustpanel_data_reviews
-      - https://bugzil.la/2024187
-    notification_emails: *trustpanel_emails
-    expires: never
-    extra_keys:
-      breach_status:
-        description: >
-          What type of breach alert was dismissed.
-        type: string
-  breach_alert_discovered_monitor:
-    type: event
-    description: |
-      Event to record when a user who does not use Monitor yet, nor uses the Credential Manager, decides to open Monitor.
-    bugs: *trustpanel_bugs
-    data_reviews: *trustpanel_data_reviews
-    notification_emails: *trustpanel_emails
-    expires: never
   tracker_count_shown:
     type: event
     description: |
       Event recorded each time the tracker count becomes visible in the URL bar (once per navigation to another hostname).
-    bugs: *trustpanel_bugs
-    data_reviews: *trustpanel_data_reviews
+    bugs: &trustpanel_bugs
+      - https://bugzil.la/2024187
+    data_reviews: &trustpanel_data_reviews
+      - https://bugzil.la/2024187
     notification_emails: *trustpanel_emails
     expires: never
     extra_keys:
@@ -124,19 +99,6 @@ trustpanel:
           This used to be the trigger for the full longform animation, and is
           preserved to be able to compare historically.
         type: boolean
-  breach_alert_shield_animated:
-    type: event
-    description: |
-      Event to record when the shield icon animates to indicate a breach alert.
-    bugs: *trustpanel_bugs
-    data_reviews: *trustpanel_data_reviews
-    notification_emails: *trustpanel_emails
-    expires: never
-    extra_keys:
-      breach_status:
-        description: >
-          What type of breach alert triggered the animation.
-        type: string
   clear_cookies_opened:
     type: event
     description: |

@@ -2,13 +2,12 @@
    http://creativecommons.org/publicdomain/zero/1.0/ */
 
 /**
- * Test TrustPanel Breach Icon logic.
+ * Test TrustPanel icon states and tracking statistics.
  */
 
 "use strict";
 
 ChromeUtils.defineESModuleGetters(this, {
-  RemoteSettings: "resource://services-settings/remote-settings.sys.mjs",
   BrowserTestUtils: "resource://testing-common/BrowserTestUtils.sys.mjs",
   ExperimentAPI: "resource://nimbus/ExperimentAPI.sys.mjs",
   NimbusTestUtils: "resource://testing-common/NimbusTestUtils.sys.mjs",
@@ -36,29 +35,10 @@ const NO_CONTENT_URL =
   // eslint-disable-next-line sdl/no-insecure-url
   "http://another-tracking.example.net/browser/browser/components/urlbar/tests/browser-trustPanel/navigation.sjs";
 
-const TEST_BREACH = {
-  // Make sure the breach is a recent one, since breaches older than a year are not taken into account:
-  AddedDate: Temporal.Now.plainDateTimeISO().toString(),
-  BreachDate: Temporal.Now.plainDateISO().toString(),
-  Domain: "example.org",
-  Name: "TestBreach",
-  PwnCount: 42,
-  DataClasses: ["Email addresses", "Passwords"],
-  _status: "synced",
-  id: "047940fe-d2fd-4314-b636-b4a952ee1234",
-  last_modified: "1541615610052",
-  schema: "1541615609018",
-};
-
 add_setup(async function setup() {
-  await RemoteSettings("fxmonitor-breaches").emit("sync", {
-    data: { current: [TEST_BREACH] },
-  });
-
   await SpecialPowers.pushPrefEnv({
     set: [
       ["browser.urlbar.trustPanel.featureGate", true],
-      ["browser.urlbar.trustPanel.breachAlerts", true],
       [
         "urlclassifier.features.cryptomining.blacklistHosts",
         "cryptomining.example.com",
@@ -96,7 +76,6 @@ add_setup(async function setup() {
     );
     await UrlClassifierTestUtils.cleanupTestTrackers();
     await PlacesUtils.history.clear();
-    Services.prefs.clearUserPref("browser.urlbar.trackerCountShown");
   });
 });
 
@@ -137,173 +116,6 @@ async function waitForContentBlockingLog(browser) {
   );
 }
 
-add_task(async function test_breached_urlbar_icon_animation_logic() {
-  let tab1;
-  let tab2;
-  let tab3;
-
-  try {
-    info("1. Visit breached site in first tab");
-
-    tab1 = await BrowserTestUtils.openNewForegroundTab({
-      gBrowser,
-      opening: "https://example.org",
-      waitForLoad: true,
-    });
-
-    await waitForTrustIconClass("breached", "Waiting for breached class");
-
-    Assert.ok(
-      trustIconContainer().classList.contains("breached"),
-      "The trust icon has the breached class"
-    );
-
-    await waitForTrustIconClass(
-      "breach-animating",
-      "Waiting for breach animation"
-    );
-
-    Assert.ok(
-      trustIconContainer().classList.contains("breach-animating"),
-      "Should have breach-animating class on first visit"
-    );
-
-    info("2. Open a second, safe tab");
-
-    tab2 = await BrowserTestUtils.openNewForegroundTab({
-      gBrowser,
-      opening: "about:blank",
-      waitForLoad: true,
-    });
-
-    await waitForTrustIconWithoutClass(
-      "breached",
-      "Waiting for no breached class"
-    );
-
-    Assert.ok(
-      !trustIconContainer().classList.contains("breached"),
-      "Icon should not be breached on blank page"
-    );
-
-    info("3. Switch back to the first tab");
-
-    await BrowserTestUtils.switchTab(gBrowser, tab1);
-
-    await waitForTrustIconClass(
-      "breached",
-      "Waiting for breached after tab switch"
-    );
-
-    Assert.ok(
-      trustIconContainer().classList.contains("breached"),
-      "The trust icon should be breached again after switching back"
-    );
-
-    await waitForTrustIconWithoutClass(
-      "breach-animating",
-      "Waiting for no animation on tab switch"
-    );
-
-    Assert.ok(
-      !trustIconContainer().classList.contains("breach-animating"),
-      "Should NOT animate on tab switch back"
-    );
-
-    info("4. Visit a DIFFERENT breached site");
-
-    await RemoteSettings("fxmonitor-breaches").emit("sync", {
-      data: {
-        current: [
-          TEST_BREACH,
-          {
-            ...TEST_BREACH,
-            id: "different-guid",
-            Domain: "example.com",
-          },
-        ],
-      },
-    });
-
-    tab3 = await BrowserTestUtils.openNewForegroundTab({
-      gBrowser,
-      opening: "https://example.com",
-      waitForLoad: true,
-    });
-
-    await waitForTrustIconClass(
-      "breached",
-      "Waiting for breached on second domain"
-    );
-
-    Assert.ok(
-      trustIconContainer().classList.contains("breached"),
-      "The trust icon should be breached for the second site"
-    );
-
-    await waitForTrustIconClass("breach-animating", "Waiting for re-animation");
-
-    Assert.ok(
-      trustIconContainer().classList.contains("breach-animating"),
-      "Should re-animate on new breached domain"
-    );
-  } finally {
-    for (let tab of [tab3, tab2, tab1]) {
-      if (tab && !tab.closing) {
-        await BrowserTestUtils.removeTab(tab);
-      }
-    }
-  }
-});
-
-// The breach list stores domains in their ASCII (punycode) form, so an IDN
-// site has to be matched against its ASCII host rather than the host we
-// display in the panel.
-add_task(async function test_breached_idn_site() {
-  const IDN_ASCII_HOST = "xn--hxajbheg2az3al.xn--jxalpdlp";
-  const IDN_URL = `https://${IDN_ASCII_HOST}/`;
-
-  Assert.notEqual(
-    Services.io.newURI(IDN_URL).displayHost,
-    IDN_ASCII_HOST,
-    "The test site is displayed as an IDN, not as punycode"
-  );
-
-  await RemoteSettings("fxmonitor-breaches").emit("sync", {
-    data: {
-      current: [
-        TEST_BREACH,
-        {
-          ...TEST_BREACH,
-          id: "idn-guid",
-          Domain: IDN_ASCII_HOST,
-        },
-      ],
-    },
-  });
-
-  const tab = await BrowserTestUtils.openNewForegroundTab({
-    gBrowser,
-    opening: IDN_URL,
-    waitForLoad: true,
-  });
-
-  try {
-    await waitForTrustIconClass(
-      "breached",
-      "Waiting for breached class on the IDN site"
-    );
-
-    await Promise.all(
-      trustIconContainer()
-        .getAnimations({ subtree: true })
-        .map(anim => anim.finished.catch(() => {}))
-    );
-  } finally {
-    await BrowserTestUtils.removeTab(tab);
-  }
-});
-
 add_task(async function test_no_trackers_blocked() {
   const tab = await BrowserTestUtils.openNewForegroundTab({
     gBrowser,
@@ -314,40 +126,6 @@ add_task(async function test_no_trackers_blocked() {
   Assert.ok(
     !trustIconContainer().classList.contains("has-blocked-trackers"),
     "has-blocked-trackers class not present when no trackers are blocked"
-  );
-
-  await BrowserTestUtils.removeTab(tab);
-});
-
-add_task(async function test_trackerCountShown_pref() {
-  Services.prefs.clearUserPref("browser.urlbar.trackerCountShown");
-  await PlacesUtils.history.clear();
-
-  Assert.ok(
-    !UrlbarPrefs.get("trackerCountShown"),
-    "trackerCountShown pref starts as false"
-  );
-
-  const tab = await BrowserTestUtils.openNewForegroundTab({
-    gBrowser,
-    opening: TRACKING_PAGE,
-    waitForLoad: true,
-  });
-
-  await SpecialPowers.spawn(tab.linkedBrowser, [], () => {
-    // See trackingAPI.js - this postMessage causes it to inject an iframe with
-    // one of the blocked tracking hosts:
-    content.postMessage("cryptomining", "*");
-  });
-
-  await waitForTrustIconClass(
-    "has-blocked-trackers",
-    "Waiting for has-blocked-trackers class"
-  );
-
-  Assert.ok(
-    UrlbarPrefs.get("trackerCountShown"),
-    "trackerCountShown pref is set to true after first tracker count display"
   );
 
   await BrowserTestUtils.removeTab(tab);
@@ -1481,34 +1259,6 @@ add_task(async function test_tab_moved_to_existing_window_keeps_count() {
   });
 });
 
-add_task(async function test_scanning_does_not_mask_breach() {
-  await PlacesUtils.history.clear();
-
-  const tab = await BrowserTestUtils.openNewForegroundTab({
-    gBrowser,
-    opening: "https://example.org",
-    waitForLoad: true,
-  });
-
-  // A breached page is a definitive state and must show through, rather than
-  // being replaced by the scanning shield.
-  await waitForTrustIconClass("breached", "Waiting for breached class");
-  Assert.ok(
-    !trustIconContainer().classList.contains("scanning"),
-    "Breach shows through instead of the scanning shield"
-  );
-
-  // Let the breach pulse animation finish before teardown, otherwise it can
-  // leave the compositor's vsync enabled when the test file ends.
-  await Promise.all(
-    trustIconContainer()
-      .getAnimations({ subtree: true })
-      .map(anim => anim.finished.catch(() => {}))
-  );
-
-  await BrowserTestUtils.removeTab(tab);
-});
-
 add_task(async function test_no_scanning_when_feature_disabled() {
   await SpecialPowers.pushPrefEnv({
     set: [["browser.urlbar.trackerCount.enabled", false]],
@@ -2366,7 +2116,7 @@ add_task(async function test_tab_switch_shrink_preserves_hover_background() {
 
     // Hold the real 110ms animation before switchTab can wait past its end.
     style.sheet.insertRule(`
-      #trust-icon-container[tracker-count-tab-switch]:not(.has-blocked-trackers, .breached, .insecure) {
+      #trust-icon-container[tracker-count-tab-switch]:not(.has-blocked-trackers, .insecure) {
         animation-play-state: paused;
       }
     `);

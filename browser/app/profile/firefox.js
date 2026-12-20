@@ -249,8 +249,6 @@ pref("browser.urlbar.trackerCount.featureGate", false);
 pref("browser.urlbar.trackerCount.enabled", true);
 
 pref("browser.urlbar.trustPanel.featureGate", true);
-pref("browser.urlbar.trustPanel.breachAlerts.featureGate", true);
-pref("browser.urlbar.trustPanel.breachAlerts", true);
 
 #ifdef NIGHTLY_BUILD
   // Whether or not Unified Search Button is shown always.

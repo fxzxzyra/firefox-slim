@@ -159,12 +159,6 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   // The maximum number of results in the urlbar popup.
   ["maxRichResults", 10],
 
-  // Feature gate pref for the <moz-urlbar> on about:newtab and about:home. When
-
-  // Layout variant A of the New Tab search bar. Only takes effect while
-
-  // Layout variant B of the New Tab search bar, with the search engine button
-
   // Whether addresses and search results typed into the address bar
   // should be opened in new tabs by default.
   ["openintab", false],
@@ -306,8 +300,7 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   ["temporal.zeroPrefixMaxRichResults", 13],
   // Whether to show the tracker count pill in the urlbar.
   ["trackerCount.enabled", true],
-  // Whether we've ever shown the pill in the address bar with the number of trackers (used to trigger a Feature Callout).
-  ["trackerCountShown", false],
+
   // Feature gate pref for trending suggestions in the urlbar.
   ["trending.featureGate", true],
   // The maximum number of trending results to show while not in search mode.
@@ -327,10 +320,7 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   // Enable the updated design combining the privacy and shield icon
   // and panels in the Urlbar.
   ["trustPanel.featureGate", false],
-  // Enable the banner warning the user of breached websites in the trust panel:
-  ["trustPanel.breachAlerts", false],
-  // Feature gate to show/hide the breach alerts setting in Preferences:
-  ["trustPanel.breachAlerts.featureGate", false],
+
   // Whether unit conversion is enabled.
   ["unitConversion.enabled", false],
   // The index where we show unit conversion results.

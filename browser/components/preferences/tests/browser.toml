@@ -53,8 +53,6 @@ run-if = ["os == 'mac'"]
 
 ["browser_open_migration_wizard.js"]
 
-["browser_privacy_trustPanelBreachAlerts.js"]
-
 ["browser_reorderable_list_accessible_names_containers.js"]
 
 ["browser_reorderable_list_accessible_names_homepage.js"]

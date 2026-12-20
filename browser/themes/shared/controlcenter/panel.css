@@ -11,7 +11,7 @@
 
   @media -moz-pref("browser.nova.enabled") {
     --trustpanel-highlight-bg: light-dark(var(--color-violet-10), var(--color-violet-desaturated-70));
-    /* White cards use the standard border token, like the breach alert card;
+    /* White cards use the standard border token, like the other privacy cards;
        tinted states override these below. */
     --trustpanel-card-border-color: var(--border-color);
     --trustpanel-card-divider-color: var(--border-color);
@@ -888,19 +888,19 @@
    are selected by the tracking-protection state via custom properties. */
 #trustpanel-popup[tracking-protection="warning"] {
   --trustpanel-image-legacy: url(chrome://browser/skin/trustpanel-graphic-warning.svg);
-  --trustpanel-image-nova: url(chrome://browser/content/controlcenter/assets/breach-alert-shield-warning.svg);
+  --trustpanel-image-nova: url(chrome://browser/skin/controlcenter/trust-shield-warning.svg);
   --trustpanel-background: var(--trustpanel-warning-bg);
 }
 
 #trustpanel-popup[tracking-protection="enabled"] {
   --trustpanel-image-legacy: url(chrome://browser/skin/trustpanel-graphic-enabled.svg);
-  --trustpanel-image-nova: url(chrome://browser/content/controlcenter/assets/breach-alert-shield-check.svg);
+  --trustpanel-image-nova: url(chrome://browser/skin/controlcenter/trust-shield-check.svg);
   --trustpanel-background: var(--trustpanel-highlight-bg);
 }
 
 #trustpanel-popup[tracking-protection="disabled"] {
   --trustpanel-image-legacy: url(chrome://browser/skin/trustpanel-graphic-disabled.svg);
-  --trustpanel-image-nova: url(chrome://browser/content/controlcenter/assets/breach-alert-shield-cross.svg);
+  --trustpanel-image-nova: url(chrome://browser/skin/controlcenter/trust-shield-cross.svg);
   --trustpanel-background: var(--trustpanel-graphic-bg);
 }
 

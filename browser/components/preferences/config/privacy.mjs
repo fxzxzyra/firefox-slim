@@ -335,9 +335,7 @@ Preferences.addAll([
   { id: "urlclassifier.trackingTable", type: "string" },
 
   // Trust Panel
-  { id: "browser.urlbar.trustPanel.breachAlerts", type: "bool" },
   { id: "browser.urlbar.trustPanel.featureGate", type: "bool" },
-  { id: "browser.urlbar.trustPanel.breachAlerts.featureGate", type: "bool" },
   { id: "browser.urlbar.trackerCount.enabled", type: "bool" },
 
   // Button prefs
