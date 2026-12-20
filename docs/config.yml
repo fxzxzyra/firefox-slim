@@ -102,7 +102,6 @@ redirects:
     performance/memory/DOM_allocation_example.html: devtools-user/memory/dom_allocation_example/index.html
     performance/memory/monster_example.html: devtools-user/memory/monster_example/index.html
     browser/browser: browser
-    browser/components/newtab/docs/index.html: browser/extensions/newtab/docs/index.html
     browser/tabunloader: browser/components/tabbrowser/docs/tab-unloading.html
     browser/urlbar/UrlbarInput.html: browser/urlbar/UrlbarInputBase.html
     contributing/how_to_contribute_firefox.html: contributing/contribution_quickref.html

@@ -40,9 +40,9 @@ def enable_artifact_build_symbols(value, automation, target):
 set_config("MOZ_ARTIFACT_BUILD_SYMBOLS", enable_artifact_build_symbols)
 
 
-@depends("--enable-artifact-builds", build_project)
-def imply_disable_compile_environment(value, build_project):
-    if value or build_project == "browser/extensions":
+@depends("--enable-artifact-builds")
+def imply_disable_compile_environment(value):
+    if value:
         return False
 
 

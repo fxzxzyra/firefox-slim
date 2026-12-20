@@ -60,26 +60,6 @@ The child actor is created on `DOMDocElementInserted`, before page script runs,
 because a content-realm input reads `window.UrlbarActorPort` synchronously as
 it connects and cannot create the actor itself.
 
-On about:newtab, register through New Tab's external component registry
-(`AboutNewTabComponentRegistry` in
-{searchfox}`AboutNewTabComponents.sys.mjs <browser/components/newtab/AboutNewTabComponents.sys.mjs>`)
-rather than editing New Tab. A registrant subclasses
-`BaseAboutNewTabComponentRegistrant` and is listed under the
-`browser-newtab-external-component` category in `BrowserComponents.manifest`;
-{searchfox}`UrlbarNewTabComponentRegistrant.sys.mjs <browser/components/urlbar/UrlbarNewTabComponentRegistrant.sys.mjs>`
-is the example. The registry admits one component of each type, rejects the
-rest with `Failed to validate a configuration`, and keeps whichever registrant
-it enumerated first. A search bar that replaces another one therefore needs both
-registrants to read the same condition and to call `updated()` when it
-changes. Otherwise a flip leaves the page with two search bars, or with none.
-The New Tab search bar and the handoff search bar (`SearchNewTabComponentsRegistrant`)
-both read `UrlbarPrefs.get("newtabFeatureGate")`.
-
-The registrant's `l10nURLs` has to list every Fluent file the element's strings
-come from, including the result group labels in `browser.ftl`. Fluent only uses a
-locale that has every required file, so a missing file puts the whole page in
-en-US rather than leaving one string untranslated.
-
 ### Styling
 
 A page gets the address bar's styles by linking `chrome://browser/skin/urlbar.css`

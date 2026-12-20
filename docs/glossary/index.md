@@ -3,8 +3,6 @@
 Some areas maintain their own glossary:
 
 - {doc}`Build system glossary </build/buildsystem/glossary>`
-- {doc}`Messaging system glossary </browser/components/asrouter/docs/messaging-glossary>`
-  (Nimbus, experiments, rollouts, etc.)
 - The Definitions section of the
   {doc}`Pocket Guide: Shipping Firefox </contributing/pocket-guide-shipping-firefox>`
   (release process terms such as uplift, merge day, backfill or backstop)

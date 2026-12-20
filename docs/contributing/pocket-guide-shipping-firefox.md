@@ -271,12 +271,11 @@ A train-hop supplements the default Firefox train release model by allowing team
 By default, the code for built-in add-ons rides the standard Firefox release train.
 A train-hop only occurs when the extension is intentionally packaged and shipped off-train.
 
-The extensions that currently support train-hops are New Tab and Web Compatibility.
+Web Compatibility supports train-hops.
 
 Further Reading/Useful links:
 
 - [Web Compatibility Release Process](https://wiki.mozilla.org/Compatibility/System_Addon/Release_Process#Shipping_interventions_with_an_out-of-band_System_Addon_Update)
-- {doc}`Train-hopping for New Tab </browser/extensions/newtab/docs/v2-system-addon/train_hopping>`
 
 ## Definitions
 

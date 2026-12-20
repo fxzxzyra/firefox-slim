@@ -289,7 +289,6 @@ export default [
       "browser/components/extensions/**",
       "browser/components/firefoxview/**",
       "browser/components/messagepreview/actors/**",
-      "browser/components/newtab/**",
       "browser/components/nimbus/**",
       "browser/components/originattributes/test/browser/**",
       "browser/components/preferences/**",

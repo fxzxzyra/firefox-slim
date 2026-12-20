@@ -94,16 +94,11 @@ const tests = {
     for (let { name, testPath } of cssFiles) {
       let builtCSS = readFileSync(testPath, "utf8");
 
-      // Checked-in .css files are run through prettier by the build script, but
-      // other generated files (e.g. the nova .scss) are not, so only normalize
-      // the ones prettier touches.
-      let comparison = name.endsWith(".css")
-        ? await prettier.format(builtCSS, {
-            ...prettierConfig,
-            parser: "css",
-            printWidth: 160,
-          })
-        : builtCSS;
+      let comparison = await prettier.format(builtCSS, {
+        ...prettierConfig,
+        parser: "css",
+        printWidth: 160,
+      });
 
       if (comparison !== currentCSS[name]) {
         errors.push(`${name} is out of date`);

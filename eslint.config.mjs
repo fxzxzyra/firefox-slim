@@ -481,20 +481,6 @@ let config = [
     ...mozilla.configs["flat/require-jsdoc"],
   },
   {
-    name: "no-newtab-refs-outside-newtab",
-    files: ["**/*.mjs", "**/*.js", "**/*.sys.mjs"],
-    ignores: [
-      "tools/@types/generated/**",
-      "browser/base/content/test/browser-static/browser_all_files_referenced.js",
-      "tools/lint/eslint/eslint-plugin-mozilla/lib/rules/no-newtab-refs-outside-newtab.mjs",
-      "tools/lint/eslint/eslint-plugin-mozilla/tests/no-newtab-refs-outside-newtab.mjs",
-    ],
-    plugins: { mozilla },
-    rules: {
-      "mozilla/no-newtab-refs-outside-newtab": "error",
-    },
-  },
-  {
     name: "preferences-heading-level-via-config",
     // Remove once typechecking is enabled and violations fail patches
     files: ["browser/components/preferences/config/**/*.mjs"],

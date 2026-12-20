@@ -3,16 +3,7 @@
 
 "use strict";
 
-ChromeUtils.defineESModuleGetters(this, {
-  SponsorProtection:
-    "moz-src:///browser/components/newtab/SponsorProtection.sys.mjs",
-});
-
 // Test whether a visit information is annotated correctly when picking a result.
-
-if (AppConstants.platform === "macosx") {
-  requestLongerTimeout(2);
-}
 
 const {
   VISIT_SOURCE_ORGANIC,
@@ -181,7 +172,7 @@ add_task(async function basic() {
       await PlacesUtils.bookmarks.insert(bookmark);
     }
 
-    await BrowserTestUtils.withNewTab("about:blank", async browser => {
+    await BrowserTestUtils.withNewTab("about:blank", async () => {
       info("Pick result");
       let promiseVisited = waitForVisitNotification(payload.url);
       await pickResult({ input, payloadURL: payload.url });
@@ -192,10 +183,6 @@ add_task(async function basic() {
         expected,
       });
       databaseResults.push({ description, frecency });
-      Assert.ok(
-        !SponsorProtection.isProtectedBrowser(browser),
-        "Navigations from the URL bar do not cause sponsor protection at this time."
-      );
     });
 
     ProvidersManager.getInstanceForSap("urlbar").unregisterProvider(provider);
@@ -241,7 +228,7 @@ add_task(async function redirection() {
   const input = "exa";
   const provider = registerProvider(payload);
 
-  await BrowserTestUtils.withNewTab("about:home", async () => {
+  await BrowserTestUtils.withNewTab("about:blank", async () => {
     info("Pick result");
     let promises = [
       waitForVisitNotification(payload.url),

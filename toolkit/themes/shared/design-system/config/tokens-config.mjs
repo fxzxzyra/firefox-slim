@@ -7,7 +7,6 @@ import StyleDictionary from "style-dictionary";
 import { COLLECTIONS } from "./helpers/figma-format/constants.mjs";
 import { createDesktopFormat } from "./helpers/desktop-format/create-desktop-format.mjs";
 import { createFigmaFormat } from "./helpers/figma-format/create-figma-format.mjs";
-import { createNovaNewtabFormat } from "./helpers/nova-newtab-format/create-nova-newtab-format.mjs";
 import { createTokensTableFormat } from "./helpers/tokens-table-format/create-tokens-table-format.mjs";
 import {
   getExternalComponentFileConfig,
@@ -39,7 +38,6 @@ export default {
       "css/variables/shared": createDesktopFormat(),
       "css/variables/brand": createDesktopFormat({ surface: "brand" }),
       "css/variables/platform": createDesktopFormat({ surface: "platform" }),
-      "css/variables/nova-newtab": createNovaNewtabFormat(),
       "javascript/tokens-table": args => createTokensTableFormat(args, false),
       "javascript/semantic-categories": args =>
         createTokensTableFormat(args, true),
@@ -70,11 +68,6 @@ export default {
         {
           destination: "dist/tokens-platform.css",
           format: "css/variables/platform",
-        },
-        {
-          destination:
-            "../../../../browser/extensions/newtab/content-src/styles/nova/_tokens.scss",
-          format: "css/variables/nova-newtab",
         },
         ...getExternalComponentFileConfig(),
       ],

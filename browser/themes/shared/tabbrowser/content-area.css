@@ -6,8 +6,6 @@
 
 :root {
   --content-area-min-size: 25px;
-  /* --tabpanel-background-color matches $in-content-page-background in newtab
-     (browser/extensions/newtab/content-src/styles/_variables.scss) */
   --tabpanel-background-color: #f9f9fb;
   @media (-moz-content-prefers-color-scheme: dark) {
     --tabpanel-background-color: #2b2a33;

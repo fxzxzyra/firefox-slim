@@ -3952,31 +3952,6 @@ modules:
         peers:
           - *mathjazz
           - *eemeli
-      - name: New Tab Page
-        description: The new tab/home page.
-        includes:
-          - browser/components/newtab/**/*
-          - browser/extensions/newtab/**/*
-        meta:
-          components:
-            - Firefox::New Tab Page
-          owners_emeritus:
-            - *Mardak
-          peers_emeritus:
-            - *k88hudson
-            - *aoprea
-            - Amy Churchwell
-        owners:
-          - *thecount
-        peers:
-          - *ini
-          - *maxx
-          - *mconley
-          - *nbarrett
-          - *ninapy
-          - *rhamoui
-        machine_name: new_tab_page
-
       - name: Password Manager
         description: Managing, saving and filling logins.
         includes:
