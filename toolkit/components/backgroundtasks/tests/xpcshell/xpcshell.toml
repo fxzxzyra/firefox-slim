@@ -47,7 +47,7 @@ skip-if = [
 run-if = [
   "buildapp == 'browser'",
 ]
-reason = "ASRouter is Firefox-only."
+reason = "Browser targeting is Firefox-only."
 
 ["test_backgroundtask_unique_profile.js"]
 

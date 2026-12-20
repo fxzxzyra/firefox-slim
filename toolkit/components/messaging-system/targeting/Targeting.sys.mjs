@@ -7,9 +7,9 @@ import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  ASRouterTargeting:
+  BrowserTargeting:
     // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
-    "resource:///modules/asrouter/ASRouterTargeting.sys.mjs",
+    "moz-src:///browser/components/nimbus/BrowserTargeting.sys.mjs",
   ClientEnvironmentBase:
     "resource://gre/modules/components-utils/ClientEnvironment.sys.mjs",
   FilterExpressions:
@@ -27,15 +27,15 @@ const ERROR_TYPES = {
 
 const TargetingEnvironment = {
   get locale() {
-    return lazy.ASRouterTargeting.Environment.locale;
+    return lazy.BrowserTargeting.Environment.locale;
   },
 
   get localeLanguageCode() {
-    return lazy.ASRouterTargeting.Environment.localeLanguageCode;
+    return lazy.BrowserTargeting.Environment.localeLanguageCode;
   },
 
   get region() {
-    return lazy.ASRouterTargeting.Environment.region;
+    return lazy.BrowserTargeting.Environment.region;
   },
 
   get userId() {

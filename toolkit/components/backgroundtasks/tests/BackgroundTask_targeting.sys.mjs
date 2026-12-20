@@ -4,7 +4,7 @@
 
 import { EXIT_CODE } from "resource://gre/modules/BackgroundTasksManager.sys.mjs";
 
-import { ASRouterTargeting } from "resource:///modules/asrouter/ASRouterTargeting.sys.mjs";
+import { BrowserTargeting } from "moz-src:///browser/components/nimbus/BrowserTargeting.sys.mjs";
 
 // Background tasks are "live" with a temporary profile that doesn't map common
 // network preferences to https://mochi.test in the way that regular testing
@@ -12,7 +12,6 @@ import { ASRouterTargeting } from "resource:///modules/asrouter/ASRouterTargetin
 // network connections.  Exclude these.
 const EXCLUDED_NAMES = [
   "region", // Queries Mozilla Location Services.
-  "needsUpdate", // Queries Balrog update server.
 ];
 
 /**
@@ -22,9 +21,9 @@ const EXCLUDED_NAMES = [
 export async function runBackgroundTask() {
   let exitCode = EXIT_CODE.SUCCESS;
 
-  // Can't use `ASRouterTargeting.getEnvironmentSnapshot`, since that
+  // Can't use `BrowserTargeting.getEnvironmentSnapshot`, since that
   // ignores errors, and this is testing that every getter succeeds.
-  let target = ASRouterTargeting.Environment;
+  let target = BrowserTargeting.Environment;
   let environment = {};
   for (let name of Object.keys(target)) {
     if (EXCLUDED_NAMES.includes(name)) {
@@ -40,7 +39,7 @@ export async function runBackgroundTask() {
     }
   }
 
-  console.log(`ASRouterTargeting.Environment:`, environment);
+  console.log(`BrowserTargeting.Environment:`, environment);
 
   console.error(`runBackgroundTask: exiting with status ${exitCode}`);
 

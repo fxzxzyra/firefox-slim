@@ -23,7 +23,6 @@ with Files("controlcenter/**"):
 
 DIRS += [
     "about",
-    "asrouter",
     "backup",
     "contextualidentity",
     "controlcenter",

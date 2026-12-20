@@ -8,9 +8,9 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
   _ExperimentFeature: "resource://nimbus/ExperimentAPI.sys.mjs",
-  ASRouterTargeting:
+  BrowserTargeting:
     // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
-    "resource:///modules/asrouter/ASRouterTargeting.sys.mjs",
+    "moz-src:///browser/components/nimbus/BrowserTargeting.sys.mjs",
   AsyncShutdown: "resource://gre/modules/AsyncShutdown.sys.mjs",
   ExperimentAPI: "resource://nimbus/ExperimentAPI.sys.mjs",
   JsonSchema: "resource://gre/modules/JsonSchema.sys.mjs",
@@ -1293,7 +1293,7 @@ export class EnrollmentsContext {
     const context = lazy.TargetingContext.combineContexts(
       customContext,
       this.manager.createTargetingContext(),
-      lazy.ASRouterTargeting.Environment
+      lazy.BrowserTargeting.Environment
     );
 
     lazy.log.debug("Testing targeting expression:", jexlString);

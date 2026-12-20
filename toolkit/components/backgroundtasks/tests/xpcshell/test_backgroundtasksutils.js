@@ -8,7 +8,7 @@ const { BackgroundTasksUtils } = ChromeUtils.importESModule(
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
-  ASRouterTargeting: "resource:///modules/asrouter/ASRouterTargeting.sys.mjs",
+  BrowserTargeting: "moz-src:///browser/components/nimbus/BrowserTargeting.sys.mjs",
 });
 
 setupProfileService();
@@ -144,7 +144,7 @@ add_task(async function test_readTelemetryClientID() {
 
 add_task(
   {
-    skip_if: () => AppConstants.MOZ_BUILD_APP !== "browser", // ASRouter is Firefox-only.
+    skip_if: () => AppConstants.MOZ_BUILD_APP !== "browser", // Browser targeting is Firefox-only.
   },
   async function test_readFirefoxMessagingSystemTargetingSnapshot() {
     let profileService = Cc[
@@ -176,11 +176,11 @@ add_task(
     let target = {
       // `Date` instances and strings do not `deepEqual` each other.
       currentDate: JSON.stringify(
-        await lazy.ASRouterTargeting.Environment.currentDate
+        await lazy.BrowserTargeting.Environment.currentDate
       ),
-      firefoxVersion: lazy.ASRouterTargeting.Environment.firefoxVersion,
+      firefoxVersion: lazy.BrowserTargeting.Environment.firefoxVersion,
     };
-    let expected = await lazy.ASRouterTargeting.getEnvironmentSnapshot({
+    let expected = await lazy.BrowserTargeting.getEnvironmentSnapshot({
       targets: [target],
     });
 

@@ -9,6 +9,7 @@ MOZ_SRC_FILES += [
     "AboutStudies.sys.mjs",
     "AboutStudiesChild.sys.mjs",
     "AboutStudiesParent.sys.mjs",
+    "BrowserTargeting.sys.mjs",
 ]
 
 JAR_MANIFESTS += ["jar.mn"]
@@ -16,3 +17,5 @@ JAR_MANIFESTS += ["jar.mn"]
 BROWSER_CHROME_MANIFESTS += [
     "tests/browser/browser.toml",
 ]
+
+XPCSHELL_TESTS_MANIFESTS += ["tests/xpcshell/xpcshell.toml"]

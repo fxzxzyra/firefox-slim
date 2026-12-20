@@ -6,7 +6,6 @@
 !toolkit/components/promiseworker/worker/PromiseWorker.js
 !toolkit/components/promiseworker/worker/PromiseWorker.mjs
 !toolkit/components/resistfingerprinting/RFPTargetConstants.sys.mjs
-browser/components/asrouter/modules/ASRouterTargeting.sys.mjs
 browser/components/enterprisepolicies/EphemeralContainerWatcher.sys.mjs
 browser/components/enterprisepolicies/Policies.sys.mjs
 browser/components/enterprisepolicies/helpers/BookmarksPolicies.sys.mjs

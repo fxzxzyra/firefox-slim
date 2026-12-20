@@ -2,4 +2,4 @@
 head = ""
 firefox-appdir = "browser"
 
-["test_ASRouterTargeting_snapshot.js"]
+["test_BrowserTargeting_snapshot.js"]

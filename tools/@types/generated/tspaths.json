@@ -1138,9 +1138,6 @@
       "resource:///modules/ZoomUI.sys.mjs": [
         "../../../browser/modules/ZoomUI.sys.mjs"
       ],
-      "resource:///modules/asrouter/ASRouterTargeting.sys.mjs": [
-        "../../../browser/components/asrouter/modules/ASRouterTargeting.sys.mjs"
-      ],
       "resource:///modules/policies/BookmarksPolicies.sys.mjs": [
         "../../../browser/components/enterprisepolicies/helpers/BookmarksPolicies.sys.mjs"
       ],

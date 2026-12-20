@@ -5,7 +5,7 @@ http://creativecommons.org/publicdomain/zero/1.0/ */
 ChromeUtils.defineESModuleGetters(this, {
   URILoadingHelper: "resource:///modules/URILoadingHelper.sys.mjs",
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
-  ASRouterTargeting: "resource:///modules/asrouter/ASRouterTargeting.sys.mjs",
+  BrowserTargeting: "moz-src:///browser/components/nimbus/BrowserTargeting.sys.mjs",
 });
 
 const URL_TO_LOAD = "https://example.com/";
@@ -59,7 +59,7 @@ add_task(async function opens_a_new_window_not_reusing_existing_window() {
 });
 
 add_task(async function opens_with_requested_dimensions() {
-  const { width, height } = ASRouterTargeting.Environment.primaryResolution;
+  const { width, height } = BrowserTargeting.Environment.primaryResolution;
   if (width < 800 || height < 600) {
     ok(true, "Skipping: screen too small to reliably test window dimensions");
     return;

@@ -5,9 +5,9 @@
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
-  ASRouterTargeting:
+  BrowserTargeting:
     // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
-    "resource:///modules/asrouter/ASRouterTargeting.sys.mjs",
+    "moz-src:///browser/components/nimbus/BrowserTargeting.sys.mjs",
   ClientID: "resource://gre/modules/ClientID.sys.mjs",
   ExperimentAPI: "resource://nimbus/ExperimentAPI.sys.mjs",
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
@@ -323,7 +323,7 @@ async function recordTargetingContextAttributes() {
   const context = new lazy.TargetingContext(
     lazy.TargetingContext.combineContexts(
       lazy.ExperimentAPI.manager.createTargetingContext(),
-      lazy.ASRouterTargeting.Environment
+      lazy.BrowserTargeting.Environment
     )
   ).ctx;
 

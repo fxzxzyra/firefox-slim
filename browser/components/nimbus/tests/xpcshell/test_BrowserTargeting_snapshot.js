@@ -4,8 +4,8 @@
 
 "use strict";
 
-const { ASRouterTargeting } = ChromeUtils.importESModule(
-  "resource:///modules/asrouter/ASRouterTargeting.sys.mjs"
+const { BrowserTargeting } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/nimbus/BrowserTargeting.sys.mjs"
 );
 
 add_task(async function should_ignore_rejections() {
@@ -19,7 +19,7 @@ add_task(async function should_ignore_rejections() {
     },
   };
 
-  let snapshot = await ASRouterTargeting.getEnvironmentSnapshot({
+  let snapshot = await BrowserTargeting.getEnvironmentSnapshot({
     targets: [target],
   });
   Assert.deepEqual(snapshot, { environment: { foo: 1 }, version: 1 });
@@ -53,7 +53,7 @@ add_task(async function nested_objects() {
     },
   };
 
-  const snapshot = await ASRouterTargeting.getEnvironmentSnapshot({
+  const snapshot = await BrowserTargeting.getEnvironmentSnapshot({
     targets: [target],
   });
   Assert.deepEqual(
@@ -89,7 +89,7 @@ add_task(async function arrays() {
     }),
   };
 
-  const snapshot = await ASRouterTargeting.getEnvironmentSnapshot({
+  const snapshot = await BrowserTargeting.getEnvironmentSnapshot({
     targets: [target],
   });
   Assert.deepEqual(
@@ -125,7 +125,7 @@ add_task(async function target_order() {
   };
 
   // target3 supercedes target2; both supercede target1.
-  let snapshot = await ASRouterTargeting.getEnvironmentSnapshot({
+  let snapshot = await BrowserTargeting.getEnvironmentSnapshot({
     targets: [target3, target2, target1],
   });
   Assert.deepEqual(snapshot, {
@@ -152,7 +152,7 @@ add_task(async function quit_application_unsticks_hung_properties() {
     stuck: new Promise(() => {}),
   };
 
-  let snapshotPromise = ASRouterTargeting.getEnvironmentSnapshot({
+  let snapshotPromise = BrowserTargeting.getEnvironmentSnapshot({
     targets: [raceTarget],
   });
 
@@ -191,7 +191,7 @@ add_task(async function quit_application_unsticks_hung_properties() {
   };
 
   Assert.deepEqual(
-    await ASRouterTargeting.getEnvironmentSnapshot({
+    await BrowserTargeting.getEnvironmentSnapshot({
       targets: [postQuitTarget],
     }),
     { environment: {}, version: 1 },

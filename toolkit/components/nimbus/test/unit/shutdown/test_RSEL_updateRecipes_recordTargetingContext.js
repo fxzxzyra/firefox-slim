@@ -4,15 +4,15 @@
 
 "use strict";
 
-const { ASRouterTargeting } = ChromeUtils.importESModule(
-  "resource:///modules/asrouter/ASRouterTargeting.sys.mjs"
+const { BrowserTargeting } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/nimbus/BrowserTargeting.sys.mjs"
 );
 
 add_task(async function test() {
   const { sandbox, loader, cleanup } = await NimbusTestUtils.setupTest();
 
   const blocker = Promise.withResolvers();
-  sandbox.stub(ASRouterTargeting.Environment, "totalBookmarksCount").get(() => {
+  sandbox.stub(BrowserTargeting.Environment, "totalBookmarksCount").get(() => {
     blocker.resolve();
     return new Promise(() => {});
   });

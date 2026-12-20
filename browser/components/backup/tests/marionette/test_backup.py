@@ -263,7 +263,7 @@ class BackupTest(MarionetteTestCase):
 
           ChromeUtils.defineESModuleGetters(this, {
             BackupService: "moz-src:///browser/components/backup/BackupService.sys.mjs",
-            ASRouterTargeting: "resource:///modules/asrouter/ASRouterTargeting.sys.mjs",
+            BrowserTargeting: "moz-src:///browser/components/nimbus/BrowserTargeting.sys.mjs",
           });
 
           let bs = BackupService.init();
@@ -273,7 +273,7 @@ class BackupTest(MarionetteTestCase):
 
           let [outerResolve] = arguments;
           (async () => {
-            await ASRouterTargeting.Environment.backupsInfo;
+            await BrowserTargeting.Environment.backupsInfo;
             await bs.cleanupBackupFiles();
             bs.setScheduledBackups(false);
           })().then(outerResolve);

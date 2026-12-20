@@ -2,44 +2,12 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// We use importESModule here instead of static import so that
-// the Karma test environment won't choke on this module. This
-// is because the Karma test environment already stubs out
-// XPCOMUtils, AppConstants, NewTabUtils and ShellService, and
-// overrides importESModule to be a no-op (which can't be done
-// for a static import statement).
-
-// eslint-disable-next-line mozilla/use-static-import
-const { XPCOMUtils } = ChromeUtils.importESModule(
-  "resource://gre/modules/XPCOMUtils.sys.mjs"
-);
-
-// eslint-disable-next-line mozilla/use-static-import
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-
-// eslint-disable-next-line mozilla/use-static-import
-const { NewTabUtils } = ChromeUtils.importESModule(
-  "resource://gre/modules/NewTabUtils.sys.mjs"
-);
-
-// eslint-disable-next-line mozilla/use-static-import
-const { ShellService } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/shell/ShellService.sys.mjs"
-);
-
-// eslint-disable-next-line mozilla/use-static-import
-const { ClientID } = ChromeUtils.importESModule(
-  "resource://gre/modules/ClientID.sys.mjs"
-);
-
-// eslint-disable-next-line mozilla/use-static-import
-const { PlacesUtils } = ChromeUtils.importESModule(
-  "resource://gre/modules/PlacesUtils.sys.mjs"
-);
-
-// eslint-disable-next-line mozilla/use-static-import
+import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+import { NewTabUtils } from "resource://gre/modules/NewTabUtils.sys.mjs";
+import { ShellService } from "moz-src:///browser/components/shell/ShellService.sys.mjs";
+import { ClientID } from "resource://gre/modules/ClientID.sys.mjs";
+import { PlacesUtils } from "resource://gre/modules/PlacesUtils.sys.mjs";
 
 const lazy = {};
 
@@ -47,7 +15,7 @@ ChromeUtils.defineLazyGetter(lazy, "log", () => {
   const { Logger } = ChromeUtils.importESModule(
     "resource://messaging-system/lib/Logger.sys.mjs"
   );
-  return new Logger("ASRouterTargeting");
+  return new Logger("BrowserTargeting");
 });
 
 const PUSH_SERVICE_SYS_MJS = "moz-src:///dom/push/PushService.sys.mjs";
@@ -86,7 +54,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///browser/components/sessionstore/SessionStartup.sys.mjs",
   SessionStore:
     "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
-  TargetingContext: "resource://messaging-system/targeting/Targeting.sys.mjs",
   TabNotes: "moz-src:///browser/components/tabnotes/TabNotes.sys.mjs",
 
   TelemetryEnvironment: "resource://gre/modules/TelemetryEnvironment.sys.mjs",
@@ -165,9 +132,6 @@ const FRECENT_SITES_MIN_FRECENCY = PlacesUtils.history.pageFrecencyThreshold(
   false
 );
 
-const CACHE_EXPIRATION = 5 * 60 * 1000;
-const jexlEvaluationCache = new Map();
-
 /**
  * CachedTargetingGetter
  *
@@ -175,7 +139,7 @@ const jexlEvaluationCache = new Map();
  * @param options {any=} Options passed to the method
  * @param updateInterval {number?} Update interval for query. Defaults to FRECENT_SITES_UPDATE_INTERVAL
  */
-export function CachedTargetingGetter(
+function CachedTargetingGetter(
   property,
   options = null,
   updateInterval = FRECENT_SITES_UPDATE_INTERVAL,
@@ -184,11 +148,6 @@ export function CachedTargetingGetter(
   return {
     _lastUpdated: 0,
     _value: null,
-    // For testing
-    expire() {
-      this._lastUpdated = 0;
-      this._value = null;
-    },
     async get() {
       const now = Date.now();
       if (now - this._lastUpdated >= updateInterval) {
@@ -200,15 +159,7 @@ export function CachedTargetingGetter(
   };
 }
 
-export const QueryCache = {
-  expireAll() {
-    Object.keys(this.queries).forEach(query => {
-      this.queries[query].expire();
-    });
-    Object.keys(this.getters).forEach(key => {
-      this.getters[key].expire();
-    });
-  },
+const QueryCache = {
   queries: {
     TopFrecentSites: new CachedTargetingGetter("getTopFrecentSites", {
       ignoreBlocked: FRECENT_SITES_IGNORE_BLOCKED,
@@ -228,13 +179,6 @@ export const QueryCache = {
       null,
       FRECENT_SITES_UPDATE_INTERVAL,
       ShellService
-    ),
-
-    currentThemes: new CachedTargetingGetter(
-      "getAddonsByTypes",
-      ["theme"],
-      FRECENT_SITES_UPDATE_INTERVAL,
-      lazy.AddonManager // eslint-disable-line mozilla/valid-lazy
     ),
 
     profileGroupId: new CachedTargetingGetter(
@@ -298,85 +242,6 @@ export const QueryCache = {
     ),
   },
 };
-
-/**
- * sortMessagesByWeightedRank
- *
- * Each message has an associated weight, which is guaranteed to be strictly
- * positive. Sort the messages so that higher weighted messages are more likely
- * to come first.
- *
- * Specifically, sort them so that the probability of message x_1 with weight
- * w_1 appearing before message x_2 with weight w_2 is (w_1 / (w_1 + w_2)).
- *
- * This is equivalent to requiring that x_1 appearing before x_2 is (w_1 / w_2)
- * "times" as likely as x_2 appearing before x_1.
- *
- * See Bug 1484996, Comment 2 for a justification of the method.
- *
- * @param {Array} messages - A non-empty array of messages to sort, all with
- *                           strictly positive weights
- * @returns the sorted array
- */
-function sortMessagesByWeightedRank(messages) {
-  return messages
-    .map(message => ({
-      message,
-      rank: Math.pow(Math.random(), 1 / message.weight),
-    }))
-    .sort((a, b) => b.rank - a.rank)
-    .map(({ message }) => message);
-}
-
-/**
- * getSortedMessages - Given an array of Messages, applies sorting and filtering rules
- *                     in expected order.
- *
- * @param {Array<Message>} messages
- * @param {{}} options
- * @param {boolean} options.ordered - Should .order be used instead of random weighted sorting?
- * @returns {Array<Message>}
- */
-export function getSortedMessages(messages, options = {}) {
-  let { ordered } = { ordered: false, ...options };
-  let result = messages;
-
-  if (!ordered) {
-    result = sortMessagesByWeightedRank(result);
-  }
-
-  result.sort((a, b) => {
-    // Next, sort by priority
-    if (a.priority > b.priority || (!isNaN(a.priority) && isNaN(b.priority))) {
-      return -1;
-    }
-    if (a.priority < b.priority || (isNaN(a.priority) && !isNaN(b.priority))) {
-      return 1;
-    }
-
-    // Sort messages with targeting expressions higher than those with none
-    if (a.targeting && !b.targeting) {
-      return -1;
-    }
-    if (!a.targeting && b.targeting) {
-      return 1;
-    }
-
-    // Next, sort by order *ascending* if ordered = true
-    if (ordered) {
-      if (a.order > b.order || (!isNaN(a.order) && isNaN(b.order))) {
-        return 1;
-      }
-      if (a.order < b.order || (isNaN(a.order) && !isNaN(b.order))) {
-        return -1;
-      }
-    }
-
-    return 0;
-  });
-
-  return result;
-}
 
 /**
  * parseAboutPageURL - Parse a URL string retrieved from about:home and about:new, returns
@@ -1031,13 +896,13 @@ const TargetingGetters = {
 
 /**
  * Sentinel rejection thrown by per-property promises in
- * `ASRouterTargeting.getEnvironmentSnapshot` when `quit-application`
+ * `BrowserTargeting.getEnvironmentSnapshot` when `quit-application`
  * fires while the property is still being awaited. Lets the caller
  * tell a shutdown-induced drop from a real per-property failure.
  */
 class QuitDuringSnapshotError extends Error {}
 
-export const ASRouterTargeting = {
+export const BrowserTargeting = {
   Environment: TargetingGetters,
 
   /**
@@ -1051,18 +916,16 @@ export const ASRouterTargeting = {
    *
    * @param {object} options - object containing:
    * @param {Array<object>|null} options.targets -
-   *        targeting environments to snapshot; (default: `[ASRouterTargeting.Environment]`)
+   *        targeting environments to snapshot; (default: `[BrowserTargeting.Environment]`)
    * @return {object} snapshot of target with `environment` object and `version` integer.
    */
   async getEnvironmentSnapshot({
-    targets = [ASRouterTargeting.Environment],
+    targets = [BrowserTargeting.Environment],
   } = {}) {
     // Each per-property promise races its resolution against this shared
     // `quit-application` observer. Without the race, a property whose
     // resolver waits on something that does not unblock until after
-    // shutdown (notably `UpdateService.waitForOtherInstances`, which
-    // can hang for hours when a second Firefox instance holds the update
-    // lock) keeps the `targeting.snapshot` JSON store's
+    // shutdown keeps the `targeting.snapshot` JSON store's
     // `IOUtils.profileBeforeChange` blocker pending until AsyncShutdown
     // crashes the process. See bug 1830551.
     let quitObserver;
@@ -1144,198 +1007,6 @@ export const ASRouterTargeting = {
     } finally {
       Services.obs.removeObserver(quitObserver, "quit-application");
     }
-  },
-
-  /**
-   * Return the list of trigger objects for a message, normalizing the singular
-   * `trigger` and plural `triggers` forms. When both are present, `triggers`
-   * takes precedence.
-   *
-   * @param {object} message An AS router message
-   * @returns {Array<object>} The message's triggers, or an empty array.
-   */
-  getMessageTriggers(message) {
-    if (Array.isArray(message?.triggers)) {
-      return message.triggers;
-    }
-    return message?.trigger ? [message.trigger] : [];
-  },
-
-  isTriggerMatch(trigger = {}, candidateMessageTrigger = {}) {
-    if (trigger.id !== candidateMessageTrigger.id) {
-      return false;
-    } else if (
-      !candidateMessageTrigger.params &&
-      !candidateMessageTrigger.patterns
-    ) {
-      return true;
-    }
-
-    if (!trigger.param) {
-      return false;
-    }
-
-    return (
-      (candidateMessageTrigger.params &&
-        trigger.param.host &&
-        candidateMessageTrigger.params.includes(trigger.param.host)) ||
-      (candidateMessageTrigger.params &&
-        trigger.param.type &&
-        candidateMessageTrigger.params.filter(t => t === trigger.param.type)
-          .length) ||
-      (candidateMessageTrigger.params &&
-        trigger.param.type &&
-        candidateMessageTrigger.params.filter(
-          t => (t & trigger.param.type) === t
-        ).length) ||
-      (candidateMessageTrigger.patterns &&
-        trigger.param.url &&
-        new MatchPatternSet(candidateMessageTrigger.patterns).matches(
-          trigger.param.url
-        ))
-    );
-  },
-
-  /**
-   * getCachedEvaluation - Return a cached jexl evaluation if available
-   *
-   * @param {string} targeting JEXL expression to lookup
-   * @returns {obj|null} Object with value result or null if not available
-   */
-  getCachedEvaluation(targeting) {
-    if (jexlEvaluationCache.has(targeting)) {
-      const { timestamp, value } = jexlEvaluationCache.get(targeting);
-      if (Date.now() - timestamp <= CACHE_EXPIRATION) {
-        return { value };
-      }
-      jexlEvaluationCache.delete(targeting);
-    }
-
-    return null;
-  },
-
-  /**
-   * checkMessageTargeting - Checks is a message's targeting parameters are satisfied
-   *
-   * @param {*} message An AS router message
-   * @param {obj} targetingContext a TargetingContext instance complete with eval environment
-   * @param {func} onError A function to handle errors (takes two params; error, message)
-   * @param {boolean} shouldCache Should the JEXL evaluations be cached and reused.
-   * @returns
-   */
-  async checkMessageTargeting(message, targetingContext, onError, shouldCache) {
-    lazy.log.debug(
-      "in checkMessageTargeting, arguments = ",
-      Array.from(arguments) // eslint-disable-line prefer-rest-params
-    );
-
-    const targeting = message.targeting || "true";
-
-    let result;
-    try {
-      if (shouldCache) {
-        result = this.getCachedEvaluation(targeting);
-        if (result) {
-          return result.value;
-        }
-      }
-      // Used to report the source of the targeting error in the case of
-      // undesired events
-      targetingContext.setTelemetrySource(message.id);
-      result = await targetingContext.evalWithDefault(targeting);
-      if (shouldCache) {
-        jexlEvaluationCache.set(targeting, {
-          timestamp: Date.now(),
-          value: result,
-        });
-      }
-    } catch (error) {
-      if (onError) {
-        onError(error, message);
-      }
-      console.error(error);
-      result = false;
-    }
-    return result;
-  },
-
-  _isMessageMatch(
-    message,
-    trigger,
-    targetingContext,
-    onError,
-    shouldCache = false
-  ) {
-    const messageTriggers = this.getMessageTriggers(message);
-    return (
-      message &&
-      // If a trigger with an id was passed, the message must have a matching
-      // trigger. Otherwise, only untriggered messages are eligible.
-      (trigger?.id
-        ? messageTriggers.some(mt => this.isTriggerMatch(trigger, mt))
-        : !messageTriggers.length) &&
-      this.checkMessageTargeting(
-        message,
-        targetingContext,
-        onError,
-        shouldCache
-      )
-    );
-  },
-
-  /**
-   * findMatchingMessage - Given an array of messages, returns one message
-   *                       whos targeting expression evaluates to true
-   *
-   * @param {Array<Message>} messages An array of AS router messages
-   * @param {trigger} string A trigger expression if a message for that trigger is desired
-   * @param {obj|null} context A FilterExpression context. Defaults to TargetingGetters above.
-   * @param {func} onError A function to handle errors (takes two params; error, message)
-   * @param {func} ordered An optional param when true sort message by order specified in message
-   * @param {boolean} shouldCache Should the JEXL evaluations be cached and reused.
-   * @param {boolean} returnAll Should we return all matching messages, not just the first one found.
-   * @returns {obj|Array<Message>} If returnAll is false, a single message. If returnAll is true, an array of messages.
-   */
-  async findMatchingMessage({
-    messages,
-    trigger = {},
-    context = {},
-    onError,
-    ordered = false,
-    shouldCache = false,
-    returnAll = false,
-  }) {
-    const sortedMessages = getSortedMessages(messages, { ordered });
-    lazy.log.debug("in findMatchingMessage, sortedMessages = ", sortedMessages);
-    const matching = returnAll ? [] : null;
-    const targetingContext = new lazy.TargetingContext(
-      lazy.TargetingContext.combineContexts(
-        context,
-        this.Environment,
-        trigger.context || {}
-      )
-    );
-
-    const isMatch = candidate =>
-      this._isMessageMatch(
-        candidate,
-        trigger,
-        targetingContext,
-        onError,
-        shouldCache
-      );
-
-    for (const candidate of sortedMessages) {
-      if (await isMatch(candidate)) {
-        // If not returnAll, we should return the first message we find that matches.
-        if (!returnAll) {
-          return candidate;
-        }
-
-        matching.push(candidate);
-      }
-    }
-    return matching;
   },
 };
 
