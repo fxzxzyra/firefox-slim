@@ -226,22 +226,7 @@ include("/ipc/chromium/chromium-config.mozbuild")
 FINAL_LIBRARY = "xul"
 
 
-extra_vars = ()
-if CONFIG["NIGHTLY_BUILD"] and not CONFIG["MOZ_NO_SMART_CARDS"]:
-    extra_vars = (
-        "MOZ_PKCS11_PROCESS_NAME_BRANDED",
-        "MOZ_PKCS11_PROCESS_BUNDLENAME",
-    )
-
-for var in (
-    "MOZ_CHILD_PROCESS_NAME",
-    "MOZ_CHILD_PROCESS_BUNDLENAME",
-    "MOZ_EME_PROCESS_NAME_BRANDED",
-    "MOZ_EME_PROCESS_BUNDLENAME",
-    "MOZ_GPU_PROCESS_NAME_BRANDED",
-    "MOZ_GPU_PROCESS_BUNDLENAME",
-) + extra_vars:
-    DEFINES[var] = '"%s"' % CONFIG[var]
+DEFINES["MOZ_CHILD_PROCESS_NAME"] = '"%s"' % CONFIG["MOZ_CHILD_PROCESS_NAME"]
 
 
 TEST_DIRS += [

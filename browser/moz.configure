@@ -33,11 +33,6 @@ include("../toolkit/moz.configure")
     with_system_nss_option,
     artifact_builds,
     moz_child_process_name,
-    moz_eme_process_name,
-    moz_gpu_process_name,
-    moz_pkcs11_process_name,
-    milestone.is_nightly,
-    disable_smart_cards,
     llvm_symbolizer,
     clang_rt_asan_lib_path,
     moz_pkg_binpath,
@@ -47,8 +42,7 @@ include("../toolkit/moz.configure")
 @imports(_from="os.path", _import="basename")
 def package_manifest_defines(
     app_name, app_displayname, debug, layout_debugger, system_nspr, system_nss,
-    artifact_builds, child_process_name, eme_process_name, gpu_process_name,
-    pkcs11_process_name, is_nightly, no_smart_cards, llvm_symbolizer,
+    artifact_builds, child_process_name, llvm_symbolizer,
     clang_rt_asan_lib_path, binpath, respath,
 ):
     defines = [
@@ -58,8 +52,6 @@ def package_manifest_defines(
         "-DJAREXT=",
         "-DMOZ_GTK=1",
         f"-DMOZ_CHILD_PROCESS_NAME={child_process_name or ''}",
-        f"-DMOZ_EME_PROCESS_NAME={eme_process_name or ''}",
-        f"-DMOZ_GPU_PROCESS_NAME={gpu_process_name or ''}",
         f"-DBINPATH={binpath}",
         f"-DRESPATH={respath}",
     ]
@@ -73,8 +65,6 @@ def package_manifest_defines(
         defines.append("-DMOZ_SYSTEM_NSS=1")
     if artifact_builds:
         defines.append("-DMOZ_ARTIFACT_BUILDS=1")
-    if is_nightly and not no_smart_cards:
-        defines.append(f"-DMOZ_PKCS11_PROCESS_NAME={pkcs11_process_name or ''}")
     if llvm_symbolizer:
         defines.append(f"-DLLVM_SYMBOLIZER={basename(llvm_symbolizer)}")
     if clang_rt_asan_lib_path:

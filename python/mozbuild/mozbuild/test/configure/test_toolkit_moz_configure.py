@@ -162,6 +162,26 @@ class TestToolkitMozConfigure(BaseConfigureTest):
                 )
                 self.assertEqual(sandbox.get_config("MOZ_EME_MODULES"), expected)
 
+    def test_linux_package_paths_and_compression(self):
+        for profile_use in (False, True):
+            for package_format in ("TAR", "TGZ", "XZ", "BZ2", "ZIP"):
+                with self.subTest(profile_use=profile_use, format=package_format):
+                    args = [
+                        "--enable-application=browser",
+                        f"MOZ_PKG_FORMAT={package_format}",
+                    ]
+                    if profile_use:
+                        args.append("--enable-profile-use")
+                    sandbox = self.get_sandbox({}, {}, args)
+                    self.assertEqual(sandbox.get_config("MOZ_PKG_BINPATH"), "bin")
+                    self.assertEqual(sandbox.get_config("MOZ_PKG_RESPATH"), "bin")
+                    self.assertEqual(
+                        sandbox.get_config("MOZ_PACKAGE_EXTRA_ARGS"),
+                        "--strong-compression"
+                        if package_format == "XZ" and profile_use
+                        else "",
+                    )
+
     def test_developer_options(self, milestone="42.0a1"):
         def get_value(args=[], environ={}):
             sandbox = self.get_sandbox({}, {}, args, environ)

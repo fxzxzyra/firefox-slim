@@ -3225,13 +3225,6 @@ set_config(
 )
 
 
-confvar(
-    "MOZ_MACBUNDLE_ID",
-    nargs=1,
-    set_as_config=False,
-    help="ID of the associated mac bundle",
-)
-
 option(
     env="MOZ_APP_REMOTINGNAME",
     nargs=1,
@@ -3261,23 +3254,6 @@ def moz_child_process_name(bin_suffix):
 
 
 set_config("MOZ_CHILD_PROCESS_NAME", moz_child_process_name)
-
-set_config(
-    "MOZ_CHILD_PROCESS_APPNAME",
-    depends_if(moz_app_displayname)(lambda v: f"{v}CP"),
-)
-
-with only_when(target_is_osx):
-    set_config(
-        "MOZ_CHILD_PROCESS_BUNDLEID",
-        depends("--with-distribution-id")(lambda v: f"{v[0]}.plugincontainer"),
-    )
-    set_define(
-        "MOZ_CHILD_PROCESS_BUNDLEID",
-        depends("--with-distribution-id")(lambda v: f'"{v[0]}.plugincontainer"'),
-    )
-    set_config("MOZ_CHILD_PROCESS_BUNDLENAME", "plugin-container.app")
-
 
 # Miscellaneous options
 # ==============================================================
@@ -3718,10 +3694,6 @@ def moz_langpack_eid_host(dev_edition):
 set_config("MOZ_LANGPACK_EID_HOST", moz_langpack_eid_host)
 
 
-# Every other platform just winds up in dist/bin
-non_macos_pkg_path = dependable("bin")
-
-
 # Smart card support
 # ==============================================================
 @depends(target)
@@ -3808,215 +3780,21 @@ set_config(
 )
 
 
-# OSX Packaging
-# ==============================================================
-
-with only_when(target_is_osx):
-    option(
-        "--with-macbundlename-prefix",
-        nargs=1,
-        help="Prefix for the mac bundle name",
-    )
-
-    @depends(moz_app_displayname, "--with-macbundlename-prefix", moz_debug)
-    def mac_bundle_name(moz_app_displayname, mac_bundle_name_prefix, moz_debug):
-        suffix = "Debug" if moz_debug else ""
-        prefix = mac_bundle_name_prefix[0] if mac_bundle_name_prefix else ""
-        app_displayname = moz_app_displayname if moz_app_displayname else ""
-        return f"{prefix}{app_displayname}{suffix}.app"
-
-    set_config("MOZ_MACBUNDLE_NAME", mac_bundle_name)
-
-    @depends(
-        "MOZ_MACBUNDLE_ID", moz_app_displayname, "--with-distribution-id", moz_debug
-    )
-    @imports("re")
-    def moz_mac_bundle_id(macbundle_id, app_displayname, distribution_id, moz_debug):
-        if macbundle_id:
-            bundle_id = macbundle_id[0]
-        elif app_displayname:
-            bundle_id = re.sub("[^a-z-]", "", app_displayname.lower())
-        else:
-            return
-
-        suffix = "debug" if moz_debug else ""
-        return f"{distribution_id[0]}.{bundle_id}{suffix}"
-
-    set_config("MOZ_MACBUNDLE_ID", moz_mac_bundle_id)
-    set_define("MOZ_MACBUNDLE_ID", moz_mac_bundle_id)
-
-    option(env="DMG_TOOL", nargs=1, help="Path to the dmg tool")
-    set_config("DMG_TOOL", depends_if("DMG_TOOL")(lambda x: x[0]))
-
-    # Media Plugin Helper
-    moz_eme_process_name = dependable("media-plugin-helper")
-
-    set_config("MOZ_EME_PROCESS_NAME", moz_eme_process_name)
-    set_config(
-        "MOZ_EME_PROCESS_NAME_BRANDED",
-        depends_if(moz_app_displayname)(lambda name: f"{name} Media Plugin Helper"),
-    )
-    set_config(
-        "MOZ_EME_PROCESS_BUNDLENAME",
-        depends(moz_eme_process_name)(lambda name: f"{name}.app"),
-    )
-
-    # Generate a lower case string with no spaces to be used as the bundle ID
-    # for the EME helper .app of the form org.mozilla.<executable-name>.
-    @depends(moz_app_displayname, moz_eme_process_name, "--with-distribution-id")
-    def moz_eme_process_bundle_id(app_displayname, eme_process_name, distribution_id):
-        if not app_displayname:
-            return
-
-        eme_process_bundle_id = app_displayname.replace(" ", "-").lower()
-        return f"{distribution_id[0]}.{eme_process_bundle_id}-{eme_process_name}"
-
-    set_config("MOZ_EME_PROCESS_BUNDLEID", moz_eme_process_bundle_id)
-
-    # GPU Helper
-    #
-    # Set up configuration strings for building and referencing the GPU process
-    # executable. For a local developer build where the display name is
-    # "Nightly", the strings will be as follows.
-    #
-    # MOZ_GPU_PROCESS_NAME = gpu-helper
-    # MOZ_GPU_PROCESS_NAME_BRANDED = Nightly GPU Helper
-    # MOZ_GPU_PROCESS_NAME_BUNDLENAME = gpu-helper.app
-    # MOZ_GPU_PROCESS_BUNDLEID = org.mozilla.nightly-gpu-helper
-    moz_gpu_process_name = dependable("gpu-helper")
-
-    set_config("MOZ_GPU_PROCESS_NAME", moz_gpu_process_name)
-    set_config(
-        "MOZ_GPU_PROCESS_NAME_BRANDED",
-        depends_if(moz_app_displayname)(lambda name: f"{name} GPU Helper"),
-    )
-    set_config(
-        "MOZ_GPU_PROCESS_BUNDLENAME",
-        depends(moz_gpu_process_name)(lambda name: f"{name}.app"),
-    )
-
-    # Generate a lower case string with no spaces to be used as the bundle ID
-    # for the GPU helper .app of the form org.mozilla.<executable-name>.
-    @depends(moz_app_displayname, moz_gpu_process_name, "--with-distribution-id")
-    def moz_gpu_process_bundle_id(app_displayname, gpu_process_name, distribution_id):
-        if not app_displayname:
-            return
-
-        gpu_process_bundle_id = app_displayname.replace(" ", "-").lower()
-        return f"{distribution_id[0]}.{gpu_process_bundle_id}-{gpu_process_name}"
-
-    set_config("MOZ_GPU_PROCESS_BUNDLEID", moz_gpu_process_bundle_id)
-
-    with only_when(milestone.is_nightly & ~disable_smart_cards):
-        # Security Module Helper
-        #
-        # Set up configuration strings for building and referencing the PKCS#11
-        # utility process executable. For a local developer build where the
-        # display name is "Nightly", the strings will be as follows.
-        #
-        # MOZ_PKCS11_PROCESS_NAME = security-module-helper
-        # MOZ_PKCS11_PROCESS_NAME_BRANDED = Nightly Security Module Helper
-        # MOZ_PKCS11_PROCESS_NAME_BUNDLENAME = security-module-helper.app
-        # MOZ_PKCS11_PROCESS_BUNDLEID = org.mozilla.nightly-security-module-helper
-        moz_pkcs11_process_name = dependable("security-module-helper")
-
-        set_config("MOZ_PKCS11_PROCESS_NAME", moz_pkcs11_process_name)
-        set_config(
-            "MOZ_PKCS11_PROCESS_NAME_BRANDED",
-            depends_if(moz_app_displayname)(
-                lambda name: f"{name} Security Module Helper"
-            ),
-        )
-        set_config(
-            "MOZ_PKCS11_PROCESS_BUNDLENAME",
-            depends(moz_pkcs11_process_name)(lambda name: f"{name}.app"),
-        )
-
-        # Generate a lower case string with no spaces to be used as the bundle ID
-        # for the PKCS11 helper .app of the form org.mozilla.<executable-name>.
-        @depends(moz_app_displayname, moz_pkcs11_process_name, "--with-distribution-id")
-        def moz_pkcs11_process_bundle_id(
-            app_displayname, pkcs11_process_name, distribution_id
-        ):
-            if not app_displayname:
-                return
-
-            pkcs11_process_bundle_id = app_displayname.replace(" ", "-").lower()
-            return (
-                f"{distribution_id[0]}.{pkcs11_process_bundle_id}-{pkcs11_process_name}"
-            )
-
-        set_config("MOZ_PKCS11_PROCESS_BUNDLEID", moz_pkcs11_process_bundle_id)
-
-
-@depends(mac_bundle_name, non_macos_pkg_path)
-def moz_pkg_binpath(mac_bundle_name, non_macos_pkg_path):
-    if mac_bundle_name:
-        return f"{mac_bundle_name}/Contents/MacOS"
-    return non_macos_pkg_path
-
-
+moz_pkg_binpath = dependable("bin")
+moz_pkg_respath = moz_pkg_binpath
 set_config("MOZ_PKG_BINPATH", moz_pkg_binpath)
-
-
-# Resource path for the precomplete file
-@depends(mac_bundle_name, non_macos_pkg_path)
-def moz_pkg_respath(mac_bundle_name, non_macos_pkg_path):
-    if mac_bundle_name:
-        return f"{mac_bundle_name}/Contents/Resources"
-    return non_macos_pkg_path
-
-
 set_config("MOZ_PKG_RESPATH", moz_pkg_respath)
-
-
-# Update-related programs: updater, maintenance service, update agent,
-# default browser agent.
-# ==============================================================
 
 
 # Per-format extra args passed to mozbuild.action.package
 # ==============================================================
-@depends(
-    moz_pkg_format,
-    toolkit,
-    enable_profile_use,
-    mac_bundle_name,
-    moz_branding_directory,
-    moz_app_displayname,
-    build_environment.topsrcdir,
-)
-@imports(_from="os.path", _import="join")
-@imports("shlex")
-def moz_package_extra_args(
-    pkg_format,
-    toolkit,
-    profile_use,
-    macbundle_name,
-    branding_dir,
-    app_displayname,
-    topsrcdir,
-):
-    args = []
+@depends(moz_pkg_format, enable_profile_use)
+def moz_package_extra_args(pkg_format, profile_use):
     # For non-shippable builds, we would rather finish the build sooner
     # than have optimal compression.
     if pkg_format == "XZ" and profile_use:
-        args.append("--strong-compression")
-    if pkg_format == "BZ2" and toolkit == "cocoa":
-        args += ["--app-name", macbundle_name]
-    if pkg_format == "DMG" and branding_dir:
-        brand = join(topsrcdir, branding_dir)
-        args += [
-            "--dsstore",
-            join(brand, "dsstore"),
-            "--background",
-            join(brand, "background.png"),
-            "--icon",
-            join(brand, "disk.icns"),
-            "--volume-name",
-            app_displayname,
-        ]
-    return " ".join(shlex.quote(a) for a in args)
+        return "--strong-compression"
+    return ""
 
 
 set_config("MOZ_PACKAGE_EXTRA_ARGS", moz_package_extra_args)
