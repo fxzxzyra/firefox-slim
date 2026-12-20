@@ -2984,6 +2984,8 @@ bool nsContentUtils::ShouldResistFingerprinting(nsIChannel* aChannel,
     return true;
   }
 
+  const auto contentType = loadInfo->GetExternalContentPolicyType();
+
   // Document types have no loading principal.  Subdocument types do have a
   // loading principal, but it is the loading principal of the parent
   // document; not the subdocument.
