@@ -159,7 +159,6 @@ toolbar .toolbarbutton-1 {
   list-style-image: url("chrome://browser/skin/menu.svg");
 }
 
-
 #PanelUI-menu-button[badge-status="addon-alert"] {
   list-style-image: url("chrome://browser/skin/menu-badged.svg");
 }
@@ -338,9 +337,6 @@ toolbar .toolbarbutton-1 {
   &[remote-control-running] {
     --toolbarbutton-icon-fill: var(--icon-color-success);
 
-    /* Same dot styling as the .toolbarbutton-badge.feature-callout rule in
-     * toolbarbuttons.css, duplicated here because this badge is keyed off an
-     * attribute rather than a class. Keep both in sync. */
     > .toolbarbutton-badge-stack > .toolbarbutton-badge {
       width: var(--toolbarbutton-badge-size);
       height: var(--toolbarbutton-badge-size);
@@ -360,10 +356,6 @@ toolbar .toolbarbutton-1 {
 
 #email-link-button {
   list-style-image: url("chrome://browser/skin/mail.svg");
-}
-
-#logins-button {
-  list-style-image: url("chrome://browser/skin/login.svg");
 }
 
 #share-tab-button {

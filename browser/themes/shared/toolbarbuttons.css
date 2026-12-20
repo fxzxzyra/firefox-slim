@@ -35,8 +35,6 @@
     --toolbarbutton-padding-inner: var(--toolbarbutton-padding-inner-compact);
     --toolbarbutton-padding-outer: 3px;
   }
-
-
 }
 
 #TabsToolbar {
@@ -217,10 +215,6 @@ toolbar .toolbarbutton-1 {
         outline-color: var(--toolbarbutton-outline-color-selected);
       }
     }
-  }
-
-  &.avatar-button-background > .toolbarbutton-badge-stack {
-    border: 1px solid var(--card-border-color);
   }
 }
 
@@ -566,22 +560,6 @@ toolbarseparator {
     /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     margin-inline-end: -7px !important;
   }
-
-  /* Alternative style for .toolbarbutton-badge used by CFR notifications */
-  &.feature-callout {
-    width: var(--toolbarbutton-badge-size);
-    height: var(--toolbarbutton-badge-size);
-    min-width: auto;
-    box-shadow: none;
-    border: none;
-    padding: 0;
-    display: block;
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    margin: -7px 0 0 !important;
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    margin-inline-end: -6px !important;
-    background: url(chrome://global/skin/icons/badge-blue.svg);
-  }
 }
 
 /* Flexible spacer sizing */
@@ -615,7 +593,6 @@ toolbar[keyNav]:not([collapsed], [customizing]) toolbartabstop,
 #vertical-tabs-newtab-button {
   -moz-user-focus: normal;
 }
-
 
 /* Document Picture-in-Picture API window */
 

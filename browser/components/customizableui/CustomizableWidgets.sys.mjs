@@ -302,9 +302,6 @@ export const CustomizableWidgets = [
       const { SidebarController } = aNode.documentGlobal;
       SidebarController.updateToolbarButton(aNode);
       aNode.setAttribute("overflows", "false");
-      // Show the toolbar button badge by setting the badged attribute.
-      // This activates badge styling by adding feature-callout class to the toolbarbutton-badge element.
-      aNode.setAttribute("badged", true);
     },
   },
   {
