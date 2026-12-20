@@ -4,7 +4,6 @@ file-whitespace:
     exclude:
         - accessible/tests/crashtests
         - accessible/tests/mochitest
-        - browser/extensions/newtab/webext-glue/locales/
         - browser/locales/en-US/chrome/browser/uiDensity.properties
         - build/pgo/blueprint
         - build/pgo/js-input
@@ -97,8 +96,6 @@ file-whitespace:
         - layout/xul/test
         - layout/xul/tree
         - modules/libjar/zipwriter/test/unit/data/test_bug399727.html
-        # Room-generated database schemas for migration
-        - mobile/android/android-components/components/lib/crash/schemas
         - netwerk/test/crashtests
         - netwerk/test/mochitests/test1.css
         - netwerk/test/mochitests/test2.css
@@ -116,17 +113,13 @@ file-whitespace:
         - testing/web-platform/tests/html
         - testing/web-platform/tests/tools/lint/tests/dummy/broken.html
         - testing/web-platform/tests/tools/lint/tests/dummy/broken_ignored.html
-        - toolkit/components/passwordmgr/test/mochitest/
         # Verbatim upstream license notices rendered by about:license
         - toolkit/content/licenses
         - toolkit/content/tests/chrome
-        - toolkit/locales/en-US/chrome/passwordmgr/passwordmgr.properties
         - tools/lint/eslint
         - tools/lint/test/test_clang_format.py
-        - widget/cocoa/crashtests
         - widget/nsFilePickerProxy.cpp
         - widget/tests
-        - widget/windows/tests/TestUrisToValidate.h
         - xpcom/reflect/xptcall/porting.html
         - xpcom/tests/unit/data/bug121341.properties
         # Excluded below files because tests were failing unexpectedly

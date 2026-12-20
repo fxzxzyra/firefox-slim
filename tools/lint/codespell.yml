@@ -7,9 +7,7 @@ codespell:
         - browser/components/search/docs/
         - browser/components/search/schema/
         - browser/components/tabbrowser/docs/
-        - browser/components/touchbar/docs/
         - browser/components/urlbar/docs/
-        - browser/extensions/newtab/docs/
         - browser/locales/en-US/
         - build/docs/
         - devtools/client/locales/en-US/
@@ -25,9 +23,6 @@ codespell:
         - ipc/docs/
         - js/src/doc/
         - layout/tools/layout-debug/ui/content/layoutdebug.ftl
-        - mobile/android/branding/
-        - mobile/android/docs/
-        - mobile/android/locales/en-US/
         - netwerk/locales/en-US/
         - netwerk/docs/
         - python/docs/
@@ -43,7 +38,6 @@ codespell:
         - testing/mozbase/docs/
         - testing/raptor/raptor/perfdocs/
         - toolkit/components/extensions/docs/
-        - toolkit/components/normandy/docs/
         - toolkit/components/search/docs/
         - toolkit/components/search/schema/
         - toolkit/components/telemetry/docs/
