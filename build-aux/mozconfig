@@ -15,6 +15,7 @@ ac_add_options --with-system-zlib
 ac_add_options --with-system-ffi
 ac_add_options --with-system-ffmpeg
 ac_add_options --with-system-brotli
+ac_add_options --with-system-zstd
 ac_add_options --with-system-ogg
 ac_add_options --with-system-opus
 ac_add_options --with-system-vorbis

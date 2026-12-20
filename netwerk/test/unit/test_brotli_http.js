@@ -80,6 +80,36 @@ add_task(async function check_brotli() {
   await httpServer.stop();
 });
 
+add_task(async function check_zstd() {
+  const server = new HttpServer();
+  server.registerPathHandler("/zstd", (request, response) => {
+    response.setHeader("Content-Type", "text/plain", false);
+    response.setHeader("Content-Encoding", "zstd", false);
+    response.write(
+      "\x28\xb5\x2f\xfd\x04\x58\x79\x00\x00expected output\x5b\x11\xc6\x85"
+    );
+  });
+  server.start(-1);
+  Services.prefs.setBoolPref("network.http.encoding.zstd", true);
+  Services.prefs.setBoolPref("network.http.encoding.trustworthy_is_https", true);
+  try {
+    const channel = NetUtil.newChannel({
+      uri: `http://localhost:${server.identity.primaryPort}/zstd`,
+      loadUsingSystemPrincipal: true,
+    });
+    const decoded = await new Promise(resolve => {
+      channel.asyncOpen(
+        new ChannelListener((request, data) => resolve(data), null, CL_IGNORE_CL)
+      );
+    });
+    equal(decoded, "expected output", "Zstd HTTP content is decompressed");
+  } finally {
+    Services.prefs.clearUserPref("network.http.encoding.zstd");
+    Services.prefs.clearUserPref("network.http.encoding.trustworthy_is_https");
+    await server.stop();
+  }
+});
+
 // Make sure we still decode brotli on HTTPS
 // Node server doesn't work on Android yet.
 add_task(

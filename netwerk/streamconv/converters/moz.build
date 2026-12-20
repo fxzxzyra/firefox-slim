@@ -27,9 +27,11 @@ LOCAL_INCLUDES += [
     "/netwerk/base",
 ]
 
-DIRS += [
-    "/third_party/zstd",
-]
+if CONFIG["MOZ_SYSTEM_ZSTD"]:
+    CXXFLAGS += CONFIG["MOZ_ZSTD_CFLAGS"]
+else:
+    DIRS += ["/third_party/zstd"]
+    LOCAL_INCLUDES += ["/third_party/zstd/lib"]
 
 SOURCE_HEADERS += [
     "mozTXTToHTMLConv.h",

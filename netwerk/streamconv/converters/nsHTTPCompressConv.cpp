@@ -37,8 +37,7 @@
 #include "assert.h"
 #include "brotli/decode.h"
 
-#define ZSTD_STATIC_LINKING_ONLY 1
-#include "zstd/zstd.h"
+#include "zstd.h"
 
 namespace mozilla {
 namespace net {
@@ -113,15 +112,6 @@ class BrotliWrapper {
   uint8_t mHeader[36];  // \FF\44\43\42 + 32-byte SHA-256
 };
 
-#ifdef ZSTD_INFALLIBLE
-// zstd can grab large blocks; use an infallible alloctor
-static void* zstd_malloc(void*, size_t size) { return moz_xmalloc(size); }
-
-static void zstd_free(void*, void* address) { free(address); }
-
-ZSTD_customMem const zstd_allocators = {zstd_malloc, zstd_free, nullptr};
-#endif
-
 class ZstdWrapper {
  public:
   ZstdWrapper(nsIRequest* aRequest, nsHTTPCompressConv::CompressMode aMode) {
@@ -148,17 +138,10 @@ class ZstdWrapper {
       }
     }
 
-#ifdef ZSTD_INFALLIBLE
-    mDStream = ZSTD_createDStream_advanced(zstd_allocators);  // infallible
-#else
-    mDStream = ZSTD_createDStream();  // fallible
+    mDStream = ZSTD_createDStream();
     if (!mDStream) {
-      MOZ_RELEASE_ASSERT(ZSTD_defaultCMem.customAlloc == nullptr &&
-                         ZSTD_defaultCMem.customFree == nullptr &&
-                         ZSTD_defaultCMem.opaque == nullptr);
       return;
     }
-#endif
     if (mDictionary) {
       DICTIONARY_LOG(("zstd: dictionary %zu bytes", length));
       ZSTD_DCtx_reset(mDStream, ZSTD_reset_session_only);

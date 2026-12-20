@@ -19,6 +19,11 @@ UNIFIED_SOURCES += [
     "FormatZstd.cpp",
 ]
 
+if CONFIG["MOZ_SYSTEM_ZSTD"]:
+    CXXFLAGS += CONFIG["MOZ_ZSTD_CFLAGS"]
+else:
+    LOCAL_INCLUDES += ["/third_party/zstd/lib"]
+
 FINAL_LIBRARY = "xul"
 
 SOURCE_HEADERS += [

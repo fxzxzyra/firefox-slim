@@ -6,7 +6,7 @@
 
 #include "BaseAlgorithms.h"
 #include "mozilla/dom/TransformStreamDefaultController.h"
-#include "zstd/zstd.h"
+#include "zstd.h"
 
 namespace mozilla::dom::compression {
 

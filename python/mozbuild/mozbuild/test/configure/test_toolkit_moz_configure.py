@@ -75,6 +75,7 @@ class TestToolkitMozConfigure(BaseConfigureTest):
     def test_optional_system_libraries(self):
         sandbox = self.get_sandbox({}, {}, ["--enable-application=browser"])
         self.assertIsNone(sandbox.get_config("MOZ_SYSTEM_LIBVPX"))
+        self.assertIsNone(sandbox.get_config("MOZ_SYSTEM_ZSTD"))
         self.assertIsNone(sandbox.get_config("MOZ_JPEG_LIBS"))
         self.assertIsNone(sandbox.get_config("MOZ_ENABLE_LIBPROXY"))
         self.assertIsNone(sandbox.get_config("MOZ_OFFICIAL_BRANDING"))
@@ -84,41 +85,45 @@ class TestToolkitMozConfigure(BaseConfigureTest):
         )
         self.assertEqual(sandbox.get_config("MOZ_JPEG_LIBS"), ("-ljpeg",))
 
-    def test_system_ogg_package_requirement(self):
-        for available in (True, False):
-            with self.subTest(available=available):
-                checked = []
+    def test_system_decoder_package_requirements(self):
+        packages = [
+            ("ogg", "MOZ_OGG", "ogg >= 1.3.6", "-logg"),
+            ("zstd", "MOZ_ZSTD", "libzstd >= 1.5.7", "-lzstd"),
+        ]
+        for name, prefix, requirement, libraries in packages:
+            for available in (True, False):
+                with self.subTest(library=name, available=available):
+                    checked = []
+                    cflags = f"-I/runtime/{name}/include"
 
-                def pkg_config(_, args):
-                    args = tuple(arg for arg in args if arg != "--dont-define-prefix")
-                    if args[0] == "--version":
-                        return 0, "0.29.2", ""
-                    if args[0] == "--about":
-                        return 1, "", ""
-                    if args[0:2] == ("--errors-to-stdout", "--print-errors"):
-                        checked.append(args[2])
-                        return (0, "", "") if available else (1, "Missing Ogg", "")
-                    if args[0] == "--cflags":
-                        return 0, "-I/runtime/ogg/include", ""
-                    if args[0] == "--libs":
-                        return 0, "-logg", ""
-                    self.fail(f"Unexpected pkg-config arguments: {args}")
+                    def pkg_config(_, args):
+                        args = tuple(arg for arg in args if arg != "--dont-define-prefix")
+                        if args[0] == "--version":
+                            return 0, "0.29.2", ""
+                        if args[0] == "--about":
+                            return 1, "", ""
+                        if args[0:2] == ("--errors-to-stdout", "--print-errors"):
+                            checked.append(args[2])
+                            return (0, "", "") if available else (1, "Missing library", "")
+                        if args[0] == "--cflags":
+                            return 0, cflags, ""
+                        if args[0] == "--libs":
+                            return 0, libraries, ""
+                        self.fail(f"Unexpected pkg-config arguments: {args}")
 
-                sandbox = self.get_sandbox(
-                    {mozpath.abspath("/usr/bin/pkg-config"): pkg_config},
-                    {},
-                    ["--enable-application=browser", "--with-system-ogg"],
-                    {"PATH": "/usr/bin"},
-                )
-                if available:
-                    self.assertEqual(sandbox.get_config("MOZ_OGG_LIBS"), ("-logg",))
-                    self.assertEqual(
-                        sandbox.get_config("MOZ_OGG_CFLAGS"), ("-I/runtime/ogg/include",)
+                    sandbox = self.get_sandbox(
+                        {mozpath.abspath("/usr/bin/pkg-config"): pkg_config},
+                        {},
+                        ["--enable-application=browser", f"--with-system-{name}"],
+                        {"PATH": "/usr/bin"},
                     )
-                else:
-                    with self.assertRaises(SystemExit):
-                        sandbox.get_config("MOZ_OGG_LIBS")
-                self.assertEqual(checked, ["ogg >= 1.3.6"])
+                    if available:
+                        self.assertEqual(sandbox.get_config(f"{prefix}_LIBS"), (libraries,))
+                        self.assertEqual(sandbox.get_config(f"{prefix}_CFLAGS"), (cflags,))
+                    else:
+                        with self.assertRaises(SystemExit):
+                            sandbox.get_config(f"{prefix}_LIBS")
+                    self.assertEqual(checked, [requirement])
 
     def test_bundled_codecs_selection(self):
         options = ["ogg", "opus", "vorbis", "libvpx", "av1"]
