@@ -179,11 +179,6 @@ void PresShellWidgetListener::KeyboardHeightChanged(ScreenIntCoord aHeight) {
              "Should be only called for the browser parent process");
 }
 
-void PresShellWidgetListener::AndroidPipModeChanged(bool aPipMode) {
-  MOZ_ASSERT(XRE_IsParentProcess(),
-             "Should be only called for the browser parent process");
-}
-
 void PresShellWidgetListener::PaintWindow(nsIWidget* aWidget) {
   RefPtr ps = GetPresShell();
   if (!ps) {

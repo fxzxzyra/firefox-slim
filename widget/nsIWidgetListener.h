@@ -83,7 +83,6 @@ class nsIWidgetListener {
   virtual void DynamicToolbarOffsetChanged(mozilla::ScreenIntCoord aOffset) {}
   /** Called when the software keyboard appears/disappears. */
   virtual void KeyboardHeightChanged(mozilla::ScreenIntCoord aHeight) {}
-  virtual void AndroidPipModeChanged(bool) {}
 
   /** Called when the macOS titlebar is shown while in fullscreen. */
   virtual void MacFullscreenMenubarOverlapChanged(

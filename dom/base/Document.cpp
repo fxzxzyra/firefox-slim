@@ -21660,11 +21660,6 @@ bool Document::HasStorageAccessPermissionGrantedByAllowList() {
          nsILoadInfo::StoragePermissionAllowListed;
 }
 
-bool Document::InAndroidPipMode() const {
-  auto* bc = BrowserChild::GetFrom(GetDocShell());
-  return bc && bc->InAndroidPipMode();
-}
-
 nsIPrincipal* Document::EffectiveStoragePrincipal() const {
   nsPIDOMWindowInner* inner = GetInnerWindow();
   if (!inner) {

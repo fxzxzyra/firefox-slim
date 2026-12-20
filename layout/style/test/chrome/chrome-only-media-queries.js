@@ -1,6 +1,5 @@
 const CHROME_ONLY_TOGGLES = [
   "-moz-is-glyph",
-  "-moz-in-android-pip-mode",
   "-moz-print-preview",
   "-moz-overlay-scrollbars",
   "-moz-mac-big-sur-theme",

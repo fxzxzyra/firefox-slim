@@ -60,7 +60,6 @@ class PresShellWidgetListener final : public nsIWidgetListener {
   void DynamicToolbarMaxHeightChanged(mozilla::ScreenIntCoord aHeight) override;
   void DynamicToolbarOffsetChanged(mozilla::ScreenIntCoord aOffset) override;
   void KeyboardHeightChanged(mozilla::ScreenIntCoord aHeight) override;
-  void AndroidPipModeChanged(bool) override;
   MOZ_CAN_RUN_SCRIPT_BOUNDARY
   void PaintWindow(nsIWidget* aWidget) override;
   void DidCompositeWindow(mozilla::layers::TransactionId aTransactionId,

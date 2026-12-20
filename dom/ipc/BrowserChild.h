@@ -283,9 +283,6 @@ class BrowserChild final : public nsMessageManagerScriptExecutor,
   mozilla::ipc::IPCResult RecvKeyboardHeightChanged(
       const mozilla::ScreenIntCoord& aHeight);
 
-  MOZ_CAN_RUN_SCRIPT_BOUNDARY mozilla::ipc::IPCResult RecvAndroidPipModeChanged(
-      bool aPipMode);
-
   mozilla::ipc::IPCResult RecvActivate(uint64_t aActionId);
 
   mozilla::ipc::IPCResult RecvDeactivate(uint64_t aActionId);
@@ -557,8 +554,6 @@ class BrowserChild final : public nsMessageManagerScriptExecutor,
     return mDynamicToolbarMaxHeight;
   };
   mozilla::ScreenIntCoord GetKeyboardHeight() const { return mKeyboardHeight; }
-
-  bool InAndroidPipMode() const { return mInAndroidPipMode; }
 
   bool IPCOpen() const { return mIPCOpen; }
 
@@ -883,9 +878,6 @@ class BrowserChild final : public nsMessageManagerScriptExecutor,
   bool mTriedBrowserInit : 1;
   bool mHasValidInnerSize : 1;
   bool mDestroyed : 1;
-  // Whether we're in Android's PiP mode.
-  bool mInAndroidPipMode : 1;
-
   // Whether or not this browser is the child part of the top level PBrowser
   // actor in a remote browser.
   bool mIsTopLevel : 1;

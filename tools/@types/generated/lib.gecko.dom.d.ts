@@ -14286,8 +14286,6 @@ interface Document extends Node, ARIANotifyMixin, DocumentOrShadowRoot, FontFace
     readonly images: HTMLCollection;
     /** <!-- binding_to(idl, attribute, WEBIDL_Document_implementation) --> */
     readonly implementation: DOMImplementation;
-    /** <!-- binding_to(idl, attribute, WEBIDL_Document_inAndroidPipMode) --> */
-    readonly inAndroidPipMode: boolean;
     /** <!-- binding_to(idl, attribute, WEBIDL_Document_inputEncoding) --> */
     readonly inputEncoding: string;
     /** <!-- binding_to(idl, attribute, WEBIDL_Document_isInitialDocument) --> */
