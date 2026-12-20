@@ -17,7 +17,7 @@ add_task(async function test_restrictions() {
     parentGuid: PlacesUtils.bookmarks.unfiledGuid,
     title: "match",
   });
-  await UrlbarProviderOpenTabs.registerOpenTab(
+  await UrlbarOpenTabs.registerOpenTab(
     "http://openpagematch.com/",
     0,
     null,

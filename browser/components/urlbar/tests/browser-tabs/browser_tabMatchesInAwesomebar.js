@@ -11,8 +11,8 @@
 
 requestLongerTimeout(2);
 
-const { UrlbarProviderOpenTabs } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/urlbar/UrlbarProviderOpenTabs.sys.mjs"
+const { UrlbarOpenTabs } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/urlbar/UrlbarOpenTabs.sys.mjs"
 );
 
 const TEST_URL_BASES = [
@@ -28,7 +28,7 @@ add_setup(async function () {
   // Ensure the open tabs memory table is initialized before tabs are opened
   // in the test, so registerOpenTab immediately populates moz_openpages_temp.
   await PlacesUtils.promiseLargeCacheDBConnection();
-  await UrlbarProviderOpenTabs.promiseDBPopulated;
+  await UrlbarOpenTabs.promiseDBPopulated;
 });
 
 add_task(async function step_1() {

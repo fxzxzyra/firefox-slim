@@ -13,8 +13,8 @@ const { PlacesTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/PlacesTestUtils.sys.mjs"
 );
 
-const { UrlbarProviderOpenTabs } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/urlbar/UrlbarProviderOpenTabs.sys.mjs"
+const { UrlbarOpenTabs } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/urlbar/UrlbarOpenTabs.sys.mjs"
 );
 
 const { UrlbarTestUtils } = ChromeUtils.importESModule(
@@ -40,7 +40,7 @@ add_setup(async function () {
 
   info("Waiting for the Places DB to be initialized");
   await PlacesUtils.promiseLargeCacheDBConnection();
-  await UrlbarProviderOpenTabs.promiseDBPopulated;
+  await UrlbarOpenTabs.promiseDBPopulated;
 });
 
 add_task(async function test_unrestored_tabs_listed() {
@@ -115,7 +115,7 @@ add_task(async function test_unrestored_tabs_listed() {
     ss.setBrowserState(JSON.stringify(state));
   });
 
-  // Ensure any database statements started by UrlbarProviderOpenTabs are
+  // Ensure any database statements started by UrlbarOpenTabs are
   // complete before continuing.
   await PlacesTestUtils.promiseAsyncUpdates();
 

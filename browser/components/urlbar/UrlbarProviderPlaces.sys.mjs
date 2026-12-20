@@ -101,8 +101,7 @@ const lazy = XPCOMUtils.declareLazy({
   Sqlite: "resource://gre/modules/Sqlite.sys.mjs",
   UrlbarPrefs: "moz-src:///browser/components/urlbar/UrlbarPrefs.sys.mjs",
   UrlbarShared: "chrome://browser/content/urlbar/UrlbarShared.mjs",
-  UrlbarProviderOpenTabs:
-    "moz-src:///browser/components/urlbar/UrlbarProviderOpenTabs.sys.mjs",
+  UrlbarOpenTabs: "moz-src:///browser/components/urlbar/UrlbarOpenTabs.sys.mjs",
   ProvidersManager:
     "moz-src:///browser/components/urlbar/UrlbarProvidersManager.sys.mjs",
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
@@ -728,7 +727,7 @@ class Search {
       // Wait for open tabs to be fully populated in moz_openpages_temp.
       // The table is populated asynchronously when the connection is first
       // created, and querying before it's ready returns incomplete results.
-      await lazy.UrlbarProviderOpenTabs.promiseDBPopulated;
+      await lazy.UrlbarOpenTabs.promiseDBPopulated;
       if (!this.pending) {
         return;
       }

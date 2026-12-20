@@ -4,8 +4,8 @@
 
 "use strict";
 
-const { UrlbarProviderOpenTabs } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/urlbar/UrlbarProviderOpenTabs.sys.mjs"
+const { UrlbarOpenTabs } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/urlbar/UrlbarOpenTabs.sys.mjs"
 );
 
 const PATH = "browser/browser/components/sessionstore/test/empty.html";
@@ -135,8 +135,7 @@ async function testRestoreCommon(isolateEverything) {
 
   Assert.equal(
     0,
-    (await UrlbarProviderOpenTabs.getDatabaseRegisteredOpenTabsForTests())
-      .length,
+    (await UrlbarOpenTabs.getDatabaseRegisteredOpenTabsForTests()).length,
     "No registered open pages should be left"
   );
 
@@ -253,8 +252,7 @@ async function testRestoreCommon(isolateEverything) {
 
   Assert.equal(
     0,
-    (await UrlbarProviderOpenTabs.getDatabaseRegisteredOpenTabsForTests())
-      .length,
+    (await UrlbarOpenTabs.getDatabaseRegisteredOpenTabsForTests()).length,
     "No registered open pages should be left"
   );
 }

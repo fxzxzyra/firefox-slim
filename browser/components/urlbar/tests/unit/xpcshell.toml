@@ -19,6 +19,8 @@ prefs = ["browser.urlbar.suggest.engines=false"]
 
 ["test_UrlbarParentController_unit.js"]
 
+["test_UrlbarOpenTabs.js"]
+
 ["test_UrlbarPrefs.js"]
 
 ["test_UrlbarProviderSearchSuggestions.js"]
@@ -184,8 +186,6 @@ skip-if = [
 
 ["test_providerOmnibox.js"]
 requesttimeoutfactor = 2  # Slow on Linux and Windows
-
-["test_providerOpenTabs.js"]
 
 ["test_providerPlaces.js"]
 

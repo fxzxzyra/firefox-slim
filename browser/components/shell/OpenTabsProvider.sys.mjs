@@ -6,13 +6,12 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
-  UrlbarProviderOpenTabs:
-    "moz-src:///browser/components/urlbar/UrlbarProviderOpenTabs.sys.mjs",
+  UrlbarOpenTabs: "moz-src:///browser/components/urlbar/UrlbarOpenTabs.sys.mjs",
 });
 
 export function getOpenTabs() {
   // We only want public tabs, so isInPrivateWindow = false
-  let urls = lazy.UrlbarProviderOpenTabs.getOpenTabUrls(false);
+  let urls = lazy.UrlbarOpenTabs.getOpenTabUrls(false);
   return Array.from(urls.keys());
 }
 

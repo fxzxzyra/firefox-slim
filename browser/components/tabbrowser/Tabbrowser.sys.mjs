@@ -76,8 +76,7 @@ const lazy = XPCOMUtils.declareLazy({
   TaskbarTabs: "moz-src:///browser/components/taskbartabs/TaskbarTabs.sys.mjs",
   TaskbarTabsUtils:
     "moz-src:///browser/components/taskbartabs/TaskbarTabsUtils.sys.mjs",
-  UrlbarProviderOpenTabs:
-    "moz-src:///browser/components/urlbar/UrlbarProviderOpenTabs.sys.mjs",
+  UrlbarOpenTabs: "moz-src:///browser/components/urlbar/UrlbarOpenTabs.sys.mjs",
   UrlbarUtils: "moz-src:///browser/components/urlbar/UrlbarUtils.sys.mjs",
   webrtcUI: "resource:///modules/webrtcUI.sys.mjs",
 });
@@ -3899,7 +3898,7 @@ export class Tabbrowser {
         if (lazyBrowserURI) {
           // Lazy browser must be explicitly registered so tab will appear as
           // a switch-to-tab candidate in autocomplete.
-          lazy.UrlbarProviderOpenTabs.registerOpenTab(
+          lazy.UrlbarOpenTabs.registerOpenTab(
             lazyBrowserURI.spec,
             t.userContextId,
             tabGroup?.id,
@@ -6792,7 +6791,7 @@ export class Tabbrowser {
 
     if (browser.registeredOpenURI && !adoptedByTab) {
       let userContextId = browser.getAttribute("usercontextid") || 0;
-      lazy.UrlbarProviderOpenTabs.unregisterOpenTab(
+      lazy.UrlbarOpenTabs.unregisterOpenTab(
         browser.registeredOpenURI.spec,
         userContextId,
         aTab.group?.id,
@@ -7400,7 +7399,7 @@ export class Tabbrowser {
     // Unregister the previously opened URI
     if (otherBrowser.registeredOpenURI) {
       let userContextId = otherBrowser.getAttribute("usercontextid") || 0;
-      lazy.UrlbarProviderOpenTabs.unregisterOpenTab(
+      lazy.UrlbarOpenTabs.unregisterOpenTab(
         otherBrowser.registeredOpenURI.spec,
         userContextId,
         aOtherTab.group?.id,
@@ -9405,13 +9404,13 @@ export class Tabbrowser {
       tab.linkedBrowser?.registeredOpenURI ||
       Tabbrowser.#originalRegisteredOpenURIs.get(tab);
     if (uri) {
-      lazy.UrlbarProviderOpenTabs.unregisterOpenTab(
+      lazy.UrlbarOpenTabs.unregisterOpenTab(
         uri.spec,
         tab.userContextId,
         null,
         lazy.PrivateBrowsingUtils.isWindowPrivate(this.documentGlobal)
       );
-      lazy.UrlbarProviderOpenTabs.registerOpenTab(
+      lazy.UrlbarOpenTabs.registerOpenTab(
         uri.spec,
         tab.userContextId,
         tab.group?.id,
@@ -9429,13 +9428,13 @@ export class Tabbrowser {
       // By the time the tab makes it to us it is already ungrouped, but
       // the original group is preserved in the event target.
       let originalGroup = aEvent.target;
-      lazy.UrlbarProviderOpenTabs.unregisterOpenTab(
+      lazy.UrlbarOpenTabs.unregisterOpenTab(
         uri.spec,
         tab.userContextId,
         originalGroup.id,
         lazy.PrivateBrowsingUtils.isWindowPrivate(this.documentGlobal)
       );
-      lazy.UrlbarProviderOpenTabs.registerOpenTab(
+      lazy.UrlbarOpenTabs.registerOpenTab(
         uri.spec,
         tab.userContextId,
         null,
@@ -9725,7 +9724,7 @@ export class Tabbrowser {
       let browser = tab.linkedBrowser;
       if (browser.registeredOpenURI) {
         let userContextId = browser.getAttribute("usercontextid") || 0;
-        lazy.UrlbarProviderOpenTabs.unregisterOpenTab(
+        lazy.UrlbarOpenTabs.unregisterOpenTab(
           browser.registeredOpenURI.spec,
           userContextId,
           tab.group?.id,
@@ -10789,7 +10788,7 @@ class TabProgressListener {
       let userContextId = this._browser.getAttribute("usercontextid") || 0;
       if (this._browser.registeredOpenURI) {
         let uri = this._browser.registeredOpenURI;
-        lazy.UrlbarProviderOpenTabs.unregisterOpenTab(
+        lazy.UrlbarOpenTabs.unregisterOpenTab(
           uri.spec,
           userContextId,
           this._tab.group?.id,
@@ -10798,7 +10797,7 @@ class TabProgressListener {
         delete this._browser.registeredOpenURI;
       }
       if (!this.#documentGlobal.isBlankPageURL(aLocation.spec)) {
-        lazy.UrlbarProviderOpenTabs.registerOpenTab(
+        lazy.UrlbarOpenTabs.registerOpenTab(
           aLocation.spec,
           userContextId,
           this._tab.group?.id,

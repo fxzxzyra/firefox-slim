@@ -10,8 +10,8 @@
 
 "use strict";
 
-const { UrlbarProviderOpenTabs } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/urlbar/UrlbarProviderOpenTabs.sys.mjs"
+const { UrlbarOpenTabs } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/urlbar/UrlbarOpenTabs.sys.mjs"
 );
 
 async function openPagesCount() {
@@ -37,7 +37,7 @@ add_task(async function test_switchToTab_tab_closed() {
 
   // Register an open tab that does not exist, this simulates a tab being
   // opened but not properly unregistered.
-  await UrlbarProviderOpenTabs.registerOpenTab(
+  await UrlbarOpenTabs.registerOpenTab(
     testURL,
     gBrowser.contentPrincipal.userContextId,
     null,

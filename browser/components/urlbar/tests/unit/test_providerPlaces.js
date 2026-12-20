@@ -93,7 +93,7 @@ add_task(async function test_places() {
     },
   ];
   for (let { uri, tabGroup } of openTabs) {
-    UrlbarProviderOpenTabs.registerOpenTab(uri, 0, tabGroup, false);
+    UrlbarOpenTabs.registerOpenTab(uri, 0, tabGroup, false);
   }
 
   await PlacesFrecencyRecalculator.recalculateAnyOutdatedFrecencies();
@@ -152,7 +152,7 @@ add_task(async function test_places() {
   await PlacesUtils.history.clear();
   await PlacesUtils.bookmarks.eraseEverything();
   for (let { uri, tabGroup } of openTabs) {
-    UrlbarProviderOpenTabs.unregisterOpenTab(uri, 0, tabGroup, false);
+    UrlbarOpenTabs.unregisterOpenTab(uri, 0, tabGroup, false);
   }
 });
 

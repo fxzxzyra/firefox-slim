@@ -8,8 +8,8 @@
 
 "use strict";
 
-const { UrlbarProviderOpenTabs } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/urlbar/UrlbarProviderOpenTabs.sys.mjs"
+const { UrlbarOpenTabs } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/urlbar/UrlbarOpenTabs.sys.mjs"
 );
 
 add_setup(async function () {
@@ -121,7 +121,7 @@ add_task(
     // registration may be delayed.
     await TestUtils.waitForCondition(
       () =>
-        UrlbarProviderOpenTabs.getOpenTabUrlsForUserContextId(1).some(
+        UrlbarOpenTabs.getOpenTabUrlsForUserContextId(1).some(
           ([urlMatch, userContextIdMatch, groupIdMatch]) =>
             urlMatch == url && userContextIdMatch == 1 && groupIdMatch == null
         ),

@@ -3,23 +3,18 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * This module exports a provider, returning open tabs matches for the urlbar.
- * It is also used to register and unregister open tabs.
+ * Tracks open tabs for address-bar and desktop search. Address-bar queries
+ * join the shared open-tab table through UrlbarProviderPlaces.
  */
 
-import {
-  UrlbarProvider,
-  UrlbarUtils,
-} from "moz-src:///browser/components/urlbar/UrlbarUtils.sys.mjs";
+import { PlacesUtils } from "resource://gre/modules/PlacesUtils.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
-  PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
   ProvidersManager:
     "moz-src:///browser/components/urlbar/UrlbarProvidersManager.sys.mjs",
-  UrlbarResult: "chrome://browser/content/urlbar/UrlbarResult.mjs",
   UrlbarShared: "chrome://browser/content/urlbar/UrlbarShared.mjs",
-  logger: () => lazy.UrlbarShared.getLogger({ prefix: "Provider.OpenTabs" }),
+  logger: () => lazy.UrlbarShared.getLogger({ prefix: "OpenTabs" }),
 });
 
 /**
@@ -29,38 +24,13 @@ const lazy = XPCOMUtils.declareLazy({
  */
 var gOpenTabUrls = new Map();
 
-/**
- * Class used to create the provider.
- */
-export class UrlbarProviderOpenTabs extends UrlbarProvider {
-  constructor() {
-    super();
-  }
-
-  /**
-   * @returns {Values<typeof lazy.UrlbarShared.PROVIDER_TYPE>}
-   */
-  get type() {
-    return lazy.UrlbarShared.PROVIDER_TYPE.PROFILE;
-  }
-
-  /**
-   * Whether this provider should be invoked for the given context.
-   * If this method returns false, the providers manager won't start a query
-   * with this provider, to save on resources.
-   */
-  async isActive() {
-    // For now we don't actually use this provider to query open tabs, instead
-    // we join the temp table in UrlbarProviderPlaces.
-    return false;
-  }
-
+export const UrlbarOpenTabs = {
   /**
    * Tracks whether the memory tables have been initialized yet. Until this
    * happens tabs are only stored in openTabs and later copied over to the
    * memory table.
    */
-  static memoryTableInitialized = false;
+  memoryTableInitialized: false,
 
   /**
    * Return unique urls that are open for given user context id.
@@ -69,10 +39,7 @@ export class UrlbarProviderOpenTabs extends UrlbarProvider {
    * @param {boolean} [isInPrivateWindow] In private browsing window or not
    * @returns {Array} [url, userContextId, groupId | null]
    */
-  static getOpenTabUrlsForUserContextId(
-    userContextId,
-    isInPrivateWindow = false
-  ) {
+  getOpenTabUrlsForUserContextId(userContextId, isInPrivateWindow = false) {
     // It's fairly common to retrieve the value from an HTML attribute, that
     // means we're getting sometimes a string, sometimes an integer. As we're
     // using this as key of a Map, we must treat it consistently.
@@ -96,7 +63,7 @@ export class UrlbarProviderOpenTabs extends UrlbarProvider {
       }
     });
     return Array.from(result);
-  }
+  },
 
   /**
    * Return unique urls that are open, along with their user context id and group id.
@@ -104,10 +71,10 @@ export class UrlbarProviderOpenTabs extends UrlbarProvider {
    * @param {boolean} [isInPrivateWindow] Whether it's for a private browsing window
    * @returns {Map} { url => Set([userContextId, groupId]) }
    */
-  static getOpenTabUrls(isInPrivateWindow = false) {
+  getOpenTabUrls(isInPrivateWindow = false) {
     let uniqueUrls = new Map();
     if (isInPrivateWindow) {
-      let urlInfo = UrlbarProviderOpenTabs.getOpenTabUrlsForUserContextId(
+      let urlInfo = UrlbarOpenTabs.getOpenTabUrlsForUserContextId(
         lazy.UrlbarShared.PRIVATE_USER_CONTEXT_ID,
         true
       );
@@ -133,7 +100,7 @@ export class UrlbarProviderOpenTabs extends UrlbarProvider {
       });
     }
     return uniqueUrls;
-  }
+  },
 
   /**
    * Return urls registered in the memory table.
@@ -141,8 +108,8 @@ export class UrlbarProviderOpenTabs extends UrlbarProvider {
    *
    * @returns {Promise<{url: string, userContextId: number, groupId: string | null, count: number}[]>}
    */
-  static async getDatabaseRegisteredOpenTabsForTests() {
-    let conn = await lazy.PlacesUtils.promiseLargeCacheDBConnection();
+  async getDatabaseRegisteredOpenTabsForTests() {
+    let conn = await PlacesUtils.promiseLargeCacheDBConnection();
     let rows = await conn.execute(
       "SELECT url, userContextId, NULLIF(groupId, '') groupId, open_count" +
         " FROM moz_openpages_temp ORDER BY url, userContextId, groupId"
@@ -153,16 +120,16 @@ export class UrlbarProviderOpenTabs extends UrlbarProvider {
       tabGroup: r.getResultByName("groupId"),
       count: r.getResultByName("open_count"),
     }));
-  }
+  },
 
   /**
    * Copy over cached open tabs to the memory table once the Urlbar
    * connection has been initialized.
    */
-  static promiseDBPopulated =
-    lazy.PlacesUtils.largeCacheDBConnDeferred.promise.then(async () => {
+  promiseDBPopulated: PlacesUtils.largeCacheDBConnDeferred.promise.then(
+    async () => {
       // Must be set before populating.
-      UrlbarProviderOpenTabs.memoryTableInitialized = true;
+      UrlbarOpenTabs.memoryTableInitialized = true;
       // Populate the table with the current cached tabs.
       for (let [userContextId, groupEntries] of gOpenTabUrls) {
         for (let [groupId, entries] of groupEntries) {
@@ -173,7 +140,8 @@ export class UrlbarProviderOpenTabs extends UrlbarProvider {
           }
         }
       }
-    });
+    }
+  ),
 
   /**
    * Registers a tab as open.
@@ -183,7 +151,7 @@ export class UrlbarProviderOpenTabs extends UrlbarProvider {
    * @param {?string} groupId The id of the group the tab belongs to
    * @param {boolean} isInPrivateWindow In private browsing window or not
    */
-  static async registerOpenTab(url, userContextId, groupId, isInPrivateWindow) {
+  async registerOpenTab(url, userContextId, groupId, isInPrivateWindow) {
     // It's fairly common to retrieve the value from an HTML attribute, that
     // means we're getting sometimes a string, sometimes an integer. As we're
     // using this as key of a Map, we must treat it consistently.
@@ -224,7 +192,7 @@ export class UrlbarProviderOpenTabs extends UrlbarProvider {
 
     groupEntries.set(url, (groupEntries.get(url) ?? 0) + 1);
     await addToMemoryTable(url, userContextId, groupId).catch(console.error);
-  }
+  },
 
   /**
    * Unregisters a previously registered open tab.
@@ -234,12 +202,7 @@ export class UrlbarProviderOpenTabs extends UrlbarProvider {
    * @param {?string} groupId The id of the group the tab belongs to
    * @param {boolean} isInPrivateWindow In private browsing window or not
    */
-  static async unregisterOpenTab(
-    url,
-    userContextId,
-    groupId,
-    isInPrivateWindow
-  ) {
+  async unregisterOpenTab(url, userContextId, groupId, isInPrivateWindow) {
     // It's fairly common to retrieve the value from an HTML attribute, that
     // means we're getting sometimes a string, sometimes an integer. As we're
     // using this as key of a Map, we must treat it consistently.
@@ -279,53 +242,8 @@ export class UrlbarProviderOpenTabs extends UrlbarProvider {
         );
       }
     }
-  }
-
-  /**
-   * Starts querying.
-   *
-   * @param {UrlbarQueryContext} queryContext
-   * @param {(provider: UrlbarProvider, result: UrlbarResult) => void} addCallback
-   *   Callback invoked by the provider to add a new result.
-   */
-  async startQuery(queryContext, addCallback) {
-    // Note: this is not actually expected to be used as an internal provider,
-    // because normal history search will already coalesce with the open tabs
-    // temp table to return proper frecency.
-    // TODO:
-    //  * properly search and handle tokens, this is just a mock for now.
-    let instance = this.queryInstance;
-    let conn = await lazy.PlacesUtils.promiseLargeCacheDBConnection();
-    await UrlbarProviderOpenTabs.promiseDBPopulated;
-    await conn.executeCached(
-      `
-      SELECT url, userContextId, NULLIF(groupId, '') groupId
-      FROM moz_openpages_temp
-    `,
-      {},
-      (row, cancel) => {
-        if (instance != this.queryInstance) {
-          cancel();
-          return;
-        }
-        addCallback(
-          this,
-          new lazy.UrlbarResult({
-            type: lazy.UrlbarShared.RESULT_TYPE.TAB_SWITCH,
-            source: lazy.UrlbarShared.RESULT_SOURCE.TABS,
-            payload: {
-              url: row.getResultByName("url"),
-              userContext: UrlbarUtils.getUserContextData(
-                row.getResultByName("userContextId")
-              ),
-              tabGroup: row.getResultByName("groupId"),
-            },
-          })
-        );
-      }
-    );
-  }
-}
+  },
+};
 
 /**
  * Adds an open page to the memory table.
@@ -337,11 +255,11 @@ export class UrlbarProviderOpenTabs extends UrlbarProvider {
  * @returns {Promise} resolved after the addition.
  */
 async function addToMemoryTable(url, userContextId, groupId, count = 1) {
-  if (!UrlbarProviderOpenTabs.memoryTableInitialized) {
+  if (!UrlbarOpenTabs.memoryTableInitialized) {
     return;
   }
   await lazy.ProvidersManager.runInCriticalSection(async () => {
-    let conn = await lazy.PlacesUtils.promiseLargeCacheDBConnection();
+    let conn = await PlacesUtils.promiseLargeCacheDBConnection();
     await conn.executeCached(
       `
       INSERT INTO moz_openpages_temp (url, userContextId, groupId, open_count)
@@ -366,11 +284,11 @@ async function addToMemoryTable(url, userContextId, groupId, count = 1) {
  * @returns {Promise} resolved after the removal.
  */
 async function removeFromMemoryTable(url, userContextId, groupId) {
-  if (!UrlbarProviderOpenTabs.memoryTableInitialized) {
+  if (!UrlbarOpenTabs.memoryTableInitialized) {
     return;
   }
   await lazy.ProvidersManager.runInCriticalSection(async () => {
-    let conn = await lazy.PlacesUtils.promiseLargeCacheDBConnection();
+    let conn = await PlacesUtils.promiseLargeCacheDBConnection();
     await conn.executeCached(
       `
       UPDATE moz_openpages_temp

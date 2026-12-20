@@ -98,7 +98,7 @@ window.addEventListener(
  */
 export class MozBrowser extends MozElements.MozElementMixin(XULFrameElement) {
   /**
-   * The URI the tabbrowser has registered with UrlbarProviderOpenTabs.
+   * The URI the tabbrowser has registered with UrlbarOpenTabs.
    *
    * @type {nsIURI}
    */

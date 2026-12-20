@@ -26,8 +26,7 @@ ChromeUtils.defineESModuleGetters(this, {
     "moz-src:///browser/components/urlbar/UrlbarParentController.sys.mjs",
   UrlbarPrefs: "moz-src:///browser/components/urlbar/UrlbarPrefs.sys.mjs",
   UrlbarShared: "chrome://browser/content/urlbar/UrlbarShared.mjs",
-  UrlbarProviderOpenTabs:
-    "moz-src:///browser/components/urlbar/UrlbarProviderOpenTabs.sys.mjs",
+  UrlbarOpenTabs: "moz-src:///browser/components/urlbar/UrlbarOpenTabs.sys.mjs",
   UrlbarProviderSearchSuggestions:
     "moz-src:///browser/components/urlbar/UrlbarProviderSearchSuggestions.sys.mjs",
   ProvidersManager:
@@ -333,7 +332,7 @@ async function addOpenPages(
   tabGroupId = null
 ) {
   for (let i = 0; i < count; i++) {
-    await UrlbarProviderOpenTabs.registerOpenTab(
+    await UrlbarOpenTabs.registerOpenTab(
       uri.spec,
       userContextId,
       tabGroupId,
@@ -349,7 +348,7 @@ async function removeOpenPages(
   tabGroupId = null
 ) {
   for (let i = 0; i < aCount; i++) {
-    await UrlbarProviderOpenTabs.unregisterOpenTab(
+    await UrlbarOpenTabs.unregisterOpenTab(
       aUri.spec,
       aUserContextId,
       tabGroupId,

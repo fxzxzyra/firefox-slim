@@ -32,8 +32,7 @@ const lazy = XPCOMUtils.declareLazy({
   SitePermissions: "resource:///modules/SitePermissions.sys.mjs",
   URILoadingHelper: "resource:///modules/URILoadingHelper.sys.mjs",
   UrlbarPrefs: "moz-src:///browser/components/urlbar/UrlbarPrefs.sys.mjs",
-  UrlbarProviderOpenTabs:
-    "moz-src:///browser/components/urlbar/UrlbarProviderOpenTabs.sys.mjs",
+  UrlbarOpenTabs: "moz-src:///browser/components/urlbar/UrlbarOpenTabs.sys.mjs",
 
   UrlbarQueryContext: "chrome://browser/content/urlbar/UrlbarQueryContext.mjs",
   UrlbarShared: "chrome://browser/content/urlbar/UrlbarShared.mjs",
@@ -1203,7 +1202,7 @@ export class UrlbarParentController {
     // that are not currently open. Find out why tabs are not being properly
     // unregistered when they are being closed.
     console.error(`Tried to switch to non-existent tab: ${url}`);
-    lazy.UrlbarProviderOpenTabs.unregisterOpenTab(
+    lazy.UrlbarOpenTabs.unregisterOpenTab(
       url,
       userContextId,
       tabGroup,
