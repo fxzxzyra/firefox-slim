@@ -57,8 +57,6 @@ Preferences.addAll([
   { id: "browser.tabs.hoverPreview.showThumbnails", type: "bool" },
   { id: "browser.tabs.dragDrop.createGroup.enabled", type: "bool" },
   { id: "browser.tabs.groups.enabled", type: "bool" },
-  { id: "browser.tabs.groups.smart.userEnabled", type: "bool" },
-  { id: "browser.tabs.groups.smart.enabled", type: "bool" },
   { id: "privacy.userContext.ui.enabled", type: "bool" },
 
   { id: "privacy.userContext.enabled", type: "bool" },

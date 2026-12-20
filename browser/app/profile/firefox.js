@@ -663,22 +663,7 @@ pref("browser.tabs.groups.alternateMenu", true);
 // Number of times the "Tab group saved" confirmation hint has been shown
 pref("browser.tabs.groups.saveHintShownCount", 0);
 
-pref("browser.tabs.groups.smart.enabled", true);
-
 pref("browser.tabs.notes.enabled", false);
-
-// KMEANS_WITH_ANCHOR or NEAREST_NEIGHBOR or LOGISTIC_REGRESSION
-pref("browser.tabs.groups.smart.suggestOtherTabsMethod", "LOGISTIC_REGRESSION");
-pref("browser.tabs.groups.smart.topicModelRevision", "latest");
-pref("browser.tabs.groups.smart.embeddingModelRevision", "latest");
-// value should be <= 1000 to be correctly converted (275 -> 0.275)
-pref("browser.tabs.groups.smart.nearestNeighborThresholdInt", 275);
-// Clustering method: KMEANS or AGGLOMERATIVE (hierarchical, average-linkage).
-pref("browser.tabs.groups.smart.clusterMethod", "AGGLOMERATIVE");
-// AGGLOMERATIVE cosine-distance cutoff in thousandths (825 -> 0.825). Lower is
-// stricter (more, smaller groups); higher is more lenient (fewer, larger).
-pref("browser.tabs.groups.smart.agglomerativeThresholdInt", 650);
-pref("browser.tabs.groups.smart.optin", false);
 
 pref("browser.tabs.dragDrop.createGroup.enabled", true);
 pref("browser.tabs.dragDrop.createGroup.delayMS", 240);
@@ -688,11 +673,6 @@ pref("browser.tabs.dragDrop.pinInteractionCue.delayMS", 500);
 pref("browser.tabs.dragDrop.moveOverThresholdPercent", 80);
 
 pref("browser.tabs.firefox-view.logLevel", "Warn");
-
-// Special case to use search term when making a group from a single page search
-pref("browser.tabs.groups.smart.searchTopicEnabled", true);
-
-pref("browser.tabs.groups.smart.userEnabled", true);
 
 pref("security.allow_parent_unrestricted_js_loads", false);
 
@@ -1511,12 +1491,6 @@ pref("browser.tabs.fadeOutUnloadedTabs", false);
 // Whether tabs can be "split" or displayed side by side at once.
 pref("browser.tabs.splitView.enabled", true);
 pref("browser.tabs.splitview.hasUsed", false);
-// Delay in milliseconds before the splitViewUsed ASRouter trigger fires after entering split view.
-pref("browser.tabs.splitview.trigger.delay_ms", 15000);
-// Number of distinct Split Views created, observed by the splitViewUsed
-// ASRouter trigger.
-pref("browser.tabs.splitview.trigger.createCount", 0);
-
 // Whether SVG favicons should be safely re-encoded using the moz-remote-image:// protocol.
 pref("browser.tabs.remoteSVGIconDecoding", true);
 
