@@ -12,12 +12,6 @@ elif CONFIG["OS_TARGET"] in ("WINNT", "Darwin", "Android"):
 else:
     Library("mozglue")
 
-if CONFIG["OS_TARGET"] == "Android":
-    LDFLAGS += ["-Wl,--version-script,%s/mozglue.ver" % SRCDIR]
-    SOURCES += [
-        "BionicGlue.cpp",
-    ]
-
 if CONFIG["OS_TARGET"] == "WINNT":
     if CONFIG["MOZ_MEMORY"]:
         DEFFILE = "mozglue.def"
