@@ -771,7 +771,6 @@ void MediaDecoder::DecodeError(const MediaResult& aError) {
   MOZ_DIAGNOSTIC_ASSERT(!IsShutdown());
   LOG("DecodeError, type={}, error={}", ContainerType().OriginalString().get(),
       aError.ErrorName().get());
-  mTelemetryProbesReporter->OnDecodeError(aError);
   GetOwner()->DecodeError(aError);
 }
 

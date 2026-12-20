@@ -8,7 +8,6 @@
 
 #include "FrameStatistics.h"
 #include "MediaCodecsSupport.h"
-#include "MediaResult.h"
 #include "VideoUtils.h"
 #include "mozilla/EMEUtils.h"
 #include "mozilla/Logging.h"
