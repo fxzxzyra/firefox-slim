@@ -186,7 +186,6 @@ toolkit/components/resistfingerprinting/content/gl-matrix.js
 toolkit/components/languagedetector/cld2/
 toolkit/components/url-classifier/chromium/
 toolkit/components/utils/mozjexl.sys.mjs
-toolkit/content/vendor/react/
 toolkit/content/widgets/vendor/
 toolkit/crashreporter/breakpad-client/
 toolkit/crashreporter/google-breakpad/

@@ -250,14 +250,6 @@ if (AppConstants.NIGHTLY_BUILD) {
   );
 }
 
-if (!AppConstants.RELEASE_OR_BETA) {
-  allowlist.push(
-    // DevTools loaders select the development React libraries dynamically.
-    { file: "chrome://global/content/vendor/react-dev.js" },
-    { file: "chrome://global/content/vendor/react-dom-dev.js" }
-  );
-}
-
 if (AppConstants.platform == "android") {
   // The l10n build system can't package string files only for some platforms.
   // Referenced by aboutGlean.html

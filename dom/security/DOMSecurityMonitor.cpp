@@ -50,8 +50,6 @@ void DOMSecurityMonitor::AuditParsingOfHTMLXMLFragments(
       "chrome://global/content/elements/marquee.js"_ns,
       nsLiteralCString("chrome://devtools/content/shared/sourceeditor/"
                        "codemirror/codemirror.bundle.js"),
-      nsLiteralCString(
-          "resource://newtab/data/content/activity-stream.bundle.js"),
       nsLiteralCString("resource://devtools/client/debugger/src/components/"
                        "Editor/Breakpoint.js"),
       nsLiteralCString("resource://devtools/client/debugger/src/components/"
@@ -67,8 +65,6 @@ void DOMSecurityMonitor::AuditParsingOfHTMLXMLFragments(
                        "inactive-css-tooltip-helper.js"),
       "resource://devtools/client/shared/widgets/Spectrum.js"_ns,
       "resource://gre/modules/narrate/VoiceSelect.sys.mjs"_ns,
-      "chrome://global/content/vendor/react-dom.js"_ns,
-      "chrome://browser/content/aiwindow/components/ai-chat-message.mjs"_ns,
       // ------------------------------------------------------------------
       // test pages
       // ------------------------------------------------------------------

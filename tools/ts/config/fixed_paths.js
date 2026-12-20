@@ -26,6 +26,15 @@ exports.fixed = {
     "browser/components/extensions/ExtensionBrowsingData.sys.mjs",
   ],
   "resource://devtools/foo.js": undefined,
+  "resource://devtools/client/shared/vendor/react.js": [
+    "devtools/client/shared/vendor/react.mjs",
+  ],
+  "resource://devtools/client/shared/vendor/react-dom.js": [
+    "devtools/client/shared/vendor/react-dom.mjs",
+  ],
+  "resource://devtools/client/shared/vendor/react-prop-types.js": [
+    "devtools/client/shared/vendor/react-prop-types.mjs",
+  ],
   "resource://devtools/server/actors/descriptors/webextension.js": [
     "devtools/server/actors/descriptors/webextension.js",
   ],

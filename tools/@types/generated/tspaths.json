@@ -3775,9 +3775,6 @@
       "resource://devtools/client/shared/vendor/react-dom-test-utils.js": [
         "../../../devtools/client/shared/vendor/react-dom-test-utils.js"
       ],
-      "resource://devtools/client/shared/vendor/react-dom.js": [
-        "../../../toolkit/content/vendor/react/react-dom.js"
-      ],
       "resource://devtools/client/shared/vendor/react-dom.mjs": [
         "../../../devtools/client/shared/vendor/react-dom.mjs"
       ],
@@ -6246,6 +6243,15 @@
       ],
       "resource:///modules/ExtensionBrowsingData.sys.mjs": [
         "../../../browser/components/extensions/ExtensionBrowsingData.sys.mjs"
+      ],
+      "resource://devtools/client/shared/vendor/react.js": [
+        "../../../devtools/client/shared/vendor/react.mjs"
+      ],
+      "resource://devtools/client/shared/vendor/react-dom.js": [
+        "../../../devtools/client/shared/vendor/react-dom.mjs"
+      ],
+      "resource://devtools/client/shared/vendor/react-prop-types.js": [
+        "../../../devtools/client/shared/vendor/react-prop-types.mjs"
       ],
       "resource://devtools/server/actors/descriptors/webextension.js": [
         "../../../devtools/server/actors/descriptors/webextension.js"
