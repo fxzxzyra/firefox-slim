@@ -169,7 +169,6 @@ modules/libbz2/.*
 modules/pdfium/.*
 modules/woff2/include/.*
 modules/woff2/src/.*
-modules/xz-embedded/.*
 modules/zlib/.*
 mozglue/misc/decimal/.*
 mozglue/static/lz4/.*

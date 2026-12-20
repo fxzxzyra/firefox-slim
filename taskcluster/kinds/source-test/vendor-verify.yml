@@ -57,7 +57,6 @@ algorithms:
         - mfbt/double-conversion/moz.yaml
         - modules/brotli/moz.yaml
         - modules/fdlibm/moz.yaml
-        - modules/xz-embedded/moz.yaml
         - modules/zlib/moz.yaml
         - mozglue/static/lz4/moz.yaml
         - mozglue/static/xxhash/moz.yaml

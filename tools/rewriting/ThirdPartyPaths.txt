@@ -134,7 +134,6 @@ mobile/android/exoplayer2/
 modules/brotli/
 modules/fdlibm/
 modules/woff2/
-modules/xz-embedded/
 modules/zlib/
 mozglue/baseprofiler/core/vtune/
 mozglue/misc/decimal/
