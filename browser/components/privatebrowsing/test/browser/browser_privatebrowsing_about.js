@@ -108,7 +108,7 @@ add_task(async function test_search_icon_legacy() {
     await ContentTaskUtils.waitForCondition(
       () =>
         computedStyle
-          .getPropertyValue("--newtab-search-icon")
+          .getPropertyValue("--content-search-engine-icon")
           .startsWith("url"),
       "Search Icon should get set."
     );
@@ -118,13 +118,13 @@ add_task(async function test_search_icon_legacy() {
       // those checks.
       Assert.ok(
         computedStyle
-          .getPropertyValue("--newtab-search-icon")
+          .getPropertyValue("--content-search-engine-icon")
           .startsWith("url(blob:"),
         "Should have a blob URL for the logo"
       );
     } else {
       Assert.equal(
-        computedStyle.getPropertyValue("--newtab-search-icon"),
+        computedStyle.getPropertyValue("--content-search-engine-icon"),
         `url(${iconURL})`,
         "Should have the correct icon URL for the logo"
       );
@@ -136,7 +136,7 @@ add_task(async function test_search_icon_legacy() {
 
 /**
  * Tests that the search handoff button in about:privatebrowsing shows the
- * current engine's icon (via --newtab-search-icon) rather than the searchglass.
+ * current engine's icon (via --content-search-engine-icon) rather than the searchglass.
  */
 add_task(async function test_search_icon() {
   let { win, tab } = await openAboutPrivateBrowsing();

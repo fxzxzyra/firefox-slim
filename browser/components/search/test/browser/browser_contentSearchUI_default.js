@@ -7,13 +7,6 @@ let defaultEngine;
 let addedEngine;
 
 add_setup(async function () {
-  // Disable window occlusion. Bug 1733955
-  if (navigator.platform.indexOf("Win") == 0) {
-    await SpecialPowers.pushPrefEnv({
-      set: [["widget.windows.window_occlusion_tracking.enabled", false]],
-    });
-  }
-
   defaultEngine = await SearchService.getDefault();
 
   extension = await SearchTestUtils.installSearchExtension({
@@ -27,13 +20,9 @@ add_setup(async function () {
   addedEngine = await SearchService.getEngineByName(TEST_ENGINE_NAME);
 
   // Enable suggestions in this test. Otherwise, the string in the content
-  // search box changes. The feature gate stays off because this file tests the
-  // handoff search bar, which the newtab <moz-urlbar> supersedes.
+  // search box changes.
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.urlbar.suggest.searches", true],
-      ["browser.urlbar.newtab.featureGate", false],
-    ],
+    set: [["browser.urlbar.suggest.searches", true]],
   });
 
   registerCleanupFunction(async () => {
@@ -57,7 +46,9 @@ async function ensureIcon(tab, expectedIcon) {
         content.document.body
       );
       await ContentTaskUtils.waitForCondition(() => {
-        let value = computedStyle.getPropertyValue("--newtab-search-icon");
+        let value = computedStyle.getPropertyValue(
+          "--content-search-engine-icon"
+        );
         return icon.startsWith("blob:")
           ? value.startsWith("url(blob:")
           : value == `url(${icon})`;
@@ -68,16 +59,16 @@ async function ensureIcon(tab, expectedIcon) {
         // those checks.
         Assert.ok(
           computedStyle
-            .getPropertyValue("--newtab-search-icon")
+            .getPropertyValue("--content-search-engine-icon")
             .startsWith("url(blob:"),
           "Should have a blob URL"
         );
         return computedStyle
-          .getPropertyValue("--newtab-search-icon")
+          .getPropertyValue("--content-search-engine-icon")
           .slice(4, -1);
       }
       Assert.equal(
-        computedStyle.getPropertyValue("--newtab-search-icon"),
+        computedStyle.getPropertyValue("--content-search-engine-icon"),
         `url(${icon})`,
         "Should have the expected icon"
       );
@@ -124,57 +115,7 @@ async function ensurePlaceholder(tab, expectedId, expectedEngine) {
   );
 }
 
-async function runNewTabTest() {
-  let tab = await BrowserTestUtils.openNewForegroundTab({
-    url: "about:newtab",
-    gBrowser,
-    waitForLoad: false,
-  });
-
-  let engineIcon = await defaultEngine.getIconURL(16);
-
-  await ensureIcon(tab, engineIcon);
-  await ensurePlaceholder(
-    tab,
-    "newtab-search-box-handoff-input",
-    SearchService.defaultEngine.name
-  );
-
-  await SearchService.setDefault(
-    addedEngine,
-    SearchService.CHANGE_REASON.UNKNOWN
-  );
-
-  // We only show the engine's own icon for config engines, otherwise show
-  // a default. xref https://bugzilla.mozilla.org/show_bug.cgi?id=1449338#c19
-  await ensureIcon(tab, "chrome://global/skin/icons/search-glass.svg");
-  await ensurePlaceholder(tab, "newtab-search-box-handoff-input-no-engine");
-
-  // Disable suggestions in the Urlbar. This should update the placeholder
-  // string since handoff will now enter search mode.
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.urlbar.suggest.searches", false]],
-  });
-  await ensurePlaceholder(tab, "newtab-search-box-input");
-  await SpecialPowers.popPrefEnv();
-
-  await SearchService.setDefault(
-    defaultEngine,
-    SearchService.CHANGE_REASON.UNKNOWN
-  );
-
-  BrowserTestUtils.removeTab(tab);
-}
-
-add_task(async function test_content_search_attributes() {
-  await runNewTabTest();
-});
-
-add_task(async function test_content_search_attributes_in_private_window() {
-  let win = await BrowserTestUtils.openNewBrowserWindow({
-    private: true,
-    waitForTabURL: "about:privatebrowsing",
-  });
+async function checkPrivateSearchAttributes(win) {
   let tab = win.gBrowser.selectedTab;
 
   let engineIcon = await defaultEngine.getIconURL(16);
@@ -206,17 +147,32 @@ add_task(async function test_content_search_attributes_in_private_window() {
     defaultEngine,
     SearchService.CHANGE_REASON.UNKNOWN
   );
+}
 
-  await BrowserTestUtils.closeWindow(win);
+add_task(async function test_content_search_attributes_in_private_window() {
+  const win = await BrowserTestUtils.openNewBrowserWindow({
+    private: true,
+    waitForTabURL: "about:privatebrowsing",
+  });
+  try {
+    await checkPrivateSearchAttributes(win);
+  } finally {
+    await BrowserTestUtils.closeWindow(win);
+  }
 });
 
 add_task(async function test_content_search_permanent_private_browsing() {
   await SpecialPowers.pushPrefEnv({
     set: [["browser.privatebrowsing.autostart", true]],
   });
-
-  let win = await BrowserTestUtils.openNewBrowserWindow();
-  await runNewTabTest();
-  await BrowserTestUtils.closeWindow(win);
-  await SpecialPowers.popPrefEnv();
+  const win = await BrowserTestUtils.openNewBrowserWindow();
+  try {
+    await BrowserTestUtils.withNewTab(
+      { gBrowser: win.gBrowser, url: "about:privatebrowsing" },
+      () => checkPrivateSearchAttributes(win)
+    );
+  } finally {
+    await BrowserTestUtils.closeWindow(win);
+    await SpecialPowers.popPrefEnv();
+  }
 });

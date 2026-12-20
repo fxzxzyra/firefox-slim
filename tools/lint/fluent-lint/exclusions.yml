@@ -142,10 +142,6 @@ CO01:
         - identity-description-custom-root2
         # browser/customkeys.ftl
         - customkeys-dev-network
-        # browser/newtab/onboarding.ftl
-        - mr1-onboarding-welcome-image-caption
-        - mr2022-onboarding-gratitude-subtitle
-        - onboarding-gratitude-security-and-privacy-subtitle
         # browser/policies/policies-descriptions.ftl
         - policy-DisableFirefoxScreenshots
         # browser/sidebar.ftl

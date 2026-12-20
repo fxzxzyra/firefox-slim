@@ -7,7 +7,6 @@ import { html } from "lit.all.mjs";
 import "./contentSearchHandoffUI.mjs";
 
 window.MozXULElement.insertFTLIfNeeded("branding/brand.ftl");
-window.MozXULElement.insertFTLIfNeeded("browser/newtab/newtab.ftl");
 window.MozXULElement.insertFTLIfNeeded("browser/aboutPrivateBrowsing.ftl");
 
 export default {
