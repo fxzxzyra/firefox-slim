@@ -376,41 +376,6 @@ var ActivityStreamProvider = {
   },
 
   /**
-   * Shared columns for Highlights related queries.
-   */
-  _highlightsColumns: [
-    "bookmarkGuid",
-    "description",
-    "guid",
-    "preview_image_url",
-    "title",
-    "url",
-  ],
-
-  /**
-   * Shared post-processing of Highlights links.
-   */
-  _processHighlights(aLinks, aOptions, aType) {
-    // Filter out blocked if necessary
-    if (!aOptions.ignoreBlocked) {
-      aLinks = aLinks.filter(
-        link =>
-          !BlockedLinks.isBlocked(
-            link.pocket_id ? { url: link.open_url } : link
-          )
-      );
-    }
-
-    // Limit the results to the requested number and set a type corresponding to
-    // which query selected it
-    return aLinks.slice(0, aOptions.numItems).map(item =>
-      Object.assign(item, {
-        type: aType,
-      })
-    );
-  },
-
-  /**
    * From an Array of links, if favicons are present, convert to data URIs
    *
    * @param {Array} aLinks
@@ -548,7 +513,7 @@ var ActivityStreamProvider = {
   },
 
   /**
-   * Get most-recently-created visited bookmarks for Activity Stream.
+   * Get most-recently-created visited bookmarks for experiment targeting.
    *
    * @param {object} aOptions
    *   {num}  bookmarkSecondsAgo: Maximum age of added bookmark.
@@ -588,17 +553,27 @@ var ActivityStreamProvider = {
       LIMIT :limit
     `;
 
-    return this._processHighlights(
-      await this.executePlacesQuery(sqlQuery, {
-        columns: [...this._highlightsColumns, "date_added"],
-        params: this._getCommonParams(options, {
-          dateAddedThreshold:
-            (Date.now() - options.bookmarkSecondsAgo * 1000) * 1000,
-        }),
+    let links = await this.executePlacesQuery(sqlQuery, {
+      columns: [
+        "bookmarkGuid",
+        "description",
+        "guid",
+        "preview_image_url",
+        "title",
+        "url",
+        "date_added",
+      ],
+      params: this._getCommonParams(options, {
+        dateAddedThreshold:
+          (Date.now() - options.bookmarkSecondsAgo * 1000) * 1000,
       }),
-      options,
-      "bookmark"
-    );
+    });
+    if (!options.ignoreBlocked) {
+      links = links.filter(link => !BlockedLinks.isBlocked(link));
+    }
+    return links
+      .slice(0, options.numItems)
+      .map(link => Object.assign(link, { type: "bookmark" }));
   },
 
   /**
@@ -623,48 +598,6 @@ var ActivityStreamProvider = {
     });
 
     return result[0][0];
-  },
-
-  /**
-   * Get most-recently-visited history with metadata for Activity Stream.
-   *
-   * @param {object} aOptions
-   *   {bool} ignoreBlocked: Do not filter out blocked links.
-   *   {int}  numItems: Maximum number of items to return.
-   */
-  async getRecentHistory(aOptions) {
-    const options = Object.assign(
-      {
-        ignoreBlocked: false,
-        numItems: ACTIVITY_STREAM_DEFAULT_LIMIT,
-      },
-      aOptions || {}
-    );
-
-    const sqlQuery = `
-      SELECT
-        ${this._commonBookmarkGuidSelect},
-        description,
-        guid,
-        preview_image_url,
-        title,
-        url
-      FROM moz_places h
-      WHERE description NOTNULL
-        AND preview_image_url NOTNULL
-        ${this._commonPlacesWhere}
-      ORDER BY last_visit_date DESC
-      LIMIT :limit
-    `;
-
-    return this._processHighlights(
-      await this.executePlacesQuery(sqlQuery, {
-        columns: this._highlightsColumns,
-        params: this._getCommonParams(options),
-      }),
-      options,
-      "history"
-    );
   },
 
   /**
@@ -850,28 +783,6 @@ var ActivityStreamProvider = {
   },
 
   /**
-   * Gets a specific bookmark given some info about it
-   *
-   * @param {Obj} aInfo
-   *          An object with one and only one of the following properties:
-   *            - url
-   *            - guid
-   *            - parentGuid and index
-   */
-  async getBookmark(aInfo) {
-    let bookmark = await lazy.PlacesUtils.bookmarks.fetch(aInfo);
-    if (!bookmark) {
-      return null;
-    }
-    let result = {};
-    result.bookmarkGuid = bookmark.guid;
-    result.bookmarkTitle = bookmark.title;
-    result.lastModified = bookmark.lastModified.getTime();
-    result.url = bookmark.url.href;
-    return result;
-  },
-
-  /**
    * Count the number of visited urls grouped by day
    */
   getUserMonthlyActivity() {
@@ -936,7 +847,7 @@ var ActivityStreamProvider = {
 };
 
 /**
- * A set of actions which influence what sites shown on the Activity Stream page
+ * Queries and filtering for retained top-site consumers.
  */
 var ActivityStreamLinks = {
   /**
@@ -947,99 +858,6 @@ var ActivityStreamLinks = {
    */
   blockURL(aLink) {
     BlockedLinks.block(aLink);
-  },
-
-  /**
-   * Adds a bookmark and opens up the Bookmark Dialog to show feedback that
-   * the bookmarking action has been successful
-   *
-   * @param {object} aData
-   *          aData.url The url to bookmark
-   *          aData.title The title of the page to bookmark
-   * @param {Window} aBrowserWindow
-   *          The current browser chrome window
-   *
-   * @returns {Promise} Returns a promise set to an object representing the bookmark
-   */
-  addBookmark(aData, aBrowserWindow) {
-    const { url, title } = aData;
-    return aBrowserWindow.PlacesCommandHook.bookmarkLink(url, title);
-  },
-
-  /**
-   * Removes a bookmark
-   *
-   * @param {string} aBookmarkGuid
-   *          The bookmark guid associated with the bookmark to remove
-   *
-   * @returns {Promise} Returns a promise at completion.
-   */
-  deleteBookmark(aBookmarkGuid) {
-    return lazy.PlacesUtils.bookmarks.remove(aBookmarkGuid);
-  },
-
-  /**
-   * Removes a history link and unpins the URL if previously pinned
-   *
-   * @param {string} aUrl
-   *           The url to be removed from history
-   *
-   * @returns {Promise} Returns a promise set to true if link was removed
-   */
-  deleteHistoryEntry(aUrl) {
-    const url = aUrl;
-    PinnedLinks.unpin({ url });
-    return lazy.PlacesUtils.history.remove(url);
-  },
-
-  /**
-   * Get the Highlights links to show on Activity Stream
-   *
-   * @param {object} aOptions
-   *   {bool} excludeBookmarks: Don't add bookmark items.
-   *   {bool} excludeHistory: Don't add history items.
-   *   {bool} withFavicons: Add favicon data: URIs, when possible.
-   *   {int}  numItems: Maximum number of (bookmark or history) items to return.
-   *
-   * @return {Promise} Returns a promise with the array of links as the payload
-   */
-  async getHighlights(aOptions = {}) {
-    aOptions.numItems = aOptions.numItems || ACTIVITY_STREAM_DEFAULT_LIMIT;
-    const results = [];
-
-    // First get bookmarks if we want them
-    if (!aOptions.excludeBookmarks) {
-      results.push(
-        ...(await ActivityStreamProvider.getRecentBookmarks(aOptions))
-      );
-    }
-
-    // Add in history if we need more and want them
-    if (aOptions.numItems - results.length > 0 && !aOptions.excludeHistory) {
-      // Use the same numItems as bookmarks above in case we remove duplicates
-      const history = await ActivityStreamProvider.getRecentHistory(aOptions);
-
-      // Only include a url once in the result preferring the bookmark
-      const bookmarkUrls = new Set(results.map(({ url }) => url));
-      for (const page of history) {
-        if (!bookmarkUrls.has(page.url)) {
-          results.push(page);
-
-          // Stop adding pages once we reach the desired maximum
-          if (results.length === aOptions.numItems) {
-            break;
-          }
-        }
-      }
-    }
-
-    if (aOptions.withFavicons) {
-      return ActivityStreamProvider._faviconBytesToDataURI(
-        await ActivityStreamProvider._addFavicons(results)
-      );
-    }
-
-    return results;
   },
 
   /**

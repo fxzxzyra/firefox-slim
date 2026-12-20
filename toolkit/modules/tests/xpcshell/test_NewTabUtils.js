@@ -1,8 +1,6 @@
 /* Any copyright is dedicated to the Public Domain.
    http://creativecommons.org/publicdomain/zero/1.0/ */
 
-// See also browser/base/content/test/newtab/.
-
 const { NewTabUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/NewTabUtils.sys.mjs"
 );
@@ -56,19 +54,6 @@ function setUpActivityStreamTest() {
 // A small 1x1 test png
 const image1x1 =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVQI12NgAAAAAgAB4iG8MwAAAABJRU5ErkJggg==";
-
-function getBookmarksSize() {
-  return NewTabUtils.activityStreamProvider.executePlacesQuery(
-    "SELECT count(*) FROM moz_bookmarks WHERE type = :type",
-    { params: { type: PlacesUtils.bookmarks.TYPE_BOOKMARK } }
-  );
-}
-
-function getHistorySize() {
-  return NewTabUtils.activityStreamProvider.executePlacesQuery(
-    "SELECT count(*) FROM moz_places WHERE hidden = 0 AND last_visit_date NOT NULL"
-  );
-}
 
 async function getFrecencyForUrl(url) {
   let db = await PlacesUtils.promiseDBConnection();
@@ -270,168 +255,80 @@ add_task(async function addFavicons() {
   );
 });
 
-add_task(async function getHighlights() {
-  const addMetadata = url =>
-    PlacesUtils.history.update({
-      description: "desc",
-      previewImageURL: "https://image/",
-      url,
-    });
-
+add_task(async function getRecentBookmarks() {
   await setUpActivityStreamTest();
+  const provider = NewTabUtils.activityStreamProvider;
+  Assert.deepEqual(await provider.getRecentBookmarks(), [], "No bookmarks yet");
 
-  let provider = NewTabUtils.activityStreamLinks;
-  let links = await provider.getHighlights();
-  Assert.equal(links.length, 0, "empty history yields empty links");
-
-  // Add bookmarks
+  const day = 24 * 60 * 60;
   const now = Date.now();
-  const oldSeconds = 24 * 60 * 60; // 1 day old
-  let bookmarks = [
-    {
-      dateAdded: new Date(now - oldSeconds * 1000),
-      parentGuid: PlacesUtils.bookmarks.unfiledGuid,
-      title: "foo",
-      url: "https://mozilla1.com/dayOld",
-    },
-    {
-      parentGuid: PlacesUtils.bookmarks.unfiledGuid,
-      title: "foo",
-      url: "https://mozilla1.com/nowNew",
-    },
-  ];
-  for (let placeInfo of bookmarks) {
-    await PlacesUtils.bookmarks.insert(placeInfo);
-  }
-
-  links = await provider.getHighlights();
-  Assert.equal(
-    links.length,
-    0,
-    "adding bookmarks without visits doesn't yield more links"
-  );
-
-  // Add a history visit
-  let testURI = "http://mozilla.com/";
-  await PlacesTestUtils.addVisits(testURI);
-
-  links = await provider.getHighlights();
-  Assert.equal(
-    links.length,
-    0,
-    "adding visits without metadata doesn't yield more links"
-  );
-
-  // Add bookmark visits
-  for (let placeInfo of bookmarks) {
-    await PlacesTestUtils.addVisits(placeInfo.url);
-  }
-
-  links = await provider.getHighlights();
-  Assert.equal(links.length, 2, "adding visits to bookmarks yields more links");
-  Assert.equal(
-    links[0].url,
-    bookmarks[1].url,
-    "first bookmark is younger bookmark"
-  );
-  Assert.equal(links[0].type, "bookmark", "first bookmark is bookmark");
-  Assert.ok(links[0].date_added, "got a date_added for the bookmark");
-  Assert.equal(
-    links[1].url,
-    bookmarks[0].url,
-    "second bookmark is older bookmark"
-  );
-  Assert.equal(links[1].type, "bookmark", "second bookmark is bookmark");
-  Assert.ok(links[1].date_added, "got a date_added for the bookmark");
-
-  // Add metadata to history
-  await addMetadata(testURI);
-
-  links = await provider.getHighlights();
-  Assert.equal(links.length, 3, "adding metadata yield more links");
-  Assert.equal(links[0].url, bookmarks[1].url, "still have younger bookmark");
-  Assert.equal(links[1].url, bookmarks[0].url, "still have older bookmark");
-  Assert.equal(links[2].url, testURI, "added visit corresponds to added url");
-  Assert.equal(links[2].type, "history", "added visit is history");
-
-  links = await provider.getHighlights({ numItems: 2 });
-  Assert.equal(links.length, 2, "limited to 2 items");
-  Assert.equal(links[0].url, bookmarks[1].url, "still have younger bookmark");
-  Assert.equal(links[1].url, bookmarks[0].url, "still have older bookmark");
-
-  links = await provider.getHighlights({ excludeHistory: true });
-  Assert.equal(links.length, 2, "only have bookmarks");
-  Assert.equal(links[0].url, bookmarks[1].url, "still have younger bookmark");
-  Assert.equal(links[1].url, bookmarks[0].url, "still have older bookmark");
-
-  links = await provider.getHighlights({ excludeBookmarks: true });
-  Assert.equal(links.length, 1, "only have history");
-  Assert.equal(links[0].url, testURI, "only have the history now");
-
-  links = await provider.getHighlights({
-    excludeBookmarks: true,
-    excludeHistory: true,
+  const bookmarks = await PlacesUtils.bookmarks.insertTree({
+    guid: PlacesUtils.bookmarks.unfiledGuid,
+    children: [
+      {
+        dateAdded: new Date(now - day * 1000),
+        title: "Older bookmark",
+        url: "https://older.example.com/",
+      },
+      {
+        dateAdded: new Date(now - 60 * 1000),
+        title: "Newer bookmark",
+        url: "https://newer.example.com/",
+      },
+    ],
   });
-  Assert.equal(links.length, 0, "requested nothing, get nothing");
-
-  links = await provider.getHighlights({ bookmarkSecondsAgo: oldSeconds / 2 });
-  Assert.equal(links.length, 2, "old bookmark filtered out with");
-  Assert.equal(links[0].url, bookmarks[1].url, "still have newer bookmark");
-  Assert.equal(links[1].url, testURI, "still have the history");
-
-  // Add a visit and metadata to the older bookmark
-  await PlacesTestUtils.addVisits(bookmarks[0].url);
-  await addMetadata(bookmarks[0].url);
-
-  links = await provider.getHighlights({ bookmarkSecondsAgo: oldSeconds / 2 });
-  Assert.equal(links.length, 3, "old bookmark returns as history");
-  Assert.equal(links[0].url, bookmarks[1].url, "still have newer bookmark");
-  Assert.equal(
-    links[1].url,
-    bookmarks[0].url,
-    "old bookmark now is newer history"
+  Assert.deepEqual(
+    await provider.getRecentBookmarks(),
+    [],
+    "Unvisited bookmarks are excluded"
   );
-  Assert.equal(links[1].type, "history", "old bookmark now is history");
-  Assert.equal(links[2].url, testURI, "still have the history");
+  for (const bookmark of bookmarks) {
+    await PlacesTestUtils.addVisits(bookmark.url);
+  }
+  await PlacesTestUtils.addVisits("https://unbookmarked.example.com/");
 
-  // Bookmark the history item
-  await PlacesUtils.bookmarks.insert({
-    parentGuid: PlacesUtils.bookmarks.unfiledGuid,
-    title: "now a bookmark",
-    url: testURI,
+  let links = await provider.getRecentBookmarks();
+  Assert.deepEqual(
+    links.map(link => link.url),
+    [bookmarks[1].url.href, bookmarks[0].url.href],
+    "Only visited bookmarks are returned, newest first"
+  );
+  Assert.equal(links[0].bookmarkGuid, bookmarks[1].guid);
+  Assert.equal(links[0].title, bookmarks[1].title);
+  Assert.equal(links[0].type, "bookmark");
+  Assert.equal(links[0].date_added, bookmarks[1].dateAdded.getTime());
+
+  links = await provider.getRecentBookmarks({ numItems: 1 });
+  Assert.deepEqual(
+    links.map(link => link.url),
+    [bookmarks[1].url.href]
+  );
+  links = await provider.getRecentBookmarks({ bookmarkSecondsAgo: day / 2 });
+  Assert.deepEqual(
+    links.map(link => link.url),
+    [bookmarks[1].url.href],
+    "Recency excludes the older bookmark"
+  );
+
+  const blocked = { url: bookmarks[1].url.href };
+  registerCleanupFunction(() => NewTabUtils.blockedLinks.unblock(blocked));
+  NewTabUtils.blockedLinks.block(blocked);
+  links = await provider.getRecentBookmarks({ numItems: 1 });
+  Assert.deepEqual(
+    links.map(link => link.url),
+    [bookmarks[0].url.href],
+    "A blocked bookmark does not consume the result limit"
+  );
+  links = await provider.getRecentBookmarks({
+    numItems: 1,
+    ignoreBlocked: true,
   });
-
-  links = await provider.getHighlights();
-  Assert.equal(
-    links.length,
-    3,
-    "a visited bookmark doesn't appear as bookmark and history"
+  Assert.deepEqual(
+    links.map(link => link.url),
+    [bookmarks[1].url.href],
+    "Callers can explicitly include blocked bookmarks"
   );
-  Assert.equal(
-    links[0].url,
-    testURI,
-    "history is now the first, i.e., most recent, bookmark"
-  );
-  Assert.equal(links[0].type, "bookmark", "was history now bookmark");
-  Assert.ok(links[0].date_added, "got a date_added for the now bookmark");
-  Assert.equal(
-    links[1].url,
-    bookmarks[1].url,
-    "still have younger bookmark now second"
-  );
-  Assert.equal(
-    links[2].url,
-    bookmarks[0].url,
-    "still have older bookmark now third"
-  );
-
-  // Test the `withFavicons` option.
-  await PlacesTestUtils.addFavicons(new Map([[testURI, image1x1]]));
-  links = await provider.getHighlights({ withFavicons: true });
-  Assert.equal(links.length, 3, "We're not expecting a change in links");
-  Assert.equal(links[0].favicon, image1x1, "Link 1 should contain a favicon");
-  Assert.equal(links[1].favicon, null, "Link 2 has no favicon data");
-  Assert.equal(links[2].favicon, null, "Link 3 has no favicon data");
+  NewTabUtils.blockedLinks.unblock(blocked);
 });
 
 add_task(async function getTopFrecentSites() {
@@ -876,108 +773,6 @@ add_task(async function getTopFrecentSites_hideWithSearchParam() {
   }
 
   Services.prefs.clearUserPref(pref);
-});
-
-add_task(async function activitySteamProvider_deleteHistoryLink() {
-  await setUpActivityStreamTest();
-
-  let provider = NewTabUtils.activityStreamLinks;
-
-  let { TRANSITION_TYPED } = PlacesUtils.history;
-
-  let visits = [
-    // frecency 200
-    {
-      uri: "https://mozilla1.com/0",
-      visitDate: timeDaysAgo(1),
-      transition: TRANSITION_TYPED,
-    },
-    // sort by url, frecency 200
-    { uri: "https://mozilla2.com/1", visitDate: timeDaysAgo(0) },
-  ];
-
-  let size = await getHistorySize();
-  Assert.equal(size, 0, "empty history has size 0");
-
-  await PlacesTestUtils.addVisits(visits);
-
-  size = await getHistorySize();
-  Assert.equal(size, 2, "expected history size");
-
-  // delete a link
-  let deleted = await provider.deleteHistoryEntry("https://mozilla2.com/1");
-  Assert.equal(deleted, true, "link is deleted");
-
-  // ensure that there's only one link left
-  size = await getHistorySize();
-  Assert.equal(size, 1, "expected history size");
-
-  // pin the link and delete it
-  const linkToPin = { url: "https://mozilla1.com/0" };
-  NewTabUtils.pinnedLinks.pin(linkToPin, 0);
-
-  // sanity check that the correct link was pinned
-  Assert.equal(
-    NewTabUtils.pinnedLinks.links.length,
-    1,
-    "added a link to pinned sites"
-  );
-  Assert.equal(
-    NewTabUtils.pinnedLinks.isPinned(linkToPin),
-    true,
-    "pinned the correct link"
-  );
-
-  // delete the pinned link and ensure it was both deleted from history and unpinned
-  deleted = await provider.deleteHistoryEntry("https://mozilla1.com/0");
-  size = await getHistorySize();
-  Assert.equal(deleted, true, "link is deleted");
-  Assert.equal(size, 0, "expected history size");
-  Assert.equal(
-    NewTabUtils.pinnedLinks.links.length,
-    0,
-    "unpinned the deleted link"
-  );
-});
-
-add_task(async function activityStream_deleteBookmark() {
-  await setUpActivityStreamTest();
-
-  let provider = NewTabUtils.activityStreamLinks;
-  let bookmarks = [
-    {
-      url: "https://mozilla1.com/0",
-      parentGuid: PlacesUtils.bookmarks.unfiledGuid,
-    },
-    {
-      url: "https://mozilla1.com/1",
-      parentGuid: PlacesUtils.bookmarks.unfiledGuid,
-    },
-  ];
-
-  let bookmarksSize = await getBookmarksSize();
-  Assert.equal(bookmarksSize, 0, "empty bookmarks yields 0 size");
-
-  for (let placeInfo of bookmarks) {
-    await PlacesUtils.bookmarks.insert(placeInfo);
-  }
-
-  bookmarksSize = await getBookmarksSize();
-  Assert.equal(bookmarksSize, 2, "size 2 for 2 bookmarks added");
-
-  let bookmarkGuid = await new Promise(resolve =>
-    PlacesUtils.bookmarks.fetch({ url: bookmarks[0].url }, bookmark =>
-      resolve(bookmark.guid)
-    )
-  );
-  await provider.deleteBookmark(bookmarkGuid);
-  Assert.strictEqual(
-    await PlacesUtils.bookmarks.fetch(bookmarkGuid),
-    null,
-    "the bookmark should no longer be found"
-  );
-  bookmarksSize = await getBookmarksSize();
-  Assert.equal(bookmarksSize, 1, "size 1 after deleting");
 });
 
 add_task(async function activityStream_blockedURLs() {
