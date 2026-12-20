@@ -16036,16 +16036,6 @@ type nsIOpenSignedAppFileCallback = Callable<{
   openSignedAppFileFinished(rv: nsresult, aZipReader: nsIZipReader, aSignatureInfos: nsIAppSignatureInfo[]): void;
 }>
 
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIPDFVerificationResult) --> */
-interface nsIPDFVerificationResult extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIPDFVerificationResult_signatureResult) --> */
-  readonly signatureResult: nsresult;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIPDFVerificationResult_certificateResult) --> */
-  readonly certificateResult: nsresult;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIPDFVerificationResult_signerCertificate) --> */
-  readonly signerCertificate: nsIX509Cert;
-}
-
 /** <!-- binding_to(idl, interface_name, XPIDL_nsICertVerificationCallback) --> */
 type nsICertVerificationCallback = Callable<{
   /** <!-- binding_to(idl, method, XPIDL_nsICertVerificationCallback_verifyCertFinished) --> */
@@ -16080,24 +16070,15 @@ declare enum nsIX509CertDB_QWACType {
   TwoQWAC = 1,
 }
 
-/** <!-- binding_to(idl, class, XPIDL_nsIX509CertDB_PDFSignatureAlgorithm) --> */
-declare enum nsIX509CertDB_PDFSignatureAlgorithm {
-  /** <!-- binding_to(idl, const, XPIDL_nsIX509CertDB_PDFSignatureAlgorithm_ADBE_PKCS7_DETACHED) --> */
-  ADBE_PKCS7_DETACHED = 0,
-  /** <!-- binding_to(idl, const, XPIDL_nsIX509CertDB_PDFSignatureAlgorithm_ADBE_PKCS7_SHA1) --> */
-  ADBE_PKCS7_SHA1 = 1,
-}
-
 declare global {
 
 namespace nsIX509CertDB {
   type VerifyUsage = nsIX509CertDB_VerifyUsage;
   type QWACType = nsIX509CertDB_QWACType;
-  type PDFSignatureAlgorithm = nsIX509CertDB_PDFSignatureAlgorithm;
 }
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIX509CertDB) --> */
-interface nsIX509CertDB extends nsISupports, Enums<typeof nsIX509CertDB_VerifyUsage & typeof nsIX509CertDB_QWACType & typeof nsIX509CertDB_PDFSignatureAlgorithm> {
+interface nsIX509CertDB extends nsISupports, Enums<typeof nsIX509CertDB_VerifyUsage & typeof nsIX509CertDB_QWACType> {
   /** <!-- binding_to(idl, const, XPIDL_nsIX509CertDB_UNTRUSTED) --> */
   readonly UNTRUSTED?: 0;
   /** <!-- binding_to(idl, const, XPIDL_nsIX509CertDB_TRUSTED_SSL) --> */
@@ -16135,6 +16116,8 @@ interface nsIX509CertDB extends nsISupports, Enums<typeof nsIX509CertDB_VerifyUs
 
   /** <!-- binding_to(idl, method, XPIDL_nsIX509CertDB_findCertByDBKey) --> */
   findCertByDBKey(aDBkey: string): nsIX509Cert;
+  /** <!-- binding_to(idl, method, XPIDL_nsIX509CertDB_asyncFindCertByDBKey) --> */
+  asyncFindCertByDBKey(aDBkey: string): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsIX509CertDB_importCertificates) --> */
   importCertificates(data: u8[], length: u32, type: u32, ctx: nsIInterfaceRequestor): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIX509CertDB_importEmailCertificate) --> */
@@ -16177,8 +16160,6 @@ interface nsIX509CertDB extends nsISupports, Enums<typeof nsIX509CertDB_VerifyUs
   getAndroidCertificateFromAlias(alias: string): nsIX509Cert;
   /** <!-- binding_to(idl, method, XPIDL_nsIX509CertDB_asyncVerifyQWAC) --> */
   asyncVerifyQWAC(type: nsIX509CertDB.QWACType, cert: nsIX509Cert, hostname: string, collectedCerts: nsIX509Cert[]): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIX509CertDB_asyncVerifyPKCS7Object) --> */
-  asyncVerifyPKCS7Object(pkcs7: u8[], data: u8[][], signatureType: nsIX509CertDB.PDFSignatureAlgorithm): Promise<any>;
 }
 
 // https://searchfox.org/firefox-main/source/security/manager/ssl/nsIX509CertValidity.idl
@@ -25511,9 +25492,8 @@ interface nsIXPCComponents_Interfaces {
   nsIX509Cert: nsJSIID<nsIX509Cert>;
   nsIAppSignatureInfo: nsJSIID<nsIAppSignatureInfo, typeof nsIAppSignatureInfo_SignatureAlgorithm>;
   nsIOpenSignedAppFileCallback: nsJSIID<nsIOpenSignedAppFileCallback>;
-  nsIPDFVerificationResult: nsJSIID<nsIPDFVerificationResult>;
   nsICertVerificationCallback: nsJSIID<nsICertVerificationCallback>;
-  nsIX509CertDB: nsJSIID<nsIX509CertDB, typeof nsIX509CertDB_VerifyUsage & typeof nsIX509CertDB_QWACType & typeof nsIX509CertDB_PDFSignatureAlgorithm>;
+  nsIX509CertDB: nsJSIID<nsIX509CertDB, typeof nsIX509CertDB_VerifyUsage & typeof nsIX509CertDB_QWACType>;
   nsIX509CertValidity: nsJSIID<nsIX509CertValidity>;
   mozIVisitInfo: nsJSIID<mozIVisitInfo>;
   mozIPlaceInfo: nsJSIID<mozIPlaceInfo>;
