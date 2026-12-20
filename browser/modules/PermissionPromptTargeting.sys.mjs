@@ -5,7 +5,7 @@
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  TargetingContext: "resource://messaging-system/targeting/Targeting.sys.mjs",
+  TargetingContext: "resource://nimbus/lib/Targeting.sys.mjs",
 });
 
 export const PERMISSION_UI_FEATURE_ID = "webNotificationsPermissionUi";

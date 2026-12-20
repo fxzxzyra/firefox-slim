@@ -25,7 +25,7 @@ const lazy = XPCOMUtils.declareLazy({
 
   log: () => {
     const { Logger } = ChromeUtils.importESModule(
-      "resource://messaging-system/lib/Logger.sys.mjs"
+      "resource://nimbus/lib/Logger.sys.mjs"
     );
     return new Logger("ExperimentManager");
   },

@@ -122,10 +122,6 @@ XPCOM_MANIFESTS += [
 
 DIRS += ["aboutwebauthn"]
 
-DIRS += ["messaging-system"]
-
-
-
 DIRS += ["nimbus", "backgroundtasks"]
 
 

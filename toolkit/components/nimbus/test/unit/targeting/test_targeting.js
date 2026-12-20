@@ -2,7 +2,7 @@ const { ClientEnvironmentBase } = ChromeUtils.importESModule(
   "resource://gre/modules/components-utils/ClientEnvironment.sys.mjs"
 );
 const { TargetingContext } = ChromeUtils.importESModule(
-  "resource://messaging-system/targeting/Targeting.sys.mjs"
+  "resource://nimbus/lib/Targeting.sys.mjs"
 );
 const { TelemetryTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/TelemetryTestUtils.sys.mjs"

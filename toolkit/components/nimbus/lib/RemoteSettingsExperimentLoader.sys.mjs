@@ -20,13 +20,13 @@ const lazy = XPCOMUtils.declareLazy({
   RemoteSettings: "resource://services-settings/remote-settings.sys.mjs",
   RemoteSettingsClient:
     "resource://services-settings/RemoteSettingsClient.sys.mjs",
-  TargetingContext: "resource://messaging-system/targeting/Targeting.sys.mjs",
+  TargetingContext: "resource://nimbus/lib/Targeting.sys.mjs",
   recordTargetingContext:
     "resource://nimbus/lib/TargetingContextRecorder.sys.mjs",
 
   log: () => {
     const { Logger } = ChromeUtils.importESModule(
-      "resource://messaging-system/lib/Logger.sys.mjs"
+      "resource://nimbus/lib/Logger.sys.mjs"
     );
     return new Logger("RSLoader");
   },

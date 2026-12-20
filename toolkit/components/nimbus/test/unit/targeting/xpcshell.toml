@@ -1,9 +1,6 @@
 [DEFAULT]
-run-if = [
-  "os != 'android'",
-]
 head = "head.js"
-tags = "messaging-system"
+tags = "nimbus"
 firefox-appdir = "browser"
 
 ["test_targeting.js"]

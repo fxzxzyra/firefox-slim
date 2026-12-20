@@ -137,7 +137,7 @@ add_task(async function test_targeting_does_not_leak_attribute() {
   // inside calls that explicitly pass it through evalPermissionPromptTargeting.
   // A generic TargetingContext built without our helper must not see it.
   const { TargetingContext } = ChromeUtils.importESModule(
-    "resource://messaging-system/targeting/Targeting.sys.mjs"
+    "resource://nimbus/lib/Targeting.sys.mjs"
   );
   let ctx = new TargetingContext({}, { source: "test-leak-check" });
   let value;

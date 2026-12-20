@@ -5444,11 +5444,6 @@ interface GleanImpl {
     mp4BrandPattern: Record<"ftyp_3gp"|"ftyp_3gp4"|"ftyp_M4A"|"ftyp_M4P"|"ftyp_M4V"|"ftyp_avc"|"ftyp_avif"|"ftyp_crx"|"ftyp_iso"|"ftyp_mmp4"|"ftyp_mp4"|"ftyp_qt", GleanCounter>;
   }
 
-  messagingExperiments: {
-    targetingAttributeError: GleanEventWithExtras<{ source?: string, value?: string }>;
-    targetingAttributeTimeout: GleanEventWithExtras<{ source?: string, value?: string }>;
-  }
-
   nimbusEvents: {
     databaseWrite: GleanEventWithExtras<{ success?: string|boolean }>;
     enrollFailed: GleanEventWithExtras<{ branch?: string, experiment?: string, reason?: string }>;
@@ -5516,6 +5511,11 @@ interface GleanImpl {
     unenrollFailedNimbusExperiment: GleanEventWithExtras<{ caller?: string, changedPref?: string, enrollmentId?: string, originalReason?: string, reason?: string, value?: string }>;
     unenrollNimbusExperiment: GleanEventWithExtras<{ addonId?: string, addonVersion?: string, branch?: string, changedPref?: string, conflictingSlug?: string, didResetValue?: string, enrollmentId?: string, prefName?: string, prefType?: string, reason?: string, value?: string }>;
     validationFailedNimbusExperiment: GleanEventWithExtras<{ branch?: string, l10n_ids?: string, locale?: string, reason?: string, value?: string }>;
+  }
+
+  messagingExperiments: {
+    targetingAttributeError: GleanEventWithExtras<{ source?: string, value?: string }>;
+    targetingAttributeTimeout: GleanEventWithExtras<{ source?: string, value?: string }>;
   }
 
   pictureinpicture: {

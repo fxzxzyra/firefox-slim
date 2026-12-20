@@ -5710,12 +5710,6 @@
       "resource://httpd-server/httpd.sys.mjs": [
         "../../../netwerk/test/httpserver/httpd.sys.mjs"
       ],
-      "resource://messaging-system/lib/Logger.sys.mjs": [
-        "../../../toolkit/components/messaging-system/lib/Logger.sys.mjs"
-      ],
-      "resource://messaging-system/targeting/Targeting.sys.mjs": [
-        "../../../toolkit/components/messaging-system/targeting/Targeting.sys.mjs"
-      ],
       "resource://mozscreenshots/Screenshot.sys.mjs": [
         "../../../browser/tools/mozscreenshots/mozscreenshots/extension/Screenshot.sys.mjs"
       ],
@@ -5740,6 +5734,9 @@
       "resource://nimbus/lib/ExperimentStore.sys.mjs": [
         "../../../toolkit/components/nimbus/lib/ExperimentStore.sys.mjs"
       ],
+      "resource://nimbus/lib/Logger.sys.mjs": [
+        "../../../toolkit/components/nimbus/lib/Logger.sys.mjs"
+      ],
       "resource://nimbus/lib/Migrations.sys.mjs": [
         "../../../toolkit/components/nimbus/lib/Migrations.sys.mjs"
       ],
@@ -5751,6 +5748,9 @@
       ],
       "resource://nimbus/lib/SharedDataMap.sys.mjs": [
         "../../../toolkit/components/nimbus/lib/SharedDataMap.sys.mjs"
+      ],
+      "resource://nimbus/lib/Targeting.sys.mjs": [
+        "../../../toolkit/components/nimbus/lib/Targeting.sys.mjs"
       ],
       "resource://nimbus/lib/TargetingContextRecorder.sys.mjs": [
         "../../../toolkit/components/nimbus/lib/TargetingContextRecorder.sys.mjs"

@@ -16,7 +16,6 @@ crashreporter/crashreporter/index
 internal-urls
 search/index
 components/nimbus/docs/index
-components/messaging-system/docs/index
 components/pictureinpicture/pictureinpicture/index
 components/prompts/prompts/index
 modules/subprocess/toolkit_modules/subprocess/index

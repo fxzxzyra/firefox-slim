@@ -11,7 +11,7 @@ const lazy = XPCOMUtils.declareLazy({
   ClientID: "resource://gre/modules/ClientID.sys.mjs",
   ExperimentAPI: "resource://nimbus/ExperimentAPI.sys.mjs",
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
-  TargetingContext: "resource://messaging-system/targeting/Targeting.sys.mjs",
+  TargetingContext: "resource://nimbus/lib/Targeting.sys.mjs",
 });
 
 const { PREF_INVALID, PREF_STRING, PREF_INT, PREF_BOOL } = Ci.nsIPrefBranch;

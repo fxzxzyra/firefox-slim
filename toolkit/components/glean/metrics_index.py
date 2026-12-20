@@ -77,7 +77,7 @@ gecko_metrics = [
     "toolkit/components/gecko-trace/generated-metrics.yaml",
     "toolkit/components/glean/metrics.yaml",
     "toolkit/components/mediasniffer/metrics.yaml",
-    "toolkit/components/messaging-system/metrics.yaml",
+    "toolkit/components/nimbus/targeting-metrics.yaml",
     "toolkit/components/printing/metrics.yaml",
     "toolkit/components/processtools/metrics.yaml",
     "toolkit/components/reader/metrics.yaml",

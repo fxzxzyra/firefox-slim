@@ -27,6 +27,7 @@ PYTHON_UNITTEST_MANIFESTS += [
 
 XPCSHELL_TESTS_MANIFESTS += [
     "test/unit/shutdown/xpcshell.toml",
+    "test/unit/targeting/xpcshell.toml",
     "test/unit/xpcshell.toml",
 ]
 

@@ -25,12 +25,13 @@ ChromeUtils.defineESModuleGetters(lazy, {
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
 });
 
-ChromeUtils.defineLazyGetter(lazy, "log", () => {
-  const { Logger } = ChromeUtils.importESModule(
-    "resource://messaging-system/lib/Logger.sys.mjs"
-  );
-  return new Logger("TopSites");
-});
+ChromeUtils.defineLazyGetter(lazy, "log", () =>
+  console.createInstance({
+    prefix: "TopSites",
+    maxLogLevel: "Warn",
+    maxLogLevelPref: "messaging-system.log",
+  })
+);
 
 export const DEFAULT_TOP_SITES = [];
 
