@@ -5,11 +5,9 @@
 #ifndef TOOLKIT_COMPONENTS_REMOTE_REMOTEUTILS_H_
 #define TOOLKIT_COMPONENTS_REMOTE_REMOTEUTILS_H_
 
-#include "mozilla/HashFunctions.h"
+#include <stdint.h>
 
-#include "nsHashKeys.h"
-#include "nsString.h"
-
+#include "mozilla/UniquePtr.h"
 
 mozilla::UniquePtr<char[]> ConstructCommandLine(int32_t argc, const char** argv,
                                                 const char* aStartupToken,

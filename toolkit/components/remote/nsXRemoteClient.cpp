@@ -13,6 +13,7 @@
 #include "prdtoa.h"
 #include <X11/Xatom.h>
 #include <limits.h>
+#include <iterator>
 #include <poll.h>
 #include <stdlib.h>
 #include <string.h>

@@ -13,7 +13,6 @@ UNIFIED_SOURCES = [
 
 LOCAL_INCLUDES += [
     "/toolkit/components/jsoncpp/include",
-    "/toolkit/components/remote",
 ]
 
 

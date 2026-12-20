@@ -3,13 +3,13 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #include "nsRemoteClient.h"
-#  ifdef MOZ_ENABLE_DBUS
-#    include "nsDBusRemoteServer.h"
-#    include "nsDBusRemoteClient.h"
+#ifdef MOZ_ENABLE_DBUS
+#  include "nsDBusRemoteServer.h"
+#  include "nsDBusRemoteClient.h"
 #else
-#    include "nsGTKRemoteServer.h"
-#    include "nsXRemoteClient.h"
-#  endif
+#  include "nsGTKRemoteServer.h"
+#  include "nsXRemoteClient.h"
+#endif
 #include "nsRemoteService.h"
 
 #include "nsIObserverService.h"
@@ -182,13 +182,13 @@ nsresult nsRemoteService::SendCommandLine(const nsACString& aProfile,
   }
 
   UniquePtr<nsRemoteClient> client;
-#  if defined(MOZ_ENABLE_DBUS)
+#ifdef MOZ_ENABLE_DBUS
   client = std::make_unique<nsDBusRemoteClient>(mStartupToken);
 #else
   client = std::make_unique<nsXRemoteClient>(mStartupToken);
-#  endif
+#endif
 
-  nsresult rv = client ? client->Init() : NS_ERROR_FAILURE;
+  nsresult rv = client->Init();
   NS_ENSURE_SUCCESS(rv, rv);
 
   return client->SendCommandLine(mProgram.get(),
@@ -234,15 +234,11 @@ void nsRemoteService::StartupServer() {
     return;
   }
 
-#  if defined(MOZ_ENABLE_DBUS)
+#ifdef MOZ_ENABLE_DBUS
   mRemoteServer = std::make_unique<nsDBusRemoteServer>();
 #else
   mRemoteServer = std::make_unique<nsGTKRemoteServer>();
-#  endif
-
-  if (!mRemoteServer) {
-    return;
-  }
+#endif
 
   nsresult rv = mRemoteServer->Startup(mProgram.get(), mProfile.get());
 
