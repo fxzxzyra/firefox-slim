@@ -282,7 +282,4 @@ fp-neterror-http-auth-disabled-what-can-you-do-body = Try changing the URL to HT
 fp-neterror-coop-coep-why-did-this-happen-body = Sometimes websites set up protections for themselves from unwanted interactions with other sites.
 fp-learn-more-about-https-connections = Learn about HTTPS connections
 
-fp-neterror-vpn-error-title = Couldn’t connect to VPN
-fp-neterror-vpn-error-description = Try again in a few minutes.
-
 fp-neterror-denied-port-access = This address uses a network port which is normally used for purposes other than Web browsing. { -brand-short-name } has canceled the request for your protection.

@@ -703,7 +703,6 @@ add_task(async function test_resolve_error_id_nss_fallthrough() {
       errorCodeString: "SSL_ERROR_RX_CERTIFICATE_REQUIRED_ALERT",
       gErrorCode: "nssFailure2",
       noConnectivity: false,
-      vpnActive: false,
     }),
     "nssFailure2",
     "Unrecognized errorCodeString with gErrorCode=nssFailure2 should fall through to nssFailure2"
@@ -714,7 +713,6 @@ add_task(async function test_resolve_error_id_nss_fallthrough() {
       errorCodeString: "SSL_ERROR_RX_CERTIFICATE_REQUIRED_ALERT",
       gErrorCode: "dnsNotFound",
       noConnectivity: false,
-      vpnActive: false,
     }),
     null,
     "Unrecognized errorCodeString with gErrorCode other than nssFailure2 should return null"
@@ -846,4 +844,34 @@ add_task(async function test_connection_failure_loopback_hints() {
     ),
     "Non-loopback refusal should keep the generic hints"
   );
+});
+
+add_task(async function test_proxy_error_resolution() {
+  const { initializeRegistry, getErrorConfig, _testOnlyClearRegistry } =
+    ChromeUtils.importESModule(REGISTRY_URL);
+  const { resolveErrorID } = ChromeUtils.importESModule(LOOKUP_URL);
+
+  _testOnlyClearRegistry();
+  initializeRegistry();
+  try {
+    for (const gErrorCode of ["proxyConnectFailure", "proxyResolveFailure"]) {
+      const id = resolveErrorID({ gErrorCode, noConnectivity: false });
+      Assert.equal(
+        id,
+        gErrorCode,
+        "Proxy failures retain their specific recovery path"
+      );
+      Assert.ok(
+        getErrorConfig(id).buttons.showTryAgain,
+        "Proxy failures support retry"
+      );
+      Assert.equal(
+        resolveErrorID({ gErrorCode, noConnectivity: true }),
+        "NS_ERROR_OFFLINE",
+        "Missing connectivity takes priority over proxy failures"
+      );
+    }
+  } finally {
+    _testOnlyClearRegistry();
+  }
 });

@@ -49,7 +49,6 @@ export let RemotePageAccessManager = {
         "security.enterprise_roots.auto-enabled",
         "security.certerror.hideAddException",
         "security.certerrors.felt-privacy-v1",
-        "browser.ipProtection.userEnabled",
         "network.sslkeylog_warning",
         // net-error-card.mjs is shared with about:neterror and reads this at
         // module scope, so it must be allowed here too even though the search
@@ -124,7 +123,6 @@ export let RemotePageAccessManager = {
         "security.enterprise_roots.auto-enabled",
         "security.certerror.hideAddException",
         "security.certerrors.felt-privacy-v1",
-        "browser.ipProtection.userEnabled",
         "network.sslkeylog_warning",
         "browser.netError.searchCTA.enabled",
         "browser.netError.illustration.enabled",
