@@ -4,7 +4,6 @@
 
 import { EventEmitter } from "moz-src:///browser/modules/EventEmitter.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -94,12 +93,6 @@ export var webrtcUI = {
         "deviceGracePeriodTimeoutMs",
         "privacy.webrtc.deviceGracePeriodTimeoutMs"
       );
-      XPCOMUtils.defineLazyPreferenceGetter(
-        this,
-        "showIndicatorsOnMacos14AndAbove",
-        "privacy.webrtc.showIndicatorsOnMacos14AndAbove",
-        true
-      );
     }
   },
 
@@ -150,15 +143,6 @@ export var webrtcUI = {
   },
 
   get showCameraIndicator() {
-    // Bug 1857254 - MacOS 14 displays two camera icons in menu bar
-    // temporarily disabled the firefox camera icon until a better fix comes around
-    if (
-      AppConstants.isPlatformAndVersionAtLeast("macosx", 14.0) &&
-      !this.showIndicatorsOnMacos14AndAbove
-    ) {
-      return false;
-    }
-
     for (let [, indicators] of this.perTabIndicators) {
       if (indicators.showCameraIndicator) {
         return true;
@@ -168,15 +152,6 @@ export var webrtcUI = {
   },
 
   get showMicrophoneIndicator() {
-    // Bug 1857254 - MacOS 14 displays two microphone icons in menu bar
-    // temporarily disabled the firefox camera icon until a better fix comes around
-    if (
-      AppConstants.isPlatformAndVersionAtLeast("macosx", 14.0) &&
-      !this.showIndicatorsOnMacos14AndAbove
-    ) {
-      return false;
-    }
-
     for (let [, indicators] of this.perTabIndicators) {
       if (indicators.showMicrophoneIndicator) {
         return true;
@@ -186,15 +161,6 @@ export var webrtcUI = {
   },
 
   get showScreenSharingIndicator() {
-    // Bug 1857254 - MacOS 14 displays two screen share icons in menu bar
-    // temporarily disabled the firefox camera icon until a better fix comes around
-    if (
-      AppConstants.isPlatformAndVersionAtLeast("macosx", 14.0) &&
-      !this.showIndicatorsOnMacos14AndAbove
-    ) {
-      return "";
-    }
-
     let list = [""];
     for (let [, indicators] of this.perTabIndicators) {
       if (indicators.showScreenSharingIndicator) {
@@ -803,12 +769,6 @@ export var webrtcUI = {
         if (existingMenu) {
           existingMenu.hidden = true;
         }
-        if (AppConstants.platform == "macosx") {
-          let separator = doc.getElementById("tabSharingSeparator");
-          if (separator) {
-            separator.hidden = true;
-          }
-        }
       }
     }
 
@@ -1065,17 +1025,8 @@ function showOrCreateMenuForWindow(aWindow) {
     menu.id = "tabSharingMenu";
     document.l10n.setAttributes(menu, "webrtc-sharing-menu");
 
-    let container, insertionPoint;
-    if (AppConstants.platform == "macosx") {
-      container = document.getElementById("menu_ToolsPopup");
-      insertionPoint = document.getElementById("devToolsSeparator");
-      let separator = document.createXULElement("menuseparator");
-      separator.id = "tabSharingSeparator";
-      container.insertBefore(separator, insertionPoint);
-    } else {
-      container = document.getElementById("main-menubar");
-      insertionPoint = document.getElementById("helpMenu");
-    }
+    const container = document.getElementById("main-menubar");
+    const insertionPoint = document.getElementById("helpMenu");
     let popup = document.createXULElement("menupopup");
     popup.id = "tabSharingMenuPopup";
     popup.addEventListener("popupshowing", onTabSharingMenuPopupShowing);
@@ -1084,9 +1035,6 @@ function showOrCreateMenuForWindow(aWindow) {
     container.insertBefore(menu, insertionPoint);
   } else {
     menu.hidden = false;
-    if (AppConstants.platform == "macosx") {
-      document.getElementById("tabSharingSeparator").hidden = false;
-    }
   }
 }
 

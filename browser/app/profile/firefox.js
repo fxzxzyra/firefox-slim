@@ -1434,12 +1434,6 @@ pref("privacy.webrtc.sharedTabWarning", false);
 // before navigating to the actual meeting room page. Doesn't survive tab close.
 pref("privacy.webrtc.deviceGracePeriodTimeoutMs", 3600000);
 
-// Bug 1857254 - MacOS 14 displays two (microphone/camera/screen share) icons in the menu bar
-// This pref can be used to hide the firefox camera icon on macos 14 and above to avoid
-// duplicating the macos camera icon. We show the icon by default, users can choose to flip
-// the pref to hide the icons
-pref("privacy.webrtc.showIndicatorsOnMacos14AndAbove", true);
-
 // Testing pref: adds artificial delay (in ms) to gUM requests in webrtc-preview.
 // Used for testing abort logic. 0 means no delay.
 pref("privacy.webrtc.preview.testGumDelayMs", 0);

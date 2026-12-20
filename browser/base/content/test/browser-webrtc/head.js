@@ -26,13 +26,6 @@ const SHOW_ALWAYS_ASK = Services.prefs.getBoolPref(
   false
 );
 
-let IsIndicatorDisabled =
-  AppConstants.isPlatformAndVersionAtLeast("macosx", 14.0) &&
-  !Services.prefs.getBoolPref(
-    "privacy.webrtc.showIndicatorsOnMacos14AndAbove",
-    false
-  );
-
 const INDICATOR_PATH = "chrome://browser/content/webrtcIndicator.xhtml";
 
 const IS_MAC = AppConstants.platform == "macosx";
@@ -112,7 +105,7 @@ async function assertWebRTCIndicatorStatus(expected) {
   let expectVideo = false,
     expectAudio = false,
     expectScreen = "";
-  if (expected && !IsIndicatorDisabled) {
+  if (expected) {
     if (expected.video) {
       expectVideo = true;
     }
@@ -1027,18 +1020,16 @@ async function checkSharingUI(
     );
   }
   let sharing = webrtcSharingIcon.getAttribute("sharing");
-  if (!IsIndicatorDisabled) {
-    if (aExpected.screen) {
-      is(sharing, "screen", "showing screen icon in the identity block");
-    } else if (aExpected.video == STATE_CAPTURE_ENABLED) {
-      is(sharing, "camera", "showing camera icon in the identity block");
-    } else if (aExpected.audio == STATE_CAPTURE_ENABLED) {
-      is(sharing, "microphone", "showing mic icon in the identity block");
-    } else if (aExpected.video) {
-      is(sharing, "camera", "showing camera icon in the identity block");
-    } else if (aExpected.audio) {
-      is(sharing, "microphone", "showing mic icon in the identity block");
-    }
+  if (aExpected.screen) {
+    is(sharing, "screen", "showing screen icon in the identity block");
+  } else if (aExpected.video == STATE_CAPTURE_ENABLED) {
+    is(sharing, "camera", "showing camera icon in the identity block");
+  } else if (aExpected.audio == STATE_CAPTURE_ENABLED) {
+    is(sharing, "microphone", "showing mic icon in the identity block");
+  } else if (aExpected.video) {
+    is(sharing, "camera", "showing camera icon in the identity block");
+  } else if (aExpected.audio) {
+    is(sharing, "microphone", "showing mic icon in the identity block");
   }
 
   let allStreamsPaused = Object.values(aExpected).every(isPaused);
