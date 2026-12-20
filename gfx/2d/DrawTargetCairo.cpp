@@ -7,7 +7,11 @@
 #include <string.h>
 
 #include "Blur.h"
-#include "BorrowedContext.h"
+#ifdef MOZ_X11
+#  include <X11/Xlib.h>
+
+#  include "X11UndefineNone.h"
+#endif
 #include "FilterNodeSoftware.h"
 #include "HelpersCairo.h"
 #include "Logging.h"

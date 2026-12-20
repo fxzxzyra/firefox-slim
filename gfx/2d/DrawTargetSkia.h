@@ -27,7 +27,6 @@ namespace gfx {
 
 class DataSourceSurface;
 class SourceSurfaceSkia;
-class BorrowedCGContext;
 
 class DrawTargetSkia : public DrawTarget {
  public:

@@ -17,7 +17,6 @@ EXPORTS.mozilla.gfx += [
     "BaseSize.h",
     "BezierUtils.h",
     "Blur.h",
-    "BorrowedContext.h",
     "Coord.h",
     "CriticalSection.h",
     "DataSourceSurfaceWrapper.h",
