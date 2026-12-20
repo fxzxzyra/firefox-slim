@@ -6219,12 +6219,6 @@ interface GleanImpl {
     sessionStartDate: GleanDatetime;
   }
 
-  onboardingOptOut: {
-    activeExperiments: GleanObject;
-    activeRollouts: GleanObject;
-    enrollmentsMap: GleanObject;
-  }
-
   startupIo: {
     read: Record<"sessionRestore"|"windowVisible", GleanQuantity>;
     write: Record<"sessionRestore"|"windowVisible", GleanQuantity>;
@@ -6670,7 +6664,6 @@ interface GleanPingsImpl {
   nimbusTargetingContext: GleanPingNoReason;
   brokenSiteReport: GleanPingNoReason;
   userCharacteristics: GleanPingNoReason;
-  onboardingOptOut: GleanPingWithReason<"set_upload_enabled">;
   usageDeletionRequest: GleanPingWithReason<"set_upload_enabled">;
   usageReporting: GleanPingWithReason<"active"|"dirty_startup"|"inactive">;
   firstStartup: GleanPingNoReason;
