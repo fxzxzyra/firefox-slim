@@ -300,115 +300,7 @@ module.exports = {
         "stylelint-plugin-mozilla/media-query-no-invalid": null,
       },
     },
-    {
-      files: [
-        "browser/components/aboutwelcome/**",
-        "browser/components/asrouter/**",
-        "browser/extensions/newtab/**",
-      ],
-      customSyntax: "postcss-scss",
-      extends: "stylelint-config-standard-scss",
-      rules: {
-        "@stylistic/color-hex-case": "upper",
-        "@stylistic/indentation": 2,
-        "@stylistic/no-eol-whitespace": true,
-        "@stylistic/no-missing-end-of-source-newline": true,
-        "@stylistic/number-leading-zero": "always",
-        "@stylistic/number-no-trailing-zeros": true,
-        "@stylistic/string-quotes": [
-          "single",
-          {
-            avoidEscape: true,
-          },
-        ],
-        "at-rule-disallowed-list": [
-          ["debug", "warn", "error"],
-          {
-            message: "Clean up %s directives before committing",
-          },
-        ],
-        "at-rule-no-vendor-prefix": null,
-        "color-function-notation": null,
-        "comment-empty-line-before": [
-          "always",
-          {
-            except: ["first-nested"],
-            ignore: ["after-comment", "stylelint-commands"],
-          },
-        ],
-        "custom-property-empty-line-before": null,
-        "custom-property-pattern": null,
-        "declaration-block-no-duplicate-properties": true,
-        "declaration-block-no-redundant-longhand-properties": null,
-        "declaration-no-important": true,
-        "function-no-unknown": [
-          true,
-          {
-            ignoreFunctions: ["div"],
-          },
-        ],
-        "function-url-no-scheme-relative": true,
-        "keyframes-name-pattern": null,
-        "media-feature-name-no-vendor-prefix": null,
-        "no-descending-specificity": null,
-        "property-disallowed-list": [
-          ["margin-left", "margin-right"],
-          {
-            message: "Use margin-inline instead of %s",
-          },
-        ],
-        "property-no-unknown": true,
-        "property-no-vendor-prefix": null,
-        "scss/dollar-variable-empty-line-before": null,
-        "scss/double-slash-comment-empty-line-before": [
-          "always",
-          {
-            except: ["first-nested"],
-            ignore: ["between-comments", "stylelint-commands", "inside-block"],
-          },
-        ],
-        "selector-class-pattern": null,
-        "selector-no-vendor-prefix": null,
-        "value-keyword-case": null,
-        "value-no-vendor-prefix": null,
-      },
-    },
-    {
-      files: ["browser/extensions/newtab/**"],
-      rules: {
-        "declaration-property-value-disallowed-list": [
-          {
-            "font-size": [
-              "/^[0-9.]+(px|em|rem|%)$/",
-              "/^[0-9.]+$/",
-              "/^(small|medium|large|x-large|xx-large)$/",
-            ],
-            "border-radius": [
-              "/^[0-9.]+(px|em|rem|%)$/",
-              "/^(small|medium|large|x-large|xx-large)$/",
-            ],
-            // Validate to only allow variables and global values
-            "font-weight": [
-              "/^(?!var\\(|inherit$|initial$|unset$|revert$|revert-layer$).+$/",
-            ],
-            [/^(margin|padding|inset|gap|row-gap|column-gap|grid-row-gap|grid-column-gap|top|right|bottom|left)($|-)/]:
-              ["/[0-9.]+(px|em|rem)|\\$/"],
-          },
-          {
-            message:
-              "Avoid literal values. Use variables (e.g. var(--font-size-small)) or inherit/unset/etc.",
-          },
-        ],
-        "csstools/use-logical": [
-          "always",
-          {
-            // Bug 2003301: Do not enforce logical properties for any height/width properties
-            except: [/^(min-|max-)?width/i, /^(min-|max-)?height/i],
-            severity: "error",
-          },
-        ],
-      },
-    },
+
     {
       name: "design-token-rules-off",
       files: [
@@ -474,19 +366,7 @@ module.exports = {
         "stylelint-plugin-mozilla/no-browser-refs-in-toolkit": true,
       },
     },
-    {
-      // These share a build and a large amount of styles, and use :has() too
-      // extensively to disable it inline for now.
-      name: "has-selector-rule-off",
-      files: [
-        "browser/components/aboutwelcome/**",
-        "browser/components/asrouter/**",
-        "browser/extensions/newtab/**",
-      ],
-      rules: {
-        "stylelint-plugin-mozilla/no-has-selector": null,
-      },
-    },
+
     {
       // non-logical properties make sense in devtools/ where physical positioning always makes sense
       name: "logical-properties-rule-off",

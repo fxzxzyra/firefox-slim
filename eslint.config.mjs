@@ -452,12 +452,7 @@ let config = [
     // Rules of Hooks broadly checks for camelCase "use" identifiers, so
     // enable only for paths actually using React to avoid false positives.
     name: "react-hooks",
-    files: [
-      "browser/components/aboutwelcome/**",
-      "browser/components/asrouter/**",
-      "browser/extensions/newtab/**",
-      "devtools/**",
-    ],
+    files: ["devtools/**"],
     ...reactHooks.configs["recommended-latest"],
     plugins: { "react-hooks": reactHooks },
     rules: {
@@ -502,9 +497,7 @@ let config = [
   {
     name: "preferences-heading-level-via-config",
     // Remove once typechecking is enabled and violations fail patches
-    files: [
-      "browser/components/preferences/config/**/*.mjs",
-    ],
+    files: ["browser/components/preferences/config/**/*.mjs"],
     rules: {
       "no-restricted-syntax": [
         "error",

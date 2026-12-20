@@ -1,17 +1,6 @@
 .gradle/
-browser/components/aboutwelcome/content/aboutwelcome.bundle.js
-browser/components/aboutwelcome/logs/
-browser/components/aboutwelcome/node_modules/
 browser/components/backup/tests/marionette/compat-files/backups
 browser/components/storybook/storybook-static/
-browser/extensions/newtab/data/content/activity-stream.bundle.js
-browser/extensions/newtab/data/content/bundled-renderer-index.js
-browser/extensions/newtab/data/content/vendor.bundle.js
-browser/extensions/newtab/logs/
-browser/extensions/newtab/node_modules/
-browser/extensions/newtab/prerendered/
-browser/extensions/newtab/webext-glue/locales/locales-report.json
-browser/extensions/newtab/webext-glue/locales/supported-locales.json
 browser/locales/l10n-changesets.json
 browser/locales/l10n-onchange-changesets.json
 devtools/client/aboutdebugging/test/jest/node_modules/

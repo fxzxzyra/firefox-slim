@@ -356,7 +356,6 @@ export default [
       "browser/components/shopping/content/settings.mjs",
       "browser/components/shopping/content/shopping-container.mjs",
       "browser/components/shopping/content/shopping-message-bar.mjs",
-      "browser/extensions/newtab/data/content/activity-stream.bundle.js",
       "toolkit/components/certviewer/content/certviewer.mjs",
       "toolkit/components/certviewer/content/components/about-certificate-items.mjs",
       "toolkit/components/certviewer/content/components/about-certificate-section.mjs",

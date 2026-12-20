@@ -64,16 +64,10 @@ export default [
   "!browser/components/storybook/.storybook/",
   "!browser/components/storybook/.storybook/*.js",
 
-  // Ignore webpack about:welcome files
-  "browser/components/aboutwelcome/webpack.aboutwelcome.config.js",
 
   // The only file in browser/locales/ is pre-processed.
   "browser/locales/",
-  // Generated data files
-  "browser/extensions/formautofill/phonenumberutils/PhoneNumberMetaData.sys.mjs",
 
-  // Ignore newtab files
-  "browser/extensions/newtab/logs/",
 
   // Ignore devtools debugger files which aren't intended for linting.
   "devtools/client/debugger/bin/",
@@ -238,10 +232,7 @@ export default [
   // This file explicitly has a syntax error and cannot be parsed by eslint.
   "remote/shared/messagehandler/test/browser/resources/modules/root/invalid.sys.mjs",
 
-  // services/ exclusions
 
-  // Webpack-bundled library
-  "services/fxaccounts/FxAccountsPairingChannel.sys.mjs",
 
   // Servo is imported.
   "servo/",
@@ -274,7 +265,6 @@ export default [
   // Intentionally invalid files
   "toolkit/components/workerloader/tests/moduleF-syntax-error.js",
   "toolkit/components/enterprisepolicies/tests/browser/config_broken_json.json",
-  "toolkit/components/normandy/test/unit/mock_api/api/v1/extension/index.json",
   "toolkit/mozapps/extensions/test/xpcshell/data/test_AddonRepository_fail.json",
 
   // Built files
@@ -286,7 +276,6 @@ export default [
   "toolkit/components/languagedetector/cld2/",
 
   // Uses preprocessing
-  "toolkit/mozapps/update/tests/data/xpcshellConstantsPP.js",
   "toolkit/modules/AppConstants.sys.mjs",
 
   // ESLint tests.

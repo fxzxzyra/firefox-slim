@@ -11,7 +11,6 @@ license:
         # Trademarks
         - browser/components/topsites/content/tippytop/images/
         - browser/themes/shared/urlbar/engine-wordmarks/
-        - toolkit/components/pdfjs/content/web/images/
         # We probably want a specific license
         - browser/extensions/webcompat/injections/
         # Different license
@@ -60,7 +59,6 @@ license:
         - toolkit/content/licenses
         - toolkit/components/reputationservice/chromium/chrome/common/safe_browsing/csd.pb.cc
         - toolkit/components/reputationservice/chromium/chrome/common/safe_browsing/csd.pb.h
-        - toolkit/mozapps/update/updater/crctable.h
         - tools/lint/eslint/eslint-plugin-mozilla/lib/configs
         # template fragments used to generate .js sources.
         - toolkit/components/uniffi-bindgen-gecko-js/src/templates/js
