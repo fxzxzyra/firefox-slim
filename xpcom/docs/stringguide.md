@@ -343,11 +343,6 @@ bucket could accommodate the new logical length.
 
 ## Helper Classes and Functions
 
-### Converting NSString strings
-
-Use `mozilla::CopyNSStringToXPCOMString()` in
-`mozilla/MacStringHelpers.h` to convert NSString strings to XPCOM strings.
-
 ### Searching strings - looking for substrings, characters, etc
 
 The `nsReadableUtils.h` header provides helper methods for searching in

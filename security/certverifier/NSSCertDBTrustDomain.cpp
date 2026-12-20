@@ -1572,7 +1572,7 @@ SECStatus InitializeNSS(const nsACString& dir, NSSDBConfig nssDbConfig,
       XRE_IsParentProcess() && !PKCS11ModuleDB::UtilityProcessEnabled();
   if (isParentProcessAndNotLoadingModulesInUtilityProcess ||
       XRE_IsUtilityProcess()) {
-    CollectThirdPartyPKCS11ModuleTelemetry(/*aIsInitialization=*/true);
+    CollectThirdPartyPKCS11ModuleTelemetry();
   }
 
   return SECSuccess;

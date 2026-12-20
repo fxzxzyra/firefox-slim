@@ -5027,8 +5027,6 @@ interface GleanImpl {
   pkcs11: {
     builtinRootsModuleSource: Record<"gre_directory"|"none"|"nss3_directory"|"os_library_path"|"xul", GleanCounter>;
     fipsEnabled: GleanBoolean;
-    thirdPartyModuleProfileEntries: GleanStringList;
-    thirdPartyModuleSignatureType: GleanEventWithExtras<{ filename?: string, signature?: string }>;
     thirdPartyModulesLoaded: GleanQuantity;
   }
 

@@ -342,52 +342,6 @@ pkcs11:
     metadata:
       permit_non_commutative_operations_over_ipc: true
 
-  third_party_module_signature_type:
-    type: event
-    description: >
-      The filename (leaf name only) and macOS code signature type of a
-      third-party PKCS#11 module collected when the module is first loaded and
-      added to the profile. Only collected on macOS.
-    data_sensitivity:
-      - interaction
-    lifetime: ping
-    send_in_pings:
-      - default
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1905453
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2068820
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1905453
-    notification_emails:
-      - haftandilian@mozilla.com
-    expires: 185
-    extra_keys:
-      filename:
-        type: string
-        description: Filename
-      signature:
-        type: string
-        description: Code signature type (Ad-hoc, App Store, Developer ID, etc.)
-
-  third_party_module_profile_entries:
-    type: string_list
-    description: >
-      A list of PKCS#11 module filenames (leaf names only) that are in the
-      profile at launch time.
-    data_sensitivity:
-      - interaction
-    lifetime: ping
-    send_in_pings:
-      - default
-    notification_emails:
-      - haftandilian@mozilla.com
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1905453
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2068820
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1905453
-    expires: 185
-
   builtin_roots_module_source:
     type: labeled_counter
     description: >
