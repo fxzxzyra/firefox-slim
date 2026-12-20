@@ -790,13 +790,13 @@ After the test finishes running the profiler interface will be opened
 automatically:
 
 ```bash
-$ ./mach xpcshell-test --profiler browser/components/tests/unit/test_browserGlue_migration_osauth.js
+$ ./mach xpcshell-test --profiler browser/components/tests/unit/test_distribution.js
 ...
  0:00.50 INFO Running tests sequentially.
 ...
  0:00.88 profiler INFO Symbolicating the performance profile... This could take a couple of minutes.
- 0:01.93 profiler INFO Temporarily serving the profile from: http://127.0.0.1:57737/profile_test_browserGlue_migration_osauth.js.json
- 0:01.93 profiler INFO Opening the profile: https://profiler.firefox.com/from-url/http%3A%2F%2F127.0.0.1%3A57737%2Fprofile_test_browserGlue_migration_osauth.js.json
+ 0:01.93 profiler INFO Temporarily serving the profile from: http://127.0.0.1:57737/profile_test_distribution.js.json
+ 0:01.93 profiler INFO Opening the profile: https://profiler.firefox.com/from-url/http%3A%2F%2F127.0.0.1%3A57737%2Fprofile_test_distribution.js.json
 ...
 ```
 

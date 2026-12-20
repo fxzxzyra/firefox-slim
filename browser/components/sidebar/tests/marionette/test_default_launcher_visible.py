@@ -174,25 +174,6 @@ class TestDefaultLauncherVisible(MarionetteTestCase):
             "Sidebar launcher should still be hidden after restart",
         )
 
-    def test_horizontal_legacy_hide_sidebar_migrates(self):
-        # The legacy horizontal-tabs default was stored as "hide-sidebar"; it
-        # now has its own value, "hide-on-close". Existing profiles should be
-        # migrated on startup by ProfileDataUpgrader. Pin the migration version
-        # below the one that introduced the migration to force it to run.
-        self.restart_with_default_prefs({
-
-            "sidebar.verticalTabs": False,
-            "sidebar.visibility": "hide-sidebar",
-            "browser.migration.version": 176,
-        })
-        self.marionette.set_context("chrome")
-        self.wait_for_sidebar_initialized()
-
-        self.assertEqual(
-            self.marionette.get_pref("sidebar.visibility"),
-            "hide-on-close",
-            "Legacy horizontal hide-sidebar should migrate to hide-on-close",
-        )
 
     def test_vertical_hide_sidebar_revealed_launcher_persists(self):
         # Bug 2065431: with vertical tabs and "hide-sidebar", a launcher the

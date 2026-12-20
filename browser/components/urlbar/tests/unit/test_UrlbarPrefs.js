@@ -5,13 +5,13 @@
 
 add_task(function test() {
   Assert.throws(
-    () => UrlbarPrefs.get("browser.migration.version"),
+    () => UrlbarPrefs.get("not.a.urlbar.pref"),
     /Trying to access an unknown pref/,
     "Should throw when passing an untracked pref"
   );
 
   Assert.throws(
-    () => UrlbarPrefs.set("browser.migration.version", 100),
+    () => UrlbarPrefs.set("not.a.urlbar.pref", 100),
     /Trying to access an unknown pref/,
     "Should throw when passing an untracked pref"
   );

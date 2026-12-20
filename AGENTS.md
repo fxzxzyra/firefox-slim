@@ -29,6 +29,10 @@
 - The approved VR cleanup covers the independent VR process and its unsupported system shared-memory transport. Preserve the Linux in-process service, OpenVR/OSVR, WebVR/WebXR interfaces, controllers, haptics and puppet testing.
 - Removing the built-in password manager must preserve user-installed password manager extensions, including content-script injection, standard form DOM access, field filling and normal form events. Internal privileged submission-inference hooks are not extension APIs.
 
+# Proxy functionality
+
+- Preserve HTTP, HTTPS and SOCKS proxy support, including SOCKS4a and SOCKS5 proxy-side hostname resolution and their user-configurable preferences. Proxy-side DNS is part of the selected proxy transport, not the removed browser DoH resolver.
+
 # Linux runtime libraries
 
 - During each dependency review, implement compatible runtime-library reuse with a reversible build selection, rather than only listing candidates.

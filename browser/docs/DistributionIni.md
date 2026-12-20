@@ -99,7 +99,7 @@ There are no per-locale `[LocalizablePreferences-<locale>]` sections. Use `[Pref
 
 ### Preferences with extra behavior
 
-Most prefs only change a default, but a few have extra effects on a new profile (one where `browser.migration.version` has not been set yet):
+Most prefs only change a default, but a few have extra effects on a profile where distribution customizations have not been initialized yet:
 
 - `browser.showPersonalToolbar=true` makes the bookmarks toolbar always visible (`browser.toolbars.bookmarks.visibility` is set to `always`).
 - `browser.showMenubar=true` makes the menu bar stay visible instead of auto-hiding.

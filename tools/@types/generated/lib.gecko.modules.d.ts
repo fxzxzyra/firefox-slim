@@ -211,7 +211,6 @@ export interface Modules {
   "moz-src:///browser/components/BrowserContentHandler.sys.mjs": typeof import("moz-src:///browser/components/BrowserContentHandler.sys.mjs"),
   "moz-src:///browser/components/BrowserGlue.sys.mjs": typeof import("moz-src:///browser/components/BrowserGlue.sys.mjs"),
   "moz-src:///browser/components/DesktopActorRegistry.sys.mjs": typeof import("moz-src:///browser/components/DesktopActorRegistry.sys.mjs"),
-  "moz-src:///browser/components/ProfileDataUpgrader.sys.mjs": typeof import("moz-src:///browser/components/ProfileDataUpgrader.sys.mjs"),
   "moz-src:///browser/components/StartupTelemetry.sys.mjs": typeof import("moz-src:///browser/components/StartupTelemetry.sys.mjs"),
   "moz-src:///browser/components/backup/ArchiveEncryption.sys.mjs": typeof import("moz-src:///browser/components/backup/ArchiveEncryption.sys.mjs"),
   "moz-src:///browser/components/backup/ArchiveEncryptionState.sys.mjs": typeof import("moz-src:///browser/components/backup/ArchiveEncryptionState.sys.mjs"),

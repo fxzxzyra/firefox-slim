@@ -269,9 +269,11 @@ DistributionCustomizer.prototype = {
   applyCustomizations: function DIST_applyCustomizations() {
     this._customizationsApplied = true;
 
-    if (!Services.prefs.prefHasUserValue("browser.migration.version")) {
-      this._newProfile = true;
-    }
+    this._newProfile = !Services.prefs.getBoolPref(
+      "distribution.customizations.initialized",
+      false
+    );
+    Services.prefs.setBoolPref("distribution.customizations.initialized", true);
 
     if (!this._ini) {
       return this._checkCustomizationComplete();

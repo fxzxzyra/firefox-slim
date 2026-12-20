@@ -36,8 +36,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///browser/components/places/PlacesBrowserStartup.sys.mjs",
 
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
-  ProfileDataUpgrader:
-    "moz-src:///browser/components/ProfileDataUpgrader.sys.mjs",
   RemoteSettings: "resource://services-settings/remote-settings.sys.mjs",
   SafeBrowsing: "resource://gre/modules/SafeBrowsing.sys.mjs",
   Sanitizer: "resource:///modules/Sanitizer.sys.mjs",
@@ -134,7 +132,6 @@ export function BrowserGlue() {
 
 BrowserGlue.prototype = {
   _saveSession: false,
-  _isNewProfile: undefined,
   _defaultCookieBehaviorAtStartup: null,
 
   _setPrefToSaveSession: function BG__setPrefToSaveSession(aForce) {
@@ -353,9 +350,6 @@ BrowserGlue.prototype = {
 
     // apply distribution customizations
     lazy.DistributionManagement.applyCustomizations();
-
-    // handle any UI migration
-    this._migrateUI();
 
     lazy.BrowserUtils.callModulesFromCategory({
       categoryName: "browser-before-ui-startup",
@@ -1213,24 +1207,6 @@ BrowserGlue.prototype = {
     this._quitSource = "unknown";
 
     aCancelQuit.data = buttonPressed != 0;
-  },
-
-  _migrateUI() {
-    // Use an increasing number to keep track of the current state of the user's
-    // profile, so we can move data around as needed as the browser evolves.
-    // Completely unrelated to the current Firefox release number.
-    const APP_DATA_VERSION = 184;
-    const PREF = "browser.migration.version";
-
-    let profileDataVersion = Services.prefs.getIntPref(PREF, -1);
-    this._isNewProfile = profileDataVersion == -1;
-
-    if (this._isNewProfile) {
-      // This is a new profile, nothing to upgrade.
-      Services.prefs.setIntPref(PREF, APP_DATA_VERSION);
-    } else if (profileDataVersion < APP_DATA_VERSION) {
-      lazy.ProfileDataUpgrader.upgrade(profileDataVersion, APP_DATA_VERSION);
-    }
   },
 
   /**

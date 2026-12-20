@@ -151,3 +151,33 @@ add_task(async function test_localizable_prefs_update_on_locale_change() {
 
   Services.locale.requestedLocales = originalLocales;
 });
+
+add_task(function test_first_run_customizations_preserve_user_changes() {
+  const { DistributionCustomizer } = ChromeUtils.importESModule(
+    "moz-src:///browser/components/distribution.sys.mjs"
+  );
+  const initializedPref = "distribution.customizations.initialized";
+  const toolbarPref = "browser.toolbars.bookmarks.visibility";
+  Services.prefs.clearUserPref(initializedPref);
+  Services.prefs.setBoolPref("browser.showPersonalToolbar", true);
+  registerCleanupFunction(() => {
+    Services.prefs.clearUserPref(initializedPref);
+    Services.prefs.clearUserPref(toolbarPref);
+    Services.prefs.clearUserPref("browser.showPersonalToolbar");
+  });
+
+  new DistributionCustomizer().applyCustomizations();
+  Assert.equal(
+    Services.prefs.getCharPref(toolbarPref),
+    "always",
+    "The distribution can initially show the bookmarks toolbar"
+  );
+
+  Services.prefs.setCharPref(toolbarPref, "never");
+  new DistributionCustomizer().applyCustomizations();
+  Assert.equal(
+    Services.prefs.getCharPref(toolbarPref),
+    "never",
+    "A later startup preserves the user's toolbar choice"
+  );
+});

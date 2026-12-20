@@ -112,7 +112,6 @@ XPCSHELL_TESTS_MANIFESTS += ["tests/unit/xpcshell.toml"]
 MOZ_SRC_FILES += [
     "BrowserGlue.sys.mjs",
     "DesktopActorRegistry.sys.mjs",
-    "ProfileDataUpgrader.sys.mjs",
     "StartupTelemetry.sys.mjs",
 ]
 
