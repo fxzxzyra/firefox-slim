@@ -70,7 +70,7 @@ static nsresult AcquireLock(nsIFile* aMutexDir, double aTimeout,
       return rv;
     }
 
-    rv = aProfileLock.Lock(aMutexDir, nullptr);
+    rv = aProfileLock.Lock(aMutexDir);
     if (NS_SUCCEEDED(rv)) {
       return NS_OK;
     }

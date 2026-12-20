@@ -163,8 +163,7 @@ void nsProfileLock::FatalSignalHandler(int signo
   _exit(signo);
 }
 
-nsresult nsProfileLock::LockWithFcntl(nsIFile* aLockFile,
-                                      nsIProfileUnlocker** aUnlocker) {
+nsresult nsProfileLock::LockWithFcntl(nsIFile* aLockFile) {
   nsresult rv = NS_OK;
 
   nsAutoCString lockFilePath;
@@ -389,10 +388,8 @@ bool nsProfileLock::IsMaybeLockFile(nsIFile* aFile) {
   return false;
 }
 
-nsresult nsProfileLock::Lock(nsIFile* aProfileDir,
-                             nsIProfileUnlocker** aUnlocker) {
+nsresult nsProfileLock::Lock(nsIFile* aProfileDir) {
   nsresult rv;
-  if (aUnlocker) *aUnlocker = nullptr;
 
   NS_ENSURE_STATE(!mHaveLock);
 
@@ -421,7 +418,7 @@ nsresult nsProfileLock::Lock(nsIFile* aProfileDir,
 
   // First, try locking using fcntl. It is more reliable on
   // a local machine, but may not be supported by an NFS server.
-  rv = LockWithFcntl(lockFile, aUnlocker);
+  rv = LockWithFcntl(lockFile);
   if (NS_SUCCEEDED(rv)) {
     // Check to see whether there is a symlink lock held by an older
     // Firefox build, and also place our own symlink lock --- but

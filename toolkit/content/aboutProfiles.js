@@ -73,7 +73,7 @@ async function rebuildProfileList() {
     let canDelete = await canDeleteProfile(profile);
     if (!isInUse) {
       try {
-        let lock = profile.lock({});
+        let lock = profile.lock();
         lock.unlock();
       } catch (e) {
         if (

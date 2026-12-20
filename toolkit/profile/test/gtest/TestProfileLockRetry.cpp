@@ -41,7 +41,7 @@ TEST(ProfileLock, RetryLock)
     eventfd_t value;
     EXPECT_EQ(0, eventfd_read(eventfd_fd, &value));
 
-    rv = myLock2.Lock(dir, nullptr);
+    rv = myLock2.Lock(dir);
     EXPECT_EQ(NS_ERROR_FILE_ACCESS_DENIED, rv);
 
     // kill the child
@@ -51,11 +51,11 @@ TEST(ProfileLock, RetryLock)
     int status;
     EXPECT_EQ(childpid, waitpid(childpid, &status, 0));
 
-    rv = myLock2.Lock(dir, nullptr);
+    rv = myLock2.Lock(dir);
     EXPECT_EQ(NS_SUCCEEDED(rv), true);
   } else {
     // child
-    rv = myLock.Lock(dir, nullptr);
+    rv = myLock.Lock(dir);
     ASSERT_EQ(NS_SUCCEEDED(rv), true);
 
     // unblock parent

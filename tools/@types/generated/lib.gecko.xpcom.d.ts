@@ -18867,19 +18867,6 @@ interface nsIProfileMigrator extends nsISupports {
   migrate(aStartup: nsIProfileStartup, aKey: string, aProfileName?: string): void;
 }
 
-// https://searchfox.org/firefox-main/source/toolkit/profile/nsIProfileUnlocker.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIProfileUnlocker) --> */
-interface nsIProfileUnlocker extends nsISupports {
-  /** <!-- binding_to(idl, const, XPIDL_nsIProfileUnlocker_ATTEMPT_QUIT) --> */
-  readonly ATTEMPT_QUIT?: 0;
-  /** <!-- binding_to(idl, const, XPIDL_nsIProfileUnlocker_FORCE_QUIT) --> */
-  readonly FORCE_QUIT?: 1;
-
-  /** <!-- binding_to(idl, method, XPIDL_nsIProfileUnlocker_unlock) --> */
-  unlock(aSeverity: u32): void;
-}
-
 // https://searchfox.org/firefox-main/source/toolkit/profile/nsIToolkitProfile.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIProfileLock) --> */
@@ -18911,7 +18898,7 @@ interface nsIToolkitProfile extends nsISupports {
   /** <!-- binding_to(idl, method, XPIDL_nsIToolkitProfile_removeInBackground) --> */
   removeInBackground(removeFiles: boolean): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIToolkitProfile_lock) --> */
-  lock(aUnlocker: OutParam<nsIProfileUnlocker>): nsIProfileLock;
+  lock(): nsIProfileLock;
 }
 
 // https://searchfox.org/firefox-main/source/toolkit/profile/nsIToolkitProfileService.idl
@@ -25587,7 +25574,6 @@ interface nsIXPCComponents_Interfaces {
   nsIXULStore: nsJSIID<nsIXULStore>;
   nsIProfileStartup: nsJSIID<nsIProfileStartup>;
   nsIProfileMigrator: nsJSIID<nsIProfileMigrator>;
-  nsIProfileUnlocker: nsJSIID<nsIProfileUnlocker>;
   nsIProfileLock: nsJSIID<nsIProfileLock>;
   nsIToolkitProfile: nsJSIID<nsIToolkitProfile>;
   nsIToolkitProfileService: nsJSIID<nsIToolkitProfileService, typeof nsIToolkitProfileService_downgradeUIChoice & typeof nsIToolkitProfileService_profileManagerResult>;

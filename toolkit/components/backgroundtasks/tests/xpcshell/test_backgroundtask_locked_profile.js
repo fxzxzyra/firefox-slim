@@ -14,7 +14,7 @@ add_task(async function test_backgroundtask_locked_profile() {
     "test_locked_profile",
     "tests"
   );
-  let lock = profile.lock({});
+  let lock = profile.lock();
 
   try {
     let exitCode = await do_backgroundtask("success", {

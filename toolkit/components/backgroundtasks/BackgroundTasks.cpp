@@ -444,7 +444,7 @@ nsresult BackgroundTasks::RemoveStaleEphemeralProfileDirectories(
     // remembered once released, so we don't need to hold this lock while
     // deleting it.
     nsProfileLock lock;
-    if (NS_FAILED(lock.Lock(entry, nullptr)) || NS_FAILED(lock.Unlock())) {
+    if (NS_FAILED(lock.Lock(entry)) || NS_FAILED(lock.Unlock())) {
       MOZ_LOG(sBackgroundTasksLog, mozilla::LogLevel::Warning,
               ("Skipping deletion of %s, unable to lock/unlock profile.",
                entryName.get()));

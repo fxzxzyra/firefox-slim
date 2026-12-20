@@ -27,7 +27,7 @@ TEST(ProfileLock, BasicLock)
   rv = tmpDir->CreateUnique(nsIFile::DIRECTORY_TYPE, 0700);
   ASSERT_EQ(NS_SUCCEEDED(rv), true);
 
-  rv = myLock.Lock(tmpDir, nullptr);
+  rv = myLock.Lock(tmpDir);
   EXPECT_EQ(NS_SUCCEEDED(rv), true);
 
   myLock.Cleanup();

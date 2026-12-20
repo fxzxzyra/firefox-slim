@@ -12,7 +12,6 @@ TEST_DIRS += ["test/gtest"]
 
 XPIDL_SOURCES += [
     "nsIProfileMigrator.idl",
-    "nsIProfileUnlocker.idl",
     "nsIToolkitProfile.idl",
     "nsIToolkitProfileService.idl",
 ]

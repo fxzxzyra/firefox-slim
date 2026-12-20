@@ -109,7 +109,7 @@ add_task(async () => {
   let testLocalFile = PathUtils.join(profile.localDir.path, "test.txt");
   await IOUtils.writeUTF8(testLocalFile, "goodbye");
 
-  let lock = profile.lock({});
+  let lock = profile.lock();
 
   // With no timeout the task will exit as soon as it fails to obtain the lock.
   let exitCode = await runDeletionTask(profile.rootDir, profile.localDir, 0);
@@ -158,7 +158,7 @@ add_task(async () => {
   let testLocalFile = PathUtils.join(profile.localDir.path, "test.txt");
   await IOUtils.writeUTF8(testLocalFile, "goodbye");
 
-  let lock = profile.lock({});
+  let lock = profile.lock();
 
   let deletionPromise = runDeletionTask(profile.rootDir, profile.localDir, 20);
 

@@ -138,7 +138,7 @@ export var BackgroundTasksUtils = {
 
     let lock;
     try {
-      lock = profile.lock({});
+      lock = profile.lock();
       lazy.log.info(
         `withProfileLock: locked profile at ${lock.directory.path}`
       );

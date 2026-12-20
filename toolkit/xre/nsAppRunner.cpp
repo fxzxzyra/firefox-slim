@@ -66,7 +66,6 @@
 #include "nsINativeAppSupport.h"
 #include "nsIPlatformInfo.h"
 #include "nsIProcess.h"
-#include "nsIProfileUnlocker.h"
 #include "nsIPromptService.h"
 #include "nsIPropertyBag2.h"
 #include "nsIServiceManager.h"
@@ -2003,10 +2002,8 @@ static nsresult ProfileEncryptionMismatchDialog(const char* aMsgKey,
   }
 }
 
-static ReturnAbortOnError ProfileLockedDialog(
-    nsIFile* aProfileDir, nsIFile* aProfileLocalDir,
-    nsIProfileUnlocker* aUnlocker, nsINativeAppSupport* aNative,
-    [[maybe_unused]] nsIProfileLock** aResult) {
+static ReturnAbortOnError ProfileLockedDialog(nsIFile* aProfileDir,
+                                             nsINativeAppSupport* aNative) {
   nsresult rv;
 
   // We aren't going to start this instance so we can unblock other instances
@@ -2047,60 +2044,33 @@ static ReturnAbortOnError ProfileLockedDialog(
     NS_ConvertUTF8toUTF16 appName(gAppData->name);
     AutoTArray<nsString, 3> params = {appName, appName, appName};
 
-    nsAutoString killMessage;
-    rv = sb->FormatStringFromName(
-        aUnlocker ? "restartMessageUnlocker" : "restartMessageNoUnlocker2",
-        params, killMessage);
+    nsAutoString message;
+    rv = sb->FormatStringFromName("restartMessageNoUnlocker2", params,
+                                  message);
     NS_ENSURE_SUCCESS(rv, NS_ERROR_FAILURE);
 
     params.SetLength(1);
-    nsAutoString killTitle;
-    rv = sb->FormatStringFromName("restartTitle", params, killTitle);
+    nsAutoString title;
+    rv = sb->FormatStringFromName("restartTitle", params, title);
     NS_ENSURE_SUCCESS(rv, NS_ERROR_FAILURE);
 
     if (BackgroundTasks::IsBackgroundTaskMode()) {
       // This error is handled specially to exit with a non-zero exit code.
-      printf_stderr("%s\n", NS_LossyConvertUTF16toASCII(killMessage).get());
+      printf_stderr("%s\n", NS_LossyConvertUTF16toASCII(message).get());
       return NS_ERROR_UNEXPECTED;
     }
 
     if (gfxPlatform::IsHeadless()) {
       // TODO: make a way to turn off all dialogs when headless.
-      Output(true, "%s\n", NS_LossyConvertUTF16toASCII(killMessage).get());
+      Output(true, "%s\n", NS_LossyConvertUTF16toASCII(message).get());
       return NS_ERROR_FAILURE;
     }
 
     nsCOMPtr<nsIPromptService> ps(do_GetService(NS_PROMPTSERVICE_CONTRACTID));
     NS_ENSURE_TRUE(ps, NS_ERROR_FAILURE);
 
-    if (aUnlocker) {
-      int32_t button;
-      const uint32_t flags = (nsIPromptService::BUTTON_TITLE_IS_STRING *
-                              nsIPromptService::BUTTON_POS_0) +
-                             (nsIPromptService::BUTTON_TITLE_CANCEL *
-                              nsIPromptService::BUTTON_POS_1);
-
-      bool checkState = false;
-      rv = ps->ConfirmEx(nullptr, killTitle.get(), killMessage.get(), flags,
-                         killTitle.get(), nullptr, nullptr, nullptr,
-                         &checkState, &button);
-      NS_ENSURE_SUCCESS_LOG(rv, rv);
-
-      if (button == 0) {
-        rv = aUnlocker->Unlock(nsIProfileUnlocker::FORCE_QUIT);
-        if (NS_FAILED(rv)) {
-          return rv;
-        }
-
-        SaveFileToEnv("XRE_PROFILE_PATH", aProfileDir);
-        SaveFileToEnv("XRE_PROFILE_LOCAL_PATH", aProfileLocalDir);
-
-        return LaunchChild(false, true);
-      }
-    } else {
-      rv = ps->Alert(nullptr, killTitle.get(), killMessage.get());
-      NS_ENSURE_SUCCESS_LOG(rv, rv);
-    }
+    rv = ps->Alert(nullptr, title.get(), message.get());
+    NS_ENSURE_SUCCESS_LOG(rv, rv);
 
     return NS_ERROR_ABORT;
   }
@@ -2266,14 +2236,12 @@ static nsresult LockProfile(nsINativeAppSupport* aNative, nsIFile* aRootDir,
   static const int kLockRetrySleepMS = 100;
 
   nsresult rv;
-  nsCOMPtr<nsIProfileUnlocker> unlocker;
   const TimeStamp start = TimeStamp::Now();
   do {
     if (aProfile) {
-      rv = aProfile->Lock(getter_AddRefs(unlocker), aResult);
+      rv = aProfile->Lock(aResult);
     } else {
-      rv = NS_LockProfilePath(aRootDir, aLocalDir, getter_AddRefs(unlocker),
-                              aResult);
+      rv = NS_LockProfilePath(aRootDir, aLocalDir, aResult);
     }
     if (NS_SUCCEEDED(rv)) {
       StartupTimeline::Record(StartupTimeline::AFTER_PROFILE_LOCKED);
@@ -2283,7 +2251,7 @@ static nsresult LockProfile(nsINativeAppSupport* aNative, nsIFile* aRootDir,
   } while (TimeStamp::Now() - start <
            TimeDuration::FromSeconds(kLockRetrySeconds));
 
-  return ProfileLockedDialog(aRootDir, aLocalDir, unlocker, aNative, aResult);
+  return ProfileLockedDialog(aRootDir, aNative);
 }
 
 // Pick a profile. We need to end up with a profile root dir, local dir and

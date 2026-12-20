@@ -271,7 +271,7 @@ function onFinish(event) {
     window.arguments[1].CreateProfile(profile);
   } else {
     // Use the newly created Profile.
-    var profileLock = profile.lock(null);
+    var profileLock = profile.lock();
 
     var dialogParams = window.arguments[0].QueryInterface(
       I.nsIDialogParamBlock

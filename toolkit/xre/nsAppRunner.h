@@ -33,7 +33,6 @@ class nsXREDirProvider;
 class nsIToolkitProfileService;
 class nsIFile;
 class nsIProfileLock;
-class nsIProfileUnlocker;
 class nsIFactory;
 
 extern nsXREDirProvider* gDirServiceProvider;
@@ -134,18 +133,14 @@ already_AddRefed<nsIRemoteService> GetRemoteService();
  *        The profile directory to lock.
  * @param aTempPath
  *        The corresponding profile temporary directory.
- * @param aUnlocker
- *        A callback interface used to attempt to unlock a profile that
- *        appears to be locked.
  * @param aResult
  *        The resulting profile lock object (or null if the profile could
  *        not be locked).
  *
  * @return NS_ERROR_FILE_ACCESS_DENIED to indicate that the profile
- *         directory cannot be unlocked.
+ *         directory is already locked.
  */
 nsresult NS_LockProfilePath(nsIFile* aPath, nsIFile* aTempPath,
-                            nsIProfileUnlocker** aUnlocker,
                             nsIProfileLock** aResult);
 
 void WriteConsoleLog();

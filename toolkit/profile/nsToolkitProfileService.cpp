@@ -159,7 +159,7 @@ nsresult RemoveProfileFiles(nsIFile* aRootDir, nsIFile* aLocalDir,
   nsCOMPtr<nsIProfileLock> lock;
   const mozilla::TimeStamp epoch = mozilla::TimeStamp::Now();
   do {
-    rv = NS_LockProfilePath(aRootDir, aLocalDir, nullptr, getter_AddRefs(lock));
+    rv = NS_LockProfilePath(aRootDir, aLocalDir, getter_AddRefs(lock));
     if (NS_SUCCEEDED(rv)) {
       break;
     }
@@ -553,8 +553,7 @@ nsToolkitProfile::RemoveInBackground(bool removeFiles) {
 }
 
 NS_IMETHODIMP
-nsToolkitProfile::Lock(nsIProfileUnlocker** aUnlocker,
-                       nsIProfileLock** aResult) {
+nsToolkitProfile::Lock(nsIProfileLock** aResult) {
   if (mLock) {
     NS_ADDREF(*aResult = mLock);
     return NS_OK;
@@ -562,7 +561,7 @@ nsToolkitProfile::Lock(nsIProfileUnlocker** aUnlocker,
 
   RefPtr<nsToolkitProfileLock> lock = new nsToolkitProfileLock();
 
-  nsresult rv = lock->Init(this, aUnlocker);
+  nsresult rv = lock->Init(this);
   if (NS_FAILED(rv)) return rv;
 
   NS_ADDREF(*aResult = lock);
@@ -571,21 +570,19 @@ nsToolkitProfile::Lock(nsIProfileUnlocker** aUnlocker,
 
 NS_IMPL_ISUPPORTS(nsToolkitProfileLock, nsIProfileLock)
 
-nsresult nsToolkitProfileLock::Init(nsToolkitProfile* aProfile,
-                                    nsIProfileUnlocker** aUnlocker) {
+nsresult nsToolkitProfileLock::Init(nsToolkitProfile* aProfile) {
   nsresult rv;
-  rv = Init(aProfile->mRootDir, aProfile->mLocalDir, aUnlocker);
+  rv = Init(aProfile->mRootDir, aProfile->mLocalDir);
   if (NS_SUCCEEDED(rv)) mProfile = aProfile;
 
   return rv;
 }
 
 nsresult nsToolkitProfileLock::Init(nsIFile* aDirectory,
-                                    nsIFile* aLocalDirectory,
-                                    nsIProfileUnlocker** aUnlocker) {
+                                   nsIFile* aLocalDirectory) {
   nsresult rv;
 
-  rv = mLock.Lock(aDirectory, aUnlocker);
+  rv = mLock.Lock(aDirectory);
 
   if (NS_SUCCEEDED(rv)) {
     mDirectory = aDirectory;
@@ -2147,11 +2144,10 @@ nsToolkitProfileService::GetProfileByDir(nsIFile* aRootDir, nsIFile* aLocalDir,
 }
 
 nsresult NS_LockProfilePath(nsIFile* aPath, nsIFile* aTempPath,
-                            nsIProfileUnlocker** aUnlocker,
                             nsIProfileLock** aResult) {
   RefPtr<nsToolkitProfileLock> lock = new nsToolkitProfileLock();
 
-  nsresult rv = lock->Init(aPath, aTempPath, aUnlocker);
+  nsresult rv = lock->Init(aPath, aTempPath);
   if (NS_FAILED(rv)) return rv;
 
   lock.forget(aResult);

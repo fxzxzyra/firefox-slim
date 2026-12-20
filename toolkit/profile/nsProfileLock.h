@@ -7,15 +7,10 @@
 
 #include "nsIFile.h"
 
-class nsIProfileUnlocker;
+#include <signal.h>
+#include "prclist.h"
 
-
-#  include <signal.h>
-#  include "prclist.h"
-
-class nsProfileLock
-    : public PRCList
-{
+class nsProfileLock : public PRCList {
  public:
   nsProfileLock();
   nsProfileLock(nsProfileLock& src);
@@ -28,12 +23,9 @@ class nsProfileLock
    * Attempt to lock a profile directory.
    *
    * @param aProfileDir  [in] The profile directory to lock.
-   * @param aUnlocker    [out] Optional. This is only returned when locking
-   *                     fails with NS_ERROR_FILE_ACCESS_DENIED, and may not
-   *                     be returned at all.
    * @throws NS_ERROR_FILE_ACCESS_DENIED if the profile is locked.
    */
-  nsresult Lock(nsIFile* aProfileDir, nsIProfileUnlocker** aUnlocker);
+  nsresult Lock(nsIFile* aProfileDir);
 
   /**
    * Unlock a profile directory.  If you're unlocking the directory because
@@ -78,8 +70,7 @@ class nsProfileLock
   );
   static PRCList mPidLockList;
 
-  nsresult LockWithFcntl(nsIFile* aLockFile,
-                         nsIProfileUnlocker** aUnlocker = nullptr);
+  nsresult LockWithFcntl(nsIFile* aLockFile);
 
   /**
    * @param aHaveFcntlLock if true, we've already acquired an fcntl lock so this

@@ -13,7 +13,7 @@ add_task(async function test_appgroup_profile_location() {
   const profileName = "testappgroup";
   const service = getProfileService();
   const profile = service.createProfile(null, profileName, "tests");
-  profile.lock({});
+  profile.lock();
   service.flush();
 
   registerCleanupFunction(() => {

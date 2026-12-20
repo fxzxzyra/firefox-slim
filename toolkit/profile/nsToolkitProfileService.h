@@ -65,9 +65,8 @@ class nsToolkitProfileLock final : public nsIProfileLock {
   NS_DECL_ISUPPORTS
   NS_DECL_NSIPROFILELOCK
 
-  nsresult Init(nsToolkitProfile* aProfile, nsIProfileUnlocker** aUnlocker);
-  nsresult Init(nsIFile* aDirectory, nsIFile* aLocalDirectory,
-                nsIProfileUnlocker** aUnlocker);
+  nsresult Init(nsToolkitProfile* aProfile);
+  nsresult Init(nsIFile* aDirectory, nsIFile* aLocalDirectory);
 
   nsToolkitProfileLock() = default;
 
