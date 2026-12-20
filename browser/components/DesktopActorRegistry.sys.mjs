@@ -268,7 +268,7 @@ let JSWINDOWACTORS = {
         ContentSearchClient: { capture: true, wantUntrusted: true },
       },
     },
-    matches: ["about:privatebrowsing", "about:test-about-content-search-ui"],
+    matches: ["about:privatebrowsing"],
     remoteTypes: ["privilegedabout"],
   },
 

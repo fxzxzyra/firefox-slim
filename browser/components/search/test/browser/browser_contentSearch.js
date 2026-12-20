@@ -61,298 +61,169 @@ add_setup(async function () {
   });
 });
 
-add_task(async function GetState() {
-  let { browser } = await addTab();
-  let statePromise = await waitForTestMsg(browser, "State");
-  sendEventToContent(browser, {
-    type: "GetState",
-  });
-  let msg = await statePromise.donePromise;
-
-  checkMsg(msg, {
-    type: "State",
-    data: await currentStateObj(),
-  });
-
-  ok(arrayBufferIconTested, "ArrayBuffer path for the iconData was tested");
-  ok(plainURIIconTested, "Plain URI path for the iconData was tested");
-});
-
-add_task(async function SetDefaultEngine() {
-  let { browser } = await addTab();
-  let newDefaultEngine = await SearchService.getEngineByName("FooChromeIcon");
-  let oldDefaultEngine = await SearchService.getDefault();
-  let searchPromise = await waitForTestMsg(browser, "CurrentEngine");
-  sendEventToContent(browser, {
-    type: "SetCurrentEngine",
-    data: newDefaultEngine.name,
-  });
-  let deferredPromise = new Promise(resolve => {
-    Services.obs.addObserver(function obs(subj, topic, data) {
-      info("Test observed " + data);
-      if (data == "engine-default") {
-        ok(true, "Test observed engine-default");
-        Services.obs.removeObserver(obs, "browser-search-engine-modified");
-        resolve();
-      }
-    }, "browser-search-engine-modified");
-  });
-  info("Waiting for test to observe engine-default...");
-  await deferredPromise;
-  let msg = await searchPromise.donePromise;
-  checkMsg(msg, {
-    type: "CurrentEngine",
-    data: await constructEngineObj(newDefaultEngine),
-  });
-
-  let enginePromise = await waitForTestMsg(browser, "CurrentEngine");
-  await SearchService.setDefault(
-    oldDefaultEngine,
-    SearchService.CHANGE_REASON.UNKNOWN
-  );
-  msg = await enginePromise.donePromise;
-  checkMsg(msg, {
-    type: "CurrentEngine",
-    data: await constructEngineObj(oldDefaultEngine),
-  });
-});
-
-// ContentSearchChild doesn't support setting the private engine at this time
-// as it doesn't need to, so we just test updating the default here.
-add_task(async function setDefaultEnginePrivate() {
-  const engine = await SearchService.getEngineByName("FooChromeIcon");
+add_task(async function test_selected_engine_icon_payloads() {
   const { browser } = await addTab();
-  let enginePromise = await waitForTestMsg(browser, "CurrentPrivateEngine");
-  await SearchService.setDefaultPrivate(
-    engine,
-    SearchService.CHANGE_REASON.UNKNOWN
-  );
-  let msg = await enginePromise.donePromise;
-  checkMsg(msg, {
-    type: "CurrentPrivateEngine",
+  const originalEngine = await SearchService.getDefault();
+  try {
+    for (const engine of [
+      originalEngine,
+      SearchService.getEngineByName("FooChromeIcon"),
+    ]) {
+      if ((await SearchService.getDefault()) !== engine) {
+        await changeEngine(browser, "setDefault", engine, "CurrentEngine");
+      }
+      await checkEngineReply(browser, engine, false);
+    }
+    ok(arrayBufferIconTested, "ArrayBuffer icon data was checked");
+    ok(plainURIIconTested, "Plain URI icon data was checked");
+  } finally {
+    if ((await SearchService.getDefault()) !== originalEngine) {
+      await changeEngine(
+        browser,
+        "setDefault",
+        originalEngine,
+        "CurrentEngine"
+      );
+    }
+  }
+});
+
+add_task(async function test_default_engine_notifications() {
+  const { browser } = await addTab();
+  const originalEngine = await SearchService.getDefault();
+  try {
+    await changeEngine(
+      browser,
+      "setDefault",
+      SearchService.getEngineByName("FooChromeIcon"),
+      "CurrentEngine"
+    );
+  } finally {
+    await changeEngine(browser, "setDefault", originalEngine, "CurrentEngine");
+  }
+});
+
+add_task(async function test_private_engine_notifications_and_reply() {
+  const originalEngine = await SearchService.getDefaultPrivate();
+  const win = await BrowserTestUtils.openNewBrowserWindow({ private: true });
+  try {
+    const { browser } = await addTab(win);
+    await checkEngineReply(browser, originalEngine, true);
+    try {
+      const engine = SearchService.getEngineByName("FooChromeIcon");
+      await changeEngine(
+        browser,
+        "setDefaultPrivate",
+        engine,
+        "CurrentPrivateEngine"
+      );
+      await checkEngineReply(browser, engine, true);
+    } finally {
+      await changeEngine(
+        browser,
+        "setDefaultPrivate",
+        originalEngine,
+        "CurrentPrivateEngine"
+      );
+    }
+  } finally {
+    await BrowserTestUtils.closeWindow(win);
+  }
+});
+
+add_task(async function test_invalid_engine_icon_falls_back() {
+  const { browser } = await addTab();
+  const originalEngine = await SearchService.getDefault();
+  const engine = await SearchTestUtils.installOpenSearchEngine({
+    url: getRootDirectory(gTestPath) + "contentSearchBadImage.xml",
+  });
+  try {
+    await changeEngine(browser, "setDefault", engine, "CurrentEngine");
+    const expected = await constructEngineObj(engine);
+    Assert.equal(
+      expected.iconData,
+      "chrome://browser/skin/search-engine-placeholder.png",
+      "An invalid icon uses the placeholder"
+    );
+    await checkEngineReply(browser, engine, false);
+  } finally {
+    await changeEngine(browser, "setDefault", originalEngine, "CurrentEngine");
+  }
+});
+
+add_task(async function test_handoff_search_mode_preferences() {
+  const { browser } = await addTab();
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["keyword.enabled", true],
+      ["browser.urlbar.suggest.searches", true],
+    ],
+  });
+  try {
+    const reply = await waitForTestMsg(browser, "HandoffSearchModePrefs");
+    await sendEventToContent(browser, { type: "GetHandoffSearchModePrefs" });
+    checkMsg(await reply.donePromise, {
+      type: "HandoffSearchModePrefs",
+      data: false,
+    });
+
+    const changed = await waitForTestMsg(browser, "HandoffSearchModePrefs");
+    await SpecialPowers.pushPrefEnv({
+      set: [["browser.urlbar.suggest.searches", false]],
+    });
+    try {
+      checkMsg(await changed.donePromise, {
+        type: "HandoffSearchModePrefs",
+        data: true,
+      });
+    } finally {
+      await SpecialPowers.popPrefEnv();
+    }
+  } finally {
+    await SpecialPowers.popPrefEnv();
+  }
+});
+
+async function changeEngine(browser, setter, engine, notification) {
+  const reply = await waitForTestMsg(browser, notification);
+  await SearchService[setter](engine, SearchService.CHANGE_REASON.UNKNOWN);
+  checkMsg(await reply.donePromise, {
+    type: notification,
     data: await constructEngineObj(engine),
   });
-});
+}
 
-add_task(async function modifyEngine() {
-  let { browser } = await addTab();
-  let engine = await SearchService.getDefault();
-  let oldAlias = engine.alias;
-  let statePromise = await waitForTestMsg(browser, "CurrentState");
-  engine.alias = "ContentSearchTest";
-  let msg = await statePromise.donePromise;
-  checkMsg(msg, {
-    type: "CurrentState",
-    data: await currentStateObj(),
+async function checkEngineReply(browser, engine, isPrivateEngine) {
+  const reply = await waitForTestMsg(browser, "Engine");
+  await sendEventToContent(browser, { type: "GetEngine" });
+  checkMsg(await reply.donePromise, {
+    type: "Engine",
+    data: { isPrivateEngine, engine: await constructEngineObj(engine) },
   });
-  statePromise = await waitForTestMsg(browser, "CurrentState");
-  engine.alias = oldAlias;
-  msg = await statePromise.donePromise;
-  checkMsg(msg, {
-    type: "CurrentState",
-    data: await currentStateObj(),
+}
+
+async function addTab(win = window) {
+  const tab = await BrowserTestUtils.openNewForegroundTab({
+    gBrowser: win.gBrowser,
+    url: "about:privatebrowsing",
   });
-});
-
-add_task(async function test_hideEngine() {
-  let { browser } = await addTab();
-  let engine = await SearchService.getEngineByName("Foo \u2661");
-  let statePromise = await waitForTestMsg(browser, "CurrentState");
-  engine.hideOneOffButton = true;
-  let msg = await statePromise.donePromise;
-  checkMsg(msg, {
-    type: "CurrentState",
-    data: await currentStateObj("Foo \u2661"),
+  registerCleanupFunction(() => {
+    if (tab.isConnected) {
+      win.gBrowser.removeTab(tab);
+    }
   });
-  statePromise = await waitForTestMsg(browser, "CurrentState");
-  engine.hideOneOffButton = false;
-  msg = await statePromise.donePromise;
-  checkMsg(msg, {
-    type: "CurrentState",
-    data: await currentStateObj(),
-  });
-}).skip();
-
-add_task(async function search() {
-  let { browser } = await addTab();
-  let engine = await SearchService.getDefault();
-  let data = {
-    engineName: engine.name,
-    searchString: "ContentSearchTest",
-    healthReportKey: "ContentSearchTest",
-    searchPurpose: "ContentSearchTest",
-  };
-  let submissionURL = engine.getSubmission(data.searchString, "").uri.spec;
-
-  await performSearch(browser, data, submissionURL);
-});
-
-add_task(async function searchInBackgroundTab() {
-  // This test is like search(), but it opens a new tab after starting a search
-  // in another.  In other words, it performs a search in a background tab.  The
-  // search page should be loaded in the same tab that performed the search, in
-  // the background tab.
-  let { browser } = await addTab();
-  let engine = await SearchService.getDefault();
-  let data = {
-    engineName: engine.name,
-    searchString: "ContentSearchTest",
-    healthReportKey: "ContentSearchTest",
-    searchPurpose: "ContentSearchTest",
-  };
-  let submissionURL = engine.getSubmission(data.searchString, "").uri.spec;
-
-  let searchPromise = performSearch(browser, data, submissionURL);
-  let newTab = BrowserTestUtils.addTab(gBrowser);
-  gBrowser.selectedTab = newTab;
-
-  await searchPromise;
-  gBrowser.removeTab(newTab);
-});
-
-add_task(async function badImage() {
-  let { browser } = await addTab();
-  // If the bad image URI caused an exception to be thrown within ContentSearch,
-  // then we'll hang waiting for the CurrentState responses triggered by the new
-  // engine.  That's what we're testing, and obviously it shouldn't happen.
-  let [engine, currentStateMsg] = await waitForNewEngine(
-    browser,
-    "contentSearchBadImage.xml"
-  );
-  let expectedCurrentState = await currentStateObj();
-  let expectedEngine = expectedCurrentState.engines.find(
-    e => e.name == engine.name
-  );
-  ok(!!expectedEngine, "Sanity check: engine should be in expected state");
-  Assert.strictEqual(
-    expectedEngine.iconData,
-    "chrome://browser/skin/search-engine-placeholder.png",
-    "Sanity check: icon of engine in expected state should be the placeholder: " +
-      expectedEngine.iconData
-  );
-  checkMsg(currentStateMsg, {
-    type: "CurrentState",
-    data: expectedCurrentState,
-  });
-  // Removing the engine triggers a final CurrentState message.  Wait for it so
-  // it doesn't trip up subsequent tests.
-  let statePromise = await waitForTestMsg(browser, "CurrentState");
-  await SearchService.removeEngine(engine);
-  await statePromise.donePromise;
-});
-
-add_task(
-  async function GetSuggestions_AddFormHistoryEntry_RemoveFormHistoryEntry() {
-    let { browser } = await addTab();
-
-    // Add the test engine that provides suggestions.
-    let [engine] = await waitForNewEngine(
-      browser,
-      "contentSearchSuggestions.xml"
+  const browser = tab.linkedBrowser;
+  // Wait for the page's initial engine reply before sending test requests.
+  await SpecialPowers.spawn(browser, [], async () => {
+    const ui = content.document.querySelector("content-search-handoff-ui");
+    await ui.updateComplete;
+    await ContentTaskUtils.waitForCondition(() =>
+      content.document.body.style.getPropertyValue(
+        "--content-search-engine-icon"
+      )
     );
-
-    let searchStr = "browser_contentSearch.js-suggestions-";
-
-    // Add a form history suggestion and wait for Satchel to notify about it.
-    sendEventToContent(browser, {
-      type: "AddFormHistoryEntry",
-      data: {
-        value: searchStr + "form",
-        engineName: engine.name,
-      },
-    });
-    await new Promise(resolve => {
-      Services.obs.addObserver(function onAdd(subj, topic, data) {
-        if (data == "formhistory-add") {
-          Services.obs.removeObserver(onAdd, "satchel-storage-changed");
-          executeSoon(resolve);
-        }
-      }, "satchel-storage-changed");
-    });
-
-    // Send GetSuggestions using the test engine.  Its suggestions should appear
-    // in the remote suggestions in the Suggestions response below.
-    let suggestionsPromise = await waitForTestMsg(browser, "Suggestions");
-    sendEventToContent(browser, {
-      type: "GetSuggestions",
-      data: {
-        engineName: engine.name,
-        searchString: searchStr,
-      },
-    });
-
-    // Check the Suggestions response.
-    let msg = await suggestionsPromise.donePromise;
-    checkMsg(msg, {
-      type: "Suggestions",
-      data: {
-        engineName: engine.name,
-        searchString: searchStr,
-        formHistory: [searchStr + "form"],
-        remote: [searchStr + "foo", searchStr + "bar"],
-      },
-    });
-
-    // Delete the form history suggestion and wait for Satchel to notify about it.
-    sendEventToContent(browser, {
-      type: "RemoveFormHistoryEntry",
-      data: searchStr + "form",
-    });
-
-    await new Promise(resolve => {
-      Services.obs.addObserver(function onRemove(subj, topic, data) {
-        if (data == "formhistory-remove") {
-          Services.obs.removeObserver(onRemove, "satchel-storage-changed");
-          executeSoon(resolve);
-        }
-      }, "satchel-storage-changed");
-    });
-
-    // Send GetSuggestions again.
-    suggestionsPromise = await waitForTestMsg(browser, "Suggestions");
-    sendEventToContent(browser, {
-      type: "GetSuggestions",
-      data: {
-        engineName: engine.name,
-        searchString: searchStr,
-      },
-    });
-
-    // The formHistory suggestions in the Suggestions response should be empty.
-    msg = await suggestionsPromise.donePromise;
-    checkMsg(msg, {
-      type: "Suggestions",
-      data: {
-        engineName: engine.name,
-        searchString: searchStr,
-        formHistory: [],
-        remote: [searchStr + "foo", searchStr + "bar"],
-      },
-    });
-
-    // Finally, clean up by removing the test engine.
-    let statePromise = await waitForTestMsg(browser, "CurrentState");
-    await SearchService.removeEngine(engine);
-    await statePromise.donePromise;
-  }
-);
-
-async function performSearch(browser, data, expectedURL) {
-  let stoppedPromise = BrowserTestUtils.browserStopped(browser, expectedURL);
-  sendEventToContent(browser, {
-    type: "Search",
-    data,
-    expectedURL,
   });
-
-  await stoppedPromise;
-  // BrowserTestUtils.browserStopped should ensure this, but let's
-  // be absolutely sure.
-  Assert.equal(
-    browser.currentURI.spec,
-    expectedURL,
-    "Correct search page loaded"
-  );
+  return { browser };
 }
 
 function buffersEqual(actualArrayBuffer, expectedArrayBuffer) {
@@ -438,60 +309,6 @@ async function waitForTestMsg(browser, type) {
 
   return { donePromise };
 }
-
-async function waitForNewEngine(browser, basename) {
-  info("Waiting for engine to be added: " + basename);
-
-  // Wait for the search events triggered by adding the new engine.
-  // There are two events triggerd by engine-added and engine-loaded
-  let statePromise = await waitForTestMsg(browser, "CurrentState");
-
-  let engine = await SearchTestUtils.installOpenSearchEngine({
-    url: getRootDirectory(gTestPath) + basename,
-  });
-  //await SearchService.setDefault(engine, SearchService.CHANGE_REASON.UNKNOWN);
-
-  return [engine, await statePromise.donePromise];
-}
-
-async function addTab() {
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    "about:newtab"
-  );
-  registerCleanupFunction(() => gBrowser.removeTab(tab));
-
-  let { linkedBrowser } = tab;
-
-  // The ContentSearch actor is lazily instantiated on the first
-  // ContentSearchClient event. Ensure it exists before returning so that
-  // broadcasts from engine changes reach this tab.
-  let statePromise = await waitForTestMsg(linkedBrowser, "State");
-  sendEventToContent(linkedBrowser, { type: "GetState" });
-  await statePromise.donePromise;
-
-  return { browser: linkedBrowser };
-}
-
-var currentStateObj = async function (hiddenEngine = "") {
-  let state = {
-    engines: [],
-    currentEngine: await constructEngineObj(await SearchService.getDefault()),
-    currentPrivateEngine: await constructEngineObj(
-      await SearchService.getDefaultPrivate()
-    ),
-  };
-  for (let engine of await SearchService.getVisibleEngines()) {
-    let uri = await engine.getIconURL(16);
-    state.engines.push({
-      name: engine.name,
-      iconData: await iconDataFromURI(uri),
-      hidden: engine.name == hiddenEngine,
-      isConfigEngine: engine instanceof ConfigSearchEngine,
-    });
-  }
-  return state;
-};
 
 async function constructEngineObj(engine) {
   let uriFavicon = await engine.getIconURL(16);
