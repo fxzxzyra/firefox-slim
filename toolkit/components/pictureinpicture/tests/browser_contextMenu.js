@@ -53,7 +53,7 @@ async function closeContextMenu(contextMenu) {
   await popupHiddenPromise;
 }
 
-async function runTaskOpenClosePiPWithContextMenu(isCtrlClick = false) {
+async function runTaskOpenClosePiPWithContextMenu() {
   for (const videoId of ["with-controls", "no-controls"]) {
     info(`Testing ${videoId} case.`);
 
@@ -63,16 +63,7 @@ async function runTaskOpenClosePiPWithContextMenu(isCtrlClick = false) {
         gBrowser,
       },
       async browser => {
-        let contextMenu;
-
-        if (!isCtrlClick) {
-          contextMenu = await openContextMenu(browser, videoId);
-        } else {
-          contextMenu = await openContextMenu(browser, videoId, {
-            type: "contextmenu",
-            shiftKey: true,
-          });
-        }
+        let contextMenu = await openContextMenu(browser, videoId);
 
         info("Context menu is open.");
 
@@ -123,13 +114,6 @@ async function runTaskOpenClosePiPWithContextMenu(isCtrlClick = false) {
 add_task(async () => {
   // Test with regular right click
   await runTaskOpenClosePiPWithContextMenu();
-
-  // Test with ctrl+click (macOS only)
-  let isMac = AppConstants.platform == "macosx";
-  if (isMac) {
-    info("Mac detected. Testing with ctrl + click");
-    await runTaskOpenClosePiPWithContextMenu(isMac);
-  }
 });
 
 /**

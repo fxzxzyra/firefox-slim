@@ -58,9 +58,8 @@ add_task(
         "Seek backward button should not be visible in a narrow window"
       );
 
-      // The close and unpip buttons swap places depending on the platform.
       let expectedButton = pipWin.document.getElementById(
-        AppConstants.platform == "macosx" ? "unpip" : "close"
+        "close"
       );
 
       EventUtils.synthesizeKey("KEY_Tab", { shiftKey: true }, pipWin);

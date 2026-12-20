@@ -2,30 +2,20 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 import { ShortcutUtils } from "resource://gre/modules/ShortcutUtils.sys.mjs";
 
 const lazy = {};
-XPCOMUtils.defineLazyServiceGetters(lazy, {
-  WindowsUIUtils: ["@mozilla.org/windows-ui-utils;1", Ci.nsIWindowsUIUtils],
-});
-
 ChromeUtils.defineESModuleGetters(lazy, {
-
-
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
 });
 
 import { Rect, Point } from "resource://gre/modules/Geometry.sys.mjs";
 
 const PLAYER_URI = "chrome://global/content/pictureinpicture/player.xhtml";
-// Currently, we need titlebar="yes" on macOS in order for the player window
-// to be resizable. See bug 1824171.
-const TITLEBAR = AppConstants.platform == "macosx" ? "yes" : "no";
-const PLAYER_FEATURES = `chrome,alwaysontop,lockaspectratio,resizable,dialog,mediapip,titlebar=${TITLEBAR}`;
+const PLAYER_FEATURES =
+  "chrome,alwaysontop,lockaspectratio,resizable,dialog,mediapip,titlebar=no";
 
 const WINDOW_TYPE = "Toolkit:PictureInPicture";
 const TOGGLE_ENABLED_PREF =
@@ -1272,12 +1262,6 @@ export var PictureInPicture = {
 
     pipWindow.windowUtils.setResizeMargin(RESIZE_MARGIN_PX);
 
-    // If the window is Private the icon will have already been set when
-    // it was opened.
-    if (Services.appinfo.OS == "WINNT" && !isPrivate) {
-      lazy.WindowsUIUtils.setWindowIconNoData(pipWindow);
-    }
-
     return new Promise(resolve => {
       pipWindow.addEventListener(
         "load",
@@ -1383,11 +1367,6 @@ export var PictureInPicture = {
         // The new PiP window will keep the height of the old
         // PiP window and adjust the width to the correct ratio
         width = Math.round((height * videoWidth) / videoHeight);
-
-        // Minimum window size on Windows is 136
-        if (AppConstants.platform == "win") {
-          width = 136 > width ? 136 : width;
-        }
 
         let widthDesktopPix = width * PipScreenCssToDesktopScale;
         let heightDesktopPix = height * PipScreenCssToDesktopScale;

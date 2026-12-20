@@ -49,9 +49,6 @@ add_task(async function test_video_selection() {
       );
 
       let eventObj = { accelKey: true, shiftKey: true };
-      if (AppConstants.platform == "macosx") {
-        eventObj.altKey = true;
-      }
       EventUtils.synthesizeKey("]", eventObj, window);
 
       let pipWin = await domWindowOpened;

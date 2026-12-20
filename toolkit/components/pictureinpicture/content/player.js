@@ -11,9 +11,6 @@ const { ShortcutUtils } = ChromeUtils.importESModule(
 const { DeferredTask } = ChromeUtils.importESModule(
   "resource://gre/modules/DeferredTask.sys.mjs"
 );
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
 
 const AUDIO_TOGGLE_ENABLED_PREF =
   "media.videocontrols.picture-in-picture.audio-toggle.enabled";
@@ -1281,16 +1278,10 @@ let Player = {
    *  Event context details
    */
   onMouseUp(event) {
-    // Corner snapping changes start here.
-    // Check if metakey pressed and macOS
     let quadrant = this.determineCurrentQuadrant();
     let dragAction = this.determineDirectionDragged();
 
-    if (
-      ((event.ctrlKey && AppConstants.platform !== "macosx") ||
-        (event.metaKey && AppConstants.platform === "macosx")) &&
-      dragAction
-    ) {
+    if (event.ctrlKey && dragAction) {
       // Moving logic based on current quadrant and direction of drag.
       switch (quadrant) {
         case TOP_RIGHT_QUADRANT:
@@ -1358,7 +1349,7 @@ let Player = {
           }
           break;
       } // Switch close.
-    } // Metakey close.
+    }
     this.oldMouseUpWindowX = window.screenX;
     this.oldMouseUpWindowY = window.screenY;
   },
@@ -1726,9 +1717,7 @@ let Player = {
    * Given a width and height for a video, computes the minimum dimensions for
    * the player window, and then sets them on the root element.
    *
-   * This is currently only used on Linux GTK, where the OS doesn't already
-   * impose a minimum window size. For other platforms, this function is a
-   * no-op.
+   * This imposes the minimum window size required by the player controls.
    *
    * @param {number} width
    *   The width of the video being played.
@@ -1736,9 +1725,6 @@ let Player = {
    *   The height of the video being played.
    */
   computeAndSetMinimumSize(width, height) {
-    if (!AppConstants.MOZ_WIDGET_GTK) {
-      return;
-    }
 
     // Using inspection, these seem to be the right minimums for each dimension
     // so that the controls don't get too crowded.

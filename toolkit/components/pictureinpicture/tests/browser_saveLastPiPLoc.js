@@ -15,18 +15,7 @@ async function doTest() {
       url: TEST_PAGE,
       gBrowser,
     },
-    // Function to switch video source.
     async browser => {
-      async function switchVideoSource(src) {
-        let videoResized = BrowserTestUtils.waitForEvent(pipWin, "resize");
-        await SpecialPowers.spawn(browser, [{ src }], async ({ src }) => {
-          let doc = content.document;
-          let video = doc.getElementById("with-controls");
-          video.src = src;
-        });
-        await videoResized;
-      }
-
       function getAvailScreenSize(screen) {
         let screenLeft = {},
           screenTop = {},
@@ -89,21 +78,12 @@ async function doTest() {
         ACCEPTABLE_DIFFERENCE,
         "Default PiP X location"
       );
-      if (AppConstants.platform == "linux") {
-        isfuzzy(
-          pipWin.screenY,
-          bottomEdge - defaultPiPHeight - tabHeight,
-          ACCEPTABLE_DIFFERENCE,
-          "Default PiP Y location"
-        );
-      } else {
-        isfuzzy(
-          pipWin.screenY,
-          bottomEdge - defaultPiPHeight,
-          ACCEPTABLE_DIFFERENCE,
-          "Default PiP Y location"
-        );
-      }
+      isfuzzy(
+        pipWin.screenY,
+        bottomEdge - defaultPiPHeight - tabHeight,
+        ACCEPTABLE_DIFFERENCE,
+        "Default PiP Y location"
+      );
       isfuzzy(
         pipWin.outerHeight,
         defaultPiPHeight,
@@ -155,129 +135,6 @@ async function doTest() {
         "Opened with 1/2 default width"
       );
 
-      // Mac and Linux did not allow moving to coordinates offscreen so this
-      // test is skipped on those platforms
-      if (AppConstants.platform == "win") {
-        // Move to -1111, -1111 and adjust size to 1/4 width and 1/4 height
-        left = -11111;
-        top = -11111;
-        pipWin.moveTo(left, top);
-        pipWin.resizeTo(pipWin.outerWidth / 4, pipWin.outerHeight / 4);
-
-        await ensureMessageAndClosePiP(browser, "with-controls", pipWin, true);
-        pipWin = await triggerPictureInPicture(browser, "with-controls");
-        ok(pipWin, "Got Picture-in-Picture window.");
-
-        // because the coordinates are off screen, the default size and location will be used
-        isfuzzy(
-          pipWin.screenX,
-          rightEdge - defaultPiPWidth,
-          ACCEPTABLE_DIFFERENCE,
-          "Opened at default X location"
-        );
-        isfuzzy(
-          pipWin.screenY,
-          bottomEdge - defaultPiPHeight,
-          ACCEPTABLE_DIFFERENCE,
-          "Opened at default Y location"
-        );
-        isfuzzy(
-          pipWin.outerWidth,
-          defaultPiPWidth,
-          ACCEPTABLE_DIFFERENCE,
-          "Opened at default PiP width"
-        );
-        isfuzzy(
-          pipWin.outerHeight,
-          defaultPiPHeight,
-          ACCEPTABLE_DIFFERENCE,
-          "Opened at default PiP height"
-        );
-      }
-
-      // Linux doesn't handle switching the video source well and it will
-      // cause the tests to failed in unexpected ways. Possibly caused by
-      // bug 1594223 https://bugzilla.mozilla.org/show_bug.cgi?id=1594223
-      if (AppConstants.platform != "linux") {
-        // Save width and height for when aspect ratio is changed
-        height = pipWin.outerHeight;
-        width = pipWin.outerWidth;
-
-        left = 200;
-        top = 100;
-        pipWin.moveTo(left, top);
-
-        // Now switch the video so the video ratio is different
-        await switchVideoSource("test-video-cropped.mp4");
-        await ensureMessageAndClosePiP(browser, "with-controls", pipWin, true);
-        pipWin = await triggerPictureInPicture(browser, "with-controls");
-        ok(pipWin, "Got Picture-in-Picture window.");
-
-        isfuzzy(
-          pipWin.screenX,
-          left,
-          ACCEPTABLE_DIFFERENCE,
-          "Opened at last X location"
-        );
-        isfuzzy(
-          pipWin.screenY,
-          top,
-          ACCEPTABLE_DIFFERENCE,
-          "Opened at last Y location"
-        );
-        isfuzzy(
-          pipWin.outerHeight,
-          height,
-          ACCEPTABLE_DIFFERENCE,
-          "Opened height with previous width"
-        );
-        isfuzzy(
-          pipWin.outerWidth,
-          height * (pipWin.outerWidth / pipWin.outerHeight),
-          ACCEPTABLE_DIFFERENCE,
-          "Width is changed to adjust for aspect ration"
-        );
-
-        left = 300;
-        top = 300;
-        pipWin.moveTo(left, top);
-        pipWin.resizeTo(defaultPiPWidth / 2, defaultPiPHeight / 2);
-
-        // Save height for when aspect ratio is changed
-        height = pipWin.outerHeight;
-
-        // Now switch the video so the video ratio is different
-        await switchVideoSource("test-video.mp4");
-        await ensureMessageAndClosePiP(browser, "with-controls", pipWin, true);
-        pipWin = await triggerPictureInPicture(browser, "with-controls");
-        ok(pipWin, "Got Picture-in-Picture window.");
-
-        isfuzzy(
-          pipWin.screenX,
-          left,
-          ACCEPTABLE_DIFFERENCE,
-          "Opened at last X location"
-        );
-        isfuzzy(
-          pipWin.screenY,
-          top,
-          ACCEPTABLE_DIFFERENCE,
-          "Opened at last Y location"
-        );
-        isfuzzy(
-          pipWin.outerHeight,
-          height,
-          ACCEPTABLE_DIFFERENCE,
-          "Opened with previous height"
-        );
-        isfuzzy(
-          pipWin.outerWidth,
-          height * (pipWin.outerWidth / pipWin.outerHeight),
-          ACCEPTABLE_DIFFERENCE,
-          "Width is changed to adjust for aspect ration"
-        );
-      }
-
       // Move so that part of PiP is off screen (bottom right)
 
       left = rightEdge - Math.round((3 * pipWin.outerWidth) / 4);
@@ -306,21 +163,12 @@ async function doTest() {
         ACCEPTABLE_DIFFERENCE,
         "Opened at last X location but shifted back on screen"
       );
-      if (AppConstants.platform == "linux") {
-        isfuzzy(
-          pipWin.screenY,
-          top - tabHeight,
-          ACCEPTABLE_DIFFERENCE,
-          "Opened at last Y location but shifted back on screen"
-        );
-      } else {
-        isfuzzy(
-          pipWin.screenY,
-          top,
-          ACCEPTABLE_DIFFERENCE,
-          "Opened at last Y location but shifted back on screen"
-        );
-      }
+      isfuzzy(
+        pipWin.screenY,
+        top - tabHeight,
+        ACCEPTABLE_DIFFERENCE,
+        "Opened at last Y location but shifted back on screen"
+      );
 
       // Move so that part of PiP is off screen (top left)
       left = defaultX - Math.round(pipWin.outerWidth / 4);
@@ -350,38 +198,6 @@ async function doTest() {
         ACCEPTABLE_DIFFERENCE,
         "Opened at last Y location but shifted back on screen"
       );
-
-      if (AppConstants.platform != "linux") {
-        // test that if video is on right edge and new video with smaller width
-        // is opened next, it is still on the right edge
-        left = rightEdge - pipWin.outerWidth;
-        top = Math.round(bottomEdge / 4);
-
-        pipWin.moveTo(left, top);
-
-        // Used to ensure that video width decreases for next PiP window
-        width = pipWin.outerWidth;
-        isfuzzy(
-          pipWin.outerWidth + pipWin.screenX,
-          rightEdge,
-          ACCEPTABLE_DIFFERENCE,
-          "Video is on right edge before video is changed"
-        );
-
-        // Now switch the video so the video width is smaller
-        await switchVideoSource("test-video-cropped.mp4");
-        await ensureMessageAndClosePiP(browser, "with-controls", pipWin, true);
-        pipWin = await triggerPictureInPicture(browser, "with-controls");
-        ok(pipWin, "Got Picture-in-Picture window.");
-
-        Assert.less(pipWin.outerWidth, width, "New video width is smaller");
-        isfuzzy(
-          pipWin.outerWidth + pipWin.screenX,
-          rightEdge,
-          ACCEPTABLE_DIFFERENCE,
-          "Video is on right edge after video is changed"
-        );
-      }
 
       await ensureMessageAndClosePiP(browser, "with-controls", pipWin, true);
     }

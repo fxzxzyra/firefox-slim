@@ -29,15 +29,7 @@ add_task(async function test_pip_close_keyboard_shortcut() {
         }
       );
 
-      if (AppConstants.platform == "macosx") {
-        EventUtils.synthesizeKey("]", {
-          accelKey: true,
-          shiftKey: true,
-          altKey: true,
-        });
-      } else {
-        EventUtils.synthesizeKey("]", { accelKey: true, shiftKey: true });
-      }
+      EventUtils.synthesizeKey("]", { accelKey: true, shiftKey: true });
 
       let pipWin = await domWindowOpened;
       await videoReady;
