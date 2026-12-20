@@ -496,7 +496,6 @@ addon-card:not([expanded]) .addon-description {
   align-self: center;
 }
 
-
 addon-details {
   color: var(--text-color-deemphasized);
 }
@@ -780,7 +779,7 @@ button.tab-button:-moz-focusring {
   box-shadow: none;
 }
 
-section:not(:empty) ~ :is(#empty-addons-message, #empty-addons-promo) {
+section:not(:empty) ~ #empty-addons-message {
   display: none;
 }
 
@@ -803,7 +802,6 @@ addon-list[type="theme"] .card {
   --card-box-shadow-hover: none;
 }
 
-
 /* Position the badged dot in the top-end (right in ltr, left in rtl)
  * corner of the badged category icon. */
 @media (max-width: 950px) {
@@ -822,15 +820,4 @@ addon-list[type="theme"] .card {
     border-radius: var(--border-radius-circle);
     background-color: var(--color-accent-primary);
   }
-}
-
-@media -moz-pref("browser.nova.enabled") {
-  #empty-addons-message {
-    display: none;
-  }
-
-  addon-list:not([type="extension"]) #empty-addons-promo {
-    display: none;
-  }
-
 }

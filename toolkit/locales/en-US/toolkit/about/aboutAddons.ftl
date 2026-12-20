@@ -568,12 +568,6 @@ permissions-data-addon-button = Permissions and data
 ## Promo shown in about:addons extensions list view when no extension is yet installed
 ## and Project Nova is enabled.
 
-list-empty-get-extensions-promo =
-  .heading = A few extensions go a long way
-  .message = We’ve got recommendations to help you improve focus, privacy and more.
-
-list-empty-get-extensions-promo-button = Find your first extension
-
 ## Themes Mode segmented control shown at the top of the about:addons themes list view
 ## when Project Nova is enabled.
 

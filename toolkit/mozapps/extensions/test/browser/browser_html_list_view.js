@@ -1092,147 +1092,73 @@ add_task(async function testDisabledDimming() {
 });
 
 add_task(async function testEmptyMessage() {
-  let tests = [
-    {
-      type: "extension",
-      message: "Get extensions and themes on ",
-    },
-    {
-      type: "theme",
-      message: "Get extensions and themes on ",
-    },
-    {
-      type: "plugin",
-      message: "Get extensions and themes on ",
-    },
-    {
-      type: "locale",
-      message: "Get language packs on ",
-    },
-    {
-      type: "dictionary",
-      message: "Get dictionaries on ",
-    },
-  ];
-
-  for (let test of tests) {
-    info(`Testing list view type ${test.type}`);
-
-    let win = await loadInitialView(test.type);
-    let doc = win.document;
-    let enabledSection = getSection(doc, `${test.type}-enabled-section`);
-    let disabledSection = getSection(doc, `${test.type}-disabled-section`);
-    const message = doc.querySelector("#empty-addons-message");
-    const emptyStatePromo = doc.querySelector("#empty-addons-promo");
-
-    // Test if the correct locale has been applied.
-    ok(
-      message.textContent.startsWith(test.message),
-      `View ${test.type} has correct empty list message`
-    );
-
-    // With at least one enabled/disabled add-on (see testSectionHeadingKeys),
-    // the message is hidden.
-    is_element_hidden(
-      message,
-      `Empty addons message hidden on list view type ${test.type}`
-    );
-
-    // Always hidden while there are enabled/disabled add-ons.
-    is_element_hidden(
-      emptyStatePromo,
-      `Empty addons promo hidden on list view type ${test.type}`
-    );
-
-    // The test runner (Mochitest) relies on add-ons that should not be removed.
-    // Simulate the scenario of zero add-ons by clearing all rendered sections.
-    while (enabledSection.firstChild) {
-      enabledSection.firstChild.remove();
+  const types = ["extension", "theme", "plugin", "locale", "dictionary"];
+  for (const novaEnabled of [false, true]) {
+    await SpecialPowers.pushPrefEnv({
+      set: [["browser.nova.enabled", novaEnabled]],
+    });
+    for (const type of types) {
+      info(`Testing empty ${type} list with Nova ${novaEnabled}`);
+      const win = await loadInitialView(type);
+      const doc = win.document;
+      const message = doc.querySelector("#empty-addons-message");
+      const link = message.querySelector("a");
+      const linkPref = ["locale", "dictionary"].includes(type)
+        ? "browser.dictionaries.download.url"
+        : "extensions.getAddons.link.url";
+      Assert.equal(
+        link.href,
+        Services.urlFormatter.formatURLPref(linkPref),
+        "The empty list links to the configured installation source"
+      );
+      is_element_hidden(message, "Installed add-ons hide the empty state");
+      for (const state of ["enabled", "disabled"]) {
+        getSection(doc, `${type}-${state}-section`).replaceChildren();
+      }
+      is_element_visible(message, "An empty list keeps its installation link");
+      await closeView(win);
     }
-
-    while (disabledSection.firstChild) {
-      disabledSection.firstChild.remove();
-    }
-
-    // Message should now be displayed
-    switch (test.type) {
-      case "extension":
-        is_element_visible(
-          emptyStatePromo,
-          `Empty addons promo visible on list view type ${test.type}`
-        );
-        break;
-      case "theme": // eslint-disable-line no-fallthrough
-      // NOTE: Given that built-in themes are being preinstalled by default,
-      // is it really worth to have an promo to show for an unlikely empty
-      // theme list view?
-      case "plugin": // eslint-disable-line no-fallthrough
-      case "locale": // eslint-disable-line no-fallthrough
-      case "dictionary":
-        // NOTE: plugin, locale and dictionary category buttons should only
-        // be shown when there are addons of this type installed (or being
-        // installed) is it really worth to show a promo for the empty state
-        // of these lists?
-        //
-        // TODO(Bug 2050920): determine what to show for locale and dictionary
-        // types, because unlike plugins we do have AMO pages to direct users
-        // to.
-        todo(
-          false,
-          "Should we keep the old empty message or add new strings for " +
-            "per-type message and button label to set on the promo?"
-        );
-        is_element_hidden(
-          emptyStatePromo,
-          `Empty addons promo hidden on non empty list view type ${test.type}`
-        );
-        break;
-      default:
-        ok(false, `Unexpected list view type ${test.type}`);
-    }
-
-    await closeView(win);
+    await SpecialPowers.popPrefEnv();
   }
 });
 
-add_task(async function testEmptyPromoButtonUtmContent() {
+add_task(async function testEmptyListInstallationLink() {
+  const extensionUrl = AMO_TEST_URL + "extensions/";
+  const dictionaryUrl = AMO_TEST_URL + "dictionaries/";
   await SpecialPowers.pushPrefEnv({
-    set: [["extensions.getAddons.link.url", AMO_TEST_URL]],
+    set: [
+      ["extensions.getAddons.link.url", extensionUrl],
+      ["browser.dictionaries.download.url", dictionaryUrl],
+    ],
   });
-
-  let win = await loadInitialView("extension");
-  let doc = win.document;
-  let enabledSection = getSection(doc, "extension-enabled-section");
-  let disabledSection = getSection(doc, "extension-disabled-section");
-
-  // Simulate empty list so the promo is shown.
-  while (enabledSection.firstChild) {
-    enabledSection.firstChild.remove();
+  for (const [type, expectedUrl] of [
+    ["extension", extensionUrl],
+    ["locale", dictionaryUrl],
+    ["dictionary", dictionaryUrl],
+  ]) {
+    const win = await loadInitialView(type);
+    const doc = win.document;
+    for (const state of ["enabled", "disabled"]) {
+      getSection(doc, `${type}-${state}-section`).replaceChildren();
+    }
+    const message = doc.querySelector("#empty-addons-message");
+    is_element_visible(message, "The installation entry is visible");
+    const tabbrowser = win.windowRoot.window.gBrowser;
+    const tabPromise = BrowserTestUtils.waitForNewTab(tabbrowser, url =>
+      url.startsWith(expectedUrl)
+    );
+    message.querySelector("a").click();
+    const tab = await tabPromise;
+    const actual = new URL(tab.linkedBrowser.currentURI.spec);
+    const expected = new URL(expectedUrl);
+    Assert.equal(actual.origin, expected.origin, "The configured store opens");
+    Assert.equal(
+      actual.pathname,
+      expected.pathname,
+      "The package source is correct"
+    );
+    await BrowserTestUtils.removeTab(tab);
+    await closeView(win);
   }
-  while (disabledSection.firstChild) {
-    disabledSection.firstChild.remove();
-  }
-
-  const emptyStatePromo = doc.querySelector("#empty-addons-promo");
-  is_element_visible(emptyStatePromo, "Empty state promo is visible");
-
-  let promoButton = emptyStatePromo.querySelector("moz-button");
-  ok(promoButton, "Found the promo button");
-
-  let tabbrowser = win.windowRoot.window.gBrowser;
-  let tabPromise = BrowserTestUtils.waitForNewTab(tabbrowser, url =>
-    url.startsWith(AMO_TEST_URL)
-  );
-  promoButton.click();
-  let tab = await tabPromise;
-  let tabUrl = new URL(tab.linkedBrowser.currentURI.spec);
-  Assert.deepEqual(
-    tabUrl.searchParams.getAll("utm_content"),
-    "find-more-promo-empty-list",
-    'empty promo button utm_content is "find-more-promo-empty-list"'
-  );
-  BrowserTestUtils.removeTab(tab);
-
-  await closeView(win);
   await SpecialPowers.popPrefEnv();
 });

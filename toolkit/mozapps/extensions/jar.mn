@@ -25,7 +25,6 @@ toolkit.jar:
   content/mozapps/extensions/components/addon-shortcuts.mjs (content/components/addon-shortcuts.mjs)
   content/mozapps/extensions/components/addon-sitepermissions-list.mjs (content/components/addon-sitepermissions-list.mjs)
   content/mozapps/extensions/components/addon-updates-message.mjs (content/components/addon-updates-message.mjs)
-  content/mozapps/extensions/components/addons-promo.mjs (content/components/addons-promo.mjs)
   content/mozapps/extensions/components/categories-box.mjs (content/components/categories-box.mjs)
   content/mozapps/extensions/components/drag-drop-addon-installer.mjs (content/components/drag-drop-addon-installer.mjs)
   content/mozapps/extensions/components/forced-colors-notice.mjs (content/components/forced-colors-notice.mjs)

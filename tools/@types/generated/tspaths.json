@@ -532,9 +532,6 @@
       "chrome://mozapps/content/extensions/components/addon-updates-message.mjs": [
         "../../../toolkit/mozapps/extensions/content/components/addon-updates-message.mjs"
       ],
-      "chrome://mozapps/content/extensions/components/addons-promo.mjs": [
-        "../../../toolkit/mozapps/extensions/content/components/addons-promo.mjs"
-      ],
       "chrome://mozapps/content/extensions/components/categories-box.mjs": [
         "../../../toolkit/mozapps/extensions/content/components/categories-box.mjs"
       ],

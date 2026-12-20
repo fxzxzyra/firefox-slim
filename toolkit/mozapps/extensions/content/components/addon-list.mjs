@@ -5,7 +5,6 @@
 import {
   AddonManagerListenerHandler,
   isPending,
-  openAmoInTab,
   shouldSkipAnimations,
 } from "../aboutaddons-utils.mjs";
 
@@ -131,7 +130,6 @@ export class AddonList extends HTMLElement {
       await lazy.BuiltInThemes.ensureBuiltInThemes();
     }
 
-
     // Put the add-ons into the sections, an add-on goes in the first section
     // that it matches the filterFn for. It might not go in any section.
     let sectionedAddons = this.sections.map(() => []);
@@ -227,7 +225,6 @@ export class AddonList extends HTMLElement {
       }
     }
 
-    // Empty extensions list message shown when Nova isn't enabled.
     let messageContainer = document.createElement("p");
     messageContainer.id = "empty-addons-message";
     let a = document.createElement("a");
@@ -239,34 +236,7 @@ export class AddonList extends HTMLElement {
     });
     messageContainer.appendChild(a);
 
-    // Empty extensions list promo shown when Nova is enabled.
-    let emptyExtensionsListPromo = document.createElement("addons-promo");
-    emptyExtensionsListPromo.id = "empty-addons-promo";
-    emptyExtensionsListPromo.imageSrc =
-      "chrome://mozapps/skin/extensions/kit-addons.svg";
-    emptyExtensionsListPromo.imageAlignment = "start";
-    emptyExtensionsListPromo.textCentered = true;
-    document.l10n.setAttributes(
-      emptyExtensionsListPromo,
-      "list-empty-get-extensions-promo"
-    );
-    let promoBoxBtn = document.createElement("moz-button");
-    promoBoxBtn.size = "large";
-    promoBoxBtn.slot = "actions";
-    promoBoxBtn.onclick = () =>
-      openAmoInTab(null, {
-        utmContent: "find-more-promo-empty-list",
-      });
-    document.l10n.setAttributes(
-      promoBoxBtn,
-      "list-empty-get-extensions-promo-button"
-    );
-    emptyExtensionsListPromo.append(promoBoxBtn);
-
-    const emptyStateFragment = document.createDocumentFragment();
-    emptyStateFragment.appendChild(messageContainer);
-    emptyStateFragment.appendChild(emptyExtensionsListPromo);
-    return emptyStateFragment;
+    return messageContainer;
   }
 
   updateSectionIfEmpty(section) {
@@ -526,7 +496,6 @@ export class AddonList extends HTMLElement {
       this.addPendingUninstallBar(addon);
     }
     frag.appendChild(this.pendingUninstallStack);
-
 
     // Render the sections.
     for (let i = 0; i < sectionedAddons.length; i++) {
