@@ -171,12 +171,6 @@ class XREAppData {
    */
   CharPtr sourceRevision;
 
-  /**
-   * The URL to use to check for updates.
-   */
-  CharPtr updateURL;
-
-
   // Returns a name suitable for DBUS services. In particular, it ensures that
   // the name is a valid object-path element:
   // https://dbus.freedesktop.org/doc/dbus-specification.html#message-protocol-marshaling-object-path

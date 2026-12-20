@@ -9,7 +9,7 @@
  * a detailed description of each attribute.
  */
 
-[scriptable, uuid(ddea4f31-3c5e-4769-ac68-21ab4b3d7845)]
+[scriptable, uuid(c4c56a0b-ccae-4910-bf96-e57b786e34ca)]
 interface nsIXULAppInfo : nsIPlatformInfo
 {
   /**
@@ -56,11 +56,6 @@ interface nsIXULAppInfo : nsIPlatformInfo
    * @returns an empty string if XREAppData.sourceURL is not set.
    */
   readonly attribute ACString sourceURL;
-
-  /**
-   * @see XREAppData.updateURL
-   */
-  readonly attribute ACString updateURL;
 
   /**
    * @see XREAppData.remotingName

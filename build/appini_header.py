@@ -57,9 +57,6 @@ def main(output, file):
     else:
         appdata["App:sourceurl"] = "nullptr"
 
-    if "AppUpdate:url" not in appdata:
-        appdata["AppUpdate:url"] = ""
-
     if sourcestamp := appdata.get("App:sourcestamp"):
         appdata["App:sourcerevision"] = f'"{sourcestamp}"'
     else:
@@ -82,8 +79,7 @@ def main(output, file):
                  %(App:profile)s,
                  nullptr, // UAName
                  %(App:sourceurl)s,
-                 %(App:sourcerevision)s,
-                 "%(AppUpdate:url)s"
+                 %(App:sourcerevision)s
              };"""
         % appdata
     )

@@ -94,7 +94,6 @@ class ContentChild final : public PContentChild,
     nsCString ID;
     nsCString vendor;
     nsCString sourceURL;
-    nsCString updateURL;
   };
 
   MOZ_CAN_RUN_SCRIPT_BOUNDARY nsresult ProvideWindowCommon(
@@ -376,7 +375,7 @@ class ContentChild final : public PContentChild,
   mozilla::ipc::IPCResult RecvAppInfo(
       const nsCString& version, const nsCString& buildID, const nsCString& name,
       const nsCString& UAName, const nsCString& ID, const nsCString& vendor,
-      const nsCString& sourceURL, const nsCString& updateURL);
+      const nsCString& sourceURL);
 
   mozilla::ipc::IPCResult RecvSetRemoteType(const RemoteType& aRemoteType,
                                             const nsCString& aProfile);

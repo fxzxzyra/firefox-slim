@@ -23671,8 +23671,6 @@ interface nsIXULAppInfo extends nsIPlatformInfo {
   readonly UAName: string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIXULAppInfo_sourceURL) --> */
   readonly sourceURL: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIXULAppInfo_updateURL) --> */
-  readonly updateURL: string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIXULAppInfo_remotingName) --> */
   readonly remotingName: string;
 }

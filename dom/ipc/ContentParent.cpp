@@ -2510,11 +2510,9 @@ bool ContentParent::InitInternal(ProcessPriority aInitialPriority) {
     nsCString ID(gAppData->ID);
     nsCString vendor(gAppData->vendor);
     nsCString sourceURL(gAppData->sourceURL);
-    nsCString updateURL(gAppData->updateURL);
 
     // Sending all information to content process.
-    (void)SendAppInfo(version, buildID, name, UAName, ID, vendor, sourceURL,
-                      updateURL);
+    (void)SendAppInfo(version, buildID, name, UAName, ID, vendor, sourceURL);
   }
 
   MOZ_LOG(

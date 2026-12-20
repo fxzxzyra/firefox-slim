@@ -747,18 +747,6 @@ nsXULAppInfo::GetSourceURL(nsACString& aResult) {
 }
 
 NS_IMETHODIMP
-nsXULAppInfo::GetUpdateURL(nsACString& aResult) {
-  if (XRE_IsContentProcess()) {
-    ContentChild* cc = ContentChild::GetSingleton();
-    aResult = cc->GetAppInfo().updateURL;
-    return NS_OK;
-  }
-  aResult.Assign(gAppData->updateURL);
-
-  return NS_OK;
-}
-
-NS_IMETHODIMP
 nsXULAppInfo::GetRemotingName(nsACString& aResult) {
   if (XRE_IsContentProcess()) {
     MOZ_ASSERT(false,

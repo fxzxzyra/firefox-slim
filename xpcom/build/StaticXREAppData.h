@@ -34,7 +34,6 @@ struct StaticXREAppData {
   const char* UAName;
   const char* sourceURL;
   const char* sourceRevision;
-  const char* updateURL;
 };
 
 }  // namespace mozilla
