@@ -4,15 +4,6 @@
 
 ## App Menu
 
-
-
-appmenu-nova-fxa-sign-in = Sign in
-
-appmenu-nova-switch-device-promo =
-    .message = Getting a new device soon? Take { -brand-short-name } with you!
-
-appmenu-nova-switch-device-link = How to migrate your data
-
 appmenuitem-new-tab =
     .label = New Tab
 appmenuitem-new-window =
@@ -25,8 +16,7 @@ appmenuitem-tab-groups =
   .label = Tab groups
 appmenuitem-downloads =
   .label = Downloads
-appmenuitem-passwords =
-    .label = Passwords
+
 appmenuitem-extensions-and-themes =
     .label = Extensions and Themes
 appmenuitem-extensions =
@@ -71,14 +61,6 @@ appmenuitem-zoom-reduce =
   .label = Zoom Out
 appmenuitem-fullscreen =
   .label = Full screen
-
-## Firefox Account toolbar button and Sync panel in App menu.
-
-appmenuitem-fxa-toolbar-sync-now2 = Sync now
-appmenuitem-fxa-sign-in = Sign in to { -brand-product-name }
-appmenuitem-fxa-manage-account = Manage account
-
-appmenu-account-header = Account
 
 appmenuitem-save-page =
     .label = Save Page As…
@@ -170,7 +152,6 @@ profiler-popup-presets-media-description2 = Preset for investigating audio and v
 profiler-popup-presets-media-label =
   .label = Media
 
-
 profiler-popup-presets-networking-description = Preset for investigating networking bugs in { -brand-shorter-name }.
 profiler-popup-presets-networking-label =
   .label = Networking
@@ -232,8 +213,6 @@ appmenu-help-more-troubleshooting-info =
 appmenu-help-share-ideas =
     .label = Share Ideas and Feedback…
     .accesskey = S
-appmenu-help-switch-device =
-    .label = Switching to a new device
 
 ## appmenu-help-enter-troubleshoot-mode and appmenu-help-exit-troubleshoot-mode
 ## are mutually exclusive, so it's possible to use the same accesskey for both.
@@ -261,32 +240,12 @@ appmenu-customizetoolbar =
     .label = Customize Toolbar…
 appmenu-abouttranslations =
     .label = Translate…
-appmenu-edit-pdf =
-    .label = Edit PDF…
 
 appmenu-developer-tools-subheader = Browser tools
 appmenu-developer-tools-extensions =
     .label = Extensions for Developers
 appmenuitem-report-broken-site =
   .label = Report Broken Site
-
-## Panel for privacy and security products
-
-appmenuitem-sign-in-account = Sign in to your account
-
-appmenuitem-relay-title2 = Keep Your Email Private
-appmenuitem-relay-description2 = Helps prevent spam in your inbox
-# Shown in place of appmenuitem-relay-title2 when the user has signed up for Relay.
-appmenuitem-relay-title-signed-in = View Email Masks
-appmenuitem-vpn-title2 = Hide Your Location with { -mozilla-vpn-brand-name }
-appmenuitem-vpn-description5 = Get extra protection across devices
-# Shown in place of appmenuitem-vpn-title2 when the user has signed up for VPN.
-appmenuitem-vpn-title-signed-in1 = Download { -mozilla-vpn-brand-name }
-
-# "Mozilla" is intentionally hardcoded to prevent forks from replacing it
-# with their own vendor name, since these tools are created and maintained by
-# Mozilla.
-appmenu-other-protection-header3 = Privacy tools
 
 ## Profiles panel
 

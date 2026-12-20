@@ -148,8 +148,7 @@ menu-view-bookmarks =
     .label = Bookmarks
 menu-view-history-button =
     .label = History
-menu-view-synced-tabs-sidebar =
-    .label = Synced Tabs
+
 menu-view-full-zoom =
     .label = Zoom
     .accesskey = Z
@@ -295,9 +294,7 @@ menu-tools-page-source =
 menu-tools-page-info =
     .label = Page Info
     .accesskey = I
-menu-tools-edit-pdf =
-    .label = Edit PDF…
-    .accesskey = P
+
 menu-settings =
     .label = Settings
     .accesskey =
@@ -344,9 +341,7 @@ menu-help-enter-troubleshoot-mode2 =
 menu-help-exit-troubleshoot-mode =
     .label = Turn Troubleshoot Mode Off
     .accesskey = M
-menu-help-switch-device =
-    .label = Switching to a New Device
-    .accesskey = N
+
 # Label of the Help menu item. Either this or
 # menu-help-notdeceptive is shown.
 menu-help-report-deceptive-site =

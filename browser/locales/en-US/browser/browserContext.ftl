@@ -300,7 +300,6 @@ main-context-menu-image-email =
     .label = Email Image…
     .accesskey = g
 
-
 main-context-menu-image-info =
     .label = View Image Info
     .accesskey = f
@@ -335,47 +334,11 @@ main-context-menu-audio-email =
     .label = Email Audio…
     .accesskey = a
 
-main-context-menu-send-to-device-2 =
-    .label = Send to Device
-    .accesskey = n
-
-main-context-menu-send-to-mobile-2 =
-    .label = Send to Mobile
-    .accesskey = n
-
-## Displayed within the send tab submenu to prompt users to sign in, enable sync, pair a device, or troubleshoot device issues.
-
-main-context-menu-send-to-mobile-sign-in = Sign in to Send Tabs
-main-context-menu-send-to-mobile-enable-sync2 = Enable sync to send a tab
-main-context-menu-send-to-mobile-connect-phone2 = Connect your phone
-main-context-menu-send-to-mobile-device-missing2 = Don’t See Your Device?
-main-context-menu-send-to-mobile-sign-in-from-link = Sign in to Send a Link
-main-context-menu-send-to-mobile-sign-in-from-page = Sign in to Send a Page
-main-context-menu-send-to-mobile-enable-sync3 = Turn on Sync to Send Tabs
-main-context-menu-send-to-mobile-enable-sync-from-link = Turn on Sync to Send a Link
-main-context-menu-send-to-mobile-enable-sync-from-page = Turn on Sync to Send a Page
-main-context-menu-send-to-mobile-connect-phone3 = Connect a Device to Send Tabs
-main-context-menu-send-to-mobile-connect-phone-from-link = Connect a Device to Send a Link
-main-context-menu-send-to-mobile-connect-phone-from-page = Connect a Device to Send a Page
-
 ##
 
 main-context-menu-add-engine =
     .label = Add Search Engine
     .accesskey = S
-
-# Actions menu that appears when selecting text with actions like Ask AI, Search, or Copy.
-main-context-menu-turn-on-actions-menu =
-    .label = Turn On Actions Menu
-    .accesskey = A
-
-main-context-menu-link-send-to-device =
-    .label = Send Link to Device
-    .accesskey = n
-
-main-context-menu-link-send-to-mobile =
-    .label = Send Link to Mobile
-    .accesskey = n
 
 main-context-menu-frame =
     .label = This Frame
@@ -470,15 +433,3 @@ main-context-menu-new-feature-badge = New
 
 # The label of a badge shown in menu items to call out features that are in beta.
 main-context-menu-beta-feature-badge = Beta
-
-main-context-menu-pdfjs-copy-page =
-    .label = Copy page
-
-main-context-menu-pdfjs-cut-page =
-    .label = Cut page
-
-main-context-menu-pdfjs-delete-page =
-    .label = Delete page
-
-main-context-menu-pdfjs-save-page =
-    .label = Save selection as…

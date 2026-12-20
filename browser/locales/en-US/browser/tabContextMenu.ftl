@@ -231,23 +231,3 @@ tab-context-move-split-view =
 tab-context-move-split-view-alt =
     .label = Move Tabs to
     .accesskey = v
-
-# The following string intentionally omits the word "Tab" from the singular and includes it in the plural.
-tab-context-send-to-device =
-    .label =
-        { $tabCount ->
-            [1] Send to Device
-           *[other] Send { $tabCount } Tabs to Device
-        }
-    .accesskey = n
-tab-context-send-to-device2 =
-    .label = Send to Your Devices
-    .accesskey = n
-# The following string intentionally omits the word "Tab" from the singular and includes it in the plural.
-tab-context-send-to-mobile =
-    .label =
-        { $tabCount ->
-            [1] Send to Mobile
-           *[other] Send { $tabCount } Tabs to Mobile
-        }
-    .accesskey = n
