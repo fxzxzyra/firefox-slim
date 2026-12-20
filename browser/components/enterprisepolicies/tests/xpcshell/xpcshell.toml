@@ -17,8 +17,6 @@ support-files = [
 
 ["test_allowed_domains_for_apps.js"]
 
-["test_bug1658259.js"]
-
 ["test_cleanup.js"]
 
 ["test_clear_blocked_cookies.js"]

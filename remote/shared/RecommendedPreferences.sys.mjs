@@ -134,9 +134,6 @@ const COMMON_PREFERENCES = new Map([
   // Make sure error page is not shown for blank pages with 4xx or 5xx response code
   ["browser.http.blank_page_with_error_response.enabled", true],
 
-  // Disable all machine learning features by default
-  ["browser.ml.enable", false],
-
   // Background thumbnails in particular cause grief, and disabling
   // thumbnails in general cannot hurt
   ["browser.pagethumbnails.capturing_disabled", true],
@@ -194,12 +191,6 @@ const COMMON_PREFERENCES = new Map([
   // Don't show the Bookmarks Toolbar on any tab (the above pref that
   // disables the New Tab Page ends up showing the toolbar on about:blank).
   ["browser.toolbars.bookmarks.visibility", "never"],
-
-  // Make sure Topsites doesn't hit the network to retrieve tiles from Contile.
-  ["browser.topsites.contile.enabled", false],
-
-  // Disable translations
-  ["browser.translations.enable", false],
 
   // Turn off search suggestions in the location bar so as not to trigger
   // network connections.
@@ -269,10 +260,6 @@ const COMMON_PREFERENCES = new Map([
   // Should be set in profile.
   ["extensions.autoDisableScopes", 0],
   ["extensions.enabledScopes", 5],
-
-  // Disable form autofill for extensions and credit cards
-  ["extensions.formautofill.addresses.enabled", false],
-  ["extensions.formautofill.creditCards.enabled", false],
 
   // Disable metadata caching for installed add-ons by default
   ["extensions.getAddons.cache.enabled", false],
@@ -385,18 +372,6 @@ const COMMON_PREFERENCES = new Map([
 
   // Ensure remote settings do not hit the network
   ["services.settings.server", "data:,#remote-settings-dummy/v1"],
-
-  // Do not automatically fill sign-in forms with known usernames and
-  // passwords
-  ["signon.autofillForms", false],
-
-  // Disable alerts for credential issues
-  ["signon.management.page.breach-alerts.enabled", false],
-  ["signon.management.page.vulnerable-passwords.enabled", false],
-
-  // Disable password capture, so that tests that include forms are not
-  // influenced by the presence of the persistent doorhanger notification
-  ["signon.rememberSignons", false],
 
   // Disable first-run welcome page
   ["startup.homepage_welcome_url", "about:blank"],
