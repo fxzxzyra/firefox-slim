@@ -206,11 +206,7 @@ export const TaskbarTabs = new (class {
       }
     );
 
-    let win = await this.#windowManager.replaceTabWithWindow(
-      taskbarTab,
-      aTab,
-      icon
-    );
+    let win = await this.#windowManager.replaceTabWithWindow(taskbarTab, aTab);
 
     if (created) {
       // Don't wait for pinning to complete. (This is separate so we can call
@@ -243,15 +239,13 @@ export const TaskbarTabs = new (class {
   async openWindow(aTaskbarTab) {
     await this.#ready;
 
-    let icon = await loadSavedTaskbarTabIcon(aTaskbarTab.id);
-    return this.#windowManager.openWindow(aTaskbarTab, icon);
+    return this.#windowManager.openWindow(aTaskbarTab);
   }
 
   async replaceTabWithWindow(aTaskbarTab, aTab) {
     await this.#ready;
 
-    let icon = await loadSavedTaskbarTabIcon(aTaskbarTab.id);
-    return this.#windowManager.replaceTabWithWindow(aTaskbarTab, aTab, icon);
+    return this.#windowManager.replaceTabWithWindow(aTaskbarTab, aTab);
   }
 
   async ejectWindow(...args) {

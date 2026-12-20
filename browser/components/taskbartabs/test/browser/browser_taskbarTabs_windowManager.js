@@ -11,10 +11,6 @@ ChromeUtils.defineESModuleGetters(this, {
     "moz-src:///browser/components/taskbartabs/TaskbarTabsUtils.sys.mjs",
 });
 
-XPCOMUtils.defineLazyServiceGetters(this, {
-  WinTaskbar: ["@mozilla.org/windows-taskbar;1", Ci.nsIWinTaskbar],
-});
-
 const registry = createInMemoryRegistry();
 
 const url1 = Services.io.newURI("https://example.com");

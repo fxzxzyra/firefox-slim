@@ -288,30 +288,8 @@ add_task(async function test_findOrCreateTaskbarTab_noIcon() {
   sandbox.restore();
 });
 
-add_task(async function test_moveTabIntoTaskbarTabLoadsSavedIcon() {
-  // We want to mock out replaceTabWithWindow to see what icon will be used,
-  // even though that's not directly what we're testing.
-  await checkLoadsCorrectIcon("replaceTabWithWindow", 2, async _tt => {
-    await BrowserTestUtils.withNewTab(kBaseUri.spec, async browser => {
-      let tab = window.gBrowser.getTabForBrowser(browser);
-      await TaskbarTabs.moveTabIntoTaskbarTab(tab);
-    });
-  });
-});
-
-add_task(async function test_openWindowLoadsSavedIcon() {
-  await checkLoadsCorrectIcon("openWindow", 1, async tt => {
-    await TaskbarTabs.openWindow(tt);
-  });
-});
-
-add_task(async function test_replaceTabWithWindowLoadsSavedIcon() {
-  await checkLoadsCorrectIcon("replaceTabWithWindow", 2, async tt => {
-    await BrowserTestUtils.withNewTab(kBaseUri.spec, async browser => {
-      let tab = window.gBrowser.getTabForBrowser(browser);
-      await TaskbarTabs.replaceTabWithWindow(tt, tab);
-    });
-  });
+add_task(async function test_repinTaskbarTabLoadsSavedIcon() {
+  await checkSavedIconForRepinning();
 });
 
 /**
@@ -408,17 +386,6 @@ async function checkTaskbarTabIcon(
     1,
     "Tried to replace the tab with a window"
   );
-  if (aImage) {
-    assertBytesEqual(encodeImagePNG(replaceStub.firstCall.args[2]), aImage);
-  } else {
-    assertBytesEqual(
-      encodeImagePNG(replaceStub.firstCall.args[2]),
-      encodeImagePNG(await TaskbarTabsUtils.getDefaultIcon())
-    );
-  }
-
-  // This time, we expect to reuse the same one, read from the disk (and thus
-  // scaled to 256x256).
   await openAndMoveIntoTaskbarTab(uri, manifest);
   await pendingPin;
   tt = await TaskbarTabs.findTaskbarTab(uri, 0);
@@ -431,15 +398,15 @@ async function checkTaskbarTabIcon(
     2,
     "Tried to replace the tab with a window"
   );
-  if (aImage) {
-    assertBytesEqual(encodeImagePNG(replaceStub.secondCall.args[2]), aImage);
-  } else {
-    // This time, the default icon needs to be scaled up.
-    assertBytesEqual(
-      encodeImagePNG(replaceStub.secondCall.args[2]),
-      encodeImagePNG(await TaskbarTabsUtils.getDefaultIcon(), 256)
-    );
-  }
+  const result = await TaskbarTabs.findOrCreateTaskbarTab(uri, 0, {
+    ensurePinned: true,
+  });
+  await result.pin;
+  Assert.equal(pinStub.callCount, 2, "The desktop entry was pinned again");
+  assertBytesEqual(
+    encodeImagePNG(pinStub.secondCall.args[1]),
+    aImage || encodeImagePNG(await TaskbarTabsUtils.getDefaultIcon(), 256)
+  );
 
   await TaskbarTabs.removeTaskbarTab(priorId);
   sandbox.restore();
@@ -466,58 +433,56 @@ async function openAndMoveIntoTaskbarTab(aUri, aManifest) {
   });
 }
 
-/**
- * This is used for test_openWindowLoadsSavedIcon and
- * test_replaceTabWithWindowLoadsSavedIcon; it ensures that the saved icon is
- * loaded if it exists, and otherwise that the default icon is used.
- *
- * @param {string} methodName - A name to use in assertion methods and to mock
- * out under TaskbarTabsWindowManager.
- * @param {number} index - The argument index of the options object.
- * @param {Function} callback - A function that calls the method under test.
- */
-async function checkLoadsCorrectIcon(methodName, index, callback) {
-  let sandbox = sinon.createSandbox();
+async function checkSavedIconForRepinning() {
+  const sandbox = sinon.createSandbox();
+  const pinStub = sandbox.stub(TaskbarTabsPin, "pinTaskbarTab").resolves({});
+  const { taskbarTab, pin } = await TaskbarTabs.findOrCreateTaskbarTab(
+    kBaseUri,
+    0
+  );
+  await pin;
+  pinStub.resetHistory();
 
-  sandbox.stub(TaskbarTabsPin, "pinTaskbarTab").resolves({});
-  let { taskbarTab } = await TaskbarTabs.findOrCreateTaskbarTab(kBaseUri, 0);
-
-  let fakeImg = { which: "fakeImg" };
-  let defaultImg = { which: "defaultImg" };
-
-  let openStub = sandbox.stub(TaskbarTabsWindowManager.prototype, methodName);
-  let loadStub = sandbox
+  const savedImage = {};
+  const defaultImage = {};
+  const loadStub = sandbox
     .stub(TaskbarTabsUtils, "_remoteDecodeImageFromFile")
-    .resolves(fakeImg);
-  sandbox.stub(TaskbarTabsUtils, "getDefaultIcon").resolves(defaultImg);
+    .resolves(savedImage);
+  sandbox.stub(TaskbarTabsUtils, "getDefaultIcon").resolves(defaultImage);
 
-  await callback(taskbarTab);
+  try {
+    let result = await TaskbarTabs.findOrCreateTaskbarTab(kBaseUri, 0, {
+      ensurePinned: true,
+    });
+    await result.pin;
+    Assert.equal(
+      pinStub.callCount,
+      1,
+      "The existing desktop entry was pinned again"
+    );
+    Assert.equal(
+      pinStub.firstCall.args[1],
+      savedImage,
+      "Repinning uses the saved icon"
+    );
 
-  Assert.ok(
-    loadStub.firstCall?.args[0]?.path?.includes(taskbarTab.id),
-    "Attempted to load image (probably) corresponding to a Taskbar Tab"
-  );
-  Assert.equal(openStub.callCount, 1, `${methodName} was called once`);
-  Assert.equal(
-    openStub.firstCall?.args[index],
-    fakeImg,
-    `The result from _remoteDecodeImageFromFile was passed to ${methodName}`
-  );
-
-  loadStub.restore();
-  loadStub = sandbox
-    .stub(TaskbarTabsUtils, "_remoteDecodeImageFromFile")
-    .rejects();
-
-  await callback(taskbarTab);
-
-  Assert.equal(openStub.callCount, 2, `${methodName} was called a second time`);
-  Assert.equal(
-    openStub.secondCall?.args[index],
-    defaultImg,
-    `When the image couldn't be loaded, the default icon was passed to ${methodName}`
-  );
-
-  await TaskbarTabs.removeTaskbarTab(taskbarTab.id);
-  sandbox.restore();
+    loadStub.rejects();
+    result = await TaskbarTabs.findOrCreateTaskbarTab(kBaseUri, 0, {
+      ensurePinned: true,
+    });
+    await result.pin;
+    Assert.equal(
+      pinStub.callCount,
+      2,
+      "Repinning still succeeds when the icon cannot be read"
+    );
+    Assert.equal(
+      pinStub.secondCall.args[1],
+      defaultImage,
+      "An unreadable icon falls back to the default"
+    );
+  } finally {
+    await TaskbarTabs.removeTaskbarTab(taskbarTab.id);
+    sandbox.restore();
+  }
 }
