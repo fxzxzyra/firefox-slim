@@ -18,9 +18,6 @@ do-not-track-removal3 =
 non-technical-privacy-heading =
     .label = Additional protections
 
-preferences-privacy-relay-available =
-    .label = Suggest { -relay-brand-name } email masks
-    .description = Hides your real email address to protect your inbox from spam.
 
 # Do not translate.
 # "Global Privacy Control" or "GPC" are a web platform feature name and abbreviation

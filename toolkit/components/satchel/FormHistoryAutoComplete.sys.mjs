@@ -24,7 +24,7 @@ ChromeUtils.defineLazyGetter(
  * Entries are Form History entries, they can be removed.
  * Fixed entries are "appended" to entries, they are used for datalist items,
  * search suggestions and extra items from integrations.
- * External entries are meant for integrations, like Firefox Relay.
+ * External entries include passkey suggestions.
  * Internally entries and fixed entries are kept separated so we can
  * reuse and filter them.
  *

@@ -846,11 +846,9 @@ split-view-footer {
    * viewport-height changes from being odd to even.) */
   will-change: transform;
 
-  &:not(.spotlightBox) {
-    box-shadow: var(--dialog-box-shadow);
-    border-radius: var(--dialog-border-radius);
-    background-color: var(--dialog-background-color);
-  }
+  box-shadow: var(--dialog-box-shadow);
+  border-radius: var(--dialog-border-radius);
+  background-color: var(--dialog-background-color);
 
   /*
    * In High Contrast Mode, this prevents a dialog from visually bleeding into
