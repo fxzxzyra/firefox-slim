@@ -163,8 +163,6 @@ test-verify:
                     - linux64-minidump-stackwalk
                     - linux64-fix-stacks
                     - linux64-hostutils
-        fetch:
-            - ort.jsep.wasm
 
 test-verify-gpu:
     description: "Extra verification of tests modified on this push on gpu instances"

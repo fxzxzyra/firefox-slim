@@ -390,7 +390,6 @@ existing_tasks:
   docker-image-valgrind-build: GpD0LYzSTjiQ9B9sRLztRg
   docker-image-webrender: WkcmJiZSTaSs2U4qCrHu3g
   fetch-7zz: T2BKX7jbQlOTHTfpqUyf4g
-  fetch-Qwen3-0.6B-GGUF: MRNdH5oiTtWfd2fcJ8L9Cw
   fetch-afl-plus-plus-4.0: OAgnoo_iQJGlr63ToR00pQ
   fetch-android-ndk-rs: CmigruY4S7yoPnIHgGJGUA
   fetch-binutils-2.31.1: DmER26UZTAe4VZ19L0lEQg
@@ -442,12 +441,7 @@ existing_tasks:
   fetch-macosx64-ninja: GJXTEcJ3TBKMzH3VeV4iNg
   fetch-makecab: XmC4rM9US_S6UTDcNpSdcA
   fetch-mingw-w64: CAalB6bUTfuZMw8w1dKf8w
-  fetch-mozilla-autofill: LWIdjVLbSROAYZyju_cqQg
-  fetch-mozilla-intent: R5eCuhjjQmaa_C0YvIItTg
-  fetch-mozilla-ner: Jukmia-3Qf2KZmUVu5lAxw
   fetch-mozilla-pdf.js: Y_Z2yLroR7697QOfaoz_xA
-  fetch-mozilla-smart-tab-emb: cwWKSe3cT9mcKbYRo8zdmQ
-  fetch-mozilla-smart-tab-topic: ClX63QBaSt2oqV82MiJb7g
   fetch-mpc-1.0.3: T0upvpCbRU-SAfCbGEk4ew
   fetch-mpfr-3.1.4: KWesIGhCTUeKYPWkLu75vQ
   fetch-msix-packaging: ctbF9MK6TYiNw22cwLfARw
@@ -463,7 +457,6 @@ existing_tasks:
   fetch-nsis-3.07: NvAtEwrVRbWO_DDJJ71A8g
   fetch-nsis-3.07-win: IVH1owY-QvmA-PTLqm0O-w
   fetch-octane: Zfccd5hhRCGK4sp-8bYULg
-  fetch-ort.jsep.wasm: JzRlz9Z1TPKH6G96yo070A
   fetch-pkgconf: O1DtweCRREWpCcWxWDniSA
   fetch-python-dbusmock-0.32.2: dIjIS93lQFypMxWcjvVAhQ
   fetch-qwen2.5-0.5-instruct: Zdd3dz1xRLWAT379sBTmcA
@@ -471,7 +464,6 @@ existing_tasks:
   fetch-rust-minidump: QjHYZNGbRfW5_vEaG0ZdRg
   fetch-rust-size: H6vfNLUUQquRK0uAXJaZ9Q
   fetch-sccache: G9eb4xCfT7eyh_RJHT9CBQ
-  fetch-smollm2-360-instruct-gguf: WU8hE4OATgKV8aGh1DH-XQ
   fetch-sonatype-nexus: KTt4FNszQ3uFJ60yOlcvGw
   fetch-speecht5-tts: QTmt0iE7Rz-mWeV0nONT8Q
   fetch-speecht5-tts-speaker: Qx-SMAn5Q0yvI0AHvDJT9A
@@ -490,7 +482,6 @@ existing_tasks:
   fetch-wine: QlgCKCDcSzu_AnjJxdMOkw
   fetch-wix-3.14.0: HpkuCv-nRsOxR3Cz8GwafQ
   fetch-xar: OkgFqRhfTgmKRudOgRWP2A
-  fetch-xenova-all-minilm-l6-v2: HCHS6VELTki0k8C3mmcTXQ
   fetch-xmlstarlet-1.6.1: EC7R9MQXS1WTfJQWMqlwmA
   fetch-xz-5.4.4: U2Cfrq1gSgSWoi1BOUHp2w
   fetch-zlib-1.3.1: E7JkeNrAReKrjlRwyW4Ekg
@@ -566,7 +557,6 @@ existing_tasks:
   perftest-android-hw-a55-foreground-resource-chrome: Otqpn60rQ9uxjkDokhZhvQ
   perftest-android-hw-a55-foreground-resource-fenix: Lt7svITvSr-Zr8UVan6XiA
   perftest-linux-browsertime-sample: VkhjR-A5Rdep7L3ywvrEjg
-  perftest-linux-ml-llama-summarizer-perf: LnaWTSIQS8OkfVcYg43c9w
   perftest-linux-ml-multi-perf: KKjU3aeZRhCM-URMSsrwpA
   perftest-linux-ml-perf: SUw_7-puQGGQliP_nLoOaw
   perftest-linux-ml-perf-autofill: dwAPLpF1SeafTtNQYQY0_Q
@@ -579,7 +569,6 @@ existing_tasks:
   perftest-linux-perftest-places: KWTzNRN2TIev3wNFZclocA
   perftest-linux-service-worker: bnXgMYsNS1mp5c6Lidxsqg
   perftest-macosx-browsertime-sample: PEVtpRZMTIyiiDTG-H2o7A
-  perftest-macosx-ml-llama-summarizer-perf: NnT02xMNT_qES0HjgSaQ0w
   perftest-macosx-ml-multi-perf: UNOKJx8fRUS1GnOgsKFKdA
   perftest-macosx-ml-perf: Fvlb1cCNT7O58OC-Gytl7g
   perftest-macosx-ml-perf-autofill: G5m0ob49Rf-ZWotXuhw9LQ
@@ -593,7 +582,6 @@ existing_tasks:
   perftest-macosx-perftest-places: IsdDlyjkQveadgrHaZncNQ
   perftest-macosx-service-worker: IFXhZanCR3yMYWBV0O6sHg
   perftest-windows11-24h2-browsertime-sample: ZtRgylZgSNigAlcjt41b-g
-  perftest-windows11-24h2-ml-llama-summarizer-perf: F8j4pFTiSxqdWhULP1qzjw
   perftest-windows11-24h2-ml-multi-perf: XnTBZFYfR9i6XYeyvFK8Tg
   perftest-windows11-24h2-ml-perf: aa3FLW8cSYKRZMZzBGqhSA
   perftest-windows11-24h2-ml-perf-autofill: f4jB4I7ERc25mP_fdmqPdA
@@ -604,7 +592,6 @@ existing_tasks:
   perftest-windows11-24h2-ml-perf-suggest-ft: F5PKWgJQRkGXBbSQRFmsYw
   perftest-windows11-24h2-ml-summarizer-perf: Te-jUk-sTiSd2DT1NQxG9Q
   perftest-windows11-24h2-perftest-accessibility: Ex-hKeO_SRSlB9Awq0BMWw
-  perftest-windows11-24h2-ref-ml-llama-summarizer-perf: KY_5mVxvR6uqjijEdgBaNw
   perftest-windows11-24h2-ref-ml-multi-perf: GclS6wHsQomD9oSX9ZNHvg
   perftest-windows11-24h2-ref-ml-perf: Wi4Nd8u-SJWy8RTVLoTFnQ
   perftest-windows11-24h2-ref-ml-perf-autofill: UOQqoG5JQIeHCcPmKJRBdg
