@@ -3,13 +3,6 @@
 
 "use strict";
 
-Services.scriptloader.loadSubScript(
-  "chrome://mochitests/content/browser/browser/components/urlbar/tests/browser/head-l10n.js",
-  this
-);
-
-add_setup(registerUrlbarTestStrings);
-
 // Test for engagement telemetry for tips using Glean.
 
 Services.scriptloader.loadSubScript(
@@ -47,11 +40,11 @@ add_task(async function selected_result_tip() {
           payload: {
             type,
             helpUrl: "https://example.com/",
-            titleL10n: { id: "urlbar-search-tips-confirm" },
+            titleL10n: { id: "urlbar-test-confirm" },
             buttons: [
               {
                 url: "https://example.com/",
-                l10n: { id: "urlbar-search-tips-confirm" },
+                l10n: { id: "urlbar-test-confirm" },
               },
             ],
           },
@@ -126,7 +119,7 @@ add_task(async function learn_more_link() {
         source: UrlbarShared.RESULT_SOURCE.OTHER_LOCAL,
         payload: {
           type: "test",
-          titleL10n: { id: "urlbar-search-tips-confirm" },
+          titleL10n: { id: "urlbar-test-confirm" },
           descriptionL10n: {
             id: "urlbar-test-learn-more",
           },

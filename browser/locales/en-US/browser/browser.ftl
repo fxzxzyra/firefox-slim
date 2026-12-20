@@ -84,8 +84,7 @@ urlbar-persistent-storage-notification-anchor =
     .tooltiptext = Store data in Persistent Storage
 urlbar-addons-notification-anchor =
     .tooltiptext = Open add-on installation message panel
-urlbar-search-tips-confirm = Okay, Got It
-urlbar-search-tips-confirm-short = Got it
+urlbar-result-dismiss-button = Got it
 
 urlbar-result-menu-button =
     .title = Open menu
@@ -101,16 +100,6 @@ urlbar-result-menu-dismiss-suggestion2 = Dismiss this suggestion
     .accesskey = D
 urlbar-result-menu-remove-top-site = Remove this top site
     .accesskey = T
-urlbar-result-menu-manage-firefox-suggest2 = Manage { -firefox-suggest-brand-name }
-    .accesskey = M
-# Some urlbar suggestions show the user's approximate location as automatically
-# detected by Firefox (e.g., weather suggestions), and this menu item lets the
-# user tell Firefox that the location is not accurate. Typically the location
-# will be a city name, or a city name combined with the name of its parent
-# administrative division (e.g., a province, prefecture, or state).
-urlbar-result-menu-report-inaccurate-location2 = Report inaccurate location
-urlbar-result-menu-show-less-frequently2 = Show less frequently
-urlbar-result-menu-dont-show-weather-suggestions2 = Don’t show weather suggestions
 
 # Shown in the urlbar input field context menu to dismiss an adaptive autofill
 # suggestion.
@@ -130,12 +119,6 @@ urlbar-splitbutton-dropmarker =
 # A message shown in the urlbar when the user submits feedback on a suggestion
 # (e.g., it shows an inaccurate location, it's shown too often, etc.).
 urlbar-feedback-acknowledgment = Thanks for your feedback
-
-# A message shown in the urlbar when the user dismisses weather suggestions.
-# Weather suggestions won't be shown at all anymore.
-urlbar-dismissal-acknowledgment-weather = Thanks for your feedback. You won’t see weather suggestions anymore.
-
-
 
 ## Local search mode indicator labels in the urlbar
 
@@ -399,7 +382,6 @@ quickactions-cmd-labs = labs, experiment
 # Tooltip text for the help button shown in the result.
 quickactions-learn-more =
     .title = Learn more about Quick actions
-
 
 ## Bookmark Panel
 
@@ -717,140 +699,6 @@ urlbar-result-explanation-last-visited-absolute-2 = Last visited { $date }
 #   $date (string) - A localized absolute date string
 urlbar-result-explanation-bookmarked = Bookmarked { $date }
 
-# The sub title of an add-on suggestion in the urlbar.
-urlbar-result-addons-subtitle = { -brand-product-name } extension
-
-# The sub title of a mdn suggestion in the urlbar.
-urlbar-result-mdn-subtitle = { -mdn-brand-name }
-
-# The sub title of a Yelp suggestion in the urlbar.
-urlbar-result-yelp-subtitle = { -yelp-brand-name }
-
-# This string explaining that the suggestion is a recommendation.
-urlbar-result-suggestion-recommended = Recommended
-
-# The title of a weather suggestion in the urlbar. The temperature and unit
-# substring should be inside a <strong> tag. If the temperature and unit are not
-# adjacent in the localization, it's OK to include only the temperature in the
-# tag.
-# Variables:
-#   $temperature (number) - The temperature value
-#   $unit (String) - The unit for the temperature, either "C" or "F"
-#   $city (String) - The name of the city the weather data is for
-#   $region (String) - The name of the city's region or country. Depending on
-#       the user's location in relation to the city, this may be the name or
-#       abbreviation of one of the city's administrative divisions like a
-#       province or state, or it may be the name of the city's country.
-urlbar-result-weather-title = <strong>{ $temperature }°{ $unit }</strong> in { $city }, { $region }
-
-# The title of a weather suggestion in the urlbar including a region and
-# country. The temperature and unit substring should be inside a <strong> tag.
-# If the temperature and unit are not adjacent in the localization, it's OK to
-# include only the temperature in the tag.
-# Variables:
-#   $temperature (number) - The temperature value
-#   $unit (String) - The unit for the temperature, either "C" or "F"
-#   $city (String) - The name of the city the weather data is for
-#   $region (String) - The name or abbreviation of one of the city's
-#       administrative divisions like a province or state.
-#   $country (String) - The name of the city's country.
-urlbar-result-weather-title-with-country = <strong>{ $temperature }°{ $unit }</strong> in { $city }, { $region }, { $country }
-
-# The title of a weather suggestion in the urlbar only including the city. The
-# temperature and unit substring should be inside a <strong> tag. If the
-# temperature and unit are not adjacent in the localization, it's OK to include
-# only the temperature in the tag.
-# Variables:
-#   $temperature (number) - The temperature value
-#   $unit (String) - The unit for the temperature, either "C" or "F"
-#   $city (String) - The name of the city the weather data is for
-urlbar-result-weather-title-city-only = <strong>{ $temperature }°{ $unit }</strong> in { $city }
-
-# Shows the name of the provider of weather data in a weather suggestion in the
-# urlbar.
-# Variables:
-#   $provider (String) - The name of the weather-data provider. It will be the
-#       name of a company, organization, or service.
-urlbar-result-weather-provider-sponsored = { $provider } · Sponsored
-
-## These strings are used for Realtime suggestions in the urlbar.
-## Market refers to stocks, indexes, and funds.
-
-# This string is shown as title when Market suggestion are disabled.
-urlbar-result-market-opt-in-title = Get stock market data right in your search bar
-
-# This string is shown as description when Market suggestion are disabled.
-urlbar-result-market-opt-in-description = Show market updates and more from our partners when you share search query data with { -vendor-short-name }. <a data-l10n-name="learn-more-link">Learn more</a>
-
-# This string is shown as button to activate online when realtime suggestion are disabled.
-urlbar-result-realtime-opt-in-allow = Show suggestions
-
-# This string is shown in split button to dismiss activation the Realtime suggestion.
-urlbar-result-realtime-opt-in-not-now = Not now
-urlbar-result-realtime-opt-in-dismiss = Dismiss
-urlbar-result-realtime-opt-in-dismiss-all2 = Don’t show these suggestions
-
-# This string is shown in the result menu.
-urlbar-result-menu-dont-show-market2 = Don’t show market suggestions
-
-# A message that replaces a result when the user dismisses Market suggestions.
-urlbar-result-dismissal-acknowledgment-market = Thanks for your feedback. You won’t see market suggestions anymore.
-
-# This a11y label is read by screen readers when an item in the row is selected.
-urlbar-result-aria-group-market =
-  .aria-label = Stock market suggestions
-
-# A message that replaces a result when the user dismisses all suggestions of a
-# particular type.
-urlbar-result-dismissal-acknowledgment-all = Thanks for your feedback. You won’t see these suggestions anymore.
-
-## These strings are used for suggestions of important dates in the urlbar.
-
-# The name of an event and the number of days until it starts separated by a
-# middot.
-# Variables:
-#   $name (string) - The name of the event.
-#   $daysUntilStart (integer) - The number of days until the event starts.
-urlbar-result-dates-countdown =
-    { $daysUntilStart ->
-        [one] { $name } · In { $daysUntilStart } day
-        *[other] { $name } · In { $daysUntilStart } days
-    }
-
-# The name of a multiple day long event and the number of days until it starts
-# separated by a middot.
-# Variables:
-#   $name (string) - The name of the event.
-#   $daysUntilStart (integer) - The number of days until the event starts.
-urlbar-result-dates-countdown-range =
-    { $daysUntilStart ->
-        [one] { $name } · Starts in { $daysUntilStart } day
-        *[other] { $name } · Starts in { $daysUntilStart } days
-    }
-
-# The name of a multiple day long event and the number of days until it ends
-# separated by a middot.
-# Variables:
-#   $name (string) - The name of the event.
-#   $daysUntilEnd (integer) - The number of days until the event ends.
-urlbar-result-dates-ongoing =
-    { $daysUntilEnd ->
-        [one] { $name } · Ends in { $daysUntilEnd } day
-        *[other] { $name } · Ends in { $daysUntilEnd } days
-    }
-
-# The name of an event and a note that it is happening today separated by a
-# middot.
-# Variables:
-#   $name (string) - The name of the event.
-urlbar-result-dates-today = { $name } · Today
-
-# The name of multiple day long event and a note that it is ends today
-# separated by a middot.
-# Variables:
-#   $name (string) - The name of the event.
-urlbar-result-dates-ends-today = { $name } · Ends today
-
 ## Strings used for buttons in the urlbar
 
 # Searchmode Switcher button
@@ -1010,7 +858,6 @@ picture-in-picture-enable-toggle =
 #  $domain (String): the domain that is full screen, e.g. "mozilla.org"
 fullscreen-warning-domain = <span data-l10n-name="domain">{ $domain }</span> is now full screen
 fullscreen-warning-no-domain = This document is now full screen
-
 
 fullscreen-exit-button = Exit Full Screen (Esc)
 # "esc" is lowercase on mac keyboards, but uppercase elsewhere.
@@ -1275,7 +1122,6 @@ panel-save-update-password-2 =
     .label = Password
 
 ##
-
 
 # Variables:
 #   $count (Number) - The number of links that will be copied.

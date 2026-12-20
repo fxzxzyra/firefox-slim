@@ -4097,11 +4097,6 @@ ${
       windowMode: this.windowMode,
     });
 
-    if (element.dataset.command == "manage") {
-      this.parentController.openPreferences("search-locationBar");
-      return;
-    }
-
     let url;
     if (element.dataset.command == "help") {
       url = result.payload.helpUrl;

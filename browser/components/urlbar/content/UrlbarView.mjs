@@ -30,7 +30,6 @@ const KEYBOARD_SELECTABLE_ELEMENT_SELECTOR =
 const RESULT_MENU_COMMANDS = {
   DISMISS: "dismiss",
   HELP: "help",
-  MANAGE: "manage",
   TOGGLE_KEYBOARD_ACCESSIBLE: "toggle-keyboard-accessible",
 };
 
@@ -645,7 +644,7 @@ export class UrlbarView {
       payload: {
         type: "dismissalAcknowledgment",
         titleL10n,
-        buttons: [{ l10n: { id: "urlbar-search-tips-confirm-short" } }],
+        buttons: [{ l10n: { id: "urlbar-result-dismiss-button" } }],
         icon: "chrome://branding/content/icon32.png",
       },
       rowLabel: result.hideRowLabel ? null : this.#rowLabel(row),
@@ -4314,14 +4313,6 @@ export class UrlbarView {
         name: RESULT_MENU_COMMANDS.HELP,
         l10n: result.payload.helpL10n || {
           id: "urlbar-result-menu-learn-more2",
-        },
-      });
-    }
-    if (result.payload.isManageable) {
-      commands.push({
-        name: RESULT_MENU_COMMANDS.MANAGE,
-        l10n: {
-          id: "urlbar-result-menu-manage-firefox-suggest2",
         },
       });
     }

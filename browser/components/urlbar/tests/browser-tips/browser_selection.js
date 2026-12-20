@@ -27,7 +27,7 @@ add_task(async function tipIsSecondResult() {
       buttonUrl: TIP_URL,
       helpUrl: HELP_URL,
       descriptionL10n: {
-        id: "urlbar-result-market-opt-in-description",
+        id: "urlbar-test-learn-more",
         parseMarkup: true,
       },
       descriptionLearnMoreTopic: LEARN_MORE_TOPIC,
@@ -145,7 +145,7 @@ add_task(async function tipIsOnlyResult() {
       buttonUrl: TIP_URL,
       helpUrl: HELP_URL,
       descriptionL10n: {
-        id: "urlbar-result-market-opt-in-description",
+        id: "urlbar-test-learn-more",
         parseMarkup: true,
       },
       descriptionLearnMoreTopic: LEARN_MORE_TOPIC,
@@ -256,7 +256,7 @@ add_task(async function tipHasNoResultMenuButton() {
     makeTipResult({
       buttonUrl: TIP_URL,
       descriptionL10n: {
-        id: "urlbar-result-market-opt-in-description",
+        id: "urlbar-test-learn-more",
         parseMarkup: true,
       },
       descriptionLearnMoreTopic: LEARN_MORE_TOPIC,

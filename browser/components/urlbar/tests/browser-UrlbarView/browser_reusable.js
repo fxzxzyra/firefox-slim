@@ -3,6 +3,13 @@
 
 "use strict";
 
+Services.scriptloader.loadSubScript(
+  "chrome://mochitests/content/browser/browser/components/urlbar/tests/browser/head-l10n.js",
+  this
+);
+
+add_setup(registerUrlbarTestStrings);
+
 // Tests that the elements for results are reusable.
 
 const SIMPLE_GET_VIEW_TEMPLATE = () => {
@@ -195,7 +202,7 @@ add_task(async function result_menu() {
         results: [
           makeUrlResult({
             payload: {
-              isManageable: first,
+              ...(first && { helpUrl: "https://example.com/help" }),
               url: "https://example.com/first",
               title: "first example",
             },
@@ -282,7 +289,7 @@ add_task(async function buttons() {
     {
       first: [
         {
-          l10n: { id: "urlbar-search-tips-confirm" },
+          l10n: { id: "urlbar-test-confirm" },
         },
         {
           l10n: { id: "urlbar-search-mode-bookmarks" },
@@ -290,7 +297,7 @@ add_task(async function buttons() {
       ],
       second: [
         {
-          l10n: { id: "urlbar-search-tips-confirm" },
+          l10n: { id: "urlbar-test-confirm" },
         },
         {
           l10n: { id: "urlbar-search-mode-bookmarks" },
@@ -305,7 +312,7 @@ add_task(async function buttons() {
     {
       first: [
         {
-          l10n: { id: "urlbar-search-tips-confirm" },
+          l10n: { id: "urlbar-test-confirm" },
         },
       ],
       second: [
@@ -322,7 +329,7 @@ add_task(async function buttons() {
     {
       first: [
         {
-          l10n: { id: "urlbar-search-tips-confirm" },
+          l10n: { id: "urlbar-test-confirm" },
         },
         {
           l10n: { id: "urlbar-search-mode-bookmarks" },
@@ -330,7 +337,7 @@ add_task(async function buttons() {
       ],
       second: [
         {
-          l10n: { id: "urlbar-search-tips-confirm" },
+          l10n: { id: "urlbar-test-confirm" },
         },
       ],
       expectedReused: false,

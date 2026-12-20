@@ -3,6 +3,13 @@
 
 "use strict";
 
+Services.scriptloader.loadSubScript(
+  "chrome://mochitests/content/browser/browser/components/urlbar/tests/browser/head-l10n.js",
+  this
+);
+
+add_setup(registerUrlbarTestStrings);
+
 add_task(async function test() {
   await SpecialPowers.pushPrefEnv({
     set: [["browser.urlbar.scotchBonnet.enableOverride", false]],
@@ -36,11 +43,11 @@ add_task(async function test() {
       payload: {
         helpUrl: "http://example.com/",
         type: "test",
-        titleL10n: { id: "urlbar-search-tips-confirm" },
+        titleL10n: { id: "urlbar-test-confirm" },
         buttons: [
           {
             url: "http://example.com/",
-            l10n: { id: "urlbar-search-tips-confirm" },
+            l10n: { id: "urlbar-test-confirm" },
           },
         ],
       },

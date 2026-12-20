@@ -322,12 +322,12 @@ async function runTipTests() {
         // eslint-disable-next-line sdl/no-insecure-url
         helpUrl: "http://example.com/",
         type: "test",
-        titleL10n: { id: "urlbar-search-tips-confirm" },
+        titleL10n: { id: "urlbar-result-dismiss-button" },
         buttons: [
           {
             // eslint-disable-next-line sdl/no-insecure-url
             url: "http://example.com/",
-            l10n: { id: "urlbar-search-tips-confirm" },
+            l10n: { id: "urlbar-result-dismiss-button" },
           },
         ],
       },

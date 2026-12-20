@@ -5,20 +5,13 @@
 
 "use strict";
 
-Services.scriptloader.loadSubScript(
-  "chrome://mochitests/content/browser/browser/components/urlbar/tests/browser/head-l10n.js",
-  this
-);
-
-add_setup(registerUrlbarTestStrings);
-
 add_task(async function autosettings() {
   let result = new UrlbarResult({
     type: UrlbarShared.RESULT_TYPE.TIP,
     source: UrlbarShared.RESULT_SOURCE.OTHER_LOCAL,
     payload: {
       type: "test",
-      titleL10n: { id: "urlbar-search-tips-confirm" },
+      titleL10n: { id: "urlbar-test-confirm" },
     },
   });
 
@@ -34,8 +27,8 @@ add_task(async function ui() {
     payload: {
       type: "test",
       icon: "chrome://global/skin/icons/search-glass.svg",
-      titleL10n: { id: "urlbar-search-tips-confirm" },
-      descriptionL10n: { id: "urlbar-dismissal-acknowledgment-weather" },
+      titleL10n: { id: "urlbar-test-confirm" },
+      descriptionL10n: { id: "urlbar-test-dismissal-one" },
       buttons: [
         {
           url: "https://example.com/tab",
@@ -77,15 +70,12 @@ add_task(async function ui() {
 
   info("Check the title");
   let title = row.querySelector(".urlbarView-title");
-  Assert.equal(title.dataset.l10nId, "urlbar-search-tips-confirm");
+  Assert.equal(title.dataset.l10nId, "urlbar-test-confirm");
   Assert.ok(BrowserTestUtils.isVisible(title));
 
   info("Check the description");
   let description = row.querySelector(".urlbarView-row-body-description");
-  Assert.equal(
-    description.dataset.l10nId,
-    "urlbar-dismissal-acknowledgment-weather"
-  );
+  Assert.equal(description.dataset.l10nId, "urlbar-test-dismissal-one");
   Assert.ok(BrowserTestUtils.isVisible(description));
 
   info("Check the first button");
@@ -139,7 +129,7 @@ add_task(async function learn_more() {
           source: UrlbarShared.RESULT_SOURCE.OTHER_LOCAL,
           payload: {
             type: "test",
-            titleL10n: { id: "urlbar-search-tips-confirm" },
+            titleL10n: { id: "urlbar-test-confirm" },
             descriptionL10n: {
               id: "urlbar-test-learn-more",
               parseMarkup: true,

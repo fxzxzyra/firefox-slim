@@ -1,6 +1,7 @@
 [DEFAULT]
 tags = "urlbar"
 support-files = [
+  "../browser/head-l10n.js",
   "../browser/head-common.js",
   "head.js",
 ]

@@ -6,6 +6,13 @@
 "use strict";
 
 Services.scriptloader.loadSubScript(
+  "chrome://mochitests/content/browser/browser/components/urlbar/tests/browser/head-l10n.js",
+  this
+);
+
+add_setup(registerUrlbarTestStrings);
+
+Services.scriptloader.loadSubScript(
   "chrome://mochitests/content/browser/browser/components/profiles/tests/browser/head.js",
   this
 );
@@ -41,7 +48,6 @@ ChromeUtils.defineLazyGetter(this, "SearchTestUtils", () => {
 const SEARCH_STRINGS = {
   CLEAR: "firefox history",
   REFRESH: "firefox slow",
-
 };
 
 /**
@@ -194,11 +200,11 @@ function makeTipResult({
       descriptionL10n,
       descriptionLearnMoreTopic,
       type: "test",
-      titleL10n: { id: "urlbar-search-tips-confirm" },
+      titleL10n: { id: "urlbar-test-confirm" },
       buttons: [
         {
           url: buttonUrl,
-          l10n: { id: "urlbar-search-tips-confirm" },
+          l10n: { id: "urlbar-test-confirm" },
         },
       ],
     },

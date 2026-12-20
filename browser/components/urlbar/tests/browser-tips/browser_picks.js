@@ -161,11 +161,11 @@ function makeTipResult({ buttonUrl, helpUrl, heuristic }) {
     heuristic,
     payload: {
       type: "test",
-      titleL10n: { id: "urlbar-search-tips-confirm" },
+      titleL10n: { id: "urlbar-test-confirm" },
       buttons: [
         {
           url: buttonUrl,
-          l10n: { id: "urlbar-search-tips-confirm" },
+          l10n: { id: "urlbar-test-confirm" },
         },
       ],
       helpUrl,

@@ -1,6 +1,7 @@
 [DEFAULT]
 tags = "urlbar"
 support-files = [
+  "head-l10n.js",
   "dummy_page.html",
   "head.js",
   "head-common.js",

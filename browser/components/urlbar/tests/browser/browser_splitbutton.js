@@ -3,6 +3,13 @@
 
 "use strict";
 
+Services.scriptloader.loadSubScript(
+  "chrome://mochitests/content/browser/browser/components/urlbar/tests/browser/head-l10n.js",
+  this
+);
+
+add_setup(registerUrlbarTestStrings);
+
 ChromeUtils.defineESModuleGetters(this, {
   sinon: "resource://testing-common/Sinon.sys.mjs",
 });
@@ -16,11 +23,11 @@ const TEST_RESULTS = [
     payload: {
       helpUrl: "https://example.com/",
       type: "test",
-      titleL10n: { id: "urlbar-search-tips-confirm" },
+      titleL10n: { id: "urlbar-test-confirm" },
       buttons: [
         {
           url: "https://example.com/",
-          l10n: { id: "urlbar-search-tips-confirm" },
+          l10n: { id: "urlbar-test-confirm" },
         },
         {
           command: "button-command-1",
@@ -54,7 +61,7 @@ const TEST_RESULTS = [
         },
         {
           url: "https://example.com/",
-          l10n: { id: "urlbar-search-tips-confirm-short" },
+          l10n: { id: "urlbar-result-dismiss-button" },
         },
         {
           command: "button-command-3",
@@ -109,7 +116,7 @@ add_task(async function layout() {
   const { element } = await UrlbarTestUtils.getDetailsOfResultAt(window, 0);
 
   const firstNormalButton = element.row.querySelector(".urlbarView-button-0");
-  Assert.equal(firstNormalButton.dataset.l10nId, "urlbar-search-tips-confirm");
+  Assert.equal(firstNormalButton.dataset.l10nId, "urlbar-test-confirm");
   Assert.ok(!firstNormalButton.classList.contains("urlbarView-splitbutton"));
 
   const firstSplitButton = firstNormalButton.nextElementSibling;
@@ -146,7 +153,7 @@ add_task(async function layout() {
   const secondNormalButton = secondSplitButton.nextElementSibling;
   Assert.equal(
     secondNormalButton.dataset.l10nId,
-    "urlbar-search-tips-confirm-short"
+    "urlbar-result-dismiss-button"
   );
   Assert.ok(!secondNormalButton.classList.contains("urlbarView-splitbutton"));
 

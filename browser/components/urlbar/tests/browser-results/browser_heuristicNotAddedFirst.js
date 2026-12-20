@@ -6,6 +6,13 @@
 
 "use strict";
 
+Services.scriptloader.loadSubScript(
+  "chrome://mochitests/content/browser/browser/components/urlbar/tests/browser/head-l10n.js",
+  this
+);
+
+add_setup(registerUrlbarTestStrings);
+
 // When the heuristic result is not the first result added, it should still be
 // selected.
 add_task(async function slowHeuristicSelected() {
@@ -151,11 +158,11 @@ function makeTipResult({ suggestedIndex }) {
     payload: {
       helpUrl: "http://example.com/",
       type: "test",
-      titleL10n: { id: "urlbar-search-tips-confirm" },
+      titleL10n: { id: "urlbar-test-confirm" },
       buttons: [
         {
           url: "http://example.com/",
-          l10n: { id: "urlbar-search-tips-confirm" },
+          l10n: { id: "urlbar-test-confirm" },
         },
       ],
     },

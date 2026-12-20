@@ -13,7 +13,9 @@ async function registerUrlbarTestStrings() {
     "/localization/{locale}/",
     Services.locale.appLocales.map(locale => ({
       path: `/localization/${locale}/${resource}`,
-      source: `urlbar-test-menu-dismiss = Dismiss
+      source: `urlbar-test-confirm = Okay, Got It
+urlbar-test-menu-feedback = Send feedback
+urlbar-test-menu-dismiss = Dismiss
 urlbar-test-dismissal-one = This suggestion was dismissed.
 urlbar-test-dismissal-all = These suggestions were dismissed.
 urlbar-test-learn-more = Description. <a data-l10n-name="learn-more-link">Learn more</a>`,
