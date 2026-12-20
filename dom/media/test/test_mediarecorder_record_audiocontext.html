@@ -36,12 +36,25 @@ function startTest() {
     ok(false, 'onerror unexpectedly fired');
   };
 
-  mMediaRecorder.onstop = function() {
+  const chunks = [];
+  mMediaRecorder.onstop = async function() {
     ok(true, 'onstop fired successfully');
     is(mMediaRecorder.state, 'inactive', 'check recording status is inactive');
-    SimpleTest.finish();
+    try {
+      const blob = new Blob(chunks, {type: "audio/ogg; codecs=opus"});
+      const decoded = await context.decodeAudioData(await blob.arrayBuffer());
+      is(decoded.numberOfChannels, 1, "The recorded Ogg retains its audio channel");
+      ok(decoded.duration > 0, "The recorded Ogg decodes into audio samples");
+    } catch (error) {
+      ok(false, `Recorded Ogg failed to decode: ${error}`);
+    } finally {
+      source.stop();
+      await context.close();
+      SimpleTest.finish();
+    }
   };
   mMediaRecorder.ondataavailable = function (e) {
+    chunks.push(e.data);
     if (mMediaRecorder.state == 'recording') {
       is(mMediaRecorder.mimeType, 'audio/ogg; codecs=opus', 'Expected MediaRecorder mimetype');
       is(e.data.type, 'audio/ogg; codecs=opus', 'Expected Blob mimetype');

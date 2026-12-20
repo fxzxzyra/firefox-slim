@@ -1207,6 +1207,15 @@ pkg_check_modules(
 set_config("MOZ_SYSTEM_BROTLI", True, when="--with-system-brotli")
 
 system_lib_option(
+    "--with-system-ogg",
+    help="Use system Ogg (located with pkg-config)",
+    when=use_pkg_config,
+)
+pkg_check_modules("MOZ_OGG", "ogg >= 1.3.6", when="--with-system-ogg")
+set_config("MOZ_SYSTEM_OGG", True, when="--with-system-ogg")
+set_define("MOZ_SYSTEM_OGG", True, when="--with-system-ogg")
+
+system_lib_option(
     "--with-system-opus",
     help="Use system Opus (located with pkg-config)",
     when=use_pkg_config,
@@ -2186,6 +2195,27 @@ with only_when(compile_environment):
 
     set_config("VPX_USE_NASM", True, when=vpx_nasm)
     set_config("VPX_ASFLAGS", vpx_as_flags)
+
+
+@depends(
+    "--with-system-ogg",
+    "--with-system-opus",
+    "--with-system-vorbis",
+    with_system_libvpx_option,
+    "--with-system-av1",
+    when=use_pkg_config,
+)
+def system_codec_libraries(ogg, opus, vorbis, vpx, av1):
+    return (bool(ogg), bool(opus), bool(vorbis), bool(vpx), bool(av1))
+
+
+@depends(system_codec_libraries)
+def bundled_codecs(system_libraries):
+    return not (system_libraries and all(system_libraries)) or None
+
+
+set_config("MOZ_BUNDLED_CODECS", bundled_codecs)
+set_define("MOZ_BUNDLED_CODECS", bundled_codecs)
 
 
 # JPEG

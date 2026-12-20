@@ -66,7 +66,6 @@ USE_LIBS += [
 
 USE_LIBS += [
     "abseil",
-    "gkcodecs",
     "lgpllibs",
     "nspr",
     "nss",
@@ -103,6 +102,9 @@ if CONFIG["MOZ_ANDROID_GOOGLE_VR"]:
         "-lgvr",
     ]
 
+if CONFIG["MOZ_BUNDLED_CODECS"]:
+    USE_LIBS += ["gkcodecs"]
+
 if CONFIG["MOZ_SYSTEM_JPEG"]:
     OS_LIBS += CONFIG["MOZ_JPEG_LIBS"]
 
@@ -114,6 +116,9 @@ if CONFIG["MOZ_SYSTEM_WEBP"]:
 
 if CONFIG["MOZ_SYSTEM_LIBEVENT"]:
     OS_LIBS += CONFIG["MOZ_LIBEVENT_LIBS"]
+
+if CONFIG["MOZ_SYSTEM_OGG"]:
+    OS_LIBS += CONFIG["MOZ_OGG_LIBS"]
 
 if CONFIG["MOZ_SYSTEM_OPUS"]:
     OS_LIBS += CONFIG["MOZ_OPUS_LIBS"]

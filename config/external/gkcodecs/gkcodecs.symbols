@@ -54,6 +54,7 @@ av1_set_reference_enc
 av1_use_as_reference
 #endif
 # libogg symbols
+#ifndef MOZ_SYSTEM_OGG
 ogg_calloc_func
 ogg_free_func
 ogg_malloc_func
@@ -78,6 +79,7 @@ ogg_sync_init
 ogg_sync_pageseek
 ogg_sync_reset
 ogg_sync_wrote
+#endif
 # libopus symbols
 #ifndef MOZ_SYSTEM_OPUS
 opus_decode

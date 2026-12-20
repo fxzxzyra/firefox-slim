@@ -5,12 +5,14 @@
 external_dirs = []
 
 DIRS += [
-    "gkcodecs",
     "lgpllibs",
     "rlbox",
     "sqlite",
 ]
 
+
+if CONFIG["MOZ_BUNDLED_CODECS"]:
+    DIRS += ["gkcodecs"]
 
 if CONFIG["MOZ_USING_WASM_SANDBOXING"]:
     DIRS += [

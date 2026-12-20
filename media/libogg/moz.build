@@ -14,16 +14,17 @@ EXPORTS.ogg += [
     'include/ogg/os_types.h',
 ]
 
-UNIFIED_SOURCES += ogg_sources
+if not CONFIG["MOZ_SYSTEM_OGG"]:
+    UNIFIED_SOURCES += ogg_sources
 
-FINAL_LIBRARY = 'gkcodecs'
-NoVisibilityFlags()
+    FINAL_LIBRARY = 'gkcodecs'
+    NoVisibilityFlags()
 
-# Add libFuzzer configuration directives
-include('/tools/fuzzing/libfuzzer-config.mozbuild')
+    # Add libFuzzer configuration directives
+    include('/tools/fuzzing/libfuzzer-config.mozbuild')
 
-if CONFIG['FUZZING']:
-    DEFINES['DISABLE_CRC'] = 1
+    if CONFIG['FUZZING']:
+        DEFINES['DISABLE_CRC'] = 1
 
 # The text is upstream's COPYING, which names the copyright holders.
 LICENSES += ["libogg"]

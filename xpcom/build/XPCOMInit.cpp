@@ -78,7 +78,9 @@
 #include "mozilla/GeckoTrace.h"
 #include "mozilla/ServoStyleConsts.h"
 #include "mozilla/ipc/GeckoChildProcessHost.h"
-#include "ogg/ogg.h"
+#ifndef MOZ_SYSTEM_OGG
+#  include "ogg/ogg.h"
+#endif
 
 using base::AtExitManager;
 using mozilla::ipc::IOThreadParent;
@@ -158,6 +160,7 @@ class ICUReporter final : public nsIMemoryReporter,
 
 NS_IMPL_ISUPPORTS(ICUReporter, nsIMemoryReporter)
 
+#ifndef MOZ_SYSTEM_OGG
 class OggReporter final : public nsIMemoryReporter,
                           public mozilla::CountingAllocatorBase<OggReporter> {
  public:
@@ -179,6 +182,7 @@ class OggReporter final : public nsIMemoryReporter,
 };
 
 NS_IMPL_ISUPPORTS(OggReporter, nsIMemoryReporter)
+#endif
 
 #define XPCOM_INIT_FATAL(message, res) \
   if (XRE_IsParentProcess()) {         \
@@ -360,10 +364,12 @@ NS_InitXPCOM(nsIServiceManager** aResult, nsIFile* aBinDirectory,
   // this oddness.
   mozilla::SetICUMemoryFunctions();
 
+#ifndef MOZ_SYSTEM_OGG
   // Do the same for libogg.
   ogg_set_mem_functions(
       OggReporter::CountingMalloc, OggReporter::CountingCalloc,
       OggReporter::CountingRealloc, OggReporter::CountingFree);
+#endif
 
   rv = nsComponentManagerImpl::gComponentManager->Init();
   if (NS_FAILED(rv)) {
@@ -403,7 +409,9 @@ NS_InitXPCOM(nsIServiceManager** aResult, nsIFile* aBinDirectory,
 
   // The memory reporter manager is up and running -- register our reporters.
   RegisterStrongMemoryReporter(mozilla::MakeAndAddRef<ICUReporter>());
+#ifndef MOZ_SYSTEM_OGG
   RegisterStrongMemoryReporter(mozilla::MakeAndAddRef<OggReporter>());
+#endif
   xpc::SelfHostedShmem::GetSingleton().InitMemoryReporter();
 
   mozilla::gecko_trace::Init();
