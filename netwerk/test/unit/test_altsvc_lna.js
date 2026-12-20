@@ -70,7 +70,7 @@ function fetchOrigin() {
 
 async function altOriginHits() {
   let json = await altServer.execute(
-    `JSON.stringify((global.altHits || []).filter(h => h.path === "${ORIGIN_PATH}"))`
+    `JSON.stringify((globalThis.altHits || []).filter(h => h.path === "${ORIGIN_PATH}"))`
   );
   return JSON.parse(json);
 }
@@ -136,9 +136,9 @@ add_setup(async function setup() {
   );
 
   let altSvc = `h2="${altRoute}"; ma=3600`;
-  await originServer.execute(`global.ALT_SVC = ${JSON.stringify(altSvc)}`);
+  await originServer.execute(`globalThis.ALT_SVC = ${JSON.stringify(altSvc)}`);
   await originServer.registerPathHandler(ORIGIN_PATH, (req, resp) => {
-    resp.setHeader("Alt-Svc", global.ALT_SVC);
+    resp.setHeader("Alt-Svc", globalThis.ALT_SVC);
     resp.setHeader("Set-Cookie", "lna=secret; Path=/");
     resp.writeHead(200, {
       "Content-Type": "text/plain",
@@ -147,9 +147,9 @@ add_setup(async function setup() {
     resp.end("origin");
   });
 
-  await altServer.execute(`global.altHits = []`);
+  await altServer.execute(`globalThis.altHits = []`);
   await altServer.registerPathHandler(ORIGIN_PATH, (req, resp) => {
-    global.altHits.push({
+    globalThis.altHits.push({
       path: new URL(req.url, "https://x").pathname,
       authority: req.headers[":authority"] || "",
       altUsed: req.headers["alt-used"] || "",

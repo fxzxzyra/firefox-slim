@@ -169,7 +169,7 @@ add_task(
   async function test_doCoalesceAggresive421() {
     let server = await createServer();
 
-    await server.execute(`global.rightIP = "${IP2}"`);
+    await server.execute(`globalThis.rightIP = "${IP2}"`);
 
     await server.registerPathHandler("/", (req, resp) => {
       let content = `hello from ${req.authority} | ${req.socket.remotePort}`;
@@ -177,8 +177,8 @@ add_task(
       // makes Firefox not coalesce the connections.
       if (
         req.authority.startsWith("alt1.example.com") &&
-        req.socket.localAddress != global.rightIP &&
-        req.socket.localAddress != `::ffff:${global.rightIP}`
+        req.socket.localAddress != globalThis.rightIP &&
+        req.socket.localAddress != `::ffff:${globalThis.rightIP}`
       ) {
         resp.writeHead(421, {
           "Content-Type": "text/plain",

@@ -46,7 +46,7 @@ add_setup(async function () {
     resp.setHeader("Access-Control-Allow-Methods", "PUT");
     resp.setHeader("Access-Control-Allow-Origin", "https://example.org");
     resp.writeHead(200);
-    resp.end(global.server_name);
+    resp.end(globalThis.server_name);
   });
 
   registerCleanupFunction(async () => {

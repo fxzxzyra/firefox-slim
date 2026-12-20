@@ -133,9 +133,9 @@ add_setup(async function setup() {
   override.addIPOverride(ALT_HOST, "127.0.0.1");
 
   let altSvc = `h2="${ALT_HOST}:${altServer.port()}"; ma=3600`;
-  await originServer.execute(`global.ALT_SVC = ${JSON.stringify(altSvc)}`);
+  await originServer.execute(`globalThis.ALT_SVC = ${JSON.stringify(altSvc)}`);
   await originServer.registerPathHandler(ORIGIN_PATH, (req, resp) => {
-    resp.setHeader("Alt-Svc", global.ALT_SVC);
+    resp.setHeader("Alt-Svc", globalThis.ALT_SVC);
     resp.writeHead(200, { "Content-Type": "text/plain" });
     resp.end("origin");
   });
