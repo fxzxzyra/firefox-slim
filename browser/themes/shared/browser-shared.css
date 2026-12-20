@@ -29,7 +29,6 @@
 @import url("chrome://browser/skin/sharePanel.css");
 @import url("chrome://browser/skin/sidebar.css");
 @import url("chrome://browser/skin/customizableui/customizeMode.css");
-@import url("chrome://browser/skin/formautofill-notification.css");
 
 :root,
 body {
