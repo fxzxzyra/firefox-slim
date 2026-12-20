@@ -784,14 +784,8 @@ interface GleanImpl {
     impression: GleanEventWithExtras<{ action?: string, is_shareable?: string|boolean }>;
   }
 
-  bookmarks: {
-    sidebarToggle: GleanEventWithExtras<{ opened?: string|boolean, version?: string }>;
-  }
-
   browserUiInteraction: {
     sidebarBookmarks: Record<"add_bookmark_cancelled"|"add_bookmark_confirmed"|"add_bookmark_folder_cancelled"|"add_bookmark_folder_confirmed"|"add_separator"|"copy_bookmark_url"|"cut_bookmark"|"edit_bookmark_cancelled"|"edit_bookmark_confirmed"|"open_all_bookmarks"|"open_in_new_container_tab"|"open_in_new_tab"|"open_in_new_window"|"open_in_private_window"|"rename_bookmark_folder_cancelled"|"rename_bookmark_folder_confirmed"|"search"|"sort_bookmarks_by_name", GleanCounter>;
-    sidebarHistory: Record<"bookmark_tab_cancelled"|"bookmark_tab_confirmed"|"clear_all_website_data_cancelled"|"clear_all_website_data_confirmed"|"clear_history_cancelled"|"clear_history_confirmed"|"copy_link"|"delete_from_history"|"open_in_new_container_tab"|"open_in_new_tab"|"open_in_new_window"|"open_in_private_window"|"search", GleanCounter>;
-    sidebarSortHistory: GleanEventWithExtras<{ sort_type?: string }>;
     allTabsPanelDragstartTabEventCount: GleanCounter;
     allTabsPanelEntrypoint: Record<string, GleanCounter>;
     listAllTabsAction: Record<"close_all_duplicates"|"search_tabs"|"tabs_from_devices", GleanCounter>;
@@ -836,10 +830,6 @@ interface GleanImpl {
     sidebarToggle: GleanEventWithExtras<{ addon_id?: string, addon_name?: string, opened?: string|boolean, version?: string }>;
   }
 
-  history: {
-    sidebarToggle: GleanEventWithExtras<{ opened?: string|boolean, version?: string }>;
-  }
-
   pinnedTabs: {
     activations: Record<"horizontal_bar"|"sidebar", GleanCounter>;
     close: GleanEventWithExtras<{ layout?: string }>;
@@ -849,13 +839,10 @@ interface GleanImpl {
 
   sidebar: {
     addonIconClick: GleanEventWithExtras<{ addon_id?: string, sidebar_open?: string|boolean }>;
-    bookmarksIconClick: GleanEventWithExtras<{ sidebar_open?: string|boolean }>;
     displaySettings: GleanString;
     expand: GleanEventNoExtras;
-    historyIconClick: GleanEventWithExtras<{ sidebar_open?: string|boolean }>;
     keyboardShortcut: GleanEventWithExtras<{ opened?: string|boolean, panel?: string }>;
     link: Record<string, GleanCounter>;
-    openTabsIconClick: GleanEventWithExtras<{ sidebar_open?: string|boolean }>;
     positionSettings: GleanString;
     resize: GleanEventWithExtras<{ current?: string|number, percentage?: string|number, previous?: string|number }>;
     search: Record<string, GleanCounter>;
@@ -864,11 +851,9 @@ interface GleanImpl {
   }
 
   sidebarCustomize: {
-    bookmarksEnabled: GleanEventWithExtras<{ checked?: string|boolean }>;
     expandOnHoverEnabled: GleanEventWithExtras<{ checked?: string|boolean }>;
     extensionsClicked: GleanEventNoExtras;
     firefoxSettingsClicked: GleanEventNoExtras;
-    historyEnabled: GleanEventWithExtras<{ checked?: string|boolean }>;
     iconClick: GleanEventNoExtras;
     panelToggle: GleanEventWithExtras<{ opened?: string|boolean }>;
     sidebarDisplay: GleanEventWithExtras<{ preference?: string }>;

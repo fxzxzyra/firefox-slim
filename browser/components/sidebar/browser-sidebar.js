@@ -1734,7 +1734,7 @@ var SidebarController = {
     if (!sidebar) {
       return;
     }
-    const isExtension = sidebar && Object.hasOwn(sidebar, "extensionId");
+    const isExtension = Object.hasOwn(sidebar, "extensionId");
     const version = "new";
     if (isExtension) {
       const addonId = sidebar.extensionId;
@@ -1745,8 +1745,6 @@ var SidebarController = {
         addon_id: AMTelemetry.getTrimmedString(addonId),
         addon_name: addonName && AMTelemetry.getTrimmedString(addonName),
       });
-    } else if (sidebar.gleanEvent && sidebar.recordSidebarVersion) {
-      sidebar.gleanEvent.record({ opened, version });
     } else if (sidebar.gleanEvent) {
       sidebar.gleanEvent.record({ opened });
     }
@@ -1780,10 +1778,6 @@ var SidebarController = {
       Glean.sidebar.addonIconClick.record({
         sidebar_open: expanded,
         addon_id: AMTelemetry.getTrimmedString(addonId),
-      });
-    } else if (sidebar.gleanClickEvent) {
-      sidebar.gleanClickEvent.record({
-        sidebar_open: expanded,
       });
     }
   },
