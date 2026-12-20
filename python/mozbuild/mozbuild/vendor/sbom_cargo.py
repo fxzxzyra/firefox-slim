@@ -39,7 +39,6 @@ TOOLING_MEMBERS = (
     "security/manager/ssl/tests/unit/test_trust_anchors",
     "testing/geckodriver",
     "services/application-services/components/support/text-table",
-    "services/application-services/tools/uniffi-bindgen-library-mode",
     "toolkit/components/uniffi-bindgen-gecko-js",
     "toolkit/components/uniffi-bindgen-gecko-js/test-fixtures",
     "toolkit/library/gtest/rust",
