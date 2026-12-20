@@ -13,6 +13,16 @@ function withPrivacyPrefs() {
   };
 }
 
+async function getStudyControl(browser, id) {
+  let control;
+  await BrowserTestUtils.waitForCondition(() => {
+    control = browser.contentDocument.getElementById(`setting-control-${id}`);
+    return !!control?.controlEl;
+  });
+  await control.updateComplete;
+  return control.controlEl;
+}
+
 decorate_task(
   withPrefEnv({
     set: [
@@ -22,9 +32,7 @@ decorate_task(
   }),
   withPrivacyPrefs(),
   async function testCheckedOnLoad({ browser }) {
-    const checkbox = browser.contentDocument.getElementById(
-      "optOutStudiesEnabled"
-    );
+    const checkbox = await getStudyControl(browser, "optOutStudiesEnabled");
     ok(
       checkbox.checked,
       "Opt-out checkbox is checked on load when the pref is true"
@@ -41,9 +49,7 @@ decorate_task(
   }),
   withPrivacyPrefs(),
   async function testCheckedOnLoadWithTelemetryDisabled({ browser }) {
-    const checkbox = browser.contentDocument.getElementById(
-      "optOutStudiesEnabled"
-    );
+    const checkbox = await getStudyControl(browser, "optOutStudiesEnabled");
     ok(
       !checkbox.checked,
       "Opt-out checkbox is not checked on load when telemetry is disabled."
@@ -64,9 +70,7 @@ decorate_task(
   }),
   withPrivacyPrefs(),
   async function testUncheckedOnLoad({ browser }) {
-    const checkbox = browser.contentDocument.getElementById(
-      "optOutStudiesEnabled"
-    );
+    const checkbox = await getStudyControl(browser, "optOutStudiesEnabled");
     ok(
       !checkbox.checked,
       "Opt-out checkbox is unchecked on load when the pref is false"
@@ -83,16 +87,23 @@ decorate_task(
   }),
   withPrivacyPrefs(),
   async function testCheckboxes({ browser }) {
-    const optOutCheckbox = browser.contentDocument.getElementById(
+    const optOutCheckbox = await getStudyControl(
+      browser,
       "optOutStudiesEnabled"
     );
 
     optOutCheckbox.click();
+    await BrowserTestUtils.waitForCondition(
+      () => !Services.prefs.getBoolPref(OPT_OUT_PREF)
+    );
     ok(
       !Services.prefs.getBoolPref(OPT_OUT_PREF),
       "Unchecking the opt-out checkbox sets the pref to false."
     );
     optOutCheckbox.click();
+    await BrowserTestUtils.waitForCondition(() =>
+      Services.prefs.getBoolPref(OPT_OUT_PREF)
+    );
     ok(
       Services.prefs.getBoolPref(OPT_OUT_PREF),
       "Checking the opt-out checkbox sets the pref to true."
@@ -109,18 +120,19 @@ decorate_task(
   }),
   withPrivacyPrefs(),
   async function testPrefWatchers({ browser }) {
-    const optOutCheckbox = browser.contentDocument.getElementById(
+    const optOutCheckbox = await getStudyControl(
+      browser,
       "optOutStudiesEnabled"
     );
 
     Services.prefs.setBoolPref(OPT_OUT_PREF, false);
-    await optOutCheckbox.updateComplete;
+    await BrowserTestUtils.waitForCondition(() => !optOutCheckbox.checked);
     ok(
       !optOutCheckbox.checked,
       "Disabling the opt-out pref unchecks the opt-out checkbox."
     );
     Services.prefs.setBoolPref(OPT_OUT_PREF, true);
-    await optOutCheckbox.updateComplete;
+    await BrowserTestUtils.waitForCondition(() => optOutCheckbox.checked);
     ok(
       optOutCheckbox.checked,
       "Enabling the opt-out pref checks the opt-out checkbox."
@@ -129,25 +141,35 @@ decorate_task(
 );
 
 decorate_task(
+  withPrefEnv({
+    set: [
+      [OPT_OUT_PREF, true],
+      [TELEMETRY_UPLOAD_PREF, true],
+      ["nimbus.enabled", true],
+    ],
+  }),
   withPrivacyPrefs(),
   async function testViewStudiesLink({ browser }) {
-    // We intentionally turn off this enabled a11y check for the viewShieldStudies
-    // anchor click below because it reports a failure due to
-    // the anchor being in the shadow root, which the check doesnt seem to expect
+    const control = await getStudyControl(browser, "viewShieldStudies");
+    const link = control.shadowRoot.querySelector("a");
+    ok(link, "The study list is available from data collection settings");
+    const opened = BrowserTestUtils.waitForNewTab(gBrowser, "about:studies");
+    // The enabled a11y check does not handle this shadow-root anchor.
     AccessibilityUtils.setEnv({ mustBeEnabled: false });
-
-    browser.contentDocument
-      .getElementById("viewShieldStudies")
-      .shadowRoot.querySelector("a")
-      .click();
-    await BrowserTestUtils.waitForLocationChange(gBrowser);
-
-    is(
-      gBrowser.currentURI.spec,
-      "about:studies",
-      "Clicking the view studies link opens about:studies in a new tab."
-    );
-
-    gBrowser.removeCurrentTab();
+    try {
+      link.click();
+    } finally {
+      AccessibilityUtils.resetEnv();
+    }
+    const tab = await opened;
+    try {
+      is(
+        tab.linkedBrowser.currentURI.spec,
+        "about:studies",
+        "The study link opens the study list"
+      );
+    } finally {
+      BrowserTestUtils.removeTab(tab);
+    }
   }
 );

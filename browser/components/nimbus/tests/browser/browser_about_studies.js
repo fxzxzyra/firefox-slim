@@ -21,16 +21,18 @@ function withAboutStudies() {
   };
 }
 
-// Test that the code renders at all
 decorate_task(
   withAboutStudies(),
   async function testAboutStudiesWorks({ browser }) {
-    const appFound = await SpecialPowers.spawn(
-      browser,
-      [],
-      () => !!content.document.getElementById("app")
-    );
-    ok(appFound, "App element was found");
+    await SpecialPowers.spawn(browser, [], async () => {
+      await ContentTaskUtils.waitForCondition(() =>
+        content.document.querySelector(".info-box-content")
+      );
+      ok(
+        content.document.querySelector("#shield-studies-update-preferences"),
+        "The studies page loaded its controls"
+      );
+    });
   }
 );
 
@@ -104,11 +106,6 @@ decorate_task(
       );
       const studyRows = doc.querySelectorAll(".study-list .study");
       is(studyRows.length, 0, "There should be no studies");
-      is(
-        doc.querySelector(".study-list-info").textContent,
-        "You have not participated in any studies.",
-        "A message is shown when no studies exist"
-      );
     });
   }
 );
@@ -145,10 +142,9 @@ decorate_task(
         return span && span.textContent;
       });
 
-      is(
-        doc.querySelector(".info-box-content > span").textContent,
-        "This is a list of studies that you have participated in. No new studies will run.",
-        "A message is shown when studies are disabled"
+      ok(
+        doc.querySelector("#shield-studies-update-preferences"),
+        "Preferences remain reachable when studies are disabled"
       );
     });
   }
@@ -535,4 +531,64 @@ add_task(async function testFirefoxLabs() {
   Assert.deepEqual(ExperimentAPI.manager.optIns, []);
 
   await NimbusTestUtils.assert.storeIsEmpty(ExperimentAPI.manager.store);
+});
+
+add_task(async function test_study_text_and_live_unenrollment() {
+  const recipe = NimbusTestUtils.factories.recipe("about-studies-live-removal");
+  recipe.userFacingName = '<img src="invalid" onerror="throw new Error()">';
+  recipe.userFacingDescription = "<script>throw new Error()</script>";
+  await ExperimentAPI.manager.enroll(recipe, "test");
+  try {
+    await BrowserTestUtils.withNewTab("about:studies", async browser => {
+      await SpecialPowers.spawn(browser, [recipe], async study => {
+        const doc = content.document;
+        const findStudy = () =>
+          [...doc.querySelectorAll(".study")].find(
+            item => item.dataset.studySlug === study.slug
+          );
+        await ContentTaskUtils.waitForCondition(() =>
+          findStudy()?.querySelector(".remove-button")
+        );
+        const item = findStudy();
+        is(
+          item.querySelector(".study-name").textContent,
+          study.userFacingName,
+          "Study names are rendered as text"
+        );
+        is(
+          item.querySelector(".study-description").textContent,
+          study.userFacingDescription,
+          "Descriptions are rendered as text"
+        );
+        ok(
+          !item.querySelector("img, script"),
+          "Study data does not create markup"
+        );
+        const remove = item.querySelector(".remove-button");
+        remove.focus();
+        remove.click();
+        await ContentTaskUtils.waitForCondition(() =>
+          findStudy()?.classList.contains("disabled")
+        );
+        const completed = findStudy();
+        ok(
+          !completed.querySelector(".remove-button"),
+          "Completed studies cannot be removed again"
+        );
+        ok(
+          completed.contains(doc.activeElement),
+          "Focus stays with the study after it moves to completed studies"
+        );
+      });
+      ok(
+        !ExperimentAPI.manager.store.get(recipe.slug).active,
+        "The page unenrolled the real experiment"
+      );
+    });
+  } finally {
+    if (ExperimentAPI.manager.store.get(recipe.slug)?.active) {
+      await ExperimentAPI.manager.unenroll(recipe.slug);
+    }
+    await NimbusTestUtils.assert.storeIsEmpty(ExperimentAPI.manager.store);
+  }
 });

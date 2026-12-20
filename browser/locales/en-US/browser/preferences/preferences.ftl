@@ -1936,16 +1936,6 @@ collection-backlogged-crash-reports2 =
     .accesskey = c
 collection-backlogged-crash-reports-description = This helps { -vendor-short-name } diagnose and fix issues with the browser. Reports may include personal or sensitive data.
 
-privacy-segmentation-section-header = New features that enhance your browsing
-
-privacy-segmentation-section-description = When we offer features that use your data to give you a more personal experience:
-
-privacy-segmentation-radio-off =
-    .label = Use { -brand-product-name } recommendations
-
-privacy-segmentation-radio-on =
-    .label = Show detailed information
-
 ## Privacy Section - Security
 ##
 ## It is important that wording follows the guidelines outlined on this page:

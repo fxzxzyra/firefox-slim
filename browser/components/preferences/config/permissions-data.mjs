@@ -36,8 +36,6 @@ const lazy = XPCOMUtils.declareLazy({
   },
 });
 
-export const PRIVACY_SEGMENTATION_PREF =
-  "browser.privacySegmentation.preferences.show";
 const BACKUP_ENABLED_ON_PROFILES_PREF_NAME =
   "browser.backup.enabled_on.profiles";
 const PREF_UPLOAD_ENABLED = "datareporting.healthreport.uploadEnabled";
@@ -58,7 +56,6 @@ Preferences.addAll([
 
   // Add-ons, malware, phishing
   { id: "xpinstall.whitelist.required", type: "bool" },
-  { id: PRIVACY_SEGMENTATION_PREF, type: "bool" },
   { id: BACKUP_ENABLED_ON_PROFILES_PREF_NAME, type: "string" },
 
   // Data Choices tab
@@ -308,14 +305,8 @@ Preferences.addSetting({
 });
 
 Preferences.addSetting({
-  id: "privacySegmentation",
-  pref: PRIVACY_SEGMENTATION_PREF,
-});
-Preferences.addSetting({
   id: "dataCollectionCategory",
-  deps: ["privacySegmentation"],
-  visible: ({ privacySegmentation }) =>
-    lazy.AppConstants.MOZ_DATA_REPORTING || privacySegmentation.value,
+  visible: () => lazy.AppConstants.MOZ_DATA_REPORTING,
 });
 Preferences.addSetting({
   id: "dataCollectionLink",
@@ -394,7 +385,6 @@ Preferences.addSetting({
 });
 Preferences.addSetting({
   id: "viewShieldStudies",
-  visible: () => false,
 });
 Preferences.addSetting({
   id: "enableNimbusRollouts",
@@ -777,7 +767,6 @@ SettingGroupManager.registerGroups({
                 items: [
                   {
                     id: "viewShieldStudies",
-  visible: () => false,
                     control: "moz-box-link",
                     l10nId: "data-collection-studies-link",
                     controlAttrs: {

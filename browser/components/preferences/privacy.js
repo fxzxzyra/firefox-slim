@@ -10,7 +10,7 @@
 /* import-globals-from preferences.js */
 
 // import the new Permissions & Data settings pane code.
-const { PRIVACY_SEGMENTATION_PREF } = ChromeUtils.importESModule(
+ChromeUtils.importESModule(
   "chrome://browser/content/preferences/config/permissions-data.mjs",
   { global: "current" }
 );
@@ -322,8 +322,6 @@ var gPrivacyPane = {
     setSyncToPrefListener("blockCookiesMenu", () =>
       this.writeBlockCookiesFrom()
     );
-
-    this.initPrivacySegmentation();
 
     setEventListener(
       "contentBlockingBaselineExceptionsStrict",
@@ -1266,35 +1264,6 @@ var gPrivacyPane = {
    */
   showSecurityDevices() {
     PrivacySettingHelpers.showSecurityDevices();
-  },
-
-  initPrivacySegmentation() {
-    if (
-      !AppConstants.MOZ_DATA_REPORTING &&
-      !Services.prefs.getBoolPref(PRIVACY_SEGMENTATION_PREF)
-    ) {
-      return;
-    }
-
-    // Section visibility
-    let section = document.getElementById("privacySegmentationSection");
-    let updatePrivacySegmentationSectionVisibilityState = () => {
-      section.hidden = !Services.prefs.getBoolPref(PRIVACY_SEGMENTATION_PREF);
-    };
-
-    Services.prefs.addObserver(
-      PRIVACY_SEGMENTATION_PREF,
-      updatePrivacySegmentationSectionVisibilityState
-    );
-
-    window.addEventListener("unload", () => {
-      Services.prefs.removeObserver(
-        PRIVACY_SEGMENTATION_PREF,
-        updatePrivacySegmentationSectionVisibilityState
-      );
-    });
-
-    updatePrivacySegmentationSectionVisibilityState();
   },
 
   /**

@@ -501,9 +501,6 @@ pref("browser.highlightToSearch.callout.seen", false);
 // Spin the cursor while the page is loading
 pref("browser.spin_cursor_while_busy", false);
 
-// Whether the user has opted-in to recommended settings for data features.
-pref("browser.dataFeatureRecommendations.enabled", false);
-
 // Use dark theme variant for PBM windows. This is only supported if the theme
 // sets darkTheme data.
 pref("browser.theme.dark-private-windows", true);
@@ -517,9 +514,6 @@ pref("browser.privateWindowRedesign.enabled", false);
 
 // Whether the private-browsing first-run intro animation has been shown.
 pref("browser.privatebrowsing.introAnimationShown", false);
-
-// Controls visibility of the privacy segmentation preferences section.
-pref("browser.privacySegmentation.preferences.show", false);
 
 pref("browser.sessionhistory.max_entries", 50);
 

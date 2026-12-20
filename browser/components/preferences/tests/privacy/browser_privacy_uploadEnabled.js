@@ -1,41 +1,48 @@
 /* Any copyright is dedicated to the Public Domain.
  * http://creativecommons.org/publicdomain/zero/1.0/ */
 
-// Tests the submitHealthReportBox checkbox is automatically updated when the
-// corresponding datareporting.healthreport.uploadEnabled pref is changed.
-
 const PREF_UPLOAD_ENABLED = "datareporting.healthreport.uploadEnabled";
 
 add_task(async function test_updatePageFromPref() {
   if (!AppConstants.MOZ_TELEMETRY_REPORTING) {
-    ok(true, "Skipping test because telemetry reporting is disabled");
     return;
   }
 
   await SpecialPowers.pushPrefEnv({
     set: [[PREF_UPLOAD_ENABLED, false]],
   });
-
-  await openPreferencesViaOpenPreferencesAPI("panePrivacy", {
+  await openPreferencesViaOpenPreferencesAPI("panePermissionsData", {
     leaveOpen: true,
   });
+  const tab = gBrowser.selectedTab;
+  try {
+    const control = await settingControlRenders(
+      "submitHealthReportBox",
+      tab.linkedBrowser.contentWindow
+    );
+    Assert.ok(
+      !control.controlEl.checked,
+      "The control reflects disabled upload on load"
+    );
 
-  const doc = gBrowser.selectedBrowser.contentDocument;
-  const checkbox = doc.getElementById("submitHealthReportBox");
-  Assert.ok(!checkbox.checked, "checkbox should match pref state on page load");
+    Services.prefs.setBoolPref(PREF_UPLOAD_ENABLED, true);
+    await BrowserTestUtils.waitForCondition(() => control.controlEl?.checked);
+    Assert.ok(
+      control.controlEl.checked,
+      "An external preference change updates the control"
+    );
 
-  await SpecialPowers.pushPrefEnv({
-    set: [[PREF_UPLOAD_ENABLED, true]],
-  });
-
-  let checkboxUpdated = BrowserTestUtils.waitForMutationCondition(
-    checkbox,
-    { attributeFilter: ["checked"] },
-    () => checkbox.checked
-  );
-  await checkboxUpdated;
-
-  Assert.ok(checkbox.checked, "pref change should trigger checkbox update");
-
-  BrowserTestUtils.removeTab(gBrowser.selectedTab);
+    synthesizeClick(control.controlEl);
+    await BrowserTestUtils.waitForCondition(
+      () => !Services.prefs.getBoolPref(PREF_UPLOAD_ENABLED)
+    );
+    await BrowserTestUtils.waitForCondition(() => !control.controlEl?.checked);
+    Assert.ok(
+      !Services.prefs.getBoolPref(PREF_UPLOAD_ENABLED),
+      "The control can disable upload again"
+    );
+  } finally {
+    BrowserTestUtils.removeTab(tab);
+    await SpecialPowers.popPrefEnv();
+  }
 });

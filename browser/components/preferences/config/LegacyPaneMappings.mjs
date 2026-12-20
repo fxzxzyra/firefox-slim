@@ -48,9 +48,6 @@ export const LEGACY_PANE_MAPPINGS = new Map([
     { category: "permissionsData", subcategory: "permissions-block-popups" },
   ],
   ["privacy-reports", { category: "permissionsData", subcategory: "reports" }],
-  ["privacy-privacy-segmentation", { category: "privacy" }],
-
-
 ]);
 
 /**
