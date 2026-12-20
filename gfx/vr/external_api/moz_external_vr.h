@@ -628,41 +628,6 @@ static_assert(std::is_trivial_v<VRHMDSensorState>);
 static_assert(std::is_trivial_v<VRControllerState>);
 static_assert(std::is_trivial_v<VRSystemState>);
 
-enum class VRTelemetryId : uint8_t {
-  NONE = 0,
-  INSTALLED_FROM = 1,
-  ENTRY_METHOD = 2,
-  FIRST_RUN = 3,
-  TOTAL = 4,
-};
-
-enum class VRTelemetryInstallFrom : uint8_t {
-  User = 0,
-  FxR = 1,
-  HTC = 2,
-  Valve = 3,
-  TOTAL = 4,
-};
-
-enum class VRTelemetryEntryMethod : uint8_t {
-  SystemBtn = 0,
-  Library = 1,
-  Gaze = 2,
-  TOTAL = 3,
-};
-
-struct VRTelemetryState {
-  uint32_t uid;
-
-  bool installedFrom : 1;
-  bool entryMethod : 1;
-  bool firstRun : 1;
-
-  uint8_t installedFromValue : 3;
-  uint8_t entryMethodValue : 3;
-  bool firstRunValue : 1;
-};
-
 struct VRExternalShmem {
   int32_t version;
   int32_t size;
@@ -703,7 +668,6 @@ struct VRExternalShmem {
 // type
 static_assert(std::is_trivial_v<VRSystemState>);
 static_assert(std::is_trivial_v<VRBrowserState>);
-static_assert(std::is_trivial_v<VRTelemetryState>);
 static_assert(std::is_trivial_v<VRExternalShmem>,
               "VRExternalShmem must be a trivial type.");
 

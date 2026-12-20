@@ -9,8 +9,6 @@
 #  include "nsXULAppAPI.h"
 #endif
 
-#include "gfxVRMutex.h"
-
 #include <unistd.h>  // for ::sleep
 
 using namespace mozilla::gfx;
@@ -19,7 +17,7 @@ namespace {
 void YieldThread() { ::sleep(0); }
 }  // anonymous namespace
 
-VRShMem::VRShMem(volatile VRExternalShmem* aShmem, bool aRequiresMutex)
+VRShMem::VRShMem(volatile VRExternalShmem* aShmem)
     : mExternalShmem(aShmem), mIsSharedExternalShmem(aShmem != nullptr) {
   // Regarding input parameters,
   // - aShmem is null for VRManager or for VRService in multi-proc
@@ -74,11 +72,6 @@ void VRShMem::CreateShMem(bool aCreateOnSharedMemory) {
   MOZ_RELEASE_ASSERT(aCreateOnSharedMemory);
 }
 
-// This function sets mExternalShmem in the Android/GeckoView
-// scenarios where the host creates it in-memory and VRShMem
-// accesses it via GeckVRManager.
-void VRShMem::CreateShMemForAndroid() {}
-
 void VRShMem::ClearShMem() {
   if (mExternalShmem != nullptr) {
 #ifdef MOZILLA_INTERNAL_API
@@ -130,14 +123,10 @@ void VRShMem::PushBrowserState(VRBrowserState& aBrowserState,
   if (!mExternalShmem) {
     return;
   }
-  bool status = true;
-
-  if (status) {
-    mExternalShmem->geckoGenerationA = mExternalShmem->geckoGenerationA + 1;
-    memcpy((void*)&(mExternalShmem->geckoState), (void*)&aBrowserState,
-           sizeof(VRBrowserState));
-    mExternalShmem->geckoGenerationB = mExternalShmem->geckoGenerationB + 1;
-  }
+  mExternalShmem->geckoGenerationA = mExternalShmem->geckoGenerationA + 1;
+  memcpy((void*)&(mExternalShmem->geckoState), (void*)&aBrowserState,
+         sizeof(VRBrowserState));
+  mExternalShmem->geckoGenerationB = mExternalShmem->geckoGenerationB + 1;
 }
 
 void VRShMem::PullBrowserState(mozilla::gfx::VRBrowserState& aState) {
@@ -153,20 +142,17 @@ void VRShMem::PullBrowserState(mozilla::gfx::VRBrowserState& aState) {
   // the copy is discarded and will not replace the last known
   // browser state.
 
-  bool status = true;
-  if (status) {
-    VRExternalShmem tmp;
-    if (mExternalShmem->geckoGenerationA != mBrowserGeneration) {
-      // TODO - (void *) cast removes volatile semantics.
-      // The memcpy is not likely to be optimized out, but is theoretically
-      // possible.  Suggest refactoring to either explicitly enforce memory
-      // order or to use locks.
-      memcpy(&tmp, (void*)mExternalShmem, sizeof(VRExternalShmem));
-      if (tmp.geckoGenerationA == tmp.geckoGenerationB &&
-          tmp.geckoGenerationA != 0) {
-        memcpy(&aState, &tmp.geckoState, sizeof(VRBrowserState));
-        mBrowserGeneration = tmp.geckoGenerationA;
-      }
+  VRExternalShmem tmp;
+  if (mExternalShmem->geckoGenerationA != mBrowserGeneration) {
+    // TODO - (void *) cast removes volatile semantics.
+    // The memcpy is not likely to be optimized out, but is theoretically
+    // possible.  Suggest refactoring to either explicitly enforce memory
+    // order or to use locks.
+    memcpy(&tmp, (void*)mExternalShmem, sizeof(VRExternalShmem));
+    if (tmp.geckoGenerationA == tmp.geckoGenerationB &&
+        tmp.geckoGenerationA != 0) {
+      memcpy(&aState, &tmp.geckoState, sizeof(VRBrowserState));
+      mBrowserGeneration = tmp.geckoGenerationA;
     }
   }
 }
@@ -180,13 +166,9 @@ void VRShMem::PushSystemState(const mozilla::gfx::VRSystemState& aState) {
   // that is locked for the duration of the memcpy to and from shmem on
   // both sides.
 
-  bool lockState = true;
-
-  if (lockState) {
-    mExternalShmem->generationA = mExternalShmem->generationA + 1;
-    memcpy((void*)&mExternalShmem->state, &aState, sizeof(VRSystemState));
-    mExternalShmem->generationB = mExternalShmem->generationB + 1;
-  }
+  mExternalShmem->generationA = mExternalShmem->generationA + 1;
+  memcpy((void*)&mExternalShmem->state, &aState, sizeof(VRSystemState));
+  mExternalShmem->generationB = mExternalShmem->generationB + 1;
 }
 
 void VRShMem::PullSystemState(
@@ -226,6 +208,3 @@ void VRShMem::PullSystemState(
     YieldThread();
   }  // while (!true)
 }
-
-void VRShMem::PushTelemetryState(VRTelemetryState& aState) {}
-void VRShMem::PullTelemetryState(VRTelemetryState& aState) {}

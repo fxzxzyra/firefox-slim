@@ -86,7 +86,3 @@ FINAL_LIBRARY = "xul"
 
 with Files("**"):
     BUG_COMPONENT = ("Core", "WebVR")
-
-SOURCE_HEADERS += [
-    "gfxVRMutex.h",
-]

@@ -21,11 +21,10 @@ namespace mozilla {
 namespace gfx {
 class VRShMem final {
  public:
-  VRShMem(volatile VRExternalShmem* aShmem, bool aRequiresMutex);
+  explicit VRShMem(volatile VRExternalShmem* aShmem);
   ~VRShMem() = default;
 
   void CreateShMem(bool aCreateOnSharedMemory);
-  void CreateShMemForAndroid();
   void ClearShMem();
   void CloseShMem();
 
@@ -41,9 +40,6 @@ class VRShMem final {
                        std::array<VRControllerState, kVRControllerMaxCount>*,
                        bool& aEnumerationCompleted,
                        const std::function<bool()>& aWaitCondition = nullptr);
-
-  void PushTelemetryState(VRTelemetryState& aState);
-  void PullTelemetryState(VRTelemetryState& aState);
 
   bool HasExternalShmem() const { return mExternalShmem != nullptr; }
   bool IsSharedExternalShmem() const { return mIsSharedExternalShmem; }

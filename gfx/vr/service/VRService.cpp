@@ -7,7 +7,6 @@
 #include <cstring>  // for memcmp
 
 #include "../VRShMem.h"
-#include "../gfxVRMutex.h"
 #include "PuppetSession.h"
 #include "mozilla/BackgroundHangMonitor.h"
 #include "mozilla/StaticPrefs_dom.h"
@@ -59,7 +58,7 @@ VRService::VRService(volatile VRExternalShmem* aShmem)
   // of mAPIShmem from GPU process and pass it to the CTOR.
   // If we don't have the VR process, we will instantiate
   // mAPIShmem in VRService.
-  mShmem = new VRShMem(aShmem, aShmem == nullptr /*aRequiresMutex*/);
+  mShmem = new VRShMem(aShmem);
 }
 
 VRService::~VRService() {

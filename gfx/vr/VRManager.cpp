@@ -149,7 +149,7 @@ VRManager::VRManager()
 
 void VRManager::OpenShmem() {
   if (mShmem == nullptr) {
-    mShmem = new VRShMem(nullptr, true /*aRequiresMutex*/);
+    mShmem = new VRShMem(nullptr);
 
     mShmem->CreateShMem(mVRProcessEnabled /*aCreateOnSharedMemory*/);
     // The VR Service accesses all hardware from a separate process
