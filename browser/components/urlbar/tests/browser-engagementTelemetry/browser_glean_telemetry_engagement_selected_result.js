@@ -719,10 +719,6 @@ add_task(async function selected_result_addon() {
 });
 
 add_task(async function selected_result_tab_to_search() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.urlbar.tabToSearch.onboard.interactionsLeft", 0]],
-  });
-
   await SearchTestUtils.installSearchExtension({
     name: "mozengine",
     search_url: "https://mozengine/",
@@ -749,7 +745,6 @@ add_task(async function selected_result_tab_to_search() {
     ]);
   });
 
-  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function selected_result_calc() {
@@ -902,7 +897,6 @@ add_task(async function selected_result_trending() {
       ["browser.urlbar.trending.featureGate", true],
       ["browser.urlbar.trending.requireSearchMode", false],
       ["browser.urlbar.trending.maxResultsNoSearchMode", 1],
-
     ],
   });
 
@@ -983,7 +977,6 @@ add_task(async function selected_result_trending_rich() {
       ["browser.urlbar.trending.featureGate", true],
       ["browser.urlbar.trending.requireSearchMode", false],
       ["browser.urlbar.trending.maxResultsNoSearchMode", 1],
-
     ],
   });
 
@@ -1064,10 +1057,7 @@ add_task(async function selected_result_trending_rich() {
 
 add_task(async function selected_result_action() {
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.urlbar.scotchBonnet.enableOverride", true],
-      ["browser.urlbar.quickactions.timesToShowOnboardingLabel", 0],
-    ],
+    set: [["browser.urlbar.scotchBonnet.enableOverride", true]],
   });
   await doTest(async () => {
     await openPopup("settings");

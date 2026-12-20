@@ -13,50 +13,9 @@
 const ENGINE_NAME = "MozSearch";
 const ENGINE_DOMAIN = "example.com";
 
-/**
- * Checks to see if the second result in the Urlbar is a tab-to-search result
- * with the correct engine.
- *
- * @param {string} engineName
- *   The expected engine name.
- * @param {boolean} [isOnboarding]
- *   If true, expects the tab-to-search result to be an onbarding result.
- */
-async function checkForTabToSearchResult(engineName, isOnboarding) {
-  Assert.ok(UrlbarTestUtils.isPopupOpen(window), "Popup should be open.");
-  let tabToSearchResult = (
-    await UrlbarTestUtils.waitForAutocompleteResultAt(window, 1)
-  ).result;
-  Assert.equal(
-    tabToSearchResult.providerName,
-    "UrlbarProviderTabToSearch",
-    "The second result is a tab-to-search result."
-  );
-  Assert.equal(
-    tabToSearchResult.payload.engine,
-    engineName,
-    "The tab-to-search result is for the first engine."
-  );
-  if (isOnboarding) {
-    Assert.equal(
-      tabToSearchResult.payload.dynamicType,
-      "onboardTabToSearch",
-      "The tab-to-search result is an onboarding result."
-    );
-  } else {
-    Assert.ok(
-      !tabToSearchResult.payload.dynamicType,
-      "The tab-to-search result should not be an onboarding result."
-    );
-  }
-}
-
 add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.urlbar.tabToSearch.onboard.interactionsLeft", 0],
-      ["browser.urlbar.scotchBonnet.enableOverride", false],
-    ],
+    set: [["browser.urlbar.scotchBonnet.enableOverride", false]],
   });
 
   await SearchTestUtils.installSearchExtension({

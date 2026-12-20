@@ -73,17 +73,9 @@ let loadUri = async uri => {
 
 add_setup(async function setup() {
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.urlbar.scotchBonnet.enableOverride", true],
-      ["browser.urlbar.quickactions.timesToShowOnboardingLabel", 0],
-    ],
+    set: [["browser.urlbar.scotchBonnet.enableOverride", true]],
   });
 
-  registerCleanupFunction(async () => {
-    Services.prefs.clearUserPref(
-      "browser.urlbar.quickactions.timesShownOnboardingLabel"
-    );
-  });
 });
 
 add_task(async function test_no_engine() {
@@ -521,28 +513,6 @@ add_task(async function test_dont_suggest_default_engine() {
   Assert.ok(
     !(await hasActions(1)),
     "Default engine is not suggested based on current host"
-  );
-
-  await UrlbarTestUtils.promisePopupClose(window, () => {
-    EventUtils.synthesizeKey("KEY_Escape");
-  });
-});
-
-add_task(async function test_onboarding() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.urlbar.quickactions.timesToShowOnboardingLabel", 3]],
-  });
-
-  await UrlbarTestUtils.promiseAutocompleteResultPopup({
-    window,
-    value: "non-default",
-  });
-
-  Assert.ok(
-    BrowserTestUtils.isVisible(
-      window.document.querySelector(".urlbarView-press-tab-label")
-    ),
-    "Tip for user to press TAB to select action is visible"
   );
 
   await UrlbarTestUtils.promisePopupClose(window, () => {

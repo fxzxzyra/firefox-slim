@@ -986,23 +986,15 @@ function makeCalculatorResult(queryContext, { value }) {
  *  It is "" for contextual search, otherwise it is queryContext.searchString.
  * @param {number} [options.inputLength]
  *  Original input length.
- * @param {boolean} [options.showOnboardingLabel]
- *   Whether the “press Tab” hint should appear.
  * @returns {UrlbarResult}
  */
-function makeGlobalActionsResult({
-  actionsResults,
-  query,
-  inputLength,
-  showOnboardingLabel = false,
-}) {
+function makeGlobalActionsResult({ actionsResults, query, inputLength }) {
   const payload = {
     actionsResults,
     dynamicType: "actions",
     query,
     input: query,
     inputLength,
-    showOnboardingLabel,
   };
 
   return new UrlbarResult({

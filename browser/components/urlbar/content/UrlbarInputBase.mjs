@@ -4738,11 +4738,7 @@ ${
       } else {
         switch (result.providerName) {
           case "UrlbarProviderTabToSearch":
-            if (result.payload.dynamicType) {
-              searchMode.entry = "tabtosearch_onboard";
-            } else {
-              searchMode.entry = "tabtosearch";
-            }
+            searchMode.entry = "tabtosearch";
             break;
           default:
             searchMode.entry = "keywordoffer";

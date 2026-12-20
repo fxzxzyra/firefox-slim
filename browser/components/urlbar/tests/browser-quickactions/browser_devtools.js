@@ -25,7 +25,6 @@ add_setup(async function setup() {
 
   registerCleanupFunction(async function () {
     [
-      "browser.urlbar.quickactions.timesShownOnboardingLabel",
       "devtools.toolsidebar-width.inspector.splitsidebar",
       "devtools.toolsidebar-height.inspector",
       "devtools.everOpened",

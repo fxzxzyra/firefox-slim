@@ -28,77 +28,10 @@ const lazy = XPCOMUtils.declareLazy({
   UrlUtils: "resource://gre/modules/UrlUtils.sys.mjs",
 });
 
-const DYNAMIC_RESULT_TYPE = "onboardTabToSearch";
-const VIEW_TEMPLATE = {
-  attributes: {
-    selectable: true,
-  },
-  children: [
-    {
-      name: "no-wrap",
-      tag: "span",
-      classList: ["urlbarView-no-wrap"],
-      children: [
-        {
-          name: "icon",
-          tag: "img",
-          classList: ["urlbarView-favicon"],
-        },
-        {
-          name: "text-container",
-          tag: "span",
-          children: [
-            {
-              name: "first-row-container",
-              tag: "span",
-              children: [
-                {
-                  name: "title",
-                  tag: "span",
-                  classList: ["urlbarView-title"],
-                  children: [
-                    {
-                      name: "titleStrong",
-                      tag: "strong",
-                    },
-                  ],
-                },
-                {
-                  name: "title-separator",
-                  tag: "span",
-                  classList: ["urlbarView-title-separator"],
-                },
-                {
-                  name: "action",
-                  tag: "span",
-                  classList: ["urlbarView-action"],
-                  attributes: {
-                    "slide-in": true,
-                  },
-                },
-              ],
-            },
-            {
-              name: "description",
-              tag: "span",
-            },
-          ],
-        },
-      ],
-    },
-  ],
-};
-
 /**
  * Class used to create the provider.
  */
 export class UrlbarProviderTabToSearch extends UrlbarProvider {
-  static onboardingInteractionAtTime = null;
-
-  constructor() {
-    super();
-  }
-
   /**
    * @returns {Values<typeof lazy.UrlbarShared.PROVIDER_TYPE>}
    */
@@ -136,86 +69,6 @@ export class UrlbarProviderTabToSearch extends UrlbarProvider {
    */
   getPriority() {
     return 0;
-  }
-
-  getViewTemplate(_result) {
-    return VIEW_TEMPLATE;
-  }
-
-  /**
-   * This is called only for dynamic result types.
-   *
-   * @param {UrlbarResult} result The result whose view will be updated.
-   * @returns {object} An object describing the view update.
-   */
-  getViewUpdate(result) {
-    return {
-      icon: {
-        attributes: {
-          src: result.payload.icon,
-        },
-      },
-      titleStrong: {
-        l10n: {
-          id: "urlbar-result-action-search-w-engine",
-          args: {
-            engine: result.payload.engine,
-          },
-        },
-      },
-      action: {
-        l10n: {
-          id: result.payload.isGeneralPurposeEngine
-            ? "urlbar-result-action-tabtosearch-web"
-            : "urlbar-result-action-tabtosearch-other-engine",
-          args: {
-            engine: result.payload.engine,
-          },
-        },
-      },
-      description: {
-        l10n: {
-          id: "urlbar-tabtosearch-onboard",
-        },
-      },
-    };
-  }
-
-  /**
-   * Called when a result from the provider is selected. "Selected" refers to
-   * the user highlighing the result with the arrow keys/Tab, before it is
-   * picked. onSelection is also called when a user clicks a result. In the
-   * event of a click, onSelection is called just before onEngagement.
-   *
-   * @param {UrlbarResult} result
-   *   The result that was selected.
-   */
-  onSelection(result) {
-    // We keep track of the number of times the user interacts with
-    // tab-to-search onboarding results so we stop showing them after
-    // `tabToSearch.onboard.interactionsLeft` interactions.
-    // Also do not increment the counter if the result was interacted with less
-    // than 5 minutes ago. This is a guard against the user running up the
-    // counter by interacting with the same result repeatedly.
-    if (
-      result.payload.dynamicType &&
-      (!UrlbarProviderTabToSearch.onboardingInteractionAtTime ||
-        UrlbarProviderTabToSearch.onboardingInteractionAtTime <
-          Date.now() - 1000 * 60 * 5)
-    ) {
-      let interactionsLeft = lazy.UrlbarPrefs.get(
-        "tabToSearch.onboard.interactionsLeft"
-      );
-
-      if (interactionsLeft > 0) {
-        lazy.UrlbarPrefs.set(
-          "tabToSearch.onboard.interactionsLeft",
-          --interactionsLeft
-        );
-      }
-
-      UrlbarProviderTabToSearch.onboardingInteractionAtTime = Date.now();
-    }
   }
 
   /**
@@ -273,10 +126,6 @@ export class UrlbarProviderTabToSearch extends UrlbarProvider {
       return;
     }
 
-    const onboardingInteractionsLeft = lazy.UrlbarPrefs.get(
-      "tabToSearch.onboard.interactionsLeft"
-    );
-
     // If the engine host begins with the search string, autofill may happen
     // for it, and the Muxer will retain the result only if there's a matching
     // autofill heuristic result.
@@ -299,11 +148,7 @@ export class UrlbarProviderTabToSearch extends UrlbarProvider {
       );
       // Check if the host may be autofilled.
       if (host.startsWith(searchStr.toLocaleLowerCase())) {
-        if (onboardingInteractionsLeft > 0) {
-          addCallback(this, makeOnboardingResult(engine));
-        } else {
-          addCallback(this, makeResult(queryContext, engine));
-        }
+        addCallback(this, makeResult(queryContext, engine));
         continue;
       }
 
@@ -330,31 +175,10 @@ export class UrlbarProviderTabToSearch extends UrlbarProvider {
       );
       if (host) {
         let engine = partialMatchEnginesByHost.get(host);
-        if (onboardingInteractionsLeft > 0) {
-          addCallback(this, makeOnboardingResult(engine, true));
-        } else {
-          addCallback(this, makeResult(queryContext, engine, true));
-        }
+        addCallback(this, makeResult(queryContext, engine, true));
       }
     }
   }
-}
-
-function makeOnboardingResult(engine, satisfiesAutofillThreshold = false) {
-  return new lazy.UrlbarResult({
-    type: lazy.UrlbarShared.RESULT_TYPE.DYNAMIC,
-    source: lazy.UrlbarShared.RESULT_SOURCE.SEARCH,
-    resultSpan: 2,
-    suggestedIndex: 1,
-    payload: {
-      engine: engine.name,
-      searchUrlDomainWithoutSuffix: searchUrlDomainWithoutSuffix(engine),
-      providesSearchMode: true,
-      icon: lazy.UrlbarShared.ICON.SEARCH_GLASS,
-      dynamicType: DYNAMIC_RESULT_TYPE,
-      satisfiesAutofillThreshold,
-    },
-  });
 }
 
 function makeResult(context, engine, satisfiesAutofillThreshold = false) {

@@ -22,11 +22,6 @@ const DEFAULT_TOPSITES = "https://www.baidu.com/";
 const BAIDU_ENGINE_NAME = "百度";
 const BAIDU_KEYWORD = "@百度";
 
-ChromeUtils.defineESModuleGetters(this, {
-  UrlbarProviderTabToSearch:
-    "moz-src:///browser/components/urlbar/UrlbarProviderTabToSearch.sys.mjs",
-});
-
 XPCOMUtils.defineLazyServiceGetter(
   this,
   "TouchBarHelper",
@@ -183,9 +178,6 @@ add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
     set: [
       ["test.wait300msAfterTabSwitch", true],
-      // Disable tab-to-search onboarding results for general tests. They are
-      // enabled in tests that specifically address onboarding.
-      ["browser.urlbar.tabToSearch.onboard.interactionsLeft", 0],
       ["browser.urlbar.scotchBonnet.enableOverride", false],
     ],
   });
@@ -643,12 +635,6 @@ add_task(async function test_touchbar() {
 // results are worth testing separately since they do not set the
 // payload.keyword parameter.
 add_task(async function test_tabtosearch() {
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      // Do not show the onboarding result for this subtest.
-      ["browser.urlbar.tabToSearch.onboard.interactionsLeft", 0],
-    ],
-  });
   await PlacesTestUtils.addVisits([`http://${engineDomain}/`]);
 
   let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser);
@@ -697,72 +683,6 @@ add_task(async function test_tabtosearch() {
 
   BrowserTestUtils.removeTab(tab);
 
-  await PlacesUtils.history.clear();
-  await SpecialPowers.popPrefEnv();
-});
-
-// Enters search mode by selecting a tab-to-search onboarding result.
-add_task(async function test_tabtosearch_onboard() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.urlbar.tabToSearch.onboard.interactionsLeft", 3]],
-  });
-  await PlacesTestUtils.addVisits([`http://${engineDomain}/`]);
-
-  let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser);
-
-  await UrlbarTestUtils.promiseAutocompleteResultPopup({
-    window,
-    value: engineDomain.slice(0, 4),
-    fireInputEvent: true,
-  });
-  let tabToSearchResult = (
-    await UrlbarTestUtils.waitForAutocompleteResultAt(window, 1)
-  ).result;
-  Assert.equal(
-    tabToSearchResult.providerName,
-    "UrlbarProviderTabToSearch",
-    "The second result is a tab-to-search result."
-  );
-  Assert.equal(
-    tabToSearchResult.payload.engine,
-    engineName,
-    "The tab-to-search result is for the correct engine."
-  );
-  Assert.equal(
-    tabToSearchResult.payload.dynamicType,
-    "onboardTabToSearch",
-    "The tab-to-search result is an onboarding result."
-  );
-  await UrlbarTestUtils.assertSearchMode(window, null);
-  EventUtils.synthesizeKey("KEY_ArrowDown");
-  Assert.equal(
-    UrlbarTestUtils.getSelectedRowIndex(window),
-    1,
-    "Sanity check: The second result is selected."
-  );
-  // Pick the tab-to-search onboarding result.
-  let searchPromise = UrlbarTestUtils.promiseSearchComplete(window);
-  EventUtils.synthesizeKey("KEY_Enter");
-  await searchPromise;
-
-  await UrlbarTestUtils.assertSearchMode(window, {
-    engineName,
-    entry: "tabtosearch_onboard",
-  });
-
-  await UrlbarTestUtils.promiseAutocompleteResultPopup({
-    window,
-    value: "foo",
-  });
-  let loadPromise = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
-  EventUtils.synthesizeKey("KEY_Enter");
-  await loadPromise;
-  assertSearchModeScalars("tabtosearch_onboard", "other", 0);
-
-  UrlbarPrefs.set("tabToSearch.onboard.interactionsLeft", 3);
-  delete UrlbarProviderTabToSearch.onboardingInteractionAtTime;
-
-  BrowserTestUtils.removeTab(tab);
   await PlacesUtils.history.clear();
   await SpecialPowers.popPrefEnv();
 });

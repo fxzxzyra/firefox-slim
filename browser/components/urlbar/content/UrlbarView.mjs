@@ -419,10 +419,6 @@ export class UrlbarView {
       case UrlbarShared.RESULT_TYPE.TIP:
         return "tip";
       case UrlbarShared.RESULT_TYPE.DYNAMIC:
-        if (result.providerName == "UrlbarProviderTabToSearch") {
-          // This is the onboarding result.
-          return "tabtosearch";
-        }
         return "dynamic";
       case UrlbarShared.RESULT_TYPE.RESTRICT:
         if (result.payload.keyword === UrlbarShared.RESTRICT_TOKENS.BOOKMARK) {

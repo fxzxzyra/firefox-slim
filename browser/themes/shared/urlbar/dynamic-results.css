@@ -35,75 +35,6 @@
 }
 
 /**
- * Tab To Search onboarding
- */
-
-.urlbarView-row[dynamicType="onboardTabToSearch"] > .urlbarView-row-inner {
-  min-height: 64px !important; /* Overriding :root:not([uidensity=compact]) .urlbarView-row-inner { min-height } in urlbarView.inc.css */
-  align-items: center;
-
-  > .urlbarView-no-wrap {
-    align-items: center;
-
-    > .urlbarView-favicon {
-      min-width: 32px;
-      height: 32px;
-      -moz-context-properties: fill;
-    }
-  }
-
-  &:not([selected]) > .urlbarView-no-wrap {
-    > .urlbarView-favicon {
-      color: var(--link-color);
-    }
-
-    > .urlbarView-dynamic-onboardTabToSearch-text-container > .urlbarView-dynamic-onboardTabToSearch-description {
-      color: var(--urlbarview-text-color-secondary);
-    }
-  }
-}
-
-.urlbarView-row[dynamicType="onboardTabToSearch"][selected] {
-  fill-opacity: 1;
-}
-
-.urlbarView-dynamic-onboardTabToSearch-text-container {
-  display: flex;
-  flex-direction: column;
-}
-
-/* First row of text. */
-.urlbarView-dynamic-onboardTabToSearch-first-row-container {
-  display: flex;
-  align-items: baseline;
-}
-
-.urlbarView-dynamic-onboardTabToSearch-description {
-  margin-block-start: 2px;
-}
-
-/* prettier-ignore */
-.urlbarView-results[wrap] > .urlbarView-row[dynamicType=onboardTabToSearch] > .urlbarView-row-inner > .urlbarView-no-wrap > .urlbarView-dynamic-onboardTabToSearch-text-container {
-  > .urlbarView-dynamic-onboardTabToSearch-first-row-container {
-    flex-wrap: wrap;
-
-    > .urlbarView-action {
-      max-width: 100%;
-      flex-basis: 100%;
-    }
-
-    > .urlbarView-title-separator {
-      visibility: collapse;
-    }
-  }
-
-  > .urlbarView-dynamic-onboardTabToSearch-description {
-    max-width: 100%;
-    flex-basis: 100%;
-  }
-}
-
-/**
  * Calculator & Unit Conversion
  */
 
@@ -149,13 +80,6 @@
 
 .urlbarView-dynamic-actions-buttons {
   display: inline-flex;
-}
-
-.urlbarView-press-tab-label {
-  margin-inline-end: var(--space-medium);
-  font-size: var(--urlbarview-small-font-size);
-  color: var(--urlbarview-text-color-secondary);
-  align-self: center;
 }
 
 /**

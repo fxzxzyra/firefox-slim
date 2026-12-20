@@ -136,9 +136,6 @@ urlbar-feedback-acknowledgment = Thanks for your feedback
 urlbar-dismissal-acknowledgment-weather = Thanks for your feedback. You won’t see weather suggestions anymore.
 
 
-# Prompts users to use the Urlbar when they are typing in the domain of a
-# search engine, e.g. google.com or amazon.com.
-urlbar-tabtosearch-onboard = Select this shortcut to find what you need faster.
 
 ## Local search mode indicator labels in the urlbar
 
@@ -403,10 +400,6 @@ quickactions-cmd-labs = labs, experiment
 quickactions-learn-more =
     .title = Learn more about Quick actions
 
-# Will be shown to users the first configurable number of times
-# they experience actions giving them instructions on how to
-# select the action shown by pressing the tab key.
-press-tab-label = Press tab to select:
 
 ## Bookmark Panel
 

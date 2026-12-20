@@ -65,10 +65,7 @@ async function playTabAudio(tab) {
 
 add_setup(async function setup() {
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.urlbar.quickactions.enabled", true],
-      ["browser.urlbar.quickactions.timesShownOnboardingLabel", 0],
-    ],
+    set: [["browser.urlbar.quickactions.enabled", true]],
   });
 });
 

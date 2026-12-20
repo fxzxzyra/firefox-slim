@@ -34,11 +34,6 @@ add_setup(async function () {
     setAsDefault: true,
   });
 
-  registerCleanupFunction(async function () {
-    Services.prefs.clearUserPref(
-      "browser.urlbar.quickactions.timesShownOnboardingLabel"
-    );
-  });
 });
 
 const expected = {

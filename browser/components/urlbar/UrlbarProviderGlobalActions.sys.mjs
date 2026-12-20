@@ -29,10 +29,6 @@ const ACTIONS_PREF = "secondaryActions.featureGate";
 const QUICK_ACTIONS_PREF = "suggest.quickactions";
 const MAX_ACTIONS_PREF = "secondaryActions.maxActionsShown";
 
-// Prefs relating to the onboarding label shown to new users.
-const TIMES_TO_SHOW_PREF = "quickactions.timesToShowOnboardingLabel";
-const TIMES_SHOWN_PREF = "quickactions.timesShownOnboardingLabel";
-
 import { ActionsProviderQuickActions } from "moz-src:///browser/components/urlbar/ActionsProviderQuickActions.sys.mjs";
 import { ActionsProviderContextualSearch } from "moz-src:///browser/components/urlbar/ActionsProviderContextualSearch.sys.mjs";
 import { ActionsProviderTabGroups } from "moz-src:///browser/components/urlbar/ActionsProviderTabGroups.sys.mjs";
@@ -97,10 +93,6 @@ export class UrlbarProviderGlobalActions extends UrlbarProvider {
       actionsResults.length = lazy.UrlbarPrefs.get(MAX_ACTIONS_PREF);
     }
 
-    let showOnboardingLabel =
-      lazy.UrlbarPrefs.get(TIMES_TO_SHOW_PREF) >
-      lazy.UrlbarPrefs.get(TIMES_SHOWN_PREF);
-
     let query = actionsResults.some(a => a.key == "matched-contextual-search")
       ? ""
       : queryContext.searchString;
@@ -110,7 +102,6 @@ export class UrlbarProviderGlobalActions extends UrlbarProvider {
       dynamicType: DYNAMIC_TYPE_NAME,
       inputLength: queryContext.searchString.length,
       input: query,
-      showOnboardingLabel,
       query,
     };
 
@@ -146,15 +137,6 @@ export class UrlbarProviderGlobalActions extends UrlbarProvider {
    * @param {object} details
    */
   onSearchSessionEnd(queryContext, controller, details) {
-    let showOnboardingLabel = queryContext.results?.find(
-      r => r.providerName == this.name
-    )?.payload.showOnboardingLabel;
-    if (showOnboardingLabel) {
-      lazy.UrlbarPrefs.set(
-        TIMES_SHOWN_PREF,
-        lazy.UrlbarPrefs.get(TIMES_SHOWN_PREF) + 1
-      );
-    }
     for (let provider of globalActionsProviders) {
       if ("onSearchSessionEnd" in provider) {
         provider.onSearchSessionEnd(queryContext, controller, details);
@@ -204,24 +186,11 @@ export class UrlbarProviderGlobalActions extends UrlbarProvider {
       return btn;
     });
 
-    if (result.payload.showOnboardingLabel) {
-      children.unshift({
-        name: "press-tab-label",
-        tag: "span",
-        classList: ["urlbarView-press-tab-label"],
-      });
-    }
-
     return { children };
   }
 
   getViewUpdate(result) {
     let viewUpdate = {};
-    if (result.payload.showOnboardingLabel) {
-      viewUpdate["press-tab-label"] = {
-        l10n: { id: "press-tab-label" },
-      };
-    }
     result.payload.actionsResults.forEach((action, i) => {
       viewUpdate[`label-${i}`] = action.l10nId
         ? { l10n: { id: action.l10nId, args: action.l10nArgs } }

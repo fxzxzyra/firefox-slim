@@ -176,10 +176,6 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   // If disabled, QuickActions will not be included in either the default search
   // mode or the QuickActions search mode.
   ["quickactions.enabled", true],
-  // The number of times we should show the actions onboarding label.
-  ["quickactions.timesToShowOnboardingLabel", 3],
-  // The number of times we have shown the actions onboarding label.
-  ["quickactions.timesShownOnboardingLabel", 0],
   // Whether we will match QuickActions within a phrase and not only a prefix.
   ["quickactions.matchInPhrase", true],
   // The minumum amount of characters required for the user to input before
@@ -300,9 +296,6 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   ["switchTabs.adoptIntoActiveWindow", false],
   // The minimum number of characters needed to match a tab group name.
   ["tabGroups.minSearchLength", 1],
-  // The number of remaining times the user can interact with tab-to-search
-  // onboarding results before we stop showing them.
-  ["tabToSearch.onboard.interactionsLeft", 3],
   // Feature gate pref for temporal search suggestions in the zero prefix view.
   ["temporal.featureGate", false],
   // The maximum number of temporal search suggestions to show.

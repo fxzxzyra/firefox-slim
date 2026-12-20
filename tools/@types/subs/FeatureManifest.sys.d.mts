@@ -202,11 +202,6 @@ export const FeatureManifest: {
         hasExposure: boolean;
         exposureDescription: string;
         variables: {
-            actionsOnboardingTimesToShow: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
             allowSearchSuggestionsForSimpleOrigins: {
                 type: string;
                 fallbackPref: string;

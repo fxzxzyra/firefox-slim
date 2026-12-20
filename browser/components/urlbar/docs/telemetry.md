@@ -243,19 +243,14 @@ keys are:
 - `intervention_update_web-shown`
   Incremented when the update_web search intervention is shown.
 - `tabtosearch-shown`
-  Increment when a non-onboarding tab-to-search result is shown, once per
-  engine per engagement. Please note that the number of times non-onboarding
-  tab-to-search results are picked is the sum of all keys in
+  Increment when a tab-to-search result is shown, once per engine per
+  engagement. Please note that the number of times tab-to-search results are
+  picked is the sum of all keys in
   `urlbar.searchmode.tabtosearch`. Please also note that more detailed
-  telemetry is recorded about both onboarding and non-onboarding tab-to-search
-  results in urlbar.tabtosearch.\*. These probes in `urlbar.tips` are still
+  telemetry was recorded about tab-to-search results in
+  `urlbar.tabtosearch.*`. These probes in `urlbar.tips` are still
   recorded because `urlbar.tabtosearch.*` is not currently recorded
   in Release.
-- `tabtosearch_onboard-shown`
-  Incremented when a tab-to-search onboarding result is shown, once per engine
-  per engagement. Please note that the number of times tab-to-search
-  onboarding results are picked is the sum of all keys in
-  `urlbar.searchmode.tabtosearch_onboard`.
 
 Changelog
 : Firefox 134
@@ -301,9 +296,6 @@ describes how search mode was entered. Possibilities include:
 - `tabtosearch`
   Used when the user selects a tab-to-search result. These results suggest a
   search engine when the search engine's domain is autofilled.
-- `tabtosearch_onboard`
-  Used when the user selects a tab-to-search onboarding result. These are
-  shown the first few times the user encounters a tab-to-search result.
 - `topsites_newtab`
   Used when the user selects a search shortcut Top Site from the New Tab Page.
 - `topsites_urlbar`

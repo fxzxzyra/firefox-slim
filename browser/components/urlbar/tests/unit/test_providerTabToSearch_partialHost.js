@@ -17,11 +17,6 @@ ChromeUtils.defineESModuleGetters(this, {
 add_setup(async function () {
   Services.prefs.setBoolPref("browser.urlbar.suggest.searches", false);
   Services.prefs.setBoolPref("browser.urlbar.suggest.quickactions", false);
-  // Disable tab-to-search onboarding results.
-  Services.prefs.setIntPref(
-    "browser.urlbar.tabToSearch.onboard.interactionsLeft",
-    0
-  );
   Services.prefs.setBoolPref(
     "browser.search.separatePrivateDefault.featureGate",
     false
@@ -38,9 +33,6 @@ add_setup(async function () {
     Services.prefs.clearUserPref("browser.urlbar.suggest.quickactions");
     Services.prefs.clearUserPref(
       "browser.search.separatePrivateDefault.featureGate"
-    );
-    Services.prefs.clearUserPref(
-      "browser.urlbar.tabToSearch.onboard.interactionsLeft"
     );
     Services.prefs.clearUserPref(
       "browser.urlbar.autoFill.adaptiveHistory.enabled"

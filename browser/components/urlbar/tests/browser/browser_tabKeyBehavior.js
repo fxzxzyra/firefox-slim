@@ -9,9 +9,6 @@
 "use strict";
 
 add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.urlbar.tabToSearch.onboard.interactionsLeft", 0]],
-  });
   UrlbarTestUtils.registerZeroPrefixProvider();
 
   for (let i = 0; i < UrlbarPrefs.get("maxRichResults"); i++) {

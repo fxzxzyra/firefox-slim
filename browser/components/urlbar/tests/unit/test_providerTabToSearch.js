@@ -18,19 +18,10 @@ add_setup(async () => {
     "browser.urlbar.scotchBonnet.enableOverride",
     false
   );
-  // Disable tab-to-search onboarding results. Those are covered in
-  // browser/components/urlbar/tests/browser/browser_tabToSearch.js.
-  Services.prefs.setIntPref(
-    "browser.urlbar.tabToSearch.onboard.interactionsLeft",
-    0
-  );
   await SearchTestUtils.installSearchExtension({ name: "Test" });
   testEngine = await SearchService.getEngineByName("Test");
 
   registerCleanupFunction(async () => {
-    Services.prefs.clearUserPref(
-      "browser.urlbar.tabToSearch.onboard.interactionsLeft"
-    );
     Services.prefs.clearUserPref("browser.search.suggest.enabled");
     Services.prefs.clearUserPref("browser.urlbar.scotchBonnet.enableOverride");
   });
@@ -89,8 +80,6 @@ add_task(async function basic() {
 
   await cleanupPlaces();
 });
-
-
 
 // Tests that tab-to-search results are shown when the typed string matches an
 // engine domain even when there is no autofill.

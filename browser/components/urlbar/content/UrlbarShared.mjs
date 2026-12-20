@@ -359,7 +359,6 @@ export const UrlbarShared = {
     "shortcut",
     "tabmenu",
     "tabtosearch",
-    "tabtosearch_onboard",
     "topsites_newtab",
     "topsites_urlbar",
     "touchbar",
