@@ -13,12 +13,11 @@
 #include "mozilla/UniquePtrExtensions.h"
 #include "nsXPCOMPrivate.h"
 
-
 using namespace mozilla;
 
 #define XPCOM_DEPENDENT_LIBS_LIST "dependentlibs.list"
 
-#  define READ_TEXTMODE "r"
+#define READ_TEXTMODE "r"
 
 typedef void (*NSFuncPtr)();
 
@@ -26,23 +25,22 @@ using LibHandleType = void*;
 
 using LibHandleResult = ::mozilla::Result<LibHandleType, DLErrorType>;
 
-#  include <dlfcn.h>
+#include <dlfcn.h>
 
-#  if defined(MOZ_LINKER)
+#if defined(MOZ_LINKER)
 extern "C" {
 NS_HIDDEN __typeof(dlopen) __wrap_dlopen;
 NS_HIDDEN __typeof(dlsym) __wrap_dlsym;
 NS_HIDDEN __typeof(dlclose) __wrap_dlclose;
 }
 
-#    define dlopen __wrap_dlopen
-#    define dlsym __wrap_dlsym
-#    define dlclose __wrap_dlclose
-#  endif
+#  define dlopen __wrap_dlopen
+#  define dlsym __wrap_dlsym
+#  define dlclose __wrap_dlclose
+#endif
 
 static LibHandleResult GetLibHandle(pathstr_t aDependentLib) {
-  LibHandleType libHandle = dlopen(aDependentLib, RTLD_GLOBAL | RTLD_LAZY
-  );
+  LibHandleType libHandle = dlopen(aDependentLib, RTLD_GLOBAL | RTLD_LAZY);
   if (!libHandle) {
     UniqueFreePtr<char> errMsg(strdup(dlerror()));
     fprintf(stderr, "XPCOMGlueLoad error for file %s:\n%s\n", aDependentLib,
@@ -56,9 +54,9 @@ static NSFuncPtr GetSymbol(LibHandleType aLibHandle, const char* aSymbol) {
   return (NSFuncPtr)dlsym(aLibHandle, aSymbol);
 }
 
-#  if !defined(MOZ_LINKER) && !defined(__ANDROID__)
+#if !defined(MOZ_LINKER)
 static void CloseLibHandle(LibHandleType aLibHandle) { dlclose(aLibHandle); }
-#  endif
+#endif
 
 struct DependentLib {
   LibHandleType libHandle;
@@ -101,7 +99,7 @@ inline FILE* TS_tfopen(const char* aPath, const char* aMode) {
   return fopen(aPath, aMode);
 }
 
-#if !defined(MOZ_LINKER) && !defined(__ANDROID__)
+#if !defined(MOZ_LINKER)
 static void XPCOMGlueUnload() {
   while (sTop) {
     CloseLibHandle(sTop->libHandle);
@@ -114,14 +112,13 @@ static void XPCOMGlueUnload() {
 }
 #endif
 
-
 using XPCOMGlueLoadError = BootstrapError;
 using XPCOMGlueLoadResult =
     ::mozilla::Result<::mozilla::Ok, XPCOMGlueLoadError>;
 
 static XPCOMGlueLoadResult XPCOMGlueLoad(
     const char* aXPCOMFile, LibLoadingStrategy aLibLoadingStrategy) {
-#if defined(MOZ_LINKER) || defined(__ANDROID__)
+#if defined(MOZ_LINKER)
   ReadDependentCBResult readDependentCBResult =
       ReadDependentCB(aXPCOMFile, aLibLoadingStrategy);
   if (readDependentCBResult.isErr()) {
@@ -134,13 +131,12 @@ static XPCOMGlueLoadResult XPCOMGlueLoad(
   if (lastSlash) {
     size_t len = size_t(lastSlash - aXPCOMFile);
 
-    if (len > MAXPATHLEN - sizeof(XPCOM_FILE_PATH_SEPARATOR
-                                      XPCOM_DEPENDENT_LIBS_LIST)) {
+    if (len > MAXPATHLEN -
+                  sizeof(XPCOM_FILE_PATH_SEPARATOR XPCOM_DEPENDENT_LIBS_LIST)) {
       return Err(AsVariant(NS_ERROR_FAILURE));
     }
     memcpy(xpcomDir, aXPCOMFile, len);
-    strcpy(xpcomDir + len, XPCOM_FILE_PATH_SEPARATOR
-               XPCOM_DEPENDENT_LIBS_LIST);
+    strcpy(xpcomDir + len, XPCOM_FILE_PATH_SEPARATOR XPCOM_DEPENDENT_LIBS_LIST);
     cursor = xpcomDir + len + 1;
   } else {
     strcpy(xpcomDir, XPCOM_DEPENDENT_LIBS_LIST);
@@ -193,7 +189,6 @@ static XPCOMGlueLoadResult XPCOMGlueLoad(
       XPCOMGlueUnload();
       return Err(AsVariant(readDependentCBResult.unwrapErr()));
     }
-
   }
 #endif
   return Ok();
@@ -264,7 +259,6 @@ BootstrapResult GetBootstrap(const char* aXPCOMFile,
   if (!sTop) {
     return Err(AsVariant(NS_ERROR_NOT_AVAILABLE));
   }
-
 
   GetBootstrapType func =
       (GetBootstrapType)GetSymbol(sTop->libHandle, "XRE_GetBootstrap");
