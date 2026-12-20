@@ -203,7 +203,7 @@ class nsHttpTransaction final : public nsAHttpTransaction,
       mTimings.transactionPending = now ? TimeStamp::Now() : TimeStamp();
     }
   }
-  TimeStamp GetPendingTime() override {
+  TimeStamp GetPendingTime() {
     mozilla::MutexAutoLock lock(mLock);
     return mTimings.transactionPending;
   }
