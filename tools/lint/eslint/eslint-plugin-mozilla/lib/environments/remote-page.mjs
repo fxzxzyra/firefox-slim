@@ -10,7 +10,6 @@ export default {
   globals: {
     atob: "readonly",
     btoa: "readonly",
-    RPMAddTRRExcludedDomain: "readonly",
     RPMGetAppBuildID: "readonly",
     RPMGetHostForDisplay: "readonly",
     RPMGetInnermostAsciiHost: "readonly",
@@ -19,8 +18,6 @@ export default {
     RPMGetBoolPref: "readonly",
     RPMSetPref: "readonly",
     RPMGetFormatURLPref: "readonly",
-    RPMIsTRROnlyFailure: "readonly",
-    RPMIsFirefox: "readonly",
     RPMIsWindowPrivate: "readonly",
     RPMSendAsyncMessage: "readonly",
     RPMSendQuery: "readonly",
@@ -33,11 +30,6 @@ export default {
     RPMOpenSecureWWWLink: "readonly",
     RPMOpenPreferences: "readonly",
     RPMHasConnectivity: "readonly",
-    RPMGetTRRSkipReason: "readonly",
-    RPMGetTRRDomain: "readonly",
-    RPMIsSiteSpecificTRRError: "readonly",
-    RPMSetTRRDisabledLoadFlags: "readonly",
-    RPMShowOSXLocalNetworkPermissionWarning: "readonly",
     RPMIsSSLKeyLoggingEnabled: "readonly",
   },
 };

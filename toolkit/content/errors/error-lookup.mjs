@@ -210,7 +210,7 @@ function resolveCustomNetError(customNetError, l10nArgValues) {
  * Get a fully resolved error configuration with runtime context applied.
  *
  * @param {string} id - The error id to look up
- * @param {object} l10nArgValues - Context from the environment during runtime { hostname, errorInfo, noConnectivity, showOSXPermissionWarning, offline }
+ * @param {object} l10nArgValues - Context from the environment during runtime { hostname, errorInfo, noConnectivity, offline }
  * @returns {object} Fully resolved error configuration
  */
 export function getResolvedErrorConfig(id, l10nArgValues) {

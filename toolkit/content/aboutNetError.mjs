@@ -230,7 +230,6 @@ function disallowCertOverridesIfNeeded() {
   }
 }
 
-
 function setResponseStatus(shortDesc) {
   let responseStatus;
   let responseStatusText;
@@ -452,7 +451,6 @@ function initPage() {
     bodyTitleId = "generic-title";
   }
 
-
   document.l10n.setAttributes(docTitle, pageTitleId);
   if (bodyTitle) {
     document.l10n.setAttributes(bodyTitle, bodyTitleId);
@@ -520,7 +518,6 @@ function getNetErrorDescParts(noConnectivity) {
   const context = {
     hostname: HOST_NAME,
     noConnectivity,
-    showOSXPermissionWarning: RPMShowOSXLocalNetworkPermissionWarning(),
     offline: gOffline,
     // Only a refused connection means "nothing is listening"; timeouts and
     // resets on loopback can have other causes.

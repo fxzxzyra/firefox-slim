@@ -114,9 +114,7 @@ export let RemotePageAccessManager = {
       ],
       RPMAddMessageListener: ["*"],
       RPMRemoveMessageListener: ["*"],
-      RPMGetFormatURLPref: [
-        "app.support.baseURL",
-      ],
+      RPMGetFormatURLPref: ["app.support.baseURL"],
       RPMGetBoolPref: [
         "security.certerrors.mitm.priming.enabled",
         "security.certerrors.permanentOverride",
@@ -131,7 +129,6 @@ export let RemotePageAccessManager = {
       RPMGetInnermostAsciiHost: ["*"],
       RPMGetHttpResponseHeader: ["*"],
       RPMHasConnectivity: ["*"],
-      RPMShowOSXLocalNetworkPermissionWarning: ["*"],
       RPMIsSSLKeyLoggingEnabled: ["*"],
       RPMSendQuery: ["SearchCTA:GetInfo"],
       RPMGetIntPref: ["security.dialog_enable_delay"],
@@ -214,10 +211,7 @@ export let RemotePageAccessManager = {
         "privacy.trackingprotection.enabled",
         "privacy.trackingprotection.socialtracking.enabled",
       ],
-      RPMGetStringPref: [
-        "browser.contentblocking.category",
-
-      ],
+      RPMGetStringPref: ["browser.contentblocking.category"],
       RPMGetIntPref: ["network.cookie.cookieBehavior"],
       RPMGetFormatURLPref: [
         "browser.contentblocking.report.social.url",
@@ -233,7 +227,6 @@ export let RemotePageAccessManager = {
       RPMAddMessageListener: ["*"],
       RPMRemoveMessageListener: ["*"],
     },
-
   },
 
   /**

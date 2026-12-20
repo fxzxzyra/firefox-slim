@@ -68,15 +68,11 @@ export const DESCRIPTION_PARTS_MAP = {
       }
       return parts;
     }
-    const parts = [
+    return [
       { tag: "li", dataL10nId: "neterror-load-error-try-again" },
       { tag: "li", dataL10nId: "neterror-load-error-connection" },
       { tag: "li", dataL10nId: "neterror-load-error-firewall" },
     ];
-    if (context.showOSXPermissionWarning) {
-      parts.push({ tag: "li", dataL10nId: "neterror-load-osx-permission" });
-    }
-    return parts;
   },
 };
 
@@ -268,15 +264,11 @@ export const NET_ERRORS = [
           }
           return items;
         }
-        const items = [
+        return [
           "neterror-load-error-try-again",
           "neterror-load-error-connection",
           "neterror-load-error-firewall",
         ];
-        if (context.showOSXPermissionWarning) {
-          items.push("neterror-load-osx-permission");
-        }
-        return items;
       },
     },
     hasNoUserFix: false,
@@ -298,17 +290,11 @@ export const NET_ERRORS = [
     },
     customNetError: {
       titleL10nId: "netInterrupt-title",
-      whatCanYouDoItems(context) {
-        const items = [
-          "neterror-load-error-try-again",
-          "neterror-load-error-connection",
-          "neterror-load-error-firewall",
-        ];
-        if (context.showOSXPermissionWarning) {
-          items.push("neterror-load-osx-permission");
-        }
-        return items;
-      },
+      whatCanYouDoItems: [
+        "neterror-load-error-try-again",
+        "neterror-load-error-connection",
+        "neterror-load-error-firewall",
+      ],
     },
     hasNoUserFix: false,
     image: NET_ERROR_ILLUSTRATIONS.noConnection,
@@ -329,17 +315,11 @@ export const NET_ERRORS = [
     },
     customNetError: {
       titleL10nId: "netReset-title",
-      whatCanYouDoItems(context) {
-        const items = [
-          "neterror-load-error-try-again",
-          "neterror-load-error-connection",
-          "neterror-load-error-firewall",
-        ];
-        if (context.showOSXPermissionWarning) {
-          items.push("neterror-load-osx-permission");
-        }
-        return items;
-      },
+      whatCanYouDoItems: [
+        "neterror-load-error-try-again",
+        "neterror-load-error-connection",
+        "neterror-load-error-firewall",
+      ],
     },
     hasNoUserFix: false,
     image: NET_ERROR_ILLUSTRATIONS.noConnection,
@@ -360,17 +340,11 @@ export const NET_ERRORS = [
     },
     customNetError: {
       titleL10nId: "netTimeout-title",
-      whatCanYouDoItems(context) {
-        const items = [
-          "neterror-load-error-try-again",
-          "neterror-load-error-connection",
-          "neterror-load-error-firewall",
-        ];
-        if (context.showOSXPermissionWarning) {
-          items.push("neterror-load-osx-permission");
-        }
-        return items;
-      },
+      whatCanYouDoItems: [
+        "neterror-load-error-try-again",
+        "neterror-load-error-connection",
+        "neterror-load-error-firewall",
+      ],
     },
     hasNoUserFix: false,
     image: NET_ERROR_ILLUSTRATIONS.noConnection,

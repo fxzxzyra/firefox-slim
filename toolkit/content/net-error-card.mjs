@@ -307,7 +307,6 @@ export class NetErrorCard extends MozLitElement {
       this.toggleAdvancedShowing();
     }
 
-
     // Eligibility rather than shouldShowSearchCTA(): a frame still asks, so its
     // decision is still recorded, and only the layout is suppressed.
     if (this.isSearchCTAEligible()) {
@@ -321,7 +320,6 @@ export class NetErrorCard extends MozLitElement {
       RPMCheckAlternateHostAvailable();
     }
   }
-
 
   // Whether this load is in scope for the search CTA at all. Use this one to
   // decide whether to ask the parent, and shouldShowSearchCTA() to decide
@@ -455,8 +453,6 @@ export class NetErrorCard extends MozLitElement {
     });
   }
 
-
-
   handlePrefChangeDetected() {
     this.showPrefReset = true;
     this.focusPrefResetButton();
@@ -536,8 +532,6 @@ export class NetErrorCard extends MozLitElement {
       mitmName: this.errorInfo?.issuerCommonName ?? "",
       offline: gOffline,
       filePath: getFilePath(),
-      showOSXPermissionWarning:
-        !gIsCertError && RPMShowOSXLocalNetworkPermissionWarning(),
       loopback: gErrorCode === "connectionFailure" ? getLoopbackInfo() : null,
     });
 
@@ -1184,7 +1178,6 @@ export class NetErrorCard extends MozLitElement {
     this.handleTelemetryClick(e);
     retryThis(e);
   }
-
 
   toggleAdvancedShowing(e) {
     if (e) {

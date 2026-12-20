@@ -5,7 +5,6 @@
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  AppInfo: "chrome://remote/content/shared/AppInfo.sys.mjs",
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
 });
 
@@ -48,7 +47,6 @@ export class NetErrorChild extends RemotePageChild {
       "RPMGetHttpResponseHeader",
       "RPMOpenPreferences",
       "RPMHasConnectivity",
-      "RPMShowOSXLocalNetworkPermissionWarning",
       "RPMIsSSLKeyLoggingEnabled",
     ];
     this.exportFunctions(exportableFunctions);
@@ -215,33 +213,12 @@ export class NetErrorChild extends RemotePageChild {
     return "";
   }
 
-
-
   RPMHasConnectivity() {
     // Whether the browser has active network interfaces or not.
     return Services.io.connectivity;
   }
 
-
-
-
-
-
   RPMIsSSLKeyLoggingEnabled() {
     return Services.env.exists("SSLKEYLOGFILE");
-  }
-
-  RPMShowOSXLocalNetworkPermissionWarning() {
-    if (!lazy.AppInfo.isMac) {
-      return false;
-    }
-
-    // Ideally we'd only show this error for local network loads
-    // but right now it's difficult to determine if the socket
-    // was blocked by the OS or if the target port was closed. (bug 1919889)
-    // For now we err on the side of displaying the warning message.
-    let version = parseInt(Services.sysinfo.getProperty("version"));
-    // We only show this error on Sequoia or later
-    return version >= 24;
   }
 }
