@@ -504,19 +504,6 @@ existing_tasks:
   fetch-speecht5-tts: IY02nkIrSnaTmJs3hnqiYw
   fetch-speecht5-tts-speaker: fKWBjxi-Q6mVnPxr9LhS3g
   fetch-speecht5-tts-vocoder: DLzPH1MWQeqvsVQdCeL55Q
-  fetch-tr8ns.B.enru.lex: Uk34IaLxSE6DSjKe575_LQ
-  fetch-tr8ns.B.enru.model: WyCtSO-1TXOJz8DOr1Rc_w
-  fetch-tr8ns.B.enru.vocab: AbgwpFptTa2ISs7RKv6Tfg
-  fetch-tr8ns.BM.enru.lex: cml9P2PQSWappSN3OxZ24g
-  fetch-tr8ns.BM.enru.model: B4XdekpHR-KY8MZ9RnQeWQ
-  fetch-tr8ns.BM.enru.vocab: SXwcGpfrTuiWABU4aXk-pA
-  fetch-tr8ns.T.enru.lex: EOmTz4yXQhewGsfT5MSihw
-  fetch-tr8ns.T.enru.model: VhxnGtJ5Qi6KKbEytBakKw
-  fetch-tr8ns.T.enru.vocab: DhtdQoJAR4i11iRmCkr3jw
-  fetch-tr8ns.T.esen.lex: fwTM12OzT2m8g_W8aKNyaw
-  fetch-tr8ns.T.esen.model: RRGNCOw5S6-QW5m1jNkwXg
-  fetch-tr8ns.T.esen.vocab: V9qJXm-ySgSjgIxxoWwMGQ
-  fetch-tr8ns.inference: B7SC7zo9S7WVxlk6ms5lxg
   fetch-upload-speed-test-file: f2c-WSyjQLmc8mscOlwAkw
   fetch-upx: SsMnOmwLSHOc3TQLCVh9lA
   fetch-uv: OcW1vF1OTG2f9HoODST_JQ
@@ -622,9 +609,6 @@ existing_tasks:
   perftest-linux-perftest-places-linux2404-64-shippable/opt: B3khTLGwQTWIZD0rnpSLuA
   perftest-linux-service-worker-linux1804-64-shippable/opt: R5RArEYiQny3wC31HMUJKw
   perftest-linux-service-worker-linux2404-64-shippable/opt: D-Dc1lntTVCdJ-K-tM9QNQ
-  perftest-linux-tr8ns-perf-base-linux1804-64-shippable/opt: Zdkbs216Qr6DWB_BabevUA
-  perftest-linux-tr8ns-perf-basememory-linux1804-64-shippable/opt: YOsN9Y_tQ9OKw5vknF_wtQ
-  perftest-linux-tr8ns-perf-tiny-linux1804-64-shippable/opt: d7L4tfpeTBi6vHOQXkIYhQ
   perftest-macosx-browsertime-sample: TfQaYe2JQEadAcSIhq07YA
   perftest-macosx-ml-llama-summarizer-perf: aw-zdxevTxKI-sCDv4wrqQ
   perftest-macosx-ml-multi-perf: Ldzp_9ygSgiUh81y47AkaQ
@@ -640,9 +624,6 @@ existing_tasks:
   perftest-macosx-perftest-accessibility: FeHiNuLwTR646w0KNWtpnQ
   perftest-macosx-perftest-places: YC-_ovhQRAKZrOHvokcRNw
   perftest-macosx-service-worker: Wotagu6GTFK6PMW7pNjBig
-  perftest-macosx-tr8ns-perf-base: B_U0Q3ZZS7a_YX1Hus5EsQ
-  perftest-macosx-tr8ns-perf-basememory: Gf5BwfVeRmC34ao75PtpDw
-  perftest-macosx-tr8ns-perf-tiny: VxA4pfaFQbS6T_rKBkVneQ
   perftest-windows11-24h2-browsertime-sample: GYeLvWRNSbmhb11K3_26VA
   perftest-windows11-24h2-ml-llama-summarizer-perf: V4HU644sSKa7iExFv6jxMw
   perftest-windows11-24h2-ml-multi-perf: VyB_PXbJQ4m3tmAhwVHWSw
@@ -669,9 +650,6 @@ existing_tasks:
   perftest-windows11-24h2-ref-ml-summarizer-perf: V1QIeymhQ5Ka64NXIJe5Ig
   perftest-windows11-24h2-ref-perftest-accessibility: aZv_PCTzRkSG0O8UQVmLVg
   perftest-windows11-24h2-service-worker: L3l9BPXCS8yZ6XYAsXGD9A
-  perftest-windows11-24h2-tr8ns-perf-base: DD478HZpQF2yuRynIEZkyw
-  perftest-windows11-24h2-tr8ns-perf-basememory: YRaqkrhVQu2KU2chUdQJ-w
-  perftest-windows11-24h2-tr8ns-perf-tiny: fGJCMh-6T_KtNxwpeTek3Q
   repackage-linux64-aarch64-shippable/opt: GTQ6CjWVREaTpREXJaYiuA
   repackage-linux64-shippable/opt: fW2dmyXnQoeXTeO_p_j7Hg
   repackage-macosx64-aarch64/debug: S6Xs7lbRT4igO3gBmaePQw
@@ -1657,7 +1635,6 @@ existing_tasks:
   test-linux2204-64-wayland-shippable/opt-jsreftest-3: WzjMP0tGQ6COEt1Xh9kHkA
   test-linux2204-64-wayland-shippable/opt-mochitest-a11y-1proc: IjYOI6fwTPOe1ToI7UK2PA
   test-linux2204-64-wayland-shippable/opt-mochitest-browser-media: KAMGGw1rRnqsZPcC5Xd8sQ
-  test-linux2204-64-wayland-shippable/opt-mochitest-browser-translations: bKaUDZo_R1OR-kq7_syl0A
   test-linux2204-64-wayland-shippable/opt-mochitest-chrome-gpu-1proc: HWEmQNk6TL67s9ZjqJNdDA
   test-linux2204-64-wayland-shippable/opt-mochitest-plain-1: KS4xi_MXRDuUw7ung4G7Bw
   test-linux2204-64-wayland-shippable/opt-mochitest-plain-2: bcTrbZfjRLyRKDKg8gyGBg
@@ -1693,7 +1670,6 @@ existing_tasks:
   test-linux2204-64-wayland/debug-jsreftest-5: KOe9PwENRMCwdgNoBoU8uA
   test-linux2204-64-wayland/debug-mochitest-a11y-1proc: BU8NBnp6RCiVsquRXa-12w
   test-linux2204-64-wayland/debug-mochitest-browser-media: PGMi-jDnR-mLxJ3vQINiXA
-  test-linux2204-64-wayland/debug-mochitest-browser-translations: LYW52BdbS025X2VfhE94tg
   test-linux2204-64-wayland/debug-mochitest-chrome-gpu-1proc: RRacJ2MbSKK5IqzDMn8bbQ
   test-linux2204-64-wayland/debug-mochitest-plain-1: fQQk-1UWRiOZLfXPjm_8VA
   test-linux2204-64-wayland/debug-mochitest-plain-10: MszhmivISI2h_HuIMf4FFg
@@ -1771,7 +1747,6 @@ existing_tasks:
   test-linux2404-64-asan/opt-mochitest-browser-chrome-swr-8: XGc66XPTR2-fcVmcNA73Ug
   test-linux2404-64-asan/opt-mochitest-browser-chrome-swr-9: K053QBxlRayNdsLfJ4VYUw
   test-linux2404-64-asan/opt-mochitest-browser-media: fpuzmvRuS-iPShHE0Ipc3w
-  test-linux2404-64-asan/opt-mochitest-browser-translations: F8tY4qoDTFCa6Aa1NYiCkQ
   test-linux2404-64-asan/opt-mochitest-chrome-1proc-1: UZBNf9xMSgqzwC0-XI_pAQ
   test-linux2404-64-asan/opt-mochitest-chrome-1proc-2: OLQ9muPjSF-hiwQ8pzFXHw
   test-linux2404-64-asan/opt-mochitest-chrome-gpu-1proc: GF-hyjXqQ6ibGxwzVKR2mA
@@ -2112,8 +2087,6 @@ existing_tasks:
   test-linux2404-64-ccov/opt-mochitest-browser-chrome-vt-cf: ee0k6-L8QmiimOecJlJALA
   test-linux2404-64-ccov/opt-mochitest-browser-media: bv6USDvpQjOVKUKbZMJchQ
   test-linux2404-64-ccov/opt-mochitest-browser-media-cf: bo7yRASwTl-G_Gn3k5qYdQ
-  test-linux2404-64-ccov/opt-mochitest-browser-translations: Dgg1gAbqRLaJ57cfn1EISQ
-  test-linux2404-64-ccov/opt-mochitest-browser-translations-cf: MYJqYtuETUWs0wafHc1VkA
   test-linux2404-64-ccov/opt-mochitest-chrome-1proc: DNjQVctvQ826PYvN4LWU8A
   test-linux2404-64-ccov/opt-mochitest-chrome-1proc-cf: CFgSiEjGTPC1-C2EdBOKgQ
   test-linux2404-64-ccov/opt-mochitest-chrome-gpu-1proc: enJ2Aq9wRSG8JGK0laluSg
@@ -2831,7 +2804,6 @@ existing_tasks:
   test-linux2404-64-shippable/opt-mochitest-browser-media: GfWRAhCvS4COEKHDGbxYdg
   test-linux2404-64-shippable/opt-mochitest-browser-screenshots: Xs4ImFxCTs-PYYjoTyeCnA
   test-linux2404-64-shippable/opt-mochitest-browser-screenshots-nofis: Pg8RqgzQSDq3mAnB0P-z4A
-  test-linux2404-64-shippable/opt-mochitest-browser-translations: YW81HN4-SNCqMWmQIID0GQ
   test-linux2404-64-shippable/opt-mochitest-chrome-1proc: Lf7QRcExSyKzzXH5zYRprw
   test-linux2404-64-shippable/opt-mochitest-chrome-gpu-1proc: WYyq39YzQPqS3235TECQUw
   test-linux2404-64-shippable/opt-mochitest-devtools-chrome-1: RlCt8FuTQHOejwqvu41kqQ
@@ -3103,7 +3075,6 @@ existing_tasks:
   test-linux2404-64-tsan/opt-mochitest-browser-chrome-swr-8: Pa4dNmZARgSxTFXiKWbcSQ
   test-linux2404-64-tsan/opt-mochitest-browser-chrome-swr-9: U3xPtodZT8qblaOAndtxHg
   test-linux2404-64-tsan/opt-mochitest-browser-media: Uynr6CnERHyDVFbJQ0HphQ
-  test-linux2404-64-tsan/opt-mochitest-browser-translations: AlHup5ryQjq0jA9rIelk4w
   test-linux2404-64-tsan/opt-mochitest-chrome-1proc-1: RUe-Z2rqQ4Ge8mBOwngIFw
   test-linux2404-64-tsan/opt-mochitest-chrome-1proc-2: T9pPo2iPSdCnm39nSraolA
   test-linux2404-64-tsan/opt-mochitest-chrome-1proc-3: BeQ3LXA2TXOjiHg5f7V5-A
@@ -3326,7 +3297,6 @@ existing_tasks:
   test-linux2404-64/debug-mochitest-browser-chrome-swr-9: EOS3vPFMRbq_lIuKnvWZNA
   test-linux2404-64/debug-mochitest-browser-chrome-vt: UDL6nMcMQ8OfPnxzQyJUKw
   test-linux2404-64/debug-mochitest-browser-media: Gyji24iGTkWRooF3QxJGxQ
-  test-linux2404-64/debug-mochitest-browser-translations: HMF3STIRSIWSl4NebFmfdw
   test-linux2404-64/debug-mochitest-chrome-1proc-1: C66V8c4XQdGoJn5MVQIcmw
   test-linux2404-64/debug-mochitest-chrome-1proc-2: fUoLaSAySHuflsKsfC06_Q
   test-linux2404-64/debug-mochitest-chrome-gpu-1proc: MEh44jGJRmulvXw6SAz-QQ
@@ -3819,7 +3789,6 @@ existing_tasks:
   test-macosx1470-64-shippable/opt-mochitest-a11y-1proc: XFt8M8wfTE2lYLcezT8jbA
   test-macosx1470-64-shippable/opt-mochitest-browser-a11y: ZHV6TK4iSpWX7i1xAywXDg
   test-macosx1470-64-shippable/opt-mochitest-browser-media: UWzAYrXnRoeWPQ9nj7CYIw
-  test-macosx1470-64-shippable/opt-mochitest-browser-translations: WXk8yIhcSniRcIWN1c7MyA
   test-macosx1470-64-shippable/opt-mochitest-chrome-1proc: GdYxJbG_RCKcl-HbrOEJFg
   test-macosx1470-64-shippable/opt-mochitest-chrome-gpu-1proc: eHeqsGD5QVqjQZbYAq5vpA
   test-macosx1470-64-shippable/opt-mochitest-devtools-chrome-1: EGTFBmOFS1KNL-JuxJDjJw
@@ -3976,7 +3945,6 @@ existing_tasks:
   test-macosx1470-64/debug-mochitest-a11y-1proc: Hcd2Z52_S6mJqtlkFyv_iw
   test-macosx1470-64/debug-mochitest-browser-a11y: MAqPB0xnTg-mJpvTXzJhqQ
   test-macosx1470-64/debug-mochitest-browser-media: Q3Xo3e07TSKIG0usMsfrtw
-  test-macosx1470-64/debug-mochitest-browser-translations: elI1wuqzTj-pknlDuNSz0g
   test-macosx1470-64/debug-mochitest-chrome-1proc-1: NgzInCqbQPqt2zdFAqT_gg
   test-macosx1470-64/debug-mochitest-chrome-1proc-2: Do1NKy1ySOCyImuOG6dGOA
   test-macosx1470-64/debug-mochitest-chrome-gpu-1proc: PB1xIovFTUmZE_uNgHLwlA
@@ -4144,7 +4112,6 @@ existing_tasks:
   test-macosx1500-aarch64-shippable/opt-mochitest-browser-chrome-9: RzpruUJ3SAGKaEkUSCdLAw
   test-macosx1500-aarch64-shippable/opt-mochitest-browser-chrome-vt: PE-5supXTR6rk1OBAWFUPw
   test-macosx1500-aarch64-shippable/opt-mochitest-browser-media: N0h1LA-4RZegp6fyvR0Naw
-  test-macosx1500-aarch64-shippable/opt-mochitest-browser-translations: cdlGsc7mTZOpoiNynnHCJA
   test-macosx1500-aarch64-shippable/opt-mochitest-chrome-1proc-1: QZLxXQD3RNOmG87Mp7HB0g
   test-macosx1500-aarch64-shippable/opt-mochitest-chrome-1proc-2: THPSS7XqS_6HIna3EOpGUQ
   test-macosx1500-aarch64-shippable/opt-mochitest-chrome-gpu-1proc: T41DClO0QUyoLM6KIZxAYA
@@ -4501,7 +4468,6 @@ existing_tasks:
   test-windows11-64-24h2-asan/opt-mochitest-browser-chrome-8: KEOvWDzdTA6vo8jw7O2ZVg
   test-windows11-64-24h2-asan/opt-mochitest-browser-chrome-9: ARxPbPvFT_WDv8N9FsrU-A
   test-windows11-64-24h2-asan/opt-mochitest-browser-media: UdJ4GqbDR9y4BDU4_XQ8pw
-  test-windows11-64-24h2-asan/opt-mochitest-browser-translations: dlFz5elxTmCpz0ki-WeJbA
   test-windows11-64-24h2-asan/opt-mochitest-chrome-1proc-1: CHgrTG9FTvGt3Ch8X34wXQ
   test-windows11-64-24h2-asan/opt-mochitest-chrome-1proc-2: aTh6WrNVQiCT6r_6_3uvZw
   test-windows11-64-24h2-asan/opt-mochitest-chrome-1proc-3: O1e-z6GQSg6TfeKH3-l03Q
@@ -4761,8 +4727,6 @@ existing_tasks:
   test-windows11-64-24h2-ccov/opt-mochitest-browser-media-wmfme-cf: ElfkrVjaSyiIBHvbgRZeBw
   test-windows11-64-24h2-ccov/opt-mochitest-browser-screenshots: JG8vA6UvSCyFLc1gIWXCaA
   test-windows11-64-24h2-ccov/opt-mochitest-browser-screenshots-cf: NmDeK-jVQf2cCbBuDuJEaw
-  test-windows11-64-24h2-ccov/opt-mochitest-browser-translations: KgRrtCvmR2SJjGPzeRo7hg
-  test-windows11-64-24h2-ccov/opt-mochitest-browser-translations-cf: FJt9kcczQcaMJJaA-r7B-A
   test-windows11-64-24h2-ccov/opt-mochitest-chrome-1proc-1: Mqb4tLmlRDqR0ec5sLix9g
   test-windows11-64-24h2-ccov/opt-mochitest-chrome-1proc-1-cf: bBeqiOABSou72Dv_WH6F8w
   test-windows11-64-24h2-ccov/opt-mochitest-chrome-1proc-2: VPRTTxKySYaXaAt4afQ26w
@@ -5400,7 +5364,6 @@ existing_tasks:
   test-windows11-64-24h2-shippable/opt-mochitest-browser-chrome-vt: eqmOoWGGRxazVOr1IZfcxw
   test-windows11-64-24h2-shippable/opt-mochitest-browser-media: ViZ00dh-SHWth4KrSWP5IA
   test-windows11-64-24h2-shippable/opt-mochitest-browser-media-wmfme: Iv9iNUp6QwqpBqexHmZ2yQ
-  test-windows11-64-24h2-shippable/opt-mochitest-browser-translations: V1YAMw-aRomDFmDrIyxCEA
   test-windows11-64-24h2-shippable/opt-mochitest-chrome-1proc: G3qzWdh0S0WemPSBVAm2aw
   test-windows11-64-24h2-shippable/opt-mochitest-chrome-gpu-1proc: AIWlq4dqQ9mgCWJ_Hr58FQ
   test-windows11-64-24h2-shippable/opt-mochitest-devtools-chrome-1: XKRNTfFUTiGmFkECT4Kc6A
@@ -5620,7 +5583,6 @@ existing_tasks:
   test-windows11-64-24h2/debug-mochitest-browser-chrome-msix-9: RgtjXagdSw6Rtp7DZy8UVQ
   test-windows11-64-24h2/debug-mochitest-browser-chrome-vt: WLLyqlSTReyURh2G1eSFjQ
   test-windows11-64-24h2/debug-mochitest-browser-media: QXdo52dvQV6uv0kPEUHSFg
-  test-windows11-64-24h2/debug-mochitest-browser-translations: aRPg6TOmQK212JXH38WEfw
   test-windows11-64-24h2/debug-mochitest-chrome-1proc-1: M38UuZUCRjmkNqDbjl_sfg
   test-windows11-64-24h2/debug-mochitest-chrome-1proc-2: Wtvmk6jpSPWrXpbOSmrSkQ
   test-windows11-64-24h2/debug-mochitest-chrome-gpu-1proc: CTDyCbGWSJSjZ8mXr_Vtrg

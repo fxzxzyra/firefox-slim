@@ -327,7 +327,6 @@ export default [
 
       "browser/components/topsites/**",
       "browser/components/touchbar/**",
-      "browser/components/translations/**",
       "browser/components/uitour/**",
       "browser/extensions/formautofill/**",
       "browser/extensions/newtab/**",

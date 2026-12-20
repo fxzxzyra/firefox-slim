@@ -449,19 +449,6 @@ existing_tasks:
   fetch-speecht5-tts: IY02nkIrSnaTmJs3hnqiYw
   fetch-speecht5-tts-speaker: fKWBjxi-Q6mVnPxr9LhS3g
   fetch-speecht5-tts-vocoder: DLzPH1MWQeqvsVQdCeL55Q
-  fetch-tr8ns.B.enru.lex: Uk34IaLxSE6DSjKe575_LQ
-  fetch-tr8ns.B.enru.model: WyCtSO-1TXOJz8DOr1Rc_w
-  fetch-tr8ns.B.enru.vocab: AbgwpFptTa2ISs7RKv6Tfg
-  fetch-tr8ns.BM.enru.lex: cml9P2PQSWappSN3OxZ24g
-  fetch-tr8ns.BM.enru.model: B4XdekpHR-KY8MZ9RnQeWQ
-  fetch-tr8ns.BM.enru.vocab: SXwcGpfrTuiWABU4aXk-pA
-  fetch-tr8ns.T.enru.lex: EOmTz4yXQhewGsfT5MSihw
-  fetch-tr8ns.T.enru.model: VhxnGtJ5Qi6KKbEytBakKw
-  fetch-tr8ns.T.enru.vocab: DhtdQoJAR4i11iRmCkr3jw
-  fetch-tr8ns.T.esen.lex: fwTM12OzT2m8g_W8aKNyaw
-  fetch-tr8ns.T.esen.model: RRGNCOw5S6-QW5m1jNkwXg
-  fetch-tr8ns.T.esen.vocab: V9qJXm-ySgSjgIxxoWwMGQ
-  fetch-tr8ns.inference: B7SC7zo9S7WVxlk6ms5lxg
   fetch-upload-speed-test-file: Ng5-2-NBThuVMmXYLrL3eA
   fetch-upx-3.95-win: FuVQudDiTw6hTuhA47BCGA
   fetch-uv: DUnduEY9RemZ7zeEUKllKg
@@ -558,9 +545,6 @@ existing_tasks:
   perftest-linux-perftest-accessibility: dYrAQ6p1QF2wfkxh9yNDZQ
   perftest-linux-perftest-places: KNlXNlBQT8qqHksRTJPMdw
   perftest-linux-service-worker: cnFYMUtzSWGrZjxRIqkuiQ
-  perftest-linux-tr8ns-perf-base: G0wvTIFCR6GSDDZPAtUEBg
-  perftest-linux-tr8ns-perf-basememory: MTrQRdYoSdWKb9pvOW87wg
-  perftest-linux-tr8ns-perf-tiny: Olf9aIHPSzmmtmE-qUfQCQ
   perftest-macosx-browsertime-sample: HARDi_sWTMed0dRGNBpw5Q
   perftest-macosx-ml-llama-summarizer-perf: cKom_iydQ3WRKjQe5T_Fgw
   perftest-macosx-ml-multi-perf: Cz3wnNckQ7Ki5Ud3dUUF5Q
@@ -575,9 +559,6 @@ existing_tasks:
   perftest-macosx-perftest-accessibility: VjL7rb48SfiQNr7Fh0GNjQ
   perftest-macosx-perftest-places: V8y5sXTNQrWkPCk-2jUuug
   perftest-macosx-service-worker: DsXBi0Z_Qi2WpkxPgCsJ8Q
-  perftest-macosx-tr8ns-perf-base: b7wMkllLRp2tQeiVRHxAZw
-  perftest-macosx-tr8ns-perf-basememory: U22kdqHlSdW1zEta2tOpxw
-  perftest-macosx-tr8ns-perf-tiny: VHt-fWCfQ426EhMeQi2MZw
   perftest-windows11-24h2-browsertime-sample: Sg7JoxG1QWa2-qB9PEOAKQ
   perftest-windows11-24h2-ml-llama-summarizer-perf: HcxyLqCCTSOwIqXI-6jvMQ
   perftest-windows11-24h2-ml-multi-perf: DWYbPCQVSi-2N_pPDA_vxw
@@ -602,9 +583,6 @@ existing_tasks:
   perftest-windows11-24h2-ref-ml-summarizer-perf: G0Xov10GTC6E1lC7FfjO8w
   perftest-windows11-24h2-ref-perftest-accessibility: P6TxSHonQQ-sNgCEVGfM7A
   perftest-windows11-24h2-service-worker: H7HQGdQhR9qBSI5zhFXuAQ
-  perftest-windows11-24h2-tr8ns-perf-base: Tk_BD7cvRnyp4KCRMixPAQ
-  perftest-windows11-24h2-tr8ns-perf-basememory: fbSiw9tpSduniF7_X7CrXQ
-  perftest-windows11-24h2-tr8ns-perf-tiny: BU2eUZ9XR3KXI1KA0NZH8Q
   repackage-macosx64-shippable/opt: fjUtnsmzQUa4ja6jhX_8qg
   repackage-signing-win32-shippable/opt: aOKsM-X0RQia9ehMLtchFQ
   repackage-signing-win64-aarch64-shippable/opt: flUr02TZQTGXjUsbDV9sew
@@ -1613,7 +1591,6 @@ existing_tasks:
   test-linux2404-64-ccov/opt-mochitest-a11y-1proc: ZpwA6GF5Ruua_wylLiZ13g
   test-linux2404-64-ccov/opt-mochitest-browser-a11y: bQBTTcFnQf2HWzAXctHx8Q
   test-linux2404-64-ccov/opt-mochitest-browser-media: Xb_wKqbBTEKbbynKB7I9Bw
-  test-linux2404-64-ccov/opt-mochitest-browser-translations: QstmPurWSj2RUKUI9s20Yw
   test-linux2404-64-ccov/opt-mochitest-chrome-1proc-1: TcuErds_QjayMTfAE0JJeQ
   test-linux2404-64-ccov/opt-mochitest-chrome-1proc-2: aNf5xE64QfKpIBBa7cL8Tw
   test-linux2404-64-ccov/opt-mochitest-chrome-1proc-3: dXZd59onTvWrK1HhddQaJw
@@ -1897,7 +1874,6 @@ existing_tasks:
   test-windows11-64-24h2-ccov/opt-mochitest-browser-chrome-9: H8V1wKdbRd-d583PcYoMRQ
   test-windows11-64-24h2-ccov/opt-mochitest-browser-media: HLMdygAAQf-PK_5NxbKoow
   test-windows11-64-24h2-ccov/opt-mochitest-browser-media-wmfme: OHlH4lOwT-KHy9eaWnuJ0w
-  test-windows11-64-24h2-ccov/opt-mochitest-browser-translations: c4K8oVyiRg2O_fxVFJZDmQ
   test-windows11-64-24h2-ccov/opt-mochitest-chrome-1proc-1: QZ0ms05-T0Ch27WRVRiFCA
   test-windows11-64-24h2-ccov/opt-mochitest-chrome-1proc-2: LOnImX5mS1irjysrQu96AQ
   test-windows11-64-24h2-ccov/opt-mochitest-chrome-1proc-3: GlhYVK7ZSnO8TQcH-RwgDA
