@@ -59,11 +59,6 @@ var gExceptionPaths = [
   "moz-src:///toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustFxcontainers.sys.mjs",
 ];
 
-if (AppConstants.platform == "win") {
-  // Referenced via resource://gfxsanity/
-  gExceptionPaths.push("resource://gre-resources/gfxsanity/");
-}
-
 // These are not part of the omni.ja file, so we find them only when running
 // the test on a non-packaged build.
 if (AppConstants.platform == "macosx") {

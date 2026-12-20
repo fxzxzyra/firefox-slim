@@ -628,9 +628,6 @@ Tester.prototype = {
 
   async waitForWindowsReady() {
     await this.setupDefaultTheme();
-    await new Promise(resolve =>
-      this.waitForGraphicsTestWindowToBeGone(resolve)
-    );
     await this.promiseMainWindowReady();
   },
 
@@ -645,22 +642,6 @@ Tester.prototype = {
     // the ordinary default theme is enabled.
     let theme = await AddonManager.getAddonByID("default-theme@mozilla.org");
     await theme.enable();
-  },
-
-  waitForGraphicsTestWindowToBeGone(aCallback) {
-    for (let win of Services.wm.getEnumerator(null)) {
-      if (
-        win != window &&
-        !win.closed &&
-        win.document.documentURI ==
-          "chrome://gfxsanity/content/sanityparent.html"
-      ) {
-        this.BrowserTestUtils.domWindowClosed(win).then(aCallback);
-        return;
-      }
-    }
-    // graphics test window is already gone, just call callback immediately
-    aCallback();
   },
 
   // Tests shouldn't leave panels or menupopups open: the next test file would
@@ -881,10 +862,6 @@ Tester.prototype = {
       "resource://gre/modules/BackgroundPageThumbs.sys.mjs"
     );
     BackgroundPageThumbs._destroy();
-
-    if (window.gBrowser) {
-      NewTabPagePreloading.removePreloadedBrowser(window);
-    }
   },
 
   _shutdownCleanup(aCallback) {

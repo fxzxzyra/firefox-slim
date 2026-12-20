@@ -7,7 +7,6 @@ import sys
 
 import mozinfo
 import yaml
-from marionette_driver.errors import JavascriptException, ScriptTimeoutException
 from mozproxy import get_playback
 
 AWSY_PATH = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
@@ -120,31 +119,6 @@ class TestMemoryUsage(AwsyTestCase):
 
         self.logger.info("done tearing down!")
 
-    def clear_preloaded_browser(self):
-        """
-        Clears out the preloaded browser.
-        """
-        self.logger.info("closing preloaded browser")
-        script = """
-            if (window.NewTabPagePreloading) {
-                return NewTabPagePreloading.removePreloadedBrowser(window);
-            }
-            return "NewTabPagePreloading.removePreloadedBrowser not available";
-            """
-        try:
-            result = self.marionette.execute_script(script, script_timeout=180000)
-        except JavascriptException as e:
-            self.logger.error(f"removePreloadedBrowser() JavaScript error: {e}")
-        except ScriptTimeoutException:
-            self.logger.error("removePreloadedBrowser() timed out")
-        except Exception:
-            self.logger.error(
-                f"removePreloadedBrowser() Unexpected error: {sys.exc_info()[0]}"
-            )
-        else:
-            if result:
-                self.logger.info(result)
-
     def test_open_tabs(self):
         """Marionette test entry that returns an array of checkpoint arrays.
 
@@ -187,9 +161,6 @@ class TestMemoryUsage(AwsyTestCase):
             # Create checkpoint that may contain retained processes that will
             # be reused.
             create_checkpoint("TabsClosedExtraProcesses", itr)
-
-            # Clear out the retained processes and measure again.
-            self.clear_preloaded_browser()
 
             create_checkpoint("TabsClosed", itr)
             self.settle()
