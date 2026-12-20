@@ -44,32 +44,26 @@ interface nsIAccessibleMacEvent extends nsISupports {
 
 // https://searchfox.org/firefox-main/source/widget/nsIMacSharingService.idl
 
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIMacSharingService) --> */
-interface nsIMacSharingService extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacSharingService_getSharingProviders) --> */
-  getSharingProviders(pageUrl: string): any;
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacSharingService_shareUrl) --> */
-  shareUrl(serviceName: string, pageUrl: string, pageTitle: string): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacSharingService_openSharingPreferences) --> */
-  openSharingPreferences(): void;
-}
-
-// https://searchfox.org/firefox-main/source/widget/nsIMacWebAppUtils.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsITrashAppCallback) --> */
-type nsITrashAppCallback = Callable<{
-  /** <!-- binding_to(idl, method, XPIDL_nsITrashAppCallback_trashAppFinished) --> */
-  trashAppFinished(rv: nsresult): void;
+/** <!-- binding_to(idl, interface_name, XPIDL_nsIMacShareCustomItemHandler) --> */
+type nsIMacShareCustomItemHandler = Callable<{
+  /** <!-- binding_to(idl, method, XPIDL_nsIMacShareCustomItemHandler_handle) --> */
+  handle(): void;
 }>
 
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIMacWebAppUtils) --> */
-interface nsIMacWebAppUtils extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacWebAppUtils_pathForAppWithIdentifier) --> */
-  pathForAppWithIdentifier(bundleIdentifier: string): string;
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacWebAppUtils_launchAppWithIdentifier) --> */
-  launchAppWithIdentifier(bundleIdentifier: string): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacWebAppUtils_trashApp) --> */
-  trashApp(path: string, callback: nsITrashAppCallback): void;
+/** <!-- binding_to(idl, interface_name, XPIDL_nsIMacShareCustomItem) --> */
+interface nsIMacShareCustomItem extends nsISupports {
+  /** <!-- binding_to(idl, attribute, XPIDL_nsIMacShareCustomItem_label) --> */
+  readonly label: string;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsIMacShareCustomItem_icon) --> */
+  readonly icon: string;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsIMacShareCustomItem_handler) --> */
+  readonly handler: nsIMacShareCustomItemHandler;
+}
+
+/** <!-- binding_to(idl, interface_name, XPIDL_nsIMacSharingService) --> */
+interface nsIMacSharingService extends nsISupports {
+  /** <!-- binding_to(idl, method, XPIDL_nsIMacSharingService_shareUrlWithPicker) --> */
+  shareUrlWithPicker(anchor: Element, urls: string[], titles: string[], shareTitle: string, customItems: nsIMacShareCustomItem[], copyItem: nsIMacShareCustomItem): void;
 }
 
 // https://searchfox.org/firefox-main/source/widget/nsIStandaloneNativeMenu.idl
@@ -113,8 +107,8 @@ interface nsITaskbarProgress extends nsISupports {
 interface nsIMacPreferencesReader extends nsISupports {
   /** <!-- binding_to(idl, method, XPIDL_nsIMacPreferencesReader_policiesEnabled) --> */
   policiesEnabled(): boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacPreferencesReader_readPreferences) --> */
-  readPreferences(): any;
+  /** <!-- binding_to(idl, method, XPIDL_nsIMacPreferencesReader_readPolicySources) --> */
+  readPolicySources(): any;
 }
 
 // https://searchfox.org/firefox-main/source/xpcom/io/nsILocalFileMac.idl
@@ -141,9 +135,9 @@ interface nsIXPCComponents_Interfaces {
   nsIAccessibleMacNSObjectWrapper: nsJSIID<nsIAccessibleMacNSObjectWrapper>;
   nsIAccessibleMacInterface: nsJSIID<nsIAccessibleMacInterface>;
   nsIAccessibleMacEvent: nsJSIID<nsIAccessibleMacEvent>;
+  nsIMacShareCustomItemHandler: nsJSIID<nsIMacShareCustomItemHandler>;
+  nsIMacShareCustomItem: nsJSIID<nsIMacShareCustomItem>;
   nsIMacSharingService: nsJSIID<nsIMacSharingService>;
-  nsITrashAppCallback: nsJSIID<nsITrashAppCallback>;
-  nsIMacWebAppUtils: nsJSIID<nsIMacWebAppUtils>;
   nsIStandaloneNativeMenu: nsJSIID<nsIStandaloneNativeMenu>;
   nsITaskbarProgress: nsJSIID<nsITaskbarProgress>;
   nsIMacPreferencesReader: nsJSIID<nsIMacPreferencesReader>;
