@@ -187,9 +187,6 @@ skip-if = [
 
 ["test_partially_cached_content.html"]
 
-["test_pdf.html"]
-support-files = ["file_pdfjs_test.pdf", "file_pdfjs_test.pdf^headers^"]
-
 ["test_prefetch_cache.html"]
 
 ["test_prefetch_cache_no_headers.html"]

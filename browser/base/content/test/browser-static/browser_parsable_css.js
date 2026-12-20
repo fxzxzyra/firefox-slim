@@ -21,7 +21,7 @@ let ignoreList = [
   },
   {
     sourceName:
-      /\b(scrollbars|xul|html|mathml|ua|EditorOverride|contenteditable|forms|svg|manageDialog|formautofill)\.css$/i,
+      /\b(scrollbars|xul|html|mathml|ua|EditorOverride|contenteditable|forms|svg)\.css$/i,
     errorMessage: /Unknown property.*-moz-/i,
     isFromDevTools: false,
   },
@@ -32,13 +32,6 @@ let ignoreList = [
       /Error in parsing value for ‘color: -moz-inherit-from-body;’./i,
     isFromDevTools: false,
   },
-  // megalist-agent.css is loaded as an agent sheet, so its UA-only
-  // ::-moz-reveal selector doesn't parse as an author sheet here.
-  {
-    sourceName: /\bmegalist-agent\.css$/i,
-    errorMessage: /Unknown pseudo-class or pseudo-element ‘.*::-moz-reveal’/i,
-    isFromDevTools: false,
-  },
   // These variables are declared somewhere else, and error when we load the
   // files directly. They're all marked intermittent because their appearance
   // in the error console seems to not be consistent.
@@ -47,12 +40,6 @@ let ignoreList = [
     intermittent: true,
     errorMessage: /Property contained reference to invalid variable.*color/i,
     isFromDevTools: true,
-  },
-  {
-    sourceName: /web\/viewer\.css$/i,
-    errorMessage:
-      /Unknown property ‘text-size-adjust’\. {2}Declaration dropped\./i,
-    isFromDevTools: false,
   },
 ];
 

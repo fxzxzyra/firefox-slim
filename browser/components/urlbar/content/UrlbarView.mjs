@@ -2641,14 +2641,6 @@ export class UrlbarView {
         setURL = true;
         break;
       case UrlbarShared.RESULT_TYPE.SEARCH:
-        if (
-          result.payload.suggestionObject?.suggestionType == "important_dates"
-        ) {
-          // Don't show action for important date results because clicking them
-          // searches for the name of the event which is in the description and
-          // not the title.
-          break;
-        }
         if (result.payload.inPrivateWindow) {
           if (result.payload.isPrivateEngine) {
             actionSetter = () => {
@@ -2944,15 +2936,6 @@ export class UrlbarView {
     } else {
       item.removeAttribute("icon-size");
       favicon.removeAttribute("icon-size");
-    }
-
-    if (result.richSuggestionIconVariation) {
-      favicon.setAttribute(
-        "icon-variation",
-        result.richSuggestionIconVariation
-      );
-    } else {
-      favicon.removeAttribute("icon-variation");
     }
 
     let description = item._elements.get("description");

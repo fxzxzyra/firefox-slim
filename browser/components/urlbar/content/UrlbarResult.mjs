@@ -71,7 +71,6 @@ export class UrlbarResult {
    * @param {string} [params.providerName]
    * @param {number} [params.resultSpan]
    * @param {number} [params.richSuggestionIconSize]
-   * @param {string} [params.richSuggestionIconVariation]
    * @param {{id: string, args?: L10nArgs}} [params.rowLabel]
    * @param {boolean} [params.showFeedbackMenu]
    * @param {number} [params.suggestedIndex]
@@ -99,7 +98,6 @@ export class UrlbarResult {
     providerName,
     resultSpan,
     richSuggestionIconSize,
-    richSuggestionIconVariation,
     rowLabel,
     showFeedbackMenu = false,
     suggestedIndex,
@@ -149,7 +147,6 @@ export class UrlbarResult {
     this.#isRichSuggestion = isRichSuggestion;
     this.#isSuggestedIndexRelativeToGroup = isSuggestedIndexRelativeToGroup;
     this.#richSuggestionIconSize = richSuggestionIconSize;
-    this.#richSuggestionIconVariation = richSuggestionIconVariation;
     this.#providerName = providerName;
     this.#resultSpan = resultSpan;
     this.#rowLabel = rowLabel;
@@ -373,15 +370,6 @@ export class UrlbarResult {
     return this.#richSuggestionIconSize;
   }
 
-  /**
-   * The variation of the rich suggestion icon, which the view sets as the
-   * row's `icon-variation` attribute for the stylesheet to match.
-   *
-   * @type {string}
-   */
-  get richSuggestionIconVariation() {
-    return this.#richSuggestionIconVariation;
-  }
   set richSuggestionIconSize(value) {
     this.#richSuggestionIconSize = value;
   }
@@ -644,7 +632,6 @@ export class UrlbarResult {
       providerType: this.#providerType,
       resultSpan: this.#resultSpan,
       richSuggestionIconSize: this.#richSuggestionIconSize,
-      richSuggestionIconVariation: this.#richSuggestionIconVariation,
       rowLabel: this.#rowLabel,
       showFeedbackMenu: this.#showFeedbackMenu,
       suggestedIndex: this.#suggestedIndex,
@@ -662,9 +649,8 @@ export class UrlbarResult {
    * Reconstructs a UrlbarResult from the plain object produced by toWire(),
    * e.g. after it has crossed the Urlbar actor boundary.
    *
-   * Structured clone strips data that doesn't survive it (e.g. a Rust
-   * suggestion's UniFFI `Suggestion` class), so a reconstruction is a lossy
-   * object distinct from the one that was serialized. Where the originals are
+   * Structured clone strips provider-owned prototypes, so a reconstruction
+   * is distinct from the original result. Where the originals are
    * still around -- the parent's own query results -- pass them as
    * `liveResults` to get the original back instead, carrying over the
    * view-assigned `rowIndex` the wire preserves (the original never went
@@ -709,7 +695,6 @@ export class UrlbarResult {
   #providerType;
   #resultSpan;
   #richSuggestionIconSize;
-  #richSuggestionIconVariation;
   #rowLabel;
   #showFeedbackMenu;
   #suggestedIndex;

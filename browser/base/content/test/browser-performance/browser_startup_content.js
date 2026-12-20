@@ -67,8 +67,6 @@ const intermittently_loaded_scripts = {
   modules: new Set([
     "resource://gre/modules/nsAsyncShutdown.sys.mjs",
 
-    // Translations code which may be preffed on.
-    "resource://gre/actors/TranslationsChild.sys.mjs",
     "resource://gre/modules/languagedetector/LanguageDetector.sys.mjs",
     "moz-src:///dom/console/ConsoleAPIStorage.sys.mjs", // Logging related.
 

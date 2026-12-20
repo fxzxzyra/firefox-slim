@@ -103,8 +103,7 @@ add_task(function test_fromWire_skips_payload_validation() {
   let result = makeUrlResult();
 
   // Simulate an internal field added to the payload after the result was
-  // validated at creation time (e.g. QuickSuggest's suggestionObject, kept on
-  // the payload for dismissal). Such a field isn't in the payload schema, so
+  // validated at creation time. Such a field is not in the payload schema, so
   // re-validating the payload would reject it.
   let wire = result.toWire();
   wire.payload = { ...wire.payload, internalField: { some: "object" } };
@@ -128,26 +127,25 @@ add_task(function test_fromWire_skips_payload_validation() {
 
 add_task(function test_fromWire_resolves_to_live_result() {
   /**
-   * Stands in for a Rust suggestion's UniFFI class, whose prototype structured
-   * clone drops although dismissal checks for it with instanceof.
+   * Provider-owned data keeps its identity when resolving a live result.
    */
-  class Suggestion {}
+  class ProviderData {}
 
   let live = makeUrlResult();
   live.id = 7;
-  live.payload.suggestionObject = new Suggestion();
+  live.payload.providerData = new ProviderData();
 
   let wire = structuredClone(live.toWire());
   wire.rowIndex = 2;
   Assert.ok(
-    !(wire.payload.suggestionObject instanceof Suggestion),
-    "the clone dropped the suggestion's class"
+    !(wire.payload.providerData instanceof ProviderData),
+    "the clone dropped the provider data's class"
   );
 
   let restored = UrlbarResult.fromWire(wire, [makeSearchResult(), live]);
   Assert.strictEqual(restored, live, "the live result with the same id");
   Assert.ok(
-    restored.payload.suggestionObject instanceof Suggestion,
+    restored.payload.providerData instanceof ProviderData,
     "the live payload data the wire dropped is intact"
   );
   Assert.equal(restored.rowIndex, 2, "the wire's rowIndex carried over");

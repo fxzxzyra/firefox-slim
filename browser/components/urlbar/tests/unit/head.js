@@ -1120,7 +1120,6 @@ async function check_results({
     isSuggestedIndexRelativeToGroup: { optional: true, map: v => !!v },
     exposureTelemetry: { optional: true },
     isRichSuggestion: { optional: true },
-    richSuggestionIconVariation: { optional: true },
     bestMatchType: {
       validate(resultIndex, actualResult, key) {
         let expectedValue;
@@ -1185,11 +1184,6 @@ async function check_results({
     bookmarkDateMs: optionalDateValidator,
     frecency: { optional: true },
     lastVisit: optionalDateValidator,
-    // `suggestionObject` is only used for dismissing Suggest Rust results, and
-    // important properties in this object are reflected in the top-level
-    // payload object, so ignore it. There are Suggest tests specifically for
-    // dismissals that indirectly test the important aspects of this property.
-    suggestionObject: { ignore: true },
     // Set by the providers manager on dynamic results, not by their provider.
     viewTemplate: { optional: true },
     viewUpdate: { optional: true },
