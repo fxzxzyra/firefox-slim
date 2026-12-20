@@ -23,14 +23,9 @@
     stroke: var(--fxview-background-color-secondary);
   }
 
-  &:is(.pinnedOnNewTab, .bookmark):not(.attention) .fxview-tab-row-favicon::after {
+  &.bookmark:not(.attention) .fxview-tab-row-favicon::after {
     inset-block-start: 9px;
     inset-inline-end: -6px;
-  }
-
-  &.pinnedOnNewTab .fxview-tab-row-favicon::after,
-  &.pinnedOnNewTab .fxview-tab-row-button::after {
-    background-image: url("chrome://browser/skin/pin-12.svg");
   }
 
   &.bookmark .fxview-tab-row-favicon::after,

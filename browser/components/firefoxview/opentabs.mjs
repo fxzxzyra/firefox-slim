@@ -408,12 +408,11 @@ class OpenTabsInViewCard extends ViewPageContent {
     this.tabs = [];
     this.title = "";
     this.recentBrowsing = false;
-    this.devices = [];
     this.searchQuery = "";
     this.searchResults = null;
     this.showAll = false;
     this.cumulativeSearches = 0;
-    this.controller = new lazy.OpenTabsController(this, {});
+    this.controller = new lazy.OpenTabsController();
   }
 
   static queries = {

@@ -7,7 +7,6 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   ContextualIdentityService:
     "moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs",
-  NewTabUtils: "resource://gre/modules/NewTabUtils.sys.mjs",
 });
 
 export class OpenTabsController {
@@ -38,7 +37,6 @@ export class OpenTabsController {
    *  Array of named tab indicators
    */
   #getIndicatorsForTab(tab) {
-    const url = tab.linkedBrowser?.currentURI?.spec || "";
     let tabIndicators = [];
     let hasAttention =
       (tab.pinned &&
@@ -60,23 +58,8 @@ export class OpenTabsController {
     if (tab.hasAttribute("muted")) {
       tabIndicators.push("muted");
     }
-    if (this.#checkIfPinnedNewTab(url)) {
-      tabIndicators.push("pinnedOnNewTab");
-    }
 
     return tabIndicators;
-  }
-
-  /**
-   * Check if a given url is pinned on the new tab page
-   *
-   * @param {string} url
-   *   url to check
-   * @returns {boolean}
-   *   is tabbed pinned on new tab page
-   */
-  #checkIfPinnedNewTab(url) {
-    return url && lazy.NewTabUtils.pinnedLinks.isPinned({ url });
   }
 
   /**

@@ -391,7 +391,6 @@ export class OpenTabsTabRow extends FxviewTabRowBase {
       class=${classMap({
         "fxview-tab-row-favicon-wrapper": true,
         pinned: this.indicators?.includes("pinned"),
-        pinnedOnNewTab: this.indicators?.includes("pinnedOnNewTab"),
         attention: this.indicators?.includes("attention"),
         bookmark: this.indicators?.includes("bookmark"),
       })}
