@@ -250,7 +250,6 @@ async function setup() {
     // Tests verify that no prefs have been changed so clear any
     // so clear any prefs we may have touched while running tests.
     let prefs = [
-      "services.sync.lastTabFetch",
       "services.settings.clock_skew_seconds",
       "services.settings.last_update_seconds",
       "services.settings.last_etag",

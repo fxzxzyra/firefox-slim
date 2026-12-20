@@ -1,5 +1,4 @@
 [
-  "app.normandy.first_run",
   "app.normandy.user_id",
   "app.update.background.rolledout",
   "app.update.interval",
@@ -56,10 +55,6 @@
   "privacy.trackingprotection.allow_list.hasMigratedCategoryPrefs",
   "security.webauthn.show_ms_settings_link",
   "services.settings.base_attachments_url",
-  "services.sync.clients.lastSync",
-  "services.sync.declinedEngines",
-  "services.sync.globalScore",
-  "services.sync.nextSync",
   "sidebar.main.tools",
   "sidebar.new-sidebar.has-used",
   "sidebar.old-sidebar.has-used",

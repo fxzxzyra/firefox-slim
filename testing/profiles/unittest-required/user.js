@@ -6,8 +6,6 @@
 // NOTE: Toggling prefs for testing features should happen in
 // unittest-features/user.js or in harness/test manifests, not here!
 /* globals user_pref */
-// Make sure Shield doesn't hit the network.
-user_pref("app.normandy.api_url", "");
 // Make sure the notification permission migration test doesn't hit the network.
 user_pref("app.support.baseURL", "http://{server}/support-dummy/");
 // Increase the APZ content response timeout in tests to 1 minute.
@@ -37,8 +35,6 @@ user_pref("browser.search.suggest.timeout", 10000); // use a 10s suggestion time
 user_pref("browser.startup.page", 0); // use about:blank, not browser.startup.homepage
 // Don't show a delay when hiding the audio indicator during tests
 user_pref("browser.tabs.delayHidingAudioPlayingIconMS", 0);
-// Ensure UITour won't hit the network
-user_pref("browser.uitour.url", "http://{server}/uitour-dummy/tour");
 
 user_pref("browser.urlbar.speculativeConnect.enabled", false);
 // Turn off search suggestions in the location bar so as not to trigger network

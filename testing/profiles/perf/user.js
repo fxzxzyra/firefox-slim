@@ -4,7 +4,6 @@
 
 // Base preferences file used by performance harnesses
 /* globals user_pref */
-user_pref("app.normandy.api_url", "https://127.0.0.1/selfsupport-dummy/");
 // Disable Bookmark backups by default.
 user_pref("browser.bookmarks.max_backups", 0);
 user_pref("browser.cache.disk.smart_size.enabled", false);
@@ -96,4 +95,3 @@ user_pref("media.webspeech.synth.dont_notify_on_error", true);
 // Turn off remote settings improvements and nimbus
 user_pref("nimbus.rollouts.enabled", false);
 user_pref("app.shield.optoutstudies.enabled", false);
-user_pref("services.sync.prefs.sync.app.shield.optoutstudies.enabled", false);

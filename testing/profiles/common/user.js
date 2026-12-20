@@ -63,8 +63,6 @@ user_pref("media.getdisplaymedia.screencapturekit.picker.enabled", false);
 user_pref("browser.region.network.url", "");
 // Do not unload tabs on low memory when testing
 user_pref("browser.tabs.unloadOnLowMemory", false);
-// Don't pull Top Sites content from the network
-user_pref("browser.topsites.contile.enabled", false);
 // Default Glean to "record but don't report" mode, and to never trigger
 // activity-based ping submission. Docs:
 // https://firefox-source-docs.mozilla.org/toolkit/components/glean/dev/preferences.html

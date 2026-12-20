@@ -4,8 +4,6 @@
 
 // Preferences file used by the raptor harness
 /* globals user_pref */
-// prevents normandy from running updates during the tests
-user_pref("app.normandy.enabled", false);
 
 // Disable Safe Browsing list updates.
 user_pref("browser.safebrowsing.update.enabled", false);
@@ -82,9 +80,7 @@ user_pref("remote.prefs.recommended", false);
 
 // Avoid unexpected network connections and downloads during the tests.
 user_pref("browser.discovery.enabled", false);
-user_pref("browser.ml.enable", false);
 user_pref("browser.search.update", false);
-user_pref("browser.translations.enable", false);
 
 user_pref("browser.urlbar.suggest.searches", false);
 user_pref("datareporting.policy.dataSubmissionPolicyAccepted", false);
