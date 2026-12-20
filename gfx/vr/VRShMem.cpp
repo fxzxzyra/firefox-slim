@@ -17,7 +17,7 @@ void YieldThread() { ::sleep(0); }
 }  // anonymous namespace
 
 VRShMem::VRShMem()
-    : mOwnedShmem(mozilla::MakeUnique<VRExternalShmem>()),
+    : mOwnedShmem(std::make_unique<VRExternalShmem>()),
       mExternalShmem(mOwnedShmem.get()) {
   ClearShMem();
 }

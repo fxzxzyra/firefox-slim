@@ -52,10 +52,9 @@ VRService::VRService(volatile VRExternalShmem* aShmem)
     : mSystemState{},
       mBrowserState{},
       mShutdownRequested(false),
+      mShmem(std::make_unique<VRShMem>(aShmem)),
       mLastHapticState{},
-      mFrameStartTime{} {
-  mShmem = MakeUnique<VRShMem>(aShmem);
-}
+      mFrameStartTime{} {}
 
 VRService::~VRService() { Stop(); }
 
@@ -154,10 +153,6 @@ void VRService::ServiceInitialize() {
       session = nullptr;
     }
   } else {
-    // We try Oculus first to ensure we use Oculus
-    // devices trough the most native interface
-    // when possible.
-
     // Try OpenVR
     if (!session) {
       session = std::make_unique<OpenVRSession>();

@@ -145,7 +145,7 @@ VRManager::VRManager()
 
 void VRManager::OpenShmem() {
   if (mShmem == nullptr) {
-    mShmem = MakeUnique<VRShMem>();
+    mShmem = std::make_unique<VRShMem>();
     mServiceHost->CreateService(mShmem->GetExternalShmem());
   } else {
     mShmem->ClearShMem();
