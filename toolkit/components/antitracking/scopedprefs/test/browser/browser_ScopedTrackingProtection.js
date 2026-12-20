@@ -8,14 +8,6 @@
 
 "use strict";
 
-add_setup(async function () {
-  registerCleanupFunction(() => {
-    SpecialPowers.clearUserPref(
-      "privacy.trackingprotection.allow_list.hasUserInteractedWithETPSettings"
-    );
-  });
-});
-
 const PREF_NORMAL = "privacy.trackingprotection.enabled";
 const PREF_PRIVATE = "privacy.trackingprotection.pbmode.enabled";
 const SCOPED_PREF = Ci.nsIScopedPrefs.PRIVACY_TRACKINGPROTECTION_ENABLED;

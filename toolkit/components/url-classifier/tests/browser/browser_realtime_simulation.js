@@ -45,9 +45,6 @@ add_setup(async function () {
 
   registerCleanupFunction(async () => {
     UrlClassifierTestUtils.cleanRealTimeSimulatorCache();
-    Services.prefs.clearUserPref(
-      "privacy.trackingprotection.allow_list.hasUserInteractedWithETPSettings"
-    );
   });
 });
 

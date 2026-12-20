@@ -6,10 +6,6 @@
 
 registerCleanupFunction(() => {
   UrlClassifierTestUtils.cleanupTestTrackers();
-  // It's unclear why/where this pref ends up getting set, but we ought to reset it.
-  Services.prefs.clearUserPref(
-    "privacy.trackingprotection.allow_list.hasUserInteractedWithETPSettings"
-  );
 });
 
 add_setup(async function () {

@@ -45,11 +45,6 @@ add_setup(async function () {
     ],
   });
 
-  registerCleanupFunction(async function () {
-    Services.prefs.clearUserPref(
-      "privacy.trackingprotection.allow_list.hasUserInteractedWithETPSettings"
-    );
-  });
 });
 
 // The following are convenience objects that allow you to quickly see what is

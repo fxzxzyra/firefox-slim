@@ -314,11 +314,6 @@ add_setup(async () => {
     maxTouchPoints: SPOOFED_MAX_TOUCH_POINTS[AppConstants.platform],
   };
 
-  registerCleanupFunction(async function () {
-    Services.prefs.clearUserPref(
-      "privacy.trackingprotection.allow_list.hasUserInteractedWithETPSettings"
-    );
-  });
 });
 
 const uri = `https://${FRAMER_DOMAIN}/browser/browser/components/resistfingerprinting/test/browser/file_navigator_iframer.html`;

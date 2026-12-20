@@ -129,11 +129,6 @@ const SPOOFED_MAX_TOUCH_POINTS = {
 add_setup(async () => {
   DEFAULT_OSCPU.win = DEFAULT_UA_OS.win = await WindowsOscpuPromise;
 
-  registerCleanupFunction(async function () {
-    Services.prefs.clearUserPref(
-      "privacy.trackingprotection.allow_list.hasUserInteractedWithETPSettings"
-    );
-  });
 });
 
 async function testUserAgentHeader() {

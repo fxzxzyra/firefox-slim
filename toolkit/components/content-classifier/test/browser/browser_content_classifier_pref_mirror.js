@@ -27,13 +27,6 @@ const CONTENT_PREF_RESET = [
   [ANNO_ENGINES_PBM, ""],
 ];
 
-// Set to true as a side effect of changing ETP settings (it gates a one-time
-// allow-list onboarding infobar; see UrlClassifierExceptionListService). It is
-// not a mirror pref, but it gets written while the ETP prefs are toggled, so it
-// is pinned once in add_setup() to keep popping from leaking it.
-const HAS_INTERACTED_PREF =
-  "privacy.trackingprotection.allow_list.hasUserInteractedWithETPSettings";
-
 // Annotation engines whose url-classifier counterparts are created
 // unconditionally, so the mirror lists them regardless of the ETP prefs.
 const ALWAYS_ON_ANNOTATION = "cryptominers,fingerprinters,social-trackers";
@@ -82,16 +75,12 @@ async function enableMirror(overrides = {}) {
 // lazily on the first real channel classification. Force that here so the
 // singleton (and its pref callbacks) are live for every task.
 add_setup(async function () {
-  // Pin the interaction flag for the whole file; the ETP prefs the tasks toggle
-  // would otherwise flip it and leave it changed past the suite.
-  await SpecialPowers.pushPrefEnv({ set: [[HAS_INTERACTED_PREF, false]] });
-
   registerCleanupFunction(() => {
     for (const [pref] of CONTENT_PREF_RESET) {
       Services.prefs.clearUserPref(pref);
     }
     // The mirror's ownership marker is a hidden pref, so it is not part of the
-    // pushPrefEnv above; clear it by hand in case a task left it claimed.
+    // per-task pushPrefEnv; clear it by hand in case a task left it claimed.
     Services.prefs.clearUserPref(OWNS_PREFS);
   });
 

@@ -69,11 +69,6 @@ let expectedResults = {};
 var UNMODIFIED_CANVAS_DATA = undefined;
 
 add_setup(async function () {
-  registerCleanupFunction(async function () {
-    Services.prefs.clearUserPref(
-      "privacy.trackingprotection.allow_list.hasUserInteractedWithETPSettings"
-    );
-  });
 
   // Make sure Old Randomization is the only one on
   await SpecialPowers.pushPrefEnv({

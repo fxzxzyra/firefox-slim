@@ -13,9 +13,6 @@ add_setup(async function () {
   registerCleanupFunction(() => {
     UrlClassifierTestUtils.cleanupTestTrackers();
     Services.prefs.clearUserPref(TRACKING_PREF);
-    Services.prefs.clearUserPref(
-      "privacy.trackingprotection.allow_list.hasUserInteractedWithETPSettings"
-    );
   });
 });
 
