@@ -23,6 +23,18 @@ class nsICacheEntry;
 namespace mozilla {
 
 namespace net {
+
+enum class LNAPermission {
+  Granted,
+  Denied,
+  Pending,
+};
+
+struct LNAPerms {
+  LNAPermission mLocalHostPermission{LNAPermission::Pending};
+  LNAPermission mLocalNetworkPermission{LNAPermission::Pending};
+};
+
 class nsHttpResponseHead;
 class nsHttpRequestHead;
 class CacheControlParser;

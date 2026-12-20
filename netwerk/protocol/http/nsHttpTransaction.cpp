@@ -1135,8 +1135,6 @@ already_AddRefed<nsHttpConnectionInfo> nsHttpTransaction::GetConnInfo() const {
   return connInfo.forget();
 }
 
-nsHttpTransaction* nsHttpTransaction::AsHttpTransaction() { return this; }
-
 nsHttpTransaction::HTTPSSVC_CONNECTION_FAILED_REASON
 nsHttpTransaction::ErrorCodeToFailedReason(nsresult aErrorCode) {
   HTTPSSVC_CONNECTION_FAILED_REASON reason = HTTPSSVC_CONNECTION_OTHERS;

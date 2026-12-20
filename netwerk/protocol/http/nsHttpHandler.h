@@ -17,7 +17,6 @@
 #include "mozilla/TimeStamp.h"
 #include "mozilla/net/Dictionary.h"
 #include "mozilla/net/HttpActivityArgs.h"
-#include "mozilla/net/HttpConnectionMgrShell.h"
 #include "nsCOMPtr.h"
 #include "nsHttp.h"
 #include "nsHttpAuthCache.h"
@@ -57,9 +56,10 @@ class ATokenBucketEvent;
 class EventTokenBucket;
 class Tickler;
 class nsHttpConnection;
+class nsHttpConnectionMgr;
 class nsHttpConnectionInfo;
 class HttpBaseChannel;
-class HttpTransactionShell;
+class nsHttpTransaction;
 class AltSvcMapping;
 
 /*
@@ -226,7 +226,7 @@ class nsHttpHandler final : public nsIHttpProtocolHandler,
   nsHttpAuthCache* AuthCache(bool aPrivate) {
     return aPrivate ? mPrivateAuthCache : mAuthCache;
   }
-  nsHttpConnectionMgr* ConnMgr() { return mConnMgr->AsHttpConnectionMgr(); }
+  nsHttpConnectionMgr* ConnMgr() { return mConnMgr.get(); }
 
   AltSvcCache* AltServiceCache() const {
     MOZ_ASSERT(XRE_IsParentProcess());
@@ -256,27 +256,27 @@ class nsHttpHandler final : public nsIHttpProtocolHandler,
   // Called to kick-off a new transaction, by default the transaction
   // will be put on the pending transaction queue if it cannot be
   // initiated at this time.  Callable from any thread.
-  [[nodiscard]] nsresult InitiateTransaction(HttpTransactionShell* trans,
+  [[nodiscard]] nsresult InitiateTransaction(nsHttpTransaction* trans,
                                              int32_t priority);
 
   // This function is also called to kick-off a new transaction. But the new
   // transaction will take a sticky connection from |transWithStickyConn|
   // and reuse it.
   [[nodiscard]] nsresult InitiateTransactionWithStickyConn(
-      HttpTransactionShell* trans, int32_t priority,
-      HttpTransactionShell* transWithStickyConn);
+      nsHttpTransaction* trans, int32_t priority,
+      nsHttpTransaction* transWithStickyConn);
 
   // Called to change the priority of an existing transaction that has
   // already been initiated.
-  [[nodiscard]] nsresult RescheduleTransaction(HttpTransactionShell* trans,
+  [[nodiscard]] nsresult RescheduleTransaction(nsHttpTransaction* trans,
                                                int32_t priority);
 
-  void UpdateClassOfServiceOnTransaction(HttpTransactionShell* trans,
+  void UpdateClassOfServiceOnTransaction(nsHttpTransaction* trans,
                                          const ClassOfService& classOfService);
 
   // Called to cancel a transaction, which may or may not be assigned to
   // a connection.  Callable from any thread.
-  [[nodiscard]] nsresult CancelTransaction(HttpTransactionShell* trans,
+  [[nodiscard]] nsresult CancelTransaction(nsHttpTransaction* trans,
                                            nsresult reason);
 
   // Called when a connection is done processing a transaction.  Callable
@@ -477,7 +477,7 @@ class nsHttpHandler final : public nsIHttpProtocolHandler,
 
   HttpTrafficAnalyzer* GetHttpTrafficAnalyzer();
 
-  nsresult CompleteUpgrade(HttpTransactionShell* aTrans,
+  nsresult CompleteUpgrade(nsHttpTransaction* aTrans,
                            nsIHttpUpgradeListener* aUpgradeListener);
 
   // Used for force-reloads: closes idle persistent connections and prevents
@@ -549,7 +549,7 @@ class nsHttpHandler final : public nsIHttpProtocolHandler,
   RefPtr<nsHttpAuthCache> mPrivateAuthCache;
 
   // the connection manager
-  RefPtr<HttpConnectionMgrShell> mConnMgr;
+  RefPtr<nsHttpConnectionMgr> mConnMgr;
 
   UniquePtr<AltSvcCache> mAltSvcCache;
 

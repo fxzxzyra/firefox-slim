@@ -359,13 +359,12 @@ nsHttpConnectionMgr::Observe(nsISupports* subject, const char* topic,
 
 //-----------------------------------------------------------------------------
 
-nsresult nsHttpConnectionMgr::AddTransaction(HttpTransactionShell* trans,
+nsresult nsHttpConnectionMgr::AddTransaction(nsHttpTransaction* trans,
                                              int32_t priority) {
   LOG(("nsHttpConnectionMgr::AddTransaction [trans=%p %d]\n", trans, priority));
   // Make sure a transaction is not in a pending queue.
-  CheckTransInPendingQueue(trans->AsHttpTransaction());
-  return PostEvent(&nsHttpConnectionMgr::OnMsgNewTransaction, priority,
-                   trans->AsHttpTransaction());
+  CheckTransInPendingQueue(trans);
+  return PostEvent(&nsHttpConnectionMgr::OnMsgNewTransaction, priority, trans);
 }
 
 class NewTransactionData : public ARefBase {
@@ -387,32 +386,31 @@ class NewTransactionData : public ARefBase {
 };
 
 nsresult nsHttpConnectionMgr::AddTransactionWithStickyConn(
-    HttpTransactionShell* trans, int32_t priority,
-    HttpTransactionShell* transWithStickyConn) {
+    nsHttpTransaction* trans, int32_t priority,
+    nsHttpTransaction* transWithStickyConn) {
   LOG(
       ("nsHttpConnectionMgr::AddTransactionWithStickyConn "
        "[trans=%p %d transWithStickyConn=%p]\n",
        trans, priority, transWithStickyConn));
   // Make sure a transaction is not in a pending queue.
-  CheckTransInPendingQueue(trans->AsHttpTransaction());
+  CheckTransInPendingQueue(trans);
 
   RefPtr<NewTransactionData> data =
-      new NewTransactionData(trans->AsHttpTransaction(), priority,
-                             transWithStickyConn->AsHttpTransaction());
+      new NewTransactionData(trans, priority, transWithStickyConn);
   return PostEvent(&nsHttpConnectionMgr::OnMsgNewTransactionWithStickyConn, 0,
                    data);
 }
 
-nsresult nsHttpConnectionMgr::RescheduleTransaction(HttpTransactionShell* trans,
+nsresult nsHttpConnectionMgr::RescheduleTransaction(nsHttpTransaction* trans,
                                                     int32_t priority) {
   LOG(("nsHttpConnectionMgr::RescheduleTransaction [trans=%p %d]\n", trans,
        priority));
   return PostEvent(&nsHttpConnectionMgr::OnMsgReschedTransaction, priority,
-                   trans->AsHttpTransaction());
+                   trans);
 }
 
 void nsHttpConnectionMgr::UpdateClassOfServiceOnTransaction(
-    HttpTransactionShell* trans, const ClassOfService& classOfService) {
+    nsHttpTransaction* trans, const ClassOfService& classOfService) {
   LOG(
       ("nsHttpConnectionMgr::UpdateClassOfServiceOnTransaction [trans=%p "
        "classOfService flags=%" PRIu32 " inc=%d]\n",
@@ -436,17 +434,16 @@ void nsHttpConnectionMgr::UpdateClassOfServiceOnTransaction(
   (void)target->Dispatch(NS_NewRunnableFunction(
       "nsHttpConnectionMgr::CallUpdateClassOfServiceOnTransaction",
       [cos{classOfService}, self{std::move(self)}, trans = RefPtr{trans}]() {
-        self->OnMsgUpdateClassOfServiceOnTransaction(
-            cos, trans->AsHttpTransaction());
+        self->OnMsgUpdateClassOfServiceOnTransaction(cos, trans);
       }));
 }
 
-nsresult nsHttpConnectionMgr::CancelTransaction(HttpTransactionShell* trans,
+nsresult nsHttpConnectionMgr::CancelTransaction(nsHttpTransaction* trans,
                                                 nsresult reason) {
   LOG(("nsHttpConnectionMgr::CancelTransaction [trans=%p reason=%" PRIx32 "]\n",
        trans, static_cast<uint32_t>(reason)));
   return PostEvent(&nsHttpConnectionMgr::OnMsgCancelTransaction,
-                   static_cast<int32_t>(reason), trans->AsHttpTransaction());
+                   static_cast<int32_t>(reason), trans);
 }
 
 nsresult nsHttpConnectionMgr::PruneDeadConnections() {
@@ -632,14 +629,14 @@ class nsCompleteUpgradeData : public ARefBase {
 };
 
 nsresult nsHttpConnectionMgr::CompleteUpgrade(
-    HttpTransactionShell* aTrans, nsIHttpUpgradeListener* aUpgradeListener) {
+    nsHttpTransaction* aTrans, nsIHttpUpgradeListener* aUpgradeListener) {
   // test if aUpgradeListener is a wrapped JsObject
   nsCOMPtr<nsIXPConnectWrappedJS> wrapper = do_QueryInterface(aUpgradeListener);
 
   bool wrapped = !!wrapper;
 
-  RefPtr<nsCompleteUpgradeData> data = new nsCompleteUpgradeData(
-      aTrans->AsHttpTransaction(), aUpgradeListener, wrapped);
+  RefPtr<nsCompleteUpgradeData> data =
+      new nsCompleteUpgradeData(aTrans, aUpgradeListener, wrapped);
   return PostEvent(&nsHttpConnectionMgr::OnMsgCompleteUpgrade, 0, data);
 }
 
@@ -4141,8 +4138,6 @@ already_AddRefed<ConnectionEntry> nsHttpConnectionMgr::FindConnectionEntry(
     const nsHttpConnectionInfo* ci) {
   return mCT.Get(ci->HashKey());
 }
-
-nsHttpConnectionMgr* nsHttpConnectionMgr::AsHttpConnectionMgr() { return this; }
 
 void nsHttpConnectionMgr::NewIdleConnectionAdded(uint32_t timeToLive) {
   mNumIdleConns++;

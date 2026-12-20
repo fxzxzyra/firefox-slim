@@ -2603,28 +2603,28 @@ bool nsHttpHandler::IsHttp3SupportedByServer(
   return altSvc.Find("h3=") != -1;
 }
 
-nsresult nsHttpHandler::InitiateTransaction(HttpTransactionShell* aTrans,
+nsresult nsHttpHandler::InitiateTransaction(nsHttpTransaction* aTrans,
                                             int32_t aPriority) {
   return mConnMgr->AddTransaction(aTrans, aPriority);
 }
 nsresult nsHttpHandler::InitiateTransactionWithStickyConn(
-    HttpTransactionShell* aTrans, int32_t aPriority,
-    HttpTransactionShell* aTransWithStickyConn) {
+    nsHttpTransaction* aTrans, int32_t aPriority,
+    nsHttpTransaction* aTransWithStickyConn) {
   return mConnMgr->AddTransactionWithStickyConn(aTrans, aPriority,
                                                 aTransWithStickyConn);
 }
 
-nsresult nsHttpHandler::RescheduleTransaction(HttpTransactionShell* trans,
+nsresult nsHttpHandler::RescheduleTransaction(nsHttpTransaction* trans,
                                               int32_t priority) {
   return mConnMgr->RescheduleTransaction(trans, priority);
 }
 
 void nsHttpHandler::UpdateClassOfServiceOnTransaction(
-    HttpTransactionShell* trans, const ClassOfService& classOfService) {
+    nsHttpTransaction* trans, const ClassOfService& classOfService) {
   mConnMgr->UpdateClassOfServiceOnTransaction(trans, classOfService);
 }
 
-nsresult nsHttpHandler::CancelTransaction(HttpTransactionShell* trans,
+nsresult nsHttpHandler::CancelTransaction(nsHttpTransaction* trans,
                                           nsresult reason) {
   return mConnMgr->CancelTransaction(trans, reason);
 }
@@ -2663,7 +2663,7 @@ nsWeakPtr nsHttpHandler::GetWeakHttpChannel(uint64_t aId) {
 }
 
 nsresult nsHttpHandler::CompleteUpgrade(
-    HttpTransactionShell* aTrans, nsIHttpUpgradeListener* aUpgradeListener) {
+    nsHttpTransaction* aTrans, nsIHttpUpgradeListener* aUpgradeListener) {
   return mConnMgr->CompleteUpgrade(aTrans, aUpgradeListener);
 }
 

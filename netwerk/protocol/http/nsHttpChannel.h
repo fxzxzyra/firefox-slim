@@ -8,13 +8,13 @@
 #include "AlternateServices.h"
 #include "AutoClose.h"
 #include "HttpBaseChannel.h"
-#include "HttpTransactionShell.h"
 #include "TimingStruct.h"
 #include "mozilla/AtomicBitfields.h"
 #include "mozilla/Atomics.h"
 #include "mozilla/Mutex.h"
 #include "mozilla/extensions/PStreamFilterParent.h"
 #include "mozilla/net/DocumentLoadListener.h"
+#include "nsHttp.h"
 #include "nsHttpResponseHead.h"
 #include "nsIAsyncVerifyRedirectCallback.h"
 #include "nsICacheEntry.h"
@@ -46,6 +46,8 @@ class nsITransportSecurityInfo;
 
 namespace mozilla {
 namespace net {
+
+class nsHttpTransaction;
 
 class nsChannelClassifier;
 class HttpChannelSecurityWarningReporter;
@@ -365,7 +367,7 @@ class nsHttpChannel final : public HttpBaseChannel,
   [[nodiscard]] nsresult SetupChannelForTransaction();
   [[nodiscard]] nsresult InitTransaction();
   [[nodiscard]] nsresult DispatchTransaction(
-      HttpTransactionShell* aTransWithStickyConn);
+      nsHttpTransaction* aTransWithStickyConn);
   [[nodiscard]] nsresult CallOnStartRequest();
   [[nodiscard]] nsresult ProcessResponse(nsHttpConnectionInfo* aConnInfo);
   void AsyncContinueProcessResponse(nsHttpConnectionInfo* aConnInfo);
@@ -467,20 +469,20 @@ class nsHttpChannel final : public HttpBaseChannel,
   [[nodiscard]] nsresult OnDoneReadingPartialCacheEntry(bool* streamDone);
 
   [[nodiscard]] nsresult DoAuthRetry(
-      HttpTransactionShell* aTransWithStickyConn,
+      nsHttpTransaction* aTransWithStickyConn,
       const std::function<nsresult(nsHttpChannel*, nsresult)>&
           aContinueOnStopRequestFunc);
   [[nodiscard]] nsresult ContinueDoAuthRetry(
-      HttpTransactionShell* aTransWithStickyConn,
+      nsHttpTransaction* aTransWithStickyConn,
       const std::function<nsresult(nsHttpChannel*, nsresult)>&
           aContinueOnStopRequestFunc);
   [[nodiscard]] MOZ_NEVER_INLINE nsresult
-  DoConnect(HttpTransactionShell* aTransWithStickyConn = nullptr);
+  DoConnect(nsHttpTransaction* aTransWithStickyConn = nullptr);
   [[nodiscard]] nsresult DoConnectActual(
-      HttpTransactionShell* aTransWithStickyConn);
+      nsHttpTransaction* aTransWithStickyConn);
   [[nodiscard]] nsresult ContinueOnStopRequestAfterAuthRetry(
       nsresult aStatus, bool aAuthRetry, bool aIsFromNet, bool aContentComplete,
-      HttpTransactionShell* aTransWithStickyConn);
+      nsHttpTransaction* aTransWithStickyConn);
   [[nodiscard]] nsresult ContinueOnStopRequest(nsresult status, bool aIsFromNet,
                                                bool aContentComplete);
 
@@ -633,8 +635,8 @@ class nsHttpChannel final : public HttpBaseChannel,
   nsCOMPtr<nsICancelable> mProxyRequest;
 
   nsCOMPtr<nsIRequest> mTransactionPump;
-  RefPtr<HttpTransactionShell> mTransaction;
-  RefPtr<HttpTransactionShell> mTransactionSticky;
+  RefPtr<nsHttpTransaction> mTransaction;
+  RefPtr<nsHttpTransaction> mTransactionSticky;
 
   Atomic<uint64_t, Relaxed> mLogicalOffset{0};
 

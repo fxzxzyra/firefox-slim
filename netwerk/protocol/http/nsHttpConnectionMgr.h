@@ -8,7 +8,6 @@
 #include "ARefBase.h"
 #include "ConnectionEntry.h"
 #include "DnsAndConnectSocket.h"
-#include "HttpConnectionMgrShell.h"
 #include "mozilla/DataMutex.h"
 #include "mozilla/TimeStamp.h"
 #include "nsClassHashtable.h"
@@ -22,12 +21,15 @@
 #include "nsThreadUtils.h"
 #include "nsWeakReference.h"
 
+class nsIEventTarget;
 class nsIHttpUpgradeListener;
+class nsIInterfaceRequestor;
 
 namespace mozilla::net {
 class EventTokenBucket;
 class HttpConnectionBase;
 class NullHttpTransaction;
+class SpeculativeTransaction;
 struct HttpRetParams;
 struct Http3ConnectionStatsParams;
 
@@ -37,14 +39,111 @@ struct Http3ConnectionStatsParams;
 class nsHttpConnectionMgr;
 using nsConnEventHandler = void (nsHttpConnectionMgr::*)(int32_t, ARefBase*);
 
-class nsHttpConnectionMgr final : public HttpConnectionMgrShell,
-                                  public nsIObserver,
-                                  nsINamed {
+class nsHttpConnectionMgr final : public nsIObserver, nsINamed {
  public:
   NS_DECL_THREADSAFE_ISUPPORTS
-  NS_DECL_HTTPCONNECTIONMGRSHELL
   NS_DECL_NSIOBSERVER
   NS_DECL_NSINAMED
+
+  enum nsParamName : uint32_t {
+    MAX_URGENT_START_Q,
+    MAX_CONNECTIONS,
+    MAX_PERSISTENT_CONNECTIONS_PER_HOST,
+    MAX_PERSISTENT_CONNECTIONS_PER_PROXY,
+    MAX_REQUEST_DELAY,
+    THROTTLING_ENABLED,
+    THROTTLING_SUSPEND_FOR,
+    THROTTLING_RESUME_FOR,
+    THROTTLING_READ_LIMIT,
+    THROTTLING_READ_INTERVAL,
+    THROTTLING_HOLD_TIME,
+    THROTTLING_MAX_TIME,
+    PROXY_BE_CONSERVATIVE
+  };
+
+  nsresult Init(uint16_t maxUrgentExcessiveConns, uint16_t maxConnections,
+                uint16_t maxPersistentConnectionsPerHost,
+                uint16_t maxPersistentConnectionsPerProxy,
+                uint16_t maxRequestDelay, bool throttleEnabled,
+                uint32_t throttleSuspendFor, uint32_t throttleResumeFor,
+                uint32_t throttleHoldTime, uint32_t throttleMaxTime,
+                bool beConservativeForProxy);
+  nsresult Shutdown();
+  // called from main thread to post a new request token bucket
+  // to the socket thread
+  nsresult UpdateRequestTokenBucket(EventTokenBucket* aBucket);
+  // Close all idle persistent connections and prevent any active connections
+  // from being reused.
+  nsresult DoShiftReloadConnectionCleanup();
+  // Like DoShiftReloadConnectionCleanup() above, but only for connections
+  // whose origin attributes match the CI. Also resets CI specific information
+  // such as Happy Eyeballs history.
+  nsresult DoShiftReloadConnectionCleanupWithConnInfo(nsHttpConnectionInfo*);
+  // Close all idle persistent connections and keep active ones.
+  nsresult CloseAllIdleConnections();
+  // called to force the connection manager to prune its list of idle
+  // connections.
+  nsresult PruneDeadConnections();
+  // this cancels all outstanding transactions but does not shut down the mgr
+  void AbortAndCloseAllConnections(int32_t, ARefBase*);
+  // called to update a parameter after the connection manager has already
+  // been initialized.
+  nsresult UpdateParam(nsParamName name, uint16_t value);
+  // Causes a large amount of connection diagnostic information to be
+  // printed to the javascript console
+  void PrintDiagnostics();
+  nsresult UpdateCurrentBrowserId(uint64_t aId);
+  // adds a transaction to the list of managed transactions.
+  nsresult AddTransaction(nsHttpTransaction*, int32_t priority);
+  // Add a new transaction with a sticky connection from |transWithStickyConn|.
+  nsresult AddTransactionWithStickyConn(nsHttpTransaction* trans,
+                                        int32_t priority,
+                                        nsHttpTransaction* transWithStickyConn);
+  // called to reschedule the given transaction.  it must already have been
+  // added to the connection manager via AddTransaction.
+  nsresult RescheduleTransaction(nsHttpTransaction*, int32_t priority);
+  void UpdateClassOfServiceOnTransaction(nsHttpTransaction*,
+                                         const ClassOfService& classOfService);
+  // cancels a transaction w/ the given reason.
+  nsresult CancelTransaction(nsHttpTransaction*, nsresult reason);
+  // called when a connection is done processing a transaction.  if the
+  // connection can be reused then it will be added to the idle list, else
+  // it will be closed.
+  nsresult ReclaimConnection(HttpConnectionBase* conn);
+  // called to force the transaction queue to be processed once more, giving
+  // preference to the specified connection.
+  // Try and process all pending transactions
+  nsresult ProcessPendingQ(nsHttpConnectionInfo*);
+  nsresult ProcessPendingQ();
+  // called to get a reference to the socket transport service.  the socket
+  // transport service is not available when the connection manager is down.
+  nsresult GetSocketThreadTarget(nsIEventTarget**);
+  // called to indicate a transaction for the connectionInfo is likely coming
+  // soon. The connection manager may use this information to start a TCP
+  // and/or SSL level handshake for that resource immediately so that it is
+  // ready when the transaction is submitted. No obligation is taken on by the
+  // connection manager, nor is the submitter obligated to actually submit a
+  // real transaction for this connectionInfo.
+  nsresult SpeculativeConnect(nsHttpConnectionInfo*, nsIInterfaceRequestor*,
+                              uint32_t caps = 0,
+                              SpeculativeTransaction* = nullptr,
+                              bool aFetchHTTPSRR = false);
+  // "VerifyTraffic" means marking connections now, and then check again in
+  // N seconds to see if there's been any traffic and if not, kill
+  // that connection.
+  nsresult VerifyTraffic();
+  void ExcludeHttp2(const nsHttpConnectionInfo* ci);
+  void ExcludeHttp3(const nsHttpConnectionInfo* ci);
+  // clears the connection history mCT
+  nsresult ClearConnectionHistory();
+  // called by the main thread to execute the taketransport() logic on the
+  // socket thread after a 101 response has been received and the socket
+  // needs to be transferred to an expectant upgrade listener such as
+  // websockets.
+  // @param aTrans: a transaction that contains a sticky connection. We'll
+  //                take the transport of this connection.
+  nsresult CompleteUpgrade(nsHttpTransaction* aTrans,
+                           nsIHttpUpgradeListener* aUpgradeListener);
 
   //-------------------------------------------------------------------------
   // NOTE: the constructor may only be called on the main thread.

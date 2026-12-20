@@ -1479,7 +1479,7 @@ nsresult nsHttpChannel::ContinueConnect() {
   return rv;
 }
 
-nsresult nsHttpChannel::DoConnect(HttpTransactionShell* aTransWithStickyConn) {
+nsresult nsHttpChannel::DoConnect(nsHttpTransaction* aTransWithStickyConn) {
   LOG(("nsHttpChannel::DoConnect [this=%p]\n", this));
 
   if (!mDNSBlockingPromise.IsEmpty()) {
@@ -1516,7 +1516,7 @@ nsresult nsHttpChannel::DoConnect(HttpTransactionShell* aTransWithStickyConn) {
 }
 
 nsresult nsHttpChannel::DoConnectActual(
-    HttpTransactionShell* aTransWithStickyConn) {
+    nsHttpTransaction* aTransWithStickyConn) {
   LOG(("nsHttpChannel::DoConnectActual [this=%p, aTransWithStickyConn=%p]\n",
        this, aTransWithStickyConn));
 
@@ -1532,7 +1532,7 @@ nsresult nsHttpChannel::DoConnectActual(
 }
 
 nsresult nsHttpChannel::DispatchTransaction(
-    HttpTransactionShell* aTransWithStickyConn) {
+    nsHttpTransaction* aTransWithStickyConn) {
   LOG(("nsHttpChannel::DispatchTransaction [this=%p, aTransWithStickyConn=%p]",
        this, aTransWithStickyConn));
   nsresult rv = InitTransaction();
@@ -10095,7 +10095,7 @@ nsHttpChannel::OnStopRequest(nsIRequest* request, nsresult status) {
     // when it has a sticky connection.
     // In the case we need to retry an authentication request, we need to
     // reuse the connection of |transactionWithStickyConn|.
-    RefPtr<HttpTransactionShell> transactionWithStickyConn;
+    RefPtr<nsHttpTransaction> transactionWithStickyConn;
     if (mCaps & NS_HTTP_STICKY_CONNECTION ||
         mTransaction->HasStickyConnection()) {
       transactionWithStickyConn = mTransaction;
@@ -10219,7 +10219,7 @@ nsHttpChannel::OnStopRequest(nsIRequest* request, nsresult status) {
 
 nsresult nsHttpChannel::ContinueOnStopRequestAfterAuthRetry(
     nsresult aStatus, bool aAuthRetry, bool aIsFromNet, bool aContentComplete,
-    HttpTransactionShell* aTransWithStickyConn) {
+    nsHttpTransaction* aTransWithStickyConn) {
   LOG(
       ("nsHttpChannel::ContinueOnStopRequestAfterAuthRetry "
        "[this=%p, aStatus=%" PRIx32
@@ -11237,7 +11237,7 @@ nsHttpChannel::ResumeAt(uint64_t aStartPos, const nsACString& aEntityID) {
 }
 
 nsresult nsHttpChannel::DoAuthRetry(
-    HttpTransactionShell* aTransWithStickyConn,
+    nsHttpTransaction* aTransWithStickyConn,
     const std::function<nsresult(nsHttpChannel*, nsresult)>&
         aContinueOnStopRequestFunc) {
   LOG(("nsHttpChannel::DoAuthRetry [this=%p, aTransWithStickyConn=%p]\n", this,
@@ -11267,7 +11267,7 @@ nsresult nsHttpChannel::DoAuthRetry(
   // notify "http-on-modify-request" observers
   CallOnModifyRequestObservers();
 
-  RefPtr<HttpTransactionShell> trans(aTransWithStickyConn);
+  RefPtr<nsHttpTransaction> trans(aTransWithStickyConn);
   return CallOrWaitForResume(
       [trans{std::move(trans)}, aContinueOnStopRequestFunc](auto* self) {
         return self->ContinueDoAuthRetry(trans, aContinueOnStopRequestFunc);
@@ -11275,7 +11275,7 @@ nsresult nsHttpChannel::DoAuthRetry(
 }
 
 nsresult nsHttpChannel::ContinueDoAuthRetry(
-    HttpTransactionShell* aTransWithStickyConn,
+    nsHttpTransaction* aTransWithStickyConn,
     const std::function<nsresult(nsHttpChannel*, nsresult)>&
         aContinueOnStopRequestFunc) {
   LOG(("nsHttpChannel::ContinueDoAuthRetry [this=%p]\n", this));
@@ -11314,7 +11314,7 @@ nsresult nsHttpChannel::ContinueDoAuthRetry(
   // notify "http-on-before-connect" observers
   gHttpHandler->OnBeforeConnect(this);
 
-  RefPtr<HttpTransactionShell> trans(aTransWithStickyConn);
+  RefPtr<nsHttpTransaction> trans(aTransWithStickyConn);
   return CallOrWaitForResume(
       [trans{std::move(trans)}, aContinueOnStopRequestFunc](auto* self) {
         nsresult rv = self->DoConnect(trans);

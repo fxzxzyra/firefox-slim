@@ -7,10 +7,10 @@
 
 #include "ARefBase.h"
 #include "EventTokenBucket.h"
-#include "HttpTransactionShell.h"
 #include "TimingStruct.h"
 #include "gtest/MozGtestFriend.h"
 #include "mozilla/StaticPrefs_security.h"
+#include "mozilla/UniquePtr.h"
 #include "mozilla/net/DNS.h"
 #include "mozilla/net/NeckoChannelParams.h"
 #include "nsAHttpConnection.h"
@@ -21,8 +21,10 @@
 #include "nsIClassOfService.h"
 #include "nsIEarlyHintObserver.h"
 #include "nsIInterfaceRequestor.h"
+#include "nsILoadInfo.h"
 #include "nsITLSSocketControl.h"
 #include "nsITimer.h"
+#include "nsITransportSecurityInfo.h"
 #include "nsIWeakReferenceUtils.h"
 #include "nsIWebTransport.h"
 #include "nsTHashMap.h"
@@ -34,11 +36,16 @@ class nsIDNSHTTPSSVCRecord;
 class nsIEventTarget;
 class nsIInputStream;
 class nsIOutputStream;
+class nsIRequest;
 class nsIRequestContext;
+class nsIStreamListener;
+class nsITransportEventSink;
 class nsISVCBRecord;
 
 namespace mozilla::net {
 
+enum HttpTrafficCategory : uint8_t;
+class ProxyConnectResponseHead;
 class HTTPSRecordResolver;
 class nsHttpChunkedDecoder;
 class nsHttpHeaderArray;
@@ -53,7 +60,6 @@ class Http2ConnectTransaction;
 //-----------------------------------------------------------------------------
 
 class nsHttpTransaction final : public nsAHttpTransaction,
-                                public HttpTransactionShell,
                                 public ATokenBucketEvent,
                                 public nsIInputStreamCallback,
                                 public nsIOutputStreamCallback,
@@ -63,13 +69,97 @@ class nsHttpTransaction final : public nsAHttpTransaction,
  public:
   NS_DECL_THREADSAFE_ISUPPORTS
   NS_DECL_NSAHTTPTRANSACTION
-  NS_DECL_HTTPTRANSACTIONSHELL
   NS_DECL_NSIINPUTSTREAMCALLBACK
   NS_DECL_NSIOUTPUTSTREAMCALLBACK
   NS_DECL_NSITIMERCALLBACK
   NS_DECL_NSINAMED
 
   nsHttpTransaction();
+
+  //
+  // called to initialize the transaction
+  //
+  // @param caps
+  //        the transaction capabilities (see nsHttp.h)
+  // @param connInfo
+  //        the connection type for this transaction.
+  // @param reqHeaders
+  //        the request header struct
+  // @param reqBody
+  //        the request body (POST or PUT data stream)
+  // @param target
+  //        the dispatch target were notifications should be sent.
+  // @param callbacks
+  //        the notification callbacks to be given to PSM.
+  // @param browserId
+  //        indicate the id of the browser in which this transaction is being
+  //        loaded.
+  nsresult Init(uint32_t caps, nsHttpConnectionInfo* connInfo,
+                nsHttpRequestHead* reqHeaders, nsIInputStream* reqBody,
+                uint64_t reqContentLength, nsIEventTarget* consumerTarget,
+                nsIInterfaceRequestor* callbacks,
+                nsITransportEventSink* eventsink, uint64_t browserId,
+                HttpTrafficCategory trafficCategory,
+                nsIRequestContext* requestContext,
+                ClassOfService classOfService, uint32_t initialRwin,
+                bool responseTimeoutEnabled, uint64_t channelId,
+                nsILoadInfo::IPAddressSpace aParentIPAddressSpace,
+                const LNAPerms& aLnaPermissionStatus);
+  // @param aListener
+  //        receives notifications.
+  // @param pump
+  //        the pump that will contain the response data. async wait on this
+  //        input stream for data. On first notification, headers should be
+  //        available (check transaction status).
+  nsresult AsyncRead(nsIStreamListener* listener, nsIRequest** pump);
+  // Called to take ownership of the response headers; the transaction
+  // will drop any reference to the response headers after this call.
+  UniquePtr<nsHttpResponseHead> TakeResponseHeadAndConnInfo(
+      nsHttpConnectionInfo** aOut);
+  // Called to take ownership of the trailer headers.
+  // Returning null if there is no trailer.
+  UniquePtr<nsHttpHeaderArray> TakeResponseTrailers();
+  already_AddRefed<nsITransportSecurityInfo> SecurityInfo();
+  void SetSecurityCallbacks(nsIInterfaceRequestor* aCallbacks);
+  void GetNetworkAddresses(NetAddr& self, NetAddr& peer, bool& aEchConfigUsed);
+  // Functions for Timing interface
+  mozilla::TimeStamp GetDomainLookupStart();
+  mozilla::TimeStamp GetDomainLookupEnd();
+  mozilla::TimeStamp GetConnectStart();
+  mozilla::TimeStamp GetTcpConnectEnd();
+  mozilla::TimeStamp GetSecureConnectionStart();
+  mozilla::TimeStamp GetConnectEnd();
+  mozilla::TimeStamp GetRequestStart();
+  mozilla::TimeStamp GetResponseStart();
+  mozilla::TimeStamp GetFirstInterimResponseStart();
+  mozilla::TimeStamp GetFinalResponseHeadersStart();
+  mozilla::TimeStamp GetResponseEnd();
+  void SetDomainLookupStart(mozilla::TimeStamp timeStamp,
+                            bool onlyIfNull = false);
+  void SetDomainLookupEnd(mozilla::TimeStamp timeStamp,
+                          bool onlyIfNull = false);
+  TimingStruct Timings();
+  // Called to set/find out if the transaction generated a complete response.
+  bool ResponseIsComplete();
+  int64_t GetTransferSize();
+  int64_t GetRequestSize();
+  bool IsHttp3Used();
+  // Called to notify that a requested DNS cache entry was refreshed.
+  void SetDNSWasRefreshed();
+  void DontReuseConnection();
+  bool HasStickyConnection() const;
+  void SetH2WSConnRefTaken();
+  bool ProxyConnectFailed();
+  int32_t GetProxyConnectResponseCode();
+  RefPtr<ProxyConnectResponseHead> GetProxyConnectResponseHead();
+  bool TakeRestartedState();
+  uint32_t HTTPSSVCReceivedStage();
+  bool Http2Disabled() const;
+  bool Http3Disabled() const;
+  already_AddRefed<nsHttpConnectionInfo> GetConnInfo() const;
+  bool GetSupportsHTTP3();
+  void SetIsForWebTransport(bool aIsForWebTransport);
+  nsILoadInfo::IPAddressSpace GetTargetIPAddressSpace();
 
   void OnActivated() override;
 
@@ -246,7 +336,7 @@ class nsHttpTransaction final : public nsAHttpTransaction,
   // whose length is not known when the transaction is initialised. Restart
   // and retry logic must not attempt to re-send it, because the body stream
   // has already been consumed.
-  void SetRequestBodyIsStreaming(bool aIsStreaming) override {
+  void SetRequestBodyIsStreaming(bool aIsStreaming) {
     mRequestBodyIsStreaming = aIsStreaming;
   }
   bool RequestBodyIsStreaming() const { return mRequestBodyIsStreaming; }
