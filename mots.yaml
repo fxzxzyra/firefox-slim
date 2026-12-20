@@ -2683,28 +2683,6 @@ modules:
       - *glandium
     machine_name: core_nspr
 
-  - name: 'Core: PDF'
-    description: Rendering code to display documents encoded in the ISO 32000-1 PDF
-      format.
-    includes:
-      - toolkit/components/pdfjs/**/*
-    meta:
-      owners_emeritus:
-        - Brendan Dahl
-      peers_emeritus:
-        - Artur Adib
-        - Vivien Nicolas
-      group: dev-platform
-      url: <https://github.com/mozilla/pdf.js>
-      components:
-        - Core::PDF
-      review_group: pdfjs-reviewers
-    owners:
-      - *calixte
-    peers:
-      - *marco
-    machine_name: core_pdf
-
   - name: 'Core: Permissions'
     description: ''
     includes:

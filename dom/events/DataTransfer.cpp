@@ -62,8 +62,7 @@ static constexpr nsLiteralCString kNonPlainTextExternalFormats[] = {
     nsLiteralCString(kCustomTypesMime), nsLiteralCString(kFileMime),
     nsLiteralCString(kHTMLMime),        nsLiteralCString(kRTFMime),
     nsLiteralCString(kURLMime),         nsLiteralCString(kURLDataMime),
-    nsLiteralCString(kTextMime),        nsLiteralCString(kPNGImageMime),
-    nsLiteralCString(kPDFJSMime)};
+    nsLiteralCString(kTextMime),        nsLiteralCString(kPNGImageMime)};
 
 NS_IMPL_CYCLE_COLLECTION_WRAPPERCACHE_CLASS(DataTransfer)
 

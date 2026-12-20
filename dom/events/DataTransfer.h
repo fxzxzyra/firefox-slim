@@ -428,8 +428,7 @@ class DataTransfer final : public nsISupports, public nsWrapperCache {
                                                      kMozTextInternal,
                                                      kHTMLContext,
                                                      kHTMLInfo,
-                                                     kImageRequestMime,
-                                                     kPDFJSMime};
+                                                     kImageRequestMime};
 
   already_AddRefed<nsIGlobalObject> GetGlobal() const;
 

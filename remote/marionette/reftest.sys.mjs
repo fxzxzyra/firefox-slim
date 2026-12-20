@@ -843,13 +843,13 @@ reftest.Runner = class {
       const doc = this.parentWindow.document;
       const script = doc.createElement("script");
       script.type = "module";
-      script.src = "resource://pdf.js/build/pdf.mjs";
+      script.src = "resource://testing-common/pdfjs/pdf.mjs";
       script.onload = resolve;
       script.onerror = () => reject(new Error("pdfjs load failed"));
       doc.documentElement.appendChild(script);
     });
     this.parentWindow.pdfjsLib.GlobalWorkerOptions.workerSrc =
-      "resource://pdf.js/build/pdf.worker.mjs";
+      "resource://testing-common/pdfjs/pdf.worker.mjs";
   }
 
   async loadPdf(data) {

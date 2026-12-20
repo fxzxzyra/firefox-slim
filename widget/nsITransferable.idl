@@ -63,8 +63,6 @@ interface nsIReferrerInfo;
 
 #define kCustomTypesMime "application/x-moz-custom-clipdata"
 
-#define kPDFJSMime "application/pdfjs"
-
 // The web custom format prefix
 #define kWebCustomFormatPrefix "web "
 
