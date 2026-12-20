@@ -24705,32 +24705,6 @@ interface nsIControllers extends nsISupports {
   getControllerCount(): u32;
 }
 
-// https://searchfox.org/firefox-main/source/toolkit/xre/nsIASWebAuthSessionRequest.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIASWebAuthSessionRequest) --> */
-interface nsIASWebAuthSessionRequest extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIASWebAuthSessionRequest_uuid) --> */
-  readonly uuid: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIASWebAuthSessionRequest_url) --> */
-  readonly url: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIASWebAuthSessionRequest_callbackScheme) --> */
-  readonly callbackScheme: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIASWebAuthSessionRequest_hasCallback) --> */
-  readonly hasCallback: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIASWebAuthSessionRequest_useEphemeralSession) --> */
-  readonly useEphemeralSession: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIASWebAuthSessionRequest_additionalHeaderNames) --> */
-  readonly additionalHeaderNames: string[];
-  /** <!-- binding_to(idl, method, XPIDL_nsIASWebAuthSessionRequest_getAdditionalHeader) --> */
-  getAdditionalHeader(name: string): string;
-  /** <!-- binding_to(idl, method, XPIDL_nsIASWebAuthSessionRequest_matchesCallbackURL) --> */
-  matchesCallbackURL(url: string): boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIASWebAuthSessionRequest_complete) --> */
-  complete(callbackURL: string): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIASWebAuthSessionRequest_cancel) --> */
-  cancel(): void;
-}
-
 // https://searchfox.org/firefox-main/source/toolkit/xre/nsINativeAppSupport.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsINativeAppSupport) --> */
@@ -25906,7 +25880,6 @@ interface nsIXPCComponents_Interfaces {
   nsIController: nsJSIID<nsIController>;
   nsICommandController: nsJSIID<nsICommandController>;
   nsIControllers: nsJSIID<nsIControllers>;
-  nsIASWebAuthSessionRequest: nsJSIID<nsIASWebAuthSessionRequest>;
   nsINativeAppSupport: nsJSIID<nsINativeAppSupport>;
   nsIXREDirProvider: nsJSIID<nsIXREDirProvider>;
   nsIZipWriter: nsJSIID<nsIZipWriter>;

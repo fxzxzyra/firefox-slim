@@ -2250,13 +2250,6 @@ static ReturnAbortOnError ShowProfileSelector(
                            kTelemetryEnv);
 }
 
-// Both profile dialogs relaunch Firefox to start the chosen profile, and macOS
-// hands an ASWebAuthenticationSession request to the process it launched rather
-// than to the relaunched one, so showing a dialog would drop the request.
-static bool ShouldSkipProfileDialogForWebAuth() {
-  return false;
-}
-
 static bool gDoMigration = false;
 static bool gDoProfileReset = false;
 constinit static nsCOMPtr<nsIToolkitProfile> gResetOldProfile;
@@ -4185,9 +4178,7 @@ int XREMain::XRE_mainStartup(bool* aExitFlag) {
   // We only ever show the profile selector if a specific profile wasn't chosen
   // via command line arguments or environment variables.
   if (wasDefaultSelection) {
-    if (ShouldSkipProfileDialogForWebAuth()) {
-      rv = NS_OK;
-    } else if (!mProfileSvc->GetStartWithLastProfile()) {
+    if (!mProfileSvc->GetStartWithLastProfile()) {
       // First check the old style profile manager
       rv = ShowProfileManager(profileSvc, nativeApp);
     } else if (profile && profile->GetShowProfileSelector()) {

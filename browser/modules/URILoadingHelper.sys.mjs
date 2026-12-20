@@ -157,9 +157,6 @@ function openInWindow(url, params, sourceWindow) {
   if (chromeless) {
     extraOptions.setPropertyAsBool("chromeless-window", true);
   }
-  if (params.aswebauth) {
-    extraOptions.setPropertyAsBool("aswebauth", true);
-  }
 
   var allowThirdPartyFixupSupports = Cc[
     "@mozilla.org/supports-PRBool;1"
@@ -464,10 +461,6 @@ export const URILoadingHelper = {
    * @param {boolean} [params.fromExternal]
    *                  Indicates the load was started outside of the browser,
    *                  e.g. passed on the commandline or through OS mechanisms.
-   * @param {boolean} [params.aswebauth]
-   *                  Marks a new window as an ASWebAuthenticationSession auth
-   *                  window so that it is not tracked by session restore. Only
-   *                  used when where == "window" or "chromeless".
    * @param {Function} [params.resolveOnNewTabCreated]
    *                   This callback will be called when a new tab is created.
    * @param {Function} [params.resolveOnContentBrowserCreated]

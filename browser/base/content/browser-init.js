@@ -178,9 +178,6 @@ var gBrowserInit = {
           true
         );
       }
-      if (extraOptions.hasKey("aswebauth")) {
-        document.documentElement.setAttribute("aswebauth", true);
-      }
     }
 
     let tabToAdopt = this.getTabToAdopt();
