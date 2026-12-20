@@ -14,10 +14,6 @@ protections-popup-footer-protection-label-standard = Standard
 
 ##
 
-# The text a screen reader speaks when focused on the info button.
-protections-panel-etp-more-info =
-  .aria-label = More information about Enhanced Tracking Protection
-
 protections-panel-etp-on-header = Enhanced Tracking Protection is ON for this site
 protections-panel-etp-off-header = Enhanced Tracking Protection is OFF for this site
 
@@ -108,7 +104,3 @@ protections-panel-report-broken-site =
   .title = Report broken site
 
 ## Protections panel info message
-
-cfr-protections-panel-header = Browse without being followed
-cfr-protections-panel-body = Keep your data to yourself. { -brand-short-name } protects you from many of the most common trackers that follow what you do online.
-cfr-protections-panel-link-text = Learn more

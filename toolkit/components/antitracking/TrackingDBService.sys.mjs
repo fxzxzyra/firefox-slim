@@ -34,38 +34,6 @@ XPCOMUtils.defineLazyPreferenceGetter(
   false
 );
 
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "milestoneMessagingEnabled",
-  "browser.contentblocking.cfr-milestone.enabled",
-  false
-);
-
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "milestones",
-  "browser.contentblocking.cfr-milestone.milestones",
-  "[]",
-  null,
-  JSON.parse
-);
-
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "oldMilestone",
-  "browser.contentblocking.cfr-milestone.milestone-achieved",
-  0
-);
-
-// How often we check if the user is eligible for seeing a "milestone"
-// doorhanger. 24 hours by default.
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "MILESTONE_UPDATE_INTERVAL",
-  "browser.contentblocking.cfr-milestone.update-interval",
-  24 * 60 * 60 * 1000
-);
-
 ChromeUtils.defineESModuleGetters(lazy, {
   AsyncShutdown: "resource://gre/modules/AsyncShutdown.sys.mjs",
   DeferredTask: "resource://gre/modules/DeferredTask.sys.mjs",
@@ -375,47 +343,6 @@ TrackingDBService.prototype = {
       });
     } catch (e) {
       console.error(e);
-    }
-
-    // If milestone CFR messaging is not enabled we don't need to update the milestone pref or send the event.
-    // We don't do this check too frequently, for performance reasons.
-    if (
-      !lazy.milestoneMessagingEnabled ||
-      (this.lastChecked &&
-        Date.now() - this.lastChecked < lazy.MILESTONE_UPDATE_INTERVAL)
-    ) {
-      return;
-    }
-    this.lastChecked = Date.now();
-    // Query the DB directly rather than going through sumAllEvents(): we're
-    // inside the flush triggered by _flushLiveLogs, and re-entering it would
-    // deadlock on the in-flight shared promise.
-    let totalSaved = await this.sumAllEventsWithoutFlushing(db);
-
-    let reachedMilestone = null;
-    let nextMilestone = null;
-    for (let [index, milestone] of lazy.milestones.entries()) {
-      if (totalSaved >= milestone) {
-        reachedMilestone = milestone;
-        nextMilestone = lazy.milestones[index + 1];
-      }
-    }
-
-    // Show the milestone message if the user is not too close to the next milestone.
-    // Or if there is no next milestone.
-    if (
-      reachedMilestone &&
-      (!nextMilestone || nextMilestone - totalSaved > 3000) &&
-      (!lazy.oldMilestone || lazy.oldMilestone < reachedMilestone)
-    ) {
-      Services.obs.notifyObservers(
-        {
-          wrappedJSObject: {
-            event: "ContentBlockingMilestone",
-          },
-        },
-        "SiteProtection:ContentBlockingMilestone"
-      );
     }
   },
 

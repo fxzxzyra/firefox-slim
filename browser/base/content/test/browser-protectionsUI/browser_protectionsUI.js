@@ -259,7 +259,7 @@ function checkMiniPanel() {
   // Check that only the header is displayed.
   let mainView = document.getElementById("protections-popup-mainView");
   for (let item of mainView.childNodes) {
-    if (item.id !== "protections-popup-mainView-panel-header-section") {
+    if (item.id !== "protections-popup-mainView-panel-header") {
       ok(
         !BrowserTestUtils.isVisible(item),
         `The section '${item.id}' is hidden in the toast.`
@@ -339,7 +339,7 @@ add_task(async function testMiniPanelClick() {
   await popupShownPromise;
 
   let header = document.getElementById(
-    "protections-popup-mainView-panel-header-section"
+    "protections-popup-mainView-panel-header"
   );
   ok(BrowserTestUtils.isVisible(header), "Header is visible");
 

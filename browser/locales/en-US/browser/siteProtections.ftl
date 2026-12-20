@@ -103,10 +103,3 @@ protections-footer-blocked-tracker-counter-no-tooltip =
         [one] { $trackerCount } Blocked
        *[other] { $trackerCount } Blocked
     }
-
-# In English this looks like "Firefox blocked over 10,000 trackers since October 2019"
-protections-milestone =
-    { $trackerCount ->
-        [one] { -brand-short-name } blocked { $trackerCount } tracker since { DATETIME($date, year: "numeric", month: "long") }
-       *[other] { -brand-short-name } blocked over { $trackerCount } trackers since { DATETIME($date, year: "numeric", month: "long") }
-    }

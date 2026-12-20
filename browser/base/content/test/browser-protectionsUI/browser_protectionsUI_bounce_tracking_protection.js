@@ -59,7 +59,6 @@ add_setup(async function () {
   registerCleanupFunction(async () => {
     // Opening the protections panel for the first time sets this pref. Clean it
     // up.
-    Services.prefs.clearUserPref("browser.protections_panel.infoMessage.seen");
   });
 });
 

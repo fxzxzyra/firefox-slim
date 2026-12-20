@@ -21,7 +21,6 @@ add_setup(async function () {
 
   registerCleanupFunction(() => {
     UrlClassifierTestUtils.cleanupTestTrackers();
-    Services.prefs.clearUserPref("browser.protections_panel.infoMessage.seen");
   });
 });
 

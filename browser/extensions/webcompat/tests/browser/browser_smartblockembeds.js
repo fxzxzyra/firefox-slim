@@ -22,7 +22,6 @@ add_setup(async function () {
     UrlClassifierTestUtils.cleanupTestTrackers();
 
     // It's unclear why/where this pref ends up getting set, but we ought to reset it.
-    Services.prefs.clearUserPref("browser.protections_panel.infoMessage.seen");
   });
 
   Services.fog.testResetFOG();

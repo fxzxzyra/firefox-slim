@@ -7146,8 +7146,6 @@ static const PrefListEntry sRestrictFromWebContentProcesses[] = {
 
     // Remove IDs that could be used to correlate across origins
     PREF_LIST_ENTRY("app.update.lastUpdateTime."),
-    PREF_LIST_ENTRY(
-        "browser.contentblocking.cfr-milestone.milestone-shown-time"),
     PREF_LIST_ENTRY("browser.contextual-services.contextId"),
     PREF_LIST_ENTRY("browser.laterrun.bookkeeping.profileCreationTime"),
     PREF_LIST_ENTRY("browser.sessionstore.upgradeBackup.latestBuildID"),

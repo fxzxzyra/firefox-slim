@@ -1399,8 +1399,6 @@ var gProtectionsHandler = {
       this._protectionsPopup.addEventListener("popuphidden", this);
       wrapper.replaceWith(wrapper.content);
 
-      this.maybeSetMilestoneCounterText();
-
       for (let blocker of Object.values(this.blockers)) {
         blocker.updateCategoryItem();
       }
@@ -1562,13 +1560,6 @@ var gProtectionsHandler = {
     ));
   },
 
-  get _protectionsPopupMilestonesText() {
-    delete this._protectionsPopupMilestonesText;
-    return (this._protectionsPopupMilestonesText = document.getElementById(
-      "protections-popup-milestones-text"
-    ));
-  },
-
   get _notBlockingWhyLink() {
     delete this._notBlockingWhyLink;
     return (this._notBlockingWhyLink = document.getElementById(
@@ -1608,47 +1599,6 @@ var gProtectionsHandler = {
       "_protectionsPopupButtonDelay",
       "security.notification_enable_delay",
       500
-    );
-
-    XPCOMUtils.defineLazyPreferenceGetter(
-      this,
-      "milestoneListPref",
-      "browser.contentblocking.cfr-milestone.milestones",
-      "[]",
-      () => this.maybeSetMilestoneCounterText(),
-      val => JSON.parse(val)
-    );
-
-    XPCOMUtils.defineLazyPreferenceGetter(
-      this,
-      "milestonePref",
-      "browser.contentblocking.cfr-milestone.milestone-achieved",
-      0,
-      () => this.maybeSetMilestoneCounterText()
-    );
-
-    XPCOMUtils.defineLazyPreferenceGetter(
-      this,
-      "milestoneTimestampPref",
-      "browser.contentblocking.cfr-milestone.milestone-shown-time",
-      "0",
-      null,
-      val => parseInt(val)
-    );
-
-    XPCOMUtils.defineLazyPreferenceGetter(
-      this,
-      "milestonesEnabledPref",
-      "browser.contentblocking.cfr-milestone.enabled",
-      false,
-      () => this.maybeSetMilestoneCounterText()
-    );
-
-    XPCOMUtils.defineLazyPreferenceGetter(
-      this,
-      "protectionsPanelMessageSeen",
-      "browser.protections_panel.infoMessage.seen",
-      false
     );
 
     XPCOMUtils.defineLazyPreferenceGetter(
@@ -1718,11 +1668,6 @@ var gProtectionsHandler = {
       relatedToCurrent,
       triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
     });
-
-    // Don't show the milestones section anymore.
-    Services.prefs.clearUserPref(
-      "browser.contentblocking.cfr-milestone.milestone-shown-time"
-    );
   },
 
   showTrackersSubview() {
@@ -1797,10 +1742,6 @@ var gProtectionsHandler = {
 
       window.addEventListener("focus", this, true);
       this._protectionsPopupTPSwitch.addEventListener("toggle", this);
-
-      // Insert the info message if needed. This will be shown once and then
-      // remain collapsed.
-      this._insertProtectionsPanelInfoMessage(event);
 
       // Record telemetry for open, don't record if the panel open is only a toast
       if (!event.target.hasAttribute("toast")) {
@@ -1916,43 +1857,6 @@ var gProtectionsHandler = {
     this.fingerprintersHistogramAdd("pageLoad");
     this.cryptominersHistogramAdd("pageLoad");
     this.shieldHistogramAdd(0);
-  },
-
-  notifyContentBlockingEvent(event) {
-    // We don't notify observers until the document stops loading, therefore
-    // a merged event can be sent, which gives an opportunity to decide the
-    // priority by the handler.
-    // Content blocking events coming after stopping will not be merged, and are
-    // sent directly.
-    if (!this._isStoppedState || !this.anyDetected) {
-      return;
-    }
-
-    let uri = gBrowser.currentURI;
-    let uriHost = uri.asciiHost ? uri.host : uri.spec;
-    Services.obs.notifyObservers(
-      {
-        wrappedJSObject: {
-          browser: gBrowser.selectedBrowser,
-          host: uriHost,
-          event,
-        },
-      },
-      "SiteProtection:ContentBlockingEvent"
-    );
-  },
-
-  onStateChange(aWebProgress, stateFlags) {
-    if (!aWebProgress.isTopLevel) {
-      return;
-    }
-
-    this._isStoppedState = !!(
-      stateFlags & Ci.nsIWebProgressListener.STATE_STOP
-    );
-    this.notifyContentBlockingEvent(
-      gBrowser.selectedBrowser.getContentBlockingEvents()
-    );
   },
 
   /**
@@ -2091,14 +1995,6 @@ var gProtectionsHandler = {
       this.updatePanelForBlockingEvent(event);
     }
 
-    // Notify other consumers, like CFR.
-    // Don't send a content blocking event to CFR for
-    // tab switches since this will already be done via
-    // onStateChange.
-    if (!isSimulated) {
-      this.notifyContentBlockingEvent(event);
-    }
-
     // Finally, report telemetry.
     this.reportBlockingEventTelemetry(event, isSimulated, previousState);
   },
@@ -2132,10 +2028,6 @@ var gProtectionsHandler = {
       case "protections-popup-show-report-button":
         gProtectionsHandler.openProtections(true);
         Glean.securityUiProtectionspopup.clickFullReport.record();
-        break;
-      case "protections-popup-milestones-content":
-        gProtectionsHandler.openProtections(true);
-        Glean.securityUiProtectionspopup.clickMilestoneMessage.record();
         break;
       case "protections-popup-trackersView-settings-button":
         gProtectionsHandler.openPreferences();
@@ -2272,17 +2164,6 @@ var gProtectionsHandler = {
 
     // Update the tooltip of the blocked tracker counter.
     this.maybeUpdateEarliestRecordedDateTooltip();
-
-    let today = Date.now();
-    let threeDaysMillis = 72 * 60 * 60 * 1000;
-    let expired = today - this.milestoneTimestampPref > threeDaysMillis;
-
-    if (this._milestoneTextSet && !expired) {
-      this._protectionsPopup.setAttribute("milestone", this.milestonePref);
-      NimbusFeatures.privacySecurityMessaging.recordExposureEvent();
-    } else {
-      this._protectionsPopup.removeAttribute("milestone");
-    }
 
     this._protectionsPopup.toggleAttribute("detected", this.anyDetected);
     this._protectionsPopup.toggleAttribute("blocking", this.anyBlocking);
@@ -2599,36 +2480,6 @@ var gProtectionsHandler = {
     );
   },
 
-  // Whenever one of the milestone prefs are changed, we attempt to update
-  // the milestone section string. This requires us to fetch the earliest
-  // recorded date from the Tracking DB, hence this process is async.
-  // When completed, we set _milestoneSetText to signal that the section
-  // is populated and ready to be shown - which happens next time we call
-  // refreshProtectionsPopup.
-  _milestoneTextSet: false,
-  async maybeSetMilestoneCounterText() {
-    if (!this._protectionsPopup) {
-      return;
-    }
-    let trackerCount = this.milestonePref;
-    if (
-      !this.milestonesEnabledPref ||
-      !trackerCount ||
-      !this.milestoneListPref.includes(trackerCount)
-    ) {
-      this._milestoneTextSet = false;
-      return;
-    }
-
-    let date = await TrackingDBService.getEarliestRecordedDate();
-    document.l10n.setAttributes(
-      this._protectionsPopupMilestonesText,
-      "protections-milestone",
-      { date: date ?? 0, trackerCount }
-    );
-    this._milestoneTextSet = true;
-  },
-
   showDisabledTooltipForTPIcon() {
     document.l10n.setAttributes(
       this._trackingProtectionIconTooltipLabel,
@@ -2785,176 +2636,6 @@ var gProtectionsHandler = {
       "smartblock:reblock-embed",
       shimId
     );
-  },
-
-  /**
-   * Dispatch the action defined in the message and user telemetry event.
-   */
-  _dispatchUserAction(message) {
-    let url;
-    try {
-      // Set platform specific path variables for SUMO articles
-      url = Services.urlFormatter.formatURL(message.content.cta_url);
-    } catch (e) {
-      console.error(e);
-      url = message.content.cta_url;
-    }
-    openTrustedLinkIn(url, message.content.cta_where || "tabshifted");
-
-    // Only send telemetry for non private browsing windows
-    if (!PrivateBrowsingUtils.isWindowPrivate(window)) {
-      Glean.securityUiProtectionspopup.clickProtectionspopupCfr.record({
-        value: "learn_more_link",
-        message: message.id,
-      });
-    }
-  },
-
-  /**
-   * Attach event listener to dispatch message defined action.
-   */
-  _attachCommandListener(element, message) {
-    // Add event listener for `mouseup` not to overlap with the
-    // `mousedown` & `click` events dispatched from PanelMultiView.sys.mjs
-    // https://searchfox.org/mozilla-central/rev/7531325c8660cfa61bf71725f83501028178cbb9/browser/components/customizableui/PanelMultiView.jsm#1830-1837
-    element.addEventListener("mouseup", () => {
-      this._dispatchUserAction(message);
-    });
-    element.addEventListener("keyup", e => {
-      if (e.key === "Enter" || e.key === " ") {
-        this._dispatchUserAction(message);
-      }
-    });
-  },
-
-  /**
-   * Inserts a message into the Protections Panel. The message is visible once
-   * and afterwards set in a collapsed state. It can be shown again using the
-   * info button in the panel header.
-   */
-  _insertProtectionsPanelInfoMessage(event) {
-    // const PROTECTIONS_PANEL_INFOMSG_PREF =
-    //   "browser.protections_panel.infoMessage.seen";
-    const message = {
-      id: "PROTECTIONS_PANEL_1",
-      content: {
-        title: { string_id: "cfr-protections-panel-header" },
-        body: { string_id: "cfr-protections-panel-body" },
-        link_text: { string_id: "cfr-protections-panel-link-text" },
-        cta_url: `${Services.urlFormatter.formatURLPref(
-          "app.support.baseURL"
-        )}etp-promotions?as=u&utm_source=inproduct`,
-      },
-    };
-
-    const doc = event.target.ownerDocument;
-    const container = doc.getElementById("info-message-container");
-    const infoButton = doc.getElementById("protections-popup-info-button");
-    const panelContainer = doc.getElementById("protections-popup");
-    const toggleMessage = () => {
-      const learnMoreLink = doc.querySelector(
-        "#info-message-container .text-link"
-      );
-      if (learnMoreLink) {
-        container.toggleAttribute("disabled");
-        infoButton.toggleAttribute("checked");
-        panelContainer.toggleAttribute("infoMessageShowing");
-        learnMoreLink.disabled = !learnMoreLink.disabled;
-      }
-      // If the message panel is opened, send impression telemetry
-      // if we are in a non private browsing window.
-      if (
-        panelContainer.hasAttribute("infoMessageShowing") &&
-        !PrivateBrowsingUtils.isWindowPrivate(window)
-      ) {
-        Glean.securityUiProtectionspopup.openProtectionspopupCfr.record({
-          value: "impression",
-          message: message.id,
-        });
-      }
-    };
-    if (!container.childElementCount) {
-      const messageEl = this._createHeroElement(doc, message);
-      container.appendChild(messageEl);
-      infoButton.addEventListener("click", toggleMessage);
-    }
-    // Message is collapsed by default. If it was never shown before we want
-    // to expand it
-    if (
-      !this.protectionsPanelMessageSeen &&
-      container.hasAttribute("disabled")
-    ) {
-      toggleMessage(message);
-    }
-    // Save state that we displayed the message
-    if (!this.protectionsPanelMessageSeen) {
-      Services.prefs.setBoolPref(
-        "browser.protections_panel.infoMessage.seen",
-        true
-      );
-    }
-    // Collapse the message after the panel is hidden so we don't get the
-    // animation when opening the panel
-    panelContainer.addEventListener(
-      "popuphidden",
-      () => {
-        if (
-          this.protectionsPanelMessageSeen &&
-          !container.hasAttribute("disabled")
-        ) {
-          toggleMessage(message);
-        }
-      },
-      {
-        once: true,
-      }
-    );
-  },
-
-  _createElement(doc, elem, options = {}) {
-    const node = doc.createElementNS("http://www.w3.org/1999/xhtml", elem);
-    if (options.classList) {
-      node.classList.add(options.classList);
-    }
-    if (options.content) {
-      doc.l10n.setAttributes(node, options.content.string_id);
-    }
-    return node;
-  },
-
-  _createHeroElement(doc, message) {
-    const messageEl = this._createElement(doc, "div");
-    messageEl.setAttribute("id", "protections-popup-message");
-    messageEl.classList.add("protections-hero-message");
-    const wrapperEl = this._createElement(doc, "div");
-    wrapperEl.classList.add("protections-popup-message-body");
-    messageEl.appendChild(wrapperEl);
-
-    wrapperEl.appendChild(
-      this._createElement(doc, "h2", {
-        classList: "protections-popup-message-title",
-        content: message.content.title,
-      })
-    );
-
-    wrapperEl.appendChild(
-      this._createElement(doc, "p", { content: message.content.body })
-    );
-
-    if (message.content.link_text) {
-      let linkEl = this._createElement(doc, "a", {
-        classList: "text-link",
-        content: message.content.link_text,
-      });
-
-      linkEl.disabled = true;
-      wrapperEl.appendChild(linkEl);
-      this._attachCommandListener(linkEl, message);
-    } else {
-      this._attachCommandListener(wrapperEl, message);
-    }
-
-    return messageEl;
   },
 
   _resetToggleSecDelay() {

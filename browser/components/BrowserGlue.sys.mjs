@@ -358,10 +358,6 @@ BrowserGlue.prototype = {
     Services.obs.notifyObservers(null, "browser-ui-startup-complete");
   },
 
-  _checkForOldBuildUpdates() {
-    // check for update if our build is old
-  },
-
   async _onSafeModeRestart(window) {
     // prompt the user to confirm
     let productName = lazy.gBrandBundle.GetStringFromName("brandShortName");
@@ -623,10 +619,6 @@ BrowserGlue.prototype = {
         });
       }
     });
-
-    this._checkForOldBuildUpdates();
-
-    // Check if Sync is configured
 
     lazy.BrowserUtils.callModulesFromCategory(
       {

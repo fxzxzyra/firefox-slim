@@ -18,25 +18,13 @@
                role="document"
                mainview-with-header="true"
                has-custom-header="true">
-      <vbox id="protections-popup-mainView-panel-header-section">
-        <box id="protections-popup-mainView-panel-header"
-             class="panel-header panel-header-with-additional-element panel-header-with-info-button">
-          <html:h1 id="protections-popup-main-header-label">
-            <html:span id="protections-popup-mainView-panel-header-span"/>
-          </html:h1>
-          <toolbarbutton id="protections-popup-info-button" class="panel-info-button"
-                         data-l10n-id="protections-panel-etp-more-info">
-            <image/>
-          </toolbarbutton>
-          <toolbarbutton id="protections-popup-toast-panel-tp-on-desc" data-l10n-id="protections-panel-etp-on-header"></toolbarbutton>
-          <toolbarbutton id="protections-popup-toast-panel-tp-off-desc" data-l10n-id="protections-panel-etp-off-header"></toolbarbutton>
-        </box>
-        <toolbarseparator></toolbarseparator>
-
-        <html:div id="info-message-container" disabled="true">
-          <!-- Info message will render in this container -->
-        </html:div>
-      </vbox>
+      <box id="protections-popup-mainView-panel-header" class="panel-header">
+        <html:h1 id="protections-popup-main-header-label">
+          <html:span id="protections-popup-mainView-panel-header-span"/>
+        </html:h1>
+        <toolbarbutton id="protections-popup-toast-panel-tp-on-desc" data-l10n-id="protections-panel-etp-on-header"></toolbarbutton>
+        <toolbarbutton id="protections-popup-toast-panel-tp-off-desc" data-l10n-id="protections-panel-etp-off-header"></toolbarbutton>
+      </box>
 
       <toolbarseparator></toolbarseparator>
       <vbox id="protections-popup-main-body" class="panel-subview-body">
@@ -134,16 +122,6 @@
           </hbox>
         </stack>
 
-        <toolbarseparator id="protections-popup-milestones-separator"/>
-        <hbox id="protections-popup-milestones" class="protections-popup-section">
-          <toolbarbutton id="protections-popup-milestones-content"
-                         class="subviewbutton"
-                         flex="1">
-            <label id="protections-popup-milestones-text" flex="1"
-                   role="heading" aria-level="2"/>
-            <image id="protections-popup-milestones-illustration"/>
-          </toolbarbutton>
-        </hbox>
       </vbox>
     </panelview>
 

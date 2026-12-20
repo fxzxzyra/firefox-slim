@@ -548,38 +548,6 @@ export const FeatureManifest: {
         allowCoenrollment: boolean;
         variables: {};
     };
-    privacySecurityMessaging: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        variables: {
-            blockingMilestoneMessagingEnabled: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-            blockingMilestones: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-            blockingMilestoneUpdateInterval: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-        };
-    };
     privateWindowRedesign: {
         description: string;
         owner: string;

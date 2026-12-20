@@ -46,26 +46,6 @@ security.ui.protectionspopup:
       - seceng-telemetry@mozilla.com
     expires: never
 
-  open_protectionspopup_cfr:
-    type: event
-    description: >
-      How many times the protections panel was opened.
-    bugs: *security_ui_protectionspopup_open_bugs
-    data_reviews: *security_ui_protectionspopup_open_data_reviews
-    notification_emails: *security_ui_protectionspopup_open_emails
-    expires: never
-    extra_keys: &security_ui_protectionspopup_open_extra
-      value:
-        description: >
-          The `value` of the event. Mirrors to the Legacy Telemetry
-          event's `value` parameter.
-        type: string
-      message:
-        description: >
-          For protectionspopup_cfr, the message ID.
-
-        type: string
-
   click_etp_toggle_on:
     type: event
     description: >
@@ -197,25 +177,6 @@ security.ui.protectionspopup:
     data_reviews: *security_ui_protectionspopup_click_data_reviews
     notification_emails: *security_ui_protectionspopup_click_emails
     expires: never
-
-  click_milestone_message:
-    type: event
-    description: >
-      User interaction by click events in the protections panel.
-    bugs: *security_ui_protectionspopup_click_bugs
-    data_reviews: *security_ui_protectionspopup_click_data_reviews
-    notification_emails: *security_ui_protectionspopup_click_emails
-    expires: never
-
-  click_protectionspopup_cfr:
-    type: event
-    description: >
-      User interaction by click events in the protections panel.
-    bugs: *security_ui_protectionspopup_click_bugs
-    data_reviews: *security_ui_protectionspopup_click_data_reviews
-    notification_emails: *security_ui_protectionspopup_click_emails
-    expires: never
-    extra_keys: *security_ui_protectionspopup_open_extra
 
 browser.engagement:
   bookmarks_toolbar_bookmark_added:

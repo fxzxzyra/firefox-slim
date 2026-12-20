@@ -222,14 +222,11 @@ interface GleanImpl {
     clickEtpToggleOn: GleanEventNoExtras;
     clickFingerprinters: GleanEventNoExtras;
     clickFullReport: GleanEventNoExtras;
-    clickMilestoneMessage: GleanEventNoExtras;
-    clickProtectionspopupCfr: GleanEventWithExtras<{ message?: string, value?: string }>;
     clickSettings: GleanEventNoExtras;
     clickSocial: GleanEventNoExtras;
     clickSubviewSettings: GleanEventWithExtras<{ value?: string }>;
     clickTrackers: GleanEventNoExtras;
     openProtectionsPopup: GleanEventWithExtras<{ openingReason?: string, smartblockEmbedTogglesShown?: string|boolean }>;
-    openProtectionspopupCfr: GleanEventWithExtras<{ message?: string, value?: string }>;
   }
 
   browserBackup: {

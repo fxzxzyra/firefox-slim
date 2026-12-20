@@ -42,16 +42,11 @@
   fill: currentColor;
   --horizontal-padding: calc(var(--panel-menuitem-padding-inline) * 2);
   --vertical-section-padding: 0.9em;
-  --height-offset: 0px;
   font: menu;
 }
 
 #protections-popup[toast] {
   --controlcenter-popup-content-width: 27.12em;
-}
-
-#protections-popup[infoMessageShowing] {
-  --height-offset: 260px;
 }
 
 /* This is used by screenshots tests to hide intermittently different
@@ -125,9 +120,8 @@
   max-width: var(--controlcenter-popup-content-width);
 }
 
-#protections-popup[toast] #protections-popup-mainView > :not(#protections-popup-mainView-panel-header-section),
-#protections-popup[toast] #protections-popup-mainView-panel-header-section > :not(#protections-popup-mainView-panel-header),
-#protections-popup[toast] #protections-popup-mainView-panel-header > :is(.panel-info-button, #protections-popup-main-header-label) {
+#protections-popup[toast] #protections-popup-mainView > :not(#protections-popup-mainView-panel-header),
+#protections-popup[toast] #protections-popup-main-header-label {
   /* Hide all elements in the panel except for the toast descriptions */
   display: none;
 }
@@ -181,13 +175,7 @@
 }
 
 #protections-popup .panel-header > h1 > span {
-  /* The protections popup panel header text needs a different calculation because it contains an info button.
-   * icon-full-width is included twice to compensate for the margin-inline-start of the text,
-   * used to center it even if the header includes a info button. See .panel-header-with-info-button */
-  /* prettier-ignore */
-  max-width: calc(var(--controlcenter-popup-content-width)
-                  - var(--panel-menuitem-margin-inline) * 2
-                  - var(--panel-header-info-icon-full-width) * 2);
+  max-width: calc(var(--controlcenter-popup-content-width) - var(--panel-menuitem-margin-inline) * 2);
 }
 
 #identity-popup .panel-header > .subviewbutton-back + h1 > span {
@@ -196,15 +184,6 @@
   max-width: calc(var(--controlcenter-popup-content-width)
                   - var(--panel-menuitem-margin-inline) * 2
                   - var(--panel-header-back-icon-full-width) * 2);
-}
-
-#protections-popup:not([infoMessageShowing]) #protections-popup-mainView-panel-header-section + toolbarseparator {
-  display: none;
-}
-
-#protections-popup-mainView-panel-header-section {
-  /* Don't display the info message on top of the panel content while it fades in and out */
-  overflow: hidden;
 }
 
 #permission-popup-permissions-content > description,
@@ -404,7 +383,7 @@
 #trustpanel-blocker-items {
   /* Scrollable trackers list max height; no layout size token this large. */
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  max-height: calc(600px + var(--height-offset));
+  max-height: 600px;
 }
 
 #protections-popup-trackersView-list.empty {
@@ -696,86 +675,6 @@
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin: 10px 16px;
 }
-
-#protections-popup:not([milestone]) #protections-popup-milestones,
-#protections-popup:not([milestone]) #protections-popup-milestones-separator {
-  display: none;
-}
-
-#protections-popup-milestones-content {
-  background-color: var(--button-background-color);
-  color: var(--button-text-color);
-}
-
-/* The padding-block for menuitems is set to 0 in compact mode which, with the
- * shield icon being bigger than a usual menuitem, makes the item look crowded
- * even for compact mode. */
-:root[uidensity="compact"] #protections-popup-milestones-content {
-  /* rem space tokens don't preserve this spacing under chrome root font-size. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  padding-block: 4px;
-}
-
-#protections-popup-milestones-content:hover {
-  background-color: var(--button-background-color-hover);
-}
-
-#protections-popup-milestones-content:hover:active {
-  background-color: var(--button-background-color-active);
-}
-
-#protections-popup-milestones-text {
-  font-weight: var(--font-weight-semibold);
-}
-
-#protections-popup-milestones-illustration {
-  list-style-image: url(chrome://browser/skin/controlcenter/etp-milestone.svg);
-  -moz-context-properties: fill, stroke;
-  margin-inline-start: var(--horizontal-padding);
-  /* rem space tokens don't preserve this spacing under chrome root font-size. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  margin-inline-end: 4px;
-  height: var(--size-image-xsmall);
-  width: var(--icon-size-xlarge);
-}
-
-/* Milestone illustration brand colors; no icon-color token equivalents. */
-/* stylelint-disable stylelint-plugin-mozilla/use-design-tokens */
-#protections-popup[milestone] #protections-popup-milestones-illustration {
-  fill: #45278d;
-  stroke: #321c64;
-}
-
-#protections-popup[milestone="5000"] #protections-popup-milestones-illustration {
-  fill: #5a29cb;
-  stroke: #45278d;
-}
-
-#protections-popup[milestone="10000"] #protections-popup-milestones-illustration {
-  fill: #7641e5;
-  stroke: #5a29cb;
-}
-
-#protections-popup[milestone="25000"] #protections-popup-milestones-illustration {
-  fill: #e31587;
-  stroke: #c60084;
-}
-
-#protections-popup[milestone="50000"] #protections-popup-milestones-illustration {
-  fill: #ff298a;
-  stroke: #e31587;
-}
-
-#protections-popup[milestone="100000"] #protections-popup-milestones-illustration {
-  fill: #ffa436;
-  stroke: #e27f2e;
-}
-
-#protections-popup[milestone="500000"] #protections-popup-milestones-illustration {
-  fill: #ffd567;
-  stroke: #ffbd4f;
-}
-/* stylelint-enable stylelint-plugin-mozilla/use-design-tokens */
 
 .permission-popup-section {
   /* rem space tokens don't preserve this spacing under chrome root font-size. */
