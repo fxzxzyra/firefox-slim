@@ -1012,7 +1012,6 @@ enum WebIDLProcType {
  "ipdlUnitTest",
  "gmpPlugin",
  "gpu",
- "vr",
  "rdd",
 #ifdef MOZ_ENABLE_FORKSERVER
  "forkServer",

@@ -12,7 +12,6 @@
 #include "GPUProcessManager.h"
 #include "GfxInfoBase.h"
 #include "MediaCodecsSupport.h"
-#include "VRGPUChild.h"
 #include "VRManager.h"
 #include "VRManagerParent.h"
 #include "VsyncBridgeParent.h"
@@ -353,12 +352,6 @@ mozilla::ipc::IPCResult GPUParent::RecvInitVRManager(
   return IPC_OK();
 }
 
-mozilla::ipc::IPCResult GPUParent::RecvInitVR(
-    Endpoint<PVRGPUChild>&& aEndpoint) {
-  gfx::VRGPUChild::InitForGPUProcess(std::move(aEndpoint));
-  return IPC_OK();
-}
-
 mozilla::ipc::IPCResult GPUParent::RecvInitAPZBridge(
     const LayersId& aRootLayerTreeId, Endpoint<PAPZBridgeParent>&& aEndpoint) {
   APZBridgeParent::Create(aRootLayerTreeId, std::move(aEndpoint));
@@ -534,14 +527,6 @@ mozilla::ipc::IPCResult GPUParent::RecvRequestMemoryReport(
         (void)GetSingleton()->SendAddMemoryReport(aReport);
       },
       aResolver);
-  return IPC_OK();
-}
-
-mozilla::ipc::IPCResult GPUParent::RecvShutdownVR() {
-  if (StaticPrefs::dom_vr_process_enabled_AtStartup() &&
-      StaticPrefs::dom_vr_enabled()) {
-    VRGPUChild::Shutdown();
-  }
   return IPC_OK();
 }
 

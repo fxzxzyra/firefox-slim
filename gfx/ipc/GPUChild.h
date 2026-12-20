@@ -60,8 +60,6 @@ class GPUChild final : public mozilla::ipc::CrashReporterHelper<GPUChild>,
   mozilla::ipc::IPCResult RecvDeclareStable();
   mozilla::ipc::IPCResult RecvReportCheckerboard(const uint32_t& aSeverity,
                                                  const nsCString& aLog);
-  mozilla::ipc::IPCResult RecvCreateVRProcess();
-  mozilla::ipc::IPCResult RecvShutdownVRProcess();
 
   mozilla::ipc::IPCResult RecvAccumulateChildHistograms(
       nsTArray<HistogramAccumulation>&& aAccumulations);

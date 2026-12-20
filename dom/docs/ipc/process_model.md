@@ -58,7 +58,6 @@ For more details on how process types are added and managed by IPC, see the proc
                     <TR><TD BORDER="0" CELLPADDING="0" CELLSPACING="0">Helper Processes</TD></TR>
                     <TR><TD BORDER="1">Gecko Media Plugins (GMP) Process</TD></TR>
                     <TR><TD BORDER="1">GPU Process</TD></TR>
-                    <TR><TD BORDER="1">VR Process</TD></TR>
                     <TR><TD BORDER="1">Data Decoder (RDD) Process</TD></TR>
                     <TR><TD BORDER="1">Utility Process</TD></TR>
                     <TR><TD BORDER="1">Fork Server</TD></TR>
@@ -273,18 +272,6 @@ The GMP process is used to sandbox third-party "Content Decryption Module" (CDM)
 The GPU process performs compositing, and is used to talk to GPU hardware in an isolated process. This helps isolate things like GPU driver crashes from impacting the entire browser, and will allow for this code to be sandboxed in the future. In addition, some components like Windows Media Foundation (WMF) are run in the GPU process when it is available.
 
 The GPU process is not used on all platforms. Platforms which do not use it, such as macOS and some Linux configurations, will perform compositing on a background thread in the Parent Process.
-
-(vr-process)=
-
-## VR Process
-
-```{eval-rst}
-
-:primary protocol: :searchfox:`PVR <gfx/vr/ipc/PVR.ipdl>`
-:sandboxed?: no (`bug 1430043 <https://bugzilla.mozilla.org/show_bug.cgi?id=1430043>`_ tracks sandboxing on windows)
-```
-
-VR headset libraries require access to specific OS level features and other requirements which we would generally like to block with the sandbox in other processes. In order to allow the GPU process to have tighter sandboxing rules, these VR libraries are loaded into the less-restricted VR process. Like the GPU process, this serves to isolate them from the rest of Firefox and reduce the impact of bugs in these libraries on the rest of the browser. The VR process is launched only after a user visits a site which uses WebVR.
 
 (data-decoder-process)=
 

@@ -75,10 +75,6 @@ bool ProcessSelectorMatches(ProcessSelector aSelector) {
     return !!(aSelector & Module::ALLOW_IN_RDD_PROCESS);
   }
 
-  if (type == GeckoProcessType_VR) {
-    return !!(aSelector & Module::ALLOW_IN_VR_PROCESS);
-  }
-
   if (type == GeckoProcessType_Utility) {
     return !!(aSelector & Module::ALLOW_IN_UTILITY_PROCESS);
   }
@@ -249,26 +245,24 @@ nsresult nsComponentManagerImpl::Init() {
         ProcessSelectorMatches(ProcessSelector::CONTENT_PROCESS_ONLY);
     gProcessMatchTable[size_t(ProcessSelector::ALLOW_IN_GPU_PROCESS)] =
         ProcessSelectorMatches(ProcessSelector::ALLOW_IN_GPU_PROCESS);
-    gProcessMatchTable[size_t(ProcessSelector::ALLOW_IN_VR_PROCESS)] =
-        ProcessSelectorMatches(ProcessSelector::ALLOW_IN_VR_PROCESS);
+
     gProcessMatchTable[size_t(ProcessSelector::ALLOW_IN_RDD_PROCESS)] =
         ProcessSelectorMatches(ProcessSelector::ALLOW_IN_RDD_PROCESS);
     gProcessMatchTable[size_t(ProcessSelector::ALLOW_IN_GMPLUGIN_PROCESS)] =
         ProcessSelectorMatches(ProcessSelector::ALLOW_IN_GMPLUGIN_PROCESS);
     gProcessMatchTable[size_t(ProcessSelector::ALLOW_IN_GPU_AND_MAIN_PROCESS)] =
         ProcessSelectorMatches(ProcessSelector::ALLOW_IN_GPU_AND_MAIN_PROCESS);
-    gProcessMatchTable[size_t(ProcessSelector::ALLOW_IN_GPU_AND_VR_PROCESS)] =
-        ProcessSelectorMatches(ProcessSelector::ALLOW_IN_GPU_AND_VR_PROCESS);
+
     gProcessMatchTable[size_t(ProcessSelector::ALLOW_IN_GPU_AND_RDD_PROCESS)] =
         ProcessSelectorMatches(ProcessSelector::ALLOW_IN_GPU_AND_RDD_PROCESS);
     gProcessMatchTable[size_t(
-        ProcessSelector::ALLOW_IN_GPU_RDD_VR_AND_UTILITY_PROCESS)] =
+        ProcessSelector::ALLOW_IN_GPU_RDD_AND_UTILITY_PROCESS)] =
         ProcessSelectorMatches(
-            ProcessSelector::ALLOW_IN_GPU_RDD_VR_AND_UTILITY_PROCESS);
+            ProcessSelector::ALLOW_IN_GPU_RDD_AND_UTILITY_PROCESS);
     gProcessMatchTable[size_t(
-        ProcessSelector::ALLOW_IN_GPU_RDD_VR_UTILITY_AND_GMPLUGIN_PROCESS)] =
+        ProcessSelector::ALLOW_IN_GPU_RDD_UTILITY_AND_GMPLUGIN_PROCESS)] =
         ProcessSelectorMatches(
-            ProcessSelector::ALLOW_IN_GPU_RDD_VR_UTILITY_AND_GMPLUGIN_PROCESS);
+            ProcessSelector::ALLOW_IN_GPU_RDD_UTILITY_AND_GMPLUGIN_PROCESS);
   }
 
   MOZ_ASSERT(NOT_INITIALIZED == mStatus);

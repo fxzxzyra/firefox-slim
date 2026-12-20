@@ -83,7 +83,6 @@
 #  include <X11/Xlib.h>
 #endif
 
-#include "VRProcessChild.h"
 #include "nsTraceRefcnt.h"
 
 using namespace mozilla;
@@ -302,7 +301,6 @@ nsresult XRE_InitChildProcess(int aArgc, char* aArgv[],
     case GeckoProcessType_Content:
     case GeckoProcessType_GPU:
     case GeckoProcessType_IPDLUnitTest:
-    case GeckoProcessType_VR:
     case GeckoProcessType_RDD:
     case GeckoProcessType_Utility:
       // Content processes need the XPCOM/chromium frankenventloop
@@ -356,11 +354,6 @@ nsresult XRE_InitChildProcess(int aArgc, char* aArgv[],
 
         case GeckoProcessType_GPU:
           process = std::make_unique<gfx::GPUProcessImpl>(
-              std::move(*clientChannel), *parentPID, messageChannelId);
-          break;
-
-        case GeckoProcessType_VR:
-          process = std::make_unique<gfx::VRProcessChild>(
               std::move(*clientChannel), *parentPID, messageChannelId);
           break;
 

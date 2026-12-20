@@ -5,7 +5,6 @@
 #ifndef GFX_VR_SERVICE_VRSERVICE_H
 #define GFX_VR_SERVICE_VRSERVICE_H
 
-#include "base/process.h"  // for base::ProcessHandle
 #include "moz_external_vr.h"
 #include "mozilla/Atomics.h"
 #include "mozilla/TimeStamp.h"
@@ -25,8 +24,7 @@ static const int kVRFrameTimingHistoryDepth = 100;
 class VRService {
  public:
   NS_INLINE_DECL_THREADSAFE_REFCOUNTING(VRService)
-  static already_AddRefed<VRService> Create(
-      volatile VRExternalShmem* aShmem = nullptr);
+  static already_AddRefed<VRService> Create(volatile VRExternalShmem* aShmem);
 
   void Refresh();
   void Start();
@@ -36,9 +34,6 @@ class VRService {
   explicit VRService(volatile VRExternalShmem* aShmem);
   ~VRService();
 
-  void StopInternal(bool aFromDtor);
-
-  bool InitShmem();
   void PushState(const mozilla::gfx::VRSystemState& aState);
   void PullState(mozilla::gfx::VRBrowserState& aState);
 
@@ -64,9 +59,8 @@ class VRService {
 
   Atomic<bool> mShutdownRequested;
 
-  // Note: mShmem doesn't support RefPtr; thus, do not share this private
-  // pointer so that its lifetime can still be controlled by VRService
-  VRShMem* mShmem;
+  // The manager owns the state and outlives this service.
+  UniquePtr<VRShMem> mShmem;
   VRHapticState mLastHapticState[kVRHapticsMaxCount];
   TimeStamp mFrameStartTime[kVRFrameTimingHistoryDepth];
 

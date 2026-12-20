@@ -212,7 +212,6 @@ nsresult SessionStorageManagerConstructor(REFNSIID aIID, void** aResult) {
 
 void nsLayoutModuleDtor() {
   if (XRE_GetProcessType() == GeckoProcessType_GPU ||
-      XRE_GetProcessType() == GeckoProcessType_VR ||
       XRE_GetProcessType() == GeckoProcessType_RDD) {
     return;
   }

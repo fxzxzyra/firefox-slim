@@ -7,7 +7,7 @@ NPAPI plugins like Flash were pushed into their own process (plugin processes)
 for security and stability reasons. Then, it split again so that the browser
 could also disentangle itself from web content (content processes). Then,
 implementations on some platforms developed processes for graphics ("GPU"
-processes). And for media codecs. And VR. And file URLs. And sockets. And
+processes). And for media codecs. And file URLs. And sockets. And
 even more content processes. And so on...
 
 Here is an incomplete list of *good* reasons we've created new processes:
@@ -79,7 +79,6 @@ graph TD
 
     Main ==>|PContent| Content
     Main ==>|PGMP| GMP(Gecko Media Plugins)
-    VR ==>|PVR| Main
     GPU ==>|PGPU| Main
 
     GPU -->|PCompositorManager| Main
@@ -87,7 +86,6 @@ graph TD
 
     Content -->|PGMPContent| GMP
 
-    VR -->|PVRGPU| GPU
 ```
 
 :::{warning}
@@ -647,7 +645,7 @@ special to new processes, namely `ProcessSelector`. `ProcessSelector`
 is used to determine what process types have access to what XPCOM components.
 By default, a process has access to none. The code adds enums for selecting
 a subset of process types, like
-`ALLOW_IN_GPU_RDD_VR_UTILITY_AND_DEMO_PROCESS`, to the
+`ALLOW_IN_GPU_RDD_UTILITY_AND_DEMO_PROCESS`, to the
 `ProcessSelector` enum in {searchfox}`gen_static_components.py <xpcom/components/gen_static_components.py>`
 and {searchfox}`Module.h <xpcom/components/Module.h>`.
 It then updates the selectors in various `components.conf` files and

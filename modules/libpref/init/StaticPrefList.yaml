@@ -5462,17 +5462,6 @@
   value: true
   mirror: always
 
-# Enable a separate process for VR module.
-- name: dom.vr.process.enabled
-  type: bool
-  value: false
-  mirror: once
-
-- name: dom.vr.process.startup_timeout_ms
-  type: int32_t
-  value: 5000
-  mirror: once
-
 # Puppet device, used for simulating VR hardware within tests and dev tools.
 - name: dom.vr.puppet.enabled
   type: RelaxedAtomicBool

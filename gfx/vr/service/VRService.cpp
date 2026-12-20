@@ -54,27 +54,20 @@ VRService::VRService(volatile VRExternalShmem* aShmem)
       mShutdownRequested(false),
       mLastHapticState{},
       mFrameStartTime{} {
-  // When we have the VR process, we map the memory
-  // of mAPIShmem from GPU process and pass it to the CTOR.
-  // If we don't have the VR process, we will instantiate
-  // mAPIShmem in VRService.
-  mShmem = new VRShMem(aShmem);
+  mShmem = MakeUnique<VRShMem>(aShmem);
 }
 
-VRService::~VRService() {
-  // PSA: We must store the value of any staticPrefs preferences as this
-  // destructor will be called after staticPrefs has been shut down.
-  StopInternal(true /*aFromDtor*/);
-}
+VRService::~VRService() { Stop(); }
 
 void VRService::Refresh() {
-  if (mShmem != nullptr && mShmem->IsDisplayStateShutdown()) {
+  if (mShmem->IsDisplayStateShutdown()) {
     Stop();
   }
 }
 
 void VRService::Start() {
   if (!mServiceThread) {
+    mShutdownRequested = false;
     /**
      * We must ensure that any time the service is re-started, that
      * the VRSystemState is reset, including mSystemState.enumerationCompleted
@@ -118,15 +111,13 @@ void VRService::Start() {
   }
 }
 
-void VRService::Stop() { StopInternal(false /*aFromDtor*/); }
-
-void VRService::StopInternal(bool aFromDtor) {
+void VRService::Stop() {
   if (mServiceThread) {
     // We must disable the background hang monitor before we can shutdown this
     // thread. Dispatched a last task to do so. No task will be allowed to run
     // on the service thread after this one.
     mServiceThread->Dispatch(NS_NewRunnableFunction(
-        "VRService::StopInternal", [self = RefPtr<VRService>(this), this] {
+        "VRService::Stop", [self = RefPtr<VRService>(this), this] {
           static_cast<nsThread*>(NS_GetCurrentThread())
               ->SetUseHangMonitor(false);
           mBackgroundHangMonitor = nullptr;
@@ -136,19 +127,8 @@ void VRService::StopInternal(bool aFromDtor) {
     mServiceThread = nullptr;
   }
 
-  if (mShmem != nullptr && (aFromDtor || !mShmem->IsSharedExternalShmem())) {
-    // Only leave the VRShMem and clean up the pointer when the struct
-    // was not passed in. Otherwise, VRService will no longer have a
-    // way to access that struct if VRService starts again.
-    mShmem->LeaveShMem();
-    delete mShmem;
-    mShmem = nullptr;
-  }
-
   mSession = nullptr;
 }
-
-bool VRService::InitShmem() { return mShmem->JoinShMem(); }
 
 bool VRService::IsInServiceThread() {
   return mServiceThread && mServiceThread->IsOnCurrentThread();
@@ -157,11 +137,9 @@ bool VRService::IsInServiceThread() {
 void VRService::ServiceInitialize() {
   MOZ_RELEASE_ASSERT(IsInServiceThread());
 
-  if (!InitShmem()) {
+  if (mShutdownRequested) {
     return;
   }
-
-  mShutdownRequested = false;
   // Get initial state from the browser
   PullState(mBrowserState);
 
@@ -379,13 +357,9 @@ void VRService::UpdateHaptics() {
 }
 
 void VRService::PushState(const mozilla::gfx::VRSystemState& aState) {
-  if (mShmem != nullptr) {
-    mShmem->PushSystemState(aState);
-  }
+  mShmem->PushSystemState(aState);
 }
 
 void VRService::PullState(mozilla::gfx::VRBrowserState& aState) {
-  if (mShmem != nullptr) {
-    mShmem->PullBrowserState(aState);
-  }
+  mShmem->PullBrowserState(aState);
 }

@@ -11,7 +11,6 @@ include protocol PAPZBridge;
 include protocol PCompositorManager;
 include protocol PImageBridge;
 include protocol PProfiler;
-include protocol PVRGPU;
 include protocol PVRManager;
 include protocol PVideoBridge;
 include protocol PVsyncBridge;
@@ -74,8 +73,6 @@ parent:
   async InitAPZBridge(LayersId layersId,
                       Endpoint<PAPZBridgeParent> endpoint);
   async InitProfiler(Endpoint<PProfilerChild> endpoint);
-  // Forward GPU process its endpoints to the VR process.
-  async InitVR(Endpoint<PVRGPUChild> endpoint);
   // Called to update a gfx variable.
   async UpdateVar(GfxVarUpdate[] var);
 
@@ -109,7 +106,6 @@ parent:
                             FileDescriptor? DMDFile)
       returns (uint32_t aGeneration);
 
-  async ShutdownVR();
 
   // Functions supporting PerfStats data collection.
   async UpdatePerfStatsCollectionMask(uint64_t aMask);
@@ -141,8 +137,6 @@ child:
 
   async InitCrashReporter(CrashReporterInitArgs aInitArgs);
 
-  async CreateVRProcess();
-  async ShutdownVRProcess();
 
   async FlushActiveCheckerboardReportsDone();
 

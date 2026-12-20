@@ -25,8 +25,6 @@
 #include "mozilla/dom/GamepadBinding.h"
 #include "mozilla/dom/GamepadEventTypes.h"
 
-#include "VRParent.h"
-#include "VRProcessChild.h"
 #include "VRThread.h"
 
 #if !defined(M_PI)
@@ -238,138 +236,81 @@ bool OpenVRSession::SetupContollerActions() {
   // If it didn't exist yet, create a new temp file.
   nsCString controllerAction;
   nsCString viveManifest;
-  nsCString WMRManifest;
   nsCString knucklesManifest;
   nsCString cosmosManifest;
 
   // Getting / Generating manifest file paths.
-  if (StaticPrefs::dom_vr_process_enabled_AtStartup()) {
-    VRParent* vrParent = VRProcessChild::GetVRParent();
-    nsCString output;
-
-    if (vrParent->GetOpenVRControllerActionPath(&output)) {
-      controllerAction = output;
-    }
-
-    if (vrParent->GetOpenVRControllerManifestPath(VRControllerType::HTCVive,
-                                                  &output)) {
-      viveManifest = output;
-    }
-    if (!viveManifest.Length() || !FileIsExisting(viveManifest)) {
-      if (!GenerateTempFileName(viveManifest)) {
-        return false;
-      }
-      OpenVRViveBinding viveBinding;
-      std::ofstream viveBindingFile(viveManifest.get());
-      if (viveBindingFile.is_open()) {
-        viveBindingFile << viveBinding.binding;
-        viveBindingFile.close();
-      }
-    }
-
-    if (vrParent->GetOpenVRControllerManifestPath(VRControllerType::ValveIndex,
-                                                  &output)) {
-      knucklesManifest = output;
-    }
-    if (!knucklesManifest.Length() || !FileIsExisting(knucklesManifest)) {
-      if (!GenerateTempFileName(knucklesManifest)) {
-        return false;
-      }
-      OpenVRKnucklesBinding knucklesBinding;
-      std::ofstream knucklesBindingFile(knucklesManifest.get());
-      if (knucklesBindingFile.is_open()) {
-        knucklesBindingFile << knucklesBinding.binding;
-        knucklesBindingFile.close();
-      }
-    }
-    if (vrParent->GetOpenVRControllerManifestPath(
-            VRControllerType::HTCViveCosmos, &output)) {
-      cosmosManifest = std::move(output);
-    }
-    if (!cosmosManifest.Length() || !FileIsExisting(cosmosManifest)) {
-      if (!GenerateTempFileName(cosmosManifest)) {
-        return false;
-      }
-      OpenVRCosmosBinding cosmosBinding;
-      std::ofstream cosmosBindingFile(cosmosManifest.get());
-      if (cosmosBindingFile.is_open()) {
-        cosmosBindingFile << cosmosBinding.binding;
-        cosmosBindingFile.close();
-      }
-    }
-  } else {
-    // Without using VR process
-    if (!sControllerActionFile) {
-      sControllerActionFile = ControllerManifestFile::CreateManifest();
-      NS_DispatchToMainThread(NS_NewRunnableFunction(
-          "ClearOnShutdown ControllerManifestFile",
-          []() { ClearOnShutdown(&sControllerActionFile); }));
-    }
-    controllerAction = sControllerActionFile->GetFileName();
-
-    if (!sViveBindingFile) {
-      sViveBindingFile = ControllerManifestFile::CreateManifest();
-      NS_DispatchToMainThread(
-          NS_NewRunnableFunction("ClearOnShutdown ControllerManifestFile",
-                                 []() { ClearOnShutdown(&sViveBindingFile); }));
-    }
-    if (!sViveBindingFile->IsExisting()) {
-      nsCString viveBindingPath;
-      if (!GenerateTempFileName(viveBindingPath)) {
-        return false;
-      }
-      sViveBindingFile->SetFileName(viveBindingPath.get());
-      OpenVRViveBinding viveBinding;
-      std::ofstream viveBindingFile(sViveBindingFile->GetFileName());
-      if (viveBindingFile.is_open()) {
-        viveBindingFile << viveBinding.binding;
-        viveBindingFile.close();
-      }
-    }
-    viveManifest = sViveBindingFile->GetFileName();
-
-    if (!sKnucklesBindingFile) {
-      sKnucklesBindingFile = ControllerManifestFile::CreateManifest();
-      NS_DispatchToMainThread(NS_NewRunnableFunction(
-          "ClearOnShutdown ControllerManifestFile",
-          []() { ClearOnShutdown(&sKnucklesBindingFile); }));
-    }
-    if (!sKnucklesBindingFile->IsExisting()) {
-      nsCString knucklesBindingPath;
-      if (!GenerateTempFileName(knucklesBindingPath)) {
-        return false;
-      }
-      sKnucklesBindingFile->SetFileName(knucklesBindingPath.get());
-      OpenVRKnucklesBinding knucklesBinding;
-      std::ofstream knucklesBindingFile(sKnucklesBindingFile->GetFileName());
-      if (knucklesBindingFile.is_open()) {
-        knucklesBindingFile << knucklesBinding.binding;
-        knucklesBindingFile.close();
-      }
-    }
-    knucklesManifest = sKnucklesBindingFile->GetFileName();
-
-    if (!sCosmosBindingFile) {
-      sCosmosBindingFile = ControllerManifestFile::CreateManifest();
-      NS_DispatchToMainThread(NS_NewRunnableFunction(
-          "ClearOnShutdown ControllerManifestFile",
-          []() { ClearOnShutdown(&sCosmosBindingFile); }));
-    }
-    if (!sCosmosBindingFile->IsExisting()) {
-      nsCString cosmosBindingPath;
-      if (!GenerateTempFileName(cosmosBindingPath)) {
-        return false;
-      }
-      sCosmosBindingFile->SetFileName(cosmosBindingPath.get());
-      OpenVRCosmosBinding cosmosBinding;
-      std::ofstream cosmosBindingFile(sCosmosBindingFile->GetFileName());
-      if (cosmosBindingFile.is_open()) {
-        cosmosBindingFile << cosmosBinding.binding;
-        cosmosBindingFile.close();
-      }
-    }
-    cosmosManifest = sCosmosBindingFile->GetFileName();
+  if (!sControllerActionFile) {
+    sControllerActionFile = ControllerManifestFile::CreateManifest();
+    NS_DispatchToMainThread(NS_NewRunnableFunction(
+        "ClearOnShutdown ControllerManifestFile",
+        []() { ClearOnShutdown(&sControllerActionFile); }));
   }
+  controllerAction = sControllerActionFile->GetFileName();
+
+  if (!sViveBindingFile) {
+    sViveBindingFile = ControllerManifestFile::CreateManifest();
+    NS_DispatchToMainThread(
+        NS_NewRunnableFunction("ClearOnShutdown ControllerManifestFile",
+                               []() { ClearOnShutdown(&sViveBindingFile); }));
+  }
+  if (!sViveBindingFile->IsExisting()) {
+    nsCString viveBindingPath;
+    if (!GenerateTempFileName(viveBindingPath)) {
+      return false;
+    }
+    sViveBindingFile->SetFileName(viveBindingPath.get());
+    OpenVRViveBinding viveBinding;
+    std::ofstream viveBindingFile(sViveBindingFile->GetFileName());
+    if (viveBindingFile.is_open()) {
+      viveBindingFile << viveBinding.binding;
+      viveBindingFile.close();
+    }
+  }
+  viveManifest = sViveBindingFile->GetFileName();
+
+  if (!sKnucklesBindingFile) {
+    sKnucklesBindingFile = ControllerManifestFile::CreateManifest();
+    NS_DispatchToMainThread(NS_NewRunnableFunction(
+        "ClearOnShutdown ControllerManifestFile",
+        []() { ClearOnShutdown(&sKnucklesBindingFile); }));
+  }
+  if (!sKnucklesBindingFile->IsExisting()) {
+    nsCString knucklesBindingPath;
+    if (!GenerateTempFileName(knucklesBindingPath)) {
+      return false;
+    }
+    sKnucklesBindingFile->SetFileName(knucklesBindingPath.get());
+    OpenVRKnucklesBinding knucklesBinding;
+    std::ofstream knucklesBindingFile(sKnucklesBindingFile->GetFileName());
+    if (knucklesBindingFile.is_open()) {
+      knucklesBindingFile << knucklesBinding.binding;
+      knucklesBindingFile.close();
+    }
+  }
+  knucklesManifest = sKnucklesBindingFile->GetFileName();
+
+  if (!sCosmosBindingFile) {
+    sCosmosBindingFile = ControllerManifestFile::CreateManifest();
+    NS_DispatchToMainThread(
+        NS_NewRunnableFunction("ClearOnShutdown ControllerManifestFile",
+                               []() { ClearOnShutdown(&sCosmosBindingFile); }));
+  }
+  if (!sCosmosBindingFile->IsExisting()) {
+    nsCString cosmosBindingPath;
+    if (!GenerateTempFileName(cosmosBindingPath)) {
+      return false;
+    }
+    sCosmosBindingFile->SetFileName(cosmosBindingPath.get());
+    OpenVRCosmosBinding cosmosBinding;
+    std::ofstream cosmosBindingFile(sCosmosBindingFile->GetFileName());
+    if (cosmosBindingFile.is_open()) {
+      cosmosBindingFile << cosmosBinding.binding;
+      cosmosBindingFile.close();
+    }
+  }
+  cosmosManifest = sCosmosBindingFile->GetFileName();
+
   // End of Getting / Generating manifest file paths.
 
   // Setup controller actions.
@@ -552,30 +493,7 @@ bool OpenVRSession::SetupContollerActions() {
   }
   // End of setup controller actions.
 
-  // Notify the parent process these manifest files are already been recorded.
-  if (StaticPrefs::dom_vr_process_enabled_AtStartup()) {
-    NS_DispatchToMainThread(NS_NewRunnableFunction(
-        "SendOpenVRControllerActionPathToParent",
-        [controllerAction = std::move(controllerAction),
-         viveManifest = std::move(viveManifest),
-         WMRManifest = std::move(WMRManifest),
-         knucklesManifest = std::move(knucklesManifest),
-         cosmosManifest = std::move(cosmosManifest)]() {
-          VRParent* vrParent = VRProcessChild::GetVRParent();
-          (void)vrParent->SendOpenVRControllerActionPathToParent(
-              controllerAction);
-          (void)vrParent->SendOpenVRControllerManifestPathToParent(
-              VRControllerType::HTCVive, viveManifest);
-          (void)vrParent->SendOpenVRControllerManifestPathToParent(
-              VRControllerType::MSMR, WMRManifest);
-          (void)vrParent->SendOpenVRControllerManifestPathToParent(
-              VRControllerType::ValveIndex, knucklesManifest);
-          (void)vrParent->SendOpenVRControllerManifestPathToParent(
-              VRControllerType::HTCViveCosmos, cosmosManifest);
-        }));
-  } else {
-    sControllerActionFile->SetFileName(controllerAction.get());
-  }
+  sControllerActionFile->SetFileName(controllerAction.get());
 
   return true;
 }

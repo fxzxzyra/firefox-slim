@@ -4,7 +4,6 @@
 
 #include "GPUProcessHost.h"
 
-#include "VRGPUChild.h"
 #include "chrome/common/process_watcher.h"
 #include "gfxPlatform.h"
 #include "mozilla/Preferences.h"
@@ -183,10 +182,6 @@ void GPUProcessHost::Shutdown(bool aUnexpectedShutdown) {
 
     // The channel might already be closed if we got here unexpectedly.
     if (!mChannelClosed) {
-      if (VRGPUChild::IsCreated()) {
-        VRGPUChild::Get()->Close();
-      }
-      mGPUChild->SendShutdownVR();
       mGPUChild->Close();
     }
 

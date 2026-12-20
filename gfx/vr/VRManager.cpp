@@ -129,11 +129,7 @@ VRManager::VRManager()
   MOZ_RELEASE_ASSERT(NS_IsMainThread());
   MOZ_RELEASE_ASSERT(ValidVRManagerProcess());
 
-  // XRE_IsGPUProcess() is helping us to check some platforms like
-  // Win 7 try which are not using GPU process but VR process is enabled.
-  mVRProcessEnabled = StaticPrefs::dom_vr_process_enabled_AtStartup() &&
-                      StaticPrefs::dom_vr_enabled() && XRE_IsGPUProcess();
-  VRServiceHost::Init(mVRProcessEnabled);
+  VRServiceHost::Init();
   mServiceHost = VRServiceHost::Get();
   // We must shutdown before VRServiceHost, which is cleared
   // on ShutdownPhase::XPCOMShutdownFinal, potentially before VRManager.
@@ -149,18 +145,8 @@ VRManager::VRManager()
 
 void VRManager::OpenShmem() {
   if (mShmem == nullptr) {
-    mShmem = new VRShMem(nullptr);
-
-    mShmem->CreateShMem(mVRProcessEnabled /*aCreateOnSharedMemory*/);
-    // The VR Service accesses all hardware from a separate process
-    // and replaces the other VRManager when enabled.
-    // If the VR process is not enabled, create an in-process VRService.
-    if (!mVRProcessEnabled) {
-      // If the VR process is disabled, attempt to create a
-      // VR service within the current process
-      mServiceHost->CreateService(mShmem->GetExternalShmem());
-      return;
-    }
+    mShmem = MakeUnique<VRShMem>();
+    mServiceHost->CreateService(mShmem->GetExternalShmem());
   } else {
     mShmem->ClearShMem();
   }
@@ -175,14 +161,6 @@ void VRManager::OpenShmem() {
   mDisplayInfo.mGroupMask = kVRGroupContent;
 }
 
-void VRManager::CloseShmem() {
-  if (mShmem != nullptr) {
-    mShmem->CloseShMem();
-    delete mShmem;
-    mShmem = nullptr;
-  }
-}
-
 VRManager::~VRManager() {
   MOZ_RELEASE_ASSERT(NS_IsMainThread());
   MOZ_RELEASE_ASSERT(mState == VRManagerState::Disabled);
@@ -194,7 +172,7 @@ VRManager::~VRManager() {
   }
 
   mServiceHost->Shutdown();
-  CloseShmem();
+  mShmem = nullptr;
 }
 
 void VRManager::AddLayer(VRLayerParent* aLayer) {
@@ -638,10 +616,10 @@ void VRManager::ProcessManagerState_Idle_StartEnumeration() {
 
   /**
    * We must start the VR Service thread
-   * and VR Process before enumeration.
+   * before enumeration.
    * We don't want to start this until we will
    * actualy enumerate, to avoid continuously
-   * re-launching the thread/process when
+   * re-launching the thread when
    * no hardware is found or a VR software update
    * is in progress
    */
@@ -664,10 +642,10 @@ void VRManager::ProcessManagerState_Idle_StartRuntimeDetection() {
 
   /**
    * We must start the VR Service thread
-   * and VR Process before enumeration.
+   * before enumeration.
    * We don't want to start this until we will
    * actualy enumerate, to avoid continuously
-   * re-launching the thread/process when
+   * re-launching the thread when
    * no hardware is found or a VR software update
    * is in progress
    */
@@ -964,9 +942,9 @@ void VRManager::PullState(
   }
 }
 
-void VRManager::PushState(bool aNotifyCond) {
+void VRManager::PushState() {
   if (mShmem != nullptr) {
-    mShmem->PushBrowserState(mBrowserState, aNotifyCond);
+    mShmem->PushBrowserState(mBrowserState);
   }
 }
 
@@ -1178,7 +1156,7 @@ void VRManager::StopPresentation() {
   memset(mBrowserState.layerState, 0,
          sizeof(VRLayerState) * std::size(mBrowserState.layerState));
 
-  PushState(true);
+  PushState();
 }
 
 bool VRManager::IsPresenting() {

@@ -65,7 +65,6 @@ class GPUParent final : public PGPUParent {
       const layers::VideoBridgeSource& aSource);
   mozilla::ipc::IPCResult RecvInitVRManager(
       Endpoint<PVRManagerParent>&& aEndpoint, uint32_t aNamespace);
-  mozilla::ipc::IPCResult RecvInitVR(Endpoint<PVRGPUChild>&& aVRGPUChild);
   mozilla::ipc::IPCResult RecvInitAPZBridge(
       const LayersId& aRootLayerTreeId, Endpoint<PAPZBridgeParent>&& aEndpoint);
   mozilla::ipc::IPCResult RecvInitProfiler(
@@ -100,7 +99,6 @@ class GPUParent final : public PGPUParent {
       const bool& minimizeMemoryUsage,
       const Maybe<ipc::FileDescriptor>& DMDFile,
       const RequestMemoryReportResolver& aResolver);
-  mozilla::ipc::IPCResult RecvShutdownVR();
 
   mozilla::ipc::IPCResult RecvUpdatePerfStatsCollectionMask(
       const uint64_t& aMask);

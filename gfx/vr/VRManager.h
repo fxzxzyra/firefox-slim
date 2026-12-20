@@ -9,6 +9,7 @@
 #include "mozilla/Atomics.h"
 #include "mozilla/Monitor.h"
 #include "mozilla/TimeStamp.h"
+#include "mozilla/UniquePtr.h"
 #include "mozilla/dom/GamepadHandle.h"
 #include "mozilla/layers/LayersSurfaces.h"  // for SurfaceDescriptor
 #include "nsIObserver.h"
@@ -98,7 +99,7 @@ class VRManager : nsIObserver {
   void ProcessManagerState_Active();
   void ProcessManagerState_Stopping();
   void PullState(const std::function<bool()>& aWaitCondition = nullptr);
-  void PushState(const bool aNotifyCond = false);
+  void PushState();
   static uint32_t AllocateDisplayID();
   void DispatchVRDisplayInfoUpdate();
   void DispatchRuntimeCapabilitiesUpdate();
@@ -109,7 +110,6 @@ class VRManager : nsIObserver {
   void CheckWatchDog();
   void ExpireNavigationTransition();
   void OpenShmem();
-  void CloseShmem();
   void UpdateHaptics(double aDeltaTime);
   void ClearHapticSlot(size_t aSlot);
   void StartFrame();
@@ -158,10 +158,7 @@ class VRManager : nsIObserver {
   VRDisplayCapabilityFlags mRuntimeSupportFlags;
   bool mAppPaused;
 
-  // Note: mShmem doesn't support RefPtr; thus, do not share this private
-  // pointer so that its lifetime can still be controlled by VRManager
-  VRShMem* mShmem;
-  bool mVRProcessEnabled;
+  UniquePtr<VRShMem> mShmem;
 
   RefPtr<VRServiceHost> mServiceHost;
 

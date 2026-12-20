@@ -5,7 +5,6 @@
 #include "gfxPlatform.h"
 
 #include "GfxDriverInfo.h"
-#include "VRProcessManager.h"
 #include "VRThread.h"
 #include "gfxBlur.h"
 #include "gfxConfig.h"
@@ -1210,7 +1209,6 @@ void gfxPlatform::Shutdown() {
 
   if (XRE_IsParentProcess()) {
     GPUProcessManager::Shutdown();
-    VRProcessManager::Shutdown();
     RDDProcessManager::Shutdown();
   }
 

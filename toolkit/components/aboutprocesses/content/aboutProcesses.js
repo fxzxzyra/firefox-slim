@@ -744,9 +744,6 @@ class ProcessesView extends RowSet {
       case "gpu":
         fluentName = "about-processes-gpu-process";
         break;
-      case "vr":
-        fluentName = "about-processes-vr-process";
-        break;
       case "rdd":
         fluentName = "about-processes-rdd-process";
         break;

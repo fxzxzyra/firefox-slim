@@ -1642,12 +1642,6 @@ Version:
   glean:
     metric: crash.app_display_version
 
-VRProcessStatus:
-  description: >
-    Status of the VR process, can be set to "Running" or "Destroyed"
-  type: string
-  scope: report
-
 WasmLibrarySandboxMallocFailed:
   description: >
     Set to 1 if a rlbox wasm library sandbox ran out of memory, causing a

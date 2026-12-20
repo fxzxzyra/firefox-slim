@@ -22,7 +22,7 @@ enum ProcessSelector {
   CONTENT_PROCESS_ONLY = 1 << 1,
 
   /**
-   * By default, modules are not loaded in the GPU, VR, RDD, Utility,
+   * By default, modules are not loaded in the GPU, RDD, Utility,
    * GMPlugin and IPDLUnitTest processes, even if ANY_PROCESS is specified.
    * This flag enables a module in the relevant process.
    *
@@ -30,23 +30,20 @@ enum ProcessSelector {
    * module if it is enabled in all processes.
    */
   ALLOW_IN_GPU_PROCESS = 1 << 2,
-  ALLOW_IN_VR_PROCESS = 1 << 3,
   ALLOW_IN_RDD_PROCESS = 1 << 5,
   ALLOW_IN_UTILITY_PROCESS = 1 << 6,
   ALLOW_IN_GMPLUGIN_PROCESS = 1 << 7,
   ALLOW_IN_GPU_AND_MAIN_PROCESS = ALLOW_IN_GPU_PROCESS | MAIN_PROCESS_ONLY,
-  ALLOW_IN_GPU_AND_VR_PROCESS = ALLOW_IN_GPU_PROCESS | ALLOW_IN_VR_PROCESS,
   ALLOW_IN_GPU_AND_RDD_PROCESS = ALLOW_IN_GPU_PROCESS | ALLOW_IN_RDD_PROCESS,
-  ALLOW_IN_GPU_RDD_VR_AND_UTILITY_PROCESS =
-      ALLOW_IN_GPU_PROCESS | ALLOW_IN_RDD_PROCESS | ALLOW_IN_VR_PROCESS |
-      ALLOW_IN_UTILITY_PROCESS,
-  ALLOW_IN_GPU_RDD_VR_UTILITY_AND_GMPLUGIN_PROCESS =
-      ALLOW_IN_GPU_PROCESS | ALLOW_IN_RDD_PROCESS | ALLOW_IN_VR_PROCESS |
-      ALLOW_IN_UTILITY_PROCESS | ALLOW_IN_GMPLUGIN_PROCESS
+  ALLOW_IN_GPU_RDD_AND_UTILITY_PROCESS =
+      ALLOW_IN_GPU_PROCESS | ALLOW_IN_RDD_PROCESS | ALLOW_IN_UTILITY_PROCESS,
+  ALLOW_IN_GPU_RDD_UTILITY_AND_GMPLUGIN_PROCESS =
+      ALLOW_IN_GPU_PROCESS | ALLOW_IN_RDD_PROCESS | ALLOW_IN_UTILITY_PROCESS |
+      ALLOW_IN_GMPLUGIN_PROCESS
 };
 
 static constexpr size_t kMaxProcessSelector =
-    size_t(ProcessSelector::ALLOW_IN_GPU_RDD_VR_UTILITY_AND_GMPLUGIN_PROCESS);
+    size_t(ProcessSelector::ALLOW_IN_GPU_RDD_UTILITY_AND_GMPLUGIN_PROCESS);
 
 /**
  * This allows category entries to be marked so that they are or are

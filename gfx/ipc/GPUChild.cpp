@@ -8,7 +8,6 @@
 #include "GfxInfoBase.h"
 #include "ProfilerParent.h"
 #include "TelemetryProbesReporter.h"
-#include "VRProcessManager.h"
 #include "VideoUtils.h"
 #include "gfxConfig.h"
 #include "gfxPlatform.h"
@@ -170,34 +169,6 @@ mozilla::ipc::IPCResult GPUChild::RecvGraphicsError(const nsCString& aError) {
     message << "GP+" << aError.get();
     lf->UpdateStringsVector(message.str());
   }
-  return IPC_OK();
-}
-
-mozilla::ipc::IPCResult GPUChild::RecvCreateVRProcess() {
-  // Make sure create VR process at the main process
-  MOZ_ASSERT(XRE_IsParentProcess());
-  if (StaticPrefs::dom_vr_process_enabled_AtStartup() &&
-      StaticPrefs::dom_vr_enabled()) {
-    VRProcessManager::Initialize();
-    VRProcessManager* vr = VRProcessManager::Get();
-    MOZ_ASSERT(vr, "VRProcessManager must be initialized first.");
-
-    if (vr) {
-      vr->LaunchVRProcess();
-    }
-  }
-
-  return IPC_OK();
-}
-
-mozilla::ipc::IPCResult GPUChild::RecvShutdownVRProcess() {
-  // Make sure stopping VR process at the main process
-  MOZ_ASSERT(XRE_IsParentProcess());
-  if (StaticPrefs::dom_vr_process_enabled_AtStartup() &&
-      StaticPrefs::dom_vr_enabled()) {
-    VRProcessManager::Shutdown();
-  }
-
   return IPC_OK();
 }
 

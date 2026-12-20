@@ -23775,8 +23775,6 @@ interface nsIXULRuntime extends nsISupports, Enums<typeof nsIXULRuntime_Experime
   readonly PROCESS_TYPE_GMPLUGIN?: 4;
   /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_PROCESS_TYPE_GPU) --> */
   readonly PROCESS_TYPE_GPU?: 5;
-  /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_PROCESS_TYPE_VR) --> */
-  readonly PROCESS_TYPE_VR?: 6;
   /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_PROCESS_TYPE_RDD) --> */
   readonly PROCESS_TYPE_RDD?: 7;
   /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_PROCESS_TYPE_FORKSERVER) --> */

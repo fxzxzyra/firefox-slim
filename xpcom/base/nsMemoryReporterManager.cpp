@@ -19,7 +19,6 @@
 #include "nsThreadManager.h"
 #include "nsThreadUtils.h"
 #  include "nsMemoryInfoDumper.h"
-#include "VRProcessManager.h"
 #include "mozilla/MemoryReportingProcess.h"
 #include "mozilla/Preferences.h"
 #include "mozilla/RDDProcessManager.h"
@@ -1076,12 +1075,6 @@ nsresult nsMemoryReporterManager::StartGettingReports() {
 
   if (RDDProcessManager* rdd = RDDProcessManager::Get()) {
     if (RefPtr<MemoryReportingProcess> proc = rdd->GetProcessMemoryReporter()) {
-      s->mChildrenPending.AppendElement(proc.forget());
-    }
-  }
-
-  if (gfx::VRProcessManager* vr = gfx::VRProcessManager::Get()) {
-    if (RefPtr<MemoryReportingProcess> proc = vr->GetProcessMemoryReporter()) {
       s->mChildrenPending.AppendElement(proc.forget());
     }
   }

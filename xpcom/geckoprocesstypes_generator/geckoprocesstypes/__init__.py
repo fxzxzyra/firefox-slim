@@ -135,17 +135,6 @@ process_types = [
         True,
     ),
     GeckoProcessType(
-        6,
-        "VR",
-        "vr",
-        "VR",
-        "Self",
-        "VR",
-        "Vr",
-        "VR",
-        True,
-    ),
-    GeckoProcessType(
         7,
         "RDD",
         "rdd",
