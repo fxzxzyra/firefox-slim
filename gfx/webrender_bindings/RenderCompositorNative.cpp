@@ -238,10 +238,6 @@ bool RenderCompositorNative::MaybeProcessScreenshotQueue() {
   return true;
 }
 
-void RenderCompositorNative::WaitUntilPresentationFlushed() {
-  mNativeLayerRoot->WaitUntilCommitToScreenHasBeenProcessed();
-}
-
 // Without the native compositor, WebRender's only swapchain is
 // mNativeLayerForEntireWindow, which BeginFrame and EndFrame manage, so the
 // base class implementations apply.

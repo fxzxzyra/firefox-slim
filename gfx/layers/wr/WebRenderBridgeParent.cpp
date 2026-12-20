@@ -1998,7 +1998,7 @@ void WebRenderBridgeParent::FlushFrameGeneration(wr::RenderReasons aReasons) {
   }
 }
 
-void WebRenderBridgeParent::FlushFramePresentation() {
+void WebRenderBridgeParent::WaitForFrameProcessing() {
   MOZ_RELEASE_ASSERT(CompositorThreadHolder::IsInCompositorThread());
 
   // This sends a message to the render backend thread to send a message
@@ -2006,7 +2006,7 @@ void WebRenderBridgeParent::FlushFramePresentation() {
   // this effectively blocks on the render backend and renderer threads,
   // following the same codepath that WebRender takes to render and composite
   // a frame.
-  mLateInit->mApi->WaitUntilPresentationFlushed();
+  mLateInit->mApi->WaitForFrameProcessing();
 }
 
 void WebRenderBridgeParent::UpdateQualitySettings() {
@@ -2517,7 +2517,7 @@ mozilla::ipc::IPCResult WebRenderBridgeParent::RecvSyncWithCompositor() {
   if (RefPtr<WebRenderBridgeParent> root = GetRootWebRenderBridgeParent()) {
     root->FlushFrameGeneration(wr::RenderReasons::CONTENT_SYNC);
   }
-  FlushFramePresentation();
+  WaitForFrameProcessing();
   // Finally, we force the AsyncImagePipelineManager to handle all the
   // pipeline updates produced in the last step, so that it frees any
   // unneeded textures. Then we can return from this sync IPC call knowing
@@ -3081,7 +3081,7 @@ void WebRenderBridgeParent::FlushRendering(wr::RenderReasons aReasons,
   if (aBlocking) {
     FlushSceneBuilds();
     FlushFrameGeneration(aReasons);
-    FlushFramePresentation();
+    WaitForFrameProcessing();
   } else {
     ScheduleGenerateFrame(aReasons);
   }

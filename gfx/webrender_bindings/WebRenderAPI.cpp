@@ -816,32 +816,27 @@ void WebRenderAPI::FlushSceneBuilder() {
   wr_api_flush_scene_builder(mDocHandle);
 }
 
-void WebRenderAPI::WaitUntilPresentationFlushed() {
-  class WaitFlushedEvent : public RendererEvent {
+void WebRenderAPI::WaitForFrameProcessing() {
+  class FrameProcessingEvent : public RendererEvent {
    public:
-    explicit WaitFlushedEvent(layers::SynchronousTask* aTask) : mTask(aTask) {
-      MOZ_COUNT_CTOR(WaitFlushedEvent);
+    explicit FrameProcessingEvent(layers::SynchronousTask* aTask) : mTask(aTask) {
+      MOZ_COUNT_CTOR(FrameProcessingEvent);
     }
 
-    MOZ_COUNTED_DTOR_OVERRIDE(WaitFlushedEvent)
+    MOZ_COUNTED_DTOR_OVERRIDE(FrameProcessingEvent)
 
-    void Run(RenderThread& aRenderThread, WindowId aWindowId) override {
-      if (RendererOGL* renderer = aRenderThread.GetRenderer(aWindowId)) {
-        if (RenderCompositor* compositor = renderer->GetCompositor()) {
-          compositor->WaitUntilPresentationFlushed();
-        }
-      }
+    void Run(RenderThread&, WindowId) override {
       layers::AutoCompleteTask complete(mTask);
     }
 
-    const char* Name() override { return "WaitFlushedEvent"; }
+    const char* Name() override { return "FrameProcessingEvent"; }
 
    private:
     layers::SynchronousTask* mTask;
   };
 
-  layers::SynchronousTask task("WaitUntilPresentationFlushed");
-  auto event = std::make_unique<WaitFlushedEvent>(&task);
+  layers::SynchronousTask task("WaitForFrameProcessing");
+  auto event = std::make_unique<FrameProcessingEvent>(&task);
   // This event will be passed from wr_backend thread to renderer thread. That
   // implies that all frame data have been processed when the renderer runs this
   // event.

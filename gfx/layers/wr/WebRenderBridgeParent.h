@@ -451,7 +451,7 @@ class WebRenderBridgeParent final : public PWebRenderBridgeParent,
 
   void FlushSceneBuilds();
   void FlushFrameGeneration(wr::RenderReasons aReasons);
-  void FlushFramePresentation();
+  void WaitForFrameProcessing();
 
   void MaybeGenerateFrame(VsyncId aId, bool aForceGenerateFrame,
                           wr::RenderReasons aReasons);

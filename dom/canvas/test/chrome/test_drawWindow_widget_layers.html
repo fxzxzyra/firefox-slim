@@ -38,6 +38,7 @@
     var cxInterfaceWrap = SpecialPowers.wrap(CanvasRenderingContext2D);
     
     let snapshot = function(context, x, y, width, height, bg) {
+      sourceWindow.windowUtils.syncFlushCompositor();
       var flags = cxInterfaceWrap.DRAWWINDOW_USE_WIDGET_LAYERS |
                   cxInterfaceWrap.DRAWWINDOW_DRAW_CARET |
                   cxInterfaceWrap.DRAWWINDOW_DRAW_VIEW;

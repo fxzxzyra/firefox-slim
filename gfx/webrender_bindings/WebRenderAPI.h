@@ -352,7 +352,7 @@ class WebRenderAPI final {
 
   ~WebRenderAPI();
 
-  void WaitUntilPresentationFlushed();
+  void WaitForFrameProcessing();
 
   void UpdateDebugFlags(uint64_t aFlags);
   bool CheckIsRemoteTextureReady(layers::RemoteTextureInfoList* aList,

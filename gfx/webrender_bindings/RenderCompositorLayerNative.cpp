@@ -226,10 +226,6 @@ bool RenderCompositorLayerNative::MaybeProcessScreenshotQueue() {
   return true;
 }
 
-void RenderCompositorLayerNative::WaitUntilPresentationFlushed() {
-  mNativeLayerRoot->WaitUntilCommitToScreenHasBeenProcessed();
-}
-
 void RenderCompositorLayerNative::CompositorBeginFrame() {
   mAddedLayers.Clear();
   mBeginFrameTimeStamp = TimeStamp::Now();
