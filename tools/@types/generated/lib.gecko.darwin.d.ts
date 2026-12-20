@@ -42,32 +42,6 @@ interface nsIAccessibleMacEvent extends nsISupports {
   readonly data: any;
 }
 
-// https://searchfox.org/firefox-main/source/widget/nsIMacDockSupport.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIAppBundleLaunchOptions) --> */
-interface nsIAppBundleLaunchOptions extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIAppBundleLaunchOptions_addsToRecentItems) --> */
-  readonly addsToRecentItems: boolean;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIMacDockSupport) --> */
-interface nsIMacDockSupport extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIMacDockSupport_dockMenu) --> */
-  dockMenu: nsIStandaloneNativeMenu;
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacDockSupport_activateApplication) --> */
-  activateApplication(aIgnoreOtherApplications: boolean): void;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIMacDockSupport_badgeText) --> */
-  badgeText: string;
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacDockSupport_setBadgeImage) --> */
-  setBadgeImage(aBadgeImage: imgIContainer, aPaintContext?: nsISVGPaintContext): void;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIMacDockSupport_isAppInDock) --> */
-  readonly isAppInDock: boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacDockSupport_ensureAppIsPinnedToDock) --> */
-  ensureAppIsPinnedToDock(aAppPath?: string, aAppToReplacePath?: string): boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacDockSupport_launchAppBundle) --> */
-  launchAppBundle(aAppBundle: nsIFile, aArgs: string[], aLaunchOptions?: nsIAppBundleLaunchOptions): void;
-}
-
 // https://searchfox.org/firefox-main/source/widget/nsIMacSharingService.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIMacSharingService) --> */
@@ -235,8 +209,6 @@ interface nsIXPCComponents_Interfaces {
   nsIAccessibleMacNSObjectWrapper: nsJSIID<nsIAccessibleMacNSObjectWrapper>;
   nsIAccessibleMacInterface: nsJSIID<nsIAccessibleMacInterface>;
   nsIAccessibleMacEvent: nsJSIID<nsIAccessibleMacEvent>;
-  nsIAppBundleLaunchOptions: nsJSIID<nsIAppBundleLaunchOptions>;
-  nsIMacDockSupport: nsJSIID<nsIMacDockSupport>;
   nsIMacSharingService: nsJSIID<nsIMacSharingService>;
   nsITrashAppCallback: nsJSIID<nsITrashAppCallback>;
   nsIMacWebAppUtils: nsJSIID<nsIMacWebAppUtils>;

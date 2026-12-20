@@ -265,9 +265,6 @@ run-if = [
 ]
 
 ["test_taskbar_progress.xhtml"]
-skip-if = [
-  "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11'",
-]
 
 ["test_transferable_overflow.xhtml"]
 

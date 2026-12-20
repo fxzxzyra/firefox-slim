@@ -46,7 +46,6 @@ const PLATFORM_SPECIFIC = new Set([
   "nsIGNOMEShellService.idl",
   "nsIJumpListBuilder.idl",
   "nsILocalFileMac.idl",
-  "nsIMacDockSupport.idl",
   "nsIMacPreferencesReader.idl",
   "nsIMacSharingService.idl",
   "nsIMacShellService.idl",

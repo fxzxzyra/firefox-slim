@@ -31,7 +31,6 @@ const platformSpecificInterfaces = new Map([
   ["nsILocalFileMac", "darwin"],
   ["nsIAccessibleMacEvent", "darwin"],
   ["nsIMacShellService", "darwin"],
-  ["nsIMacDockSupport", "darwin"],
   ["nsIMacPreferencesReader", "darwin"],
   ["nsIMacSharingService", "darwin"],
   ["nsIMacUserActivityUpdater", "darwin"],

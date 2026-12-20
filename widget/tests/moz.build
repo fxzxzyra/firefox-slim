@@ -99,7 +99,7 @@ with Files("*system_status_bar*"):
     BUG_COMPONENT = ("Core", "Widget: Cocoa")
 
 with Files("*taskbar_progress*"):
-    BUG_COMPONENT = ("Core", "Widget: Win32")
+    BUG_COMPONENT = ("Core", "Widget: Gtk")
 
 with Files("*wheeltransaction*"):
     BUG_COMPONENT = ("Core", "DOM: UI Events & Focus Handling")

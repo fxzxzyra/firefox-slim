@@ -702,13 +702,6 @@ function OnFocusTimeout() {
 function Focus() {
   Services.focus.focusedWindow = g.containingWindow;
 
-  try {
-    var dock = Cc["@mozilla.org/widget/macdocksupport;1"].getService(
-      Ci.nsIMacDockSupport
-    );
-    dock.activateApplication(true);
-  } catch (ex) {}
-
   return true;
 }
 

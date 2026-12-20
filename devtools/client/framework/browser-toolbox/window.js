@@ -288,22 +288,6 @@ async function bindToolboxHandlers() {
   // If the remote connection drops, firefox was closed
   // In such case, force closing the browser toolbox
   gCommands.client.once("closed", quitApp);
-
-  if (Services.appinfo.OS == "Darwin") {
-    // Badge the dock icon to differentiate this process from the main application
-    // process.
-    updateBadgeText(false);
-
-    gToolbox.on("toolbox-paused", () => updateBadgeText(true));
-    gToolbox.on("toolbox-resumed", () => updateBadgeText(false));
-  }
-}
-
-function updateBadgeText(paused) {
-  const dockSupport = Cc["@mozilla.org/widget/macdocksupport;1"].getService(
-    Ci.nsIMacDockSupport
-  );
-  dockSupport.badgeText = paused ? "▐▐ " : " ▶";
 }
 
 function onUnload() {

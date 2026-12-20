@@ -620,17 +620,6 @@ export var PictureInPicture = {
     let gBrowser = browser.getTabBrowser();
     let tab = gBrowser.getTabForBrowser(browser);
 
-    // "Back to tab" is a deliberate request to return to the originating tab.
-    // On macOS the player is a non-activating window (bug 1688932): a plain
-    // window focus marks the originating window active but does not order it in
-    // front of another application's fullscreen Space, so it stays hidden.
-    // Activating the application brings Firefox forward onto that Space.
-    if (AppConstants.platform == "macosx") {
-      Cc["@mozilla.org/widget/macdocksupport;1"]
-        .getService(Ci.nsIMacDockSupport)
-        .activateApplication(true);
-    }
-
     // focus the tab's window
     tab.documentGlobal.focus();
 

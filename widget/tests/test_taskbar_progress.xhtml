@@ -11,64 +11,15 @@
   <![CDATA[
     let TP = Ci.nsITaskbarProgress;
     
-    function IsWin7OrHigher() {
-      try {
-        var ver = parseFloat(Services.sysinfo.getProperty("version"));
-        if (ver >= 6.1)
-          return true;
-      } catch (ex) { }
-      return false;
-    }
-
-    function winProgress() {
-      let taskbar = Cc["@mozilla.org/windows-taskbar;1"];
-      if (!taskbar) {
-        ok(false, "Taskbar service is always available");
-        return null;
-      }
-      taskbar = taskbar.getService(Ci.nsIWinTaskbar);
-
-      is(taskbar.available, IsWin7OrHigher(), "Expected availability of taskbar");
-      if (!taskbar.available)
-        return null;
-      
-      // HACK from mconnor:
-      let win = Services.wm.getMostRecentWindow("navigator:browser");
-      let docShell = win.docShell;
-
-      let progress = taskbar.getTaskbarProgress(docShell);
-      isnot(progress, null, "Progress is not null");
-
-      try {
-        taskbar.getTaskbarProgress(null);
-        ok(false, "Got progress for null docshell");
-      } catch (e) {
-        ok(true, "Cannot get progress for null docshell");
-      }
-      
-      return progress;
-    }
-    
-    function macProgress() {
-      let progress = Cc["@mozilla.org/widget/macdocksupport;1"];
-      if (!progress) {
-        ok(false, "Should have gotten Mac progress service.");
-        return null;
-      }
-      return progress.getService(TP);
-    }
-
     SimpleTest.waitForExplicitFinish();
 
     function loaded()
     {
-      let isWin = /Win/.test(navigator.platform);
-      let progress = isWin ? winProgress() : macProgress();
-      if (!TP || !progress) {
-        SimpleTest.finish();
-        return;
-      }
-      
+      let progress = Cc["@mozilla.org/widget/taskbarprogress/gtk;1"].getService(
+        Ci.nsIGtkTaskbarProgress
+      );
+      progress.setPrimaryWindow(window);
+
       function shouldThrow(s,c,m) {
         try {
           progress.setProgressState(s,c,m);
@@ -103,6 +54,7 @@
       ok(doesntThrow(TP.STATE_ERROR, 3, 6), "Error state can be set with values");
       ok(doesntThrow(TP.STATE_PAUSED, 2, 9), "Paused state can be set with values");
 
+      progress.setProgressState(TP.STATE_NO_PROGRESS);
       SimpleTest.finish();
     }
   ]]>
