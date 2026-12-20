@@ -2629,6 +2629,29 @@ nsresult nsHttpHandler::CancelTransaction(nsHttpTransaction* trans,
   return mConnMgr->CancelTransaction(trans, reason);
 }
 
+nsresult nsHttpHandler::ReclaimConnection(HttpConnectionBase* conn) {
+  return mConnMgr->ReclaimConnection(conn);
+}
+
+nsresult nsHttpHandler::ProcessPendingQ(nsHttpConnectionInfo* cinfo) {
+  return mConnMgr->ProcessPendingQ(cinfo);
+}
+
+nsresult nsHttpHandler::ProcessPendingQ() {
+  return mConnMgr->ProcessPendingQ();
+}
+
+nsresult nsHttpHandler::GetSocketThreadTarget(nsIEventTarget** target) {
+  return mConnMgr->GetSocketThreadTarget(target);
+}
+
+nsresult nsHttpHandler::MaybeSpeculativeConnectWithHTTPSRR(
+    nsHttpConnectionInfo* ci, nsIInterfaceRequestor* callbacks, uint32_t caps,
+    bool aFetchHTTPSRR) {
+  TickleWifi(callbacks);
+  return mConnMgr->SpeculativeConnect(ci, callbacks, caps, nullptr, aFetchHTTPSRR);
+}
+
 void nsHttpHandler::AddHttpChannel(uint64_t aId, nsISupports* aChannel) {
   MOZ_ASSERT(XRE_IsParentProcess());
   MOZ_ASSERT(NS_IsMainThread());

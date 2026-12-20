@@ -59,6 +59,8 @@ class nsHttpConnection;
 class nsHttpConnectionMgr;
 class nsHttpConnectionInfo;
 class HttpBaseChannel;
+class HttpConnectionBase;
+class SpeculativeTransaction;
 class nsHttpTransaction;
 class AltSvcMapping;
 
@@ -281,29 +283,17 @@ class nsHttpHandler final : public nsIHttpProtocolHandler,
 
   // Called when a connection is done processing a transaction.  Callable
   // from any thread.
-  [[nodiscard]] nsresult ReclaimConnection(HttpConnectionBase* conn) {
-    return mConnMgr->ReclaimConnection(conn);
-  }
+  [[nodiscard]] nsresult ReclaimConnection(HttpConnectionBase* conn);
 
-  [[nodiscard]] nsresult ProcessPendingQ(nsHttpConnectionInfo* cinfo) {
-    return mConnMgr->ProcessPendingQ(cinfo);
-  }
+  [[nodiscard]] nsresult ProcessPendingQ(nsHttpConnectionInfo* cinfo);
 
-  [[nodiscard]] nsresult ProcessPendingQ() {
-    return mConnMgr->ProcessPendingQ();
-  }
+  [[nodiscard]] nsresult ProcessPendingQ();
 
-  [[nodiscard]] nsresult GetSocketThreadTarget(nsIEventTarget** target) {
-    return mConnMgr->GetSocketThreadTarget(target);
-  }
+  [[nodiscard]] nsresult GetSocketThreadTarget(nsIEventTarget** target);
 
   [[nodiscard]] nsresult MaybeSpeculativeConnectWithHTTPSRR(
       nsHttpConnectionInfo* ci, nsIInterfaceRequestor* callbacks, uint32_t caps,
-      bool aFetchHTTPSRR) {
-    TickleWifi(callbacks);
-    return mConnMgr->SpeculativeConnect(ci, callbacks, caps, nullptr,
-                                        aFetchHTTPSRR);
-  }
+      bool aFetchHTTPSRR);
 
   [[nodiscard]] nsresult SpeculativeConnect(nsHttpConnectionInfo* ci,
                                             nsIInterfaceRequestor* callbacks,
