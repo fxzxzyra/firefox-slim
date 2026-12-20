@@ -90,11 +90,6 @@
 
 #define BYTES_PER_KIBIBYTE 1024
 
-// This annotation is no longer used & is obsolete, but here for migration.
-#define LAST_USED_ANNO "bookmarkPropertiesDialog/folderLastUsed"_ns
-// This is key in the meta table that the LAST_USED_ANNO is migrated to.
-#define LAST_USED_FOLDERS_META_KEY "places/bookmarks/edit/lastusedfolder"_ns
-
 // We use a fixed title for the mobile root to avoid marking the database as
 // corrupt if we can't look up the localized title in the string bundle.
 #define MOBILE_ROOT_TITLE "mobile"
@@ -566,8 +561,8 @@ nsresult Database::EnsureConnection() {
   {
     bool initSucceeded = false;
     auto notify = MakeScopeExit([&]() {
-      // If the database connection cannot be opened, it may just be locked
-      // by third parties.  Set a locked state.
+      // Expose initialization failures, including unsupported schemas, as an
+      // unavailable database.
       if (!initSucceeded) {
         mMainConn = nullptr;
         mDatabaseStatus = nsINavHistoryService::DATABASE_STATUS_LOCKED;
@@ -644,42 +639,35 @@ nsresult Database::EnsureConnection() {
     }
     NS_ENSURE_SUCCESS(rv, rv);
 
-    // Initialize the database schema.  In case of failure the existing schema
-    // is is corrupt or incoherent, thus the database should be replaced.
-    bool databaseMigrated = false;
+    // Initialize the connection environment and disk schema.
     rv = SetupDatabaseConnection(storage);
     bool shouldTryToCloneDb = true;
     if (NS_SUCCEEDED(rv)) {
-      // Failing to initialize the schema may indicate a corruption.
-      rv = InitSchema(&databaseMigrated);
+      // Preserve schema failures unless Storage reports actual corruption.
+      rv = InitSchema();
       if (NS_FAILED(rv)) {
-        // Cloning the db on a schema migration may not be a good idea, since we
-        // may end up cloning the schema problems.
+        // Cloning a database with an invalid schema would preserve its problems.
         shouldTryToCloneDb = false;
         if (rv == NS_ERROR_STORAGE_BUSY || rv == NS_ERROR_FILE_IS_LOCKED ||
             rv == NS_ERROR_FILE_NO_DEVICE_SPACE ||
             rv == NS_ERROR_OUT_OF_MEMORY) {
-          // The database is not corrupt, though some migration step failed.
+          // A transient failure during initialization does not imply corruption.
           // This may be caused by concurrent use of sync and async Storage APIs
           // or by a system issue.
           // The best we can do is trying again. If it should still fail, Places
           // won't work properly and will be handled as LOCKED.
-          rv = InitSchema(&databaseMigrated);
+          rv = InitSchema();
           if (NS_FAILED(rv)) {
             rv = NS_ERROR_FILE_IS_LOCKED;
           }
-        } else {
-          rv = NS_ERROR_FILE_CORRUPTED;
         }
       }
     }
     if (NS_WARN_IF(NS_FAILED(rv))) {
-      if (rv != NS_ERROR_FILE_IS_LOCKED) {
-        mDatabaseStatus = nsINavHistoryService::DATABASE_STATUS_CORRUPT;
-      }
       // Some errors may not indicate a database corruption, for those cases we
       // just bail out without throwing away a possibly valid places.sqlite.
       if (rv == NS_ERROR_FILE_CORRUPTED) {
+        mDatabaseStatus = nsINavHistoryService::DATABASE_STATUS_CORRUPT;
         // Set places and favicons last corruption time in prefs for
         // troubleshooting.
         CheckedInt<int32_t> daysSinceEpoch = GetNow() / USEC_PER_DAY;
@@ -700,14 +688,10 @@ nsresult Database::EnsureConnection() {
         // Try to initialize the new database again.
         rv = SetupDatabaseConnection(storage);
         NS_ENSURE_SUCCESS(rv, rv);
-        rv = InitSchema(&databaseMigrated);
+        rv = InitSchema();
       }
       // Bail out if we couldn't fix the database.
       NS_ENSURE_SUCCESS(rv, rv);
-    }
-
-    if (databaseMigrated) {
-      mDatabaseStatus = nsINavHistoryService::DATABASE_STATUS_UPGRADED;
     }
 
     // Initialize here all the items that are not part of the on-disk database,
@@ -1164,243 +1148,57 @@ nsresult Database::SetupDatabaseConnection(
   rv = mMainConn->ExecuteSimpleSQL(CREATE_ICONS_AFTERINSERT_TRIGGER);
   NS_ENSURE_SUCCESS(rv, rv);
 
-  // We use our functions during migration, so initialize them now.
+  // Register SQL functions before initializing database entities.
   rv = InitFunctions(mMainConn);
   NS_ENSURE_SUCCESS(rv, rv);
 
   return NS_OK;
 }
 
-nsresult Database::InitSchema(bool* aDatabaseMigrated) {
+nsresult Database::InitSchema() {
   MOZ_ASSERT(NS_IsMainThread());
-  *aDatabaseMigrated = false;
 
-  // Get the database schema version.
   int32_t currentSchemaVersion;
   nsresult rv = mMainConn->GetSchemaVersion(&currentSchemaVersion);
   NS_ENSURE_SUCCESS(rv, rv);
-  bool databaseInitialized = currentSchemaVersion > 0;
-
-  if (databaseInitialized &&
-      currentSchemaVersion == nsINavHistoryService::DATABASE_SCHEMA_VERSION) {
-    // The database is up to date and ready to go.
+  if (currentSchemaVersion == nsINavHistoryService::DATABASE_SCHEMA_VERSION) {
     return NS_OK;
   }
+  if (currentSchemaVersion > nsINavHistoryService::DATABASE_SCHEMA_VERSION) {
+    return NS_ERROR_NOT_IMPLEMENTED;
+  }
 
-  // We are going to update the database, so everything from now on should be in
-  // a transaction for performances.
+  const bool databaseInitialized = currentSchemaVersion != 0;
+  if (!databaseInitialized) {
+    nsCOMPtr<mozIStorageStatement> stmt;
+    rv = mMainConn->CreateStatement(
+        "SELECT 1 FROM sqlite_master WHERE name NOT GLOB 'sqlite_*' LIMIT 1"_ns,
+        getter_AddRefs(stmt));
+    NS_ENSURE_SUCCESS(rv, rv);
+    bool hasObjects = false;
+    rv = stmt->ExecuteStep(&hasObjects);
+    NS_ENSURE_SUCCESS(rv, rv);
+    if (hasObjects) {
+      return NS_ERROR_NOT_IMPLEMENTED;
+    }
+  }
+
   mozStorageTransaction transaction(mMainConn, false);
-
-  // XXX Handle the error, bug 1696133.
-  (void)NS_WARN_IF(NS_FAILED(transaction.Start()));
+  rv = transaction.Start();
+  NS_ENSURE_SUCCESS(rv, rv);
 
   if (databaseInitialized) {
-    // Migration How-to:
-    //
-    // 1. increment PLACES_SCHEMA_VERSION.
-    // 2. implement a method that performs upgrade to your version from the
-    //    previous one.
-    //
-    // NOTE: The downgrade process is pretty much complicated by the fact old
-    //       versions cannot know what a new version is going to implement.
-    //       The only thing we will do for downgrades is setting back the schema
-    //       version, so that next upgrades will run again the migration step.
-
-    if (currentSchemaVersion < nsINavHistoryService::DATABASE_SCHEMA_VERSION) {
-      *aDatabaseMigrated = true;
-
-      if (currentSchemaVersion < 52) {
-        // These are versions older than Firefox 68 ESR that are not supported
-        // anymore.  In this case it's safer to just replace the database.
-        return NS_ERROR_FILE_CORRUPTED;
+    while (currentSchemaVersion <
+           nsINavHistoryService::DATABASE_SCHEMA_VERSION) {
+      switch (currentSchemaVersion) {
+        case 88:
+          rv = MigrateV89Up();
+          break;
+        default:
+          return NS_ERROR_NOT_IMPLEMENTED;
       }
-
-      // Firefox 62 uses schema version 52.
-      // Firefox 68 uses schema version 52. - This is an ESR.
-
-      // Firefox 69 uses schema version 53
-      // Firefox 72 is a watershed release.
-
-      if (currentSchemaVersion < 54) {
-        rv = MigrateV54Up();
-        NS_ENSURE_SUCCESS(rv, rv);
-      }
-
-      // Firefox 81 uses schema version 54
-
-      if (currentSchemaVersion < 55) {
-        rv = MigrateV55Up();
-        NS_ENSURE_SUCCESS(rv, rv);
-      }
-
-      if (currentSchemaVersion < 56) {
-        rv = MigrateV56Up();
-        NS_ENSURE_SUCCESS(rv, rv);
-      }
-
-      if (currentSchemaVersion < 57) {
-        rv = MigrateV57Up();
-        NS_ENSURE_SUCCESS(rv, rv);
-      }
-
-      // Firefox 91 uses schema version 57
-
-      // The schema 58 migration is no longer needed.
-
-      // Firefox 92 uses schema version 58
-
-      // The schema 59 migration is no longer needed.
-
-      // Firefox 94 uses schema version 59
-
-      if (currentSchemaVersion < 60) {
-        rv = MigrateV60Up();
-        NS_ENSURE_SUCCESS(rv, rv);
-      }
-
-      // Firefox 96 uses schema version 60
-
-      if (currentSchemaVersion < 61) {
-        rv = MigrateV61Up();
-        NS_ENSURE_SUCCESS(rv, rv);
-      }
-
-      // The schema 62 migration is no longer needed.
-
-      // Firefox 97 uses schema version 62
-
-      // The schema 63 migration is no longer needed.
-
-      // Firefox 98 uses schema version 63
-
-      // The schema 64 migration is no longer needed.
-
-      // Firefox 99 uses schema version 64
-
-      // The schema 65 migration is no longer needed.
-
-      // The schema 66 migration is no longer needed.
-
-      // Firefox 100 uses schema version 66
-
-      if (currentSchemaVersion < 67) {
-        rv = MigrateV67Up();
-        NS_ENSURE_SUCCESS(rv, rv);
-      }
-
-      // The schema 68 migration is no longer needed.
-
-      // Firefox 103 uses schema version 68
-
-      if (currentSchemaVersion < 69) {
-        rv = MigrateV69Up();
-        NS_ENSURE_SUCCESS(rv, rv);
-      }
-
-      // Firefox 104 uses schema version 69
-
-      if (currentSchemaVersion < 70) {
-        rv = MigrateV70Up();
-        NS_ENSURE_SUCCESS(rv, rv);
-      }
-
-      if (currentSchemaVersion < 71) {
-        rv = MigrateV71Up();
-        NS_ENSURE_SUCCESS(rv, rv);
-      }
-
-      // Firefox 110 uses schema version 71
-
-      if (currentSchemaVersion < 72) {
-        rv = MigrateV72Up();
-        NS_ENSURE_SUCCESS(rv, rv);
-      }
-
-      // Firefox 111 uses schema version 72
-
-      if (currentSchemaVersion < 73) {
-        rv = MigrateV73Up();
-        NS_ENSURE_SUCCESS(rv, rv);
-      }
-
-      // Firefox 114  uses schema version 73
-
-      if (currentSchemaVersion < 74) {
-        rv = MigrateV74Up();
-        NS_ENSURE_SUCCESS(rv, rv);
-      }
-
-      // Firefox 115  uses schema version 74
-
-      // Firefox 118 uses schema version 75
-
-      // Version 76 was not correctly invoked and thus removed.
-
-      if (currentSchemaVersion < 77) {
-        rv = MigrateV77Up();
-        NS_ENSURE_SUCCESS(rv, rv);
-      }
-
-      // Firefox 125 uses schema version 77
-
-      if (currentSchemaVersion < 78) {
-        rv = MigrateV78Up();
-        NS_ENSURE_SUCCESS(rv, rv);
-      }
-
-      // Firefox 132 uses schema version 78
-
-      // Firefox 141 uses schema version 82
-
-      if (currentSchemaVersion < 83) {
-        rv = MigrateV83Up();
-        NS_ENSURE_SUCCESS(rv, rv);
-      }
-
-      // The schema 84 migration was the same as 85, we had to re-run it to
-      // correct issues with origin frecency.
-
-      // Firefox 147 uses schema version 84
-
-      if (currentSchemaVersion < 85) {
-        rv = MigrateV85Up();
-        NS_ENSURE_SUCCESS(rv, rv);
-      }
-
-      // Firefox 148 uses schema version 85
-
-      if (currentSchemaVersion < 86) {
-        rv = MigrateV86Up();
-        NS_ENSURE_SUCCESS(rv, rv);
-      }
-
-      // Firefox 150 uses schema version 86
-
-      if (currentSchemaVersion < 87) {
-        rv = MigrateV87Up();
-        NS_ENSURE_SUCCESS(rv, rv);
-      }
-
-      // Firefox 155 uses schema version 87
-
-      if (currentSchemaVersion < 88) {
-        rv = MigrateV88Up();
-        NS_ENSURE_SUCCESS(rv, rv);
-      }
-
-      // Firefox 160 uses schema version 88
-
-      if (currentSchemaVersion < 89) {
-        rv = MigrateV89Up();
-        NS_ENSURE_SUCCESS(rv, rv);
-      }
-
-      // Schema Upgrades must add migration code here.
-      // >>> IMPORTANT! <<<
-      // NEVER MIX UP SYNC AND ASYNC EXECUTION IN MIGRATORS, YOU MAY LOCK THE
-      // CONNECTION AND CAUSE FURTHER STEPS TO FAIL.
-      // In case, set a bool and do the async work in the ScopeExit guard just
-      // before the migration steps.
+      NS_ENSURE_SUCCESS(rv, rv);
+      ++currentSchemaVersion;
     }
   } else {
     // This is a new database, so we have to create all the tables and indices.
@@ -1498,19 +1296,14 @@ nsresult Database::InitSchema(bool* aDatabaseMigrated) {
     // The bookmarks roots get initialized in CheckRoots().
   }
 
-  // Set the schema version to the current one.
   rv = mMainConn->SetSchemaVersion(
       nsINavHistoryService::DATABASE_SCHEMA_VERSION);
   NS_ENSURE_SUCCESS(rv, rv);
-
   rv = transaction.Commit();
   NS_ENSURE_SUCCESS(rv, rv);
-
-  // ANY FAILURE IN THIS METHOD WILL CAUSE US TO MARK THE DATABASE AS CORRUPT
-  // AND TRY TO REPLACE IT.
-  // DO NOT PUT HERE ANYTHING THAT IS NOT RELATED TO INITIALIZATION OR MODIFYING
-  // THE DISK DATABASE.
-
+  if (databaseInitialized) {
+    mDatabaseStatus = nsINavHistoryService::DATABASE_STATUS_UPGRADED;
+  }
   return NS_OK;
 }
 
@@ -1820,439 +1613,6 @@ nsresult Database::InitTempEntities() {
       viewTimeMs, viewTimeIfManyKeypressesMs, manyKeypresses));
   NS_ENSURE_SUCCESS(rv, rv);
 
-  return NS_OK;
-}
-
-nsresult Database::MigrateV54Up() {
-  // Add an expiration column to moz_icons_to_pages.
-  nsCOMPtr<mozIStorageStatement> stmt;
-  nsresult rv = mMainConn->CreateStatement(
-      "SELECT expire_ms FROM moz_icons_to_pages"_ns, getter_AddRefs(stmt));
-  if (NS_FAILED(rv)) {
-    rv = mMainConn->ExecuteSimpleSQL(
-        "ALTER TABLE moz_icons_to_pages "
-        "ADD COLUMN expire_ms INTEGER NOT NULL DEFAULT 0 "_ns);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
-
-  // Set all the zero-ed entries as expired today, they won't be removed until
-  // the next related page load.
-  rv = mMainConn->ExecuteSimpleSQL(
-      "UPDATE moz_icons_to_pages "
-      "SET expire_ms = strftime('%s','now','localtime','start "
-      "of day','utc') * 1000 "
-      "WHERE expire_ms = 0 "_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  return NS_OK;
-}
-
-nsresult Database::MigrateV55Up() {
-  // Add places metadata tables.
-  nsCOMPtr<mozIStorageStatement> stmt;
-  nsresult rv = mMainConn->CreateStatement(
-      "SELECT id FROM moz_places_metadata"_ns, getter_AddRefs(stmt));
-  if (NS_FAILED(rv)) {
-    // Create the tables.
-    rv = mMainConn->ExecuteSimpleSQL(CREATE_MOZ_PLACES_METADATA);
-    NS_ENSURE_SUCCESS(rv, rv);
-    // moz_places_metadata_search_queries.
-    rv = mMainConn->ExecuteSimpleSQL(CREATE_MOZ_PLACES_METADATA_SEARCH_QUERIES);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
-
-  return NS_OK;
-}
-
-nsresult Database::MigrateV56Up() {
-  // Add places metadata (place_id, created_at) index.
-  return mMainConn->ExecuteSimpleSQL(
-      CREATE_IDX_MOZ_PLACES_METADATA_PLACECREATED);
-}
-
-nsresult Database::MigrateV57Up() {
-  // Add the scrolling columns to the metadata.
-  nsCOMPtr<mozIStorageStatement> stmt;
-  nsresult rv = mMainConn->CreateStatement(
-      "SELECT scrolling_time FROM moz_places_metadata"_ns,
-      getter_AddRefs(stmt));
-  if (NS_FAILED(rv)) {
-    rv = mMainConn->ExecuteSimpleSQL(
-        "ALTER TABLE moz_places_metadata "
-        "ADD COLUMN scrolling_time INTEGER NOT NULL DEFAULT 0 "_ns);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
-
-  rv = mMainConn->CreateStatement(
-      "SELECT scrolling_distance FROM moz_places_metadata"_ns,
-      getter_AddRefs(stmt));
-  if (NS_FAILED(rv)) {
-    rv = mMainConn->ExecuteSimpleSQL(
-        "ALTER TABLE moz_places_metadata "
-        "ADD COLUMN scrolling_distance INTEGER NOT NULL DEFAULT 0 "_ns);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
-  return NS_OK;
-}
-
-nsresult Database::MigrateV60Up() {
-  // Add the site_name column to moz_places.
-  nsCOMPtr<mozIStorageStatement> stmt;
-  nsresult rv = mMainConn->CreateStatement(
-      "SELECT site_name FROM moz_places"_ns, getter_AddRefs(stmt));
-  if (NS_FAILED(rv)) {
-    rv = mMainConn->ExecuteSimpleSQL(
-        "ALTER TABLE moz_places ADD COLUMN site_name TEXT"_ns);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
-  return NS_OK;
-}
-
-nsresult Database::MigrateV61Up() {
-  // Add previews tombstones table if necessary.
-  nsCOMPtr<mozIStorageStatement> stmt;
-  nsresult rv = mMainConn->CreateStatement(
-      "SELECT hash FROM moz_previews_tombstones"_ns, getter_AddRefs(stmt));
-  if (NS_FAILED(rv)) {
-    rv = mMainConn->ExecuteSimpleSQL(CREATE_MOZ_PREVIEWS_TOMBSTONES);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
-  return NS_OK;
-}
-
-nsresult Database::MigrateV67Up() {
-  // Align all input field in moz_inputhistory to lowercase. If there are
-  // multiple records that expresses the same input, use maximum use_count from
-  // them to carry on the experience of the past.
-  nsCOMPtr<mozIStorageStatement> stmt;
-  nsresult rv = mMainConn->ExecuteSimpleSQL(
-      "INSERT INTO moz_inputhistory "
-      "SELECT place_id, LOWER(input), use_count FROM moz_inputhistory "
-      "  WHERE LOWER(input) <> input "
-      "ON CONFLICT DO "
-      "  UPDATE SET use_count = MAX(use_count, EXCLUDED.use_count)"_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv = mMainConn->ExecuteSimpleSQL(
-      "DELETE FROM moz_inputhistory WHERE LOWER(input) <> input"_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  return NS_OK;
-}
-
-nsresult Database::MigrateV69Up() {
-  // Add source and annotation column to places table.
-  nsCOMPtr<mozIStorageStatement> stmt;
-  nsresult rv = mMainConn->CreateStatement(
-      "SELECT source FROM moz_historyvisits"_ns, getter_AddRefs(stmt));
-  if (NS_FAILED(rv)) {
-    rv = mMainConn->ExecuteSimpleSQL(
-        "ALTER TABLE moz_historyvisits "
-        "ADD COLUMN source INTEGER DEFAULT 0 NOT NULL"_ns);
-    NS_ENSURE_SUCCESS(rv, rv);
-    rv = mMainConn->ExecuteSimpleSQL(
-        "ALTER TABLE moz_historyvisits "
-        "ADD COLUMN triggeringPlaceId INTEGER"_ns);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
-
-  return NS_OK;
-}
-
-nsresult Database::MigrateV70Up() {
-  nsCOMPtr<mozIStorageStatement> stmt;
-  nsresult rv = mMainConn->CreateStatement(
-      "SELECT recalc_frecency FROM moz_places LIMIT 1 "_ns,
-      getter_AddRefs(stmt));
-  if (NS_FAILED(rv)) {
-    // Add recalc_frecency column, indicating frecency has to be recalculated.
-    rv = mMainConn->ExecuteSimpleSQL(
-        "ALTER TABLE moz_places "
-        "ADD COLUMN recalc_frecency INTEGER NOT NULL DEFAULT 0 "_ns);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
-
-  // We must do the following updates regardless, for downgrade/upgrade cases.
-
-  // moz_origins frecency is, at the time of this migration, the sum of all the
-  // positive frecencies of pages linked to that origin. Frecencies that were
-  // set to negative to request recalculation are thus not accounted for, and
-  // since we're about to flip them to positive we should add them to their
-  // origin. Then we must also update origins stats.
-  // We ignore frecency = -1 because it's just an indication to recalculate
-  // frecency and not an actual frecency value that was flipped, thus it would
-  // not make sense to count it for the origin.
-  rv = mMainConn->ExecuteSimpleSQL(
-      "UPDATE moz_origins "
-      "SET frecency = frecency + abs_frecency "
-      "FROM (SELECT origin_id, ABS(frecency) AS abs_frecency FROM moz_places "
-      "WHERE frecency < -1) AS places "
-      "WHERE moz_origins.id = places.origin_id"_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv = mMainConn->ExecuteSimpleSQL(
-      "INSERT OR REPLACE INTO moz_meta(key, value) VALUES "
-      "('origin_frecency_count', "
-      "(SELECT COUNT(*) FROM moz_origins WHERE frecency > 0) "
-      "), "
-      "('origin_frecency_sum', "
-      "(SELECT TOTAL(frecency) FROM moz_origins WHERE frecency > 0) "
-      "), "
-      "('origin_frecency_sum_of_squares', "
-      "(SELECT TOTAL(frecency * frecency) FROM moz_origins WHERE frecency > 0) "
-      ") "_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  // Now set recalc_frecency = 1 and positive frecency to any page having a
-  // negative frecency.
-  // Note we don't flip frecency = -1, since we skipped it above when updating
-  // origins, and it remains an acceptable value yet, until the recalculation.
-  rv = mMainConn->ExecuteSimpleSQL(
-      "UPDATE moz_places "
-      "SET recalc_frecency = 1, "
-      "    frecency = CASE WHEN frecency = -1 THEN -1 ELSE ABS(frecency) END "
-      "WHERE frecency < 0 "_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  return NS_OK;
-}
-
-nsresult Database::MigrateV71Up() {
-  // Fix the foreign counts. We ignore failures as the tables may not exist.
-  mMainConn->ExecuteSimpleSQL(
-      "UPDATE moz_places "
-      "SET foreign_count = foreign_count - 1 "
-      "WHERE id in (SELECT place_id FROM moz_places_metadata_snapshots)"_ns);
-  mMainConn->ExecuteSimpleSQL(
-      "UPDATE moz_places "
-      "SET foreign_count = foreign_count - 1 "
-      "WHERE id in (SELECT place_id FROM moz_session_to_places)"_ns);
-
-  // Remove unused snapshots and session tables and indexes.
-  nsresult rv = mMainConn->ExecuteSimpleSQL(
-      "DROP INDEX IF EXISTS moz_places_metadata_snapshots_pinnedindex"_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv = mMainConn->ExecuteSimpleSQL(
-      "DROP INDEX IF EXISTS moz_places_metadata_snapshots_extra_typeindex"_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv = mMainConn->ExecuteSimpleSQL(
-      "DROP TABLE IF EXISTS moz_places_metadata_groups_to_snapshots"_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv = mMainConn->ExecuteSimpleSQL(
-      "DROP TABLE IF EXISTS moz_places_metadata_snapshots_groups"_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv = mMainConn->ExecuteSimpleSQL(
-      "DROP TABLE IF EXISTS moz_places_metadata_snapshots_extra"_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv = mMainConn->ExecuteSimpleSQL(
-      "DROP TABLE IF EXISTS moz_places_metadata_snapshots"_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv = mMainConn->ExecuteSimpleSQL(
-      "DROP TABLE IF EXISTS moz_session_to_places"_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv = mMainConn->ExecuteSimpleSQL(
-      "DROP TABLE IF EXISTS moz_session_metadata"_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  return NS_OK;
-}
-
-nsresult Database::MigrateV72Up() {
-  // Recalculate frecency of unvisited bookmarks.
-  nsresult rv = mMainConn->ExecuteSimpleSQL(
-      "UPDATE moz_places "
-      "SET recalc_frecency = 1 "
-      "WHERE foreign_count > 0 AND visit_count = 0"_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-  return NS_OK;
-}
-
-nsresult Database::MigrateV73Up() {
-  // Add recalc_frecency, alt_frecency and recalc_alt_frecency to moz_origins.
-  nsCOMPtr<mozIStorageStatement> stmt;
-  nsresult rv = mMainConn->CreateStatement(
-      "SELECT recalc_frecency FROM moz_origins"_ns, getter_AddRefs(stmt));
-  if (NS_FAILED(rv)) {
-    rv = mMainConn->ExecuteSimpleSQL(
-        "ALTER TABLE moz_origins "
-        "ADD COLUMN recalc_frecency INTEGER NOT NULL DEFAULT 0"_ns);
-    NS_ENSURE_SUCCESS(rv, rv);
-    rv = mMainConn->ExecuteSimpleSQL(
-        "ALTER TABLE moz_origins "
-        "ADD COLUMN alt_frecency INTEGER"_ns);
-    NS_ENSURE_SUCCESS(rv, rv);
-    rv = mMainConn->ExecuteSimpleSQL(
-        "ALTER TABLE moz_origins "
-        "ADD COLUMN recalc_alt_frecency INTEGER NOT NULL DEFAULT 0"_ns);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
-  return NS_OK;
-}
-
-nsresult Database::MigrateV74Up() {
-  // Add alt_frecency and recalc_alt_frecency to moz_places.
-  nsCOMPtr<mozIStorageStatement> stmt;
-  nsresult rv = mMainConn->CreateStatement(
-      "SELECT alt_frecency FROM moz_places"_ns, getter_AddRefs(stmt));
-  if (NS_FAILED(rv)) {
-    rv = mMainConn->ExecuteSimpleSQL(
-        "ALTER TABLE moz_places "
-        "ADD COLUMN alt_frecency INTEGER"_ns);
-    NS_ENSURE_SUCCESS(rv, rv);
-    rv = mMainConn->ExecuteSimpleSQL(
-        "ALTER TABLE moz_places "
-        "ADD COLUMN recalc_alt_frecency INTEGER NOT NULL DEFAULT 0"_ns);
-    NS_ENSURE_SUCCESS(rv, rv);
-    rv = mMainConn->ExecuteSimpleSQL(CREATE_IDX_MOZ_PLACES_ALT_FRECENCY);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
-  return NS_OK;
-}
-
-nsresult Database::MigrateV77Up() {
-  // Recalculate origins frecency.
-  nsCOMPtr<mozIStorageStatement> stmt;
-  nsresult rv = mMainConn->ExecuteSimpleSQL(
-      "UPDATE moz_origins SET recalc_frecency = 1"_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-  return NS_OK;
-}
-
-nsresult Database::MigrateV78Up() {
-  // Add flags to moz_icons.
-  nsCOMPtr<mozIStorageStatement> stmt;
-  nsresult rv = mMainConn->CreateStatement("SELECT flags FROM moz_icons"_ns,
-                                           getter_AddRefs(stmt));
-  if (NS_FAILED(rv)) {
-    rv = mMainConn->ExecuteSimpleSQL(
-        "ALTER TABLE moz_icons "
-        "ADD COLUMN flags INTEGER NOT NULL DEFAULT 0"_ns);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
-  return NS_OK;
-}
-
-nsresult Database::MigrateV83Up() {
-  // Recalculate frecency due to changing calculate_frecency.
-  nsresult rv = mMainConn->ExecuteSimpleSQL(
-      "UPDATE moz_places SET recalc_frecency = 1 WHERE frecency > 0"_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-  return NS_OK;
-}
-
-nsresult Database::MigrateV85Up() {
-  // Recalculate frecency due to changing frecency and giving too high a bonus
-  // for non-typed URLs.
-  nsresult rv = mMainConn->ExecuteSimpleSQL(
-      "UPDATE moz_origins "
-      "SET recalc_frecency = 1 "
-      "WHERE frecency > 1"_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-  return NS_OK;
-}
-
-nsresult Database::MigrateV86Up() {
-  nsCOMPtr<mozIStorageStatement> stmt;
-
-  // Check and add block_until_ms if missing.
-  nsresult rv = mMainConn->CreateStatement(
-      "SELECT block_until_ms FROM moz_origins"_ns, getter_AddRefs(stmt));
-  if (NS_FAILED(rv)) {
-    rv = mMainConn->ExecuteSimpleSQL(
-        "ALTER TABLE moz_origins "
-        "ADD COLUMN block_until_ms INTEGER"_ns);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
-
-  // Check and add block_pages_until_ms if missing.
-  rv = mMainConn->CreateStatement(
-      "SELECT block_pages_until_ms FROM moz_origins"_ns, getter_AddRefs(stmt));
-  if (NS_FAILED(rv)) {
-    rv = mMainConn->ExecuteSimpleSQL(
-        "ALTER TABLE moz_origins "
-        "ADD COLUMN block_pages_until_ms INTEGER"_ns);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
-  return NS_OK;
-}
-
-nsresult Database::MigrateV87Up() {
-  // Invert the moz_origins UNIQUE constraint to (host, prefix), so the higher
-  // cardinality column comes first and queries only filtering on host, like the
-  // address bar ones, can use the index.
-
-  {
-    // The statement must be finalized before the table it reads is dropped.
-    nsCOMPtr<mozIStorageStatement> stmt;
-    nsresult rv = mMainConn->CreateStatement(
-        nsLiteralCString("SELECT 1 FROM sqlite_master "
-                         "WHERE type = 'table' AND name = 'moz_origins' "
-                         "AND sql LIKE '%UNIQUE (host, prefix)%'"),
-        getter_AddRefs(stmt));
-    NS_ENSURE_SUCCESS(rv, rv);
-    bool hasResult = false;
-    if (NS_SUCCEEDED(stmt->ExecuteStep(&hasResult)) && hasResult) {
-      // The constraint has already been inverted.
-      return NS_OK;
-    }
-  }
-
-  // The table must be rebuilt, but it can't be dropped while moz_places
-  // references it. Deferring the foreign keys allows the drop: it leaves every
-  // referencing page orphaned until the table is refilled, which resolves them
-  // again before the transaction commits.
-  nsresult rv =
-      mMainConn->ExecuteSimpleSQL("PRAGMA defer_foreign_keys = ON"_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  rv = mMainConn->ExecuteSimpleSQL(
-      "CREATE TEMP TABLE moz_origins_stash_temp AS "
-      "SELECT * FROM moz_origins"_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  rv = mMainConn->ExecuteSimpleSQL("DROP TABLE moz_origins"_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  rv = mMainConn->ExecuteSimpleSQL(
-      "CREATE TABLE moz_origins ( "
-      "id INTEGER PRIMARY KEY, "
-      "prefix TEXT NOT NULL, "
-      "host TEXT NOT NULL, "
-      "frecency INTEGER NOT NULL, "
-      "recalc_frecency INTEGER NOT NULL DEFAULT 0, "
-      "alt_frecency INTEGER, "
-      "recalc_alt_frecency INTEGER NOT NULL DEFAULT 0, "
-      "block_until_ms INTEGER, "
-      "block_pages_until_ms INTEGER, "
-      "UNIQUE (host, prefix) "
-      ")"_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  // Inserting the rows into a table with the same name as the original resolves
-  // the deferred constraint violations accumulated during the DROP.
-  rv = mMainConn->ExecuteSimpleSQL(
-      "INSERT INTO moz_origins "
-      "(id, prefix, host, frecency, recalc_frecency, alt_frecency, "
-      "recalc_alt_frecency, block_until_ms, block_pages_until_ms) "
-      "SELECT id, prefix, host, frecency, recalc_frecency, alt_frecency, "
-      "recalc_alt_frecency, block_until_ms, block_pages_until_ms "
-      "FROM moz_origins_stash_temp"_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  rv = mMainConn->ExecuteSimpleSQL("DROP TABLE moz_origins_stash_temp"_ns);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  return NS_OK;
-}
-
-nsresult Database::MigrateV88Up() {
-  nsCOMPtr<mozIStorageStatement> stmt;
-  nsresult rv = mMainConn->CreateStatement(
-      "SELECT userContextId FROM moz_historyvisits"_ns, getter_AddRefs(stmt));
-  if (NS_FAILED(rv)) {
-    rv = mMainConn->ExecuteSimpleSQL(
-        "ALTER TABLE moz_historyvisits "
-        "ADD COLUMN userContextId INTEGER NOT NULL DEFAULT 0"_ns);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
   return NS_OK;
 }
 

@@ -17,10 +17,7 @@ const ALL_ROOT_GUIDS = [
 ];
 
 add_task(async function setup() {
-  await setupPlacesDatabase([
-    "migration",
-    `places_v${Ci.nsINavHistoryService.DATABASE_SCHEMA_VERSION}.sqlite`,
-  ]);
+  await setupPlacesDatabase(["database", "places.sqlite"]);
 
   // Prepare database contents by removing the root folder.
   let path = PathUtils.join(PathUtils.profileDir, DB_FILENAME);
@@ -37,11 +34,9 @@ add_task(async function setup() {
 });
 
 add_task(async function test_database_recreates_roots() {
-  Assert.ok(
-    PlacesUtils.history.databaseStatus ==
-      PlacesUtils.history.DATABASE_STATUS_OK ||
-      PlacesUtils.history.databaseStatus ==
-        PlacesUtils.history.DATABASE_STATUS_UPGRADED,
+  Assert.equal(
+    PlacesUtils.history.databaseStatus,
+    PlacesUtils.history.DATABASE_STATUS_OK,
     "Should successfully access the database for the first time"
   );
 

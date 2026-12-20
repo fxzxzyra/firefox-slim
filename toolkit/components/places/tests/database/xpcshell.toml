@@ -1,0 +1,22 @@
+[DEFAULT]
+run-if = ["!condprof"]
+head = "head_database.js"
+firefox-appdir = "browser"
+prefs = ["security.storage.encryption.sqlite.enabled=false"]
+support-files = [
+  "favicons.sqlite",
+  "places.sqlite",
+  "places_previous.sqlite",
+]
+
+["test_current_schema.js"]
+
+["test_failed_migration.js"]
+
+["test_previous_schema.js"]
+
+["test_reject_newer_schema.js"]
+
+["test_reject_older_schema.js"]
+
+["test_reject_unversioned_schema.js"]

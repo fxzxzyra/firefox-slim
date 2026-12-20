@@ -6,9 +6,9 @@
 
 add_task(async function () {
   await test_database_replacement(
-    ["migration", "places_v52.sqlite"],
+    ["database", "places.sqlite"],
     "places.sqlite",
     true,
-    PlacesUtils.history.DATABASE_STATUS_UPGRADED
+    PlacesUtils.history.DATABASE_STATUS_OK
   );
 });

@@ -1,21 +1,24 @@
 /* Any copyright is dedicated to the Public Domain.
    http://creativecommons.org/publicdomain/zero/1.0/ */
 
-// Tests that history initialization correctly handles a corrupt places schema.
+// A malformed schema triggers corruption recovery and preserves its backup.
 
 add_task(async function () {
-  let path = await setupPlacesDatabase(["migration", "places_v52.sqlite"]);
-
-  // Ensure the database will go through a migration that depends on moz_places
-  // and break the schema by dropping that table.
+  const path = await setupPlacesDatabase(["database", "places.sqlite"]);
   let db = await Sqlite.openConnection({ path });
-  await db.execute("DROP TABLE moz_places");
+  await db.execute("PRAGMA writable_schema = ON");
+  await db.execute(
+    "UPDATE sqlite_master SET sql = 'CREATE TABLE moz_places invalid' " +
+      "WHERE name = 'moz_places'"
+  );
+  await db.execute("PRAGMA writable_schema = OFF");
   await db.close();
 
   Assert.equal(
     PlacesUtils.history.databaseStatus,
     PlacesUtils.history.DATABASE_STATUS_CORRUPT
   );
+  Assert.ok(await IOUtils.exists(path + ".corrupt"));
   db = await PlacesUtils.promiseDBConnection();
-  await db.execute("SELECT * FROM moz_places LIMIT 1"); // Should not fail.
+  await db.execute("SELECT * FROM moz_places LIMIT 1");
 });

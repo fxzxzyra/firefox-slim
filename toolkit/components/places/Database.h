@@ -283,13 +283,11 @@ class Database final : public nsIObserver, public nsSupportsWeakReference {
   nsresult SetupDatabaseConnection(nsCOMPtr<mozIStorageService>& aStorage);
 
   /**
-   * Initializes the schema.  This performs any necessary migrations for the
-   * database.  All migration is done inside a transaction that is rolled back
-   * if any error occurs.
-   * @param aDatabaseMigrated
-   *        Whether a schema upgrade happened.
+   * Accepts the current schema or initializes an empty database in a
+   * transaction. Supported downstream versions are migrated without replacing
+   * their data; unsupported versions are left untouched.
    */
-  nsresult InitSchema(bool* aDatabaseMigrated);
+  nsresult InitSchema();
 
   /**
    * Checks the root bookmark folders are present, and saves the IDs for them.
@@ -307,31 +305,6 @@ class Database final : public nsIObserver, public nsSupportsWeakReference {
    */
   nsresult InitTempEntities();
 
-  /**
-   * Helpers used by schema upgrades.
-   * When adding a new function remember to bump up the schema version in
-   * nsINavHistoryService.
-   */
-  nsresult MigrateV54Up();
-  nsresult MigrateV55Up();
-  nsresult MigrateV56Up();
-  nsresult MigrateV57Up();
-  nsresult MigrateV60Up();
-  nsresult MigrateV61Up();
-  nsresult MigrateV67Up();
-  nsresult MigrateV69Up();
-  nsresult MigrateV70Up();
-  nsresult MigrateV71Up();
-  nsresult MigrateV72Up();
-  nsresult MigrateV73Up();
-  nsresult MigrateV74Up();
-  nsresult MigrateV77Up();
-  nsresult MigrateV78Up();
-  nsresult MigrateV83Up();
-  nsresult MigrateV85Up();
-  nsresult MigrateV86Up();
-  nsresult MigrateV87Up();
-  nsresult MigrateV88Up();
   nsresult MigrateV89Up();
 
   nsresult UpdateBookmarkRootTitles();

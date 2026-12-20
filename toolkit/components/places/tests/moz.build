@@ -10,12 +10,12 @@ TESTING_JS_MODULES += [
 
 XPCSHELL_TESTS_MANIFESTS += [
     "bookmarks/xpcshell.toml",
+    "database/xpcshell.toml",
     "expiration/xpcshell.toml",
     "favicons/xpcshell.toml",
     "history/xpcshell.toml",
     "legacy/xpcshell.toml",
     "maintenance/xpcshell.toml",
-    "migration/xpcshell.toml",
     "queries/xpcshell.toml",
     "unit/xpcshell.toml",
 ]

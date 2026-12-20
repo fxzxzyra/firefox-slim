@@ -118,12 +118,22 @@ You can find the review identifier by inspecting the commit log with:
 
 ## Downstream data compatibility
 
-This Linux downstream does not require profile or UI-state compatibility with
-upstream Firefox or earlier downstream revisions during rapid development.
-Do not retain removed implementations, aliases, migrations, or storage formats
-solely to preserve that compatibility. Current-version persistence and runtime
-lifecycle behavior must still be correct. Consider import/export interoperability
-separately when it is useful.
+During rapid development, compatibility with upstream Firefox profiles and
+previous downstream revisions is not required. This is a temporary development
+policy, not a permanent permission to lose data on updates. Do not retain removed
+implementations or aliases solely for upstream compatibility.
+
+Once the downstream stabilizes, updates between downstream versions must preserve
+valuable user data and include the required schema/data migrations. Bookmarks,
+browsing history and user configuration must not be discarded merely because a
+version differs. Design current cleanup boundaries so a missing migration path
+cannot silently become destructive recovery. Current-version persistence and
+runtime lifecycle behavior must remain correct throughout development.
+
+Only unimportant generated data that is inexpensive to recreate, such as
+rebuildable caches, may be invalidated and regenerated. Judge this by user value
+and regeneration cost; program-written data is not automatically expendable.
+Consider import/export interoperability separately when useful.
 
 # Downstream CI scope
 

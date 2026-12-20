@@ -29,7 +29,16 @@ async function fetchUserContextIds(db, url) {
 async function fetchBookmarks(db) {
   let rows = await db.execute(
     "SELECT id, type, fk, parent, position, title, dateAdded, lastModified, guid " +
-      "FROM moz_bookmarks ORDER BY id"
+      "FROM moz_bookmarks WHERE guid NOT IN " +
+      "(:root, :menu, :toolbar, :tags, :unfiled, :mobile) ORDER BY id",
+    {
+      root: PlacesUtils.bookmarks.rootGuid,
+      menu: PlacesUtils.bookmarks.menuGuid,
+      toolbar: PlacesUtils.bookmarks.toolbarGuid,
+      tags: PlacesUtils.bookmarks.tagsGuid,
+      unfiled: PlacesUtils.bookmarks.unfiledGuid,
+      mobile: PlacesUtils.bookmarks.mobileGuid,
+    }
   );
   return rows.map(row =>
     [
@@ -50,18 +59,18 @@ let gVisitIds;
 let gBookmarks;
 
 add_task(async function setup() {
-  let path = await setupPlacesDatabase("places_v87.sqlite");
+  let path = await setupPlacesDatabase("places_previous.sqlite");
 
   let db = await Sqlite.openConnection({ path });
 
   Assert.equal(
     await db.getSchemaVersion(),
-    87,
-    "The fixture should be at schema version 87"
+    FIRST_DOWNSTREAM_SCHEMA_VERSION,
+    "The fixture should be at the first downstream schema"
   );
   Assert.ok(
-    !(await hasUserContextIdColumn(db)),
-    "moz_historyvisits should not have userContextId before migration"
+    await hasUserContextIdColumn(db),
+    "Container history is part of the first downstream schema"
   );
 
   gBookmarks = await fetchBookmarks(db);
@@ -86,12 +95,12 @@ add_task(async function database_is_valid() {
   Assert.equal(await db.getSchemaVersion(), CURRENT_SCHEMA_VERSION);
 });
 
-add_task(async function userContextId_column_was_added() {
+add_task(async function container_history_is_preserved() {
   const db = await PlacesUtils.promiseDBConnection();
 
   Assert.ok(
     await hasUserContextIdColumn(db),
-    "moz_historyvisits should have userContextId after migration"
+    "Container history should remain available"
   );
   Assert.deepEqual(
     await fetchVisitIds(db),
@@ -120,7 +129,7 @@ add_task(async function userContextId_column_was_added() {
   Assert.equal(
     rows[0].getResultByName("count"),
     0,
-    "Existing visits should belong to the default container"
+    "Existing visit containers should remain unchanged"
   );
 });
 
