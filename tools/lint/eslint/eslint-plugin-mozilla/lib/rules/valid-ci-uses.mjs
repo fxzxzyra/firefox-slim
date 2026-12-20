@@ -23,7 +23,6 @@ const platformSpecificInterfaces = new Map([
   ["nsIWindowsRegKey", "windows"],
   ["nsIWindowsShellService", "windows"],
   ["nsIWindowsTestDebug", "windows"],
-  ["nsIWindowsUIUtils", "windows"],
   ["nsIASWebAuthSessionRequest", "darwin"],
   ["nsIAccessibleMacEvent", "darwin"],
   ["nsIAccessibleMacInterface", "darwin"],

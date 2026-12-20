@@ -512,10 +512,6 @@ pref("browser.theme.dark-private-windows", true);
 // system theme and forced-colors palette to style the chrome.
 pref("browser.theme.forced-colors-override.enabled", true);
 
-// Pref to control whether or not Private Browsing windows show up
-// as separate icons in the Windows taskbar.
-pref("browser.privateWindowSeparation.enabled", true);
-
 // Private browsing window redesign experiment; enabled via Nimbus.
 pref("browser.privateWindowRedesign.enabled", false);
 

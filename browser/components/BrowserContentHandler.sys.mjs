@@ -3,7 +3,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = {};
 
@@ -21,32 +20,13 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///browser/components/sessionstore/SessionStartup.sys.mjs",
 });
 
-XPCOMUtils.defineLazyServiceGetters(lazy, {
-  WinTaskbar: ["@mozilla.org/windows-taskbar;1", Ci.nsIWinTaskbar],
-  WindowsUIUtils: ["@mozilla.org/windows-ui-utils;1", Ci.nsIWindowsUIUtils],
-});
-
 ChromeUtils.defineLazyGetter(lazy, "gSystemPrincipal", () =>
   Services.scriptSecurityManager.getSystemPrincipal()
 );
 
-ChromeUtils.defineLazyGetter(lazy, "gWindowsAlertsService", () => {
-  // We might not have the Windows alerts service: e.g., on Windows 7 and Windows 8.
-  if (!("nsIWindowsAlertsService" in Ci)) {
-    return null;
-  }
-  return Cc["@mozilla.org/system-alerts-service;1"]
-    ?.getService(Ci.nsIAlertsService)
-    ?.QueryInterface(Ci.nsIWindowsAlertsService);
-});
-
 // One-time startup homepage override configurations
 const ONCE_DOMAINS = new Set(["mozilla.org", "firefox.com"]);
 const ONCE_PREF = "browser.startup.homepage_override.once";
-
-// Index of Private Browsing icon in firefox.exe
-// Must line up with the one in nsNativeAppSupportWin.h.
-const PRIVATE_BROWSING_ICON_INDEX = 5;
 
 function shouldLoadURI(aURI) {
   if (aURI && !aURI.schemeIs("chrome")) {
@@ -579,20 +559,6 @@ nsBrowserContentHandler.prototype = {
       openBrowserWindow(cmdLine, lazy.gSystemPrincipal, fileURI.spec);
       cmdLine.preventDefault = true;
     }
-
-    if (AppConstants.platform == "win") {
-      // Handle "? searchterm" for Windows Vista start menu integration
-      for (var i = cmdLine.length - 1; i >= 0; --i) {
-        var param = cmdLine.getArgument(i);
-        if (param.match(/^\? /)) {
-          cmdLine.removeArguments(i, i);
-          cmdLine.preventDefault = true;
-
-          searchParam = param.substr(2);
-          doSearch(searchParam, cmdLine);
-        }
-      }
-    }
   },
 
   get helpInfo() {
@@ -603,11 +569,9 @@ nsBrowserContentHandler.prototype = {
       "  --url-background <url> Open <url> in a background tab.\n" +
       "  --data <data-URL>  Open a data: URL.\n" +
       "  --private-window [<url>] Open <url> in a new private window.\n";
-    if (AppConstants.platform == "win") {
-      info += "  --preferences      Open Options dialog.\n";
-    } else {
-      info += "  --preferences      Open Preferences dialog.\n";
-    }
+
+    info += "  --preferences      Open Preferences dialog.\n";
+
     info +=
       "  --screenshot [<path>] Save screenshot to <path> or in working directory.\n";
     info +=
@@ -845,26 +809,6 @@ nsBrowserContentHandler.prototype = {
       if (forcePrivate) {
         win.docShell.QueryInterface(Ci.nsILoadContext).usePrivateBrowsing =
           true;
-
-        if (
-          AppConstants.platform == "win" &&
-          Services.prefs.getBoolPref(
-            "browser.privateWindowSeparation.enabled",
-            true
-          )
-        ) {
-          lazy.WinTaskbar.setGroupIdForWindow(
-            win,
-            lazy.WinTaskbar.defaultPrivateGroupId
-          );
-          lazy.WindowsUIUtils.setWindowIconFromExe(
-            win,
-            Services.dirsvc.get("XREExeF", Ci.nsIFile).path,
-            // This corresponds to the definitions in
-            // nsNativeAppSupportWin.h
-            PRIVATE_BROWSING_ICON_INDEX
-          );
-        }
       }
 
       let openTime = win.openTime;
@@ -957,321 +901,15 @@ function handURIToExistingBrowser(
   );
 }
 
-/**
- * If given URI is a file type or a protocol, record telemetry that
- * Firefox was invoked or launched (if `isLaunch` is truth-y).  If the
- * file type or protocol is not registered by default, record it as
- * ".<other extension>" or "<other protocol>".
- *
- * @param uri
- *        The URI Firefox was asked to handle.
- * @param isLaunch
- *        truth-y if Firefox was launched/started rather than running and invoked.
- */
-function maybeRecordToHandleTelemetry(uri, isLaunch) {
-  let counter = isLaunch
-    ? Glean.osEnvironment.launchedToHandle
-    : Glean.osEnvironment.invokedToHandle;
-
-  if (uri instanceof Ci.nsIFileURL) {
-    let extension = "." + uri.fileExtension.toLowerCase();
-    let registeredExtensions = new Set([
-      ".avif",
-      ".htm",
-      ".html",
-      ".pdf",
-      ".shtml",
-      ".xht",
-      ".xhtml",
-      ".svg",
-      ".webp",
-    ]);
-    if (registeredExtensions.has(extension)) {
-      counter[extension].add(1);
-    } else {
-      counter[".<other extension>"].add(1);
-    }
-  } else if (uri) {
-    let scheme = uri.scheme.toLowerCase();
-    let registeredSchemes = new Set(["about", "http", "https", "mailto"]);
-    if (registeredSchemes.has(scheme)) {
-      counter[scheme].add(1);
-    } else {
-      counter["<other protocol>"].add(1);
-    }
-  }
-}
-
-/**
- * Records a count for Bing navigations that match the Windows Search pattern,
- * using the Bing base domain and `/search` path as heuristic signals. It also
- * records telemetry for example.com to allow the testing of the filepath.
- *
- * @param {nsIURI} uri
- *        The URI being loaded.
- * @param {bool} isLaunch
- *        Indicates whether the browser is starting (true) or already running.
- */
-function maybeRecordSearchActivationTelemetry(uri, isLaunch) {
-  if (AppConstants.platform != "win") {
-    return;
-  }
-
-  try {
-    if (
-      Services.eTLD.getBaseDomain(uri) == "bing.com" &&
-      uri.filePath == "/search"
-    ) {
-      Glean.browserEngagement.windowsStartSearchActivationCount[
-        isLaunch ? "startup" : "new_tab"
-      ].add(1);
-    }
-  } catch (_) {
-    // Ignore URIs for which no registrable domain can be determined.
-  }
-}
-
-/**
- * Records a click on a web notification that no running nsIAlertCallbacks was
- * tracking, either because Firefox wasn't running or because the notification
- * is from an earlier session.
- *
- * @param {nsIPrincipal} principal
- * @param {string} action The action from the notification launch arguments.
- * @param {string} appState The app_state_before_click value to record.
- */
-function recordUntrackedNotificationClick(principal, action, appState) {
-  let actionType;
-  switch (action) {
-    case "":
-      actionType = "body";
-      break;
-    case "settings":
-      actionType = "settings";
-      break;
-    case "snooze":
-      actionType = "disable";
-      break;
-    default:
-      actionType = "action-button";
-  }
-
-  let siteCategory;
-  try {
-    siteCategory = Cc["@mozilla.org/site-category;1"]
-      .getService(Ci.nsISiteCategory)
-      .getCategory(principal);
-  } catch (_) {
-    // The site category is optional.
-  }
-
-  Glean.webNotification.clicked.record({
-    action: actionType,
-    app_state_before_click: appState,
-    site_category: siteCategory,
-  });
-}
-
 export function nsDefaultCommandLineHandler() {}
 
 nsDefaultCommandLineHandler.prototype = {
   /* nsISupports */
   QueryInterface: ChromeUtils.generateQI(["nsICommandLineHandler"]),
 
-  _haveProfile: false,
-
-  /**
-   * @param {nsICommandLine} cmdLine
-   * @returns {boolean} true if the command is handled as notification, otherwise false.
-   */
-  handleNotification(cmdLine) {
-    if (AppConstants.platform !== "win") {
-      // Only for Windows for now
-      return false;
-    }
-
-    // Windows itself does disk I/O when the notification service is
-    // initialized, so make sure that is lazy.
-    let tag = cmdLine.handleFlagWithParam("notification-windowsTag", false);
-    if (!tag) {
-      return false;
-    }
-
-    // All notifications will invoke Firefox with an action.  Prior to Bug 1805514,
-    // this data was extracted from the Windows toast object directly (keyed by the
-    // notification ID) and not passed over the command line.  This is acceptable
-    // because the data passed is chrome-controlled, but if we implement the `actions`
-    // part of the DOM Web Notifications API, this will no longer be true:
-    // content-controlled data might transit over the command line.  This could lead
-    // to escaping bugs and overflows.  In the future, we intend to avoid any such
-    // issue by once again extracting all such data from the Windows toast object.
-    let notificationData = cmdLine.handleFlagWithParam(
-      "notification-windowsAction",
-      false
-    );
-    if (!notificationData) {
-      return false;
-    }
-
-    let alertService = lazy.gWindowsAlertsService;
-    if (!alertService) {
-      console.error("Windows alert service not available.");
-      return false;
-    }
-
-    // Notification handling occurs asynchronously to prevent blocking the
-    // main thread. As a result we won't have the information we need to open
-    // a new tab in the case of notification fallback handling before
-    // returning. We call `enterLastWindowClosingSurvivalArea` to prevent
-    // the browser from exiting in case early blank window is pref'd off.
-    if (cmdLine.state == Ci.nsICommandLine.STATE_INITIAL_LAUNCH) {
-      Services.startup.enterLastWindowClosingSurvivalArea();
-    }
-    this.handleNotificationImpl(cmdLine, tag, notificationData, alertService)
-      .catch(e => {
-        console.error(
-          `Error handling Windows notification with tag '${tag}':`,
-          e
-        );
-      })
-      .finally(() => {
-        if (cmdLine.state == Ci.nsICommandLine.STATE_INITIAL_LAUNCH) {
-          Services.startup.exitLastWindowClosingSurvivalArea();
-        }
-      });
-    return true;
-  },
-
-  /**
-   * Returns when the signal is sent to the relevant notification handler, either:
-   * 1. The service worker via nsINotificationHandler for a web notification, or
-   * 2. SpecialMessageActions for a Messaging-System-invoked one
-   *
-   * @param {nsICommandLine} cmdLine
-   * @param {string} notificationId
-   * @param {string} notificationData
-   * @param {nsIWindowsAlertsService} alertService
-   */
-  async handleNotificationImpl(
-    cmdLine,
-    notificationId,
-    notificationData,
-    alertService
-  ) {
-    // Determined before any window is opened for this launch.
-    let appStateBeforeClick;
-    if (cmdLine.state == Ci.nsICommandLine.STATE_INITIAL_LAUNCH) {
-      appStateBeforeClick = "closed";
-    } else if (!Services.wm.getMostRecentBrowserWindow()) {
-      appStateBeforeClick = "background_no_window";
-    } else {
-      appStateBeforeClick = "unknown";
-    }
-
-    let { tagWasHandled } = await alertService.handleWindowsTag(notificationId);
-
-    try {
-      notificationData = JSON.parse(notificationData);
-    } catch (e) {
-      console.error(
-        `Failed to parse (notificationData=${notificationData}) for Windows notification (id=${notificationId})`
-      );
-    }
-
-    // This is awkward: the relaunch data set by the caller is _wrapped_
-    // into a compound object that includes additional notification data,
-    // and everything is exchanged as strings.  Unwrap and parse here.
-    let opaqueRelaunchData = null;
-    if (notificationData?.opaqueRelaunchData) {
-      try {
-        opaqueRelaunchData = JSON.parse(notificationData.opaqueRelaunchData);
-      } catch (e) {
-        console.error(
-          `Failed to parse (opaqueRelaunchData=${notificationData.opaqueRelaunchData}) for Windows notification (id=${notificationId})`
-        );
-      }
-    }
-
-    if (notificationData?.privilegedName) {
-      Glean.browserLaunchedToHandle.systemNotification.record({
-        name: notificationData.privilegedName,
-      });
-    }
-
-    // If we have an action in the notification data, this will be the
-    // window to perform the action in.
-    let winForAction;
-
-    // Fall back to launchUrl to not break notifications opened from
-    // previous builds after browser updates, as such notification would
-    // still have the old field.
-    let origin = notificationData?.origin ?? notificationData?.launchUrl;
-    let action = notificationData?.action;
-
-    if (cmdLine.state == Ci.nsICommandLine.STATE_INITIAL_LAUNCH) {
-      // Get a browser window where we can open a tab. Having a browser
-      // window here helps:
-      //
-      // 1. Earlier loading without having to wait for service worker
-      // 2. Makes sure a browser window loads even if no service worker exists
-      //    or the worker decides to not open anything
-      //
-      // instead of making user to wait on the initial navigator:blank.
-      winForAction = openBrowserWindow(cmdLine, lazy.gSystemPrincipal);
-      await lazy.BrowserUtils.promiseObserved(
-        "browser-delayed-startup-finished",
-        subject => subject == winForAction
-      );
-    }
-
-    if (!tagWasHandled && origin && !opaqueRelaunchData) {
-      let originPrincipal =
-        Services.scriptSecurityManager.createContentPrincipalFromOrigin(origin);
-
-      recordUntrackedNotificationClick(
-        originPrincipal,
-        action ?? "",
-        appStateBeforeClick
-      );
-
-      const handler = Cc["@mozilla.org/notification-handler;1"].getService(
-        Ci.nsINotificationHandler
-      );
-
-      await handler.respondOnClick(
-        originPrincipal,
-        notificationId,
-        action,
-        /* aAutoClosed */ true
-      );
-      return;
-    }
-
-    // Relaunch in private windows only if we're in perma-private mode.
-    let allowPrivate = lazy.PrivateBrowsingUtils.permanentPrivateBrowsing;
-    winForAction = lazy.BrowserWindowTracker.getTopWindow({
-      private: allowPrivate,
-      allowFromInactiveWorkspace: true,
-    });
-
-    // Note: at time of writing `opaqueRelaunchData` was only used by the
-    // Messaging System; if present it could be inferred that the message
-    // originated from the Messaging System. The Messaging System did not
-    // act on Windows 8 style notification callbacks, so there was no risk
-    // of duplicating behavior. If a non-Messaging System consumer is
-    // modified to populate `opaqueRelaunchData` or the Messaging System
-    // modified to use the callback directly, we will need to revisit
-    // this assumption.
-  },
-
   /* nsICommandLineHandler */
   handle: function dch_handle(cmdLine) {
     let urls = [];
-
-    if (this.handleNotification(cmdLine)) {
-      // This command is about notification and is handled already
-      return;
-    }
 
     if (
       cmdLine.state == Ci.nsICommandLine.STATE_INITIAL_LAUNCH &&
@@ -1288,41 +926,7 @@ nsDefaultCommandLineHandler.prototype = {
       return;
     }
 
-    if (AppConstants.platform == "win" || AppConstants.platform == "macosx") {
-      // Handle the case where we don't have a profile selected yet (e.g. the
-      // Profile Manager is displayed).
-      // On Windows, we will crash if we open an url and then select a profile.
-      // On macOS, if we open an url we don't experience a crash but a broken
-      // window is opened.
-      // To prevent this handle all url command line flags and set the
-      // command line's preventDefault to true to prevent the display of the ui.
-      // The initial command line will be retained when nsAppRunner calls
-      // LaunchChild though urls launched after the initial launch will be lost.
-      if (!this._haveProfile) {
-        try {
-          // This will throw when a profile has not been selected.
-          Services.dirsvc.get("ProfD", Ci.nsIFile);
-          this._haveProfile = true;
-        } catch (e) {
-          for (let flag of ["url", "url-background"]) {
-            while (cmdLine.findFlag(flag, false) != -1) {
-              cmdLine.handleFlagWithParam(flag, false);
-            }
-          }
-          cmdLine.preventDefault = true;
-        }
-      }
-    }
-
-    // `-osint` and handling registered file types and protocols is Windows-only.
-    let launchedWithArg_osint =
-      AppConstants.platform == "win" && cmdLine.findFlag("osint", false) == 0;
-    if (launchedWithArg_osint) {
-      cmdLine.handleFlag("osint", false);
-    }
-
-    // The macOS URL handler uses -url-background to open URLs without
-    // bringing Firefox to the foreground.
+    // Open background URLs without bringing Firefox to the foreground.
     for (let flag of ["url", "url-background"]) {
       try {
         let argument;
@@ -1345,20 +949,6 @@ nsDefaultCommandLineHandler.prototype = {
               ? Ci.nsIBrowserDOMWindow.OPEN_NEWTAB_BACKGROUND
               : Ci.nsIBrowserDOMWindow.OPEN_DEFAULTWINDOW,
           });
-          if (launchedWithArg_osint && flag == "url") {
-            launchedWithArg_osint = false;
-
-            // We use the resolved URI here, even though it can produce
-            // surprising results where-by `-osint -url test.pdf` resolves to
-            // a query with search parameter "test.pdf". But that shouldn't
-            // happen when Firefox is launched by Windows itself: files should
-            // exist and be resolved to file URLs.
-            let isLaunch =
-              cmdLine.state == Ci.nsICommandLine.STATE_INITIAL_LAUNCH;
-
-            maybeRecordSearchActivationTelemetry(uri, isLaunch);
-            maybeRecordToHandleTelemetry(uri, isLaunch);
-          }
         }
       } catch (e) {
         console.error(e);
@@ -1432,20 +1022,6 @@ nsDefaultCommandLineHandler.prototype = {
         openBrowserWindow(cmdLine, lazy.gSystemPrincipal, windowURLs);
       }
     } else if (!cmdLine.preventDefault) {
-      if (
-        AppConstants.platform == "win" &&
-        cmdLine.state != Ci.nsICommandLine.STATE_INITIAL_LAUNCH &&
-        lazy.WindowsUIUtils.inWin10TabletMode
-      ) {
-        // In Win10's tablet mode, do not create a new window, but reuse the
-        // existing one. (Win11's tablet mode is still windowed and has no need
-        // for this workaround.)
-        let win = lazy.BrowserWindowTracker.getTopWindow();
-        if (win) {
-          win.focus();
-          return;
-        }
-      }
       openBrowserWindow(cmdLine, lazy.gSystemPrincipal);
     } else {
       // Need a better solution in the future to avoid opening the blank window

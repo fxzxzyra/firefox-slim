@@ -138,19 +138,6 @@ interface nsIWinTaskbar extends nsISupports {
   setAllWindowIcons(aIconResourceId: u16): void;
 }
 
-// https://searchfox.org/firefox-main/source/widget/nsIWindowsUIUtils.idl
-
-interface nsIWindowsUIUtils extends nsISupports {
-  readonly systemSmallIconSize: i32;
-  readonly systemLargeIconSize: i32;
-  setWindowIcon(aWindow: mozIDOMWindowProxy, aSmallIcon: imgIContainer, aLargeIcon: imgIContainer): void;
-  setWindowIconFromExe(aWindow: mozIDOMWindowProxy, aExe: string, aIndex: u16): void;
-  setWindowIconNoData(aWindow: mozIDOMWindowProxy): void;
-  readonly inWin10TabletMode: boolean;
-  readonly inWin11TabletMode: boolean;
-  shareUrl(urlToShare: string, shareTitle: string): void;
-}
-
 // https://searchfox.org/firefox-main/source/xpcom/ds/nsIWindowsRegKey.idl
 
 interface nsIWindowsRegKey extends nsISupports {
@@ -217,7 +204,6 @@ interface nsIXPCComponents_Interfaces {
   nsITaskbarTabPreview: nsJSIID<nsITaskbarTabPreview>;
   nsITaskbarWindowPreview: nsJSIID<nsITaskbarWindowPreview>;
   nsIWinTaskbar: nsJSIID<nsIWinTaskbar>;
-  nsIWindowsUIUtils: nsJSIID<nsIWindowsUIUtils>;
   nsIWindowsRegKey: nsJSIID<nsIWindowsRegKey>;
   nsIWinAppHelper: nsJSIID<nsIWinAppHelper>;
 }

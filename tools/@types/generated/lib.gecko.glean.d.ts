@@ -30,7 +30,6 @@ interface GleanImpl {
     bookmarksToolbarBookmarkAdded: GleanCounter;
     bookmarksToolbarBookmarkOpened: GleanCounter;
     totalTopVisits: Record<"false"|"true", GleanCounter>;
-    windowsStartSearchActivationCount: Record<"new_tab"|"startup", GleanCounter>;
     sessionrestoreInterstitial: Record<string, GleanCounter>;
     tabExplicitUnload: GleanEventWithExtras<{ all_tabs_unloaded?: string|boolean, memory_after?: string|number, memory_before?: string|number, tabs_unloaded?: string|number, time_to_unload_in_ms?: string|number, unload_selected_tab?: string|boolean }>;
     tabReloadCount: GleanCounter;
@@ -370,10 +369,6 @@ interface GleanImpl {
     globalAiControlToggled: GleanEventWithExtras<{ blocked?: string|boolean }>;
   }
 
-  browserLaunchedToHandle: {
-    systemNotification: GleanEventWithExtras<{ action?: string, name?: string }>;
-  }
-
   browserStartup: {
     kioskMode: GleanBoolean;
   }
@@ -394,12 +389,6 @@ interface GleanImpl {
 
   distribution: {
     mozillaonlineIgnored: GleanBoolean;
-  }
-
-  osEnvironment: {
-    invokedToHandle: Record<string, GleanCounter>;
-    launchedToHandle: Record<string, GleanCounter>;
-    isAdminWithoutUac: GleanBoolean;
   }
 
   primaryPassword: {
@@ -6521,6 +6510,10 @@ interface GleanImpl {
 
   launcherProcess: {
     state: GleanQuantity;
+  }
+
+  osEnvironment: {
+    isAdminWithoutUac: GleanBoolean;
   }
 
   widget: {

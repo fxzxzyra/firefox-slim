@@ -70,7 +70,6 @@ const PLATFORM_SPECIFIC = new Set([
   "nsIWindowsAlertsService.idl",
   "nsIWindowsRegKey.idl",
   "nsIWindowsShellService.idl",
-  "nsIWindowsUIUtils.idl",
 ]);
 
 // Emit a typescript interface, along with any related enums.

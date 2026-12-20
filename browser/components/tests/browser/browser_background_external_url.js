@@ -151,3 +151,56 @@ add_task(async function test_multiple_background_external_urls() {
     }
   }
 });
+
+add_task(async function test_external_url_opens_foreground_tab() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.tabs.loadDivertedInBackground", false]],
+  });
+  const url = "https://example.com/";
+  const handler = Cc["@mozilla.org/browser/final-clh;1"].getService(
+    Ci.nsICommandLineHandler
+  );
+  const cmdLine = Cu.createCommandLine(
+    ["--url", url],
+    null,
+    Ci.nsICommandLine.STATE_REMOTE_EXPLICIT
+  );
+  const opened = BrowserTestUtils.waitForNewTab(gBrowser, url);
+  handler.handle(cmdLine);
+  const tab = await opened;
+  try {
+    is(gBrowser.selectedTab, tab, "The external URL opens in the foreground");
+  } finally {
+    BrowserTestUtils.removeTab(tab);
+    await SpecialPowers.popPrefEnv();
+  }
+});
+
+add_task(async function test_private_window_flag_preserves_private_context() {
+  const url = "https://example.com/";
+  const handler = Cc["@mozilla.org/browser/clh;1"].getService(
+    Ci.nsICommandLineHandler
+  );
+  const cmdLine = Cu.createCommandLine(
+    ["--private-window", url],
+    null,
+    Ci.nsICommandLine.STATE_REMOTE_EXPLICIT
+  );
+  const opened = BrowserTestUtils.waitForNewWindow({ url });
+  handler.handle(cmdLine);
+  const win = await opened;
+  try {
+    ok(
+      PrivateBrowsingUtils.isWindowPrivate(win),
+      "The command opens a private window"
+    );
+    is(
+      win.gBrowser.currentURI.spec,
+      url,
+      "The private window loads the requested URL"
+    );
+    ok(cmdLine.preventDefault, "The private window command was handled");
+  } finally {
+    await BrowserTestUtils.closeWindow(win);
+  }
+});

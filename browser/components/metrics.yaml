@@ -10,35 +10,6 @@ $schema: moz://mozilla.org/schemas/glean/metrics/2-0-0
 $tags:
   - 'Firefox :: General'
 
-browser.launched_to_handle:
-  system_notification:
-    type: event
-    description: >
-      Recorded when Firefox launches to complete a native notification popped by
-      a system (chrome privileged) alert.  Windows-only at the time of writing.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1788960
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1788960#c10
-    data_sensitivity:
-      - interaction
-    notification_emails:
-      - nalexander@mozilla.com
-      - rtestard@mozilla.com
-    expires: never
-    extra_keys:
-      name:
-        description: >
-          The `name` of the system (chrome privileged) alert that Firefox was
-          launched to complete.
-        type: string
-      action:
-        description: >
-          The `action` of the system (chrome privileged) alert that Firefox was
-          launched to complete.
-        type: string
-    telemetry_mirror: BrowserLaunched_to_handle_SystemNotification_Toast
-
 taskbar:
   pin_winrt:
     type: event
@@ -409,69 +380,6 @@ datasanitization:
       - seceng-telemetry@mozilla.com
     expires: never
     unit: unknown
-
-os.environment:
-  launched_to_handle:
-    type: labeled_counter
-    description: >
-      Records counts for when Firefox was launched afresh (i.e., was not
-      already running) to handle a file type or protocol with `-osint -url
-      ...`.  The result is split into keys which represent the file
-      extension: currently, the set of file types Firefox registers to
-      handle, namely ".avif", ".htm", ".html", ".pdf", ".shtml", ".xht",
-      ".xhtml", ".svg", ".webp", and the set of protocol schemes that
-      Firefox registers to handle, namely "about", "http", "https",
-      "mailto".  If Firefox was launched to handle a file type or protocol
-      it does not register to handle by default, the count is recorded as
-      ".<other extension>" or "<other protocol>", respectively (neither of
-      which are valid extension or protocol identifiers).
-      This metric was generated to correspond to the Legacy Telemetry
-      scalar os.environment.launched_to_handle.
-    bugs:
-      - https://bugzil.la/1243603
-      - https://bugzil.la/1781984
-    data_reviews:
-      - https://bugzil.la/1243603
-      - https://bugzil.la/1781984
-    notification_emails:
-      - application-update-telemetry-alerts@mozilla.com
-    expires: never
-    send_in_pings:
-      - metrics
-      - events # Temporary until bug 2087139
-    no_lint:
-      - METRIC_ON_EVENTS_LIFETIME
-
-  invoked_to_handle:
-    type: labeled_counter
-    description: >
-      Records counts for when Firefox was invoked (i.e., was already
-      running and was not launched) to handle a file type or protocol with
-      `-osint -url ...`.  The result is split into keys which represent
-      the file extension: currently, the set of file types Firefox
-      registers to handle, namely ".avif", ".htm", ".html", ".pdf",
-      ".shtml", ".xht", ".xhtml", ".svg", ".webp", and the set of protocol
-      schemes that Firefox registers to handle, namely "about", "http",
-      "https", "mailto".  If Firefox was invoked to handle a file type or
-      protocol it does not register to handle by default, the count is
-      recorded as ".<other extension>" or "<other protocol>", respectively
-      (neither of which are valid extension or protocol identifiers).
-      This metric was generated to correspond to the Legacy Telemetry
-      scalar os.environment.invoked_to_handle.
-    bugs:
-      - https://bugzil.la/1243603
-      - https://bugzil.la/1781984
-    data_reviews:
-      - https://bugzil.la/1243603
-      - https://bugzil.la/1781984
-    notification_emails:
-      - application-update-telemetry-alerts@mozilla.com
-    expires: never
-    send_in_pings:
-      - metrics
-      - events # Temporary until bug 2087139
-    no_lint:
-      - METRIC_ON_EVENTS_LIFETIME
 
 security:
   https_only_mode_enabled:
