@@ -16,6 +16,10 @@
 - Reuse retained implementations and adapt meaningful existing tests. Do not publish a partially migrated interface as a completed consolidation.
 - Host extension action popups in the sidebar while preserving popup API identity, permission checks and create-on-open/destroy-on-close lifecycle. Moving focus to the webpage must not close the popup. Keep native sidebarAction pages distinct.
 
+# Warnings
+
+- Follow upstream warning practices: leave warning types already present in upstream code unchanged, including the same patterns in downstream-modified code. Fix warnings specific to downstream changes; follow upstream when it fixes shared warning patterns. Do not perform unrelated upstream warning cleanup.
+
 # Tests
 
 - Test functional behavior, lifecycle, permissions and failure boundaries affected by changes. Adapt existing coverage where possible. Do not assert incidental UI wording, formatting or private implementation details merely to mirror the implementation. These requirements apply throughout the project.
