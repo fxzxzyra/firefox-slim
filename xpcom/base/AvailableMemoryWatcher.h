@@ -45,11 +45,11 @@ nsresult GetLastPSISnapshot(PSIInfo& aResult);
 // Start sampling PSI data for non-OOM scenario once
 void StartNonOOMPSISampling();
 
-// This class implements a platform-independent part to watch the system's
+// This class provides shared bookkeeping to watch the system's
 // memory situation and invoke the registered callbacks when we detect
 // a low-memory situation or a high-memory situation.
-// The actual logic to monitor the memory status is implemented in a subclass
-// of nsAvailableMemoryWatcherBase per platform.
+// Linux memory pressure polling is implemented by the subclass in
+// AvailableMemoryWatcherLinux.cpp.
 class nsAvailableMemoryWatcherBase : public nsIAvailableMemoryWatcherBase,
                                      public nsIObserver {
   static StaticRefPtr<nsAvailableMemoryWatcherBase> sSingleton;
@@ -58,13 +58,8 @@ class nsAvailableMemoryWatcherBase : public nsIAvailableMemoryWatcherBase,
   TimeStamp mLowMemoryStart;
 
  protected:
-  // On Windows the publicly available methods (::Observe() and ::Notify()) are
-  // called on the main thread while the ::LowMemoryCallback() method is called
-  // by an external thread. All functions called from those must acquire a lock
-  // on this mutex before accessing the object's fields to prevent races.
-  //
-  // On Linux we might tell polling to start/stop from our polling thread
-  // or from the main thread during ::Observe().
+  // Polling may start or stop from the polling thread or from the main thread
+  // during Observe(). Hold this mutex when accessing the shared counters.
   Mutex mMutex;
 
   uint32_t mNumOfTabUnloading MOZ_GUARDED_BY(mMutex);
@@ -93,7 +88,7 @@ class nsAvailableMemoryWatcherBase : public nsIAvailableMemoryWatcherBase,
   NS_DECL_NSIOBSERVER
 };
 
-// Method to create a platform-specific object
+// Create the Linux memory pressure watcher.
 already_AddRefed<nsAvailableMemoryWatcherBase> CreateAvailableMemoryWatcher();
 
 }  // namespace mozilla

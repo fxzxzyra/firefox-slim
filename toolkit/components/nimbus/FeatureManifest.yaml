@@ -769,18 +769,6 @@ browserLowMemoryPrefs:
   owner: haftandilian@mozilla.com
   hasExposure: false
   variables:
-    lowMemoryResponseMask:
-      description: Control the response on macOS when under memory pressure.
-      type: int
-      setPref:
-        branch: default
-        pref: "browser.lowMemoryResponseMask"
-    lowMemoryResponseOnWarn:
-      description: Controls which macOS memory-pressure levels trigger the browser low memory response.
-      type: boolean
-      setPref:
-        branch: default
-        pref: "browser.lowMemoryResponseOnWarn"
     tabsUnloadOnLowMemory:
       description: Whether to unload tabs when available memory is running low.
       type: boolean

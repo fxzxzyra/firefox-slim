@@ -146,24 +146,12 @@ const PREF_AUDIO_LOOPBACK = "media.audio_loopback_dev";
 const PREF_VIDEO_LOOPBACK = "media.video_loopback_dev";
 const PREF_FAKE_STREAMS = "media.navigator.streams.fake";
 const PREF_ENABLE_UNLOADER = "browser.tabs.unloadOnLowMemory";
-const PREF_MAC_LOW_MEM_RESPONSE = "browser.lowMemoryResponseMask";
 
 add_task(async function test() {
   registerCleanupFunction(() => {
     Services.prefs.clearUserPref(PREF_ENABLE_UNLOADER);
-    if (AppConstants.platform == "macosx") {
-      Services.prefs.clearUserPref(PREF_MAC_LOW_MEM_RESPONSE);
-    }
   });
   Services.prefs.setBoolPref(PREF_ENABLE_UNLOADER, true);
-
-  // On Mac, tab unloading and memory pressure notifications are limited
-  // to Nightly so force them on for this test for non-Nightly builds. i.e.,
-  // tests on Release and Beta builds. Mac tab unloading and memory pressure
-  // notifications require this pref to be set.
-  if (AppConstants.platform == "macosx") {
-    Services.prefs.setIntPref(PREF_MAC_LOW_MEM_RESPONSE, 3);
-  }
 
   TabUnloader.init();
 
@@ -367,8 +355,7 @@ add_task(async function test() {
 // Wait for the WebRTC indicator window to close.
 function awaitWebRTCClose() {
   if (
-    Services.prefs.getBoolPref("privacy.webrtc.legacyGlobalIndicator", false) ||
-    AppConstants.platform == "macosx"
+    Services.prefs.getBoolPref("privacy.webrtc.legacyGlobalIndicator", false)
   ) {
     return null;
   }

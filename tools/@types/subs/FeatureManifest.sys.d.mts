@@ -468,104 +468,6 @@ export const FeatureManifest: {
             };
         };
     };
-    aboutwelcome: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        isEarlyStartup: boolean;
-        variables: {
-            enabled: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            id: {
-                type: string;
-                description: string;
-            };
-            screens: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            languageMismatchEnabled: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            transitions: {
-                type: string;
-                description: string;
-            };
-            backdrop: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            toolbarButtonEnabled: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-        };
-    };
-    preonboarding: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        isEarlyStartup: boolean;
-        variables: {
-            enabled: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            screens: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            requireAction: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            currentVersion: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            minimumVersion: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-            firstRunURL: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-        };
-    };
-    firefoxBridge: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        variables: {
-            enabled: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-        };
-    };
     diskCache: {
         description: string;
         owner: string;
@@ -812,22 +714,6 @@ export const FeatureManifest: {
         owner: string;
         hasExposure: boolean;
         variables: {
-            lowMemoryResponseMask: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-            lowMemoryResponseOnWarn: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
             tabsUnloadOnLowMemory: {
                 description: string;
                 type: string;
@@ -3185,31 +3071,12 @@ export const FeatureManifest: {
             };
         };
     };
-    resourceMonitor: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        variables: {
-            enabled: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-        };
-    };
     sidebar: {
         description: string;
         owner: string;
         hasExposure: boolean;
         variables: {
             minVersion: {
-                type: string;
-                description: string;
-            };
-            revamp: {
                 type: string;
                 description: string;
             };
