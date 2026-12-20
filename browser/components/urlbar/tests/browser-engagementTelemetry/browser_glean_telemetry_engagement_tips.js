@@ -3,6 +3,13 @@
 
 "use strict";
 
+Services.scriptloader.loadSubScript(
+  "chrome://mochitests/content/browser/browser/components/urlbar/tests/browser/head-l10n.js",
+  this
+);
+
+add_setup(registerUrlbarTestStrings);
+
 // Test for engagement telemetry for tips using Glean.
 
 Services.scriptloader.loadSubScript(
@@ -121,7 +128,7 @@ add_task(async function learn_more_link() {
           type: "test",
           titleL10n: { id: "urlbar-search-tips-confirm" },
           descriptionL10n: {
-            id: "firefox-suggest-onboarding-main-accept-option-label",
+            id: "urlbar-test-learn-more",
           },
           descriptionLearnMoreTopic: "learn_more_link",
         },

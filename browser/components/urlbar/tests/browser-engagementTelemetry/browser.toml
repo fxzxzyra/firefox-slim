@@ -13,6 +13,7 @@ support-files = [
   "head-sap.js",
   "head-search_mode.js",
   "../browser-tips/head.js",
+  "../browser/head-l10n.js",
 ]
 prefs = ["browser.bookmarks.testing.skipDefaultBookmarksImport=true"]
 

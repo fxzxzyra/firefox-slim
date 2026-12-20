@@ -5,6 +5,13 @@
 
 "use strict";
 
+Services.scriptloader.loadSubScript(
+  "chrome://mochitests/content/browser/browser/components/urlbar/tests/browser/head-l10n.js",
+  this
+);
+
+add_setup(registerUrlbarTestStrings);
+
 add_task(async function autosettings() {
   let result = new UrlbarResult({
     type: UrlbarShared.RESULT_TYPE.TIP,
@@ -134,7 +141,7 @@ add_task(async function learn_more() {
             type: "test",
             titleL10n: { id: "urlbar-search-tips-confirm" },
             descriptionL10n: {
-              id: "firefox-suggest-onboarding-main-accept-option-label",
+              id: "urlbar-test-learn-more",
               parseMarkup: true,
             },
             descriptionLearnMoreTopic: topic,

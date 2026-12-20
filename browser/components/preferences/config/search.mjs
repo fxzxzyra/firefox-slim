@@ -711,7 +711,7 @@ Preferences.addSetting(
         let englishIDs = getIDs("-en");
 
         let englishSearchStrings = new Localization([
-          "preview/enUS-searchFeatures.ftl",
+          "preview/enUS-searchModes.ftl",
         ]);
         let localizedNames = await document.l10n.formatValues(localizedIDs);
         let englishNames = await englishSearchStrings.formatValues(englishIDs);

@@ -76,8 +76,7 @@ The New Tab search bar and the handoff search bar (`SearchNewTabComponentsRegist
 both read `UrlbarPrefs.get("newtabFeatureGate")`.
 
 The registrant's `l10nURLs` has to list every Fluent file the element's strings
-come from, including the result group labels, which are in `browser.ftl` and,
-for Firefox Suggest, `preview/enUS-searchFeatures.ftl`. Fluent only uses a
+come from, including the result group labels in `browser.ftl`. Fluent only uses a
 locale that has every required file, so a missing file puts the whole page in
 en-US rather than leaving one string untranslated.
 

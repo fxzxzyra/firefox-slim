@@ -56,7 +56,7 @@ export var UrlbarTokenizer = {
     );
 
     let englishSearchStrings = new Localization([
-      "preview/enUS-searchFeatures.ftl",
+      "preview/enUS-searchModes.ftl",
     ]);
 
     let englishKeywords = await englishSearchStrings.formatValues(

@@ -1,6 +1,6 @@
 [DEFAULT]
 tags = "urlbar"
-support-files = ["head.js"]
+support-files = ["head.js", "../browser/head-l10n.js"]
 prefs = ["browser.bookmarks.testing.skipDefaultBookmarksImport=true"]
 
 ["browser_interventions.js"]

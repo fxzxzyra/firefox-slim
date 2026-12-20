@@ -7,6 +7,13 @@
 
 "use strict";
 
+Services.scriptloader.loadSubScript(
+  "chrome://mochitests/content/browser/browser/components/urlbar/tests/browser/head-l10n.js",
+  this
+);
+
+add_setup(registerUrlbarTestStrings);
+
 // See the comment in the setup task for the expected index of the main test
 // result.
 const RESULT_INDEX = 2;
@@ -492,13 +499,13 @@ class TestProvider extends UrlbarTestUtils.TestProvider {
       {
         name: DISMISS_ONE_COMMAND,
         l10n: {
-          id: "firefox-suggest-command-not-interested2",
+          id: "urlbar-test-menu-dismiss",
         },
       },
       {
         name: DISMISS_ALL_COMMAND,
         l10n: {
-          id: "firefox-suggest-command-not-interested2",
+          id: "urlbar-test-menu-dismiss",
         },
       },
       {
@@ -528,14 +535,14 @@ class TestProvider extends UrlbarTestUtils.TestProvider {
         case DISMISS_ONE_COMMAND:
           controller.removeResult(details.result, {
             acknowledgeDismissalL10n: {
-              id: "firefox-suggest-dismissal-acknowledgment-one",
+              id: "urlbar-test-dismissal-one",
             },
           });
           break;
         case DISMISS_ALL_COMMAND:
           controller.removeResult(details.result, {
             acknowledgeDismissalL10n: {
-              id: "urlbar-result-dismissal-acknowledgment-all",
+              id: "urlbar-test-dismissal-all",
             },
           });
           break;

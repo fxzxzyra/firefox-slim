@@ -140,8 +140,6 @@ CO01:
         # browser/browser.ftl
         - identity-custom-root
         - identity-description-custom-root2
-        # browser/components/urlbar/content/enUS-searchFeatures.ftl
-        - addressbar-firefox-suggest-online
         # browser/customkeys.ftl
         - customkeys-dev-network
         # browser/newtab/onboarding.ftl

@@ -9,7 +9,7 @@
 
 [localization] @AB_CD@.jar:
   preview/interventions.ftl                        (../components/urlbar/content/interventions.ftl)
-  preview/enUS-searchFeatures.ftl                  (../components/urlbar/content/enUS-searchFeatures.ftl)
+  preview/enUS-searchModes.ftl                  (../components/urlbar/content/enUS-searchModes.ftl)
   preview/credentialChooser.ftl                    (../../toolkit/components/credentialmanagement/credentialChooser.ftl)
   browser                                          (%browser/**/*.ftl)
   preview/privacyPreferences.ftl                   (../locales-preview/privacyPreferences.ftl)

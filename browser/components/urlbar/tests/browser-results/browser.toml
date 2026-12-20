@@ -4,6 +4,7 @@ support-files = [
   "../browser/dummy_page.html",
   "../browser/head-common.js",
   "head.js",
+  "../browser/head-l10n.js",
 ]
 prefs = [
   "browser.bookmarks.testing.skipDefaultBookmarksImport=true",
