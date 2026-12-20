@@ -98,11 +98,6 @@ typescript/index
      - `bug 1558517 <https://bugzilla.mozilla.org/show_bug.cgi?id=1558517>`__
      - :doc:`coding-style/coding_style_js`
      - https://prettier.io/
-   * - pnpm-audit
-     -
-     - `bug 2065363 <https://bugzilla.mozilla.org/show_bug.cgi?id=2065363>`__
-     - :doc:`lint/linters/pnpm-audit`
-     - https://pnpm.io/cli/audit
 ```
 
 ```{eval-rst}

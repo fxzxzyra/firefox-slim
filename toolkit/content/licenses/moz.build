@@ -127,7 +127,6 @@ LICENSES["bsd3clause"].notice = """
             copyright owners are named in the individual LICENSE files:</p>
 """
 LICENSES["bsd3clause"].paths = [
-    "third_party/node/node_modules/react-transition-group/",
     "third_party/rust/bindgen/",
     "third_party/rust/subtle/",
     "third_party/rust/uritemplate-next/",
@@ -377,19 +376,6 @@ LICENSES["mit"].notice = """
 """
 LICENSES["mit"].paths = [
     "third_party/js/cfworker/json-schema.js",
-    "third_party/node/node_modules/@babel/runtime",
-    "third_party/node/node_modules/dom-helpers",
-    "third_party/node/node_modules/js-tokens",
-    "third_party/node/node_modules/loose-envify",
-    "third_party/node/node_modules/object-assign",
-    "third_party/node/node_modules/prop-types",
-    "third_party/node/node_modules/react",
-    "third_party/node/node_modules/react-dom",
-    "third_party/node/node_modules/react-is",
-    "third_party/node/node_modules/scheduler",
-    "third_party/node/node_modules/use-sync-external-store",
-    "third_party/node/node_modules/webpack",
-    "third_party/node/node_modules/webpack-cli",
     "third_party/rlbox",
     "third_party/rust/bincode",
     "third_party/rust/byteorder",
@@ -517,9 +503,6 @@ LICENSES["react-redux"].spdx = "MIT"
 LICENSES["react-redux"].notice = """
 <p>This license applies to the following files:</p>
 """
-LICENSES["react-redux"].paths = [
-    "third_party/node/node_modules/react-redux",
-]
 
 LICENSES += ["xdg"]
 LICENSES["xdg"].title = "Red Hat xdg_user_dir_lookup License"
@@ -536,9 +519,6 @@ LICENSES["redux"].spdx = "MIT"
 LICENSES["redux"].notice = """
 <p>This license applies to the following files:</p>
 """
-LICENSES["redux"].paths = [
-    "third_party/node/node_modules/redux",
-]
 
 LICENSES += ["hunspell-ru"]
 LICENSES["hunspell-ru"].title = "Russian Spellchecking Dictionary License"

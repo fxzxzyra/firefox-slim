@@ -137,22 +137,14 @@ def build_tooling_document(
     as much a supply-chain input. Raises ``SbomError`` where ``strict`` asks
     for a hard failure.
     """
-    from mozbuild.vendor.sbom_npm import npm_records
     from mozbuild.vendor.sbom_python import python_records
 
     substs = substs or {}
     log = log or (lambda message: None)
 
-    # The same lockfiles the product document reads, less the runtime closure
-    # it reports: webpack, babel and the rest of what builds the bundles.
-    records, dependencies = npm_records(topsrcdir, dev=True)
-    log(f"{len(records)} npm packages that only build the bundles.")
-
     # What mach, the build system and the test harnesses run on.
-    packages, python_edges = python_records(topsrcdir)
-    records.extend(packages)
-    dependencies.update(python_edges)
-    log(f"{len(packages)} vendored Python packages.")
+    records, dependencies = python_records(topsrcdir)
+    log(f"{len(records)} vendored Python packages.")
 
     # The crates only the tests and the tools build, which the product
     # document leaves out.
@@ -232,7 +224,7 @@ def build_document(
         GradleSbomError,
         gradle_records,
     )
-    from mozbuild.vendor.sbom_npm import npm_records, upgrade_manifest_purls
+    from mozbuild.vendor.sbom_npm import upgrade_manifest_purls
     from mozbuild.vendor.sbom_python import VENDOR_DIR as PYTHON_VENDOR_DIR
 
     substs = substs or {}
@@ -269,21 +261,11 @@ def build_document(
             "cargo metadata unavailable; crate dependency kinds not collected.",
         )
 
-    # The npm lockfiles of the bundles webpack folds into the product. Their
-    # packages leave no directory of their own, so nothing else describes them.
-    packages, npm_edges = npm_records(topsrcdir)
-    records.extend(packages)
-    dependencies.update(npm_edges)
-
     # A vendored npm library has a moz.yaml, but the purl derived from it names
     # a git repository rather than the registry the advisories are keyed to.
     upgraded = upgrade_manifest_purls(records, topsrcdir)
 
-    log(
-        f"{len(packages)} npm packages bundled into the product "
-        "(dev-only dependencies excluded); "
-        f"{upgraded} vendored manifest(s) given a pkg:npm purl.",
-    )
+    log(f"{upgraded} vendored manifest(s) given a pkg:npm purl.")
 
     # GeckoView's Maven dependencies, as Gradle resolved them earlier in the
     # same build. Only an Android build has them, and there an SBOM without
@@ -338,7 +320,7 @@ def build_document(
     )
     log(
         f"{len(records)} components ({len(crates)} crates, "
-        f"{len(packages)} npm packages, {len(maven)} Maven packages, "
+        f"{len(maven)} Maven packages, "
         f"{len(notices)} license notices).",
     )
     return document

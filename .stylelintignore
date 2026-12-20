@@ -23,11 +23,6 @@
 # Exclude expected objdirs.
 obj*/
 
-# These files are generated in some way.
-browser/components/aboutwelcome/**/*.css
-browser/components/asrouter/**/*.css
-browser/extensions/newtab/**/*.css
-
 # Note that the debugger has its own stylelint setup, but that currently
 # produces errors. Bug 1831302 tracks making this better
 devtools/client/debugger/src/components/PrimaryPanes/Outline.css

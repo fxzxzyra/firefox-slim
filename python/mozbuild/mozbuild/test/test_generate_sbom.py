@@ -21,20 +21,6 @@ from mozbuild.action.generate_sbom import (
 from mozbuild.vendor.sbom_cyclonedx import ROOT_BOM_REF
 from mozbuild.vendor.sbom_gradle import RUNTIME_DEPENDENCIES
 
-PACKAGE_LOCK = {
-    "lockfileVersion": 3,
-    "packages": {
-        "": {"name": "aboutwelcome", "dependencies": {"react": "16.13.1"}},
-        "node_modules/react": {
-            "version": "16.13.1",
-            "license": "MIT",
-            "dependencies": {"scheduler": "^0.19.1"},
-        },
-        "node_modules/scheduler": {"version": "0.19.1", "license": "MIT"},
-        "node_modules/webpack": {"version": "5.109.0", "dev": True},
-    },
-}
-
 MOZ_YAML = {
     "schema": "1",
     "bugzilla": {"product": "Core", "component": "General"},
@@ -91,10 +77,6 @@ class TestBuildDocument(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.topsrcdir = self.tmp.name
-        self.write(
-            "browser/components/aboutwelcome/package-lock.json",
-            json.dumps(PACKAGE_LOCK),
-        )
         self.write("third_party/js/PKI.js/moz.yaml", yaml.safe_dump(MOZ_YAML))
         self.write(
             "third_party/js/PKI.js/package.json",
@@ -124,16 +106,10 @@ class TestBuildDocument(unittest.TestCase):
         )
         return json.loads(document)
 
-    def test_npm_records_and_purl_upgrade(self):
+    def test_vendored_npm_purl_upgrade(self):
         document = self.build()
         purls = {c["bom-ref"]: c.get("purl") for c in document["components"]}
-        self.assertEqual(purls["npm:react@16.13.1"], "pkg:npm/react@16.13.1")
-        self.assertEqual(purls["npm:scheduler@0.19.1"], "pkg:npm/scheduler@0.19.1")
-        self.assertNotIn("npm:webpack@5.109.0", purls)
         self.assertEqual(purls["third_party/js/PKI.js"], "pkg:npm/pkijs@3.2.4")
-
-        edges = {d["ref"]: d.get("dependsOn", []) for d in document["dependencies"]}
-        self.assertEqual(edges["npm:react@16.13.1"], ["npm:scheduler@0.19.1"])
 
     def write_runtime_dependencies(self):
         component = {"group": "androidx.core", "name": "core", "version": "1.19.0"}
@@ -181,7 +157,6 @@ class TestBuildDocument(unittest.TestCase):
             sorted((c["purl"], c["scope"]) for c in document["components"]),
             [
                 ("pkg:cargo/hyper@1.0.0", "excluded"),
-                ("pkg:npm/webpack@5.109.0", "excluded"),
             ],
         )
 

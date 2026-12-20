@@ -226,19 +226,6 @@ Components come from four sources, because none alone covers the tree:
   {ref}`build tooling document <build_tooling_sbom>`. A member missing from
   that list counts as shipped. An unconfigured tree has no kinds, so it keeps
   every crate in the product document.
-- **The npm lockfiles of the bundled front-end code** describe what webpack
-  folds into the newtab, aboutwelcome and asrouter bundles: React, Redux,
-  Fluent and their closures. These packages leave no directory of their own,
-  so nothing else in the tree describes them. Each becomes a component with a
-  `pkg:npm` package URL, the SHA-512 the registry publishes for the tarball,
-  the license the package declares and the package-to-package edges.
-
-  Only the runtime closure is reported; the webpack and babel toolchain that
-  makes up most of a lockfile goes to the
-  {ref}`build tooling document <build_tooling_sbom>`. The lockfiles are an
-  allowlist in `sbom_npm.py`, with `third_party/node` standing for newtab,
-  whose bundles are built from its `node_modules`.
-
 - **GeckoView's Maven dependencies**, on Android builds: the AndroidX, Play
   services and other libraries Gradle fetches and every application embedding
   GeckoView packages. The `writeRuntimeDependencies` task

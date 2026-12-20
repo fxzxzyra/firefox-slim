@@ -22,4 +22,3 @@ tasks-from:
     - updatebot.yml
     - openh264.yml
     - widevine.yml
-    - pnpm.yml
