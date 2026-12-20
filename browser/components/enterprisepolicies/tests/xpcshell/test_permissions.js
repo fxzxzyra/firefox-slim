@@ -354,23 +354,6 @@ add_task(async function test_autolaunchprotocolsfromorigins() {
   );
 });
 
-// This again seems out of place, but PasswordManagerExceptions
-// is all permissions.
-add_task(async function test_passwordmanagerexceptions() {
-  await setupPolicyEngineWithJson({
-    policies: {
-      PasswordManagerExceptions: ["https://pwexception.example.com"],
-    },
-  });
-  equal(
-    PermissionTestUtils.testPermission(
-      URI("https://pwexception.example.com"),
-      "login-saving"
-    ),
-    Ci.nsIPermissionManager.DENY_ACTION
-  );
-});
-
 // This again seems out of place, but HttpAllowlist
 // is all permissions.
 add_task(async function test_httpsonly_exceptions() {

@@ -76,3 +76,33 @@ add_task(async function test_applied_policy_is_not_flagged() {
     );
   });
 });
+
+add_task(async function test_documented_policies_have_descriptions() {
+  const { schema } = ChromeUtils.importESModule(
+    "resource:///modules/policies/schema.sys.mjs"
+  );
+  await BrowserTestUtils.withNewTab(
+    "about:policies#documentation",
+    async browser => {
+      const doc = browser.contentDocument;
+      await doc.l10n.ready;
+      const descriptions = Array.from(
+        doc.querySelectorAll("#documentationContent [data-l10n-id^='policy-']")
+      );
+      Assert.equal(
+        descriptions.length,
+        Object.keys(schema.properties).length,
+        "Every supported policy has a description in the documentation"
+      );
+      const messages = await doc.l10n.formatMessages(
+        descriptions.map(element => doc.l10n.getAttributes(element))
+      );
+      for (const [index, message] of messages.entries()) {
+        Assert.ok(
+          message?.value,
+          `The documentation resolves ${descriptions[index].dataset.l10nId}`
+        );
+      }
+    }
+  );
+});

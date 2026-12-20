@@ -417,36 +417,23 @@ function generateDocumentation() {
   // a new Fluent ID so that l10n retranslates. When a description
   // is rewritten, add the new ID here (usually <PolicyName>N).
   let string_mapping = {
-    BackgroundAppUpdate: "BackgroundAppUpdate2",
     BlockAboutConfig: "BlockAboutConfig2",
     BlockAboutProfiles: "BlockAboutProfiles2",
     BlockAboutSupport: "BlockAboutSupport2",
     BrowserDataBackup: "Backup",
     Certificates: "CertificatesDescription",
-    DisableDefaultBrowserAgent: "DisableDefaultBrowserAgent2",
-
     DisableMasterPasswordCreation: "DisablePrimaryPasswordCreation",
-    DisablePasswordReveal: "DisablePasswordReveal2",
     DisableProfileRefresh: "DisableProfileRefresh2",
     DisableSafeMode: "DisableSafeMode2",
-
-    DisableThirdPartyModuleBlocking: "DisableThirdPartyModuleBlocking2",
-    FirefoxHome: "FirefoxHome2",
-    PasswordManagerEnabled: "PasswordManagerEnabled2",
     Permissions: "Permissions2",
     PopupBlocking: "PopupBlocking2",
     SanitizeOnShutdown: "SanitizeOnShutdown2",
     SearchEngines: "SearchEngines2",
     SecurityDevices: "SecurityDevices2",
     SkipTermsOfUse: "SkipTermsOfUse2",
-    WindowsSSO: "Windows10SSO",
   };
-  let deprecated_policies = ["DisablePocket"];
 
   for (let policyName in schema.properties) {
-    if (deprecated_policies.includes(policyName)) {
-      continue;
-    }
     let main_tbody = document.createElement("tbody");
     main_tbody.classList.add("collapsible");
     main_tbody.addEventListener("click", function () {

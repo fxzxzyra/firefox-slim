@@ -15,21 +15,9 @@ policy-AllowedDomainsForApps = Define domains allowed to access Google Workspace
 
 policy-AllowFileSelectionDialogs = Allow file selection dialogs.
 
-policy-AppAutoUpdate = Enable or disable automatic application update.
-
-policy-AppUpdatePin = Prevent { -brand-short-name } from being updated beyond the specified version.
-
-policy-AppUpdateURL = Set custom app update URL.
-
 policy-Authentication = Configure integrated authentication for websites that support it.
 
-policy-AutofillAddressEnabled = Enable autofill for addresses.
-
-policy-AutofillCreditCardEnabled = Enable autofill for payment methods.
-
 policy-AutoLaunchProtocolsFromOrigins = Define a list of external protocols that can be used from listed origins without prompting the user.
-
-policy-BackgroundAppUpdate2 = Enable or disable the background updater.
 
 policy-Backup = Disable backup or restore of profile data.
 
@@ -59,21 +47,11 @@ policy-Cookies = Allow or deny websites to set cookies.
 # Containers in this context is referring to container tabs in Firefox.
 policy-Containers = Set policies related to containers.
 
-policy-DisableAccounts = Disable account-based services, including sync.
-
 policy-DisabledCiphers = Disable ciphers.
-
-policy-DefaultBrowserSettingEnabled = Control whether the user can set { -brand-short-name } as the default browser.
 
 policy-DefaultDownloadDirectory = Set the default download directory.
 
 policy-DefaultSerialGuardSetting = Control use of the Serial API.
-
-policy-DisableAppUpdate = Prevent the browser from updating.
-
-policy-DisableBuiltinPDFViewer = Disable PDF.js, the built-in PDF viewer in { -brand-short-name }.
-
-policy-DisableDefaultBrowserAgent2 = Prevent the default browser agent from taking any actions.
 
 policy-DisableDeveloperTools = Block access to the developer tools.
 
@@ -92,11 +70,7 @@ policy-DisableForgetButton = Prevent access to the Forget button.
 
 policy-DisableFormHistory = Don’t remember search and form history.
 
-policy-DisableMacOSUserPolicies = Ignore policies from the user’s preferences and from user-scope configuration profiles on macOS.
-
 policy-DisablePrimaryPasswordCreation = If true, a Primary Password can’t be created.
-
-policy-DisablePasswordReveal2 = Do not allow passwords to be revealed in saved logins or password fields.
 
 policy-DisablePrivateBrowsing = Disable Private Browsing.
 
@@ -117,13 +91,9 @@ policy-DisableSystemAddonUpdate = Prevent the browser from installing and updati
 
 policy-DisableTelemetry = Turn off Telemetry.
 
-policy-DisableThirdPartyModuleBlocking2 = Prevent the user from using Third-party Module Information (about:third-party) to block third-party modules injected into the { -brand-short-name } process.
-
 policy-DisplayBookmarksToolbar = Display the Bookmarks Toolbar by default.
 
 policy-DisplayMenuBar = Display the Menu Bar by default.
-
-policy-DontCheckDefaultBrowser = Disable check for default browser on startup.
 
 policy-DownloadDirectory = Set and lock the download directory.
 
@@ -144,10 +114,6 @@ policy-ExtensionSettings = Manage all aspects of extension installation.
 
 policy-ExtensionUpdate = Enable or disable automatic extension updates.
 
-policy-FirefoxHome2 = Configure { -firefox-home-brand-name }.
-
-policy-FirefoxSuggest = Configure { -firefox-suggest-brand-name }.
-
 policy-GoToIntranetSiteForSingleWordEntryInAddressBar = Force direct intranet site navigation instead of searching when typing single word entries in the address bar.
 
 policy-Handlers = Configure default application handlers.
@@ -164,8 +130,6 @@ policy-HttpsOnlyMode = Allow HTTPS-Only Mode to be enabled.
 policy-InstallAddonsPermission = Allow certain websites to install add-ons.
 
 
-policy-LegacyProfiles = Disable the feature enforcing a separate profile for each installation.
-
 ## Do not translate "SameSite", it's the name of a cookie attribute.
 
 policy-LegacySameSiteCookieBehaviorEnabled = Enable default legacy SameSite cookie behavior setting.
@@ -180,36 +144,17 @@ policy-LocalNetworkAccess = Enable or disable local network access checks.
 
 policy-ManagedBookmarks = Configures a list of bookmarks managed by an administrator that cannot be changed by the user.
 
-policy-ManualAppUpdateOnly = Allow manual updates only and do not notify the user about updates.
-
 policy-PrimaryPassword = Require or prevent using a Primary Password.
 
 policy-PrintingEnabled = Enable or disable printing.
 
 policy-NetworkPrediction = Enable or disable network prediction (DNS prefetching).
 
-policy-NewTabPage = Enable or disable the New Tab page.
-
 policy-NoDefaultBookmarks = Disable creation of the default bookmarks bundled with { -brand-short-name }, and the Smart Bookmarks (Most Visited, Recent Tags). Note: this policy is only effective if used before the first run of the profile.
-
-policy-OfferToSaveLogins = Enforce the setting to allow { -brand-short-name } to offer to remember saved logins and passwords. Both true and false values are accepted.
-
-policy-OfferToSaveLoginsDefault = Set the default value for allowing { -brand-short-name } to offer to remember saved logins and passwords. Both true and false values are accepted.
-
-policy-OverrideFirstRunPage = Override the first run page. Set this policy to blank if you want to disable the first run page.
-
-policy-OverridePostUpdatePage = Override the post-update “What’s New” page. Set this policy to blank if you want to disable the post-update page.
-
-policy-PasswordManagerEnabled2 = Enable or disable saving passwords to the password manager. If disabled, Passwords (about:logins) is also blocked.
-
-policy-PasswordManagerExceptions = Prevent { -brand-short-name } from saving passwords for specific sites.
 
 # Post-quantum refers to cryptography that is safe from attacks by quantum
 # computers. See https://en.wikipedia.org/wiki/Post-quantum_cryptography
 policy-PostQuantumKeyAgreementEnabled = Enable post-quantum key agreement for TLS.
-
-# PDF.js and PDF should not be translated
-policy-PDFjs = Disable or configure PDF.js, the built-in PDF viewer in { -brand-short-name }.
 
 policy-Permissions2 = Configure permissions for camera, microphone, location, notifications, and autoplay.
 
@@ -224,8 +169,6 @@ policy-PrivateBrowsingModeAvailability = Set availability of private browsing mo
 policy-PromptForDownloadLocation = Ask where to save files when downloading.
 
 policy-Proxy = Configure proxy settings.
-
-policy-RelaunchRequired = Require { -brand-short-name } to be relaunched within a given period and notify the user of the upcoming relaunch.
 
 policy-RequestedLocales = Set the list of requested locales for the application in order of preference.
 
@@ -263,11 +206,6 @@ policy-VisualSearchEnabled = Enable or disable visual search.
 
 # “format” refers to the format used for the value of this policy.
 policy-WebsiteFilter = Block websites from being visited. See documentation for more details on the format.
-
-policy-Windows10SSO = Allow Windows single sign-on for Microsoft, work, and school accounts.
-
-# Entra is the name of a Microsoft product.
-policy-MicrosoftEntraSSO = Allow single sign-on for Microsoft Entra accounts.
 
 # Do not translate "XSLTProcessor" as it is the name of an API interface.
 policy-XSLTEnabled = Enable or disable support for the XSLTProcessor JavaScript API and the XSLT processing instruction.

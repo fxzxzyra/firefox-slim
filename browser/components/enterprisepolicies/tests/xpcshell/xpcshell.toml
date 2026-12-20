@@ -57,8 +57,6 @@ support-files = [
   "../../schemas/policies-schema.meta.json",
 ]
 
-["test_policy_descriptions.js"]
-
 ["test_policy_failures.js"]
 
 ["test_policy_search_engine.js"]
