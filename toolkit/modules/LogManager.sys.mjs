@@ -21,11 +21,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
 
 const DEFAULT_MAX_ERROR_AGE = 20 * 24 * 60 * 60; // 20 days
 
-// "shared" logs (ie, where the same log name is used by multiple LogManager
-// instances) are a fact of life here - eg, FirefoxAccounts logs are used by
-// both Sync and Reading List.
-// However, different instances have different pref branches, so we need to
-// handle when one pref branch says "Debug" and the other says "Error"
+// Multiple managers may share logs with different pref branches, so handle
+// cases where one branch says "Debug" and another says "Error".
 // So we (a) keep singleton console and dump appenders and (b) keep track
 // of the minimum (ie, most verbose) level and use that.
 // This avoids (a) the most recent setter winning (as that is indeterminate)
@@ -280,10 +277,6 @@ export class LogManager {
     this._fileAppenderChangeTopic = fileAppenderChangeTopic;
     this._overwriteFileOnFlush = overwriteFileOnFlush;
 
-    // At this point we don't allow a custom directory for the logs, nor allow
-    // it to be outside the profile directory.
-    // This returns an array of the the relative directory entries below the
-    // profile dir, and is the directory about:sync-log uses.
     this.logFileSubDirectoryEntries = Object.freeze(logFileSubDirectoryEntries);
 
     if (!formatter) {
@@ -388,8 +381,6 @@ export class LogManager {
   ERROR_LOG_WRITTEN = "error-log-written";
 
   getLogFilename(reasonPrefix = "success", timestamp = Date.now()) {
-    // We have reasonPrefix at the start of the filename so all "error"
-    // logs are grouped in about:sync-log.
     return (
       [reasonPrefix, this.logFilePrefix, timestamp]
         .filter(val => !!val)
