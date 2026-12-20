@@ -1133,9 +1133,6 @@ menu-share-copy-links =
         }
     .accesskey = L
 
-ui-tour-info-panel-close =
-    .tooltiptext = Close
-
 ## Variables:
 ##  $uriHost (String): URI host for which the popup was allowed or blocked.
 

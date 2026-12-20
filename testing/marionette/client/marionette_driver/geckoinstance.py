@@ -63,8 +63,6 @@ class GeckoInstance:
         "browser.topsites.contile.enabled": False,
         # Disable translations
         "browser.translations.enable": False,
-        # Disable UI tour
-        "browser.uitour.enabled": False,
         # Defensively disable data reporting systems
         "datareporting.healthreport.documentServerURI": "http://%(server)s/dummy/healthreport/",
         "datareporting.healthreport.logging.consoleEnabled": False,
@@ -701,8 +699,6 @@ class DesktopInstance(GeckoInstance):
         # Don't show the Bookmarks Toolbar on any tab (the above pref that
         # disables the New Tab Page ends up showing the toolbar on about:blank).
         "browser.toolbars.bookmarks.visibility": "never",
-        # Disable the UI tour
-        "browser.uitour.enabled": False,
         # Turn off search suggestions in the location bar so as not to trigger network
         # connections.
         "browser.urlbar.suggest.searches": False,

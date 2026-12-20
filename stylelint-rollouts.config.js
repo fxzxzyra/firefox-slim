@@ -60,7 +60,6 @@ module.exports = [
       "browser/components/tabunloader/content/aboutUnloads.css",
       "browser/components/webrtc/content/webrtc-preview/webrtc-preview.css",
       "browser/extensions/webcompat/about-compat/aboutCompat.css",
-      "browser/themes/shared/UITour.css",
       "browser/themes/shared/aboutRestartRequired.css",
       "browser/themes/shared/aboutSessionRestore.css",
       "browser/themes/shared/aboutTabCrashed.css",

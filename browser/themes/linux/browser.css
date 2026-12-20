@@ -123,45 +123,6 @@
   color: inherit;
 }
 
-/* All tabs menupopup */
-
-#UITourHighlight {
-  /* Below are some fixes for people without an X compositor on Linux.
-     This is why we can't have nice things: */
-  /* Animations don't repaint properly without an X compositor. */
-  animation-name: none !important;
-  /* Opacity rounds to 0 or 1 on Linux without an X compositor, making the
-     background color not visible. Anti-aliasing is not available either. Make a
-     thicker outline and cancel border-radius for that case. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  outline: 4px solid rgb(0, 200, 215);
-  border-radius: 0 !important;
-}
-
-#UITourTooltipDescription {
-  /* Linux-specific UITour description size; no design-token equivalent. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  font-size: 1.05rem;
-}
-
-#UITourTooltipClose {
-  /* Rem space tokens can't be used here, they don't preserve 4px under message-box. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  margin-inline-end: -4px;
-}
-
-/**
- * Override the --panel-padding so the background extends
- * to the sides and bottom of the panel.
- */
-#UITourTooltipButtons {
-  /* Compensates for Linux panel padding; no exact space token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  margin-inline-start: -10px;
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  margin-bottom: -10px;
-}
-
 /* The button box must appear on top of the navigator-toolbox in order for
  * click and hover mouse events to work properly for the button in the restored
  * window state. Otherwise, elements in the navigator-toolbox, like the menubar,

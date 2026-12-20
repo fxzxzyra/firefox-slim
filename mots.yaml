@@ -3931,16 +3931,13 @@ modules:
         includes:
           - browser/components/asrouter/**/*
           - browser/components/aboutwelcome/**/*
-          - browser/components/uitour/**/*
           - toolkit/components/messaging-system/**/*
           - browser/components/asrouter/docs/**/*
           - browser/components/aboutwelcome/docs/**/*
           - toolkit/components/messaging-system/schemas/**/*
-          - browser/components/uitour/docs/**/*
         meta:
           components:
             - Firefox::Messaging System
-            - Firefox::Tours
           url: <https://firefox-source-docs.mozilla.org/browser/components/asrouter/docs/>
           review_group: omc-reviewers
           owners_emeritus:

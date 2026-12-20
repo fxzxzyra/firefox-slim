@@ -136,8 +136,6 @@ export const SearchService = new (class SearchService {
     EXPERIMENT: "experiment",
     // An enterprise policy caused a change of default.
     ENTERPRISE: "enterprise",
-    // The UI Tour caused a change of default.
-    UITOUR: "uitour",
     // The engine updated.
     ENGINE_UPDATE: "engine-update",
     // When the private default UI is enabled (e.g. via toggling the preference

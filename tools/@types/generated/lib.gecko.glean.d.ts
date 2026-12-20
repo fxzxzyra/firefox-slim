@@ -5449,19 +5449,6 @@ interface GleanImpl {
     targetingAttributeTimeout: GleanEventWithExtras<{ source?: string, value?: string }>;
   }
 
-  heartbeat: {
-    closed: GleanDatetime;
-    engaged: GleanDatetime;
-    expired: GleanDatetime;
-    flowId: GleanUuid;
-    learnMore: GleanDatetime;
-    offered: GleanDatetime;
-    score: GleanQuantity;
-    surveyId: GleanString;
-    voted: GleanDatetime;
-    windowClosed: GleanDatetime;
-  }
-
   nimbusEvents: {
     databaseWrite: GleanEventWithExtras<{ success?: string|boolean }>;
     enrollFailed: GleanEventWithExtras<{ branch?: string, experiment?: string, reason?: string }>;
@@ -6680,7 +6667,6 @@ interface GleanPingsImpl {
   rideAlongPing: GleanPingNoReason;
   testOhttpPing: GleanPingNoReason;
   testPing: GleanPingNoReason;
-  heartbeat: GleanPingNoReason;
   nimbusTargetingContext: GleanPingNoReason;
   brokenSiteReport: GleanPingNoReason;
   userCharacteristics: GleanPingNoReason;

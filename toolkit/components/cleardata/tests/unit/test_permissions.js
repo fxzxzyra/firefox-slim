@@ -584,7 +584,7 @@ add_task(async function test_clear_site_permissions_preserves_defaults() {
     Ci.nsIConverterOutputStream
   );
   conv.init(ostream, "UTF-8");
-  conv.writeString("host\tuitour\t1\texample.org\n");
+  conv.writeString("host\tinstall\t1\texample.org\n");
   ostream.close();
 
   Services.prefs.setCharPref(
@@ -601,7 +601,7 @@ add_task(async function test_clear_site_permissions_preserves_defaults() {
 
   // Verify the default permission is present.
   Assert.equal(
-    Services.perms.testPermissionFromPrincipal(principal, "uitour"),
+    Services.perms.testPermissionFromPrincipal(principal, "install"),
     Services.perms.ALLOW_ACTION
   );
 
@@ -625,7 +625,7 @@ add_task(async function test_clear_site_permissions_preserves_defaults() {
 
   // The default (builtin) permission should survive.
   Assert.equal(
-    Services.perms.testPermissionFromPrincipal(principal, "uitour"),
+    Services.perms.testPermissionFromPrincipal(principal, "install"),
     Services.perms.ALLOW_ACTION,
     "Default permission should not be removed by clearing site permissions"
   );

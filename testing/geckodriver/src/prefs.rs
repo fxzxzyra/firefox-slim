@@ -44,9 +44,6 @@ lazy_static! {
         // Start with a blank page (about:blank)
         ("browser.startup.page", Pref::new(0)),
 
-        // Disable the UI tour
-        ("browser.uitour.enabled", Pref::new(false)),
-
         // Do not warn on quitting Firefox
         ("browser.warnOnQuit", Pref::new(false)),
 
