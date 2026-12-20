@@ -26,9 +26,6 @@ categories:
         - toolkit
         - js
         - jsloader
-        - mobile/android/geckoview
-        - mobile/android/fenix
-        - mobile/android/focus-android
         - dom/bindings/webidl
         - modules/libpref
         - networking
@@ -36,10 +33,6 @@ categories:
         - services
         - permissions
         - uriloader
-        - widget/cocoa
-        - widget/windows
-        - toolkit/components/ml
-        - toolkit/components/pageextractor
         - accessible
         - media
         - code-quality
@@ -154,8 +147,6 @@ allowed_warnings:
     - "WARNING: dot command 'dot' cannot be run \\(needed for graphviz output\\)"
     # Specific warnings allowed when the allow list was created.
     - "testing/automated-testing/manifest-sandbox\\.md:.*: WARNING: download file not readable"
-    - "UITour-lib.Mozilla.UITour.* WARNING: duplicate class description of Mozilla.UITour"
-    - "uitour/docs/index\\.md:.*: WARNING: duplicate class description of Mozilla\\.UITour"
     # Undefined label warnings.
     - "dom/navigation/nav_replace\\.md:.*: WARNING: undefined label"
     - "devtools-user/page_inspector/how_to/work_with_animations/index\\.md:.*: WARNING: undefined label"
@@ -231,7 +222,6 @@ js_source_paths:
     # scripts and tests whose bare globals and duplicate local names trip
     # https://github.com/pyodide/sphinx-js/issues/242 or a variant of it.
     - browser/components/tabbrowser/Tabbrowser.sys.mjs
-    - browser/components/uitour
     - browser/components/urlbar
     - browser/components/urlbar/content
     # Limited to URILoadingHelper.sys.mjs: the rest of the directory holds
@@ -248,7 +238,6 @@ js_source_paths:
     - toolkit/actors
     - toolkit/components/extensions
     - toolkit/components/extensions/parent
-    - toolkit/components/ml/content/backends/ONNXPipeline.mjs
     - toolkit/modules/BrowserUtils.sys.mjs
     - toolkit/mozapps/extensions
     - toolkit/components/prompts/src

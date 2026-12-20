@@ -390,7 +390,6 @@ export default [
       "toolkit/components/kvstore/kvstore.sys.mjs",
       "toolkit/components/lz4/lz4.js",
       "toolkit/components/messaging-system/**",
-      "toolkit/components/ml/**",
       "toolkit/components/mozintl/mozIntl.sys.mjs",
       "toolkit/components/narrate/**",
       "toolkit/components/nimbus/**",

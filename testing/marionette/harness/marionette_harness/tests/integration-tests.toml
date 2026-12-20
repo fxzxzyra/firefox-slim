@@ -12,15 +12,11 @@
 [DEFAULT]
 # browser tests
 
-["include:../../../../../browser/components/aiwindow/ui/test/marionette/manifest.toml"]
-
 ["include:../../../../../browser/components/backup/tests/marionette/manifest.toml"]
 
 ["include:../../../../../browser/components/customizableui/test/marionette/manifest.toml"]
 
 ["include:../../../../../browser/components/migration/tests/marionette/manifest.toml"]
-
-["include:../../../../../browser/components/places/tests/marionette/manifest.toml"]
 
 ["include:../../../../../browser/components/search/test/marionette/manifest.toml"]
 

@@ -2,7 +2,6 @@
 browser/components/aboutwelcome/content/aboutwelcome.bundle.js
 browser/components/aboutwelcome/logs/
 browser/components/aboutwelcome/node_modules/
-browser/components/aiwindow/models/PreferencesNavMap.sys.mjs
 browser/components/backup/tests/marionette/compat-files/backups
 browser/components/storybook/storybook-static/
 browser/extensions/newtab/data/content/activity-stream.bundle.js
