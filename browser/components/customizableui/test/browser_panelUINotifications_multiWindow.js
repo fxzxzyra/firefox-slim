@@ -24,7 +24,7 @@ add_task(async function testDoesNotShowDoorhangerForBackgroundWindow() {
         mainActionCalled = true;
       },
     };
-    AppMenuNotifications.showNotification("update-manual", mainAction);
+    AppMenuNotifications.showNotification("theme-installed", mainAction);
     is(
       PanelUI.notificationPanel.state,
       "closed",
@@ -56,8 +56,8 @@ add_task(async function testDoesNotShowDoorhangerForBackgroundWindow() {
     let doorhanger = notifications[0];
     is(
       doorhanger.id,
-      "appMenu-update-manual-notification",
-      "PanelUI is displaying the update-manual notification."
+      "appMenu-theme-installed-notification",
+      "PanelUI is displaying the theme-installed notification."
     );
 
     let button = doorhanger.button;
@@ -73,7 +73,7 @@ add_task(async function testDoesNotShowDoorhangerForBackgroundWindow() {
     is(
       PanelUI.notificationPanel.state,
       "closed",
-      "update-manual doorhanger is closed."
+      "theme-installed doorhanger is closed."
     );
     is(
       PanelUI.menuButton.hasAttribute("badge-status"),
@@ -98,7 +98,9 @@ add_task(
     await BrowserTestUtils.withNewTab(options, async function () {
       let win = await BrowserTestUtils.openNewBrowserWindow();
       await SimpleTest.promiseFocus(win);
-      AppMenuNotifications.showNotification("update-manual", { callback() {} });
+      AppMenuNotifications.showNotification("theme-installed", {
+        callback() {},
+      });
       let notifications = [...win.PanelUI.notificationPanel.children].filter(
         n => !n.hidden
       );
@@ -116,7 +118,7 @@ add_task(
       is(
         PanelUI.notificationPanel.state,
         "closed",
-        "update-manual doorhanger is closed."
+        "theme-installed doorhanger is closed."
       );
       is(
         PanelUI.menuButton.hasAttribute("badge-status"),
@@ -143,7 +145,9 @@ add_task(
     await BrowserTestUtils.withNewTab(options, async function () {
       let win = await BrowserTestUtils.openNewBrowserWindow();
       await SimpleTest.promiseFocus(win);
-      AppMenuNotifications.showNotification("update-manual", { callback() {} });
+      AppMenuNotifications.showNotification("theme-installed", {
+        callback() {},
+      });
       let notifications = [...win.PanelUI.notificationPanel.children].filter(
         n => !n.hidden
       );
@@ -180,7 +184,7 @@ add_task(
  * notification also shows on the new window.
  */
 add_task(async function testOpenWindowAfterShowingNotification() {
-  AppMenuNotifications.showNotification("update-manual", { callback() {} });
+  AppMenuNotifications.showNotification("theme-installed", { callback() {} });
 
   let win = await BrowserTestUtils.openNewBrowserWindow();
   await SimpleTest.promiseFocus(win);

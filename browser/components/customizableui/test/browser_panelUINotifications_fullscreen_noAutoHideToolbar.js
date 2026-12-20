@@ -31,7 +31,7 @@ add_task(async function testFullscreen() {
   is(
     PanelUI.notificationPanel.state,
     "closed",
-    "update-manual doorhanger is closed."
+    "theme-installed doorhanger is closed."
   );
   let mainActionCalled = false;
   let mainAction = {
@@ -39,13 +39,13 @@ add_task(async function testFullscreen() {
       mainActionCalled = true;
     },
   };
-  AppMenuNotifications.showNotification("update-manual", mainAction);
+  AppMenuNotifications.showNotification("theme-installed", mainAction);
   await BrowserTestUtils.waitForEvent(PanelUI.notificationPanel, "popupshown");
 
   isnot(
     PanelUI.notificationPanel.state,
     "closed",
-    "update-manual doorhanger is showing."
+    "theme-installed doorhanger is showing."
   );
   let notifications = [...PanelUI.notificationPanel.children].filter(
     n => !n.hidden
@@ -58,8 +58,8 @@ add_task(async function testFullscreen() {
   let doorhanger = notifications[0];
   is(
     doorhanger.id,
-    "appMenu-update-manual-notification",
-    "PanelUI is displaying the update-manual notification."
+    "appMenu-theme-installed-notification",
+    "PanelUI is displaying the theme-installed notification."
   );
 
   let fullscreenPromise = waitForFullscreen();
@@ -68,7 +68,7 @@ add_task(async function testFullscreen() {
   isnot(
     PanelUI.notificationPanel.state,
     "closed",
-    "update-manual doorhanger is still showing after entering fullscreen."
+    "theme-installed doorhanger is still showing after entering fullscreen."
   );
 
   let popuphiddenPromise = BrowserTestUtils.waitForEvent(
@@ -83,7 +83,7 @@ add_task(async function testFullscreen() {
   is(
     PanelUI.notificationPanel.state,
     "closed",
-    "update-manual doorhanger is hidden after entering DOM fullscreen."
+    "theme-installed doorhanger is hidden after entering DOM fullscreen."
   );
 
   let popupshownPromise = BrowserTestUtils.waitForEvent(
@@ -98,11 +98,11 @@ add_task(async function testFullscreen() {
   isnot(
     PanelUI.notificationPanel.state,
     "closed",
-    "update-manual doorhanger is shown after exiting DOM fullscreen."
+    "theme-installed doorhanger is shown after exiting DOM fullscreen."
   );
   isnot(
     PanelUI.menuButton.getAttribute("badge-status"),
-    "update-manual",
+    "theme-installed",
     "Badge is not displaying on PanelUI button."
   );
 
@@ -111,7 +111,7 @@ add_task(async function testFullscreen() {
   is(
     PanelUI.notificationPanel.state,
     "closed",
-    "update-manual doorhanger is closed."
+    "theme-installed doorhanger is closed."
   );
   is(
     PanelUI.menuButton.hasAttribute("badge-status"),

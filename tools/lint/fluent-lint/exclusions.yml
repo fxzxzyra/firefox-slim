@@ -42,11 +42,6 @@ ID01:
         - bottomLinks-privacy
         - bottomLinks-rights
         - releaseNotes-link
-        - update-checkForUpdatesButton
-        - update-checkingForUpdates
-        - update-noUpdatesFound
-        - update-otherInstanceHandlingUpdates
-        - update-updateButton
         - warningDesc-version
 
         # toolkit/neterror/certError.ftl

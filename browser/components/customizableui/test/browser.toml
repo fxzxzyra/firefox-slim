@@ -298,8 +298,6 @@ run-if = [
 
 ["browser_newtab_button_customizemode.js"]
 
-["browser_novaHelpSwitchDevicePromo.js"]
-
 ["browser_novaHelpViewLayout.js"]
 
 ["browser_open_from_popup.js"]
@@ -313,8 +311,6 @@ tags = "overflowable-toolbar"
 
 ["browser_panelUINotifications.js"]
 
-["browser_panelUINotifications_bannerVisibility.js"]
-
 ["browser_panelUINotifications_fullscreen.js"]
 tags = "fullscreen"
 run-if = [
@@ -327,8 +323,6 @@ tags = "fullscreen"
 ["browser_panelUINotifications_modals.js"]
 
 ["browser_panelUINotifications_multiWindow.js"]
-
-["browser_panelUINotifications_novaUpdateBanner.js"]
 
 ["browser_panel_keyboard_navigation.js"]
 

@@ -11,7 +11,7 @@ add_task(async function testModals() {
   is(
     PanelUI.notificationPanel.state,
     "closed",
-    "update-manual doorhanger is closed."
+    "theme-installed doorhanger is closed."
   );
   let mainActionCalled = false;
   let mainAction = {
@@ -19,12 +19,12 @@ add_task(async function testModals() {
       mainActionCalled = true;
     },
   };
-  AppMenuNotifications.showNotification("update-manual", mainAction);
+  AppMenuNotifications.showNotification("theme-installed", mainAction);
 
   isnot(
     PanelUI.notificationPanel.state,
     "closed",
-    "update-manual doorhanger is showing."
+    "theme-installed doorhanger is showing."
   );
   let notifications = [...PanelUI.notificationPanel.children].filter(
     n => !n.hidden
@@ -37,8 +37,8 @@ add_task(async function testModals() {
   let doorhanger = notifications[0];
   is(
     doorhanger.id,
-    "appMenu-update-manual-notification",
-    "PanelUI is displaying the update-manual notification."
+    "appMenu-theme-installed-notification",
+    "PanelUI is displaying the theme-installed notification."
   );
 
   let popuphiddenPromise = BrowserTestUtils.waitForEvent(
@@ -57,7 +57,7 @@ add_task(async function testModals() {
   is(
     PanelUI.notificationPanel.state,
     "closed",
-    "update-manual doorhanger is closed."
+    "theme-installed doorhanger is closed."
   );
 
   let popupshownPromise = BrowserTestUtils.waitForEvent(
@@ -70,7 +70,7 @@ add_task(async function testModals() {
   isnot(
     PanelUI.notificationPanel.state,
     "closed",
-    "update-manual doorhanger is showing."
+    "theme-installed doorhanger is showing."
   );
 
   doorhanger.button.click();
@@ -78,6 +78,6 @@ add_task(async function testModals() {
   is(
     PanelUI.notificationPanel.state,
     "closed",
-    "update-manual doorhanger is closed."
+    "theme-installed doorhanger is closed."
   );
 });

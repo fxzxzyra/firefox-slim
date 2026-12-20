@@ -8,7 +8,7 @@ add_task(async function testFullscreen() {
   is(
     PanelUI.notificationPanel.state,
     "closed",
-    "update-manual doorhanger is closed."
+    "theme-installed doorhanger is closed."
   );
   let mainActionCalled = false;
   let mainAction = {
@@ -16,12 +16,12 @@ add_task(async function testFullscreen() {
       mainActionCalled = true;
     },
   };
-  AppMenuNotifications.showNotification("update-manual", mainAction);
+  AppMenuNotifications.showNotification("theme-installed", mainAction);
 
   isnot(
     PanelUI.notificationPanel.state,
     "closed",
-    "update-manual doorhanger is showing."
+    "theme-installed doorhanger is showing."
   );
   let notifications = [...PanelUI.notificationPanel.children].filter(
     n => !n.hidden
@@ -34,8 +34,8 @@ add_task(async function testFullscreen() {
   let doorhanger = notifications[0];
   is(
     doorhanger.id,
-    "appMenu-update-manual-notification",
-    "PanelUI is displaying the update-manual notification."
+    "appMenu-theme-installed-notification",
+    "PanelUI is displaying the theme-installed notification."
   );
 
   let popuphiddenPromise = BrowserTestUtils.waitForEvent(
@@ -49,13 +49,13 @@ add_task(async function testFullscreen() {
   is(
     PanelUI.notificationPanel.state,
     "closed",
-    "update-manual doorhanger is closed."
+    "theme-installed doorhanger is closed."
   );
 
   FullScreen.showNavToolbox();
   is(
     PanelUI.menuButton.getAttribute("badge-status"),
-    "update-manual",
+    "theme-installed",
     "Badge is displaying on PanelUI button."
   );
 
@@ -69,11 +69,11 @@ add_task(async function testFullscreen() {
   isnot(
     PanelUI.notificationPanel.state,
     "closed",
-    "update-manual doorhanger is showing."
+    "theme-installed doorhanger is showing."
   );
   isnot(
     PanelUI.menuButton.getAttribute("badge-status"),
-    "update-manual",
+    "theme-installed",
     "Badge is not displaying on PanelUI button."
   );
 
@@ -82,7 +82,7 @@ add_task(async function testFullscreen() {
   is(
     PanelUI.notificationPanel.state,
     "closed",
-    "update-manual doorhanger is closed."
+    "theme-installed doorhanger is closed."
   );
   is(
     PanelUI.menuButton.hasAttribute("badge-status"),

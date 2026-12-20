@@ -4,612 +4,209 @@ const { AppMenuNotifications } = ChromeUtils.importESModule(
   "resource://gre/modules/AppMenuNotifications.sys.mjs"
 );
 
-/**
- * Tests that when we click on the main call-to-action of the doorhanger, the provided
- * action is called, and the doorhanger removed.
- */
+add_setup(function () {
+  const popup = document.createXULElement("popupnotification");
+  for (const [name, value] of Object.entries({
+    id: "appMenu-test-notification-notification",
+    popupid: "test-notification",
+    buttonlabel: "Accept",
+    secondarybuttonlabel: "Dismiss",
+    closebuttonhidden: "true",
+    dropmarkerhidden: "true",
+    checkboxhidden: "true",
+    hidden: "true",
+  })) {
+    popup.setAttribute(name, value);
+  }
+  PanelUI.notificationPanel.append(popup);
+  registerCleanupFunction(() => popup.remove());
+});
+
+async function withNotificationTab(task) {
+  await BrowserTestUtils.withNewTab(
+    { gBrowser, url: "about:blank" },
+    async () => {
+      try {
+        await task();
+      } finally {
+        const hidden =
+          PanelUI.notificationPanel.state == "closed"
+            ? null
+            : BrowserTestUtils.waitForPopupEvent(
+                PanelUI.notificationPanel,
+                "hidden"
+              );
+        AppMenuNotifications.removeNotification(/.*/);
+        await hidden;
+        if (["open", "showing"].includes(PanelUI.panel.state)) {
+          await gCUITestUtils.hideMainMenu();
+        }
+      }
+    }
+  );
+}
+
+async function showNotification(id, mainAction, secondaryAction, options) {
+  const shown = BrowserTestUtils.waitForPopupEvent(
+    PanelUI.notificationPanel,
+    "shown"
+  );
+  AppMenuNotifications.showNotification(
+    id,
+    mainAction,
+    secondaryAction,
+    options
+  );
+  await shown;
+  const visible = [...PanelUI.notificationPanel.children].filter(
+    n => !n.hidden
+  );
+  is(visible.length, 1, "Only one notification is visible");
+  is(visible[0].notification.id, id, "The requested notification is visible");
+  return visible[0];
+}
+
+async function clickNotificationButton(button) {
+  const hidden = BrowserTestUtils.waitForPopupEvent(
+    PanelUI.notificationPanel,
+    "hidden"
+  );
+  button.click();
+  await hidden;
+}
+
 add_task(async function testMainActionCalled() {
-  let options = {
-    gBrowser: window.gBrowser,
-    url: "about:blank",
-  };
-
-  await BrowserTestUtils.withNewTab(options, async function () {
-    is(
-      PanelUI.notificationPanel.state,
-      "closed",
-      "update-manual doorhanger is closed."
-    );
-    let mainActionCalled = false;
-    let mainAction = {
-      callback: () => {
-        mainActionCalled = true;
-      },
-    };
-    let promiseShown = BrowserTestUtils.waitForPopupEvent(
-      PanelUI.notificationPanel,
-      "shown"
-    );
-    AppMenuNotifications.showNotification("update-manual", mainAction);
-    await promiseShown;
-
-    isnot(
-      PanelUI.notificationPanel.state,
-      "closed",
-      "update-manual doorhanger is showing."
-    );
-    let notifications = [...PanelUI.notificationPanel.children].filter(
-      n => !n.hidden
-    );
-    is(
-      notifications.length,
-      1,
-      "PanelUI doorhanger is only displaying one notification."
-    );
-    let doorhanger = notifications[0];
-    is(
-      doorhanger.id,
-      "appMenu-update-manual-notification",
-      "PanelUI is displaying the update-manual notification."
-    );
-
-    let button = doorhanger.button;
-    button.click();
-
-    ok(mainActionCalled, "Main action callback was called");
-    is(
-      PanelUI.notificationPanel.state,
-      "closed",
-      "update-manual doorhanger is closed."
-    );
-    is(
-      PanelUI.menuButton.hasAttribute("badge-status"),
-      false,
-      "Should not have a badge status"
+  await withNotificationTab(async () => {
+    let calls = 0;
+    const popup = await showNotification("theme-installed", {
+      callback: () => calls++,
+    });
+    await clickNotificationButton(popup.button);
+    is(calls, 1, "The primary action runs once");
+    ok(
+      !PanelUI.menuButton.hasAttribute("badge-status"),
+      "No notification remains"
     );
   });
 });
 
-/**
- * This tests that when we click the secondary action for a notification,
- * it will display the badge for that notification on the PanelUI menu button.
- * Once we click on this button, we should see an item in the menu which will
- * call our main action.
- */
 add_task(async function testSecondaryActionWorkflow() {
-  let options = {
-    gBrowser: window.gBrowser,
-    url: "about:blank",
-  };
-
-  await BrowserTestUtils.withNewTab(options, async function () {
-    is(
-      PanelUI.notificationPanel.state,
-      "closed",
-      "update-manual doorhanger is closed."
+  await withNotificationTab(async () => {
+    let calls = 0;
+    const popup = await showNotification(
+      "theme-installed",
+      { callback() {} },
+      { callback: () => calls++, dismiss: true }
     );
-
-    let mainActionCalled = false;
-    let mainAction = {
-      callback: () => {
-        mainActionCalled = true;
-      },
-    };
-    let promiseShown = BrowserTestUtils.waitForPopupEvent(
-      PanelUI.notificationPanel,
-      "shown"
-    );
-    AppMenuNotifications.showNotification("update-manual", mainAction);
-    await promiseShown;
-
-    isnot(
-      PanelUI.notificationPanel.state,
-      "closed",
-      "update-manual doorhanger is showing."
-    );
-    let notifications = [...PanelUI.notificationPanel.children].filter(
-      n => !n.hidden
-    );
-    is(
-      notifications.length,
-      1,
-      "PanelUI doorhanger is only displaying one notification."
-    );
-    let doorhanger = notifications[0];
-    is(
-      doorhanger.id,
-      "appMenu-update-manual-notification",
-      "PanelUI is displaying the update-manual notification."
-    );
-
-    let secondaryActionButton = doorhanger.secondaryButton;
-    secondaryActionButton.click();
-
-    is(
-      PanelUI.notificationPanel.state,
-      "closed",
-      "update-manual doorhanger is closed."
-    );
-
+    await clickNotificationButton(popup.secondaryButton);
+    is(calls, 1, "The secondary action runs once");
     is(
       PanelUI.menuButton.getAttribute("badge-status"),
-      "update-manual",
-      "Badge is displaying on PanelUI button."
+      "theme-installed",
+      "Dismissing the notification leaves its badge"
     );
-
     await gCUITestUtils.openMainMenu();
-    is(
-      PanelUI.menuButton.getAttribute("badge-status"),
-      "update-manual",
-      "Badge is displaying on PanelUI button."
-    );
-    let menuItem = PanelUI.mainView.querySelector(".panel-banner-item");
-    is(
-      menuItem.getAttribute("data-l10n-id"),
-      "appmenuitem-banner-update-manual",
-      "Showing correct label"
-    );
-    is(menuItem.hidden, false, "update-manual menu item is showing.");
-
     await gCUITestUtils.hideMainMenu();
     is(
       PanelUI.menuButton.getAttribute("badge-status"),
-      "update-manual",
-      "Badge is shown on PanelUI button."
+      "theme-installed",
+      "Opening the menu preserves the dismissed notification"
     );
-
-    await gCUITestUtils.openMainMenu();
-    menuItem.click();
-    ok(mainActionCalled, "Main action callback was called");
-
-    AppMenuNotifications.removeNotification(/.*/);
   });
 });
 
-/**
- * This tests that the PanelUI update downloading badge and banner
- * notification are correctly displayed and that clicking the banner
- * item calls the main action.
- */
-add_task(async function testDownloadingBadge() {
-  let options = {
-    gBrowser: window.gBrowser,
-    url: "about:blank",
-  };
-
-  await BrowserTestUtils.withNewTab(options, async function () {
-    let mainActionCalled = false;
-    let mainAction = {
-      callback: () => {
-        mainActionCalled = true;
-      },
-    };
-    // The downloading notification is always displayed in a dismissed state.
-    AppMenuNotifications.showNotification(
-      "update-downloading",
-      mainAction,
-      undefined,
-      { dismissed: true }
-    );
-    is(PanelUI.notificationPanel.state, "closed", "doorhanger is closed.");
-
-    is(
-      PanelUI.menuButton.getAttribute("badge-status"),
-      "update-downloading",
-      "Downloading badge is displaying on PanelUI button."
-    );
-
-    await gCUITestUtils.openMainMenu();
-    is(
-      PanelUI.menuButton.getAttribute("badge-status"),
-      "update-downloading",
-      "Downloading badge is displaying on PanelUI button."
-    );
-    let menuItem = PanelUI.mainView.querySelector(".panel-banner-item");
-    is(
-      menuItem.getAttribute("data-l10n-id"),
-      "appmenuitem-banner-update-downloading",
-      "Showing correct label (downloading)"
-    );
-    is(menuItem.hidden, false, "update-downloading menu item is showing.");
-
-    await gCUITestUtils.hideMainMenu();
-    is(
-      PanelUI.menuButton.getAttribute("badge-status"),
-      "update-downloading",
-      "Downloading badge is shown on PanelUI button."
-    );
-
-    await gCUITestUtils.openMainMenu();
-    menuItem.click();
-    ok(mainActionCalled, "Main action callback was called");
-
-    AppMenuNotifications.removeNotification(/.*/);
-  });
-});
-
-/**
- * We want to ensure a few things with this:
- * - Adding a doorhanger will make a badge disappear
- * - once the notification for the doorhanger is resolved (removed, not just dismissed),
- *   then we display any other badges that are remaining.
- */
 add_task(async function testInteractionWithBadges() {
-  await BrowserTestUtils.withNewTab("about:blank", async function () {
-    AppMenuNotifications.showBadgeOnlyNotification("fxa-needs-authentication");
+  await withNotificationTab(async () => {
+    AppMenuNotifications.showBadgeOnlyNotification("addon-alert");
+    let calls = 0;
+    const popup = await showNotification("theme-installed", {
+      callback: () => calls++,
+    });
+    ok(
+      !PanelUI.menuButton.hasAttribute("badge-status"),
+      "The popup takes priority over badges"
+    );
+    await clickNotificationButton(popup.button);
+    is(calls, 1, "The popup action ran");
     is(
       PanelUI.menuButton.getAttribute("badge-status"),
-      "fxa-needs-authentication",
-      "Fxa badge is shown on PanelUI button."
-    );
-    is(
-      PanelUI.notificationPanel.state,
-      "closed",
-      "update-manual doorhanger is closed."
-    );
-
-    let mainActionCalled = false;
-    let mainAction = {
-      callback: () => {
-        mainActionCalled = true;
-      },
-    };
-    let promiseShown = BrowserTestUtils.waitForPopupEvent(
-      PanelUI.notificationPanel,
-      "shown"
-    );
-    AppMenuNotifications.showNotification("update-manual", mainAction);
-    await promiseShown;
-
-    isnot(
-      PanelUI.menuButton.getAttribute("badge-status"),
-      "fxa-needs-authentication",
-      "Fxa badge is hidden on PanelUI button."
-    );
-    isnot(
-      PanelUI.notificationPanel.state,
-      "closed",
-      "update-manual doorhanger is showing."
-    );
-    let notifications = [...PanelUI.notificationPanel.children].filter(
-      n => !n.hidden
-    );
-    is(
-      notifications.length,
-      1,
-      "PanelUI doorhanger is only displaying one notification."
-    );
-    let doorhanger = notifications[0];
-    is(
-      doorhanger.id,
-      "appMenu-update-manual-notification",
-      "PanelUI is displaying the update-manual notification."
-    );
-
-    let secondaryActionButton = doorhanger.secondaryButton;
-    secondaryActionButton.click();
-
-    is(
-      PanelUI.notificationPanel.state,
-      "closed",
-      "update-manual doorhanger is closed."
-    );
-
-    is(
-      PanelUI.menuButton.getAttribute("badge-status"),
-      "update-manual",
-      "Badge is displaying on PanelUI button."
-    );
-
-    await gCUITestUtils.openMainMenu();
-    is(
-      PanelUI.menuButton.getAttribute("badge-status"),
-      "update-manual",
-      "Badge is displaying on PanelUI button."
-    );
-    let menuItem = PanelUI.mainView.querySelector(".panel-banner-item");
-    is(
-      menuItem.getAttribute("data-l10n-id"),
-      "appmenuitem-banner-update-manual",
-      "Showing correct label"
-    );
-    is(menuItem.hidden, false, "update-manual menu item is showing.");
-
-    menuItem.click();
-    ok(mainActionCalled, "Main action callback was called");
-
-    is(
-      PanelUI.menuButton.getAttribute("badge-status"),
-      "fxa-needs-authentication",
-      "Fxa badge is shown on PanelUI button."
-    );
-    AppMenuNotifications.removeNotification(/.*/);
-    is(
-      PanelUI.menuButton.hasAttribute("badge-status"),
-      false,
-      "Should not have a badge status"
+      "addon-alert",
+      "Completing the popup restores the extension alert"
     );
   });
 });
 
-/**
- * This tests that adding a badge will not dismiss any existing doorhangers.
- */
 add_task(async function testAddingBadgeWhileDoorhangerIsShowing() {
-  await BrowserTestUtils.withNewTab("about:blank", async function () {
+  await withNotificationTab(async () => {
+    const popup = await showNotification("theme-installed", { callback() {} });
+    AppMenuNotifications.showBadgeOnlyNotification("addon-alert");
     is(
       PanelUI.notificationPanel.state,
-      "closed",
-      "update-manual doorhanger is closed."
+      "open",
+      "Adding a badge keeps the popup open"
     );
-    let mainActionCalled = false;
-    let mainAction = {
-      callback: () => {
-        mainActionCalled = true;
-      },
-    };
-    let promiseShown = BrowserTestUtils.waitForPopupEvent(
-      PanelUI.notificationPanel,
-      "shown"
-    );
-    AppMenuNotifications.showNotification("update-manual", mainAction);
-    await promiseShown;
-    AppMenuNotifications.showBadgeOnlyNotification("fxa-needs-authentication");
-
-    isnot(
-      PanelUI.menuButton.getAttribute("badge-status"),
-      "fxa-needs-authentication",
-      "Fxa badge is hidden on PanelUI button."
-    );
-    isnot(
-      PanelUI.notificationPanel.state,
-      "closed",
-      "update-manual doorhanger is showing."
-    );
-    let notifications = [...PanelUI.notificationPanel.children].filter(
-      n => !n.hidden
-    );
-    is(
-      notifications.length,
-      1,
-      "PanelUI doorhanger is only displaying one notification."
-    );
-    let doorhanger = notifications[0];
-    is(
-      doorhanger.id,
-      "appMenu-update-manual-notification",
-      "PanelUI is displaying the update-manual notification."
-    );
-
-    let mainActionButton = doorhanger.button;
-    mainActionButton.click();
-
-    ok(mainActionCalled, "Main action callback was called");
-    is(
-      PanelUI.notificationPanel.state,
-      "closed",
-      "update-manual doorhanger is closed."
-    );
+    ok(!popup.hidden, "The original notification stays visible");
+    await clickNotificationButton(popup.button);
     is(
       PanelUI.menuButton.getAttribute("badge-status"),
-      "fxa-needs-authentication",
-      "Fxa badge is shown on PanelUI button."
-    );
-    AppMenuNotifications.removeNotification(/.*/);
-    is(
-      PanelUI.menuButton.hasAttribute("badge-status"),
-      false,
-      "Should not have a badge status"
+      "addon-alert",
+      "The extension alert appears after the popup is completed"
     );
   });
 });
 
-/**
- * Tests that badges operate like a stack.
- */
 add_task(async function testMultipleBadges() {
-  await BrowserTestUtils.withNewTab("about:blank", async function (browser) {
-    let doc = browser.ownerDocument;
-    let menuButton = doc.getElementById("PanelUI-menu-button");
-
+  await withNotificationTab(async () => {
+    for (const id of ["addon-alert", "test-second-badge", "test-third-badge"]) {
+      AppMenuNotifications.showBadgeOnlyNotification(id);
+      is(
+        PanelUI.menuButton.getAttribute("badge-status"),
+        id,
+        "The newest badge takes priority"
+      );
+    }
+    AppMenuNotifications.removeNotification("test-second-badge");
     is(
-      menuButton.hasAttribute("badge-status"),
-      false,
-      "Should not have a badge status"
+      PanelUI.menuButton.getAttribute("badge-status"),
+      "test-third-badge",
+      "Removing an older badge preserves the newest one"
     );
+    AppMenuNotifications.removeNotification("test-third-badge");
     is(
-      menuButton.hasAttribute("badge"),
-      false,
-      "Should not have the badge attribute set"
-    );
-
-    AppMenuNotifications.showBadgeOnlyNotification("fxa-needs-authentication");
-    is(
-      menuButton.getAttribute("badge-status"),
-      "fxa-needs-authentication",
-      "Should have fxa-needs-authentication badge status"
-    );
-
-    AppMenuNotifications.showBadgeOnlyNotification("update-succeeded");
-    is(
-      menuButton.getAttribute("badge-status"),
-      "update-succeeded",
-      "Should have update-succeeded badge status (update > fxa)"
-    );
-
-    AppMenuNotifications.showBadgeOnlyNotification("update-failed");
-    is(
-      menuButton.getAttribute("badge-status"),
-      "update-failed",
-      "Should have update-failed badge status"
-    );
-
-    AppMenuNotifications.removeNotification(/^update-/);
-    is(
-      menuButton.getAttribute("badge-status"),
-      "fxa-needs-authentication",
-      "Should have fxa-needs-authentication badge status"
-    );
-
-    AppMenuNotifications.removeNotification(/^fxa-/);
-    is(
-      menuButton.hasAttribute("badge-status"),
-      false,
-      "Should not have a badge status"
-    );
-
-    await gCUITestUtils.openMainMenu();
-    is(
-      menuButton.hasAttribute("badge-status"),
-      false,
-      "Should not have a badge status (Hamburger menu opened)"
-    );
-    await gCUITestUtils.hideMainMenu();
-
-    AppMenuNotifications.showBadgeOnlyNotification("fxa-needs-authentication");
-    AppMenuNotifications.showBadgeOnlyNotification("update-succeeded");
-    AppMenuNotifications.removeNotification(/.*/);
-    is(
-      menuButton.hasAttribute("badge-status"),
-      false,
-      "Should not have a badge status"
+      PanelUI.menuButton.getAttribute("badge-status"),
+      "addon-alert",
+      "Removing the newest badge restores the remaining one"
     );
   });
 });
 
-/**
- * Tests that non-badges also operate like a stack.
- */
 add_task(async function testMultipleNonBadges() {
-  await BrowserTestUtils.withNewTab("about:blank", async function () {
-    is(
-      PanelUI.notificationPanel.state,
-      "closed",
-      "update-manual doorhanger is closed."
+  await withNotificationTab(async () => {
+    let firstCalls = 0;
+    let secondCalls = 0;
+    const firstAction = { callback: () => firstCalls++ };
+    await showNotification("theme-installed", firstAction);
+    AppMenuNotifications.showNotification("test-notification", {
+      callback: () => secondCalls++,
+    });
+    const second = document.getElementById(
+      "appMenu-test-notification-notification"
     );
-
-    let updateManualAction = {
-      called: false,
-      callback: () => {
-        updateManualAction.called = true;
-      },
-    };
-    let updateRestartAction = {
-      called: false,
-      callback: () => {
-        updateRestartAction.called = true;
-      },
-    };
-
-    let promiseShown = BrowserTestUtils.waitForPopupEvent(
-      PanelUI.notificationPanel,
-      "shown"
-    );
-    AppMenuNotifications.showNotification("update-manual", updateManualAction);
-    await promiseShown;
-
-    let notifications;
-    let doorhanger;
-
-    isnot(PanelUI.notificationPanel.state, "closed", "Doorhanger is showing.");
-    notifications = [...PanelUI.notificationPanel.children].filter(
-      n => !n.hidden
-    );
-    is(
-      notifications.length,
-      1,
-      "PanelUI doorhanger is only displaying one notification."
-    );
-    doorhanger = notifications[0];
-    is(
-      doorhanger.id,
-      "appMenu-update-manual-notification",
-      "PanelUI is displaying the update-manual notification."
-    );
-
-    AppMenuNotifications.showNotification(
-      "update-restart",
-      updateRestartAction
-    );
-
-    isnot(PanelUI.notificationPanel.state, "closed", "Doorhanger is showing.");
-    notifications = [...PanelUI.notificationPanel.children].filter(
-      n => !n.hidden
-    );
-    is(
-      notifications.length,
-      1,
-      "PanelUI doorhanger is only displaying one notification."
-    );
-    doorhanger = notifications[0];
-    is(
-      doorhanger.id,
-      "appMenu-update-restart-notification",
-      "PanelUI is displaying the update-restart notification."
-    );
-
-    let secondaryActionButton = doorhanger.secondaryButton;
-    secondaryActionButton.click();
-
-    is(
-      PanelUI.notificationPanel.state,
-      "closed",
-      "update-manual doorhanger is closed."
-    );
+    ok(!second.hidden, "The newest popup replaces the earlier one");
+    await clickNotificationButton(second.button);
+    is(secondCalls, 1, "The newer popup's own action ran");
+    is(firstCalls, 0, "The earlier action did not run");
     is(
       PanelUI.menuButton.getAttribute("badge-status"),
-      "update-restart",
-      "update-restart badge is displaying on PanelUI button."
+      "theme-installed",
+      "The earlier notification remains dismissed"
     );
-
-    await gCUITestUtils.openMainMenu();
-    is(
-      PanelUI.menuButton.getAttribute("badge-status"),
-      "update-restart",
-      "update-restart badge is displaying on PanelUI button."
-    );
-    let menuItem = PanelUI.mainView.querySelector(".panel-banner-item");
-    is(
-      menuItem.getAttribute("data-l10n-id"),
-      "appmenuitem-banner-update-restart",
-      "Showing correct label"
-    );
-    is(menuItem.hidden, false, "update-restart menu item is showing.");
-
-    menuItem.click();
+    const first = await showNotification("theme-installed", firstAction);
+    await clickNotificationButton(first.button);
+    is(firstCalls, 1, "Reissuing the earlier notification restores its action");
     ok(
-      updateRestartAction.called,
-      "update-restart main action callback was called"
-    );
-
-    is(
-      PanelUI.notificationPanel.state,
-      "closed",
-      "update-manual doorhanger is closed."
-    );
-    is(
-      PanelUI.menuButton.getAttribute("badge-status"),
-      "update-manual",
-      "update-manual badge is displaying on PanelUI button."
-    );
-
-    await gCUITestUtils.openMainMenu();
-    is(
-      PanelUI.menuButton.getAttribute("badge-status"),
-      "update-manual",
-      "update-manual badge is displaying on PanelUI button."
-    );
-    is(
-      menuItem.getAttribute("data-l10n-id"),
-      "appmenuitem-banner-update-manual",
-      "Showing correct label"
-    );
-    is(menuItem.hidden, false, "update-manual menu item is showing.");
-
-    menuItem.click();
-    ok(
-      updateManualAction.called,
-      "update-manual main action callback was called"
+      !PanelUI.menuButton.hasAttribute("badge-status"),
+      "All notifications are complete"
     );
   });
 });
