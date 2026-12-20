@@ -68,24 +68,6 @@ interface nsIMacDockSupport extends nsISupports {
   launchAppBundle(aAppBundle: nsIFile, aArgs: string[], aLaunchOptions?: nsIAppBundleLaunchOptions): void;
 }
 
-// https://searchfox.org/firefox-main/source/widget/nsIMacFinderProgress.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIMacFinderProgressCanceledCallback) --> */
-type nsIMacFinderProgressCanceledCallback = Callable<{
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacFinderProgressCanceledCallback_canceled) --> */
-  canceled(): void;
-}>
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIMacFinderProgress) --> */
-interface nsIMacFinderProgress extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacFinderProgress_init) --> */
-  init(path: string, canceledCallback: nsIMacFinderProgressCanceledCallback): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacFinderProgress_updateProgress) --> */
-  updateProgress(currentProgress: u64, totalProgress: u64): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIMacFinderProgress_end) --> */
-  end(): void;
-}
-
 // https://searchfox.org/firefox-main/source/widget/nsIMacSharingService.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIMacSharingService) --> */
@@ -255,8 +237,6 @@ interface nsIXPCComponents_Interfaces {
   nsIAccessibleMacEvent: nsJSIID<nsIAccessibleMacEvent>;
   nsIAppBundleLaunchOptions: nsJSIID<nsIAppBundleLaunchOptions>;
   nsIMacDockSupport: nsJSIID<nsIMacDockSupport>;
-  nsIMacFinderProgressCanceledCallback: nsJSIID<nsIMacFinderProgressCanceledCallback>;
-  nsIMacFinderProgress: nsJSIID<nsIMacFinderProgress>;
   nsIMacSharingService: nsJSIID<nsIMacSharingService>;
   nsITrashAppCallback: nsJSIID<nsITrashAppCallback>;
   nsIMacWebAppUtils: nsJSIID<nsIMacWebAppUtils>;

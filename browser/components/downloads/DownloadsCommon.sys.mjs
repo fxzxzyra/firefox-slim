@@ -24,7 +24,6 @@
 
 // Globals
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = {};
@@ -34,8 +33,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   DownloadHistory: "resource://gre/modules/DownloadHistory.sys.mjs",
   DownloadUtils: "resource://gre/modules/DownloadUtils.sys.mjs",
   Downloads: "resource://gre/modules/Downloads.sys.mjs",
-  DownloadsMacFinderProgress:
-    "moz-src:///browser/components/downloads/DownloadsMacFinderProgress.sys.mjs",
   DownloadsTaskbar:
     "moz-src:///browser/components/downloads/DownloadsTaskbar.sys.mjs",
   NetUtil: "resource://gre/modules/NetUtil.sys.mjs",
@@ -225,9 +222,6 @@ export var DownloadsCommon = {
   initializeForWindow(window) {
     this.initializeAllDataLinks();
     lazy.DownloadsTaskbar.registerIndicator(window).catch(console.error);
-    if (AppConstants.platform == "macosx") {
-      lazy.DownloadsMacFinderProgress.register();
-    }
   },
 
   /**
