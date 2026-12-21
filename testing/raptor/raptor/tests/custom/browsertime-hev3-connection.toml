@@ -27,20 +27,20 @@ preferences = [
 # Chrome cross-browser baseline. The Happy Eyeballs v3 preferences are
 # Firefox-only, so Chrome runs a single variant with no test-specific prefs.
 ["baseline"]
-apps = "chrome,chrome-m"
+apps = "chrome"
 test_script = "hev3_connection.js"
 test_url = "None"
 custom_data = true
 
 ["he3off-dns"]
-apps = "firefox,fenix"
+apps = "firefox"
 browsertime_args = "--firefox.preference network.http.happy_eyeballs_enabled:false"
 test_script = "hev3_connection.js"
 test_url = "None"
 custom_data = true
 
 ["he3on-dns"]
-apps = "firefox,fenix"
+apps = "firefox"
 browsertime_args = "--firefox.preference network.http.happy_eyeballs_enabled:true"
 test_script = "hev3_connection.js"
 test_url = "None"

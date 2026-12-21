@@ -22,7 +22,7 @@ preferences = [
 ]
 
 ["youtube-playback-av1-sfr"]
-apps = "firefox, geckoview, fenix, refbrow, chrome"
+apps = "firefox, chrome"
 test_url = "https://prod.youtube-test.prod.webservices.mozgcp.net/main.html?test_type=playbackperf-sfr-av1-test&raptor=true&exclude=1,2&muted=true&command=run"
 
 ["youtube-playback-h264-1080p30"]
@@ -68,7 +68,7 @@ preferences = [
 test_url = "https://prod.youtube-test.prod.webservices.mozgcp.net/main.html?test_type=playbackperf-hfr-test&raptor=true&tests=46&muted=true&command=run&fullscreen=true&exclude=1,2"
 
 ["youtube-playback-h264-sfr"]
-apps = "firefox, geckoview, fenix, refbrow, chrome"
+apps = "firefox, chrome"
 test_url = "https://prod.youtube-test.prod.webservices.mozgcp.net/main.html?test_type=playbackperf-sfr-h264-test&raptor=true&exclude=1,2&muted=true&command=run"
 
 ["youtube-playback-hfr"]
@@ -76,18 +76,18 @@ alert_on = [
   "H2641080p60fps@1X_dropped_frames",
   "H264720p60fps@1X_dropped_frames",
 ]
-apps = "firefox, geckoview, fenix, refbrow, chrome"
+apps = "firefox, chrome"
 test_url = "https://prod.youtube-test.prod.webservices.mozgcp.net/main.html?test_type=playbackperf-hfr-test&raptor=true&exclude=1,2&muted=true&command=run"
 
 ["youtube-playback-h264-720p60"]
-apps = "firefox, chrome, geckoview, fenix, refbrow, chrome-m"
+apps = "firefox, chrome"
 page_cycles = 20
 test_url = "https://prod.youtube-test.prod.webservices.mozgcp.net/main.html?test_type=playbackperf-hfr-test&tests=38&raptor=true&exclude=1,2&muted=true&command=run"
 support_class = "browsertime_benchmark.py"
 browsertime_args = "--pageCompleteWaitTime=10 --pageCompleteCheckPollTimeout=10 --browsertime.benchmark_wait_time=500"
 
 ["youtube-playback-vp9-720p60"]
-apps = "firefox, chrome, geckoview, fenix, refbrow, chrome-m"
+apps = "firefox, chrome"
 page_cycles = 20
 test_url = "https://prod.youtube-test.prod.webservices.mozgcp.net/main.html?test_type=playbackperf-hfr-test&tests=6&raptor=true&exclude=1,2&muted=true&command=run"
 support_class = "browsertime_benchmark.py"
@@ -136,11 +136,11 @@ preferences = [
 test_url = "https://prod.youtube-test.prod.webservices.mozgcp.net/main.html?test_type=playbackperf-hfr-test&raptor=true&tests=14&muted=true&command=run&fullscreen=true&exclude=1,2"
 
 ["youtube-playback-vp9-sfr"]
-apps = "firefox, geckoview, fenix, refbrow, chrome"
+apps = "firefox, chrome"
 test_url = "https://prod.youtube-test.prod.webservices.mozgcp.net/main.html?test_type=playbackperf-sfr-vp9-test&raptor=true&exclude=1,2&muted=true&command=run"
 
 ["youtube-playback-widevine-h264-sfr"]
-apps = "firefox, geckoview, fenix, refbrow, chrome"
+apps = "firefox, chrome"
 preferences = [
   "media.autoplay.default=0",
   "media.autoplay.ask-permission=false",
@@ -154,7 +154,7 @@ preferences = [
 test_url = "https://prod.youtube-test.prod.webservices.mozgcp.net/main.html?test_type=playbackperf-widevine-sfr-h264-test&raptor=true&exclude=1,2&muted=true&command=run"
 
 ["youtube-playback-widevine-hfr"]
-apps = "firefox, geckoview, fenix, refbrow, chrome"
+apps = "firefox, chrome"
 preferences = [
   "media.autoplay.default=0",
   "media.autoplay.ask-permission=false",
@@ -168,7 +168,7 @@ preferences = [
 test_url = "https://prod.youtube-test.prod.webservices.mozgcp.net/main.html?test_type=playbackperf-widevine-hfr-test&raptor=true&exclude=1,2&muted=true&command=run"
 
 ["youtube-playback-widevine-vp9-sfr"]
-apps = "firefox, geckoview, fenix, refbrow, chrome"
+apps = "firefox, chrome"
 preferences = [
   "media.autoplay.default=0",
   "media.autoplay.ask-permission=false",

@@ -62,44 +62,6 @@ There are two ways to run performance tests through Browsertime listed below.
 ./mach raptor -t speedometer3
 ```
 
-## Running on Android
-
-To run on Android, the device needs to have Geckoview or Fenix installed on it. Our tests will only work with physical devices, and [bug 1881570](https://bugzilla.mozilla.org/show_bug.cgi?id=1881570) tracks progress for enabling virtual devices (emulators). Running either of the commands below will attempt to install locally built APKs to the device **while uninstalling/removing any existing APKs of the package on the device**, but this can be skipped by setting `MOZ_DISABLE_ADB_INSTALL=1` in your environment. When that environment variable exists, we expect the APK to be pre-installed on the device.
-
-Running on Raptor-Browsertime (recommended):
-
-- Running on Fenix
-
-```
-./mach raptor -t amazon --app fenix --binary org.mozilla.fenix
-```
-
-- Running on Geckoview
-
-```
-./mach raptor -t amazon --app geckoview --binary org.mozilla.geckoview_example
-```
-
-Running on vanilla Browsertime:
-
-- Running on Fenix/Firefox Preview
-
-```
-./mach browsertime --android --browser firefox --firefox.android.package org.mozilla.fenix.debug --firefox.android.activity org.mozilla.fenix.IntentReceiverActivity https://www.sitespeed.io
-```
-
-- Running on the GeckoView Example app
-
-```
-./mach browsertime --android --browser firefox https://www.sitespeed.io
-```
-
-## Running Power Usage tests on Mobile
-
-To gather power usage tests on mobile, you can pass `--power-test` to `./mach raptor`. This will only work if the phone is hooked up to a [supported USB power meter](https://github.com/fqueze/usb-power-profiling/tree/5a6fc823ea4dd0553f810f29a04c43a3c9c49147?tab=readme-ov-file#supported-devices).
-
-The data output is originally in picoWattHours, but are converted to microWattHours for the Perfherder Data JSON. The power usage is from the start of the pageload until the pageComplete check in Browsertime completes.
-
 ## Running on Google Chrome
 
 Chrome releases are tied to a specific version of ChromeDriver -- you will need to ensure the two are aligned.
@@ -152,7 +114,7 @@ Raptor uses Safari Technology Preview from `/Applications`.
 
 ## Running Page-load tests with third party WebExtensions
 
-Page-load tests can also be executed on both Firefox Desktop and Firefox for Android builds with a set of popular
+Page-load tests can also be executed on Firefox Desktop with a set of popular
 third party extensions installed (similarly to talos-realworld-webextensions, which runs tp5 tests with a set of third
 party extensions installed).
 
@@ -165,24 +127,11 @@ Launch amazon tp6 page-load test on Firefox Desktop:
 ./mach raptor -t amazon --conditioned-profile settled-webext
 ```
 
-Launch amazon tp6 mobile page-load test on Firefox for Android (the apk has to be pre-installed, mach raptor does detect if already installed but
-it does not install it):
-
-```
-./mach raptor -t amazon --app fenix --binary org.mozilla.fenix --conditioned-profile settled-webext
-```
-
 To run these jobs on try, make sure to select the tp6 jobs that include the string `webextensions`, as an example (add `--no-push` to force try perf to only
 list the jobs selected by the try perf query) to run all tp6 page-load webextensons jobs currently defined:
 
 ```
 ./mach try perf --full -q "'tp6 'webextensions"
-```
-
-Similarly for running tp6m (equivalent to tp6 but for mobile) on Firefox for Android builds:
-
-```
-./mach try perf --full -q "'tp6m 'webextensions"
 ```
 
 The set of extensions installed are the ones listed in the `"addons"` property of the condprof customization file
@@ -368,5 +317,4 @@ With the replacement of ImageMagick, former cross platform installation issues h
 [Bug 1735410](https://bugzilla.mozilla.org/show_bug.cgi?id=1735410)
 
 - For other issues, try deleting the `~/.mozbuild/browsertime` folder and re-running the browsertime setup command or a Raptor-Browsertime test. Alternatively, you may need to delete the `tools/browsertime/node_modules` folder.
-- If you plan on running Browsertime on Android, your Android device must already be set up (see more above in the :ref: `Running on Android` section)
 - **If you encounter any issues not mentioned here, please** [file a bug](https://bugzilla.mozilla.org/enter_bug.cgi?product=Testing&component=Raptor) **in the** `Testing::Raptor` **component.**

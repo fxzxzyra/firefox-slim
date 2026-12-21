@@ -41,13 +41,11 @@ class NetworkBench(BasePythonSupport):
         self.cleanup = []
 
     def setup_test(self, test, args):
-        from cmdline import CHROME_ANDROID_APPS, CHROMIUM_DISTROS
+        from cmdline import CHROMIUM_DISTROS
 
         LOG.info(f"setup_test: '{test}'")
 
-        self._is_chrome = (
-            args.app in CHROMIUM_DISTROS or args.app in CHROME_ANDROID_APPS
-        )
+        self._is_chrome = args.app in CHROMIUM_DISTROS
 
         test_name = test.get("name").split("-", 2)
         self.http_version = test_name[0] if test_name[0] in ["h3", "h2"] else "unknown"

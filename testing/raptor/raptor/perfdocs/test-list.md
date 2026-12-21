@@ -1,6 +1,6 @@
 # Raptor Test List
 
-Currently the following Raptor tests are available. Note: Check the test details below to see which browser (i.e. Firefox, Google Chrome, Android) each test is supported on.
+Currently the following Raptor tests are available. Note: Check the test details below to see which browser (i.e. Firefox, Google Chrome) each test is supported on.
 
 ## Page-Load Tests
 
@@ -48,17 +48,3 @@ This are the [Playback Performance Tests](https://ytlr-cert.appspot.com/2019/mai
 This test type runs browser tests that use idle pages for a specified amount of time to gather resource usage information such as power usage. The pages used for testing do not need to be recorded with mitmproxy.
 
 When creating a new scenario test, ensure that the `page-timeout` is greater than the `scenario-time` to make sure Raptor doesn't exit the test before the scenario timer ends.
-
-This test type can also be used for specialized tests that require communication with the control-server to do things like sending the browser to the background for X minutes.
-
-### Power-Usage Measurement Tests
-
-These Android power measurement tests output 3 different PERFHERDER_DATA entries. The first contains the power usage of the test itself, the second contains the power usage of the android OS (named os-baseline) over the course of 1 minute, and the third (the name is the test name with '%change-power' appended to it) is a combination of these two measures which shows the percentage increase in power consumption when the test is run, in comparison to when it is not running. In these perfherder data blobs, we provide power consumption attributed to the cpu, wifi, and screen in Milli-ampere-hours (mAh).
-
-#### raptor-scn-power-idle
-
-- measuring: Power consumption for idle Android browsers, with <about:blank> loaded and app foregrounded, over a 20-minute duration
-
-#### raptor-scn-power-idle-bg
-
-- measuring: Power consumption for idle Android browsers, with <about:blank> loaded and app backgrounded, over a 10-minute duration

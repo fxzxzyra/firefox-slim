@@ -44,123 +44,6 @@ def test_verify_options(filedir):
     args.binary = os.path.join(filedir, "fake_binary.exe")
     verify_options(parser, args)  # assert no exception
 
-    args = Namespace(
-        app="geckoview",
-        binary="org.mozilla.geckoview_example",
-        activity="org.mozilla.geckoview_example.GeckoViewActivity",
-        intent="android.intent.action.MAIN",
-        gecko_profile="False",
-        is_release_build=False,
-        host="sophie",
-        chimera=False,
-        browsertime_video=False,
-        browsertime_visualmetrics=False,
-        fission=True,
-        test_bytecode_cache=False,
-        webext=False,
-        extra_prefs=[],
-        benchmark_repository=None,
-        benchmark_revision=None,
-        benchmark_branch=None,
-        post_startup_delay=None,
-        power_test=False,
-    )
-    verify_options(parser, args)  # assert no exception
-
-    args = Namespace(
-        app="refbrow",
-        binary="org.mozilla.reference.browser",
-        activity="org.mozilla.reference.browser.BrowserTestActivity",
-        intent="android.intent.action.MAIN",
-        gecko_profile="False",
-        is_release_build=False,
-        host="sophie",
-        chimera=False,
-        browsertime_video=False,
-        browsertime_visualmetrics=False,
-        fission=True,
-        test_bytecode_cache=False,
-        webext=False,
-        extra_prefs=[],
-        benchmark_repository=None,
-        benchmark_revision=None,
-        benchmark_branch=None,
-        post_startup_delay=None,
-        power_test=False,
-    )
-    verify_options(parser, args)  # assert no exception
-
-    args = Namespace(
-        app="fenix",
-        binary="org.mozilla.fenix.browser",
-        activity="org.mozilla.fenix.browser.BrowserPerformanceTestActivity",
-        intent="android.intent.action.VIEW",
-        gecko_profile="False",
-        is_release_build=False,
-        host="sophie",
-        chimera=False,
-        browsertime_video=False,
-        browsertime_visualmetrics=False,
-        fission=True,
-        test_bytecode_cache=False,
-        webext=False,
-        extra_prefs=[],
-        benchmark_repository=None,
-        benchmark_revision=None,
-        benchmark_branch=None,
-        post_startup_delay=None,
-        power_test=False,
-    )
-    verify_options(parser, args)  # assert no exception
-
-    args = Namespace(
-        app="geckoview",
-        binary="org.mozilla.geckoview_example",
-        activity="org.mozilla.geckoview_example.GeckoViewActivity",
-        intent="android.intent.action.MAIN",
-        gecko_profile="False",
-        is_release_build=False,
-        host="sophie",
-        chimera=False,
-        browsertime_video=False,
-        browsertime_visualmetrics=False,
-        fission=True,
-        test_bytecode_cache=False,
-        webext=False,
-        extra_prefs=[],
-        benchmark_repository=None,
-        benchmark_revision=None,
-        benchmark_branch=None,
-        post_startup_delay=None,
-        power_test=False,
-    )
-    verify_options(parser, args)  # assert no exception
-
-    args = Namespace(
-        app="refbrow",
-        binary="org.mozilla.reference.browser",
-        activity=None,
-        intent="android.intent.action.MAIN",
-        gecko_profile="False",
-        is_release_build=False,
-        host="sophie",
-        chimera=False,
-        browsertime_video=False,
-        browsertime_visualmetrics=False,
-        fission=True,
-        test_bytecode_cache=False,
-        webext=False,
-        extra_prefs=[],
-        benchmark_repository=None,
-        benchmark_revision=None,
-        benchmark_branch=None,
-        post_startup_delay=None,
-        power_test=False,
-    )
-    parser = ArgumentParser()
-
-    verify_options(parser, args)  # also will work as uses default activity
-
 
 @mock.patch("perftest.Perftest.build_browser_profile", new=mock.MagicMock())
 @pytest.mark.parametrize(
@@ -421,6 +304,41 @@ def test_unsupported_native_profiling_options(flag):
             "firefox",
             flag,
         ])
+    assert exc.value.code == 2
+
+
+@pytest.mark.parametrize(
+    "app", ["geckoview", "refbrow", "fenix", "chrome-m", "cstm-car-m"]
+)
+def test_unsupported_mobile_application(app):
+    with pytest.raises(SystemExit) as exc:
+        create_parser().parse_args([
+            "--test",
+            "speedometer3",
+            "--binary",
+            "firefox",
+            "--app",
+            app,
+        ])
+    assert exc.value.code == 2
+
+
+@pytest.mark.parametrize(
+    "device_args",
+    [
+        ["--activity", "org.mozilla.Activity"],
+        ["--intent", "android.intent.action.MAIN"],
+        ["--device-name", "device"],
+        ["--installerpath", "/tmp/browser.apk"],
+        ["--no-install"],
+        ["--disable-perf-tuning"],
+    ],
+)
+def test_unsupported_device_options(device_args):
+    with pytest.raises(SystemExit) as exc:
+        create_parser().parse_args(
+            ["--test", "speedometer3", "--binary", "firefox"] + device_args
+        )
     assert exc.value.code == 2
 
 

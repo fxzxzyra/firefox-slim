@@ -16,11 +16,8 @@ import sys
 from mach.decorators import Command
 from mach.util import get_state_dir
 from mozbuild.base import BinaryNotFoundException, MozbuildObject
-from mozbuild.base import MachCommandConditions as Conditions
 
 HERE = os.path.dirname(os.path.realpath(__file__))
-
-ANDROID_BROWSERS = ["geckoview", "refbrow", "fenix", "chrome-m", "cstm-car-m"]
 
 
 class RaptorRunner(MozbuildObject):
@@ -61,18 +58,14 @@ class RaptorRunner(MozbuildObject):
         self.host = kwargs["host"]
         self.is_release_build = kwargs["is_release_build"]
         self.live_sites = kwargs["live_sites"]
-        self.disable_perf_tuning = kwargs["disable_perf_tuning"]
         self.conditioned_profile = kwargs["conditioned_profile"]
-        self.device_name = kwargs["device_name"]
         self.enable_marionette_trace = kwargs["enable_marionette_trace"]
         self.browsertime_visualmetrics = kwargs["browsertime_visualmetrics"]
         self.browsertime_node = kwargs["browsertime_node"]
         self.clean = kwargs["clean"]
         self.screenshot_on_failure = kwargs["screenshot_on_failure"]
 
-        if Conditions.is_android(self) or kwargs["app"] in ANDROID_BROWSERS:
-            self.binary_path = None
-        elif kwargs["app"] != "firefox":
+        if kwargs["app"] != "firefox":
             # Raptor picks the installed browser when --binary isn't given.
             self.binary_path = kwargs.get("binary")
         else:
@@ -117,10 +110,8 @@ class RaptorRunner(MozbuildObject):
             "raptor_cmd_line_args": self.raptor_args,
             "host": self.host,
             "live_sites": self.live_sites,
-            "disable_perf_tuning": self.disable_perf_tuning,
             "conditioned_profile": self.conditioned_profile,
             "is_release_build": self.is_release_build,
-            "device_name": self.device_name,
             "enable_marionette_trace": self.enable_marionette_trace,
             "browsertime_visualmetrics": self.browsertime_visualmetrics,
             "browsertime_node": self.browsertime_node,
@@ -362,47 +353,9 @@ def create_parser():
     parser=create_parser,
 )
 def run_raptor(command_context, **kwargs):
-    build_obj = command_context
 
     # Setup node for browsertime
     kwargs["browsertime_node"] = setup_node(command_context)
-
-    is_android = Conditions.is_android(build_obj) or kwargs["app"] in ANDROID_BROWSERS
-
-    if is_android:
-        from mozrunner.devices.android_device import (
-            InstallIntent,
-            verify_android_device,
-        )
-
-        install = (
-            InstallIntent.NO if kwargs.pop("no_install", False) else InstallIntent.YES
-        )
-        verbose = False
-        if (
-            kwargs.get("log_mach_verbose")
-            or kwargs.get("log_tbpl_level") == "debug"
-            or kwargs.get("log_mach_level") == "debug"
-            or kwargs.get("log_raw_level") == "debug"
-        ):
-            verbose = True
-        if not verify_android_device(
-            build_obj,
-            install=install,
-            app=kwargs["binary"],
-            verbose=verbose,
-            xre=True,
-        ):  # Equivalent to 'run_local' = True.
-            print(
-                "****************************************************************************"
-            )
-            print(
-                "Unable to verify device, please check your attached/connected android device"
-            )
-            print(
-                "****************************************************************************"
-            )
-            return 1
 
     # Remove mach global arguments from sys.argv to prevent them
     # from being consumed by raptor. Treat any item in sys.argv

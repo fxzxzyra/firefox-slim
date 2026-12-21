@@ -20,7 +20,6 @@ SP3_CRITICAL_TESTS = [
     "test-windows11-64-24h2-shippable/opt-browsertime-benchmark-firefox-speedometer3",
     "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-speedometer3",
     "test-macosx1500-aarch64-shippable/opt-browsertime-benchmark-firefox-speedometer3",
-    "test-android-hw-a55-14-0-aarch64-shippable/opt-browsertime-benchmark-speedometer3-mobile-fenix",
 ]
 
 # Tests that run on the Speedometer 3 harness, and therefore share its native
@@ -35,7 +34,6 @@ def uses_speedometer_3_harness(test):
 
 
 class RaptorSchema(Schema, kw_only=True):
-    activity: Optional[optionally_keyed_by("app", str, use_msgspec=True)] = None  # type: ignore
     apps: Optional[  # type: ignore
         optionally_keyed_by("test-platform", "subtest", list[str], use_msgspec=True)
     ] = None
@@ -122,13 +120,9 @@ def set_defaults(config, tests):
 def split_apps(config, tests):
     app_symbols = {
         "chrome": "ChR",
-        "chrome-m": "ChR",
-        "fenix": "fenix",
-        "refbrow": "refbrow",
         "safari": "Saf",
         "safari-tp": "STP",
         "custom-car": "CaR",
-        "cstm-car-m": "CaR",
     }
 
     for test in tests:
@@ -139,14 +133,8 @@ def split_apps(config, tests):
             continue
 
         for app in apps:
-            # Ignore variants for non-Firefox or non-mobile applications.
-            if app not in [
-                "firefox",
-                "geckoview",
-                "fenix",
-                "chrome-m",
-                "cstm-car-m",
-            ] and test["attributes"].get("unittest_variant"):
+            # Ignore variants for non-Firefox applications.
+            if app != "firefox" and test["attributes"].get("unittest_variant"):
                 continue
 
             atest = deepcopy(test)
@@ -217,7 +205,6 @@ def handle_keyed_by(config, tests):
     fields = [
         "raptor.test-url-param",
         "raptor.run-visual-metrics",
-        "raptor.activity",
         "raptor.binary-path",
         "raptor.lull-schedule",
         "raptor.network-conditions",
@@ -376,19 +363,10 @@ def modify_extra_options(config, tests):
 def add_extra_options(config, tests):
     for test in tests:
         mozharness = test.setdefault("mozharness", {})
-        if test.get("app", "") == "chrome-m":
-            mozharness["tooltool-downloads"] = "internal"
 
         extra_options = mozharness.setdefault("extra-options", [])
 
-        # Adding device name if we're on android
         test_platform = test["test-platform"]
-        if test_platform.startswith("android-hw-a55"):
-            extra_options.append("--device-name=a55")
-        elif test_platform.startswith("android-hw-p6"):
-            extra_options.append("--device-name=p6_aarch64")
-        elif test_platform.startswith("android-hw-s24"):
-            extra_options.append("--device-name=s24_aarch64")
 
         if test["raptor"].pop("run-visual-metrics", False):
             extra_options.append("--browsertime-video")
@@ -399,9 +377,6 @@ def add_extra_options(config, tests):
             extra_options.append(
                 "--app={}".format(test["app"])
             )  # don't pop as some tasks need this value after splitting variants
-
-        if "activity" in test["raptor"]:
-            extra_options.append("--activity={}".format(test["raptor"].pop("activity")))
 
         if "binary-path" in test["raptor"]:
             extra_options.append(
@@ -421,15 +396,7 @@ def add_extra_options(config, tests):
                     "--test-url-params={}".format(param.replace(" ", ""))
                 )
 
-        if (
-            ("android-hw-p6" in test_platform or "android-hw-s24" in test_platform)
-            and "speedometer2-" not in test["test-name"]
-            # Bug 1943674 resolve why --power-test causes permafails on certain mobile platforms and browsers
-        ):
-            # Bug 2037511 Temporarily disable power-test option for tp6m on a55s
-            if "--power-test" not in extra_options:
-                extra_options.append("--power-test")
-        elif "windows" in test_platform and (
+        if "windows" in test_platform and (
             uses_speedometer_3_harness(test) or "tp6" in test["test-name"]
         ):
             extra_options.append("--power-test")
@@ -454,9 +421,6 @@ def modify_mozharness_configs(config, tests):
             mozharness["config"] = ["raptor/windows_config.py"]
         elif "linux" in test_platform:
             mozharness["config"] = ["raptor/linux_external_browser_config.py"]
-        elif "android" in test_platform:
-            test["target"] = "target.tar.xz"
-            mozharness["config"] = ["raptor/android_hw_external_browser_config.py"]
 
         yield test
 
@@ -470,16 +434,6 @@ def handle_lull_schedule(config, tests):
             lull_schedule = test["raptor"].pop("lull-schedule")
             if lull_schedule:
                 test.setdefault("attributes", {})["lull-schedule"] = lull_schedule
-        yield test
-
-
-@transforms.add
-def apply_raptor_device_optimization(config, tests):
-    # Bug 1919389
-    # For now, only change the back stop optimization strategy for A55 devices
-    for test in tests:
-        if test["test-platform"].startswith("android-hw-a55"):
-            test["optimization"] = {"perf-cadence-backstop": None}
         yield test
 
 
@@ -509,8 +463,6 @@ def setup_lull_schedule(config, tasks):
 def setup_autoland_retriggers(config, tasks):
 
     def _allow_task_duplicates(label):
-        if "android" in label:
-            return False
         if any(sp3_test in label for sp3_test in SP3_CRITICAL_TESTS):
             return True
         return False

@@ -30,7 +30,6 @@ KNOWN_TEST_MODIFIERS = [
 ]
 NON_FIREFOX_OPTS = ("webrender", "bytecode-cached", "fission")
 NON_FIREFOX_BROWSERS = ("chrome", "custom-car", "safari", "safari-tp")
-NON_FIREFOX_BROWSERS_MOBILE = ("chrome-m", "cstm-car-m")
 
 
 class PerftestResultsHandler(metaclass=ABCMeta):
@@ -121,7 +120,7 @@ class PerftestResultsHandler(metaclass=ABCMeta):
 
     def _clean_up_browser_options(self, extra_options):
         """Remove certain firefox specific options from different browsers"""
-        if self.app.lower() in NON_FIREFOX_BROWSERS + NON_FIREFOX_BROWSERS_MOBILE:
+        if self.app.lower() in NON_FIREFOX_BROWSERS:
             for opts in NON_FIREFOX_OPTS:
                 if opts in extra_options:
                     extra_options.remove(opts)
@@ -744,20 +743,8 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
             def _extract_cpu_vals():
                 # Bug 1806402 - Handle chrome cpu data properly
                 cpu_vals = raw_result.get("cpu", None)
-                if (
-                    cpu_vals
-                    and self.app
-                    not in NON_FIREFOX_BROWSERS + NON_FIREFOX_BROWSERS_MOBILE
-                ):
+                if cpu_vals and self.app not in NON_FIREFOX_BROWSERS:
                     bt_result["measurements"].setdefault("cpuTime", []).extend(cpu_vals)
-
-            def _extract_android_power_vals():
-                power_vals = raw_result.get("android").get("power", {})
-                if power_vals:
-                    bt_result["measurements"].setdefault("powerUsage", []).extend([
-                        round(vals["powerUsage"] * (1 * 10**-6), 2)
-                        for vals in power_vals
-                    ])
 
             if support_class:
                 bt_result["custom_data"] = True
@@ -819,8 +806,6 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
                     "Test should be using browsertime_pageload.py as the "
                     "support_class instead of the results.py/output.py parsing."
                 )
-
-            _extract_android_power_vals()
 
             results.append(bt_result)
 

@@ -5,13 +5,11 @@
 
 ["include:tests/benchmarks/assorted-dom.toml"]
 
-["include:tests/benchmarks/jetstream2-mobile.toml"]
 
 ["include:tests/benchmarks/jetstream2.toml"]
 
 ["include:tests/benchmarks/jetstream3-desktop.toml"]
 
-["include:tests/benchmarks/jetstream3-mobile.toml"]
 
 ["include:tests/benchmarks/matrix-react-bench.toml"]
 
@@ -19,11 +17,9 @@
 
 ["include:tests/benchmarks/motionmark-1-3-desktop.toml"]
 
-["include:tests/benchmarks/motionmark-1-3-mobile.toml"]
 
 ["include:tests/benchmarks/speedometer-desktop.toml"]
 
-["include:tests/benchmarks/speedometer-mobile.toml"]
 
 ["include:tests/benchmarks/stylebench.toml"]
 
@@ -33,7 +29,6 @@
 
 ["include:tests/benchmarks/unity-webgl-desktop.toml"]
 
-["include:tests/benchmarks/unity-webgl-mobile.toml"]
 
 ["include:tests/benchmarks/wasm-godot-baseline.toml"]
 
@@ -112,14 +107,10 @@
 ["include:tests/interactive/browsertime-responsiveness.toml"]
 # Interactive raptor-browsertime tests
 
-["include:tests/scenario/idle.toml"]
-# raptor-browsertime scenario tests
 
 ["include:tests/nav-bench/browsertime-nav-bench.toml"]
 # Navigation benchmark (LoadLine2-style, 6 sites x 50 reps x 2 marks)
 
-["include:tests/nav-bench/browsertime-nav-bench-m.toml"]
-# Navigation benchmark, mobile (Android Fenix)
 
 ["include:tests/tp6/desktop/browsertime-tp6.toml"]
 # raptor-browsertime desktop page-load tests
@@ -127,8 +118,6 @@
 ["include:tests/tp6/live/browsertime-live.toml"]
 # raptor-browsertime live page-load tests
 
-["include:tests/tp6/mobile/browsertime-tp6m.toml"]
-# raptor-browsertime android page-load tests
 
 ["include:tests/tp7/desktop/browsertime-tp7.toml"]
 # raptor-browsertime desktop page-load tests

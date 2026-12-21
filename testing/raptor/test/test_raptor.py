@@ -15,10 +15,8 @@ raptor_dir = os.path.join(os.path.dirname(here), "raptor")
 sys.path.insert(0, raptor_dir)
 
 
-from browsertime import Browsertime
-from browsertime.android import BrowsertimeAndroid
 from browsertime.desktop import BrowsertimeDesktop
-from perftest import Perftest, PerftestAndroid
+from perftest import Perftest
 
 DEFAULT_TIMEOUT = 125
 
@@ -116,81 +114,15 @@ def test_browser_metadata_unavailable():
             assert runner.get_browser_meta() == (None, None)
 
 
-def test_direct_playback_forwards_both_android_ports():
-    perftest = mock.Mock()
-    perftest.is_localhost = True
-    perftest.benchmark = None
-    perftest.playback = mock.Mock(
-        playback_mode="direct",
-        http_port=18080,
-        https_port=18443,
-    )
-
-    PerftestAndroid.set_reverse_ports(perftest, {})
-
-    assert perftest.set_reverse_port.call_args_list == [
-        mock.call(18080),
-        mock.call(18443),
-    ]
-
-
-def test_support_class_reverse_ports_forwarded_on_android():
-    perftest = mock.Mock()
-    perftest.is_localhost = True
-    perftest.benchmark = None
-    perftest.playback = None
-    support_class = mock.Mock(reverse_ports=[8053])
-
-    PerftestAndroid.set_reverse_ports(perftest, {"support_class": support_class})
-
-    assert perftest.set_reverse_port.call_args_list == [mock.call(8053)]
-
-
-@pytest.mark.parametrize(
-    "playback_mode, expected_proxy_calls", [("direct", 0), ("proxy", 1)]
-)
-def test_android_firefox_proxy_depends_on_playback_mode(
-    playback_mode, expected_proxy_calls
-):
-    perftest = object.__new__(BrowsertimeAndroid)
-    perftest.config = {"app": "fenix"}
-    perftest.playback = mock.Mock(playback_mode=playback_mode)
-    perftest.set_reverse_ports = mock.Mock()
-    perftest.turn_on_android_app_proxy = mock.Mock()
-    perftest.remove_mozprofile_delimiters_from_profile = mock.Mock()
-
-    with mock.patch.object(Browsertime, "run_test_setup"):
-        perftest.run_test_setup({"name": "pageload"})
-
-    assert perftest.turn_on_android_app_proxy.call_count == expected_proxy_calls
-
-
 @patch("logger.logger.RaptorLogger.info")
 @patch("logger.logger.RaptorLogger.critical")
-@pytest.mark.parametrize(
-    "perftest_class, app_name",
-    [
-        [BrowsertimeDesktop, "firefox"],
-        [BrowsertimeAndroid, "geckoview"],
-    ],
-)
-def test_build_profile(
-    mock_info, mock_critical, options, perftest_class, app_name, get_prefs
-):
-    options["app"] = app_name
-
-    # We need to do the mock ourselves because of how the perftest_class
-    # is being defined
-    original_get = perftest_class.get_browser_meta
-    perftest_class.get_browser_meta = mock.MagicMock()
-    perftest_class.get_browser_meta.return_value = (app_name, "100")
-
-    perftest_instance = perftest_class(**options)
-    perftest_class.get_browser_meta = original_get
+def test_build_profile(mock_info, mock_critical, options, get_prefs):
+    with mock.patch.object(
+        BrowsertimeDesktop, "get_browser_meta", return_value=("firefox", "100")
+    ):
+        perftest_instance = BrowsertimeDesktop(**options)
 
     assert isinstance(perftest_instance.profile, BaseProfile)
-    if app_name != "firefox":
-        return
 
     # These prefs are set by merging testing/profiles
     firefox_prefs = [
@@ -224,7 +156,7 @@ def test_perftest_host_ip(
 @patch("logger.logger.RaptorLogger.critical")
 @pytest.mark.parametrize(
     "app_name, expected_e10s_flag",
-    [["firefox", True], ["geckoview", True]],
+    [["firefox", True]],
 )
 def test_e10s_enabling(
     mock_info, mock_critical, ConcretePerftest, options, app_name, expected_e10s_flag
@@ -290,8 +222,6 @@ def test_raptor_venv(mock_info, mock_critical, ConcretePerftest, options):
         ["firefox", True, True, None, None, 3000, True],
         ["firefox", True, False, None, None, 30000, False],
         ["firefox", True, False, "settled", None, 1000, False],
-        ["fenix", True, False, None, None, 20000, False],
-        ["fenix", True, False, "settled", None, 1000, False],
         ["firefox", False, False, None, 1234, 1234, False],
         ["firefox", False, False, None, 12345, 12345, False],
         ["firefox", True, False, None, 1234, 1234, False],
@@ -384,7 +314,7 @@ def test_cmd_arguments(
         "--iterations",
         "1",
     }
-    if browsertime_options.get("app") in ["chrome", "chrome-m"]:
+    if browsertime_options.get("app") == "chrome":
         expected_cmd.add(
             "--chrome.chromedriverPath", browsertime_options["browsertime_chromedriver"]
         )

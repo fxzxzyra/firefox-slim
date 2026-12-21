@@ -229,7 +229,6 @@ function logTest(name, test) {
 
     for (let [commandName, printFirstArg] of [
       ["addText.bySelector", true],
-      ["android.shell", true],
       ["click.byXpath", true],
       ["click.byXpathAndWait", true],
       ["js.run", false],

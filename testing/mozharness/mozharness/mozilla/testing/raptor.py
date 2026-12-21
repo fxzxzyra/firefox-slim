@@ -29,7 +29,6 @@ from mozharness.mozilla.automation import (
     TBPL_SUCCESS,
     TBPL_WORST_LEVEL_TUPLE,
 )
-from mozharness.mozilla.testing.android import AndroidMixin
 from mozharness.mozilla.testing.codecoverage import (
     CodeCoverageMixin,
     code_coverage_config_options,
@@ -78,7 +77,7 @@ FFMPEG_LOCAL_CACHE = {
 }
 
 
-class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
+class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin):
     """
     Install and run Raptor tests
     """
@@ -196,33 +195,12 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
                     "choices": [
                         "firefox",
                         "chrome",
-                        "chrome-m",
-                        "fennec",
-                        "geckoview",
-                        "refbrow",
-                        "fenix",
                         "safari",
                         "safari-tp",
                         "custom-car",
-                        "cstm-car-m",
                     ],
                     "dest": "app",
                     "help": "Name of the application we are testing (default: firefox).",
-                },
-            ],
-            [
-                ["--activity"],
-                {
-                    "dest": "activity",
-                    "help": "The Android activity used to launch the Android app. "
-                    "e.g.: org.mozilla.fenix.browser.BrowserPerformanceTestActivity",
-                },
-            ],
-            [
-                ["--intent"],
-                {
-                    "dest": "intent",
-                    "help": "Name of the Android intent action used to launch the Android app",
                 },
             ],
             [
@@ -242,14 +220,6 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
                     "dest": "raptor_cmd_line_args",
                     "default": None,
                     "help": "Extra options to Raptor.",
-                },
-            ],
-            [
-                ["--device-name"],
-                {
-                    "dest": "device_name",
-                    "default": None,
-                    "help": "Device name of mobile device.",
                 },
             ],
             [
@@ -408,15 +378,6 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
                     "help": "Hostname from which to serve urls (default: 127.0.0.1). "
                     "The value HOST_IP will cause the value of host to be "
                     "to be loaded from the environment variable HOST_IP.",
-                },
-            ],
-            [
-                ["--disable-perf-tuning"],
-                {
-                    "action": "store_true",
-                    "dest": "disable_perf_tuning",
-                    "default": False,
-                    "help": "Disable performance tuning on android.",
                 },
             ],
             [
@@ -673,10 +634,6 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
                 "download-and-extract",
                 "populate-webroot",
                 "create-virtualenv",
-                "start-emulator",
-                "verify-device",
-                "install-chrome-android",
-                "install-chromium-android",
                 "install-chromium-distribution",
                 "install-safari-technology-preview",
                 "install",
@@ -698,9 +655,6 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
         kwargs.setdefault("config", {})
         super().__init__(**kwargs)
 
-        if not self.device_serial and self.config.get("device_serial"):
-            self.device_serial = self.config["device_serial"]
-
         # Convenience
         self.workdir = self.query_abs_dirs()["abs_work_dir"]
 
@@ -712,7 +666,7 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
         if self.run_local:
             # Get app from command-line args, passed in from mach, inside 'raptor_cmd_line_args'
             # Command-line args can be in two formats depending on how the user entered them
-            # i.e. "--app=geckoview" or separate as "--app", "geckoview" so we have to
+            # i.e. "--app=chrome" or separate as "--app", "chrome" so we have to
             # parse carefully.  It's simplest to use `argparse` to parse partially.
             self.app = "firefox"
             if "raptor_cmd_line_args" in self.config:
@@ -720,10 +674,6 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
                 # It's not necessary to limit the allowed values: each value
                 # will be parsed and verifed by raptor/raptor.py.
                 sub_parser.add_argument("--app", default=None, dest="app")
-                sub_parser.add_argument("-i", "--intent", default=None, dest="intent")
-                sub_parser.add_argument(
-                    "-a", "--activity", default=None, dest="activity"
-                )
 
                 # We'd prefer to use `parse_known_intermixed_args`, but that's
                 # new in Python 3.7.
@@ -733,18 +683,11 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
 
                 if known.app:
                     self.app = known.app
-                if known.intent:
-                    self.intent = known.intent
-                if known.activity:
-                    self.activity = known.activity
         else:
             # Raptor initiated in production via mozharness
             self.test = self.config["test"]
             self.app = self.config.get("app", "firefox")
             self.binary_path = self.config.get("binary_path", None)
-
-            if self.app in ("refbrow", "fenix"):
-                self.app_name = self.binary_path
 
         self.installer_url = self.config.get("installer_url")
         self.raptor_json_url = self.config.get("raptor_json_url")
@@ -769,18 +712,12 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
             self.host = os.environ["HOST_IP"]
         self.live_sites = self.config.get("live_sites")
         self.chimera = self.config.get("chimera")
-        self.disable_perf_tuning = self.config.get("disable_perf_tuning")
         self.conditioned_profile = self.config.get("conditioned_profile")
         self.extra_prefs = self.config.get("extra_prefs")
         self.environment = self.config.get("environment")
         self.is_release_build = self.config.get("is_release_build")
         self.debug_mode = self.config.get("debug_mode", False)
         self.chromium_dist_path = None
-        self.firefox_android_browsers = ["fennec", "geckoview", "refbrow", "fenix"]
-        self.android_browsers = self.firefox_android_browsers + [
-            "chrome-m",
-            "cstm-car-m",
-        ]
         self.browsertime_visualmetrics = self.config.get("browsertime_visualmetrics")
         self.browsertime_node = self.config.get("browsertime_node")
         self.browsertime_user_args = self.config.get("browsertime_user_args")
@@ -840,55 +777,8 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
             abs_dirs["abs_work_dir"], "tests"
         )
 
-        # When running on an emulator, AndroidMixin.start_emulator / adb_path
-        # expect the SDK and AVD directories in abs_dirs; these are not part of
-        # the default raptor (hardware) layout, so derive them from the fetches.
-        if self.is_emulator:
-            work_dir = os.environ.get("MOZ_FETCHES_DIR") or abs_dirs["abs_work_dir"]
-            abs_dirs["abs_sdk_dir"] = os.path.join(
-                work_dir, self.config.get("sdk_dir_name", "android-sdk-linux")
-            )
-            abs_dirs["abs_avds_dir"] = os.path.join(
-                work_dir, self.config.get("avds_dir_name", "android-device")
-            )
-
         self.abs_dirs = abs_dirs
         return self.abs_dirs
-
-    def install_chrome_android(self):
-        """Install Google Chrome for Android in production from tooltool"""
-        if self.app != "chrome-m":
-            self.info("Google Chrome for Android not required")
-            return
-        if self.config.get("run_local"):
-            self.info(
-                "Google Chrome for Android will not be installed "
-                "from tooltool when running locally"
-            )
-            return
-
-        self.info("Fetching and installing Google Chrome for Android")
-        self.device.shell_output("cmd package install-existing com.android.chrome")
-        self.info("Google Chrome for Android successfully installed")
-
-    def install_chromium_android(self):
-        """Install custom Chromium-as-Release for Android from toolchain fetch"""
-        if self.app != "cstm-car-m":
-            self.info("Chromium-as-Release for Android not required")
-            return
-        if self.config.get("run_local"):
-            self.info(
-                "Chromium-as-Release for Android will not be installed "
-                "when running locally"
-            )
-            return
-
-        self.info("Installing Custom Chromium-as-Release for Android")
-        cstm_car_m_apk = pathlib.Path(
-            os.environ["MOZ_FETCHES_DIR"], "chromium", "apks", "ChromePublic.apk"
-        )
-        self.device.install_app(str(cstm_car_m_apk))
-        self.info("Custom Chromium-as-Release for Android successfully installed")
 
     def _log_safari_version(self):
         app_name = {
@@ -1035,37 +925,20 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
         options = []
         kw_options = {}
 
-        # Get the APK location to be able to get the browser version
-        # through mozversion
-        if self.app in self.firefox_android_browsers and not self.run_local:
-            kw_options["installerpath"] = self.installer_path
-
         # If testing on Firefox, the binary path already came from mozharness/pro;
         # otherwise the binary path is forwarded from command-line arg (raptor_cmd_line_args).
         kw_options["app"] = self.app
-        if self.app == "firefox" or (
-            self.app in self.firefox_android_browsers and not self.run_local
-        ):
+        if self.app == "firefox":
             binary_path = self.binary_path or self.config.get("binary_path")
             if not binary_path:
                 self.fatal("Raptor requires a path to the binary.")
             kw_options["binary"] = binary_path
-            if self.app in self.firefox_android_browsers:
-                # In production ensure we have correct app name,
-                # i.e. fennec_aurora or fennec_release etc.
-                kw_options["binary"] = self.query_package_name()
-                self.info(
-                    f"Set binary to {kw_options['binary']} instead of {binary_path}"
-                )
         elif self.app == "safari" and not self.run_local:
             binary_path = "/Applications/Safari.app/Contents/MacOS/Safari"
             kw_options["binary"] = binary_path
         elif self.app == "safari-tp" and not self.run_local:
             binary_path = "/Applications/Safari Technology Preview.app/Contents/MacOS/Safari Technology Preview"
             kw_options["binary"] = binary_path
-        # Custom Chromium-as-Release for Android
-        elif self.app == "cstm-car-m":
-            kw_options["binary"] = "org.chromium.chrome"
         # Running on Chromium
         elif not self.run_local:
             # When running locally we already set the Chromium binary above, in init.
@@ -1086,10 +959,6 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
             kw_options["mozbuild-path"] = self.config["mozbuild_path"]
         if self.test_url_params:
             kw_options["test-url-params"] = self.test_url_params
-        if self.config.get("device_name") is not None:
-            kw_options["device-name"] = self.config["device_name"]
-        if self.config.get("activity") is not None:
-            kw_options["activity"] = self.config["activity"]
         if self.config.get("conditioned_profile") is not None:
             kw_options["conditioned-profile"] = self.config["conditioned_profile"]
         if self.config.get("benchmark_repository"):
@@ -1128,8 +997,6 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
             options.extend(["--live-sites"])
         if self.config.get("chimera", False):
             options.extend(["--chimera"])
-        if self.config.get("disable_perf_tuning", False):
-            options.extend(["--disable-perf-tuning"])
         if self.config.get("cold", False):
             options.extend(["--cold"])
         if not self.config.get("fission", True):
@@ -1209,16 +1076,6 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
         upload_dir = self.query_abs_dirs()["abs_blob_upload_dir"]
         if not os.path.isdir(upload_dir):
             self.mkdir_p(upload_dir)
-
-    def install_android_app(self, apk, replace=False):
-        # Override AndroidMixin's install_android_app in order to capture
-        # logcat during the installation. If the installation fails,
-        # the logcat file will be left in the upload directory.
-        self.logcat_start()
-        try:
-            super().install_android_app(apk, replace=replace)
-        finally:
-            self.logcat_stop()
 
     def download_and_extract(self, extract_dirs=None, suite_categories=None):
         # Use in-tree wptserve for Python 3.10 compatibility
@@ -1349,43 +1206,6 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
                 f"No local ffmpeg binary found. Expected it to be here: {path_to_ffmpeg}"
             )
 
-    def install(self):
-        if self.app in self.android_browsers:
-            # Clear app data/cache so leftover state (e.g. a profile written
-            # under the wrong storage path on a previous iteration) doesn't
-            # carry over into the next run. Done even when --no-install is
-            # set since stale data is what we're trying to flush.
-            if not self.device.confirm_clear_app_data(self.binary_path):
-                raise Exception("Abort: Declined to clear app data, can't run tests.")
-            try:
-                self.device.shell_output(f"pm clear {self.binary_path}")
-            except Exception as e:
-                self.info(
-                    f"pm clear {self.binary_path} failed "
-                    f"(app may not be installed yet): {e}"
-                )
-
-        if not self.config.get("no_install", False):
-            if self.app in self.firefox_android_browsers:
-                self.device.uninstall_app(self.binary_path)
-
-                # Check if the user supplied their own APK, and install
-                # that instead
-                installer_path = pathlib.Path(
-                    self.raptor_path, "raptor", "user_upload.apk"
-                )
-                if not installer_path.exists():
-                    installer_path = self.installer_path
-
-                self.info(f"Installing APK from: {installer_path}")
-                if self.app == "fenix":
-                    self.info("Installing Fenix APK with baseline profile")
-                    self.device.install_app_baseline_profile(installer_path)
-                else:
-                    self.install_android_app(str(installer_path))
-            else:
-                super().install()
-
     def _artifact_perf_data(self, src, dest):
         if not os.path.isdir(os.path.dirname(dest)):
             # create upload dir if it doesn't already exist
@@ -1489,9 +1309,6 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
 
             return bool(debug_opts.intersection(cmdline))
 
-        if self.app in self.android_browsers:
-            self.logcat_start()
-
         command = [python, run_tests] + options + mozlog_opts
         if power_profile:
             command = [
@@ -1528,9 +1345,6 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
                 output_parser=parser,
                 env=env,
             )
-
-        if self.app in self.android_browsers:
-            self.logcat_stop()
 
         if parser.minidump_output:
             self.info("Looking at the minidump files for debugging purposes...")

@@ -515,9 +515,7 @@ class BenchmarkSupport(PageloadSupport):
                 subtest["shouldAlert"] = True
                 if self.app in (
                     "chrome",
-                    "chrome-m",
                     "custom-car",
-                    "cstm-car-m",
                 ):
                     subtest["shouldAlert"] = False
             else:

@@ -20,7 +20,7 @@ try:
 except ImportError:
     build = None
 
-from cmdline import DESKTOP_APPS, parse_args
+from cmdline import parse_args
 from logger.logger import RaptorLogger
 from manifest import get_raptor_test_list
 from mozlog import commandline
@@ -76,10 +76,7 @@ def main(args=sys.argv[1:]):
             if key.startswith("browsertime_"):
                 inner_kwargs[key] = outer_kwargs.get(key)
 
-        if args.app in DESKTOP_APPS:
-            from browsertime.desktop import BrowsertimeDesktop as klass
-        else:
-            from browsertime.android import BrowsertimeAndroid as klass
+        from browsertime.desktop import BrowsertimeDesktop as klass
 
         return klass(*inner_args, **inner_kwargs)
 
@@ -88,8 +85,6 @@ def main(args=sys.argv[1:]):
             args.app,
             args.binary,
             run_local=args.run_local,
-            no_install=args.no_install,
-            installerpath=args.installerpath,
             obj_path=args.obj_path,
             gecko_profile=args.gecko_profile,
             gecko_profile_interval=args.gecko_profile_interval,
@@ -111,8 +106,6 @@ def main(args=sys.argv[1:]):
             interrupt_handler=SignalHandler(),
             extra_prefs=args.extra_prefs or {},
             environment=args.environment or {},
-            device_name=args.device_name,
-            disable_perf_tuning=args.disable_perf_tuning,
             conditioned_profile=args.conditioned_profile,
             install_extensions=args.install_extensions,
             test_bytecode_cache=args.test_bytecode_cache,

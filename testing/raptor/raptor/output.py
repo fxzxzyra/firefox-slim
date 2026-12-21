@@ -15,7 +15,6 @@ from abc import ABCMeta, abstractmethod
 from collections.abc import Iterable
 
 import filters
-from cmdline import ANDROID_APPS
 from logger.logger import RaptorLogger
 from utils import flatten
 
@@ -199,7 +198,7 @@ class PerftestOutput(metaclass=ABCMeta):
                     data["application"]["version"] = self.browser_version
 
             # Add os info only for desktop
-            if self.app not in ANDROID_APPS and self.os_name:
+            if self.os_name:
                 data["os"] = {"name": self.os_name}
                 self._set_platform_version()
                 if self.os_platform_version:
@@ -291,7 +290,7 @@ class PerftestOutput(metaclass=ABCMeta):
                 self.summarized_results["application"]["version"] = self.browser_version
 
         # Add os info only for desktop
-        if self.app not in ANDROID_APPS and self.os_name:
+        if self.os_name:
             self.summarized_results["os"] = {"name": self.os_name}
             self._set_platform_version()
             if self.os_platform_version:
@@ -1876,9 +1875,7 @@ class BrowsertimeOutput(PerftestOutput):
             # Setting shouldAlert to False whenever self.app is any of the chrom* applications
             if self.app in (
                 "chrome",
-                "chrome-m",
                 "custom-car",
-                "cstm-car-m",
             ):
                 suite["shouldAlert"] = False
             # Check if the test has set optional properties
@@ -1921,9 +1918,7 @@ class BrowsertimeOutput(PerftestOutput):
                         subtest["shouldAlert"] = True
                         if self.app in (
                             "chrome",
-                            "chrome-m",
                             "custom-car",
-                            "cstm-car-m",
                         ):
                             subtest["shouldAlert"] = False
                     else:

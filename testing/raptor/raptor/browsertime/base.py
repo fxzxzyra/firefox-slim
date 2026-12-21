@@ -18,7 +18,6 @@ from copy import deepcopy
 import mozcrash
 import mozprocess
 from benchmark import Benchmark
-from cmdline import CHROME_ANDROID_APPS, DESKTOP_APPS, FIREFOX_ANDROID_APPS
 from logger.logger import RaptorLogger
 from manifestparser.util import evaluate_list_from_string
 from perftest import GECKO_PROFILER_APPS, TRACE_APPS, Perftest
@@ -62,9 +61,6 @@ class Browsertime(Perftest, metaclass=ABCMeta):
             return BrowsertimeResultsHandler(config, root_results_dir=root_results_dir)
 
         profile_class = "firefox"
-        if app in CHROME_ANDROID_APPS:
-            # use the chrome-m profile class for both chrome-m and CaR-m
-            profile_class = "chrome-m"
 
         super().__init__(
             app,
@@ -180,9 +176,7 @@ class Browsertime(Perftest, metaclass=ABCMeta):
             ])
         if self.browsertime_chromedriver and self.config["app"] in (
             "chrome",
-            "chrome-m",
             "custom-car",
-            "cstm-car-m",
         ):
             if (
                 not self.config.get("run_local", None)
@@ -432,15 +426,6 @@ class Browsertime(Perftest, metaclass=ABCMeta):
             # on tests that don't support it yet
             browsertime_options.extend(["--browsertime.support_class", "true"])
 
-        if self.config["app"] in ("fenix",):
-            # Fenix can take a lot of time to startup
-            browsertime_options.extend([
-                "--browsertime.browserRestartTries",
-                "10",
-                "--timeouts.browserStart",
-                "180000",
-            ])
-
         if test.get("secondary_url"):
             browsertime_options.extend([
                 "--browsertime.secondary_url",
@@ -449,7 +434,6 @@ class Browsertime(Perftest, metaclass=ABCMeta):
 
         # These options can have multiple entries in a browsertime command
         MULTI_OPTS = [
-            "--firefox.android.intentArgument",
             "--firefox.args",
             "--firefox.geckodriverArgs",
             "--firefox.preference",
@@ -479,9 +463,7 @@ class Browsertime(Perftest, metaclass=ABCMeta):
         priority1_options = self.browsertime_args
         if self.config["app"] in (
             "chrome",
-            "chrome-m",
             "custom-car",
-            "cstm-car-m",
         ):
             priority1_options.extend(self.setup_chrome_args(test))
 
@@ -538,10 +520,8 @@ class Browsertime(Perftest, metaclass=ABCMeta):
             ])
 
             if self.browsertime_no_ffwindowrecorder or self.config["app"] in (
-                "chrome-m",
                 "chrome",
                 "custom-car",
-                "cstm-car-m",
             ):
                 priority1_options.extend([
                     "--firefox.windowRecorder",
@@ -873,23 +853,15 @@ class Browsertime(Perftest, metaclass=ABCMeta):
         # Temporarily disable on Windows + Chrom* applications.
         if self.config["app"] in TRACE_APPS and "win" in self.config["platform"]:
             return
-        if self.config["app"] in DESKTOP_APPS:
-            from mozscreenshot import dump_screen
+        from mozscreenshot import dump_screen
 
-            obj_dir = os.environ.get("MOZ_DEVELOPER_OBJ_DIR", None)
-            if obj_dir is None:
-                build_dir = pathlib.Path(os.environ.get("MOZ_UPLOAD_DIR")).parent
-                utility_path = pathlib.Path(build_dir, "tests", "bin")
-            else:
-                utility_path = os.path.join(obj_dir, "dist", "bin")
-            dump_screen(utility_path, LOG)
-
-        elif self.config["app"] in FIREFOX_ANDROID_APPS + CHROME_ANDROID_APPS:
-            from mozdevice import ADBDeviceFactory
-            from mozscreenshot import dump_device_screen
-
-            device = ADBDeviceFactory(verbose=True)
-            dump_device_screen(device, LOG)
+        obj_dir = os.environ.get("MOZ_DEVELOPER_OBJ_DIR", None)
+        if obj_dir is None:
+            build_dir = pathlib.Path(os.environ.get("MOZ_UPLOAD_DIR")).parent
+            utility_path = pathlib.Path(build_dir, "tests", "bin")
+        else:
+            utility_path = os.path.join(obj_dir, "dist", "bin")
+        dump_screen(utility_path, LOG)
 
     def run_extra_profiler_run(
         self, test, timeout, proc_timeout, output_timeout, line_handler, env
@@ -1127,8 +1099,8 @@ class Browsertime(Perftest, metaclass=ABCMeta):
                 output_timeout = int(test.get("output_timeout"))
                 proc_timeout = max(proc_timeout, output_timeout)
 
-            # Double the timeouts on live sites and when running with Fenix
-            if self.config["live_sites"] or self.config["app"] in ("fenix",):
+            # Double the timeouts on live sites
+            if self.config["live_sites"]:
                 # Since output_timeout is None for benchmark tests we should
                 # not perform any operations on it.
                 if output_timeout is not None:
@@ -1148,8 +1120,6 @@ class Browsertime(Perftest, metaclass=ABCMeta):
 
                 if test.get("type") == "benchmark":
                     cmd.extend(["--browsertime.power_test", "true"])
-                else:
-                    cmd.extend(["--android.usbPowerTesting", "true"])
 
             is_browsertime_process_completed = False
             browsertime_process_attempt_count = 1

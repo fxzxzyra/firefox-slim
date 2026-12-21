@@ -9,21 +9,15 @@ from base_python_support import BasePythonSupport
 class VideoPlaybackLatency(BasePythonSupport):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        self._is_android = False
         self._is_chrome = False
 
     def setup_test(self, test, args):
-        from cmdline import CHROME_ANDROID_APPS, CHROMIUM_DISTROS, DESKTOP_APPS
+        from cmdline import CHROMIUM_DISTROS
 
-        self._is_android = args.app not in DESKTOP_APPS
-        self._is_chrome = (
-            args.app in CHROMIUM_DISTROS or args.app in CHROME_ANDROID_APPS
-        )
+        self._is_chrome = args.app in CHROMIUM_DISTROS
 
     def modify_command(self, cmd, test):
-        # Because of the aspect ratio of Android during recording,
-        # most pixels are white, so we need to use a lower fraction.
-        fraction = "0.25" if self._is_android else "0.7"
+        fraction = "0.7"
 
         # Firefox/Safari configuration allows video playback but
         # Chrome needs an explicit switch to enable it.
