@@ -324,9 +324,6 @@ existing_tasks:
   docker-image-snap-build-core24: aSrB8o8KSxG61RH12bpz9g
   docker-image-static-analysis-build: XNxxQ8O3TTOhCTc_J2SXbA
   docker-image-system-symbols-linux-scraper: BXU2QF7vSNigqGIMKuHHDA
-  docker-image-system-symbols-mac: TtCrMkMVSH2N9u4nrUezEg
-  docker-image-system-symbols-win: XbU2KcjcRom75Myi5NYBiQ
-  docker-image-system-symbols-win-gfx: F3btS7GxQYyYkAxo-TAqDw
   docker-image-ubuntu1804-base: IkIYnsXRSu2I7zMpMqkkBQ
   docker-image-ubuntu1804-build-python: KH3r6Zh1SiSwPPz_NCD8MA
   docker-image-ubuntu1804-build-python-wheels: RP4YzpJQT2S9JXqpcJyeHg
@@ -364,7 +361,6 @@ existing_tasks:
   fetch-android-ndk-rs: ZZOiiRzETZOtbHM4odrWYg
   fetch-binutils-2.31.1: Q0QDNLZ6Q1KjNWgTIABoog
   fetch-binutils-2.41: a21Y49RdTxGDoKYU6COEfw
-  fetch-cabextract: exhSVB-XTV6E5ADaqE41Ow
   fetch-cargo-vet: dRhRJIFSTXS80r-KNPpwnA
   fetch-cbindgen-0.29.1: IXUvMo1NQPeFLvkbtLJ84w
   fetch-cctools-port: T9o5ss7gTi2FblQIScIE8Q
@@ -2170,7 +2166,6 @@ existing_tasks:
   toolchain-linux64-binutils: fsJ6-VnsRAGLfkUs3za72g
   toolchain-linux64-binutils-2.31.1: RPomYz-STG6D_daRASMvpw
   toolchain-linux64-breakpad-injector: f1Thf7CaR4WflmUwRo8WVg
-  toolchain-linux64-cabextract: VbJPqX7fTri6-YPXGh2djA
   toolchain-linux64-cargo-apk: A642ULBAQHurM4-9Kdttnw
   toolchain-linux64-cargo-vet: PrBR6QqbQOi30Yn2JEo7ng
   toolchain-linux64-cbindgen: KR59hJjUToqzj4DatiD_2g

@@ -33,54 +33,6 @@ task-defaults:
             MACH_BUILD_PYTHON_NATIVE_PACKAGE_SOURCE: system
 
 tasks:
-    mac:
-        description: Extract macOS system symbols found in crashreports
-        attributes:
-            build_platform: macos
-        index:
-            product: system-symbols
-            job-name: mac
-            type: generic
-        worker:
-            env:
-                PROCESSED_PACKAGES_PATH: public/build/processed-packages.gz
-                REPOSADO_METADATA_PATH: public/build/reposado-metadata.tar.gz
-            artifacts:
-                - name: public/build
-                  type: directory
-                  path: /builds/worker/artifacts/
-            docker-image: {in-tree: system-symbols-mac}
-            max-run-time: 28800
-        run:
-            using: run-task
-            command: >-
-                ./run.sh
-        treeherder:
-            symbol: system-symbols-mac
-        fetches:
-            toolchain:
-                - linux64-libdmg
-    win:
-        description: Extract windows system symbols found in crashreports
-        attributes:
-            build_platform: windows
-        index:
-            product: system-symbols
-            job-name: win
-            type: generic
-        worker:
-            artifacts:
-                - name: public/build
-                  type: directory
-                  path: /builds/worker/artifacts/
-            docker-image: {in-tree: system-symbols-win}
-            max-run-time: 3600
-        run:
-            using: run-task
-            command: >-
-                ./run.sh
-        treeherder:
-            symbol: system-symbols-win
     archlinux:
         description: Extract ArchLinux system symbols found in crashreports
         attributes:
@@ -273,32 +225,6 @@ tasks:
         fetches:
             fetch:
                 - symbol-scrapers
-    win-gfx:
-        description: Extract symbols from closed-source Windows graphics drivers
-        attributes:
-            build_platform: windows-graphics
-        index:
-            product: system-symbols
-            job-name: win-gfx
-            type: generic
-        worker:
-            artifacts:
-                - name: public/build
-                  type: directory
-                  path: /builds/worker/artifacts/
-            docker-image: {in-tree: system-symbols-win-gfx}
-            max-run-time: 14400
-        run:
-            using: run-task
-            command: >-
-                ./run.sh
-        treeherder:
-            symbol: sys-symbols-win-gfx
-        fetches:
-            fetch:
-                - symbol-scrapers
-            toolchain:
-                - linux64-cabextract
     alpine:
         description: Extract Alpine Linux system symbols found in crashreports
         attributes:

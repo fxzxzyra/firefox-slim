@@ -115,9 +115,6 @@ existing_tasks:
   docker-image-snap-build-core22: eBGIUuVfT5CaJvXQA8LSQg
   docker-image-static-analysis-build: TFM3VDirShiEpmnz381zsQ
   docker-image-system-symbols-linux-scraper: P0Xx66cfRtW7q4E3I0lIDw
-  docker-image-system-symbols-mac: dUVKiFqYT_2uj0UhN_qLfg
-  docker-image-system-symbols-win: QFFQ-TcVT_C0kfJn2CjNyw
-  docker-image-system-symbols-win-gfx: WeyaL8OPRKS8EtItvQHWXg
   docker-image-ubuntu1804-base: UiuWmjb7SMmTzWn1HreZ7g
   docker-image-ubuntu1804-build-python: GYPDYcz8T7qP2R0e9g9aZQ
   docker-image-ubuntu1804-i386-packages: ZW5cOAQFQgyBy3YvwPAiZg

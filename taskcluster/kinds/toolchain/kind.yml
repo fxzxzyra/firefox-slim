@@ -30,7 +30,6 @@ tasks-from:
     - android-macos.yml
     - cargo-audit.yml
     - cargo-vet.yml
-    - cabextract.yml
     - cbindgen.yml
     - clang-tidy.yml
     - clang.yml
