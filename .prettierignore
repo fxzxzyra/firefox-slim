@@ -1279,6 +1279,10 @@ build/pgo/blueprint/**/*.css
 # Ignore web-platform tests as they are not necessarily under our control.
 testing/web-platform/tests/
 
+fmt/
+function2/
+rlbox/rlbox_sandbox.hpp
+
 ##############################################################################
 # The list below is copied from ThirdPartyPaths.txt. Prettier doesn't currently
 # support multiple ignore files or dynamic ignore configurations.
@@ -1331,18 +1335,18 @@ dom/tests/mochitest/ajax/
 dom/tests/mochitest/dom-level1-core/
 dom/tests/mochitest/dom-level2-core/
 dom/tests/mochitest/dom-level2-html/
+dom/u2f/tests/pkijs/
 dom/webauthn/tests/pkijs/
 dom/webgpu/tests/cts/checkout/
 editor/libeditor/tests/browserscope/lib/richtext/
 editor/libeditor/tests/browserscope/lib/richtext2/
 extensions/spellcheck/hunspell/src/
-function2/
-fmt/
 gfx/angle/checkout/
 gfx/cairo/
 gfx/graphite2/
 gfx/harfbuzz/
 gfx/ots/
+gfx/pixman/
 gfx/qcms/
 gfx/sfntly/
 gfx/skia/
@@ -1413,6 +1417,7 @@ media/openmax_dl/
 media/openmax_il/
 media/webrtc/signaling/gtest/MockCall.h
 mfbt/double-conversion/double-conversion/
+mobile/android/exoplayer2/
 modules/brotli/
 modules/fdlibm/
 modules/woff2/
@@ -1420,7 +1425,9 @@ modules/zlib/
 mozglue/baseprofiler/core/vtune/
 mozglue/misc/decimal/
 mozglue/static/lz4/
+mozglue/static/xxhash/
 mozglue/tests/glibc_printf_tests/
+mozpkix/
 netwerk/sctp/src/
 netwerk/srtp/src/
 nsprpub/
@@ -1457,7 +1464,8 @@ testing/xpcshell/node-ws/
 third_party/
 toolkit/components/certviewer/content/vendor/
 toolkit/components/jsoncpp/
-toolkit/components/protobuf/
+toolkit/components/protobuf/src/
+toolkit/components/protobuf/third_party/
 toolkit/components/reader/readability/
 toolkit/components/reputationservice/chromium/
 toolkit/components/resistfingerprinting/content/gl-matrix.js
@@ -1471,11 +1479,11 @@ toolkit/modules/third_party/
 tools/fuzzing/libfuzzer/
 tools/lint/eslint/eslint-plugin-sdl-vendored/vendor/
 tools/profiler/core/vtune/
+unicode/
 xpcom/build/mach_override.c
 xpcom/build/mach_override.h
 xpcom/io/crc32c.c
-rlbox/rlbox_sandbox.hpp
-
+testing/modules/pdfjs/
 
 ##############################################################################
 # The list below is copied from Generated.txt. Prettier doesn't currently
@@ -1499,6 +1507,9 @@ gradle/wrapper/
 intl/components/src/UnicodeScriptCodes.h
 intl/unicharutil/util/nsSpecialCasingData.cpp
 intl/unicharutil/util/nsUnicodePropertyData.cpp
+mobile/locales/l10n-changesets.json
+mobile/locales/l10n-onchange-changesets.json
+docs/mots/index.rst
 node_modules/
 python/mozperftest/mozperftest/tests/data/
 security/manager/tools/PreloadedHPKPins.json
@@ -1507,7 +1518,7 @@ toolkit/components/nimbus/schemas/ExperimentFeature.schema.json
 toolkit/components/nimbus/schemas/ExperimentFeatureManifest.schema.json
 toolkit/components/nimbus/schemas/NimbusExperiment.schema.json
 toolkit/components/uniffi-js/GeneratedScaffolding.cpp
-toolkit/components/uniffi-bindgen-gecko-js/fixtures/generated
+toolkit/components/uniffi-bindgen-gecko-js/tests/generated
 tools/@types/generated/
 tools/@types/subs/
 tools/browsertime/package.json
@@ -1516,5 +1527,3 @@ tools/ts/test/baselines/
 try_task_config.json
 xpcom/idl-parser/xpidl/fixtures/xpctest.d.json
 **/package-lock.json
-
-testing/modules/pdfjs/
