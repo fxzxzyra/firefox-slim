@@ -1968,3 +1968,7 @@ security-privacy-issue-warning-ech2 =
 security-privacy-issue-warning-proxy-autodetection =
   .label = Proxy auto-configuration is enabled
   .description = Proxy auto-configuration could let untrusted networks to monitor your activity.
+
+extension-controlling-password-saving = <img data-l10n-name="icon"/> <strong>{ $name }</strong> controls this setting.
+
+pane-privacy-passwords-header = Passwords

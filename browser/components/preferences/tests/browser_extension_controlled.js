@@ -293,6 +293,70 @@ add_task(async function testExtensionControlledTrackingProtection() {
   BrowserTestUtils.removeTab(gBrowser.selectedTab);
 }).skip();
 
+add_task(async function testExtensionControlledPasswordManager() {
+  await openPreferencesViaOpenPreferencesAPI("privacy", { leaveOpen: true });
+  let document = gBrowser.contentDocument;
+  const sectionId = "passwordManagerExtensionContent";
+  const buttonId = "disablePasswordManagerExtension";
+
+  Assert.ok(document.getElementById(sectionId).hidden);
+
+  function loadManager(id, name) {
+    const extension = ExtensionTestUtils.loadExtension({
+      manifest: {
+        name,
+        permissions: ["privacy"],
+        browser_specific_settings: { gecko: { id } },
+      },
+      useAddonManager: "permanent",
+      async background() {
+        await browser.privacy.services.passwordSavingEnabled.set({
+          value: false,
+        });
+        browser.test.sendMessage("control-registered");
+      },
+    });
+    registerCleanupFunction(() => extension.unload());
+    return extension;
+  }
+
+  async function waitForManager(name) {
+    await TestUtils.waitForCondition(() => {
+      const section = document.getElementById(sectionId);
+      return (
+        !section.hidden &&
+        document.l10n.getAttributes(section.querySelector("description")).args
+          ?.name === name
+      );
+    }, "The active extension controls the password setting");
+  }
+
+  const first = loadManager("password-first@tests", "First manager");
+  await first.startup();
+  await first.awaitMessage("control-registered");
+  await waitForManager("First manager");
+
+  const second = loadManager("password-second@tests", "Second manager");
+  await second.startup();
+  await second.awaitMessage("control-registered");
+  await waitForManager("Second manager");
+
+  BrowserTestUtils.removeTab(gBrowser.selectedTab);
+  await openPreferencesViaOpenPreferencesAPI("privacy", { leaveOpen: true });
+  document = gBrowser.contentDocument;
+  await waitForManager("Second manager");
+
+  document.getElementById(buttonId).click();
+  await waitForManager("First manager");
+
+  document.getElementById(buttonId).click();
+  await TestUtils.waitForCondition(
+    () => document.getElementById(sectionId).hidden,
+    "No active manager leaves the password section hidden"
+  );
+  BrowserTestUtils.removeTab(gBrowser.selectedTab);
+});
+
 add_task(async function testExtensionControlledProxyConfig() {
   const proxySvc = Ci.nsIProtocolProxyService;
   const PROXY_DEFAULT = proxySvc.PROXYCONFIG_SYSTEM;

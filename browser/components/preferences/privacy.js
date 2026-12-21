@@ -19,6 +19,8 @@ const { PrivacySettingHelpers } = ChromeUtils.importESModule(
   { global: "current" }
 );
 
+const PASSWORD_MANAGER_PREF_ID = "services.passwordSavingEnabled";
+
 const TRACKING_PROTECTION_KEY = "websites.trackingProtectionMode";
 const TRACKING_PROTECTION_PREFS = [
   "privacy.trackingprotection.enabled",
@@ -180,6 +182,18 @@ var gPrivacyPane = {
     }
   },
 
+  _initPasswordManagerExtensionControl() {
+    setEventListener(
+      "disablePasswordManagerExtension",
+      "command",
+      makeDisableControllingExtension(
+        PREF_SETTING_TYPE,
+        PASSWORD_MANAGER_PREF_ID
+      )
+    );
+    initListenersForPrefChange(PREF_SETTING_TYPE, PASSWORD_MANAGER_PREF_ID);
+  },
+
   /**
    * Set up handlers for showing and hiding controlling extension info
    * for tracking protection.
@@ -268,6 +282,7 @@ var gPrivacyPane = {
     this.fingerprintingProtectionReadPrefs();
     this.networkCookieBehaviorReadPrefs();
     this._initTrackingProtectionExtensionControl();
+    this._initPasswordManagerExtensionControl();
     this._ensureTrackingProtectionExceptionListMigration();
 
     Preferences.get("privacy.trackingprotection.enabled").on(

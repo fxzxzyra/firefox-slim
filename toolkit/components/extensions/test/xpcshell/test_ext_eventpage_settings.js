@@ -78,11 +78,14 @@ add_task(async function test_browser_settings() {
       browser.browserSettings.newTabPageOverride.onChange.addListener(() => {
         browser.test.sendMessage("newTabPageOverride");
       });
-      browser.privacy.network.peerConnectionEnabled.onChange.addListener(
+      browser.privacy.services.passwordSavingEnabled.onChange.addListener(
         () => {
-          browser.test.sendMessage("peerConnectionEnabled");
+          browser.test.sendMessage("passwordSavingEnabled");
         }
       );
+      browser.privacy.network.peerConnectionEnabled.onChange.addListener(() => {
+        browser.test.sendMessage("peerConnectionEnabled");
+      });
     },
   });
   await extension.startup();
@@ -144,6 +147,18 @@ add_task(async function test_browser_settings() {
   setExt.sendMessage("set", "privacy.network.peerConnectionEnabled", false);
   await extension.awaitMessage("peerConnectionEnabled");
   ok(true, "peerConnectionEnabled.onChange fired");
+
+  await extension.terminateBackground({ disableResetIdleForTest: true });
+  assertPersistentListeners(
+    extension,
+    "privacy",
+    "services.passwordSavingEnabled",
+    {
+      primed: true,
+    }
+  );
+  setExt.sendMessage("set", "privacy.services.passwordSavingEnabled", true);
+  await extension.awaitMessage("passwordSavingEnabled");
 
   await AddonTestUtils.promiseRestartManager();
   await setExt.awaitStartup();

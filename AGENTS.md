@@ -16,6 +16,12 @@
 - Reuse retained implementations and adapt meaningful existing tests. Do not publish a partially migrated interface as a completed consolidation.
 - Host extension action popups in the sidebar while preserving popup API identity, permission checks and create-on-open/destroy-on-close lifecycle. Moving focus to the webpage must not close the popup. Keep native sidebarAction pages distinct.
 
+# Extension compatibility
+
+- Preserve extension API contracts, permission checks, settings precedence and ordinary extension capabilities when removing built-in browser features. Audit schemas, implementation, events and consumers together; do not remove an interface merely because its original backend was removed.
+- Reuse retained implementations at feature boundaries. Show the extension controlling password settings only while a controller exists; keep built-in password storage removed.
+- Local AI and the experimental `trial.ml` extension API remain explicitly excluded by user decision.
+
 # Warnings
 
 - Follow upstream warning practices: leave warning types already present in upstream code unchanged, including the same patterns in downstream-modified code. Fix warnings specific to downstream changes; follow upstream when it fixes shared warning patterns. Do not perform unrelated upstream warning cleanup.

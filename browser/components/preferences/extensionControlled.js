@@ -45,6 +45,7 @@ const API_PROXY_PREFS = [
 ];
 
 let extensionControlledContentIds = {
+  "services.passwordSavingEnabled": "passwordManagerExtensionContent",
   webNotificationsDisabled: "browserNotificationsPermissionExtensionContent",
   "proxy.settings": "proxyExtensionContent",
   get "websites.trackingProtectionMode"() {
@@ -56,6 +57,7 @@ let extensionControlledContentIds = {
 };
 
 const extensionControlledL10nKeys = {
+  "services.passwordSavingEnabled": "extension-controlling-password-saving",
   webNotificationsDisabled: "extension-controlling-web-notifications",
   "privacy.containers": "extension-controlling-privacy-containers",
   "websites.trackingProtectionMode":
@@ -92,7 +94,11 @@ async function getControllingExtension(type, settingName) {
   return addon;
 }
 
-async function handleControllingExtension(type, settingName) {
+async function handleControllingExtension(
+  type,
+  settingName,
+  { showEnableMessage = true } = {}
+) {
   let addon = await getControllingExtension(type, settingName);
 
   // Sometimes the ExtensionSettingsStore gets in a bad state where it thinks
@@ -106,6 +112,7 @@ async function handleControllingExtension(type, settingName) {
   } else {
     let elements = getControllingExtensionEls(settingName);
     if (
+      showEnableMessage &&
       extensionControlledIds[settingName] &&
       !document.hidden &&
       elements.button
@@ -273,16 +280,17 @@ function makeDisableControllingExtension(type, settingName) {
  *
  * @param {string} type
  * @param {string} prefId The unique id of the setting
- * @param {HTMLElement} controlledElement
  */
-async function initListenersForPrefChange(type, prefId, controlledElement) {
+async function initListenersForPrefChange(type, prefId) {
   await Management.asyncLoadSettingsModules();
+  if (window.closed) {
+    return;
+  }
 
   let managementObserver = async () => {
-    let managementControlled = await handleControllingExtension(type, prefId);
-    // Enterprise policy may have locked the pref, so we need to preserve that
-    controlledElement.disabled =
-      managementControlled || Services.prefs.prefIsLocked(prefId);
+    await handleControllingExtension(type, prefId, {
+      showEnableMessage: false,
+    });
   };
   managementObserver();
   Management.on(`extension-setting-changed:${prefId}`, managementObserver);

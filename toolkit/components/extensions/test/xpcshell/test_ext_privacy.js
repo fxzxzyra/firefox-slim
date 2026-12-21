@@ -36,6 +36,9 @@ add_task(async function test_privacy() {
         ),
       "network.dns.disablePrefetch": false,
     },
+    "services.passwordSavingEnabled": {
+      "signon.rememberSignons": true,
+    },
     "websites.hyperlinkAuditingEnabled": {
       "browser.send_pings": true,
     },
@@ -510,6 +513,13 @@ add_task(async function test_privacy_other_prefs() {
     "privacy.trackingprotection.pbmode.enabled": true,
   });
 
+  await testSetting("services.passwordSavingEnabled", false, {
+    "signon.rememberSignons": false,
+  });
+  await testSetting("services.passwordSavingEnabled", true, {
+    "signon.rememberSignons": true,
+  });
+
   await testSetting(
     "websites.cookieConfig",
     { behavior: "reject_third_party", nonPersistentCookies: true },
@@ -959,5 +969,20 @@ add_task(async function test_exceptions() {
 
   await extension.startup();
   await extension.awaitFinish("exceptionTests");
+  await extension.unload();
+});
+
+add_task(async function test_password_control_requires_privacy_permission() {
+  let extension = ExtensionTestUtils.loadExtension({
+    background() {
+      browser.test.assertEq(
+        undefined,
+        browser.privacy?.services?.passwordSavingEnabled
+      );
+      browser.test.notifyPass("no-privacy-permission");
+    },
+  });
+  await extension.startup();
+  await extension.awaitFinish("no-privacy-permission");
   await extension.unload();
 });
