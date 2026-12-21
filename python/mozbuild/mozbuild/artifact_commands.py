@@ -120,7 +120,6 @@ def _make_artifacts(
     artifacts = Artifacts(
         tree,
         command_context.substs,
-        command_context.defines,
         job,
         log=command_context.log,
         cache_dir=cache_dir,

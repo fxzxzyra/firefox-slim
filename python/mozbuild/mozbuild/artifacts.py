@@ -5,8 +5,7 @@
 """
 Fetch build artifacts from a Firefox tree.
 
-This provides an (at-the-moment special purpose) interface to download Android
-artifacts from Mozilla's Task Cluster.
+This downloads Linux build artifacts from Mozilla automation.
 
 This module performs the following steps:
 
@@ -22,9 +21,7 @@ This module performs the following steps:
 * fetch fresh Task Cluster artifacts and purge old artifacts, using a simple
   Least Recently Used cache.
 
-* post-process fresh artifacts, to speed future installation.  In particular,
-  extract relevant files from Mac OS X DMG files into a friendly archive format
-  so we don't have to mount DMG files frequently.
+* post-process fresh artifacts into archives for repeated local installation.
 
 This module requires certain modules be importable from the ambient Python
 environment.  ``mach artifact`` ensures these modules are available, but other
@@ -46,9 +43,8 @@ import tarfile
 import tempfile
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
-from concurrent.futures import TimeoutError as FutureTimeoutError
 from contextlib import contextmanager
-from io import BufferedReader, BytesIO
+from io import BytesIO
 from urllib.parse import urlparse
 
 import buildconfig
@@ -57,10 +53,8 @@ import mozpack.path as mozpath
 import pylru
 import requests
 from mach.util import UserError
-from mozpack import executables
-from mozpack.files import FileFinder, JarFinder, TarFinder
+from mozpack.files import FileFinder, TarFinder
 from mozpack.mozjar import JarReader, JarWriter
-from mozpack.packager.unpack import UnpackFinder
 from mozversioncontrol import get_repository_object
 
 from mozbuild.artifact_builds import JOB_CHOICES
@@ -81,48 +75,11 @@ NUM_REVISIONS_TO_QUERY = 500
 
 MAX_CACHED_TASKS = 400  # Number of pushheads to cache Task Cluster task data for.
 
-# Downloaded artifacts are cached, and a subset of their contents extracted for
-# easy installation.  This is most noticeable on Mac OS X: since mounting and
-# copying from DMG files is very slow, we extract the desired binaries to a
-# separate archive for fast re-installation.
+# Cache the selected files in a separate archive for repeated installation.
 PROCESSED_SUFFIX = ".processed.jar"
 UNFILTERED_PROJECT_PACKAGE_PROCESSED_SUFFIX = (
     ".unfiltered_project_package.processed.jar"
 )
-
-
-def _future_result(future):
-    """Wait for the result of ``future``.
-
-    Waiting without a timeout blocks in a way that can't be interrupted with
-    Ctrl-C on Windows before Python 3.14, so wait in small increments.
-    """
-    while True:
-        try:
-            return future.result(timeout=0.1)
-        except FutureTimeoutError:
-            pass
-
-
-def _dmg_tools(log):
-    """Return the libdmg-hfsplus tools that let mozinstall extract a DMG instead
-    of mounting it, which needs access to /Volumes."""
-    from mozbuild.bootstrap import bootstrap_toolchain
-
-    dmg_tool = buildconfig.substs.get("DMG_TOOL") or bootstrap_toolchain(
-        "dmg/dmg", allow_failure=True
-    )
-    hfs_tool = buildconfig.substs.get("HFS_TOOL") or (
-        dmg_tool and bootstrap_toolchain("dmg/hfsplus", allow_failure=True)
-    )
-    if not (dmg_tool and hfs_tool):
-        log(
-            logging.WARN,
-            "artifact",
-            {},
-            "The dmg tools are not available, mounting the DMG instead.",
-        )
-    return dmg_tool, hfs_tool
 
 
 class GeckoJobConfiguration:
@@ -145,10 +102,6 @@ class GeckoJobConfiguration:
         "releases/mozilla-esr115",
     ]
     try_tree = "try"
-
-
-class AndroidJobConfiguration(GeckoJobConfiguration):
-    product = "mobile"
 
 
 class ThunderbirdJobConfiguration:
@@ -620,117 +573,6 @@ class ArtifactJob:
         return self.job_configuration.default_candidate_trees
 
 
-class AndroidArtifactJob(ArtifactJob):
-    package_re = r"public/build/target\.maven\.zip$"
-    job_configuration = AndroidJobConfiguration
-
-    @property
-    def _host_jna_arch(self):
-        """Map host platform to JNA's architecture directory name."""
-        os_arch = self._substs.get("HOST_OS_ARCH", "")
-        # JNA uses hyphenated arch names (e.g. `x86-64`) but `HOST_CPU_ARCH`
-        # is underscored (e.g. `x86_64`).
-        cpu = self._substs.get("HOST_CPU_ARCH", "x86_64").replace("_", "-")
-        if os_arch == "Darwin":
-            return f"darwin-{cpu}"
-        elif os_arch == "WINNT":
-            return f"win32-{cpu}"
-        return f"linux-{cpu}"
-
-    @property
-    def package_artifact_patterns(self):
-        return {
-            # Android target libraries.
-            f"**/{self._substs['ANDROID_CPU_ARCH']}/{self._substs['DLL_PREFIX']}*{self._substs['DLL_SUFFIX']}",
-            # Desktop host libraries for libsForTests.
-            f"{self._host_jna_arch}/{self._substs['HOST_DLL_PREFIX']}*{self._substs['HOST_DLL_SUFFIX']}",
-        }
-
-    def process_package_artifact(self, filename, processed_filename):
-        # Extract all libraries into the root, which will get copied into `dist/bin` and `dist/host/bin`.
-        with self.get_writer(file=processed_filename, compress=False) as writer:
-            zip_path = filename
-
-            for pattern, prefix in (
-                (
-                    "**/full-megazord-libsForTests*.jar",
-                    f"host/bin/appservices/resources/{self._host_jna_arch}",
-                ),
-                ("**/geckoview-*.aar", "bin"),
-            ):
-                # New `JarReader` each time to avoid iteration ordering issues.
-                for aar_path, aar_file in JarFinder(zip_path, JarReader(zip_path)).find(
-                    pattern
-                ):
-                    # exoplayer2 is bundled in `target.maven.zip` but its
-                    # libs aren't needed for libsForTests.
-                    if "exoplayer2" in aar_path:
-                        continue
-
-                    self.log(
-                        logging.DEBUG,
-                        "artifact",
-                        {"aar_path": aar_path},
-                        "Processing Maven artifact {aar_path}",
-                    )
-
-                    jar_finder = JarFinder(
-                        aar_file.file.filename, JarReader(fileobj=aar_file.open())
-                    )
-                    for p, f in jar_finder:
-                        if not any(
-                            mozpath.match(p, pat)
-                            for pat in self.package_artifact_patterns
-                        ):
-                            continue
-
-                        dirname, basename = os.path.split(p)
-                        procname = mozpath.join(prefix, basename)
-                        self.log(
-                            logging.DEBUG,
-                            "artifact",
-                            {"basename": basename, "procname": procname},
-                            "Adding {procname} to processed archive",
-                        )
-
-                        writer.add(procname.encode("utf-8"), f.open())
-
-    def process_symbols_archive(self, filename, processed_filename):
-        ArtifactJob.process_symbols_archive(
-            self, filename, processed_filename, skip_compressed=True
-        )
-
-        if not self._symbols_archive_suffix.startswith("crashreporter-symbols-full."):
-            return
-
-        import gzip
-
-        with self.get_writer(file=processed_filename, compress_level=5) as writer:
-            for symbols_filename, entry in self.iter_artifact_archive(filename):
-                if not symbols_filename.endswith(".gz"):
-                    continue
-
-                # Uncompress "libxul.so/D3271457813E976AE7BF5DAFBABABBFD0/libxul.so.dbg.gz"
-                # into "libxul.so.dbg".
-                #
-                # After running `settings append target.debug-file-search-paths $file`,
-                # where file=/path/to/topobjdir/dist/crashreporter-symbols,
-                # Android Studio's lldb (7.0.0, at least) will find the ELF debug symbol files.
-                #
-                # There are other paths that will work but none seem more desireable.  See
-                # https://github.com/llvm-mirror/lldb/blob/882670690ca69d9dd96b7236c620987b11894af9/source/Host/common/Symbols.cpp#L324.
-                basename = os.path.basename(symbols_filename).replace(".gz", "")
-                destpath = mozpath.join("crashreporter-symbols", basename)
-                self.log(
-                    logging.DEBUG,
-                    "artifact",
-                    {"destpath": destpath},
-                    "Adding uncompressed ELF debug symbol file "
-                    "{destpath} to processed archive",
-                )
-                writer.add(destpath.encode("utf-8"), gzip.GzipFile(fileobj=entry))
-
-
 class LinuxArtifactJob(ArtifactJob):
     package_re = r"public/build/target\.tar\.(bz2|xz)$"
     job_configuration = GeckoJobConfiguration
@@ -743,7 +585,6 @@ class LinuxArtifactJob(ArtifactJob):
         "{product}/{product}-bin",
         "{product}/pingsender",
         "{product}/plugin-container",
-        "{product}/updater",
         "{product}/gfxtest",
         "{product}/**/*.so",
         # Preserve signatures when present.
@@ -794,249 +635,15 @@ class LinuxArtifactJob(ArtifactJob):
             )
 
 
-class ResignJarWriter(JarWriter):
-    def __init__(self, job, **kwargs):
-        super().__init__(**kwargs)
-        self._job = job
-
-    def add(self, name, data, mode=None):
-        if self._job._substs["HOST_OS_ARCH"] == "Darwin":
-            # Wrap in a BufferedReader so that executable.get_type can peek at the
-            # data signature without subsequent read() being affected.
-            data = BufferedReader(data)
-            if executables.get_type(data) == executables.MACHO:
-                # If the file is a Mach-O binary, we run `codesign -s - -f` against
-                # it to force a local codesign against the original binary, which is
-                # likely unsigned. As of writing, only arm64 macs require codesigned
-                # binaries, but it doesn't hurt to do it on intel macs as well
-                # preemptively, because they could end up with the same requirement
-                # in future versions of macOS.
-                tmp = tempfile.NamedTemporaryFile(delete=False)
-                try:
-                    shutil.copyfileobj(data, tmp)
-                    tmp.close()
-                    self._job.log(
-                        logging.DEBUG,
-                        "artifact",
-                        {"path": name.decode("utf-8")},
-                        "Re-signing {path}",
-                    )
-                    subprocess.check_call(
-                        ["codesign", "-s", "-", "-f", tmp.name],
-                        stdout=subprocess.DEVNULL,
-                        stderr=subprocess.DEVNULL,
-                    )
-                    data = open(tmp.name, "rb")
-                finally:
-                    os.unlink(tmp.name)
-        super().add(name, data, mode=mode)
-
-
-class MacArtifactJob(ArtifactJob):
-    package_re = r"public/build/target\.dmg$"
-    job_configuration = GeckoJobConfiguration
-
-    # These get copied into dist/bin without the path, so "root/a/b/c" -> "dist/bin/c".
-    _paths_no_keep_path = (
-        (
-            "Contents/MacOS",
-            [
-                "crashhelper",
-                "crashreporter.app/Contents/MacOS/crashreporter",
-                "{product}",
-                "{product}-bin",
-                "*.dylib",
-                "nmhproxy",
-                "pingsender",
-                "plugin-container.app/Contents/MacOS/plugin-container",
-                "updater.app/Contents/MacOS/org.mozilla.updater",
-                # 'xpcshell',
-                "XUL",
-            ],
-        ),
-        ("Contents/Library/LaunchServices", ["org.mozilla.dmgInstallHelper"]),
-    )
-
-    @property
-    def _extra_archives(self):
-        extra_archives = super()._extra_archives
-        extra_archives.update({
-            ".update_framework_artifacts.zip": {
-                "description": "Update-related macOS Framework Artifacts",
-                "src_prefix": "",
-                "dest_prefix": "update_framework_artifacts",
-            },
-        })
-        return extra_archives
-
-    @property
-    def paths_no_keep_path(self):
-        formatted = []
-        for root, paths in self._paths_no_keep_path:
-            formatted.append((root, [p.format(product=self.product) for p in paths]))
-
-        return tuple(formatted)
-
-    @contextmanager
-    def get_writer(self, **kwargs):
-        with ResignJarWriter(self, **kwargs) as writer:
-            yield writer
-
-    def process_package_artifact(self, filename, processed_filename):
-        tempdir = tempfile.mkdtemp()
-        try:
-            self.log(
-                logging.DEBUG,
-                "artifact",
-                {"tempdir": tempdir},
-                "Unpacking DMG into {tempdir}",
-            )
-            dmg_tool, hfs_tool = _dmg_tools(self.log)
-            mozinstall.install(filename, tempdir, dmg_tool=dmg_tool, hfs_tool=hfs_tool)
-
-            bundle_dirs = glob.glob(mozpath.join(tempdir, "*.app"))
-            if len(bundle_dirs) != 1:
-                raise ValueError(f"Expected one source bundle, found: {bundle_dirs}")
-            [source] = bundle_dirs
-
-            # These get copied into dist/bin with the path, so "root/a/b/c" -> "dist/bin/a/b/c".
-            paths_keep_path = [
-                (
-                    "Contents/Resources",
-                    [
-                        "browser/components/libbrowsercomps.dylib",
-                        "dependentlibs.list",
-                        # 'firefox',
-                        "gmp-clearkey/0.1/libclearkey.dylib",
-                        # 'gmp-fake/1.0/libfake.dylib',
-                        # 'gmp-fakeopenh264/1.0/libfakeopenh264.dylib',
-                    ],
-                )
-            ]
-
-            with self.get_writer(file=processed_filename, compress=False) as writer:
-                for root, paths in self.paths_no_keep_path:
-                    finder = UnpackFinder(mozpath.join(source, root))
-                    for path in paths:
-                        for p, f in finder.find(path):
-                            self.log(
-                                logging.DEBUG,
-                                "artifact",
-                                {"path": p},
-                                "Adding {path} to processed archive",
-                            )
-                            destpath = mozpath.join("bin", os.path.basename(p))
-                            writer.add(destpath.encode("utf-8"), f.open(), mode=f.mode)
-
-                for root, paths in paths_keep_path:
-                    finder = UnpackFinder(mozpath.join(source, root))
-                    for path in paths:
-                        for p, f in finder.find(path):
-                            self.log(
-                                logging.DEBUG,
-                                "artifact",
-                                {"path": p},
-                                "Adding {path} to processed archive",
-                            )
-                            destpath = mozpath.join("bin", p)
-                            writer.add(destpath.encode("utf-8"), f.open(), mode=f.mode)
-
-        finally:
-            try:
-                shutil.rmtree(tempdir)
-            except OSError:
-                self.log(
-                    logging.WARN,
-                    "artifact",
-                    {"tempdir": tempdir},
-                    "Unable to delete {tempdir}",
-                )
-                pass
-
-
-class WinArtifactJob(ArtifactJob):
-    package_re = r"public/build/target\.(zip|tar\.gz)$"
-    job_configuration = GeckoJobConfiguration
-
-    _package_artifact_patterns = {
-        "{product}/dependentlibs.list",
-        "{product}/**/*.dll",
-        "{product}/**/*.exe",
-        "{product}/*.tlb",
-    }
-
-    @property
-    def package_artifact_patterns(self):
-        return {p.format(product=self.product) for p in self._package_artifact_patterns}
-
-    # These are a subset of TEST_HARNESS_BINS in testing/mochitest/Makefile.in.
-    # See `ArtifactJob.test_artifact_patterns` for why the order matters.
-    test_artifact_patterns = (
-        ("bin/BadCertAndPinningServer.exe", ("bin", "bin")),
-        ("bin/DelegatedCredentialsServer.exe", ("bin", "bin")),
-        ("bin/EncryptedClientHelloServer.exe", ("bin", "bin")),
-        ("bin/FaultyServer.exe", ("bin", "bin")),
-        ("bin/GenerateOCSPResponse.exe", ("bin", "bin")),
-        ("bin/OCSPStaplingServer.exe", ("bin", "bin")),
-        ("bin/SanctionsTestServer.exe", ("bin", "bin")),
-        ("bin/ZeroRttAcceptServer.exe", ("bin", "bin")),
-        ("bin/certutil.exe", ("bin", "bin")),
-        ("bin/geckodriver.exe", ("bin", "bin")),
-        ("bin/minidumpwriter.exe", ("bin", "bin")),
-        ("bin/pk12util.exe", ("bin", "bin")),
-        ("bin/screenshot.exe", ("bin", "bin")),
-        ("bin/ssltunnel.exe", ("bin", "bin")),
-        ("bin/xpcshell.exe", ("bin", "bin")),
-        ("bin/http3server.exe", ("bin", "bin")),
-        ("bin/plugins/gmp-*/*/*", ("bin/plugins", "bin")),
-        ("bin/plugins/*", ("bin/plugins", "plugins")),
-        ("bin/components/*", ("bin/components", "bin/components")),
-    )
-
-    def process_package_artifact(self, filename, processed_filename):
-        added_entry = False
-        with self.get_writer(file=processed_filename, compress=False) as writer:
-            for p, f in UnpackFinder(JarFinder(filename, JarReader(filename))):
-                if not any(
-                    mozpath.match(p, pat) for pat in self.package_artifact_patterns
-                ):
-                    continue
-
-                # strip off the relative "firefox/" bit from the path:
-                basename = mozpath.relpath(p, self.product)
-                basename = mozpath.join("bin", basename)
-                self.log(
-                    logging.DEBUG,
-                    "artifact",
-                    {"basename": basename},
-                    "Adding {basename} to processed archive",
-                )
-                writer.add(basename.encode("utf-8"), f.open(), mode=f.mode)
-                added_entry = True
-
-        if not added_entry:
-            raise ValueError(
-                f'Archive format changed! No pattern from "{self.artifact_patterns}"'
-                "matched an archive path."
-            )
-
-
 class UnfilteredProjectPackageArtifactJob(ArtifactJob):
     """An `ArtifactJob` that processes only the main project package and is
     unfiltered, i.e., does not change the internal structure of the main
-    package.  For use in repackaging, where the artifact build mode VCS and
-    Taskcluster integration is convenient but the whole package is needed (and
-    DMGs are slow to work with locally).
-
-    Desktop-only at this time.
+    package. For use in repackaging, where the artifact build mode VCS and
+    Taskcluster integration is convenient but the whole Linux package is needed.
 
     """
 
-    # Can't yet handle `AndroidArtifactJob` uniformly, since the `product` is "mobile".
-    package_re = "|".join([
-        f"({cls.package_re})"
-        for cls in (LinuxArtifactJob, MacArtifactJob, WinArtifactJob)
-    ])
+    package_re = LinuxArtifactJob.package_re
     job_configuration = GeckoJobConfiguration
     _licenses_artifact = None
 
@@ -1053,18 +660,10 @@ class UnfilteredProjectPackageArtifactJob(ArtifactJob):
                 {"tempdir": tempdir},
                 "Unpacking into {tempdir}",
             )
-            is_dmg = filename.endswith(".dmg")
-            dmg_tool, hfs_tool = _dmg_tools(self.log) if is_dmg else (None, None)
-            mozinstall.install(filename, tempdir, dmg_tool=dmg_tool, hfs_tool=hfs_tool)
-
-            # Avoid mismatches between local packages (Nightly.app) and CI artifacts
-            # (Firefox Nightly.app).
-            if is_dmg:
-                bundle_dirs = glob.glob(mozpath.join(tempdir, "*.app"))
-            else:
-                bundle_dirs = glob.glob(
-                    mozpath.join(tempdir, self._substs["MOZ_APP_NAME"])
-                )
+            mozinstall.install(filename, tempdir)
+            bundle_dirs = glob.glob(
+                mozpath.join(tempdir, self._substs["MOZ_APP_NAME"])
+            )
 
             if len(bundle_dirs) != 1:
                 raise ValueError(f"Expected one source bundle, found: {bundle_dirs}")
@@ -1074,8 +673,6 @@ class UnfilteredProjectPackageArtifactJob(ArtifactJob):
                 finder = FileFinder(source)
                 for p, f in finder.find("*"):
                     q = p
-                    if is_dmg:
-                        q = mozpath.join(self._substs["MOZ_MACBUNDLE_NAME"], q)
                     self.log(
                         logging.DEBUG,
                         "artifact",
@@ -1096,21 +693,7 @@ class UnfilteredProjectPackageArtifactJob(ArtifactJob):
                 )
 
 
-def startswithwhich(s, prefixes):
-    for prefix in prefixes:
-        if s.startswith(prefix):
-            return prefix
-
-
-JOB_DETAILS = {
-    j: {
-        "android": AndroidArtifactJob,
-        "linux": LinuxArtifactJob,
-        "macosx": MacArtifactJob,
-        "win": WinArtifactJob,
-    }[startswithwhich(j, ("android", "linux", "macosx", "win"))]
-    for j in JOB_CHOICES
-}
+JOB_DETAILS = dict.fromkeys(JOB_CHOICES, LinuxArtifactJob)
 
 
 def cachedmethod(cachefunc):
@@ -1290,16 +873,8 @@ class TaskCache(CacheManager):
         # 'autoland'
         tree = tree.split("/")[1] if "/" in tree else tree
 
-        # Optimized builds are normally only published to the `.shippable`
-        # index. Some consumers (e.g. the Android Gradle python tests) run on
-        # autoland, where shippable Android builds aren't scheduled by default;
-        # with MOZ_ARTIFACT_ALLOW_NON_SHIPPABLE they fall back to the regular
-        # per-push opt builds. The shippable index is still tried first, so
-        # branches that only publish shippable builds (central, beta, release,
-        # esr) are unaffected. See bug 1768186 for lifting this more generally.
-        # The app-services duplicates are not shippable builds, so they
-        # publish the plain namespace rather than the shippable one.
-        if job.endswith("-opt") and "-appservices-" not in job:
+        # Prefer the shippable index, with an opt-in fallback for local builds.
+        if job.endswith("-opt"):
             if os.environ.get("MOZ_ARTIFACT_ALLOW_NON_SHIPPABLE"):
                 trees = [f"{tree}.shippable", tree]
             else:
@@ -1341,7 +916,6 @@ class Artifacts:
         self,
         tree,
         substs,
-        defines,
         job=None,
         log=None,
         cache_dir=".",
@@ -1367,7 +941,6 @@ class Artifacts:
             )
 
         self._substs = substs
-        self._defines = defines
         self._tree = tree
         self._job = job or self._guess_artifact_job()
         self._log = log
@@ -1501,41 +1074,12 @@ class Artifacts:
         return "firefox"
 
     def _guess_artifact_job(self):
-        # Add the "-debug" suffix to the guessed artifact job name
-        # if MOZ_DEBUG is enabled.
-        if self._substs.get("MOZ_DEBUG"):
-            target_suffix = "-debug"
-        else:
-            target_suffix = "-opt"
-
-        if self._substs.get("MOZ_BUILD_APP", "") == "mobile/android":
-            if self._substs.get("MOZ_APPSERVICES_IN_TREE"):
-                target_suffix = "-appservices" + target_suffix
-            if self._substs["ANDROID_CPU_ARCH"] == "x86_64":
-                return "android-x86_64" + target_suffix
-            if self._substs["ANDROID_CPU_ARCH"] == "arm64-v8a":
-                return "android-aarch64" + target_suffix
-            return "android-arm" + target_suffix
-
-        target_64bit = False
-        if self._substs["TARGET_CPU"] == "x86_64":
-            target_64bit = True
-
-        if self._defines.get("XP_LINUX", False):
-            if self._substs["TARGET_CPU"] == "aarch64":
-                return "linux64-aarch64" + target_suffix
-            return ("linux64" if target_64bit else "linux") + target_suffix
-        if self._defines.get("XP_WIN", False):
-            if self._substs["TARGET_CPU"] == "aarch64":
-                return "win64-aarch64" + target_suffix
-            return ("win64" if target_64bit else "win32") + target_suffix
-        if self._defines.get("XP_MACOSX", False):
-            if self._substs["TARGET_CPU"] == "x86_64":
-                return "macosx64" + target_suffix
-            if self._substs["TARGET_CPU"] == "aarch64":
-                return "macosx64-aarch64" + target_suffix
-
-        raise Exception("Cannot determine default job for |mach artifact|!")
+        target_cpu = self._substs["TARGET_CPU"]
+        jobs = {"x86_64": "linux64", "aarch64": "linux64-aarch64"}
+        if target_cpu not in jobs:
+            raise ValueError(f"Unsupported artifact target CPU: {target_cpu}")
+        suffix = "debug" if self._substs.get("MOZ_DEBUG") else "opt"
+        return f"{jobs[target_cpu]}-{suffix}"
 
     def _pushheads_from_rev(self, rev, count):
         """Queries hg.mozilla.org's json-pushlog for pushheads that are nearby
@@ -1937,7 +1481,7 @@ https://firefox-source-docs.mozilla.org/contributing/vcs/mercurial_bundles.html
             futures = [executor.submit(prepare, source) for source in sources]
             try:
                 for future in futures:
-                    if prepared := _future_result(future):
+                    if prepared := future.result():
                         self._install_processed_file(*prepared, distdir)
             except BaseException:
                 self._artifact_cache.cancel()

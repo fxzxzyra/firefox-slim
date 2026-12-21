@@ -3,8 +3,10 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import os
+import tarfile
 import tempfile
 import zipfile
+from io import BytesIO
 from unittest import TestCase, mock
 
 import buildconfig
@@ -12,15 +14,12 @@ import mozpack.path as mozpath
 import mozunit
 
 from mozbuild.artifacts import (
-    AndroidArtifactJob,
     ArtifactJob,
     Artifacts,
     GeckoJobConfiguration,
     LinuxArtifactJob,
-    MacArtifactJob,
     ThunderbirdJobConfiguration,
     UnfilteredProjectPackageArtifactJob,
-    WinArtifactJob,
 )
 
 
@@ -111,10 +110,7 @@ class TestLicensesArtifact(TestCase):
 class TestTestArtifactPatterns(TestCase):
     JOB_CLASSES = (
         ArtifactJob,
-        AndroidArtifactJob,
         LinuxArtifactJob,
-        MacArtifactJob,
-        WinArtifactJob,
     )
 
     def _resolve(self, job_class, entry):
@@ -212,6 +208,136 @@ class TestThunderbirdMixin(TestCase):
         # `MOZ_APP_VERSION_DISPLAY` won't have any impact.
         buildconfig.substs["MOZ_APP_VERSION_DISPLAY"] = ""
         self.assertEqual(job.candidate_trees, expected_trees)
+
+
+class TestLinuxArtifactPackages(TestCase):
+    def _write_package(self, path, entries):
+        with tarfile.open(path, "w:bz2") as archive:
+            for name, content, mode in entries:
+                entry = tarfile.TarInfo(name)
+                entry.size = len(content)
+                entry.mode = mode
+                archive.addfile(entry, BytesIO(content))
+
+    def test_filtered_package_preserves_binaries_and_modes(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            package = os.path.join(tmpdir, "target.tar.bz2")
+            processed = package + ".jar"
+            self._write_package(
+                package,
+                [
+                    ("firefox/firefox", b"browser", 0o755),
+                    ("firefox/libxul.so", b"library", 0o644),
+                    ("firefox/gmp-fake/1.0/libfake.so", b"plugin", 0o755),
+                    ("firefox/updater", b"retired updater", 0o755),
+                    ("firefox/README", b"unselected", 0o644),
+                ],
+            )
+            LinuxArtifactJob(download_tests=False).process_package_artifact(
+                package, processed
+            )
+            with zipfile.ZipFile(processed) as archive:
+                self.assertEqual(
+                    set(archive.namelist()),
+                    {"bin/firefox", "bin/libxul.so", "bin/gmp-fake/1.0/libfake.so"},
+                )
+                self.assertEqual(archive.read("bin/firefox"), b"browser")
+                self.assertEqual(archive.read("bin/libxul.so"), b"library")
+                self.assertEqual(
+                    archive.getinfo("bin/firefox").external_attr >> 16 & 0o777,
+                    0o755,
+                )
+
+    def test_package_without_selected_files_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            package = os.path.join(tmpdir, "target.tar.bz2")
+            self._write_package(package, [("firefox/README", b"data", 0o644)])
+            with self.assertRaises(ValueError):
+                LinuxArtifactJob(download_tests=False).process_package_artifact(
+                    package, package + ".jar"
+                )
+
+    def test_local_install_preserves_selected_files(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            package = os.path.join(tmpdir, "target.tar.bz2")
+            self._write_package(
+                package,
+                [
+                    ("firefox/firefox", b"browser", 0o755),
+                    ("firefox/libxul.so", b"library", 0o644),
+                    ("firefox/updater", b"retired updater", 0o755),
+                ],
+            )
+            artifacts = Artifacts(
+                None,
+                {"TARGET_CPU": "x86_64"},
+                git="git",
+                cache_dir=os.path.join(tmpdir, "cache"),
+                download_tests=False,
+            )
+            dist = os.path.join(tmpdir, "dist")
+            self.assertEqual(artifacts.install_from_files([package], dist), 0)
+            with open(os.path.join(dist, "bin", "firefox"), "rb") as binary:
+                self.assertEqual(binary.read(), b"browser")
+            self.assertFalse(os.path.exists(os.path.join(dist, "bin", "updater")))
+
+    def test_failed_processing_discards_partial_cache_output(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            package = os.path.join(tmpdir, "target.tar.bz2")
+            with open(package, "wb") as archive:
+                archive.write(b"not an archive")
+            artifacts = Artifacts(
+                None,
+                {"TARGET_CPU": "x86_64"},
+                git="git",
+                cache_dir=os.path.join(tmpdir, "cache"),
+                download_tests=False,
+            )
+            with self.assertRaises(tarfile.ReadError):
+                artifacts.install_from_files([package], os.path.join(tmpdir, "dist"))
+            self.assertFalse(os.path.exists(package + ".processed.jar"))
+
+    def test_unfiltered_package_preserves_the_package_tree(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            package = os.path.join(tmpdir, "target.tar.bz2")
+            processed = package + ".jar"
+            self._write_package(
+                package,
+                [
+                    ("firefox/firefox", b"browser", 0o755),
+                    ("firefox/browser/defaults/preferences.js", b"prefs", 0o644),
+                ],
+            )
+            job = UnfilteredProjectPackageArtifactJob(
+                download_tests=False, substs={"MOZ_APP_NAME": "firefox"}
+            )
+            job.process_package_artifact(package, processed)
+            with zipfile.ZipFile(processed) as archive:
+                self.assertEqual(
+                    set(archive.namelist()),
+                    {"firefox", "browser/defaults/preferences.js"},
+                )
+                self.assertEqual(
+                    archive.read("browser/defaults/preferences.js"), b"prefs"
+                )
+
+
+class TestLinuxArtifactSelection(TestCase):
+    def test_default_job_follows_architecture_and_build_type(self):
+        artifacts = Artifacts.__new__(Artifacts)
+        for cpu, platform in (("x86_64", "linux64"), ("aarch64", "linux64-aarch64")):
+            for debug, suffix in ((False, "opt"), (True, "debug")):
+                with self.subTest(cpu=cpu, debug=debug):
+                    artifacts._substs = {"TARGET_CPU": cpu, "MOZ_DEBUG": debug}
+                    self.assertEqual(
+                        artifacts._guess_artifact_job(), f"{platform}-{suffix}"
+                    )
+
+    def test_unsupported_architecture_is_rejected(self):
+        artifacts = Artifacts.__new__(Artifacts)
+        artifacts._substs = {"TARGET_CPU": "unsupported"}
+        with self.assertRaises(ValueError):
+            artifacts._guess_artifact_job()
 
 
 class FakePushheadCache:
