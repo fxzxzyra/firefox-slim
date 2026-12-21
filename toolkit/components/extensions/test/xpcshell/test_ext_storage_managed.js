@@ -1,9 +1,5 @@
 "use strict";
 
-ChromeUtils.defineESModuleGetters(this, {
-  MockRegistry: "resource://testing-common/MockRegistry.sys.mjs",
-});
-
 const MANIFEST = {
   name: "test-storage-managed@mozilla.com",
   description: "",
@@ -38,30 +34,15 @@ add_task(async function setup() {
   };
   Services.dirsvc.registerProvider(dirProvider);
 
-  let typeSlug =
-    AppConstants.platform === "linux" ? "managed-storage" : "ManagedStorage";
+  const typeSlug = "managed-storage";
   await IOUtils.makeDirectory(PathUtils.join(tmpDir.path, typeSlug));
 
   let path = PathUtils.join(tmpDir.path, typeSlug, `${MANIFEST.name}.json`);
   await IOUtils.writeJSON(path, MANIFEST);
 
-  let registry;
-  if (AppConstants.platform === "win") {
-    registry = new MockRegistry();
-    registry.setValue(
-      Ci.nsIWindowsRegKey.ROOT_KEY_CURRENT_USER,
-      `Software\\\Mozilla\\\ManagedStorage\\${MANIFEST.name}`,
-      "",
-      path
-    );
-  }
-
   registerCleanupFunction(() => {
     Services.dirsvc.unregisterProvider(dirProvider);
     tmpDir.remove(true);
-    if (registry) {
-      registry.shutdown();
-    }
   });
 });
 

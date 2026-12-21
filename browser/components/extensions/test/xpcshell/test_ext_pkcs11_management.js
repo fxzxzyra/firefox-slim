@@ -1,7 +1,6 @@
 "use strict";
 
 ChromeUtils.defineESModuleGetters(this, {
-  MockRegistry: "resource://testing-common/MockRegistry.sys.mjs",
   ctypes: "resource://gre/modules/ctypes.sys.mjs",
 });
 
@@ -9,8 +8,7 @@ do_get_profile();
 
 let tmpDir;
 let baseDir;
-let slug =
-  AppConstants.platform === "linux" ? "pkcs11-modules" : "PKCS11Modules";
+const slug = "pkcs11-modules";
 
 add_task(async function setupTest() {
   tmpDir = await IOUtils.createUniqueDirectory(
@@ -52,78 +50,42 @@ async function setupManifests(modules) {
 
     let manifestPath = PathUtils.join(baseDir, `${module.name}.json`);
     await IOUtils.writeJSON(manifestPath, manifest);
-
-    return manifestPath;
   }
 
-  switch (AppConstants.platform) {
-    case "macosx":
-    case "linux": {
-      let dirProvider = {
-        getFile(property) {
-          if (
-            property == "XREUserNativeManifests" ||
-            property == "XRESysNativeManifests"
-          ) {
-            return new FileUtils.File(tmpDir);
-          }
-          return null;
-        },
-      };
-
-      Services.dirsvc.registerProvider(dirProvider);
-      registerCleanupFunction(() => {
-        Services.dirsvc.unregisterProvider(dirProvider);
-      });
-
-      for (let module of modules) {
-        await writeManifest(module);
+  let dirProvider = {
+    getFile(property) {
+      if (
+        property == "XREUserNativeManifests" ||
+        property == "XRESysNativeManifests"
+      ) {
+        return new FileUtils.File(tmpDir);
       }
-      break;
-    }
+      return null;
+    },
+  };
 
-    case "win": {
-      const REGKEY = String.raw`Software\Mozilla\PKCS11Modules`;
+  Services.dirsvc.registerProvider(dirProvider);
+  registerCleanupFunction(() => {
+    Services.dirsvc.unregisterProvider(dirProvider);
+  });
 
-      let registry = new MockRegistry();
-      registerCleanupFunction(() => {
-        registry.shutdown();
-      });
-
-      for (let module of modules) {
-        let manifestPath = await writeManifest(module);
-        registry.setValue(
-          Ci.nsIWindowsRegKey.ROOT_KEY_CURRENT_USER,
-          `${REGKEY}\\${module.name}`,
-          "",
-          manifestPath
-        );
-      }
-      break;
-    }
-
-    default:
-      ok(
-        false,
-        `Loading of PKCS#11 modules is not supported on ${AppConstants.platform}`
-      );
+  for (let module of modules) {
+    await writeManifest(module);
   }
 }
 
 add_task(async function test_pkcs11() {
   async function background() {
     try {
-      const { os } = await browser.runtime.getPlatformInfo();
-      if (os !== "win") {
-        // Expect this call to not throw (explicitly cover regression fixed in Bug 1759162).
-        let isInstalledNonAbsolute = await browser.pkcs11.isModuleInstalled(
-          "testmoduleNonAbsolutePath"
-        );
-        browser.test.assertFalse(
-          isInstalledNonAbsolute,
-          "PKCS#11 module with non absolute path expected to not be installed"
-        );
-      }
+      // Expect this call to not throw (explicitly cover regression fixed in Bug 1759162).
+      let isInstalledNonAbsolute = await browser.pkcs11.isModuleInstalled(
+        "testmoduleNonAbsolutePath"
+      );
+      browser.test.assertFalse(
+        isInstalledNonAbsolute,
+        "PKCS#11 module with non absolute path expected to not be installed"
+      );
+
       let isInstalled = await browser.pkcs11.isModuleInstalled("testmodule");
       browser.test.assertFalse(
         isInstalled,

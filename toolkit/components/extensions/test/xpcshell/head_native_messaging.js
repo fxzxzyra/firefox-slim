@@ -1,34 +1,22 @@
 "use strict";
 
-/* globals AppConstants, FileUtils */
+/* globals FileUtils */
 /* exported getSubprocessCount, setupHosts, waitForSubprocessExit */
 
 ChromeUtils.defineESModuleGetters(this, {
-  MockRegistry: "resource://testing-common/MockRegistry.sys.mjs",
+  SubprocessImpl: "resource://gre/modules/subprocess/subprocess_unix.sys.mjs",
 });
-if (AppConstants.platform == "win") {
-  ChromeUtils.defineESModuleGetters(this, {
-    SubprocessImpl: "resource://gre/modules/subprocess/subprocess_win.sys.mjs",
-  });
-} else {
-  ChromeUtils.defineESModuleGetters(this, {
-    SubprocessImpl: "resource://gre/modules/subprocess/subprocess_unix.sys.mjs",
-  });
-}
 
 const { Subprocess } = ChromeUtils.importESModule(
   "resource://gre/modules/Subprocess.sys.mjs"
 );
 
 // It's important that we use a space in this directory name to make sure we
-// correctly handle executing batch files with spaces in their path.
+// correctly handle executing native hosts with spaces in their path.
 let tmpDir = FileUtils.getDir("TmpD", ["Native Messaging"]);
 tmpDir.createUnique(Ci.nsIFile.DIRECTORY_TYPE, FileUtils.PERMS_DIRECTORY);
 
-const TYPE_SLUG =
-  AppConstants.platform === "linux"
-    ? "native-messaging-hosts"
-    : "NativeMessagingHosts";
+const TYPE_SLUG = "native-messaging-hosts";
 
 add_setup(async function setup() {
   await IOUtils.makeDirectory(PathUtils.join(tmpDir.path, TYPE_SLUG));
@@ -47,11 +35,11 @@ const ID = "native@tests.mozilla.org";
 async function setupHosts(scripts) {
   const pythonPath = await Subprocess.pathSearch(Services.env.get("PYTHON"));
 
-  async function writeManifest(script, scriptPath, path) {
+  async function writeManifest(script, path) {
     let body = `#!${pythonPath} -u\n${script.script}`;
 
-    await IOUtils.writeUTF8(scriptPath, body);
-    await IOUtils.setPermissions(scriptPath, 0o755);
+    await IOUtils.writeUTF8(path, body);
+    await IOUtils.setPermissions(path, 0o755);
 
     let manifest = {
       name: script.name,
@@ -66,73 +54,28 @@ async function setupHosts(scripts) {
 
     let manifestPath = getPath(`${script.name}.json`);
     await IOUtils.writeJSON(manifestPath, manifest);
-
-    return manifestPath;
   }
 
-  switch (AppConstants.platform) {
-    case "macosx":
-    case "linux": {
-      let dirProvider = {
-        getFile(property) {
-          if (property == "XREUserNativeManifests") {
-            return tmpDir.clone();
-          } else if (property == "XRESysNativeManifests") {
-            return tmpDir.clone();
-          }
-          return null;
-        },
-      };
-
-      Services.dirsvc.registerProvider(dirProvider);
-      registerCleanupFunction(() => {
-        Services.dirsvc.unregisterProvider(dirProvider);
-      });
-
-      for (let script of scripts) {
-        let path = getPath(`${script.name}.py`);
-
-        await writeManifest(script, path, path);
+  let dirProvider = {
+    getFile(property) {
+      if (property == "XREUserNativeManifests") {
+        return tmpDir.clone();
+      } else if (property == "XRESysNativeManifests") {
+        return tmpDir.clone();
       }
-      break;
-    }
+      return null;
+    },
+  };
 
-    case "win": {
-      const REGKEY = String.raw`Software\Mozilla\NativeMessagingHosts`;
+  Services.dirsvc.registerProvider(dirProvider);
+  registerCleanupFunction(() => {
+    Services.dirsvc.unregisterProvider(dirProvider);
+  });
 
-      let registry = new MockRegistry();
-      registerCleanupFunction(() => {
-        registry.shutdown();
-      });
+  for (let script of scripts) {
+    let path = getPath(`${script.name}.py`);
 
-      for (let script of scripts) {
-        let { scriptExtension = "bat" } = script;
-
-        // It's important that we use a space in this filename. See directory
-        // name comment above.
-        let batPath = getPath(`batch ${script.name}.${scriptExtension}`);
-        let scriptPath = getPath(`${script.name}.py`);
-
-        let batBody = `@ECHO OFF\n"${pythonPath}" -u "${scriptPath}" %*\n`;
-        await IOUtils.writeUTF8(batPath, batBody);
-
-        let manifestPath = await writeManifest(script, scriptPath, batPath);
-
-        registry.setValue(
-          Ci.nsIWindowsRegKey.ROOT_KEY_CURRENT_USER,
-          `${REGKEY}\\${script.name}`,
-          "",
-          manifestPath
-        );
-      }
-      break;
-    }
-
-    default:
-      ok(
-        false,
-        `Native messaging is not supported on ${AppConstants.platform}`
-      );
+    await writeManifest(script, path);
   }
 }
 

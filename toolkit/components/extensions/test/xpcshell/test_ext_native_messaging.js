@@ -109,7 +109,7 @@ const STDERR_BODY = String.raw`
   sys.stderr.write("${STDERR_MSG}")
 `;
 
-const PLATFORM_PATH_SEP = AppConstants.platform == "win" ? "\\" : "/";
+const PLATFORM_PATH_SEP = "/";
 
 let SCRIPTS = [
   {
@@ -130,7 +130,7 @@ let SCRIPTS = [
     description: "a native app that echos; relative path with dot dot",
     script: ECHO_BODY.replace(/^ {2}/gm, ""),
     _hookModifyManifest(manifest) {
-      // Set to ..\NativeMessagingHosts\relative_dotdot.bat (Windows)
+      // Use a relative path through the manifest directory.
       manifest.path = [
         "..",
         ...manifest.path.split(PLATFORM_PATH_SEP).slice(-2),
@@ -154,22 +154,13 @@ let SCRIPTS = [
       manifest.type = "pkcs11";
     },
   },
-  {
-    name: "forwardslash.echo",
-    description: "a native app that echos; with forward slash in path",
-    script: ECHO_BODY.replace(/^ {2}/gm, ""),
-    _hookModifyManifest(manifest) {
-      // On Linux/macOS, this doesn't change anything.
-      // On Windows, this turns C:\Program Files\... in C:/Program Files/...
-      manifest.path = manifest.path.replaceAll("\\", "/");
-    },
-  },
+
   {
     name: "dot.echo",
     description: "a native app that echos; with dot slash in path",
     script: ECHO_BODY.replace(/^ {2}/gm, ""),
     _hookModifyManifest(manifest) {
-      // Replace / with /./ (or \ with \.\ on Windows).
+      // Replace / with /./.
       manifest.path = manifest.path.replaceAll(
         PLATFORM_PATH_SEP,
         PLATFORM_PATH_SEP + "." + PLATFORM_PATH_SEP
@@ -208,15 +199,6 @@ let SCRIPTS = [
     script: STDERR_BODY.replace(/^ {2}/gm, ""),
   },
 ];
-
-if (AppConstants.platform == "win") {
-  SCRIPTS.push({
-    name: "echocmd",
-    description: "echo but using a .cmd file",
-    scriptExtension: "cmd",
-    script: ECHO_BODY.replace(/^ {2}/gm, ""),
-  });
-}
 
 add_setup(async function setup() {
   optionalPermissionsPromptHandler.init();
@@ -385,21 +367,20 @@ async function testBrokenApp({
     return /NativeMessaging|NativeManifests|Subprocess/.test(m.message);
   });
 
-  // On Linux/macOS, the setupHosts helper registers the same manifest file in
+  // The setupHosts helper registers the same manifest file in
   // multiple locations, which can result in the same error being printed
   // multiple times. We duplicate the expectation here.
-  if (AppConstants.platform === "macosx" || AppConstants.platform === "linux") {
-    const stackLine = "_tryPath@resource://gre/modules/NativeManifests.sys.mjs";
-    let msgAndStack = messages.find(m => m.message.includes(stackLine));
-    if (msgAndStack) {
-      let index = expectedConsoleMessages.findIndex(r => r.test(msgAndStack));
-      notEqual(index, -1, "Should find expected error in call from  _tryPath");
-      expectedConsoleMessages = [
-        // + 1 to duplicate the message at index:
-        ...expectedConsoleMessages.slice(0, index + 1),
-        ...expectedConsoleMessages.slice(index),
-      ];
-    }
+
+  const stackLine = "_tryPath@resource://gre/modules/NativeManifests.sys.mjs";
+  let msgAndStack = messages.find(m => m.message.includes(stackLine));
+  if (msgAndStack) {
+    let index = expectedConsoleMessages.findIndex(r => r.test(msgAndStack));
+    notEqual(index, -1, "Should find expected error in call from  _tryPath");
+    expectedConsoleMessages = [
+      // + 1 to duplicate the message at index:
+      ...expectedConsoleMessages.slice(0, index + 1),
+      ...expectedConsoleMessages.slice(index),
+    ];
   }
 
   // Now check that all the log messages exist, in the expected order too.
@@ -413,47 +394,27 @@ async function testBrokenApp({
   );
 }
 
-if (AppConstants.platform == "win") {
-  // "relative.echo" has a relative path in the host manifest.
-  add_task(function test_relative_path() {
-    // Note: relative paths only supported on Windows.
-    // For non-Windows, see test_relative_path_unsupported instead.
-    return simpleTest("relative.echo");
+// Native host manifests require absolute paths.
+add_task(function test_relative_path_unsupported() {
+  return testBrokenApp({
+    appname: "relative.echo",
+    expectedError: "No such native application relative.echo",
+    expectedConsoleMessages: [
+      /Native manifest .*\/relative\.echo\.json has relative path value relative\.echo\.py \(expected absolute path\)/,
+      /No such native application relative\.echo/,
+    ],
   });
-
-  add_task(function test_relative_dotdot_path() {
-    // Note: relative paths only supported on Windows.
-    // For non-Windows, see test_relative_dotdot_path_unsupported instead.
-    return simpleTest("relative_dotdot.echo");
+});
+add_task(function test_relative_dotdot_path_unsupported() {
+  return testBrokenApp({
+    appname: "relative_dotdot.echo",
+    expectedError: "No such native application relative_dotdot.echo",
+    expectedConsoleMessages: [
+      /Native manifest .*\/relative_dotdot\.echo\.json has relative path value .*\/relative_dotdot\.echo\.py \(expected absolute path\)/,
+      /No such native application relative_dotdot\.echo/,
+    ],
   });
-
-  // "echocmd" uses a .cmd file instead of a .bat file
-  add_task(function test_cmd_file() {
-    return simpleTest("echocmd");
-  });
-} else {
-  // On non-Windows, relative paths are not supported.
-  add_task(function test_relative_path_unsupported() {
-    return testBrokenApp({
-      appname: "relative.echo",
-      expectedError: "No such native application relative.echo",
-      expectedConsoleMessages: [
-        /Native manifest .*\/relative\.echo\.json has relative path value relative\.echo\.py \(expected absolute path\)/,
-        /No such native application relative\.echo/,
-      ],
-    });
-  });
-  add_task(function test_relative_dotdot_path_unsupported() {
-    return testBrokenApp({
-      appname: "relative_dotdot.echo",
-      expectedError: "No such native application relative_dotdot.echo",
-      expectedConsoleMessages: [
-        /Native manifest .*\/relative_dotdot\.echo\.json has relative path value .*\/relative_dotdot\.echo\.py \(expected absolute path\)/,
-        /No such native application relative_dotdot\.echo/,
-      ],
-    });
-  });
-}
+});
 
 add_task(async function test_absolute_path_dot_one() {
   return simpleTest("dot.echo");
@@ -483,10 +444,6 @@ add_task(async function test_invalid_manifest_type_not_stdio() {
       /No such native application nonstdio\.echo/,
     ],
   });
-});
-
-add_task(async function test_forward_slashes_in_path_works() {
-  await simpleTest("forwardslash.echo");
 });
 
 // Test sendNativeMessage()
