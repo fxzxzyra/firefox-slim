@@ -3,7 +3,6 @@
 # file, # You can obtain one at http://mozilla.org/MPL/2.0/.
 import logging
 import os
-import sys
 import tempfile
 
 from mach.decorators import Command, CommandArgument
@@ -91,7 +90,7 @@ def fetch(
     "--geckodriver",
     help="Path to the geckodriver binary",
     type=str,
-    default=sys.platform.startswith("win") and "geckodriver.exe" or "geckodriver",
+    default="geckodriver",
 )
 def run(command_context, **kw):
     os.environ["MANUAL_MACH_RUN"] = "1"

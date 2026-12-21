@@ -1,7 +1,7 @@
 # Conditioned Profile
 
 This project provides a command-line tool that is used to generate and maintain
-a collection of Gecko profiles.
+a collection of Gecko profiles on Linux.
 
 Unlike testing/profiles, the **conditioned profiles** are a collection of full
 Gecko profiles that are dynamically updated every day.

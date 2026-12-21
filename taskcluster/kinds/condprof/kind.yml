@@ -31,41 +31,6 @@ task-defaults:
         max-run-time: 10800
     use-python: default
 tasks:
-    windows2012-64-firefox:
-        worker-type: b-win2022
-        description: Creates or updates conditioned profiles on Win64
-        run-on-projects: ['mozilla-central']
-        treeherder:
-            symbol: condprof(firefox)
-            platform: windows2012-64/opt
-        index:
-            product: firefox
-            job-name: condprof-win64
-        dependencies:
-            build: build-win64-shippable/opt
-        scenarios:
-            - settled
-            - full
-        fetches:
-            build:
-                - artifact: target.condprof.tests.tar.zst
-                - artifact: target.zip
-            toolchain:
-                - win64-geckodriver
-        run:
-            command: >-
-                python3.exe condprof/main.py
-                ${EXTRA_ARGS}
-                --geckodriver ${MOZ_FETCHES_DIR}/geckodriver.exe
-                --firefox ${MOZ_FETCHES_DIR}/firefox/firefox.exe
-                --force-new
-                --scenario ${SCENARIO}
-                ../../archive
-        worker:
-            artifacts:
-                - name: public/condprof
-                  path: archive
-                  type: directory
     linux64-firefox:
         worker-type: b-linux
         description: Creates or updates conditioned profiles on Linux

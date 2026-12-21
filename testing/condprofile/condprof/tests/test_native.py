@@ -4,7 +4,9 @@
 
 import asyncio
 import importlib.util
+import io
 import json
+import tarfile
 from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 from types import SimpleNamespace
@@ -15,7 +17,7 @@ import pytest
 
 pytest.importorskip("arsenic")
 
-from condprof import creator, runner
+from condprof import creator, runner, util
 from condprof.desktop import DesktopEnv
 from condprof.helpers import TabSwitcher, close_extra_windows
 
@@ -224,6 +226,85 @@ def test_cli_rejects_removed_options(monkeypatch, option):
             main(["archive", option, "unused"])
     assert error.value.code == 2
     generate.assert_not_called()
+
+
+@pytest.mark.parametrize("arch", ["x86_64", "aarch64"])
+def test_nightly_download_selection(arch):
+    response = Mock(
+        text="""<a href="firefox.dmg">macOS</a>
+        <a href="firefox.linux-aarch64.tar.xz">ARM</a>
+        <a href="/pub/firefox/firefox.linux-x86_64.tar.xz">x86</a>"""
+    )
+    expected = (
+        "https://ftp.mozilla.org/pub/firefox/firefox.linux-x86_64.tar.xz"
+        if arch == "x86_64"
+        else util.link + "firefox.linux-aarch64.tar.xz"
+    )
+    with patch.object(util.platform, "machine", return_value=arch), patch.object(
+        util.requests, "get", return_value=response
+    ) as fetch:
+        assert util.get_firefox_download_link() == expected
+    response.raise_for_status.assert_called_once()
+    fetch.assert_called_once_with(util.link, timeout=util.DOWNLOAD_TIMEOUT)
+
+
+def test_missing_nightly_archive():
+    with patch.object(
+        util.requests, "get", return_value=Mock(text="<a href='firefox.dmg'>macOS</a>")
+    ):
+        with pytest.raises(util.ArchiveNotFound):
+            util.get_firefox_download_link()
+
+
+@pytest.mark.parametrize("failure", [None, "unpack", "session"])
+def test_downloaded_browser_isolation(tmp_path, monkeypatch, failure):
+    existing = tmp_path / "firefox"
+    existing.mkdir()
+    (existing / "firefox").write_text("existing browser")
+    archive = tmp_path / "nightly with spaces.tar.xz"
+    if failure == "unpack":
+        archive.write_text("invalid archive")
+    else:
+        with tarfile.open(archive, "w:xz") as bundle:
+            binary = tarfile.TarInfo("firefox/firefox")
+            binary.mode = 0o755
+            binary.size = 7
+            bundle.addfile(binary, io.BytesIO(b"browser"))
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(util.tempfile, "tempdir", str(tmp_path))
+    extracted = None
+    with patch.object(
+        util, "get_firefox_download_link", return_value="https://example.test/nightly"
+    ), patch.object(util, "download_file", return_value=str(archive)):
+        if failure == "unpack":
+            with pytest.raises(tarfile.ReadError):
+                with util.latest_nightly():
+                    pytest.fail("Invalid archive must not reach browser startup")
+        elif failure == "session":
+            with pytest.raises(RuntimeError, match="session failed"):
+                with util.latest_nightly() as binary:
+                    extracted = Path(binary)
+                    assert extracted.read_bytes() == b"browser"
+                    raise RuntimeError("session failed")
+        else:
+            with util.latest_nightly() as binary:
+                extracted = Path(binary)
+                assert extracted.read_bytes() == b"browser"
+                assert extracted.stat().st_mode & 0o111
+    assert not extracted or not extracted.exists()
+    assert not list(tmp_path.glob("condprof-nightly-*"))
+    assert (existing / "firefox").read_text() == "existing browser"
+    assert archive.exists()
+
+
+def test_explicit_browser_is_not_downloaded_or_removed(tmp_path):
+    binary = tmp_path / "firefox"
+    binary.write_text("browser")
+    with patch.object(util, "download_file") as fetch:
+        with util.latest_nightly(str(binary)) as selected:
+            assert selected == str(binary)
+    fetch.assert_not_called()
+    assert binary.exists()
 
 
 if __name__ == "__main__":

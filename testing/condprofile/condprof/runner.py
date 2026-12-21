@@ -13,7 +13,7 @@ from condprof.creator import ProfileCreator
 from condprof.desktop import DesktopEnv
 from condprof.changelog import Changelog
 from condprof.scenarii import scenarii
-from condprof.util import logger, get_current_platform, extract_from_dmg
+from condprof.util import logger, get_current_platform
 from condprof.customization import get_customizations, find_customization
 from condprof.client import read_changelog, ProfileNotFoundError
 
@@ -38,11 +38,6 @@ class Runner:
         self.visible = visible
         self.fetch_changelog = fetch_changelog
         self.env = {}
-        # unpacking a dmg
-        if firefox is not None and firefox.endswith("dmg"):
-            target = os.path.join(os.path.dirname(firefox), "firefox.app")
-            extract_from_dmg(firefox, target)
-            firefox = os.path.join(target, "Contents", "MacOS", "firefox")
         self.firefox = firefox
 
     def prepare(self, scenario, customization):

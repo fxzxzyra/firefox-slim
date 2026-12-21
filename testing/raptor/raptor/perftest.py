@@ -267,9 +267,7 @@ class Perftest(metaclass=ABCMeta):
 
         geckodriver = getattr(self, "browsertime_geckodriver", None)
         if not geckodriver:
-            geckodriver = (
-                sys.platform.startswith("win") and "geckodriver.exe" or "geckodriver"
-            )
+            geckodriver = "geckodriver"
 
         scenario = self.config.get("conditioned_profile")
         runner = Runner(

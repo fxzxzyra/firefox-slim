@@ -50,7 +50,7 @@ def main(args=sys.argv[1:]):
         "--geckodriver",
         help="Path to the geckodriver binary",
         type=str,
-        default=sys.platform.startswith("win") and "geckodriver.exe" or "geckodriver",
+        default="geckodriver",
     )
 
     args = parser.parse_args(args=args)

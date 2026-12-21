@@ -1,18 +1,17 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
-#
-# This module needs to stay Python 2 and 3 compatible
-#
 import contextlib
 import os
 import platform
 import shutil
 import sys
 import tempfile
-import time
+from html.parser import HTMLParser
 from subprocess import PIPE, Popen
+from urllib.parse import urljoin
 
+import mozfile
 import mozlog
 import requests
 import yaml
@@ -136,27 +135,29 @@ def fresh_profile(profile, customization_data):
 link = "https://ftp.mozilla.org/pub/firefox/nightly/latest-mozilla-central/"
 
 
+class DownloadLinkParser(HTMLParser):
+    def __init__(self, extension):
+        super().__init__()
+        self.extension = extension
+        self.link = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag != "a" or self.link is not None:
+            return
+        for name, value in attrs:
+            if name == "href" and value and value.endswith(self.extension):
+                self.link = urljoin(link, value)
+                return
+
+
 def get_firefox_download_link():
-    try:
-        from bs4 import BeautifulSoup
-    except ImportError:
-        raise ImportError("You need to run pip install beautifulsoup4")
-    if platform.system() == "Darwin":
-        extension = ".dmg"
-    elif platform.system() == "Linux":
-        arch = platform.machine()
-        extension = ".linux-%s.tar.xz" % arch
-    else:
-        raise NotImplementedError(platform.system())
-
-    page = requests.get(link).text
-    soup = BeautifulSoup(page, "html.parser")
-    for node in soup.find_all("a", href=True):
-        href = node["href"]
-        if href.endswith(extension):
-            return "https://ftp.mozilla.org" + href
-
-    raise Exception()
+    parser = DownloadLinkParser(".linux-%s.tar.xz" % platform.machine())
+    response = requests.get(link, timeout=DOWNLOAD_TIMEOUT)
+    response.raise_for_status()
+    parser.feed(response.text)
+    if parser.link is None:
+        raise ArchiveNotFound("No nightly archive for %s" % platform.machine())
+    return parser.link
 
 
 def check_exists(archive, server=None, all_types=False):
@@ -274,61 +275,18 @@ def download_file(url, target=None, mozfetches_subdir=None):
     return target
 
 
-def extract_from_dmg(dmg, target):
-    mount = tempfile.mkdtemp()
-    cmd = "hdiutil attach -nobrowse -mountpoint %s %s"
-    os.system(cmd % (mount, dmg))
-    try:
-        found = False
-        for f in os.listdir(mount):
-            if not f.endswith(".app"):
-                continue
-            app = os.path.join(mount, f)
-            shutil.copytree(app, target)
-            found = True
-            break
-    finally:
-        os.system("hdiutil detach " + mount)
-        shutil.rmtree(mount)
-    if not found:
-        raise OSError("No app file found in %s" % dmg)
-
-
 @contextlib.contextmanager
 def latest_nightly(binary=None):
-    if binary is None:
-        # we want to use the latest nightly
-        nightly_archive = get_firefox_download_link()
-        logger.info("Downloading %s" % nightly_archive)
-        target = download_file(nightly_archive)
-        # on macOs we just mount the DMG
-        # XXX replace with extract_from_dmg
-        if platform.system() == "Darwin":
-            cmd = "hdiutil attach -mountpoint /Volumes/Nightly %s"
-            os.system(cmd % target)
-            binary = "/Volumes/Nightly/Firefox Nightly.app/Contents/MacOS/firefox"
-        # on linux we unpack it
-        elif platform.system() == "Linux":
-            # Tar should automatically recognize the compression algo (xz/bzip2)
-            cmd = "tar -xvf %s" % target
-            os.system(cmd)
-            binary = "firefox/firefox"
-
-        mounted = True
-    else:
-        mounted = False
-    try:
+    if binary is not None:
         yield binary
-    finally:
-        # XXX replace with extract_from_dmg
-        if mounted:
-            if platform.system() == "Darwin":
-                logger.info("Unmounting Firefox")
-                time.sleep(10)
-                os.system("hdiutil detach /Volumes/Nightly")
-            elif platform.system() == "Linux":
-                # XXX we should keep it for next time
-                shutil.rmtree("firefox")
+        return
+
+    nightly_archive = get_firefox_download_link()
+    logger.info("Downloading %s" % nightly_archive)
+    target = download_file(nightly_archive)
+    with tempfile.TemporaryDirectory(prefix="condprof-nightly-") as directory:
+        mozfile.extract_tarball(target, directory)
+        yield os.path.join(directory, "firefox", "firefox")
 
 
 def write_yml_file(yml_file, yml_data):
@@ -349,17 +307,9 @@ def get_version(firefox):
 
 
 def get_current_platform():
-    """Returns a combination of system and arch info that matches TC standards.
-
-    e.g. macosx64, win32, linux64, etc..
-    """
-    arch = sys.maxsize == 2**63 - 1 and "64" or "32"
-    plat = platform.system().lower()
-    if plat == "windows":
-        plat = "win"
-    elif plat == "darwin":
-        plat = "macosx"
-    return plat + arch
+    """Return the Linux platform identifier used by Taskcluster profiles."""
+    arch = "64" if sys.maxsize == 2**63 - 1 else "32"
+    return "linux" + arch
 
 
 _URL = (
