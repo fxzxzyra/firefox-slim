@@ -24,8 +24,6 @@ FORMAT_SUFFIX = {
     "XZ": ".tar.xz",
     "BZ2": ".tar.bz2",
     "ZIP": ".zip",
-    "DMG": ".dmg",
-    "APK": "",
 }
 
 
@@ -55,27 +53,6 @@ def _zip_package(cwd, pkg_dir, output_path):
     return zip_action.main(args) or 0
 
 
-def _make_dmg(cwd, pkg_dir, output_path, dsstore, background, icon, volume_name):
-    from mozbuild.action import make_dmg as dmg_action
-
-    args = []
-    if dsstore:
-        args += ["--dsstore", dsstore]
-    if background:
-        args += ["--background", background]
-    if icon:
-        args += ["--icon", icon]
-    if volume_name:
-        args += ["--volume-name", volume_name]
-    args += [pkg_dir, output_path]
-    prev = os.getcwd()
-    try:
-        os.chdir(cwd)
-        return dmg_action.main(args) or 0
-    finally:
-        os.chdir(prev)
-
-
 def main(argv):
     parser = argparse.ArgumentParser(
         description="Package the application into the requested archive format."
@@ -83,7 +60,7 @@ def main(argv):
     parser.add_argument(
         "--format",
         required=True,
-        choices=("TAR", "TGZ", "XZ", "BZ2", "ZIP", "DMG"),
+        choices=tuple(FORMAT_SUFFIX),
     )
     parser.add_argument("--cwd", required=True)
     parser.add_argument("--pkg-dir", required=True)
@@ -92,10 +69,6 @@ def main(argv):
     parser.add_argument("--tar", default="tar")
     parser.add_argument("--app-name", default=None)
     parser.add_argument("--strong-compression", action="store_true")
-    parser.add_argument("--dsstore", default=None)
-    parser.add_argument("--background", default=None)
-    parser.add_argument("--icon", default=None)
-    parser.add_argument("--volume-name", default=None)
     args = parser.parse_args(argv)
 
     cwd = mozpath.normsep(os.path.abspath(args.cwd))
@@ -124,17 +97,7 @@ def main(argv):
         else:
             tar_args = [args.pkg_dir]
         return _run_tar_pipeline(args.tar, cwd, tar_args, output, ["bzip2", "-vf"])
-    if args.format == "ZIP":
-        return _zip_package(cwd, args.pkg_dir, output)
-    return _make_dmg(
-        cwd,
-        args.pkg_dir,
-        output,
-        args.dsstore,
-        args.background,
-        args.icon,
-        args.volume_name,
-    )
+    return _zip_package(cwd, args.pkg_dir, output)
 
 
 if __name__ == "__main__":

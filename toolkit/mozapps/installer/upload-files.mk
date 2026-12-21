@@ -27,10 +27,6 @@ MAKE_PACKAGE = $(call py_action,package $(MOZ_PKG_FORMAT), \
   --tar '$(TAR)' \
   $(MOZ_PACKAGE_EXTRA_ARGS))
 
-ifeq ($(MOZ_PKG_FORMAT),APK)
-MAKE_PACKAGE = true
-endif
-
 # If a manifest has not been supplied, the following
 # files should be excluded from the package too
 ifndef MOZ_PKG_MANIFEST

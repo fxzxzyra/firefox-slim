@@ -2,12 +2,16 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import sys
+import tarfile
 import unittest
-from shutil import rmtree
+from shutil import rmtree, which
 from tempfile import mkdtemp
 from unittest import mock
+from zipfile import ZipFile
 
 import mozunit
+import pytest
 
 from mozbuild.action.package import main as package_main
 
@@ -68,6 +72,116 @@ class TestPackageAction(unittest.TestCase):
                 "firefox",
             ],
         )
+
+
+@pytest.mark.parametrize(
+    "format,suffix,extra,tools",
+    [
+        ("TAR", ".tar", [], ["tar"]),
+        ("TGZ", ".tar.gz", [], ["tar", "gzip"]),
+        ("XZ", ".tar.xz", [], ["tar", "xz"]),
+        ("XZ", ".tar.xz", ["--strong-compression"], ["tar", "xz"]),
+        ("BZ2", ".tar.bz2", [], ["tar", "bzip2"]),
+        ("BZ2", ".tar.bz2", ["--app-name", "firefox"], ["tar", "bzip2"]),
+        ("ZIP", ".zip", [], []),
+    ],
+)
+@pytest.mark.parametrize("absolute_output", [False, True])
+def test_archive_contents(tmp_path, format, suffix, extra, tools, absolute_output):
+    if any(which(tool) is None for tool in tools):
+        pytest.skip("Required archive tool unavailable")
+
+    package = tmp_path / "firefox"
+    package.mkdir()
+    payload = b"Firefox package contents\x00\xff"
+    (package / "payload").write_bytes(payload)
+    (package / ".mkdir.done").touch()
+    output = tmp_path / "output"
+    package_dir = "." if "--app-name" in extra else "firefox"
+    result = package_main([
+        "--format",
+        format,
+        "--cwd",
+        str(tmp_path),
+        "--pkg-dir",
+        package_dir,
+        "--basename",
+        "firefox",
+        "--output-dir",
+        str(output) if absolute_output else "output",
+        *extra,
+    ])
+    assert result == 0
+
+    archive_path = output / ("firefox" + suffix)
+    if format == "ZIP":
+        with ZipFile(archive_path) as archive:
+            assert set(archive.namelist()) == {"firefox/payload"}
+            assert archive.read("firefox/payload") == payload
+    else:
+        with tarfile.open(archive_path) as archive:
+            files = [member for member in archive if not member.isdir()]
+            assert [member.name for member in files] == ["firefox/payload"]
+            assert files[0].uid == files[0].gid == 0
+            assert archive.extractfile(files[0]).read() == payload
+
+
+@pytest.mark.parametrize("compressed", [False, True])
+def test_tar_failure(tmp_path, compressed):
+    if compressed and which("gzip") is None:
+        pytest.skip("Required archive tool unavailable")
+    tar = tmp_path / "failing-tar"
+    tar.write_text(
+        '#!/bin/sh\n'
+        'if [ "$1" = "--version" ]; then\n'
+        '  echo "tar (GNU tar)"\n'
+        'else\n'
+        '  exit 7\n'
+        'fi\n'
+    )
+    tar.chmod(0o755)
+    result = package_main([
+        "--format",
+        "TGZ" if compressed else "TAR",
+        "--cwd",
+        str(tmp_path),
+        "--pkg-dir",
+        "firefox",
+        "--basename",
+        "firefox",
+        "--tar",
+        str(tar),
+    ])
+    assert result != 0
+
+
+def test_compressor_failure(tmp_path, monkeypatch):
+    tar = which("tar")
+    if tar is None:
+        pytest.skip("Required archive tool unavailable")
+    (tmp_path / "firefox").mkdir()
+    compressor = tmp_path / "gzip"
+    compressor.write_text(
+        f"#!{sys.executable}\n"
+        "import sys\n"
+        "sys.stdin.buffer.read()\n"
+        "raise SystemExit(11)\n"
+    )
+    compressor.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path))
+    result = package_main([
+        "--format",
+        "TGZ",
+        "--cwd",
+        str(tmp_path),
+        "--pkg-dir",
+        "firefox",
+        "--basename",
+        "firefox",
+        "--tar",
+        tar,
+    ])
+    assert result != 0
 
 
 if __name__ == "__main__":
