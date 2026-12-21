@@ -2,13 +2,13 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 import os
+import tempfile
 import contextlib
 
 import attr
 from arsenic.services import Geckodriver, free_port, subprocess_based_service
 
 from condprof.util import (
-    BaseEnv,
     latest_nightly,
     logger,
     get_version,
@@ -45,17 +45,20 @@ class DesktopGeckodriver(Geckodriver):
             )
 
 
-@contextlib.contextmanager
-def dummy_device(*args, **kw):
-    yield None
+class DesktopEnv:
+    def __init__(self, profile, firefox, geckodriver, archive):
+        self.profile = (
+            profile
+            if profile is not None
+            else os.path.join(tempfile.mkdtemp(), "profile")
+        )
+        self.firefox = firefox
+        self.geckodriver = geckodriver
+        self.archive = archive
 
-
-class DesktopEnv(BaseEnv):
-    def get_target_platform(self):
+    @property
+    def target_platform(self):
         return get_current_platform()
-
-    def get_device(self, *args, **kw):
-        return dummy_device(*args, **kw)
 
     @contextlib.contextmanager
     def get_browser(self):

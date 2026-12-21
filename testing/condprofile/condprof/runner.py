@@ -11,7 +11,6 @@ import mozversion
 
 from condprof.creator import ProfileCreator
 from condprof.desktop import DesktopEnv
-from condprof.android import AndroidEnv
 from condprof.changelog import Changelog
 from condprof.scenarii import scenarii
 from condprof.util import logger, get_current_platform, extract_from_dmg
@@ -26,36 +25,25 @@ class Runner:
         firefox,
         geckodriver,
         archive,
-        device_name,
         strict,
         force_new,
         visible,
-        skip_logs=False,
-        remote_test_root="/sdcard/test_root/",
+        fetch_changelog=True,
     ):
         self.force_new = force_new
         self.profile = profile
         self.geckodriver = geckodriver
         self.archive = archive
-        self.device_name = device_name
         self.strict = strict
         self.visible = visible
-        self.skip_logs = skip_logs
-        self.remote_test_root = remote_test_root
+        self.fetch_changelog = fetch_changelog
         self.env = {}
         # unpacking a dmg
-        # XXX do something similar if we get an apk (but later)
-        # XXX we want to do
-        #   adb install -r target.apk
-        #   and get the installed app name
         if firefox is not None and firefox.endswith("dmg"):
             target = os.path.join(os.path.dirname(firefox), "firefox.app")
             extract_from_dmg(firefox, target)
             firefox = os.path.join(target, "Contents", "MacOS", "firefox")
         self.firefox = firefox
-        self.android = self.firefox is not None and self.firefox.startswith(
-            "org.mozilla"
-        )
 
     def prepare(self, scenario, customization):
         self.scenario = scenario
@@ -69,7 +57,7 @@ class Runner:
         if self.scenario != "all" and self.scenario not in scenarii:
             raise IOError("Cannot find scenario %r" % self.scenario)
 
-        if not self.android and self.firefox is not None:
+        if self.firefox is not None:
             logger.info("Verifying Desktop Firefox binary")
             # we want to verify we do have a firefox binary
             # XXX so lame
@@ -96,15 +84,9 @@ class Runner:
         ):
             raise IOError("Cannot find %s" % self.geckodriver)
 
-        if not self.skip_logs:
+        if self.fetch_changelog:
             try:
-                if self.android:
-                    plat = "%s-%s" % (
-                        self.device_name,
-                        self.firefox.split("org.mozilla.")[-1],
-                    )
-                else:
-                    plat = get_current_platform()
+                plat = get_current_platform()
                 self.changelog = read_changelog(plat)
                 logger.info("Got the changelog from TaskCluster")
             except ProfileNotFoundError:
@@ -114,14 +96,7 @@ class Runner:
             self.changelog = []
 
     def _create_env(self):
-        if self.android:
-            klass = AndroidEnv
-        else:
-            klass = DesktopEnv
-
-        return klass(
-            self.profile, self.firefox, self.geckodriver, self.archive, self.device_name
-        )
+        return DesktopEnv(self.profile, self.firefox, self.geckodriver, self.archive)
 
     def display_error(self, scenario, customization):
         logger.error("%s x %s failed." % (scenario, customization), exc_info=True)
@@ -142,8 +117,6 @@ class Runner:
             self.changelog,
             self.force_new,
             self.env,
-            skip_logs=self.skip_logs,
-            remote_test_root=self.remote_test_root,
         ).run(not self.visible)
 
     async def run_all(self):
@@ -186,26 +159,15 @@ def run(
     profile=None,
     customization="all",
     visible=False,
-    archives_dir="/tmp/archives",
     force_new=False,
     strict=True,
     geckodriver="geckodriver",
-    device_name=None,
 ):
-    runner = Runner(
-        profile, firefox, geckodriver, archive, device_name, strict, force_new, visible
-    )
+    runner = Runner(profile, firefox, geckodriver, archive, strict, force_new, visible)
 
     runner.prepare(scenario, customization)
-    loop = asyncio.get_event_loop()
-
-    try:
-        failures, results = loop.run_until_complete(runner.run_all())
-        logger.info("Saving changelog in %s" % archive)
-        runner.save()
-        if failures > 0:
-            raise Exception("At least one scenario failed")
-    except Exception as e:
-        raise e
-    finally:
-        loop.close()
+    failures, results = asyncio.run(runner.run_all())
+    logger.info("Saving changelog in %s" % archive)
+    runner.save()
+    if failures > 0:
+        raise Exception("At least one scenario failed")

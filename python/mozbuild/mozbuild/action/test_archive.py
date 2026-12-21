@@ -533,12 +533,6 @@ ARCHIVE_FILES = {
         },
         {
             "source": buildconfig.topsrcdir,
-            "base": "testing/mozbase/mozdevice",
-            "pattern": "**",
-            "dest": "condprofile/mozdevice",
-        },
-        {
-            "source": buildconfig.topsrcdir,
             "base": "testing/mozbase/mozlog",
             "pattern": "**",
             "dest": "condprofile/mozlog",

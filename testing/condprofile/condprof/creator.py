@@ -52,8 +52,6 @@ class ProfileCreator:
         changelog,
         force_new,
         env,
-        skip_logs=False,
-        remote_test_root="/sdcard/test_root/",
     ):
         self.env = env
         self.scenario = scenario
@@ -61,8 +59,6 @@ class ProfileCreator:
         self.archive = archive
         self.changelog = changelog
         self.force_new = force_new
-        self.skip_logs = skip_logs
-        self.remote_test_root = remote_test_root
         self.customization_data = get_customization(customization)
         self.tmp_dir = None
 
@@ -99,17 +95,8 @@ class ProfileCreator:
             logger.info("Skipping (ignored platform in that customization)")
             return
 
-        with self.env.get_device(
-            2828, verbose=True, remote_test_root=self.remote_test_root
-        ) as device:
-            try:
-                with self.env.get_browser():
-                    metadata = await self.build_profile(device, headless)
-            except Exception:
-                raise
-            finally:
-                if not self.skip_logs:
-                    self.env.dump_logs()
+        with self.env.get_browser():
+            metadata = await self.build_profile(headless)
 
         if not self.archive:
             return
@@ -155,7 +142,7 @@ class ProfileCreator:
             raise Exception(metadata.get("result_message", "scenario error"))
         self.changelog.append("update", **metadata)
 
-    async def build_profile(self, device, headless):
+    async def build_profile(self, headless):
         scenario = self.scenario
         profile = self.env.profile
         customization_data = self.customization_data
@@ -184,8 +171,6 @@ class ProfileCreator:
         metadata = Metadata(profile)
 
         logger.info("Starting the Gecko app...")
-        adb_logs = self._log_filename("adb")
-        self.env.prepare(logfile=adb_logs)
         geckodriver_logs = self._log_filename("geckodriver")
         logger.info("Writing geckodriver logs in %s" % geckodriver_logs)
         step = START
@@ -197,7 +182,6 @@ class ProfileCreator:
                 step = START_SESSION
                 async with get_session(geckodriver, firefox_instance) as session:
                     step = START_SCENARIO
-                    self.env.check_session(session)
                     logger.info("Running the %s scenario" % scenario)
                     metadata.update(await scenario_func(session, options))
                     logger.info("%s scenario done." % scenario)
@@ -216,11 +200,8 @@ class ProfileCreator:
                 logger.info("Could not run the scenario, probably a faulty scenario")
             raise
         finally:
-            self.env.stop_browser()
-            for logfile in (adb_logs, geckodriver_logs):
-                if os.path.exists(logfile):
-                    obfuscate_file(logfile)
-        self.env.collect_profile()
+            if os.path.exists(geckodriver_logs):
+                obfuscate_file(geckodriver_logs)
 
         # writing metadata
         metadata.write(

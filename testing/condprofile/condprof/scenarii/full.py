@@ -8,7 +8,7 @@ import random
 
 from arsenic.errors import UnknownArsenicError, UnknownError
 
-from condprof.helpers import TabSwitcher, execute_async_script, is_mobile
+from condprof.helpers import TabSwitcher, execute_async_script
 from condprof.util import logger
 
 BOOKMARK_FREQUENCY = 5
@@ -25,12 +25,7 @@ class Builder:
         self.max_bookmarks = options.get("max_bookmarks", MAX_BOOKMARKS)
         self.bookmark_js = self._load_script("bookmark")
         self.platform = options.get("platform", "")
-        self.mobile = is_mobile(self.platform)
         self.max_urls = options.get("max_urls", MAX_URLS)
-
-        # see Bug 1608604 & see Bug 1619107 - we have stability issues @ bitbar
-        if self.mobile:
-            self.max_urls = min(self.max_urls, 20)
 
         logger.info("platform: %s" % self.platform)
         logger.info("max_urls: %s" % self.max_urls)
@@ -66,7 +61,7 @@ class Builder:
 
     async def _visit_url(self, current, session, url, word):
         await asyncio.wait_for(session.get(url), 5)
-        if current % self.bookmark_frequency == 0 and not self.mobile:
+        if current % self.bookmark_frequency == 0:
             await asyncio.wait_for(self.add_bookmark(session, url, word), 5)
 
     async def __call__(self, session):

@@ -62,7 +62,7 @@ def fetch(
         task_id,
         download_cache,
         repo,
-        version,
+        version=version,
     )
     print("Downloaded conditioned profile can be found at: %s" % target_dir)
 
@@ -79,9 +79,6 @@ def fetch(
     "--visible", help="Don't use headless mode", action="store_true", default=False
 )
 @CommandArgument(
-    "--archives-dir", help="Archives local dir", type=str, default="/tmp/archives"
-)
-@CommandArgument(
     "--force-new", help="Create from scratch", action="store_true", default=False
 )
 @CommandArgument(
@@ -96,7 +93,6 @@ def fetch(
     type=str,
     default=sys.platform.startswith("win") and "geckodriver.exe" or "geckodriver",
 )
-@CommandArgument("--device-name", help="Name of the device", type=str, default=None)
 def run(command_context, **kw):
     os.environ["MANUAL_MACH_RUN"] = "1"
     _init(command_context)

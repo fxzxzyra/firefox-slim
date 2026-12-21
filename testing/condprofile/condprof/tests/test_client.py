@@ -5,6 +5,7 @@ import shutil
 import tarfile
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import responses
 from mozprofile.prefs import Preferences
@@ -32,9 +33,10 @@ class TestClient(unittest.TestCase):
             self.profile_data = f.read()
 
         self.target = tempfile.mkdtemp()
-        self.download_dir = os.path.expanduser("~/.condprof-cache")
-        if os.path.exists(self.download_dir):
-            shutil.rmtree(self.download_dir)
+        self.download_dir = tempfile.mkdtemp(prefix="condprof-test-cache-")
+        cache = patch("condprof.client.CONDPROF_CACHE", self.download_dir)
+        cache.start()
+        self.addCleanup(cache.stop)
 
         responses.add(
             responses.GET,
@@ -72,7 +74,7 @@ class TestClient(unittest.TestCase):
 
     @responses.activate
     def test_cache(self):
-        download_dir = os.path.expanduser("~/.condprof-cache")
+        download_dir = self.download_dir
         if os.path.exists(download_dir):
             num_elmts = len(os.listdir(download_dir))
         else:

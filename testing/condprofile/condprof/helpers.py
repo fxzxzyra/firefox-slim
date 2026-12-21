@@ -5,12 +5,6 @@
 
 from condprof.util import logger
 
-_SUPPORTED_MOBILE_BROWSERS = "fenix", "gecko", "firefox"
-
-
-def is_mobile(platform):
-    return any(mobile in platform for mobile in _SUPPORTED_MOBILE_BROWSERS)
-
 
 class TabSwitcher:
     """Helper used to create tabs and circulate in them."""
@@ -20,15 +14,9 @@ class TabSwitcher:
         self.current = 0
         self.session = session
         self._max = options.get("max_urls", 10)
-        self.platform = options.get("platform", "")
         self.num_tabs = self._max >= 100 and 100 or self._max
-        self._mobile = is_mobile(self.platform)
 
     async def create_windows(self):
-        # on mobile we don't use tabs for now
-        # see https://bugzil.la/1559120
-        if self._mobile:
-            return
         # creating tabs
         for i in range(self.num_tabs):
             # see https://github.com/HDE/arsenic/issues/71
@@ -37,8 +25,6 @@ class TabSwitcher:
             )
 
     async def switch(self):
-        if self._mobile:
-            return
         try:
             if self.handles is None:
                 self.handles = await self.session.get_window_handles()

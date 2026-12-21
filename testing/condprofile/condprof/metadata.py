@@ -71,13 +71,11 @@ class Metadata(MutableMapping):
         if "created" not in self._data:
             self._data["created"] = ts
         self._data["updated"] = ts
-        # XXX need android arch version here
         days = self._delta(self._data["created"], self._data["updated"])
         self._data["days"] = days
         self._data["age"] = self._days2age(days)
         # adding info about the firefox version
         # XXX build ID ??
-        # XXX android ??
         logger.info("Saving metadata file in %s" % self.metadata_file)
         with open(self.metadata_file, "w") as f:
             f.write(json.dumps(self._data))

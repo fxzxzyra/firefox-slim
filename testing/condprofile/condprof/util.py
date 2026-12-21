@@ -111,7 +111,6 @@ get_logger()
 def fresh_profile(profile, customization_data):
     from mozprofile import create_profile  # NOQA
 
-    # XXX on android we mgiht need to run it on the device?
     logger.info("Creating a fresh profile")
     new_profile = create_profile(app="firefox")
     prefs = customization_data["prefs"]
@@ -361,57 +360,6 @@ def get_current_platform():
     elif plat == "darwin":
         plat = "macosx"
     return plat + arch
-
-
-class BaseEnv:
-    def __init__(self, profile, firefox, geckodriver, archive, device_name):
-        self.profile = profile
-        self.firefox = firefox
-        self.geckodriver = geckodriver
-        if profile is None:
-            self.profile = os.path.join(tempfile.mkdtemp(), "profile")
-        else:
-            self.profile = profile
-        self.archive = archive
-        self.device_name = device_name
-
-    @property
-    def target_platform(self):
-        return self.get_target_platform()
-
-    def get_target_platform(self):
-        raise NotImplementedError()
-
-    def get_device(self, *args, **kw):
-        raise NotImplementedError()
-
-    @contextlib.contextmanager
-    def get_browser(self, path):
-        raise NotImplementedError()
-
-    def get_browser_args(self, headless):
-        raise NotImplementedError()
-
-    def prepare(self, logfile):
-        pass
-
-    def check_session(self, session):
-        pass
-
-    def dump_logs(self):
-        pass
-
-    def get_browser_version(self):
-        raise NotImplementedError()
-
-    def get_geckodriver(self, log_file):
-        raise NotImplementedError()
-
-    def collect_profile(self):
-        pass
-
-    def stop_browser(self):
-        pass
 
 
 _URL = (

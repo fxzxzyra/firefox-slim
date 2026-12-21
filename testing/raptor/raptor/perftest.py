@@ -277,11 +277,10 @@ class Perftest(metaclass=ABCMeta):
             firefox=self.config.get("binary"),
             geckodriver=geckodriver,
             archive=None,
-            device_name=None,
             strict=True,
             visible=True,
             force_new=True,
-            skip_logs=True,
+            fetch_changelog=False,
         )
 
         if self.config.get("is_release_build", False):

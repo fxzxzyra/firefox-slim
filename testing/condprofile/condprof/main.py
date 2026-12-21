@@ -38,9 +38,6 @@ def main(args=sys.argv[1:]):
         "--visible", help="Don't use headless mode", action="store_true", default=False
     )
     parser.add_argument(
-        "--archives-dir", help="Archives local dir", type=str, default="/tmp/archives"
-    )
-    parser.add_argument(
         "--force-new", help="Create from scratch", action="store_true", default=False
     )
     parser.add_argument(
@@ -56,10 +53,6 @@ def main(args=sys.argv[1:]):
         default=sys.platform.startswith("win") and "geckodriver.exe" or "geckodriver",
     )
 
-    parser.add_argument(
-        "--device-name", help="Name of the device", type=str, default=None
-    )
-
     args = parser.parse_args(args=args)
     os.environ["CONDPROF_RUNNER"] = "1"
 
@@ -73,11 +66,9 @@ def main(args=sys.argv[1:]):
             args.profile,
             args.customization,
             args.visible,
-            args.archives_dir,
             args.force_new,
             args.strict,
             args.geckodriver,
-            args.device_name,
         )
     except Exception:
         print(f"Failed to run condprof: {traceback.format_exc()}")

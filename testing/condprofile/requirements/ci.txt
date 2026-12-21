@@ -4,7 +4,6 @@
 ./mozfile
 ./mozlog
 ./mozprofile
-./mozdevice
 ./mozversion
 ./mozsystemmonitor
 ./mozterm
