@@ -88,9 +88,6 @@ with Files("drm/**"):
 with Files("khronos/vulkan-headers/**"):
     BUG_COMPONENT = ("Core", "Audio/Video: Playback")
 
-with Files("libepoxy/**"):
-    BUG_COMPONENT = ("Core", "WebRTC")
-
 with Files('picosha2/**'):
     BUG_COMPONENT = ('Core', 'Security: RLBox')
 

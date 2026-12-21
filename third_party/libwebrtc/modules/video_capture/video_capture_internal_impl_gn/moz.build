@@ -202,8 +202,6 @@ if CONFIG["TARGET_CPU"] == "mips32":
     DEFINES["_GNU_SOURCE"] = True
 
     LOCAL_INCLUDES += [
-        "/third_party/libepoxy/libepoxy/include/",
-        "/third_party/libwebrtc/third_party/libepoxy/libepoxy/include/"
     ]
 
     UNIFIED_SOURCES += [
@@ -220,8 +218,6 @@ if CONFIG["TARGET_CPU"] == "mips64":
     DEFINES["_GNU_SOURCE"] = True
 
     LOCAL_INCLUDES += [
-        "/third_party/libepoxy/libepoxy/include/",
-        "/third_party/libwebrtc/third_party/libepoxy/libepoxy/include/"
     ]
 
     UNIFIED_SOURCES += [
@@ -272,8 +268,6 @@ if CONFIG["OS_TARGET"] == "Linux" and CONFIG["TARGET_CPU"] == "aarch64":
     DEFINES["_GNU_SOURCE"] = True
 
     LOCAL_INCLUDES += [
-        "/third_party/libepoxy/libepoxy/include/",
-        "/third_party/libwebrtc/third_party/libepoxy/libepoxy/include/"
     ]
 
     UNIFIED_SOURCES += [
@@ -290,8 +284,6 @@ if CONFIG["OS_TARGET"] == "Linux" and CONFIG["TARGET_CPU"] == "arm":
     DEFINES["_GNU_SOURCE"] = True
 
     LOCAL_INCLUDES += [
-        "/third_party/libepoxy/libepoxy/include/",
-        "/third_party/libwebrtc/third_party/libepoxy/libepoxy/include/"
     ]
 
     UNIFIED_SOURCES += [
@@ -312,8 +304,6 @@ if CONFIG["OS_TARGET"] == "Linux" and CONFIG["TARGET_CPU"] == "x86":
     DEFINES["_GNU_SOURCE"] = True
 
     LOCAL_INCLUDES += [
-        "/third_party/libepoxy/libepoxy/include/",
-        "/third_party/libwebrtc/third_party/libepoxy/libepoxy/include/"
     ]
 
     UNIFIED_SOURCES += [
@@ -330,8 +320,6 @@ if CONFIG["OS_TARGET"] == "Linux" and CONFIG["TARGET_CPU"] == "x86_64":
     DEFINES["_GNU_SOURCE"] = True
 
     LOCAL_INCLUDES += [
-        "/third_party/libepoxy/libepoxy/include/",
-        "/third_party/libwebrtc/third_party/libepoxy/libepoxy/include/"
     ]
 
     UNIFIED_SOURCES += [

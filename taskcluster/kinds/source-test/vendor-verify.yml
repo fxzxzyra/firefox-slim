@@ -106,7 +106,6 @@ gfx:
         - media/libwebp/moz.yaml
         - third_party/drm/moz.yaml
         - third_party/gbm/moz.yaml
-        - third_party/libepoxy/moz.yaml
 
 js-engine:
     treeherder:
