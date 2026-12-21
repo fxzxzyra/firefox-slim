@@ -3,7 +3,6 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 from mozperftest.layers import Layers
 from mozperftest.test.alert import AlertTestRunner
-from mozperftest.test.androidlog import AndroidLog
 from mozperftest.test.browsertime import BrowsertimeRunner
 from mozperftest.test.mochitest import PerfMochitest
 from mozperftest.test.shellscript import ShellScriptRunner
@@ -14,7 +13,6 @@ from mozperftest.test.xpcshell import XPCShell
 def get_layers():
     return (
         BrowsertimeRunner,
-        AndroidLog,
         XPCShell,
         WebPageTest,
         PerfMochitest,
@@ -28,8 +26,6 @@ def pick_test(env, flavor, mach_cmd):
         return Layers(env, mach_cmd, (XPCShell,))
     if flavor == "desktop-browser":
         return Layers(env, mach_cmd, (BrowsertimeRunner,))
-    if flavor == "mobile-browser":
-        return Layers(env, mach_cmd, (BrowsertimeRunner, AndroidLog))
     if flavor == "webpagetest":
         return Layers(env, mach_cmd, (WebPageTest,))
     if flavor == "mochitest":

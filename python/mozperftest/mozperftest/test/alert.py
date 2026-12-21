@@ -2,7 +2,6 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 import json
-import sys
 
 import mozprocess
 import requests
@@ -367,22 +366,11 @@ class AlertTestRunner(Layer):
                 continue
 
             machine_platform = series_signature["machine_platform"]
-
-            platform = "desktop"
-            if "android" in machine_platform:
-                platform = "android"
-            if (test, platform) in framework_commands:
+            if "linux" not in machine_platform:
+                self.info(f"Skipping unsupported platform {machine_platform}")
                 continue
-
-            if platform != "android" and (
-                ("mac" in machine_platform and "darwin" not in sys.platform)
-                or ("win" in machine_platform and "win" not in sys.platform)
-                or ("linux" in machine_platform and "linux" not in sys.platform)
-            ):
-                self.warning(
-                    f"Local platform doesn't match the alerting platform. "
-                    f"Regression for {test} may not be reproducible on your machine."
-                )
+            if test in framework_commands:
+                continue
 
             task_id = None
             if self.get_arg("alert_exact"):
@@ -414,7 +402,7 @@ class AlertTestRunner(Layer):
                     test_command_klass.setup_test(alert["series_signature"])
                 )
 
-            framework_commands[(test, platform)] = framework_command
+            framework_commands[test] = framework_command
 
         return framework_commands
 
@@ -462,12 +450,9 @@ class AlertTestRunner(Layer):
 
         # Run the tests
         failed_commands = []
-        for (test, platform), cmds in framework_commands.items():
-            if "android" in platform:
-                self.info("WARNING: The next test runs on android.")
-
+        for test, cmds in framework_commands.items():
             for cmd in cmds:
-                self.info(f"Running command for {test} on {platform} platform: {cmd}")
+                self.info(f"Running command for {test}: {cmd}")
 
                 mozprocess.run_and_wait(
                     cmd,

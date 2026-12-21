@@ -77,41 +77,9 @@ def test_binarysetup_desktop_chrome(mocked_subprocess):
     assert metadata.binary == "/fake/path/chrome"
 
 
-def test_binarysetup_mobile_firefox():
-    args = {
-        "flavor": "mobile-browser",
-        "app": "fenix",
-        "no-version-producer": True,
-    }
-
-    mach_cmd, metadata, env = get_running_env(**args)
-    system = env.layers[SYSTEM]
-
-    with system as layer, silence(system):
-        layer(metadata)
-
-    assert metadata.binary == "org.mozilla.fenix"
-
-
-def test_binarysetup_mobile_chrome():
-    args = {
-        "flavor": "mobile-browser",
-        "app": "chrome-m",
-        "no-version-producer": True,
-    }
-
-    mach_cmd, metadata, env = get_running_env(**args)
-    system = env.layers[SYSTEM]
-
-    with system as layer, silence(system):
-        layer(metadata)
-
-    assert metadata.binary == "com.android.chrome"
-
-
 def test_binarysetup_unknown_app():
     args = {
-        "flavor": "mobile-browser",
+        "flavor": "desktop-browser",
         "app": "unknown",
         "no-version-producer": True,
     }

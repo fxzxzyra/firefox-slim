@@ -6,23 +6,11 @@ from mozperftest.system.setups import get_app_setup
 
 
 class BinarySetup(Layer):
-    """Determines the version of a given application."""
+    """Selects the binary for a given application."""
 
     name = "binary-setup"
     activated = True
     arguments = {}
-
-    def __init__(self, env, mach_cmd):
-        super().__init__(env, mach_cmd)
-        self.env = env
-        self.mach_cmd = mach_cmd
-        self.get_binary_path = mach_cmd.get_binary_path
-
-    def setup(self):
-        pass
-
-    def teardown(self):
-        pass
 
     def run(self, metadata):
         app = self.get_arg("app")

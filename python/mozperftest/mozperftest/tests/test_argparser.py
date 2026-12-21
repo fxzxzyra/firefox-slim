@@ -21,6 +21,15 @@ def test_argparser():
     assert res.tests == ["test_one.js"]
 
 
+@pytest.mark.parametrize(
+    "args", [["--flavor", "mobile-browser"], ["--android"], ["--geckoprofiler"]]
+)
+def test_reject_retired_mobile_execution(args):
+    with pytest.raises(SystemExit) as error:
+        PerftestArgumentParser().parse_args(args)
+    assert error.value.code == 2
+
+
 def test_argparser_defaults():
     parser = PerftestArgumentParser()
     args = ["test_one.js"]

@@ -57,12 +57,12 @@
       }
     }
   },
-  "perftest-android-hw-a55-background-resource-chrome": {
+  "perftest-linux-background-resource-firefox": {
     "task": {
       "payload": {
         "command": [
           [
-            "mozperftest/runner.py testing/performance/android-resource/main-background.sh --android"
+            "mozperftest/runner.py python/mozperftest/mozperftest/tests/data/samples/perftest_custom.sh --app firefox"
           ]
         ]
       }

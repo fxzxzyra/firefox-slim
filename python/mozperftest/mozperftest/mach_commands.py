@@ -43,7 +43,7 @@ def get_parser():
 @Command(
     "perftest",
     category="testing",
-    conditions=[partial(conditions.is_buildapp_in, apps=["firefox", "android"])],
+    conditions=[partial(conditions.is_buildapp_in, apps=["firefox"])],
     description="Run any flavor of perftest",
     parser=get_perftest_parser,
 )
@@ -78,8 +78,6 @@ def run_perftest(command_context, **kwargs):
         elif script_info.script_type == ScriptType.alert:
             kwargs["flavor"] = script_info.script_type.name
         elif "flavor" not in kwargs:
-            # we set the value only if not provided (so "mobile-browser"
-            # can be picked)
             kwargs["flavor"] = "desktop-browser"
 
     from mozperftest.runner import run_tests

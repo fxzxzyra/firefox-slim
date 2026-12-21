@@ -101,48 +101,5 @@ def test_versionproducer_fallback_mac(mocked_mozversion, mocked_platform, mocked
         assert metadata.binary_version == "125.1.3"
 
 
-@mock.patch("mozperftest.system.setups.mozversion")
-def test_versionproducer_mozversion_mobile(mocked_mozversion):
-    args = {"flavor": "mobile-browser", "app": "geckoview", "no-binary-setup": True}
-
-    mach_cmd, metadata, env = get_running_env(**args)
-    system = env.layers[SYSTEM]
-
-    metadata.binary = "org.mozilla.geckoview_example"
-    mocked_mozversion.get_version.return_value = {"application_version": "9000"}
-    with system as layer, silence(system):
-        layer(metadata)
-
-    assert metadata.binary == "org.mozilla.geckoview_example"
-    assert metadata.binary_version == "9000"
-
-
-@mock.patch("mozdevice.ADBDeviceFactory")
-@mock.patch("mozperftest.system.setups.mozversion")
-def test_versionproducer_fallback_mobile(mocked_mozversion, mocked_devicefactory):
-    args = {"flavor": "mobile-browser", "app": "geckoview", "no-binary-setup": True}
-
-    mach_cmd, metadata, env = get_running_env(**args)
-    system = env.layers[SYSTEM]
-
-    mocked_mozversion.get_version = lambda x: Exception("")
-
-    mocked_device = mock.MagicMock()
-    mocked_device.shell_output.return_value = """
-    Packages:
-        versionName=127.0a1-nightly
-        splits=[base]
-        apkSigningVersion=2
-    """
-    mocked_devicefactory.return_value = mocked_device
-
-    metadata.binary = "org.mozilla.geckoview_example"
-    with system as layer, silence(system):
-        layer(metadata)
-
-    assert metadata.binary == "org.mozilla.geckoview_example"
-    assert metadata.binary_version == "127.0"
-
-
 if __name__ == "__main__":
     mozunit.main()

@@ -2,9 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 from mozperftest.layers import Layers
-from mozperftest.system.android import AndroidDevice
 from mozperftest.system.binarysetup import BinarySetup
-from mozperftest.system.geckoprofiler import GeckoProfiler
 from mozperftest.system.macos import MacosDevice
 from mozperftest.system.pingserver import PingServer
 from mozperftest.system.profile import Profile
@@ -17,9 +15,7 @@ def get_layers():
         PingServer,
         Profile,
         ProxyRunner,
-        AndroidDevice,
         MacosDevice,
-        GeckoProfiler,
     )
 
 
@@ -32,14 +28,6 @@ def pick_system(env, flavor, mach_cmd):
         ProxyRunner,
         VersionProducer,
     ]
-    mobile_layers = [
-        Profile,
-        ProxyRunner,
-        BinarySetup,
-        AndroidDevice,
-        VersionProducer,
-    ]
-
     if flavor == "desktop-browser":
         return Layers(
             env,
@@ -68,12 +56,9 @@ def pick_system(env, flavor, mach_cmd):
                 MacosDevice,
                 Profile,
                 ProxyRunner,
-                AndroidDevice,
                 VersionProducer,
             ],
         )
-    if flavor == "mobile-browser":
-        return Layers(env, mach_cmd, mobile_layers)
     if flavor == "webpagetest":
         return Layers(env, mach_cmd, (Profile,))
     if flavor == "custom-script":
@@ -82,10 +67,8 @@ def pick_system(env, flavor, mach_cmd):
             Profile,
             ProxyRunner,
             BinarySetup,  # needs to come before macos
-            AndroidDevice,
             MacosDevice,
             VersionProducer,
-            GeckoProfiler,
         ]
         return Layers(env, mach_cmd, layers)
     if flavor == "alert":

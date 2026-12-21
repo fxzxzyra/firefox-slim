@@ -40,8 +40,8 @@ def load_alert(alert_json, clear_task=False, clear_prev=False):
     "alert_json, expected_command",
     (
         ("alert-summary-awsy.json", ["./mach", "awsy-test", "--base"]),
-        ("alert-summary-talos.json", ["./mach", "talos-test", "-a", "canvas2dvideo"]),
-        ("alert-summary-raptor-android.json", ["./mach", "raptor", "-t", "reddit"]),
+        ("alert-summary-talos.json", []),
+        ("alert-summary-raptor-android.json", []),
         ("alert-summary-raptor-desktop.json", ["./mach", "raptor", "-t", "yahoo-mail"]),
     ),
 )
@@ -71,9 +71,13 @@ def test_alert_basic_command(alert_json, expected_command):
         with test as layer, silence(test):
             layer(metadata)
 
-        mocked_mozprocess.run_and_wait.assert_called_once()
-        assert mocked_mozprocess.run_and_wait.call_args[0][0] == expected_command
-        assert len(alert_layer.perfherder_data) == 1
+        if expected_command:
+            mocked_mozprocess.run_and_wait.assert_called_once()
+            assert mocked_mozprocess.run_and_wait.call_args[0][0] == expected_command
+            assert len(alert_layer.perfherder_data) == 1
+        else:
+            mocked_mozprocess.run_and_wait.assert_not_called()
+            assert not alert_layer.perfherder_data
 
 
 @pytest.mark.parametrize(
@@ -143,53 +147,8 @@ def test_alert_basic_command_test_specification(alert_json, tests, expected_comm
             ],
             1,
         ),
-        (
-            "alert-summary-talos.json",
-            "task-info-talos.json",
-            [
-                [
-                    "./mach",
-                    "talos-test",
-                    "-a",
-                    "canvas2dvideo",
-                    "--setpref",
-                    "media.peerconnection.mtransport_process=false",
-                    "--setpref",
-                    "network.process.enabled=false",
-                    "--project",
-                    "autoland",
-                ]
-            ],
-            1,
-        ),
-        (
-            "alert-summary-raptor-android.json",
-            "task-info-raptor-android.json",
-            [
-                [
-                    "./mach",
-                    "raptor",
-                    "-t",
-                    "reddit",
-                    "--app",
-                    "fenix",
-                    "-a",
-                    "org.mozilla.fenix.IntentReceiverActivity",
-                    "--chimera",
-                    "--project",
-                    "autoland",
-                    "--device-name",
-                    "a51",
-                    "--disable-fission",
-                    "--conditioned-profile",
-                    "settled",
-                    "--browsertime-video",
-                    "--browsertime-visualmetrics",
-                    "--browsertime-no-ffwindowrecorder",
-                ]
-            ],
-            1,
-        ),
+        ("alert-summary-talos.json", "task-info-talos.json", [], 0),
+        ("alert-summary-raptor-android.json", "task-info-raptor-android.json", [], 0),
         (
             "alert-summary-raptor-desktop.json",
             "task-info-raptor-desktop.json",
@@ -211,24 +170,7 @@ def test_alert_basic_command_test_specification(alert_json, tests, expected_comm
             ],
             1,
         ),
-        (
-            "alert-summary-mpt-android.json",
-            "task-info-mpt-android.json",
-            [
-                [
-                    "./mach",
-                    "perftest",
-                    "--flavor",
-                    "custom-script",
-                    "testing/performance/mobile-startup/cmff.sh",
-                    "--app",
-                    "geckoview",
-                    "--android",
-                    "--perfherder",
-                ]
-            ],
-            1,
-        ),
+        ("alert-summary-mpt-android.json", "task-info-mpt-android.json", [], 0),
         (
             "alert-summary-mpt-desktop.json",
             "task-info-mpt-desktop.json",
@@ -267,30 +209,8 @@ def test_alert_basic_command_test_specification(alert_json, tests, expected_comm
         (
             "alert-summary-mpt-desktop-windows.json",
             "task-info-mpt-desktop-windows.json",
-            [
-                [
-                    "./mach",
-                    "perftest",
-                    "--flavor",
-                    "mochitest",
-                    "dom/serviceworkers/test/performance/test_caching.html",
-                ],
-                [
-                    "./mach",
-                    "perftest",
-                    "--flavor",
-                    "mochitest",
-                    "dom/serviceworkers/test/performance/test_fetch.html",
-                ],
-                [
-                    "./mach",
-                    "perftest",
-                    "--flavor",
-                    "mochitest",
-                    "dom/serviceworkers/test/performance/test_registration.html",
-                ],
-            ],
-            3,
+            [],
+            0,
         ),
     ),
 )
@@ -323,6 +243,8 @@ def test_alert_exact_command(
             layer(metadata)
 
         assert mocked_mozprocess.run_and_wait.call_count == mozprocess_call_count
+        if mozprocess_call_count == 0:
+            assert mocked_request.call_count == 1
         for i, expected_command in enumerate(expected_commands):
             assert expected_command in [
                 call[0][0] for call in mocked_mozprocess.run_and_wait.call_args_list
@@ -340,12 +262,12 @@ def test_alert_exact_command_uses_prev_task():
     ) as mocked_request, mock.patch(
         "mozperftest.test.alert.mozprocess"
     ) as mocked_mozprocess, (
-        MOCK_DATA_DIR / "task-info-mpt-android.json"
+        MOCK_DATA_DIR / "task-info-raptor-desktop.json"
     ).open() as task_file:
         mocked_alert_response = mock.MagicMock()
         mocked_alert_response.configure_mock(status_code=200)
         mocked_alert_response.json.return_value = load_alert(
-            "alert-summary-mpt-android.json", clear_task=True
+            "alert-summary-raptor-desktop.json", clear_task=True
         )
 
         mocked_task_response = mock.MagicMock()
@@ -357,7 +279,13 @@ def test_alert_exact_command_uses_prev_task():
         with test as layer, silence(test):
             layer(metadata)
 
-        assert "KiGlx6EzRXymWxcduwN0Jw" in mocked_request.call_args_list[1][0][0]
+        expected = next(
+            alert["prev_taskcluster_metadata"]["task_id"]
+            for result in mocked_alert_response.json.return_value["results"]
+            for alert in result["alerts"] + result["related_alerts"]
+            if "linux" in alert["series_signature"]["machine_platform"]
+        )
+        assert expected in mocked_request.call_args_list[1][0][0]
         assert mocked_mozprocess.run_and_wait.call_count == 1
 
 

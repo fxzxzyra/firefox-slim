@@ -10,11 +10,8 @@ import mozversion
 
 from mozperftest.utils import (
     CHROME_DESKTOP_APPS,
-    CHROME_MOBILE_APPS,
     FIREFOX_DESKTOP_APPS,
-    FIREFOX_MOBILE_APPS,
     ON_TRY,
-    get_adb_device_or_emu,
 )
 
 
@@ -40,22 +37,14 @@ def get_app_setup(app):
     return app_setup
 
 
-class BaseVersionProducer:
+class DesktopVersionProducer:
     def __init__(self, application, logger):
         self.application = application
         self.logger = logger
 
-    def get_binary_version(self, binary, **kwargs):
-        # Try to get the version info through mozversion, and if that
-        # fails then let the Desktop, or Mobile handle it
-        application_info = mozversion.get_version(binary=binary)
-        return application_info.get("application_version")
-
-
-class DesktopVersionProducer(BaseVersionProducer):
-    def get_binary_version(self, binary, **kwargs):
+    def get_binary_version(self, binary):
         try:
-            return super().get_binary_version(binary)
+            return mozversion.get_version(binary=binary).get("application_version")
         except Exception:
             pass
 
@@ -118,36 +107,16 @@ class DesktopVersionProducer(BaseVersionProducer):
         return version
 
 
-class MobileVersionProducer(BaseVersionProducer):
-    def get_binary_version(self, binary, apk_path=None, **kwargs):
-        try:
-            return super().get_binary_version(apk_path or binary)
-        except Exception:
-            pass
-
-        device = get_adb_device_or_emu()
-        pkg_info = device.shell_output(f"dumpsys package {binary}")
-        version_matcher = re.compile(r".*versionName=([\d.]+)")
-        for line in pkg_info.split("\n"):
-            match = version_matcher.match(line)
-            if match:
-                return match.group(1)
-
-        return None
-
-
 class BaseSetup:
-    version_producer = DesktopVersionProducer
-
     def __init__(self, application, layer_obj):
         self.application = application
         self.logger = layer_obj
         self.get_binary_path = layer_obj.mach_cmd.get_binary_path
 
-    def get_binary_version(self, binary, **kwargs):
-        return self.__class__.version_producer(
+    def get_binary_version(self, binary):
+        return DesktopVersionProducer(
             self.application, self.logger
-        ).get_binary_version(binary, **kwargs)
+        ).get_binary_version(binary)
 
 
 @binary_setup
@@ -186,25 +155,3 @@ class ChromeSetup(BaseSetup):
             cmd = "which"
             executable = "google-chrome"
         return subprocess.check_output([cmd, executable]).decode("utf-8").strip()
-
-
-@binary_setup
-class ChromeMobileSetup(BaseSetup):
-    apps = CHROME_MOBILE_APPS
-    version_producer = MobileVersionProducer
-
-    def setup_binary(self):
-        return "com.android.chrome"
-
-
-@binary_setup
-class FirefoxMobileSetup(BaseSetup):
-    apps = FIREFOX_MOBILE_APPS
-    version_producer = MobileVersionProducer
-
-    def setup_binary(self):
-        return {
-            "focus": "org.mozilla.focus",
-            "geckoview": "org.mozilla.geckoview_example",
-            "fenix": "org.mozilla.fenix",
-        }[self.application]

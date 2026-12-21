@@ -65,11 +65,6 @@ class ProcHandlerError:
         return self
 
 
-class FakeDevice:
-    def create_socket_connection(self, direction, local, remote):
-        return "A Fake socket"
-
-
 def running_env():
     return get_running_env(proxy=True)
 
@@ -139,25 +134,6 @@ def test_playback_no_mode(killer):
     with system as proxy, pytest.raises(ValueError) as excinfo, silence():
         proxy(metadata)
     assert "Proxy mode not provided please provide proxy mode" in str(excinfo.value)
-
-
-@mock.patch("mozperftest.system.proxy.OutputHandler", new=FakeOutputHandler)
-@mock.patch("mozperftest.system.proxy.ProcessHandler", new=ProcHandler)
-@mock.patch("mozperftest.system.proxy.get_adb_device_or_emu", new=FakeDevice)
-@mock.patch("os.kill")
-def test_android_proxy(killer):
-    mach_cmd, metadata, env = running_env()
-    metadata.flavor = "mobile-browser"
-    system = env.layers[SYSTEM]
-    env.set_arg("android-app-name", "org.mozilla.geckoview_example")
-    env.set_arg("proxy-mode", "playback")
-    env.set_arg("proxy-file", example_dump)
-
-    with system as proxy, silence():
-        proxy(metadata)
-
-    browser_prefs = metadata.get_options("browser_prefs")
-    assert browser_prefs["network.proxy.http_port"] == 1234
 
 
 @mock.patch("mozperftest.system.proxy.OutputHandler", new=FakeOutputHandler)

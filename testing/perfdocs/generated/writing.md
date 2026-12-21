@@ -314,16 +314,10 @@ In the example below, the `before_runs` hook is setting the options on the fly,
 so users don't have to provide them in the command line:
 
 ```
-from mozperftest.browser.browsertime import add_options
-
-url = "'https://www.example.com'"
+from mozperftest.test.browsertime import add_options
 
 common_options = [("processStartTime", "true"),
-                  ("firefox.disableBrowsertimeExtension", "true"),
-                  ("firefox.android.intentArgument", "'-a'"),
-                  ("firefox.android.intentArgument", "'android.intent.action.VIEW'"),
-                  ("firefox.android.intentArgument", "'-d'"),
-                  ("firefox.android.intentArgument", url)]
+                  ("firefox.disableBrowsertimeExtension", "true")]
 
 
 def before_runs(env, **kw):
@@ -334,7 +328,7 @@ A test can also declare its own hooks module in its options, which is the
 preferred way for a test to install the Python packages it needs:
 
 ```
-#options: {"default": {"hooks": "testing/performance/mobile-startup/hooks_opencv.py"}}
+#options: {"default": {"hooks": "hooks.py"}}
 ```
 
 To use this hook module, it can be passed to the `--hooks` option:

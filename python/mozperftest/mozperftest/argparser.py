@@ -8,16 +8,6 @@ from argparse import ArgumentParser, Namespace
 
 import mozlog
 
-here = os.path.abspath(os.path.dirname(__file__))
-try:
-    from mozbuild.base import MachCommandConditions as conditions
-    from mozbuild.base import MozbuildObject
-
-    build_obj = MozbuildObject.from_environment(cwd=here)
-except Exception:
-    build_obj = None
-    conditions = None
-
 from mozperftest.metrics import get_layers as metrics_layers  # noqa
 from mozperftest.system import get_layers as system_layers  # noqa
 from mozperftest.test import get_layers as test_layers  # noqa
@@ -25,7 +15,6 @@ from mozperftest.utils import convert_day  # noqa
 
 FLAVORS = (
     "desktop-browser",
-    "mobile-browser",
     "doc",
     "xpcshell",
     "webpagetest",
@@ -166,9 +155,6 @@ class PerftestArgumentParser(ArgumentParser):
         # XXX see if this list will vary depending on the flavor & app
         self.oldcwd = os.getcwd()
         self.app = app
-        if not self.app and build_obj:
-            if conditions.is_android(build_obj):
-                self.app = "android"
         if not self.app:
             self.app = "generic"
         for name, options in Options.args.items():

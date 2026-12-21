@@ -3,7 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 from mozperftest.layers import Layer
-from mozperftest.system.binarysetup import get_app_setup
+from mozperftest.system.setups import get_app_setup
 
 
 class VersionProducer(Layer):
@@ -12,17 +12,6 @@ class VersionProducer(Layer):
     name = "version-producer"
     activated = True
     arguments = {}
-
-    def __init__(self, env, mach_cmd):
-        super().__init__(env, mach_cmd)
-        self.env = env
-        self.mach_cmd = mach_cmd
-
-    def setup(self):
-        pass
-
-    def teardown(self):
-        pass
 
     def run(self, metadata):
         binary = metadata.binary
@@ -36,7 +25,5 @@ class VersionProducer(Layer):
             return metadata
 
         setup_obj = app_setup(app, self)
-        metadata.binary_version = setup_obj.get_binary_version(
-            binary, apk_path=self.get_arg("android-install-apk")
-        )
+        metadata.binary_version = setup_obj.get_binary_version(binary)
         return metadata

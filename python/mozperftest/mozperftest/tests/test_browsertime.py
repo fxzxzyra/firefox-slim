@@ -80,8 +80,6 @@ def build_mock_open(files_data):
 )
 def test_browser(*mocked):
     mach_cmd, metadata, env = get_running_env(
-        android=True,
-        android_app_name="something",
         browsertime_geckodriver="GECKODRIVER",
         browsertime_iterations=1,
         browsertime_extra_options="one=1,two=2",
@@ -125,8 +123,6 @@ def test_browser(*mocked):
 )
 def test_browsertime_not_existing():
     _, _, env = get_running_env(
-        android=True,
-        android_app_name="something",
         browsertime_geckodriver="GECKODRIVER",
         browsertime_iterations=1,
         browsertime_extra_options="one=1,two=2",
@@ -142,8 +138,6 @@ def test_browsertime_not_existing():
 )
 def test_browsertime_no_reinstall():
     _, _, env = get_running_env(
-        android=True,
-        android_app_name="something",
         browsertime_geckodriver="GECKODRIVER",
         browsertime_iterations=1,
         browsertime_extra_options="one=1,two=2",
@@ -164,8 +158,6 @@ def test_browsertime_no_reinstall():
 )
 def test_browsertime_should_reinstall():
     _, _, env = get_running_env(
-        android=True,
-        android_app_name="something",
         browsertime_geckodriver="GECKODRIVER",
         browsertime_iterations=1,
         browsertime_extra_options="one=1,two=2",
@@ -192,8 +184,6 @@ def test_browsertime_should_reinstall():
 )
 def test_browser_failed(*mocked):
     mach_cmd, metadata, env = get_running_env(
-        android=True,
-        android_app_name="something",
         browsertime_geckodriver="GECKODRIVER",
         browsertime_iterations=1,
         browsertime_extra_options="one=1,two=2",

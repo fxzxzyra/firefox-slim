@@ -1967,7 +1967,7 @@ def test_perftest_test_selection(tests, tasks_found, categories_produced):
 
         class DummyArgs:
             tests = [
-                "testing/performance/android-resource/main-background.sh",
+                "python/mozperftest/mozperftest/tests/data/samples/perftest_custom.sh",
             ]
 
         mock_parse_args.return_value = (DummyArgs(), [])

@@ -14,7 +14,7 @@ def get_layers():
 
 
 def pick_metrics(env, flavor, mach_cmd):
-    if flavor in ("desktop-browser", "mobile-browser"):
+    if flavor == "desktop-browser":
         layers = get_layers()
     elif flavor == "alert":
         # We get data that is already in a perfherder

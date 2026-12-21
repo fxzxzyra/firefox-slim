@@ -314,14 +314,7 @@ For full documentation on the Browsertime scripting API, see the
 Custom-script tests are shell scripts (or programs invoked from one) that
 write a single `perfMetrics: ...` line to stdout. They are useful for
 platform-level measurements that don't fit into xpcshell or browsertime --
-for example, Android startup timing where the test needs to drive `adb`.
-
-In-tree examples:
-
-- [testing/performance/mobile-startup/](https://searchfox.org/mozilla-central/source/testing/performance/mobile-startup)
-  -- Android cold-startup tests (`cvns.sh`, `cmff.sh`, ...).
-- [testing/performance/android-resource/](https://searchfox.org/mozilla-central/source/testing/performance/android-resource)
-  -- Android resource-usage tests.
+for example, measuring an external command-line tool.
 
 **Test file** (illustrative, based on
 [perftest_custom.sh](https://searchfox.org/mozilla-central/source/python/mozperftest/mozperftest/tests/data/samples/perftest_custom.sh)):

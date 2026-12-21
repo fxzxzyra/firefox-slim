@@ -18,9 +18,9 @@ Layers are classes responsible for one single aspect of a performance test. They
 are organized in three categories:
 
 - **system**: anything that sets up and tears down some resources or services
-  on the system. Existing system layers: **android**, **proxy**
+  on the system. Existing system layers: **profile**, **proxy**
 - **test**: layers that are in charge of running a test to collect metrics.
-  Existing test layers: **browsertime** and **androidlog**
+  Existing test layers: **browsertime**, **xpcshell** and **shell-script**
 - **metrics**: all layers that process the metrics to turn them into usable
   metrics. Existing system layers: **perfherder** and **console**
 
