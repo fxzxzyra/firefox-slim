@@ -10,7 +10,3 @@ using the `--revision` option.
 
 If patches are present, they should be in `patches/*.patch` files
 and `--patch-mode check` must be passed to `./mach vendor`.
-
-For example, to vendor sqlite-vec:
-
-	./mach vendor third_party/sqlite3/ext/sqlite-vec/moz.yaml --patch-mode check

@@ -3089,19 +3089,7 @@ Connection::LoadExtension(const nsACString& aExtensionName,
                           mozIStorageCompletionCallback* aCallback) {
   AUTO_PROFILER_LABEL("Connection::LoadExtension", OTHER);
 
-  // This is a static list of extensions we can load.
-  // Please use lowercase ASCII names and keep this list alphabetically ordered.
-  static constexpr nsLiteralCString sSupportedExtensions[] = {
-      // clang-format off
-      "fts5"_ns,
-  #ifdef MOZ_SQLITE_VEC0_EXT
-      "vec"_ns,
-  #endif
-      // clang-format on
-  };
-  if (std::find(std::begin(sSupportedExtensions),
-                std::end(sSupportedExtensions),
-                aExtensionName) == std::end(sSupportedExtensions)) {
+  if (!aExtensionName.EqualsLiteral("fts5")) {
     return NS_ERROR_INVALID_ARG;
   }
 
@@ -3128,14 +3116,9 @@ Connection::LoadExtension(const nsACString& aExtensionName,
     }
   }
 
-  nsAutoCString entryPoint("sqlite3_");
-  entryPoint.Append(aExtensionName);
-  entryPoint.AppendLiteral("_init");
-
   RefPtr<Runnable> loadTask = NS_NewRunnableFunction(
       "mozStorageConnection::LoadExtension",
-      [this, self = RefPtr(this), entryPoint = std::move(entryPoint),
-       callback = RefPtr(aCallback)]() mutable {
+      [this, self = RefPtr(this), callback = RefPtr(aCallback)]() mutable {
         MOZ_ASSERT(
             !NS_IsMainThread() ||
                 (operationSupported(Connection::SYNCHRONOUS) &&
@@ -3145,11 +3128,11 @@ Connection::LoadExtension(const nsACString& aExtensionName,
 #ifdef MOZ_FOLD_LIBS
         int srv = ::sqlite3_load_extension(mDBConn,
                                            MOZ_DLL_PREFIX "nss3" MOZ_DLL_SUFFIX,
-                                           entryPoint.get(), nullptr);
+                                           "sqlite3_fts5_init", nullptr);
 #else
         int srv = ::sqlite3_load_extension(
             mDBConn, MOZ_DLL_PREFIX "mozsqlite3" MOZ_DLL_SUFFIX,
-            entryPoint.get(), nullptr);
+            "sqlite3_fts5_init", nullptr);
 #endif
         if (!callback) {
           return;

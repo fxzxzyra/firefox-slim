@@ -31,19 +31,21 @@ add_task(async function test_invalid_calls() {
   info("Testing invalid calls");
   let conn = getOpenedUnsharedDatabase();
 
-  await Assert.rejects(
-    new Promise((resolve, reject) => {
-      conn.loadExtension("unknown", status => {
-        if (Components.isSuccessCode(status)) {
-          resolve();
-        } else {
-          reject(status);
-        }
-      });
-    }),
-    /NS_ERROR_ILLEGAL_VALUE/,
-    "Should fail loading unknown extension"
-  );
+  for (const extension of ["unknown", "vec", "FTS5"]) {
+    await Assert.rejects(
+      new Promise((resolve, reject) => {
+        conn.loadExtension(extension, status => {
+          if (Components.isSuccessCode(status)) {
+            resolve();
+          } else {
+            reject(status);
+          }
+        });
+      }),
+      /NS_ERROR_ILLEGAL_VALUE/,
+      "Should fail loading unsupported extension"
+    );
+  }
 
   cleanup();
 

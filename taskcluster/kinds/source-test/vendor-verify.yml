@@ -77,7 +77,6 @@ data:
         - parser/expat/moz.yaml
         - third_party/msgpack/moz.yaml
         - third_party/skv/moz.yaml
-        - third_party/sqlite3/ext/sqlite-vec/moz.yaml
         - third_party/sqlite3/moz.yaml
         - toolkit/components/jsoncpp/moz.yaml
         - toolkit/components/protobuf/moz.yaml

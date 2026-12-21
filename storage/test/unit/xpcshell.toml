@@ -99,11 +99,6 @@ skip-if = [
 
 ["test_storage_ext_percentile.js"]
 
-["test_storage_ext_vec.js"]
-run-if = [
-  "buildapp == 'browser'",
-]
-
 ["test_storage_function.js"]
 
 ["test_storage_progresshandler.js"]
