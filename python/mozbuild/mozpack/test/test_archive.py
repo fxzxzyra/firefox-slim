@@ -2,6 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import gzip
 import hashlib
 import os
 import shutil
@@ -142,39 +143,38 @@ class TestArchive(unittest.TestCase):
         finally:
             shutil.rmtree(d)
 
+    def _verify_tar_gz(self, root, files, filename=None):
+        outputs = []
+        inputs = [files, dict(reversed(list(files.items())))]
+        for archive_name, entries in zip(["test.tar.gz", "second.tar.gz"], inputs):
+            path = os.path.join(root, archive_name)
+            with open(path, "wb") as fh:
+                create_tar_gz_from_files(fh, entries, filename=filename)
+            with open(path, "rb") as fh:
+                outputs.append(fh.read())
+
+        self.assertEqual(outputs[0], outputs[1])
+        data = outputs[0]
+        self.assertEqual(
+            hashlib.sha1(gzip.decompress(data)).hexdigest(),
+            "01cd314e277f060e98c7de6c8ea57f96b3a2065c",
+        )
+        self.assertEqual(data[3], 8 if filename else 0)
+        self.assertEqual(int.from_bytes(data[4:8], "little"), DEFAULT_MTIME)
+        self.assertEqual(data[8], 2)
+        if filename:
+            self.assertEqual(data[10 : 11 + len(filename)], filename.encode() + b"\0")
+
+        with tarfile.open(os.path.join(root, "test.tar.gz"), "r:gz") as tf:
+            self._verify_basic_tarfile(tf)
+
     def test_create_tar_gz_basic(self):
-        d = tempfile.mkdtemp()
-        try:
-            files = self._create_files(d)
-
-            gp = os.path.join(d, "test.tar.gz")
-            with open(gp, "wb") as fh:
-                create_tar_gz_from_files(fh, files)
-
-            self.assertEqual(file_hash(gp), "7c4da5adc5088cdf00911d5daf9a67b15de714b7")
-
-            with tarfile.open(gp, "r:gz") as tf:
-                self._verify_basic_tarfile(tf)
-
-        finally:
-            shutil.rmtree(d)
+        with tempfile.TemporaryDirectory() as root:
+            self._verify_tar_gz(root, self._create_files(root))
 
     def test_tar_gz_name(self):
-        d = tempfile.mkdtemp()
-        try:
-            files = self._create_files(d)
-
-            gp = os.path.join(d, "test.tar.gz")
-            with open(gp, "wb") as fh:
-                create_tar_gz_from_files(fh, files, filename="foobar")
-
-            self.assertEqual(file_hash(gp), "721e00083c17d16df2edbddf40136298c06d0c49")
-
-            with tarfile.open(gp, "r:gz") as tf:
-                self._verify_basic_tarfile(tf)
-
-        finally:
-            shutil.rmtree(d)
+        with tempfile.TemporaryDirectory() as root:
+            self._verify_tar_gz(root, self._create_files(root), filename="foobar")
 
     def test_create_tar_bz2_basic(self):
         d = tempfile.mkdtemp()
