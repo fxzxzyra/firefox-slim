@@ -505,12 +505,6 @@ release-promotion:
                 - release-partner-repack-repackage-signing
                 - release-partner-repack-beetmover
             target-tasks-method: promote_desktop
-        promote_firefox_partner_attribution:
-            product: firefox
-            rebuild-kinds:
-                - release-partner-attribution
-                - release-partner-attribution-beetmover
-            target-tasks-method: promote_desktop
         push_devedition:
             product: devedition
             target-tasks-method: push_desktop
@@ -546,20 +540,6 @@ scriptworker:
 
 partner-urls:
     release-partner-repack:
-        by-release-product:
-            default: null
-            firefox:
-                by-release-type:
-                    default: null
-                    beta|release:
-                        by-release-level:
-                            production: 'git@github.com:mozilla-partners/repack-manifests.git'
-                            staging: 'git@github.com:mozilla-partners/staging-repack-manifests.git'
-                    esr.*:
-                        by-release-level:
-                            production: 'git@github.com:mozilla-partners/esr-repack-manifests.git'
-                            staging: 'git@github.com:mozilla-partners/staging-esr-repack-manifests.git'
-    release-partner-attribution:
         by-release-product:
             default: null
             firefox:

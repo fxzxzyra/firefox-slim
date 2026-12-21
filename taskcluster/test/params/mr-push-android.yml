@@ -2133,7 +2133,6 @@ phabricator_diff: null
 project: mozilla-release
 pushdate: 1745253416
 pushlog_id: '3852'
-release_enable_partner_attribution: false
 release_enable_partner_repack: false
 release_eta: '2025-04-29T13:00:00.000Z'
 release_history: {}

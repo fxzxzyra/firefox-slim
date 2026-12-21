@@ -34,7 +34,6 @@ phabricator_diff: null
 project: mozilla-beta
 pushdate: 1776330259
 pushlog_id: '25818'
-release_enable_partner_attribution: false
 release_enable_partner_repack: false
 release_eta: ''
 release_history: {}

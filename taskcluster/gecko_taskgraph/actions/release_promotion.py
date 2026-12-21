@@ -203,11 +203,6 @@ def get_flavors(graph_config, param):
                 "default": False,
                 "description": "Toggle for creating partner repacks",
             },
-            "release_enable_partner_attribution": {
-                "type": "boolean",
-                "default": False,
-                "description": "Toggle for creating partner attribution",
-            },
             "release_partner_build_number": {
                 "type": "integer",
                 "default": 1,
@@ -345,21 +340,15 @@ def release_promotion_action(parameters, graph_config, input, task_group_id, tas
 
     if release_promotion_flavor == "promote_firefox_partner_repack":
         release_enable_partner_repack = True
-        release_enable_partner_attribution = False
         # An off-cycle respin starts here, and picking up partner config changes
         # is the point of it, so resolve the config afresh rather than inherit.
         # An off-cycle push or ship flavor (bug 1943594) must not join this
         # branch: it has to inherit from the off-cycle promote, or it would ship
         # a different partner set than was repacked.
         reuse_partner_config = False
-    elif release_promotion_flavor == "promote_firefox_partner_attribution":
-        release_enable_partner_repack = False
-        release_enable_partner_attribution = True
-        reuse_partner_config = False
     else:
-        # for promotion or ship phases, we use the action input to turn the repacks/attribution off
+        # Promotion and ship phases use the action input to enable partner repacks.
         release_enable_partner_repack = input["release_enable_partner_repack"]
-        release_enable_partner_attribution = input["release_enable_partner_attribution"]
         reuse_partner_config = True
 
     partner_url_config = get_partner_url_config(parameters, graph_config)
@@ -368,21 +357,10 @@ def release_promotion_action(parameters, graph_config, input, task_group_id, tas
         and not partner_url_config["release-partner-repack"]
     ):
         raise Exception("Can't enable partner repacks when no config url found")
-    if (
-        release_enable_partner_attribution
-        and not partner_url_config["release-partner-attribution"]
-    ):
-        raise Exception("Can't enable partner attribution when no config url found")
     parameters["release_enable_partner_repack"] = release_enable_partner_repack
-    parameters["release_enable_partner_attribution"] = (
-        release_enable_partner_attribution
-    )
 
     partner_config = input.get("release_partner_config")
-    if not partner_config and any([
-        release_enable_partner_repack,
-        release_enable_partner_attribution,
-    ]):
+    if not partner_config and release_enable_partner_repack:
         if reuse_partner_config:
             partner_config = get_previous_partner_config(previous_graph_ids)
         if not partner_config:

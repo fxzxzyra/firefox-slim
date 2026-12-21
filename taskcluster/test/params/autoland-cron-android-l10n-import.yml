@@ -48,7 +48,6 @@ phabricator_diff: null
 project: autoland
 pushdate: 1748905274
 pushlog_id: '232990'
-release_enable_partner_attribution: false
 release_enable_partner_repack: false
 release_eta: ''
 release_history: {}

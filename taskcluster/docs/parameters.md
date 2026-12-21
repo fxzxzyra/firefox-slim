@@ -261,17 +261,13 @@ syntax or reading a project-specific configuration file).
 
 : Boolean which controls repacking vanilla Firefox builds for partners.
 
-`release_enable_partner_attribution`
-
-: Boolean which controls adding attribution to vanilla Firefox builds for partners.
-
 `release_partners`
 
 : List of partners to repack or attribute if a subset of the whole config. A null value defaults to all.
 
 `release_partner_config`
 
-: Configuration for partner repacks and attribution.
+: Configuration for partner repacks.
 
 `release_partner_build_number`
 

@@ -30,7 +30,6 @@ phabricator_diff: null
 project: enterprise-firefox
 pushdate: 0
 pushlog_id: '0'
-release_enable_partner_attribution: false
 release_enable_partner_repack: false
 release_eta: ''
 release_history: {}

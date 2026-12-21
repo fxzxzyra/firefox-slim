@@ -1750,38 +1750,11 @@ phabricator_diff: null
 project: mozilla-release
 pushdate: 1699283524
 pushlog_id: '3232'
-release_enable_partner_attribution: true
 release_enable_partner_repack: true
 release_eta: '2023-11-07T16:00:00.000Z'
 release_history: {}
 release_partner_build_number: 1
 release_partner_config:
-  release-partner-attribution:
-    configs:
-      - campaign: smi
-        content: smi-001
-        locales:
-          - en-GB
-        platforms:
-          - macosx64-shippable
-          - win32-shippable # Stub installers only
-        upload_to_candidates: true
-        publish_to_releases: true
-      - campaign: softonic
-        content: softonic-003
-        locales:
-          - en-US
-          - es-AR
-          - es-CL
-          - es-ES
-          - es-MX
-        platforms:
-          - win64-shippable
-          - win32-shippable
-        upload_to_candidates: true
-    defaults:
-      medium: distribution
-      source: mozilla
   release-partner-repack:
     acer:
       acer-002:

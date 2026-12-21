@@ -56,8 +56,6 @@ tasktype_map:
     repackage-rpm: repackage
     repackage-rpm-signing: signing
     langpack-copy: scriptworker
-    attribution: build
-    attribution-l10n: build
 platform_names:
     path_platform:
         by-platform:
@@ -317,21 +315,6 @@ mapping:
             - linux64-aarch64-devedition
         pretty_name: firefox-${version}.tar.xz.asc
         checksums_path: ${path_platform}/${locale}/firefox-${version}.tar.xz.asc
-        expiry: "1 year"
-    target.dmg:
-        <<: *default
-        description: "Main package disk image for Mac OS X platforms"
-        all_locales: true
-        # Attribution-l10n jobs don't have locale in the artifact path
-        source_path_modifier: ""
-        from:
-            - attribution
-            - attribution-l10n
-        only_for_platforms:
-            - macosx64-shippable
-            - macosx64-devedition
-        pretty_name: Firefox ${version}.dmg
-        checksums_path: ${path_platform}/${locale}/Firefox ${version}.dmg
         expiry: "1 year"
     target.zip:
         <<: *default

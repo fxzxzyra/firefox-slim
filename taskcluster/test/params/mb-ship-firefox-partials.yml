@@ -2600,7 +2600,6 @@ phabricator_diff: null
 project: mozilla-beta
 pushdate: 1776243882
 pushlog_id: '25802'
-release_enable_partner_attribution: true
 release_enable_partner_repack: true
 release_eta: null
 release_history:
@@ -14354,53 +14353,6 @@ release_history:
         product: Firefox
 release_partner_build_number: 1
 release_partner_config:
-  release-partner-attribution:
-    configs:
-      - campaign: softonic
-        content: softonic-003
-        locales:
-          - en-US
-          - es-AR
-          - es-CL
-          - es-ES
-          - es-MX
-        platforms:
-          - win64-shippable
-          - win32-shippable
-        upload_to_candidates: true
-      - campaign: smi
-        content: smi-001
-        locales:
-          - en-GB
-        platforms:
-          - macosx64-shippable
-          - win64-shippable
-          - win32-shippable
-        publish_to_releases: true
-        upload_to_candidates: true
-      - campaign: smi
-        content: smi-002
-        locales:
-          - en-GB
-        platforms:
-          - macosx64-shippable
-          - win64-shippable
-          - win32-shippable
-        publish_to_releases: true
-        upload_to_candidates: true
-      - campaign: smi
-        content: smi-003
-        locales:
-          - en-GB
-        platforms:
-          - macosx64-shippable
-          - win64-shippable
-          - win32-shippable
-        publish_to_releases: true
-        upload_to_candidates: true
-    defaults:
-      medium: distribution
-      source: mozilla
   release-partner-repack:
     mozillaonline:
       baidu:

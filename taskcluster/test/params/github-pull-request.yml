@@ -31,7 +31,6 @@ project: firefox
 pull_request_number: 123
 pushdate: 0
 pushlog_id: '0'
-release_enable_partner_attribution: false
 release_enable_partner_repack: false
 release_eta: ''
 release_history: {}

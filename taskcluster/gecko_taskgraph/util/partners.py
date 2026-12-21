@@ -6,10 +6,8 @@
 import logging
 import os
 import xml.etree.ElementTree as ET
-from urllib.parse import quote, urlencode
 
 import requests
-import yaml
 from mozilla_taskgraph.util.attributes import release_level
 from redo import retry
 from taskgraph.util import json
@@ -242,28 +240,6 @@ def get_repack_configs(repackRepo, token):
     return configs
 
 
-def get_attribution_config(manifestRepo, token):
-    log.debug("Querying for manifest attribution_config.yml in %s", manifestRepo)
-    owner, repo = get_repo_params(manifestRepo)
-    query = MANIFEST_QUERY % {
-        "owner": owner,
-        "repo": repo,
-        "file": "attribution_config.yml",
-    }
-    raw_manifest = query_api(query, token)
-    if not raw_manifest["data"]["repository"]:
-        raise RuntimeError(
-            "Couldn't load partner manifest at %s, insufficient permissions ?"
-            % manifestRepo
-        )
-    # no file has been set up, gracefully continue
-    if raw_manifest["data"]["repository"]["object"] is None:
-        log.debug("No attribution_config.yml file found")
-        return {}
-
-    return yaml.safe_load(raw_manifest["data"]["repository"]["object"]["text"])
-
-
 def get_partner_config_by_url(manifest_url, kind, token, partner_subset=None):
     """Retrieve partner data starting from the manifest url, which points to a repository
     containing a default.xml that is intended to be drive the Google tool 'repo'. It
@@ -279,30 +255,20 @@ def get_partner_config_by_url(manifest_url, kind, token, partner_subset=None):
     if kind not in partner_configs:
         log.info("Looking up data for %s from %s", kind, manifest_url)
         check_login(token)
-        if kind == "release-partner-attribution":
-            partner_configs[kind] = get_attribution_config(manifest_url, token)
-        else:
-            partners = get_partners(manifest_url, token)
+        partners = get_partners(manifest_url, token)
 
-            partner_configs[kind] = {}
-            for partner, partner_url in partners.items():
-                if partner_subset and partner not in partner_subset:
-                    continue
-                partner_configs[kind][partner] = get_repack_configs(partner_url, token)
+        partner_configs[kind] = {}
+        for partner, partner_url in partners.items():
+            if partner_subset and partner not in partner_subset:
+                continue
+            partner_configs[kind][partner] = get_repack_configs(partner_url, token)
 
     return partner_configs[kind]
 
 
 def check_if_partners_enabled(config, tasks):
-    if (
-        (
-            config.params["release_enable_partner_repack"]
-            and config.kind.startswith("release-partner-repack")
-        )
-        or (
-            config.params["release_enable_partner_attribution"]
-            and config.kind.startswith("release-partner-attribution")
-        )
+    if config.params["release_enable_partner_repack"] and config.kind.startswith(
+        "release-partner-repack"
     ):
         yield from tasks
 
@@ -326,18 +292,9 @@ def get_partner_config_by_kind(config, kind):
         return {}
     # if we're only interested in a subset of partners we remove the rest
     if partner_subset:
-        if kind.startswith("release-partner-repack"):
-            # TODO - should be fatal to have an unknown partner in partner_subset
-            for partner in [p for p in kind_config.keys() if p not in partner_subset]:
-                del kind_config[partner]
-        elif kind.startswith("release-partner-attribution") and isinstance(
-            kind_config, dict
-        ):
-            all_configs = deepcopy(kind_config.get("configs", []))
-            kind_config["configs"] = []
-            for this_config in all_configs:
-                if this_config["campaign"] in partner_subset:
-                    kind_config["configs"].append(this_config)
+        # TODO - should be fatal to have an unknown partner in partner_subset
+        for partner in [p for p in kind_config if p not in partner_subset]:
+            del kind_config[partner]
     return kind_config
 
 
@@ -358,25 +315,15 @@ def fix_partner_config(orig_config):
     if "en-US" not in all_locales:
         all_locales.append("en-US")
     for kind, kind_config in orig_config.items():
-        if kind == "release-partner-attribution":
-            pc[kind] = {}
-            if kind_config:
-                pc[kind] = {"defaults": kind_config["defaults"]}
-                for config in kind_config["configs"]:
-                    # Make sure our locale list is a subset of all_locales
-                    pc[kind].setdefault("configs", []).append(
-                        _fix_subpartner_locales(config, all_locales)
-                    )
-        else:
-            for partner, partner_config in kind_config.items():
-                for subpartner, subpartner_config in partner_config.items():
-                    # get rid of empty subpartner configs
-                    if not subpartner_config:
-                        continue
-                    # Make sure our locale list is a subset of all_locales
-                    pc.setdefault(kind, {}).setdefault(partner, {})[subpartner] = (
-                        _fix_subpartner_locales(subpartner_config, all_locales)
-                    )
+        for partner, partner_config in kind_config.items():
+            for subpartner, subpartner_config in partner_config.items():
+                # get rid of empty subpartner configs
+                if not subpartner_config:
+                    continue
+                # Make sure our locale list is a subset of all_locales
+                pc.setdefault(kind, {}).setdefault(partner, {})[subpartner] = (
+                    _fix_subpartner_locales(subpartner_config, all_locales)
+                )
     return pc
 
 
@@ -417,12 +364,6 @@ def get_partner_url_config(parameters, graph_config):
         "partner manifest url",
         **substitutions,
     )
-    resolve_keyed_by(
-        partner_url_config,
-        "release-partner-attribution",
-        "partner attribution url",
-        **substitutions,
-    )
     return partner_url_config
 
 
@@ -442,10 +383,6 @@ def get_repack_ids_by_platform(config, build_platform):
 
 
 def get_partners_to_be_published(config):
-    return _get_repack_partners(config) + _get_attribution_partners(config)
-
-
-def _get_repack_partners(config):
     repack_partner_config = get_partner_config_by_kind(config, "release-partner-repack")
     partners = []
 
@@ -457,19 +394,6 @@ def _get_repack_partners(config):
     return partners
 
 
-def _get_attribution_partners(config):
-    attribution_partner_config = get_partner_config_by_kind(
-        config, "release-partner-attribution"
-    )
-    partners = []
-
-    for entry in attribution_partner_config.get("configs", []):
-        if entry.get("publish_to_releases"):
-            partners.append((entry["campaign"], entry["content"], entry["platforms"]))
-
-    return partners
-
-
 def apply_partner_priority(config, jobs):
     priority = None
     # Reduce partner repack priority in production because these jobs do not block QE.
@@ -477,10 +401,7 @@ def apply_partner_priority(config, jobs):
     # integration branches because we don't want to wait a lot for the graph to be done, but
     # for multiple releases the partner tasks always wait for non-partner.
     if (
-        config.kind.startswith((
-            "release-partner-repack",
-            "release-partner-attribution",
-        ))
+        config.kind.startswith("release-partner-repack")
         and release_level(config.graph_config["release-branches"], config.params)
         == "production"
     ):
@@ -489,60 +410,3 @@ def apply_partner_priority(config, jobs):
         if priority:
             job["priority"] = priority
         yield job
-
-
-def generate_attribution_code(defaults, partner):
-    params = {
-        "medium": defaults["medium"],
-        "source": defaults["source"],
-        "campaign": partner["campaign"],
-        "content": partner["content"],
-    }
-    if partner.get("variation"):
-        params["variation"] = partner["variation"]
-    if partner.get("experiment"):
-        params["experiment"] = partner["experiment"]
-
-    code = urlencode(params)
-    return code
-
-
-MACOS_ATTRIBUTION_SENTINEL = "__MOZCUSTOM__"
-
-
-def build_macos_attribution_dmg_command(dmg_app_path, attributions):
-    command = []
-    for a in attributions:
-        output_dir = os.path.dirname(os.path.abspath(a["output"]))
-        create_dir_command = f"mkdir -p {output_dir}"
-        if create_dir_command not in command:
-            command.append(create_dir_command)
-
-        command.append(
-            " ".join([
-                dmg_app_path,
-                "attribute",
-                a["input"],
-                a["output"],
-                MACOS_ATTRIBUTION_SENTINEL,
-                _build_macos_attribution_string(attribution_code=a["attribution"]),
-            ])
-        )
-    return " && ".join(command)
-
-
-def _build_macos_attribution_string(attribution_code):
-    quoted_attribution_code = quote(attribution_code)
-    attribution_string = f"{MACOS_ATTRIBUTION_SENTINEL}{quoted_attribution_code}"
-    # Padding must happen after string is URL-quoted, otherwise the tabs themselves
-    # are quoted as well.
-    padded_attribution_string = _pad_macos_attribution_code(attribution_string)
-    return f"'{padded_attribution_string}'"
-
-
-def _pad_macos_attribution_code(attribution_string):
-    # Attribution length should be aligned with ATTR_CODE_MAX_LENGTH
-    #   from browser/components/attribution/AttributionCode.sys
-    while len(attribution_string) < 1010:
-        attribution_string += "\t"
-    return attribution_string

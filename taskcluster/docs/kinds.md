@@ -458,10 +458,6 @@ Signs source for the release
 
 Generates customized Linux archives for partners.
 
-## release-partner-attribution
-
-Generates attributed versions of releases for partners.
-
 ## release-partner-repack-chunking-dummy
 
 Chunks the partner repacks by locale.
@@ -473,10 +469,6 @@ External signing of partner repacks.
 ## release-partner-repack-beetmover
 
 Moves the partner repacks to S3 buckets.
-
-## release-partner-attribution-beetmover
-
-Moves the partner attributions to S3 buckets.
 
 ## release-partner-repack-bouncer-sub
 
@@ -693,14 +685,6 @@ Performs fuzzing smoke tests
 ## startup-test
 
 Runs Firefox for a short period of time to see if it crashes
-
-## attribution
-
-Injects attribution information into en-US installers.
-
-## attribution-l10n
-
-Injects attribution information into localized installers.
 
 ## snap-upstream-build
 

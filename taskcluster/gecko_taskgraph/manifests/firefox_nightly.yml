@@ -51,8 +51,6 @@ tasktype_map:
     repackage-rpm: repackage
     repackage-rpm-signing: signing
     langpack-copy: signing
-    attribution: build
-    attribution-l10n: build
 platform_names:
     filename_platform:
         by-platform:
@@ -331,28 +329,6 @@ mapping:
             - linux64-aarch64-shippable
         pretty_name: firefox-${version}.${locale}.${filename_platform}.tar.xz.asc
         checksums_path: firefox-${version}.${locale}.${filename_platform}.tar.xz.asc
-        destinations:
-            by-locale:
-                en-US:
-                    - ${year}/${month}/${upload_date}-${branch}
-                    - latest-${branch}
-                    - latest-${branch}-l10n
-                default:
-                    - ${year}/${month}/${upload_date}-${branch}-l10n
-                    - latest-${branch}-l10n
-    target.dmg:
-        <<: *default
-        description: "Main package disk image for Mac OS X platforms"
-        all_locales: true
-        # Attribution-l10n jobs don't have locale in the artifact path
-        source_path_modifier: ""
-        from:
-            - attribution
-            - attribution-l10n
-        only_for_platforms:
-            - macosx64-shippable
-        pretty_name: firefox-${version}.${locale}.${filename_platform}.dmg
-        checksums_path: firefox-${version}.${locale}.${filename_platform}.dmg
         destinations:
             by-locale:
                 en-US:
