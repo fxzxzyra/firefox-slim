@@ -166,19 +166,6 @@ const IGNORABLE_EVENTS = new WeakMap();
 
 const KNOWN_ADDONS = [];
 
-// Buttons that, when clicked, set a preference to true. The convention
-// is that the preference is named:
-//
-// browser.engagement.<button id>.has-used
-//
-// and is defaulted to false.
-const SET_USAGE_PREF_BUTTONS = [
-  "downloads-button",
-  "home-button",
-  "sidebar-button",
-  "library-button",
-];
-
 // Buttons that, when clicked, increase a counter. The convention
 // is that the preference is named:
 //
@@ -1091,8 +1078,11 @@ export let BrowserUsageTelemetry = {
         let pref = `browser.engagement.${item}.used-count`;
         Services.prefs.setIntPref(pref, Services.prefs.getIntPref(pref, 0) + 1);
       }
-      if (SET_USAGE_PREF_BUTTONS.includes(item)) {
-        Services.prefs.setBoolPref(`browser.engagement.${item}.has-used`, true);
+      if (item === "downloads-button") {
+        Services.prefs.setBoolPref(
+          "browser.engagement.downloads-button.has-used",
+          true
+        );
       }
     }
 

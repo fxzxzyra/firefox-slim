@@ -58,7 +58,6 @@ async function test_sidebar_button(x, y) {
     initialSidebarHiddenState,
     "Clicking the first pixel should toggle the sidebar"
   );
-  Services.prefs.clearUserPref("browser.engagement.sidebar-button.has-used");
 }
 
 add_task(async function () {

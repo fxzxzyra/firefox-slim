@@ -862,21 +862,12 @@ pref("accessibility.typeaheadfind.flashBar", 1);
 
 // Whether we had to hide the "Firefox Labs" section because it would be empty.
 pref("browser.preferences.experimental.hidden", false);
-// Whether we show the "More from Mozilla" section.
-// Whether we show the "AI Controls" pane.
-pref("browser.preferences.aiControls", true);
-// Whether to show unavailable AI controls regardless of region/locale
-// restrictions. This is intended for localizers to be able to see the strings.
-pref("browser.preferences.aiControls.showUnavailable", false);
-
 // Used by settings to track whether the user customized advanced
 // performance settings. Not used directly elsewhere.
 // If set to false, we show advanced performance settings.
 // If reset to true **by checking the box in the settings page**,
 // we will revert those to the default settings.
 pref("browser.preferences.defaultPerformanceSettings.enabled", true);
-
-pref("browser.proton.toolbar.version", 0);
 
 // Backspace and Shift+Backspace behavior
 // 0 goes Back/Forward
@@ -1574,9 +1565,6 @@ pref("app.normandy.shieldLearnMoreUrl", "https://support.mozilla.org/1/firefox/%
 
 pref("browser.engagement.recent_visited_origins.expiry", 86400); // 24 * 60 * 60 (24 hours in seconds)
 pref("browser.engagement.downloads-button.has-used", false);
-pref("browser.engagement.home-button.has-used", false);
-pref("browser.engagement.sidebar-button.has-used", false);
-pref("browser.engagement.library-button.has-used", false);
 pref("browser.engagement.ctrlTab.has-used", false);
 
 pref("browser.aboutConfig.showWarning", true);
@@ -2051,9 +2039,6 @@ pref("browser.shareqrcode.embed_logo", true);
 
 // Turn on interaction measurements
 pref("browser.places.interactions.enabled", true);
-
-// Number of times the user visited about:firefoxview via the button/hidden tab in the past 30 days
-pref("browser.firefox-view.button-clicks", "{\"count\":0,\"lastCountTime\":\"\"}");
 
 // Enables virtual list functionality in Firefox View.
 pref("browser.firefox-view.virtual-list.enabled", true);

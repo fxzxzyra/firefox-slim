@@ -13,7 +13,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   BrowserUsageTelemetry: "resource:///modules/BrowserUsageTelemetry.sys.mjs",
   CustomizableWidgets:
     "moz-src:///browser/components/customizableui/CustomizableWidgets.sys.mjs",
-  HomePage: "resource:///modules/HomePage.sys.mjs",
   PanelMultiView:
     "moz-src:///browser/components/customizableui/PanelMultiView.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
@@ -36,10 +35,6 @@ const kPrefCustomizationDebug = "browser.uiCustomization.debug";
 const kPrefDrawInTitlebar = "browser.tabs.inTitlebar";
 const kPrefUIDensity = "browser.uidensity";
 const kPrefAutoHideDownloadsButton = "browser.download.autohideButton";
-const kPrefProtonToolbarVersion = "browser.proton.toolbar.version";
-const kPrefHomeButtonUsed = "browser.engagement.home-button.has-used";
-const kPrefLibraryButtonUsed = "browser.engagement.library-button.has-used";
-const kPrefSidebarButtonUsed = "browser.engagement.sidebar-button.has-used";
 const kPrefSidebarVerticalTabsEnabled = "sidebar.verticalTabs";
 const kPrefSidebarPositionStartEnabled = "sidebar.position_start";
 
@@ -279,7 +274,6 @@ var CustomizableUIInternal = {
     this.defineBuiltInWidgets();
     this.loadSavedState();
     this.updateForNewVersion();
-    this.updateForNewProtonVersion();
     this.markObsoleteBuiltinButtonsSeen();
 
     this.registerArea(
@@ -786,31 +780,6 @@ var CustomizableUIInternal = {
       }
     }
 
-    // Remove firefox view button for new profiles and users who have barely
-    // interacted with it (<=2 recorded clicks).
-    if (currentVersion < 25) {
-      let firefoxViewArea = CustomizableUI.verticalTabsEnabled
-        ? gSavedState.placements[CustomizableUI.AREA_NAVBAR]
-        : gSavedState.placements[CustomizableUI.AREA_TABSTRIP];
-      let defaultIndex = CustomizableUI.verticalTabsEnabled
-        ? firefoxViewArea?.indexOf("alltabs-button") - 1
-        : 0;
-      if (firefoxViewArea?.[defaultIndex] === "firefox-view-button") {
-        let shouldKeepFirefoxView = false;
-        try {
-          let { count } = JSON.parse(
-            Services.prefs.getStringPref("browser.firefox-view.button-clicks")
-          );
-          shouldKeepFirefoxView = count > 2;
-        } catch (e) {
-          console.error(e);
-        }
-        if (!shouldKeepFirefoxView) {
-          firefoxViewArea.splice(defaultIndex, 1);
-        }
-      }
-    }
-
     // Add the flexible space that replaced the post-tabs titlebar-spacer to the
     // left of the alltabs-button. Only the horizontal tab strip layout is
     // touched, to match the defaults (a fresh vertical-tabs profile doesn't get
@@ -885,66 +854,6 @@ var CustomizableUIInternal = {
         CustomizableUIInternal.saveHorizontalTabStripState(horizontalSnapshot);
       }
     }
-  },
-
-  /**
-   * A separate state migration method for when we introduced the Proton
-   * retheme in 2021. Because the Proton retheme was toggle-able via a pref,
-   * it was important to have the migration separated out. Like most old
-   * migrations, this is probably a historical artifact at this point.
-   */
-  updateForNewProtonVersion() {
-    const VERSION = 3;
-    let currentVersion = Services.prefs.getIntPref(
-      kPrefProtonToolbarVersion,
-      0
-    );
-    if (currentVersion >= VERSION) {
-      return;
-    }
-
-    let placements = gSavedState?.placements?.[CustomizableUI.AREA_NAVBAR];
-
-    if (!placements) {
-      // The profile was created with this version, so no need to migrate.
-      Services.prefs.setIntPref(kPrefProtonToolbarVersion, VERSION);
-      return;
-    }
-
-    // Remove the home button if it hasn't been used and is set to about:home
-    if (currentVersion < 1) {
-      let homePage = lazy.HomePage.get();
-      if (
-        placements.includes("home-button") &&
-        !Services.prefs.getBoolPref(kPrefHomeButtonUsed) &&
-        (homePage == "about:home" || homePage == "about:blank") &&
-        Services.policies.isAllowed("removeHomeButtonByDefault")
-      ) {
-        placements.splice(placements.indexOf("home-button"), 1);
-      }
-    }
-
-    // Remove the library button if it hasn't been used
-    if (currentVersion < 2) {
-      if (
-        placements.includes("library-button") &&
-        !Services.prefs.getBoolPref(kPrefLibraryButtonUsed)
-      ) {
-        placements.splice(placements.indexOf("library-button"), 1);
-      }
-    }
-
-    // Remove the library button if it hasn't been used
-    if (currentVersion < 3) {
-      if (
-        placements.includes("sidebar-button") &&
-        !Services.prefs.getBoolPref(kPrefSidebarButtonUsed)
-      ) {
-        placements.splice(placements.indexOf("sidebar-button"), 1);
-      }
-    }
-
-    Services.prefs.setIntPref(kPrefProtonToolbarVersion, VERSION);
   },
 
   /**

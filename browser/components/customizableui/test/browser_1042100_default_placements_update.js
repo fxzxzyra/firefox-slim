@@ -134,9 +134,7 @@ function test() {
       "PanelUI-contents": ["panic-button", "edit-controls"],
     },
   });
-  Services.prefs.setIntPref("browser.proton.toolbar.version", 0);
   CustomizableUIInternal.updateForNewVersion();
-  CustomizableUIInternal.updateForNewProtonVersion();
   {
     let navbarPlacements = getSavedStatePlacements("nav-bar");
     let springs = navbarPlacements.filter(id => id.includes("spring"));
@@ -145,12 +143,15 @@ function test() {
     Assert.deepEqual(
       navbarPlacements,
       [
+        "sidebar-button",
         "back-button",
         "forward-button",
         "stop-reload-button",
+        "home-button",
         "vertical-spacer",
         "urlbar-container",
         "downloads-button",
+        "library-button",
         "reset-pbm-toolbar-button",
       ],
       "Nav-bar placements should be correct."

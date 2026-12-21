@@ -336,19 +336,12 @@ tags = "fullscreen"
 
 ["browser_proton_moreTools_panel.js"]
 
-["browser_proton_toolbar_hide_toolbarbuttons.js"]
-
 ["browser_registerArea.js"]
 skip-if = [
   "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && opt && a11y_checks && swgl && verify-standalone",
 ]
 
 ["browser_reload_tab.js"]
-
-["browser_remote_attribute.js"]
-skip-if = [
-  "true", # Bug 1968817, test depends on the Pocket toolbar icon which no longer exists.
-]
 
 ["browser_remove_customized_specials.js"]
 

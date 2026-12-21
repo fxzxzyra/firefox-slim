@@ -45,7 +45,6 @@ async function resetPreferencesModifiedDuringTest() {
 
   // Cleanup some generic Firefox preferences set indirectly by tests.
   for (const pref of [
-    "browser.firefox-view.button-clicks",
     "extensions.ui.lastCategory",
     "sidebar.old-sidebar.has-used",
   ]) {
