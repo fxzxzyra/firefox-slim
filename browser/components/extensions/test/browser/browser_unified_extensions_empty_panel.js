@@ -17,11 +17,6 @@ const { sinon } = ChromeUtils.importESModule(
 
 loadTestSubscript("head_unified_extensions.js");
 
-const ONBOARDING_ILLUSTRATION_URL =
-  "chrome://browser/skin/addons/extensions-panel-empty-onboarding.svg";
-const EMPTYSTATE_ILLUSTRATION_URL =
-  "chrome://browser/skin/addons/extensions-panel-empty.svg";
-
 // The createExtensions helper (using ExtensionTestUtils.loadExtension) does
 // not support disabled add-ons. This helper uses AOM directly instead.
 async function promiseInstallWebExtension(extensionData) {
@@ -65,116 +60,22 @@ function getEmptyStateContainer(win) {
   return emptyStateBox;
 }
 
-function assertIsEmptyPanelOnboardingExtensions(win) {
-  const emptyStateBox = getEmptyStateContainer(win);
-  ok(BrowserTestUtils.isVisible(emptyStateBox), "Empty state is visible");
-  is(
-    emptyStateBox.querySelector("h2").getAttribute("data-l10n-id"),
-    "unified-extensions-empty-reason-zero-extensions-onboarding2",
-    "Has header when the user does not have any extensions installed"
-  );
-  is(
-    emptyStateBox.querySelector("description").getAttribute("data-l10n-id"),
-    "unified-extensions-empty-content-explain-extensions-onboarding2",
-    "Has description explaining extensions"
-  );
-  const emptyStateImgEl = emptyStateBox.querySelector("img");
-  ok(
-    emptyStateImgEl.classList.contains(
-      win.gUnifiedExtensions.EMPTY_STATE_ILLUSTRATION_ONBOARDING_CLASS
-    ),
-    "Expect empty state onboarding class to be set"
-  );
-  ok(
-    !emptyStateImgEl.classList.contains(
-      win.gUnifiedExtensions.EMPTY_STATE_ILLUSTRATION_CLASS
-    ),
-    "Expect empty state disabled extensions class to not be set"
-  );
-  is(
-    win.getComputedStyle(emptyStateImgEl).content,
-    `url("${ONBOARDING_ILLUSTRATION_URL}")`,
-    "Got the expected onboarding illustration SVG"
-  );
-
-  const discoverButton = getDiscoverButton(win);
-  ok(discoverButton, "Got 'Discover button'");
-  is(
-    discoverButton.getAttribute("data-l10n-id"),
-    "unified-extensions-discover-extensions",
-    "Button in extensions panel should be labeled 'Discover Extensions'"
-  );
-  is(
-    discoverButton.getAttribute("type"),
-    "primary",
-    "Discover button should be styled as a primary call-to-action button"
-  );
-  const manageExtensionsButton = getListView(win).querySelector(
-    "#unified-extensions-manage-extensions"
-  );
-  ok(
-    BrowserTestUtils.isHidden(manageExtensionsButton),
-    "'Manage Extensions' button should be hidden"
-  );
-}
-function getDiscoverButton(win) {
-  return win.gUnifiedExtensions.panel.querySelector(
-    "#unified-extensions-discover-extensions"
-  );
-}
-function countDiscoverButtons(win) {
-  return win.gUnifiedExtensions.panel.querySelectorAll(
-    "#unified-extensions-discover-extensions"
-  ).length;
+function getManageExtensionsButton(win) {
+  return getListView(win).querySelector("#unified-extensions-manage-extensions");
 }
 
-async function checkManageExtensionsText(elem) {
-  const l10nId = elem.dataset.l10nId;
-  const doc = elem.ownerDocument;
-  if (doc.hasPendingL10nMutations) {
-    await BrowserTestUtils.waitForEvent(doc, "L10nMutationsFinished");
-  }
-  const emptyStateImgEl = elem
-    .closest("#unified-extensions-empty-state")
-    .querySelector("img");
-  const win = doc.defaultView;
+function assertEmptyPanelManagement(win) {
   ok(
-    emptyStateImgEl.classList.contains(
-      win.gUnifiedExtensions.EMPTY_STATE_ILLUSTRATION_CLASS
-    ),
-    "Expect empty state disabled extensions class to be set"
+    BrowserTestUtils.isHidden(getEmptyStateContainer(win)),
+    "No disabled-extension state is shown when no extensions are installed"
   );
   ok(
-    !emptyStateImgEl.classList.contains(
-      win.gUnifiedExtensions.EMPTY_STATE_ILLUSTRATION_ONBOARDING_CLASS
-    ),
-    "Expect empty state onboarding class to not be set"
+    BrowserTestUtils.isVisible(getManageExtensionsButton(win)),
+    "Extension management remains available in an empty panel"
   );
-  is(
-    win.getComputedStyle(emptyStateImgEl).content,
-    `url("${EMPTYSTATE_ILLUSTRATION_URL}")`,
-    "Got the expected extensions disabled illustration SVG"
-  );
-  const expectedButtonText = "Manage extensions";
-  let expectedTextContent;
-  if (l10nId === "unified-extensions-empty-content-explain-enable2") {
-    expectedTextContent =
-      "Select “Manage extensions” to enable them in settings.";
-  } else if (l10nId === "unified-extensions-empty-content-explain-manage2") {
-    expectedTextContent =
-      "Select “Manage extensions” to manage them in settings.";
-  } else {
-    ok(false, `Unexpected data-l10n-id: ${l10nId}`);
-    return;
-  }
-  ok(
-    expectedTextContent.includes(expectedButtonText),
-    "Description contains button text ('Manage extensions')"
-  );
-  is(expectedTextContent, elem.textContent, "Description has expected text");
 }
 
-add_task(async function test_button_opens_discopane_when_no_extension() {
+add_task(async function test_management_opens_extension_list_when_no_extension() {
   await BrowserTestUtils.withNewTab(
     { gBrowser, url: "about:robots" },
     async () => {
@@ -184,8 +85,8 @@ add_task(async function test_button_opens_discopane_when_no_extension() {
       // This clicks on gUnifiedExtensions.button and waits for panel to show.
       await openExtensionsPanel(window);
 
-      assertIsEmptyPanelOnboardingExtensions(window);
-      const discoverButton = getDiscoverButton(window);
+      assertEmptyPanelManagement(window);
+      const manageButton = getManageExtensionsButton(window);
 
       const tabPromise = BrowserTestUtils.waitForNewTab(
         gBrowser,
@@ -193,7 +94,7 @@ add_task(async function test_button_opens_discopane_when_no_extension() {
         true
       );
 
-      discoverButton.click();
+      manageButton.click();
 
       const tab = await tabPromise;
       is(
@@ -203,86 +104,56 @@ add_task(async function test_button_opens_discopane_when_no_extension() {
       );
       is(
         gBrowser.selectedBrowser.contentWindow.gViewController.currentViewId,
-        "addons://discover/",
-        "expected about:addons to show the recommendations"
+        "addons://list/extension",
+        "expected about:addons to show the extension list"
       );
       BrowserTestUtils.removeTab(tab);
     }
   );
 });
 
-// Regression test for https://bugzilla.mozilla.org/show_bug.cgi?id=2070281
-// gUnifiedExtensions.onPanelViewShowing in browser-addons.js asynchronously
-// updates the panel content, but should be no-op if the panel has closed
-// in the meantime. And definitely not show (multiple) discover buttons.
-add_task(async function test_discover_button_not_added_after_panel_close() {
+add_task(async function test_disabled_state_ignores_stale_panel_queries() {
   const win = await BrowserTestUtils.openNewBrowserWindow();
   const sandbox = sinon.createSandbox();
-  const deferred = Promise.withResolvers();
-  const fake = sandbox.fake.resolves(deferred.promise);
-  sandbox.replace(win.gUnifiedExtensions, "getDisabledExtensionsInfo", fake);
+  const stale = Promise.withResolvers();
+  const current = Promise.withResolvers();
+  const closed = Promise.withResolvers();
+  const query = sandbox.stub(win.gUnifiedExtensions, "getDisabledExtensionsInfo");
+  query.onCall(0).returns(stale.promise);
+  query.onCall(1).returns(current.promise);
+  query.onCall(2).returns(closed.promise);
 
-  await openExtensionsPanel(win);
-  // The panel initially starts out empty, until getDisabledExtensionsInfo
-  // resolves with information that can optionally show empty state.
-  ok(
-    BrowserTestUtils.isHidden(getEmptyStateContainer(win)),
-    "Empty state is initially hidden"
-  );
-  await closeExtensionsPanel(win);
-  await openExtensionsPanel(win);
-  await closeExtensionsPanel(win);
-  await openExtensionsPanel(win);
+  try {
+    await openExtensionsPanel(win);
+    await closeExtensionsPanel(win);
+    await openExtensionsPanel(win);
 
-  // Sanity check:
-  is(fake.callCount, 3, "Called for each openExtensionsPanel call");
+    stale.resolve({ isAnyDisabled: true, isAnyEnableable: true });
+    await new Promise(SimpleTest.executeSoon);
+    ok(
+      BrowserTestUtils.isHidden(getEmptyStateContainer(win)),
+      "The previous opening cannot update the current panel"
+    );
 
-  // Return value to trigger onboarding panel, the condition for bug 2070281.
-  deferred.resolve({ isAnyDisabled: false, isAnyEnableable: false });
+    current.resolve({ isAnyDisabled: true, isAnyEnableable: true });
+    await new Promise(SimpleTest.executeSoon);
+    ok(
+      BrowserTestUtils.isVisible(getEmptyStateContainer(win)),
+      "The current opening displays disabled extensions"
+    );
+    await closeExtensionsPanel(win);
 
-  // Because getDisabledExtensionsInfo() is handled asynchronously, we do not
-  // expect any change to the UI at first.
-  is(
-    countDiscoverButtons(win),
-    0,
-    "'Discover extensions' button should initially not be present"
-  );
-
-  // Yield to allow the fake getDisabledExtensionsInfo resolution to be handled
-  // by the caller in gUnifiedExtensions.onPanelViewShowing.
-  await new Promise(SimpleTest.executeSoon);
-
-  is(
-    countDiscoverButtons(win),
-    1,
-    "'Discover extensions' button should be shown exactly once"
-  );
-
-  await closeExtensionsPanel(win);
-
-  is(
-    countDiscoverButtons(win),
-    0,
-    "'Discover extensions' button should be gone upon close"
-  );
-  sandbox.restore();
-
-  info("Retry, now with value resolved *after* closing the panel");
-  const deferred2 = Promise.withResolvers();
-  const fake2 = sandbox.fake.resolves(deferred2.promise);
-  sandbox.replace(win.gUnifiedExtensions, "getDisabledExtensionsInfo", fake2);
-  await openExtensionsPanel(win);
-  await closeExtensionsPanel(win);
-  deferred2.resolve({ isAnyDisabled: false, isAnyEnableable: false });
-  await new Promise(SimpleTest.executeSoon);
-  is(
-    countDiscoverButtons(win),
-    0,
-    "'Discover extensions' button not be added after panel is hidden"
-  );
-
-  sandbox.restore();
-  await BrowserTestUtils.closeWindow(win);
+    await openExtensionsPanel(win);
+    const emptyStateBox = getEmptyStateContainer(win);
+    ok(emptyStateBox.hidden, "A new query clears the previous state");
+    await closeExtensionsPanel(win);
+    closed.resolve({ isAnyDisabled: true, isAnyEnableable: true });
+    await new Promise(SimpleTest.executeSoon);
+    ok(emptyStateBox.hidden, "A closed panel ignores late query results");
+  } finally {
+    sandbox.restore();
+    await BrowserTestUtils.closeWindow(win);
+  }
 });
 
 add_task(async function test_button_opens_extlist_when_all_exts_pinned() {
@@ -298,9 +169,6 @@ add_task(async function test_button_opens_extlist_when_all_exts_pinned() {
     set: [
       // Set this to another value to make sure not to "accidentally" land on the right page
       ["extensions.ui.lastCategory", "addons://list/theme"],
-      // showPane=true is the default, but to make sure that we get the
-      // expected behavior for the right reason, explicitly set it to true.
-      ["extensions.getAddons.showPane", true],
     ],
   });
 
@@ -339,46 +207,14 @@ add_task(async function test_button_opens_extlist_when_all_exts_pinned() {
   await Promise.all(extensions.map(extension => extension.unload()));
 });
 
-add_task(
-  async function test_no_discover_button_when_pane_disabled_and_no_extension() {
-    // Without the discovery pane, the empty panel keeps "Manage Extensions"
-    // rather than offering "Discover extensions".
-    await SpecialPowers.pushPrefEnv({
-      set: [["extensions.getAddons.showPane", false]],
-    });
-
-    await openExtensionsPanel(window);
-
-    ok(
-      BrowserTestUtils.isVisible(getEmptyStateContainer(window)),
-      "Empty state is visible"
-    );
-    ok(
-      !getDiscoverButton(window),
-      "'Discover extensions' button should not be present"
-    );
-    const manageExtensionsButton = getListView(window).querySelector(
-      "#unified-extensions-manage-extensions"
-    );
-    ok(
-      BrowserTestUtils.isVisible(manageExtensionsButton),
-      "'Manage Extensions' button should be visible"
-    );
-
-    await closeExtensionsPanel(window);
-
-    await SpecialPowers.popPrefEnv();
-  }
-);
-
 add_task(async function test_button_click_in_pbm_without_any_extensions() {
   const win = await BrowserTestUtils.openNewBrowserWindow({ private: true });
 
   // This clicks on gUnifiedExtensions.button and waits for panel to show.
   await openExtensionsPanel(win);
 
-  assertIsEmptyPanelOnboardingExtensions(win);
-  const discoverButton = getDiscoverButton(win);
+  assertEmptyPanelManagement(win);
+  const manageButton = getManageExtensionsButton(win);
 
   // Button click opens about:addons (reuses about:privatebrowsing tab).
   // Primary click should open about:addons.
@@ -387,7 +223,7 @@ add_task(async function test_button_click_in_pbm_without_any_extensions() {
     "about:addons"
   );
 
-  discoverButton.click();
+  manageButton.click();
 
   await tabLoadedPromise;
   is(
@@ -431,7 +267,6 @@ add_task(async function test_button_click_in_pbm_without_private_extensions() {
     "Has description pointing to Manage extensions button."
   );
 
-  await checkManageExtensionsText(emptyStateBox.querySelector("description"));
 
   await BrowserTestUtils.closeWindow(win);
 
@@ -501,7 +336,6 @@ add_task(async function test_button_click_in_pbm_and_incognito_not_allowed() {
     "Has description pointing to Manage extensions button with text MANAGE, not ENABLE"
   );
 
-  await checkManageExtensionsText(emptyStateBox.querySelector("description"));
 
   await BrowserTestUtils.closeWindow(win);
 
@@ -545,7 +379,6 @@ add_task(async function test_button_click_in_pbm_pinned_and_no_access() {
     "Has description pointing to Manage extensions button."
   );
 
-  await checkManageExtensionsText(emptyStateBox.querySelector("description"));
 
   await BrowserTestUtils.closeWindow(win);
 
@@ -576,7 +409,6 @@ add_task(async function test_empty_state_with_disabled_addon() {
     "Has description pointing to Manage extensions button."
   );
 
-  await checkManageExtensionsText(emptyStateBox.querySelector("description"));
 
   await BrowserTestUtils.closeWindow(win);
 
@@ -610,8 +442,8 @@ add_task(async function test_no_empty_state_with_disabled_non_extension() {
       // This clicks on gUnifiedExtensions.button and waits for panel to show.
       await openExtensionsPanel(window);
 
-      assertIsEmptyPanelOnboardingExtensions(window);
-      const discoverButton = getDiscoverButton(window);
+      assertEmptyPanelManagement(window);
+      const manageButton = getManageExtensionsButton(window);
 
       const tabPromise = BrowserTestUtils.waitForNewTab(
         gBrowser,
@@ -619,7 +451,7 @@ add_task(async function test_no_empty_state_with_disabled_non_extension() {
         true
       );
 
-      discoverButton.click();
+      manageButton.click();
 
       const tab = await tabPromise;
       ok(true, "about:addons opened instead of panel about disabled add-ons");
@@ -686,14 +518,14 @@ async function do_test_empty_state_with_blocklisted_addon(isSoftBlock) {
       "unified-extensions-empty-content-explain-enable2",
       "Has description pointing to Manage extensions button with text ENABLE"
     );
-    await checkManageExtensionsText(emptyStateBox.querySelector("description"));
+
   } else {
     is(
       emptyStateBox.querySelector("description").getAttribute("data-l10n-id"),
       "unified-extensions-empty-content-explain-manage2",
       "Has description pointing to Manage extensions button with text MANAGE, not ENABLE"
     );
-    await checkManageExtensionsText(emptyStateBox.querySelector("description"));
+
   }
 
   await closeExtensionsPanel(window);

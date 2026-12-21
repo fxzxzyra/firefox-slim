@@ -144,18 +144,16 @@ add_task(async function test_appmenu_extensions_opens_when_no_extensions() {
   await BrowserTestUtils.waitForEvent(listView, "ViewShown");
   ok(PanelView.forNode(listView).active, "Extensions panel is shown");
 
-  // Sanity check to verify that the extensions list was indeed empty, by
-  // verifying that the empty state is shown. The content of the panel is
-  // verified by browser_unified_extensions_empty_panel.js.
   const emptyStateBox = gUnifiedExtensions.panel.querySelector(
     "#unified-extensions-empty-state"
   );
   ok(emptyStateBox, "Got container for empty panel state");
-  ok(BrowserTestUtils.isVisible(emptyStateBox), "Empty state is visible");
-  is(
-    emptyStateBox.querySelector("h2").getAttribute("data-l10n-id"),
-    "unified-extensions-empty-reason-zero-extensions-onboarding2",
-    "Has header when the user does not have any extensions installed"
+  ok(BrowserTestUtils.isHidden(emptyStateBox), "No disabled extensions to show");
+  ok(
+    BrowserTestUtils.isVisible(
+      listView.querySelector("#unified-extensions-manage-extensions")
+    ),
+    "Extension management is available"
   );
 
   assertExtensionsButtonVisible();

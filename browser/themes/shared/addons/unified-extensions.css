@@ -35,19 +35,8 @@
     /* Guard against the illustration overflowing the panel at larger chrome font sizes. */
     max-width: 100%;
     height: auto;
-    /* Keep the same box shape as extensions-panel-empty-onboarding.svg (329x162) for
-     * illustrations with a different native aspect ratio, e.g. extensions-panel-empty.svg. */
-    aspect-ratio: 329 / 162;
-    object-fit: contain;
-
-    &.extensions-onboardingpanel-state {
-      content: url("chrome://browser/skin/addons/extensions-panel-empty-onboarding.svg");
-    }
-
-    &.extensions-emptypanel-state {
-      content: url("chrome://browser/skin/addons/extensions-panel-empty.svg");
-      margin: var(--space-large);
-    }
+    content: url("chrome://browser/skin/addons/extensions-panel-empty.svg");
+    margin: var(--space-large);
   }
   > h2 {
     /* Horizontally align the heading with the "Manage extensions" button/item at the bottom */
@@ -59,15 +48,6 @@
     /* Horizontally align the text with the "Manage extensions" button/item at the bottom */
     margin: var(--panel-menuitem-margin);
     padding: var(--panel-menuitem-padding);
-  }
-}
-
-#unified-extensions-discover-extensions {
-  width: auto; /* full width instead of fit-content */
-
-  + toolbarseparator,
-  + toolbarseparator + #unified-extensions-manage-extensions {
-    display: none;
   }
 }
 

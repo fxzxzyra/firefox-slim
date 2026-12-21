@@ -190,9 +190,6 @@ const POLICIES_TESTS = [
     },
     lockedPrefs: {
       "xpinstall.enabled": false,
-
-      "extensions.getAddons.showPane": false,
-      "extensions.htmlaboutaddons.recommendations.enabled": false,
     },
   },
 

@@ -11,7 +11,7 @@ const OLD_PREFERENCES_TESTS = [
         "accessibility.force_disabled": 1,
         "security.default_personal_cert": "Select Automatically",
         "geo.enabled": 1,
-        "extensions.getAddons.showPane": 0,
+        "network.dns.disableIPv6": 0,
       },
     },
     lockedPrefs: {
@@ -19,7 +19,7 @@ const OLD_PREFERENCES_TESTS = [
       "accessibility.force_disabled": 1,
       "security.default_personal_cert": "Select Automatically",
       "geo.enabled": true,
-      "extensions.getAddons.showPane": false,
+      "network.dns.disableIPv6": false,
     },
   },
 ];

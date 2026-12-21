@@ -24,7 +24,6 @@ const SECURE_TESTROOT = "https://example.com/" + RELATIVE_DIR;
 const TESTROOT2 = "http://example.org/" + RELATIVE_DIR;
 const SECURE_TESTROOT2 = "https://example.org/" + RELATIVE_DIR;
 const CHROMEROOT = pathParts.join("/") + "/";
-const PREF_DISCOVER_ENABLED = "extensions.getAddons.showPane";
 const PREF_XPI_ENABLED = "xpinstall.enabled";
 const PREF_UPDATEURL = "extensions.update.url";
 const PREF_GETADDONS_CACHE_ENABLED = "extensions.getAddons.cache.enabled";
@@ -59,7 +58,6 @@ var gTestStart = null;
 
 var gRestorePrefs = [
   { name: PREF_LOGGING_ENABLED },
-  { name: "extensions.webservice.discoverURL" },
   { name: "extensions.update.url" },
   { name: "extensions.update.background.url" },
   { name: "extensions.update.enabled" },
@@ -1456,8 +1454,7 @@ async function loadInitialView(type, opts) {
     if (type.startsWith("addons://")) {
       viewId = type;
     } else {
-      viewId =
-        type == "discover" ? "addons://discover/" : `addons://list/${type}`;
+      viewId = `addons://list/${type}`;
     }
     Services.prefs.setCharPref(PREF_UI_LASTCATEGORY, viewId);
   }

@@ -1935,7 +1935,7 @@ var BrowserAddonUI = {
    *
    * @param {string} aView
    *                 View id of page that will open.
-   *                 e.g. "addons://discover/"
+   *                 e.g. "addons://list/extension"
    * @param {object} options
    *        {
    *          selectTabByViewId: If true, if there is the tab opening page having
@@ -2028,12 +2028,6 @@ var gUnifiedExtensions = {
   MESSAGE_DECK_INDEX_DEFAULT: 0,
   MESSAGE_DECK_INDEX_HOVER: 1,
   MESSAGE_DECK_INDEX_MENU_HOVER: 2,
-
-  // Mutually exclusive classes set on the extensions panel empty state's <img>,
-  // selecting which illustration to show when the extensions panel is empty
-  // (see onPanelViewShowing, _updateEmptyStateBox and unified-extensions.css).
-  EMPTY_STATE_ILLUSTRATION_CLASS: "extensions-emptypanel-state",
-  EMPTY_STATE_ILLUSTRATION_ONBOARDING_CLASS: "extensions-onboardingpanel-state",
 
   init() {
     if (this._initialized) {
@@ -2488,17 +2482,6 @@ var gUnifiedExtensions = {
               ? "unified-extensions-empty-content-explain-enable2"
               : "unified-extensions-empty-content-explain-manage2",
           });
-        } else if (!policies.length) {
-          this._updateEmptyStateBox({
-            panelview,
-            hidden: false,
-            onboarding: true,
-            headingL10nId:
-              "unified-extensions-empty-reason-zero-extensions-onboarding2",
-            descriptionL10nId:
-              "unified-extensions-empty-content-explain-extensions-onboarding2",
-          });
-
         }
       });
     }
@@ -3227,7 +3210,6 @@ var gUnifiedExtensions = {
   _updateEmptyStateBox({
     panelview,
     hidden,
-    onboarding = false,
     headingL10nId,
     descriptionL10nId,
   }) {
@@ -3244,13 +3226,6 @@ var gUnifiedExtensions = {
         emptyStateBox.querySelector("description"),
         descriptionL10nId
       );
-
-      const img = emptyStateBox.querySelector("img");
-      img.classList.toggle(
-        this.EMPTY_STATE_ILLUSTRATION_ONBOARDING_CLASS,
-        onboarding
-      );
-      img.classList.toggle(this.EMPTY_STATE_ILLUSTRATION_CLASS, !onboarding);
     }
 
     emptyStateBox.hidden = hidden;

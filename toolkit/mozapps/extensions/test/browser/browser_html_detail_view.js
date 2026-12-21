@@ -1099,31 +1099,13 @@ add_task(async function testInvalidExtension() {
   let win = await open_manager("addons://detail/foo");
   is(
     AboutAddonsTestUtils.getSidebarSelectedCategory(win),
-    "discover",
-    "Should fall back to the discovery pane"
-  );
-
-  ok(!gBrowser.canGoBack, "The view has been replaced");
-
-  await close_manager(win);
-});
-
-add_task(async function testInvalidExtensionNoDiscover() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["extensions.getAddons.showPane", false]],
-  });
-
-  let win = await open_manager("addons://detail/foo");
-  is(
-    AboutAddonsTestUtils.getSidebarSelectedCategory(win),
     "extension",
-    "Should fall back to the extension list if discover is disabled"
+    "Should fall back to the extension list"
   );
 
   ok(!gBrowser.canGoBack, "The view has been replaced");
 
   await close_manager(win);
-  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function testExternalUninstall() {
