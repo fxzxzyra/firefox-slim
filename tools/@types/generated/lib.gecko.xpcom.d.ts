@@ -17160,24 +17160,14 @@ interface mozISandboxTest extends nsISupports {
 
 // https://searchfox.org/firefox-main/source/toolkit/components/satchel/nsIFormFillController.idl
 
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIFormFillFocusListener) --> */
-interface nsIFormFillFocusListener extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIFormFillFocusListener_handleFocus) --> */
-  handleFocus(element: Element): Promise<any>;
-}
-
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIFormFillController) --> */
 interface nsIFormFillController extends nsISupports {
   /** <!-- binding_to(idl, attribute, XPIDL_nsIFormFillController_controlledElement) --> */
   controlledElement: Element;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIFormFillController_passwordPopupAutomaticallyOpened) --> */
-  readonly passwordPopupAutomaticallyOpened: boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIFormFillController_markAsAutoCompletableField) --> */
   markAsAutoCompletableField(aElement: Element): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIFormFillController_showPopup) --> */
   showPopup(): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIFormFillController_addFocusListener) --> */
-  addFocusListener(listener: nsIFormFillFocusListener): void;
 }
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIFormFillCompleteObserver) --> */
@@ -25486,7 +25476,6 @@ interface nsIXPCComponents_Interfaces {
   nsIApplicationReputationCallback: nsJSIID<nsIApplicationReputationCallback>;
   mozISandboxSettings: nsJSIID<mozISandboxSettings>;
   mozISandboxTest: nsJSIID<mozISandboxTest>;
-  nsIFormFillFocusListener: nsJSIID<nsIFormFillFocusListener>;
   nsIFormFillController: nsJSIID<nsIFormFillController>;
   nsIFormFillCompleteObserver: nsJSIID<nsIFormFillCompleteObserver>;
   mozIInterruptible: nsJSIID<mozIInterruptible>;

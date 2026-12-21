@@ -20,7 +20,6 @@
 #include "mozilla/dom/KeyboardEventBinding.h"
 #include "mozilla/dom/MouseEvent.h"
 #include "mozilla/dom/PageTransitionEvent.h"
-#include "mozilla/dom/Promise-inl.h"
 #include "mozilla/Logging.h"
 #include "mozilla/PresShell.h"
 #include "mozilla/Services.h"
@@ -60,7 +59,7 @@ static bool IsWebAuthnInput(Element* aElement) {
 }
 
 NS_IMPL_CYCLE_COLLECTION(nsFormFillController, mController, mFocusedPopup,
-                         mLastListener, mFocusListeners, mFocusPendingPromise)
+                         mLastListener)
 
 NS_INTERFACE_MAP_BEGIN_CYCLE_COLLECTION(nsFormFillController)
   NS_INTERFACE_MAP_ENTRY_AMBIGUOUS(nsISupports, nsIFormFillController)
@@ -90,8 +89,7 @@ nsFormFillController::nsFormFillController()
       mCompleteDefaultIndex(false),
       mCompleteSelectedIndex(false),
       mForceComplete(false),
-      mSuppressOnInput(false),
-      mPasswordPopupAutomaticallyOpened(false) {
+      mSuppressOnInput(false) {
   mController = do_GetService("@mozilla.org/autocomplete/controller;1");
   MOZ_ASSERT(mController);
 
@@ -99,8 +97,6 @@ nsFormFillController::nsFormFillController()
   MOZ_ASSERT(obs);
 
   obs->AddObserver(this, "chrome-event-target-created", false);
-  obs->AddObserver(this, "autofill-fill-starting", false);
-  obs->AddObserver(this, "autofill-fill-complete", false);
 }
 
 nsFormFillController::~nsFormFillController() {
@@ -113,7 +109,6 @@ nsFormFillController::~nsFormFillController() {
     mControlledElement = nullptr;
   }
   RemoveForDocument(nullptr);
-  mFocusPendingPromise = nullptr;
 }
 
 /* static */
@@ -355,7 +350,6 @@ nsFormFillController::SetPopupOpen(bool aPopupOpen) {
       }
     } else {
       mFocusedPopup->ClosePopup();
-      mPasswordPopupAutomaticallyOpened = false;
     }
   }
 
@@ -553,10 +547,7 @@ nsFormFillController::OnTextEntered(Event* /*aEvent*/) {
 }
 
 NS_IMETHODIMP
-nsFormFillController::OnTextReverted(bool* /*_retval*/) {
-  mPasswordPopupAutomaticallyOpened = false;
-  return NS_OK;
-}
+nsFormFillController::OnTextReverted(bool* /*_retval*/) { return NS_OK; }
 
 NS_IMETHODIMP
 nsFormFillController::GetConsumeRollupEvent(bool* aConsumeRollupEvent) {
@@ -710,10 +701,6 @@ nsFormFillController::Observe(nsISupports* aSubject, const char* aTopic,
     if (RefPtr<EventTarget> eventTarget = do_QueryObject(aSubject)) {
       AttachListeners(eventTarget);
     }
-  } else if (!nsCRT::strcmp(aTopic, "autofill-fill-starting")) {
-    mAutoCompleteActive = true;
-  } else if (!nsCRT::strcmp(aTopic, "autofill-fill-complete")) {
-    mAutoCompleteActive = false;
   }
   return NS_OK;
 }
@@ -752,7 +739,7 @@ nsFormFillController::HandleEvent(Event* aEvent) {
     case eKeyDown:
       return KeyDown(aEvent);
     case eEditorInput: {
-      if (!(mAutoCompleteActive || mSuppressOnInput)) {
+      if (!mSuppressOnInput) {
         nsCOMPtr<nsINode> input =
             do_QueryInterface(aEvent->GetComposedTarget());
         if (IsTextControl(input) && IsFocusedInputControlled()) {
@@ -797,9 +784,7 @@ nsFormFillController::HandleEvent(Event* aEvent) {
         StopControllingInput();
       }
 
-      // Only remove the observer notifications and marked autofill and password
-      // manager fields if the page isn't going to be persisted (i.e. it's being
-      // unloaded) so that appropriate autocomplete handling works with bfcache.
+      // Keep tracked autocomplete fields while the page is in bfcache.
       bool persisted = aEvent->AsPageTransitionEvent()->Persisted();
       if (!persisted) {
         RemoveForDocument(doc);
@@ -893,11 +878,9 @@ nsresult nsFormFillController::HandleFocus(Element* aElement) {
 
   // If we have not seen a right click yet, just show the popup.
   if (mControlledElement) {
-    if (HasBeenTypePassword(mControlledElement)
-        || IsWebAuthnInput(mControlledElement)
-    ) {
+    if (HasBeenTypePassword(mControlledElement) ||
+        IsWebAuthnInput(mControlledElement)) {
       if (mLastRightClickTimeStamp.IsNull()) {
-        mPasswordPopupAutomaticallyOpened = true;
         shouldShowPopup = true;
       } else {
         uint64_t timeDiff =
@@ -909,51 +892,11 @@ nsresult nsFormFillController::HandleFocus(Element* aElement) {
     }
   }
 
-  // Some handlers, such as the form fill component need time to identify
-  // which fields match which field types, so ask them to provide a promise
-  // which will resolve when this task is complete. This allows the
-  // autocomplete popup to be delayed until the field type is known. Note
-  // that this only handles popups that open when a field is focused; popups
-  // opened via, for example, a user keyboard action do not wait for this
-  // promise.
-  for (uint32_t idx = 0; idx < mFocusListeners.Length(); idx++) {
-    RefPtr<Promise> promise;
-    nsCOMPtr<nsIFormFillFocusListener> formFillFocus = mFocusListeners[idx];
-    formFillFocus->HandleFocus(aElement, getter_AddRefs(promise));
-    if (!mFocusPendingPromise && promise &&
-        promise->State() == Promise::PromiseState::Pending) {
-      // Cache the promise. If some other handler calls ShowPopup()
-      // it will also need to wait on this promise.
-      mFocusPendingPromise = promise;
-      WaitForPromise(shouldShowPopup);
-      return NS_OK;
-    }
-  }
-
   if (shouldShowPopup) {
     ShowPopup();
   }
 
   return NS_OK;
-}
-
-void nsFormFillController::WaitForPromise(bool showPopup) {
-  mFocusPendingPromise->AddCallbacksWithCycleCollectedArgs(
-      [showPopup](JSContext* /*aCx*/, JS::Handle<JS::Value> /*aValue*/,
-                  ErrorResult& /*aRv*/) MOZ_CAN_RUN_SCRIPT_BOUNDARY_LAMBDA {
-        RefPtr<nsFormFillController> controller =
-            nsFormFillController::GetSingleton();
-        controller->mFocusPendingPromise = nullptr;
-        if (showPopup) {
-          controller->ShowPopup();
-        }
-      },
-      [](JSContext* aCx, JS::Handle<JS::Value> /*aValue*/,
-         ErrorResult& /*aRv*/) {
-        RefPtr<nsFormFillController> controller =
-            nsFormFillController::GetSingleton();
-        controller->mFocusPendingPromise = nullptr;
-      });
 }
 
 nsresult nsFormFillController::Focus(Event* aEvent) {
@@ -963,8 +906,6 @@ nsresult nsFormFillController::Focus(Event* aEvent) {
 
 nsresult nsFormFillController::KeyDown(Event* aEvent) {
   NS_ASSERTION(mController, "should have a controller!");
-
-  mPasswordPopupAutomaticallyOpened = false;
 
   if (!mController || !mControlledElement || ReadOnly(mControlledElement)) {
     return NS_OK;
@@ -1155,11 +1096,6 @@ nsresult nsFormFillController::MouseDown(Event* aEvent) {
 
 NS_IMETHODIMP
 nsFormFillController::ShowPopup() {
-  if (mFocusPendingPromise) {
-    WaitForPromise(true);
-    return NS_OK;
-  }
-
   bool isOpen = false;
   GetPopupOpen(&isOpen);
   if (isOpen) {
@@ -1187,21 +1123,6 @@ nsFormFillController::ShowPopup() {
     bool cancel = false;
     controller->HandleKeyNavigation(KeyboardEvent_Binding::DOM_VK_DOWN,
                                     &cancel);
-  }
-
-  return NS_OK;
-}
-
-NS_IMETHODIMP nsFormFillController::GetPasswordPopupAutomaticallyOpened(
-    bool* _retval) {
-  *_retval = mPasswordPopupAutomaticallyOpened;
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsFormFillController::AddFocusListener(nsIFormFillFocusListener* aListener) {
-  if (!mFocusListeners.Contains(aListener)) {
-    mFocusListeners.AppendElement(aListener);
   }
 
   return NS_OK;
@@ -1245,8 +1166,6 @@ bool nsFormFillController::IsFocusedInputControlled() const {
 }
 
 void nsFormFillController::StopControllingInput() {
-  mPasswordPopupAutomaticallyOpened = false;
-
   if (mListNode) {
     mListNode->RemoveMutationObserver(this);
     mListNode = nullptr;
