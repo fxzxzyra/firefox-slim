@@ -37,7 +37,7 @@ class WebPlatformTestsRunnerSetup(MozbuildObject):
 
         tests_src_path = os.path.join(self._here, "tests")
 
-        if kwargs["product"] in {"firefox", "firefox_android"}:
+        if kwargs["product"] == "firefox":
             if kwargs["specialpowers_path"] is None:
                 kwargs["specialpowers_path"] = os.path.join(
                     self.distdir, "xpi-stage", "specialpowers@mozilla.org.xpi"
@@ -47,13 +47,6 @@ class WebPlatformTestsRunnerSetup(MozbuildObject):
             kwargs["config"] = os.path.join(
                 self.topobjdir, "_tests", "web-platform", "wptrunner.local.ini"
             )
-
-        if (
-            kwargs["exclude"] is None
-            and kwargs["include"] is None
-            and not sys.platform.startswith("linux")
-        ):
-            kwargs["exclude"] = ["css"]
 
         if kwargs["ssl_type"] in (None, "pregenerated"):
             cert_root = os.path.join(tests_src_path, "tools", "certs")
@@ -117,49 +110,8 @@ class WebPlatformTestsRunnerSetup(MozbuildObject):
 
         return kwargs
 
-    def kwargs_firefox_android(self, kwargs):
-        from wptrunner import wptcommandline
-
-        kwargs = self.kwargs_common(kwargs)
-
-        # package_name may be different in the future
-        package_name = kwargs["package_name"]
-        if not package_name:
-            kwargs["package_name"] = package_name = "org.mozilla.geckoview.test_runner"
-
-        # Note that this import may fail in non-firefox-for-android trees
-        from mozrunner.devices.android_device import (
-            InstallIntent,
-            get_adb_path,
-            verify_android_device,
-        )
-
-        kwargs["adb_binary"] = get_adb_path(self)
-        install = InstallIntent.NO if kwargs.pop("no_install") else InstallIntent.YES
-        verify_android_device(
-            self, install=install, verbose=False, xre=True, app=package_name
-        )
-
-        if kwargs["webdriver_binary"] is None:
-            kwargs["webdriver_binary"] = self.find_webdriver_binary()
-
-        if kwargs["certutil_binary"] is None:
-            kwargs["certutil_binary"] = os.path.join(
-                os.environ.get("MOZ_HOST_BIN"), "certutil"
-            )
-
-        if kwargs["install_fonts"] is None:
-            kwargs["install_fonts"] = False
-
-        if not kwargs["device_serial"]:
-            kwargs["device_serial"] = ["emulator-5554"]
-
-        kwargs = wptcommandline.check_args(kwargs)
-
-        return kwargs
-
     def kwargs_wptrun(self, kwargs):
-        """Setup kwargs for wpt-run which is only used for non-gecko browser products"""
+        """Setup kwargs for products managed by the WPT frontend"""
         from tools.wpt import run, virtualenv
 
         kwargs = self.kwargs_common(kwargs)
@@ -477,17 +429,14 @@ def create_parser_testpaths():
 @Command(
     "web-platform-tests",
     category="testing",
-    conditions=[conditions.is_firefox_or_android],
+    conditions=[conditions.is_firefox],
     description="Run web-platform-tests.",
     parser=create_parser_wpt,
     virtualenv_name="wpt",
 )
 def run_web_platform_tests(command_context, **params):
     if params["product"] is None:
-        if conditions.is_android(command_context):
-            params["product"] = "firefox_android"
-        else:
-            params["product"] = "firefox"
+        params["product"] = "firefox"
     if "test_objects" in params:
         include = []
         test_types = set()
@@ -518,21 +467,13 @@ def run_web_platform_tests(command_context, **params):
         if "log" in params:
             del params["log"]
 
-        if (
-            conditions.is_android(command_context)
-            and params["product"] != "firefox_android"
-        ):
-            logger.warning(
-                "Must specify --product=firefox_android in Android environment."
-            )
-
         return wpt_runner.run(logger, **params)
 
 
 @Command(
     "wpt",
     category="testing",
-    conditions=[conditions.is_firefox_or_android],
+    conditions=[conditions.is_firefox],
     description="Run web-platform-tests.",
     parser=create_parser_wpt,
     virtualenv_name="wpt",

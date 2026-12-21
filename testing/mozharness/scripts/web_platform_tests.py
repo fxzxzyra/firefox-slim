@@ -19,7 +19,6 @@ from mozharness.base.script import PreScriptAction
 from mozharness.base.vcs.vcsbase import MercurialScript
 from mozharness.mozilla.automation import TBPL_RETRY
 from mozharness.mozilla.structuredlog import StructuredOutputParser
-from mozharness.mozilla.testing.android import AndroidMixin
 from mozharness.mozilla.testing.codecoverage import (
     CodeCoverageMixin,
     code_coverage_config_options,
@@ -44,7 +43,7 @@ def _outside_test262(name):
     return not name.startswith("web-platform/tests/third_party/test262/")
 
 
-class WebPlatformTest(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
+class WebPlatformTest(TestingMixin, MercurialScript, CodeCoverageMixin):
     python_constraints = "requirements-marionette.txt"
 
     config_options = (
@@ -258,15 +257,6 @@ class WebPlatformTest(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidM
                     "help": "Sets whether to update the test status if a crash dump is detected",
                 },
             ],
-            [
-                ["--enable-isolated-process"],
-                {
-                    "action": "store_true",
-                    "dest": "isolated_process",
-                    "default": False,
-                    "help": "Run the tests with content service isolated process enabled.",
-                },
-            ],
         ]
         + copy.deepcopy(testing_config_options)
         + copy.deepcopy(code_coverage_config_options)
@@ -281,8 +271,6 @@ class WebPlatformTest(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidM
                 "download-and-process-manifest",
                 "create-virtualenv",
                 "pull",
-                "start-emulator",
-                "verify-device",
                 "install",
                 "run-tests",
             ],
@@ -299,9 +287,6 @@ class WebPlatformTest(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidM
         self.binary_path = c.get("binary_path")
         self.repeat = c.get("repeat")
         self.abs_app_dir = None
-        self.xre_path = None
-        if self.is_emulator:
-            self.device_serial = "emulator-5554"
 
     def query_abs_app_dir(self):
         """We can't set this in advance, because OSX install directories
@@ -334,16 +319,6 @@ class WebPlatformTest(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidM
         dirs["abs_test_extensions_dir"] = os.path.join(
             dirs["abs_test_install_dir"], "extensions"
         )
-        work_dir = os.environ.get("MOZ_FETCHES_DIR") or abs_dirs["abs_work_dir"]
-        if self.is_android:
-            dirs["abs_xre_dir"] = os.path.join(work_dir, "hostutils")
-        if self.is_emulator:
-            dirs["abs_sdk_dir"] = os.path.join(work_dir, "android-sdk-linux")
-            dirs["abs_avds_dir"] = os.path.join(work_dir, "android-device")
-            dirs["abs_bundletool_path"] = os.path.join(work_dir, "bundletool.jar")
-            # AndroidMixin uses this when launching the emulator. We only want
-            # GLES3 if we're running WebRender (default)
-            self.use_gles3 = True
 
         abs_dirs.update(dirs)
         self.abs_dirs = abs_dirs
@@ -395,7 +370,6 @@ class WebPlatformTest(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidM
             "test_install_path": dirs["abs_test_install_dir"],
             "abs_app_dir": abs_app_dir,
             "abs_work_dir": dirs["abs_work_dir"],
-            "xre_path": self.xre_path,
         }
 
         cmd = [self.query_python_path("python"), "-u"]
@@ -453,8 +427,7 @@ class WebPlatformTest(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidM
             )
         )
         if (
-            self.is_android
-            or mozinfo.info["tsan"]
+            mozinfo.info["tsan"]
             or "wdspec" in test_types
             or (not c["disable_fission"] and not is_parallel_capable_mac)
             # reftest on osx needs to be 1 process
@@ -470,14 +443,7 @@ class WebPlatformTest(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidM
             processes = 2
         cmd.append("--processes=%s" % processes)
 
-        if self.is_android:
-            cmd += [
-                "--device-serial=%s" % self.device_serial,
-                "--package-name=%s" % self.query_package_name(),
-                "--product=firefox_android",
-            ]
-        else:
-            cmd += ["--binary=%s" % self.binary_path, "--product=firefox"]
+        cmd += ["--binary=%s" % self.binary_path, "--product=firefox"]
 
         cmd += ["--no-install-fonts"]
 
@@ -516,9 +482,6 @@ class WebPlatformTest(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidM
             cmd.append("--update-status-on-crash")
         else:
             cmd.append("--no-update-status-on-crash")
-
-        if c["isolated_process"]:
-            cmd.append("--enable-isolated-process")
 
         test_paths = set()
         if not (self.verify_enabled or self.per_test_coverage):
@@ -631,9 +594,6 @@ class WebPlatformTest(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidM
             suite_categories=["web-platform"],
         )
         dirs = self.query_abs_dirs()
-        if self.is_android:
-            self.xre_path = dirs["abs_xre_dir"]
-        # Make sure that the logging directory exists
         if self.mkdir_p(dirs["abs_blob_upload_dir"]) == -1:
             self.fatal("Could not create blobber upload directory")
             # Exit
@@ -681,15 +641,7 @@ class WebPlatformTest(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidM
         with open(outfile, "w+") as f:
             json.dump(test_groups, f, indent=2, sort_keys=True)
 
-    def install(self):
-        if self.is_android:
-            self.install_android_app(self.installer_path)
-        else:
-            super().install()
-
     def _install_fonts(self):
-        if self.is_android:
-            return
         # Ensure the Ahem font is available
         dirs = self.query_abs_dirs()
 
@@ -751,9 +703,6 @@ class WebPlatformTest(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidM
             env["MOZ_HEADLESS"] = "1"
             env["MOZ_HEADLESS_WIDTH"] = self.config["headless_width"]
             env["MOZ_HEADLESS_HEIGHT"] = self.config["headless_height"]
-
-        if self.is_android:
-            env["ADB_PATH"] = self.adb_path
 
         # The real plugins come from fetches where we have them; the fakes
         # stand in everywhere else.

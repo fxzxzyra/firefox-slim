@@ -1,4 +1,6 @@
 [DEFAULT]
 subsuite = "mozbase"
 
+["test_mach_integration.py"]
+
 ["test_metamerge.py"]
