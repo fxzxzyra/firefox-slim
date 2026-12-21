@@ -226,8 +226,7 @@
   flex-shrink: 0;
 
   .urlbarView[action-override] .urlbarView-row[has-url] > .urlbarView-row-inner > &,
-  .urlbarView-row[has-url]:not([type$="tab"]) > .urlbarView-row-inner > &,
-  .urlbarView-row[has-url][sponsored]:is(:hover, [selected]) > .urlbarView-row-inner > & {
+  .urlbarView-row[has-url]:not([type$="tab"]) > .urlbarView-row-inner > & {
     /* We prioritize icons + title + action over the url, so they can grow freely,
        but the url should never disappear when it's visible */
     max-width: calc(70% - 2 * (var(--urlbarview-favicon-size) + (6px + 2px)));
@@ -261,11 +260,9 @@
       }
     }
 
-    /* Note: switchtab entries show the url only in override mode,
-       sponsored ones only when selected or :hover. */
+    /* Note: switchtab entries show the url only in override mode. */
     .urlbarView[action-override] &[has-url]:not([restyled-search]),
-    &[has-url]:not([type$="tab"], [sponsored], [restyled-search]),
-    &[has-url][sponsored]:is(:hover, [selected]),
+    &[has-url]:not([type$="tab"], [restyled-search]),
     &[type="tabtosearch"] {
       /* This targets both rich and non-rich results, so not using the child selector here. */
       .urlbarView-title-separator {
@@ -714,7 +711,7 @@
 
     @media not -moz-pref("browser.urlbar.scotchBonnet.enableOverride") {
       /* This targets both rich and non-rich results, so not using the child selector here. */
-      .urlbarView-row:not(:hover, [selected], [sponsored]) & {
+      .urlbarView-row:not(:hover, [selected]) & {
         color: var(--urlbarview-text-color-action);
       }
     }
@@ -728,10 +725,6 @@
     }
   }
 
-  .urlbarView-row[sponsored]:not([selected]) > .urlbarView-row-inner > .urlbarView-no-wrap > & {
-    opacity: 0.6;
-  }
-
   /* A dynamic row's action element comes from the provider's view template, so
      it isn't wrapped in .urlbarView-no-wrap; match it as a descendant. */
   .urlbarView-row:not([has-action], [has-url], [restyled-search]) & {
@@ -739,10 +732,9 @@
   }
 
   /* If action visibility can be toggled the height should always stay the same. */
-  .urlbarView-row[has-url][sponsored]:is([selected], :hover) > .urlbarView-row-inner > .urlbarView-no-wrap > &,
-  /* This targets both rich and non-rich results, so not using the child selector here. */
-  .urlbarView-row:is([type=search], [type=rich-search], [restyled-search]):not([selected], [show-action-text], :hover) &,
-  .urlbarView[action-override] .urlbarView-row[type=switchtab] > .urlbarView-row-inner > .urlbarView-no-wrap > & {
+
+  .urlbarView-row:is([type="search"], [type="rich-search"], [restyled-search]):not([selected], [show-action-text], :hover) &,
+  .urlbarView[action-override] .urlbarView-row[type="switchtab"] > .urlbarView-row-inner > .urlbarView-no-wrap > & {
     visibility: hidden;
     width: 0;
     margin-inline: 0;
@@ -856,7 +848,6 @@
      the element */
   line-height: 1.4;
 
-  .urlbarView-row[sponsored]:not([selected], :hover) > .urlbarView-row-inner > &,
   .urlbarView-row:is([show-action-text], [restyled-search]) > .urlbarView-row-inner > &,
   .urlbarView:not([action-override]) .urlbarView-row[type="switchtab"] > .urlbarView-row-inner > & {
     /* Use visibility:collapse instead of display:none since the latter can
@@ -1305,7 +1296,6 @@
       color: var(--text-color-deemphasized);
     }
 
-    .urlbarView-row[sponsored] &,
     .urlbarView-row:not([selected], :hover) & {
       display: none;
     }
@@ -1317,7 +1307,6 @@
     line-height: inherit;
     text-wrap: nowrap;
 
-    .urlbarView-row[sponsored] &,
     .urlbarView-row:not([selected], :hover) & {
       display: none;
     }

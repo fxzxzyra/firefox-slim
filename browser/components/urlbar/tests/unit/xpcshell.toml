@@ -142,7 +142,7 @@ prefs = [
 
 ["test_heuristic_cancel.js"]
 
-["test_hideSponsoredHistory.js"]
+["test_historyQueryParameters.js"]
 
 ["test_history_bookmark_results_on_search_service_failure.js"]
 
@@ -157,8 +157,6 @@ prefs = [
 ["test_multi_word_search.js"]
 
 ["test_muxer.js"]
-
-["test_muxer_excludeSponsoredResults.js"]
 
 ["test_pages_alt_frecency.js"]
 prefs = [

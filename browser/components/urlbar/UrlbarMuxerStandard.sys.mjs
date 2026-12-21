@@ -742,10 +742,6 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
   // error or increase the complexity threshold.
   // eslint-disable-next-line complexity
   _canAddResult(result, state) {
-    if (state.context.excludeSponsoredResults && result.payload.isSponsored) {
-      return false;
-    }
-
     // We expect UrlbarProviderPlaces sent us the highest-ranked www. and non-www
     // origins, if any. Now, compare them to each other and to the heuristic
     // result.
@@ -979,28 +975,6 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
         // like `resultUrl` being ebay.mydomain.com, which would escape this
         // check if `searchModeRootDomain` was "ebay".
         if (!resultUrl.hostname.includes(`${searchModeRootDomain}.`)) {
-          return false;
-        }
-      }
-    }
-
-    // Discard history results whose URLs were originally sponsored. We use the
-    // presence of a partner's URL search param to detect these. The param is
-    // defined in the pref below, which is also used for the newtab page.
-    if (
-      result.source == lazy.UrlbarShared.RESULT_SOURCE.HISTORY &&
-      result.type == lazy.UrlbarShared.RESULT_TYPE.URL
-    ) {
-      let param = Services.prefs.getCharPref(
-        "browser.newtabpage.activity-stream.hideTopSitesWithSearchParam"
-      );
-      if (param) {
-        let [key, value] = param.split("=");
-        let searchParams = URL.parse(result.payload.url)?.searchParams;
-        if (
-          (value === undefined && searchParams?.has(key)) ||
-          (value !== undefined && searchParams?.getAll(key).includes(value))
-        ) {
           return false;
         }
       }

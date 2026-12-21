@@ -253,7 +253,7 @@
      but not too short, since wrapping in that case would cause fewer rows to be
      shown. Wrap the URL under the title and other no-wrap elements. */
   .urlbarView-results[wrap]
-    > .urlbarView-row[has-url]:not([type="switchtab"], [sponsored], [restyled-search])
+    > .urlbarView-row[has-url]:not([type="switchtab"], [restyled-search])
     > .urlbarView-row-inner
     > .urlbarView-row-body
     > .urlbarView-row-body-top {
@@ -772,14 +772,9 @@
 }
 
 .urlbarView-action {
-  .urlbarView-row[sponsored]:not([selected]) & {
-    color: var(--text-color-deemphasized);
-  }
-
   .urlbarView-row:not([has-action], [show-action-text], [restyled-search], [show-action-text]) &,
   .urlbarView[action-override] .urlbarView-row[type="switchtab"] &,
-  .urlbarView-row:is([type="search"], [type="rich-search"], [restyled-search]):not([selected], :hover, [show-action-text]) &,
-  .urlbarView-row[sponsored]:is([selected], :hover) & {
+  .urlbarView-row:is([type="search"], [type="rich-search"], [restyled-search]):not([selected], :hover, [show-action-text]) & {
     /* Use visibility:collapse instead of display:none since the latter can confuse
        the overflow state of these elements when their content changes while
        they're hidden (bug 1549787). */
@@ -841,7 +836,6 @@
 
   .urlbarView-row:not([has-url]) &,
   .urlbarView:not([action-override]) .urlbarView-row[type="switchtab"] &,
-  .urlbarView-row[sponsored]:not([selected], :hover) &,
   .urlbarView-row[restyled-search] & {
     visibility: collapse;
   }
@@ -1238,7 +1232,6 @@
       color: var(--text-color-deemphasized);
     }
 
-    .urlbarView-row[sponsored] &,
     .urlbarView-row:not([selected], :hover) & {
       display: none;
     }
@@ -1250,7 +1243,6 @@
     line-height: inherit;
     text-wrap: nowrap;
 
-    .urlbarView-row[sponsored] &,
     .urlbarView-row:not([selected], :hover) & {
       display: none;
     }

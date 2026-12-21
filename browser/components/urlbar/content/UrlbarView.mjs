@@ -2720,18 +2720,6 @@ export class UrlbarView {
 
     item.toggleAttribute("pinned", !!result.payload.isPinned);
 
-    let sponsored =
-      result.payload.isSponsored &&
-      result.type != UrlbarShared.RESULT_TYPE.TAB_SWITCH;
-    item.toggleAttribute("sponsored", !!sponsored);
-    if (sponsored) {
-      actionSetter = () => {
-        this.#l10nCache.setElementL10n(action, {
-          id: "urlbar-result-action-sponsored",
-        });
-      };
-    }
-
     if (result.isRichSuggestion || UrlbarPrefs.get("browser.nova.enabled")) {
       this.#updateRowForRichSuggestion(item, result);
     }
@@ -2979,7 +2967,6 @@ export class UrlbarView {
       "type",
       UrlbarShared.searchEngagementTelemetryType(result)
     );
-    item.toggleAttribute("sponsored", result.payload.isSponsored);
 
     this.#setRowSelectable(item, true);
 

@@ -430,9 +430,6 @@ async function cleanupPlaces() {
  * @param {boolean} [options.isPinned]
  *   Whether the result is pinned. Relevant to results from
  *   UrlbarProviderTopSites.
- * @param {boolean} [options.isSponsored]
- *   Whether the result is sponsored. Relevant to results from
- *   UrlbarProviderTopSites.
  * @param {boolean} [options.isBlockable]
  *   Whether the result can be dismissed. Pass a value to override the default,
  *   which is based on the result's source.
@@ -453,7 +450,6 @@ function makeBookmarkResult(
     bookmarkDateMs = undefined,
     lastVisit = undefined,
     isPinned = undefined,
-    isSponsored = undefined,
     isBlockable = undefined,
     providerName = undefined,
   }
@@ -485,9 +481,6 @@ function makeBookmarkResult(
   }
   if (isPinned !== undefined) {
     payload.isPinned = isPinned;
-  }
-  if (isSponsored !== undefined) {
-    payload.isSponsored = isSponsored;
   }
   if (isBlockable !== undefined) {
     payload.isBlockable = isBlockable;
@@ -862,9 +855,6 @@ function makeSearchResult(
  * @param {boolean} [options.isPinned]
  *   Whether the result is pinned. Relevant to results from
  *   UrlbarProviderTopSites.
- * @param {boolean} [options.isSponsored]
- *   Whether the result is sponsored. Relevant to results from
- *   UrlbarProviderTopSites.
  * @param {boolean} [options.isBlockable]
  *   Whether the result can be dismissed. Pass a value to override the default,
  *   which is based on the result's source and provider.
@@ -884,7 +874,6 @@ function makeVisitResult(
     bookmarkDateMs = undefined,
     lastVisit = undefined,
     isPinned = undefined,
-    isSponsored = undefined,
     isBlockable = undefined,
   }
 ) {
@@ -903,9 +892,6 @@ function makeVisitResult(
   }
   if (isPinned !== undefined) {
     payload.isPinned = isPinned;
-  }
-  if (isSponsored !== undefined) {
-    payload.isSponsored = isSponsored;
   }
 
   if (

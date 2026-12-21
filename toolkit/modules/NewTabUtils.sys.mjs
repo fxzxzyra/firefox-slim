@@ -609,15 +609,6 @@ var ActivityStreamProvider = {
    *   {int}  topsiteFrecency: Minimum amount of frecency for a site.
    *   {bool} onePerDomain: Dedupe the resulting list.
    *   {bool} includeFavicon: Include favicons if available.
-   *   {string} hideWithSearchParam: URLs that contain this search param will be
-   *     excluded from the returned links. This value should be either undefined
-   *     or a string with one of the following forms:
-   *     - undefined: Fall back to the value of pref
-   *       `browser.newtabpage.activity-stream.hideTopSitesWithSearchParam`
-   *     - "" (empty) - Disable this feature
-   *     - "key" - Search param named "key" with any or no value
-   *     - "key=" - Search param named "key" with no value
-   *     - "key=value" - Search param named "key" with value "value"
    *
    * @returns {Promise} Returns a promise with the array of links as payload.
    */
@@ -636,10 +627,6 @@ var ActivityStreamProvider = {
         ),
         onePerDomain: true,
         includeFavicon: true,
-        hideWithSearchParam: Services.prefs.getCharPref(
-          "browser.newtabpage.activity-stream.hideTopSitesWithSearchParam",
-          ""
-        ),
       },
       aOptions || {}
     );
@@ -723,20 +710,6 @@ var ActivityStreamProvider = {
           link.original_url = link.url;
           link.url = searchProvider.url;
         }
-      });
-    }
-
-    // Remove links that contain the hide-with search param.
-    if (options.hideWithSearchParam) {
-      let [key, value] = options.hideWithSearchParam.split("=");
-      links = links.filter(link => {
-        let searchParams = URL.parse(link.url)?.searchParams;
-        if (searchParams) {
-          return value === undefined
-            ? !searchParams.has(key)
-            : !searchParams.getAll(key).includes(value);
-        }
-        return true;
       });
     }
 

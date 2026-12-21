@@ -1467,9 +1467,6 @@ UrlbarUtils.RESULT_PAYLOAD_SCHEMA = {
       isPinned: {
         type: "boolean",
       },
-      isSponsored: {
-        type: "boolean",
-      },
       lastVisit: {
         type: "number",
       },
@@ -1620,9 +1617,6 @@ UrlbarUtils.RESULT_PAYLOAD_SCHEMA = {
       isPinned: {
         type: "boolean",
       },
-      isSponsored: {
-        type: "boolean",
-      },
       lastVisit: {
         type: "number",
       },
@@ -1641,24 +1635,6 @@ UrlbarUtils.RESULT_PAYLOAD_SCHEMA = {
       },
       source: {
         type: "string",
-      },
-      sponsoredAdvertiser: {
-        type: "string",
-      },
-      sponsoredBlockId: {
-        type: "number",
-      },
-      sponsoredClickUrl: {
-        type: "string",
-      },
-      sponsoredIabCategory: {
-        type: "string",
-      },
-      sponsoredImpressionUrl: {
-        type: "string",
-      },
-      sponsoredTileId: {
-        type: "number",
       },
       subtype: {
         type: "string",

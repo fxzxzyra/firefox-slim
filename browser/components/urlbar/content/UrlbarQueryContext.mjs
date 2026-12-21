@@ -85,7 +85,6 @@ export class UrlbarQueryContext {
      */
     const optionalProperties = [
       ["currentPage", v => typeof v == "string" && !!v.length],
-      ["excludeSponsoredResults", v => typeof v == "boolean", false],
       ["prohibitRemoteResults", v => typeof v == "boolean", false],
       ["providers", v => Array.isArray(v) && !!v.length],
       ["searchMode", v => v && typeof v == "object"],
@@ -263,13 +262,6 @@ export class UrlbarQueryContext {
    * @type {string}
    */
   muxer;
-
-  /**
-   * Whether or not to exclude sponsored results.
-   *
-   * @type {boolean}
-   */
-  excludeSponsoredResults;
 
   /**
    * Whether or not to prohibit remote results.
