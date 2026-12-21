@@ -1003,11 +1003,6 @@ interface nsINavHistoryService : nsISupports
   const unsigned short VISIT_SOURCE_ORGANIC = 0;
 
   /**
-   * Insert this value into moz_historyvisits if the visit source is sponsored.
-   */
-  const unsigned short VISIT_SOURCE_SPONSORED = 1;
-
-  /**
    * Insert this value into moz_historyvisits if the visit source is bookmarked.
    */
   const unsigned short VISIT_SOURCE_BOOKMARKED = 2;

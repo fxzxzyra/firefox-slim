@@ -7,7 +7,6 @@
 
 const {
   VISIT_SOURCE_ORGANIC,
-  VISIT_SOURCE_SPONSORED,
   VISIT_SOURCE_BOOKMARKED,
   VISIT_SOURCE_SEARCHED,
 } = PlacesUtils.history;
@@ -28,25 +27,15 @@ async function assertDatabaseAndGetFrecency({ targetURL, expected }) {
   const placesId = await PlacesTestUtils.getDatabaseValue("moz_places", "id", {
     url: targetURL,
   });
-  const expectedTriggeringPlaceId = expected.triggerURL
-    ? await PlacesTestUtils.getDatabaseValue("moz_places", "id", {
-        url: expected.triggerURL,
-      })
-    : null;
   const db = await PlacesUtils.promiseDBConnection();
   const rows = await db.execute(
-    "SELECT source, triggeringPlaceId FROM moz_historyvisits WHERE place_id = :place_id AND source = :source",
+    "SELECT source FROM moz_historyvisits WHERE place_id = :place_id AND source = :source",
     {
       place_id: placesId,
       source: expected.source,
     }
   );
   Assert.equal(rows.length, 1);
-  Assert.equal(
-    rows[0].getResultByName("triggeringPlaceId"),
-    expectedTriggeringPlaceId,
-    `The triggeringPlaceId in database is correct for ${targetURL}`
-  );
   const frecency = await PlacesTestUtils.getDatabaseValue(
     "moz_places",
     "frecency",
@@ -106,17 +95,6 @@ add_setup(async function () {
 add_task(async function basic() {
   const testData = [
     {
-      description: "Sponsored result",
-      input: "exa",
-      payload: {
-        url: "https://example.com/",
-        isSponsored: true,
-      },
-      expected: {
-        source: VISIT_SOURCE_SPONSORED,
-      },
-    },
-    {
       description: "Bookmarked result",
       input: "exa",
       payload: {
@@ -131,24 +109,6 @@ add_task(async function basic() {
       ],
       expected: {
         source: VISIT_SOURCE_BOOKMARKED,
-      },
-    },
-    {
-      description: "Sponsored and bookmarked result",
-      input: "exa",
-      payload: {
-        url: "https://example.com/",
-        isSponsored: true,
-      },
-      bookmarks: [
-        {
-          parentGuid: PlacesUtils.bookmarks.toolbarGuid,
-          url: Services.io.newURI("https://example.com/"),
-          title: "test bookmark",
-        },
-      ],
-      expected: {
-        source: VISIT_SOURCE_SPONSORED,
       },
     },
     {
@@ -182,7 +142,7 @@ add_task(async function basic() {
         targetURL: payload.url,
         expected,
       });
-      databaseResults.push({ description, frecency });
+      databaseResults.push({ frecency });
     });
 
     ProvidersManager.getInstanceForSap("urlbar").unregisterProvider(provider);
@@ -190,32 +150,10 @@ add_task(async function basic() {
     await PlacesUtils.bookmarks.eraseEverything();
   }
 
-  // Since the bookmark and organic result are typed, they are in a higher
-  // bucket. Sponsored results belong to a lower bucket.
-  databaseResults.sort((a, b) => b.frecency - a.frecency);
-  Assert.equal(databaseResults[0].description, "Bookmarked result");
-  Assert.equal(databaseResults[1].description, "Organic result");
   Assert.equal(
     databaseResults[0].frecency,
     databaseResults[1].frecency,
-    "Organic and bookmarked results should have the same frecency."
-  );
-
-  Assert.equal(databaseResults[2].description, "Sponsored result");
-  Assert.equal(
-    databaseResults[3].description,
-    "Sponsored and bookmarked result"
-  );
-  Assert.equal(
-    databaseResults[2].frecency,
-    databaseResults[3].frecency,
-    "Sponsored results should have the same frecency."
-  );
-
-  Assert.greater(
-    databaseResults[1].frecency,
-    databaseResults[2].frecency,
-    "Non-sponsored results should have a higher frecency than sponsored results."
+    "Typed organic and bookmarked visits have the same frecency."
   );
 });
 
@@ -223,7 +161,6 @@ add_task(async function redirection() {
   const redirectTo = "https://example.com/";
   const payload = {
     url: "https://example.com/browser/browser/components/urlbar/tests/browser/redirect_to.sjs?/",
-    isSponsored: true,
   };
   const input = "exa";
   const provider = registerProvider(payload);
@@ -241,20 +178,19 @@ add_task(async function redirection() {
     let frecency1 = await assertDatabaseAndGetFrecency({
       targetURL: payload.url,
       expected: {
-        source: VISIT_SOURCE_SPONSORED,
+        source: VISIT_SOURCE_ORGANIC,
       },
     });
     let frecency2 = await assertDatabaseAndGetFrecency({
       targetURL: redirectTo,
       expected: {
-        source: VISIT_SOURCE_SPONSORED,
-        triggerURL: payload.url,
+        source: VISIT_SOURCE_ORGANIC,
       },
     });
-    Assert.equal(
+    Assert.less(
       frecency1,
       frecency2,
-      "Sponsored visits should have the same frecency."
+      "The redirect destination ranks above the redirecting source."
     );
   });
 

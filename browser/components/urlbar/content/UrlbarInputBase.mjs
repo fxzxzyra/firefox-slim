@@ -1450,7 +1450,6 @@ ${
     openParams.allowInheritPrincipal = false;
     openParams.globalHistoryOptions = {
       ...openParams.globalHistoryOptions,
-      triggeringSource: this.#sapName,
       triggeringSearchEngine: engine.name,
     };
     this.#loadURL({
@@ -1888,11 +1887,7 @@ ${
     let openParams = {
       allowInheritPrincipal: false,
       globalHistoryOptions: {
-        triggeringSource: this.#sapName,
         triggeringSearchEngine: result.payload?.engine,
-        triggeringSponsoredURL: result.payload?.isSponsored
-          ? result.payload.url
-          : undefined,
       },
       private: this.isPrivate,
     };

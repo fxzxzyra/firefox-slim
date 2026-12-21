@@ -5577,7 +5577,6 @@ interface GleanImpl {
     placesDatabaseCorruptionHandlingStage: Record<string, GleanString>;
     previousdayVisits: GleanQuantity;
     sortedBookmarksPerc: GleanCustomDistribution;
-    sponsoredVisitNoTriggeringUrl: GleanCounter;
     taggedBookmarksPerc: GleanCustomDistribution;
     tagsCount: GleanCustomDistribution;
   }

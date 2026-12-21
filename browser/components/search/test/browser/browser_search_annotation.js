@@ -29,18 +29,13 @@ async function assertDatabase({ targetURL, expected }) {
   });
   const db = await PlacesUtils.promiseDBConnection();
   const rows = await db.execute(
-    "SELECT source, triggeringPlaceId FROM moz_historyvisits WHERE place_id = :place_id AND source = :source",
+    "SELECT source FROM moz_historyvisits WHERE place_id = :place_id AND source = :source",
     {
       place_id: placesId,
       source: expected.source,
     }
   );
   Assert.equal(rows.length, 1);
-  Assert.equal(
-    rows[0].getResultByName("triggeringPlaceId"),
-    null,
-    `The triggeringPlaceId in database is correct for ${targetURL}`
-  );
 }
 
 add_setup(async function () {

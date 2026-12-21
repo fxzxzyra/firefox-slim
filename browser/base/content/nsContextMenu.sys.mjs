@@ -235,7 +235,6 @@ export class nsContextMenu {
     this.inSyntheticDoc = context.inSyntheticDoc;
     this.inAboutDevtoolsToolbox = context.inAboutDevtoolsToolbox;
 
-    this.isSponsoredLink = context.isSponsoredLink;
 
     // Everything after this isn't sent directly from ContextMenu
     if (this.target) {
@@ -1238,38 +1237,12 @@ export class nsContextMenu {
     return params;
   }
 
-  _getGlobalHistoryOptions() {
-    if (this.isSponsoredLink) {
-      return {
-        globalHistoryOptions: {
-          triggeringSponsoredURL: this.linkURL,
-          triggeringSource: "newtab",
-        },
-      };
-    } else if (this.browser.hasAttribute("triggeringSponsoredURL")) {
-      return {
-        globalHistoryOptions: {
-          triggeringSponsoredURL: this.browser.getAttribute(
-            "triggeringSponsoredURL"
-          ),
-          triggeringSponsoredURLVisitTimeMS: this.browser.getAttribute(
-            "triggeringSponsoredURLVisitTimeMS"
-          ),
-          triggeringSource: this.browser.getAttribute("triggeringSource"),
-        },
-      };
-    }
-    return {};
-  }
-
   // Open linked-to URL in a new window.
   openLink() {
-    const params = this._getGlobalHistoryOptions();
-
     this.window.openLinkIn(
       this.linkURL,
       "window",
-      this._openLinkInParameters(params)
+      this._openLinkInParameters()
     );
   }
 
@@ -1287,7 +1260,6 @@ export class nsContextMenu {
     let params = {
       userContextId: parseInt(event.target.getAttribute("data-usercontextid")),
       eventDetail: { containerSource: "content_context_menu" },
-      ...this._getGlobalHistoryOptions(),
     };
 
     this.window.openLinkIn(
@@ -1304,7 +1276,6 @@ export class nsContextMenu {
     let userContextId = currentTab ? currentTab.userContextId : 0;
     let params = {
       userContextId,
-      ...this._getGlobalHistoryOptions(),
       inBackground: false,
       resolveOnNewTabCreated: browser => {
         let linkTab = win.gBrowser.getTabForBrowser(browser);

@@ -10963,29 +10963,8 @@ let URILoadingWrapper = {
     return null;
   },
 
-  _updateTriggerMetadataForLoad(
-    browser,
-    uriString,
-    { loadFlags, globalHistoryOptions }
-  ) {
-    if (globalHistoryOptions?.triggeringSponsoredURL) {
-      try {
-        // Browser may access URL after fixing it up, then store the URL into DB.
-        // To match with it, fix the link up explicitly.
-        const triggeringSponsoredURL = Services.uriFixup.getFixupURIInfo(
-          globalHistoryOptions.triggeringSponsoredURL,
-          this._loadFlagsToFixupFlags(browser, loadFlags)
-        ).fixedURI.spec;
-        browser.setAttribute("triggeringSponsoredURL", triggeringSponsoredURL);
-        const time =
-          globalHistoryOptions.triggeringSponsoredURLVisitTimeMS || Date.now();
-        browser.setAttribute("triggeringSponsoredURLVisitTimeMS", time);
-        browser.setAttribute(
-          "triggeringSource",
-          globalHistoryOptions.triggeringSource
-        );
-      } catch (e) {}
-    } else if (globalHistoryOptions?.triggeringSearchEngine) {
+  _updateTriggerMetadataForLoad(browser, uriString, { globalHistoryOptions }) {
+    if (globalHistoryOptions?.triggeringSearchEngine) {
       browser.setAttribute(
         "triggeringSearchEngine",
         globalHistoryOptions.triggeringSearchEngine

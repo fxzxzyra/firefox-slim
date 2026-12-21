@@ -16752,8 +16752,6 @@ interface nsINavHistoryService extends nsISupports, Enums<typeof nsINavHistorySe
   readonly DATABASE_STATUS_LOCKED?: 4;
   /** <!-- binding_to(idl, const, XPIDL_nsINavHistoryService_VISIT_SOURCE_ORGANIC) --> */
   readonly VISIT_SOURCE_ORGANIC?: 0;
-  /** <!-- binding_to(idl, const, XPIDL_nsINavHistoryService_VISIT_SOURCE_SPONSORED) --> */
-  readonly VISIT_SOURCE_SPONSORED?: 1;
   /** <!-- binding_to(idl, const, XPIDL_nsINavHistoryService_VISIT_SOURCE_BOOKMARKED) --> */
   readonly VISIT_SOURCE_BOOKMARKED?: 2;
   /** <!-- binding_to(idl, const, XPIDL_nsINavHistoryService_VISIT_SOURCE_SEARCHED) --> */

@@ -124,18 +124,6 @@ export class ClickHandlerParent extends JSWindowActorParent {
       triggeringRemoteType: this.manager.domProcess?.remoteType,
     };
 
-    if (data.globalHistoryOptions) {
-      params.globalHistoryOptions = data.globalHistoryOptions;
-    } else {
-      params.globalHistoryOptions = {
-        triggeringSponsoredURL: browser.getAttribute("triggeringSponsoredURL"),
-        triggeringSponsoredURLVisitTimeMS: browser.getAttribute(
-          "triggeringSponsoredURLVisitTimeMS"
-        ),
-        triggeringSource: browser.getAttribute("triggeringSource"),
-      };
-    }
-
     // The new tab/window must use the same userContextId.
     if (data.originAttributes.userContextId) {
       params.userContextId = data.originAttributes.userContextId;

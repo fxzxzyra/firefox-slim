@@ -857,7 +857,6 @@ export class UrlbarParentController {
         resolveOnContentBrowserCreated: claimBounceForLoad(browser),
         targetBrowser: where == "current" ? browser : null,
         globalHistoryOptions: {
-          triggeringSource: this.sapName,
           triggeringSearchEngine: searchEngine.name,
         },
       },

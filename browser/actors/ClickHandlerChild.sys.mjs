@@ -161,16 +161,6 @@ export class ClickHandlerChild extends JSWindowActorChild {
         json.title = node.getAttribute("title");
       }
 
-      if (
-        (ownerDoc.URL === "about:newtab" || ownerDoc.URL === "about:home") &&
-        node.dataset.isSponsoredLink === "true"
-      ) {
-        json.globalHistoryOptions = {
-          triggeringSource: "newtab",
-          triggeringSponsoredURL: href,
-        };
-      }
-
       // If a link element is clicked with middle button, user wants to open
       // the link somewhere rather than pasting clipboard content.  Therefore,
       // when it's clicked with middle button, we should prevent multiple

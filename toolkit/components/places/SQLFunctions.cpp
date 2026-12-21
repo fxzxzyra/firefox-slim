@@ -666,7 +666,7 @@ nsCString CalculateFrecencyFunction::BuildFrecencySQL(
       "      WHEN IFNULL(s.visit_type, v.visit_type) = 3 "  // from a bookmark
       "        OR v.source = 2 "                            // is a bookmark
       "        OR  ( IFNULL(s.visit_type, v.visit_type) = 2 "  // is typed
-      "          AND v.source NOT IN (1, 3) "  // not search or sponsored
+      "          AND v.source <> 3 "  // not search
       "          AND t.id IS NULL AND NOT :isRedirect "  // not a redirect
       "        ) "
       "      THEN "
@@ -676,7 +676,6 @@ nsCString CalculateFrecencyFunction::BuildFrecencySQL(
       "        END "
       "      WHEN t.id IS NULL AND NOT :isRedirect "  // not a redirect
       "       AND IFNULL(s.visit_type, v.visit_type) NOT IN (4, 8, 9) "
-      "       AND v.source <> 1 "  // Not a sponsored source.
       "      THEN "
       "        CASE "
       "          WHEN v.is_interesting = 1 THEN :highWeight "

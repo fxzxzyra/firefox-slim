@@ -1010,34 +1010,11 @@ async function doTitleTest({ visits, input, expected }) {
         break;
       }
       case "low": {
-        // Non-bookmarked sponsors are categorized as low.
         await PlacesTestUtils.addVisits({
           title: visit.title,
           uri: visit.uri,
+          visitDate: new Date(Date.now() - 14 * 86400000),
         });
-        // Add visits doesn't allow you to set the visit source.
-        await PlacesUtils.withConnectionWrapper("setVisitSource", async db => {
-          await db.execute(
-            `
-            UPDATE moz_historyvisits
-            SET source = :source
-            WHERE place_id = (SELECT id FROM moz_places WHERE url = :url)`,
-            {
-              url: visit.uri,
-              source: PlacesUtils.history.VISIT_SOURCE_SPONSORED,
-            }
-          );
-          await db.execute(
-            `
-            UPDATE moz_places
-            SET recalc_frecency = 1
-            WHERE id = (SELECT id FROM moz_places WHERE url = :url)`,
-            {
-              url: visit.uri,
-            }
-          );
-        });
-        await PlacesFrecencyRecalculator.recalculateAnyOutdatedFrecencies();
         break;
       }
     }

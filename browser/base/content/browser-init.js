@@ -836,7 +836,6 @@ var gBrowserInit = {
         let hasValidUserGestureActivation = undefined;
         let textDirectiveUserActivation = undefined;
         let fromExternal = undefined;
-        let globalHistoryOptions = undefined;
         let triggeringRemoteType = undefined;
         let forceAllowDataURI = false;
         let schemelessInput = Ci.nsILoadInfo.SchemelessInputTypeUnset;
@@ -860,23 +859,6 @@ var gBrowserInit = {
           }
           if (extraOptions.hasKey("fromExternal")) {
             fromExternal = extraOptions.getPropertyAsBool("fromExternal");
-          }
-          if (extraOptions.hasKey("triggeringSponsoredURL")) {
-            globalHistoryOptions = {
-              triggeringSponsoredURL: extraOptions.getPropertyAsACString(
-                "triggeringSponsoredURL"
-              ),
-            };
-            if (extraOptions.hasKey("triggeringSponsoredURLVisitTimeMS")) {
-              globalHistoryOptions.triggeringSponsoredURLVisitTimeMS =
-                extraOptions.getPropertyAsUint64(
-                  "triggeringSponsoredURLVisitTimeMS"
-                );
-            }
-            if (extraOptions.hasKey("triggeringSource")) {
-              globalHistoryOptions.triggeringSource =
-                extraOptions.getPropertyAsACString("triggeringSource");
-            }
           }
           if (extraOptions.hasKey("triggeringRemoteType")) {
             triggeringRemoteType = extraOptions.getPropertyAsACString(
@@ -913,7 +895,6 @@ var gBrowserInit = {
             hasValidUserGestureActivation,
             textDirectiveUserActivation,
             fromExternal,
-            globalHistoryOptions,
             triggeringRemoteType,
             schemelessInput,
           });

@@ -91,16 +91,11 @@ struct VisitData {
         isUnrecoverableError(false),
         useFrecencyRedirectBonus(false),
         source(nsINavHistoryService::VISIT_SOURCE_ORGANIC),
-        triggeringPlaceId(0),
-        triggeringSponsoredURLVisitTimeMS(0),
         bookmarked(false),
         userContextId(0) {
     guid.SetIsVoid(true);
     title.SetIsVoid(true);
-    baseDomain.SetIsVoid(true);
     triggeringSearchEngine.SetIsVoid(true);
-    triggeringSponsoredURL.SetIsVoid(true);
-    triggeringSponsoredURLBaseDomain.SetIsVoid(true);
   }
 
   explicit VisitData(nsIURI* aURI, nsIURI* aReferrer = nullptr)
@@ -119,8 +114,6 @@ struct VisitData {
         isUnrecoverableError(false),
         useFrecencyRedirectBonus(false),
         source(nsINavHistoryService::VISIT_SOURCE_ORGANIC),
-        triggeringPlaceId(0),
-        triggeringSponsoredURLVisitTimeMS(0),
         bookmarked(false),
         userContextId(0) {
     MOZ_ASSERT(aURI);
@@ -133,10 +126,7 @@ struct VisitData {
     }
     guid.SetIsVoid(true);
     title.SetIsVoid(true);
-    baseDomain.SetIsVoid(true);
     triggeringSearchEngine.SetIsVoid(true);
-    triggeringSponsoredURL.SetIsVoid(true);
-    triggeringSponsoredURLBaseDomain.SetIsVoid(true);
   }
 
   /**
@@ -155,7 +145,6 @@ struct VisitData {
   nsCString guid;
   int64_t visitId;
   nsCString spec;
-  nsCString baseDomain;
   nsString revHost;
   bool hidden;
   bool typed;
@@ -189,10 +178,6 @@ struct VisitData {
 
   uint16_t source;
   nsCString triggeringSearchEngine;
-  int64_t triggeringPlaceId;
-  nsCString triggeringSponsoredURL;
-  nsCString triggeringSponsoredURLBaseDomain;
-  int64_t triggeringSponsoredURLVisitTimeMS;
   bool bookmarked;
   uint32_t userContextId;
 };
@@ -994,7 +979,7 @@ class InsertVisitedURIs final : public Runnable {
       }
 
       FetchReferrerInfo(place);
-      UpdateVisitSource(place, mHistory);
+      UpdateVisitSource(place);
 
       nsresult rv = DoDatabaseInserts(known, place);
       if (!!mCallback) {
@@ -1187,9 +1172,9 @@ class InsertVisitedURIs final : public Runnable {
     stmt = mHistory->GetStatement(
         "INSERT INTO moz_historyvisits "
         "(from_visit, place_id, visit_date, visit_type, session, source, "
-        "triggeringPlaceId, userContextId) "
+        "userContextId) "
         "VALUES (:from_visit, :page_id, :visit_date, :visit_type, 0, :source, "
-        ":triggeringPlaceId, :userContextId) ");
+        ":userContextId) ");
     NS_ENSURE_STATE(stmt);
     mozStorageStatementScoper scoper(stmt);
 
@@ -1206,13 +1191,6 @@ class InsertVisitedURIs final : public Runnable {
     rv = stmt->BindInt32ByName("visit_type"_ns, (int32_t)transitionType);
     NS_ENSURE_SUCCESS(rv, rv);
     rv = stmt->BindInt32ByName("source"_ns, _place.source);
-    NS_ENSURE_SUCCESS(rv, rv);
-    if (_place.triggeringPlaceId != 0) {
-      rv = stmt->BindInt64ByName("triggeringPlaceId"_ns,
-                                 _place.triggeringPlaceId);
-    } else {
-      rv = stmt->BindNullByName("triggeringPlaceId"_ns);
-    }
     NS_ENSURE_SUCCESS(rv, rv);
     rv = stmt->BindInt64ByName("userContextId"_ns, _place.userContextId);
     NS_ENSURE_SUCCESS(rv, rv);
@@ -1271,7 +1249,7 @@ class InsertVisitedURIs final : public Runnable {
     return NS_OK;
   }
 
-  nsresult UpdateVisitSource(VisitData& aPlace, History* aHistory) {
+  void UpdateVisitSource(VisitData& aPlace) {
     if (aPlace.bookmarked) {
       aPlace.source = nsINavHistoryService::VISIT_SOURCE_BOOKMARKED;
     } else if (!aPlace.triggeringSearchEngine.IsEmpty()) {
@@ -1279,56 +1257,6 @@ class InsertVisitedURIs final : public Runnable {
     } else {
       aPlace.source = nsINavHistoryService::VISIT_SOURCE_ORGANIC;
     }
-
-    if (aPlace.triggeringSponsoredURL.IsEmpty()) {
-      // No triggeringSponsoredURL.
-      return NS_OK;
-    }
-
-    if ((aPlace.visitTime -
-         aPlace.triggeringSponsoredURLVisitTimeMS * PR_USEC_PER_MSEC) >
-        StaticPrefs::browser_places_sponsoredSession_timeoutSecs() *
-            PR_USEC_PER_SEC) {
-      // Sponsored session timeout.
-      return NS_OK;
-    }
-
-    if (aPlace.spec.Equals(aPlace.triggeringSponsoredURL)) {
-      // This place is the triggeringSponsoredURL.
-      aPlace.source = nsINavHistoryService::VISIT_SOURCE_SPONSORED;
-      return NS_OK;
-    }
-
-    if (!aPlace.baseDomain.Equals(aPlace.triggeringSponsoredURLBaseDomain)) {
-      // The base domain is not same.
-      return NS_OK;
-    }
-
-    nsCOMPtr<mozIStorageStatement> stmt;
-    stmt = aHistory->GetStatement(
-        "SELECT id FROM moz_places h "
-        "WHERE url_hash = hash(:url) AND url = :url");
-    NS_ENSURE_STATE(stmt);
-    nsresult rv =
-        URIBinder::Bind(stmt, "url"_ns, aPlace.triggeringSponsoredURL);
-    NS_ENSURE_SUCCESS(rv, rv);
-
-    mozStorageStatementScoper scoper(stmt);
-
-    bool exists;
-    rv = stmt->ExecuteStep(&exists);
-    NS_ENSURE_SUCCESS(rv, rv);
-
-    if (exists) {
-      rv = stmt->GetInt64(0, &aPlace.triggeringPlaceId);
-      NS_ENSURE_SUCCESS(rv, rv);
-    } else {
-      glean::places::sponsored_visit_no_triggering_url.Add(1);
-    }
-
-    aPlace.source = nsINavHistoryService::VISIT_SOURCE_SPONSORED;
-
-    return NS_OK;
   }
 
   mozIStorageConnection* mDBConn;
@@ -2101,37 +2029,6 @@ History::VisitURI(nsIWidget* aWidget, nsIURI* aURI, nsIURI* aLastVisitedURI,
                                      triggeringSearchEngine);
         place.triggeringSearchEngine.Assign(
             NS_ConvertUTF16toUTF8(triggeringSearchEngine));
-      }
-
-      nsAutoString triggeringSponsoredURL;
-      browserElement->GetAttribute(u"triggeringSponsoredURL"_ns,
-                                   triggeringSponsoredURL);
-      if (!triggeringSponsoredURL.IsEmpty()) {
-        place.triggeringSponsoredURL.Assign(
-            NS_ConvertUTF16toUTF8(triggeringSponsoredURL));
-
-        nsAutoString triggeringSponsoredURLVisitTimeMS;
-        browserElement->GetAttribute(u"triggeringSponsoredURLVisitTimeMS"_ns,
-                                     triggeringSponsoredURLVisitTimeMS);
-        place.triggeringSponsoredURLVisitTimeMS =
-            triggeringSponsoredURLVisitTimeMS.ToInteger64(&rv);
-        NS_ENSURE_SUCCESS(rv, rv);
-
-        nsCOMPtr<nsIURI> sponsoredURL;
-        rv = NS_NewURI(getter_AddRefs(sponsoredURL),
-                       place.triggeringSponsoredURL);
-        bool sameDomain = false;
-        if (!NS_WARN_IF(NS_FAILED(rv))) {
-          // Get base domains here since nsIEffectiveTLDService referred in
-          // DomainNameFromURI should access on main thread.
-          nsCString visitedBaseDomain, sponsoredBaseDomain;
-          navHistory->DomainNameFromURI(visitedURI, visitedBaseDomain);
-          navHistory->DomainNameFromURI(sponsoredURL, sponsoredBaseDomain);
-          sameDomain = visitedBaseDomain.Equals(sponsoredBaseDomain);
-        }
-        if (!sameDomain) {
-          place.triggeringSponsoredURL.Truncate();
-        }
       }
     }
   }
