@@ -164,6 +164,12 @@ var localProviderModules = [
   },
 
   {
+    name: "UrlbarProviderTopSites",
+    module:
+      "moz-src:///browser/components/urlbar/UrlbarProviderTopSites.sys.mjs",
+    supportedSAPs: ["urlbar"],
+  },
+  {
     name: "UrlbarProviderUnitConversion",
     module:
       "moz-src:///browser/components/urlbar/UrlbarProviderUnitConversion.sys.mjs",
