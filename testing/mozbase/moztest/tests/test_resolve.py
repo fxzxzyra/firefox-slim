@@ -580,13 +580,6 @@ def test_resolve_metadata(resolver):
     ]
 
 
-def test_resolve_metadata_root_path(resolver):
-    """Test that a suite's root_path resolves as a suite dispatch."""
-    suites, tests = resolver.resolve_metadata(["mobile/android/fenix"])
-    assert suites == {"fenix"}
-    assert tests == []
-
-
 def test_resolve_metadata_subdir_not_suite(resolver):
     """Test that a subdirectory within a suite root resolves individual tests."""
     suites, tests = resolver.resolve_metadata(["banana/currant"])

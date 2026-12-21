@@ -53,7 +53,6 @@ MACH_COMMANDS = {
     "addstory": MachCommandReference("toolkit/content/widgets/mach_commands.py"),
     "addtest": MachCommandReference("testing/mach_commands.py"),
     "addwidget": MachCommandReference("toolkit/content/widgets/mach_commands.py"),
-    "android-test": MachCommandReference("testing/android-test/mach_commands.py"),
     "artifact": MachCommandReference(
         "python/mozbuild/mozbuild/artifact_commands.py",
     ),
@@ -120,9 +119,6 @@ MACH_COMMANDS = {
     "fluent-migration-test": MachCommandReference("testing/mach_commands.py"),
     "format": MachCommandReference("tools/lint/mach_commands.py"),
     "geckodriver": MachCommandReference("testing/geckodriver/mach_commands.py"),
-    "geckoview-junit": MachCommandReference(
-        "testing/mochitest/mach_commands.py", ["test"]
-    ),
     "gen-uuid": MachCommandReference("dom/base/mach_commands.py"),
     "gen-use-counter-metrics": MachCommandReference("dom/base/mach_commands.py"),
     "generate-python-lockfiles": MachCommandReference(

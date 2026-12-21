@@ -187,14 +187,6 @@ class MochitestArguments(ArgumentContainer):
             },
         ],
         [
-            ["--android"],
-            {
-                "action": "store_true",
-                "default": False,
-                "help": "Force an android test run.",
-            },
-        ],
-        [
             ["--utility-path"],
             {
                 "dest": "utilityPath",
@@ -1217,6 +1209,14 @@ class AndroidArguments(ArgumentContainer):
     """Android specific arguments."""
 
     args = [
+        [
+            ["--android"],
+            {
+                "action": "store_true",
+                "default": False,
+                "help": "Force an android test run.",
+            },
+        ],
         [
             ["--no-install"],
             {

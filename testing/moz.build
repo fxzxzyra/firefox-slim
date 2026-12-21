@@ -16,11 +16,6 @@ PYTHON_UNITTEST_MANIFESTS += [
     "test/python.toml",
 ]
 
-if not CONFIG["JS_STANDALONE"]:
-    PYTHON_UNITTEST_MANIFESTS += [
-        "android-test/tests/python.toml",
-    ]
-
 SPHINX_TREES["/testing"] = "docs"
 
 DIRS += ["manifest", "mozbase", "mozharness"]

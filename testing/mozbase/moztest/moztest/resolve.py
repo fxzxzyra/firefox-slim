@@ -405,45 +405,6 @@ TEST_SUITES = {
         "kwargs": {"test_file": "all"},
         "task_regex": ["xpcshell($|.*(-1|[^0-9])$)", "test-verify($|.*(-1|[^0-9])$)"],
     },
-    "fenix": {
-        "aliases": ("f",),
-        "build_flavor": "fenix",
-        "mach_command": "android-test",
-        "kwargs": {"subproject": "fenix"},
-        "root_path": "mobile/android/fenix",
-        "task_regex": ["(ui-)?test-apk-fenix($|.*(-1|[^0-9])$)"],
-    },
-    "focus": {
-        "aliases": ("f",),
-        "build_flavor": "focus",
-        "mach_command": "android-test",
-        "kwargs": {"subproject": "focus"},
-        "root_path": "mobile/android/focus-android",
-        "task_regex": ["(ui-)?test-apk-focus($|.*(-1|[^0-9])$)"],
-    },
-    "android-components": {
-        "aliases": ("ac",),
-        "build_flavor": "android-components",
-        "mach_command": "android-test",
-        "kwargs": {"subproject": "android-components"},
-        "root_path": "mobile/android/android-components",
-        "task_regex": ["(build|test)-components($|.*(-1|[^0-9])$)"],
-    },
-    "geckoview": {
-        "aliases": ("gv",),
-        "build_flavor": "geckoview",
-        "mach_command": "geckoview-junit",
-        "kwargs": {"no_install": False, "mach_test": True},
-        "root_path": "mobile/android/geckoview",
-        "task_regex": ["geckoview-junit($|.*(-1|[^0-9])$)"],
-    },
-    "junit": {
-        "aliases": ("j",),
-        "build_flavor": "geckoview",
-        "mach_command": "geckoview-junit",
-        "kwargs": {"no_install": False, "mach_test": True},
-        "task_regex": ["geckoview-junit($|.*(-1|[^0-9])$)"],
-    },
 }
 """Definitions of all test suites and the metadata needed to run and process
 them. Each test suite definition can contain the following keys.
@@ -456,10 +417,6 @@ Arguments:
     kwargs (dict): Arguments needed to pass into the mach command.
     task_regex (list): A list of regexes used to filter task labels that run
                        this suite.
-    root_path (str): Source-relative directory path for this suite's project
-                     root. When ``mach test`` receives this exact path, it
-                     dispatches the suite directly instead of enumerating
-                     individual test files.
 """
 
 for i in range(1, MOCHITEST_TOTAL_CHUNKS + 1):
@@ -498,10 +455,6 @@ _test_flavors = {
     "telemetry-tests-client": "telemetry-tests-client",
     "web-platform-tests": "web-platform-tests",
     "xpcshell": "xpcshell",
-    "fenix": "fenix",
-    "focus": "focus",
-    "android-components": "android-components",
-    "geckoview": "geckoview",
 }
 
 _test_subsuites = {
@@ -776,10 +729,6 @@ class TestResolver(MozbuildObject):
 
         # These suites aren't registered in moz.build so require special handling.
         self._puppeteer_loaded = False
-        self._fenix_loaded = False
-        self._ac_loaded = False
-        self._focus_loaded = False
-        self._geckoview_junit_loaded = False
         self._tests_loaded = False
         self._wpt_loaded = False
 
@@ -1011,26 +960,6 @@ class TestResolver(MozbuildObject):
         ):
             self.add_wpt_manifest_data()
 
-        if flavor in ("", "fenix", None) and (
-            any(self.is_fenix_path(p) for p in paths) or paths == [None]
-        ):
-            self.add_fenix_manifest_data()
-
-        if flavor in ("", "focus", None) and (
-            any(self.is_focus_path(p) for p in paths) or paths == [None]
-        ):
-            self.add_focus_manifest_data()
-
-        if flavor in ("", "android-components", None) and (
-            any(self.is_ac_path(p) for p in paths) or paths == [None]
-        ):
-            self.add_ac_manifest_data()
-
-        if flavor in ("", "geckoview", "junit", None) and (
-            any(self.is_geckoview_junit_path(p) for p in paths) or paths == [None]
-        ):
-            self.add_geckoview_junit_manifest_data()
-
         candidate_paths = set()
 
         for path in sorted(paths):
@@ -1074,26 +1003,6 @@ class TestResolver(MozbuildObject):
             return True
         return mozpath.match(path, "remote/test/puppeteer/test/**")
 
-    def is_fenix_path(self, path):
-        if path is None:
-            return True
-        return mozpath.match(path, "mobile/android/fenix/**")
-
-    def is_focus_path(self, path):
-        if path is None:
-            return True
-        return mozpath.match(path, "mobile/android/focus-android/**")
-
-    def is_ac_path(self, path):
-        if path is None:
-            return True
-        return mozpath.match(path, "mobile/android/android-components/**")
-
-    def is_geckoview_junit_path(self, path):
-        if path is None:
-            return True
-        return mozpath.match(path, "mobile/android/geckoview/**")
-
     def add_puppeteer_manifest_data(self):
         if self._puppeteer_loaded:
             return
@@ -1120,144 +1029,6 @@ class TestResolver(MozbuildObject):
                 })
 
         self._puppeteer_loaded = True
-
-    def add_fenix_manifest_data(self):
-        if self._fenix_loaded:
-            return
-
-        self._reset_state()
-
-        app_dir = os.path.join(self.topsrcdir, "mobile", "android", "fenix", "app")
-        test_subdirs = (
-            os.path.join("src", "test", "java"),
-            os.path.join("src", "test", "kotlin"),
-        )
-        for root, dirs, paths in os.walk(app_dir):
-            if any(sd in root for sd in test_subdirs):
-                for filename in fnmatch.filter(paths, "*.kt"):
-                    path = os.path.join(root, filename)
-                    relpath = mozpath.relpath(mozpath.normpath(path), self.topsrcdir)
-                    self._tests.append({
-                        "path": os.path.abspath(path),
-                        "flavor": "fenix",
-                        "here": os.path.dirname(path),
-                        "manifest": None,
-                        "name": relpath,
-                        "file_relpath": relpath,
-                        "head": "",
-                        "support-files": "",
-                        "subsuite": "",
-                        "dir_relpath": mozpath.dirname(relpath),
-                        "srcdir_relpath": relpath,
-                    })
-            dirs[:] = [d for d in dirs if d != "build"]
-
-        self._fenix_loaded = True
-
-    def add_focus_manifest_data(self):
-        if self._focus_loaded:
-            return
-
-        self._reset_state()
-
-        test_path = os.path.join(
-            self.topsrcdir,
-            "mobile",
-            "android",
-            "focus-android",
-            "app",
-            "src",
-            "test",
-            "java",
-        )
-        for root, dirs, paths in os.walk(test_path):
-            if "test" in root:
-                for filename in fnmatch.filter(paths, "*.kt"):
-                    path = os.path.join(root, filename)
-                    relpath = mozpath.relpath(mozpath.normpath(path), self.topsrcdir)
-                    self._tests.append({
-                        "path": os.path.abspath(path),
-                        "flavor": "focus",
-                        "here": os.path.dirname(path),
-                        "manifest": None,
-                        "name": relpath,
-                        "file_relpath": relpath,
-                        "head": "",
-                        "support-files": "",
-                        "subsuite": "",
-                        "dir_relpath": mozpath.dirname(relpath),
-                        "srcdir_relpath": relpath,
-                    })
-
-        self._focus_loaded = True
-
-    def add_ac_manifest_data(self):
-        if self._ac_loaded:
-            return
-
-        self._reset_state()
-
-        test_path = os.path.join(
-            self.topsrcdir, "mobile", "android", "android-components"
-        )
-
-        test_subdir_path = os.path.join("src", "test", "java")
-        for root, dirs, paths in os.walk(test_path):
-            if test_subdir_path in root:
-                for filename in fnmatch.filter(paths, "*.kt"):
-                    path = os.path.join(root, filename)
-                    relpath = mozpath.relpath(mozpath.normpath(path), self.topsrcdir)
-                    self._tests.append({
-                        "path": os.path.abspath(path),
-                        "flavor": "android-components",
-                        "here": os.path.dirname(path),
-                        "manifest": None,
-                        "name": relpath,
-                        "file_relpath": relpath,
-                        "head": "",
-                        "support-files": "",
-                        "subsuite": "",
-                        "dir_relpath": mozpath.dirname(relpath),
-                        "srcdir_relpath": relpath,
-                    })
-
-        self._ac_loaded = True
-
-    def add_geckoview_junit_manifest_data(self):
-        if self._geckoview_junit_loaded:
-            return
-
-        self._reset_state()
-
-        test_path = os.path.join(
-            self.topsrcdir,
-            "mobile",
-            "android",
-            "geckoview",
-            "src",
-            "androidTest",
-            "java",
-        )
-        for root, dirs, paths in os.walk(test_path):
-            if "test" in root:
-                for filename in fnmatch.filter(paths, "*.kt"):
-                    path = os.path.join(root, filename)
-                    relpath = mozpath.relpath(mozpath.normpath(path), self.topsrcdir)
-                    self._tests.append({
-                        "path": os.path.abspath(path),
-                        "flavor": "geckoview",
-                        "here": os.path.dirname(path),
-                        "manifest": None,
-                        "name": relpath,
-                        "file_relpath": relpath,
-                        "head": "",
-                        "support-files": "",
-                        "subsuite": "",
-                        "dir_relpath": mozpath.dirname(relpath),
-                        "srcdir_relpath": relpath,
-                    })
-
-        self._geckooview_junit_loaded = True
 
     def is_wpt_path(self, path):
         """Checks if path forms part of the known web-platform-test paths.
@@ -1475,16 +1246,6 @@ class TestResolver(MozbuildObject):
             else:
                 yield test
 
-    @staticmethod
-    @cache
-    def _path_to_suite():
-        """Build a reverse map from root_path to suite name from TEST_SUITES."""
-        return {
-            v["root_path"]: suite
-            for suite, v in TEST_SUITES.items()
-            if "root_path" in v
-        }
-
     def resolve_metadata(self, what):
         """Resolve tests based on the given metadata. If not specified, metadata
         from outgoing files will be used instead.
@@ -1507,13 +1268,7 @@ class TestResolver(MozbuildObject):
             if suitefound:
                 continue
 
-            # If the path matches a suite's root_path, resolve it as a suite
-            # rather than enumerating individual test files.
             relpath = self._wrap_path_argument(entry).relpath()
-            suite_name = self._path_to_suite().get(mozpath.normpath(relpath))
-            if suite_name:
-                run_suites.add(suite_name)
-                continue
 
             # Now look for file/directory matches in the TestResolver.
             # since either path or tag can be defined (but not both), here we assume
