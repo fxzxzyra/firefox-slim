@@ -885,59 +885,6 @@ usage:
       - glean-team@mozilla.com
       - loines@mozilla.com
     expires: never
-  windows_build_number:
-    type: quantity
-    lifetime: application
-    send_in_pings:
-      - usage-reporting
-    description: |
-      The optional Windows build number, reported by Windows
-      (e.g. 22000) and not set for other platforms.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1802094
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1944090
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1802094
-    data_sensitivity:
-      - technical
-    notification_emails:
-      - glean-team@mozilla.com
-      - loines@mozilla.com
-    expires: never
-    unit: build_number
-  windows_backup_enabled:
-    type: boolean
-    lifetime: application
-    send_in_pings:
-      - usage-reporting
-    description: |
-      Tracks if Windows Backup is enabled and configured to back up applications.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1968600
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1968600
-    data_sensitivity:
-      - technical
-    notification_emails:
-      - install-update@mozilla.com
-    expires: never
-  windows_user_profile_age_in_days:
-    type: quantity
-    unit: days
-    lifetime: application
-    send_in_pings:
-      - usage-reporting
-    description: |
-        The age of the current users home folder in days.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1968710
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1968710
-    data_sensitivity:
-      - technical
-    notification_emails:
-      - install-update@mozilla.com
-    expires: never
   app_build:
     type: string
     lifetime: application
@@ -1164,49 +1111,6 @@ termsofuse:
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1974150
     expires: never
-
-startup.io:
-  read:
-    type: labeled_quantity
-    unit: bytes
-    description: |
-      Windows-only.
-      Cumulative bytes read by the application according to the OS, per startup
-      phase.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1972836
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1972836
-    expires: never
-    data_sensitivity:
-      - technical
-    notification_emails:
-      - chutten@mozilla.com
-      - perf-telemetry-alerts@mozilla.com
-    labels:
-      - sessionRestore
-      - windowVisible
-
-  write:
-    type: labeled_quantity
-    unit: bytes
-    description: |
-      Windows-only.
-      Cumulative bytes written by the application according to the OS, per startup
-      phase.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1972836
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1972836
-    expires: never
-    data_sensitivity:
-      - technical
-    notification_emails:
-      - chutten@mozilla.com
-      - perf-telemetry-alerts@mozilla.com
-    labels:
-      - sessionRestore
-      - windowVisible
 
 glean.distribution:
   ext:

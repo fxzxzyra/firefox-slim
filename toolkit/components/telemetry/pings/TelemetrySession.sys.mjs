@@ -95,62 +95,6 @@ function annotateCrashReport(sessionId) {
   }
 }
 
-/**
- * Read current process I/O counters.
- */
-var processInfo = {
-  _initialized: false,
-  _IO_COUNTERS: null,
-  _kernel32: null,
-  _GetProcessIoCounters: null,
-  _GetCurrentProcess: null,
-  getCounters() {
-    let isWindows = "@mozilla.org/windows-registry-key;1" in Cc;
-    if (isWindows) {
-      return this.getCounters_Windows();
-    }
-    return null;
-  },
-  getCounters_Windows() {
-    if (!this._initialized) {
-      var { ctypes } = ChromeUtils.importESModule(
-        "resource://gre/modules/ctypes.sys.mjs"
-      );
-      this._IO_COUNTERS = new ctypes.StructType("IO_COUNTERS", [
-        { readOps: ctypes.unsigned_long_long },
-        { writeOps: ctypes.unsigned_long_long },
-        { otherOps: ctypes.unsigned_long_long },
-        { readBytes: ctypes.unsigned_long_long },
-        { writeBytes: ctypes.unsigned_long_long },
-        { otherBytes: ctypes.unsigned_long_long },
-      ]);
-      try {
-        this._kernel32 = ctypes.open("Kernel32.dll");
-        this._GetProcessIoCounters = this._kernel32.declare(
-          "GetProcessIoCounters",
-          ctypes.winapi_abi,
-          ctypes.bool, // return
-          ctypes.voidptr_t, // hProcess
-          this._IO_COUNTERS.ptr
-        ); // lpIoCounters
-        this._GetCurrentProcess = this._kernel32.declare(
-          "GetCurrentProcess",
-          ctypes.winapi_abi,
-          ctypes.voidptr_t
-        ); // return
-        this._initialized = true;
-      } catch (err) {
-        return null;
-      }
-    }
-    let io = new this._IO_COUNTERS();
-    if (!this._GetProcessIoCounters(this._GetCurrentProcess(), io.address())) {
-      return null;
-    }
-    return [parseInt(io.readBytes), parseInt(io.writeBytes)];
-  },
-};
-
 export var TelemetrySession = Object.freeze({
   /**
    * Send a ping to a test server. Used only for testing.
@@ -174,12 +118,6 @@ export var TelemetrySession = Object.freeze({
    */
   testSavePendingPing() {
     return Impl.testSavePendingPing();
-  },
-  /**
-   * Collect and store information about startup.
-   */
-  gatherStartup() {
-    return Impl.gatherStartup();
   },
   /**
    * Inform the ping which AddOns are installed.
@@ -325,7 +263,6 @@ var Impl = {
   _inactiveTimerId: null,
   // Like _inactiveTimerId, but for the non-synthesized stream.
   _inactiveTimerIdNonSynthesized: null,
-  _startupIO: {},
   // The previous build ID, if this is the first run with a new build.
   // Null if this is the first run, or the previous build ID is unknown.
   _previousBuildId: null,
@@ -835,11 +772,9 @@ var Impl = {
    */
   attachEarlyObservers() {
     if (!this._earlyObserversRegistered) {
-      this.addObserver("sessionstore-windows-restored");
       if (AppConstants.platform === "android") {
         this.addObserver("application-background");
       }
-      this.addObserver("xul-window-visible");
 
       // Attach the active-ticks related observers.
       this.addObserver("user-interaction-active");
@@ -1113,19 +1048,6 @@ var Impl = {
     return this.getSessionPayload(reason, clearSubsession);
   },
 
-  gatherStartup: function gatherStartup() {
-    this._log.trace("gatherStartup");
-    let counters = processInfo.getCounters();
-    if (counters) {
-      [
-        this._startupIO.startupSessionRestoreReadBytes,
-        this._startupIO.startupSessionRestoreWriteBytes,
-      ] = counters;
-      Glean.startupIo.read.sessionRestore.set(counters[0]);
-      Glean.startupIo.write.sessionRestore.set(counters[1]);
-    }
-  },
-
   setAddOns: function setAddOns(aAddOns) {
     this._addons = aAddOns;
   },
@@ -1207,23 +1129,6 @@ var Impl = {
     this._log.trace("observe - " + aTopic + " notified.");
 
     switch (aTopic) {
-      case "xul-window-visible":
-        this.removeObserver("xul-window-visible");
-        var counters = processInfo.getCounters();
-        if (counters) {
-          [
-            this._startupIO.startupWindowVisibleReadBytes,
-            this._startupIO.startupWindowVisibleWriteBytes,
-          ] = counters;
-          Glean.startupIo.read.windowVisible.set(counters[0]);
-          Glean.startupIo.write.windowVisible.set(counters[1]);
-        }
-        break;
-      case "sessionstore-windows-restored": {
-        this.removeObserver("sessionstore-windows-restored");
-        this.gatherStartup();
-        break;
-      }
       case "idle-daily":
         // Enqueue to main-thread, otherwise components may be inited by the
         // idle-daily category and miss the notification.

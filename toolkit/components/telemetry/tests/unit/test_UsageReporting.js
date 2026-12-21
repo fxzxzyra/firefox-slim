@@ -84,7 +84,6 @@ add_task(async function test_prefs() {
   let os = ClientEnvironmentBase.os;
   const testOs = Services.appinfo.OS;
   const testOsVersion = os.version;
-  const testWindowsBuildNumber = os.windowsBuildNumber;
   const testAppBuild = Services.appinfo.appBuildID;
   const testAppDisplayVersion = ClientEnvironmentBase.version;
   const testChannel = ClientEnvironmentBase.channel;
@@ -116,10 +115,6 @@ add_task(async function test_prefs() {
     Assert.equal(
       testOsVersion,
       Glean.usage.osVersion.testGetValue("usage-reporting")
-    );
-    Assert.equal(
-      testWindowsBuildNumber,
-      Glean.usage.windowsBuildNumber.testGetValue("usage-reporting")
     );
     Assert.equal(
       testAppBuild,

@@ -59,7 +59,6 @@ var gProfileGroupID = null;
 var gMonotonicNow = 0;
 
 function sendPing() {
-  TelemetrySession.gatherStartup();
   if (PingServer.started) {
     TelemetrySend.setServer("http://localhost:" + PingServer.port);
     return TelemetrySession.testPing();
@@ -347,12 +346,6 @@ function checkPayload(payload, reason, successfulPings) {
   let failedProfileLocksFile = profileDirectory.clone();
   failedProfileLocksFile.append("Telemetry.FailedProfileLocks.txt");
   Assert.ok(!failedProfileLocksFile.exists());
-
-  let isWindows = "@mozilla.org/windows-registry-key;1" in Cc;
-  if (isWindows) {
-    Assert.greater(Glean.startupIo.read.sessionRestore.testGetValue(), 0);
-    Assert.greater(Glean.startupIo.write.sessionRestore.testGetValue(), 0);
-  }
 
   const TELEMETRY_SEND_SUCCESS = "TELEMETRY_SEND_SUCCESS";
   const TELEMETRY_SUCCESS = "TELEMETRY_SUCCESS";

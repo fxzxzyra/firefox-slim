@@ -147,22 +147,6 @@ Only available in the extended set of measures, it contains a set of counters re
 
 An integer representing the highest number of threads encountered so far during the session.
 
-### startupSessionRestoreReadBytes
-
-Windows-only integer representing the number of bytes read by the main process up until the session store has finished restoring the windows.
-
-### startupSessionRestoreWriteBytes
-
-Windows-only integer representing the number of bytes written by the main process up until the session store has finished restoring the windows.
-
-### startupWindowVisibleReadBytes
-
-Windows-only integer representing the number of bytes read by the main process up until after a XUL window is made visible.
-
-### startupWindowVisibleWriteBytes
-
-Windows-only integer representing the number of bytes written by the main process up until after a XUL window is made visible.
-
 ### debuggerAttached
 
 A boolean set to true if a debugger is attached to the main process.

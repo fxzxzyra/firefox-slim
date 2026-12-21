@@ -6211,11 +6211,6 @@ interface GleanImpl {
     sessionStartDate: GleanDatetime;
   }
 
-  startupIo: {
-    read: Record<"sessionRestore"|"windowVisible", GleanQuantity>;
-    write: Record<"sessionRestore"|"windowVisible", GleanQuantity>;
-  }
-
   telemetry: {
     archiveCheckingOverQuota: GleanTimingDistribution;
     archiveDirectoriesCount: GleanCustomDistribution;
@@ -6274,9 +6269,6 @@ interface GleanImpl {
     profileGroupId: GleanUuid;
     profileId: GleanUuid;
     reason: GleanString;
-    windowsBackupEnabled: GleanBoolean;
-    windowsBuildNumber: GleanQuantity;
-    windowsUserProfileAgeInDays: GleanQuantity;
   }
 
   telemetryTest: {
