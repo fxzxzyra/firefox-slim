@@ -1801,10 +1801,6 @@ UrlbarUtils.RESULT_PAYLOAD_SCHEMA = {
           "extension",
           "intervention_clear",
           "intervention_refresh",
-          "intervention_update_ask",
-          "intervention_update_refresh",
-          "intervention_update_restart",
-          "intervention_update_web",
           "test", // for tests only
         ],
       },

@@ -93,7 +93,7 @@ urlbar:
           `search_suggest`, `search_suggest_rich`, `trending_search`,
           `trending_search_rich`, `top_pick`, `top_site`,
           `addon`, `general`, `suggest`, `temporal`, `about_page`,
-          `suggested_index`, `restrict_keyword`, `ai`.
+          `suggested_index`, `restrict_keyword`.
           If the group did not fall into any of these,
           this will be `unknown` and a bug should be filed to investigate it.
         type: string
@@ -104,8 +104,6 @@ urlbar:
           possible types are:
           `action`,
           `addon`,
-          `ai_chat`,
-          `ai_search_fallback`,
           `autofill_about`,
           `autofill_adaptive_origin`,
           `autofill_adaptive_url`,
@@ -118,7 +116,6 @@ urlbar:
           `bookmark_serp`,
           `calc`,
           `clipboard`,
-          `fxsuggest_data_sharing_opt_in`,
           `history`,
           `history_adaptive`,
           `history_adaptive_serp`,
@@ -127,28 +124,12 @@ urlbar:
           `intervention_clear`,
           `intervention_refresh`,
           `intervention_unknown`,
-          `intervention_update`,
           `keyword`,
-          `merino_adm_sponsored`,
-          `merino_amo`,
-          `merino_market`,
-          `merino_top_picks`,
-          `merino_wikipedia`,
-          `ml_yelp`,
           `recent_search`,
           `restrict_keyword_actions`,
           `restrict_keyword_bookmarks`,
           `restrict_keyword_history`,
           `restrict_keyword_tabs`,
-          `rust_adm_nonsponsored`,
-          `rust_adm_sponsored`,
-          `rust_amo`,
-          `rust_exposure`,
-          `rust_important_dates`,
-          `rust_market_opt_in`,
-          `rust_mdn`,
-          `rust_temporal`,
-          `rust_yelp`,
           `search_engine`,
           `search_history`,
           `search_suggest`,
@@ -164,16 +145,16 @@ urlbar:
           `trending_search`,
           `trending_search_rich`,
           `unit`,
-          `url`,
-          `weather`
+          `url`
         type: string
       actions:
         description: |
           Comma separated list of actions keys in the order they were shown to
-          the user. Possible keys are: `addons`, `bookmarks`, `clear`, `downloads`,
-          `extensions`, `inspect`, `logins`, `print`, `private`,
-          `refresh`, `restart`, `savepdf`, `screenshot`, `settings`, `tabswitch`,
-          `themes`, `update`, `viewsource`.
+          the user. Built-in action keys include: `addons`, `bookmarks`,
+          `clear`, `downloads`, `extensions`, `help`, `firefoxview`,
+          `inspect`, `colorpicker`, `mute`, `print`, `private`, `refresh`,
+          `restart`, `savepdf`, `screenshot`, `settings`, `themes`,
+          `viewsource`, `labs`.
           If there is no action shown in a position that is denoted with `none`.
         type: string
     bugs:
@@ -395,8 +376,6 @@ urlbar:
           not occur and indicates a bug. The possible types are:
           `action`,
           `addon`,
-          `ai_chat`,
-          `ai_search_fallback`,
           `autofill_about`,
           `autofill_adaptive_origin`,
           `autofill_adaptive_url`,
@@ -410,7 +389,6 @@ urlbar:
           `calc`,
           `clipboard`,
           `experimental_addon`,
-          `fxsuggest_data_sharing_opt_in`,
           `history`,
           `history_adaptive`,
           `history_adaptive_serp`,
@@ -420,28 +398,12 @@ urlbar:
           `intervention_clear`,
           `intervention_refresh`,
           `intervention_unknown`,
-          `intervention_update`,
           `keyword`,
-          `merino_adm_sponsored`,
-          `merino_amo`,
-          `merino_market`,
-          `merino_top_picks`,
-          `merino_wikipedia`,
-          `ml_yelp`,
           `recent_search`,
           `restrict_keyword_actions`,
           `restrict_keyword_bookmarks`,
           `restrict_keyword_history`,
           `restrict_keyword_tabs`,
-          `rust_adm_nonsponsored`,
-          `rust_adm_sponsored`,
-          `rust_amo`,
-          `rust_exposure`,
-          `rust_important_dates`,
-          `rust_market_opt_in`,
-          `rust_mdn`,
-          `rust_temporal`,
-          `rust_yelp`,
           `search_engine`,
           `search_history`,
           `search_shortcut_button`,
@@ -460,7 +422,6 @@ urlbar:
           `trending_search_rich`,
           `unit`,
           `url`,
-          `weather`
           If the user has selected an action this will be set with an action
           prefix as followed
           `action_*`
@@ -532,7 +493,7 @@ urlbar:
           `search_suggest`, `search_suggest_rich`, `trending_search`,
           `trending_search_rich`, `top_pick`, `top_site`, `recent_search`,
           `addon`, `general`, `suggest`, `temporal`,
-          `about_page`, `suggested_index`, `restrict_keyword`, `ai`.
+          `about_page`, `suggested_index`, `restrict_keyword`.
           If the group did not fall into any of these, this will be `unknown`
           and a bug should be filed to investigate it. If engagement_type is
           `drop_go` or `paste_go`, this  will be empty string because no results
@@ -545,8 +506,6 @@ urlbar:
           possible types are:
           `action`,
           `addon`,
-          `ai_chat`,
-          `ai_search_fallback`,
           `autofill_about`,
           `autofill_adaptive_origin`,
           `autofill_adaptive_url`,
@@ -559,7 +518,6 @@ urlbar:
           `bookmark_serp`,
           `calc`,
           `clipboard`,
-          `fxsuggest_data_sharing_opt_in`,
           `history`,
           `history_adaptive`,
           `history_adaptive_serp`,
@@ -568,28 +526,12 @@ urlbar:
           `intervention_clear`,
           `intervention_refresh`,
           `intervention_unknown`,
-          `intervention_update`,
           `keyword`,
-          `merino_adm_sponsored`,
-          `merino_amo`,
-          `merino_market`,
-          `merino_top_picks`,
-          `merino_wikipedia`,
-          `ml_yelp`,
           `recent_search`,
           `restrict_keyword_actions`,
           `restrict_keyword_bookmarks`,
           `restrict_keyword_history`,
           `restrict_keyword_tabs`,
-          `rust_adm_nonsponsored`,
-          `rust_adm_sponsored`,
-          `rust_amo`,
-          `rust_exposure`,
-          `rust_important_dates`,
-          `rust_market_opt_in`,
-          `rust_mdn`,
-          `rust_temporal`,
-          `rust_yelp`,
           `search_engine`,
           `search_history`,
           `search_suggest`,
@@ -605,16 +547,16 @@ urlbar:
           `trending_search`,
           `trending_search_rich`,
           `unit`,
-          `url`,
-          `weather`
+          `url`
         type: string
       actions:
         description: |
           Comma separated list of actions keys in the order they were shown to
-          the user. Possible keys are: `addons`, `bookmarks`, `clear`, `downloads`,
-          `extensions`, `inspect`, `logins`, `print`, `private`,
-          `refresh`, `restart`, `savepdf`, `screenshot`, `settings`, `tabswitch`,
-          `themes`, `update`, `viewsource`.
+          the user. Built-in action keys include: `addons`, `bookmarks`,
+          `clear`, `downloads`, `extensions`, `help`, `firefoxview`,
+          `inspect`, `colorpicker`, `mute`, `print`, `private`, `refresh`,
+          `restart`, `savepdf`, `screenshot`, `settings`, `themes`,
+          `viewsource`, `labs`.
           If there is no action shown in a position that is denoted with `none`.
         type: string
     bugs:
