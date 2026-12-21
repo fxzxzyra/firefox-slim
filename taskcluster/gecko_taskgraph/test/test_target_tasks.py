@@ -823,9 +823,9 @@ def test_desktop_nightly_filter_on_project_branches(
 ):
     task = Task(
         kind="build",
-        label="build-macosx64-shippable/opt",
+        label="build-linux64-shippable/opt",
         attributes={
-            "build_platform": "macosx64-shippable",
+            "build_platform": "linux64-shippable",
             "shippable": True,
             "shipping_product": "firefox",
             "run_on_projects": run_on_projects,
@@ -840,7 +840,7 @@ def test_desktop_nightly_filter_on_project_branches(
         "hg_branch": "default",
     }
     nightly_filter = target_tasks.make_desktop_nightly_filter(
-        {"macosx64-shippable"}, {"trust-domain": "gecko"}
+        {"linux64-shippable"}, {"trust-domain": "gecko"}
     )
     assert nightly_filter(task, params) == expected
 

@@ -1873,7 +1873,6 @@ existing_tasks:
   beetmover-repackage-lv-win32-shippable/opt: SZOrxbmrTNyrAW0RxV09Dg
   beetmover-repackage-lv-win64-aarch64-shippable/opt: HxonZTVmTVygFDyvN4igew
   beetmover-repackage-lv-win64-shippable/opt: B1sLZE61RR-9wHkrNmL3UQ
-  beetmover-repackage-macosx64-shippable/opt: UwWS-skbTxCj1-0bz8B8Hg
   beetmover-repackage-mk-linux-shippable/opt: ZhGgQzVXRAyeIfJrN362WA
   beetmover-repackage-mk-linux64-aarch64-shippable/opt: eboI4OjdQA2JmSnXpH4CvQ
   beetmover-repackage-mk-linux64-shippable/opt: PeJiSt-jRzmR8lYhCPVj3g
@@ -2216,7 +2215,6 @@ existing_tasks:
   build-macosx64-asan-fuzzing/opt: T72IoWzMQyy-LVxwI_vrrQ
   build-macosx64-fuzzing/debug: CIvue8hiRuGB4Hf_Yn3KHA
   build-macosx64-fuzzing/debug-upload-symbols: CpEkJuD1T8aCAqrnUXF8_w
-  build-macosx64-shippable/opt: eSXzjXfKSIWicJ4_i3lK6Q
   build-macosx64-x64-shippable/opt: Vjgv5C0zQYmflfjMDt0ffQ
   build-macosx64-x64-shippable/opt-upload-symbols: bNXUFoLDQei4184RgJvfCQ
   build-macosx64/debug: X8P30FDtRVq8DTfXcvU18w
@@ -2356,7 +2354,6 @@ existing_tasks:
   fetch-gn: fU0vZwOEQ8uQVWo8E-dNmQ
   fetch-gnumake: Qa43pxxXQ5yd4UC4XQyIJA
   fetch-grcov: Fa6jbNpbQ-mYWfNX_E_SNA
-  fetch-hfsplus-tools: bpaxpaTGTX6XdN946737_g
   fetch-isl-0.16.1: Em6oU5T5Sk2NJp6VC9Hf4w
   fetch-jdk-8-linux64: I6KtqyQpQWOZXcxrx2qi4A
   fetch-ldid: IAb9bz9UQBKzC98LHBdr7Q
@@ -6590,9 +6587,6 @@ existing_tasks:
   repackage-linux-shippable/opt: HHXHtTVXQaqscOnyi4In9Q
   repackage-linux64-aarch64-shippable/opt: BpIF-dpmT4K2WzDE0d2NdQ
   repackage-linux64-shippable/opt: OdF6cJZTT7edcFRHYuaZZw
-  repackage-macosx64-aarch64/debug: Tt0-L5SuRW6sZyItA6FYhw
-  repackage-macosx64-shippable/opt: D1JD1RpUT5G58sKh8PjnsA
-  repackage-macosx64/debug: ERMV2_HjTp66WWPLsoEtJQ
   repackage-msi-ach-win32-shippable/opt: Hmow6wEnR-mR4U2Va9Z9hA
   repackage-msi-ach-win64-shippable/opt: EZc0T4i9T2WwneZ9Mng1qw
   repackage-msi-af-win32-shippable/opt: MBttVP_PQ_iIWCjpXD-gkg
@@ -9412,7 +9406,6 @@ existing_tasks:
   toolchain-linux64-gcc-sixgill: E4HQr3xASJKrOjB5t5YC_A
   toolchain-linux64-geckodriver: Gpbkg5sQQxKzX72xo9nLHw
   toolchain-linux64-gn: NF2AjU-kScusQZ7yu9v0aw
-  toolchain-linux64-hfsplus: bjcVFR3BQma13ReD0WKD7g
   toolchain-linux64-jdk-repack: b70UClOqRbuujMvAaBH2rA
   toolchain-linux64-libdmg: DI5Z1btHQbGq9thOTthXVw
   toolchain-linux64-libxml2: K6Q7ke81QaiO-3TMdV9mBQ

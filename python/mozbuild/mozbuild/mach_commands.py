@@ -3247,26 +3247,6 @@ def repackage_rpm(
     )
 
 
-@SubCommand("repackage", "dmg", description="Repackage a tar file into a .dmg for OSX")
-@CommandArgument("--input", "-i", type=str, required=True, help="Input filename")
-@CommandArgument("--output", "-o", type=str, required=True, help="Output filename")
-@CommandArgument(
-    "--attribution_sentinel", type=str, required=False, help="DMGs with attribution."
-)
-@CommandArgument(
-    "--compression",
-    type=str,
-    required=False,
-    help="Use alternative compression algorithm",
-)
-def repackage_dmg(command_context, input, output, attribution_sentinel, compression):
-    if not os.path.exists(input):
-        print("Input file does not exist: %s" % input)
-        return 1
-
-    from mozbuild.repackaging.dmg import repackage_dmg
-
-    repackage_dmg(input, output, attribution_sentinel, compression)
 
 
 @SubCommand(

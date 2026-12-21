@@ -6,7 +6,6 @@ loader: taskgraph.loader.transform:loader
 
 transforms:
     - taskgraph.transforms.from_deps
-    - gecko_taskgraph.transforms.repackage_set_upstream_mac_kind
     - gecko_taskgraph.transforms.name_sanity
     - gecko_taskgraph.transforms.repackage
     - gecko_taskgraph.transforms.repackage_routes
@@ -15,8 +14,6 @@ transforms:
 
 kind-dependencies:
     - build-signing
-    - build-mac-signing
-    - build-mac-notarization
     - toolchain
 
 only-for-build-platforms:
@@ -26,24 +23,11 @@ only-for-build-platforms:
     - linux64-aarch64-shippable/opt
     - linux64-aarch64-devedition/opt
     - linux64-aarch64/opt
-    - macosx64-shippable/opt
-    - macosx64-devedition/opt
-    - macosx64/opt
-    - macosx64/debug
-    - macosx64-aarch64/opt
-    - macosx64-aarch64/debug
 
 tasks:
     repackage:
         from-deps:
             group-by: single-with-filters
-        upstream-mac-kind:
-            by-build-platform:
-                macosx64-(devedition|shippable):
-                    by-release-level:
-                        production: build-mac-notarization
-                        staging: build-mac-signing
-                default: build-mac-signing
         worker-type: b-linux
         worker:
             max-run-time:
@@ -51,22 +35,8 @@ tasks:
                     .*-asan.*: 2700
                     default: 900
         mozharness:
-            config:
-                by-build-platform:
-                    linux64\b.*:
-                        - repackage/base.py
-                        - repackage/linux64_signed.py
-                    macosx64\b.*:
-                        - repackage/base.py
-                        - repackage/osx_signed.py
-        package-formats:
-            by-build-platform:
-                macosx64\b.*:
-                    by-build-type:
-                        # Debug builds can't be attributable
-                        debug: [dmg, mar]
-                        default: [dmg-attrib, mar]
-                linux.*: [mar]
+            config: ["repackage/base.py", "repackage/linux64_signed.py"]
+        package-formats: ["mar"]
         fetches:
             toolchain:
                 - linux64-7zz

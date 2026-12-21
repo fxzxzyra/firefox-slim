@@ -128,7 +128,6 @@ tasks:
         fetches:
             toolchain:
                 - linux64-clang
-                - linux64-hfsplus
                 - linux64-libdmg
                 - linux64-nasm
                 - linux64-node
@@ -162,7 +161,6 @@ tasks:
         fetches:
             toolchain:
                 - linux64-clang
-                - linux64-hfsplus
                 - linux64-libdmg
                 - linux64-nasm
                 - linux64-node
@@ -197,7 +195,6 @@ tasks:
         fetches:
             toolchain:
                 - linux64-clang
-                - linux64-hfsplus
                 - linux64-libdmg
                 - linux64-nasm
                 - linux64-node
@@ -234,7 +231,6 @@ tasks:
         fetches:
             toolchain:
                 - linux64-clang
-                - linux64-hfsplus
                 - linux64-libdmg
                 - linux64-nasm
                 - linux64-node

@@ -226,7 +226,6 @@ existing_tasks:
   build-macosx64-nightlyasrelease/opt-upload-symbols: CdY9UVpsRuueByTrxXvuxQ
   build-macosx64-plain/debug: Jd_NJG45RJuoI12qh2tUSw
   build-macosx64-plain/opt: F_pKSalQSAmLJJPoQgKJUw
-  build-macosx64-shippable/opt: b4O-gzYjTqi44yswhmCQhQ
   build-macosx64-x64-shippable/opt: CNVEyszvTB6OAkw1QRM9ZQ
   build-macosx64-x64-shippable/opt-upload-symbols: N5I3pznYRgGUt4RBsW6yNg
   build-macosx64/opt: R3o8IkviRf691xET92uLQA
@@ -272,7 +271,6 @@ existing_tasks:
   build-win64/opt: XyM9Q_XOTKmMr126hJD_AQ
   condprof-linux64-firefox-full: FqnDLgdeS9ilQ6tT5agNOw
   condprof-linux64-firefox-settled: LvrfGWhxSH2u1sI27rE6bQ
-  condprof-macosx64-firefox-settled: deFEXlCIT42RESYUCMRQ3w
   condprof-windows2012-64-firefox-full: dJO8ncLuQKyUvfDKJpsp6w
   condprof-windows2012-64-firefox-settled: fGvpIiTeR3uLM97DennS_g
   diff-artifact-linux64-validation: WRvtkOEzQh6oTtrVZlK3zg
@@ -395,7 +393,6 @@ existing_tasks:
   fetch-gn: Mb8YCr0UQdC1QfRwW-kF3A
   fetch-gnumake: IXt-GsFQTpqq8SmkGgYvOg
   fetch-grcov: dZ4PzJTtRhmyOzCZLOoLSg
-  fetch-hfsplus-tools: MnYhn7q2SSKbJN52ePwVDA
   fetch-isl-0.16.1: Rg4qP1NnSX-27PpZK5AjbA
   fetch-jdk-8-linux64: bzAYkDWFQBK9-jkx9Tbabw
   fetch-jj: FGYKfyZURiWu-pF-h3KPNA
@@ -566,7 +563,6 @@ existing_tasks:
   perftest-windows11-24h2-ref-ml-summarizer-perf: G0Xov10GTC6E1lC7FfjO8w
   perftest-windows11-24h2-ref-perftest-accessibility: P6TxSHonQQ-sNgCEVGfM7A
   perftest-windows11-24h2-service-worker: H7HQGdQhR9qBSI5zhFXuAQ
-  repackage-macosx64-shippable/opt: fjUtnsmzQUa4ja6jhX_8qg
   repackage-signing-win32-shippable/opt: aOKsM-X0RQia9ehMLtchFQ
   repackage-signing-win64-aarch64-shippable/opt: flUr02TZQTGXjUsbDV9sew
   repackage-signing-win64-shippable/opt: KU7qVMYISRWsg3i935D7jA
@@ -2206,7 +2202,6 @@ existing_tasks:
   toolchain-linux64-geckodriver: U0CLWV-WQJmoJ5X71oXEaA
   toolchain-linux64-gn: OVcZsQ-eQk281kIyb6GpYg
   toolchain-linux64-grcov: dSOz5sD1RbOOPaYdmP6J2w
-  toolchain-linux64-hfsplus: Y65Y1mMJQzyVuv5n98VPIA
   toolchain-linux64-hostutils: ct7cctY1R7m53LGD40N4fA
   toolchain-linux64-jdk-repack: amGrIP0QR8G50gag2CVNEA
   toolchain-linux64-jj: bPqeN5rBQSyjvL5uObWFkQ

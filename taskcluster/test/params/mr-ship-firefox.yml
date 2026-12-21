@@ -1595,7 +1595,6 @@ existing_tasks:
   beetmover-repackage-lv-win32-shippable/opt: IB509BpKToWaK6w8lVcCHg
   beetmover-repackage-lv-win64-aarch64-shippable/opt: HhSiEniGTkuMtDZ--5OGlg
   beetmover-repackage-lv-win64-shippable/opt: YYW53K5gRBaExc4U13LbUw
-  beetmover-repackage-macosx64-shippable/opt: HN_5OusGTC-NpyiDaxxW8Q
   beetmover-repackage-mk-linux-shippable/opt: Or8yp2cKRjmlu5SVaQ81Dw
   beetmover-repackage-mk-linux64-shippable/opt: b0zTdn4kTTKRvOeUuJG17w
   beetmover-repackage-mk-macosx64-shippable/opt: BzFwFzVzR3efRUqxGhnhoA
@@ -1889,9 +1888,7 @@ existing_tasks:
   build-macosx64-aarch64-asan-fuzzing/opt: T7-jZZw3Q-mxS3_sbkCbQw
   build-macosx64-aarch64-shippable/opt: JEjllHRvS4a-jFiL-SncLw
   build-macosx64-aarch64-shippable/opt-upload-symbols: QbOgxOX7TUOe_CxPKwPjeg
-  build-macosx64-add-on-devel/opt: NzL5SLYwSB6B0YSAkV_3gQ
   build-macosx64-asan-fuzzing/opt: a5QIDgcjSWuO0yLrqZUwIg
-  build-macosx64-shippable/opt: AYxB1c5_RzKLRZzmecRirw
   build-macosx64-x64-add-on-devel/opt: dbHPEbl_QoG7sT0V7OUPiQ
   build-macosx64-x64-shippable/opt: bjF9dYZ2TpeCjml7omCS2A
   build-macosx64-x64-shippable/opt-upload-symbols: bPDz0-WxRKGLEGCyxRf2ig
@@ -1995,7 +1992,6 @@ existing_tasks:
   fetch-gmp-6.1.0: F32hDkASTVGPL--vfwPdjw
   fetch-gn: ERGU-0F5ShuA9e7ZGjHkzQ
   fetch-gnumake: awpT_KV0TqiU16XIL7j2PQ
-  fetch-hfsplus-tools: Ih2yV93uQ7uPrWsaeiStYw
   fetch-isl-0.16.1: a3okRmhoQ2CKlcomkWanOg
   fetch-jdk-8-linux64: BpDzUivLQMezwXCs2z05LQ
   fetch-ldid: bzvtXOfFQlqszarYwO4DXA
@@ -5088,7 +5084,6 @@ existing_tasks:
   repackage-l10n-zh-TW-win64-shippable/opt: Ae90dK8WRfi5datHkbQdMw
   repackage-linux-shippable/opt: HQ8fTOE7R3KkNHAGYwyH9Q
   repackage-linux64-shippable/opt: VMnIdXmuSVazyBzJhDEEAw
-  repackage-macosx64-shippable/opt: XmTcEhGrS1iQ78nibQObAA
   repackage-msi-ach-win32-shippable/opt: UZrny_r9SOysT2nRrIWvjQ
   repackage-msi-ach-win64-shippable/opt: BtPoOPQTQdqerxlg-tlaUg
   repackage-msi-af-win32-shippable/opt: RDSD8OxMQR2e0wXaUp5oLA
@@ -7412,7 +7407,6 @@ existing_tasks:
   toolchain-linux64-gcc-sixgill: AwbKg_MlQcCr-T6DvXqidA
   toolchain-linux64-geckodriver: URKmk2loTNGVU-g9Xutwzw
   toolchain-linux64-gn: FU9iQCIeSoWoqrB61fZZzA
-  toolchain-linux64-hfsplus: AjkaU4ARSM-dlg0stkEXYQ
   toolchain-linux64-jdk-repack: ee_3-n3BTgat0No-Nqgivg
   toolchain-linux64-libdmg: F7dSB9LfTtCyFncRiDZGSQ
   toolchain-linux64-llvm-symbolizer-17: AavNMt-hTSi-MjC_fcWj1g

@@ -185,9 +185,7 @@ existing_tasks:
   build-macosx64-aarch64-asan-fuzzing/opt: AJ7OKMaRTsKsjnJqbN5A_w
   build-macosx64-aarch64-shippable/opt: fu8GsbsBTMG2yTR-bih7wA
   build-macosx64-aarch64-shippable/opt-upload-symbols: Ke-EmVEwSmGhwx1r3STR-g
-  build-macosx64-add-on-devel/opt: AVWhdadvQSCcMY85gYxtug
   build-macosx64-asan-fuzzing/opt: fy1Q3579RciXgHcIjgTvew
-  build-macosx64-shippable/opt: YZDXuN-cS0ysuCYPssXmNg
   build-macosx64-x64-add-on-devel/opt: cWpQQ5ZbTi--RjgvemG8cw
   build-macosx64-x64-shippable/opt: KF2OLnliRYaPKF9NIgUtbg
   build-macosx64-x64-shippable/opt-upload-symbols: VUxrR9llSmi_J6TVZ4EYGw
@@ -309,7 +307,6 @@ existing_tasks:
   fetch-gn: Z97flzKWRvaonoXB11Py0w
   fetch-gnumake: UcfEs9AeR8eaPAdQJNRq2w
   fetch-grcov: Fa6jbNpbQ-mYWfNX_E_SNA
-  fetch-hfsplus-tools: QPSMWBCvTyquCCbZ7f5W_Q
   fetch-isl-0.16.1: UpbLqmiITqC_yQ3HowcK2g
   fetch-jdk-8-linux64: CdYcI0mfTv6dV-2lg18SqA
   fetch-ldid: WQvNgd1XRdKDwauhA8SU2A
@@ -420,7 +417,6 @@ existing_tasks:
   repackage-linux-shippable/opt: KpchACP4TS69tbWX289Pmg
   repackage-linux64-aarch64-shippable/opt: M02CZtFUTWiVAXIBZKYEQA
   repackage-linux64-shippable/opt: PMG9-4klTZWaCAOMaJ_uzg
-  repackage-macosx64-shippable/opt: NMQvGokeRWSyfQ3jZiPCmQ
   repackage-msi-win32-shippable/opt: dWEZAw5DQ7meSHgI_NOYqw
   repackage-msi-win64-shippable/opt: Y6p_ULXYSYGA0_XG-VDqBQ
   repackage-shippable-l10n-msix-win32-shippable/opt: Ie6WESkGQ4O6jitCygBfJw
@@ -1930,7 +1926,6 @@ existing_tasks:
   toolchain-linux64-gcc-sixgill: Ss8iQm-oTYuCvoFmZEvKcA
   toolchain-linux64-geckodriver: ME7EqS5LRGu7yCzxqaaQZA
   toolchain-linux64-gn: T1llLya-RNCUOFm1HhPeAA
-  toolchain-linux64-hfsplus: fHIK5eP9QCaSP3V6GPdKqA
   toolchain-linux64-hostutils: O5BmsPV1RvWju00wyizz8Q
   toolchain-linux64-jdk-repack: bwY_x93nQqiev_ZTdJ0R6w
   toolchain-linux64-libdmg: XhFBo2xqR-qSGdMnWHqWRQ

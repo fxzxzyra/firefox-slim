@@ -63,26 +63,6 @@ def remove_name(config, jobs):
 transforms.add_validate(BeetmoverDescriptionSchema)
 
 
-def get_label_by_suffix(labels: list, suffix: str):
-    """
-    Given list of labels, returns the label with provided suffix
-    Raises exception if more than one label is found.
-
-    Args:
-        labels (list): List of labels
-        suffix (str): Suffix for the desired label
-
-    Returns
-        str: The desired label
-    """
-    labels = [l for l in labels if l.endswith(suffix)]
-    if len(labels) > 1:
-        raise Exception(
-            f"There should only be a single label with suffix: {suffix} - found {len(labels)}"
-        )
-    return labels[0]
-
-
 @transforms.add
 def make_task_description(config, jobs):
     for job in jobs:
@@ -123,19 +103,6 @@ def make_task_description(config, jobs):
             repackage_name = "repackage-l10n"
             mar_signing_name = "mar-signing-l10n"
             repackage_deb_name = "repackage-deb-l10n"
-
-        # The upstream "signing" task for macosx is either *-mac-signing or *-mac-notarization
-        if attributes.get("build_platform", "").startswith("macosx"):
-            signing_name = None
-            # We use the signing task on level 1 and notarization on level 3
-            if int(config.params.get("level", 0)) < 3:
-                signing_name = get_label_by_suffix(job["dependencies"], "-mac-signing")
-            else:
-                signing_name = get_label_by_suffix(
-                    job["dependencies"], "-mac-notarization"
-                )
-            if not signing_name:
-                raise Exception("Could not find upstream kind for mac signing.")
 
         dependencies = {
             "build": upstream_deps[build_name],

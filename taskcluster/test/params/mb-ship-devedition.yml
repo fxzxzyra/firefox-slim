@@ -213,12 +213,9 @@ existing_tasks:
   build-macosx64-aarch64-shippable/opt-upload-symbols: X5qHRpHOQf2FB0SkAyIcPg
   build-macosx64-aarch64/debug: Nthhy5gFTSmM3Jg5BI54LQ
   build-macosx64-aarch64/debug-upload-symbols: FILWjqMzQ5Gp5UGafXMc-w
-  build-macosx64-add-on-devel/opt: Oqk0ElzpS82hFT049aHfGw
   build-macosx64-asan-fuzzing/opt: ZoalCWjyR2Sb4sxVPFw7Yg
-  build-macosx64-devedition/opt: QoRxzOetR_qV2Cf52zIl0Q
   build-macosx64-fuzzing/debug: MvyQwuUNQL2CL4JtUdz_Pw
   build-macosx64-fuzzing/debug-upload-symbols: bpKb3YlATvedUTSwDRpAQA
-  build-macosx64-shippable/opt: YdEZrq0qTOuiUvKLCyXGug
   build-macosx64-x64-add-on-devel/opt: KoiD6WpnR9-4ScEB6bs3zA
   build-macosx64-x64-devedition/opt: UPpljTjHQYeViVY05oAlHg
   build-macosx64-x64-devedition/opt-upload-symbols: OoPw7eEUS0OsACOn8Z2POA
@@ -383,7 +380,6 @@ existing_tasks:
   fetch-gn: H7j_VFcxR6q4FllAyuUPOQ
   fetch-gnumake: FUDIRJQuTWWEz2Q40-p3Xg
   fetch-grcov: SDceAHkfQuSOjEeLQxY6BA
-  fetch-hfsplus-tools: cPfDqGJ_Qn-7ZhDp-pqIPQ
   fetch-isl-0.16.1: C0F1uupMTWqo-2WGY5ch2Q
   fetch-jdk-8-linux64: AkXbSTNjRH-RPp2pMVZ-gg
   fetch-jj: MHJYS_TiScuEK39aD5_dmg
@@ -485,10 +481,6 @@ existing_tasks:
   repackage-linux64-aarch64-shippable/opt: E1tfzwXpTGyrdHzgXmqlJQ
   repackage-linux64-devedition/opt: KLCCw-yKRx-IQtNhBIINaQ
   repackage-linux64-shippable/opt: C3x8RdiVRGKm3UNb2MF8pQ
-  repackage-macosx64-aarch64/debug: LUG4RdyaS_-BYC9UubbzMA
-  repackage-macosx64-devedition/opt: AMrtjzTqQIa1sX6JZBo8kg
-  repackage-macosx64-shippable/opt: Ntisy6CgSTWbOasB1H9FNg
-  repackage-macosx64/debug: cxc1Y3AATfCxMlnqcNH2BQ
   repackage-msi-win32-devedition/opt: GMdHRj6TRp6SJ6UjPKTg3A
   repackage-msi-win32-shippable/opt: Y4VRFoKzSH6kQw2PRzQ-kQ
   repackage-msi-win64-devedition/opt: VQH2z9pURx2DdgN-iotcvQ
@@ -2357,7 +2349,6 @@ existing_tasks:
   toolchain-linux64-geckodriver: FJ5XoBihTtey-Vhl9eehGA
   toolchain-linux64-gn: aBra8k8rQCqvTPhu4s5ccQ
   toolchain-linux64-grcov: O3x50vqHR16pB1h7aEQqug
-  toolchain-linux64-hfsplus: WpLSsjjQQPSiLL5twXa5Xw
   toolchain-linux64-hostutils: Gr3ELqigSECVN5PQJbnP7g
   toolchain-linux64-jdk-repack: WGCek9uzQbWSk3_07mDOfQ
   toolchain-linux64-jj: GMnNv8DRTXGiO6JTru_ZNg

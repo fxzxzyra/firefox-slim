@@ -105,17 +105,6 @@ mapping:
             - linux64-aarch64-shippable
         pretty_name: firefox-${version}.${locale}.${filename_platform}.tar.xz
         checksums_path: firefox-${version}.${locale}.${filename_platform}.tar.xz
-    target.dmg:
-        <<: *default
-        description: "Main package disk image for Mac OS X platforms"
-        # Attribution-l10n jobs don't have locale in the artifact path
-        source_path_modifier: ""
-        only_for_platforms:
-            - macosx64
-            - macosx64-shippable
-            - macosx64-aarch64-shippable
-        pretty_name: firefox-${version}.${locale}.${filename_platform}.dmg
-        checksums_path: firefox-${version}.${locale}.${filename_platform}.dmg
     target.zip:
         <<: *default
         description: "Main package installer for Windows platforms"

@@ -104,7 +104,6 @@ tasks:
             macosx64-opt: build-macosx64/opt
         fetches:
             toolchain:
-                - linux64-hfsplus
                 - linux64-libdmg
                 - linux64-node
 
@@ -127,7 +126,6 @@ tasks:
             macosx64-debug: build-macosx64/debug
         fetches:
             toolchain:
-                - linux64-hfsplus
                 - linux64-libdmg
                 - linux64-node
 

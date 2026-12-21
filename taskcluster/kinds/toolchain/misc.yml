@@ -62,24 +62,6 @@ linux64-cctools-port:
             - libdispatch
             - ldid
 
-linux64-hfsplus:
-    description: "hfsplus toolchain build"
-    attributes:
-        local-toolchain: true
-    treeherder:
-        symbol: TL(hfs+)
-    run:
-        script: build-hfsplus-linux.sh
-        resources:
-            - 'build/unix/build-hfsplus/build-hfsplus.sh'
-        toolchain-artifact: public/build/hfsplus.tar.zst
-    fetches:
-        fetch:
-            - hfsplus-tools
-        toolchain:
-            - linux64-clang-toolchain
-            - linux64-toolchain-sysroot-gcc11
-
 linux64-libdmg:
     description: "libdmg-hfsplus toolchain build"
     attributes:

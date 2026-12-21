@@ -112,30 +112,6 @@ PACKAGE_FORMATS = {
         },
         "output": "target.complete.mar",
     },
-    "dmg": {
-        "args": [
-            "dmg",
-            "--compression",
-            "lzma",
-        ],
-        "inputs": {
-            "input": "target{archive_format}",
-        },
-        "output": "target.dmg",
-    },
-    "dmg-attrib": {
-        "args": [
-            "dmg",
-            "--compression",
-            "lzma",
-            "--attribution_sentinel",
-            "__MOZCUSTOM__",
-        ],
-        "inputs": {
-            "input": "target{archive_format}",
-        },
-        "output": "target.dmg",
-    },
     "deb": {
         "args": [
             "deb",
@@ -509,13 +485,6 @@ def make_job_description(config, jobs):
                 existing_fetch=job.get("fetches"),
             ),
         }
-
-        if build_platform.startswith("macosx"):
-            task.setdefault("fetches", {}).setdefault("toolchain", []).extend([
-                "linux64-libdmg",
-                "linux64-hfsplus",
-                "linux64-node",
-            ])
 
         if "shipping-phase" in job:
             task["shipping-phase"] = job["shipping-phase"]

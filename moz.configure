@@ -812,19 +812,6 @@ def watchman_hg(hg_version, hg_config, watchman):
 check_prog("XARGS", ("xargs",))
 
 
-@depends(target)
-def extra_programs(target):
-    if target.kernel == "Darwin":
-        return namespace(
-            MKFSHFS=("newfs_hfs", "mkfs.hfsplus"),
-            HFS_TOOL=("hfsplus",),
-        )
-
-
-check_prog("MKFSHFS", extra_programs.MKFSHFS, allow_missing=True)
-check_prog("HFS_TOOL", extra_programs.HFS_TOOL, allow_missing=True)
-
-
 check_prog("7Z", ("7zz",), allow_missing=True, bootstrap="7zz", when=target_is_windows)
 
 

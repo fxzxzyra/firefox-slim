@@ -6,7 +6,6 @@ loader: taskgraph.loader.transform:loader
 
 transforms:
     - taskgraph.transforms.from_deps
-    - gecko_taskgraph.transforms.repackage_set_upstream_mac_kind
     - gecko_taskgraph.transforms.repackage_l10n
     - gecko_taskgraph.transforms.name_sanity
     - gecko_taskgraph.transforms.repackage
@@ -15,47 +14,22 @@ transforms:
 
 kind-dependencies:
     - l10n-signing
-    - shippable-l10n-mac-signing
-    - shippable-l10n-mac-notarization
     - toolchain
 
 only-for-build-platforms:
     - linux64-shippable/opt
     - linux64-aarch64-shippable/opt
-    - macosx64-shippable/opt
     - linux64-devedition/opt
     - linux64-aarch64-devedition/opt
-    - macosx64-devedition/opt
 
 tasks:
     repackage-l10n:
         from-deps:
             group-by: single-with-filters
-        upstream-mac-kind:
-            by-build-platform:
-                macosx64-(shippable|devedition):
-                    by-release-level:
-                        production: shippable-l10n-mac-notarization
-                        staging: shippable-l10n-mac-signing
-                default: shippable-l10n-mac-signing
         worker-type: b-linux
         mozharness:
-            config:
-                by-build-platform:
-                    linux64-.*:
-                        - repackage/base.py
-                        - repackage/linux64_signed.py
-                    macosx64-.*:
-                        - repackage/base.py
-                        - repackage/osx_signed.py
-        package-formats:
-            by-build-platform:
-                macosx64\b.*:
-                    by-build-type:
-                        # Debug builds can't be attributable
-                        debug: [dmg, mar]
-                        default: [dmg-attrib, mar]
-                linux.*: [mar]
+            config: ["repackage/base.py", "repackage/linux64_signed.py"]
+        package-formats: ["mar"]
         fetches:
             toolchain:
                 - linux64-7zz

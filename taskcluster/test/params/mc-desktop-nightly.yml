@@ -242,7 +242,6 @@ existing_tasks:
   build-macosx64-noopt/debug: QekThMxfQLCEUjBv6ieTEw
   build-macosx64-plain/debug: Bud0fW6vTGORYF-5Zsjvow
   build-macosx64-plain/opt: QtnYnRVrQzaT1j09PVsrDw
-  build-macosx64-shippable/opt: RmIfikMvQ9yVRBS52GUFwg
   build-macosx64-x64-shippable/opt: HeMkf_CERdqiqsXWrJXqtQ
   build-macosx64-x64-shippable/opt-upload-symbols: XNwaoBXzSp-cp903WA9HFA
   build-macosx64/debug: fMtv6in6SH2QeBbWyaW4ug
@@ -303,7 +302,6 @@ existing_tasks:
   build-win64/opt: eS42R0huTVC_So3_mm2qIA
   condprof-linux64-firefox-full: UCoojR4WSUWdumLCTZP2lg
   condprof-linux64-firefox-settled: fEslfPlTSjeVNS6AVhoa0Q
-  condprof-macosx64-firefox-settled: Fx4WC8x-S3Oavk6I1n_xHA
   condprof-windows2012-64-firefox-full: XBl_q3gYSeqCYHP8hPg1ww
   condprof-windows2012-64-firefox-settled: B5HTfMaoTIS-wq6xj3Nzjg
   diff-artifact-linux64-validation: a6cAjuKsRLSXHyTs9XbTig
@@ -424,7 +422,6 @@ existing_tasks:
   fetch-gn: KEetdtJOSj6udGhK1ZIFfg
   fetch-gnumake: InN5AFVoRiWhc1MBrIdTug
   fetch-grcov: CeGVZv3lTxeoqGPsp6uNNA
-  fetch-hfsplus-tools: aKMy4WODQ6uDRnupaaXY8Q
   fetch-isl-0.16.1: WreHcX5PSuKeQ4bGkzH2AQ
   fetch-jdk-8-linux64: RvROSgijTrmycZ1zVqj2fQ
   fetch-jj: YGlU8FvaRXyfG5OrTMJAmg
@@ -604,9 +601,6 @@ existing_tasks:
   repackage-linux64-aarch64-shippable/opt: TzDqXLfkT7WyLX8NASw7HQ
   repackage-linux64-asan-reporter-shippable/opt: Ld294XA2SkSaRpFzC5XJEg
   repackage-linux64-shippable/opt: I8h0qlU8QPajMfyOewD6Mg
-  repackage-macosx64-aarch64/debug: RTyZok2OThGoZtF0fqq7qg
-  repackage-macosx64-shippable/opt: TuJfHJ77Q3S40CNNLCbUbw
-  repackage-macosx64/debug: WL8ocoWrSoyKQlQ0Fhruvw
   repackage-msi-win32-shippable/opt: cLHlcIx3QcmD94TNu0KGqw
   repackage-msi-win64-shippable/opt: RNSDGmpwSP2SldAye_mHGA
   repackage-msix-win64/debug: Mxc-35nDSVaNltUOANFCZA
@@ -4859,7 +4853,6 @@ existing_tasks:
   toolchain-linux64-geckodriver: TWVx7UxwRF6tjCJ96G4Ohg
   toolchain-linux64-gn: eTZadcHaShuKbvUPyjqKwg
   toolchain-linux64-grcov: M4xeCe-oTNiYikM5uBIciw
-  toolchain-linux64-hfsplus: UX9Gbc01TtypfnN3NKvcAw
   toolchain-linux64-hostutils: P-o3tT1zS9mJTUL9B1f_5Q
   toolchain-linux64-jdk-repack: Ndok3eSaQ1G1lZShvIkxDg
   toolchain-linux64-jj: e7DUFBprRdijCUGx4nc9Ag

@@ -20,7 +20,6 @@ logger = logging.getLogger(__name__)
 FTP_PLATFORMS_PER_BOUNCER_PLATFORM = {
     "linux64": "linux-x86_64",
     "linux64-aarch64": "linux-aarch64",
-    "osx": "mac",
 }
 
 # :lang is interpolated by bouncer at runtime
@@ -41,7 +40,6 @@ CONFIG_PER_BOUNCER_PRODUCT = {
         "file_names": {
             "linux64": "{product}-{version}.tar.xz",
             "linux64-aarch64": "{product}-{version}.tar.xz",
-            "osx": "{pretty_product}%20{version}.dmg",
         },
     },
     "partial-mar": {
