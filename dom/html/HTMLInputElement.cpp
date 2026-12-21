@@ -7175,16 +7175,6 @@ void HTMLInputElement::SetRevealPassword(bool aValue) {
   if (aValue == State().HasState(ElementState::REVEALED)) {
     return;
   }
-  // We allow chrome code to prevent this. This is important for about:logins,
-  // which may need to run some OS-dependent authentication code before
-  // revealing the saved passwords.
-  bool defaultAction = true;
-  nsContentUtils::DispatchEventOnlyToChrome(this, u"MozWillToggleReveal"_ns,
-                                            CanBubble::eYes, Cancelable::eYes,
-                                            &defaultAction);
-  if (NS_WARN_IF(!defaultAction)) {
-    return;
-  }
   SetStates(ElementState::REVEALED, aValue);
 }
 
