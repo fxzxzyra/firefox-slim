@@ -286,22 +286,12 @@ radio {
 
 /* All panes */
 
-.info-icon,
-.androidIcon,
-.iOSIcon {
+.info-icon {
   -moz-context-properties: fill;
   fill: currentColor;
 }
 
 /* General Pane */
-
-#isNotDefaultPane,
-#isDefaultPane {
-  /* 64px for the kit image + border. This may be slightly too large due to
-   * pixel-snapping. Defining it helps avoid layout changes once the kit
-   * image is loaded. */
-  min-height: calc(64px + 2 * var(--border-width));
-}
 
 @media not -moz-pref("browser.migrate.preferences-entrypoint.enabled") {
   #dataMigrationGroup {
@@ -336,10 +326,6 @@ radio {
   height: 30px;
   width: 30px;
   margin-inline: 5px 8px;
-}
-
-#getStarted {
-  font-size: 90%;
 }
 
 #colors {
@@ -624,14 +610,6 @@ html|dialog,
   cursor: pointer;
 }
 
-.androidIcon,
-.iOSIcon {
-  margin-inline: 2px 4px;
-  width: var(--icon-size-medium);
-  height: var(--icon-size-medium);
-  vertical-align: text-bottom;
-}
-
 .info-box-container {
   background-color: var(--background-color-box-info);
   padding: 9px;
@@ -827,15 +805,13 @@ richlistitem .text-link:hover {
   color: inherit;
 }
 
-#proxy-grid,
-#dnsOverHttps-grid {
+#proxy-grid {
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
 }
 
-.proxy-grid-row,
-.dnsOverHttps-grid-row {
+.proxy-grid-row {
   display: contents;
 }
 
@@ -895,45 +871,12 @@ richlistitem .text-link:hover {
 }
 /** SRD setting-chooser control END **/
 
-/** Browser icon picker (Windows-only) START **/
-.browser-icon-item {
-  --visual-picker-item-image-size: var(--icon-size-xlarge);
-  --visual-picker-item-padding: var(--space-large);
-}
-
-.browser-icon-item[disabled] {
-  pointer-events: none;
-  opacity: var(--button-opacity-disabled);
-  position: relative;
-
-  /* Gated (Bonus) icons are disabled until unlocked (default browser + pinned);
-   while locked, show a lock pinned to the trailing edge of the item. */
-  &::after {
-    content: url("chrome://global/skin/icons/security.svg");
-    -moz-context-properties: fill;
-    fill: currentColor;
-    position: absolute;
-    height: var(--icon-size);
-    width: var(--icon-size);
-    inset-inline-end: var(--space-large);
-    inset-block-start: 50%;
-    transform: translateY(-50%);
-  }
-}
-/** Browser icon picker END **/
-
 /** SRD rows control for Homepage START **/
 setting-group[groupid="homepage"] {
   --select-max-width: fit-content;
   --select-min-width: 15em;
 }
 /** SRD rows control for Homepage END **/
-
-/** SRD rows control for New Tab START **/
-setting-group[groupid="home"] {
-  --select-max-width: 17rem;
-}
-/** SRD rows control for New Tab END **/
 
 /** SRD History first item is label-less START **/
 /* bug 2001196: Workaround for using legend as label for the select. */
@@ -943,128 +886,6 @@ setting-group[groupid="history"] > moz-card > moz-fieldset::part(inputs) {
 }
 /** SRD History first item is label-less END **/
 
-setting-group[groupid="aiFeatures"] {
-  --select-max-width: fit-content;
-
-  > moz-card > moz-fieldset::part(inputs) {
-    gap: var(--space-xlarge);
-  }
-}
-
-#blockAiGroup {
-  /* aiBlockedMessage overlaps our border on purpose to avoid a corner seam; clip it so it doesn't paint over the border. */
-  overflow: hidden;
-
-  @media not (prefers-contrast) {
-    --block-ai-background-color: light-dark(color-mix(in srgb, currentColor 3%, transparent), color-mix(in srgb, currentColor 5%, transparent));
-    background-color: var(--block-ai-background-color);
-  }
-}
-
-#aiBlockedMessage {
-  /* Overshoot the border by a hair, at odd zoom levels an exact match can round short and leave a gap. */
-  margin: calc(-1 * var(--space-large) - var(--box-border-width) - 1px);
-  margin-block-start: var(--space-medium);
-  border-radius: 0;
-  --message-bar-icon-container-border-radius-start-start: 0;
-  border-color: transparent;
-}
-
-#aiControlDefaultToggle {
-  --toggle-width: 40px;
-  --toggle-height: 20px;
-}
-
-.custom-model-save-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-medium);
-}
-
-.custom-model-save-confirmation {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-small);
-  min-inline-size: 0;
-
-  > span {
-    min-inline-size: 0;
-  }
-}
-
-.custom-model-save-confirmation-icon {
-  -moz-context-properties: fill;
-  fill: var(--icon-color-success);
-  width: var(--icon-size);
-  height: var(--icon-size);
-}
-
-.ai-controls-description {
-  --ai-controls-description-image-margin: calc(64px + var(--space-large));
-  --ai-controls-description-background-color: light-dark(var(--color-violet-0), var(--color-violet-90));
-  anchor-name: --ai-controls-description;
-
-  @media not (forced-colors) {
-    --card-background-color: var(--ai-controls-description-background-color);
-  }
-
-  > p {
-    margin: 0;
-    margin-inline-end: var(--ai-controls-description-image-margin);
-  }
-
-  > img {
-    position: fixed;
-    position-anchor: --ai-controls-description;
-    inset-block-end: anchor(end);
-    inset-inline-end: anchor(end);
-    margin-inline-end: var(--space-large);
-  }
-}
-
-setting-group[groupid="aiStatesDescription"] {
-  p,
-  ul {
-    margin: 0;
-  }
-}
-
-#translations-manage-install-list {
-  height: 220px;
-  overflow: auto;
-  background-color: var(--background-color-box);
-  border: 1px solid var(--border-color);
-  border-radius: var(--border-radius-small);
-  resize: vertical;
-  margin: 4px 0;
-}
-
-.translations-manage-language:first-child {
-  border-block-end: 1px solid var(--border-color);
-  padding: 8px;
-  margin-block-end: 8px;
-}
-
-.translations-manage-language {
-  align-items: center;
-  padding: 0 8px;
-}
-
-.translations-manage-language > label {
-  flex: 1;
-  margin: 0 15px;
-}
-
-#translations-manage-error {
-  color: var(--text-color-error);
-  margin: var(--space-large) 0;
-}
-
-.translations-download-language-error {
-  background-color: var(--background-color-critical);
-}
-
 .hidden-category {
   display: none;
 }
@@ -1073,48 +894,9 @@ setting-group[groupid="aiStatesDescription"] {
   width: 100%;
 }
 
-/* Platform-specific tweaks & overrides */
-
-@media (-moz-platform: macos) {
-  tabpanels {
-    padding: 20px 7px 7px;
-  }
-
-  #browserUseCurrent,
-  #browserUseBookmark,
-  #browserUseBlank {
-    margin-block-start: 10px;
-  }
-
-  #privacyPrefs {
-    padding: 0 4px;
-  }
-
-  #privacyPrefs > tabpanels {
-    padding: 18px 10px 10px;
-  }
-
-  #OCSPDialogPane {
-    font: message-box !important;
-  }
-
-  /**
-   * Update Preferences
-   */
-  #autoInstallOptions {
-    margin-inline-start: 20px;
-  }
-
-  .updateControls {
-    margin-inline-start: 10px;
-  }
-}
-
-@media (-moz-platform: linux) {
-  .treecol-sortdirection {
-    /* override the Linux only toolkit rule */
-    appearance: none;
-  }
+.treecol-sortdirection {
+  /* override the Linux only toolkit rule */
+  appearance: none;
 }
 
 .section-heading,
@@ -1200,19 +982,5 @@ setting-pane[onsearchpane] {
   container-select {
     --select-min-width: 10em;
     --select-max-width: 10em;
-  }
-}
-
-.products-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: var(--space-large);
-
-  moz-box-link {
-    margin-block-start: auto;
-  }
-
-  @media (max-width: 45em) {
-    grid-template-columns: 1fr;
   }
 }
