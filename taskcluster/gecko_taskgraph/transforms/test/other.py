@@ -55,8 +55,6 @@ def handle_suite_category(config, tasks):
         category_arg = None
         if suite.startswith("test-verify") or suite.startswith("test-coverage"):
             pass
-        elif script in ("android_emulator_unittest.py", "android_hardware_unittest.py"):
-            category_arg = "--test-suite"
         elif script == "desktop_unittest.py":
             category_arg = f"--{category}-suite"
 
@@ -1020,7 +1018,6 @@ def enable_webrender(config, tasks):
         # We only want to 'setpref' on tests that have a profile
         if not task["attributes"]["unittest_category"] in [
             "cppunittest",
-            "geckoview-junit",
             "gtest",
             "jittest",
             "raptor",
@@ -1147,7 +1144,7 @@ def add_gecko_profile_symbolication_deps(config, tasks):
 
 @transforms.add
 def set_test_type(config, tasks):
-    types = ["mochitest", "reftest", "talos", "raptor", "geckoview-junit", "gtest"]
+    types = ["mochitest", "reftest", "talos", "raptor", "gtest"]
     for task in tasks:
         for test_type in types:
             if test_type in task["suite"] and "web-platform" not in task["suite"]:

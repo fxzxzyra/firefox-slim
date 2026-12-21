@@ -1,11 +1,4 @@
 {
-  "geckoview-junit": [
-    "base",
-    "common",
-    "unittest-required",
-    "unittest-features",
-    "geckoview-junit"
-  ],
   "mochitest": [
     "base",
     "common",

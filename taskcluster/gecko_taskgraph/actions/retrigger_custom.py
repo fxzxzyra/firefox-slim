@@ -78,7 +78,6 @@ extended_properties.update({
     context=[
         {"test-type": "mochitest", "worker-implementation": "docker-worker"},
         {"test-type": "reftest", "worker-implementation": "docker-worker"},
-        {"test-type": "geckoview-junit", "worker-implementation": "docker-worker"},
     ],
     order=10,
     schema={

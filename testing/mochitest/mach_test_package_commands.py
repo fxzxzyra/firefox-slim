@@ -127,7 +127,7 @@ def setup_mochitest_argument_parser():
     from mochitest_options import MochitestArgumentParser
 
     global parser
-    parser = MochitestArgumentParser(app="generic")
+    parser = MochitestArgumentParser()
     add_global_arguments(parser)
     return parser
 

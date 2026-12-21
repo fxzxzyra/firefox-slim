@@ -445,7 +445,6 @@ You can set this by specifying --test-url URL
             "mochitest-webgl2-deqp": "mochitest",
             "mochitest-webgpu": "mochitest",
             "geckoview": "mochitest",
-            "geckoview-junit": "mochitest",
             "reftest-qr": "reftest",
             "crashtest": "reftest",
             "crashtest-qr": "reftest",

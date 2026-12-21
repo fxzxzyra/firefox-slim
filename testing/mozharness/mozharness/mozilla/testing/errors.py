@@ -88,18 +88,6 @@ TinderBoxPrintRe = {
         "fail_group": "FAILED",
         "known_fail_group": None,
     },
-    "geckoview_summary": {
-        "regex": re.compile(r"""(Passed|Failed): (\d+)"""),
-        "pass_group": "Passed",
-        "fail_group": "Failed",
-        "known_fail_group": None,
-    },
-    "geckoview-junit_summary": {
-        "regex": re.compile(r"""(Passed|Failed): (\d+)"""),
-        "pass_group": "Passed",
-        "fail_group": "Failed",
-        "known_fail_group": None,
-    },
     "harness_error": {
         "full_regex": re.compile(
             r"(?:TEST-UNEXPECTED-FAIL|PROCESS-CRASH) \| .* \|[^\|]* (application crashed|missing output line for total leaks!|negative leaks caught!|\d+ bytes leaked)"  # NOQA: E501

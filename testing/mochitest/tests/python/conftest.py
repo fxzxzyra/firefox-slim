@@ -28,11 +28,10 @@ def create_manifest(tmpdir, build_obj):
 
 
 @pytest.fixture(scope="function")
-def parser(request):
+def parser():
     parser = pytest.importorskip("mochitest_options")
 
-    app = getattr(request.module, "APP", "generic")
-    return parser.MochitestArgumentParser(app=app)
+    return parser.MochitestArgumentParser()
 
 
 @pytest.fixture(scope="function")

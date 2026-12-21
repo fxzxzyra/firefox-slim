@@ -6,7 +6,6 @@ import json
 import os
 import sys
 import tempfile
-from abc import ABCMeta, abstractmethod, abstractproperty
 from argparse import SUPPRESS, ArgumentParser
 from itertools import chain
 from shutil import which
@@ -14,19 +13,16 @@ from urllib.parse import urlparse
 
 import mozinfo
 import mozlog
-import moznetwork
 from mozprofile import DEFAULT_PORTS
 
 here = os.path.abspath(os.path.dirname(__file__))
 
 try:
-    from mozbuild.base import MachCommandConditions as conditions
     from mozbuild.base import MozbuildObject
 
     build_obj = MozbuildObject.from_environment(cwd=here)
 except ImportError:
     build_obj = None
-    conditions = None
 
 
 # Maps test flavors to data needed to run them
@@ -120,25 +116,7 @@ def get_default_valgrind_suppression_files():
     return rv
 
 
-class ArgumentContainer(metaclass=ABCMeta):
-    @abstractproperty
-    def args(self):
-        pass
-
-    @abstractproperty
-    def defaults(self):
-        pass
-
-    @abstractmethod
-    def validate(self, parser, args, context):
-        pass
-
-    def get_full_path(self, path, cwd):
-        """Get an absolute path relative to cwd."""
-        return os.path.normpath(os.path.join(cwd, os.path.expanduser(path)))
-
-
-class MochitestArguments(ArgumentContainer):
+class MochitestArguments:
     """General mochitest arguments."""
 
     LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "FATAL")
@@ -961,33 +939,31 @@ class MochitestArguments(ArgumentContainer):
         "isolated_process": False,
     }
 
-    def validate(self, parser, options, context):
+    def validate(self, parser, options):
         """Validate generic options."""
 
-        # Android does not use 'app' the same way, so skip validation.
-        if parser.app != "android":
-            if options.app is None:
-                if build_obj:
-                    from mozbuild.base import BinaryNotFoundException
+        if options.app is None:
+            if build_obj:
+                from mozbuild.base import BinaryNotFoundException
 
-                    try:
-                        options.app = build_obj.get_binary_path()
-                    except BinaryNotFoundException as e:
-                        print(f"{e}\n\n{e.help()}\n")
-                        sys.exit(1)
-                else:
-                    parser.error(
-                        "could not find the application path, --appname must be specified"
-                    )
-            elif options.app == "dist" and build_obj:
-                options.app = build_obj.get_binary_path(where="staged-package")
-
-            options.app = self.get_full_path(options.app, parser.oldcwd)
-            if not os.path.exists(options.app):
+                try:
+                    options.app = build_obj.get_binary_path()
+                except BinaryNotFoundException as e:
+                    print(f"{e}\n\n{e.help()}\n")
+                    sys.exit(1)
+            else:
                 parser.error(
-                    f"Error: Path {options.app} doesn't exist. Are you executing "
-                    "$objdir/_tests/testing/mochitest/runtests.py?"
+                    "could not find the application path, --appname must be specified"
                 )
+        elif options.app == "dist" and build_obj:
+            options.app = build_obj.get_binary_path(where="staged-package")
+
+        options.app = self.get_full_path(options.app, parser.oldcwd)
+        if not os.path.exists(options.app):
+            parser.error(
+                f"Error: Path {options.app} doesn't exist. Are you executing "
+                "$objdir/_tests/testing/mochitest/runtests.py?"
+            )
 
         if options.flavor is None:
             options.flavor = "plain"
@@ -1204,277 +1180,44 @@ class MochitestArguments(ArgumentContainer):
 
         return options
 
-
-class AndroidArguments(ArgumentContainer):
-    """Android specific arguments."""
-
-    args = [
-        [
-            ["--android"],
-            {
-                "action": "store_true",
-                "default": False,
-                "help": "Force an android test run.",
-            },
-        ],
-        [
-            ["--no-install"],
-            {
-                "action": "store_true",
-                "default": False,
-                "help": "Skip the installation of the APK.",
-            },
-        ],
-        [
-            ["--aab"],
-            {
-                "action": "store_true",
-                "default": False,
-                "help": "Install the test_runner app using AAB.",
-            },
-        ],
-        [
-            ["--deviceSerial"],
-            {
-                "dest": "deviceSerial",
-                "help": "adb serial number of remote device. This is required "
-                "when more than one device is connected to the host. "
-                "Use 'adb devices' to see connected devices.",
-                "default": None,
-            },
-        ],
-        [
-            ["--adbpath"],
-            {
-                "dest": "adbPath",
-                "default": None,
-                "help": "Path to adb binary.",
-                "suppress": True,
-            },
-        ],
-        [
-            ["--activity"],
-            {
-                "dest": "appActivity",
-                "default": "TestRunnerActivity",
-                "help": (
-                    "Specify the android app activity that should be used (e.g. "
-                    "GeckoViewActivity for org.mozilla.geckoview_example). Uses "
-                    "TestRunnerActivity by default for org.mozilla.geckoview.test_"
-                    "runner"
-                ),
-            },
-        ],
-        [
-            ["--remote-webserver"],
-            {
-                "dest": "remoteWebServer",
-                "default": None,
-                "help": "IP address of the remote web server.",
-            },
-        ],
-        [
-            ["--http-port"],
-            {
-                "dest": "httpPort",
-                "default": DEFAULT_PORTS["http"],
-                "help": "http port of the remote web server.",
-                "suppress": True,
-            },
-        ],
-        [
-            ["--ssl-port"],
-            {
-                "dest": "sslPort",
-                "default": DEFAULT_PORTS["https"],
-                "help": "ssl port of the remote web server.",
-                "suppress": True,
-            },
-        ],
-        [
-            ["--remoteTestRoot"],
-            {
-                "dest": "remoteTestRoot",
-                "default": None,
-                "help": "Remote directory to use as test root "
-                "(eg. /data/local/tmp/test_root).",
-                "suppress": True,
-            },
-        ],
-        [
-            ["--enable-coverage"],
-            {
-                "action": "store_true",
-                "default": False,
-                "help": "Enable collecting code coverage information when running "
-                "junit tests.",
-            },
-        ],
-        [
-            ["--coverage-output-dir"],
-            {
-                "action": "store",
-                "default": None,
-                "help": "When using --enable-coverage, save the code coverage report "
-                "files to this directory.",
-            },
-        ],
-        [
-            ["--enable-isolated-process"],
-            {
-                "action": "store_true",
-                "dest": "isolated_process",
-                "default": False,
-                "help": "Run the tests with content service isolated process enabled.",
-            },
-        ],
-    ]
-
-    defaults = {
-        # we don't want to exclude specialpowers on android just yet
-        "extensionsToExclude": [],
-        # mochijar doesn't get installed via marionette on android
-        "extensionsToInstall": [os.path.join(here, "mochijar")],
-        "logFile": "mochitest.log",
-        "utilityPath": None,
-    }
-
-    def validate(self, parser, options, context):
-        """Validate android options."""
-
-        if build_obj:
-            options.log_mach = "-"
-
-            objdir_xpi_stage = os.path.join(build_obj.distdir, "xpi-stage")
-            if os.path.isdir(objdir_xpi_stage):
-                options.extensionsToInstall = [
-                    os.path.join(objdir_xpi_stage, "mochijar"),
-                    os.path.join(objdir_xpi_stage, "specialpowers"),
-                ]
-
-        if options.remoteWebServer is None:
-            options.remoteWebServer = moznetwork.get_ip()
-
-        options.webServer = options.remoteWebServer
-
-        if options.app is None:
-            options.app = "org.mozilla.geckoview.test_runner"
-
-        if build_obj and "MOZ_HOST_BIN" in os.environ:
-            options.xrePath = os.environ["MOZ_HOST_BIN"]
-
-        # Only reset the xrePath if it wasn't provided
-        if options.xrePath is None:
-            options.xrePath = options.utilityPath
-
-        if build_obj:
-            options.topsrcdir = build_obj.topsrcdir
-
-        if options.pidFile != "":
-            f = open(options.pidFile, "w")
-            f.write("%s" % os.getpid())
-            f.close()
-
-        if options.coverage_output_dir and not options.enable_coverage:
-            parser.error("--coverage-output-dir must be used with --enable-coverage")
-        if options.enable_coverage:
-            if not options.autorun:
-                parser.error("--enable-coverage cannot be used with --no-autorun")
-            if not options.coverage_output_dir:
-                parser.error(
-                    "--coverage-output-dir must be specified when using --enable-coverage"
-                )
-            parent_dir = os.path.dirname(options.coverage_output_dir)
-            if not os.path.isdir(options.coverage_output_dir):
-                parser.error(
-                    "The directory for the coverage output does not exist: %s"
-                    % parent_dir
-                )
-
-        # allow us to keep original application around for cleanup while
-        # running tests
-        options.remoteappname = options.app
-        return options
-
-
-container_map = {
-    "generic": [MochitestArguments],
-    "android": [MochitestArguments, AndroidArguments],
-}
+    def get_full_path(self, path, cwd):
+        """Get an absolute path relative to cwd."""
+        return os.path.normpath(os.path.join(cwd, os.path.expanduser(path)))
 
 
 class MochitestArgumentParser(ArgumentParser):
     """%(prog)s [options] [test paths]"""
 
-    _containers = None
-    context = {}
-
-    def __init__(self, app=None, **kwargs):
+    def __init__(self, **kwargs):
         ArgumentParser.__init__(
             self, usage=self.__doc__, conflict_handler="resolve", **kwargs
         )
 
         self.oldcwd = os.getcwd()
-        self.app = app
+        self.arguments = MochitestArguments()
 
         mozlog.commandline.add_logging_group(self)
 
         self.build_args()
 
-    @property
-    def containers(self):
-        if self._containers:
-            return self._containers
-
-        containers = container_map[self.app]
-        self._containers = [c() for c in containers]
-        return self._containers
-
     def validate(self, args):
-        for container in self.containers:
-            args = container.validate(self, args, self.context)
-        return args
+        return self.arguments.validate(self, args)
 
-    def build_args(self, args=None):
-        if args and not self.app and any("--android" == arg for arg in args):
-            self.app = "android"
+    def build_args(self):
+        container = self.arguments
+        group = self.add_argument_group(container.__class__.__name__, container.__doc__)
 
-        if not self.app and build_obj:
-            if conditions.is_android(build_obj):
-                self.app = "android"
-        if not self.app:
-            # platform can't be determined and app wasn't specified explicitly,
-            # so just use generic arguments and hope for the best
-            self.app = "generic"
+        for cli, kwargs in container.args:
+            # Allocate new lists so references to original don't get mutated.
+            # allowing multiple uses within a single process.
+            if "default" in kwargs and isinstance(kwargs["default"], list):
+                kwargs["default"] = []
 
-        if self.app not in container_map:
-            self.error(
-                "Unrecognized app '{}'! Must be one of: {}".format(
-                    self.app, ", ".join(container_map.keys())
-                )
-            )
+            if "suppress" in kwargs:
+                if kwargs["suppress"]:
+                    kwargs["help"] = SUPPRESS
+                del kwargs["suppress"]
 
-        defaults = {}
-        for container in self.containers:
-            defaults.update(container.defaults)
-            group = self.add_argument_group(
-                container.__class__.__name__, container.__doc__
-            )
+            group.add_argument(*cli, **kwargs)
 
-            for cli, kwargs in container.args:
-                # Allocate new lists so references to original don't get mutated.
-                # allowing multiple uses within a single process.
-                if "default" in kwargs and isinstance(kwargs["default"], list):
-                    kwargs["default"] = []
-
-                if "suppress" in kwargs:
-                    if kwargs["suppress"]:
-                        kwargs["help"] = SUPPRESS
-                    del kwargs["suppress"]
-
-                group.add_argument(*cli, **kwargs)
-
-        self.set_defaults(**defaults)
-
-    def parse_known_args(self, args=None, namespace=None):
-        return super().parse_known_args(args, namespace)
+        self.set_defaults(**container.defaults)

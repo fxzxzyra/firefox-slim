@@ -149,7 +149,7 @@ def setup_argument_parser():
         from mochitest_options import MochitestArgumentParser
 
     global parser
-    parser = MochitestArgumentParser(app="generic")
+    parser = MochitestArgumentParser()
     parser.add_argument(
         "--force",
         action="store_true",

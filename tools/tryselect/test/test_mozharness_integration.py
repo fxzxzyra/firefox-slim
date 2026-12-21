@@ -11,21 +11,6 @@ from mozfile import load_source
 from tryselect.tasks import build, resolve_tests_by_suite
 
 MOZHARNESS_SCRIPTS = {
-    "android_emulator_unittest": {
-        "class_name": "AndroidEmulatorTest",
-        "configs": [
-            "android/android_common.py",
-        ],
-        "xfail": [
-            "cppunittest",
-            "crashtest-qr",
-            "gtest",
-            "geckoview-junit",
-            "jittest",
-            "jsreftest",
-            "reftest-qr",
-        ],
-    },
     "desktop_unittest": {
         "class_name": "DesktopUnittest",
         "configs": [

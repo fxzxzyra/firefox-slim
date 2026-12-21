@@ -4718,7 +4718,7 @@ def run_test_harness(parser, options):
 
 def cli(args=sys.argv[1:]):
     # parse command line options
-    parser = MochitestArgumentParser(app="generic")
+    parser = MochitestArgumentParser()
     options = parser.parse_args(args)
     if options is None:
         # parsing error
