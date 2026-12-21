@@ -54,9 +54,7 @@ function getVisibleMenuItems(aMenu) {
     }
 
     if (item.nodeName == "menuitem") {
-      var isGenerated =
-        item.classList.contains("spell-suggestion") ||
-        item.classList.contains("sendtab-target");
+      var isGenerated = item.classList.contains("spell-suggestion");
       if (isGenerated) {
         is(item.id, "", "child menuitem #" + i + " is generated");
       } else {
@@ -86,9 +84,7 @@ function getVisibleMenuItems(aMenu) {
         if (item.id != FRAME_OS_PID) {
           ok(key, "menuitem " + item.id + " has an access key");
         }
-        if (
-          accessKeys[key]
-        ) {
+        if (accessKeys[key]) {
           ok(
             false,
             "menuitem " + item.id + " has same accesskey as " + accessKeys[key]

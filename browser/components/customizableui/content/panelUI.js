@@ -712,13 +712,7 @@ const PanelUI = {
     }
   },
 
-  _onMainViewShow(event) {
-    let panelview = event.target;
-
-    for (const item of panelview.querySelectorAll(".sync-ui-item")) {
-      item.hidden = true;
-    }
-
+  _onMainViewShow() {
     updateZoomUI(gBrowser.selectedBrowser);
   },
 

@@ -597,17 +597,6 @@ toolbarbutton[constrain-size="true"][cui-areatype="panel"] > .toolbarbutton-badg
   }
 }
 
-/* FxAccount indicator bits. */
-
-@keyframes syncRotate {
-  from {
-    transform: rotate(0);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 #PanelUI-create-profile-content {
   gap: var(--space-large);
   padding: 0 var(--space-large) var(--space-large);
@@ -634,10 +623,6 @@ toolbarbutton[constrain-size="true"][cui-areatype="panel"] > .toolbarbutton-badg
 
 #PanelUI-create-profile-description {
   color: var(--text-color-deemphasized);
-}
-
-.remotetabs-promo-link {
-  margin: 0;
 }
 
 #customization-palette .toolbarbutton-text {
@@ -972,8 +957,6 @@ panelview .toolbarbutton-1 {
   }
 }
 
-.PanelUI-tabitem-container > toolbarbutton[itemtype="tab"],
-toolbarbutton[itemtype="tab"].PanelUI-tabitem-container,
 #PanelUI-historyItems > toolbarbutton {
   list-style-image: url("chrome://global/skin/icons/defaultFavicon.svg");
   -moz-context-properties: fill;
@@ -981,7 +964,6 @@ toolbarbutton[itemtype="tab"].PanelUI-tabitem-container,
 }
 
 #PanelUI-containersItems > .subviewbutton > .toolbarbutton-icon,
-.PanelUI-tabitem-container > toolbarbutton[itemtype="tab"] > .toolbarbutton-icon,
 #PanelUI-recentlyClosedWindows > toolbarbutton > .toolbarbutton-icon,
 #PanelUI-recentlyClosedTabs > toolbarbutton > .toolbarbutton-icon,
 #PanelUI-historyItems > toolbarbutton > .toolbarbutton-icon {
@@ -992,51 +974,6 @@ toolbarbutton[itemtype="tab"].PanelUI-tabitem-container,
   @media (resolution: 2x) {
     image-rendering: -moz-crisp-edges;
   }
-}
-
-.PanelUI-tabitem-container {
-  transition:
-    opacity 0.2s ease,
-    transform 0.2s ease;
-
-  &.tabitem-removed {
-    opacity: 0;
-    transform: translateY(-20px);
-  }
-
-  > toolbarbutton[itemtype="tab"] {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-
-    &[disabled] {
-      pointer-events: none;
-    }
-  }
-}
-
-toolbarbutton[itemtype="showmorebutton"],
-toolbarbutton[itemtype="showinactivebutton"] {
-  padding-inline-start: 0;
-
-  > label {
-    /* Needed to properly left-align with the rest of list */
-    margin-inline-start: calc(-1 * var(--space-small));
-  }
-}
-
-.remote-tabs-close-button {
-  .toolbarbutton-icon {
-    /* To match the nav elements in the panel */
-    -moz-context-properties: fill, fill-opacity;
-    fill: currentColor;
-    display: flex;
-  }
-}
-
-.remote-tabs-undo-button {
-  font-size: var(--font-size-small);
-  font-weight: var(--font-weight-semibold);
 }
 
 .toolbaritem-combined-buttons {

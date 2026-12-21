@@ -1245,20 +1245,6 @@ popupnotificationcontent {
   }
 }
 
-/* Password Manager Doorhanger */
-
-.ac-dropmarker {
-  appearance: none;
-  justify-self: end;
-  margin-inline-end: var(--space-small);
-  align-self: center;
-  content: url(chrome://global/skin/icons/arrow-down-12.svg);
-  -moz-context-properties: fill;
-  /* Variables defined in browser-colors.css will be updated to use design tokens, see bug 1952566. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  fill: var(--input-text-color);
-}
-
 #tab-notification-deck {
   display: block;
 }

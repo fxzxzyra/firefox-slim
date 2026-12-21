@@ -232,14 +232,6 @@ let propNameAllowlist = [
   // This enables us to provide our full color palette for developers.
   { propName: /--color-[a-z]+(-alpha)?(-\d+)?/, isFromDevTools: false },
 
-  // This variable is read from JS to determine the column count when handling
-  // keyboard navigation in the New Tab sections grid.
-  { propName: "--sections-col-count", isFromDevTools: false },
-
-  // This property was used in the onboarding set up feature callout checklist.
-  // It's currently not referenced in CSS but may be needed for future use.
-  { propName: "--fc-icon-success-color", isFromDevTools: false },
-
   // This property is used by about:addons to control Nova themes previews
   // UI controls positioning for RTL locales in the bundled preview-nova.svg.
   { propName: "--theme-preview-rtl-flip", isFromDevTools: false },
@@ -708,7 +700,7 @@ add_task(async function checkAllTheCSS() {
     if (imageHost == "browser") {
       for (let ref of references) {
         let refHost = ref.split("/")[2];
-        if (!["builtin-addons", "newtab", "browser"].includes(refHost)) {
+        if (!["builtin-addons", "browser"].includes(refHost)) {
           ok(
             false,
             "browser file " + image + " referenced outside browser in " + ref

@@ -84,7 +84,6 @@ const startupPhases = {
         "resource://gre/modules/BookmarkHTMLUtils.sys.mjs",
         "resource://gre/modules/Bookmarks.sys.mjs",
         "moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs",
-        "resource://gre/modules/FxAccountsStorage.sys.mjs",
         "moz-src:///dom/push/PushComponents.sys.mjs",
       ]),
       services: new Set(["@mozilla.org/browser/nav-bookmarks-service;1"]),

@@ -279,12 +279,6 @@ var gBrowserInit = {
   },
 
   onLoad() {
-    document.documentElement.setAttribute("fxadisabled", "true");
-    document.documentElement.setAttribute("fxastatus", "not_configured");
-    for (const item of document.querySelectorAll(".sync-ui-item")) {
-      item.hidden = true;
-    }
-
     gBrowser.addEventListener("DOMUpdateBlockedPopups", e =>
       PopupAndRedirectBlockerObserver.handleEvent(e)
     );

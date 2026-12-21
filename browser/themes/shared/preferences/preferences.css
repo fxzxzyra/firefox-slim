@@ -130,13 +130,6 @@ setting-group[data-category] {
   margin: 0 0 var(--space-xlarge);
 }
 
-/* Bug 2002963 - payments and addresses are in a groupbox together, but they probably shouldn't be */
-#formAutofillGroupBox {
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
-}
-
 html|h1 {
   margin: 0 0 var(--space-large);
 }
@@ -507,8 +500,7 @@ richlistitem[selected] .actionsMenu:focus-visible {
 /* Collapse the non-active vboxes in decks to use only the height the
    active vbox needs */
 #historyPane:not([selectedIndex="1"]) > #historyDontRememberPane,
-#historyPane:not([selectedIndex="2"]) > #historyCustomPane,
-#weavePrefsDeck:not([selectedIndex="1"]) > #hasFxaAccount {
+#historyPane:not([selectedIndex="2"]) > #historyCustomPane {
   visibility: collapse;
 }
 
@@ -528,10 +520,6 @@ html|label[disabled] {
   /* This matches XUL checkbox.css - but for HTML labels for HTML inputs we
    * need to do this ourselves. */
   opacity: 0.4;
-}
-
-#showUpdateHistory {
-  margin-inline-start: 0;
 }
 
 /**
@@ -1180,18 +1168,6 @@ setting-pane[onsearchpane] {
 #etpResetButtonGroup {
   display: flex;
   gap: var(--space-small);
-}
-
-#addresses-list-header,
-#payments-list-header,
-#passports-list-header {
-  --box-label-font-weight: var(--font-weight-heading);
-}
-
-#no-addresses-stored,
-#no-payments-stored,
-#no-passports-stored {
-  color: var(--text-color-deemphasized);
 }
 
 .box-header-bold {

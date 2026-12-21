@@ -128,10 +128,8 @@ export var gViewController = {
       this.container.textContent = "";
       this.container.append(fragment);
 
-      // Most content has been rendered at this point. The only exception are
-      // recommendations in the discovery pane and extension/theme list, because
-      // they rely on remote data. If loaded before, then these may be rendered
-      // within one tick, so wait a full frame before restoring scroll offsets.
+      // Wait for rendering and pending localization before restoring scroll
+      // offsets.
       await new Promise(resolve => {
         window.requestAnimationFrame(() => {
           window.requestAnimationFrame(async () => {
