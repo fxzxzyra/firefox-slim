@@ -282,8 +282,7 @@ addons_manager:
           values are "app-builtin", "app-global", "app-profile",
           "app-system-addons", "app-system-defaults",
           "app-system-local", "app-system-profile",
-          "app-system-share", "app-system-user", "winreg-app-user",
-          "winreg-app-gobal").
+          "app-system-share", "app-system-user").
         type: string
       source_method:
         description: |

@@ -1380,86 +1380,6 @@ class SystemAddonLocation extends DirectoryLocation {
 }
 
 /**
- * An object that identifies a registry install location for add-ons. The location
- * consists of a registry key which contains string values mapping ID to the
- * path where an add-on is installed
- *
- */
-class WinRegLocation extends XPIStateLocation {
-  /**
-   * @param {string} name
-   *        The string identifier for the install location.
-   * @param {integer} rootKey
-   *        The root key (one of the ROOT_KEY_ values from nsIWindowsRegKey).
-   * @param {integer} scope
-   *        The scope of add-ons installed in this location.
-   */
-  constructor(name, rootKey, scope) {
-    super(name, undefined, scope);
-
-    this.locked = true;
-    this._rootKey = rootKey;
-  }
-
-  /**
-   * Retrieves the path of this Application's data key in the registry.
-   */
-  get _appKeyPath() {
-    let appVendor = Services.appinfo.vendor;
-    let appName = Services.appinfo.name;
-
-    // XXX Thunderbird doesn't specify a vendor string
-    if (appVendor == "" && AppConstants.MOZ_APP_NAME == "thunderbird") {
-      appVendor = "Mozilla";
-    }
-
-    return `SOFTWARE\\${appVendor}\\${appName}`;
-  }
-
-  /**
-   * Read the registry and build a mapping between ID and path for each
-   * installed add-on.
-   *
-   * @returns {Map<AddonID, nsIFile>}
-   *        A map of add-ons in this location.
-   */
-  readAddons() {
-    let addons = new Map();
-
-    let path = `${this._appKeyPath}\\Extensions`;
-    let key = Cc["@mozilla.org/windows-registry-key;1"].createInstance(
-      Ci.nsIWindowsRegKey
-    );
-
-    // Reading the registry may throw an exception, and that's ok.  In error
-    // cases, we just leave ourselves in the empty state.
-    try {
-      key.open(this._rootKey, path, Ci.nsIWindowsRegKey.ACCESS_READ);
-    } catch (e) {
-      return addons;
-    }
-
-    try {
-      let count = key.valueCount;
-      for (let i = 0; i < count; ++i) {
-        let id = key.getValueName(i);
-        let file = new nsIFile(key.readStringValue(id));
-        if (!file.exists()) {
-          logger.warn(`Ignoring missing add-on in ${file.path}`);
-          continue;
-        }
-
-        addons.set(id, file);
-      }
-    } finally {
-      key.close();
-    }
-
-    return addons;
-  }
-}
-
-/**
  * Keeps track of the state of XPI add-ons on the file system.
  */
 var XPIStates = {
@@ -2536,12 +2456,6 @@ export var XPIProvider = {
       return new SystemAddonLocation(aName, dir, aScope, aAppChanged);
     }
 
-    function RegistryLoc(aName, aScope, aKey) {
-      if ("nsIWindowsRegKey" in Ci) {
-        return new WinRegLocation(aName, Ci.nsIWindowsRegKey[aKey], aScope);
-      }
-    }
-
     // These must be in order of priority, highest to lowest,
     // for processFileChanges etc. to work
     let locations = [
@@ -2592,13 +2506,6 @@ export var XPIProvider = {
       ],
 
       [
-        RegistryLoc,
-        "winreg-app-user",
-        AddonManager.SCOPE_USER,
-        "ROOT_KEY_CURRENT_USER",
-      ],
-
-      [
         DirectoryLoc,
         KEY_APP_GLOBAL,
         AddonManager.SCOPE_APPLICATION,
@@ -2625,12 +2532,6 @@ export var XPIProvider = {
         true,
       ],
 
-      [
-        RegistryLoc,
-        "winreg-app-global",
-        AddonManager.SCOPE_SYSTEM,
-        "ROOT_KEY_LOCAL_MACHINE",
-      ],
     ];
 
     for (let [constructor, name, scope, ...args] of locations) {

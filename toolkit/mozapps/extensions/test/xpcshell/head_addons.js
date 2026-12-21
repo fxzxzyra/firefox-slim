@@ -59,7 +59,6 @@ ChromeUtils.defineESModuleGetters(this, {
     "resource://testing-common/ExtensionXPCShellUtils.sys.mjs",
   HttpServer: "resource://testing-common/httpd.sys.mjs",
   MockRegistrar: "resource://testing-common/MockRegistrar.sys.mjs",
-  MockRegistry: "resource://testing-common/MockRegistry.sys.mjs",
   PromiseTestUtils: "resource://testing-common/PromiseTestUtils.sys.mjs",
   RemoteSettings: "resource://services-settings/remote-settings.sys.mjs",
   TestUtils: "resource://testing-common/TestUtils.sys.mjs",
