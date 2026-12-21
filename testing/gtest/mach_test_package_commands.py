@@ -23,10 +23,6 @@ def run_gtest(context, **kwargs):
 
     args = Namespace(**kwargs)
 
-    import mozinfo
-
-    if mozinfo.info.get("buildapp") == "mobile/android":
-        return run_gtest_android(context, args)
     return run_gtest_desktop(context, args)
 
 
@@ -55,54 +51,14 @@ def run_gtest_desktop(context, args):
     return tester.run_gtest(prog, xre_path, cwd, utility_path=utility_path)
 
 
-def run_gtest_android(context, args):
-    config = context.mozharness_config
-    if config:
-        args.adb_path = config["exes"]["adb"] % {
-            "abs_work_dir": context.mozharness_workdir
-        }
-    cwd = os.path.join(context.package_root, "gtest")
-    libxul_path = os.path.join(cwd, "gtest_bin", "gtest", "libxul.so")
-
-    logger.info(
-        "mach calling android run_gtest with package=%s cwd=%s libxul=%s"
-        % (args.package, cwd, libxul_path)
-    )
-    # The remote gtest option parser ignores some options normally passed to the mozharness
-    # command, so some hacking is required, for now:
-    extra_args = [arg for arg in args.args if not arg.startswith("-")]
-    test_filter = extra_args[0] if extra_args else None
-    logger.info("test filter=%s" % test_filter)
-
-    import remotegtests
-
-    tester = remotegtests.RemoteGTests()
-    return tester.run_gtest(
-        cwd,
-        args.shuffle,
-        test_filter,
-        args.package,
-        args.adb_path,
-        args.device_serial,
-        args.remote_test_root,
-        libxul_path,
-        args.symbols_path,
-    )
-
-
 def setup_argument_parser():
     import mozinfo
 
     mozinfo.find_and_update_from_json(here)
     global parser
-    if mozinfo.info.get("buildapp") == "mobile/android":
-        import remotegtests
+    import rungtests
 
-        parser = remotegtests.remoteGtestOptions()
-    else:
-        import rungtests
-
-        parser = rungtests.gtestOptions()
+    parser = rungtests.gtestOptions()
     return parser
 
 

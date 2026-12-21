@@ -22,7 +22,6 @@ from os import path
 from pathlib import Path
 
 import mozpack.path as mozpath
-import mozshellutil
 from gtest.reports import AggregatedGTestReport
 from gtest.suites import get_gtest_suites, suite_filters
 from mach.decorators import (
@@ -1045,40 +1044,6 @@ def join_ensure_dir(dir1, dir2):
     group="filter sets",
     help="List available predefined gtest filters.",
 )
-@CommandArgumentGroup("Android")
-@CommandArgument(
-    "--package",
-    default="org.mozilla.geckoview.test_runner",
-    group="Android",
-    help="Package name of test app.",
-)
-@CommandArgument(
-    "--adbpath", dest="adb_path", group="Android", help="Path to adb binary."
-)
-@CommandArgument(
-    "--deviceSerial",
-    dest="device_serial",
-    group="Android",
-    help="adb serial number of remote device. "
-    "Required when more than one device is connected to the host. "
-    "Use 'adb devices' to see connected devices.",
-)
-@CommandArgument(
-    "--remoteTestRoot",
-    dest="remote_test_root",
-    group="Android",
-    help="Remote directory to use as test root (eg. /data/local/tmp/test_root).",
-)
-@CommandArgument(
-    "--libxul", dest="libxul_path", group="Android", help="Path to gtest libxul.so."
-)
-@CommandArgument(
-    "--no-install",
-    action="store_true",
-    default=False,
-    group="Android",
-    help="Skip the installation of the APK.",
-)
 @CommandArgumentGroup("debugging")
 @CommandArgument(
     "--debug",
@@ -1114,12 +1079,6 @@ def gtest(
     enable_inc_origin_init,
     filter_set,
     list_filter_sets,
-    package,
-    adb_path,
-    device_serial,
-    remote_test_root,
-    libxul_path,
-    no_install,
     debug,
     debugger,
     debugger_args,
@@ -1147,49 +1106,6 @@ def gtest(
 
     if not os.path.isdir(cwd):
         os.makedirs(cwd)
-
-    if conditions.is_android(command_context):
-        if jobs != 1:
-            print("--jobs is not supported on Android and will be ignored")
-        if combine_suites:
-            print(
-                "--combine-suites is always the behavior on Android and will be ignored"
-            )
-        if enable_inc_origin_init:
-            print(
-                "--enable-inc-origin-init is not supported on Android and will"
-                "be ignored"
-            )
-        if filter_set:
-            print("--filter-set is not supported on Android and will be ignored")
-        if list_filter_sets:
-            print("--list-filter-sets is not supported on Android and will be ignored")
-        if debug or debugger or debugger_args:
-            print("--debug options are not supported on Android and will be ignored")
-        from mozrunner.devices.android_device import InstallIntent
-
-        return android_gtest(
-            command_context,
-            cwd,
-            shuffle,
-            gtest_filter,
-            package,
-            adb_path,
-            device_serial,
-            remote_test_root,
-            libxul_path,
-            InstallIntent.NO if no_install else InstallIntent.YES,
-        )
-
-    if (
-        package
-        or adb_path
-        or device_serial
-        or remote_test_root
-        or libxul_path
-        or no_install
-    ):
-        print("One or more Android-only options will be ignored")
 
     app_path = command_context.get_binary_path("app")
     args = [app_path, "-unittest", "--gtest_death_test_style=threadsafe"]
@@ -1458,65 +1374,6 @@ def gtest(
     return exit_code
 
 
-def android_gtest(
-    command_context,
-    test_dir,
-    shuffle,
-    gtest_filter,
-    package,
-    adb_path,
-    device_serial,
-    remote_test_root,
-    libxul_path,
-    install,
-):
-    # setup logging for mozrunner
-    from mozlog.commandline import setup_logging
-
-    format_args = {"level": command_context._mach_context.settings["test"]["level"]}
-    default_format = command_context._mach_context.settings["test"]["format"]
-    setup_logging("mach-gtest", {}, {default_format: sys.stdout}, format_args)
-
-    # ensure that a device is available and test app is installed
-    from mozrunner.devices.android_device import get_adb_path, verify_android_device
-
-    verify_android_device(
-        command_context, install=install, app=package, device_serial=device_serial
-    )
-
-    if not adb_path:
-        adb_path = get_adb_path(command_context)
-    if not libxul_path:
-        libxul_path = os.path.join(
-            command_context.topobjdir, "dist", "bin", "gtest", "libxul.so"
-        )
-
-    # run gtest via remotegtests.py
-    exit_code = 0
-
-    path = os.path.join("testing", "gtest", "remotegtests.py")
-    load_source("remotegtests", path)
-
-    import remotegtests
-
-    tester = remotegtests.RemoteGTests()
-    if not tester.run_gtest(
-        test_dir,
-        shuffle,
-        gtest_filter,
-        package,
-        adb_path,
-        device_serial,
-        remote_test_root,
-        libxul_path,
-        None,
-    ):
-        exit_code = 1
-    tester.cleanup()
-
-    return exit_code
-
-
 def _source_url(repo, changeset):
     rev_path = "/rev/" if "hg.mozilla.org" in repo else "/commit/"
     return f"{repo}{rev_path}{changeset}"
@@ -1731,222 +1588,21 @@ def _print_package_name(command_context):
     command_context.log(logging.INFO, "package", {}, f"Created package: {package_path}")
 
 
-def _get_android_install_parser():
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--app",
-        default="org.mozilla.geckoview_example",
-        help="Android package to install (default: org.mozilla.geckoview_example)",
-    )
-    parser.add_argument(
-        "--verbose",
-        "-v",
-        action="store_true",
-        help="Print verbose output when installing.",
-    )
-    parser.add_argument(
-        "--aab",
-        action="store_true",
-        help="Install as AAB (Android App Bundle)",
-    )
-    return parser
-
-
-def setup_install_parser():
-    build = MozbuildObject.from_environment(cwd=here)
-    if conditions.is_android(build):
-        return _get_android_install_parser()
-    return argparse.ArgumentParser()
-
-
 @Command(
     "install",
     category="post-build",
     conditions=[conditions.has_build_or_shell],
-    parser=setup_install_parser,
-    description="Install the package on the machine (or device in the case of Android).",
+    description="Install the package on the machine.",
 )
-def install(command_context, **kwargs):
+def install(command_context):
     """Install a package."""
-    if conditions.is_android(command_context):
-        from mozrunner.devices.android_device import (
-            InstallIntent,
-            verify_android_device,
-        )
-
-        ret = (
-            verify_android_device(
-                command_context,
-                install=InstallIntent.YES,
-                **kwargs,
-            )
-            == 0
-        )
-    elif conditions.is_jsshell(command_context) and conditions.is_android_cpu(
-        command_context
-    ):
-        # Push a shell build to the phone.
-        # It would be nice to just use `ADBDevice``, but what's nice about the
-        # mozrunner android stuff is that it nicely will handle starting an emulator for you and
-        # doing the work there
-        from mozrunner.devices.android_device import get_android_device
-
-        [device, device_serial] = get_android_device(command_context)
-
-        if not device:
-            command_context.log(
-                logging.INFO, "install", {}, "No device found, aborting install"
-            )
-            return 1
-
-        command_context.log(
-            logging.INFO,
-            "install",
-            {},
-            "Installing shell binary and support libarary to /data/local/tmp",
-        )
-
-        # The path to the binary and libraries
-        distpath = command_context.topobjdir + "/dist/bin/"
-
-        # Don't need to push much.
-        paths_to_push = [distpath + "js", distpath + "libmozglue.so"]
-
-        # Push
-        for path in paths_to_push:
-            device.push(path, "/data/local/tmp")
-
-        command_context.log(
-            logging.INFO,
-            "install",
-            {},
-            "Install complete: find the binary in `/data/local/tmp` on the device",
-        )
-        command_context.log(
-            logging.INFO,
-            "install",
-            {},
-            "Run with /data/local/tmp/js on the device",
-        )
-
-        return 0
-
-    else:
-        ret = command_context._run_make(
-            directory=".", target="install", ensure_exit_code=False
-        )
+    ret = command_context._run_make(
+        directory=".", target="install", ensure_exit_code=False
+    )
 
     if ret == 0:
         command_context.notify("Install complete")
     return ret
-
-
-def _get_android_run_parser():
-    parser = argparse.ArgumentParser()
-    group = parser.add_argument_group("Compiled Program Environment Options")
-    group.add_argument(
-        "--app",
-        default="org.mozilla.geckoview_example",
-        help="Android package to run (default: org.mozilla.geckoview_example)",
-    )
-    group.add_argument(
-        "--intent",
-        default="android.intent.action.VIEW",
-        help="Android intent action to launch with "
-        "(default: android.intent.action.VIEW)",
-    )
-    group.add_argument(
-        "--setenv",
-        dest="env",
-        action="append",
-        default=[],
-        help="Set target environment variable, like FOO=BAR",
-    )
-    group.add_argument(
-        "--profile",
-        "-P",
-        default=None,
-        help="Path to Gecko profile, like /path/to/host/profile "
-        "or /path/to/target/profile",
-    )
-    group.add_argument(
-        "--aab",
-        action="store_true",
-        default=False,
-        help="Install app as Android App Bundle (AAB).",
-    )
-    group.add_argument(
-        "--no-install",
-        action="store_true",
-        default=False,
-        help="Do not try to install application on device before running "
-        "(default: False)",
-    )
-    group.add_argument(
-        "--no-uninstall",
-        action="store_true",
-        default=False,
-        help="Do not try to uninstall application on device before reinstalling"
-        "(default: False)",
-    )
-    group.add_argument(
-        "--no-wait",
-        action="store_true",
-        default=False,
-        help="Do not wait for application to start before returning (default: False)",
-    )
-    group.add_argument(
-        "--enable-fission",
-        action="store_true",
-        help="Run the program with Fission (site isolation) enabled.",
-    )
-    group.add_argument(
-        "--fail-if-running",
-        action="store_true",
-        default=False,
-        help="Fail if application is already running (default: False)",
-    )
-    group.add_argument(
-        "--restart",
-        action="store_true",
-        default=False,
-        help="Stop the application if it is already running (default: False)",
-    )
-
-    group = parser.add_argument_group("Debugging")
-    group.add_argument("--debug", action="store_true", help="Enable the lldb debugger.")
-    group.add_argument(
-        "--debugger",
-        default=None,
-        type=str,
-        help="Name of lldb compatible debugger to use.",
-    )
-    group.add_argument(
-        "--debugger-args",
-        default=None,
-        metavar="params",
-        type=str,
-        help="Command-line arguments to pass to the debugger itself; "
-        "split as the Bourne shell would.",
-    )
-    group.add_argument(
-        "--no-attach",
-        action="store_true",
-        default=False,
-        help="Start the debugging servers on the device but do not "
-        "attach any debuggers.",
-    )
-    group.add_argument(
-        "--use-existing-process",
-        action="store_true",
-        default=False,
-        help="Select an existing process to debug.",
-    )
-
-    group = parser.add_argument_group("Compiled Program Options")
-    group.add_argument("url", nargs="?", default=None, help="URL to open")
-
-    return parser
 
 
 def _get_jsshell_run_parser():
@@ -2126,8 +1782,6 @@ def _get_desktop_run_parser():
 
 def setup_run_parser():
     build = MozbuildObject.from_environment(cwd=here)
-    if conditions.is_android(build):
-        return _get_android_run_parser()
     if conditions.is_jsshell(build):
         return _get_jsshell_run_parser()
     return _get_desktop_run_parser()
@@ -2142,370 +1796,9 @@ def setup_run_parser():
 )
 def run(command_context, **kwargs):
     """Run the compiled program."""
-    if conditions.is_android(command_context):
-        return _run_android(command_context, **kwargs)
     if conditions.is_jsshell(command_context):
         return _run_jsshell(command_context, **kwargs)
     return _run_desktop(command_context, **kwargs)
-
-
-def _run_android(
-    command_context,
-    app="org.mozilla.geckoview_example",
-    intent=None,
-    env=[],
-    profile=None,
-    url=None,
-    aab=False,
-    no_install=None,
-    no_uninstall=None,
-    no_wait=None,
-    fail_if_running=None,
-    restart=None,
-    enable_fission=False,
-    debug=False,
-    debugger=None,
-    debugger_args=None,
-    no_attach=False,
-    use_existing_process=False,
-):
-    from shlex import quote as shlex_quote
-
-    from mozrunner.devices.android_device import (
-        InstallIntent,
-        UninstallIntent,
-        _get_device,
-        metadata_for_app,
-        verify_android_device,
-    )
-
-    metadata = metadata_for_app(app)
-
-    if not metadata.activity_name:
-        raise RuntimeError(f"Application not recognized: {app}")
-
-    # If we want to debug an existing process, we implicitly do not want
-    # to kill it and pave over its installation with a new one.
-    if debug and use_existing_process:
-        no_install = True
-
-    # `verify_android_device` respects `DEVICE_SERIAL` if it is set and sets it otherwise.
-    verify_android_device(
-        command_context,
-        app=metadata.package_name,
-        aab=aab,
-        debugger=debug,
-        install=InstallIntent.NO if no_install else InstallIntent.YES,
-        uninstall=UninstallIntent.NO if no_uninstall else UninstallIntent.YES,
-    )
-    device_serial = os.environ.get("DEVICE_SERIAL")
-    if not device_serial:
-        print("Unable to find ready Android device")
-        return 1
-
-    device = _get_device(command_context.substs, device_serial=device_serial)
-
-    if debug:
-        # This will terminate any existing processes, so we skip it when we
-        # want to attach to an existing one.
-        if not use_existing_process:
-            command_context.log(
-                logging.INFO,
-                "run",
-                {"app": metadata.package_name},
-                "Setting {app} as the device debug app",
-            )
-            device.shell("am set-debug-app -w --persistent %s" % metadata.package_name)
-    else:
-        # Make sure that the app doesn't block waiting for jdb
-        device.shell("am clear-debug-app")
-
-    if not debug or not use_existing_process:
-        args = []
-        if profile:
-            if os.path.isdir(profile):
-                host_profile = profile
-                # Always /data/local/tmp, rather than `device.test_root`, because
-                # GeckoView only takes its configuration file from /data/local/tmp,
-                # and we want to follow suit.
-                target_profile = f"/data/local/tmp/{metadata.package_name}-profile"
-                device.rm(target_profile, recursive=True, force=True)
-                device.push(host_profile, target_profile)
-                command_context.log(
-                    logging.INFO,
-                    "run",
-                    {
-                        "host_profile": host_profile,
-                        "target_profile": target_profile,
-                    },
-                    'Pushed profile from host "{host_profile}" to '
-                    'target "{target_profile}"',
-                )
-            else:
-                target_profile = profile
-                command_context.log(
-                    logging.INFO,
-                    "run",
-                    {"target_profile": target_profile},
-                    'Using profile from target "{target_profile}"',
-                )
-
-            args = ["--profile", shlex_quote(target_profile)]
-
-        # FIXME: When android switches to using Fission by default,
-        # MOZ_FORCE_DISABLE_FISSION will need to be configured correctly.
-        if enable_fission:
-            env.append("MOZ_FORCE_ENABLE_FISSION=1")
-
-        extras = {}
-        for i, e in enumerate(env):
-            extras[f"env{i}"] = e
-        if args:
-            extras["args"] = " ".join(args)
-
-        if env or args:
-            restart = True
-
-        if restart:
-            fail_if_running = False
-            command_context.log(
-                logging.INFO,
-                "run",
-                {"app": metadata.package_name},
-                "Stopping {app} to ensure clean restart.",
-            )
-            device.stop_application(metadata.package_name)
-
-        # We'd prefer to log the actual `am start ...` command, but it's not trivial
-        # to wire the device's logger to mach's logger.
-        command_context.log(
-            logging.INFO,
-            "run",
-            {
-                "app": metadata.package_name,
-                "activity_name": metadata.activity_name,
-            },
-            "Starting {app}/{activity_name}.",
-        )
-
-        device.launch_application(
-            app_name=metadata.package_name,
-            activity_name=metadata.activity_name,
-            intent=intent,
-            extras=extras,
-            url=url,
-            wait=not no_wait,
-            fail_if_running=fail_if_running,
-        )
-
-    if not debug:
-        return 0
-
-    from mozrunner.devices.android_device import run_lldb_server
-
-    socket_file = run_lldb_server(
-        metadata.package_name, command_context.substs, device_serial
-    )
-    if not socket_file:
-        command_context.log(
-            logging.ERROR,
-            "run",
-            {"msg": "Failed to obtain a socket file!"},
-            "{msg}",
-        )
-        return 1
-
-    # Give lldb-server a chance to start
-    command_context.log(
-        logging.INFO,
-        "run",
-        {"msg": "Pausing to ensure lldb-server has started..."},
-        "{msg}",
-    )
-    time.sleep(1)
-
-    if use_existing_process:
-
-        def _is_geckoview_process(proc_name, pkg_name):
-            if not proc_name.startswith(pkg_name):
-                # Definitely not our package
-                return False
-            if len(proc_name) == len(pkg_name):
-                # Parent process from our package
-                return True
-            if proc_name[len(pkg_name)] == ":":
-                # Child process from our package
-                return True
-            # Process name is a prefix of our package name
-            return False
-
-        # If we're going to attach to an existing process, we need to know
-        # who we're attaching to. Obtain a list of all processes associated
-        # with our desired app.
-        proc_list = [
-            proc[:-1]
-            for proc in device.get_process_list()
-            if _is_geckoview_process(proc[1], metadata.package_name)
-        ]
-
-        if not proc_list:
-            command_context.log(
-                logging.ERROR,
-                "run",
-                {"app": metadata.package_name},
-                "No existing {app} processes found",
-            )
-            return 1
-        elif len(proc_list) == 1:
-            pid = proc_list[0][0]
-        else:
-            # Prompt the user to determine which process we should use
-            entries = [
-                "%2d: %6d %s" % (n, p[0], p[1])
-                for n, p in enumerate(proc_list, start=1)
-            ]
-            prompt = "\n".join(["\nPlease select a process:\n"] + entries) + "\n\n"
-            valid_range = range(1, len(proc_list) + 1)
-
-            while True:
-                response = int(input(prompt).strip())
-                if response in valid_range:
-                    break
-                command_context.log(
-                    logging.ERROR, "run", {"msg": "Invalid response"}, "{msg}"
-                )
-            pid = proc_list[response - 1][0]
-    else:
-        # We're not using an existing process, so there should only be our
-        # parent process at this time.
-        pids = device.pidof(app_name=metadata.package_name)
-        if len(pids) != 1:
-            command_context.log(
-                logging.ERROR,
-                "run",
-                {"msg": "Not sure which pid to attach to!"},
-                "{msg}",
-            )
-            return 1
-        pid = pids[0]
-
-    command_context.log(
-        logging.INFO, "run", {"pid": str(pid)}, "Debuggee pid set to {pid}..."
-    )
-
-    lldb_connect_url = "unix-abstract-connect://" + socket_file
-    local_jdb_port = device.forward("tcp:0", "jdwp:%d" % pid)
-
-    if no_attach:
-        command_context.log(
-            logging.INFO,
-            "run",
-            {"pid": str(pid), "url": lldb_connect_url},
-            "To debug native code, connect lldb to {url} and attach to pid {pid}",
-        )
-        command_context.log(
-            logging.INFO,
-            "run",
-            {"port": str(local_jdb_port)},
-            "To debug Java code, connect jdb using tcp to localhost:{port}",
-        )
-        return 0
-
-    # Beyond this point we want to be able to automatically clean up after ourselves,
-    # so we enter the following try block.
-    try:
-        command_context.log(
-            logging.INFO, "run", {"msg": "Starting debugger..."}, "{msg}"
-        )
-
-        if not use_existing_process:
-            # The app is waiting for jdb to attach and will not continue running
-            # until we do so.
-            def _jdb_ping(local_jdb_port):
-                java_bin_path = os.path.dirname(command_context.substs["JAVA"])
-                jdb_path = os.path.join(java_bin_path, "jdb")
-                jdb_process = subprocess.Popen(
-                    [jdb_path, "-attach", "localhost:%d" % local_jdb_port],
-                    stdin=subprocess.PIPE,
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    encoding="utf-8",
-                )
-                # Wait a bit to provide enough time for jdb and lldb to connect
-                # to the debuggee
-                time.sleep(5)
-                # NOTE: jdb cannot detach while the debuggee is frozen in lldb,
-                # so its process might not necessarily exit immediately once the
-                # quit command has been issued.
-                jdb_process.communicate(input="quit\n")
-
-            # We run this in the background while lldb attaches in the foreground
-            from threading import Thread
-
-            jdb_thread = Thread(target=_jdb_ping, args=[local_jdb_port])
-            jdb_thread.start()
-
-        LLDBINIT = """
-settings set target.inline-breakpoint-strategy always
-settings append target.exec-search-paths {obj_xul}
-settings append target.exec-search-paths {obj_mozglue}
-settings append target.exec-search-paths {obj_nss}
-platform select remote-android
-platform connect {connect_url}
-process attach {continue_flag}-p {pid!s}
-""".lstrip()
-
-        obj_xul = os.path.join(command_context.topobjdir, "toolkit", "library", "build")
-        obj_mozglue = os.path.join(command_context.topobjdir, "mozglue", "build")
-        obj_nss = os.path.join(command_context.topobjdir, "security")
-
-        if use_existing_process:
-            continue_flag = ""
-        else:
-            # Tell lldb to continue after attaching; instead we'll break at
-            # the initial SEGVHandler, similarly to how things work when we
-            # attach using Android Studio. Doing this gives Android a chance
-            # to dismiss the "Waiting for Debugger" dialog.
-            continue_flag = "-c "
-
-        try:
-            # Write out our lldb startup commands to a temp file. We'll pass its
-            # name to lldb on its command line.
-            with tempfile.NamedTemporaryFile(
-                mode="wt", encoding="utf-8", newline="\n", delete=False
-            ) as tmp:
-                tmp_lldb_start_script = tmp.name
-                tmp.write(
-                    LLDBINIT.format(
-                        obj_xul=obj_xul,
-                        obj_mozglue=obj_mozglue,
-                        obj_nss=obj_nss,
-                        connect_url=lldb_connect_url,
-                        continue_flag=continue_flag,
-                        pid=pid,
-                    )
-                )
-
-            our_debugger_args = mozshellutil.quote("-s", tmp_lldb_start_script)
-            if debugger_args:
-                full_debugger_args = " ".join([debugger_args, our_debugger_args])
-            else:
-                full_debugger_args = our_debugger_args
-
-            args = prepend_debugger_args([], debugger, full_debugger_args)
-            if not args:
-                return 1
-
-            return command_context.run_process(
-                args=args, ensure_exit_code=False, pass_thru=True
-            )
-        finally:
-            os.remove(tmp_lldb_start_script)
-    finally:
-        device.remove_forwards("tcp:%d" % local_jdb_port)
-        device.shell("pkill -f lldb-server", enable_run_as=True)
-        if not use_existing_process:
-            device.shell("am clear-debug-app")
 
 
 def _run_jsshell(command_context, params, debug, debugger, debugger_args):
@@ -3220,8 +2513,6 @@ def repackage_rpm(
     )
 
 
-
-
 @SubCommand(
     "repackage",
     "snap",
@@ -3618,9 +2909,6 @@ def package_l10n(command_context, locales, verbose=False, package_tests=False):
     locales = sorted(locale for locale in locales if locale != "en-US")
 
     append_env = {
-        # We are only (re-)packaging, we don't want to (re-)build
-        # anything inside Gradle.
-        "GRADLE_INVOKED_WITHIN_MACH_BUILD": "1",
         "MOZ_CHROME_MULTILOCALE": " ".join(locales),
     }
 
@@ -3659,49 +2947,13 @@ def package_l10n(command_context, locales, verbose=False, package_tests=False):
         {},
         "Invoking multi-locale `mach package`",
     )
-    target = ["package"]
-    if command_context.substs["MOZ_BUILD_APP"] == "mobile/android":
-        target.append("AB_CD=multi")
-
     command_context._run_make(
         directory=command_context.topobjdir,
-        target=target,
+        target=["package"],
         append_env=append_env,
         pass_thru=True,
         ensure_exit_code=True,
     )
-
-    if command_context.substs["MOZ_BUILD_APP"] == "mobile/android":
-        command_context.log(
-            logging.INFO,
-            "package-multi-locale",
-            {},
-            "Invoking `mach android archive-geckoview`",
-        )
-        command_context.run_process(
-            [
-                sys.executable,
-                mozpath.join(command_context.topsrcdir, "mach"),
-                "android",
-                "archive-geckoview",
-            ],
-            append_env=append_env,
-            pass_thru=True,
-            ensure_exit_code=True,
-            cwd=mozpath.join(command_context.topsrcdir),
-        )
-
-        # This is tricky: most Android build commands will regenerate the
-        # omnijar, producing a `res/multilocale.txt` that does not contain the
-        # set of locales packaged by this command.  To avoid regenerating, we
-        # set a special environment variable.
-        print(
-            "Execute `env MOZ_CHROME_MULTILOCALE='{}' ".format(
-                append_env["MOZ_CHROME_MULTILOCALE"]
-            )
-            + "mach android install-geckoview_example` "
-            + "to install the multi-locale geckoview_example and test APKs."
-        )
 
     if package_tests:
         command_context._run_make(
