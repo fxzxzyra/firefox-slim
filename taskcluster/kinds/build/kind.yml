@@ -21,16 +21,12 @@ transforms:
     - gecko_taskgraph.transforms.task:transforms
 
 tasks-from:
-    - android.yml
-    - android-asan.yml
-    - android-stuff.yml
     - linux.yml
     - linux-base-toolchains.yml
     - macosx.yml
     - macosx-native.yml
     - windows.yml
     - windows-mingw.yml
-    - fenix.yml
 
 task-defaults:
     task-context:

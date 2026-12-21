@@ -9,46 +9,6 @@ task-defaults:
             windows11-(32|64)-24h2(-ccov|-devedition|-mingwclang|-shippable)?/.*: win11-64-25h2
             default: default
 
-geckoview-junit:
-    description: "Geckoview junit run"
-    suite: geckoview-junit
-    variants:
-        - geckoview-isolated-process
-        - geckoview-zygote
-    treeherder-symbol: gv-junit()
-    treeherder-group-variants: true
-    loopback-video: true
-    target: geckoview-androidTest.apk
-    max-run-time:
-        by-test-platform:
-            .*-ccov.*/.*|.*/debug.*: 5400
-            default: 3600
-    run-on-projects:
-        by-variant:
-            geckoview-zygote: []
-            geckoview-isolated-process:
-                by-test-platform:
-                    android-em.*-ccov/opt: built-projects
-                    android-em.*/debug: built-projects
-                    default: []
-            default: built-projects
-    tier: default
-    chunks: 4
-    mozharness:
-        script: android_emulator_unittest.py
-        config:
-            by-test-platform:
-                android-em-14.*:
-                    - android/android_common.py
-                    - android/android14-x86_64.py
-        extra-options:
-            by-test-platform:
-                .*-ccov.*/.*|.*/debug.*:
-                    - --test-suite=geckoview-junit
-                    - --max-time=4800
-                default:
-                    - --test-suite=geckoview-junit
-
 telemetry-tests-client:
     description: "Telemetry tests client run"
     suite: telemetry-tests-client
@@ -85,13 +45,9 @@ test-verify:
                     .*-shippable.*: []
                     .*-wayland.*: []
                     # do not run on mozilla-central, beta or release: usually just confirms earlier results
-                    android.*: ['integration']
                     default: []
             geckoview-isolated-process+no-fission:
-                by-test-platform:
-                    # do not run on mozilla-central, beta or release: usually just confirms earlier results
-                    android.*/debug: ['integration']
-                    default: []
+                []
             default:
                 by-test-platform:
                     # do not run on ccov or asan or shippable or wayland
@@ -100,26 +56,18 @@ test-verify:
                     .*-shippable.*: []
                     .*-wayland.*: []
                     # do not run on mozilla-central, beta or release: usually just confirms earlier results
-                    android.*: []
                     default: ['integration']
     built-projects-only: true
     target:
-        by-test-platform:
-            android-em.*: geckoview-test_runner.apk
-            default: null
+        null
     optimization:
         test-verify: ["test-verify"]
     tier: 2
     mozharness:
         script:
-            by-test-platform:
-                android-em.*: android_emulator_unittest.py
-                default: desktop_unittest.py
+            desktop_unittest.py
         config:
             by-test-platform:
-                android-em-14.*:
-                    - android/android_common.py
-                    - android/android14-x86_64.py
                 linux.*:
                     - unittests/linux_unittest.py
                     - unittests/linux_dbus-python.py
@@ -155,15 +103,6 @@ test-verify:
                     - win32-node
                     - win32-minidump-stackwalk
                     - win32-fix-stacks
-                android-em-14.*:
-                    - android34-system-image-x86_64-linux
-                    - android34-avd-x86_64-linux
-                    - android-emulator-linux
-                    - linux64-node
-                    - linux64-minidump-stackwalk
-                    - linux64-fix-stacks
-                    - linux64-hostutils
-
 test-verify-gpu:
     description: "Extra verification of tests modified on this push on gpu instances"
     suite:
@@ -190,14 +129,9 @@ test-verify-gpu:
     tier: 2
     mozharness:
         script:
-            by-test-platform:
-                android-em.*: android_emulator_unittest.py
-                default: desktop_unittest.py
+            desktop_unittest.py
         config:
             by-test-platform:
-                android-em-14.*:
-                    - android/android_common.py
-                    - android/android14-x86_64.py
                 linux.*:
                     - unittests/linux_unittest.py
                     - remove_executables.py
@@ -222,20 +156,13 @@ test-coverage:
             .*-ccov.*: built-projects
             default: []
     target:
-        by-test-platform:
-            android-em.*: geckoview-test_runner.apk
-            default: null
+        null
     tier: 2
     mozharness:
         script:
-            by-test-platform:
-                android-em.*: android_emulator_unittest.py
-                default: desktop_unittest.py
+            desktop_unittest.py
         config:
             by-test-platform:
-                android-em-14.*:
-                    - android/android_common.py
-                    - android/android14-x86_64.py
                 linux.*:
                     - unittests/linux_unittest.py
                     - remove_executables.py
@@ -268,15 +195,6 @@ test-coverage:
                     - win32-node
                     - win32-minidump-stackwalk
                     - win32-fix-stacks
-                android-em-14.*:
-                    - android34-system-image-x86_64-linux
-                    - android34-avd-x86_64-linux
-                    - android-emulator-linux
-                    - linux64-node
-                    - linux64-minidump-stackwalk
-                    - linux64-fix-stacks
-                    - linux64-hostutils
-
 test-coverage-gpu:
     description: "Per-test coverage for tests that require gpu instances"
     suite: test-coverage
@@ -297,14 +215,9 @@ test-coverage-gpu:
             default: 2
     mozharness:
         script:
-            by-test-platform:
-                android-em.*: android_emulator_unittest.py
-                default: desktop_unittest.py
+            desktop_unittest.py
         config:
             by-test-platform:
-                android-em-14.*:
-                    - android/android_common.py
-                    - android/android14-x86_64.py
                 linux.*:
                     - unittests/linux_unittest.py
                     - remove_executables.py

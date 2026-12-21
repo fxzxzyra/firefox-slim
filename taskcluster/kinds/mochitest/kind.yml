@@ -29,10 +29,6 @@ task-defaults:
         retrigger: true
     use-python:
         by-test-platform:
-            # android-hw tasks are driven by the host's script.py wrapper,
-            # which imports mozdevice from the host environment; a fetched CI
-            # Python would shadow the host Python on PATH and break that import.
-            android-hw.*: system
             # Fetched CI python is x86_64; under Rosetta it forces the universal
             # mac Firefox onto its x86_64 slice and hits a Rosetta hang.  Keep mac
             # on the native system python until there's an arm64 fetched python.
@@ -87,23 +83,6 @@ task-defaults:
                     - macosx64-aarch64-fix-stacks
                     - macosx64-aarch64-samply
                     - profiler-node-tools
-                android-em-14.*:
-                    - android34-system-image-x86_64-linux
-                    - android34-avd-x86_64-linux
-                    - android-emulator-linux
-                    - linux64-minidump-stackwalk
-                    - linux64-fix-stacks
-                    - linux64-hostutils
-                    - linux64-node
-                    - linux64-samply
-                    - profiler-node-tools
-                android-hw.*:
-                    - linux64-minidump-stackwalk
-                    - linux64-fix-stacks
-                    - linux64-hostutils
-                    - linux64-node
-                    - linux64-samply
-                    - profiler-node-tools
                 default:
                     - linux64-node
                     - linux64-minidump-stackwalk
@@ -113,10 +92,7 @@ task-defaults:
     suite:
         category: mochitest
     target:
-        by-test-platform:
-            android-em.*: geckoview-test_runner.apk
-            android-hw.*: geckoview-test_runner.apk
-            default: null
+        null
     tier:
         by-variant:
             xorigin:
@@ -127,18 +103,9 @@ task-defaults:
     mozharness:
         requires-signed-builds: false
         script:
-            by-test-platform:
-                android-em.*: android_emulator_unittest.py
-                android-hw.*: android_hardware_unittest.py
-                default: desktop_unittest.py
+            desktop_unittest.py
         config:
             by-test-platform:
-                android-em-14.*:
-                    - android/android_common.py
-                    - android/android14-x86_64.py
-                android-hw.*:
-                    - android/android_common.py
-                    - android/android_hw.py
                 linux.*:
                     - unittests/linux_unittest.py
                     - remove_executables.py
@@ -186,12 +153,9 @@ tasks:
                         macosx.*64(-shippable)?(-qr)?/.*: ['trunk']
                         windows11-64-24h2(-shippable)?(-qr)?/.*: ['trunk']
                         linux.*64-ccov/opt: ['mozilla-central']
-                        android-em.*: ['trunk']
                         default: []
                 aab+no-fission:
-                    by-test-platform:
-                        android-em.*/debug: built-projects
-                        default: []
+                    []
                 standalone:
                     by-test-platform:
                         linux.*-64-shippable/opt: ['mozilla-central']
@@ -208,7 +172,6 @@ tasks:
                         default: []
                 no-fission:
                     by-test-platform:
-                        android.*: built-projects
                         linux2404-64/debug: ['mozilla-central']
                         linux2404-64-asan/opt: ['mozilla-central']
                         linux2404-64(-shippable)?/opt: ['mozilla-central']
@@ -222,17 +185,12 @@ tasks:
                         linux2404-64/debug: built-projects
                         default: []
                 geckoview-fission-isolate-high-value:
-                    by-test-platform:
-                        android-em.*: built-projects
-                        default: []
+                    []
                 geckoview-isolated-process:
-                    by-test-platform:
-                        android-em.*/debug: built-projects
-                        default: []
+                    []
                 inc-origin-init: []
                 default:
                     by-test-platform:
-                        android.*: built-projects
                         # Compositor shutdown assertion in DisconnectApzcTreeManager
                         # on headless macOS aarch64 VM workers (Bug 2039987 family);
                         # same pattern excludes jsreftest, marionette, mochitest-remote,
@@ -249,7 +207,6 @@ tasks:
                         default: 20
                 default:
                     by-test-platform:
-                        android.*/debug: 10
                         linux.*/debug: 16
                         linux.*64-tsan/opt: 20
                         .*-ccov.*: 10
@@ -277,14 +234,9 @@ tasks:
         mozharness:
             mochitest-flavor: plain
             extra-options:
-                by-test-platform:
-                    android-em.*:
-                        - --test-suite=mochitest-plain
-                    default: []
+                []
             chunked:
-                by-test-platform:
-                    android-em.*: false
-                    default: true
+                true
         fetches:
             toolchain:
                 by-test-platform:
@@ -318,16 +270,6 @@ tasks:
                         - win32-fix-stacks
                         - win32-samply
                         - profiler-node-tools
-                    android-em-14.*:
-                        - android34-system-image-x86_64-linux
-                        - android34-avd-x86_64-linux
-                        - android-emulator-linux
-                        - linux64-node
-                        - linux64-minidump-stackwalk
-                        - linux64-hostutils
-                        - linux64-samply
-                        - profiler-node-tools
-
     mochitest-a11y:
         description: "Mochitest a11y run"
         treeherder-symbol: M(a11y)
@@ -341,7 +283,6 @@ tasks:
             by-variant:
                 webrender-sw+1proc:
                     by-test-platform:
-                        android-em.*/debug: built-projects
                         linux.*64/debug: built-projects
                         default: []
                 1proc: built-projects
@@ -434,7 +375,6 @@ tasks:
                         default: []
                 default:
                     by-test-platform:
-                        android.*: []
                         linux.*: []  # linux runs M-swr(bc), not M(bc)
                         # Compositor shutdown assertion on macOS VM debug (Bug 2039987 family).
                         macosx1500-aarch64-vms/debug: []
@@ -510,7 +450,6 @@ tasks:
             - webrender-sw
         run-on-projects:
             by-test-platform:
-                android.*: []
                 .*-wayland.*: []  # will change to built-projects when greened up
                 default: []
         tier: 3
@@ -552,7 +491,6 @@ tasks:
         loopback-video: true
         run-on-projects:
             by-test-platform:
-                android.*: []
                 .*-wayland.*: []
                 default: built-projects
         tier: default
@@ -595,9 +533,7 @@ tasks:
                         windows11.*: built-projects
                         default: []
                 default:
-                    by-test-platform:
-                        android.*: []
-                        default: built-projects
+                    built-projects
         tier: default
         max-run-time:
             by-test-platform:
@@ -646,7 +582,6 @@ tasks:
             by-variant:
                 webrender-sw+1proc:
                     by-test-platform:
-                        android-em.*/debug: built-projects
                         linux.*64/debug: built-projects
                         default: []
                 1proc:
@@ -719,7 +654,6 @@ tasks:
                         default: []
                 default:
                     by-test-platform:
-                        android.*: []
                         .*-wayland.*: []
                         linux.*64-ccov/opt: []
                         default: built-projects
@@ -791,17 +725,6 @@ tasks:
                         - win32-fix-stacks
                         - win32-samply
                         - profiler-node-tools
-                    android-em-14.*:
-                        - android34-system-image-x86_64-linux
-                        - android34-avd-x86_64-linux
-                        - android-emulator-linux
-                        - linux64-node
-                        - linux64-minidump-stackwalk
-                        - linux64-hostutils
-                        - linux64-samply
-                        - profiler-node-tools
-
-
     mochitest-devtools-chrome-failures:
         description: "Mochitest devtools-chrome run"
         suite:
@@ -813,7 +736,6 @@ tasks:
             - webrender-sw
         run-on-projects:
             by-test-platform:
-                android.*: []
                 .*-wayland.*: []  # will change to built-projects when greened up
                 default: []
         tier: 3
@@ -856,7 +778,6 @@ tasks:
             by-variant:
                 webrender-sw+no-fission:
                     by-test-platform:
-                        android-em.*/debug: built-projects
                         linux.*-asan.*: ['mozilla-central']
                         linux.*64/debug: ['mozilla-central']
                         linux.*64(-shippable)?/opt: ['mozilla-central']
@@ -871,12 +792,9 @@ tasks:
                         .*-tsan/opt: []
                         .*-wayland.*: []
                         linux.*: ['mozilla-central']  # linux opt/debug/asan
-                        android.*: built-projects
                         default: []
                 geckoview-isolated-process:
-                    by-test-platform:
-                        android-em.*/debug: built-projects
-                        default: []
+                    []
                 default: built-projects
         virtualization: virtual-with-gpu
         tier:
@@ -889,12 +807,7 @@ tasks:
         mozharness:
             mochitest-flavor: plain
             extra-options:
-                by-test-platform:
-                    android.*:
-                        # note that Android runs fewer suites than other platforms
-                        - --test-suite=mochitest-plain-gpu
-                    default:
-                        - --mochitest-suite=mochitest-plain-gpu
+                [--mochitest-suite=mochitest-plain-gpu]
         instance-size:
             by-test-platform:
                 linux.*64-tsan/opt: xlarge-noscratch  # runs out of memory otherwise using 8GB
@@ -919,23 +832,15 @@ tasks:
             by-variant:
                 webrender-sw+1proc:
                     by-test-platform:
-                        android-em.*/debug: built-projects
                         linux.*64/debug: built-projects
                         default: []
                 1proc:
-                    by-test-platform:
-                        android.*/.*: []
-                        default: built-projects
+                    built-projects
         tier: default
         mozharness:
             mochitest-flavor: chrome
             extra-options:
-                by-test-platform:
-                    android.*:
-                        # note that Android runs fewer suites than other platforms
-                        - --test-suite=mochitest-chrome-gpu
-                    default:
-                        - --mochitest-suite=mochitest-chrome-gpu
+                [--mochitest-suite=mochitest-chrome-gpu]
         instance-size:
             by-test-platform:
                 linux.*64-tsan/opt: xlarge-noscratch  # runs out of memory using 8GB of memory
@@ -962,35 +867,24 @@ tasks:
         run-on-projects:
             by-variant:
                 geckoview-isolated-process:
-                    by-test-platform:
-                        android-em.*/debug: built-projects
-                        default: []
+                    []
                 geckoview-java-media:
-                    by-test-platform:
-                        android-em.*/debug: built-projects
-                        default: []
+                    []
                 webrender-sw+no-fission:
                     by-test-platform:
                         .*hw-ref.*: []
-                        android-em-14.*/debug: []  # Bug 1984064
-                        android-em.*/debug: ['autoland', 'mozilla-central']
                         linux2404-64/.*: ['mozilla-central']
                         linux2404-64-shippable/opt: ['mozilla-central']
                         linux2404-64-asan/opt: ['mozilla-central']
                         default: []
                 webrender-sw:
                     by-test-platform:
-                        android.*: []
                         .*hw-ref.*: []
                         linux2404-64/debug: ['autoland', 'mozilla-central']
                         default: []
                 no-fission:
                     by-test-platform:
-                        android-hw-.*/opt: []
                         .*hw-ref.*: []
-                        android-hw-.*-arm7.*/(?:debug)?: ['trunk', 'mozilla-beta', 'mozilla-release']
-                        android-em-14.*/debug: []  # Bug 1984064
-                        android.*: built-projects
                         linux2404-64/.*: ['mozilla-central']
                         linux2404-64-shippable/opt: ['mozilla-central']
                         linux2404-64-asan/opt: ['mozilla-central']
@@ -1004,14 +898,10 @@ tasks:
                     by-test-platform:
                         windows11.*hw-ref.*: ['autoland', 'mozilla-central', 'mozilla-beta']
                         macosx.*64(-shippable)?(-qr)?/.*: ['autoland', 'mozilla-central', 'mozilla-beta']
-                        android-hw-.*: ['autoland', 'mozilla-central', 'mozilla-beta']
                         default: []
                 default:
                     by-test-platform:
                         .*hw-ref.*: []
-                        android-hw.*/opt: []
-                        android-em-14.*/debug: []  # Bug 1984064
-                        android.*: built-projects
                         linux.*-asan/opt: []
                         linux.*-ccov/opt: []
                         .*-32.*: built-projects
@@ -1028,7 +918,6 @@ tasks:
                 media-gpu: 1
                 default:
                     by-test-platform:
-                        android.*/opt: 1
                         macosx.*/opt: 1
                         windows11-64-24h2-asan/opt: 2
                         windows11-.*/opt: 1
@@ -1039,18 +928,11 @@ tasks:
             mochitest-flavor: plain
             chunked:
                 by-test-platform:
-                    android.*: false
                     macosx.*64.*: false
                     windows1.*: false
                     default: true
             extra-options:
-                by-test-platform:
-                    android-hw.*:
-                        - --setpref=network.socket.allowed_nonlocal_domains='www.googleapis.com'
-                    android-em.*:
-                        - --setpref=gfx.canvas.accelerated=false
-                        - --setpref=network.socket.allowed_nonlocal_domains='www.googleapis.com'
-                    default: []
+                []
         tier:
             by-variant:
                 no-fission:
@@ -1064,8 +946,6 @@ tasks:
                 default:
                     by-test-platform:
                         .*-ccov.*: 2
-                        android-em.*: 1
-                        android-hw.*: 1
                         default: default
         worker-type:
             by-variant:
@@ -1125,16 +1005,12 @@ tasks:
                         default: []
                 no-fission:
                     by-test-platform:
-                        android-hw-.*(?<!-shippable)(-qr)?/opt: ['mozilla-central', 'mozilla-beta', 'mozilla-release']
-                        android-hw.*aarch.*-shippable(-qr)?/opt: ['mozilla-central']
-                        android-hw.*aarch.*(-qr)?/debug: ['mozilla-central']
                         linux2404-64/debug: ['trunk']
                         linux2404-64(-shippable)?/opt: ['trunk']
                         linux2404-64-asan/opt: ['trunk']
                         default: []
                 default:
                     by-test-platform:
-                        android.*: []
                         .*-tsan.*: []
                         default: built-projects
         # Bug 1296733: llvmpipe with mesa 9.2.1 lacks thread safety
@@ -1173,16 +1049,12 @@ tasks:
                         default: []
                 no-fission:
                     by-test-platform:
-                        android-hw-.*(?<!-shippable)(-qr)?/opt: ['mozilla-central', 'mozilla-beta', 'mozilla-release']
-                        android-hw.*aarch.*-shippable(-qr)?/opt: ['mozilla-central']
-                        android-hw.*aarch.*(-qr)?/debug: ['mozilla-central']
                         linux2404-64/.*: ['trunk']
                         linux2404-64-shippable/opt: ['trunk']
                         linux2404-64-asan/opt: ['trunk']
                         default: []
                 default:
                     by-test-platform:
-                        android.*: []
                         .*-tsan.*: []
                         default: built-projects
         # Bug 1296733: llvmpipe with mesa 9.2.1 lacks thread safety
@@ -1202,10 +1074,7 @@ tasks:
                 default: default
         chunks: dynamic
         default-chunks:
-            by-test-platform:
-                android.*: 2
-                default: 1
-
+            1
         loopback-video: true
         max-run-time: 1800
         variants:
@@ -1224,16 +1093,12 @@ tasks:
                         default: []
                 no-fission:
                     by-test-platform:
-                        android-hw-.*(?<!-shippable)(-qr)?/opt: ['mozilla-central', 'mozilla-beta', 'mozilla-release']
-                        android-hw.*aarch.*-shippable(-qr)?/opt: ['mozilla-central']
-                        android-hw.*aarch.*(-qr)?/debug: ['mozilla-central']
                         linux2404-64/.*: ['trunk']
                         linux2404-64-shippable/opt: ['trunk']
                         linux2404-64-asan/opt: ['trunk']
                         default: []
                 default:
                     by-test-platform:
-                        android.*: []
                         .*-tsan.*: []
                         .*-wayland.*: []
                         default: built-projects
@@ -1270,11 +1135,9 @@ tasks:
                     by-test-platform:
                         linux2404-64/debug: ['trunk']
                         linux2404-64(-shippable|-asan)?/opt: ['trunk']
-                        android.*: built-projects
                         default: []
                 default:
                     by-test-platform:
-                        android.*: []
                         .*-tsan.*: []
                         default: built-projects
         chunks: dynamic
@@ -1326,21 +1189,14 @@ tasks:
         run-on-projects:
             by-variant:
                 webrender-sw+no-fission:
-                    by-test-platform:
-                        android-em.*/debug: ["trunk"]
-                        default: []
+                    []
                 no-fission:
                     by-test-platform:
                         linux2204-64/.*: ['trunk']
                         linux2204-64-shippable/opt: ['trunk']
                         default: []
                 default:
-                    by-test-platform:
-                        android.*: []
-                        # Things like asan/tsan/32bit are restricted to --full
-                        # via UNCOMMON_TRY_TASK_LABELS
-                        # in taskcluster/gecko_taskgraph/target_tasks.py.
-                        default: ['trunk']
+                    [trunk]
         max-run-time: 1800
         mozharness:
             mochitest-flavor: plain
@@ -1363,7 +1219,6 @@ tasks:
                         default: []
                 default:
                     by-test-platform:
-                        android.*: []
                         # GPU process leak-detection failure on headless macOS
                         # aarch64 VM workers (Bug 2039987 family); opt is green,
                         # debug consistently misses the "total leaks" output line.

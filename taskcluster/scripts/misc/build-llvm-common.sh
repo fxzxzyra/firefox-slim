@@ -65,37 +65,6 @@ case "$target" in
   chmod +x sw_vers
   PATH="$PATH:$PWD"
   ;;
-*-linux-android)
-  case "$target" in
-  armv7-linux-android)
-    arch=arm
-    ;;
-  *-linux-android)
-    arch=${target%-linux-android}
-    ;;
-  esac
-  # Keep this in sync with min_android_version in android-ndk.configure.
-  api_level=26
-  target=$target$api_level
-  # These flags are only necessary to pass the cmake tests. They don't end up
-  # actually using libgcc, so use an empty library instead of trying to find
-  # where it is in the NDK.
-  if [ "$what" = "compiler-rt" ]; then
-    exe_linker_flags="--rtlib=libgcc -L$PWD"
-    touch libgcc.a
-  fi
-  EXTRA_CMAKE_FLAGS="
-    $EXTRA_CMAKE_FLAGS
-    -DCMAKE_SYSROOT=$MOZ_FETCHES_DIR/android-ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot
-    -DCMAKE_LINKER=$MOZ_FETCHES_DIR/clang/bin/ld.lld
-    -DCMAKE_EXE_LINKER_FLAGS='-fuse-ld=lld $exe_linker_flags'
-    -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld
-    -DANDROID=1
-    -DANDROID_NATIVE_API_LEVEL=$api_level
-    -DSANITIZER_ALLOW_CXXABI=OFF
-    -DLLVM_DEFAULT_TARGET_TRIPLE=$arch-unknown-linux-android
-  "
-  ;;
 *-unknown-linux-gnu)
   if [ -d "$MOZ_FETCHES_DIR/sysroot" ]; then
     sysroot=$MOZ_FETCHES_DIR/sysroot

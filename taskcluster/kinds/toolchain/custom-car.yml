@@ -45,34 +45,6 @@ macosx64-aarch64-custom-car:
             - MacOSX26.5.sdk
             - macosx64-aarch64-uv
 
-android-custom-car:
-    description: "Custom chromium-as-release build for Android"
-    worker-type: b-linux-docker-xlarge-amd
-    treeherder:
-        symbol: TA(custom-car)
-    worker:
-        docker-image: {in-tree: custom-car-android}
-        max-run-time: 30000
-    run:
-        arguments: [
-            car_android.tar.zst,
-            chrome_pgo_phase=2,
-            dcheck_always_on=false,
-            enable_nacl=false,
-            enable_resource_allowlist_generation=false,
-            is_chrome_branded=false,
-            is_clang=true,
-            is_component_build=false,
-            is_debug=false,
-            is_official_build=true,
-            symbol_level=2,
-            target_cpu="arm64",
-            target_os="android",
-            is_android=true,
-            is_high_end_android=true
-        ]
-        toolchain-artifact: public/build/car_android.tar.zst
-
 linux64-custom-car:
     description: "Custom chromium-as-release build for Linux"
     worker-type: b-linux-docker-xlarge-amd

@@ -67,15 +67,3 @@ tasks:
     devedition:
         name: release-devedition_mark_as_shipped
         shipping-product: devedition
-
-    firefox-android:
-        name: release-firefox-android_mark_as_shipped
-        shipping-product: firefox-android
-        extra:
-            notify:
-                slackText: |-
-                    Fenix/Focus/Klar {version} are live and rolled out at 25%.
-                    - <https://www.firefox.com/firefox/android/{version}/releasenotes/|Android {version} Release Notes>
-        task-context:
-            substitution-fields:
-                - extra.notify.slackText

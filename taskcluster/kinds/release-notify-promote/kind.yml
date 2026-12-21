@@ -34,5 +34,3 @@ tasks:
         shipping-product: firefox
     devedition:
         shipping-product: devedition
-    firefox-android:
-        shipping-product: firefox-android

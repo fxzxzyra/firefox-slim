@@ -319,19 +319,6 @@ mingw-w64-trunk:
         repo: https://git.code.sf.net/p/mingw-w64/mingw-w64
         branch: master
 
-android-ndk-rs:
-    description: android-ndk-rs source code
-    fetch:
-        type: git
-        # Ideally we'd switch back to using the current official upstream for
-        # this project: https://github.com/rust-mobile/cargo-apk/
-        # Unfortunately, it's not a drop-in replacement as there are changes
-        # we'll need to adapt our builds to. And the two patches applied to
-        # our fork for Android SDK detection are also both still necessary.
-        # Example: https://github.com/rust-mobile/cargo-apk/issues/74
-        repo: https://github.com/jamienicol/android-ndk-rs
-        revision: abddf7b2a3f491637440e0418087f68fb4a401c1
-
 clang-19:
     description: clang 19.1.7 source code
     fetch:
@@ -481,29 +468,6 @@ winchecksec:
         type: git
         repo: https://github.com/trailofbits/winchecksec/
         revision: 93ffe67dbfc757bf6f440d80b8acf88e652ed60a
-
-sonatype-nexus:
-    description: Sonatype Nexus Maven repository service
-    fetch:
-        type: static-url
-        # https://download.sonatype.com/nexus/oss/nexus-2.15.2-03-bundle.tar.gz
-        url: https://tooltool.mozilla-releng.net/sha512/8d0cd58839f95b8fa02eba82fd532b15795b59e93968bcfcf179383849cf3a09f3c2a76480c5583ebf4ee1b1528bfccbda5ad6d92f175817ebc6179d85a93b5b
-        sha256: cec1d80dad0be8a34a902aa00e666da547f51e83dc3a4a28b50b3ec36fe433a8
-        size: 89526162
-        artifact-name: sonatype-nexus.tar.zst
-        strip-components: 1
-        add-prefix: sonatype-nexus/
-
-jdk-8-linux64:
-    description: Java 8 JDK
-    fetch:
-        type: static-url
-        url: https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u502-b07/OpenJDK8U-jdk_x64_linux_hotspot_8u502b07.tar.gz
-        sha256: b8f5440f64f50193c01f67dacba55c9660caffe13b908baf6bd1955f4dd4c3ea
-        size: 103536381
-        artifact-name: jdk-8.tar.zst
-        strip-components: 1
-        add-prefix: jdk-8/
 
 makecab:
     description: makecab source code

@@ -13,19 +13,12 @@ task-defaults:
         category: xpcshell
         name: xpcshell
     target:
-        by-test-platform:
-            android-em.*: geckoview-test_runner.apk
-            default: null
+        null
     mozharness:
         script:
-            by-test-platform:
-                android-em.*: android_emulator_unittest.py
-                default: desktop_unittest.py
+            desktop_unittest.py
         config:
             by-test-platform:
-                android-em-14.*:
-                    - android/android_common.py
-                    - android/android14-x86_64.py
                 linux.*:
                     - unittests/linux_unittest.py
                     - unittests/linux_dbus-python.py
@@ -71,18 +64,14 @@ xpcshell:
                     default: []
             no-fission:
                 by-test-platform:
-                    android.*: built-projects
                     linux2404-64.*: ['mozilla-central']
                     default: []
             geckoview-isolated-process:
-                by-test-platform:
-                    android-em.*/debug: built-projects
-                    default: []
+                []
             inc-origin-init: []
             privatebrowsing: []
             default:
                 by-test-platform:
-                    android.*: built-projects
                     .*-wayland.*: []
                     windows.*-asan/opt: []  # No XPCShell on ASAN yet
                     default: built-projects
@@ -92,16 +81,11 @@ xpcshell:
             .*-asan.*/opt: 4
             .*-ccov.*: 8
             .*-tsan(-qr)?/opt: 10
-            android-em-14.*/debug: 16
-            android-em-14.*/opt: 8
-            android.*/debug: 10
-            android.*/opt: 5
             macosx.*: 2
             linux2404-64.*/opt: 2
             default: 4
     timeoutfactor:
         by-test-platform:
-            android-em-14.*: 2
             linux2404-64-asan/opt: 2
             linux2404-64-ccov/opt: 4
             linux2404-64-tsan/opt: 3
@@ -171,16 +155,6 @@ xpcshell:
                     - win32-fix-stacks
                     - win32-samply
                     - profiler-node-tools
-                android-em-14.*:
-                    - android34-system-image-x86_64-linux
-                    - android34-avd-x86_64-linux
-                    - android-emulator-linux
-                    - linux64-node
-                    - linux64-minidump-stackwalk
-                    - linux64-hostutils
-                    - linux64-samply
-                    - profiler-node-tools
-
 xpcshell-failures:
     description: "xpcshell specific failures test run"
     treeherder-symbol: X-f(X)

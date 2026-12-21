@@ -21,10 +21,6 @@ only-for-attributes:
     - nightly
     - shippable
 
-not-for-build-platforms:
-    - android-arm-shippable/opt
-    - android-x86_64-shippable/opt
-    - android-aarch64-shippable/opt
 
 task-defaults:
     task-context:

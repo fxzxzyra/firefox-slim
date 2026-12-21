@@ -187,60 +187,6 @@ original url, so the file should also be uploaded to tooltool with `internal`
 visibility.
 See <https://github.com/mozilla-releng/tooltool>.
 
-## Firefox for Android with Gradle
-
-To build Firefox for Android with Gradle in automation, archives
-containing both the Gradle executable and a Maven repository
-comprising the exact build dependencies are produced and uploaded to
-an internal Mozilla server. The build automation will download,
-verify, and extract these archive before building. These archives
-provide a self-contained Gradle and Maven repository so that machines
-don't need to fetch additional Maven dependencies at build time.
-(Gradle and the downloaded Maven dependencies can be both
-redistributed publicly.)
-
-Archiving the Gradle executable is straight-forward, but archiving a
-local Maven repository is not. Therefore a toolchain job exists for
-producing the required archives, `android-gradle-dependencies`. The
-job runs in a container based on a custom Docker image and spawns a
-Sonatype Nexus proxying Maven repository process in the background.
-Rather than building anything, the job asks Gradle to resolve every
-resolvable configuration of every project, with
-`--write-verification-metadata` and `--dry-run`, once per in-tree
-Gradle build. The spawned proxying Maven repository downloads the
-external dependencies that resolving needs and collects them. The job
-then archives the Gradle version used, and the downloaded Maven
-repository, and exposes them as Task Cluster artifacts.
-
-`mach android gradle-dependencies` runs those passes, and each one
-leaves behind an inventory of what it resolved. Before packaging, the
-job checks the collected repositories against those inventories, so
-that an incomplete archive fails here rather than much later as a
-resolution failure in a task that fetched it.
-
-To update the version of Gradle in the archive produced, update
-`gradle/wrapper/gradle-wrapper.properties`. Be sure to also update
-the SHA256 checksum to prevent poisoning the build machines!
-
-To update the versions of Gradle dependencies used, update
-`dependencies` sections in the in-tree Gradle configuration rooted
-at `build.gradle`. Once you are confident your changes build
-locally, push a fresh build to try. The `android-gradle-dependencies`
-toolchain should run automatically, fetching your new dependencies and
-wiring them into the appropriate try build jobs.
-
-To update the version of Sonatype Nexus, update the `sonatype-nexus`
-`fetch` task definition.
-
-To modify the Sonatype Nexus configuration, typically to proxy a new
-remote Maven repository, modify
-`taskcluster/scripts/misc/android-gradle-dependencies/nexus.xml`.
-
-There is also a toolchain job that fetches the Android SDK and related
-packages. To update the versions of packaged fetched, modify
-`python/mozboot/mozboot/android-packages.txt` and update the various
-in-tree versions accordingly.
-
 [example config]: https://github.com/rust-lang/rust/blob/b7ebc6b0c1ba3c27ebb17c0b496ece778ef11e18/config.toml.example
 [llvm getting started guide]: https://llvm.org/docs/GettingStarted.html
 [more work is needed]: https://github.com/rust-lang/rust/issues/79249

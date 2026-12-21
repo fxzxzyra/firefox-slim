@@ -26,8 +26,6 @@ task-defaults:
 
 tasks-from:
     - 7zz.yml
-    - android.yml
-    - android-macos.yml
     - cargo-audit.yml
     - cargo-vet.yml
     - cbindgen.yml
@@ -44,7 +42,6 @@ tasks-from:
     - grcov.yml
     - hostutils.yml
     - jj.yml
-    - libunwind.yml
     - libxml2.yml
     - llvm-symbolizer.yml
     - macos-sdk.yml

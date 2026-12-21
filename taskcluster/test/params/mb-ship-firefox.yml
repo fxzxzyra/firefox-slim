@@ -10,24 +10,14 @@ do_not_optimize: []
 enable_always_target:
   - docker-image
 existing_tasks:
-  build-android-aarch64-shippable-lite/opt: XAouNKnfRJmj6ofg0T-PFw
   build-android-aarch64-shippable-lite/opt-upload-symbols: V97XaqDJQcWvG2lEpWpVKw
-  build-android-aarch64-shippable/opt: GWkTq3JsSw6GzJ6TMDLQJg
   build-android-aarch64-shippable/opt-upload-symbols: X6BjAZ84SD2PYz5uJvl75A
-  build-android-aarch64/opt: UpXSQduqRF-uGwuhk3U8Uw
-  build-android-arm-shippable-lite/opt: PF8rqrShTVKMir6gh-_X4w
   build-android-arm-shippable-lite/opt-upload-symbols: f-vezWAdSVemiWOvnUUCnw
-  build-android-arm-shippable/opt: AM3rDykaQM6ix4-h9BIEeQ
   build-android-arm-shippable/opt-upload-symbols: GQctUuRpQuSfl343V6Ar2Q
-  build-android-arm/opt: fCP0dqakQHixkTFQ-5X3bg
-  build-android-x86_64-asan-fuzzing/opt: FAJx7hqZRZq9hIMU5dXI3g
-  build-android-x86_64-shippable-lite/opt: QcCiQRXIRriyI3B7rUA-Cw
   build-android-x86_64-shippable-lite/opt-upload-symbols: DxECmd4QQSq1JO8q16ysmw
-  build-android-x86_64-shippable/opt: diaxj9GrTOizyq4JDK2ofg
   build-android-x86_64-shippable/opt-upload-symbols: Nzw__RftS6icBWxhOGVN2g
   build-android-x86_64/debug-isolated-process: b8yB3hmtQKu9J3o9VELAkQ
   build-android-x86_64/debug-isolated-process-upload-symbols: FeL9acNeRUiS8-nanEbrlg
-  build-android-x86_64/opt: Fqkp9URNT4KnvoLSnVICRA
   build-linux64-aarch64-devedition/opt: QpBjDxcdSMyqhK7CYi22cg
   build-linux64-aarch64-devedition/opt-upload-symbols: J5cYiLzvRoOvPBg3qc8snQ
   build-linux64-aarch64-shippable/opt: EuV1Ubh2RnGUtrzLE_6ACw
@@ -121,10 +111,6 @@ existing_tasks:
   build-win64-shippable/opt-upload-symbols: fmbfwVXzRX6C1CP5Bi7XWA
   build-win64/debug: P5QXCQSIQieG5hRzGyZbQg
   build-win64/debug-upload-symbols: d0nnHkhiQ7-uyaQHu4QY-w
-  docker-image-android-build: dNdttp7ATIunbBGmR2LUvw
-  docker-image-android-components: aHTdiNlYRyC9j73_5qiAjg
-  docker-image-android-ui-tests: JUzoaMMwRF-_Q2IUVjl25A
-  docker-image-custom-car-android: Inea_57PRMOWsiTwFdu20w
   docker-image-custom-car-linux: YEjCc5-_StCaQNSP3XAVIQ
   docker-image-custom-v8: VuWLn5kCRryqzeJjTm2COw
   docker-image-deb12-toolchain-build: DZhQNbV8TreZmuSOWBWpVA
@@ -202,7 +188,6 @@ existing_tasks:
   docker-image-webrender: TuhHOlOUQg2l8pkJYOK8zA
   fetch-7zz: XaT9cZoQS_yiwrGiOqgcEQ
   fetch-afl-plus-plus-4.0: GEzm0C16QzOoJ2AghFg2KA
-  fetch-android-ndk-rs: FV5BTdmwTCGKHSxRP0qZzg
   fetch-binutils-2.31.1: J5Lh0jXAQbyPTTG3QXzH0w
   fetch-cargo-vet: ARrWodIvQIa_ViCGxtO8Pg
   fetch-cbindgen-0.29.1: dY4e7W7uSpif1lcz456ADQ
@@ -230,7 +215,6 @@ existing_tasks:
   fetch-gnumake: FUDIRJQuTWWEz2Q40-p3Xg
   fetch-grcov: SDceAHkfQuSOjEeLQxY6BA
   fetch-isl-0.16.1: C0F1uupMTWqo-2WGY5ch2Q
-  fetch-jdk-8-linux64: AkXbSTNjRH-RPp2pMVZ-gg
   fetch-jj: MHJYS_TiScuEK39aD5_dmg
   fetch-ldid: TL6VQtEUR12H6GQmW1XVCw
   fetch-libdispatch: byHhIPafQ6-8e2wBe_gSnA
@@ -265,7 +249,6 @@ existing_tasks:
   fetch-rust-size: Ip4tKU-rRyKozLKE39fBRw
   fetch-sccache: eWVDEXZDQX-KnCOGHSTgdw
   fetch-sixgill: WEoEsCFBQZWt8PlUfvRXQQ
-  fetch-sonatype-nexus: em6b5qDLTgaWT7SS_XZeyw
   fetch-upx: SsMnOmwLSHOc3TQLCVh9lA
   fetch-uv: OcW1vF1OTG2f9HoODST_JQ
   fetch-wasi-sdk: HYfTvP7ETNG1EL6EE61cOA
@@ -279,9 +262,6 @@ existing_tasks:
   fuzzing-grizzly-linux64-debug: Uv5-llMuTp6bcoiJ4a3rjg
   fuzzing-grizzly-linux64-opt: c9fTaBFRRI2kmbL52KFzsQ
   fuzzing-grizzly-linux64-tsan: eWG-00k-Q0Kxn-PRNSkQcg
-  generate-profile-android-aarch64-shippable/opt: bu10Kh9wQamJ-qUVR_iSVA
-  generate-profile-android-arm-shippable/opt: FfNtX27jRNufYlFHO-M2KA
-  generate-profile-android-x86_64-shippable/opt: JMgd_WB4SBy3ZjfdYOT8kw
   generate-profile-linux64-shippable/opt: XTKY1y0qSSWvL8OqgDbUOg
   generate-profile-macosx64-aarch64-shippable/opt: QHYUQYOTT2mDqJeGnEdbFQ
   generate-profile-macosx64-shippable/opt: bhnqP4juRPCcObjpS0iGEw
@@ -289,9 +269,6 @@ existing_tasks:
   generate-profile-win64-aarch64-shippable/opt: ByPzdGpCTW2KRzCAKmVbtg
   generate-profile-win64-shippable/opt: HPc7mZ6wRsCk46WhG7JXIg
   hazard-linux64-haz/debug: JsN_fkNBTC24xtTJXsdBHg
-  instrumented-build-android-aarch64-shippable/opt: dez9nKUsThOIzIDqJfsKOQ
-  instrumented-build-android-arm-shippable/opt: f0tZzalWSxejId9NwifmsA
-  instrumented-build-android-x86_64-shippable/opt: BPBv4KF4TuyWKWkqr4q_BQ
   instrumented-build-linux64-shippable/opt: V3mjmGE1RhmmdvlO1A_CNQ
   instrumented-build-macosx64-aarch64-shippable/opt: alFCLdJ0SyuGSjVjSGODKg
   instrumented-build-macosx64-shippable/opt: Sc-8_6cDSgmwBqQr5Tkglw
@@ -1931,20 +1908,8 @@ existing_tasks:
   toolchain-linux64-aarch64-python-3.9: UbUs6oheQUScVyGh8g_oZw
   toolchain-linux64-aarch64-toolchain-sysroot: ci6KorNYQrWi8tpw0cJL_Q
   toolchain-linux64-afl-instrumentation-4.0: BXhsLybuQQuffgvYis5KZw
-  toolchain-linux64-android-avd-arm64-repack: fhpT2mWVRrSuIYoXu3eR_A
-  toolchain-linux64-android-avd-x86_64-repack: BqJ-ufsrQcSfhSYQroDRpQ
-  toolchain-linux64-android-emulator-linux-repack: UTCnrVi1S-Sw0FWRnpQXzg
-  toolchain-linux64-android-gradle-dependencies: IpstCBI8RsSi_XykrAr9Xg
-  toolchain-linux64-android-gradle-dependencies-lite: DQJ7RV18RyKtWNolj0GGNQ
-  toolchain-linux64-android-ndk-linux-repack: SWkV1e9OS66h3h4y5GSg_g
-  toolchain-linux64-android-sdk-linux-repack: D-jueWytRJaK593piv0cYg
-  toolchain-linux64-android30-avd-x86-repack: On8_OowFSd--R2WnDyYA8Q
-  toolchain-linux64-android30-system-image-x86-repack: YrSnB1GcQnabWVnYLIx1_Q
-  toolchain-linux64-android34-avd-x86_64-repack: WZ2mt0mwRRSojUfElMkEcw
-  toolchain-linux64-android34-system-image-x86_64-repack: FudiRNxoTWmEs43wf3qQyg
   toolchain-linux64-binutils-2.31.1: R8k5d7MMQE-0UdxMug3ZGQ
   toolchain-linux64-breakpad-injector: AYXyq94dQvaxJlV55mhcSQ
-  toolchain-linux64-cargo-apk: ae0dQ9JnQ3GSBoEs3dn75g
   toolchain-linux64-cargo-vet: E7pgcZCKQAiSPFW8KXKcwQ
   toolchain-linux64-cbindgen: WdbK7ED6Rzqf_ox3Fd4RCw
   toolchain-linux64-cbindgen-base: UkWuZO16REGTPW-AyU_SNg
@@ -1973,7 +1938,6 @@ existing_tasks:
   toolchain-linux64-gn: aBra8k8rQCqvTPhu4s5ccQ
   toolchain-linux64-grcov: O3x50vqHR16pB1h7aEQqug
   toolchain-linux64-hostutils: Gr3ELqigSECVN5PQJbnP7g
-  toolchain-linux64-jdk-repack: WGCek9uzQbWSk3_07mDOfQ
   toolchain-linux64-jj: GMnNv8DRTXGiO6JTru_ZNg
   toolchain-linux64-libdmg: IFiSAm1xSA62hJF0WyMEGA
   toolchain-linux64-libxml2: a11r5LctSbe6qUphv_jAUg

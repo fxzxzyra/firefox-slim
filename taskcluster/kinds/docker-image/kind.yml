@@ -213,9 +213,6 @@ tasks:
         symbol: I(custom-car-linux)
         parent: debian12-base
     # Chromium-as-Release Android
-    custom-car-android:
-        symbol: I(custom-car-android)
-        parent: debian12-base
     valgrind-build:
         symbol: I(vb)
         parent: debian12-amd64-build
@@ -383,11 +380,6 @@ tasks:
         definition: opensuse-leap-base
         parent: opensuse-leap-arm64-raw
         arch: arm64
-    android-build:
-        symbol: I(agb)
-        parent: debian12-base
-        packages:
-            - deb12-python-zstandard
     fetch:
         symbol: I(fetch)
         parent: debian13-raw
@@ -455,9 +447,3 @@ tasks:
         args:
             SNAP_BASE: core24
             SNAP_LIST: "core22 gnome-46-2404 gtk-common-themes gnome-46-2404-sdk mesa-2404"
-    android-components:
-        symbol: I(android-components)
-        parent: debian12-base
-    android-ui-tests:
-        symbol: I(android-ui-tests)
-        parent: ubuntu2204-base

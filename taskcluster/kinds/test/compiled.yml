@@ -14,22 +14,12 @@ task-defaults:
             windows11-64-24h2-asan/.*: win11-64-25h2-large
             windows11-(32|64)-24h2(-ccov|-devedition|-mingwclang|-shippable)?/.*: win11-64-25h2
             windows11-aarch64-24h2(-devedition|-shippable)?/.*: win11-a64-25h2
-            android-hw.*: t-bitbar-gw-perf-p6
             default: default
     mozharness:
         script:
-            by-test-platform:
-                android-em.*: android_emulator_unittest.py
-                android-hw.*: android_hardware_unittest.py
-                default: desktop_unittest.py
+            desktop_unittest.py
         config:
             by-test-platform:
-                android-em-14.*:
-                    - android/android_common.py
-                    - android/android14-x86_64.py
-                android-hw.*:
-                    - android/android_common.py
-                    - android/android_hw.py
                 linux.*:
                     - unittests/linux_unittest.py
                     - remove_executables.py
@@ -44,9 +34,7 @@ cppunittest:
     suite: cppunittest
     treeherder-symbol: cppunit
     target:
-        by-test-platform:
-            android-em.*: geckoview-test_runner.apk
-            default: null
+        null
     tier: default
     run-on-projects:
         by-variant:
@@ -63,7 +51,6 @@ gtest:
             # --protocol`, which requires Python >= 3.11; the default fetched
             # CI Python is 3.10. Only the Windows gtest runs that test.
             win.*: "3.11"
-            android-hw.*: system
             # Fetched CI python is x86_64; under Rosetta it forces the universal
             # mac Firefox onto its x86_64 slice and hits a Rosetta hang.  Keep mac
             # on the native system python until there's an arm64 fetched python.
@@ -78,7 +65,6 @@ gtest:
         by-variant:
             1proc:
                 by-test-platform:
-                    .*android.*: built-projects
                     .*-devedition.*: []
                     .*-wayland.*: []
                     default: built-projects
@@ -101,9 +87,7 @@ gtest:
                     - --filter-set=dom-storage
                 default: []
     target:
-        by-test-platform:
-            android-em.*: geckoview-test_runner.apk
-            default: null
+        null
     tier: default
 
 jittest:
@@ -113,10 +97,7 @@ jittest:
     run-on-projects:
         by-variant:
             1proc:
-                by-test-platform:
-                    android-hw-.*-aarch64(-qr)?/debug: ['mozilla-central', 'release']
-                    android-hw-.*-arm7(-qr)?/debug: ['mozilla-central', 'release']
-                    default: built-projects
+                built-projects
             default: []
     chunks:
         by-test-platform:
@@ -124,14 +105,10 @@ jittest:
             windows.*: 1
             macosx.*/opt: 1
             macosx.*/debug: 3
-            android.*/opt: 3
-            android-hw-.*-aarch64(-qr)?/debug: 8
             default: 6
     max-run-time:
         by-test-platform:
             windows.*-ccov.*/.*: 1800
-            android-hw.*/debug: 3600
-            android-hw.*/opt: 2400
             default: 3600
     mozharness:
         chunked:
@@ -140,40 +117,8 @@ jittest:
                 macosx.*: false
                 default: true
     target:
-        by-test-platform:
-            android-.*: geckoview-test_runner.apk
-            default: null
+        null
     tier:
         by-test-platform:
-            android-hw.*: 2
             macosx1500-aarch64-vms.*: 1
-            default: default
-
-jittest-all:
-    description: "JIT Test run with all flags for android arm7 opt"
-    suite: jittest
-    treeherder-symbol: Jit
-    run-on-projects:
-        by-variant:
-            inc-origin-init: []
-            default: ['mozilla-central', 'release']
-    chunks:
-        by-test-platform:
-            android-.*/opt: 3
-            android-.*/debug: 6
-    max-run-time: 3600
-    mozharness:
-        chunked: true
-        extra-options:
-            by-test-platform:
-                android.*:
-                    - --jittest-flags=all
-                default: []
-    target:
-        by-test-platform:
-            android-.*: geckoview-test_runner.apk
-            default: null
-    tier:
-        by-test-platform:
-            android-hw.*: 2
             default: default

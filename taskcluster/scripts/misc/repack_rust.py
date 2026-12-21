@@ -263,7 +263,6 @@ def fetch_std(manifest, targets):
                 "x86_64-unknown-linux-gnu",
                 "x86_64-apple-darwin",
                 "x86_64-pc-windows-msvc",
-                "thumbv7neon-linux-androideabi",
             ):
                 raise AssertionError
 
@@ -427,8 +426,6 @@ def build_src(install_dir, host, targets, patches):
         """
     )
 
-    if any("android" in target for target in targets):
-        base_config += f"""android-ndk = "{fetches}/android-ndk"\n"""
 
     base_config += textwrap.dedent(
         f"""
@@ -466,13 +463,6 @@ def build_src(install_dir, host, targets, patches):
                 cxx = "clang-cl.bat"
                 linker = "lld-link.bat"
                 ar = "llvm-lib"
-                """
-            )
-        elif "android" in target:
-            # Let x.py pick the compiler from the NDK
-            return textwrap.dedent(
-                f"""
-                [target.{target}]
                 """
             )
         else:
@@ -643,10 +633,6 @@ def repack(
 def expand_platform(name):
     """Expand a shortcut name to a full Rust platform string."""
     platforms = {
-        "android": "armv7-linux-androideabi",
-        "android_x86": "i686-linux-android",
-        "android_x86-64": "x86_64-linux-android",
-        "android_aarch64": "aarch64-linux-android",
         "linux64": "x86_64-unknown-linux-gnu",
         "mac": "x86_64-apple-darwin",
         "macos": "x86_64-apple-darwin",
@@ -710,7 +696,7 @@ def args():
     parser.add_argument(
         "--host",
         help="Host platform for the toolchain executable:"
-        " e.g. linux64 or aarch64-linux-android."
+        " e.g. linux64 or aarch64-unknown-linux-gnu."
         " Defaults to linux64.",
     )
     parser.add_argument(

@@ -7,13 +7,6 @@ dir=${artifact%.tar.*}
 target=${dir#compiler-rt-}
 
 case "$target" in
-*-linux-android)
-  EXTRA_CMAKE_FLAGS="
-    -DCOMPILER_RT_BUILD_LIBFUZZER=OFF
-    -DCOMPILER_RT_BUILD_ORC=OFF
-    -DCOMPILER_RT_BUILTINS_HIDE_SYMBOLS=OFF
-  "
-  ;;
 *-apple-darwin)
   EXTRA_CMAKE_FLAGS="
     -DCOMPILER_RT_ENABLE_IOS=OFF
