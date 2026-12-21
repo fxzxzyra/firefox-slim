@@ -206,14 +206,14 @@ ExtensionPreferencesManager.addSetting("network.webRTCIPHandlingPolicy", {
 
 ExtensionPreferencesManager.addSetting("services.passwordSavingEnabled", {
   permission: "privacy",
-  prefNames: ["signon.rememberSignons"],
+  prefNames: ["extensions.privacy.passwordSavingEnabled"],
 
   setCallback(value) {
     return { [this.prefNames[0]]: value };
   },
 
   getCallback() {
-    return getBoolPref("signon.rememberSignons");
+    return getBoolPref("extensions.privacy.passwordSavingEnabled");
   },
 });
 

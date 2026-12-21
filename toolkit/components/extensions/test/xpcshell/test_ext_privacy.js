@@ -37,7 +37,7 @@ add_task(async function test_privacy() {
       "network.dns.disablePrefetch": false,
     },
     "services.passwordSavingEnabled": {
-      "signon.rememberSignons": true,
+      "extensions.privacy.passwordSavingEnabled": true,
     },
     "websites.hyperlinkAuditingEnabled": {
       "browser.send_pings": true,
@@ -514,10 +514,10 @@ add_task(async function test_privacy_other_prefs() {
   });
 
   await testSetting("services.passwordSavingEnabled", false, {
-    "signon.rememberSignons": false,
+    "extensions.privacy.passwordSavingEnabled": false,
   });
   await testSetting("services.passwordSavingEnabled", true, {
-    "signon.rememberSignons": true,
+    "extensions.privacy.passwordSavingEnabled": true,
   });
 
   await testSetting(

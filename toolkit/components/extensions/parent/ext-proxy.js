@@ -59,14 +59,14 @@ ExtensionPreferencesManager.addSetting("proxy.settings", {
     "network.proxy.socks5_remote_dns",
     "network.proxy.no_proxies_on",
     "network.proxy.autoconfig_url",
-    "signon.autologin.proxy",
+    "network.proxy.autologin",
     "network.http.proxy.respect-be-conservative",
   ],
 
   setCallback(value) {
     let prefs = {
       "network.proxy.type": PROXY_TYPES_MAP.get(value.proxyType),
-      "signon.autologin.proxy": value.autoLogin,
+      "network.proxy.autologin": value.autoLogin,
       "network.proxy.socks_remote_dns": value.proxyDNS,
       "network.proxy.socks5_remote_dns": value.proxyDNS,
       "network.proxy.autoconfig_url": value.autoConfigUrl,
@@ -205,7 +205,7 @@ this.proxy = class extends ExtensionAPIPersistent {
                 autoConfigUrl: Services.prefs.getCharPref(
                   "network.proxy.autoconfig_url"
                 ),
-                autoLogin: Services.prefs.getBoolPref("signon.autologin.proxy"),
+                autoLogin: Services.prefs.getBoolPref("network.proxy.autologin"),
                 proxyDNS,
                 httpProxyAll: Services.prefs.getBoolPref(
                   "network.proxy.share_proxy_settings"

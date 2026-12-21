@@ -1330,6 +1330,7 @@ pref("network.http.throttle.max-time-ms", 500);
 // like click-to-play, image fancy-box zoom, navigation.
 pref("network.http.on_click_priority", true);
 
+pref("network.proxy.autologin", false);
 pref("network.proxy.http",                  "");
 pref("network.proxy.http_port",             0);
 pref("network.proxy.ssl",                   "");
@@ -2129,9 +2130,6 @@ pref("font.size.monospace.x-math", 13);
   // snooper.  So, let's use true for its default value.
   pref("intl.ime.hack.uim.using_key_snooper", true);
 
-pref("signon.rememberSignons", false);
-pref("signon.autologin.proxy", false);
-
 // Satchel (Form Manager) prefs
 pref("browser.formfill.debug",            false);
 pref("browser.formfill.enable",           true);
@@ -2207,6 +2205,7 @@ pref("extensions.webExtensionsMinPlatformVersion", "42.0a1");
 pref("extensions.experiments.enabled", true);
 
 // Other webextensions prefs
+pref("extensions.privacy.passwordSavingEnabled", false);
 pref("extensions.webextensions.keepStorageOnUninstall", false);
 pref("extensions.webextensions.keepUuidOnUninstall", false);
 // Redirect basedomain used by identity api

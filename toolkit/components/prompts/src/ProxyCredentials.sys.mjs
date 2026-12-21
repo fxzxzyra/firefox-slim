@@ -21,7 +21,7 @@ export const ProxyCredentials = {
 
   _key(channel, authInfo) {
     if (
-      !Services.prefs.getBoolPref("signon.autologin.proxy") ||
+      !Services.prefs.getBoolPref("network.proxy.autologin") ||
       !(authInfo.flags & Ci.nsIAuthInformation.AUTH_PROXY) ||
       channel.loadInfo.originAttributes.privateBrowsingId ||
       !channel.proxyInfo

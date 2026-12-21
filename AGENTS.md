@@ -157,3 +157,10 @@ Consider import/export interoperability separately when useful.
 # Downstream CI scope
 
 - The restriction on CI edits applies only to GitHub workflows. Taskcluster and project build/test configuration may be updated within the authorized source-cleanup scope.
+
+# Names after downstream refactoring
+
+- Review names against the actual responsibilities retained downstream. When a feature has changed substantially, choose accurate names for its modules, classes, functions and preferences rather than preserving upstream terminology by inertia.
+- This applies to all names, not only preferences. Keep Firefox upstream names when responsibilities have not materially changed; do not rename unchanged behavior merely for style.
+- Rename declarations, consumers, defaults, experiment configuration, generated inputs and meaningful tests together. Preserve established external contracts, including WebExtension API identities and settings precedence, as required by the extension compatibility policy.
+- Apply the current rapid-development data policy to internal preference renames; do not add unreachable old-name fallback paths. Once downstream stabilizes, preserve valuable user configuration through explicit migrations when names or schemas change.

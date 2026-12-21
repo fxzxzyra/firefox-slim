@@ -50,9 +50,9 @@ add_task(async function test_password_cleanup_with_retained_data() {
   const { ProxyCredentials } = ChromeUtils.importESModule(
     "moz-src:///toolkit/components/prompts/src/ProxyCredentials.sys.mjs"
   );
-  Services.prefs.setBoolPref("signon.autologin.proxy", true);
+  Services.prefs.setBoolPref("network.proxy.autologin", true);
   registerCleanupFunction(async () => {
-    Services.prefs.clearUserPref("signon.autologin.proxy");
+    Services.prefs.clearUserPref("network.proxy.autologin");
     await ProxyCredentials.clear();
   });
   await ProxyCredentials.save(

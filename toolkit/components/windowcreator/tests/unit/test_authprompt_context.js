@@ -54,9 +54,9 @@ add_task(async function test_proxy_credentials() {
   const { getAuthPrompter } = ChromeUtils.importESModule(
     "moz-src:///toolkit/components/prompts/src/AuthPrompter.sys.mjs"
   );
-  Services.prefs.setBoolPref("signon.autologin.proxy", true);
+  Services.prefs.setBoolPref("network.proxy.autologin", true);
   registerCleanupFunction(async () => {
-    Services.prefs.clearUserPref("signon.autologin.proxy");
+    Services.prefs.clearUserPref("network.proxy.autologin");
     await ProxyCredentials.clear();
   });
   const channel = {
@@ -124,10 +124,10 @@ add_task(async function test_proxy_credentials() {
     authInfo.password,
     "Private browsing does not overwrite normal credentials"
   );
-  Services.prefs.setBoolPref("signon.autologin.proxy", false);
+  Services.prefs.setBoolPref("network.proxy.autologin", false);
   Assert.ok(!(await ProxyCredentials.fill(channel, empty())));
   await ProxyCredentials.save(channel, { ...authInfo, password: "disabled" });
-  Services.prefs.setBoolPref("signon.autologin.proxy", true);
+  Services.prefs.setBoolPref("network.proxy.autologin", true);
   const unchanged = empty();
   Assert.ok(await ProxyCredentials.fill(channel, unchanged));
   Assert.equal(unchanged.password, authInfo.password);
