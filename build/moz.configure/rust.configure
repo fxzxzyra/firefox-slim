@@ -1406,9 +1406,4 @@ set_config("MOZ_CARGO_HOST_LDFLAGS", cargo_wrap_host_ldflags)
 
 
 # Set COREAUDIO_SDK_PATH for third_party/rust/coreaudio-sys/build.rs
-@depends(macos_sdk, ios_sdk, when=target_is_darwin)
-def coreaudio_sdk_path(macos_sdk, ios_sdk):
-    return ios_sdk or macos_sdk
-
-
-set_config("MOZ_RUST_COREAUDIO_SDK_PATH", coreaudio_sdk_path)
+set_config("MOZ_RUST_COREAUDIO_SDK_PATH", macos_sdk)

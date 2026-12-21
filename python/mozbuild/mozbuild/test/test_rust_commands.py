@@ -888,17 +888,12 @@ class TestComposeEnv(unittest.TestCase):
         self.assertNotIn("TSAN_OPTIONS", env)
 
     def test_coreaudio_sdk(self):
-        substs = {
-            "MOZ_RUST_COREAUDIO_SDK_PATH": "/sdk/iPhoneOS.sdk",
-            "IPHONEOS_SDK_DIR": "/sdk/iPhoneOS.sdk",
-        }
+        substs = {"MOZ_RUST_COREAUDIO_SDK_PATH": "/sdk/MacOSX.sdk"}
         env = _env(_cmd(), substs, {"PATH": "/usr/bin"})
-        self.assertEqual(env["COREAUDIO_SDK_PATH"], "/sdk/iPhoneOS.sdk")
-        self.assertEqual(env["IPHONEOS_SDK_DIR"], "/sdk/iPhoneOS.sdk")
+        self.assertEqual(env["COREAUDIO_SDK_PATH"], "/sdk/MacOSX.sdk")
         self.assertEqual(env["PATH"], "/usr/bin")
         env = _env(_cmd(), {}, {"PATH": "/usr/bin"})
         self.assertNotIn("COREAUDIO_SDK_PATH", env)
-        self.assertNotIn("IPHONEOS_SDK_DIR", env)
 
 
 class TestComposeMachCargo(unittest.TestCase):

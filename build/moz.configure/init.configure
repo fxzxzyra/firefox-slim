@@ -731,10 +731,6 @@ def real_target(value, host, shell, project, application):
                 "x86_64": ("x86_64", "android"),
             }.get(host.cpu, ("arm", "androideabi"))
             return split_triplet(f"{target_cpu}-unknown-linux-{target_system}")
-        if project == "mobile/ios":
-            if (host.cpu, host.os) == ("x86_64", "OSX"):
-                return split_triplet(f"x86_64-apple-ios")
-            return split_triplet(f"aarch64-apple-ios-sim")
         return host
     # If --target was only given a cpu arch, expand it with the
     # non-cpu part of the host. For mobile/android, expand it with
@@ -746,9 +742,6 @@ def real_target(value, host, shell, project, application):
             rest = "unknown-linux-android"
             if target.startswith("arm"):
                 rest += "eabi"
-        elif project == "mobile/ios":
-            sim_suffix = "" if target == "x86_64" else "-sim"
-            rest = f"apple-ios{sim_suffix}"
         else:
             cpu, rest = host.alias.split("-", 1)
         target = "-".join((target, rest))
@@ -889,15 +882,6 @@ def host_is_osx(host):
 
 
 set_define("XP_MACOSX", target_is_osx)
-
-
-@depends(target)
-def target_is_ios(target):
-    if target.kernel == "Darwin" and target.os == "iOS":
-        return True
-
-
-set_define("XP_IOS", target_is_ios)
 
 
 @depends(target)

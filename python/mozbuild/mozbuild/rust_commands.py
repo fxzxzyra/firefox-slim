@@ -61,7 +61,6 @@ CARGO_CONFIG_KEYS = {
     "DLL_SUFFIX": _as_str,
     "GLEAN_PARSER_VENV": _as_str,
     "HOST_AR": _as_str,
-    "IPHONEOS_SDK_DIR": _as_str,
     "MOZ_ASAN": _bool,
     "MOZ_CARGO_BUILD_STD_ARGS": _as_list,
     "MOZ_CARGO_CC": _as_list,
@@ -586,9 +585,6 @@ def compose_env(
 
     if coreaudio_sdk := substs.get("MOZ_RUST_COREAUDIO_SDK_PATH"):
         env["COREAUDIO_SDK_PATH"] = coreaudio_sdk
-    if iphoneos_sdk := substs.get("IPHONEOS_SDK_DIR"):
-        # For build/macosx/xcrun
-        env["IPHONEOS_SDK_DIR"] = iphoneos_sdk
 
     # Use the same prefix as set through modules/zlib/src/mozzconf.h for
     # libz-rs-sys, since we still use the headers from there.
