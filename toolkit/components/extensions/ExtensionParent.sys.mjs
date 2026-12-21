@@ -2570,6 +2570,16 @@ export var ExtensionParent = {
   StartupCache,
   WebExtensionPolicy,
   apiManager,
+  initBrowser(browser, options, browserInsertedData) {
+    apiManager.emit("extension-browser-inserted", browser, browserInsertedData);
+    const mm = browser.messageManager;
+    mm.loadFrameScript(
+      "chrome://extensions/content/ext-browser-content.js",
+      false,
+      true
+    );
+    mm.sendAsyncMessage("Extension:InitBrowser", options);
+  },
   promiseBackgroundViewLoaded,
   watchExtensionProxyContextLoad,
   watchExtensionWorkerContextLoaded,

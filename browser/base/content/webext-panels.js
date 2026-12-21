@@ -107,23 +107,11 @@ function getBrowser(panel) {
   });
 
   const initBrowser = () => {
-    ExtensionParent.apiManager.emit(
-      "extension-browser-inserted",
-      browser,
-      panel.browserInsertedData
-    );
-
-    browser.messageManager.loadFrameScript(
-      "chrome://extensions/content/ext-browser-content.js",
-      false,
-      true
-    );
-
     let options = {};
     if (panel.browserStyle) {
       options.stylesheets = ["chrome://browser/content/extension.css"];
     }
-    browser.messageManager.sendAsyncMessage("Extension:InitBrowser", options);
+    ExtensionParent.initBrowser(browser, options, panel.browserInsertedData);
     return browser;
   };
 

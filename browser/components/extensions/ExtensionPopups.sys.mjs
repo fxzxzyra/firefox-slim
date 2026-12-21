@@ -270,35 +270,18 @@ export class SidebarPopup {
       browser.contentWindow; // eslint-disable-line no-unused-expressions
     }
 
-    let setupBrowser = () => {
-      let mm = browser.messageManager;
+    const initBrowser = () => {
+      if (this.destroyed) {
+        return;
+      }
+      const mm = browser.messageManager;
       mm.addMessageListener("Extension:BrowserContentLoaded", this);
       browser.addEventListener("pagetitlechanged", this);
       browser.addEventListener("DOMWindowClose", this);
       browser.addEventListener("DoZoomEnlarge", this, true);
       browser.addEventListener("DoZoomReduce", this, true);
 
-      lazy.ExtensionParent.apiManager.emit(
-        "extension-browser-inserted",
-        browser
-      );
-      return browser;
-    };
-
-    const initBrowser = () => {
-      if (this.destroyed) {
-        return;
-      }
-      setupBrowser();
-      let mm = browser.messageManager;
-
-      mm.loadFrameScript(
-        "chrome://extensions/content/ext-browser-content.js",
-        false,
-        true
-      );
-
-      mm.sendAsyncMessage("Extension:InitBrowser", {
+      lazy.ExtensionParent.initBrowser(browser, {
         allowScriptsToClose: true,
         stylesheets: this.STYLESHEETS,
       });
