@@ -1731,26 +1731,12 @@ nsContentUtils::InternalSerializeAutocompleteAttribute(
       return eAutocompleteAttrState_Valid;
     }
 
-    // Only allow on/off if form autofill @autocomplete values aren't enabled
-    // and it doesn't grant all valid values.
-    if (!StaticPrefs::dom_forms_autocomplete_formautofill() &&
-        !aGrantAllValidValue) {
-      return eAutocompleteAttrState_Invalid;
-    }
-
     // Normal category
     if (numTokens > 3) {
       return eAutocompleteAttrState_Invalid;
     }
     category = eAutocompleteCategory_NORMAL;
   } else {  // Check if the last token is of the contact category instead.
-    // Only allow on/off if form autofill @autocomplete values aren't enabled
-    // and it doesn't grant all valid values.
-    if (!StaticPrefs::dom_forms_autocomplete_formautofill() &&
-        !aGrantAllValidValue) {
-      return eAutocompleteAttrState_Invalid;
-    }
-
     result = enumValue.ParseEnumValue(
         tokenString, kAutocompleteContactFieldNameTable, false);
     if (!result || numTokens > 4) {

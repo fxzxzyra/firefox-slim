@@ -2854,12 +2854,6 @@
   value: false
   mirror: always
 
-# Support @autocomplete values for form autofill feature.
-- name: dom.forms.autocomplete.formautofill
-  type: bool
-  value: false
-  mirror: always
-
 # Is support for HTMLElement.autocorrect enabled?
 - name: dom.forms.autocorrect
   type: bool

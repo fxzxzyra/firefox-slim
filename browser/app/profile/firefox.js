@@ -2168,9 +2168,6 @@ pref("browser.preferences.notifications-section.enabled", false);
 // When enabled, Firefox ignores the distribution.ini file if global.id is MozillaOnline.
 pref("distribution.mozillaonline.ignore", true);
 
-// Preserve standard form metadata for WebExtensions.
-pref("dom.forms.autocomplete.formautofill", true);
-
 // Request camera access through the desktop portal and PipeWire.
 pref("media.webrtc.camera.allow-pipewire", true);
 // Import decoded video frames into Canvas2D without a CPU readback.

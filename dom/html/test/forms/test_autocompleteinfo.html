@@ -144,7 +144,7 @@ function testInputTypes() {
   field.removeAttribute("type");
 }
 
-function testAutocompleteInfoValue(aEnabled) {
+function testAutocompleteInfoValue() {
   for (var fieldId of autocompleteInfoFieldIds) {
     let field = document.getElementById(fieldId);
 
@@ -155,12 +155,10 @@ function testAutocompleteInfoValue(aEnabled) {
         field.setAttribute("autocomplete", test[0]);
 
       var info = field.getAutocompleteInfo();
-      if (aEnabled) {
-        // We need to consider if getAutocompleteInfo() is valid,
-        // but @autocomplete is invalid case, because @autocomplete
-        // has smaller set of values.
-        is(field.autocomplete, test[2], "Checking @autocomplete of: " + test[0]);
-      }
+      // We need to consider if getAutocompleteInfo() is valid,
+      // but @autocomplete is invalid case, because @autocomplete
+      // has smaller set of values.
+      is(field.autocomplete, test[2], "Checking @autocomplete of: " + test[0]);
 
       is(info.section, "section" in test[1] ? test[1].section : "",
         "Checking autocompleteInfo.section for " + field + ": " + test[0]);
@@ -187,17 +185,9 @@ function testAutocomplete(aField, aType, aEnabled) {
   }
 }
 
-// getAutocompleteInfo() should be able to parse all tokens as defined
-// in the spec regardless of whether dom.forms.autocomplete.formautofill pref
-// is on or off.
-add_task(async function testAutocompletePreferenceEnabled() {
-  await SpecialPowers.pushPrefEnv({"set": [["dom.forms.autocomplete.formautofill", true]]}, testInputTypes);
-  testAutocompleteInfoValue(true);
-});
-
-add_task(async function testAutocompletePreferenceDisabled() {
-  await SpecialPowers.pushPrefEnv({"set": [["dom.forms.autocomplete.formautofill", false]]}, testInputTypes);
-  testAutocompleteInfoValue(false);
+add_task(function testAutocompleteInfo() {
+  testInputTypes();
+  testAutocompleteInfoValue();
 });
 
 </script>
