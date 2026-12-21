@@ -6,7 +6,6 @@ loader: gecko_taskgraph.loader.test:loader
 
 kind-dependencies:
     - build
-    - signing-apk
     - fetch
     - toolchain
 
@@ -62,29 +61,9 @@ task-defaults:
                 macosx.*-aarch64.*:
                     - macosx64-aarch64-minidump-stackwalk
                     - macosx64-aarch64-fix-stacks
-                android-em-14-arm64.*:
-                    - android-sdk-macos
-                    - android-system-image-arm64-macos
-                    - android-avd-arm64-macos
-                    - macosx64-aarch64-jdk-repack
-                    - macosx64-aarch64-minidump-stackwalk
-                    - macosx64-aarch64-fix-stacks
-                    - linux64-hostutils
-                android-em-14.*:
-                    - android34-system-image-x86_64-linux
-                    - android34-avd-x86_64-linux
-                    - android-emulator-linux
-                    - linux64-minidump-stackwalk
-                    - linux64-fix-stacks
-                    - linux64-hostutils
-                android-hw.*:
-                    - linux64-minidump-stackwalk
-                    - linux64-fix-stacks
-                    - linux64-hostutils
                 default:
                     - linux64-minidump-stackwalk
                     - linux64-fix-stacks
 
 tasks-from:
     - desktop.yml
-    - mobile.yml

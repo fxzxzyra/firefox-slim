@@ -106,22 +106,10 @@ var updateLabels = () => {
 var apply = () => {
   manualExcluded.clear();
 
-  // Each checked section box contributes a per-checkbox filter set scoped
-  // to that section's task kinds. Sets are OR'd across checkboxes so that
-  // e.g. checking two Android rows matches only tasks that fit either row
-  // exactly (no combinatorial expansion across rows within a section).
-  //
-  // Attribute values are also pooled across checked boxes so that selecting
-  // a platform narrows other sections that share the attribute (e.g.
-  // Platform "windows" constrains Test rows to windows tasks). The pooled
-  // filter only applies when the task's attribute value is inside the
-  // attribute's namespace (see attrNamespace above), which lets Platform's
-  // build_platform=[windows] narrow tests without rejecting Android builds
-  // whose build_platform is in a different namespace entirely. The same
-  // rule also handles the "kind" collision: Android's "kind" values
-  // (build-apk, etc.) don't include "build", so a Platform build task
-  // whose attributes.kind is "build" is not in the kind namespace and the
-  // pooled filter skips it.
+  // Checked rows contribute filters scoped to their section's task kinds.
+  // Rows are OR'd, while shared attributes narrow the other sections within
+  // the attribute's namespace. Selecting a Linux platform therefore narrows
+  // matching test suites without combining unrelated rows.
   let filterSets = [];
   let crossSection = {};
   let buildTypeFilter = null;

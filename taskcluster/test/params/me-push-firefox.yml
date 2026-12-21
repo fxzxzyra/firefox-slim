@@ -2175,7 +2175,6 @@ existing_tasks:
   build-android-arm/opt: O2rLVXbMSsOD0-5Iw6-nyw
   build-android-x86/opt: RCA7UFHNTtGjAgNj9yBthg
   build-android-x86_64/opt: Yg-4GEYdT6yutqOinExQiw
-  build-fat-aar-android-geckoview-fat-aar/opt: BHLyMTPDTfmVaU79KnBPJw
   build-linux-asan-fuzzing/opt: WATwKvlqSqqycvxO1_eiDA
   build-linux-fuzzing/debug: TjEblaqSRBKLX3qy2qpXhA
   build-linux-shippable/opt: akcBuvV7QpS6osEtgIuHAA
@@ -2408,7 +2407,6 @@ existing_tasks:
   fuzzing-grizzly-osx-debug: SZs6gwaMRR-oCujidRLg1g
   fuzzing-grizzly-osx-opt: Sg2aBCV2Snu-lIGklQLOjQ
   fuzzing-grizzly-windows64-opt: Qx0hJcojQqauSJcjPxs3LA
-  generate-baseline-profile-firebase-fenix: DkLbk_X-Sd6D8lGOtupVIQ
   generate-profile-linux-shippable/opt: TK9s3rWYSXqeINyH06dXVQ
   generate-profile-linux64-shippable/opt: V1DXgnK_TSexNyiIp7Vhzw
   generate-profile-macosx64-aarch64-shippable/opt: WTN9vJvcSFqlQtg-mzyCBA
@@ -2417,12 +2415,10 @@ existing_tasks:
   generate-profile-win64-aarch64-shippable/opt: SHknTXd2RWuZrp0Cx7Jgqw
   generate-profile-win64-shippable/opt: Lf6V8BNXRS61TdbBeLf97Q
   hazard-linux64-haz/debug: PJXuLJtQS5yO75F5XJrW3A
-  instrumented-build-apk-fenix: JSyK91qLQqq6FSsdA62O-A
   instrumented-build-linux-shippable/opt: H8Rf5h3cTrOOBpvrIlMafA
   instrumented-build-linux64-shippable/opt: MI1mRRmqSK2bJQS6PMzynA
   instrumented-build-macosx64-aarch64-shippable/opt: CbHLYDlYTjmai7mwDCtr6A
   instrumented-build-macosx64-shippable/opt: Vs_r1pXkQ2SJVNbEH4ADww
-  instrumented-build-macrobenchmark-apk-fenix: feBKfSXdTpW087CMLLUMHw
   instrumented-build-win32-shippable/opt: dAxvbEikSgyX-CcesrQHQg
   instrumented-build-win64-aarch64-shippable/opt: Bbb-wZ_wTQyXhpi9vN07vQ
   instrumented-build-win64-shippable/opt: XpzalRpUREKGr-wE_A_9EA

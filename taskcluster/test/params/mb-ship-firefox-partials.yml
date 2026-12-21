@@ -28,21 +28,6 @@ existing_tasks:
   build-android-x86_64/debug-isolated-process: b8yB3hmtQKu9J3o9VELAkQ
   build-android-x86_64/debug-isolated-process-upload-symbols: FeL9acNeRUiS8-nanEbrlg
   build-android-x86_64/opt: Fqkp9URNT4KnvoLSnVICRA
-  build-apk-fenix-android-test-beta: S_bsbhovQKyeUOlYF7197A
-  build-apk-fenix-android-test-debug: NNyqLI0vS12mTadotNmivQ
-  build-apk-fenix-beta-firebase: R1pzU-mjTwWcDm0JHCXsdA
-  build-apk-fenix-debug: PSa17bqJRiaZIThIcciI9Q
-  build-apk-focus-android-test-beta: Sz1VHGb1QAecgHXC9dSLPQ
-  build-apk-focus-android-test-debug: QLUplmzaSHiDLyM0dPIr8A
-  build-apk-focus-beta-firebase: aagR86t7SiapDVn0rdbjvg
-  build-apk-focus-debug: HZX9u8woTQSuu1fRrG45DA
-  build-apk-klar-debug: P4y_SkYLTFWDHExPMVcIEQ
-  build-bundle-fenix-debug: SD88U56uQmSxF8MhG0SvkA
-  build-bundle-focus-debug: Y97ECqNeS1GpT5Al1opp_A
-  build-bundle-klar-debug: B1wYQfiaSHqHuhSsBxpFOQ
-  build-fat-aar-android-geckoview-fat-aar-shippable-lite/opt: KZxXDamRSJ2yfMoQg5im2w
-  build-fat-aar-android-geckoview-fat-aar-shippable/opt: LUwcC5GCTY2NwsLva4PzwA
-  build-fat-aar-android-geckoview-fat-aar/opt: LdKe4IBlSiGCG8MpGyGP5w
   build-linux64-aarch64-devedition/opt: QpBjDxcdSMyqhK7CYi22cg
   build-linux64-aarch64-devedition/opt-upload-symbols: J5cYiLzvRoOvPBg3qc8snQ
   build-linux64-aarch64-shippable/opt: EuV1Ubh2RnGUtrzLE_6ACw
@@ -294,7 +279,6 @@ existing_tasks:
   fuzzing-grizzly-linux64-debug: Uv5-llMuTp6bcoiJ4a3rjg
   fuzzing-grizzly-linux64-opt: c9fTaBFRRI2kmbL52KFzsQ
   fuzzing-grizzly-linux64-tsan: eWG-00k-Q0Kxn-PRNSkQcg
-  generate-baseline-profile-firebase-fenix: CXNIlOKZQwOv9dOC53up-Q
   generate-profile-android-aarch64-shippable/opt: bu10Kh9wQamJ-qUVR_iSVA
   generate-profile-android-arm-shippable/opt: FfNtX27jRNufYlFHO-M2KA
   generate-profile-android-x86_64-shippable/opt: JMgd_WB4SBy3ZjfdYOT8kw
@@ -308,11 +292,9 @@ existing_tasks:
   instrumented-build-android-aarch64-shippable/opt: dez9nKUsThOIzIDqJfsKOQ
   instrumented-build-android-arm-shippable/opt: f0tZzalWSxejId9NwifmsA
   instrumented-build-android-x86_64-shippable/opt: BPBv4KF4TuyWKWkqr4q_BQ
-  instrumented-build-apk-fenix: dRQOxRQIQBCHock3SF5wOg
   instrumented-build-linux64-shippable/opt: V3mjmGE1RhmmdvlO1A_CNQ
   instrumented-build-macosx64-aarch64-shippable/opt: alFCLdJ0SyuGSjVjSGODKg
   instrumented-build-macosx64-shippable/opt: Sc-8_6cDSgmwBqQr5Tkglw
-  instrumented-build-macrobenchmark-apk-fenix: GYpp5fQlRTOP3O575qSzng
   instrumented-build-win32-shippable/opt: F6zFGu8oQVG-qB5Say24-Q
   instrumented-build-win64-aarch64-shippable/opt: XhdYOKgSSx6rMRpgusBg6w
   instrumented-build-win64-shippable/opt: BOycnKamSbquLbBGrmktZg
@@ -339,8 +321,6 @@ existing_tasks:
   packages-ub24-arm64-python-zstandard: Z8KOGaF6S3WRJrVIHEfEUQ
   packages-ub24-mercurial: S2bxRIV_SVeX70M19d6JxA
   packages-ub24-python-zstandard: YpJYHnMLRb6Ddwgs9BE8Rw
-  release-notify-testrail-create-milestone-fenix: a-GcwqSwTUi1rzGKKMapmg
-  release-notify-testrail-create-milestone-focus: FqV_K600Sz-868vYreqwhg
   repackage-linux64-aarch64-devedition/opt: WBK-YN06QtKwiL4_yrEf_Q
   repackage-linux64-aarch64-shippable/opt: E1tfzwXpTGyrdHzgXmqlJQ
   repackage-linux64-devedition/opt: KLCCw-yKRx-IQtNhBIINaQ
@@ -379,7 +359,6 @@ existing_tasks:
   repackage-win64-aarch64-shippable/opt: Id3fJeQnRq2Apq8uWrYRXw
   repackage-win64-devedition/opt: ARJOQEBOQlaTA0Gvd7JC-g
   repackage-win64-shippable/opt: R7SAWuXfQWaj4wqmVEq5Sg
-  run-macrobenchmark-firebase-fenix: St1ypcrST9-Ptj-E9ulVbg
   shippable-l10n-linux64-shippable-1/opt: ZQXIQOKZRZeBtk5YIozNIQ
   shippable-l10n-linux64-shippable-10/opt: GqSHt8TvSdqhqdW5KLDMuA
   shippable-l10n-linux64-shippable-11/opt: GxpDFYsGQfiMbPG2juUW3A
@@ -422,216 +401,11 @@ existing_tasks:
   shippable-l10n-signing-linux64-shippable-7/opt: TEjqv7c0S6a8iscV6OX3nQ
   shippable-l10n-signing-linux64-shippable-8/opt: G59gZMUQS3C4ZNjPxhO1Nw
   shippable-l10n-signing-linux64-shippable-9/opt: a3pRs-NkSSqioSSRQ--Hcg
-  signing-apk-fenix-android-test-beta: DsBJxwciRDKyebhe2i9BtA
-  signing-apk-fenix-android-test-debug: Os7_CpleTbWE_rOwSCtRrw
-  signing-apk-fenix-beta-firebase: R7Xz03uaT0iWOdx_FBo20g
-  signing-apk-fenix-debug: N331b-ZBRlOs2nNTSVhzXA
-  signing-apk-focus-android-test-beta: NG8kACdWQY-t2vnMyDYgng
-  signing-apk-focus-android-test-debug: L7du_WdgT7ymRDCeOqY4Sw
-  signing-apk-focus-beta-firebase: d_Fm5WxwSH2kV1cyFqoQ1g
-  signing-apk-focus-debug: MOtqPooyQ-Gjyfmb2N7iBA
   source-test-mozlint-eslint: EoX4A2WBThqKacbnA5t8lg
   source-test-mozlint-file-perm: Qu9XBXLQR42Eo4oJuKro7g
   source-test-mozlint-file-whitespace: Vf0i7IPjShe8z_NnegKGJQ
   source-test-puppeteer-puppeteer-1: RYScRdZrTGSK52Ew473B9g
   source-test-puppeteer-puppeteer-2: AjCqGfr3SPmNHdQ0FC2zOg
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-cppunittest-1proc: D-xPx4SsQHKFXDQtAa45jA
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-crashtest-nofis: dWBNWMsUTPK5_9xQm6sWgA
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-gtest-1proc: S9i4HVyFTf6yE45wAjeB6Q
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-junit-nofis: EQWguv7YQoiMATVvtWVJ1A
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-mochitest-media-1: HoSodm4xT8ilfXB5_V26_w
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-mochitest-media-2: Vh_RGsdoTPuvRowPkS5ZBA
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-mochitest-media-nofis-1: PFZMpic5T1Od0gOqld0JhQ
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-mochitest-media-nofis-2: OWxR3OpRTYCzqVmm1te1Tg
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-mochitest-media-nogpu-1: J9tiBC5xTLm31rGsLh_wGg
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-mochitest-media-nogpu-2: Im9Rws5wTmiPNIrSH-MQ2Q
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-mochitest-plain-1: CuDzgSV9R_a9eHcnufMH7A
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-mochitest-plain-2: YHK-14lGTtq9p64UjmpbmA
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-mochitest-plain-3: WCGZiB0bS0iX87b_KoBDjg
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-mochitest-plain-4: ND2Rlxx7THuEmhNtLdHoNQ
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-mochitest-plain-5: B8pzSpVESK6sN9_zLU967A
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-mochitest-plain-6: WqW3Vcx7RVSQUwplEvdjyg
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-mochitest-plain-fis-hv-1: RdBaBBZpQJyH-2gRZQvn0Q
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-mochitest-plain-fis-hv-2: CMgNpcUvRBOiUlodlV2c7A
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-mochitest-plain-fis-hv-3: HBApZgVrRuiLEloNU6vBbw
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-mochitest-plain-fis-hv-4: OU4mUS8JQvic5UXRJ0EtGA
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-mochitest-plain-fis-hv-5: SF8fvMPbTquDcj6lPF9DJg
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-mochitest-plain-fis-hv-6: PYe8IdWuTmWugOjwOQbCJA
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-mochitest-plain-gpu: YXMxocYLSXWFWgjN2jBHGQ
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-mochitest-plain-gpu-nofis: bi9BN1peQsyP3SN3hdU_5A
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-mochitest-plain-nofis-1: CBmRU68cQzmYbZN7Jc_V1A
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-mochitest-plain-nofis-2: PDSvm4IKQEinXYsCO1m-LA
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-mochitest-plain-nofis-3: WoPQXz1jQ4aKmqH2N2-X7A
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-mochitest-plain-nofis-4: ZHRKLUiNROKbdqUpr8I7gg
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-mochitest-plain-nofis-5: R-G1RS0sTdiyhDKhnrDpow
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-mochitest-plain-nofis-6: AdWid9RBQgq8gf420TnMcw
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-reftest-nofis-1: NbrmDCkNSlWsfQAVbr3iGQ
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-reftest-nofis-2: VauLVB-rR-CT6k14mIdJOQ
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-reftest-nofis-3: UdESFo8IT_e9G37USZ2kMQ
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-reftest-nofis-4: OPpRBPVkTzyv5TTNa8hG6Q
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-reftest-nofis-5: W1sejlL4Q4qCwUst90YYbw
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-reftest-nofis-6: SY3Tq6QwSvKAIPOkvSN1WQ
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-crashtest-nofis: RIzGQXuIS26o3vfIvqjn0w
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-nofis-1: Nt37pQ9dRve8de1uz0KFww
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-nofis-10: OrqWhqu7SDe3iZ54BmWcWQ
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-nofis-11: a9EmiEPWTHWq9AA-qHH99g
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-nofis-12: Xpm4vUiXTf-KnW7vCfucyg
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-nofis-13: fDmAjo-_TfuNXwoltzCABg
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-nofis-14: bhqxee-zShufg-UqvoIBJg
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-nofis-15: Nv0Xy2gjR4KOILJiSTrNDQ
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-nofis-16: O4HL5C6xRsSmyFiu4YBFAA
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-nofis-17: AYSNdZKiTLuTqLOhM5630Q
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-nofis-18: duIV2TnqReywMe9KRpwOIA
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-nofis-19: PKMiKI8yRO-NICKZEQA3WQ
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-nofis-2: FhmanUmDRDOc705ZHFs9ZQ
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-nofis-20: GGhg-s8ERVKG0XKROJqqeA
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-nofis-21: I3TtLNnUS_GOKV_PDvjAVg
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-nofis-22: RX5nTFCwSXOYIEjlx-RhSw
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-nofis-23: dqSQukkBSIKZeY-0EGTYJQ
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-nofis-24: cKlLv3xjTmWQS3sI0YP7ZQ
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-nofis-3: KRUWXLSWQLyAaD5EaoZFRQ
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-nofis-4: OwLlPHV7RMWWTJhmS9PIaA
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-nofis-5: V7Xbz407TyWRc92Bn-OYBQ
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-nofis-6: O1Q8-s1UQIWJwDWUruH28A
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-nofis-7: OmBNYj00S3CWICv71s-Bvw
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-nofis-8: dVvUNE49SKmX3Trxz4Op-Q
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-nofis-9: OMnNLZxIRI2WwxH7n0-Cnw
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-reftest-nofis-1: JFUDP54mQaqoYS4SV-aWnw
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-reftest-nofis-2: cUPejAErS9CwiinuLdyA_A
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-reftest-nofis-3: S1LtxS9uS8mRQ69_UDSYBA
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-reftest-nofis-4: H4R9zlXQQPiHg1ueo3P3Eg
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-reftest-nofis-5: Jc1AKHh7RuqQNEHsozuGCg
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-reftest-nofis-6: dLCfZyVhSsOTovB1qINcbQ
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-reftest-nofis-7: ZuzWiLcfTda1bSYWkK2SpA
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-reftest-nofis-8: QWO7l14hQSmi4fyqPCOd5w
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-wdspec-1: GiNDhZdYRveYiezR4QTCzw
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-wdspec-2: K-C_e03IRpGtQYUUO5wxeg
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-wdspec-3: MKc2We0dSSu4VZGq_nfQgQ
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-wdspec-4: dntm-tGlRn2YGA_4e7Rszw
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-wdspec-5: DdKM57XsSzuqYvkwnsUjQQ
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-wdspec-nofis-1: PmFyvn2lS_2Gn2rmUS7hYQ
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-wdspec-nofis-2: LDsQYPhQSt2fJx-2x-ZtlA
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-wdspec-nofis-3: JJml4KH_QguxE8QTpaPQHA
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-wdspec-nofis-4: Tn_VKO-GTiCZPhtLrjQN7g
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-wdspec-nofis-5: SOfdv7N3RNSv9H7w7YwUAQ
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-web-platform-tests-webcodecs: U6Tcl4HxRKy5dyB5KH3XYw
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-xpcshell-1: al_C7w-9Ql2X0WXMlNxjsw
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-xpcshell-2: BxwrPFOrRAGJx8bI3wUw6w
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-xpcshell-nofis-1: EveH901rRCOCXwlPG1KAnA
-  test-android-em-14-x86_64-shippable-lite/opt-geckoview-xpcshell-nofis-2: QseaBYNeQNeUM8tKJFBn4w
-  test-android-em-14-x86_64-shippable/opt-geckoview-cppunittest-1proc: AIs4InGqRtOxnW5GCDYC4A
-  test-android-em-14-x86_64-shippable/opt-geckoview-crashtest-nofis: NdBmVQLcQamZGcoAB7AYRQ
-  test-android-em-14-x86_64-shippable/opt-geckoview-gtest-1proc: Nb3KhXctTi2y0sRTYgOsAA
-  test-android-em-14-x86_64-shippable/opt-geckoview-junit-nofis: MOw_i1dqQEi6u1yDpZg0Cw
-  test-android-em-14-x86_64-shippable/opt-geckoview-mochitest-media-1: TIijHNckQJKw8sAkwxkOsg
-  test-android-em-14-x86_64-shippable/opt-geckoview-mochitest-media-2: Zj1Z9oWSQiqjAJPmrMvuBA
-  test-android-em-14-x86_64-shippable/opt-geckoview-mochitest-media-nofis-1: eoZPwvCzSuuY509XammPWg
-  test-android-em-14-x86_64-shippable/opt-geckoview-mochitest-media-nofis-2: bkg9WO4YSzm7vu3j1hTbEA
-  test-android-em-14-x86_64-shippable/opt-geckoview-mochitest-media-nogpu-1: b7C8znVIS6WD-9mIR3nyzQ
-  test-android-em-14-x86_64-shippable/opt-geckoview-mochitest-media-nogpu-2: GNbpxvnrRqO3YOmrQOuGBw
-  test-android-em-14-x86_64-shippable/opt-geckoview-mochitest-plain-1: TkPWfqwTQI64sy0JfokNHw
-  test-android-em-14-x86_64-shippable/opt-geckoview-mochitest-plain-2: aNDj4XYDRrihlmB1SboIdA
-  test-android-em-14-x86_64-shippable/opt-geckoview-mochitest-plain-3: ElyndZGoSJ6-MjDwHpwKZw
-  test-android-em-14-x86_64-shippable/opt-geckoview-mochitest-plain-4: bvxs-uXPQSiHhg0juG7Iqg
-  test-android-em-14-x86_64-shippable/opt-geckoview-mochitest-plain-5: J9oZn_qlTTKZvYZ5kSEyXg
-  test-android-em-14-x86_64-shippable/opt-geckoview-mochitest-plain-6: TylZBVDyTh-BSI00diN5dQ
-  test-android-em-14-x86_64-shippable/opt-geckoview-mochitest-plain-fis-hv-1: PMXFnyTXSR20yKIuZwpfLw
-  test-android-em-14-x86_64-shippable/opt-geckoview-mochitest-plain-fis-hv-2: duWpC_2pROiHQBtFbDp2pQ
-  test-android-em-14-x86_64-shippable/opt-geckoview-mochitest-plain-fis-hv-3: CSL-KJHuT06cvTbF24BBsg
-  test-android-em-14-x86_64-shippable/opt-geckoview-mochitest-plain-fis-hv-4: b2VEZ3WhR62So3bFmrckLw
-  test-android-em-14-x86_64-shippable/opt-geckoview-mochitest-plain-fis-hv-5: dM8dKytdQ5mhDZ0jnX3ehg
-  test-android-em-14-x86_64-shippable/opt-geckoview-mochitest-plain-fis-hv-6: YRbACsg_TUuQOvPVEVqhYQ
-  test-android-em-14-x86_64-shippable/opt-geckoview-mochitest-plain-gpu: BlUcpOVtSBeEn4YgeOoEbA
-  test-android-em-14-x86_64-shippable/opt-geckoview-mochitest-plain-gpu-nofis: Lfhc2O15Tu6qCS5Y1mLMlg
-  test-android-em-14-x86_64-shippable/opt-geckoview-mochitest-plain-nofis-1: AVLvmEUaTrCsHe7myYxt0g
-  test-android-em-14-x86_64-shippable/opt-geckoview-mochitest-plain-nofis-2: L_cz_ZShRWe0IQUfDbOqvg
-  test-android-em-14-x86_64-shippable/opt-geckoview-mochitest-plain-nofis-3: HEttAgf6QgukjYdz-p79Gg
-  test-android-em-14-x86_64-shippable/opt-geckoview-mochitest-plain-nofis-4: dEva3rxGTUaUPHLm36NE6Q
-  test-android-em-14-x86_64-shippable/opt-geckoview-mochitest-plain-nofis-5: dXlTkK4GQn-gEkaIYDVELQ
-  test-android-em-14-x86_64-shippable/opt-geckoview-mochitest-plain-nofis-6: NeL3WjP_QyeOpYdd8LjKyQ
-  test-android-em-14-x86_64-shippable/opt-geckoview-reftest-nofis-1: ImXmDbmuT0KENGTFVP5low
-  test-android-em-14-x86_64-shippable/opt-geckoview-reftest-nofis-2: SbdXm4WeTeiv75ur2JiHlw
-  test-android-em-14-x86_64-shippable/opt-geckoview-reftest-nofis-3: f9eApleqRfqlZUiV5nZLtw
-  test-android-em-14-x86_64-shippable/opt-geckoview-reftest-nofis-4: fAj7WyHmQieNftLTAZjykw
-  test-android-em-14-x86_64-shippable/opt-geckoview-reftest-nofis-5: BVCxRd8rQeih5dNzmSmlXQ
-  test-android-em-14-x86_64-shippable/opt-geckoview-reftest-nofis-6: IoajsUcoQaeQnQZTG-_tPg
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-crashtest-nofis: C7Y51cGwSdmAwF0WOnB8Xw
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-nofis-1: Np0-Oa7kSxG0Ecop4nnDyA
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-nofis-10: FDctwZEtRFWI2fmwQQyd9g
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-nofis-11: a9yrrHneQYyBz1ouDg-mLw
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-nofis-12: T1XoEvcpT6yTSa5nWrv5HA
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-nofis-13: GMD09hVaRP6Aii8u5TxgTg
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-nofis-14: Y3M1BUdiRoumsvtabuUUOw
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-nofis-15: aNaFDKK6TRm_B8N4hGyhoQ
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-nofis-16: Gq59MyDQS6uNh3BkS7nYqg
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-nofis-17: T614Ph_GQ9etPCNxq9pMLQ
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-nofis-18: CIkjWl4ySuin5yPBPfXZzA
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-nofis-19: Q7vuTRspQCyYYBu9Xocnfw
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-nofis-2: EE-9YFy4SOSNsQEjUY7PQw
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-nofis-20: Ll9Jrj9LTSCoBWLCfT22lw
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-nofis-21: YhMhLxVMTv-dVvU3JKzqqg
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-nofis-22: EsboZb7_QGKXbn_FmXNWbQ
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-nofis-23: ZNAKdfA0Qb61Qh78VLlE4Q
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-nofis-24: JrRxSMDyQbuYVtY-OvYI2A
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-nofis-3: RC1EGiT3SBuEsWXQM39bnA
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-nofis-4: XBoGfQnxTvGAaHjtoUi4GA
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-nofis-5: ADvs5Rm5TTut8hiY2K57ig
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-nofis-6: UfuXqQjxR5u98eidVdliVg
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-nofis-7: UV3jCzIoTAybmK-J158t5w
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-nofis-8: OJ8vxYtOSKGOrCY0FsAZ0g
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-nofis-9: GZve-e8pTF6_I-MuukJwVA
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-reftest-nofis-1: VIbZL2EqRietq9zchLXAfQ
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-reftest-nofis-2: cxrP7W4FRUWOeoYaaRjvow
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-reftest-nofis-3: f02qplLWRKqSfxEWFr_oQg
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-reftest-nofis-4: c39mS_IPRECQHW4hiOsFTQ
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-reftest-nofis-5: QT4diislTGGyjh5BqpxyHQ
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-reftest-nofis-6: KMdkkEFzTNW6t7g_Yi82pg
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-reftest-nofis-7: b5I69qcVStyo5szZCOJ_eQ
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-reftest-nofis-8: aWALs3PhTwSuQ4mudJ3dmQ
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-wdspec-1: KQBNcoH_RUOzT4gI2PtXIA
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-wdspec-2: MNJ0m8p1TeGA1FY2ePxAGA
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-wdspec-3: B4dx0wXvQzuzf5tdBEjeIw
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-wdspec-4: DUynOzFAQEu5e56Ci6XkBw
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-wdspec-5: AgPufLRhT2uv9RwmWbuTWg
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-wdspec-nofis-1: W1CYBDYLQXGU2wfvTra1NQ
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-wdspec-nofis-2: FHNHj4NQTF2VZMuw6qi0Dw
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-wdspec-nofis-3: MldNpiUYSJiNFTdb7o8TJw
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-wdspec-nofis-4: YtG1N_1LTMm5m7gPAYXTDg
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-wdspec-nofis-5: Nrt378EoTbqV3QP3FplQng
-  test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests-webcodecs: AD-SHN8fTxaw2e-MqlVExg
-  test-android-em-14-x86_64-shippable/opt-geckoview-xpcshell-1: Xv84g9quQWOdwMIQmFWARA
-  test-android-em-14-x86_64-shippable/opt-geckoview-xpcshell-2: exD512QYR3OUEsLnlUxG-g
-  test-android-em-14-x86_64-shippable/opt-geckoview-xpcshell-nofis-1: NWF8eW2YRoyDUKFyjq3Q5A
-  test-android-em-14-x86_64-shippable/opt-geckoview-xpcshell-nofis-2: V208STBPSw6b-CnbHDpjkA
-  test-android-em-14-x86_64/debug-isolated-process-geckoview-cppunittest-1proc: eT1_Tw5ESyuQu7b5S3xe_Q
-  test-android-em-14-x86_64/debug-isolated-process-geckoview-gtest-1proc: QMb03u3WTSSCVaY-wdtzSg
-  test-android-em-14-x86_64/debug-isolated-process-geckoview-junit-nofis: JPoyfSDNT_GRO1X124WnVw
-  test-android-em-14-x86_64/debug-isolated-process-geckoview-web-platform-tests-wdspec-1: AaVG3dOuQCi1feqDSdfrtQ
-  test-android-em-14-x86_64/debug-isolated-process-geckoview-web-platform-tests-wdspec-2: QEX-aJj8RBSQtcXnQHl4Fw
-  test-android-em-14-x86_64/debug-isolated-process-geckoview-web-platform-tests-wdspec-3: IZCYAh2iQ5-R4MnX9KtaaQ
-  test-android-em-14-x86_64/debug-isolated-process-geckoview-web-platform-tests-wdspec-4: I3DOQJV6QuSjxSqu6NKuYw
-  test-android-em-14-x86_64/debug-isolated-process-geckoview-web-platform-tests-wdspec-5: A3ByP2t7Sl2tS0A1qARr5A
-  test-android-em-14-x86_64/debug-isolated-process-geckoview-web-platform-tests-wdspec-nofis-1: Uuurxo1vQoqBuMlltyrzSw
-  test-android-em-14-x86_64/debug-isolated-process-geckoview-web-platform-tests-wdspec-nofis-2: A3VQOxANQZi-Ryv60H1SJg
-  test-android-em-14-x86_64/debug-isolated-process-geckoview-web-platform-tests-wdspec-nofis-3: NBdj4YwmTWGPIMKd4jTgLA
-  test-android-em-14-x86_64/debug-isolated-process-geckoview-web-platform-tests-wdspec-nofis-4: E8hXGgtbQA6m6i44bv2N8A
-  test-android-em-14-x86_64/debug-isolated-process-geckoview-web-platform-tests-wdspec-nofis-5: WiaRBvH5QS2kPh-Fx8fyPQ
-  test-android-em-14-x86_64/debug-isolated-process-geckoview-web-platform-tests-webcodecs: GYn-JuX2RGugBZ3orSukeA
-  test-android-em-14-x86_64/debug-isolated-process-geckoview-xpcshell-1: N2KK-qa7QzOuNDdBRrfbRA
-  test-android-em-14-x86_64/debug-isolated-process-geckoview-xpcshell-2: J7JJahBqSLCmt42zxxipag
-  test-android-hw-a55-14-0-aarch64-shippable/opt-geckoview-crashtest-qr-nofis: H2NyyAaZR_eI0P05lbBQNQ
-  test-android-hw-a55-14-0-aarch64-shippable/opt-geckoview-mochitest-media-mda-gpu: N-RdRx3cTaSQ5UpcqTzY2w
-  test-android-hw-a55-14-0-aarch64-shippable/opt-geckoview-reftest-qr-nofis-1: ZOaK7E6PQY-_zE2UEdiWUw
-  test-android-hw-a55-14-0-aarch64-shippable/opt-geckoview-reftest-qr-nofis-2: Hc4o_EP8TRaehmctAPeayg
-  test-android-hw-a55-14-0-aarch64-shippable/opt-geckoview-reftest-qr-nogpu-1: VePiYJTyTIOMqI5qTqDRqw
-  test-android-hw-a55-14-0-aarch64-shippable/opt-geckoview-reftest-qr-nogpu-2: CQS10SiARb-PDxoX9LqJzA
-  test-android-hw-a55-14-0-aarch64/opt-geckoview-mochitest-media-mda-gpu: YDKlAPaLS2ee3GWcnwQOAQ
-  test-android-hw-a55-14-0-aarch64/opt-geckoview-mochitest-webgl1-core-nofis: daw1kfF8TXiY0xyBfMO9gA
-  test-android-hw-a55-14-0-aarch64/opt-geckoview-mochitest-webgl1-ext-nofis: TA-Jk6B9Riil8MKV2xVvsQ
-  test-android-hw-a55-14-0-aarch64/opt-geckoview-mochitest-webgl2-core-nofis-1: DcjodI7EQLOl3WrKVePJzg
-  test-android-hw-a55-14-0-aarch64/opt-geckoview-mochitest-webgl2-core-nofis-2: JodSodzIT-2hwY7UbpmOMQ
-  test-apk-fenix-debug: bfRUj2_LRLmBv35ZzlPakA
-  test-apk-focus-debug: eKgWytb-QoqlqSYYdBXNsg
   test-linux2204-64-wayland-shippable/opt-cppunittest-1proc: UPybPDSwT7WxF2MRTYHvpA
   test-linux2204-64-wayland-shippable/opt-crashtest: Zc5nTswtREa4iT1TtM4L6A
   test-linux2204-64-wayland-shippable/opt-firefox-ui-functional: Wn9ujGmTRX23ec70_0cQFw
@@ -2386,12 +2160,6 @@ existing_tasks:
   toolchain-win64-vs2026: V12zWRLbRoiVmE2g79-iWw
   toolchain-win64-winchecksec: CjJlh84CSwy44Wjt2xFuYg
   toolchain-wrench-deps: efWhlIBMS1uUnigsFYoqhg
-  ui-test-apk-fenix-arm-beta: O4LIBZZ6RhOqvOyaSPKzug
-  ui-test-apk-fenix-arm-debug: efV50hzPQBGEzgQIUyP-ug
-  ui-test-apk-fenix-legacy-arm: UJvFkV70SVqe7D-_KneUPw
-  ui-test-apk-fenix-robo-arm-debug: Dh-qqjmXSFWpYiiGv_HtgQ
-  ui-test-apk-focus-arm-beta: YIb14nI2SNqrKMFNj6K4Og
-  ui-test-apk-focus-arm-debug: c4TxVV76TBubIeTjqhB7Lg
   upload-generated-sources-android-aarch64-shippable-lite/opt: QXDPw_7ZQO2Aty8z--4iZQ
   upload-generated-sources-android-aarch64-shippable/opt: RzK8hSAYQjunms7DYnCm4Q
   upload-generated-sources-android-arm-shippable-lite/opt: R6LZQibeRGSY7H6Z4udnvg

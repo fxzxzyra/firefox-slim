@@ -421,26 +421,13 @@ Phabricator revision.
 
 Whether the task can be retriggered, or if it needs to be re-run.
 
-## disable-push-apk
-
-Some GeckoView-only Android tasks produce APKs that shouldn't be
-pushed to the Google Play Store. Set this to `true` to disable
-pushing.
-
 ## disable-build-signing
 
-Some GeckoView-only tasks produce APKs, but not APKs that should be
-signed. Set this to `true` to disable APK signing.
+Set this to `true` to exclude a task from build signing.
 
 ## enable-build-signing
 
 We enable build-signing for `shippable`, `nightly`, and `enable-build-signing` tasks.
-
-## target-store
-
-The Android app store a `push-android` task submits to: `google`, `samsung`,
-`huawei` or `vivo`. Together with `build-type` it identifies a push task, since
-several stores can be fed from the same signed build.
 
 ## run-visual-metrics
 

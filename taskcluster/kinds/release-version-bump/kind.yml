@@ -12,7 +12,6 @@ transforms:
 
 kind-dependencies:
     - release-beetmover-push-to-release
-    - push-android
 
 task-defaults:
     description: Release Promotion version bump/tag

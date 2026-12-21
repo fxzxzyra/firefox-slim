@@ -1181,6 +1181,7 @@ def target_tasks_daily_releases(full_task_graph, parameters, graph_config):
     return [l for l, t in full_task_graph.tasks.items() if filter(t)]
 
 
+@register_target_task("nightly_all")
 @register_target_task("nightly_desktop")
 def target_tasks_nightly_desktop(full_task_graph, parameters, graph_config):
     """Select the set of tasks required for a nightly build of linux, mac,
@@ -1206,18 +1207,6 @@ def target_tasks_nightly_desktop(full_task_graph, parameters, graph_config):
         | set(target_tasks_nightly_macosx(full_task_graph, parameters, graph_config))
         | set(target_tasks_nightly_linux(full_task_graph, parameters, graph_config))
         | set(release_tasks)
-    )
-
-
-@register_target_task("nightly_all")
-def target_tasks_nightly_all(full_task_graph, parameters, graph_config):
-    """Select the set of tasks required for a nightly build of firefox desktop and android"""
-    if cron_index_exists(graph_config, parameters, "nightly-all"):
-        return []
-
-    return list(
-        set(target_tasks_nightly_desktop(full_task_graph, parameters, graph_config))
-        | set(target_tasks_nightly_android(full_task_graph, parameters, graph_config))
     )
 
 
@@ -1756,64 +1745,6 @@ def target_tasks_perftest(full_task_graph, parameters, graph_config):
             yield name
 
 
-@register_target_task("perftest-fenix-startup")
-def target_tasks_perftest_fenix_startup(full_task_graph, parameters, graph_config):
-    """
-    Select perftest tasks we want to run daily for fenix startup
-    """
-    # Bug 2070794 - the shopify applink tests perma-fails on the bitbar p6 and s24
-    FENIX_STARTUP_EXCLUDED_LABELS = {
-        "perftest-android-hw-p6-aarch64-shippable-startup-fenix-shopify-applink-startup",
-        "perftest-android-hw-s24-aarch64-shippable-startup-fenix-shopify-applink-startup",
-    }
-    for name, task in full_task_graph.tasks.items():
-        if task.kind != "perftest":
-            continue
-        if name in FENIX_STARTUP_EXCLUDED_LABELS:
-            continue
-        if "fenix" in name and "startup" in name and "profiling" not in name:
-            yield name
-
-
-@register_target_task("perftest-on-autoland")
-def target_tasks_perftest_autoland(full_task_graph, parameters, graph_config):
-    """
-    Select perftest tasks we want to run daily
-    """
-    for name, task in full_task_graph.tasks.items():
-        if task.kind != "perftest":
-            continue
-        if task.attributes.get("cron", False) and any(
-            test_name in name for test_name in ["view"]
-        ):
-            yield name
-
-
-@register_target_task("retrigger-perftests-autoland")
-def retrigger_perftests_autoland_commits(full_task_graph, parameters, graph_config):
-    """
-    In this transform we are trying to do retrigger the following tasks 4 times every 20 commits in autoland:
-    - "perftest-android-hw-a55-aarch64-shippable-startup-fenix-cold-main-first-frame",
-    - "perftest-android-hw-a55-aarch64-shippable-startup-fenix-cold-view-nav-start",
-    - "perftest-android-hw-a55-aarch64-shippable-startup-fenix-homeview-startup",
-    - "perftest-android-hw-a55-aarch64-shippable-startup-fenix-newssite-applink-startup",
-    - "perftest-android-hw-a55-aarch64-shippable-startup-fenix-tab-restore-newssite"
-    - "test-windows11-64-24h2-shippable/opt-browsertime-benchmark-firefox-speedometer3",
-    """
-    retrigger_count = 4
-    for name, task in full_task_graph.tasks.items():
-        if (
-            (
-                "perftest-android-hw-a55-aarch64-shippable-startup-fenix" in task.label
-                and "simple" not in task.label
-            )
-            or "test-windows11-64-24h2-shippable/opt-browsertime-benchmark-firefox-speedometer3"
-            in task.label
-        ):
-            task.attributes["task_duplicates"] = retrigger_count
-            yield name
-
-
 @register_target_task("eslint-build")
 def target_tasks_eslint_build(full_task_graph, parameters, graph_config):
     """Select the task to run additional ESLint rules which require a build."""
@@ -1847,35 +1778,6 @@ def target_tasks_snap_upstream_tasks(full_task_graph, parameters, graph_config):
     for name, task in full_task_graph.tasks.items():
         if "snap-upstream" in name and not "-local" in name:
             yield name
-
-
-@register_target_task("nightly-android")
-def target_tasks_nightly_android(full_task_graph, parameters, graph_config):
-    def filter(task, parameters):
-        # geckoview
-        if task.attributes.get(
-            "shipping_product"
-        ) == "firefox-android" and task.kind in (
-            "beetmover-geckoview",
-            "upload-symbols",
-        ):
-            return True
-
-        # fenix/focus/a-c
-        build_type = task.attributes.get("build-type", "")
-        return build_type in (
-            "nightly",
-            "focus-nightly",
-            "fenix-nightly",
-            "fenix-nightly-firebase",
-            "focus-nightly-firebase",
-        )
-
-    for platform in ("android", "all"):
-        if cron_index_exists(graph_config, parameters, f"nightly-{platform}"):
-            return []
-
-    return [l for l, t in full_task_graph.tasks.items() if filter(t, parameters)]
 
 
 @register_target_task("os-integration")
@@ -1938,17 +1840,6 @@ def target_tasks_test_info_timings_periodic(full_task_graph, parameters, graph_c
         "source-test-file-metadata-test-info-mochitest-timings-periodic",
         "source-test-file-metadata-test-info-manifest-timings-periodic",
         "source-test-file-metadata-test-info-worker-data-periodic",
-    ]
-
-
-@register_target_task("android-macrobenchmark_daily")
-def target_tasks_android_macrobenchmark_daily(
-    full_task_graph, parameters, graph_config
-):
-    return [
-        label
-        for label, task in full_task_graph.tasks.items()
-        if task.kind == "run-macrobenchmark-firebase"
     ]
 
 

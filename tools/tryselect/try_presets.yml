@@ -9,134 +9,6 @@
 
 # yamllint disable rule:line-length
 
-android-fenix:
-    selector: fuzzy
-    full: true
-    description: >-
-        Run Fenix builds and tests.
-    query:
-        - "'build-apk-fenix-debug"
-        - "'signing-apk-fenix-debug"
-        - "'build-apk-fenix-android-test-debug"
-        - "'signing-apk-fenix-android-test-debug"
-        - "'test-apk-fenix-debug"
-        - "'ui-test-apk-fenix-arm-debug"
-        - "'ui-test-apk-fenix-tae-arm-debug"
-        - "'generate-baseline-profile-firebase-fenix-simulation"
-
-android-fenix-prototype:
-    selector: fuzzy
-    full: true
-    no_artifact: true
-    description: >-
-        Build and sign Fenix Nightly without any baseline profile nor PGO.
-    query:
-        - "'signing-apk-fenix-nightly-nobp"
-    try_config_params:
-        enable_always_target:
-            - docker-image
-
-android-frontend:
-    selector: fuzzy
-    full: true
-    description: >-
-        Run Focus and Fenix builds and tests.
-    query:
-        - "'build-apk-fenix-debug"
-        - "'signing-apk-fenix-debug"
-        - "'build-apk-fenix-android-test-debug"
-        - "'signing-apk-fenix-android-test-debug"
-        - "'test-apk-fenix-debug"
-        - "'ui-test-apk-fenix-arm-debug"
-        - "'ui-test-apk-fenix-tae-arm-debug"
-        - "'build-apk-focus-debug"
-        - "'signing-apk-focus-debug"
-        - "'build-apk-focus-android-test-debug"
-        - "'signing-apk-focus-android-test-debug"
-        - "'test-apk-focus-debug"
-        - "'ui-test-apk-focus-arm-debug"
-        - "'generate-baseline-profile-firebase-fenix-simulation"
-
-android-focus:
-    selector: fuzzy
-    description: >-
-        Run Focus builds and tests.
-    query:
-        - "'build-apk-focus-debug"
-        - "'signing-apk-focus-debug"
-        - "'build-apk-focus-android-test-debug"
-        - "'signing-apk-focus-android-test-debug"
-        - "'test-apk-focus-debug"
-        - "'ui-test-apk-focus-arm-debug"
-
-android-fullstack:
-    selector: fuzzy
-    full: true
-    no_artifact: true
-    description: >-
-        Run GeckoView, Focus, and Fenix builds and tests.
-    query:
-        # Firefox Android builds and tests (from android-frontend preset)
-        - "'build-apk-fenix-debug"
-        - "'signing-apk-fenix-debug"
-        - "'build-apk-fenix-android-test-debug"
-        - "'signing-apk-fenix-android-test-debug"
-        - "'test-apk-fenix-debug"
-        - "'ui-test-apk-fenix-arm-debug"
-        - "'ui-test-apk-fenix-tae-arm-debug"
-        - "'build-apk-focus-debug"
-        - "'signing-apk-focus-debug"
-        - "'build-apk-focus-android-test-debug"
-        - "'signing-apk-focus-android-test-debug"
-        - "'test-apk-focus-debug"
-        - "'ui-test-apk-focus-arm-debug"
-        - "'generate-baseline-profile-firebase-fenix-simulation"
-        # GeckoView tests (from android-geckoview preset)
-        - "^source-test-mozlint eslint$ | rejected-words$ | file-perm$ | file-whitespace$"
-        # Miscellaneous Tests
-        - "^test-android !shippable '64 'em-14 !zygote 'gtest | 'cpp | 'geckoview-junit"
-        # Mochitests
-        - "^test-android !shippable !cf !gli !iso      'em-14 'media | 'plain"
-        - "^test-android !shippable !cf !gli !iso !swr 'hw 'media 'debug"
-        - "^test-android !shippable !cf !gli !iso !swr 'hw 'mochitest-webgl 'nofis"
-        # Reftests
-        - "^test-android !shippable !iso 'em-14 'geckoview-crashtest | 'geckoview-reftest 'nofis"
-        # Web Platform Tests
-        - "^test-android !shippable !headless 'em-14 'wdspec"
-        - "^test-android !shippable       !cf !iso            'em-14 'web-platform-tests-crashtest 'debug"
-        - "^test-android !shippable       !cf !iso       !swr 'em-14 'web-platform-tests-crashtest"
-        - "^test-android !shippable !back !cf !iso !ship !swr 'em-14 'web-platform-tests-nofis"
-        - "^test-android !shippable !back !cf !iso            'em-14 'web-platform-tests-reftest 'nofis 'debug"
-        - "^test-android !shippable !back !cf !iso       !swr 'em-14 'web-platform-tests-reftest 'nofis"
-        # XPCShell
-        - "^test-android !shippable !iso 'em-14 'xpcshell"
-
-android-geckoview:
-    selector: fuzzy
-    full: true
-    description: >-
-        Run android-geckoview builds and tests.
-    query:
-        # Lint
-        - "^source-test-mozlint eslint$ | rejected-words$ | file-perm$ | file-whitespace$"
-        # Miscellaneous Tests
-        - "^test-android !shippable '64 'em-14 !zygote 'gtest | 'cpp | 'geckoview-junit"
-        # Mochitests
-        - "^test-android !shippable !cf !gli !iso      'em-14 'media | 'plain"
-        - "^test-android !shippable !cf !gli !iso !swr 'hw 'media 'debug"
-        - "^test-android !shippable !cf !gli !iso !swr 'hw 'mochitest-webgl 'nofis"
-        # Reftests
-        - "^test-android !shippable !iso 'em-14 'geckoview-crashtest | 'geckoview-reftest 'nofis"
-        # Web Platform Tests
-        - "^test-android !shippable !headless 'em-14 'wdspec"
-        - "^test-android !shippable       !cf !iso            'em-14 'web-platform-tests-crashtest 'debug"
-        - "^test-android !shippable       !cf !iso       !swr 'em-14 'web-platform-tests-crashtest"
-        - "^test-android !shippable !back !cf !iso !ship !swr 'em-14 'web-platform-tests-nofis"
-        - "^test-android !shippable !back !cf !iso            'em-14 'web-platform-tests-reftest 'nofis 'debug"
-        - "^test-android !shippable !back !cf !iso       !swr 'em-14 'web-platform-tests-reftest 'nofis"
-        # XPCShell
-        - "^test-android !shippable !iso 'em-14 'xpcshell"
-
 builds:
     selector: fuzzy
     description: >-
@@ -232,22 +104,12 @@ devtools-linux:
         - "'mochitest-devtools-chrome | 'mochitest-chrome-1proc 'linux !spi !asan !tsan"
         - "'xpcshell 'linux !nofis !asan !tsan !condprof !ioi"
 
-fpush-linux-android:
+fpush-linux:
     selector: fuzzy
-    description: >-
-        Runs correctness test suites on Linux and Android emulator platforms, as
-        well as builds across main platforms. The resulting jobs on TreeHerder
-        used to end up looking like a "F" shape (not so much these days) and so
-        this is typically referred to as an F-push. This is useful to do as a
-        general sanity check on changes to cross-platform Gecko code where you
-        unsure of what tests might be affected. Linux and Android (emulator)
-        test coverage are relatively cheap to run and cover a lot of the
-        codebase, while the builds on other platforms catch compilation problems
-        that might result from only building locally on one platform.
+    description: Run Linux debug correctness tests and builds.
     query:
         - "'test-linux2404 'debug- !-shippable !-asan"
-        - "'test-android-em 'debug"
-        - "^build !-shippable !-signing !-asan !-fuzzing !-rusttests !-base-toolchain !-aar- !components !apk !bundle"
+        - "^build-linux !-shippable !-signing !-asan !-fuzzing !-rusttests !-base-toolchain"
 
 freetype:
     selector: fuzzy

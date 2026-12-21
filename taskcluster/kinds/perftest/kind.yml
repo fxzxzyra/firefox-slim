@@ -7,10 +7,7 @@ loader: taskgraph.loader.transform:loader
 kind-dependencies:
     - toolchain
     - build
-    - build-apk
-    - signing-apk
     - fetch
-    - build-fat-aar
 
 transforms:
     - gecko_taskgraph.transforms.perftest:transforms
@@ -20,8 +17,6 @@ transforms:
     - gecko_taskgraph.transforms.task:transforms
 
 tasks-from:
-    - android.yml
-    - android-emulator.yml
     - linux.yml
     - macosx-aarch64.yml
     - windows11-24h2.yml

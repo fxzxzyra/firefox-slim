@@ -5,7 +5,6 @@
 import os
 
 import yaml
-from android_taskgraph import register as register_android_taskgraph
 from mozilla_taskgraph import register as register_mozilla_taskgraph
 from mozsystemmonitor.resourcemonitor import SystemResourceMonitor
 from taskgraph import config as taskgraph_config
@@ -122,7 +121,6 @@ def register(graph_config):
     from gecko_taskgraph.util.verify import profiled_verifications
 
     register_mozilla_taskgraph(graph_config)
-    register_android_taskgraph(graph_config)
 
     # Don't use the upstream verifications, and replace them with our own.
     # TODO Investigate merging our verifications with upstream.

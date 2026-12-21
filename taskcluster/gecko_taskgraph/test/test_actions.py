@@ -203,33 +203,6 @@ def test_openh264(mocker, run_action, get_artifact):
     assert "build" not in to_run
 
 
-def test_googleplay(mocker, run_action, get_artifact):
-    graph = make_graph(
-        make_task(
-            label="push-android-google-fenix-nightly",
-            kind="push-android",
-            attributes={"build-type": "fenix-nightly", "target-store": "google"},
-            task_def={"name": "push-android-google-fenix-nightly"},
-        ),
-        make_task(
-            label="push-android-samsung-fenix-release",
-            kind="push-android",
-            attributes={"build-type": "fenix-release", "target-store": "samsung"},
-            task_def={"name": "push-android-samsung-fenix-release"},
-        ),
-        make_task(label="build", kind="build", task_def={"name": "build"}),
-    )
-    m = mocker.patch("gecko_taskgraph.actions.googleplay.fetch_graph_and_labels")
-    m.return_value = ("gid", graph, {}, None)
-
-    run_action("googleplay", params={"project": "mozilla-central"})
-
-    to_run = get_artifact("to-run.json")
-    assert "push-android-google-fenix-nightly" in to_run
-    assert "push-android-samsung-fenix-release" not in to_run
-    assert "build" not in to_run
-
-
 def test_raptor_extra_options(mocker, responses, run_action, get_artifact):
     task_id = "tid"
     task_def = {
@@ -260,7 +233,7 @@ def test_raptor_extra_options(mocker, responses, run_action, get_artifact):
 def test_run_missing_tests(mocker, responses, run_action, get_artifact):
     graph = make_graph(
         make_task(label="test-foo", kind="test", task_def={"name": "test-foo"}),
-        make_task(label="test-bar", kind="test", task_def={"name": "test-bar"}),
+        make_task(label="test-bar", kind="mochitest", task_def={"name": "test-bar"}),
         make_task(label="build", kind="build", task_def={"name": "build"}),
     )
     m = mocker.patch("gecko_taskgraph.actions.run_missing_tests.fetch_graph_and_labels")
@@ -274,7 +247,7 @@ def test_run_missing_tests(mocker, responses, run_action, get_artifact):
     responses.get(
         f"{ROOT_URL}/artifacts/target-tasks.json",
         status=200,
-        json={"test-foo": {}, "test-bar": {}},
+        json={"test-foo": {}, "test-bar": {}, "build": {}},
     )
 
     run_action("run-missing-tests")

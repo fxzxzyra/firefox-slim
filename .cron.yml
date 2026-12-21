@@ -120,17 +120,6 @@ jobs:
           - mozilla-central
       when: []  # never (hook only)
 
-    - name: nightly-android
-      job:
-          type: decision-task
-          treeherder-symbol: Na
-          target-tasks-method: nightly-android
-          include-push-tasks: true
-      run-on-projects:
-          - mozilla-central
-          - oak
-      when: []  # hook only
-
     - name: general-perf-testing
       job:
           type: decision-task
@@ -391,33 +380,6 @@ jobs:
       when:
           - {hour: 4, minute: 00}
 
-    - name: perftest-fenix-startup
-      job:
-          type: decision-task
-          treeherder-symbol: perftest-fenix-startup
-          target-tasks-method: perftest-fenix-startup
-          include-push-tasks: true
-      run-on-projects:
-          - mozilla-central
-      when:
-          - {hour: 5, minute: 00}
-
-    - name: perftest-on-autoland
-      job:
-          type: decision-task
-          treeherder-symbol: perftest-auto
-          target-tasks-method: perftest-on-autoland
-          include-push-tasks: true
-      when: []
-
-    - name: retrigger-perftests-autoland
-      job:
-          type: decision-task
-          treeherder-symbol: ret-perftest-auto
-          target-tasks-method: retrigger-perftests-autoland
-          include-push-tasks: true
-      when: []
-
     - name: scriptworker-canary
       job:
           type: trigger-action
@@ -505,19 +467,6 @@ jobs:
           - {hour: 15, minute: 15}
           - {hour: 18, minute: 15}
           - {hour: 21, minute: 15}
-
-    - name: android-macrobenchmark-daily
-      job:
-          type: decision-task
-          treeherder-symbol: mbench
-          target-tasks-method: android-macrobenchmark_daily
-          include-push-tasks: true
-      run-on-projects:
-          - mozilla-central
-          - mozilla-beta
-          - mozilla-release
-      when:
-          - {hour: 2, minute: 0}
 
     - name: bhr-aggregate
       job:

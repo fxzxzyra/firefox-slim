@@ -19,21 +19,6 @@ actions for static analysis or to produce instrumented artifacts.
 
 Builds Firefox extensions with `mach build`.
 
-## build-fat-aar
-
-Build architecture-independent GeckoView AAR (Android ARchive) files. This build-like tasks is an
-artifact build (ARMv7, but this is arbitrary) that itself depends on arch-specific Android build
-jobs. It fetches arch-specific AAR files, extracts arch-specific libraries and preference files,
-and then assembles a multi-architecture "fat AAR". Downstream consumers are expected to use
-per-ABI feature splits to produce arch-specific APKs.
-
-If you want to run this task locally, you need to specify these environment variable:
-: - MOZ_ANDROID_FAT_AAR_ARCHITECTURES: must be a comma-separated list of architecture.
-    Eg: "armeabi-v7a,arm64-v8a,x86_64".
-
-- each of MOZ_ANDROID_FAT_AAR_ARM64_V8A, MOZ_ANDROID_FAT_AAR_ARMEABI_V7A,
-  and MOZ_ANDROID_FAT_AAR_X86_64 must be a path relative to MOZ_FETCHES_DIR.
-
 ## build-signing
 
 Many builds must be signed. The build-signing task takes the unsigned `build`
@@ -298,10 +283,6 @@ Publishes the signed ``install-firefox.sh`` (and its detached signature) to the
 bucket backing ``linux.firefox.com``. Runs automatically on mozilla-central; the
 staging variant only runs via an explicit try selection.
 
-## beetmover-geckoview
-
-Beetmover-geckoview publishes the Android library called "geckoview".
-
 ## beetmover-apt
 
 Beetmover-apt publishes Linux .deb packages from the Mozilla archive to our APT repositories.
@@ -381,10 +362,6 @@ Notify when a release has been promoted.
 ## release-notify-started
 
 Notify when a release has been started.
-
-## release-notify-testrail
-
-Create milestones in testrail for the next fenix/focus releases, and send a slack notification.
 
 ## release-bouncer-sub
 
@@ -691,71 +668,17 @@ Test a Firefox Snap built using upstream tooling
 Trigger a CI decision task on comm-central when conditions are met. Currently
 used for verifying third party Rust code is consistent.
 
-## build-bundle
-
-Build Focus, Klar, and Fenix android app bundles.
-
-## build-apk
-
-Build Focus, Klar, and Fenix apks.
-
-## signing-bundle
-
-Sign Focus, Klar, and Fenix android app bundles.
-
-## signing-apk
-
-Sign Focus, Klar, and Fenix apks.
-
-## test-apk
-
-Test Focus, Klar, and Fenix apks.
-
-## ui-test-apk
-
-User interface tests for Focus, Klar, and Fenix apks.
-
 ## android-browsertime
 
 Browsertime tests for android.
-
-## android-startup-test
-
-Startup test for android.
-
-## beetmover-android-app
-
-A beetmover task for android APKs and AABs.
-
-## push-android
-
-Push Focus, Klar and Fenix to the Android app stores: AABs to Google Play,
-Focus and Fenix APKs to the Samsung Galaxy Store, Fenix APKs to the Huawei
-AppGallery, and the Fenix universal APK to the vivo App Store.
 
 ## release-update-product-channel-version
 
 Update the product channel version in Ship-It.
 
-## instrumented-build-apk
-
-Generate instrumented apks used to generate Baseline Profile for Android apps.
-
-## generate-baseline-profile-firebase
-
-Run baseline profile generation for Android on Firebase TestLab.
-
 ## dte-test
 
 Send payload for DTE testing Github Actions.
-
-## run-macrobenchmark-firebase
-
-Run Macrobenchmark for Android on Firebase TestLab.
-
-## instrumented-build-macrobenchmark-apk
-
-Generate instrumented apks used to run Macrobenchmark for Android apps.
 
 ## submit-nightly-release-metadata
 

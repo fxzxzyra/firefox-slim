@@ -146,7 +146,6 @@ keep-runtime-typing = true
 "testing/mozharness/configs/*" = ["E501"]
 # taskgraph's msgspec based Schema evaluates annotations at runtime, so these
 # packages cannot take `from __future__ import annotations`.
-"taskcluster/android_taskgraph/**" = ["FA102"]
 "taskcluster/gecko_taskgraph/**" = ["FA102"]
 "**/*.configure" = ["F821"]
 # These paths contain Python-2 only syntax.

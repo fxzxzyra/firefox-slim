@@ -110,17 +110,6 @@ class Test(Section):
 
 
 @register_section
-class Android(Section):
-    name = "android"
-    kind = "build-apk,build-bundle,test-apk,ui-test-apk"
-    title = "Firefox for Android"
-    attrs = ["kind", "build-type", "shipping-product"]
-
-    def labelfn(self, task):
-        return "{}-{}".format(task["kind"], task.get("build-type"))
-
-
-@register_section
 class Perf(Section):
     name = "perf"
     kind = "test"

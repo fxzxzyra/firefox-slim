@@ -18,23 +18,12 @@ def set_build_schedules_optimization(config, tasks):
             yield task
             continue
 
-        schedules = []
-        if config.kind in ("build-apk", "build-bundle", "test-apk", "ui-test-apk"):
-            # These are APK builds for Fenix or Focus
-            schedules = ["android"]
+        family = platform_family(task["attributes"]["build_platform"])
+        schedules = [family]
 
-            if "fenix" in task["name"]:
-                schedules.append("fenix")
-            elif "focus" in task["name"] or "klar" in task["name"]:
-                schedules.append("focus-android")
-
-        else:
-            family = platform_family(task["attributes"]["build_platform"])
-            schedules = [family]
-
-            if family != "android":
-                # These are not GeckoView builds, so are associated with Firefox.
-                schedules.append("firefox")
+        if family != "android":
+            # These are not GeckoView builds, so are associated with Firefox.
+            schedules.append("firefox")
 
         task["optimization"] = {"build": schedules}
         yield task

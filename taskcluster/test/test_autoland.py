@@ -16,7 +16,6 @@ PARAMS = {
 def test_tasks_have_optimization(full_task_graph, filter_tasks):
     kinds = (
         "artifact_build",
-        "build-fat-aar",
         "build",
         "generate-profile",
         "hazard",

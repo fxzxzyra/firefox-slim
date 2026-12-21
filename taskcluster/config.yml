@@ -481,7 +481,6 @@ release-promotion:
     products:
         - 'devedition'
         - 'firefox'
-        - 'firefox-android'
     rebuild-kinds:
         - docker-image
         - fetch
@@ -522,17 +521,6 @@ release-promotion:
             target-tasks-method: ship_desktop
             version-bump: true
             partial-updates: true
-        promote_android:
-            product: firefox-android
-            target-tasks-method: promote_android
-        push_android:
-            product: firefox-android
-            target-tasks-method: push_android
-        ship_android:
-            product: firefox-android
-            target-tasks-method: ship_android
-
-
 scriptworker:
     # See additional configuration in taskcluster/gecko_taskgraph/util/scriptworker.py
     scope-prefix: 'project:releng'
@@ -661,14 +649,6 @@ workers:
                         by-release-level:
                             production: '{trust-domain}-3-beetmover'
                             staging: '{trust-domain}-1-beetmover'
-        beetmover-android:
-            provisioner: scriptworker-k8s
-            implementation: scriptworker-beetmover
-            os: linux
-            worker-type:
-                by-release-level:
-                    production: '{trust-domain}-3-beetmover'
-                    staging: '{trust-domain}-1-beetmover'
         shipit:
             provisioner: scriptworker-k8s
             implementation: shipit
@@ -703,11 +683,6 @@ workers:
                 by-release-level:
                     production: gecko-signing-mac14m2
                     staging: dep-gecko-signing-mac14m2
-        push-apk:
-            provisioner: scriptworker-k8s
-            implementation: scriptworker-pushapk
-            os: linux
-            worker-type: '{trust-domain}-{level}-pushapk'
         pushflatpak:
             provisioner: scriptworker-k8s
             implementation: push-flatpak
