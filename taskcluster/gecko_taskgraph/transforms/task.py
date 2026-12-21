@@ -967,9 +967,8 @@ class IscriptSchema(Schema, forbid_unknown_fields=False, kw_only=True):
         Literal[
             "apple_notarization",
             "apple_notarization_stacked",
-            "mac_sign_and_pkg",
-            "mac_sign_pkg",
-            "mac_sign_and_pkg_hardened",
+            "mac_sign",
+            "mac_sign_hardened",
             "mac_geckodriver",
             "mac_notarize_geckodriver",
             "mac_single_file",
@@ -977,7 +976,6 @@ class IscriptSchema(Schema, forbid_unknown_fields=False, kw_only=True):
         ]
     ] = None
     entitlements_url: Optional[str] = None
-    requirements_plist_url: Optional[str] = None
     provisioning_profile_config: Optional[list[IscriptProvisioningProfileSchema]] = None
     hardened_sign_config: Optional[list[IscriptHardenedSignConfigSchema]] = None
 
@@ -994,7 +992,6 @@ def build_iscript_payload(config, task, task_def):
         task_def["payload"]["behavior"] = worker["mac-behavior"]
         for attribute in (
             "entitlements-url",
-            "requirements-plist-url",
             "hardened-sign-config",
             "provisioning-profile-config",
         ):

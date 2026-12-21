@@ -268,20 +268,6 @@ hfsplus-tools:
         headers:
             - "Accept: application/octet-stream"
 
-xar:
-    description: xar source code
-    fetch:
-        type: git
-        repo: https://github.com/gabrielesvelto/xar
-        revision: 199ff76a7463f6b6a2548b4db29cd3dd5026df69
-
-bomutils:
-    description: bomutils (mkbom) source code
-    fetch:
-        type: git
-        repo: https://github.com/hogliux/bomutils
-        revision: 0e7dc7eefefb3a0ba2ef3a432cdc1089ac40740c
-
 rust-size:
     description: rust-size source code
     fetch:

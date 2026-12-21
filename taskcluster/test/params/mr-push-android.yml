@@ -282,7 +282,6 @@ existing_tasks:
   fetch-afl-plus-plus-4.0: SwxmShGtQPGXhgpzWX1fOw
   fetch-android-ndk-rs: LM7iP67OQMCy3dNzZPc_hg
   fetch-binutils-2.31.1: XF3YLaLVTdSbKudnfBm-Lw
-  fetch-bomutils: f06ZqOI_S4OcoYU6dt8izQ
   fetch-cabextract: QrNGDnVVTtWblK2OAZku6g
   fetch-cargo-vet: D2WZL_g5Ry6Ru24d_Etw5g
   fetch-cbindgen-0.28.0: UCUFcZ5cQSGG9RY0arvqaw
@@ -357,7 +356,6 @@ existing_tasks:
   fetch-windows-rs: bkvPuVBWSW25okMfR41I8g
   fetch-wine: HgaTz-5OQjCkLw98FRZpmQ
   fetch-wix-3.14.0: Z_PdZ4LqSpOrclgBrG0CYw
-  fetch-xar: VDJPtKMkRHau8SYcXCupMQ
   fetch-xz-5.4.4: QnZJE0cBRgewakwV7l7Kdw
   fuzzing-grizzly-linux32-opt: Eeqm_JhOTYWvE6vFWoqH6Q
   fuzzing-grizzly-linux64-debug: UxQNrronROOkfhG39M051Q
@@ -1940,7 +1938,6 @@ existing_tasks:
   toolchain-linux64-makecab: LyeQ9Yh7TWqe21_0zmXuFw
   toolchain-linux64-mar-tools: YE2FxkyASo-MNpocMiHCHQ
   toolchain-linux64-minidump-stackwalk: RRToev6ATiSIeTVoH0Phiw
-  toolchain-linux64-mkbom: M_GW3nCjTwO-l5zMn0EyJQ
   toolchain-linux64-msix-packaging: WwBiPF-HTLeE-T2p5qsp-g
   toolchain-linux64-nasm: TV2m-sdURA6IB3QPpY0AGw
   toolchain-linux64-nasm-2.14.02: f3p-KKMLTLq3OnYj5oZorQ
@@ -1969,7 +1966,6 @@ existing_tasks:
   toolchain-linux64-wine: SPnl9fgyT6WjDtZB_tpi-g
   toolchain-linux64-x64-compiler-rt-19: XBFalWhyQ7uq6AdjATFCzw
   toolchain-linux64-x64-compiler-rt-20: AY-KVJ_kRnKqKhHUD5B6cg
-  toolchain-linux64-xar: PwUbbnzBT_mdKXp7sF1-Rg
   toolchain-linux64-zucchini-bin: fVgyG9FDQzukx7HEuWtBrw
   toolchain-macosx64-aarch64-cargo-vet: UHnfdRFyRTCZgnkMJknWlA
   toolchain-macosx64-aarch64-cbindgen: Elv0lF4GSVe_TnTyR_ao2w

@@ -51,13 +51,6 @@ CONFIG_PER_BOUNCER_PRODUCT = {
             "default": "{product}-{previous_version}-{version}.partial.mar",
         },
     },
-    "pkg": {
-        "name_postfix": "-pkg-SSL",
-        "path_template": RELEASES_PATH_TEMPLATE,
-        "file_names": {
-            "osx": "{pretty_product}%20{version}.pkg",
-        },
-    },
     "langpack": {
         "name_postfix": "-langpack-SSL",
         "path_template": RELEASES_PATH_TEMPLATE.replace(":lang", "xpi"),

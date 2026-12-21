@@ -27,6 +27,4 @@ subsuite = "mozbuild"
 
 ["test_path.py"]
 
-["test_pkg.py"]
-
 ["test_unify.py"]

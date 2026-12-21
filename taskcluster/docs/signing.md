@@ -74,7 +74,7 @@ file will also need to be signed. These kinds include `repackage-signing`,
 `release-source-signing` and `partials-signing` sign the release source tarball
 and partial update MARs.
 
-**Mac signing and notarization**: For mac, we have `*-mac-signing`, which signs the app and pkg, `*-mac-notarization` submits to Apple and staples the resulting ticket to the binaries.
+**Mac signing and notarization**: For mac, we have `*-mac-signing`, which signs the app, `*-mac-notarization` submits to Apple and staples the resulting ticket to the binaries.
 
 We generate signed checksums at the top of the releases directories, like
 in [60.0]. To generate these, we have the checksums signing kinds, including

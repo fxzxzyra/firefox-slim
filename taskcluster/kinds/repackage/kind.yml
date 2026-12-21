@@ -64,8 +64,8 @@ tasks:
                 macosx64\b.*:
                     by-build-type:
                         # Debug builds can't be attributable
-                        debug: [dmg, mar, pkg]
-                        default: [dmg-attrib, mar, pkg]
+                        debug: [dmg, mar]
+                        default: [dmg-attrib, mar]
                 linux.*: [mar]
         fetches:
             toolchain:

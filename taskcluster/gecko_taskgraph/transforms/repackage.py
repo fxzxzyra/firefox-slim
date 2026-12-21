@@ -136,13 +136,6 @@ PACKAGE_FORMATS = {
         },
         "output": "target.dmg",
     },
-    "pkg": {
-        "args": ["pkg"],
-        "inputs": {
-            "input": "target{archive_format}",
-        },
-        "output": "target.pkg",
-    },
     "deb": {
         "args": [
             "deb",
@@ -522,8 +515,6 @@ def make_job_description(config, jobs):
                 "linux64-libdmg",
                 "linux64-hfsplus",
                 "linux64-node",
-                "linux64-xar",
-                "linux64-mkbom",
             ])
 
         if "shipping-phase" in job:

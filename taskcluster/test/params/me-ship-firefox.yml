@@ -2739,7 +2739,6 @@ existing_tasks:
   fetch-afl-plus-plus-4.0: FQxWi_fCQY6Sj8hLX1xvww
   fetch-binutils-2.31.1: BbSeIjAsQEeNPrUmi9qSvQ
   fetch-binutils-2.41: asY4CzuNQ8iw82KVSLm8bQ
-  fetch-bomutils: E1Y0-sPiT0W093s8zTUv8w
   fetch-cabextract: TXFUukhtQQeaoQiquCzhkA
   fetch-cargo-vet: Be8GRMUrSyG7nimLjTGywQ
   fetch-cbindgen: GtMOOg-3SiWN4rr_SpdPTQ
@@ -2816,7 +2815,6 @@ existing_tasks:
   fetch-windows-rs: d-MnrsjmSuakNmgjVPXTMg
   fetch-wine: HUtCbj_QSDS5y31LN_t-xg
   fetch-wix-3.14.0: MMK2okyvQCaZcuRSwH2SAA
-  fetch-xar: KpFhxUDvSiKPyEHSKtB2sw
   fetch-xz-5.4.4: DzysxUpBQgy2AXW3jdKMQA
   fetch-zlib-1.3.1: RNlHA3q_R8ecJxMCjAU3cA
   firefox-push-to-release: Sbl7IHkeQIy6TeH8l7HX2A
@@ -9850,7 +9848,6 @@ existing_tasks:
   toolchain-linux64-mingw-fxc2-x86: K3SAzbyFQDuTBZq5irzMQA
   toolchain-linux64-mingw32-nsis: XFQgPd7IRLucVbCLqL4GIw
   toolchain-linux64-minidump-stackwalk: WkKnLynjQyuMWZEm9qoZZg
-  toolchain-linux64-mkbom: RIm4OfOPRTKNXQeKap_rQg
   toolchain-linux64-msix-packaging: TOoiy4VbSO6I6nxU_KH2NA
   toolchain-linux64-nasm: W-928CXqQymLjObAOUO8HQ
   toolchain-linux64-nasm-2.14.02: agGTBFDjT6Oy3tfL9vP-gA
@@ -9882,7 +9879,6 @@ existing_tasks:
   toolchain-linux64-x64-compiler-rt-20: doWmeQwfSgaLSBBJ1kxOiQ
   toolchain-linux64-x86-compiler-rt-19: SFoPT0NuQpSkejsGHA-V_A
   toolchain-linux64-x86-compiler-rt-20: eYG2VOHxScGIu5uPVcTwMA
-  toolchain-linux64-xar: CNZQA93TQwqufQU0_9Hqzg
   toolchain-linux64-zucchini-bin: QWKolnPDSWSLwwVQZJ7YmQ
   toolchain-macosx64-aarch64-cargo-vet: CoCPgb04SLaJanGVxfrLKw
   toolchain-macosx64-aarch64-cbindgen: aFgKPxr2SXae7suYaoUVdQ

@@ -52,8 +52,8 @@ tasks:
         bouncer-platforms: [linux64, linux64-aarch64, osx]
         bouncer-products:
             by-release-type:
-                default: [complete-mar, installer, installer-ssl, partial-mar, pkg, langpack]
-                esr.*: [complete-mar, installer, installer-ssl, partial-mar, pkg, langpack]
+                default: [complete-mar, installer, installer-ssl, partial-mar, langpack]
+                esr.*: [complete-mar, installer, installer-ssl, partial-mar, langpack]
         shipping-product: firefox
         treeherder:
             platform: firefox-release/opt

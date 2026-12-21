@@ -63,7 +63,6 @@ def generate_specifications_of_artifacts_to_sign(
                 {
                     "artifacts": [
                         get_artifact_path(job, "{locale}/target.tar.gz"),
-                        get_artifact_path(job, "{locale}/target.pkg"),
                     ],
                     "formats": formats,
                 }

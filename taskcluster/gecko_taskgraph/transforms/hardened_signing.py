@@ -82,7 +82,7 @@ def add_hardened_sign_config(config, jobs):
         ]
 
         job["worker"]["hardened-sign-config"] = hardened_sign_config
-        job["worker"]["mac-behavior"] = "mac_sign_and_pkg_hardened"
+        job["worker"]["mac-behavior"] = "mac_sign_hardened"
         yield job
 
 

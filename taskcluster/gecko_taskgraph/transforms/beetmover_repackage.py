@@ -152,8 +152,6 @@ def make_task_description(config, jobs):
             ("partials-signing", "partials-signing"),
             (attribution_name, attribution_name),
             (repackage_deb_name, repackage_deb_name),
-            ("repackage-pkg-notarization", "repackage-pkg-notarization"),
-            ("repackage-l10n-pkg-notarization", "repackage-l10n-pkg-notarization"),
             ("upload-symbols", "upload-symbols"),
             ("upload-symbols-dummy", "upload-symbols-dummy"),
         ]

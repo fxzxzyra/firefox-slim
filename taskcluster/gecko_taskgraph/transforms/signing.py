@@ -11,7 +11,6 @@ import msgspec
 from mozilla_taskgraph.util.attributes import copy_attributes_from_dependent_job
 from taskgraph.transforms.base import TransformSequence
 from taskgraph.util.dependencies import get_primary_dependency
-from taskgraph.util.keyed_by import evaluate_keyed_by
 from taskgraph.util.schema import Schema, taskref_or_string_msgspec
 
 from gecko_taskgraph.transforms.task import TaskDescriptionSchema
@@ -80,25 +79,6 @@ def delete_name(config, jobs):
 
 
 transforms.add_validate(SigningDescriptionSchema)
-
-
-@transforms.add
-def add_requirements_link(config, jobs):
-    for job in jobs:
-        dep_job = get_primary_dependency(config, job)
-        assert dep_job
-        requirements_path = evaluate_keyed_by(
-            config.graph_config["mac-signing"]["mac-requirements"],
-            "mac requirements",
-            {
-                "platform": dep_job.attributes.get("build_platform"),
-            },
-        )
-        if requirements_path:
-            job["requirements-plist-url"] = config.params.file_url(
-                requirements_path,
-            )
-        yield job
 
 
 @transforms.add
@@ -214,7 +194,7 @@ def make_task_description(config, jobs):
         elif "macosx" in build_platform:
             # iscript overrides
             task["worker"]["implementation"] = "iscript"
-            task["worker"]["mac-behavior"] = "mac_sign_and_pkg"
+            task["worker"]["mac-behavior"] = "mac_sign"
 
             worker_type_alias_map = {
                 "linux-depsigning": "mac-depsigning",
@@ -226,9 +206,8 @@ def make_task_description(config, jobs):
                 f" ({worker_type_alias} not found in mapping)"
             )
             worker_type_alias = worker_type_alias_map[worker_type_alias]
-            for attr in ("entitlements-url", "requirements-plist-url"):
-                if job.get(attr):
-                    task["worker"][attr] = job[attr]
+            if job.get("entitlements-url"):
+                task["worker"]["entitlements-url"] = job["entitlements-url"]
 
         task["worker-type"] = worker_type_alias
         if treeherder:

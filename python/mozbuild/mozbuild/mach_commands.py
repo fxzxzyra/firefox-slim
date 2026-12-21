@@ -2988,13 +2988,8 @@ def _environment_json(command_context, out, verbose):
     description="Repackage artifacts into different formats.",
 )
 def repackage(command_context):
-    """Repackages artifacts into different formats.
-
-    This is generally used after packages are signed by the signing
-    scriptworkers in order to bundle things up into shippable formats, such as a
-    .dmg on OSX or an installer exe on Windows.
-    """
-    print("Usage: ./mach repackage [dmg|pkg|installer|mar] [args...]")
+    """Repackage build artifacts into distribution formats."""
+    print("Usage: ./mach repackage <format> [args...]")
 
 
 @SubCommand(
@@ -3272,19 +3267,6 @@ def repackage_dmg(command_context, input, output, attribution_sentinel, compress
     from mozbuild.repackaging.dmg import repackage_dmg
 
     repackage_dmg(input, output, attribution_sentinel, compression)
-
-
-@SubCommand("repackage", "pkg", description="Repackage a tar file into a .pkg for OSX")
-@CommandArgument("--input", "-i", type=str, required=True, help="Input filename")
-@CommandArgument("--output", "-o", type=str, required=True, help="Output filename")
-def repackage_pkg(command_context, input, output):
-    if not os.path.exists(input):
-        print("Input file does not exist: %s" % input)
-        return 1
-
-    from mozbuild.repackaging.pkg import repackage_pkg
-
-    repackage_pkg(input, output)
 
 
 @SubCommand(

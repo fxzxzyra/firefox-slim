@@ -25,8 +25,6 @@ kind-dependencies:
     - shippable-l10n-mac-signing
     - shippable-l10n-mac-notarization
     - partials-signing
-    - repackage-pkg-notarization
-    - repackage-l10n-pkg-notarization
     - mar-signing
     - mar-signing-l10n
     - attribution
