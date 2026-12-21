@@ -138,13 +138,6 @@ LOCAL_INCLUDES += [
     "/xpcom/base",
 ]
 
-if CONFIG["OS_TARGET"] == "Android":
-    DEFINES["ANDROID_NDK_MAJOR_VERSION"] = CONFIG["ANDROID_NDK_MAJOR_VERSION"]
-    DEFINES["ANDROID_NDK_MINOR_VERSION"] = CONFIG["ANDROID_NDK_MINOR_VERSION"]
-    LOCAL_INCLUDES += [
-        # We need access to Breakpad's getcontext(3) which is suitable for Android
-        "/toolkit/crashreporter/google-breakpad/src/common/android/include",
-    ]
 
 if CONFIG["MOZ_VTUNE"]:
     DEFINES["MOZ_VTUNE_INSTRUMENTATION"] = True

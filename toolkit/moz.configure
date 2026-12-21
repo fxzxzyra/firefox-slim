@@ -1029,10 +1029,6 @@ set_config("MOZ_PACKAGER_MINIFY", True, when=enable_minify.properties)
 set_config("MOZ_PACKAGER_MINIFY_JS", True, when=enable_minify.js)
 
 
-
-
-
-
 @depends(toolkit)
 def omnijar_name(toolkit):
     # Fennec's static resources live in the assets/ folder of the
@@ -1051,8 +1047,6 @@ project_flag(
     help="Build Firefox Health Reporter Service",
     set_as_define=True,
 )
-
-
 
 
 project_flag(
@@ -1079,8 +1073,6 @@ project_flag(
     help="Block users from starting profiles last used by a newer build",
     set_as_define=True,
 )
-
-
 
 
 option(
@@ -1601,13 +1593,11 @@ with only_when("--enable-compile-environment"):
     @depends(
         "--enable-packed-relative-relocs",
         have_arc4random,
-        android_version,
         when=target_has_linux_kernel,
     )
-    def may_use_pack_relative_relocs(enable, have_arc4random, android_version):
-        # Packed relative relocations are only supported on Android since
-        # version 11 (API 30), in glibc since version 2.36, and in musl
-        # since version 1.2.4.
+    def may_use_pack_relative_relocs(enable, have_arc4random):
+        # Packed relative relocations are supported in glibc since version
+        # 2.36, and in musl since version 1.2.4.
         # glibc 2.36 also added the arc4random function, which is our proxy
         # to detect this (or newer) version being used.
         # When targetting those newer versions, we allow ourselves to use
@@ -1618,8 +1608,6 @@ with only_when("--enable-compile-environment"):
             return True
         if not enable and enable.origin != "default":
             return False
-        if android_version:
-            return android_version >= 30
         return have_arc4random
 
     @depends(
@@ -4119,8 +4107,19 @@ def application_install_paths(prefix, libdir, app_name):
 
 
 set_config("MOZ_APP_LIBDIR_FROM_BINDIR", application_install_paths.library_from_bin)
-set_config("MOZ_APP_LIBDIR_FROM_LIBEXEC", application_install_paths.library_from_helpers)
+set_config(
+    "MOZ_APP_LIBDIR_FROM_LIBEXEC", application_install_paths.library_from_helpers
+)
 set_config("MOZ_APP_BINDIR_FROM_LIBEXEC", application_install_paths.bin_from_helpers)
-set_define("MOZ_APP_LIBDIR_FROM_BINDIR", depends(application_install_paths)(lambda p: f'"{p.library_from_bin}"'))
-set_define("MOZ_APP_LIBEXEC_FROM_LIBDIR", depends(application_install_paths)(lambda p: f'"{p.helpers_from_library}"'))
-set_define("MOZ_APP_DATADIR_FROM_LIBDIR", depends(application_install_paths)(lambda p: f'"{p.data_from_library}"'))
+set_define(
+    "MOZ_APP_LIBDIR_FROM_BINDIR",
+    depends(application_install_paths)(lambda p: f'"{p.library_from_bin}"'),
+)
+set_define(
+    "MOZ_APP_LIBEXEC_FROM_LIBDIR",
+    depends(application_install_paths)(lambda p: f'"{p.helpers_from_library}"'),
+)
+set_define(
+    "MOZ_APP_DATADIR_FROM_LIBDIR",
+    depends(application_install_paths)(lambda p: f'"{p.data_from_library}"'),
+)

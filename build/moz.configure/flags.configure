@@ -102,12 +102,6 @@ with only_when(building_with_gnu_compatible_cc):
 
 add_flag("-D_HAS_EXCEPTIONS=0", when=target_is_windows)
 
-# We only use -faddrsig with clang on android, and all version of clang we
-# support have it.
-add_addrsig_flag = depends(c_compiler, when=target_is_android)(
-    lambda c: c.type == "clang"
-)
-
 # Make sure that path separators are consistent in cross builds.
 check_and_add_flag("-ffile-reproducible", when=target_is_windows)
 
@@ -120,13 +114,12 @@ check_and_add_flag("-fdiagnostics-absolute-paths")
     extra_toolchain_flags,
     linker_ldflags,
     llvm_objdump,
-    add_addrsig_flag,
     when=building_with_gnu_compatible_cc & gcc_use_gnu_ld & enable_icf,
 )
 @checking("whether the linker supports Identical Code Folding")
 @imports("os")
 def linker_supports_icf(
-    c_compiler, extra_toolchain_flags, linker_ldflags, llvm_objdump, add_addrsig_flag
+    c_compiler, extra_toolchain_flags, linker_ldflags, llvm_objdump
 ):
     with create_temporary_file(suffix=".out") as bin_path:
         if (
@@ -140,7 +133,6 @@ def linker_supports_icf(
                                  int main() {return 0;}
                                  """,
                 ["-o", bin_path, "-Wl,--icf=safe", "-ffunction-sections"]
-                + (["-faddrsig"] if add_addrsig_flag else [])
                 + extra_toolchain_flags,
                 wrapper=c_compiler.wrapper,
                 onerror=lambda: None,
@@ -160,11 +152,8 @@ def linker_supports_icf(
                 return foo_addr == bar_addr and foo_addr is not None
 
 
-@depends(compilation_flags, linker_flags, add_addrsig_flag, when=linker_supports_icf)
-def add_icf_flags(compilation_flags, linker_flags, add_addrsig_flag):
-    if add_addrsig_flag:
-        compilation_flags.cflags.append("-faddrsig")
-        compilation_flags.cxxflags.append("-faddrsig")
+@depends(linker_flags, when=linker_supports_icf)
+def add_icf_flags(linker_flags):
     linker_flags.ldflags.append("-Wl,--icf=safe")
 
 
@@ -649,12 +638,10 @@ def os_cppflags(env_cppflags):
     return flags
 
 
-@depends("CFLAGS", compilation_flags, android_flags, all_arm_flags)
+@depends("CFLAGS", compilation_flags, all_arm_flags)
 @imports(_from="mozshellutil", _import="split")
-def os_cflags(env_cflags, compilation_flags, android_flags, all_arm_flags):
+def os_cflags(env_cflags, compilation_flags, all_arm_flags):
     flags = []
-    if android_flags:
-        flags.extend(android_flags.cflags)
     if all_arm_flags:
         flags.extend(all_arm_flags)
     flags.extend(compilation_flags.cflags)
@@ -663,12 +650,10 @@ def os_cflags(env_cflags, compilation_flags, android_flags, all_arm_flags):
     return flags
 
 
-@depends("CXXFLAGS", compilation_flags, android_flags, all_arm_flags)
+@depends("CXXFLAGS", compilation_flags, all_arm_flags)
 @imports(_from="mozshellutil", _import="split")
-def os_cxxflags(env_cxxflags, compilation_flags, android_flags, all_arm_flags):
+def os_cxxflags(env_cxxflags, compilation_flags, all_arm_flags):
     flags = []
-    if android_flags:
-        flags.extend(android_flags.cxxflags)
     if all_arm_flags:
         flags.extend(all_arm_flags)
     flags.extend(compilation_flags.cxxflags)
@@ -680,7 +665,6 @@ def os_cxxflags(env_cxxflags, compilation_flags, android_flags, all_arm_flags):
 @depends(
     "ASFLAGS",
     asm_flags,
-    android_flags,
     all_arm_flags,
     defines_cpp_flags,
     c_compiler,
@@ -690,16 +674,12 @@ def os_cxxflags(env_cxxflags, compilation_flags, android_flags, all_arm_flags):
 def os_asflags(
     env_asflags,
     asm_flags,
-    android_flags,
     all_arm_flags,
     defines_cpp_flags,
     c_compiler,
     build_project,
 ):
     flags = []
-    if android_flags:
-        flags.extend(android_flags.asflags)
-        flags.append("-DANDROID")
     if all_arm_flags:
         flags.extend(all_arm_flags)
     flags.extend(asm_flags.asflags)
