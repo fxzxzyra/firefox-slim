@@ -425,7 +425,7 @@ def make_job_description(config, jobs):
             "clone-with": "hg",
             "script": "mozharness/scripts/repackage.py",
             "job-script": "taskcluster/scripts/builder/repackage.sh",
-            "actions": ["setup", "repackage"],
+            "actions": ["repackage"],
             "extra-config": {
                 "repackage_config": repackage_config,
             },

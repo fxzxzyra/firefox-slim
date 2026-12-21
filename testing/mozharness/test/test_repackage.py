@@ -4,7 +4,7 @@
 
 import sys
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import mozunit
 from scripts.repackage import Repackage
@@ -29,6 +29,26 @@ class TestRepackage(unittest.TestCase):
         self.script.mkdir_p = Mock()
         self.script.query_env = Mock(return_value={"LANG": "C.UTF-8"})
         self.script.run_command = Mock()
+
+    def test_output_paths_preserve_locale(self):
+        for locale in (None, "fr"):
+            with self.subTest(locale=locale):
+                script = Repackage.__new__(Repackage)
+                script.config = {"locale": locale}
+                script.abs_dirs = {}
+                with patch(
+                    "scripts.repackage.BaseScript.query_abs_dirs",
+                    return_value={
+                        "base_work_dir": "/worker",
+                        "abs_work_dir": "/worker/workspace",
+                    },
+                ):
+                    dirs = script.query_abs_dirs()
+                self.assertEqual(dirs["abs_input_dir"], "/worker/fetches")
+                self.assertEqual(
+                    dirs["abs_output_dir"],
+                    "/worker/workspace/outputs" + ("/fr" if locale else ""),
+                )
 
     def test_linux_package_command(self):
         self.script.config["repackage_config"] = [{

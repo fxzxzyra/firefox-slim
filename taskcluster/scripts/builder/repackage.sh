@@ -5,7 +5,7 @@ set -x -e
 echo "running as" $(id)
 
 ####
-# Taskcluster friendly wrapper for performing fx desktop builds via mozharness.
+# Run Linux repackaging with the fetched toolchains.
 ####
 
 # Inputs, with defaults
@@ -15,8 +15,6 @@ echo "running as" $(id)
 : MOZHARNESS_CONFIG_PATHS       ${MOZHARNESS_CONFIG_PATHS}
 : MOZHARNESS_ACTIONS            ${MOZHARNESS_ACTIONS}
 : MOZHARNESS_OPTIONS            ${MOZHARNESS_OPTIONS}
-
-: TOOLTOOL_CACHE                ${TOOLTOOL_CACHE:=/builds/worker/tooltool-cache}
 
 : MOZ_SCM_LEVEL                 ${MOZ_SCM_LEVEL:=1}
 
@@ -50,11 +48,6 @@ debug_flag=""
 if [ 0$DEBUG -ne 0 ]; then
   debug_flag='--debug'
 fi
-
-# $TOOLTOOL_CACHE bypasses mozharness completely and is read by tooltool_wrapper.sh to set the
-# cache.  However, only some mozharness scripts use tooltool_wrapper.sh, so this may not be
-# entirely effective.
-export TOOLTOOL_CACHE
 
 export MOZ_OBJDIR
 
