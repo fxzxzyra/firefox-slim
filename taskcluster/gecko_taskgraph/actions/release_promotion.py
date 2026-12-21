@@ -234,11 +234,6 @@ def get_flavors(graph_config, param):
                 "properties": {},
                 "additionalProperties": True,
             },
-            "release_enable_emefree": {
-                "type": "boolean",
-                "default": False,
-                "description": "Toggle for creating EME-free repacks",
-            },
         },
         "required": ["release_promotion_flavor", "build_number"],
     },
@@ -351,7 +346,6 @@ def release_promotion_action(parameters, graph_config, input, task_group_id, tas
     if release_promotion_flavor == "promote_firefox_partner_repack":
         release_enable_partner_repack = True
         release_enable_partner_attribution = False
-        release_enable_emefree = False
         # An off-cycle respin starts here, and picking up partner config changes
         # is the point of it, so resolve the config afresh rather than inherit.
         # An off-cycle push or ship flavor (bug 1943594) must not join this
@@ -361,13 +355,11 @@ def release_promotion_action(parameters, graph_config, input, task_group_id, tas
     elif release_promotion_flavor == "promote_firefox_partner_attribution":
         release_enable_partner_repack = False
         release_enable_partner_attribution = True
-        release_enable_emefree = False
         reuse_partner_config = False
     else:
         # for promotion or ship phases, we use the action input to turn the repacks/attribution off
         release_enable_partner_repack = input["release_enable_partner_repack"]
         release_enable_partner_attribution = input["release_enable_partner_attribution"]
-        release_enable_emefree = input["release_enable_emefree"]
         reuse_partner_config = True
 
     partner_url_config = get_partner_url_config(parameters, graph_config)
@@ -381,19 +373,15 @@ def release_promotion_action(parameters, graph_config, input, task_group_id, tas
         and not partner_url_config["release-partner-attribution"]
     ):
         raise Exception("Can't enable partner attribution when no config url found")
-    if release_enable_emefree and not partner_url_config["release-eme-free-repack"]:
-        raise Exception("Can't enable EMEfree repacks when no config url found")
     parameters["release_enable_partner_repack"] = release_enable_partner_repack
     parameters["release_enable_partner_attribution"] = (
         release_enable_partner_attribution
     )
-    parameters["release_enable_emefree"] = release_enable_emefree
 
     partner_config = input.get("release_partner_config")
     if not partner_config and any([
         release_enable_partner_repack,
         release_enable_partner_attribution,
-        release_enable_emefree,
     ]):
         if reuse_partner_config:
             partner_config = get_previous_partner_config(previous_graph_ids)

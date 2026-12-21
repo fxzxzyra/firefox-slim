@@ -41,8 +41,6 @@ def chunk_partners(config, jobs):
             # we chunk mac signing
             if config.kind in (
                 "release-partner-repack-signing",
-                "release-eme-free-repack-signing",
-                "release-eme-free-repack-mac-signing",
                 "release-partner-repack-mac-signing",
             ):
                 repacks_per_chunk = job.get("repacks-per-chunk")

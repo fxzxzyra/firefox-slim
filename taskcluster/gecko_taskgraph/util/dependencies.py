@@ -138,7 +138,7 @@ def chunk_locale_grouping(config, tasks):
 def partner_repack_ids_grouping(config, tasks):
     """Split by partner_repack_ids (but also by platform, build-type, product)
 
-    This grouping is written for release-{eme-free,partner}-repack-signing.
+    This grouping is written for release-partner-repack-signing.
 
     """
     groups = {}

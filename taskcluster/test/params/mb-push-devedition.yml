@@ -9404,7 +9404,6 @@ phabricator_diff: null
 project: mozilla-beta
 pushdate: 1774429450
 pushlog_id: '25169'
-release_enable_emefree: false
 release_enable_partner_attribution: false
 release_enable_partner_repack: false
 release_eta: null

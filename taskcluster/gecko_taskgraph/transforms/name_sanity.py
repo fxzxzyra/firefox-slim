@@ -26,9 +26,7 @@ def make_label(config, jobs):
             template = "{kind}-{locale}-{build_platform}/{build_type}"
         elif attr("l10n_chunk"):
             template = "{kind}-{build_platform}-{l10n_chunk}/{build_type}"
-        elif config.kind.startswith("release-eme-free") or config.kind.startswith(
-            "release-partner-repack"
-        ):
+        elif config.kind.startswith("release-partner-repack"):
             suffix = job.get("extra", {}).get("repack_suffix", None) or job.get(
                 "extra", {}
             ).get("repack_id", None)

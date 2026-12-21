@@ -512,48 +512,6 @@ Sets up bouncer products for partners.
 
 Utilises landoscript to perform tagging that should happen near the start of a release.
 
-## release-eme-free-repack
-
-Generates customized versions of releases for eme-free repacks.
-
-## release-eme-free-repack-signing
-
-Internal signing of eme-free repacks
-
-## release-eme-free-repack-repackage
-
-Repackaging of eme-free repacks.
-
-## release-eme-free-repack-repackage-signing
-
-External signing of eme-free repacks.
-
-## release-eme-free-repack-beetmover
-
-Moves the eme-free repacks to S3 buckets.
-
-## release-eme-free-repack-beetmover-checksums
-
-Moves the beetmover checksum for eme-free repacks to S3 buckets.
-
-## release-eme-free-repack-mac-signing
-
-Mac signing without notarization.
-
-Uses a self-signed certificate on level 1 environments.
-
-Shippable downstream tasks should use artifacts from build-mac-notarization.
-
-## release-eme-free-repack-mac-notarization
-
-Mac notarization on signingscript (linux) using rcodesign.
-
-Only available in production environments, as Apple doesn't offer a test
-endpoint for notarizing apps.
-
-Downstream tasks switch to build-mac-signing in non-shippable builds or level 1
-environments.
-
 ## repackage
 
 Repackage tasks take a signed output and package them up into something suitable

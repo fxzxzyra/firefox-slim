@@ -97,7 +97,7 @@ def make_task_description(config, jobs):
         build_platform = dep_job.attributes.get("build_platform")
         assert build_platform
         treeherder = None
-        if "partner" not in config.kind and "eme-free" not in config.kind:
+        if "partner" not in config.kind:
             treeherder = job.get("treeherder", {})
 
             dep_th_platform = (

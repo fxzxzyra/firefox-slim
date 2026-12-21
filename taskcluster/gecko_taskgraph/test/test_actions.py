@@ -960,7 +960,6 @@ def test_release_promotion(
             "partial_updates": {},
             "release_enable_partner_repack": False,
             "release_enable_partner_attribution": False,
-            "release_enable_emefree": False,
         },
     )
 
@@ -1016,7 +1015,6 @@ def run_partner_release_promotion(
             "previous_graph_ids": previous_graph_ids,
             "release_enable_partner_repack": True,
             "release_enable_partner_attribution": False,
-            "release_enable_emefree": False,
         },
     )
 

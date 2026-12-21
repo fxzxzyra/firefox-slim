@@ -63,13 +63,13 @@ For certain package types, e.g. exe or dmg, we extract the internal binaries
 we need to sign the internals before we [re]create the package. For linux
 tarballs, we don't need special packaging, so we can sign everything in this
 task. These kinds include `build-signing`, `l10n-signing`,
-`release-eme-free-repack-signing`, and `release-partner-repack-signing`.
+and `release-partner-repack-signing`.
 
 **Build repackage signing**: Once we take the signed internals and package them
 (known as a `repackage`), certain formats require a signed external package.
 If we have created an update MAR file from the signed internals, the MAR
 file will also need to be signed. These kinds include `repackage-signing`,
-`release-eme-free-repack-repackage-signing`, and `release-partner-repack-repackage-signing`.
+and `release-partner-repack-repackage-signing`.
 
 `release-source-signing` and `partials-signing` sign the release source tarball
 and partial update MARs.

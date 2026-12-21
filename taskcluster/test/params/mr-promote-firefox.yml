@@ -1750,116 +1750,12 @@ phabricator_diff: null
 project: mozilla-release
 pushdate: 1699283524
 pushlog_id: '3232'
-release_enable_emefree: true
 release_enable_partner_attribution: true
 release_enable_partner_repack: true
 release_eta: '2023-11-07T16:00:00.000Z'
 release_history: {}
 release_partner_build_number: 1
 release_partner_config:
-  release-eme-free-repack:
-    mozilla-EME-free:
-      mozilla-EME-free:
-        locales:
-          - ach
-          - af
-          - an
-          - ar
-          - ast
-          - az
-          - be
-          - bg
-          - bn
-          - br
-          - bs
-          - ca
-          - cak
-          - cs
-          - cy
-          - da
-          - de
-          - dsb
-          - el
-          - en-CA
-          - en-GB
-          - en-US
-          - eo
-          - es-AR
-          - es-CL
-          - es-ES
-          - es-MX
-          - et
-          - eu
-          - fa
-          - ff
-          - fi
-          - fr
-          - fy-NL
-          - ga-IE
-          - gd
-          - gl
-          - gn
-          - gu-IN
-          - he
-          - hi-IN
-          - hr
-          - hsb
-          - hu
-          - hy-AM
-          - ia
-          - id
-          - is
-          - it
-          - ja
-          - ja-JP-mac
-          - ka
-          - kab
-          - kk
-          - km
-          - kn
-          - ko
-          - lij
-          - lt
-          - lv
-          - mk
-          - mr
-          - ms
-          - my
-          - nb-NO
-          - ne-NP
-          - nl
-          - nn-NO
-          - oc
-          - pa-IN
-          - pl
-          - pt-BR
-          - pt-PT
-          - rm
-          - ro
-          - ru
-          - si
-          - sk
-          - sl
-          - son
-          - sq
-          - sr
-          - sv-SE
-          - ta
-          - te
-          - th
-          - tr
-          - uk
-          - ur
-          - uz
-          - vi
-          - xh
-          - zh-CN
-          - zh-TW
-        platforms:
-          - macosx64-shippable
-          - win32-shippable
-          - win64-shippable
-        upload_to_candidates: 'true'
   release-partner-attribution:
     configs:
       - campaign: smi

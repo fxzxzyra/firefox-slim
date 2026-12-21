@@ -5167,7 +5167,6 @@ phabricator_diff: null
 project: mozilla-central
 pushdate: 1762338519
 pushlog_id: '43499'
-release_enable_emefree: false
 release_enable_partner_attribution: false
 release_enable_partner_repack: false
 release_eta: ''

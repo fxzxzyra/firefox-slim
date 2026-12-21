@@ -265,17 +265,13 @@ syntax or reading a project-specific configuration file).
 
 : Boolean which controls adding attribution to vanilla Firefox builds for partners.
 
-`release_enable_emefree`
-
-: Boolean which controls repacking vanilla Firefox builds into EME-free builds.
-
 `release_partners`
 
 : List of partners to repack or attribute if a subset of the whole config. A null value defaults to all.
 
 `release_partner_config`
 
-: Configuration for partner repacks & attribution, as well as EME-free repacks.
+: Configuration for partner repacks and attribution.
 
 `release_partner_build_number`
 

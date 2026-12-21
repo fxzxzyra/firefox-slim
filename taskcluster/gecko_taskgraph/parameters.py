@@ -72,7 +72,6 @@ class GeckoParametersSchema(Schema, kw_only=True, rename=None):
     next_version: Optional[str]
     optimize_strategies: Optional[str]
     phabricator_diff: Optional[str]
-    release_enable_emefree: bool
     release_enable_partner_repack: bool
     release_enable_partner_attribution: bool
     release_eta: Optional[str]
@@ -125,7 +124,6 @@ def get_defaults(repo_root=None):
         "optimize_strategies": None,
         "phabricator_diff": None,
         "project": "mozilla-central",
-        "release_enable_emefree": False,
         "release_enable_partner_repack": False,
         "release_enable_partner_attribution": False,
         "release_eta": "",

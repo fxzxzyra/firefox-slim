@@ -577,18 +577,6 @@ partner-urls:
                         by-release-level:
                             production: 'git@github.com:mozilla-partners/esr-repack-manifests.git'
                             staging: 'git@github.com:mozilla-partners/staging-esr-repack-manifests.git'
-    release-eme-free-repack:
-        by-release-product:
-            default: null
-            firefox:
-                by-release-type:
-                    default: null
-                    beta|release:
-                        by-release-level:
-                            production: 'git@github.com:mozilla-partners/mozilla-EME-free-manifest.git'
-                            staging: 'git@github.com:mozilla-partners/staging-mozilla-EME-free-manifest.git'
-
-
 task-priority:
     by-project:
         # Release is an integration branch with relatively few commits that

@@ -47,23 +47,6 @@ MANIFEST_QUERY = """query {
   }
 }
 """
-# Example response:
-# {
-#   "data": {
-#     "repository": {
-#       "object": {
-#         "text": "<?xml version=\"1.0\" ?>\n<manifest>\n  " +
-#           "<remote fetch=\"git@github.com:mozilla-partners/\" name=\"mozilla-partners\"/>\n  " +
-#           "<remote fetch=\"git@github.com:mozilla/\" name=\"mozilla\"/>\n\n  " +
-#           "<project name=\"repack-scripts\" path=\"scripts\" remote=\"mozilla-partners\" " +
-#           "revision=\"master\"/>\n  <project name=\"build-tools\" path=\"scripts/tools\" " +
-#           "remote=\"mozilla\" revision=\"master\"/>\n  <project name=\"mozilla-EME-free\" " +
-#           "path=\"partners/mozilla-EME-free\" remote=\"mozilla-partners\" " +
-#           "revision=\"master\"/>\n</manifest>\n"
-#       }
-#     }
-#   }
-# }
 
 # Returns the contents of desktop/*/repack.cfg for a partner repository
 REPACK_CFG_QUERY = """query{
@@ -90,39 +73,6 @@ REPACK_CFG_QUERY = """query{
   }
 }
 """
-# Example response:
-# {
-#   "data": {
-#     "repository": {
-#       "object": {
-#         "entries": [
-#           {
-#             "name": "mozilla-EME-free",
-#             "object": {
-#               "entries": [
-#                 {
-#                   "name": "distribution",
-#                   "object": {}
-#                 },
-#                 {
-#                   "name": "repack.cfg",
-#                   "object": {
-#                     "text": "aus=\"mozilla-EMEfree\"\ndist_id=\"mozilla-EMEfree\"\n" +
-#                             "dist_version=\"1.0\"\nlinux-i686=true\nlinux-x86_64=true\n" +
-#                             " locales=\"ach af de en-US\"\nmac=true\nwin32=true\nwin64=true\n" +
-#                             "output_dir=\"%(platform)s-EME-free/%(locale)s\"\n\n" +
-#                             "# Upload params\nbucket=\"net-mozaws-prod-delivery-firefox\"\n" +
-#                             "upload_to_candidates=true\n"
-#                   }
-#                 }
-#               ]
-#             }
-#           }
-#         ]
-#       }
-#     }
-#   }
-# }
 
 # Map platforms in repack.cfg into their equivalents in taskcluster
 TC_PLATFORM_PER_FTP = {
@@ -195,7 +145,6 @@ def check_login(token):
 def get_repo_params(repo):
     """Parse the organisation and repo name from an https or git url for a repo"""
     if repo.startswith("https"):
-        # eg https://github.com/mozilla-partners/mozilla-EME-free
         return repo.rsplit("/", 2)[-2:]
     if repo.startswith("git@"):
         # eg git@github.com:mozilla-partners/mailru.git
@@ -354,10 +303,6 @@ def check_if_partners_enabled(config, tasks):
             config.params["release_enable_partner_attribution"]
             and config.kind.startswith("release-partner-attribution")
         )
-        or (
-            config.params["release_enable_emefree"]
-            and config.kind.startswith("release-eme-free-")
-        )
     ):
         yield from tasks
 
@@ -373,7 +318,6 @@ def get_partner_config_by_kind(config, kind):
     partner_subset = config.params["release_partners"]
     partner_configs = config.params["release_partner_config"] or {}
 
-    # TODO eme-free should be a partner; we shouldn't care about per-kind
     for k in partner_configs:
         if kind.startswith(k):
             kind_config = partner_configs[k]
@@ -469,12 +413,6 @@ def get_partner_url_config(parameters, graph_config):
     }
     resolve_keyed_by(
         partner_url_config,
-        "release-eme-free-repack",
-        "eme-free manifest_url",
-        **substitutions,
-    )
-    resolve_keyed_by(
-        partner_url_config,
         "release-partner-repack",
         "partner manifest url",
         **substitutions,
@@ -534,9 +472,7 @@ def _get_attribution_partners(config):
 
 def apply_partner_priority(config, jobs):
     priority = None
-    # Reduce the priority of the partner repack jobs because they don't block QE. Meanwhile
-    # leave EME-free jobs alone because they do, and they'll get the branch priority like the rest
-    # of the release. Only bother with this in production, not on staging releases on try.
+    # Reduce partner repack priority in production because these jobs do not block QE.
     # medium is the same as mozilla-central, see taskcluster/config.yml. ie higher than
     # integration branches because we don't want to wait a lot for the graph to be done, but
     # for multiple releases the partner tasks always wait for non-partner.

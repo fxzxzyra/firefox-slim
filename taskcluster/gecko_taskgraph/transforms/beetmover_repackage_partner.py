@@ -83,8 +83,6 @@ def make_task_description(config, jobs):
         dependencies = {}
 
         base_label = "release-partner-repack"
-        if "eme" in config.kind:
-            base_label = "release-eme-free-repack"
         dependencies["build"] = f"{base_label}-{build_platform}"
         if "macosx" in build_platform or "win" in build_platform:
             dependencies["repackage"] = "{}-repackage-{}-{}".format(

@@ -10035,7 +10035,6 @@ phabricator_diff: null
 project: mozilla-esr140
 pushdate: 1760012191
 pushlog_id: '292'
-release_enable_emefree: false
 release_enable_partner_attribution: false
 release_enable_partner_repack: true
 release_eta: '2025-10-14T13:00:09.674Z'
