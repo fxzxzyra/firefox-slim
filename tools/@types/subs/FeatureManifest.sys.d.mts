@@ -1637,53 +1637,6 @@ export const FeatureManifest: {
             };
         };
     };
-    dapIncrementality: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        variables: {
-            measurementType: {
-                type: string;
-                description: string;
-            };
-            advertiser: {
-                type: string;
-                description: string;
-            };
-            taskId: {
-                type: string;
-                description: string;
-            };
-            length: {
-                type: string;
-                description: string;
-            };
-            timePrecision: {
-                type: string;
-                description: string;
-            };
-            visitCountUrls: {
-                type: string;
-                description: string;
-            };
-            referrerUrls: {
-                type: string;
-                description: string;
-            };
-            targetUrls: {
-                type: string;
-                description: string;
-            };
-            unknownReferrerBucket: {
-                type: string;
-                description: string;
-            };
-            unknownReferrerMetricName: {
-                type: string;
-                description: string;
-            };
-        };
-    };
     dapAggregators: {
         description: string;
         owner: string;
