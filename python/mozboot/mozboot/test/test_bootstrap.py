@@ -260,15 +260,65 @@ class TestLinuxRustBootstrap(unittest.TestCase):
         ):
             self.assertIsNone(rust.platform())
 
-    def test_browser_does_not_install_cross_targets(self):
+    def test_modern_system_rust_needs_no_installation(self):
         bootstrapper = BaseBootstrapper()
-        bootstrapper.application = "browser"
-        with patch(
-            "mozboot.base.subprocess.check_output",
-            return_value="x86_64-unknown-linux-gnu (installed)\n",
-        ), patch("mozboot.base.subprocess.check_call") as install:
-            bootstrapper.ensure_rust_targets(Path("rustup"), None)
+        with patch.object(
+            bootstrapper, "cargo_home", return_value=(Path("cargo"), Path("cargo/bin"))
+        ), patch.object(
+            bootstrapper, "is_rust_modern", return_value=(True, "1.100.0")
+        ), patch("mozboot.base.which", return_value=None), patch.object(
+            bootstrapper, "install_rust"
+        ) as install, patch.object(bootstrapper, "upgrade_rust") as upgrade, patch(
+            "mozboot.base.subprocess.check_output"
+        ) as probe:
+            bootstrapper.ensure_rust_modern()
         install.assert_not_called()
+        upgrade.assert_not_called()
+        probe.assert_not_called()
+
+    def test_missing_rust_installs_native_toolchain(self):
+        bootstrapper = BaseBootstrapper()
+        with patch.object(
+            bootstrapper, "cargo_home", return_value=(Path("cargo"), Path("cargo/bin"))
+        ), patch.object(
+            bootstrapper, "is_rust_modern", return_value=(False, None)
+        ), patch("mozboot.base.which", return_value=None), patch.object(
+            bootstrapper, "install_rust"
+        ) as install, patch("mozboot.base.subprocess.check_output") as probe:
+            bootstrapper.ensure_rust_modern()
+        install.assert_called_once_with()
+        probe.assert_not_called()
+
+    def test_old_rust_checks_upgrade_result(self):
+        for upgraded in [True, False]:
+            with self.subTest(upgraded=upgraded):
+                bootstrapper = BaseBootstrapper()
+                with patch.object(
+                    bootstrapper,
+                    "cargo_home",
+                    return_value=(Path("cargo"), Path("cargo/bin")),
+                ), patch.object(
+                    bootstrapper,
+                    "is_rust_modern",
+                    side_effect=[
+                        (False, "1.0.0"),
+                        (upgraded, "1.100.0" if upgraded else "1.0.0"),
+                    ],
+                ), patch(
+                    "mozboot.base.which", return_value="cargo/bin/rustup"
+                ), patch.object(
+                    bootstrapper, "_parse_version", return_value="1.0.0"
+                ), patch.object(bootstrapper, "upgrade_rust") as upgrade, patch.object(
+                    bootstrapper, "install_rust"
+                ) as install:
+                    if upgraded:
+                        bootstrapper.ensure_rust_modern()
+                    else:
+                        with self.assertRaises(SystemExit) as failure:
+                            bootstrapper.ensure_rust_modern()
+                        self.assertEqual(failure.exception.code, 1)
+                upgrade.assert_called_once_with(Path("cargo/bin/rustup"))
+                install.assert_not_called()
 
     def test_rust_path_advice_preserves_spaces(self):
         bootstrapper = BaseBootstrapper()

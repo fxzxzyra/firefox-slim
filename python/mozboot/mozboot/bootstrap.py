@@ -38,9 +38,8 @@ Note on Artifact Mode:
 Artifact builds download prebuilt C++ components rather than building
 them locally. Artifact builds are faster!
 
-Artifact builds are recommended for people working on Firefox or
-Firefox for Android frontends, or the GeckoView Java API. They are unsuitable
-for those working on C++ code. For more information see:
+Artifact builds are recommended for people working on Firefox frontends.
+They are unsuitable for those working on C++ code. For more information see:
 https://firefox-source-docs.mozilla.org/contributing/build/artifact_builds.html.
 
 Please choose the version of Firefox you want to build (see note above):
@@ -50,8 +49,6 @@ Your choice: """
 APPLICATIONS = {
     "Firefox for Desktop Artifact Mode": "browser_artifact_mode",
     "Firefox for Desktop": "browser",
-    "GeckoView/Firefox for Android Artifact Mode": "mobile_android_artifact_mode",
-    "GeckoView/Firefox for Android": "mobile_android",
     "SpiderMonkey JavaScript engine": "js",
 }
 
@@ -215,7 +212,7 @@ class Bootstrapper:
             self._maybe_configure_sccache(mozconfig_builder)
             self.instance.install_toolchain_artifact("clang-tools/clang-tidy")
             self.instance.ensure_sccache_packages()
-        # Like 'ensure_browser_packages' or 'ensure_mobile_android_packages'
+        # Like 'ensure_browser_packages' or 'ensure_js_packages'
         getattr(self.instance, "ensure_%s_packages" % application)()
 
     def _maybe_configure_sccache(self, mozconfig_builder):
@@ -314,7 +311,7 @@ class Bootstrapper:
         if not self.instance.no_system_changes:
             self.instance.install_system_packages()
 
-            # Like 'install_browser_packages' or 'install_mobile_android_packages'.
+            # Like 'install_browser_packages' or 'install_js_packages'.
             getattr(self.instance, "install_%s_packages" % application)(
                 mozconfig_builder
             )
@@ -411,7 +408,7 @@ class Bootstrapper:
         self._write_default_mozconfig(expected_raw_mozconfig)
 
     def _output_mozconfig(self, application, mozconfig_builder):
-        # Like 'generate_browser_mozconfig' or 'generate_mobile_android_mozconfig'.
+        # Like 'generate_browser_mozconfig' or 'generate_js_mozconfig'.
         additional_mozconfig = getattr(
             self.instance, "generate_%s_mozconfig" % application
         )()

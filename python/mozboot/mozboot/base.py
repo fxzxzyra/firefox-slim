@@ -211,68 +211,6 @@ class BaseBootstrapper:
         """
         return BROWSER_ARTIFACT_MODE_MOZCONFIG
 
-    def install_mobile_android_packages(self, mozconfig_builder):
-        """
-        Install packages required to build GeckoView (application
-        'mobile/android').
-        """
-        raise NotImplementedError(
-            "Cannot bootstrap GeckoView/Firefox for Android: "
-            "%s does not yet implement install_mobile_android_packages()" % __name__
-        )
-
-    def ensure_mobile_android_packages(self):
-        """
-        Install pre-built packages required to run GeckoView (application 'mobile/android')
-        """
-        raise NotImplementedError(
-            "Cannot bootstrap GeckoView/Firefox for Android: "
-            "%s does not yet implement ensure_mobile_android_packages()" % __name__
-        )
-
-    def ensure_mobile_android_artifact_mode_packages(self):
-        """
-        Install pre-built packages required to run GeckoView Artifact Build
-        (application 'mobile/android')
-        """
-        self.ensure_mobile_android_packages()
-
-    def generate_mobile_android_mozconfig(self):
-        """
-        Print a message to the console detailing what the user's mozconfig
-        should contain.
-
-        GeckoView/Firefox for Android needs an application and an ABI set, and it needs
-        paths to the Android SDK and NDK.
-        """
-        raise NotImplementedError(
-            "%s does not yet implement generate_mobile_android_mozconfig()" % __name__
-        )
-
-    def install_mobile_android_artifact_mode_packages(self, mozconfig_builder):
-        """
-        Install packages required to build GeckoView/Firefox for Android (application
-        'mobile/android', also known as Fennec) in Artifact Mode.
-        """
-        raise NotImplementedError(
-            "Cannot bootstrap GeckoView/Firefox for Android Artifact Mode: "
-            "%s does not yet implement install_mobile_android_artifact_mode_packages()"
-            % __name__
-        )
-
-    def generate_mobile_android_artifact_mode_mozconfig(self):
-        """
-        Print a message to the console detailing what the user's mozconfig
-        should contain.
-
-        GeckoView/Firefox for Android Artifact Mode needs an application and an ABI set,
-        and it needs paths to the Android SDK.
-        """
-        raise NotImplementedError(
-            "%s does not yet implement generate_mobile_android_artifact_mode_mozconfig()"
-            % __name__
-        )
-
     def ensure_sccache_packages(self):
         """
         Install sccache.
@@ -449,6 +387,7 @@ class BaseBootstrapper:
 
         if modern:
             print("Your version of Rust (%s) is new enough." % version)
+            return
 
         elif version:
             print("Your version of Rust (%s) is too old." % version)
@@ -469,40 +408,6 @@ class BaseBootstrapper:
             # No rustup. Download and run the installer.
             print("Will try to install Rust.")
             self.install_rust()
-            modern, version = self.is_rust_modern(cargo_bin)
-            rustup = to_optional_path(
-                which("rustup", extra_search_dirs=[str(cargo_bin)])
-            )
-
-        self.ensure_rust_targets(rustup, version)
-
-    def ensure_rust_targets(self, rustup: Path, rust_version):
-        """Make sure appropriate cross target libraries are installed."""
-        target_list = subprocess.check_output(
-            [str(rustup), "target", "list"], universal_newlines=True
-        )
-        targets = [
-            line.split()[0]
-            for line in target_list.splitlines()
-            if "installed" in line or "default" in line
-        ]
-        print("Rust supports %s targets." % ", ".join(targets))
-
-        if "mobile_android" in self.application:
-            # Let's add the most common targets.
-            if rust_version < Version("1.33"):
-                arm_target = "armv7-linux-androideabi"
-            else:
-                arm_target = "thumbv7neon-linux-androideabi"
-            android_targets = (
-                arm_target,
-                "aarch64-linux-android",
-                "i686-linux-android",
-                "x86_64-linux-android",
-            )
-            for target in android_targets:
-                if target not in targets:
-                    subprocess.check_call([str(rustup), "target", "add", target])
 
     def upgrade_rust(self, rustup: Path):
         """Upgrade Rust.
