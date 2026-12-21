@@ -15,12 +15,6 @@ from gecko_taskgraph.transforms.build_schedules import set_build_schedules_optim
             id="build",
         ),
         pytest.param(
-            "build-components",
-            {},
-            {"build": ["android", "fenix", "focus-android"]},
-            id="build-components",
-        ),
-        pytest.param(
             "build-bundle",
             {"name": "build-bundle-fenix"},
             {"build": ["android", "fenix"]},

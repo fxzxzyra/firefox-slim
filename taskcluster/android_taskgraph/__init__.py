@@ -10,7 +10,6 @@ CURRENT_DIR = os.path.dirname(os.path.realpath(__file__))
 PROJECT_DIR = os.path.realpath(
     os.path.join(CURRENT_DIR, "..", "..", "mobile", "android")
 )
-ANDROID_COMPONENTS_DIR = os.path.join(PROJECT_DIR, "android-components")
 FOCUS_DIR = os.path.join(PROJECT_DIR, "focus-android")
 FENIX_DIR = os.path.join(PROJECT_DIR, "fenix")
 
@@ -23,7 +22,6 @@ def register(graph_config):
     _import_modules([
         "job",
         "target_tasks",
-        "util.group_by",
         "worker_types",
     ])
 

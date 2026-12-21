@@ -33,12 +33,11 @@ def build_upstream_artifacts(config, tasks):
         else:
             only_archs = task.pop("only-archs", [])
             for dep in get_dependencies(config, task):
-                paths = list(dep.attributes.get("artifacts", {}).values())
-                paths.extend([
+                paths = [
                     apk_metadata["name"]
                     for arch, apk_metadata in dep.attributes.get("apks", {}).items()
                     if not only_archs or arch in only_archs
-                ])
+                ]
                 if dep.attributes.get("aab"):
                     paths.extend([dep.attributes.get("aab")])
                 if paths:

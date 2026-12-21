@@ -12,16 +12,16 @@ them is compiled into their artifacts.
 
 .. code-block:: yaml
 
-    # taskcluster/kinds/build-components-appservices/kind.yml
+    # taskcluster/kinds/build-apk-appservices/kind.yml
     loader: taskgraph.loader.transform:loader
     transforms:
         - gecko_taskgraph.transforms.duplicate:transforms
     kind-dependencies:
-        - build-components
+        - build-apk
     tasks:
         appservices-in-tree:
             duplicate:
-                kinds: [build-components]
+                kinds: [build-apk]
                 suffix: -appservices-in-tree
                 treeherder-symbol-suffix: -as
             attributes:

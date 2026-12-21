@@ -57,132 +57,6 @@ existing_tasks:
   build-bundle-focus-debug: Xzy4VTi2RHy3T06yrZMolw
   build-bundle-focus-nightly: cJU5W1EoQjar3s_SF3bnrw
   build-bundle-klar-debug: PbwGa4N1T-qqB1BcMEeLaA
-  build-components-browser-domains: OwT5-fUqQ3OjTgWJYjh68w
-  build-components-browser-engine-gecko: Mf192Q06RHWr9c6tDqkUHg
-  build-components-browser-engine-system: d2mWVNHDRZ6-swz0doinTA
-  build-components-browser-errorpages: JKCwRbZWQeefwfdriQyFcg
-  build-components-browser-icons: H1tz92wKT6yPxpD1YwPxTQ
-  build-components-browser-menu: Q4-ZQBhxSNuhlozhkW_Jig
-  build-components-browser-menu2: Q3gr7CIjRfKIkWYWhST21A
-  build-components-browser-session-storage: Ouh5mwh2TKikCLmcr4G9lw
-  build-components-browser-state: EWGqM2JtT8StT3RNB-NV0g
-  build-components-browser-storage-sync: NopDzkybTYakTwmRIdWiVQ
-  build-components-browser-tabstray: fddD7nOmRcuaaV1qPt1pzQ
-  build-components-browser-thumbnails: Ukdxe5OIQrWZ7tUdTVetJA
-  build-components-browser-toolbar: HdVxJNgkT1GvoKbo6uiscw
-  build-components-compose-awesomebar: Ca3JcwqsRzSVpAeEL9xnGg
-  build-components-compose-base: A-EUG031QcGbVUXsDTC-Yg
-  build-components-compose-browser-toolbar: DW3j630kQIqAnI2kEseA2g
-  build-components-compose-cfr: M2VLNWdBSNWRnjLfD1j02g
-  build-components-compose-engine: DNwsFpwLTc6WWvNwTFo33g
-  build-components-compose-tabstray: UGbf440KQ1aNrp1yFRsdbA
-  build-components-concept-accelerometer: fBINK75cSBSHj7Ra0n7r3A
-  build-components-concept-awesomebar: d2URVdByQ-Wwr-X4i3rOvw
-  build-components-concept-base: bcHbZEDjS1-AhCW7SGFn1w
-  build-components-concept-engine: Mgn6bsFESLevnaokUtZXCw
-  build-components-concept-fetch: JzhsWR3pSn6Jsri3fG3e3g
-  build-components-concept-llm: YhPQBjAjSkuqNmMVaTtXow
-  build-components-concept-menu: AXDnlTHkTWKUtmZJSDDX8Q
-  build-components-concept-push: AnbNi08MRY6JhJEqpYbccQ
-  build-components-concept-storage: f6s4OT3NSDCcfnLnTX6wmw
-  build-components-concept-sync: Fh8xUsoZS7WIXvEoB0mW5A
-  build-components-concept-tabstray: CwOwmRinRp6SpEUwtPBCJg
-  build-components-concept-toolbar: Vldf-CzBQB6X7pJz41BwwQ
-  build-components-feature-accounts: etTw_zZvSWi8CExPMCrRBg
-  build-components-feature-accounts-push: E1lyUkHASvulm7ltaenZOg
-  build-components-feature-addons: DrmzDdmGTRmU6KF19lquhw
-  build-components-feature-app-links: GUpQ3XriTQmzVNqg6orilA
-  build-components-feature-autofill: SxnVy7CoRxOQpnSUh3kkfQ
-  build-components-feature-awesomebar: NBmkaT37TDqufraHN-Fodw
-  build-components-feature-containers: TCZBO6kBQ7SpMmwCrT63EQ
-  build-components-feature-contextmenu: PLIkZKWpRk6-vj-pp_6YLA
-  build-components-feature-customtabs: cFwyT-m9RtGnh1jISTTfAg
-  build-components-feature-downloads: IHQyqjZjToK-FBkd5IV6ig
-  build-components-feature-findinpage: b84qNVmpRpGSkTpZx-K-PQ
-  build-components-feature-fxsuggest: DjT0cBIeSWSBsR2d6SdpZg
-  build-components-feature-intent: C3YIDllxT9qAcvxCiIckJg
-  build-components-feature-logins: eVVY_kNCSbWZBE_RrKGkTQ
-  build-components-feature-media: AqVquJdsR0OsrwKPT3NB6A
-  build-components-feature-privatemode: EAvUi6qDR3WLhV4gLE57Dw
-  build-components-feature-prompts: OrJciDORRaiqS9GWQuyiQw
-  build-components-feature-push: RSLz2w8kS_iXoklchwKyag
-  build-components-feature-pwa: YPpSzVGbTvGLBN_K_2qaLg
-  build-components-feature-qr: fnNhC4CxQVu3Af9gHMfUaQ
-  build-components-feature-readerview: Ah7vYpDOQ06Cro3QrEmU3Q
-  build-components-feature-recentlyclosed: I63gASULT-ekmxYnfOurgw
-  build-components-feature-screendetection: c4muxwYbQSCLYDLwvBCzhg
-  build-components-feature-search: Og9lqqJJTSypYkpA0eKm0w
-  build-components-feature-serviceworker: V-RVckQzSl-LQK16w-27aA
-  build-components-feature-session: bBW_V6HdQ0i6lzWRk1ubZA
-  build-components-feature-share: fZXshw32RAKprmYiioGeEw
-  build-components-feature-sitepermissions: WHUcYMgHT4qRJuC5NobNzg
-  build-components-feature-summarize: Z31xvptXQgqW5mSH0-DsOQ
-  build-components-feature-syncedtabs: Kpqik_sCShSLqOY5yPGQYQ
-  build-components-feature-tab-collections: deYXzawoSt6UUA8jsEkX2w
-  build-components-feature-tabs: bMNBwQczTbWrjQpCY7RmNw
-  build-components-feature-toolbar: WqrV8AahSUWWMCfGdoCfqQ
-  build-components-feature-top-sites: BQXdKFM8S26Y-c-U3PAR1g
-  build-components-feature-webauthn: dboy-YJEQ5W9G7FviB3yZw
-  build-components-feature-webcompat: OyqIR2yNTmax_QJJYSrUGA
-  build-components-feature-webcompat-reporter: AQnffKeYSVGvs3Adn3wArA
-  build-components-feature-webnotifications: Qwltjm_KQ36yFoioxLNkNg
-  build-components-lib-accelerometer-sensormanager: Jg3rDR8CQNmvLCBrmFbyGQ
-  build-components-lib-auth: Ld_ubHL9SAeiH7lil0oggQ
-  build-components-lib-crash: YEx7PKq9R9Orv_9YnCtv9w
-  build-components-lib-crash-sentry: LcWbwi5ES26QdR5KUuK3WQ
-  build-components-lib-dataprotect: PFMw1P2NSEy0AF-c8fVjsw
-  build-components-lib-fetch-httpurlconnection: V6YMyXK5S6WkxMdRhwd4zg
-  build-components-lib-fetch-okhttp: CodeYeUxQM6P1sNCiO55YA
-  build-components-lib-jexl: G4Kh_kbVTL2RyMJ1sT1dWw
-  build-components-lib-llm-gemininano: d-2JZcFaTBSM6u_aSKJHow
-  build-components-lib-llm-mlpa: fUX2ABSySAiH_rINUJg70A
-  build-components-lib-publicsuffixlist: HXbQn-2XRxOCAeurnKQbcw
-  build-components-lib-push-firebase: EezTjm60Ry-uz5vB01iPXg
-  build-components-lib-shake: AM9EUEgQTpGP_UY1eg8Pow
-  build-components-lib-state: ZPItE69tTDma02TQLDerNQ
-  build-components-samples-compose-browser: R9Zo-rEPSxWnFRKma99a3g
-  build-components-samples-crash: eOkbyXQHRR-CKIOv9rfTDw
-  build-components-samples-dataprotect: BoWBrx6BQKqiPvKvsD_QmQ
-  build-components-samples-firefox-accounts: ZSrzX_c7QPuLsEYGCDA-QQ
-  build-components-samples-firefox-relay: NZJVql9qQJG76PQMusYfZw
-  build-components-samples-glean: VovPYH36Qy2i6wY3Mygn5w
-  build-components-samples-glean-library: AMQs-XNwRTuXD6nYoBT-TQ
-  build-components-samples-sync: a0YgBAcfQdKeozayiGB_2A
-  build-components-samples-sync-logins: dO7reia4StKNQYibA-lNmA
-  build-components-samples-toolbar: JXt9unS6SyaTcCMdCia_Eg
-  build-components-service-digitalassetlinks: KzBav-_-QgaMJiTffJmqcA
-  build-components-service-firefox-accounts: Q7aoVvl0TGi--MO5K6v8lQ
-  build-components-service-firefox-relay: LvB2DmFiRKugOhalxvWQCg
-  build-components-service-glean: U1gE8uAESKK9naPCesWsuA
-  build-components-service-location: YE2I2i0qQtq3TDHGJL-6fA
-  build-components-service-mars: Ln8lhAmuS9OYYX5OpLW2Ag
-  build-components-service-nimbus: KEdQsinHQpq_lSZnNWgVcQ
-  build-components-service-pocket: OiNeoPLOTa244j6bph4fZQ
-  build-components-service-sync-autofill: JmdtYXPKSwqhkLRLvVRxfA
-  build-components-service-sync-logins: ANkYo9u3Sdig56Jzjg0nqQ
-  build-components-support-android-test: BNfS4x5XRzm-8Et4pwcOXA
-  build-components-support-appservices: dk3o4Op0SOmW1_Nx5e1u0Q
-  build-components-support-base: RWtMiyvEQKmCRCo8zDhUkw
-  build-components-support-images: GpYDsGMNQQuqluFGG9lX5w
-  build-components-support-ktx: LTiMP6OnSx2SvXaAkpKVbw
-  build-components-support-license: IjleWhbnQvq69DGayfwrCg
-  build-components-support-locale: Yr7IRMshTaaCzC0lO8zV5Q
-  build-components-support-remotesettings: FlfnIwMgQqG4mWJu7CjMqQ
-  build-components-support-test: RB7PMSQLTkSk4W1j3paznQ
-  build-components-support-test-appservices: V0MY13_lRf2tIcfnDqzbjw
-  build-components-support-test-fakes: DUaVk2E6SJSzka85c95Ejg
-  build-components-support-test-libstate: BrKnmRDZQuqNDUQuPQHWSQ
-  build-components-support-utils: W0zmuosYRfWqQAsK_Zbdnw
-  build-components-support-webextensions: JPfP3bVGR8-88a8I-lrdeg
-  build-components-tooling-detekt: QIID3162S8aswjeWqbp92w
-  build-components-tooling-fetch-tests: TgqCHgNvTKWL9gMk0Zk_EQ
-  build-components-tooling-lint: cA4bVQeyR7201f5AZ1xkHg
-  build-components-ui-autocomplete: WD-17jx2RAayv5PtbcYMUQ
-  build-components-ui-colors: JhbqrOHVToaIImBOX6Jm_A
-  build-components-ui-fonts: fhdAj_TNQ3K3dbosOJh2JA
-  build-components-ui-icons: KJMU_rxSToqtEJWhrR_j_w
-  build-components-ui-tabcounter: YymPpqg1Q02WznvWEsLgUg
-  build-components-ui-widgets: dm1iHpaaRe6rrL69Zkcgog
   build-extensions-browser: VrtZ64zYRiG_207QNKS6Rg
   build-fat-aar-android-geckoview-fat-aar-shippable-lite/opt: Mt4V-C9dSheA1USihqCb0g
   build-fat-aar-android-geckoview-fat-aar-shippable/opt: ILOqA3l-RAWB1DSu-Sj3ig
@@ -229,8 +103,6 @@ existing_tasks:
   build-macosx64-x64-shippable/opt: CNVEyszvTB6OAkw1QRM9ZQ
   build-macosx64-x64-shippable/opt-upload-symbols: N5I3pznYRgGUt4RBsW6yNg
   build-macosx64/opt: R3o8IkviRf691xET92uLQA
-  build-samples-browser-gecko: ZaxuerdWQUSw2AxxOi1ypg
-  build-samples-browser-system: JjCCfC_uRuibQGcccqlFcg
   build-signing-android-aarch64-shippable-lite/opt: Sf-vd9J8Rb6fHAuWuc2ZxA
   build-signing-android-aarch64-shippable/opt: FVwFqv2-TzW86NaiJNlwzw
   build-signing-android-arm-shippable-lite/opt: F5PRc-BHS4ueWd1mxP9Suw
@@ -1396,20 +1268,6 @@ existing_tasks:
   test-android-hw-s24-14-0-aarch64-shippable/opt-browsertime-benchmark-speedometer3-mobile-fenix-nofis: Dsu04H4NQhKm2OoKpwEBRQ
   test-apk-fenix-debug: d75jSf6yQiKm8sJdoJaMBA
   test-apk-focus-debug: EZg6nZwpTDSGATiAXn2UYA
-  test-components-android-feature-containers: OC6hpyoMShaQ2-WxD9zphA
-  test-components-android-feature-downloads: CYCHV0ZuTo-BtZlpkb1G-w
-  test-components-android-feature-logins: VYMZhJ0TS0GiNOiSERTe_w
-  test-components-android-feature-prompts: BMbwzg6rQe2OgEQbaf_yGA
-  test-components-android-feature-pwa: XoBP4bW4Q9a0ZUt-yXMHPQ
-  test-components-android-feature-recentlyclosed: B5sXRLXBQiyI6IGwpIZz9A
-  test-components-android-feature-share: FGvW3mwyQYGDG_QwY5XIGw
-  test-components-android-feature-sitepermissions: NkzpowC1RbWgh5zxoWoi-w
-  test-components-android-feature-top-sites: XDu9lMUZRTevEAswibN-3g
-  test-components-android-lib-crash: XswPbww6Temtd41GkB1tVg
-  test-components-android-support-ktx: Gr1wU4S5RtuAEm8RKAWxAg
-  test-components-ui-browser: ONdfQt4-RLif5uLRPO58rg
-  test-components-ui-glean: BoNRpDrFS8ewKsHvg6bu3g
-  test-components-unit-browser-engine-gecko-nightly: EvrBPEPTSSKUWe2VKSZPRQ
   test-linux1804-64-nightlyasrelease-qr/opt-browsertime-benchmark-firefox-speedometer3: WbebxE54SkmfE9iAKNEevw
   test-linux1804-64-nightlyasrelease-qr/opt-browsertime-webcodecs-firefox-ve-av1-q: FuL3nI38Sbeorc9QopPOOA
   test-linux1804-64-nightlyasrelease-qr/opt-browsertime-webcodecs-firefox-ve-av1-rt: Xe5rLlG_RaOaRJ1xJpqtjg

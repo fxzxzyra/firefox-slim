@@ -534,14 +534,6 @@ For android aab build tasks, the aab artifact names.
 
 For android builds, the type of release: typically debug, nightly, beta, release.
 
-## artifacts
-
-For android-components tasks, a dictionary mapping extensions to artifact names.
-
-## is_final_chunked_task
-
-Used by taskcluster.android_taskgraph.transforms.chunk to mark the last task in a chunk group.
-
 ## legacy
 
 Used by Fenix UI tests to select UI tests on legacy Android devices and API levels.

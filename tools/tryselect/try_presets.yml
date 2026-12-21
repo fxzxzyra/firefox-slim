@@ -9,15 +9,6 @@
 
 # yamllint disable rule:line-length
 
-android-components:
-    selector: fuzzy
-    description: >-
-        Run android-components builds and tests.
-    query:
-        - "'build-components"
-        - "'test-components"
-        - "^source-test 'android-components"
-
 android-fenix:
     selector: fuzzy
     full: true
@@ -50,10 +41,8 @@ android-frontend:
     selector: fuzzy
     full: true
     description: >-
-        Run android-components, Focus, and Fenix builds and tests.
+        Run Focus and Fenix builds and tests.
     query:
-        - "'build-components !nightly- !beta- !release-"
-        - "'test-components"
         - "'build-apk-fenix-debug"
         - "'signing-apk-fenix-debug"
         - "'build-apk-fenix-android-test-debug"
@@ -88,13 +77,11 @@ android-fullstack:
     full: true
     no_artifact: true
     description: >-
-        Run GeckoView, android-components, Focus, and Fenix builds and tests.
+        Run GeckoView, Focus, and Fenix builds and tests.
     query:
         # All Android lints
         - "^source-test-mozlint 'android"
         # Firefox Android builds and tests (from firefox-android preset)
-        - "'build-components !nightly- !beta- !release-"
-        - "'test-components"
         - "'build-apk-fenix-debug"
         - "'signing-apk-fenix-debug"
         - "'build-apk-fenix-android-test-debug"

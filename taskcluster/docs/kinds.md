@@ -564,10 +564,6 @@ Dummy tasks to consolidate beetmover dependencies to avoid taskcluster limits on
 
 Dummy tasks to consolidate beetmover-checksums dependencies to avoid taskcluster limits on number of dependencies per task.
 
-## post-beetmover-components-dummy
-
-Dummy tasks to consolidate beetmover-components dependencies to avoid taskcluster limits on number of dependencies per task.
-
 ## post-langpack-dummy
 
 Dummy tasks to consolidate language pack beetmover dependencies to avoid taskcluster limits on number of dependencies per task.
@@ -699,14 +695,6 @@ Test a Firefox Snap built using upstream tooling
 Trigger a CI decision task on comm-central when conditions are met. Currently
 used for verifying third party Rust code is consistent.
 
-## build-components
-
-Build android-components.
-
-## build-components-appservices
-
-Copies of build-components tasks that build application-services in tree.
-
 ## build-bundle
 
 Build Focus, Klar, and Fenix android app bundles.
@@ -723,14 +711,6 @@ Build Focus, Klar, and Fenix apks.
 
 Copies of build-apk tasks that build application-services in tree.
 
-## build-samples-browser
-
-Build android samples browser.
-
-## signing
-
-Sign android-components.
-
 ## signing-bundle
 
 Sign Focus, Klar, and Fenix android app bundles.
@@ -742,14 +722,6 @@ Sign Focus, Klar, and Fenix apks.
 ## signing-apk-appservices
 
 Sign the apks built by build-apk-appservices.
-
-## test-components
-
-Test android-components
-
-## test-components-appservices
-
-Copies of test-components tasks that build application-services in tree.
 
 ## test-apk
 
@@ -774,14 +746,6 @@ Browsertime tests for android.
 ## android-startup-test
 
 Startup test for android.
-
-## post-signing-dummy
-
-Gating kind to wait for all android signing tasks.
-
-## beetmover-components
-
-A beetmover task for android components.
 
 ## beetmover-android-app
 

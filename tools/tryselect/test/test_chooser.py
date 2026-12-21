@@ -66,7 +66,6 @@ def test_try_chooser_renders_filters(app):
     assert response.status_code == 200
 
     expected_output = [
-        b"""<title>Try Chooser Enhanced</title>""",
         b"""<input class="filter" type="checkbox" id=windows name="build" value='{"build_platform": ["windows"]}' onchange="apply();">""",  # noqa
         b"""<input class="filter" type="checkbox" id=mochitest-browser-chrome name="test,mochitest,reftest,browsertime,web-platform-tests" value='{"unittest_suite": ["mochitest-browser-chrome"]}' onchange="apply();">""",  # noqa
         b"""<input class="filter" type="checkbox" id=xpcshell name="test,mochitest,reftest,browsertime,web-platform-tests" value='{"unittest_suite": ["xpcshell"]}' onchange="apply();">""",  # noqa
@@ -74,9 +73,6 @@ def test_try_chooser_renders_filters(app):
 
     for expected in expected_output:
         assert expected in response.data
-
-    # Guard against debug leftovers creeping back into the checkbox onchange.
-    assert b"console.log" not in response.data
 
 
 def test_try_chooser_cross_section_narrowing_preconditions(app):

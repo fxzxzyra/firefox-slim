@@ -142,7 +142,7 @@ def test_query_duplicates(run_mach, capfd, include_duplicates):
         "--no-push",
         "--full",
         "-q",
-        "^build-components-browser-state !-nightly !-beta !-release",
+        "^build-apk-fenix-debug",
     ]
     if include_duplicates:
         cmd.append("--include-duplicates")
@@ -156,9 +156,9 @@ def test_query_duplicates(run_mach, capfd, include_duplicates):
     result = json.loads(output[index + len(delim) :])
 
     tasks = result["parameters"]["try_task_config"]["tasks"]
-    expected = ["build-components-browser-state"]
+    expected = ["build-apk-fenix-debug"]
     if include_duplicates:
-        expected.append("build-components-browser-state-appservices-in-tree")
+        expected.append("build-apk-fenix-debug-appservices-in-tree")
     assert sorted(tasks) == expected
 
 

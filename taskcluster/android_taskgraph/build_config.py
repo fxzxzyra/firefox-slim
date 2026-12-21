@@ -8,50 +8,7 @@ from functools import cache
 
 import yaml
 
-from android_taskgraph import ANDROID_COMPONENTS_DIR, FENIX_DIR, FOCUS_DIR
-
-EXTENSIONS = {
-    "aar": (".aar", ".pom", "-sources.jar"),
-    "jar": (".jar", ".pom", "-sources.jar"),
-}
-CHECKSUMS_EXTENSIONS = (".md5", ".sha1", ".sha256", ".sha512")
-
-
-def get_components():
-    build_config = _read_build_config(ANDROID_COMPONENTS_DIR)
-    return [
-        {"name": name, "path": project["path"], "shouldPublish": project["publish"]}
-        for (name, project) in build_config["projects"].items()
-    ]
-
-
-def get_component_name(component):
-    prefix, _, name = component["name"].partition(":")
-    if prefix == "components":
-        return name
-    return component["name"]
-
-
-def get_path(component):
-    return _read_build_config(ANDROID_COMPONENTS_DIR)["projects"][
-        f"components:{component}"
-    ]["path"]
-
-
-def get_extensions(component):
-    artifact_type = _read_build_config(ANDROID_COMPONENTS_DIR)["projects"][
-        f"components:{component}"
-    ].get("artifact-type", "aar")
-    if artifact_type not in EXTENSIONS:
-        raise ValueError(
-            f"For '{component}', 'artifact-type' must be one of {repr(EXTENSIONS.keys())}"
-        )
-
-    return [
-        extension + checksum_extension
-        for extension in EXTENSIONS[artifact_type]
-        for checksum_extension in ("",) + CHECKSUMS_EXTENSIONS
-    ]
+from android_taskgraph import FENIX_DIR, FOCUS_DIR
 
 
 @cache

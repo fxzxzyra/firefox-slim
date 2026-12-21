@@ -19,15 +19,7 @@ def set_build_schedules_optimization(config, tasks):
             continue
 
         schedules = []
-        if config.kind in (
-            "build-components",
-            "build-samples-browser",
-            "test-components",
-        ):
-            # These are Android components builds and can only impact Fenix or Focus.
-            schedules = ["android", "fenix", "focus-android"]
-
-        elif config.kind in ("build-apk", "build-bundle", "test-apk", "ui-test-apk"):
+        if config.kind in ("build-apk", "build-bundle", "test-apk", "ui-test-apk"):
             # These are APK builds for Fenix or Focus
             schedules = ["android"]
 

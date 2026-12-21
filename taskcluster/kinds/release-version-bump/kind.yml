@@ -12,7 +12,6 @@ transforms:
 
 kind-dependencies:
     - release-beetmover-push-to-release
-    - post-beetmover-components-dummy
     - push-android
 
 task-defaults:
