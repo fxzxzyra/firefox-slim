@@ -12,5 +12,5 @@ notices, including `LICENSE`, are preserved.
 Integrate reviewed upstream commits into the retained components directly;
 do not replace this directory through `mach vendor`. Ordinary external
 libraries remain under `third_party/rust` at the versions supplied by Firefox.
-The inherited automation and book documentation refer to the separate upstream
-repository and its mozilla-central integration, not this downstream's build.
+Use the [build guide](docs/building.md) and [Rust testing guide](docs/howtos/testing-a-rust-component.md)
+for this tree. Historical design documents retain their upstream context.

@@ -1,8 +1,6 @@
 [DEFAULT]
 subsuite = "mozbuild"
 
-["action/test_fat_aar.py"]
-
 ["action/test_generate_archive_symbols.py"]
 
 ["action/test_html_fragment_preprocessor.py"]
@@ -106,6 +104,8 @@ subsuite = "mozbuild"
 ["repackaging/test_utils.py"]
 
 ["repackaging/test_rpm.py"]
+
+["test_appservices_rust_runner.py"]
 
 ["test_artifact_cache.py"]
 

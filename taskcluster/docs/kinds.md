@@ -134,10 +134,6 @@ unit tests, source-code analysis, or measurement work. While source-test tasks r
 a source checkout, it is still possible for them to depend on a build artifact, though
 often they do not.
 
-## source-test-appservices
-
-Copies of source-test tasks that build application-services in tree.
-
 ## code-review
 
 Publish issues found by source-test tasks on Phabricator.
@@ -699,17 +695,9 @@ used for verifying third party Rust code is consistent.
 
 Build Focus, Klar, and Fenix android app bundles.
 
-## build-bundle-appservices
-
-Copies of build-bundle tasks that build application-services in tree.
-
 ## build-apk
 
 Build Focus, Klar, and Fenix apks.
-
-## build-apk-appservices
-
-Copies of build-apk tasks that build application-services in tree.
 
 ## signing-bundle
 
@@ -719,25 +707,13 @@ Sign Focus, Klar, and Fenix android app bundles.
 
 Sign Focus, Klar, and Fenix apks.
 
-## signing-apk-appservices
-
-Sign the apks built by build-apk-appservices.
-
 ## test-apk
 
 Test Focus, Klar, and Fenix apks.
 
-## test-apk-appservices
-
-Copies of test-apk tasks that build application-services in tree.
-
 ## ui-test-apk
 
 User interface tests for Focus, Klar, and Fenix apks.
-
-## ui-test-apk-appservices
-
-User interface tests for the apks signed by signing-apk-appservices.
 
 ## android-browsertime
 

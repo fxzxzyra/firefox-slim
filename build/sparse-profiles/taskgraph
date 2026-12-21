@@ -86,7 +86,6 @@ path:config/milestone.txt
 path:mobile/android/mach_commands.py
 path:gradle/
 path:mobile/android/config/
-path:services/application-services/.buildconfig-android.yml
 glob:**/*.gradle
 glob:**/*.gradle.kts
 glob:**/gradle.properties
@@ -143,4 +142,3 @@ path:mobile/android/android-components/plugins/dependencies/src/main/java/Applic
 path:mobile/android/version.txt
 
 # for the in-tree app-services gradle dependencies toolchain task
-path:services/application-services/.buildconfig-android.yml

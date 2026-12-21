@@ -2,10 +2,10 @@
 """
 Run application-services tests
 
-This script provides an interface to run our test/linting/formating scripts
+Run Cargo tests, clippy and rustfmt from the Firefox workspace.
 
 The first argument specifies the operating mode.  This is either a particular
-type of test (rust-tests, swift-lint, etc.), or it's "changes" which is for devs
+type of Rust check (rust-tests, rust-clippy, etc.), or it's "changes" which is for devs
 to test their changes.
 
 
@@ -24,10 +24,6 @@ Other Modes:
     - rust-min-version-tests
     - rust-clippy
     - rust-fmt
-    - ktlint
-    - gradle
-    - ios-artifacts
-    - python-tests
 """
 
 import argparse
@@ -41,22 +37,7 @@ import traceback
 from enum import Enum
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).parent.parent
-AUTOMATION_DIR = PROJECT_ROOT / "automation"
-COMPONENTS_DIR = PROJECT_ROOT / "components"
-GRADLE = PROJECT_ROOT / "gradlew"
-# Ensure this is a proper path, so we can execute it without searching $PATH.
-GRADLE = GRADLE.resolve()
-
-
-IGNORE_PATHS = set(
-    [
-        # let's not run tests just for dependency changes
-        "megazords/full/DEPENDENCIES.md",
-        "megazords/full/android/dependency-licenses.xml",
-        "megazords/ios-rust/DEPENDENCIES.md",
-    ]
-)
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 
 def blue_text(text):
@@ -81,32 +62,18 @@ def run_command(cmdline, **kwargs):
     subprocess.check_call(cmdline, **kwargs)
 
 
-def path_is_relative_to(path, other):
-    """
-    Implementation of Path.is_relative_to() which was only added in python 3.9
-    """
-    return str(path.resolve()).startswith(str(other.resolve()))
-
-
 def parse_args():
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("mode", help="Testing mode", metavar="MODE")
     parser.add_argument(
-        "--base-branch", dest="base_branch", default="main", help="git base branch"
+        "--base-branch",
+        dest="base_branch",
+        default="origin/main",
+        help="git base branch",
     )
     return parser.parse_args()
-
-
-def on_darwin():
-    return platform.system() == "Darwin"
-
-
-def get_default_target():
-    return get_output(
-        [PROJECT_ROOT / "taskcluster" / "scripts" / "detect-target.sh", "--use-rustc"]
-    )
 
 
 def should_run_rust_tests(package, min_version):
@@ -133,25 +100,21 @@ class BranchChanges:
     def __init__(self, base_branch):
         # Calculate the merge base, this is the last commit from the base
         # branch that's present in this branch.
-        self.merge_base = get_output(
-            [
-                "git",
-                "merge-base",
-                "HEAD",
-                base_branch,
-            ]
-        ).strip()
+        self.merge_base = get_output([
+            "git",
+            "merge-base",
+            "HEAD",
+            base_branch,
+        ]).strip()
         # Use the merge base to calculate which files have changed from the
         # base branch.
-        raw_paths = get_output(
-            [
-                "git",
-                "diff",
-                "--name-only",
-                self.merge_base,
-            ]
-        ).split("\n")
-        raw_paths = [p for p in raw_paths if p not in IGNORE_PATHS]
+        raw_paths = get_output([
+            "git",
+            "diff",
+            "--name-only",
+            self.merge_base,
+        ]).split("\n")
+        raw_paths = [p for p in raw_paths if p]
         self.paths = [PROJECT_ROOT.joinpath(p) for p in raw_paths]
 
     @staticmethod
@@ -180,7 +143,7 @@ class RustPackage:
         return bool(self.cargo_metadata.get("features"))
 
     def has_changes(self, branch_changes):
-        return any(path_is_relative_to(p, self.directory) for p in branch_changes.paths)
+        return any(p.is_relative_to(self.directory) for p in branch_changes.paths)
 
 
 class RustFeatures(Enum):
@@ -219,15 +182,13 @@ def calc_rust_items(branch_changes=None, default_features_only=False):
     Returns: list of (RustPackage, RustFeatures) items
     """
     json_data = json.loads(
-        get_output(
-            [
-                "cargo",
-                "metadata",
-                "--no-deps",
-                "--format-version",
-                "1",
-            ]
-        )
+        get_output([
+            "cargo",
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+        ])
     )
 
     packages = [RustPackage(p) for p in json_data["packages"]]
@@ -249,51 +210,16 @@ def calc_rust_items(branch_changes=None, default_features_only=False):
             yield p, RustFeatures.NONE
 
 
-def calc_non_workspace_rust_items(branch_changes=None, default_features_only=False):
-    """
-    Calculate which items are not in our default workspace, but we might want to
-    do certain things with.
-
-    Returns the same as calc_rust_items
-    """
-    for path in ["testing/sync-test/Cargo.toml"]:
-        json_data = json.loads(
-            get_output(
-                [
-                    "cargo",
-                    "metadata",
-                    "--no-deps",
-                    "--format-version",
-                    "1",
-                    "--manifest-path",
-                    path,
-                ]
-            )
-        )
-
-        packages = [RustPackage(p) for p in json_data["packages"]]
-
-        if branch_changes:
-            packages = [p for p in packages if p.has_changes(branch_changes)]
-
-        for p in packages:
-            yield p, RustFeatures.DEFAULT
-
-        if default_features_only:
-            return
-
-        for p in packages:
-            if p.has_features():
-                yield p, RustFeatures.ALL
-        for p in packages:
-            if p.has_default_features():
-                yield p, RustFeatures.NONE
-
-
 def rust_test_steps(items):
-    default_features = [package for (package, features) in items if features == RustFeatures.DEFAULT]
-    all_features = [package for (package, features) in items if features == RustFeatures.ALL]
-    no_features = [package for (package, features) in items if features == RustFeatures.NONE]
+    default_features = [
+        package for (package, features) in items if features == RustFeatures.DEFAULT
+    ]
+    all_features = [
+        package for (package, features) in items if features == RustFeatures.ALL
+    ]
+    no_features = [
+        package for (package, features) in items if features == RustFeatures.NONE
+    ]
 
     if default_features:
         yield Step(
@@ -317,10 +243,18 @@ def rust_test_steps(items):
             RustFeatures.NONE,
         )
 
+
 def rust_clippy_steps(items):
-    default_features = [package for (package, features) in items if features == RustFeatures.DEFAULT]
-    all_features = [package for (package, features) in items if features == RustFeatures.ALL]
-    no_features = [package for (package, features) in items if features == RustFeatures.NONE]
+    items = list(items)
+    default_features = [
+        package for (package, features) in items if features == RustFeatures.DEFAULT
+    ]
+    all_features = [
+        package for (package, features) in items if features == RustFeatures.ALL
+    ]
+    no_features = [
+        package for (package, features) in items if features == RustFeatures.NONE
+    ]
 
     if default_features:
         yield Step(
@@ -344,6 +278,7 @@ def rust_clippy_steps(items):
             RustFeatures.NONE,
         )
 
+
 def print_rust_environment():
     print(f"platform: {platform.uname()}")
     print("rustc version: {}".format(get_output(["rustc", "--version"]).strip()))
@@ -353,57 +288,21 @@ def print_rust_environment():
     print()
 
 
-def calc_rust_env(features):
-    # We used to have some features hacks here, but no longer need them.
-    return None
-
-
 def run_rust_tests(packages, features):
-    cmdline = [ "cargo", "test" ]
+    cmdline = ["cargo", "test"]
     for p in packages:
         cmdline.extend(["-p", p.name])
     cmdline.extend(features.cmdline_args())
-    run_command(cmdline, env=calc_rust_env(features))
+    run_command(cmdline)
+
 
 def run_clippy(packages, features):
-    cmdline = [ "cargo", "clippy", "--all-targets" ]
+    cmdline = ["cargo", "clippy", "--all-targets"]
     for p in packages:
         cmdline.extend(["-p", p.name])
     cmdline.extend(features.cmdline_args())
     cmdline.extend(["--", "-D", "warnings"])
-    run_command(cmdline, env=calc_rust_env(features))
-
-def run_ktlint():
-    run_command([GRADLE, "ktlint", "detekt"])
-
-
-def run_gradle_tests():
-    run_command([GRADLE, "test"])
-
-
-def build_ios_artifacts():
-    if on_darwin():
-        run_command([AUTOMATION_DIR / "build_ios_artifacts.sh"])
-    else:
-        print("WARNING: skipping iOS tests on non-Darwin host")
-
-
-def run_python_tests():
-    target = get_default_target()
-    run_command(
-        [
-            PROJECT_ROOT / "taskcluster/scripts/server-megazord-build.py",
-            "cirrus",
-            target,
-        ]
-    )
-    run_command(
-        [
-            PROJECT_ROOT / "taskcluster/scripts/server-megazord-build.py",
-            "nimbus-experimenter",
-            target,
-        ]
-    )
+    run_command(cmdline)
 
 
 def cargo_fmt(package=None, fix_issues=False):
@@ -483,21 +382,9 @@ def calc_steps(args):
         print_rust_environment()
         for step in rust_clippy_steps(calc_rust_items()):
             yield step
-        # non-workspace items aren't tested, but we do run clippy on them to
-        # make sure they don't go stale.
-        for step in rust_clippy_steps(calc_non_workspace_rust_items()):
-            yield step
     elif args.mode == "rust-fmt":
         print_rust_environment()
         yield Step("cargo fmt", cargo_fmt)
-    elif args.mode == "ktlint":
-        yield Step("ktlint", run_ktlint)
-    elif args.mode == "gradle":
-        yield Step("gradle tests", run_gradle_tests)
-    elif args.mode == "ios-artifacts":
-        yield Step("ios artifacts", build_ios_artifacts)
-    elif args.mode == "python-tests":
-        yield Step("python tests", run_python_tests)
     else:
         print(f"Invalid mode: {args.mode}")
         sys.exit(1)
@@ -552,17 +439,6 @@ def exit_with_error(code, text, print_exception=False):
     if print_exception:
         traceback.print_exc()
     sys.exit(code)
-
-
-def docker_installed():
-    result = subprocess.run(
-        ["docker"],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        check=False,
-    )
-
-    return result.returncode == 0
 
 
 if __name__ == "__main__":

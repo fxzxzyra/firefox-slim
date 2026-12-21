@@ -1,6 +1,6 @@
 # Remote Settings Client
 
-The API for the Remote Settings can be found in the Mozilla Rust components [Kotlin API Reference](https://mozilla.github.io/application-services/kotlin/kotlin-components-docs/mozilla.appservices.remotesettings/index.html) and [Swift API Reference](https://mozilla.github.io/application-services/swift/Classes/RemoteSettings.html).
+The retained API is defined by the [Rust component](../../../services/application-services/components/remote_settings/src/lib.rs) and its [Gecko binding configuration](../../../toolkit/components/uniffi-bindgen-gecko-js/config.toml).
 
 ## Prerequisites
 
