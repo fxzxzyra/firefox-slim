@@ -223,5 +223,22 @@ def test_merge():
     assert result == updated
 
 
+def test_local_deletion_only_restored_for_upstream_changes():
+    original = "[test.html]\n  expected: FAIL\n"
+
+    def parse(value):
+        return metamerge.compile(
+            BytesIO(value.encode("utf-8")), data_cls_getter=metamerge.data_cls_getter
+        )
+
+    for changed in (False, True):
+        upstream = original.replace("FAIL", "TIMEOUT") if changed else original
+        result = metamerge.make_changes(parse(original), parse(""), parse(upstream))
+        merged = parse(result)
+        assert ("test.html" in merged.child_map) is changed
+        if changed:
+            assert merged.child_map["test.html"].get("expected") == ["TIMEOUT"]
+
+
 if __name__ == "__main__":
     mozunit.main()
