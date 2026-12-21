@@ -1158,75 +1158,13 @@ add_task(async function bookmarks_appMenu_context_click() {
   await bookmarks_appMenu(true);
 });
 
-async function bookmarks_library_navbar(useContextClick) {
+async function history_toolbar_menu(useContextClick) {
   await BrowserTestUtils.withNewTab("https://example.com", async () => {
-    CustomizableUI.addWidgetToArea("library-button", "nav-bar");
-    let button = document.getElementById("library-button");
+    CustomizableUI.addWidgetToArea("history-panelmenu", "nav-bar");
+    let button = document.getElementById("history-panelmenu");
+    let view = PanelMultiView.getViewNode(document, "PanelUI-history");
+    let shown = BrowserTestUtils.waitForEvent(view, "ViewShown");
     button.click();
-    await BrowserTestUtils.waitForEvent(
-      elem("appMenu-libraryView"),
-      "ViewShown"
-    );
-
-    click("appMenu-library-bookmarks-button");
-    await BrowserTestUtils.waitForEvent(elem("PanelUI-bookmarks"), "ViewShown");
-
-    let list = document.getElementById("panelMenu_bookmarksMenu");
-    let listItem = list.querySelector("toolbarbutton");
-
-    if (useContextClick) {
-      await openLinkUsingContextMenu(listItem);
-    } else {
-      EventUtils.synthesizeMouseAtCenter(listItem, {});
-    }
-
-    let expectedData = {
-      navBar: {
-        "library-button": 1,
-        "bookmark-item": 1,
-        "appMenu-library-bookmarks-button": 1,
-      },
-    };
-    let events = Glean.browserUsage.interaction
-      .testGetValue()
-      .map(e => [e.extra.source, e.extra.widget_id]);
-    Assert.deepEqual(
-      [
-        ["nav-bar", "library-button"],
-        ["nav-bar", "appMenu-library-bookmarks-button"],
-        ["nav-bar", "bookmark-item"],
-      ],
-      events
-    );
-    assertInteractionData(expectedData);
-  });
-
-  CustomizableUI.removeWidgetFromArea("library-button");
-}
-
-add_task(async function bookmarks_library_navbar_click() {
-  await bookmarks_library_navbar(false);
-});
-
-add_task(async function bookmarks_library_navbar_context_click() {
-  await bookmarks_library_navbar(true);
-});
-
-async function history_library_navbar(useContextClick) {
-  await BrowserTestUtils.withNewTab("https://example.com", async () => {
-    CustomizableUI.addWidgetToArea("library-button", "nav-bar");
-    let button = document.getElementById("library-button");
-    button.click();
-    await BrowserTestUtils.waitForEvent(
-      elem("appMenu-libraryView"),
-      "ViewShown"
-    );
-
-    click("appMenu-library-history-button");
-    let shown = BrowserTestUtils.waitForEvent(
-      elem("PanelUI-history"),
-      "ViewShown"
-    );
     await shown;
 
     let list = document.getElementById("appMenu_historyMenu");
@@ -1240,9 +1178,8 @@ async function history_library_navbar(useContextClick) {
 
     let expectedData = {
       navBar: {
-        "library-button": 1,
+        "history-panelmenu": 1,
         "history-item": 1,
-        "appMenu-library-history-button": 1,
       },
     };
     let events = Glean.browserUsage.interaction
@@ -1250,8 +1187,7 @@ async function history_library_navbar(useContextClick) {
       .map(e => [e.extra.source, e.extra.widget_id]);
     Assert.deepEqual(
       [
-        ["nav-bar", "library-button"],
-        ["nav-bar", "appMenu-library-history-button"],
+        ["nav-bar", "history-panelmenu"],
         ["nav-bar", "history-item"],
       ],
       events
@@ -1259,13 +1195,13 @@ async function history_library_navbar(useContextClick) {
     assertInteractionData(expectedData);
   });
 
-  CustomizableUI.removeWidgetFromArea("library-button");
+  CustomizableUI.removeWidgetFromArea("history-panelmenu");
 }
 
-add_task(async function history_library_navbar_click() {
-  await history_library_navbar(false);
+add_task(async function history_toolbar_menu_click() {
+  await history_toolbar_menu(false);
 });
 
-add_task(async function history_library_navbar_context_click() {
-  await history_library_navbar(true);
+add_task(async function history_toolbar_menu_context_click() {
+  await history_toolbar_menu(true);
 });

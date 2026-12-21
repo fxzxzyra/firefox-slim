@@ -50,10 +50,10 @@ function RemoveHomeButton() {
   CustomizableUI.removeWidgetFromArea("home-button");
 }
 
-function AddOldMenuSideButtons() {
+function addMenuSideButtons() {
   let position =
     CustomizableUI.getPlacementOfWidget("urlbar-container").position + 1;
-  CustomizableUI.addWidgetToArea("library-button", "nav-bar", position++);
+  CustomizableUI.addWidgetToArea("history-panelmenu", "nav-bar", position++);
 
   CustomizableUI.addWidgetToArea(
     "unified-extensions-button",
@@ -62,8 +62,8 @@ function AddOldMenuSideButtons() {
   );
 }
 
-function RemoveOldMenuSideButtons() {
-  CustomizableUI.removeWidgetFromArea("library-button");
+function removeMenuSideButtons() {
+  CustomizableUI.removeWidgetFromArea("history-panelmenu");
 }
 
 function startFromUrlBar(aWindow = window) {
@@ -374,14 +374,14 @@ add_task(async function testTabStopNoButtons() {
 // 2. The overflow menu button can't be reached by right arrow when it isn't
 // visible.
 add_task(async function testArrowsToolbarbuttons() {
-  AddOldMenuSideButtons();
+  addMenuSideButtons();
   await BrowserTestUtils.withNewTab("about:blank", async function () {
     startFromUrlBar();
-    await expectFocusAfterKey("Tab", "library-button");
+    await expectFocusAfterKey("Tab", "history-panelmenu");
     EventUtils.synthesizeKey("KEY_ArrowLeft");
     is(
       document.activeElement.id,
-      "library-button",
+      "history-panelmenu",
       "ArrowLeft at end of button group does nothing"
     );
 
@@ -403,9 +403,9 @@ add_task(async function testArrowsToolbarbuttons() {
     }
     await expectFocusAfterKey("ArrowLeft", "unified-extensions-button");
 
-    await expectFocusAfterKey("ArrowLeft", "library-button");
+    await expectFocusAfterKey("ArrowLeft", "history-panelmenu");
   });
-  RemoveOldMenuSideButtons();
+  removeMenuSideButtons();
 });
 
 // Test that right/left arrows move through buttons which aren't toolbarbuttons
@@ -468,7 +468,7 @@ add_task(async function testArrowsDisabledButtons() {
 
 // Test that right arrow reaches the overflow menu button when it is visible.
 add_task(async function testArrowsOverflowButton() {
-  AddOldMenuSideButtons();
+  addMenuSideButtons();
   await BrowserTestUtils.withNewTab("about:blank", async function () {
     // Move something to the overflow menu to make the button appear.
     CustomizableUI.addWidgetToArea(
@@ -476,7 +476,7 @@ add_task(async function testArrowsOverflowButton() {
       CustomizableUI.AREA_FIXED_OVERFLOW_PANEL
     );
     startFromUrlBar();
-    await expectFocusAfterKey("Tab", "library-button");
+    await expectFocusAfterKey("Tab", "history-panelmenu");
 
     await expectFocusAfterKey("ArrowRight", "unified-extensions-button");
     if (fireButtonEnabled) {
@@ -495,21 +495,21 @@ add_task(async function testArrowsOverflowButton() {
       await expectFocusAfterKey("ArrowLeft", "fire-button");
     }
   });
-  RemoveOldMenuSideButtons();
+  removeMenuSideButtons();
 });
 
 // Test that toolbar keyboard navigation doesn't interfere with PanelMultiView
 // keyboard navigation.
-// We do this by opening the Library menu and ensuring that pressing left arrow
+// We do this by opening the History menu and ensuring that pressing left arrow
 // does nothing.
 add_task(async function testArrowsInPanelMultiView() {
-  AddOldMenuSideButtons();
-  let button = document.getElementById("library-button");
+  addMenuSideButtons();
+  let button = document.getElementById("history-panelmenu");
   await focusAndActivateElement(button, () => EventUtils.synthesizeKey(" "));
-  let view = document.getElementById("appMenu-libraryView");
+  let view = PanelMultiView.getViewNode(document, "PanelUI-history");
   let focused = BrowserTestUtils.waitForEvent(view, "focus", true);
   let focusEvt = await focused;
-  ok(true, "Focus inside Library menu after toolbar button pressed");
+  ok(true, "Focus inside History menu after toolbar button pressed");
   EventUtils.synthesizeKey("KEY_ArrowLeft");
   is(
     document.activeElement,
@@ -519,20 +519,20 @@ add_task(async function testArrowsInPanelMultiView() {
   let hidden = BrowserTestUtils.waitForEvent(document, "popuphidden", true);
   view.closest("panel").hidePopup();
   await hidden;
-  RemoveOldMenuSideButtons();
+  removeMenuSideButtons();
 });
 
 // Test that right/left arrows move in the expected direction for RTL locales.
 add_task(async function testArrowsRtl() {
-  AddOldMenuSideButtons();
+  addMenuSideButtons();
   await BrowserTestUtils.enableRtlLocale();
   startFromUrlBar(window);
-  await expectFocusAfterKey("Tab", "library-button");
+  await expectFocusAfterKey("Tab", "history-panelmenu");
   EventUtils.synthesizeKey("KEY_ArrowRight", {});
 
   await expectFocusAfterKey("ArrowLeft", "unified-extensions-button");
   await BrowserTestUtils.disableRtlLocale();
-  RemoveOldMenuSideButtons();
+  removeMenuSideButtons();
 });
 
 // Test that right arrow reaches the overflow menu button on the Bookmarks
@@ -570,13 +570,13 @@ registerCleanupFunction(async function () {
 // Test that when a toolbar button opens a panel, closing the panel restores
 // focus to the button which opened it.
 add_task(async function testPanelCloseRestoresFocus() {
-  AddOldMenuSideButtons();
+  addMenuSideButtons();
   await withNewBlankTab(async function () {
     // We can't use forceFocus because that removes focusability immediately.
     // Instead, we must let ToolbarKeyboardNavigator handle this properly.
     startFromUrlBar();
-    await expectFocusAfterKey("Tab", "library-button");
-    let view = document.getElementById("appMenu-libraryView");
+    await expectFocusAfterKey("Tab", "history-panelmenu");
+    let view = PanelMultiView.getViewNode(document, "PanelUI-history");
     let shown = BrowserTestUtils.waitForEvent(view, "ViewShown");
     EventUtils.synthesizeKey(" ");
     await shown;
@@ -585,11 +585,11 @@ add_task(async function testPanelCloseRestoresFocus() {
     await hidden;
     is(
       document.activeElement.id,
-      "library-button",
-      "Focus restored to Library button after panel closed"
+      "history-panelmenu",
+      "Focus restored to History button after panel closed"
     );
   });
-  RemoveOldMenuSideButtons();
+  removeMenuSideButtons();
 });
 
 // Test that the arrow key works in the group of the
@@ -618,7 +618,7 @@ add_task(async function testArrowKeyForTPIconContainerandIdentityBox() {
 // Test navigation by typed characters.
 add_task(async function testCharacterNavigation() {
   AddHomeBesideReload();
-  AddOldMenuSideButtons();
+  addMenuSideButtons();
   await BrowserTestUtils.withNewTab("https://example.com", async function () {
     await waitUntilReloadEnabled();
     startFromUrlBar();
@@ -635,34 +635,34 @@ add_task(async function testCharacterNavigation() {
     EventUtils.synthesizeKey("KEY_Escape");
   });
   RemoveHomeButton();
-  RemoveOldMenuSideButtons();
+  removeMenuSideButtons();
 });
 
 // Test that toolbar character navigation doesn't trigger in PanelMultiView for
 // a panel anchored to the toolbar.
-// We do this by opening the Library menu and ensuring that pressing s
+// We do this by opening the History menu and ensuring that pressing s
 // does nothing.
 // This test should be removed if PanelMultiView implements character
 // navigation.
 add_task(async function testCharacterInPanelMultiView() {
-  AddOldMenuSideButtons();
-  let button = document.getElementById("library-button");
-  let view = document.getElementById("appMenu-libraryView");
+  addMenuSideButtons();
+  let button = document.getElementById("history-panelmenu");
+  let view = PanelMultiView.getViewNode(document, "PanelUI-history");
   let focused = BrowserTestUtils.waitForEvent(view, "focus", true);
   await focusAndActivateElement(button, () => EventUtils.synthesizeKey(" "));
   let focusEvt = await focused;
-  ok(true, "Focus inside Library menu after toolbar button pressed");
+  ok(true, "Focus inside History menu after toolbar button pressed");
   EventUtils.synthesizeKey("s");
   is(document.activeElement, focusEvt.target, "s inside panel does nothing");
   let hidden = BrowserTestUtils.waitForEvent(document, "popuphidden", true);
   view.closest("panel").hidePopup();
   await hidden;
-  RemoveOldMenuSideButtons();
+  removeMenuSideButtons();
 });
 
 // Test tab stops after the search bar is added.
 add_task(async function testTabStopsAfterSearchBarAdded() {
-  AddOldMenuSideButtons();
+  addMenuSideButtons();
   await gCUITestUtils.addSearchBar();
   await withNewBlankTab(async function () {
     startFromUrlBar();
@@ -672,7 +672,7 @@ add_task(async function testTabStopsAfterSearchBarAdded() {
       true
     );
     await expectFocusAfterKey("Tab", "searchbar-new", true);
-    await expectFocusAfterKey("Tab", "library-button");
+    await expectFocusAfterKey("Tab", "history-panelmenu");
     await expectFocusAfterKey("Shift+Tab", "searchbar-new", true);
     await expectFocusAfterKey(
       "Shift+Tab",
@@ -682,7 +682,7 @@ add_task(async function testTabStopsAfterSearchBarAdded() {
     await expectFocusAfterKey("Shift+Tab", gURLBar.inputField);
   });
   gCUITestUtils.removeSearchBar();
-  RemoveOldMenuSideButtons();
+  removeMenuSideButtons();
 });
 
 // Test tab navigation when the Firefox View button is present

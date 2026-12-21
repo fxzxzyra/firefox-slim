@@ -19,6 +19,9 @@ prefs = [
 
 ["browser_addBookmarkForFrame.js"]
 
+["browser_appmenu_bookmarks_open_recent.js"]
+https_first_disabled = true
+
 ["browser_autoshow_bookmarks_toolbar.js"]
 
 ["browser_bhTooltip_folder_cropping.js"]
@@ -133,7 +136,7 @@ https_first_disabled = true
 ["browser_drag_folder_on_newTab.js"]
 https_first_disabled = true
 
-["browser_enable_toolbar_sidebar.js"]
+["browser_enable_bookmarks_toolbar_from_menu.js"]
 
 ["browser_import_button.js"]
 
@@ -166,9 +169,6 @@ https_first_disabled = true
 ["browser_toolbar_drop_multiple_with_bookmarklet.js"]
 
 ["browser_toolbar_drop_text.js"]
-
-["browser_toolbar_library_open_recent.js"]
-https_first_disabled = true
 
 ["browser_toolbar_other_bookmarks.js"]
 

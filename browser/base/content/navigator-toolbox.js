@@ -120,7 +120,6 @@ document.addEventListener(
           "#pageActionButton",
           "#downloads-button",
           "#unified-extensions-button",
-          "#library-button",
         ].join(",")
       );
       if (!element) {
@@ -146,10 +145,6 @@ document.addEventListener(
 
         case "unified-extensions-button":
           gUnifiedExtensions.togglePanel(event);
-          break;
-
-        case "library-button":
-          PanelUI.showSubView("appMenu-libraryView", element, event);
           break;
 
         default:
@@ -325,7 +320,6 @@ document.addEventListener(
           "#pageActionButton",
           "#downloads-button",
           "#unified-extensions-button",
-          "#library-button",
           "#split-view-button",
         ].join(",")
       );
@@ -403,10 +397,6 @@ document.addEventListener(
 
         case "unified-extensions-button":
           gUnifiedExtensions.togglePanel(event);
-          break;
-
-        case "library-button":
-          PanelUI.showSubView("appMenu-libraryView", element, event);
           break;
 
         case "split-view-button":

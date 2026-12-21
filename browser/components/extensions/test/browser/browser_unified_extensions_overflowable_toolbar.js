@@ -16,7 +16,7 @@ const NUM_EXTENSIONS = 7;
 const OVERFLOW_WINDOW_WIDTH_PX = 500;
 const DEFAULT_WIDGET_IDS = [
   "home-button",
-  "library-button",
+  "history-panelmenu",
   "zoom-controls",
   "search-container",
   "print-button",

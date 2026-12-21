@@ -363,16 +363,13 @@ var StarUI = {
 
     let anchor;
     if (window.toolbar.visible) {
-      for (let id of ["library-button", "bookmarks-menu-button"]) {
-        let element = document.getElementById(id);
-        if (
-          element &&
-          element.getAttribute("cui-areatype") != "panel" &&
-          element.getAttribute("overflowedItem") != "true"
-        ) {
-          anchor = element;
-          break;
-        }
+      let element = document.getElementById("bookmarks-menu-button");
+      if (
+        element &&
+        element.getAttribute("cui-areatype") != "panel" &&
+        element.getAttribute("overflowedItem") != "true"
+      ) {
+        anchor = element;
       }
     }
     if (!anchor) {

@@ -445,7 +445,6 @@ menupopup[emptyplacesresult] > .hide-if-empty-places-result {
   max-width: 35em;
 }
 
-#appMenu-libraryView,
 #pageActionPanel panelview,
 #widget-overflow panelview {
   min-width: var(--menu-panel-width-wide);

@@ -211,11 +211,6 @@ const PanelUI = {
     let helpView = PanelMultiView.getViewNode(document, "PanelUI-helpView");
     helpView.addEventListener("ViewShowing", this._onHelpViewShow);
     helpView.addEventListener("command", this._onHelpCommand);
-    this._onLibraryCommand = this._onLibraryCommand.bind(this);
-    PanelMultiView.getViewNode(
-      document,
-      "appMenu-libraryView"
-    ).addEventListener("command", this._onLibraryCommand);
     this.mainView.addEventListener("command", this);
     this.mainView.addEventListener("ViewShowing", this._onMainViewShow);
     this._eventListenersAdded = true;
@@ -228,10 +223,6 @@ const PanelUI = {
     let helpView = PanelMultiView.getViewNode(document, "PanelUI-helpView");
     helpView.removeEventListener("ViewShowing", this._onHelpViewShow);
     helpView.removeEventListener("command", this._onHelpCommand);
-    PanelMultiView.getViewNode(
-      document,
-      "appMenu-libraryView"
-    ).removeEventListener("command", this._onLibraryCommand);
     this.mainView.removeEventListener("command", this);
     this._eventListenersAdded = false;
   },
@@ -802,22 +793,6 @@ const PanelUI = {
         break;
       case "appMenu_helpPolicySupport":
         openTrustedLinkIn(Services.policies.getSupportMenu().URL.href, "tab");
-        break;
-    }
-  },
-
-  _onLibraryCommand(aEvent) {
-    let button = aEvent.target;
-    let { BookmarkingUI, DownloadsPanel } = button.documentGlobal;
-    switch (button.id) {
-      case "appMenu-library-bookmarks-button":
-        BookmarkingUI.showSubView(button);
-        break;
-      case "appMenu-library-history-button":
-        this.showSubView("PanelUI-history", button);
-        break;
-      case "appMenu-library-downloads-button":
-        DownloadsPanel.showDownloadsHistory();
         break;
     }
   },

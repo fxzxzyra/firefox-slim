@@ -24,9 +24,12 @@ export var AppMenu = {
           Services.wm.getMostRecentWindow("navigator:browser");
         await reopenAppMenu(browserWindow);
 
-        browserWindow.document.getElementById("appMenu-library-button").click();
-        let view = browserWindow.document.getElementById("appMenu-libraryView");
+        let view = browserWindow.PanelMultiView.getViewNode(
+          browserWindow.document,
+          "PanelUI-history"
+        );
         let promiseViewShown = BrowserTestUtils.waitForEvent(view, "ViewShown");
+        browserWindow.document.getElementById("appMenu-history-button").click();
         await promiseViewShown;
       },
 

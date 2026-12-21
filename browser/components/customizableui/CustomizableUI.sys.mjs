@@ -588,16 +588,6 @@ var CustomizableUIInternal = {
           placements.splice(secondSpringIndex, 0, "spring");
         }
       }
-
-      // Finally, replace the bookmarks menu button with the library one if present
-      if (placements.includes("bookmarks-menu-button")) {
-        let bmbIndex = placements.indexOf("bookmarks-menu-button");
-        placements.splice(bmbIndex, 1);
-        let downloadButtonIndex = placements.indexOf("downloads-button");
-        let libraryIndex =
-          downloadButtonIndex == -1 ? bmbIndex : downloadButtonIndex + 1;
-        placements.splice(libraryIndex, 0, "library-button");
-      }
     }
 
     if (currentVersion < 10) {

@@ -151,7 +151,7 @@ function test() {
         "vertical-spacer",
         "urlbar-container",
         "downloads-button",
-        "library-button",
+        "bookmarks-menu-button",
         "reset-pbm-toolbar-button",
       ],
       "Nav-bar placements should be correct."

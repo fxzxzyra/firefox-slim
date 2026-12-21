@@ -10,13 +10,12 @@ const kTestToolbarId = "test-empty-drag";
 add_task(async function () {
   await createToolbarWithPlacements(kTestToolbarId, []);
   await startCustomizing();
-  let libraryButton = document.getElementById("library-button");
+  let homeButton = document.getElementById("home-button");
   let customToolbar = document.getElementById(kTestToolbarId);
-  simulateItemDrag(libraryButton, customToolbar);
-  assertAreaPlacements(kTestToolbarId, ["library-button"]);
+  simulateItemDrag(homeButton, customToolbar);
+  assertAreaPlacements(kTestToolbarId, ["home-button"]);
   ok(
-    libraryButton.parentNode &&
-      libraryButton.parentNode.parentNode == customToolbar,
+    homeButton.parentNode && homeButton.parentNode.parentNode == customToolbar,
     "Button should really be in toolbar"
   );
   await endCustomizing();

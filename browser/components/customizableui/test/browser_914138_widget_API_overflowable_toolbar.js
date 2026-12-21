@@ -14,7 +14,7 @@ const kTestBtn2 = "test-removeWidgetFromArea-overflow";
 const kTestBtn3 = "test-createWidget-overflow";
 const kTestBtn4 = "test-createWidget-overflow-first-item";
 const kTestBtn5 = "test-addWidgetToArea-overflow-first-item";
-const kLibraryButton = "library-button";
+const kHomeButton = "home-button";
 const kDownloadsBtn = "downloads-button";
 const kSearchBox = "search-container";
 
@@ -269,12 +269,12 @@ add_task(async function insertBeforeFirstItemInOverflow() {
   await waitForElementShown(fullscreenButton);
 
   CustomizableUI.addWidgetToArea(
-    kLibraryButton,
+    kHomeButton,
     "nav-bar",
     CustomizableUI.getWidgetIdsInArea("nav-bar").indexOf("fullscreen-button")
   );
-  let libraryButton = document.getElementById(kLibraryButton);
-  await waitForElementShown(libraryButton);
+  let homeButton = document.getElementById(kHomeButton);
+  await waitForElementShown(homeButton);
   // Ensure nothing flexes to make the resize predictable:
   navbar
     .querySelectorAll("toolbarspring")
@@ -282,36 +282,32 @@ add_task(async function insertBeforeFirstItemInOverflow() {
   let urlbar = document.getElementById("urlbar-container");
   urlbar.style.minWidth = urlbar.getBoundingClientRect().width + "px";
   // Negative number to make the window smaller by the difference between the left side of
-  // the item next to the library button and left side of the hamburger one.
+  // the item next to the home button and left side of the hamburger one.
   // The width of the overflow button that needs to appear will then be enough to
-  // also hide the library button.
-  let resizeWidthToMakeLibraryLast =
-    libraryButton.nextElementSibling.getBoundingClientRect().left -
+  // also hide the home button.
+  let resizeWidthToMakeHomeLast =
+    homeButton.nextElementSibling.getBoundingClientRect().left -
     PanelUI.menuButton.parentNode.getBoundingClientRect().left +
     10; // Leave some margin for the margins between buttons etc.;
   info(
     "Resizing to " +
-      resizeWidthToMakeLibraryLast +
-      " , waiting for library to overflow."
+      resizeWidthToMakeHomeLast +
+      " , waiting for home to overflow."
   );
-  window.resizeBy(resizeWidthToMakeLibraryLast, 0);
+  window.resizeBy(resizeWidthToMakeHomeLast, 0);
   await TestUtils.waitForCondition(() => {
     return (
-      libraryButton.getAttribute("overflowedItem") == "true" &&
-      !libraryButton.previousElementSibling
+      homeButton.getAttribute("overflowedItem") == "true" &&
+      !homeButton.previousElementSibling
     );
-  }, "Library button is overflowed");
+  }, "Home button is overflowed");
 
   let testBtnSpec = { id: kTestBtn4, label: "Overflowable widget test" };
-  let placementOfLibraryButton = CustomizableUI.getWidgetIdsInArea(
+  let placementOfHomeButton = CustomizableUI.getWidgetIdsInArea(
     navbar.id
-  ).indexOf(kLibraryButton);
+  ).indexOf(kHomeButton);
   CustomizableUI.createWidget(testBtnSpec);
-  CustomizableUI.addWidgetToArea(
-    kTestBtn4,
-    "nav-bar",
-    placementOfLibraryButton
-  );
+  CustomizableUI.addWidgetToArea(kTestBtn4, "nav-bar", placementOfHomeButton);
   let testNode = overflowList.querySelector("#" + kTestBtn4);
   ok(testNode, "Test button should be overflowing");
   ok(
@@ -323,11 +319,7 @@ add_task(async function insertBeforeFirstItemInOverflow() {
   ok(!testNode, "Test button should be gone");
 
   createDummyXULButton(kTestBtn5, "Test");
-  CustomizableUI.addWidgetToArea(
-    kTestBtn5,
-    "nav-bar",
-    placementOfLibraryButton
-  );
+  CustomizableUI.addWidgetToArea(kTestBtn5, "nav-bar", placementOfHomeButton);
   testNode = overflowList.querySelector("#" + kTestBtn5);
   ok(testNode, "Test button should be overflowing");
   ok(
@@ -338,7 +330,7 @@ add_task(async function insertBeforeFirstItemInOverflow() {
   testNode && testNode.remove();
 
   urlbar.style.removeProperty("min-width");
-  CustomizableUI.removeWidgetFromArea(kLibraryButton);
+  CustomizableUI.removeWidgetFromArea(kHomeButton);
   unensureToolbarOverflow(window, originalWindowWidth);
   await TestUtils.waitForCondition(() => !navbar.hasAttribute("overflowing"));
   await resetCustomization();

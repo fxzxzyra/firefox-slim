@@ -3,15 +3,12 @@
  */
 
 /**
- * Test that the Bookmarks Toolbar and Sidebar can be enabled from the Bookmarks Menu ("View history,
- * saved bookmarks, and more" button.
+ * Test that the Bookmarks Toolbar can be enabled from the app menu bookmarks view.
  */
 
 // Cleanup.
 registerCleanupFunction(async () => {
   CustomizableUI.setToolbarVisibility("PersonalToolbar", false);
-  CustomizableUI.removeWidgetFromArea("library-button");
-  SidebarController.hide();
 });
 
 async function selectAppMenuView(buttonId, viewId) {
@@ -23,24 +20,19 @@ async function selectAppMenuView(buttonId, viewId) {
     },
     "Should have the " + buttonId + " button"
   );
-  btn.click();
-  let view = document.getElementById(viewId);
+  let view = PanelMultiView.getViewNode(document, viewId);
   let viewPromise = BrowserTestUtils.waitForEvent(view, "ViewShown");
+  btn.click();
   await viewPromise;
 }
 
-async function openBookmarkingPanelInLibraryToolbarButton() {
-  await selectAppMenuView("library-button", "appMenu-libraryView");
-  await selectAppMenuView(
-    "appMenu-library-bookmarks-button",
-    "PanelUI-bookmarks"
-  );
+async function openBookmarkingPanelInAppMenu() {
+  await selectAppMenuView("PanelUI-menu-button", "appMenu-mainView");
+  await selectAppMenuView("appMenu-bookmarks-button", "PanelUI-bookmarks");
 }
 
 add_task(async function test_enable_toolbar() {
-  CustomizableUI.addWidgetToArea("library-button", "nav-bar");
-
-  await openBookmarkingPanelInLibraryToolbarButton();
+  await openBookmarkingPanelInAppMenu();
   let toolbar = document.getElementById("PersonalToolbar");
   Assert.ok(toolbar.collapsed, "Bookmarks Toolbar is hidden");
 
@@ -50,7 +42,7 @@ add_task(async function test_enable_toolbar() {
       "panelMenu_viewBookmarksToolbar"
     );
     return viewBookmarksToolbarBtn;
-  }, "Should have the library 'View Bookmarks Toolbar' button.");
+  }, "Should have the 'View Bookmarks Toolbar' button.");
   viewBookmarksToolbarBtn.click();
   await TestUtils.waitForCondition(
     () => !toolbar.collapsed,

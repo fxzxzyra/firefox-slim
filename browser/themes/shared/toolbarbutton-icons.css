@@ -406,10 +406,6 @@ toolbar .toolbarbutton-1 {
   fill: var(--icon-color-critical);
 }
 
-#library-button {
-  list-style-image: url("chrome://browser/skin/library.svg");
-}
-
 /* Bookmark toolbar buttons and menu items */
 
 .bookmark-item {

@@ -16,14 +16,16 @@ registerCleanupFunction(stopOverflowing);
 
 /**
  * This checks that subview-compatible items show up as subviews rather than
- * re-anchored panels. If we ever remove the library widget, please
- * replace this test with another subview - don't remove it.
+ * re-anchored panels. The history widget supplies the subview.
  */
-add_task(async function check_library_subview_in_overflow() {
+add_task(async function check_history_subview_in_overflow() {
   kOverflowPanel.setAttribute("animate", "false");
   gOriginalWidth = window.outerWidth;
 
-  CustomizableUI.addWidgetToArea("library-button", CustomizableUI.AREA_NAVBAR);
+  CustomizableUI.addWidgetToArea(
+    "history-panelmenu",
+    CustomizableUI.AREA_NAVBAR
+  );
 
   let navbar = document.getElementById(CustomizableUI.AREA_NAVBAR);
   ok(
@@ -41,16 +43,16 @@ add_task(async function check_library_subview_in_overflow() {
   chevron.click();
   await shownPanelPromise;
 
-  let button = document.getElementById("library-button");
+  let button = document.getElementById("history-panelmenu");
   button.click();
 
-  let libraryView = document.getElementById("appMenu-libraryView");
-  await BrowserTestUtils.waitForEvent(libraryView, "ViewShown");
+  let historyView = PanelMultiView.getViewNode(document, "PanelUI-history");
+  await BrowserTestUtils.waitForEvent(historyView, "ViewShown");
   let hasSubviews = !!kOverflowPanel.querySelector("panelmultiview");
   let expectedPanel = hasSubviews
     ? kOverflowPanel
     : document.getElementById("customizationui-widget-panel");
-  is(libraryView.closest("panel"), expectedPanel, "Should be inside the panel");
+  is(historyView.closest("panel"), expectedPanel, "Should be inside the panel");
   expectedPanel.hidePopup();
   await Promise.resolve(); // wait for popup to hide fully.
   await stopOverflowing();
@@ -58,7 +60,7 @@ add_task(async function check_library_subview_in_overflow() {
 
 /**
  * This checks that non-subview-compatible items still work correctly.
- * Ideally we should make the downloads panel and bookmarks/library item
+ * Ideally we should make the downloads panel and bookmarks item
  * proper subview items, then this test can go away, and potentially we can
  * simplify some of the subview anchoring code.
  */

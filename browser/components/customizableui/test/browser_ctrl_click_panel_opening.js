@@ -28,7 +28,7 @@ add_task(async function test_appMenu_mainView() {
   await hiddenPromise;
 });
 
-add_task(async function test_appMenu_libraryView() {
+add_task(async function test_appMenu_historyView() {
   // On macOS, ctrl-click shouldn't open the panel because this normally opens
   // the context menu. This happens via the `contextmenu` event which is created
   // by widget code, so our simulated clicks do not do so, so we can't test
@@ -38,19 +38,19 @@ add_task(async function test_appMenu_libraryView() {
     return;
   }
 
-  CustomizableUI.addWidgetToArea("library-button", "nav-bar");
-  const button = document.getElementById("library-button");
+  CustomizableUI.addWidgetToArea("history-panelmenu", "nav-bar");
+  const button = document.getElementById("history-panelmenu");
   await waitForElementShown(button);
 
   // Should still open the panel when Ctrl key is pressed.
   EventUtils.synthesizeMouseAtCenter(button, { ctrlKey: true });
-  const libraryView = document.getElementById("appMenu-libraryView");
-  let shownPromise = BrowserTestUtils.waitForEvent(libraryView, "ViewShown");
+  const historyView = document.getElementById("PanelUI-history");
+  let shownPromise = BrowserTestUtils.waitForEvent(historyView, "ViewShown");
   await shownPromise;
-  ok(true, "Library menu shown after button pressed");
+  ok(true, "History menu shown after button pressed");
 
-  // Close the Library panel.
+  // Close the History panel.
   let hiddenPromise = BrowserTestUtils.waitForEvent(document, "popuphidden");
-  libraryView.closest("panel").hidePopup();
+  historyView.closest("panel").hidePopup();
   await hiddenPromise;
 });

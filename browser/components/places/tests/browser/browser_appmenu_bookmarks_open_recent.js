@@ -21,28 +21,17 @@ const bookmarkItems = [
 ];
 let openedTabs = [];
 
-async function openBookmarksPanelInLibraryToolbarButton() {
-  let libraryBtn = document.getElementById("library-button");
-  libraryBtn.click();
-  let libView = document.getElementById("appMenu-libraryView");
-  let viewShownPromise = BrowserTestUtils.waitForEvent(libView, "ViewShown");
-  await viewShownPromise;
-
-  let bookmarksButton;
-  await TestUtils.waitForCondition(() => {
-    bookmarksButton = document.getElementById(
-      "appMenu-library-bookmarks-button"
-    );
-    return bookmarksButton;
-  }, "Should have the library bookmarks button");
-  bookmarksButton.click();
-
-  let BookmarksView = document.getElementById("PanelUI-bookmarks");
-  let viewRecentPromise = BrowserTestUtils.waitForEvent(
-    BookmarksView,
+async function openBookmarksPanelInAppMenu() {
+  let mainViewShown = BrowserTestUtils.waitForEvent(
+    PanelUI.mainView,
     "ViewShown"
   );
-  await viewRecentPromise;
+  PanelUI.menuButton.click();
+  await mainViewShown;
+  let bookmarksView = PanelMultiView.getViewNode(document, "PanelUI-bookmarks");
+  let viewShown = BrowserTestUtils.waitForEvent(bookmarksView, "ViewShown");
+  document.getElementById("appMenu-bookmarks-button").click();
+  await viewShown;
 }
 
 async function openBookmarkedItemInNewTab(itemFromMenu) {
@@ -73,11 +62,12 @@ async function openBookmarkedItemInNewTab(itemFromMenu) {
   openedTabs.push(lastOpenedTab);
 }
 
-async function closeLibraryMenu() {
-  let libView = document.getElementById("appMenu-libraryView");
-  let viewHiddenPromise = BrowserTestUtils.waitForEvent(libView, "ViewHiding");
-  EventUtils.synthesizeKey("KEY_Escape", {}, window);
-  await viewHiddenPromise;
+async function closeBookmarksMenu() {
+  if (PanelUI.panel.state !== "closed") {
+    let hidden = BrowserTestUtils.waitForEvent(PanelUI.panel, "popuphidden");
+    PanelUI.hide();
+    await hidden;
+  }
 }
 
 async function closeTabs() {
@@ -123,13 +113,6 @@ async function getRecentlyBookmarkedItems() {
 }
 
 add_setup(async function () {
-  let libraryButton = CustomizableUI.getPlacementOfWidget("library-button");
-  if (!libraryButton) {
-    CustomizableUI.addWidgetToArea(
-      "library-button",
-      CustomizableUI.AREA_NAVBAR
-    );
-  }
   await PlacesUtils.bookmarks.insertTree({
     guid: PlacesUtils.bookmarks.menuGuid,
     children: bookmarkItems,
@@ -145,7 +128,7 @@ add_setup(async function () {
 });
 
 add_task(async function test_recently_added() {
-  await openBookmarksPanelInLibraryToolbarButton();
+  await openBookmarksPanelInAppMenu();
 
   let historyItems = await getRecentlyBookmarkedItems();
 
@@ -153,7 +136,7 @@ add_task(async function test_recently_added() {
     await openBookmarkedItemInNewTab(item);
   }
 
-  await closeLibraryMenu();
+  await closeBookmarksMenu();
 
   registerCleanupFunction(async () => {
     await closeTabs();

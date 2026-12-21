@@ -209,7 +209,7 @@ add_task(async function widgetPositions() {
       "downloads-button",
       "urlbar-container",
       "back-button",
-      "library-button",
+      "history-panelmenu",
     ],
 
     personalToolbarVisible: true,
@@ -231,7 +231,7 @@ add_task(async function widgetPositions() {
     "forward-button_pinned_nav-bar-start",
     "downloads-button_pinned_nav-bar-start",
     "back-button_pinned_nav-bar-end",
-    "library-button_pinned_nav-bar-end",
+    "history-panelmenu_pinned_nav-bar-end",
     "unified-extensions-button_pinned_nav-bar-end",
     "vertical-spacer_pinned_nav-bar-end",
 
@@ -255,7 +255,7 @@ add_task(async function customizeMode() {
       "stop-reload-button",
       "urlbar-container",
       "home-button",
-      "library-button",
+      "history-panelmenu",
     ],
   });
 
@@ -274,7 +274,7 @@ add_task(async function customizeMode() {
     "forward-button_pinned_nav-bar-start",
     "stop-reload-button_pinned_nav-bar-start",
     "home-button_pinned_nav-bar-end",
-    "library-button_pinned_nav-bar-end",
+    "history-panelmenu_pinned_nav-bar-end",
     "unified-extensions-button_pinned_nav-bar-end",
     "vertical-spacer_pinned_nav-bar-end",
 
@@ -322,7 +322,10 @@ add_task(async function customizeMode() {
   );
 
   simulateItemDrag(win.document.getElementById("home-button"), navbar, "start");
-  simulateItemDrag(win.document.getElementById("library-button"), bookmarksBar);
+  simulateItemDrag(
+    win.document.getElementById("history-panelmenu"),
+    bookmarksBar
+  );
   simulateItemDrag(win.document.getElementById("stop-reload-button"), tabBar);
   simulateItemDrag(
     win.document.getElementById("stop-reload-button"),
@@ -337,7 +340,7 @@ add_task(async function customizeMode() {
 
   assertCustomizeScalars({
     "home-button_move_nav-bar-end_nav-bar-start_drag": 1,
-    "library-button_move_nav-bar-end_bookmarks-bar_drag": 1,
+    "history-panelmenu_move_nav-bar-end_bookmarks-bar_drag": 1,
     "stop-reload-button_move_nav-bar-start_tabs-bar_drag": 2,
     "stop-reload-button_move_tabs-bar_nav-bar-start_drag": 1,
     "bookmarks-bar_move_off_always_customization-toolbar-menu": 1,
@@ -359,7 +362,7 @@ add_task(async function contextMenus() {
       "stop-reload-button",
       "urlbar-container",
       "home-button",
-      "library-button",
+      "history-panelmenu",
     ],
   });
 
@@ -378,7 +381,7 @@ add_task(async function contextMenus() {
     "forward-button_pinned_nav-bar-start",
     "stop-reload-button_pinned_nav-bar-start",
     "home-button_pinned_nav-bar-end",
-    "library-button_pinned_nav-bar-end",
+    "history-panelmenu_pinned_nav-bar-end",
     "unified-extensions-button_pinned_nav-bar-end",
     "vertical-spacer_pinned_nav-bar-end",
 

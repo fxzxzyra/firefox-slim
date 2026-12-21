@@ -62,20 +62,20 @@ add_task(async function testAppMenuButtonWrongKey() {
   is(window.PanelUI.panel.state, "closed", "App menu is closed after tab");
 });
 
-// Test activation of the Library button from the keyboard.
-// The Library menu should appear and focus should move inside it.
-add_task(async function testLibraryButtonPress() {
-  CustomizableUI.addWidgetToArea("library-button", "nav-bar");
-  let button = document.getElementById("library-button");
+// Test activation of the History button from the keyboard.
+// The History menu should appear and focus should move inside it.
+add_task(async function testHistoryButtonPress() {
+  CustomizableUI.addWidgetToArea("history-panelmenu", "nav-bar");
+  let button = document.getElementById("history-panelmenu");
   await focusAndActivateElement(button, () => EventUtils.synthesizeKey(" "));
-  let view = document.getElementById("appMenu-libraryView");
+  let view = PanelMultiView.getViewNode(document, "PanelUI-history");
   let focused = BrowserTestUtils.waitForEvent(view, "focus", true);
   await focused;
-  ok(true, "Focus inside Library menu after toolbar button pressed");
+  ok(true, "Focus inside History menu after toolbar button pressed");
   let hidden = BrowserTestUtils.waitForEvent(document, "popuphidden", true);
   view.closest("panel").hidePopup();
   await hidden;
-  CustomizableUI.removeWidgetFromArea("library-button");
+  CustomizableUI.removeWidgetFromArea("history-panelmenu");
 });
 
 // Test activation of the Developer button from the keyboard.

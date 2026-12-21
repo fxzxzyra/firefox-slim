@@ -136,25 +136,19 @@ add_task(async function test_page_action_panel_touch() {
 });
 
 // Test the customizationUI panel, which is used for various menus
-// such as library, history, sync, developer and encoding.
+// such as history and developer tools.
 add_task(async function test_customizationui_panel_touch() {
-  CustomizableUI.addWidgetToArea("library-button", CustomizableUI.AREA_NAVBAR);
   CustomizableUI.addWidgetToArea(
     "history-panelmenu",
     CustomizableUI.AREA_NAVBAR
   );
-
   await TestUtils.waitForCondition(
     () =>
-      CustomizableUI.getPlacementOfWidget("library-button").area == "nav-bar"
+      CustomizableUI.getPlacementOfWidget("history-panelmenu").area == "nav-bar"
   );
-
-  let target = document.getElementById("library-button");
-  await openAndCheckCustomizationUIMenu(target);
-
-  target = document.getElementById("history-panelmenu");
-  await openAndCheckCustomizationUIMenu(target);
-
+  await openAndCheckCustomizationUIMenu(
+    document.getElementById("history-panelmenu")
+  );
   CustomizableUI.reset();
 });
 
@@ -162,12 +156,12 @@ add_task(async function test_customizationui_panel_touch() {
 add_task(async function test_overflow_panel_touch() {
   // Move something in the overflow menu to make the button appear.
   CustomizableUI.addWidgetToArea(
-    "library-button",
+    "history-panelmenu",
     CustomizableUI.AREA_FIXED_OVERFLOW_PANEL
   );
   await TestUtils.waitForCondition(
     () =>
-      CustomizableUI.getPlacementOfWidget("library-button").area ==
+      CustomizableUI.getPlacementOfWidget("history-panelmenu").area ==
       CustomizableUI.AREA_FIXED_OVERFLOW_PANEL
   );
 

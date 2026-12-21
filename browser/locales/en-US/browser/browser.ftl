@@ -1188,10 +1188,6 @@ navbar-home =
     .label = Home
     .tooltiptext = { -brand-short-name } Home Page
 
-navbar-library =
-    .label = Library
-    .tooltiptext = View history, saved bookmarks, and more
-
 navbar-search =
     .title = Search
 
