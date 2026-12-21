@@ -130,7 +130,6 @@ def main(args=sys.argv[1:]):
             clean=args.clean,
             screenshot_on_failure=args.screenshot_on_failure,
             power_test=args.power_test,
-            simpleperf=args.simpleperf,
             test_names=raptor_test_names,
         )
     except Exception:
@@ -182,7 +181,6 @@ def main(args=sys.argv[1:]):
     # tool to automatically load the latest gecko profile in profiler.firefox.com
     profiling = any([
         args.gecko_profile,
-        args.simpleperf,
         args.samply_profile,
         args.perf_profile,
     ])

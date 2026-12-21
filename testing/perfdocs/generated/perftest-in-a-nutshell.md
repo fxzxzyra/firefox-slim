@@ -244,7 +244,7 @@ This is useful when you want to profile an existing task using custom profiler s
 
 ## Native Profiling
 
-To generate CI profiles with an OS-specific profiler (i.e., Simpleperf for Android, Xperf for Windows), run `./mach try` and select any job with the `-native-profiling` suffix (i.e. a [supported job](browsertime.md#native-profiling-with-raptor-browsertime)).
+To generate CI profiles with a native profiler, run `./mach try` and select any job with the `-native-profiling` suffix (i.e. a [supported job](browsertime.md#native-profiling-with-raptor-browsertime)).
 
 ## Side-by-Side
 

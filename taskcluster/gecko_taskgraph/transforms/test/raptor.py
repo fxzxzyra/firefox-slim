@@ -562,80 +562,6 @@ def setup_internal_artifacts(config, tasks):
 
 
 @transforms.add
-def add_simpleperf(config, tests):
-    app_packages = {
-        "fenix": "org.mozilla.fenix",
-        "geckoview": "org.mozilla.geckoview_example",
-    }
-
-    def _setup_simpleperf_profiling(test):
-        extra_options = test.setdefault("mozharness", {}).setdefault(
-            "extra-options", []
-        )
-        extra_options.extend([
-            "--simpleperf",
-            "--browsertime-arg=androidSimpleperf=$MOZ_FETCHES_DIR/android-simpleperf",
-        ])
-        app_data_dir = (
-            f"/storage/emulated/0/Android/data/{app_packages[test.get('app')]}/files"
-        )
-        extra_options.extend([
-            "--setenv MOZ_USE_PERFORMANCE_MARKER_FILE=1",
-            f"--setenv MOZ_PERFORMANCE_MARKER_DIR={app_data_dir}",
-            f"--setenv PERF_SPEW_DIR={app_data_dir}",
-            "--setenv IONPERF=func",
-            "--setenv JIT_OPTION_onlyInlineSelfHosted=true",
-        ])
-
-        fetches = test.setdefault("fetches", {})
-        fetches.setdefault("build", []).append({
-            "artifact": "target.crashreporter-symbols.zip",
-            "extract": False,
-        })
-        toolchains = [
-            "linux64-android-simpleperf-linux-repack",
-            "linux64-samply",
-        ]
-        toolchain_fetches = fetches.setdefault("toolchain", [])
-        for toolchain in toolchains:
-            if toolchain not in toolchain_fetches:
-                toolchain_fetches.append(toolchain)
-
-    for test in tests:
-        app = test.get("app")
-        if (
-            app in app_packages
-            and "speedometer3-mobile" in test.get("test-name", "")
-            and (
-                "no-fission"
-                not in (test.get("attributes", {}).get("unittest_variant") or "")
-            )
-        ):
-            np_test = deepcopy(test)
-            np_test["test-name"] += "-native-profiling"
-            np_test["try-name"] += "-native-profiling"
-            _setup_simpleperf_profiling(np_test)
-
-            # On autoland, run a copy of the Speedometer 3 a55 Fenix task
-            # with native (Simpleperf) profiling
-
-            is_autoland_job = (
-                app == "fenix"
-                and "a55" in test.get("test-platform", "")
-                and test["attributes"].get("shippable", False)
-            )
-
-            if is_autoland_job:
-                np_test["run-on-projects"] = ["autoland-only"]
-            else:
-                np_test["run-on-projects"] = []
-
-            yield np_test
-
-        yield test
-
-
-@transforms.add
 def add_etw_profile(config, tests):
 
     def _setup_etw_profiling(test):
@@ -834,7 +760,6 @@ def handle_native_profiling_symbol(config, tests):
         extra_options = test.get("mozharness", {}).get("extra-options", [])
 
         native_profiling_args = [
-            "--simpleperf",
             "--etw-profile",
             "--samply-profile",
             "--perf-profile",

@@ -572,15 +572,6 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
                 },
             ],
             [
-                ["--simpleperf"],
-                {
-                    "action": "store_true",
-                    "dest": "simpleperf",
-                    "default": False,
-                    "help": ("Enable Simpleperf profiling (Android only)."),
-                },
-            ],
-            [
                 ["--etw-profile"],
                 {
                     "action": "store_true",
@@ -1181,8 +1172,6 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
             or os.environ.get("MOZ_RAPTOR_COLLECT_PERFSTATS") == "1"
         ):
             options.extend(["--collect-perfstats"])
-        if self.config.get("simpleperf", False):
-            options.extend(["--simpleperf"])
         if self.config.get("etw_profile", False):
             options.extend(["--etw-profile"])
         if self.config.get("samply_profile", False):

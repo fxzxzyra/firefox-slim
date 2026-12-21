@@ -46,7 +46,6 @@ from logger.logger import RaptorLogger
 from perf_profile import PerfProfile
 from results import RaptorResultsHandler
 from samply_profile import SamplyProfile
-from simpleperf import SimpleperfProfile
 
 LOG = RaptorLogger(component="raptor-perftest")
 
@@ -88,7 +87,6 @@ class Perftest(metaclass=ABCMeta):
         extra_profiler_run=False,
         etw_profile=False,
         samply_profile=False,
-        simpleperf=False,
         perf_profile=False,
         symbols_path=None,
         host=None,
@@ -148,7 +146,6 @@ class Perftest(metaclass=ABCMeta):
             "extra_profiler_run": extra_profiler_run,
             "etw_profile": etw_profile,
             "samply_profile": samply_profile,
-            "simpleperf": simpleperf,
             "perf_profile": perf_profile,
             "symbols_path": symbols_path,
             "host": host,
@@ -213,7 +210,6 @@ class Perftest(metaclass=ABCMeta):
         self.chrome_trace = None
         self.etw_profiler = None
         self.samply_profiler = None
-        self.simpleperf_profiler = None
         self.perf_profiler = None
         self.device = None
         self.runtime_error = None
@@ -645,13 +641,6 @@ class Perftest(metaclass=ABCMeta):
                 LOG.info("cleaning up after gathering chrome trace")
                 self.chrome_trace.clean()
 
-        # Simpleperf profiling symbolication. This is currently only enabled for CI runs
-        # as the dependencies for this symbolication (Samply) are
-        # not available locally yet. See Bug 2028955.
-        if self.config.get("simpleperf") and self.simpleperf_profiler:
-            self.simpleperf_profiler.symbolicate()
-            self.simpleperf_profiler.clean()
-
         return res
 
     @abstractmethod
@@ -787,15 +776,6 @@ class Perftest(metaclass=ABCMeta):
             LOG.critical("Chrome Trace ignored because MOZ_UPLOAD_DIR was not set")
         else:
             self.chrome_trace = ChromeTrace(upload_dir, self.config, test)
-
-    def _init_simpleperf_profiling(self, test):
-        LOG.info("Initializing Simpleperf profiler")
-        upload_dir = os.getenv("MOZ_UPLOAD_DIR")
-        if not upload_dir:
-            LOG.critical("Profiling ignored because MOZ_UPLOAD_DIR was not set")
-            self.simpleperf_profiler = None
-        else:
-            self.simpleperf_profiler = SimpleperfProfile(upload_dir, self.config, test)
 
     def _init_perf_profiling(self, test):
         LOG.info("Initializing perf profiler")

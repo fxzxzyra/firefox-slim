@@ -818,7 +818,6 @@ class Browsertime(Perftest, metaclass=ABCMeta):
             self.config.get("etw_profile") and self.etw_profiler,
             self.config.get("samply_profile") and self.samply_profiler,
             self.config.get("perf_profile") and self.perf_profiler,
-            self.config.get("simpleperf"),
         ]):
             bt_timeout += 5 * 60
 
@@ -980,9 +979,6 @@ class Browsertime(Perftest, metaclass=ABCMeta):
             except Exception as e:
                 LOG.warning(f"Failed to start Samply profiling: {e}")
                 self.samply_profiler = None
-
-        if self.config.get("simpleperf"):
-            self._init_simpleperf_profiling(test)
 
         if self.config.get("perf_profile"):
             self._init_perf_profiling(test)
