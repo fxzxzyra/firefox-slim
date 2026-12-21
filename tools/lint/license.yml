@@ -9,7 +9,6 @@ license:
         # License not super clear
         - browser/branding/
         # Trademarks
-        - browser/components/topsites/content/tippytop/images/
         - browser/themes/shared/urlbar/engine-wordmarks/
         # We probably want a specific license
         - browser/extensions/webcompat/injections/

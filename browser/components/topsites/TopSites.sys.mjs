@@ -8,7 +8,6 @@ import {
 import { Dedupe } from "resource:///modules/Dedupe.sys.mjs";
 import { TOP_SITES_MAX_SITES_PER_ROW } from "resource:///modules/topsites/constants.mjs";
 import {
-  CUSTOM_SEARCH_SHORTCUTS,
   checkHasSearchEngine,
   getSearchProvider,
 } from "moz-src:///toolkit/components/search/SearchShortcuts.sys.mjs";
@@ -82,7 +81,6 @@ class _TopSites {
    * @type {Promise}
    */
   #initPromise = null;
-  #searchShortcuts = [];
   #sites = [];
 
   constructor() {
@@ -123,11 +121,6 @@ class _TopSites {
       lazy.log.debug("Initializing TopSites.");
       this.#addObservers();
       await this._readDefaults({ isStartup: true });
-      // TopSites was initialized by the store calling the initialization
-      // function and then updating custom search shortcuts. Since
-      // initialization now happens upon the first retrieval of sites, we move
-      // the update custom search shortcuts here.
-      await this.updateCustomSearchShortcuts(true);
     })();
     return this.#initPromise;
   }
@@ -135,7 +128,6 @@ class _TopSites {
   uninit() {
     lazy.log.debug("Un-initializing TopSites.");
     this.#removeObservers();
-    this.#searchShortcuts = [];
     this.#sites = [];
     this.#initPromise = null;
     this.frecentCache.expire();
@@ -182,7 +174,6 @@ class _TopSites {
   _reset() {
     // Allow automated tests to reset the internal state of the component.
     if (Cu.isInAutomation) {
-      this.#searchShortcuts = [];
       this.#sites = [];
     }
   }
@@ -220,9 +211,7 @@ class _TopSites {
             this.refresh();
             break;
           case TOP_SITE_SEARCH_SHORTCUTS_PREF:
-            if (Services.prefs.getBoolPref(TOP_SITE_SEARCH_SHORTCUTS_PREF)) {
-              this.updateCustomSearchShortcuts();
-            } else {
+            if (!Services.prefs.getBoolPref(TOP_SITE_SEARCH_SHORTCUTS_PREF)) {
               this.unpinAllSearchShortcuts();
             }
             this.refresh();
@@ -288,11 +277,10 @@ class _TopSites {
   }
 
   /**
-   * Returns a copied version of non-sponsored Top Sites. It will initialize
+   * Returns a copied version of cached Top Sites. It will initialize
    * the component if it hasn't been already in order to set up and cache the
    * list, which will include pinned sites and search shortcuts. The number of
-   * Top Sites returned is based on the number shown on New Tab due to the fact
-   * it is the interface in which sites can be pinned/removed.
+   * Top Sites returned is limited by the configured cache size.
    *
    * @returns {Array<object>}
    *   A list of Top Sites.
@@ -300,11 +288,6 @@ class _TopSites {
   async getSites() {
     await this.init();
     return structuredClone(this.#sites);
-  }
-
-  async getSearchShortcuts() {
-    await this.init();
-    return structuredClone(this.#searchShortcuts);
   }
 
   _dedupeKey(site) {
@@ -453,9 +436,7 @@ class _TopSites {
     try {
       await lazy.SearchService.init();
     } catch {
-      // We continue anyway because we want the user to see their sponsored,
-      // saved, or visited shortcut tiles even if search engines are not
-      // available.
+      // Keep local sites available when the search service cannot initialize.
     }
 
     // Get all frecent sites from history.
@@ -655,43 +636,6 @@ class _TopSites {
     Services.obs.notifyObservers(null, "topsites-refreshed", options.isStartup);
   }
 
-  async updateCustomSearchShortcuts(isStartup = false) {
-    if (
-      !Services.prefs.getBoolPref(
-        "browser.newtabpage.activity-stream.improvesearch.noDefaultSearchTile",
-        true
-      )
-    ) {
-      return;
-    }
-
-    if (!this._tippyTopProvider.initialized) {
-      await this._tippyTopProvider.init();
-    }
-
-    // Populate the state with available search shortcuts
-    let searchShortcuts = [];
-    for (const engine of await lazy.SearchService.getAppProvidedEngines()) {
-      const shortcut = CUSTOM_SEARCH_SHORTCUTS.find(s =>
-        engine.aliases.includes(s.keyword)
-      );
-      if (shortcut) {
-        let clone = { ...shortcut };
-        this._tippyTopProvider.processSite(clone);
-        searchShortcuts.push(clone);
-      }
-    }
-
-    // TODO: Determine what the purpose of this is.
-    this.#searchShortcuts = searchShortcuts;
-
-    Services.obs.notifyObservers(
-      null,
-      "topsites-updated-custom-search-shortcuts",
-      isStartup
-    );
-  }
-
   async topSiteToSearchTopSite(site) {
     const searchProvider = getSearchProvider(lazy.NewTabUtils.shortURL(site));
     if (
@@ -718,7 +662,7 @@ class _TopSites {
 
     // Nothing more to do if we can use a default tippy top icon
     this._tippyTopProvider.processSite(link);
-    if (link.tippyTopIcon) {
+    if (link.smallFavicon) {
       return;
     }
 
@@ -728,17 +672,6 @@ class _TopSites {
 
   _requestRichIcon(url) {
     this._faviconProvider.fetchIcon(url);
-  }
-
-  /**
-   * Inform others that top sites data has been updated due to pinned changes.
-   */
-  _broadcastPinnedSitesUpdated() {
-    // Pinned data changed, so make sure we get latest
-    this.pinnedCache.expire();
-
-    // Refresh to trigger deduping, etc.
-    this.refresh();
   }
 
   /**
@@ -759,37 +692,6 @@ class _TopSites {
     lazy.NewTabUtils.pinnedLinks.pin(toPin, index);
   }
 
-  /**
-   * Handle a pin action of a site to a position.
-   */
-  async pin(action) {
-    let { site, index } = action.data;
-    index = this._adjustPinIndexForSponsoredLinks(site, index);
-    // If valid index provided, pin at that position
-    if (index >= 0) {
-      await this._pinSiteAt(site, index);
-      this._broadcastPinnedSitesUpdated();
-    } else {
-      // Bug 1458658. If the top site is being pinned from an 'Add a Top Site' option,
-      // then we want to make sure to unblock that link if it has previously been
-      // blocked. We know if the site has been added because the index will be -1.
-      if (index === -1) {
-        lazy.NewTabUtils.blockedLinks.unblock({ url: site.url });
-        this.frecentCache.expire();
-      }
-      this.insert(action);
-    }
-  }
-
-  /**
-   * Handle an unpin action of a site.
-   */
-  unpin(action) {
-    const { site } = action.data;
-    lazy.NewTabUtils.pinnedLinks.unpin(site);
-    this._broadcastPinnedSitesUpdated();
-  }
-
   unpinAllSearchShortcuts() {
     Services.prefs.clearUserPref(SEARCH_SHORTCUTS_HAVE_PINNED_PREF);
     for (let pinnedLink of lazy.NewTabUtils.pinnedLinks.links) {
@@ -798,151 +700,6 @@ class _TopSites {
       }
     }
     this.pinnedCache.expire();
-  }
-
-  _unpinSearchShortcut(vendor) {
-    for (let pinnedLink of lazy.NewTabUtils.pinnedLinks.links) {
-      if (
-        pinnedLink &&
-        pinnedLink.searchTopSite &&
-        lazy.NewTabUtils.shortURL(pinnedLink) === vendor
-      ) {
-        lazy.NewTabUtils.pinnedLinks.unpin(pinnedLink);
-        this.pinnedCache.expire();
-
-        const prevInsertedShortcuts = Services.prefs.getStringPref(
-          SEARCH_SHORTCUTS_HAVE_PINNED_PREF,
-          ""
-        );
-        Services.prefs.setStringPref(
-          SEARCH_SHORTCUTS_HAVE_PINNED_PREF,
-          prevInsertedShortcuts.filter(s => s !== vendor).join(",")
-        );
-        break;
-      }
-    }
-  }
-
-  /**
-   * Reduces the given pinning index by the number of preceding sponsored
-   * sites, to accomodate for sponsored sites pushing pinned ones to the side,
-   * effectively increasing their index again.
-   */
-  _adjustPinIndexForSponsoredLinks(site, index) {
-    if (!this.#sites) {
-      return index;
-    }
-    // Adjust insertion index for sponsored sites since their position is
-    // fixed.
-    let adjustedIndex = index;
-    for (let i = 0; i < index; i++) {
-      const link = this.#sites[i];
-      if (link && link.sponsored_position && this.#sites[i]?.url !== site.url) {
-        adjustedIndex--;
-      }
-    }
-    return adjustedIndex;
-  }
-
-  /**
-   * Insert a site to pin at a position shifting over any other pinned sites.
-   */
-  _insertPin(site, originalIndex, draggedFromIndex) {
-    let index = this._adjustPinIndexForSponsoredLinks(site, originalIndex);
-
-    // Don't insert any pins past the end of the visible top sites. Otherwise,
-    // we can end up with a bunch of pinned sites that can never be unpinned again
-    // from the UI.
-    const topSitesCount =
-      Services.prefs.getIntPref(TOP_SITES_ROWS_PREF, 1) *
-      TOP_SITES_MAX_SITES_PER_ROW;
-    if (index >= topSitesCount) {
-      return;
-    }
-
-    let pinned = lazy.NewTabUtils.pinnedLinks.links;
-    if (!pinned[index]) {
-      this._pinSiteAt(site, index);
-    } else {
-      pinned[draggedFromIndex] = null;
-      // Find the hole to shift the pinned site(s) towards. We shift towards the
-      // hole left by the site being dragged.
-      let holeIndex = index;
-      const indexStep = index > draggedFromIndex ? -1 : 1;
-      while (pinned[holeIndex]) {
-        holeIndex += indexStep;
-      }
-      if (holeIndex >= topSitesCount || holeIndex < 0) {
-        // There are no holes, so we will effectively unpin the last slot and shifting
-        // towards it. This only happens when adding a new top site to an already
-        // fully pinned grid.
-        holeIndex = topSitesCount - 1;
-      }
-
-      // Shift towards the hole.
-      const shiftingStep = holeIndex > index ? -1 : 1;
-      while (holeIndex !== index) {
-        const nextIndex = holeIndex + shiftingStep;
-        this._pinSiteAt(pinned[nextIndex], holeIndex);
-        holeIndex = nextIndex;
-      }
-      this._pinSiteAt(site, index);
-    }
-  }
-
-  /**
-   * Handle an insert (drop/add) action of a site.
-   */
-  async insert(action) {
-    let { index } = action.data;
-    // Treat invalid pin index values (e.g., -1, undefined) as insert in the first position
-    if (!(index > 0)) {
-      index = 0;
-    }
-
-    // Inserting a top site pins it in the specified slot, pushing over any link already
-    // pinned in the slot (unless it's the last slot, then it replaces).
-    this._insertPin(
-      action.data.site,
-      index,
-      action.data.draggedFromIndex !== undefined
-        ? action.data.draggedFromIndex
-        : Services.prefs.getIntPref(TOP_SITES_ROWS_PREF, 1) *
-            TOP_SITES_MAX_SITES_PER_ROW
-    );
-
-    this._broadcastPinnedSitesUpdated();
-  }
-
-  updatePinnedSearchShortcuts({ addedShortcuts, deletedShortcuts }) {
-    // Unpin the deletedShortcuts.
-    deletedShortcuts.forEach(({ url }) => {
-      lazy.NewTabUtils.pinnedLinks.unpin({ url });
-    });
-
-    // Pin the addedShortcuts.
-    const numberOfSlots =
-      Services.prefs.getIntPref(TOP_SITES_ROWS_PREF, 1) *
-      TOP_SITES_MAX_SITES_PER_ROW;
-    addedShortcuts.forEach(shortcut => {
-      // Find first hole in pinnedLinks.
-      let index = lazy.NewTabUtils.pinnedLinks.links.findIndex(link => !link);
-      if (
-        index < 0 &&
-        lazy.NewTabUtils.pinnedLinks.links.length + 1 < numberOfSlots
-      ) {
-        // pinnedLinks can have less slots than the total available.
-        index = lazy.NewTabUtils.pinnedLinks.links.length;
-      }
-      if (index >= 0) {
-        lazy.NewTabUtils.pinnedLinks.pin(shortcut, index);
-      } else {
-        // No slots available, we need to do an insert in first slot and push over other pinned links.
-        this._insertPin(shortcut, 0, numberOfSlots);
-      }
-    });
-
-    this._broadcastPinnedSitesUpdated();
   }
 }
 

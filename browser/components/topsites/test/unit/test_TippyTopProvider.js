@@ -26,15 +26,11 @@ async function getTippyTopProviderForTest(sandbox) {
       Promise.resolve([
         {
           domains: ["facebook.com"],
-          image_url: "images/facebook-com.png",
-          favicon_url: "images/facebook-com.png",
-          background_color: "#3b5998",
+          favicon_url: "favicons/facebook-com.png",
         },
         {
           domains: ["gmail.com", "mail.google.com"],
-          image_url: "images/gmail-com.png",
-          favicon_url: "images/gmail-com.png",
-          background_color: "#000000",
+          favicon_url: "favicons/gmail-com.png",
         },
       ]),
   });
@@ -50,15 +46,11 @@ add_task(async function test_provide_facebook_icon() {
   let sandbox = sinon.createSandbox();
   let instance = await getTippyTopProviderForTest(sandbox);
   let site = instance.processSite({ url: "https://facebook.com" });
-  Assert.equal(
-    site.tippyTopIcon,
-    "chrome://activity-stream/content/data/content/tippytop/images/facebook-com.png"
-  );
+
   Assert.equal(
     site.smallFavicon,
-    "chrome://activity-stream/content/data/content/tippytop/images/facebook-com.png"
+    "chrome://activity-stream/content/data/content/tippytop/favicons/facebook-com.png"
   );
-  Assert.equal(site.backgroundColor, "#3b5998");
 
   sandbox.restore();
 });
@@ -69,7 +61,7 @@ add_task(async function test_dont_provide_other_facebook_icon() {
   let sandbox = sinon.createSandbox();
   let instance = await getTippyTopProviderForTest(sandbox);
   const site = instance.processSite({ url: "https://other.facebook.com" });
-  Assert.equal(site.tippyTopIcon, undefined);
+  Assert.equal(site.smallFavicon, undefined);
 
   sandbox.restore();
 });
@@ -81,8 +73,8 @@ add_task(async function test_provide_other_facebook_icon_stripping() {
   let instance = await getTippyTopProviderForTest(sandbox);
   let site = instance.processSite({ url: "https://other.facebook.com" }, "*");
   Assert.equal(
-    site.tippyTopIcon,
-    "chrome://activity-stream/content/data/content/tippytop/images/facebook-com.png"
+    site.smallFavicon,
+    "chrome://activity-stream/content/data/content/tippytop/favicons/facebook-com.png"
   );
 
   sandbox.restore();
@@ -94,15 +86,11 @@ add_task(async function test_provide_facebook_icon_foobar() {
   let sandbox = sinon.createSandbox();
   let instance = await getTippyTopProviderForTest(sandbox);
   let site = instance.processSite({ url: "https://facebook.com/foobar" });
-  Assert.equal(
-    site.tippyTopIcon,
-    "chrome://activity-stream/content/data/content/tippytop/images/facebook-com.png"
-  );
+
   Assert.equal(
     site.smallFavicon,
-    "chrome://activity-stream/content/data/content/tippytop/images/facebook-com.png"
+    "chrome://activity-stream/content/data/content/tippytop/favicons/facebook-com.png"
   );
-  Assert.equal(site.backgroundColor, "#3b5998");
 
   sandbox.restore();
 });
@@ -113,15 +101,11 @@ add_task(async function test_provide_gmail_icon() {
   let sandbox = sinon.createSandbox();
   let instance = await getTippyTopProviderForTest(sandbox);
   const site = instance.processSite({ url: "https://gmail.com" });
-  Assert.equal(
-    site.tippyTopIcon,
-    "chrome://activity-stream/content/data/content/tippytop/images/gmail-com.png"
-  );
+
   Assert.equal(
     site.smallFavicon,
-    "chrome://activity-stream/content/data/content/tippytop/images/gmail-com.png"
+    "chrome://activity-stream/content/data/content/tippytop/favicons/gmail-com.png"
   );
-  Assert.equal(site.backgroundColor, "#000000");
 
   sandbox.restore();
 });
@@ -132,15 +116,11 @@ add_task(async function test_provide_mail_google_icon() {
   let sandbox = sinon.createSandbox();
   let instance = await getTippyTopProviderForTest(sandbox);
   const site = instance.processSite({ url: "https://mail.google.com" });
-  Assert.equal(
-    site.tippyTopIcon,
-    "chrome://activity-stream/content/data/content/tippytop/images/gmail-com.png"
-  );
+
   Assert.equal(
     site.smallFavicon,
-    "chrome://activity-stream/content/data/content/tippytop/images/gmail-com.png"
+    "chrome://activity-stream/content/data/content/tippytop/favicons/gmail-com.png"
   );
-  Assert.equal(site.backgroundColor, "#000000");
 
   sandbox.restore();
 });
@@ -151,8 +131,7 @@ add_task(async function test_garbage_urls() {
   let sandbox = sinon.createSandbox();
   let instance = await getTippyTopProviderForTest(sandbox);
   const site = instance.processSite({ url: "garbagejlfkdsa" });
-  Assert.equal(site.tippyTopIcon, undefined);
-  Assert.equal(site.backgroundColor, undefined);
+  Assert.equal(site.smallFavicon, undefined);
 
   sandbox.restore();
 });
@@ -167,8 +146,7 @@ add_task(async function test_failed_manifest_parse() {
 
   await instance.init();
   let site = instance.processSite({ url: "https://facebook.com" });
-  Assert.equal(site.tippyTopIcon, undefined);
-  Assert.equal(site.backgroundColor, undefined);
+  Assert.equal(site.smallFavicon, undefined);
 
   sandbox.restore();
 });

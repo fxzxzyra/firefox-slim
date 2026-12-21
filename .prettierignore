@@ -1287,7 +1287,6 @@ testing/web-platform/tests/
 
 browser/components/storybook/node_modules/
 browser/components/topsites/content/tippytop/favicons/
-browser/components/topsites/content/tippytop/images/
 devtools/client/inspector/markup/test/events/lib_*
 devtools/client/jsonview/lib/require.js
 devtools/client/shared/build/babel.js

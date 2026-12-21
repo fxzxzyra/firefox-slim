@@ -16,6 +16,13 @@
 - Reuse retained implementations and adapt meaningful existing tests. Do not publish a partially migrated interface as a completed consolidation.
 - Host extension action popups in the sidebar while preserving popup API identity, permission checks and create-on-open/destroy-on-close lifecycle. Moving focus to the webpage must not close the popup. Keep native sidebarAction pages distinct.
 
+# Refactoring feature boundaries
+
+- Treat examples as clues to a category-wide review, including earlier downstream changes. Audit declarations, implementations, callers, generated inputs, tests and installation together; a local fix is not a completed overall review.
+- Reconnect feature boundaries to retained features or foundational libraries when the maintenance benefit justifies the effort. Review broad rewrites for duplication of existing mechanisms; do not retain obsolete adapters, stubs or unreachable fallback paths.
+- Judge patch size by maintenance cost rather than line count. Remove superseded UI containers while preserving extension capabilities, permission enforcement and the API identity of retained extension views.
+- The relaxed profile-compatibility policy applies during rapid iteration. Stable downstream updates must preserve valuable user data through migrations; cheaply regenerated caches are a separate case.
+
 # Extension compatibility
 
 - Preserve extension API contracts, permission checks, settings precedence and ordinary extension capabilities when removing built-in browser features. Audit schemas, implementation, events and consumers together; do not remove an interface merely because its original backend was removed.

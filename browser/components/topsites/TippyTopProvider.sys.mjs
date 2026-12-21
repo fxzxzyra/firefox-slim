@@ -51,9 +51,7 @@ export class TippyTopProvider {
   processSite(site, strip) {
     const tippyTop = this._sitesByDomain.get(getDomain(site.url, strip));
     if (tippyTop) {
-      site.tippyTopIcon = TIPPYTOP_PATH + tippyTop.image_url;
       site.smallFavicon = TIPPYTOP_PATH + tippyTop.favicon_url;
-      site.backgroundColor = tippyTop.background_color;
     }
     return site;
   }
