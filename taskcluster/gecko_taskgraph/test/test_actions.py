@@ -261,14 +261,14 @@ def test_run_missing_tests(mocker, responses, run_action, get_artifact):
 def test_scriptworker_canary(mocker, run_action, graph_config):
     m = mocker.patch("gecko_taskgraph.actions.scriptworker_canary.taskgraph_decision")
 
-    run_action("scriptworker-canary", input={"scriptworkers": ["balrog", "shipit"]})
+    run_action("scriptworker-canary", input={"scriptworkers": ["signing", "beetmover"]})
 
     m.assert_called_once()
     args, kwargs = m.call_args
     assert args[0] == {"root": graph_config.root_dir}
     assert kwargs["parameters"]["target_tasks_method"] == "scriptworker_canary"
     assert kwargs["parameters"]["try_task_config"] == {
-        "scriptworker-canary-workers": ["balrog", "shipit"]
+        "scriptworker-canary-workers": ["signing", "beetmover"]
     }
     assert kwargs["parameters"]["tasks_for"] == "action"
 

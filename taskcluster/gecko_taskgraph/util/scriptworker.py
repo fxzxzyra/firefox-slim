@@ -178,15 +178,6 @@ BEETMOVER_REPO_ACTION_SCOPES = {
     "default": "beetmover:action:import-from-gcs-to-artifact-registry",
 }
 
-"""Known balrog actions."""
-BALROG_ACTIONS = (
-    "submit-locale",
-    "submit-toplevel",
-    "schedule",
-    "v2-submit-locale",
-    "v2-submit-toplevel",
-)
-
 """Map balrog scope aliases to sets of projects.
 
 This is a list of list-pairs, for ordering.
@@ -418,12 +409,6 @@ get_beetmover_repo_action_scope = functools.partial(
 get_beetmover_action_scope = functools.partial(
     get_scope_from_release_type,
     release_type_to_scope_map=BEETMOVER_ACTION_SCOPES,
-)
-
-get_balrog_server_scope = functools.partial(
-    get_scope_from_project,
-    alias_to_project_map=BALROG_SCOPE_ALIAS_TO_PROJECT,
-    alias_to_scope_map=BALROG_SERVER_SCOPES,
 )
 
 cached_load_yaml = functools.cache(load_yaml)

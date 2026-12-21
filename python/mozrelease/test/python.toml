@@ -1,8 +1,6 @@
 [DEFAULT]
 subsuite = "mozrelease"
 
-["test_balrog.py"]
-
 ["test_bouncer_check.py"]
 
 ["test_branding_urls.py"]

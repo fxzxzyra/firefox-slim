@@ -234,12 +234,6 @@ Docker images are built from subdirectories of `taskcluster/docker`, using
 depend on another in-tree docker image, without uploading the latter to a
 Docker repository.
 
-## balrog
-
-Balrog tasks are responsible for submitting metadata to our update server (Balrog).
-They are typically downstream of a beetmover job that moves signed MARs somewhere
-(eg: beetmover and beetmover-l10n for releases, beetmover-repackage for nightlies).
-
 ## beetmover
 
 Beetmover, takes specific artifacts, "Beets", and pushes them to a location outside
@@ -320,19 +314,6 @@ process determines the final location and "pretty" names it (version product nam
 ## perftest
 
 Runs performance tests using mozperftest.
-
-## release-balrog-submit-toplevel
-
-Toplevel tasks are responsible for submitting metadata to Balrog that is not specific to any
-particular platform+locale. For example: fileUrl templates, versions, and platform aliases.
-
-Toplevel tasks are also responsible for updating test channel rules to point at the Release
-being generated.
-
-## release-balrog-scheduling
-
-Schedules a Release for shipping in Balrog. If a `release_eta` was provided when starting the Release,
-it will be scheduled to go live at that day and time.
 
 ## release-binary-transparency
 
@@ -524,10 +505,6 @@ partial updates for every shipped locale.
 ## partials-signing
 
 Partials-signing takes the partial updates produced in Partials and signs them.
-
-## post-balrog-dummy
-
-Dummy tasks to consolidate balrog dependencies to avoid taskcluster limits on number of dependencies per task.
 
 ## post-beetmover-dummy
 

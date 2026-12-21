@@ -139,7 +139,6 @@ treeherder:
         'BMR': 'Beetmover repackages'
         'BM-apt': 'Beetmover .deb packages'
         'BM-rpm': 'Beetmover .rpm packages'
-        'c-Up': 'Balrog submission of complete updates'
         'css': 'Checksum signing for source'
         'rs': 'Repackage signing'
         'BMcs': 'Beetmover checksums'
@@ -619,14 +618,6 @@ workers:
                 by-release-level:
                     production: '{trust-domain}-3-addon'
                     staging: '{trust-domain}-1-addon'
-        balrog:
-            provisioner: scriptworker-k8s
-            implementation: balrog
-            os: linux
-            worker-type:
-                by-release-level:
-                    production: '{trust-domain}-3-balrog'
-                    staging: '{trust-domain}-1-balrog'
         bouncer:
             provisioner: scriptworker-k8s
             # Note that this implementation doesn't correspond with an

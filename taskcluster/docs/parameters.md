@@ -255,7 +255,7 @@ syntax or reading a project-specific configuration file).
 
 `release_eta`
 
-: The time and date when a release is scheduled to live. This value is passed to Balrog.
+: The time and date when a release is scheduled to live.
 
 `release_enable_partner_repack`
 

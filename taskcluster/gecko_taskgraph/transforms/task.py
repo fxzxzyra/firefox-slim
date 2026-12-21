@@ -20,7 +20,6 @@ from urllib.parse import quote
 
 import msgspec
 import taskgraph
-from mozilla_taskgraph.util.attributes import release_level
 from mozilla_taskgraph.util.signed_artifacts import get_signed_artifacts
 from mozilla_taskgraph.worker_types import get_release_config
 from taskcluster.utils import fromNow
@@ -49,7 +48,6 @@ from gecko_taskgraph.util.attributes import TRUNK_PROJECTS
 from gecko_taskgraph.util.chunking import TEST_VARIANTS
 from gecko_taskgraph.util.hash import hash_path
 from gecko_taskgraph.util.partners import get_partners_to_be_published
-from gecko_taskgraph.util.scriptworker import BALROG_ACTIONS
 from gecko_taskgraph.util.workertypes import get_worker_type, worker_type_implementation
 
 RUN_TASK_HG = Path(GECKO, "taskcluster", "scripts", "run-task")
@@ -1168,149 +1166,6 @@ class _UpstreamArtifactSchema(
     task_id: taskref_or_string_msgspec
     task_type: str
     paths: list[str]
-
-
-class BalrogSchema(Schema, forbid_unknown_fields=False, kw_only=True):
-    balrog_action: str
-    product: Optional[str] = None
-    platforms: Optional[list[str]] = None
-    release_eta: Optional[str] = None
-    channel_names: Optional[  # type: ignore
-        optionally_keyed_by("release-type", list[str], use_msgspec=True)
-    ] = None
-    require_mirrors: Optional[bool] = None
-    publish_rules: Optional[  # type: ignore
-        optionally_keyed_by(
-            "release-type", "release-level", list[int], use_msgspec=True
-        )
-    ] = None
-    rules_to_update: Optional[  # type: ignore
-        optionally_keyed_by(
-            "release-type", "release-level", list[str], use_msgspec=True
-        )
-    ] = None
-    archive_domain: Optional[  # type: ignore
-        optionally_keyed_by("release-level", str, use_msgspec=True)
-    ] = None
-    download_domain: Optional[  # type: ignore
-        optionally_keyed_by("release-level", str, use_msgspec=True)
-    ] = None
-    blob_suffix: Optional[str] = None
-    complete_mar_filename_pattern: Optional[str] = None
-    complete_mar_bouncer_product_pattern: Optional[str] = None
-    update_line: Optional[object] = None
-    suffixes: Optional[list[str]] = None
-    background_rate: Optional[  # type: ignore
-        optionally_keyed_by(
-            "release-type", "beta-number", Optional[int], use_msgspec=True
-        )
-    ] = None
-    force_fallback_mapping_update: Optional[  # type: ignore
-        optionally_keyed_by("release-type", "beta-number", bool, use_msgspec=True)
-    ] = None
-    pin_channels: Optional[  # type: ignore
-        optionally_keyed_by(
-            "release-type", "release-level", list[str], use_msgspec=True
-        )
-    ] = None
-    # list of artifact URLs for the artifacts that should be beetmoved
-    upstream_artifacts: Optional[list[_UpstreamArtifactSchema]] = None
-
-    def __post_init__(self):
-        super().__post_init__()
-        if self.balrog_action not in BALROG_ACTIONS:
-            raise ValueError(
-                f"Invalid balrog-action {self.balrog_action!r}; "
-                f"must be one of {list(BALROG_ACTIONS)}"
-            )
-
-
-@payload_builder("balrog", schema=BalrogSchema)
-def build_balrog_payload(config, task, task_def):
-    worker = task["worker"]
-    release_config = get_release_config(config)
-    beta_number = None
-    if "b" in release_config["version"]:
-        beta_number = release_config["version"].split("b")[-1]
-
-    task_def["payload"] = {
-        "behavior": worker["balrog-action"],
-    }
-
-    if (
-        worker["balrog-action"] == "submit-locale"
-        or worker["balrog-action"] == "v2-submit-locale"
-    ):
-        task_def["payload"].update({
-            "upstreamArtifacts": worker["upstream-artifacts"],
-            "suffixes": worker["suffixes"],
-        })
-    else:
-        for prop in (
-            "archive-domain",
-            "channel-names",
-            "download-domain",
-            "publish-rules",
-            "rules-to-update",
-            "background-rate",
-            "force-fallback-mapping-update",
-            "pin-channels",
-        ):
-            if prop in worker:
-                resolve_keyed_by(
-                    worker,
-                    prop,
-                    task["description"],
-                    **{
-                        "release-type": config.params["release_type"],
-                        "release-level": release_level(
-                            config.graph_config["release-branches"], config.params
-                        ),
-                        "beta-number": beta_number,
-                    },
-                )
-        task_def["payload"].update({
-            "build_number": release_config["build_number"],
-            "product": worker["product"],
-            "version": release_config["version"],
-        })
-        for prop in (
-            "blob-suffix",
-            "complete-mar-filename-pattern",
-            "complete-mar-bouncer-product-pattern",
-            "pin-channels",
-        ):
-            if prop in worker:
-                task_def["payload"][prop.replace("-", "_")] = worker[prop]
-        if (
-            worker["balrog-action"] == "submit-toplevel"
-            or worker["balrog-action"] == "v2-submit-toplevel"
-        ):
-            task_def["payload"].update({
-                "app_version": release_config["appVersion"],
-                "archive_domain": worker["archive-domain"],
-                "channel_names": worker["channel-names"],
-                "download_domain": worker["download-domain"],
-                "partial_versions": release_config.get("partial_versions", ""),
-                "platforms": worker["platforms"],
-                "rules_to_update": worker["rules-to-update"],
-                "require_mirrors": worker["require-mirrors"],
-                "update_line": worker["update-line"],
-            })
-        else:  # schedule / ship
-            task_def["payload"].update({
-                "publish_rules": worker["publish-rules"],
-                "release_eta": worker.get(
-                    "release-eta", config.params.get("release_eta")
-                )
-                or "",
-            })
-            if worker.get("force-fallback-mapping-update"):
-                task_def["payload"]["force_fallback_mapping_update"] = worker[
-                    "force-fallback-mapping-update"
-                ]
-            if worker.get("background-rate"):
-                task_def["payload"]["background_rate"] = worker["background-rate"]
 
 
 class BouncerAliasesSchema(Schema, forbid_unknown_fields=False, kw_only=True):
