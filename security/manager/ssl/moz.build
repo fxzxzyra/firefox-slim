@@ -200,6 +200,11 @@ LOCAL_INCLUDES += [
     "/xpcom/build",
 ]
 
+if CONFIG["MOZ_SYSTEM_ZSTD"]:
+    CXXFLAGS += CONFIG["MOZ_ZSTD_CFLAGS"]
+else:
+    LOCAL_INCLUDES += ["/third_party/zstd/lib"]
+
 GeneratedFile(
     "nsSTSPreloadListGenerated.inc",
     script="../../../xpcom/ds/tools/make_dafsa.py",

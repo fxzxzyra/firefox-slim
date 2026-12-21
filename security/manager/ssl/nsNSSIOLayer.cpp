@@ -57,7 +57,7 @@
 #include "sslexp.h"
 #include "sslproto.h"
 #include "zlib.h"
-#include "zstd/zstd.h"
+#include <zstd.h>
 
 #if defined(__arm__)
 #  include "mozilla/arm.h"
