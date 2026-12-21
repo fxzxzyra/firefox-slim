@@ -98,8 +98,6 @@ def main(args=sys.argv[1:]):
             gecko_profile_threads=args.gecko_profile_threads,
             gecko_profile_features=args.gecko_profile_features,
             extra_profiler_run=args.extra_profiler_run,
-            etw_profile=args.etw_profile,
-            samply_profile=args.samply_profile,
             perf_profile=args.perf_profile,
             symbols_path=args.symbols_path,
             host=args.host,
@@ -181,7 +179,6 @@ def main(args=sys.argv[1:]):
     # tool to automatically load the latest gecko profile in profiler.firefox.com
     profiling = any([
         args.gecko_profile,
-        args.samply_profile,
         args.perf_profile,
     ])
     if profiling and args.run_local:

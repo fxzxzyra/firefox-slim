@@ -69,8 +69,6 @@ GECKO_PROFILER_APPS = (FIREFOX, GECKOVIEW, REFBROW, FENIX)
 TRACE_APPS = (CHROME, CHROMIUM_RELEASE)
 
 
-SAMPLY_PROFILE_APPS = (FIREFOX,)
-
 PERF_PROFILE_APPS = (FIREFOX,)
 
 APP_BINARIES = {
@@ -274,20 +272,6 @@ def create_parser(mach_interface=False):
         action="store_true",
         default=False,
         help="Run the tests again with profiler enabled after the main run.",
-    )
-    add_arg(
-        "--etw-profile",
-        action="store_true",
-        dest="etw_profile",
-        default=False,
-        help="Enable system-wide ETW profiling via Xperf (Windows only). ",
-    )
-    add_arg(
-        "--samply-profile",
-        action="store_true",
-        dest="samply_profile",
-        default=False,
-        help="Enable system-wide profiling via Samply (macOS only).",
     )
     add_arg(
         "--perf-profile",

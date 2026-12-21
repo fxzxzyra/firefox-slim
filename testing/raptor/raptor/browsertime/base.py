@@ -815,8 +815,6 @@ class Browsertime(Perftest, metaclass=ABCMeta):
 
         if any([
             self.config.get("gecko_profile"),
-            self.config.get("etw_profile") and self.etw_profiler,
-            self.config.get("samply_profile") and self.samply_profiler,
             self.config.get("perf_profile") and self.perf_profiler,
         ]):
             bt_timeout += 5 * 60
@@ -960,26 +958,6 @@ class Browsertime(Perftest, metaclass=ABCMeta):
 
         self.run_test_setup(test)
 
-        # xperf profiling is currently only supported in CI as it requires
-        # scheduled tasks that are currently only configured on the
-        # CI machines.
-        if self.config.get("etw_profile"):
-            if not self.config.get("run_local"):
-                self._init_etw_profiling(test)
-            else:
-                raise Exception("ETW profiling is not supported in local runs")
-
-        if self.config.get("samply_profile"):
-            self._init_samply_profiling(test)
-
-        samply_started = False
-        if self.config.get("samply_profile") and self.samply_profiler:
-            try:
-                samply_started = self.samply_profiler.start()
-            except Exception as e:
-                LOG.warning(f"Failed to start Samply profiling: {e}")
-                self.samply_profiler = None
-
         if self.config.get("perf_profile"):
             self._init_perf_profiling(test)
 
@@ -1060,15 +1038,6 @@ class Browsertime(Perftest, metaclass=ABCMeta):
                 browsertime_log_fp.write(header)
             except Exception:
                 pass
-
-        # Start ETW profiling if enabled before browsertime starts
-        etw_started = False
-        if self.config.get("etw_profile") and self.etw_profiler:
-            try:
-                etw_started = self.etw_profiler.start()
-            except Exception as e:
-                LOG.warning(f"Failed to start ETW profiling: {e}")
-                self.etw_profiler = None  # Disable profiler to skip stop() later
 
         perf_started = False
         if self.config.get("perf_profile") and self.perf_profiler:
@@ -1271,33 +1240,6 @@ class Browsertime(Perftest, metaclass=ABCMeta):
 
             profile_to_view = None
             is_local = self.config.get("run_local")
-
-            if etw_started and self.etw_profiler:
-                try:
-                    self.etw_profiler.stop()
-                    # Additionally upload kernel and user ETL files
-                    # for debugging if test fails
-                    self.etw_profiler.upload_etl(debug=browsertime_test_failed)
-                    self.etw_profiler.symbolicate()
-                    self.etw_profiler.post_process_profiles()
-                    self.etw_profiler.clean()
-                    etw_started = False
-                    LOG.info("ETW profiling has completed successfully")
-                except Exception as e:
-                    LOG.error(f"Failed to finalize ETW profiling: {e}")
-
-            if samply_started and self.samply_profiler:
-                try:
-                    self.samply_profiler.stop()
-                    processed_profiles = self.samply_profiler.post_process_profiles()
-                    if is_local:
-                        profile_to_view = self.samply_profiler.archive(
-                            processed_profiles
-                        )
-                    self.samply_profiler.clean()
-                    LOG.info("Samply profiling has completed successfully")
-                except Exception as e:
-                    LOG.error(f"Failed to finalize Samply profiling: {e}")
 
             if perf_started and self.perf_profiler:
                 try:

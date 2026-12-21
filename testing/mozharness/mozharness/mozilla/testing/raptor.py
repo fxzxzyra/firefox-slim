@@ -572,24 +572,6 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
                 },
             ],
             [
-                ["--etw-profile"],
-                {
-                    "action": "store_true",
-                    "dest": "etw_profile",
-                    "default": False,
-                    "help": ("Enable ETW (Xperf) profiling (Windows only)."),
-                },
-            ],
-            [
-                ["--samply-profile"],
-                {
-                    "action": "store_true",
-                    "dest": "samply_profile",
-                    "default": False,
-                    "help": ("Enable Samply profiling (macOS only)."),
-                },
-            ],
-            [
                 ["--perf-profile"],
                 {
                     "action": "store_true",
@@ -1172,10 +1154,6 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin, AndroidMixin):
             or os.environ.get("MOZ_RAPTOR_COLLECT_PERFSTATS") == "1"
         ):
             options.extend(["--collect-perfstats"])
-        if self.config.get("etw_profile", False):
-            options.extend(["--etw-profile"])
-        if self.config.get("samply_profile", False):
-            options.extend(["--samply-profile"])
         if self.config.get("perf_profile", False):
             options.extend(["--perf-profile"])
         if self.config.get("extra_summary_methods"):

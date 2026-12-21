@@ -399,5 +399,30 @@ def test_default_desktop_binary_not_installed():
             assert default_desktop_binary("chrome") is None
 
 
+@pytest.mark.parametrize("flag", ["--perf-profile", "--gecko-profile"])
+def test_linux_profiling_options(flag):
+    args = create_parser().parse_args([
+        "--test",
+        "speedometer3",
+        "--binary",
+        "firefox",
+        flag,
+    ])
+    assert getattr(args, flag[2:].replace("-", "_")) is True
+
+
+@pytest.mark.parametrize("flag", ["--etw-profile", "--samply-profile"])
+def test_unsupported_native_profiling_options(flag):
+    with pytest.raises(SystemExit) as exc:
+        create_parser().parse_args([
+            "--test",
+            "speedometer3",
+            "--binary",
+            "firefox",
+            flag,
+        ])
+    assert exc.value.code == 2
+
+
 if __name__ == "__main__":
     mozunit.main()

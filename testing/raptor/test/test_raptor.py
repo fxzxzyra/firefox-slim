@@ -161,8 +161,8 @@ def test_build_profile(
 
     # These prefs are set by merging testing/profiles
     firefox_prefs = [
-        'user_pref("app.update.checkInstallTime", false);',
-        'user_pref("app.update.disabledForTesting", true);',
+        'user_pref("gfx.webrender.all", true);',
+        'user_pref("network.captive-portal-service.enabled", false);',
         'user_pref("'
         'security.turn_off_all_security_so_that_viruses_can_take_over_this_computer", true);',
     ]

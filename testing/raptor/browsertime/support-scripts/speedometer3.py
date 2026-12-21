@@ -19,19 +19,14 @@ class Speedometer3Support(BasePythonSupport):
     def setup_test(self, test, args):
         super().setup_test(test, args)
 
-        for profile_type, profile_enabled in [
-            ("etw_profile", args.etw_profile),
-            ("samply_profile", args.samply_profile),
-            ("perf_profile", args.perf_profile),
-        ]:
-            if profile_enabled:
-                test[profile_type] = True
-                if args.browser_cycles is None:
-                    test["browser_cycles"] = 20
-                test["browsertime_args"] = (
-                    f"{test.get('browsertime_args', '')} --browsertime.post_startup_delay=2000".strip()
-                )
-                self.profiling = True
+        if args.perf_profile:
+            test["perf_profile"] = True
+            if args.browser_cycles is None:
+                test["browser_cycles"] = 20
+            test["browsertime_args"] = (
+                f"{test.get('browsertime_args', '')} --browsertime.post_startup_delay=2000".strip()
+            )
+            self.profiling = True
 
     def handle_result(self, bt_result, raw_result, **kwargs):
         """Parse a result for the required results.
