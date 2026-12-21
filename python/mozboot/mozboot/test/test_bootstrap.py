@@ -3,7 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import unittest
-from unittest.mock import MagicMock, call
+from unittest.mock import MagicMock, call, patch
 
 from mozunit import main
 
@@ -171,6 +171,56 @@ class TestAgenticTools(unittest.TestCase):
         bootstrapper.check_agentic_tools()
 
         bootstrapper.instance.ensure_cargo_tools.assert_not_called()
+
+
+class TestLinuxBootstrapSelection(unittest.TestCase):
+    def test_supported_distributions(self):
+        for distro_id, constructor, has_distro in [
+            ("ubuntu", "DebianBootstrapper", True),
+            ("fedora", "CentOSFedoraBootstrapper", True),
+            ("gentoo", "GentooBootstrapper", False),
+            ("solus", "SolusBootstrapper", False),
+            ("arch", "ArchlinuxBootstrapper", False),
+            ("aerynos", "AerynOsBootstrapper", False),
+            ("void", "VoidBootstrapper", False),
+            ("opensuse-tumbleweed", "OpenSUSEBootstrapper", False),
+        ]:
+            with self.subTest(distro=distro_id), patch(
+                "mozboot.bootstrap.sys.platform", "linux"
+            ), patch("mozboot.bootstrap.distro.id", return_value=distro_id), patch(
+                "mozboot.bootstrap.distro.version", return_value="42"
+            ), patch("mozboot.bootstrap.Path.exists", return_value=False), patch(
+                "mozboot.bootstrap." + constructor
+            ) as install:
+                bootstrapper = Bootstrapper(no_interactive=True, no_system_changes=True)
+                expected = {
+                    "no_interactive": True,
+                    "no_system_changes": True,
+                    "version": "42",
+                    "dist_id": distro_id,
+                }
+                if has_distro:
+                    expected["distro"] = distro_id
+                install.assert_called_once_with(**expected)
+                self.assertIs(bootstrapper.instance, install.return_value)
+
+    def test_unsupported_distribution(self):
+        with patch("mozboot.bootstrap.sys.platform", "linux"), patch(
+            "mozboot.bootstrap.distro.id", return_value="unsupported-linux"
+        ), patch("mozboot.bootstrap.distro.version", return_value="42"), patch(
+            "mozboot.bootstrap.Path.exists", return_value=False
+        ):
+            with self.assertRaises(NotImplementedError):
+                Bootstrapper(no_system_changes=True)
+
+    def test_non_linux_host_stops_before_distribution_detection(self):
+        for host in ["win32", "darwin", "freebsd14", "openbsd7"]:
+            with self.subTest(host=host), patch(
+                "mozboot.bootstrap.sys.platform", host
+            ), patch("mozboot.bootstrap.distro.id") as detect:
+                with self.assertRaises(NotImplementedError):
+                    Bootstrapper(no_system_changes=True)
+                detect.assert_not_called()
 
 
 if __name__ == "__main__":

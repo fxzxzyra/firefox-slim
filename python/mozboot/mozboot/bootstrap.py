@@ -3,7 +3,6 @@
 # You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import os
-import platform
 import subprocess
 import sys
 import time
@@ -27,16 +26,11 @@ from mozboot.archlinux import ArchlinuxBootstrapper
 from mozboot.base import MODERN_RUST_VERSION
 from mozboot.centosfedora import CentOSFedoraBootstrapper
 from mozboot.debian import DebianBootstrapper
-from mozboot.freebsd import FreeBSDBootstrapper
 from mozboot.gentoo import GentooBootstrapper
 from mozboot.mozconfig import MozconfigBuilder
-from mozboot.mozillabuild import MozillaBuildBootstrapper
-from mozboot.openbsd import OpenBSDBootstrapper
 from mozboot.opensuse import OpenSUSEBootstrapper
-from mozboot.osx import OSXBootstrapper, OSXBootstrapperLight
 from mozboot.solus import SolusBootstrapper
 from mozboot.void import VoidBootstrapper
-from mozboot.windows import WindowsBootstrapper
 
 APPLICATION_CHOICE = """
 Note on Artifact Mode:
@@ -136,26 +130,6 @@ Proceed at your own peril.
 """
 
 
-# Dev Drives are available from build 22631 (Windows 11 23H2) onward
-DEV_DRIVE_MINIMUM_BUILD = 22631
-DEV_DRIVE_SUGGESTION = """
-Mach has detected that the Firefox source repository ({}) is located on an {} drive.
-Your current version of Windows ({}) supports ReFS drives (Dev Drive).
-
-It has been shown that Firefox builds are 5-10% faster on
-ReFS, it is recommended that you create an ReFS drive and move the Firefox
-source repository to it before proceeding.
-
-The instructions for how to do that can be found here: https://learn.microsoft.com/en-us/windows/dev-drive/
-
-If you wish disregard this recommendation, you can hide this message by setting
-'MACH_HIDE_DEV_DRIVE_SUGGESTION=1' in your environment variables (and restarting your shell)."""
-DEV_DRIVE_DETECTION_ERROR = """
-Error encountered while checking for Dev Drive.
- Reason: {} (skipping)
-"""
-
-
 class Bootstrapper:
     """Main class that performs system bootstrap."""
 
@@ -178,77 +152,49 @@ class Bootstrapper:
         self.no_agentic_tools = no_agentic_tools
         self.exclude = exclude
         self.mach_context = mach_context
-        cls = None
         args = {
             "no_interactive": no_interactive,
             "no_system_changes": no_system_changes,
         }
 
-        if sys.platform.startswith("linux"):
-            # distro package provides reliable ids for popular distributions so
-            # we use those instead of the full distribution name
-            dist_id = distro.id()
-            version = distro.version()
+        if not sys.platform.startswith("linux"):
+            raise NotImplementedError("Firefox Slim bootstrap requires Linux.")
 
-            if dist_id in FEDORA_DISTROS:
-                cls = CentOSFedoraBootstrapper
-                args["distro"] = dist_id
-            elif dist_id in DEBIAN_DISTROS:
-                cls = DebianBootstrapper
-                args["distro"] = dist_id
-            elif dist_id in ("gentoo", "funtoo"):
-                cls = GentooBootstrapper
-            elif dist_id in ("solus",):
-                cls = SolusBootstrapper
-            elif dist_id in ("arch", "kaos") or Path("/etc/arch-release").exists():
-                cls = ArchlinuxBootstrapper
-            elif dist_id in ("aerynos",):
-                cls = AerynOsBootstrapper
-            elif dist_id in ("void",):
-                cls = VoidBootstrapper
-            elif dist_id in (
-                "opensuse",
-                "opensuse-leap",
-                "opensuse-tumbleweed",
-                "suse",
-            ):
-                cls = OpenSUSEBootstrapper
-            else:
-                raise NotImplementedError(
-                    "Bootstrap support for this Linux "
-                    "distro not yet available: " + dist_id
-                )
+        # distro package provides reliable ids for popular distributions so
+        # we use those instead of the full distribution name
+        dist_id = distro.id()
+        version = distro.version()
 
-            args["version"] = version
-            args["dist_id"] = dist_id
-
-        elif sys.platform.startswith("darwin"):
-            # TODO Support Darwin platforms that aren't OS X.
-            osx_version = platform.mac_ver()[0]
-            if platform.machine() == "arm64" or _macos_is_running_under_rosetta():
-                cls = OSXBootstrapperLight
-            else:
-                cls = OSXBootstrapper
-            args["version"] = osx_version
-
-        elif sys.platform.startswith("openbsd"):
-            cls = OpenBSDBootstrapper
-            args["version"] = platform.uname()[2]
-
-        elif sys.platform.startswith(("dragonfly", "freebsd", "netbsd")):
-            cls = FreeBSDBootstrapper
-            args["version"] = platform.release()
-            args["flavor"] = platform.system()
-
-        elif sys.platform.startswith("win32") or sys.platform.startswith("msys"):
-            if "MOZILLABUILD" in os.environ:
-                cls = MozillaBuildBootstrapper
-            else:
-                cls = WindowsBootstrapper
-        if cls is None:
+        if dist_id in FEDORA_DISTROS:
+            cls = CentOSFedoraBootstrapper
+            args["distro"] = dist_id
+        elif dist_id in DEBIAN_DISTROS:
+            cls = DebianBootstrapper
+            args["distro"] = dist_id
+        elif dist_id in ("gentoo", "funtoo"):
+            cls = GentooBootstrapper
+        elif dist_id in ("solus",):
+            cls = SolusBootstrapper
+        elif dist_id in ("arch", "kaos") or Path("/etc/arch-release").exists():
+            cls = ArchlinuxBootstrapper
+        elif dist_id in ("aerynos",):
+            cls = AerynOsBootstrapper
+        elif dist_id in ("void",):
+            cls = VoidBootstrapper
+        elif dist_id in (
+            "opensuse",
+            "opensuse-leap",
+            "opensuse-tumbleweed",
+            "suse",
+        ):
+            cls = OpenSUSEBootstrapper
+        else:
             raise NotImplementedError(
-                "Bootstrap support is not yet available for your OS."
+                "Bootstrap support for this Linux distro not yet available: " + dist_id
             )
+
+        args["version"] = version
+        args["dist_id"] = dist_id
 
         self.instance = cls(**args)
 
@@ -357,20 +303,6 @@ class Bootstrapper:
 
         self.instance.warn_if_pythonpath_is_set()
 
-        if sys.platform.startswith("darwin") and not os.environ.get(
-            "MACH_I_DO_WANT_TO_USE_ROSETTA"
-        ):
-            # If running on arm64 mac, check whether we're running under
-            # Rosetta and advise against it.
-            if _macos_is_running_under_rosetta():
-                print(
-                    "Python is being emulated under Rosetta. Please use a native "
-                    "Python instead. If you still really want to go ahead, set "
-                    "the MACH_I_DO_WANT_TO_USE_ROSETTA environment variable.",
-                    file=sys.stderr,
-                )
-                return 1
-
         self.instance.state_dir = state_dir
 
         (checkout_type, checkout_root) = current_firefox_checkout()
@@ -378,10 +310,6 @@ class Bootstrapper:
         self.instance.srcdir = checkout_root
         self.instance.validate_environment()
         self._populate_optional_packages(checkout_root)
-
-        if sys.platform.startswith("win"):
-            self._check_for_dev_drive(checkout_root)
-            self._add_microsoft_defender_antivirus_exclusions(checkout_root, state_dir)
 
         if not self.instance.no_system_changes:
             self.instance.install_system_packages()
@@ -431,122 +359,6 @@ class Bootstrapper:
                 "To build %s, please restart the shell (Start a new terminal window)"
                 % name
             )
-
-    def _check_for_dev_drive(self, topsrcdir):
-        if os.environ.get("MACH_HIDE_DEV_DRIVE_SUGGESTION"):
-            return
-
-        print("Checking for Dev Drive...")
-
-        import ctypes
-        from ctypes import wintypes
-
-        windows_version = sys.getwindowsversion()
-
-        if windows_version.build < DEV_DRIVE_MINIMUM_BUILD:
-            return
-
-        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-        volume_root = ctypes.create_unicode_buffer(wintypes.MAX_PATH)
-        file_system_name = ctypes.create_unicode_buffer(wintypes.MAX_PATH)
-        if not kernel32.GetVolumePathNameW(
-            os.path.realpath(topsrcdir), volume_root, len(volume_root)
-        ) or not kernel32.GetVolumeInformationW(
-            volume_root,
-            None,
-            0,
-            None,
-            None,
-            None,
-            file_system_name,
-            len(file_system_name),
-        ):
-            print(
-                DEV_DRIVE_DETECTION_ERROR.format(
-                    ctypes.FormatError(ctypes.get_last_error())
-                )
-            )
-            return
-
-        file_system_type = file_system_name.value
-
-        if file_system_type == "ReFS":
-            print(" The Firefox source repository is on a Dev Drive.")
-        else:
-            print(
-                DEV_DRIVE_SUGGESTION.format(
-                    topsrcdir,
-                    file_system_type,
-                    f"{windows_version.major}.{windows_version.minor}.{windows_version.build}",
-                )
-            )
-            if self.instance.no_interactive:
-                pass
-            else:
-                input("\nPress enter to continue.")
-
-    def _add_microsoft_defender_antivirus_exclusions(
-        self, topsrcdir: Path, state_dir: Path
-    ):
-        if self.no_system_changes:
-            return
-
-        if os.environ.get("MOZ_AUTOMATION"):
-            return
-
-        # This will trigger a UAC prompt, and since it really only needs to be done
-        # once, we can put a flag_file in the state_dir once we've done it and check
-        # for its existence to prevent us from doing it again.
-        flag_file = state_dir / ".ANTIVIRUS_EXCLUSIONS_DONE"
-        if flag_file.exists():
-            return
-
-        powershell_exe = which("powershell")
-
-        if not powershell_exe:
-            return
-
-        import ctypes
-
-        powershell_exe = str(powershell_exe)
-        paths = []
-
-        # checkout root
-        paths.append(topsrcdir)
-
-        # MOZILLABUILD
-        mozillabuild_dir = os.getenv("MOZILLABUILD")
-        if mozillabuild_dir:
-            paths.append(mozillabuild_dir)
-
-        # .mozbuild
-        paths.append(state_dir)
-
-        joined_paths = "\n".join(f" '{p}'" for p in paths)
-        print(
-            "Attempting to add exclusion paths to Microsoft Defender Antivirus for:\n"
-            f"{joined_paths}"
-        )
-        print(
-            "Note: This will trigger a UAC prompt. If you decline, no exclusions will be added."
-        )
-        print(
-            f"This step will not run again unless you delete the following file: '{flag_file}'\n"
-        )
-
-        args = ";".join(f"Add-MpPreference -ExclusionPath '{path}'" for path in paths)
-        command = f'-Command "{args}"'
-
-        # This will attempt to run as administrator by triggering a UAC prompt
-        # for admin credentials. If "No" is selected, no exclusions are added.
-        ctypes.windll.shell32.ShellExecuteW(
-            None, "runas", powershell_exe, command, None, 0
-        )
-
-        try:
-            flag_file.touch(exist_ok=True)
-        except OSError as e:
-            print(f"Could not write flag_file '{flag_file}': {e}")
 
     def _default_mozconfig_path(self):
         return Path(self.mach_context.topdir) / "mozconfig"
@@ -674,15 +486,3 @@ def _warn_if_risky_revision(path: Path):
     repo = get_repository_object(path)
     if (time.time() - repo.get_commit_time()) >= NUM_SECONDS_IN_MONTH:
         print(OLD_REVISION_WARNING)
-
-
-def _macos_is_running_under_rosetta():
-    proc = subprocess.run(
-        ["sysctl", "-n", "sysctl.proc_translated"],
-        check=False,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-    )
-    return (
-        proc.returncode == 0 and proc.stdout.decode("ascii", "replace").strip() == "1"
-    )
