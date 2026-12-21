@@ -2,7 +2,6 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 import os
-import sys
 from functools import partial
 
 from mach.decorators import Command, CommandArgument, SubCommand
@@ -10,10 +9,7 @@ from mozbuild.base import MachCommandConditions as conditions
 
 _TRY_PLATFORMS = {
     "linux-xpcshell": "perftest-linux-try-xpcshell",
-    "mac-aarch64-xpcshell": "perftest-macosx-aarch64-try-xpcshell",
     "linux-browsertime": "perftest-linux-try-browsertime",
-    "mac-aarch64-browsertime": "perftest-macosx-aarch64-try-browsertime",
-    "win-browsertimee": "perftest-windows-try-browsertime",
 }
 
 
@@ -164,12 +160,6 @@ def _run_tests(command_context, **kwargs):
             return str(tests_dir / test)
 
         tests = " ".join([_get_test(test) for test in tests])
-
-    # on macOS + try we skip the coverage
-    # because macOS workers prevent us from installing
-    # packages from PyPI
-    if sys.platform == "darwin" and ON_TRY:
-        run_coverage_check = False
 
     options = "-xs"
     if kwargs.get("verbose"):

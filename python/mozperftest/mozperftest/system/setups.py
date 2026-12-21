@@ -1,8 +1,6 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
-import pathlib
-import platform
 import re
 import subprocess
 
@@ -50,54 +48,17 @@ class DesktopVersionProducer:
 
         version = None
         try:
-            if (
-                "mac" in platform.system().lower()
-                or "darwin" in platform.system().lower()
-            ):
-                import plistlib
+            command = [binary, "--version"]
+            proc = subprocess.run(
+                command, check=True, timeout=10, capture_output=True, text=True
+            )
 
-                for plist_file in ("version.plist", "Info.plist"):
-                    try:
-                        binary_path = pathlib.Path(binary)
-                        plist_path = binary_path.parent.parent.joinpath(plist_file)
-                        with plist_path.open("rb") as plist_file_content:
-                            plist = plistlib.load(plist_file_content)
-                    except FileNotFoundError:
-                        pass
-                version = plist.get("CFBundleShortVersionString")
-            elif "linux" in platform.system().lower():
-                command = [binary, "--version"]
-                proc = subprocess.run(
-                    command, check=True, timeout=10, capture_output=True, text=True
-                )
-
-                bmeta = proc.stdout.split("\n")
-                meta_re = re.compile(r"([A-z\s]+)\s+([\w.]*)")
-                if len(bmeta) != 0:
-                    match = meta_re.match(bmeta[0])
-                    if match:
-                        version = match.group(2)
-            else:
-                # Define the PowerShell command. We use this method on Windows since WMIC will
-                # soon be deprecated.
-                binary_path = pathlib.Path(binary)
-                command = (
-                    rf'(Get-ItemProperty -Path "{binary_path}").VersionInfo.FileVersion'
-                )
-                self.logger.info(
-                    "Attempting to get browser application version with powershell..."
-                )
-                bmeta = subprocess.check_output(
-                    ["powershell", "-Command", command],
-                    text=True,
-                )
-                if not bmeta:
-                    self.logger.warning("Unable to acquire browser version")
-                else:
-                    version = bmeta.strip()
-                    self.logger.info(
-                        f"Successfully acquired browser version: {version}"
-                    )
+            bmeta = proc.stdout.split("\n")
+            meta_re = re.compile(r"([A-z\s]+)\s+([\w.]*)")
+            if len(bmeta) != 0:
+                match = meta_re.match(bmeta[0])
+                if match:
+                    version = match.group(2)
         except Exception as e:
             self.logger.warning(
                 f"Failed to get browser meta data through fallback method: {e.__class__.__name__}-{e}"
@@ -114,9 +75,9 @@ class BaseSetup:
         self.get_binary_path = layer_obj.mach_cmd.get_binary_path
 
     def get_binary_version(self, binary):
-        return DesktopVersionProducer(
-            self.application, self.logger
-        ).get_binary_version(binary)
+        return DesktopVersionProducer(self.application, self.logger).get_binary_version(
+            binary
+        )
 
 
 @binary_setup
@@ -144,14 +105,6 @@ class ChromeSetup(BaseSetup):
                 "with --binary."
             )
             return None
-        if "win" in platform.system().lower():
-            self.logger.warning(
-                "Getting the chrome binary on windows may not work. "
-                "Use --binary to provide a path to it."
-            )
-            cmd = "where"
-            executable = "chrome.exe"
-        else:
-            cmd = "which"
-            executable = "google-chrome"
-        return subprocess.check_output([cmd, executable]).decode("utf-8").strip()
+        return (
+            subprocess.check_output(["which", "google-chrome"]).decode("utf-8").strip()
+        )

@@ -22,9 +22,10 @@ def test_argparser():
 
 
 @pytest.mark.parametrize(
-    "args", [["--flavor", "mobile-browser"], ["--android"], ["--geckoprofiler"]]
+    "args",
+    [["--flavor", "mobile-browser"], ["--android"], ["--geckoprofiler"], ["--macos"]],
 )
-def test_reject_retired_mobile_execution(args):
+def test_reject_retired_platform_execution(args):
     with pytest.raises(SystemExit) as error:
         PerftestArgumentParser().parse_args(args)
     assert error.value.code == 2

@@ -4,7 +4,6 @@
 import errno
 import json
 import os
-import sys
 from pathlib import Path
 
 from mozfile import which
@@ -53,8 +52,6 @@ class VisualMetrics(Layer):
 
         # making sure we have ffmpeg and imagemagick available
         for tool in ("ffmpeg", "convert"):
-            if sys.platform in ("win32", "msys"):
-                tool += ".exe"
             path = which(tool)
             if not path:
                 raise OSError(errno.ENOENT, f"Could not find {tool}")

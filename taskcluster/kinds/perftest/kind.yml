@@ -18,9 +18,6 @@ transforms:
 
 tasks-from:
     - linux.yml
-    - macosx-aarch64.yml
-    - windows11-24h2.yml
-    - windows11-24h2-ref.yml
 
 task-defaults:
     run-on-repo-type: [hg]

@@ -2,7 +2,6 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
-import pathlib
 from unittest import mock
 
 import mozunit
@@ -10,8 +9,6 @@ import mozunit
 from mozperftest.environment import SYSTEM
 from mozperftest.tests.support import get_running_env
 from mozperftest.utils import silence
-
-HERE = pathlib.Path(__file__).parent
 
 
 @mock.patch("mozperftest.system.setups.mozversion")
@@ -31,18 +28,14 @@ def test_versionproducer_mozversion_desktop(mocked_mozversion):
 
 
 @mock.patch("mozperftest.system.setups.subprocess")
-@mock.patch("mozperftest.system.setups.platform")
 @mock.patch("mozperftest.system.setups.mozversion")
-def test_versionproducer_fallback_linux(
-    mocked_mozversion, mocked_platform, mocked_subprocess
-):
+def test_versionproducer_fallback_linux(mocked_mozversion, mocked_subprocess):
     args = {"flavor": "desktop-browser", "app": "firefox", "no-binary-setup": True}
 
     mach_cmd, metadata, env = get_running_env(**args)
     system = env.layers[SYSTEM]
 
     mocked_mozversion.get_version = lambda x: Exception("")
-    mocked_platform.system.return_value = "linux"
 
     mocked_proc = mock.MagicMock()
     mocked_proc.stdout = "Mozilla Firefox 125.0.3"
@@ -53,52 +46,6 @@ def test_versionproducer_fallback_linux(
         layer(metadata)
 
     assert metadata.binary_version == "125.0.3"
-
-
-@mock.patch("mozperftest.system.setups.subprocess")
-@mock.patch("mozperftest.system.setups.platform")
-@mock.patch("mozperftest.system.setups.mozversion")
-def test_versionproducer_fallback_windows(
-    mocked_mozversion, mocked_platform, mocked_subprocess
-):
-    args = {"flavor": "desktop-browser", "app": "firefox", "no-binary-setup": True}
-
-    mach_cmd, metadata, env = get_running_env(**args)
-    system = env.layers[SYSTEM]
-
-    mocked_mozversion.get_version = lambda x: Exception("")
-    mocked_platform.system.return_value = "windows"
-
-    # Mock simplified output as we no longer use WMIC
-    mocked_subprocess.check_output.return_value = "125.0.3.8881"
-
-    metadata.binary = "/path/to/binary"
-    with system as layer, silence(system):
-        layer(metadata)
-
-    assert metadata.binary_version == "125.0.3.8881"
-
-
-@mock.patch("mozperftest.system.setups.pathlib.Path.open")
-@mock.patch("mozperftest.system.setups.platform")
-@mock.patch("mozperftest.system.setups.mozversion")
-def test_versionproducer_fallback_mac(mocked_mozversion, mocked_platform, mocked_open):
-    args = {"flavor": "desktop-browser", "app": "firefox", "no-binary-setup": True}
-
-    mach_cmd, metadata, env = get_running_env(**args)
-    system = env.layers[SYSTEM]
-
-    mocked_mozversion.get_version = lambda x: Exception("")
-    mocked_platform.system.return_value = "mac"
-
-    with mock.patch("plistlib.load") as mocked_load:
-        mocked_load.return_value = {"CFBundleShortVersionString": "125.1.3"}
-
-        metadata.binary = "/path/to/binary"
-        with system as layer, silence(system):
-            layer(metadata)
-
-        assert metadata.binary_version == "125.1.3"
 
 
 if __name__ == "__main__":

@@ -3,7 +3,6 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 from mozperftest.layers import Layers
 from mozperftest.system.binarysetup import BinarySetup
-from mozperftest.system.macos import MacosDevice
 from mozperftest.system.pingserver import PingServer
 from mozperftest.system.profile import Profile
 from mozperftest.system.proxy import ProxyRunner
@@ -15,15 +14,13 @@ def get_layers():
         PingServer,
         Profile,
         ProxyRunner,
-        MacosDevice,
     )
 
 
 def pick_system(env, flavor, mach_cmd):
     desktop_layers = [
         PingServer,  # needs to come before Profile
-        BinarySetup,  # needs to come before macos
-        MacosDevice,
+        BinarySetup,
         Profile,
         ProxyRunner,
         VersionProducer,
@@ -40,8 +37,7 @@ def pick_system(env, flavor, mach_cmd):
             mach_cmd,
             [
                 PingServer,  # needs to come before Profile
-                BinarySetup,  # needs to come before macos
-                MacosDevice,
+                BinarySetup,
                 Profile,
                 ProxyRunner,
             ],
@@ -52,8 +48,7 @@ def pick_system(env, flavor, mach_cmd):
             mach_cmd,
             [
                 PingServer,  # needs to come before Profile
-                BinarySetup,  # needs to come before macos
-                MacosDevice,
+                BinarySetup,
                 Profile,
                 ProxyRunner,
                 VersionProducer,
@@ -66,8 +61,7 @@ def pick_system(env, flavor, mach_cmd):
             PingServer,  # needs to come before Profile
             Profile,
             ProxyRunner,
-            BinarySetup,  # needs to come before macos
-            MacosDevice,
+            BinarySetup,
             VersionProducer,
         ]
         return Layers(env, mach_cmd, layers)

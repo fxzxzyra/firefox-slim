@@ -4,7 +4,6 @@
 import json
 import os
 import pathlib
-import platform
 import shutil
 import signal
 import sys
@@ -114,10 +113,7 @@ class ShellScriptRunner(Layer):
         self.output_tail = []
 
     def kill(self, proc):
-        if "win" in platform.system().lower():
-            proc.send_signal(signal.CTRL_BREAK_EVENT)
-        else:
-            os.killpg(proc.pid, signal.SIGKILL)
+        os.killpg(proc.pid, signal.SIGKILL)
         proc.wait()
 
     def parse_metrics(self):

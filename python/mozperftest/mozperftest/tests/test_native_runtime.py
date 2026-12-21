@@ -1,6 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
+import signal
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -8,6 +9,7 @@ import mozunit
 import pytest
 
 from mozperftest.environment import MachEnvironment
+from mozperftest.system.proxy import ProxyRunner
 from mozperftest.system.setups import DesktopVersionProducer
 
 
@@ -26,7 +28,7 @@ def test_native_version_from_command():
     producer = DesktopVersionProducer("firefox", Mock())
     with patch(
         "mozperftest.system.setups.mozversion.get_version", side_effect=ValueError
-    ), patch("mozperftest.system.setups.platform.system", return_value="Linux"), patch(
+    ), patch(
         "mozperftest.system.setups.subprocess.run",
         return_value=SimpleNamespace(stdout="Mozilla Firefox 150.0\n"),
     ) as process:
@@ -58,6 +60,30 @@ def test_selected_binary_reaches_version_producer(app):
         env.get_layer("version-producer").run(metadata)
     assert metadata.binary == "/browser"
     assert metadata.binary_version == "150.0"
+
+
+@pytest.mark.parametrize("initial_status", [None, 0, 1])
+def test_proxy_process_cleanup(initial_status):
+    runner = ProxyRunner(Mock(), Mock())
+    process = Mock(pid=1234)
+    process.wait.side_effect = [initial_status, 0]
+    runner.proxy = process
+    temporary_directory = Mock()
+    runner.tmpdir = temporary_directory
+    with patch("mozperftest.system.proxy.os.kill") as kill:
+        if initial_status == 1:
+            with pytest.raises(ValueError):
+                runner.teardown()
+        else:
+            runner.teardown()
+    if initial_status is None:
+        kill.assert_called_once_with(1234, signal.SIGINT)
+        assert process.wait.call_count == 2
+    else:
+        kill.assert_not_called()
+    temporary_directory.cleanup.assert_called_once()
+    assert runner.proxy is None
+    assert runner.tmpdir is None
 
 
 if __name__ == "__main__":

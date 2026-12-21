@@ -216,9 +216,6 @@ def setup_perftest_metrics(config, jobs):
                     metric_info[opt] = val
 
         quote_escape = '\\"'
-        if "win" in job.get("platform", ""):
-            # Escaping is a bit different on windows platforms
-            quote_escape = '\\\\\\"'
 
         job["run"]["command"] = job["run"]["command"].replace(
             "{perftest_metrics}",
@@ -379,15 +376,4 @@ def setup_autoland_retriggers(config, jobs):
             job["name"]
         ):
             attrs["task_duplicates"] = 4
-        yield job
-
-
-@transforms.add
-def hide_cmd_exe_window_on_windows(config, jobs):
-    for job in jobs:
-        platform = job.get("platform", "")
-        platforms = [platform] if isinstance(platform, str) else platform
-        if any(p.startswith("windows") for p in platforms):
-            worker = job.setdefault("worker", {})
-            worker["hide-cmd-window"] = True
         yield job

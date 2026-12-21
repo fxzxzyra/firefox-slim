@@ -287,22 +287,14 @@ def test_shell_script_unknown_type_error():
 
 @mock.patch("mozperftest.test.shellscript.signal")
 @mock.patch("mozperftest.test.shellscript.os")
-@mock.patch("mozperftest.test.shellscript.platform")
-def test_shell_script_kill(mocked_platform, mocked_os, mocked_signal):
+def test_shell_script_kill(mocked_os, mocked_signal):
     runner = ShellScriptRunner(mock.MagicMock(), mock.MagicMock())
     mocked_proc = mock.MagicMock()
 
-    mocked_platform.system.return_value = "linux"
     runner.kill(mocked_proc)
 
     mocked_proc.wait.assert_called_once()
-    mocked_os.killpg.assert_called_once()
-
-    mocked_platform.system.return_value = "windows"
-    runner.kill(mocked_proc)
-
-    mocked_proc.send_signal.assert_called_once()
-    assert mocked_proc.wait.call_count == 2
+    mocked_os.killpg.assert_called_once_with(mocked_proc.pid, mocked_signal.SIGKILL)
 
 
 if __name__ == "__main__":

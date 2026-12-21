@@ -29,7 +29,6 @@ EXAMPLE_WPT_TEST = Path(EXAMPLE_TESTS_DIR, "test_perftest_WPT_init_file.js")
 EXAMPLE_SHELL_TEST = HERE / "data" / "samples" / "perftest_custom.sh"
 BT_DATA = Path(HERE, "data", "browsertime-results", "browsertime.json")
 BT_DATA_VIDEO = Path(HERE, "data", "browsertime-results-video", "browsertime.json")
-DMG = Path(HERE, "data", "firefox.dmg")
 MOZINFO = Path(HERE, "data", "mozinfo.json")
 MOCHITEST_DATA = Path(
     HERE, "data", "perfherder-metrics-samples", "mochitest-metrics-sample.json"
