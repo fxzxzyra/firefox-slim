@@ -242,21 +242,6 @@ This is useful when you want to profile an existing task using custom profiler s
 > It shows descriptions and internal names for features, and includes basic thread options.
 > Note that the full set of threads is not documented. Teams typically know the ones they need, and may use presets.
 
-## Triggering Simpleperf Profiles in CI
-
-[Simpleperf is an android profiling tool](/performance/profiling_with_simpleperf.md#profiling-on-android-with-simpleperf) which can profile all threads on an android device and also works for non-fenix apps.
-At the moment, we only support generating Simpleperf profiles for video applink startup tests via the Treeherder UI.
-
-To trigger a CI run, go to one of those jobs, and click the `Generate Performance Profile` button.
-
-> ```{image} ./generate_performance_profile.png
-> :align: center
-> :alt: Generate Performance Profile Button
-> :scale: 50%
-> ```
-
-When the job completes, click on the artifacts tab, and then click the `Open in Firefox Profiler` hyperlink. You'll be re-directed to a screen where you can then load and interact with the simpleperf profiles.
-
 ## Native Profiling
 
 To generate CI profiles with an OS-specific profiler (i.e., Simpleperf for Android, Xperf for Windows), run `./mach try` and select any job with the `-native-profiling` suffix (i.e. a [supported job](browsertime.md#native-profiling-with-raptor-browsertime)).

@@ -405,7 +405,7 @@ def test_perfherder_with_extra_metadata_options():
     }
 
     metrics, metadata, env = setup_env(options)
-    metadata.add_extra_options(["simpleperf"])
+    metadata.add_extra_options(["custom-metric"])
 
     with temp_file() as output:
         env.set_arg("output", output)
@@ -419,7 +419,7 @@ def test_perfherder_with_extra_metadata_options():
     assert sorted(output["suites"][0]["extraOptions"]) == sorted([
         "option",
         "second-option",
-        "simpleperf",
+        "custom-metric",
     ])
 
 

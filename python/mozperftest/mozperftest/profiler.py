@@ -3,10 +3,8 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 from mozperftest.system.geckoprofiler import GeckoProfiler
-from mozperftest.system.simpleperf import SimpleperfProfiler
 
 PROFILERS = {
-    "simpleperf": SimpleperfProfiler,
     "geckoprofiler": GeckoProfiler,
 }
 

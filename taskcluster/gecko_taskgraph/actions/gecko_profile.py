@@ -16,45 +16,16 @@ from .util import combine_task_graph_files, create_tasks, fetch_graph_and_labels
 
 PUSHLOG_TMPL = "{}/json-pushes?version=2&startID={}&endID={}"
 INDEX_TMPL = "gecko.v2.{}.pushlog-id.{}.decision"
-SIMPLEPERF_COMPATIBLE_TESTS = ["-homeview-", "-applink-", "-restore-"]
 
-SIMPLEPERF_DEPENDENCY = {
-    "artifact": "project/gecko/android-simpleperf/android-simpleperf.tar.zst",
-    "extract": True,
-    "task": "<toolchain-linux64-android-simpleperf-linux-repack>",
-}
-SAMPLY_DEPENDENCY = {
-    "artifact": "public/build/samply.tar.zst",
-    "extract": True,
-    "task": "<toolchain-linux64-samply>",
-}
 PROFILER_NODE_TOOLS_DEPENDENCY = {
     "artifact": "public/build/profiler-node-tools.tar.zst",
     "extract": True,
     "task": "<toolchain-profiler-node-tools>",
 }
-SYMBOLS_DEPENDENCY = {
-    "artifact": "public/build/target.crashreporter-symbols.zip",
-    "extract": False,
-    "task": "<build-android-aarch64-shippable/opt>",
-}
 BUILD_SYMBOLS_DEPENDENCY = {
     "artifact": "public/build/target.crashreporter-symbols.zip",
     "extract": False,
     "task": "<build>",
-}
-
-DEPENDANCY_TO_ADD_FOR_TASK_REFERENCE = [
-    SIMPLEPERF_DEPENDENCY,
-    SAMPLY_DEPENDENCY,
-    PROFILER_NODE_TOOLS_DEPENDENCY,
-    SYMBOLS_DEPENDENCY,
-]
-dependencies_to_add_dict = {
-    "build-android-aarch64-shippable/opt": "build-android-aarch64-shippable/opt",
-    "toolchain-profiler-node-tools": "toolchain-profiler-node-tools",
-    "toolchain-linux64-android-simpleperf-linux-repack": "toolchain-linux64-android-simpleperf-linux-repack",
-    "toolchain-linux64-samply": "toolchain-linux64-samply",
 }
 
 
@@ -180,16 +151,6 @@ def geckoprofile_action(parameters, graph_config, input, task_group_id, task_id)
                         env["MOZ_PROFILER_STARTUP_FEATURES"] = features
                     if threads is not None:
                         env["MOZ_PROFILER_STARTUP_FILTERS"] = threads
-                    if any(test in label for test in SIMPLEPERF_COMPATIBLE_TESTS):
-                        #  We will need to unify the options for enabling gecko_profiling across test harnesses, see bug 2000281
-                        env["PERF_FLAGS"] = (
-                            perf_flags
-                            + " ".join([
-                                "simpleperf",
-                                "simpleperf-path=$MOZ_FETCHES_DIR/android-simpleperf",
-                                "geckoprofiler",
-                            ])
-                        ).strip()
 
                 elif test_suite == "raptor":
                     # Use PERF_FLAGS env to cusomize profiler settings.
@@ -235,92 +196,64 @@ def geckoprofile_action(parameters, graph_config, input, task_group_id, task_id)
                 task.task["extra"]["treeherder"]["groupName"] += " (profiling)"
                 return task
 
-            # When Treeherder's "Generate performance profile" button is pressed,
-            # add dependencies for processing raw Simpleperf or Gecko profiles
-            # The Samply dependency is needed to serve symbols and the profile and
-            # profiler-node-tools dependency provides profiler-edit, a node tool
-            # that performs the profile symbolication.
-            if any(test in label for test in SIMPLEPERF_COMPATIBLE_TESTS):
-                full_task_graph = full_task_graph.to_json()
-                for key, value in dependencies_to_add_dict.items():
-                    full_task_graph[label]["dependencies"][key] = value
-                full_task_graph = TaskGraph.from_json(full_task_graph)[1]
-
-                full_task_graph[label].task["scopes"].append(
-                    "queue:get-artifact:project/gecko/android-simpleperf/*"
-                )
-
-                task_reference_full_taskgraph = json.loads(
-                    full_task_graph.tasks[label].task["payload"]["env"]["MOZ_FETCHES"][
-                        "task-reference"
-                    ]
-                )
-                task_reference_full_taskgraph.extend(
-                    DEPENDANCY_TO_ADD_FOR_TASK_REFERENCE
-                )
-                full_task_graph.tasks[label].task["payload"]["env"]["MOZ_FETCHES"][
-                    "task-reference"
-                ] = json.dumps(task_reference_full_taskgraph)
+            # Fetch the tools and symbols needed to process Gecko profiles.
+            test_platform = full_task_graph.tasks[label].attributes.get(
+                "test_platform", ""
+            )
+            if "macosx" in test_platform and "aarch64" in test_platform:
+                toolchain_platform = "macosx64-aarch64"
+            elif "macosx" in test_platform:
+                toolchain_platform = "macosx64"
+            elif "win" in test_platform:
+                toolchain_platform = "win64"
             else:
-                test_platform = full_task_graph.tasks[label].attributes.get(
-                    "test_platform", ""
-                )
-                if "macosx" in test_platform and "aarch64" in test_platform:
-                    toolchain_platform = "macosx64-aarch64"
-                elif "macosx" in test_platform:
-                    toolchain_platform = "macosx64"
-                elif "win" in test_platform:
-                    toolchain_platform = "win64"
-                else:
-                    toolchain_platform = "linux64"
-                samply_platform_toolchain = f"toolchain-{toolchain_platform}-samply"
-                node_toolchain = find_node_toolchain(
-                    full_task_graph, toolchain_platform
-                )
+                toolchain_platform = "linux64"
+            samply_platform_toolchain = f"toolchain-{toolchain_platform}-samply"
+            node_toolchain = find_node_toolchain(full_task_graph, toolchain_platform)
 
-                samply_platform_dependency = {
-                    "artifact": "public/build/samply.tar.zst",
-                    "extract": True,
-                    "task": f"<{samply_platform_toolchain}>",
-                }
+            samply_platform_dependency = {
+                "artifact": "public/build/samply.tar.zst",
+                "extract": True,
+                "task": f"<{samply_platform_toolchain}>",
+            }
 
-                full_task_graph = full_task_graph.to_json()
-                dependencies = full_task_graph[label]["dependencies"]
-                dependencies["toolchain-profiler-node-tools"] = (
-                    "toolchain-profiler-node-tools"
-                )
-                dependencies[samply_platform_toolchain] = samply_platform_toolchain
+            full_task_graph = full_task_graph.to_json()
+            dependencies = full_task_graph[label]["dependencies"]
+            dependencies["toolchain-profiler-node-tools"] = (
+                "toolchain-profiler-node-tools"
+            )
+            dependencies[samply_platform_toolchain] = samply_platform_toolchain
 
-                # Add node as there are non-Raptor frameworks that support
-                # Gecko profiling (e.g. Talos).
-                has_node = node_toolchain in dependencies
-                if not has_node:
-                    dependencies[node_toolchain] = node_toolchain
+            # Add node as there are non-Raptor frameworks that support
+            # Gecko profiling (e.g. Talos).
+            has_node = node_toolchain in dependencies
+            if not has_node:
+                dependencies[node_toolchain] = node_toolchain
 
-                full_task_graph = TaskGraph.from_json(full_task_graph)[1]
-                task_reference_full_taskgraph = json.loads(
-                    full_task_graph.tasks[label].task["payload"]["env"]["MOZ_FETCHES"][
-                        "task-reference"
-                    ]
-                )
-                if not has_node:
-                    task_reference_full_taskgraph.append({
-                        "artifact": "public/build/node.tar.zst",
-                        "extract": True,
-                        "task": f"<{node_toolchain}>",
-                    })
-                task_reference_full_taskgraph.extend([
-                    PROFILER_NODE_TOOLS_DEPENDENCY,
-                    samply_platform_dependency,
-                ])
-                if "build" in dependencies and not any(
-                    fetch["artifact"].endswith("target.crashreporter-symbols.zip")
-                    for fetch in task_reference_full_taskgraph
-                ):
-                    task_reference_full_taskgraph.append(BUILD_SYMBOLS_DEPENDENCY)
+            full_task_graph = TaskGraph.from_json(full_task_graph)[1]
+            task_reference_full_taskgraph = json.loads(
                 full_task_graph.tasks[label].task["payload"]["env"]["MOZ_FETCHES"][
                     "task-reference"
-                ] = json.dumps(task_reference_full_taskgraph)
+                ]
+            )
+            if not has_node:
+                task_reference_full_taskgraph.append({
+                    "artifact": "public/build/node.tar.zst",
+                    "extract": True,
+                    "task": f"<{node_toolchain}>",
+                })
+            task_reference_full_taskgraph.extend([
+                PROFILER_NODE_TOOLS_DEPENDENCY,
+                samply_platform_dependency,
+            ])
+            if "build" in dependencies and not any(
+                fetch["artifact"].endswith("target.crashreporter-symbols.zip")
+                for fetch in task_reference_full_taskgraph
+            ):
+                task_reference_full_taskgraph.append(BUILD_SYMBOLS_DEPENDENCY)
+            full_task_graph.tasks[label].task["payload"]["env"]["MOZ_FETCHES"][
+                "task-reference"
+            ] = json.dumps(task_reference_full_taskgraph)
 
             create_tasks(
                 graph_config,
