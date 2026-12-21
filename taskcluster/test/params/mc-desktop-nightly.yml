@@ -179,11 +179,6 @@ existing_tasks:
   build-fat-aar-android-geckoview-fat-aar-shippable-lite/opt: QOQJVsuwQd-60ZDC6DH6hQ
   build-fat-aar-android-geckoview-fat-aar-shippable/opt: PbdsYdsvRz2qj5x7cd3T-Q
   build-fat-aar-android-geckoview-fat-aar/opt: AMkebMq_RgyMNa5qhZUNXQ
-  build-ios-non-unified/plain: Z-feHVeMRUeaojhixQO_1w
-  build-ios-sim/debug: JG1U6na0TeW8eEYAC9J8eQ
-  build-ios-sim/opt: J1XoOmAeQDGNfGCVQDu-zw
-  build-ios/debug: EDP6xB-3TkufDEL_9D0j5Q
-  build-ios/opt: FpvHhAgYSk-LQF8RjFUGDg
   build-linux64-aarch64-shippable/opt: U0qoKL4eTYyeqCdDKkbtiA
   build-linux64-aarch64-shippable/opt-upload-symbols: Z-bhR9-xQ82r0Gi2PHgvMg
   build-linux64-aarch64/debug: HKPOZToGRJGjgCkiurtjog
@@ -619,7 +614,6 @@ existing_tasks:
   repackage-win64-shippable/opt: C6GGYUfrR4mUaaCZUrbYLQ
   run-macrobenchmark-firebase-fenix: dtfFqSOLT6Wr83GmwyLPbg
   searchfox-android-aarch64-searchfox/debug: GkIwP5JdTWulbq_qo4svVg
-  searchfox-ios-searchfox/debug: VrCfYXZ8SO6hiA4p-KxiNA
   searchfox-linux64-searchfox/debug: Q_5RHKABR2KeHIu-YwPq5A
   searchfox-linux64-searchfox/opt: QvWlv4jhSFG7_qq2rR3nkw
   searchfox-macosx64-aarch64-searchfox/debug: Z1TLRbv3R4iLJJacI9j_0w
@@ -4776,8 +4770,6 @@ existing_tasks:
   toolchain-browsertime: IqHpfAHiRz6p6weKn7rxrw
   toolchain-clang-dist-toolchain: J6Dx2CQLQv-_KfiLc-mzjA
   toolchain-eslint-plugin-mozilla: VIXq-ihbRUSJBIypgeD0ow
-  toolchain-ios-sdk-18.4: CHGPT0gLQbSYIt82DusqYw
-  toolchain-ios-sim-sdk-18.4: cpty89IuSim7qfHFXl6e_g
   toolchain-linux-python-dbusmock: UzjAkMc4ShOcV4vSb_yPNA
   toolchain-linux32-llvm-symbolizer-19: N24Ry8OUQ_maf2QJJVQ3og
   toolchain-linux32-toolchain-sysroot: NaVPMxB-ScGjCIrgJnVG_Q
@@ -4873,7 +4865,6 @@ existing_tasks:
   toolchain-linux64-rust-1.86: BfFS_wVYSEWcTuFu63uQ3w
   toolchain-linux64-rust-android-1.86: VsbDxy3mSEGkAvEeX-vBZg
   toolchain-linux64-rust-cross-1.86: b-gayCOqSue06oG5V8K7Ig
-  toolchain-linux64-rust-ios-1.86: Ipjqvm5ZQvGw9x7scrESwg
   toolchain-linux64-rust-macos-1.83: Y7JekdzOSueVKVQJZAk4GQ
   toolchain-linux64-rust-macos-1.86: Uc4uC-5lTdmMEBChx5wtDA
   toolchain-linux64-rust-size: W_DI_FvYRu2N1Jo-qKFlSA

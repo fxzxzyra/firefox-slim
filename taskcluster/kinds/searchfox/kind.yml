@@ -206,42 +206,6 @@ tasks:
                 - sysroot-x86_64-linux-gnu
                 - sysroot-wasm32-wasi
 
-    ios-searchfox/debug:
-        description: "ios Debug Cross-compile Searchfox"
-        index:
-            job-name: ios-searchfox-debug
-        treeherder:
-            platform: ios/debug
-        worker:
-            max-run-time: 10800
-            env:
-                MOZSEARCH_PLATFORM: "ios"
-        mozconfig:
-            variant: debug-searchfox
-            platform: ios
-            app: mobile/ios
-        run:
-            config:
-                - builds/releng_base_firefox.py
-            script: "mozharness/scripts/fx_desktop_build.py"
-            keep-artifacts: false
-            extra-config:
-                disable_package_metrics: true
-                upload_env: {"UPLOAD_PATH": "/builds/worker/artifacts"}
-        fetches:
-            toolchain:
-                - linux64-clang
-                - linux64-libdmg
-                - linux64-nasm
-                - linux64-node
-                - linux64-rust-ios
-                - linux64-rust-analyzer
-                - linux64-cbindgen
-                - linux64-dump_syms
-                - ios-sdk
-                - sysroot-x86_64-linux-gnu
-                - sysroot-wasm32-wasi
-
     win64-searchfox/opt:
         description: "Win64 Searchfox Opt (clang-cl)"
         index:

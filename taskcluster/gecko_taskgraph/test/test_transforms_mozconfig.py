@@ -55,9 +55,9 @@ def run_mozconfig(run_transform, task, release_type="nightly", product_dir="brow
             id="android-app",
         ),
         pytest.param(
-            "ios-sim/debug",
-            {"variant": "debug", "app": "mobile/ios"},
-            "mobile/ios/config/mozconfigs/ios-sim/debug",
+            "linux64-rusttests/debug",
+            {"variant": "rusttests-debug", "app": "tools/rusttests"},
+            "tools/rusttests/config/mozconfigs/linux64/rusttests-debug",
             id="explicit-app",
         ),
     ),

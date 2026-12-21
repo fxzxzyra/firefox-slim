@@ -193,11 +193,6 @@ existing_tasks:
   build-fat-aar-android-geckoview-fat-aar-shippable-lite/opt: Wh0x3MWYTleG2Vas4DP4Ng
   build-fat-aar-android-geckoview-fat-aar-shippable/opt: MgPcf7UTT6-Lfee3EcntiA
   build-fat-aar-android-geckoview-fat-aar/opt: JUaVTXguT6WLs5oaH2zZYA
-  build-ios-non-unified/plain: PV0bhr-RTcOlVy-HXKCstw
-  build-ios-sim/debug: OelxQ_OjSviMSzFbskIy8g
-  build-ios-sim/opt: KJC7NfdQSV-VHYNZZiFtOA
-  build-ios/debug: GrnJnUXcSteN6AgJQt5WtA
-  build-ios/opt: KlaMYqw1SwuBW7yrqKDR2g
   build-linux64-aarch64-shippable/opt: P8LVhqMuQCKiIIHQiuUNRw
   build-linux64-aarch64-shippable/opt-upload-symbols: M5FezjfdSe6rQZwwh8ercw
   build-linux64-aarch64/debug: PRtEP-UtThG2ZmdYZsBhBQ
@@ -649,7 +644,6 @@ existing_tasks:
   repackage-win64-shippable/opt: OaWpNOQnQ0ivynNm17jA9w
   run-macrobenchmark-firebase-fenix: IZLe1vtJSdKiyd3NS9OY2w
   searchfox-android-aarch64-searchfox/debug: FAoi9s9DTmCfsYRnDAjZfg
-  searchfox-ios-searchfox/debug: HO6ob2ZKTGqNV_gK82tgPA
   searchfox-linux64-searchfox/debug: PNCaJhjpQW6b9iZKgnnIhQ
   searchfox-linux64-searchfox/opt: VQPNOBH6S-KONAx9NhaFXA
   searchfox-macosx64-aarch64-searchfox/debug: KhORpc4YRcKgRPwGlzK40g
@@ -5737,8 +5731,6 @@ existing_tasks:
   toolchain-browsertime: YN0Z9DKhT_Kldl_74tpQPw
   toolchain-clang-dist-toolchain: BBugvTdlT6ao5lGaFBgnig
   toolchain-eslint-plugin-mozilla: H9m83h2MTzatCEuUT7nc4g
-  toolchain-ios-sdk-18.4: BRZv9ZHsTe6upF-Y6VPt5A
-  toolchain-ios-sim-sdk-18.4: VMHXZ3XHSCWOHXF8PvnSXA
   toolchain-linux-python-dbusmock: XuB8RG00QuesUTUqrS_aZw
   toolchain-linux32-llvm-symbolizer-20: a_2IDiPqQRmCNJ3Fx2qywA
   toolchain-linux32-toolchain-sysroot: RkF2g190QVSnX6ZCPXB0Mg
@@ -5835,7 +5827,6 @@ existing_tasks:
   toolchain-linux64-rust-1.90-dev: PttCIokwSWiuEpgrMitDAA
   toolchain-linux64-rust-android-1.90: dzpRE_ENRVGQSFvuwjFNVg
   toolchain-linux64-rust-cross-1.90: ehQTrRKKRIqx29ohfWj4mA
-  toolchain-linux64-rust-ios-1.90: cjCbk7njTL2KYT-2ditpHg
   toolchain-linux64-rust-macos-1.90: SC7z_MAlTJK6xDxbG8T-Pw
   toolchain-linux64-rust-size: AzAMbA8bQK23iJOQy1qAtw
   toolchain-linux64-rust-static-1.90: AsuNVlguRNydOXMSSm7Vsw

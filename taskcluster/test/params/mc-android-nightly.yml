@@ -567,7 +567,6 @@ existing_tasks:
   repackage-win64-shippable/opt: SkqWc93hQ2i1bAD0wbJPcA
   run-macrobenchmark-firebase-fenix: F7bzFmuNSledXWX7nBKTYg
   searchfox-android-aarch64-searchfox/debug: LqmLdkIOQQO-KX--caa_uw
-  searchfox-ios-searchfox/debug: Yx1TQ93ARzisIbAZoMAAxw
   searchfox-linux64-searchfox/debug: PHnuinQcQFykHU3fwFYlTg
   searchfox-linux64-searchfox/opt: fmuNkWT-Sp2PPT1sO8rMlw
   searchfox-macosx64-aarch64-searchfox/debug: I8-Kn0TPQ1aYtoqf8yusVA
@@ -2124,8 +2123,6 @@ existing_tasks:
   toolchain-browsertime: XZpbS6_nSNOwkjRNItO7qg
   toolchain-clang-dist-toolchain: LLQbWrJWQcyTDkWwXEC29g
   toolchain-eslint-plugin-mozilla: RCUU17RhSa2Gd5ewzmmCQg
-  toolchain-ios-sdk-18.4: NyHT97MVR8Sppdu3RN8h3A
-  toolchain-ios-sim-sdk-18.4: PG3tiIEKTeKkigRgPWnthg
   toolchain-linux-python-dbusmock: PPoW-6irSi6cI763lthgOw
   toolchain-linux32-llvm-symbolizer-20: X5KlclBGTXO5odakvvmCaA
   toolchain-linux32-toolchain-sysroot: E5WT2hNnRECVi7Qw1avYjA
@@ -2221,7 +2218,6 @@ existing_tasks:
   toolchain-linux64-rust-1.90-dev: akTgyoQ1Sf23fovKYh0ysw
   toolchain-linux64-rust-android-1.90: JkKHMQDGS1u9ZtHSPCnQBA
   toolchain-linux64-rust-cross-1.90: XetCGFhDTRG8ptKqHtSM8Q
-  toolchain-linux64-rust-ios-1.90: GggO5jG2QXeugpmC1POvDQ
   toolchain-linux64-rust-macos-1.90: PvJgD-AYS3m5_lU8HJXmgQ
   toolchain-linux64-rust-size: a3nfks_RQXCqexTjK_HNCA
   toolchain-linux64-rust-static-1.90: LK5fMrdBQKCrLAXlYoK8Cw

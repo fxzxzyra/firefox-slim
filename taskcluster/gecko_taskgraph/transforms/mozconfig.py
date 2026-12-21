@@ -16,8 +16,6 @@ MOZCONFIG_PLATFORMS = (
     "android-aarch64",
     "android-arm",
     "android-x86_64",
-    "ios",
-    "ios-sim",
     "linux64",
     "linux64-aarch64",
     "macosx64",
