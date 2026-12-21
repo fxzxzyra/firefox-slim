@@ -14,7 +14,6 @@ import helpers from "../helpers.mjs";
 // on all platforms.
 const platformSpecificInterfaces = new Map([
   ["nsIWinAppHelper", "windows"],
-  ["nsIWindowsRegKey", "windows"],
   ["nsIAccessibleMacEvent", "darwin"],
   ["nsIAccessibleMacInterface", "darwin"],
   ["nsICocoaAppShellTestUtils", "darwin"],

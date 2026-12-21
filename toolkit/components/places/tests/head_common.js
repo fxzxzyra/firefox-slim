@@ -448,7 +448,7 @@ function check_JSON_backup(aIsAutomaticBackup) {
 }
 
 /**
- * Compares two times in usecs, considering eventual platform timers skews.
+ * Compares two times in usecs.
  *
  * @param {number} before
  *   The older time in usecs.
@@ -458,13 +458,7 @@ function check_JSON_backup(aIsAutomaticBackup) {
  *   True if times are ordered, false otherwise.
  */
 function is_time_ordered(before, after) {
-  // Windows has an estimated 16ms timers precision, since Date.now() and
-  // PR_Now() use different code atm, the results can be unordered by this
-  // amount of time.  See bug 558745 and bug 557406.
-  let isWindows = "@mozilla.org/windows-registry-key;1" in Cc;
-  // Just to be safe we consider 20ms.
-  let skew = isWindows ? 20000000 : 0;
-  return after - before > -skew;
+  return after - before > 0;
 }
 
 /**

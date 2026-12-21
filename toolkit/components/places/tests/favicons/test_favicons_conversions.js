@@ -5,12 +5,6 @@
  * This file tests the image conversions done by the favicon service.
  */
 
-// Globals
-
-// The pixel values we get on Windows are sometimes +/- 1 value compared to
-// other platforms, so we need to skip some image content tests.
-var isWindows = "@mozilla.org/windows-registry-key;1" in Cc;
-
 /**
  * Checks the conversion of the given test image file.
  *
@@ -23,16 +17,12 @@ var isWindows = "@mozilla.org/windows-registry-key;1" in Cc;
  * @param {boolean} aExpectConversion
  *        If false, the icon should be stored as is.  If true, the expected data
  *        is loaded from a file named "expected-" + aFileName + ".png".
- * @param {boolean} aVaryOnWindows
- *        Indicates that the content of the converted image can be different on
- *        Windows and should not be checked on that platform.
  */
 async function checkFaviconDataConversion(
   aFileName,
   aFileMimeType,
   aFileLength,
-  aExpectConversion,
-  aVaryOnWindows
+  aExpectConversion
 ) {
   let pageURI = Services.io.newURI("http://places.test/page/" + aFileName);
   await PlacesTestUtils.addVisits({
@@ -53,7 +43,7 @@ async function checkFaviconDataConversion(
 
   if (!aExpectConversion) {
     await checkFaviconDataForPage(pageURI, aFileMimeType, fileData);
-  } else if (!aVaryOnWindows || !isWindows) {
+  } else {
     let allowMissing = AppConstants.USE_LIBZ_RS;
     let expectedFile = do_get_file(
       "expected-" +
@@ -66,9 +56,6 @@ async function checkFaviconDataConversion(
     }
     let expectedData = readFileData(expectedFile);
     await checkFaviconDataForPage(pageURI, "image/png", expectedData);
-  } else {
-    // Not check the favicon data.
-    await checkFaviconDataForPage(pageURI, "image/png", null);
   }
 }
 
@@ -79,7 +66,6 @@ add_task(async function test_storing_a_normal_16x16_icon() {
     "favicon-normal16.png",
     "image/png",
     286,
-    false,
     false
   );
 });
@@ -91,7 +77,6 @@ add_task(async function test_storing_a_normal_32x32_icon() {
     "favicon-normal32.png",
     "image/png",
     344,
-    false,
     false
   );
 });
@@ -103,8 +88,7 @@ add_task(async function test_storing_a_big_16x16_icon() {
     "favicon-big16.ico",
     "image/x-icon",
     1406,
-    true,
-    false
+    true
   );
 });
 
@@ -115,8 +99,7 @@ add_task(async function test_storing_an_oversize_4x4_icon() {
     "favicon-big4.jpg",
     "image/jpeg",
     4751,
-    true,
-    false
+    true
   );
 });
 
@@ -127,7 +110,6 @@ add_task(async function test_storing_an_oversize_32x32_icon() {
     "favicon-big32.jpg",
     "image/jpeg",
     3494,
-    true,
     true
   );
 });
@@ -141,8 +123,7 @@ add_task(async function test_storing_an_oversize_48x48_icon() {
     "favicon-big48.ico",
     "image/x-icon",
     56646,
-    true,
-    false
+    true
   );
 });
 
@@ -153,8 +134,7 @@ add_task(async function test_storing_an_oversize_64x64_icon() {
     "favicon-big64.png",
     "image/png",
     10698,
-    true,
-    false
+    true
   );
 });
 
@@ -165,8 +145,7 @@ add_task(async function test_scaling_an_oversize_160x3_icon() {
     "favicon-scale160x3.jpg",
     "image/jpeg",
     5095,
-    true,
-    false
+    true
   );
 });
 
@@ -177,8 +156,7 @@ add_task(async function test_scaling_an_oversize_3x160_icon() {
     "favicon-scale3x160.jpg",
     "image/jpeg",
     5059,
-    true,
-    false
+    true
   );
 });
 
@@ -189,7 +167,6 @@ add_task(async function test_animated_16x16_icon() {
     "favicon-animated16.png",
     "image/png",
     1791,
-    true,
-    false
+    true
   );
 });

@@ -61,12 +61,6 @@ prefs = [
 
 ["test_BackupService_internalPostRecovery.js"]
 
-["test_BackupService_onedrive.js"]
-run-if = [
-  "os == 'win'",
-]
-run-sequentially = ["true"] # Mock Windows registry interferes with normal operations
-
 ["test_BackupService_recoverFromSnapshotFolder.js"]
 
 ["test_BackupService_recoverFromSnapshotFolderIntoSelectableProfile.js"]

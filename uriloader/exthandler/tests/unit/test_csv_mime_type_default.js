@@ -3,30 +3,43 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * Test for bug 2038901: .csv files should always be identified as text/csv,
- * even when Windows (with Excel installed) maps .csv to
- * application/vnd.ms-excel in the registry.
+ * CSV files use the browser's default text/csv type even when another mapping
+ * advertises a spreadsheet application.
  */
-
-const { MockRegistry } = ChromeUtils.importESModule(
-  "resource://testing-common/MockRegistry.sys.mjs"
-);
-
 function run_test() {
-  let registry = new MockRegistry();
-  registerCleanupFunction(() => registry.shutdown());
-
-  registry.setValue(
-    Ci.nsIWindowsRegKey.ROOT_KEY_CLASSES_ROOT,
-    ".csv",
-    "Content Type",
-    "application/vnd.ms-excel"
+  const category = "ext-to-type-mapping";
+  const extension = "csv";
+  let previous = null;
+  try {
+    previous = Services.catMan.getCategoryEntry(category, extension);
+  } catch (error) {
+    if (error.result !== Cr.NS_ERROR_NOT_AVAILABLE) {
+      throw error;
+    }
+  }
+  registerCleanupFunction(() => {
+    if (previous !== null) {
+      Services.catMan.addCategoryEntry(
+        category,
+        extension,
+        previous,
+        false,
+        true
+      );
+    } else {
+      Services.catMan.deleteCategoryEntry(category, extension, false);
+    }
+  });
+  Services.catMan.addCategoryEntry(
+    category,
+    extension,
+    "application/vnd.ms-excel",
+    false,
+    true
   );
 
   const mimeService = Cc["@mozilla.org/mime;1"].getService(Ci.nsIMIMEService);
-  Assert.equal(
-    mimeService.getTypeFromExtension("csv"),
-    "text/csv",
-    "csv extension should map to text/csv regardless of OS registry"
-  );
+  for (const value of ["csv", "CSV", "cSv"]) {
+    Assert.equal(mimeService.getTypeFromExtension(value), "text/csv");
+  }
 }

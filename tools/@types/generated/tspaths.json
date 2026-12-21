@@ -6058,9 +6058,6 @@
       "resource://testing-common/MockRegistrar.sys.mjs": [
         "../../../testing/modules/MockRegistrar.sys.mjs"
       ],
-      "resource://testing-common/MockRegistry.sys.mjs": [
-        "../../../testing/modules/MockRegistry.sys.mjs"
-      ],
       "resource://testing-common/MockSound.sys.mjs": [
         "../../../testing/specialpowers/content/MockSound.sys.mjs"
       ],

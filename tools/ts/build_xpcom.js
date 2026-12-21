@@ -49,7 +49,6 @@ const PLATFORM_SPECIFIC = new Set([
   "nsIPrintSettingsWin.idl",
   "nsITaskbarProgress.idl",
   "nsIWinAppHelper.idl",
-  "nsIWindowsRegKey.idl",
 ]);
 
 // Emit a typescript interface, along with any related enums.

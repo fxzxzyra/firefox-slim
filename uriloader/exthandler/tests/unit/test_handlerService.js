@@ -19,33 +19,16 @@ function run_test() {
   const prefSvc = Services.prefs;
 
   let noMailto = false;
-  if (mozinfo.os == "win") {
-    // Check mailto handler from registry.
-    // If registry entry is nothing, no mailto handler
-    let regSvc = Cc["@mozilla.org/windows-registry-key;1"].createInstance(
-      Ci.nsIWindowsRegKey
-    );
-    try {
-      regSvc.open(regSvc.ROOT_KEY_CLASSES_ROOT, "mailto", regSvc.ACCESS_READ);
-      noMailto = false;
-    } catch (ex) {
-      noMailto = true;
-    }
-    regSvc.close();
-  }
-
-  if (mozinfo.os == "linux") {
-    // Check mailto handler from GIO
-    // If there isn't one, then we have no mailto handler
-    let gIOSvc = Cc["@mozilla.org/gio-service;1"].createInstance(
-      Ci.nsIGIOService
-    );
-    try {
-      gIOSvc.getAppForURIScheme("mailto");
-      noMailto = false;
-    } catch (ex) {
-      noMailto = true;
-    }
+  // Check mailto handler from GIO
+  // If there isn't one, then we have no mailto handler
+  let gIOSvc = Cc["@mozilla.org/gio-service;1"].createInstance(
+    Ci.nsIGIOService
+  );
+  try {
+    gIOSvc.getAppForURIScheme("mailto");
+    noMailto = false;
+  } catch (ex) {
+    noMailto = true;
   }
 
   //* *************************************************************************//
@@ -454,14 +437,12 @@ function run_test() {
   lolType = handlerSvc.getTypeFromExtension("lolcat");
   Assert.equal(lolType, "application/lolcat");
 
-  // test mailcap entries with needsterminal are ignored on non-Windows non-Mac.
-  if (mozinfo.os != "win" && mozinfo.os != "mac") {
-    prefSvc.setStringPref(
-      "helpers.private_mailcap_file",
-      do_get_file("mailcap").path
-    );
-    handlerInfo = mimeSvc.getFromTypeAndExtension("text/plain", null);
-    Assert.equal(handlerInfo.preferredAction, Ci.nsIHandlerInfo.saveToDisk);
-    Assert.equal(handlerInfo.defaultDescription, "sed");
-  }
+  // Test that mailcap entries with needsterminal are ignored.
+  prefSvc.setStringPref(
+    "helpers.private_mailcap_file",
+    do_get_file("mailcap").path
+  );
+  handlerInfo = mimeSvc.getFromTypeAndExtension("text/plain", null);
+  Assert.equal(handlerInfo.preferredAction, Ci.nsIHandlerInfo.saveToDisk);
+  Assert.equal(handlerInfo.defaultDescription, "sed");
 }
