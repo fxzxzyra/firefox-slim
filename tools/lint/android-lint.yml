@@ -2,7 +2,6 @@
 android-lint:
     description: Android lint
     include:
-        - 'dom/media/systemservices/android_video_capture/java/src'
         - 'mobile/android/android-components/plugins/dependencies'
         - 'mobile/android/android-components/plugins/publicsuffixlist'
         - 'mobile/android/fenix/plugins/apksize'

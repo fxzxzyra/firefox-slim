@@ -4451,7 +4451,6 @@ interface GleanImpl {
     forcedDeviceResetReason: GleanCustomDistribution;
     graphicsDriverStartupTest: GleanCustomDistribution;
     linuxWindowProtocol: GleanString;
-    macosVideoLowPower: Record<"FailBacking"|"FailEnqueue"|"FailMacOSVersion"|"FailMultipleVideo"|"FailOverlaid"|"FailPref"|"FailSurface"|"FailWindowed"|"LowPower"|"NotVideo", GleanCounter>;
     osCompositor: GleanBoolean;
     sanityTest: GleanCustomDistribution;
     scrollPresentLatency: GleanTimingDistribution;

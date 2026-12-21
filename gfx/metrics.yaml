@@ -598,33 +598,6 @@ gfx:
     expires: never
     telemetry_mirror: GFX_CRASH
 
-  macos_video_low_power:
-    type: labeled_counter
-    description: >
-      MacOS video low power state achieved when enqueueing a video frame.
-
-      This metric was generated to correspond to the Legacy Telemetry
-      categorical histogram GFX_MACOS_VIDEO_LOW_POWER.
-    labels:
-      - NotVideo
-      - LowPower
-      - FailMultipleVideo
-      - FailWindowed
-      - FailOverlaid
-      - FailBacking
-      - FailMacOSVersion
-      - FailPref
-      - FailSurface
-      - FailEnqueue
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1737682
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1737682
-    notification_emails:
-      - bwerth@mozilla.com
-    expires: never
-    telemetry_mirror: h#GFX_MACOS_VIDEO_LOW_POWER
-
   sanity_test:
     type: custom_distribution
     description: >

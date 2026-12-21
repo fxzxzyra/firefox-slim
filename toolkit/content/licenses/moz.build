@@ -643,7 +643,7 @@ LICENSES["webrtc"].title = "WebRTC License"
 LICENSES["webrtc"].text = "webrtc.txt"
 LICENSES["webrtc"].spdx = "BSD-3-Clause"
 LICENSES["webrtc"].notice = """
-<p>This license applies to certain files in the directory <code>third_party/libwebrtc/</code> and <code>dom/media/systemservices/android_video_capture/</code>.</p>
+<p>This license applies to certain files in the directory <code>third_party/libwebrtc/</code>.</p>
 """
 
 LICENSES += ["x264"]
