@@ -3,13 +3,11 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import os
-import sys
 import unittest
 from pathlib import Path
 from shutil import rmtree
 from tempfile import gettempdir, mkdtemp
 
-import pytest
 from mozunit import main
 
 from mozboot.mozconfig import (
@@ -142,12 +140,6 @@ class TestFindMozconfig(unittest.TestCase):
         finally:
             os.chdir(orig_dir)
 
-    @pytest.mark.skipif(
-        sys.platform.startswith("win"),
-        reason="This test uses unix-style absolute paths, since we now use Pathlib, and "
-        "`is_absolute()` always returns `False` on Windows if there isn't a drive"
-        " letter, this test is invalid for Windows.",
-    )
     def test_find_abs_path_not_exist(self):
         """Ensure a missing absolute path is detected."""
         os.environ["MOZCONFIG"] = "/foo/bar/does/not/exist"

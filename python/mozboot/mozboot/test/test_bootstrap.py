@@ -2,11 +2,18 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import contextlib
+import io
+import shlex
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import MagicMock, call, patch
 
 from mozunit import main
 
+from mozboot import rust
+from mozboot.base import BaseBootstrapper
 from mozboot.bootstrap import CONFIGURE_SCCACHE, Bootstrapper
 from mozboot.mozconfig import MozconfigBuilder
 
@@ -221,6 +228,68 @@ class TestLinuxBootstrapSelection(unittest.TestCase):
                 with self.assertRaises(NotImplementedError):
                     Bootstrapper(no_system_changes=True)
                 detect.assert_not_called()
+
+
+class TestLinuxRustBootstrap(unittest.TestCase):
+    def test_installer_selection(self):
+        for machine, host in [
+            ("x86_64", "x86_64-unknown-linux-gnu"),
+            ("aarch64", "aarch64-unknown-linux-gnu"),
+        ]:
+            with self.subTest(machine=machine), patch(
+                "mozboot.rust.sys.platform", "linux"
+            ), patch("mozboot.rust.platform_mod.machine", return_value=machine):
+                self.assertEqual(rust.platform(), host)
+                self.assertEqual(
+                    rust.rustup_url(host, "test-version"),
+                    f"https://static.rust-lang.org/rustup/archive/test-version/{host}/rustup-init",
+                )
+                self.assertIsNotNone(rust.rustup_hash(host))
+
+    def test_non_linux_has_no_installer(self):
+        for host in ["win32", "darwin", "freebsd14", "netbsd10"]:
+            with self.subTest(host=host), patch(
+                "mozboot.rust.sys.platform", host
+            ), patch("mozboot.rust.platform_mod.machine") as detect:
+                self.assertIsNone(rust.platform())
+                detect.assert_not_called()
+
+    def test_unknown_linux_architecture_does_not_select_x86_installer(self):
+        with patch("mozboot.rust.sys.platform", "linux"), patch(
+            "mozboot.rust.platform_mod.machine", return_value="unsupported-architecture"
+        ):
+            self.assertIsNone(rust.platform())
+
+    def test_browser_does_not_install_cross_targets(self):
+        bootstrapper = BaseBootstrapper()
+        bootstrapper.application = "browser"
+        with patch(
+            "mozboot.base.subprocess.check_output",
+            return_value="x86_64-unknown-linux-gnu (installed)\n",
+        ), patch("mozboot.base.subprocess.check_call") as install:
+            bootstrapper.ensure_rust_targets(Path("rustup"), None)
+        install.assert_not_called()
+
+    def test_rust_path_advice_preserves_spaces(self):
+        bootstrapper = BaseBootstrapper()
+        with tempfile.TemporaryDirectory() as directory:
+            cargo_home = Path(directory) / "cargo home"
+            cargo_home.mkdir()
+            cargo_bin = cargo_home / "bin"
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                bootstrapper.print_rust_path_advice("%(cmd)s", cargo_home, cargo_bin)
+            self.assertEqual(
+                shlex.split(output.getvalue()),
+                ["export", f"PATH={cargo_bin}:$PATH"],
+            )
+            (cargo_home / "env").touch()
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                bootstrapper.print_rust_path_advice("%(cmd)s", cargo_home, cargo_bin)
+            self.assertEqual(
+                shlex.split(output.getvalue()), ["source", str(cargo_home / "env")]
+            )
 
 
 if __name__ == "__main__":

@@ -11,7 +11,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from mach.util import to_optional_path, win_to_msys_path
+from mach.util import to_optional_path
 from mozbuild.bootstrap import bootstrap_all_toolchains_for, bootstrap_toolchain
 from mozfile import which
 from packaging.version import Version
@@ -436,14 +436,9 @@ class BaseBootstrapper:
     def print_rust_path_advice(self, template, cargo_home: Path, cargo_bin: Path):
         # Suggest ~/.cargo/env if it exists.
         if (cargo_home / "env").exists():
-            cmd = f"source {cargo_home}/env"
+            cmd = f"source {shlex.quote(str(cargo_home / 'env'))}"
         else:
-            # On Windows rustup doesn't write out ~/.cargo/env
-            # so fall back to a manual PATH update. Bootstrap
-            # only runs under msys, so a unix-style shell command
-            # is appropriate there.
-            cargo_bin = win_to_msys_path(cargo_bin)
-            cmd = f"export PATH={cargo_bin}:$PATH"
+            cmd = f"export PATH={shlex.quote(str(cargo_bin))}:$PATH"
         print(template % {"cargo_bin": cargo_bin, "cmd": cmd})
 
     def ensure_rust_modern(self):
@@ -492,12 +487,6 @@ class BaseBootstrapper:
             if "installed" in line or "default" in line
         ]
         print("Rust supports %s targets." % ", ".join(targets))
-
-        # Support 32-bit Windows on 64-bit Windows.
-        win32 = "i686-pc-windows-msvc"
-        win64 = "x86_64-pc-windows-msvc"
-        if rust.platform() == win64 and win32 not in targets:
-            subprocess.check_call([str(rustup), "target", "add", win32])
 
         if "mobile_android" in self.application:
             # Let's add the most common targets.
@@ -590,7 +579,7 @@ class BaseBootstrapper:
             if not tool_dir:
                 print(f"Could not install {tool}.")
                 continue
-            exe = Path(tool_dir) / (tool + rust.exe_suffix())
+            exe = Path(tool_dir) / tool
             dest = bin_dir / exe.name
             dest.unlink(missing_ok=True)
             shutil.copy2(exe, dest)
@@ -610,10 +599,7 @@ class BaseBootstrapper:
         if not node_dir:
             print("Could not install node.")
             return
-        if sys.platform.startswith("win"):
-            node = Path(node_dir) / "node.exe"
-        else:
-            node = Path(node_dir) / "bin" / "node"
+        node = Path(node_dir) / "bin" / "node"
 
         bin_dir = self.mozbuild_bin_dir()
         bin_dir.mkdir(parents=True, exist_ok=True)
@@ -633,20 +619,11 @@ class BaseBootstrapper:
 
     def _write_node_launcher(self, launcher: Path, node: Path, script: Path):
         launcher.unlink(missing_ok=True)
-        # Written as bytes so that it keeps LF line endings on Windows, where
-        # it is used from MozillaBuild and Git Bash.
         launcher.write_bytes(
             f"#!/bin/sh\nexec {shlex.quote(node.as_posix())} "
             f'{shlex.quote(script.as_posix())} "$@"\n'.encode()
         )
         launcher.chmod(0o755)
-
-        if sys.platform.startswith("win"):
-            # cmd.exe reads .cmd files in the console code page, so switch it
-            # to UTF-8 to support non-ASCII paths.
-            launcher.with_name(launcher.name + ".cmd").write_text(
-                f'@chcp 65001 >nul\n@"{node}" "{script}" %*\n', encoding="utf-8"
-            )
 
     def mozbuild_bin_dir(self):
         return self.state_dir / "bin"
@@ -655,8 +632,6 @@ class BaseBootstrapper:
         try:
             return "$HOME/", path.relative_to(Path.home()).as_posix()
         except ValueError:
-            if sys.platform.startswith("win"):
-                return "", str(win_to_msys_path(path))
             return "", path.as_posix()
 
     def _shell_path(self, path: Path, special_chars=r'\\`"$'):
@@ -673,10 +648,7 @@ class BaseBootstrapper:
         return quoted
 
     def _user_shell(self):
-        shell = Path(os.environ.get("SHELL", "")).name
-        if not shell and sys.platform.startswith("win"):
-            shell = "bash"
-        return shell
+        return Path(os.environ.get("SHELL", "")).name
 
     def _shell_configs(self, shell):
         """Return the shell configuration files that should set up PATH for

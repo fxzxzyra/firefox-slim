@@ -6,26 +6,17 @@ import json
 import os
 import shutil
 import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from mach.util import win_to_msys_path
 from mozunit import main
 
-from mozboot import rust
 from mozboot.base import BaseBootstrapper
 
 SH = shutil.which("sh")
 TCSH = shutil.which("tcsh")
-
-
-def msys_path(path):
-    if sys.platform.startswith("win"):
-        return win_to_msys_path(path)
-    return path
 
 
 class TestMozbuildBin(unittest.TestCase):
@@ -70,7 +61,7 @@ class TestMozbuildBin(unittest.TestCase):
                 "sh",
             ]
         return subprocess.check_output(
-            cmd + [str(msys_path(self.home)), str(msys_path(config))],
+            cmd + [str(self.home), str(config)],
             text=True,
         )
 
@@ -116,9 +107,9 @@ class TestMozbuildBin(unittest.TestCase):
         self.bootstrapper.ensure_mozbuild_bin_in_path()
 
         env = (self.bootstrapper.state_dir / "env").read_bytes()
-        self.assertIn(f'"{win_to_msys_path(other)}/mozbüild/bin"'.encode(), env)
+        self.assertIn(f'"{other}/mozbüild/bin"'.encode(), env)
         self.assertIn(
-            f'. "{win_to_msys_path(other)}/mozbüild/env"\n'.encode(),
+            f'. "{other}/mozbüild/env"\n'.encode(),
             (self.home / ".zshenv").read_bytes(),
         )
 
@@ -129,7 +120,7 @@ class TestMozbuildBin(unittest.TestCase):
 
         self.assertEqual(
             self._source_twice("sh", self.state_dir / "env"),
-            f"{msys_path(self.bin_dir)}:/usr/bin:/bin",
+            f"{self.bin_dir}:/usr/bin:/bin",
         )
 
     def test_bash_with_bash_profile(self):
@@ -158,8 +149,7 @@ class TestMozbuildBin(unittest.TestCase):
         # tcsh patterns can't match a literal "[", so env.csh would add it again.
         if shell != "tcsh":
             names.append("build[x]")
-        if not sys.platform.startswith("win"):
-            names += ['build"quote', r"build\backslash"]
+        names += ['build"quote', r"build\backslash"]
         for parent in (self.home, other):
             for name in names:
                 with self.subTest(parent=parent, name=name):
@@ -169,7 +159,7 @@ class TestMozbuildBin(unittest.TestCase):
 
                     self.bootstrapper.ensure_mozbuild_bin_in_path()
 
-                    bin_dir = msys_path(self.bootstrapper.mozbuild_bin_dir())
+                    bin_dir = self.bootstrapper.mozbuild_bin_dir()
                     self.assertEqual(
                         self._source_twice(shell, config), f"{bin_dir}:/usr/bin:/bin"
                     )
@@ -281,11 +271,11 @@ class TestMozbuildBin(unittest.TestCase):
         )
         self.assertFalse((self.home / ".zshenv").exists())
 
-    def _check_tools_installed(self, tools_attr, tools_installed, suffix):
+    def _check_tools_installed(self, tools_attr, tools_installed):
         setattr(self.bootstrapper, tools_attr, ("some-cli",))
         other_bin = self.home / "other-bin"
         os.environ["PATH"] = str(other_bin)
-        name = "some-cli" + suffix
+        name = "some-cli"
 
         def add_tool(bin_dir):
             bin_dir.mkdir()
@@ -301,17 +291,16 @@ class TestMozbuildBin(unittest.TestCase):
         self._check_tools_installed(
             "NPM_TOOLS",
             self.bootstrapper.npm_tools_installed,
-            ".cmd" if sys.platform.startswith("win") else "",
         )
 
     def test_cargo_tools_installed(self):
         self._check_tools_installed(
-            "CARGO_TOOLS", self.bootstrapper.cargo_tools_installed, rust.exe_suffix()
+            "CARGO_TOOLS", self.bootstrapper.cargo_tools_installed
         )
 
     def test_cargo_tools(self):
         artifacts = self.home / "artifacts"
-        exe = artifacts / "some-cli" / ("some-cli" + rust.exe_suffix())
+        exe = artifacts / "some-cli" / "some-cli"
         exe.parent.mkdir(parents=True)
         exe.write_text("new")
         self.bin_dir.mkdir()
@@ -325,7 +314,7 @@ class TestMozbuildBin(unittest.TestCase):
 
         self.assertEqual((self.bin_dir / exe.name).read_text(), "new")
 
-    @unittest.skipIf(sys.platform.startswith("win"), "Needs a POSIX shell")
+    @unittest.skipUnless(SH, "Needs a POSIX shell")
     def test_npm_tools(self):
         artifacts = self.home / "artifacts dir"
         node = artifacts / "node" / "bin" / "node"
