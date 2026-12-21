@@ -135,7 +135,6 @@ export class TreeList extends FxviewTabListBase {
         .containerObj=${tabItem.containerObj}
         .dateTimeFormat=${this.dateTimeFormat}
         draggable=${!!this.rowsDraggable}
-        .fxaDeviceId=${ifDefined(tabItem.fxaDeviceId)}
         .favicon=${tabItem.icon}
         .guid=${tabItem.guid}
         .hasPopup=${this.hasPopup}

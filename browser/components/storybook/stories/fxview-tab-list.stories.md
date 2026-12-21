@@ -89,7 +89,7 @@ You'll need to pass along some of the following properties:
         * `sourceClosedId` (**Optional**) - The closedId of the closed window the tab is from if applicable.
         * `sourceWindowId` (**Optional**) - The SessionStore id of the window the tab is from if applicable.
         * `tabid` (**Optional**) - Optional property expected for Recently Closed tab data
-        * `time` (**Optional**) - The time in milliseconds for expected last interaction with the tab (Ex: `lastUsed` for SyncedTabs tabs, `closedAt` for RecentlyClosed tabs, etc.)
+        * `time` (**Optional**) - The time in milliseconds for expected last interaction with the tab (for example, `closedAt` for recently closed tabs)
         * `title` (**Required**) - The title for the tab
         * `url` (**Optional**) - The full URL for the tab
 * `searchQuery` (**Optional**) - Highlights matches of the query string for titles of each row.

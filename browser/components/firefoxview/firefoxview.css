@@ -161,7 +161,6 @@ fxview-empty-state {
       margin-inline-start: 50px;
       min-width: 150px;
     }
-    /* align empty state text with synced tabs on recent browsing page */
     &.recentlyclosed::part(main) {
       padding-inline-start: 50px;
     }
