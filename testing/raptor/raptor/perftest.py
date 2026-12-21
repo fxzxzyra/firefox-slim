@@ -283,28 +283,21 @@ class Perftest(metaclass=ABCMeta):
             fetch_changelog=False,
         )
 
-        if self.config.get("is_release_build", False):
-            # Enable non-local connections for building the conditioned profile
-            self.enable_non_local_connections()
-
+        customization = "default"
         if scenario == "settled-youtube":
-            runner.prepare(scenario, "youtube")
-
-            loop = asyncio.get_event_loop()
-            loop.run_until_complete(runner.one_run(scenario, "youtube"))
+            customization = "youtube"
         elif scenario == "settled-webext":
-            runner.prepare("settled", "webext")
+            scenario, customization = "settled", "webext"
 
-            loop = asyncio.get_event_loop()
-            loop.run_until_complete(runner.one_run("settled", "webext"))
-        else:
-            runner.prepare(scenario, "default")
-
-            loop = asyncio.get_event_loop()
-            loop.run_until_complete(runner.one_run(scenario, "default"))
-
-        if self.config.get("is_release_build", False):
-            self.disable_non_local_connections()
+        release_build = self.config.get("is_release_build", False)
+        if release_build:
+            self.enable_non_local_connections()
+        try:
+            runner.prepare(scenario, customization)
+            asyncio.run(runner.one_run(scenario, customization))
+        finally:
+            if release_build:
+                self.disable_non_local_connections()
 
         self.conditioned_profile_dir = runner.env.profile
         return self.conditioned_profile_copy

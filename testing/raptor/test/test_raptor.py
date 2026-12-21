@@ -114,6 +114,83 @@ def test_browser_metadata_unavailable():
             assert runner.get_browser_meta() == (None, None)
 
 
+@pytest.mark.parametrize(
+    "selected, scenario, customization",
+    [
+        ("settled", "settled", "default"),
+        ("settled-youtube", "settled-youtube", "youtube"),
+        ("settled-webext", "settled", "webext"),
+    ],
+)
+@pytest.mark.parametrize("release_build", [False, True])
+@pytest.mark.parametrize("failure", [None, "prepare", "session"])
+def test_conditioned_profile_lifecycle(
+    tmp_path, monkeypatch, selected, scenario, customization, release_build, failure
+):
+    import asyncio
+    from types import SimpleNamespace
+
+    pytest.importorskip("arsenic")
+    from condprof import runner as condprof_runner
+
+    original = "1" if release_build else "unchanged"
+    monkeypatch.setenv("MOZ_DISABLE_NONLOCAL_CONNECTIONS", original)
+    perftest = object.__new__(BrowsertimeDesktop)
+    perftest.browsertime = True
+    perftest.browsertime_geckodriver = "/geckodriver"
+    perftest.config = {
+        "binary": "/firefox",
+        "conditioned_profile": selected,
+        "is_release_build": release_build,
+    }
+    perftest._dirs_to_remove = []
+    perftest.conditioned_profile_dir = None
+    profile = tmp_path / "profile"
+    profile.mkdir()
+    (profile / "prefs.js").write_text("profile data")
+    loops = []
+    active_connections = "0" if release_build else original
+
+    def prepare(actual_scenario, actual_customization):
+        assert (actual_scenario, actual_customization) == (scenario, customization)
+        assert os.environ["MOZ_DISABLE_NONLOCAL_CONNECTIONS"] == active_connections
+        if failure == "prepare":
+            raise RuntimeError("prepare failed")
+
+    async def generate(actual_scenario, actual_customization):
+        assert (actual_scenario, actual_customization) == (scenario, customization)
+        assert os.environ["MOZ_DISABLE_NONLOCAL_CONNECTIONS"] == active_connections
+        loops.append(asyncio.get_running_loop())
+        if failure == "session":
+            raise RuntimeError("session failed")
+
+    runner = mock.Mock(env=SimpleNamespace(profile=str(profile)))
+    runner.prepare.side_effect = prepare
+    runner.one_run.side_effect = generate
+    with mock.patch.object(condprof_runner, "Runner", return_value=runner) as factory:
+        try:
+            if failure:
+                with pytest.raises(RuntimeError, match=f"{failure} failed"):
+                    perftest.build_conditioned_profile()
+                assert perftest.conditioned_profile_dir is None
+                assert not perftest._dirs_to_remove
+            else:
+                for _ in range(2):
+                    result = perftest.build_conditioned_profile()
+                    with open(os.path.join(result, "prefs.js")) as prefs:
+                        assert prefs.read() == "profile data"
+                    assert result != str(profile)
+                assert loops[0] is not loops[1]
+            assert os.environ["MOZ_DISABLE_NONLOCAL_CONNECTIONS"] == original
+            assert all(loop.is_closed() for loop in loops)
+            assert factory.call_args.kwargs["fetch_changelog"] is False
+        finally:
+            import shutil
+
+            for directory in perftest._dirs_to_remove:
+                shutil.rmtree(directory)
+
+
 @patch("logger.logger.RaptorLogger.info")
 @patch("logger.logger.RaptorLogger.critical")
 def test_build_profile(mock_info, mock_critical, options, get_prefs):
