@@ -9,7 +9,7 @@ ChromeUtils.defineESModuleGetters(this, {
   AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
 });
 
-const { Policy, TelemetryReportingPolicy } = ChromeUtils.importESModule(
+const { TelemetryReportingPolicy } = ChromeUtils.importESModule(
   "resource://gre/modules/TelemetryReportingPolicy.sys.mjs"
 );
 
@@ -69,7 +69,6 @@ add_setup(() => {
       "datareporting.policy.dataSubmissionPolicyAcceptedVersion"
     );
     Services.prefs.clearUserPref(TelemetryUtils.Preferences.BypassNotification);
-    Services.prefs.getDefaultBranch(null).deleteBranch("distribution.id");
     TelemetryReportingPolicy.testNotificationInProgress(false);
     TelemetryReportingPolicy.reset();
   });
@@ -159,34 +158,4 @@ add_task(async function test_canUpload_unblocked_by_tou_accepted() {
   Assert.ok(TelemetryReportingPolicy.canUpload(), "Legacy upload allowed");
 
   cleanup();
-});
-
-add_task(async function test_isEligibleOnLinux() {
-  const defaultBranch = Services.prefs.getDefaultBranch(null);
-
-  const DISTRO_CASES = [
-    ["mozilla-official", true],
-    ["mozilla-flatpak", true],
-    ["mozilla-rpm", true],
-    ["mozilla-deb", true],
-    ["mozilla-EMEfree", true],
-    ["mozilla139", true],
-    ["canonical-002", false],
-    ["mint-001", false],
-    ["redhat", false],
-    ["fedora", false],
-    ["", false],
-  ];
-
-  for (const [id, expected] of DISTRO_CASES) {
-    defaultBranch.setCharPref("distribution.id", id);
-
-    Assert.equal(
-      Policy.isEligibleOnLinux(),
-      expected,
-      `isEligibleOnLinux() is ${expected} for distribution.id "${id}"`
-    );
-  }
-
-  defaultBranch.deleteBranch("distribution.id");
 });

@@ -220,10 +220,6 @@ The minimum Terms of Use version the user must have accepted to skip re-notifica
 
 Stores the current Terms of Use version, overrides the default value defined in TelemetryReportingPolicy.sys.mjs.
 
-`termsofuse.bypassNotification`
-
-If true, suppresses showing the Terms of Use flow (used for tests or explicit bypass).
-
 ## Testing
 
 The following prefs are for testing purpose only.

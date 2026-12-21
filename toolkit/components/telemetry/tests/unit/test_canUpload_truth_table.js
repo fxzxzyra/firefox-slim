@@ -11,16 +11,12 @@ const { Policy, TelemetryReportingPolicy } = ChromeUtils.importESModule(
 const TOU_ACCEPTED_VERSION_PREF = "termsofuse.acceptedVersion";
 const TOU_ACCEPTED_DATE_PREF = "termsofuse.acceptedDate";
 const TOU_MINIMUM_VERSION_PREF = "termsofuse.minimumVersion";
-const TOU_BYPASS_NOTIFICATION_PREF = "termsofuse.bypassNotification";
-const TOU_PREF_MIGRATION_CHECK = "browser.termsofuse.prefMigrationCheck";
 const MINIMUM_TOU_VERSION = 900;
 const OLD_ACCEPTANCE_DATE = String(Date.UTC(2000, 0, 1));
 const POLICY_PREFS = [
   TOU_ACCEPTED_VERSION_PREF,
   TOU_ACCEPTED_DATE_PREF,
   TOU_MINIMUM_VERSION_PREF,
-  TOU_BYPASS_NOTIFICATION_PREF,
-  TOU_PREF_MIGRATION_CHECK,
   TelemetryUtils.Preferences.FirstRun,
   TelemetryUtils.Preferences.BypassNotification,
   TelemetryUtils.Preferences.AcceptedPolicyVersion,
@@ -158,7 +154,7 @@ add_task(function test_canUpload_truth_table() {
   }
 });
 
-add_task(async function test_notification_bypass_migration() {
+add_task(async function test_notification_bypass_after_delayed_setup() {
   clearPolicyPrefs();
   TelemetryReportingPolicy.testNotificationInProgress(false);
   Services.prefs.setBoolPref(
@@ -172,7 +168,5 @@ add_task(async function test_notification_bypass_migration() {
 
   await Policy.delayedSetup();
 
-  Assert.equal(Services.prefs.getBoolPref(TOU_BYPASS_NOTIFICATION_PREF), true);
-  Assert.equal(Services.prefs.getBoolPref(TOU_PREF_MIGRATION_CHECK), true);
   Assert.equal(TelemetryReportingPolicy.canUpload(), true);
 });

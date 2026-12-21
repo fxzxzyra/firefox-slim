@@ -5,7 +5,6 @@
 import { Log } from "resource://gre/modules/Log.sys.mjs";
 import { clearTimeout, setTimeout } from "resource://gre/modules/Timer.sys.mjs";
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { Observers } from "resource://services-common/observers.sys.mjs";
 import { TelemetryUtils } from "resource://gre/modules/TelemetryUtils.sys.mjs";
 
@@ -30,8 +29,6 @@ const TOU_ACCEPTED_VERSION_PREF = "termsofuse.acceptedVersion";
 const TOU_CURRENT_VERSION_PREF = "termsofuse.currentVersion";
 const TOU_MINIMUM_VERSION_PREF = "termsofuse.minimumVersion";
 const TOU_ACCEPTED_DATE_PREF = "termsofuse.acceptedDate";
-const TOU_BYPASS_NOTIFICATION_PREF = "termsofuse.bypassNotification";
-const TOU_PREF_MIGRATION_CHECK = "browser.termsofuse.prefMigrationCheck";
 
 // The following preferences are deprecated and will be purged during the preferences
 // migration process.
@@ -67,13 +64,6 @@ export var Policy = {
   },
 
   delayedSetup: async () => TelemetryReportingPolicyImpl._delayedSetup(),
-
-  isEligibleOnLinux: () => {
-    return Services.prefs
-      .getDefaultBranch(null)
-      .getCharPref("distribution.id", "")
-      .startsWith("mozilla");
-  },
 };
 
 /**
@@ -226,13 +216,6 @@ export var TelemetryReportingPolicy = {
 
   get termsOfUseAcceptedDate() {
     return TelemetryReportingPolicyImpl.termsOfUseAcceptedDate;
-  },
-
-  /**
-   * Test only method, used to get TOS on-train release dates by channel.
-   */
-  get fullOnTrainReleaseDates() {
-    return TelemetryReportingPolicyImpl.fullOnTrainReleaseDates;
   },
 
   get minimumPolicyVersion() {
@@ -537,179 +520,6 @@ var TelemetryReportingPolicyImpl = {
 
     // Otherwise the user has already accepted.
     return true;
-  },
-
-  /**
-   * Reset a preference completely back to its built-in default value.
-   *
-   * Calling clearUserPref only removes the user-set override. By also clearing
-   * the default branch, we ensure all overrides, both user and runtime changes,
-   * are removed so the pref truly returns to the value declared in all.js.
-   */
-  clearPref(prefName) {
-    Services.prefs.clearUserPref(prefName);
-    Services.prefs.getDefaultBranch("").clearUserPref(prefName);
-  },
-
-  maybeMigrateLegacyTOUDatePref() {
-    const hasTOUAcceptedDate =
-      this.termsOfUseAcceptedDate && this.termsOfUseAcceptedDate.getTime() > 0;
-    if (hasTOUAcceptedDate) {
-      return;
-    }
-
-    Services.prefs.setStringPref(
-      TOU_ACCEPTED_DATE_PREF,
-      Services.prefs.getStringPref(
-        TelemetryUtils.Preferences.AcceptedPolicyDate,
-        "0"
-      )
-    );
-
-    this.clearPref(TelemetryUtils.Preferences.AcceptedPolicyDate);
-    this._log.trace(
-      "maybeMigrateLegacyTOUDatePref - migrated data reporting policy accepted date to TOU accepted date."
-    );
-  },
-
-  // If needed, migrate user's prefs from initial TOU experiments and rollouts
-  // to a set of consistent values.
-  maybeMigrateLegacyTOUVersionPref() {
-    const LEGACY_ACCEPTED_TOU_VERSION =
-      TelemetryReportingPolicy.DEFAULT_TERMS_OF_USE_POLICY_VERSION;
-    if (this.termsOfUseAcceptedVersion) {
-      return;
-    }
-
-    Services.prefs.setIntPref(
-      TOU_ACCEPTED_VERSION_PREF,
-      LEGACY_ACCEPTED_TOU_VERSION
-    );
-
-    this.clearPref(TelemetryUtils.Preferences.AcceptedPolicyVersion);
-    // Clear legacy current and minimum versions which may have been set by TOU
-    // experiments or rollouts
-    this.clearPref(TelemetryUtils.Preferences.CurrentPolicyVersion);
-    this.clearPref(TelemetryUtils.Preferences.MinimumPolicyVersion);
-    // clear the channel override for minimumPolicyVersion:
-    let channel = TelemetryUtils.getUpdateChannel();
-    let channelMin =
-      TelemetryUtils.Preferences.MinimumPolicyVersion + ".channel-" + channel;
-    Services.prefs.clearUserPref(channelMin);
-    this._log.trace(
-      "maybeMigrateLegacyTOUVersionPref - migrated data reporting policy accepted version to TOU accepted version."
-    );
-  },
-
-  // See comment in `acceptedTOUDuringExperimentationPhase` for more details.
-  fullOnTrainReleaseDates: {
-    // Note that months are expected to be zero-indexed for Date.UTC
-    // May 27, 2025, 13:00 UTC when 139.0 went live on Release
-    release: String(Date.UTC(2025, 4, 27, 13, 0, 0)),
-    // May 2, 2025, 13:00 UTC when 139.0b3 went live on Beta and Aurora
-    beta: String(Date.UTC(2025, 4, 2, 13, 0, 0)),
-    aurora: String(Date.UTC(2025, 4, 2, 13, 0, 0)),
-    // May 2, 2025, 11:45 UTC approximate timestamp for Nightly and Default
-    // roll-out
-    nightly: String(Date.UTC(2025, 4, 2, 11, 45, 0)),
-    default: String(Date.UTC(2025, 4, 2, 11, 45, 0)),
-    // "esr" channel unaffected
-  },
-
-  get acceptedTOUDuringExperimentationPhase() {
-    let channel = TelemetryUtils.getUpdateChannel();
-    let releaseDateOnChannel = this.fullOnTrainReleaseDates[channel] || "0";
-
-    const legacyAcceptedVersion = this.dataSubmissionPolicyAcceptedVersion;
-    const legacyAcceptedTime = parseInt(
-      Services.prefs.getStringPref(
-        TelemetryUtils.Preferences.AcceptedPolicyDate,
-        "0"
-      ),
-      10
-    );
-
-    // Due to a bug in the patch landed in Bug 1959542, the legacy accepted
-    // version pref for users who accepted the TOU via the preonboarding modal
-    // in after TOU was enabled by default on-train (Bug 1952000) was recorded
-    // as 2 instead of 3. "browser.preonboarding.enrolledInOnTrainRollout" always
-    // being set to true when `_configureFromNimbus` ran and a user was not
-    // enrolled in a nimbus experiment. So, we also need to check to see if the
-    // user accepted after the full rollout went live on the relevent channel to
-    // confirm that they accepted the TOU and not the legacy data reporting
-    // flow.
-    const legacyFullRolloutVersion = 2;
-    const enrolled = Services.prefs.getBoolPref(
-      "browser.preonboarding.enrolledInOnTrainRollout",
-      false
-    );
-    // On Linux, TOU is only available for official linux builds. Users on
-    // other Linux builds see the legacy data reporting flow instead (see
-    // Bug 1964180).
-    const TOSEnabled =
-      (AppConstants.platform !== "linux" || Policy.isEligibleOnLinux()) &&
-      Services.prefs.getBoolPref("browser.preonboarding.enabled", true);
-    const acceptedAfterTOULandedAsDefault =
-      TOSEnabled &&
-      enrolled &&
-      legacyAcceptedVersion >= legacyFullRolloutVersion &&
-      legacyAcceptedTime >= parseInt(releaseDateOnChannel, 10);
-    // Users who accepted TOU in the initial Nimbus experiments or partial
-    // on-train rollouts (Bug 1952000), have an accepted version of 3.
-    const acceptedInExperimentOrOnTrainRollout = Boolean(
-      legacyAcceptedVersion === 3
-    );
-
-    return (
-      (acceptedAfterTOULandedAsDefault ||
-        acceptedInExperimentOrOnTrainRollout) &&
-      this.dataSubmissionPolicyNotifiedDate
-    );
-  },
-
-  /**
-   *  Update terms of use prefs for users who accepted during initial Nimbus
-   *  experiments or the experimental on-train rollout
-   *
-   *  The pref migration logic can be removed when the TOU moves to the next
-   *  major version (see Bug 1971184).
-   */
-  updateTOUPrefsForLegacyUsers() {
-    if (
-      this.termsOfUseAcceptedVersion >=
-      TelemetryReportingPolicy.DEFAULT_TERMS_OF_USE_POLICY_VERSION
-    ) {
-      return;
-    }
-
-    // If a user previously opted to bypass notification, opt to do so via the
-    // new TOU bypass pref as well.
-    if (
-      Services.prefs.getBoolPref(
-        TelemetryUtils.Preferences.BypassNotification,
-        false
-      )
-    ) {
-      Services.prefs.setBoolPref(TOU_BYPASS_NOTIFICATION_PREF, true);
-    }
-
-    // The experimentation phase was the first phase of asking users to accept
-    // the TOU, the legacy data reporting flow marks users as being notified of
-    // the telemetry reporting policy. So, we do only migrate pref values for
-    // users who accepted TOU, not those who only accepted the legacy data
-    // reporting flow as the latter still need to agree to the TOU.
-    if (!this.acceptedTOUDuringExperimentationPhase) {
-      this._log.trace(
-        "updateTOUPrefsForLegacyUsers - did not accept TOU during initial experimentation phase, no action required."
-      );
-      Services.prefs.setBoolPref(TOU_PREF_MIGRATION_CHECK, true);
-      return;
-    }
-
-    this.maybeMigrateLegacyTOUDatePref();
-    this.maybeMigrateLegacyTOUVersionPref();
-
-    Services.prefs.setBoolPref(TOU_PREF_MIGRATION_CHECK, true);
   },
 
   /**
@@ -1024,8 +834,6 @@ var TelemetryReportingPolicyImpl = {
    * `sessionstore-windows-restored` time.
    */
   async _delayedSetup() {
-    this.updateTOUPrefsForLegacyUsers();
-
     if (this.isFirstRun()) {
       // We're performing the first run, flip firstRun preference for subsequent runs.
       Services.prefs.setBoolPref(TelemetryUtils.Preferences.FirstRun, false);

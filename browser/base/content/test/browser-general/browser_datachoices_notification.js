@@ -17,9 +17,6 @@ const PREF_ACCEPTED_POLICY_VERSION =
   PREF_BRANCH + "dataSubmissionPolicyAcceptedVersion";
 const PREF_ACCEPTED_POLICY_DATE =
   PREF_BRANCH + "dataSubmissionPolicyNotifiedTime";
-const PREF_TOS_ROLLOUT_POPULATION =
-  "browser.preonboarding.onTrainRolloutPopulation";
-const PREF_TOS_ENABLED = "browser.preonboarding.enabled";
 
 const PREF_TELEMETRY_LOG_LEVEL = "toolkit.telemetry.log.level";
 
@@ -118,7 +115,6 @@ add_setup(async function () {
     Services.prefs.clearUserPref(PREF_TELEMETRY_LOG_LEVEL);
     Services.prefs.clearUserPref(PREF_ACCEPTED_POLICY_VERSION);
     Services.prefs.clearUserPref(PREF_ACCEPTED_POLICY_DATE);
-    Services.prefs.clearUserPref(PREF_TOS_ENABLED);
     Services.prefs.clearUserPref("browser.policies.alternatePath");
     return closeAllNotifications();
   });
@@ -130,8 +126,6 @@ add_setup(async function () {
   // Ensure this isn't the first run, because then we open the first run page.
   Services.prefs.setBoolPref(PREF_FIRST_RUN, false);
   TelemetryReportingPolicy.testUpdateFirstRun();
-  // Do not enable the TOS modal
-  Services.prefs.setBoolPref(PREF_TOS_ENABLED, false);
 });
 
 function clearAcceptedPolicy() {

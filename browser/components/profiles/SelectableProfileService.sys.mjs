@@ -349,7 +349,6 @@ class SelectableProfileServiceClass extends EventEmitter {
     "termsofuse.acceptedDate",
     "termsofuse.firstAcceptedDate",
     "termsofuse.acceptedVersion",
-    "termsofuse.bypassNotification",
     "termsofuse.currentVersion",
     "termsofuse.minimumVersion",
     GROUPID_PREF_NAME,

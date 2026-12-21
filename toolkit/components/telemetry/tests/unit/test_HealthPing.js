@@ -49,8 +49,7 @@ add_setup(async function setup() {
     true
   );
 
-  // Bypass TOU flow and legacy datareporting flow so that telemetry upload is allowed
-  Services.prefs.setBoolPref("termsofuse.bypassNotification", true);
+  // Bypass the data reporting notification so that telemetry upload is allowed.
   Services.prefs.setBoolPref(
     "datareporting.policy.dataSubmissionPolicyBypassNotification",
     true
@@ -69,7 +68,6 @@ add_setup(async function setup() {
 
 registerCleanupFunction(async function cleanup() {
   await PingServer.stop();
-  Services.prefs.clearUserPref("termsofuse.bypassNotification");
   Services.prefs.clearUserPref(
     "datareporting.policy.dataSubmissionPolicyBypassNotification"
   );

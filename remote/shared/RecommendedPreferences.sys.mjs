@@ -128,9 +128,6 @@ const COMMON_PREFERENCES = new Map([
   // thumbnails in general cannot hurt
   ["browser.pagethumbnails.capturing_disabled", true],
 
-  // Do not show the preonboarding modal/splash which can interfere with tests
-  ["browser.preonboarding.enabled", false],
-
   // Disable geolocation ping(#1)
   ["browser.region.network.url", ""],
 
@@ -365,9 +362,6 @@ const COMMON_PREFERENCES = new Map([
 
   // Don't upload telemetry reports
   ["telemetry.fog.test.localhost_port", -1],
-
-  // Do not show TOU new user modal which can interfere with tests
-  ["termsofuse.bypassNotification", true],
 
   // Prevent starting into safe mode after application crashes
   ["toolkit.startup.max_resumed_crashes", -1],

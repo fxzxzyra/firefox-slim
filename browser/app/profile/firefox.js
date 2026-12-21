@@ -1082,13 +1082,6 @@ pref("termsofuse.currentVersion", 4);
 // The minimum version of the TOU that a user must have accepted to not be
 // presented with the TOU modal
 pref("termsofuse.minimumVersion", 4);
-// Should we bypass the TOU modal notification completely, currently only true
-// for local/non-official builds
-#ifdef MOZILLA_OFFICIAL
-  pref("termsofuse.bypassNotification", false);
-#else
-  pref("termsofuse.bypassNotification", true);
-#endif
 
 // Should we bypass auto-triggering actions that show an OS-level consent
 // prompt, currently only true for local/non-official builds
