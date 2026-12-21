@@ -134,37 +134,6 @@ def chunk_locale_grouping(config, tasks):
     return groups.values()
 
 
-@group_by("partner-repack-ids")
-def partner_repack_ids_grouping(config, tasks):
-    """Split by partner_repack_ids (but also by platform, build-type, product)
-
-    This grouping is written for release-partner-repack-signing.
-
-    """
-    groups = {}
-
-    for task in tasks:
-        if task.kind not in config.config.get("kind-dependencies", []):
-            continue
-        if skip_only_or_not(config.config, task):
-            continue
-        platform = task.attributes.get("build_platform")
-        build_type = task.attributes.get("build_type")
-        product = task.attributes.get(
-            "shipping_product", task.task.get("shipping-product")
-        )
-        partner_repack_ids = tuple(
-            sorted(task.task.get("extra", {}).get("repack_ids", []))
-        )
-
-        partner_repack_ids_key = (platform, build_type, product, partner_repack_ids)
-        groups.setdefault(partner_repack_ids_key, [])
-        if task not in groups[partner_repack_ids_key]:
-            groups[partner_repack_ids_key].append(task)
-
-    return groups.values()
-
-
 @group_by("product")
 def product_grouping(config, tasks):
     groups = {}

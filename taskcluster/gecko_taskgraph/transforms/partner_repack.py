@@ -7,7 +7,6 @@ Transform the partner repack task into an actual task description.
 
 from mozilla_taskgraph.worker_types import get_release_config
 from taskgraph.transforms.base import TransformSequence
-from taskgraph.util.dependencies import get_dependencies
 
 from gecko_taskgraph.util.partners import (
     apply_partner_priority,
@@ -25,28 +24,9 @@ transforms.add(apply_partner_priority)
 @transforms.add
 def skip_unnecessary_platforms(config, tasks):
     for task in tasks:
-        if config.kind == "release-partner-repack":
-            platform = task["attributes"]["build_platform"]
-            repack_ids = get_repack_ids_by_platform(config, platform)
-            if not repack_ids:
-                continue
-        yield task
-
-
-@transforms.add
-def remove_mac_dependency(config, tasks):
-    """Remove mac dependency depending on current level
-    to accomodate for mac notarization not running on level 1
-    """
-    level = int(config.params.get("level", 0))
-    for task in tasks:
-        if "macosx" not in task["attributes"]["build_platform"]:
-            yield task
+        platform = task["attributes"]["build_platform"]
+        if not get_repack_ids_by_platform(config, platform):
             continue
-        skipped_kind = "mac-signing" if level == 3 else "mac-notarization"
-        for dep_label in list(task["dependencies"].keys()):
-            if skipped_kind in dep_label:
-                del task["dependencies"][dep_label]
         yield task
 
 
@@ -106,43 +86,20 @@ def add_command_arguments(config, tasks):
         env["REPACK_PLATFORM"] = platform
         if task["extra"]["limit-locales"]:
             env["REPACK_LIMIT_LOCALES"] = " ".join(sorted(all_locales))
-        if "partner" in config.kind and config.params["release_partners"]:
+        if config.params["release_partners"]:
             env["REPACK_PARTNERS"] = " ".join(config.params["release_partners"])
 
         # The upstream taskIds are a space-separated string of task-reference's
         # so that they resolve to the dependencies' ids.
         env["UPSTREAM_TASKIDS"] = {
-            # We only want signing related tasks here, not build (used by mac builds for signing artifact resolution)
             "task-reference": " ".join([
                 f"<{dep}>"
                 for dep in task["dependencies"]
-                if ("signing" in dep or "notarization" in dep)
+                if "signing" in dep
             ])
         }
 
         # Forward the release type for bouncer product construction
         env["RELEASE_TYPE"] = config.params["release_type"]
 
-        yield task
-
-
-@transforms.add
-def add_macos_signing_artifacts(config, tasks):
-    for task in tasks:
-        if "macosx" not in task["name"]:
-            yield task
-            continue
-        build_dep = None
-        for dep_task in get_dependencies(config, task):
-            if dep_task.kind == "build":
-                build_dep = dep_task
-                break
-        assert build_dep, f"repackage job {task['name']} has no build dependency"
-        for path, artifact in build_dep.task["payload"]["artifacts"].items():
-            if path.startswith("public/build/security/"):
-                task["worker"].setdefault("artifacts", []).append({
-                    "name": path,
-                    "path": artifact["path"],
-                    "type": "file",
-                })
         yield task

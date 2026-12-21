@@ -53,9 +53,7 @@ def make_repackage_signing_description(config, jobs):
         build_platform = dep_job.attributes.get("build_platform")
         is_shippable = dep_job.attributes.get("shippable")
 
-        label = dep_job.label.replace("repackage-", "repackage-signing-")
-        # Linux
-        label = label.replace("chunking-dummy-", "repackage-signing-")
+        label = dep_job.label.replace("chunking-dummy-", "repackage-signing-")
         description = (
             "Signing of repackaged artifacts for partner repack id '{repack_id}' for build '"
             "{build_platform}/{build_type}'".format(  # NOQA: E501
@@ -65,15 +63,10 @@ def make_repackage_signing_description(config, jobs):
             )
         )
 
-        if "linux" in build_platform:
-            # we want the repack job, via the dependencies for the the chunking-dummy dep_job
-            for dep in dep_job.dependencies.values():
-                if dep.startswith("release-partner-repack"):
-                    dependencies = {"repack": dep}
-                    break
-        else:
-            # we have a genuine repackage job as our parent
-            dependencies = {"repackage": dep_job.label}
+        for dep in dep_job.dependencies.values():
+            if dep.startswith("release-partner-repack"):
+                dependencies = {"repack": dep}
+                break
 
         attributes = copy_attributes_from_dependent_job(dep_job)
         attributes["repackage_type"] = "repackage-signing"
@@ -82,28 +75,16 @@ def make_repackage_signing_description(config, jobs):
             build_platform, is_shippable, config
         )
 
-        if "mac" in build_platform:
-            upstream_artifacts = [
-                {
-                    "taskId": {"task-reference": "<repackage>"},
-                    "taskType": "repackage",
-                    "paths": [
-                        get_artifact_path(dep_job, f"{repack_id}/target.dmg"),
-                    ],
-                    "formats": ["gcp_prod_autograph_gpg"],
-                }
-            ]
-        elif "linux" in build_platform:
-            upstream_artifacts = [
-                {
-                    "taskId": {"task-reference": "<repack>"},
-                    "taskType": "repackage",
-                    "paths": [
-                        get_artifact_path(dep_job, f"{repack_id}/target.tar.xz"),
-                    ],
-                    "formats": ["gcp_prod_autograph_gpg"],
-                }
-            ]
+        upstream_artifacts = [
+            {
+                "taskId": {"task-reference": "<repack>"},
+                "taskType": "repackage",
+                "paths": [
+                    get_artifact_path(dep_job, f"{repack_id}/target.tar.xz"),
+                ],
+                "formats": ["gcp_prod_autograph_gpg"],
+            }
+        ]
 
         task = {
             "label": label,

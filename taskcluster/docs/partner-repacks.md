@@ -66,96 +66,18 @@ can also be included.
 
 ## Repacking process
 
-The stack of tasks to create partner repacks is broadly similar to localised nightlies and
-regular releases. The basic form is
+The Linux partner pipeline produces `target.tar.xz` archives:
 
-- partner repack - insert the customisations into the regular builds
-- signing - sign the internals which will become the installer (Mac only)
-- repackage - create the "installer" (Mac and Windows)
-- chunking dummy - a linux only bridge to ...
-- repackage signing - sign the "installers" (mainly Windows)
-- beetmover - move the files to a partner-specific destination
+- `release-partner-repack` inserts customizations into signed build and locale archives.
+- `release-partner-repack-chunking-dummy` creates one task per partner, subpartner and locale.
+- `release-partner-repack-repackage-signing` signs each archive with GPG.
+- `release-partner-repack-beetmover` publishes the archive and its detached signature.
 
-Some key divergences are:
-
-- all intermediate artifacts are uploaded with a `releng/partner` prefix
-- we don't insert any binaries on Windows so no need for internal signing
-- there's no need to create any complete mar files at the repackage step
-
-### Partner repack
-
-- kinds: `release-partner-repack`
-- platforms: Typically all (but depends on what's enabled by partner configuration)
-- upstreams: `build-signing` `l10n-signing`
-
-There is one task per platform in this step, running [taskcluster/scripts/release/partner-repack.sh](https://hg.mozilla.org/mozilla-central/file/default/taskcluster/scripts/release/partner-repack.sh) to fetch the repack manifests and then perform the repacks.
-The actual repacking is done by [python/mozrelease/mozrelease/partner_repack.py](https://hg.mozilla.org/mozilla-central/file/default/python/mozrelease/mozrelease/partner_repack.py).
-
-It takes as input the build-signing and l10n-signing artifacts, which are all zip/tar.gz/tar.xz
-archives, simplifying the repack process by avoiding dmg and exe. Windows produces `target.zip`
-& `setup.exe`, Mac is `target.tar.gz`, Linux is the final product `target.tar.xz`
-(beetmover handles pretty naming as usual).
-
-### Signing
-
-- kinds: `release-partner-repack-mac-signing` `release-partner-repack-mac-notarization`
-- platforms: Mac
-- upstreams: `release-partner-repack`
-
-We split the partner repack into signing tasks with five artifacts each. Each task
-collects target.tar.gz from upstream and returns a signed target.tar.gz. We use a `target.dmg` artifact for
-nightlies/regular releases, but this is converted to `target.tar.gz` by the signing
-scriptworker before sending it to the signing server, so partners are equivalent. The `mac-signing` task
-signs the binary, and then `mac-notarization` submits it to Apple and staples the ticket to it.
-
-### Repackage
-
-- kinds: `release-partner-repack-repackage`
-
-- platforms: Mac & Windows
-
-- upstreams:
-
-  > - Mac: `release-partner-signing`
-  > - Windows: `release-partner-repack`
-
-Mac has a repackage job for each of the signing tasks. Windows repackages are chunked here to
-the same granularity as mac. Takes `target.zip` & `setup.exe` to produce `target.exe` on
-Windows, and `target.tar.gz` to produce `target.dmg` on Mac. There's no need to produce any
-complete.mar files here like regular release bits do because we can reuse those.
-
-### Chunking dummy
-
-- kinds: `release-partner-repack-chunking-dummy`
-- platforms: Linux
-- upstreams: `release-partner-repack`
-
-We're need Linux chunked at the next step so this dummy takes care of that for the relatively simple path
-Linux follows. One task per sub config+locale combination, the same as Windows and Mac.
-
-### Repackage Signing
-
-- kinds: `release-partner-repack-repackage-signing`
-
-- platforms: All
-
-- upstreams:
-
-  > - Mac & Windows: `release-partner-repackage`
-  > - Linux: `release-partner-repack-chunking-dummy`
-
-This step GPG signs all platforms, and authenticode signs the Windows installer.
-
-### Beetmover
-
-- kinds: `release-partner-repack-beetmover`
-- platforms: All
-- upstreams: `release-partner-repack-repackage-signing`
-
-Moves and renames the artifacts to their public location in the [candidates directory](https://archive.mozilla.org/pub/firefox/candidates/). Each task will
-have the `project:releng:beetmover:action:push-to-partner` and
-`project:releng:beetmover:bucket:release` scopes. There's a separate partner
-code path in [beetmoverscript](https://github.com/mozilla-releng/scriptworker-scripts/tree/master/beetmoverscript).
+The repack command is `taskcluster/scripts/release/partner-repack.sh`, which uses
+`python/mozrelease/mozrelease/partner_repack.py`. Intermediate artifacts use the
+`releng/partner` prefix. Publication paths include the partner, subpartner, partner
+build number, platform and locale. No separate installer or archive recompression
+stage is needed for this pipeline.
 
 (updates)=
 

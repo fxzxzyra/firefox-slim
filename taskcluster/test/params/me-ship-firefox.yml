@@ -6036,26 +6036,12 @@ existing_tasks:
   release-notify-started-firefox: Opiz56FgQxWxL6OMt6LDPw
   release-partner-repack-beetmover-linux-shippable-mozillaonline-esrOther-zh-CN: WFO5klLdQ6CHs1PlMj4OAg
   release-partner-repack-beetmover-linux64-shippable-mozillaonline-esrOther-zh-CN: S1StwASXRkCOjcQOkLQQUQ
-  release-partner-repack-beetmover-macosx64-shippable-mozillaonline-esrOther-zh-CN: VBVE5OXeQRaNhSJ8lSjfxw
-  release-partner-repack-beetmover-win32-shippable-mozillaonline-esrWinFull-zh-CN: Kqe7Is9eSMurHOfLWRUCJg
-  release-partner-repack-beetmover-win64-shippable-mozillaonline-esrWinFull-zh-CN: ZtAaNcc5Q_mBtb6CoAEqTw
   release-partner-repack-chunking-dummy-linux-shippable-mozillaonline-esrOther-zh-CN: XJ49UbsYTNyGPV1md_uOnQ
   release-partner-repack-chunking-dummy-linux64-shippable-mozillaonline-esrOther-zh-CN: eF2GhvnbQIWMbvfC_9DU8Q
   release-partner-repack-linux-shippable: VCx7J3piTrG9OP0TKba6Sg
   release-partner-repack-linux64-shippable: ecQEC_pKSE6740zSzAywTg
-  release-partner-repack-mac-notarization-macosx64-shippable-1: LWOmIx-yTmCvKBdjX3NP-w
-  release-partner-repack-mac-signing-macosx64-shippable-1: d6XRygdJRpWOIvVxECNK0Q
-  release-partner-repack-macosx64-shippable: DNOkIB1ERcCJ9z0t4IcyHg
-  release-partner-repack-repackage-macosx64-shippable-mozillaonline-esrOther-zh-CN: NeWvE_OuSheWCaC16FqZEw
   release-partner-repack-repackage-signing-linux-shippable-mozillaonline-esrOther-zh-CN: Jj3yoJo_QsOdQPuM8DMx5A
   release-partner-repack-repackage-signing-linux64-shippable-mozillaonline-esrOther-zh-CN: N_BqlmgeTee95iCsl7Y4-A
-  release-partner-repack-repackage-signing-macosx64-shippable-mozillaonline-esrOther-zh-CN: O0W7WMrpRpeuO-GVn8Fg2Q
-  release-partner-repack-repackage-signing-win32-shippable-mozillaonline-esrWinFull-zh-CN: US9iRNjGQEi6qjVd0_OuWQ
-  release-partner-repack-repackage-signing-win64-shippable-mozillaonline-esrWinFull-zh-CN: HtYJTzONR2KT7bKxXlb8YA
-  release-partner-repack-repackage-win32-shippable-mozillaonline-esrWinFull-zh-CN: QpG_e7PQTi-LEJ2pltsFng
-  release-partner-repack-repackage-win64-shippable-mozillaonline-esrWinFull-zh-CN: NsbyLGNURoqbxhRyEFYffQ
-  release-partner-repack-win32-shippable: Z_B7nLeES92XQv_auj1hKw
-  release-partner-repack-win64-shippable: Hp6sW35rQ6O0EGbAJ9UrTg
   release-source-checksums-signing-firefox-source/opt: DeWOjRPoQomwQq3JVORgzg
   release-source-firefox-source/opt: ZXU8wkdER-2WojEYNiqm4Q
   release-source-signing-firefox-source/opt: BwfDgUoeRjSJbKIGkffHoA

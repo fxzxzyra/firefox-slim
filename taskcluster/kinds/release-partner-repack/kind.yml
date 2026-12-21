@@ -12,13 +12,8 @@ transforms:
     - gecko_taskgraph.transforms.task:transforms
 
 kind-dependencies:
-    - build
     - build-signing
-    - build-mac-signing
-    - build-mac-notarization
     - l10n-signing
-    - shippable-l10n-mac-signing
-    - shippable-l10n-mac-notarization
 
 task-defaults:
     name: partner-repack
@@ -56,34 +51,6 @@ tasks:
     linux64-shippable:
         attributes:
             build_platform: linux64-shippable
-            build_type: opt
-            artifact_prefix: releng/partner
-            shippable: true
-
-    macosx64-shippable:
-        attributes:
-            build_platform: macosx64-shippable
-            build_type: opt
-            artifact_prefix: releng/partner
-            shippable: true
-
-    win32-shippable:
-        attributes:
-            build_platform: win32-shippable
-            build_type: opt
-            artifact_prefix: releng/partner
-            shippable: true
-
-    win64-shippable:
-        attributes:
-            build_platform: win64-shippable
-            build_type: opt
-            artifact_prefix: releng/partner
-            shippable: true
-
-    win64-aarch64-shippable:
-        attributes:
-            build_platform: win64-aarch64-shippable
             build_type: opt
             artifact_prefix: releng/partner
             shippable: true

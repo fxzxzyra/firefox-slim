@@ -69,8 +69,6 @@ def make_task_description(config, jobs):
             raise Exception("Cannot find build platform!")
 
         label = dep_job.label.replace("repackage-signing-", "beetmover-")
-        label = label.replace("repackage-", "beetmover-")
-        label = label.replace("chunking-dummy-", "beetmover-")
         description = (
             "Beetmover submission for repack_id '{repack_id}' for build '"
             "{build_platform}/{build_type}'".format(
@@ -84,10 +82,6 @@ def make_task_description(config, jobs):
 
         base_label = "release-partner-repack"
         dependencies["build"] = f"{base_label}-{build_platform}"
-        if "macosx" in build_platform or "win" in build_platform:
-            dependencies["repackage"] = "{}-repackage-{}-{}".format(
-                base_label, build_platform, repack_id.replace("/", "-")
-            )
         dependencies["repackage-signing"] = "{}-repackage-signing-{}-{}".format(
             base_label, build_platform, repack_id.replace("/", "-")
         )
@@ -125,48 +119,22 @@ def populate_scopes_and_worker_type(config, jobs):
         yield job
 
 
-def generate_upstream_artifacts(
-    job,
-    build_task_ref,
-    repackage_task_ref,
-    repackage_signing_task_ref,
-    platform,
-    repack_id,
-    partner_path,
-):
-    upstream_artifacts = []
+def generate_upstream_artifacts(job, repack_id, partner_path):
     artifact_prefix = get_artifact_prefix(job)
-
-    if "linux" in platform:
-        upstream_artifacts.append({
-            "taskId": {"task-reference": build_task_ref},
+    return [
+        {
+            "taskId": {"task-reference": "<build>"},
             "taskType": "build",
             "paths": [f"{artifact_prefix}/{repack_id}/target.tar.xz"],
             "locale": partner_path,
-        })
-        upstream_artifacts.append({
-            "taskId": {"task-reference": repackage_signing_task_ref},
+        },
+        {
+            "taskId": {"task-reference": "<repackage-signing>"},
             "taskType": "repackage",
             "paths": [f"{artifact_prefix}/{repack_id}/target.tar.xz.asc"],
             "locale": partner_path,
-        })
-    elif "macosx" in platform:
-        upstream_artifacts.append({
-            "taskId": {"task-reference": repackage_task_ref},
-            "taskType": "repackage",
-            "paths": [f"{artifact_prefix}/{repack_id}/target.dmg"],
-            "locale": partner_path,
-        })
-        upstream_artifacts.append({
-            "taskId": {"task-reference": repackage_signing_task_ref},
-            "taskType": "repackage",
-            "paths": [f"{artifact_prefix}/{repack_id}/target.dmg.asc"],
-            "locale": partner_path,
-        })
-    if not upstream_artifacts:
-        raise Exception("Couldn't find any upstream artifacts.")
-
-    return upstream_artifacts
+        },
+    ]
 
 
 @transforms.add
@@ -175,22 +143,6 @@ def make_task_worker(config, jobs):
         platform = job["attributes"]["build_platform"]
         repack_id = job["extra"]["repack_id"]
         partner, subpartner, locale = job["extra"]["repack_id"].split("/")
-        build_task = None
-        repackage_task = None
-        repackage_signing_task = None
-
-        for dependency in job["dependencies"].keys():
-            if "repackage-signing" in dependency:
-                repackage_signing_task = dependency
-            elif "repackage" in dependency:
-                repackage_task = dependency
-            else:
-                build_task = "build"
-
-        build_task_ref = "<" + str(build_task) + ">"
-        repackage_task_ref = "<" + str(repackage_task) + ">"
-        repackage_signing_task_ref = "<" + str(repackage_signing_task) + ">"
-
         # generate the partner path; we'll send this to beetmover as the "locale"
         ftp_platform = get_ftp_platform(platform)
         repl_dict = {
@@ -212,10 +164,6 @@ def make_task_worker(config, jobs):
             "release-properties": craft_release_properties(config, job),
             "upstream-artifacts": generate_upstream_artifacts(
                 job,
-                build_task_ref,
-                repackage_task_ref,
-                repackage_signing_task_ref,
-                platform,
                 repack_id,
                 partner_path,
             ),

@@ -456,7 +456,7 @@ Signs source for the release
 
 ## release-partner-repack
 
-Generates customized versions of releases for partners.
+Generates customized Linux archives for partners.
 
 ## release-partner-attribution
 
@@ -465,32 +465,6 @@ Generates attributed versions of releases for partners.
 ## release-partner-repack-chunking-dummy
 
 Chunks the partner repacks by locale.
-
-## release-partner-repack-signing
-
-Internal signing of partner repacks.
-
-## release-partner-repack-mac-signing
-
-Mac signing without notarization.
-
-Uses a self-signed certificate on level 1 environments.
-
-Shippable downstream tasks should use artifacts from build-mac-notarization.
-
-## release-partner-repack-mac-notarization
-
-Mac notarization on signingscript (linux) using rcodesign.
-
-Only available in production environments, as Apple doesn't offer a test
-endpoint for notarizing apps.
-
-Downstream tasks switch to build-mac-signing in non-shippable builds or level 1
-environments.
-
-## release-partner-repack-repackage
-
-Repackaging of partner repacks.
 
 ## release-partner-repack-repackage-signing
 

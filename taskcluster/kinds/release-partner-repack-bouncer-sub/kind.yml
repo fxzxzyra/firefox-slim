@@ -41,7 +41,7 @@ task-defaults:
 
 tasks:
     firefox:
-        bouncer-platforms: [linux64, osx]
+        bouncer-platforms: [linux64]
         bouncer-products:
             by-release-type:
                 default: [installer]
