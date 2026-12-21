@@ -110,10 +110,32 @@ add_task(async function test_popup_request() {
           );
         } else {
           try {
-            await navigator.mediaDevices.getUserMedia({ audio: true });
+            const stream = await navigator.mediaDevices.getUserMedia({
+              audio: true,
+            });
+            browser.test.assertEq(
+              "live",
+              stream.getAudioTracks()[0].readyState,
+              "The permitted popup captures audio"
+            );
+            const stopped = new Promise(resolve => {
+              browser.test.onMessage.addListener(message => {
+                if (message == "stop-capture") {
+                  stream.getTracks().forEach(track => track.stop());
+                  resolve();
+                }
+              });
+            });
+            browser.test.sendMessage("capture-started", true);
+            await stopped;
+            browser.test.assertTrue(
+              stream.getTracks().every(track => track.readyState == "ended"),
+              "Stopping capture ends every track"
+            );
             browser.test.notifyPass("done");
           } catch (err) {
             browser.test.fail(`Failed with error ${err.message}`);
+            browser.test.sendMessage("capture-started", false);
             browser.test.notifyFail("done");
           }
         }
@@ -129,9 +151,26 @@ add_task(async function test_popup_request() {
   let principal = policy.extension.principal;
 
   PermissionTestUtils.add(principal, "microphone", Services.perms.ALLOW_ACTION);
-  clickBrowserAction(extension);
-
-  await extension.awaitFinish("done");
-  PermissionTestUtils.remove(principal, "microphone");
-  await extension.unload();
+  const popupURL = policy.extension.baseURI.resolve("page.html");
+  const hasMicrophoneStream = () =>
+    webrtcUI.getActiveStreams(false, true, false).some(s => s.uri == popupURL);
+  try {
+    const started = extension.awaitMessage("capture-started");
+    clickBrowserAction(extension);
+    if (await started) {
+      await TestUtils.waitForCondition(
+        hasMicrophoneStream,
+        "The popup capture is registered in WebRTC sharing state"
+      );
+      extension.sendMessage("stop-capture");
+    }
+    await extension.awaitFinish("done");
+    await TestUtils.waitForCondition(
+      () => !hasMicrophoneStream(),
+      "Stopping the popup capture clears WebRTC sharing state"
+    );
+  } finally {
+    PermissionTestUtils.remove(principal, "microphone");
+    await extension.unload();
+  }
 });

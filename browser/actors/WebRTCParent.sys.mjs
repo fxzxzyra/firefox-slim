@@ -148,13 +148,6 @@ export class WebRTCParent extends JSWindowActorParent {
         webRTC: state,
       });
     }
-
-    if (isSidebarBrowser(browser)) {
-      browser._sharingState = { webRTC: state };
-      browser.browsingContext.topChromeWindow.SidebarController?._permissions.updateFromBrowserState(
-        browser._sharingState
-      );
-    }
   }
 
   denyRequest(aRequest) {
@@ -551,9 +544,7 @@ function prompt(aActor, aBrowser, aRequest) {
   // indicators stay keyed on aBrowser, since that's what owns the stream.
   let promptBrowser = getPromptBrowser(aBrowser, aRequest);
 
-  // If promptBrowser is sidebar browser, its ownerDocument is sidebar panel
-  // document. We need top chrome window's document to access notification
-  // elements.
+  // Embedded browsers use notification elements in their top chrome window.
   let chromeDoc = promptBrowser.browsingContext.topChromeWindow?.document;
   const localization = new Localization(
     ["browser/webrtcIndicator.ftl", "branding/brand.ftl"],
@@ -757,7 +748,7 @@ function prompt(aActor, aBrowser, aRequest) {
       }
 
       let doc = this.browser?.browsingContext?.topChromeWindow?.document;
-      // Sudden sidebar close when PopupNotification is open
+      // The browser can close while its notification is open.
       if (!doc) {
         return false;
       }
@@ -1355,21 +1346,6 @@ function prompt(aActor, aBrowser, aRequest) {
     );
   }
 
-  // sidebar anchor handling
-  let sidebarPopupNotification = maybeShowPopupNotificationInSidebar(
-    aRequest,
-    aBrowser,
-    message,
-    mainAction,
-    secondaryActions,
-    options
-  );
-
-  if (sidebarPopupNotification) {
-    notification = sidebarPopupNotification;
-    return;
-  }
-
   notification = chromeDoc.defaultView.PopupNotifications.show(
     promptBrowser,
     "webRTC-shareDevices",
@@ -1760,53 +1736,4 @@ function getPromptBrowser(aBrowser, aRequest) {
     return pipBrowser;
   }
   return aBrowser;
-}
-
-function isSidebarBrowser(browser) {
-  const sidebarBrowser =
-    browser.browsingContext?.topChromeWindow?.SidebarController?.browser;
-  if (!sidebarBrowser) {
-    return false;
-  }
-
-  const nestedBrowsers =
-    sidebarBrowser.contentDocument.querySelectorAll("browser");
-  return Array.from(nestedBrowsers).some(b => b === browser);
-}
-
-/**
- * Show WebRTC popup inside the sidebar instead of urlbar.
- * Returns the notification object or null.
- */
-function maybeShowPopupNotificationInSidebar(
-  aRequest,
-  aBrowser,
-  message,
-  mainAction,
-  secondaryActions,
-  options
-) {
-  if (!isSidebarBrowser(aBrowser)) {
-    return null;
-  }
-
-  const win = aBrowser.browsingContext?.topChromeWindow;
-  const sidebarPopupNotifications = win?.SidebarPopupNotifications;
-
-  if (!sidebarPopupNotifications) {
-    return null;
-  }
-
-  const notification = sidebarPopupNotifications.show(
-    aBrowser,
-    "webRTC-shareDevices",
-    message,
-    "sidebar-webrtc-microphone-notification-icon",
-    mainAction,
-    secondaryActions,
-    options
-  );
-
-  notification.callID = aRequest.callID;
-  return notification;
 }

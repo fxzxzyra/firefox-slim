@@ -37,42 +37,11 @@ var gPermissionPanel = {
     }
   },
 
-  /**
-   * _popupAnchorNode will be set by setAnchor if an outside consumer
-   * of this object wants to override the default anchor for the panel.
-   * If there is no override, this remains null, and the _identityPermissionBox
-   * will be used as the anchor.
-   */
-  _popupAnchorNode: null,
-  _popupPosition: "bottomleft topleft",
-  setAnchor(anchorNode, popupPosition) {
-    this._popupAnchorNode = anchorNode;
-    this._popupPosition = popupPosition;
-  },
-
   // Return the current browser for which the permission panel applies.
-  // Allows sidebar context by temporarily overriding.
-  _browserOverride: null,
-  setBrowserOverride(browser) {
-    this._browserOverride = browser;
-  },
-  clearBrowserOverride() {
-    this._browserOverride = null;
+  get browser() {
+    return gBrowser.selectedBrowser;
   },
 
-  get _activeBrowser() {
-    return this._browserOverride ?? gBrowser.selectedBrowser;
-  },
-  get browser() {
-    return this._activeBrowser;
-  },
-  // smart getters
-  get _popupAnchor() {
-    if (this._popupAnchorNode) {
-      return this._popupAnchorNode;
-    }
-    return this._identityPermissionBox;
-  },
   get _identityPermissionBox() {
     delete this._identityPermissionBox;
     return (this._identityPermissionBox = document.getElementById(
@@ -162,9 +131,7 @@ var gPermissionPanel = {
    * and the list of permissions.
    */
   _refreshPermissionPopup() {
-    let host = gIdentityHandler.getHostForDisplay(
-      this._browserOverride?.currentURI
-    );
+    let host = gIdentityHandler.getHostForDisplay();
 
     // Update header label
     this._permissionPopupMainViewHeaderLabel.textContent =
@@ -284,10 +251,14 @@ var gPermissionPanel = {
     }
 
     // Now open the popup, anchored off the primary chrome element
-    PanelMultiView.openPopup(this._permissionPopup, this._popupAnchor, {
-      position: this._popupPosition,
-      triggerEvent: event,
-    }).catch(console.error);
+    PanelMultiView.openPopup(
+      this._permissionPopup,
+      this._identityPermissionBox,
+      {
+        position: "bottomleft topleft",
+        triggerEvent: event,
+      }
+    ).catch(console.error);
   },
 
   /**

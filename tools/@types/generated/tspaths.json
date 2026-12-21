@@ -157,12 +157,6 @@
       "chrome://browser/content/sidebar/sidebar-panel-switcher.mjs": [
         "../../../browser/components/sidebar/sidebar-panel-switcher.mjs"
       ],
-      "chrome://browser/content/sidebar/sidebar-permissions-ui.mjs": [
-        "../../../browser/components/sidebar/sidebar-permissions-ui.mjs"
-      ],
-      "chrome://browser/content/sidebar/sidebar-permissions.mjs": [
-        "../../../browser/components/sidebar/sidebar-permissions.mjs"
-      ],
       "chrome://browser/content/tabbrowser/tab-groups-list.mjs": [
         "../../../browser/components/tabbrowser/content/tab-groups-list.mjs"
       ],

@@ -13,6 +13,4 @@ browser.jar:
     content/browser/sidebar/sidebar-panel-header.mjs
     content/browser/sidebar/sidebar-panel-switcher.css
     content/browser/sidebar/sidebar-panel-switcher.mjs
-    content/browser/sidebar/sidebar-permissions.mjs
-    content/browser/sidebar/sidebar-permissions-ui.mjs
     content/browser/sidebar/sidebar.css
