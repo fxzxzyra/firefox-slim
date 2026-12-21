@@ -182,39 +182,6 @@ class PerfMochitest(Layer):
             mochitest_prefs.append(f"--setpref={key}={value}")
         return mochitest_prefs
 
-    def _setup_mochitest_android_args(self, metadata):
-        """Sets up all the arguments needed to run mochitest android tests."""
-        app = metadata.binary
-        activity = self.get_arg("android-activity")
-        if (app + ".") in activity:
-            # Mochitest prefixes the activity with the app-name so we need to
-            # remove it here if it exists.
-            activity = activity.replace(app + ".", "")
-
-        mochitest_android_args = [
-            "--android",
-            f"--app={app}",
-            f"--activity={activity}",
-        ]
-
-        if not ON_TRY:
-            os.environ["MOZ_HOST_BIN"] = self.mach_cmd.bindir
-            mochitest_android_args.extend([
-                f"--setenv=MOZ_HOST_BIN={os.environ['MOZ_HOST_BIN']}",
-            ])
-        else:
-            os.environ["MOZ_HOST_BIN"] = str(
-                Path(os.getenv("MOZ_FETCHES_DIR"), "hostutils")
-            )
-            mochitest_android_args.extend([
-                f"--setenv=MOZ_HOST_BIN={os.environ['MOZ_HOST_BIN']}",
-                f"--remote-webserver={os.environ['HOST_IP']}",
-                "--http-port=8854",
-                "--ssl-port=4454",
-            ])
-
-        return mochitest_android_args
-
     def _get_mochitest_args(self, metadata):
         """Handles setup for all mochitest-specific arguments."""
         mochitest_args = []
@@ -223,15 +190,11 @@ class PerfMochitest(Layer):
         mochitest_args.extend(self._parse_extra_args())
         mochitest_args.extend(self._parse_browser_prefs(metadata))
 
-        if self.get_arg("android"):
-            mochitest_args.extend(self._setup_mochitest_android_args(metadata))
-
         return mochitest_args
 
     def remote_run(self, test, metadata):
         """Run tests in CI."""
         import runtests
-        import runtestsremote
         from manifestparser import TestManifest
         from mochitest_options import MochitestArgumentParser
 
@@ -276,20 +239,12 @@ class PerfMochitest(Layer):
             args.subsuite = subsuite
 
         fetch_dir = os.getenv("MOZ_FETCHES_DIR")
-        if self.get_arg("android"):
-            args.utilityPath = str(Path(fetch_dir, "hostutils"))
-            args.xrePath = str(Path(fetch_dir, "hostutils"))
-            args.extraProfileFiles.append(str(Path(fetch_dir, "bin", "plugins")))
-            args.testingModulesDir = str(Path(fetch_dir, "modules"))
-            args.symbolsPath = str(Path(fetch_dir, "crashreporter-symbols"))
-            args.certPath = str(Path(fetch_dir, "certs"))
-        else:
-            args.app = self.get_arg("mochitest_binary")
-            args.utilityPath = str(Path(fetch_dir, "bin"))
-            args.extraProfileFiles.append(str(Path(fetch_dir, "bin", "plugins")))
-            args.testingModulesDir = str(Path(fetch_dir, "modules"))
-            args.symbolsPath = str(Path(fetch_dir, "crashreporter-symbols"))
-            args.certPath = str(Path(fetch_dir, "certs"))
+        args.app = self.get_arg("mochitest_binary")
+        args.utilityPath = str(Path(fetch_dir, "bin"))
+        args.extraProfileFiles.append(str(Path(fetch_dir, "bin", "plugins")))
+        args.testingModulesDir = str(Path(fetch_dir, "modules"))
+        args.symbolsPath = str(Path(fetch_dir, "crashreporter-symbols"))
+        args.certPath = str(Path(fetch_dir, "certs"))
 
         log_processor = LogProcessor(PERF_METRICS_MATCHER)
 
@@ -298,10 +253,7 @@ class PerfMochitest(Layer):
             # layer to convert structured logs to TBPL. Request TBPL format
             # explicitly so the log processor sees human-readable lines.
             args.log_tbpl = [sys.stdout]
-            if self.get_arg("android"):
-                result = runtestsremote.run_test_harness(parser, args)
-            else:
-                result = runtests.run_test_harness(parser, args)
+            result = runtests.run_test_harness(parser, args)
 
         return result, log_processor
 
