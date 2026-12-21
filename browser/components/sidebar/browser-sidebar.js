@@ -724,7 +724,7 @@ var SidebarController = {
       let commandID = this._state.command;
 
       if (wasOpen && commandID && this.sidebars.has(commandID)) {
-        this.showInitially(commandID, "restored");
+        this.showInitially(commandID);
       } else {
         this._box.removeAttribute("checked");
         // Update the state, because the element it
@@ -809,17 +809,6 @@ var SidebarController = {
    */
   get currentID() {
     return this.isOpen ? this._state.command : "";
-  },
-
-  /**
-   * The context menu of the current sidebar.
-   */
-  get currentContextMenu() {
-    const sidebar = this.sidebars.get(this.currentID);
-    if (!sidebar) {
-      return null;
-    }
-    return document.getElementById(sidebar.contextMenuId);
   },
 
   get launcherVisible() {
@@ -1479,7 +1468,6 @@ var SidebarController = {
     this.selectMenuItem("");
     this._box.hidden = this._splitter.hidden = false;
     this._box.setAttribute("checked", "true");
-    this._box.removeAttribute("context");
     this._box
       .querySelector(".sidebar-browser-stack")
       .appendChild(popup.viewNode);
@@ -1517,8 +1505,7 @@ var SidebarController = {
     if (!this._canShow(commandID)) {
       return false;
     }
-    // show() is the user-launch path, so any entry point records as sidebar_launch.
-    return this._show(commandID, "sidebar_launch").then(() => {
+    return this._show(commandID).then(() => {
       this._loadSidebarExtension(commandID);
 
       if (triggerNode) {
@@ -1533,16 +1520,12 @@ var SidebarController = {
   },
 
   /**
-   * Show the sidebar, without firing the focused event or logging telemetry.
-   * This is intended to be used when the sidebar is opened automatically
-   * when a window opens (not triggered by user interaction).
+   * Show the sidebar during initialization without moving focus.
    *
    * @param {string} commandID ID of the sidebar.
-   * @param {string} [openType] Why the sidebar is being shown, see _show().
-   *   Defaults to "other": most callers aren't restoring a panel.
    * @returns {Promise<boolean>}
    */
-  async showInitially(commandID, openType = "other") {
+  async showInitially(commandID) {
     if (this.inSingleTabWindow) {
       return false;
     }
@@ -1551,29 +1534,23 @@ var SidebarController = {
     if (!this._canShow(commandID)) {
       return false;
     }
-    return this._show(commandID, openType).then(() => {
+    return this._show(commandID).then(() => {
       this._loadSidebarExtension(commandID);
       return true;
     });
   },
 
   /**
-   * Implementation for show. Also used internally for sidebars that are shown
-   * when a window is opened and we don't want to ping telemetry.
+   * Load a registered sidebar panel and update its visible state.
    *
    * @param {string} commandID ID of the sidebar.
-   * @param {string} [openType] Why the sidebar is being shown. Appended to
-   *   the URL of panels registered with appendOpenType; others ignore it.
    * @returns {Promise<void>}
    */
-  _show(commandID, openType) {
+  _show(commandID) {
     if (this.extensionPopup) {
       this.hide();
     }
     return new Promise(resolve => {
-      const willShowEvent = new CustomEvent("SidebarWillShow");
-      this.browser.contentWindow?.dispatchEvent(willShowEvent);
-
       this._state.panelOpen = true;
       this._box.dispatchEvent(
         new CustomEvent("sidebar-show", { detail: { viewId: commandID } })
@@ -1586,15 +1563,7 @@ var SidebarController = {
       this._box.setAttribute("checked", "true");
       this._state.command = commandID;
 
-      let { url, contextMenuId, appendOpenType } = this.sidebars.get(commandID);
-      if (appendOpenType && openType) {
-        url += `${url.includes("?") ? "&" : "?"}openType=${openType}`;
-      }
-      if (contextMenuId) {
-        this._box.setAttribute("context", contextMenuId);
-      } else {
-        this._box.removeAttribute("context");
-      }
+      const { url } = this.sidebars.get(commandID);
 
       this.lastOpenedId = commandID;
 
@@ -1649,14 +1618,6 @@ var SidebarController = {
       return;
     }
 
-    const willHideEvent = new CustomEvent("SidebarWillHide", {
-      cancelable: true,
-    });
-    this.browser.contentWindow?.dispatchEvent(willHideEvent);
-    if (willHideEvent.defaultPrevented) {
-      return;
-    }
-
     this.panelHeader.switcher?.panelList?.hide();
     this._recordPanelToggle(this.currentID, false);
     this._state.panelOpen = false;
@@ -1688,7 +1649,6 @@ var SidebarController = {
     }
 
     this._box.removeAttribute("checked");
-    this._box.removeAttribute("context");
     this._box.hidden = this._splitter.hidden = true;
     this._splitterAriaUpdateTask.arm();
 
