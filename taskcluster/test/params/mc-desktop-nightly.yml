@@ -567,9 +567,6 @@ existing_tasks:
   snap-upstream-build-arm64-local/opt: JVYAQn8pTkyQZECc6HDRdg
   snap-upstream-build-armhf-local/debug: SJMia4MiSH6KbQ8ruZhfyA
   snap-upstream-build-armhf-local/opt: ZMIepzG-TJeugQWfVwUyPw
-  source-test-android-detekt-detekt-android-components: a_0AfSGySUOyRivxTKyZWA
-  source-test-android-detekt-detekt-fenix: KL6oU_DmQSmEkTRW5aw7ow
-  source-test-android-detekt-detekt-focus: LjErVebtQDWJ_K415f8pJA
   source-test-android-lint-android-components: YXkR9dw0QFmGVtkh8i6-ag
   source-test-android-lint-fenix: P-1ul2tAQ4eqyP9Wg3-Y_A
   source-test-android-lint-focus: Be6rQ5M8QSmgAB9UkoG3Kw
@@ -589,10 +586,6 @@ existing_tasks:
   source-test-jsshell-bench-sunspider-sm: HxAlqr5PQtOtzLukfCHO4Q
   source-test-jsshell-bench-web-tooling-sm: G0I2H8XbTaeskioopdvm1w
   source-test-jsshell-bench-web-tooling-v8: fKcLQRSsT9eQTcDoOhdHSQ
-  source-test-mozlint-android-android-components: NliWkhZuQqasIx-BavjXtA
-  source-test-mozlint-android-fenix: GROiXRwWRj-HLlwOKEKcSw
-  source-test-mozlint-android-focus: AY8otzFuR0Gqe-6N02tA4g
-  source-test-mozlint-android-lints: EwwHcR8cQFGd25groMpUpw
   source-test-mozlint-cargo-audit: RczQ7kBvQTK7UiwMz0695A
   source-test-mozlint-clang-format: d1L49DOjQ7WQFkfeqsvU3Q
   source-test-mozlint-clippy: aDCdcX6STZ659SA3oQzAWg
@@ -633,7 +626,6 @@ existing_tasks:
   source-test-node-newtab-unit-tests-ccov: OeUY3kRFTT6olRBL-hYm_Q
   source-test-puppeteer-puppeteer-1: YBpxyCNzQpuiyyejyCJTow
   source-test-puppeteer-puppeteer-2: H_mm3KkDSIutAowRMe6Zkw
-  source-test-python-android-android-gradle-build-linux2404-64/opt: B9GyxrQARmiCGJzzobZmbQ
   source-test-python-firefox-ci: ASlgCChQSL-AiSpiqW2l4A
   source-test-python-mozbuild-3.11-linux2404-64/opt: EUkyHK1FRR674hH8CO-67w
   source-test-python-mozbuild-3.11-macosx1470-64/opt: G4cV5ksZTTmdBHQbykVESQ

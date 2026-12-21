@@ -9,7 +9,6 @@ import os
 
 from mach.decorators import Command, CommandArgument
 from mozbuild.base import BuildEnvironmentNotFoundException
-from mozbuild.base import MachCommandConditions as conditions
 from mozbuild.util import construct_log_filename
 from mozsystemmonitor.resourcemonitor import SystemResourceMonitor
 
@@ -27,7 +26,6 @@ if os.path.exists(thunderbird_excludes):
 GLOBAL_EXCLUDES = ["**/node_modules", "tools/lint/test/files", ".hg", ".git"]
 
 VALID_FORMATTERS = {"ruff-format", "clang-format", "eslint", "rustfmt", "stylelint"}
-VALID_ANDROID_FORMATTERS = {"android-format"}
 
 # Code-review bot must index issues from the whole codebase when pushing
 # to autoland or try repositories. In such cases, output warnings in the
@@ -219,36 +217,23 @@ def prettier(command_context, paths, extra_args=[], **kwargs):
         "Format files, alternative to 'lint --fix'. "
         "Runs the following formatters: "
         + ", ".join(sorted(VALID_FORMATTERS))
-        + " (plus "
-        + ", ".join(sorted(VALID_ANDROID_FORMATTERS))
-        + " on Android, unless --skip-android is passed)."
+        + "."
     ),
     parser=setup_argument_parser,
 )
-@CommandArgument(
-    "--skip-android",
-    default=False,
-    action="store_true",
-    help="Skips checking if android formatters are valid in this context.",
-)
 def format_files(command_context, paths, extra_args=[], **kwargs):
     linters = kwargs["linters"]
-    skip_android = kwargs["skip_android"]
-
-    formatters = VALID_FORMATTERS
-    if not skip_android and conditions.is_android(command_context):
-        formatters |= VALID_ANDROID_FORMATTERS
 
     if not linters:
-        linters = formatters
+        linters = VALID_FORMATTERS
     else:
-        invalid_linters = set(linters) - formatters
+        invalid_linters = set(linters) - VALID_FORMATTERS
         if invalid_linters:
             print(
                 "error: One or more linters passed are not valid formatters. "
                 "Note that only the following linters are valid formatters:"
             )
-            print("\n".join(sorted(formatters)))
+            print("\n".join(sorted(VALID_FORMATTERS)))
             print("Further note that for eslint, only prettier will run.")
             return 1
 

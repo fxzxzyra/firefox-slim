@@ -19,30 +19,12 @@ forbid-mscom-init:
         - cpp
         - rs
     exclude:
-        # These files contain utilities for using COM more safely.
-        - ipc/mscom/ApartmentRegion.h
-        - ipc/mscom/COMWrappers.cpp
-        - ipc/mscom/COMWrappers.h
-        - ipc/mscom/EnsureMTA.cpp
-        # These files have been reviewed by MSCOM peers, and the use of
-        # CoInitialize within them has been confirmed to be necessary and
-        # proper.
-        - ipc/mscom/ProcessRuntime.cpp
         # These files are existing legacy uses of CoInitialize (and so forth)
         # that must eventually be fixed -- probably by converting them to use
         # ApartmentRegion and moving them to _that_ lint's exception-list.
         - image/DecodePool.cpp
         - ipc/glue/IOThread.cpp
-        - netwerk/system/win32/nsNotifyAddrListener.cpp
-        - toolkit/components/bitsdownload/bits_client/bits/src/lib.rs
         - toolkit/crashreporter/google-breakpad/src/common/windows/pdb_source_line_writer.cc
-        - uriloader/exthandler/win/nsOSHelperAppService.cpp
-        - widget/windows/TaskbarPreview.cpp
-        - widget/windows/WinTaskbar.cpp
-        - widget/windows/nsWindow.cpp
-        - widget/windows/nsWindow.h
-        - widget/windows/tests/TestUriValidation.cpp
-        - xpcom/io/nsLocalFileWin.cpp
 
 forbid-apartment-region:
     description: >-
@@ -58,12 +40,3 @@ forbid-apartment-region:
         - c
         - cc
         - cpp
-    exclude:
-        # ApartmentRegion's definition.
-        - ipc/mscom/ApartmentRegion.h
-        # These files have been reviewed and approved by MSCOM peers.
-        - ipc/mscom/ProcessRuntime.cpp
-        - ipc/mscom/ProcessRuntime.h
-        - widget/windows/JumpListBuilder.cpp
-        - widget/windows/JumpListBuilder.h
-        - widget/windows/filedialog/WinFileDialogCommands.cpp

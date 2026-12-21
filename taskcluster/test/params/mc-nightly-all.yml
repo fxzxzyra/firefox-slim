@@ -581,11 +581,6 @@ existing_tasks:
   snap-upstream-build-amd64-local/opt: YgWkY_MqT2OgPmmoICLUcA
   snap-upstream-build-arm64-local/debug: LITJvF45RaqTgqW5tZizpg
   snap-upstream-build-arm64-local/opt: eLyMhmCVT2GEOAgCLpUY9w
-  source-test-android-detekt-detekt-android-components: I0QguznBS1K7Y-rUYDquuw
-  source-test-android-detekt-detekt-fenix: RotRGHw1TsKSQtDUcJpTcg
-  source-test-android-detekt-detekt-focus: W8Eg6CISTuCoZ0c_X1d_Rg
-  source-test-android-l10n-lint-l10n-lint-android-components: FqMbE5RoS0WSw1R-gGSQ4Q
-  source-test-android-l10n-lint-l10n-lint-fenix: SaB2NdJfRFm94fpJWYZVvQ
   source-test-android-lint-android-components: fzkDkRb2Q2eUkl4o0XI9VA
   source-test-android-lint-fenix: RZtuLAtXQ_SH00XwwGBM6w
   source-test-android-lint-focus: Gg-adX-nRreJpibtnBSb6Q
@@ -616,11 +611,6 @@ existing_tasks:
   source-test-jsshell-bench-web-tooling-linux1804-64-shippable/opt-v8: LUaomoakT1iM5rslcYHcRg
   source-test-jsshell-bench-web-tooling-linux2404-64-shippable/opt-sm: di5ltgFeTref76bwOskWMA
   source-test-jsshell-bench-web-tooling-linux2404-64-shippable/opt-v8: cQsISoG4Rnq9yG86_I22aQ
-  source-test-mozlint-android-android-components: Duw5qBfoTzyZHzZe383JJA
-  source-test-mozlint-android-expired-strings: b8NI4WRbQ9GYh1Zr1u2RkQ
-  source-test-mozlint-android-fenix: RMYd0gc1Q0OgoKDniWGHGA
-  source-test-mozlint-android-focus: YALpvAt5QaawmWrVG1KFFw
-  source-test-mozlint-android-lints: RCsDCJ3KRdGp13eyr4AqNg
   source-test-mozlint-c-includes: Gv8plZDVQqylFAxoahDiEQ
   source-test-mozlint-cargo-audit: U5xZJ-_EQHWZuTl5veK1hg
   source-test-mozlint-clang-format: bzCLlAJjTkm3wa-NtA6l3Q
@@ -665,7 +655,6 @@ existing_tasks:
   source-test-node-newtab-unit-tests-ccov: TkY94XE9TGGfjNe4xQHhnA
   source-test-puppeteer-puppeteer-1: Uh1QK2ZXTF-z4VjX1OnoBQ
   source-test-puppeteer-puppeteer-2: RR9KLVZKSiqKZUkglG-8rg
-  source-test-python-android-android-gradle-build-linux2404-64/opt: TpJ-QEWMTnmiKHhyFvmWow
   source-test-python-firefox-ci: G6Zm0cR-RT-xnrRg7IngRA
   source-test-python-mozbuild-3.11-linux2404-64/opt: aDpX1iCPSkumBchORmhsow
   source-test-python-mozbuild-3.11-macosx1470-64/opt: E9QxodYeR_G3ioObgdMbUA

@@ -27,10 +27,6 @@ PYTHON_UNITTEST_MANIFESTS += [
     "macosx/python.toml",
 ]
 
-PYTHON_UNITTEST_MANIFESTS += [
-    "test/python/python.ini",
-]
-
 if CONFIG["ENABLE_TESTS"] or CONFIG["MOZ_DMD"]:
     FINAL_TARGET_FILES += ["/tools/rb/fix_stacks.py"]
 

@@ -460,11 +460,6 @@ existing_tasks:
   signing-apk-focus-beta-firebase: MhMdrNglQFGdg3aQsnR1kw
   signing-apk-focus-debug: JyJXpuoaRbW_nchTEsV66A
   signing-apk-focus-nightly-firebase: Tjg7LB-8QQi4eL_zT7QJaA
-  source-test-android-detekt-detekt-android-components: ZqNKCFGeQvi7D8hl9t0R5w
-  source-test-android-detekt-detekt-fenix: AOGDM1XvQ_uGoUPJ7_1rng
-  source-test-android-detekt-detekt-focus: fjZqdriBRYeosPiwo000PQ
-  source-test-android-l10n-lint-l10n-lint-android-components: ONS7iO8KQFaaO-nGLNfygw
-  source-test-android-l10n-lint-l10n-lint-fenix: doXdyHn6R-mfF7cqkT-OSw
   source-test-android-lint-android-components: eA9zCbtaT42AHyZ-p4QAWw
   source-test-android-lint-fenix: fHQ7lmooSPyFoErrg3JoEw
   source-test-android-lint-focus: H9cnVBX7RzyMviHr2Uysvg
@@ -484,10 +479,6 @@ existing_tasks:
   source-test-jsshell-bench-sunspider-sm: I8ekQvy3SEqT7SwE4IlAaA
   source-test-jsshell-bench-web-tooling-sm: CHckq_RDQGmTzWvzBLryVA
   source-test-jsshell-bench-web-tooling-v8: bOgj9JU0S4iRNcn1bywXQg
-  source-test-mozlint-android-android-components: Bvk_7U5ZTd6JP_xnsGcvPg
-  source-test-mozlint-android-fenix: OOt3WrqfS1So2sSKteCQ3g
-  source-test-mozlint-android-focus: XUjvrKsPSM6hRmlBq-zWFw
-  source-test-mozlint-android-lints: UAA5xyEsQP6ng9qkkB_OCw
   source-test-mozlint-c-includes: TBge01MKT-qa3wTW5WomXw
   source-test-mozlint-cargo-audit: AooXUNdJSyW8ttRrw3VF2Q
   source-test-mozlint-clang-format: UUlgwTzuTKGBv2_ncQsJoA
@@ -530,7 +521,6 @@ existing_tasks:
   source-test-node-newtab-unit-tests-ccov: QfeKojIpRvOS5fg6bBDX4g
   source-test-puppeteer-puppeteer-1: FaRNr1vBRq-vcE-b6XiSeQ
   source-test-puppeteer-puppeteer-2: OscRjwAzQCKEodkNgK7mhA
-  source-test-python-android-android-gradle-build-linux2404-64/opt: XMBS2VSgSGe8tD3opoBykg
   source-test-taskgraph-diff: C9lQpIwvRn-vZa8Bz7YHtQ
   source-test-vendor-rust: Q0Xdvkh5Q4iYZ5xiQ_uZ9g
   startup-test-linux64: TbvxDBfaRxeFpT0uLdJGaA

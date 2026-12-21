@@ -82,11 +82,6 @@ if (!gradle.mozconfig.substs.MOZ_ANDROID_SUBPROJECT || gradle.mozconfig.substs.M
     project(':components:samples-toolbar').projectDir = new File("${gradle.mozconfig.topsrcdir}/mobile/android/android-components/samples/toolbar")
 }
 
-if (hasProperty("androidFormatLintTest")) {
-    include ':androidFormatLintTest'
-    project(':androidFormatLintTest').projectDir = new File("${gradle.mozconfig.topsrcdir}/tools/lint/test/files/android-format")
-}
-
 project(':messaging_example').projectDir = new File('mobile/android/examples/messaging_example/app')
 project(':port_messaging_example').projectDir = new File('mobile/android/examples/port_messaging_example/app')
 
