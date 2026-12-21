@@ -23,12 +23,6 @@ class WindowGlobalParent;
 
 extern mozilla::LazyLogModule gProcessIsolationLog;
 
-constexpr nsLiteralCString kHighValueCOOPPermission = "highValueCOOP"_ns;
-constexpr nsLiteralCString kHighValueHasSavedLoginPermission =
-    "highValueHasSavedLogin"_ns;
-constexpr nsLiteralCString kHighValueIsLoggedInPermission =
-    "highValueIsLoggedIn"_ns;
-
 // NavigationIsolationOptions is passed through the methods to store the state
 // of the possible process and/or browsing context change.
 struct NavigationIsolationOptions {
@@ -100,34 +94,9 @@ Result<RemoteType, nsresult> PredictRemoteTypeForURI(
 already_AddRefed<nsIURI> GetAboutReaderURL(nsIURI* aURI);
 
 /**
- * Adds a `highValue` permission to the permissions database, and make loads of
- * that origin isolated.
- *
- * The 'aPermissionType' parameter indicates why the site is treated as a high
- * value site. The possible values are:
- *
- * kHighValueCOOPPermission
- *     Called when a document request responds with a
- * `Cross-Origin-Opener-Policy` header.
- *
- * kHighValueHasSavedLoginPermission
- *     Called for sites that have an associated login saved in the password
- * manager.
- *
- * kHighValueIsLoggedInPermission
- *     Called when we detect a form with a password is submitted.
+ * Records a site's COOP response for the high-value site isolation strategy.
  */
-void AddHighValuePermission(nsIPrincipal* aResultPrincipal,
-                            const nsACString& aPermissionType);
-
-void AddHighValuePermission(const nsACString& aOrigin,
-                            const nsACString& aPermissionType);
-
-/**
- * Returns true when fission is enabled and the
- * `fission.webContentIsolationStrategy` pref is set to `IsolateHighValue`.
- */
-bool IsIsolateHighValueSiteEnabled();
+void AddCOOPSiteIsolationPermission(nsIPrincipal* aResultPrincipal);
 
 /**
  * Options for ValidatePrincipal methods. By default:

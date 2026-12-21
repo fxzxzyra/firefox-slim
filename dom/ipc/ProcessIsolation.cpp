@@ -51,6 +51,8 @@ mozilla::LazyLogModule gProcessIsolationLog{"ProcessIsolation"};
 
 namespace {
 
+constexpr nsLiteralCString kCOOPSiteIsolationPermission = "highValueCOOP"_ns;
+
 // Strategy used to determine whether or not a particular site should load into
 // a webIsolated content process. The particular strategy chosen is controlled
 // by the `fission.webContentIsolationStrategy` pref, which must hold one of the
@@ -65,10 +67,7 @@ enum class WebContentIsolationStrategy : uint32_t {
   // based on site-origin, and will only load in a shared `web` content process
   // if site-origin could not be determined.
   IsolateEverything = 1,
-  // Only isolates web content loaded by sites which are considered "high
-  // value". A site is considered "high value" if it has been granted a
-  // `highValue*` permission by the permission manager, which is done in
-  // response to certain actions.
+  // Only isolates sites which have served a Cross-Origin-Opener-Policy header.
   IsolateHighValue = 2,
 };
 
@@ -494,22 +493,14 @@ static bool ShouldIsolateSite(nsIPrincipal* aPrincipal,
         return true;
       }
 
-      static constexpr nsLiteralCString kHighValuePermissions[] = {
-          mozilla::dom::kHighValueCOOPPermission,
-          mozilla::dom::kHighValueHasSavedLoginPermission,
-          mozilla::dom::kHighValueIsLoggedInPermission,
-      };
-
-      for (const auto& type : kHighValuePermissions) {
-        uint32_t permission = nsIPermissionManager::UNKNOWN_ACTION;
-        if (NS_SUCCEEDED(perms->TestPermissionFromPrincipal(aPrincipal, type,
-                                                            &permission)) &&
-            permission == nsIPermissionManager::ALLOW_ACTION) {
-          MOZ_LOG(gProcessIsolationLog, LogLevel::Verbose,
-                  ("Isolating '%s' due to high-value permission '%s'",
-                   OriginString(aPrincipal).get(), type.get()));
-          return true;
-        }
+      uint32_t permission = nsIPermissionManager::UNKNOWN_ACTION;
+      if (NS_SUCCEEDED(perms->TestPermissionFromPrincipal(
+              aPrincipal, kCOOPSiteIsolationPermission, &permission)) &&
+          permission == nsIPermissionManager::ALLOW_ACTION) {
+        MOZ_LOG(gProcessIsolationLog, LogLevel::Verbose,
+                ("Isolating '%s' due to COOP permission",
+                 OriginString(aPrincipal).get()));
+        return true;
       }
       MOZ_LOG(gProcessIsolationLog, LogLevel::Verbose,
               ("Not isolating '%s' as it is not high-value",
@@ -1406,8 +1397,7 @@ Result<RemoteType, nsresult> PredictRemoteTypeForURI(
   return remoteType;
 }
 
-void AddHighValuePermission(nsIPrincipal* aResultPrincipal,
-                            const nsACString& aPermissionType) {
+void AddCOOPSiteIsolationPermission(nsIPrincipal* aResultPrincipal) {
   RefPtr<PermissionManager> perms = PermissionManager::GetInstance();
   if (NS_WARN_IF(!perms)) {
     return;
@@ -1438,20 +1428,9 @@ void AddHighValuePermission(nsIPrincipal* aResultPrincipal,
   }
 
   MOZ_LOG(dom::gProcessIsolationLog, LogLevel::Verbose,
-          ("Adding %s Permission for site '%s'",
-           PromiseFlatCString(aPermissionType).get(), siteOrigin.get()));
+          ("Adding COOP isolation permission for site '%s'", siteOrigin.get()));
 
-  uint32_t expiration = 0;
-  if (aPermissionType.Equals(mozilla::dom::kHighValueCOOPPermission)) {
-    expiration = StaticPrefs::fission_highValue_coop_expiration();
-  } else if (aPermissionType.Equals(
-                 mozilla::dom::kHighValueHasSavedLoginPermission) ||
-             aPermissionType.Equals(
-                 mozilla::dom::kHighValueIsLoggedInPermission)) {
-    expiration = StaticPrefs::fission_highValue_login_expiration();
-  } else {
-    MOZ_ASSERT_UNREACHABLE("Unknown permission type");
-  }
+  const uint32_t expiration = StaticPrefs::fission_highValue_coop_expiration();
 
   // XXX: Would be nice if we could use `TimeStamp` here, but there's
   // unfortunately no convenient way to recover a time in milliseconds since the
@@ -1459,28 +1438,9 @@ void AddHighValuePermission(nsIPrincipal* aResultPrincipal,
   int64_t expirationTime =
       (PR_Now() / PR_USEC_PER_MSEC) + (int64_t(expiration) * PR_MSEC_PER_SEC);
   (void)perms->AddFromPrincipal(
-      sitePrincipal, aPermissionType, nsIPermissionManager::ALLOW_ACTION,
-      nsIPermissionManager::EXPIRE_TIME, expirationTime);
-}
-
-void AddHighValuePermission(const nsACString& aOrigin,
-                            const nsACString& aPermissionType) {
-  nsIScriptSecurityManager* ssm = nsContentUtils::GetSecurityManager();
-  nsCOMPtr<nsIPrincipal> principal;
-  nsresult rv =
-      ssm->CreateContentPrincipalFromOrigin(aOrigin, getter_AddRefs(principal));
-  if (NS_WARN_IF(NS_FAILED(rv))) {
-    return;
-  }
-
-  AddHighValuePermission(principal, aPermissionType);
-}
-
-bool IsIsolateHighValueSiteEnabled() {
-  return mozilla::FissionAutostart() &&
-         WebContentIsolationStrategy(
-             StaticPrefs::fission_webContentIsolationStrategy()) ==
-             WebContentIsolationStrategy::IsolateHighValue;
+      sitePrincipal, kCOOPSiteIsolationPermission,
+      nsIPermissionManager::ALLOW_ACTION, nsIPermissionManager::EXPIRE_TIME,
+      expirationTime);
 }
 
 bool ValidatePrincipalCouldPotentiallyBeLoadedBy(

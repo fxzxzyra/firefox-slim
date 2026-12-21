@@ -1204,12 +1204,7 @@ Tester.prototype = {
   // loads or storage access grants.
   _isAutomaticPermission({ type, capability }) {
     return (
-      [
-        "storageAccessAPI",
-        "highValueCOOP",
-        "highValueIsLoggedIn",
-        "highValueHasSavedLogin",
-      ].includes(type) ||
+      ["storageAccessAPI", "highValueCOOP"].includes(type) ||
       type.startsWith("3rdPartyStorage^") ||
       type.startsWith("3rdPartyFrameStorage^") ||
       (type == "https-only-load-insecure" &&

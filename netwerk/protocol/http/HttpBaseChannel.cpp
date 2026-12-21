@@ -2838,8 +2838,7 @@ nsresult HttpBaseChannel::ComputeCrossOriginOpenerPolicyMismatch() {
 
   // Add a permission to mark this site as high-value into the permission DB.
   if (resultPolicy != nsILoadInfo::OPENER_POLICY_UNSAFE_NONE) {
-    mozilla::dom::AddHighValuePermission(
-        resultOrigin, mozilla::dom::kHighValueCOOPPermission);
+    mozilla::dom::AddCOOPSiteIsolationPermission(resultOrigin);
   }
 
   // If bc's popup sandboxing flag set is not empty and potentialCOOP is
