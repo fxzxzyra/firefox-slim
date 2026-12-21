@@ -1473,25 +1473,6 @@ def build_push_addons_payload(config, task, task_def):
 # -- scriptworker-lando schemas --
 
 
-class TomlInfoSync(Schema):
-    toml_path: str
-
-
-class AndroidL10nSyncConfig(Schema):
-    from_branch: str
-    toml_info: list[TomlInfoSync]
-
-
-class TomlInfoImport(Schema):
-    toml_path: str
-    dest_path: str
-
-
-class AndroidL10nImportConfig(Schema):
-    from_repo_url: str
-    toml_info: list[TomlInfoImport]
-
-
 class PlatformConfig(Schema):
     platforms: list[str]
     path: str
@@ -1584,8 +1565,6 @@ class MergeDayConfig(Schema):
 
 
 class LandoAction(Schema, forbid_unknown_fields=False, kw_only=True):
-    android_l10n_sync: Optional[AndroidL10nSyncConfig] = None
-    android_l10n_import: Optional[AndroidL10nImportConfig] = None
     l10n_bump: Optional[list[L10nBumpInfo]] = None
     tag: Optional[TagConfig] = None
     version_bump: Optional[VersionBumpConfig] = None
@@ -1629,22 +1608,6 @@ def build_lando_payload(config, task, task_def):
         task_def["payload"]["dry_run"] = True
 
     for action in worker["actions"]:
-        if info := action.get("android-l10n-import"):
-            android_l10n_import_info = dash_to_underscore(info)
-            android_l10n_import_info["toml_info"] = [
-                dash_to_underscore(ti) for ti in android_l10n_import_info["toml_info"]
-            ]
-            task_def["payload"]["android_l10n_import_info"] = android_l10n_import_info
-            actions.append("android_l10n_import")
-
-        if info := action.get("android-l10n-sync"):
-            android_l10n_sync_info = dash_to_underscore(info)
-            android_l10n_sync_info["toml_info"] = [
-                dash_to_underscore(ti) for ti in android_l10n_sync_info["toml_info"]
-            ]
-            task_def["payload"]["android_l10n_sync_info"] = android_l10n_sync_info
-            actions.append("android_l10n_sync")
-
         if info := action.get("l10n-bump"):
             task_def["payload"]["l10n_bump_info"] = process_l10n_bump_info(info)
             actions.append("l10n_bump")

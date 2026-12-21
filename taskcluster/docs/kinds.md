@@ -733,10 +733,6 @@ Push Focus, Klar and Fenix to the Android app stores: AABs to Google Play,
 Focus and Fenix APKs to the Samsung Galaxy Store, Fenix APKs to the Huawei
 AppGallery, and the Fenix universal APK to the vivo App Store.
 
-## android-l10n
-
-Update android string resources from android-l10n repo.
-
 ## release-update-product-channel-version
 
 Update the product channel version in Ship-It.

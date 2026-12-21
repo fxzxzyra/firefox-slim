@@ -8,6 +8,7 @@ from taskgraph.config import GraphConfig
 
 from gecko_taskgraph.test.conftest import FakeParameters, FakeTransformConfig
 from gecko_taskgraph.transforms import job  # noqa: F401
+from gecko_taskgraph.transforms import task as task_transform
 from gecko_taskgraph.transforms.task import (
     TREEHERDER_ROOT_URL,
     get_default_priority,
@@ -297,6 +298,133 @@ def test_get_default_priority(project, shipping, expected):
     # GraphConfig is hashable, which get_default_priority requires as it is cached.
     graph_config = GraphConfig({"task-priority": TASK_PRIORITY_CONFIG}, root_dir=".")
     assert get_default_priority(graph_config, project, shipping) == expected
+
+
+@pytest.mark.parametrize(
+    "action,expected_action,expected_info",
+    [
+        (
+            {"tag": {"types": ["buildN", "release"], "revision": "revision"}},
+            "tag",
+            {
+                "tag_info": {
+                    "tags": ["FIREFOX_150_0_BUILD2", "FIREFOX_150_0_RELEASE"],
+                    "revision": "revision",
+                }
+            },
+        ),
+        (
+            {"version-bump": {"bump-files": ["browser/config/version.txt"]}},
+            "version_bump",
+            {
+                "version_bump_info": {
+                    "next_version": "151.0",
+                    "files": ["browser/config/version.txt"],
+                }
+            },
+        ),
+        (
+            {
+                "merge-day": {
+                    "to-branch": "release",
+                    "version-files": [
+                        {
+                            "filename": "browser/config/version.txt",
+                            "version-bump": "major",
+                        }
+                    ],
+                }
+            },
+            "merge_day",
+            {
+                "merge_info": {
+                    "to_branch": "release",
+                    "version_files": [
+                        {
+                            "filename": "browser/config/version.txt",
+                            "version_bump": "major",
+                        }
+                    ],
+                }
+            },
+        ),
+        (
+            {
+                "l10n-bump": [
+                    {
+                        "name": "firefox",
+                        "path": "browser/locales/l10n-changesets.json",
+                        "l10n-repo-url": "https://example.com/l10n",
+                        "l10n-repo-target-branch": "main",
+                        "platform-configs": [],
+                    }
+                ]
+            },
+            "l10n_bump",
+            {
+                "l10n_bump_info": [
+                    {
+                        "name": "firefox",
+                        "path": "browser/locales/l10n-changesets.json",
+                        "l10n_repo_url": "https://example.com/l10n",
+                        "l10n_repo_target_branch": "main",
+                        "platform_configs": [],
+                    }
+                ]
+            },
+        ),
+    ],
+)
+def test_lando_desktop_payload(monkeypatch, action, expected_action, expected_info):
+    monkeypatch.setattr(
+        task_transform,
+        "get_release_config",
+        lambda _: {
+            "version": "150.0",
+            "next_version": "151.0",
+            "build_number": 2,
+        },
+    )
+    task = {
+        "shipping-product": "firefox",
+        "worker": {
+            "lando-repo": "firefox-release",
+            "actions": [action],
+            "ignore-closed-tree": False,
+            "dontbuild": True,
+            "force-dry-run": True,
+            "matrix-rooms": ["release-test"],
+        },
+    }
+    task_def = {"tags": {}, "scopes": ["existing-scope"]}
+    task_transform.build_lando_payload(None, task, task_def)
+    assert task_def["payload"] == {
+        "actions": [expected_action],
+        "lando_repo": "firefox-release",
+        "ignore_closed_tree": False,
+        "dontbuild": True,
+        "dry_run": True,
+        **expected_info,
+    }
+    assert task_def["tags"]["worker-implementation"] == "scriptworker"
+    assert task_def["scopes"] == sorted([
+        "existing-scope",
+        "project:releng:lando:repo:firefox-release",
+        f"project:releng:lando:action:{expected_action}",
+        "queue:route:notify.matrix-room.*",
+    ])
+    assert task_def["routes"] == [
+        "notify.matrix-room.release-test.on-pending",
+        "notify.matrix-room.release-test.on-resolved",
+    ]
+
+
+def test_lando_localization_rejects_mixed_repositories():
+    with pytest.raises(Exception, match="same l10n-repo-url"):
+        task_transform.process_l10n_bump_info([
+            {"l10n-repo-url": "https://example.com/first"},
+            {"l10n-repo-url": "https://example.com/second"},
+        ])
 
 
 if __name__ == "__main__":

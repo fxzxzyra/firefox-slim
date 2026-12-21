@@ -1,8 +1,6 @@
 ---
 l10n:
     description: Localization linter
-    # list of include directories of both
-    # browser and mobile/android l10n.tomls
     include:
         - browser/branding/official/locales/en-US
         - browser/locales/en-US
@@ -19,7 +17,6 @@ l10n:
         - toolkit/locales/en-US/chrome/global/intl.css
     l10n_configs:
         - browser/locales/l10n.toml
-        - mobile/android/locales/l10n.toml
     type: external
     payload: python.l10n_lint:lint
     setup: python.l10n_lint:source_repo_setup
