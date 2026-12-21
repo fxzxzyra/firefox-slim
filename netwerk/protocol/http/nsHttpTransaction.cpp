@@ -58,6 +58,7 @@
 #include "nsIThrottledInputChannel.h"
 #include "nsITransport.h"
 #include "nsIWeakReferenceUtils.h"
+#include "nsInputStreamPump.h"
 #include "nsMultiplexInputStream.h"
 #include "nsNetCID.h"
 #include "nsNetUtil.h"
