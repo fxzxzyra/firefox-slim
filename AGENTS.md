@@ -20,6 +20,7 @@
 
 - Preserve extension API contracts, permission checks, settings precedence and ordinary extension capabilities when removing built-in browser features. Audit schemas, implementation, events and consumers together; do not remove an interface merely because its original backend was removed.
 - Reuse retained implementations at feature boundaries. Show the extension controlling password settings only while a controller exists; keep built-in password storage removed.
+- Proxy auto-login retains its own credential store, scoped to proxy endpoints and authentication realms. Keep webpage password storage removed; reuse existing NSS services and exclude private browsing from persistent credentials.
 - Local AI and the experimental `trial.ml` extension API remain explicitly excluded by user decision.
 
 # Warnings

@@ -2130,6 +2130,7 @@ pref("font.size.monospace.x-math", 13);
   pref("intl.ime.hack.uim.using_key_snooper", true);
 
 pref("signon.rememberSignons", false);
+pref("signon.autologin.proxy", false);
 
 // Satchel (Form Manager) prefs
 pref("browser.formfill.debug",            false);

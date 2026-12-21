@@ -9,6 +9,8 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   AuthLogger: "moz-src:///toolkit/modules/AuthLogger.sys.mjs",
+  ProxyCredentials:
+    "moz-src:///toolkit/components/prompts/src/ProxyCredentials.sys.mjs",
 });
 
 /**
@@ -330,6 +332,13 @@ AuthPrompter.prototype = {
   },
 
   async promptAuthInternal(aChannel, aLevel, aAuthInfo) {
+    try {
+      if (await lazy.ProxyCredentials.fill(aChannel, aAuthInfo)) {
+        return true;
+      }
+    } catch (error) {
+      console.error("Unable to read proxy credentials", error);
+    }
     let origin;
 
     ({ displayHost: origin } = PromptUtils.getAuthTarget(aChannel, aAuthInfo));
@@ -379,6 +388,14 @@ AuthPrompter.prototype = {
     // tried to login (vs. simply clicking any button to get out).
     if (ok && (username || password)) {
       PromptAbuseHelper.resetPromptAbuseCounter(baseDomain, browser);
+    }
+
+    if (ok) {
+      try {
+        await lazy.ProxyCredentials.save(aChannel, aAuthInfo);
+      } catch (error) {
+        console.error("Unable to save proxy credentials", error);
+      }
     }
 
     return ok;

@@ -7,6 +7,8 @@
 ChromeUtils.defineESModuleGetters(this, {
   // This helper contains the platform-specific bits of browsingData.
   BrowsingDataDelegate: "resource:///modules/ExtensionBrowsingData.sys.mjs",
+  ProxyCredentials:
+    "moz-src:///toolkit/components/prompts/src/ProxyCredentials.sys.mjs",
   ServiceWorkerCleanUp: "resource://gre/modules/ServiceWorkerCleanUp.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
@@ -290,6 +292,8 @@ class BrowsingDataImpl {
       case "localStorage":
         return clearLocalStorage(options);
 
+      case "passwords":
+        return ProxyCredentials.clear();
       case "pluginData":
         this.extension?.logger.warn(
           "pluginData has been deprecated (along with Flash plugin support)"
@@ -395,6 +399,9 @@ this.browsingData = class extends ExtensionAPI {
         },
         removeLocalStorage(options) {
           return impl.doRemoval(options, { localStorage: true });
+        },
+        removePasswords(options) {
+          return impl.doRemoval(options, { passwords: true });
         },
         removePluginData(options) {
           return impl.doRemoval(options, { pluginData: true });

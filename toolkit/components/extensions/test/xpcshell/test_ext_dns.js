@@ -52,6 +52,15 @@ const tests = [
   {
     request: {
       hostname: "localhost",
+      flags: ["disable_trr", "disable_ipv6"],
+    },
+    expect: {
+      addresses: ["127.0.0.1"],
+    },
+  },
+  {
+    request: {
+      hostname: "localhost",
     },
     expect: {
       addresses: ["127.0.0.1"], // ipv6 disabled , "::1"
@@ -114,6 +123,7 @@ add_task(async function test_dns_resolve() {
         `expected error ${result.message}`
       );
     } else {
+      equal(result.isTRR, false, "uses the system resolver");
       equal(
         result.canonicalName,
         test.expect.canonicalName,

@@ -17,7 +17,7 @@ export class CredentialsAndSecurityBackupResource extends BackupResource {
   }
 
   async backup(stagingPath, profilePath = PathUtils.profileDir) {
-    const simpleCopyFiles = ["pkcs11.txt"];
+    const simpleCopyFiles = ["pkcs11.txt", "proxy-credentials.json"];
     await BackupResource.copyFiles(profilePath, stagingPath, simpleCopyFiles);
 
     const sqliteDatabases = ["cert9.db", "key4.db", "credentialstate.sqlite"];
@@ -36,6 +36,7 @@ export class CredentialsAndSecurityBackupResource extends BackupResource {
       "cert9.db",
       "key4.db",
       "credentialstate.sqlite",
+      "proxy-credentials.json",
     ];
 
     await BackupResource.copyFiles(recoveryPath, destProfilePath, files);
@@ -57,7 +58,11 @@ export class CredentialsAndSecurityBackupResource extends BackupResource {
 
     Glean.browserBackup.securityDataSize.set(securitySize);
 
-    const credentialsFiles = ["key4.db", "credentialstate.sqlite"];
+    const credentialsFiles = [
+      "key4.db",
+      "credentialstate.sqlite",
+      "proxy-credentials.json",
+    ];
     let credentialsSize = 0;
 
     for (let filePath of credentialsFiles) {

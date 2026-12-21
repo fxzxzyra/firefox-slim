@@ -28,6 +28,10 @@
             "optional": true,
             "description": "The canonical hostname for this record.  this value is empty if the record was not fetched with the 'canonical_name' flag."
           },
+          "isTRR": {
+            "type": "boolean",
+            "description": "Record retreived with TRR."
+          },
           "addresses": {
             "type": "array",
             "items": { "type": "string" }
@@ -45,6 +49,7 @@
             "canonical_name",
             "disable_ipv4",
             "disable_ipv6",
+            "disable_trr",
             "offline",
             "priority_low",
             "priority_medium",

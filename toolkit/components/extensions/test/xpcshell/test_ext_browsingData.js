@@ -44,3 +44,89 @@ add_task(async function testInvalidArguments() {
   await extension.awaitFinish("invalidArguments");
   await extension.unload();
 });
+
+add_task(async function test_password_cleanup_with_retained_data() {
+  do_get_profile();
+  const { ProxyCredentials } = ChromeUtils.importESModule(
+    "moz-src:///toolkit/components/prompts/src/ProxyCredentials.sys.mjs"
+  );
+  Services.prefs.setBoolPref("signon.autologin.proxy", true);
+  registerCleanupFunction(async () => {
+    Services.prefs.clearUserPref("signon.autologin.proxy");
+    await ProxyCredentials.clear();
+  });
+  await ProxyCredentials.save(
+    {
+      proxyInfo: { type: "http", host: "proxy.example", port: 8080 },
+      loadInfo: { originAttributes: { privateBrowsingId: 0 } },
+    },
+    {
+      flags: Ci.nsIAuthInformation.AUTH_PROXY,
+      realm: "cleanup",
+      authenticationScheme: "basic",
+      username: "proxy-user",
+      password: "proxy-secret",
+      domain: "",
+    }
+  );
+  let extension = ExtensionTestUtils.loadExtension({
+    manifest: {
+      permissions: [
+        "browsingData",
+        "cookies",
+        "storage",
+        "http://cleanup.example/*",
+      ],
+    },
+    async background() {
+      const cookie = {
+        url: "http://cleanup.example/",
+        name: "cleanup",
+      };
+      await browser.cookies.set({ ...cookie, value: "present" });
+      await browser.storage.local.set({ retained: "extension-owned" });
+      await browser.browsingData.removePasswords({});
+      browser.test.assertEq(
+        "present",
+        (await browser.cookies.get(cookie)).value,
+        "Password cleanup does not remove cookies"
+      );
+      await browser.browsingData.remove(
+        { hostnames: ["cleanup.example"] },
+        { cookies: true, passwords: true }
+      );
+      browser.test.assertEq(
+        null,
+        await browser.cookies.get(cookie),
+        "A password request does not prevent cookie cleanup"
+      );
+      browser.test.assertDeepEq(
+        { retained: "extension-owned" },
+        await browser.storage.local.get(),
+        "Browser cleanup preserves extension-owned storage"
+      );
+      await browser.test.assertRejects(
+        browser.browsingData.removePasswords({
+          originTypes: { extension: true },
+        }),
+        /does not support protectedWeb or extension/,
+        "Password cleanup retains origin restrictions"
+      );
+      await browser.test.assertRejects(
+        browser.browsingData.removePasswords({
+          cookieStoreId: "firefox-default",
+        }),
+        /does not support clearing passwords with 'cookieStoreId'/,
+        "Password cleanup retains container restrictions"
+      );
+      browser.test.notifyPass("password-cleanup");
+    },
+  });
+  await extension.startup();
+  await extension.awaitFinish("password-cleanup");
+  Assert.ok(
+    !(await IOUtils.exists(ProxyCredentials.path)),
+    "Browser credential cleanup includes proxy credentials"
+  );
+  await extension.unload();
+});

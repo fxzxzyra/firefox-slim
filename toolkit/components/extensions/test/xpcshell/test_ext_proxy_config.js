@@ -449,25 +449,6 @@ add_task(async function test_bad_value_proxy_config() {
           browser.test.sendMessage("done");
         }
       : async () => {
-          const previous = await browser.proxy.settings.get({});
-          browser.test.assertEq(false, previous.value.autoLogin);
-          await browser.test.assertRejects(
-            browser.proxy.settings.set({
-              value: {
-                proxyType: "manual",
-                http: "localhost:8080",
-                autoLogin: true,
-              },
-            }),
-            /autoLogin/,
-            "Saved-password proxy login is unavailable"
-          );
-          browser.test.assertEq(
-            JSON.stringify(previous),
-            JSON.stringify(await browser.proxy.settings.get({})),
-            "Rejected configuration leaves the current proxy settings unchanged"
-          );
-
           await browser.test.assertRejects(
             browser.proxy.settings.set({
               value: {
@@ -715,5 +696,38 @@ add_task(async function test_proxy_socks_remote_dns() {
     true // expectedProxyDNS
   );
 
+  await extension.unload();
+});
+
+add_task(async function test_proxy_autologin_configuration() {
+  let extension = ExtensionTestUtils.loadExtension({
+    manifest: {
+      permissions: ["proxy"],
+    },
+    incognitoOverride: "spanning",
+    async background() {
+      const previous = await browser.proxy.settings.get({});
+      await browser.proxy.settings.set({
+        value: {
+          proxyType: "manual",
+          http: "localhost:8080",
+          autoLogin: true,
+        },
+      });
+      const current = await browser.proxy.settings.get({});
+      browser.test.assertEq("manual", current.value.proxyType);
+      browser.test.assertEq("localhost:8080", current.value.http);
+      browser.test.assertEq(true, current.value.autoLogin);
+      await browser.proxy.settings.clear({});
+      browser.test.assertDeepEq(
+        previous,
+        await browser.proxy.settings.get({}),
+        "Clearing extension control restores the previous proxy configuration"
+      );
+      browser.test.notifyPass("proxy-autologin");
+    },
+  });
+  await extension.startup();
+  await extension.awaitFinish("proxy-autologin");
   await extension.unload();
 });

@@ -10,6 +10,7 @@ const dnssFlags = {
   canonical_name: Ci.nsIDNSService.RESOLVE_CANONICAL_NAME,
   disable_ipv4: Ci.nsIDNSService.RESOLVE_DISABLE_IPV4,
   disable_ipv6: Ci.nsIDNSService.RESOLVE_DISABLE_IPV6,
+  disable_trr: 0,
   offline: Ci.nsIDNSService.RESOLVE_OFFLINE,
   priority_low: Ci.nsIDNSService.RESOLVE_PRIORITY_LOW,
   priority_medium: Ci.nsIDNSService.RESOLVE_PRIORITY_MEDIUM,
@@ -35,6 +36,7 @@ this.dns = class extends ExtensionAPI {
             let request;
             let response = {
               addresses: [],
+              isTRR: false,
             };
             let listener = {
               onLookupComplete: function (inRequest, inRecord, inStatus) {

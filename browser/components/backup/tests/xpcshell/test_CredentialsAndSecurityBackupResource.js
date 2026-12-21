@@ -13,7 +13,7 @@ const { CredentialsAndSecurityBackupResource } = ChromeUtils.importESModule(
 add_task(async function test_measure() {
   Services.fog.testResetFOG();
 
-  const EXPECTED_CREDENTIALS_KILOBYTES_SIZE = 400;
+  const EXPECTED_CREDENTIALS_KILOBYTES_SIZE = 402;
   const EXPECTED_SECURITY_KILOBYTES_SIZE = 231;
 
   // Create resource files in temporary directory
@@ -26,6 +26,7 @@ add_task(async function test_measure() {
     // Set up credentials files
     { path: "key4.db", sizeInKB: 300 },
     { path: "credentialstate.sqlite", sizeInKB: 100 },
+    { path: "proxy-credentials.json", sizeInKB: 2 },
     // Set up security files
     { path: "cert9.db", sizeInKB: 230 },
     { path: "pkcs11.txt", sizeInKB: 1 },
@@ -75,7 +76,10 @@ add_task(async function test_backup() {
     "CredentialsAndSecurityBackupResource-staging-test"
   );
 
-  const simpleCopyFiles = [{ path: "pkcs11.txt", sizeInKB: 1 }];
+  const simpleCopyFiles = [
+    { path: "pkcs11.txt", sizeInKB: 1 },
+    { path: "proxy-credentials.json", sizeInKB: 2 },
+  ];
   await createTestFiles(sourcePath, simpleCopyFiles);
 
   // Create our fake database files. We don't expect these to be copied to the
@@ -163,6 +167,7 @@ add_task(async function test_recover() {
     { path: "cert9.db" },
     { path: "key4.db" },
     { path: "pkcs11.txt" },
+    { path: "proxy-credentials.json" },
   ];
   await createTestFiles(recoveryPath, files);
   const excludedFiles = [

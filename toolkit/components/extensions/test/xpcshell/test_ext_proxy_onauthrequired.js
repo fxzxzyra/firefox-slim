@@ -299,3 +299,76 @@ add_task(async function test_webRequest_auth_proxy_system() {
   ]);
   await handlingExt.unload();
 });
+
+add_task(async function test_saved_proxy_autologin() {
+  do_get_profile();
+  const { ProxyCredentials } = ChromeUtils.importESModule(
+    "moz-src:///toolkit/components/prompts/src/ProxyCredentials.sys.mjs"
+  );
+  Services.prefs.setBoolPref("signon.autologin.proxy", true);
+  authManager.clearAll();
+  registerCleanupFunction(async () => {
+    Services.prefs.clearUserPref("signon.autologin.proxy");
+    authManager.clearAll();
+    await ProxyCredentials.clear();
+  });
+  const port = proxy.identity.primaryPort;
+  const realm = "saved-proxy";
+  await ProxyCredentials.save(
+    {
+      proxyInfo: { type: "http", host: "localhost", port },
+      loadInfo: { originAttributes: { privateBrowsingId: 0 } },
+    },
+    {
+      flags: Ci.nsIAuthInformation.AUTH_PROXY,
+      realm,
+      authenticationScheme: "basic",
+      username: "proxy-user",
+      password: "proxy-secret",
+      domain: "",
+    }
+  );
+  proxy.registerPathHandler("/saved-proxy", (request, response) => {
+    if (
+      request.hasHeader("Proxy-Authorization") &&
+      request.getHeader("Proxy-Authorization") ===
+        "Basic " + btoa("proxy-user:proxy-secret")
+    ) {
+      response.setStatusLine(request.httpVersion, 200, "OK");
+      response.write("saved credentials accepted");
+    } else {
+      response.setStatusLine(
+        request.httpVersion,
+        407,
+        "Proxy authentication required"
+      );
+      response.setHeader("Proxy-Authenticate", `Basic realm="${realm}"`, false);
+    }
+  });
+  const extension = getExtension(function background(proxyPort) {
+    browser.proxy.onRequest.addListener(
+      () => ({ type: "http", host: "localhost", port: proxyPort }),
+      { urls: ["<all_urls>"] }
+    );
+    browser.test.sendMessage("ready");
+  });
+  await extension.startup();
+  await extension.awaitMessage("ready");
+  try {
+    const result = await new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.mozBackgroundRequest = true;
+      xhr.open("GET", "http://mozilla.org/saved-proxy");
+      xhr.onload = () =>
+        resolve({ status: xhr.status, body: xhr.responseText });
+      xhr.onerror = () => reject(new Error("Proxy authentication failed"));
+      xhr.send();
+    });
+    Assert.equal(result.status, 200);
+    Assert.equal(result.body, "saved credentials accepted");
+  } finally {
+    await extension.unload();
+    authManager.clearAll();
+    await ProxyCredentials.clear();
+  }
+});

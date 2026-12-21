@@ -20,4 +20,5 @@ XPIDL_MODULE = "authprompter"
 
 MOZ_SRC_FILES += [
     "AuthPrompter.sys.mjs",
+    "ProxyCredentials.sys.mjs",
 ]

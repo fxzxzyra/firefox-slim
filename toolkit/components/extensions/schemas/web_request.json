@@ -366,6 +366,11 @@
             "type": "boolean",
             "description": "True if the TLS connection made OCSP requests.",
             "optional": true
+          },
+          "usedPrivateDns": {
+            "type": "boolean",
+            "description": "True if the TLS connection used a privacy-preserving DNS transport like DNS-over-HTTPS.",
+            "optional": true
           }
         }
       },
