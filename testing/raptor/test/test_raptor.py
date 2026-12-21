@@ -83,6 +83,39 @@ def test_direct_playback_sets_desktop_chrome_origin_overrides():
     assert not any(arg.startswith("--proxy-server=") for arg in args)
 
 
+@pytest.mark.parametrize("app", ["firefox", "chrome"])
+def test_browser_metadata_from_application(app):
+    runner = object.__new__(BrowsertimeDesktop)
+    runner.config = {"app": app, "binary": "/tmp/browser", "platform": "linux"}
+    with mock.patch(
+        "perftest.mozversion.get_version",
+        return_value={"application_name": app, "application_version": "161.0.1"},
+    ):
+        assert runner.get_browser_meta() == (app, "161.0.1")
+
+
+@pytest.mark.parametrize(
+    "app, output",
+    [("firefox", "Mozilla Firefox 161.0.1\n"), ("chrome", "Google Chrome 161.0.1\n")],
+)
+def test_browser_metadata_from_version_command(app, output):
+    runner = object.__new__(BrowsertimeDesktop)
+    runner.config = {"app": app, "binary": "/tmp/browser", "platform": "linux"}
+    with mock.patch("perftest.mozversion.get_version", side_effect=ValueError):
+        with mock.patch(
+            "perftest.subprocess.run", return_value=mock.Mock(stdout=output)
+        ):
+            assert runner.get_browser_meta() == (app, "161.0.1")
+
+
+def test_browser_metadata_unavailable():
+    runner = object.__new__(BrowsertimeDesktop)
+    runner.config = {"app": "firefox", "binary": "/tmp/browser", "platform": "linux"}
+    with mock.patch("perftest.mozversion.get_version", side_effect=ValueError):
+        with mock.patch("perftest.subprocess.run", side_effect=OSError):
+            assert runner.get_browser_meta() == (None, None)
+
+
 def test_direct_playback_forwards_both_android_ports():
     perftest = mock.Mock()
     perftest.is_localhost = True

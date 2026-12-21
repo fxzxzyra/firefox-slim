@@ -572,9 +572,123 @@ class Perftest(metaclass=ABCMeta):
     def setup_chrome_args(self):
         pass
 
-    @abstractmethod
+    def desktop_chrome_args(self, test):
+        """Returns cmd line options required to run pageload tests on Desktop Chrome
+        and Chromium as Release (CaR). Also add the cmd line options to turn on the
+        proxy and ignore security certificate errors if using host localhost, 127.0.0.1.
+        """
+        chrome_args = ["--use-mock-keychain", "--no-default-browser-check"]
+
+        if test.get("playback", False):
+            chrome_args.extend(self.playback_chrome_args())
+
+        if self.debug_mode:
+            chrome_args.extend(["--auto-open-devtools-for-tabs"])
+
+        chrome_args.extend(
+            arg.strip()
+            for arg in test.get("chrome_args", "").splitlines()
+            if arg.strip()
+        )
+
+        return chrome_args
+
     def get_browser_meta(self):
-        pass
+        """Returns the browser name and version in a tuple (name, version).
+
+        On desktop, we use mozversion but a fallback method also exists
+        for non-firefox browsers, where mozversion is known to fail. The
+        methods are OS-specific, with windows being the outlier.
+        """
+        browser_name = None
+        browser_version = None
+
+        try:
+            meta = mozversion.get_version(binary=self.config["binary"])
+            browser_name = meta.get("application_name")
+            browser_version = meta.get("application_version")
+        except Exception as e:
+            LOG.warning(
+                "Failed to get browser meta data through mozversion: "
+                f"{e.__class__.__name__}-{e}"
+            )
+            LOG.info("Attempting to get version through fallback method...")
+
+            # Fall-back method to get browser version on desktop
+            try:
+                if "mac" in self.config["platform"]:
+                    import plistlib
+
+                    for plist_file in ("version.plist", "Info.plist"):
+                        try:
+                            binary_path = pathlib.Path(self.config["binary"])
+                            plist_path = binary_path.parent.parent.joinpath(plist_file)
+                            with plist_path.open("rb") as plist_file_content:
+                                plist = plistlib.load(plist_file_content)
+                        except FileNotFoundError:
+                            pass
+                    browser_name = self.config["app"]
+                    short_version = plist.get("CFBundleShortVersionString")
+                    if self.config["app"] in SAFARI_APPS:
+                        bundle_version = plist.get("CFBundleVersion")
+                        if short_version and bundle_version:
+                            browser_version = f"{short_version} ({bundle_version})"
+                        else:
+                            browser_version = short_version or bundle_version
+                    else:
+                        browser_version = short_version
+                elif "linux" in self.config["platform"]:
+                    command = [self.config["binary"], "--version"]
+                    proc = subprocess.run(
+                        command, check=False, timeout=10, capture_output=True, text=True
+                    )
+
+                    bmeta = proc.stdout.split("\n")
+                    meta_re = re.compile(r"([A-z\s]+)\s+([\w.]*)")
+                    if len(bmeta) != 0:
+                        match = meta_re.match(bmeta[0])
+                        if match:
+                            browser_name = self.config["app"]
+                            browser_version = match.group(2)
+                    else:
+                        LOG.info("Couldn't get browser version and name")
+                else:
+                    # Define the PowerShell command. We use this method on Windows since WMIC will
+                    # soon be deprecated.
+                    binary_path = self.config.get("binary")
+                    command = rf'(Get-ItemProperty -Path "{binary_path}").VersionInfo.FileVersion'
+                    LOG.info(
+                        "Attempting to get browser application version with powershell..."
+                    )
+                    bmeta = subprocess.check_output(
+                        ["powershell", "-Command", command],
+                        text=True,
+                    )
+                    if not bmeta:
+                        LOG.warning("Unable to acquire browser version")
+                    else:
+                        browser_version = bmeta.strip()
+                        browser_name = self.config["app"]
+                        LOG.info(
+                            f"Successfully acquired browser version: {browser_version}"
+                        )
+            except Exception as e:
+                LOG.warning(
+                    "Failed to get browser meta data through fallback method: "
+                    f"{e.__class__.__name__}-{e}"
+                )
+
+        if not browser_name:
+            LOG.warning("Could not find a browser name")
+        else:
+            LOG.info(f"Browser name: {browser_name}")
+
+        if not browser_version:
+            LOG.warning("Could not find a browser version")
+        else:
+            LOG.info(f"Browser version: {browser_version}")
+
+        return (browser_name, browser_version)
 
     def run_tests(self, tests):
         tests_to_run = tests
@@ -919,136 +1033,3 @@ class PerftestAndroid(Perftest):
             f"setting profile prefs to turn on the android app proxy: {proxy_prefs}"
         )
         self.profile.set_preferences(proxy_prefs)
-
-
-class PerftestDesktop(Perftest):
-    """Mixin class for Desktop-specific Perftest subclasses"""
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-
-    def setup_chrome_args(self, test):
-        """Sets up chrome/chromium cmd-line arguments.
-
-        Needs to be "implemented" here to deal with Python 2
-        unittest failures.
-        """
-        raise NotImplementedError
-
-    def desktop_chrome_args(self, test):
-        """Returns cmd line options required to run pageload tests on Desktop Chrome
-        and Chromium as Release (CaR). Also add the cmd line options to turn on the
-        proxy and ignore security certificate errors if using host localhost, 127.0.0.1.
-        """
-        chrome_args = ["--use-mock-keychain", "--no-default-browser-check"]
-
-        if test.get("playback", False):
-            chrome_args.extend(self.playback_chrome_args())
-
-        if self.debug_mode:
-            chrome_args.extend(["--auto-open-devtools-for-tabs"])
-
-        chrome_args.extend(
-            arg.strip()
-            for arg in test.get("chrome_args", "").splitlines()
-            if arg.strip()
-        )
-
-        return chrome_args
-
-    def get_browser_meta(self):
-        """Returns the browser name and version in a tuple (name, version).
-
-        On desktop, we use mozversion but a fallback method also exists
-        for non-firefox browsers, where mozversion is known to fail. The
-        methods are OS-specific, with windows being the outlier.
-        """
-        browser_name = None
-        browser_version = None
-
-        try:
-            meta = mozversion.get_version(binary=self.config["binary"])
-            browser_name = meta.get("application_name")
-            browser_version = meta.get("application_version")
-        except Exception as e:
-            LOG.warning(
-                "Failed to get browser meta data through mozversion: "
-                f"{e.__class__.__name__}-{e}"
-            )
-            LOG.info("Attempting to get version through fallback method...")
-
-            # Fall-back method to get browser version on desktop
-            try:
-                if "mac" in self.config["platform"]:
-                    import plistlib
-
-                    for plist_file in ("version.plist", "Info.plist"):
-                        try:
-                            binary_path = pathlib.Path(self.config["binary"])
-                            plist_path = binary_path.parent.parent.joinpath(plist_file)
-                            with plist_path.open("rb") as plist_file_content:
-                                plist = plistlib.load(plist_file_content)
-                        except FileNotFoundError:
-                            pass
-                    browser_name = self.config["app"]
-                    short_version = plist.get("CFBundleShortVersionString")
-                    if self.config["app"] in SAFARI_APPS:
-                        bundle_version = plist.get("CFBundleVersion")
-                        if short_version and bundle_version:
-                            browser_version = f"{short_version} ({bundle_version})"
-                        else:
-                            browser_version = short_version or bundle_version
-                    else:
-                        browser_version = short_version
-                elif "linux" in self.config["platform"]:
-                    command = [self.config["binary"], "--version"]
-                    proc = subprocess.run(
-                        command, check=False, timeout=10, capture_output=True, text=True
-                    )
-
-                    bmeta = proc.stdout.split("\n")
-                    meta_re = re.compile(r"([A-z\s]+)\s+([\w.]*)")
-                    if len(bmeta) != 0:
-                        match = meta_re.match(bmeta[0])
-                        if match:
-                            browser_name = self.config["app"]
-                            browser_version = match.group(2)
-                    else:
-                        LOG.info("Couldn't get browser version and name")
-                else:
-                    # Define the PowerShell command. We use this method on Windows since WMIC will
-                    # soon be deprecated.
-                    binary_path = self.config.get("binary")
-                    command = rf'(Get-ItemProperty -Path "{binary_path}").VersionInfo.FileVersion'
-                    LOG.info(
-                        "Attempting to get browser application version with powershell..."
-                    )
-                    bmeta = subprocess.check_output(
-                        ["powershell", "-Command", command],
-                        text=True,
-                    )
-                    if not bmeta:
-                        LOG.warning("Unable to acquire browser version")
-                    else:
-                        browser_version = bmeta.strip()
-                        browser_name = self.config["app"]
-                        LOG.info(
-                            f"Successfully acquired browser version: {browser_version}"
-                        )
-            except Exception as e:
-                LOG.warning(
-                    "Failed to get browser meta data through fallback method: "
-                    f"{e.__class__.__name__}-{e}"
-                )
-
-        if not browser_name:
-            LOG.warning("Could not find a browser name")
-        else:
-            LOG.info(f"Browser name: {browser_name}")
-
-        if not browser_version:
-            LOG.warning("Could not find a browser version")
-        else:
-            LOG.info(f"Browser version: {browser_version}")
-
-        return (browser_name, browser_version)

@@ -7,17 +7,13 @@
 import sys
 
 from logger.logger import RaptorLogger
-from perftest import PerftestDesktop
 
 from .base import Browsertime
 
 LOG = RaptorLogger(component="raptor-browsertime-desktop")
 
 
-class BrowsertimeDesktop(PerftestDesktop, Browsertime):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-
+class BrowsertimeDesktop(Browsertime):
     @property
     def browsertime_args(self):
         binary_path = self.config["binary"]
