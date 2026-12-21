@@ -67,7 +67,6 @@
 #include "nsIContent.h"
 #include "nsIDOMWindowUtils.h"
 #include "nsIScreenManager.h"
-#include "nsISimpleEnumerator.h"
 #include "nsIWidgetListener.h"
 #include "nsMenuPopupFrame.h"
 #include "nsRefPtrHashtable.h"
@@ -2064,37 +2063,17 @@ void nsIWidget::ResolveIconName(const nsAString& aIconName,
                                 const nsAString& aIconSuffix,
                                 nsIFile** aResult) {
   *aResult = nullptr;
-
   nsCOMPtr<nsIProperties> dirSvc =
       do_GetService(NS_DIRECTORY_SERVICE_CONTRACTID);
-  if (!dirSvc) return;
-
-  // first check auxilary chrome directories
-
-  nsCOMPtr<nsISimpleEnumerator> dirs;
-  dirSvc->Get(NS_APP_CHROME_DIR_LIST, NS_GET_IID(nsISimpleEnumerator),
-              getter_AddRefs(dirs));
-  if (dirs) {
-    bool hasMore;
-    while (NS_SUCCEEDED(dirs->HasMoreElements(&hasMore)) && hasMore) {
-      nsCOMPtr<nsISupports> element;
-      dirs->GetNext(getter_AddRefs(element));
-      if (!element) continue;
-      nsCOMPtr<nsIFile> file = do_QueryInterface(element);
-      if (!file) continue;
-      if (ResolveIconNameHelper(file, aIconName, aIconSuffix)) {
-        NS_ADDREF(*aResult = file);
-        return;
-      }
-    }
+  if (!dirSvc) {
+    return;
   }
-
-  // then check the main app chrome directory
-
   nsCOMPtr<nsIFile> file;
-  dirSvc->Get(NS_APP_CHROME_DIR, NS_GET_IID(nsIFile), getter_AddRefs(file));
-  if (file && ResolveIconNameHelper(file, aIconName, aIconSuffix))
-    NS_ADDREF(*aResult = file);
+  nsresult rv = dirSvc->Get(NS_APP_CHROME_DIR, NS_GET_IID(nsIFile),
+                           getter_AddRefs(file));
+  if (NS_SUCCEEDED(rv) && ResolveIconNameHelper(file, aIconName, aIconSuffix)) {
+    file.forget(aResult);
+  }
 }
 
 void nsIWidget::SetSizeConstraints(const SizeConstraints& aConstraints) {

@@ -100,7 +100,6 @@ SOURCE_HEADERS += [
     "BrowserDefines.h",
 ]
 
-# Use private libraries from both dist/bin and the installed layout.
 OS_LIBS += [
-    "-Wl,-rpath=\\$$ORIGIN:\\$$ORIGIN/" + CONFIG["MOZ_APP_LIBDIR_FROM_BINDIR"],
+    "-Wl,-rpath=\\$$ORIGIN/" + CONFIG["MOZ_APP_LIBDIR_FROM_BINDIR"],
 ]

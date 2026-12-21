@@ -37,8 +37,6 @@
 #define NS_APP_RES_DIR "ARes"
 #define NS_APP_CHROME_DIR "AChrom"
 
-#define NS_APP_CHROME_DIR_LIST "AChromDL"
-
 // --------------------------------------------------------------------------------------
 // Files and directories which exist on a per-profile basis
 // These locations are typically provided by the profile mgr
@@ -64,9 +62,6 @@
 
 #define NS_APP_USER_PANELS_50_FILE "UPnls"
 #define NS_APP_CACHE_PARENT_DIR "cachePDir"
-
-#define NS_APP_INSTALL_CLEANUP_DIR \
-  "XPIClnupD"  // location of xpicleanup.dat xpicleanup.exe
 
 #define NS_APP_INDEXEDDB_PARENT_DIR "indexedDBPDir"
 

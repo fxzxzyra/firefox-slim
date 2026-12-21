@@ -45,6 +45,11 @@
 
 - Preserve HTTP, HTTPS and SOCKS proxy support, including SOCKS4a and SOCKS5 proxy-side hostname resolution and their user-configurable preferences. Proxy-side DNS is part of the selected proxy transport, not the removed browser DoH resolver.
 
+# Linux installation boundaries
+
+- Use configured FHS library, helper and data directories directly. Do not reintroduce adjacent-library layout probing, resource aliases in the private library directory or fallbacks to abandoned installed layouts.
+- Select build-tree execution explicitly with the existing `MOZ_DEVELOPER_OBJ_DIR` environment through mach and test launchers. Keep this development boundary separate from installed paths and from migrations of valuable profile data.
+
 # Linux runtime libraries
 
 - During each dependency review, implement compatible runtime-library reuse with a reversible build selection, rather than only listing candidates.

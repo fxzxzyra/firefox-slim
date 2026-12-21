@@ -8,7 +8,6 @@
 #include "nsIFile.h"
 #include "nsIURI.h"
 #include "nsIJARURI.h"
-#include "nsIProperties.h"
 #include "nsIDirectoryEnumerator.h"
 #include "nsDirectoryServiceDefs.h"
 #include "nsNetUtil.h"
@@ -165,29 +164,12 @@ void nsHyphenationManager::LoadPatternList() {
   LoadPatternListFromOmnijar(Omnijar::GRE);
   LoadPatternListFromOmnijar(Omnijar::APP);
 
-  nsCOMPtr<nsIProperties> dirSvc =
-      do_GetService(NS_DIRECTORY_SERVICE_CONTRACTID);
-  if (!dirSvc) {
-    return;
-  }
-
-  nsresult rv;
-  nsCOMPtr<nsIFile> greDir;
-  rv = dirSvc->Get(NS_GRE_DIR, NS_GET_IID(nsIFile), getter_AddRefs(greDir));
+  nsCOMPtr<nsIFile> resourceDir;
+  nsresult rv = NS_GetSpecialDirectory(XRE_APP_RESOURCE_DIR,
+                                      getter_AddRefs(resourceDir));
   if (NS_SUCCEEDED(rv)) {
-    greDir->AppendNative("hyphenation"_ns);
-    LoadPatternListFromDir(greDir);
-  }
-
-  nsCOMPtr<nsIFile> appDir;
-  rv = dirSvc->Get(NS_XPCOM_CURRENT_PROCESS_DIR, NS_GET_IID(nsIFile),
-                   getter_AddRefs(appDir));
-  if (NS_SUCCEEDED(rv)) {
-    appDir->AppendNative("hyphenation"_ns);
-    bool equals;
-    if (NS_SUCCEEDED(appDir->Equals(greDir, &equals)) && !equals) {
-      LoadPatternListFromDir(appDir);
-    }
+    resourceDir->AppendNative("hyphenation"_ns);
+    LoadPatternListFromDir(resourceDir);
   }
 
   nsCOMPtr<nsIFile> profileDir;

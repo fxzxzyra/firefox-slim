@@ -3047,7 +3047,7 @@ void gfxFcPlatformFontList::ActivateBundledFonts() {
   if (!mBundledFontsInitialized) {
     mBundledFontsInitialized = true;
     nsCOMPtr<nsIFile> localDir;
-    nsresult rv = NS_GetSpecialDirectory(NS_GRE_DIR, getter_AddRefs(localDir));
+    nsresult rv = NS_GetSpecialDirectory(XRE_APP_RESOURCE_DIR, getter_AddRefs(localDir));
     if (NS_FAILED(rv)) {
       return;
     }

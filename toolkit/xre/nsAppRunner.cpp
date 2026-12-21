@@ -1780,21 +1780,21 @@ nsresult XRE_GetRuntimeDirectory(nsIFile** aResult) {
 
 static nsresult GetApplicationDirectory(const nsACString& aRelativePath,
                                        nsIFile** aResult) {
-  nsCOMPtr<nsIFile> directory;
-  MOZ_TRY(XRE_GetRuntimeDirectory(getter_AddRefs(directory)));
-  nsCOMPtr<nsIFile> executable;
-  MOZ_TRY(XRE_GetBinaryPath(getter_AddRefs(executable)));
-  nsCOMPtr<nsIFile> parent;
-  MOZ_TRY(executable->GetParent(getter_AddRefs(parent)));
-  bool inPlace;
-  MOZ_TRY(parent->Equals(directory, &inPlace));
-  if (!inPlace) {
-    nsAutoCString path(directory->NativePath());
+  nsAutoCString path;
+  const char* objDir = PR_GetEnv("MOZ_DEVELOPER_OBJ_DIR");
+  if (objDir && *objDir) {
+    path.Assign(objDir);
+    path.Append("/dist/bin");
+  } else {
+    nsCOMPtr<nsIFile> runtime;
+    MOZ_TRY(XRE_GetRuntimeDirectory(getter_AddRefs(runtime)));
+    path.Assign(runtime->NativePath());
     path.Append('/');
     path.Append(aRelativePath);
-    MOZ_TRY(NS_NewNativeLocalFile(path, getter_AddRefs(directory)));
-    MOZ_TRY(directory->Normalize());
   }
+  nsCOMPtr<nsIFile> directory;
+  MOZ_TRY(NS_NewNativeLocalFile(path, getter_AddRefs(directory)));
+  MOZ_TRY(directory->Normalize());
   directory.forget(aResult);
   return NS_OK;
 }

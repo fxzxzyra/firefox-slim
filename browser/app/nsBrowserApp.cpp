@@ -185,18 +185,17 @@ static nsresult InitXPCOMGlue(LibLoadingStrategy aLibLoadingStrategy) {
   *directoryEnd = '\0';
 
   char libraryPath[MAXPATHLEN];
-  int length = snprintf(libraryPath, sizeof(libraryPath), "%s/%s",
-                        exePath.get(), XPCOM_DLL);
-  if (length < 0 || size_t(length) >= sizeof(libraryPath)) {
-    return NS_ERROR_FILE_NAME_TOO_LONG;
-  }
-  // Uninstalled builds keep executables and libraries together in dist/bin.
-  if (access(libraryPath, F_OK) != 0) {
+  const char* objDir = getenv("MOZ_DEVELOPER_OBJ_DIR");
+  int length;
+  if (objDir && *objDir) {
+    length = snprintf(libraryPath, sizeof(libraryPath), "%s/dist/bin/%s",
+                      objDir, XPCOM_DLL);
+  } else {
     length = snprintf(libraryPath, sizeof(libraryPath), "%s/%s/%s",
                       exePath.get(), MOZ_APP_LIBDIR_FROM_BINDIR, XPCOM_DLL);
-    if (length < 0 || size_t(length) >= sizeof(libraryPath)) {
-      return NS_ERROR_FILE_NAME_TOO_LONG;
-    }
+  }
+  if (length < 0 || size_t(length) >= sizeof(libraryPath)) {
+    return NS_ERROR_FILE_NAME_TOO_LONG;
   }
 
   auto bootstrapResult =

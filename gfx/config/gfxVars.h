@@ -54,7 +54,6 @@ class MOZ_STACK_CLASS gfxVarsCollectUpdates;
   _(WebRenderSlowCpuFrameThreshold, float, 10.0)                   \
   _(UseSoftwareWebRender, bool, false)                             \
   _(PrimaryScreenDepth, int32_t, 0)                                \
-  _(GREDirectory, nsString, nsString())                            \
   _(ProfDirectory, nsString, nsString())                           \
   _(SwapIntervalGLX, bool, false)                                  \
   _(SwapIntervalEGL, bool, false)                                  \

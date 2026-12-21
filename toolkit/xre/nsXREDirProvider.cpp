@@ -232,8 +232,7 @@ nsXREDirProvider::GetFile(const char* aProperty, bool* aPersistent,
     rv = XRE_GetLibExecDirectory(getter_AddRefs(file));
   } else if (!strcmp(aProperty, XRE_APP_RESOURCE_DIR)) {
     rv = XRE_GetResourceDirectory(getter_AddRefs(file));
-  } else if (!strcmp(aProperty, NS_OS_CURRENT_PROCESS_DIR) ||
-             !strcmp(aProperty, NS_APP_INSTALL_CLEANUP_DIR)) {
+  } else if (!strcmp(aProperty, NS_OS_CURRENT_PROCESS_DIR)) {
     rv = GetAppDir()->Clone(getter_AddRefs(file));
   } else if (!strcmp(aProperty, NS_APP_PREF_DEFAULTS_50_DIR)) {
     // Same as NS_GRE_DIR
@@ -389,15 +388,6 @@ nsXREDirProvider::GetFiles(const char* aProperty,
       LoadDirIntoArray(mGREDir, kAppendBackgroundTasksPrefDir, directories);
       LoadDirIntoArray(mXULAppDir, kAppendBackgroundTasksPrefDir, directories);
     }
-
-    rv = NS_NewArrayEnumerator(aResult, directories, NS_GET_IID(nsIFile));
-  } else if (!strcmp(aProperty, NS_APP_CHROME_DIR_LIST)) {
-    // NS_APP_CHROME_DIR_LIST is only used to get default (native) icons
-    // for OS window decoration.
-
-    static const char* const kAppendChromeDir[] = {"chrome", nullptr};
-    nsCOMArray<nsIFile> directories;
-    LoadDirIntoArray(mXULAppDir, kAppendChromeDir, directories);
 
     rv = NS_NewArrayEnumerator(aResult, directories, NS_GET_IID(nsIFile));
   }

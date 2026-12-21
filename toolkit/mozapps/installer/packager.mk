@@ -180,8 +180,6 @@ install:: prepare-package
 	  if test -d "$(DIST)/$(MOZ_PKG_DIR)/$${dir}"; then \
 	    install -d "$(DESTDIR)$(datadir)/$(MOZ_APP_NAME)/$${dir}"; \
 	    cp -a "$(DIST)/$(MOZ_PKG_DIR)/$${dir}/." "$(DESTDIR)$(datadir)/$(MOZ_APP_NAME)/$${dir}/"; \
-	    install -d "$(DESTDIR)$(installdir)/$$(dirname "$${dir}")"; \
-	    ln -sfnr "$(DESTDIR)$(datadir)/$(MOZ_APP_NAME)/$${dir}" "$(DESTDIR)$(installdir)/$${dir}"; \
 	  fi; \
 	done
 	install -Dm644 "$(topsrcdir)/build-aux/org.mozilla.firefox.desktop" "$(DESTDIR)$(datadir)/applications/org.mozilla.firefox.desktop"

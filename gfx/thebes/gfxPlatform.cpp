@@ -776,18 +776,6 @@ void gfxPlatform::Init() {
     GPUProcessManager::Initialize();
     RDDProcessManager::Initialize();
 
-    nsCOMPtr<nsIFile> file;
-    nsresult rv = NS_GetSpecialDirectory(NS_GRE_DIR, getter_AddRefs(file));
-    if (NS_FAILED(rv)) {
-      gfxVars::SetGREDirectory(nsString());
-    } else {
-      nsAutoString path;
-      file->GetPath(path);
-      gfxVars::SetGREDirectory(nsString(path));
-    }
-  }
-
-  if (XRE_IsParentProcess()) {
     nsCOMPtr<nsIFile> profDir;
     nsresult rv = NS_GetSpecialDirectory(NS_APP_PROFILE_DIR_STARTUP,
                                          getter_AddRefs(profDir));

@@ -1221,6 +1221,7 @@ def gtest(
     # nsIFile cannot open the paths with non-Windows dir seperators.
     xre_path = os.path.join(os.path.normpath(command_context.topobjdir), "dist", "bin")
     gtest_env["MOZ_XRE_DIR"] = xre_path
+    gtest_env["MOZ_DEVELOPER_OBJ_DIR"] = command_context.topobjdir
     gtest_env["MOZ_GMP_PATH"] = os.pathsep.join(
         os.path.join(xre_path, p, "1.0") for p in ("gmp-fake", "gmp-fakeopenh264")
     )
@@ -2726,6 +2727,14 @@ def _run_desktop(
         "MOZ_DEVELOPER_OBJ_DIR": command_context.topobjdir,
         "RUST_BACKTRACE": "full",
     }
+    extra_env["LD_LIBRARY_PATH"] = os.pathsep.join(
+        path
+        for path in [
+            os.path.join(command_context.topobjdir, "dist", "bin"),
+            os.environ.get("LD_LIBRARY_PATH"),
+        ]
+        if path
+    )
 
     if (
         not use_appdata

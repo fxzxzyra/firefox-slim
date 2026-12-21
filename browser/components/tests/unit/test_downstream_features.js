@@ -446,3 +446,26 @@ add_task(async function test_background_task_process() {
     2
   );
 });
+
+add_task(function test_native_resources_use_shared_directory() {
+  const resources = Services.dirsvc.get("XREAppResources", Ci.nsIFile);
+  const chrome = Services.dirsvc.get("AChrom", Ci.nsIFile);
+  const expectedChrome = resources.clone();
+  expectedChrome.appendRelativePath("browser/chrome");
+  Assert.ok(
+    chrome.equals(expectedChrome),
+    "Native icons use the shared resource root"
+  );
+  const res = Services.dirsvc.get("ARes", Ci.nsIFile);
+  const expectedRes = resources.clone();
+  expectedRes.append("res");
+  Assert.ok(
+    res.equals(expectedRes),
+    "Raw resources use the shared resource root"
+  );
+  chrome.appendRelativePath("icons/default/default16.png");
+  Assert.ok(
+    chrome.isFile(),
+    "The native window icon is available at its configured location"
+  );
+});

@@ -28,7 +28,6 @@
 #define DEFAULTS_DIR_NAME "defaults"_ns
 #define DEFAULTS_PREF_DIR_NAME "pref"_ns
 #define RES_DIR_NAME "res"_ns
-#define CHROME_DIR_NAME "chrome"_ns
 
 //*****************************************************************************
 // nsAppFileLocationProvider::Constructor/Destructor
@@ -84,19 +83,15 @@ nsAppFileLocationProvider::GetFile(const char* aProp, bool* aPersistent,
   } else if (nsCRT::strcmp(aProp, NS_APP_USER_PROFILES_LOCAL_ROOT_DIR) == 0) {
     rv = GetDefaultUserProfileRoot(getter_AddRefs(localFile), true);
   } else if (nsCRT::strcmp(aProp, NS_APP_RES_DIR) == 0) {
-    rv = CloneMozBinDirectory(getter_AddRefs(localFile));
+    rv = XRE_GetResourceDirectory(getter_AddRefs(localFile));
     if (NS_SUCCEEDED(rv)) {
       rv = localFile->AppendRelativeNativePath(RES_DIR_NAME);
     }
   } else if (nsCRT::strcmp(aProp, NS_APP_CHROME_DIR) == 0) {
-    rv = CloneMozBinDirectory(getter_AddRefs(localFile));
+    rv = XRE_GetResourceDirectory(getter_AddRefs(localFile));
     if (NS_SUCCEEDED(rv)) {
-      rv = localFile->AppendRelativeNativePath(CHROME_DIR_NAME);
+      rv = localFile->AppendRelativeNativePath("browser/chrome"_ns);
     }
-  } else if (nsCRT::strcmp(aProp, NS_APP_INSTALL_CLEANUP_DIR) == 0) {
-    // This is cloned so that embeddors will have a hook to override
-    // with their own cleanup dir.  See bugzilla bug #105087
-    rv = CloneMozBinDirectory(getter_AddRefs(localFile));
   }
 
   if (localFile && NS_SUCCEEDED(rv)) {
