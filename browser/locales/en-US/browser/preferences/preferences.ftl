@@ -70,10 +70,9 @@ pane-privacy-title3 = Privacy and security
 pane-privacy-section =
     .heading = Privacy and security
 
-pane-sync-title3 = Sync
 
-pane-ai-controls-title2 = AI controls
-  .title = AI controls
+
+
 
 pane-about-firefox-title = About { -brand-short-name }
   .title = { pane-about-firefox-title }
@@ -733,70 +732,9 @@ play-drm-content-learn-more = Learn more
 about-firefox-header =
     .heading = About { -brand-short-name }
 
-## Firefox updates
-
-update-application-heading =
-    .label = { -brand-short-name } updates
-    .description = Updates improve { -brand-short-name }’s speed, stability, and security.
-
-update-application-suppress-prompts-heading =
-    .label = Notifications
-
-update-application-updates-managed-by-os =
-    .message = Updates are managed by your operating system
-
 # Variables:
 # $version (string) - Firefox version
 update-application-version = Version { $version } <a data-l10n-name="learn-more">What’s new</a>
-
-update-history-2 =
-    .label = Show update history
-    .accesskey = p
-
-update-application-installation =
-    .label = Installation
-
-update-application-radio-group =
-    .aria-label = Installation
-
-update-application-auto-2 =
-    .label = Automatically install updates (recommended)
-    .accesskey = A
-
-update-application-check-choose-2 =
-    .label = Check for updates, but choose when to install
-    .accesskey = C
-
-update-application-background-enabled =
-    .label = When { -brand-short-name } is not running
-    .accesskey = W
-
-update-application-warning-cross-user-setting-2 =
-    .message = This setting will apply to all Windows accounts and { -brand-short-name } profiles using this installation of { -brand-short-name }.
-
-update-application-suppress-prompts-2 =
-    .label = Show fewer update reminders
-    .accesskey = n
-
-update-setting-write-failure-title2 = Error saving Update settings
-
-# Variables:
-#   $path (string) - Path to the configuration file
-# The newlines between the main text and the line containing the path is
-# intentional so the path is easier to identify.
-update-setting-write-failure-message2 =
-    { -brand-short-name } encountered an error and didn’t save this change. Note that changing this update setting requires permission to write to the file below. You or a system administrator may be able to resolve the error by granting the Users group full control to this file.
-
-    Could not write to file: { $path }
-
-update-in-progress-title = Update In Progress
-
-update-in-progress-message = Do you want { -brand-short-name } to continue with this update?
-
-update-in-progress-ok-button = &Discard
-# Continue is the cancel button so pressing escape or using a platform standard
-# method of closing the UI will not discard the update.
-update-in-progress-cancel-button = &Continue
 
 ## Firefox support
 
@@ -928,8 +866,7 @@ home-restore-defaults =
     .label = Restore Defaults
     .accesskey = R
 
-home-mode-choice-default-fx =
-    .label = { -firefox-home-brand-name } (Default)
+
 
 home-mode-choice-custom =
     .label = Custom URLs…
@@ -1229,123 +1166,6 @@ containers-site-remove-button =
 ## Privacy Section
 
 privacy-header = Browser Privacy
-
-## Privacy Section - Passwords
-
-# "Logins" is the former term for "Passwords". Users should find password settings
-# by searching for the former term "logins". It's not displayed in the UI.
-pane-privacy-passwords-header = Passwords
-    .searchkeywords = logins
-
-forms-passwords-header =
-    .label = Passwords
-    .aria-label = Passwords
-
-# Checkbox to control whether UI is shown to users to save or fill logins/passwords.
-forms-ask-to-save-passwords =
-    .label = Ask to save passwords
-    .accesskey = A
-forms-manage-password-exceptions =
-    .label = Manage password exceptions
-    .accesskey = M
-forms-exceptions =
-    .label = Exceptions…
-    .accesskey = x
-forms-suggest-passwords =
-    .label = Suggest strong passwords
-    .accesskey = S
-
-## Privacy Panel Settings
-
-privacy-panel-settings-header =
-    .label = Privacy panel settings
-    .description = Get help protecting your info online in { -brand-short-name }.
-
-preferences-relay-integration-checkbox2 =
-    .label = Suggest { -relay-brand-name } email masks to protect your email address
-    .accesskey = r
-relay-integration-learn-more-link = Learn more
-
-# Checkbox which controls filling saved logins into fields automatically when they appear, in some cases without user interaction.
-forms-fill-usernames-and-passwords =
-    .label = Fill usernames and passwords automatically
-    .accesskey = F
-forms-fill-usernames-and-passwords-2 =
-    .label = Save and autofill usernames and passwords
-    .accesskey = f
-forms-saved-passwords =
-    .label = Saved passwords
-    .accesskey = d
-forms-saved-passwords-2 =
-    .label = Manage saved passwords
-    .accesskey = d
-forms-saved-passwords-searchkeywords = Logins for the following sites are stored on your computer
-
-# Header for additional protections when managing password settings.
-forms-additional-protections-header =
-    .label = Additional protections
-forms-primary-pw-use =
-    .label = Use a primary password
-    .accesskey = U
-forms-primary-pw-use-2 =
-    .label = Use a primary password
-    .description = Adds an extra layer of security to protect your saved passwords.
-    .accesskey = U
-forms-primary-pw-set =
-    .label = Set primary password
-forms-primary-pw-on-2 = Primary password is <strong>ON</strong>
-forms-primary-pw-change-2 =
-    .label = Change primary password
-# Label for button to disable primary password.
-forms-primary-pw-turn-off =
-    .label = Turn it off
-# This operation requires the user to authenticate with the operating system (device sign-in)
-forms-os-reauth =
-    .label = Require device sign in to fill and manage passwords
-forms-os-reauth-2 =
-    .label = Require device sign in to manage passwords
-forms-primary-pw-learn-more-link = Learn more
-# This string uses the former name of the Primary Password feature
-# ("Master Password" in English) so that the preferences can be found
-# when searching for the old name. The accesskey is unused.
-forms-master-pw-change =
-    .label = Change Master Password…
-    .accesskey = M
-forms-primary-pw-change =
-    .label = Change Primary Password…
-    .accesskey = P
-# Leave this message empty if the translation for "Primary Password" matches
-# "Master Password" in your language. If you're editing the FTL file directly,
-# use { "" } as the value.
-forms-primary-pw-former-name = Formerly known as Master Password
-
-forms-primary-pw-fips-title = You are currently in FIPS mode. FIPS requires a non-empty Primary Password.
-forms-master-pw-fips-desc = Password Change Failed
-forms-windows-sso =
-    .label = Allow Windows single sign-on for Microsoft, work, and school accounts
-forms-windows-sso-learn-more-link = Learn more
-forms-windows-sso-desc = Manage accounts in your device settings
-
-windows-passkey-settings-label = Manage passkeys in system settings
-
-## OS Authentication dialog
-
-# This message can be seen by trying to add a Primary Password.
-primary-password-os-auth-dialog-message-win = To create a Primary Password, enter your Windows login credentials. This helps protect the security of your accounts.
-
-# This message can be seen by trying to add a Primary Password.
-# The macOS strings are preceded by the operating system with "Firefox is trying to "
-# and includes subtitle of "Enter password for the user "xxx" to allow this." These
-# notes are only valid for English. Please test in your locale.
-primary-password-os-auth-dialog-message-macosx = create a Primary Password
-master-password-os-auth-dialog-caption = { -brand-full-name }
-
-# The macOS string is preceded by the operating system with "Firefox is trying to ".
-autofill-creditcard-os-dialog-message = { PLATFORM () ->
-    [macos] change the settings for payment methods
-    *[other] { -brand-short-name } is trying to change the settings for payment methods. Use your device sign in to allow this.
-}
-autofill-creditcard-os-auth-dialog-caption = { -brand-full-name }
 
 ## Privacy Section - History
 
@@ -1972,85 +1792,6 @@ keyboard-and-scrolling-group =
 
 motion-and-link-group =
   .label = Motion and link styling
-
-## AI controls page
-
-preferences-ai-controls-header3 =
-    .heading = AI controls
-
-preferences-ai-controls-description = You always have a choice in { -brand-short-name }, including whether to use features enhanced with AI. More controls coming soon.
-
-preferences-ai-controls-block-ai-label = Block AI enhancements
-preferences-ai-controls-block-ai =
-    .label = { preferences-ai-controls-block-ai-label }
-preferences-ai-controls-block-ai-description = Blocking means you won’t see new or current AI enhancements in { -brand-short-name }, or pop-ups about them. <a data-l10n-name="link">Get more details</a> about what’s included and how to control traditional machine learning features, like search suggestions and recommendations.
-
-preferences-ai-controls-blocked-message =
-    .message = New and current AI enhancements are blocked by default. To unblock a specific feature, use the controls below.
-
-preferences-ai-controls-on-device-group =
-    .label = On-device AI
-    .description = These use small AI models that download to your device if you use the feature. This approach helps protect your privacy.
-
-preferences-ai-controls-translations-control =
-    .label = Translations
-    .description = Seamlessly browse the web in your preferred language.
-preferences-ai-controls-translations-more-link = More translations settings
-
-preferences-ai-controls-pdfjs-control =
-    .label = Image alt text in { -brand-short-name } PDF viewer
-    .description = When you add images to PDFs, this adds descriptions to make them accessible.
-
-preferences-ai-controls-tab-group-suggestions-control =
-    .label = Tab group suggestions
-    .description = Get suggestions to name and organize your tabs.
-
-preferences-ai-controls-key-points-control =
-    .label = Key points in link previews
-    .description = See a quick summary before opening a link.
-
-preferences-ai-controls-speech-recognition-control =
-    .label = Speech recognition
-    .description = Transcribe speech locally.
-
-preferences-ai-controls-sidebar-chatbot-group-3 =
-    .label = AI chatbot providers in sidebar
-    .description = Keep a chatbot in view as you browse. Choose from multiple providers and switch anytime.
-
-preferences-ai-controls-sidebar-chatbot-control =
-    .label = Chatbot in sidebar
-
-# This option means that a user will see the feature and can use it.
-preferences-ai-controls-state-available =
-    .label = Available
-# This option means a user has opted in to use the feature.
-preferences-ai-controls-state-enabled =
-    .label = Enabled
-# This option means the user won't see and can't use the feature. For on-device AI, any models already downloaded are removed.
-preferences-ai-controls-state-blocked =
-    .label = Blocked
-
-preferences-ai-controls-state-description-before = What the options mean:
-preferences-ai-controls-state-description-available = <strong>Available:</strong> You’ll see the feature and can use it.
-preferences-ai-controls-state-description-enabled = <strong>Enabled:</strong> You’ve opted in to use the feature.
-preferences-ai-controls-state-description-blocked = <strong>Blocked:</strong> You won’t see and can’t use the feature. For on-device AI, any models already downloaded are removed.
-
-preferences-ai-controls-block-confirmation-heading = Block AI enhancements?
-preferences-ai-controls-block-confirmation-description = You won’t see new or current AI enhancements in { -brand-short-name }, or pop-ups about them. Afterwards, you can unblock anything you want to keep using.
-
-preferences-ai-controls-block-confirmation-features-start = What will be blocked:
-preferences-ai-controls-block-confirmation-translations = Translations
-preferences-ai-controls-block-confirmation-pdfjs = Image alt text in { -brand-short-name } PDF viewer
-preferences-ai-controls-block-confirmation-tab-group-suggestions = Tab group suggestions
-preferences-ai-controls-block-confirmation-key-points = Key points in link previews
-preferences-ai-controls-block-confirmation-sidebar-chatbot = Chatbot providers in sidebar
-preferences-ai-controls-block-confirmation-speech-recognition = Speech recognition
-preferences-ai-controls-block-confirmation-features-after = Blocking also affects extensions that use AI provided by { -brand-short-name }.
-
-preferences-ai-controls-block-confirmation-cancel =
-    .label = Cancel
-preferences-ai-controls-block-confirmation-confirm =
-    .label = Block
 
 ## Privacy and security status card
 

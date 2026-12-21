@@ -9,8 +9,6 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from mozunit import main
-
 ROOT = Path(__file__).resolve().parents[4]
 spec = importlib.util.spec_from_file_location(
     "appservices_rust_runner",
@@ -136,4 +134,4 @@ class TestApplicationServicesRustRunner(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    main()
+    unittest.main()

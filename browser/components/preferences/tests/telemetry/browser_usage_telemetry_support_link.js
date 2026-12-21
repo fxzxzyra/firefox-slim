@@ -8,7 +8,7 @@ const { TelemetryTestUtils } = ChromeUtils.importESModule(
 );
 
 const telemetryKey = `browser.ui.interaction.preferences_${DEFAULT_PANE}`;
-const defaultPaneMetric = Glean.browserUiInteraction.preferencesPaneSync;
+const defaultPaneMetric = Glean.browserUiInteraction.preferencesPaneGeneral;
 
 let resetTelemetry = async () => {
   await Services.fog.testFlushAllChildren();
@@ -91,8 +91,8 @@ add_task(async function testSupportLinkTelemetry() {
     SETTING_ID,
     {
       id: SETTING_ID,
-      l10nId: "forms-suggest-passwords",
-      supportPage: "how-generate-secure-password-firefox",
+      l10nId: "browsing-use-autoscroll",
+      supportPage: "preferences",
     }
   );
   Assert.ok(settingControl, "setting control should exist");
@@ -128,11 +128,11 @@ add_task(async function testSupportLinkWithIdOverride() {
     SETTING_ID,
     {
       id: SETTING_ID,
-      l10nId: "forms-suggest-passwords",
+      l10nId: "browsing-use-autoscroll",
       options: [
         {
           id: LINK_ID,
-          supportPage: "how-generate-secure-password-firefox",
+          supportPage: "preferences",
           control: "a",
           slot: "support-link",
           controlAttrs: {

@@ -14,9 +14,6 @@ def migrate(ctx):
         target,
         transforms_from(
             """
-update-application-radio-group =
-    .aria-label = {COPY_PATTERN(from_path, "update-application-installation.label")}
-
 history-mode-radio-group =
     .aria-label = {COPY_PATTERN(from_path, "history-group.label")}
 
