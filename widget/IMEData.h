@@ -432,17 +432,9 @@ struct InputContext final {
 
   bool IsInputAttributeChanged(const InputContext& aOldContext) const {
     return mIMEState.mEnabled != aOldContext.mIMEState.mEnabled ||
-#if defined(ANDROID) || defined(MOZ_WIDGET_GTK) || defined(XP_WIN) || \
-    defined(XP_IOS)
-           // input type and inputmode are supported by Windows IME API, GTK
-           // IME API, Android IME API and iOS API.
            mHTMLInputType != aOldContext.mHTMLInputType ||
            mHTMLInputMode != aOldContext.mHTMLInputMode ||
-#endif
-           // autocapitalize is supported by Android IME API, GTK IME API, and
-           // iOS API
-           mAutocapitalize != aOldContext.mAutocapitalize ||
-           false;
+           mAutocapitalize != aOldContext.mAutocapitalize;
   }
 
   IMEState mIMEState;

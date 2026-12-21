@@ -15,10 +15,6 @@
 #  include <unistd.h>
 #endif
 
-#if defined(XP_IOS)
-#  include <libkern/OSCacheControl.h>
-#endif
-
 #include "jit/arm/Assembler-arm.h"
 #include "jit/FlushICache.h"  // js::jit::FlushICache
 #include "jit/RegisterSets.h"
@@ -499,9 +495,6 @@ void FlushICache(void* code, size_t size) {
 
 #elif defined(__FreeBSD__) || defined(__NetBSD__)
   __clear_cache(code, reinterpret_cast<char*>(code) + size);
-
-#elif defined(XP_IOS)
-  sys_icache_invalidate(code, size);
 
 #else
 #  error "Unexpected platform"
