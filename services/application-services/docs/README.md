@@ -1,17 +1,23 @@
 # Application Services Rust Components
 
-Application Services is collection of Rust Components. The components are used to enable Firefox, and related applications to integrate with Firefox accounts, sync and enable experimentation. Each component is built using a core of shared code written in Rust, wrapped with native language bindings for different platforms.
+This directory documents the application-service components retained in Firefox
+Slim. Their source is maintained directly in the browser tree, as described in
+the [component provenance and maintenance notes](../README.md).
 
+Retained components include [container identities](../components/fxcontainers/),
+[adult-domain filtering](../components/filter_adult/),
+[Remote Settings](../components/remote_settings/),
+[search configuration](../components/search/),
+[HTTP integration](../components/viaduct/) and
+[extension storage](../components/webext-storage/), together with their shared
+support crates. They use the root Cargo workspace and Gecko integration.
 
-## Contact us
-To contact the Application Services team you can:
-- Find us in the chat [#rust-components:mozilla.org](https://chat.mozilla.org/#/room/#rust-components:mozilla.org) ([How to connect](https://wiki.mozilla.org/Matrix#Connect_to_Matrix))
-- To report issues with sync on **Firefox Desktop**, file a bug in [Bugzilla for Firefox :: Sync](https://bugzilla.mozilla.org/enter_bug.cgi?product=Firefox&component=Sync)
-- To report issues with our components, file an issue in [the GitHub issue tracker](https://github.com/mozilla/application-services/issues)
-
-The source code is available [on GitHub](https://github.com/mozilla/application-services/).
+Start with the [build guide](building.md) and
+[component testing guide](howtos/testing-a-rust-component.md).
+The [documentation index](SUMMARY.md) also includes historical architectural
+notes, whose original platforms and components may no longer be retained.
 
 ## License
 
-The Application Services Source Code is subject to the terms of the Mozilla Public License v2.0.
-You can obtain a copy of the MPL at <https://mozilla.org/MPL/2.0/>.
+The Application Services Source Code is subject to the terms of the Mozilla
+Public License v2.0. You can obtain a copy at <https://mozilla.org/MPL/2.0/>.

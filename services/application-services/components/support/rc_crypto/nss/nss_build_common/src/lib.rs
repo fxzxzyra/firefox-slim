@@ -2,10 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-//! This shouldn't exist, but does because if something isn't going to link
-//! against `nss` but has an `nss`-enabled `sqlcipher` turned on (for example,
-//! by a `cargo` feature activated by something else in the workspace).
-//! it might need to issue link commands for NSS.
+//! Link application-service components to the NSS installation selected by
+//! the browser build, or to an explicitly prepared standalone installation.
 
 use std::{
     env,
@@ -56,7 +54,7 @@ fn get_nss() -> Result<(PathBuf, PathBuf), NoNssDir> {
             "NSS_DIR path (obtained via `env`) does not exist: {}",
             nss_dir.display()
         );
-        panic!("It looks like NSS is not built. Please run `libs/verify-[platform]-environment.sh` first!");
+        panic!("NSS_DIR must name a prepared NSS installation");
     }
     let lib_dir = nss_dir.join("lib");
     let include_dir = nss_dir.join("include");
@@ -82,26 +80,8 @@ fn link_nss_libs(kind: LinkingKind) {
     for lib in libs {
         println!("cargo:rustc-link-lib={}={}", kind_str, lib);
     }
-    // Link against C++ stdlib (for mozpkix)
-    let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap();
-    if target_os == "android" || target_os == "linux" {
-        println!("cargo:rustc-link-lib=stdc++");
-    } else {
-        println!("cargo:rustc-link-lib=c++");
-    }
-    let target_arch = env::var("CARGO_CFG_TARGET_ARCH").unwrap();
-    if target_arch == "x86_64" && target_os == "android" {
-        let android_home = env::var("ANDROID_HOME").expect("ANDROID_HOME not set");
-        const ANDROID_NDK_VERSION: &str = "29.0.14206865";
-        // One of these will exist, depending on the host platform.
-        const DARWIN_X86_64_LIB_DIR: &str =
-            "/toolchains/llvm/prebuilt/darwin-x86_64/lib/clang/21/lib/linux/";
-        println!("cargo:rustc-link-search={android_home}/ndk/{ANDROID_NDK_VERSION}/{DARWIN_X86_64_LIB_DIR}");
-        const LINUX_X86_64_LIB_DIR: &str =
-            "/toolchains/llvm/prebuilt/linux-x86_64/lib/clang/21/lib/linux/";
-        println!("cargo:rustc-link-search={android_home}/ndk/{ANDROID_NDK_VERSION}/{LINUX_X86_64_LIB_DIR}");
-        println!("cargo:rustc-link-lib=static=clang_rt.builtins-x86_64-android");
-    }
+    // mozpkix uses the Linux C++ standard library.
+    println!("cargo:rustc-link-lib=stdc++");
 }
 
 fn get_nss_libs(kind: LinkingKind) -> Vec<&'static str> {
@@ -127,7 +107,6 @@ fn get_nss_libs(kind: LinkingKind) -> Vec<&'static str> {
             ];
             // Hardware specific libs.
             let target_arch = env::var("CARGO_CFG_TARGET_ARCH").unwrap();
-            let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap();
             if target_arch == "arm" || target_arch == "aarch64" {
                 static_libs.push("armv8_c_lib");
             }
@@ -144,10 +123,7 @@ fn get_nss_libs(kind: LinkingKind) -> Vec<&'static str> {
             if target_arch == "x86_64" {
                 static_libs.push("hw-acc-crypto-avx");
                 static_libs.push("hw-acc-crypto-avx2");
-                // intel-gcm-wrap is not built for iOS simulator targets.
-                if target_os != "ios" {
-                    static_libs.push("intel-gcm-wrap_c_lib");
-                }
+                static_libs.push("intel-gcm-wrap_c_lib");
             }
             static_libs
         }

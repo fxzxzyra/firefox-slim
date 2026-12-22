@@ -1,23 +1,14 @@
-# Developing documentation
+# Maintaining documentation
 
-The documentation in this repository pertains to the application-services library, primarily the sync and storage components, firefox account client and the nimbus-sdk experimentation client.
+These documents describe the application-service components retained in Firefox
+Slim. Keep instructions aligned with the root workspace, configured browser
+build and [component tests](howtos/testing-a-rust-component.md).
 
-The markdown is converted to static HTML using [mdbook](https://rust-lang.github.io/mdBook/).  To add a new document, you need to add it to the SUMMARY.md file which produces the sidebar table of contents.
+Add relevant pages to [SUMMARY.md](SUMMARY.md) and keep local links valid when
+moving or removing a component. Update API examples and generated binding
+instructions with their consumers. Historical architectural decisions should
+clearly retain their original context.
 
-## Building documentation
-
-### Building the narrative (book) documentation
-
-The `mdbook` crate is required in order to build the documentation:
-
-```sh
-cargo install mdbook mdbook-mermaid mdbook-open-on-gh
-```
-
-The repository documents are be built with:
-
-```sh
-./tools/build.docs.sh
-```
-
-The built documentation is saved in `build/docs/book`.
+The browser documentation tooling is available through `./mach doc` from the
+repository root. This directory does not publish a separate SDK documentation
+site or copy standalone Cargo documentation into the source tree.

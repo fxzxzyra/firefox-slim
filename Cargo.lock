@@ -6693,7 +6693,6 @@ dependencies = [
  "error-support",
  "interrupt-support",
  "lazy_static",
- "libc",
  "parking_lot",
  "rusqlite 0.37.0",
  "tempfile",

@@ -24,8 +24,7 @@ pub type Result<T> = std::result::Result<T, Error>;
 /// could contain a file URL. Rusqlite takes advantage of this a bit, and says
 /// `AsRef<Path>` but really means "anything sqlite can take as an argument".
 ///
-/// Swift loves using file urls (the only support it has for file manipulation
-/// is through file urls), so it's handy to support them if possible.
+/// Callers may pass a file URL as well as a filesystem path.
 fn unurl_path(p: impl AsRef<Path>) -> PathBuf {
     p.as_ref()
         .to_str()
@@ -40,41 +39,13 @@ fn unurl_path(p: impl AsRef<Path>) -> PathBuf {
         .unwrap_or_else(|| p.as_ref().to_owned())
 }
 
-#[cfg(not(target_os = "android"))]
-fn canonicalize(path: &Path) -> std::io::Result<PathBuf> {
-    path.canonicalize()
-}
-
-/// `std::fs::canonicalize` asks `realpath` to allocate the resolved path and
-/// releases it with `free`. On Android those are not the same allocator when
-/// the caller links against mozglue, because bionic keeps its internal
-/// `malloc` calls to itself while `free` resolves to mozjemalloc. Passing a
-/// `PATH_MAX` buffer keeps the result caller owned.
-#[cfg(target_os = "android")]
-fn canonicalize(path: &Path) -> std::io::Result<PathBuf> {
-    use std::ffi::{CStr, CString, OsString};
-    use std::os::unix::ffi::{OsStrExt, OsStringExt};
-
-    let path = CString::new(path.as_os_str().as_bytes())?;
-    let mut buffer = [0 as libc::c_char; libc::PATH_MAX as usize];
-    // SAFETY: `buffer` is the `PATH_MAX` bytes `realpath` requires, and `path`
-    // is a valid NUL terminated string for the duration of the call.
-    let resolved = unsafe { libc::realpath(path.as_ptr(), buffer.as_mut_ptr()) };
-    if resolved.is_null() {
-        return Err(std::io::Error::last_os_error());
-    }
-    // SAFETY: on success `realpath` returns `buffer`, NUL terminated.
-    let bytes = unsafe { CStr::from_ptr(resolved) }.to_bytes().to_vec();
-    Ok(PathBuf::from(OsString::from_vec(bytes)))
-}
-
 /// As best as possible, convert `p` into an absolute path, resolving
 /// all symlinks along the way.
 ///
 /// If `p` is a file url, it's converted to a path before this.
 pub fn normalize_database_path(p: impl AsRef<Path>) -> Result<PathBuf> {
     let path = unurl_path(p);
-    if let Ok(canonical) = canonicalize(&path) {
+    if let Ok(canonical) = path.canonicalize() {
         return Ok(canonical);
     }
     // It probably doesn't exist yet. This is an error, although it seems to
@@ -94,7 +65,7 @@ pub fn normalize_database_path(p: impl AsRef<Path>) -> Result<PathBuf> {
         .parent()
         .ok_or_else(|| Error::IllegalDatabasePath(path.clone()))?;
 
-    let mut canonical = canonicalize(parent)?;
+    let mut canonical = parent.canonicalize()?;
     canonical.push(file_name);
     Ok(canonical)
 }
@@ -103,7 +74,6 @@ pub fn normalize_database_path(p: impl AsRef<Path>) -> Result<PathBuf> {
 mod test {
     use super::*;
 
-    #[cfg(unix)]
     #[test]
     fn test_unurl_path() {
         assert_eq!(
@@ -122,7 +92,7 @@ mod test {
 
         assert_eq!(
             normalize_database_path(&path).unwrap(),
-            canonicalize(&path).unwrap()
+            path.canonicalize().unwrap()
         );
     }
 
@@ -133,7 +103,7 @@ mod test {
 
         assert_eq!(
             normalize_database_path(&path).unwrap(),
-            canonicalize(dir.path()).unwrap().join("places.sqlite")
+            dir.path().canonicalize().unwrap().join("places.sqlite")
         );
     }
 
@@ -156,7 +126,6 @@ mod test {
         ));
     }
 
-    #[cfg(unix)]
     #[test]
     fn test_normalize_file_url() {
         let dir = tempfile::tempdir().unwrap();
@@ -166,11 +135,10 @@ mod test {
 
         assert_eq!(
             normalize_database_path(url.as_str()).unwrap(),
-            canonicalize(&path).unwrap()
+            path.canonicalize().unwrap()
         );
     }
 
-    #[cfg(unix)]
     #[test]
     fn test_normalize_resolves_symlink() {
         let dir = tempfile::tempdir().unwrap();
@@ -181,7 +149,7 @@ mod test {
 
         assert_eq!(
             normalize_database_path(&link).unwrap(),
-            canonicalize(&target).unwrap()
+            target.canonicalize().unwrap()
         );
     }
 }

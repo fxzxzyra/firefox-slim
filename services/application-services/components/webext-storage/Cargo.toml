@@ -4,7 +4,6 @@ edition = "2021"
 version = "0.1.0"
 authors = ["sync-team@mozilla.com"]
 license = "MPL-2.0"
-exclude = ["/android"]
 
 [dependencies]
 anyhow = "1.0"
