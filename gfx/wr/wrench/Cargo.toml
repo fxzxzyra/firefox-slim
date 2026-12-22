@@ -2,7 +2,6 @@
 name = "wrench"
 version = "0.3.0"
 authors = ["Vladimir Vukicevic <vladimir@pobox.com>"]
-build = "build.rs"
 license = "MPL-2.0"
 edition = "2018"
 
@@ -49,10 +48,6 @@ headless = [ "osmesa-sys", "osmesa-src" ]
 software = [ "swgl" ]
 debugger = [ "webrender/debugger" ]
 
-[target.'cfg(target_os = "windows")'.dependencies]
-dwrote = "0.11.5"
-mozangle = { version = "0.5.2", features = ["egl"] }
-
 [target.'cfg(target_os = "android")'.dependencies]
 libc = "0.2"
 android-activity = { version = "0.6", features = ["native-activity"] }
@@ -76,6 +71,3 @@ min_sdk_version = 26
 [package.metadata.android.application]
 label = "Wrench"
 debuggable = true
-
-[build-dependencies]
-cc = "1.0"

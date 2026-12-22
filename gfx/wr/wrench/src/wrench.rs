@@ -2,14 +2,12 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-
 use gleam::gl;
 use std::cell::RefCell;
 use std::rc::Rc;
 use crate::blob;
 use crossbeam::sync::chase_lev;
-#[cfg(windows)]
-use dwrote;
+
 #[cfg(all(unix, not(target_os = "android")))]
 use font_loader::system_fonts;
 use winit::event_loop::EventLoopProxy;
@@ -596,25 +594,6 @@ impl Wrench {
         )
     }
 
-    #[cfg(target_os = "windows")]
-    pub fn font_key_from_native_handle(&mut self, descriptor: &NativeFontHandle) -> FontKey {
-        let key = self.api.generate_font_key();
-        let mut txn = Transaction::new();
-        txn.add_native_font(key, descriptor.clone());
-        self.api.send_transaction(self.document_id, txn);
-        key
-    }
-
-    #[cfg(target_os = "windows")]
-    pub fn font_key_from_name(&mut self, font_name: &str) -> FontKey {
-        self.font_key_from_properties(
-            font_name,
-            dwrote::FontWeight::Regular.to_u32(),
-            dwrote::FontStyle::Normal.to_u32(),
-            dwrote::FontStretch::Normal.to_u32(),
-        )
-    }
-
     #[cfg(all(unix, not(target_os = "android")))]
     pub fn font_key_from_name(&mut self, font_name: &str) -> FontKey {
         let property = system_fonts::FontPropertyBuilder::new()
@@ -627,42 +606,6 @@ impl Wrench {
     #[cfg(target_os = "android")]
     pub fn font_key_from_name(&mut self, _font_name: &str) -> FontKey {
         unimplemented!()
-    }
-
-    #[cfg(target_os = "windows")]
-    pub fn font_key_from_properties(
-        &mut self,
-        family: &str,
-        weight: u32,
-        style: u32,
-        stretch: u32,
-    ) -> FontKey {
-        let weight = dwrote::FontWeight::from_u32(weight);
-        let style = dwrote::FontStyle::from_u32(style);
-        let stretch = dwrote::FontStretch::from_u32(stretch);
-        let desc = dwrote::FontDescriptor {
-            family_name: family.to_owned(),
-            weight,
-            style,
-            stretch,
-        };
-        let system_fc = dwrote::FontCollection::system();
-        #[allow(deprecated)]
-        if let Some(font) = system_fc.get_font_from_descriptor(&desc) {
-            let face = font.create_font_face();
-            #[allow(deprecated)]
-            let files = face.get_files();
-            if files.len() == 1 {
-                #[allow(deprecated)]
-                if let Some(path) = files[0].get_font_file_path() {
-                    return self.font_key_from_native_handle(&NativeFontHandle {
-                        path,
-                        index: face.get_index(),
-                    });
-                }
-            }
-        }
-        panic!("failed loading font from properties {:?}", desc)
     }
 
     #[cfg(all(unix, not(target_os = "android")))]

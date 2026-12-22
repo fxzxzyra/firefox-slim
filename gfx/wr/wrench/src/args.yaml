@@ -33,12 +33,9 @@ args:
   - headless:
       long: headless
       help: Enable headless rendering
-  - angle:
-      long: angle
-      help: Enable ANGLE rendering (on Windows only)
   - compositor:
       long: compositor
-      help: Enable native OS compositor integration (on other platforms than Windows, layers are drawn to the window without OS compositing)
+      help: Enable layer compositing within the window
   - software:
       long: software
       help: Enable software rendering

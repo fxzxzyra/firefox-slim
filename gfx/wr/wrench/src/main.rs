@@ -18,13 +18,8 @@ extern crate tracy_rs;
 /// therefore quantized to 1/60 px (bug 2059570).
 pub const AU_PER_DEV_PX: f32 = 60.0;
 
-mod angle;
 mod bench;
 mod blob;
-#[cfg(target_os = "windows")]
-mod composite;
-mod egl;
-#[cfg(not(target_os = "windows"))]
 mod null_compositor;
 mod parse_function;
 mod perf;
@@ -39,9 +34,6 @@ mod wrench;
 mod yaml_frame_reader;
 mod yaml_helper;
 
-#[cfg(target_os = "windows")]
-use composite::WrCompositor;
-#[cfg(not(target_os = "windows"))]
 use null_compositor::NullLayerCompositor;
 use gleam::gl;
 #[cfg(feature = "software")]
@@ -183,12 +175,6 @@ pub enum WindowWrapper {
         gl: Rc<dyn gl::Gl>,
         sw_ctx: Option<swgl::Context>,
     },
-    Angle {
-        window: Window,
-        context: angle::Context,
-        gl: Rc<dyn gl::Gl>,
-        sw_ctx: Option<swgl::Context>,
-    },
     Headless {
         context: HeadlessContext,
         gl: Rc<dyn gl::Gl>,
@@ -232,7 +218,6 @@ impl WindowWrapper {
             WindowWrapper::Windowed { gl_surface, gl_context, .. } => {
                 gl_surface.swap_buffers(gl_context).unwrap()
             }
-            WindowWrapper::Angle { context, .. } => context.swap_buffers().unwrap(),
             WindowWrapper::Headless { .. } => {}
         }
     }
@@ -244,7 +229,6 @@ impl WindowWrapper {
         }
         match self {
             WindowWrapper::Windowed { window, .. } => inner_size(window),
-            WindowWrapper::Angle { window, .. } => inner_size(window),
             WindowWrapper::Headless { context, .. } => DeviceIntSize::new(context.width, context.height),
         }
     }
@@ -252,7 +236,6 @@ impl WindowWrapper {
     fn hidpi_factor(&self) -> f32 {
         match self {
             WindowWrapper::Windowed { window, .. } => window.scale_factor() as f32,
-            WindowWrapper::Angle { window, .. } => window.scale_factor() as f32,
             WindowWrapper::Headless { .. } => 1.0,
         }
     }
@@ -262,9 +245,6 @@ impl WindowWrapper {
             WindowWrapper::Windowed { window, .. } => {
                 let _ = window.request_inner_size(LogicalSize::new(size.width as f64, size.height as f64));
             },
-            WindowWrapper::Angle { window, .. } => {
-                let _ = window.request_inner_size(LogicalSize::new(size.width as f64, size.height as f64));
-            },
             WindowWrapper::Headless { .. } => unimplemented!(),
         }
     }
@@ -272,7 +252,6 @@ impl WindowWrapper {
     fn set_title(&mut self, title: &str) {
         match self {
             WindowWrapper::Windowed { window, .. } => window.set_title(title),
-            WindowWrapper::Angle { window, .. } => window.set_title(title),
             WindowWrapper::Headless { .. } => (),
         }
     }
@@ -280,7 +259,6 @@ impl WindowWrapper {
     pub fn software_gl(&self) -> Option<&swgl::Context> {
         match self {
             WindowWrapper::Windowed { sw_ctx, .. } |
-            WindowWrapper::Angle { sw_ctx, .. } |
             WindowWrapper::Headless { sw_ctx, .. } => sw_ctx.as_ref(),
         }
     }
@@ -288,7 +266,6 @@ impl WindowWrapper {
     pub fn native_gl(&self) -> &dyn gl::Gl {
         match self {
             WindowWrapper::Windowed { gl, .. } |
-            WindowWrapper::Angle { gl, .. } |
             WindowWrapper::Headless { gl, .. } => &**gl,
         }
     }
@@ -314,7 +291,6 @@ impl WindowWrapper {
     pub fn clone_gl(&self) -> Rc<dyn gl::Gl> {
         match self {
             WindowWrapper::Windowed { gl, sw_ctx, .. } |
-            WindowWrapper::Angle { gl, sw_ctx, .. } |
             WindowWrapper::Headless { gl, sw_ctx, .. } => {
                 match sw_ctx {
                     #[cfg(feature = "software")]
@@ -344,21 +320,6 @@ impl WindowWrapper {
         wrench.update(dim);
     }
 
-    #[cfg(target_os = "windows")]
-    pub fn get_d3d11_device(&self) -> *const c_void {
-        match self {
-            WindowWrapper::Windowed { .. } |
-            WindowWrapper::Headless { .. } => unreachable!(),
-            WindowWrapper::Angle { context, .. } => context.get_d3d11_device(),
-        }
-    }
-
-    #[cfg(target_os = "windows")]
-    pub fn create_compositor(&self) -> Option<Box<dyn Compositor>> {
-        Some(Box::new(WrCompositor::new(self)) as Box<dyn Compositor>)
-    }
-
-    #[cfg(not(target_os = "windows"))]
     pub fn create_compositor(&self) -> Option<Box<dyn Compositor>> {
         Some(Box::new(NullLayerCompositor) as Box<dyn Compositor>)
     }
@@ -678,7 +639,6 @@ struct WrenchApp {
     // -- Config --
     size: DeviceIntSize,
     vsync: bool,
-    angle: bool,
     software: bool,
     using_compositor: bool,
     gl_request: GlApiRequest,
@@ -773,37 +733,6 @@ impl ApplicationHandler for WrenchApp {
                 context: HeadlessContext::new(self.size.width, self.size.height),
                 gl,
                 sw_ctx,
-            }
-        } else if self.angle {
-            // Angle is only supported on Windows. The non-Windows stub for
-            // angle::Context::with_window always returns Err, so guard this
-            // path at compile time to avoid an unreachable-expression warning.
-            #[cfg(not(target_os = "windows"))]
-            panic!("--angle is only supported on Windows");
-
-            #[cfg(target_os = "windows")]
-            {
-                let window_attrs = Window::default_attributes()
-                    .with_title("WRench")
-                    .with_inner_size(LogicalSize::new(self.size.width as f64, self.size.height as f64));
-
-                let (win, ctx) = angle::Context::with_window(
-                    window_attrs,
-                    &self.gl_request,
-                    event_loop,
-                    self.using_compositor,
-                ).expect("failed to create ANGLE context");
-
-                unsafe { ctx.make_current().expect("unable to make ANGLE context current"); }
-
-                let gl: Rc<dyn gl::Gl> = if ctx.is_gles() {
-                    unsafe { gl::GlesFns::load_with(|s| ctx.get_proc_address(s) as *const _) }
-                } else {
-                    unsafe { gl::GlFns::load_with(|s| ctx.get_proc_address(s) as *const _) }
-                };
-
-                let sw_ctx = if self.software { Some(make_software_context()) } else { None };
-                WindowWrapper::Angle { window: win, context: ctx, gl, sw_ctx }
             }
         } else {
             make_window_with_fallback(event_loop, self.size, self.vsync, self.gl_request, self.software)
@@ -1208,7 +1137,6 @@ fn build_app(args: clap::ArgMatches, proxy: Option<EventLoopProxy<()>>) -> Wrenc
 
     let dump_shader_source = args.value_of("dump_shader_source").map(String::from);
     let headless = args.is_present("headless");
-    let angle = args.is_present("angle");
     let software = args.is_present("software");
     let vsync = args.is_present("vsync");
     let using_compositor = args.is_present("compositor");
@@ -1233,8 +1161,8 @@ fn build_app(args: clap::ArgMatches, proxy: Option<EventLoopProxy<()>>) -> Wrenc
         Some("es3") => GlApiRequest::OpenGlEs { major: opengles_version.0, minor: opengles_version.1 },
         Some("gl3") => GlApiRequest::OpenGl { major: opengl_version.0, minor: opengl_version.1 },
         Some("default") | None => {
-            if angle || cfg!(target_os = "android") {
-                // GlThenGles fails on Angle/Android (bug 1928322, bug 1971545).
+            if cfg!(target_os = "android") {
+                // GlThenGles fails on Android (bug 1971545).
                 GlApiRequest::OpenGlEs { major: opengles_version.0, minor: opengles_version.1 }
             } else {
                 GlApiRequest::GlThenGles { opengl_version, opengles_version }
@@ -1341,7 +1269,7 @@ fn build_app(args: clap::ArgMatches, proxy: Option<EventLoopProxy<()>>) -> Wrenc
     };
 
     WrenchApp {
-        size, vsync, angle, software, using_compositor, gl_request, headless,
+        size, vsync, software, using_compositor, gl_request, headless,
         res_path, use_optimized_shaders, rebuild, no_subpixel_aa, verbose,
         no_scissor, no_batch_global, color_target_init, precache, dump_shader_source, profiler_ui,
         subcommand, compositor_clips, reftest_specific, reftest_fuzz,
