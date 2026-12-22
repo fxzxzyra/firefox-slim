@@ -2,6 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import io
 import os
 import sys
 import unittest
@@ -12,7 +13,7 @@ from mozunit import main
 
 sys.path.insert(0, os.path.dirname(__file__))
 
-from generate_buildconfig import generate_objdir_flags
+from generate_buildconfig import generate, generate_objdir_flags
 
 
 class TestGenerateObjdirFlags(unittest.TestCase):
@@ -52,6 +53,25 @@ class TestGenerateObjdirFlags(unittest.TestCase):
 
     def test_unset(self):
         self.assertFlags(None, "")
+
+
+class TestGenerateInstallPaths(unittest.TestCase):
+    def test_crashreporter_install_paths(self):
+        values = {
+            "MOZ_APP_BINDIR_FROM_LIBEXEC": "../../bin",
+            "MOZ_APP_LIBDIR_FROM_LIBEXEC": "../../lib/firefox",
+        }
+        output = io.StringIO()
+        with patch.dict(
+            buildconfig.__dict__,
+            {"topobjdir": "/obj", "substs": values, "defines": {}},
+        ):
+            generate(output)
+        declarations = output.getvalue().splitlines()
+        for name, path in values.items():
+            with self.subTest(name=name):
+                literal = path.replace(".", r"\u{2e}")
+                self.assertIn(f'pub const {name}: &str = "{literal}";', declarations)
 
 
 if __name__ == "__main__":
