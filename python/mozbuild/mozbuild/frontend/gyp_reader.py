@@ -8,7 +8,6 @@ import time
 from collections.abc import Iterable
 
 import gyp
-import gyp.msvs_emulation
 import mozpack.path as mozpath
 from mozpack.files import FileFinder
 
@@ -278,14 +277,6 @@ def process_gyp_result(
             context["UNIFIED_SOURCES"] = alphabetical_sorted(unified_sources)
 
             defines = target_conf.get("defines", [])
-            if config.substs["CC_TYPE"] == "clang-cl" and no_chromium:
-                msvs_settings = gyp.msvs_emulation.MsvsSettings(spec, {})
-                # Hack: MsvsSettings._TargetConfig tries to compare a str to an int,
-                # so convert manually.
-                msvs_settings.vs_version.short_name = int(
-                    msvs_settings.vs_version.short_name
-                )
-                defines.extend(msvs_settings.GetComputedDefines(c))
             for define in defines:
                 if "=" in define:
                     name, value = define.split("=", 1)
@@ -392,10 +383,6 @@ def process_gyp_result(
                 "!/ipc/ipdl/_ipdlheaders",
                 "/ipc/chromium/src",
             ]
-            # These get set via VC project file settings for normal GYP builds.
-            if config.substs["OS_TARGET"] == "WINNT":
-                context["DEFINES"]["UNICODE"] = True
-                context["DEFINES"]["_UNICODE"] = True
         context["COMPILE_FLAGS"]["OS_INCLUDES"] = []
 
         for key, value in gyp_dir_attrs.sandbox_vars.items():
@@ -447,16 +434,6 @@ class GypProcessor:
         self._action_overrides = action_overrides
         self.execution_time = 0.0
         self._results = []
-
-        # gyp expects plain str instead of unicode. The frontend code gives us
-        # unicode strings, so convert them.
-        if config.substs["CC_TYPE"] == "clang-cl":
-            # This isn't actually used anywhere in this generator, but it's needed
-            # to override the registry detection of VC++ in gyp.
-            os.environ.update({
-                "GYP_MSVS_OVERRIDE_PATH": "fake_path",
-                "GYP_MSVS_VERSION": config.substs["MSVS_VERSION"],
-            })
 
         params = {
             "parallel": False,

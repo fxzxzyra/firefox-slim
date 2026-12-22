@@ -3,7 +3,6 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import os
-import sys
 import unittest
 from types import SimpleNamespace
 from unittest import mock
@@ -18,7 +17,6 @@ from mozbuild.test.common import MockConfig
 data_path = mozpath.join(mozpath.abspath(mozpath.dirname(__file__)), "data")
 
 
-@unittest.skipIf(sys.platform.startswith("win"), "Uses a POSIX shell in gyp")
 class TestGypProcessor(unittest.TestCase):
     def test_empty_include_dirs(self):
         config = MockConfig(
@@ -49,7 +47,7 @@ class TestGypProcessor(unittest.TestCase):
             mozpath.join(data_path, "gyp-env"),
             extra_substs={
                 "CC_TYPE": "clang",
-                "CC": ["/path/to/clang", "--target=x86_64-linux-android26"],
+                "CC": ["/path/to/clang", "--target=x86_64-unknown-linux-gnu"],
                 "CC_BASE_FLAGS": ["-fno-foo"],
             },
         )
@@ -74,7 +72,7 @@ class TestGypProcessor(unittest.TestCase):
         self.assertEqual(
             target["configurations"]["Release"]["defines"],
             [
-                "TEST_CC=/path/to/clang --target=x86_64-linux-android26",
+                "TEST_CC=/path/to/clang --target=x86_64-unknown-linux-gnu",
                 "TEST_CFLAGS=-fno-foo",
             ],
         )
