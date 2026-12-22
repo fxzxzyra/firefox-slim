@@ -59,9 +59,6 @@ impl Prefs {
         let prefs_files = [
             app_dir.join("defaults/pref"),
             app_dir.join("defaults/preferences"),
-            // legacy for debian official packages, see bug 2070693
-            #[cfg(target_os = "linux")]
-            app_dir.join("defaults/syspref"),
             // On linux, there is a sysconf directory to check.
             //
             // System-scoped directories have priority over install-scoped, so they come later in
@@ -363,6 +360,7 @@ mod test {
             files
                 .add_dir("app_dir")
                 .add_dir("app_dir/defaults")
+                .add_dir("app_dir/defaults/pref")
                 .add_dir("app_dir/defaults/syspref")
                 .add_dir("/etc")
                 .add_dir(format!("/etc/{appname}"))
@@ -373,6 +371,7 @@ mod test {
                 .add_dir(format!("/app/etc/{appname}"))
                 .add_dir(format!("/app/etc/{appname}/defaults"))
                 .add_dir(format!("/app/etc/{appname}/defaults/pref"))
+                .add_file("app_dir/defaults/pref/app.js", "")
                 .add_file("app_dir/defaults/syspref/syspref.js", "")
                 .add_file(format!("/etc/{appname}/defaults/pref/pref.js"), "")
                 .add_file(
@@ -392,7 +391,7 @@ mod test {
             assert_eq!(
                 prefs.paths,
                 [
-                    "app_dir/defaults/syspref/syspref.js".into(),
+                    "app_dir/defaults/pref/app.js".into(),
                     if in_flatpak {
                         format!("/app/etc/{appname}/defaults/pref/flatpakpref.js")
                     } else {

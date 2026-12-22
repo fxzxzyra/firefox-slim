@@ -212,7 +212,7 @@ impl GuiTest {
         // Create a default mock environment which allows successful operation.
         let mut mock = mock::builder();
         mock.set(
-            Command::mock("work_dir/pingsender"),
+            Command::mock("work_dir/dist/bin/pingsender"),
             Box::new(|_| Ok(crate::std::process::success_output())),
         )
         .set(
@@ -226,7 +226,11 @@ impl GuiTest {
         .set(MockFS, mock_files.clone())
         .set(
             crate::std::env::MockCurrentExe,
-            "work_dir/crashreporter".into(),
+            "work_dir/dist/bin/crashreporter".into(),
+        )
+        .set(
+            crate::std::env::MockEnv("MOZ_DEVELOPER_OBJ_DIR".into()),
+            "work_dir".into(),
         )
         .set(crate::std::env::MockTempDir, "tmp".into())
         .set(crate::std::time::MockCurrentTime, current_system_time())
@@ -497,7 +501,11 @@ fn no_extra_file() {
     mock::builder()
         .set(
             crate::std::env::MockCurrentExe,
-            "work_dir/crashreporter".into(),
+            "work_dir/dist/bin/crashreporter".into(),
+        )
+        .set(
+            crate::std::env::MockEnv("MOZ_DEVELOPER_OBJ_DIR".into()),
+            "work_dir".into(),
         )
         .set(MockFS, {
             let files = MockFiles::new();
@@ -773,7 +781,7 @@ fn network_failure() {
 fn pingsender_failure() {
     let mut test = GuiTest::new();
     test.mock.set(
-        Command::mock("work_dir/pingsender"),
+        Command::mock("work_dir/dist/bin/pingsender"),
         Box::new(|_| Err(ErrorKind::NotFound.into())),
     );
     test.files.add_dir("events_dir").add_file(
@@ -1104,7 +1112,7 @@ fn send_memtest_output() {
     test.mock
         .set(
             // memtest is the only expected process spawned using current exe
-            Command::mock("work_dir/crashreporter"),
+            Command::mock("work_dir/dist/bin/crashreporter"),
             Box::new(|cmd| assert_mock_memtest(cmd)),
         )
         .set(
@@ -1140,7 +1148,7 @@ fn add_memtest_output_to_extra() {
         .to_string(),
     );
     test.mock.set(
-        Command::mock("work_dir/crashreporter"),
+        Command::mock("work_dir/dist/bin/crashreporter"),
         Box::new(|cmd| assert_mock_memtest(cmd)),
     );
     test.run(|interact| {
@@ -1179,7 +1187,7 @@ fn toggle_memtest_spawn() {
     let mock_invoked = invoked.clone();
     test.mock
         .set(
-            Command::mock("work_dir/crashreporter"),
+            Command::mock("work_dir/dist/bin/crashreporter"),
             Box::new(|cmd| assert_mock_memtest(cmd)),
         )
         .set(
@@ -1220,7 +1228,7 @@ fn toggle_memtest_kill() {
     let mock_ran_process = ran_process.clone();
     test.mock
         .set(
-            Command::mock("work_dir/crashreporter"),
+            Command::mock("work_dir/dist/bin/crashreporter"),
             Box::new(move |cmd| {
                 // To allow accurate count of ran_process, Early return when spawning
                 if cmd.spawning {

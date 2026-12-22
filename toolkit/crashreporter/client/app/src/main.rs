@@ -170,7 +170,7 @@ fn report_main() {
     // Create a default mock environment which allows successful operation.
     let mut mock = mock::builder();
     mock.set(
-        Command::mock("work_dir/pingsender"),
+        Command::mock("work_dir/dist/bin/pingsender"),
         Box::new(|_| Ok(crate::std::process::success_output())),
     )
     .set(
@@ -186,7 +186,11 @@ fn report_main() {
     .set(MockFS, mock_files.clone())
     .set(
         crate::std::env::MockCurrentExe,
-        "work_dir/crashreporter".into(),
+        "work_dir/dist/bin/crashreporter".into(),
+    )
+    .set(
+        crate::std::env::MockEnv("MOZ_DEVELOPER_OBJ_DIR".into()),
+        "work_dir".into(),
     )
     .set(crate::std::env::MockTempDir, "tmp".into())
     .set(

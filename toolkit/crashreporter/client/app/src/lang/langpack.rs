@@ -4,7 +4,7 @@
 
 use super::zip::{read_archive_file_as_string, read_zip, Archive};
 use super::{language_info::LanguageInfo, LanguageBundle};
-use crate::config::installation_resource_path;
+use crate::config::installation_library_path;
 use crate::prefs::Prefs;
 use crate::std::path::{Path, PathBuf};
 use anyhow::Context;
@@ -130,7 +130,7 @@ fn find_langpack_extension(profile_dir: &Path, locale: &str) -> Option<PathBuf> 
     }
 
     // Check installation extensions
-    let install_path = installation_resource_path().join(format!("browser/{}", &path_tail));
+    let install_path = installation_library_path().join(format!("browser/{}", &path_tail));
     if install_path.exists() {
         return Some(install_path);
     }

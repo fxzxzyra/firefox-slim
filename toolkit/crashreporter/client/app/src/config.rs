@@ -14,7 +14,7 @@ use once_cell::sync::Lazy;
 
 #[cfg(test)]
 pub mod test {
-    use crate::std::{env, mock};
+    use crate::std::{env, mock, path::PathBuf};
 
     fn config() -> super::Config {
         super::Config::new()
@@ -26,7 +26,7 @@ pub mod test {
             .set(env::MockEnv("HOME".into()), "/home/user".into())
             .run(|| {
                 assert_eq!(config().get_data_dir_root("vendor").unwrap(),
-                    crate::std::path::PathBuf::from("/home/user/.local/share"));
+                    PathBuf::from("/home/user/.local/share"));
             });
     }
 
@@ -37,7 +37,7 @@ pub mod test {
             .set(env::MockEnv("XDG_DATA_HOME".into()), "/data".into())
             .run(|| {
                 assert_eq!(config().get_data_dir_root("vendor").unwrap(),
-                    crate::std::path::PathBuf::from("/data"));
+                    PathBuf::from("/data"));
             });
     }
 
@@ -48,7 +48,7 @@ pub mod test {
             .set(env::MockEnv("XDG_DATA_HOME".into()), "relative".into())
             .run(|| {
                 assert_eq!(config().get_data_dir_root("vendor").unwrap(),
-                    crate::std::path::PathBuf::from("/home/user/.local/share"));
+                    PathBuf::from("/home/user/.local/share"));
             });
     }
 
@@ -57,6 +57,76 @@ pub mod test {
         mock::builder().run(|| {
             assert!(config().get_data_dir_root("vendor").is_err());
         });
+    }
+
+    #[test]
+    fn development_installation_paths() {
+        mock::builder()
+            .set(
+                env::MockEnv("MOZ_DEVELOPER_OBJ_DIR".into()),
+                "/build/obj".into(),
+            )
+            .run(|| {
+                assert_eq!(
+                    super::installation_program_path("firefox"),
+                    PathBuf::from("/build/obj/dist/bin/firefox")
+                );
+                assert_eq!(
+                    super::installation_library_path(),
+                    PathBuf::from("/build/obj/dist/bin")
+                );
+            });
+    }
+
+    #[test]
+    fn installed_paths_ignore_adjacent_libraries() {
+        use crate::std::fs::{MockFS, MockFiles};
+
+        let helpers = PathBuf::from("/installation/libexec/firefox");
+        for adjacent_library in [false, true] {
+            let files = MockFiles::new();
+            if adjacent_library {
+                files
+                    .add_dir("/installation/libexec/firefox")
+                    .add_file("/installation/libexec/firefox/libxul.so", "decoy");
+            }
+            mock::builder()
+                .set(
+                    env::MockCurrentExe,
+                    "/installation/libexec/firefox/crashreporter".into(),
+                )
+                .set(MockFS, files)
+                .run(|| {
+                    assert_eq!(
+                        super::installation_program_path("firefox"),
+                        helpers
+                            .join(mozbuild::config::MOZ_APP_BINDIR_FROM_LIBEXEC)
+                            .join("firefox")
+                    );
+                    assert_eq!(
+                        super::installation_library_path(),
+                        helpers.join(mozbuild::config::MOZ_APP_LIBDIR_FROM_LIBEXEC)
+                    );
+                });
+        }
+    }
+
+    #[test]
+    fn empty_developer_directory_uses_installed_paths() {
+        mock::builder()
+            .set(env::MockEnv("MOZ_DEVELOPER_OBJ_DIR".into()), "".into())
+            .set(
+                env::MockCurrentExe,
+                "/installation/libexec/firefox/crashreporter".into(),
+            )
+            .run(|| {
+                assert_eq!(
+                    super::installation_program_path("firefox"),
+                    PathBuf::from("/installation/libexec/firefox")
+                        .join(mozbuild::config::MOZ_APP_BINDIR_FROM_LIBEXEC)
+                        .join("firefox")
+                );
+            });
     }
 
     #[test]
@@ -157,7 +227,7 @@ impl Config {
 
     /// Load the prefs from the installation directory.
     pub fn read_app_prefs(&mut self) {
-        self.prefs.update_from_app_dir(installation_path());
+        self.prefs.update_from_app_dir(&installation_library_path());
     }
 
     /// Load a configuration from the application environment.
@@ -482,36 +552,30 @@ impl Config {
 
 }
 
-/// Get the path of resources for the Firefox installation containing the crashreporter.
-pub fn installation_resource_path() -> &'static Path {
-    installation_path()
-}
-
 /// Get the path of a program in the installation.
 ///
 /// The returned path isn't guaranteed to exist.
 pub fn installation_program_path<N: AsRef<OsStr>>(program: N) -> PathBuf {
-    let directory = self_path().parent().expect("program invoked based on PATH");
-    if directory == installation_path() {
-        directory.join(program.as_ref())
-    } else {
-        directory
-            .join(mozbuild::config::MOZ_APP_BINDIR_FROM_LIBEXEC)
-            .join(program.as_ref())
-    }
+    application_directory(mozbuild::config::MOZ_APP_BINDIR_FROM_LIBEXEC).join(program.as_ref())
 }
 
 /// Get the private library directory containing the Firefox installation.
-pub fn installation_path() -> &'static Path {
-    static PATH: Lazy<PathBuf> = Lazy::new(|| {
-        let directory = self_path().parent().expect("program invoked based on PATH");
-        if cfg!(mock) || directory.join("libxul.so").exists() {
-            directory.to_owned()
-        } else {
-            directory.join(mozbuild::config::MOZ_APP_LIBDIR_FROM_LIBEXEC)
-        }
-    });
-    &*PATH
+pub fn installation_library_path() -> PathBuf {
+    application_directory(mozbuild::config::MOZ_APP_LIBDIR_FROM_LIBEXEC)
+}
+
+fn application_directory(relative_to_helpers: &str) -> PathBuf {
+    if let Some(obj_dir) = std::env::var_os("MOZ_DEVELOPER_OBJ_DIR").filter(|p| !p.is_empty()) {
+        PathBuf::from(obj_dir).join("dist/bin")
+    } else {
+        let executable: PathBuf = std::env::current_exe()
+            .expect("failed to locate crashreporter executable")
+            .into();
+        executable
+            .parent()
+            .expect("crashreporter executable has no parent directory")
+            .join(relative_to_helpers)
+    }
 }
 
 /// Read the buildid from the installation.
@@ -520,7 +584,7 @@ pub fn installation_path() -> &'static Path {
 pub fn buildid() -> Option<&'static str> {
     static BUILDID: Lazy<Option<String>> = Lazy::new(|| {
         let section_name = buildid_section::MOZ_BUILDID_SECTION_NAME.to_str().ok()?;
-        let xul_path = installation_path().join("libxul.so");
+        let xul_path = installation_library_path().join("libxul.so");
         #[cfg(mock)]
         let xul_path = xul_path.as_ref();
         match buildid_reader::BuildIdReader::new(&xul_path)
@@ -537,19 +601,6 @@ pub fn buildid() -> Option<&'static str> {
         }
     });
     BUILDID.as_deref()
-}
-
-fn self_path() -> &'static Path {
-    static PATH: Lazy<PathBuf> = Lazy::new(|| {
-        // Expect shouldn't ever panic here because we need more than one argument to run
-        // the program in the first place (we've already previously iterated args).
-        //
-        // We use argv[0] rather than `std::env::current_exe` because `current_exe` doesn't define
-        // how symlinks are treated, and we want to support running directly from the local build
-        // directory (which uses symlinks).
-        PathBuf::from(std::env::args_os().next().expect("failed to get argv[0]"))
-    });
-    &*PATH
 }
 
 #[cfg(target_os = "linux")]
