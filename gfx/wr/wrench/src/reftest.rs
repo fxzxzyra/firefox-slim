@@ -14,7 +14,6 @@ use std::fmt::{Display, Error, Formatter};
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::mpsc::Receiver;
 use webrender::RenderResults;
 use webrender::api::*;
@@ -769,15 +768,13 @@ struct YamlRenderOutput {
 
 struct ReftestEnvironment {
     pub platform: &'static str,
-    pub version: Option<semver::Version>,
     pub mode: &'static str,
 }
 
 impl ReftestEnvironment {
-    fn new(wrench: &Wrench, window: &WindowWrapper) -> Self {
+    fn new(window: &WindowWrapper) -> Self {
         Self {
-            platform: Self::platform(wrench, window),
-            version: Self::version(wrench, window),
+            platform: Self::platform(window),
             mode: Self::mode(),
         }
     }
@@ -786,57 +783,15 @@ impl ReftestEnvironment {
         if self.platform == condition || self.mode == condition {
             return true;
         }
-        if let (Some(v), Ok(r)) = (&self.version, &semver::VersionReq::parse(condition)) {
-            if r.matches(v) {
-                return true;
-            }
-        }
         let envkey = format!("WRENCH_REFTEST_CONDITION_{}", condition.to_uppercase());
         env::var(envkey).is_ok()
     }
 
-    fn platform(_wrench: &Wrench, window: &WindowWrapper) -> &'static str {
+    fn platform(window: &WindowWrapper) -> &'static str {
         if window.is_software() {
             "swgl"
-        } else if cfg!(target_os = "windows") {
-            "win"
-        } else if cfg!(target_os = "linux") {
+        } else {
             "linux"
-        } else if cfg!(target_os = "macos") {
-            "mac"
-        } else if cfg!(target_os = "android") {
-            "android"
-        } else {
-            "other"
-        }
-    }
-
-    fn version(_wrench: &Wrench, window: &WindowWrapper) -> Option<semver::Version> {
-        if window.is_software() {
-            None
-        } else if cfg!(target_os = "macos") {
-            use std::str;
-            let version_bytes = Command::new("defaults")
-                .arg("read")
-                .arg("loginwindow")
-                .arg("SystemVersionStampAsString")
-                .output()
-                .expect("Failed to get macOS version")
-                .stdout;
-            let mut version_string = str::from_utf8(&version_bytes)
-                .expect("Failed to read macOS version")
-                .trim()
-                .to_string();
-            // On some machines this produces just the major.minor and on
-            // some machines this gives major.minor.patch. But semver requires
-            // the patch so we fake one if it's not there.
-            if version_string.chars().filter(|c| *c == '.').count() == 1 {
-                version_string.push_str(".0");
-            }
-            Some(semver::Version::parse(&version_string)
-                 .unwrap_or_else(|_| panic!("Failed to parse macOS version {}", version_string)))
-        } else {
-            None
         }
     }
 
@@ -851,8 +806,7 @@ impl ReftestEnvironment {
     fn parse_condition(&self, token: &str) -> Option<bool> {
         match token {
             platform if platform.starts_with("skip_on(") => {
-                // e.g. skip_on(android,debug) will skip only when
-                // running on a debug android build.
+                // e.g. skip_on(swgl,debug) skips software rendering in debug builds.
                 let (_, args, _) = parse_function(platform);
                 Some(!args.iter().all(|arg| self.has(arg)))
             }
@@ -905,7 +859,7 @@ pub struct ReftestHarness<'a> {
 }
 impl<'a> ReftestHarness<'a> {
     pub fn new(wrench: &'a mut Wrench, window: &'a mut WindowWrapper, rx: &'a Receiver<NotifierEvent>) -> Self {
-        let environment = ReftestEnvironment::new(wrench, window);
+        let environment = ReftestEnvironment::new(window);
         ReftestHarness { wrench, window, rx, environment }
     }
 

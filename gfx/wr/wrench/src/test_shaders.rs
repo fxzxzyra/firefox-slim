@@ -119,11 +119,7 @@ fn test_varying_explicit_precision(
 
 pub fn test_shaders() {
     let mut flags = ShaderFeatureFlags::all();
-    if cfg!(any(target_os = "windows", target_os = "android")) {
-        flags.remove(ShaderFeatureFlags::GL);
-    } else {
-        flags.remove(ShaderFeatureFlags::GLES);
-    }
+    flags.remove(ShaderFeatureFlags::GLES);
     // glsl-lang crate fails to parse advanced blend shaders
     flags.remove(ShaderFeatureFlags::ADVANCED_BLEND_EQUATION);
     // glsl-lang crate fails to parse texture external BT709 shaders

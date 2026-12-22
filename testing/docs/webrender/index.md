@@ -11,15 +11,14 @@ be filed in the [Core :: Graphics: WebRender](https://bugzilla.mozilla.org/enter
 
 ## WebRender
 
-The WebRender suite has a `WR(wrench)` test job per platform. Generally
+The WebRender suite has debug and release `WR(wrench)` test jobs on Linux. Generally
 these test jobs are only run if code inside the `gfx/wr` subtree are
 touched, although they may also run if upstream files they depend on
 (e.g. docker images) are modified.
 
 ### WR(wrench)
 
-The exact commands run by this test job vary per-platform. Generally,
-the commands do some subset of these things:
+The test jobs run these checks:
 
 - build the different webrender crates with different features
   enabled/disabled to make sure they build without errors
@@ -29,18 +28,16 @@ the commands do some subset of these things:
 - run the rawtests (scenarios hand-written in Rust code) to ensure the
   behaviour exhibited by WebRender is correct
 
-#### Running locally (Desktop platforms)
+#### Running locally (Linux)
 
 The test scripts can be found in the `gfx/wr/ci-scripts/` folder and
 can be run directly from the `gfx/wr` folder if you have the
 prerequisite tools (compilers, libraries, etc.) installed. If you build
-mozilla-central you should already have these tools. On MacOS you may
-need to do a `brew install cmake pkg-config` in order to get
-additional dependencies needed for building osmesa-src.
+Firefox Slim you should already have these tools.
 
 ```shell
 cd gfx/wr
-ci-scripts/linux-debug-tests.sh # use the script for your platform as needed
+ci-scripts/linux-debug-tests.sh
 ```
 
 Note that when running these tests locally, you might get small
@@ -49,15 +46,7 @@ freetype library. This may cause a few tests from the `reftests/text`
 folder to fail. Usually as long as they fail the same before/after your
 patch it shouldn't be a problem, but doing a try push will confirm that.
 
-#### Running locally (Android emulator/device)
-
-To run the wrench reftests locally on an Android platform, you have to
-first build the wrench tool for Android, and then run the mozharness
-script that will control the emulator/device, install the APK, and run
-the reftests. Steps for doing this are documented in more detail in the
-`gfx/wr/wrench/android.txt` file.
-
 #### Running on tryserver
 
 To run on tryserver, use `./mach try fuzzy` and select the appropriate
-`webrender-<platform>-(release|debug)` job.
+`webrender-linux64-(release|debug)` job.

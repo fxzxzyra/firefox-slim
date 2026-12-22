@@ -74,8 +74,6 @@ use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use winit::window::{Window, WindowId};
 use crate::wrench::{CapturedSequence, Wrench, WrenchThing};
 use crate::yaml_frame_reader::YamlFrameReader;
-#[cfg(target_os = "android")]
-use android_activity::AndroidApp;
 
 pub const PLATFORM_DEFAULT_FACE_NAME: &str = "Arial";
 
@@ -171,7 +169,6 @@ pub enum WindowWrapper {
         window: Window,
         gl_surface: Surface<WindowSurface>,
         gl_context: PossiblyCurrentContext,
-        is_gles: bool,
         gl: Rc<dyn gl::Gl>,
         sw_ctx: Option<swgl::Context>,
     },
@@ -181,8 +178,6 @@ pub enum WindowWrapper {
         sw_ctx: Option<swgl::Context>,
     },
 }
-
-pub struct HeadlessEventIterater;
 
 impl WindowWrapper {
     #[cfg(feature = "software")]
@@ -397,8 +392,7 @@ fn make_window(
         .make_current(&gl_surface)
         .expect("failed to make GL context current");
 
-    // vsync — Android always enables it; without it context creation may fail (bug 1928322).
-    if vsync || cfg!(target_os = "android") {
+    if vsync {
         gl_surface
             .set_swap_interval(&gl_context, SwapInterval::Wait(NonZeroU32::new(1).unwrap()))
             .ok();
@@ -406,7 +400,7 @@ fn make_window(
 
     let gl: Rc<dyn gl::Gl> = load_gl_fns(is_gles, &gl_display);
 
-    WindowWrapper::Windowed { window, gl_surface, gl_context, is_gles, gl, sw_ctx }
+    WindowWrapper::Windowed { window, gl_surface, gl_context, gl, sw_ctx }
 }
 
 /// Like make_window but handles GlThenGles fallback explicitly.
@@ -483,7 +477,7 @@ fn make_window_with_fallback(
         .make_current(&gl_surface)
         .expect("failed to make GL context current");
 
-    if vsync || cfg!(target_os = "android") {
+    if vsync {
         gl_surface
             .set_swap_interval(&gl_context, SwapInterval::Wait(NonZeroU32::new(1).unwrap()))
             .ok();
@@ -491,7 +485,7 @@ fn make_window_with_fallback(
 
     let gl: Rc<dyn gl::Gl> = load_gl_fns(is_gles, &gl_display);
 
-    WindowWrapper::Windowed { window, gl_surface, gl_context, is_gles, gl, sw_ctx }
+    WindowWrapper::Windowed { window, gl_surface, gl_context, gl, sw_ctx }
 }
 
 fn build_context_attrs(
@@ -590,15 +584,6 @@ fn reftest(
     rx: Receiver<NotifierEvent>,
 ) -> usize {
     let dim = window.get_inner_size();
-    #[cfg(target_os = "android")]
-    let base_manifest = {
-        let mut list_path = ANDROID_APP.get().unwrap().internal_data_path().unwrap();
-        list_path.push("wrench");
-        list_path.push("reftests");
-        list_path.push("reftest.list");
-        list_path
-    };
-    #[cfg(not(target_os = "android"))]
     let base_manifest = Path::new("reftests/reftest.list").to_owned();
 
     let mut reftest_options = ReftestOptions::default();
@@ -631,9 +616,6 @@ enum ThingToBuild {
     Ready(Box<dyn WrenchThing>),
     LoadCapture(PathBuf),
 }
-
-#[cfg(target_os = "android")]
-static ANDROID_APP: std::sync::OnceLock<AndroidApp> = std::sync::OnceLock::new();
 
 struct WrenchApp {
     // -- Config --
@@ -792,9 +774,7 @@ impl ApplicationHandler for WrenchApp {
         window.update(&mut wrench);
 
         if let Some(window_title) = wrench.take_title() {
-            if !cfg!(windows) {
-                window.set_title(&window_title);
-            }
+            window.set_title(&window_title);
         }
 
         match self.subcommand.as_str() {
@@ -825,11 +805,6 @@ impl ApplicationHandler for WrenchApp {
                 let compositor_clips = self.compositor_clips.unwrap_or(!is_yaml);
                 debug_flags.set(DebugFlags::DISABLE_COMPOSITOR_CLIPS, !compositor_clips);
                 wrench.set_compositor_clips_enabled(compositor_clips);
-
-                if cfg!(target_os = "android") {
-                    debug_flags.toggle(DebugFlags::PROFILER_DBG);
-                    wrench.api.send_debug_cmd(DebugCommand::SetFlags(debug_flags));
-                }
 
                 // Submit the first frame before the event loop starts driving
                 // rendering, mirroring what the old render() function did.
@@ -1073,10 +1048,8 @@ impl ApplicationHandler for WrenchApp {
         let Some(ref mut wrench) = self.wrench else { return };
         let Some(ref mut window) = self.window else { return };
 
-        if show.no_block || cfg!(target_os = "android") {
+        if show.no_block {
             event_loop.set_control_flow(ControlFlow::Poll);
-            // On Android the notifier never fires send_event() (see wrench.rs),
-            // so user_event() never sets do_render. Drive rendering by polling.
             show.do_render = true;
         } else {
             event_loop.set_control_flow(ControlFlow::Wait);
@@ -1112,9 +1085,6 @@ impl ApplicationHandler for WrenchApp {
         if let Some(wrench) = self.wrench.take() {
             wrench.renderer.deinit();
         }
-        // On Android, force-exit the process.
-        #[cfg(target_os = "android")]
-        process::exit(self.exit_code);
     }
 }
 
@@ -1160,14 +1130,7 @@ fn build_app(args: clap::ArgMatches, proxy: Option<EventLoopProxy<()>>) -> Wrenc
     let gl_request = match args.value_of("renderer") {
         Some("es3") => GlApiRequest::OpenGlEs { major: opengles_version.0, minor: opengles_version.1 },
         Some("gl3") => GlApiRequest::OpenGl { major: opengl_version.0, minor: opengl_version.1 },
-        Some("default") | None => {
-            if cfg!(target_os = "android") {
-                // GlThenGles fails on Android (bug 1971545).
-                GlApiRequest::OpenGlEs { major: opengles_version.0, minor: opengles_version.1 }
-            } else {
-                GlApiRequest::GlThenGles { opengl_version, opengles_version }
-            }
-        }
+        Some("default") | None => GlApiRequest::GlThenGles { opengl_version, opengles_version },
         Some(api) => panic!("Unexpected renderer string {}", api),
     };
 
@@ -1289,35 +1252,6 @@ fn parse_args() -> clap::ArgMatches {
     #[allow(deprecated)]
     let clap_app = clap::Command::from_yaml(args_yaml).arg_required_else_help(true);
 
-    #[cfg(target_os = "android")]
-    {
-        std::env::set_var("RUST_BACKTRACE", "full");
-
-        let mut args = vec!["wrench".to_string()];
-        let mut args_path = ANDROID_APP.get().unwrap().internal_data_path().unwrap();
-        args_path.push("wrench");
-        args_path.push("args");
-
-        if let Ok(wrench_args) = std::fs::read_to_string(&args_path) {
-            for line in wrench_args.lines() {
-                if let Some(envvar) = line.strip_prefix("env: ") {
-                    if let Some((lhs, rhs)) = envvar.split_once('=') {
-                        std::env::set_var(lhs, rhs);
-                    } else {
-                        std::env::set_var(envvar, "");
-                    }
-                    continue;
-                }
-                for arg in line.split_whitespace() {
-                    args.push(arg.to_string());
-                }
-            }
-        }
-
-        clap_app.get_matches_from(&args)
-    }
-
-    #[cfg(not(target_os = "android"))]
     clap_app.get_matches()
 }
 
@@ -1328,7 +1262,6 @@ fn run(event_loop: EventLoop<()>, args: clap::ArgMatches) -> i32 {
     app.exit_code
 }
 
-#[cfg(not(target_os = "android"))]
 fn run_headless(args: clap::ArgMatches) -> i32 {
     let mut app = build_app(args, None);
 
@@ -1484,21 +1417,9 @@ fn run_headless(args: clap::ArgMatches) -> i32 {
     }
 }
 
-#[cfg(not(target_os = "android"))]
 pub fn main() {
     #[cfg(feature = "env_logger")]
     env_logger::init();
-
-    #[cfg(target_os = "macos")]
-    {
-        use core_foundation::{self as cf, base::TCFType};
-        let i = cf::bundle::CFBundle::main_bundle().info_dictionary();
-        let mut i = unsafe { i.to_mutable() };
-        i.set(
-            cf::string::CFString::new("NSSupportsAutomaticGraphicsSwitching"),
-            cf::boolean::CFBoolean::true_value().into_CFType(),
-        );
-    }
 
     let args = parse_args();
     let exit_code = if args.is_present("headless") {
@@ -1510,62 +1431,4 @@ pub fn main() {
     if exit_code != 0 {
         process::exit(exit_code);
     }
-}
-
-#[cfg(target_os = "android")]
-#[no_mangle]
-fn android_main(app: AndroidApp) {
-    android_logger::init_once(
-        android_logger::Config::default()
-            .with_tag("Wrench")
-            .with_max_level(log::LevelFilter::Info),
-    );
-
-    ANDROID_APP.set(app.clone()).ok();
-
-    // Redirect stdout/stderr to a file to avoid logcat line-length truncation
-    // breaking base64 image dumps used by the reftest analyser.
-    {
-        use std::fs::File;
-        use std::io::{BufRead, BufReader, Write};
-        use std::os::unix::io::{FromRawFd, RawFd};
-        use std::thread;
-
-        let mut out_path = app.internal_data_path().unwrap();
-        out_path.push("wrench");
-        out_path.push("stdout");
-        let mut out_file = File::create(&out_path).expect("Failed to create stdout file");
-
-        let mut logpipe: [RawFd; 2] = Default::default();
-        unsafe {
-            libc::pipe(logpipe.as_mut_ptr());
-            libc::dup2(logpipe[1], libc::STDOUT_FILENO);
-            libc::dup2(logpipe[1], libc::STDERR_FILENO);
-        }
-
-        thread::spawn(move || {
-            let mut reader = BufReader::new(unsafe { File::from_raw_fd(logpipe[0]) });
-            let mut buffer = String::new();
-            loop {
-                buffer.clear();
-                if let Ok(len) = reader.read_line(&mut buffer) {
-                    if len == 0 { break; }
-                    let msg = buffer.trim_end_matches('\n');
-                    out_file.write_all(msg.as_bytes()).ok();
-                    out_file.write_all(b"\n").ok();
-                    log::info!("{}", msg);
-                }
-            }
-        });
-    }
-
-    use winit::platform::android::EventLoopBuilderExtAndroid;
-    let event_loop = EventLoop::builder()
-        .with_android_app(app)
-        .build()
-        .expect("failed to create event loop");
-
-    let args = parse_args();
-    let exit_code = run(event_loop, args);
-    process::exit(exit_code);
 }
