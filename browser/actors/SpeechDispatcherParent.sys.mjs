@@ -75,12 +75,10 @@ export class SpeechDispatcherParent extends JSWindowActorParent {
       },
     ];
 
-    let iconURL = "chrome://browser/skin/drm-icon.svg";
     notificationBox.appendNotification(
       notificationId,
       {
         label: { "l10n-id": messageId },
-        image: iconURL,
         priority: notificationBox.PRIORITY_INFO_HIGH,
         type: "warning",
       },

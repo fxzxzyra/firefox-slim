@@ -10,15 +10,14 @@ const { PlacesTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/PlacesTestUtils.sys.mjs"
 );
 
-const SEARCH_SHORTCUTS_EXPERIMENT_PREF =
-  "browser.newtabpage.activity-stream.improvesearch.topSiteSearchShortcuts";
+const SEARCH_SHORTCUTS_ENABLED_PREF = "browser.topsites.searchShortcuts";
 
 // A small 1x1 test png
 const IMAGE_1x1 =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVQI12NgAAAAAgAB4iG8MwAAAABJRU5ErkJggg==";
 
 add_task(async function test_topSites() {
-  Services.prefs.setBoolPref(SEARCH_SHORTCUTS_EXPERIMENT_PREF, false);
+  Services.prefs.setBoolPref(SEARCH_SHORTCUTS_ENABLED_PREF, false);
   let visits = [];
   // `getTopFrecentSites` uses a threshold to filter low frecency results.
   // The minimum visit threshold is meant to mimic meaningful user engagement.
@@ -165,12 +164,12 @@ add_task(async function test_topSites() {
 
   await extension.unload();
   await PlacesUtils.history.clear();
-  Services.prefs.clearUserPref(SEARCH_SHORTCUTS_EXPERIMENT_PREF);
+  Services.prefs.clearUserPref(SEARCH_SHORTCUTS_ENABLED_PREF);
 });
 
 // Test pinned likns and search shortcuts.
 add_task(async function test_topSites_complete() {
-  Services.prefs.setBoolPref(SEARCH_SHORTCUTS_EXPERIMENT_PREF, true);
+  Services.prefs.setBoolPref(SEARCH_SHORTCUTS_ENABLED_PREF, true);
 
   let time = new Date();
   let pinnedIndex = 0;
@@ -325,5 +324,5 @@ add_task(async function test_topSites_complete() {
 
   await PlacesUtils.history.clear();
   await PlacesUtils.bookmarks.eraseEverything();
-  Services.prefs.clearUserPref(SEARCH_SHORTCUTS_EXPERIMENT_PREF);
+  Services.prefs.clearUserPref(SEARCH_SHORTCUTS_ENABLED_PREF);
 });

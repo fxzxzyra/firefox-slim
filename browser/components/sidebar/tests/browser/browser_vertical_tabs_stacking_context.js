@@ -17,10 +17,7 @@ add_task(async function test_click_urlbar_results() {
       [SIDEBAR_VISIBILITY_PREF, "always-show"],
       // Tests get no default Top Sites, and the view is opened on an empty
       // string here, which would otherwise leave it closed with no results.
-      [
-        "browser.newtabpage.activity-stream.default.sites",
-        "https://example.com/",
-      ],
+      ["browser.topsites.defaultSites", "https://example.com/"],
     ],
   });
 

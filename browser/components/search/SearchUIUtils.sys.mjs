@@ -412,9 +412,7 @@ export var SearchUIUtils = {
    *   The search access point source.
    * @param {boolean} [options.avoidBrowserFocus]
    *   When loading into the current tab, skip focusing the target browser
-   *   element so keyboard focus stays where it was. Used by callers (e.g.
-   *   the Smart Window assistant) that drive a search without user keyboard
-   *   intent and need focus to remain with the initiating UI.
+   *   element so keyboard focus stays with the initiating UI.
    */
   async loadSearch({
     window,

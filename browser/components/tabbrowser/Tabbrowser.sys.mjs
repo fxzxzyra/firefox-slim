@@ -5638,15 +5638,10 @@ export class Tabbrowser {
       return {
         uri,
         userContextId: tab.userContextId,
-        conversationId: null,
       };
     };
     let keyEquals = (a, b) => {
-      return (
-        a.userContextId == b.userContextId &&
-        a.conversationId == b.conversationId &&
-        a.uri.equals(b.uri)
-      );
+      return a.userContextId == b.userContextId && a.uri.equals(b.uri);
     };
     if (aTab.multiselected) {
       for (let tab of this.selectedTabs) {
@@ -5697,11 +5692,8 @@ export class Tabbrowser {
         // Safest to leave it be.
         continue;
       }
-      // Smart Window chat tabs all live at one chrome URL, so the conversation
-      // open in each is what tells them apart.
-      const conversationId = null;
       let userContextIds = userContextIdsPerUri.getOrInsertComputed(
-        conversationId ? `${uri.spec}\n${conversationId}` : uri.spec,
+        uri.spec,
         () => new Set()
       );
       let userContextId = tab.userContextId;
@@ -9700,7 +9692,6 @@ export class Tabbrowser {
         "refresh-blocked",
         {
           label: { "l10n-id": l10nId },
-          image: "chrome://browser/skin/notification-icons/popup.svg",
           priority: notificationBox.PRIORITY_INFO_MEDIUM,
         },
         buttons

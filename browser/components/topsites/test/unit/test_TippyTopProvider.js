@@ -49,7 +49,7 @@ add_task(async function test_provide_facebook_icon() {
 
   Assert.equal(
     site.smallFavicon,
-    "chrome://activity-stream/content/data/content/tippytop/favicons/facebook-com.png"
+    "chrome://browser/content/topsites/favicons/facebook-com.png"
   );
 
   sandbox.restore();
@@ -74,7 +74,7 @@ add_task(async function test_provide_other_facebook_icon_stripping() {
   let site = instance.processSite({ url: "https://other.facebook.com" }, "*");
   Assert.equal(
     site.smallFavicon,
-    "chrome://activity-stream/content/data/content/tippytop/favicons/facebook-com.png"
+    "chrome://browser/content/topsites/favicons/facebook-com.png"
   );
 
   sandbox.restore();
@@ -89,7 +89,7 @@ add_task(async function test_provide_facebook_icon_foobar() {
 
   Assert.equal(
     site.smallFavicon,
-    "chrome://activity-stream/content/data/content/tippytop/favicons/facebook-com.png"
+    "chrome://browser/content/topsites/favicons/facebook-com.png"
   );
 
   sandbox.restore();
@@ -104,7 +104,7 @@ add_task(async function test_provide_gmail_icon() {
 
   Assert.equal(
     site.smallFavicon,
-    "chrome://activity-stream/content/data/content/tippytop/favicons/gmail-com.png"
+    "chrome://browser/content/topsites/favicons/gmail-com.png"
   );
 
   sandbox.restore();
@@ -119,7 +119,7 @@ add_task(async function test_provide_mail_google_icon() {
 
   Assert.equal(
     site.smallFavicon,
-    "chrome://activity-stream/content/data/content/tippytop/favicons/gmail-com.png"
+    "chrome://browser/content/topsites/favicons/gmail-com.png"
   );
 
   sandbox.restore();
@@ -149,4 +149,25 @@ add_task(async function test_failed_manifest_parse() {
   Assert.equal(site.smallFavicon, undefined);
 
   sandbox.restore();
+});
+
+add_task(async function test_packaged_site_icons() {
+  const response = await fetch(
+    "chrome://browser/content/topsites/top_sites.json"
+  );
+  const sites = await response.json();
+  Assert.ok(sites.length, "The installed site icon manifest is available");
+
+  const provider = new TippyTopProvider();
+  await provider.init();
+  Assert.ok(provider.initialized, "The provider loaded its installed manifest");
+
+  const site = { url: `https://${sites[0].domains[0]}/` };
+  provider.processSite(site);
+  Assert.ok(site.smallFavicon, "A known site has a packaged icon");
+  const icon = await fetch(site.smallFavicon);
+  Assert.ok(
+    (await icon.arrayBuffer()).byteLength,
+    "The selected packaged icon contains image data"
+  );
 });

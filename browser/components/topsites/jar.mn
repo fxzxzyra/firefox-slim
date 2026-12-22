@@ -3,5 +3,5 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 browser.jar:
-  content/activity-stream/data/content/tippytop/top_sites.json (./content/tippytop/top_sites.json)
-  content/activity-stream/data/content/tippytop/favicons/ (./content/tippytop/favicons/*)
+  content/browser/topsites/top_sites.json (./content/tippytop/top_sites.json)
+  content/browser/topsites/favicons/ (./content/tippytop/favicons/*)

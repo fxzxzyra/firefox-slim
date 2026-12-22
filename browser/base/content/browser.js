@@ -4558,9 +4558,7 @@ var ConfirmationHint = {
    * element, usually used in response to a user action to reaffirm that it was
    * successful and potentially provide extra context. Examples for such hints:
    * - "Saved to bookmarks" after bookmarking a page
-   * - "Sent!" after sending a tab to another device
-   * - "Queued (offline)" when attempting to send a tab to another device
-   *   while offline
+   * - "Screenshot copied!" after copying a screenshot
    *
    * @param  anchor (DOM node, required)
    *         The anchor for the panel.

@@ -43,8 +43,6 @@ const MAX_PENDING_REPORTS = 30;
 // This is SIGUSR1 and indicates a user-invoked crash
 const EXIT_CODE_CONTENT_CRASHED = 245;
 
-const TABCRASHED_ICON_URI = "chrome://browser/skin/tab-crashed.svg";
-
 const SUBFRAMECRASH_LEARNMORE_URI =
   "https://support.mozilla.org/kb/firefox-crashes-troubleshoot-prevent-and-get-help";
 
@@ -433,7 +431,6 @@ export var TabCrashHandler = {
       value,
       {
         label: { "l10n-id": "crashed-subframe-message" },
-        image: TABCRASHED_ICON_URI,
         priority: notificationBox.PRIORITY_INFO_MEDIUM,
         eventCallback: eventName => {
           if (eventName == "disconnected") {
@@ -1226,7 +1223,6 @@ export var UnsubmittedCrashHandler = {
             : "pending-crash-reports-message-new",
           "l10n-args": { reportCount: reportIDs.length },
         },
-        image: TABCRASHED_ICON_URI,
         priority: chromeWin.gNotificationBox.PRIORITY_INFO_HIGH,
         eventCallback,
       },

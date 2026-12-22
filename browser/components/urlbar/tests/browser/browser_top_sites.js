@@ -102,11 +102,8 @@ add_setup(async function () {
     set: [
       ["browser.urlbar.suggest.topsites", true],
       ["browser.urlbar.suggest.quickactions", false],
-      ["browser.newtabpage.activity-stream.default.sites", DEFAULT_TOPSITES],
-      [
-        "browser.newtabpage.activity-stream.improvesearch.topSiteSearchShortcuts.searchEngines",
-        "baidu",
-      ],
+      ["browser.topsites.defaultSites", DEFAULT_TOPSITES],
+      ["browser.topsites.searchShortcuts.engines", "baidu"],
     ],
   });
 
@@ -534,7 +531,7 @@ add_task(async function topSitesNumber() {
   await UrlbarTestUtils.promisePopupClose(window);
 
   await SpecialPowers.pushPrefEnv({
-    set: [["browser.newtabpage.activity-stream.topSitesRows", 2]],
+    set: [["browser.topsites.limit", 16]],
   });
   // Wait for the expected number of Top sites.
   await updateTopSites(sites => sites && sites.length == 11);

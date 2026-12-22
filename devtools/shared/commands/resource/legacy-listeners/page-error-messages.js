@@ -10,6 +10,7 @@ const { MESSAGE_CATEGORY } = require("resource://devtools/shared/constants.js");
 module.exports = async function ({
   targetCommand,
   targetFront,
+  resourceType,
   onAvailableArray,
 }) {
   // Allow the top level target unconditionnally.
@@ -42,21 +43,19 @@ module.exports = async function ({
   // /!\ The actor implementation requires to call startListeners("PageError") first /!\
   let { messages } = await webConsoleFront.getCachedMessages(["PageError"]);
 
-  // On server < v79, we're also getting CSS Messages that we need to filter out.
-  messages = messages.filter(
-    message => message.pageError.category !== MESSAGE_CATEGORY.CSS_PARSER
-  );
+  const isCSSMessage = resourceType === ResourceCommand.TYPES.CSS_MESSAGE;
+  const matchesResourceType = message =>
+    (message.pageError.category === MESSAGE_CATEGORY.CSS_PARSER) ===
+    isCSSMessage;
+  messages = messages.filter(matchesResourceType);
 
   // Cached messages don't have the same shape as live messages,
   // so we need to transform them.
-  onAvailableArray([[ResourceCommand.TYPES.ERROR_MESSAGE, messages]]);
+  onAvailableArray([[resourceType, messages]]);
 
   webConsoleFront.on("pageError", message => {
-    // On server < v79, we're getting CSS Messages that we need to filter out.
-    if (message.pageError.category === MESSAGE_CATEGORY.CSS_PARSER) {
-      return;
+    if (matchesResourceType(message)) {
+      onAvailableArray([[resourceType, [message]]]);
     }
-
-    onAvailableArray([[ResourceCommand.TYPES.ERROR_MESSAGE, [message]]]);
   });
 };

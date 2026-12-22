@@ -61,8 +61,6 @@
 
 #include <stdlib.h>
 
-#define APP_REGISTRY_NAME "appreg"
-
 #define PREF_OVERRIDE_DIRNAME "preferences"
 
 nsXREDirProvider* gDirServiceProvider = nullptr;
@@ -245,8 +243,7 @@ nsXREDirProvider::GetFile(const char* aProperty, bool* aPersistent,
     rv = file->AppendNative("pref"_ns);
   } else if (!strcmp(aProperty, XRE_USER_APP_CONFIG_DIR)) {
     rv = GetUserAppConfigDirectory(getter_AddRefs(file));
-  } else if (!strcmp(aProperty, NS_APP_APPLICATION_REGISTRY_DIR) ||
-             !strcmp(aProperty, XRE_USER_APP_DATA_DIR)) {
+  } else if (!strcmp(aProperty, XRE_USER_APP_DATA_DIR)) {
     rv = GetUserAppDataDirectory(getter_AddRefs(file));
   } else if (!strcmp(aProperty, XRE_SYS_NATIVE_MANIFESTS)) {
     rv = ::GetSystemParentDirectory(getter_AddRefs(file));
@@ -256,10 +253,6 @@ nsXREDirProvider::GetFile(const char* aProperty, bool* aPersistent,
     rv = GetUpdateRootDir(getter_AddRefs(file));
   } else if (!strcmp(aProperty, XRE_OLD_UPDATE_ROOT_DIR)) {
     rv = GetUpdateRootDir(getter_AddRefs(file), true);
-  } else if (!strcmp(aProperty, NS_APP_APPLICATION_REGISTRY_FILE)) {
-    rv = GetUserAppDataDirectory(getter_AddRefs(file));
-    NS_ENSURE_SUCCESS(rv, rv);
-    rv = file->AppendNative(nsLiteralCString(APP_REGISTRY_NAME));
   } else if (!strcmp(aProperty, NS_APP_USER_PROFILES_ROOT_DIR)) {
     rv = GetUserProfilesRootDir(getter_AddRefs(file));
   } else if (!strcmp(aProperty, NS_APP_USER_PROFILES_LOCAL_ROOT_DIR)) {

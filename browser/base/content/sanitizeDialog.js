@@ -15,7 +15,6 @@ const { XPCOMUtils } = ChromeUtils.importESModule(
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-
   DownloadUtils: "resource://gre/modules/DownloadUtils.sys.mjs",
   SiteDataManager: "resource:///modules/SiteDataManager.sys.mjs",
 });
@@ -187,9 +186,6 @@ var gSanitizePromptDialog = {
 
     // Show loading spinners while data sizes are being fetched
     this.showLoadingSpinners();
-
-    // Update history labels to include chat conversations if Smart Window is enabled.
-
 
     document
       .getElementById("sanitizeDurationChoice")

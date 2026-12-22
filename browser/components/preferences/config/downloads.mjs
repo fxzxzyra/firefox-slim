@@ -9,9 +9,6 @@ import { SettingGroupManager } from "chrome://browser/content/preferences/config
 
 /** @import {Integration} from "toolkit/modules/Integration.sys.mjs"; */
 
-var { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
 var { getMozRemoteImageURL } = ChromeUtils.importESModule(
   "moz-src:///toolkit/modules/FaviconUtils.sys.mjs"
 );
@@ -191,24 +188,22 @@ let DownloadsHelpers = new (class DownloadsHelpers {
 
       // Attempt to translate path to the path as exists on the host
       // in case the provided path comes from the document portal
-      if (AppConstants.platform == "linux") {
-        if (this.folderHostPath && displayName == this.folderPath) {
-          displayName = this.folderHostPath;
-          if (displayName == this.downloadsDir.path) {
-            firefoxLocalizedName = this.downloadsFolderLocalizedName;
-          } else if (displayName == this.desktopDir.path) {
-            firefoxLocalizedName = this.desktopFolderLocalizedName;
-          }
-        } else if (displayName != this.folderPath) {
-          this.folderHostPath = null;
-          try {
-            file.hostPath().then(folderHostPath => {
-              this.folderHostPath = folderHostPath;
-              Preferences.getSetting("downloadFolder")?.onChange();
-            });
-          } catch (error) {
-            /* ignored */
-          }
+      if (this.folderHostPath && displayName == this.folderPath) {
+        displayName = this.folderHostPath;
+        if (displayName == this.downloadsDir.path) {
+          firefoxLocalizedName = this.downloadsFolderLocalizedName;
+        } else if (displayName == this.desktopDir.path) {
+          firefoxLocalizedName = this.desktopFolderLocalizedName;
+        }
+      } else if (displayName != this.folderPath) {
+        this.folderHostPath = null;
+        try {
+          file.hostPath().then(folderHostPath => {
+            this.folderHostPath = folderHostPath;
+            Preferences.getSetting("downloadFolder")?.onChange();
+          });
+        } catch (error) {
+          /* ignored */
         }
       }
 
@@ -234,13 +229,7 @@ let DownloadsHelpers = new (class DownloadsHelpers {
         }
 
         // Otherwise, check if we've got a localized name ourselves.
-        // You can't move the system download or desktop dir on macOS,
-        // so if those are in use just display them. On other platforms
-        // only do so if the folder matches the localized name.
-        if (
-          AppConstants.platform == "macosx" ||
-          leafName == firefoxLocalizedName
-        ) {
+        if (leafName == firefoxLocalizedName) {
           return { file, folderDisplayName: firefoxLocalizedName };
         }
       }
@@ -394,10 +383,7 @@ Preferences.addSetting({
   },
 });
 
-const ICON_URL_APP =
-  AppConstants.platform == "linux"
-    ? "moz-icon://dummy.exe?size=16"
-    : "chrome://browser/skin/preferences/application.png";
+const ICON_URL_APP = "moz-icon://dummy.exe?size=16";
 
 /**
  * This object wraps nsIHandlerInfo with some additional functionality
@@ -670,24 +656,6 @@ export class InternalHandlerInfoWrapper extends HandlerInfoWrapper {
 
 // Utilities
 
-export function getFileDisplayName(file) {
-  if (AppConstants.platform == "win") {
-    if (file instanceof Ci.nsILocalFileWin) {
-      try {
-        return file.getVersionInfoField("FileDescription");
-      } catch (e) {}
-    }
-  }
-  if (AppConstants.platform == "macosx") {
-    if (file instanceof Ci.nsILocalFileMac) {
-      try {
-        return file.bundleDisplayName;
-      } catch (e) {}
-    }
-  }
-  return file.leafName;
-}
-
 function getIconURLForAppId(aAppId) {
   return "moz-icon://" + aAppId + "?size=16";
 }
@@ -871,18 +839,6 @@ export class ApplicationListItem {
   }
 
   /**
-   * Gets the "Save file" icon that is determined by the user's OS.
-   *
-   * @returns {string} The icon given the current OS
-   */
-  _getSaveFileIcon() {
-    if (AppConstants.platform == "linux") {
-      return "moz-icon://stock/document-save?size=16";
-    }
-    return "chrome://browser/skin/preferences/saveFile.png";
-  }
-
-  /**
    * @param {HandlerInfoWrapper} handlerInfo
    * @returns {boolean}
    */
@@ -973,7 +929,7 @@ export class ApplicationListItem {
     if (handlerInfo.wrappedHandlerInfo instanceof Ci.nsIMIMEInfo) {
       saveMenuItem = this._buildActionsMenuOption({
         l10nId: "applications-action-save",
-        iconSrc: this._getSaveFileIcon(),
+        iconSrc: "moz-icon://stock/document-save?size=16",
         handlerActionId: Ci.nsIHandlerInfo.saveToDisk,
       });
       saveMenuItem.className = "menuitem-iconic";
@@ -999,7 +955,7 @@ export class ApplicationListItem {
 
       let label;
       if (possibleApp instanceof Ci.nsILocalHandlerApp) {
-        label = getFileDisplayName(possibleApp.executable);
+        label = possibleApp.executable.leafName;
       } else {
         label = possibleApp.name;
       }
@@ -1059,23 +1015,12 @@ export class ApplicationListItem {
     }
 
     // Create a menu item for selecting a local application.
-    let canOpenWithOtherApp = true;
-    if (AppConstants.platform == "win") {
-      // On Windows, selecting an application to open another application
-      // would be meaningless so we special case executables.
-      let executableType = Cc["@mozilla.org/mime;1"]
-        .getService(Ci.nsIMIMEService)
-        .getTypeFromExtension("exe");
-      canOpenWithOtherApp = handlerInfo.type != executableType;
-    }
-    if (canOpenWithOtherApp) {
-      let menuItem = this._buildActionsMenuOption({
-        value: "choose-app",
-        l10nId: "applications-use-other",
-      });
-      menuItem.className = "choose-app-item";
-      this.actionsMenu.appendChild(menuItem);
-    }
+    const chooseAppMenuItem = this._buildActionsMenuOption({
+      value: "choose-app",
+      l10nId: "applications-use-other",
+    });
+    chooseAppMenuItem.className = "choose-app-item";
+    this.actionsMenu.appendChild(chooseAppMenuItem);
 
     // Create a menu item for managing applications.
     if (possibleAppMenuItems.length) {
@@ -1587,7 +1532,7 @@ export const ApplicationsHandler = (function () {
           handlerApp = Cc[
             "@mozilla.org/uriloader/local-handler-app;1"
           ].createInstance(Ci.nsILocalHandlerApp);
-          handlerApp.name = getFileDisplayName(fp.file);
+          handlerApp.name = fp.file.leafName;
           handlerApp.executable = fp.file;
 
           // Add the app to the type's list of possible handlers.

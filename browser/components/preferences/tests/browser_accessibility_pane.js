@@ -41,12 +41,13 @@ add_task(async function test_accessibility_pane_loads_setting_groups() {
   const keyboardGroup = doc.querySelector(
     `setting-group[groupid="keyboardAndScrolling"]`
   );
+  await settingControlRenders("keyboardCustomkeysLink", doc.documentGlobal);
   const customkeysLink = keyboardGroup.querySelector("#keyboardCustomkeysLink");
-  ok(BrowserTestUtils.isVisible(customkeysLink), "Customkeys link is visible");
   ok(
     customkeysLink,
     "Customkeys link is included in the Keyboard and Scrolling group"
   );
+  ok(BrowserTestUtils.isVisible(customkeysLink), "Customkeys link is visible");
   is(
     customkeysLink.href,
     "about:keyboard",

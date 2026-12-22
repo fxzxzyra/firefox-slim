@@ -10,7 +10,7 @@ according to an hardcoded list of groups and sub-groups.
 
 :::{NOTE}
 Preferences can influence the groups order, for example by putting
-Firefox Suggest before Search Suggestions.
+general browser results before search-engine suggestions.
 :::
 
 The Places provider returns history and bookmark results using an internal

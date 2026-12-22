@@ -230,7 +230,7 @@ export class DecoderDoctorParent extends JSWindowActorParent {
         notificationId,
         {
           label: title,
-          image: "", // This uses the info icon as specified below.
+          // This uses the info icon as specified below.
           priority: box.PRIORITY_INFO_LOW,
         },
         buttons

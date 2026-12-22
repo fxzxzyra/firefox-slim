@@ -9,12 +9,7 @@ const baseURL = "http://mozilla${i}.com/";
 
 add_task(async function thumbnails_bg_topsites() {
   await SpecialPowers.pushPrefEnv({
-    set: [
-      [
-        "browser.newtabpage.activity-stream.improvesearch.topSiteSearchShortcuts",
-        false,
-      ],
-    ],
+    set: [["browser.topsites.searchShortcuts", false]],
   });
   // Add 3 top sites - 2 visits each so it can pass frecency threshold of the top sites query
   for (let i = 1; i <= 3; i++) {

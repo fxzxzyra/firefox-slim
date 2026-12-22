@@ -4,11 +4,9 @@
 
 """Download and unpack a released Firefox to use as the DevTools server.
 
-Builds are fetched from the regular distribution channels, the same way
-browser/installer/linux/script/install-firefox.sh does for the
-linux-install-test tasks. Archives and unpacked builds are cached, keyed by the
-version that download.mozilla.org redirected to, so that repeated runs only
-re-download when the channel has moved on.
+Builds are fetched from the regular distribution channels. Archives and unpacked
+builds are cached by the version that download.mozilla.org redirected to, so that
+repeated runs only re-download when the channel has moved on.
 """
 
 from __future__ import annotations

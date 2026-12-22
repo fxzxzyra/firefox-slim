@@ -1206,6 +1206,7 @@ class ResourceCommand {
 
     try {
       await LegacyListeners[resourceType]({
+        resourceType,
         targetCommand: this.targetCommand,
         targetFront,
         onAvailableArray,
@@ -1386,12 +1387,12 @@ loader.lazyRequireGetter(
 loader.lazyRequireGetter(
   LegacyListeners,
   ResourceCommand.TYPES.CSS_MESSAGE,
-  "resource://devtools/shared/commands/resource/legacy-listeners/css-messages.js"
+  "resource://devtools/shared/commands/resource/legacy-listeners/page-error-messages.js"
 );
 loader.lazyRequireGetter(
   LegacyListeners,
   ResourceCommand.TYPES.ERROR_MESSAGE,
-  "resource://devtools/shared/commands/resource/legacy-listeners/error-messages.js"
+  "resource://devtools/shared/commands/resource/legacy-listeners/page-error-messages.js"
 );
 loader.lazyRequireGetter(
   LegacyListeners,

@@ -82,10 +82,6 @@ var allowlist = [
     file: "chrome://global/locale/fallbackMenubar.properties",
     platforms: ["linux", "win"],
   },
-  {
-    file: "resource://gre/localization/en-US/toolkit/printing/printDialogs.ftl",
-    platforms: ["linux", "macosx"],
-  },
 
   // This file is referenced by the build system to generate the
   // Firefox .desktop entry. See bug 1824327 (and perhaps bug 1526672)
@@ -104,12 +100,6 @@ var allowlist = [
 
   // extensions/pref/autoconfig/src/nsReadConfig.cpp
   { file: "resource://gre/defaults/autoconfig/prefcalls.js" },
-
-  // browser/components/preferences/moreFromMozilla.js
-  // These files URLs are constructed programatically at run time.
-  {
-    file: "chrome://browser/content/preferences/more-from-mozilla-qr-code-simple.svg",
-  },
 
   { file: "resource://gre/greprefs.js" },
 
@@ -144,9 +134,6 @@ var allowlist = [
     file: "resource://gre/chrome/en-US/locale/en-US/global-platform/win/platformKeys.properties",
     platforms: ["linux", "macosx"],
   },
-
-  // File from the ipp-activator add-on
-  { file: "resource://builtin-addons/ipp-activator/breakages/tab.json" },
 
   // Starting from here, files in the allowlist are bugs that need fixing.
   // Bug 1339424 (wontfix?)
@@ -233,8 +220,6 @@ var allowlist = [
     file: "moz-src:///browser/components/backup/resources/CookiesBackupResource.sys.mjs",
   },
 
-  // Bug 2078933: The widget dashboard will generate widgets with this module.
-  { file: "moz-src:///browser/components/widgets/WidgetGenerator.sys.mjs" },
 ];
 
 if (AppConstants.NIGHTLY_BUILD) {

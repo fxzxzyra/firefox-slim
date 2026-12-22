@@ -780,7 +780,6 @@ interface GleanImpl {
     pinnedOverflowMenu: Record<string, GleanCounter>;
     preferencesPaneAbout: Record<string, GleanCounter>;
     preferencesPaneAccessibility: Record<string, GleanCounter>;
-    preferencesPaneAi: Record<string, GleanCounter>;
     preferencesPaneAppearance: Record<string, GleanCounter>;
     preferencesPaneContainers: Record<string, GleanCounter>;
     preferencesPaneDownloads: Record<string, GleanCounter>;
@@ -788,13 +787,10 @@ interface GleanImpl {
     preferencesPaneGeneral: Record<string, GleanCounter>;
     preferencesPaneHome: Record<string, GleanCounter>;
     preferencesPaneLanguages: Record<string, GleanCounter>;
-    preferencesPaneMoreFromMozilla: Record<string, GleanCounter>;
-    preferencesPanePasswordsAutofill: Record<string, GleanCounter>;
     preferencesPanePermissionsData: Record<string, GleanCounter>;
     preferencesPanePrivacy: Record<string, GleanCounter>;
     preferencesPaneSearch: Record<string, GleanCounter>;
     preferencesPaneSearchResults: Record<string, GleanCounter>;
-    preferencesPaneSync: Record<string, GleanCounter>;
     preferencesPaneTabsBrowsing: Record<string, GleanCounter>;
     preferencesPaneUnknown: Record<string, GleanCounter>;
     tabsBar: Record<string, GleanCounter>;

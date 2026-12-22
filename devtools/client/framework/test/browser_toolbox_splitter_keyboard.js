@@ -90,7 +90,6 @@ add_task(async function () {
     "dt-test",
     {
       label: "Test for DevTools",
-      image: "chrome://global/skin/icons/blocked.svg",
       priority: notificationBox.PRIORITY_CRITICAL_HIGH,
     },
     []

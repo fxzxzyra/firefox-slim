@@ -134,7 +134,6 @@ export class PluginParent extends JSWindowActorParent {
 
     // Configure the notification bar
     let priority = notificationBox.PRIORITY_WARNING_MEDIUM;
-    let iconURL = "chrome://global/skin/icons/plugin.svg";
     let buttons = [
       {
         "l10n-id": "plugin-crashed-notification-reload-button",
@@ -170,7 +169,6 @@ export class PluginParent extends JSWindowActorParent {
           "l10n-id": "plugin-crashed-notification-message",
           "l10n-args": { pluginName: report.pluginName },
         },
-        image: iconURL,
         priority,
       },
       buttons

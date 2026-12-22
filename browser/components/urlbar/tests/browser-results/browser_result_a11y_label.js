@@ -107,11 +107,16 @@ add_task(async function switchToTab() {
     window,
     index
   );
-  // The a11y text will include the "Firefox Suggest" pseudo-element label shown
-  // before the result.
+  // The a11y name includes the result-group label before the URL and action.
+  const browserResultsLabel = await getUrlbarGroupLabel(
+    "urlbar-group-browser-results"
+  );
+  const action = await document.l10n.formatValue(
+    "urlbar-result-action-switch-tab"
+  );
   await getResultText(
     element._content,
-    "Firefox Suggest about:robots — Switch to Tab",
+    `${browserResultsLabel} about:robots — ${action}`,
     "Result a11y text is correct"
   );
 
@@ -167,17 +172,25 @@ add_task(async function searchSuggestions() {
       gURLBar.view.selectedRowIndex = i;
 
       if (result.searchParams.inPrivateWindow) {
+        const action = await document.l10n.formatValue(
+          "urlbar-result-action-search-in-private"
+        );
         await getResultText(
           element._content,
-          searchTerm + " — Search in a Private Window",
+          `${searchTerm} — ${action}`,
           "Check result label for search in private window"
         );
       } else {
         let suggestion = expectedSearches.shift();
+        const action = await document.l10n.formatValue(
+          "urlbar-result-action-search-w-engine",
+          {
+            engine: result.searchParams.engine,
+          }
+        );
         await getResultText(
           element._content,
-          suggestion +
-            " — Search with browser_searchSuggestionEngine searchSuggestionEngine.xml",
+          `${suggestion} — ${action}`,
           "Check result label for non-private search"
         );
       }

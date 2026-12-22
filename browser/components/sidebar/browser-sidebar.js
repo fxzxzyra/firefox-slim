@@ -127,10 +127,6 @@ var SidebarController = {
   _collapsedWidthMeasurementID: 0,
   _expandOnHoverToggleID: 0,
 
-  /**
-   * @type {MutationObserver | null}
-   */
-
   _initDeferred: Promise.withResolvers(),
 
   _initialUIStateUpdated: false,
@@ -633,11 +629,10 @@ var SidebarController = {
   },
 
   /**
-   * Try and adopt the status of the sidebar from another window.
+   * Read sidebar state from another window.
    *
-   * @param {Window} sourceWindow - Window to use as a source for sidebar status.
-   * @returns {boolean} true if we adopted the state, or false if the caller should
-   * initialize the state itself.
+   * @param {Window} sourceWindow - Window to use as a source for sidebar state.
+   * @returns {object|null|undefined} The source window's state when available.
    */
   getAdoptedStateFromWindow(sourceWindow) {
     // If the opener had a sidebar, open the same sidebar in our window.
@@ -656,13 +651,6 @@ var SidebarController = {
       ? null
       : sourceController._state?.getProperties();
     return sourceState;
-  },
-
-  windowPrivacyMatches(w1, w2) {
-    return (
-      PrivateBrowsingUtils.isWindowPrivate(w1) ===
-      PrivateBrowsingUtils.isWindowPrivate(w2)
-    );
   },
 
   /**

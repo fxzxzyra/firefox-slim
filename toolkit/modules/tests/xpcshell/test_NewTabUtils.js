@@ -19,10 +19,6 @@ const FRECENCY_THRESHOLD = PlacesUtils.history.pageFrecencyThreshold(
   false
 );
 
-// const SEARCH_SHORTCUTS_EXPERIMENT_PREF =
-//   "browser.newtabpage.activity-stream.improvesearch.topSiteSearchShortcuts";
-// Services.prefs.setBoolPref(SEARCH_SHORTCUTS_EXPERIMENT_PREF, false);
-
 // use time at the start of the tests, changing it inside timeDaysAgo()
 // may cause tiny time differences, which break expected sql ordering
 const TIME_NOW = new Date().getTime();
@@ -366,9 +362,8 @@ add_task(
   },
   async function getTopFrecentSites_improveSearch() {
     await setUpActivityStreamTest();
-    const SEARCH_SHORTCUTS_EXPERIMENT_PREF =
-      "browser.newtabpage.activity-stream.improvesearch.topSiteSearchShortcuts";
-    Services.prefs.setBoolPref(SEARCH_SHORTCUTS_EXPERIMENT_PREF, true);
+    const SEARCH_SHORTCUTS_ENABLED_PREF = "browser.topsites.searchShortcuts";
+    Services.prefs.setBoolPref(SEARCH_SHORTCUTS_ENABLED_PREF, true);
 
     let testURI = "https://www.amazon.com?search=tv";
     await PlacesTestUtils.addVisits(testURI);
@@ -388,7 +383,7 @@ add_task(
       "the amazon site was converted to generic search shortcut site"
     );
 
-    Services.prefs.setBoolPref(SEARCH_SHORTCUTS_EXPERIMENT_PREF, false);
+    Services.prefs.setBoolPref(SEARCH_SHORTCUTS_ENABLED_PREF, false);
   }
 );
 

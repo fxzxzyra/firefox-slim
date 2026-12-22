@@ -148,12 +148,10 @@ export class EncryptedMediaParent extends JSWindowActorParent {
       });
     }
 
-    let iconURL = "chrome://browser/skin/drm-icon.svg";
     await notificationBox.appendNotification(
       notificationId,
       {
         label: notificationMessage,
-        image: iconURL,
         priority: notificationBox.PRIORITY_INFO_HIGH,
       },
       buttons

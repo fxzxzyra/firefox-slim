@@ -230,9 +230,9 @@ def test_unsupported_platform_alias_is_not_reported_twice(
         assert results[0].message.startswith(f"{label} ")
 
 
-@pytest.mark.parametrize("aliases", ("winappsdk-x86", ["winappsdk-x86"]))
+@pytest.mark.parametrize("aliases", ("target-library-x86", ["target-library-x86"]))
 def test_target_library_alias_is_allowed(global_lint, monkeypatch, aliases):
-    label, task = _task("toolchain", "win32-WindowsAppSDK")
+    label, task = _task("toolchain", "win32-target-library")
     task["attributes"]["toolchain-alias"] = aliases
     _patch_tasks(monkeypatch, [(label, task)])
     assert global_lint([]) == []

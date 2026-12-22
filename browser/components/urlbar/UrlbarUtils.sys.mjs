@@ -1790,7 +1790,7 @@ UrlbarUtils.RESULT_PAYLOAD_SCHEMA = {
       // link anchor must have the attribute `data-l10n-name="learn-more-link"`
       // and the value of `descriptionLearnMoreTopic` must be the SUMO help
       // topic (the string appended to `app.support.baseURL`, e.g.,
-      // "firefox-suggest").
+      // "bookmarks-firefox").
       descriptionLearnMoreTopic: {
         type: "string",
       },

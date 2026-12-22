@@ -14,20 +14,16 @@ ChromeUtils.defineESModuleGetters(this, {
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
   TestUtils: "resource://testing-common/TestUtils.sys.mjs",
-  TOP_SITES_DEFAULT_ROWS: "resource:///modules/topsites/constants.mjs",
-  TOP_SITES_MAX_SITES_PER_ROW: "resource:///modules/topsites/constants.mjs",
 });
 
 const FAKE_FAVICON = "data987";
 const FAKE_FAVICON_SIZE = 128;
 // Two visits on the same day.
 const FAKE_FRECENCY = PlacesUtils.history.pageFrecencyThreshold(0, 2, false);
-const FAKE_LINKS = new Array(2 * TOP_SITES_MAX_SITES_PER_ROW)
-  .fill(null)
-  .map((v, i) => ({
-    frecency: FAKE_FRECENCY,
-    url: `http://www.site${i}.com`,
-  }));
+const FAKE_LINKS = new Array(16).fill(null).map((v, i) => ({
+  frecency: FAKE_FRECENCY,
+  url: `http://www.site${i}.com`,
+}));
 
 function FakeTippyTopProvider() {}
 FakeTippyTopProvider.prototype = {
@@ -60,10 +56,7 @@ function stubTopSites(sandbox) {
 
   TopSites._requestRichIcon = sandbox.stub();
   // Set preferences to match the store state.
-  Services.prefs.setIntPref(
-    "browser.newtabpage.activity-stream.topSitesRows",
-    2
-  );
+  Services.prefs.setIntPref("browser.topsites.limit", 16);
   info("Created mock store for TopSites.");
   return cleanup;
 }
@@ -142,7 +135,7 @@ add_task(async function test_refreshDefaults() {
     "TopSites.refreshDefaults should add defaults on default.sites pref change."
   );
   Services.prefs.setStringPref(
-    "browser.newtabpage.activity-stream.default.sites",
+    "browser.topsites.defaultSites",
     "https://foo.com"
   );
 
@@ -155,12 +148,9 @@ add_task(async function test_refreshDefaults() {
   // Reset the DEFAULT_TOP_SITES;
   DEFAULT_TOP_SITES.length = 0;
 
-  info("refreshDefaults should refresh on topSiteRows PREF_CHANGED");
+  info("refreshDefaults should refresh on site limit PREF_CHANGED");
   let refreshStub = sandbox.stub(TopSites, "refresh");
-  Services.prefs.setIntPref(
-    "browser.newtabpage.activity-stream.topSitesRows",
-    1
-  );
+  Services.prefs.setIntPref("browser.topsites.limit", 8);
   Assert.ok(TopSites.refresh.calledOnce, "refresh called");
   refreshStub.restore();
 
@@ -217,12 +207,8 @@ add_task(async function test_refreshDefaults() {
     "Should have 0 DEFAULT_TOP_SITES now."
   );
 
-  Services.prefs.clearUserPref(
-    "browser.newtabpage.activity-stream.default.sites"
-  );
-  Services.prefs.clearUserPref(
-    "browser.newtabpage.activity-stream.topSitesRows"
-  );
+  Services.prefs.clearUserPref("browser.topsites.defaultSites");
+  Services.prefs.clearUserPref("browser.topsites.limit");
   TopSites.uninit();
   sandbox.restore();
   await cleanup();
@@ -248,6 +234,33 @@ add_task(
     await cleanup();
   }
 );
+
+add_task(function test_searchShortcutPreference_reset() {
+  const pref = "browser.topsites.searchShortcuts";
+  const sandbox = sinon.createSandbox();
+  const refresh = sandbox.stub(TopSites, "refresh");
+  const unpin = sandbox.stub(TopSites, "unpinAllSearchShortcuts");
+  try {
+    Services.prefs.clearUserPref(pref);
+    TopSites.observe(null, "nsPref:changed", pref);
+    Assert.ok(
+      refresh.calledOnce,
+      "Resetting the preference refreshes local sites"
+    );
+    Assert.ok(unpin.notCalled, "The default keeps search shortcuts pinned");
+
+    Services.prefs.setBoolPref(pref, false);
+    TopSites.observe(null, "nsPref:changed", pref);
+    Assert.ok(
+      unpin.calledOnce,
+      "Explicitly disabling shortcuts removes their pins"
+    );
+    Assert.ok(refresh.calledTwice, "Disabling shortcuts refreshes local sites");
+  } finally {
+    sandbox.restore();
+    Services.prefs.clearUserPref(pref);
+  }
+});
 
 add_task(async function test_getLinksWithDefaults() {
   NewTabUtils.activityStreamLinks.getTopSites.resetHistory();
@@ -397,7 +410,7 @@ add_task(
     info(
       "getLinksWithDefaults should only add defaults up to the number of visible slots"
     );
-    const numVisible = TOP_SITES_DEFAULT_ROWS * TOP_SITES_MAX_SITES_PER_ROW;
+    const numVisible = 8;
     let testLinks = [];
     for (let i = 0; i < numVisible - 1; i++) {
       testLinks.push({ frecency: FAKE_FRECENCY, url: `foo${i}.com` });
@@ -446,29 +459,22 @@ add_task(async function test_getLinksWithDefaults_get_more_on_request() {
   let sandbox = sinon.createSandbox();
 
   info("getLinksWithDefaults should get more if the user has asked for more");
-  let testLinks = new Array(4 * TOP_SITES_MAX_SITES_PER_ROW)
-    .fill(null)
-    .map((v, i) => ({
-      frecency: FAKE_FRECENCY,
-      url: `http://www.site${i}.com`,
-    }));
+  let testLinks = new Array(32).fill(null).map((v, i) => ({
+    frecency: FAKE_FRECENCY,
+    url: `http://www.site${i}.com`,
+  }));
   gGetTopSitesStub.resolves(testLinks);
 
   let cleanup = stubTopSites(sandbox);
   TopSites.refreshDefaults("https://foo.com");
 
-  const TEST_ROWS = 3;
-  Services.prefs.setIntPref(
-    "browser.newtabpage.activity-stream.topSitesRows",
-    TEST_ROWS
-  );
+  const TEST_LIMIT = 19;
+  Services.prefs.setIntPref("browser.topsites.limit", TEST_LIMIT);
 
   let result = await TopSites.getLinksWithDefaults();
-  Assert.equal(result.length, TEST_ROWS * TOP_SITES_MAX_SITES_PER_ROW);
+  Assert.equal(result.length, TEST_LIMIT);
 
-  Services.prefs.clearUserPref(
-    "browser.newtabpage.activity-stream.topSitesRows"
-  );
+  Services.prefs.clearUserPref("browser.topsites.limit");
   gGetTopSitesStub.resolves(FAKE_LINKS);
   sandbox.restore();
   await cleanup();
@@ -506,10 +512,7 @@ add_task(
     gGetTopSitesStub.resetHistory();
 
     await TopSites.getLinksWithDefaults();
-    Services.prefs.setIntPref(
-      "browser.newtabpage.activity-stream.topSitesRows",
-      3
-    );
+    Services.prefs.setIntPref("browser.topsites.limit", 24);
     await TopSites.getLinksWithDefaults();
 
     Assert.ok(
@@ -517,9 +520,7 @@ add_task(
       "getTopSites called twice"
     );
 
-    Services.prefs.clearUserPref(
-      "browser.newtabpage.activity-stream.topSitesRows"
-    );
+    Services.prefs.clearUserPref("browser.topsites.limit");
     sandbox.restore();
     await cleanup();
   }
@@ -762,7 +763,7 @@ add_task(async function test_getLinksWithDefaults_deduping_no_dedupe_pinned() {
     ]);
 
   let sites = await TopSites.getLinksWithDefaults();
-  Assert.equal(sites.length, 2 * TOP_SITES_MAX_SITES_PER_ROW);
+  Assert.equal(sites.length, 16);
   Assert.equal(sites[0].url, NewTabUtils.pinnedLinks.links[0].url);
   Assert.equal(sites[1].url, NewTabUtils.pinnedLinks.links[1].url);
   Assert.equal(sites[0].hostname, sites[1].hostname);
@@ -1197,7 +1198,7 @@ add_task(async function test_refresh_empty_slots() {
   await cleanup();
 });
 
-add_task(async function test_improvesearch_noDefaultSearchTile_experiment() {
+add_task(async function test_filterDefaultSearch() {
   let sandbox = sinon.createSandbox();
 
   sandbox.stub(SearchService, "getDefault").resolves({
@@ -1210,10 +1211,7 @@ add_task(async function test_improvesearch_noDefaultSearchTile_experiment() {
         "search from the default sites"
     );
     let cleanup = stubTopSites(sandbox);
-    Services.prefs.setBoolPref(
-      "browser.newtabpage.activity-stream.improvesearch.noDefaultSearchTile",
-      true
-    );
+    Services.prefs.setBoolPref("browser.topsites.filterDefaultSearch", true);
     let top5Test = [
       "https://google.com",
       "https://search.yahoo.com",
@@ -1239,9 +1237,7 @@ add_task(async function test_improvesearch_noDefaultSearchTile_experiment() {
       Assert.ok(!urlsReturned.includes(url), `Should not include ${url}`)
     );
 
-    Services.prefs.clearUserPref(
-      "browser.newtabpage.activity-stream.improvesearch.noDefaultSearchTile"
-    );
+    Services.prefs.clearUserPref("browser.topsites.filterDefaultSearch");
     gGetTopSitesStub.resolves(FAKE_LINKS);
     await cleanup();
   }
@@ -1252,10 +1248,7 @@ add_task(async function test_improvesearch_noDefaultSearchTile_experiment() {
         "search from the query results if the experiment pref is off"
     );
     let cleanup = stubTopSites(sandbox);
-    Services.prefs.setBoolPref(
-      "browser.newtabpage.activity-stream.improvesearch.noDefaultSearchTile",
-      false
-    );
+    Services.prefs.setBoolPref("browser.topsites.filterDefaultSearch", false);
     gGetTopSitesStub.resolves([
       { url: "https://google.com" },
       { url: "https://foo.com" },
@@ -1267,9 +1260,7 @@ add_task(async function test_improvesearch_noDefaultSearchTile_experiment() {
 
     Assert.ok(urlsReturned.includes("https://google.com"));
     gGetTopSitesStub.resolves(FAKE_LINKS);
-    Services.prefs.clearUserPref(
-      "browser.newtabpage.activity-stream.improvesearch.noDefaultSearchTile"
-    );
+    Services.prefs.clearUserPref("browser.topsites.filterDefaultSearch");
     await cleanup();
   }
 
@@ -1279,14 +1270,11 @@ add_task(async function test_improvesearch_noDefaultSearchTile_experiment() {
         "default search from the default sites"
     );
     let cleanup = stubTopSites(sandbox);
-    Services.prefs.setBoolPref(
-      "browser.newtabpage.activity-stream.improvesearch.noDefaultSearchTile",
-      true
-    );
+    Services.prefs.setBoolPref("browser.topsites.filterDefaultSearch", true);
 
     sandbox.stub(TopSites, "_currentSearchHostname").get(() => "amazon");
     Services.prefs.setStringPref(
-      "browser.newtabpage.activity-stream.default.sites",
+      "browser.topsites.defaultSites",
       "https://google.com,https://amazon.com"
     );
     gGetTopSitesStub.resolves([{ url: "https://foo.com" }]);
@@ -1296,12 +1284,8 @@ add_task(async function test_improvesearch_noDefaultSearchTile_experiment() {
     );
     Assert.ok(!urlsReturned.includes("https://amazon.com"));
 
-    Services.prefs.clearUserPref(
-      "browser.newtabpage.activity-stream.improvesearch.noDefaultSearchTile"
-    );
-    Services.prefs.clearUserPref(
-      "browser.newtabpage.activity-stream.default.sites"
-    );
+    Services.prefs.clearUserPref("browser.topsites.filterDefaultSearch");
+    Services.prefs.clearUserPref("browser.topsites.defaultSites");
     gGetTopSitesStub.resolves(FAKE_LINKS);
     await cleanup();
   }
@@ -1313,10 +1297,7 @@ add_task(async function test_improvesearch_noDefaultSearchTile_experiment() {
         "default search"
     );
     let cleanup = stubTopSites(sandbox);
-    Services.prefs.setBoolPref(
-      "browser.newtabpage.activity-stream.improvesearch.noDefaultSearchTile",
-      true
-    );
+    Services.prefs.setBoolPref("browser.topsites.filterDefaultSearch", true);
 
     sandbox
       .stub(NewTabUtils.pinnedLinks, "links")
@@ -1328,9 +1309,7 @@ add_task(async function test_improvesearch_noDefaultSearchTile_experiment() {
     );
     Assert.ok(urlsReturned.includes("google.com"));
 
-    Services.prefs.clearUserPref(
-      "browser.newtabpage.activity-stream.improvesearch.noDefaultSearchTile"
-    );
+    Services.prefs.clearUserPref("browser.topsites.filterDefaultSearch");
     gGetTopSitesStub.resolves(FAKE_LINKS);
     await cleanup();
   }
@@ -1338,85 +1317,63 @@ add_task(async function test_improvesearch_noDefaultSearchTile_experiment() {
   sandbox.restore();
 });
 
-add_task(
-  async function test_improvesearch_noDefaultSearchTile_experiment_part_2() {
-    let sandbox = sinon.createSandbox();
+add_task(async function test_filterDefaultSearch_part_2() {
+  let sandbox = sinon.createSandbox();
 
-    sandbox.stub(SearchService, "getDefault").resolves({
-      identifier: "google",
-    });
+  sandbox.stub(SearchService, "getDefault").resolves({
+    identifier: "google",
+  });
 
-    sandbox.stub(TopSites, "refresh");
+  sandbox.stub(TopSites, "refresh");
 
-    {
-      info(
-        "TopSites.getLinksWithDefaults should call refresh and set " +
-          "._currentSearchHostname to the new engine hostname when the " +
-          "default search engine has been set"
-      );
-      let cleanup = stubTopSites(sandbox);
-      Services.prefs.setBoolPref(
-        "browser.newtabpage.activity-stream.improvesearch.noDefaultSearchTile",
-        true
-      );
+  {
+    info(
+      "TopSites.getLinksWithDefaults should call refresh and set " +
+        "._currentSearchHostname to the new engine hostname when the " +
+        "default search engine has been set"
+    );
+    let cleanup = stubTopSites(sandbox);
+    Services.prefs.setBoolPref("browser.topsites.filterDefaultSearch", true);
 
-      TopSites.observe(
-        null,
-        "browser-search-engine-modified",
-        "engine-default"
-      );
-      Assert.equal(TopSites._currentSearchHostname, "duckduckgo");
-      // Refresh is called twice:
-      // 1) For the change of `noDefaultSearchTile`
-      // 2) Default search engine changed "browser-search-engine-modified"
-      Assert.ok(TopSites.refresh.calledTwice, "TopSites.refresh called twice");
+    TopSites.observe(null, "browser-search-engine-modified", "engine-default");
+    Assert.equal(TopSites._currentSearchHostname, "duckduckgo");
+    // Refresh is called twice:
+    // 1) For the change of `noDefaultSearchTile`
+    // 2) Default search engine changed "browser-search-engine-modified"
+    Assert.ok(TopSites.refresh.calledTwice, "TopSites.refresh called twice");
 
-      Services.prefs.clearUserPref(
-        "browser.newtabpage.activity-stream.improvesearch.noDefaultSearchTile"
-      );
-      gGetTopSitesStub.resolves(FAKE_LINKS);
-      TopSites.refresh.resetHistory();
-      await cleanup();
-    }
-
-    {
-      info(
-        "TopSites.getLinksWithDefaults should call refresh when the " +
-          "experiment pref has changed"
-      );
-      let cleanup = stubTopSites(sandbox);
-      Services.prefs.setBoolPref(
-        "browser.newtabpage.activity-stream.improvesearch.noDefaultSearchTile",
-        true
-      );
-      Assert.ok(
-        TopSites.refresh.calledOnce,
-        "TopSites.refresh was called once"
-      );
-
-      Services.prefs.setBoolPref(
-        "browser.newtabpage.activity-stream.improvesearch.noDefaultSearchTile",
-        false
-      );
-      Assert.ok(
-        TopSites.refresh.calledTwice,
-        "TopSites.refresh was called twice"
-      );
-
-      Services.prefs.clearUserPref(
-        "browser.newtabpage.activity-stream.improvesearch.noDefaultSearchTile"
-      );
-      gGetTopSitesStub.resolves(FAKE_LINKS);
-      TopSites.refresh.resetHistory();
-      await cleanup();
-    }
-
-    sandbox.restore();
+    Services.prefs.clearUserPref("browser.topsites.filterDefaultSearch");
+    gGetTopSitesStub.resolves(FAKE_LINKS);
+    TopSites.refresh.resetHistory();
+    await cleanup();
   }
-);
+
+  {
+    info(
+      "TopSites.getLinksWithDefaults should call refresh when the " +
+        "experiment pref has changed"
+    );
+    let cleanup = stubTopSites(sandbox);
+    Services.prefs.setBoolPref("browser.topsites.filterDefaultSearch", true);
+    Assert.ok(TopSites.refresh.calledOnce, "TopSites.refresh was called once");
+
+    Services.prefs.setBoolPref("browser.topsites.filterDefaultSearch", false);
+    Assert.ok(
+      TopSites.refresh.calledTwice,
+      "TopSites.refresh was called twice"
+    );
+
+    Services.prefs.clearUserPref("browser.topsites.filterDefaultSearch");
+    gGetTopSitesStub.resolves(FAKE_LINKS);
+    TopSites.refresh.resetHistory();
+    await cleanup();
+  }
+
+  sandbox.restore();
+});
 
 // eslint-disable-next-line max-statements
-add_task(async function test_improvesearch_topSitesSearchShortcuts() {
+add_task(async function test_searchShortcuts() {
   let sandbox = sinon.createSandbox();
   let searchEngines = [{ aliases: ["@google"] }, { aliases: ["@amazon"] }];
   sandbox.stub(SearchService, "getAppProvidedEngines").resolves(searchEngines);
@@ -1425,18 +1382,12 @@ add_task(async function test_improvesearch_topSitesSearchShortcuts() {
   });
 
   let prepTopSites = () => {
-    Services.prefs.setBoolPref(
-      "browser.newtabpage.activity-stream.improvesearch.topSiteSearchShortcuts",
-      true
-    );
+    Services.prefs.setBoolPref("browser.topsites.searchShortcuts", true);
     Services.prefs.setStringPref(
-      "browser.newtabpage.activity-stream.improvesearch.topSiteSearchShortcuts.searchEngines",
+      "browser.topsites.searchShortcuts.engines",
       "google,amazon"
     );
-    Services.prefs.setStringPref(
-      "browser.newtabpage.activity-stream.improvesearch.topSiteSearchShortcuts.havePinned",
-      ""
-    );
+    Services.prefs.setStringPref("browser.topsites.searchShortcuts.pinned", "");
   };
 
   {
@@ -1513,10 +1464,7 @@ add_task(async function test_improvesearch_topSitesSearchShortcuts() {
     prepTopSites();
 
     let promise = TestUtils.topicObserved("topsites-refreshed");
-    Services.prefs.setBoolPref(
-      "browser.newtabpage.activity-stream.improvesearch.topSiteSearchShortcuts",
-      false
-    );
+    Services.prefs.setBoolPref("browser.topsites.searchShortcuts", false);
     await promise;
 
     let sites = await TopSites.getSites();
@@ -1527,10 +1475,7 @@ add_task(async function test_improvesearch_topSitesSearchShortcuts() {
     Assert.equal(searchTopSiteCount, 0, "Number of search top sites.");
 
     promise = TestUtils.topicObserved("topsites-refreshed");
-    Services.prefs.setBoolPref(
-      "browser.newtabpage.activity-stream.improvesearch.topSiteSearchShortcuts",
-      true
-    );
+    Services.prefs.setBoolPref("browser.topsites.searchShortcuts", true);
     await promise;
     sites = await TopSites.getSites();
     searchTopSiteCount = sites.reduce(
@@ -1541,15 +1486,9 @@ add_task(async function test_improvesearch_topSitesSearchShortcuts() {
     await cleanup();
   }
 
-  Services.prefs.clearUserPref(
-    "browser.newtabpage.activity-stream.improvesearch.topSiteSearchShortcuts"
-  );
-  Services.prefs.clearUserPref(
-    "browser.newtabpage.activity-stream.improvesearch.topSiteSearchShortcuts.searchEngines"
-  );
-  Services.prefs.clearUserPref(
-    "browser.newtabpage.activity-stream.improvesearch.topSiteSearchShortcuts.havePinned"
-  );
+  Services.prefs.clearUserPref("browser.topsites.searchShortcuts");
+  Services.prefs.clearUserPref("browser.topsites.searchShortcuts.engines");
+  Services.prefs.clearUserPref("browser.topsites.searchShortcuts.pinned");
   sandbox.restore();
 });
 

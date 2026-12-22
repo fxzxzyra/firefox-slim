@@ -11,7 +11,6 @@ const { AppConstants } = ChromeUtils.importESModule(
 
 Preferences.addAll([
   { id: "accessibility.blockautorefresh", type: "bool" },
-  { id: "accessibility.tabfocus", type: "int" },
   { id: "browser.display.document_color_use", type: "int" },
   { id: "font.language.group", type: "string" },
   { id: "browser.zoom.full", type: "bool" },
@@ -22,55 +21,6 @@ Preferences.addAll([
   { id: "media.hardwaremediakeys.enabled", type: "bool" },
 ]);
 
-if (AppConstants.platform === "win") {
-  Preferences.addAll([{ id: "ui.osk.enabled", type: "bool" }]);
-}
-
-Preferences.addSetting({
-  id: "useOnScreenKeyboard",
-  pref: AppConstants.platform == "win" ? "ui.osk.enabled" : undefined,
-  visible: () => AppConstants.platform == "win",
-});
-
-Preferences.addSetting(
-  /** @type {{ _storedFullKeyboardNavigation: number } & SettingConfig} */ ({
-    _storedFullKeyboardNavigation: -1,
-    id: "useFullKeyboardNavigation",
-    pref: "accessibility.tabfocus",
-    visible: () => AppConstants.platform == "macosx",
-    /**
-     * Returns true if any full keyboard nav is enabled and false otherwise, caching
-     * the current value to enable proper pref restoration if the checkbox is
-     * never changed.
-     *
-     * accessibility.tabfocus
-     * - an integer controlling the focusability of:
-     *     1  text controls
-     *     2  form elements
-     *     4  links
-     *     7  all of the above
-     */
-    get(prefVal) {
-      this._storedFullKeyboardNavigation = prefVal;
-      return prefVal == 7;
-    },
-    /**
-     * Returns the value of the full keyboard nav preference represented by UI,
-     * preserving the preference's "hidden" value if the preference is
-     * unchanged and represents a value not strictly allowed in UI.
-     */
-    set(checked) {
-      if (checked) {
-        return 7;
-      }
-      if (this._storedFullKeyboardNavigation != 7) {
-        return this._storedFullKeyboardNavigation;
-      }
-      return 1;
-    },
-  })
-);
-
 Preferences.addSetting({
   id: "alwaysUnderlineLinks",
   pref: "layout.css.always_underline_links",
@@ -79,12 +29,7 @@ Preferences.addSetting({
 Preferences.addSetting({
   id: "mediaControlToggleEnabled",
   pref: "media.hardwaremediakeys.enabled",
-  // For media control toggle button, we support it on Windows, macOS and
-  // gtk-based Linux.
-  visible: () =>
-    AppConstants.platform == "win" ||
-    AppConstants.platform == "macosx" ||
-    AppConstants.MOZ_WIDGET_GTK,
+  visible: () => AppConstants.MOZ_WIDGET_GTK,
 });
 Preferences.addSetting({
   id: "useAutoScroll",
@@ -556,12 +501,6 @@ SettingGroupManager.registerGroups({
     l10nId: "keyboard-and-scrolling-group",
     headingLevel: 2,
     items: [
-      { id: "useOnScreenKeyboard", l10nId: "browsing-use-onscreen-keyboard" },
-
-      {
-        id: "useFullKeyboardNavigation",
-        l10nId: "browsing-use-full-keyboard-navigation",
-      },
       {
         id: "mediaControlToggleEnabled",
         l10nId: "browsing-media-control",

@@ -27,11 +27,11 @@ add_task(async function test_second_show_while_showing_still_hides() {
   ConfirmationHint.show(anchor, "confirmation-hint-page-bookmarked");
   await shown;
 
-  ConfirmationHint.show(anchor, "confirmation-hint-send-to-device");
+  ConfirmationHint.show(anchor, "confirmation-hint-screenshot-copied");
   is(panel.state, "open", "The hint is still showing after the second show().");
   is(
     panel.getAttribute("data-message-id"),
-    "confirmation-hint-send-to-device",
+    "confirmation-hint-screenshot-copied",
     "The second hint's message replaced the first one's."
   );
   // The message text is only opaque while this attribute is set.

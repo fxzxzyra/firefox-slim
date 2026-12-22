@@ -403,7 +403,7 @@ add_task(
       "resource:///modules/topsites/TopSites.sys.mjs"
     );
     Assert.equal(TopSites._getRemoteConfig, undefined);
-    const pref = "browser.newtabpage.activity-stream.default.sites";
+    const pref = "browser.topsites.defaultSites";
     const sandbox = sinon.createSandbox();
     try {
       const refresh = sandbox.stub(TopSites, "refresh").resolves();

@@ -1144,9 +1144,6 @@
       "resource:///modules/topsites/TopSites.sys.mjs": [
         "../../../browser/components/topsites/TopSites.sys.mjs"
       ],
-      "resource:///modules/topsites/constants.mjs": [
-        "../../../browser/components/topsites/constants.mjs"
-      ],
       "resource:///modules/webrtcUI.sys.mjs": [
         "../../../browser/modules/webrtcUI.sys.mjs"
       ],
@@ -4435,6 +4432,9 @@
       "resource://devtools/shared/commands/index.js": [
         "../../../devtools/shared/commands/index.js"
       ],
+      "resource://devtools/shared/commands/resource/legacy-listeners/page-error-messages.js": [
+        "../../../devtools/shared/commands/resource/legacy-listeners/page-error-messages.js"
+      ],
       "resource://devtools/shared/commands/resource/resource-command.js": [
         "../../../devtools/shared/commands/resource/resource-command.js"
       ],
@@ -5283,9 +5283,6 @@
       ],
       "resource://gre/modules/HealthPing.sys.mjs": [
         "../../../toolkit/components/telemetry/pings/HealthPing.sys.mjs"
-      ],
-      "resource://gre/modules/HelperAppDlg.sys.mjs": [
-        "../../../toolkit/mozapps/downloads/HelperAppDlg.sys.mjs"
       ],
       "resource://gre/modules/HiddenFrame.sys.mjs": [
         "../../../toolkit/modules/HiddenFrame.sys.mjs"

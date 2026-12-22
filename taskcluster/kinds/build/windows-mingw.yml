@@ -61,7 +61,6 @@ win32-mingwclang/opt:
     fetches:
         toolchain:
             - linux64-clang-mingw-x86
-            - winappsdk-x86-pc-windows-msvc
 
 win32-mingwclang/debug:
     description: "Win32 MinGW-Clang Debug"
@@ -80,7 +79,6 @@ win32-mingwclang/debug:
     fetches:
         toolchain:
             - linux64-clang-mingw-x86
-            - winappsdk-x86-pc-windows-msvc
 
 win64-mingwclang/opt:
     description: "Win64 MinGW-Clang Opt"
@@ -99,7 +97,6 @@ win64-mingwclang/opt:
     fetches:
         toolchain:
             - linux64-clang-mingw-x64
-            - winappsdk-x86_64-pc-windows-msvc
 
 win64-mingwclang/debug:
     description: "Win64 MinGW-Clang Debug"
@@ -118,4 +115,3 @@ win64-mingwclang/debug:
     fetches:
         toolchain:
             - linux64-clang-mingw-x64
-            - winappsdk-x86_64-pc-windows-msvc

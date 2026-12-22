@@ -322,9 +322,9 @@ The final group of results is a general group that includes the following types:
 - Bookmarks
 - History
 - Open tabs (switch to tab)
-- Sponsored and Firefox Suggest results (part of the Firefox Suggest feature)
+- Other URL results supplied by installed extensions
 
-This general group is labeled "Firefox Suggest" in the Firefox Suggest feature.
+This general group is labeled "Browser results".
 
 Typically this group contains 3 results, but as with search suggestions, the
 exact number depends on certain factors (see [Result Composition Nuances]).
@@ -367,12 +367,6 @@ described below in [Frecency]. Tabs that match the search string are assigned
 constant frecencies so they can participate in the sorting within the general
 group. Open tabs are assigned a frecency of 1000. Picking an appropriate
 frecency is a bit of an art, but Firefox has used this value for some time.
-
-#### Sponsored and Firefox Suggest Results
-
-Sponsored and Firefox Suggest results are an exception within this group. They
-are matched on predetermined keywords, and when present, they always appear last
-in the general group. Frecency isn't involved at all.
 
 #### Frecency
 

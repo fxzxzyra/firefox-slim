@@ -72,13 +72,18 @@ add_task(async function test_related_settings_accessibility_link_navigates() {
   );
 
   let paneLoaded = waitForPaneChange("accessibility");
-  synthesizeClick(getSettingControl("related-settings-accessibility-link"));
+  synthesizeClick(
+    await settingControlRenders(
+      "related-settings-accessibility-link",
+      doc.documentGlobal
+    )
+  );
   await paneLoaded;
 
   await BrowserTestUtils.removeTab(tab);
 });
 
-add_task(async function test_related_settings_home_link_navigates() {
+add_task(async function test_related_settings_home_startup_link_navigates() {
   let tab = await openPrefsTab("appearance");
   let doc = tab.linkedBrowser.contentDocument;
 
@@ -89,7 +94,12 @@ add_task(async function test_related_settings_home_link_navigates() {
   );
 
   let paneLoaded = waitForPaneChange("home");
-  synthesizeClick(getSettingControl("related-settings-home-link"));
+  synthesizeClick(
+    await settingControlRenders(
+      "related-settings-home-startup-link",
+      doc.documentGlobal
+    )
+  );
   await paneLoaded;
 
   BrowserTestUtils.removeTab(gBrowser.selectedTab);
@@ -108,7 +118,12 @@ add_task(async function test_related_settings_tabs_browsing_link_navigates() {
   );
 
   let paneLoaded = waitForPaneChange("tabsBrowsing");
-  synthesizeClick(getSettingControl("related-settings-tabs-browsing-link"));
+  synthesizeClick(
+    await settingControlRenders(
+      "related-settings-tabs-browsing-link",
+      doc.documentGlobal
+    )
+  );
   await paneLoaded;
 
   BrowserTestUtils.removeTab(gBrowser.selectedTab);

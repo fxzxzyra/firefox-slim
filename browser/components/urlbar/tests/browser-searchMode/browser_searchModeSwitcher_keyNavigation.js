@@ -20,7 +20,7 @@ add_setup(async function setup() {
     set: [
       ["browser.urlbar.scotchBonnet.enableOverride", true],
       ["browser.urlbar.suggest.topsites", true],
-      ["browser.newtabpage.activity-stream.default.sites", TOPSITES],
+      ["browser.topsites.defaultSites", TOPSITES],
     ],
   });
   await PlacesUtils.history.clear();

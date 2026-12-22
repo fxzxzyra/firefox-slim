@@ -122,7 +122,7 @@ def update_channel(config, jobs):
 COMPILE_TOOLCHAINS = re.compile(
     r"^(?:linux64|win64)-(?:clang(?:-.*)?|cctools-port|rust(?:-.*)?|cbindgen"
     r"|dump_syms|nasm|pkgconf|sccache|winchecksec)$"
-    r"|^(?:sysroot|dxc|winappsdk)-.*$"
+    r"|^(?:sysroot|dxc)-.*$"
     r"|^(?:macosx64-sdk|vs)$"
 )
 # Likewise for fetches.

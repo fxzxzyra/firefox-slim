@@ -1493,7 +1493,6 @@ existing_tasks:
   fetch-win64-ninja: SPLJafVqSLWHpXrCuZmSVQ
   fetch-winchecksec: Pd3d2vxZQMm3qqrdXaEFPA
   fetch-windows-rs: X9xojvGJRDyA3rloSucjKQ
-  fetch-windowsappsdk-redist: bmc2YVPSQUKmpjuHSjx3WQ
   fetch-wine: NAAkAJkNQ_eu5FZdj4QkBw
   fetch-wix-3.14.0: b9RRe9nZTz-uCRySI5zqdg
   fetch-xz: RDA3NTW3QYebQltu4486tA
@@ -7789,7 +7788,6 @@ existing_tasks:
   toolchain-wasm32-wasi-compiler-rt-17: WGLmyFeWSMu9Loe1LzSMXA
   toolchain-wasm32-wasi-compiler-rt-20: QWSmdC6LTIa87b8ltcMwEw
   toolchain-wasm32-wasi-compiler-rt-21: ONU8sS3mS--2V-Hh2ouSBg
-  toolchain-win32-WindowsAppSDK: AcKZUuGsS6Gs-y410is2ag
   toolchain-win32-compiler-rt-20: e4Rhh4vdSQajuqm8QlhrzA
   toolchain-win32-compiler-rt-21: Kw2_oJrPRwOcGJOUFAtHrQ
   toolchain-win32-embedded-uniffi-bindgen: LMaMOBMcREee3HAjlq_qgw
@@ -7798,8 +7796,6 @@ existing_tasks:
   toolchain-win32-nimbus-fml: f35vnOSLR0S38mihJmIQBg
   toolchain-win32-node-22: Wczjmbw1TKuDBlJaQ_3TYg
   toolchain-win64-7zz: A7IAGKf8RLeiuUd6D8AWtg
-  toolchain-win64-WindowsAppSDK: HBh6NmHLS3uHWVaGd-MHDg
-  toolchain-win64-aarch64-WindowsAppSDK: WUPG9iC4QPi_zP3vzy1eEA
   toolchain-win64-aarch64-cbindgen: D7CcnXH3Trme9KWjv1Zcaw
   toolchain-win64-aarch64-clang-20: Gu9EM0KBRf6Za4FLHjjlTA
   toolchain-win64-aarch64-clang-20-raw: P_Fx6IQcSYConkvXQtN6wA

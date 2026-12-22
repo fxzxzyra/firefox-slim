@@ -4,6 +4,7 @@
 
 DevToolsModules(
     "convertToJSON.js",
+    "dwarf_to_json.wasm",
     "wasmAsset.js",
     "wasmDwarfExpressions.js",
     "wasmXScopes.js",

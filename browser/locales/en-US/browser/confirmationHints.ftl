@@ -6,21 +6,9 @@
 
 # Subtle notification shown when Extensions button moves into the application menu.
 confirmation-hint-extensions-button-hidden = Moved to menu
-confirmation-hint-password-removed = Password removed!
 confirmation-hint-page-bookmarked = Saved to bookmarks
-confirmation-hint-password-created = Password saved
-confirmation-hint-password-updated = Password updated
-confirmation-hint-address-created = Address saved
-confirmation-hint-address-updated = Address updated
-confirmation-hint-payment-method-saved = Payment method saved
-confirmation-hint-payment-method-updated = Payment method updated
-confirmation-hint-passport-created = Passport saved
-confirmation-hint-passport-updated = Passport updated
 confirmation-hint-pin-tab = Pinned!
 confirmation-hint-pin-tab-description = Right-click the tab to unpin it.
-confirmation-hint-send-to-device = Sent!
-confirmation-hint-firefox-relay-mask-created = New mask created!
-confirmation-hint-firefox-relay-mask-reused = Existing mask reused!
 confirmation-hint-screenshot-copied = Screenshot copied!
 confirmation-hint-tab-group-saved = Tab group saved
 # Variables:

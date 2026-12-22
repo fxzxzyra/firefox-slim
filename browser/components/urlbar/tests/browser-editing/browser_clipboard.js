@@ -21,7 +21,7 @@ add_setup(async function () {
       ["browser.urlbar.scotchBonnet.enableOverride", false],
       ["browser.urlbar.suggest.clipboard", true],
       ["browser.urlbar.suggest.topsites", true],
-      ["browser.newtabpage.activity-stream.default.sites", TEST_TOP_SITE],
+      ["browser.topsites.defaultSites", TEST_TOP_SITE],
     ],
   });
 

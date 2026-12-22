@@ -264,18 +264,14 @@ search-one-offs-actions =
 ## The -cmd- strings are comma separated list of keywords that will match
 ## the action. English commas should be used, i.e. ,
 
-# Opens the about:addons page in the home / recommendations section
+# Opens the about:addons page in the extensions section
 quickactions-addons = View add-ons
 # In English we provide multiple spellings for "add-ons". If that's not
 # applicable to your language, only use the correct spelling (don't repeat the
 # same word).
 quickactions-cmd-addons3 = extensions, themes, addons, add-ons
 
-# Opens preferences page at AI controls
-quickactions-manageai = Manage AI controls
-quickactions-cmd-manageai = disable ai, off ai, manage ai
-
-# Opens the bookmarks library window
+# Opens bookmarks management in Firefox View
 quickactions-bookmarks2 = Manage bookmarks
 quickactions-cmd-bookmarks = bookmarks
 
@@ -310,10 +306,6 @@ quickactions-cmd-inspector2 = inspector, devtools, dev tools
 quickactions-colorpicker = Pick a color
 quickactions-cmd-colorpicker = color picker, eyedropper, pick color
 
-# Opens about:logins
-quickactions-logins2 = Manage passwords
-quickactions-cmd-logins = logins, passwords
-
 # Mutes all tabs playing audio
 quickactions-mute = Mute tabs playing audio
 # List of words that would trigger the "mute tabs" action from the address bar.
@@ -328,10 +320,6 @@ quickactions-cmd-print = print
 # Opens the print dialog at the save to PDF option
 quickactions-savepdf = Save page as PDF
 quickactions-cmd-savepdf2 = pdf, save page
-
-# Opens about:pdf, the PDF editor landing page
-quickactions-editpdf = Open PDF editor
-quickactions-cmd-editpdf = pdf
 
 # Opens a new private browsing window
 quickactions-private2 = Open private window
@@ -348,10 +336,6 @@ quickactions-cmd-restart = restart
 # Opens the screenshot tool
 quickactions-screenshot3 = Take a screenshot
 quickactions-cmd-screenshot2 = screenshot, take a screenshot
-
-# Opens about:translations
-quickactions-translate = Translate
-quickactions-cmd-translate = translate
 
 # Opens about:preferences
 quickactions-settings2 = Manage settings
@@ -787,10 +771,10 @@ urlbar-view-context-menu-skip-menu-with-tab = Skip this menu when using the tab 
 
 ## Labels shown above groups of urlbar results
 
-# A label shown above the "Firefox Suggest" (bookmarks/history) group in the
-# urlbar results.
-urlbar-group-firefox-suggest =
-  .label = { -firefox-suggest-brand-name }
+# A label shown above bookmarks, history, open tabs, and other non-search results
+# in the address bar.
+urlbar-group-browser-results =
+  .label = Browser results
 
 # A label shown above the search suggestions group in the urlbar results. It
 # should use sentence case.
@@ -1007,14 +991,6 @@ toolbar-button-save-page =
 toolbar-button-open-file =
   .label = Open file
   .tooltiptext = Open a file ({ $shortcut })
-
-toolbar-button-synced-tabs =
-  .label = Synced tabs
-  .tooltiptext = Show tabs from other devices
-
-toolbar-button-send-tab =
-  .label = Send tab
-  .tooltiptext = Send current tab to another device
 
 toolbar-button-new-private-window =
   .label = New private window
@@ -1426,14 +1402,6 @@ process-hang-addon-learn-more =
 process-hang-stop-button =
     .label = Stop
     .accesskey = S
-
-## Onboarding Finish Setup checklist
-
-onboarding-aw-finish-setup-button =
-    .label = Finish setup
-    .tooltiptext = Finish setting up { -brand-short-name }
-
-onboarding-checklist-button-label = Finish setup
 
 ## The urlbar trust icon & panel
 

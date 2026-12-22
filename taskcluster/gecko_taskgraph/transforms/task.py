@@ -1096,23 +1096,6 @@ def build_beetmover_push_to_release_payload(config, task, task_def):
     }
 
 
-class BeetmoverImportFromGcsSchema(Schema, forbid_unknown_fields=False, kw_only=True):
-    max_run_time: Optional[int] = None
-    gcs_sources: list[str]
-    product: str
-
-
-@payload_builder(
-    "beetmover-import-from-gcs-to-artifact-registry",
-    schema=BeetmoverImportFromGcsSchema,
-)
-def build_import_from_gcs_to_artifact_registry_payload(config, task, task_def):
-    task_def["payload"] = {
-        "product": task["worker"]["product"],
-        "gcs_sources": task["worker"]["gcs-sources"],
-    }
-
-
 class BeetmoverMavenReleasePropertiesSchema(
     Schema, forbid_unknown_fields=False, kw_only=True
 ):

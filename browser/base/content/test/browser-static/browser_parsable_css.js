@@ -136,25 +136,6 @@ let propNameAllowlist = [
   // (content-search-handoff-ui component), which confuses the test.
   { propName: /^--content-search-handoff-ui-/, isFromDevTools: false },
 
-  // This variable defines the icon background for smart window first run model
-  // cards and is consumed from JS in firstrun.js (built into a `background`
-  // shorthand string), so it isn't referenced via var() in CSS.
-  { propName: "--card-icon-bg", isFromDevTools: false },
-
-  // This variable defines the carousel's small layout and is read from JS in
-  // CarouselNav.jsx, so it isn't referenced via var() in CSS.
-  { propName: "--carousel-layout", isFromDevTools: false },
-
-  // These variables are used in JS in viewer.mjs (PDF.js).
-  {
-    propName: "--scale-round-x",
-    isFromDevTools: false,
-  },
-  {
-    propName: "--scale-round-y",
-    isFromDevTools: false,
-  },
-
   // These variables define accent colors for tab group chrome
   // and are used in JS in tabgroup.mjs
   { propName: "--tab-group-blue", isFromDevTools: false },

@@ -6,9 +6,11 @@ import {
   TippyTopProvider,
 } from "resource:///modules/topsites/TippyTopProvider.sys.mjs";
 import { Dedupe } from "resource:///modules/Dedupe.sys.mjs";
-import { TOP_SITES_MAX_SITES_PER_ROW } from "resource:///modules/topsites/constants.mjs";
 import {
   checkHasSearchEngine,
+  SEARCH_SHORTCUTS_ENABLED_PREF,
+  SEARCH_SHORTCUTS_ENGINES_PREF,
+  SEARCH_SHORTCUTS_PINNED_PREF,
   getSearchProvider,
 } from "moz-src:///toolkit/components/search/SearchShortcuts.sys.mjs";
 
@@ -42,18 +44,11 @@ const PINNED_FAVICON_PROPS_TO_MIGRATE = [
 ];
 
 // Preferences
-const NO_DEFAULT_SEARCH_TILE_PREF =
-  "browser.newtabpage.activity-stream.improvesearch.noDefaultSearchTile";
-const SEARCH_SHORTCUTS_HAVE_PINNED_PREF =
-  "browser.newtabpage.activity-stream.improvesearch.topSiteSearchShortcuts.havePinned";
-// TODO: Rename this when re-subscribing to the search engines pref.
-const SEARCH_SHORTCUTS_ENGINES =
-  "browser.newtabpage.activity-stream.improvesearch.topSiteSearchShortcuts.searchEngines";
-const TOP_SITE_SEARCH_SHORTCUTS_PREF =
-  "browser.newtabpage.activity-stream.improvesearch.topSiteSearchShortcuts";
-const TOP_SITES_ROWS_PREF = "browser.newtabpage.activity-stream.topSitesRows";
+const FILTER_DEFAULT_SEARCH_PREF = "browser.topsites.filterDefaultSearch";
+const TOP_SITES_LIMIT_PREF = "browser.topsites.limit";
+const TOP_SITES_DEFAULT_LIMIT = 8;
 
-// Search experiment stuff
+// Search sites excluded from ordinary history suggestions
 const SEARCH_FILTERS = [
   "google",
   "search.yahoo",
@@ -63,8 +58,7 @@ const SEARCH_FILTERS = [
   "duckduckgo",
 ];
 
-const DEFAULT_SITES_OVERRIDE_PREF =
-  "browser.newtabpage.activity-stream.default.sites";
+const DEFAULT_SITES_OVERRIDE_PREF = "browser.topsites.defaultSites";
 
 function getShortHostnameForCurrentSearch() {
   const url = lazy.NewTabUtils.shortHostname(
@@ -141,10 +135,10 @@ class _TopSites {
     Services.obs.addObserver(this, "browser-search-engine-modified");
     Services.obs.addObserver(this, "newtab-linkBlocked");
     Services.prefs.addObserver(DEFAULT_SITES_OVERRIDE_PREF, this);
-    Services.prefs.addObserver(NO_DEFAULT_SEARCH_TILE_PREF, this);
-    Services.prefs.addObserver(SEARCH_SHORTCUTS_ENGINES, this);
-    Services.prefs.addObserver(TOP_SITES_ROWS_PREF, this);
-    Services.prefs.addObserver(TOP_SITE_SEARCH_SHORTCUTS_PREF, this);
+    Services.prefs.addObserver(FILTER_DEFAULT_SEARCH_PREF, this);
+    Services.prefs.addObserver(SEARCH_SHORTCUTS_ENGINES_PREF, this);
+    Services.prefs.addObserver(TOP_SITES_LIMIT_PREF, this);
+    Services.prefs.addObserver(SEARCH_SHORTCUTS_ENABLED_PREF, this);
     lazy.PlacesUtils.observers.addListener(
       ["bookmark-added", "bookmark-removed", "history-cleared", "page-removed"],
       this.handlePlacesEvents
@@ -159,10 +153,10 @@ class _TopSites {
     Services.obs.removeObserver(this, "browser-search-engine-modified");
     Services.obs.removeObserver(this, "newtab-linkBlocked");
     Services.prefs.removeObserver(DEFAULT_SITES_OVERRIDE_PREF, this);
-    Services.prefs.removeObserver(NO_DEFAULT_SEARCH_TILE_PREF, this);
-    Services.prefs.removeObserver(SEARCH_SHORTCUTS_ENGINES, this);
-    Services.prefs.removeObserver(TOP_SITES_ROWS_PREF, this);
-    Services.prefs.removeObserver(TOP_SITE_SEARCH_SHORTCUTS_PREF, this);
+    Services.prefs.removeObserver(FILTER_DEFAULT_SEARCH_PREF, this);
+    Services.prefs.removeObserver(SEARCH_SHORTCUTS_ENGINES_PREF, this);
+    Services.prefs.removeObserver(TOP_SITES_LIMIT_PREF, this);
+    Services.prefs.removeObserver(SEARCH_SHORTCUTS_ENABLED_PREF, this);
     lazy.PlacesUtils.observers.removeListener(
       ["bookmark-added", "bookmark-removed", "history-cleared", "page-removed"],
       this.handlePlacesEvents
@@ -185,7 +179,7 @@ class _TopSites {
         // We also need to drop search shortcuts when their engine gets removed / hidden.
         if (
           data === "engine-default" &&
-          Services.prefs.getBoolPref(NO_DEFAULT_SEARCH_TILE_PREF, true)
+          Services.prefs.getBoolPref(FILTER_DEFAULT_SEARCH_PREF, true)
         ) {
           delete this._currentSearchHostname;
           this._currentSearchHostname = getShortHostnameForCurrentSearch();
@@ -202,15 +196,17 @@ class _TopSites {
           case DEFAULT_SITES_OVERRIDE_PREF:
             this._readDefaults();
             break;
-          case NO_DEFAULT_SEARCH_TILE_PREF:
+          case FILTER_DEFAULT_SEARCH_PREF:
             this.refresh();
             break;
-          case TOP_SITES_ROWS_PREF:
-          case SEARCH_SHORTCUTS_ENGINES:
+          case TOP_SITES_LIMIT_PREF:
+          case SEARCH_SHORTCUTS_ENGINES_PREF:
             this.refresh();
             break;
-          case TOP_SITE_SEARCH_SHORTCUTS_PREF:
-            if (!Services.prefs.getBoolPref(TOP_SITE_SEARCH_SHORTCUTS_PREF)) {
+          case SEARCH_SHORTCUTS_ENABLED_PREF:
+            if (
+              !Services.prefs.getBoolPref(SEARCH_SHORTCUTS_ENABLED_PREF, true)
+            ) {
               this.unpinAllSearchShortcuts();
             }
             this.refresh();
@@ -321,14 +317,14 @@ class _TopSites {
   }
 
   /**
-   * shouldFilterSearchTile - is default filtering enabled and does a given hostname match the user's default search engine?
+   * shouldFilterSearchSite - is default filtering enabled and does a given hostname match the user's default search engine?
    *
    * @param {string} hostname a top site hostname, such as "amazon" or "foo"
    * @returns {bool}
    */
-  shouldFilterSearchTile(hostname) {
+  shouldFilterSearchSite(hostname) {
     if (
-      Services.prefs.getBoolPref(NO_DEFAULT_SEARCH_TILE_PREF, true) &&
+      Services.prefs.getBoolPref(FILTER_DEFAULT_SEARCH_PREF, true) &&
       (SEARCH_FILTERS.includes(hostname) ||
         hostname === this._currentSearchHostname)
     ) {
@@ -338,24 +334,24 @@ class _TopSites {
   }
 
   /**
-   * _maybeInsertSearchShortcuts - if the search shortcuts experiment is running,
+   * _maybeInsertSearchShortcuts - if search shortcuts are enabled,
    *                               insert search shortcuts if needed
    *
    * @param {Array} plainPinnedSites (from the pinnedSitesCache)
    * @returns {boolean} Did we insert any search shortcuts?
    */
   async _maybeInsertSearchShortcuts(plainPinnedSites) {
-    // Only insert shortcuts if the experiment is running
-    if (Services.prefs.getBoolPref(TOP_SITE_SEARCH_SHORTCUTS_PREF, true)) {
+    // Only insert shortcuts if they are enabled
+    if (Services.prefs.getBoolPref(SEARCH_SHORTCUTS_ENABLED_PREF, true)) {
       // We don't want to insert shortcuts we've previously inserted
       const prevInsertedShortcuts = Services.prefs
-        .getStringPref(SEARCH_SHORTCUTS_HAVE_PINNED_PREF, "")
+        .getStringPref(SEARCH_SHORTCUTS_PINNED_PREF, "")
         .split(",")
         .filter(s => s); // Filter out empty strings
       const newInsertedShortcuts = [];
 
       let shouldPin = Services.prefs
-        .getStringPref(SEARCH_SHORTCUTS_ENGINES, "")
+        .getStringPref(SEARCH_SHORTCUTS_ENGINES_PREF, "")
         .split(",");
       shouldPin = shouldPin
         .map(getSearchProvider)
@@ -370,9 +366,10 @@ class _TopSites {
         return false;
       }
 
-      const numberOfSlots =
-        Services.prefs.getIntPref(TOP_SITES_ROWS_PREF, 1) *
-        TOP_SITES_MAX_SITES_PER_ROW;
+      const numberOfSlots = Services.prefs.getIntPref(
+        TOP_SITES_LIMIT_PREF,
+        TOP_SITES_DEFAULT_LIMIT
+      );
 
       // The plainPinnedSites array is populated with pinned sites at their
       // respective indices, and null everywhere else, but is not always the
@@ -408,7 +405,7 @@ class _TopSites {
 
       if (newInsertedShortcuts.length) {
         Services.prefs.setStringPref(
-          SEARCH_SHORTCUTS_HAVE_PINNED_PREF,
+          SEARCH_SHORTCUTS_PINNED_PREF,
           prevInsertedShortcuts.concat(newInsertedShortcuts).join(",")
         );
         return true;
@@ -423,11 +420,12 @@ class _TopSites {
     // Clear the previous sites.
     this.#sites = [];
 
-    const numItems =
-      Services.prefs.getIntPref(TOP_SITES_ROWS_PREF, 1) *
-      TOP_SITES_MAX_SITES_PER_ROW;
-    const searchShortcutsExperiment = Services.prefs.getBoolPref(
-      TOP_SITE_SEARCH_SHORTCUTS_PREF,
+    const numItems = Services.prefs.getIntPref(
+      TOP_SITES_LIMIT_PREF,
+      TOP_SITES_DEFAULT_LIMIT
+    );
+    const searchShortcutsEnabled = Services.prefs.getBoolPref(
+      SEARCH_SHORTCUTS_ENABLED_PREF,
       true
     );
     // We must wait for search services to initialize in order to access default
@@ -467,9 +465,9 @@ class _TopSites {
         continue;
       }
       const hostname = lazy.NewTabUtils.shortURL(link);
-      if (!this.shouldFilterSearchTile(hostname)) {
+      if (!this.shouldFilterSearchSite(hostname)) {
         frecent.push({
-          ...(searchShortcutsExperiment
+          ...(searchShortcutsEnabled
             ? await this.topSiteToSearchTopSite(link)
             : link),
           hostname,
@@ -480,7 +478,7 @@ class _TopSites {
     // Get defaults.
     let notBlockedDefaultSites = [];
     for (let link of DEFAULT_TOP_SITES) {
-      if (this.shouldFilterSearchTile(link.hostname)) {
+      if (this.shouldFilterSearchSite(link.hostname)) {
         continue;
       }
       // Drop blocked default sites.
@@ -501,9 +499,7 @@ class _TopSites {
         continue;
       }
       notBlockedDefaultSites.push(
-        searchShortcutsExperiment
-          ? await this.topSiteToSearchTopSite(link)
-          : link
+        searchShortcutsEnabled ? await this.topSiteToSearchTopSite(link) : link
       );
     }
 
@@ -612,7 +608,7 @@ class _TopSites {
    * Refresh the top sites data for content.
    *
    * @param {object} options
-   * @param {bool} options.isStartup Being called while TopSitesFeed is initting.
+   * @param {bool} options.isStartup Being called during initial site loading.
    */
   async refresh(options = {}) {
     // Avoiding refreshing if it's already happening.
@@ -692,7 +688,7 @@ class _TopSites {
   }
 
   unpinAllSearchShortcuts() {
-    Services.prefs.clearUserPref(SEARCH_SHORTCUTS_HAVE_PINNED_PREF);
+    Services.prefs.clearUserPref(SEARCH_SHORTCUTS_PINNED_PREF);
     for (let pinnedLink of lazy.NewTabUtils.pinnedLinks.links) {
       if (pinnedLink && pinnedLink.searchTopSite) {
         lazy.NewTabUtils.pinnedLinks.unpin(pinnedLink);

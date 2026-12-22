@@ -232,7 +232,7 @@ add_task(async function test_back_button_from_subpane() {
 
 /**
  * Bug 2040444 - Tests that when visiting the URL for a subcategory like
- * #general-translations after visiting an external URL, the back
+ * #privacy-sitedata after visiting an external URL, the back
  * button exits about:preferences and takes you back through the
  * history to the external URL.
  */
@@ -258,19 +258,19 @@ add_task(async function back_button_exits_subcategorized_hash() {
     "Waiting for bare about:preferences gotoPref to finish"
   );
 
-  // visit the subcategorized URL and wait for it to settle on #languages
+  // visit the subcategorized URL and wait for it to settle on #privacy
   BrowserTestUtils.startLoadingURIString(
     tab.linkedBrowser,
-    "about:preferences#languages-translations"
+    "about:preferences#privacy-sitedata"
   );
   await TestUtils.waitForCondition(
-    () => tab.linkedBrowser.contentWindow?.location.hash == "#languages",
-    "Waiting for #languages-translations to normalize to #languages"
+    () => tab.linkedBrowser.contentWindow?.location.hash == "#privacy",
+    "Waiting for #privacy-sitedata to normalize to #privacy"
   );
   is(
     tab.linkedBrowser.contentWindow.location.hash,
-    "#languages",
-    "Hash normalized from #languages-translations to #languages"
+    "#privacy",
+    "Hash normalized from #privacy-sitedata to #privacy"
   );
 
   // press back twice to land back on the starting page

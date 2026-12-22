@@ -263,10 +263,6 @@ switch-to-new-tabs-2 =
     .label = When opening links or media in a new tab, switch to it immediately
     .accesskey = h
 
-show-tabs-in-taskbar =
-    .label = Show tab previews in the Windows taskbar
-    .accesskey = k
-
 browser-containers-enabled-2 =
     .label = Use Container Tabs
     .accesskey = n
@@ -448,100 +444,6 @@ browser-language-fallback-label =
 browser-language-install-error =
   .message = { -brand-short-name } can’t update your languages right now. Check that you are connected to the internet or try again.
 
-fx-translate-web-pages = { -translations-brand-name }
-
-translate-exceptions =
-    .label = Exceptions…
-    .accesskey = x
-
-settings-translations-header =
-    .label = Translations
-    .aria-label = Translations
-    .description = Translate pages or selected text. To protect your privacy, translations stay on your device.
-
-settings-translations-offer-to-translate-label =
-    .label = Offer full page translation
-
-settings-translations-more-settings-button =
-    .label = More translation settings
-    .description = Set preferences for languages, websites, and offline translation.
-
-settings-translations-subpage-header =
-    .heading = More translation settings
-
-settings-translations-subpage-speed-up-translation-header =
-    .label = Speed up translation
-    .description = Download complete languages for faster translations and to translate offline.
-
-settings-translations-subpage-automatic-translation-header =
-    .label = Automatic translation
-
-settings-translations-subpage-always-translate-header =
-    .label = Always translate these languages
-
-settings-translations-subpage-never-translate-header =
-    .label = Never translate these languages
-
-settings-translations-subpage-never-translate-sites-header =
-    .label = Never translate these sites
-
-# The icon placeholders show the translations button and the settings gear in the urlbar panel.
-settings-translations-subpage-never-translate-sites-description =
-    To add a site, open the <img data-l10n-name="translations-icon"/> translation panel, select <img data-l10n-name="settings-icon"/> translation settings, then choose “Never translate this site”
-
-settings-translations-subpage-language-select-option =
-    .label = Add language
-
-settings-translations-subpage-language-add-button =
-    .aria-label = Add language
-    .title = Add language
-
-settings-translations-subpage-download-languages-header =
-    .label = Download languages
-
-settings-translations-subpage-download-languages-select-option =
-    .label = Select language
-
-settings-translations-subpage-download-languages-button =
-    .aria-label = Download language
-    .title = Download language
-
-# Variables:
-#   $language (string) - Localized name of the language to download.
-#   $size (string) - Download size in megabytes, formatted for the locale.
-settings-translations-subpage-download-language-option = { $language } ({ $size }MB)
-    .label = { $language } ({ $size }MB)
-
-settings-translations-subpage-no-languages-downloaded =
-    .label = No languages downloaded
-
-settings-translations-subpage-no-languages-added =
-    .label = No languages added
-
-settings-translations-subpage-download-progress = Download in progress…
-
-# Variables:
-#   $language (string) - The localized display name of the language.
-#   $size (string) - The download size of the language in megabytes.
-settings-translations-subpage-download-error = Couldn’t download { $language } ({ $size }MB)
-
-settings-translations-subpage-download-retry-button =
-    .label = Try again
-
-# Variables:
-#   $language (string) - The localized display name of the language.
-#   $size (string) - The download size of the language in megabytes.
-settings-translations-subpage-download-delete-confirm = Delete { $language } ({ $size }MB)?
-
-settings-translations-subpage-download-delete-button =
-    .label = Delete
-
-settings-translations-subpage-download-cancel-button =
-    .label = Cancel
-
-settings-translations-subpage-no-sites-added =
-    .label = No sites added
-
 # Variables:
 #    $localeName (string) - Localized name of the locale to be used.
 use-system-locale =
@@ -718,17 +620,9 @@ browsing-always-underline-links=
     .label = Always underline links
     .accesskey = u
 
-browsing-use-onscreen-keyboard =
-    .label = Show a touch keyboard when necessary
-    .accesskey = c
-
 browsing-use-cursor-navigation =
     .label = Always use the cursor keys to navigate within pages
     .accesskey = k
-
-browsing-use-full-keyboard-navigation =
-    .label = Use the tab key to move focus between form controls and links
-    .accesskey = t
 
 browsing-search-on-start-typing =
     .label = Search for text when you start typing
@@ -917,11 +811,6 @@ addressbar-header-1 =
     .label = Address Bar
     .description = Choose which suggestions display in your address bar
 
-# When Firefox Suggest is enabled, this replaces `addressbar-header-1`.
-addressbar-header-firefox-suggest-2 =
-    .label = { -firefox-suggest-brand-name }
-    .description = Suggestions from { -brand-short-name } and our partners in your address bar.
-
 addressbar-locbar-history-option =
     .label = Browsing history
     .accesskey = h
@@ -934,13 +823,9 @@ addressbar-locbar-clipboard-option =
 addressbar-locbar-openpage-option =
     .label = Open tabs
     .accesskey = O
-# Shortcuts refers to the shortcut tiles on the new tab page, previously known as top sites. Translation should be consistent.
-addressbar-locbar-shortcuts-option =
-    .label = Shortcuts
-    .accesskey = S
 addressbar-locbar-topsites-option =
     .label = Top sites
-    .accesskey = T
+    .accesskey = S
 addressbar-locbar-showrecentsearches-option-2 =
     .label = Recent searches
     .accesskey = r
@@ -953,30 +838,6 @@ addressbar-locbar-quickactions-option =
 addressbar-locbar-showtrendingsuggestions-option-2 =
     .label = Trending search suggestions
     .accesskey = t
-
-# Toggles whether suggestions are obtained from Firefox Suggest or not (local or online).
-addressbar-locbar-suggest-all-option-2 =
-    .label = Suggestions from { -brand-short-name }
-    .description = Get suggestions from the web related to your search.
-
-addressbar-locbar-suggest-sponsored-option-2 =
-    .label = Suggestions from sponsors
-    .description = Support { -brand-short-name } with occasional sponsored suggestions.
-
-# This string is used for a checkbox in the settings UI that opts the
-# user into "online" Firefox Suggest, allowing them to receive suggestions from
-# Mozilla's Merino server.
-# "Mozilla" is intentionally hardcoded to prevent forks from replacing it
-# with their own vendor name, since the online suggest is created and maintained
-# by Mozilla.
-addressbar-firefox-suggest-online =
-    .label = Retrieve suggestions from Mozilla as you type
-
-addressbar-dismissed-suggestions-label-2 =
-    .label = Dismissed suggestions
-    .description = Restore dismissed suggestions from sponsors and { -brand-short-name }.
-addressbar-restore-dismissed-suggestions-button-2 =
-    .label = Restore suggestions
 
 search-one-click-header-3 =
     .label = Additional search engines
@@ -1510,8 +1371,8 @@ related-settings-group =
 related-settings-accessibility-link =
     .label = Customize zoom and font settings in Accessibility
 
-related-settings-home-link =
-    .label = Customize { -firefox-home-brand-name }
+related-settings-home-startup-link =
+    .label = Customize startup and home page
 
 related-settings-tabs-browsing-link =
     .label = Customize browser layout

@@ -115,12 +115,7 @@ async function withHttpServer(
  */
 async function updateTopSites(condition, searchShortcuts = false) {
   await SpecialPowers.pushPrefEnv({
-    set: [
-      [
-        "browser.newtabpage.activity-stream.improvesearch.topSiteSearchShortcuts",
-        searchShortcuts,
-      ],
-    ],
+    set: [["browser.topsites.searchShortcuts", searchShortcuts]],
   });
   TopSites.uninit();
   await TopSites.init();
@@ -463,4 +458,18 @@ function assertGleanTelemetry(telemetryName, expectedExtraList) {
       );
     }
   }
+}
+
+/**
+ * Resolve a result-group label from the current UI localization.
+ *
+ * @param {string} id The group-label message ID.
+ * @param {object} [args] Localization arguments, such as the search engine.
+ * @returns {Promise<string>} The localized label attribute.
+ */
+async function getUrlbarGroupLabel(id, args) {
+  const [message] = await document.l10n.formatMessages([{ id, args }]);
+  const label = message?.attributes?.find(attr => attr.name === "label")?.value;
+  Assert.ok(label, "The requested result-group label is available");
+  return label;
 }

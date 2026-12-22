@@ -38,12 +38,7 @@ add_setup(async function () {
   await PlacesUtils.history.clear();
   await PlacesUtils.bookmarks.eraseEverything();
   await SpecialPowers.pushPrefEnv({
-    set: [
-      [
-        "browser.newtabpage.activity-stream.default.sites",
-        TOP_SITES_URLS.join(","),
-      ],
-    ],
+    set: [["browser.topsites.defaultSites", TOP_SITES_URLS.join(",")]],
   });
   await updateTopSites(sites =>
     ObjectUtils.deepEqual(

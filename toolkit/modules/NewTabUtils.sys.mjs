@@ -5,7 +5,7 @@
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 import {
   getSearchProvider,
-  SEARCH_SHORTCUTS_EXPERIMENT,
+  SEARCH_SHORTCUTS_ENABLED_PREF,
 } from "moz-src:///toolkit/components/search/SearchShortcuts.sys.mjs";
 
 const lazy = {};
@@ -698,12 +698,7 @@ var ActivityStreamProvider = {
     }
 
     // Convert all links that are supposed to be a seach shortcut to its canonical URL
-    if (
-      Services.prefs.getBoolPref(
-        `browser.newtabpage.activity-stream.${SEARCH_SHORTCUTS_EXPERIMENT}`,
-        false
-      )
-    ) {
+    if (Services.prefs.getBoolPref(SEARCH_SHORTCUTS_ENABLED_PREF, false)) {
       links.forEach(link => {
         let searchProvider = getSearchProvider(NewTabUtils.shortURL(link));
         if (searchProvider) {

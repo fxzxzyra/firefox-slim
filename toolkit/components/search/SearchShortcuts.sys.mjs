@@ -4,9 +4,6 @@
 
 const lazy = {};
 
-// TODO: We can't use XPCOMUtils.declareLazy here, as that breaks the newtab
-// mocha tests, due to their integration with Karma. We either need to fix that
-// or move declareLazy to ChromeUtils (bug 1992437).
 ChromeUtils.defineESModuleGetters(lazy, {
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
 });
@@ -42,15 +39,13 @@ export const CUSTOM_SEARCH_SHORTCUTS = [
   },
 ];
 
-// Note: you must add the activity stream branch to the beginning of this if using outside activity stream
-export const SEARCH_SHORTCUTS_EXPERIMENT =
-  "improvesearch.topSiteSearchShortcuts";
+export const SEARCH_SHORTCUTS_ENABLED_PREF = "browser.topsites.searchShortcuts";
 
-export const SEARCH_SHORTCUTS_SEARCH_ENGINES_PREF =
-  "improvesearch.topSiteSearchShortcuts.searchEngines";
+export const SEARCH_SHORTCUTS_ENGINES_PREF =
+  "browser.topsites.searchShortcuts.engines";
 
-export const SEARCH_SHORTCUTS_HAVE_PINNED_PREF =
-  "improvesearch.topSiteSearchShortcuts.havePinned";
+export const SEARCH_SHORTCUTS_PINNED_PREF =
+  "browser.topsites.searchShortcuts.pinned";
 
 export function getSearchProvider(candidateShortURL) {
   return (

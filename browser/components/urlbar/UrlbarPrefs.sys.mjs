@@ -129,9 +129,7 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   ["focusContentDocumentOnEsc", true],
   // Applies URL highlighting and other styling to the text in the urlbar input.
   ["formatting.enabled", true],
-  // Whether Firefox Suggest group labels are shown in the urlbar view in en-*
-  // locales. Labels are not shown in other locales but likely will be in the
-  // future.
+  // Whether labels are shown above groups of address-bar results.
   ["groupLabels.enabled", true],
 
   // When true, in-process (chrome) `<moz-urlbar>` instances route through the

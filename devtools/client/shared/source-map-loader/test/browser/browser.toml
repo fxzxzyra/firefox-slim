@@ -4,6 +4,7 @@ subsuite = "devtools"
 support-files = [
   "head.js",
   "fixtures/*",
+  "!/devtools/client/debugger/test/mochitest/examples/wasm-sourcemaps/fib.debug.wasm",
   "!/devtools/client/shared/test/shared-head.js",
 ]
 

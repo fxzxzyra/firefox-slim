@@ -75,7 +75,7 @@ add_setup(async function setup() {
       ["browser.urlbar.quickactions.enabled", true],
       ["browser.urlbar.scotchBonnet.enableOverride", true],
       ["browser.urlbar.suggest.topsites", true],
-      ["browser.newtabpage.activity-stream.default.sites", TEST_TOP_SITE],
+      ["browser.topsites.defaultSites", TEST_TOP_SITE],
     ],
   });
 

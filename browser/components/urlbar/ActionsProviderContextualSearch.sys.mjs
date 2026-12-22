@@ -446,7 +446,6 @@ class ProviderContextualSearch extends ActionsProvider {
           "l10n-id": "install-search-engine",
           "l10n-args": { engineName: engineData.name },
         },
-        image: "chrome://global/skin/icons/question-64.png",
         priority: controller.browserWindow.gNotificationBox.PRIORITY_INFO_LOW,
       },
       buttons

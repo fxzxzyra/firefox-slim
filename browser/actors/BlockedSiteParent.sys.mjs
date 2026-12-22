@@ -48,7 +48,6 @@ class SafeBrowsingNotificationBox {
       value,
       {
         label: title,
-        image: "chrome://global/skin/icons/blocked.svg",
         priority: notificationBox.PRIORITY_CRITICAL_HIGH,
       },
       buttons

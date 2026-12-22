@@ -5,7 +5,7 @@
   "browser.bookmarks.restore_default_bookmarks",
   "browser.contentblocking.category",
   "browser.download.lastDir",
-  "browser.newtabpage.activity-stream.improvesearch.topSiteSearchShortcuts.havePinned",
+  "browser.topsites.searchShortcuts.pinned",
   "browser.newtabpage.pinned",
   "browser.newtabpage.storageVersion",
   "browser.pageActions.persistedActions",

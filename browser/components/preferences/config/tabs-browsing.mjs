@@ -10,7 +10,6 @@ const XPCOMUtils = ChromeUtils.importESModule(
 ).XPCOMUtils;
 
 const lazy = XPCOMUtils.declareLazy({
-  AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
   ContextualIdentityService:
     "moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs",
 
@@ -85,10 +84,6 @@ Preferences.addAll([
   // Browser layout
   { id: "sidebar.verticalTabs", type: "bool" },
 ]);
-
-if (lazy.AppConstants.platform === "win") {
-  Preferences.addAll([{ id: "browser.taskbar.previews.enable", type: "bool" }]);
-}
 
 Preferences.addAll([
   /* Accessibility
@@ -228,29 +223,6 @@ Preferences.addSetting({
   deps: ["tabGroups"],
   visible: ({ tabGroups }) => !!tabGroups.value,
 });
-if (lazy.AppConstants.platform === "win") {
-  /**
-   * browser.taskbar.previews.enable - bool
-   *   True - Tabs are to be shown in Windows 7 taskbar.
-   *   False - Only the window is to be shown in Windows 7 taskbar.
-   */
-  Preferences.addSetting({
-    id: "showTabsInTaskbar",
-    pref: "browser.taskbar.previews.enable",
-    // Functionality for "Show tabs in taskbar" on Windows 7 and up.
-    visible: () => {
-      try {
-        let ver = parseFloat(Services.sysinfo.getProperty("version"));
-        return ver >= 6.1;
-      } catch (ex) {
-        return false;
-      }
-    },
-  });
-} else {
-  // Not supported unless we're on Windows
-  Preferences.addSetting({ id: "showTabsInTaskbar", visible: () => false });
-}
 
 // "Containers" tabs settings
 Preferences.addSetting({
@@ -364,7 +336,7 @@ Preferences.addSetting({
     }
   },
   visible() {
-    return lazy.AppConstants.platform !== "win" && this.quitKey;
+    return this.quitKey;
   },
   getControlConfig(config) {
     return {
@@ -417,19 +389,7 @@ Preferences.addSetting({
 Preferences.addSetting({
   id: "playDRMContent",
   pref: "media.eme.enabled",
-  visible: () => {
-    if (!Services.prefs.getBoolPref("browser.eme.ui.enabled", false)) {
-      return false;
-    }
-    if (lazy.AppConstants.platform == "win") {
-      try {
-        return parseFloat(Services.sysinfo.get("version")) >= 6;
-      } catch (ex) {
-        return false;
-      }
-    }
-    return true;
-  },
+  visible: () => Services.prefs.getBoolPref("browser.eme.ui.enabled", false),
 });
 
 // Performance settings
@@ -558,10 +518,6 @@ SettingGroupManager.registerGroups({
           {
             id: "tabGroupDragToCreate",
             l10nId: "settings-tabs-drag-to-create-tab-groups",
-          },
-          {
-            id: "showTabsInTaskbar",
-            l10nId: "show-tabs-in-taskbar",
           },
         ],
       },

@@ -3,31 +3,22 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 FINAL_TARGET_FILES.defaults.settings.main += [
+    "anti-tracking-url-decoration.json",
+    "devtools-compatibility-browsers.json",
+    "devtools-devices.json",
+    "example.json",
+    "hijack-blocklists.json",
     "language-dictionaries.json",
+    "moz-essential-domain-fallbacks.json",
+    "search-config-icons.json",
+    "search-config-v2.json",
+    "search-config-v3.json",
+    "search-default-override-allowlist.json",
     "search-telemetry-v2.json",
+    "url-classifier-skip-urls.json",
+    "url-parser-default-unknown-schemes-interventions.json",
     "urlbar-persisted-search-terms.json",
 ]
-
-
-
-
-# These collections are referenced in toolkit/ or other core code, however
-# Android/iOS don't use/want the dumps.
-if not CONFIG["MOZ_BUILD_APP"].startswith("mobile/"):
-    FINAL_TARGET_FILES.defaults.settings.main += [
-        "anti-tracking-url-decoration.json",
-        "devtools-compatibility-browsers.json",
-        "devtools-devices.json",
-        "example.json",
-        "hijack-blocklists.json",
-        "moz-essential-domain-fallbacks.json",
-        "search-config-icons.json",
-        "search-config-v2.json",
-        "search-config-v3.json",
-        "search-default-override-allowlist.json",
-        "url-classifier-skip-urls.json",
-        "url-parser-default-unknown-schemes-interventions.json",
-    ]
 
 
 

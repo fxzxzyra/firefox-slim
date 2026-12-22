@@ -2,8 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 import { BrowserUtils } from "resource://gre/modules/BrowserUtils.sys.mjs";
 
@@ -47,45 +45,6 @@ function isUsableDirectory(aDirectory) {
   return (
     aDirectory.exists() && aDirectory.isDirectory() && aDirectory.isWritable()
   );
-}
-
-let gDownloadSavePickerQueues = new WeakMap();
-
-// Run download save pickers one at a time per macOS window, including the
-// directory lookup and update. Race the task against window closure and signal
-// cancellation so the task can ignore late directory lookups and picker callbacks.
-async function runDownloadSavePicker(parentWindow, task) {
-  let controller = new AbortController();
-  if (AppConstants.platform != "macosx") {
-    return task(controller.signal);
-  }
-
-  let previous = gDownloadSavePickerQueues.get(parentWindow);
-  let { promise, resolve } = Promise.withResolvers();
-  gDownloadSavePickerQueues.set(parentWindow, promise);
-  try {
-    await previous;
-    if (parentWindow.closed) {
-      return null;
-    }
-
-    let { promise: closed, resolve: cancel } = Promise.withResolvers();
-    let onWindowClosed = () => {
-      controller.abort();
-      cancel(null);
-    };
-    parentWindow.addEventListener("unload", onWindowClosed, { once: true });
-    try {
-      return await Promise.race([task(controller.signal), closed]);
-    } finally {
-      parentWindow.removeEventListener("unload", onWindowClosed);
-    }
-  } finally {
-    resolve();
-    if (gDownloadSavePickerQueues.get(parentWindow) == promise) {
-      gDownloadSavePickerQueues.delete(parentWindow);
-    }
-  }
 }
 
 // Web progress listener so we can detect errors while mLauncher is
@@ -392,32 +351,24 @@ export class nsUnknownContentTypeDialog {
 
       picker.appendFilters(nsIFilePicker.filterAll);
 
-      result = await runDownloadSavePicker(parent, async signal => {
-        let [preferredDir, lastDir] = await Promise.all([
-          Downloads.getPreferredDownloadsDirectory(),
-          gDownloadLastDir.getFileAsync(aLauncher.source),
-        ]);
-        // The parent may have closed while the directory lookup was pending.
-        if (signal.aborted) {
-          return null;
-        }
-        picker.displayDirectory = new FileUtils.File(preferredDir);
-        if (lastDir && isUsableDirectory(lastDir)) {
-          picker.displayDirectory = lastDir;
-        }
+      let [preferredDir, lastDir] = await Promise.all([
+        Downloads.getPreferredDownloadsDirectory(),
+        gDownloadLastDir.getFileAsync(aLauncher.source),
+      ]);
+      picker.displayDirectory = new FileUtils.File(preferredDir);
+      if (lastDir && isUsableDirectory(lastDir)) {
+        picker.displayDirectory = lastDir;
+      }
 
-        let returnValue = await new Promise(resolve => picker.open(resolve));
-        if (signal.aborted || returnValue === nsIFilePicker.returnCancel) {
-          return null;
-        }
-
-        let file = picker.file;
-        if (file) {
+      let returnValue = await new Promise(resolve => picker.open(resolve));
+      result = null;
+      if (returnValue !== nsIFilePicker.returnCancel) {
+        result = picker.file;
+        if (result) {
           // Do not store the last save directory as a pref inside the private browsing mode
-          gDownloadLastDir.setFile(aLauncher.source, file.parent);
+          gDownloadLastDir.setFile(aLauncher.source, result.parent);
         }
-        return file;
-      });
+      }
 
       if (result) {
         let allowOverwrite = false;
@@ -774,24 +725,6 @@ export class nsUnknownContentTypeDialog {
 
   // Returns true if opening the default application makes sense.
   canUseDefaultHandler() {
-    // The checking is different on Windows...
-    if (AppConstants.platform == "win") {
-      // Windows presents some special cases.
-      // We need to prevent use of "system default" when the file is
-      // executable (so the user doesn't launch nasty programs downloaded
-      // from the web), and, enable use of "system default" if it isn't
-      // executable (because we will prompt the user for the default app
-      // in that case).
-
-      //  Default is Ok if the file isn't executable (and vice-versa).
-      return (
-        !this.mLauncher.targetFileIsExecutable ||
-        this.isExemptExecutableExtension
-      );
-    }
-    // On other platforms, default is Ok if there is a default app.
-    // Note that nsIMIMEInfo providers need to ensure that this holds true
-    // on each platform.
     return this.mLauncher.MIMEInfo.hasDefaultHandler;
   }
 
@@ -812,13 +745,6 @@ export class nsUnknownContentTypeDialog {
       // custom handler at a later date which triggers the menulist to show.
       this.dialogElement("defaultHandler").hidden = true;
     }
-  }
-
-  getPath(aFile) {
-    if (AppConstants.platform == "macosx") {
-      return aFile.leafName || aFile.path;
-    }
-    return aFile.path;
   }
 
   initInteractiveControls() {
@@ -879,12 +805,9 @@ export class nsUnknownContentTypeDialog {
       this.chosenApp instanceof Ci.nsILocalHandlerApp &&
       this.chosenApp?.executable?.path
     ) {
-      otherHandler.setAttribute(
-        "path",
-        this.getPath(this.chosenApp.executable)
-      );
+      otherHandler.setAttribute("path", this.chosenApp.executable.path);
 
-      otherHandler.label = this.getFileDisplayName(this.chosenApp.executable);
+      otherHandler.label = this.chosenApp.executable.leafName;
       otherHandler.hidden = false;
     }
 
@@ -1239,24 +1162,6 @@ export class nsUnknownContentTypeDialog {
     return this.mDialog.document.getElementById(id);
   }
 
-  // Retrieve the pretty description from the file
-  getFileDisplayName(file) {
-    if (AppConstants.platform == "win") {
-      if (file instanceof Ci.nsILocalFileWin) {
-        try {
-          return file.getVersionInfoField("FileDescription");
-        } catch (e) {}
-      }
-    } else if (AppConstants.platform == "macosx") {
-      if (file instanceof Ci.nsILocalFileMac) {
-        try {
-          return file.bundleDisplayName;
-        } catch (e) {}
-      }
-    }
-    return file.leafName;
-  }
-
   finishChooseApp() {
     if (this.chosenApp) {
       // Show the "handler" menulist since we have a (user-specified)
@@ -1269,16 +1174,9 @@ export class nsUnknownContentTypeDialog {
       if (this.chosenApp instanceof Ci.nsIGIOHandlerApp) {
         otherHandler.setAttribute("appid", this.chosenApp.id);
       } else {
-        otherHandler.setAttribute(
-          "path",
-          this.getPath(this.chosenApp.executable)
-        );
+        otherHandler.setAttribute("path", this.chosenApp.executable.path);
       }
-      if (AppConstants.platform == "win") {
-        otherHandler.label = this.getFileDisplayName(this.chosenApp.executable);
-      } else {
-        otherHandler.label = this.chosenApp.name;
-      }
+      otherHandler.label = this.chosenApp.name;
       this.dialogElement("openHandler").selectedIndex = 1;
       this.dialogElement("openHandler").setAttribute(
         "lastSelectedItemID",

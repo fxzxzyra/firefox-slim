@@ -10,7 +10,7 @@ const lazy = {};
 XPCOMUtils.defineLazyPreferenceGetter(
   lazy,
   "gFilterAdultEnabled",
-  "browser.newtabpage.activity-stream.filterAdult",
+  "browser.places.filterAdult",
   true
 );
 

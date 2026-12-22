@@ -212,3 +212,48 @@ function triggerCSSWarning(tab) {
     content.document.body.style.height = "blue";
   });
 }
+
+add_task(async function testLegacyPageErrorCategories() {
+  const listen = require("resource://devtools/shared/commands/resource/legacy-listeners/page-error-messages.js");
+  const jsMessage = { pageError: { category: "content javascript" } };
+  const cssMessage = { pageError: { category: MESSAGE_CATEGORY.CSS_PARSER } };
+  const types = { ERROR_MESSAGE: "error-message", CSS_MESSAGE: "css-message" };
+
+  for (const resourceType of Object.values(types)) {
+    const received = [];
+    let onPageError;
+    const front = {
+      isDestroyed: () => false,
+      async startListeners(listeners) {
+        Assert.deepEqual(listeners, ["PageError"]);
+      },
+      async getCachedMessages(listeners) {
+        Assert.deepEqual(listeners, ["PageError"]);
+        return { messages: [jsMessage, cssMessage] };
+      },
+      on(event, callback) {
+        Assert.equal(event, "pageError");
+        onPageError = callback;
+      },
+    };
+    await listen({
+      targetCommand: { descriptorFront: { isTabDescriptor: true } },
+      targetFront: { isTopLevel: true, getFront: async () => front },
+      resourceType,
+      onAvailableArray: resources => received.push(...resources),
+    });
+    const expected =
+      resourceType === types.CSS_MESSAGE ? cssMessage : jsMessage;
+    Assert.deepEqual(received, [[resourceType, [expected]]], "Cached category");
+    onPageError(jsMessage);
+    onPageError(cssMessage);
+    Assert.deepEqual(
+      received,
+      [
+        [resourceType, [expected]],
+        [resourceType, [expected]],
+      ],
+      "Only the selected message category is emitted live"
+    );
+  }
+});

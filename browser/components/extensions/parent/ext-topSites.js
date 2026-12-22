@@ -6,12 +6,11 @@
 
 ChromeUtils.defineESModuleGetters(this, {
   NewTabUtils: "resource://gre/modules/NewTabUtils.sys.mjs",
+  SEARCH_SHORTCUTS_ENABLED_PREF:
+    "moz-src:///toolkit/components/search/SearchShortcuts.sys.mjs",
   getSearchProvider:
     "moz-src:///toolkit/components/search/SearchShortcuts.sys.mjs",
 });
-
-const SHORTCUTS_PREF =
-  "browser.newtabpage.activity-stream.improvesearch.topSiteSearchShortcuts";
 
 this.topSites = class extends ExtensionAPI {
   getAPI() {
@@ -56,7 +55,7 @@ this.topSites = class extends ExtensionAPI {
           // Convert links to search shortcuts, if necessary.
           if (
             options.includeSearchShortcuts &&
-            Services.prefs.getBoolPref(SHORTCUTS_PREF, false)
+            Services.prefs.getBoolPref(SEARCH_SHORTCUTS_ENABLED_PREF, false)
           ) {
             // Pinned shortcuts are already returned as searchTopSite links,
             // with a proper label and url. But certain non-pinned links may

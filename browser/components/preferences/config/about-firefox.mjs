@@ -89,7 +89,7 @@ Preferences.addSetting({
 SettingGroupManager.registerGroups({
   application: {
     l10nId: "about-firefox-header",
-    iconSrc: "chrome://browser/skin/sidebar/firefox.svg",
+    iconSrc: "chrome://browser/skin/firefox.svg",
     headingLevel: 2,
     items: [
       {

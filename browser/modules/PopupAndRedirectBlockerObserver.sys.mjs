@@ -121,7 +121,6 @@ export var PopupAndRedirectBlockerObserver = {
       return;
     }
 
-    const image = "chrome://browser/skin/notification-icons/popup.svg";
     const priority = notificationBox.PRIORITY_INFO_MEDIUM;
     const eventCallback = popupAndRedirectBlocker.eventCallback.bind(
       popupAndRedirectBlocker
@@ -129,7 +128,7 @@ export var PopupAndRedirectBlockerObserver = {
 
     this.mNotificationPromise = notificationBox.appendNotification(
       "popup-blocked",
-      { label, image, priority, eventCallback },
+      { label, priority, eventCallback },
       [
         {
           "l10n-id": "popup-warning-button",

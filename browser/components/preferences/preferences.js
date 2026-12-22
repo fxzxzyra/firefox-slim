@@ -214,7 +214,7 @@ var gCurrentHistoryEntryId = null;
 const CONFIG_PANES = {
   about: {
     l10nId: "about-firefox-header",
-    iconSrc: "chrome://browser/skin/sidebar/firefox.svg",
+    iconSrc: "chrome://browser/skin/firefox.svg",
     groupIds: ["application", "support"],
     module: "chrome://browser/content/preferences/config/about-firefox.mjs",
   },
@@ -293,7 +293,7 @@ const CONFIG_PANES = {
   },
   languages: {
     l10nId: "preferences-languages-header3",
-    iconSrc: "chrome://browser/skin/translations.svg",
+    iconSrc: "chrome://browser/skin/languages.svg",
     groupIds: ["browserLanguage", "websiteLanguage", "spellCheck"],
     module: "chrome://browser/content/preferences/config/languages.mjs",
   },

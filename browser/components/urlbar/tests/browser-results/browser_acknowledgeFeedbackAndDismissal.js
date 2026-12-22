@@ -32,8 +32,12 @@ const REMOVE_COMMAND = "remove";
 const FEEDBACK_COMMAND = "show_less_frequently";
 
 let gTestProvider;
+let gBrowserResultsLabel;
 
 add_setup(async function () {
+  gBrowserResultsLabel = await getUrlbarGroupLabel(
+    "urlbar-group-browser-results"
+  );
   // This test expects the following results in the following order:
   //
   // 1. The heuristic
@@ -53,7 +57,7 @@ add_setup(async function () {
   //   test covers both cases, where the row does and does not have a row label.
   gTestProvider = new TestProvider({
     // This ensures the result is sandwiched between the two history
-    // results in the Firefox Suggest group.
+    // results in the browser results group.
     results: [makeResult({ suggestedIndex: 1 })],
   });
 
@@ -172,8 +176,8 @@ add_task(async function acknowledgeDismissal_all() {
 // acknowledgment tip should retain the label. When the tip is then dismissed,
 // the row that replaces it should also retain the label.
 add_task(async function acknowledgeDismissal_rowLabel() {
-  // Show the result as the first row in the Firefox Suggest section so that it
-  // has the "Firefox Suggest" group label.
+  // Show the result as the first row in the browser results section so that it
+  // has the "browser results" group label.
   gTestProvider.results[0] = makeResult({ suggestedIndex: 0 });
 
   await UrlbarTestUtils.promiseAutocompleteResultPopup({
@@ -184,15 +188,15 @@ add_task(async function acknowledgeDismissal_rowLabel() {
     resultIndex: 1,
     command: DISMISS_ALL_COMMAND,
     shouldBeSelected: false,
-    expectedLabelOnOriginalRow: "Firefox Suggest",
+    expectedLabelOnOriginalRow: gBrowserResultsLabel,
   });
 });
 
 // When a row with `hideRowLabel` set is dismissed, the dismissal acknowledgment
 // tip should not have a row label.
 add_task(async function acknowledgeDismissal_hideRowLabel() {
-  // Show the result as the first row in the Firefox Suggest section so that it
-  // has the "Firefox Suggest" group label.
+  // Show the result as the first row in the browser results section so that it
+  // has the "browser results" group label.
   gTestProvider.results[0] = makeResult({ suggestedIndex: 0 });
 
   // Make sure the label is visible.
@@ -200,7 +204,7 @@ add_task(async function acknowledgeDismissal_hideRowLabel() {
     window,
     value: "test",
   });
-  await checkRowLabel(1, "Firefox Suggest");
+  await checkRowLabel(1, gBrowserResultsLabel);
   await UrlbarTestUtils.promisePopupClose(window);
 
   // Now hide the row label and dismiss the result.
@@ -214,14 +218,14 @@ add_task(async function acknowledgeDismissal_hideRowLabel() {
   });
 
   await checkRowLabel(1, null);
-  await checkRowLabel(2, "Firefox Suggest");
+  await checkRowLabel(2, gBrowserResultsLabel);
 
   await doDismissTest({
     resultIndex: 1,
     command: DISMISS_ALL_COMMAND,
     shouldBeSelected: false,
     expectedLabelOnOriginalRow: null,
-    expectedLabelOnReplacementRow: "Firefox Suggest",
+    expectedLabelOnReplacementRow: gBrowserResultsLabel,
   });
 });
 

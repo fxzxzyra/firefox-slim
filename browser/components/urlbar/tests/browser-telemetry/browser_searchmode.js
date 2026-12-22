@@ -157,11 +157,8 @@ add_setup(async function () {
     set: [
       ["browser.urlbar.suggest.topsites", true],
       ["browser.urlbar.suggest.quickactions", false],
-      ["browser.newtabpage.activity-stream.default.sites", DEFAULT_TOPSITES],
-      [
-        "browser.newtabpage.activity-stream.improvesearch.topSiteSearchShortcuts.searchEngines",
-        "baidu",
-      ],
+      ["browser.topsites.defaultSites", DEFAULT_TOPSITES],
+      ["browser.topsites.searchShortcuts.engines", "baidu"],
     ],
   });
 

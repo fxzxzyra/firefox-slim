@@ -245,7 +245,6 @@ tasks:
                 - terser
                 - vs
                 - dxc-x86_64-pc-windows-msvc
-                - winappsdk-x86_64-pc-windows-msvc
             fetch:
                 - windows-rs
 
@@ -287,6 +286,5 @@ tasks:
                 - sysroot-wasm32-wasi
                 - vs
                 - dxc-x86_64-pc-windows-msvc
-                - winappsdk-x86_64-pc-windows-msvc
             fetch:
                 - windows-rs

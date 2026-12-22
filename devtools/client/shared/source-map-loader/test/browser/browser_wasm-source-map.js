@@ -130,3 +130,33 @@ add_task(async function readAndTransposeWasmMap() {
   is(line, 1);
   is(column, 7);
 });
+
+add_task(async function convertDwarfDebugSymbols() {
+  const {
+    convertToJSON,
+  } = require("resource://devtools/client/shared/source-map-loader/wasm-dwarf/convertToJSON.js");
+  const response = await fetch(
+    "chrome://mochitests/content/browser/devtools/client/debugger/test/mochitest/examples/wasm-sourcemaps/fib.debug.wasm"
+  );
+  const buffer = await response.arrayBuffer();
+  const [first, concurrent] = await Promise.all([
+    convertToJSON(buffer),
+    convertToJSON(buffer),
+  ]);
+  const map = JSON.parse(first);
+  Assert.equal(map.version, 3, "DWARF produces a source map");
+  Assert.ok(
+    map.sources.some(source => source.endsWith("/fib.c")),
+    "The source map identifies the original C source"
+  );
+  Assert.greater(
+    map.mappings.length,
+    0,
+    "Debug symbols produce source mappings"
+  );
+  Assert.deepEqual(
+    JSON.parse(concurrent),
+    map,
+    "Concurrent conversions produce the same source map"
+  );
+});

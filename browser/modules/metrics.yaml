@@ -1007,24 +1007,6 @@ browser.ui.interaction:
     expires: never
     telemetry_mirror: BROWSER_UI_INTERACTION_PREFERENCES_PANESEARCHRESULTS
 
-  preferences_pane_sync:
-    type: labeled_counter
-    description: >
-      Records the items interacted with in the Sync section of
-      preferences. See
-      https://firefox-source-docs.mozilla.org/browser/BrowserUsageTelemetry.html
-      This metric was generated to correspond to the Legacy Telemetry
-      scalar browser.ui.interaction.preferences_paneSync.
-    bugs:
-      - https://bugzil.la/1620358
-    data_reviews:
-      - https://bugzil.la/1620358
-    notification_emails:
-      - shong@mozilla.com
-      - dtownsend@mozilla.com
-    expires: never
-    telemetry_mirror: BROWSER_UI_INTERACTION_PREFERENCES_PANESYNC
-
   preferences_pane_containers:
     type: labeled_counter
     description: >
@@ -1042,21 +1024,6 @@ browser.ui.interaction:
       - dtownsend@mozilla.com
     expires: never
     telemetry_mirror: BROWSER_UI_INTERACTION_PREFERENCES_PANECONTAINERS
-
-  preferences_pane_ai:
-    type: labeled_counter
-    description: >
-      Records the items interacted with in the AI Controls section
-      of preferences. See
-      https://firefox-source-docs.mozilla.org/browser/BrowserUsageTelemetry.html
-    bugs:
-      - https://bugzil.la/2012800
-    data_reviews:
-      - https://bugzil.la/2012800
-    notification_emails:
-      - mstriemer@mozilla.com
-      - sopsal@mozilla.com
-    expires: never
 
   preferences_pane_about:
     type: labeled_counter
@@ -1160,20 +1127,6 @@ browser.ui.interaction:
       - hjones@mozilla.com
     expires: never
 
-  preferences_pane_passwords_autofill:
-    type: labeled_counter
-    description: >
-      Records the items interacted with in the Passwords and autofill section
-      of preferences. See
-      https://firefox-source-docs.mozilla.org/browser/BrowserUsageTelemetry.html
-    bugs:
-      - https://bugzil.la/2041430
-    data_reviews:
-      - https://bugzil.la/2041430
-    notification_emails:
-      - hjones@mozilla.com
-    expires: never
-
   preferences_pane_experimental:
     type: labeled_counter
     description: >
@@ -1193,24 +1146,6 @@ browser.ui.interaction:
       - dtownsend@mozilla.com
     expires: never
     telemetry_mirror: BROWSER_UI_INTERACTION_PREFERENCES_PANEEXPERIMENTAL
-
-  preferences_pane_more_from_mozilla:
-    type: labeled_counter
-    description: >
-      Records the items interacted with in the More From Mozilla section
-      of preferences. See
-      https://firefox-source-docs.mozilla.org/browser/BrowserUsageTelemetry.html
-      This metric was generated to correspond to the Legacy Telemetry
-      scalar browser.ui.interaction.preferences_paneMoreFromMozilla.
-    bugs:
-      - https://bugzil.la/1738187
-    data_reviews:
-      - https://bugzil.la/1738187
-    notification_emails:
-      - shong@mozilla.com
-      - pdahiya@mozilla.com
-    expires: never
-    telemetry_mirror: BROWSER_UI_INTERACTION_PREFERENCES_PANEMOREFROMMOZILLA
 
   preferences_pane_unknown:
     type: labeled_counter

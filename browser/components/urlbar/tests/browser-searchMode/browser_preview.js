@@ -56,16 +56,10 @@ add_setup(async function () {
     set: [
       ["browser.urlbar.scotchBonnet.enableOverride", false],
       // baidu.com dedupes with the Baidu search shortcut that TopSites pins.
-      [
-        "browser.newtabpage.activity-stream.default.sites",
-        "https://www.baidu.com/",
-      ],
+      ["browser.topsites.defaultSites", "https://www.baidu.com/"],
       // The shortcuts to pin are region-derived, and Baidu is only listed for
       // CN, so ask for it explicitly.
-      [
-        "browser.newtabpage.activity-stream.improvesearch.topSiteSearchShortcuts.searchEngines",
-        "baidu",
-      ],
+      ["browser.topsites.searchShortcuts.engines", "baidu"],
     ],
   });
   if (UrlbarPrefs.getScotchBonnetPref("searchRestrictKeywords.featureGate")) {

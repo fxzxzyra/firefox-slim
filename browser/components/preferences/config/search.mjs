@@ -1109,7 +1109,7 @@ SettingGroupManager.registerGroups({
           },
           {
             id: "topSitesSuggestion",
-            l10nId: "addressbar-locbar-shortcuts-option",
+            l10nId: "addressbar-locbar-topsites-option",
           },
           {
             id: "enableRecentSearches",

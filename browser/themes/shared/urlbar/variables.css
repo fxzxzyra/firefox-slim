@@ -20,12 +20,6 @@
     --urlbar-inner-border-radius: calc(var(--urlbar-border-radius) - 1px);
   }
 
-  /* XXX the uidensity attribute is currently not wired up to the
-   * Smart Window document elements, which is needed for these
-   * rules to be used.
-   *
-   * Tracked by https://bugzilla.mozilla.org/show_bug.cgi?id=2015371
-   */
   &[uidensity="compact"] {
     --urlbar-height: max(28px, 1.4em);
 

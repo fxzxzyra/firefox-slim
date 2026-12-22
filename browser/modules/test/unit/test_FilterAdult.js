@@ -16,8 +16,7 @@ const { sinon } = ChromeUtils.importESModule(
   "resource://testing-common/Sinon.sys.mjs"
 );
 
-const FILTER_ADULT_ENABLED_PREF =
-  "browser.newtabpage.activity-stream.filterAdult";
+const FILTER_ADULT_ENABLED_PREF = "browser.places.filterAdult";
 const TEST_ADULT_SITE_URL = "https://some-adult-site.com/";
 const TEST_ADULT_SITE_BASE_DOMAIN = Services.eTLD.getBaseDomain(
   Services.io.newURI(TEST_ADULT_SITE_URL)

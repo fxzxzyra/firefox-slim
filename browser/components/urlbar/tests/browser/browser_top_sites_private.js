@@ -38,7 +38,7 @@ add_setup(async function () {
     set: [
       ["browser.urlbar.suggest.topsites", true],
       ["browser.urlbar.suggest.quickactions", false],
-      ["browser.newtabpage.activity-stream.default.sites", EN_US_TOPSITES],
+      ["browser.topsites.defaultSites", EN_US_TOPSITES],
     ],
   });
 

@@ -106,15 +106,8 @@ class BaseXREAppDir : public ::testing::Test {
 #endif
   }
 
-  // Used by
-  //  - XRE_USER_APP_DATA_DIR
-  //  - NS_APP_APPLICATION_REGISTRY_DIR
-  //  - NS_APP_APPLICATION_REGISTRY_FILE
   nsCString GetUserAppDataDirectory() {
-    nsCOMPtr<nsIFile> localDir;
-    nsresult rv = nsXREDirProvider::GetUserAppDataDirectory(getter_AddRefs(localDir));
-    EXPECT_NS_SUCCEEDED(rv);
-    return GetPath(localDir);
+    return GetFromXREDirProvider(XRE_USER_APP_DATA_DIR);
   }
 
   nsCString GetUserProfilesRootDir() {

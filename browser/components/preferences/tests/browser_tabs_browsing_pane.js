@@ -3,19 +3,17 @@
 
 "use strict";
 
-add_task(
-  async function test_tabs_browsing_sidebar_visible_when_redesign_enabled() {
-    let tab = await openPrefsTab("tabsBrowsing");
-    let doc = tab.linkedBrowser.contentDocument;
+add_task(async function test_tabs_browsing_sidebar_visible() {
+  let tab = await openPrefsTab("tabsBrowsing");
+  let doc = tab.linkedBrowser.contentDocument;
 
-    is_element_visible(
-      doc.getElementById("category-tabs-browsing"),
-      "Tabs and Browsing category is visible when settings redesign is enabled"
-    );
+  is_element_visible(
+    doc.getElementById("category-tabs-browsing"),
+    "Tabs and Browsing category is visible"
+  );
 
-    await BrowserTestUtils.removeTab(tab);
-  }
-);
+  await BrowserTestUtils.removeTab(tab);
+});
 
 add_task(async function test_tabs_browsing_pane_loads_setting_groups() {
   let tab = await openPrefsTab("tabsBrowsing");
@@ -34,7 +32,6 @@ add_task(async function test_tabs_browsing_pane_loads_setting_groups() {
     "keyboardShortcuts",
     "media",
     "performance",
-    "recommendations",
   ]) {
     let group = doc.querySelector(`setting-group[groupid="${groupId}"]`);
     ok(group, `${groupId} setting-group exists`);
@@ -51,14 +48,15 @@ add_task(async function test_tabs_browsing_pane_loads_setting_groups() {
   const keyboardGroup = doc.querySelector(
     `setting-group[groupid="keyboardShortcuts"]`
   );
+  await settingControlRenders("keyboardCustomkeysLinkTabs", doc.documentGlobal);
   const customkeysLink = keyboardGroup.querySelector(
     "#keyboardCustomkeysLinkTabs"
   );
-  ok(BrowserTestUtils.isVisible(customkeysLink), "Customkeys link is visible");
   ok(
     customkeysLink,
     "Customkeys link is included in the Keyboard shortcuts group"
   );
+  ok(BrowserTestUtils.isVisible(customkeysLink), "Customkeys link is visible");
   is(
     customkeysLink.href,
     "about:keyboard",
@@ -135,6 +133,7 @@ add_task(async function test_tabs_sub_fieldsets_have_heading_level() {
   ]) {
     let fieldset = doc.querySelector(`moz-fieldset#${id}`);
     ok(fieldset, `${id} moz-fieldset is present`);
+    await doc.l10n.translateFragment(fieldset);
     await fieldset.updateComplete;
     is(
       fieldset.headingLevel,
@@ -155,7 +154,10 @@ add_task(async function test_tabs_browsing_pane_click_sidebar() {
   let doc = tab.linkedBrowser.contentDocument;
 
   let navButton = doc.getElementById("category-tabs-browsing");
-  await navButton.updateComplete;
+  await TestUtils.waitForCondition(
+    () => navButton?.buttonEl,
+    "Wait for tabs and browsing nav button to render"
+  );
 
   let paneLoaded = waitForPaneChange("tabsBrowsing");
   synthesizeClick(navButton);

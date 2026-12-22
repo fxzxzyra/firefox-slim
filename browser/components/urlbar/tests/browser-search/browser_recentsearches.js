@@ -108,7 +108,7 @@ add_task(async () => {
     set: [
       ["browser.urlbar.suggest.trending", false],
       ["browser.urlbar.suggest.topsites", true],
-      ["browser.newtabpage.activity-stream.default.sites", TOP_SITES.join(",")],
+      ["browser.topsites.defaultSites", TOP_SITES.join(",")],
     ],
   });
   await updateTopSites(sites => sites && sites.length);

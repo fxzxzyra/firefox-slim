@@ -22,7 +22,6 @@ const AREAS = [
 
   "preferencesPaneAbout",
   "preferencesPaneAccessibility",
-  "preferencesPaneAi",
   "preferencesPaneAppearance",
   "preferencesPaneContainers",
   "preferencesPaneDownloads",
@@ -30,13 +29,10 @@ const AREAS = [
   "preferencesPaneGeneral",
   "preferencesPaneHome",
   "preferencesPaneLanguages",
-  "preferencesPaneMoreFromMozilla",
-  "preferencesPanePasswordsAutofill",
   "preferencesPanePermissionsData",
   "preferencesPanePrivacy",
   "preferencesPaneSearch",
   "preferencesPaneSearchResults",
-  "preferencesPaneSync",
   "preferencesPaneTabsBrowsing",
 ];
 

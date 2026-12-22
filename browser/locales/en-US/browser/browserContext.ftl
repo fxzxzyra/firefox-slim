@@ -81,12 +81,6 @@ toolbar-button-stop-2 =
 toolbar-button-stop-reload-2 =
     .title = Reload
 
-## Account toolbar Button
-
-toolbar-button-account =
-    .label = Account
-    .tooltiptext = Account
-
 ## Save Page
 
 main-context-menu-page-save =

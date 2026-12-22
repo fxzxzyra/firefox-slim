@@ -87,7 +87,7 @@ Preferences.addSetting({
 });
 
 Preferences.addSetting({
-  id: "related-settings-home-link",
+  id: "related-settings-home-startup-link",
   onUserClick: e => {
     e.preventDefault();
     window.gotoPref("paneHome");
@@ -276,8 +276,8 @@ SettingGroupManager.registerGroups({
             },
           },
           {
-            id: "related-settings-home-link",
-            l10nId: "related-settings-home-link",
+            id: "related-settings-home-startup-link",
+            l10nId: "related-settings-home-startup-link",
             control: "moz-box-link",
             controlAttrs: {
               href: "about:preferences#home",

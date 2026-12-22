@@ -157,7 +157,6 @@ export class WebProtocolHandlerRegistrar {
     }
 
     // Now Ask the user and provide the proper callback
-    let notificationIcon = aURI.prePath + "/favicon.ico";
     let notificationValue = "Protocol Registration: " + aProtocol;
     let addButton = {
       "l10n-id": "protocolhandler-add-handler-button",
@@ -219,7 +218,6 @@ export class WebProtocolHandlerRegistrar {
           "l10n-id": "protocolhandler-add-handler-message",
           "l10n-args": { host: aURI.host, protocol: aProtocol },
         },
-        image: notificationIcon,
         priority: notificationBox.PRIORITY_INFO_LOW,
         // "dismissed" only fires for the "x" button, not the action buttons.
         eventCallback: eventType => {

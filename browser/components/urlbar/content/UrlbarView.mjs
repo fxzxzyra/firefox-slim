@@ -3199,7 +3199,7 @@ export class UrlbarView {
       case UrlbarShared.RESULT_TYPE.KEYWORD:
       case UrlbarShared.RESULT_TYPE.TAB_SWITCH:
       case UrlbarShared.RESULT_TYPE.URL:
-        return { id: "urlbar-group-firefox-suggest" };
+        return { id: "urlbar-group-browser-results" };
       case UrlbarShared.RESULT_TYPE.SEARCH:
         return {
           id: "urlbar-group-search-suggestions",
@@ -4096,7 +4096,7 @@ export class UrlbarView {
     ];
 
     if (UrlbarPrefs.get("groupLabels.enabled")) {
-      idArgs.push({ id: "urlbar-group-firefox-suggest" });
+      idArgs.push({ id: "urlbar-group-browser-results" });
     }
 
     await this.#l10nCache.ensureAll(idArgs);
