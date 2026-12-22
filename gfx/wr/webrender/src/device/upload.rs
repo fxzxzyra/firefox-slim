@@ -167,11 +167,8 @@ impl UploadBufferPool {
     /// may be larger than required.
     fn get_pbo(&mut self, device: &mut Device, min_size: usize) -> Result<UploadPBO, String> {
 
-        // If min_size is smaller than our default size, then use the default size.
-        // The exception to this is when due to driver bugs we cannot upload from
-        // offsets other than zero within a PBO. In this case, there is no point in
-        // allocating buffers larger than required, as they cannot be shared.
-        let (can_recycle, size) = if min_size <= self.default_size && device.get_capabilities().supports_upload_buffer_offsets {
+        // Recycle default-sized buffers for requests that fit within them.
+        let (can_recycle, size) = if min_size <= self.default_size {
             (true, self.default_size)
         } else {
             (false, min_size)
@@ -365,9 +362,6 @@ impl<'a> TextureUploader<'a> {
             None => PixelBuffer::new(self.pbo_pool.get_pbo(device, dst_size)?),
         };
 
-        if !device.get_capabilities().supports_upload_buffer_offsets {
-            assert_eq!(buffer.size_used, 0, "TransferBuffer uploads from non-zero offset are not supported.");
-        }
         assert!(buffer.size_used + dst_size <= buffer.inner.pbo.reserved_size, "PixelBuffer is too small");
 
         let offset = buffer.size_used;

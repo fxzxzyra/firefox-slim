@@ -610,9 +610,8 @@ impl TextRun {
     }
 }
 
-/// These are linux only because FontInstancePlatformOptions varies in size by platform.
+/// Guard the retained text-run layout against unexpected growth.
 #[test]
-#[cfg(target_os = "linux")]
 fn test_struct_sizes() {
     use std::mem;
     // The sizes of these structures are critical for performance on a number of

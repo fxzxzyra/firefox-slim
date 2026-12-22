@@ -81,15 +81,9 @@ struct RenderDocApi {
 
 type GetApiFn = unsafe extern "C" fn(version: c_int, out: *mut *mut c_void) -> c_int;
 
-#[cfg(unix)]
 const RTLD_NOLOAD: i32 = 0x4;
 
-#[cfg(all(unix, not(target_os = "android")))]
 const RENDERDOC_LIB: &str = "librenderdoc.so";
-#[cfg(target_os = "android")]
-const RENDERDOC_LIB: &str = "libVkLayer_GLES_RenderDoc.so";
-#[cfg(windows)]
-const RENDERDOC_LIB: &str = "renderdoc.dll";
 
 /// A loaded RenderDoc API. The function table pointer is owned by RenderDoc and
 /// stays valid for the lifetime of the loaded library, which we keep alive via
@@ -103,18 +97,12 @@ struct RenderDocApiHandle {
 // RenderDoc for the lifetime of the process.
 unsafe impl Send for RenderDocApiHandle {}
 
-#[cfg(unix)]
 fn load_library() -> Result<libloading::Library, libloading::Error> {
     use libloading::os::unix::Library;
     // Only pick up an already-loaded library (injected via LD_PRELOAD); RenderDoc
     // cannot hook GL if loaded after the GL driver, so we don't load it fresh.
     unsafe { Library::open(Some(RENDERDOC_LIB), libloading::os::unix::RTLD_NOW | RTLD_NOLOAD) }
         .map(|lib| lib.into())
-}
-
-#[cfg(windows)]
-fn load_library() -> Result<libloading::Library, libloading::Error> {
-    libloading::os::windows::Library::open_already_loaded(RENDERDOC_LIB).map(|lib| lib.into())
 }
 
 fn load_api() -> Result<RenderDocApiHandle, String> {

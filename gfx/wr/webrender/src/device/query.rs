@@ -237,9 +237,6 @@ impl GpuProfiler {
 
     pub fn enable_samplers(&mut self) {
         const MAX_SAMPLERS_PER_FRAME: usize = 16;
-        if cfg!(target_os = "macos") {
-            warn!("Expect macOS driver bugs related to sample queries")
-        }
 
         for frame in &mut self.frames {
             frame.enable_samplers(MAX_SAMPLERS_PER_FRAME);

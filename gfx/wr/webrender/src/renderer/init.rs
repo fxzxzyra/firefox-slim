@@ -391,9 +391,7 @@ pub fn create_webrender_instance(
     let ext_blend_equation_advanced_coherent =
         device.get_capabilities().supports_advanced_blend_equation_coherent;
 
-    let enable_clear_scissor = options
-        .enable_clear_scissor
-        .unwrap_or(device.get_capabilities().prefers_clear_scissor);
+    let enable_clear_scissor = options.enable_clear_scissor.unwrap_or(true);
 
     // 2048 is the minimum that the texture cache can work with.
     const MIN_TEXTURE_SIZE: i32 = 2048;
@@ -765,7 +763,7 @@ pub fn create_webrender_instance(
         shaders,
         debug: debug::LazyInitializedDebugRenderer::new(),
         debug_flags: DebugFlags::empty(),
-        path_aa_samples: if cfg!(target_os = "android") { 4 } else { 8 },
+        path_aa_samples: 8,
         profile: TransactionProfile::new(),
         frame_counter: 0,
         resource_upload_time: 0.0,

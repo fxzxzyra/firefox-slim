@@ -20,7 +20,6 @@ use crate::internal_types::{FastHashMap, RenderTargetInfo, Swizzle, SwizzleSetti
 #[cfg(feature = "debugger")]
 use crate::internal_types::FastHashSet;
 use crate::util::round_up_to_multiple;
-use crate::profiler;
 use log::Level;
 #[cfg(feature = "debugger")]
 use std::cell::RefCell;
@@ -36,7 +35,6 @@ use std::{
     rc::Rc,
     slice,
     sync::Arc,
-    time::Duration,
 };
 use webrender_build::shader::{
     ProgramSourceDigest, ShaderFeatureFlags, ShaderKind, ShaderSourceMap,
@@ -624,10 +622,6 @@ const RESERVE_DEPTH_BITS: i32 = 2;
 pub struct GlDevice {
     gl: Rc<dyn gl::Gl>,
 
-    /// If non-None, |gl| points to a profiling wrapper, and this points to the
-    /// underling Gl instance.
-    base_gl: Option<Rc<dyn gl::Gl>>,
-
     // device state
     bound_textures: [gl::GLuint; 16],
     bound_program: gl::GLuint,
@@ -932,11 +926,7 @@ impl GlDevice {
         }
         info!("GL context {:?} {}.{}", gl.get_type(), gl_version[0], gl_version[1]);
 
-        let is_macos_native_gl = cfg!(target_os = "macos") &&
-            !renderer_name.starts_with("ANGLE");
-
-        // We block texture storage on mac with native GL because it doesn't support BGRA
-        let supports_texture_storage = allow_texture_storage && !is_macos_native_gl &&
+        let supports_texture_storage = allow_texture_storage &&
             match gl.get_type() {
                 gl::GlType::Gl => supports_extension(&extensions, "GL_ARB_texture_storage"),
                 gl::GlType::Gles => true,
@@ -1104,8 +1094,6 @@ impl GlDevice {
         // from GL_TEXTURE_EXTERNAL_OES before binding another to GL_TEXTURE_2D. See bug 1636085.
         let requires_texture_external_unbind = is_emulator;
 
-        let is_windows_angle = cfg!(target_os = "windows")
-            && renderer_name.starts_with("ANGLE");
         let is_adreno_3xx = renderer_name.starts_with("Adreno (TM) 3");
 
         // Some GPUs require the stride of the data during texture uploads to be
@@ -1120,26 +1108,11 @@ impl GlDevice {
             // hit the fast path, meaning value in bytes varies with the texture
             // format. This is purely an optimization.
             StrideAlignment::Pixels(NonZeroUsize::new(64).unwrap())
-        } else if is_macos_native_gl {
-            // On AMD Mac, it must always be a multiple of 256 bytes. We apply
-            // this restriction to all GPUs when using native GL to handle
-            // switching.
-            StrideAlignment::Bytes(NonZeroUsize::new(256).unwrap())
-        } else if is_windows_angle {
-            // On ANGLE-on-D3D, PBO texture uploads get incorrectly truncated
-            // if the stride is greater than the width * bpp.
-            StrideAlignment::Bytes(NonZeroUsize::new(1).unwrap())
         } else {
             // Other platforms may have similar requirements and should be added
             // here. The default value should be 4 bytes.
             StrideAlignment::Bytes(NonZeroUsize::new(4).unwrap())
         };
-
-        // On AMD Macs there is a driver bug which causes some texture uploads
-        // from a non-zero offset within a PBO to fail. See bug 1603783. We
-        // apply this restriction to all GPUs when using native GL to handle
-        // switching.
-        let supports_upload_buffer_offsets = !is_macos_native_gl;
 
         // We have encountered several issues when only partially updating render targets on a
         // variety of Mali GPUs. As a precaution avoid doing so on all Midgard and Bifrost GPUs.
@@ -1166,27 +1139,11 @@ impl GlDevice {
         // As above, this allows bypassing certain alpha-pass variants.
         let uses_native_antialiasing = is_software_webrender;
 
-        // If running on android with a mesa driver (eg intel chromebooks), parse the mesa version.
-        let mut android_mesa_version = None;
-        if cfg!(target_os = "android") && renderer_name.starts_with("Mesa") {
-            if let Some((_, mesa_version)) = version_string.split_once("Mesa ") {
-                if let Some((major_str, _)) = mesa_version.split_once(".") {
-                    if let Ok(major) = major_str.parse::<i32>() {
-                        android_mesa_version = Some(major);
-                    }
-                }
-            }
-        }
-
         // If the device supports OES_EGL_image_external_essl3 we can use it to render
         // external images. If not, we must use the ESSL 1.0 OES_EGL_image_external
         // extension instead.
-        // Mesa versions prior to 20.0 do not implement textureSize(samplerExternalOES),
-        // so we must use the fallback path.
-        let supports_external_textures_in_all_shaders = match android_mesa_version {
-            Some(major) if major < 20 => false,
-            _ => supports_extension(&extensions, "GL_OES_EGL_image_external_essl3"),
-        };
+        let supports_external_textures_in_all_shaders =
+            supports_extension(&extensions, "GL_OES_EGL_image_external_essl3");
 
         let (supports_texture_rect, supports_texture_external) = match gl.get_type() {
             gl::GlType::Gl => (true, false),
@@ -1222,13 +1179,6 @@ impl GlDevice {
         let is_adreno_4xx = renderer_name.starts_with("Adreno (TM) 4");
         let requires_alpha_target_full_clear = is_adreno_4xx;
 
-        // Testing on Intel and nVidia GPUs, as well as software webrender, showed large performance
-        // wins applying a scissor rect when clearing render targets. Assume this is the best
-        // default. On mobile GPUs, however, it can be much more efficient to clear the entire
-        // render target. For now, enable the scissor everywhere except Android hardware
-        // webrender. We can tweak this further if needs be.
-        let prefers_clear_scissor = !cfg!(target_os = "android") || is_software_webrender;
-
         let mut supports_render_target_invalidate = true;
 
         // On PowerVR Rogue devices we have seen that invalidating render targets after we are done
@@ -1252,8 +1202,7 @@ impl GlDevice {
         // On Linux we we have seen uploads to R8 format textures result in
         // corruption on some AMD cards.
         // See https://bugzilla.mozilla.org/show_bug.cgi?id=1687554#c13
-        let supports_r8_texture_upload = if cfg!(target_os = "linux")
-            && renderer_name.starts_with("AMD Radeon RX")
+        let supports_r8_texture_upload = if renderer_name.starts_with("AMD Radeon RX")
         {
             false
         } else {
@@ -1286,7 +1235,6 @@ impl GlDevice {
 
         GlDevice {
             gl,
-            base_gl: None,
             crash_annotator,
             annotate_draw_call_crashes: false,
             resource_override_path,
@@ -1304,12 +1252,10 @@ impl GlDevice {
                 supports_advanced_blend_equation,
                 supports_advanced_blend_equation_coherent,
                 supports_dual_source_blending,
-                supports_upload_buffer_offsets,
                 supports_render_target_partial_update,
                 supports_shader_storage_object,
                 supports_alpha_target_clears,
                 requires_alpha_target_full_clear,
-                prefers_clear_scissor,
                 supports_r8_texture_upload,
                 uses_native_clip_mask,
                 uses_native_antialiasing,
@@ -2471,31 +2417,6 @@ impl GpuBackend for GlDevice {
 
         self.textures_created = 0;
         self.textures_deleted = 0;
-
-        // If our profiler state has changed, apply or remove the profiling
-        // wrapper from our GL context.
-        let being_profiled = profiler::thread_is_being_profiled();
-        let using_wrapper = self.base_gl.is_some();
-
-        // We can usually unwind driver stacks on OSes other than Android, so we don't need to
-        // manually instrument gl calls there. Timestamps can be pretty expensive on Windows (2us
-        // each and perhaps an opportunity to be descheduled?) which makes the profiles gathered
-        // with this turned on less useful so only profile on ARM Android.
-        if cfg!(any(target_arch = "arm", target_arch = "aarch64"))
-            && cfg!(target_os = "android")
-            && being_profiled
-            && !using_wrapper
-        {
-            fn note(name: &str, duration: Duration) {
-                profiler::add_text_marker("OpenGL Calls", name, duration);
-            }
-            let threshold = Duration::from_millis(1);
-            let wrapped = gl::ProfilingGl::wrap(self.gl.clone(), threshold, note);
-            let base = mem::replace(&mut self.gl, wrapped);
-            self.base_gl = Some(base);
-        } else if !being_profiled && using_wrapper {
-            self.gl = self.base_gl.take().unwrap();
-        }
 
         // Retrieve the currently set FBO.
         let mut default_read_fbo = [0];

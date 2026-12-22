@@ -776,9 +776,6 @@ pub struct Capabilities {
     pub supports_advanced_blend_equation_coherent: bool,
     /// Whether dual-source blending is supported.
     pub supports_dual_source_blending: bool,
-    /// Whether a texture can be uploaded from an offset other than zero
-    /// within an upload buffer.
-    pub supports_upload_buffer_offsets: bool,
     /// Whether offscreen render targets can be partially updated.
     pub supports_render_target_partial_update: bool,
     /// Whether we can use SSBOs.
@@ -789,9 +786,6 @@ pub struct Capabilities {
     /// Whether we must perform a full unscissored glClear on alpha targets
     /// prior to rendering.
     pub requires_alpha_target_full_clear: bool,
-    /// Whether clearing a render target (immediately after binding it) is faster using a scissor
-    /// rect to clear just the required area, or clearing the entire target without a scissor rect.
-    pub prefers_clear_scissor: bool,
     /// Whether the driver can reliably upload data to R8 format textures.
     pub supports_r8_texture_upload: bool,
     /// Whether clip-masking is supported natively by the GL implementation

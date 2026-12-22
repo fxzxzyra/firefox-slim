@@ -2969,8 +2969,6 @@ impl Renderer {
 
             let clear_color = target.clear_color.map(|c| c.to_array());
             let scissor_rect = if self.device.get_capabilities().supports_render_target_partial_update
-                && (target.dirty_rect != target.valid_rect
-                    || self.device.get_capabilities().prefers_clear_scissor)
             {
                 Some(target.dirty_rect)
             } else {
@@ -3872,8 +3870,6 @@ impl Renderer {
     ) {
         tracy_rs::profile_scope!("draw_frame");
 
-        // These markers seem to crash a lot on Android, see bug 1559834
-        #[cfg(not(target_os = "android"))]
         let _gm = self.gpu_profiler.start_marker("draw frame");
 
         if frame.passes.is_empty() {
@@ -3983,7 +3979,6 @@ impl Renderer {
         }
 
         for (_pass_index, pass) in frame.passes.iter_mut().enumerate() {
-            #[cfg(not(target_os = "android"))]
             let _gm = self.gpu_profiler.start_marker(&format!("pass {}", _pass_index));
 
             tracy_rs::profile_scope!("offscreen target");

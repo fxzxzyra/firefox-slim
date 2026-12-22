@@ -97,7 +97,7 @@ fn load_glyphs() -> Vec<RasterizedGlyph> {
             .expect("Could not found BaseFontInstance"),
         ColorF::BLACK.into(),
         api::FontRenderMode::Alpha,
-        FontInstanceFlags::SUBPIXEL_POSITION | FontInstanceFlags::FONT_SMOOTHING,
+        FontInstanceFlags::SUBPIXEL_POSITION | FontInstanceFlags::FORCE_AUTOHINT,
     );
 
     glyph_rasterizer.prepare_font(&mut font);

@@ -5,7 +5,6 @@
 use peek_poke::PeekPoke;
 use std::cmp::Ordering;
 use std::hash::{Hash, Hasher};
-#[cfg(not(any(target_os = "macos", target_os = "ios")))]
 use std::path::PathBuf;
 use std::sync::Arc;
 // local imports
@@ -52,18 +51,10 @@ impl FontSize {
     pub fn to_f64_px(&self) -> f64 { self.0 as f64 }
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "ios")))]
 #[derive(Clone, Debug, Hash, Eq, PartialEq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct NativeFontHandle {
     pub path: PathBuf,
     pub index: u32,
-}
-
-#[cfg(any(target_os = "macos", target_os = "ios"))]
-#[derive(Clone, Debug, Hash, Eq, PartialEq, PartialOrd, Ord, Serialize, Deserialize)]
-pub struct NativeFontHandle {
-    pub name: String,
-    pub path: String,
 }
 
 #[repr(C)]
@@ -204,14 +195,6 @@ bitflags! {
         const TRANSFORM_GLYPHS  = 1 << 12;
         const TEXTURE_PADDING   = 1 << 13;
 
-        // Windows flags
-        const FORCE_GDI         = 1 << 16;
-        const FORCE_SYMMETRIC   = 1 << 17;
-        const NO_SYMMETRIC      = 1 << 18;
-
-        // Mac flags
-        const FONT_SMOOTHING    = 1 << 16;
-
         // FreeType flags
         const FORCE_AUTOHINT    = 1 << 16;
         const NO_AUTOHINT       = 1 << 17;
@@ -231,23 +214,11 @@ impl core::fmt::Debug for FontInstanceFlags {
 }
 
 impl Default for FontInstanceFlags {
-    #[cfg(target_os = "windows")]
-    fn default() -> FontInstanceFlags {
-        FontInstanceFlags::SUBPIXEL_POSITION
-    }
 
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
-    fn default() -> FontInstanceFlags {
-        FontInstanceFlags::SUBPIXEL_POSITION |
-        FontInstanceFlags::FONT_SMOOTHING
-    }
-
-    #[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "windows")))]
     fn default() -> FontInstanceFlags {
         FontInstanceFlags::SUBPIXEL_POSITION
     }
 }
-
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Deserialize, Hash, Eq, MallocSizeOf, PartialEq, PartialOrd, Ord, Serialize)]
@@ -318,43 +289,6 @@ impl Default for FontInstanceOptions {
     }
 }
 
-#[cfg(target_os = "windows")]
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Deserialize, Hash, Eq, MallocSizeOf, PartialEq, PartialOrd, Ord, Serialize)]
-pub struct FontInstancePlatformOptions {
-    pub gamma: u16, // percent
-    pub contrast: u8, // percent
-    pub cleartype_level: u8, // percent
-}
-
-#[cfg(target_os = "windows")]
-impl Default for FontInstancePlatformOptions {
-    fn default() -> FontInstancePlatformOptions {
-        FontInstancePlatformOptions {
-            gamma: 180, // Default DWrite gamma
-            contrast: 100,
-            cleartype_level: 100,
-        }
-    }
-}
-
-#[cfg(any(target_os = "macos", target_os = "ios"))]
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Deserialize, Hash, Eq, MallocSizeOf, PartialEq, PartialOrd, Ord, Serialize)]
-pub struct FontInstancePlatformOptions {
-    pub unused: u32,
-}
-
-#[cfg(any(target_os = "macos", target_os = "ios"))]
-impl Default for FontInstancePlatformOptions {
-    fn default() -> FontInstancePlatformOptions {
-        FontInstancePlatformOptions {
-            unused: 0,
-        }
-    }
-}
-
-#[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "windows")))]
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, MallocSizeOf, PartialEq, PartialOrd, Ord, Serialize)]
 pub enum FontLCDFilter {
@@ -364,7 +298,6 @@ pub enum FontLCDFilter {
     Legacy,
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "windows")))]
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, MallocSizeOf, PartialEq, PartialOrd, Ord, Serialize)]
 pub enum FontHinting {
@@ -375,7 +308,6 @@ pub enum FontHinting {
     LCD,
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "windows")))]
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Deserialize, Hash, Eq, MallocSizeOf, PartialEq, PartialOrd, Ord, Serialize)]
 pub struct FontInstancePlatformOptions {
@@ -385,7 +317,6 @@ pub struct FontInstancePlatformOptions {
     pub enhanced_contrast: i16,
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "windows")))]
 impl Default for FontInstancePlatformOptions {
     fn default() -> FontInstancePlatformOptions {
         FontInstancePlatformOptions {

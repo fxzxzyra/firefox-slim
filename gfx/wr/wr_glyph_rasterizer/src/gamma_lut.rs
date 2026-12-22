@@ -164,22 +164,6 @@ impl ColorLut for ColorU {
     }
 }
 
-// This will invert the gamma applied by CoreGraphics,
-// so we can get linear values.
-// CoreGraphics obscurely defaults to 2.0 as the smoothing gamma value.
-// The color space used does not appear to affect this choice.
-#[cfg(any(target_os="macos", target_os = "ios"))]
-fn get_inverse_gamma_table_coregraphics_smoothing() -> [u8; 256] {
-    let mut table = [0u8; 256];
-
-    for (i, v) in table.iter_mut().enumerate() {
-        let x = i as f32 / 255.0;
-        *v = round_to_u8(x * x * 255.0);
-    }
-
-    table
-}
-
 // A value of 0.5 for SK_GAMMA_CONTRAST appears to be a good compromise.
 // With lower values small text appears washed out (though correctly so).
 // With higher values lcd fringing is worse and the smoothing effect of
@@ -250,8 +234,6 @@ pub fn build_gamma_correcting_lut(table: &mut [u8; 256], src: u8, contrast: f32,
 
 pub struct GammaLut {
     tables: [[u8; 256]; 1 << LUM_BITS],
-    #[cfg(any(target_os="macos", target_os="ios"))]
-    cg_inverse_gamma: [u8; 256],
 }
 
 impl GammaLut {
@@ -280,12 +262,6 @@ impl GammaLut {
     }
 
     pub fn new(contrast: f32, paint_gamma: f32, device_gamma: f32) -> GammaLut {
-        #[cfg(any(target_os="macos", target_os="ios"))]
-        let mut table = GammaLut {
-            tables: [[0; 256]; 1 << LUM_BITS],
-            cg_inverse_gamma: get_inverse_gamma_table_coregraphics_smoothing(),
-        };
-        #[cfg(not(any(target_os="macos", target_os="ios")))]
         let mut table = GammaLut {
             tables: [[0; 256]; 1 << LUM_BITS],
         };
@@ -337,15 +313,6 @@ impl GammaLut {
         }
     }
 
-    #[cfg(any(target_os="macos", target_os="ios"))]
-    pub fn coregraphics_convert_to_linear(&self, pixels: &mut [u8]) {
-        for pixel in pixels.chunks_mut(4) {
-            pixel[0] = self.cg_inverse_gamma[pixel[0] as usize];
-            pixel[1] = self.cg_inverse_gamma[pixel[1] as usize];
-            pixel[2] = self.cg_inverse_gamma[pixel[2] as usize];
-        }
-    }
-
     // Assumes pixels are in BGRA format. Assumes pixel values are in linear space already.
     pub fn preblend_grayscale(&self, pixels: &mut [u8], color: ColorU) {
         let table_g = self.get_table(color.g);
@@ -373,7 +340,6 @@ mod tests {
     fn overf(dst: f32, src: f32, alpha: f32) -> f32 {
         ((src * alpha + dst * (255. - alpha))/255.) as f32
     }
-
 
     fn absdiff(a: u32, b: u32) -> u32 {
         if a < b  { b - a } else { a - b }
